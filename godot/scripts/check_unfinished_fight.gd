@@ -552,6 +552,9 @@ func _until(fn: Callable, most: float, who := "good") -> void:
 func _film() -> void:
 	load("res://scripts/hud.gd").no_bag = true
 	load("res://scripts/hud.gd").filmed = true
+	# (no name of the place over it)
+	M._hud._data["places"][M.place] = ""
+	M.map.title = {}
 	var log = null
 	if M._arg("soundlog") != "":
 		log = preload("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_process_frames())

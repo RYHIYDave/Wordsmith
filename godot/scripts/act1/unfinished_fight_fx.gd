@@ -6,6 +6,7 @@
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
+const Slab := preload("res://scripts/act1/unfinished_slab.gd")
 const Broken := preload("res://scripts/act1/unfinished_floor.gd")
 const THINGS := "res://assets/fx/unfinished_things"
 const TALL := 39.2          # a tile's height, screen dots
@@ -361,7 +362,7 @@ func crumble(b: Dictionary) -> void:
 		return
 	b["gone"] = true
 	_floor_again(b)
-	h2.snd(boss, "rock_breaks")
+	h2.snd(boss, "rock")
 	burst(b["at"], 12, 0.8)
 	_dust(b["at"], 5, 0.8)
 	_free(b["node"])
@@ -540,7 +541,7 @@ func _step_rocks(dt: float) -> void:
 			burst(at, 2 + int(q["size"]) * 2, 0.35)
 			_dust(at, 1 + int(q["size"]), 0.35)
 			if q["size"] == 2:
-				h2.snd(boss, "rock_breaks")
+				h2.snd(boss, "rock")
 			_free(q["node"])
 			rocks.erase(q)
 
@@ -632,6 +633,12 @@ func wedge_up(_m, _W: Dictionary) -> void:
 	var n := _among(mid)
 	slab["node"] = n
 	n.set_meta("at", mid)
+	var K := Slab.new()
+	var o: Vector2 = slab["at"] + slab["f"] * float(slab["line"]) - slab["s"] * float(slab["w"])
+	K.begin(o, slab["f"] * float(slab["len"]), slab["s"] * float(slab["w"]) * 2.0, _slab_sun(), boss.mgr.main.get("prison_anew") if boss.mgr.main != null else null)
+	slab["look"] = K
+	slab["run"] = 0.0
+	n.material = K.mat
 	n.draw.connect(func() -> void: _draw_slab(n))
 	for i in 8:
 		burst(slab["at"] + slab["f"] * float(slab["line"]) + slab["s"] * randf_range(-1.0, 1.0) * float(slab["w"]), 2, 0.4)
@@ -653,6 +660,18 @@ func wedge_tilt(t: float) -> void:
 			a = lerpf(top, low, pow(clampf((t - float(W["drop"])) / (float(W["down"]) - float(W["drop"])), 0.0, 1.0), 3.0))
 		if t >= float(W["free"]):
 			a = low * (1.0 - clampf((t - float(W["free"])) / 0.12, 0.0, 1.0))
+			if a < 0.004:
+				_forget(slab) # (it lies again where it lay: nothing of its bed is seen)
+	# (sand and chips off it as it tips and as it falls)
+	if slab.get("look") != null:
+		var dt := get_process_delta_time()
+		slab["run"] = float(slab["run"]) + dt * (0.6 + 3.2 * a)
+		slab["sand"] = clampf(a / 0.3, 0.0, 1.0) * (1.0 - smoothstep(float(W["drop"]), float(W["down"]) + 0.2, t))
+		if a > 0.25 and t < float(W["drop"]) and randf() < dt * 34.0:
+			var u := randf_range(0.1, 0.9)
+			var back := (1.0 - u) * float(slab["len"])
+			var p: Vector2 = slab["at"] + slab["f"] * (float(slab["line"]) + float(slab["len"]) - cos(a) * back) + slab["s"] * randf_range(-0.9, 0.9) * float(slab["w"])
+			_throw("chip%d" % (randi() % 12), p, slab["f"] * randf_range(2.0, 4.6), randf_range(-0.5, 0.8), sin(a) * back * 45.255)
 	slab["a"] = a
 	queue_redraw()
 	if slab["node"] != null and is_instance_valid(slab["node"]):
@@ -662,6 +681,12 @@ func wedge_tilt(t: float) -> void:
 func wedge_down() -> void:
 	var f: Vector2 = slab["f"]
 	var s: Vector2 = slab["s"]
+	# (it lies again, broken out of its place: its edges are seen for a while)
+	var q := {"kind": "pit", "at": slab["at"] + f * (float(slab["line"]) + float(slab["len"]) * 0.5), "t": 0.0, "life": 9.0, "heave": []}
+	var a0: Vector2 = slab["at"] + f * float(slab["line"])
+	_broken(q, q["at"], maxf(float(slab["w"]), float(slab["len"]) * 0.5) * 1.5).outline([a0 - s * float(slab["w"]), a0 + s * float(slab["w"]), a0 + s * float(slab["w"]) + f * float(slab["len"]), a0 - s * float(slab["w"]) + f * float(slab["len"])])
+	q["floor"].shown()
+	marks.append(q)
 	for i in 9:
 		var k := lerpf(-1.0, 1.0, i / 8.0)
 		_dust(slab["at"] + f * (float(slab["line"]) + float(slab["len"]) * (0.5 + 0.5 * k)) + s * float(slab["w"]) * (1.0 if i % 2 else -1.0), 1, 0.3)
@@ -678,36 +703,65 @@ func _on_slab(u: float, v: float, dn: float, from: Vector2) -> Vector2:
 	return Iso.to_screen(p.x, p.y) - from - Vector2(0, z * 0.866)
 
 
+## (whether most of it lies in the sun)
+func _slab_sun() -> float:
+	if not slab.has("sun"):
+		var k := 0.0
+		for q in [Vector2(0.15, -0.8), Vector2(0.15, 0.8), Vector2(0.5, 0.0), Vector2(0.85, -0.8), Vector2(0.85, 0.8)]:
+			k += _sun(slab["at"] + slab["f"] * (float(slab["line"]) + float(slab["len"]) * q.x) + slab["s"] * float(slab["w"]) * q.y) / 5.0
+		slab["sun"] = 1.0 if k > 0.35 else 0.0
+	return slab["sun"]
+
+
 func _draw_slab(n: Node2D) -> void:
-	if slab.is_empty() or float(slab["a"]) < 0.004:
+	if slab.is_empty() or float(slab["a"]) < 0.004 or slab.get("look") == null:
 		return
 	var o: Vector2 = n.position
-	var P := func(u: float, v: float, dn: float) -> Vector2: return _on_slab(u, v, dn, o).round()
-	var thick := 30.0
-	# (paving of the place it was torn from: sun on it there, sun on it here)
-	var on := _sun(n.get_meta("at"))
+	var K = slab["look"]
+	var P := func(p: Vector2, dn: float) -> Vector2: return _on_slab(p.x, p.y * 2.0 - 1.0, dn, o)
+	var thick := 26.0
+	var on := _slab_sun()
 	var C := func(shade: String, lit: String) -> Color: return Color(shade).lerp(Color(lit), on)
-	# (its sides, whichever are turned to the eye, then its top: the paving, joints and all)
-	for q in [[[0, -1], [0, 1], C.call("#8d8596", "#fff0cc")], [[0, -1], [1, -1], C.call("#4a4c70", "#8c7566")], [[0, 1], [1, 1], C.call("#6d6884", "#b59c80")]]:
-		var A: Vector2 = P.call(q[0][0], q[0][1], 0.0)
-		var B: Vector2 = P.call(q[1][0], q[1][1], 0.0)
-		_poly(n, PackedVector2Array([A, B, P.call(q[1][0], q[1][1], thick), P.call(q[0][0], q[0][1], thick)]), q[2])
-	var up: bool = slab["f"].x + slab["f"].y > 0.0
-	var top := PackedVector2Array([P.call(0.0, -1.0, 0.0), P.call(0.0, 1.0, 0.0), P.call(1.0, 1.0, 0.0), P.call(1.0, -1.0, 0.0)])
-	var area := (top[1] - top[0]).cross(top[3] - top[0])
-	if absf(area) > 40.0 and (area > 0.0) == _top_seen():
-		_poly(n, top, C.call("#5a6a90", "#dec096") if up else C.call("#54638a", "#d2b48c"))
-		for r in 3:
-			var u0 := r / 3.0
-			if r > 0:
-				n.draw_line(P.call(u0, -1.0, 0.0), P.call(u0, 1.0, 0.0), C.call("#34406a", "#a08068"), 2.0)
-			for c in 2:
-				var v: float = [-0.3, 0.42][c] + 0.18 * (r % 2)
-				n.draw_line(P.call(u0, v, 0.0), P.call(u0 + 1.0 / 3.0, v, 0.0), C.call("#34406a", "#a08068"), 2.0)
-				_poly(n, PackedVector2Array([P.call(u0 + 0.02, v + 0.03, 0.0), P.call(u0 + 0.02, v + 0.3, 0.0), P.call(u0 + 0.31, v + 0.3, 0.0), P.call(u0 + 0.31, v + 0.03, 0.0)]), Color(C.call("#64749a", "#ecd2a8"), 0.55))
-	else:
-		_poly(n, PackedVector2Array([P.call(0.0, -1.0, thick), P.call(0.0, 1.0, thick), P.call(1.0, 1.0, thick), P.call(1.0, -1.0, thick)]), C.call("#33365a", "#5c4a46"))
-	n.draw_line(top[0], top[1], C.call("#c9c0bd", "#fff6dc"), 2.0)
+	var none := Vector2(-1, -1)
+	# (its sides, broken, in two beds, the lower one darker; then its top, or from behind its underside)
+	var tones := [[C.call("#8d8596", "#ecd0a4"), C.call("#6d6884", "#c79f80")], [C.call("#6d6884", "#b9947c"), C.call("#54567c", "#8f6f6c")], [C.call("#4a4c70", "#8c7068"), C.call("#3a3d62", "#6a5560")], [C.call("#4a4c70", "#8c7068"), C.call("#3a3d62", "#6a5560")]]
+	var all := PackedVector2Array()
+	for side in 4:
+		var E: PackedVector2Array = K.edge(side)
+		all.append_array(E)
+		for i in E.size() / 2:
+			var a: Vector2 = E[i * 2]
+			var b: Vector2 = E[i * 2 + 1]
+			var d: float = thick * K.deep(side, i)
+			for q in 2:
+				var t0: float = 0.0 if q == 0 else thick * 0.42
+				var t1: float = thick * 0.42 if q == 0 else d
+				var quad := PackedVector2Array([P.call(a, t0), P.call(b, t0), P.call(b, t1), P.call(a, t1)])
+				if absf((quad[1] - quad[0]).cross(quad[3] - quad[0])) > 1.0:
+					var c: Color = tones[side][q]
+					n.draw_polygon(quad, PackedColorArray([c.darkened(0.12) if (i * 7 + side * 3 + q) % 5 == 0 else c.lightened(0.07) if (i * 5 + q) % 4 == 0 else c]), PackedVector2Array([none, none, none, none]))
+	var top := [P.call(Vector2(0, 0), 0.0), P.call(Vector2(0, 1), 0.0), P.call(Vector2(1, 1), 0.0), P.call(Vector2(1, 0), 0.0)]
+	var area: float = (top[1] - top[0]).cross(top[3] - top[0])
+	var seen := absf(area) > 40.0 and (area > 0.0) == _top_seen()
+	var face := PackedVector2Array()
+	var uv := PackedVector2Array()
+	for p in all:
+		face.append(P.call(p, 0.0 if seen else thick * 0.95))
+		uv.append(p if seen else p + Vector2(2, 2))
+	if absf(area) > 40.0 and not Geometry2D.triangulate_polygon(face).is_empty():
+		n.draw_polygon(face, PackedColorArray([Color.WHITE]), uv)
+	if seen:
+		# (his chalk still on it, along where it broke; its raised edge has the light)
+		for side in 3:
+			for i in 9:
+				if _h(i, side + 60) < 0.72:
+					var g := func(k: float) -> Vector2: return [Vector2(0.05, k), Vector2(k, 0.95), Vector2(k, 0.05)][side]
+					var a: Vector2 = P.call(g.call(0.06 + i * 0.1), 0.0)
+					var b: Vector2 = P.call(g.call(0.06 + i * 0.1 + 0.05 + 0.05 * _h(i, side + 70)), 0.0)
+					n.draw_polyline_colors(PackedVector2Array([a, b]), PackedColorArray([Color(HOT2, 0.55), Color(HOT2, 0.4)]), 2.0)
+		var E0: PackedVector2Array = K.edge(0)
+		for i in E0.size() / 2:
+			n.draw_line(P.call(E0[i * 2], 0.0), P.call(E0[i * 2 + 1], 0.0), C.call("#c9c0bd", "#fff6dc"), 1.5)
 
 
 ## Whether the eye sees the slab's top as it is tipped now.
@@ -1040,7 +1094,7 @@ func _step_bits(dt: float) -> void:
 				b["z"] = 0.0
 				if b.get("falls", false):
 					gone = true
-					h2.snd(boss, "rock_breaks")
+					h2.snd(boss, "rock")
 					crater(b["at"], 0.3)
 					var hero = boss.mgr.hero
 					if hero != null and hero.world.distance_to(b["at"]) < 0.85 and not _over:
@@ -1079,6 +1133,24 @@ func _draw_bit(n: Node2D, b: Dictionary) -> void:
 
 # --- each frame -----------------------------------------------------------------------------------------------------------------------------------------------------
 
+## THE GAME'S OWN CRACKS UNDER A HARD TREAD OR A WORD (fx.gd `cracks`: black, three and four legs from one point, a spider on this floor) are taken up here, and the floor
+## cracks there as it does everywhere else in his hall: in its joints.
+func _no_spiders() -> void:
+	var F = boss.mgr.fx
+	if F == null or F.get("cracks") == null or F.cracks.is_empty():
+		return
+	var last := Vector2.INF
+	for k in F.cracks:
+		var at := Vector2(k["pts"][0], k["pts"][1])
+		if at.distance_to(last) > 0.6:
+			last = at
+			var q := {"kind": "pit", "at": at, "t": 0.0, "life": 3.0, "heave": []}
+			_broken(q, at, 2.6).trodden(at)
+			q["floor"].shown()
+			marks.append(q)
+	F.cracks.clear()
+
+
 ## (what is broken fades at its end; the cleft trickles, grinds shut and is a seam)
 func _wear(q: Dictionary, _dt: float) -> void:
 	var n = q["floor"]
@@ -1105,6 +1177,7 @@ func _process(dt: float) -> void:
 	_step_rocks(dt)
 	_step_skim(dt)
 	_step_bits(dt)
+	_no_spiders()
 	for q in marks.duplicate():
 		q["t"] = float(q["t"]) + dt
 		if q["kind"] == "arc" and int(q["thrown"]) < 10 and float(q["t"]) / float(q["open"]) * 10.0 > int(q["thrown"]):
@@ -1129,6 +1202,8 @@ func _process(dt: float) -> void:
 			drop_slab()
 	if not slab.is_empty() and slab["node"] != null and is_instance_valid(slab["node"]):
 		_see_through(slab["node"], dt)
+		if slab.get("look") != null:
+			slab["look"].turn(float(slab.get("sand", 0.0)), float(slab["run"]))
 	if not ending.is_empty():
 		_ending(dt)
 	queue_redraw()
@@ -1190,7 +1265,13 @@ func _ending(dt: float) -> void:
 			else:
 				h2._turn(m, d, dt, 1.0)
 				m.world += d.normalized() * sp * dt
+				var w0: float = h2.walked
 				h2.walked += sp * dt / (float(h2.PACE["d"]) * float(h2.ROUND["d"]))
+				# (each foot as it comes down; in his hole's mouth he climbs)
+				for k in [0.02, 0.52]:
+					if floorf(w0 - k) != floorf(h2.walked - k):
+						h2.snd(m, "climb" if ending["how"] == "in" else "step")
+						step(m, k > 0.5)
 			m._place()
 		"turned":
 			if t >= 2.4 and not ending.has("out"):

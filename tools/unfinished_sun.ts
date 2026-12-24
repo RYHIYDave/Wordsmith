@@ -4,7 +4,7 @@
 // is what the eye sees there (floor, ledge or wall), and whether the sun reaches it over the quarry's rim, cast from the land's own heights, with two
 // pines and a crane that stand on the rim. The walls' faces look away from the sun and stay in blue shade.
 //   (6, 7, 8: the stone at the end of the hole he leaves, sunlit, paler or darker, its joints: only its full day takes another colour)
-//   Its numbers: 0 shade; 1 sun; 2 and 4 a tone and two darker (a slab of another bed, the saw's marks, a crack); 3 lighter (dust, a chip); 5 the shade's own warm edge.
+//   Its numbers: 0 shade; 1 sun; 2 and 4 a tone and two darker (a slab of another bed, the saw's marks, a chip's shade); 3 lighter (dust, a chip); 5 the shade's own warm edge.
 import { writeFileSync } from 'node:fs';
 import * as A from '../src/art/solid/world';
 import * as G from '../src/art/solid/land';
@@ -68,8 +68,6 @@ for (const name of PLACES[key].layings) {
       if (in_ > 0.05) {
         // the saw's marks, close and straight, along the slab or across it, worn away here and there
         if (r3 < 0.36) { const a = r3 < 0.24 ? fy : fx, c = r3 < 0.24 ? x : y, e = Math.floor(a / 0.115); if (a / 0.115 - e < 0.24 && noise(c * 1.5, e * 0.9 + r3 * 90, 303) > 0.44) v -= 1; }
-        // a crack through one in ten
-        else if (r3 > 0.9 && Math.abs(noise(x * 1.3, y * 1.3, 304) - 0.5) < 0.013) v -= 2;
       }
       // dust, blown together where the slabs are lowest, its edge torn
       const u = noise(x * 0.55 - y * 0.3, y * 0.7, 305) * 0.7 + noise(x * 5, y * 5, 306) * 0.3;
@@ -81,7 +79,15 @@ for (const name of PLACES[key].layings) {
     d[j * w + i] = v >= 1 ? 3 : v === 0 ? 1 : v === -1 ? 2 : 4;
     if (onFloor) sun++;
   }
+  // (a scrap of shade no bigger than a tile, out in the sun, tells nobody what throws it: it is taken off; the crane and the pines are one with the rim's)
+  const seen = new Uint8Array(w * h), dim = (q: number): boolean => d[q] === 0 || d[q] === 5; let off = 0;
+  for (let q0 = 0; q0 < w * h; q0++) {
+    if (seen[q0] || !dim(q0)) continue;
+    const all = [q0]; seen[q0] = 1;
+    for (let n = 0; n < all.length; n++) { const q = all[n], x = q % w; for (const o of [x ? q - 1 : -1, x < w - 1 ? q + 1 : -1, q - w, q + w]) if (o >= 0 && o < w * h && !seen[o] && dim(o)) { seen[o] = 1; all.push(o); } }
+    if (all.length < 2400) { off++; for (const q of all) d[q] = 1; }
+  }
   at[name] = [X0, Y0, W, H];
   writeFileSync(`godot/assets/quarry_anew/sun_${name}.png`, encodeGrey(w, h, d));
-  console.log(`${name}: ${w}x${h}, the sun on ${Math.round((100 * sun) / floor)} of 100 of the floor in it`);
+  console.log(`${name}: ${w}x${h}, the sun on ${Math.round((100 * sun) / floor)} of 100 of the floor in it; scraps of shade taken off: ${off}`);
 }

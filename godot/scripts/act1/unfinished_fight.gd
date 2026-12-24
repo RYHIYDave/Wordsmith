@@ -49,12 +49,15 @@ const NEAR := {"r": 3.0, "p": 3.0, "h": 3.1, "d": 3.9}
 const WAIT := {"r": 0.42, "p": 0.36, "h": 0.28, "d": 0.18}
 const TURN := {"r": 3.0, "p": 3.2, "h": 4.2, "d": 6.0}
 const AGAIN := 14.0
-## HIS SOUNDS, EACH A NAMED MOMENT (`snd`): [a file of the game's, or "" while there is none, decibels]. His own are still to be made: the names stay.
+## HIS SOUNDS, EACH A NAMED MOMENT (`snd`): his own, `unfinished_<name>`, as soon as the game has it; till then [a file of the game's, or "" while there is none, decibels].
+## What is one blow is one sound: the SILENT ones are not heard, nor told. And what comes often comes no more than every so many seconds (GAPS).
+const SILENT := ["plough", "stuck", "caught", "struck", "take", "set"]
+const GAPS := {"breaks": 2.0, "rock": 0.5, "pain": 6.0}
 const SOUNDS := {"wake": ["", 0.0], "crack": ["", 0.0], "burst": ["explode", -4.0], "land": ["slam", -2.0], "roar": ["unfinished_roar", 0.0], "step": ["", 0.0],
 	"back_up": ["", 0.0], "back": ["slam", -9.0], "plough": ["", 0.0], "rip": ["slam", -10.0], "throw": ["swing", -3.0], "block": ["slam", -4.0], "hands_up": ["", 0.0], "hands": ["explode", -3.0], "rocks": ["", 0.0],
-	"rock_breaks": ["slam", -14.0], "set": ["", 0.0], "shove": ["", 0.0], "crash": ["explode", -2.0], "dazed": ["", 0.0], "breaks": ["shatter", -8.0], "dig": ["slam", -12.0], "heave": ["", 0.0], "slab": ["slam", -1.0], "caught": ["", 0.0],
+	"rock": ["slam", -14.0], "set": ["", 0.0], "shove": ["", 0.0], "crash": ["explode", -2.0], "dazed": ["", 0.0], "breaks": ["shatter", -8.0], "dig": ["slam", -12.0], "heave": ["", 0.0], "slab": ["slam", -1.0], "caught": ["", 0.0],
 	"knee": ["", 0.0], "stomp": ["explode", -3.0], "hop": ["slam", -8.0], "skim_up": ["", 0.0], "skim": ["swing", -4.0], "touch": ["slam", -10.0], "hand": ["slam", -10.0], "stuck": ["", 0.0], "free": ["", 0.0], "take": ["", 0.0], "lift": ["", 0.0],
-	"set_down": ["slam", -2.0], "struck": ["", 0.0], "pain": ["unfinished_hurt", -4.0], "turns": ["", 0.0], "goes": ["", 0.0], "eyes_out": ["", 0.0], "end": ["unfinished_death", -2.0]}
+	"set_down": ["slam", -2.0], "struck": ["", 0.0], "pain": ["unfinished_hurt", -4.0], "turns": ["", 0.0], "climb": ["", 0.0], "goes": ["", 0.0], "eyes_out": ["", 0.0], "end": ["unfinished_death", -2.0]}
 
 static var _lists = null
 static var _when = null
@@ -71,6 +74,9 @@ var walked := 0.0
 var walking := false
 var great := ""
 var heard: Array = []      # [picture, name, the file that stands in for it, or ""] of every moment of his (for the checks: sounds.json)
+var _last_snd := {}
+var _now: float:
+	get: return fx.clock if fx != null else Time.get_ticks_msec() / 1000.0
 var used := {}
 var landed := {}
 var _v := Vector2.ZERO     # how the hero runs
@@ -112,6 +118,16 @@ func _l(name: String) -> String:
 
 
 func snd(m, name: String, more := 0.0) -> void:
+	if name in SILENT:
+		return
+	if GAPS.has(name):
+		if _now - float(_last_snd.get(name, -1e9)) < float(GAPS[name]):
+			return
+		_last_snd[name] = _now
+	if m.mgr != null and m.mgr.sfx != null and not m.mgr.sfx._takes_of("unfinished_" + name).is_empty():
+		heard.append([Engine.get_process_frames(), name, "unfinished_" + name])
+		m.mgr.sfx.play("unfinished_" + name, more)
+		return
 	heard.append([Engine.get_process_frames(), name, "" if SOUNDS.get(name, [""])[0] == "" else SOUNDS[name][0]])
 	var s: Array = SOUNDS.get(name, ["", 0.0])
 	if s[0] != "" and m.mgr != null and m.mgr.sfx != null:
@@ -677,10 +693,9 @@ func _on_hurl(m, dt: float, t0: float, t: float, hero) -> void:
 	if t < float(H["lock"]):
 		_turn(m, hero.world + _v * 0.35 - m.world, dt, 1.3)
 	if crossed(t0, t, 0.36):
-		snd(m, "dig")
+		snd(m, "rip")
 		fx.burst(_p(m, H["pit"][0], -H["pit"][1]), 5, 0.6)
 	if crossed(t0, t, H["rip"]):
-		snd(m, "rip")
 		hero.kick(4.0)
 		fx.pit(_p(m, H["pit"][0], -H["pit"][1]))
 	if crossed(t0, t, H["off"]):

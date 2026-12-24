@@ -130,6 +130,16 @@ static func bed(p: Vector2) -> Rect2:
 	return Rect2()
 
 
+## The hall's sun (quarry_anew.gd `beam`) as a picture for a shader, made once.
+static func beam_of(place) -> Texture2D:
+	if place == null or not is_instance_valid(place) or place.get("beam") == null:
+		return null
+	if _beam_of != place.beam:
+		_beam_of = place.beam
+		_beam = ImageTexture.create_from_image(place.beam)
+	return _beam
+
+
 # --- the map ---
 func begin(at: Vector2, r: float, fine: int, place) -> void:
 	cells = fine
@@ -143,11 +153,9 @@ func begin(at: Vector2, r: float, fine: int, place) -> void:
 	_mat.shader = _shader
 	_mat.set_shader_parameter("box", Vector4(box.position.x, box.position.y, box.size.x, box.size.y))
 	_mat.set_shader_parameter("cell", 1.0 / cells)
-	if place != null and is_instance_valid(place) and place.get("beam") != null:
-		if _beam_of != place.beam:
-			_beam_of = place.beam
-			_beam = ImageTexture.create_from_image(place.beam)
-		_mat.set_shader_parameter("beam", _beam)
+	var sun = beam_of(place)
+	if sun != null:
+		_mat.set_shader_parameter("beam", sun)
 		_mat.set_shader_parameter("beam_at", place.beam_at)
 	material = _mat
 	show_behind_parent = true
@@ -313,6 +321,32 @@ func cleft(a: Vector2, b: Vector2) -> void:
 			if was.r > 0.0 and was.g <= v:
 				continue
 			_map.set_pixel(x, y, Color((10.0 if ledge else 34.0 if v < 0.55 else 27.0) * 4.0 / 255.0, v, 0))
+
+
+## A tread too hard: two or three short cracks in the joints beside it, nothing gone.
+func trodden(at: Vector2) -> void:
+	var B := bed(at)
+	crack(Vector2(B.position.x, B.position.y), -1.0, _rng.randf_range(0.5, 0.9))
+	crack(Vector2(B.end.x, B.end.y), 1.0, _rng.randf_range(0.6, 1.1))
+	if _rng.randf() < 0.6:
+		crack(Vector2(B.end.x, B.position.y), 1.0, 0.5)
+
+
+## Where the slab lies again: its broken edges, a dark line in steps, here and there a chip gone.
+func outline(P: Array) -> void:
+	for i in 4:
+		var a: Vector2 = P[i]
+		var b: Vector2 = P[(i + 1) % 4]
+		var n := int(a.distance_to(b) * cells)
+		var off := Vector2.ZERO
+		var side := (b - a).normalized().orthogonal() / cells
+		for j in n:
+			# (it wanders a dot or two from the straight, is wider here, all but gone there)
+			if j % 7 == 0:
+				off = side * _rng.randi_range(-2, 2)
+			var w := 1.0 + float(h2(j / 11, i, 75) > 0.35) + float(h2(j / 5, i, 76) > 0.8)
+			if h2(j / 9, i, 77) > 0.12:
+				_fill(Rect2(a.lerp(b, float(j) / n) + off, Vector2(w, w) / cells), 6.0)
 
 
 ## What lay under the slab he tips up: its bed, with the marks of its edges.
