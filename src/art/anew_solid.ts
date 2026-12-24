@@ -88,8 +88,6 @@ export class Solid7 {
   readonly tris: Tri[] = [];
   readonly stuffs: Stuff[] = [];
   readonly glows: Glow[] = [];
-  /** THE FLESHMANCER ADDED: the glow is fire, not the friend's cyan: these seven tones by a plane's own, and it lights a plane two tones up near, one further off. */
-  fire: readonly RGB[] | null = null;
   readonly skins: SkinDot[] = [];
   /** Solids only the light sees. */
   readonly ghosts: (readonly [V3, V3, V3])[] = [];
@@ -190,14 +188,15 @@ const BIAS = 0.45;
 export interface Drawn7 { px: Px; z: Float32Array; stuff: Int32Array; st: Stage; piece: Int32Array; tone: Int8Array; names: readonly string[] }
 
 /** The figure painted, seen on a stage already turned to his side (`st`), with whatever was drawn on the stage's own parts. `still`: the same figure
- * piece for piece in a pose he has hardly left: his light is taken from it, so that a plate's tone does not jump from picture to picture while he stands. */
-export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number, H: number, rim: string | null, still0?: Solid7 | null): Drawn7 {
+ * piece for piece in a pose he has hardly left: his light is taken from it, so that a plate's tone does not jump from picture to picture while he stands. `from`: where his light comes from, by the
+ * picture (right, toward the eye, up), if it is not the heroes' own (the town's people, each in the light he stands in). */
+export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number, H: number, rim: string | null, still0?: Solid7 | null, from: V3 = LIT): Drawn7 {
   const still = still0 && still0.tris.length === b.tris.length ? still0 : b;
   // (the picture's own ways, in his space: to the right, toward the eye along the ground, up)
   const [x0, y0] = st.at([0, 0, 0]);
   const rx = norm([st.at([1, 0, 0])[0] - x0, st.at([0, 1, 0])[0] - x0, 0]);
   const tw = norm([st.at([1, 0, 0])[1] - y0, st.at([0, 1, 0])[1] - y0, 0]);
-  const L = norm(add(mul(rx, LIT[0]), add(mul(tw, LIT[1]), [0, 0, LIT[2]])));
+  const L = norm(add(mul(rx, from[0]), add(mul(tw, from[1]), [0, 0, from[2]])));
   const eye = norm(add(mul(tw, 0.866), [0, 0, 0.5]));
   const half = norm(add(L, eye));
   // ---- what the eye sees, 16 places a dot ----
@@ -455,10 +454,9 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   for (let k = 0; k < N; k++) {
     if (stuff[k] < 0) continue;
     if (stuff[k] >= 1000) { colour[k] = other[k]; continue; }
-    const up = b.fire ? Math.min(6, tone[k] + step[k]) : tone[k];
-    const c = b.stuffs[who[k]].ramp[up];
-    const f = b.fire ? (step[k] === 2 ? 0.62 : step[k] === 1 ? 0.36 : 0) : step[k] === 2 ? 0.78 : step[k] === 1 ? 0.5 : 0;
-    const e = b.fire ? b.fire[up] : GLOW[Math.min(5, tone[k])];
+    const c = b.stuffs[who[k]].ramp[tone[k]];
+    const f = step[k] === 2 ? 0.78 : step[k] === 1 ? 0.5 : 0;
+    const e = GLOW[Math.min(5, tone[k])];
     colour[k] = ((Math.round(c[0] + (e[0] - c[0]) * f) << 16) | (Math.round(c[1] + (e[1] - c[1]) * f) << 8) | Math.round(c[2] + (e[2] - c[2]) * f)) >>> 0;
   }
   // ---- the picture: him, a dark line outside him where he ends, then the friend's edge ----
@@ -478,5 +476,28 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   }
   if (rim) edge(out, rim);
   return { px: out, z: zb, stuff, st, piece, tone, names: b.partNames() };
+}
+/**
+ * A TONE STANDS STILL: a frame with those just before and after it (`near`, in their order, itself among them): a dot that belongs to one
+ * and the same part in all of them takes the one of their colours whose brightness is the middle one, so that a plane that lies just at
+ * the edge of two tones does not blink between them. Nothing moves, nothing trails: only dots of a part that is there all the while. `wide`: how
+ * many frames to each side while they agree (else one).
+ */
+export function steady(near: readonly Drawn7[], self: number, wide: number): Px {
+  const me = near[self], out = new Px(me.px.w, me.px.h);
+  out.d.set(me.px.d);
+  const lum = (d: ArrayLike<number>, i: number): number => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  for (let k = 0; k < me.piece.length; k++) {
+    const g = me.piece[k];
+    if (g < 0 || g >= 100000) continue;
+    for (let w = wide; w > 0; w--) {
+      const fs = near.slice(Math.max(0, self - w), self + w + 1);
+      if (fs.length < 2 * w + 1 || !fs.every((f) => f.piece[k] === g)) continue;
+      const by = fs.map((f) => [lum(f.px.d, k * 4), f] as const).sort((a, b) => a[0] - b[0])[w][1];
+      for (let c = 0; c < 3; c++) out.d[k * 4 + c] = by.px.d[k * 4 + c];
+      break;
+    }
+  }
+  return out;
 }
 export { lerp3 };

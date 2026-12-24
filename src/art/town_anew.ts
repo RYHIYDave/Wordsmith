@@ -44,11 +44,15 @@ const bay = (i: number, j: number): boolean => BAYS.some((b) => i >= b.i0 && i <
 const RING = { x: 9.5, y: 14.5, r0: 1.92, r1: 2.62 };
 const WINDOW = { p: 6, c: 8.75, r: 0.9, z0: 1.55, z1: 2.95 };
 
-/** Half a glyph or a sign of light: some strokes in a box of 1 by 1 (no letter of any script). */
+/** A sign of light in a box of 1 by 1, no letter of any script: a lozenge, an eye, a stair, two peaks, a bow. */
 export function sign(n: number, u: number, v: number, w = 0.09): boolean {
-  const L = [[[0, -1, 0, 1], [0, 1, 0.6, 0.4], [0, 0.2, -0.6, -0.4]], [[-0.5, -1, 0, 1], [0, 1, 0.5, -1], [-0.6, 0, 0.6, 0]], [[-0.5, 1, 0.5, 1], [0, 1, 0, -1], [0, -1, 0.5, -0.4]], [[-0.4, -1, -0.4, 1], [0.4, -1, 0.4, 1], [-0.4, 0.4, 0.4, -0.2]], [[0, -1, 0, 0.2], [0, 0.2, -0.5, 1], [0, 0.2, 0.5, 1]]][n % 5];
-  for (const [a, b, c, d] of L) { const x = c - a, y = d - b, t = mn(1, mx(0, ((u - a) * x + (v - b) * y) / (x * x + y * y))); if (Math.hypot(u - a - x * t, v - b - y * t) < w) return true; }
-  return false;
+  if (ab(u) > 0.8 || ab(v) > 1.1) return false;
+  const k = ((n % 5) + 5) % 5;
+  if (k === 0) return ab(ab(u) * 1.5 + ab(v) - 0.95) < w * 1.7 || mx(ab(u), ab(v)) < w;
+  if (k === 1) return ab(Math.hypot(u, v) - 0.62) < w || Math.hypot(u, v) < w * 1.3;
+  if (k === 2) return ab(v - (Math.floor(u / 0.4) * 0.6 + 0.3)) < w || (ab(ab(u) - 0.4) < w * 0.8 && v * u > 0 && ab(v) < 0.95) || (ab(u) < w * 0.8 && ab(v) < 0.35);
+  if (k === 3) return [0.55, -0.35].some((c) => ab(v - c + ab(u) * 1.1) < w * 1.4 && ab(u) < 0.6);
+  return ab(Math.hypot(u, v * 0.8 + 0.5) - 0.72) < w && v > -0.6 || (ab(v + 0.62) < w && ab(u) < 0.6);
 }
 const tone = (s: number): number => (s < 0.0625 ? -0.6 : s > 0.9375 ? 0.6 : (s - 0.5) * 0.3);
 /** THE PAVING: rows a tile deep, one in three of them two rows of half; stones of a tile and of half a tile, every joint a T. */
@@ -59,10 +63,12 @@ function paving(x: number, y: number): [number, number] {
   if (ed < chip) return [tone(s) - 1.0, 1];
   return [tone(s) + (noise(x * 0.4, y * 0.4, 2) - 0.5) * 0.5 + (fy > h - chip - 0.03 || fx < chip + 0.03 ? 0.3 : 0) + (fy < chip + 0.03 || w - fx < chip + 0.03 ? 0.35 : 0), 0];
 }
+/** Straw: short stalks, some along, some across. */
+const straw = (x: number, y: number): number => (h2(Math.floor(x * 2), Math.floor(y * 2), 32) < 0.5 ? h2(Math.floor(x * 5.5), Math.floor(y * 22), 31) : h2(Math.floor(x * 22), Math.floor(y * 5.5), 33));
 function floorSkin(px: number, py: number): void {
   const [v, joint] = paving(px, py), dx = px - RING.x, dy = py - RING.y, q = Math.hypot(dx, dy);
   S.m = FLAG; S.v = v;
-  if (joint && noise(px * 0.9, py * 0.9, 8) > 0.84 && q > 3) (S.m = LEAF), (S.v = v + 0.5);
+  if (joint && noise(px * 0.9, py * 0.9, 8) > 0.88 && q > 3) (S.m = LEAF), (S.v = v - 0.6);
   if (q < 2.8) {
     // (the light lies in the two circles and in the joints between them)
     const e = mn(ab(q - RING.r0), ab(q - RING.r1));
@@ -76,8 +82,8 @@ function floorSkin(px: number, py: number): void {
     }
   }
   // (trodden straw before the stall and the wagon, thin)
-  const st = Math.hypot((px - 6.3) / 1.2, (py - 17.6) / 1.9);
-  if (st < 1 && h2(Math.floor((px + py) * 9), Math.floor((px - py) * 26), 31) > 0.72 + st * 0.26) (S.m = WOOD), (S.v = 1.5);
+  const st = Math.hypot((px - 6.1) / 0.9, (py - 17.2) / 1.6);
+  if (st < 1 && straw(px, py) > 0.8 + st * 0.18) (S.m = WOOD), (S.v = 1.2);
   // (snow blown in under the gate and through the window, melting)
   const sn = Math.hypot((px - 14.5) / 1.7, (py - 6) / 0.42) + (noise(px * 3, py * 5, 41) - 0.5) * 0.7;
   if (sn < 0.8) (S.m = SNOW), (S.v = 1.7);
@@ -93,7 +99,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, _nx: number, n
     // (heads of walls: under snow where they are out in the night; the bays' own floor: worn boards of stone, straw)
     if (what === 2 && (pz > 2.9 || px > HALL.x1 || py > HALL.y1)) { S.m = SNOW; S.v = 0.6 + (noise(px * 1.7, py * 1.7, 22) - 0.5) * 1.6; return; }
     S.v = what === 2 ? paving(px, py)[0] : 0.2;
-    if (what === 2 && pz < 1 && h2(Math.floor((px + py) * 9), Math.floor((px - py) * 26), 31) > 0.82) (S.m = WOOD), (S.v = 1.2);
+    if (what === 2 && pz < 1 && straw(px, py) > 0.86) (S.m = WOOD), (S.v = 0.9);
     return;
   }
   if (Number.isNaN(u)) { S.v = (noise(px * 3 + pz * 2, py * 3 - pz * 2, 19) - 0.5) * 0.5; return; }

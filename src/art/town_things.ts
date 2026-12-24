@@ -93,7 +93,7 @@ function table(X: number, Y: number): void {
 function forge(X: number, Y: number): void {
   const put = at(X, Y);
   // (a hearth of stone to his hip, open to him on two sides; a hood of iron on two posts; its chimney up the wall)
-  put((a, b, z) => mn(mx(ab(a) - 0.46, ab(b) - 0.46, z - 0.6, -mx(ab(a) - 0.22, 0.2 - b, z - 0.36 + a * a)), mx(ab(a) - 0.5, ab(b) - 0.5, ab(z - 0.6) - 0.05, -mx(ab(a) - 0.34, ab(b) - 0.34, 0.58 - z)), mx(ab(ab(a) - 0.42) - 0.06, b + 0.32, -0.5 - b, z - 1.3)), STONE, 0.52, 1.32, { v: (a, b, z) => (z > 0.64 ? 0.6 : (ab(((z / 0.22 + 20) % 1) - 0.5) > 0.42 || ab((((a - b) / 0.42 + (Math.floor(z / 0.22) & 1) * 0.5 + 20) % 1) - 0.5) > 0.45 ? -0.9 : 0.1)) });
+  put((a, b, z) => mn(mx(ab(a) - 0.46, ab(b) - 0.46, z - 0.6, -mx(ab(a) - 0.22, 0.2 - b, z - 0.36 + a * a)), mx(ab(a) - 0.5, ab(b) - 0.5, ab(z - 0.6) - 0.05, -mx(ab(a) - 0.34, ab(b) - 0.34, 0.58 - z)), mx(ab(ab(a) - 0.42) - 0.06, b - 0.05, -0.5 - b, z - 1.3)), STONE, 0.52, 1.32, { v: (a, b, z) => (z > 0.64 ? 0.6 : (ab(((z / 0.22 + 20) % 1) - 0.5) > 0.42 || ab((((a - b) / 0.42 + (Math.floor(z / 0.22) & 1) * 0.5 + 20) % 1) - 0.5) > 0.45 ? -0.9 : 0.1)) });
   put((a, b, z) => mx(ab(a) - 0.36, ab(b) - 0.36, z - 0.66 - 0.05 * h2(Math.floor(a * 14), Math.floor(b * 14), 9), 0.5 - z), EMBER, 0.38, 0.74, { d: 0.01, z0: 0.5, v: coals, safe: true });
   flames(X, Y - 0.05, 0.68, 0.2, 0.42, 0.02);
   put((a, b, z) => { const t = mn(1, mx(0, (z - 1.3) / 0.85)), r = 0.54 - 0.32 * t; return mx(ab(a) - r, b - (0.54 - 0.62 * t), -0.52 - b, 1.26 - z, z - 4.3, -mx(ab(a) - r + 0.05, b - 0.48 + 0.6 * t, 1.2 - z, z - 1.34 - 0.3)) * 0.8; }, (_a, _b, z) => (z > 2.15 ? STONE : IRON), 0.56, 4.3, { d: 0.03, z0: 1.2, v: (a, _b, z) => (z > 2.15 ? A_course(a, z) : ab(z - 1.33) < 0.035 ? 1 : ab(ab(a) - 0.3) < 0.02 ? 0.6 : -0.2) });
@@ -105,7 +105,8 @@ function anvil(X: number, Y: number): void {
   put((a, b, z) => mx(oct(a, b, 0.21), z - 0.4), WOOD, 0.24, 0.42, { safe: true });
   put((a, b, z) => mn(mx(ab(a) - 0.13, ab(b) - 0.09, ab(z - 0.47) - 0.1), mx(ab(a - 0.05) - 0.26 - mx(0, -a) * 0.2, ab(b) - 0.11 + mx(0, -a - 0.1) * 0.42, ab(z - 0.6) - 0.06)), IRON, 0.42, 0.68, { d: 0.01, safe: true });
   put((a, b, z) => mx(ab(a + 0.02) - 0.24, ab(b - 0.01) - 0.035, ab(z - 0.685) - 0.03), EMBER, 0.3, 0.74, { d: 0.02, z0: 0.62, safe: true, v: (a) => light(EMBER, a < 0.08 ? 8 : a < 0.16 ? 6 : 4) });
-  A.lamp(X - 0.02, Y - 0.06, 0.86, 4.2, 1.15, { fall: 2.4, dark: true });
+  // (his shadow falls from here on the wall between his wagon and the forge)
+  A.lamp(X + 0.48, Y - 0.06, 0.84, 4.8, 1.5, { fall: 3, dark: true });
 }
 function rack(X: number, Y: number): void {
   const put = at(X, Y);
@@ -230,7 +231,7 @@ function horse(X: number, Y: number, g: number): void {
   const trunk = (u: number, w: number, z: number): number => mn(capsule(u, w * 1.05, z, [-0.46, 0, 1.0], [0.36, 0, 0.98], 0.245, 0.255), capsule(u, w * 1.1, z, [0.36, 0, 1.06], [0.44, 0, 0.9], 0.2, 0.19));
   // (its neck low, its head hanging)
   const neck = (u: number, w: number, z: number): number => mn(capsule(u, w * 1.35, z, [0.42, 0, 1.08], [0.82, 0, 1.34], 0.2, 0.125), capsule(u, w * 1.15, z, [0.84, 0, 1.36], [1.02, 0, 1.0], 0.115, 0.07), capsule(u, ab(w) - 0.05, z, [0.82, 0, 1.44], [0.8, 0.02, 1.55], 0.035, 0.012));
-  const T = (f: F3): F3 => (a, b, z) => f(-b, a, z - g), put = (f: F3, m: number, d: number, v?: F3): void => at(X, Y)(T(f), m, 0.45, 1.75 + g, { ry: 1.2, d, lies: true, v: v && T(v) });
+  const T = (f: F3): F3 => (a, b, z) => f(b, a, z - g), put = (f: F3, m: number, d: number, v?: F3): void => at(X, Y)(T(f), m, 0.45, 1.75 + g, { ry: 1.2, d, lies: true, v: v && T(v) });
   put((u, w, z) => { let d = mn(trunk(u, w, z), neck(u, w, z)); for (const L of legs) d = mn(d, bone(u, w, z, L)); return d * 0.9; }, WOOD, 0, (_u, _w, z) => (z < 0.09 ? -1.6 : z < 0.22 ? 1.4 : 0.25));
   put((u, w, z) => mn(mx(ab(w) - 0.028, capsule(u, w, z, [0.44, 0, 1.3], [0.86, 0, 1.5], 0.09, 0.05)), capsule(u, w, z, [-0.7, 0, 1.08], [-0.78, 0, 0.55], 0.06, 0.075)), WOOD, 0.02, () => -1.7);
   put((u, w, z) => mx(ab(mn(trunk(u, w, z), z < 1 ? ab(w) * 1.05 - 0.255 : 9) - 0.035) - 0.02, ab(u + 0.1) - 0.44 - 0.03 * Math.sin(z * 9), 0.6 + 0.04 * Math.sin(u * 12) - z) * 0.8, PURPLE, 0.03, (u, _w, z) => (z < 0.7 ? ((S.m = CANVAS), 0) : ab(((u + 0.1) / 0.29 + 20.5) % 1 - 0.5) < 0.13 ? ((S.m = CANVAS), -0.2) : 0.5));
@@ -283,10 +284,10 @@ export function caravan(): void {
   lantern(5.72, 14.74, K, 0); A.lamp(5.72, 14.7, 0.7, 2.4, 0.6, { dark: true });
   washing(6.2, 12.1, 15.9, 2.32);
   // the horse, its hay; the pot over the fire, a place to lie by it
-  horse(4.95, 17.15, K);
-  at(5.3, 16.35)((a, b, z) => mx(Math.hypot(a, b) - 0.34 + (z - K) * 0.9, z - K - 0.32) - 0.05 * noise(a * 12, b * 12 + z * 9, 3), WOOD, 0.45, 0.55, { lies: true, v: (a, b, z) => 1.4 + (h2(Math.floor((a - b) * 20), Math.floor((a + b) * 7 + z * 9), 3) - 0.5) * 2 });
-  bedroll(3.95, 19.1, K, true, TEAL, true); sack(3.5, 17.9, K, 0.9);
-  const FX = 5.0, FY = 19.0, F = at(FX, FY);
+  horse(5.42, 17.3, K);
+  at(5.2, 18.62)((a, b, z) => mx(Math.hypot(a, b) - 0.34 + (z - K) * 0.9, z - K - 0.32) - 0.05 * noise(a * 12, b * 12 + z * 9, 3), WOOD, 0.45, 0.55, { lies: true, v: (a, b, z) => 1.4 + (h2(Math.floor((a - b) * 20), Math.floor((a + b) * 7 + z * 9), 3) - 0.5) * 2 });
+  bedroll(3.7, 18.6, K, true, TEAL, true); sack(5.5, 16.35, K, 0.9); sack(5.1, 16.3, K, 0.75);
+  const FX = 4.75, FY = 19.3, F = at(FX, FY);
   F((a, b, z) => { let q = 9; for (const k of [0.3, 2.4, 4.5]) q = mn(q, capsule(a, b, z, [Math.cos(k) * 0.32, Math.sin(k) * 0.32, K], [0, 0, 1.05], 0.022, 0.02)); return mn(q, mx(oct(a, b, 0.17 - mx(0, 0.5 - z) * 0.4), ab(z - 0.56) - 0.12, -mx(oct(a, b, 0.13), 0.62 - z)), mx(oct(a, b, 0.012), ab(z - 0.85) - 0.2)); }, IRON, 0.4, 1.1, { safe: true, lies: true });
   F((a, b, z) => mx(Math.hypot(a, b) - 0.2, z - K - 0.07), EMBER, 0.22, 0.24, { safe: true, lies: true, v: coals });
   flames(FX, FY, K + 0.05, 0.15, 0.28, 0.01);
