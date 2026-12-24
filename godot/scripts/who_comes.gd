@@ -19,8 +19,7 @@ const WHO := {
 ## [life, blows]. For a run, to try others: WS_LIFE="queen:2.5:0.7,stag:2".
 static var LIFE_FOR_LENGTH := false
 const FIGHT := {
-	"turnkey": [9.0, 1.0], "stoker": [1.45, 1.0], "amalgam": [1.4, 1.0], "queen": [3.0, 0.65], "stag": [2.0, 0.65], "pair": [0.9, 1.0], "censor": [0.85, 1.0],
-	"prince": [0.9, 1.0], "king": [1.5, 1.0], "moth": [0.85, 1.0], "wolf": [2.4, 1.0],
+	"turnkey": [9.0, 1.0], "stoker": [1.3, 1.0], "amalgam": [1.7, 1.0], "queen": [3.0, 0.65], "stag": [2.2, 0.65], "king": [1.5, 1.0], "wolf": [3.0, 1.0],
 }
 static var _tried = null
 
