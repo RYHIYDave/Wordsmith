@@ -65,6 +65,7 @@ var great := ""
 var up := 0.0           # how high he is off the floor (game pixels)
 var fallen := false     # the great gallows is down
 var heads: Array = []
+var bite_said := -9.0
 var struck := 0         # blows that have reached him
 var _art_was = null
 var _dash := 6.0

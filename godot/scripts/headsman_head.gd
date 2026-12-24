@@ -105,7 +105,10 @@ func step(m, dt: float, hero) -> void:
 				b.used["bite"] = b.used.get("bite", 0) + 1
 				b.landed["bite"] = b.landed.get("bite", 0) + 1
 				hero.hurt_by(hero.max_life * BITE, "phys", [], {}, null, m.world, true)
-				b.snd(boss, "bite")
+				# (two of them at once are heard as one)
+				if b._clock - b.bite_said > 0.3:
+					b.bite_said = b._clock
+					b.snd(boss, "bite")
 		"holds":
 			m.world = hero.world + _off
 			up = 13.0
