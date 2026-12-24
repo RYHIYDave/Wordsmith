@@ -77,14 +77,18 @@ func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
 	group = of
 	place = at_place
 	var file := group
-	if MAGE_ANEW and (group == "mage" or group.begins_with("mage-") or (group == "cards" and cls == "mage")):
+	# (a file of the painted moves is read by its own name: painted_moves.gd)
+	var plain := group.ends_with("_moves") or group.contains("_moves-")
+	if plain:
+		pass
+	elif MAGE_ANEW and (group == "mage" or group.begins_with("mage-") or (group == "cards" and cls == "mage")):
 		dir = ANEW_DIR
 	elif BRAWLER_ANEW and (group == "brawler" or group.begins_with("brawler-") or (group == "cards" and cls == "brawler")):
 		dir = BRAWLER_DIR
 	elif TinkAnew.hers(group, cls):
 		dir = TinkAnew.DIR
 		file = TinkAnew.group(group)
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, Anew.group(file, cls)]))
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, file if plain else Anew.group(file, cls)]))
 	for s in data["sheets"]:
 		sheets.append(load(Ink.path("%s/%s" % [dir, s])))
 	tail_looks = data.get("tails", {})

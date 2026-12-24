@@ -16,6 +16,8 @@ func _spend(cls: String) -> void:
 			if Talents.spent(cls, h.talents) >= most:
 				return
 			var id := str(d["id"])
+			if Talents.is_weapon(cls, id):
+				continue
 			if not h.talents.has(id) and Talents.take_problem(cls, M.loot.talent_level(), h.talents, id) == "":
 				h.talents.append(id)
 
@@ -134,10 +136,10 @@ func run(main, hero, d: String) -> void:
 		h._place()
 		M._touch.set_process(false)
 		h.unhurt = true
-		var near: bool = key in ["warrior", "brawler", "demon"]
+		var near: bool = key in ["warrior", "warrior_axe", "warrior_hammer", "brawler", "demon"]
 		var way := Vector2(1, 0)
 		h._turn(way)
-		var at0 := 1.6 if near else 3.4
+		var at0 := (1.6 if near else 3.4) if not key.begins_with("warrior_") else 1.3
 		var spots: Array = [Vector2(at0, 0.0), Vector2(at0 + 0.7, -1.3), Vector2(at0 + 0.6, 1.3), Vector2(at0 + 2.2, 0.3), Vector2(at0 + 2.4, -1.7), Vector2(at0 + 2.7, 1.8), Vector2(at0 + 4.0, -0.5), Vector2(at0 + 4.2, 1.2)]
 		foes_at(spots, 14.0)
 		await M._wait(1.2)

@@ -459,6 +459,9 @@ func _fall() -> void:
 		if h._sprite.material != null and h._sprite.material == _crumble:
 			h._sprite.material = inks.mat if inks != null else null
 		return
+	# (THE PAINTED MOVES: the floor takes him back, painted: painted_moves.gd)
+	if h.Painted.ON and h.painted.falls():
+		return
 	var F: Dictionary = kit.N["fall"]
 	var u: float = (h._down_for - float(F["sag"])) / float(F["crumble"])
 	if u <= 0.0:
