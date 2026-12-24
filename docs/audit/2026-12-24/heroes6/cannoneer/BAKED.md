@@ -88,12 +88,12 @@ The pictures stay on the spot; the game carries him. `big_go`: pictures 4 to 11,
 | burst_big_2 and burst_big_2_floor | 12 | by `times`, seconds from the blow; the last number is its end | 3 tiles round |
 | burst_big_3 and burst_big_3_floor | 12 | by `times`, seconds from the blow; the last number is its end | 4 tiles round |
 
-EVERY BLAST IS TWO LISTS played together at one point: `<name>_floor` (scorch, slabs, the low dust) UNDER everybody, `<name>` (fire, smoke, flying slabs) over them. So the people it throws are seen. The flash is drawn at the mouth of `hit`: `flash_<side>` for the taps, `flash_big_<side>` for the big one.
+EVERY BLAST IS TWO LISTS played together at one point: `<name>_floor` (scorch, slabs, the low dust) UNDER everybody, `<name>` (fire, soot, flying slabs) over them. So the people it throws are seen. The flash is drawn at the mouth of `hit`: `flash_<side>` for the taps, `flash_big_<side>` for the big one.
 
 ## Sizes
 
 ```
 BAKED: 27707 pictures found again, 0 not as painted; 149 colours, four looks
-held always (MB): fight 7.82, things 0.46. Packs, taken in when wanted: town 1.78, card 0.74, big 0.85 a side at most, habits 0.48, fall 0.29, burst 0.78, big_flash 1.17, burst_big 1 to 3 0.56 1.07 1.99
-the most at once in a dungeon, the greatest blast going off as he taps on: 13.07; on disk 5.91 MB in 39 files
+held always (MB): fight 7.82, things 0.45. Packs, taken in when wanted: town 1.78, card 0.74, big 0.85 a side at most, habits 0.48, fall 0.29, burst 0.83, big_flash 1.15, burst_big 1 to 3 0.57 1.07 2.08
+the most at once in a dungeon, the greatest blast going off as he taps on: 13.18; on disk 5.86 MB in 39 files
 ```
