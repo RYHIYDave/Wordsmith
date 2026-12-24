@@ -157,6 +157,7 @@ static func snaps(c, _b) -> void:
 
 
 ## Its slip stands in the water under his eye, before it is lifted.
+## (SPOKEN: monster.gd call_line plays one of today's two takes of it, assets/voices/eye_0_*.ogg, 1.19 s; a new take goes in their place)
 static func his_line(c, _b) -> void:
 	var sc = scene_of(c.m)
 	if sc == null:
