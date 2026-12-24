@@ -1,0 +1,41 @@
+# WHAT BELONGS TO HIM, on its sheets (belongs.py, belly.py, men.py made it): python pack2.py <raw dir> <godot/assets/eye_feast> [group ...]
+from pack import *
+ROW=[28,29,20,2,26,27,5,4,7,21,22,23,16,17,18,19,1,12,13,6,9,10,11,14,15]; SHY=int(round(SEAPX)); NAMES=dict(hulk=[f'hulk{i}{k}' for i in range(4) for k in (0,1)],wreck=[f'wreck{i:02d}' for i in range(21)],rim=[f'rim{b}{n}' for b in range(5) for n in (0,1)])
+def load(raw,n,low=None): z=dict(np.load(f'{raw}/{n}.npz')); return cut(z,float(z['low']) if low is None else low)
+def own(man,out,raw,g,names,fps=0):
+    """painted, their light left to the game"""
+    pics=[]
+    for n in names:
+        ink.MERGE.update({15:5,8:7}); z=load(raw,n); k,q=paint(z,STONE,edge=g!='rim' and g!='hulk'); h=half(q); lay=np.zeros((*h['a'].shape,4),np.uint8); b=lambda a,m: np.clip(np.round(np.nan_to_num(a)*m),0,m).astype(int); lay[...,0]=b(h['a']*.5+.5,15)*16+b(h['b']*.5+.5,15); lay[...,1]=b((h['d']-D0)/D1,255); lay[...,2]=b(h['vis'],15)*16+b(h['ao'],15); lay[...,3]=255; lay[~h['has']]=0; pics.append(crop(k,lay,z['box']))
+    S=sheets(pics); parts=[]; at=0; sh=[]; ly=[]
+    for s in S:
+        k=np.zeros((s['h'],s['w']),np.uint8); l=np.zeros((s['h']//2,s['w']//2,4),np.uint8)
+        for i,x,y in s['it']: a=pics[i]; h,w=a['k'].shape; k[y:y+h,x:x+w]=a['k']; l[y//2:y//2+h//2,x//2:x//2+w//2]=a['lay']
+        for a,L in ((k,sh),(l,ly)): b=z_(a); parts.append(b); L.append([at,len(b),a.shape[1],a.shape[0]]); at+=len(b)
+    open(f'{out}/{g}.bin','wb').write(b''.join(parts)); man['groups'][g]=dict(file=f'{g}.bin',sheets=sh,lays=ly,pics=[c['at']+[c['ox'],c['oy']+SHY,0,0] for c in pics],fps=fps,ink=14,n=126); print(f'  {g}: {len(pics)} painted, {at/1048576:.2f} MB',flush=True)
+def flat(man,out,raw,g,names,fps=0,lit=.8,shift=SHY,edge=True,own_light=True):
+    P=[]
+    for n in names:
+        ink.MERGE.pop(15,0); ink.MERGE.pop(8,0); z=load(raw,n); k,q=paint(z,ROW,edge=edge); E=z['eye'] if own_light and np.isfinite(z['eye']).all() else None; a=np.zeros((*k.shape,4),np.uint8); a[...,:3]=show(k,q,z['box'],E,table(ROW),lit,rows=ROW); a[...,3]=np.where(k>0,255,0); P.append((a,int(z['box'][0]),int(z['box'][1])+shift))
+    plain(man,out,g,P,fps); return P
+def room(man,out,raw):
+    z=load(raw,'room'); P=flat(man,out,raw,'room',['room'],0,1.,0,False); H,W=z['id'].shape; yy,xx=np.mgrid[:H,:W]; BK=(640/17)/22.627417; U=-(yy+.5-524)/1.202; D=z['dep'].astype(float)*44; Y=(C30*U-.5*D)/BK; Zt=-(.5*U+C30*D)/BK; X=(xx+.5-860)/1.202/BK; M=man['belly']; b=open(f'{out}/belly.bin','rb').read(); a,n=M['land']['at']; land=b[a:a+n]; L=np.frombuffer(zstandard.ZstdDecompressor().decompress(land,max_output_size=190*134),np.uint8).reshape(134,190)*.25-20; g=ni.map_coordinates(L,[(Zt+268)/4,(X+380)/4],order=1,mode='nearest'); e=np.hypot(X/372,Zt/262); al=z['al']; d=np.zeros((H,W,2),np.uint8); d[...,0]=np.where(Y<44,np.clip(np.round((Y+20)*3),0,191),np.clip(np.round(192+(Y-44)/3.4),0,255)); d[...,1]=np.where((np.abs(Y-g)<9)&(e<1),1,np.where((e>1.005)&(Zt>0),255,np.where(np.isin(z['id'],(4,5,15,1,20)),2,3))); d[~al]=0; dd=z_(d); open(f'{out}/belly.bin','wb').write(dd+land); M['data']=[0,len(dd)]; M['land']['at']=[len(dd),n]; print('  belly data',len(dd))
+def thrown(man,out,g,n,fps):
+    import spray; P=[]
+    for i in range(n): a,x,y=spray.crown((i+.6)/n,2.35,1.75,9.4,4) if g=='splash' else spray.crown((i+.6)/n,.72,.52,5.6,9,15000,9); P.append((a,x,y+SHY))
+    plain(man,out,g,P,fps)
+def burst(man,out):
+    """his eye gone: slime, the white of it and its gold, flung open and falling"""
+    import spray; P=[]
+    for i in range(11):
+        k=(i+.7)/11; o=None
+        for ramp,rx,ry,up,sd,n in ((20,.95,.70,8.2,21,52000),(15,.80,.60,7.0,25,16000),(12,.70,.52,8.8,23,15000),(13,.45,.35,9.4,33,20000)):
+            a,x,y=spray.crown(k,rx,ry,up,sd,n,11,1.,760,560,ramp); o=a if o is None else np.where(a[...,3:]>0,a,o)
+        P.append((o,x,y))
+    plain(man,out,'jelly',P)
+DO={'hulk':lambda m,o,r: own(m,o,r,'hulk',NAMES['hulk']),'wreck':lambda m,o,r: own(m,o,r,'wreck',NAMES['wreck'],12),'rim':lambda m,o,r: own(m,o,r,'rim',NAMES['rim']),'bits':lambda m,o,r: flat(m,o,r,'bits',[f'bits{i}' for i in range(6)],edge=False),'fly':lambda m,o,r: flat(m,o,r,'fly',[f'fly{i:02d}' for i in range(24)],edge=False),'piece':lambda m,o,r: flat(m,o,r,'piece',[f'piece{i}' for i in range(5)],edge=False),
+    'splash':lambda m,o,r: thrown(m,o,'splash',12,18),'spray':lambda m,o,r: thrown(m,o,'spray',8,15),'bed':lambda m,o,r: flat(m,o,r,'bed',['bed'],0,.75,edge=False),'room':room,'gullet':lambda m,o,r: flat(m,o,r,'gullet',[f'gullet{i}' for i in range(5)],shift=0),'peel':lambda m,o,r: flat(m,o,r,'peel',[f'peel{i}' for i in range(9)],shift=0),'jelly':lambda m,o,r: burst(m,o),'drowned':lambda m,o,r: flat(m,o,r,'drowned',[f'man{i:03d}' for i in range(250)],shift=0,lit=.09)}
+if __name__=='__main__':
+    raw,out=sys.argv[1:3]; f=f'{out}/feast.json'; man=json.load(open(f)); man['depth']=[D0,D1]
+    for g in sys.argv[3:] or DO: DO[g](man,out,raw)
+    json.dump(man,open(f,'w'),separators=(',',':')); print(f'{sum(os.path.getsize(out+"/"+x) for x in os.listdir(out))/1048576:.2f} MB in all')
