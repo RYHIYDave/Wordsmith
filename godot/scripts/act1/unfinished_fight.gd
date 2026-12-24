@@ -25,10 +25,12 @@ const DIR := "res://assets/monsters/"
 const U := 1.247 / 45.255
 
 ## Shares of his roll, seconds, tiles. The times are his pictures' (unfinished_anew_moves.ts BACK, HURL, BOTH ...).
+## (all of it times this: what one blow takes is a share of a whole hero of his floor, about a third of the numbers below: measured, check_unfinished_fight.gd)
+const HARM := 3.3
 const BACK_ := {"long": 1.45, "lock": 0.5, "t0": 0.72, "t1": 0.94, "from": -1.05, "to": 1.5, "far": 4.4, "near": 0.9, "half": 0.34, "dmg": 0.25}
-const HURL_ := {"long": 2.05, "rip": 0.55, "lock": 1.3, "off": 1.44, "from": [96.0, 20.0, 196.0], "pit": [118.0, 30.0], "least": 2.6, "most": 11.0, "r": 1.35, "dmg": 0.27, "every": 9.0}
-const BOTH_ := {"long": 2.45, "hit": 1.4, "at": [132.0, -6.0], "r": 2.35, "dmg": 0.3, "every": 19.0, "waves": [0.05, 1.0], "speed": 5.4, "apart": 0.95, "lines": 11, "rock": 0.24}
-const SHOVE_ := {"every": 15.0, "stand": 146.0, "side": -18.0, "set": 0.62, "pace": 5.6, "turn": 0.55, "far": 11.0, "r": 1.15, "dmg": 0.3, "sit": 0.5, "up": 2.3, "long": 2.8, "share": 0.05}
+const HURL_ := {"long": 2.05, "rip": 0.55, "lock": 1.3, "off": 1.44, "from": [96.0, 20.0, 196.0], "pit": [118.0, 30.0], "least": 2.3, "most": 11.0, "r": 1.35, "dmg": 0.27, "every": 9.0}
+const BOTH_ := {"long": 2.45, "hit": 1.4, "at": [132.0, -6.0], "r": 2.55, "dmg": 0.3, "every": 19.0, "waves": [0.05, 1.0], "speed": 5.4, "apart": 0.95, "lines": 11, "rock": 0.24}
+const SHOVE_ := {"every": 15.0, "stand": 146.0, "side": -18.0, "set": 0.62, "pace": 5.6, "turn": 0.55, "far": 18.0, "r": 1.15, "dmg": 0.3, "sit": 0.5, "up": 2.3, "long": 2.8, "share": 0.05}
 const WEDGE_ := {"every": 16.0, "line": 104.0, "len": 184.0, "wide": 168.0, "dig": 0.42, "heave": 1.12, "top": 1.36, "drop": 1.86, "down": 1.98, "free": 2.7, "long": 3.2, "dmg": 0.28, "fall": 0.22}
 const STOMP_ := {"every": 14.0, "hit": 0.92, "long": 1.75, "at": [68.0, -28.0], "r": 2.7, "dmg": 0.29, "land": 0.2, "air": 0.78}
 const SKIM_ := {"every": 7.0, "grab": 0.36, "off": 1.04, "long": 1.65, "from": [104.0, 58.0], "speed": 12.5, "step": 2.7, "r": 1.0, "dmg": 0.22, "touches": 3}
@@ -128,7 +130,7 @@ func spawned(m) -> void:
 func hold(m) -> void:
 	if fx == null and not m.dead and m.is_inside_tree():
 		_lay(m)
-	m.art.keep_ms = 260
+	m.art.keep_ms = 4000
 	m.art._trimmed = 0
 	var here: int = m.art.side_of(m.face.x, m.face.y, true)[0]
 	if in_wall():
@@ -197,6 +199,11 @@ func hurt_voice(m, _dmg: float, _crit: bool) -> void:
 
 func open_k() -> float:
 	return 1.4 if act != null and (act["id"] == "crash" or (act["id"] == "wedge" and act["t"] > WEDGE_["down"]) or (act["id"] == "hand" and act["t"] > float(HAND_["hits"][2]) + 0.1)) else 1.0
+
+
+## What he says stands over his crown.
+func line_lift(m) -> float:
+	return top(m) + 14.0
 
 
 ## (one blow never takes him past a mark with the rock still on him)
@@ -381,13 +388,15 @@ func _great(m, hero, dist: float) -> String:
 			continue
 		var can := false
 		match q:
-			"hurl": can = dist > 2.6 and dist < 11.0 and blocks < 4
+			"hurl": can = dist > 1.0 and dist < 11.0 and blocks < 3
 			"both": can = blocks > 0 and dist < 12.0
 			"shove": can = _shovable(m, hero) != null
-			"wedge": can = dist < 7.6 and dist > 1.5
+			"wedge": can = dist < 7.6
 			"stomp": can = dist < 4.6 and (blocks > 0 or _clock - float(last["stomp"]) > 30.0)
 			"skim": can = dist > 4.4 and off
-			"take": can = fx.block_near(hero.world, 3.4) != null and fx.block_near(hero.world, 3.4)["at"].distance_to(m.world) < 8.0
+			"take":
+				var tb = fx.block_near(hero.world, 3.4)
+				can = tb != null and tb["at"].distance_to(m.world) < 8.0 and _free_way(m, _by(tb["at"], (tb["at"] - m.world).normalized()))
 		if not can:
 			continue
 		# (the one longest unused; the block before all while there is none; what answers him who keeps off, or hides, first)
@@ -466,7 +475,7 @@ func strike_from(m, hero, id: String, mult: float, from: Vector2, far := 0.7) ->
 	if not hero.alive or hero._invuln > 0.0 or hero._act == "lunge":
 		return false
 	m.fear_move = id
-	m.harm_hero(hero, m._roll() * mult)
+	m.harm_hero(hero, m._roll() * mult * HARM)
 	m.fear_move = ""
 	m.twice_act(hero, mult)
 	knock(hero, from, far / HEAVY_KNOCK)
@@ -593,17 +602,27 @@ func _off_the_cliff(m, hero, n: int) -> void:
 ## The block he can put his shoulder to: near the hero, floor behind it for him to stand on, and somewhere to push it.
 func _shovable(m, hero):
 	var best = null
-	var least := 3.0
+	var least := 3.6
 	for b in fx.lying():
 		var d: float = b["at"].distance_to(hero.world)
 		if d > least or d < 0.5:
 			continue
 		var way: Vector2 = (hero.world - b["at"]).normalized()
 		var st := _behind(b["at"], way)
-		if st.distance_to(m.world) < 7.0 and m.mgr.clear(st.x, st.y, 0.42) and _walkable(m, b["at"] + way * 1.6):
+		if st.distance_to(m.world) < 8.5 and _free_way(m, st) and _walkable(m, b["at"] + way * 1.6):
 			least = d
 			best = b
 	return best
+
+
+## Whether he can go straight from where he is to `to`: no block, no rock in the way.
+func _free_way(m, to: Vector2) -> bool:
+	var d: Vector2 = to - m.world
+	for i in range(1, ceili(d.length() / 0.4) + 1):
+		var p: Vector2 = m.world + d * minf(1.0, i * 0.4 / maxf(0.01, d.length()))
+		if not m.mgr.clear(p.x, p.y, 0.36):
+			return false
+	return true
 
 
 func _behind(at: Vector2, way: Vector2) -> Vector2:
@@ -620,14 +639,12 @@ func _on_goto(m, dt: float, _t0: float, t: float, hero) -> void:
 	if b.get("gone", false) or b.get("held", false):
 		_stand(m)
 		return
-	if act["then"] == "take":
-		act["to"] = _by(b["at"], (b["at"] - m.world).normalized())
-	elif hero.world.distance_to(b["at"]) < 4.0 and t < 0.9:
+	if act["then"] == "shove" and hero.world.distance_to(b["at"]) < 4.0 and t < 0.9:
 		var w: Vector2 = (hero.world - b["at"]).normalized()
 		act["way"] = w
 		act["to"] = _behind(b["at"], w)
 	var d: Vector2 = act["to"] - m.world
-	if d.length() < 0.35 or t > 1.9:
+	if d.length() < 0.35 or t > 2.4:
 		if d.length() > 1.3:
 			_stand(m)
 			return
@@ -645,7 +662,12 @@ func _on_goto(m, dt: float, _t0: float, t: float, hero) -> void:
 			m.face = (bl["at"] - m.world).normalized().rotated(-atan2(float(TAKE_["at"][1]), float(TAKE_["at"][0])))
 		return
 	_turn(m, d, dt, 2.0)
+	var from: Vector2 = m.world
 	_go(m, d.normalized(), maxf(3.6, float(PACE[body]) * 1.5), dt)
+	# (something has come in his way: he lets it be)
+	act["held"] = float(act.get("held", 0.0)) + dt if m.world.distance_to(from) < dt else 0.0
+	if act["held"] > 0.2:
+		_stand(m)
 
 
 func _on_set(m, dt: float, _t0: float, t: float, hero) -> void:
@@ -773,6 +795,12 @@ func _on_wedge(m, dt: float, t0: float, t: float, hero) -> void:
 	var W: Dictionary = WEDGE_
 	if t < float(W["dig"]):
 		_turn(m, hero.world + _v * 0.4 - m.world, dt, 1.8)
+		# (one who stands at his feet: he goes back from him as he goes down, or the slab would tip behind him)
+		var d: float = hero.world.distance_to(m.world)
+		if d < float(W["line"]) * U + 0.7 and t < 0.38:
+			slide(m, -m.face * 4.4 * smoothstep(0.0, 0.1, t) * dt)
+			if int(t * 14.0) != int(t0 * 14.0):
+				fx.step(m, int(t * 14.0) % 2 == 0)
 	if crossed(t0, t, W["dig"]):
 		snd(m, "dig")
 		hero.kick(4.0)

@@ -290,6 +290,16 @@ func _draw_chips() -> void:
 
 
 ## HE HIMSELF, IN HIS HALL: out of the wall, his hole is there and the sun falls through it;
+## (his new fight, act1/unfinished_fight.gd: a giant is not in the sun or out of it by where one foot stands)
+func _light_at(w: Vector2) -> float:
+	if _boss == null or not is_instance_valid(_boss) or w != _boss.world or _boss.art == null or _boss.art.name != "unfinished_fight":
+		return super(w)
+	var k := 0.0
+	for q in [Vector2.ZERO, Vector2(1.3, 0), Vector2(-1.3, 0), Vector2(0, 1.3), Vector2(0, -1.3)]:
+		k += super(w + q) / 5.0
+	return k
+
+
 func _step_boss(dt: float) -> void:
 	if _boss == null or not is_instance_valid(_boss):
 		_boss = null

@@ -11,13 +11,13 @@ const TALL := 39.2          # a tile's height, screen dots
 const U := 1.247 / 45.255
 const HOT := Color("#ff9654")
 const HOT2 := Color("#d64a38")
-const DEEP := Color("#1c1e38")
-const PIT := Color("#2a2e4e")
-const LIP := Color("#7b7f9c")
+const DEEP_ := Color("#1c1e38")
+const PIT_ := Color("#2a2e4e")
+const LIP_ := Color("#7b7f9c")
 const STONE := [Color("#3c4264"), Color("#5b5a7c"), Color("#80798d"), Color("#a49aa2"), Color("#c9c0bd")]
 ## How long a block lies, seconds; how many may; how near a rock breaks on it, tiles; after so many rocks it is worn away.
 const LIES := 60.0
-const MOST := 4
+const MOST := 3
 const HALF := 0.72
 const WEAR := 9
 const ROCK_R := [0.42, 0.62, 0.95]
@@ -60,6 +60,29 @@ func _exit_tree() -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 	_own.clear()
+
+
+## How much of the sun falls on a place of the floor (0 to 1), and the tint the hall gives what stands there: its own, as the figures have it (solid_place.gd).
+func _sun(at: Vector2) -> float:
+	var P = boss.mgr.main.get("prison_anew") if boss.mgr.main != null else null
+	return P._light_at(at) if P != null and is_instance_valid(P) and P.has_method("_light_at") else 0.0
+
+
+## (his own stone's: pale in the sun, blue in his hall's shade)
+func _tint(at: Vector2) -> Color:
+	return Color(0.74, 0.76, 0.93).lerp(Color(1.06, 1.01, 0.93), _sun(at))
+
+
+## (the floor's)
+func _floor_tint(at: Vector2) -> Color:
+	return Color(0.5, 0.56, 0.79).lerp(Color(1.0, 0.95, 0.84), _sun(at))
+
+
+## (a broken place in the floor: each of its slabs with the light where it lies)
+func _heaves(q: Dictionary) -> void:
+	for h in q["heave"]:
+		if h[0] is Vector2 and h.size() == 2:
+			h.append(_floor_tint(h[0]))
 
 
 func _among(at: Vector2, z := 0) -> Node2D:
@@ -133,6 +156,10 @@ func throw_block(from: Vector2, up: float, to: Vector2, secs: float) -> void:
 func settle(b: Dictionary, at: Vector2) -> void:
 	b["at"] = at
 	b["fly"] = null
+	# (one that comes down on another breaks it)
+	for o in lying():
+		if not is_same(o, b) and o["at"].distance_to(at) < 1.75:
+			crumble(o)
 	b["held"] = false
 	b["hid"] = false
 	b["z"] = 0.0
@@ -161,21 +188,24 @@ func carried(b: Dictionary) -> void:
 
 
 func pushed(b: Dictionary, way: Vector2) -> void:
+	for o in lying():
+		if o["at"].distance_to(b["at"]) < 1.4:
+			crumble(o)
 	b["node"].position = Iso.to_screen(b["at"].x, b["at"].y)
 	b["shake"] = 0.1
 	if not _way.is_empty():
 		var P: Array = _way["pts"]
-		if (P[-1] as Vector2).distance_to(b["at"]) > 0.4:
+		if (P[-1] as Vector2).distance_to(b["at"]) > 0.55:
 			P.append(b["at"])
 			_way["w"].append(randf_range(0.8, 1.15))
-			for s in [-1.0, 1.0]:
+			for s in [-1.0, 1.0] if randf() < 0.45 else [1.0 if randf() < 0.5 else -1.0]:
 				_way["heave"].append([b["at"] + Vector2(-way.y, way.x) * s * randf_range(0.78, 1.0), randi() % 10])
 			_dust(b["at"] + Vector2(-way.y, way.x) * randf_range(-0.8, 0.8) + way * 0.4, 1, 0.3)
 			queue_redraw()
 
 
 func furrow_from(at: Vector2) -> void:
-	_way = {"kind": "furrow", "pts": [at], "w": [1.0], "heave": [], "t": 0.0, "life": 16.0}
+	_way = {"kind": "furrow", "pts": [at], "w": [1.0], "heave": [], "t": 0.0, "life": 10.0}
 	marks.append(_way)
 
 
@@ -250,6 +280,8 @@ func _step_blocks(dt: float) -> void:
 			crumble(b)
 			continue
 		b["node"].queue_redraw()
+		b["node"].modulate = (b["node"].modulate as Color).lerp(_tint(b["at"]), minf(1.0, dt * 12.0)) if b.has("lit") else _tint(b["at"])
+		b["lit"] = true
 
 
 ## The stomp: every block that lies there is in the air, and comes down somewhere else.
@@ -344,6 +376,7 @@ func _step_rocks(dt: float) -> void:
 		q["node"].visible = true
 		q["node"].position = Iso.to_screen(at.x, at.y)
 		q["node"].queue_redraw()
+		q["node"].modulate = _tint(at)
 		if hero != null and hero.alive and not _over and not _hit_wave.has(q["wave"]) and hero.world.distance_to(at) < r + 0.22:
 			if h2.strike_from(boss, hero, "rock", q["dmg"], at - (q["way"] as Vector2), 1.0):
 				_hit_wave[q["wave"]] = true
@@ -404,6 +437,7 @@ func _step_skim(dt: float) -> void:
 	_skim["z"] = (46.0 * (1.0 - k) if n == 0 else 0.0) + 4.0 * (18.0 if n == 0 else 74.0) * k * (1.0 - k) + 6.0
 	_skim["node"].position = Iso.to_screen(at.x, at.y)
 	_skim["node"].queue_redraw()
+	_skim["node"].modulate = _tint(at)
 	var hero = boss.mgr.hero
 	if n < 3 and d >= float(T[n]):
 		_skim["n"] = n + 1
@@ -536,7 +570,7 @@ func _turned() -> bool:
 
 func crater(at: Vector2, k: float) -> void:
 	var H: Array = []
-	var n := int(8 + 9 * k)
+	var n := int(6 + 7 * k)
 	for r in (2 if k > 0.7 else 1):
 		for i in n:
 			H.append([at + Vector2.from_angle(TAU * (i + randf() * 0.6) / n) * (0.62 + 0.85 * k + r * 0.75 * k) * randf_range(0.9, 1.15), randi() % 10])
@@ -544,7 +578,7 @@ func crater(at: Vector2, k: float) -> void:
 	for i in int(3 + 5 * k):
 		var a := randf() * TAU
 		L.append([at + Vector2.from_angle(a) * 0.5 * k, at + Vector2.from_angle(a + randf_range(-0.2, 0.2)) * (1.4 + 2.2 * k) * randf_range(0.7, 1.2)])
-	marks.append({"kind": "crater", "at": at, "k": k, "heave": H, "cracks": L, "t": 0.0, "life": 9.0})
+	marks.append({"kind": "crater", "at": at, "k": k, "heave": H, "cracks": L, "t": 0.0, "life": 7.0})
 	burst(at, int(6 + 14 * k), 0.8 + k)
 	_dust(at, int(4 + 7 * k), 0.8 + 1.2 * k)
 
@@ -563,8 +597,8 @@ func hole(at: Vector2, deep: bool) -> void:
 
 ## His knuckles' furrow, opened as they go; the chips fly along with the hand.
 func plough(m, B: Dictionary) -> void:
-	marks.append({"kind": "arc", "at": m.world, "a": m.face.angle(), "from": -float(B["from"]), "to": -float(B["to"]), "r": 132.0 * U, "t": 0.0, "life": 7.0, "open": float(B["t1"]) - float(B["t0"]),
-		"heave": range(30).map(func(i): return [i / 30.0, randf_range(0.62, 0.8) * (1.0 if i % 3 else -1.0), randi() % 10]), "thrown": 0})
+	marks.append({"kind": "arc", "at": m.world, "a": m.face.angle(), "from": -float(B["from"]), "to": -float(B["to"]), "r": 132.0 * U, "t": 0.0, "life": 4.5, "open": float(B["t1"]) - float(B["t0"]),
+		"heave": range(17).map(func(i): return [i / 17.0, randf_range(0.6, 0.76) * (1.0 if i % 3 else -1.0), randi() % 10]), "thrown": 0})
 
 
 func warn_round(at: Vector2, r: float, k: float) -> void:
@@ -616,7 +650,15 @@ func _iso_box(at: Vector2, r: float) -> PackedVector2Array:
 func _draw() -> void:
 	for q in marks:
 		var left := clampf((float(q["life"]) - float(q["t"])) / 1.6, 0.0, 1.0)
-		var tint := Color(0.62, 0.66, 0.86, left)
+		var tint := Color(1, 1, 1, left)
+		if not q.has("sun"):
+			q["sun"] = _sun(q["at"]) if q.has("at") else 0.0
+		if q.has("heave"):
+			_heaves(q)
+		# (what is broken open in the sun is warm and brown, in the shade blue)
+		var DEEP := DEEP_.lerp(Color("#4a3c3c"), q["sun"])
+		var PIT := PIT_.lerp(Color("#7a6656"), q["sun"])
+		var LIP := LIP_.lerp(Color("#fff2cf"), q["sun"])
 		match q["kind"]:
 			"print":
 				draw_colored_polygon(_iso_box(q["at"], 0.66), Color(0.1, 0.12, 0.25, 0.3 * left))
@@ -628,7 +670,7 @@ func _draw() -> void:
 				draw_colored_polygon(PackedVector2Array([b[3], b[0], b[0] + d, b[3] + d * 0.62]), Color("#33375c", left))
 				draw_polyline(PackedVector2Array([b[3], b[0], b[1]]), Color(LIP, left), 2.0)
 				for h in q["heave"]:
-					_pic(self, "heave%d" % h[1], Iso.to_screen(h[0].x, h[0].y), tint)
+					_pic(self, "heave%d" % h[1], Iso.to_screen(h[0].x, h[0].y), (h[2] if h.size() > 2 else Color.WHITE) * tint)
 			"crater":
 				var c := Iso.to_screen(q["at"].x, q["at"].y)
 				var k: float = q["k"]
@@ -645,9 +687,9 @@ func _draw() -> void:
 					low.append(c + (p - c) * 0.72 + Vector2(0, 4))
 				draw_colored_polygon(low, Color(DEEP, left))
 				for h in q["heave"]:
-					_pic(self, "heave%d" % h[1], Iso.to_screen(h[0].x, h[0].y), tint)
+					_pic(self, "heave%d" % h[1], Iso.to_screen(h[0].x, h[0].y), (h[2] if h.size() > 2 else Color.WHITE) * tint)
 			"arc":
-				_draw_arc(q, left, tint)
+				_draw_arc(q, left, tint, DEEP, PIT, LIP)
 			"furrow":
 				var P: Array = q["pts"]
 				for i in range(1, P.size()):
@@ -660,10 +702,10 @@ func _draw() -> void:
 					for p in [a + s * w0, b + s * w1, b - s * w1, a - s * w0]:
 						quad.append(Iso.to_screen(p.x, p.y))
 					if absf((quad[1] - quad[0]).cross(quad[3] - quad[0])) > 4.0:
-						draw_colored_polygon(quad, Color(Color("#343a60") if i % 2 else Color("#2e3358"), left))
-					draw_line(quad[0], quad[1], Color(Color("#5f648a"), left), 2.0)
+						draw_colored_polygon(quad, Color(PIT if i % 2 else DEEP.lerp(PIT, 0.5), left))
+					draw_line(quad[0], quad[1], Color(LIP, 0.8 * left), 2.0)
 				for h in q["heave"]:
-					_pic(self, "heave%d" % h[1], Iso.to_screen(h[0].x, h[0].y), tint)
+					_pic(self, "heave%d" % h[1], Iso.to_screen(h[0].x, h[0].y), (h[2] if h.size() > 2 else Color.WHITE) * tint)
 			"slab":
 				_draw_seam(q, left)
 	if not slab.is_empty():
@@ -676,8 +718,8 @@ func _draw() -> void:
 			var P := PackedVector2Array()
 			for p in [a - s * w, a + s * w, a + s * w + f * L, a - s * w + f * L]:
 				P.append(Iso.to_screen(p.x, p.y))
-			draw_colored_polygon(P, DEEP)
-			draw_line(P[0], P[1], LIP, 2.5)
+			draw_colored_polygon(P, DEEP_)
+			draw_line(P[0], P[1], LIP_, 2.5)
 		elif not slab["up"]:
 			var k: float = slab["k"]
 			_line(a - s * w * minf(1.0, k * 2.0), a + s * w * minf(1.0, k * 2.0), 1.0)
@@ -716,6 +758,8 @@ func _draw() -> void:
 		_shade(at2, 0.7, 0.4)
 		for i in range(int(_skim["n"]), 3):
 			var c2: Vector2 = (_skim["from"] as Vector2) + (_skim["way"] as Vector2) * float(_skim["touch"][i])
+			if not h2._walk_at(boss, c2):
+				break
 			for e in [[Vector2(-0.8, 0), Vector2(0.8, 0)], [Vector2(0, -0.8), Vector2(0, 0.8)]]:
 				_line(c2 + e[0], c2 + e[1], 1.0)
 
@@ -738,10 +782,10 @@ func _draw_seam(q: Dictionary, left: float) -> void:
 	for p in [a - q["s"] * float(q["w"]), a + q["s"] * float(q["w"]), a + q["s"] * float(q["w"]) + q["f"] * float(q["len"]), a - q["s"] * float(q["w"]) + q["f"] * float(q["len"])]:
 		P.append(Iso.to_screen(p.x, p.y))
 	P.append(P[0])
-	draw_polyline(P, Color(DEEP, 0.9 * left), 3.5)
+	draw_polyline(P, Color(DEEP_, 0.9 * left), 3.5)
 
 
-func _draw_arc(q: Dictionary, left: float, tint: Color) -> void:
+func _draw_arc(q: Dictionary, left: float, tint: Color, DEEP: Color, PIT: Color, LIP: Color) -> void:
 	var k := clampf(float(q["t"]) / float(q["open"]), 0.0, 1.0)
 	var n := 22
 	var last_ := PackedVector2Array()
@@ -761,7 +805,9 @@ func _draw_arc(q: Dictionary, left: float, tint: Color) -> void:
 		if float(h[0]) <= k:
 			var a2: float = float(q["a"]) + lerpf(float(q["from"]), float(q["to"]), float(h[0]))
 			var p: Vector2 = q["at"] + Vector2.from_angle(a2) * (float(q["r"]) + float(h[1]))
-			_pic(self, "heave%d" % h[2], Iso.to_screen(p.x, p.y), tint)
+			if h.size() < 4:
+				h.append(_floor_tint(p))
+			_pic(self, "heave%d" % h[2], Iso.to_screen(p.x, p.y), h[3] * tint)
 
 
 # --- what flies --------------------------------------------------------------------------------------------------------------------------------------------------
@@ -857,6 +903,9 @@ func _step_bits(dt: float) -> void:
 			if float(b["t"]) > 1.6:
 				gone = true
 			b["node"].position = Iso.to_screen(b["at"].x, b["at"].y)
+			if not b.has("lit") or randf() < 0.2:
+				b["lit"] = true
+				b["node"].modulate = _floor_tint(b["at"]) if str(b.get("pic", "")).begins_with("heave") or str(b.get("pic", "")).begins_with("chip") else _tint(b["at"])
 		b["node"].queue_redraw()
 		if gone:
 			_free(b["node"])
@@ -866,7 +915,9 @@ func _step_bits(dt: float) -> void:
 func _draw_bit(n: Node2D, b: Dictionary) -> void:
 	if b.has("dust"):
 		if float(b["t"]) >= 0.0:
-			_pic(n, "dust0%d_%d" % [b["dust"], mini(8, int(float(b["t"]) / 0.5 * 9.0))], Vector2.ZERO)
+			if not b.has("sun"):
+				b["sun"] = 1 if _sun(b["at"]) > 0.5 else 0
+			_pic(n, "dust%d%d_%d" % [b["sun"], b["dust"], mini(8, int(float(b["t"]) / 0.5 * 9.0))], Vector2.ZERO)
 		return
 	var pic: String = b["pic"]
 	if pic.begins_with("piece"):

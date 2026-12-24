@@ -41,6 +41,8 @@ func run(main, _hero, d: String) -> void:
 		_from = Engine.get_process_frames()
 		RenderingServer.frame_post_draw.connect(_keep)
 	match what:
+		"who":
+			pass
 		"film":
 			await _film()
 		"opening":
@@ -72,6 +74,9 @@ func _to_him(cls: String) -> void:
 		M._touch.set_process(false)
 	_taught()
 	perch = boss.world
+	# (his plain name; as a player that far on, no talent waiting)
+	boss.title = "The Unfinished"
+	M.loot.points = 0
 	print("UFIGHT him: %s, %d sides, rules %s, at %s, life %d" % [boss.art.name, boss.art.sides, boss.h2.get_script().resource_path.get_file(), boss.world, boss.max_life])
 
 
@@ -86,6 +91,8 @@ func _wake_him(at := Vector2(1.5, 5.5)) -> void:
 	await M._wait(0.6)
 	boss.waits = false
 	boss.wake_up()
+	# (his name's card over)
+	await M._wait(4.6)
 	h.held = 0.0
 	h.world = M._free_near(boss.world + at)
 	h._place()
@@ -139,7 +146,8 @@ func _shots() -> void:
 				boss.life = boss.max_life * (float(UF.MARKS[S[2]]) - 0.01)
 			"shove", "take":
 				if not H._start_great(boss, name, h):
-					print("UFIGHT %s COULD NOT BEGIN" % name)
+					var b = H.fx.lying()[0] if not H.fx.lying().is_empty() else null
+					print("UFIGHT %s COULD NOT BEGIN: him %s hero %s block %s st %s" % [name, boss.world, h.world, b["at"] if b != null else null, H._behind(b["at"], (h.world - b["at"]).normalized()) if b != null else null])
 			_:
 				H._do(boss, name, h)
 		var t := 0.0
@@ -300,6 +308,9 @@ func _play_as(who: String) -> void:
 			h._turn(to.normalized())
 		return
 	h._turn(to.normalized())
+	if M._arg("what") == "film" and not ranged and _by_him(p):
+		h.auto_attack = to.length() < 3.0
+		return
 	var want := 6.0 if who == "far" else (4.6 if ranged else 1.5)
 	if who == "far" and to.length() < 5.4 or ranged and who == "good" and to.length() < 3.6:
 		_away(p, -to.normalized())
@@ -310,6 +321,27 @@ func _play_as(who: String) -> void:
 		_go(to.normalized() if clear else M._monsters.flow_dir(p, M._monsters.flow_to(H._floor_near(boss, boss.world))))
 	if to.length() < want + 0.6 or ranged and to.length() < 7.8:
 		h.auto_attack = true
+
+
+## (a film: he fights where he is seen: before the giant or beside him, on the side of the one who looks, out in the open hall) Whether he is on his way there.
+func _by_him(p: Vector2) -> bool:
+	var best := Vector2.INF
+	var least := INF
+	for a in [0.785, 0.1, 1.47, -0.5, 2.07]:
+		var q: Vector2 = boss.world + Vector2.from_angle(a) * 2.35
+		var d: float = p.distance_to(q) + 1.3 * absf(a - 0.785)
+		if M._monsters.clear(q.x, q.y, 0.25) and d < least:
+			least = d
+			best = q
+	if best == Vector2.INF or p.distance_to(best) < 0.4:
+		return best != Vector2.INF
+	var w: Vector2 = best - p
+	var c: Vector2 = p - boss.world
+	# (round him, not through him)
+	if c.length() < 2.6 and w.normalized().dot(-c.normalized()) > 0.3:
+		w = c.orthogonal() * (1.0 if c.orthogonal().dot(w) > 0.0 else -1.0) + c * 0.4
+	_go(w.normalized())
+	return true
 
 
 func _away(p: Vector2, off: Vector2) -> void:
@@ -426,8 +458,11 @@ func _good(H, a: String, p: Vector2, to: Vector2) -> bool:
 # --- one fight for a film -------------------------------------------------------------------------------------------------------------------------------------
 
 var _shot := 0
+var _most := 0
 func _frame() -> void:
+	M.loot.points = 0
 	await M.get_tree().process_frame
+	_most = maxi(_most, _held())
 	_shot += 1
 
 
@@ -451,10 +486,15 @@ func _film() -> void:
 		await _opening(false)
 	M._speech = null
 	M.loot.points = 0
+	load("res://scripts/hud.gd").no_bag = true
+	load("res://scripts/hud.gd").filmed = true
 	h.unhurt = M._arg("unhurt") == "1"
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	print("UFIGHT FILM BEGINS AT FRAME %d" % (Engine.get_process_frames() - _from))
+	if M._arg("script") == "first":
+		await _first()
+		return
 	var most := float(M._arg("secs")) if M._arg("secs") != "" else 90.0
 	await _until(func(): return boss.dead or not h.alive, most)
 	h.auto_dir = Vector2.ZERO
@@ -462,3 +502,66 @@ func _film() -> void:
 	if boss.dead:
 		await _until(func(): return false, boss.h2.fx.ends_in() + 1.5, "")
 	print("UFIGHT FILM ENDS AT FRAME %d; used %s hit %s; life %d%%; hero %d%%; heard %s" % [Engine.get_process_frames() - _from, boss.h2.used, boss.h2.landed, roundi(100.0 * boss.life / boss.max_life), roundi(100.0 * h.life / h.max_life), JSON.stringify(boss.h2.heard)])
+
+
+## THE FIRST STEP'S FILM, one run, half a minute: raw, his backhand and his block; the rock gone from his back, the shove, the crash; half done. His life is
+## brought near each mark, that all three bodies come in it; nothing else is helped.
+func _first() -> void:
+	var H = boss.h2
+	for k in ["both", "wedge", "stomp", "skim", "take", "shove"]:
+		H.last[k] = 1e9
+	boss.life = boss.max_life * 0.93
+	boss._cd = 0.5
+	# (out in his hall, his back to the hole he came from)
+	boss.world = M._free_near(perch + Vector2(-5.0, 6.0))
+	for b in H.fx.lying():
+		H.fx._floor_again(b)
+		b["at"] = M._free_near(b["at"] + Vector2(-4.0, 3.0))
+		b["node"].position = Iso.to_screen(b["at"].x, b["at"].y)
+	h.world = M._free_near(boss.world + Vector2(5.4, 4.6))
+	h._place()
+	await M._wait(0.8)
+	print("UFIGHT FIRST FROM %d" % (Engine.get_process_frames() - _from))
+	var t0: float = H._clock
+	H.next_in = 1
+	H.last["hurl"] = H._clock - 4.0
+	# (he comes: his walk)
+	await _until(func(): return h.world.distance_to(boss.world) < 4.3, 5.0, "stand")
+	var keep := func(k: float) -> void: boss.life = maxf(boss.life, boss.max_life * k)
+	await _until(func():
+		keep.call(0.835)
+		return H.used.get("hurl", 0) >= 1 and H.used.get("back", 0) >= 2 and H.act == null, 11.0)
+	boss.life = boss.max_life * 0.83
+	await _until(func(): return H.body == "p" and H.act == null, 7.0)
+	H.last["hurl"] = H._clock if H.fx.lying().size() > 1 else -1000.0
+	H.last["shove"] = 1e9
+	await _until(func():
+		keep.call(0.64)
+		return H.used.get("back", 0) >= 3 and H.act == null, 4.5)
+	# (he goes behind a block; the giant puts his shoulder to it)
+	H.last["shove"] = -1000.0
+	H.last["hurl"] = 1e9
+	var t := 0.0
+	while t < 7.0 and H.used.get("shove", 0) == 0:
+		var b = H.fx.block_near(h.world, 12.0)
+		h.auto_dir = Vector2.ZERO
+		h.auto_attack = false
+		if b != null:
+			# (on the side of the one who looks: the giant comes down the picture with it)
+			var off: Vector2 = Vector2(-0.3, 1.0).normalized() if t < 4.0 else (b["at"] - boss.world).normalized()
+			var to: Vector2 = b["at"] + off * 1.5
+			if h.world.distance_to(to) > 0.3:
+				_go(M._monsters.flow_dir(h.world, M._monsters.flow_to(H._floor_near(boss, to))) if h.world.distance_to(to) > 1.4 else to - h.world)
+			else:
+				h._turn((boss.world - h.world).normalized())
+		H.hidden_t = 2.0
+		H.backs = 9
+		await _frame()
+		t += M.get_process_delta_time()
+	await _until(func(): return H.act == null or H.act["id"] == "crash", 6.0)
+	boss.life = minf(boss.life, boss.max_life * 0.62)
+	await _until(func(): return H.body == "h" and H.act == null, 8.0)
+	H.last["hurl"] = -1000.0
+	var had: int = H.used.get("back", 0)
+	await _until(func(): return H.used.get("back", 0) >= had + 2 and H.act == null or H._clock - t0 > 31.0, 9.0)
+	print("UFIGHT FIRST STEP %.1f s; used %s hit %s; hero %d%%; most held %d MB; sheets waited for %d, the longest %.0f ms" % [H._clock - t0, H.used, H.landed, roundi(100.0 * h.life / h.max_life), _most, BakedFigure.at_once, BakedFigure.at_once_ms])
