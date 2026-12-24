@@ -135,7 +135,7 @@ export interface Dust { p: V; r: number; seed: number; tall?: number; k?: number
 export interface Sweep { a: V[]; b: V[]; seed: number; k?: number }
 export interface Sprite { w: number; h: number; ax: number; ay: number; d: Uint8Array }
 export interface Ground { tone(x: number, z: number, lit: boolean, sx: number, sy: number, under: number): RGB | null }
-export interface View { w: number; h: number; mid: V; sun?: V; ground?: Ground | null; lit?: (p: V) => boolean; dust?: Dust[]; sweeps?: Sweep[]; sprites?: { s: Sprite; p: V }[]; back?: (sx: number, sy: number) => RGB; black?: boolean; lines?: number; clear?: boolean; amb?: number;
+export interface View { w: number; h: number; mid: V; sun?: V; ground?: Ground | null; lit?: (p: V) => boolean; dust?: Dust[]; sweeps?: Sweep[]; sprites?: { s: Sprite; p: V }[]; back?: (sx: number, sy: number) => RGB; black?: boolean; lines?: number; clear?: boolean; amb?: number; /** the sun's own picture, dots a side (one figure needs far fewer than a scene) */ map?: number;
   /** pieces up to this number are lit whatever `lit` says; the light the ground's shades fall by; the raw rock painted as the wall that stands there */
   own?: number; cast?: V; vein?: Frame; wall?: (sx: number, sy: number) => RGB; glow?: { p: V; r: number }[] }
 export const SUN: V = norm([-0.84, 0.5, 0.2]);
@@ -152,7 +152,7 @@ export function paint(s: Solid, v: View): Uint8Array {
   const cx = w / 2 - v.mid[0], cy = h / 2 + v.mid[1] * C30 - v.mid[2] * 0.5;
   const see = (p: V): V => [p[0] + cx, cy - p[1] * C30 + p[2] * 0.5, p[2] * C30 + p[1] * 0.5];
   // (the sun's own eye: two axes across its light)
-  const lx = norm(cross([0, 1, 0], L)), ly = cross(L, lx), SW = 1500, SO = 750, sz = new Float32Array(SW * SW).fill(-1e9), sid = new Int32Array(SW * SW), m0: V = [v.mid[0], 0, v.mid[2]];
+  const lx = norm(cross([0, 1, 0], L)), ly = cross(L, lx), SW = v.map ?? 1500, SO = SW / 2, sz = new Float32Array(SW * SW).fill(-1e9), sid = new Int32Array(SW * SW), m0: V = [v.mid[0], 0, v.mid[2]];
   const sunSees = (p0: V): V => { const p = sub(p0, m0); return [dot(p, lx) + SO, dot(p, ly) + SO, dot(p, L)]; };
   const fill = (P: V[], W: number, H: number, zb: Float32Array, ib: Int32Array, n: number): void => {
     for (let k = 1; k + 1 < P.length; k++) {
