@@ -11,6 +11,8 @@
 ## and his stand in it are his fight's own. One painting for every laying: he is turned to the left of the screen, his staff in his right hand.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
@@ -255,7 +257,7 @@ class Bones extends Node:
 		var tex := AtlasTexture.new()
 		tex.atlas = art.sheets[int(f[0])]
 		tex.region = Rect2(f[1], f[2], f[3], f[4])
-		s.texture = tex
+		Ink.wear(s, tex)
 		s.scale = Vector2.ONE * 2.0 / d
 		s.offset = -Vector2(p["ax"], p["ay"]) * d
 		for l in p.get("lights", []):
@@ -292,7 +294,7 @@ class Bones extends Node:
 			var list := "walk" if t >= WALK + 0.06 * i else "idle"
 			var on: float = t - (WALK + 0.06 * i if list == "walk" else T.TURNED)
 			var p: Dictionary = bone.frame(to.x, to.y, list, int(on * bone.fps(list)) % bone.count(0, list))
-			s.texture = p["tex"]
+			Ink.wear(s, p["tex"])
 			s.scale = Vector2.ONE * float(p["scale"])
 			s.offset = p["offset"]
 			s.flip_h = bool(p["flip"])
