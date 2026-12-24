@@ -22,6 +22,8 @@ import { layPinewood } from '../src/art/pinewood_things';
 import { CH as PCH, CW as PCW, coins } from '../src/art/pinewood_anew';
 import { PANE_H, PANE_W, layWard, paneDot } from '../src/art/ward_anew';
 import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
+import { MIST as HOUSE_MIST } from '../src/art/quiet_house_kit';
+import { CITY, layHouse } from '../src/art/quiet_house';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
@@ -114,6 +116,12 @@ export const PLACES: Record<string, Place> = {
     lay: (name) => layWard(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor11_things.json')),
     // (no sky is ever seen, and no cloud: which dot lies in the light is ward_anew.gd's)
     sky: { pictures: [['far', 8, 8, () => 1], ['clouds', 8, 8, () => 0], ['panes', PANE_W * 4, PANE_H, paneDot]], tones: () => ({ night: [[0, 0, 0], [26, 32, 58]], day: [[0, 0, 0], [26, 32, 58]] }), more: { moon: [0, 0], skies: 0 } },
+  },
+  // (floor 14, the House of Quiet: what stands on it by name, tools/floor14_things.ts; the beds its own patients lie in, by the game's file)
+  house: {
+    out: 'godot/assets/house_anew', layings: ['floor14'], deep: CITY, mist: HOUSE_MIST, heights: true, widest: 2560,
+    lay: (name) => layHouse(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor14_things.json'),
+      (read(`godot/assets/${name}/monsters.json`).monsters as { a1?: { bed: number; bt: number } }[]).filter((m) => m.a1?.bed === 1).map((m) => ({ tx: m.a1!.bt % 109, ty: Math.floor(m.a1!.bt / 109) }))),
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */

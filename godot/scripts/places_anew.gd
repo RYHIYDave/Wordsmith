@@ -14,12 +14,14 @@ const SCRIPTS := {
 	8: "res://scripts/canyon_anew.gd",
 	9: "res://scripts/pinewood_anew.gd",
 	11: "res://scripts/ward_anew.gd",
+	14: "res://scripts/house_anew.gd",
 }
 ## Each place's own check, by its word after `--only=`.
 const CHECKS := {
 	"ledgeanew": "res://scripts/check_ledge_anew.gd",
 	"canyonanew": "res://scripts/check_canyon_anew.gd",
 	"places": "res://scripts/check_places.gd",
+	"houseanew": "res://scripts/check_house_anew.gd",
 }
 
 

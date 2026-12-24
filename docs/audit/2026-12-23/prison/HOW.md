@@ -155,3 +155,13 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
 - **`slice`** (world.ts `add`): a thing longer than a tile, sorted tile by tile with no seam. **`paint`**: a thing that works its own skin. **`like`** on a mover: the same thing somewhere else, baked once a hand.
 - **A window with a state**: a mover `win<n>`, its pictures `own`, so that all of one kind are one picture on the sheet: 165 windows of six states cost less than one stall.
 - **Many small flat pieces of Godot's own** (birds, glass, blades of light): gather them, `canvas_item_add_triangle_array` once: 341 draw calls went to 269.
+
+## Added with floor 14 (the House of Quiet: src/art/quiet_house.ts, quiet_house_kit.ts, godot/scripts/house_anew.gd)
+
+- **Rooms with windows in either far wall:** `Skin.turned(x, y)`: there the light comes in by the wall along x, the common way mirrored. In godot give `_fall_at` the same, or shadows fall wrong.
+- **Something that moves in the light and nowhere else** (water on a pane, leaves, smoke): `Skin.litRow`: what the great light falls on lies in that row of its stuff. The shader sees by the
+  number alone what is lit, and may darken or brighten it; nothing is drawn anew. Put the stuffs with three rows first. `litBy` holds the light down, `airStep` keeps a shaft that lies along the eye from striping.
+- **A window** is a hollow for the light (`carve(..., true)`), panes that are `clear`, and an opening of the same shape on the floor's plane (`throws`). A light from higher than the wall needs only the last.
+- **On a wall, reckon a moving picture from the screen's own dots,** not from the kept heights: those come in steps, and steps show on glass.
+- **A boss's scene that wants the old look's dark** (`look._dark`): give the place `scene_dark(k, at)`, and the scene one question, `ready_in(look)` (boss_cines/physician.gd).
+- **A wave of light as a ring is a clean ellipse.** Let the lit things themselves flare, one after another.
