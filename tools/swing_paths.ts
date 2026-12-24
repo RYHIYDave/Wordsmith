@@ -26,9 +26,6 @@ import { MU_SPEAR3 } from '../src/art/swap_moves_art';
 import { STAFF_DOWN, STAFF_UP } from '../src/art/moves3';
 import { VET_LISTS } from '../src/art/veteran_art';
 import { motionById, spinAt, vetAt } from '../src/dev/veteran_moves';
-import { drawTinkerAt } from '../src/dev/tinkerer_moves';
-import { tinkerHold } from '../src/dev/tinkerer_hold';
-import { TINK_WRENCH } from '../src/dev/sculpt_tinkerer';
 import { REARS, SLASH_WAYS, shadowMoves } from '../src/dev/shadow_moves';
 import { slashTips } from '../src/dev/shadow_fx';
 import { RK } from '../src/dev/demon_moves';
@@ -67,16 +64,6 @@ const leap = (ends: Ends, a: number, b: number, n: number, at: [number, number],
 paintWithoutCanvas();
 const lerp = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const staff = (m: Move3, foot = false): Ends => (t) => { const { s } = muPosed(m, t); return [s.handR, add(s.handR, mul(s.point, foot ? -STAFF_DOWN : STAFF_UP)), s.neck]; };
-const held = { at: null as { c: V3; way: V3; len: number; k: number } | null };
-const wrench = (m: Parameters<typeof drawTinkerAt>[1]): Ends => (t) => {
-  // (where her painter lays it: asked by a skin that lays nothing)
-  const was = TINK_WRENCH.skin;
-  TINK_WRENCH.skin = { ...(was ?? {}), sculpt: (_: unknown, a: never) => { held.at = a; } } as never;
-  try { drawTinkerAt('front', m, t, 0); } finally { TINK_WRENCH.skin = was; }
-  const a = held.at!;
-  // (to the bottom of its open mouth)
-  return [a.c, add(a.c, mul(a.way, a.len * a.k - 5)), [a.c[0], a.c[1] + 6, a.c[2] + 8]];
-};
 const PARENT: Record<string, string> = { hand: 'elbow', elbow: 'shoulder', knee: 'hip', ankle: 'knee', heel: 'knee' };
 const brawler = (): Record<number, Clip[]> => {
   const out: Record<number, Clip[]> = {};
@@ -117,8 +104,7 @@ const GROUPS: Record<string, Record<number, Clip | Clip[]>> = {
     20: { ...plain(WU_STRIKE3, 21, [8, 9], 8), ends: staff(MU_MOVES.orb, true), more: { kind: 3, m: 1, half: 6 } },
     132: { ...plain(WU_STRIKE3, 17, [5, 7], 6), ends: staff(MU_SPEAR3), more: { kind: 3, m: 0, half: 6 } },
   },
-  // (she strikes nobody with her wrench: the one time she whips it round is to point her Golem on)
-  tinkerer: { 20: { ...plain(WU_STRIKE3, 59, [6, 7], 6), ends: wrench(tinkerHold()), more: { kind: 3, m: 1 } } },
+  // (the Tinkerer has none: she strikes nobody with her wrench)
   brawler: brawler(),
   demon: demon(),
   // (today's: the Strike's two, the Whirl; the lunge's point)

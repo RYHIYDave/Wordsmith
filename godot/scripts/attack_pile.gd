@@ -37,6 +37,8 @@ var pools: Array = []
 var melts: Array = []
 ## (flames thrown off the blade's end, flying: {p, v, k, t, dur, size})
 var licks: Array = []
+## (from body to body: {a, b, t, dur, seed})
+var leaps: Array = []
 const POOL := 1.5
 var lights: Array = []
 var bodies: Array = []
@@ -112,6 +114,12 @@ func stand(at: Vector2, size: float, dur: float, wait := 0.0) -> void:
 	stands.append({"at": at, "size": size, "dur": dur, "t": -wait, "k": randi() % int(T["stands"]["kinds"]), "off": randf() * 12.0, "flip": randf() < 0.5, "lean": randf_range(-0.12, 0.12)})
 
 
+## It opens the dark round it.
+func _lamp(x: float, y: float, r: float, dur: float) -> void:
+	if float(T["lamp"]) > 0.0:
+		fx.glow(x, y, r * float(T["lamp"]), dur)
+
+
 ## One of its bursts.
 func _burst() -> String:
 	return T["bursts"][randi() % (T["bursts"] as Array).size()]
@@ -129,6 +137,36 @@ func ember(p: Vector2, way: Vector2, fast: float) -> void:
 func glow_on(at: Vector2, r: float, dur: float, wait := 0.0, soot := false) -> void:
 	if glows.size() < 12:
 		glows.append({"soot": soot, "at": at, "r": r, "dur": dur, "t": -wait, "seed": randi() % 1000})
+
+
+## It leaps from one body to another (tiles): a fork between them, another every picture.
+func leap(a: Vector2, b: Vector2) -> void:
+	if leaps.size() < 10:
+		leaps.append({"a": a, "b": b, "t": 0.0, "dur": 0.2, "seed": randi() % 9999})
+		glow_on(b, 0.7, 0.2)
+
+
+func _draw_leap(q: Dictionary) -> void:
+	var f := int(q["t"] * 30.0)
+	# (whole, another, a breath of nothing, once more and thin)
+	if f == 3:
+		return
+	var dice := RandomNumberGenerator.new()
+	dice.seed = int(q["seed"]) + f
+	var a := screen(q["a"].x, q["a"].y) + Vector2(0.0, -34.0)
+	var b := screen(q["b"].x, q["b"].y) + Vector2(0.0, -34.0)
+	var n := maxi(4, int(a.distance_to(b) / 13.0))
+	var side := (b - a).orthogonal().normalized()
+	var pts := PackedVector2Array([a])
+	for i in range(1, n):
+		pts.append((a.lerp(b, float(i) / n) + side * dice.randf_range(-9.0, 9.0) + Vector2(0.0, -10.0 * sin(PI * i / n))).round())
+	pts.append(b)
+	for step in 3:
+		var w: float = [4.2, 2.8, 1.4][step] * (1.0 if f < 2 else 0.6)
+		for i in n:
+			var s := (pts[i + 1] - pts[i]).orthogonal().normalized() * w
+			var on := (pts[i + 1] - pts[i]).normalized() * w * 0.6
+			_flat(PackedVector2Array([pts[i] + s - on, pts[i + 1] + s + on, pts[i + 1] - s + on, pts[i] - s - on]), [5, 2, 0][step], row_pics)
 
 
 ## The floor torn open from `a` to `b` (tiles).
@@ -174,7 +212,7 @@ func slabs(at: Vector2, n: int, way: Vector2, up: float, big: float, wait := 0.0
 
 ## The light of a fire on one side of a figure (a hero, a monster: whoever has `_sprite`), `from` the screen's way to the fire.
 func light(m, from: Vector2, secs: float) -> void:
-	if m == null or not is_instance_valid(m) or not (m.get("_sprite") is Sprite2D):
+	if not T["shines"] or m == null or not is_instance_valid(m) or not (m.get("_sprite") is Sprite2D):
 		return
 	var sp: Sprite2D = m._sprite
 	for q in lights:
@@ -208,6 +246,8 @@ func body(m) -> void:
 
 ## A molten pool of the rules', told afresh each frame: `k` 0 to 1 through its life.
 func pool(at: Vector2, r: float, k: float) -> void:
+	if not _pics.has("pool"):
+		return
 	pools.append({"at": at, "r": r, "k": k})
 
 
@@ -219,7 +259,7 @@ func swept(p: Vector2, way: Vector2, under: Vector2) -> void:
 	_way = way
 	if glows.is_empty() or glows[-1]["at"].distance_to(under) > 0.9:
 		glow_on(under, 0.8, 0.36)
-		fx.glow(under.x, under.y, 74.0, 0.3)
+		_lamp(under.x, under.y, 74.0, 0.3)
 	var h = fx.hero()
 	if h != null:
 		light(h, p - (h.position - Vector2(0.0, 30.0)), 0.34)
@@ -250,7 +290,7 @@ func blast(x: float, y: float, r: float, big: bool) -> void:
 	glow_on(at, r * 0.62, 1.7, 0.0, true)
 	if _bursts <= 3:
 		glow_on(at, r * 1.15, 0.42)
-		fx.glow(x, y, 40.0 + r * 24.0, 0.32)
+		_lamp(x, y, 40.0 + r * 24.0, 0.32)
 		for i in (12 if big else 6):
 			ember(screen(x, y) + Vector2(randf_range(-10, 10), randf_range(-26, -4)), Vector2.from_angle(way.angle() + randf_range(-1.0, 1.0)), randf_range(120, 360))
 	if big and _bursts == 1:
@@ -267,6 +307,9 @@ func struck(x: float, y: float, m) -> void:
 	for i in 4:
 		ember(p, way.rotated(randf_range(-0.6, 0.6)), randf_range(150, 380))
 	light(m, -way + Vector2(0.0, -0.3), 0.3)
+	if float(T["lands"]) > 0.0 and m != null:
+		once(_burst(), m.world, float(T["lands"]), clampf(way.x * 0.12, -0.12, 0.12), 0.0, way.x < 0.0)
+		glow_on(m.world, 0.55, 1.6, 0.1, true)
 
 
 ## The Whirl's: a ring of flames left standing where the blade went round, lit one after the other as it passed; `side` his side, `few` one turn of many.
@@ -278,7 +321,7 @@ func ring(x: float, y: float, r: float, few: bool) -> void:
 		var at := Vector2(x, y) + Vector2.from_angle(a) * r * randf_range(0.8, 0.96)
 		stand(at, randf_range(0.42, 0.78), randf_range(0.5, 0.95), 0.16 * i / n)
 	glow_on(Vector2(x, y), r * 1.05, 0.6)
-	fx.glow(x, y, 50.0 + r * 26.0, 0.5)
+	_lamp(x, y, 50.0 + r * 26.0, 0.5)
 
 
 ## Behind him as he flies (told each frame of his lunge): flames where he passed.
@@ -316,7 +359,7 @@ func erupt(x: float, y: float, r: float, full: bool) -> void:
 		melts.append({"at": at + on * r * 0.15, "r": r * 0.62, "t": -0.14})
 		for i in 9:
 			stand(at + on * randf_range(-0.7, 1.1) * r + on.orthogonal() * randf_range(-0.5, 0.5), randf_range(0.45, 0.8), randf_range(0.6, 1.2), 0.2 + randf() * 0.15)
-	fx.glow(x, y, 150.0 if full else 80.0, 0.6)
+	_lamp(x, y, 150.0 if full else 80.0, 0.6)
 	if h != null:
 		light(h, screen(x, y) - h.position, 0.7)
 	if fx.monsters != null:
@@ -331,11 +374,11 @@ func tick(dt: float) -> void:
 	_ready_up()
 	var t0 := Time.get_ticks_usec()
 	clock += dt
-	for l in [onces, stands, cracked, glows, embers, slabbed, melts, licks]:
+	for l in [onces, stands, cracked, glows, embers, slabbed, melts, licks, leaps]:
 		for q in l:
 			q["t"] += dt
 	onces = onces.filter(func(q): return q["t"] < _pics[q["name"]]["at"].size() / 2 / float(_pics[q["name"]]["fps"]))
-	for name in ["stands", "cracked", "glows", "embers", "licks"]:
+	for name in ["stands", "cracked", "glows", "embers", "licks", "leaps"]:
 		set(name, get(name).filter(func(q): return q["t"] < q["dur"]))
 	melts = melts.filter(func(q): return q["t"] < POOL)
 	for q in melts:
@@ -476,12 +519,16 @@ static func _tall(t: float, dur: float) -> float:
 
 ## The floor lit: a square for each light, drawn over what lies there.
 func _draw_light() -> void:
+	if (T["light"] as Dictionary).is_empty() and lights.is_empty():
+		_copy.copy_mode = BackBufferCopy.COPY_MODE_DISABLED
+		RenderingServer.canvas_item_clear(_dim.get_canvas_item())
+		return
 	var ci := _warm.get_canvas_item()
 	RenderingServer.canvas_item_clear(ci)
 	_begin()
 	for q in glows:
 		var t: float = q["t"]
-		if q["soot"] or t < 0.0:
+		if q["soot"] or t < 0.0 or (T["light"] as Dictionary).is_empty():
 			continue
 		var k: float = t / q["dur"]
 		var on := smoothstep(0.0, 0.07, t) * (1.0 - 0.75 * k * k)
@@ -557,6 +604,8 @@ func _draw() -> void:
 			var pts := PackedVector2Array()
 			for a in 22:
 				var j := 0.74 + 0.22 * absf(sin(float(q["seed"]) + a * 2.4 + step)) + 0.16 * absf(sin(float(q["seed"]) * 1.7 + a * 0.9))
+				if T["torn"] > 0.0:
+					j = lerpf(j, (1.15 if a % 2 == 0 else 0.2) * (0.7 + 0.5 * absf(sin(float(q["seed"]) + a * 1.7))), T["torn"])
 				pts.append(screen(q["at"].x, q["at"].y) + Vector2(cos(TAU * a / 22.0), sin(TAU * a / 22.0) * 0.5) * rr * j)
 			_flat(pts, clampi(int(T["leaves"]) + int(k * 3.0) + (1 if step == 0 else 0), int(T["leaves"]), 7), row_floor)
 	for q in pools:
@@ -596,6 +645,8 @@ func _draw() -> void:
 		var k: float = q["t"] / q["dur"]
 		# (its top is blown back the way it came)
 		_pic(T["stands"]["pic"] + str(q["k"]), int(clock * float(T["stands"]["rate"]) + q["k"] * 3) % int(T["stands"]["frames"]), q["p"], q["size"] * (1.0 - 0.35 * k), clampf(-q["v"].x / 260.0, -0.7, 0.7), q["v"].x < 0.0, 1.0 - k * k)
+	for q in leaps:
+		_draw_leap(q)
 	var K: Dictionary = T["spark"]
 	for q in embers:
 		var k: float = q["t"] / q["dur"]
@@ -605,6 +656,11 @@ func _draw() -> void:
 
 
 func _draw_stand(q: Dictionary, p: Vector2) -> void:
+	var S: Dictionary = T["stands"]
+	if S["whole"]:
+		if q["t"] >= 0.0:
+			_pic(S["pic"] + str(q["k"]), mini(int(q["t"] / q["dur"] * int(S["frames"])), int(S["frames"]) - 1), p, q["size"], 0.0, q["flip"])
+		return
 	var k := _tall(q["t"], q["dur"])
 	if k > 0.06:
 		_pic(T["stands"]["pic"] + str(q["k"]), int(clock * float(T["stands"]["rate"]) + q["off"]) % int(T["stands"]["frames"]), p, q["size"], q["lean"], q["flip"], k)
@@ -624,7 +680,7 @@ func _draw_body(m, many: int) -> void:
 	for k in (2 if many <= 6 else 1):
 		var side := -1.0 if (id + k) % 2 == 0 else 1.0
 		var at := p + Vector2(side * half * (0.7 + 0.5 * k), -tall * (0.12 + 0.22 * k))
-		_pic(T["body"]["pic"] + str((id + k * 2) % int(T["stands"]["kinds"])), int(clock * float(T["body"]["rate"]) + id + k * 5) % int(T["stands"]["frames"]), at, size * (1.0 - 0.25 * k), -side * 0.12, side < 0.0)
+		_pic(T["body"]["pic"] + str((id + k * 2) % int(T["body"].get("kinds", T["stands"]["kinds"]))), int(clock * float(T["body"]["rate"]) + id + k * 5) % int(T["body"].get("frames", T["stands"]["frames"])), at, size * (1.0 - 0.25 * k), -side * 0.12, side < 0.0)
 
 
 func _draw_crack(q: Dictionary) -> void:
@@ -673,9 +729,15 @@ func _draw_slab(q: Dictionary) -> void:
 
 
 func clear() -> void:
-	for name in ["onces", "stands", "embers", "slabbed", "cracked", "glows", "pools", "melts", "licks", "bodies"]:
+	for name in ["onces", "stands", "embers", "slabbed", "cracked", "glows", "pools", "melts", "licks", "leaps", "bodies"]:
 		set(name, [])
 	for q in lights:
 		if is_instance_valid(q["on"]):
 			q["on"].queue_free()
 	lights = []
+	# (and nothing of it is left on the screen)
+	for n in _nodes + [_warm, _dim]:
+		if n != null and is_instance_valid(n):
+			RenderingServer.canvas_item_clear(n.get_canvas_item())
+	if _copy != null and is_instance_valid(_copy):
+		_copy.copy_mode = BackBufferCopy.COPY_MODE_DISABLED

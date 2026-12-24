@@ -18,6 +18,8 @@ var dir := ""
 var arms := ""
 ## (some of the floor's own plain ones, kept out of sight till they are struck)
 var pack := []
+## (who is taken first of all, if the floor has them)
+var first_of := "dagger"
 
 
 func run(main, hero, to: String) -> void:
@@ -41,6 +43,10 @@ func run(main, hero, to: String) -> void:
 			await _fire(M._arg("cases").split(","))
 		"firetwo":
 			await preload("res://scripts/film_swipe_true.gd").new().fire_two(self)
+		"materials":
+			await preload("res://scripts/film_swipe_true.gd").new().materials(self)
+		"materialpack":
+			await preload("res://scripts/film_swipe_true.gd").new().material_pack(self)
 		"firefight":
 			await preload("res://scripts/film_swipe_true.gd").new().fire_fight(self)
 		"two":
@@ -64,7 +70,7 @@ func _place_him(zoom: float, keep := 0) -> void:
 	for first in [0, 1, 2]:
 		for o in M._monsters.list:
 			# (whoever goes in iron or behind a shield last of all: a blow is hardly seen on him)
-			var plain: bool = str(o.kind) == "dagger" if first == 0 else (first == 2 or not (str(o.kind).contains("knight") or str(o.kind).contains("guard") or str(o.kind).contains("shield") or str(o.kind).contains("captain") or str(o.kind).contains("golem") or float(o.r) > 0.42))
+			var plain: bool = str(o.kind) == first_of if first == 0 else (first == 2 or not (str(o.kind).contains("knight") or str(o.kind).contains("guard") or str(o.kind).contains("shield") or str(o.kind).contains("captain") or str(o.kind).contains("golem") or float(o.r) > 0.42))
 			if pack.size() < keep and is_instance_valid(o) and not pack.has(o) and plain and not o.boss and not o.dead and not o.elite and not o.champion and o.words.is_empty():
 				pack.append(o)
 	if M.get_tree().process_frame.is_connected(dice):
@@ -166,6 +172,8 @@ func back(way: Vector2) -> void:
 	h._turn(way)
 	h.life = h.max_life
 	h.mana = h.max_mana
+	h.poison_t = 0.0
+	h.burn_t = 0.0
 	h._whirl_cd = 0.0
 	h._lunge_cd = 0.0
 	h._last_swing = -10.0
@@ -274,7 +282,7 @@ func _fire(cases: PackedStringArray) -> void:
 			h.talents = []
 			h.arm()
 			var mv: int = {"whirl": 1, "lunge": 2, "crowd": 1}.get(c, 0)
-			M._w_put(h, mv, "front", ["eruption" if c == "erupt" else "fire"])
+			M._w_put(h, mv, "front", ["eruption" if c == "erupt" else (M._arg("of") if M._arg("of") != "" else "fire")])
 			await frames(100)
 			back(way)
 			var foes := targets({"crowd": 12, "lunge": 0}.get(c, 1), way)

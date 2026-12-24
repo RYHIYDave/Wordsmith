@@ -12,6 +12,9 @@ uniform float past = 1.0;
 uniform float kinds = 1.0;
 // (what is about to burn through glows, a thin edge round every rent)
 uniform bool rim = false;
+// (how much further on in its colours a sheet goes with its age; between which ages it is not there at all)
+uniform float cools = 1.0;
+uniform vec2 flick = vec2(2.0, 2.0);
 uniform float dot_size = 1.0;
 varying vec2 at;
 varying vec4 info;
@@ -49,12 +52,12 @@ void fragment() {
 		}
 		vec4 m = texture(burn, vec2(uv.x, (clamp(uv.y / past, 0.0, 0.999) + min(floor(info.b * 40.0 + 0.5), kinds - 1.0)) / kinds));
 		float age = max(c.r, 0.0);
-		if (age > m.r) {
+		if (age > m.r || (age > flick.x && age < flick.y)) {
 			discard;
 		}
 		if (rim && age > 0.12 && m.r - age < 0.045) {
 			COLOR = texture(tones, vec2(age > 0.7 ? 0.56 : 0.31, row));
 		} else
-		COLOR = texture(tones, vec2(clamp(pow(age / max(m.r, 0.01), 0.72) + (m.g - 0.5) * smoothstep(0.0, past > 1.0 ? 0.05 : 0.2, age), 0.0, 0.999), row));
+		COLOR = texture(tones, vec2(clamp(mix(0.44, pow(age / max(m.r, 0.01), 0.72), cools) + (m.g - 0.5) * smoothstep(0.0, past > 1.0 ? 0.05 : 0.2, age), 0.0, 0.999), row));
 	}
 }

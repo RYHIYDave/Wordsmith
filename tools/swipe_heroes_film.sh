@@ -1,7 +1,7 @@
 #!/bin/bash
 # THE SWIPE OF THE OTHER HEROES FILMED (godot/scripts/film_swipe_heroes.gd): each one's blows at full speed, then at half, one hero after the other.   tools/swipe_heroes_film.sh <scratch dir> <out.mp4>   (NORUN=1: only put together again; ONLY=demon: film that one again; CRF=)
 set -e
-D=$1; WHO="brawler demon mage tinkerer"
+D=$1; WHO="brawler demon mage"
 if [ -z "$NORUN" ]; then
   [ -e godot/override.cfg ] && { echo "godot/override.cfg is there already"; exit 1; }
   trap 'rm -f godot/override.cfg' EXIT

@@ -188,3 +188,87 @@ func fire_fight(check) -> void:
 	print("STANDING ", M._monsters.list.filter(func(o): return is_instance_valid(o) and not o.dead and o.world.distance_to(h.world) < 6.0).size())
 	print("KEEP %d %d FIGHT" % [a, Engine.get_process_frames()])
 	print("FILM done")
+
+
+const OF := ["frost", "lightning", "poison", "scald"]
+
+
+## ICE, LIGHTNING, VENOM, and FIRE AND ICE MET (tools/materials_film.sh): each word on his Strike, today and new by one clock: two cuts at full speed, then one slowed.
+## SEG <0 today, 1 new> <word> <from> <slowed from> <to>.
+func materials(check) -> void:
+	C = check
+	M = C.M
+	h = C.h
+	if M._arg("floor") == "floor3":
+		C.first_of = "skeleton"
+	await C._place_him(2.5, 2)
+	h.fx.holds = false
+	var way: Vector2 = Iso.screen_dir_to_world(Vector2(1, 0.12).normalized()).normalized()
+	for word: String in OF:
+		for on in [false, true]:
+			Swipe.ON = on
+			Kit.ON = on
+			h.fx.kit.clear()
+			h.talents = []
+			h.arm()
+			M._w_put(h, 0, "front", [word])
+			C.targets(1, way)
+			C.back(way)
+			await C.frames(75)
+			C.bare()
+			seed(4)
+			var from := Engine.get_process_frames()
+			var half := from
+			for slow in [false, true]:
+				C.targets(1, way)
+				C.back(way)
+				if slow:
+					half = Engine.get_process_frames()
+					Engine.time_scale = 0.4
+				await _for(0.08, func(_t): pass)
+				await _for(0.3 if slow else 1.0, func(_t): h.auto_attack = true)
+				h.auto_attack = false
+				await _for(0.75, func(_t): pass)
+			Engine.time_scale = 1.0
+			print("SEG %d %s %d %d %d" % [int(on), word, from, half, Engine.get_process_frames()])
+	print("FILM done")
+
+
+## A pack comes at him, one word after the other. SEG 2 <word> <from> <from> <to>.
+func material_pack(check) -> void:
+	C = check
+	M = C.M
+	h = C.h
+	C.with_all = true
+	Swipe.ON = true
+	Kit.ON = true
+	C.first_of = "skeleton"
+	await C._place_him(1.45, 6)
+	M.get_tree().process_frame.connect(func() -> void:
+		if h.fx.look != null:
+			h.fx.look.spot(Vector2(h.fx.gx(h.world.x, h.world.y), h.fx.gy(h.world.x, h.world.y) - 8.0), 190.0, 0.8))
+	var F = load("res://scripts/film_warrior_moves.gd").new()
+	F.M = M
+	F.h = h
+	F.P = F.Played.new()
+	F.P.M = M
+	F.P.h = h
+	F.life = 90.0
+	for word: String in OF:
+		h.world = C.spot
+		h._place()
+		M._w_put(h, 0, "front", [word])
+		for i in [1, 2]:
+			h.loadout.put(i, "front", word)
+		for k in C.pack.size():
+			var o = C.pack[k]
+			if is_instance_valid(o) and not o.dead:
+				o.world = M._free_near(C.spot + F.RING[k % F.RING.size()])
+				o._place()
+		h.fx.kit.clear()
+		seed(11)
+		await C.frames(45)
+		var a := Engine.get_process_frames()
+		await F._play(4.6)
+		print("SEG 2 %s %d %d %d" % [word, a, a, Engine.get_process_frames()])
+	print("FILM done")

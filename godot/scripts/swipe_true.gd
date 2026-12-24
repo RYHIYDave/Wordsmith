@@ -40,7 +40,7 @@ const THROWN_IN := 22
 const SLUG := 50.0
 const RING := 0.12
 ## Who has a sheet, and of those whose old swipe it takes the place of (the others' blows were never told as a swing: fx.gd).
-const WHO := ["warrior", "brawler", "demon", "mage", "tinkerer"]
+const WHO := ["warrior", "brawler", "demon", "mage"]
 const CUTS := ["warrior", "demon"]
 const KINDS := 4
 ## (rows of colours, at most)
@@ -66,9 +66,22 @@ const TONES := {
 	"blaze": ["#fffbe6", "#ffe98a", "#ffc23a", "#ff8a1e", "#e84a14", "#96221a", "#2c1a26", "#d8481a"],
 	"light": ["#ffb04a66", "#ff8a2e4c", "#e8541c38", "#c03a1828", "#0e0a1290", "#0e0a1260", "#0e0a1230", "#00000000"],
 	"stone": ["#ffe98a", "#ff8a1e", "#c03a18", "#5e2a30", "#3a2c3a", "#241a28", "#120c16", "#0a0710"],
+	# (attack_materials.gd: ice, its rime on the floor and its broken floor; the bolt, what it burns; venom, its skin; steam, wet stone)
+	"ice": ["#ffffff", "#dff6ff", "#a6dcf8", "#64b0ea", "#3a78cc", "#264c9c", "#172c62", "#f4ffff"],
+	"rime": ["#ffffff", "#e8f8ff", "#cdeefc", "#a9dcf4", "#e2f6ffb0", "#c6e9fa90", "#b4dff660", "#00000000"],
+	"icestone": ["#ffffff", "#dff6ff", "#a6dcf8", "#5a94c4", "#3e5a80", "#2a3c5c", "#1a2640", "#101828"],
+	"volt": ["#ffffff", "#fffcd0", "#fff060", "#c8b8ff", "#8a78f0", "#4c44b0", "#2a2468", "#ffffff"],
+	"scorch": ["#ffffff", "#fff060", "#8a78f0", "#4c44b0", "#0c081870", "#0c081878", "#0c081850", "#0c081828"],
+	"voltstone": ["#ffffff", "#fff060", "#c8b8ff", "#4c4468", "#34304c", "#221e36", "#120f20", "#0a0814"],
+	"venom": ["#f6ffc4", "#d2ee58", "#a2ce2a", "#6ea01c", "#467416", "#284c12", "#14280e", "#e8ff90"],
+	"venomskin": ["#f6ffc4", "#dcf268", "#b2da34", "#82b420", "#568618", "#345c14", "#1c3810", "#10200c"],
+	"slick": ["#f6ffc4", "#d2ee58", "#a2ce2a", "#6ea01c", "#4a7a18c0", "#2c5412b0", "#1c380e80", "#00000000"],
+	"venomstone": ["#f6ffc4", "#b2da34", "#6ea01c", "#4e5a34", "#364024", "#242c1a", "#141a10", "#0a0e08"],
+	"steam": ["#ffffff", "#e6f0f4", "#c0d2dc", "#90a6b6", "#64788c", "#3e4e64", "#ff9430", "#ffe0a0"],
+	"wet": ["#ffffff", "#e6f0f4", "#c0d2dc", "#90a6b6", "#18203488", "#18203468", "#18203440", "#00000000"],
 	"volatile": ["#ffffff", "#f8e8ff", "#dcb4ff", "#b47cf4", "#8a4cd8", "#6434a8", "#442474", "#281644"],
 }
-const NAMES := ["cyan", "echo", "power", "wind", "fire", "frost", "lightning", "poison", "leech", "volatile", "sail", "blaze", "light", "stone"]
+const NAMES := ["cyan", "echo", "power", "wind", "fire", "frost", "lightning", "poison", "leech", "volatile", "sail", "blaze", "light", "stone", "ice", "rime", "icestone", "volt", "scorch", "voltstone", "venom", "venomskin", "slick", "venomstone", "steam", "wet"]
 
 static var _tones: ImageTexture
 static var _mat: ShaderMaterial
@@ -246,7 +259,7 @@ func _reach(i: int) -> float:
 	return 0.0
 
 
-func _stroke(clip, side: int, row: int, reach: float) -> Stroke:
+func _stroke(clip, side: int, row: int, reach: float, of := "") -> Stroke:
 	var s := Stroke.new()
 	s.clip = clip
 	s.side = side
@@ -254,8 +267,8 @@ func _stroke(clip, side: int, row: int, reach: float) -> Stroke:
 	s.seed_u = randf()
 	s.kind = clip.kind
 	s.half = clip.half
-	if Kit.draws(NAMES[row]) and str(h.cls) == "warrior":
-		s.of = Materials.OF[NAMES[row]]
+	if of != "" and Kit.ON and str(h.cls) == "warrior":
+		s.of = of
 		s.T = Materials.TABLE[s.of]
 		s.row = NAMES.find(s.T["rows"]["sheet"])
 		s.life = s.T["hang"]
@@ -469,7 +482,7 @@ func _go(clip, list: int, side: int, i: int, dt: float) -> void:
 				_now.over = true
 			var m := _move(list, clip)
 			# (one turn given over to the whirlwind: the same blade goes on, it does not begin again)
-			_now = _stroke(clip, side, row_of(m), _reach(m))
+			_now = _stroke(clip, side, row_of(m), _reach(m), Materials.of_move(h.loadout.r(m)))
 			_now.thrust = lunging
 			if _now.of == "":
 				_now.life = WAKE_LIFE if lunging else LIFE

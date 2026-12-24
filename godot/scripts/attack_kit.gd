@@ -35,16 +35,33 @@ func his() -> bool:
 	return not of_his().is_empty()
 
 
-## The first kind of damage of his moves that the kit draws; "" none.
+## What the first of his moves that the kit draws is made of; "" none.
 func of_his() -> String:
 	var h = fx.hero()
 	if not ON or h == null or not is_instance_valid(h) or str(h.cls) != "warrior":
 		return ""
 	for i in 3:
-		var el := str(h.loadout.r(i)["element"])
-		if Materials.has(el):
+		var el := Materials.of_move(h.loadout.r(i))
+		if el != "":
 			return el
 	return ""
+
+
+## What a told blow of his (fx.gd: `el`, `words`) is made of: of his own moves the one that is of this kind of damage, for a meld's two together; "" what the kit does not draw.
+func of_blow(e: Dictionary) -> String:
+	var el := str(e.get("el", ""))
+	# (poison is told as a plain blow: words.gd look_el; its word says it)
+	if el == "phys" and e.get("words") is Array and (e["words"] as Array).has("poison"):
+		el = "poison"
+	if not ON or not Materials.has(el):
+		return ""
+	var h = fx.hero()
+	if h != null and is_instance_valid(h) and h.get("loadout") != null:
+		for i in 3:
+			var r: Dictionary = h.loadout.r(i)
+			if str(r["element"]) == el or str(r.get("element2", "")) == el:
+				return Materials.of_move(r)
+	return Materials.OF[el]
 
 
 func tick(dt: float) -> void:
@@ -69,9 +86,11 @@ func _warm_up() -> void:
 	if h == null or not is_instance_valid(h) or h.get("loadout") == null:
 		return
 	for i in 3:
-		var el := str(h.loadout.r(i)["element"])
-		if Materials.has(el) and not piles.has(Materials.OF[el]):
-			pile(el)._ready_up()
+		var r: Dictionary = h.loadout.r(i)
+		# (of a meld's two each by itself as well: whoever it holds may be in one of the two alone)
+		for el in [Materials.of_move(r), Materials.OF.get(str(r.get("element")), ""), Materials.OF.get(str(r.get("element2")), "")]:
+			if el != "" and not piles.has(el):
+				pile(el)._ready_up()
 
 
 func clear() -> void:

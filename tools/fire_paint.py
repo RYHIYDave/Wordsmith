@@ -1,44 +1,12 @@
 # FIRE, PAINTED (FIRE_ANEW, godot/scripts/attack_kit.gd): one byte a dot, which tone of eight (0 nothing; 1 white hot .. 6 dark red; 7 soot; 8 its glowing rim),
 # so that any word's row of colours can be laid on the same pictures. Flat tones, hard edges, no two flames alike.
 #   python3 tools/fire_paint.py [preview.png]      writes godot/assets/attacks/fire.png and fire.json ({name: [x, y, w, h, frames, ax, ay, fps]}; the frames in a row)
-import json, sys, os
+import sys, os
 import numpy as np
 from PIL import Image
+from paint_kit import HERE, noise, scrolled, clean, toned, lay
 
 rng = np.random.default_rng(23)
-def noise(w, h, cx, cy, seed, octaves=2):
-    """Soft noise 0..1, w x h dots, cx by cy cells, its edges meeting."""
-    r = np.random.default_rng(seed); out = np.zeros((h, w)); amp = 1.0; tot = 0
-    for o in range(octaves):
-        a, b = cx * 2 ** o, cy * 2 ** o
-        g = r.random((b, a))
-        x = np.arange(w) / w * a; y = np.arange(h) / h * b
-        x0 = np.floor(x).astype(int); y0 = np.floor(y).astype(int); fx = x - x0; fy = y - y0
-        fx = fx * fx * (3 - 2 * fx); fy = (fy * fy * (3 - 2 * fy))[:, None]
-        g00 = g[np.ix_(y0 % b, x0 % a)]; g01 = g[np.ix_(y0 % b, (x0 + 1) % a)]; g10 = g[np.ix_((y0 + 1) % b, x0 % a)]; g11 = g[np.ix_((y0 + 1) % b, (x0 + 1) % a)]
-        out += amp * ((g00 * (1 - fx) + g01 * fx) * (1 - fy) + (g10 * (1 - fx) + g11 * fx) * fy); tot += amp; amp *= 0.5
-    out /= tot; return np.clip((out - 0.5) * 1.7 + 0.5, 0, 1)
-def scrolled(n, up, w, h):
-    """The noise as it has risen `up` dots (its height is its period)."""
-    return n[(np.arange(h) + int(round(up))) % n.shape[0]][:, :w]
-def clean(p, least):
-    """Shreds of a few dots go."""
-    p = p.copy(); seen = np.zeros(p.shape, bool); H, W = p.shape
-    for y in range(H):
-        for x in range(W):
-            if p[y, x] and not seen[y, x]:
-                own = [(y, x)]; seen[y, x] = True
-                for a, b in own:
-                    for c, d in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1)):
-                        if 0 <= c < H and 0 <= d < W and p[c, d] and not seen[c, d]: seen[c, d] = True; own.append((c, d))
-                if len(own) < least:
-                    for a, b in own: p[a, b] = 0
-    return p
-def toned(f, heat, cuts=(0.96, 0.76, 0.56, 0.36, 0.17)):
-    t = np.full(f.shape, 6, np.uint8)
-    for i, c in reversed(list(enumerate(cuts))): t[heat > c] = i + 1
-    t[f <= 0] = 0; return t
-
 PICS = {}
 def flame(k, w=48, h=68, n=12):
     r = np.random.default_rng(100 + k); per = 72
@@ -123,20 +91,8 @@ def pool(w=152, h=80, n=14):
     return out
 PICS['pool'] = (pool(), 76, 40, 0)
 
-# laid out: each picture's frames in one row, broken over rows of 2048
-W = 2048; rows = []; x = y = tall = 0; at = {}; put = []
-for name, (fr, ax, ay, fps) in PICS.items():
-    h, w = fr[0].shape; cells = []
-    for f in fr:
-        if x + w + 1 > W: x = 0; y += tall + 1; tall = 0
-        put.append((x, y, f)); cells += [x, y]; x += w + 1; tall = max(tall, h)
-    at[name] = {'w': w, 'h': h, 'ax': ax, 'ay': ay, 'fps': fps, 'at': cells}
-H = y + tall + 1; sheet = np.zeros((H, W), np.uint8)
-for a, b, f in put: sheet[b:b + f.shape[0], a:a + f.shape[1]] = f * 25
-here = os.path.join(os.path.dirname(__file__), '..', 'godot', 'assets', 'attacks')
-Image.fromarray(sheet, 'L').save(os.path.join(here, 'fire.png'), optimize=True)
-json.dump({'size': [W, H], 'pics': at}, open(os.path.join(here, 'fire.json'), 'w'), separators=(',', ':'))
-print('fire.png', W, H, 'one byte a dot:', W * H, 'bytes')
+sheet = lay(PICS, 'fire')
+here = HERE
 if len(sys.argv) > 1:
     PAL = np.array([[70, 66, 92]] + [[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in ('#fffbe6', '#ffe98a', '#ffc23a', '#ff8a1e', '#e84a14', '#96221a', '#2c1a26', '#d8481a')], np.uint8)
     im = Image.fromarray(PAL[sheet // 25]); im.save(sys.argv[1])

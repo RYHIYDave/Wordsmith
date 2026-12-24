@@ -1048,6 +1048,9 @@ func _handle(e: Dictionary) -> void:
 					float_text(at.x, at.y, str(e.get("text", "")), c)
 		"hit":
 			_hit(e)
+		"poisoned" when Kit.draws("poison"):
+			# (its splash is the blow's own: attack_pile.gd struck)
+			pass
 		"poisoned":
 			# poison takes hold: a sour puff closes on it
 			ring(e["x"], e["y"], 0.7, 0.26, L.VENOM, true, {"closing": true})
@@ -1061,6 +1064,11 @@ func _handle(e: Dictionary) -> void:
 			if e.get("shock", false):
 				# (SHOCK's bolts: the beat draws them all at once, body to body: fx_shock.gd shockBeat)
 				pass
+			elif Kit.draws("lightning"):
+				if e.get("sky", false):
+					kit.pile("lightning").once("column", Vector2(e["x1"], e["y1"]), 0.9)
+				else:
+					kit.pile("lightning").leap(Vector2(e["x0"], e["y0"]), Vector2(e["x1"], e["y1"]))
 			elif e.get("sky", false):
 				sky_bolt(e["x1"], e["y1"], false)
 			else:
@@ -1077,7 +1085,10 @@ func _handle(e: Dictionary) -> void:
 			flash(e["x"], e["y"], 10.0, 0.3, 0.08, PackedColorArray([L.P["fr6"], L.P["fr5"]]))
 		"freeze":
 			# it freezes solid: ice bursts up round it
-			ice_burst(e["x"], e["y"], 0.8, false)
+			if Kit.draws("frost"):
+				kit.pile("frost").blast(e["x"], e["y"], 0.8, false)
+			else:
+				ice_burst(e["x"], e["y"], 0.8, false)
 		"shatter":
 			# (ice breaking: also seen for itself as a frozen monster thaws or dies, fx_figures.gd; shown once)
 			if not figures.broke_lately(e["x"], e["y"]):
@@ -1316,17 +1327,18 @@ func _hit(e: Dictionary) -> void:
 	if not on_hero and _has(w, "precise") and not w610.spent_here(x, y):
 		var hh: Vector2 = hero_at()
 		w610.precise_hit(x, y, x - hh.x, y - hh.y)
-	if _has(w, "fire") and Kit.draws("fire") and not demon_fire():
-		kit.pile("fire").struck(x, y, wild.monster_at(x, y))
+	var made: String = kit.of_blow(e) if not on_hero and not demon_fire() else ""
+	if made != "":
+		kit.pile(made).struck(x, y, wild.monster_at(x, y))
 	elif _has(w, "fire"):
 		flames(x, y, 0.25, 3)
 		streaks(x, y, 3, L.EMBER, 3.5, 2.0, {"up": 70.0, "grav": 180.0, "life": 0.4})
-	if _has(w, "frost"):
+	if _has(w, "frost") and made == "":
 		shards(x, y, 3, 3.0)
 		snow(x, y, 0.3, 3)
-	if _has(w, "lightning"):
+	if _has(w, "lightning") and made == "":
 		streaks(x, y, 5, L.VOLT, 5.0, 2.0, {"up": 30.0, "grav": 120.0, "life": 0.22, "z": 12.0})
-	if _has(w, "poison"):
+	if _has(w, "poison") and made == "":
 		streaks(x, y, 5, L.rest(L.VENOM), 2.6, 2.0, {"up": 70.0, "grav": 300.0, "life": 0.4, "z": 12.0})
 		bubbles(x, y, 0.25, 3)
 
@@ -1419,6 +1431,7 @@ func _swing(e: Dictionary) -> void:
 
 ## What the words strew along a blow, laid along the blade's own path (swipe_true.gd floor_way) in place of one fixed arc.
 func _strewn(x: float, y: float, dx: float, dy: float, reach: float, el: String, w) -> void:
+	var made: String = kit.of_blow({"el": el})
 	var sw = hero().swipe
 	var list: int = sw.list_now() if sw.list_now() in [14, 19, 20] else 14
 	var way: PackedVector2Array = sw.floor_way(list, Swipe.side_of(Vector2(dx, dy)), 6, reach * 0.88)
@@ -1426,7 +1439,7 @@ func _strewn(x: float, y: float, dx: float, dy: float, reach: float, el: String,
 		var px := x + way[i].x
 		var py := y + way[i].y
 		var on: Vector2 = (way[mini(i + 1, way.size() - 1)] - way[maxi(i - 1, 0)]).normalized()
-		if Kit.draws(el):
+		if made != "":
 			pass
 		elif el == "fire":
 			flames(px, py, 0.1, 1)
@@ -1443,7 +1456,7 @@ func _strewn(x: float, y: float, dx: float, dy: float, reach: float, el: String,
 			streaks(px, py, 1, L.BLOOD, 2.0, 2.0, {"dx": on.x, "dy": on.y, "spread": 0.8, "up": 20.0, "grav": 260.0, "life": 0.4, "z": 12.0})
 		if _has(w, "volatile") and i % 2 == 0:
 			w610.crackle(px, py, 0.15, 1)
-		if _has(w, "poison"):
+		if _has(w, "poison") and made == "":
 			streaks(px, py, 1, L.rest(L.VENOM), 2.4, 2.0, {"dx": on.x, "dy": on.y, "spread": 0.5, "up": 30.0, "grav": 260.0, "life": 0.35, "z": 11.0})
 			if i == way.size() - 1:
 				bubbles(px, py, 0.3, 2)
@@ -1456,6 +1469,8 @@ func _burst(e: Dictionary) -> void:
 	var r: float = e["r"]
 	var el: String = e.get("el", "phys")
 	var style: String = e.get("style", "shock")
+	# (what the kit draws it of: attack_kit.gd; "" none)
+	var made: String = kit.of_blow(e) if not demon_fire() else ""
 	# (THE TINKERER's vials, her Golem's pound and her bomb: drawn by heroes/tinkerer_look.gd, render/tinkerer_fx.ts)
 	if style == "vial" or style == "pound" or style == "bomb":
 		return
@@ -1519,9 +1534,9 @@ func _burst(e: Dictionary) -> void:
 			var a := a0 + float(i) / bits * TAU
 			var bx := x + cos(a) * r * 0.85
 			var by := y + sin(a) * r * 0.85
-			if Kit.draws(el) and not demon_fire():
+			if made != "":
 				if i == 0:
-					kit.pile(el).ring(x, y, r, true)
+					kit.pile(made).ring(x, y, r, true)
 			elif el == "fire":
 				flames(bx, by, 0.2, 1)
 			elif el == "frost":
@@ -1534,7 +1549,7 @@ func _burst(e: Dictionary) -> void:
 				streaks(bx, by, 1, L.BLOOD, 2.0, 2.0, {"up": 20.0, "grav": 240.0, "life": 0.4, "z": 10.0})
 			if _has(w, "volatile") and i % 2 == 1:
 				w610.crackle(bx, by, 0.15, 1)
-			if _has(w, "poison") and i % 2 == 0:
+			if _has(w, "poison") and i % 2 == 0 and made == "":
 				bubbles(bx, by, 0.2, 1)
 		return
 	var colors := (PackedColorArray([P["st7"], P["st6"], P["er5"]]) if el == "phys" else ramp) if style == "slam" or style == "land" else ramp
@@ -1556,7 +1571,7 @@ func _burst(e: Dictionary) -> void:
 	var turn: bool = style == "slam" and Swipe.covers(hero()) and str(hero().cls) == "warrior" and str(hero().arms()) == ""
 	if turn and (echo or second):
 		hero().swipe.ghost(44, Vector2(x, y), hero().face, 1, second)
-	if area and not turn and not Kit.draws(el) and not (style == "land" and Swipe.covers(hero())):
+	if area and not turn and made == "" and not (style == "land" and Swipe.covers(hero())):
 		ring(x, y, r, 0.14 if fast else (0.32 if style == "nova" else 0.26), colors, style != "warp" and not echo, {"heavy": power, "jag": el == "lightning", "double": second or echo})
 	if power:
 		# Power's own mark, on top of whatever the ability does
@@ -1570,8 +1585,10 @@ func _burst(e: Dictionary) -> void:
 			mote(x, y, PackedColorArray([P["tl5"], P["tl4"], P["white"]]))
 		return
 	# the element's body
-	if turn and Kit.draws(el):
-		kit.pile(el).ring(x, y, r, false)
+	if turn and made != "":
+		kit.pile(made).ring(x, y, r, false)
+	elif made != "":
+		kit.pile(made).blast(x, y, r, r > 1.7)
 	elif el == "fire":
 		fireball(x, y, r, r > 1.7)
 	elif el == "frost":
@@ -1617,7 +1634,7 @@ func _burst(e: Dictionary) -> void:
 		# the blast pulls back toward its middle
 		ring(x, y, r, 0.3, L.BLOOD, false, {"closing": true, "delay": 0.08, "heavy": r > 1.7})
 		streaks(x, y, mini(24, _round(6.0 + r * 5.0)), L.BLOOD, 2.5, 2.0, {"up": 70.0, "grav": 240.0, "life": 0.45, "r": r * 0.8})
-	if _has(w, "poison"):
+	if _has(w, "poison") and made == "":
 		venom_splash(x, y, r, r > 1.7)
 	if _has(w, "volatile"):
 		if style == "blast" and w is Array and (w as Array).size() == 1:
@@ -1734,20 +1751,27 @@ func ambient(list: Array, dt: float) -> void:
 			figures.touched(m, frozen, chilled, burning, poisoned, shocked)
 		if shocked:
 			shock.seen(m, amb, lit)
+			if Kit.draws("lightning"):
+				kit.pile("lightning").body(m)
 		# on fire: flames off it, and its light
 		if burning:
 			# (THE DEMON's fire is cyan, his own look's: heroes/demon_look.gd)
 			if Kit.draws("fire") and not demon_fire():
-				kit.pile("fire").body(m)
+				# (chilled as well: the two meet)
+				kit.pile("steam" if chilled or frozen else "fire").body(m)
 			elif randf() < 0.55 * amb and not demon_fire():
 				flames(at.x, at.y, 0.22, 1, 0.9)
 			if lit:
 				look.spot(Vector2(gx(at.x, at.y), gy(at.x, at.y) - 12.0), 56.0 if m.boss else (44.0 if m.champion else 26.0), 0.7)
 		# chilled: motes of frost about it (not one frozen solid)
-		if chilled and not frozen and randf() < 0.12 * amb:
+		if chilled and not frozen and Kit.draws("frost") and not burning:
+			kit.pile("frost").body(m)
+		elif chilled and not frozen and randf() < 0.12 * amb:
 			mote(at.x + (randf() - 0.5) * 0.5, at.y + (randf() - 0.5) * 0.5, PackedColorArray([L.P["white"], L.P["bu5"]]))
 		# poisoned: it bubbles, the more the more doses it carries (m3: not one rotting with Blight: the rot is its sickness)
-		if poisoned and not m3.rotting(m) and randf() < minf(0.5, 0.12 + figures.state(m, "poison_n") * 0.05) * amb:
+		if poisoned and not m3.rotting(m) and Kit.draws("poison"):
+			kit.pile("poison").body(m)
+		elif poisoned and not m3.rotting(m) and randf() < minf(0.5, 0.12 + figures.state(m, "poison_n") * 0.05) * amb:
 			bubbles(at.x, at.y, 0.25, 1)
 		if marked or bits & (Figures.STUNNED | Figures.STAGGERED) != 0:
 			# (m3: Thunder's stun is its own look, not Heavy's sparks)

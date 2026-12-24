@@ -622,6 +622,9 @@ func blight_hit(x: float, y: float, r: float, big: bool, m = null) -> void:
 
 ## SCALD (Flame and Frost), on each hit: fire and ice twist round each other and boil (scaldHit).
 func scald_hit(x: float, y: float, r: float, big: bool) -> void:
+	# (the kit draws the two as what they make: attack_materials.gd MEET)
+	if fx.kit.draws("fire"):
+		return
 	var C: PackedColorArray = RAMP["scald"]
 	var RR := r * 0.7 if big else 0.45
 	_flash(x, y, 12.0, 0.8 if big else 0.42, 0.1, _cs([C[5], C[4], "#ffc24a"]))
@@ -648,6 +651,9 @@ func scald_crack(x: float, y: float, r: float) -> void:
 	var C: PackedColorArray = RAMP["scald"]
 	fx.hold(0.08)
 	_kick(4.5)
+	if fx.kit.draws("fire"):
+		fx.kit.pile("steam").blast(x, y, maxf(r, 1.9), true)
+		return
 	_flash(x, y, 12.0, 0.9, 0.14, _cs(["#ffffff", C[4], "#ffc24a", "#ff8a2a"]))
 	_ring(x, y, r * 1.4, 0.3, _cs(["#ffffff", C[4], C[3]]), {"heavy": true, "fill": true})
 	_ring(x, y, r * 1.9, 0.38, _cs(["#b0e0ff", "#58a8f0", "#2e6cc8"]), {"jag": true, "delay": 0.04})

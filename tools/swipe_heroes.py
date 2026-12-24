@@ -2,10 +2,10 @@
 #   python3 tools/swipe_heroes.py <dir of the stills> <out.png> [heroes, or hero:blow:way ...] [new only: 1]
 import json, os, sys
 from PIL import Image, ImageDraw, ImageFont
-src, out, want, only = sys.argv[1], sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else 'brawler,demon,mage,tinkerer').split(','), len(sys.argv) > 4
+src, out, want, only = sys.argv[1], sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else 'brawler,demon,mage').split(','), len(sys.argv) > 4
 F = lambda n: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', n)
 # (the picture each blow lands in, by list: tools/swing_paths.ts)
-HIT = {k: json.load(open(f'godot/assets/swings/{k}.json'))['clips'] for k in ('brawler', 'demon', 'mage', 'tinkerer')}
+HIT = {k: json.load(open(f'godot/assets/swings/{k}.json'))['clips'] for k in ('brawler', 'demon', 'mage')}
 SAY = {'jab': 'JAB', 'cross': 'CROSS', 'hook': 'HOOK', 'roundkick': 'ROUND KICK', 'push': 'PUSH KICK', 'spinkick': 'SPINNING KICK', 'elbow': 'SPINNING ELBOW', 'uppercut': 'UPPERCUT', 'knee': 'JUMPING KNEE',
        'hammerfist': 'FLYING HAMMERFIST', 'flyknee': 'FLYING KNEE', 'tap': {'demon': 'HIS CLAWS', 'mage': 'HER WAVE'}, 'tap2': {'demon': 'HIS OTHER CLAWS'}, 'hold': {'mage': 'HER ORB', 'tinkerer': 'HER WRENCH, POINTED'}}
 W, H, PAD, N = 330, 290, 6, 6

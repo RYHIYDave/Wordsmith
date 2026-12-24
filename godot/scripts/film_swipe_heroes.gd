@@ -10,9 +10,8 @@ const BLOWS := {
 	"brawler": ["jab", "cross", "hook", "roundkick", "push", "spinkick", "elbow", "uppercut", "knee", "hammerfist", "flyknee"],
 	"demon": ["tap", "tap2"],
 	"mage": ["tap", "hold"],
-	"tinkerer": ["hold"],
 }
-const LONG := {"brawler": 40, "demon": 30, "mage": 26, "tinkerer": 24}
+const LONG := {"brawler": 40, "demon": 30, "mage": 26}
 var C
 var M
 var h

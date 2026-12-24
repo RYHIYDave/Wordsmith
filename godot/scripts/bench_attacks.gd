@@ -22,7 +22,8 @@ class Fx extends Node2D:
 class Load:
 	var el := "fire"
 	var fronts := []
-	func r(_i: int) -> Dictionary: return {"element": el, "size": 1.0}
+	var el2 = null
+	func r(_i: int) -> Dictionary: return {"element": el, "element2": el2, "size": 1.0}
 	func id(_i: int) -> String: return "strike"
 	func wfronts(_i: int) -> Array: return fronts
 
@@ -131,7 +132,8 @@ func _run() -> void:
 		for x0 in [-350.0, 210.0]:
 			var at: Vector2 = Iso.to_world(Vector2(x0, 0))
 			var h = load("res://scripts/bench_attacks.gd").Him2(self, at, fx, kit)
-			h.loadout.el = of
+			h.loadout.el = {"ice": "frost", "venom": "poison", "steam": "fire"}.get(of, of)
+			h.loadout.el2 = "frost" if of == "steam" else null
 			men.append(h)
 			cam.add_child(h)
 			var f := _man(at + Vector2(1.2, -1.2) * 0.95)
