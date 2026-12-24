@@ -62,6 +62,18 @@ static func _rate(dt: float, per_sec: float) -> int:
 	return int(floorf(dt * per_sec + randf()))
 
 
+## The monster nearest (x, y), within a tile; null for none.
+func monster_at(x: float, y: float):
+	var best = null
+	var near := 1.0
+	if fx.monsters != null and is_instance_valid(fx.monsters):
+		for m in fx.monsters.list:
+			if is_instance_valid(m) and not m.dead and m.world.distance_to(Vector2(x, y)) < near:
+				near = m.world.distance_to(Vector2(x, y))
+				best = m
+	return best
+
+
 ## What is at (x, y): the figure of the monster nearest it, within a tile; "" for none (wild.ts figureAt).
 func _figure_at(x: float, y: float) -> String:
 	var best := ""
@@ -173,12 +185,15 @@ func _ongoing(dt: float) -> void:
 		whirl_end(h.x, h.y)
 		return
 	var r: float = whirling["r"]
+	# (his sheet is the ring: swipe_true.gd; only the dust and the light stay)
+	var own: bool = fx.Swipe.covers(fx.hero())
 	# THE WHIRLWIND: a ring of the blade's light round him and a wider one of the wind it raises; lines of wind flung off
 	# the blade's edge; dust and grit kicked up round his feet and flung out
-	_vortex("whirl", h.x, h.y, r * 0.92, 11.0, 1.0, true)
-	_vortex("whirlAir", h.x, h.y, r * 1.28, 5.0, 0.85, false)
+	if not own:
+		_vortex("whirl", h.x, h.y, r * 0.92, 11.0, 1.0, true)
+		_vortex("whirlAir", h.x, h.y, r * 1.28, 5.0, 0.85, false)
 	var wind := PackedColorArray([P["white"], L.AIR[1]])
-	for i in _rate(dt, 110.0):
+	for i in (0 if own else _rate(dt, 110.0)):
 		var q := randf() * TAU
 		var rr := r * L.rnd(0.75, 1.05)
 		var v := L.rnd(4, 8)
@@ -195,6 +210,10 @@ func _ongoing(dt: float) -> void:
 ## Cracks torn in the floor out from a place: `n` of them, about `long` tiles, lasting `dur` seconds; cold (the warrior's: no
 ## glow in them) (wild.ts cracksAt).
 func _cracks_at(x: float, y: float, long: float, n: int, dur: float) -> void:
+	# (they read as a spider on every floor: a small plate of it broken instead)
+	if fx.Kit.ON:
+		fx.kit.pile("stone").broken(Vector2(x, y), long, false, true)
+		return
 	var a0 := randf() * TAU
 	for k in n:
 		var a := a0 + float(k) / n * TAU + L.rnd(-0.3, 0.3)
@@ -222,20 +241,23 @@ func landing(x: float, y: float, r: float) -> void:
 	var py := y + uy * L.THRUST_POINT
 	var pz := L.THRUST_POINT_Z
 	var white: Color = P["white"]
-	fx.flash(px, py, pz, 0.9, 0.12, PackedColorArray([white, L.AIR[1], L.CRACKLE[1], L.CRACKLE[2]]))
+	if not fx.Swipe.covers(h):
+		fx.flash(px, py, pz, 0.9, 0.12, PackedColorArray([white, L.AIR[1], L.CRACKLE[1], L.CRACKLE[2]]))
 	# (the spear of light: straight on from the point, a long streak and a dozen shorter ones about it)
 	var air3 := PackedColorArray([white, L.AIR[0], L.AIR[1]])
-	for i in 18:
+	var own: bool = fx.Swipe.covers(h)
+	for i in (0 if own else 18):
 		var v := L.rnd(9, 16)
 		var off := 0.0 if i == 0 else L.rnd(-0.12, 0.12)
 		_spark(px - uy * off, py + ux * off, pz + L.rnd(-2, 2), ux * v, uy * v, 0.0, L.rnd(0.08, 0.16), L.BLADE if i < 6 else air3, 0.0, 16.0 if i == 0 else L.rnd(7, 12), 2.0 if i < 4 else 1.0)
 	# (the blast of air, a cone on from the point)
 	var airs := PackedColorArray([L.AIR[0], L.AIR[1], L.AIR[2]])
-	for i in 22:
+	for i in (0 if own else 22):
 		var q := a + L.rnd(-0.55, 0.55)
 		var v := L.rnd(5, 9)
 		_spark(px, py, pz + L.rnd(-4, 4), cos(q) * v, sin(q) * v, L.rnd(-10, 10), L.rnd(0.08, 0.13), airs, 0.0, L.rnd(6, 10))
-	fx.ring(px, py, maxf(0.7, r * 0.6), 0.22, airs, false, {"swirl": true, "heavy": true})
+	if not own:
+		fx.ring(px, py, maxf(0.7, r * 0.6), 0.22, airs, false, {"swirl": true, "heavy": true})
 	# (his front foot: the floor cracked, and dust skidding on ahead of him)
 	var fx0 := x + ux * 0.4
 	var fy0 := y + uy * 0.4
@@ -256,7 +278,8 @@ func whirl_start(x: float, y: float) -> void:
 	var P: Dictionary = L.P
 	whirling = {"since": clock, "r": whirling.get("r", 2.0), "x": x, "y": y, "turned": clock}
 	var grey := PackedColorArray([P["st6"], P["st5"], P["st4"]])
-	fx.ring(x, y, 1.0, 0.22, grey, false, {"heavy": true})
+	if not fx.Swipe.covers(fx.hero()):
+		fx.ring(x, y, 1.0, 0.22, grey, false, {"heavy": true})
 	for i in 22:
 		var q := randf() * TAU
 		var v := L.rnd(1, 3)
@@ -274,7 +297,8 @@ func whirl_turn(x: float, y: float, r: float) -> void:
 	whirling["x"] = x
 	whirling["y"] = y
 	whirling["turned"] = clock
-	fx.ring(x, y, r * 1.3, 0.26, PackedColorArray([L.AIR[0], L.AIR[1], L.AIR[2]]), false, {"swirl": true, "heavy": true})
+	if not fx.Swipe.covers(fx.hero()):
+		fx.ring(x, y, r * 1.3, 0.26, PackedColorArray([L.AIR[0], L.AIR[1], L.AIR[2]]), false, {"swirl": true, "heavy": true})
 	slams.append({"x": x, "y": y, "r": r + 0.5, "at": clock, "force": 0.8})
 	fx.kick(1.2)
 
@@ -289,6 +313,9 @@ func whirl_end(x: float, y: float) -> void:
 	whirling = {}
 	var h = fx.hero()
 	var a: float = atan2(h.face.y, h.face.x) if h != null else L.rnd(0.0, TAU)
+	if fx.Swipe.covers(h):
+		fx.kick(2.2)
+		return
 	fx.slash(x, y, a, r * 1.05, 0.26, L.BLADE, true)
 	later.append({"t": 0.05, "fn": func(): fx.slash(x, y, a + 1.6, r, 0.22, L.BLADE, false, {"faint": true})})
 	fx.ring(x, y, r * 1.1, 0.25, PackedColorArray([P["st6"], P["st5"], P["st4"]]), false, {"heavy": true})
@@ -308,6 +335,13 @@ func swing(x: float, y: float, dx: float, dy: float, reach: float, plain: bool, 
 	var a := atan2(dy, dx)
 	var r := reach * 1.15
 	var dir := -1.0 if back else 1.0
+	# (THE SWIPE IS THE SHEET THE BLADE SWEEPS, swipe_true.gd: no crescent, no dashes, no ring at his feet; the kick and the light as ever)
+	if fx.Swipe.covers(fx.hero()):
+		if not echo:
+			fx.kick(1.4)
+		fx.glow(x + dx * r * 0.8, y + dy * r * 0.8, 60.0, 0.12, 40)
+		swung = {"x": x, "y": y, "reach": r, "at": clock}
+		return true
 	var light := PackedColorArray([P["white"], L.CRACKLE[1], L.CRACKLE[2], L.CRACKLE[3]])
 	if plain:
 		fx.slash(x, y, a, r, 0.24, light, true, {"rev": back, "faint": echo})
@@ -353,8 +387,9 @@ func hit(x: float, y: float) -> bool:
 ## and a kick (wild.ts slamHit).
 func _slam_hit(x: float, y: float, a: float, force: float) -> bool:
 	var white: Color = L.P["white"]
-	fx.flash(x, y, 14.0, 0.45 + 0.15 * force, 0.1, PackedColorArray([white, L.AIR[1], L.AIR[2], L.AIR[3]]))
-	fx.slash(x, y, a + PI * 0.5, 0.4, 0.11, PackedColorArray([white, L.AIR[1], L.AIR[2]]), true)
+	if not fx.kit.his():
+		fx.flash(x, y, 14.0, 0.45 + 0.15 * force, 0.1, PackedColorArray([white, L.AIR[1], L.AIR[2], L.AIR[3]]))
+		fx.slash(x, y, a + PI * 0.5, 0.4, 0.11, PackedColorArray([white, L.AIR[1], L.AIR[2]]), true)
 	_debris(x, y, a, force)
 	fx.kick(1.2 + force)
 	fx.glow(x, y, 40.0, 0.1, 40)
@@ -366,10 +401,14 @@ func _slam_hit(x: float, y: float, a: float, force: float) -> bool:
 func _blow_hit(x: float, y: float, a: float) -> bool:
 	var white: Color = L.P["white"]
 	# (the cut and the burst are white, not the blade's blue: what flies off a hit is the struck's)
-	fx.flash(x, y, 14.0, 0.6, 0.11, PackedColorArray([white, L.AIR[1], L.AIR[2], L.AIR[3]]))
+	var hot: bool = fx.kit.his()
+	if not hot:
+		fx.flash(x, y, 14.0, 0.6, 0.11, PackedColorArray([white, L.AIR[1], L.AIR[2], L.AIR[3]]))
 	var pale := PackedColorArray([white, L.AIR[1], L.AIR[2]])
-	fx.slash(x, y, a + PI * 0.5, 0.42, 0.12, pale, true)
-	fx.ring(x, y, 0.7, 0.14, pale, false)
+	if not hot:
+		fx.slash(x, y, a + PI * 0.5, 0.42, 0.12, pale, true)
+	if not fx.Swipe.covers(fx.hero()):
+		fx.ring(x, y, 0.7, 0.14, pale, false)
 	_debris(x, y, a, 1.4)
 	fx.kick(2.2)
 	fx.hold_for(0.045)

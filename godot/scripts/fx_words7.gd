@@ -2986,6 +2986,8 @@ func _taken_over(z: Dictionary, word: String, part: String) -> bool:
 func _draw_zones(floor: bool) -> void:
 	for z: Dictionary in view["zones"]:
 		var k := zone_w7(z)
+		if fx != null and fx.get("kit") != null and k != "mirror" and fx.kit.ON and fx.kit.zone(z) :
+			continue
 		if k == "" or (floor and _off(_sx(z["x"], z["y"]), _sy(z["x"], z["y"]), float(z["r"]) + 2.0)):
 			continue
 		if k == "thorns":

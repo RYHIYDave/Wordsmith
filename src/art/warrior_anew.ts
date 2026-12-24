@@ -210,7 +210,8 @@ function assemble(s: Skeleton, q: Posed, side: WuSide, B: Build, around: WuAroun
   const lagFrom = around.past ?? around.prev ?? null;
   const lag: V3 = lagFrom ? mul(sub(s.pelvis, lagFrom.pelvis), -0.55) : [0, 0, 0];
   const lagFlat: V3 = [lag[0], lag[1], Math.max(-1.5, Math.min(1.5, lag[2]))], lagLen = len(lagFlat);
-  const lagC: V3 = lagLen > 7 ? mul(lagFlat, 7 / lagLen) : lagFlat;
+  const sway = around.sway;
+  const lagC: V3 = sway ? [0, 0, 0] : lagLen > 7 ? mul(lagFlat, 7 / lagLen) : lagFlat;
   const wind = around.wind ?? 0, hipMid = mid(s.hipL, s.hipR);
   b.loft('hauberk', mail, [ring(waist.c, mul(wx, wu - 0.6), mul(wy, wv - 0.6), 8), ring(add(hipMid, mul(hu, -0.6)), mul(hf, B.pelvisDeep + 1.8), mul(hl, B.pelvisHalf + 2.4), 8), ring(add(hipMid, mul(hu, -4.2)), mul(hf, B.pelvisDeep + 2.2), mul(hl, B.pelvisHalf + 2.9), 8)], { dk: () => -0.1 });
   const hem = Math.max(3.5, hipMid[2] - B.thigh * 0.64), tilt = clamp((1 - Math.max(0, hu[2]) - 0.12) / 0.3);
@@ -231,6 +232,14 @@ function assemble(s: Skeleton, q: Posed, side: WuSide, B: Build, around: WuAroun
       const sa = Math.sin(a), m = Math.abs(sa) < 0.3;
       const knee = m ? mid(s.kneeL, s.kneeR) : sa > 0 ? s.kneeL : s.kneeR, hip = m ? hipMid : sa > 0 ? s.hipL : s.hipR;
       low = lerp3(low, add(lerp3(hip, knee, 0.85), mul(outH, lK + 1.8)), tilt);
+    }
+    if (sway) {
+      // (HE MOVES ANEW: the skirt comes after him, turned back round him by his turning, flung out by it, lifted as he drops)
+      const v = sub(low, hipMid), c = Math.cos(sway.turn * D), n2 = Math.sin(sway.turn * D);
+      low = add(hipMid, add([v[0] * c - v[1] * n2, v[0] * n2 + v[1] * c, v[2]], add(sway.off, mul(outFlat, sway.out))));
+      // (never longer than it is)
+      const d2 = sub(low, top), was = hipMid[2] - hem + 5;
+      if (len(d2) > was) low = add(top, mul(d2, was / len(d2)));
     }
     low = floor(low, 2.2);
     const dn = norm(sub(low, top)), face = sq(outFlat, dn), acr = norm(cross(dn, face));
@@ -258,7 +267,7 @@ function assemble(s: Skeleton, q: Posed, side: WuSide, B: Build, around: WuAroun
 
   // --- THE ARMS ---------------------------------------------------------------------------------------------------------------
   const [aS, aE, aW] = B.armR;
-  const carried = away ? onBack(B, s, 'sword') : { grip: s.handR, point: s.point };
+  const carried = around.stuck ?? (away ? onBack(B, s, 'sword') : { grip: s.handR, point: s.point });
   for (const S of ['L', 'R'] as const) {
     const left = S === 'L';
     const sh = left ? s.shoulderL : s.shoulderR, el = left ? s.elbowL : s.elbowR, hand = left ? s.handL : s.handR;

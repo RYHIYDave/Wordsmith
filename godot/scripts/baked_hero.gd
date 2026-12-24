@@ -14,6 +14,7 @@ extends RefCounted
 
 const Ink := preload("res://scripts/ink.gd")
 const Anew := preload("res://scripts/warrior_anew.gd")
+const Moves := preload("res://scripts/warrior_moves.gd")
 
 const SIDES := ["front", "back", "toward", "frontL", "sideL", "backL", "away", "side"]
 const IDLE := 0
@@ -27,6 +28,8 @@ var sheets: Array[Texture2D] = []
 var tail_looks := {}
 ## (his lists that have a name, where his file gives them one: {"roll": 44, "big_in": 45, ...}: aimed_move.gd, roll.gd)
 var _names := {}
+## (THE WARRIOR MOVES ANEW: whether these are his new moves' pictures, warrior_moves.gd)
+var moves := false
 var _frames: Array = []
 var _parts: Array = []
 var _lists: Array = []  # [side][list] -> PackedInt32Array of frame indices (-1: in a pack)
@@ -74,6 +77,7 @@ func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
 		sheets.append(load(Ink.path("%s/%s" % [dir, s])))
 	tail_looks = data.get("tails", {})
 	_names = data.get("names", {})
+	moves = str(data.get("group", "")).ends_with("-moves")
 	_frames = data["frames"]
 	_parts = data["parts"]
 	_dir = dir

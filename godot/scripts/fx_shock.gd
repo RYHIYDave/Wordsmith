@@ -122,6 +122,11 @@ func _beat(e: Dictionary) -> void:
 		for k in n + 1:
 			drift = 0.0 if k == 0 or k == n else drift * 0.4 + L.rnd(-6, 6)
 			offs.append(drift)
+		if fx.kit.his():
+			fx.kit.pile("lightning").bolt(Vector2(fx.gx(a.x, a.y), fx.gy(a.x, a.y) - za) * 2.0, Vector2(fx.gx(b.x, b.y), fx.gy(b.x, b.y) - zb) * 2.0, 1.0, 0.2)
+			fx._flies("lightning", b.x, b.y, zb, 3.0)
+			fx.glow(b.x, b.y, 54.0, 0.18)
+			continue
 		var fork := PackedFloat32Array([float(2 + randi() % 4), L.rnd(-1, 1), L.rnd(6, 11)])
 		bolts.append({"x0": a.x, "y0": a.y, "z0": za, "x1": b.x, "y1": b.y, "z1": zb, "offs": offs, "fork": fork, "t": 0.0, "dur": 0.24})
 		fx.flash(b.x, b.y, zb, 0.5, 0.1, L.VOLT)
@@ -148,6 +153,9 @@ func _ground(e: Dictionary) -> void:
 	match str(e.get("state", "")):
 		"shock":
 			# the ground's charge climbs out of the floor into it, and the floor at its feet spits
+			if fx.kit.his():
+				fx.kit.pile("lightning").bolt(Vector2(fx.gx(x, y) + L.rnd(-6, 6), fx.gy(x, y)) * 2.0, Vector2(fx.gx(x, y), fx.gy(x, y) - z * 1.4) * 2.0, 0.6, 0.16)
+				return
 			var offs := PackedFloat32Array()
 			for k in 6:
 				offs.append(0.0 if k == 0 else L.rnd(-4, 4))
@@ -181,7 +189,8 @@ func draw_air(c: CanvasItem) -> void:
 	var t: float = fx.clock
 	var slot := floori(t * 20.0)
 	for m in shocked:
-		if not is_instance_valid(m) or m.dead or not m.visible:
+		# (the kit's arcs crawl over him: attack_pile.gd body)
+		if not is_instance_valid(m) or m.dead or not m.visible or fx.kit.his():
 			continue
 		var at: Vector2 = m.world
 		var cx: float = floorf(fx.gx(at.x, at.y) + 0.5)

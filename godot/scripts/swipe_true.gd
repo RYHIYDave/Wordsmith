@@ -44,7 +44,7 @@ const WHO := ["warrior", "brawler", "demon", "mage"]
 const CUTS := ["warrior", "demon"]
 const KINDS := 4
 ## (rows of colours, at most)
-const ROWS := 64.0
+const ROWS := 128.0
 ## How many dots of the way the burn map is long.
 const LONG := 230.0
 ## Pieces out along the blade (each is before him or behind him by itself).
@@ -71,6 +71,23 @@ const TONES := {
 	"hellblaze": ["#e8ffff", "#b0fbf6", "#5eeef0", "#22d0e0", "#1396ac", "#0c5468", "#0e1c2a", "#12829a"],
 	"helllight": ["#5eeef066", "#22d0e04c", "#12829a38", "#0c546828", "#060e1690", "#060e1660", "#060e1630", "#00000000"],
 	"hellstone": ["#b0fbf6", "#22d0e0", "#12829a", "#1c4458", "#1e2c3e", "#141e2c", "#0a1018", "#06080e"],
+	# (what the words are made of, attack_materials.gd WORDS: stone's pictures, 5 to 7 light and shade over the floor itself; its sheet; its pieces; wind; panes; steel; blood; shadow; smoke; his own light)
+	"grit": ["#d8d0c4", "#b8aea4", "#7a707a", "#4a424e", "#fff6e450", "#0a061c40", "#0a0612d8", "#00000000"],
+	"gravel": ["#d8d0c4", "#b8aea4", "#988e8c", "#7a707a", "#605762", "#4a424e", "#342c3a", "#221c28"],
+	"gritstone": ["#d8d0c4", "#4a424e", "#443c48", "#3c3440", "#b0a69e", "#847a80", "#5a525c", "#342c3a"],
+	"gust": ["#f2f4ea", "#d2d8cc", "#a2aa9e", "#7e867e", "#5a625e", "#444a4a", "#2c3234", "#1c2022"],
+	"pane": ["#f0fafa", "#c4dcdc", "#92b4b8", "#64888e", "#44646c", "#a8ccd070", "#64888e60", "#1c2c34"],
+	"keen": ["#ffffff", "#dfe5ec", "#a9b4c2", "#77839a", "#4b5670", "#262c40", "#141826", "#0c0e18"],
+	"gore": ["#f0b0a4", "#d2564e", "#a82e34", "#7e1c2a", "#581422", "#380e1a", "#20080f", "#14060a"],
+	"gloom": ["#c6bcd0", "#8e82a0", "#5e5472", "#3e364e", "#282236", "#16121f", "#0c0a14", "#06050c"],
+	"reek": ["#a8a4a8", "#837e86", "#5f5a66", "#444050", "#322e3e", "#221e2c", "#16121e", "#0e0c14"],
+	"ward": ["#ffffff", "#c8fbf6", "#74e6ea", "#2aa9c4", "#1a6f92", "#124a6c", "#0e2c48", "#0a1c30"],
+	# (where two of the four meet)
+	"emberfork": ["#ffffff", "#fff6b8", "#ffd84a", "#ff9a28", "#d8501c", "#7e2018", "#2c1820", "#c8b8ff"],
+	"greenfire": ["#eeeca8", "#c8c862", "#98a236", "#6c7e20", "#48591a", "#2a3516", "#191c12", "#48591a"],
+	"ringice": ["#ffffff", "#dff6ff", "#a6dcf8", "#64b0ea", "#3a78cc", "#264c9c", "#fff060", "#fffcd0"],
+	"sickice": ["#ffffff", "#e4f2ee", "#b8d8d4", "#7cb0b4", "#4a7c80", "#2c4c4a", "#1a2c28", "#7c9a2c"],
+	"spitfork": ["#ffffff", "#e4f08a", "#b2ce3a", "#82a41e", "#4e7016", "#28420f", "#fff27a", "#a898f0"],
 	"shade": ["#04030a60", "#04030a60", "#04030a60", "#04030a60", "#04030a60", "#04030a60", "#04030a60", "#04030a60"],
 	# (attack_materials.gd: ice, its rime on the floor and its broken floor; the bolt, what it burns; venom, its skin; steam, wet stone)
 	"ice": ["#ffffff", "#dff6ff", "#a6dcf8", "#64b0ea", "#3a78cc", "#264c9c", "#172c62", "#f4ffff"],
@@ -87,7 +104,7 @@ const TONES := {
 	"wet": ["#ffffff", "#e6f0f4", "#c0d2dc", "#90a6b6", "#18203488", "#18203468", "#18203440", "#00000000"],
 	"volatile": ["#ffffff", "#f8e8ff", "#dcb4ff", "#b47cf4", "#8a4cd8", "#6434a8", "#442474", "#281644"],
 }
-const NAMES := ["cyan", "echo", "power", "wind", "fire", "frost", "lightning", "poison", "leech", "volatile", "sail", "blaze", "light", "stone", "ice", "rime", "icestone", "volt", "scorch", "voltstone", "venom", "venomskin", "slick", "venomstone", "steam", "wet", "hellsail", "hellblaze", "helllight", "hellstone", "shade"]
+const NAMES := ["cyan", "echo", "power", "wind", "fire", "frost", "lightning", "poison", "leech", "volatile", "sail", "blaze", "light", "stone", "ice", "rime", "icestone", "volt", "scorch", "voltstone", "venom", "venomskin", "slick", "venomstone", "steam", "wet", "hellsail", "hellblaze", "helllight", "hellstone", "shade", "grit", "gravel", "gritstone", "gust", "pane", "keen", "gore", "gloom", "reek", "ward", "emberfork", "greenfire", "ringice", "sickice", "spitfork"]
 
 static var _tones: ImageTexture
 static var _mat: ShaderMaterial
@@ -153,6 +170,12 @@ var edges := {}
 var at_now := []
 
 
+## Which row of colours has this name.
+static func row_named(name: String) -> int:
+	var i := NAMES.find(name)
+	return i if i >= 0 else NAMES.size() + Materials.PAIRS.keys().find(name)
+
+
 static func ready_up() -> void:
 	if _mat != null:
 		return
@@ -160,6 +183,13 @@ static func ready_up() -> void:
 	for y in NAMES.size():
 		for x in 8:
 			img.set_pixel(x, y, Color(TONES[NAMES[y]][x]))
+	# (and where two of the materials meet: attack_materials.gd mixed)
+	var y := NAMES.size()
+	for k in Materials.PAIRS:
+		var row: Array = Materials.mixed(k)
+		for x in 8:
+			img.set_pixel(x, y, row[x])
+		y += 1
 	_tones = ImageTexture.create_from_image(img)
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://scripts/sheet.gdshader")
@@ -220,6 +250,14 @@ func _made_of(name: String) -> Array:
 	return _made[name]
 
 
+## (its material is put away: attack_kit.gd)
+func forget(name: String) -> void:
+	if _made.has(name) and not strokes.any(func(s): return s.of == name):
+		for n in _made[name]:
+			n.queue_free()
+		_made.erase(name)
+
+
 ## Whether this hero's swipe is his blade's own: what fx.gd asks before it leaves the old one out.
 static func covers(hero) -> bool:
 	return ON and hero != null and is_instance_valid(hero) and hero.get("swipe") != null and str(hero.cls) in CUTS and not Path.of(group_of(hero)).is_empty()
@@ -248,6 +286,8 @@ func row_of(i: int, second := false, echo := false) -> int:
 	var el := str(h.loadout.r(i)["element"])
 	if el in ["fire", "frost", "lightning", "poison"]:
 		return NAMES.find(el)
+	if Kit.ON and Kit.made_of(h, i) == "own":
+		return 0
 	var w: Array = h.loadout.wfronts(i)
 	for pair in [["power", "power"], ["swift", "wind"], ["leech", "leech"], ["volatile", "volatile"], ["poison", "poison"]]:
 		if w.has(pair[0]):
@@ -277,10 +317,10 @@ func _stroke(clip, side: int, row: int, reach: float, of := "") -> Stroke:
 	s.seed_u = randf()
 	s.kind = clip.kind
 	s.half = clip.half
-	if of != "" and Kit.ON:
+	if of != "" and Kit.ON and not Materials.TABLE[of].has("plain"):
 		s.of = of
 		s.T = Materials.TABLE[s.of]
-		s.row = NAMES.find(s.T["rows"]["sheet"])
+		s.row = row_named(s.T["rows"]["sheet"])
 		s.life = s.T["hang"]
 	# (how much longer than the painted blade the blow is: measured where it is furthest out)
 	var far := 0.0
@@ -503,12 +543,16 @@ func _go(clip, list: int, side: int, i: int, dt: float) -> void:
 				_ended(_now)
 			var m := _move(list, clip)
 			# (one turn given over to the whirlwind: the same blade goes on, it does not begin again)
-			_now = _stroke(clip, side, row_of(m), _reach(m), Kit.made_of(h, h.loadout.r(m)))
+			_now = _stroke(clip, side, row_of(m), _reach(m), Kit.made_of(h, m))
 			_now.thrust = lunging
 			if _now.of != "":
 				# (nobody's tap covers more than the sword's: film_every_hero.gd cover: a staff carries less, an axe reaches further and is made shorter by it)
 				_now.big = float(_now.T.get("combo", {}).get(list, 1.0)) * (0.7 if _now.kind == 3 else 1.0)
 				_now.less = (0.7 if str(_now.T["shot"]) == "jag" else 0.84) if str(h.cls) == "warrior" and h.arms() == "axe" else 1.0
+				_now.less *= float(_now.T.get("less", 1.0))
+				for w in Kit.ways_of(h, m):
+					_now.big *= {"broader": 1.22, "narrower": 0.62, "goes off": 1.08}.get(w, 1.0)
+					_now.life *= {"quicker": 0.62, "hangs longer": 1.6}.get(w, 1.0)
 			if _now.of == "":
 				_now.life = WAKE_LIFE if lunging else LIFE
 			_now.last = maxi(i - 1, clip.from - 1) if clip.loop >= 0 or lunging else clip.from - 1
@@ -771,14 +815,14 @@ func _lay(s: Stroke, m: Array) -> void:
 				var W: Dictionary = s.T["sheet"]
 				var a2 := age * age
 				root += line * inner + Vector2(0.0, -W["rise"] * a2 * 0.6)
-				line *= (1.0 - inner) / (1.4 if float(s.T["past"]) > 1.0 else 1.0)
+				line *= (1.0 - inner) / (1.4 if float(s.T["past"]) > 1.0 else 1.0) * float(s.T.get("wake", 1.0))
 				inner = 0.0
 				top = W["top"]
 			for b in BANDS + 1:
 				if s.thrust:
 					# (from his point back through all the places he flew through; closed at the point however long ago that was there)
 					var x := lerpf(-0.03, 1.03, float(b) / BANDS)
-					q.pts.append(s.t[n - 1] - along * s.at[i].distance_to(s.at[n - 1]) + across * (x * 2.0 - 1.0) * lerpf(1.0, WAKE, pow(clampf(age - (clock - s.born[n - 1]) / s.life, 0.0, 1.0), 0.5)))
+					q.pts.append(s.t[n - 1] - along * s.at[i].distance_to(s.at[n - 1]) + across * (x * 2.0 - 1.0) * lerpf(1.0, WAKE * (float(s.T.get("wake", 1.0)) if s.of != "" else 1.0), pow(clampf(age - (clock - s.born[n - 1]) / s.life, 0.0, 1.0), 0.5)))
 					q.uvs.append(Vector2(s.u[i], x))
 					q.cols.append(Color(age, row, 0.0, 0.0))
 					continue

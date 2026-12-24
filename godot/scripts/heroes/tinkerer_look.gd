@@ -229,11 +229,33 @@ func _exit_tree() -> void:
 	_stands.clear()
 
 
+## What a move of hers is made of, by the kit (attack_kit.gd): her vial then trails it, and what goes off is its.
+func _made_of(i: int) -> String:
+	return kit.h.fx.kit.of_slot(i) if kit != null and kit.h.fx != null and is_instance_valid(kit.h.fx) else ""
+
+
+## The tail behind something of hers in the air (`l`: lobs), at `p` (game pixels), `u` of its way, `up` over the floor. (Her turrets' own shots come through "vial" too.)
+func _tail(l: Dictionary, p: Vector2, u: float, up: float) -> void:
+	if kit == null or kit.h.fx == null or not is_instance_valid(kit.h.fx):
+		return
+	var x := float(l["x1"]) - float(l["x0"])
+	var y := float(l["y1"]) - float(l["y0"])
+	var on := Vector2((x - y) * 16.0, (x + y) * 8.0 - (0.0 if l.get("little", false) else 120.0 * (1.0 - 2.0 * u))).normalized()
+	kit.h.fx.kit.pile(l["made"]).shot(p * 2.0, on, 0.65 if l.get("little", false) else 1.1, 0.5 + u * 4.0, up * 2.0, int(absf(float(l["x1"]) * 7.0)) % 97, true)
+
+
+## Whether what a word is made of went off there just now: then her own blast is left out.
+func _went(b: Dictionary) -> bool:
+	if not b.has("made") and float(b["t"]) < 0.2 and kit != null and kit.h.fx != null and is_instance_valid(kit.h.fx) and kit.h.fx.kit.went_off(b["x"], b["y"]):
+		b["made"] = true
+	return b.has("made")
+
+
 func on_event(e: Dictionary, _fx) -> void:
 	match str(e.get("t", "")):
 		"vial":
 			var lob := {"x0": e["x0"], "y0": e["y0"], "x1": e["x1"], "y1": e["y1"], "t": 0.0, "flight": e["flight"], "hand": int(e.get("id", -1)) < 0,
-				"little": e.get("little", false), "big": e.get("big", false)}
+				"little": e.get("little", false), "big": e.get("big", false), "made": _made_of(1 if int(e.get("id", -1)) >= 0 else 0)}
 			# (her tree's CONTRAPTION, its pick BOMBS: a little bomb, going off a moment after it lands)
 			if e.has("bomb"):
 				lob["fuse"] = float(e["bomb"])
@@ -777,6 +799,8 @@ func _draw() -> void:
 		draw_texture(tex, Vector2(roundf(_gx(p["x"], p["y"])) * 2.0 - floorf(sz.x / 2.0), roundf(_gy(p["x"], p["y"])) * 2.0 - floorf(sz.y / 2.0)), Color(1, 1, 1, ta))
 	# (THE BIG ONE: a ring of her cyan racing out to its burst's edge)
 	for p in rings:
+		if _went(p):
+			continue
 		var k := float(p["t"]) / 0.3
 		var u := 1.0 - pow(1.0 - k, 2.0)
 		var col := Color(BREW[2] if k < 0.4 else BREW[1]) if BREW.size() > 2 else Color("#7af4ff")
@@ -809,6 +833,8 @@ func _draw() -> void:
 				flipped = false
 			gpiece(self, "%s:%s:chFloor:%d" % [gun, view, f], roundf(_gx(g["x"], g["y"])) * 2.0, roundf(_gy(g["x"], g["y"])) * 2.0, flipped)
 	for b in big_blasts:
+		if b.get("kind", "") == "bomb" and _went(b):
+			continue
 		_piece(self, "%sF:%d" % [_blast_key(b), floori(float(b["t"]) * 30.0)], _gx(b["x"], b["y"]), _gy(b["x"], b["y"]), 1.0, float(b.get("k", 1.0)))
 	# (her tree's CONTRAPTION: a ring of the friend's cyan round each set up: render.ts CON_SEEN; its lamp's ring as it is lit)
 	if kit != null:
@@ -1041,6 +1067,8 @@ func draw_air(c: CanvasItem) -> void:
 			var fr := floori(float(l["t"]) * 18.0) % 8 if after < 0.0 else floori(float(l["t"]) * 10.0) % 2
 			# (THE TINKERER'S BUILDS: her own bomb, from her hand, bigger than her Contraption's little ones; The Big One's bigger still)
 			var bk := 1.0 if not l["hand"] else (0.9 if l.get("little", false) else (2.6 if l.get("big", false) else 1.7))
+			if str(l.get("made", "")) != "" and after < 0.0:
+				_tail(l, Vector2(_gx(bx, by) + float(l.get("sx", 0.0)) * (1.0 - bu), _gy(bx, by) - bup), bu, bup)
 			_piece(c, "bomb:%d" % fr, _gx(bx, by) + float(l.get("sx", 0.0)) * (1.0 - bu), _gy(bx, by) - bup, 1.0, bk)
 			continue
 		var u := float(l["t"]) / float(l["flight"])
@@ -1048,8 +1076,13 @@ func draw_air(c: CanvasItem) -> void:
 		var y := float(l["y0"]) + (float(l["y1"]) - float(l["y0"])) * u
 		var little: bool = l.get("little", false)
 		var up := (4.0 + 4.0 * 14.0 * u * (1.0 - u)) if little else (30.0 if l["hand"] else 10.0) * (1.0 - u) + 4.0 * 30.0 * u * (1.0 - u)
+		if str(l.get("made", "")) != "":
+			_tail(l, Vector2(_gx(x, y), _gy(x, y) - up), u, up)
 		_piece(c, "vial:%d" % (floori(float(l["t"]) * 18.0) % 8), _gx(x, y), _gy(x, y) - up, 1.0, 0.6 if little else (1.8 if l.get("big", false) else 1.0))
 	for p in bursts:
+		# (what the word is made of went off there: attack_kit.gd)
+		if _went(p):
+			continue
 		var bk: String = "burst-%s" % p["brew"] if str(p.get("brew", "")) != "" else "burst"
 		_piece(c, "%s:%d" % [bk, _at(18, float(p["t"]) / LIFE["burst"])], _gx(p["x"], p["y"]), _gy(p["x"], p["y"]), 1.0, float(p.get("k", 1.0)))
 	for p in pounds:
@@ -1236,6 +1269,8 @@ func _draw_shots(c: CanvasItem) -> void:
 		var by := float(b["y"]) - float(b["uy"]) * back
 		_painted(c, _frame(b, k), _gx(bx, by), _gy(bx, by))
 	for b in big_blasts:
+		if b.get("kind", "") == "bomb" and _went(b):
+			continue
 		_piece(c, "%sA:%d" % [_blast_key(b), floori(float(b["t"]) * 30.0)], _gx(b["x"], b["y"]), _gy(b["x"], b["y"]), 1.0, float(b.get("k", 1.0)))
 	# (her Contraption's bolts of energy, painted as they come)
 	for b in con_bolts:

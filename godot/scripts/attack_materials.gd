@@ -35,7 +35,7 @@ const PATH := "res://assets/attacks/"
 ## (his first cut, his second, his third; the Whirl: by the list he is shown in)
 const COMBO := {14: 0.8, 19: 0.95, 20: 1.2, 44: 1.25, 41: 1.0}
 
-const TABLE := {
+const LIT := {
 	"fire": {
 		"atlas": "fire", "map": "sail.png", "past": 1.4, "rim": true, "cools": 1.0, "flick": Vector2(2, 2), "lamp": 1.0,
 		"shot": "flame",
@@ -73,7 +73,7 @@ const TABLE := {
 		"spark": {"tones": [0, 1, 3, 5], "drag": 5.0, "grav": 60.0, "up": [-40.0, 40.0], "dur": [0.1, 0.24], "broad": [0.8, 1.5], "long": 0.055, "least": 5.0, "most": 24.0},
 		"light": {"dark": Vector3(1.6, 1.55, 2.2), "pale": Vector3(1.1, 1.08, 1.25), "add": Vector3(0.03, 0.03, 0.06), "edge": Vector3(0.7, 0.68, 0.86), "day": Vector3(1.06, 1.05, 1.16)},
 		"figure": [Color(1.0, 1.0, 0.86, 1.0), Color(0.72, 0.66, 1.0, 0.85)],
-		"leaves": 5, "lands": 0.0, "torn": 1.0, "shines": true,
+		"leaves": 5, "lands": 0.0, "torn": 1.0, "shines": true, "mark": "ground", "marked": 1.5,
 		"stands": {"pic": "arc", "kinds": 5, "frames": 12, "rate": 26.0, "whole": false}, "licks": false,
 		"bursts": ["burst0", "burst1"], "column": "column",
 		"body": {"pic": "arc", "kinds": 5, "frames": 12, "size": 0.75, "rate": 22.0},
@@ -121,8 +121,204 @@ const TABLE := {
 		"body": {"pic": "puff", "kinds": 4, "frames": 13, "size": 0.75, "rate": 14.0, "one": true},
 	},
 }
+## WHAT THE WORDS ARE MADE OF (tools/words_paint.py): dry things, that give no light. A row says only what is other than this.
+const DRY := {
+	"past": 1.0, "rim": false, "cools": 0.0, "flick": Vector2(2, 2), "lamp": 0.0, "shot": "shard", "hang": 0.22, "thin": 0.0, "combo": COMBO, "breaks": [7, 260.0, 520.0], "flies": 0.1, "shed": 0.4,
+	"ring": 6, "trails": 0.1, "light": {}, "figure": [], "leaves": 4, "lands": 0.0, "torn": 0.0, "shines": false, "mark": "", "bursts_at": 1.0, "licks": false,
+	"bursts": ["burst0", "burst1"], "column": "burst0", "body": {},
+	"sheet": {"band": [20.0, 5.0], "rise": 0.0, "on": 4.0, "curl": 0.0, "turn": 0.0, "back": 0.0, "lift": 0.0, "top": 1.03, "inner": [0.0, 0.0], "sheds": [0.0, 0.0, 0.0, 0.0, 0.0]},
+	"spark": {"tones": [1, 2, 3, 3], "drag": 1.6, "grav": 260.0, "up": [-60.0, 0.0], "dur": [0.22, 0.36], "broad": [1.2, 2.0], "long": 0.04, "least": 6.0, "most": 16.0},
+}
+const WORDS := {
+	# one broad plate of the floor's own stone, broken, its slabs tipped (attack_pile.gd broken); dust; no legs
+	"stone": {
+		"atlas": "stone", "map": "rubble.png", "rows": {"sheet": "gravel", "pics": "grit", "floor": "grit", "stone": "gritstone"}, "mark": "plate", "marked": 1.5, "column": "burst0",
+		"sheet": {"band": [19.0, 6.0], "rise": -14.0, "on": 6.0}, "breaks": [8, 200.0, 420.0],
+		"spark": {"tones": [1, 1, 2, 2], "drag": 1.2, "grav": 720.0, "up": [-190.0, -60.0], "dur": [0.3, 0.45], "broad": [1.8, 3.0], "long": 0.012, "least": 5.0, "most": 7.0},
+		"stands": {"pic": "slab", "kinds": 4, "frames": 10, "rate": 0.0, "whole": true, "secs": 0.55},
+	},
+	"wind": {
+		"atlas": "wind", "map": "gust.png", "shot": "puff", "rows": {"sheet": "gust", "pics": "gust", "floor": "gust", "stone": "gritstone"}, "hang": 0.17, "cools": 0.15, "wake": 0.8,
+		"sheet": {"band": [26.0, 4.0], "on": 22.0},
+		"spark": {"tones": [0, 1, 2, 4], "drag": 2.0, "grav": 0.0, "up": [-20.0, 10.0], "dur": [0.14, 0.24], "broad": [0.9, 1.4], "long": 0.09, "least": 14.0, "most": 38.0},
+		"stands": {"pic": "eddy", "kinds": 4, "frames": 9, "rate": 0.0, "whole": true, "secs": 0.34},
+	},
+	"glass": {
+		"atlas": "glass", "map": "panes.png", "rows": {"sheet": "pane", "pics": "pane", "floor": "pane", "stone": "gritstone"}, "hang": 0.24,
+		"sheet": {"band": [18.0, 4.0]}, "breaks": [8, 160.0, 380.0], "bursts_at": 0.9,
+		"spark": {"tones": [0, 1, 0, 3], "drag": 1.2, "grav": 620.0, "up": [-120.0, -20.0], "dur": [0.24, 0.4], "broad": [1.4, 2.4], "long": 0.02, "least": 7.0, "most": 11.0},
+		"stands": {"pic": "pane", "kinds": 4, "frames": 10, "rate": 0.0, "whole": true, "secs": 0.5},
+	},
+	"steel": {
+		"atlas": "steel", "map": "keen.png", "rows": {"sheet": "keen", "pics": "keen", "floor": "keen", "stone": "gritstone"}, "hang": 0.15, "wake": 0.35,
+		"sheet": {"band": [9.0, 4.0]}, "breaks": [4, 420.0, 700.0], "shed": 0.3,
+		"spark": {"tones": [0, 0, 1, 2], "drag": 2.4, "grav": 260.0, "up": [-50.0, 20.0], "dur": [0.12, 0.2], "broad": [0.8, 1.2], "long": 0.05, "least": 7.0, "most": 24.0},
+		"stands": {"pic": "pin", "kinds": 3, "frames": 8, "rate": 0.0, "whole": true, "secs": 0.3},
+	},
+	"blood": {
+		"atlas": "blood", "map": "gore.png", "shot": "drop", "rows": {"sheet": "gore", "pics": "gore", "floor": "gore", "stone": "gritstone"}, "drops": true,
+		"sheet": {"band": [14.0, 4.0], "rise": -22.0, "on": 8.0}, "breaks": [6, 260.0, 520.0],
+		"spark": {"tones": [3, 3, 3, 3], "drag": 0.8, "grav": 1700.0, "up": [-130.0, 20.0], "dur": [0.9, 0.9], "broad": [1.0, 1.5], "long": 0.03, "least": 4.0, "most": 12.0},
+		"stands": {"pic": "spot", "kinds": 4, "frames": 10, "rate": 0.0, "whole": true, "secs": 0.9},
+	},
+	"shadow": {
+		"atlas": "shadow", "map": "rags.png", "shot": "cloth", "rows": {"sheet": "gloom", "pics": "gloom", "floor": "gloom", "stone": "gritstone"}, "hang": 0.28,
+		"sheet": {"band": [24.0, 4.0], "curl": 5.0, "on": 6.0}, "breaks": [6, 180.0, 340.0], "bursts_at": 0.85,
+		"spark": {"tones": [5, 5, 5, 4], "drag": 2.4, "grav": -40.0, "up": [-30.0, 10.0], "dur": [0.24, 0.42], "broad": [1.6, 2.8], "long": 0.06, "least": 8.0, "most": 20.0},
+		"stands": {"pic": "rag", "kinds": 4, "frames": 10, "rate": 0.0, "whole": true, "secs": 0.5},
+	},
+	"smoke": {
+		"atlas": "smoke", "map": "reek.png", "shot": "puff", "rows": {"sheet": "reek", "pics": "reek", "floor": "reek", "stone": "gritstone"}, "hang": 0.34,
+		"sheet": {"band": [21.0, 5.0], "rise": 18.0, "on": 6.0, "curl": 5.0}, "breaks": [], "bursts_at": 0.85, "flies": 0.0,
+		"spark": {"tones": [2, 3, 4, 4], "drag": 3.0, "grav": -60.0, "up": [-40.0, -10.0], "dur": [0.2, 0.34], "broad": [1.5, 2.4], "long": 0.02, "least": 5.0, "most": 8.0},
+		"stands": {"pic": "puff", "kinds": 4, "frames": 13, "rate": 0.0, "whole": true, "secs": 0.75},
+	},
+	"light": {
+		"atlas": "light", "map": "dashes.png", "rows": {"sheet": "ward", "pics": "ward", "floor": "ward", "stone": "gritstone"}, "hang": 0.2,
+		"sheet": {"band": [12.0, 5.0]}, "breaks": [5, 180.0, 380.0],
+		"spark": {"tones": [0, 1, 2, 3], "drag": 3.2, "grav": 0.0, "up": [-60.0, -10.0], "dur": [0.16, 0.28], "broad": [0.9, 1.5], "long": 0.045, "least": 6.0, "most": 16.0},
+		"stands": {"pic": "bar", "kinds": 3, "frames": 10, "rate": 0.0, "whole": true, "secs": 0.5},
+	},
+	# (a word that says only how: his blade's own light, in chips)
+	"own": {
+		"atlas": "light", "map": "dashes.png", "rows": {"sheet": "cyan", "pics": "ward", "floor": "ward", "stone": "gritstone"}, "plain": true, "bursts": ["chips0", "chips1"], "column": "chips0", "few": true,
+		"breaks": [4, 200.0, 420.0],
+		"spark": {"tones": [0, 1, 2, 3], "drag": 3.2, "grav": 0.0, "up": [-60.0, -10.0], "dur": [0.16, 0.28], "broad": [0.9, 1.5], "long": 0.045, "least": 6.0, "most": 16.0},
+		"stands": {"pic": "nick", "kinds": 3, "frames": 8, "rate": 0.0, "whole": true, "secs": 0.35},
+	},
+}
+
+## WHERE TWO OF THE FOUR MEET (tools/meets_paint.py): of `like`'s ways, with pictures, colours and a sheet of its own.
+const MEETS := {
+	"fire+lightning": {"like": "lightning", "atlas": "emberfork", "rows": {"sheet": "emberfork", "pics": "emberfork", "floor": "light", "stone": "stone"}, "hang": 0.3, "cools": 1.15, "rim": true, "flick": Vector2(2, 2), "lamp": 0.8, "thin": 26.0, "less": 0.72,
+		"bursts": ["burst0", "burst1"], "column": "burst1", "stands": {"pic": "arc", "kinds": 4, "frames": 13, "rate": 0.0, "whole": true, "secs": 0.6}, "bursts_at": 1.0, "ring": 6, "trails": 0.09, "shed": 0.6,
+		"body": {"pic": "arc", "kinds": 4, "frames": 13, "size": 0.7, "rate": 13.0},
+		"spark": {"tones": [0, 2, 3, 5], "drag": 3.6, "grav": 220.0, "up": [-70.0, 10.0], "dur": [0.18, 0.4], "broad": [0.9, 1.6], "long": 0.05, "least": 4.0, "most": 18.0}, "light": "fire", "figure": "fire"},
+	"fire+venom": {"like": "venom", "atlas": "greenfire", "shot": "flame", "rows": {"sheet": "greenfire", "pics": "greenfire", "floor": "slick", "stone": "venomstone"}, "hang": 0.36, "cools": 0.7, "lamp": 0.5, "drops": null,
+		"sheet": {"rise": 10.0}, "less": 1.0, "trails": 0.06, "ring": 8, "bursts": ["burst0", "burst1"], "column": "burst0", "bursts_at": 1.0, "lands": 0.0, "shed": 0.5,
+		"stands": {"pic": "flame", "kinds": 4, "frames": 13, "rate": 0.0, "whole": true, "secs": 0.65}, "body": {"pic": "flame", "kinds": 4, "frames": 13, "size": 0.75, "rate": 12.0},
+		"spark": {"tones": [1, 2, 3, 4], "drag": 2.2, "grav": 260.0, "up": [-90.0, -20.0], "dur": [0.22, 0.42], "broad": [1.0, 1.9], "long": 0.03, "least": 4.0, "most": 11.0},
+		"light": {"dark": Vector3(1.5, 1.7, 0.7), "pale": Vector3(1.05, 1.02, 0.7), "add": Vector3(0.03, 0.035, 0.0), "edge": Vector3(0.6, 0.66, 0.24), "day": Vector3(1.05, 1.04, 0.78)}, "shines": true},
+	"ice+lightning": {"like": "ice", "atlas": "ringice", "map": "ringing.png", "rows": {"sheet": "ringice", "pics": "ringice", "floor": "rime", "stone": "icestone"}, "hang": 0.26, "mark": "", "lamp": 0.7, "bursts_at": 1.0, "shed": 0.45,
+		"spark": {"tones": [6, 0, 6, 1, 3], "drag": 2.4, "grav": 160.0, "up": [-40.0, 10.0], "dur": [0.18, 0.3], "broad": [1.1, 1.9], "long": 0.055, "least": 9.0, "most": 24.0}, "light": "lightning", "figure": "lightning", "shines": true},
+	"ice+venom": {"like": "ice", "atlas": "sickice", "map": "sick.png", "rows": {"sheet": "sickice", "pics": "sickice", "floor": "slick", "stone": "venomstone"}, "hang": 0.26, "mark": "", "bursts_at": 1.0,
+		"spark": {"tones": [1, 7, 2, 7, 4], "drag": 1.4, "grav": 420.0, "up": [-60.0, 0.0], "dur": [0.22, 0.36], "broad": [1.3, 2.1], "long": 0.045, "least": 8.0, "most": 19.0}},
+	"lightning+venom": {"like": "venom", "atlas": "spitfork", "map": "spits.png", "rows": {"sheet": "spitfork", "pics": "spitfork", "floor": "slick", "stone": "venomstone"}, "hang": 0.28, "lamp": 0.6, "drops": null, "bursts_at": 1.0, "lands": 0.8,
+		"sheet": {"band": [20.0, 6.0], "rise": -14.0}, "stands": {"pic": "bead", "kinds": 4, "frames": 12, "rate": 0.0, "whole": true, "secs": 0.45}, "body": {"pic": "bead", "kinds": 4, "frames": 12, "size": 0.8, "rate": 13.0, "one": true},
+		"spark": {"tones": [6, 2, 3, 3], "drag": 1.6, "grav": 900.0, "up": [-150.0, 20.0], "dur": [0.2, 0.36], "broad": [1.1, 1.8], "long": 0.025, "least": 4.0, "most": 12.0}, "light": "lightning", "figure": "lightning", "shines": true},
+}
+
+## THE OTHER SIXTY MEETINGS (MATERIALS.md 2): one body, one motion, one row of colours, so that it is one thing: whose pictures (`body`), whose sheet and whose way of flying (`moves`); the colours are the
+## body's own, from light to dark, in the other's hue (mixed). Two of the same: the first of the two is the body, the other lends only its colour and its light.
+const PAIRS := {
+	"blood+fire": ["blood", "blood"], "blood+glass": ["glass", "blood"], "blood+ice": ["ice", "ice"], "blood+light": ["blood", "light"], "blood+lightning": ["lightning", "lightning"], "blood+shadow": ["shadow", "blood"],
+	"blood+smoke": ["smoke", "smoke"], "blood+steel": ["blood", "steel"], "blood+stone": ["stone", "blood"], "blood+venom": ["blood", "venom"], "blood+wind": ["blood", "wind"],
+	"fire+glass": ["glass", "glass"], "fire+light": ["fire", "light"], "fire+shadow": ["fire", "shadow"], "fire+smoke": ["smoke", "fire"], "fire+steel": ["steel", "steel"], "fire+stone": ["stone", "stone"], "fire+wind": ["fire", "wind"],
+	"glass+ice": ["glass", "ice"], "glass+light": ["glass", "light"], "glass+lightning": ["glass", "lightning"], "glass+shadow": ["glass", "shadow"], "glass+smoke": ["smoke", "glass"], "glass+steel": ["glass", "steel"],
+	"glass+stone": ["stone", "glass"], "glass+venom": ["venom", "glass"], "glass+wind": ["glass", "wind"],
+	"ice+light": ["ice", "light"], "ice+shadow": ["ice", "ice"], "ice+smoke": ["smoke", "smoke"], "ice+steel": ["steel", "ice"], "ice+stone": ["stone", "ice"], "ice+wind": ["ice", "wind"],
+	"light+lightning": ["light", "lightning"], "light+shadow": ["light", "shadow"], "light+smoke": ["smoke", "light"], "light+steel": ["light", "steel"], "light+stone": ["stone", "light"], "light+venom": ["light", "venom"], "light+wind": ["wind", "light"],
+	"lightning+shadow": ["lightning", "lightning"], "lightning+smoke": ["smoke", "lightning"], "lightning+steel": ["steel", "lightning"], "lightning+stone": ["stone", "lightning"], "lightning+wind": ["lightning", "wind"],
+	"shadow+smoke": ["smoke", "shadow"], "shadow+steel": ["steel", "shadow"], "shadow+stone": ["stone", "shadow"], "shadow+venom": ["shadow", "venom"], "shadow+wind": ["shadow", "wind"],
+	"smoke+steel": ["smoke", "steel"], "smoke+stone": ["smoke", "stone"], "smoke+venom": ["smoke", "smoke"], "smoke+wind": ["smoke", "wind"],
+	"steel+stone": ["stone", "steel"], "steel+venom": ["steel", "venom"], "steel+wind": ["steel", "wind"], "stone+venom": ["stone", "venom"], "stone+wind": ["stone", "wind"], "venom+wind": ["venom", "wind"],
+}
+## (what of a row is its sheet's: it goes with whoever `moves`)
+const MOVES := ["map", "past", "rim", "cools", "flick", "hang", "thin", "sheet", "combo", "wake", "less", "breaks", "flies", "trails", "ring"]
+
+
+## The colours of a meeting: the body's own steps from light to dark, each in the hue the other has at that step; what is see-through stays so. Stone keeps its slabs and is filled with the other in its
+## joints; what meets shadow goes dark but for its lightest step, its edge.
+static func mixed(both: String) -> Array:
+	var S = load("res://scripts/swipe_true.gd")
+	var two := both.split("+")
+	var body: String = PAIRS[both][0]
+	var other: String = two[1] if two[0] == body else two[0]
+	var own: Array = S.TONES[TABLE[body]["rows"]["pics"]]
+	var its: Array = S.TONES[TABLE[other]["rows"]["pics"]].slice(0, 7)
+	if other == "stone":
+		its = S.TONES["gravel"].slice(0, 7)
+	var out := []
+	for i in 8:
+		var c := Color(own[i])
+		if body == "stone" and i in [1, 6]:
+			# (its joints aglow, wet, frosted, black; its lit edges with a breath of it)
+			var into := Color(its[{"shadow": 6, "blood": 3, "venom": 3, "steel": 0, "wind": 4, "smoke": 5}.get(other, 2)])
+			out.append(Color(into, 1.0) if i == 6 else c.lerp(Color(its[1]), 0.6))
+			continue
+		var l := c.get_luminance()
+		if other == "shadow":
+			out.append(Color(c.darkened(0.12 if i == 0 else 0.72).lerp(Color(its[mini(i, 6)]), 0.35), c.a))
+			continue
+		# (the other's colour of the same light)
+		var best := Color(its[0])
+		for k in 6:
+			var a := Color(its[k])
+			var b := Color(its[k + 1])
+			var la := a.get_luminance()
+			var lb := b.get_luminance()
+			if (l <= la and l >= lb) or (k == 5 and l < lb):
+				best = a.lerp(b, clampf((la - l) / maxf(0.001, la - lb), 0.0, 1.0))
+				break
+		var k := 0.45 if other in ["wind", "steel", "glass", "smoke", "stone"] else 0.82
+		out.append(Color(c.lerp(best, k), c.a))
+	return out
+
+
+## All of them, by name.
+static var TABLE := _all()
+
+
+static func _all() -> Dictionary:
+	var out := LIT.duplicate()
+	for k in WORDS:
+		var row: Dictionary = DRY.duplicate()
+		row.merge(WORDS[k], true)
+		row["sheet"] = (DRY["sheet"] as Dictionary).merged(WORDS[k].get("sheet", {}), true)
+		out[k] = row
+	for k in MEETS:
+		var like: Dictionary = out[MEETS[k]["like"]]
+		var row: Dictionary = like.duplicate()
+		row.merge(MEETS[k], true)
+		row["sheet"] = (like["sheet"] as Dictionary).merged(MEETS[k].get("sheet", {}), true)
+		# (lit as one of the two)
+		for q in ["light", "figure"]:
+			if row[q] is String:
+				row[q] = out[row[q]][q]
+		for q in row.keys():
+			if row[q] == null:
+				row.erase(q)
+		if row["sheet"].get("band") == null:
+			row["sheet"].erase("band")
+		out[k] = row
+	for k in PAIRS:
+		var row: Dictionary = out[PAIRS[k][0]].duplicate()
+		var moves: Dictionary = out[PAIRS[k][1]]
+		for q in MOVES:
+			if moves.has(q):
+				row[q] = moves[q]
+			elif PAIRS[k][1] != PAIRS[k][0]:
+				row.erase(q)
+		# (it flies as the other flies, in its own colours; what is a drop stays one)
+		if not row.has("drops") and not moves.has("drops"):
+			row["spark"] = (moves["spark"] as Dictionary).merged({"tones": row["spark"]["tones"]}, true)
+		row["rows"] = (row["rows"] as Dictionary).merged({"sheet": k, "pics": k}, true)
+		for of in k.split("+"):
+			if out[of]["shines"] and k != "fire+shadow":
+				for q in ["light", "figure", "shines"]:
+					row[q] = out[of][q]
+				row["lamp"] = 0.6
+		if row.get("mark", "") != "plate":
+			row["mark"] = ""
+		row.erase("rime")
+		if (row["body"] as Dictionary).is_empty() and (row["stands"] as Dictionary)["pic"] in ["puff", "rag"]:
+			row["body"] = {"pic": row["stands"]["pic"], "kinds": 4, "frames": row["stands"]["frames"], "size": 0.6, "rate": 9.0, "one": true}
+		out[k] = row
+	return out
+
+
 ## TWO THAT MEET make a third (MATERIALS.md says of every two what); where it is not made yet, the first of the two is seen.
-const MEET := {"fire+frost": "steam", "frost+fire": "steam"}
+const MEET := {"fire+ice": "steam"}
 ## Which material a kind of damage is.
 const OF := {"fire": "fire", "frost": "ice", "lightning": "lightning", "poison": "venom"}
 
@@ -134,16 +330,17 @@ static func has(el) -> bool:
 	return OF.has(str(el))
 
 
-## What a move is made of, by what it resolves to (loadout.gd r): its kind of damage, or of its two kinds what they make; "" what the kit does not draw.
-static func of_move(r: Dictionary) -> String:
-	var el := str(r.get("element", ""))
-	var two = r.get("element2")
-	return MEET.get(el + "+" + str(two), OF.get(el, "")) if two != null and str(two) != "" else OF.get(el, "")
+## Of these materials (none, one, two) the row they make: where two meet that make no third thing yet, the first; "" none.
+static func made(of: Array) -> String:
+	if of.is_empty():
+		return ""
+	var both := "+".join(of)
+	return str(of[0]) if of.size() == 1 else str(MEET.get(both, both if TABLE.has(both) else of[0]))
 
 
 static func row(name: String) -> float:
 	var S = load("res://scripts/swipe_true.gd")
-	return (S.NAMES.find(name) + 0.5) / S.ROWS
+	return (S.row_named(name) + 0.5) / S.ROWS
 
 
 ## Its pictures: {pics: {name: {w, h, ax, ay, fps, at}}, size}.
@@ -152,6 +349,11 @@ static func pics(name: String) -> Dictionary:
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PATH + TABLE[name]["atlas"] + ".json"))
 		_pics[name] = {"pics": d["pics"], "size": Vector2(d["size"][0], d["size"][1])}
 	return _pics[name]
+
+
+static func forget(name: String) -> void:
+	_mats.erase(name)
+	_pics.erase(name)
 
 
 ## The shader that draws its sheet and its pictures.

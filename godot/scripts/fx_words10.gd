@@ -1874,7 +1874,7 @@ func event(e: Dictionary) -> void:
 			# VAST in front: an area of his landing wider, its dust rolled out to its new edge (a whirlwind's turns come three or
 			# four a second: a ring at a time, a new one as the last is winding down)
 			var words: Array = e.get("words", []) if e.get("words") != null else []
-			if words.has("vast") and float(e.get("r", 0.0)) > 0.3:
+			if words.has("vast") and float(e.get("r", 0.0)) > 0.3 and not fx.kit.his():
 				var whirl: bool = e.get("style", "") == "whirl"
 				if whirl:
 					for a: Dictionary in acts:

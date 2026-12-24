@@ -63,6 +63,9 @@ func heavy_hit(x: float, y: float, r: float, big: bool) -> void:
 	fx.hold(0.1)
 	fx.kick(6.0 if big else 4.5)
 	var rr := r if big else maxf(0.9, r)
+	if fx.kit.his():
+		fx.kit.pile("stone").broken(Vector2(x, y), rr * 1.1, true)
+		return
 	fx.ring(x, y, rr * 1.15, 0.3, PackedColorArray([C[5], C[4], C[3], C[2]]), false, {"heavy": true})
 	fx.ring(x, y, rr * 1.5, 0.42, PackedColorArray([L.DUST[0], L.DUST[1], L.DUST[2]]), false, {"delay": 0.05})
 	fx.flash(x, y, 3.0, 0.9 if big else 0.6, 0.1, PackedColorArray([C[5], C[4], C[3]]))

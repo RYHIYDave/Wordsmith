@@ -47,6 +47,20 @@ func alive() -> bool:
 
 
 func on_event(e: Dictionary) -> void:
+	# (made of the word's own stuff: attack_kit.gd)
+	if fx.kit.his():
+		var A = fx.kit.acts
+		match str(e["t"]):
+			"cwSmoke":
+				return
+			"cwCloud":
+				A.act(fx.kit.pile("smoke"), ["thrown out"], e["x"], e["y"], float(e["r"]), null)
+				return
+			"cwLunge":
+				var a := Vector2(e["x0"], e["y0"])
+				var b := Vector2(e["x1"], e["y1"])
+				A.flies(fx.kit.pile_of("charging"), a, b + (b - a).normalized(), 0.2, 1.3)
+				return
 	match str(e["t"]):
 		"cwSmoke":
 			bits.append({"kind": "puff", "x": e["x"], "y": e["y"], "t": 0.0, "dur": 0.55, "seed": randi() % 100000, "big": bool(e.get("fresh", true))})
@@ -66,6 +80,16 @@ func on_event(e: Dictionary) -> void:
 
 
 func tick(dt: float) -> void:
+	var rules = _rules() if fx.kit.his() else null
+	if rules != null:
+		for cl in rules.clouds:
+			if float(cl["dur"]) - float(cl["t"]) > 0.5:
+				fx.kit.pile("smoke").ground(Vector2(cl["x"], cl["y"]), float(cl["r"]), cl["t"], cl["dur"], 1)
+		# (whoever is smoked: a head of it comes off him now and then, low, that he is still seen)
+		for id in rules.smoked:
+			var m = rules.smoked[id]["m"]
+			if is_instance_valid(m) and not m.dead and m.visible and randf() < 2.2 * dt:
+				fx.kit.pile("smoke").stand(m.world + Vector2(randf_range(-0.3, 0.3), randf_range(-0.3, 0.3)), 0.7, 0.8)
 	for k in range(bits.size() - 1, -1, -1):
 		bits[k]["t"] = float(bits[k]["t"]) + dt
 		if float(bits[k]["t"]) >= float(bits[k]["dur"]):
@@ -125,7 +149,7 @@ func _band(c: CanvasItem, mid: Vector2, r0: float, r1: float, col: Color) -> voi
 
 func draw_floor(c: CanvasItem) -> void:
 	var r = _rules()
-	if r == null:
+	if r == null or fx.kit.his():
 		return
 	var t: float = fx.clock
 	for cl in r.clouds:
@@ -152,7 +176,7 @@ func draw_air(c: CanvasItem) -> void:
 	var t: float = fx.clock
 	if r != null:
 		# THE SMOKE CLOUDS: billows rolling and rising over each
-		for cl in r.clouds:
+		for cl in ([] if fx.kit.his() else r.clouds):
 			var fade := minf(1.0, minf(float(cl["t"]) / 0.25, (float(cl["dur"]) - float(cl["t"])) / 0.6))
 			var R: float = float(cl["r"])
 			var seed := int(absf(float(cl["x"]) * 131.0 + float(cl["y"]) * 977.0)) % 100000
@@ -172,7 +196,7 @@ func draw_air(c: CanvasItem) -> void:
 				_blob(c, bx - size * 0.25, by - size * 0.25, size * 0.6, size * 0.45, Color(SOOT[4], al * 0.7))
 				_blob(c, bx - size * 0.35, by - size * 0.4, size * 0.25, size * 0.2, Color(SOOT[5], al * 0.6))
 		# THE SMOKED: smoke curling up round each, thinning as it runs out
-		for id in r.smoked:
+		for id in ({} if fx.kit.his() else r.smoked):
 			var s: Dictionary = r.smoked[id]
 			var m = s["m"]
 			if not is_instance_valid(m) or m.dead or not m.visible:

@@ -57,6 +57,10 @@ extends Node2D
 const PF := preload("res://scripts/pixel_font.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const Wild := preload("res://scripts/fx_wild.gd")
+const Swipe := preload("res://scripts/swipe_true.gd")
+## (FIRE, the first of the words anew, and the kit the others will be made with: attack_kit.gd, its switch off)
+const Kit := preload("res://scripts/attack_kit.gd")
+var kit: Kit
 const WildMage := preload("res://scripts/fx_wild_mage.gd")
 const WildRanger := preload("res://scripts/fx_wild_ranger.gd")
 const Words3 := preload("res://scripts/fx_words3.gd")
@@ -248,6 +252,8 @@ func _init() -> void:
 	_pstreak.resize(most)
 	_pcol.resize(most)
 	_pramp.resize(most)
+	kit = Kit.new()
+	kit.fx = self
 	wild = Wild.new()
 	wild.fx = self
 	wild_mage = WildMage.new()
@@ -311,6 +317,7 @@ func _exit_tree() -> void:
 	_let_go()
 	# (nothing of it is left waiting once its place is gone)
 	later = []
+	kit.clear()
 	wild.clear()
 	wild_mage.clear()
 	wild_ranger.clear()
@@ -358,25 +365,34 @@ func event(e: Dictionary) -> void:
 		return
 	# (THE CLASS MELDS: their own tellings: fx_class_melds.gd)
 	if t == "cm":
-		cmfx.on_event(e)
+		if not (Kit.ON and kit.his() and kit.acts.melded(e)):
+			cmfx.on_event(e)
 		return
 	# (and the last hit that carried its move's words: a splash's and an area's fourth and later carry none, game.ts hitMonster)
 	if t == "hit" and e.has("words"):
 		last["hit_words"] = e
+	# (what a word is made of draws it: attack_acts.gd)
+	if Kit.ON and kit.his() and kit.acts.told(e):
+		return
 	# (m3: the melded words' looks, called up by what the rules said happened, before the effects take it: main.ts eventsM3)
-	m3.event(e)
+	var anew: bool = Kit.ON and kit.his()
+	if not anew:
+		m3.event(e)
 	# (THE DAMAGE WORDS REWORKED: shockOn, shockBeat, shockOff, groundState: fx_shock.gd; told only with their switches on)
 	shock.event(e)
 	# (v3: Volatile's five melds' looks, called up as the ten's are: main.ts eventsV3; m8: the eight's moments, fx.ts handle)
-	v3.event(e)
-	m8.handle(e)
+	if not anew:
+		v3.event(e)
+		m8.handle(e)
+	elif str(e.get("t", "")) == "meld8" and not kit.acts.melded(e):
+		m8.handle(e)
 	uq.handle(e)
 	if WordsRules.CHARNEL_BONE_LOOK:
 		bburst.event(e)
 	# (m3, v3, m8: a melded word's own bolts, blasts and patches are its look's, not the effects': fx.ts handle, meldOwnsEvent,
 	# ownsEventV3; Implode's burst and Forking's arc are melds8.ts's)
 	# (w7: the seven last words' events are their looks' own: fx.ts handle, ownsEventW7; their zones too: ownsZoneW7)
-	if not (Melds3.owns_event(e) or Volatile3.owns_event(e) or _m8_owns(e) or Words7.owns_event(e)):
+	if anew or not (Melds3.owns_event(e) or Volatile3.owns_event(e) or _m8_owns(e) or Words7.owns_event(e)):
 		_handle(e)
 	# (w10: what the rules said happened, as render/words10.ts eventsW10 reads it)
 	w10.event(e)
@@ -422,6 +438,7 @@ func advance(dt: float, lights := true) -> void:
 	update(dt, real)
 	uq.update(dt)
 	ambient(monsters.list if monsters != null and is_instance_valid(monsters) else [], dt)
+	kit.tick(dt)
 	ground.tend(dt)
 	if lights:
 		_spots()
@@ -455,6 +472,8 @@ func follow_shots(shots: Array, pace := 1.0) -> void:
 		return
 	var roll := func(p: float) -> bool: return randf() < p * k
 	for p in shots:
+		if kit.of_shot(p) != "":
+			continue
 		var w: Array = p.get("words", [])
 		var x: float = p["x"]
 		var y: float = p["y"]
@@ -576,6 +595,7 @@ func clear() -> void:
 	might_t = 0.0
 	haste_t = 0.0
 	_scan_in = 0.0
+	kit.clear()
 	wild.clear()
 	wild_mage.clear()
 	wild_ranger.clear()
@@ -612,6 +632,10 @@ func counts() -> Dictionary:
 
 ## One more particle, if there is room (fx.ts add: "past it, new ones are simply not made").
 func add(x: float, y: float, z: float, vx: float, vy: float, vz: float, life: float, col: Color, size: float, grav: float, ramp = null, streak := 0.0) -> void:
+	# (a square in a word's own colour: what the word is made of flies instead, few of it)
+	if Kit.ON and not _stuffs.is_empty() and _stuffs.has(col.to_rgba32()) and kit.his():
+		_flies(_stuffs[col.to_rgba32()], x, y, z, 0.25)
+		return
 	if pn >= L.MAX_PARTICLES:
 		return
 	var i := pn
@@ -678,11 +702,15 @@ func glow(x: float, y: float, r: float, dur: float, most := 24) -> void:
 
 
 func flash(x: float, y: float, z: float, r: float, dur: float, colors: PackedColorArray) -> void:
+	if _stuff(colors) != "":
+		return
 	flashes.append({"x": x, "y": y, "z": z, "r": r, "t": 0.0, "dur": dur, "colors": colors})
 
 
 ## A ring on the floor; `o`: heavy, delay, closing, jag, double, swirl (fx.ts Ring).
 func ring(x: float, y: float, r: float, dur: float, colors: PackedColorArray, fill: bool, o := {}) -> void:
+	if _stuff(colors) != "":
+		return
 	rings.append({"x": x, "y": y, "r": r, "t": 0.0, "dur": dur, "colors": colors, "fill": fill, "heavy": o.get("heavy", false),
 		"delay": o.get("delay", 0.0), "closing": o.get("closing", false), "jag": o.get("jag", false), "double": o.get("double", false),
 		"swirl": o.get("swirl", false)})
@@ -694,12 +722,41 @@ func slash(x: float, y: float, a: float, reach: float, dur: float, colors: Packe
 		"fast": o.get("fast", false), "rev": o.get("rev", false), "jag": o.get("jag", false), "faint": o.get("faint", false)})
 
 
+var _stuffs := {}
+
+
+## WHAT A WORD LEAVES IS MADE OF THE WORD'S STUFF (attack_kit.gd): of which of the four a row of colours is, by its second and third ("" none, or his words are not the kit's):
+## its clean rings and white flashes are then left out, and its squares and lines are what flies off that stuff.
+func _stuff(colors) -> String:
+	# (Power burns in fire's own colours, and smoke in its last: they are not fire)
+	if not Kit.ON or colors == null or colors.size() < 2 or not kit.his() or PackedColorArray(colors) == L.SMOKE:
+		return ""
+	# (Power burns in fire's own colours: it is stone)
+	if PackedColorArray(colors) == L.POWER_HOT:
+		return "stone"
+	if _stuffs.is_empty():
+		for q in [["fire", L.FLAME], ["fire", L.EMBER], ["fire", L.EL["fire"]], ["lightning", L.VOLT], ["lightning", L.EL["lightning"]], ["poison", L.VENOM], ["poison", L.BUBBLE],
+			["frost", L.EL["frost"]], ["frost", L.ICE], ["frost", L.SNOW],
+			["wind", L.WIND], ["glass", L.MIRROR], ["blood", L.BLOOD], ["own", L.VIOLET], ["stone", L.HEAVY], ["own", City3.PULLING], ["own", City3.SPLITTING], ["shadow", City3.HEXING], ["glass", City3.STILLING],
+			["steel", City3.BIND], ["steel", Words610.RAMP["precise"]], ["wind", Words610.RAMP["frenzied"]], ["light", Words610.RAMP["guarding"]]]:
+			for c: Color in q[1]:
+				if c.s > 0.12 and c.v > 0.36 and not _stuffs.has(c.to_rgba32()):
+					_stuffs[c.to_rgba32()] = q[0]
+	for i in range(1, mini(colors.size(), 4)):
+		var c: Color = colors[i]
+		if _stuffs.has(c.to_rgba32()):
+			return _stuffs[c.to_rgba32()]
+	return ""
+
+
 func after(t: float, fn: Callable) -> void:
 	later.append({"t": t, "fn": fn})
 
 
 ## Sparks thrown out all round (fx.ts spray).
 func spray(x: float, y: float, n: int, colors: PackedColorArray, speed: float, up: float, z := 8.0) -> void:
+	if _flies(_stuff(colors), x, y, z, n * 0.5):
+		return
 	for i in n:
 		var a := randf() * TAU
 		var s := L.rnd(0.3, 1.0) * speed
@@ -731,6 +788,8 @@ func float_text(x: float, y: float, text: String, color: Color, big := false, z 
 ## Lines that fly: wind, sparks, shards. Straight out from (x, y); or along `dx`, `dy` if `o` has them. `o`: dx, dy, spread,
 ## z, up, grav, life, r (fx.ts streaks).
 func streaks(x: float, y: float, n: int, colors: PackedColorArray, speed: float, length: float, o := {}) -> void:
+	if _flies(_stuff(colors), x, y, float(o.get("z", 9.0)), n * 0.5):
+		return
 	var along: bool = o.has("dx") and o.has("dy")
 	var base := atan2(float(o["dy"]), float(o["dx"])) if along else 0.0
 	var spread: float = o.get("spread", 0.4)
@@ -750,7 +809,21 @@ func streaks(x: float, y: float, n: int, colors: PackedColorArray, speed: float,
 # The words' own parts (fx.ts)
 
 ## Flames: they rise, cool from white through orange to red, and end as a wisp of smoke (fx.ts flames).
+## So many bits of a stuff fly off a place, `z` over the floor (game pixels); no: "" is none.
+func _flies(of: String, x: float, y: float, z: float, n: float) -> bool:
+	if of == "":
+		return false
+	for i in floori(n) + (1 if randf() < fmod(n, 1.0) else 0):
+		kit.pile(of).ember(Vector2(gx(x, y), gy(x, y) - z) * 2.0 + Vector2(randf_range(-8.0, 8.0), randf_range(-8.0, 8.0)), Vector2.from_angle(randf() * TAU), randf_range(70.0, 220.0), 0.7)
+	return true
+
+
 func flames(x: float, y: float, r: float, n: int, up := 1.0) -> void:
+	# (FIRE_ANEW: an ember in place of squares of flame: attack_kit.gd)
+	if kit.his():
+		if randf() < n * 0.3:
+			kit.pile("fire").ember(Vector2(gx(x, y), gy(x, y)) * 2.0 + Vector2(randf_range(-12.0, 12.0), randf_range(-24.0, 0.0)), Vector2.from_angle(randf_range(-2.4, -0.7)), randf_range(60.0, 170.0))
+		return
 	for i in n:
 		var a := randf() * TAU
 		var d := sqrt(randf()) * r
@@ -766,6 +839,9 @@ func smoke(x: float, y: float, r: float, n: int) -> void:
 
 ## Fire lands: a flash, flames over the whole area, embers, smoke, and the floor is left scorched (fx.ts fireball).
 func fireball(x: float, y: float, r: float, big: bool) -> void:
+	if Kit.draws("fire"):
+		kit.pile("fire").blast(x, y, r, big)
+		return
 	flash(x, y, 6.0, minf(1.5, r * 0.5), 0.12, PackedColorArray([L.P["white"], L.P["fr6"], L.P["fr5"]]))
 	# (a wide blast needs more fire to look as fierce as a small one)
 	flames(x, y, r * 0.75, mini(44, _round(10.0 + r * r * 3.6)) if big else 11)
@@ -782,11 +858,17 @@ func fireball(x: float, y: float, r: float, big: bool) -> void:
 
 
 func scorch(x: float, y: float, r: float) -> void:
+	if kit.his():
+		kit.pile("fire").glow_on(Vector2(x, y), r * 0.7, 1.7, 0.0, true)
+		return
 	_decal("scorch", x, y, r, 4.5)
 
 
 ## The floor rimed (fx.ts rime).
 func rime(x: float, y: float, r: float, dur := 3.4) -> void:
+	if kit.his():
+		kit.pile("frost").glow_on(Vector2(x, y), minf(r, 1.2) * 0.7, 0.8, 0.0, true)
+		return
 	_decal("frost", x, y, r, dur)
 
 
@@ -802,6 +884,9 @@ func _decal(kind: String, x: float, y: float, r: float, dur: float) -> void:
 
 
 func snow(x: float, y: float, r: float, n: int) -> void:
+	if kit.his():
+		_flies("frost", x, y, 10.0, n * 0.12)
+		return
 	for i in n:
 		var a := randf() * TAU
 		var d := sqrt(randf()) * r
@@ -810,12 +895,18 @@ func snow(x: float, y: float, r: float, n: int) -> void:
 
 ## Splinters of ice thrown out and falling (fx.ts shards).
 func shards(x: float, y: float, n: int, speed: float) -> void:
+	if kit.his():
+		_flies("frost", x, y, 10.0, n * 0.5)
+		return
 	streaks(x, y, n, L.ICE, speed, 3.0, {"up": 110.0, "grav": 380.0, "life": 0.55, "r": 0.25, "z": 10.0})
 
 
 ## Frost lands: spikes of ice shoot out along the floor from the middle, each ending in an icicle that stands for a moment
 ## and breaks; snow drifts down; the floor is left rimed (fx.ts iceBurst).
 func ice_burst(x: float, y: float, r: float, big: bool) -> void:
+	if kit.his():
+		kit.pile("frost").blast(x, y, r, big)
+		return
 	var n := mini(14, _round(6.0 + r * 3.0)) if big else 7
 	var a0 := randf() * TAU
 	for i in n:
@@ -834,6 +925,9 @@ func ice_burst(x: float, y: float, r: float, big: bool) -> void:
 
 ## The ice breaks: shards and a puff of snow (fx.ts shatter).
 func shatter(x: float, y: float) -> void:
+	if kit.his():
+		kit.pile("frost").shatters(Vector2(x, y))
+		return
 	flash(x, y, 12.0, 0.45, 0.08, PackedColorArray([L.P["white"], L.P["bu5"]]))
 	shards(x, y, 12, 4.5)
 	snow(x, y, 0.5, 6)
@@ -841,6 +935,9 @@ func shatter(x: float, y: float) -> void:
 
 ## A bolt from above onto (x, y): a jagged white line, a fork, a flash where it lands (fx.ts skyBolt).
 func sky_bolt(x: float, y: float, big: bool) -> void:
+	if kit.his():
+		kit.pile("lightning").sky(Vector2(x, y), 0.9 if big else 0.7)
+		return
 	var offs := PackedFloat32Array()
 	var drift := 0.0
 	for i in 7:
@@ -865,6 +962,9 @@ func sky_bolt(x: float, y: float, big: bool) -> void:
 
 ## Lightning along the ground between two points (fx.ts groundBolt).
 func ground_bolt(x0: float, y0: float, x1: float, y1: float, colors = null, from := Vector2.ZERO) -> void:
+	if colors == null and kit.his():
+		kit.pile("lightning").bolt(Vector2(gx(x0, y0), gy(x0, y0)) * 2.0 + from, Vector2(gx(x1, y1), gy(x1, y1)) * 2.0, 0.6, 0.16)
+		return
 	var pts := PackedFloat32Array([x0, y0])
 	var segs := maxi(3, mini(7, _round(Vector2(x1 - x0, y1 - y0).length() * 1.6)))
 	for i in range(1, segs):
@@ -883,6 +983,12 @@ func ground_bolt(x0: float, y0: float, x1: float, y1: float, colors = null, from
 
 ## Poison: bubbles of it rise from (x, y), swell and are gone (fx.ts bubbles).
 func bubbles(x: float, y: float, r: float, n: int) -> void:
+	if kit.his():
+		if randf() < n * 0.12:
+			var a := randf() * TAU
+			var at := Vector2(x, y) + Vector2.from_angle(a) * sqrt(randf()) * r
+			kit.pile("poison").drop(Vector2(gx(at.x, at.y), gy(at.x, at.y)) * 2.0 - Vector2(0.0, 6.0), Vector2(randf_range(-30.0, 30.0), -170.0), gy(at.x, at.y) * 2.0)
+		return
 	for i in n:
 		var a := randf() * TAU
 		var d := sqrt(randf()) * r
@@ -891,6 +997,9 @@ func bubbles(x: float, y: float, r: float, n: int) -> void:
 
 ## Poison lands: it spatters out low over the floor, a ring of it runs to the edge, and the place bubbles (fx.ts venomSplash).
 func venom_splash(x: float, y: float, r: float, big: bool) -> void:
+	if kit.his():
+		kit.pile("poison").blast(x, y, r, big)
+		return
 	flash(x, y, 5.0, minf(1.2, r * 0.4), 0.12, PackedColorArray([L.P["white"], L.P["vn5"], L.P["vn4"]]))
 	ring(x, y, r, 0.34, L.VENOM, true, {"heavy": big})
 	ring(x, y, r * 0.7, 0.3, L.VENOM, false, {"delay": 0.08})
@@ -918,6 +1027,12 @@ func gust(x: float, y: float, r: float) -> void:
 ## The mark of the Power word where a hit lands: the floor cracks and glows, stone is thrown up, sparks fly, the screen
 ## kicks. `big` is an area ability (cracks out to its edge); otherwise the knock of a single hit (fx.ts powerImpact).
 func power_impact(x: float, y: float, r: float, big: bool) -> void:
+	# (one broad plate of the floor broken, in place of cracks with legs: attack_pile.gd)
+	if kit.his():
+		kit.pile("stone").broken(Vector2(x, y), r, big)
+		kick(5.5 if big else 3.2)
+		hold(0.07 if big else 0.045)
+		return
 	var n := 7 if big else 4
 	var a0 := randf() * TAU
 	for k in n:
@@ -1031,6 +1146,9 @@ func _handle(e: Dictionary) -> void:
 					float_text(at.x, at.y, str(e.get("text", "")), c)
 		"hit":
 			_hit(e)
+		"poisoned" when Kit.draws("poison"):
+			# (its splash is the blow's own: attack_pile.gd struck)
+			pass
 		"poisoned":
 			# poison takes hold: a sour puff closes on it
 			ring(e["x"], e["y"], 0.7, 0.26, L.VENOM, true, {"closing": true})
@@ -1044,6 +1162,11 @@ func _handle(e: Dictionary) -> void:
 			if e.get("shock", false):
 				# (SHOCK's bolts: the beat draws them all at once, body to body: fx_shock.gd shockBeat)
 				pass
+			elif Kit.draws("lightning"):
+				if e.get("sky", false):
+					kit.pile("lightning").sky(Vector2(e["x1"], e["y1"]))
+				else:
+					kit.pile("lightning").leap(Vector2(e["x0"], e["y0"]), Vector2(e["x1"], e["y1"]))
 			elif e.get("sky", false):
 				sky_bolt(e["x1"], e["y1"], false)
 			else:
@@ -1060,7 +1183,10 @@ func _handle(e: Dictionary) -> void:
 			flash(e["x"], e["y"], 10.0, 0.3, 0.08, PackedColorArray([L.P["fr6"], L.P["fr5"]]))
 		"freeze":
 			# it freezes solid: ice bursts up round it
-			ice_burst(e["x"], e["y"], 0.8, false)
+			if Kit.draws("frost"):
+				kit.pile("frost").blast(e["x"], e["y"], 0.8, false)
+			else:
+				ice_burst(e["x"], e["y"], 0.8, false)
 		"shatter":
 			# (ice breaking: also seen for itself as a frozen monster thaws or dies, fx_figures.gd; shown once)
 			if not figures.broke_lately(e["x"], e["y"]):
@@ -1131,7 +1257,8 @@ func _handle(e: Dictionary) -> void:
 			# (floors 6 to 10's words' own tellings: echo, mark, leech, orb, markOn, markSpent, frenzy, frenzyFed, shield,
 			# guarded, blocked)
 			if str(e.get("t", "")) == "m52":
-				m52fx.handle(e)
+				if not (Kit.ON and kit.his() and kit.acts.melded(e)):
+					m52fx.handle(e)
 			elif not city3.handle(e):
 				w610.handle(e)
 
@@ -1249,7 +1376,8 @@ func _hit(e: Dictionary) -> void:
 	if e.get("poison", false):
 		# poison working: its own colour, a bubble, and no more than that (it ticks all the time)
 		float_text(x, y, "-" + amount if on_hero else amount, L.P["vn4"] if on_hero else L.P["vn5"], false, 30.0 if on_hero else 22.0)
-		if randf() < 0.6:
+		# (the kit's: threads hang from whoever has it in him: attack_pile.gd)
+		if randf() < 0.6 and (on_hero or not Kit.draws("poison")):
 			bubbles(x, y, 0.2, 1)
 		return
 	var el: String = e.get("el", "phys")
@@ -1273,9 +1401,10 @@ func _hit(e: Dictionary) -> void:
 		float_text(x, y, amount + "!" if crit else amount, L.P["gd4"] if crit else (L.P["vn4"] if of_poison else (L.P["white"] if el == "phys" else ramp[ramp.size() - 2])), crit or heavy,
 			# (over THE DEMON's fire where it stands taller than the enemy, not in it: heroes/demon.gd lone)
 			56.0 if el == "fire" and demon_fire() and hero().kit != null and hero().kit.lone() > 0.0 else 26.0)
-		if of_poison:
+		if of_poison and not Kit.draws("poison"):
 			streaks(x, y, 4, L.rest(L.VENOM), 2.6, 2.0, {"up": 70.0, "grav": 300.0, "life": 0.4, "z": 12.0})
-	spray(x, y, 5 if on_hero else 3, PackedColorArray([L.P["bl4"], L.P["bl3"]]) if on_hero else ramp, 2.2, 50.0, 12.0)
+	if on_hero or not Kit.draws(el) or not kit.his():
+		spray(x, y, 5 if on_hero else 3, PackedColorArray([L.P["bl4"], L.P["bl3"]]) if on_hero else ramp, 2.2, 50.0, 12.0)
 	# (m3: a melded word's own look stands in for its two words' marks, and for Power's weight: fx.ts meldLookWords)
 	var w = Melds3.look_words(e.get("words"))
 	if heavy and is_same(w, e.get("words")):
@@ -1298,15 +1427,19 @@ func _hit(e: Dictionary) -> void:
 	if not on_hero and _has(w, "precise") and not w610.spent_here(x, y):
 		var hh: Vector2 = hero_at()
 		w610.precise_hit(x, y, x - hh.x, y - hh.y)
-	if _has(w, "fire"):
+	var made: String = kit.of_blow(e) if not on_hero else ""
+	if made != "":
+		kit.pile(made).struck(x, y, wild.monster_at(x, y))
+		kit.act(made, x, y, 0.8, wild.monster_at(x, y))
+	elif _has(w, "fire"):
 		flames(x, y, 0.25, 3)
 		streaks(x, y, 3, L.EMBER, 3.5, 2.0, {"up": 70.0, "grav": 180.0, "life": 0.4})
-	if _has(w, "frost"):
+	if _has(w, "frost") and made == "":
 		shards(x, y, 3, 3.0)
 		snow(x, y, 0.3, 3)
-	if _has(w, "lightning"):
+	if _has(w, "lightning") and made == "":
 		streaks(x, y, 5, L.VOLT, 5.0, 2.0, {"up": 30.0, "grav": 120.0, "life": 0.22, "z": 12.0})
-	if _has(w, "poison"):
+	if _has(w, "poison") and made == "":
 		streaks(x, y, 5, L.rest(L.VENOM), 2.6, 2.0, {"up": 70.0, "grav": 300.0, "life": 0.4, "z": 12.0})
 		bubbles(x, y, 0.25, 3)
 
@@ -1344,8 +1477,12 @@ func _swing(e: Dictionary) -> void:
 		colors = L.MIRROR
 	# (big and wild: a crescent of the friend's light in place of the plain cut, with wind off its edge and dust: fx_wild.gd)
 	var combo := int(e.get("combo", figures.hero_combo()))
+	# (THE SWIPE IS THE SHEET THE BLADE SWEEPS, swipe_true.gd: his own sheet is there already, laid by his pictures; one who is not there sweeps his own)
+	var own := Swipe.covers(hero())
+	if own and (second or echo):
+		hero().swipe.ghost(hero().swipe.list_now() if hero().swipe.list_now() in [14, 19, 20] else 14, Vector2(x, y) if echo else Vector2(x + dy * 0.7, y - dx * 0.7), Vector2(dx, dy), 0, second)
 	var drawn := wild.swing(x, y, dx, dy, reach, not heavy and not fast and not second and el == "phys", combo == 1, echo)
-	if not drawn:
+	if not drawn and not own:
 		slash(x, y, a, reach, 0.13 if fast else (0.24 if heavy else 0.16), colors, heavy, {"fast": fast, "rev": second, "jag": el == "lightning", "faint": echo})
 	var tip_x := x + dx * reach * 0.85
 	var tip_y := y + dy * reach * 0.85
@@ -1360,6 +1497,9 @@ func _swing(e: Dictionary) -> void:
 		figures.phantom(x + dy * 0.7, y - dx * 0.7, dx, dy, L.P["tl4"], 0.32, 0.0, 0.85)
 		spray(x + dy * 0.7, y - dx * 0.7, 8, L.MIRROR, 2.2, 70.0, 10.0)
 		flash(x + dy * 0.7, y - dx * 0.7, 14.0, 0.3, 0.09, L.MIRROR)
+	if own:
+		_strewn(x, y, dx, dy, reach, el, w)
+		return
 	if el == "fire":
 		# flames stand along the path of the blade
 		for i in 6:
@@ -1390,6 +1530,39 @@ func _swing(e: Dictionary) -> void:
 		bubbles(tip_x, tip_y, 0.3, 2)
 
 
+## What the words strew along a blow, laid along the blade's own path (swipe_true.gd floor_way) in place of one fixed arc.
+func _strewn(x: float, y: float, dx: float, dy: float, reach: float, el: String, w) -> void:
+	var made: String = kit.of_blow({"el": el})
+	var sw = hero().swipe
+	var list: int = sw.list_now() if sw.list_now() in [14, 19, 20] else 14
+	var way: PackedVector2Array = sw.floor_way(list, Swipe.side_of(Vector2(dx, dy)), 6, reach * 0.88)
+	for i in way.size():
+		var px := x + way[i].x
+		var py := y + way[i].y
+		var on: Vector2 = (way[mini(i + 1, way.size() - 1)] - way[maxi(i - 1, 0)]).normalized()
+		if made != "":
+			pass
+		elif el == "fire":
+			flames(px, py, 0.1, 1)
+			streaks(px, py, 1, L.EMBER, 4.0, 2.0, {"dx": on.x, "dy": on.y, "spread": 0.5, "up": 60.0, "grav": 160.0, "life": 0.4})
+		elif el == "frost":
+			shards(px, py, 1, 2.5)
+			if i == way.size() - 1:
+				snow(px, py, 0.6, 4)
+		elif el == "lightning":
+			streaks(px, py, 1, L.VOLT, 4.0, 2.0, {"dx": on.x, "dy": on.y, "spread": 0.6, "life": 0.2})
+			if i > 0:
+				ground_bolt(x + way[i - 1].x, y + way[i - 1].y, px, py)
+		if _has(w, "leech"):
+			streaks(px, py, 1, L.BLOOD, 2.0, 2.0, {"dx": on.x, "dy": on.y, "spread": 0.8, "up": 20.0, "grav": 260.0, "life": 0.4, "z": 12.0})
+		if _has(w, "volatile") and i % 2 == 0:
+			w610.crackle(px, py, 0.15, 1)
+		if _has(w, "poison") and made == "":
+			streaks(px, py, 1, L.rest(L.VENOM), 2.4, 2.0, {"dx": on.x, "dy": on.y, "spread": 0.5, "up": 30.0, "grav": 260.0, "life": 0.35, "z": 11.0})
+			if i == way.size() - 1:
+				bubbles(px, py, 0.3, 2)
+
+
 ## An area struck (fx.ts case 'burst').
 func _burst(e: Dictionary) -> void:
 	var x: float = e["x"]
@@ -1397,7 +1570,12 @@ func _burst(e: Dictionary) -> void:
 	var r: float = e["r"]
 	var el: String = e.get("el", "phys")
 	var style: String = e.get("style", "shock")
+	# (what the kit draws it of: attack_kit.gd; "" none)
+	var made: String = kit.of_blow(e)
 	# (THE TINKERER's vials, her Golem's pound and her bomb: drawn by heroes/tinkerer_look.gd, render/tinkerer_fx.ts)
+	if style in ["vial", "bomb", "pound"] and made != "":
+		kit.pile(made).blast(x, y, r, r > 1.7)
+		kit.went(x, y)
 	if style == "vial" or style == "pound" or style == "bomb":
 		return
 	# (THE WARRIOR'S EARTHQUAKE: its ground heaves in the floor's stone in place of the slam ring: heroes/warrior_arms_look.gd)
@@ -1409,6 +1587,8 @@ func _burst(e: Dictionary) -> void:
 	var power := _has(w, "power")
 	var area := style != "shock"
 	var P: Dictionary = L.P
+	if made != "":
+		kit.act(made, x, y, r, null)
 	# (left out: the other classes' styles and their own looks: the Warrior's Earthquake,
 	# a warp, an orb's wave, a comet; a melded word's burst)
 	var second := int(e.get("n", 0)) > 0
@@ -1447,7 +1627,11 @@ func _burst(e: Dictionary) -> void:
 				cs = PackedColorArray([P["white"], P["vn5"], P["vn4"]])
 		if echo or (second and el == "phys" and not power):
 			cs = L.MIRROR
-		whirls.append({"x": x, "y": y, "r": r, "t": 0.0, "dur": 0.22 if quick else 0.3, "colors": cs, "heavy": power, "jag": el == "lightning", "faint": echo, "rev": second})
+		if Swipe.covers(hero()):
+			if echo or second:
+				hero().swipe.ghost(44, Vector2(x, y), hero().face, 1, second)
+		else:
+			whirls.append({"x": x, "y": y, "r": r, "t": 0.0, "dur": 0.22 if quick else 0.3, "colors": cs, "heavy": power, "jag": el == "lightning", "faint": echo, "rev": second})
 		if power:
 			kick(1.2)
 		var bits := 2 if echo else 4
@@ -1456,7 +1640,10 @@ func _burst(e: Dictionary) -> void:
 			var a := a0 + float(i) / bits * TAU
 			var bx := x + cos(a) * r * 0.85
 			var by := y + sin(a) * r * 0.85
-			if el == "fire":
+			if made != "":
+				if i == 0:
+					kit.pile(made).ring(x, y, r, true)
+			elif el == "fire":
 				flames(bx, by, 0.2, 1)
 			elif el == "frost":
 				snow(bx, by, 0.3, 2)
@@ -1468,7 +1655,7 @@ func _burst(e: Dictionary) -> void:
 				streaks(bx, by, 1, L.BLOOD, 2.0, 2.0, {"up": 20.0, "grav": 240.0, "life": 0.4, "z": 10.0})
 			if _has(w, "volatile") and i % 2 == 1:
 				w610.crackle(bx, by, 0.15, 1)
-			if _has(w, "poison") and i % 2 == 0:
+			if _has(w, "poison") and i % 2 == 0 and made == "":
 				bubbles(bx, by, 0.2, 1)
 		return
 	var colors := (PackedColorArray([P["st7"], P["st6"], P["er5"]]) if el == "phys" else ramp) if style == "slam" or style == "land" else ramp
@@ -1486,7 +1673,11 @@ func _burst(e: Dictionary) -> void:
 		colors = L.MIRROR
 	elif second and el == "phys":
 		colors = L.MIRROR
-	if area:
+	# (the one-turn Whirl's ring is his blade's own sheet: swipe_true.gd)
+	var turn: bool = style == "slam" and Swipe.covers(hero()) and str(hero().cls) == "warrior" and str(hero().arms()) == ""
+	if turn and (echo or second):
+		hero().swipe.ghost(44, Vector2(x, y), hero().face, 1, second)
+	if area and not turn and made == "" and not (style == "land" and Swipe.covers(hero())):
 		ring(x, y, r, 0.14 if fast else (0.32 if style == "nova" else 0.26), colors, style != "warp" and not echo, {"heavy": power, "jag": el == "lightning", "double": second or echo})
 	if power:
 		# Power's own mark, on top of whatever the ability does
@@ -1494,13 +1685,20 @@ func _burst(e: Dictionary) -> void:
 		ring(x, y, r * (1.12 if area else 1.0), 0.34 if area else 0.22, L.POWER_HOT if el == "phys" else ramp, false, {"heavy": area, "delay": 0.07 if area else 0.0})
 	if not area:
 		return
+	if style == "warp" and made != "":
+		kit.pile(made).blast(x, y, 1.1, false)
+		return
 	if style == "warp":
 		# (the Mage's warp: motes where she went from and where she came out)
 		for i in 14:
 			mote(x, y, PackedColorArray([P["tl5"], P["tl4"], P["white"]]))
 		return
 	# the element's body
-	if el == "fire":
+	if turn and made != "":
+		kit.pile(made).ring(x, y, r, false)
+	elif made != "":
+		kit.pile(made).blast(x, y, r, r > 1.7)
+	elif el == "fire":
 		fireball(x, y, r, r > 1.7)
 	elif el == "frost":
 		ice_burst(x, y, r, r > 1.7)
@@ -1545,7 +1743,7 @@ func _burst(e: Dictionary) -> void:
 		# the blast pulls back toward its middle
 		ring(x, y, r, 0.3, L.BLOOD, false, {"closing": true, "delay": 0.08, "heavy": r > 1.7})
 		streaks(x, y, mini(24, _round(6.0 + r * 5.0)), L.BLOOD, 2.5, 2.0, {"up": 70.0, "grav": 240.0, "life": 0.45, "r": r * 0.8})
-	if _has(w, "poison"):
+	if _has(w, "poison") and made == "":
 		venom_splash(x, y, r, r > 1.7)
 	if _has(w, "volatile"):
 		if style == "blast" and w is Array and (w as Array).size() == 1:
@@ -1662,18 +1860,27 @@ func ambient(list: Array, dt: float) -> void:
 			figures.touched(m, frozen, chilled, burning, poisoned, shocked)
 		if shocked:
 			shock.seen(m, amb, lit)
+			if Kit.draws("lightning"):
+				kit.pile("lightning").body(m)
 		# on fire: flames off it, and its light
 		if burning:
 			# (THE DEMON's fire is cyan, his own look's: heroes/demon_look.gd)
-			if randf() < 0.55 * amb and not demon_fire():
+			if Kit.draws("fire") and not demon_fire():
+				# (chilled as well: the two meet)
+				kit.pile("steam" if chilled or frozen else "fire").body(m)
+			elif randf() < 0.55 * amb and not demon_fire():
 				flames(at.x, at.y, 0.22, 1, 0.9)
 			if lit:
 				look.spot(Vector2(gx(at.x, at.y), gy(at.x, at.y) - 12.0), 56.0 if m.boss else (44.0 if m.champion else 26.0), 0.7)
 		# chilled: motes of frost about it (not one frozen solid)
-		if chilled and not frozen and randf() < 0.12 * amb:
+		if (chilled or frozen) and Kit.draws("frost") and not burning:
+			kit.pile("frost").body(m, frozen)
+		elif chilled and not frozen and randf() < 0.12 * amb:
 			mote(at.x + (randf() - 0.5) * 0.5, at.y + (randf() - 0.5) * 0.5, PackedColorArray([L.P["white"], L.P["bu5"]]))
 		# poisoned: it bubbles, the more the more doses it carries (m3: not one rotting with Blight: the rot is its sickness)
-		if poisoned and not m3.rotting(m) and randf() < minf(0.5, 0.12 + figures.state(m, "poison_n") * 0.05) * amb:
+		if poisoned and not m3.rotting(m) and Kit.draws("poison"):
+			kit.pile("poison").body(m)
+		elif poisoned and not m3.rotting(m) and randf() < minf(0.5, 0.12 + figures.state(m, "poison_n") * 0.05) * amb:
 			bubbles(at.x, at.y, 0.25, 1)
 		if marked or bits & (Figures.STUNNED | Figures.STAGGERED) != 0:
 			# (m3: Thunder's stun is its own look, not Heavy's sparks)
@@ -1817,7 +2024,8 @@ func update(dt: float, real: float) -> void:
 		if h7 != null:
 			h7.last.rec(snd)
 	# (m3: the melded words' looks age, and what they do all the time: render.ts tickM3)
-	m3.update(dt)
+	if not (Kit.ON and kit.his()):
+		m3.update(dt)
 	# (v3: Volatile's five melds' looks age, what they read of the rules first: render.ts tickV3; m8: the eight's, fx.ts update)
 	v3.read()
 	v3.tick(dt)

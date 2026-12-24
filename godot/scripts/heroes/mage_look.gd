@@ -141,6 +141,11 @@ func _hold_beams(dt: float) -> void:
 			q["jag"] = r["element"] == "lightning"
 			q["flicker"] = w.has("volatile")
 			q["faint"] = false
+			q["made"] = _slot_made(i)
+			if q["made"] != "":
+				var up := Vector2(0.0, 24.0)
+				var t := float(q["t"])
+				h.fx.kit.pile(q["made"]).ray(Vector2(_gx(q["x0"], q["y0"]), _gy(q["x0"], q["y0"])) * 2.0 - up, Vector2(_gx(q["x1"], q["y1"]), _gy(q["x1"], q["y1"])) * 2.0 - up, 14.0 if q["heavy"] else 9.0, minf(1.0, 0.3 + t / 0.2))
 	# (render/fx.ts update: one held comes in over its first moments and stays at full while it is said to run; left unsaid, it thins
 	# away)
 	for k in range(held.size() - 1, -1, -1):
@@ -171,15 +176,27 @@ func draw_air(c: CanvasItem) -> void:
 		_sda = SwapDraw.new(c, kit.h.fx)
 	for p in kit.shots:
 		var look := str(p.get("look", ""))
+		if _made(p):
+			continue
 		if look == "ball":
 			_sda.ball(float(p["x"]), float(p["y"]), float(p["vx"]), float(p["vy"]), str(p["element"]), _t, float(p["flown"]))
 		elif look == "mspear":
 			_sda.spear(float(p["x"]), float(p["y"]), float(p["vx"]), float(p["vy"]), str(p["element"]), _t, float(p["flown"]))
 	for r in rays:
-		_sda.ray(r, _t)
-	for r in held:
-		if not _away(r):
+		if _slot_made(0) == "" or r["faint"]:
 			_sda.ray(r, _t)
+	for r in held:
+		if not _away(r) and str(r.get("made", "")) == "":
+			_sda.ray(r, _t)
+
+
+## Whether a shot, or what a move of hers sends, is the kit's to draw (attack_kit.gd).
+func _made(p: Dictionary) -> bool:
+	return kit.h.fx != null and is_instance_valid(kit.h.fx) and kit.h.fx.kit.of_shot(p) != ""
+
+
+func _slot_made(i: int) -> String:
+	return kit.h.fx.kit.of_slot(i) if kit.h.fx != null and is_instance_valid(kit.h.fx) else ""
 
 
 func _away(r: Dictionary) -> bool:
@@ -227,7 +244,7 @@ func _process(dt: float) -> void:
 				wm.charge(h.world.x + dx / 32.0, h.world.y - dx / 32.0, -dy, float(ch["heat"]), h.face.x, h.face.y)
 		# (motes of its colours rising off each orb)
 		for o in kit.orbs:
-			if randf() < 0.35 * dt * 60.0:
+			if _slot_made(int(o["skill"])) == "" and randf() < 0.35 * dt * 60.0:
 				var cs: Array = _tones.get(str(o["element"]), _tones["phys"])
 				fx.mote(float(o["x"]) + randf_range(-0.35, 0.35), float(o["y"]) + randf_range(-0.35, 0.35), PackedColorArray(cs.slice(1)))
 	_place_orbs()
@@ -286,6 +303,8 @@ func _place_orbs() -> void:
 			s.position = at
 			s.offset = -Vector2(pic[4], pic[5])
 			s.scale = Vector2(scale, scale)
+		if _slot_made(int(o["skill"])) != "":
+			shown = false
 		n["ball"].visible = shown
 		var wt := _word_tint(int(o["skill"]))
 		n["tint"].visible = shown and wt.a > 0.0
@@ -350,11 +369,11 @@ func _draw() -> void:
 	for s in splashes:
 		_sd.splash(s, float(s["t"]))
 	for r in held:
-		if _away(r):
+		if _away(r) and str(r.get("made", "")) == "":
 			_sd.ray(r, _t)
 	var P: Dictionary = L.P
 	for p in kit.shots:
-		if p.get("look", "") != "wave":
+		if p.get("look", "") != "wave" or _made(p):
 			continue
 		var words: Array = p["words"]
 		var twin := int(p["n"]) > 0

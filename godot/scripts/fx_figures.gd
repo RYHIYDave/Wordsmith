@@ -236,8 +236,11 @@ func _state_tint(q: Array, m: Object) -> Color:
 			return ts
 	if q[1]:
 		# frozen solid: a block of pale ice
-		return Color(L.P["bu5"], 0.78)
+		# (the kit's: rime over his own picture says it, and he is still seen: attack_pile.gd _rime)
+		return Color(L.P["bu5"], 0.4 if fx.Kit.draws("frost") else 0.78)
 	if q[2]:
+		if fx.Kit.draws("frost"):
+			return Color(L.P["bu4"], 0.16)
 		return Color(L.P["bu4"], 0.34)
 	if q[3]:
 		# on fire: it flickers orange under the flames
@@ -245,6 +248,9 @@ func _state_tint(q: Array, m: Object) -> Color:
 		return Color(Color("#22d0e0") if fx.demon_fire() else L.P["fr4"], 0.16 + 0.14 * absf(sin(t * 17.0 + id)))
 	if q[4]:
 		# poisoned: it goes a sick green, the sicker the more doses it carries
+		# (the kit's: threads of it hang from him, and his own colours are still seen)
+		if fx.Kit.draws("poison"):
+			return Color("#4f9a1c", minf(0.26, 0.12 + state(m, "poison_n") * 0.02))
 		return Color(L.P["vn4"], minf(0.5, 0.2 + state(m, "poison_n") * 0.04) + 0.06 * sin(t * 6.0 + id))
 	return Color(0, 0, 0, 0)
 
@@ -388,7 +394,7 @@ func draw_over(c: CanvasItem) -> void:
 	for id in _touched:
 		var q: Array = _touched[id]
 		var m = q[0]
-		if not q[1] or not is_instance_valid(m) or m.dead or not m.visible:
+		if not q[1] or not is_instance_valid(m) or m.dead or not m.visible or fx.Kit.draws("frost"):
 			continue
 		var at: Vector2 = m.world
 		var mx: float = floorf(fx.gx(at.x, at.y) + 0.5)
@@ -415,6 +421,12 @@ func phantom(x: float, y: float, dx: float, dy: float, color: Color, dur: float,
 	if art == null:
 		return
 	var side: int = BakedHero.SIDES.find(Hero.FACING[posmod(roundi(rad_to_deg(atan2(dy, dx)) / 45.0), 8)])
+	if fx.Kit.ON:
+		# (his own picture as he is now, pale as glass, not a flat blot of him in another pose; wind leaves none)
+		var sp = h.get("_sprite")
+		if sp is Sprite2D and sp.texture != null and color != L.P["gn4"] and color != L.P["gn3"]:
+			_ghost(sp.texture, sp.offset, sp.scale.x, Vector2(x, y), Color("#92b4b8"), dur, delay, alpha * 0.6)
+		return
 	if art.count(side, BakedHero.ATTACK) == 0:
 		return
 	var f: Dictionary = art.frame(side, BakedHero.ATTACK, 0)
