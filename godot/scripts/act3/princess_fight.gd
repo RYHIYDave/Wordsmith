@@ -34,7 +34,7 @@ const FAR_OFF := {"d": 5.6, "secs": 3.0}
 const ACTS2 := [
 	{"id": "princess:spear", "clip": "point", "long": 0.86, "hit": 0.3, "dmg": 0.32, "cooldown": 0.0, "first": 0.0, "after": 0.75, "near": 0.0, "far": 15.0},
 	{"id": "princess:lash", "clip": "attack", "long": 1.6, "hit": 24.0 / 30.0, "dmg": 0.5, "cooldown": 6.0, "first": 3.0, "after": 0.4, "near": 0.0, "far": 7.4},
-	{"id": "princess:burst", "clip": "eleven", "long": 1.85, "hit": 1.0, "dmg": 0.42, "cooldown": 15.0, "first": 5.0, "after": 0.9, "near": 0.0, "far": 7.0},
+	{"id": "princess:burst", "clip": "eleven", "long": 1.85, "hit": 1.0, "dmg": 0.42, "cooldown": 15.0, "first": 3.5, "after": 0.9, "near": 0.0, "far": 7.0},
 	{"id": "princess:arrow", "clip": "eleven", "long": 1.85, "hit": 0.97, "dmg": 0.5, "cooldown": 24.0, "first": 11.0, "after": 0.2, "near": 0.0, "far": 15.0},
 	{"id": "princess:carry", "clip": "carried", "long": 60.0, "hit": 1.0, "dmg": 0.5, "cooldown": 25.0, "first": 0.0, "after": 0.5, "near": 0.0, "far": 12.0},
 	{"id": "princess:hush", "clip": "vow", "long": 1.33, "hit": 0.5, "dmg": 0.0, "cooldown": 19.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 15.0},
@@ -368,7 +368,8 @@ func _ready_act(m, dist: float, hero) -> int:
 		return -1
 	if dist >= 16.0 or not m.sees_hero(hero):
 		return -1
-	for i in [I_CARRY, I_HUSH, I_ARROW, I_BURST, I_LASH, I_SPEAR]:
+	# (her first great move is the burst: it shows him what the ring is, and that she is alone without it)
+	for i in ([I_CARRY, I_HUSH, I_ARROW, I_BURST, I_LASH, I_SPEAR] if int(made.get("burst", 0)) > 0 else [I_CARRY, I_HUSH, I_BURST, I_LASH, I_SPEAR]):
 		if cds[i] <= 0.0 and dist <= float(ACTS2[i]["far"]) and can(m, ACTS2[i], dist, true):
 			return i
 	return -1
@@ -386,7 +387,7 @@ func can(m, a: Dictionary, dist: float, _los: bool) -> bool:
 		"princess:lash":
 			return _far_t > float(FAR_OFF["secs"])
 		"princess:burst":
-			return _clock - _great > 5.0 and n >= 5 and dist < 6.0
+			return _clock - _great > 5.0 and n >= (5 if int(made.get("burst", 0)) > 0 else 4) and dist < 7.0
 		"princess:arrow":
 			return _clock - _great > 5.0 and n >= 5
 		"princess:carry":

@@ -179,6 +179,7 @@ func _taught() -> void:
 func _play() -> void:
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
+	h.auto_whirl = false
 	var p: Vector2 = h.world
 	var B = boss.h2
 	_n += 1
@@ -222,3 +223,5 @@ func _play() -> void:
 	if d.length() < (1.55 if closed else 1.6):
 		_go(Vector2.ZERO)
 		h.auto_attack = true
+		# (his whirl is for her, when she stands open: `--whirl=1`)
+		h.auto_whirl = not closed and M._arg("whirl") == "1"
