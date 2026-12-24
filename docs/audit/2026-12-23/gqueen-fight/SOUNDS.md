@@ -17,6 +17,15 @@ They are made and in the game (19 pieces, `godot/assets/sound/gqueen_*.mp3`), pl
 | `gqueen_swing` | a standing glass, struck, swings round on its foot and throws the light back: a groan of its frame, then a dull blow | 0.6 s | 0 to 3 | `mirror_swing` |
 | `gqueen_end` | the same crack runs through her and her last glass, slowly, stops, and then both fall to pieces | 2.6 s | once | `mirror_crack` |
 
-There is no voice in the fight. One empty place is kept for one line as she comes: `LINE_AS_SHE_COMES` in `act3/gqueen_fight.gd`.
+Her voice (six pieces, `docs/audit/2026-12-24/sounds/voices/HOW.md`; the table is `VOICE` in `act3/gqueen_fight.gd`), rare:
+
+| name | when | how often in a fight |
+|---|---|---|
+| `gqueen_roar_1` | the first window's light goes out | once |
+| `gqueen_roar_2` | with her great move | at most 2, 14 s apart |
+| `gqueen_hurt_1` to `_3` | she is found in her ring, her daylight is sent back at her, or she is jerked back by her own train | at most 3 |
+| `gqueen_death_1` | as the crack runs through her | once |
+
+The other sounds go 3 dB back for 0.7 s under `gqueen_roar_1` and her death. An ordinary blow on her draws no cry. She speaks no words. One empty place is kept for one line as she comes: `LINE_AS_SHE_COMES` in `act3/gqueen_fight.gd`.
 
 Floors 16 to 20 have no song of their own, so there is no `fight_music.m4a`.
