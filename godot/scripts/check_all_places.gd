@@ -42,7 +42,8 @@ func run(M, hero, dir: String) -> void:
 		M.visit_keep = {"place": "floor%d" % f, "seed": 4242, "layout": lay}
 		await M.go_to("floor%d" % f, "down")
 	await M._wait(1.0)
-	if M.sight != null:
+	# (`--sight=1`: he sees what a player sees, no more: for the draw calls)
+	if M.sight != null and M._arg("sight") != "1":
 		M.sight.see_all()
 	print("ALLPLACES floor %d, %s, %s: %s" % [f, M.look.place if M.look != null else lay, tag, M.prison_anew.get_script().resource_path.get_file() if M.prison_anew != null else "today's look"])
 	var at: Vector2 = LOOK[f][1]
