@@ -1652,6 +1652,15 @@ func _ready() -> void:
 	# (THE CARRION QUEEN'S ENTRANCE, ON: `--queenintro=0` for a run without: boss_cines/queen.gd)
 	if _arg("queenintro") != "":
 		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
+	# (THE FLESHMANCER'S ENTRANCE, ON: `--fleshintro=0` for a run without: boss_cines/fleshmancer.gd)
+	if _arg("fleshintro") != "":
+		load("res://scripts/boss_cines/fleshmancer.gd").FLESH_INTRO = _arg("fleshintro") == "1"
+	# (THE PHYSICIAN'S ENTRANCE, ON: `--physicianintro=0` for a run without: boss_cines/physician.gd)
+	if _arg("physicianintro") != "":
+		load("res://scripts/boss_cines/physician.gd").PHYSICIAN_INTRO = _arg("physicianintro") == "1"
+	# (THE CENSOR'S ENTRANCE, ON: `--censorintro=0` for a run without: boss_cines/censor.gd)
+	if _arg("censorintro") != "":
+		load("res://scripts/boss_cines/censor.gd").CENSOR_INTRO = _arg("censorintro") == "1"
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
@@ -6433,6 +6442,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE OPEN DUNES' SIX, their rules, pictures and film: check_dunefolk.gd, with --desert=1)
 	if _arg("only") == "dunefolk":
 		await load("res://scripts/check_dunefolk.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PHYSICIAN'S ENTRANCE, its three pictures and his fight's tenth second: --only=nextbed --physicianintro=1, check_physician_next.gd)
+	if _arg("only") == "nextbed":
+		await load("res://scripts/check_physician_next.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BOSS FOUGHT AGAIN: --only=bossretry --bossretry=0|1, check_boss_retry.gd)
