@@ -97,6 +97,7 @@ var pieces: Array = []
 var edge: Array = []
 var fire = null
 ## Thrown trees that lie: [{node, at, tiles}]; the one in the air.
+const LIES := 4.0
 var lying: Array = []
 var flying := {}
 var rolling := {}
@@ -262,6 +263,11 @@ func tick(dt: float, hero) -> void:
 	_shows_open()
 	_tree_t -= dt
 	_whole_fire()
+	# (ROOM TO FIGHT: a thrown tree shuts the ground LIES seconds at the most, then it goes to splinters by itself)
+	for q in lying.duplicate():
+		q["lies"] = float(q.get("lies", 0.0)) + dt
+		if q["lies"] > LIES:
+			_tree_breaks(q)
 	_hunts(dt, hero)
 	if not m.dead and (W.act == null or str(W.acts()[int(W.act["i"])]["id"]) == "warchief:slam" and float(W.act["t"]) > 1.02) and not m.mgr.clear(m.world.x, m.world.y, 0.42):
 		_steps_free(dt)
