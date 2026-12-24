@@ -103,7 +103,7 @@ const toppled = (): C => {
     [32, { hip: [-29, 0, -22.4], hips: [-88, 0, 0], head: [-2, 0, 24], footR: [-5, -10, 2.4], footL: [-4, 8, 2.4], handR: [-46, -29, 2], handL: [-49, 28, 2], openR: 0.4, openL: 0.4 }, easeIn],
     [52, {}],
   ]);
-  const c = clip(53, 20, 4, (f) => ({ ...k(f), dead: f >= 21 ? 1 : 0, flick: 0, outR: f > 20 ? -30 : -14, outL: f > 20 ? 30 : 14 }), { sharp: [[0, 5], [20, 25]] }) as C;
+  const c = clip(53, 20, 5, (f) => ({ ...k(f), dead: f >= 21 ? 1 : 0, flick: 0, outR: f > 20 ? -30 : -14, outL: f > 20 ? 30 : 14 }), { sharp: [[0, 5], [20, 25]] }) as C;
   const go = letGo('carter', c, 4, LIES.carter.at, LIES.carter.way, LIES.carter.flat, 6);
   return over(c, (f) => { const q = go(f), kk = clamp01((f - 4) / 12); return { ...q, coiled: f < 4 ? 1 : 0, lash: strew(stock(q.wAt ?? TREST.carter.handR, (q.tool ?? [1, 0, 0]) as V3), (t) => lerp(-70, -20, kk) * (1 - t * kk), (t) => -30 + 150 * t * kk + 60 * Math.sin(t * 7)) }; });
 };
@@ -266,7 +266,7 @@ const lashes = (): C => {
     [83, { hip: [-2, 0, -3], hips: [0, 0, -10], chest: [4, 0, -12], head: [-8, 0, 14], handR: [4, -22, 42], tool: norm([0.1, -0.5, 0.8]), throwTo: (e) => strew(e, (t) => (t < 0.55 ? -84 : -4), (t) => -30 + 420 * t) }],
     [92, { ...R }],
   ], R);
-  return clip(93, 30, 6, (f) => ({ ...k(f), footL: fl(f), footR: fr(f), toeR: f > 55 && f < 78 ? 50 : 0 }), { hit: 33, sharp: [[32, 34], [39, 39], [42, 42], [44, 46], [51, 51], [54, 54], [56, 58]] }) as C;
+  return clip(93, 30, 9, (f) => ({ ...k(f), footL: fl(f), footR: fr(f), toeR: f > 55 && f < 78 ? 50 : 0 }), { hit: 33, sharp: [[32, 34], [39, 39], [42, 42], [44, 46], [51, 51], [56, 58]] }) as C;
 };
 
 // ================================================================================================ THE ORDERLY
@@ -329,7 +329,7 @@ const slam = (): C => {
     [0, {}] as K,
     [4, { hip: [-2, 0, -5], hips: [4, 0, -14], chest: [12, 0, -20], head: [-8, 0, 22], handR: [6, -20, 34], tool: norm([-0.1, -0.7, 0.4]), hang: 0, ball: [-4, -36, 20] }],
     [8, { hip: [0, 0, 0], hips: [-2, 0, 0], chest: [-8, 0, 0], head: [-6, 0, 0], handR: [5, -11, 66], tool: norm([0.4, -0.2, 1]), handL: [12, 18, 40], openL: 1, eyes: 2 }, easeOut],
-    [18, { hip: [-6, 0, -1], hips: [-10, 0, -10], chest: [-18, 0, -14], head: [-4, 0, 14], handR: [-3, -10, 67], tool: norm([-0.5, -0.1, 0.9]), ball: [-12, -26, 94] }],
+    [18, { hip: [-6, 0, -1], hips: [-10, 0, -10], chest: [-18, 0, -14], head: [-4, 0, 14], handR: [-3, -10, 67], tool: norm([-0.5, -0.1, 0.9]), ball: [12, -14, 104] }],
     // (it hangs a moment behind him, all its weight on his arm)
     [24, { hip: [-9, 0, 0], hips: [-14, 0, -10], chest: [-24, 0, -14], handR: [-8, -9, 66], tool: norm([-0.8, 0, 0.7]), handL: [16, 15, 46], ball: [-42, -12, 62] }],
     [25, { hip: [8, 0, -4], hips: [20, 0, 4], chest: [10, 0, 2], head: [-22, 0, 0], handR: [26, -9, 60], tool: norm([0.7, 0, 0.7]), handL: [2, 19, 38], ball: [56, -10, 82] }, linear],
@@ -346,7 +346,7 @@ const slam = (): C => {
     if (f >= 6 && f <= 18) {
       // (round over him, faster and wider)
       const u = (f - 6) / 12, a = (-100 - 460 * (0.5 * u + 0.5 * u * u)) * (Math.PI / 180), fist = p.handR, r = lerp(20, 33, Math.min(1, u * 2));
-      const on = clamp01((f - 5) / 3) * clamp01((19 - f) / 2);
+      const on = clamp01((f - 5) / 3) * clamp01((18 - f) / 2);
       const q: V3 = [fist[0] + Math.cos(a) * r, fist[1] + Math.sin(a) * r, fist[2] + lerp(-6, 12, Math.min(1, u * 2))];
       ball = lerp3(p.ball, q, on); hang = 0; tool = norm(add(mul(norm(p.tool as V3), 1 - 0.6 * on), mul([Math.cos(a) * 0.8, Math.sin(a) * 0.8, 0.7], on)));
     }
@@ -456,10 +456,10 @@ export function twoLists(w: Two): Record<string, C> {
     const n = w === 'dredger' ? 30 : 32;
     const st: Record<string, C> = {
       idle: { ...as(idle(F(w), { limp: 0, sway: 0.9, pace: 0.8, fps: 16, frames: 24, idle: n })), step: 6 }, walk: trudge(w, PACE[w]),
-      attack: w === 'dredger' ? hook() : w === 'carter' ? crack() : w === 'orderly' ? pound() : w === 'keeper' ? slam() : { ...chop(w), step: 5 },
+      attack: w === 'dredger' ? { ...hook(), step: 6 } : w === 'carter' ? crack() : w === 'orderly' ? pound() : w === 'keeper' ? slam() : { ...chop(w), step: 5 },
       die: w === 'carter' ? toppled() : { ...down(w, 'die'), step: 5, sharp: [[0, 1], [3, 3], [16, 16], [29, 30], [32, 33]] }, reel: { ...as(reel(F(w), 13)), step: 4, sharp: [[0, 0], [2, 2], [5, 5]] },
       [w === 'dredger' ? 'net' : w === 'carter' ? 'lashes' : w === 'orderly' ? 'gurney' : w === 'keeper' ? 'barrage' : 'lantern']: w === 'dredger' ? { ...cast(), step: 6 } : w === 'carter' ? lashes() : w === 'orderly' ? drive() : w === 'keeper' ? { ...hurl(), step: 7 } : { ...lob(w), step: 5 },
-      doze: { ...as(doze(F(w))), step: 10 }, wake: { ...as(wake(F(w))), step: 3 }, fly: { ...down(w, 'fly'), step: 3, sharp: [[0, 2], [10, 11]] },
+      doze: { ...as(doze(F(w))), step: 10 }, wake: { ...as(wake(F(w))), step: 3 }, fly: { ...down(w, 'fly'), step: 4, sharp: [[0, 1], [5, 5], [11, 11]] },
     };
     // (struck, and as he wakes: two hands on it still if they were; the weapon is not let go of)
     l = st; memo.set(w, l);

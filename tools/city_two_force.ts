@@ -27,7 +27,7 @@ const BLOWS: B[] = [
   one('carter', 'attack', 'whip_crack', "the crack; its weapon the lash's middle", 25, 34, 'through', (p) => p.lash[9]),
   one('orderly', 'attack', 'mallet_blow', "the blow; its weapon the mallet's head", 26, 38, 'buried', tip('orderly', MALL.head)),
   one('orderly', 'gurney', 'mallet_drive', "the drive into the gurney; its weapon the mallet's head", 29, 38, 'through', tip('orderly', MALL.head)),
-  one('keeper', 'attack', 'marble_slam', 'the marble head brought down', 26, 38, 'buried', (p) => p.ball, 18),
+  one('keeper', 'attack', 'marble_slam', 'the marble head brought down', 26, 38, 'buried', (p) => p.ball, 17),
 ];
 for (const b of BLOWS) {
   const fs0 = Array.from({ length: b.to - b.from + 1 }, (_, i) => b.from + i);
