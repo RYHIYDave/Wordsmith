@@ -10,7 +10,7 @@ Made by `tools/demon_moves_bake.py`; this page by `tools/demon_moves_table.py`. 
 | `demon_moves_big.json` | HELLGATE: the `group` of his big move, let go of after it | 1.86 | 27.44 |
 | `demon_moves_walk.json` | the three taps made walking. IN PLACE OF today's `demon-anew-walkL-*`, `walkR-*` (7.5 MB) | 7.26 | 98.82 |
 | `demon_moves_warlock.json` | the Warlock's roll and his Hellgate, in colours | 1.04 | 28.00 |
-| `demon_moves_things.json` | the floor gone soft, the gate, in colours; one side | 0.09 | 4.06 |
+| `demon_moves_things.json` | the floor gone soft, the gate, in colours; one side | 0.09 | 4.57 |
 | `demon_moves_swings.json` | the way of his talons, for the attack kit | 0.07 | |
 
 Every list from every side is a sheet of its own (a pack), taken in when it is first seen and let go of after six seconds, as his others are. `names` beside `keys` gives each list its number.
@@ -57,7 +57,7 @@ Pictures count from 0. "Painted" is how many of them are pictures of their own; 
 
 ## HELLGATE: three things to know
 
-1. **He is painted IN the floor.** What is under it is cut away already, and he is let down in the picture. `sunk()` in `big/demon.gd` must give 0, or he sinks twice.
+1. **HE IS PAINTED IN THE FLOOR. `sunk()` MUST NOT BE LAID ON TOP OF IT: IN `big/demon.gd` IT MUST GIVE 0, OR HE SINKS TWICE.** What is under the floor is cut away already, and he is let down in the picture. The same for his `fall`.
 2. **The steps fit the clock.** `big_in` is 0.8 s and ends at the knee (step one). `big_1` is 0.8 s and goes from the knee to the chest (step two), `big_2` from the chest to the eyes (step three). `big_3` is round and round. Let go early, `big_go` begins at the eyes: a jump of a picture or two.
 3. **`big_go` is one stretch over its seconds.** Pictures 0 to 3 he goes, 4 to 7 there is nobody, on 8 the gate goes off (half way, as `burst` 0.5 says) and he must stand there. 9: horns. 11: both arms on the rim. 15: to the waist, arms flung up. `big_end` climbs out: `"end_walks": true` is worth a thought.
 
