@@ -113,6 +113,8 @@ export type Skin = {
   fine?: boolean;
   /** AN HOUR OF ITS OWN for a part of the place: the light's way there over the floor for each unit it falls (null: the place's). */
   aim?: (x: number, y: number) => [number, number] | null;
+  /** Still, deep water: what is mirrored (`S.mirror`) is seen in it where it is darker than the water too. */
+  deepMirror?: boolean;
   /** The warmth of a lamp ends in an even line; else its edge is torn. */
   fineRim?: boolean;
   /** What of a near wall is below the floor, and a near wall with no floor close enough behind it to hide anybody, lie in the ground's picture,
@@ -839,7 +841,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   if (seen) {
     // (what is seen in the stone keeps its colour, a little darker, where it is brighter than the stone is by itself)
     const t0 = (seen - 1) % 9, t = t0 * mir - 0.2;
-    if (t > v - 0.6 && t0 >= (skin.mirrorFrom ?? 0)) return pack2(seen - t0, t, sx, sy);
+    if ((skin.deepMirror || t > v - 0.6) && t0 >= (skin.mirrorFrom ?? 0)) return pack2(seen - t0, t, sx, sy);
   }
   return pack(S.m, w, mx(0, v), sx, sy);
 }

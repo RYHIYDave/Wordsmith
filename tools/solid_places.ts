@@ -48,6 +48,9 @@ import { KEEP_DEEP } from '../src/art/keep_deep';
 import { MIST as KEEP_MIST } from '../src/art/keep_things';
 import { MIST as QUIET_MIST, layQuiet } from '../src/art/quiet_anew';
 import { QUIET_DEEP } from '../src/art/quiet_deep';
+import { FAR as GARDEN_MIST } from '../src/art/garden_anew';
+import { layGarden } from '../src/art/garden_things';
+import { CITY_DEEP } from '../src/art/garden_deep';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | UnderMover | FaceMover | GALLERY.Mover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number; /** (every colour as it is where a light of its own shape falls on what is baked in the shade: solid_place.gd `beam`) */ beam?: () => RGB[]; sea?: Sea;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
@@ -203,6 +206,11 @@ export const PLACES: Record<string, Place> = {
   quiet: {
     out: 'godot/assets/quiet_anew', layings: ['floor20'], deep: QUIET_DEEP, mist: QUIET_MIST, widest: 2560,
     lay: (name) => layQuiet(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor20_things/${name}.json`).things),
+  },
+  // (floor 16, the Swan Gardens: open to the morning, and below its edge the city in the mist; what stands there by name, tools/floor16_things.ts)
+  garden: {
+    out: 'godot/assets/garden_anew', layings: ['floor16'], deep: CITY_DEEP, mist: GARDEN_MIST, widest: 2048,
+    lay: (name) => layGarden(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor16_things.json')) as Laid,
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */

@@ -5,6 +5,13 @@ extends "res://scripts/check_prison.gd"
 
 const Places := preload("res://scripts/places_anew.gd")
 const FLOORS := {
+	16: {
+		"laying": "floor16",
+		"views": {"first": Vector2(17.8, 107.6), "great": Vector2(37.6, 95.4), "fight": Vector2(57.6, 58.6), "hall": Vector2(66.4, 32.6)},
+		"who": {
+			"fight": [["swan", -2.2, -1.0], ["swan", 0.8, 2.0], ["gardener", 2.4, 1.2], ["swan", -1.0, 2.6], ["groom", -3.2, 1.8], ["pguard", 1.4, -2.4], ["swan", 3.6, -0.6], ["gardener", -0.4, -3.0]],
+		},
+	},
 	9: {
 		"laying": "floor9",
 		"views": {"first": Vector2(107.5, 41.5), "fight": Vector2(83.5, 53.5), "great": Vector2(60.5, 55.0), "hall": Vector2(28.5, 95.5), "glade": Vector2(59.5, 116.5), "camp": Vector2(63.5, 31.5), "yard": Vector2(94.0, 23.5), "bridge": Vector2(76.0, 62.5)},
@@ -215,7 +222,7 @@ func _frame() -> float:
 
 func _clear(at: Vector2, r: float) -> void:
 	for m in _m._monsters.list:
-		if is_instance_valid(m) and not m.boss and m.kind not in ["warchief", "mistwolf"] and m.world.distance_to(at) < r:
+		if is_instance_valid(m) and not m.boss and m.kind not in ["warchief", "mistwolf", "pswan"] and m.world.distance_to(at) < r:
 			m.world = Vector2(-50, -50)
 			m.state = "sleep"
 			m._place()
@@ -353,6 +360,68 @@ func _film_6() -> void:
 		_h.auto_attack = d.length() <= 2.9
 		t += await _frame()
 	_go(Vector2.ZERO)
+	_mark("end")
+	print("PLACES FILM DONE")
+
+
+## Floor 16's (laying floor16): in by the gate before dawn, the eleven up off the water and over him; a pack at the stair; the parterre, where they sit before him
+## again; the maze, a hand clipped out of its hedge; the rose terrace; the lake in gold, her lawn, her entrance, her first blows.
+func _film_16() -> void:
+	_h.world = Vector2(17.6, 108.0)
+	_clear(_h.world, 200.0)
+	await _for(5.0)
+	_quiet()
+	_mark("in")
+	await _for(1.6)
+	await _to(Vector2(21.6, 107.6), false)
+	await _for(2.4)
+	await _to(Vector2(27.5, 107.8), false, 3.0)
+	_mark("second")
+	_h.world = Vector2(38.5, 101.2)
+	await _for(0.2)
+	await _to(Vector2(35.6, 96.4), false, 4.0)
+	await _for(1.8)
+	_pack(Vector2(48.0, 91.6), [["swan", 0, 0], ["swan", 1.2, 1.4], ["swan", -0.6, 1.8], ["gardener", 2.4, -0.8], ["groom", 1.8, 2.6], ["swan", 2.8, 0.8], ["pguard", 3.4, -1.6]])
+	await _to(Vector2(47.0, 91.6), true, 11.0)
+	_mark("maze")
+	_clear(Vector2(41, 74), 60.0)
+	_h.world = Vector2(39.0, 82.6)
+	await _for(0.3)
+	await _to(Vector2(39.6, 78.2), false, 4.0)
+	await _for(1.6)
+	await _to(Vector2(39.8, 75.6), false, 3.0)
+	await _for(1.0)
+	_mark("roses")
+	_h.world = Vector2(59.4, 65.4)
+	await _for(0.2)
+	await _to(Vector2(57.6, 58.4), false)
+	await _to(Vector2(52.6, 56.0), false, 4.0)
+	await _for(3.2)
+	_mark("hall")
+	_clear(Vector2(62, 34), 60.0)
+	_h.world = Vector2(44.6, 34.4)
+	await _for(0.3)
+	await _to(Vector2(54.6, 33.6), false, 6.0)
+	await _to(Vector2(60.4, 34.0), false, 3.0)
+	var b = _m._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss)[0]
+	var t := 0.0
+	while t < 30.0 and is_instance_valid(b) and not b.dead:
+		var d: Vector2 = b.world - _h.world
+		var scene: bool = b.get("cine") != null and not b.cine.waiting
+		if scene:
+			_go(Vector2.ZERO)
+			_h.auto_attack = false
+		else:
+			# (in for a few blows from the side of her, out again)
+			var out: bool = fposmod(t, 3.4) > 2.4 and d.length() < 3.8
+			var side := Vector2(d.x, d.y) + Vector2(-1.4, 1.4)
+			_go(_screen(Vector2(-d.y, d.x) - d * 0.7) if out else _screen(side) if d.length() > 2.3 else Vector2.ZERO)
+			if d.length() <= 2.7 and not out:
+				_h._turn(d.normalized())
+			_h.auto_attack = d.length() <= 2.7 and not out
+		t += await _frame()
+	_go(Vector2.ZERO)
+	_h.auto_attack = false
 	_mark("end")
 	print("PLACES FILM DONE")
 

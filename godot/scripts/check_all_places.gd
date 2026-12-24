@@ -15,7 +15,7 @@ const LOOK := {
 	1: ["floor1v4", Vector2(90.3, 74.8)], 2: ["floor2v3", Vector2(112.6, 36.2)], 3: ["floor3v4", Vector2(65.0, 83.4)], 4: ["floor4v4", Vector2(69.5, 107.5)],
 	5: ["floor5v4", Vector2(92.4, 75.4)], 6: ["floor6v3_n2", Vector2(43.5, 96.5)], 7: ["floor7v3", Vector2(163.5, 130.5)], 8: ["floor8v3_n2", Vector2(176.5, 103.5)],
 	9: ["floor9", Vector2(83.5, 53.5)], 10: ["floor10v3", Vector2(87.4, 158.6)], 11: ["floor11", Vector2(49.0, 58.5)], 12: ["floor12", Vector2(88.5, 40.5)],
-	13: ["floor13", Vector2(61.5, 67.0)], 14: ["floor14", Vector2(45.5, 60.5)], 15: ["floor15", Vector2(109.6, 160.4)], 16: ["floor16", Vector2.INF],
+	13: ["floor13", Vector2(61.5, 67.0)], 14: ["floor14", Vector2(45.5, 60.5)], 15: ["floor15", Vector2(109.6, 160.4)], 16: ["floor16", Vector2(57.6, 58.6)],
 	17: ["floor17", Vector2(40.5, 31.0)], 18: ["floor18", Vector2(33.4, 52.4)], 19: ["floor19v2", Vector2(31.5, 50.5)], 20: ["floor20", Vector2(39.5, 86.4)],
 	21: ["final", Vector2(12.0, 14.5)],
 }
