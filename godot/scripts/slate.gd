@@ -161,6 +161,28 @@ static func fit(s: String, w: float, ns: Array) -> int:
 	return ns[-1]
 
 
+## Places for `names` in one row from `x0` to `x1`, each as wide as its name needs, all in one size: [[place, size], ...].
+static func row_of(names: Array, x0: float, x1: float, y: float, h: float, gap := 4.0) -> Array:
+	var n := LINE
+	var sum := 0.0
+	var room := x1 - x0 - gap * (names.size() - 1)
+	for k in [LINE, LOW]:
+		n = k
+		sum = 0.0
+		for s in names:
+			sum += width(s, n)
+		if sum + 12.0 * names.size() <= room:
+			break
+	var pad := (room - sum) / names.size()
+	var out: Array = []
+	var x := x0
+	for s in names:
+		var w := width(s, n) + pad
+		out.append([Rect2(roundf(x), y, roundf(w), h), n])
+		x += w + gap
+	return out
+
+
 # --- the pieces ---
 
 ## A shape with its corners cut by `k`.
@@ -229,9 +251,9 @@ static func slab(ci: CanvasItem, r: Rect2, down := false, kind := "slate", hot :
 
 
 ## A slab with its name in the middle, as large as fits (LINE, then LOW).
-static func button(ci: CanvasItem, r: Rect2, s: String, down := false, kind := "slate", hot := false) -> void:
+static func button(ci: CanvasItem, r: Rect2, s: String, down := false, kind := "slate", hot := false, size := 0) -> void:
 	var d := slab(ci, r, down, kind, hot)
-	var n := fit(s, r.size.x - 10.0, [LINE, LOW])
+	var n := size if size > 0 else fit(s, r.size.x - 10.0, [LINE, LOW])
 	var c := CYAN if down and kind != "pink" else (FAINT if kind == "dead" else (Color.WHITE if kind == "pink" else TEXT))
 	text(ci, Vector2(r.position.x + r.size.x / 2.0, r.position.y + (r.size.y - 7.0 * n) / 2.0 + d), s, c, n, "c")
 

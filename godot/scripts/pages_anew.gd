@@ -443,7 +443,6 @@ static func floors(t, ci: CanvasItem) -> void:
 
 ## Which of a word's four texts is read there.
 static var lex_side := "front"
-static var lex_scroll := 0.0
 static var _lex_of := ""
 
 
@@ -493,36 +492,95 @@ static func lex_lay(t) -> Dictionary:
 	var page := Rect2(e[0] + lw + 10.0, y0, e[1] - e[0] - lw - 10.0, high)
 	var sides: Array = []
 	if open != "":
-		var bw := floorf((page.size.x - 24.0 + 4.0) / 4.0)
-		var i := 0
-		for q in [["front", "IN FRONT"], ["behind", "BEHIND"], ["gear", "GEAR"], ["dungeon", "FLOOR"]]:
-			sides.append([gp(Rect2(page.position.x + 12.0 + i * bw, page.position.y + 82.0, bw - 4.0, th - 8.0)), q[0], q[1]])
-			i += 1
+		var rs := side_places(page)
+		for i in 4:
+			sides.append([gp(rs[i][0]), SIDES[i][0], SIDES[i][1]])
 	return {"px": 0.0, "py": 0.0, "pw": t.size.x / 2.0, "ph": t.size.y / 2.0, "found": found, "ids": ids, "pages": pages, "at": at, "tabs": tabs, "cells": cells, "open": open,
 		"chips": [], "close": gp(close), "page": page, "sides": sides}
 
 
+const FoeWords := preload("res://scripts/foe_words.gd")
+const DoorWords := preload("res://scripts/door_words.gd")
+const SIDES := [["front", "IN FRONT"], ["behind", "BEHIND"], ["gear", "GEAR"], ["dungeon", "FLOOR"]]
+
+
 ## What a word does there, and whether it is known.
-static func _lex_text(t, w: String, side: String) -> Array:
+static func word_text(loot, w: String, side: String) -> Array:
 	var wd: Dictionary = Words.word(w)
-	var k: Dictionary = t.main.loot._know(w)
-	if not bool(k.get(side, false)):
+	var k: Dictionary = loot._know(w)
+	var door: bool = DoorWords.is_door(w)
+	if not bool(k.get(side, false)) and not door:
 		return ["Undiscovered.", false]
 	match side:
 		"front":
 			return [str(wd["frontText"]), true]
 		"behind":
-			return [str(wd["behindText"]), true]
+			return [str(wd["frontText"] if door else wd["behindText"]), true]
 		"gear":
 			var pg: Dictionary = Words.data()["page"].get(w, {"gear": [], "note": ""})
-			var rows: Array = (pg["gearMana"] if t.main.loot.limit == "mana" and pg.has("gearMana") else pg["gear"]).duplicate()
+			var rows: Array = (pg["gearMana"] if loot.limit == "mana" and pg.has("gearMana") else pg["gear"]).duplicate()
 			if str(pg.get("note", "")) != "" and str(wd.get("kind", "")) in ["meld", "rank"]:
 				rows.append(pg["note"])
 			return ["\n".join(rows.map(func(q): return str(q))), true]
+	if door:
+		return [DoorWords.line(w), true]
 	var ft: String = str(wd.get("monsterText", ""))
 	if str(wd.get("kind", "")) in ["meld", "rank"]:
-		ft = str(t.FoeWords.page(w))
+		ft = str(FoeWords.page(w))
 	return ["Every monster on it: " + ft, true]
+
+
+## (its four buttons' places in the panel `pr`; a low panel keeps less for its head)
+static func side_places(pr: Rect2) -> Array:
+	var low := pr.size.y < 330.0
+	return S.row_of(SIDES.map(func(q): return q[1]), pr.position.x + 12.0, pr.end.x - 12.0, pr.position.y + (62.0 if low else 82.0), S.THUMB - (14.0 if low else 8.0))
+
+
+## A WORD READ: its stone, its name, what it grows with, and one of its four texts, large, by four buttons. Returns the buttons [[place in dots,
+## which], ...]. `pics`: the words' pictures (the HUD's: [x, y, w, h]).
+static func word_panel(ci: CanvasItem, loot, pics: Dictionary, grows: String, pr: Rect2, w: String, side: String, ptr := Vector2(-1, -1)) -> Array:
+	S.panel(ci, pr)
+	var meld: bool = Words.is_meld(w) or Words.is_rank(w)
+	var low := pr.size.y < 330.0
+	S.stone(ci, pr.position + (Vector2(42, 34) if low else Vector2(46, 44)), w, pics, loot.sheet, 48.0 if low else 60.0, Color.WHITE, meld)
+	var name_ := str(Words.word(w)["name"]).to_upper()
+	S.text(ci, pr.position + (Vector2(80, 16) if low else Vector2(88, 16)), name_, loot.word_color(w), S.fit(name_, pr.size.x - 130.0, [S.HEAD, 4, S.LINE]))
+	if grows != "" and not low:
+		var g := grows.to_upper()
+		if S.width(g, S.LOW) > pr.size.x - 100.0:
+			g = g.replace("YOUR WEAPON'S ATTRIBUTE", "YOUR WEAPON")
+		S.text(ci, pr.position + Vector2(88, 58), g, S.DIM, S.LOW)
+	var out: Array = []
+	var rs := side_places(pr)
+	for i in 4:
+		var br: Rect2 = rs[i][0]
+		S.button(ci, br, SIDES[i][1], side == SIDES[i][0], "slate", br.has_point(ptr), rs[i][1])
+		out.append([br, SIDES[i][0]])
+	var y: float = (rs[0][0] as Rect2).end.y + (8.0 if low else 12.0)
+	var said := word_text(loot, w, side)
+	var room := pr.end.y - 10.0 - y
+	var wide_ := pr.size.x - 40.0
+	var n := S.LINE
+	var step := 26.0
+	var lines: Array = S.lines_of(said[0], wide_, n)
+	var about_: Array = S.lines_of(str(Words.word(w)["about"]), wide_, n)
+	if (lines.size() + about_.size()) * step > room:
+		about_ = []
+	if lines.size() * step > room:
+		n = S.LOW
+		step = 19.0
+		lines = S.lines_of(said[0], wide_, n)
+		if lines.size() * step > room:
+			step = 17.0
+	for l in about_:
+		S.text(ci, Vector2(pr.position.x + 20.0, y), l, S.DIM, n)
+		y += step
+	for l in lines:
+		if y + 7.0 * n > pr.end.y - 6.0:
+			break
+		S.text(ci, Vector2(pr.position.x + 20.0, y), l, S.TEXT if said[1] else S.FAINT, n)
+		y += step
+	return out
 
 
 static func lex(t, ci: CanvasItem) -> void:
@@ -561,9 +619,9 @@ static func lex(t, ci: CanvasItem) -> void:
 		if kept > 0:
 			S.text(ci, Vector2(r.end.x - 5.0, r.end.y - 28.0 + d), str(kept), Color.WHITE, S.LINE, "r", true)
 	var pr: Rect2 = L["page"]
-	S.panel(ci, pr)
 	var open: String = L["open"]
 	if open == "":
+		S.panel(ci, pr)
 		var y := pr.position.y + 24.0
 		for l in S.wrap("No word of this page found yet." if not (L["found"] as Array).is_empty() else "No word found yet. The first lies in a satchel, half way through the first floor.", pr.size.x - 40.0):
 			S.text(ci, Vector2(pr.position.x + 20.0, y), l, S.DIM)
@@ -572,33 +630,7 @@ static func lex(t, ci: CanvasItem) -> void:
 	if _lex_of != open:
 		_lex_of = open
 		lex_side = "front"
-		lex_scroll = 0.0
-	var wc: Color = loot.word_color(open)
-	S.stone(ci, pr.position + Vector2(46, 44), open, t._word_pics(), loot.sheet, 60.0, Color.WHITE, Words.is_meld(open) or Words.is_rank(open))
-	var name_ := str(Words.word(open)["name"]).to_upper()
-	S.text(ci, pr.position + Vector2(88, 16), name_, wc, S.fit(name_, pr.size.x - 130.0, [S.HEAD, 4, S.LINE]))
-	var grows := str(t.H["words"].get(open, {}).get("grows", ""))
-	if grows != "":
-		S.text(ci, pr.position + Vector2(88, 58), grows.to_upper(), S.DIM, S.LOW)
-	for q in L["sides"]:
-		S.button(ci, dots(q[0]), q[2], lex_side == q[1], "slate", (q[0] as Rect2).has_point(ptr))
-	var y := pr.position.y + 82.0 + S.THUMB + 4.0
-	var said := _lex_text(t, open, lex_side)
-	var n := S.LINE
-	var step := 26.0
-	var lines: Array = S.lines_of(str(Words.word(open)["about"]), pr.size.x - 40.0, n).map(func(l): return [l, S.DIM])
-	lines.append_array(S.lines_of(said[0], pr.size.x - 40.0, n).map(func(l): return [l, S.TEXT if said[1] else S.FAINT]))
-	if lines.size() * step > pr.end.y - 10.0 - y:
-		lines = S.lines_of(said[0], pr.size.x - 40.0, n).map(func(l): return [l, S.TEXT if said[1] else S.FAINT])
-	if lines.size() * step > pr.end.y - 10.0 - y:
-		n = S.LOW
-		step = 19.0
-		lines = S.lines_of(said[0], pr.size.x - 40.0, n).map(func(l): return [l, S.TEXT if said[1] else S.FAINT])
-	for l in lines:
-		if y + 7.0 * n > pr.end.y - 6.0:
-			break
-		S.text(ci, Vector2(pr.position.x + 20.0, y), l[0], l[1], n)
-		y += step
+	word_panel(ci, loot, t._word_pics(), str(t.H["words"].get(open, {}).get("grows", "")), pr, open, lex_side, ptr * 2.0)
 
 
 static func lex_press(t, p: Vector2) -> bool:
@@ -608,3 +640,168 @@ static func lex_press(t, p: Vector2) -> bool:
 			lex_side = q[1]
 			return true
 	return false
+
+
+# --- the test page (test_page_panel.gd) and the boss door's list (boss_list.gd) ---
+
+static func _room_of(p) -> Array:
+	S.fit_to(p.size.y)
+	var ins: Dictionary = p.main.safe_insets()
+	return [maxf(SIDE, float(ins["l"]) * 2.0 + 10.0), p.size.x - maxf(SIDE, float(ins["r"]) * 2.0 + 10.0), p.size.y - maxf(10.0, float(ins["b"]) * 2.0)]
+
+
+static func sideways(p) -> bool:
+	return S.ON and p.size.x >= 900.0 and p.size.x > p.size.y
+
+
+static func test_lay(p) -> Dictionary:
+	var e := _room_of(p)
+	var x0: float = e[0]
+	var x1: float = e[1]
+	var foot: float = e[2] - S.THUMB
+	var y0 := 92.0
+	var said: Array = S.wrap(p.say, x1 - x0) if p.say != "" else []
+	var view := Rect2(x0, y0, x1 - x0, foot - 10.0 - y0 - said.size() * 26.0)
+	var out := {"panel": gp(Rect2(0, 0, p.size.x, p.size.y)), "title_y": 0.0, "say_y": view.end.y + 8.0, "said": said, "buttons": [], "over": 0.0, "list": gp(view)}
+	var put := func(what: String, r: Rect2, more := {}) -> void:
+		var b := {"do": what, "r": gp(r)}
+		b.merge(more)
+		out["buttons"].append(b)
+	var wide_ := view.size.x - 16.0
+	if p.heroes:
+		var ids: Array = p._real.keys()
+		var bw := floorf((wide_ - 8.0) / 2.0)
+		for i in ids.size():
+			put.call("bring", Rect2(x0 + (i % 2) * (bw + 8.0), y0 + (i / 2) * (S.THUMB + 6.0) - p.scroll * 2.0, bw, S.THUMB), {"id": ids[i]})
+		out["over"] = maxf(0.0, ceilf(ids.size() / 2.0) * (S.THUMB + 6.0) - 6.0 - view.size.y) / 2.0
+	else:
+		var list: Array = p.TestPage.rows()
+		var rh := S.THUMB + 10.0
+		for i in list.size():
+			put.call("row", Rect2(x0, y0 + i * rh - p.scroll * 2.0, wide_, rh - 6.0), {"id": list[i][0], "row": list[i]})
+		out["over"] = maxf(0.0, list.size() * rh - 6.0 - view.size.y) / 2.0
+	var names := ["BACK"] if p.heroes else ["BACK", "BRING A HERO", "FIGHT A BOSS", "START WITH THESE"]
+	var does := ["back"] if p.heroes else ["back", "heroes", "bosses", "start"]
+	var row := S.row_of(names, x0, x1 if not p.heroes else x0 + 170.0, foot, S.THUMB, 8.0)
+	for i in names.size():
+		put.call(does[i], row[i][0], {"label": names[i], "n": row[i][1]})
+	return out
+
+
+static func test_back(p) -> void:
+	var L: Dictionary = p.layout()
+	p.draw_set_transform(Vector2.ZERO)
+	p.draw_rect(Rect2(Vector2.ZERO, p.size), S.DEEP)
+	var e := _room_of(p)
+	S.text(p, Vector2(e[0], 14.0), "BRING A HERO OVER" if p.heroes else "TRY THE NEW THINGS", S.CYAN, S.HEAD)
+	var under := "A copy goes into the test game. The real hero stays as he is." if p.heroes else "With anything on, you play with test heroes. Yours are safe."
+	S.text(p, Vector2(e[0], 60.0), under, S.DIM, S.fit(under, e[1] - e[0], [S.LINE, S.LOW]))
+	for b in L["buttons"]:
+		if not b["do"] in ["row", "bring"]:
+			S.button(p, dots(b["r"]), b["label"], false, "pink" if b["do"] == "start" else "slate", false, b["n"])
+	var y: float = L["say_y"]
+	for l in L["said"]:
+		S.text(p, Vector2(e[0], y), l, S.GOLD)
+		y += 26.0
+
+
+static func test_list(p) -> void:
+	var L: Dictionary = p.layout()
+	var v := dots(L["list"])
+	var g: Control = p._list
+	g.position = v.position
+	g.size = v.size
+	g.draw_set_transform(-v.position)
+	var n := S.LINE
+	for b in L["buttons"]:
+		if b["do"] == "row" and S.width(str(b["row"][2])) > dots(b["r"]).size.x - 150.0:
+			n = S.LOW
+	for b in L["buttons"]:
+		var r := dots(b["r"])
+		if not v.intersects(r):
+			continue
+		if b["do"] == "row":
+			var on: bool = p.rows.has(b["id"])
+			var d := S.slab(g, r, on)
+			S.text(g, r.position + Vector2(16, 12.0 + d), str(b["row"][1]), S.CYAN if on else S.TEXT)
+			S.text(g, r.position + Vector2(16, 40.0 + d), str(b["row"][2]), S.TEXT if on else S.DIM, n)
+			S.text(g, Vector2(r.end.x - 22.0, r.get_center().y - 13.0 + d), "ON" if on else "OFF", S.CYAN if on else S.FAINT, S.LINE, "r")
+		elif b["do"] == "bring":
+			var d := S.slab(g, r)
+			S.text(g, r.position + Vector2(16, 9.0 + d), p._name(b["id"]).trim_prefix("Your ").to_upper(), S.TEXT)
+			S.text(g, r.position + Vector2(16, 36.0 + d), "LEVEL %d" % int(p._real[b["id"]].get("level", 1)), S.DIM, S.LOW)
+			S.text(g, Vector2(r.end.x - 18.0, r.get_center().y - 13.0 + d), "COPY", S.CYAN, S.LINE, "r")
+	if float(L["over"]) > 0.0:
+		var over := float(L["over"]) * 2.0
+		var h := maxf(36.0, v.size.y * v.size.y / (v.size.y + over))
+		g.draw_rect(Rect2(v.end.x - 8.0, v.position.y, 8, v.size.y), S.INK)
+		S.cut(g, Rect2(v.end.x - 8.0, v.position.y + (v.size.y - h) * p.scroll * 2.0 / over, 8, h), S.LIT, 2.0)
+
+
+static func bosses_lay(p) -> Dictionary:
+	var e := _room_of(p)
+	var x0: float = e[0]
+	var x1: float = e[1]
+	var Door = p.Door
+	var who: Array = Door.heroes()
+	var out := {"panel": gp(Rect2(0, 0, p.size.x, p.size.y)), "heads": [], "buttons": [], "heroes": []}
+	# (who fights: two rows of them where one will not hold their names)
+	var names: Array = who.map(func(c): return str(preload("res://scripts/inventory.gd").CLASS_NAME.get(c, c)).to_upper())
+	var per := who.size() if who.size() <= 6 else ceili(who.size() / 2.0)
+	var y := 78.0
+	var hh := 40.0 if who.size() > 6 else 50.0
+	for k in range(0, who.size(), per):
+		var row := S.row_of(names.slice(k, k + per), x0, x1, y, hh)
+		for i in row.size():
+			out["heroes"].append({"cls": who[k + i], "name": names[k + i], "r": gp(row[i][0]), "n": row[i][1]})
+		y += hh + 3.0
+	y += 8.0
+	var foot: float = e[2] - S.THUMB
+	var hw := minf(230.0, (x1 - x0) * 0.18)
+	var bh := minf(S.THUMB + 10.0, floorf((foot - 8.0 - y) / Door.ROWS.size()) - 4.0)
+	for r in Door.ROWS:
+		out["heads"].append([r[0], Vector2(x0, y), hw - 12.0, bh])
+		var bw := minf(190.0, floorf((x1 - x0 - hw + 5.0) / (r[1] as Array).size()))
+		for i in (r[1] as Array).size():
+			var b: Array = r[1][i]
+			out["buttons"].append({"kind": b[0], "name": b[2], "sub": "SIDE BOSS" if Door.SIDE.has(b[0]) else "FLOOR %d" % int(b[1]), "r": gp(Rect2(x0 + hw + i * bw, y, bw - 5.0, bh)), "finale": false, "tuned": Door.waiting_tuned(str(b[0]))})
+		y += bh + 4.0
+	out["back"] = gp(Rect2(x0, foot, 160.0, S.THUMB))
+	var F: Array = Door.FINALE
+	out["buttons"].append({"kind": F[0], "name": F[2], "sub": "", "r": gp(Rect2(x1 - 470.0, foot, 470.0, S.THUMB)), "finale": true, "tuned": Door.waiting_tuned(str(F[0]))})
+	return out
+
+
+static func bosses(p) -> void:
+	var L: Dictionary = p.layout()
+	p.draw_set_transform(Vector2.ZERO)
+	p.draw_rect(Rect2(Vector2.ZERO, p.size), S.DEEP)
+	var e := _room_of(p)
+	var w := S.text(p, Vector2(e[0], 14.0), "BOSS DOOR", S.CYAN, S.HEAD)
+	var under := "Pick a hero, then a boss. Win or fall, you come back here. Nothing is saved."
+	var ls := S.wrap(under, e[1] - e[0] - w - 26.0, S.LINE)
+	for i in mini(2, ls.size()):
+		S.text(p, Vector2(e[0] + w + 26.0, (27.0 if ls.size() == 1 else 14.0) + i * 26.0), ls[i], S.DIM)
+	var ptr: Vector2 = p._pointer()
+	for b in L["heroes"]:
+		S.button(p, dots(b["r"]), b["name"], b["cls"] == p.cls, "slate", (b["r"] as Rect2).has_point(ptr), b["n"])
+	for h in L["heads"]:
+		var hl := S.wrap(h[0], h[2])
+		for i in hl.size():
+			S.text(p, h[1] + Vector2(0, h[3] / 2.0 - 13.0 * hl.size() + 26.0 * i), hl[i], S.DIM)
+	for b in L["buttons"]:
+		var r := dots(b["r"])
+		if b["finale"]:
+			S.button(p, r, str(b["name"]).to_upper(), false, "pink", (b["r"] as Rect2).has_point(ptr))
+			continue
+		var d := S.slab(p, r, false, "slate", (b["r"] as Rect2).has_point(ptr))
+		var nm := str(b["name"]).to_upper().trim_prefix("THE ").replace(" AND THE ", " AND ")
+		var n := S.fit(nm, r.size.x - 10.0, [S.LINE, S.LOW])
+		var nl := S.wrap(nm, r.size.x - 8.0, n)
+		var tall := nl.size() * (7.0 * n + 4.0) + 14.0
+		var y := r.get_center().y - tall / 2.0 + d
+		for l in nl:
+			S.text(p, Vector2(r.get_center().x, y), l, S.TEXT, n, "c")
+			y += 7.0 * n + 4.0
+		S.text(p, Vector2(r.get_center().x, y), "TUNED" if b["tuned"] else b["sub"], S.CYAN if b["tuned"] else S.DIM, S.LOW, "c")
+	S.button(p, dots(L["back"]), "BACK", false, "slate", (L["back"] as Rect2).has_point(ptr))

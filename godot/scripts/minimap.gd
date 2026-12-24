@@ -246,6 +246,9 @@ func _input(e: InputEvent) -> void:
 		return
 	if main == null or main.hero == null or (inv != null and inv.visible):
 		return
+	# (MENUS_ANEW: the start screen's own buttons stand where the small map and the pause button lie under it)
+	if Slate.ON and main.get("_title") != null:
+		return
 	if main.get("_revive") != null and main._revive.up():
 		return
 	var p: Vector2 = (e.position - position) / 2.0

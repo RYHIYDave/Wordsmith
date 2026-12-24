@@ -89,16 +89,16 @@ func draw() -> void:
 	var notice_y: float = foot + (22.0 if bells_up else 0.0) if W >= 380.0 else H.NARROW_TOP + (22.0 if bells_up else 0.0)
 	H._notice_end = 0.0
 	if toast_up:
-		H._toast(loot.toast["word"], loot.toast["t"], notice_y, loot.toast["big"], W)
+		H._notice_end = _toast(str(loot.toast["word"]), float(loot.toast["t"]), notice_y, bool(loot.toast["big"]))
 	elif main != null and not main.move_toast.is_empty() and not held and not card_up:
-		H._notice_end = H._move_toast(int(main.move_toast["skill"]), float(main.move_toast["t"]), notice_y, W)
+		H._notice_end = _move_toast(int(main.move_toast["skill"]), float(main.move_toast["t"]), notice_y)
 	elif Words.SLOT_MOMENT_LOOK and H._slot_on() and not held and not card_up:
-		H._notice_end = H._slot_toast(float(main.slot_toast["t"]), notice_y, W)
+		H._notice_end = _slot_toast(float(main.slot_toast["t"]), notice_y)
 	elif not card_up and not boss_up and not held and H.lesson_due():
 		H._lesson_step(H.get_process_delta_time())
-		H._notice_end = H._lesson_card(notice_y, W)
+		H._notice_end = _lesson(notice_y)
 	elif not b.is_empty() and not boss_up and not bells_up and not (H.TALK_CLEAR and main != null and main._speech != null and not main._speech.talk_line.is_empty()):
-		H._banner(b, W)
+		_banner(b)
 	_dots()
 	# ---- the quests, then what has just happened ----
 	if main != null and main.quest_talk_on() and H.card.is_empty() and H.floor_card.is_empty():
@@ -112,7 +112,7 @@ func draw() -> void:
 	if not H.card.is_empty():
 		H._boss_card(W, Ht)
 	elif not H.floor_card.is_empty():
-		H._floor_card(W, Ht)
+		_floor_card()
 
 
 # --- top left ---
@@ -590,3 +590,185 @@ func _talk() -> void:
 	for i in lines.size():
 		S.text(H._ci, r.position + Vector2(22, 22 + i * 29), lines[i])
 	S.text(H._ci, r.end - Vector2(20, 36), "TAP TO GO ON" if H._touching() and not H._pad() else "E: ON", S.PINK_HI, S.LINE, "r")
+
+
+# --- the notices at the top: a word found, a new move, a new place for a word, how to play, what to do now ---
+
+## A panel that drops in under the top's middle: `head` small over it, `big` large beside a picture, `lines` under it. `pic(mid, alpha)` draws the
+## picture, `pw` wide. Returns its foot, game pixels.
+func _notice(head: String, big: String, lines: Array, hue: Color, age: float, last: float, top: float, pw := 0.0, pic := Callable()) -> float:
+	_dots()
+	var ci: CanvasItem = H._ci
+	var a := maxf(0.0, 1.0 - (age - last) / 0.5) if age > last else 1.0
+	var room := minf(H.size.x - 80.0, 640.0)
+	var n := S.fit(big, room - pw - 60.0, [S.HEAD, 4, S.LINE]) if big != "" else S.LINE
+	var said: Array = []
+	for l in lines:
+		said.append_array(S.wrap_even(l, room - 40.0))
+	var bw := S.width(big, n) + (pw + 16.0 if pw > 0.0 else 0.0)
+	var w := maxf(bw, S.width(head, S.LINE))
+	for l in said:
+		w = maxf(w, S.width(l))
+	w += 44.0
+	var row := maxf(7.0 * n, 48.0 if pw > 0.0 else 0.0) if big != "" else 0.0
+	var h := 14.0 + 21.0 + 10.0 + (row + 12.0 if big != "" else 0.0) + said.size() * 26.0 + 8.0
+	# (a tablet is narrower: under what stands in its corners)
+	var y := maxf(6.0 if H.size.x > 1100.0 else 110.0, top * 2.0) - roundf((1.0 - minf(1.0, age / 0.18)) * 20.0)
+	var x := roundf((H.size.x - w) / 2.0)
+	S.cut(ci, Rect2(x, y, w, h), Color(Color.WHITE if age < 0.1 else hue, 0.95 * a), 10.0)
+	S.cut(ci, Rect2(x + 2, y + 2, w - 4, h - 4), Color(S.NIGHT, 0.95 * a), 9.0)
+	var mid := roundf(H.size.x / 2.0)
+	S.text(ci, Vector2(mid, y + 14.0), head, Color(S.CYAN, a), S.LINE, "c")
+	var ty := y + 45.0
+	if big != "":
+		var bx := mid - bw / 2.0
+		if pw > 0.0:
+			pic.call(Vector2(bx + pw / 2.0, ty + row / 2.0), a)
+			bx += pw + 16.0
+		var lit := age < 0.6 and int(floorf(age * 12.0)) % 2 == 0
+		S.text(ci, Vector2(bx, ty + (row - 7.0 * n) / 2.0), big, Color(Color.WHITE if lit else hue, a), n)
+		ty += row + 12.0
+	for l in said:
+		S.text(ci, Vector2(mid, ty), l, Color(S.TEXT, a), S.LINE, "c")
+		ty += 26.0
+	_game()
+	return (y + h) / 2.0
+
+
+func _toast(word: String, age: float, top: float, big: bool) -> float:
+	var c := Color(H._data["word_color"][word])
+	return _notice("WORD FOUND", str(H._data["words"][word]["name"]).to_upper(), ["A power word. Words change your attacks."] if big else [], c, age, 3.0 if big else 2.3, top, 48.0,
+		func(mid: Vector2, a: float): S.stone(H._ci, mid, word, H._data["pics"], H._tex, 48.0, Color(1, 1, 1, a), Words.is_meld(word) or Words.is_rank(word)))
+
+
+func _move_toast(skill: int, age: float, top: float) -> float:
+	var sk: Dictionary = Words.skill(H.hero.own_move_id(skill))
+	var name: String = str(sk["name"]).to_upper()
+	var key: String = H.main.guide.press_name(skill)
+	var icon := str(sk.get("icon", ""))
+	return _notice("NEW MOVE", name, ["%s to %s" % [key, str(sk.get("verb", name))]], S.CYAN, age, 2.8, top, 60.0, func(mid: Vector2, a: float):
+		if a > 0.3:
+			ability(H._ci, icon, mid, H._data["pics"], H._tex, true))
+
+
+func _slot_toast(age: float, top: float) -> float:
+	var st: Dictionary = H.main.slot_toast
+	var front: bool = str(st["side"]) == "front"
+	var n: int = maxi(1, int(st["n"]))
+	return _notice("NEW WORD SLOT", "IN FRONT" if front else "BEHIND", ["Set %s %s each attack." % ["a word" if n <= 1 else "two words", "in front of" if front else "behind"]],
+		S.CYAN, age, 2.8, top, 58.0 * n, func(mid: Vector2, a: float):
+			for i in n:
+				var r := Rect2(mid + Vector2((i - n / 2.0) * 58.0 + 3.0, -26.0), Vector2(52, 52))
+				S.slot(H._ci, r, Color(S.CYAN, a), Color(S.SUNK, a))
+				S.plus(H._ci, r.get_center(), Color(S.CYAN, a)))
+
+
+func _lesson(top: float) -> float:
+	var name: String = H.Aimed.says(H.hero, "name")
+	var lines: Array = ["Swipe to roll.", "Swipe and keep your thumb down for %s." % name]
+	if H._pad():
+		lines = ["Press A to roll.", "Hold A for %s. The right stick aims." % name]
+	elif not H._touching():
+		lines = ["Press SPACE to roll.", "Hold SPACE for %s. The mouse aims." % name]
+	elif H.main._touch.mode == "one":
+		lines[1] = "Swipe, then tap at once, for %s." % name
+	return _notice("HOW TO PLAY", "", lines, S.CYAN, maxf(0.1, H.lesson_t), H.LESSON_FOR - 0.5, top)
+
+
+## What to do now (guide.gd): one line large, or a line for each thing with a box to tick.
+func _banner(b: Dictionary) -> void:
+	_dots()
+	var ci: CanvasItem = H._ci
+	var many: bool = b.has("lines")
+	var key: String = "fight:" + ",".join(b["lines"].map(func(l): return str(l["id"]))) if many else str(b["text"])
+	if key != H._banner_key:
+		H._banner_key = key
+		H._banner_at = H._t
+	var age: float = H._t - H._banner_at
+	var cap: String = b["caption"]
+	var cap_c := S.PINK_HI if cap == "WORDSMITHING" else S.CYAN
+	# (between the corners: what stands at the left, and the map)
+	var room: float = minf(620.0, H.size.x - 2.0 * maxf(330.0, H.size.x - right() + 210.0)) if H.size.x > 1100.0 else H.size.x - 440.0
+	room = maxf(room, 340.0)
+	var fresh := age < 0.55 and int(floorf(age * 10.0)) % 2 == 0
+	var rows: Array = []  # [height, width, what draws it at (mid, y)]
+	if many:
+		for l in b["lines"]:
+			var id := "%s:%s" % [l["id"], l["how"]]
+			if l["done"] and not H._ticked.has(id):
+				H._ticked[id] = H._t
+			if not l["done"]:
+				H._ticked.erase(id)
+			var done: bool = l["done"]
+			var parts: Array = [[str(l["how"]), S.CYAN if not done else Color("#8fe07a")], [str(l["what"]), S.TEXT if not done else Color("#8fe07a")]]
+			var n := S.LINE if S.pieces(null, Vector2.ZERO, parts, S.LINE) <= room - 34.0 else S.LOW
+			var w := S.pieces(null, Vector2.ZERO, parts, n) + 30.0
+			rows.append([28.0, w, func(mid: float, y: float):
+				var r := Rect2(mid - w / 2.0, y, 20, 20)
+				S.slot(ci, r, Color("#8fe07a") if done else S.LIT2)
+				if done:
+					ci.draw_rect(r.grow(-6.0), Color("#8fe07a"))
+				S.pieces(ci, Vector2(mid - w / 2.0 + 30.0, y + (21.0 - 7.0 * n) / 2.0), parts, n)])
+	else:
+		var n := S.LINE
+		var parts := S.wrap_even(str(b["text"]), room, 4)
+		if parts.size() == 1:
+			n = 4
+		else:
+			parts = S.wrap_even(str(b["text"]), room, S.LINE)
+		for p in parts:
+			rows.append([7.0 * n + 6.0, S.width(p, n), func(mid: float, y: float): S.text(ci, Vector2(mid, y), p, Color.WHITE if fresh else S.CYAN, n, "c")])
+	for p in (S.wrap_even(str(b.get("sub", "")), room) if str(b.get("sub", "")) != "" else []):
+		rows.append([26.0, S.width(p), func(mid: float, y: float): S.text(ci, Vector2(mid, y), p, S.TEXT, S.LINE, "c")])
+	var w := S.width(cap, S.LINE) if cap != "" else 0.0
+	var h := 12.0 + (27.0 if cap != "" else 0.0) + 8.0
+	for r in rows:
+		h += r[0]
+		w = maxf(w, r[1])
+	w += 40.0
+	var mid := roundf(H.size.x / 2.0)
+	var y := (8.0 if H.size.x > 1100.0 else 110.0) - roundf((1.0 - minf(1.0, age / 0.16)) * 12.0)
+	var box := Rect2(mid - w / 2.0, y, w, h)
+	S.cut(ci, box, Color(cap_c if age < 0.55 else S.EDGE, 0.95), 10.0)
+	S.cut(ci, box.grow(-2.0), Color(S.NIGHT, 0.92), 9.0)
+	var ty := y + 13.0
+	if cap != "":
+		S.text(ci, Vector2(mid, ty), cap, cap_c, S.LINE, "c")
+		ty += 27.0
+	for r in rows:
+		r[2].call(mid, ty)
+		ty += r[0]
+	H._notice_end = box.end.y / 2.0
+	if str(b.get("skip", "")) != "":
+		var sr := Rect2(box.end.x - 110.0, box.end.y + 4.0, 110.0, S.THUMB - 6.0)
+		S.button(ci, sr, "SKIP")
+		H._skip_button = _gp(sr)
+		H._skip_what = str(b["skip"])
+		H._notice_end = sr.end.y / 2.0
+	_game()
+
+
+## THE FLOOR'S NAME ACROSS THE SCREEN, as he comes in, its level and what is warned of under it.
+func _floor_card() -> void:
+	var fc: Dictionary = H.floor_card
+	var t: float = fc["t"]
+	var secs: float = fc["secs"]
+	var a := clampf(t / 0.5, 0.0, 1.0) if t < secs - 0.8 else clampf((secs - t) / 0.8, 0.0, 1.0)
+	if a <= 0.0:
+		return
+	_dots()
+	var ci: CanvasItem = H._ci
+	var mid := roundf(H.size.x / 2.0)
+	var name := str(fc["name"]).to_upper()
+	var n := S.fit(name, H.size.x - 480.0, [S.BIG, S.HEAD, 4, S.LINE])
+	var y := roundf(H.size.y * 0.2) + roundf((1.0 - (1.0 - pow(1.0 - clampf(t / 0.5, 0.0, 1.0), 2.0))) * 8.0)
+	S.text(ci, Vector2(mid, y), name, Color("#ece8ff", a), n, "c", true)
+	y += 7.0 * n + 14.0
+	for q in [[str(fc["level"]).to_upper(), S.DIM], [str(fc.get("hero", "")).to_upper(), S.DIM], [str(fc.get("warn", "")).to_upper(), S.BAD]]:
+		if q[0] == "":
+			continue
+		var w := S.width(q[0]) + 28.0
+		S.cut(ci, Rect2(mid - w / 2.0, y - 7.0, w, 34), Color(S.INK, 0.72 * a), 5.0)
+		S.text(ci, Vector2(mid, y), q[0], Color(q[1], a), S.LINE, "c")
+		y += 36.0
+	_game()

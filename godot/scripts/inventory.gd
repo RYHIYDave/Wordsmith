@@ -54,6 +54,16 @@ const RuneBag := preload("res://scripts/rune_bag.gd")
 const Slate := preload("res://scripts/slate.gd")
 var _nu = null  # inventory_anew.gd
 var _sl := false
+## (and the town's halves: services_anew.gd)
+var _svn = null
+
+
+func _sv():
+	if _svn == null:
+		_svn = preload("res://scripts/services_anew.gd").new(self, _nu)
+	return _svn
+
+
 var _sl_n := 3
 ## (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR: which of a move's numbers grow with which attribute)
 const AttrTint := preload("res://scripts/attr_tint.gd")
@@ -712,6 +722,10 @@ func _target_at(at: Vector2) -> Dictionary:
 ## unasked into the next piece pressed.)
 func _press(action: String, arg) -> void:
 	match action:
+		"anew_side":
+			_sv().side = str(arg)
+		"nothing":
+			pass
 		"change":
 			hero.change_move(int(arg))
 		"tab":
@@ -868,6 +882,10 @@ func _press(action: String, arg) -> void:
 			_altar_press(action, arg)
 		"gate_put", "gate_take", "gate_enter", "gate_delve", "gate_help", "gate_help_done", "gate_help_next":
 			_gate_press(action, arg)
+		# (THE STRANGER'S CARDS: the tab, a hand and HAND IN were never passed on to _svc_press, so nothing on that page could be pressed; with
+		# MENUS_ANEW on they are; off, the game as it was)
+		"gm_tab", "cd_hand", "cd_in" when Slate.ON:
+			_svc_press(action, arg)
 		"ws_tab", "ws_hollow", "ws_meld", "ws_to_meld", "ws_cell", "ws_buy", "ws_sell":
 			_ws_press(action, arg)
 		"gm_kind", "gm_throw", "st_take", "lx_tab", "lx_word", "lx_kept", "lx_take", "lx_keep", "svc_swap":
@@ -3231,6 +3249,9 @@ var _lex_panel := Rect2()
 
 
 func _shelf() -> void:
+	if Slate.ON:
+		_sv().shelf()
+		return
 	var W := _hw()
 	var body_y := _side_frame(str(SHOP_NAME.get(shop, shop)).to_upper())
 	var cols := clampi(floori((W / K - 2.0 * SIDE_M + 2.0) / (PITCH / K)), 1, 10)
@@ -3621,6 +3642,9 @@ func _altar_press(action: String, arg) -> void:
 
 
 func _altar_side(blink: bool) -> void:
+	if Slate.ON:
+		_sv().altar(blink)
+		return
 	var x0 := _hw() + 12.0
 	var w := _hw() - 24.0
 	draw_rect(Rect2(x0 - 12, 0, w + 24, _vh()), PANEL)
@@ -4073,6 +4097,12 @@ func _ws_side(blink: bool) -> void:
 	var x0: float = L["x0"]
 	var w: float = L["w"]
 	var stone: bool = RUNE_BAG.on and wsmith == "meld"
+	if Slate.ON and (stone or wsmith == "trade"):
+		if stone:
+			_ms.draw(_hw(), _hw(), _vh(), _hits)
+		else:
+			_sv().trade()
+		return
 	if stone:
 		# (THE MELDING STONE: the whole half; his name and the trade's tab over it)
 		_ms.draw(x0 - 12.0, w + 24.0, _vh(), _hits)
@@ -4251,6 +4281,8 @@ func _ws_quick(id) -> void:
 
 ## Where his shelf, BUY BACK and its cells lie.
 func _ws_trade_layout(x0: float, w: float) -> Dictionary:
+	if Slate.ON:
+		return _sv().trade_layout()
 	var shelf_y := 50.0
 	var sold_cap := shelf_y + CELL + 10.0
 	var sold_y := sold_cap + 16.0
@@ -4536,6 +4568,19 @@ func _svc_press(action: String, arg) -> void:
 
 
 func _svc_side(blink: bool) -> void:
+	if Slate.ON:
+		match svc:
+			"stranger":
+				_sv().stranger(blink)
+			"stash":
+				_sv().stash()
+			"lexicon":
+				_sv().lexicon(blink)
+			"gate":
+				_sv().gate(blink)
+			"record":
+				_sv().record(_rec_order().map(func(c): return [c, main.delve_best_by.get(c, {"depth": 0, "endless": 0})]))
+		return
 	var x0 := _hw() + 12.0
 	var w := _hw() - 24.0
 	draw_rect(Rect2(x0 - 12, 0, w + 24, _vh()), PANEL)
@@ -4682,6 +4727,18 @@ func _gate_press(action: String, arg) -> void:
 ## THE RIM'S GATE EXPLAINED (his words, 26 Nov 2026: “the first time you use the door, I’d like it to explain the delve and the door
 ## mechanics.  Or have a “speak to the wordsmith” to explain what’s going on”): the wordsmith's word on what the gate does, over its
 ## page the first time it opens (main.gd gate_taught) and on its ?; GOT IT to the page.
+func gate_says() -> Array:
+	var says: Array = [
+		"\"Past this gate the shaft goes on down. No two descents are alike, and the worst thing in each waits at the end.\"",
+		"\"The gate takes words. Burn up to three you can spare, and they are gone for good. Everything that lives below will carry them. That makes the fighting harder and what you bring home richer. A word burned here turns up more often down there.\"",
+		"\"Some words are for the gate alone. Chains, Siege, Toll and Crown change the place itself.\"",
+	]
+	if main.delve_on():
+		says.append("\"You can delve deeper, too, and there is no coming back up from that. The deeper you go, the stronger the things that live there, and the richer what they guard. Stay at a depth as long as you like.\"")
+		says.append("\"The record stone remembers how deep each of you has gone.\"")
+	return says
+
+
 func _gate_help(blink: bool, x0: float, w: float) -> void:
 	_text(Vector2(x0, 22), "THE GATE", 16, PICK)
 	var y := 44.0
@@ -4691,14 +4748,7 @@ func _gate_help(blink: bool, x0: float, w: float) -> void:
 	if GATE_HELP_PLAIN:
 		y += 10.0
 	# (the wordsmith is a man of the game's world: his words, not the game's rules; the owner's yes of 19 Dec 2026)
-	var says: Array = [
-		"\"Past this gate the shaft goes on down. No two descents are alike, and the worst thing in each waits at the end.\"",
-		"\"The gate takes words. Burn up to three you can spare, and they are gone for good. Everything that lives below will carry them. That makes the fighting harder and what you bring home richer. A word burned here turns up more often down there.\"",
-		"\"Some words are for the gate alone. Chains, Siege, Toll and Crown change the place itself.\"",
-	]
-	if main.delve_on():
-		says.append("\"You can delve deeper, too, and there is no coming back up from that. The deeper you go, the stronger the things that live there, and the richer what they guard. Stay at a depth as long as you like.\"")
-		says.append("\"The record stone remembers how deep each of you has gone.\"")
+	var says := gate_says()
 	if GATE_HELP_PLAIN:
 		_gate_help_pages(says, blink, x0, w, y)
 		return
@@ -4790,13 +4840,8 @@ func _gate_depth(blink: bool, x0: float, w: float, y: float) -> float:
 const REC_CLASSES := ["warrior", "mage", "ranger", "warlock", "tinkerer", "brawler"]
 
 
-func _rec_side(x0: float, w: float) -> void:
-	_text(Vector2(x0, 22), "THE RECORD STONE", 16, PICK)
-	var y := 42.0
-	for l in _wrap("Your deepest with each hero, and the last endless level cleared there.", w, 10):
-		_text(Vector2(x0, y), l, 10, TEXT)
-		y += 13.0
-	y += 12.0
+## (the deepest first)
+func _rec_order() -> Array:
 	var by: Dictionary = main.delve_best_by
 	var order: Array = REC_CLASSES.duplicate()
 	# (THE DEMON, heroes/demon.gd, in the Warlock's place as on the hero cards; under him, where a Warlock has cut a notch)
@@ -4817,6 +4862,18 @@ func _rec_side(x0: float, w: float) -> void:
 		if int(ra["endless"]) != int(rb["endless"]):
 			return int(ra["endless"]) > int(rb["endless"])
 		return was.find(a) < was.find(b))
+	return order
+
+
+func _rec_side(x0: float, w: float) -> void:
+	_text(Vector2(x0, 22), "THE RECORD STONE", 16, PICK)
+	var y := 42.0
+	for l in _wrap("Your deepest with each hero, and the last endless level cleared there.", w, 10):
+		_text(Vector2(x0, y), l, 10, TEXT)
+		y += 13.0
+	y += 12.0
+	var by: Dictionary = main.delve_best_by
+	var order := _rec_order()
 	var cx := [x0 + 8.0, x0 + 40.0, x0 + w * 0.56, x0 + w * 0.78]
 	_text(Vector2(cx[1], y), "HERO", 9, DIM)
 	_text(Vector2(cx[2], y), "DEPTH", 9, DIM)

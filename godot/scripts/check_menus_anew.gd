@@ -196,6 +196,14 @@ func run(main, hero, d: String) -> void:
 		await _panels()
 	if part in ["title", "all"]:
 		await _title()
+	if part in ["town1", "all"]:
+		await _town1()
+	if part in ["town2", "all"]:
+		await _town2()
+	if part in ["test", "all"]:
+		await _test_pages()
+	if part in ["notices", "all"]:
+		await _notices()
 	if part in ["heroes", "all"]:
 		await _heroes()
 	print("MENUSANEW: %d checks, WRONG: %s" % [n, str(bad)])
@@ -634,3 +642,247 @@ func _title() -> void:
 	M._title_down()
 	M.get_tree().paused = false
 	await _wait(0.2)
+
+
+# --- the town's halves ---
+
+func _hit(action: String, arg = null) -> Vector2:
+	for q in inv._hits:
+		if q[1] == action and (arg == null or q[2] == arg):
+			return on(q[0])
+	return Vector2(-100, -100)
+
+
+func _edges_of(name: String) -> void:
+	_clear_of_edges(inv._hits.filter(func(q): return (q[0] as Rect2).position.x >= inv._hw()).map(func(q): return [q[1], Rect2(inv._to_screen(q[0].position) + inv.position, q[0].size)]), name)
+
+
+func _town1() -> void:
+	await M.go_to("town", "gate")
+	await _wait(0.5)
+	L.level = 20
+	L.cleared = 12
+	L.roll_shops()
+	L.gold = 5000
+	for shop in ["armourer", "mystic"]:
+		inv.open_shop(shop)
+		await _wait(0.5)
+		_edges_of(shop)
+		await _shot("s_" + shop)
+		var stock: Array = L.shops[shop]
+		var n0: int = stock.size()
+		await tap(_hit("buy", 1))
+		_line(inv._shelf_pick == ["buy", 1], "%s: his second piece tapped: read" % shop)
+		await _shot("s_%s_card" % shop)
+		L.bag.resize(mini(L.bag.size(), 20))
+		var g0: int = L.gold
+		if not inv._card_buttons.is_empty():
+			await tap(on(inv._card_buttons[0][0]))
+		_line(L.gold < g0, "BUY tapped: %d gold, then %d; %d pieces, then %d" % [g0, L.gold, n0, (L.shops[shop] as Array).size()])
+		# a piece of the bag carried over to him: sold
+		for c in inv._cells:
+			if not c["worn"] and c["item"] != null:
+				var g1: int = L.gold
+				await drag(on(c["r"]), on(Rect2(inv._hw() + 200.0, 200.0, 10, 10)))
+				_line(L.gold > g1, "a piece carried over to him: sold, %d gold then %d" % [g1, L.gold])
+				break
+		inv.toggle()
+		await _wait(0.3)
+	L.ring_lit = true
+	L.meld = "open"
+	M.quest610.dust = 40
+	L.word_stock = ["swift", "poison", "heavy"]
+	inv.open_wordsmith()
+	await _wait(0.5)
+	_edges_of("the wordsmith's trade")
+	await _shot("s_trade")
+	await tap(_hit("ws_cell", "word:1"))
+	_line(inv.ws_pick == "word:1", "his second word tapped: read")
+	await _shot("s_trade_word")
+	await tap(_hit("anew_side", "behind"))
+	_line(inv._sv().side == "behind", "BEHIND tapped")
+	var had := int(L.words.get("poison", 0))
+	await tap(_hit("ws_buy"))
+	_line(int(L.words.get("poison", 0)) == had + 1, "BUY tapped: poison %d, then %d" % [had, L.words.get("poison", 0)])
+	await tap(_hit("ws_tab"))
+	_line(inv.wsmith == "meld", "MELD tapped: the stone")
+	await _shot("s_meld")
+	_edges_of("the melding stone")
+	inv._ms_lay("fire")
+	inv._ms_lay("frost")
+	await _wait(0.5)
+	await _shot("s_meld_two")
+	await tap(_hit("ws_meld"))
+	await M.get_tree().create_timer(2.8, true).timeout
+	await _shot("s_meld_made")
+	var made: String = inv._ms.waiting()
+	_line(made != "", "MELD tapped: %s" % made)
+	await tap(_hit("ms_take"))
+	await M.get_tree().create_timer(0.8, true).timeout
+	_line(inv._ms.anim.is_empty(), "it tapped: into the bag")
+	inv.toggle()
+	await _wait(0.3)
+
+
+func _town2() -> void:
+	await M.go_to("town", "gate")
+	await _wait(0.5)
+	L.gold = 90000
+	L.bag.resize(18)
+	inv.open_service("stranger")
+	await _wait(0.4)
+	await tap(_hit("gm_kind", 2))
+	_line(inv.gm_pick == 2, "the stranger: a kind tapped")
+	await _shot("s_stranger")
+	_edges_of("the stranger")
+	var g0: int = L.gold
+	await tap(_hit("gm_throw"))
+	_line(L.gold < g0, "THROW tapped")
+	await _shot("s_stranger_got")
+	L.cards = {"princess": 2, "queen": 3}
+	await _wait(0.3)
+	await tap(_hit("gm_tab"))
+	var hs: Array = L.hands()
+	await tap(_hit("cd_hand", inv.RoyalCards.key_of(hs[0])))
+	_line(inv.cd_pick != "", "CARDS tapped, and a hand")
+	await _shot("s_cards")
+	await tap(_hit("cd_in"))
+	_line(not L.won_hand.is_empty(), "HAND IN tapped")
+	await _shot("s_cards_got")
+	inv.toggle()
+	await _wait(0.3)
+	for i in 9:
+		L.stash[i] = L.bag[i].duplicate(true)
+	inv.open_service("stash")
+	await _wait(0.4)
+	_edges_of("the stash")
+	await _shot("s_stash")
+	var b0: int = L.bag.size()
+	await tap(_hit("st_take", 0))
+	_line(L.bag.size() == b0 + 1, "a piece of the stash tapped: in the bag")
+	for w in ["power", "fire", "frost", "lightning", "poison", "swift", "heavy"]:
+		var k: Dictionary = L._know(w)
+		for q in ["found", "front", "behind", "gear", "dungeon"]:
+			k[q] = true
+	L.lexicon["frost"] = 2
+	L.lexicon["swift"] = 1
+	inv.open_service("lexicon")
+	await _wait(0.4)
+	_edges_of("the Lexicon")
+	await tap(_hit("lx_word", "frost"))
+	_line(inv.lx_sel == "frost", "the Lexicon: FROST tapped")
+	await _shot("s_lexicon")
+	await tap(_hit("lx_kept", "frost"))
+	await _shot("s_lexicon_take")
+	await tap(_hit("lx_take"))
+	_line(int(L.lexicon["frost"]) == 1, "TAKE IT OUT tapped")
+	inv.toggle()
+	await _wait(0.3)
+	var R = preload("res://scripts/check_audit_looks.gd").Holds.new()
+	inv.open_altar(0, R)
+	await _wait(0.4)
+	await _shot("s_altar_none")
+	inv._word = "fire"
+	await _wait(0.2)
+	await tap(_hit("altar_put"))
+	_line(R.st[0]["words"].size() == 1, "the altar: a word laid by a tap")
+	R.st[0]["words"].append("poison")
+	await _wait(0.2)
+	await _shot("s_altar")
+	_edges_of("the altar")
+	inv.toggle()
+	await _wait(0.3)
+	M.endless = maxi(1, int(M.endless))
+	M.gate_taught = true
+	M.plan = ["fire", "heavy"]
+	inv.open_service("gate")
+	await _wait(0.4)
+	await _shot("s_gate")
+	_edges_of("the gate")
+	await tap(_hit("gate_help"))
+	_line(inv.gate_help, "the gate's ? tapped")
+	await _shot("s_gate_help")
+	for i in 5:
+		if _hit("gate_help_next").x > 0.0:
+			await tap(_hit("gate_help_next"))
+	await tap(_hit("gate_help_done"))
+	_line(not inv.gate_help, "NEXT to the last, GOT IT")
+	inv.toggle()
+	await _wait(0.3)
+	M.delve_best_by = {"warrior": {"depth": 4, "endless": 27}, "mage": {"depth": 2, "endless": 11}, "ranger": {"depth": 1, "endless": 3}}
+	inv.open_service("record")
+	await _wait(0.4)
+	await _shot("s_record")
+	_line(true, "the record stone")
+	inv.toggle()
+	await _wait(0.2)
+
+
+## The test page and the boss door's list, by touch.
+func _test_pages() -> void:
+	var btn := func(p, what: String, id := "") -> Vector2:
+		for b in p.layout()["buttons"]:
+			if b.get("do", "") == what and (id == "" or b.get("id", "") == id):
+				return (b["r"] as Rect2).get_center() * 2.0
+		return Vector2(-1, -1)
+	var p = preload("res://scripts/test_board.gd").new()
+	p.main = M
+	M.add_child(p)
+	var pg = p.open_page()
+	await _wait(0.4)
+	pg._start_only_writes = true
+	var list: Array = pg.TestPage.rows()
+	var had: bool = pg.rows.has(list[1][0])
+	await tap(btn.call(pg, "row", list[1][0]))
+	_line(pg.rows.has(list[1][0]) != had, "the test page: the second row tapped: %s" % list[1][1])
+	await _shot("x_test")
+	_clear_of_edges(pg.layout()["buttons"].filter(func(b): return not b["do"] in ["row", "bring"]).map(func(b): return [b["do"], Rect2(b["r"].position * 2.0, b["r"].size * 2.0)]), "the test page")
+	await drag(Vector2(500, 400), Vector2(500, 200))
+	_line(pg.scroll > 20.0, "its list drawn up: %d" % pg.scroll)
+	await tap(btn.call(pg, "heroes"))
+	_line(pg.heroes, "BRING A HERO tapped")
+	await _shot("x_test_heroes")
+	await tap(btn.call(pg, "back"))
+	await tap(btn.call(pg, "back"))
+	await _wait(0.2)
+	_line(M.door_list == null, "BACK twice: gone")
+	preload("res://scripts/boss_door.gd").list_for(M)
+	await _wait(0.4)
+	var bl = M.door_list.get_child(0)
+	await tap(bl.layout()["heroes"][2]["r"].get_center() * 2.0)
+	_line(bl.cls == bl.layout()["heroes"][2]["cls"], "the boss door: the third hero tapped")
+	await _shot("x_bosses")
+	_clear_of_edges(bl.layout()["buttons"].map(func(b): return [b["kind"], Rect2(b["r"].position * 2.0, b["r"].size * 2.0)]), "the boss door")
+	await tap(bl.layout()["back"].get_center() * 2.0)
+	_line(M.door_list == null, "BACK tapped: gone")
+
+
+## The notices at the top of the screen, each put up and pictured.
+func _notices() -> void:
+	var H = M._hud
+	L.toast = {"word": "lightning", "t": 0.7, "big": true}
+	await _shot("n_word_big")
+	L.toast = {"word": "swift", "t": 0.7, "big": false}
+	await _shot("n_word")
+	L.toast = {}
+	M.move_toast = {"skill": 1, "t": 0.7}
+	await _shot("n_move")
+	M.move_toast = {}
+	H._lesson_told = false
+	await _wait(0.3)
+	await _shot("n_lesson")
+	H._lesson_told = true
+	H.lesson_t = -1.0
+	H.floor_card = {"name": "The Chained One's Pit", "level": "Floor 3", "hero": "Hero level 5", "warn": "No rising again", "t": 1.0, "secs": 3.4}
+	await _shot("n_floor")
+	H.floor_card = {}
+	var b := {"text": "Defeat the Chained One", "caption": "TO DO", "sub": "He waits at the end of the pit."}
+	var put := func(): H._anew._banner(b)
+	H.draw.connect(put)
+	await _wait(0.8)
+	await _shot("n_banner")
+	b.merge({"lines": [{"id": "a", "how": "DEFEAT", "what": "THE HOLLOW STAG", "done": true}, {"id": "b", "how": "DEFEAT", "what": "THE TROLL CHIEFTAIN", "done": false}], "caption": "THE WARD-STONE"}, true)
+	await _wait(0.8)
+	await _shot("n_banner_lines")
+	H.draw.disconnect(put)
+	_line(true, "the notices pictured")
