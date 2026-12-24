@@ -127,7 +127,8 @@ const LISTS := ["idle", "walk", "attack", "idle", "walk", "attack", "walk"]
 
 
 func _still(kind: String, dir: String, many: int, name: String) -> void:
-	for on in ([false, true] if name == "stand" else [true]):
+	seed(4242)
+	for on in ([false] if _arg("off") == "1" else ([false, true] if name == "stand" else [true])):
 		SmallTrolls.SMALL_TROLLS_ANEW = on
 		var c := await _to(kind)
 		var all := []

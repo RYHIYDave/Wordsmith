@@ -13,5 +13,5 @@ for i, (r, d, a, b) in enumerate(cuts):
     flt.append(f'[{2*i}:v]crop=1266:584:0:0,setsar=1,format=yuv420p[v{i}];[{2*i+1}:a]aresample=44100,aformat=channel_layouts=stereo[a{i}]')
 n = len(cuts)
 f = ';'.join(flt) + ';' + ''.join(f'[v{i}][a{i}]' for i in range(n)) + f'concat=n={n}:v=1:a=1[v][a]'
-subprocess.check_call(['ffmpeg', '-v', 'error', '-y'] + inp + ['-filter_complex', f, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', '23', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', OUT])
+subprocess.check_call(['ffmpeg', '-v', 'error', '-y'] + inp + ['-filter_complex', f, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', '26', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', OUT])
 print(n, 'cuts', sum(b - a for _, _, a, b in cuts) / 30, 's')
