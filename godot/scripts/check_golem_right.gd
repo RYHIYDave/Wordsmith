@@ -170,7 +170,7 @@ func _play(all: Array, home: Vector2) -> void:
 		if id == "qgolem:hammer" and t < 1.0:
 			# (from under his fists: away from where they come down, not only back)
 			var s: Vector2 = m.world + m.face.normalized() * 1.3
-			if h.world.distance_to(s) < 2.3 and t > 0.4:
+			if h.world.distance_to(s) < 2.7 and t > 0.42:
 				from += (h.world - s).normalized() + m.face.orthogonal().normalized() * 0.7 * signf((h.world - m.world).dot(m.face.orthogonal()) + 0.01)
 	for p in M._monsters.perils.list:
 		if str(p.get("a1", "")) == "qgolem:boulder" and float(p["hit"]) >= 1e9:
@@ -199,11 +199,14 @@ func _play(all: Array, home: Vector2) -> void:
 		rolls = rolls or (str(p.get("a1", "")) == "qgolem:boulder" and (float(p["hit"]) >= 1e9 or float(p["t"]) - float(p["hit"]) < 0.9))
 	rolls = rolls and all.size() == 1
 	at_him = at_him and not rolls
-	var want: float = 1.85 if at_him else (5.4 if lure or rolls else float(near.get_meta("far", 2.2)))
+	var want: float = 1.85 if at_him else (4.6 if lure or rolls else float(near.get_meta("far", 2.2)))
 	# BESIDE HIM ON THE PICTURE, NOT BEFORE HIM: to his right or left as one looks, where he turns his face and the rune half to us
 	var off: Vector2 = h.world - near.world
 	var mine := off.normalized()
-	var side := Vector2(1, -0.4).normalized() if mine.x > mine.y else Vector2(-0.4, 1).normalized()
+	var side := Vector2(1, -0.55).normalized() if mine.x > mine.y else Vector2(-0.55, 1).normalized()
+	if all.size() > 1 and near == all[0]:
+		# (two of them: between the two, so that neither stands before the other)
+		side = Vector2(1, 0.05)
 	var turn := mine.angle_to(side)
 	var far := want - off.length()
 	if absf(turn) > 0.3 and off.length() < 6.0 and not rolls:
@@ -285,7 +288,7 @@ func _scene(name: String, home: Vector2, all: Array, come: Vector2, long: float,
 				continue
 			var hit: bool = float(m.life) < float(life.get(m, m.life))
 			life[m] = m.life
-			if great_at >= 0.0 and t > great_at and done < 0.0 and hit and m.world.distance_to(h.world) < 2.4:
+			if great_at >= 0.0 and t > great_at and done < 0.0 and hit and m.world.distance_to(h.world) < 2.4 and not left.any(func(o): return o != m and o.world.distance_to(m.world + (m.world - h.world).normalized() * 1.6) < 2.4):
 				done = t + 3.4
 				m.throw_from(h.world, 2.4)
 				m.set_meta("falls", t + 0.06)
@@ -325,22 +328,22 @@ func _film(dir: String) -> void:
 	C._d1.merge(JSON.parse_string(load("res://scripts/packed.gd").text("res://assets/floor6v3/monsters.json"))["defs"])
 	await M._wait(16.0)
 	M._monsters.loot = null
-	for part in [["sun", 1, 24.0, -1.0], ["shade", 2, 18.0, 2.0]]:
+	for part in [["sun", 1, 24.0, -1.0], ["shade", 2, 11.0, 2.0]]:
 		C.clear()
 		var home := _open(part[0] == "shade")
 		var sun: bool = part[0] == "sun"
 		var all: Array = []
 		for i in int(part[1]):
-			var at: Vector2 = home + (Vector2(-1.6, -1.6) if sun else [Vector2(-3.6, -0.6), Vector2(-0.9, -4.6)][i])
+			var at: Vector2 = home + (Vector2(-1.6, -1.6) if sun else [Vector2(-3.4, 0.0), Vector2(1.4, -5.6)][i])
 			var m = C.one("qgolem", at, (Vector2(1, 0.25) if sun else home - at).normalized(), "sleep", 7001 + i * 3)
 			m.art.fetch()
 			m.max_life = 110.0
 			m.life = m.max_life
 			m.dmg_min = 1.0
 			m.dmg_max = 2.0
-			m.set_meta("wakes", 2.0 if sun else 0.2 + 0.5 * i)
+			m.set_meta("wakes", 2.0 if sun else 0.2 + 0.4 * i)
 			# (in the sun his fists first; in the shade the second throws while the first walks up)
 			m.set_meta("boulder", 0.4 if i > 0 else 30.0)
 			m.set_meta("far", 2.0)
 			all.append(m)
-		await _scene(part[0], home, all, home + (Vector2(0.9, -6.4) if sun else Vector2(0.6, 0.6)), part[2], part[3])
+		await _scene(part[0], home, all, home + (Vector2(0.9, -6.4) if sun else Vector2(0.0, 0.0)), part[2], part[3])

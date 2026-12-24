@@ -202,7 +202,7 @@ export interface Dot { p: V3; bone: string; m: number; tone: number; w: number; 
 export interface Shine { p: V3; r: number; color: string; a: number }
 /** A loose thing beside him: a crumb, a slab of the floor, a rag of dust. */
 export interface Loose { piece: Piece; go: Go }
-export interface Shape { pieces: Piece[]; go: (p: Piece, i: number) => Go; at: (bone: string) => Go; dots: Dot[]; shines: Shine[]; rimless?: boolean; size?: number; eyes?: number; glow?: number; aloft?: boolean; sunk?: boolean }
+export interface Shape { pieces: Piece[]; go: (p: Piece, i: number) => Go; at: (bone: string) => Go; dots: Dot[]; shines: Shine[]; rimless?: boolean; size?: number; eyes?: number; glow?: number; aloft?: boolean; sunk?: boolean; face?: number }
 /** What is drawn on a place: another stuff there, lighter or darker; `b` how its face leans there (its relief), in the rock's own ways. */
 export type Drawn = (piece: Piece, f: Face, fi: number, p: V3) => { m: number; k: number; b?: V3 };
 
@@ -210,10 +210,10 @@ const LIGHT = norm([-0.6, 0.4, 0.7]), EYE: V3 = [0, Math.sqrt(3) / 2, 0.5], ACRO
 interface T { p: [V3, V3, V3]; q: number; f: Face; fi: number; n: V3 }
 export function paintStone(o: Shape, v: number, drawn: Drawn): Shown {
   const SZ = o.size ?? 1, s8 = SIDES[v], E0 = (p: V3): V3 => mul(p, SZ), E = (p: V3): V3 => [p[0] * s8.f[0] + p[1] * s8.l[0], p[0] * s8.f[1] + p[1] * s8.l[1], p[2]], back = (P: V3): V3 => [P[0] * s8.f[0] + P[1] * s8.f[1], P[0] * s8.l[0] + P[1] * s8.l[1], P[2]];
-  const go = o.pieces.map((p, i) => o.go(p, i)), inRock = (q: number, P: V3): V3 => { const g = go[q], d = sub(mul(back(P), 1 / SZ), g.o); return [dot(g.x, d), dot(g.y, d), dot(g.z, d)]; };
+  const go = o.pieces.map((p, i) => o.go(p, i)), wide = go.map((g) => dot(g.x, g.x)), inRock = (q: number, P: V3): V3 => { const g = go[q], d = mul(sub(mul(back(P), 1 / SZ), g.o), 1 / wide[q]); return [dot(g.x, d), dot(g.y, d), dot(g.z, d)]; };
   const tris: T[] = [];
   let fc = 0;
-  o.pieces.forEach((pc, q) => pc.faces.forEach((f) => { const w = f.v.map((p) => { const a = took(go[q], p); return E(E0([a[0], a[1], o.sunk ? a[2] : Math.max(0, a[2])])); }), n = E(turnedBy(go[q], f.n)); fc++; for (let i = 1; i + 1 < w.length; i++) tris.push({ p: [w[0], w[i], w[i + 1]], q, f, fi: fc, n }); }));
+  o.pieces.forEach((pc, q) => pc.faces.forEach((f) => { const w = f.v.map((p) => { const a = took(go[q], p); return E(E0([a[0], a[1], o.sunk ? a[2] : Math.max(0, a[2])])); }), n = E(mul(turnedBy(go[q], f.n), 1 / Math.sqrt(wide[q]))); fc++; for (let i = 1; i + 1 < w.length; i++) tris.push({ p: [w[0], w[i], w[i + 1]], q, f, fi: fc, n }); }));
   if (!tris.length) return { w: 1, h: 1, x: 0, y: 0, d: new Uint8Array(1), shines: [] };
   const pr = (p: V3): V3 => [p[0] * ACROSS, p[1] * NEAR - p[2], dot(p, EYE)];
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -241,7 +241,9 @@ export function paintStone(o: Shape, v: number, drawn: Drawn): Shown {
   const lx = norm(cross([0, 0, 1], LIGHT)), ly = cross(LIGHT, lx);
   let u0 = 1e9, v0 = 1e9, u1 = -1e9, v1 = -1e9;
   const LQ = tris.map((t) => t.p.map((p) => { const q: V3 = [dot(p, lx), dot(p, ly), dot(p, LIGHT)]; u0 = Math.min(u0, q[0]); u1 = Math.max(u1, q[0]); v0 = Math.min(v0, q[1]); v1 = Math.max(v1, q[1]); return q; }) as [V3, V3, V3]);
-  const L = raster(LQ.map((t) => t.map((p) => [(p[0] - u0) * LS + 2, (p[1] - v0) * LS + 2, p[2]] as V3) as [V3, V3, V3]), Math.ceil((u1 - u0) * LS) + 5, Math.ceil((v1 - v0) * LS) + 5, (x, y, z) => add(add(mul(lx, (x + 0.5 - 2) / LS + u0), ly, (y + 0.5 - 2) / LS + v0), LIGHT, z), (n) => { const st = STUFF[o.pieces[tris[n].q].m]; return (st.a ?? 255) < 200 || st.own !== undefined; });
+  const light = (skip: (n: number) => boolean) => raster(LQ.map((t) => t.map((p) => [(p[0] - u0) * LS + 2, (p[1] - v0) * LS + 2, p[2]] as V3) as [V3, V3, V3]), Math.ceil((u1 - u0) * LS) + 5, Math.ceil((v1 - v0) * LS) + 5, (x, y, z) => add(add(mul(lx, (x + 0.5 - 2) / LS + u0), ly, (y + 0.5 - 2) / LS + v0), LIGHT, z), skip), thin = (n: number): boolean => { const st = STUFF[o.pieces[tris[n].q].m]; return (st.a ?? 255) < 200 || st.own !== undefined; }, L = light(thin);
+  // (HIS FACE IS NEVER IN THE SHADE OF HIS OWN ARMS, or of what they hold, where a pose says `face`)
+  const LF = (o.face ?? 0) > 0.3 ? light((n) => thin(n) || /^(arm|fore|hand|fist|grip|knuck|tip|thumb|stone|loose)/.test(o.pieces[tris[n].q].bone)) : L;
   // --- each dot: what most of its nine say
   const n0 = w * h, mat = new Int16Array(n0).fill(-1), piece = new Int32Array(n0).fill(-1), face = new Int32Array(n0), tone = new Float32Array(n0), depth = new Float32Array(n0).fill(-1e9), upw = new Float32Array(n0), litn = new Float32Array(n0);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -260,7 +262,7 @@ export function paintStone(o: Shape, v: number, drawn: Drawn): Shown {
       const lit = Math.max(0, dot(N, LIGHT));
       if (st.own !== undefined) k = st.own + D.k;
       else {
-        const a = Math.floor((dot(P, lx) - u0) * LS + 2), c = Math.floor((dot(P, ly) - v0) * LS + 2), shade = a >= 0 && c >= 0 && a < L.w && c < L.h && L.z[c * L.w + a] > dot(P, LIGHT) + 1.3;
+        const a = Math.floor((dot(P, lx) - u0) * LS + 2), c = Math.floor((dot(P, ly) - v0) * LS + 2), M = pc.bone === 'head' || pc.bone === 'jaw' ? LF : L, shade = a >= 0 && c >= 0 && a < L.w && c < L.h && M.z[c * L.w + a] > dot(P, LIGHT) + 1.3;
         const di = st.soft ? 0.35 + 0.65 * lit : lit;
         k = (shade ? 0.12 + 0.17 * lit : 0.16 + 0.74 * di) + 0.07 * Math.max(0, N[2]) + pc.k + D.k * (shade ? 0.55 : 1) + (st.soak ?? 0);
         if (st.wet && !shade) k += st.wet * Math.max(0, dot(N, norm(add(LIGHT, EYE)))) ** 10;
