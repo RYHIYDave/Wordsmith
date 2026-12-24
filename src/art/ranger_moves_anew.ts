@@ -11,7 +11,7 @@
 //   POWER DRAW   the bow's foot planted on the floor, he sits back into the string, deeper with each step, till the bow is a full moon; the BARRAGE
 import { ARROW_LONG, BOW_BRACE, BOW_HALF, MOVES3 } from './moves3';
 import type { Move3 } from './moves3';
-import { add, bonesAt, dot, elbowFor, heading, len, lerp3, mul, norm, solve, sub } from './skeleton';
+import { about, add, aimFor, bonesAt, dot, elbowFor, heading, len, lerp3, mul, norm, solve, sub } from './skeleton';
 import type { Bones, Key3, Motion, Posed, Skeleton, V3 } from './skeleton';
 import { RU_BATTLE, RU_BODY } from './ranger_up_moves';
 import { CYAN } from './kit';
@@ -65,18 +65,38 @@ function again(a: At, f: number, p: P, o: { l?: V3; r?: V3; bow?: [number, numbe
 }
 
 const NUM = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'faceTurn', 'faceUp', 'faceTilt', 'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk', 'lkUp', 'rkUp', 'wAz', 'wEl', 'wRoll', 'draw', 'out', 'gale', 'pt', 'hunch', 'shrug'] as const;
+/** Where the ball of a foot is on the floor, seen from its ankle. */
+const ballOf = (toes: number, turn: number): [number, number] => { const v = B.ball * cosd(toes) - B.ankle * sind(toes); return [v * cosd(turn), v * sind(turn)]; };
+/**
+ * NO FOOT SLIDES: a foot that stands at two moments running, its ball less than a short hand from where it was, stays on that ball and turns on it; one that
+ * goes further between them is lifted on its way (`steps`, how high). His guard and a round's first and last moment stay as they are.
+ */
+function stood(from: At[], round: boolean): { ats: At[]; steps: [number, number][] } {
+  const ats = from.map((a) => ({ ...a, p: { ...a.p } })), steps: [number, number][] = [];
+  for (let i = 1; i < ats.length; i++) {
+    const up: [number, number] = [0, 0];
+    (['l', 'r'] as const).forEach((k, j) => {
+      const A = bones(ats[i - 1].p) as unknown as Record<string, number>, b = bones(ats[i].p) as unknown as Record<string, number>, air = (o: Record<string, number>): number => o[`${k}fz`] - onToes(o[`${k}fp`]);
+      if (air(A) > 0.5 || air(b) > 0.5) return;
+      const was = ballOf(A[`${k}fp`], A[`${k}ft`]), is = ballOf(b[`${k}fp`], b[`${k}ft`]), dx = A[`${k}fx`] + was[0] - b[`${k}fx`] - is[0], dy = A[`${k}fy`] + was[1] - b[`${k}fy`] - is[1], far = Math.hypot(dx, dy);
+      if (far < 4.6 && !round && i < ats.length - 1) { const q = ats[i].p as Record<string, number>; q[`${k}fx`] = b[`${k}fx`] + dx; q[`${k}fy`] = b[`${k}fy`] + dy; } else if (far > 1 && !round) up[j] = Math.min(3, 1.2 + far * 0.25);
+    });
+    steps.push(up);
+  }
+  return { ats, steps };
+}
 /**
  * THE MOVE, a key to every picture: each number laid on one smooth curve through its moments (a monotone cubic: never past a moment, never drifting while it
  * holds still), his hands from his shoulders on theirs, his elbows by the way they look; while the string hand is on the string it is on the arrow's line.
- * `planted`: the bow's foot stands on that spot of the floor. `round`: a move that goes round and round, from its first moment to its last.
+ * `track`: where his bow is at a picture, if the floor and not his hand has the say. `round`: a move that goes round and round, from its first moment to its last.
  */
-function flow(ats: At[], more: Partial<Motion> & { planted?: V3; round?: boolean; world?: boolean } = {}): Motion {
-  const { planted, round, world, ...motion } = more, n = ats.length, T = ats.map((a) => a.f);
+function flow(ats0: At[], more: Partial<Motion> & { round?: boolean; track?: (f: number) => { l: V3; point: V3; across: V3 } | null } = {}): Motion {
+  const { round, track, ...motion } = more, { ats, steps } = stood(ats0, !!round), n = ats.length, T = ats.map((a) => a.f);
   const cols: number[][] = [];
   const S = ats.map((a) => at0(a.p));
   for (const k of NUM) cols.push(ats.map((a) => ((bones(a.p) as unknown as Record<string, number>)[k] ?? 0)));
-  for (const i of [0, 1, 2]) cols.push(ats.map((a, j) => a.l[i] - (world ? 0 : S[j].shoulderL[i])));
-  for (const i of [0, 1, 2]) cols.push(ats.map((a, j) => a.r[i] - (world ? 0 : S[j].shoulderR[i])));
+  for (const i of [0, 1, 2]) cols.push(ats.map((a, j) => a.l[i] - S[j].shoulderL[i]));
+  for (const i of [0, 1, 2]) cols.push(ats.map((a, j) => a.r[i] - S[j].shoulderR[i]));
   for (const i of [0, 1, 2]) cols.push(ats.map((a) => norm(a.el)[i]));
   for (const i of [0, 1, 2]) cols.push(ats.map((a) => norm(a.er)[i]));
   const slopes = cols.map((y) => {
@@ -100,11 +120,14 @@ function flow(ats: At[], more: Partial<Motion> & { planted?: V3; round?: boolean
     const p: Record<string, number> = {};
     NUM.forEach((k, c) => { if (k !== 'hunch' && k !== 'shrug') p[k] = val(c); else if (Math.abs(val(c)) > 1e-6) p[k] = val(c); });
     const v3 = (c: number): V3 => [val(c), val(c + 1), val(c + 2)], c0 = NUM.length;
+    (['lfz', 'rfz'] as const).forEach((k, j) => { if (steps[i][j] > 0) p[k] += steps[i][j] * Math.sin(Math.PI * u); });
+    const T0 = track?.(f);
+    if (T0) Object.assign(p, aimFor(T0.point, T0.across));
     const s = at0(p as P), strung = ats[i].strung && (u < 1e-6 || ats[i + 1].strung);
     p.draw = strung ? Math.max(0.2, p.draw) : 0;
-    let hl = world ? v3(c0) : add(s.shoulderL, v3(c0)), hr = world ? v3(c0 + 3) : add(s.shoulderR, v3(c0 + 3));
+    let hr = add(s.shoulderR, v3(c0 + 3));
+    const hl = T0 ? T0.l : add(s.shoulderL, v3(c0));
     const s1 = solve(B, { ...bones(p as P) } as Posed), pt = s1.point;
-    if (planted) hl = gripOn(planted, s1.point, s1.across, p.draw);
     if (strung) { const far = dot(sub(hl, hr), pt); hr = sub(hl, mul(pt, far)); }
     Object.assign(p, { lhIn: 1, lhx: hl[0] - s.shoulderL[0], lhy: hl[1] - s.shoulderL[1], lhz: hl[2] - s.shoulderL[2], rhIn: 1, rhx: hr[0] - s.shoulderR[0], rhy: hr[1] - s.shoulderR[1], rhz: hr[2] - s.shoulderR[2], stow: 0, prop: 0 });
     const q = bones(p as P) as Posed;
@@ -136,7 +159,7 @@ const CHEEK: V3 = [2.6, -3.2, -2.4];
 function shotOne(): Motion {
   // (side on, the front leg long, all of him leaned back against the string)
   const full: P = { ...L(12.5, -0.5, 0, 0, 6, 4), ...F(-13, -1, 0, 0, -74, -62), px: -5, py: -0.5, pz: -5.2, yaw: -58, twist: -34, pitch: 2, roll: 17, bend: -2, side: 12, faceTurn: 0, faceUp: 0, faceTilt: 2 };
-  const off: P = { ...L(18, -0.5, 0, 0, 6, 6), ...F(-12, -1, 0, 48, -46, -34), px: 9, py: 0, pz: -9, yaw: -56, twist: -50, pitch: 4, roll: -11, bend: 0, side: -9, faceTurn: 0, faceUp: 0, faceTilt: 0 };
+  const off: P = { ...L(18, -0.5, 0, 0, 6, 6), ...F(-13, -1, 0, 48, -60, -46), px: 9, py: 0, pz: -9, yaw: -56, twist: -50, pitch: 4, roll: -11, bend: 0, side: -9, faceTurn: 0, faceUp: 0, faceTilt: 0 };
   return flow([
     guard(0),
     drawn(3, -14, 40, 0.3, { at: [15, -1, 38] }, { ...L(12, 0, 3.2, -6, 8, 10), ...F(-9, -1.4, 0, 0, -50, -36), px: -2, pz: -7.5, yaw: -42, twist: -20, pitch: 8, roll: 5, bend: 5, side: 2 }, { er: [-0.6, -0.6, -0.2] }),
@@ -144,7 +167,7 @@ function shotOne(): Motion {
     drawn(9, 0, 12, 1.12, [1.0, -3.6, -2.2], full, { }),
   ].concat([
     // IT LEAVES: the string hand torn back to the length of its arm, the chest open, the bow arm thrown after the arrow, the back heel up
-    loose(10, [21, 0, 3], [-18.5, -6, 7], [0, -30, 22], off, { er: [-0.3, -0.3, 1] }),
+    loose(10, [21, 0, 3], [-18.5, -6, 7], [0, -30, 22], { ...off, ...L(17, -0.5, 1.8, -8, 6, 6) }, { er: [-0.3, -0.3, 1] }),
     loose(12, [21, 1, 0], [-19.5, -6, 3], [2, -44, 26], { ...off, px: 11, pz: -10.4, roll: -14 }, { er: [-0.3, -0.3, 1] }),
     loose(15, [21, 1.5, -1.5], [-18.5, -7, -2], [4, -48, 30], { ...off, px: 11, pz: -11, roll: -14, twist: -46 }, { er: [-0.3, -0.5, 0.8] }),
     loose(20, [20, 2, -4], [-13, -8, -9], [6, -46, 40], { ...off, px: 10, pz: -10, yaw: -50, twist: -36, roll: -10 }, { er: [-0.6, -0.8, 0.2] }),
@@ -166,9 +189,9 @@ function shotTwo(): Motion {
     drawn(6.6, 2, 84, 0.95, [3.4, -3.4, -6.4], land),
     drawn(9, 0, 84, 1.12, [1.8, -3.8, -6.4], { ...land, px: -16, pz: -15 }),
     // IT LEAVES: thrown further back by it, the front heel cut loose from the floor, the string arm flung wide
-    loose(10, [20.5, 1, 6], [-13, -14, 8.5], [0, 26, 84], off, { er: [-0.2, -0.6, 1] }),
-    loose(12, [19, 2, 9], [-14, -14, 8], [2, 42, 80], { ...off, ...L(13, 0, 5, -30, 4, 4), px: -18.5, pz: -13.5, roll: 27 }, { er: [-0.2, -0.6, 1] }),
-    loose(15, [19, 2, 8.5], [-14, -14, 4], [3, 44, 76], { ...off, ...L(13, 0, 2.6, -20, 4, 4), px: -18, pz: -13.5 }, { er: [-0.2, -0.6, 0.8] }),
+    loose(10, [20.5, 1, 6], [-11.5, -14, 9.5], [0, 26, 84], off, { er: [-0.2, -0.6, 1] }),
+    loose(12, [19, 2, 9], [-15.5, -13, 3.5], [2, 42, 80], { ...off, ...L(13, 0, 5, -30, 4, 4), px: -18.5, pz: -13.5, roll: 27 }, { er: [-0.2, -0.6, 1] }),
+    loose(15, [19, 2, 8.5], [-15, -13, -2], [3, 44, 76], { ...off, ...L(13, 0, 2.6, -20, 4, 4), px: -18, pz: -13.5 }, { er: [-0.2, -0.6, 0.8] }),
     loose(20, [20, 1, 2], [-6, -13, -10], [2, 14, 66], { ...off, ...L(12, 0, 0, 0, 4, 4), px: -14, pz: -12.5, roll: 16, side: 6, twist: -34 }, { er: [-0.6, -0.8, -0.2] }),
     loose(24.5, [20, -4, -4], [10, -5, -12], [0, -18, 68], { ...L(9, 0.6, 0, 0, 8, 10), ...F(-12, -1.8, 2, 4, -44, -32), px: -5, pz: -8.5, yaw: -40, twist: -18, pitch: 9, roll: 6, bend: 6, side: 1 }, { er: [-0.4, -0.8, -0.5] }),
     guard(28),
@@ -182,12 +205,12 @@ function shotThree(): Motion {
   const up: P = { ...L(12, 0, 0, 26, 4, 6), ...F(-11, -1, 0, 62, -14, -10), px: 8, py: 0, pz: -1.4, yaw: -40, twist: -46, pitch: 4, roll: -6, bend: -10, side: -6, faceTurn: 0, faceUp: 4, faceTilt: 0 };
   return flow([
     was(TWO, RM_NEXT),
-    drawn(2.5, -26, 30, 0.3, { at: [2, -4, 28] }, { ...L(12, 0, 0, 0, 4, 5), ...F(-18, -1.6, 0, 26, -34, -26), px: -8, pz: -14, yaw: -46, twist: -24, pitch: 12, roll: 8, bend: 10, side: 3 }, { er: [-0.5, -0.7, -0.3] }),
+    drawn(2.5, -8, 26, 0.3, { at: [2, -5, 33] }, { ...L(12, 0, 0, 0, 4, 5), ...F(-18, -1.6, 0, 26, -34, -26), px: -8, pz: -14, yaw: -46, twist: -24, pitch: 12, roll: 8, bend: 10, side: 3 }, { er: [-0.5, -0.7, -0.3] }),
     drawn(6, 3, -14, 0.95, CHEEK, knee),
     drawn(9, 1, -16, 1.12, [1.2, -3.6, -2.4], { ...knee, pz: -17.6, px: -3.5, roll: 7, bend: 12 }),
     // IT LEAVES, and takes him with it: up off the knee along its line, the bow arm swept up after it
-    loose(10, [21, 0, 3.5], [-15, -8, -9.5], [0, 34, -8], { ...up, pz: -8, px: 5, bend: 0, ...F(-13, -1, 0, 56, -12, -8), ...L(12, 0, 0, 0, 4, 6) }, { er: [-0.6, -0.5, 0.6] }),
-    loose(12, [17, 1, 13], [-15, -8, -13], [2, 60, -4], up, { er: [-0.8, -0.5, 0.3] }),
+    loose(10, [21, 0, 3.5], [-14, -11, -5], [0, 34, -8], { ...up, pz: -8, px: 5, bend: 0, ...F(-13, -1, 1.6, 56, -12, -8), ...L(12, 0, 0, 0, 4, 6) }, { er: [-0.6, -0.5, 0.6] }),
+    loose(12, [17, 1, 13], [-17.5, -7, -10], [2, 60, -4], up, { er: [-0.8, -0.5, 0.3] }),
     loose(14.5, [15, 2, 15.5], [-14, -8, -14], [3, 68, 0], { ...up, pz: -0.6, bend: -13 }, { er: [-0.8, -0.5, 0.2] }),
     loose(20, [18.5, 1, 6], [-3, -9, -16], [3, 26, 40], { ...up, ...L(10, 0.4, 0, 6, 7, 9), ...F(-9, -1.2, 0, 30, -26, -18), px: 4, pz: -4, bend: 0, yaw: -36, twist: -28, roll: -2, side: -3 }, { er: [-0.7, -0.7, -0.2] }),
     loose(24, [20, -4, -3], [13, 0, -12], [1, -14, 62], { ...L(8, 0.8, 1.2, 0, 9, 11), ...F(-7, -1.4, 0, 10, -30, -20), px: 1.5, pz: -5.5, yaw: -32, twist: -16, pitch: 10, bend: 5 }, { er: [-0.4, -0.8, -0.5] }),
@@ -212,8 +235,8 @@ function volley(): Motion {
     drawn(9.8, 58, 8, 1.05, [3.6, -4.2, -7.6], sky, { er: [-0.8, -0.6, -0.5] }),
     drawn(11, 60, 8, 1.35, [2.2, -4.6, -9.4], { ...sky, pz: -3.8, bend: -33, px: 9, pitch: -18, roll: 11, side: 17 }, { er: [-0.8, -0.6, -0.5] }),
     // THEY LEAVE: his back springs straight, the string hand torn down past his hip side and out behind him
-    loose(12, [8, 1, 19.5], [-11, -11, -13], [0, 78, 14], off, { er: [-0.9, -0.4, 0.2] }),
-    loose(15, [6, 2, 20], [-13, -11, -12], [4, 84, 16], { ...off, pz: 0.2, bend: 0 }, { er: [-0.9, -0.4, 0.3] }),
+    loose(12, [8, 1, 19.5], [-13, -10, -13], [0, 78, 14], off, { er: [-0.9, -0.4, 0.2] }),
+    loose(14, [6, 2, 20], [-17.5, -8, -8], [4, 84, 16], { ...off, pz: 0.2, bend: 0 }, { er: [-0.9, -0.4, 0.3] }),
     loose(20, [7, 2, 19.5], [-10, -11, -14], [4, 80, 18], { ...off, ...F(-12, -1, 0, 44, -28, -20), pz: -4, bend: -4 }, { er: [-0.9, -0.5, 0.1] }),
     loose(27, [19, -3, 2], [10, -5, -13], [2, 10, 56], { ...L(9, 0.6, 1.6, 0, 8, 10), ...F(-8, -1.4, 0, 14, -34, -24), px: 1, pz: -6.5, yaw: -36, twist: -18, pitch: 8, bend: 4, roll: 1, side: -1, faceUp: 14 }, { er: [-0.4, -0.8, -0.5] }),
     guard(32),
@@ -251,8 +274,8 @@ function rolling(): Motion {
   const ats: At[] = [
     go(0, dive, add(ds.shoulderL, [6, 17, 3]), add(ds.shoulderR, [14, -2, -13]), 24, { el: [0, 0, 1], er: [0, -1, 0.2] }),
     m(1, 92, 15.5, 5, 0.75, 18, [4, 18, 8], 'floor', 62),
-    m(2, 134, 14.5, 7, 0.35, 26, [2, 18, 14], 'floor', 108),
-    m(3, 184, 14, 6, 0.06, 26, [-2, 18, 14], 'shin', 158),
+    m(2, 134, 14.5, 7, 0.35, 26, [2, 16.5, 12], 'floor', 108),
+    m(3, 184, 14, 6, 0.06, 26, [-2, 16.5, 12], 'shin', 158),
     m(4, 232, 14, 4, 0, 20, [-4, 18, 12], 'shin', 206),
     m(5, 276, 14, 3, 0, 12, [0, 18, 8], 'shin', 252),
     m(6, 316, 14.4, 2, 0.04, 4, [6, 17, 4], 'shin', 296),
@@ -260,11 +283,11 @@ function rolling(): Motion {
   // (his turn counted from nothing again: his feet find the floor, the string hand already has an arrow)
   const land: P = { ...low, ...L(8, 0.4, 0, 0, 6, 8), ...F(-3, -1, 0, 24, -10, -6), px: -5, pz: -18.6, pitch: 24, bend: 34, yaw: -8, twist: -6 };
   const w = flow([
-    drawn(7, -4, 46, 0.3, { at: [4, -3, 24] }, land, { er: [-0.6, -0.7, -0.2] }),
-    drawn(8, -6, 38, 0.35, { at: [8, -3, 26] }, { ...low, pz: -18, px: -2, bend: 26 }, { er: [-0.6, -0.7, -0.2] }),
-    drawn(9, -6, 32, 0.6, { at: [6, -3, 29] }, low, { er: [-0.8, -0.5, 0] }),
-    drawn(10.4, -10, 40, 0.5, { at: [9, -3, 32] }, { ...low, ...L(10, 0.7, 0, 0, 8, 10), ...F(-8, -1.2, 0, 26, -22, -16), pz: -11, yaw: -26, twist: -14, pitch: 17, bend: 12 }, { er: [-0.7, -0.6, -0.2] }),
-    drawn(12, -24, 62, 0.35, { at: [13.6, -2, 35] }, { ...R, pz: -6.8 }, { er: [-0.6, -0.7, -0.3] }),
+    drawn(7, -4, 46, 0.3, { at: [8.5, -4.5, 25] }, land, { er: [-0.6, -0.7, -0.2] }),
+    drawn(8, -6, 38, 0.35, { at: [11, -4.5, 27] }, { ...low, pz: -18, px: -2, bend: 26 }, { er: [-0.6, -0.7, -0.2] }),
+    drawn(9, -6, 32, 0.6, { at: [10, -4.5, 30] }, low, { er: [-0.8, -0.5, 0] }),
+    drawn(10.4, -10, 40, 0.5, { at: [12, -4, 32] }, { ...low, ...L(10, 0.7, 0, 0, 8, 10), ...F(-8, -1.2, 0, 26, -22, -16), pz: -11, yaw: -26, twist: -14, pitch: 17, bend: 12 }, { er: [-0.7, -0.6, -0.2] }),
+    drawn(12, -24, 62, 0.35, { at: [15, -2.6, 35] }, { ...R, pz: -6.8 }, { er: [-0.6, -0.7, -0.3] }),
   ]);
   const first = ats.map((a) => ({ ...flow([a, { ...a, f: a.f + 1 }]).keys[0], at: a.f * FR }));
   return { keys: [...first, ...w.keys.map((k) => ({ ...k, at: k.at + 7 * FR }))] };
@@ -323,7 +346,7 @@ function bigEnd(): Motion {
     loose(5, [19, 4, 5], [-9, -12, -13], [6, 24, 20], { ...skid, px: -31.5, pz: -17.4 }, { er: [-0.7, -0.8, 0] }),
     loose(9, [19, 3, 2], [-8, -11, -14], [6, 12, 24], { ...skid, ...L(-4, 3, 0, 0, 10, 8), px: -29, pz: -15, roll: 9 }, { er: [-0.7, -0.8, 0] }),
     loose(13, [19.5, 0, -2], [2, -9, -14], [3, -10, 40], { ...skid, ...L(-4, 2.4, 0, 0, 10, 10), ...F(-20, -1.4, 3, 8, -46, -34), px: -16, pz: -8, yaw: -40, twist: -20, roll: 3, bend: 9 }, { er: [-0.6, -0.8, -0.3] }),
-    loose(17, [19.5, -3, -4], [10, -5, -13], [1, -20, 56], { ...L(3, 1.6, 2.6, 0, 10, 11), ...F(-6, -1.4, 0, 0, -36, -26), px: -5, pz: -6, yaw: -34, twist: -14, pitch: 11, roll: 1, bend: 8, side: -1 }, { er: [-0.4, -0.8, -0.5] }),
+    loose(17, [19.5, -3, -4], [10, -5, -13], [1, -20, 56], { ...L(3, 1.6, 2.6, 0, 10, 11), ...F(-6, -1.4, 0.8, 0, -36, -26), px: -5, pz: -6, yaw: -34, twist: -14, pitch: 11, roll: 1, bend: 8, side: -1 }, { er: [-0.4, -0.8, -0.5] }),
     guard(21),
   ]);
 }
@@ -365,14 +388,14 @@ function barrageEnd(): Motion {
 function struck(behind: boolean): Motion {
   return behind ? flow([
     guard(0),
-    loose(1.6, [17, 5, 3], [4, -13, 3], [14, 14, 40], { ...L(8, 1, 1.6, -4, 10, 12), ...F(-6, -1.4, 0, 34, -26, -18), px: 5, pz: -5.6, yaw: -10, twist: 12, pitch: 20, bend: -20, roll: 3, side: -3, faceUp: 34, faceTilt: -6 }),
-    loose(4, [18, 6, -8], [12, -8, -9], [16, -24, 48], { ...L(16, 1.4, 0, 0, 10, 12), ...F(-6, -1.4, 0, 52, -20, -14), px: 9, pz: -11, yaw: -14, twist: 0, pitch: 20, bend: 18, roll: -2, side: 0, faceUp: -26, faceTilt: 4 }),
+    loose(1.6, [17, 5, 3], [4, -13, 3], [14, 14, 40], { ...L(9.5, 1, 2.6, -4, 10, 12), ...F(-6, -1.4, 0, 34, -26, -18), px: 5, pz: -5.6, yaw: -10, twist: 12, pitch: 20, bend: -20, roll: 3, side: -3, faceUp: 34, faceTilt: -6 }),
+    loose(4, [18, 6, -8], [12, -8, -9], [16, -24, 48], { ...L(14, 1.4, 0, 0, 10, 12), ...F(-6, -1.4, 0, 52, -20, -14), px: 9, pz: -11, yaw: -14, twist: 0, pitch: 20, bend: 18, roll: -2, side: 0, faceUp: -26, faceTilt: 4 }),
     loose(6.5, [18.5, 0, -8], [13, 0, -10], [8, -26, 56], { ...L(14, 1.2, 0, 0, 10, 12), ...F(-6, -1.4, 0, 30, -26, -18), px: 6, pz: -9, yaw: -20, twist: -4, pitch: 16, bend: 12, faceUp: -4 }),
     guard(9),
   ]) : flow([
     guard(0),
     loose(1.6, [15, 9, 5], [2, -14, 6], [26, 22, 30], { ...L(8, 1, 2.4, -18, 10, 12), ...F(-5.2, -1.4, 0, 0, -36, -26), px: -5, pz: -6.5, yaw: -46, twist: -20, pitch: -8, bend: -8, roll: 12, side: 14, faceUp: -26, faceTilt: 12 }),
-    loose(4, [16, 8, -2], [-4, -13, -6], [22, 0, 40], { ...L(6.8, 1, 0, 0, 10, 12), ...F(-17, -1.8, 0, 0, -48, -38), px: -9, pz: -10, yaw: -50, twist: -24, pitch: 2, bend: 4, roll: 16, side: 12, faceUp: 22, faceTilt: 16 }),
+    loose(4, [16, 8, -2], [-4, -13, -6], [22, 0, 40], { ...L(6.8, 1, 0, 0, 10, 12), ...F(-15, -1.8, 0, 0, -48, -38), px: -9, pz: -10, yaw: -50, twist: -24, pitch: 2, bend: 4, roll: 16, side: 12, faceUp: 22, faceTilt: 16 }),
     loose(6.5, [19, -2, -5], [12, -3, -10], [4, -22, 60], { ...L(6.8, 1, 0, 0, 10, 12), ...F(-12, -1.8, 2, 0, -40, -30), px: -1, pz: -8.5, yaw: -20, twist: 2, pitch: 20, bend: 14, roll: -3, side: -3, faceUp: -2, faceTilt: 0 }),
     guard(9),
   ]);
@@ -383,36 +406,39 @@ function struck(behind: boolean): Motion {
 // on it, and sits down against nothing: his back comes to rest on air, the head sinks, the cap over his eyes, the light goes out last.
 export const RM_FALL_LONG = 48;
 function falling(): Motion {
-  /** The bow standing (or slid) on the floor: its foot there, leaning `lean` degrees over to the way `az`. */
-  const post = (foot: V3, az: number, lean: number): { l: V3; bow: [number, number, number] } => {
-    // (its limbs' line, from the foot up: over toward `az`; its arrow's way lies square to that, away from him)
-    const up: V3 = add([0, 0, cosd(lean)], mul(heading(az, 0), sind(lean)));
-    const pt = norm(sub(heading(az, 0), mul(up, dot(heading(az, 0), up))));
-    return { l: gripOn(foot, pt, up, 0), bow: [Math.atan2(pt[1], pt[0]) / D, Math.asin(pt[2]) / D, 0] };
+  // THE BOW: where its lower end is on the floor, how far it leans back along his left side (degrees), how far round it has turned to lie flat
+  const TRACK: [number, V3, number, number][] = [[7, [13, 11, 0.4], 6, 0], [15, [13, 12, 0.4], 3, 0], [18, [16, 14.8, 0.4], 12, 6], [21, [18, 15, 0.5], 46, 40], [24, [15.5, 15.6, 0.9], 78, 80], [26, [14.5, 15.6, 1.4], 88, 90], [48, [14.5, 15.6, 1.4], 88, 90]];
+  const track = (f: number): { l: V3; point: V3; across: V3 } | null => {
+    if (f < TRACK[0][0]) return null;
+    let i = 0;
+    while (i < TRACK.length - 2 && f > TRACK[i + 1][0]) i++;
+    const [f0, a0, l0, r0] = TRACK[i], [f1, a1, l1, r1] = TRACK[i + 1], u = Math.min(1, (f - f0) / (f1 - f0)), k = u * u * (3 - 2 * u) * 0.5 + u * 0.5, lean = l0 + (l1 - l0) * k;
+    const across: V3 = [-sind(lean), 0, cosd(lean)], point = about([cosd(lean), 0, sind(lean)], across, r0 + (r1 - r0) * k);
+    return { l: gripOn(lerp3(a0, a1, k), point, across, 0), point, across };
   };
-  const on = (f: number, foot: V3, az: number, lean: number, p: P, r: V3, o: { er?: V3; el?: V3 } = {}): At => {
-    const b = post(foot, az, lean), s = at0(p);
-    return { f, p: { ...p, wAz: b.bow[0], wEl: b.bow[1], wRoll: b.bow[2], draw: 0 }, l: b.l, r: add(s.shoulderR, r), el: o.el ?? [0, 0.7, 0.4], er: o.er ?? [-0.4, -0.7, -0.6], strung: false };
+  const on = (f: number, p: P, r: V3, o: { er?: V3; el?: V3 } = {}): At => {
+    const b = track(f)!, s = at0(p);
+    return { f, p: { ...p, ...aimFor(b.point, b.across), draw: 0 }, l: b.l, r: add(s.shoulderR, r), el: o.el ?? [0, 0.9, 0.3], er: o.er ?? [-0.4, -0.7, -0.6], strung: false };
   };
-  // (he sits, turned toward it, leaned back on nothing, one knee up; the bow lies on the floor along his left side, his hand slid off its grip's end)
-  const seat: P = { ...L(12, 4, 0, -14, 34, 28), ...F(5, -3, 0, 0, 6, 10), px: -10, py: -1, pz: -26.6, yaw: 22, twist: 4, pitch: -24, roll: -8, bend: 12, side: -6, faceTurn: 12, faceUp: -4, faceTilt: 4 };
-  const lying = (f: number, p: P, r: V3): At => { const q = at0(p); return { f, p: { ...p, wAz: 88, wEl: 4, wRoll: 90, draw: 0 }, l: [-6, 17.5, 1.9], r: add(q.shoulderR, r), el: [-0.6, 0.8, 0.4], er: [-0.6, -0.8, 0], strung: false }; };
+  // (he sits, turned toward it, leaned back on nothing, one knee up)
+  const seat: P = { ...L(12, 1, 0, -14, 16, 14), ...F(6, -3, 0, 0, -8, -4), px: -9, py: -1, pz: -26.6, yaw: 16, twist: 4, pitch: -22, roll: -5, bend: 12, side: -4, faceTurn: 8, faceUp: -4, faceTilt: 4 };
+  const reel: P = { ...L(6.8, 1, 0, 0, 10, 12), ...F(-13, -1.6, 0, 0, -44, -32) };
   return flow([
     guard(0),
-    loose(2, [14, 9, 6], [0, -14, 5], [26, 24, 24], { ...L(8, 1, 1.6, -14, 10, 12), ...F(-5.2, -1.4, 0, 0, -36, -26), px: -5, pz: -5.5, yaw: -44, twist: -16, pitch: -8, bend: -10, roll: 12, side: 12, faceUp: 20, faceTilt: 10 }),
+    loose(2, [14, 9, 6], [0, -14, 5], [26, 24, 24], { ...reel, ...F(-9, -1.4, 2.4, 0, -40, -30), px: -5, pz: -5.5, yaw: -44, twist: -16, pitch: -8, bend: -10, roll: 12, side: 12, faceUp: 20, faceTilt: 10 }),
     // (a stagger back, the bow set down before him like a stick)
-    on(8, [13, 6, 0.4], 0, -6, { ...L(5, 1.4, 0, 0, 12, 14), ...F(-14, -1.6, 0, 0, -44, -32), px: -6, pz: -8, yaw: -26, twist: 0, pitch: 16, bend: 20, roll: 2, side: 2, faceUp: -10, faceTilt: 4 }, [6, -2, -15], { er: [-0.6, -0.7, 0] }),
+    on(8, { ...reel, px: -4, pz: -8, yaw: -20, twist: 0, pitch: 14, bend: 18, roll: 2, side: 2, faceUp: -10, faceTilt: 4 }, [6, -2, -15], { er: [-0.6, -0.7, 0] }),
     // (all his weight on it)
-    on(15, [13, 6, 0.4], 0, -2, { ...L(5, 1.4, 0, 0, 12, 14), ...F(-10, -1.6, 0, 20, -34, -24), px: 0, pz: -11, yaw: -26, twist: 0, pitch: 18, bend: 24, roll: -2, side: 0, faceUp: -30, faceTilt: 6, out: 0.05 }, [8, 1, -15], { er: [-0.5, -0.8, 0] }),
-    on(18, [15, 6.4, 0.4], 0, -10, { ...L(5, 1.4, 0, 0, 12, 14), ...F(-9, -1.6, 0, 26, -34, -24), px: 2, pz: -12, yaw: -22, twist: 4, pitch: 20, bend: 24, roll: -2, faceUp: -22, faceTilt: 2, out: 0.08 }, [7, -2, -15], { er: [-0.5, -0.8, 0] }),
-    // (its foot goes out from under his hand; he swings round it)
-    on(21, [17, 18, 0.4], 60, -46, { ...L(7, 2, 0, 0, 16, 16), ...F(-4, -2.4, 2, 10, -28, -20), px: 1, pz: -14, yaw: 22, twist: 16, pitch: 12, bend: 16, roll: -4, side: -8, faceUp: 4, faceTilt: -8, out: 0.1 }, [6, -14, -4], { er: [-0.2, -0.9, 0.3] }),
-    on(25, [18, 24, 0.6], 80, -74, { ...L(9, 3, 0, -8, 22, 18), ...F(4, -3, 0, 0, -20, -14), px: -6, pz: -21, yaw: 26, twist: 8, pitch: -8, bend: 8, roll: -8, side: -8, faceUp: 14, faceTilt: -8, out: 0.15 }, [0, -13, -12], { er: [-0.5, -0.8, 0.2] }),
-    lying(28, seat, [3, -9, -14]),
-    lying(30, { ...seat, pz: -25.6, pitch: -30, bend: 6, faceUp: 18, out: 0.2 }, [2, -10, -12]),
-    lying(38, { ...seat, pitch: -30, bend: 18, faceUp: -10, out: 0.45 }, [5, -6, -16]),
-    lying(48, { ...seat, pitch: -31, bend: 27, faceUp: -36, faceTilt: 12, out: 1 }, [6, -5, -17]),
-  ]);
+    on(15, { ...reel, ...F(-13, -1.6, 0, 20, -44, -32), px: 0, pz: -11, yaw: -14, twist: 0, pitch: 18, bend: 24, roll: -2, side: 0, faceUp: -30, faceTilt: 6, out: 0.05 }, [8, 1, -15], { er: [-0.5, -0.8, 0] }),
+    on(18, { ...reel, ...F(-13, -1.6, 0, 26, -44, -32), px: 2, pz: -12, yaw: -8, twist: 4, pitch: 20, bend: 24, roll: -4, side: -3, faceUp: -22, faceTilt: 2, out: 0.08 }, [7, -2, -15], { er: [-0.5, -0.8, 0] }),
+    // (its foot goes out from under his hand; he swings round after it)
+    on(21, { ...L(8, 1, 0, 0, 14, 14), ...F(-5, -2.4, 3, 10, -28, -20), px: 0, pz: -16, yaw: 18, twist: 12, pitch: 14, bend: 16, roll: -8, side: -10, faceUp: 4, faceTilt: -8, out: 0.1 }, [6, -14, -4], { er: [-0.2, -0.9, 0.3] }),
+    on(25, { ...L(10, 1, 0, -8, 16, 14), ...F(5, -3, 0, 0, -10, -6), px: -6, pz: -22, yaw: 20, twist: 8, pitch: -8, bend: 8, roll: -6, side: -6, faceUp: 14, faceTilt: -8, out: 0.15 }, [0, -13, -12], { er: [-0.5, -0.8, 0.2] }),
+    on(28, seat, [3, -9, -14], { er: [-0.6, -0.8, 0] }),
+    on(30, { ...seat, pz: -25.6, pitch: -27, bend: 6, faceUp: 18, out: 0.2 }, [2, -10, -12], { er: [-0.6, -0.8, 0] }),
+    on(38, { ...seat, pitch: -28, bend: 18, faceUp: -10, out: 0.45 }, [5, -6, -16], { er: [-0.6, -0.8, 0] }),
+    on(48, { ...seat, pitch: -29, bend: 27, faceUp: -36, faceTilt: 12, out: 1 }, [6, -5, -17], { er: [-0.6, -0.8, 0] }),
+  ], { track });
 }
 
 // ---------------------------------------------------------------------------------------------
