@@ -9,6 +9,10 @@ const MELDS := [["warrior", "eruption", "hold"], ["mage", "frostbite", "tap"], [
 const LONG := {"tap": 3.5, "hold": 4.2, "big": 6.0}
 
 
+## (they stand and are struck; film_twelve.gd: they fight)
+var stands := true
+
+
 class _Name extends Node2D:
 	var F
 
@@ -28,7 +32,7 @@ func _still() -> void:
 		if is_instance_valid(m) and not m.dead:
 			m._over.visible = false
 			# (they stand and are struck: nothing of their own in the picture)
-			m._cd = 1e9
+			m._cd = 1e9 if stands else m._cd
 	# (his blows go at the nearest, as the aim help puts them)
 	var one = _nearest()
 	h.touch_aim = {} if one == null else {0: one.world, 1: one.world}

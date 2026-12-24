@@ -7,7 +7,7 @@ cd "${TREE:-$(dirname "$0")/..}/godot"
 trap 'rm -f override.cfg; rm -rf "$RUN"' EXIT
 printf '[display]\nwindow/size/viewport_width=1266\nwindow/size/viewport_height=584\n' > override.cfg
 n=0
-for p in $(echo "$WHO" | tr ',' '\n' | paste -sd ',,\n'); do
+for p in $(echo "$WHO" | tr ',' '\n' | paste -sd ',\n'); do
   timeout 600 xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1266x585 --fixed-fps 30 --write-movie "$RUN/$n.avi" -- \
     --only=twelvefilm $NEW "$@" --floor=$FLOOR --of=$p --shots="$RUN" --phone=1266x585 --touch=1 > "$RUN/$n.log" 2>&1 &
   n=$((n + 1))
@@ -20,7 +20,7 @@ for i in $(seq 0 $((n - 1))); do
   while read -r _ at who; do
     [ "$who" = end ] && continue
     FROM=$(awk "BEGIN{print $ALL - $LAST + $at - 0.03}")
-    ffmpeg -nostdin -v error -y -ss "$FROM" -t 7.95 -i "$RUN/$i.avi" -vf crop=1266:584:0:0 -c:v libx264 -preset slow -crf "${CRF:-26}" -maxrate 2000k -bufsize 4000k -pix_fmt yuv420p -c:a aac -b:a 128k "$RUN/p_$i-$at.mp4"
+    ffmpeg -nostdin -v error -y -ss "$FROM" -t 7.9 -i "$RUN/$i.avi" -vf crop=1266:584:0:0 -c:v libx264 -preset slow -crf "${CRF:-28}" -maxrate 1700k -bufsize 3400k -pix_fmt yuv420p -c:a aac -b:a 128k "$RUN/p_$i-$at.mp4"
     echo "file '$RUN/p_$i-$at.mp4'" >> "$RUN/list"
   done < <(grep "^FILM " "$RUN/$i.log")
 done
