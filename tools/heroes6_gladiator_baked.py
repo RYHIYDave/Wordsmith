@@ -36,6 +36,7 @@ W=2400; R=Image.new('RGBA',(W,1500),(60,56,84,255)); K=3
 def row(y,items):
     x=10
     for name,v,f,ink in items:
+        name=name if name in J['lists'] else 'run'; f=min(f,J['lists'][name]['n']-1)
         o,P=pic(name,v,f,ink); o=o.resize((o.width*K,o.height*K),0); R.alpha_composite(o,(x,int(y-P['ay']*2*K))); 
         t=J['lists'][name]['tip'][v][f]; tx=x+int((P['ax']+t[0])*2*K); ty=int(y+t[1]*2*K)
         for d in range(-6,7):
