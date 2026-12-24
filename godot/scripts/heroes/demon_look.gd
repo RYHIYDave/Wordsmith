@@ -149,6 +149,8 @@ func on_event(e: Dictionary, fx) -> void:
 				if fx != null and is_instance_valid(fx) and fx.kit.clean():
 					if e["at"].size() <= 10:
 						fx.kit.pile("hell").once("column", Vector2(a["x"], a["y"]), 0.62 + 0.08 * (hash(a["id"]) % 3), 0.0, 0.03 * (hash(a["id"]) % 3), hash(a["id"]) % 2 == 0)
+						# (and the floor bursting at its foot: a column by itself stands on a straight line)
+						fx.kit.pile("hell").once("blast%d" % (hash(a["id"]) % 2), Vector2(a["x"], a["y"]) + Vector2(0.12, 0.12), 0.75, 0.0, 0.03 * (hash(a["id"]) % 3), hash(a["id"]) % 2 == 1)
 						continue
 				_rips.append({"x": a["x"], "y": a["y"], "t": -0.04 * (hash(a["id"]) % 3)})
 				if _rips.size() <= 14:

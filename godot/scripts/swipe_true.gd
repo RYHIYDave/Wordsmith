@@ -336,7 +336,7 @@ func _stroke(clip, side: int, row: int, reach: float, of := "") -> Stroke:
 		if str(h.cls) == "demon" and clip.kind == 2:
 			s.claw = true
 			s.kind = 0
-			s.half = 19.0
+			s.half = 17.0
 	# (how much longer than the painted blade the blow is: measured where it is furthest out)
 	var far := 0.0
 	for k in clip.places():
@@ -781,7 +781,7 @@ func _lay(s: Stroke, m: Array) -> void:
 		edges[s.nth] = [s.r[n - 1], s.t[n - 1], s.r[n - 2], s.t[n - 2]]
 		if s == _now:
 			edge = edges[s.nth]
-	var strip := (2 if s.claw else s.kind) * 0.025
+	var strip := s.kind * 0.025
 	var bands := FRAY.size() - 1 if s.thrust else BANDS
 	# (a wake lies along his blade)
 	var along := (s.t[n - 1] - s.r[n - 1]).normalized()
@@ -864,7 +864,7 @@ func _lay(s: Stroke, m: Array) -> void:
 					# (thin where it began, and its edges in rags: no ribbon)
 					var x := clampf((s.u[i] - s.u[0]) * LONG / 260.0, 0.0, 1.0)
 					w = s.half * lerpf(1.0, 0.35, age) * lerpf(0.2, 1.0, sqrt(front * (2.0 - front))) * lerpf(0.12, 1.0, x)
-					w *= 1.0 + 0.2 * sin(s.u[i] * 61.0 + s.seed_u * 9.0) * sin(s.u[i] * 37.0)
+					w *= 1.0 + 0.1 * sin(s.u[i] * 61.0 + s.seed_u * 9.0) * sin(s.u[i] * 37.0)
 				root = s.t[i] - side * w
 				line = side * w * 2.0
 				inner = 0.0
