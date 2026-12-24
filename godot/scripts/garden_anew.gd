@@ -85,7 +85,6 @@ render_mode unshaded;
 uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform int sort = 0;
 uniform vec3 light = vec3(1.0);
-uniform float water = 1000000.0;
 varying vec2 place;
 void vertex() { place = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
@@ -93,9 +92,9 @@ void fragment() {
 	vec4 c = texelFetch(ink, ivec2(int(t.r * 255.0 + 0.5), 0), 0);
 	// (the enemy's pink edge is for those he fights: these are nobody's enemy)
 	float a = step(0.02, c.a * t.a) * (c.r > 0.45 && c.b > 0.22 && c.g < c.r * 0.5 && c.g < c.b * 0.85 ? 0.0 : 1.0);
-	if (sort == 0) COLOR = vec4(c.rgb * light, a * (place.y > water ? 0.0 : 1.0));
+	if (sort == 0) COLOR = vec4(c.rgb * light, a);
 	else if (sort == 1) COLOR = vec4(0.10, 0.12, 0.26, a * 0.5);
-	else COLOR = vec4(c.rgb * light * vec3(0.52, 0.60, 0.78), a * (place.y < water ? 0.0 : 0.8) * step(0.24, fract(sin(floor(place.y / 3.0) * 12.9898) * 43758.5453)));
+	else COLOR = vec4(c.rgb * light * vec3(0.52, 0.60, 0.78), a * 0.8 * step(0.24, fract(sin(floor(place.y / 3.0) * 12.9898) * 43758.5453)));
 }
 """
 
@@ -345,16 +344,16 @@ func _sheet_of(r: Rect2, strong: float, thick: float) -> Polygon2D:
 
 # --- the eleven ---
 
-func _ink(sort: int, key: String) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	if not _inks.has("shader"):
-		_inks["shader"] = Shader.new()
-		_inks["shader"].code = BIRD
-	m.shader = _inks["shader"]
-	m.set_shader_parameter("ink", _ink_tex)
-	m.set_shader_parameter("sort", sort)
-	m.set_meta("bird", key)
-	return m
+## (one for all birds, one for all their shadows, one for all that is seen of them in the water)
+func _ink(sort: int) -> ShaderMaterial:
+	if not _inks.has(sort):
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = BIRD
+		m.set_shader_parameter("ink", _ink_tex)
+		m.set_shader_parameter("sort", sort)
+		_inks[sort] = m
+	return _inks[sort]
 
 
 func _lay_flock(more: Dictionary) -> void:
@@ -367,7 +366,8 @@ func _lay_flock(more: Dictionary) -> void:
 		for s in 3:
 			var n := Sprite2D.new()
 			n.centered = false
-			n.material = _ink(s, "%d" % s)
+			n.material = _ink(s)
+			n.region_enabled = true
 			n.visible = false
 			(stands if s == 0 else _flat).add_child(n)
 			n.set_meta("anew", true)
@@ -475,11 +475,13 @@ func _eleven(dt: float, mid: Vector2, boss) -> void:
 				_fly = 999.0
 	var h := hour_at(hero.world.y)
 	var light := _of(h, [Color(0.80, 0.89, 1.06), Color(0.94, 0.94, 1.02), Color(1.04, 0.94, 0.94), Color(1.06, 1.0, 0.92)])
+	for s in [0, 2]:
+		_ink(s).set_shader_parameter("light", Vector3(light.r, light.g, light.b))
 	for b in _birds:
-		_one(b, mid, light)
+		_one(b, mid)
 
 
-func _one(b: Dictionary, mid: Vector2, light: Color) -> void:
+func _one(b: Dictionary, mid: Vector2) -> void:
 	var list := "idle"
 	var i := int(_t * 4.0 + b["i"] * 1.7)
 	var at: Vector2 = b["at"]
@@ -516,25 +518,30 @@ func _one(b: Dictionary, mid: Vector2, light: Color) -> void:
 			n.visible = false
 		return
 	var f: Dictionary = _art.frame(face.x, face.y, list, i % maxi(1, _art.count(0, list)), true)
-	for s in 3:
-		var n: Sprite2D = N[s]
-		n.texture = f["tex"]
-		n.offset = f["offset"]
-		n.flip_h = f["flip"]
-		n.visible = true
 	var k: float = f["scale"]
+	var tex: AtlasTexture = f["tex"]
+	var part: Rect2 = tex.region
 	var bird: Sprite2D = N[0]
 	var bob := 1.5 * sin(_t * 1.3 + b["i"]) if wet else 0.0
+	var off: Vector2 = f["offset"] + Vector2(0, (-high + (9.0 if wet else 0.0) + bob) / k)
+	if wet:
+		# (what of it is under the water is not drawn, neither of it nor of its picture in the water)
+		part.size.y = clampf(roundf(1.0 / k - off.y), 1.0, part.size.y)
+	for s in 3:
+		var n: Sprite2D = N[s]
+		n.texture = tex.atlas
+		n.region_rect = part
+		n.offset = off
+		n.flip_h = f["flip"]
+		n.visible = true
 	bird.position = foot
-	bird.offset = f["offset"] + Vector2(0, (-high + (9.0 if wet else 0.0) + bob) / k)
 	bird.scale = Vector2(k, k)
 	bird.z_index = 3 if u > 0.05 else 0
-	bird.material.set_shader_parameter("light", Vector3(light.r, light.g, light.b))
-	bird.material.set_shader_parameter("water", foot.y + 1.0 if wet else 1e6)
 	# its shadow: under it on the ground, the light's way off as it goes up
 	var shade: Sprite2D = N[1]
 	shade.visible = not wet and (u > 0.0 or float(b["high"]) < 2.0)
 	if shade.visible:
+		shade.offset = f["offset"]
 		var g := foot + (Vector2((FALL.x - FALL.y) * 32.0, (FALL.x + FALL.y) * 16.0) * minf(high, 120.0) / ZPX * 0.4 if u > 0.0 else Vector2.ZERO)
 		shade.transform = Transform2D(Vector2(k, 0), Vector2(0.35 * k, 0.42 * k), g.round())
 	var twin: Sprite2D = N[2]
@@ -542,9 +549,6 @@ func _one(b: Dictionary, mid: Vector2, light: Color) -> void:
 	if wet:
 		twin.position = foot + Vector2(0, 2)
 		twin.scale = Vector2(k, -k)
-		twin.offset = f["offset"] + Vector2(0, (9.0 + bob) / k)
-		twin.material.set_shader_parameter("light", Vector3(light.r, light.g, light.b))
-		twin.material.set_shader_parameter("water", foot.y + 1.0)
 
 
 static func _curve(a: Vector2, b: Vector2, c: Vector2, d: Vector2, t: float) -> Vector2:
