@@ -803,6 +803,9 @@ func set_class(c: String, fresh: bool) -> void:
 	# (THE DEMON's finds: talons where another finds wraps: heroes/demon_talons.gd)
 	if DemonHero.on():
 		DemonHero.Talons.install(self, c == "demon")
+	# (THE SIX NEW HEROES', the same: heroes/six_arms.gd)
+	if SixArms.Six.on():
+		SixArms.install(self, c)
 	var C: Dictionary = Words.data()["classes"][c]
 	if fresh:
 		for k in ["str", "dex", "int"]:
@@ -1417,6 +1420,8 @@ func _lists_at(p: int) -> Array:
 	var lists: Array = [[], [], []]
 	if cls == "demon" and here != _pools:
 		DemonHero.Talons.turn(here, true)
+	if SixArms.Six.is_six(cls) and here != _pools:
+		SixArms.turn(here, cls)
 	for q in here:
 		for it in here[q]:
 			var r := int(it["rarity"])
@@ -1460,7 +1465,10 @@ static var OWN_WEAPON_LEAN := 0.625
 
 ## His class's own kind of weapon, by its name ("Greatsword", "Bow", ...), or "".
 const DemonHero := preload("res://scripts/heroes/demon.gd")
+const SixArms := preload("res://scripts/heroes/six_arms.gd")
 func own_kind() -> String:
+	if SixArms.Six.is_six(cls):
+		return SixArms.own(cls)
 	return str(_starters.get(cls, {}).get("kind", ""))
 
 

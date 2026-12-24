@@ -118,7 +118,8 @@ const ATTR_NAME := {"str": "STRENGTH", "dex": "DEXTERITY", "int": "INTELLIGENCE"
 const ATTR_COLOR := {"str": Color("#e03c44"), "dex": Color("#84c84c"), "int": Color("#58a8f0")}
 const Tails := preload("res://scripts/tails.gd")
 ## (defs.ts CLASSES: who he is, under his level beside the bag)
-const CLASS_NAME := {"warrior": "Warrior", "ranger": "Ranger", "mage": "Mage", "warlock": "Warlock", "tinkerer": "Tinkerer", "brawler": "Veteran", "demon": "Demon"}
+const CLASS_NAME := {"warrior": "Warrior", "ranger": "Ranger", "mage": "Mage", "warlock": "Warlock", "tinkerer": "Tinkerer", "brawler": "Veteran", "demon": "Demon",
+	"necromancer": "Necromancer", "assassin": "Assassin", "cannoneer": "Cannoneer", "gladiator": "Gladiator", "cleric": "Cleric", "spellslinger": "Gunslinger"}
 const BakedHero := preload("res://scripts/baked_hero.gd")
 ## THE SKILL TREES' PAGE (ui/talents.ts: talents_page.gd), and its talents' rules (talents.gd)
 const TalentsPage := preload("res://scripts/talents_page.gd")
@@ -4720,6 +4721,9 @@ func _rec_side(x0: float, w: float) -> void:
 			order.append("demon")
 		else:
 			order[order.find("warlock")] = "demon"
+	# (THE SIX NEW HEROES: those who have cut a notch, and the one in play: heroes/six.gd)
+	if preload("res://scripts/heroes/six.gd").on():
+		order.append_array(preload("res://scripts/heroes/six.gd").IDS.filter(func(c): return by.has(c) or (hero != null and hero.cls == c)))
 	var was := order.duplicate()
 	order.sort_custom(func(a, b):
 		var ra: Dictionary = by.get(a, {"depth": 0, "endless": 0})

@@ -170,6 +170,9 @@ static func install() -> void:
 		if mv.size() == 3:
 			of[mv[2]] = cls
 	for id in of:
+		# (the six new heroes' stand in their own table already: heroes/six.gd)
+		if W["skills"].get(id, {}).get("kind", "") == "sixbig":
+			continue
 		if installed.has(id) or not W["skills"].has(id) or script_of(of[id]) == null:
 			continue
 		var M := table(script_of(of[id]))

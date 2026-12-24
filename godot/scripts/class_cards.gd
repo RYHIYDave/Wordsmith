@@ -104,6 +104,8 @@ func _ready() -> void:
 	H = JSON.parse_string(FileAccess.get_file_as_string("res://assets/hud/hud.json"))
 	if DemonHero.on():
 		_demon_in()
+	if Six.on():
+		SixCards.cards_in(self)
 	for k in H["theme"]:
 		T[k] = Color(H["theme"][k])
 	for k in H["palette"]:
@@ -124,7 +126,7 @@ func _ready() -> void:
 	for c in K["order"]:
 		# (THE RANGER PAINTED ANEW, hero.gd RANGER_ANEW: his card a small group of its own)
 		var anew: bool = c == "ranger" and preload("res://scripts/hero.gd").RANGER_ANEW
-		_art[c] = BakedHero.new("res://assets/heroes", "demon-card" if c == "demon" else ("ranger_anew-card" if anew else "cards"), "card", c)
+		_art[c] = SixCards.art(c) if Six.is_six(c) else BakedHero.new("res://assets/heroes", "demon-card" if c == "demon" else ("ranger_anew-card" if anew else "cards"), "card", c)
 		_fig[c] = _new_fig()
 		# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his scarf in the paint his pictures ask for)
 		_fig[c]["tails"].wear(_art[c].tail_looks)
@@ -159,6 +161,9 @@ func _ready() -> void:
 ## his, after the others, so that no save is out of reach. WHAT IS BOUGHT is as it was, the Warlock's product (shop.gd FOR_SALE, PRODUCTS,
 ## PRICE): the Demon's card asks the shop as the Warlock (SHOP_AS) till it is settled what a buyer gets.
 const DemonHero := preload("res://scripts/heroes/demon.gd")
+## (THE SIX NEW HEROES: twelve cards, a layout and a drawing of their own: heroes/six_cards.gd)
+const Six := preload("res://scripts/heroes/six.gd")
+const SixCards := preload("res://scripts/heroes/six_cards.gd")
 const SHOP_AS := {"demon": "warlock"}
 
 
@@ -391,12 +396,12 @@ func _layout() -> Dictionary:
 	# (the buttons' row, above the home bar)
 	var foot: float = Hh - float(S["b"])
 	var ids: Array = K["order"]
-	var across := mini(3, ids.size())
+	var across := mini(3, ids.size()) if not Six.on() or Ws < 400.0 else ceili(ids.size() / 2.0)
 	var rows := ceili(float(ids.size()) / across)
 	var gap := 4.0
 	var y0 := 6.0 + 9.0 * _big() + 11.0
 	var cw := minf(168.0, floorf((Ws - 12.0 - gap * (across - 1)) / across))
-	var ch := minf(96.0, floorf((foot - 22.0 - 12.0 - y0 - gap * (rows - 1)) / rows))
+	var ch := minf(120.0 if Six.on() else 96.0, floorf((foot - 22.0 - 12.0 - y0 - gap * (rows - 1)) / rows))
 	var total := cw * across + gap * (across - 1)
 	var x0 := sl + floorf((Ws - total) / 2.0)
 	var cards: Array = []
@@ -607,6 +612,10 @@ func _process(dt: float) -> void:
 		var fx := r.position.x + floorf(port_w / 2.0) + (8.0 if c == "warlock" else (3.0 if c == "demon" else 0.0))
 		# (the Demon, whose claws stand before him, a little higher)
 		var fy := r.position.y + r.size.y - (13.0 if c == "demon" else 4.0)
+		if Six.on():
+			var foot := SixCards.foot(r, c)
+			fx = foot.x
+			fy = foot.y
 		var Ly: Dictionary = _layers[c]
 		Ly["clip"].position = (r.position + Vector2(1, 1)) * 2.0
 		Ly["clip"].size = (r.size - Vector2(2, 2)) * 2.0
@@ -705,6 +714,9 @@ func _draw_front() -> void:
 		var c: String = ids[i]
 		var cl: Dictionary = K["classes"][c]
 		var r: Rect2 = L["cards"][i]
+		if Six.on():
+			SixCards.draw(self, ci, c, r)
+			continue
 		var x := r.position.x
 		var cy := r.position.y
 		var cw := r.size.x

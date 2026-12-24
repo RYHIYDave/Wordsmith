@@ -83,6 +83,9 @@ func active() -> bool:
 
 ## The talent that turns his roll, or "" for the plain one (only a stone of his own class's tree: talents.gd ROLL_TWIGS).
 func turned() -> String:
+	# (THE SIX NEW HEROES: their own stone, heroes/six_kit.gd roll_kind)
+	if h.kit != null and h.kit.has_method("roll_kind"):
+		return h.kit.roll_kind()
 	for id in TURNED:
 		if h.has(id):
 			return id
@@ -222,6 +225,9 @@ func _begin(at: Vector2, way: Vector2) -> void:
 		_:
 			# (the dodge's whoosh till the new sound batch, sfx.gd NEW_SOUNDS: a body tumbling over the floor)
 			h.sfx.play_new("roll_tumble", -2.0, "dodge", -4.0)
+	if h.kit != null and h.kit.has_method("roll_begins"):
+		h.kit.roll_begins(mv)
+		last_to = mv["to"]
 	_safe()
 	_dust(from)
 
@@ -266,6 +272,8 @@ func _advance(dt: float) -> void:
 			_through(func(m) -> void: _curse(m))
 		"rollshoulder":
 			_through(func(m) -> void: _shoulder(m))
+	if h.kit != null and h.kit.has_method("roll_goes"):
+		h.kit.roll_goes(mv, dt)
 	if k >= 1.0 or mv.is_empty():
 		_land()
 
@@ -274,12 +282,16 @@ func _land() -> void:
 	if mv.is_empty():
 		return
 	var kind: String = mv["kind"]
+	var done := mv
 	BigTalents.came_up(self, mv["from"], h.world)
 	mv = {}
 	if own_list() >= 0 and kind in ["", "rolltumble", "rollshadow", "rollbomb", "rollshoulder"]:
 		_up_t = 0.0
 	if h.kit != null:
 		h.kit._anim_t = 0.0
+		if h.kit.has_method("roll_ends"):
+			h.kit.rolled()
+			h.kit.roll_ends(done)
 	_dust(h.world)
 	if kind == "rolltumble":
 		_tumble_shot()

@@ -437,6 +437,7 @@ var auto_lunge := Vector2.INF
 ## SWIPE+HOLD AND THE PLAIN ROLL (swipe_hold.gd, its switch; roll.gd): a roll asked for, toward here (a swipe, A or Space let go
 ## quickly); his roll, made the first time it is wanted; Space told apart by how long it is held.
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const Six := preload("res://scripts/heroes/six.gd")
 ## (SWIPE AND HOLD, his big move: aimed.gd, aimed_move.gd, heroes/big/<his>.gd: the hold as the hands give it (touch.gd, pad.gd, the Space key below); his move, made
 ## when first wanted)
 const Aimed := preload("res://scripts/aimed.gd")
@@ -2671,6 +2672,9 @@ func knock(way: Vector2, dist: float) -> void:
 	# (UNIQUE ITEMS: The Standing Stone, nothing shoves him while he stands still)
 	if _act == "lunge" or has("resolute") or (uniques != null and uniques.rooted()) or m52.planted():
 		return
+	# (THE SIX NEW HEROES: the Cleric in a swing, the Spellslinger dancing: heroes/six_kit.gd)
+	if kit != null and kit.has_method("firm") and kit.firm():
+		return
 	# (HIS BIG MOVE, one he braces himself for: nothing knocks him back: aimed_move.gd)
 	if big != null and big.braced():
 		return
@@ -2858,6 +2862,12 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		melds.blocked(src)
 		_tell({"t": "blocked", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
 		_tell({"t": "text", "x": world.x, "y": world.y, "text": "Blocked", "color": "#9ff6ff"})
+		sfx.play("hit", linear_to_db(0.5))
+		last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
+		return
+	# (THE SIX NEW HEROES: the Gladiator's shield, the Cleric's ward: heroes/six_kit.gd)
+	if kit != null and not bare and kit.has_method("catches") and kit.catches(by, raw):
+		_tell({"t": "blocked", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
 		sfx.play("hit", linear_to_db(0.5))
 		last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
 		return
@@ -4347,6 +4357,11 @@ func _lay_arts(s: Dictionary) -> void:
 		group = "warrior-" + arms()
 		places = {"dungeon": arms(), "town": arms() + "Town"}
 	skin = str(s.get("group", ""))
+	# (THE SIX NEW HEROES: heroes/six.gd)
+	if Six.is_six(cls):
+		arts = Six.arts(cls)
+		art = arts["town" if in_town else "dungeon"]
+		return
 	# (THE DEMON is drawn the same whatever he holds: heroes/demon.gd)
 	if cls == "demon":
 		return

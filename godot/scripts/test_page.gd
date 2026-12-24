@@ -36,6 +36,7 @@ const ROWS := [
 	["paint", "New paint and new blows", "The six heroes painted anew, their new blows, fire, ice and words.",
 		["warrioranew=1", "warriormoves=1", "paintedmoves=1", "rangeranew=1", "mageanew=1", "brawleranew=1", "tinkereranew=1", "tinkturrets=1", "demonhero=1", "heroglowbehind=1",
 		"swipetrue=1", "fireanew=1", "cardstrue=1", "talentstrue=1", "heroedge=1", "crowdblows=1"], ["warrior_anew.gd", "ON"]],
+	["heroes6", "The six new heroes", "All open: pick one under NEW GAME.", ["heroes6=1", "heroes6open=1", "heroedge=1", "crowdblows=1"], ["heroes/six.gd", "HEROES6"]],
 	["swipehold", "Swipe rolls, hold it for more", "Swipe rolls, swipe and hold is the big move.", ["swipeholdall=1", "heroedge=1", "crowdblows=1"], ["aimed.gd", "SWIPE_HOLD_ALL"]],
 ]
 

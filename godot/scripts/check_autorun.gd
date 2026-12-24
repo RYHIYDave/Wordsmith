@@ -106,6 +106,15 @@ func _done() -> bool:
 	return false
 
 
+## (check_heroes6_strength.gd: how near he goes to strike; whether his hold is worth pressing now)
+func _reach_of(was: float) -> float:
+	return was
+
+
+func _holds() -> bool:
+	return true
+
+
 ## (WS_AUTORUN_REAL=1: his life goes down as it does in play, he drinks a flask below two fifths of it, and if he falls the floor is over)
 ## (and where his life went and what came back of it: each blow as hero.gd keeps it, `blow_log`; his barrier; what healed him)
 func _ledger() -> void:
@@ -211,7 +220,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 		m.life = m.max_life
 	var all := mons.size()
 	var melee: bool = h.cls in ["warrior", "brawler", "demon"]
-	var reach := 2.8 if h.cls == "demon" else (1.6 if melee else 5.0)
+	var reach := _reach_of(2.8 if h.cls == "demon" else (1.6 if melee else 5.0))
 	var t := 0.0
 	var stalls := 0
 	var skip := {}
@@ -377,7 +386,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 				h._turn(to.normalized())
 			h.auto_attack = true
 			# (WS_AUTORUN_NOHOLD=1: his tap alone, so that the Demon's ring is seen to grow to its widest)
-			h.auto_whirl = OS.get_environment("WS_AUTORUN_NOHOLD") != "1"
+			h.auto_whirl = OS.get_environment("WS_AUTORUN_NOHOLD") != "1" and _holds()
 			since = 0.0
 			# (STRUCK AT IN VAIN: twelve seconds at it, in reach and in sight, and its life no less: pictured, let be for twenty)
 			if not (target is Spot):

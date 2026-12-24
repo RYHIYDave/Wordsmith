@@ -1,0 +1,164 @@
+## THE CANNONEER'S STAND-IN LOOK (six_look.gd): iron balls, his kegs with their fuse spitting, the great ball coming down; three kegs on his back.
+extends "res://scripts/heroes/six_look.gd"
+
+## PAINTED (cannoneer_anew-things): the kegs, the balls, the flash at the mouth, every blast in two lists, one under everybody and one over them; the
+## kegs on his back (cannoneer_anew-keg1 to 3) laid over his own picture, each for each.
+const SIDES := ["front", "back", "toward", "frontL", "sideL", "backL", "away", "side"]
+var _backs: Array = []
+
+
+func things():
+	return Sets.get_set("cannoneer_anew-things") if kit.own() else null
+
+
+func _blast(n_: String, p: Vector2, big := 1.0) -> void:
+	play(things(), n_ + "_floor", p, 0, {"floor": true, "big": big})
+	play(things(), n_, p, 0, {"big": big})
+
+
+func stands_now(_dt_: float) -> void:
+	var T = things()
+	if T == null:
+		return
+	T.relit(kit.h.art._key_now, kit.h.art.more["looks"][kit.h.art._key_now] if kit.h.art.more["looks"].has(kit.h.art._key_now) else {})
+	for i in kit.kegs.size():
+		var g: Dictionary = kit.kegs[i]
+		stand("keg%d" % i, T.pic("keg_lit", clampf(3.0 - float(g["t"]), 0.0, 2.99)), Vector2(g["x"], g["y"]))
+
+
+## (after his own picture is chosen: the kegs on his back over it)
+func _over_him() -> void:
+	while _backs.size() < 3:
+		var s := Sprite2D.new()
+		s.centered = false
+		kit.h.add_child(s)
+		kit.h.move_child(s, kit.h._sprite.get_index() + 1 + _backs.size())
+		_backs.append(s)
+	var a = kit.h.art
+	for i in 3:
+		var s: Sprite2D = _backs[i]
+		var K = Sets.get_set("cannoneer_anew-keg%d" % (i + 1))
+		s.visible = kit.own() and K != null and i < kit.on_back() and kit.h._sprite.visible
+		if not s.visible:
+			continue
+		var n_: String = kit.Art.name_of(int(a.last[1]))
+		if a.place_now == "town":
+			n_ = {"stand": "town_stand", "run": "town_walk"}.get(n_, n_)
+		var L = K.lists.get(n_)
+		if L == null or K.count(int(a.last[0]), int(L["at"])) <= int(a.last[2]):
+			s.visible = false
+			continue
+		K.relit(a._key_now, a.more["looks"].get(a._key_now, {}))
+		var f: Dictionary = K.frame(int(a.last[0]), int(L["at"]), int(a.last[2]))
+		Ink.wear(s, f["tex"])
+		s.position = kit.h._sprite.position
+		s.offset = f["offset"]
+		s.scale = kit.h._sprite.scale.abs() * float(f["scale"]) / maxf(0.01, float(a.last_scale))
+		s.modulate = kit.h._sprite.modulate
+		s.self_modulate = kit.h._sprite.self_modulate
+
+
+func _ready() -> void:
+	super()
+	process_priority = 50
+
+
+func _process(dt: float) -> void:
+	super(dt)
+	if kit != null and is_instance_valid(kit.h):
+		_over_him()
+
+
+func _exit_tree() -> void:
+	super()
+	for s in _backs:
+		if is_instance_valid(s):
+			s.queue_free()
+	_backs.clear()
+
+
+func told(e: Dictionary, fx) -> void:
+	if things() != null:
+		var p := Vector2(e.get("x", 0.0), e.get("y", 0.0))
+		match str(e["t"]):
+			"cnBall":
+				_blast("burst", p)
+			"cnBoom":
+				_blast("burst_keg", p, float(e["r"]) / 1.6)
+			"cnBig":
+				_blast("burst_big_%d" % int(e["n"]), p, float(e["r"]) / [2.0, 3.0, 4.0][int(e["n"]) - 1])
+			"cnShot":
+				var side: int = kit.h._side
+				var way = kit.h.art.lists.get(kit._shown[0], {}).get("way")
+				var under: bool = way is Array and int(way[side][clampi(kit._shown[1], 0, way[side].size() - 1)][2]) == 0
+				play(things(), ("flash_big_" if e.get("big", false) else "flash_") + SIDES[side], p, 0, {"floor": under})
+		return
+	match str(e["t"]):
+		"cnBoom", "cnBig":
+			burst(fx, e, 6)
+			fx.spray(e["x"], e["y"], 14, PackedColorArray([WOOD[2], WOOD[1], IRON[2]]), 3.0, 90.0, 6.0)
+			if e["t"] == "cnBig":
+				fx.ring(e["x"], e["y"], float(e["r"]) * 0.6, 0.4, cols(), false, {"delay": 0.06, "heavy": true})
+		"cnShot":
+			var o := Vector2(e["x"], e["y"]) + Vector2(e["dx"], e["dy"]) * 0.7
+			fx.spray(o.x, o.y, 14 if e.get("big", false) else 6, PackedColorArray([IRON[3], IRON[2], CYAN[1]]), 2.4, 40.0, 16.0)
+
+
+func _keg(c: CanvasItem, o: Vector2, big := 1.0) -> void:
+	piece(c, o, [[-8, 0], [8, 0], [10, -11], [8, -22], [-8, -22], [-10, -11]], WOOD[1], 0.0, Vector2.ONE * big)
+	piece(c, o, [[-8, 0], [-3, 0], [-4, -22], [-8, -22], [-10, -11]], WOOD[2], 0.0, Vector2.ONE * big)
+	for y in [-5, -18]:
+		piece(c, o, [[-9, y], [9, y], [9, y - 3], [-9, y - 3]], IRON[1], 0.0, Vector2.ONE * big)
+
+
+func floor_things() -> void:
+	if things() != null:
+		for b in kit.balls:
+			ring_on(self, b["to"], kit.ring_r(b["step"]), CYAN[1], 2.0)
+		return
+	for g in kit.kegs:
+		var o := at(Vector2(g["x"], g["y"]))
+		_keg(self, o)
+		var left: float = g["t"]
+		draw_line(o + Vector2(0, -22), o + Vector2(3, -30), IRON[2], 2.0)
+		if floori(_t * (3.0 + 12.0 * clampf(1.0 - left / 3.0, 0.0, 1.0))) % 2 == 0:
+			piece(self, o + Vector2(3, -32), [[-4, 0], [0, -6], [4, 0], [0, 5]], CYAN[0])
+		if left <= 1.0:
+			ring_on(self, Vector2(g["x"], g["y"]), kit.keg_r(), Color(CYAN[1], 1.0 - left * 0.6))
+	for b in kit.balls:
+		ring_on(self, b["to"], kit.ring_r(b["step"]), CYAN[1], 3.0)
+
+
+func _ball(c: CanvasItem, o: Vector2, r: float) -> void:
+	piece(c, o, [[-r, -r * 0.4], [-r * 0.4, -r], [r * 0.4, -r], [r, -r * 0.4], [r, r * 0.4], [r * 0.4, r], [-r * 0.4, r], [-r, r * 0.4]], IRON[0])
+	piece(c, o, [[-r * 0.8, -r * 0.3], [-r * 0.3, -r * 0.8], [r * 0.1, -r * 0.6], [-r * 0.5, r * 0.1]], IRON[2])
+
+
+func shot(c: CanvasItem, p: Dictionary) -> void:
+	if things() != null:
+		if not p.has("off"):
+			var m: Vector2 = kit.tip()
+			p["off"] = (at(kit.h.world) + m - at(Vector2(p["x"], p["y"]))) if m != Vector2.INF and int(p["skill"]) == 0 else Vector2(0, -34)
+		lay(c, things().pic("ball", p["age"]), at(Vector2(p["x"], p["y"])) + (p["off"] as Vector2).lerp(Vector2(0, -30), clampf(float(p["age"]) / 0.15, 0.0, 1.0)))
+		return
+	var o := at(Vector2(p["x"], p["y"]), 34.0)
+	var u: Vector2 = (Iso.to_screen(p["vx"], p["vy"]) - Iso.to_screen(0, 0)).normalized()
+	for i in 3:
+		piece(c, o - u * (16.0 + i * 12.0), [[-6, -3], [2, -6], [6, 2], [-1, 6]], Color(IRON[3], 0.5 - 0.14 * i), i * 1.3)
+	_ball(c, o, 9.0)
+
+
+func air_things(c: CanvasItem) -> void:
+	for b in kit.balls:
+		if float(b["t"]) < 0.0:
+			continue
+		var q: float = clampf(float(b["t"]) / float(b["dur"]), 0.0, 1.0)
+		if things() != null:
+			lay(c, things().pic("ball_big", b["t"]), at((b["from"] as Vector2).lerp(b["to"], q), 40.0 + sin(q * PI) * 190.0))
+			continue
+		_ball(c, at((b["from"] as Vector2).lerp(b["to"], q), 40.0 + sin(q * PI) * 190.0), 16.0)
+
+
+func worn_on(c: CanvasItem, f: Vector2) -> void:
+	for i in n:
+		_keg(c, f + Vector2((i - 1) * 13.0, -38), 0.55)
