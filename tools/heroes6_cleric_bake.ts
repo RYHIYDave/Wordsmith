@@ -17,24 +17,25 @@ declare const process: { argv: string[] };
 declare const Buffer: any;
 const DIR = 'godot/assets/heroes/';
 /** Which picture is shown for picture `i` (a list stays as long as it is; where the eye does not miss them a picture is shown twice). */
-const twice = (i: number): number => i - (i % 2), as = (i: number): number => i, late = (i: number): number => (i < 13 ? i : 13 + twice(i - 13));
+const twice = (i: number): number => i - (i % 2), slow = (i: number): number => i - (i % 4), as = (i: number): number => i, // (the three spare flails: fewer in their slow moments, or all four are too much for the disk)
+  spare = process.argv[3] !== 'plain', still = spare ? slow : twice, late = (i: number): number => { const from = spare ? 9 : 13; return i < from ? i : from + twice(i - from); };
 interface List { of: [string, number][]; loop?: number; hit?: number; stride?: number; town?: boolean; card?: boolean; pack?: string }
 const all = (m: string, shown: (i: number) => number = as, n = MOVES[m].frames): [string, number][] => Array.from({ length: n }, (_, i) => [m, shown(i)]);
 // (standing: breathing in and out are the same pictures)
-const breath = (m: string): [string, number][] => all(m, (i) => twice(i <= 30 ? i : 60 - i));
+const breath = (m: string): [string, number][] => all(m, (i) => slow(i <= 30 ? i : 60 - i));
 export const LISTS: Record<string, List> = {
   stand: { of: breath('stand'), loop: 0 },
-  stand2: { of: all('stand_coals', twice), pack: 'habit' }, stand3: { of: all('stand_chain', twice), pack: 'habit' },
+  stand2: { of: all('stand_coals', still), pack: 'habit' }, stand3: { of: all('stand_chain', still), pack: 'habit' },
   run: { of: all('run'), loop: 0, stride: 1.69 },
   tap1: { of: all('tap1', late), hit: 8 }, tap2: { of: all('tap2', late), hit: 8 }, tap3: { of: all('tap3', late), hit: 8 },
   hold: { of: all('hold'), hit: 4 }, hold_on: { of: [...all('hold', as, 8), ...all('hold_on', (i) => twice(i <= 10 ? i : 20 - i))], loop: 8 }, hold_end: { of: all('hold_end', (i) => (i < 7 ? i : twice(i))), hit: 4 },
   roll: { of: all('roll', as, 13) },
-  big_in: { of: all('big_in', as, 24), pack: 'big' }, big_1: { of: all('big_1'), loop: 0, pack: 'big' }, big_2: { of: [...all('big_2in'), ...all('big_2')], loop: 12, pack: 'big' }, big_3: { of: [...all('big_3in'), ...all('big_3')], loop: 12, pack: 'big' },
+  big_in: { of: all('big_in', spare ? twice : as, 24), pack: 'big' }, big_1: { of: all('big_1'), loop: 0, pack: 'big' }, big_2: { of: [...all('big_2in'), ...all('big_2')], loop: 12, pack: 'big' }, big_3: { of: [...all('big_3in'), ...all('big_3')], loop: 12, pack: 'big' },
   big_go: { of: all('big_go'), hit: 9, pack: 'big' }, big_end: { of: all('big_end', twice), pack: 'big' },
   struck_f: { of: all('struck_f') }, struck_b: { of: all('struck_b') },
-  fall: { of: all('fall', (i) => (i < 30 ? i : twice(i))), pack: 'fall' },
-  town_stand: { of: breath('town_stand'), loop: 0, town: true, pack: 'town' }, town_walk: { of: all('town_walk'), loop: 0, stride: 1.02, town: true, pack: 'town' },
-  card: { of: [...breath('stand'), ...all('stand_coals', twice), ...breath('stand')], loop: 0, card: true, pack: 'card' },
+  fall: { of: all('fall', (i) => (i < (spare ? 14 : 30) ? i : i < 30 ? twice(i) : i < 72 ? slow(i) : twice(i))), pack: 'fall' },
+  town_stand: { of: breath('town_stand'), loop: 0, town: true, pack: 'town' }, town_walk: { of: all('town_walk', spare ? twice : as), loop: 0, stride: 1.02, town: true, pack: 'town' },
+  card: { of: [...breath('stand'), ...all('stand_coals', still), ...breath('stand')], loop: 0, card: true, pack: 'card' },
 };
 /** What is painted: each picture once. */
 const WANT = [...new Map(Object.values(LISTS).flatMap((l) => l.of).map((k) => [k.join(':'), k])).values()];
@@ -146,7 +147,7 @@ if (mode === 'paint') {
   const list = (f: (c: number) => number): string[] => { const o = new Array(256).fill('#00000000'); for (const c of cols) o[num.get(c) as number] = hex(f(c)); return o; };
   const inks_of = Object.fromEntries(ELEMENTS.map((e) => { const turn = recolours(e); return [e, [0, 1, 2, 3, 4].map((heat) => { const cool = coalColours(heat - 3); return list((c) => { const q = cool.get(c) ?? c; return turn.get(q) ?? q; }); })]; }));
   void COALS;
-  const json = JSON.stringify({ group: GROUP, sheets, frames, parts, keys, packs, lists, inks: inks_of.light[3], inks_of });
+  const json = JSON.stringify({ group: GROUP, sheets, frames, parts, keys, names: Object.fromEntries(names.map((n, i) => [n, i])), packs, lists, inks: inks_of.light[3], inks_of });
   writeFileSync(`${DIR}${GROUP}.json`, json);
   const mb = (n: number): string => (n / 1048576).toFixed(2);
   console.log(`${GROUP}: ${frames.length + packs.reduce((n, p) => n + p.frames.length, 0)} pictures, ${cols.length} colours; held ${sheets.length} sheets ${mb(held)} MB of dots, packs ${packs.length} sheets ${mb(inPacks)} MB of dots (all of them), biggest sheet ${mb(most)} MB; files ${mb(bytes)} MB and ${mb(json.length)} MB of json`);

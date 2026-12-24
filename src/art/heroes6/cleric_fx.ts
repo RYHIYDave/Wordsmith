@@ -88,7 +88,7 @@ export function smoke(m: Move, t: number, st: Stage, W: number, H: number, o: { 
   const run = new Array(raw.length).fill(0);
   for (let i = 1; i < raw.length; i++) run[i] = run[i - 1] + Math.hypot(raw[i].x - raw[i - 1].x, raw[i].y - raw[i - 1].y);
   let whole = 0;
-  if (o.path) whole = run[Math.min(raw.length - 1, Math.round(t / step))]; else for (let u = t, q = raw[0]; u > 0; u -= step) { const r = st.at((where(Math.max(0, u - step)) as { p: V3 }).p); whole += Math.hypot(r[0] - q.x, r[1] - q.y); q = { ...q, x: r[0], y: r[1] }; }
+  if (o.path) whole = 1000 * t; else for (let u = t, q = raw[0]; u > 0; u -= step) { const r = st.at((where(Math.max(0, u - step)) as { p: V3 }).p); whole += Math.hypot(r[0] - q.x, r[1] - q.y); q = { ...q, x: r[0], y: r[1] }; }
   const line3 = raw.map((q, i) => {
     const b = raw[Math.max(0, i - 4)], n = raw[Math.min(raw.length - 1, i + 4)], dx = b.x - n.x, dy = b.y - n.y, l = Math.hypot(dx, dy) || 1, v = len(sub(b.p, n.p)) / Math.max(step, n.a - b.a);
     let nx = -dy / l, ny = dx / l;

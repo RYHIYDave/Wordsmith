@@ -40,8 +40,8 @@ const eight = (n: number, f: (p: Px, st: Stage, i: number) => void): Pic[][] => 
 // (the crater: thirty a second while it breaks, then fewer; `times` says when each is shown)
 const CRATER = [0, 1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 19, 27, 33, 36, 39, 42, 45, 48].map((f) => Math.max(0.015, f / 30));
 const LISTS: Record<string, { pics: Pic[][]; fps: number; loop?: number; times?: number[]; more?: object }> = {
-  // the line the iron draws, laid out straight: its newest end at the right, `secs` of it from right to left; four of them, taken in turn, or it repeats itself
-  smoke: { fps: 0, pics: [[0, 1, 2, 3].map((v) => { const L = 280, p = new Px(W, H), g = smoke(MOVES.stand, 0, on('side'), W, H, { life: 0.42, path: (t) => [(t * L) / 0.42 / 1.1547 + 90 - v * 37, 0, v * 11] }); for (const q of [g.back, g.front]) for (let i = 0; i < q.d.length; i += 4) if (q.d[i + 3]) for (let e = 0; e < 4; e++) p.d[i + e] = q.d[i + e]; const [x, y] = on('side').at([90 - v * 37, 0, v * 11]); return cut(p, x, y); })], more: { secs: 0.42 } },
+  // what trails from the iron, laid out straight, its outer (torn) edge up: its newest end at the right, `secs` of it from right to left; four of them, taken in turn, or it repeats itself
+  smoke: { fps: 0, pics: [[0, 1, 2, 3].map((v) => { const L = 280, p = new Px(W, H), g = smoke(MOVES.stand, v * 0.107, on('side'), W, H, { life: 0.42, path: (t) => [((t - v * 0.107) * L) / 0.42 / 1.1547 + 90, 0, 30] }); for (const q of [g.back, g.front]) for (let i = 0; i < q.d.length; i += 4) if (q.d[i + 3]) for (let e = 0; e < 4; e++) p.d[i + e] = q.d[i + e]; const [x, y] = on('side').at([90, 0, 30]); return cut(p, x, y); })], more: { secs: 0.42 } },
   // the ward: it stands up in three pictures; then whole; then with one blow in it, two, three, four, five
   ward: { fps: 30, pics: eight(8, (p, st, i) => ward(p, st, i < 3 ? [0.34, 0.68, 1][i] : 1, Math.max(0, i - 2))) },
   splinters: { fps: 20, pics: eight(9, (p, st, i) => splinters(p, st, 0.02 + i / 20, 5)) },
