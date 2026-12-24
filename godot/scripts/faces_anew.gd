@@ -47,6 +47,7 @@ bool sunny(vec2 f) {
 	return q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0 && texture(sun_pic, q).r > 0.5;
 }
 int shaded(int n) {
+	if (n < 1) return n;
 	int t = (n - 1) % 9;
 	return t < 5 ? n : (n <= 9 ? n - 4 : n - 3);
 }
@@ -54,7 +55,7 @@ int shaded(int n) {
 const GROUND_AT := """
 	vec2 w = floor(at) + 0.5;
 	vec2 f = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5;
-	int t = (n - 1) % 9;
+	int t = max(n - 1, 0) % 9;
 	if (n > 0 && t >= 5 && blinded(f)) n = shaded(n);
 	else if (n > 0 && t < 5 && n - t - 1 == int(rows.x) && sunny(f)) n += min(4, 8 - t);
 	else if (n > 0 && t < 5 && n - t - 1 == int(rows.z) - 1 && sun.w > 0.0 && distance(f, sun_mid.xy) < sun_mid.z && sunny(f)) n += 3;
@@ -100,7 +101,7 @@ func _mat(code: String) -> ShaderMaterial:
 		c = c.replace("	COLOR = n == 0", GROUND_AT + "	COLOR = n == 0")
 	elif code == STANDS:
 		c = c.replace("varying vec2 at;", LIGHT + "varying vec2 at;")
-		c = c.replace("	float a = 1.0;", """	if (live == 0 && (n - 1) % 9 >= 5) {
+		c = c.replace("	float a = 1.0;", """	if (live == 0 && n > 0 && (n - 1) % 9 >= 5) {
 		float z = (deep - at.y) / 39.2;
 		vec2 f = vec2(deep / 16.0 + at.x / 32.0, deep / 16.0 - at.x / 32.0) * 0.5 + vec2(1.25, -0.52) * z;
 		if (blinded(f)) n = shaded(n);

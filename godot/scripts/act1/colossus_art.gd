@@ -9,6 +9,7 @@
 ## Drawn in game pixels, on a canvas scaled two to one (picture pixels): the bake's pixels are `perGamePx` to a game pixel (1).
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
 const DIR := "res://assets/colossus/"
 ## (ARM_BAKE: a burst begins on their stand's first frame; struck standing is baked from these frames of their stand; their slams on
 ## the stone every `turnEvery` degrees of turn; his entrance and his shovel in parts of `entrancePart` frames)
@@ -59,7 +60,7 @@ static func _want(group: String) -> void:
 		return
 	var h := {"sheets": [], "paths": [], "used": _clock}
 	for n in G["sheets"]:
-		var path: String = DIR + str(n)
+		var path: String = Ink.path(DIR + str(n))
 		h["sheets"].append(null)
 		h["paths"].append(path)
 		_dropping.erase(path)

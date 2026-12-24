@@ -24,6 +24,8 @@ const THIN := 0.3
 const WET := """
 uniform sampler2D runs : filter_nearest, repeat_enable;
 uniform sampler2D turns : filter_nearest;
+// (off the floor: no wall there; what a texture gives outside itself GLSL ES leaves open)
+bool turns_at(vec2 f) { ivec2 g = ivec2(f), s = textureSize(turns, 0); return g.x >= 0 && g.y >= 0 && g.x < s.x && g.y < s.y && texelFetch(turns, g, 0).r > 0.5; }
 uniform float now = 0.0;
 uniform ivec4 rows = ivec4(9999);
 uniform float dusk = 0.0;
@@ -54,14 +56,14 @@ int wet_dot(int n, vec2 f, float z) {
 	int t = (n - 1) % 9;
 	if (n < rows.x) {
 		if (((n - 1) / 9) % 3 != 2 || t < 4) return n;
-		bool turn = texelFetch(turns, ivec2(f), 0).r > 0.5;
+		bool turn = turns_at(f);
 		vec2 m = (turn ? f.yx : f) + vec2(1.2, -0.36) * z;
 		int w = water(m.y + 0.3 * m.x, m.x / 1.2);
 		return w == 1 ? n - 2 : (w == 2 ? n + min(1, 8 - t) : n);
 	}
 	if (n >= rows.y) {
 		// (on the glass itself: along the wall and up it, straight from the screen's own dots)
-		bool turn = texelFetch(turns, ivec2(f + vec2(0.45)), 0).r > 0.5;
+		bool turn = turns_at(f + vec2(0.45));
 		float x = (turn ? at.x : -at.x) / 32.0;
 		int w = water(x, (x * 16.0 - at.y) / 39.2);
 		return w == 1 ? n - min(t, 3) : (w == 2 ? n + min(2, 8 - t) : n);
@@ -78,7 +80,7 @@ vec3 dusked(int n, vec3 c, vec2 w) {
 		// (no rim: it goes down in steps that lie raggedly over each other)
 		vec2 g = floor(w / 4.0);
 		float in_ = floor(smoothstep(0.42, 1.08, q + (fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.2) * 7.0 + 0.5) / 7.0;
-		bool lit = n < rows.x && ((n - 1) / 9) % 3 == 2;
+		bool lit = n > 0 && n < rows.x && ((n - 1) / 9) % 3 == 2;
 		c = mix(c, c * mix(vec3(1.0, 0.96, 0.86), lit ? vec3(0.62, 0.58, 0.72) : vec3(0.46, 0.48, 0.74), in_), low);
 	}
 	if (dusk <= 0.0) return c;
@@ -316,7 +318,7 @@ void fragment() {
 	vec2 w = floor(at / 2.0) * 2.0 + 1.0;
 	float z = clamp((foot.y - w.y) / 39.2, 0.0, 1.6);
 	vec2 f = vec2(foot.y / 16.0 + w.x / 32.0, foot.y / 16.0 - w.x / 32.0) * 0.5;
-	bool turn = texelFetch(turns, ivec2(f), 0).r > 0.5;
+	bool turn = turns_at(f);
 	vec2 m = f + (turn ? vec2(-0.36, 1.2) : vec2(1.2, -0.36)) * z;
 	bool lit = texture(ground, m * 8.0 / size).r * 255.0 > 127.5;
 	vec2 q = turn ? m.yx : m;

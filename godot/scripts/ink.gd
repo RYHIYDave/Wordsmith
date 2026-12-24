@@ -87,6 +87,12 @@ class Loader extends ResourceFormatLoader:
 		var each := b.decode_u32(12)
 		var n := b.decode_u32(16)
 		var at := 52 + n * 4
+		if each == 4:
+			# (a sheet kept in all its colours, tools/pack_pictures.py whole: a picture as any other, with no list)
+			var img := Image.new()
+			if img.load_webp_from_buffer(b.slice(at)) != OK or img.get_width() != w or img.get_height() != h:
+				return ERR_FILE_CORRUPT
+			return ImageTexture.create_from_image(img)
 		var dots := b.slice(at).decompress(w * h * each, FileAccess.COMPRESSION_ZSTD)
 		if dots.size() != w * h * each:
 			return ERR_FILE_CORRUPT

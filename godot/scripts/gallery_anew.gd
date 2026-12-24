@@ -53,8 +53,9 @@ int flake(vec2 f) {
 	}
 	return d;
 }
-int shaded(int n) { int t = (n - 1) % 9; return t < 5 ? n : n - t + 3; }
+int shaded(int n) { if (n < 1) return n; int t = (n - 1) % 9; return t < 5 ? n : n - t + 3; }
 int lit_dot(int n, vec2 f) {
+	if (n < 1) return n;
 	int t = (n - 1) % 9;
 	if (t < 5) return n;
 	if (gone(f)) return shaded(n);

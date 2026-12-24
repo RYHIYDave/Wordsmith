@@ -26,6 +26,7 @@ uniform vec4 hangs[32];
 uniform vec2 turn = vec2(1.0, 0.0);
 // n, the dot's number; p, its place on the floor's plane; z, how high it is
 int turned(int n, vec2 p, float z) {
+	if (n < 1) return n;
 	int tone = (n - 1) % 9;
 	int row = (n - 1) / 9;
 	if (tone < 3 || (row < 21 && row % 3 == 2) || row == 21 || row == 24 || row > 25) return n;

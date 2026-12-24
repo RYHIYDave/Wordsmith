@@ -19,8 +19,8 @@ baked_hero.gd read, the Golem's, and the effects' (fx/fx.json), which only peril
 
 The list is one for all the sheets of a figure where 256 colours are enough for it, else each sheet's own.
 The file: "WSK3", width, height, bytes a dot, colours (four bytes each, the least first), the PNG's md5, the list's md5, the colours
-(RGBA), the dots (zstd)."""
-import glob, hashlib, json, os, re, shutil, signal, struct, sys, time
+(RGBA), the dots (zstd). A sheet kept `whole`: four bytes a dot, no colours, then a WebP."""
+import glob, hashlib, io, json, os, re, shutil, signal, struct, sys, time
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image
@@ -68,12 +68,20 @@ def figures():
     # (her machines painted anew: heroes/tinkerer_anew.gd)
     for k in ["golem_wheel", "tinkerer_fx"]:
         out["heroes_anew/" + k] = sorted("heroes_anew/" + os.path.basename(p) for p in glob.glob(os.path.join(ASSETS, "heroes_anew", k + "-[0-9]*.png")))
+    # (the Swamp Colossus, act1/colossus_art.gd: whole)
+    out["colossus/colossus"] = sorted("colossus/" + os.path.basename(p) for p in glob.glob(os.path.join(ASSETS, "colossus", "colossus-*.png")))
     # (the effects, perils.gd: each sheet a figure of its own, for most of a floor's lie on canvases they share)
     with open(os.path.join(ASSETS, "fx", "fx.json"), encoding="utf-8") as h:
         for n in json.load(h)["sheets"]:
             if os.path.exists(os.path.join(ASSETS, "fx", n)):
                 out["fx/" + n[:-4]] = ["fx/" + n]
     return out
+
+
+def whole(rel):
+    """Whether a sheet is kept in all its colours, thousands of them and see-through: no list, the picture itself packed harder than Godot's
+    import packs it (WebP without loss, its slowest way: half the size). The Swamp Colossus's only: any other gains next to nothing."""
+    return rel.startswith("colossus/")
 
 
 def ink_of(rel):
@@ -131,6 +139,8 @@ def kept(rel):
 
 
 def colours(rel):
+    if whole(rel):
+        return rel, np.zeros(0, "<u4")
     flat = dots(os.path.join(ASSETS, rel)).ravel()
     return rel, np.unique(flat[np.flatnonzero(np.concatenate(([True], flat[1:] != flat[:-1])))])
 
@@ -145,6 +155,15 @@ def pack(job):
     src, dst = os.path.join(ASSETS, rel), ink_of(rel)
     a = dots(src)
     h, w = a.shape
+    if whole(rel):
+        b = io.BytesIO()
+        Image.fromarray(np.ascontiguousarray(a).view("u1").reshape(h, w, 4), "RGBA").save(b, "WEBP", lossless=True, exact=True, quality=100, method=6)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        with open(dst + ".part", "wb") as f:
+            f.write(HEAD.pack(MARK, w, h, 4, 0, md5(src), hashlib.md5(b"").digest()))
+            f.write(b.getvalue())
+        os.replace(dst + ".part", dst)
+        return rel, os.path.getsize(src), os.path.getsize(dst)
     # (a run of one colour looked up once: the lists are short and the runs long)
     flat = a.ravel()
     at = np.flatnonzero(np.concatenate(([True], flat[1:] != flat[:-1])))
@@ -173,6 +192,10 @@ def check(rel):
         return rel, "its PNG has changed since"
     if mark != MARK or hashlib.md5(b[HEAD.size:HEAD.size + 4 * n]).digest() != key:
         return rel, "its list is not the one it names"
+    if whole(rel):
+        a = dots(src)
+        p = np.asarray(Image.open(io.BytesIO(b[HEAD.size:])).convert("RGBA")) if two == 4 else np.zeros((1, 1, 4), "u1")
+        return rel, "" if p.shape == a.shape + (4,) and np.array_equal(p, a.view("u1").reshape(p.shape)) else "NOT THE SAME PICTURE"
     cols = np.frombuffer(b, "<u4", n, HEAD.size)
     try:
         raw = zstandard.ZstdDecompressor().decompress(b[HEAD.size + 4 * n:])
