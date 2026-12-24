@@ -26,7 +26,7 @@ const LIFE := 3.8
 ## (`dose`: what the needle has made of him; tiles a second: a heron's walk; quicker with the arm; on all fours)
 const PACE := {"": 1.7, "red": 2.5, "green": 6.4}
 const GAIT := {"pace": 1.45 / 1.5, "cycle": 1.0 / 12.0, "setOff": 0.0, "halt": 0.0, "stopAt": 1.7, "slack": 0.35, "trueBack": true}
-const RAP := {"taps": [0.13, 0.31], "aim": [0.8, 0.94], "hit": 1.0, "long": 1.6, "over": 0.95, "to": 2.75, "half": 0.8, "at": 1.95, "r": 1.1}
+const RAP := {"taps": [0.13, 0.31], "aim": [0.82, 0.96], "hit": 1.0, "long": 1.6, "over": 0.9, "to": 2.8, "half": 0.92, "at": 1.95, "r": 1.1}
 const CLUB := {"hit": 0.75, "long": 1.35, "aim": 0.5, "at": 1.35, "r": 1.55}
 const LENS := {"up": 0.45, "look": 2.2, "long": 22.0 / 12.0 + 1.2, "half": 0.24, "reach": 15.0, "turn": 0.85, "find": 0.16, "double": 9.0, "wake": 7.0}
 const NEEDLE := {"from": 0.35, "to": 1.55, "in": 1.62, "long": 2.1, "near": 2.6, "far": 8.0}
@@ -39,9 +39,9 @@ const GREAT := 14.0
 const FOE := Color("#ff8a3a")
 
 const ACTS := [
-	{"id": "physician:rap", "clip": "rap", "long": 1.6, "hit": 1.0, "dmg": 0.64, "cooldown": 0.0, "first": 0.0, "after": 0.22, "near": 0.0, "far": 2.5},
-	{"id": "physician:club", "clip": "clubhit", "long": 1.35, "hit": 0.75, "dmg": 1.2, "cooldown": 0.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 2.6, "forced": true},
-	{"id": "physician:needle", "clip": "needle", "long": 2.1, "hit": 1.62, "dmg": 0.0, "cooldown": 17.0, "first": 7.5, "after": 0.05, "near": 0.0, "far": 14.0, "great": true},
+	{"id": "physician:rap", "clip": "rap", "long": 1.6, "hit": 1.0, "dmg": 0.5, "cooldown": 0.0, "first": 0.0, "after": 0.22, "near": 0.0, "far": 2.5},
+	{"id": "physician:club", "clip": "clubhit", "long": 1.35, "hit": 0.75, "dmg": 0.88, "cooldown": 0.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 2.6, "forced": true},
+	{"id": "physician:needle", "clip": "needle", "long": 2.1, "hit": 1.62, "dmg": 0.0, "cooldown": 14.0, "first": 7.0, "after": 0.05, "near": 0.0, "far": 14.0, "great": true},
 	{"id": "physician:lens", "clip": "lens", "long": 22.0 / 12.0 + 1.2, "hit": 0.45, "dmg": 0.0, "cooldown": 20.0, "first": 3.0, "after": 0.25, "near": 0.0, "far": 14.0, "great": true,
 		"loop": {"at": 0.5, "span": 1.0, "extra": 1.2}},
 	{"id": "physician:leeches", "clip": "fling", "long": 1.2, "hit": 0.66, "dmg": 0.0, "cooldown": 16.0, "first": 4.0, "after": 0.25, "near": 0.0, "far": 10.0, "great": true},
@@ -245,6 +245,10 @@ func can(m, a: Dictionary, dist: float, _los: bool) -> bool:
 	return true
 
 
+## He was given the wrong glass: he still wants his needle, and it comes next.
+var _owed := false
+
+
 ## Of his great moves that are ready, the one that has waited longest (none is starved by the ones after it); else his everyday blow.
 func _pick(m, A: Array, dist: float, los: bool) -> int:
 	var best := -1
@@ -254,6 +258,8 @@ func _pick(m, A: Array, dist: float, los: bool) -> int:
 		if a.get("forced", false) or cds[i] > 0.0 or not los or dist > float(a["far"]) or not can(m, a, dist, los):
 			continue
 		var w: float = -float(cds[i]) + 100.0 if a.get("great", false) else 0.0
+		if _owed and str(a["id"]) == "physician:needle":
+			w += 1000.0
 		if w > most:
 			most = w
 			best = i
@@ -274,6 +280,7 @@ func start(m, a: Dictionary, hero) -> void:
 			# (how long he follows the hero with it: no two alike, so that nobody walks out of it by the clock)
 			act["aim_to"] = randf_range(RAP["aim"][0], RAP["aim"][1])
 		"needle":
+			_owed = false
 			var next: String = "green" if last_colour == "red" else ("red" if last_colour == "green" else ("red" if randf() < 0.5 else "green"))
 			act["colour"] = next
 			juice = next
@@ -318,7 +325,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			# (and keeps the hero at the needle's length till he lets it fall: to be under it is to run in at the last moment, not to stand there)
 			var near: float = hero.world.distance_to(m.world)
 			if t1 > 0.32 and t1 < float(act["aim_to"]) and near < 1.5:
-				slide(m, -m.face * minf(1.5 - near, 3.0 * dt))
+				slide(m, -m.face * minf(1.5 - near, 3.4 * dt))
 			if crossed(t0, t1, float(RAP["hit"])):
 				var r := rel(m, hero)
 				if rap_strikes(r.x, r.y):
@@ -576,6 +583,7 @@ func end(m, a: Dictionary, _hero) -> void:
 			dose_t = 0.0
 			_dart = {}
 			_still = 0.0
+			_owed = dose == "blue"
 			if dose != "blue":
 				last_colour = dose
 			if dose == "green" and hall != null:

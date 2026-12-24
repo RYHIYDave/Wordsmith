@@ -83,7 +83,17 @@ func _burn() -> void:
 			h._place()
 			_quiet()
 			boss.life = boss.max_life
-			boss.damage(200.0, q[0] if q[0] != "poison" else "phys", false, false, [q[0]], q[0] == "poison")
+			boss.shield = 0.0
+			boss.burn_t = 0.0
+			boss.poison_t = 0.0
+			boss.chill_t = 0.0
+			match q[0]:
+				"fire":
+					boss.set_alight(60.0)
+				"poison":
+					boss.dose(60.0)
+				"ice":
+					boss.chill_by(0.3)
 			if how == "rap":
 				boss.h2.start_act(boss, F.ACTS, 0, h)
 			for i in 26:
@@ -290,11 +300,18 @@ func _play(_dt: float) -> void:
 		return
 	match id:
 		"rap":
-			if t > 0.5 and t < 1.05:
-				if _raps % 3 == 0:
-					_to(boss.world + boss.face * 0.7, 0.1)
-				elif _raps % 3 == 1:
-					_go(boss.face.orthogonal() * (1.0 if boss.face.orthogonal().dot(off) >= 0.0 else -1.0))
+			# (one in three he runs in under it at the last moment, one in three he rolls aside, one in three he is too busy striking)
+			if _raps % 3 == 0 and t > 0.66 and t < 1.05:
+				_to(boss.world + boss.face * 0.6, 0.1)
+				return
+			if _raps % 3 == 1 and t > 0.74:
+				if _roll_in <= 0.0 and t < 0.95:
+					h.auto_roll = h.world + boss.face.orthogonal() * (1.0 if boss.face.orthogonal().dot(off) >= 0.0 else -1.0) * 2.2
+					_roll_in = 1.6
+				if t < 1.05:
+					return
+			# (no stroke begun that he could not leave in time)
+			if _raps % 3 != 2 and t > 0.3 and t < 1.0:
 				return
 		"club":
 			if t < 0.8:
@@ -323,8 +340,7 @@ func _play(_dt: float) -> void:
 			if ph == "aim" or ph == "run":
 				if _beds == 1:
 					# (he does not know it yet)
-					if off.length() < 4.0:
-						_go(off)
+					h._turn(-off.normalized())
 					return
 				var o: Vector2 = boss.face.orthogonal()
 				_go(o * (1.0 if o.dot(off) >= 0.0 else -1.0))

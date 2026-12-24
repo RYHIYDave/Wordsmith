@@ -873,6 +873,8 @@ static func _pg(c: CanvasItem, p: PackedVector2Array, col: Color) -> void:
 
 
 func _draw_floor(c: CanvasItem) -> void:
+	if m == null or not is_instance_valid(m) or _hero == null or not is_instance_valid(_hero):
+		return
 	# (the wheels' two lines in the dust)
 	for q in _tracks:
 		var a := clampf((2.2 - (_t - float(q["t"]))) / 1.4, 0.0, 1.0)
@@ -981,6 +983,8 @@ func _draw_beam(c: CanvasItem) -> void:
 # --- drawn over everybody ---
 
 func _draw_air(c: CanvasItem) -> void:
+	if m == null or not is_instance_valid(m) or _hero == null or not is_instance_valid(_hero):
+		return
 	_sweep(c)
 	for q in _hits:
 		var th := _t - float(q["t"])
