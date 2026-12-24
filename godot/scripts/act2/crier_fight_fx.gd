@@ -124,6 +124,7 @@ func _ready() -> void:
 	for i in _rain_n:
 		_rain.append(Vector3(randf(), randf(), randf_range(20.0, 150.0)))
 	Kit.hang = _hangs
+	m.mgr.sfx.under = F.UNDER
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.03, 0.055, 0.1, 1.0])
 	g.colors = PackedColorArray([Color(0.02, 0.02, 0.05, 0.0), Color(0.02, 0.02, 0.05, 0.12), Color(0.02, 0.02, 0.05, 0.5), Color(0.02, 0.02, 0.05, 0.8), Color(0.02, 0.02, 0.05, 0.84)])
@@ -138,6 +139,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Kit.hang = Callable()
+	if m != null and is_instance_valid(m) and m.mgr != null and is_instance_valid(m.mgr) and m.mgr.sfx != null and is_instance_valid(m.mgr.sfx):
+		m.mgr.sfx.under = {}
 	for b in _gains.keys():
 		_ungain(b)
 	for s in [_brass, _bell, _cut, _fly.get("s")] + _panes:
@@ -476,6 +479,9 @@ func _step_end() -> void:
 	if s > 3.05 and not _end.has("e"):
 		_end["e"] = true
 		_say("cf_end_voice")
+	if s > 6.0 and not _end.has("f"):
+		_end["f"] = true
+		m.mgr.sfx.under = {}
 
 
 func _say(key: String) -> void:
@@ -572,6 +578,7 @@ func _begin_windows() -> void:
 		n.position = Iso.to_screen(w[0], w[1])
 		n.draw.connect(_window.bind(n, w))
 		n.modulate.a = 0.0
+		n.visible = false
 		m.mgr.stands.add_child(n)
 		_panes.append(n)
 
@@ -602,6 +609,7 @@ func _step_windows(dt: float) -> void:
 			_bright[i] = move_toward(_bright[i], minf(stay, maxf(_bright[i], 0.4)), dt * (1.6 if quiet else 0.8))
 		if _ward == null:
 			_panes[i].modulate.a = clampf(_bright[i] * 1.25, 0.0, 1.0)
+			_panes[i].visible = _bright[i] > 0.02
 			continue
 		var w: Dictionary = _hall[i]
 		var lit: bool = _bright[i] > (0.2 if int(w["state"]) >= 2 else 0.3)
@@ -1085,6 +1093,7 @@ func _draw_air() -> void:
 		_draw_rain(V)
 	for b in _birds:
 		_bird(px(b["at"], b["z"]), b["k"] * 0.9, b["beat"], b["v"], b["hung"])
+	_give(_air)
 	for q in _stones:
 		if q["z"] >= 30.0:
 			_stone(_air, px(q["at"], q["z"]), q["r"], 5.0 * sin(q["w"] + q["t"] * 14.0), 5.0, q["c"])
@@ -1140,15 +1149,19 @@ func _draw_grey() -> void:
 	var mid := Vector2.ZERO
 	for p in pts:
 		mid += p / pts.size()
-	var full_c := Color(1, 1, 1, 1)
-	var none := Color(1, 1, 1, 0)
-	for i in pts.size():
-		var a := pts[i]
-		var b := pts[(i + 1) % pts.size()]
-		var a1 := a.move_toward(mid, 34.0)
-		var b1 := b.move_toward(mid, 34.0)
-		_grey.draw_primitive(PackedVector2Array([a, b, b1, a1]), PackedColorArray([none, none, full_c, full_c]), PackedVector2Array())
-		_grey.draw_primitive(PackedVector2Array([a1, b1, mid]), PackedColorArray([full_c, full_c, full_c]), PackedVector2Array())
+	var P := PackedVector2Array([mid])
+	var C := PackedColorArray([Color(1, 1, 1, 1)])
+	var I := PackedInt32Array()
+	var n := pts.size()
+	for i in n:
+		P.append(pts[i])
+		P.append(pts[i].move_toward(mid, 34.0))
+		C.append(Color(1, 1, 1, 0))
+		C.append(Color(1, 1, 1, 1))
+		var a := 1 + i * 2
+		var b := 1 + (i + 1) % n * 2
+		I.append_array(PackedInt32Array([a, b, b + 1, a, b + 1, a + 1, a + 1, b + 1, 0]))
+	RenderingServer.canvas_item_add_triangle_array(_grey.get_canvas_item(), I, P, C)
 
 
 const DROP_C := [Color(0.20, 0.27, 0.38, 0.85), Color(0.74, 0.84, 0.95), Color(1.0, 1.0, 1.0)]
@@ -1199,7 +1212,9 @@ func _draw_leaves() -> void:
 		var c: Color = [Color("#6e4a34"), Color("#8c6a3c"), Color("#59464a")][q["k"]]
 		if q["hung"]:
 			c = Color(c.v, c.v * 1.04, c.v * 1.12) * 1.15
-		_air.draw_primitive(PackedVector2Array([p - a, p + b, p + a, p - b]), PackedColorArray([c.darkened(0.35), c, c.lightened(0.25), c]), PackedVector2Array())
+		_put(PackedVector2Array([p - a, p + b, p + a]), c)
+		_put(PackedVector2Array([p - a, p + a, p - b]), c.darkened(0.25))
+	_give(_air)
 
 
 ## (beads as they jump, short and bright; crowns, five spokes and a broken ring of wet)
@@ -1290,6 +1305,34 @@ func _blown(q: Dictionary) -> void:
 	_air.draw_multiline(pts, Color(0.88, 0.92, 1.0, 0.85 * (1.0 - u)), 2.0)
 
 
+## Flat pieces and lines gathered in their order and given to the picture in one go: a piece at a time, each was a draw call of its own.
+var _bp := PackedVector2Array()
+var _bc := PackedColorArray()
+var _bi := PackedInt32Array()
+
+
+func _put(pts: PackedVector2Array, c: Color) -> void:
+	var n := _bp.size()
+	_bp.append_array(pts)
+	for i in pts.size():
+		_bc.append(c)
+	for i in range(1, pts.size() - 1):
+		_bi.append_array(PackedInt32Array([n, n + i, n + i + 1]))
+
+
+func _put_line(a: Vector2, b: Vector2, c: Color, w: float) -> void:
+	var o := (b - a).normalized().orthogonal() * w * 0.5
+	_put(PackedVector2Array([a - o, b - o, b + o, a + o]), c)
+
+
+func _give(on: CanvasItem) -> void:
+	if not _bi.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), _bi, _bp, _bc)
+	_bp = PackedVector2Array()
+	_bc = PackedColorArray()
+	_bi = PackedInt32Array()
+
+
 func _bird(at: Vector2, k: float, beat: float, v: Vector2, _still: bool) -> void:
 	var way := 1.0 if v.x - v.y > 0.0 else -1.0
 	var s := sin(beat * TAU)
@@ -1298,11 +1341,10 @@ func _bird(at: Vector2, k: float, beat: float, v: Vector2, _still: bool) -> void
 		var z := PackedVector2Array()
 		for p in pts:
 			z.append(at + Vector2(p[0] * way, p[1]) * k)
-		for i in range(1, z.size() - 1):
-			_air.draw_primitive(PackedVector2Array([z[0], z[i], z[i + 1]]), PackedColorArray([c]), PackedVector2Array())
+		_put(z, c)
 		if ink:
-			z.append(z[0])
-			_air.draw_polyline(z, D[4], 1.5)
+			for i in z.size():
+				_put_line(z[i], z[(i + 1) % z.size()], D[4], 1.5)
 	q.call([[1, -2], [10, -15 * s], [21, -21 * s - 1], [17, -7 * s], [9, 0]], D[0])
 	q.call([[-13, 0], [-27, -4], [-28, 4], [-13, 4]], D[1])
 	q.call([[-14, -1], [-6, -5], [6, -6], [12, -4], [10, 2], [2, 6], [-8, 5]], D[2])
@@ -1314,11 +1356,12 @@ func _window(n: Node2D, w: Array) -> void:
 	var o := Vector2(0, -float(w[2]))
 	var sl: float = w[3]
 	var q := func(e: float) -> PackedVector2Array: return PackedVector2Array([o + Vector2(-7.0 * e, (-9.0 - 7.0 * sl) * e), o + Vector2(7.0 * e, (-9.0 + 7.0 * sl) * e), o + Vector2(7.0 * e, (9.0 + 7.0 * sl) * e), o + Vector2(-7.0 * e, (9.0 - 7.0 * sl) * e)])
-	n.draw_colored_polygon(q.call(1.0), Color("#46221e"))
-	n.draw_colored_polygon(q.call(0.82), Color("#f4a03e"))
-	n.draw_colored_polygon(q.call(0.5), Color("#ffe28c"))
-	n.draw_line(o + Vector2(0, -8), o + Vector2(0, 8), Color("#46221e"), 1.5)
-	n.draw_line(o + Vector2(-6, -6.0 * sl), o + Vector2(6, 6.0 * sl), Color("#46221e"), 1.5)
+	_put(q.call(1.0), Color("#46221e"))
+	_put(q.call(0.82), Color("#f4a03e"))
+	_put(q.call(0.5), Color("#ffe28c"))
+	_put_line(o + Vector2(0, -8), o + Vector2(0, 8), Color("#46221e"), 1.5)
+	_put_line(o + Vector2(-6, -6.0 * sl), o + Vector2(6, 6.0 * sl), Color("#46221e"), 1.5)
+	_give(n)
 
 
 func _draw_night() -> void:

@@ -266,6 +266,9 @@ func _film() -> void:
 				boss.life = minf(boss.life, 1.0)
 			else:
 				boss.life = maxf(boss.life, boss.max_life * 0.06)
+		# (`--calls=1`: the draw calls of the picture, then with one of the things that draw left out, picture after picture, over and over)
+		if M._arg("calls") != "":
+			await _calls()
 		if F.move != was:
 			was = F.move
 			print("CRF   %.2f: %s; his life %d%%, the hero's %d%%, %.1f apart, bent %d%s" % [t, was, roundi(100.0 * boss.life / boss.max_life), roundi(100.0 * (h.life + h.barrier) / full), h.world.distance_to(boss.world), F.bent, ", holed" if F.hole else ""])
@@ -283,6 +286,9 @@ func _film() -> void:
 	_go(Vector2.ZERO)
 	h.auto_attack = false
 	h.auto_whirl = false
+	if M._arg("calls") != "":
+		for k in _parts:
+			print("CRCALLS OF %s: %.0f on average, %d at most (%d pictures)" % [k, float(_parts[k][0]) / _parts[k][2], _parts[k][1], _parts[k][2]])
 	print("CRF END %d: %.1f s, %s; the hero's life %d%%; worst blow %.1f%%; flasks %d; told %s" % [Engine.get_process_frames(), t, "HE IS DEAD" if boss.dead else ("THE HERO FELL" if not h.alive else "his life %d%%" % roundi(100.0 * boss.life / boss.max_life)), roundi(100.0 * (h.life + h.barrier) / full), 100.0 * worst, flasks, F.told])
 	var C: Array = F.Fx.cost
 	print("CRF COST: what lies and flies %.2f ms a frame; pictures %.1f MB at most, his own %.1f, %d waited for (%.0f ms at most); %d draw calls at most; diary %s" % [C[0] / 1000.0 / maxf(1.0, C[1]), tex / 1e6, held, BakedOf.at_once, BakedOf.at_once_ms, draws, F.diary])
@@ -306,6 +312,57 @@ func _film() -> void:
 		var f := FileAccess.open(M._arg("sounds"), FileAccess.WRITE)
 		f.store_string(JSON.stringify(_sounds, " "))
 		f.close()
+
+
+var _parts := {}
+var _calls_at := 0
+var _called := 0
+
+## What each thing that draws costs: one picture whole, one without it.
+func _calls() -> void:
+	if F.fx == null or F.move == "" or Engine.get_process_frames() - _called < 7:
+		return
+	var X = F.fx
+	var hud: Array = M.get_children().filter(func(c): return c is CanvasLayer and c.visible)
+	var P := {"his fight on the floor (toll, carpet, stones, shadow)": [X], "his rain, drops, birds, beads": [X._air], "the grey world": [X._grey], "the windows' light": [X._wet], "he himself": [boss], "the hero": [h], "what is on the glass (bars, buttons, map)": hud, "all that stands": [M._monsters.stands]}
+	var ward = M.get("prison_anew")
+	if ward != null:
+		P["the new floor's glow, shine, rain, glass"] = [ward._glow, ward._shine, ward._rain, ward._over, ward._shafts]
+	var k: String = P.keys()[_calls_at % P.size()]
+	_calls_at += 1
+	get_tree_paused(true)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var all := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	var was: Array = P[k].map(func(n): return n.self_modulate if n is CanvasItem else null)
+	for n in P[k]:
+		if n is CanvasLayer:
+			n.visible = false
+		elif k in ["he himself", "the hero", "all that stands"]:
+			n.modulate.a = 0.0
+			n.visible = false
+		else:
+			RenderingServer.canvas_item_set_visible(n.get_canvas_item(), false) if n != X else RenderingServer.canvas_item_clear(n.get_canvas_item())
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var less := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	for n in P[k]:
+		if n is CanvasLayer:
+			n.visible = true
+		elif k in ["he himself", "the hero", "all that stands"]:
+			n.modulate.a = 1.0
+			n.visible = true
+		else:
+			RenderingServer.canvas_item_set_visible(n.get_canvas_item(), true)
+	get_tree_paused(false)
+	_called = Engine.get_process_frames()
+	var q: Array = _parts.get(k, [0, 0, 0])
+	_parts[k] = [q[0] + all - less, maxi(q[1], all - less), q[2] + 1]
+	print("CRCALLS %d whole, %d without %s, in %s at %.1f, %d stones, %d rings, %d waves" % [all, less, k, F.move, F.t, X._stones.size(), X._rings.size(), X._waves.size()])
+
+
+func get_tree_paused(on: bool) -> void:
+	M.get_tree().paused = on
 
 
 func _frame() -> void:

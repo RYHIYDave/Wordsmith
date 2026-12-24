@@ -23,6 +23,7 @@ import { heading, mul, norm, sub } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
+import { quietInk } from './crier_quiet';
 
 const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;
 type Side = (typeof ORDER)[number];
@@ -186,7 +187,7 @@ for (const s of sides) {
 }
 writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'fight', figure: NAME, sheets, frames, parts: partsOut, lens, at, groups }));
 const ink = new Uint8Array(256 * 4);
-INK.forEach((c, i) => { ink[(i + 1) * 4] = c & 255; ink[(i + 1) * 4 + 1] = (c >> 8) & 255; ink[(i + 1) * 4 + 2] = (c >> 16) & 255; ink[(i + 1) * 4 + 3] = c >>> 24; });
+INK.map(quietInk).forEach((c, i) => { ink[(i + 1) * 4] = c & 255; ink[(i + 1) * 4 + 1] = (c >> 8) & 255; ink[(i + 1) * 4 + 2] = (c >> 16) & 255; ink[(i + 1) * 4 + 3] = c >>> 24; });
 writeFileSync(path.join(dir, `${NAME}_ink.png`), encodePng(256, 1, Buffer.from(ink)));
 writeFileSync(path.join(dir, `${NAME}_lists.json`), JSON.stringify({ [NAME]: { sides: 8, lists: ALL.map((l) => ({ name: l, fps: CF_MOVES[l.split('.')[0]]?.fps ?? 12 })) } }));
 // --- where his things are in every picture: tiles before him, tiles to his left, picture dots up

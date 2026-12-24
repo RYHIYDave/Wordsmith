@@ -38,14 +38,17 @@ const STILL := 3.0
 const BELL := {"shade": 0.55, "gone": 1.0, "falls": 0.45, "half": 1.5, "in": 1.3, "rings": 2.6, "stays": 0.34, "blows": 5, "holed": 3, "spot": 55.0, "gape": 1.5, "far": 9.0, "hole": 1.5}
 const CARPET := {"lines": 0.9, "steps": 4.6, "fold": 15.0, "kick": 0.5, "off": 0.95, "long": 11.0, "half": 1.15, "roll": 12.0, "pace": [4.6, 7.0], "reach": 1.05, "end": 2.0, "tail": 1.4, "down": 3.0, "lies": 2.0}
 
-## THE SOUNDS, each by a name of its own; borrowed until his own are made: [the file, dB, how deep].
+## HIS SOUNDS, made for him (24 Dec 2026): each file carries its own level and is played at 0 dB: [the file, dB]. Two borrowed still: his voice as he comes, and at his end (the
+## game's own, darker).
 const SOUNDS := {
-	"cf_hum": ["bell_muffled", -19.0, 0.5], "cf_swing": ["swing", -9.0, 0.62], "cf_club": ["slam", -5.0, 0.7], "cf_toll_under": ["bell_muffled", -9.0, 0.8], "cf_toll_up": ["explode", -9.0, 0.72], "cf_tossed": ["slam", -8.0, 0.55],
-	"cf_breath": ["gust", -8.0, 0.6], "cf_silence_ends": ["thunder", -7.0, 0.7], "cf_bell_struck": ["f2_bell", -3.0, 0.62], "cf_bell_tick": ["bell_muffled", -15.0, 1.1], "cf_dent": ["bell_ring", -9.0, 0.7],
-	"cf_heave": ["gust", -13.0, 0.5], "cf_bell_down": ["explode", -4.0, 0.55], "cf_bell_inside": ["bell_muffled", -8.0, 0.75], "cf_bell_breaks": ["stone_death", -5.0, 0.7], "cf_rung": ["f2_bell", 0.0, 0.5],
-	"cf_roll": ["roll_tumble", -8.0, 0.55], "cf_tread": ["slam", -12.0, 0.6], "cf_slip": ["swing", -8.0, 0.5], "cf_on_bell": ["f2_bell", -4.0, 0.7], "cf_beat": ["bell_muffled", -12.0, 1.25], "cf_end_pours": ["gust", -5.0, 0.45],
-	"cf_end_bell": ["bell_ring", -4.0, 0.5], "cf_end_voice": ["crier_death", -9.0, 1.0], "cf_come": ["crier_shout", -6.0, 0.8],
+	"cf_hum": ["cf_hum", 0.0], "cf_swing": ["cf_swing", 0.0], "cf_club": ["cf_club", 0.0], "cf_toll_up": ["cf_toll_up", 0.0], "cf_tossed": ["cf_tossed", 0.0], "cf_breath": ["cf_breath", 0.0],
+	"cf_silence_ends": ["cf_silence_ends", 0.0], "cf_bell_struck": ["cf_bell_struck", 0.0], "cf_bell_tick": ["cf_bell_tick", 0.0], "cf_dent": ["cf_dent", 0.0], "cf_heave": ["cf_heave", 0.0],
+	"cf_bell_down": ["cf_bell_down", 0.0], "cf_bell_inside": ["cf_bell_inside", 0.0], "cf_bell_breaks": ["cf_bell_breaks", 0.0], "cf_rung": ["cf_bell_struck", 0.0], "cf_roll": ["cf_roll", 0.0],
+	"cf_tread": ["cf_tread", 0.0], "cf_slip": ["cf_slip", 0.0], "cf_on_bell": ["cf_on_bell", 0.0], "cf_beat": ["cf_beat", 0.0], "cf_end_pours": ["cf_end_pours", 0.0], "cf_end_bell": ["cf_end_bell", 0.0],
+	"cf_end_voice": ["cf_end_voice", -10.0], "cf_come": ["crier_shout", -6.0, 0.8],
 }
+## And what else is heard while he fights, a little lower under his: name: [dB, another file for it].
+const UNDER := {"step_stone": [-4.0, ""], "swing": [-2.0, ""], "hit": [-2.0, ""], "crit": [-3.0, "cf_crit"]}
 
 var move := ""
 var t := 0.0
@@ -129,14 +132,25 @@ func head_now() -> float:
 	return {"shout": 78.0, "toll": 100.0, "heave": 116.0, "take": 100.0, "stride": 96.0, "kick": 96.0, "lines": 96.0, "onback": 70.0, "tossed": 92.0}.get(move, 80.0)
 
 
-static func snd(m, key: String, k := 0.0) -> void:
+static var _turns := {}
+
+## One of his sounds; its takes by turns. Gives back what plays it.
+static func snd(m, key: String) -> AudioStreamPlayer:
 	var S: Array = SOUNDS[key]
 	var sfx = m.mgr.sfx
 	var n: int = sfx._next
-	sfx.play(S[0], float(S[1]) + k)
-	if sfx._next != n and sfx.last_player != null:
-		sfx.last_player.pitch_scale = S[2]
-		sfx.last_player.set_meta("his", [Engine.get_process_frames(), key])
+	sfx.play(S[0], float(S[1]))
+	if sfx._next == n or sfx.last_player == null:
+		return null
+	var p: AudioStreamPlayer = sfx.last_player
+	var takes: Array = sfx._takes_of(S[0])
+	if takes.size() > 1:
+		_turns[key] = (int(_turns.get(key, -1)) + 1) % takes.size()
+		p.stream = takes[_turns[key]]
+		p.play()
+	p.pitch_scale = S[2] if S.size() > 2 else 1.0
+	p.set_meta("his", [Engine.get_process_frames(), key])
+	return p
 
 
 # --- his clock ---
@@ -305,7 +319,7 @@ func _strokes(m, hero) -> void:
 			blows = 0
 		blows += 1
 		diary.append([snappedf(clock, 0.01), "blow %d at %.2f" % [blows, shut_t]])
-		snd(m, "cf_bell_inside", blows * 0.8)
+		snd(m, "cf_bell_inside")
 		hero.kick(1.5 + 0.5 * blows)
 		fx.bell_hit(spot, float(blows) / _need())
 		if blows >= _need():
@@ -348,6 +362,12 @@ func weighs(m, dmg: float, skill: int, over_time: bool) -> float:
 			return dmg
 		K["dented"] = true
 		bent = mini(3, bent + 1)
+		# (the breath breaks off with it)
+		var air = K.get("air")
+		if air != null and is_instance_valid(air) and air.playing and str(air.get_meta("his", [0, ""])[1]) == "cf_breath":
+			var stop: Tween = air.create_tween()
+			stop.tween_property(air, "volume_db", -60.0, 0.02)
+			stop.tween_callback(air.stop)
 		snd(m, "cf_dent")
 		hero.kick(3.0)
 		fx.dent(bent)
@@ -364,7 +384,7 @@ func hurt_voice(m, _dmg: float, _crit: bool) -> void:
 	var q := int(4.0 * m.life / m.max_life)
 	if q < _quarter:
 		_quarter = q
-		snd(m, "cf_bell_tick", 5.0)
+		snd(m, "cf_bell_tick")
 		fx.shiver(1.0)
 
 
@@ -374,7 +394,7 @@ func _toll(m, dt: float, hero) -> void:
 	show("toll", t)
 	if t < 0.45:
 		turn(m, hero, 150.0, dt)
-	if at(0.7):
+	if at(0.58):
 		snd(m, "cf_swing")
 	if at(float(STROKE["hit"])):
 		var to: Vector2 = hero.world - m.world
@@ -445,7 +465,7 @@ func _shout(m, dt: float, hero) -> void:
 		if t < float(SILENCE["aims"]):
 			turn(m, hero, 170.0, dt)
 		if at(0.12):
-			snd(m, "cf_breath")
+			K["air"] = snd(m, "cf_breath")
 		return
 	if bent == 3:
 		go(m, "still")
@@ -508,7 +528,7 @@ func _still(m, dt: float, _hero) -> void:
 	show("shout", 0.95)
 	if at(STILL):
 		fx.silence_falls()
-		snd(m, "cf_silence_ends", -4.0)
+		snd(m, "cf_silence_ends")
 		windows += 1
 		go(m, "beat")
 
