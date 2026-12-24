@@ -106,7 +106,7 @@ func do(what: String, id := "") -> void:
 			var got: Array = TestPage.pressed(rows, id)
 			rows = got[0]
 			saved = false
-			say = "" if got[1].is_empty() else "%s goes %s with it." % [" and ".join(got[1].map(TestPage.name_of)), "on" if rows.has(id) else "off"]
+			say = "" if got[1].is_empty() else "Also turned %s: %s." % ["on" if rows.has(id) else "off", ", ".join(got[1].map(TestPage.name_of))]
 		"heroes":
 			heroes = true
 			scroll = 0.0
