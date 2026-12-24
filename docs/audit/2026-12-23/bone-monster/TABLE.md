@@ -6,7 +6,7 @@
 
 | thing | where from | old or new |
 |---|---|---|
-| his body, eight sides, all moves, his fall | src/art/amalgam_giant*.ts, side0 to side7.bin | new (23 Dec) |
+| his body, eight sides, all moves, his fall | src/art/amalgam_giant*.ts, s0 to s7: a base (standing, walking) and a sheet a move | new (23 Dec) |
 | his body as he rises, throws himself down, heaves up | the same, enter0.bin, enter6.bin | new (23 Dec) |
 | the heaps in the hall, ten pictures each as they run empty, and their shadows | src/art/amalgam_small.ts heapPainted, heapShade; loose.bin | new (this step) |
 | the flood | floodPainted, loose.bin | new (this step) |
@@ -17,7 +17,9 @@
 | the paving broken where he lands and slams | slamCracks, shared.bin | new (23 Dec) |
 | the stones that fly | looseBone 6 and 7, shared.bin | new (23 Dec); in the entrance they now take the place of the game's square dust |
 | the bones he throws, the skulls of his rain, what he drags in | looseBone, shared.bin | new (23 Dec) |
-| his hands out of the floor, the floor heaved on the way there | floorArms, heaved, shared.bin | new (23 Dec) |
+| the floor heaved on the way to where his arms come up | heaved, shared.bin | new (23 Dec) |
+| his arms out of the floor in a ring, closing like a hand | graspArm, few.bin: eight sides, twelve pictures each | new (24 Dec) |
+| the rubble that lies where a skull fell | rubble, few.bin, three kinds | new (24 Dec) |
 | the marks where a skull will fall and a hand come up, hot, then cold | brokenPaving, few.bin | new (this step) |
 | the marks of his fan and his devour | amalgam_giant.gd `_line`, `_crack`: cracks with his fire in them, furrows raked in to his mouth | new (this step) |
 | his mites: forming, running, biting, bursting | mitePainted, few.bin | new (this step) |

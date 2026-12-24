@@ -1,12 +1,11 @@
-# The bone monster's sounds (all_of_a_piece.mp4, 71.7 s; every one in sounds.json, the music alone in fight_music.m4a)
+# The bone monster's sounds (he_fights_2.mp4, 74.6 s; every one in sounds.json, the music alone in fight_music.m4a)
 
-459 sounds, 6.4 a second. HIS: 155, 2.2 a second (in the fight alone 1.7; at most 1.2 wanted). His small ones': 47, 0.66 a second (at most 0.6). The hero's, the gate and the place: 257.
-The film's track by film_sound.py: centre 1,013 Hz (wanted at most about 1,000), 49.1% under 250 Hz (at least 40), 9.1% over 3,000 Hz (at most 10), -16.3 dB (-16 to -18.5).
+390 sounds, 5.2 a second. HIS: 113, 1.5 a second (in the fight alone 1.05 at most, his small ones' six deaths counted in; at most 1.2 wanted). His small ones': 22, 0.29 a second (at most 0.6). The hero's, the gate and the place: 255.
+The film's track by film_sound.py: centre 1,019 Hz (wanted at most about 1,000), 51.5% under 250 Hz (at least 40), 9.4% over 3,000 Hz (at most 10), -16.7 dB (-16 to -18.5).
 
 | who | sound | how often | say |
 |---|---|---|---|
 | entrance: the skull rolls and rocks | bones_hurt | 13 | replace: one roll (1) |
-| entrance: the skull knocks on the hero's boot | atkBones | 1 | keep, bone on leather and iron |
 | entrance: the skull is snatched back | bones_aggro | 1 | strike out, the pour begins there |
 | entrance: the bones pour, long rattle | f4_bones | 2 | replace: the pour (2) |
 | entrance: the bones pour, knocks | bones_aggro, atkBones | 9 | strike out, they are in the pour |
@@ -17,27 +16,24 @@ The film's track by film_sound.py: centre 1,013 Hz (wanted at most about 1,000),
 | entrance: he throws himself down | slam, explode, boss_roar at once | 3 | replace: the great fall (4), one sound |
 | entrance: the bones rain back down | atkBones, bones_death, bones_aggro | 6 | replace: the bones come down (5) |
 | his roar as the fight begins | amalgam_roar | 1 | strike out, he has just roared |
-| his walk: a hand set down | slam and hit together | 22 | replace: a hand of bone set down (6), 12 times |
+| his walk: a hand set down | slam | 6 | replace: a hand of bone set down (6) |
 | his fan: the blow | slam | 1 | keep |
-| his floor arms: the blow | slam | 4 | replace: the great fall (4) |
-| his floor arms: he strains | hit | 6 | strike out |
-| his floor arms: an arm wrenched out | hit and slam together | 18 | replace: one wrench for all four (7) |
-| his devour begins: his roar | boss_roar | 3 | strike out, he speaks there |
+| his floor arms: the blow, and the ring of arms bursting up | slam | 3, 1 | replace: the great fall (4); four arms wrenched out (7) |
 | his devour: he rakes the floor in | swing | 3 | replace: the rake (8) |
 | his devour: the bite | slam | 3 | keep, lower |
-| his bone rain: he rips his bones out | hit | 3 | strike out |
-| his bone rain: his roars | boss_roar | 2 | keep one |
-| his bone rain: the blow | slam | 1 | replace: the great fall (4) |
-| his bone rain: a skull bursts | hit | 6 | replace: a skull bursts (9), at most four a wave |
-| a beast kicks inside him | slam and hit together | 16 | strike out hit, keep slam, low: 8 |
+| his bone rain: his roar as he flings them | boss_roar | 2 | keep |
+| his bone rain: the blow | slam | 2 | replace: the great fall (4) |
+| what he lays on the floor: a skull bursts; the ring of arms, up and shut | hit 12, slam 3, atkBones 2 | 17 | replace the hits: a skull bursts (9) |
+| a beast kicks inside him | slam | 4 | keep, low |
 | his ribs burst open | explode | 4 | replace: ribs torn open (10) |
-| he is struck: his voice | amalgam_hurt | 1 | keep |
-| he speaks | amalgam_* | 8 | keep |
+| he is struck: his voice | amalgam_hurt | 5 | keep |
+| he speaks | amalgam_* | 9 | keep |
 | his death: his voice | amalgam_death | 1 | keep |
-| a mite's or a beast's bite | atkBones and swing | 31 | keep atkBones, it is teeth and bone; strike out swing |
-| a mite or a beast is struck, falls apart | bones_hurt, bones_death, monster_die | 16 | keep the bones; strike out monster_die |
+| a mite's or a beast's bite | atkBones | 15 | keep, it is teeth and bone |
+| a mite or a beast is struck, falls apart | bones_hurt, bones_death | 7 | keep |
 
-So laid he has about 1 a second.
+Gone since the film before: his strain at the arms, the ripping of his own bones, his roar as the devour begins, the second sound under each hand
+he sets down, every other wrench, and `monster_die` and the swing of his small ones.
 
 Missing, one line each:
 1. One bare skull rolling over stone flags, slower and slower, one and a half seconds, light and hollow, ends rocking twice.
