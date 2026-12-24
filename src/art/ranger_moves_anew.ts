@@ -303,10 +303,10 @@ const FOOT: V3 = [15, 2.5, 0.4];
 const face = { faceTurn: 0, faceUp: 0 };
 const SIT1: P = { ...L(16, 0, 0, 0, 6, 6), ...F(-14, -1, 0, 0, -74, -62), px: -4, py: -0.5, pz: -8.5, yaw: -58, twist: -32, pitch: 2, roll: 14, bend: 0, side: 9, ...face, faceTilt: 2 };
 const SIT2: P = { ...L(18, 0, 0, -8, 6, 6), ...F(-17, -1, 0, 0, -78, -64), px: -9.5, py: -0.5, pz: -13.2, yaw: -60, twist: -32, pitch: 0, roll: 25, bend: -2, side: 15, ...face, faceTilt: 4 };
-const SIT3: P = { ...L(19, 0, 0, -22, 6, 6), ...F(-20, -1, 0, 0, -82, -66), px: -15, py: -0.5, pz: -18.4, yaw: -62, twist: -32, pitch: -2, roll: 37, bend: -4, side: 22, ...face, faceTilt: 6 };
+const SIT3: P = { ...L(20.5, 0, 0, -20, 6, 6), ...F(-20, -1, 0, 0, -82, -66), px: -14, py: -0.5, pz: -14.6, yaw: -62, twist: -32, pitch: -4, roll: 33, bend: -8, side: 13, faceTurn: 0, faceUp: 6, faceTilt: 0 };
 const STEPS = [[1.05, 0, 6, SIT1], [1.75, 3, 0, SIT2], [2.5, 7, -6, SIT3]] as const;
 /** He at a step of it: the string at the corner of his mouth and past it, his elbow high behind him. */
-const sat = (f: number, pull: number, el: number, roll: number, p: P, shake: V3 = [0, 0, 0]): At => drawn(f, el, roll, pull, add([2.0, -3.8, -4.4], shake), p, { er: [-1, -0.1, 0.45] });
+const sat = (f: number, pull: number, el: number, roll: number, p: P, shake: V3 = [0, 0, 0]): At => drawn(f, el, roll, pull, add([2.0 - 2.2 * Math.max(0, pull - 1.7), -3.8, -4.4], shake), p, { er: [-1, -0.1, 0.45 + 0.55 * Math.max(0, pull - 1)] });
 function bigIn(): Motion {
   const up = heading(0, 0), post = gripOn(FOOT, up, [0, 0, 1], 0);
   const stamp = (f: number, z: number, p: P, r: V3): At => { const s = at0(p); return { f, p: { ...p, wAz: 0, wEl: 0, wRoll: 0, draw: 0 }, l: add(post, [0, 0, z]), r: add(s.shoulderR, r), el: [0, 0.9, 0.2], er: [0.2, -0.7, 0.9], strung: false }; };
