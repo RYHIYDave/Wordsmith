@@ -49,6 +49,8 @@ const ROWS := 128.0
 const LONG := 230.0
 ## Pieces out along the blade (each is before him or behind him by itself).
 const BANDS := 3
+## A lunge's wake frays at its back: how far back each of its streaks goes, side by side, a part of the whole.
+const FRAY := [0.5, 0.82, 0.38, 0.95, 0.55, 1.0, 0.44, 0.9, 0.62, 1.0, 0.36, 0.78, 0.5]
 const Z_FRONT := 53
 ## The rows of colours, each from the blade itself to its last shred.
 const TONES := {
@@ -739,6 +741,7 @@ func _lay(s: Stroke, m: Array) -> void:
 		if s == _now:
 			edge = edges[s.nth]
 	var strip := s.kind * 0.025
+	var bands := FRAY.size() - 1 if s.thrust else BANDS
 	# (a wake lies along his blade)
 	var along := (s.t[n - 1] - s.r[n - 1]).normalized()
 	var across := along.orthogonal()
@@ -823,30 +826,30 @@ func _lay(s: Stroke, m: Array) -> void:
 				line *= (1.0 - inner) / (1.4 if float(s.T["past"]) > 1.0 else 1.0) * float(s.T.get("wake", 1.0))
 				inner = 0.0
 				top = W["top"]
-			for b in BANDS + 1:
+			for b in bands + 1:
 				if s.thrust:
 					# (from his point back through all the places he flew through; closed at the point however long ago that was there)
-					var x := lerpf(-0.03, 1.03, float(b) / BANDS)
-					q.pts.append(s.t[n - 1] - along * s.at[i].distance_to(s.at[n - 1]) + across * (x * 2.0 - 1.0) * lerpf(1.0, WAKE * (float(s.T.get("wake", 1.0)) if s.of != "" else 1.0), pow(clampf(age - (clock - s.born[n - 1]) / s.life, 0.0, 1.0), 0.5)))
+					var x := lerpf(-0.03, 1.03, float(b) / bands)
+					q.pts.append(s.t[n - 1] - along * s.at[i].distance_to(s.at[n - 1]) * float(FRAY[b]) + across * (x * 2.0 - 1.0) * lerpf(1.0, WAKE * (float(s.T.get("wake", 1.0)) if s.of != "" else 1.0), pow(clampf(age - (clock - s.born[n - 1]) / s.life, 0.0, 1.0), 0.9)))
 					q.uvs.append(Vector2(s.u[i], x))
 					q.cols.append(Color(age, row, 0.0, 0.0))
 					continue
 				# (a little past the edge, so that the edge is the map's and lies in dots)
-				var v := lerpf(inner - 0.03, top, float(b) / BANDS)
+				var v := lerpf(inner - 0.03, top, float(b) / bands)
 				q.pts.append(root + line * v)
 				q.uvs.append(Vector2(s.u[i], v))
 				# (an arc flung out: white at its front, older the further behind it)
 				q.cols.append(Color(age * 0.75 + 0.5 * (1.0 - v) / maxf(1.0 - inner, 0.05) if s.ring else age, row, strip, inner))
 		for i in range(first, n - 1):
-			for b in BANDS:
-				var v := (b + 0.5) / BANDS * 0.7 + 0.3
+			for b in bands:
+				var v := (b + 0.5) / bands * 0.7 + 0.3
 				var near := lerpf(s.nr[i] + s.nr[i + 1], s.nt[i] + s.nt[i + 1], v)
 				# (a wake lies behind him who flies out of it)
 				if (1 if near >= 0.0 and not s.thrust else 0) != lay:
 					continue
 				used = true
-				var a := base + (i - first) * (BANDS + 1) + b
-				var c := a + BANDS + 1
+				var a := base + (i - first) * (bands + 1) + b
+				var c := a + bands + 1
 				q.ids.append_array([a, a + 1, c + 1, a, c + 1, c])
 		if not used:
 			q.pts.resize(base)

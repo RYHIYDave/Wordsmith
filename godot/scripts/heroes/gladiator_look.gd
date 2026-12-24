@@ -72,6 +72,9 @@ func told(e: Dictionary, fx) -> void:
 			"glFinish":
 				# (the ground gives under his heel, and the dust of it goes up under them: no hoop)
 				_dust.append({"at": p, "r": float(e["r"]), "t": 0.0, "k": float(e["k"])})
+				# (the attack kit's: slabs of the floor flung up over the heads of the crowd)
+				if fx.Kit.ON:
+					fx.kit.pile("stone").slabs(p, 6 + int(8.0 * float(e["k"])), Vector2.ZERO, 200.0 + 90.0 * float(e["k"]), 10.0)
 				fx.spray(p.x, p.y, 10 + int(12.0 * float(e["k"])), PackedColorArray([Color("#d8ccb0"), Color("#a89a84"), Color("#6e6258")]), 3.2, 90.0, 4.0)
 			"glClang":
 				fx.spray(p.x, p.y, 6, cols(), 2.2, 40.0, 16.0)
@@ -88,8 +91,27 @@ func told(e: Dictionary, fx) -> void:
 			fx.spray(e["x"], e["y"], 6, cols(), 2.2, 40.0, 16.0)
 
 
+## THE FINISH SEEN OVER A CROWD: the crowd's cyan light shoots up through the cracks, each shaft to a point, gone in a quarter of a second.
+func _shafts(c: CanvasItem) -> void:
+	for q in _dust:
+		var u: float = float(q["t"]) / 0.26
+		if u >= 1.0:
+			continue
+		var many := 6 + int(6.0 * float(q["k"]))
+		for i in many:
+			var a := i * 2.39996 + float(q["r"]) * 3.0
+			var foot := at((q["at"] as Vector2) + Vector2.from_angle(a) * float(q["r"]) * (0.3 + 0.6 * fposmod(i * 0.618, 1.0)))
+			var tall := (45.0 + 85.0 * fposmod(i * 0.37, 1.0)) * (0.6 + 0.6 * float(q["k"])) * sin(minf(1.0, u * 1.6 + 0.2) * PI * 0.62)
+			var lean := (foot.x - at(q["at"]).x) * 0.22
+			for step in 2:
+				var w := (9.0 - 5.0 * step) * (1.0 - u)
+				if w > 0.6:
+					c.draw_colored_polygon(PackedVector2Array([foot + Vector2(-w, 0), foot + Vector2(lean, -tall * (1.0 - 0.2 * step)), foot + Vector2(w, 0), foot + Vector2(0, w * 0.6)]), CYAN[1 - step] if step == 1 else Color(CYAN[1], 0.8))
+
+
 func air_things(c: CanvasItem) -> void:
 	if mine():
+		_shafts(c)
 		var T: Dictionary = kit.h.art.more["things"]
 		_sweep(c)
 		for q in kit.discs:

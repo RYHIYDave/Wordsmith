@@ -55,7 +55,7 @@ func tap_k() -> float:
 
 
 func _release_sound(_def_: Dictionary) -> void:
-	snd("cn_shot", "explode", linear_to_db(0.45), "shot", linear_to_db(0.9))
+	snd("cn_shot", "explode", linear_to_db(0.45) if h.sfx._takes_of("cn_shot").is_empty() else -3.5, "shot", linear_to_db(0.9))
 
 
 func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:

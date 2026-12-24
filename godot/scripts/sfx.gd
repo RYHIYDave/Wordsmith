@@ -203,7 +203,7 @@ var asked := 0
 ## A CROWD'S BLOWS TOLD APART (`--crowdblows=1`, off; on with the heroes' rows of the test page): of the blows that land and the falls they bring within
 ## 60 ms, whatever each is called, three are heard, the second and the third each 3 dB lower than the one before; the rest are struck out.
 static var CROWD_BLOWS := false
-const BLOW := ["hit", "jab", "kick", "heavyKick", "haymaker", "crit", "fire", "frost", "zap", "poison", "shatter", "monster_die"]
+const BLOW := ["hit", "jab", "kick", "heavyKick", "haymaker", "crit", "fire", "frost", "zap", "poison", "shatter", "monster_die", "nc_dead_strike", "as_knife_in", "cn_ball_blow", "gl_disc_hit", "cl_round_hit", "ss_hit"]
 const BLOW_GAP := 0.06
 const BLOWS := 3
 var _blow_at: Array = []

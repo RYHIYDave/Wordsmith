@@ -103,6 +103,19 @@ var _mx := Mutex.new()
 var _tasks: Array = []
 ## (her tree's: The Big One's rings of her cyan; her puddles of tar ({x, y, r, t, life}), each painted once at its size)
 var rings: Array = []
+
+
+## The ring at a burst's edge; with the attack kit on none, the floor broken there and its chips thrown up instead.
+func _ring_at(e: Dictionary) -> void:
+	var fx = kit.h.fx
+	if fx != null and fx.Kit.ON:
+		var at := Vector2(e["x"], e["y"])
+		var P = fx.kit.pile("stone")
+		P.broken(at, float(e["r"]) * 0.8, float(e["r"]) > 1.4)
+		P.slabs(at, 6, Vector2.ZERO, 170.0, 7.0)
+		fx.spray(at.x, at.y, 12, PackedColorArray([Color("#d8ccb0"), Color("#a89a84"), Color("#6e6258")]), 3.0, 70.0, 4.0)
+		return
+	rings.append({"x": e["x"], "y": e["y"], "t": 0.0, "r": float(e["r"])})
 var tars: Array = []
 var _tar_pics := {}
 
@@ -286,7 +299,7 @@ func on_event(e: Dictionary, _fx) -> void:
 		# (HER TURRETS: the oldest blows up: her bomb's blast, bigger, its ring racing out, dust, and its brass flying)
 		"turretBlow":
 			big_blasts.append({"x": e["x"], "y": e["y"], "t": 0.0, "r": "", "kind": "bomb", "k": float(e["k"])})
-			rings.append({"x": e["x"], "y": e["y"], "t": 0.0, "r": float(e["r"])})
+			_ring_at(e)
 			if int(e.get("n", 0)) == 0:
 				thuds.append({"x": e["x"], "y": e["y"], "t": 0.0})
 				con_sparks.append({"x": e["x"], "y": e["y"], "t": 0.0})
@@ -320,7 +333,7 @@ func on_event(e: Dictionary, _fx) -> void:
 			# Mixture's in its brew's colours)
 			bursts.append({"x": e["x"], "y": e["y"], "t": 0.0, "k": 0.6 if e.get("little", false) else (2.0 if e.get("big", false) else 1.0), "brew": str(e.get("brew", ""))})
 			if e.get("big", false):
-				rings.append({"x": e["x"], "y": e["y"], "t": 0.0, "r": float(e["r"])})
+				_ring_at(e)
 				thuds.append({"x": e["x"], "y": e["y"], "t": 0.0})
 		"tar":
 			tars.append({"x": e["x"], "y": e["y"], "t": 0.0, "r": float(e["r"]), "life": float(e["secs"]), "on": e.get("on")})

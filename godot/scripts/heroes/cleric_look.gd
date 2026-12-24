@@ -221,31 +221,33 @@ func _ribbon(c: CanvasItem) -> void:
 	var L: Array = nth("smoke", 0, 0)
 	var tex := sheet(L[6])
 	var size := Vector2(tex.get_width(), tex.get_height())
-	# (rounded between two pictures, six pieces to a step: at thirty a second the iron goes far in one)
+	# (round: at thirty pictures a second the iron goes a quarter of a turn and more in one, so between two of its places it is led round him, not straight across)
 	var way: Array = []
+	var mid := at(kit.h.world, 40.0 + kit.h._lift)
 	for i in range(1, _iron.size()):
-		var p0: Vector2 = _iron[i - 1]["p"]
-		var p1: Vector2 = _iron[i]["p"]
+		var p0: Vector2 = (_iron[i - 1]["p"] as Vector2 - mid) * Vector2(1.0, 1.7)
+		var p1: Vector2 = (_iron[i]["p"] as Vector2 - mid) * Vector2(1.0, 1.7)
 		if p0.distance_to(p1) < 1.0:
 			continue
-		if p0.distance_to(p1) > 260.0:
+		var turn := wrapf(p1.angle() - p0.angle(), -PI, PI)
+		if absf(turn) > 2.7:
 			way.clear()
 			continue
-		var pb: Vector2 = _iron[i - 2]["p"] if i >= 2 else p0 * 2.0 - p1
-		var pa: Vector2 = _iron[i + 1]["p"] if i + 1 < _iron.size() else p1 * 2.0 - p0
-		for q in 6:
-			var u := q / 6.0
-			way.append([p0.cubic_interpolate(p1, pb, pa, u), lerpf(float(_iron[i - 1]["t"]), float(_iron[i]["t"]), u)])
+		var steps := maxi(4, int(absf(turn) / 0.12))
+		for q in steps:
+			var u := q / float(steps)
+			way.append([mid + Vector2.from_angle(p0.angle() + turn * u) * lerpf(p0.length(), p1.length(), u) / Vector2(1.0, 1.7), lerpf(float(_iron[i - 1]["t"]), float(_iron[i]["t"]), u)])
 	if way.size() < 3:
 		return
 	way.append([_iron[-1]["p"], float(_iron[-1]["t"])])
-	var mid := at(kit.h.world, 40.0)
 	var ups: Array = []
 	for i in way.size():
 		var u: Vector2 = (way[mini(i + 1, way.size() - 1)][0] - way[maxi(0, i - 1)][0]).normalized().orthogonal()
 		if u.dot((way[i][0] as Vector2) - mid) > 0.0:
 			u = -u
-		ups.append(u)
+		# (broad behind the iron, to a point where it began: no square end)
+		var k := i / float(way.size() - 1)
+		ups.append(u * minf(pow(k, 0.7) * 1.25, sqrt(maxf(0.0, 1.0 - pow(maxf(0.0, (k - 0.9) / 0.1), 2.0)))))
 	for i in range(1, way.size()):
 		var xa: float = float(L[0]) + float(L[2]) * (1.0 - float(way[i - 1][1]) / 0.42)
 		var xb: float = float(L[0]) + float(L[2]) * (1.0 - float(way[i][1]) / 0.42)
