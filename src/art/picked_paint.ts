@@ -27,7 +27,7 @@ export const fbm = (x: number, y: number, z: number): number => noise(x, y, z) +
 /** Where a ray met it: the point, the way its skin faces (toward the eye), its own two places on its surface, whether its inside is seen. */
 export interface Dot { p: V3; n: V3; u: number; v: number; inside: boolean; x: number; y: number }
 /** What lies there: its stuff, how much lighter or darker its own drawing makes it (tones), its own light (1: the light does not matter), wet. Null: nothing (a hole). */
-export type Look = { s: string; o: number; own?: number; wet?: number; /** Laid in few hard steps, as heavy cloth is. */ hard?: boolean; /** Along a ridge: a thin wet light where the light falls on it. */ streak?: boolean } | null;
+export type Look = { s: string; o: number; own?: number; wet?: number; /** Laid in few hard steps, as heavy cloth is. */ hard?: boolean; /** Along a ridge: a thin wet light where the light falls on it. */ streak?: boolean; /** Fog: no seam in it, no edge round it. */ soft?: boolean } | null;
 interface Surface { name: string; piece: string; P: V3[]; N: V3[]; U: [number, number][]; T: [number, number, number][]; look: (d: Dot) => Look; hides: boolean }
 
 export class Figure {
@@ -127,6 +127,7 @@ export function paintFigure(F: Figure, st: Stage, size: { w: number; h: number; 
     // THE SEAM: where another piece stands before it
     let seam = false;
     for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) { const X1 = x + i, Y1 = y + j, q = Y1 * w + X1; if (X1 < 0 || Y1 < 0 || X1 >= w || Y1 >= h || who[q] < 0) continue; const dz = zb[q] - zb[k]; if (F.parts[who[q]].piece !== me.piece ? dz > 0.9 : dz > 5) seam = true; }
+    if (l.soft) seam = false;
     out[k] = seam && !l.own ? seamOf : l.own ? ink(l.s, l.o) : ink(l.s, Math.max(0, T + l.o * (0.35 + 0.11 * T)));
     if (!seam && l.streak && T > 2.9) out[k] = ink('wet', T > 4 ? 1.5 : 0.5);
     // (wet: small broken lights, never one smooth patch)
@@ -134,8 +135,10 @@ export function paintFigure(F: Figure, st: Stage, size: { w: number; h: number; 
   }
   const body = out.slice();
   // (round all of it the seam, and outside that the enemy's edge)
-  const ring = (from: Uint8Array, c: number): void => { for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const k = y * w + x; if (!from[k] && (from[k - 1] || from[k + 1] || from[k - w] || from[k + w])) out[k] = c; } };
+  const ring = (from: Uint8Array, c: number): void => { for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const k = y * w + x; if (!out[k] && (from[k - 1] || from[k + 1] || from[k - w] || from[k + w])) out[k] = c; } };
+  // (what is fog has no edge: only what is whole)
+  for (let k = 0; k < N; k++) if (looks[k]?.soft) body[k] = 0;
   ring(body, seamOf);
-  if (L0.rim) ring(out.slice(), 1);
+  if (L0.rim) { for (let k = 0; k < N; k++) if (out[k] === seamOf && who[k] < 0) body[k] = seamOf; ring(body, 1); }
   return { w, h, ax: size.ax, ay: size.ay, d: out, z: zb, name: Array.from(who, (m) => (m < 0 ? null : F.parts[m].name)), at: (p) => { const q = st.at(p); return [q[0], q[1]]; }, near: st.near };
 }
