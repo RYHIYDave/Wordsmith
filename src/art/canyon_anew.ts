@@ -287,7 +287,7 @@ function heard(L: Layout): { x0: number; y0: number; w: number; h: number; raw: 
 }
 /** THE BELLS STRUNG ACROSS THE GAP: lines from the one wall to the other over the way, close together before his gorge, one here and there before. Each
  *  line its bells: x, y, how high; the first and the last are where it is tied. (Godot hangs them: they turn to whoever goes by.) */
-function strings(way: number[][]): number[][][] {
+function strings(way: number[][], rooms: any[]): number[][][] {
   const out: number[][][] = [], last: number[] = [-99];
   const tie = (p: number[], s: number): number[] | null => {
     for (let k = 1; k < 9; k += 0.25) { const x = p[0] + s * k * 0.7071, y = p[1] - s * k * 0.7071, z = G.heightAt(x, y); if (z > 1.3 && G.fromFloor(x, y) > 0.5) return [x, y, mn(z + 0.05, 3.3)]; if (G.fromFloor(x, y) > 3.4) return z > 0.2 ? [x, y, z] : null; }
@@ -295,7 +295,7 @@ function strings(way: number[][]): number[][][] {
   };
   for (let i = 0; i < way.length; i++) {
     const far = near2(way[i][0], way[i][1], boss), gap = far < 13 ? 1e9 : far < 60 ? 7 : 34, p = way[i];
-    if (i - last[0] < gap) continue;
+    if (i - last[0] < gap || rooms.some((r) => near2(p[0], p[1], [r.x + r.w / 2, r.y + r.h / 2]) < 4.5)) continue; // (not over the wide places, where one fights)
     const a = tie(p, -1), b = tie(p, 1);
     if (!a || !b || mx(a[2], b[2]) < 1.9 || near2(a[0], a[1], b) > 13) continue;
     // (no lower than two of him over the sand)
@@ -369,5 +369,5 @@ export function layCanyon(q: { name: string; layout: Layout; things: Thing[]; la
   // (which wall burns, by two tiles, for the shades of whoever walks there)
   let lamp = '';
   for (let j = 0; j < L.h; j += 2) for (let i = 0; i < L.w; i += 2) lamp += sideAt(i + 1, j + 1) < 0 ? '0' : '1';
-  return { movers, more: { marks: W ? [[W.x, W.y]] : [], pipes, start, boss, lamp: { w: Math.ceil(L.w / 2), z: lamp.replace(/(.)\1*/g, (m) => `${m[0]}${m.length},`) }, heard: heard(L as Layout), strings: strings(q.way) } };
+  return { movers, more: { marks: W ? [[W.x, W.y]] : [], pipes, start, boss, lamp: { w: Math.ceil(L.w / 2), z: lamp.replace(/(.)\1*/g, (m) => `${m[0]}${m.length},`) }, heard: heard(L as Layout), strings: strings(q.way, (q.layout as any).rooms) } };
 }

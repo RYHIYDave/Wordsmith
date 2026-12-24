@@ -79,6 +79,8 @@ func run(M, hero, dir: String) -> void:
 		# (the sand, as it is with the first ridges some tiles past him)
 		if (v == "great" or v.begins_with("at_")) and M.prison_anew != null and M._arg("sand") != "0" and M.prison_anew.get("_front") != null:
 			M.prison_anew._loud = 1.0 if v == "great" else clampf(1.15 - M.prison_anew._heard_at(hero.world) / 130.0, 0.38, 1.0)
+			M.prison_anew._late = -1.0
+			M.prison_anew._toll = 9.0
 			M.prison_anew._front = M.prison_anew._heard_at(hero.world) + 3.0
 		await M._wait(0.2 if v == "fight" else 0.1)
 		if M.prison_anew != null and M.prison_anew.get("_front") != null:
