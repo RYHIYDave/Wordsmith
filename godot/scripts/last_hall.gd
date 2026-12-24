@@ -127,11 +127,13 @@ void fragment() {
 			}
 		}
 	}
-	// THE RIME climbs it ring by ring, and goes as it came, in rags
+	// THE RIME climbs it ring by ring
 	if (frost > 0.0) {
 		int ice = int(texelFetch(rime, p, 0).r * 255.0 + 0.5) - 1;
 		float order = clamp((storey + 8.0) / 9.0, 0.0, 1.0) * 0.62 + 0.012 * abs(along - from_ice) + 0.2 * n2(vec2(along * 1.3, z * 1.1));
-		if (frost > order && frost_goes < 0.1 + 0.85 * n2(vec2(along * 2.3, z * 2.7))) {
+		// (it goes from the top ring down, off the stones first, off the ledges last)
+		float stays = 0.86 - 0.62 * clamp((storey + 8.0) / 9.0, 0.0, 1.0) + 0.1 * n2(vec2(along * 0.8, z * 0.5)) + (ice >= 0 && ice % 9 >= 5 ? 0.1 : 0.0);
+		if (frost > order && frost_goes < stays) {
 			if (ice >= 0) c = ink(ice / 9, float(ice % 9) * mix(0.8, 1.0, day));
 			else c = mix(c, vec3(0.42, 0.58, 0.70), 0.22);
 		}
@@ -191,7 +193,7 @@ void fragment() {
 	if (stuff == PJOINT && poison > 0.0 && poison_goes < 0.1 + 0.85 * n2(s * 0.09)) c = mix(vec3(0.13, 0.32, 0.20), vec3(0.45, 0.72, 0.25), tone / 6.0);
 	if (frost > 0.0 && stuff != EMBER && upper) {
 		float edge = r + (n2(f * 2.4) - 0.5) * 1.5 + (n2(f * 7.0) - 0.5) * 0.5;
-		if (edge > 9.4 - 1.9 * frost && frost_goes < 0.1 + 0.85 * n2(f * 4.0 + 9.0)) c = ink(RIME, tone * 0.62 + 0.9 + (stuff == JOINT ? -0.8 : 0.0));
+		if (edge > 9.4 - 1.9 * frost + 2.6 * frost_goes) c = ink(RIME, tone * 0.62 + 0.9 + (stuff == JOINT ? -0.8 : 0.0));
 	}
 	if (bolt < 3.0) {
 		float since = bolt - 0.38;
