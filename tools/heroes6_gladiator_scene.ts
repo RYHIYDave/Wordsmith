@@ -76,7 +76,7 @@ const save = (name: string, p: { w: number; h: number; d: Uint8ClampedArray }): 
 type Item = Record<string, unknown>;
 /** Him in a picture of a move. */
 export function him(name: string, mv: string, f: number, side: GSide, o: { sweeps?: readonly (readonly ['R' | 'L' | 'S', number])[]; fire?: number; arms?: Arms; at?: readonly [number, number] } = {}): Item {
-  let m: GMove = mv === 'rest' ? still() : MOVES[mv];
+  let m: GMove = mv === 'rest' ? still(o.arms === 'two' ? { lhx: 8, lhy: 8, lhz: -4, le: -20, sAz: 40 } : {}) : MOVES[mv];
   if (o.fire !== undefined) m = { ...m, keys: m.keys.map((k) => ({ ...k, p: { ...k.p, fire: o.fire } })) };
   const p = shot(m, f, side, { arms: o.arms ?? 'shield' }, undefined as unknown as null, o.sweeps ?? []);
   return { png: save(name, p), foot: [104, 134], at: o.at ?? [0, 0] };
