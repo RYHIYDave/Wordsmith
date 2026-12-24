@@ -65,6 +65,7 @@ const MIX_DEAD := {"slam": ["headsman_step", -10.0, true], "rare": null}
 var fx = null
 var begun_here := false
 var room := Rect2()
+const YARD_GRIT := ["#93a7ae", "#8a9ea8", "#6c8294", "#60798e", "#46566e"]
 var wide := false       # whether his yard is the wide one
 ## His edge, 0 dead to 8 white; whether stone has broken it and it is not honed yet; when it last broke, and how long he has been dark.
 var shine := 8.0
@@ -267,6 +268,10 @@ func _lay(m) -> void:
 		if q["kind"] == "boss":
 			room = Rect2(q["x"], q["y"], q["w"], q["h"])
 	wide = room.size.x > 14.0
+	# (the hero's own blows break no star of cracks into its stones and lay no brown oval on them: fx.gd)
+	if wide and m.mgr.fx != null:
+		m.mgr.fx.stones = PackedColorArray(YARD_GRIT.map(func(c): return Color(c)))
+		m.mgr.fx.clean_floor = true
 	fx = Fx.new()
 	fx.name = "HeadsmanFight"
 	fx.boss = m

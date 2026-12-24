@@ -1014,6 +1014,10 @@ func _fling_off() -> void:
 func _landed_dust() -> void:
 	if m.mgr.fx == null:
 		return
+	# (a scene that throws up its own floor's dust: `landed` of its file, true if it did)
+	if own != null and own.has_method("landed") and own.call("landed", self, hero.world):
+		m.mgr.sfx.play("slam", -9.0)
+		return
 	var FL = load("res://scripts/fx_looks.gd")
 	var fx = m.mgr.fx
 	var at: Vector2 = hero.world
@@ -1341,6 +1345,9 @@ func _pool_under() -> bool:
 ## The pool on the floor under him, in the enemy's colour, laid on ADDED over the dark (figure_glow.gd), as strong as the framing.
 func _pool_at() -> void:
 	if not spec.has("light") or not is_instance_valid(m):
+		return
+	# (a place whose own light is on him, with nothing there that would throw a pool: `no_pool` of his file)
+	if own != null and own.has_method("no_pool") and own.call("no_pool", self):
 		return
 	var L: Dictionary = spec["light"]
 	if _pool == null:

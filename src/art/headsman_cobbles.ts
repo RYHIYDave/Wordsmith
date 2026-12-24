@@ -143,6 +143,9 @@ export function flying(B: Break, t: number, w: number, h: number, ax: number, ay
  *  few chips beside it. Nothing runs off from it to the sides. */
 export function gouge(dir: number, half: number, w: number, h: number, ax: number, ay: number): Px {
   const W = new World(w, h, ax, ay), c = Math.cos(dir), s = Math.sin(dir), px = new Px(w, h);
+  // (the floor lies foreshortened: a slit that runs toward the eye would look half as long and twice as wide: `thin` evens it out)
+  const thin = Math.pow(Math.hypot((c - s) * 32, (c + s) * 16) / 45.25, 0.85);
+  half *= Math.min(1.4, Math.pow(1 / thin, 0.6));
   for (let i = 0; i < 7; i++) { const p = (h2(i, 1, 61) - 0.5) * 1.8 * half, d = (i & 1 ? 1 : -1) * (0.17 + 0.2 * h2(i, 2, 61)), r = 0.03 + 0.032 * h2(i, 3, 61); W.stone([p * c - d * s, p * s + d * c, 0.012], r, 0.055, i + 70, 0.6 * (h2(i, 4, 61) - 0.5), i, i, 7); }
   // (which lip the light falls on: the one across the slit from the moon)
   const sun = LX * -s + LY * c > 0 ? -1 : 1;
@@ -150,9 +153,9 @@ export function gouge(dir: number, half: number, w: number, h: number, ax: numbe
     const a = (x + 0.5 - ax) / 32, b = (y + 0.5 - ay) / 16, X = (a + b) / 2, Y = (b - a) / 2, p = X * c + Y * s, d = -X * s + Y * c, u = p / half;
     if (ab(u) >= 1 || ab(d) > 0.3) continue;
     // (in bites of a stone's edge at a time, each side its own; deepest a third of the way along)
-    const e = d > 0 ? 1 : -1, bite = Math.floor(p / 0.075 + e * 0.3), g = 0.088 * Math.sqrt(1 - u * u) * (1 - 0.25 * u) + (h2(bite, e + 3, 62) - 0.5) * 0.026, lip = h2(bite, e + 3, 63) < 0.16 ? 0 : (0.022 + 0.05 * h2(bite, e + 3, 64)) * Math.sqrt(1 - u * u), q = ab(d);
+    const e = d > 0 ? 1 : -1, bite = Math.floor(p / 0.075 + e * 0.3), g = thin * (0.08 * Math.sqrt(1 - u * u) * (1 - 0.25 * u) + (h2(bite, e + 3, 62) - 0.5) * 0.026), lip = h2(bite, e + 3, 63) < 0.16 ? 0 : (0.5 + 0.5 * thin) * (0.022 + 0.05 * h2(bite, e + 3, 64)) * Math.sqrt(1 - u * u), q = ab(d);
     let k: C | null = null;
-    if (q < g) k = e === sun && q > g * 0.5 ? COBBLE[3] : q < g * 0.4 ? EARTH[0] : EARTH[1];
+    if (q < g) k = e === sun && q > g * 0.5 ? COBBLE[3] : q < g * 0.3 ? EARTH[0] : q < g * 0.7 ? EARTH[1] : EARTH[2];
     else if (q < g + lip) k = COBBLE[h2(bite, e + 3, 65) < 0.35 ? 8 : 7];
     if (k) { const o = (y * w + x) * 4; px.d[o] = k[0]; px.d[o + 1] = k[1]; px.d[o + 2] = k[2]; px.d[o + 3] = 255; }
   }

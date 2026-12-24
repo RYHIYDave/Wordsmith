@@ -249,3 +249,24 @@ static func throw_to(c, hero_at: Vector2, him: Vector2) -> Vector2:
 		if h._clear(q.x, q.y):
 			return q
 	return Vector2.INF
+
+
+## HIS WIDE YARD (headsman_yard.gd): the moon is his light there, and no fire stands by him to throw a pool on the stones at his feet.
+static func no_pool(c) -> bool:
+	var look = _look(c)
+	return look != null and preload("res://scripts/headsman_yard.gd").is_on(str(look.place))
+
+
+## AND WHERE THE HERO COMES DOWN IN IT: grit and small chips of the yard's own cobbles knocked up low, fallen again in half a second;
+## no ring, and none of the grey violet squares of the other places. False in the other yards: their dust as it was.
+const GRIT := ["#93a7ae", "#6c8294", "#8a9ea8", "#60798e", "#46566e"]
+
+static func landed(c, at: Vector2) -> bool:
+	if not no_pool(c):
+		return false
+	var fx = c.m.mgr.fx
+	for i in 46:
+		var a := randf() * TAU
+		var far := randf_range(0.8, 3.4)
+		fx.add(at.x + cos(a) * 0.22, at.y + sin(a) * 0.22, randf_range(0.0, 3.0), cos(a) * far, sin(a) * far, randf_range(14.0, 70.0), randf_range(0.28, 0.55), Color(GRIT[randi() % GRIT.size()]), 1.0 if i % 3 else 2.0, 190.0)
+	return true

@@ -15,8 +15,8 @@ type RGB = readonly [number, number, number];
 const h2 = (c: string): RGB => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as unknown as RGB;
 const STEELS = ['#f2f6ee', '#b8c6d4', '#8494b4', '#56608e', '#363c68'].map(h2);
 const EDGES = ['#fff4f0', '#ffb0c0', '#ff4f8a', '#c0206a', '#7a1058'].map(h2);
-// (the yard's own: its cobbles' pale lip, their lit and their shaded side; src/art/yard_anew.ts RAMPS. In the baked pictures: the same four places of his ink sheets)
-const STONES = ['#b9c2b8', '#8a9ea8', '#60798e', '#40586f'].map(h2);
+// (the yard's own: its cobbles' pale lip, their lit and their shaded side; src/art/yard_anew.ts RAMPS. In the baked pictures: the same four places of his ink sheets. A step warmer than the stones: the night's light on him is bluer than the floor's)
+const STONES = ['#b3b5a3', '#8a9289', '#607075', '#40515b'].map(h2);
 
 const eyeOf = (a: AxeAt): V3 => add(a.butt, mul(a.pt, AXE2_LEN));
 /** A place on the blade: `x` out from the haft, `y` along it (-1 to 1 of its height there). */
