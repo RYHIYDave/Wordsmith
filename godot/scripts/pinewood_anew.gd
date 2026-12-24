@@ -7,7 +7,7 @@
 ##     colours (`hours`), mixed along the lane. The light's way there is its own (`WAYS`: figures' shadows; the bake has the same).
 ##   THE WOOD LOOKS BACK (`_eyes`): in a hollow trunk an eye opens, gold, follows him and shuts. In the dead wood they all blink at once.
 ##   A HERD far off between the trunks: grazing; as he comes near all heads are up. THE MOONBEAM, the mist and the camp's smoke; the river runs.
-##   THE CAMP'S PIECES (palisade, barricades, lean-tos: movers `camp0` ...) can go down: `camp_down(i)`; each picture says what it is (meta "camp").
+##   THE CAMP'S PIECES (palisade, barricades, lean-tos) can go down and pines at its edge be torn out, for its chieftain's fight: `camp_pieces()`, `camp_down(mover)`.
 extends "res://scripts/solid_place.gd"
 
 const HERE := "res://assets/pinewood_anew/"
@@ -148,10 +148,9 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	place.add_child(_smoke)
 	_beam = Vector2(more["beam"][0], more["beam"][1])
 	for i in more["camps"].size():
-		var m: Dictionary = _movers["camp%d" % i]
-		for st in m["steps"]:
-			for s in st:
-				s.set_meta("camp", str(more["camps"][i][0]))
+		_prop_shadow(_movers["camp%d" % i])
+	for i in more["pulls"].size():
+		_prop_shadow(_movers["pull%d" % i])
 
 
 ## (a sheet of a shader's own: its middle and how far it reaches)
@@ -439,12 +438,32 @@ func play_variant(name: String, from := 0.0, _loop := false) -> void:
 		_warp = _t - from
 
 
-## A piece of the trolls' camp goes down (his fight's to say when).
-func camp_down(i: int) -> void:
-	_show("camp%d" % i, 1)
-	var m = _movers.get("camp%d" % i)
-	if m != null:
-		_burst(Iso.to_screen(m["at"].x, m["at"].y) - Vector2(0, 16), 18, 140.0)
+## WHAT STANDS IN THE TROLLS' CAMP, for its chieftain's fight: {pieces: [{mover, what, node, at}], edge: [{mover, node, at}] (pines he can tear out), fire: {node, at}}.
+func camp_pieces() -> Dictionary:
+	var more: Dictionary = head["more"]
+	var out := {"pieces": [], "edge": [], "fire": {}}
+	for i in more["camps"].size():
+		var c: Array = more["camps"][i]
+		out["pieces"].append({"mover": "camp%d" % i, "what": str(c[0]), "node": _movers["camp%d" % i]["steps"][0][0], "at": Vector2(c[1], c[2])})
+	for i in more["pulls"].size():
+		var c: Array = more["pulls"][i]
+		out["edge"].append({"mover": "pull%d" % i, "node": _movers["pull%d" % i]["steps"][0][0], "at": Vector2(c[0], c[1])})
+	var at := Vector2(more["fire"][0], more["fire"][1])
+	for f in _flames:
+		if f[0].distance_to(Iso.to_screen(at.x, at.y)) < 24.0:
+			out["fire"] = {"node": f[1], "at": at}
+	return out
+
+
+## One of them goes down (its splinters lie there) or is torn out.
+func camp_down(mover: String) -> void:
+	var m = _movers.get(mover)
+	if m == null:
+		return
+	_show(mover, 1)
+	if m["shadow"] != null:
+		m["shadow"].visible = false
+	_burst(Iso.to_screen(m["at"].x, m["at"].y) - Vector2(0, 16), 18, 140.0)
 
 
 ## THE WAYPOINT, let into the grass on a flat stone (floor 13's, millrace_anew.gd): a ring, eight marks in it, and light that goes up; a warp on it, a column of light.

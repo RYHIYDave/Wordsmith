@@ -7,7 +7,7 @@ const Places := preload("res://scripts/places_anew.gd")
 const FLOORS := {
 	9: {
 		"laying": "floor9",
-		"views": {"first": Vector2(107.5, 41.5), "fight": Vector2(80.0, 58.0), "great": Vector2(47.0, 81.0), "hall": Vector2(28.5, 95.5), "glade": Vector2(59.5, 116.5), "camp": Vector2(63.5, 31.5), "yard": Vector2(94.0, 23.5), "bridge": Vector2(76.0, 62.5)},
+		"views": {"first": Vector2(107.5, 41.5), "fight": Vector2(83.5, 53.5), "great": Vector2(35.5, 85.5), "hall": Vector2(28.5, 95.5), "glade": Vector2(59.5, 116.5), "camp": Vector2(63.5, 31.5), "yard": Vector2(94.0, 23.5), "bridge": Vector2(76.0, 62.5)},
 		"who": {
 			"fight": [["deer", -2.2, -1.0], ["deer", 0.8, 2.0], ["wolf", 2.4, 1.2], ["wolf", -1.0, 2.6], ["cultist", -3.2, 2.6], ["dagger", 1.4, -2.4], ["wolf", 3.6, -0.6], ["deer", -0.4, -3.0]],
 		},
@@ -58,6 +58,13 @@ func run(M, hero, dir: String) -> void:
 	if M._arg("part") == "film":
 		await call("_film_%d" % n)
 		return
+	# (floor 9's three bosses, one a run, a picture every half second: `--part=lord --who=stag` (warchief, mistwolf), `--secs=16`)
+	if M._arg("part") == "lord":
+		var from: Dictionary = {"stag": Vector2(36.0, 88.4), "warchief": Vector2(66.5, 36.5), "mistwolf": Vector2(59.4, 106.0)}
+		_every = 15
+		await _lord(M._arg("who"), M._arg("who"), from[M._arg("who")], float(M._arg("secs")) if M._arg("secs") != "" else 16.0)
+		print("PLACES LORD DONE: most draw calls %d; %s" % [_most_calls, M.prison_anew.held() if M.prison_anew != null else ""])
+		return
 	if M._arg("part") == "shadows":
 		_shadow_pics()
 		return
@@ -106,6 +113,7 @@ func run(M, hero, dir: String) -> void:
 			await M._wait(float(F["goes"][v][1]))
 			_go(Vector2.ZERO)
 			await M._wait(maxf(0.0, float(F.get("waits", {}).get(v, 0.0)) - 0.6))
+		_no_cards()
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [dir, v, tag])
 		_layers(false)
@@ -118,6 +126,16 @@ func run(M, hero, dir: String) -> void:
 		if M.prison_anew != null:
 			print("PLACES %s: %s" % [v, M.prison_anew.held()])
 	print("PLACES DONE (%s)" % tag)
+
+
+## (no card of the game's own over the picture)
+func _no_cards() -> void:
+	_quiet()
+	if _m._hud != null:
+		for k in ["quest_card", "quest", "toast"]:
+			if _m._hud.get(k) is Dictionary:
+				_m._hud.set(k, {})
+		_m._hud.queue_redraw()
 
 
 func _layers(v: bool) -> void:
@@ -153,9 +171,26 @@ func _boss_out(tag: String) -> void:
 
 # --- the films ---
 
+## (a picture of every frame for a film; for a look, of every so many)
+var _every := 1
+var _most_calls := 0
+var _n := 0
+
+func _frame() -> float:
+	if _every == 1:
+		return await super()
+	await RenderingServer.frame_post_draw
+	_n += 1
+	_most_calls = maxi(_most_calls, _calls())
+	if _on and _n % _every == 0:
+		_m.get_viewport().get_texture().get_image().save_jpg("%s/f%06d.jpg" % [_dir, _n], 0.92)
+	_h.life = maxf(_h.life, _h.max_life * 0.7)
+	return _m.get_process_delta_time()
+
+
 func _clear(at: Vector2, r: float) -> void:
 	for m in _m._monsters.list:
-		if is_instance_valid(m) and not m.boss and m.world.distance_to(at) < r:
+		if is_instance_valid(m) and not m.boss and m.kind not in ["warchief", "mistwolf"] and m.world.distance_to(at) < r:
 			m.world = Vector2(-50, -50)
 			m.state = "sleep"
 			m._place()
@@ -227,6 +262,76 @@ func _shadow_pics() -> void:
 	var o := FileAccess.open(_dir + "/shadows.json", FileAccess.WRITE)
 	o.store_string(JSON.stringify(told))
 	print("PLACES SHADOWS %d" % told.size())
+
+
+## Floor 9's (laying floor9): in under the needles, an eye that opens in the green wood; a pack at the stream; the trolls' camp in its evening and the
+## glade in its night, each with its lord; the dead wood that looks back; the Stag's clearing, his entrance, his first blows.
+func _film_9() -> void:
+	_h.world = Vector2(107.5, 41.5)
+	_clear(_h.world, 200.0)
+	await _for(6.0)
+	_quiet()
+	_mark("in")
+	await _for(1.6)
+	await _to(Vector2(102.6, 38.4), false)
+	await _for(2.2)
+	await _to(Vector2(97.0, 43.0), false)
+	_mark("stream")
+	_h.world = Vector2(85.5, 55.5)
+	_pack(Vector2(80.5, 58.0), [["deer", 0, 0], ["wolf", 1.6, 1.4], ["wolf", -1.0, 1.8], ["deer", -2.2, -0.8], ["cultist", -3.0, 2.0], ["dagger", 1.0, -1.8], ["wolf", 2.4, -0.4]])
+	await _for(0.4)
+	await _to(Vector2(74.5, 62.6), true, 9.0)
+	_clear(Vector2(76, 60), 30.0)
+	await _lord("camp", "warchief", Vector2(66.5, 36.5), 12.0)
+	await _lord("glade", "mistwolf", Vector2(59.4, 106.0), 12.0)
+	_mark("eyes")
+	_clear(Vector2(38, 84), 30.0)
+	_h.world = Vector2(44.5, 83.0)
+	await _for(0.4)
+	await _to(Vector2(37.0, 86.0), false, 4.0)
+	await _for(1.4)
+	await _lord("hall", "stag", Vector2(36.0, 88.4), 22.0)
+	_mark("end")
+	print("PLACES FILM DONE")
+
+
+## One of the floor's three bosses: walked up to from `from`; his entrance; then blows, stepping out between them, `secs` in all.
+func _lord(mark: String, kind: String, from: Vector2, secs: float) -> void:
+	var b = null
+	for m in _m._monsters.list:
+		if is_instance_valid(m) and m.kind == kind:
+			b = m
+	if b == null:
+		print("PLACES FILM: no %s here" % kind)
+		return
+	_clear(b.world, 26.0)
+	_h.world = from
+	_h._place()
+	_on = false
+	await _for(0.9)
+	_mark(mark)
+	var t := 0.0
+	while t < secs and is_instance_valid(b) and not b.dead:
+		var d: Vector2 = b.world - _h.world
+		var scene: bool = b.get("cine") != null and not b.cine.waiting
+		if scene:
+			_go(Vector2.ZERO)
+			_h.auto_attack = false
+		else:
+			# (in for a few blows, out again to the side of him)
+			var out: bool = fposmod(t, 3.2) > 2.3 and d.length() < 3.6
+			_go(_screen(Vector2(-d.y, d.x) - d * 0.6) if out else _screen(d) if d.length() > 2.3 else Vector2.ZERO)
+			if d.length() <= 2.7 and not out:
+				_h._turn(d.normalized())
+			_h.auto_attack = d.length() <= 2.7 and not out
+		t += await _frame()
+	_go(Vector2.ZERO)
+	_h.auto_attack = false
+	if is_instance_valid(b) and mark != "hall":
+		# (left where he is, out of the next picture)
+		b.world = Vector2(-50, -50)
+		b.state = "sleep"
+		b._place()
 
 
 ## Floor 13's: in by the corn, the first line of washing; a pack at the dyers' water; the great row and what is seen on it; the last sheet torn away,

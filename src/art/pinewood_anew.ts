@@ -26,7 +26,7 @@ export const GRASS = 0, SERE = 1, DEAD = 2, EARTH = 3, PINE = 4, PINEY = 5, PINE
 /** Nine tones a stuff: blue and green in the shade, gold in the sun. */
 const RAMPS: RGB[][] = [
   /* grass   */ [[18, 32, 48], [24, 46, 60], [32, 62, 70], [44, 80, 74], [62, 98, 72], [86, 118, 70], [112, 138, 72], [142, 160, 80], [190, 194, 112]],
-  /* sere    */ [[34, 32, 48], [48, 46, 60], [66, 62, 70], [88, 80, 74], [110, 98, 74], [134, 118, 74], [158, 138, 80], [184, 162, 92], [216, 198, 130]],
+  /* sere    */ [[34, 34, 48], [46, 48, 60], [62, 64, 68], [82, 82, 72], [102, 98, 74], [124, 116, 76], [144, 132, 82], [168, 154, 94], [204, 192, 130]],
   /* dead    */ [[26, 24, 46], [36, 34, 62], [50, 46, 78], [68, 62, 94], [88, 81, 106], [106, 99, 118], [124, 117, 130], [146, 140, 146], [180, 176, 172]],
   /* earth   */ [[30, 26, 46], [42, 36, 58], [58, 48, 66], [78, 62, 70], [98, 76, 72], [120, 92, 74], [144, 112, 82], [170, 136, 98], [204, 174, 132]],
   /* pine    */ [[14, 28, 46], [17, 40, 56], [22, 54, 64], [30, 70, 70], [42, 90, 70], [64, 111, 68], [96, 134, 70], [138, 160, 82], [188, 192, 112]],
@@ -61,7 +61,8 @@ const roofed = (m: number, t: number): RGB => {
   if (m === RUN) return RAMPS[RUND][t];
   const u = t <= 3 ? t * 0.86 : 2.6 + (t - 3) * 0.36, i = Math.floor(u);
   const o = COOL(mixed(R[i], R[mn(8, i + 1)], u - i));
-  return m === DEAD ? mixed(o, [74, 78, 96], 0.4) : o;
+  // (the three grasses' shades lie near one another, or the ground is a cloth of patches where one goes over into the next)
+  return m === DEAD ? mixed(o, [88, 88, 102], 0.6) : m === SERE ? mixed(o, [64, 80, 78], 0.45) : o;
 };
 const light = (c: RGB): number => (0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2]) / 255;
 /** Night, by the moon: everything goes to blue, its own colour kept by a third; what burns stays. */
@@ -83,6 +84,8 @@ const evening = (m: number, t: number): RGB => {
 export type Thing9List = Thing9[];
 type Thing9 = [string, number, number, number, string];
 export type Land9 = { river: number[][]; trails: number[][][]; bridges: { tiles: number[]; alongX: boolean; x: number; y: number; ang: number; len: number; wide: number }[]; areas: { role: string; blob: { x: number; y: number; rx: number; ry: number } }[]; lanes: { pts: number[][]; w: number }[]; holds: any[]; exit: { x: number; y: number }; arrive: { x: number; y: number }; way: number[][] };
+/** Where the herd stands: a clearing with the sun on it. */
+export const CLEARING = [0, 0];
 let L0: Layout, land: Land9, FAR = new Float32Array(0), things: Thing9[] = [];
 export let HALL = [0, 0], CAMP = [0, 0, 8, 9, 14], GLADE = [0, 0, 10, 11, 16], YARD = [0, 0];
 let riverAt: (x: number, y: number) => number[], trailAt: (x: number, y: number) => number, laneAt: (x: number, y: number) => number;
@@ -102,7 +105,7 @@ function bent(P: number[][]): (x: number, y: number) => number[] {
 export const far = (x: number, y: number): number => { const i = Math.floor(x), j = Math.floor(y); return i < 0 || j < 0 || i >= A.W || j >= A.H ? 99 : FAR[j * A.W + i]; };
 /** How dead the wood is here: 0 green, about a half yellow, 1 grey and violet round the Stag's clearing. */
 export function death(x: number, y: number): number {
-  const d = hy(x - HALL[0], y - HALL[1]) + (noise(x * 0.16, y * 0.16, 11) - 0.5) * 9;
+  const d = hy(x - HALL[0], y - HALL[1]) + (noise(x * 0.1, y * 0.1, 11) - 0.5) * 8;
   return 1 - smooth(11, 46, d);
 }
 /** (each hour reaches as far as the meadows let it: `[3]` whole, `[4]` gone; and there its wood too has it) */
@@ -118,6 +121,7 @@ function roof(x: number, y: number): number {
   const isle = smooth(0.5, 0.72, noise(x * 0.135 + 3, y * 0.135, 13)) * 0.66 + n * 0.3;
   let c = f > 0.5 ? mn(0.97, 0.78 + f * 0.05) : mx(0, 0.9 - w * 0.12 + n, isle);
   if (hy(x - HALL[0], y - HALL[1]) < 11) c = f > 0.5 ? 0.8 : mx(0, 0.74 - w * 0.15 + n * 0.5);
+  if (CLEARING[0]) c = mn(c, 0.12 + 0.86 * smooth(1.8, 3.4, hy(x - CLEARING[0], y - CLEARING[1])));
   return c * (1 - nightAt(x, y)) * (1 - duskAt(x, y));
 }
 /** How high a thing may stand here and hide no open ground: `half`, how wide it is to each side, tiles. */
@@ -125,7 +129,18 @@ export function allowed(x: number, y: number, half: number): number {
   for (let s = 0.2; s < 6.6; s += 0.4) for (let o = -half; o <= half + 0.01; o += mx(0.4, half / 2)) if (isFloor(Math.floor(x - s + o * 0.707), Math.floor(y - s - o * 0.707))) return s / A.K;
   return 9;
 }
-export const put = (f: F3, m: Obj['m'], b: number[], stand = true, d = (b[0] + b[1] + b[3] + b[4]) / 2, v?: F3): Obj => A.add({ f, m, box: b, stand, d, v });
+let into: Put[] | null = null, grove: [number, number] | null = null;
+/** The wood round the wolf's glade is no part of the ground's picture: his fog lies on the ground, and the trees must stand out of it. Some dozen of them
+ *  make one piece, sorted behind everybody (they hide no open ground). */
+export function inGrove(x: number, y: number, f: () => void): void {
+  const a = Math.floor((x - y) / 6) + 100, b = Math.floor((x + y) / 5);
+  grove = nightAt(x, y) > 0.35 ? [4e6 + a * 1000 + b, b * 5 - 60] : null;
+  f();
+  grove = null;
+}
+export const put = (f: F3, m: Obj['m'], b: number[], stand = true, d = (b[0] + b[1] + b[3] + b[4]) / 2, v?: F3): void => { const o: Put = grove ? { f, m, box: b, stand: true, d: grove[1], id: grove[0], v } : { f, m, box: b, stand, d, v }; if (into) into.push(o); else A.add(o); };
+/** What `f` would stand here, not stood but given back: for what moves. */
+export function gathered(f: () => void): Put[] { const o: Put[] = []; into = o; f(); into = null; return o; }
 
 // --- trees ---
 /** Of what a tree here is. */
@@ -240,7 +255,7 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
     return;
   }
   // under the trees: needles, and moss in soft patches; where it is all dead, ash and needles
-  const wood = f > 0 ? mn(1, f / 1.6) : 0, rim = smooth(0.34, 0.62, wood + (n2 - 0.5) * 0.6);
+  const wood = f > 0 && !(CLEARING[0] && hy(px - CLEARING[0], py - CLEARING[1]) < 2.3 + n2) ? mn(1, f / 1.6) : 0, rim = smooth(0.34, 0.62, wood + (n2 - 0.5) * 0.6);
   if (rim > 0.5) {
     S.m = g > 0.72 ? DEAD : n1 > 0.56 && g < 0.4 ? MOSS : LITTER;
     S.v = (n2 - 0.5) * 1.4 - 0.3 - mn(1.6, mx(0, f - 2.5) * 0.35) + (h2(Math.floor((px - py) * 7), Math.floor((px + py) * 9), 27) > 0.93 ? 0.7 : 0);
@@ -249,13 +264,13 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
   // the way: earth, trodden, broad and frayed, gone here and there
   const t = mn(trailAt(px, py), laneAt(px, py)) + (noise(px * 1.1, py * 1.1, 31) - 0.5) * 0.7;
   if (t < 0.55 && noise(px * 0.33, py * 0.33, 32) > 0.24) {
-    S.m = g > 0.62 ? DEAD : duskAt(px, py) > 0.3 ? SERE : EARTH; S.v = (g > 0.62 ? -1.1 : -0.55) + (n2 - 0.5) * 0.6 + (t > 0.42 ? -0.5 : 0) + (h2(Math.floor(px * 5), Math.floor(py * 5), 33) > 0.95 ? 0.8 : 0);
+    const eve = duskAt(px, py) > 0.3; S.m = g > 0.62 ? DEAD : eve ? GRASS : EARTH; S.v = (g > 0.62 ? -1.1 : eve ? -2.1 : -0.55) + (n2 - 0.5) * 0.6 + (S.m !== EARTH ? 0 : (t > 0.42 ? -0.5 : 0) + (h2(Math.floor(px * 5), Math.floor(py * 5), 33) > 0.95 ? 0.8 : 0));
     if (g > 0.6) S.v -= 0.3;
     return;
   }
   // THE GRASS: broad soft shapes, a tone apart; here and there a tuft, three dots wide
   // (one kind of grass goes over into the next in tongues and islands)
-  const mix = (n2 - 0.5) * 0.5 + (noise(px * 1.9, py * 1.9, 38) - 0.5) * 0.24;
+  const mix = (n2 - 0.5) * 0.2 + (noise(px * 1.9, py * 1.9, 38) - 0.5) * 0.1;
   S.m = g + mix > 0.72 ? DEAD : g + mix > 0.34 ? SERE : GRASS;
   const big = n1 + (noise(px * 0.95, py * 0.95, 34) - 0.5) * 0.18;
   S.v = -0.75 + (big > 0.66 ? 0.85 : big > 0.44 ? 0 : -0.85);
