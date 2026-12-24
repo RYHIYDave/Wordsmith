@@ -9,7 +9,7 @@ def pic(box, k):
 have = [os.path.basename(f)[:-5] for f in glob.glob(raw + "/39/*.rgba")]
 keys = []
 for w in (sorted(have) if want == "all" else want.split(",")): keys += [w] if w in have else [f"u:{w}"] if f"u:{w}" in have else sorted(k for k in have if k.startswith(w + ":"))
-FR = {"0": "#8c8ab0", "1": "#6888f8", "2": "#f8d858", "u": "#f08030"}
+FR = {"0": "#8c8ab0", "1": "#6888f8", "2": "#f8d858", "3": "#f08030", "u": "#f08030"}
 frame = lambda k: FR["u"] if k.startswith("u:") else FR.get(k[-1], "#5a5690")
 W, one = cols * 128 + 16, (cols * 128) // 42
 r1 = (len(keys) - 1) // one + 1; two = (cols * 128) // 58; r2 = (len(keys) - 1) // two + 1; r3 = (len(keys) - 1) // cols + 1

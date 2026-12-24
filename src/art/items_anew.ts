@@ -7,6 +7,7 @@ import type { Frame, P2, Smith, Thing, V3 } from './items_bench';
 import { BLUE, BONE, BOWWOOD, BRASS, BRONZE, CORD, D, DARKHIDE, ICE, INK, IRON, LEATHER, LIGHT, LINEN, LINING, MAIL, OAK, PEAT, RED, STAFFWOOD, STEEL, STONE, STRAP, TRIM, WINE, WOOL } from './items_inks';
 import { AXE_B_BIT, mirrorY } from './warrior_up_weapons';
 import * as A from './items_arms';
+import * as W from './items_wear';
 import { dagger } from './heroes6/assassin';
 
 /** THE GREAT SWORD, the Warrior's own: a white ground edge, a broad plane, a dark hollow, a darker plane. */
@@ -155,27 +156,31 @@ function daggers(s: Smith, q: number): void {
 }
 
 // --- WHAT IS WORN
+/** (what the orange plain kinds are forged of: steel gone black in the fire) */
+const COALSTEEL = ramp7('#0a0818', '#141128', '#211c3c', '#332c54', '#4e4674', '#7c74a0', '#c4bcd8');
 /** THE HELM, the Warrior's: a steel bascinet with a snouted visor, a red scarf wound at its neck. */
 function helm(s: Smith, q: number): void {
-  const steel = s.metal(STEEL, { gain: 1.6 }), mail = s.mat(q === 1 ? ramp7('#101440', '#182058', '#222f7c', '#3048a4', '#4a68c8', '#7c9ce8', '#b8d0fc') : WINE), trim = s.metal(TRIM[q]), dark = s.told(INK), w = turned(-24, 10);
+  const steel = s.metal(q > 2 ? COALSTEEL : STEEL, { gain: 1.6 }), mail = s.mat(q === 1 ? ramp7('#101440', '#182058', '#222f7c', '#3048a4', '#4a68c8', '#7c9ce8', '#b8d0fc') : WINE), trim = s.metal(TRIM[q]), dark = s.told(INK), w = turned(-24, 10);
   s.stack(steel, w, [[-9, 11.6, 12], [-3, 12.8, 13.4], [5, 12.6, 13.2], [10.4, 11, 11.8], [14.4, 7.6, 8.4], [16.6, 2.6, 3]], 8, { turn: 0, dk: (i) => (i === 1 ? 0.03 : 0) });
   s.plate(frame(-3, -0.6, 0), trim, [[-3, 18.6], [1.4, 18.8], [3.4, 16], [2.6, 8.6], [-1.6, 8.6]], 1.1, 15.6, 6);
   // the visor: two planes that meet in a ridge and come to a snout
   const a = w(-12.6, 5.6, 6.4), b = w(12.6, 5.6, 6.4), c = w(0, 6.2, 14.6), sn = w(0, -2.6, 22), la = w(-11.6, -8, 7), lb = w(11.6, -8, 7), lc = w(0, -11.4, 14.6), ma = w(-12.8, -1, 7), mb = w(12.8, -1, 7);
-  s.face(steel, [a, c, sn, ma], 0.03, 'visor'); s.face(steel, [ma, sn, lc, la], -0.12, 'visor'); s.face(steel, [c, b, mb, sn], -0.02, 'visor'); s.face(steel, [sn, mb, lb, lc], -0.14, 'visor');
+  s.face(steel, [a, c, sn, ma], -0.1, 'visor'); s.face(steel, [ma, sn, lc, la], -0.16, 'visor'); s.face(steel, [c, b, mb, sn], -0.02, 'visor'); s.face(steel, [sn, mb, lb, lc], -0.14, 'visor');
   // the slits of its eyes, and its breaths
   const L = (p: V3, r: V3, k: number): V3 => add(mul(p, 1 - k), mul(r, k)), slit = (p: V3, r: V3, m: V3, o: V3, k0: number, k1: number, h0: number, h1: number): void => { const at = (k: number, h: number): V3 => add(L(L(p, r, k), L(m, o, k), h), V(0, 0, 1)); s.b.quad('slit', dark, at(k0, h0), at(k1, h0), at(k1, h1), at(k0, h1), 0, -1, [0, 0, 0, 0]); };
-  slit(a, c, ma, sn, 0.2, 0.82, 0.2, 0.5); slit(c, b, sn, mb, 0.18, 0.78, 0.2, 0.5);
-  for (const k of [0.35, 0.6]) slit(ma, sn, la, lc, k, k + 0.12, 0.3, 0.62);
+  slit(a, c, ma, sn, 0.06, 1, 0.3, 0.62); slit(c, b, sn, mb, 0, 0.86, 0.3, 0.62);
+  for (const k of [0.3, 0.52, 0.74]) slit(sn, mb, lc, lb, k, k + 0.1, 0.3, 0.7);
   s.stack(trim, w, [[5.2, 13.2, 13.8], [7.8, 12.4, 13]], 8, { turn: 0, cap: [false, false] });
+  // (a better one has a crest of horsehair along its comb)
+  if (q > 1) s.plate(frame(0), s.mat(RED, { gain: 1.6 }), [[-5, 17], [-2, 22], [6, 23], [14, 18.6], [17.6, 9], [16.4, 0], [13.6, 5], [9.6, 12], [3, 16.6]], 2, 6, -6);
   // the scarf
   s.stack(mail, w, [[-17, 15.4, 13], [-13.4, 15.8, 13.6], [-8.4, 12, 11.8]], 9, { dk: (i, j) => (j % 2 ? -0.06 : 0.04) });
   s.stack(mail, w, [[-12.4, 13.6, 13], [-9.6, 14.4, 14.2], [-7, 12.2, 12.4]], 8, { dk: (_, j) => (j % 2 ? 0.05 : -0.05), turn: 10 });
 }
 
 /** THE HOOD: heavy cloth that hangs, its mouth dark, a short cape of four folds, a clasp. */
-function hood(s: Smith, q: number): void {
-  const cloth = s.mat(q === 1 ? ramp7('#101638', '#12304e', '#135066', '#187c86', '#36a4a0', '#7cd0b8', '#d2f2d0') : WOOL, { gain: 1.6, lift: -0.09 }), inside = s.mat(LINING), trim = s.metal(TRIM[q]);
+function hood(s: Smith, q: number, dye = [WOOL, ramp7('#101638', '#12304e', '#135066', '#187c86', '#36a4a0', '#7cd0b8', '#d2f2d0'), ramp7('#0c1a34', '#0e2c3a', '#12463a', '#1c6640', '#3c8c44', '#7cb858', '#cce498'), ramp7('#0c0a1e', '#17142f', '#262145', '#393160', '#524880', '#7c70a8', '#b4aad4')][q]): void {
+  const cloth = s.mat(dye, { gain: 1.6, lift: -0.09 }), inside = s.mat(LINING), trim = s.metal(TRIM[q]);
   const mouth: P2[] = [[-2, 9], [3.6, 8.6], [7.2, 4], [7.4, -2], [4.6, -7.4], [-1, -9], [-6.4, -7], [-8.8, -1.4], [-7, 5]], out: P2[] = [[-1.4, 18], [8, 15.4], [14.4, 7], [15, -3], [11.6, -10], [0, -12], [-11, -10.4], [-14.8, -2.4], [-11.4, 11]];
   const f = frame(0), mid = mouth.map(([x, y], i) => [x * 0.42 + out[i][0] * 0.58, y * 0.42 + out[i][1] * 0.58] as P2);
   // the cape first, lowest, then the cowl that lies on it
@@ -185,6 +190,7 @@ function hood(s: Smith, q: number): void {
   s.b.loft('cowl', cloth, [Z(out, 5), Z(mid, 11.4), Z(mouth, 13)].map((r) => r.reverse()));
   s.b.loft('lining', inside, [Z(mouth, 13), Z(inset([...mouth].reverse(), 3).reverse(), 7)].map((r) => r.reverse()));
   s.tone(f, s.told(INK), inset([...mouth].reverse(), 2.4), 0, 7.4);
+  if (q > 1) for (let i = 0; i < 4; i++) s.plate(f, trim, [bot[i], bot[i + 1], [bot[i + 1][0] * 0.94, bot[i + 1][1] + 2.8], [bot[i][0] * 0.94, bot[i][1] + 2.8]], 0.6, 8, 6);
   // (two great folds that fall from its crown; an edge turned back round its mouth)
   s.plate(f, cloth, [[-1.4, 17.6], [2, 16.6], [10.6, 5], [11.4, -3.6], [9.4, -2], [8.6, 4]], 0.9, 13.4, 10.6, -0.03);
   const lip = inset(mouth, 1.7 * Math.sign(-1));
@@ -195,7 +201,7 @@ function hood(s: Smith, q: number): void {
 
 /** THE BREASTPLATE, the Warrior's: two planes that meet in a keel, shoulders of three lames, his red coat under it. */
 function armour(s: Smith, q: number): void {
-  const steel = s.metal(STEEL, { gain: 1.6 }), coat = s.mat(q === 1 ? BLUE : RED), mail = s.mat(MAIL), trim = s.metal(TRIM[q]), belt = s.mat(DARKHIDE), f = frame(0);
+  const steel = s.metal(q > 2 ? COALSTEEL : STEEL, { gain: 1.6 }), coat = s.mat(q === 1 ? BLUE : RED), mail = s.mat(MAIL), trim = s.metal(TRIM[q]), belt = s.mat(DARKHIDE), f = frame(0);
   // the coat's skirt, four folds, open at the front
   const X = [-9, -5.2, -1.6, 2.2, 5.8, 9], B = [-14, -9, -3, 3.4, 9, 14];
   for (let i = 0; i < 5; i++) s.face(coat, [f.P(X[i], -7, 5), f.P(B[i], -18 - (i % 2), 4 + (i % 2) * 3), f.P(B[i + 1], -18 - ((i + 1) % 2), 4 + ((i + 1) % 2) * 3), f.P(X[i + 1], -7, 6)], [0.02, -0.14, 0.03, -0.16, -0.08][i], `skirt${i}`);
@@ -222,7 +228,7 @@ function armour(s: Smith, q: number): void {
 
 /** THE GAUNTLET: a flared cuff, a plate over the back of the hand, four fingers of lames half closed, a thumb. */
 function gloves(s: Smith, q: number): void {
-  const f = frame(66, -4.2, -5.4), steel = s.metal(STEEL, { gain: 1.6 }), hide = s.mat(LEATHER), trim = s.metal(TRIM[q]);
+  const f = frame(66, -4.2, -5.4), steel = s.metal(q > 2 ? COALSTEEL : STEEL, { gain: 1.6 }), hide = s.mat(LEATHER), trim = s.metal(TRIM[q]);
   s.stack(steel, (a, h, c) => f.P(h, a, c), [[-12.6, 10, 7], [-11, 10, 7.2], [-2.6, 5.8, 5]], 8, { turn: 0 });
   s.stack(trim, (a, h, c) => f.P(h, a, c), [[-14, 10.8, 7.8], [-11.4, 10.8, 8]], 8, { turn: 0 });
   s.stack(hide, (a, h, c) => f.P(h, a, c), [[-3.6, 6.4, 5.6], [-0.4, 6.2, 5.4]], 8, { turn: 0 });
@@ -452,7 +458,7 @@ const U = (build: (s: Smith) => void): Thing => ({ rim: RIMS[3], build });
 export const KINDS: Record<string, (q: number) => Thing> = {
   greatsword: Q(greatsword), battleaxe: Q(battleaxe), warhammer: Q(warhammer), bow: Q(bow), staff: Q(staff), wrench: Q(wrench), wraps: Q(wraps),
   sword: Q(A.sword), wand: Q(A.wand), tome: Q(A.tome), talons: Q(A.talons), scythe: Q(A.scythe), daggers: Q(daggers), gun: Q(A.gun), swordshield: Q(A.swordshield), arenasword: Q(A.arenasword), twinswords: Q(A.twinswords), flail: Q(A.flail), wands: Q(A.wands),
-  helm: Q(helm), hood: Q(hood), armor: Q(armour), gloves: Q(gloves), boots: Q(boots), belt: Q(belt), ring: Q(ringOf), amulet: Q(amulet),
+  helm: Q(helm), hood: Q(hood), cowl: Q((s, q) => hood(s, q, W.CLOTHS[q])), robe: Q((s, q) => W.robe(s, q)), slippers: Q(W.slippers), shield: Q(W.shield), quiver: Q(W.quiver), focus: Q(W.focus), armor: Q(armour), gloves: Q(gloves), boots: Q(boots), belt: Q(belt), ring: Q(ringOf), amulet: Q(amulet),
 };
 export const UNIQUES: Record<string, Thing> = { windcutter: U(windcutter), deathknell: U(deathknell), rimecrown: U(rimecrown), vaultdoor: U(vaultdoor), wardenskeys: U(wardenskeys), drownedarm: U(drownedarm), thickskull: U(thickskull) };
 export const FLASK: Thing = { rim: '#0e0a22', build: flask };
