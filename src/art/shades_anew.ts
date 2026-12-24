@@ -325,7 +325,7 @@ export const coilsAt = (k: number): { shut: number; torn: number; squeeze: numbe
  *  leaning out, the tallest behind; held; then they burst and lie. `k` of 34, 30 a second; `half` as the coils. */
 export function paintIce(k: number, half: 'far' | 'near'): Px {
   const C = COIL_CANVAS, { fig: g, stuff, of } = begin(45);
-  const ice = of({ tones: ST2.ice, hollow: 0.2, least: 0.52, shine: 0.5 }), frost = of({ tones: ST2.frost, hollow: 0.2, least: 0.3 });
+  const ice = of({ tones: ['#1d2332', '#2c3546', '#3d485b', '#56637a', '#7a889d', '#a9b5c4', '#ffffff'], hollow: 0.2, least: 0.3, shine: 0.6 }), frost = of({ tones: ['#1a1f2d', '#262e3e', '#343e50', '#48546a', '#66738a', '#8f9cb0', '#dfe6ee'], hollow: 0.2, least: 0.2 });
   const up = k < 1 ? 0.35 : k < 2 ? 0.8 : k < 3 ? 1.12 : 1, out = clamp01((k - 23) / 10);
   const N = 13;
   for (let i = 0; i < N; i++) {
@@ -333,7 +333,7 @@ export function paintIce(k: number, half: 'far' | 'near'): Px {
     const p: V3 = [Math.cos(a) * r, Math.sin(a) * r, 0];
     const w0 = g.W(p), near = w0[0] - w0[1] > 0;
     if (near !== (half === 'near')) continue;
-    const tall = (near ? 13 + 9 * hash(i, 3, 71) : 20 + 13 * hash(i, 3, 71)) * up, wd = 2.4 + 1.5 * hash(i, 4, 71);
+    const tall = (near ? 9 + 7 * hash(i, 3, 71) : 20 + 13 * hash(i, 3, 71)) * up, wd = 2.4 + 1.5 * hash(i, 4, 71);
     const lean: V3 = norm([Math.cos(a) * 0.42, Math.sin(a) * 0.42, 1]);
     // (burst: each in two, thrown out from him, and down)
     for (const [f0, f1, j] of out > 0 ? [[0, 0.5, 0], [0.5, 1, 1]] as const : [[0, 1, 0]] as const) {
@@ -352,6 +352,12 @@ export function paintIce(k: number, half: 'far' | 'near'): Px {
     }
   }
   const px = light(g.sc, stuff, C.ax, C.ay, C.w, C.h, null, { rim: false }).px;
-  if (k < 24) edge(px, EDGE, 235);
+  // (white only on the splinters' upper edges)
+  if (k < 24) {
+    const top: number[] = [];
+    for (let y = 1; y < C.h; y++) for (let x = 0; x < C.w; x++) { const i = (y * C.w + x) * 4; if (px.d[i + 3] && !px.d[i - C.w * 4 + 3]) top.push(i); }
+    for (const i of top) px.d.set([238, 243, 248, 255], i);
+    edge(px, EDGE, 235);
+  }
   return px;
 }

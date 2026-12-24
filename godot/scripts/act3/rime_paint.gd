@@ -35,6 +35,8 @@ const PINK := ["#e0287a", "#ff7aa8", "#7a1058"]
 
 static var _crystals: Array = []
 static var _rgb := {}
+## (how solid the pen lays: 255; less only under THE SHADE ANEW's crust, the paving seen through it)
+static var _a := 255
 
 
 static func _c01(v: float) -> float:
@@ -134,7 +136,7 @@ static func _pen(d: PackedByteArray, b: Rect2i, x: float, y: float, c: String, u
 	d[i] = k[0]
 	d[i + 1] = k[1]
 	d[i + 2] = k[2]
-	d[i + 3] = 255
+	d[i + 3] = _a
 
 
 ## markPainted: THE MARK, `t` seconds into its breath: laid out toward him, its edges dashed in the enemy's pink, a chevron down it
@@ -259,9 +261,12 @@ static func paint_floor(d: PackedByteArray, b: Rect2i, t: float, back: bool, tur
 						var c0 := floori((j + (row % 3) * 2) / 6.0)
 						var hc := GP.hash(row, c0, 9211)
 						var lit := k % 7 == 6 or posmod(j + (row % 3) * 2, 6) == 0
-						var tone: String = FROST[3] if lit and hc < 0.8 else (FROST[2] if hc < 0.5 else (FROST[1] if hc < 0.85 else FROST[3]))
+						var tone: String = RIMED[3] if lit and hc < 0.7 else (RIMED[1] if hc < 0.5 else (RIMED[0] if hc < 0.8 else RIMED[2]))
+						# (thinnest at its tail, where it is oldest: it goes from there while the next line runs)
+						_a = GP.rnd((150.0 - 80.0 * _smooth((age - 0.7) / 1.5)) * (1.25 if lit else 1.0))
 						for q in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
 							_pen(d, b, p.x + q.x, p.y + q.y, tone, true)
+						_a = 255
 						s += 0.05
 						continue
 					_pen(d, b, p.x, p.y, FROST[4] if hh < 0.22 else (FROST[3] if mid > 0.35 else (FROST[2] if hh < 0.55 else FROST[1])), true)
@@ -269,12 +274,12 @@ static func paint_floor(d: PackedByteArray, b: Rect2i, t: float, back: bool, tur
 					_pen(d, b, p.x, p.y + 1, FROST[2] if mid > 0.5 else FROST[1], true)
 				s += 0.05
 			# (its edge flecked with the enemy's pink while it lies whole)
-			if left > 0.6 and k % 3 == 0:
+			if left > 0.6 and k % 3 == 0 and not (DancersAnew.DANCERS_ANEW and age > 0.9):
 				for sd in [1.0, -1.0]:
 					var p := fx_at(back, a, sd * edge * 1.02, 0.0, turn)
 					_pen(d, b, p.x, p.y, PINK[0] if k % 6 == 0 else PINK[2])
 			# (feathers: branching lines of frost out across it, every so often)
-			if k % 9 == 0 and left > 0.3:
+			if k % 9 == 0 and left > 0.3 and not DancersAnew.DANCERS_ANEW:
 				for sd in [1.0, -1.0]:
 					for q in 10:
 						var u := q / 10.0
@@ -289,7 +294,7 @@ static func paint_floor(d: PackedByteArray, b: Rect2i, t: float, back: bool, tur
 			var dd := 0.0
 			while dd < 0.12:
 				var p := fx_at(back, front + wob - dd, s, 0.0, turn)
-				_pen(d, b, p.x, p.y, "#ffffff" if dd < 0.03 else FROST[4])
+				_pen(d, b, p.x, p.y, ("#ffffff" if dd < 0.03 else FROST[4]) if not DancersAnew.DANCERS_ANEW else (FROST[4] if dd < 0.03 else RIMED[3]))
 				dd += 0.03
 			s += 0.03
 		# (frost-smoke rising off the front)
@@ -344,10 +349,19 @@ static func _shards() -> Array:
 	return _anew
 
 
-## One of them, `ww` broad at `h` up: its lit face, its ridge, its shaded face.
-static func _shard_row(d: PackedByteArray, b: Rect2i, x0: float, y: float, ww: int, low: bool) -> void:
+## (its crust: the paving's grey gone blue with cold)
+const RIMED := ["#262c3a", "#333b4c", "#434d60", "#66728a"]
+
+
+## One of them, `ww` broad at `h` up: its lit face, its ridge, its shaded face; `top` its upper edge at the head of the line, the only white in it.
+static func _shard_row(d: PackedByteArray, b: Rect2i, x0: float, y: float, ww: int, low: bool, top: bool, head: bool) -> void:
 	for x in range(-ww, ww + 1):
-		_pen(d, b, x0 + x, y, FROST[2] if x == -ww and ww > 1 else (FROST[4] if x < 0 else ("#ffffff" if x == 0 else (ICE[1] if x < ww or low else ICE[0]))))
+		var c: String = RIMED[1] if x == -ww and ww > 1 else (ICE[2] if x < 0 else (ICE[3] if x == 0 else (RIMED[2] if x < ww or low else RIMED[0])))
+		if head and x <= 0 and (top or x == -ww):
+			c = "#ffffff" if top else FROST[3]
+		elif not head and x <= 0:
+			c = RIMED[3] if x < 0 else ICE[1]
+		_pen(d, b, x0 + x, y, c)
 
 
 static func crystal_up(age: float) -> float:
@@ -385,7 +399,7 @@ static func paint_air(d: PackedByteArray, b: Rect2i, t: float, back: bool, turn:
 			# (broadest a third of the way up, its foot under the crust, its end broken off)
 			for h in tall:
 				var u := float(h) / tall
-				_shard_row(d, b, p.x + lean * u, p.y - h, GP.rnd(float(c["w"]) * minf(1.0, 0.6 + 1.3 * u) * minf(1.0, (1.06 - u) * 1.5) * lerpf(0.6, 1.0, up)), h < 3)
+				_shard_row(d, b, p.x + lean * u, p.y - h, GP.rnd(float(c["w"]) * minf(1.0, 0.6 + 1.3 * u) * minf(1.0, (1.06 - u) * 1.5) * lerpf(0.6, 1.0, up)), h < 3, u > 0.62, age < 0.45)
 			if big and int(c["seed"]) % 3 == 0:
 				_pen(d, b, p.x - 2, p.y + 1, PINK[0])
 				_pen(d, b, p.x + 1, p.y + 1, PINK[2])

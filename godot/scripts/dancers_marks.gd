@@ -200,6 +200,19 @@ static func fan(c: CanvasItem, at: Vector2, f: Vector2, hand: int, b0: float, b1
 			# (blades of its fog, coming round and in: shut on the round itself as the blow lands)
 			var n := 9
 			var hot := _sm((k - 0.72) / 0.2)
+			# (the field of pink under it, as wide as it will take; the fog on the floor drawing in over that)
+			var field := PackedVector2Array()
+			for i in 28:
+				field.append(_px(at + Vector2.from_angle(i * TAU / 28.0) * r))
+			_piece(c, field, PINK, _sm(k / 0.25) * (0.2 + 0.2 * hot))
+			for i in 16:
+				var u := fposmod(k * 1.7 + GP.hash(i, 5, 833), 1.0)
+				var b := i * TAU / 16.0 + 1.2 * u
+				var far0 := r * lerpf(1.75, 0.25, u)
+				var rag := PackedVector2Array()
+				for q in [[0.0, 0.0], [0.16, 0.07], [0.36, 0.04], [0.52, 0.0], [0.3, -0.05], [0.12, -0.04]]:
+					rag.append(_px(at + Vector2.from_angle(b - float(q[0])) * (far0 + r * float(q[1]) * 1.6)))
+				_piece(c, rag, FOG[2 + i % 2], a * 0.75 * sin(PI * u))
 			for i in n:
 				var on := _sm(k / 0.2 - 0.06 * i)
 				if on <= 0.0:
@@ -269,20 +282,58 @@ static func _shadow(c: CanvasItem, w: Vector2) -> void:
 	GP.dot(c, p.x - 2.0, p.y + 1.0, DARK, 5.0, 1.0, 0.4)
 
 
-## An arrow, a bolt, an axe: a blade out along its way (marks18.gd), at `w` on the floor going `f`.
+## A splinter of the mirror cut to an outline (`pts`: along its way, across it; its first half its lit side, `ridge` where the light breaks), pink at its edge;
+## `turn` how far it has turned about its length: its breadth goes and comes, light and dark change sides.
+static func _cut(c: CanvasItem, at: Vector2, d: Vector2, pts: Array, turn: float) -> void:
+	var s := Vector2(-d.y, d.x)
+	var lie := cos(turn)
+	var flat := (0.45 + 0.55 * absf(lie))
+	var one := PackedVector2Array()
+	var two := PackedVector2Array()
+	var all := PackedVector2Array()
+	for q in pts:
+		all.append(at + d * float(q[0]) + s * float(q[1]) * flat)
+	for q in pts:
+		one.append(at + d * float(q[0]) + s * maxf(0.0, float(q[1])) * flat)
+		two.append(at + d * float(q[0]) + s * minf(0.0, float(q[1])) * flat)
+	for o in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]:
+		_poly(c, all, PINK, o)
+	_poly(c, all, GLASS[2], Vector2.ZERO)
+	_poly(c, one, GLASS[4] if lie > 0.0 else GLASS[1], Vector2.ZERO)
+	_poly(c, two, GLASS[1] if lie > 0.0 else GLASS[4], Vector2.ZERO)
+	# (a slant of light through it)
+	if absf(lie) > 0.75:
+		c.draw_rect(Rect2((at + d * 6.0).snapped(Vector2(2, 2)), Vector2(2, 2)), GLASS[5])
+
+
+static func _poly(c: CanvasItem, pts: PackedVector2Array, col: Color, by: Vector2) -> void:
+	var tri := Geometry2D.triangulate_polygon(pts)
+	for i in range(0, tri.size(), 3):
+		var t := PackedVector2Array([pts[tri[i]] + by, pts[tri[i + 1]] + by, pts[tri[i + 2]] + by])
+		if absf(_area(t)) > 0.3:
+			c.draw_colored_polygon(t, col)
+
+
+## (a flask: its neck, its broken lip, its belly)
+const VIAL := [[15, 3], [13, -3.5], [6, -3], [1, -8.5], [-9, -8], [-13, 0], [-10, 7.5], [0, 8.5], [6, 3]]
+const ARROW := [[30, 0], [15, 7], [17, 2.4], [-17, 1.8], [-27, 7], [-22, 0.4], [-27, -6], [-17, -1.8], [17, -2.4], [15, -7]]
+const BOLT := [[24, 0], [12, 9], [4, 5], [-10, 6.5], [-20, 2.5], [-15, 0.4], [-22, -3.5], [-9, -5.5], [5, -5], [12, -9]]
+## (the haft and the head: the head's edge a broken crescent)
+const AXE := [[24, 2], [23, 7], [29, 17], [17, 21], [3, 18], [9, 8], [8, 2], [-26, 2.4], [-24, -2.4], [8, -2.4], [12, -9], [22, -4]]
+
+
+## An arrow, a bolt, an axe, each a splinter cut to its shape, out along its way (marks18.gd), at `w` on the floor going `f`.
 static func shot(c: CanvasItem, look: String, w: Vector2, f: Vector2, back: bool, t: float) -> void:
 	var at := _px(w) - Vector2(0, 28)
 	var d := (_px(w + f * 0.5) - _px(w)).normalized() * (-1.0 if back else 1.0)
 	_shadow(c, w)
 	if look == "axe":
-		# (three blades about one middle, going round)
+		# (end over end)
 		_sheet(c, at, d, 62.0, 13.0, t, 0.9)
-		for i in 3:
-			var e := Vector2.from_angle(t * 21.0 + i * TAU / 3.0) * Vector2(1.0, 0.78)
-			_blade(c, at + e * 7.0, e.normalized(), 24.0, 6.0, t * 9.0 + i)
+		_cut(c, at, Vector2.from_angle(t * 15.0), AXE, 0.4)
 		return
 	_sheet(c, at - d * 8.0, d, 58.0 if look == "arrow" else 66.0, 6.5 if look == "arrow" else 10.0, t, 0.92)
-	_blade(c, at, d, 38.0 if look == "arrow" else 32.0, 5.0 if look == "arrow" else 8.5, t * 16.0)
+	_cut(c, at, d, ARROW if look == "arrow" else BOLT, t * 13.0)
 
 
 ## The wave: a wall of splinters standing up out of the floor as it goes, broken off behind.
@@ -322,6 +373,9 @@ static func lump(c: CanvasItem, w: Vector2, up: float, d: Vector2, t: float, big
 	var r := 11.0 if big else 8.0
 	_shadow(c, w)
 	_sheet(c, at, d, r * 3.4, r * 0.8, t, 0.85)
+	if not big:
+		_cut(c, at, Vector2.from_angle(t * 9.0), VIAL, t * 5.0)
+		return
 	var P := PackedVector2Array()
 	var O := PackedVector2Array()
 	for i in 5:
@@ -347,6 +401,8 @@ class Broken extends Node2D:
 	var near := false
 	var t := 0.0
 	var own := 0
+	## (a shot's own breaking: no hole, no plates, its splinters thrown from as high as it flew)
+	var small := false
 
 	func _on(w: Vector2) -> Vector2:
 		return GP.at(w.x, w.y) * 2.0
@@ -362,6 +418,9 @@ class Broken extends Node2D:
 		var k := t / LONG
 		var up := sin(PI * minf(1.0, pow(k, 0.55))) if k < 1.0 else 0.0
 		var fade := clampf((1.0 - k) / 0.35, 0.0, 1.0)
+		if small:
+			_splinters(k, fade, 14, 28.0)
+			return
 		if not near:
 			# (the hole it leaves: dark, ragged, the enemy's light deep in it)
 			for lay in 2:
@@ -391,17 +450,25 @@ class Broken extends Node2D:
 			draw_colored_polygon(PackedVector2Array([p - side * 1.35, top + Vector2(-wide * 0.3, -3.0), top + Vector2(wide * 0.6, 1.0), p + side * 1.35]), Color(PINK, fade))
 			draw_colored_polygon(PackedVector2Array([p - side, top, p + side * 0.1]), Color(GLASS[4 if lit else 3], fade))
 			draw_colored_polygon(PackedVector2Array([p + side * 0.1, top, top + Vector2(wide * 0.5, 3.0), p + side]), Color(GLASS[1 if lit else 0], fade))
-		# (splinters off them)
-		for i in 10:
+		_splinters(k, fade, 10, 0.0)
+
+	func _splinters(k: float, fade: float, n: int, from: float) -> void:
+		for i in n:
 			if (i % 2 == 0) == near:
 				var b := GP.hash(i, own, 871) * TAU
 				var g := r * (0.3 + (0.7 + 0.6 * GP.hash(i, own, 872)) * sqrt(k))
-				var p: Vector2 = _on(at + Vector2.from_angle(b) * g) - Vector2(0.0, (34.0 + 40.0 * GP.hash(i, own, 873)) * 4.0 * k * (1.0 - k) * 0.7)
-				var e := Vector2.from_angle(b + t * 14.0) * (3.0 + 3.0 * GP.hash(i, own, 874))
-				draw_colored_polygon(PackedVector2Array([p + e * 1.5, p + e.orthogonal() * 0.8, p - e, p - e.orthogonal() * 0.6]), Color(GLASS[4 if i % 3 else 5], fade))
+				var p: Vector2 = _on(at + Vector2.from_angle(b) * g) - Vector2(0.0, (34.0 + 40.0 * GP.hash(i, own, 873)) * 4.0 * k * (1.0 - k) * 0.7 + from * (1.0 - k * k))
+				var e := Vector2.from_angle(b + t * 14.0) * (2.5 + 3.5 * GP.hash(i, own, 874))
+				# (no two alike: slivers, corners, one or two broad ones)
+				var thin := 0.25 + 0.6 * GP.hash(i, own, 875)
+				var long := 1.1 + 1.5 * GP.hash(i, own, 876) * (1.0 - thin * 0.5)
+				var o := e.orthogonal() * thin
+				if from > 0.0:
+					draw_colored_polygon(PackedVector2Array([p + e * long * 1.25, p + o * 1.7 + e * 0.3, p - e * 0.9, p - o * 1.2]), Color(PINK, fade))
+				draw_colored_polygon(PackedVector2Array([p + e * long, p + o + e * 0.3, p - e * 0.6, p - o * 0.6]), Color(GLASS[[1, 4, 3, 5, 2, 0][i % 6]], fade))
 
 
-static func burst(P, at: Vector2, r: float) -> void:
+static func burst(P, at: Vector2, r: float, small := false) -> void:
 	if P == null or P.stands == null:
 		return
 	for near in [false, true]:
@@ -409,6 +476,14 @@ static func burst(P, at: Vector2, r: float) -> void:
 		n.at = at
 		n.r = r
 		n.near = near
+		n.small = small
 		n.own = floori(P._clock * 30.0) % 997
 		n.position = Vector2(_px(at).x, (at.x + at.y + (0.04 if near else -0.04)) * 16.0)
 		P.stands.add_child(n)
+
+
+## A shot stopped (it has struck, or a wall has, or it has flown its way): it breaks there, once.
+static func broke(P, p: Dictionary, at: Vector2) -> void:
+	if not p.get("dm_broke", false):
+		p["dm_broke"] = true
+		burst(P, at, 0.55, true)

@@ -7,6 +7,7 @@
 ##   burn   one of each burning, poisoned, chilled: a still
 ##   coils  the Shape's arms shut round him, and the Rime Shade's line: two stills
 ##   marks  one of each let at him: every sixth picture while something of its lies on the floor or flies
+##   shots a Reflection's six shots in flight, side by side, and one breaking
 ##   film   (with --write-movie) each asleep, waking, coming, striking, thrown and dying, in packs, on its own floor
 extends RefCounted
 
@@ -131,6 +132,8 @@ func run(main, hero, dir: String) -> void:
 					await _coils(k, dir)
 				"burn":
 					await _burn(k, dir)
+				"shots":
+					await _shots(dir)
 				"marks":
 					await _marks(k, dir)
 				_:
@@ -215,6 +218,41 @@ func _coils(kind: String, dir: String) -> void:
 	for i in (8 if kind == "hshape" else 34):
 		await M.get_tree().process_frame
 	await _shot("%s/coils_%s.png" % [dir, kind])
+
+
+class Shots extends Node2D:
+	const DM := preload("res://scripts/dancers_marks.gd")
+	var c := Vector2.ZERO
+	var t := 0.0
+
+	func _draw() -> void:
+		var f := Vector2(1, -1).normalized()
+		var side := Vector2(1, 1).normalized()
+		DM.shot(self, "arrow", c - side * 2.6 - f * 2.6, f, false, t)
+		DM.shot(self, "bolt", c - side * 2.6, f, false, t)
+		DM.shot(self, "axe", c - side * 2.6 + f * 2.6, f, false, t)
+		DM.lump(self, c + side * 1.8 - f * 3.0, 14.0, Vector2(1, 0.3).normalized(), t, true)
+		DM.lump(self, c + side * 1.8 - f * 1.2, 14.0, Vector2(1, 0.3).normalized(), t, false)
+		DM.wave(self, c + side * 1.8, f, 2.2, 0.9, 0.8, t)
+
+
+func _shots(dir: String) -> void:
+	DancersAnew.DANCERS_ANEW = true
+	var c := await _to("reflection")
+	var s := Shots.new()
+	s.c = c
+	M._perils.get_parent().add_child(s)
+	s.z_index = 50
+	for i in 3:
+		s.t = 0.13 + 0.17 * i
+		s.queue_redraw()
+		if i == 2:
+			s.DM.burst(M._monsters.perils, c - Vector2(0.3, 0.3), 0.55, true)
+			for j in 5:
+				await M.get_tree().process_frame
+		await M.get_tree().process_frame
+		await _shot("%s/shots_%d.png" % [dir, i])
+	print("STILL shots")
 
 
 func _marks(kind: String, dir: String) -> void:
@@ -409,7 +447,7 @@ class Waltzer extends "res://scripts/act3/dancer.gd":
 		return got
 
 
-const ACTS := {"dancer": [8, 1.0, 5.2, 13.0, 4.2, 5.4], "reflection": [7, 1.0, 4.4, 12.0, 3.8, 5.2], "reflections": [8, 1.0, 4.4, 12.4, 3.8, 5.2], "hshape": [6, 1.0, 6.6, 16.0, 3.0, 5.6], "rshade": [6, 1.0, 5.0, 14.0, 4.6, 5.8]}
+const ACTS := {"dancer": [8, 1.0, 5.2, 13.0, 4.2, 5.4], "reflection": [7, 1.0, 4.4, 12.0, 3.8, 5.2], "reflections": [8, 1.0, 4.4, 12.4, 3.8, 5.2], "hshape": [6, 1.0, 6.6, 16.0, 3.0, 5.6], "rshade": [6, 1.0, 5.0, 16.0, 4.6, 5.8]}
 ## [how many, the first of them asleep so long, he strikes from, the cut's end at the latest, how far off the first of them is, and the rest]
 ## (ONE wave, from ONE side; the first alone, its blow seen whole and stepped out of; the rest by twos, a second apart; then empty ground)
 
@@ -516,7 +554,7 @@ func _film(who: PackedStringArray) -> void:
 				# (its waiting on the near ring cut short, so that the film has its blow in it)
 				if k == "hshape" and m.h2 != null and m.h2.a1.has("near") and (i == 0 or i % 2 == 1):
 					m.h2.a1["near"] = 99.0
-				if t < float(A[1]) + (0.0 if i == 0 or (k == "dancer" and i == 1) else float(A[2]) - 2.2 + (2.1 if far > 3.0 else 1.5) * ((i / 2 - 1) if k == "dancer" else (i - 1) / 2)):
+				if t < float(A[1]) + (0.0 if i == 0 or (k == "dancer" and i == 1) else float(A[2]) - 2.2 + (2.1 if far > 3.0 else 1.5) * ((i / 2 - 1) if k == "dancer" else ((i - 1) * 0.75 if k == "rshade" else float((i - 1) / 2)))):
 					holder.on.append([m, m.get_meta("at"), 2.5 + t + 0.37 * i])
 				elif m.state == "sleep":
 					m.state = "chase"

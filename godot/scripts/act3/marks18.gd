@@ -119,6 +119,8 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				elif hero.alive and _seg(hero.world, at0, at) <= float(b["hit"]) and A1.open_to(hero):
 					p["done"] = 1
 					P._hurt(p, p["dmg"], at)
+				if DancersAnew.DANCERS_ANEW and (int(p["done"]) == 1 or t + dt >= float(p["dur"])):
+					DancersMarks.broke(P, p, at)
 		"reflection:wave":
 			if int(p["done"]) == 0 and hero.alive:
 				var along := float(RF.WAVE["speed"]) * t
