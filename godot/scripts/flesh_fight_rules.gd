@@ -248,8 +248,25 @@ func _calls_out(m, text: String, secs: float) -> void:
 	m.say(text, maxf(secs, m.mgr.speak(m.kind, text)), FleshAnew.top(m._sprite) + 30.0)
 
 
+## (his badges are away while a line of his stands: monster.gd _badges_hidden)
+func hides_badges(m) -> bool:
+	return m._said_t > 0.0
+
+
 func line_lift(m) -> float:
 	return FleshAnew.top(m._sprite) + 30.0
+
+
+## (high on the screen his line would lie under his name and his bar up there: it comes down as far as it must, and no farther)
+var _line := [-1, 0.0]
+func _line_clear(m) -> void:
+	if m._said_t <= 0.0:
+		return
+	if _line[0] != m._said_frame:
+		_line = [m._said_frame, m._said_lift]
+	var x: Transform2D = m._to_view()
+	var top: float = m.get_viewport_rect().size.y * 0.135
+	m._said_lift = minf(_line[1], (x.origin.y - top) / maxf(0.01, x.get_scale().y))
 
 
 func _note(what: String) -> void:
@@ -296,6 +313,7 @@ func step(m, dt: float, hero) -> void:
 	if fx == null:
 		_lay(m)
 	soften(m.mgr.sfx, STEAD)
+	_line_clear(m)
 	in_act += dt
 	if _hero_was != Vector2.INF and dt > 0.0:
 		hv = hv.lerp(((hero.world - _hero_was) / dt).limit_length(6.0), clampf(dt * 9.0, 0.0, 1.0))
@@ -973,7 +991,7 @@ func _drinks(m, A: Dictionary, t0: float, t1: float) -> void:
 		_end_cords()
 		bodies.erase(b)
 		Things.away(b["s"])
-		fx.marks.append({"k": "rag", "a": b["at"], "t": 0.0, "dur": 30.0})
+		fx.marks.append({"k": "stain", "a": b["at"], "t": 0.0, "dur": 30.0})
 		if raised_by(m) < 4:
 			raise_dead(m, b["at"], hero_, 0.9)
 			var last = m.mgr.list.back()
@@ -1456,9 +1474,11 @@ func _draw_things(m, _hero) -> void:
 	for q in fx.marks:
 		match q["k"]:
 			"smash":
-				fx.put("s" + str(q["a"]), "smash" if q["t"] < 0.6 else "rag", int(q["t"] * 15.0) if q["t"] < 0.6 else 0, q["a"], 0.0, -0.3, Color(0.72, 0.68, 0.8, clampf((q["dur"] - q["t"]) / 0.6, 0.0, 1.0)) if q["t"] >= 0.6 else Color.WHITE)
-			"rag":
-				fx.put("s" + str(q["a"]), "rag", 0, q["a"], 0.0, -0.3, Color(0.72, 0.68, 0.8, clampf((q["dur"] - q["t"]) / 0.6, 0.0, 1.0)))
+				if q["t"] < 0.6:
+					fx.put("s" + str(q["a"]), "smash", int(q["t"] * 15.0), q["a"], 0.0, -0.3)
+				elif not q.has("ran"):
+					q["ran"] = true
+					fx.marks.append({"k": "stain", "a": q["a"], "t": 0.0, "dur": 12.0})
 			"lumps":
 				for k in 5:
 					var an := TAU * Fx.h1(k, q["s"])

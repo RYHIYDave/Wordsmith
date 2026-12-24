@@ -439,7 +439,7 @@ func _strip(q: Dictionary, near: Callable, hot: bool, ci: RID) -> void:
 			break
 		var h: float = near.call(k) if hot else 0.0
 		var c := Iso.to_screen(P[j].x, P[j].y)
-		var r: float = lerpf(q["r0"], q["r1"], u) * (1.0 + 0.18 * sin(j * 2.3 + float(q["r0"]))) * (1.0 + 1.1 * h * h)
+		var r: float = lerpf(q["r0"], q["r1"], u) * (1.0 + 0.18 * sin(j * 2.3 + float(q["r0"]))) * (1.0 + 1.5 * h * h)
 		S.append(Vector2(c.x, c.y - r * 0.5))
 		R.append(r)
 		H.append(h)
@@ -455,7 +455,7 @@ func _strip(q: Dictionary, near: Callable, hot: bool, ci: RID) -> void:
 				if (j + w) % 4 != 0:
 					RenderingServer.canvas_item_add_line(ci, W2[j - 1], W2[j], Color(DIM[0] if w == 0 else DIM[4]), 1.8 if w == 0 else 1.2)
 		return
-	# (one dark line round the whole of the swelling, then its planes, brightest in its middle)
+	# (THE BARK STAYS BARK: the root swells as it passes, dark; only its cracks gape and glow, along it and across, brightest in the middle of the swelling)
 	var W := PackedVector2Array()
 	var V := PackedFloat32Array()
 	for j in S.size():
@@ -463,11 +463,24 @@ func _strip(q: Dictionary, near: Callable, hot: bool, ci: RID) -> void:
 			W.append(S[j])
 			V.append(R[j])
 	if W.size() > 1:
-		tube(ci, W, V, tones(HOT), Vector2.ZERO, n * 3.0, -2.0, true)
-	for j in range(1, S.size()):
-		var h := (H[j] + H[j - 1]) / 2.0
-		if minf(H[j], H[j - 1]) > 0.03:
-			tube(ci, PackedVector2Array([S[j - 1], S[j] + (S[j] - S[j - 1]) * 0.06]), PackedFloat32Array([R[j - 1], R[j]]), tones(HOT), Vector2.ZERO, n * 3.0, -1.6 + 2.6 * h, false)
+		tube(ci, W, V, tones(DIM), Vector2.ZERO, n * 3.0, -0.1, true)
+	for w in 2:
+		var off := func(j: int) -> Vector2:
+			var d := S[mini(S.size() - 1, j + 1)] - S[maxi(0, j - 1)]
+			return (S[j] + Vector2(-d.y, d.x).normalized() * R[j] * ([-0.36, 0.34][w] + 0.34 * (h1(j + w * 7.0, float(q["r0"]) + n) - 0.5)))
+		for j in range(1, S.size()):
+			var h := minf(H[j], H[j - 1])
+			# (a crack runs a piece, stops, begins again)
+			if h < 0.12 or h1(j * 1.7 + w * 5.0, n) < 0.36:
+				continue
+			var A: Vector2 = off.call(j - 1)
+			var B: Vector2 = off.call(j)
+			var mid := ((A + B) / 2.0 + (B - A).orthogonal() * 0.13 * (1.0 if (j + w) % 2 == 0 else -1.0)).round()
+			RenderingServer.canvas_item_add_polyline(ci, PackedVector2Array([A.round(), mid, B.round()]), PackedColorArray([Color(DARK)]), 3.4)
+			var c := Color(HOT[clampi(int(1.6 + 3.6 * h), 1, 5)])
+			RenderingServer.canvas_item_add_polyline(ci, PackedVector2Array([A.round(), mid, B.round()]), PackedColorArray([c]), 1.0 + 1.0 * h)
+			if h > 0.4 and h1(j, w + 3.0) < 0.25:
+				RenderingServer.canvas_item_add_line(ci, mid, (mid + (B - A).orthogonal() * (0.5 if w != 1 else -0.5)).round(), c, 1.0)
 
 
 func _draw_net() -> void:
@@ -546,6 +559,8 @@ func _draw() -> void:
 					draw_colored_polygon(P, Color(0.035, 0.02, 0.10, ring[1] * (0.35 + 0.65 * k) * out * 1.25))
 			"hole":
 				_draw_hole(q)
+			"stain":
+				_draw_stain(q)
 			"split":
 				var k := clampf(q["t"] / q["whole"], 0.0, 1.0)
 				var al := clampf((q["dur"] - q["t"]) / 0.4, 0.0, 1.0)
@@ -569,6 +584,26 @@ func _draw() -> void:
 					P.append(Iso.to_screen(p.x, p.y).round())
 				draw_polyline(P, Color(Color("3c0c40"), al), 5.0)
 				draw_polyline(P, Color(Color("96205a"), al * al), 2.0)
+
+
+## Where one of his dead lay: what was left of it has run away in the floor's joints: thin dark lines along them, no puddle.
+const JOINT := 0.5
+func _draw_stain(q: Dictionary) -> void:
+	var al := 0.62 * clampf(q["t"] / 0.8, 0.0, 1.0) * clampf((q["dur"] - q["t"]) / 2.0, 0.0, 1.0)
+	var c: Vector2 = ((q["a"] as Vector2) / JOINT).round()
+	for way in 5:
+		var p := c + Vector2([0, 1, 0, -1, 0][way], [0, 0, 1, 0, -1][way])
+		var d := way % 4
+		var P := PackedVector2Array([Iso.to_screen(p.x * JOINT, p.y * JOINT)])
+		var L := 2 + int(3.0 * h1(way + c.x, c.y))
+		for j in L:
+			p += [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)][d]
+			P.append(Iso.to_screen(p.x * JOINT, p.y * JOINT))
+			if h1(j + c.x, way + c.y) < 0.5:
+				d = posmod(d + (1 if h1(way, j + c.x) < 0.5 else -1), 4)
+		for j in range(1, P.size()):
+			var u := float(j) / P.size()
+			draw_line(P[j - 1], P[j], Color(DARK, al * (1.0 - 0.6 * u)), 3.0 - 1.6 * u)
 
 
 ## The floor broken in: a torn hollow, cracks out of it, slabs on end, all sizes.

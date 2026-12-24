@@ -65,6 +65,12 @@ func _floor(cls: String) -> void:
 			boss = m
 	if boss == null:
 		return
+	if _film():
+		# (the plain Fleshmancer: no words of his own)
+		boss.words = []
+		boss.half = []
+		boss.carries = []
+		boss.title = "Fleshmancer"
 	for m in M._monsters.list.duplicate():
 		if m != boss and is_instance_valid(m):
 			M._monsters.list.erase(m)
@@ -533,8 +539,8 @@ func _frame() -> void:
 
 
 var _up := Vector2.INF
-func _go(way: Vector2) -> void:
-	if _up != Vector2.INF and way.length() > 0.01:
+func _go(way: Vector2, drawn := true) -> void:
+	if drawn and _up != Vector2.INF and way.length() > 0.01:
 		var off: Vector2 = _up + Vector2(1.0, 1.0) - h.world
 		way = way.normalized() + off.normalized() * 0.55 * clampf((off.length() - 1.5) / 3.0, 0.0, 1.0)
 	h.auto_dir = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.01 else Vector2.ZERO
@@ -628,6 +634,8 @@ func _goal() -> Array:
 	return [boss.world, near]
 
 
+var _acts := 0
+var _act_t := 0.0
 func _play(hands: String) -> void:
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
@@ -657,6 +665,20 @@ func _play(hands: String) -> void:
 			_go(p - boss.world)
 		else:
 			h._turn((boss.world - p).normalized())
+		return
+	# (in a film he steps off to his side as a limb goes up, every other time, and lets it be seen whole; the blow down, he goes in again)
+	if _film() and boss.h2.act != null and boss.h2.act["t"] < _act_t:
+		_acts += 1
+	_act_t = boss.h2.act["t"] if boss.h2.act != null else 0.0
+	if _film() and _acts % 2 == 0 and boss.h2.phase < 3 and boss.h2.act != null and boss.h2.act["id"] in ["arm", "slap", "calls", "rib", "shakes"] and (boss.h2.act["t"] < 1.25 or boss.h2.act["id"] in ["calls", "shakes"]):
+		var off: Vector2 = p - boss.world
+		var sd: float = signf(off.x - off.y) if absf(off.x - off.y) > 0.1 else 1.0
+		var spot: Vector2 = boss.world + (Vector2(0.92, -0.38) if sd > 0.0 else Vector2(-0.38, 0.92)) * 3.1
+		_stood = false
+		if p.distance_to(spot) > 0.35 and M._monsters.clear(spot.x, spot.y, 0.3):
+			_go(spot - p, false)
+		else:
+			h._turn(-off.normalized())
 		return
 	# (in a film he knows the trick: he stops hitting as he sinks, and runs for the body that gets up)
 	if _film() and boss.h2.act != null and boss.h2.act["id"] == "sink" and boss.h2.act["t"] > 0.12 and boss.h2.act["t"] < 0.5:
@@ -697,7 +719,7 @@ func _play(hands: String) -> void:
 		if p.distance_to(spot) > (0.75 if _stood else 0.3):
 			_stood = false
 			if M._monsters.clear(spot.x, spot.y, 0.3):
-				_go(spot - p)
+				_go(spot - p, false)
 				return
 		_stood = true
 	h._turn(to.normalized())

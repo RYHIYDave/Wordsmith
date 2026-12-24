@@ -2452,6 +2452,9 @@ func _badges_hidden() -> bool:
 	# (BOSS INTROS, every boss's entrance (boss_cine.gd): not drawn while its black bars are on, till they are gone)
 	if boss and _in_entrance():
 		return true
+	# (one whose rules put them away while a line of his stands: flesh_fight_rules.gd)
+	if h2 != null and h2.has_method("hides_badges") and h2.hides_badges(self):
+		return true
 	if kind != "unfinished" or not boss:
 		return false
 	if not load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS:
