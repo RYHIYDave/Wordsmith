@@ -25,10 +25,10 @@ static var plays: bool:
 ## WHERE HE SITS, in each laying of his hall: how far down its left wall (tiles from its top corner), how high his window hangs there (its middle, dots
 ## over the wall's foot), and where the hero comes to (tiles from the top corner), beside him on the screen and never before him.
 const AT := {
-	"floor1v4": {"y": 7.6, "win": 84.0, "mark": Vector2(11.2, 8.4)},
-	"floor1v4_n1": {"y": 9.0, "win": 58.0, "mark": Vector2(9.0, 13.2)},
-	"floor1v4_n2": {"y": 15.2, "win": 84.0, "mark": Vector2(9.2, 10.0)},
-	"floor1v4_n3": {"y": 8.0, "win": 84.0, "mark": Vector2(9.0, 15.0)},
+	"floor1v4": {"y": 7.6, "win": 84.0, "mark": Vector2(9.8, 4.8)},
+	"floor1v4_n1": {"y": 9.0, "win": 58.0, "mark": Vector2(8.2, 10.6)},
+	"floor1v4_n2": {"y": 15.2, "win": 84.0, "mark": Vector2(8.0, 11.2)},
+	"floor1v4_n3": {"y": 8.0, "win": 84.0, "mark": Vector2(9.6, 11.9)},
 }
 ## (his pictures, 30 a second: warden_prison_entrance.ts BURSTS, STEPS, GIVES, RISES_N, LOCKS_N, LIFTS_N)
 const RISES := 1.95
@@ -45,7 +45,7 @@ const ENTRANCE := {
 	"switch": "plays",
 	"wait": {"at": "at_work", "clip": "idle"},
 	"at_once": true,
-	"walk": {"to": "mark", "until": 2.3},
+	"walk": {"to": "mark", "until": BURST - 0.05},
 	"looks": "looks",
 	"cam": "cam",
 	"long": OVER,
@@ -160,9 +160,11 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var him := Rect2(st + Vector2(-110, -168), Vector2(220, 190))
 	var hero := Rect2(mk + Vector2(-40, -75), Vector2(80, 100))
 	var cell := Rect2(sc.foot + Vector2(-70, -sc.high - 70.0), Vector2(150, sc.high + 110.0))
+	# (where the hero is as they walk in: from the first in the picture with it)
+	var comes := Rect2(c.hero.position + Vector2(-46, -80), Vector2(92, 105)).merge(hero)
 	var shots := [
-		[0.0, fit.call(cell.merge(hero), 1.5)],
-		[RISES - 0.1, fit.call(cell.merge(hero), 1.65)],
+		[0.0, fit.call(cell.merge(comes), 1.5)],
+		[RISES - 0.1, fit.call(cell.merge(comes), 1.65)],
 		[BURST + 0.1, fit.call(him.merge(cell).merge(hero.grow(-14)), 1.8)],
 		[STEPS[2], fit.call(him.merge(hero.grow(-14)), 1.9)],
 		[LOCKS + 0.95, [st + Vector2(8, -74), 2.3]],
@@ -247,7 +249,9 @@ class Scene extends Node:
 			var i := floori(ds.find(d) / 2.0)
 			var k := float(i) / maxf(1.0, pairs - 1)
 			_strikes.append(GIVES + 0.16 + (GATE - GIVES - 0.34) * (1.0 - pow(1.0 - k, 1.35)) + 0.045 * (ds.find(d) % 2))
-			d.open = 1.0
+			# (the one his hammer comes to stand before is shut already)
+			d.set_meta("shut", d.way == -1 and d.position.x < foot.x and d.position.x > foot.x - 150.0)
+			d.open = 0.0 if d.get_meta("shut") else 1.0
 			d.again()
 
 	func _exit_tree() -> void:
@@ -320,7 +324,7 @@ class Scene extends Node:
 			_burst = true
 			var g0 = m.h2._gate(m) if m.h2 != null else null
 			if g0 != null:
-				for q in [[0.7, 0.2, 14, 1.6], [1.0, -1.0, 9, 1.2], [1.0, 1.4, 9, 1.2]]:
+				for q in [[0.9, 0.3, 7, 1.0]]:
 					var w := Iso.to_world(foot)
 					g0.dust(w + Vector2(q[0], q[1]), q[2], q[3])
 		_steps(t, gone)
@@ -330,7 +334,7 @@ class Scene extends Node:
 		var lamp := on_him("win" if t < BURST else "lamp", at)
 		var breath := 0.5 - 0.5 * cos(TAU * fposmod(ms * 12.0, 24.0) / 24.0)
 		shade.t = t
-		shade.dark = (0.5 if not c.waiting else 0.3) * (1.0 - _e(LIFTS + 0.4, OVER - 0.05, t))
+		shade.dark = (0.44 if not c.waiting else 0.3) * (1.0 - _e(LIFTS + 0.4, OVER - 0.05, t))
 		var flash := maxf(0.0, 1.0 - absf(t - GIVES) / 0.5) if t >= GIVES else 0.0
 		shade.lights = [
 			Vector4(lamp.x, lamp.y + 10.0, (118.0 + 16.0 * breath) if t < BURST else 190.0 + 40.0 * flash, 0.8 + 0.2 * breath if t < BURST else 1.0),
@@ -377,7 +381,7 @@ class Scene extends Node:
 		for i in hall["doors"].size():
 			var d = hall["doors"][i]
 			var s: float = t - float(_strikes[i]) if t >= 0.0 else -9.0
-			d.swing(s)
+			d.swing(s if s >= 0.0 or not d.get_meta("shut") else 9.0)
 			d.gold = 0.0 if s < -0.1 else d.gold
 			d.again()
 			if s >= 0.0 and not _heard.has(i):
@@ -575,6 +579,10 @@ void fragment() {
 			var r := 30.0 + 5.0 * breath
 			_hot.draw_texture_rect(Glow.tex(), Rect2(pool - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.55, 0.2, 0.55 + 0.2 * breath))
 			_hot.draw_texture_rect(Glow.tex(), Rect2(pool - Vector2(r, r) * 3.0, Vector2(r, r) * 6.0), false, Color(1.0, 0.45, 0.14, 0.2 + 0.08 * breath))
+		elif t < BURST + 0.45:
+			# (let out as the wall goes)
+			var u := 1.0 - (t - BURST + 0.05) / 0.5
+			_hot.draw_texture_rect(Glow.tex(), Rect2(foot + Vector2(-130, -190), Vector2(230, 230)), false, Color(1.0, 0.5, 0.18, 0.45 * u))
 		if sparks == Vector2.INF or gave < 0.0:
 			return
 		for i in 26:

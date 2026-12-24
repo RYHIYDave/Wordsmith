@@ -79,7 +79,7 @@ const AT = inLock(stands({ ...ACROSS, twist: 14, lean: 12, headUp: -4, headTurn:
 const PUT = inLock(stands({ ...ACROSS, twist: 18, lean: 13, headUp: -6, headTurn: 24, shR: E(8, 2, 2) }), 0, 0, 14);
 const STRAIN = inLock(stands({ ...ACROSS, hip: E(-2, 0, -12), twist: 24, lean: 19, headUp: -10, headTurn: 24, shR: E(10, 3, 6) }), 0, -9, 14);
 const GAVE = inLock(stands({ ...ACROSS, hip: E(4, -2, -14), twist: 6, lean: 18, headUp: 2, headTurn: 12, shR: E(8, 0, -4), roll: -7 }), 0, -92, 14);
-const LOOKS = inLock(stands({ ...ACROSS, hip: E(2, 0, -10), twist: 12, lean: 14, headUp: -8, headTurn: 0, shR: E(6, 1, 0) }), 0, -92, 14);
+const LOOKS = inLock(stands({ ...ACROSS, hip: E(2, 0, -10), twist: 12, lean: 14, headUp: -8, headTurn: 16, shR: E(6, 1, 0) }), 0, -92, 14);
 export const TAKES = 9, SHOWS = 17, PUTS = 33, GIVES = 47, LOCKS_N = 84;
 const locksAt = hand([[0, stands({}), IO], [TAKES, REACH, IO], [SHOWS, HELD, OUT], [24, HELD, IO], [30, AT, IO], [PUTS, PUT, IN], [GIVES - 3, STRAIN, IO], [GIVES, GAVE, IN], [GIVES + 8, GAVE, IO], [GIVES + 20, LOOKS, IO], [LOCKS_N - 1, LOOKS, IO]]);
 /** (what a blend of two poses leaves half way: the key in his hand from when his hand has it to when it has not) */

@@ -6,7 +6,7 @@ extends RefCounted
 
 ## (the piece of the screen it knows, round the wall's foot under his window; the wall's foot runs up to the right, one up in two)
 const BOX := Rect2i(-120, -215, 240, 290)
-const COURSE := 10
+const COURSE := 13
 ## (a cell's opening as the walls have it: half its width, foot, where its arch springs, the arch's height: warden2_hall.gd Door; `CUT`: so much less tall)
 const HALF := 16
 const SILL := 12
@@ -17,7 +17,7 @@ const CUT := 1
 const MID := -20.0
 const WIDE := 47.0
 const THICK := 9
-const FALLS := 430.0
+const FALLS := 640.0
 
 var foot: Vector2
 var high := 84.0
@@ -113,15 +113,37 @@ func lay(place, stands: Node2D, at: Vector2, hung: float, cells: Array) -> void:
 	skin = _seen(place, Rect2i(F + BOX.position, BOX.size), foot.y + 18.0)
 	var patch := Image.create(BOX.size.x, BOX.size.y, false, Image.FORMAT_RGBA8)
 	# (the cell that stood here walled over: the wall's own dots from beside it, along its slope)
-	for c: Vector2 in cells:
-		var off := roundi(c.x - foot.x)
-		if absi(off) < 90:
-			var from := skin.duplicate()
-			for m in range(maxi(BOX.position.x + 1, off - 25), mini(BOX.end.x - 1, off + 26)):
-				var by := m - 58 if m - 58 > BOX.position.x else m + 58
-				for h in range(9, 68):
+	var offs: Array = cells.map(func(c): return roundi(c.x - foot.x))
+	for off: int in offs:
+		if absi(off) < 40:
+			var from: Image = skin.duplicate()
+			var px := func(m: int, h: int) -> Color:
+				return from.get_pixel(m - BOX.position.x, int(-h - floorf(m / 2.0)) - BOX.position.y)
+			# (from where the wall beside it is most like the wall round it, the moon's shadows and all)
+			var by := 58
+			var least := 1e9
+			for sh in range(-112, 113, 2):
+				if off + sh - 27 <= BOX.position.x or off + sh + 27 >= BOX.end.x or offs.any(func(q): return absi(off + sh - q) < 50):
+					continue
+				var d := 0.0
+				for h in range(9, 72, 3):
+					for e in [off - 26, off + 26]:
+						var p: Color = px.call(e, h)
+						var q: Color = px.call(e + sh, h)
+						d += absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b)
+				for m in range(off - 24, off + 25, 4):
+					var p: Color = px.call(m, 71)
+					var q: Color = px.call(m + sh, 71)
+					d += absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b)
+				if d < least:
+					least = d
+					by = sh
+			for m in range(off - 25, off + 26):
+				for h in range(9, 70):
+					if (absi(m - off) > 21 or h > 64) and h > 16 and _h(m, h) < 0.4:
+						continue
 					var y := int(-h - floorf(m / 2.0)) - BOX.position.y
-					var p: Color = from.get_pixel(by - BOX.position.x, int(-h - floorf(by / 2.0)) - BOX.position.y)
+					var p: Color = px.call(m + by, h)
 					skin.set_pixel(m - BOX.position.x, y, p)
 					patch.set_pixel(m - BOX.position.x, y, p)
 			over_cell = true
@@ -238,12 +260,12 @@ func _lay_stones() -> void:
 		var x := MID - WIDE - 26.0 + 14.0 * _h(j, 1.0)
 		var i := 0
 		while x < MID + WIDE + 20.0:
-			var w := 16.0 + 12.0 * _h(j * 7.0 + i, 2.0)
+			var w := 19.0 + 20.0 * _h(j * 7.0 + i, 2.0)
 			var a := x
 			var b := x + w
-			while a < b and not _in_hole(a, h0 + 5.0):
+			while a < b and not _in_hole(a, h0 + 6.0):
 				a += 1.0
-			while b > a and not _in_hole(b, h0 + 5.0):
+			while b > a and not _in_hole(b, h0 + 6.0):
 				b -= 1.0
 			if b - a > 4.0:
 				var s := j * 13.0 + i
@@ -251,7 +273,7 @@ func _lay_stones() -> void:
 				var far := Vector2((m - MID) / WIDE, (h0 - 60.0) / 70.0).length()
 				_stones.append({"m0": a, "m1": b, "h0": h0, "h1": minf(top, h0 + COURSE), "far": far, "wait": 0.05 * far + 0.04 * _h(s, 3.0),
 					# (out into the hall, along the wall, up: dots a second)
-					"out": 90.0 + 260.0 * pow(_h(s, 4.0), 1.4) * (1.2 - 0.4 * far), "along": (m - MID) * (1.8 + 3.0 * _h(s, 5.0)), "up": 20.0 + 150.0 * _h(s, 6.0) - 50.0 * far,
+					"out": 70.0 + 250.0 * pow(_h(s, 4.0), 1.2) * (1.2 - 0.4 * far), "along": (m - MID) * (1.6 + 2.6 * _h(s, 5.0)), "up": 20.0 + 170.0 * _h(s, 6.0) - 60.0 * far,
 					"spin": (_h(s, 7.0) - 0.5) * 9.0, "seed": s})
 			x += w
 			i += 1
@@ -294,7 +316,7 @@ func over() -> void:
 	_front.queue_redraw()
 
 
-const D3 := Vector2(-9.0, -4.5)
+const D3 := Vector2(-10.0, -5.0)
 
 func _draw() -> void:
 	var o := Vector2(0, -21.0)
@@ -312,7 +334,7 @@ func _draw() -> void:
 				_front.draw_rect(Rect2((o + Vector2(m, -m / 2.0 - h) + Vector2(3, 2)).snapped(Vector2(2, 2)), Vector2(2, 2 + (i % 2) * 2)), c)
 	# (THE DUST of it: out of the hole and down the wall, torn, thinner as it goes; gone in a second)
 	if _b > 0.0 and _b < 1.1:
-		for i in 90:
+		for i in 80:
 			var born := 0.22 * _h(i, 21.0)
 			var u := (_b - born) / (0.4 + 0.45 * _h(i, 22.0))
 			if u <= 0.0 or u >= 1.0:
@@ -321,9 +343,11 @@ func _draw() -> void:
 			var h := 10.0 + (top - 10.0) * _h(i, 24.0)
 			var go := 1.0 - (1.0 - u) * (1.0 - u)
 			var p := o + Vector2(m, -m / 2.0 - h) + Vector2(0.894, 0.447) * (20.0 + 95.0 * _h(i, 25.0)) * go + Vector2((m - MID) * 0.9 * go, h * 0.55 * u * u)
-			var big := 6.0 + 24.0 * go * _h(i, 26.0)
+			var big := 8.0 + 34.0 * go * _h(i, 26.0)
 			var c := Color("#8d86a6").lerp(Color("#c8b8b0"), _h(i, 27.0))
-			_front.draw_rect(Rect2((p - Vector2(big, big * 0.7) / 2.0).snapped(Vector2(2, 2)), Vector2(big, big * 0.7).snapped(Vector2(2, 2))), Color(c, 0.62 * (1.0 - u)))
+			for q in [[1.0, 0.36], [0.76, 0.64], [0.46, 0.84]]:
+				var z := Vector2(big * float(q[0]), big * float(q[1])).snapped(Vector2(2, 2))
+				_front.draw_rect(Rect2((p - z / 2.0).snapped(Vector2(2, 2)), z), Color(c, 0.3 * (1.0 - u)))
 	if not _burst:
 		return
 	var L := _stones.duplicate()
@@ -355,10 +379,11 @@ func _stone(s: Dictionary, o: Vector2) -> void:
 		var out: float = float(s["out"]) * (minf(u, land) + 0.35 * maxf(0.0, u - land))
 		var al: float = m + float(s["along"]) * (minf(u, land) + 0.3 * maxf(0.0, u - land))
 		at = Vector2(al, -al / 2.0) + Vector2(0.894, 0.447) * (8.0 + out) - Vector2(0, z)
-		rot = snappedf(float(s["spin"]) * minf(u, land), PI / 8.0)
+		# (so many half turns, and it lies flat)
+		rot = snappedf(PI * roundf(float(s["spin"]) * 0.45) * minf(1.0, u / land), PI / 8.0)
 		if not s.has("stays"):
 			a = 1.0 - clampf((_b - 1.15 - 0.4 * _h(s["seed"], 14.0)) / 0.3, 0.0, 1.0)
-		if t < land:
+		if t < land and a > 0.0:
 			# (its shadow on the floor)
 			var f := o + Vector2(al, -al / 2.0) + Vector2(0.894, 0.447) * (8.0 + out)
 			_front.draw_rect(Rect2((f - Vector2(8, 3)).snapped(Vector2(2, 2)), Vector2(16, 6)), Color(0.03, 0.03, 0.1, 0.35))
@@ -370,9 +395,17 @@ func _stone(s: Dictionary, o: Vector2) -> void:
 		var p := Vector2(q[0], -float(q[0]) / 2.0 - float(q[1]))
 		uv.append((p - Vector2(BOX.position)) / Vector2(BOX.size))
 		pts.append((o + at + (p - Vector2(m, -m / 2.0 - h)).rotated(rot)).round())
-	var d := D3.rotated(rot * 0.5)
-	if t > -0.2:
-		# (its top and its side: fresh broken stone)
-		_front.draw_colored_polygon(PackedVector2Array([pts[0], pts[1], pts[1] + d, pts[0] + d]), Color(0.52, 0.5, 0.64, a))
-		_front.draw_colored_polygon(PackedVector2Array([pts[1], pts[2], pts[2] + d, pts[1] + d]), Color(0.17, 0.15, 0.27, a))
-	_front.draw_polygon(pts, PackedColorArray([Color(1.25, 1.2, 1.2, a)]) if t > 0.0 else PackedColorArray([Color.WHITE]), uv, _skin_tex)
+	var d := D3
+	# (his lamp behind them, as they fly)
+	var hot := 0.32 * (1.0 - clampf(_b / 0.5, 0.0, 1.0)) if _b > 0.0 else 0.0
+	if _b > 0.0:
+		# (its thickness, on whichever of its edges are turned that way: fresh broken stone, light above, dark beside and below)
+		for i in 4:
+			var p: Vector2 = pts[i]
+			var q: Vector2 = pts[(i + 1) % 4]
+			var n := Vector2(q.y - p.y, p.x - q.x).normalized()
+			if n.dot(d) <= 0.0:
+				continue
+			var c := Color(0.17, 0.15, 0.27).lerp(Color(0.52, 0.5, 0.64), clampf(0.35 - n.y, 0.0, 1.0)).lerp(Color(1.0, 0.66, 0.34), hot)
+			_front.draw_colored_polygon(PackedVector2Array([p, q, q + d, p + d]), Color(c, a))
+	_front.draw_polygon(pts, PackedColorArray([Color(1.25, 1.2, 1.2, a)]) if _b > 0.0 else PackedColorArray([Color.WHITE]), uv, _skin_tex)
