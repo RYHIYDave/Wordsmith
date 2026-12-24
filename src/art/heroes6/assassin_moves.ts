@@ -25,9 +25,9 @@ const at = (f: number, ...p: P[]): Key3 => ({ at: f * FR, pose: Object.assign({}
 /** HE STANDS: on one line, his weight behind, both blades hanging straight down before his ribs; the head laid over like a bird's. */
 export const REST: Bones = {
   ...standing(B),
-  ...L(5.5, -1.6, 0, 0, 4, 4), ...R(-6, 1.2, 0, 0, -48, -30),
-  px: -1, pz: -1.6, yaw: -16, twist: -6, pitch: -1, bend: 4, side: 0, faceTurn: 0, faceUp: -3, faceTilt: 16,
-  ...rh(8, 0.5, -4.2, -30, -80, 4), ...lh(9, 0.5, -3.4, 30, -80, 4),
+  ...L(8.5, -1.8, 0, 22, 2, 2), ...R(-5, 1.0, 0, 0, -52, -34),
+  px: -2.5, pz: -1.8, yaw: -18, twist: -8, pitch: -4, bend: 7, side: 3, faceTurn: 0, faceUp: 5, faceTilt: 13,
+  ...rh(7.5, -2.5, -5.4, -118, -56, 0), ...lh(9, 2, -3.6, 62, -52, 0),
 } as Bones;
 /** IN TOWN: the cloak shut before him, nothing in his hands, his arms folded under it. */
 export const TOWN: Bones = { ...REST, ...L(1.5, -1.0, 0, 0, 10, 8), ...R(-1.5, 1.0, 0, 0, -14, -10), px: 0, pz: -0.4, yaw: 0, twist: 0, bend: 2, ...rh(4.5, 3, -15, 60, 0, 16), ...lh(4.5, -3, -16, -60, 0, 16), faceTilt: 14 } as Bones;
@@ -80,6 +80,8 @@ export interface AsMove {
   free?: (t: number) => number;
   /** It ends as he stands: his cloak too, by its last picture. */
   home?: boolean;
+  /** When his blades cut the air: which of them, from which picture to which. */
+  swept?: readonly (readonly ['r' | 'l', number, number])[];
   /** What is besides him at a moment. */
   with?: (t: number, s: Skeleton, q: Bones) => Partial<Around>;
   /** The move he comes out of (its cloak as it hangs). */
@@ -111,7 +113,11 @@ export function frameOf(m: AsMove, i: number): { s: Skeleton; q: Posed; around: 
     const e = back * back * (3 - 2 * back), rest = frameOf(STAND, 0).around.cloth;
     c[i] = c[i].map((row, a) => row.map((q, b): V3 => [0, 1, 2].map((k) => q[k] + (rest[a][b][k] - q[k]) * e) as unknown as V3));
   }
-  return { ...p, around: { cloth: c[i], ...(m.town ? { empty: [true, true] as const } : {}), ...m.with?.(t, p.s, p.q) } };
+  const swept = (m.swept ?? []).filter(([, a, b]) => i >= a && i <= b).map(([hand, a]) => Array.from({ length: 11 }, (_, k): readonly [V3, V3] => {
+    const f = Math.max(a - 1.2, i - k * 0.22), { s, q } = posed(m, f / m.fps), g = hand === 'r' ? heading(q.wAz, q.wEl) : heading(q.pAz, q.pEl), h = hand === 'r' ? s.handR : s.handL;
+    return [[h[0] + g[0] * 4, h[1] + g[1] * 4, h[2] + g[2] * 4], [h[0] + g[0] * 21, h[1] + g[1] * 21, h[2] + g[2] * 21]];
+  }));
+  return { ...p, around: { cloth: c[i], ...(swept.length ? { swept } : {}), ...(m.town ? { empty: [true, true] as const, within: true } : {}), ...m.with?.(t, p.s, p.q) } };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -129,7 +135,7 @@ const tap1 = move('tap1', 15, [
   at(5, { ...L(25, -1, 0, 0, 2, 6), ...R(-10, 1, 0, 58, -8, -6), px: 16.5, pz: -12, yaw: 42, twist: 30, pitch: 26, bend: 25, faceTilt: 0, faceUp: 4 }, rf(18, 6, -8, 8, -40, 0), lf(-14, 7, -2, 165, -24, 0)),
   at(8, { ...L(20, -1.2, 2, 0, 3, 6), ...R(-8, 1.1, 0, 26, -32, -18), px: 6, pz: -5, yaw: -4, twist: 4, pitch: 8, bend: 10, faceTilt: 6 }, rf(10, -3, -9, -10, -76, 10), lf(4, 8, -9, 60, -70, 10)),
   at(11, {}), at(14, {}),
-], { hit: 3, home: true });
+], { hit: 3, home: true, swept: [['r', 3, 4]] });
 // TWO, ACROSS: he drops under it and comes round out of the hips, the left blade flat, from his right shoulder out to his left; the right foot passes.
 const tap2 = move('tap2', 15, [
   at(0, {}),
@@ -140,7 +146,7 @@ const tap2 = move('tap2', 15, [
   at(5.4, { ...L(0, -1.5, 0, 52, 28, 14), ...R(23, 0.5, 0, 0, 10, 2), px: 16, pz: -12, yaw: 60, twist: 38, pitch: 8, bend: 9, side: -8, faceTilt: 4 }, lf(0, 19, 3, 104, 0, -10), rf(-8, -11, -5, -140, -34, 0)),
   at(8.4, { ...L(4, -1.5, 3, 0, 8, 8), ...R(9, 0.8, 0, 0, -20, -12), px: 5, pz: -5, yaw: 6, twist: 8, pitch: 3, bend: 8, faceTilt: 10 }, lf(7, 10, -8, 40, -70, 10), rf(5, -7, -10, -40, -74, 10)),
   at(11, {}), at(14, {}),
-], { hit: 3, home: true });
+], { hit: 3, home: true, swept: [['l', 3, 5]] });
 // THREE, BOTH: off the floor with both arms flung back, the cloak wide open behind him, and down on both points, crossed.
 const tap3 = move('tap3', 18, [
   at(0, {}),
@@ -151,7 +157,7 @@ const tap3 = move('tap3', 18, [
   at(7, { ...L(27, -1, 0, 0, 4, 10), ...R(-8, 1, 0, 62, -8, -6), px: 20, pz: -15.5, yaw: 0, twist: 0, pitch: 25, bend: 29, faceTilt: 0, faceUp: 8 }, rf(14, 9, -6, 26, -28, 0), lf(15, -9, -4, -26, -26, 0)),
   at(11, { ...L(17, -1.2, 2.4, 0, 4, 8), ...R(-7, 1.1, 0, 26, -34, -20), px: 6, pz: -6, yaw: -14, twist: -2, pitch: 6, bend: 10, faceTilt: 8 }, rf(8, -5, -9, -40, -72, 10), lf(9, 5, -9, 40, -72, 10)),
   at(14, {}), at(17, {}),
-], { hit: 5, home: true });
+], { hit: 5, home: true, swept: [['r', 5, 6], ['l', 5, 6]] });
 
 
 // ---------------------------------------------------------------------------------------------
@@ -187,7 +193,7 @@ const tilt = move('stand_tilt', 24, [at(0, {}), at(10, {}), at(13, { faceTilt: -
 /** Over the shoulder, without a foot moving. */
 const look = move('stand_look', 24, [at(0, {}), at(6, { faceTurn: 70, faceTilt: 0, twist: 10 }), at(26, { faceTurn: 72, faceTilt: 10, twist: 12 }), at(31, { faceTurn: -70, faceTilt: 0, twist: -26 }), at(48, { faceTurn: -72, faceTilt: -10, twist: -28 }), at(56, { faceTurn: 0 }), at(60, {})], { fps: 12, home: true });
 /** The right dagger tossed up, twice over, and caught without a look. */
-const toss = move('stand_toss', 24, [at(0, {}), at(5, { ...rh(8, -1.5, -7.5, -30, -80, 4), pz: -2.4 }), at(9, { ...rh(10, -1, 1, -30, -80, 4), faceUp: 0 }), at(16, { ...rh(10, -1, -2, -30, -80, 4) }), at(40, { ...rh(10, -1, -1, -30, -80, 4) }), at(44, { ...rh(8, 0, -6, -30, -80, 4) }), at(52, {}), at(60, {})], {
+const toss = move('stand_toss', 24, [at(0, {}), at(5, { ...rh(8, -1.5, -7.5, -60, -70, 4), pz: -2.4 }), at(9, { ...rh(10, -1, 1, -30, -80, 4), faceUp: 0 }), at(16, { ...rh(10, -1, -2, -30, -80, 4) }), at(40, { ...rh(10, -1, -1, -30, -80, 4) }), at(44, { ...rh(8, 0, -6, -60, -70, 4) }), at(52, {}), at(60, {})], {
   fps: 12, home: true,
   with: (t, s) => {
     const a = 9 * FR, b = 40 * FR;
@@ -206,20 +212,20 @@ const hold = move('hold', 7, [
   at(6, { ...L(3, -1.4, 0, 30, 330, 330), ...R(-3, 1, 0, 30, 310, 310), yaw: 350, twist: 20, pz: -20, pitch: 10, bend: 34, faceTurn: 350, faceTilt: 0, faceUp: -30 }, rh(6, 9, -7, 380, -70, 0), lh(6, -9, -7, 280, -70, 0)),
 ], { with: (t) => ({ gone: Math.max(0, (t / FR - 1.6) / 4.2) }) });
 /** (his left hand on the shoulder of one as tall as he, an arm's length before him) */
-const SHOULDER: P = { lhIn: 2, lhx: 17, lhy: 6, lhz: 41, pAz: 100, pEl: -50, le: -10 };
+const SHOULDER: P = { lhIn: 2, lhx: 29, lhy: 5, lhz: 40, pAz: 100, pEl: -50, le: -10 };
 const holdEnd = move('hold_end', 22, [
   at(0, { ...L(7, -1, 0, 0, 4, 4), ...R(-7, 1, 0, 24, -40, -24), px: -3, pz: -10, yaw: -50, twist: -34, pitch: 6, bend: 10, faceTilt: 0 }, SHOULDER, rf(-12, -7, -2, -170, -10, 0)),
   at(2.4, { ...L(8, -1, 0, 0, 4, 4), ...R(-8, 1, 0, 30, -40, -24), px: -1, pz: -4, yaw: -62, twist: -40, pitch: -4, bend: -6, faceTilt: 0, faceUp: 0 }, SHOULDER, rf(-14, -9, 3, 178, -4, 0)),
   // THE BLOW: under the ribs from behind, the whole hip in it, up on the back toes
   at(4, { ...L(9, -1, 0, 0, 4, 4), ...R(-8, 1, 0, 54, -8, -4), px: 6, pz: -3, yaw: 30, twist: 26, pitch: 10, bend: 8, faceTilt: 0, faceUp: 0 }, SHOULDER, rf(13, 3, -14, 4, 14, 0)),
   // (and there he stays, and puts his head round their shoulder)
-  at(6, { ...L(9, -1, 0, 0, 4, 4), ...R(-8, 1, 0, 58, -8, -4), px: 7.5, pz: -2, yaw: 34, twist: 28, pitch: 12, bend: 10, side: 8, faceTilt: 24, faceTurn: -14 }, SHOULDER, rf(13.5, 4, -12, 4, 20, 0)),
-  at(11, { ...L(9, -1, 0, 0, 4, 4), ...R(-8, 1, 0, 58, -8, -4), px: 7.5, pz: -2.4, yaw: 34, twist: 28, pitch: 12, bend: 11, side: 9, faceTilt: 28, faceTurn: -16 }, SHOULDER, rf(13.5, 4, -12, 4, 20, 0)),
+  at(6, { ...L(9, -1, 0, 0, 4, 4), ...R(-8, 1, 0, 58, -8, -4), px: 7.5, pz: -2, yaw: 34, twist: 28, pitch: 12, bend: 10, side: 5, faceTilt: 20, faceTurn: -10 }, SHOULDER, rf(13.5, 4, -12, 4, 20, 0)),
+  at(11, { ...L(9, -1, 0, 0, 4, 4), ...R(-8, 1, 0, 58, -8, -4), px: 7.5, pz: -2.4, yaw: 34, twist: 28, pitch: 12, bend: 11, side: 6, faceTilt: 24, faceTurn: -12 }, SHOULDER, rf(13.5, 4, -12, 4, 20, 0)),
   // (torn out, wide)
   at(13, { ...L(9, -1, 0, 0, 0, 0), ...R(-9, 1, 0, 16, -50, -30), px: -3, pz: -5, yaw: -56, twist: -38, pitch: -6, bend: -8, faceTilt: 6 }, lf(10, 6, -4, 30, -50, 0), rf(-9, -15, 3, -120, 10, 0)),
   at(16, { ...L(8, -1, 0, 0, 2, 2), ...R(-8, 1, 0, 8, -50, -30), px: -3, pz: -4.6, yaw: -46, twist: -26, pitch: -4, bend: -2, faceTilt: 12 }, rf(-2, -13, -7, -100, -50, 0)),
   at(20, {}), at(21, {}),
-], { hit: 4, home: true, with: (t) => (t < 1.6 * FR ? { gone: 0.75 - t / FR * 0.45 } : {}) });
+], { hit: 4, home: true, swept: [['r', 4, 5], ['r', 12, 14]], with: (t) => (t < 1.6 * FR ? { gone: 0.75 - t / FR * 0.45 } : {}) });
 
 // ---------------------------------------------------------------------------------------------
 // THE ROLL: a cat's. Hands first, long and flat, over one shoulder and on his feet. Nine pictures of way, three to come up.
