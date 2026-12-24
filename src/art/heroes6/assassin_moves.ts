@@ -78,6 +78,8 @@ export interface AsMove {
   air?: (t: number) => V3;
   /** How freely his cloak may fall over him (his fall: 1). */
   free?: (t: number) => number;
+  /** How hard the air holds his cloak. */
+  drag?: number;
   /** It ends as he stands: his cloak too, by its last picture. */
   home?: boolean;
   /** When his blades cut the air: which of them, from which picture to which. */
@@ -104,7 +106,7 @@ export function frameOf(m: AsMove, i: number): { s: Skeleton; q: Posed; around: 
   let c = CLOTH.get(m);
   if (!c) {
     const a = m.after;
-    CLOTH.set(m, (c = hang((t) => posed(m, Math.min(t, (m.frames - (m.loop ? 0 : 1)) / m.fps)), m.frames, m.fps, { gone: m.gone, air: m.air, loop: m.loop, shut: m.town ? 1 : 0, free: m.free, from: a ? () => posed(a.move, a.t) : undefined })));
+    CLOTH.set(m, (c = hang((t) => posed(m, Math.min(t, (m.frames - (m.loop ? 0 : 1)) / m.fps)), m.frames, m.fps, { gone: m.gone, air: m.air, loop: m.loop, shut: m.town ? 1 : 0, free: m.free, drag: m.drag, from: a ? () => posed(a.move, a.t) : undefined })));
   }
   const t = i / m.fps, p = posed(m, t);
   const back = m.home ? Math.min(1, Math.max(0, (i - (m.frames - 8)) / 7)) : 0;
@@ -113,9 +115,9 @@ export function frameOf(m: AsMove, i: number): { s: Skeleton; q: Posed; around: 
     const e = back * back * (3 - 2 * back), rest = frameOf(STAND, 0).around.cloth;
     c[i] = c[i].map((row, a) => row.map((q, b): V3 => [0, 1, 2].map((k) => q[k] + (rest[a][b][k] - q[k]) * e) as unknown as V3));
   }
-  const swept = (m.swept ?? []).filter(([, a, b]) => i >= a && i <= b).map(([hand, a]) => Array.from({ length: 11 }, (_, k): readonly [V3, V3] => {
-    const f = Math.max(a - 1.2, i - k * 0.22), { s, q } = posed(m, f / m.fps), g = hand === 'r' ? heading(q.wAz, q.wEl) : heading(q.pAz, q.pEl), h = hand === 'r' ? s.handR : s.handL;
-    return [[h[0] + g[0] * 4, h[1] + g[1] * 4, h[2] + g[2] * 4], [h[0] + g[0] * 21, h[1] + g[1] * 21, h[2] + g[2] * 21]];
+  const swept = (m.swept ?? []).filter(([, a, b]) => i >= a && i <= b).map(([hand, a]) => Array.from({ length: 40 }, (_, k): readonly [V3, V3] => {
+    const f = Math.max(a - 1.2, i - k * 0.05), { s, q } = posed(m, f / m.fps), g = hand === 'r' ? heading(q.wAz, q.wEl) : heading(q.pAz, q.pEl), h = hand === 'r' ? s.handR : s.handL;
+    return [[h[0] + g[0] * 3, h[1] + g[1] * 3, h[2] + g[2] * 3], [h[0] + g[0] * 21, h[1] + g[1] * 21, h[2] + g[2] * 21]];
   }));
   return { ...p, around: { cloth: c[i], ...(swept.length ? { swept } : {}), ...(m.town ? { empty: [true, true] as const, within: true } : {}), ...m.with?.(t, p.s, p.q) } };
 }
@@ -183,7 +185,7 @@ const sin1 = (u: number): number => Math.sin(u * Math.PI * 2), cos1 = (u: number
 const run = move('run', 16, stride(RUN_T, RUN_V, 0.31, 9, 24, (u) => ({
   px: 3, pz: -5.4 + 1.5 * Math.cos((u - 0.42) * Math.PI * 4), yaw: 8 * cos1(u) , twist: -14 * cos1(u), pitch: 20, bend: 14, faceTurn: 0, faceUp: -2, faceTilt: 0,
   ...rh(8 - 2 * cos1(u), -2, -2.5, -20, -68, 0), ...lh(8 + 2 * cos1(u), 2, -2.5, 20, -68, 0),
-})), { loop: true, gone: (t) => t * RUN_V, air: () => [0, 0, 50] });
+})), { loop: true, gone: (t) => t * RUN_V, air: () => [0, 0, 80] });
 // IN TOWN: the cloak shut, a black column that comes along; only the feet and the hem.
 const WALK_T = 18 * FR, WALK_V = 4.6 * TILE;
 const townStand = move('town_stand', 20, [at(0, {}), at(25, { pz: -0.8, bend: 2.6 }), at(50, {})], { fps: 12, loop: true, town: true });
@@ -222,8 +224,8 @@ const holdEnd = move('hold_end', 22, [
   // THE BLOW: under the ribs from behind, the whole hip in it, up on the back toes
   at(4, { ...L(9, -1, 0, 0, 4, 4), ...R(-8, 1, 0, 54, -8, -4), px: 6, pz: -3, yaw: 30, twist: 26, pitch: 10, bend: 8, faceTilt: 0, faceUp: 0 }, SHOULDER, rf(13, 3, -14, 4, 14, 0)),
   // (and there he stays, and puts his head round their shoulder)
-  at(6, { ...L(9, -1, 0, 0, 4, 4), ...R(-8, 1, 0, 58, -8, -4), px: 7.5, pz: -2, yaw: 34, twist: 28, pitch: 12, bend: 10, side: 5, faceTilt: 20, faceTurn: -10 }, SHOULDER, rf(13.5, 4, -12, 4, 20, 0)),
-  at(11, { ...L(9, -1, 0, 0, 4, 4), ...R(-8, 1, 0, 58, -8, -4), px: 7.5, pz: -2.4, yaw: 34, twist: 28, pitch: 12, bend: 11, side: 6, faceTilt: 24, faceTurn: -12 }, SHOULDER, rf(13.5, 4, -12, 4, 20, 0)),
+  at(6, { ...L(9, -1, 0, 0, 4, 4), ...R(-8, 1, 0, 58, -8, -4), px: 7.5, pz: -2, yaw: 34, twist: 28, pitch: 12, bend: 10, side: 5, faceTilt: 24, faceTurn: -46 }, SHOULDER, rf(13.5, 4, -12, 4, 20, 0)),
+  at(11, { ...L(9, -1, 0, 0, 4, 4), ...R(-8, 1, 0, 58, -8, -4), px: 7.5, pz: -2.4, yaw: 34, twist: 28, pitch: 12, bend: 11, side: 6, faceTilt: 30, faceTurn: -52 }, SHOULDER, rf(13.5, 4, -12, 4, 20, 0)),
   // (torn out, wide)
   at(13, { ...L(9, -1, 0, 0, 0, 0), ...R(-9, 1, 0, 16, -50, -30), px: -3, pz: -5, yaw: -56, twist: -38, pitch: -6, bend: -8, faceTilt: 6 }, lf(10, 6, -4, 30, -50, 0), rf(-9, -15, 3, -120, 10, 0)),
   at(16, { ...L(8, -1, 0, 0, 2, 2), ...R(-8, 1, 0, 8, -50, -30), px: -3, pz: -4.6, yaw: -46, twist: -26, pitch: -4, bend: -2, faceTilt: 12 }, rf(-2, -13, -7, -100, -50, 0)),
@@ -259,8 +261,20 @@ function rollKeys(): Key3[] {
 ...rh(r[0], r[1], r[2], -92, -4, 0), ...lh(l[0], l[1], l[2], 92, -4, 0),
     } as P });
   }
-  // (from the ninth picture on he comes up into his stance, whatever is left of the turn)
-  const nine = keys.find((k) => k.at >= 8.99 * FR)!.pose as Record<string, number>, stood = { ...REST, pitch: 360 + REST.pitch, faceUp: REST.faceUp - 360 } as Bones & Record<string, number>;
+  // (out of it on one knee, his face up and both blades before him; there he is for a blink; and up into his stance)
+  const full = (p: P): Bones & Record<string, number> => ({ ...REST, ...p, pitch: 360 + (p.pitch ?? REST.pitch), faceUp: (p.faceUp ?? REST.faceUp) - 360 }) as Bones & Record<string, number>;
+  const knee = full({ ...L(10, -1.2, 0, 0, 6, 6), ...R(-11, 1.4, 0, 62, -8, -8), px: 0, pz: -14.5, yaw: -8, twist: 0, pitch: 6, bend: 10, side: 0, faceTurn: 0, faceUp: 4, faceTilt: 10, ...rh(8, -6, -5, -78, -22, 0), ...lh(10, 6, -4, 44, -18, 0) }), stood = full({});
+  const seven = keys.find((k) => k.at >= 6.99 * FR)!.pose as Record<string, number>;
+  for (const k of keys) {
+    const f = k.at / FR;
+    if (f <= 7) continue;
+    const [a, b, u] = f < 8.4 ? [seven, knee, (f - 7) / 1.4] : f < 9.6 ? [knee, knee, 0] : [knee, stood, (f - 9.6) / 2.4], e = u * u * (3 - 2 * u), out: Record<string, number> = {};
+    for (const [g, v] of Object.entries(stood)) out[g] = g.endsWith('In') ? v : (a[g] ?? 0) + ((b[g] ?? 0) - (a[g] ?? 0)) * e;
+    // (on their way under him his feet go over the floor, not through it)
+    if (f < 8.4) out.lfz += 5 * Math.sin(Math.PI * u) ** 0.7;
+    if (f > 9.6) out.rfz += 2 * Math.sin(Math.PI * u);
+    (k as { pose: P }).pose = out as P;
+  }
   const first = keys.find((k) => k.at >= 0.99 * FR)!.pose as Record<string, number>, out0 = { ...REST } as Bones & Record<string, number>;
   for (const k of keys) {
     const u = k.at / FR;
@@ -269,20 +283,13 @@ function rollKeys(): Key3[] {
     for (const [f, v] of Object.entries(out0)) out[f] = f.endsWith('In') ? v : v + ((first[f] ?? 0) - v) * u * u;
     (k as { pose: P }).pose = out as P;
   }
-  for (const k of keys) {
-    const u = (k.at / FR - 9) / 3;
-    if (u <= 0) continue;
-    const e = u * u * (3 - 2 * u), out: Record<string, number> = {};
-    for (const [f, v] of Object.entries(stood)) out[f] = f.endsWith('In') ? v : (nine[f] ?? 0) + (v - (nine[f] ?? 0)) * e;
-    (k as { pose: P }).pose = out as P;
-  }
   return keys;
 }
 const ROLL_FAR = 3 * TILE;
-const roll: AsMove = { name: 'roll', frames: 13, fps: 30, rest: REST, keys: rollKeys(), home: true, gone: (t) => ROLL_FAR * Math.min(1, t / 0.3) };
+const roll: AsMove = { name: 'roll', drag: 4, frames: 13, fps: 30, rest: REST, keys: rollKeys(), home: true, gone: (t) => ROLL_FAR * Math.min(1, t / 0.3) };
 
 // ---------------------------------------------------------------------------------------------
-// SWIPE AND HOLD: JUGGLING. He throws his two up and takes more out of the cloak: three, six, nine turning blades in a ring over his hands, while he looks
+// SWIPE AND HOLD: JUGGLING. He takes them out of his belt by threes: three, six, nine turning blades in a ring over his hands, while he looks
 // at you with his head on one side.
 const LAP = 12;
 interface Ring { n: number; r: number; z: number; m: number }
@@ -308,23 +315,27 @@ function juggle(step: number, u: number): P {
     ...rf(9 - 1.5 * k, -5 - 0.6 * k, -5 + 6.5 * k + 6 * a, 0, 88, -30), ...lf(9 - 1.5 * k, 5 + 0.6 * k, -5 + 6.5 * k + 6 * b, 0, 88, -30) }))[step];
 }
 const EMPTY = { empty: [true, true] as const, open: [true, true] as const };
+/** Where the belt has them, a side. */
+const HIP = (side: number): Blade => ({ at: [-7, side * 10, 30], way: [0.1, -side * 0.8, 0.5] });
 /** The wind that nine turning blades make under his cloak. */
-const lift = (k: number) => (): V3 => [-35 * k, 0, 90 * k];
+const lift = (k: number) => (): V3 => [-60 * k, 0, 62 * k];
 const bigIn = move('big_in', 24, [
   at(0, {}),
-  at(5, { ...L(6, -1, 0, 0, 8, 6), ...R(-7, 0.6, 0, 0, -40, -26), px: -1, pz: -9, yaw: -14, twist: -6, bend: 14, pitch: 6, faceTilt: 8 }, rf(8, -5, -13, -20, -70, 0), lf(8, 5, -13, 20, -70, 0)),
+  // (his own two go into the breast of the cloak; then both hands behind him, to the belt)
+  at(2.6, { px: -1.6, pz: -4, yaw: -14, bend: 9, faceTilt: 12 }, rf(8, 5, -3, 10, -70, 0), lf(11, -3, -5, 0, -66, 0)),
+  at(6, { ...L(6, -1, 0, 0, 8, 6), ...R(-7, 0.6, 0, 0, -40, -26), px: -1, pz: -7, yaw: -14, twist: -6, bend: 12, pitch: 6, faceTilt: 10 }, rf(-6, -7, -13, -20, -70, 0), lf(-6, 7, -13, 20, -70, 0)),
   at(8, { ...L(7, -0.4, 0, 14, 8, 6), ...R(-7, 0.4, 0, 14, -36, -24), px: 0, pz: 1.4, yaw: -12, twist: -4, bend: -8, pitch: -3, faceTilt: 14, faceUp: 12 }, rf(8, -7, 11, 0, 80, -20), lf(8, 7, 11, 0, 80, -20)),
-  at(12, { ...juggle(0, 0), pz: -4 }), at(15, { ...juggle(0, 0.25) }),
-  // (the third out of the cloak, from under the left arm)
-  at(16.5, { ...juggle(0, 0.4), twist: 10 }, rf(6, 10, -10, 80, 30, 0)), at(19, { ...juggle(0, 0.7) }, rf(8, -6, 6, 0, 88, -30)), at(23.9, { ...juggle(0, 0) }),
+  at(12, { ...juggle(0, 0), pz: -4 }), at(14.5, { ...juggle(0, 0.2) }),
+  // (and the third)
+  at(16.5, { ...juggle(0, 0.4), twist: -22 }, rf(-7, -7, -12, 80, 30, 0)), at(19, { ...juggle(0, 0.7) }, rf(8, -6, 6, 0, 88, -30)), at(23.9, { ...juggle(0, 0) }),
 ], {
-  with: (t, s, q) => {
-    const f = t / FR, g = RINGS[0], u = (f - 24) / LAP;
-    if (f < 7.5) return {};
-    const own = (hand: V3, j: number): Blade => ({ at: hand, way: heading(j ? q.pAz : q.wAz, -80) });
-    const k = Math.min(1, (f - 7.5) / 7), e = k * k * (3 - 2 * k), out: Blade[] = [mixBlade(own(s.handL, 1), inRing(g, 0, u), e), mixBlade(own(s.handR, 0), inRing(g, 1, u), e)];
-    if (f >= 17) { const k3 = Math.min(1, (f - 17) / 6); out.push(mixBlade(own(s.handR, 0), inRing(g, 2, u), k3 * k3 * (3 - 2 * k3))); }
-    return { ...EMPTY, loose: out };
+  with: (t, s) => {
+    const f = t / FR, g = RINGS[0], u = (f - 24) / LAP, up: V3 = [0, 0, 1];
+    if (f < 3) return {};
+    if (f < 6) return { ...EMPTY, belt: 9 };
+    const k = Math.min(1, Math.max(0, (f - 8.4) / 6.4)), e = k * k * (3 - 2 * k), out: Blade[] = [mixBlade({ at: s.handL, way: up }, inRing(g, 0, u), e), mixBlade({ at: s.handR, way: up }, inRing(g, 1, u), e)];
+    if (f >= 16.4) { const k3 = Math.min(1, Math.max(0, (f - 17.5) / 5.5)); out.push(mixBlade({ at: s.handR, way: up }, inRing(g, 2, u), k3 * k3 * (3 - 2 * k3))); }
+    return { ...EMPTY, belt: f < 16.4 ? 7 : 6, loose: out };
   },
 });
 const lapKeys = (step: number, laps: number, from?: number): Key3[] => Array.from({ length: laps * LAP * 2 + 1 }, (_, i) => {
@@ -334,17 +345,16 @@ const lapKeys = (step: number, laps: number, from?: number): Key3[] => Array.fro
   for (const [f, v] of Object.entries(now)) out[f] = f.endsWith('In') ? (v as number) : was[f] + ((v as number) - was[f]) * e;
   return at(i / 2, out as P);
 });
-const big1 = move('big_1', LAP, lapKeys(0, 1), { loop: true, with: (t) => ({ ...EMPTY, loose: [0, 1, 2].map((i) => inRing(RINGS[0], i, t / FR / LAP)) }) });
-/** From one ring to the next: the old blades find their places in the wider ring, the new ones come up out of the cloak. */
-const grow = (step: number) => (t: number, s: Skeleton): Partial<Around> => {
+const big1 = move('big_1', LAP, lapKeys(0, 1), { loop: true, with: (t) => ({ ...EMPTY, belt: 6, loose: [0, 1, 2].map((i) => inRing(RINGS[0], i, t / FR / LAP)) }) });
+/** From one ring to the next: the old blades find their places in the wider ring, the new ones come up out of the belt. */
+const grow = (step: number) => (t: number): Partial<Around> => {
   const u = t / FR / LAP, a = RINGS[step - 1], b = RINGS[step], k = Math.min(1, u / 0.6), e = k * k * (3 - 2 * k), ratio = b.n / a.n;
-  return { ...EMPTY, loose: Array.from({ length: b.n }, (_, i) => {
+  return { ...EMPTY, belt: 9 - b.n, loose: Array.from({ length: b.n }, (_, i) => {
     const to = inRing(b, i, u);
     if (e >= 1) return to;
     const j = i / ratio, old = Math.abs(j - Math.round(j)) < 0.01 || (step === 2 && i % 3 !== 1);
     if (old) return mixBlade(inRing(a, step === 2 ? Math.floor(i / 3) * 2 + (i % 3 ? 1 : 0) : Math.round(j), u), to, e);
-    const h = i % 2 ? s.shoulderR : s.shoulderL;
-    return mixBlade({ at: [h[0] - 3, h[1] * 1.4, h[2] - 14], way: [0, 0, 1] }, to, e);
+    return mixBlade(HIP(i % 2 ? -1 : 1), to, e);
   }) };
 };
 const big2 = move('big_2', 2 * LAP, lapKeys(1, 2, 0), { with: grow(1), air: lift(0.35), after: { move: big1, t: 0 } });
@@ -366,8 +376,8 @@ function goMove(step: number): AsMove {
     with: (t) => {
       const f = t / FR;
       // (from the fifth picture on they are the game's own)
-      if (f >= 5) return EMPTY;
-      return { ...EMPTY, loose: Array.from({ length: g.n }, (_, i) => {
+      if (f >= 5) return { ...EMPTY, belt: 9 - g.n };
+      return { ...EMPTY, belt: 9 - g.n, loose: Array.from({ length: g.n }, (_, i) => {
         const now = inRing(g, i, f / LAP * 2), a = (g.n > 1 ? (i / (g.n - 1) - 0.5) : 0) * -76 * D, gone = Math.max(0, f - 3.4) * 24;
         const to: Blade = { at: [16 + Math.cos(a) * (14 + gone), Math.sin(a) * (20 + gone), 38], way: [Math.cos(a), Math.sin(a), 0] };
         const k = Math.min(1, Math.max(0, (f - 1.5) / 2.3));
@@ -377,7 +387,7 @@ function goMove(step: number): AsMove {
   });
 }
 const [go1, go2, go3] = [0, 1, 2].map(goMove);
-/** ONE SNAP OF THE FINGERS; they come home: two into his hands, the rest into the cloak, which he throws open for them. */
+/** ONE SNAP OF THE FINGERS; they come home, every one into the belt. */
 const bigEnd = move('big_end', 24, [
   at(0, { ...L(29, 0, 0, 0, -4, 4), ...R(-12, 1, 0, 50, -10, -6), px: 16.5, pz: -13, yaw: -56, twist: -38, pitch: 14, bend: 12, side: -10, faceTilt: 14, faceUp: 4 }, rf(-6, -20, 6, -116, 10, 0), lf(7, 12, -9, 50, -20, 0)),
   at(4, { ...L(16, -0.6, 2, 0, 4, 6), ...R(-8, 1, 0, 20, -34, -22), px: 3, pz: -4, yaw: -20, twist: -12, pitch: 0, bend: 0, faceTilt: 26, faceUp: 0 }, rf(8, -11, 8, -10, 60, 0), lf(4, 8, -14, 60, -40, 0)),
@@ -385,11 +395,12 @@ const bigEnd = move('big_end', 24, [
   // (the snap)
   at(7, { ...L(8, -1, 0, 0, 4, 6), ...R(-7, 1.1, 0, 0, -40, -26), px: 0, pz: -2.4, yaw: -16, twist: -8, pitch: -1, bend: 2, faceTilt: 26, faceUp: 0 }, rf(10, -11, 7, -10, 40, 0), lf(4, 8, -14, 60, -40, 0)),
   at(11, { ...L(8, -1, 0, 0, 4, 6), ...R(-8, 1.1, 0, 0, -40, -26), px: 0, pz: -3, yaw: -12, twist: -6, pitch: 0, bend: 2, faceTilt: 26, faceUp: 0 }, rf(9, -11, 5, -10, 40, 0), lf(8, 10, -4, 30, 0, 0)),
-  // (THEY COME HOME: he gives way under them, arms and cloak wide)
+  // (THEY COME HOME, into the belt: he gives way under them, arms and cloak wide)
   at(14, { ...L(12, -0.6, 0, -16, 6, 8), ...R(-14, 0.8, 0, 0, -46, -30), px: -8, pz: -8, yaw: -8, twist: -2, pitch: -14, bend: -16, faceTilt: 8, faceUp: 8 }, rf(1, -15, 6, -60, -64, 0), lf(1, 15, 6, 60, -64, 0)),
-  at(17, { ...L(10, -1, 0, 0, 5, 6), ...R(-11, 1, 0, 0, -46, -30), px: -4, pz: -6, yaw: -12, twist: -4, pitch: -2, bend: 6, faceTilt: 12 }, rf(5, -9, -4, -40, -78, 0), lf(5, 9, -4, 40, -78, 0)),
+  // (and his own two out of the breast again)
+  at(17, { ...L(10, -1, 0, 0, 5, 6), ...R(-11, 1, 0, 0, -46, -30), px: -4, pz: -6, yaw: -12, twist: -4, pitch: 2, bend: 10, faceTilt: 12 }, rf(6, 5, -5, 10, -86, 0), lf(6, -4, -7, -10, -86, 0)),
   at(21, {}), at(23, {}),
-], { hit: 7, home: true, after: { move: go3, t: 15 * FR }, air: (t) => (t > 12.5 * FR && t < 15 * FR ? [-340, 0, 160] : [0, 0, 0]), with: (t) => (t < 13.5 * FR ? { empty: [true, true], open: [true, t < 6.5 * FR ? false : true] } : {}) });
+], { hit: 7, home: true, after: { move: go3, t: 15 * FR }, air: (t) => (t > 12.5 * FR && t < 15 * FR ? [-340, 0, 160] : [0, 0, 0]), with: (t) => (t < 17.2 * FR ? { ...EMPTY, open: [true, t < 6.5 * FR ? false : true] as const, belt: t < 13.5 * FR ? 0 : 9 } : {}) });
 
 // ---------------------------------------------------------------------------------------------
 // STRUCK: it goes through him like a reed: hips first, the head last; and he is straight again.
