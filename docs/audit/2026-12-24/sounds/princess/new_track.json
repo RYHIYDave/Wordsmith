@@ -1,0 +1,4264 @@
+[
+{
+"t": 0.17,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 0.43,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 0.7,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 0.97,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 2.03,
+"who": "the first neck goes up",
+"was": "pswan_neck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 4.2,
+"who": "the largest heap opens",
+"was": "pswan_open",
+"now": [
+"pswan_open_1 +0.0 dB"
+]
+},
+{
+"t": 6.17,
+"who": "all eleven hiss at once",
+"was": "pswan_all",
+"now": [
+"pswan_all_1 +0.0 dB"
+]
+},
+{
+"t": 7.0,
+"who": "up they go",
+"was": "pswan_allup",
+"now": [
+"pswan_allup_1 +0.0 dB"
+]
+},
+{
+"t": 9.07,
+"who": "a wing strikes him",
+"was": "pswan_wing",
+"now": [
+"pswan_wing_1 +0.0 dB"
+]
+},
+{
+"t": 9.6,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 9.6,
+"who": "the hero",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 9.6,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 10.0,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 10.0,
+"who": "a wing strikes him",
+"was": "pswan_wing",
+"now": [
+"pswan_wing_2 +0.0 dB"
+]
+},
+{
+"t": 10.17,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 10.17,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 10.37,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 10.63,
+"who": "a bird called to be her spear hisses",
+"was": "pswan_hiss",
+"now": [
+"pswan_hiss_1 +0.0 dB"
+]
+},
+{
+"t": 10.73,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 10.73,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 10.97,
+"who": "the spear flies",
+"was": "pswan_dart",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 11.0,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.07,
+"who": "a wing strikes him",
+"was": "pswan_wing",
+"now": [
+"pswan_wing_1 +0.0 dB"
+]
+},
+{
+"t": 11.27,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.5,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 11.5,
+"who": "a wing strikes him",
+"was": "pswan_wing",
+"now": [
+"pswan_wing_2 +0.0 dB"
+]
+},
+{
+"t": 11.67,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 11.67,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 12.23,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 12.23,
+"who": "the hero",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 12.23,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 12.77,
+"who": "her ring rears up round her",
+"was": "pswan_rear",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 12.8,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 12.8,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 13.0,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 13.13,
+"who": "a wing strikes him",
+"was": "pswan_wing",
+"now": [
+"pswan_wing_1 +0.0 dB"
+]
+},
+{
+"t": 13.27,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 13.8,
+"who": "her ring bursts",
+"was": "pswan_burst",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 13.83,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 14.03,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 14.03,
+"who": "a wing strikes him",
+"was": "pswan_wing",
+"now": [
+"pswan_wing_2 +0.0 dB"
+]
+},
+{
+"t": 14.1,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 14.37,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 14.63,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 14.87,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 14.87,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 14.87,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 14.87,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 15.13,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 15.13,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 15.13,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 15.33,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 15.6,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 16.0,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 16.0,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 16.13,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 16.13,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 16.13,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 16.4,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 16.4,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 16.4,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 16.4,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 16.67,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 16.93,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 16.97,
+"who": "a bird called to be her spear hisses",
+"was": "pswan_hiss",
+"now": [
+"pswan_hiss_1 +0.0 dB"
+]
+},
+{
+"t": 17.27,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 17.27,
+"who": "a bird goes down",
+"was": "pswan_down",
+"now": [
+"pswan_down_1 +0.0 dB"
+]
+},
+{
+"t": 17.27,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 17.27,
+"who": "the spear flies",
+"was": "pswan_dart",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 17.57,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 17.87,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 18.07,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 18.07,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 18.07,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 18.07,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 18.3,
+"who": "a bird called to be her spear hisses",
+"was": "pswan_hiss",
+"now": [
+"pswan_hiss_1 +0.0 dB"
+]
+},
+{
+"t": 18.6,
+"who": "the spear flies",
+"was": "pswan_dart",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 18.7,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 18.7,
+"who": "a bird goes down",
+"was": "pswan_down",
+"now": [
+"pswan_down_2 +0.0 dB"
+]
+},
+{
+"t": 18.7,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 18.8,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 18.8,
+"who": "a wing strikes him",
+"was": "pswan_wing",
+"now": [
+"pswan_wing_1 +0.0 dB"
+]
+},
+{
+"t": 18.9,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 19.17,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 19.17,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 19.17,
+"who": "a bird goes down",
+"was": "pswan_down",
+"now": [
+"pswan_down_1 +0.0 dB"
+]
+},
+{
+"t": 19.17,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 19.43,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 19.43,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 19.43,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 19.67,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.2,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 20.2,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 20.2,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 20.4,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.6,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 20.6,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 20.6,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 20.87,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 20.87,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 20.87,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 21.13,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 21.13,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 21.13,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 21.13,
+"who": "the flock runs and takes off",
+"was": "pswan_off",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 21.37,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 21.37,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 21.37,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 21.63,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 21.63,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 21.63,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 21.9,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 21.9,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 21.9,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 21.9,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 22.13,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 22.13,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 22.13,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 22.4,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 22.4,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 22.4,
+"who": "the hero",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 22.4,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 22.67,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 22.67,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 22.67,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 22.9,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 22.9,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 22.9,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 23.17,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 23.17,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 23.17,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 23.73,
+"who": "the wind over the grass, before the arrowhead",
+"was": "pswan_wind",
+"now": [
+"pswan_wind_1 +0.0 dB"
+]
+},
+{
+"t": 23.77,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 23.77,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 23.77,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 24.27,
+"who": "the arrowhead goes through",
+"was": "pswan_vee",
+"now": [
+"pswan_vee_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 24.33,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 24.33,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 24.9,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 24.9,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 25.27,
+"who": "a wing strikes him",
+"was": "pswan_wing",
+"now": [
+"pswan_wing_2 +0.0 dB"
+]
+},
+{
+"t": 25.47,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 25.47,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 25.47,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 25.7,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 25.7,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 25.7,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 25.97,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 25.97,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 25.97,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 26.23,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 26.23,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 26.23,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 26.47,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 26.47,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 26.47,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 26.67,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 26.93,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 27.2,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 27.4,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 27.4,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 27.4,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 27.53,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 27.53,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 27.53,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 27.8,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 27.8,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 27.8,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 28.07,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 28.07,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 28.07,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 28.37,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 28.63,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 28.97,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 28.97,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 28.97,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 29.1,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 29.1,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 29.1,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 29.37,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 29.37,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 29.37,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 29.63,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 29.63,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 29.63,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 29.87,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 29.87,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 29.87,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 30.3,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 30.3,
+"who": "the hero",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 30.3,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 30.87,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 30.87,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 31.43,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 31.43,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 32.0,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 32.0,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 32.2,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 32.33,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_1 +0.0 dB"
+]
+},
+{
+"t": 32.47,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 32.73,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.0,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.27,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.4,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_2 +0.0 dB"
+]
+},
+{
+"t": 33.53,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.8,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.1,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 34.1,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 34.43,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.47,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_3 +0.0 dB"
+]
+},
+{
+"t": 34.7,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.97,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 35.23,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 35.5,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 35.53,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_1 +0.0 dB"
+]
+},
+{
+"t": 35.77,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 36.2,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 36.2,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 36.4,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 36.6,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_2 +0.0 dB"
+]
+},
+{
+"t": 36.67,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 36.93,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.27,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 37.27,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 37.57,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.67,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_3 +0.0 dB"
+]
+},
+{
+"t": 37.83,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 38.1,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 38.37,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 38.63,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 38.73,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_1 +0.0 dB"
+]
+},
+{
+"t": 38.9,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 39.17,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 39.3,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 39.57,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 39.8,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_2 +0.0 dB"
+]
+},
+{
+"t": 39.83,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 40.1,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 40.37,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 40.37,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 40.37,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 40.73,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 40.87,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 40.87,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_3 +0.0 dB"
+]
+},
+{
+"t": 41.17,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 41.17,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 41.4,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.67,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.93,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_1 +0.0 dB"
+]
+},
+{
+"t": 42.0,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 42.33,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 42.33,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 42.33,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 42.63,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 42.9,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 43.0,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_2 +0.0 dB"
+]
+},
+{
+"t": 43.07,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 43.37,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 43.37,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 43.7,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 43.97,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.07,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_3 +0.0 dB"
+]
+},
+{
+"t": 44.13,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.47,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 44.47,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 44.47,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 44.77,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.03,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.13,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_1 +0.0 dB"
+]
+},
+{
+"t": 45.2,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.57,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 45.57,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 45.83,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.1,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.2,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_2 +0.0 dB"
+]
+},
+{
+"t": 46.37,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.6,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 46.6,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 46.6,
+"who": "the hero",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 46.6,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 47.0,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.27,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_3 +0.0 dB"
+]
+},
+{
+"t": 47.33,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.7,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 47.7,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 48.27,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 48.27,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 48.27,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 48.83,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 48.83,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 49.03,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 49.03,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 49.03,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 49.3,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 49.3,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 49.3,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 49.47,
+"who": "a bird called to be her spear hisses",
+"was": "pswan_hiss",
+"now": [
+"pswan_hiss_1 +0.0 dB"
+]
+},
+{
+"t": 49.57,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 49.57,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 49.57,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 49.8,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 49.8,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 49.8,
+"who": "the hero",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 49.8,
+"who": "a bird goes down",
+"was": "pswan_down",
+"now": [
+"pswan_down_2 +0.0 dB"
+]
+},
+{
+"t": 49.8,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 49.8,
+"who": "the spear flies",
+"was": "pswan_dart",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 49.83,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.93,
+"who": "a wing strikes him",
+"was": "pswan_wing",
+"now": [
+"pswan_wing_1 +0.0 dB"
+]
+},
+{
+"t": 50.1,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.3,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 50.3,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 50.3,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 50.3,
+"who": "a bird goes down",
+"was": "pswan_down",
+"now": [
+"pswan_down_1 +0.0 dB"
+]
+},
+{
+"t": 50.73,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 50.73,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 50.73,
+"who": "a bird goes down",
+"was": "pswan_down",
+"now": [
+"pswan_down_2 +0.0 dB"
+]
+},
+{
+"t": 50.73,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 50.93,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.23,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.6,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 51.6,
+"who": "a bird goes down",
+"was": "pswan_down",
+"now": [
+"pswan_down_1 +0.0 dB"
+]
+},
+{
+"t": 51.6,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 51.73,
+"who": "they lift her",
+"was": "pswan_lift",
+"now": [
+"pswan_lift_1 +0.0 dB"
+]
+},
+{
+"t": 51.87,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.97,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 51.97,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 51.97,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 51.97,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 52.23,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 52.23,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 52.23,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 52.5,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 52.5,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 52.5,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 52.73,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 52.73,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 52.73,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 52.87,
+"who": "she swings low",
+"was": "pswan_swing",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 53.0,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 53.0,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 53.0,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 53.4,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 53.47,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 53.6,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 53.6,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 53.6,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 54.17,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 54.17,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 54.3,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 54.3,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 54.3,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 54.6,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.0,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 55.0,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 55.13,
+"who": "she swings low",
+"was": "pswan_swing",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 55.2,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 55.2,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 55.2,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 55.2,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 55.2,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.27,
+"who": "she comes down hard",
+"was": "pswan_fall",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 55.47,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 55.47,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 55.47,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 55.73,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 55.73,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 55.73,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 55.97,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 55.97,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 55.97,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 56.23,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 56.23,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 56.23,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 56.5,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 56.5,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 56.5,
+"who": "a bird goes down",
+"was": "pswan_down",
+"now": [
+"pswan_down_2 +0.0 dB"
+]
+},
+{
+"t": 56.5,
+"who": "the hero",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 56.5,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 56.73,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 56.73,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 56.73,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 57.0,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 57.0,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 57.0,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 57.0,
+"who": "a bird goes down",
+"was": "pswan_down",
+"now": [
+"pswan_down_1 +0.0 dB"
+]
+},
+{
+"t": 57.0,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 57.27,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 57.27,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 57.27,
+"who": "the hero",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 57.27,
+"who": "a bird goes down",
+"was": "pswan_down",
+"now": [
+"pswan_down_2 +0.0 dB"
+]
+},
+{
+"t": 57.27,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 57.5,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 57.5,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 57.5,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 57.77,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 57.77,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 57.77,
+"who": "the hero",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 57.77,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 58.37,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 58.37,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 58.93,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 58.93,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 58.93,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 59.13,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 59.27,
+"who": "the lamps go out",
+"was": "pswan_hush",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 59.4,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 59.6,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 59.6,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 60.17,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 60.17,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 60.3,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 60.3,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 60.3,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 60.6,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 60.87,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 61.13,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 61.4,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 61.57,
+"who": "all their heads turn",
+"was": "pswan_heads",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 61.67,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 61.93,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 62.2,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 62.27,
+"who": "she bursts up",
+"was": "pswan_rise",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 62.47,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 62.73,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 62.73,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 62.73,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 62.73,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 63.0,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 63.0,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 63.0,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 63.27,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 63.27,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 63.27,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 63.5,
+"who": "the hero",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 63.5,
+"who": "the hero",
+"was": "power",
+"now": []
+},
+{
+"t": 63.5,
+"who": "the hero",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 63.67,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 63.97,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 64.23,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 64.43,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 64.43,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 65.0,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 65.0,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 65.57,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 65.57,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 66.13,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 66.13,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 66.7,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 66.7,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 66.87,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_1 +0.0 dB"
+]
+},
+{
+"t": 66.9,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.17,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.43,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.7,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.93,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_2 +0.0 dB"
+]
+},
+{
+"t": 67.97,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 68.23,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 68.5,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 68.5,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 68.87,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 69.0,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_3 +0.0 dB"
+]
+},
+{
+"t": 69.13,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 69.4,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 69.6,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 69.6,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 70.03,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 70.07,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_1 +0.0 dB"
+]
+},
+{
+"t": 70.3,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 70.57,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 70.83,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.1,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.13,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_2 +0.0 dB"
+]
+},
+{
+"t": 71.37,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.77,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 71.77,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 72.0,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 72.2,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_3 +0.0 dB"
+]
+},
+{
+"t": 72.27,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 72.53,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 72.9,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 72.9,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 73.17,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 73.27,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_1 +0.0 dB"
+]
+},
+{
+"t": 73.43,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 73.7,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 74.0,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 74.0,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 74.33,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 74.33,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_2 +0.0 dB"
+]
+},
+{
+"t": 74.6,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 74.87,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 75.13,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 75.4,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_3 +0.0 dB"
+]
+},
+{
+"t": 75.43,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 75.77,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 75.77,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 75.77,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 76.07,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 76.33,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 76.47,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_1 +0.0 dB"
+]
+},
+{
+"t": 76.53,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 76.87,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 76.87,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 77.17,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 77.43,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 77.53,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_2 +0.0 dB"
+]
+},
+{
+"t": 77.6,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 77.9,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 77.9,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 77.9,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 78.23,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 78.5,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 78.6,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_3 +0.0 dB"
+]
+},
+{
+"t": 78.67,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 79.0,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 79.0,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 79.3,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 79.57,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 79.67,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_1 +0.0 dB"
+]
+},
+{
+"t": 79.73,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 80.1,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 80.1,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 80.1,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 80.37,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 80.63,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 80.73,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_2 +0.0 dB"
+]
+},
+{
+"t": 80.9,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 81.13,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 81.13,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 81.53,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 81.8,
+"who": "the ghost horse's hooves come down",
+"was": "slam",
+"now": [
+"pswan_hoof_3 +0.0 dB"
+]
+},
+{
+"t": 81.87,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 82.23,
+"who": "the hero",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 82.23,
+"who": "she is struck: feathers",
+"was": "pswan_struck",
+"now": [
+"(the same, low-pass 3500 Hz) -1.0 dB"
+]
+},
+{
+"t": 82.23,
+"who": "the hero",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 82.5,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 82.77,
+"who": "the hero",
+"was": "step_earth",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 83.4,
+"who": "her end",
+"was": "pswan_mourn",
+"now": [
+"pswan_mourn_1 +0.0 dB"
+]
+},
+{
+"t": 83.4,
+"who": "the loot",
+"was": "rare",
+"now": [
+"(the same, low-pass 3500 Hz) -2.0 dB"
+]
+},
+{
+"t": 89.9,
+"who": "the hero",
+"was": "warrior_24",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 90.17,
+"who": "the hero",
+"was": "pickup",
+"now": [
+"(the same) +0.0 dB"
+]
+}
+]
