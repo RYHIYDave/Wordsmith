@@ -8,6 +8,7 @@
 ##   LAMPS in the cult's boats and baskets; midges over the water where the light is; rings where something rose.
 extends "res://scripts/solid_place.gd"
 
+const Things := preload("res://scripts/things_anew.gd")
 const HERE := "res://assets/fen_anew/"
 const LOOKS := "res://assets/looks/"
 const Packed := preload("res://scripts/packed.gd")
@@ -97,6 +98,8 @@ func look_data() -> Dictionary:
 ## The traps' own pictures, cut out of today's sheet, and it let go again.
 func small_pics() -> Array:
 	var T: Dictionary = _today.get("traps", {})
+	if Things.THINGS_ANEW:
+		return Things.small_pics(10, T)
 	var keys: Array = T.get("holes", []) + T.get("spikes", []) + T.get("plate", [])
 	var pics: Dictionary = JSON.parse_string(Packed.text(LOOKS + laying + "_pics.json"))
 	var out := {}

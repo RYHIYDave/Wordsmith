@@ -7,6 +7,7 @@
 ##   THE THRONE'S OWN WALL, higher than all the rest, is not drawn while the hero is in the room behind it.
 extends "res://scripts/solid_place.gd"
 
+const Things := preload("res://scripts/things_anew.gd")
 const PlacesAnew := preload("res://scripts/places_anew.gd")
 const Packed := preload("res://scripts/packed.gd")
 const HERE := "res://assets/keep_anew/"
@@ -61,6 +62,8 @@ func look_data() -> Dictionary:
 ## The traps' own pictures, cut out of today's sheet, and it let go again.
 func small_pics() -> Array:
 	var T: Dictionary = _today.get("traps", {})
+	if Things.THINGS_ANEW:
+		return Things.small_pics(19, T)
 	var keys: Array = T.get("holes", []) + T.get("spikes", []) + T.get("plate", [])
 	var pics: Dictionary = JSON.parse_string(Packed.text(LOOKS + laying + "_pics.json"))
 	var out := {}

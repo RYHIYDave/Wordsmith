@@ -33,6 +33,9 @@ static var _kept := {}
 ## The switch, as the run's own flags say (main.gd, once, after every other switch is read): on, all that goes with it goes on.
 static func turn_on(main) -> void:
 	Places.read(main)
+	# (the last old things on their floors go with any place painted anew: things_anew.gd)
+	var things: String = main._arg("thingsanew")
+	load("res://scripts/things_anew.gd").THINGS_ANEW = things == "1" or (things != "0" and not Places.ON.is_empty())
 	PRISON_ANEW = Places.ON.any(func(n): return n >= 1 and n <= 5)
 	if not PRISON_ANEW:
 		return

@@ -28,6 +28,7 @@ const Ink := preload("res://scripts/ink.gd")
 
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
+const Things := preload("res://scripts/things_anew.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 
 ## THE SWITCH: off until his yes to the pictures. It comes on with floor 2's own (main.gd LONGER 2, `--longer=2`): the floor laid
@@ -88,6 +89,7 @@ var turnkey_art: BakedFigure
 var fly_tex: Texture2D
 var lie_tex: Texture2D
 var ankle_tex: Texture2D
+var irons_show := float(IRONS_SHOW)
 var fx := {}
 var o := Vector2i.ZERO
 var floor_node: Node2D
@@ -158,6 +160,14 @@ func load_art() -> void:
 	lie_tex = _tex(DIR + "irons_lie.png")
 	ankle_tex = _tex(DIR + "irons_ankles.png")
 	fx = JSON.parse_string(FileAccess.get_file_as_string(DIR + "irons_fx.json"))
+	# (painted anew, behind THINGS_ANEW: twice as fine, and so shown at their own size)
+	if Things.THINGS_ANEW:
+		irons_art = Things.figure(BakedFigure, "irons8", lists)
+		fly_tex = _tex(Things.DIR + "irons_fly.png")
+		lie_tex = _tex(Things.DIR + "irons_lie.png")
+		ankle_tex = _tex(Things.DIR + "irons_ankles.png")
+		fx["canvas"] = {"w": 168, "h": 120, "ax": 84, "ay": 80}
+		irons_show = 1.0
 
 
 static func _tex(path: String) -> Texture2D:
@@ -1251,8 +1261,8 @@ func _draw_air() -> void:
 		var C: Dictionary = fx["canvas"]
 		var cw := float(C["w"])
 		var ch := float(C["h"])
-		var anchor := Vector2(float(C["ax"]), float(C["ay"])) * IRONS_SHOW
-		var size := Vector2(cw, ch) * IRONS_SHOW
+		var anchor := Vector2(float(C["ax"]), float(C["ay"])) * irons_show
+		var size := Vector2(cw, ch) * irons_show
 		match irons["state"]:
 			"fly":
 				var f := int(float(irons["t"]) * float(fx["spin_turns"]) * float(fx["spin_frames"])) % int(fx["spin_frames"])

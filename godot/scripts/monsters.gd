@@ -9,6 +9,8 @@
 ## to the hero (`shoot`, `throw_spear`); and which of a blue pack has its name over it (`speaks`; render.ts drawBars).
 extends Node
 
+## (THE CELL ROW'S TWO PAINTED ANEW: things_anew.gd THINGS_ANEW, off)
+const Things := preload("res://scripts/things_anew.gd")
 const HeadsmanAnew := preload("res://scripts/headsman_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
@@ -392,7 +394,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 		if not _figures.has(figure) and Dunefolk.is_one(figure):
 			_figures[figure] = BakedFigure.new(Dunefolk.dir_of(figure), figure, Dunefolk.info(), false, true)
 		if not _figures.has(figure):
-			_figures[figure] = BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
+			var anew = Things.figure(BakedFigure, drawn, info)
+			_figures[figure] = anew if anew != null else BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
 			# (floor 4's boss as the giant it arrives as, behind its switch: amalgam.gd AMALGAM_GIANT)
 			if figure == "amalgam" and load("res://scripts/amalgam.gd").AMALGAM_GIANT:
 				_figures[figure] = load("res://scripts/amalgam_ink.gd").new()
