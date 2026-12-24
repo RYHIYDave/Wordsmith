@@ -3,8 +3,8 @@
 ## rules), who stand and have life without end; `--rounds=` of big moves each (3), whole ones. In shares of his attack damage a second: TWO WAYS <way> <scene> ...
 extends "res://scripts/check_heroes6.gd"
 
-const SCENES := {"one": [[1.6, 0.0]], "five": [[1.5, 0.0], [1.7, 0.9], [1.7, -0.9], [2.5, 0.4], [2.5, -0.5]],
-	"ten": [[1.5, 0.0], [1.7, 0.9], [1.7, -0.9], [2.5, 0.4], [2.5, -0.5], [2.4, 1.4], [2.4, -1.4], [3.3, 0.0], [3.3, 0.9], [3.3, -0.9]], "boss": [[2.0, 0.0]]}
+const SCENES := {"one": [[1.6, 0.0]], "five": [[1.5, 0.0], [1.7, 0.9], [1.7, -0.9], [2.2, 0.45], [2.2, -0.45]],
+	"ten": [[1.5, 0.0], [1.7, 0.9], [1.7, -0.9], [2.2, 0.45], [2.2, -0.45], [2.6, 1.7], [2.6, -1.7], [3.3, 0.0], [3.3, 0.9], [3.3, -0.9]], "boss": [[2.0, 0.0]]}
 
 
 func run(main, hero, d: String) -> void:
@@ -29,6 +29,8 @@ func run(main, hero, d: String) -> void:
 			for q in SCENES[s]:
 				var m = _foe(Vector2(q[0], q[1]))
 				them.append(m)
+				# (one size, whatever kind the floor lends: how many a cut meets hangs on it)
+				m.r = 0.4
 				m.world = home + Vector2(q[0], q[1])
 				stood.append(m.world)
 				if s == "boss":
