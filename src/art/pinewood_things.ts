@@ -312,8 +312,8 @@ function wood(L: Layout, T: P.Thing9List): { herd: Put[][]; herdAt: number[]; ca
     taken.push([x, y, 0.75]);
   }
   // the trees that shut a tile of the open ground: whatever has room there
-  const plant = (x: number, y: number, s: number, rim: boolean): void => {
-    const g = death(x, y), f = far(x, y), up = allowed(x, y, 1.0), dim = mn(1.1, mx(0, f - 2.2) * 0.22), hall = hy(x - HALL[0], y - HALL[1]), r = h2(s, 62), night = P.nightAt(x, y);
+  const plant = (x: number, y: number, s: number, rim: boolean, sort = -1): void => {
+    const g = death(x, y), f = far(x, y), up = allowed(x, y, 1.0), dim = mn(1.1, mx(0, f - 2.2) * 0.22), hall = hy(x - HALL[0], y - HALL[1]), r = sort < 0 ? h2(s, 62) : [0.1, 0.6, 0.5, 0.7, 0.2, 0.85, 0.65][sort], night = P.nightAt(x, y);
     if (hall < 17 && g > 0.6 && f < 3.4 && up > 3.4) { clawed(x, y, 3.4 + 1.2 * h2(s, 63), HALL[0], HALL[1], s, false); return; }
     if (up > 3.1) {
       // (the first row: old pines, their trunks bare, so that one sees in between them; then the full ones)
@@ -332,7 +332,9 @@ function wood(L: Layout, T: P.Thing9List): { herd: Put[][]; herdAt: number[]; ca
   for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) {
     const c = j * L.w + i, x = i + 0.5, y = j + 0.5;
     if (L.tiles[c] !== 1 || st[c] || !A.kindAt(i, j) || hy(x - first[0], y - first[1]) < 2.6 || T.some((t) => t[3] && ab(t[1] - x) < 1.1 && ab(t[2] - y) < 1.1) || (L as any).props.some((p: any) => p.tx === i && p.ty === j) || wet(x, y, 0.5) || P.onBridge(i, j) || !clear(x, y, 0.1)) continue;
-    plant(x, y, i * 131 + j * 17, true); done.push([x, y]);
+    // (never two alike beside one another, nor in a line: beside a lane they would stand like a wall of stones)
+    const q = i * 131 + j * 17, a = x + (h2(q, 81) - 0.5) * 0.5, b = y + (h2(q, 82) - 0.5) * 0.5;
+    plant(a, b, q, true, (((i * 2 + j) % 7) + 7) % 7); done.push([a, b]);
   }
   for (let q = 0; q * 1.32 < H; q++) for (let p = 0; p * 1.32 < W; p++) {
     const s = p * 71 + q * 1013, x = (p + 0.5 * (q & 1) + 0.18 + 0.64 * h2(s, 1)) * 1.32, y = (q + 0.18 + 0.64 * h2(s, 2)) * 1.32, f = far(x, y);

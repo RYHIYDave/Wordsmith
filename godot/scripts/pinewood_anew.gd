@@ -414,7 +414,7 @@ func _draw_air() -> void:
 	if at.distance_squared_to(_mid()) > 1440000.0:
 		return
 	# (his one moonbeam: blades of light side by side, out of the sky where the moon is; where it lands, a pale pool)
-	var up := -Vector2((WAYS[1].x - WAYS[1].y) * 32.0, (WAYS[1].x + WAYS[1].y) * 16.0 + ZPX) * 12.0
+	var up := -Vector2((WAYS[1].x - WAYS[1].y) * 32.0, (WAYS[1].x + WAYS[1].y) * 16.0 + ZPX) * 7.0
 	var breath := 0.9 + 0.1 * sin(_t * 0.6)
 	for y in range(-30, 31, 2):
 		var half := roundf(sqrt(1.0 - pow(y / 31.0, 2.0)) * 31.0 + 2.0 * sin(y * 0.9)) * 2.0
@@ -423,11 +423,11 @@ func _draw_air() -> void:
 		for i in 6:
 			var u := i / 6.0
 			var v := (i + 1) / 6.0
-			var a: float = float(b[2]) * (1.0 - u * 0.8) * breath
+			var a: float = float(b[2]) * (1.0 - u) * breath
 			_air.draw_colored_polygon(PackedVector2Array([at + up * u + Vector2(b[0], 0) * (1.0 - 0.25 * u), at + up * u + Vector2(b[1], 0) * (1.0 - 0.25 * u), at + up * v + Vector2(b[1], 0) * (1.0 - 0.25 * v), at + up * v + Vector2(b[0], 0) * (1.0 - 0.25 * v)]), Color(0.70, 0.82, 1.0, a))
 	for i in 16:
 		var u := fposmod(_t * 0.03 * (0.6 + _rand(i, 1)) + _rand(i, 2), 1.0)
-		var p := at + up * (0.02 + 0.34 * u) + Vector2((_rand(i, 3) - 0.5) * 100.0 + 6.0 * sin(_t + i), 0)
+		var p := at + up * (0.02 + 0.58 * u) + Vector2((_rand(i, 3) - 0.5) * 100.0 + 6.0 * sin(_t + i), 0)
 		_air.draw_rect(Rect2(p.round(), Vector2(2, 2)), Color(0.9, 0.96, 1.0, 0.7 * sin(u * PI)))
 
 
