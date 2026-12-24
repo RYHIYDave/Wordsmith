@@ -226,7 +226,7 @@ func _ready() -> void:
 	for p in JSON.parse_string(FileAccess.get_file_as_string(DIR + "/pics.json")):
 		_pics[p["name"]] = {"rect": Rect2(p["x"], p["y"], p["w"], p["h"]), "anchor": Vector2(p["ax"], p["ay"]), "tex": _sheet}
 	# (the castle hall's own pictures of the ring, where its look has them: in its sheet under the same names)
-	if looked and FileAccess.file_exists("res://assets/looks/town_pics.json"):
+	if looked and anew == null and FileAccess.file_exists("res://assets/looks/town_pics.json"):
 		var ls: Texture2D = load("res://assets/looks/town.png")
 		var lp: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/looks/town_pics.json"))
 		for k in lp:
@@ -234,8 +234,10 @@ func _ready() -> void:
 				var a: Array = lp[k]
 				_pics[k] = {"rect": Rect2(a[0], a[1], a[2], a[3]), "anchor": Vector2(a[4], a[5]), "tex": ls}
 	_folk_data = JSON.parse_string(FileAccess.get_file_as_string(FOLK_DIR + "/townsfolk.json"))
-	for s in _folk_data["sheets"]:
-		_folk_sheets.append(load(FOLK_DIR + "/" + s))
+	# (the four painted anew have pictures of their own: town_folk.gd)
+	if anew == null or not TownFolk.made(anew.HERE):
+		for s in _folk_data["sheets"]:
+			_folk_sheets.append(load(FOLK_DIR + "/" + s))
 	for l in _folk_data["lists"]:
 		_folk_lists[l["name"]] = l["at"]
 	_ring = data["ring"] if data.get("ring") != null else {"power": {"done": 0.0, "flare": 0.0}, "stones": []}
@@ -302,6 +304,8 @@ func _ready() -> void:
 		cage.state = "after" if cage_up else "before"
 		cage.anew = anew
 		add_child(cage)
+	elif anew != null:
+		anew.show_cage(1.0, 0.0, 1.0)
 	_sounds()
 	_lay_gate()
 	_block_stairs()

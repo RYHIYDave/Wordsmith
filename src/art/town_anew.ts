@@ -9,7 +9,7 @@ import type { Layout, Opening, RGB, Skin, Stuff } from './solid/world';
 import { box, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
 import { gate } from './solid/openings';
-import { CANVAS, EMBER, FIRES, FLAG, IRON, KERB as UP, LEAF, PURPLE, SLEEPERS, SNOW, STONE, TEAL, WOOD, bedroll, cage, caravan, fallen, flame, gateBar, gateLeaves, hatch, horse, hotIron, setSmith, take, thing, washing } from './town_things';
+import { CANVAS, EMBER, FIRES, FLAG, HIDDEN, IRON, KERB as UP, LEAF, PURPLE, SLEEPERS, SNOW, STONE, TEAL, WOOD, bedroll, cage, caravan, fallen, flame, gateBar, gateLeaves, hatch, horse, hotIron, setSmith, take, thing, washing } from './town_things';
 import type { Rest, Step } from './town_things';
 
 const { S } = A;
@@ -217,7 +217,7 @@ export function layTown(layout: Layout, step = 0): Laid {
   // (what moves throws its shadow from here, once: the horse; the cage does not)
   for (const q of take(() => horse(5.42, 17.3, UP))) A.add({ ...q, ghost: true });
   A.seal();
-  return { movers, more: { rows: A.rowsNow(), lift: LIFT }, stair };
+  return { movers, more: { rows: A.rowsNow(), lift: LIFT, hidden: HIDDEN }, stair };
 }
 const box3 = (cx: number, cy: number, cz: number, rx: number, ry: number, rz: number): F3 => (x, y, z) => box(x, y, z, cx, cy, cz, rx, ry, rz);
 void oct;

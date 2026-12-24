@@ -43,17 +43,21 @@ export function flame(q0: (typeof FIRES)[number], n: number): void {
 }
 /** What burns: coals in a heap, some white. */
 const coals: F3 = (a, b) => light(EMBER, [2, 3, 5, 6, 4, 7][Math.floor(h2(Math.floor(a * 14), Math.floor(b * 14), 9) * 6)]);
+/** The pots nobody sees but through the tent as it lets him be seen behind it: they are of the floor's picture (a piece hidden by another is cut away). */
+export const HIDDEN: number[][] = [];
 function pot(X: number, Y: number, kind: number): void {
+  const lies = ab(X - 17.35) < 0.1 && ab(Y - 10.35) < 0.1;
+  if (lies && !HIDDEN.length) HIDDEN.push([X, Y]);
   const s = Math.round(X * 11 + Y * 5), h = 0.36;
-  at(X, Y)((a, b, z) => mn(mx(oct(a, b, 0.15 + z * 0.16), z - h), mx(oct(a, b, 0.235), ab(z - h) - 0.035)), WOOD, 0.26, h + 0.05, { v: (_a, _b, z) => (z > h - 0.04 ? 1.2 : 0.7) });
+  at(X, Y)((a, b, z) => mn(mx(oct(a, b, 0.15 + z * 0.16), z - h), mx(oct(a, b, 0.235), ab(z - h) - 0.035)), WOOD, 0.26, h + 0.05, { lies, v: (_a, _b, z) => (z > h - 0.04 ? 1.2 : 0.7) });
   if (kind === 0) {
     // (a bay tree: a stem, a head of leaves cut in flat pieces)
-    at(X, Y)((a, b, z) => mn(mx(oct(a, b, 0.03), z - 0.8), mx(oct(a, b, 0.3 - ab(z - 0.98) * 0.35), ab(z - 0.98) - 0.36) - 0.05 * h2(Math.floor(a * 9), Math.floor(b * 9), Math.floor(z * 9)) + 0.03) * 0.8, LEAF, 0.36, 1.4, { d: 0.01, z0: h });
+    at(X, Y)((a, b, z) => mn(mx(oct(a, b, 0.03), z - 0.8), mx(oct(a, b, 0.3 - ab(z - 0.98) * 0.35), ab(z - 0.98) - 0.36) - 0.05 * h2(Math.floor(a * 9), Math.floor(b * 9), Math.floor(z * 9)) + 0.03) * 0.8, LEAF, 0.36, 1.4, { lies, d: 0.01, z0: h });
   } else at(X, Y)((a, b, z) => {
     let q = 9;
     for (let i = 0; i < 9; i++) { const w = (i / 9) * 6.28 + h2(i, s), l = 0.2 + 0.16 * h2(i, s, 1), t = mn(1, mx(0, (a * Math.cos(w) + b * Math.sin(w)) / l)); q = mn(q, Math.hypot(a - Math.cos(w) * l * t, b - Math.sin(w) * l * t, z - h - 0.34 * Math.sin(t * 2.3) - 0.02) - 0.055 * (1.2 - t)); }
     return q * 0.8;
-  }, LEAF, 0.45, 0.85, { d: 0.01, z0: h, v: (a, b, z) => (kind === 2 && z > h + 0.2 && h2(Math.floor(a * 16), Math.floor(b * 16), Math.floor(z * 16)) > 0.8 ? ((S.m = CANVAS), 1) : 0) });
+  }, LEAF, 0.45, 0.85, { lies, d: 0.01, z0: h, v: (a, b, z) => (kind === 2 && z > h + 0.2 && h2(Math.floor(a * 16), Math.floor(b * 16), Math.floor(z * 16)) > 0.8 ? ((S.m = CANVAS), 1) : 0) });
 }
 function barrel(X: number, Y: number, k = 1, d = 0, z0 = 0): void {
   at(X, Y)((a, b, z) => mx(oct(a, b, (0.255 - ((z - z0) / k - 0.36) ** 2 * 0.36) * k), z - z0 - 0.72 * k, z0 - z) * 0.9, (_a, _b, z) => (ab(ab((z - z0) / k - 0.36) - 0.22) < 0.04 ? IRON : WOOD), 0.3 * k, z0 + 0.74 * k, { d, z0 });

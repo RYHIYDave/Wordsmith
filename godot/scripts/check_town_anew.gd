@@ -4,6 +4,7 @@
 ##                    rising, up; the stairs fallen in; the hatch, the cage coming up, landed; the waypoint asleep and awake; the morning
 ##   --part=lives     sixteen moments, a second apart, of what lives in it, cut out and laid side by side: lives.png
 ##   --part=folk      each of the four, ten pictures a row: his business; the hero comes, goes round him, goes; he has bought: folk_<who>.png
+##   --part=film      the film's walk (check_town_film.gd, tools/town_film.sh)
 ##   --part=cost      draw calls, picture memory, the time a frame takes, standing at five places
 extends RefCounted
 
@@ -20,6 +21,9 @@ func run(M, hero, dir: String) -> void:
 	M.loot.taught = true
 	M.loot.quest_given = true
 	M.loot.ring_lit = true
+	if M._arg("part") == "film":
+		await load("res://scripts/check_town_film.gd").new().film(M, hero, dir)
+		return
 	await M.go_to("town", "gate")
 	_tag = "new" if M.town.anew != null else "today"
 	await _put(Vector2(12.9, 11.8), 2.0)

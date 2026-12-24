@@ -88,7 +88,7 @@ func _ready() -> void:
 	_front = _sprite(stands, top, (d + FRONT) * Iso.HH)
 	var sp = JSON.parse_string(FileAccess.get_file_as_string(SHADOW_PICS)).get("soft shadow")
 	if sp != null:
-		_shadow.texture = load(SHADOW_SHEET)
+		_shadow.texture = load(SHADOW_SHEET) if anew == null else null
 		_shadow.region_rect = Rect2(sp[0], sp[1], sp[2], sp[3])
 		_shadow.offset = -Vector2(sp[4], sp[5])
 	_shadow.visible = false

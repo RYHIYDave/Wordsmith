@@ -184,6 +184,25 @@ func show_stairs(blocked: bool) -> void:
 	_show("fallen0", 1 if blocked else 0)
 
 
+## (for the checks) What is shown now of `what`: which of its pictures; -1 none.
+func shown(what: String) -> int:
+	var m: Dictionary = _movers[what + "0"]
+	var k: int = m["shown"]
+	return k if k >= 0 and k < m["steps"].size() and m["steps"][k].size() > 0 and m["steps"][k][0].visible else -1
+
+
+## (for the checks) Whether something of the place stands on this spot of the floor, seen there; or is painted there behind what hides it.
+func stands_on(at: Vector2) -> bool:
+	for h in head["more"].get("hidden", []):
+		if at.distance_to(Vector2(h[0], h[1])) < 0.1:
+			return true
+	var q := Iso.to_screen(at.x, at.y)
+	for s in _own:
+		if s.visible and absf(s.position.y - q.y) < 9.0 and Rect2(s.position + s.offset, s.region_rect.size).has_point(q + Vector2(0, -8)):
+			return true
+	return false
+
+
 ## The shaft in the corner: the hatch so far open; the cage's floor so many dots over the hall's (none: no cage), its gate so far open.
 func show_cage(hatch: float, lift, open: float) -> void:
 	_show("hatch0", clampi(roundi(hatch * 5.0), 0, 5))
