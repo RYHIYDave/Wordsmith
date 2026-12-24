@@ -35,7 +35,7 @@ const OF := {
 		"class": {"name": "Assassin", "blurb": "Mark them with quick cuts. Then cash in.", "primary": "dex", "two": null, "attrs": {"str": 8, "dex": 14, "int": 6}, "starts": "wraps"},
 		"body": ["brawler", "dungeon", "town", "brawler", "brawler"], "word": {"word": "poison", "skill": 0},
 		"lines": {"arrival": ["Shh. They have not seen me.", "Who wants to go first?", "I count better than they do."],
-			"quips": ["Behind you.", "Eight.", "Smile.", "Too slow."]},
+			"quips": ["Behind you.", "Eight.", "Hold still.", "Too slow."]},
 		"skills": [
 			{"id": "asstab", "name": "Stab", "kind": "melee", "icon": "stab", "dmg": 1, "even": 1.2, "range": 2.5, "verb": "STAB", "windup": 0.1, "follow": 0.24,
 				"desc": "Stab one enemy in front of you for 100% damage. Each hit leaves a mark for 4 seconds, up to 8 marks."},
