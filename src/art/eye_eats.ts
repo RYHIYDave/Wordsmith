@@ -389,6 +389,10 @@ export interface SceneAt {
   wave?: WaveAt; back?: BackAt; cut?: number;
   /** A shade on the stone before the thing itself: from, to, how wide. */
   shades?: [V, V, number][];
+  /** Him in pieces (eye_bog.ts), painted already: how far he is, his colours; the same as the water sees him; his shade. */
+  him?: (v: { w: number; h: number; k: number; mid: V; sea: number | null }) => { t: Float32Array; c: Float32Array; m: { t: Float32Array; c: Float32Array } | null; dark: (p: V) => boolean };
+  /** What stands there of the place (the obelisks): a picture, its foot, over the stone or in the water. */
+  stand?: { s: Sprite; p: V }[];
   /** Where his eye has burst: what flies from it, how far. */
   burst?: [V, number][];
   /** Slime lying on the stone: where, how far it ran. */
@@ -480,7 +484,7 @@ export function paint(sc: SceneAt, plate: Plate | null, step = 1): { w: number; 
     let furrow = 0;
     if (m === M.hide || m === M.throat || m === M.lip) { const r1 = Math.abs(vn(q[0] * 0.09, q[1] * 0.022, q[2] * 0.09) - 0.5) * 2, r2 = vn(q[0] * 0.19, q[1] * 0.07, q[2] * 0.19); furrow = r1 < 0.09 ? 1 : 0; n = norm([n[0] + (r2 - 0.5) * 0.7, n[1] + (vn(q[0] * 0.17, q[1] * 0.06 + 7, q[2] * 0.17) - 0.5) * 0.6, n[2] + (r1 - 0.4) * 0.35]); }
     else if (tube) { const c0 = vn(Math.cos(hit.phi) * 2.2, Math.sin(hit.phi) * 2.2, hit.s * 0.02 + hit.tag * 7), f0 = vn(hit.phi * 0.7, 0, hit.s * 0.11 + hit.tag * 3); furrow = Math.abs(f0 - 0.5) < 0.03 ? 1 : 0; n = norm([n[0] + (c0 - 0.5) * 0.6, n[1] + (f0 - 0.5) * 0.5, n[2]]); }
-    const lit = dot(n, Ld), sh = lit > 0 && dusk0 > 0 ? shadow(p, n, Ld, 420, 9) : 0;
+    const lit = dot(n, Ld), sh = lit > 0 && dusk0 > 0 ? (him?.dark(p) ? 0 : shadow(p, n, Ld, 420, 9)) : 0;
     const dusk = (lit > 0 ? lit * (0.1 + 0.9 * sh) : lit * 0.5) * dusk0;
     let occ = 0; for (const s of [4, 10, 22]) occ += Math.max(0, s - whole(p[0] + n[0] * s, p[1] + n[1] * s, p[2] + n[2] * s) / 0.62) / s; occ = cl(occ / 3);
     // HIS LIGHT: every lamp from where it is; the strongest throws shadows
@@ -567,6 +571,7 @@ const back = hit.phi, pat = vn(q[0] * 0.03, q[2] * 0.05, 5) * 0.5 + vn(q[0] * 0.
     }
     for (let i = 0; i < 3; i++) col[o * 3 + i] = c[i]; gl[o] = glow;
   };
+  const him = sc.him?.({ w: W, h: H, k: K, mid: sc.mid, sea }) ?? null;
   // --- ray by ray, in blocks of the picture: what a block cannot see is not asked
   const B = 24, tmp = new Float32Array(3);
   for (let by = 0; by < H; by += B) for (let bx = 0; bx < W; bx += B) {
@@ -577,6 +582,7 @@ const back = hit.phi, pat = vn(q[0] * 0.03, q[2] * 0.05, 5) * 0.5 + vn(q[0] * 0.
       // (where the ray goes through the water)
       const tw = sea === null ? 1e9 : (oy * C30 - sea) / 0.5;
       const t = march(list, ox, oy, t0, Math.min(t1, tw + 0.01)), P = (tt: number): V => [ox, oy * C30 - tt * 0.5, -oy * 0.5 - tt * C30];
+      if (him && him.t[o] < Math.min(t, tw)) { dep[o] = him.t[o]; mt[o] = 203; for (let i = 0; i < 3; i++) col[o * 3 + i] = him.c[o * 3 + i]; continue; }
       if (t < tw && t < 1e8 && !(sc.cut !== undefined && P(t)[1] < sc.cut + (vn(ox * 0.09, 1, t * 0.09) - 0.5) * 3)) { dep[o] = t; const own = last as Solid | null; obj[o] = own ? own.id % 250 + 1 : 1; shade(o, P(t), own, X, Y); continue; }
       if (sea === null) { obj[o] = 0; continue; }
       // THE WATER
@@ -592,6 +598,14 @@ const back = hit.phi, pat = vn(q[0] * 0.03, q[2] * 0.05, 5) * 0.5 + vn(q[0] * 0.
       for (let i = 0; i < 22 && tr < 300; i++) { const d = field(S, p[0] + rd[0] * tr, p[1] + rd[1] * tr, p[2] + rd[2] * tr); if (d < 1.5) { hitR = true; break; } tr += Math.max(3, d); }
       if (hitR && last) { const own: Solid = last; own.at(p[0] + rd[0] * tr, p[1] + rd[1] * tr, p[2] + rd[2] * tr, hit); const r = RAMP[hit.m]; let g = 0; for (const l of lamps) g += l.k / (1 + (Math.hypot(p[0] + rd[0] * tr - l.p[0], p[1] + rd[1] * tr - l.p[1], p[2] + rd[2] * tr - l.p[2]) / l.r) ** 2); const rc = mix(r[2], GOLD[3], cl(g * 0.6)); if (vn(p[0] * 0.02, p[2] * 0.3, 6) > 0.36) c = mix(c, rc, 0.5 * (1 - k * 0.5)); }
       else { const sky = vn(p[0] * 0.012, p[2] * 0.22, 12); if (sky > 0.7) c = mix(c, [70, 74, 104], 0.3 * dusk0); }
+      if (him) {
+        // (he in the water: under it dark and going; his likeness on it, broken; his shade; a broken line where it closes round him)
+        const du2 = him.t[o] - tw, sx2 = Math.round(rp * 9), oo = Math.max(0, Math.min(L0 - 1, o + sx2)), q = him.m;
+        if (him.dark(p)) c = [c[0] * 0.62, c[1] * 0.62, c[2] * 0.7];
+        if (q && q.t[oo] < 1e8 && vn(p[0] * 0.02, p[2] * 0.3, 6) > 0.4) c = mix(c, [q.c[oo * 3] * 0.7 + 8, q.c[oo * 3 + 1] * 0.7 + 8, q.c[oo * 3 + 2] * 0.75 + 16], 0.32 * (1 - Math.min(1, k) * 0.7));
+        if (du2 < 90) c = mix(c, [him.c[o * 3] * 0.4 + 8, him.c[o * 3 + 1] * 0.4 + 10, him.c[o * 3 + 2] * 0.45 + 20], (1 - sm(0, 90, du2)) * 0.75);
+        if (du2 < 9 && vn(p[0] * 0.13, p[2] * 0.26, 21) > (du2 < 4 ? 0.42 : 0.62)) c = k > 0.3 ? (du2 < 4 ? hex('#e8c070') : hex('#a8742c')) : WATERS[du2 < 4 ? 5 : 4];
+      }
       // (his shadow on it, and the ripples he makes)
       for (const w of sc.waves ?? []) { const d = Math.hypot(p[0] - w.x, p[2] - w.z), u = (d - w.r * (0.96 + 0.1 * vn(Math.atan2(p[2] - w.z, p[0] - w.x) * 3, 1, w.r))) / 9; if (Math.abs(u) < 1.6 && vn(p[0] * 0.05, p[2] * 0.12, 9) > 0.52) c = u > 0.2 ? mix(c, WATERS[1], 0.6 * w.k) : u > -0.5 ? mix(c, WATERS[6], 0.75 * w.k) : mix(c, WATERS[4], 0.5 * w.k); }
       if (bodyNear < 9) { const f = vn(p[0] * 0.13, p[2] * 0.26, 21); if (bodyNear < 2.6 ? f > 0.3 : f > 0.55 + bodyNear * 0.02) c = k > 0.35 || lamps.some((l) => Math.hypot(...sub(l.p, p)) < 170) ? (bodyNear < 2.6 ? hex('#ffe9a0') : hex('#c98a34')) : bodyNear < 2.6 ? WATERS[5] : WATERS[4]; }
@@ -605,6 +619,9 @@ const back = hit.phi, pat = vn(q[0] * 0.03, q[2] * 0.05, 5) * 0.5 + vn(q[0] * 0.
   for (const [a, b, w] of sc.shades ?? []) for (let o = 0; o < L0; o++) {
     if (mt[o] !== M.stone) continue; const X = o % W, Y = Math.floor(o / W), ox = sc.mid[0] + (X + 0.5 - W / 2) / K, oy = dot(sc.mid, UP) - (Y + 0.5 - H / 2) / K, z = -oy * 0.5 - dep[o] * C30, ux = b[0] - a[0], uz = b[2] - a[2], t = cl(((ox - a[0]) * ux + (z - a[2]) * uz) / (ux * ux + uz * uz)), d = Math.hypot(ox - a[0] - ux * t, z - a[2] - uz * t) + (vn(ox * 0.06, z * 0.09, 2) - 0.5) * 9;
     if (d < w * (1 - 0.35 * t)) for (let i = 0; i < 3; i++) col[o * 3 + i] *= i === 2 ? 0.42 : 0.3;
+  }
+  for (const h of sc.stand ?? []) {
+    const [hx, hy, ht] = onPic(h.p), s = h.s; for (let y = 0; y < s.h * K; y++) for (let x = 0; x < s.w * K; x++) { const q = (Math.floor(y / K) * s.w + Math.floor(x / K)) * 4; if (s.d[q + 3] < 100) continue; const X1 = Math.floor(hx + x - s.ax * K), Y1 = Math.floor(hy + y - s.ay * K); if (X1 < 0 || Y1 < 0 || X1 >= W || Y1 >= H) continue; const o = Y1 * W + X1, t = ht - ((s.ay * K - y) / K / C30) * 0.5; if (dep[o] < t - 9) continue; for (let i = 0; i < 3; i++) col[o * 3 + i] = s.d[q + i]; dep[o] = t; mt[o] = 204; gl[o] = 0; }
   }
   // --- the hero, standing in it
   const plot = (x: number, y: number, t: number, c: RGB, a = 1): void => { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= W || y >= H) return; const o = y * W + x; if (dep[o] < t - 3) return; for (let i = 0; i < 3; i++) col[o * 3 + i] = lerp(col[o * 3 + i], c[i], a); if (a > 0.8) mt[o] = 201; };
@@ -695,7 +712,7 @@ const back = hit.phi, pat = vn(q[0] * 0.03, q[2] * 0.05, 5) * 0.5 + vn(q[0] * 0.
     const X = o % W, Y = Math.floor(o / W); let k = 1;
     // (dark comes in from the sides, in steps)
     const r = Math.hypot((X - W / 2) / (W * 0.62), (Y - H / 2) / (H * 0.74)); k = 1 - 0.42 * Math.floor(sm(0.62, 1.12, r + 0.03 * (h3(X >> 1, Y >> 1, 1) - 0.5)) * 6) / 6 * (gl[o] > 0.4 ? 0.3 : 1);
-    if (sc.shape) { const m = mt[o], him = m <= 8 || m === M.melt || m === M.raw, st = m === M.stone, he = m === 202; const c = him ? [16, 14, 24] : he ? [200, 40, 50] : st ? [176, 172, 188] : m >= 9 && m <= 13 ? [110, 104, 120] : m === M.mud ? [186, 182, 196] : [204, 201, 214]; d.set([c[0], c[1], c[2], 255], o * 4); continue; }
+    if (sc.shape) { const m = mt[o], him = m <= 8 || m === M.melt || m === M.raw || m === 203, st = m === M.stone, he = m === 202; const c = him ? [16, 14, 24] : he ? [200, 40, 50] : st ? [176, 172, 188] : m >= 9 && m <= 13 ? [110, 104, 120] : m === M.mud ? [186, 182, 196] : [204, 201, 214]; d.set([c[0], c[1], c[2], 255], o * 4); continue; }
     if (mt[o] === 255) { if (sc.back) { const u = (Math.floor(Y * sc.back.h / H) * sc.back.w + Math.floor(X * sc.back.w / W)) * 4; d.set([sc.back.d[u], sc.back.d[u + 1], sc.back.d[u + 2], 255], o * 4); } else d.set([6, 4, 10, 255], o * 4); continue; }
     d[o * 4] = c2[o * 3] * k; d[o * 4 + 1] = c2[o * 3 + 1] * k; d[o * 4 + 2] = c2[o * 3 + 2] * k; d[o * 4 + 3] = 255;
   }
