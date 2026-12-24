@@ -29,8 +29,11 @@ sheet([(g or 'plain', [Baked('necromancer_anew' + g).pic(n, s, i, 3) for n, i in
 W, B = Baked('necromancer_anew_wheel'), Baked('necromancer_anew_dead')
 sheet([(f'big_{k}', [P.pic(f'big_{k}', s, 4) for s in range(8)]) for k in (1, 2, 3)] + [(f'wheel_{k}', [W.pic(f'wheel_{k}', s, s) for s in range(8)]) for k in (1, 2, 3)], 240, 180, 150, 'baked_harvest')
 sheet([(n, [B.pic(n, s, i) for s in range(8)]) for n, i in (('dead_stand', 0), ('dead_strike', 8), ('dead_run', 2), ('dead_leap', 8), ('dead_burst', 4))], 100, 80, 62, 'baked_dead', 2)
+G, Z = Baked('necromancer_anew_giant'), Baked('necromancer_anew_small')
+sheet([(n, [G.pic(n, s, i) for s in range(8)]) for n, i in (('giant_stand', 0), ('giant_run', 0), ('giant_strike', 5), ('giant_strike', 8), ('giant_rise', 14))], 210, 160, 130, 'baked_giant')
+sheet([(n, [Z.pic(n, s, i) for s in range(8)]) for n, i in (('dead_stand', 0), ('dead_strike', 8), ('dead_run', 2))], 80, 60, 48, 'baked_small', 2)
 t = ['| file | list | pictures | seconds | lands: picture, second | goes round from | next tap from | tip at the blow, from the right side |', '|---|---|---|---|---|---|---|---|']
-for g in ('necromancer_anew', 'necromancer_anew_dead', 'necromancer_anew_wheel'):
+for g in ('necromancer_anew', 'necromancer_anew_dead', 'necromancer_anew_small', 'necromancer_anew_giant', 'necromancer_anew_wheel'):
     j = json.load(open(f'{D}{g}.json'))
     for n, l in j['lists'].items():
         h = l.get('hit_picture'); t.append(f"| {g} | {n} | {l['n']} | {l['n'] / 30:.2f} | {'' if h is None else f'{h}, ' + format(l['hit'], '.2f')} | {l.get('loop', '')} | {l.get('next', '')} | {l['tip'][7][h] if h is not None and 'tip' in l else ''} |")

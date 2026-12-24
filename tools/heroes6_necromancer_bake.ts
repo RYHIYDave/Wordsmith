@@ -1,16 +1,16 @@
 // THE NECROMANCER BAKED, one byte a dot: each dot the number of its colour in a list (`inks`), 0 nothing. As godot/scripts/heroes/six_art.gd (feat/heroes6-seats)
 // reads a new hero: lists by their names, all her pictures in packs (nothing is taken in before it is shown).
-//   npx tsx tools/heroes6_necromancer_bake.ts paint <what> <side 0-7> <dir>    what: plain | thorn | moon | spine | dead | wheel
+//   npx tsx tools/heroes6_necromancer_bake.ts paint <what> <side 0-7> <dir>    what: plain | thorn | moon | spine | dead | small | giant | wheel
 // (the four scythes alone, necromancer_anew_scythe-<look>.png, are tools/heroes6_necromancer_actors.ts's)
 //   npx tsx tools/heroes6_necromancer_bake.ts join <dir>                       lays them together: godot/assets/heroes/necromancer_anew*.json and .png, and the table for the seats
 // @ts-ignore - node typings are not part of this project
 import { mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 // @ts-ignore
 import { crc32, deflateSync, gunzipSync, gzipSync } from 'node:zlib';
-import { HALO, HALO_LIT, SIDES } from '../src/art/heroes6/necromancer';
+import { HALO, HALO_LIT, SHAFT, SHAFT_LIT, SIDES } from '../src/art/heroes6/necromancer';
 import type { ScytheLook } from '../src/art/heroes6/necromancer';
 import { MOVES, paintMove, poseOf } from '../src/art/heroes6/necromancer_moves';
-import { CURL, DEAD_CANVAS, DEAD_MOVES, WHEEL_CANVAS, deadPose, paintBone, paintDead, paintWheel } from '../src/art/heroes6/necromancer_dead';
+import { CURL, DEAD_CANVAS, DEAD_MOVES, GIANT_CANVAS, GIANT_MOVES, WHEEL_CANVAS, deadPose, paintBone, paintDead, paintGiant, paintWheel } from '../src/art/heroes6/necromancer_dead';
 import type { Px } from '../src/engine/px';
 import { paintWithoutCanvas } from '../tests/helpers';
 declare const process: { argv: string[] };
@@ -89,12 +89,19 @@ if (mode === 'paint') {
         keep(l.name, i, p.px, c.ax, c.ay, { tip, root });
       });
     }
-  } else if (what === 'dead') {
+  } else if (what === 'giant') {
+    for (const [name, m] of Object.entries(GIANT_MOVES)) {
+      const l: List = { name, pack: 'giant', at: name === 'giant_strike' ? every(2, 10, Array.from({ length: m.n }, (_, i) => [name, i])) : every(name === 'giant_stand' ? 4 : 2, 0, Array.from({ length: m.n }, (_, i) => [name, i])), loop: m.loop ? 0 : undefined, hit: m.hit };
+      info(l);
+      const show = shown(l);
+      l.at.forEach(([, f], i) => { if (show[i] === i) keep(name, i, paintGiant(side, deadPose(name, f)), GIANT_CANVAS.ax, GIANT_CANVAS.ay); });
+    }
+  } else if (what === 'dead' || what === 'small') {
     for (const [name, m] of Object.entries(DEAD_MOVES)) {
       const k = name === 'dead_stand' ? 3 : name === 'dead_burst' || name === 'dead_rise' ? 2 : 1, l: List = { name, pack: 'dead', at: every(k, 0, Array.from({ length: m.n }, (_, i) => [name, i])), loop: m.loop ? 0 : undefined, hit: m.hit };
       info(l);
       const show = shown(l);
-      l.at.forEach(([, f], i) => { if (show[i] === i) keep(name, i, paintDead(deadPose(name, f), side, 1), DEAD_CANVAS.ax, DEAD_CANVAS.ay); });
+      l.at.forEach(([, f], i) => { if (show[i] === i) keep(name, i, paintDead(deadPose(name, f), side, 1, DEAD_CANVAS, undefined, what === 'small' ? 0.66 : 1), DEAD_CANVAS.ax, DEAD_CANVAS.ay); });
     }
   } else if (what === 'wheel') {
     for (const step of [1, 2, 3]) {
@@ -112,8 +119,9 @@ if (mode === 'paint') {
 
 // ---- laid together ----
 function png(w: number, h: number, d: Uint8Array): any {
-  const pack = (f: number): any => { const raw = Buffer.alloc((w + 1) * h); for (let y = 0; y < h; y++) { raw[y * (w + 1)] = f; for (let x = 0; x < w; x++) raw[y * (w + 1) + 1 + x] = (d[y * w + x] - (f === 2 && y ? d[(y - 1) * w + x] : 0)) & 255; } return deflateSync(raw, { level: 9, memLevel: 9 }); };
-  const body = [pack(0), pack(2)].sort((a, b) => a.length - b.length)[0];
+  // (each sheet by the way of writing it that comes out shortest)
+  const pack = (f: number, strategy: number): any => { const raw = Buffer.alloc((w + 1) * h); for (let y = 0; y < h; y++) { raw[y * (w + 1)] = f; for (let x = 0; x < w; x++) { const l = f === 1 && x ? d[y * w + x - 1] : 0, u = f === 2 && y ? d[(y - 1) * w + x] : 0; raw[y * (w + 1) + 1 + x] = (d[y * w + x] - l - u) & 255; } } return deflateSync(raw, { level: 9, memLevel: 9, strategy }); };
+  const body = [pack(0, 0), pack(0, 1), pack(1, 0), pack(2, 0), pack(2, 1)].sort((a, b) => a.length - b.length)[0];
   const part = (t: string, b: any): any => { const o = Buffer.alloc(b.length + 12); o.writeUInt32BE(b.length, 0); o.write(t, 4, 'latin1'); b.copy(o, 8); o.writeUInt32BE(crc32(o.subarray(4, 8 + b.length)) >>> 0, 8 + b.length); return o; };
   const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 0;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', ih), part('IDAT', body), part('IEND', Buffer.alloc(0))]);
@@ -158,12 +166,12 @@ function join(whats: string, group: string, from: string): string {
         const [X, Y] = pos[i];
         for (let r = 0; r < p.h; r++) sheet.set(p.px.subarray(r * p.w, (r + 1) * p.w), (Y + r) * wide + X);
         frames.push([X, Y, p.w, p.h, parts.length]);
-        parts.push({ w: p.w / 2, h: p.h / 2, ax: p.ax / 2, ay: p.ay / 2, density: 2, ...(whats === 'wheel' ? {} : { aura: { x: p.ax / 2, y: p.ay / 2 - 15, r: 23, color: '#28dcf0', a: 0.2 } }) });
+        parts.push({ w: p.w / 2, h: p.h / 2, ax: p.ax / 2, ay: p.ay / 2, density: 2, ...(!LOOKS.includes(whats) ? {} : { aura: { x: p.ax / 2, y: p.ay / 2 - 15, r: 23, color: '#28dcf0', a: 0.2 } }) });
       });
       for (const l of lists) {
         const L = names.indexOf(l.name), T = (tips[l.name] ??= { tip: [], root: [] });
         T.tip[side] = []; T.root[side] = [];
-        l.show.forEach((k, i) => { const p = mine.find((q) => q.list === l.name && q.i === k); if (!p) throw new Error(`${l.name} ${k}`); a.push(0, side, L, i, p.as); if (p.tip) { T.tip[side].push(p.tip); T.root[side].push(p.root as number[]); } });
+        l.show.forEach((k, i) => { const p = mine.find((q) => q.list === l.name && q.i === k); if (!p) throw new Error(`${l.name} ${k}`); a.push(0, side, L, i, p.as); if (p.tip) { T.tip[side].push(p.tip); T.root[side].push((p.root as number[]).map(Math.round)); } });
       }
       const file = `${group}-${pack}-${side}.png`, b = png(wide, H, sheet);
       writeFileSync(DIR + file, b);
@@ -174,7 +182,7 @@ function join(whats: string, group: string, from: string): string {
   const lists: Record<string, object> = {};
   for (const l of sides[0].lists) lists[l.name] = { at: names.indexOf(l.name), n: l.n, fps: 30, ...(l.hit !== undefined ? { hit: Math.round((l.hit / 30) * 1000) / 1000, hit_picture: l.hit } : {}), ...(l.loop !== undefined ? { loop: Math.round((l.loop / 30) * 1000) / 1000 } : {}), ...(l.next !== undefined ? { next: Math.round((l.next / 30) * 1000) / 1000 } : {}), ...(tips[l.name].tip[0]?.length ? tips[l.name] : {}) };
   // THE HALO: for none to five of her dead, the list of colours with so many of its bones alight (the middle one first, then outward)
-  const halo = LOOKS.includes(whats) ? { inks_by_dead: [0, 1, 2, 3, 4, 5].map((k) => { const o = [...slots]; for (const i of [2, 1, 3, 0, 4].slice(0, k)) HALO[i].forEach(([r, g, b], t) => { const v = n.get((r << 16) | (g << 8) | b); if (v !== undefined) o[v] = hex((HALO_LIT[t][0] << 16) | (HALO_LIT[t][1] << 8) | HALO_LIT[t][2]); }); return o; }) } : {};
+  const halo = LOOKS.includes(whats) ? { inks_by_dead: [0, 1, 2, 3, 4, 5].map((k) => { const o = [...slots]; for (const i of [2, 1, 3, 0, 4].slice(0, k)) HALO[i].forEach(([r, g, b], t) => { const v = n.get((r << 16) | (g << 8) | b); if (v !== undefined) o[v] = hex((HALO_LIT[t][0] << 16) | (HALO_LIT[t][1] << 8) | HALO_LIT[t][2]); const [R, G, B] = SHAFT[i][t], u = n.get((R << 16) | (G << 8) | B); if (u !== undefined) o[u] = hex((SHAFT_LIT[t][0] << 16) | (SHAFT_LIT[t][1] << 8) | SHAFT_LIT[t][2]); }); return o; }) } : {};
   const json = JSON.stringify({ group, sheets: [], frames: [], parts, keys: [{ cls: 'necromancer', place: 'dungeon', vet: false, lens, at: [] }], packs, lists, names: Object.fromEntries(names.map((m, i) => [m, i])), inks: slots, ...halo });
   writeFileSync(`${DIR}${group}.json`, json);
   const mb = (v: number): string => (v / 1048576).toFixed(2);
@@ -184,5 +192,5 @@ if (mode === 'join') {
   const from = what;
   for (const f of readdirSync(DIR)) if (/^necromancer_anew.*\.(png|json)$/.test(f) && !f.includes('_scythe-')) unlinkSync(DIR + f);
   const have = (w: string): boolean => SIDES.every((_, s) => readdirSync(from).includes(`${w}-${s}.gz`));
-  for (const [w, g] of [['plain', 'necromancer_anew'], ['thorn', 'necromancer_anew-thorn'], ['moon', 'necromancer_anew-moon'], ['spine', 'necromancer_anew-spine'], ['dead', 'necromancer_anew_dead'], ['wheel', 'necromancer_anew_wheel']]) if (have(w)) console.log(join(w, g, from));
+  for (const [w, g] of [['plain', 'necromancer_anew'], ['thorn', 'necromancer_anew-thorn'], ['moon', 'necromancer_anew-moon'], ['spine', 'necromancer_anew-spine'], ['dead', 'necromancer_anew_dead'], ['small', 'necromancer_anew_small'], ['giant', 'necromancer_anew_giant'], ['wheel', 'necromancer_anew_wheel']]) if (have(w)) console.log(join(w, g, from));
 }

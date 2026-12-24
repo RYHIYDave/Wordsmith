@@ -56,13 +56,32 @@ export const DEAD_MOVES: Record<string, DeadMove> = {
   dead_burst: { n: 12, keys: [[0, { heap: 0.3, fling: 0.25, pz: -5.2 }], [3, { heap: 1, fling: 0.75, pz: -7.8 }], [11, { heap: 1, fling: 1, pz: -7.8 }]] },
   dead_crumble: { n: 12, keys: [[0, {}], [3, { pz: -3.9, pitch: 20, bend: 22, hp: 24, heap: 0.08 }], [8, { ...HEAP, heap: 0.9 }], [12, HEAP]] },
 };
+/** THE GIANT'S (its lengths told as one of her dead's; it is nearly twice that, its right arm twice as long again). */
+export const GIANT_REST: DeadPose = { ...DEAD_REST, lx: 9, ly: 6.5, rx: -7, ry: -6.5, pz: -2.6, pitch: 20, bend: 26, twist: -12, hlx: 15, hly: 13, hlz: 24, hrx: 13, hry: -20, hrz: 14, az: 24, el: 8, hy: 10 };
+export const GIANT_MOVES: Record<string, DeadMove> = {
+  giant_stand: { n: 40, loop: true, keys: [[0, {}], [20, { pz: -3.6, hrz: 12.8, hlz: 22.6, hy: -8, pitch: 22 }], [40, {}]] },
+  // (it wades: long slow steps, the great arm swung forward against the far leg)
+  giant_run: { n: 28, loop: true, keys: [
+    [0, { lx: 16, lz: 0.6, rx: -14, rz: 2.4, pz: -4.2, hrx: 22, hrz: 18, hlx: 6, twist: 10 }], [7, { lx: 2, lz: 0, rx: 1, rz: 6, pz: -2, hrx: 12, hrz: 16, hlx: 12 }],
+    [14, { lx: -14, lz: 2.4, rx: 16, rz: 0.6, pz: -4.2, hrx: 0, hrz: 18, hlx: 19, twist: -26 }], [21, { lx: 1, lz: 6, rx: 2, rz: 0, pz: -2, hrx: 10, hrz: 16, hlx: 13 }], [28, { lx: 16, lz: 0.6, rx: -14, rz: 2.4, pz: -4.2, hrx: 22, hrz: 18, hlx: 6, twist: 10 }],
+  ] },
+  // (the long arm thrown right back over its shoulder, then all the way across before it; it lands when she does)
+  giant_strike: { n: 28, hit: 8, keys: [
+    [0, {}], [5, { px: -5, pz: -1, pitch: -4, bend: 0, twist: -58, hrx: -20, hry: -22, hrz: 48, az: -150, el: 34, hlx: 17, hly: 6, hlz: 30, rx: -11 }], [6, { px: -5, pz: -1, pitch: -5, bend: -2, twist: -62, hrx: -22, hry: -20, hrz: 49, az: -152, el: 36, hlx: 17, hly: 6, hlz: 30, rx: -11 }],
+    [7, { px: 3, pz: -3, pitch: 14, bend: 12, twist: -20, hrx: 10, hry: -34, hrz: 40, az: -60, el: 14, hlx: 10, hlz: 28, lx: 13, rx: -11 }],
+    [8, { px: 12, pz: -6, pitch: 34, bend: 28, twist: 24, hrx: 42, hry: -6, hrz: 22, az: 14, el: -4, hlx: 2, hly: 14, hlz: 26, lx: 20, rx: -11 }],
+    [10, { px: 13, pz: -7, pitch: 36, bend: 30, twist: 44, hrx: 34, hry: 24, hrz: 18, az: 66, el: 2, hlx: 0, hly: 15, hlz: 26, lx: 20, rx: -11 }], [15, { px: 11, pz: -6, pitch: 32, bend: 28, twist: 40, hrx: 28, hry: 24, hrz: 17, az: 78, el: 4, hlx: 2, hly: 14, hlz: 25, lx: 19, rx: -10 }], [28, {}],
+  ] },
+  // (out of many heaps, or back into them: played from its end)
+  giant_rise: { n: 30, keys: [[0, { heap: 1, pz: -8 }], [4, { heap: 0.97, pz: -8 }], [18, { heap: 0.05, pz: -10, pitch: 44, bend: 34, hrx: 24, hrz: 10, hlx: 18, hlz: 9 }], [23, { heap: 0, pz: -6, pitch: 30, bend: 30, hrz: 12, hlz: 18 }], [30, {}]] },
+};
 const FIELDS = Object.keys(DEAD_REST) as (keyof DeadPose)[];
 export function deadPose(name: string, f: number): DeadPose {
-  const m = DEAD_MOVES[name], last = m.keys[m.keys.length - 1][0], x = m.loop ? f % m.n : Math.min(last, f), out = {} as DeadPose;
+  const giant = name.startsWith('giant'), REST = giant ? GIANT_REST : DEAD_REST, m = giant ? GIANT_MOVES[name] : DEAD_MOVES[name], last = m.keys[m.keys.length - 1][0], x = m.loop ? f % m.n : Math.min(last, f), out = {} as DeadPose;
   let i = 0;
   while (i < m.keys.length - 2 && x >= m.keys[i + 1][0]) i++;
-  const [ta, a] = m.keys[i], [tb, b] = m.keys[i + 1], u = (x - ta) / (tb - ta), quick = m.hit !== undefined && tb === m.hit, k = quick ? u * u : m.loop && name === 'dead_run' ? u : u * u * (3 - 2 * u);
-  for (const q of FIELDS) { const v = a[q] ?? DEAD_REST[q], w = b[q] ?? DEAD_REST[q]; out[q] = v + (w - v) * k; }
+  const [ta, a] = m.keys[i], [tb, b] = m.keys[i + 1], u = (x - ta) / (tb - ta), quick = m.hit !== undefined && tb === m.hit, k = quick ? u * u : m.loop && name.endsWith('_run') ? u : u * u * (3 - 2 * u);
+  for (const q of FIELDS) { const v = a[q] ?? REST[q], w = b[q] ?? REST[q]; out[q] = v + (w - v) * k; }
   return out;
 }
 export const DEAD_CANVAS: Canvas = { w: 190, h: 160, ax: 95, ay: 108 };
@@ -129,17 +148,19 @@ export function paintDead(p: DeadPose, side: WuSide, who = 0, c: Canvas = DEAD_C
   const st = turnedStage(stage('front', c.ax, c.ay, c), SPIN[side]);
   return rimmed(paint7(b, st, [], c.w, c.h, null), rim, 90).px;
 }
-/** THE GIANT (a flavour for later): many bodies grown together: one great one whose ribs stand round another's; two more out of its shoulder and its flank, each with
- * its own skull; one arm far too long, its whetted bone near the floor. */
-export function paintGiant(side: WuSide, c: Canvas = { w: 300, h: 260, ax: 150, ay: 190 }, rim: string | null = WU_RIM): Painted['px'] {
-  const b = new Solid7(), m = stuffs(b);
-  const at = (o: V3, k: number, yaw: number, lean: number, pitch: number): ((v: V3) => V3) => { const f = fr(yaw, pitch), l = add(mul(f[1], cos(lean)), mul(f[2], sin(lean))), u = add(mul(f[2], cos(lean)), mul(f[1], -sin(lean))); return (v) => sum(o, mul(f[0], v[0] * k), mul(l, v[1] * k), mul(u, (v[2] - HIPS) * k)); };
-  const P: DeadPose = { ...DEAD_REST, lx: 9, ly: 6.5, rx: -7, ry: -6.5, pz: -2.6, pitch: 20, bend: 26, twist: -12, hlx: 15, hly: 13, hlz: 24, hrx: 13, hry: -20, hrz: 14, az: 24, el: 8, hy: 10 };
-  layDead(b, m, P, 1, 'a', { thick: 2.1, far: 2.0, put: at([0, 0, HIPS * 1.95], 1.95, 0, 0, 0) });
-  // (ribs inside its ribs, and long bones along its thighs)
-  layDead(b, m, { ...P, pitch: 26, bend: 20 }, 2, 'b', { thick: 1.4, legs: false, arms: [1], ribs: 4, put: at([2, 13, 62], 1.35, 16, -34, 6) });
-  layDead(b, m, { ...P, pitch: 34, bend: 24, hlx: 20, hlz: 30 }, 3, 'c', { thick: 1.3, legs: false, arms: [1], ribs: 4, put: at([4, -12, 51], 1.2, -26, 42, 4) });
-  layDead(b, m, { ...P }, 4, 'd', { thick: 1.3, arms: [], ribs: 3, skull: false, put: at([-3, 4, HIPS * 1.5], 1.5, 24, 0, 8) });
+export const GIANT_CANVAS: Canvas = { w: 420, h: 340, ax: 210, ay: 230 };
+/** THE GIANT (the way of flesh): many bodies grown together: one great one whose ribs stand round another's; two more out of its shoulder and its flank, each with
+ * its own skull; one arm far too long. */
+export function paintGiant(side: WuSide, P: DeadPose = GIANT_REST, c: Canvas = GIANT_CANVAS, rim: string | null = WU_RIM): Painted['px'] {
+  const b = new Solid7(), m = stuffs(b), h = clamp(P.heap), K = 1.95, still = { ...P, px: 0, py: 0, lx: 9, rx: -7, lz: 0, rz: 0 };
+  // (those grown out of it go where its trunk goes: round with its twist, forward and down with its hips; in the heap all lie on the floor)
+  const tw = P.twist + 12, lean0 = (P.pitch - 20) * 0.6, go = (o: V3, k: number): V3 => { const x = o[0] + lean0 * 0.5 * (o[2] - 45) / 20, r: V3 = [x * cos(tw * 0.8) - o[1] * sin(tw * 0.8), x * sin(tw * 0.8) + o[1] * cos(tw * 0.8), o[2] + (P.pz + 2.6) * K - Math.abs(lean0) * 0.12]; return lerp3([r[0] + P.px * K, r[1], r[2]], [o[0], o[1] * 1.6, HIPS * k], h); };
+  const at = (o: V3, k: number, yaw: number, lean: number, pitch: number): ((v: V3) => V3) => { const f = fr((yaw + tw * 0.8) * (1 - h), (pitch + lean0) * (1 - h)), L = lean * (1 - h), l = add(mul(f[1], cos(L)), mul(f[2], sin(L))), u = add(mul(f[2], cos(L)), mul(f[1], -sin(L))), O = go(o, k); return (v) => sum(O, mul(f[0], v[0] * k), mul(l, v[1] * k), mul(u, (v[2] - HIPS) * k)); };
+  layDead(b, m, P, 1, 'a', { thick: 2.1, far: 2.0, put: (v) => mul(v, K) });
+  layDead(b, m, { ...still, pitch: 26, bend: 20, twist: -12, hlx: 15, hly: 13, hlz: 24, pz: -2.6 }, 2, 'b', { thick: 1.4, legs: false, arms: [1], ribs: 4, put: at([2, 13, 62], 1.35, 16, -34, 6) });
+  layDead(b, m, { ...still, pitch: 34, bend: 24, twist: -12, hlx: 20, hly: 13, hlz: 30, pz: -2.6 }, 3, 'c', { thick: 1.3, legs: false, arms: [1], ribs: 4, put: at([4, -12, 51], 1.2, -26, 42, 4) });
+  // (ribs inside its ribs, and a second pair of legs within its own)
+  layDead(b, m, { ...P, px: P.px * 1.2, lx: P.lx * 0.7 + P.px * 0.35, rx: P.rx * 0.7 + P.px * 0.35 }, 4, 'd', { thick: 1.3, arms: [], ribs: 3, skull: false, put: (v) => [v[0] * 1.5 - 3, v[1] * 1.5 + 4, v[2] * 1.5] });
   const st = turnedStage(stage('front', c.ax, c.ay, c), SPIN[side]);
   return rimmed(paint7(b, st, [], c.w, c.h, null), rim, 90).px;
 }

@@ -139,7 +139,10 @@ export function longBone(b: Solid7, name: string, m: number, a: V3, c: V3, r: nu
 
 /** THE HALO'S OWN TONES: the bone's, each of the five one or two parts off in its blue, so that the bake can tell whose a dot is; and what each becomes when it is lit. */
 export const HALO = [0, 1, 2, 3, 4].map((i) => BONE.map(([r, g, b]) => [r, g, b > 128 ? b - 1 - i : b + 1 + i] as const));
-export const HALO_LIT = [2, 2, 3, 3, 3, 4, 4].map((t) => LIGHT[t]);
+export const HALO_LIT = [3, 4, 4, 4, 4, 4, 5].map((t) => LIGHT[t]);
+/** (and the shaft round the marrow, so told apart by its red: lit, it glows a step darker than the marrow; the knuckles stay bone) */
+export const SHAFT = [0, 1, 2, 3, 4].map((i) => BONE.map(([r, g, b]) => [r > 128 ? r - 1 - i : r + 1 + i, g, b] as const));
+export const SHAFT_LIT = [2, 2, 3, 3, 3, 3, 4].map((t) => LIGHT[t]);
 export interface Stuffs { feather: number; under: number; bone: number; skin: number; face: number; brow: number; steel: number; hair: number; haft: number; light: number; lip: number }
 export function stuffs(b: Solid7): Stuffs {
   return {
@@ -433,17 +436,21 @@ function haloOf(b: Solid7, m: Stuffs, h: Her, side: WuSide, a: Around, p: Pose):
     const s = i - 2, mid = s * 47, lit = ORDER.indexOf(i) < dead;
     // (a finger bone along the ring: a knuckle at each end, thin between, a little flatter than the ring itself)
     const at1 = (k: number, out = 0): V3 => add(q(R + out + 0.5 * Math.cos(k * Math.PI), mid + k * 17), [0, 0, 0]);
-    const P = [-1, -0.84, -0.6, 0, 0.6, 0.84, 1].map((k, j) => ({ p: at1(k), x: [0.8, 1.6, 1.15, 1.0, 1.15, 1.6, 0.8][j], y: [0.7, 1.2, 0.8, 0.7, 0.8, 1.2, 0.7][j] }));
-    b.loft(`halo${i}`, m.bone, along(P, N, 5), { cap: [true, true] });
+    const P = [-1, -0.84, -0.6, 0, 0.6, 0.84, 1].map((k, j) => ({ p: at1(k), x: [0.9, 1.75, 1.4, 1.3, 1.4, 1.75, 0.9][j], y: [0.7, 1.2, 0.8, 0.7, 0.8, 1.2, 0.7][j] }));
+    const rings = along(P, N, 5), shaft = a.marked ? b.stuff({ ramp: SHAFT[i], gain: 1.3, lift: 0.09, steps: [1, 2, 3, 4, 5, 5, 6], whole: 3, takes: 0, bold: 1.4 }) : lit ? m.light : m.bone, from = b.tris.length;
+    b.loft(`halo${i}`, shaft, rings.slice(2, 5));
+    if (lit && !a.marked) for (let j = from; j < b.tris.length; j++) (b.tris[j].uv as unknown as number[]).fill(3);
+    b.loft(`halo${i}`, m.bone, rings.slice(0, 3), { cap: [true, false] });
+    b.loft(`halo${i}`, m.bone, rings.slice(4, 7), { cap: [false, true] });
     // (its marrow, a thread down the shaft and out at the upper tip: that is what burns)
-    const own = a.marked ? b.stuff({ ramp: HALO[i], gain: 1.3, lift: 0.09, steps: [3, 3, 4, 4, 5, 5, 5], takes: 0, bold: 1.8 }) : lit ? m.light : -1, from = b.tris.length;
+    const own = a.marked ? b.stuff({ ramp: HALO[i], gain: 1.3, lift: 0.09, steps: [3, 3, 4, 4, 5, 5, 5], takes: 0, bold: 1.8 }) : lit ? m.light : -1, from1 = b.tris.length;
     if (own >= 0) for (const f of [1, -1]) {
       const w = (k: number, o: number): V3 => add(at1(k, o), mul(N, f * 1.25));
-      for (const [k0, k1, h] of [[-0.62, 0, 0.42], [0, 0.62, 0.42]] as const) b.quad(`marrow${i}`, own, w(k0, -h), w(k1, -h), w(k1, h), w(k0, h));
+      for (const [k0, k1, h] of [[-0.6, 0, 0.55], [0, 0.6, 0.55]] as const) b.quad(`marrow${i}`, own, w(k0, -h), w(k1, -h), w(k1, h), w(k0, h));
       const e = s < 0 ? 1 : -1, t0 = s === 0 ? 1 : e; // (the tip that points up the ring)
       b.quad(`marrow${i}`, own, add(w(t0 * 0.8, -0.9), mul(N, f * 0.5)), add(w(t0 * 1.02, -0.9), mul(N, f * 0.5)), add(w(t0 * 1.02, 0.9), mul(N, f * 0.5)), add(w(t0 * 0.8, 0.9), mul(N, f * 0.5)));
     }
-    if (lit && !a.marked) { for (let j = from; j < b.tris.length; j++) (b.tris[j].uv as unknown as number[]).fill(3); b.glows.push({ a: P[1].p, b: P[5].p, r: 2.2, k: 0.4 }); }
+    if (lit && !a.marked) { for (let j = from1; j < b.tris.length; j++) (b.tris[j].uv as unknown as number[]).fill(4); b.glows.push({ a: P[1].p, b: P[5].p, r: 2.2, k: 0.4 }); }
   }
 }
 
