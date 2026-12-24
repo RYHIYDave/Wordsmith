@@ -27,20 +27,21 @@ const DOWN := 6
 const SAND2 := 7
 const GAIT := {"pace": 1.5, "cycle": 1.5, "setOff": 0.0, "halt": 0.0, "stopAt": 3.0, "slack": 0.8, "trueBack": true}
 const ACTS := [
-	{"id": "cantor:toll", "clip": "toll", "long": 2.1, "hit": 0.9, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.5, "near": 0.0, "far": 7.2},
+	{"id": "cantor:toll", "clip": "toll", "long": 2.1, "hit": 0.9, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 1.0, "near": 0.0, "far": 7.2},
 	{"id": "cantor:point", "clip": "point", "long": 1.7, "hit": 1.04, "dmg": 0.9, "cooldown": 14.0, "first": 0.0, "after": 0.3, "near": 0.0, "far": 15.0},
 	{"id": "cantor:bellow", "clip": "shout", "long": 2.2, "hit": 1.0, "dmg": 1.0, "cooldown": 14.0, "first": 6.0, "after": 0.3, "near": 0.0, "far": 9.5},
-	{"id": "cantor:sand", "clip": "sand", "long": 3.35, "hit": 2.4, "dmg": 1.1, "cooldown": 14.0, "first": 2.4, "after": 0.3, "near": 0.0, "far": 15.0},
+	{"id": "cantor:sand", "clip": "sand", "long": 3.35, "hit": 2.2, "dmg": 1.1, "cooldown": 14.0, "first": 2.4, "after": 0.3, "near": 0.0, "far": 15.0},
 	{"id": "cantor:chord", "clip": "chord", "long": 3.05, "hit": 2.0, "dmg": 1.3, "cooldown": 28.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 16.0},
 	{"id": "cantor:empty", "clip": "empty", "long": 3.0, "hit": 0.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 0.0, "forced": true},
 	{"id": "cantor:down", "clip": "down", "long": 2.9, "hit": 0.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 0.0, "forced": true},
 	# (the song in two verses, from half his life: as the first pattern bursts the sand runs on into a second)
-	{"id": "cantor:sand", "clip": "sand", "long": 4.75, "hit": 2.4, "dmg": 1.1, "cooldown": 14.0, "first": 0.0, "after": 0.3, "near": 0.0, "far": 0.0, "forced": true, "loop": {"at": 0.8, "span": 1.8, "extra": 1.4}},
+	{"id": "cantor:sand", "clip": "sand", "long": 4.75, "hit": 2.2, "dmg": 1.1, "cooldown": 14.0, "first": 0.0, "after": 0.3, "near": 0.0, "far": 0.0, "forced": true, "loop": {"at": 0.8, "span": 1.8, "extra": 1.4}},
 ]
 ## (the bell on the rock, so far before him, tiles: src/art/cantor_fight.ts placesAt; up in the air from `up`; so far at the most, and back)
 const LEAP := {"up": 0.42, "hit": 0.9, "echo": 1.7, "bell": 4.32, "aside": 0.196, "most": 3.1, "back": -3.3, "high": 11.0, "r": 1.35, "echo_dmg": 0.6, "lead": 0.42}
 ## (`seen`: from when one can tell where the ridges will lie: for the check that plays him)
-const SONG := {"runs": 1.0, "bursts": 2.4, "again": 3.75, "seen": 0.55}
+## (`runs`: the sand's first hop; it bursts 1.2 s after. `wide`: the second verse is the same drawing larger: fewer ridges, farther apart)
+const SONG := {"runs": 1.0, "bursts": 2.2, "again": 3.55, "seen": 0.5, "wide": 1.3}
 const VOICE := {"aim": 0.7, "speed": 10.0, "half": 0.6, "back_half": 0.5, "back_dmg": 0.5, "far": 9.5}
 const NEAR := 4.3
 const STONES := 6
@@ -55,7 +56,11 @@ const VOICE_LIFE := 0.045
 ## (his sounds, each by a name of its own: what is borrowed till they are made)
 const SOUNDS := {"bell_lands": ["bell_ring", -5.0, 0.46], "bell_echo": ["bell_muffled", -7.0, 0.5], "song": ["singing_stones", 0.0, 0.8], "bursts": ["explode", -3.0, 0.8], "breath": ["gust", -4.0, 0.7],
 	"shout": ["crier_shout", -4.0, 0.66], "wall": ["ledge_crumble", 0.0, 0.75], "face": ["slam", -1.0, 0.75], "voice": ["choir_copy", -3.0, 1.0], "voice_gone": ["choir_silent", -4.0, 1.0],
-	"fills": ["eyrie_wind", -4.0, 1.1], "chord": ["explode", 0.0, 0.55], "choir_comes": ["choir_rise", -6.0, 0.7]}
+	"fills": ["eyrie_wind", -4.0, 1.1], "chord": ["explode", 0.0, 0.55], "choir_comes": ["choir_rise", -6.0, 0.7],
+	"shout_back": ["gust", -9.0, 0.6], "chord_1": ["choir_copy", -7.0, 0.6], "chord_2": ["choir_copy", -7.0, 0.75], "chord_3": ["choir_copy", -7.0, 0.9], "chord_4": ["choir_copy", -7.0, 1.12]}
+## (his own, made for him: each heard at 0 dB in the borrowed one's stead as soon as its file lies in assets/sound: <name>_1.mp3)
+const OWN := {"bell_lands": "cantor_bell", "bell_echo": "cantor_echo", "song": "cantor_song", "bursts": "cantor_bursts", "shout": "cantor_shout", "shout_back": "cantor_shout_back", "face": "cantor_fall", "voice": "cantor_singer",
+	"chord_1": "cantor_chord_1", "chord_2": "cantor_chord_2", "chord_3": "cantor_chord_3", "chord_4": "cantor_chord_4"}
 ## (the four voices, low to high: each one note)
 const NOTES := [0.6, 0.75, 0.9, 1.12]
 
@@ -96,12 +101,29 @@ func fx(m) -> Node2D:
 
 func heard(m, what: String, note := 1.0) -> void:
 	var q: Array = SOUNDS[what]
+	if own(what):
+		q = [OWN[what], 0.0, 1.0]
 	var n: int = m.mgr.sfx.asked
 	var before = m.mgr.sfx.last_player
 	m.mgr.sfx.play(q[0], float(q[1]))
 	var now = m.mgr.sfx.last_player
 	if now != null and m.mgr.sfx.asked != n and (now != before or now.playing):
 		now.pitch_scale = float(q[2]) * note
+
+
+static func own(what: String) -> bool:
+	return OWN.has(what) and ResourceLoader.exists("res://assets/sound/%s_1.mp3" % OWN[what])
+
+
+## THE CHORD IS ALL WHO STILL SING: a voice to each singer not struck down, together (what is borrowed has the burst under it).
+func chord_heard(m) -> void:
+	for i in 4:
+		if not (gone_voices() >> i) & 1:
+			# (four of one borrowed name in one moment: else only the first would be heard)
+			m.mgr.sfx._same_last.erase(SOUNDS["chord_%d" % (i + 1)][0])
+			heard(m, "chord_%d" % (i + 1))
+	if not own("chord_1") or gone_voices() == 15:
+		heard(m, "chord")
 
 
 ## (a danger as a player reads it, for the check that plays him: check_boss_profile.gd)
@@ -159,7 +181,21 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 		if not (gone_voices() >> i) & 1 and (not is_instance_valid(o) or o.dead):
 			a1["gone"] = gone_voices() | (1 << i)
 			heard(m, "voice_gone", NOTES[i])
-	return false
+	return _homeward(m, dt, hero)
+
+
+## After each toll he goes on toward the middle of his gorge, stately, till his wait is over: his drawings lie round him, and not a wall behind him.
+func _homeward(m, dt: float, hero) -> bool:
+	if act != null or _last != TOLL or _next >= 0 or m._cd <= 0.0 or not hero.alive:
+		return false
+	var to: Vector2 = fx(m).mid - m.world
+	if to.length() < 2.4:
+		return false
+	m.face = m.face.slerp(to.normalized(), clampf(dt * 7.0, 0.0, 1.0)).normalized() if m.face.dot(to) > -0.99 * to.length() else to.normalized()
+	m.state = "chase"
+	aside(m, dt, float(GAIT["pace"]), hero)
+	slide(m, m.face * float(GAIT["pace"]) * m.slow() * dt)
+	return true
 
 
 ## (a stone is as solid as it looks: who walks into one goes round it)
@@ -268,7 +304,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			# (the second verse)
 			if int(act["i"]) == SAND2:
 				if crossed(t0, t1, float(SONG["bursts"]) + 0.15):
-					a1["plate"] = F.pattern_for(ahead(hero, 0.3), int(a1["plate"]))
+					a1["plate"] = F.pattern_for(ahead(hero, 0.3), int(a1["plate"]), float(SONG["wide"]))
 					F.song(int(a1["plate"]), 0.0, float(SONG["again"]) - t1)
 					heard(m, "song", 1.2)
 				if crossed(t0, t1, float(SONG["bursts"]) + 0.15 + float(SONG["seen"])):
@@ -313,7 +349,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				tell(F.in_chord.bind(m.world, gone_voices()), float(a["hit"]) - t1, float(a["hit"]) - t1 + 0.9, "chord")
 			if crossed(t0, t1, float(a["hit"])):
 				hero.kick(9.0)
-				heard(m, "chord")
+				chord_heard(m)
 				F.chord(m, m.world, gone_voices(), dmg, n)
 		EMPTY:
 			if crossed(t0, t1, 0.4) or crossed(t0, t1, 1.45):

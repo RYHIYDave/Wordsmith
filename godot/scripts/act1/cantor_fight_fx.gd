@@ -159,6 +159,8 @@ var heart := Vector2.ZERO
 ## (how much deeper the rock round him stands, 0 to 1)
 var deeper := 0.0
 var _heart := Vector2.ZERO
+var wide := 1.0
+var _wide := 1.0
 var clock := 0.0
 var things: Array = []
 var plate := -1
@@ -252,8 +254,8 @@ func bare_rock(p: Vector2) -> bool:
 # --- what strikes where (as the rules strike, and as the check that plays him reads it) ---
 
 ## (`k`: which of the three, and turned how many quarters: k + 3 * quarters)
-func lies(p: Vector2, k: int, c := heart) -> float:
-	var s: float = _data["span"]
+func lies(p: Vector2, k: int, c := heart, w := wide) -> float:
+	var s: float = float(_data["span"]) * w
 	var u := (p - c).rotated(-PI / 2.0 * floorf(k / 3.0)) / s + Vector2(0.5, 0.5)
 	var n := _plates.get_width()
 	var x := int(u.x * n)
@@ -268,7 +270,8 @@ func on_bare(p: Vector2, margin := 0.2) -> bool:
 
 
 ## The pattern for one who is going to `h`: not `last` again; the one in which he is farthest from a ridge. Where he stands he may not stay.
-func pattern_for(h: Vector2, last: int) -> int:
+func pattern_for(h: Vector2, last: int, w := 1.0) -> int:
+	_wide = w
 	var best := -1
 	var far := -1.0
 	_heart = mid + (h - mid).limit_length(maxf(0.0, h.distance_to(mid) - 3.0))
@@ -279,7 +282,7 @@ func pattern_for(h: Vector2, last: int) -> int:
 		for r in [0.0, 0.25, 0.5, 0.75]:
 			var clear := true
 			for i in 8:
-				if lies(h + Vector2.from_angle(TAU * i / 8.0) * r, k, _heart) > 0.2:
+				if lies(h + Vector2.from_angle(TAU * i / 8.0) * r, k, _heart, _wide) > 0.2:
 					clear = false
 			if not clear:
 				break
@@ -432,14 +435,15 @@ func song(k: int, wait: float, secs: float) -> void:
 	things = things.filter(func(q): return q["kind"] != "field")
 	plate = k
 	heart = _heart
+	wide = _wide
 	plate_t = -wait
 	plate_for = secs - wait
 	plate_k = 1.0
 	# (each bare field, as the ridges run together: it hops, and it bursts)
 	for q in _data["cells"][k % 3]:
-		var at := heart + Vector2(q[0], q[1]).rotated(PI / 2.0 * floorf(k / 3.0))
+		var at := heart + wide * Vector2(q[0], q[1]).rotated(PI / 2.0 * floorf(k / 3.0))
 		if bare_rock(at) and lies(at, k) < 0.2:
-			things.append({"kind": "field", "at": at, "r": float(q[2]), "t": 0.0, "wait": wait, "dur": secs, "seed": randf()})
+			things.append({"kind": "field", "at": at, "r": float(q[2]) * wide, "t": 0.0, "wait": wait, "dur": secs, "seed": randf()})
 
 
 func shout(who, from: Vector2, f: Vector2, dmg: float, n: int) -> void:
@@ -557,7 +561,7 @@ func _run(dt: float) -> bool:
 		if plate_k <= 0.0:
 			plate = -1
 		else:
-			_ask("plate", PLATE, heart, 10.6, {"a": Vector4(_data["span"], clampf(plate_t / plate_for, 0.0, 1.0), plate % 3, plate / 3), "k": minf(1.0, plate_k)})
+			_ask("plate", PLATE, heart, 10.6, {"a": Vector4(float(_data["span"]) * wide, clampf(plate_t / plate_for, 0.0, 1.0), plate % 3, plate / 3), "k": minf(1.0, plate_k)})
 	var keep: Array = []
 	for q in things.duplicate():
 		q["t"] += dt
@@ -665,6 +669,7 @@ func _voice(q: Dictionary, dt: float, h: Vector2) -> void:
 			q["left"] = r
 			if wall < INF:
 				_broken(at, f, wall)
+				rules.heard(m, "shout_back")
 			else:
 				q["dur"] = float(q["t"]) + 0.9
 		return
