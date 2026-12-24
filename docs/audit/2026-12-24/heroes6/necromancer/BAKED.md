@@ -14,14 +14,18 @@ Thirty pictures a second in every list. `tip` and `root` (the point of the blade
 | necromancer_anew | tap2 | 32 | 1.07 | 9, 0.30 |  | 0.633 | [37.8, -15.8] |
 | necromancer_anew | tap3 | 32 | 1.07 | 9, 0.30 |  | 0.633 | [46.5, -1] |
 | necromancer_anew | hold | 22 | 0.73 | 6, 0.20 |  |  | [14.3, -13.7] |
-| necromancer_anew | roll | 14 | 0.47 |  |  |  |  |
+| necromancer_anew | roll | 13 | 0.43 |  |  |  |  |
 | necromancer_anew | big_in | 24 | 0.80 |  |  |  |  |
-| necromancer_anew | big_1 | 22 | 0.73 |  | 0.2 |  |  |
-| necromancer_anew | big_2 | 22 | 0.73 |  | 0.2 |  |  |
-| necromancer_anew | big_3 | 22 | 0.73 |  | 0.2 |  |  |
-| necromancer_anew | big_go | 34 | 1.13 | 8, 0.27 | 0.6 |  | [11, -18.5] |
-| necromancer_anew | big_go1 | 34 | 1.13 | 8, 0.27 | 0.6 |  | [11, -18.5] |
-| necromancer_anew | big_go2 | 34 | 1.13 | 8, 0.27 | 0.6 |  | [11, -18.5] |
+| necromancer_anew | big_1 | 16 | 0.53 |  | 0 |  |  |
+| necromancer_anew | big_up1 | 6 | 0.20 |  |  |  |  |
+| necromancer_anew | big_2 | 16 | 0.53 |  | 0 |  |  |
+| necromancer_anew | big_up2 | 6 | 0.20 |  |  |  |  |
+| necromancer_anew | big_3 | 16 | 0.53 |  | 0 |  |  |
+| necromancer_anew | big_up3 | 6 | 0.20 |  |  |  |  |
+| necromancer_anew | big_go | 18 | 0.60 | 8, 0.27 |  |  | [11, -18.5] |
+| necromancer_anew | big_wait | 16 | 0.53 |  | 0 |  |  |
+| necromancer_anew | big_go1 | 18 | 0.60 | 8, 0.27 |  |  | [11, -18.5] |
+| necromancer_anew | big_go2 | 18 | 0.60 | 8, 0.27 |  |  | [11, -18.5] |
 | necromancer_anew | big_end | 20 | 0.67 | 1, 0.03 |  |  | [28.1, -11.5] |
 | necromancer_anew | struck_f | 11 | 0.37 |  |  |  |  |
 | necromancer_anew | struck_b | 11 | 0.37 |  |  |  |  |
@@ -35,8 +39,11 @@ Thirty pictures a second in every list. `tip` and `root` (the point of the blade
 | necromancer_anew_dead | dead_burst | 12 | 0.40 |  |  |  |  |
 | necromancer_anew_dead | dead_crumble | 12 | 0.40 |  |  |  |  |
 | necromancer_anew_wheel | wheel_1 | 12 | 0.40 |  | 0 |  |  |
+| necromancer_anew_wheel | wheel_from_1 | 3 | 0.10 |  |  |  |  |
 | necromancer_anew_wheel | wheel_2 | 12 | 0.40 |  | 0 |  |  |
+| necromancer_anew_wheel | wheel_from_2 | 3 | 0.10 |  |  |  |  |
 | necromancer_anew_wheel | wheel_3 | 12 | 0.40 |  | 0 |  |  |
+| necromancer_anew_wheel | wheel_from_3 | 3 | 0.10 |  |  |  |  |
 | necromancer_anew_wheel | bone_long | 12 | 0.40 |  | 0 |  |  |
 | necromancer_anew_wheel | bone_rib | 12 | 0.40 |  | 0 |  |  |
-| necromancer_anew_wheel | bone_skull | 12 | 0.40 |  | 0 |  |  |
+| necromancer_anew_wheel | bone_splinter | 12 | 0.40 |  | 0 |  |  |
