@@ -492,11 +492,19 @@ func _under(p: Vector2, wide := -1.0) -> bool:
 	return absf(off - bend(mv, k)) < (float(ARM["wide"]) if wide < 0.0 else wide) * lerpf(1.15, 0.6, k) + HERO_R
 
 
+## Whether his arm's end gets round what stands there (an obelisk: it breaks under his hold).
+static func grips(M: Dictionary, foot: Vector2) -> bool:
+	var way := Vector2.from_angle(float(M["way"]))
+	var d: Vector2 = foot - (M["root"] as Vector2)
+	var k := d.dot(way) / float(ARM["long"])
+	return k > 0.62 and k < 1.08 and absf(-d.dot(way.orthogonal()) - bend(M, minf(1.0, k))) < 2.9
+
+
 ## (an obelisk under it breaks)
 func _breaks(ev: Array) -> void:
 	for i in 3:
 		var foot: Vector2 = F.EYE3["pillars"][i]
-		if _under(foot, 1.0):
+		if _under(foot, 1.0) or grips(mv, foot):
 			ev.append({"t": "breaks", "i": i})
 
 

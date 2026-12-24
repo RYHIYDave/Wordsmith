@@ -745,14 +745,14 @@ static func arm_joints(M: Dictionary, t: float) -> PackedVector3Array:
 		var g := sm(0.12, 0.6, late) * (1.0 - sm(0.0, 0.5, pull))
 		if hold != Vector2.INF:
 			var o := W(hold.x, hold.y)
-			var q0: Vector3 = P[23]
+			var q0: Vector3 = P[17]
 			var a0 := atan2(q0.z - o.z, q0.x - o.x)
-			for i in range(24, N):
+			for i in range(18, N):
 				# (round the obelisk's foot, once and half again, rising)
-				var e := (i - 23) / 9.0
-				var c := a0 + e * 8.6 * float(M.get("s", 1.0))
-				var rad := lerpf(Vector2(q0.x - o.x, q0.z - o.z).length(), 19.0, sm(0.0, 0.34, e))
-				P[i] = P[i].lerp(Vector3(o.x + cos(c) * rad, 9.0 + 40.0 * e, o.z + sin(c) * rad), g)
+				var e := (i - 17) / 15.0
+				var c := a0 + pow(maxf(0.0, e - 0.3) / 0.7, 1.15) * 7.6 * float(M.get("s", 1.0))
+				var rad := lerpf(Vector2(q0.x - o.x, q0.z - o.z).length(), lerpf(34.0, 16.0, e), minf(1.0, e / 0.46))
+				P[i] = P[i].lerp(Vector3(o.x + cos(c) * rad, P[i].y + 34.0 * pow(maxf(0.0, e - 0.35) / 0.65, 1.2), o.z + sin(c) * rad), g)
 		else:
 			for i in range(26, N):
 				var e := (i - 26) / 6.0
@@ -770,11 +770,8 @@ static func arm_joints(M: Dictionary, t: float) -> PackedVector3Array:
 static func _holds(M: Dictionary) -> Vector2:
 	if M.get("sweeps", false):
 		return Vector2.INF
-	var way := Vector2.from_angle(float(M["way"]))
 	for q in F.EYE3["pillars"]:
-		var d: Vector2 = q - (M["root"] as Vector2)
-		var k := d.dot(way) / float(Feast.ARM["long"])
-		if k > 0.62 and k < 1.02 and absf(-d.dot(way.orthogonal()) - Feast.bend(M, k)) < 1.9:
+		if Feast.grips(M, q):
 			return q
 	return Vector2.INF
 
@@ -1106,11 +1103,10 @@ static func _sinks(c: CanvasItem, f, M: Dictionary, t: float) -> void:
 				break
 			var u := uv(was.x, was.y)
 			var v := uv(to.x, to.y)
-			var side := (v - u).normalized().orthogonal() * w * (1.0 - q / float(n)) * 0.5
-			var side2 := (v - u).normalized().orthogonal() * w * (1.0 - (q + 0.8) / float(n)) * 0.5
-			c.draw_colored_polygon(PackedVector2Array([u - side + Vector2(0, 2), v - side2 + Vector2(0, 2), v + side2 + Vector2(0, 3), u + side + Vector2(0, 3)]), Color("#0d0b1b"))
-			c.draw_colored_polygon(PackedVector2Array([u - side, v - side2, v + side2 + Vector2(0, 0.6), u + side + Vector2(0, 0.6)]), Color("#443638") if h(i, 7.0) > 0.4 else Color("#323036"))
-			c.draw_line(u + (side if side.y < 0.0 else -side), v + (side2 if side2.y < 0.0 else -side2), Color("#7d7455"), 1.0)
+			var wide := w * (1.0 - (q + 0.4) / float(n))
+			c.draw_line(u + Vector2(0, 2), v + Vector2(0, 2), Color("#0d0b1b"), wide + 1.0)
+			c.draw_line(u, v, Color("#443638") if h(i, 7.0) > 0.4 else Color("#323036"), wide)
+			c.draw_line(u - Vector2(0, wide * 0.4), v - Vector2(0, wide * 0.3), Color("#7d7455"), 1.0)
 			was = to
 
 
