@@ -14,7 +14,7 @@ import type { Posed, Skeleton, V3 } from './skeleton';
 import { Sculpt, graft, onBall, onCone } from '../dev/sculpt';
 import type { Box, Cone, Ell, Hit, Prim } from '../dev/sculpt';
 import { gone, heldPose } from './anew_still';
-import { VET_STAND, spinAt, vetAt } from '../dev/veteran_moves';
+import { VET_STAND, carryAt, spinAt, vetAt } from '../dev/veteran_moves';
 import type { VetMotion } from '../dev/veteran_moves';
 import { tipped, untipped } from './brawler_moves_anew_tip';
 import type { Tip } from './brawler_moves_anew_tip';
@@ -26,7 +26,7 @@ import type { VetPose, WrapAt, WrapSkin } from '../dev/sculpt_veteran';
 
 
 // --- HIS COLOURS: today's own families, seven tones each, pale and warm in the light, wine, violet and indigo in the dark
-const SKIN = ramp7('#2a0e30', '#541a3e', '#8a363e', '#bd6446', '#e0935f', '#f7c48c', '#fff0cf');
+const SKIN = ramp7('#34122f', '#6e2c3c', '#a24e42', '#c9724c', '#e59a64', '#f7c48c', '#fff0cf');
 /** His face: the same skin, but it stays a tanned man's in the deepest shade (never a dark face with white eyes). */
 const FACE = ramp7('#3a1430', '#7a3438', '#a85440', '#cb7a50', '#e69c68', '#f7c48c', '#fff0cf');
 const HAIR = ramp7('#1a1632', '#322e50', '#54526e', '#807e8e', '#aeacb0', '#d8d5cc', '#fbf6e6');
@@ -65,7 +65,7 @@ type Dot = SkinDot & { tilt?: V3; own?: string };
 interface Built { sc: Sculpt; looks: Look[]; s: Skeleton; refs: Map<number, V3>; hands: number }
 /** Points on a line drawn between two fingers: a tone darker than the finger, whatever light is on it. */
 const LINED = new WeakSet<object>();
-type Stuffs = Record<'skin' | 'hand' | 'face' | 'hair' | 'band' | 'bandIn' | 'vest' | 'strap' | 'linen' | 'cloth' | 'rope' | 'dust' | 'iron' | 'eye', number>;
+type Stuffs = Record<'skin' | 'chest' | 'hand' | 'face' | 'hair' | 'band' | 'bandIn' | 'vest' | 'strap' | 'linen' | 'cloth' | 'rope' | 'dust' | 'iron' | 'eye', number>;
 
 /** His pose, and where the cloth of each leg hangs behind it (`lag`: canvas swings a picture late). */
 export type Hung = VetPose & { lag?: { L: V3; R: V3 }; s?: Skeleton; tip?: Tip };
@@ -93,6 +93,8 @@ function sculptNew(p: Hung, wrap: WrapSkin, m: Stuffs): Built {
     const tg = h.prim.tag ?? '', own = h.prim.piece;
     d.m = m.skin;
     if (own === 'torso') {
+      // (his chest is bare skin, in the shade too: never a dark shirt)
+      d.m = m.chest;
       const [a, b, c] = onChest(h.p);
       if (c > ribs.h[0] * 0.2) {
         // (the groove between his breast muscles, the belly's blocks: the light does the rest)
@@ -361,7 +363,7 @@ function sculptNew(p: Hung, wrap: WrapSkin, m: Stuffs): Built {
   }
 
   // ---- HIS FISTS: BIG. The hand bound in linen, brown leather over the knuckles, fingers and thumb bare; a bracer on each forearm ----
-  const BIG: Record<'L' | 'R', number> = { L: VET_FIST.k, R: VET_FIST.k * 1.42 };
+  const BIG: Record<'L' | 'R', number> = { L: VET_FIST.k, R: VET_FIST.k * 1.55 };
   const at2: WrapAt[] = (['L', 'R'] as const).map((side) => {
     const el = side === 'L' ? s.elbowL : s.elbowR, ha = side === 'L' ? s.handL : s.handR, d = norm(sub(ha, el));
     const inw0 = (side === 'L' ? p.palmL : p.palmR) ?? mul(l, side === 'L' ? -1 : 1), inw = norm(sub(inw0, mul(d, dot(inw0, d))), u);
@@ -397,10 +399,10 @@ function sculptNew(p: Hung, wrap: WrapSkin, m: Stuffs): Built {
       // THE ARM: sailcloth, winding over winding, swelling from the shoulder to the wrist
       const sh = s.shoulderR, ud = norm(sub(el, sh));
       sc.ell(great, 'armR', add(sh, mul(ud, 0.6)), [mul(ud, 4.6), mul(sq(l, ud), 4.4), mul(cross(ud, sq(l, ud)), 4.4)], 1.0, { tag: 'cap' });
-      sc.cone(great, 'armR', add(sh, mul(ud, 1.4)), lerp3(sh, el, 0.94), 4.3, 3.9, 0.8, { tag: 'wind1' });
-      sc.cone(great, 'foreR', lerp3(el, ha, -0.04), lerp3(el, ha, 0.9), 4.0, 4.7, 0.8, { tag: 'wind2' });
+      sc.cone(great, 'armR', add(sh, mul(ud, 1.4)), lerp3(sh, el, 0.94), 4.6, 4.3, 0.8, { tag: 'wind1' });
+      sc.cone(great, 'foreR', lerp3(el, ha, -0.04), lerp3(el, ha, 0.9), 4.4, 5.3, 0.8, { tag: 'wind2' });
       const cuff = lerp3(el, ha, 0.86);
-      sc.cone(great, 'foreR', cuff, add(cuff, mul(d, 1.5)), 5.0, 4.6, 0.3, { tag: 'cuff' });
+      sc.cone(great, 'foreR', cuff, add(cuff, mul(d, 1.5)), 5.6, 5.1, 0.3, { tag: 'cuff' });
     }
     const bound = plain ? linen : hand, lin = `${plain ? 'wrap' : 'fist'}${w.side}`, g = plain ? 0.2 : 0;
     sc.cone(bound, lin, lerp3(el, ha, 0.8), add(ha, mul(d, 0.6 * F)), 1.95 + g, 2.2 * F, 0.8, { tag: 'wrist' });
@@ -478,7 +480,8 @@ export function paintBrawlerNew(p: Hung, turn = 0, wrap: WrapSkin = PLAIN_WRAPS,
   // (the palest tone is sweat's shine and nothing else's; held to its tones a stuff takes no half shade, which would tip a plane from one to the next as he breathes)
   const HELD = [0, 1, 2, 3, 4, 5, 5];
   const m: Stuffs = {
-    skin: b.stuff({ ramp: SKIN, steps: HELD, gain: 1.12, lift: 0.05, gloss: 0.978, shine: 1, whole: 4, seam: 2.4 }),
+    skin: b.stuff({ ramp: SKIN, steps: HELD, gain: 1.12, lift: 0.05, least: 1, gloss: 0.978, shine: 1, whole: 4, seam: 2.4 }),
+    chest: b.stuff({ ramp: SKIN, steps: HELD, gain: 1.12, lift: 0.05, least: 2, gloss: 0.978, shine: 1, whole: 4, seam: 2.4 }),
     hand: b.stuff({ ramp: SKIN, steps: HELD, gain: 1.12, lift: 0.05, gloss: 0.985, shine: 1, whole: 4, seam: 2.4, paint: (_u, _v, t, q) => (LINED.has(q) ? [m.hand, Math.max(1, t - (t > 4 ? 2 : 1))] : 0) }),
     face: b.stuff({ ramp: FACE, steps: HELD, gain: 0.9, lift: 0.1, least: 2, seam: 1.6 }),
     hair: b.stuff({ ramp: HAIR, steps: HELD, gain: 1.2, lift: -0.06, whole: 2, seam: 2 }),
@@ -593,7 +596,7 @@ export type { Box };
  * so that eye, nose and moustache are seen from in front. The one change to his poses made here. It is whole where a fist is held at its guard and fades out as
  * the fist leaves it (gone at `FREE` lengths from there), in every move: so nothing jumps where a blow begins or ends, and a blow lands where it always did.
  */
-const LOWER: { L: V3; R: V3 } = { L: [0.8, 3.4, -3.4], R: [0.6, -8.2, -4.4] };
+const LOWER: { L: V3; R: V3 } = { L: [0.8, 3.4, -3.4], R: [8.5, -8.6, -7.6] };
 const FREE = 10;
 /** How much further out his shoulders are than his bones have them. */
 const BROAD = 2.6;
@@ -708,10 +711,12 @@ export function brawlerWhole(m: NewMotion, f: number, side: number, wrap: WrapSk
 }
 /** His canvas and the floor point on it; his joints on it at a frame, seen from a side (dots). */
 export const CANVAS = VET_CANVAS;
-export function jointsAt(m: NewMotion, k: number, turn: number): Record<string, [number, number]> {
-  const s = freeAt(m, k).s, tip = m.tip?.(k), st = stage('front', CANVAS.ax, CANVAS.ay, CANVAS), a = ((turn + spinAt(m, k)) * Math.PI) / 180, out: Record<string, [number, number]> = {};
-  for (const j of ['handL', 'handR', 'ankleL', 'ankleR', 'heelR', 'toeL', 'toeR', 'elbowR', 'kneeR', 'pelvis', 'neck', 'head'] as const) {
-    const v = tipped(tip, s[j]), p = st.at([v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a), v[2]]);
+export function jointsAt(m: NewMotion, k: number, turn: number, from?: readonly [number, number]): Record<string, [number, number]> {
+  const s = freeAt(m, k).s, tip = m.tip?.(k), st = stage('front', CANVAS.ax, CANVAS.ay, CANVAS), out: Record<string, [number, number]> = {}, [cx, cy] = carryAt(m, k), [dx, dy] = from ? [cx - from[0], cy - from[1]] : [0, 0];
+  const round = (v: V3, deg: number): V3 => { const a = (deg * Math.PI) / 180; return [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a), v[2]]; };
+  for (const j of ['handL', 'handR', 'ankleL', 'ankleR', 'heelR', 'toeL', 'toeR', 'elbowL', 'elbowR', 'shoulderL', 'shoulderR', 'kneeL', 'kneeR', 'hipL', 'hipR', 'pelvis', 'neck', 'head'] as const) {
+    // (`from`: told from where he stands at another picture, so that a limb's way through the hall is one line)
+    const v = round(tipped(tip, s[j]), spinAt(m, k)), p = st.at(round([v[0] + dx, v[1] + dy, v[2]], turn));
     out[j] = [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10];
   }
   return out;

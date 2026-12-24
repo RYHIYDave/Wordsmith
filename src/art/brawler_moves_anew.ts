@@ -319,8 +319,8 @@ const struckF: NewMotion = {
   keys: [
     { f: 0, q: STILL },
     // (his chest first, his head after it; one step back that has to catch him; then the shoulder comes forward again)
-    { f: 2, q: pose({ px: -5, pz: -7, yaw: -12, twist: 10, bend: -22, pitch: -10, side: 6, hunch: -4, faceTurn: -20, faceUp: -8, faceTilt: 4, lfx: 7, lfz: 1, lfp: -8, lk: 18, rfx: -8, rfz: 4, rfp: 30, rk: -26 }, { L: [12, 5, 0], eL: [0, 1, -0.4], R: [10, -7, -2], eR: [0, -1, -0.4], chest: true }), e: 'lin' },
-    { f: 5, q: pose({ px: -9, pz: -10, yaw: -4, twist: 18, bend: -20, pitch: -14, side: 10, hunch: 0, faceTurn: 22, faceUp: 34, faceTilt: -18, lfx: 8, lfz: 3.4, lfp: -14, lk: 14, rfx: -17, rfz: 0.4, rfp: 8, rk: -30 }, { L: [9, 10, -2], eL: [-0.2, 1, -0.2], R: [4, -12, -4], eR: [-0.3, -1, 0], chest: true }), e: 'out' },
+    { f: 2, q: pose({ px: -5, pz: -7, yaw: -12, twist: 10, bend: -22, pitch: -10, side: 6, hunch: -4, faceTurn: -20, faceUp: -8, faceTilt: 4, lfx: 7, lfz: 1, lfp: -8, lk: 18, rfx: -8, rfz: 4, rfp: 30, rk: -26 }, { L: [11, 7, -7], eL: [0, 1, -0.4], R: [10, -7, -5], eR: [0, -1, -0.4], chest: true }), e: 'lin' },
+    { f: 5, q: pose({ px: -9, pz: -10, yaw: -4, twist: 18, bend: -20, pitch: -14, side: 10, hunch: 0, faceTurn: 22, faceUp: 34, faceTilt: -18, lfx: 8, lfz: 3.4, lfp: -14, lk: 14, rfx: -17, rfz: 0.4, rfp: 8, rk: -30 }, { L: [6, 11, -11], eL: [-0.3, 1, -0.2], R: [4, -12, -7], eR: [-0.3, -1, 0], chest: true }), e: 'out' },
     { f: 10, q: pose({ px: -4, pz: -12, yaw: -38, twist: -16, bend: 20, pitch: 8, side: 2, hunch: 14, faceTurn: -6, faceUp: -2, faceTilt: 6, lfx: 7, lfz: 0.4, lfp: 8, lk: 22, rfx: -13, rfz: 2.6, rfp: 34, rk: -28 }, { L: [9, 0, 3], eL: GUARD_ELBOW, R: [4, -5, -2], eR: [-0.4, -1, -0.5], chest: true }), e: 'io' },
     { f: 16, q: STILL },
   ],
@@ -346,7 +346,7 @@ const fall: NewMotion = {
   id: 'n_fall', name: 'His fall', input: '', line: '', long: FALL, strikes: [], foes: [],
   keys: [
     { f: 0, q: STILL },
-    { f: 3, q: pose(swayQ({ px: -6, bend: -20, pitch: -10, twist: 18, side: 10, faceTurn: 26, faceUp: 34, faceTilt: -16, lfz: 2, lfp: -12 }), { L: [9, 9, 0], eL: [0, 1, -0.3], R: [5, -11, -2], eR: [-0.3, -1, 0], chest: true }), e: 'lin' },
+    { f: 3, q: pose(swayQ({ px: -6, bend: -20, pitch: -10, twist: 18, side: 10, faceTurn: 26, faceUp: 34, faceTilt: -16, lfz: 2, lfp: -12 }), { L: [7, 11, -10], eL: [0, 1, -0.3], R: [5, -12, -6], eR: [-0.3, -1, 0], chest: true }), e: 'lin' },
     // (his guard goes, one arm after the other; the great one pulls him down to that side; he catches himself)
     { f: 14, q: pose(swayQ({ px: 2, pz: -9, bend: 24, pitch: 4, side: 16, faceUp: -20, faceTilt: 10 }), { ...HANG, L: [8, 0, 1], eL: GUARD_ELBOW }), e: 'io' },
     { f: 24, q: pose(swayQ({ px: -1, pz: -4, bend: -4, pitch: -4, side: -9, faceUp: 14, faceTilt: -10 }), HANG), e: 'io' },
