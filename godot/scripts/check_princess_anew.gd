@@ -236,6 +236,9 @@ func _fight() -> void:
 	h.world = M._spot_near(boss.world, 6.0, boss.world)
 	if M._arg("princessintro") == "1":
 		h.world = _clear_way(10.0)
+	elif M._arg("side") != "":
+		# (at the picture's right of her, or its left: `--side=1` or `-1`)
+		h.world = M._free_near(boss.world + Vector2(1.0, -1.0).normalized() * 5.0 * float(M._arg("side")))
 	h._place()
 	M.loot.derive()
 	_taught()

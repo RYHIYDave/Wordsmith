@@ -147,6 +147,33 @@ func _moves() -> void:
 	print("PRINCESSFIGHT MOVES done")
 
 
+## (`--runes=1`: Flame on his tap and Power on his hold, as the check of how hard she is has it: check_princess_deadly.gd)
+func _season() -> void:
+	super._season()
+	if M._arg("runes") == "1":
+		h.loadout.front[0] = ["fire"]
+		h.loadout.front[1] = ["power"]
+		M.loot.derive()
+
+
+## (his talent points spent as well: no NEW TALENT over the picture)
+func _taught() -> void:
+	super._taught()
+	var guard := 0
+	while Talents.spent(h.cls, h.talents) < Talents.points(M.loot.talent_level()) and guard < 40:
+		guard += 1
+		var took := false
+		for tl in Talents.tree(h.cls)["talents"]:
+			var id: String = tl["id"]
+			if Talents.ported(h.cls, id) and not h.talents.has(id) and Talents.take_problem(h.cls, M.loot.talent_level(), h.talents, id) == "":
+				h.talents.append(id)
+				took = true
+				break
+		if not took:
+			break
+	h.talents_changed()
+
+
 ## He plays it as one who has understood it, at the picture's left or right of her: the bird that comes round to his blade while they are closed round her, and she
 ## herself while they are away.
 func _play() -> void:

@@ -71,6 +71,8 @@ func reachable(_m) -> bool:
 func life_floor(m) -> float:
 	var took := maxf(0.0, _life - m.life)
 	m.life = m.max_life
+	# (no life's bar over it: it has none that goes down)
+	m._bar = 0.0
 	_life = m.life
 	if doing == "dazed" or boss == null or not is_instance_valid(boss):
 		return 1.0
