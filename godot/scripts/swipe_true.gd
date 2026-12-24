@@ -857,9 +857,7 @@ func _lay(s: Stroke, m: Array) -> void:
 							w = maxf(w * 1.4, 6.0)
 				var side := go.orthogonal()
 				if s.claw:
-					# (white outward, away from him; rounded off at the claws)
-					if side.dot(s.t[i] - s.at[i] + Vector2(0.0, 60.0)) < 0.0:
-						side = -side
+					# (rounded off at the claws)
 					var front := clampf((s.u[n - 1] - s.u[i]) * LONG / 40.0, 0.0, 1.0)
 					# (thin where it began, and its edges in rags: no ribbon)
 					var x := clampf((s.u[i] - s.u[0]) * LONG / 260.0, 0.0, 1.0)

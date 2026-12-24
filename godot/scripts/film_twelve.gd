@@ -250,6 +250,12 @@ func run(main, hero, d: String) -> void:
 					_to_near()
 				var m = _nearest()
 				h.touch_aim = {} if m == null else {0: m.world, 1: _middle()}
+				# (whom his ring burns lives till he tears it out of them)
+				if c == "demon":
+					for q in foes_:
+						if is_instance_valid(q) and not q.dead:
+							q.life = 1e6 if t < 0.7 else 1.0
+							q.burn_t = 2.0
 				h.auto_whirl = t < 0.85)
 			h.auto_whirl = false
 			print("SECOND %s %d of %d left" % [c, foes_.filter(func(m): return is_instance_valid(m) and not m.dead).size(), foes_.size()])
