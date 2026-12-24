@@ -20,7 +20,7 @@ export const BROKEN_COLOURS: readonly Record<string, string>[] = [{}, { silver: 
 export interface Src { w: number; h: number; d: Uint8Array; ax: number; ay: number }
 /** The nine pieces' middles on the body, dots from its feet; the way each has slid; how it leans to the light. */
 const PIECES: readonly (readonly [number, number, number, number, number])[] = [
-  [-6, -58, -1, -1, 1], [9, -50, 2, 0, -1], [-13, -43, -2, 0, 0], [1, -37, 0, 1, 1], [17, -33, 2, 1, 0], [-10, -25, -1, 1, -1], [7, -20, 1, 0, 1], [-7, -7, -1, 0, 0], [12, -5, 2, 1, -1],
+  [1, -60, 0, -1, 1], [17, -47, 2, 0, -1], [-14, -45, -2, 0, 0], [1, -37, 0, 1, 1], [17, -33, 2, 1, 0], [-10, -25, -1, 1, -1], [7, -20, 1, 0, 1], [-7, -7, -1, 0, 0], [12, -5, 2, 1, -1],
 ];
 const tones = (k: keyof typeof RT): readonly (readonly [number, number, number])[] => RT[k].map((s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)] as const);
 const SILVER = tones('silver'), GLOW = tones('glow');

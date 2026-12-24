@@ -39,10 +39,11 @@ const grips = (s: number): C => {
     [0, {}] as Key<S>,
     [5, { root: [-4, 0, 6], hump: [-7, 0, 36], head: [4, 0, 34], look: [6, 0, 0], tail: [-9, s * -8, 0], elbowR: [2, -18, 48], elbowL: [0, 18, 47], handR: [13, -12, 26], handL: [12, 12, 27], gape: 0.2 }],
     [11, RISE, easeOut], [19, { hump: [-15, 0, 56], head: [-4, 0, 63], look: [-40, 0, 0], handR: [-8, -45, 58], handL: [-10, 45, 56] }],
-    [21, { root: [6, 0, 7], hump: [10, 0, 52], head: [24, 0, 52], look: [-14, 0, 0], tail: [-20, 0, 0], elbowR: [26, -32, 58], elbowL: [24, 32, 56], handR: [46, -30, 42], handL: [44, 30, 40] }, easeIn],
+    [20, {}],
+    [21, { root: [6, 0, 7], hump: [10, 0, 52], head: [24, 0, 52], look: [-14, 0, 0], tail: [-20, 0, 0], elbowR: [26, -32, 58], elbowL: [24, 32, 56], handR: [46, -30, 42], handL: [44, 30, 40] }, linear],
     [22, { root: [14, 0, 6], hump: [22, 0, 43], head: [37, 0, 44], look: [-8, 0, 0], tail: [-26, 0, 0], elbowR: [44, -26, 50], elbowL: [42, 26, 52], handR: [AT + 13, 6, 28], handL: [AT + 9, -7, 36], open: 0.2, glow: 1 }, linear],
-    [26, { hump: [24, 0, 39], head: [39, 0, 40], look: [-2, 0, 0], elbowR: [44, -23, 46], elbowL: [42, 23, 48], handR: [AT + 10, 10, 24], handL: [AT + 6, -11, 32], gape: 0.7 }, easeOut],
-    [35, { hump: [23, 0, 41], head: [38, 0, 42] }],
+    [26, { hump: [24, 0, 39], head: [39, 0, 40], look: [-2, 0, 0], elbowR: [44, -23, 46], elbowL: [42, 23, 48], handR: [AT + 4, 34, 13], handL: [AT - 2, -33, 22], gape: 0.7 }, easeOut],
+    [35, { hump: [21, 0, 41], head: [36, 0, 42], handR: [AT - 9, 27, 21], handL: [AT - 12, -27, 28] }],
     [40, { root: [6, 0, 6], hump: [6, 0, 46], head: [21, 0, 47], look: [-14, 0, 0], tail: [-16, 0, 0], elbowR: [18, -28, 56], elbowL: [16, 28, 54], handR: [36, -24, 34], handL: [34, 25, 36], open: 0.8, gape: 0.5, glow: 0.4 }],
     [51, { ...(s ? rounds(s, true).pose(0) : R) }],
   ]);
@@ -81,13 +82,13 @@ const breath: CR = (() => {
     [6, { hip: [-3, 0, -5], hips: [18, 0, 0], chest: [38, 0, 0], head: [8, 0, 0], handR: [17, -17, 25], handL: [18, 16, 27], cold: 0.2 }],
     [15, { hip: [-5, 0, 6], hips: [-8, 0, 0], chest: [-20, 0, 0], head: [-28, 0, 0], handR: [-13, -28, 63], handL: [-13, 28, 65], openR: 1, openL: 1, ice: 1.25, cold: 0.7, eyes: 2, elbowR: [-0.2, -0.6, 0.8], elbowL: [-0.2, 0.6, 0.8] }, easeOut],
     [23, { hip: [-8, 0, 7], hips: [-12, 0, 0], chest: [-27, 0, 0], head: [-34, 0, 0], handR: [-19, -26, 66], handL: [-19, 26, 68], ice: 1.35, cold: 1 }],
-    [24, { hip: [3, 0, 2], hips: [16, 0, 0], chest: [16, 0, 0], head: [-16, 0, 0], handR: [2, -31, 60], handL: [2, 31, 60] }, linear],
+    [24, { hip: [6, 0, 1], hips: [20, 0, 0], chest: [20, 0, 0], head: [-14, 0, 0], handR: [2, -31, 60], handL: [2, 31, 60] }, linear],
     [25, { hip: [12, 0, -5], hips: [34, 0, 0], chest: [40, 0, 0], head: [-44, 0, 0], handR: [16, -30, 44], handL: [16, 30, 44], hush: 3, trail: [-10, 0, 0], lift: 5 }, linear],
-    [30, { hip: [14, 0, -8], hips: [40, 0, 0], chest: [48, 0, 0], head: [-40, 0, 0], handR: [26, -23, 22], handL: [27, 22, 24], ice: 1, trail: [3, 0, 0], lift: 0 }, easeOut],
+    [31, { hip: [19, 0, -14], hips: [50, 0, 0], chest: [54, 0, 0], head: [-40, 0, 0], handR: [32, -23, 18], handL: [33, 22, 20], ice: 1, trail: [3, 0, 0], lift: 0 }, easeOut],
     [42, { hush: 2 }], [47, { hush: 0, cold: 0, ice: 0.72, eyes: 1, hip: [8, 0, -10], hips: [30, 0, 0], chest: [54, 0, 0], head: [6, 0, 0], handR: [22, -16, 18], handL: [23, 15, 20] }],
     [62, { chest: [44, 0, 0], ice: 0.86 }], [75, { ...Z }],
   ]);
-  return clip(76, 30, 4, (f) => { const p = k(f), t = f > 15 && f < 24 ? (f % 8 < 4 ? 0.8 : -0.8) : 0; return { ...p, handR: plus(p.handR, [t, 0, t]), handL: plus(p.handL, [-t, 0, t]), trail: f > 31 && f < 47 ? [3 * Math.cos(f), 0, 0] as V3 : p.trail, way: [1, 0.62] as const, flick: mod(f / 19, 1), hush: f < 25 ? 0 : p.hush }; }, { hit: 25, sharp: [[22, 26]] });
+  return clip(76, 30, 4, (f) => { const p = k(f), t = f > 15 && f < 24 ? (f % 8 < 4 ? 0.8 : -0.8) : 0; return { ...p, handR: plus(p.handR, [t, 0, t]), handL: plus(p.handL, [-t, 0, t]), trail: f > 32 && f < 47 ? [3 * Math.cos(f), 0, 0] as V3 : p.trail, way: [1, 0.62] as const, flick: mod(f / 19, 1), hush: f < 25 ? 0 : p.hush }; }, { hit: 25, sharp: [[22, 26]] });
 })();
 const cracks: CR = (() => { const k = keyed<Q>(Z, [[0, { hip: [-4, 0, 0], chest: [6, -6, -14], head: [-20, 0, -10] }] as Key<Q>, [2, { hip: [-9, 0, 0], hips: [-6, 0, -16], chest: [-14, -10, -26], head: [-26, -10, -20], handR: [-12, -28, 50], handL: [4, 28, 64], openR: 1, openL: 1, ice: 0.62, torn: 0.14, eyes: 2, trail: [6, 0, 0] }], [7, { torn: 0, ice: 0.7 }], [12, { ...Z }]]); return clip(13, 30, 4, k, { sharp: [[0, 2]] }); })();
 /** IT COMES APART, 45 frames, `fps` 20: its hollow to the sky, one last cold breath up out of it; its ice cracks off and falls; its fog goes up. */

@@ -72,7 +72,7 @@ const REL = 1.1333333;
 const FAST = 0.6;
 const OMEGA = 360 / (0.15 + (REL - FAST));
 const sm = (a: number, b: number, t: number): number => smooth(clamp01((t - a) / (b - a)));
-const pairTurn = (t: number): number => (t <= 0.3 ? -90 * sm(0, 0.22, t) : t <= FAST ? -90 + (OMEGA * (t - 0.3) ** 2) / 0.6 : t <= REL ? -90 + OMEGA * 0.15 + OMEGA * (t - FAST) : 270 + 90 * sm(REL + 0.2, REL + 0.9, t));
+const pairTurn = (t: number): number => (t <= 0.3 ? -90 * sm(0, 0.22, t) : t <= FAST ? -90 + (OMEGA * (t - 0.3) ** 2) / 0.6 : t <= REL ? -90 + OMEGA * 0.15 + OMEGA * (t - FAST) : t <= 1.2 ? 270 + (t > 1.18 ? 74 : 14 * ((t - REL) * 30)) : 344 + 16 * sm(1.3, 1.7, t));
 /** HIS: he turns to her, takes both her hands, leans back against her weight and hauls her round, faster; plants his feet and flings his arms open
  *  after her, the whole of him thrown forward by it; stands up out of it. 70 frames, she is gone on 36. */
 const flings = (w: Dancer): C => {
@@ -83,13 +83,14 @@ const flings = (w: Dancer): C => {
     [8, { ...grip, hip: [-1, 0, -2], hips: [-6, 0, 0], chest: [-4, 0, 0], head: [2, 0, 0], footR: [-3, -6, 2.4], footL: [4, 6, 2.4] }],
     [18, { hip: [-3, 0, -5], hips: [-14, 0, 0], chest: [-12, 0, 0], flare: 0.5, whip: -20, eyes: 2 }],
     [33, { hip: [-5, 0, -7], hips: [-20, 0, 0], chest: [-16, 0, 0], head: [10, 0, 0], flare: 0.8, whip: -34 }],
-    [35, { hip: [4, 0, -7], hips: [14, 0, 10], chest: [16, 0, 16], head: [-14, 0, 0], handR: [22, -10, 48], handL: [16, 14, 50], openR: 1, openL: 1, footL: [13, 6, 2.2], footR: [-9, -6, 2.4], toeR: 40 }, linear],
-    [36, { hip: [8, 0, -9], hips: [26, 0, 20], chest: [26, 0, 30], head: [-34, 0, -30], handR: [32, -20, 44], handL: [6, 27, 52], elbowR: [-0.2, -1, 0.3], elbowL: [-0.2, 1, 0.3], flare: 0.9, whip: 24 }, linear],
-    [40, { hip: [9, 0, -10], chest: [32, 0, 36], handR: [30, -2, 34], handL: [-10, 25, 46], flare: 0.6, whip: 34 }, easeOut],
+    [34, { handR: [11, -13, 31], handL: [15, -3, 35] }, linear],
+    [35, { hip: [2, 0, -7], hips: [6, 0, 0], chest: [4, 0, 4], head: [-10, 0, 0], footL: [13, 6, 2.2], footR: [-9, -6, 2.4], toeR: 40 }, linear],
+    [36, { hip: [12, 0, -9], hips: [28, 0, 20], chest: [26, 0, 30], head: [-36, 0, -30], handR: [47, 5, 62], handL: [10, 31, 62], openR: 1, openL: 1, elbowR: [-0.2, -1, 0.3], elbowL: [-0.2, 1, 0.3], flare: 0.9, whip: 24 }, linear],
+    [41, { hip: [14, 0, -11], chest: [34, 0, 38], handR: [37, 24, 28], handL: [-12, 28, 50], flare: 0.6, whip: 34 }, easeOut],
     [50, { hip: [4, 0, -4], hips: [10, 0, 6], chest: [12, 0, 10], head: [-10, 0, -6], flare: 0.1, whip: 0, eyes: 1, toeR: 0, footL: [6, 5, 2.2], footR: [-5, -5, 2.2] }],
     [66, { ...R }], [69, {}],
   ]);
-  return clip(70, 30, 2, (f) => { const p = k(f), t = f / 30; return { ...p, turn: pairTurn(t) - (t > REL ? 360 : 0) }; }, { hit: 36, sharp: [[33, 37]] }) as unknown as C;
+  return clip(70, 30, 2, (f) => { const p = k(f), t = f / 30; return { ...p, turn: pairTurn(t) - (t > REL ? 360 : 0) }; }, { hit: 36, sharp: [[33, 38]] }) as unknown as C;
 };
 /** HERS: she gives him her hands; swung round him off her feet, lying back in the air at the end of his arms, all her silk behind her; flung, she comes
  *  down on one point and spins like a top, arms up, the skirt flat out; it dies away and she stands. 88 frames. */
@@ -123,13 +124,14 @@ const spin = (w: Dancer): C => {
   const R = drest(w);
   const k = keyed<P>(R, [
     [0, {}] as K,
+    [4, { turn: 24, hip: [0, 0, 1], chest: [-8, 0, 12], handR: [8, -20, 60], handL: [4, 22, 56], openR: 1, openL: 1, head: [0, 0, -30] }],
     [9, { turn: -70, hip: [-2, 0, -8], hips: [6, 0, -14], chest: [16, 0, -30], head: [-10, 0, 94], handR: [10, 9, 34], handL: [-6, 14, 30], openR: 0.2, openL: 0.2, footR: [-6, -5.4, 2.2], footL: [6, 5, 2.2], whip: 22, eyes: 2 }],
     [21, { turn: -104, hip: [-3, 0, -11], hips: [10, 0, -16], chest: [22, 0, -38], head: [-14, 0, 112], handR: [9, 12, 32], handL: [-10, 14, 30], whip: 30 }],
     [22, { turn: 20, hip: [0, 0, 1], hips: [2, 0, 10], chest: [0, 0, 20], head: [-4, 0, -20], handR: [2, -26, 44], handL: [0, 26, 50], openR: 1, openL: 1, flare: 0.7, whip: -40, footR: [-6, -5, 9], footL: [7, 5, 8], toeR: 50, toeL: 50 }, linear],
     [24, { turn: 330, hip: [0, 0, 5], flare: 1, whip: -46, head: [-4, 0, 30], handR: [3, -28, 42], handL: [3, 28, 48] }, linear],
-    [28, { turn: 560, hip: [1, 0, -4], hips: [8, 0, 10], chest: [10, 0, 16], footR: [-7, -6, 2.4], footL: [8, 6, 2.2], toeR: 30, toeL: 0, flare: 0.9 }, linear],
-    [36, { turn: 700, hip: [2, 0, -6], flare: 0.4, whip: 20, handR: [8, -24, 34], handL: [-8, 24, 44], head: [-6, 0, 20], eyes: 1 }, easeOut],
-    [43, { turn: 720, hip: [1, 0, -4], hips: [14, 0, 0], chest: [24, 0, 0], head: [6, 0, 0], flare: 0, whip: 34, handR: [18, -14, 28], handL: [-14, 18, 48], toeR: 0 }],
+    [29, { turn: 520, hip: [1, 0, -4], hips: [8, 0, 10], chest: [10, 0, 16], footR: [-7, -6, 2.4], footL: [8, 6, 2.2], toeR: 30, toeL: 0, flare: 0.9 }, linear],
+    [37, { turn: 672, hip: [2, 0, -6], flare: 0.4, whip: 20, handR: [8, -24, 34], handL: [-8, 24, 44], head: [-6, 0, 20], eyes: 1 }, easeOut],
+    [45, { turn: 720, hip: [1, 0, -4], hips: [14, 0, 0], chest: [24, 0, 0], head: [6, 0, 0], flare: 0, whip: 34, handR: [18, -14, 28], handL: [-14, 18, 48], toeR: 0 }],
     [54, { ...R, turn: 720 }],
   ]);
   return clip(55, 30, 3, (f) => k(f), { hit: 24, sharp: [[20, 30]] }) as unknown as C;
