@@ -73,7 +73,7 @@ function stump(b: Solid7, m: M, c: V3, h: number, r: number, seed: number): void
 const lay = (a: V3, c: V3, sag: number, n = 18): V3[] => Array.from({ length: n }, (_, j) => { const k = j / (n - 1), p = lerp3(a, c, k); return [p[0], p[1], Math.max(1, p[2] - sag * 4 * k * (1 - k))]; });
 /** 0, 1: a post with who died on it; 2: one whose irons are empty, and torn. */
 export const paintDead = (kind: number): Pic => solid(78, (b, m) => {
-  const f = norm([[0.35, -1, 0], [1, -0.45, 0], [0.7, -0.7, 0]][kind] as V3), l = cross(Z, f), h = [58, 50, 54][kind];
+  const f = norm(([[0.35, -1, 0], [1, -0.45, 0], [0.7, -0.7, 0]] as V3[])[kind]), l = cross(Z, f), h = [58, 50, 54][kind];
   stump(b, m, [0, 0, 0], h, 9.5, kind + 3);
   const tip: V3 = at3(at3([0, 0, 0], f, 12), Z, h * 0.72), o = { pitch: 5.6, long: 7.6, wide: 4.4, r: 0.85 };
   cuff(b, 'eye', m, at3(tip, f, 1), 3.4, l);
@@ -92,7 +92,7 @@ export const paintHeap = (kind: number): Pic => solid(64, (b, m) => {
   const R = [30, 22][kind], H = [15, 10][kind];
   // (great links of his own chain's kind among the small ones, none lying as the next)
   for (let i = 0; i < [54, 30][kind]; i++) { const a = hash(i, kind, 1) * TAU, q = Math.sqrt(hash(i, kind, 2)), z = H * (1 - q * q) * (0.55 + 0.6 * hash(i, kind, 3)) + 1, big = i % 9 === 4 ? 1.45 : 1, t = norm([Math.cos(i * 2.4), Math.sin(i * 2.4), 0.5 * (hash(i, kind, 4) - 0.5)]), up = norm([0.7 * (hash(i, kind, 5) - 0.5), 0.7 * (hash(i, kind, 6) - 0.5), 1]); flatLink(b, `l${i}`, m.iron, [Math.cos(a) * q * R, Math.sin(a) * q * R, z], t, i % 3 ? up : cross(up, t), 11 * big, 6.4 * big, 1.15 * big, -0.03); }
-  for (let i = 0; i < 3; i++) { const p: V3 = [[14, -18, 3], [-20, -8, 2], [4, 6, H + 2]][i] as V3; cuff(b, `mc${i}`, m, p, 5.4, norm([0.5 * (i - 1), 0.4, 1])); }
+  for (let i = 0; i < 3; i++) { const p: V3 = ([[14, -18, 3], [-20, -8, 2], [4, 6, H + 2]] as V3[])[i]; cuff(b, `mc${i}`, m, p, 5.4, norm([0.5 * (i - 1), 0.4, 1])); }
   chainOn(b, 'tail', m, [[R * 0.8, -4, 2], [R + 8, -12, 1], [R + 16, -8, 1], [R + 22, -16, 1]], [0, 0, 1], { pitch: 7, long: 9.6, wide: 5.6, r: 1.05 });
 });
 /** Gnawed bones, and the bowl he is fed from (1: without the bowl, a skull). */
