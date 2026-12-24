@@ -366,8 +366,8 @@ void fragment() {
 			ivec2 c = ivec2(floor(at / 2.0));
 			int cx = c.x & 1;
 			int cy = c.y & 1;
-			float own = (float((cx ^ cy) * 2 + cy) + 0.5) / 4.0;
-			if (q < 1.0 && own > rim) a = min(a, 1.0 - wide[i].z * (1.0 - wide[i].w));
+			float grain = (float((cx ^ cy) * 2 + cy) + 0.5) / 4.0;
+			if (q < 1.0 && grain > rim) a = min(a, 1.0 - wide[i].z * (1.0 - wide[i].w));
 		}
 	}
 	COLOR = vec4(texelFetch(tones, ivec2(n, ROWS), 0).rgb, a);
@@ -471,8 +471,8 @@ func _mat(code: String) -> ShaderMaterial:
 	var clouds := open_sky and (code == STANDS or code == NUMBERS or code == CAST)
 	if open_sky and code == NUMBERS:
 		code = NUMBERS_OPEN
-	# (a light of a shape of its own is asked after only where the place's clouds are the common ones: CLOUDED)
-	var shaped := clouds and clouded == ""
+	# (a light of a shape of its own is asked after only where the place has one: the others' shaders are as they were, and as their scripts know them)
+	var shaped := clouds and clouded == "" and beam != null
 	m.shader.code = code.replace("//CLOUDED", (clouded if clouded != "" else CLOUDED) if clouds else "").replace("ROWS", "live > 0 ? 2 : (%s)" % (OPEN_ROW if shaped else "under(at) ? 1 : 0") if clouds else "live > 0 ? 2 : 0") \
 			.replace("OPEN_ROW", OPEN_ROW if shaped else "under(at) ? 1 : 0").replace("BEAMED", "beamed(at)" if shaped else "false").replace("DIM", "under(at) ? 0.3 : 1.0" if clouds else "1.0")
 	if not code.contains("uniform vec3 shade"):
