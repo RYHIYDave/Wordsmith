@@ -33,7 +33,7 @@ one() {
       eye) $H --only=eyefeast --what=deadly --secs=260 --heroes=$C --hands=${HANDS// /,};;
       gqueen) WS_PROFILE_CLS="$CLS" WS_RK_FIGHTS=1 WS_RK_HAND=$HANDS $H --only=gqueendeadly --boss=gqueen;;
       moth) $H --only=mothanew --what=hard --cls=$C --fights=1 $([ "$HANDS" = middling ] && echo --hand=middling);;
-      *) WS_PROFILE_CLS="$CLS" WS_RK_FIGHTS=1 $H --only=ratkingdeadly --boss=$K --hands=${HANDS// /,};; esac;;
+      *) WS_PROFILE_CLS="$CLS" WS_RK_FIGHTS=${FIGHTS:-1} $H --only=ratkingdeadly --boss=$K --hands=${HANDS// /,};; esac;;
     sides) case $k in wordsmith) return;; pair) $H --only=leftright --kinds=scraper,quill;; *) $H --only=leftright --kinds=$K;; esac;;
   esac > "$L" 2>&1
   echo "$k: exit $?, script errors $(grep -c 'SCRIPT ERROR' "$L"), shaders' $(grep -c 'SHADER ERROR' "$L"), other errors $(grep -c '^ERROR' "$L") | $(grep -E '^(HFIGHT|FLESHFIGHT|CRF|DEADLY|WS[A-Z]*|CHAINEDFIGHT DONE|CRIER[A-Z]* |PHDEADLY|BOSSINTRO: |ARRIVALS?.*checks|RKDEADLY \{|AMDEADLY \{|MOTHHARD|STOKERFIGHT|TKHANDS|PFFIGHT|PFDEADLY|PRINCE|LEFTRIGHT DONE|WARDENFIGHT|WF)' "$L" | tail -4 | cut -c1-300)"
