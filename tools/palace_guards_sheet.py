@@ -118,3 +118,28 @@ if WHAT == 'face':
     im.paste(Image.open(f'{S}/shots/stand_footman_new.png').convert('RGB'), (0, 600)); room = Image.open(f'{S}/shots/stand_footman_new.png').convert('RGB').crop((533, 140, 733, 440)); im.paste(room.resize((334, 501), 0), (1266, 640))
     words(im, (10, 370), 'HIS HEAD, ten times, from his four sides'); words(im, (10, 568), 'AT ONE TIMES', 15); words(im, (10, 1160), 'IN THE BLACK ROOM, as the phone shows it')
     im.save(f'{OUT}/guards_face.png', optimize=True)
+
+if WHAT == 'all':
+    # (THE FOOTMAN, EVERY PICTURE OF EVERY LIST, from his four sides, at one times on the Black Room's dark; under each list four of it at four times)
+    n = New(G, 'guard_footman'); lens = {nm: n.j['lens'][0][i] for i, nm in enumerate(n.names)}
+    CW, CH, per = 104, 112, 24
+    rows = []
+    for nm, k in lens.items():
+        seen, fs = set(), []
+        for f in range(k):
+            i = n.at[(0, nm, f)]
+            if i not in seen: seen.add(i); fs.append(f)
+        rows.append((nm, fs))
+    H = sum(26 + 4 * CH + 4 * 116 for _ in rows)
+    im = Image.new('RGB', (per * CW, H), '#1c1922'); y = 0
+    for nm, fs in rows:
+        words(im, (8, y + 3), f'{nm.upper()}: {len(fs)} pictures a side', 15); y += 26
+        for s in range(4):
+            for j, f in enumerate(fs): put(im, n.get(s, nm, f), j * CW + 52, y + 92)
+            y += CH
+        w = per * CW // 8
+        for q in range(8):
+            f = fs[(q // 4) * (len(fs) - 1) if len(fs) < 4 else [len(fs) // 3, 2 * len(fs) // 3][q // 4]]
+            c = Image.new('RGB', (w // 4, 116), '#1c1922'); put(c, n.get(q % 4, nm, f), w // 8, 96); im.paste(c.resize((w // 4 * 4, 464), 0), (q * w, y))
+        y += 464
+    im.save(f'{OUT}/footman_all.png', optimize=True); print(im.size)

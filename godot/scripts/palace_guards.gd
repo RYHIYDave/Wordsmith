@@ -319,46 +319,32 @@ static func _sliver(P, a: Vector2, b: Vector2, w: float, c: Color) -> void:
 		P.draw_colored_polygon(q, c)
 
 
-## THE LANE HE AIMS DOWN: as long, as broad and as red as it was, drawn out from his wall; its edges scratched into the floor by long slivers, and
-## down its middle the shadows of the bolt to come, closer together as he steadies. Then it is held, brighter: the warning.
+## THE LANE HE AIMS DOWN, in the place and for the time it always was: a faint breath of pink light on the floor, as broad as the bolt will strike;
+## as he steadies it draws together into one thin line, brighter: then he looses.
 static func _lane(P, m, T: float, long: float) -> void:
 	var g0: float = XB.SHOT["line"]
-	if T < g0 or T >= float(XB.SHOT["strike"]):
+	var g1: float = XB.SHOT["strike"]
+	if T < g0 or T >= g1:
 		return
 	var from: float = XB.LANE["from"]
-	var half: float = float(XB.LANE["wide"]) / 2.0
 	var reach := from + (long - from) * clampf((T - g0) / 0.14, 0.0, 1.0)
-	var steady := T >= 1.22
-	var f: Vector2 = m.face
-	var l := Vector2(-f.y, f.x)
-	var A: Vector2 = m.world + f * from
-	var B: Vector2 = m.world + f * reach
 	if reach - from < 0.2:
 		return
-	var bed := PackedVector2Array()
-	for v in [A + l * half, B + l * half, B - l * half, A - l * half]:
-		bed.append(Iso.to_screen(v.x, v.y))
-	P.draw_colored_polygon(bed, Color(0.42, 0.03, 0.05, 0.42 if steady else 0.28))
-	var edge := Color("#ff6a4c") if steady else Color("#c8281e")
-	var d := from
-	var i := 0
-	while d < reach - 0.05:
-		var n := 0.75 + 0.5 * float(absi(hash(i * 13 + int(m.id))) % 100) / 100.0
-		for s in [half, -half]:
-			_sliver(P, m.world + f * d + l * s, m.world + f * minf(reach, d + n + 0.12) + l * s, 0.1 if steady else 0.075, edge)
-		d += n
-		i += 1
-	_sliver(P, B - l * (half + 0.05), B + l * (half + 0.05), 0.1, edge)
-	var gap := 1.5 if not steady else 1.0
-	var run := fposmod(T * 3.0, gap)
-	d = from + run
-	while d < reach - 0.5:
-		_sliver(P, m.world + f * d, m.world + f * (d + 0.55), 0.2, Color(0.75, 0.13, 0.1, 0.75))
-		d += gap
+	var k := clampf((T - g0) / (g1 - g0), 0.0, 1.0)
+	var half: float = lerpf(float(XB.LANE["wide"]) / 2.0, 0.05, k * k * (3.0 - 2.0 * k))
+	var f: Vector2 = m.face
+	var l := Vector2(-f.y, f.x)
+	for layer in [[half, Color(0.85, 0.24, 0.47, 0.10 + 0.22 * k)], [half * 0.45, Color(1.0, 0.45, 0.62, 0.14 + 0.3 * k)], [0.028, Color(1.0, 0.72, 0.8, 0.35 + 0.5 * k)]]:
+		var h: float = layer[0]
+		var q := PackedVector2Array()
+		for v in [m.world + f * from + l * h * 0.4, m.world + f * (from + 0.8) + l * h, m.world + f * (reach - 0.3) + l * h, m.world + f * reach, m.world + f * (reach - 0.3) - l * h, m.world + f * (from + 0.8) - l * h, m.world + f * from - l * h * 0.4]:
+			q.append(Iso.to_screen(v.x, v.y))
+		if reach - from > 1.3:
+			P.draw_colored_polygon(q, layer[1])
 
 
-## THE BANNER'S REACH. As it is driven in, the dust of the floor goes out from its foot in torn rags; the floor lies broken there; and at its edge, as
-## far as it reaches, long tongues of old gold lie in a ring, their points to the banner, drifting round it: within them they hit harder.
+## THE BANNER'S REACH. Its cloth makes its own wind: as it is driven in, and now and again while it stands, dust runs outward from it, low over the
+## slabs; where the wind ends, as far as it reaches, a few stones of the floor shine gold: inside them they hit harder.
 static func _rally(P, p: Dictionary, at: Vector2, t: float) -> void:
 	var cut: float = t - float(p["d"]) if float(p["d"]) >= 0.0 else -1.0
 	if cut < 1.6:
@@ -368,36 +354,46 @@ static func _rally(P, p: Dictionary, at: Vector2, t: float) -> void:
 			var h := float(absi(hash(i * 71 + 9)) % 100) / 100.0
 			var a := i / 5.0 * TAU + h * 0.9
 			_sliver(P, at, at + Vector2.from_angle(a) * (0.55 + 0.35 * h), 0.3, Color("#12101f"))
-	if t < 0.5:
-		var k := 1.0 - pow(1.0 - clampf(t / 0.26, 0.0, 1.0), 2.0)
-		var gone := clampf((t - 0.16) / 0.34, 0.0, 1.0)
-		var r := float(KN.BANNER["wave"]) * k
-		for i in 22:
-			var h := float(absi(hash(i * 37 + 3)) % 100) / 100.0
-			var a := i / 22.0 * TAU + h * 0.2
-			var u := Vector2.from_angle(a)
-			var v := Vector2(-u.y, u.x)
-			var w := (0.3 + 0.5 * h) * (1.0 - gone * 0.6)
-			var q := at + u * r * (0.86 + 0.14 * h)
-			_sliver(P, q - v * w - u * 0.3 * h, q + v * w, 0.34 * (1.0 - gone), Color("#8a6a78") if i % 3 else Color("#d8a0b0"))
+	# (the first gust, as far as it strikes, thick; then a thin one every two seconds, out to its reach)
+	if t < 0.55:
+		_dust(P, at, float(KN.BANNER["wave"]) * (1.0 - pow(1.0 - clampf(t / 0.3, 0.0, 1.0), 2.0)), 26, 0.36, 0.62 * (1.0 - clampf((t - 0.2) / 0.35, 0.0, 1.0)), 1)
 	var on := clampf((t - 0.15) / 0.35, 0.0, 1.0) * (1.0 if cut < 0.0 else 1.0 - clampf(cut / 0.5, 0.0, 1.0))
 	if on <= 0.0:
 		return
 	var R: float = KN.BANNER["reach"]
-	var turn := t * 0.05
-	for i in 40:
+	var u := fmod(t, 2.0) / 1.3
+	if t > 0.5 and u < 1.0:
+		_dust(P, at, lerpf(1.2, R, u), 20, 0.16, 0.3 * on * (1.0 - u) * minf(1.0, u * 5.0), int(t / 2.0) + 2)
+	# (slabs of the floor itself, square to it, glowing up through their own stone: round and loose they were taken for dropped coins)
+	for i in 14:
 		var h := float(absi(hash(i * 53 + 11)) % 100) / 100.0
-		var a := i / 40.0 * TAU + turn
-		var u := Vector2.from_angle(a)
-		var tail := Vector2.from_angle(a + 0.13 + 0.05 * h)
-		var big := i % 4 == 0
-		_sliver(P, at + u * R, at + tail * R * 0.985, 0.2 * on, Color("#6c4438"))
-		_sliver(P, at + u * R, at + Vector2.from_angle(a + 0.05) * (R - (1.15 if big else 0.4 + 0.3 * h) * on), (0.34 if big else 0.2) * on, Color("#c49a54") if big else Color("#9e7240"))
-		if big:
-			_sliver(P, at + u * (R - 0.08), at + Vector2.from_angle(a + 0.035) * (R - 0.75 * on), 0.12 * on, Color("#f8eab4"))
+		var q := ((at + Vector2.from_angle((i + 0.4 * h) / 14.0 * TAU) * (R - 0.2)) * 2.0).floor() / 2.0 + Vector2(0.25, 0.25)
+		var lit := (0.55 + 0.2 * sin(t * 2.6 + i * 1.7)) * on
+		_slab(P, q, 0.25, Color(0.55, 0.36, 0.14, 0.55 * lit))
+		_slab(P, q, 0.19, Color(0.85, 0.62, 0.26, 0.75 * lit))
+		_sliver(P, q + Vector2(-0.15, 0.13 * (h - 0.5)), q + Vector2(0.15, -0.16 * (h - 0.5)), 0.05, Color(1.0, 0.93, 0.68, lit))
+
+
+static func _slab(P, at: Vector2, r: float, c: Color) -> void:
+	if c.a > 0.02:
+		P.draw_colored_polygon(PackedVector2Array([Iso.to_screen(at.x - r, at.y - r), Iso.to_screen(at.x + r, at.y - r), Iso.to_screen(at.x + r, at.y + r), Iso.to_screen(at.x - r, at.y + r)]), c)
+
+
+## Dust running outward, `r` tiles off `at`: torn rags of it, each its own length, trailing back toward where it came from.
+static func _dust(P, at: Vector2, r: float, n: int, w: float, a: float, salt: int) -> void:
+	if a <= 0.02 or r < 0.3:
+		return
+	for i in n:
+		var h := float(absi(hash(i * 37 + salt * 101)) % 100) / 100.0
+		var g := float(absi(hash(i * 59 + salt * 17)) % 100) / 100.0
+		var u := Vector2.from_angle((i + 0.8 * h) / n * TAU)
+		var head := r * (0.82 + 0.18 * g)
+		_sliver(P, at + u.rotated(0.12 * (g - 0.5)) * maxf(0.2, head - 0.5 - 0.9 * h), at + u * head, w * (0.6 + 0.8 * g), Color(0.55, 0.54, 0.62, a) if i % 3 else Color(0.74, 0.72, 0.76, a))
 
 
 static func _blot(P, at: Vector2, r: float, c: Color, salt: int) -> void:
+	if r < 0.03:
+		return
 	var pts := PackedVector2Array()
 	for i in 9:
 		var a := i / 9.0 * TAU

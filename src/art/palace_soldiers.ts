@@ -6,7 +6,7 @@
 // October): what each holds, how high he stands, how he strikes and how he falls. NEW: FIVE BLACK SHAPES that nobody could take for one another,
 // and none of them an army there ever was:
 //   the Guard      a cape of swan's feathers, broad as a roof over long legs; on his closed helm a swan's neck
-//   the Footman    a line: the tray high over his head, a tower of a wig, the tails of his coat standing off like a beetle's wing cases
+//   the Footman    a line: the tray high over his head, a smooth dark head under it, the tails of his coat standing off like a beetle's wing cases
 //   the Queen's    a looking glass for a face, legs like stilts, splinters for shoulders, a long glass blade out to either side
 //   the Crossbowman  a wall with teeth, and over it a flat iron hat and a bow as wide as a door
 //   the Knight     shoulders like the eaves of a house, a low crowned helm sunk between them, a sword like a plank
@@ -54,8 +54,12 @@ export const GT = {
   boot: ['#0c0a22', '#151230', '#231f46', '#393460', '#5a5480', '#928cae', '#d8d4e4'],
   face: PT.face,
   black: PT.black,
-  /** (THE MASK of the Prince's people, and his gloves: white porcelain; its shade is pale violet, never dark) */
-  porcelain: ['#a79fc6', '#b6afd0', '#c7c1db', '#d8d4e6', '#e8e5ef', '#f5f3f5', '#fffefe'],
+  /** (THE MASK of the Prince's people, and his gloves: porcelain of a pale grey violet, never white, its shade never dark) */
+  porcelain: ['#8a83a4', '#968fae', '#a39cb8', '#b0aac2', '#bdb8cb', '#cac6d4', '#d8d5de'],
+  /** (his hair: violet black) */
+  night: ['#0e0a1e', '#17112c', '#221a3c', '#30264e', '#433764', '#5c4e80', '#7e70a0'],
+  /** (the bow that ties it) */
+  bowgrey: ['#343248', '#434158', '#54526a', '#66647a', '#78768a', '#8a8898', '#9a98a6'],
   /** (the Crossbowman's face, bound in linen to the eyes) */
   bound: ['#7d7694', '#948da6', '#aaa3b4', '#bfb9c0', '#d3cdca', '#e5dfd4', '#f6f1e4'],
   wax: ['#2e2248', '#5a4a66', '#8e7a84', '#c0ac9c', '#e4d4b8', '#f8eed4', '#fffff8'],
@@ -603,26 +607,32 @@ export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas =
   g.cone(guard || knight ? steel : mir ? steel : st(foot ? 'porcelain' : 'bound', { least: 0.3 }), 'neck', J.chest.to([0, 0, S]), HD.to(h(0, 0, 3)), 2.3 * (knight ? 2 : 1), 2.1 * (knight ? 2 : 1), 0.6);
   if (foot || bow) {
     if (foot) {
-      // THE MASK: smooth white porcelain over the whole of the face, brow to chin; no mouth to it; two narrow slits. (No red cloth
-      // on him at all: a spot of red under a white face is read as a mouth.)
-      const mk = st('porcelain', { least: 0.5, hollow: 0.05, shine: 0.3 });
-      El(mk, 'mask', [0.4, 0, 6.8], [4.6, 4.2, 5.0], 1); El(mk, 'mask', [1.5, 0, 3.0], [3.5, 3.1, 3.8], 1.8); Co(mk, 'mask', [4.7, 0, 7.4], [5.3, 0, 4.6], 0.8, 0.9, 0.9);
+      // THE MASK: an oval of smooth porcelain laid on the face, his dark hair to be seen all round it: a mask on a man. No mouth to it; two narrow
+      // slits; one thin line of gold down its left side. (No red cloth on him at all: a spot of red under a pale face is read as a mouth.)
+      const mk = st('porcelain', { least: 0.5, hollow: 0.05, shine: 0.2 });
+      El(st('night', { least: 0.12 }), 'skull', [-0.6, 0, 6.2], [4.4, 4.3, 5.0], 0.6);
+      El(mk, 'mask', [2.2, 0, 5.4], [3.2, 3.5, 5.2], 0.6); Co(mk, 'mask', [4.9, 0, 6.6], [5.4, 0, 4.2], 0.7, 0.8, 0.9);
+      g.rod(st('gold', { least: 0.55 }), 'goldline', [X3(4.6, 2.0, 9.0), X3(5.1, 2.3, 6.8), X3(5.0, 2.1, 4.2), X3(4.3, 1.5, 1.6)], [0.42, 0.46, 0.46, 0.36], 0.1);
     } else {
       // (his face bound in linen from the chin to the eyes, turn on turn)
       const bd = st('bound', { least: 0.45, hollow: 0.08, at: (p) => { const k = (p[2] * 0.62 + (p[0] + p[1]) * 0.12) % 1.5; return { d: (k < 0 ? k + 1.5 : k) < 0.36 ? -1 : 0 }; } });
       El(bd, 'bound', [0, 0, 6.8], [4.5, 4.1, 4.7], 1); El(bd, 'bound', [1.5, 0, 3.6], [3.6, 3.4, 3.4], 1.4); g.ell(bd, 'boundn', [0.4, 0, S + 2.8], [4.4, 4.2, 1.8], 0.4, undefined, J.chest);
     }
-    eyesAt = foot ? [X3(5.0, 1.9, 7.0), X3(5.0, -1.9, 7.0)] : [X3(4.4, 1.85, 7.2), X3(4.4, -1.85, 7.2)];
+    eyesAt = foot ? [X3(5.0, 1.6, 6.6), X3(5.0, -1.6, 6.6)] : [X3(4.4, 1.85, 7.2), X3(4.4, -1.85, 7.2)];
   }
-  if (foot && Q.hatOff < 1) {
-    // THE WIG: powdered hair combed back off the brow and up behind him in one long wedge, as the wind had it; a black bow at the nape
-    const w = st('hose', { hollow: 0.14, least: 0.52, at: (p) => ({ d: Math.abs(((p[0] - p[1]) * 0.55 + p[2] * 0.3) % 1.3) < 0.24 ? -1.3 : 0 }) });
-    El(w, 'wig', [-1.4, 0, 8.4], [4.8, 4.5, 3.8], 0.8); Co(w, 'wig', [1.0, 0, 10.4], [-8.6, 0, 15.4], 3.7, 2.3, 1.4); Co(w, 'wig', [-2.6, 0, 8.6], [-9.4, 0, 12.4], 4.2, 2.0, 1.2);
-    for (const s of [1, -1]) { Co(w, 'wig', [0.8, s * 3.6, 8.4], [-6.6, s * 5.0, 9.8], 1.7, 1.0, 0.4); Co(w, 'wig', [0.2, s * 3.9, 6.2], [-6.2, s * 5.0, 6.4], 1.5, 0.8, 0.3); }
-    const k = X3(-5.4, 0, 4);
-    g.ellOn(boot, 'bow', k, [2.0, 0, 0], [0, 2.0, 0], [0, 0, 1.9], 0.4);
-    for (const s of [1, -1]) { g.tri(boot, 'bow', k, add(k, [-1.6, s * 5, 2.6]), add(k, [-1.4, s * 5, -2]), 0.6, 0.2); g.strip(boot, 'bowt' + s, [k, add(k, [-2 + Q.trail[0] * 0.3, s * 1.6, -5]), add(k, [-3 + Q.trail[0] * 0.9, s * 2.6 + Q.trail[1] * 0.6, -11])].map((v): V3 => [v[0], v[1], Math.max(0.8, v[2])]), [1.6, 1.8, 2.0], [0.2, 0.98, 0], 0.4, 1.4); }
-  } else if (foot) El(st('hose'), 'crop', [-1.3, 0, 8.4], [4.5, 4.2, 3.6], 0.8);
+  if (foot) {
+    // HIS HAIR: violet black, smooth, flat on the crown (nothing of it stands up, from any side), drawn back and tied at the neck with a broad
+    // grey bow, its tail down his back
+    const w = st('night', { hollow: 0.2, shine: 0.35, least: 0.14 }), bw = st('bowgrey', { least: 0.35 });
+    El(w, 'hair', [-1.2, 0, 7.8], [4.8, 4.6, 3.6], 0.8); El(w, 'hair', [-1.6, 0, 5.4], [4.4, 4.7, 4.2], 0.8);
+    for (const s of [1, -1]) Co(w, 'hair', [1.6, s * 3.9, 8.0], [0.6, s * 4.3, 2.6], 1.2, 1.1, 0.5);
+    // (the bow lies on the collar, on the chest's bones and not the head's, its loops hanging: tied to the head, its pale tips stood up over the crown as he bowed)
+    const k = J.chest.to([-4.2, 0, S + 0.6]);
+    g.ellOn(bw, 'bow', k, [1.8, 0, 0], [0, 1.9, 0], [0, 0, 1.7], 0.3);
+    for (const s of [1, -1]) { g.tri(bw, 'bow' + s, k, add(k, [-1.2, s * 5.6, -0.6]), add(k, [-1.2, s * 4.6, -4.8]), 0.8, 0.2); }
+    const t1 = add(k, [-1.2 + Q.trail[0] * 0.3, Q.trail[1] * 0.3, -5]), t2 = add(k, [-1.6 + Q.trail[0] * 0.8, Q.trail[1] * 0.8, -11]);
+    g.rod(w, 'tail', [X3(-4.6, 0, 3.4), k, [t1[0], t1[1], Math.max(1.4, t1[2])], [t2[0], t2[1], Math.max(1, t2[2])]], [1.8, 1.6, 1.5, 0.5], 0.5);
+  }
   if (bow) {
     El(st('leather'), 'coif', [-1.4, 0, 7.4], [4.4, 4.5, 4.4], 0.4);
     if (Q.hatOff < 1) {
@@ -750,7 +760,8 @@ export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas =
     }
   }
   for (const f of flames) if (Q.burn > 0.2) { const q = lit.at(g.W(f)); fires.push([q[0], q[1] - 3]); }
-  if (Q.hush > 0.05) { const m = lit.at(g.W(X3(5, 0, 3))); const sd = lit.at(g.W(X3(5, 0, 6)))[0] >= lit.at(g.W(X3(0, 0, 6)))[0] ? 1 : -1; hushOut(lit, m[0] + sd * 2, m[1], m[2] + (see > 0 ? 6 : -4), Q.hush, Q.way, Q.flick, seed); }
+  // (not off the Footman: a pale wisp standing on his head drew a white point there)
+  if (Q.hush > 0.05 && !foot) { const m = lit.at(g.W(X3(5, 0, 3))); const sd = lit.at(g.W(X3(5, 0, 6)))[0] >= lit.at(g.W(X3(0, 0, 6)))[0] ? 1 : -1; hushOut(lit, m[0] + sd * 2, m[1], m[2] + (see > 0 ? 6 : -4), Q.hush, Q.way, Q.flick, seed); }
   let px = lit.px;
   if (mir && Q.crack > 0) cracks(px, Q.crack);
   if (mir && (Q.gate > 0 || Q.into > 0)) px = through(px, C, g, K.size, Q);
