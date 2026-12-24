@@ -1,6 +1,6 @@
 // THE STUFFS OF THE MONSTERS PAINTED AS HE PICKED THEM (picked_solid.ts): added to the end of the dead's one list of colours (dead_solid.ts PALETTE).
 // --- WHAT HE IS MADE OF: seven tones each, the dark first. The darks are the prison's and the yard's own (yard_anew.ts: stone, iron, cloth, bone). ---
-export const enum P { Bone, Iron, Rust, Wine, Cord, Steel, Void, Pink, Air }
+export const enum P { Bone, Iron, Rust, Wine, Cord, Steel, Void, Pink, Air, Flame }
 const rgb = (s: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) as [number, number, number];
 const ramp = (...s: string[]): [number, number, number][] => s.map(rgb);
 export const PICKED_RAMPS = [
@@ -13,6 +13,7 @@ export const PICKED_RAMPS = [
   /* void  */ ramp('#0e0a22', '#0e0a22', '#120d2a', '#171132', '#1c1539', '#211a40', '#261e47'),
   /* pink  */ ramp('#7a1058', '#c0206a', '#ff4f8a', '#ff4f8a', '#ff86aa', '#ffc4d2', '#fff4ea'),
   /* air   */ ramp('#3a3560', '#565078', '#787090', '#9c92a6', '#c2b6ba', '#e2d8cc', '#fff8ea'),
+  /* flame */ ramp('#7a1058', '#c0206a', '#ff4f8a', '#ff7a6c', '#ffb070', '#ffd98a', '#fff0a0'),
 ];
 /** The seam: October's own deep indigo. */
 export const SEAM = rgb('#130f30');

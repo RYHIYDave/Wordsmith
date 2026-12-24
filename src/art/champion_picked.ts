@@ -29,6 +29,7 @@ export const CHAMPION_LOOK: Look = {
     /* void  */ { base: 0.05, gain: 0.1 },
     /* pink  */ { base: 0.5, gain: 0 },
     /* air   */ { base: 0.5, gain: 0 },
+    /* flame */ { base: 0.5, gain: 0 },
   ],
   ink: FIRST - 2, rim: FIRST - 1, voids: [P.Void],
   index: (m, t) => FIRST + m * 7 + t,
@@ -164,10 +165,10 @@ export function swordWays(m: Moment): F3 {
   const turn = dot(own, side) < 0 ? mul(own, -1) : own;
   const w = norm(sub(lerp3(turn, side, up), mul(p, dot(lerp3(turn, side, up), p))), side);
   // (never quite on its edge: a hand's natural cock of the wrist)
-  const a = (1 - up) * ROLL * clamp(p[2] / 0.55, -0.4, 1) * D, c = cross(p, w), wr = add(mul(w, Math.cos(a)), mul(c, Math.sin(a)));
+  const a = (1 - up) * ROLL * clamp(p[2] / 0.55, -1, 1) * D, c = cross(p, w), wr = add(mul(w, Math.cos(a)), mul(c, Math.sin(a)));
   return [p, wr, cross(p, wr)];
 }
-const ROLL = 14, BLADE = 30, GUARD = 1.9, HILT = 9.4;
+const ROLL = 27, BLADE = 30, GUARD = 1.9, HILT = 9.4;
 
 function sword(o: Figure, m: Moment): void {
   const { s } = m, [p, w, t] = swordWays(m), h = s.handR;
@@ -179,6 +180,8 @@ function sword(o: Figure, m: Moment): void {
     const q = v < 0.5 ? v * 2 : 2 - v * 2, a = 1 - 2 * q, x = Math.abs(a), k = clamp((u - GUARD) / BLADE);
     if (x > 0.72 && nick(u - GUARD, Math.sign(a))) return { gone: true };
     if (x < 0.2 && k < 0.66) return { dk: -0.2 };
+    // (his cry: fire runs down the blade from its point, in torn tongues)
+    if (m.rally > 0.05 && k > 1.02 - m.rally * (0.45 + 0.5 * noise(a * 2 + 3, u * 0.22 - m.t * 9, 53))) return { m: P.Flame, tone: x > 0.7 ? 6 : x > 0.35 ? 4 : 2 };
     const rust = noise(u * 0.42, a * 1.6 + half, 21) + (k < 0.2 ? 0.2 : 0) - k * 0.16;
     if (rust > 0.77 && x < 0.86) return { m: P.Rust, dk: rust > 0.88 ? -0.08 : 0.04 };
     if (x > 0.62) return { dk: 0.2 };
@@ -380,7 +383,7 @@ function cape(o: Figure, m: Moment): void {
     }));
   }
   /** How much of its length is there at `x` across (0 to 1): tongues and slits, a long rip left of the middle. */
-  const HEM = [1, 0.94, 1, 0.9, 0.77, 0.97, 0.99, 0.82, 0.93, 0.74, 0.96, 1, 0.86, 0.98, 0.8, 0.92, 1, 0.85, 0.97, 0.88, 1, 0.97];
+  const HEM = [1, 0.94, 1, 0.9, 0.77, 0.97, 0.99, 0.84, 0.95, 0.86, 0.97, 1, 0.88, 0.98, 0.8, 0.92, 1, 0.85, 0.97, 0.88, 1, 0.97];
   const left = (x: number): number => { const y = x * (HEM.length - 1), i = Math.floor(y), t = y - i; return HEM[i] + ((HEM[i + 1] ?? HEM[i]) - HEM[i]) * (t < 0.25 ? 0 : t > 0.75 ? 1 : (t - 0.25) * 2); };
   const HOLES = [[0.3, 0.6, 1.5, 2.2], [0.76, 0.74, 1.4, 1.8], [0.16, 0.8, 1.0, 1.7]] as const;
   const outer = o.piece(P.Wine, 'cape', {
@@ -432,6 +435,25 @@ function blow(o: Figure, m: Moment, which: string): void {
     o.lump(d, c, [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [r * 1.5, r * 1.2, r * 0.8], { nu: 7, nv: 4 });
   }
 }
+/** HIS RALLYING CRY: embers drawn up round him as the sword goes up; and the roar itself, thrown out from him in torn shreds, gone in a third of a second. */
+function cry(o: Figure, m: Moment): void {
+  if (m.rally <= 0.05) return;
+  const { s } = m, g = clamp(m.rally);
+  o.part = 'air';
+  const shred = (c: V3, way: V3, long: number, thick: number, tone: number): void => { const e = o.piece(P.Flame, 'ember', { air: true, bold: 1.4, paint: () => ({ tone }) }); o.tube(e, [add(c, mul(way, -long)), c, add(c, mul(way, long * 0.6))], [0.15, thick, 0.3], { n: 5 }); };
+  for (let i = 0; i < 16; i++) {
+    const life = (m.t * 1.5 + hash(i, 1, 41)) % 1, a = hash(i, 2, 41) * TAU + life * 1.1, far = 11 + 7 * hash(i, 3, 41) - 5 * life;
+    if (hash(i, 6, 41) > g) continue;
+    shred([s.pelvis[0] + Math.cos(a) * far, s.pelvis[1] + Math.sin(a) * far, 2 + life * 44], norm([-Math.sin(a) * 0.5, Math.cos(a) * 0.5, 1]), 1.1 + 1.3 * hash(i, 4, 41) * (1 - life), 0.75 - 0.35 * life, life < 0.3 ? 5 : life < 0.65 ? 3 : 1);
+  }
+  if (m.since === undefined || m.since < 0 || m.since > 0.34) return;
+  const k = m.since / 0.34, c = lerp3(s.neck, s.head, 0.4);
+  for (let i = 0; i < 26; i++) {
+    if (hash(i, 9, 43) < k * k) continue;
+    const a = (i / 26) * TAU + 0.3 * hash(i, 5, 43), way = norm([Math.cos(a), Math.sin(a), (hash(i, 7, 43) - 0.45) * 0.7]), far = 8 + 24 * Math.sqrt(k) * (0.7 + 0.5 * hash(i, 8, 43));
+    shred(add(c, mul(way, far)), way, (1.5 + 4 * hash(i, 4, 43)) * (1 - 0.6 * k), 1.0 - 0.6 * k, k < 0.3 ? 6 : k < 0.6 ? 4 : 2);
+  }
+}
 /** The way to the eye, in his own ways, from side `v`. */
 const eyeFrom = (v: number): V3 => { const S = SIDES[v], h = Math.sqrt(3) / 2; return [S.f[1] * h, S.l[1] * h, 0.5]; };
 /** HIM, at a moment of one of October's moves. */
@@ -449,6 +471,7 @@ export function champion(m: Moment, v: number, which = ''): Figure {
   crest(o, m, helm(o, m, glare, eye), eye);
   cape(o, m);
   blow(o, m, which);
+  cry(o, m);
   return o;
 }
 // --- HIS MOVES: October's own keys, times and blow. Two things are not: ---

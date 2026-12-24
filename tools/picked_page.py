@@ -41,10 +41,10 @@ for r in range(3):
         n = r * 4 + v
         if r == 0 or v in (0, 2):
             q = J['said'][n]; p = pic(f'flat_{n}').convert('RGB').resize((w * FZ, h * FZ), 0).crop((int(w * .16), 0, int(w * FZ * .92), h * FZ))
-            if x + p.width > W - 10: x = 20; y += h * FZ + 40
-            P.paste(p, (x, y)); D.text((x + 6, y + h * FZ + 6), f"covers {q['octoberCovered']*100:.0f}% of October's; {q['newInside']*100:.0f}% of the new lies in it", font=F(12), fill=(225, 220, 230)); x += p.width + 10
-y += h * FZ + 44
+            if x + p.width > W - 10: x = 20; y += h * FZ + 48
+            P.paste(p, (x, y)); D.text((x + 6, y + h * FZ + 6), f"{q['octoberCovered']*100:.0f}% of October's covered,\n{q['newInside']*100:.0f}% of the new inside it", font=F(14), fill=(225, 220, 230)); x += p.width + 10
+y += h * FZ + 54
 line('HIS ANSWERS OF OCTOBER, one by one', 22, True)
 for a, b in ans['answers']:
-    D.text((20, y), a, font=F(18, True), fill=(255, 214, 130)); D.text((660, y), b, font=F(18), fill=(236, 232, 224)); y += 29
+    D.text((20, y), a, font=F(18, True), fill=(255, 214, 130)); D.text((430, y), b, font=F(18), fill=(236, 232, 224)); y += 29
 P.crop((0, 0, W, y + 14)).save(out); print(out, W, y + 14)
