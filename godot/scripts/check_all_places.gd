@@ -12,11 +12,11 @@ const Iso := preload("res://scripts/iso.gd")
 const Places := preload("res://scripts/places_anew.gd")
 ## Each floor's laying, and the spot that shows it best.
 const LOOK := {
-	1: ["floor1v4", Vector2(90.3, 74.8)], 2: ["floor2v3", Vector2(112.6, 36.2)], 3: ["floor3v4", Vector2(65.0, 83.4)], 4: ["floor4v4", Vector2(69.5, 107.5)],
-	5: ["floor5v4", Vector2(92.4, 75.4)], 6: ["floor6v3_n2", Vector2(43.5, 96.5)], 7: ["floor7v3", Vector2(163.5, 130.5)], 8: ["floor8v3_n2", Vector2(176.5, 103.5)],
-	9: ["floor9", Vector2(83.5, 53.5)], 10: ["floor10v3", Vector2(87.4, 158.6)], 11: ["floor11", Vector2(49.0, 58.5)], 12: ["floor12", Vector2(88.5, 40.5)],
-	13: ["floor13", Vector2(61.5, 67.0)], 14: ["floor14", Vector2(45.5, 60.5)], 15: ["floor15", Vector2(109.6, 160.4)], 16: ["floor16", Vector2(57.6, 58.6)],
-	17: ["floor17", Vector2(40.5, 31.0)], 18: ["floor18", Vector2(33.4, 52.4)], 19: ["floor19v2", Vector2(31.5, 50.5)], 20: ["floor20", Vector2(39.5, 86.4)],
+	1: ["floor1v4", Vector2(90.3, 74.8)], 2: ["floor2v3", Vector2(23.4, 72.5)], 3: ["floor3v4", Vector2(65.0, 83.4)], 4: ["floor4v4", Vector2(69.5, 107.5)],
+	5: ["floor5v4", Vector2(92.4, 75.4)], 6: ["floor6v3_n2", Vector2(33.5, 92.6)], 7: ["floor7v3", Vector2(94.5, 163.5)], 8: ["floor8v3_n2", Vector2(176.5, 103.5)],
+	9: ["floor9", Vector2(59.5, 116.5)], 10: ["floor10v3", Vector2(82.2, 166.8)], 11: ["floor11", Vector2(35.0, 59.5)], 12: ["floor12", Vector2(141.0, 55.2)],
+	13: ["floor13", Vector2(77.6, 56.6)], 14: ["floor14", Vector2(45.5, 60.5)], 15: ["floor15", Vector2(60.7, 122.7)], 16: ["floor16", Vector2(37.6, 95.4)],
+	17: ["floor17", Vector2(43.6, 50.5)], 18: ["floor18", Vector2(112.6, 38.9)], 19: ["floor19v2", Vector2(28.0, 65.0)], 20: ["floor20", Vector2(24.2, 87.6)],
 	21: ["final", Vector2(12.0, 14.5)],
 }
 
@@ -49,6 +49,8 @@ func run(M, hero, dir: String) -> void:
 	var at: Vector2 = LOOK[f][1]
 	if at == Vector2.INF or lay != LOOK[f][0]:
 		at = _mid_way()
+	if M._arg("at") != "":
+		at = Vector2(float(M._arg("at").get_slice(",", 0)), float(M._arg("at").get_slice(",", 1)))
 	match str(M._arg("part")):
 		"still": await _stills(f, lay, tag)
 		"walk": await _walk_all(f, lay, tag)
@@ -104,6 +106,28 @@ func _nobody() -> void:
 	_m._monsters.list.clear()
 
 
+## Whoever would come at him from near sent off, the rest asleep: the place is looked at, not a fight.
+func _send_off(wide: float) -> void:
+	var L: Array = _m._monsters.list
+	for m in L.duplicate():
+		if is_instance_valid(m) and not m.boss:
+			if m.world.distance_to(_h.world) < wide:
+				L.erase(m)
+				m.queue_free()
+			else:
+				m.state = "sleep"
+
+
+## No card of the game's own over the picture, and no word that waits for a place (the INVENTORY button is pink while one does).
+func _calm() -> void:
+	_quiet()
+	if _m._hud != null:
+		for k in ["quest_card", "quest", "toast"]:
+			if _m._hud.get(k) is Dictionary:
+				_m._hud.set(k, {})
+		_m._hud.queue_redraw()
+
+
 func _bare() -> void:
 	for n in _m.get_tree().root.find_children("*", "CanvasLayer", true, false):
 		n.visible = false
@@ -127,13 +151,11 @@ func _show_it(f: int, at: Vector2, tag: String) -> void:
 	_h.world = _m._free_near(at)
 	_h.face = Vector2(1, 0)
 	_h._place()
-	for m in _m._monsters.list:
-		if is_instance_valid(m) and not m.boss:
-			m.state = "sleep"
+	_send_off(9.0)
 	await _m._wait(2.5)
-	_quiet()
+	_calm()
 	await _m._wait(0.3)
-	await _keep("show_%02d_%s" % [f, tag])
+	await _keep("show_%02d_%s%s" % [f, tag, ("_" + _m._arg("at").replace(",", "_")) if _m._arg("at") != "" else ""])
 	print("ALLPLACES SHOW DONE floor %d %s; %s" % [f, tag, _m.prison_anew.held() if _m.prison_anew != null else ""])
 
 
@@ -169,18 +191,20 @@ func _walk_all(f: int, lay: String, tag: String) -> void:
 func _some_steps(f: int, at: Vector2) -> void:
 	_h.world = _m._free_near(at)
 	_h._place()
-	for m in _m._monsters.list:
-		if is_instance_valid(m) and not m.boss and m.world.distance_to(_h.world) < 3.0:
-			m.world = _m._free_near(_h.world + Vector2(4.0, 2.0))
-			m._place()
-	await _for(3.0)
+	_send_off(8.0)
+	_still = true
+	await _for(1.4)
 	_quiet()
 	var way := _way(_h.world, _boss_at())
+	# (the last hall shows how it answers his words)
+	if f == Places.LAST and _m.prison_anew != null:
+		_m.prison_anew.answer("flame", 1.0, _h.world)
+		_m.prison_anew.answer("frost", 1.0, _h.world + Vector2(-6, 2))
 	_mark("f%02d" % f)
 	if way.size() > 1:
-		await _to(way[mini(14, way.size() - 1)], true, 3.6)
+		await _to(way[mini(14, way.size() - 1)], false, 3.6)
 	else:
-		await _to(_m._free_near(_h.world + Vector2(4.0, -3.0)), true, 3.6)
+		await _to(_m._free_near(_h.world + Vector2(4.0, -3.0)), false, 3.6)
 	_mark("end")
 	print("ALLPLACES FILM DONE floor %d" % f)
 
@@ -266,3 +290,17 @@ func _what_is_old(f: int, lay: String) -> void:
 
 func _within(n: Node, of: Node) -> bool:
 	return of.is_ancestor_of(n)
+
+
+## (no card in the film; and those who sleep sleep on: the place is what is filmed)
+var _still := false
+
+
+func _frame() -> float:
+	if _still:
+		for m in _m._monsters.list:
+			if is_instance_valid(m) and not m.boss:
+				m.state = "sleep"
+	if _on:
+		_calm()
+	return await super()
