@@ -1,5 +1,5 @@
 ## HE IS SEEN IN A CROWD (`--heroedge=1`, off; on with each of the heroes' rows of the test page): where somebody stands before him, the edge of his own
-## picture is drawn again over them, one dot broad, in a friend's cyan. Nothing is drawn while nobody covers him. Asked by hero.gd _with, each time he is shown.
+## picture is drawn again over them, two dots broad, in a friend's cyan, and he himself is seen through them (the edge alone was lost in a crowd of forty: check_thick_crowd.gd). Nothing is drawn while nobody covers him. Asked by hero.gd _with, each time he is shown.
 extends RefCounted
 
 const Ink := preload("res://scripts/ink.gd")
@@ -9,7 +9,7 @@ static var ON := false
 const WIDE := 46.0
 const DEEP := 120.0
 const WHOLE := 3.0
-const MOST := 0.85
+const MOST := 1.0
 const CODE := "shader_type canvas_item;
 render_mode unshaded;
 uniform vec4 edge : source_color = vec4(0.48, 0.97, 0.94, 1.0);
@@ -25,11 +25,16 @@ void fragment() {
 	if (solid(TEXTURE, UV, REGION_RECT) < 0.5) {
 		discard;
 	}
-	float all = min(min(solid(TEXTURE, UV + vec2(px.x, 0.0), REGION_RECT), solid(TEXTURE, UV - vec2(px.x, 0.0), REGION_RECT)), min(solid(TEXTURE, UV + vec2(0.0, px.y), REGION_RECT), solid(TEXTURE, UV - vec2(0.0, px.y), REGION_RECT)));
-	if (all >= 0.5) {
-		discard;
+	float all = 1.0;
+	for (int i = 1; i <= 2; i++) {
+		vec2 d = px * float(i);
+		all = min(all, min(min(solid(TEXTURE, UV + vec2(d.x, 0.0), REGION_RECT), solid(TEXTURE, UV - vec2(d.x, 0.0), REGION_RECT)), min(solid(TEXTURE, UV + vec2(0.0, d.y), REGION_RECT), solid(TEXTURE, UV - vec2(0.0, d.y), REGION_RECT))));
 	}
-	COLOR = vec4(edge.rgb, strong);
+	if (all < 0.5) {
+		COLOR = vec4(edge.rgb, strong);
+	} else {
+		COLOR = vec4(texture(TEXTURE, UV).rgb, strong * 0.85);
+	}
 }
 "
 
@@ -57,7 +62,8 @@ func show(h, sp: Sprite2D, dt: float) -> void:
 		_on.material = ShaderMaterial.new()
 		_on.material.shader = Shader.new()
 		_on.material.shader.code = CODE
-		_on.z_index = 2
+		# (over the fire and the ice of his blows too, under the numbers)
+		_on.z_index = 54
 		sp.add_child(_on)
 	_on.visible = true
 	Ink.wear(_on, sp.texture)

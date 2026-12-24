@@ -69,6 +69,8 @@ func ready(cls: String, talents: Array = []) -> void:
 
 func run(main, hero, d: String) -> void:
 	await start(main, hero, d)
+	# (the lists named here are put into his other pictures)
+	h.Painted.ON = false
 	_line(SH.on and Aimed.ON and Aimed.SWIPE_HOLD_ALL, "one switch, --swipeholdall=1: the swipe is the roll, the held swipe the big move")
 	M._mini.show_panel("pause")
 	await M._wait(0.3)

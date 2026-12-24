@@ -223,6 +223,10 @@ func _of_crowd(name: String) -> float:
 	return 3.0 * (_blow_at.size() - 1)
 
 
+## (a film's list of what was played, [second, name, file, dB, pitch]: null, none is kept)
+var told = null
+
+
 func play(name: String, volume_db := 0.0) -> void:
 	asked += 1
 	var takes: Array = _takes_of(name)
@@ -246,6 +250,8 @@ func play(name: String, volume_db := 0.0) -> void:
 	p.bus = &"Effects"
 	p.play()
 	heard.append([name, p.stream.resource_path.get_file()])
+	if told != null:
+		told.append([_clock, name, p.stream.resource_path.get_file(), snappedf(volume_db, 0.1), snappedf(last_pitch, 0.01)])
 	if heard.size() > 80:
 		heard.pop_front()
 	played[name] = int(played.get(name, 0)) + 1

@@ -145,6 +145,8 @@ func run(main, hero, d: String) -> void:
 		await M._wait(1.2)
 		_clear_waits()
 		black.visible = false
+		h.sfx.told = []
+		var from_clock: float = h.sfx._clock
 		_worst = 0
 		print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, key])
 		var tap := {"n": 0}
@@ -186,6 +188,9 @@ func run(main, hero, d: String) -> void:
 		h.aim_hold.let_go()
 		await _play(1.5 if chan else 1.8)
 		print("MEASURE %s: the kit %d us at worst; blows struck out of the sound so far %d of %d asked; pictures held %s" % [key, _worst, h.sfx.struck_out, h.sfx.asked, _held()])
+		var says := FileAccess.open("%s/sounds_%s.json" % [dir, key], FileAccess.WRITE)
+		says.store_string(JSON.stringify(h.sfx.told.map(func(q): return {"t": snappedf(q[0] - from_clock, 0.01), "name": q[1], "file": q[2], "db": q[3], "pitch": q[4]})))
+		h.sfx.told = null
 		h.aim_hold.clear()
 		h.big.stop()
 		# (`--extra=1`, for the check: he strikes as he walks, is struck, and falls)
