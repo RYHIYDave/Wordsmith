@@ -354,7 +354,8 @@ func _draw_flame(c: CanvasItem, q: Dictionary) -> void:
 			if tear > 1.12 - 0.62 * u * u - 0.12 * layer:
 				at += 4.0
 				continue
-			half *= clampf((end - at) / (long * 0.3), 0.12, 1.0)
+			# (never so thin that its corners, on whole dots, fall onto one line)
+			half = maxf(2.6, half * clampf((end - at) / (long * 0.3), 0.12, 1.0))
 			var p: Vector2 = a + way * at + nrm * mid + Vector2(0, -15.0 * u * u)
 			var col: Color = [FIRE[4] if u < 0.8 else FIRE[5], FIRE[3] if u < 0.72 else FIRE[4], FIRE[0] if u < 0.4 else FIRE[1]][layer]
 			c.draw_colored_polygon(PackedVector2Array([(p - nrm * half - way * 3.0).round(), (p + nrm * half * 0.9 - way * 1.0).round(), (p + nrm * half * 0.5 + way * 9.0).round(), (p - nrm * half * 0.6 + way * 7.0).round()]), col)

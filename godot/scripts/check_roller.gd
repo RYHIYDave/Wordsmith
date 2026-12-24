@@ -418,6 +418,9 @@ func _his_film() -> void:
 	await M._wait(1.4)
 	_level(int(M._arg("lv")) if M._arg("lv") != "" else 12)
 	h.talents = (M._arg("talents").split(",") as Array) if M._arg("talents") != "" else []
+	# (`--pick=flames` or `energy`: what her turrets shoot, with --talents=contraptions)
+	if M._arg("pick") != "":
+		h.picks["contraptions"] = M._arg("pick")
 	h.talents_changed()
 	h.walked = 100000.0
 	for f in ["met", "quick", "slow", "evade", "flask"]:

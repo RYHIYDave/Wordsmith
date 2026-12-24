@@ -28,7 +28,7 @@ const N := {
 ## The picture each of his six blows lands in (thirty a second), and what each does: a share of his hit, to the one before him, the sixth
 ## to all round it; `throw` how far back toward her turrets the third and the sixth send them; `r6` how wide the sixth is.
 const HITS := [3, 7, 11, 15, 19, 24]
-const SHARE := {"roll": 0.38, "blow": 0.15, "third": 0.42, "sixth": 0.38, "throw3": 1.4, "throw6": 3.4, "r6": 2.5, "twin": 0.07}
+const SHARE := {"roll": 0.38, "blow": 0.15, "third": 0.46, "sixth": 0.39, "throw3": 1.4, "throw6": 3.4, "r6": 2.5, "twin": 0.07}
 ## With Gun Arm: his fists are the coil's: a little less from each fist, the sixth a beam.
 const COIL := {"blow": 0.4, "beam": 0.1}
 
