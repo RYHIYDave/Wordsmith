@@ -104,9 +104,9 @@ func run(main, hero, d: String) -> void:
 			h._turn(side)
 			_from(w)
 			if w == "tap":
-				await _shoots(2.2, func(t: float) -> void:
+				await _shoots(3.2, func(t: float) -> void:
 					h._turn(side)
-					h.auto_attack = t < 1.8)
+					h.auto_attack = t < 2.7)
 				h.auto_attack = false
 			elif w == "hold":
 				if c == "gladiator":

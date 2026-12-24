@@ -3,6 +3,7 @@
 extends Node2D
 
 const Swipe := preload("res://scripts/swipe_true.gd")
+const NOSE := 44.0
 var _p := PackedVector2Array()
 var _u := PackedVector2Array()
 var _c := PackedColorArray()
@@ -28,6 +29,9 @@ func lay(tips: PackedVector2Array, ages: PackedFloat32Array, mid: Vector2, into:
 		return
 	var row := (Swipe.row_named(colours) + 0.5) / Swipe.ROWS
 	var base := _p.size()
+	var full := 0.0
+	for i in range(1, tips.size()):
+		full += tips[i].distance_to(tips[i - 1])
 	var went := 0.0
 	var last := Vector2.ZERO
 	for i in tips.size():
@@ -39,8 +43,9 @@ func lay(tips: PackedVector2Array, ages: PackedFloat32Array, mid: Vector2, into:
 			n = -n
 		last = n
 		var age := clampf(ages[i], 0.0, 1.0)
-		# (thin where it began, broad at the iron)
-		var broad := lerpf(1.0, 0.35, age)
+		# (thin where it began, broad behind the iron, and rounded off at it: no square end)
+		var front := clampf((full - went) / minf(NOSE, full * 0.4), 0.0, 1.0)
+		var broad := lerpf(1.0, 0.35, age) * lerpf(0.12, 1.0, sqrt(front * (2.0 - front)))
 		var x := went / Swipe.LONG
 		_p.append_array([tips[i] - n * into * broad, tips[i] + n * out * broad])
 		_u.append_array([Vector2(x, 0.0), Vector2(x, 1.0)])
@@ -49,6 +54,26 @@ func lay(tips: PackedVector2Array, ages: PackedFloat32Array, mid: Vector2, into:
 		if i > 0:
 			var b := base + i * 2
 			_i.append_array([b - 2, b - 1, b, b - 1, b + 1, b])
+
+
+## The same way in even steps of `each` dots, its corners rounded: [places, ages].
+static func smooth(tips: PackedVector2Array, ages: PackedFloat32Array, each := 7.0) -> Array:
+	var p := PackedVector2Array()
+	var a := PackedFloat32Array()
+	for i in tips.size():
+		if i == 0:
+			p.append(tips[0])
+			a.append(ages[0])
+			continue
+		var n := maxi(1, int(tips[i].distance_to(tips[i - 1]) / each))
+		for q in range(1, n + 1):
+			p.append(tips[i - 1].cubic_interpolate(tips[i], tips[maxi(0, i - 2)], tips[mini(i + 1, tips.size() - 1)], q / float(n)))
+			a.append(lerpf(ages[i - 1], ages[i], q / float(n)))
+	for turn in 3:
+		var was := p.duplicate()
+		for i in range(2, p.size() - 2):
+			p[i] = (was[i - 2] + was[i - 1] + was[i] + was[i + 1] + was[i + 2]) / 5.0
+	return [p, a]
 
 
 func end() -> void:

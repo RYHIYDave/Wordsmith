@@ -49,8 +49,10 @@ func _torn() -> void:
 				var t0: float = float(S["from"]) + j * step_
 				if t0 <= now and now - t0 < life:
 					tips.append(foot + Vector2(pts[j][2], pts[j][3]) * 2.0)
-					ages.append((now - t0) / life)
-			_sheet.lay(tips, ages, foot - Vector2(0.0, 30.0), 22.0, 6.0)
+					ages.append(0.12 + 0.88 * (now - t0) / life)
+			if tips.size() > 2:
+				var way: Array = Sheet.smooth(tips, ages)
+				_sheet.lay(way[0], way[1], foot - Vector2(0.0, 30.0), 17.0, 5.0)
 	_was = [kit._shown[0], int(kit._shown[1])]
 	_sheet.end()
 

@@ -98,7 +98,7 @@ func breaks_floor(at: Vector2, great: bool) -> void:
 var _cracks: Array = []
 
 
-## THE ASSASSIN'S LAST ONE: every cut he left on `at` opens at once: seven, no two as long, each bent as the stroke that made it, broad at the body and torn to nothing outward; none up before the head
+## THE ASSASSIN'S LAST ONE: every cut he left on `at` opens, one a breath after the other: six, no two as long, each bent as the stroke that made it, broad at the body and torn to nothing outward; none up before the head
 ## of the struck, none across him who stands behind (`from`, tiles). Gone in a quarter of a second.
 func cuts(at: Vector2, from: Vector2) -> void:
 	var p := screen(at.x, at.y) - Vector2(0.0, 26.0)
@@ -106,10 +106,11 @@ func cuts(at: Vector2, from: Vector2) -> void:
 	var a0 := randf() * TAU
 	var laid := 0
 	for i in 16:
-		var u := Vector2.from_angle(a0 + i * 2.39996)
-		if laid >= 7 or u.dot(Vector2.UP) > 0.8 or (him != Vector2.ZERO and u.dot(him) > 0.72):
+		var u := Vector2.from_angle(a0 + i * 2.39996 + randf_range(-0.35, 0.35))
+		if laid >= 6 or u.dot(Vector2.UP) > 0.8 or (him != Vector2.ZERO and u.dot(him) > 0.72):
 			continue
-		_bit("cut%d" % (laid % 6), p + u * 5.0, u, [1.0, 1.1, 0.95, 1.0, 1.05, 0.9, 1.2][laid])
+		_bit("cut%d" % (laid % 6), p + Vector2([-9.0, 11.0, 3.0, -12.0, 8.0, 0.0][laid], [6.0, -12.0, 15.0, -5.0, 9.0, -15.0][laid]), u, 1.05)
+		_bits[-1]["t"] = -0.018 * laid
 		_bits[-1]["row"] = Materials.row("page_cut")
 		laid += 1
 	glow_on(at, 0.9, 0.25)
@@ -324,6 +325,8 @@ func _air_more() -> void:
 	for id in _ways:
 		_draw_trail(_ways[id])
 	for q in _bits:
+		if float(q["t"]) < 0.0:
+			continue
 		_along(q["pic"], int(float(q["t"]) * float(q["fps"])), q["p"], q["u"], q["size"], q["size"], q.get("row", -1.0))
 
 

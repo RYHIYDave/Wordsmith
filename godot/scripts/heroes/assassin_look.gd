@@ -68,7 +68,7 @@ func floor_things() -> void:
 		thing(self, f, at(q["at"], 34.0), [f[4], f[5]])
 
 
-## THE FAN AS HIS PAGE SHOWS IT, one blade beside the other from the moment they leave him: how far aside of its own line a knife is seen (tiles). By the rules it flies where it flew; as the lines part, it
+## THE FAN AS HIS PAGE SHOWS IT, one blade beside the other from the moment they leave him: how far aside of its own line a knife is seen (so many dots of the screen between blade and blade). By the rules it flies where it flew; as the lines part, it
 ## comes to lie on its own; and whoever it goes into has it in him.
 func _aside(q: Dictionary) -> Vector2:
 	if not q.has("j") or not kit.h.fx.kit.clean():
@@ -77,7 +77,7 @@ func _aside(q: Dictionary) -> Vector2:
 	var way: Vector2 = q["way"]
 	var gone := Vector2(q["x"], q["y"]) - (q["from"] as Vector2)
 	var lies := gone.dot(way.orthogonal())
-	var should := -j * 0.34
+	var should := -j * 16.0 / maxf(8.0, Iso.to_screen(way.orthogonal().x, way.orthogonal().y).length())
 	var add := (should - lies) if absf(should) > absf(lies) and signf(should) != -signf(lies) else 0.0
 	var k := 1.0
 	if q["st"] == "in":
@@ -96,7 +96,11 @@ func _painted(c: CanvasItem) -> void:
 		if q["st"] == "home":
 			u = kit.h.world - Vector2(q["x"], q["y"])
 		var f := _stab("stuck" if q["st"] == "in" and q["m"] != null else "dagger", u)
-		thing(c, f, at(Vector2(q["x"], q["y"]) + _aside(q), 36.0), [f[4], f[5]])
+		# (in somebody who is flung, it goes with them)
+		var on := Vector2.ZERO
+		if q["st"] == "in" and q["m"] != null and is_instance_valid(q["m"]):
+			on = q["m"]._flung_off
+		thing(c, f, at(Vector2(q["x"], q["y"]) + _aside(q), 36.0) + on, [f[4], f[5]])
 	for id in kit.marks:
 		var e: Dictionary = kit.marks[id]
 		if not is_instance_valid(e["m"]) or e["m"].dead:

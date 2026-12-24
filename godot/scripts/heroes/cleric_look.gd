@@ -51,31 +51,39 @@ func _torn() -> void:
 		from = maxi(from, 0)
 	var foot := at(kit.h.world, kit.h._lift)
 	var mid := foot - Vector2(0.0, 40.0)
-	var tips := PackedVector2Array()
+	var hit := roundi(float(L["hit"]) * float(L["fps"])) if L.get("hit") != null else 0
+	if tap and i > hit + 5:
+		_sheet.end()
+		return
+	# (where the iron was: [round her, how far off]; one that is much nearer her than both beside it, the chain slack for a picture, is led past)
+	var round_ := PackedFloat32Array()
+	var off := PackedFloat32Array()
 	for j in range(from, i + 1):
 		var p: Vector2 = kit.h.art.tip(n_, kit.h._side, posmod(j, int(L["n"])))
 		if p == Vector2.INF:
 			continue
-		p = foot + p * 2.0
-		if tips.is_empty():
-			tips.append(p)
-			continue
-		# (between two pictures it is led round her)
-		var a := (tips[-1] - mid) * Vector2(1.0, 1.7)
-		var b := (p - mid) * Vector2(1.0, 1.7)
-		var turn := wrapf(b.angle() - a.angle(), -PI, PI)
-		var steps := maxi(1, int(absf(turn) / 0.14))
+		var v := (foot + p * 2.0 - mid) * Vector2(1.0, 1.7)
+		round_.append(v.angle() if round_.is_empty() else round_[-1] + wrapf(v.angle() - round_[-1], -PI, PI))
+		off.append(v.length())
+	for j in range(1, off.size() - 1):
+		off[j] = maxf(off[j], minf(off[j - 1], off[j + 1]) * 0.9)
+	var tips := PackedVector2Array()
+	for j in off.size():
+		var steps := maxi(1, int(absf(round_[j] - round_[j - 1]) / 0.14)) if j > 0 else 1
 		for q in range(1, steps + 1):
 			var u := q / float(steps)
-			tips.append(mid + Vector2.from_angle(a.angle() + turn * u) * lerpf(a.length(), b.length(), u) / Vector2(1.0, 1.7))
+			var was := maxi(0, j - 1)
+			tips.append(mid + Vector2.from_angle(lerpf(round_[was], round_[j], u)) * lerpf(off[was], off[j], u) / Vector2(1.0, 1.7))
 	var ages := PackedFloat32Array()
 	ages.resize(tips.size())
 	var back := 0.0
 	for j in range(tips.size() - 1, -1, -1):
 		if j < tips.size() - 1:
 			back += tips[j].distance_to(tips[j + 1])
-		ages[j] = back / 330.0
-	_sheet.lay(tips, ages, mid, 26.0, 20.0, ROW.get(kit.fire_of(), "cyan"))
+		ages[j] = 0.06 + back / 330.0 + (maxf(0.0, i - hit - 2) * 0.2 if tap else 0.0)
+	if back > 60.0:
+		var way: Array = Sheet.smooth(tips, ages)
+		_sheet.lay(way[0], way[1], mid, 24.0, 16.0, ROW.get(kit.fire_of(), "cyan"))
 	_sheet.end()
 
 
