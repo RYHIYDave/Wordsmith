@@ -2,13 +2,14 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { LARGE, SMALL } from '../src/art/items_bench';
 import { BUTTONS, FLASK, KINDS, STONES, UNIQUES, paintThing } from '../src/art/items_anew';
+import { REST } from '../src/art/items_rest';
 import type { Thing } from '../src/art/items_bench';
 const [dir, only] = process.argv.slice(2), want = only?.split(',');
 const all: [string, Thing][] = [
   ...Object.entries(KINDS).flatMap(([k, f]) => [0, 1, 2].map((q) => [`${k}:${q}`, f(q)] as [string, Thing])),
   // (the plain kinds as an orange one falls without a name of its own)
   ...['helm', 'hood', 'armor', 'robe', 'gloves', 'boots', 'belt', 'ring', 'amulet'].map((k) => [`${k}:3`, KINDS[k](3)] as [string, Thing]),
-  ...Object.entries(UNIQUES).map(([k, t]) => [`u:${k}`, t] as [string, Thing]), ['potion', FLASK],
+  ...Object.entries(UNIQUES).map(([k, t]) => [`u:${k}`, t] as [string, Thing]), ['potion', FLASK], ...Object.entries(REST),
   ...Object.entries(STONES), ...Object.entries(BUTTONS).map(([k, t]) => [`ability:${k}`, t] as [string, Thing]),
 ];
 let n = 0;

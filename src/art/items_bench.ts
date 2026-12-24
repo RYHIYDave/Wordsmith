@@ -117,11 +117,13 @@ function V3n(f: Frame, a: P2, b: P2): number {
 export const poly = (n: number, rx: number, ry: number, x = 0, y = 0, turn = 0): P2[] => Array.from({ length: n }, (_, i) => { const a = ((i / n) * 360 + turn) * (Math.PI / 180); return [x + Math.cos(a) * rx, y + Math.sin(a) * ry] as const; });
 
 /** `square`: told in a square of its own dots (a stone, a button), never fitted. */
-export interface Thing { build: (s: Smith) => void; rim: string | null; square?: number }
+/** `own`: its longest side in today's size, where that is not a slot's 39 (what lies on the ground). */
+export interface Thing { build: (s: Smith) => void; rim: string | null; square?: number; own?: number }
 /** THE TWO SIZES: the bag of today (a slot of 40 dots) and the new menus' (56 and 66). */
 export const SMALL = 39, LARGE = 54;
 /** The thing painted so that it, its rim and all, is `box` dots at its longest: its solid is made as large as that asks for, never the picture. */
 export function paintThing(t: Thing, box = SMALL): Px {
+  if (t.own) box = Math.round((t.own * box) / SMALL);
   if (t.square) return once(t, box / SMALL, Math.round((t.square * (box > SMALL ? 1.5 : 1))), [0, 0]);
   const n = box + 26;
   let k = (box / 41), at: P2 = [0, 0], got: Px | null = null;
