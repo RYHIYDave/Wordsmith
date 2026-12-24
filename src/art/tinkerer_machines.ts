@@ -54,7 +54,7 @@ export class Shop {
       ramp: ENAMEL, gain: 1.55, lift, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.45, whole: 5, edge: true, takes: 0,
       paint: (u, v, t) => {
         const du = Math.min(u, 1 - u) / cu, dv = Math.min(v, 1 - v) / cv, w = du < dv ? Math.floor(v * 9) : Math.floor(u * 9) + 20;
-        return Math.min(du, dv) < 1 && hash(w, du < dv ? (u < 0.5 ? 1 : 2) : v < 0.5 ? 3 : 4, s) > 0.8 ? [steel, Math.min(6, t + 1)] : 0;
+        return Math.min(du, dv) < 1 && hash(w, du < dv ? (u < 0.5 ? 1 : 2) : v < 0.5 ? 3 : 4, s) > 0.86 ? [steel, Math.min(6, t + 1)] : 0;
       },
     });
   }
@@ -186,7 +186,7 @@ export function bolts(q: TurretPose): [Shop, Told] {
   s.egg('base', s.guts, F, [5, 5, 5], 4, 8);
   s.shell('ba', F, [6.4, 6.4, 6.4], -86, 86, -46, 58, 3, 5); s.shell('bb', F, [6.4, 6.4, 6.4], 94, 266, -46, 58, 3, 5);
   // (the mast: bent as a rod is, the more the higher)
-  const lean = 7 - 0, bend = 34 * k, pts: V3[] = [], n = 6; let p = P(F, 0, 0, 5);
+  const lean = 7 - 0, bend = 21 * k, pts: V3[] = [], n = 6; let p = P(F, 0, 0, 5);
   const dir = (i: number): V3 => { const a = (-lean + (bend * (i + 1)) / n * 1.6) * D; return at3([0, 0, 0], F.f, Math.sin(a), F.u, Math.cos(a)); };
   pts.push(p); for (let i = 0; i < n; i++) { p = at3(p, dir(i), 5.0); pts.push(p); }
   s.joint('mj', P(F, 0, 0, 6), 3.4);
@@ -326,7 +326,7 @@ export function hound(q: HoundPose): [Shop, Told] {
   // (neck, eye, and the trap under it)
   const N0 = P(C, 11, 0, 5.5), K = frame([0, 0, 0], q.yaw + (q.neckYaw ?? 0), q.dip * 0.4 - (q.neckUp ?? 30)), Hd = at3(N0, K.f, 12.5), A = frame(Hd, q.yaw + (q.neckYaw ?? 0) * 1.25, q.dip * 0.3 + 6);
   s.joint('nj', N0, 4.4); s.sleeve('neck', at3(N0, K.f, 1), at3(N0, K.f, 11), 5, 4, C.u, 0.85); s.joint('hj', Hd, 4.2);
-  const look = norm(q.look ?? A.f), en = norm(add(mul(A.f, 0.7), mul(look, 0.7))), ec = P(A, 1.6, 0, 8.2); s.egg('eg', s.guts, { ...A, c: at3(ec, en, -2.6) }, [4.6, 4.8, 4.8], 4, 8); s.shell('hood', { ...A, c: at3(ec, en, -3) }, [6.8, 6.6, 6.8], 56, 304, -30, 86, 4, 6, 0, 0.12, 0.05); s.eye('eye', ec, en, 4.9, look);
+  const look = norm(q.look ?? A.f), en = norm(add(mul(A.f, 0.7), mul(look, 0.7))), ec = P(A, 3, 0, 8.2); s.egg('eg', s.guts, { ...A, c: at3(ec, en, -2.6) }, [4.6, 4.8, 4.8], 4, 8); s.shell('hood', { ...A, c: at3(ec, en, -4.4) }, [6.8, 6.6, 6.8], 56, 304, -30, 86, 4, 6, 0, 0.12, 0.05); s.eye('eye', ec, en, 4.9, look);
   // (a bear trap: two bows of steel on one pin, teeth between them)
   const pin = P(A, 1.5, 0, -2.4); s.pipe('pin', s.copper, at3(pin, A.l, -8.6), at3(pin, A.l, 8.6), 2.6, 2.6, 7, A.u);
   for (const e of [1, -1] as const) {
