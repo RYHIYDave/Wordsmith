@@ -7,7 +7,7 @@ const Places := preload("res://scripts/places_anew.gd")
 const FLOORS := {
 	9: {
 		"laying": "floor9",
-		"views": {"first": Vector2(107.5, 41.5), "fight": Vector2(83.5, 53.5), "great": Vector2(35.5, 85.5), "hall": Vector2(28.5, 95.5), "glade": Vector2(59.5, 116.5), "camp": Vector2(63.5, 31.5), "yard": Vector2(94.0, 23.5), "bridge": Vector2(76.0, 62.5)},
+		"views": {"first": Vector2(107.5, 41.5), "fight": Vector2(83.5, 53.5), "great": Vector2(60.5, 55.0), "hall": Vector2(28.5, 95.5), "glade": Vector2(59.5, 116.5), "camp": Vector2(63.5, 31.5), "yard": Vector2(94.0, 23.5), "bridge": Vector2(76.0, 62.5)},
 		"who": {
 			"fight": [["deer", -2.2, -1.0], ["deer", 0.8, 2.0], ["wolf", 2.4, 1.2], ["wolf", -1.0, 2.6], ["cultist", -3.2, 2.6], ["dagger", 1.4, -2.4], ["wolf", 3.6, -0.6], ["deer", -0.4, -3.0]],
 		},
@@ -39,6 +39,9 @@ func run(M, hero, dir: String) -> void:
 	hero.unhurt = true
 	M.loot.taught = true
 	hero.walked = 500.0
+	# (no first lesson about a stronghold across the top of the pictures)
+	if M.quest610 != null:
+		M.quest610.roll_taught = true
 	M._touch.on = true
 	NewFloor.on = true
 	var lay: String = M._arg("laying") if M._arg("laying") != "" else F["laying"]
@@ -314,6 +317,11 @@ func _lord(mark: String, kind: String, from: Vector2, secs: float) -> void:
 	while t < secs and is_instance_valid(b) and not b.dead:
 		var d: Vector2 = b.world - _h.world
 		var scene: bool = b.get("cine") != null and not b.cine.waiting
+		# (a patrol that comes by is sent on: this is about him)
+		for m in _m._monsters.list:
+			if is_instance_valid(m) and m != b and m.kind not in ["wolf", "stag", "warchief", "mistwolf"] and m.world.distance_to(_h.world) < 22.0:
+				m.world = Vector2(-50, -50)
+				m._place()
 		if scene:
 			_go(Vector2.ZERO)
 			_h.auto_attack = false

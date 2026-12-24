@@ -89,7 +89,7 @@ export const CLEARING = [0, 0];
 let L0: Layout, land: Land9, FAR = new Float32Array(0), things: Thing9[] = [];
 export let HALL = [0, 0], CAMP = [0, 0, 8, 9, 14], GLADE = [0, 0, 10, 11, 16], YARD = [0, 0];
 let riverAt: (x: number, y: number) => number[], trailAt: (x: number, y: number) => number, laneAt: (x: number, y: number) => number;
-export const RIVER = 0.82;
+export const RIVER = 0.62;
 function bent(P: number[][]): (x: number, y: number) => number[] {
   const at = [0]; for (let i = 1; i < P.length; i++) at.push(at[i - 1] + hy(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
   return (x, y) => {
@@ -236,7 +236,6 @@ function running(d: number, w: number, s: number, px: number, py: number): void 
   const sun = A.sees(px, py, 0, 0, 0, 1), band = Math.floor(w / 0.12 + 40 + 0.9 * Math.sin(s * 0.7) + 0.5 * Math.sin(s * 1.9 + 1)), own = h2(band, 3, 91), slow = noise(s * 0.35, band * 3.1, 92) * 0.8;
   S.m = sun ? RUN : RUND;
   S.glow = Math.floor(fr(own + slow + (s - 0.5 * ab(w)) / 4.2) * 9);
-  if (d > RIVER - 0.07) S.glow = 6;
 }
 let bridgeOf = new Uint8Array(0);
 function floorSkin(px: number, py: number, i: number, j: number): void {
