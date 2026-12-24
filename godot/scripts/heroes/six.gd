@@ -51,8 +51,8 @@ const OF := {
 		"skills": [
 			{"id": "cnshot", "name": "Cannon Shot", "kind": "projectile", "icon": "cshot", "dmg": 0.9, "even": 1.75, "range": 8, "radius": 0.35, "speed": 12, "verb": "FIRE", "windup": 0.33, "follow": 0.4,
 				"desc": "Fire a cannonball for 90% damage. It bursts where it hits, for 54% damage to enemies within 1.6 tiles."},
-			{"id": "cnkeg", "name": "Powder Keg", "kind": "sixspot", "icon": "keg", "dmg": 1, "even": 1.75, "cooldown": 4, "mana": 16, "range": 3, "radius": 1.6, "verb": "PUT DOWN A KEG", "windup": 0.24, "follow": 0.36,
-				"desc": "Put a powder keg down, up to 3 tiles away. It explodes after 3 seconds, or when your cannonball hits it, for 100% damage within 1.6 tiles. Holds 3 charges."},
+			{"id": "cnkeg", "name": "Powder Keg", "kind": "sixspot", "icon": "keg", "dmg": 1, "even": 1.75, "cooldown": 4, "mana": 16, "range": 3, "radius": 1.6, "verb": "SET DOWN A BARREL", "windup": 0.24, "follow": 0.36,
+				"desc": "Set down a full barrel of powder, up to 3 tiles away. It explodes after 3 seconds, or when your cannonball hits it, for 100% damage within 1.6 tiles. Holds 3 charges."},
 			{"id": "cnbig", "name": "The Big One", "kind": "sixbig", "icon": "cbig", "dmg": 1, "even": 1.75, "cooldown": 15, "mana": 14, "range": 9, "radius": 4, "verb": "FIRE THE BIG ONE",
 				"desc": "Hold to charge, 3 steps, and aim a ring up to 9 tiles away. Let go: 200%, 330% or 520% damage within 2, 3 or 4 tiles. Kegs in the ring explode too. The shot throws you back."}]},
 	"gladiator": {
