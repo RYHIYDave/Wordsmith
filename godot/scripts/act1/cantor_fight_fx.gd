@@ -402,7 +402,7 @@ func bell(at: Vector2, _from: Vector2, r: float) -> void:
 	# (a ring of it springs up a hand high, all round: the bell itself stays to be seen in the midst)
 	for i in 14:
 		var a := TAU * i / 14.0 + 0.2
-		burst(at + Vector2.from_angle(a) * r * (0.86 + 0.1 * (i % 2)), 0.02 * (i % 3), 0.24 if sin(a + PI / 4.0) > -0.2 else 0.42)
+		burst(at + Vector2.from_angle(a) * r * (0.86 + 0.1 * (i % 2)), 0.02 * (i % 3), 0.24 if sin(a + PI / 4.0) > -0.2 else 0.42, Vector2.from_angle(a))
 	things.append({"kind": "rings", "at": at, "t": 0.0, "dur": 1.5, "r": r})
 	_chips(at, 9, 2.4)
 	_lights.append([at, 120.0, 0.8, 0.0, 0.4])
@@ -423,14 +423,19 @@ func answer(at: Vector2, secs: float) -> void:
 func echo(at: Vector2, r: float) -> void:
 	burst(at, 0.0, 1.25)
 	for i in 4:
-		burst(at + Vector2.from_angle(TAU * i / 4.0 + 0.7) * r * 0.65, 0.02, 0.75)
+		burst(at + Vector2.from_angle(TAU * i / 4.0 + 0.7) * r * 0.65, 0.02, 0.75, Vector2.from_angle(TAU * i / 4.0 + 0.7))
 	_chips(at, 7, 1.8)
 	_lights.append([at, 110.0, 0.7, 0.0, 0.4])
 
 
-func burst(at: Vector2, wait := 0.0, k := 1.0) -> void:
-	if bare_rock(at):
-		things.append({"kind": "burst", "at": at, "t": -wait, "dur": 0.5, "v": randi() % 3, "k": k, "flip": randi() % 2 == 0})
+## (`way`: which way it is thrown, over the ground: the sheet leans so; none said, a little to one side)
+func burst(at: Vector2, wait := 0.0, k := 1.0, way := Vector2.ZERO) -> void:
+	if not bare_rock(at):
+		return
+	var sx := (way.x - way.y) / maxf(0.01, way.length()) if way != Vector2.ZERO else 0.0
+	var turned := sx < 0.0 if absf(sx) > 0.05 else randi() % 2 == 0
+	var across := 0 if absf(sx) < 0.4 else (1 if absf(sx) < 1.0 else 2)
+	things.append({"kind": "burst", "at": at, "t": -wait, "dur": 0.5, "v": across * 10 + randi() % 2, "k": k, "flip": turned})
 
 
 func _chips(at: Vector2, n: int, far: float) -> void:
@@ -609,7 +614,7 @@ func _one(q: Dictionary, dt: float) -> void:
 	match str(q["kind"]):
 		"burst":
 			if t >= 0.0:
-				_show.append(["burst%d" % q["v"], mini(8, int(t * 18.0)), at, 0.0, q["flip"], q["k"], 1.0])
+				_show.append(["burst%02d" % q["v"], mini(8, int(t * 18.0)), at, 0.0, q["flip"], q["k"], 1.0])
 		"chip":
 			var up: float = float(q["up"]) * t - 330.0 * t * t
 			if up > -2.0:
@@ -626,7 +631,7 @@ func _one(q: Dictionary, dt: float) -> void:
 				var r: float = q["r"]
 				_jump(clampf(u / 0.5, 0.0, 1.0) * 0.9, 5 + int(r * 5.0), func(i): return at + Vector2.from_angle(TAU * _h(i, 1.0 + float(q["seed"]))) * r * sqrt(_h(i, 2.0)))
 			if t + dt >= float(q["dur"]):
-				burst(at, 0.05 * randf(), clampf(0.42 + float(q["r"]) * 0.55, 0.5, 1.05))
+				burst(at, 0.05 * randf(), clampf(0.42 + float(q["r"]) * 0.55, 0.5, 1.05), at - m.world if is_instance_valid(m) else Vector2.ZERO)
 				if _h(float(q["seed"]), 3.0) > 0.6:
 					_chips(at, 2, 1.0)
 		"voice":
@@ -712,7 +717,7 @@ func _voice(q: Dictionary, dt: float, h: Vector2) -> void:
 	if strong and is_instance_valid(m) and not m.dead and absf(angle_difference((m.world - o).angle(), base + PI)) <= half2 and m.world.distance_to(o) <= r2 + 0.3:
 		q["spent"] = true
 		for i in 4:
-			burst(m.world + Vector2.from_angle(i * 1.6) * 0.7, 0.03 * i, 0.8)
+			burst(m.world + Vector2.from_angle(i * 1.6) * 0.7, 0.03 * i, 0.8, Vector2.from_angle(i * 1.6))
 		rules.thrown_down(m, P.hero, o)
 
 
@@ -722,7 +727,7 @@ func _broken(at: Vector2, f: Vector2, wall: float) -> void:
 	rules.heard(m, "wall")
 	var foot := at + f * (wall - 0.5)
 	for i in 6:
-		burst(foot + f.orthogonal() * (i - 2.5) * 0.55, 0.03 * i, 1.0 + 0.25 * (i % 2))
+		burst(foot + f.orthogonal() * (i - 2.5) * 0.55, 0.03 * i, 1.0 + 0.25 * (i % 2), -f)
 	_chips(foot, 14, 2.6)
 	_lights.append([foot, 130.0, 0.6, 0.0, 0.5])
 	var made := 0
@@ -795,7 +800,7 @@ func _roll(q: Dictionary, dt: float, h: Vector2) -> void:
 	if done and not q.has("end"):
 		q["end"] = q["t"]
 		for i in 5:
-			burst(o + f * (far - 0.4) + f.orthogonal() * (i - 2) * 0.7, 0.03 * i, 0.9)
+			burst(o + f * (far - 0.4) + f.orthogonal() * (i - 2) * 0.7, 0.03 * i, 0.9, -f)
 	var k := 1.0 if not done else clampf(1.0 - (float(q["t"]) - float(q["end"])) * 1.6, 0.0, 1.0)
 	if done and k <= 0.0:
 		q["dur"] = q["t"]

@@ -15,18 +15,15 @@ def keep(name, im, ax, ay):
     a[..., 3] = np.where(a[..., 3] > 200, 255, np.where(a[..., 3] > 90, 170, 0)); im = Image.fromarray(a); bb = im.getchannel('A').getbbox() or (0, 0, 2, 2); bb = (bb[0] // 2 * 2, bb[1] // 2 * 2, (bb[2] + 1) // 2 * 2, (bb[3] + 1) // 2 * 2); pics.setdefault(name, []).append((im.crop(bb), ax - bb[0], ay - bb[1]))
 def dust(p): im = Image.new('RGBA', (W, H)); [im.alpha_composite(a[0]) for _, k, a in sorted(p.items, key=lambda q: q[0]) if k == 'im' and a[0].size == (W, H)]; return im
 X, Y = 110, 170
-# THE GROUND BURSTS: up in a tenth, hanging, falling out of itself; three of them, nine moments each (18 a second)
-for v in range(3):
-    for i in range(9):
-        u = i / 8; up = [0.42, 0.82, 1.0, 1.04, 1.0, 0.9, 0.74, 0.55, 0.36][i]; p = panel(40 + v); hi = (74 + 12 * v) * up; w = 27 * (0.72 + 0.5 * u)
-        real = kit.Panel._dust
-        def thin(self, f, order, tones=(2, 3, 4, 5, 6), glow=None, thin=1.0, seed=0, _u=u): return real(self, f - max(0, _u - 0.3) * 0.95 * (0.7 + 0.8 * kit.nz(self.xx / 3, self.yy / 3, 5)), order, tones, glow, 1.0, seed)
-        p._dust = types.MethodType(thin, p); p._throw([(X + 3 * (v - 1), Y, hi, w * 0.95, 0.1 * (v - 1)), (X - w * 0.42, Y + 1, hi * (0.74 - 0.1 * v), w * 0.8, -0.16), (X + w * 0.46, Y - 1, hi * (0.52 + 0.12 * v), w * 0.8, 0.2)], 0, 7 * v + 3, max(0, 1.1 - 1.5 * u)); keep(f'burst{v}', dust(p), X, Y)
-# THE FRONT OF HIS VOICE, a piece of it: leaning the way it runs on the screen (to the left, neither, to the right); two of each, five moments, round and round
-for li, lean in enumerate((-0.42, 0.0, 0.42)):
+# THE GROUND BURSTS (cantor_sheets.py): a torn sheet leaning as it is thrown: toward or away from us, half across, across the picture (to the right; the game turns it over); two of
+# each, nine moments (18 a second). THE FRONT OF HIS VOICE, a piece of it, breaking the way it runs on the screen (to the left, neither, to the right); two of each, five moments
+import cantor_sheets as sheets
+for d in range(3):
     for v in range(2):
-        for i in range(5):
-            p = panel(60 + li * 5 + v); a = i / 5 * math.tau; p._throw([(X, Y, 58 + 7 * math.sin(a + v), 19, lean), (X + 9, Y + 1, 44 + 9 * math.sin(a + 2.1 + v), 15, lean), (X - 10, Y - 1, 46 + 9 * math.sin(a + 4.2 + v), 15, lean)], 0, li * 11 + v * 5 + i * 0.35, 0.95); keep(f'front{li}{v}', dust(p), X, Y)
+        for i in range(9): keep(f'burst{d}{v}', sheets.burst(d / 2, v, i), sheets.X, sheets.Y)
+for li, lean in enumerate((-0.72, 0.14, 0.72)):
+    for v in range(2):
+        for i in range(5): keep(f'front{li}{v}', sheets.front(lean, v, i), sheets.X, sheets.Y)
 def stone(name, w, h, seed, lean=0.0):
     p = panel(seed); p.stone(X, Y, w, h, seed, lean, up=1); im = Image.new('RGBA', (W, H)); s, x, y = p.items[-1][2]; im.paste(s, (int(x), int(y) + 1), s); keep(name, im, X, Y)
 for i, (w, h, s) in enumerate(((58, 44, 3), (52, 46, 8), (60, 38, 12), (50, 42, 21))): stone('stone', w, h, s, 0.05)

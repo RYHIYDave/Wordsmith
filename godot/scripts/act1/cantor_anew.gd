@@ -33,6 +33,9 @@ uniform vec4 blade = vec4(0.0);
 uniform vec4 box = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float strikes = 0.0;
 uniform float edge = 0.0;
+// (after dark and seen from behind: a cold light on the edge of him, both sides, and down each of his pipes, 0 to 1)
+uniform float cold = 0.0;
+vec4 dot_at(sampler2D tex, vec2 at) { return at.x > box.x && at.y > box.y && at.x < box.z && at.y < box.w ? texelFetch(ink, ivec2(int(texture(tex, at).r * 255.0 + 0.5), int(row + 0.5)), 0) : vec4(0.0); }
 void fragment() {
 	if (cut_off(world)) {
 		discard;
@@ -60,6 +63,13 @@ void fragment() {
 		vec2 nx = UV - TEXTURE_PIXEL_SIZE;
 		float a2 = nx.x > box.x && nx.y > box.y ? texelFetch(ink, ivec2(int(texture(TEXTURE, nx).r * 255.0 + 0.5), 0), 0).a : 0.0;
 		if (a1 < 0.5 && a2 > 0.5) c.rgb = mix(c.rgb, vec3(1.0, 0.86, 0.6), edge);
+	}
+	if (cold > 0.0 && c.a > 0.5) {
+		vec2 e = TEXTURE_PIXEL_SIZE;
+		vec4 l = dot_at(TEXTURE, UV - vec2(e.x, 0.0)), l2 = dot_at(TEXTURE, UV - vec2(2.0 * e.x, e.y)), r2 = dot_at(TEXTURE, UV + vec2(2.0 * e.x, -e.y));
+		float here = dot(c.rgb, vec3(0.3, 0.55, 0.15)), left = dot(l.rgb, vec3(0.3, 0.55, 0.15));
+		float k = l.a > 0.5 && l2.a < 0.5 ? 0.85 : (r2.a < 0.5 && dot_at(TEXTURE, UV + vec2(e.x, 0.0)).a > 0.5 ? 0.5 : (l.a > 0.5 && here - left > 0.03 && here < 0.45 ? 0.38 : 0.0));
+		c.rgb = mix(c.rgb, vec3(0.74, 0.76, 0.98), k * cold);
 	}
 	if (blade.w > 0.0) {
 		c.rgb = mix(c.rgb, vec3(1.0, 0.95, 0.86), blade.w * step(length(floor(world / 2.0) * 2.0 - blade.xy) + 9.0 * fract(sin(dot(floor(world / 4.0), vec2(12.9898, 78.233))) * 43758.5453), blade.z));
@@ -174,6 +184,9 @@ static func shows(m, _list: String, _i: int) -> void:
 			var all: Vector2 = tex.atlas.get_size()
 			M.set_shader_parameter("box", Vector4(tex.region.position.x / all.x, tex.region.position.y / all.y, tex.region.end.x / all.x, tex.region.end.y / all.y))
 			M.set_shader_parameter("edge", 0.0 if m.dead else 0.75)
+		var fx = m.h2.fx(m) if m.h2 != null and m.h2.has_method("fx") else null
+		var away := clampf(-(m.face.x + m.face.y) * 2.0 + 0.6, 0.0, 1.0)
+		M.set_shader_parameter("cold", (fx.sun * away if fx != null and not m.dead else 0.0))
 		M.set_shader_parameter("row", float(m.h2.gone_voices()) if m.h2 != null and m.h2.has_method("gone_voices") else 0.0)
 		# (struck, he is lit where the blade lands, no more)
 		var on: bool = m._flash > 0.0
