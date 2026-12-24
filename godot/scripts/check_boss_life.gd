@@ -3,7 +3,7 @@
 extends RefCounted
 
 const Anew := preload("res://scripts/anew.gd")
-const SIDE := ["stoker", "mistwolf"]
+const SIDE := ["stoker", "mistwolf", "warchief"]
 
 
 func run(M, _hero, _dir: String) -> void:
