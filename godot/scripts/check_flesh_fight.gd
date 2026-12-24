@@ -39,6 +39,8 @@ func run(main, _hero, d: String) -> void:
 	match M._arg("what"):
 		"sides":
 			await _sides()
+		"hands":
+			await _hands()
 		"fight":
 			var r: Dictionary = await _fight(M._arg("hands") if M._arg("hands") != "" else "mid")
 			print("FLESHFIGHT %s" % [r])
@@ -253,6 +255,40 @@ func _sides() -> void:
 			await _calm(0.35)
 			await _snap("side%d_%d" % [act, k])
 	print("FLESHFIGHT SIDES done")
+
+
+## Left and right: his great hand down on either side, from each facing, a cyan cross where the blow counts (it must lie under the painted hand).
+func _hands() -> void:
+	await _still(2)
+	var home: Vector2 = boss.world
+	for k in [0, 1, 2, 4, 5, 6]:
+		for s in [1, -1]:
+			var f := Vector2.from_angle(k * PI / 4.0)
+			var ai = boss.h2
+			boss.world = home
+			h.world = home + f * 5.0
+			h._place()
+			boss.face = f
+			ai.away_to = Vector2.INF
+			ai._do(boss, "slap", {"s": s, "far": true})
+			var t := 0.0
+			while t < 1.0:
+				h.life = h.max_life
+				boss.face = f
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+			var x := Line2D.new()
+			var p: Vector2 = ai._hand_at(boss, s, false)
+			var c: Vector2 = Iso.to_screen(p.x, p.y)
+			x.points = PackedVector2Array([c + Vector2(-14, -7), c + Vector2(14, 7), c, c + Vector2(14, -7), c + Vector2(-14, 7)])
+			x.width = 3.0
+			x.default_color = Color(0, 1, 1)
+			x.z_index = 80
+			boss.mgr.perils.add_child(x)
+			await _snap("hand%d_%s" % [k, "left" if s > 0 else "right"])
+			x.queue_free()
+			await _until_done()
+	print("FLESHFIGHT HANDS done")
 
 
 # --- a real fight ------------------------------------------------------------------------------------------------------------------------------
