@@ -1,5 +1,6 @@
-## THE PRISON ANEW, FLOORS 1 TO 5 AS ONE GAME: ONE SWITCH, PRISON_ANEW, OFF (`--prisonanew=1` for a run). Off, nothing of it is ever made. On, it
-## turns on, together (`turn_on`):
+## THE PRISON ANEW, FLOORS 1 TO 5 AS ONE GAME. ITS SWITCH IS PLACES_ANEW (places_anew.gd ON, `--placesanew=1,2,3,4,5` or `all`; the old
+## `--prisonanew=1` is the same five). PRISON_ANEW here says only that one of the five is on. Off, nothing of it is ever made. On, it turns on,
+## together (`turn_on`):
 ##   THE FIVE PLACES made solid, each under one light of its own (solid_place.gd: read its head; how one is made: docs/audit/2026-12-23/prison/HOW.md)
 ##   THE DEAD painted anew (act1/dead2.gd DEAD_ANEW), THE CULT with its keybearers (cult_anew.gd CULT_ANEW), the edged words over them
 ##     (hud.gd HUD_WORDS_EDGED), and THE BOSSES PAINTED ANEW that are in (BOSSES).
@@ -7,6 +8,7 @@
 ## `--hudwordsedged=0`, and each boss by his (`--wardenredraw=0`, `--headsmananew=0`, `--fleshanew=0`).
 extends Object
 
+const Places := preload("res://scripts/places_anew.gd")
 static var PRISON_ANEW := false
 
 ## Each floor's place: its script, whose HERE is its files' folder. One more place is one more line here.
@@ -32,8 +34,8 @@ static var _kept := {}
 
 ## The switch, as the run's own flags say (main.gd, once, after every other switch is read): on, all that goes with it goes on.
 static func turn_on(main) -> void:
-	if main._arg("prisonanew") != "":
-		PRISON_ANEW = main._arg("prisonanew") == "1"
+	Places.read(main)
+	PRISON_ANEW = Places.ON.any(func(n): return n >= 1 and n <= 5)
 	if not PRISON_ANEW:
 		return
 	for f in PLACES:
@@ -46,6 +48,8 @@ static func turn_on(main) -> void:
 
 ## The solid place that stands in for laying `name` of floor `where`, or null: today's look.
 static func place(where: String, name: String):
-	if not PRISON_ANEW or not PLACES.has(where) or _kept.has(where) or not PLACES[where].made(PLACES[where].HERE, name):
+	if not PLACES.has(where):
+		return Places.place(where, name)
+	if not Places.ON.has(Places.number(where)) or _kept.has(where) or not PLACES[where].made(PLACES[where].HERE, name):
 		return null
 	return PLACES[where].new()

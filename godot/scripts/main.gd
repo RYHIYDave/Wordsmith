@@ -1653,11 +1653,9 @@ func _ready() -> void:
 		preload("res://scripts/story_lines.gd").ENDING_CARD = _arg("endingcard") == "1"
 	if _arg("talkclear") != "":
 		preload("res://scripts/hud.gd").TALK_CLEAR = _arg("talkclear") == "1"
-	# (THE PRISON ANEW, floors 1 to 5 with their dead, their cult and their bosses, off till his yes: prison_whole.gd, `--prisonanew=1` for a run)
+	# (EVERY PLACE PAINTED ANEW, off till his yes: places_anew.gd, `--placesanew=all`, or a list of floors, for a run; floors 1 to 5 with their dead,
+	# their cult and their bosses: prison_whole.gd)
 	PrisonWhole.turn_on(self)
-	# (FLOORS 6 TO 20 PAINTED AGAIN, places_anew.gd, none yet: `--placesanew=12`, `6,12` or `all` for a run)
-	if _arg("placesanew") != "":
-		preload("res://scripts/places_anew.gd").ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(q): return int(q))
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -2503,9 +2501,8 @@ func _armed() -> void:
 		loot.all_for_him()
 
 
-## THE PRISON ANEW (prison_whole.gd PRISON_ANEW, off; `--prisonanew=1`): a floor's new place while he is on it; null anywhere else.
+## THE PLACES PAINTED ANEW (places_anew.gd, off; `--placesanew=all`): the new place of the floor he is on; null where there is none, or none wanted.
 const PrisonWhole := preload("res://scripts/prison_whole.gd")
-const LedgeAnew := preload("res://scripts/ledge_anew.gd")
 var prison_anew = null
 
 
@@ -2679,11 +2676,8 @@ func _build(where: String, arrive: String) -> void:
 		look.floor_layer = floor_layer
 		look.flat_layer = look_flats
 		look.stands = stands
-		# (THE PRISON ANEW, prison_whole.gd, off: a floor made solid under one light stands in for its look)
+		# (EVERY PLACE PAINTED ANEW, places_anew.gd, off: a floor made solid under one light stands in for its look)
 		prison_anew = PrisonWhole.place(where, look.place)
-		# (and the floors after them, places_anew.gd, each its own number)
-		if prison_anew == null and LedgeAnew.here(where, look.place):
-			prison_anew = LedgeAnew.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero
