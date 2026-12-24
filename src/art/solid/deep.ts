@@ -11,6 +11,8 @@ export type DeepShape = (x: number, y: number, z: number, far: boolean) => numbe
 export type Deep = {
   /** A deep with a light of its own: its dots (0 nothing, else 1 + its tone), in place of all below. */
   dot?: (sx: number, sy: number, far: boolean) => number;
+  /** How high and how long the blocks are that its sides are jointed in; 0.7 by 1.7 if not told. */
+  course?: [number, number];
   own?: (x: number, y: number, z: number, nx: number, ny: number, nz: number, v: number, far: boolean) => number | null; near: DeepShape; shafts: number[][]; moon: [number, number, number] | null; top: number };
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 export const wrap = (v: number, n = P): number => v - Math.floor(v / n) * n;
@@ -56,8 +58,8 @@ export function deepDot(sx: number, sy: number): number {
   const lit = face > 0.03 && shaft(px, py, pz) && march(px + (nx / nl) * 0.06, py + (ny / nl) * 0.06, pz + (nz / nl) * 0.06, LX, LY, LZ, 9) < 0;
   // (three flat tones: its top, the side toward the light, the side away from it; paler step by step toward the water)
   let v = up ? 3.3 : ny > nx ? 2.6 : 1.2;
-  const c = Math.floor(pz / 0.7);
-  if (!far && !up && (wrap(pz, 0.7) < 0.05 || wrap((ab(ny) > ab(nx) ? px : py) + h2(c, 3) * 2, 1.7) < 0.05)) v -= 0.6;
+  const [ch, cl] = D.course ?? [0.7, 1.7], c = Math.floor(pz / ch);
+  if (!far && !up && (wrap(pz, ch) < 0.05 || wrap((ab(ny) > ab(nx) ? px : py) + h2(c, 3) * 2, cl) < 0.05)) v -= 0.6;
   const k = Math.round(mn(1, mx(0, 1 - pz / 4)) * 3) / 3;
   v = v * (1 - k * 0.5) + 1.7 * k * 0.5 + (lit ? 3.2 - k : 0);
   const o = D.own?.(wrap(px), wrap(py), pz, nx / nl, ny / nl, nz / nl, v, far);
