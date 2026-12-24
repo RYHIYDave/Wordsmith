@@ -603,7 +603,8 @@ func _draw_ray(q: Dictionary) -> void:
 			out.append(o * half * 1.7 * minf(1.0, 0.35 + x * 5.0))
 			ages.append(clampf(0.1 + 0.28 * x + 0.5 * (1.0 - q["k"]), 0.05, 0.95))
 		_strip(at, out, ages, -clock * 2.6 + side * 0.4)
-	_splinter(a.lerp(b, 0.3), u, a.distance_to(b), maxf(1.2, half * 0.22), 0 if str(T["shot"]) != "drop" else 1)
+	# (its white middle, from its beginning on, never behind it)
+	_splinter(a.lerp(b, 0.32), u, a.distance_to(b) * 0.6, maxf(1.2, half * 0.22), 0 if str(T["shot"]) != "drop" else 1)
 
 
 func _draw_orb(q: Dictionary) -> void:

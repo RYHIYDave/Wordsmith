@@ -123,6 +123,13 @@ func run(main, hero, d: String) -> void:
 			_spend(CASES[key][0])
 			h.talents_changed()
 		M.loot.points = 0
+		if M._arg("wears") != "":
+			for id in M._arg("wears").split(","):
+				var it = M.loot.unique_piece(id)
+				if it != null:
+					h.dress(it)
+					M.loot.gear["mainhand"] = it
+			print("WEARS %s: %s; files %s" % [key, h.skin, h.painted.names()])
 		h.world = room + Vector2(1.0, 0.0)
 		h._place()
 		M._touch.set_process(false)
@@ -179,6 +186,23 @@ func run(main, hero, d: String) -> void:
 		print("MEASURE %s: the kit %d us at worst; blows struck out of the sound so far %d of %d asked; pictures held %s" % [key, _worst, h.sfx.struck_out, h.sfx.asked, _held()])
 		h.aim_hold.clear()
 		h.big.stop()
+		# (`--extra=1`, for the check: he strikes as he walks, is struck, and falls)
+		if M._arg("extra") == "1":
+			await _play(1.4, func(t: float) -> void:
+				h.auto_dir = Vector2(0.0, 1.0) if t < 1.2 else Vector2.ZERO
+				if fmod(t, 0.6) < 0.1:
+					h.auto_attack = true)
+			await _play(0.8)
+			h.unhurt = false
+			h.hurt_by(1.0, "phys", [], {}, _nearest())
+			await _play(0.5)
+			h.hurt_by(99999.0, "phys", [], {}, _nearest())
+			print("FALLEN %s %s" % [key, h.alive])
+			await _play(2.2)
+			h.alive = true
+			h.life = h.max_life
+			h._down_for = 0.0
+			h._sprite.modulate.a = 1.0
 	black.visible = true
 	print("FILM %.2f end" % [(Engine.get_process_frames() - f0) / 30.0])
 
