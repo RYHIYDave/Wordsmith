@@ -91,7 +91,8 @@ const FIGHTS := {
 	"stag": {"on": [["staganew", "stag_anew", "STAG_ANEW"], ["stagintro", "boss_cines/stag", "ON"]]},
 	"pair": {"on": [["pairanew", "pair_anew", "PAIR_ANEW"], ["pairintro", "boss_cines/scraper", "PAIR_INTRO"]]},
 	"cantor": {"on": [["cantoranew", "act1/cantor_anew", "CANTOR_ANEW"], ["cantorfight", "act1/cantor_anew", "CANTOR_FIGHT"], ["cantorintro", "boss_cines/cantor", "CANTOR_INTRO"]]},
-	"eye": {"on": [["eyefight", "act1/eye_feast", "EYE_FIGHT"], ["eyeintro", "boss_cines/eye", "EYE_INTRO"]], "hall": 10},
+	## (his entrance, eyeintro, belongs to his old fight and is not begun in this one)
+	"eye": {"on": [["eyefight", "act1/eye_feast", "EYE_FIGHT"]], "hall": 10},
 	"crier": {"on": [["crieranew", "crier_anew", "CRIER_ANEW"], ["crierfight", "act2/crier_fight", "CRIER_FIGHT"], ["crierintro", "boss_cines/crier", "CRIER_INTRO"]]},
 	"physician": {"on": [["physiciananew", "physician_anew", "PHYSICIAN_ANEW"], ["physicianfight", "physician_fight", "PHYSICIAN_FIGHT"], ["physicianintro", "boss_cines/physician", "PHYSICIAN_INTRO"]], "hall": 14},
 	"censor": {"on": [["censoranew", "censor_anew", "CENSOR_ANEW"], ["censorintro", "boss_cines/censor", "CENSOR_INTRO"]]},

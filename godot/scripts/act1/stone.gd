@@ -457,7 +457,8 @@ func _exit_tree() -> void:
 	Inside.close()
 	FeastShow.close()
 	Army.close()
-	load("res://scripts/sfx.gd").softer = {}
+	if main != null and is_instance_valid(main) and main.sfx != null:
+		main.sfx.mix = {}
 	load("res://scripts/act1/eye_feast_boss.gd").put_back()
 	Art.let_go_all()
 	Giant.let_go_all()

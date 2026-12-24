@@ -29,6 +29,7 @@ one() {
       prince) $H --only=princefight --what=fight --heroes=$C --hands=${HANDS// /,};;
       princess) # (without her entrance: this check puts away all who are not the boss, her birds with them)
       WS_PROFILE_CLS="$CLS" WS_RK_FIGHTS=1 WS_RK_HAND=$HANDS $H --only=princessdeadly --boss=princess --princessintro=0;;
+      eye) $H --only=eyefeast --what=deadly --secs=260 --heroes=$C --hands=${HANDS// /,};;
       gqueen) WS_PROFILE_CLS="$CLS" WS_RK_FIGHTS=1 WS_RK_HAND=$HANDS $H --only=gqueendeadly --boss=gqueen;;
       moth) $H --only=mothanew --what=hard --cls=$C --fights=1 $([ "$HANDS" = middling ] && echo --hand=middling);;
       *) WS_PROFILE_CLS="$CLS" WS_RK_FIGHTS=1 $H --only=ratkingdeadly --boss=$K --hands=${HANDS// /,};; esac;;
