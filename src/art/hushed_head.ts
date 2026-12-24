@@ -15,7 +15,7 @@ export const DRAINED = ['#5a5474', '#6f6883', '#887e92', '#a0959f', '#b8adb1', '
 /** The same of those who worked in the sun: a breath of it left. */
 export const DRAINED_TAN = ['#564d6a', '#6d6278', '#877b87', '#9f9296', '#b6a9a7', '#cbbfb8', '#dbd1c8'] as const;
 /** The dark an eye lies in, the dull pink in it; the open mouth, and its depth; the shade under a cheekbone. Asleep; and once it has left him. */
-export const MARKS = { deep: '#40385e', pink: '#d0447c', brow: '#7a6f88', bag: '#766c8b', gap: '#3a3154', gape: '#2a2242', hollow: '#93899a', nose: '#d5cbc8', under: '#978d9d' } as const;
+export const MARKS = { deep: '#40385e', pink: '#c23f78', brow: '#7a6f88', bag: '#766c8b', gap: '#3a3154', gape: '#2a2242', hollow: '#93899a', nose: '#d5cbc8', under: '#978d9d' } as const;
 
 /** A CLOTH'S COLOURS a third quieter (they had grown too loud for people whose words were stolen): the light of each tone stays, its colour goes back. */
 export const quiet = <T extends readonly string[]>(tones: T, by = 0.36): T => tones.map((h, i) => {
@@ -69,12 +69,12 @@ const PALE = ['#625b82', '#7f789f', '#9c95ba', '#b6b0cc', '#cbc6dc'].map(rgb);
 export function breathOut(L: Lit, x: number, y: number, z: number, size: number, side: number, t: number, seed: number, jet: readonly [number, number] | null = null): void {
   if (size < 0.08) return;
   const { px } = L, big = Math.max(0, size - 1), small = Math.min(1, size);
-  const N = Math.round(12 + 9 * big), rise = (11 + 7 * small + 12 * big), out = 5.4 + 1.8 * small + 2.2 * big;
+  const N = Math.round(12 + 9 * big), rise = (11 + 7 * small + 12 * big), out = 7.6 + 2.0 * small + 2.2 * big;
   const puffs: { x: number; y: number; r: number; l: number; n: number }[] = [];
   for (let i = 0; i < N; i++) {
     const l = mod(i / N + t, 1);
     if (l > 0.35 + 0.65 * small) continue;
-    const e = 1 - (1 - l) ** 3.2, h = hash(i, seed, 881) - 0.5, h2 = hash(i, seed, 883) - 0.5;
+    const e = 1 - (1 - l) ** 2.6, h = hash(i, seed, 881) - 0.5, h2 = hash(i, seed, 883) - 0.5;
     // (it rolls: over to one side and back as it climbs, each heap of it a little otherwise)
     const roll = Math.sin(l * 6.2 + seed) * (0.3 + 1.7 * l) * (1 + 0.8 * big) + h * l * 3.4 * (1 + 1.6 * big);
     const r = (0.35 + 1.2 * Math.sin(Math.min(1, l * 1.35 + 0.06) * 2.3)) * (0.7 + 0.3 * small + 0.95 * big) * (1 + 0.5 * h2) * (big > 0.5 && !jet ? 0.45 + 0.55 * Math.min(1, l * 3.4) : 1);
@@ -83,7 +83,7 @@ export function breathOut(L: Lit, x: number, y: number, z: number, size: number,
       puffs.push({ x: x + (jet[0] / q) * long * ej + (-jet[1] / q) * roll * 0.9, y: y + (jet[1] / q) * long * ej - l * l * 13 + roll * 1.1, r: Math.max(1.3, r * (0.55 + 0.4 * l)) * (0.8 + 0.7 * hash(i, seed, 887)), l: l * 0.8, n: i });
     } else puffs.push({ x: x + side * out * e + roll, y: y + 0.6 - rise * l ** 1.25, r, l, n: i });
   }
-  const thin = big > 0.5 ? 0.45 : 0.7;
+  const thin = big > 0.5 ? 0.45 : 0.42;
   const R = Math.ceil(rise + 34 + 12 * size);
   for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
     const X = Math.round(x) + i, Y = Math.round(y) + j;
@@ -95,7 +95,7 @@ export function breathOut(L: Lit, x: number, y: number, z: number, size: number,
       const f = 1.12 - d;
       // (towards its end it goes in holes)
       if (p.l > thin && hash(X * 3 + p.n, Y, seed) < ((p.l - thin) / (1 - thin)) * 0.95) continue;
-      if (f > best) { best = f; lit = 0.86 - p.l * 0.62 - (dx * 0.5 + dy * 0.8) / p.r * 0.2; }
+      if (f > best) { best = f; lit = 0.8 - p.l * 0.68 - (dx * 0.5 + dy * 0.8) / p.r * 0.2; }
     }
     if (best <= 0) continue;
     const c = PALE[Math.max(0, Math.min(4, Math.floor(lit * 5)))];

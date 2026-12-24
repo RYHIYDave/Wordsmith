@@ -476,7 +476,7 @@ export function paintPalace(who: Palace, yaw: number, Q: PalPose, C: Canvas = PA
   const Co = (m: number, piece: string, a: V3, b: V3, ra: number, rb: number, bl = 1): void => g.cone(m, piece, h(...a), h(...b), ra * SZ, rb * SZ, bl, undefined, H);
   g.cone(order ? st('black') : face, 'neck', J.chest.to([0, 0, 44]), H.to([0.4, 0, 49.4]), 2.3, 2.1, 0.6);
   if (!order) {
-    headSolid(El, Co, face, { jaw: Q.jaw, ears: !royal, broad: gown ? 0.94 : 1.04 });
+    headSolid(El, Co, face, { jaw: Q.jaw, ears: !royal, broad: gown ? 0.94 : 0.96 });
   }
   if (who === 'groom') {
     // (his own hair, cut short on the crown, off the brow and the temples, drawn back and tied in a queue with a buff ribbon)
@@ -608,7 +608,7 @@ export function paintPalace(who: Palace, yaw: number, Q: PalPose, C: Canvas = PA
       lay(lit, p, (s === 1) === right ? ['kkk.', 'kppk', '.kkk'] : ['.kkk', 'kppk', 'kkk.'], { k: '#1a0e2a', p: lone ? '#1a0e2a' : Q.eyes > 1.4 ? '#ff9ec0' : '#ff4f8a' }, 2.8);
       if (Q.eyes > 0.3 && !lone) eyes.push([q[0], q[1]]);
     }
-    else eyes.push(...drawFace(lit, (f, l, u) => g.W(H.to(h(f, l, u))), { right, jaw: Q.jaw, eyes: Q.eyes, dead: Q.dead > 0.5, broad: gown ? 0.94 : 1.04 }));
+    else eyes.push(...drawFace(lit, (f, l, u) => g.W(H.to(h(f, l, u))), { right, jaw: Q.jaw, eyes: Q.eyes, dead: Q.dead > 0.5, broad: gown ? 0.94 : 0.96 }));
     if (order && Q.mask > 0) lay(lit, g.W(H.to(h(5.6, 0, 53.4))), ['k....', '.k...', '.kk..', '..k..', '.k.k.', '.k..k', 'k....', 'k....', '.k...'].slice(0, 2 + Math.round(7 * Math.min(1, Q.mask))), { k: '#100a20' }, 3);
   }
   const ga = glassAt ? lit.at(g.W(glassAt)) : null;

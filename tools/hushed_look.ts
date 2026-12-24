@@ -20,7 +20,7 @@ const sides = opt('sides', '0,1,2,3').split(',').map(Number), z = Number(opt('z'
 const [cx, cy, cw, ch] = opt('crop', opt('head', '0') === '1' ? '-17,-20,34,34' : '-34,-90,68,102').split(',').map(Number);
 const bg = parseInt(opt('bg', '5a4e62'), 16), shade = opt('shade', '0') === '1', head = opt('head', '0') === '1';
 /** How high the head's middle is over the foot, and how far before it, in dots: by who he is. */
-const HEAD: Record<string, readonly [number, number]> = { porter: [9, -50], goodwife: [9, -50], baker: [9, -50], reaper: [8, -50], gleaner: [9, -50], patient: [7, -51], patientw: [7, -51], watchman: [6, -64], sergeant: [4, -65], groom: [4, -54], gardener: [13, -44], lady: [2, -58], footman: [2, -76], partisan: [2, -72], sworder: [2, -72], drawn: [2, -72], bare: [2, -72] };
+const HEAD: Record<string, readonly [number, number]> = { porter: [9, -50], goodwife: [9, -50], baker: [9, -50], reaper: [8, -50], gleaner: [9, -50], patient: [7, -51], patientw: [7, -51], watchman: [6, -64], sergeant: [4, -65], groom: [4, -54], gardener: [13, -44], lady: [2, -58], footman: [2, -58], partisan: [2, -62], sworder: [2, -72], drawn: [2, -72], bare: [2, -72] };
 if (opt('hush', '1') === '0') for (const r of [REST, TREST] as unknown as Record<string, { hush: number }>[]) for (const w of Object.keys(r)) r[w].hush = 0;
 const draw = (w: string, p: string, s: number): { px: Px; C: Canvas } => {
   const [l, f] = p.split('/'), rest = p === 'rest', n = Number(f), h0 = opt('hush', '1') === '0';

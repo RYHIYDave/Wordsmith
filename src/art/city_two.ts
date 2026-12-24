@@ -606,7 +606,7 @@ export function paintTwo(who: Two, yaw: number, Q0: TwoPose, C: Canvas = TWO_CAN
       // (THE BREATH SEEPS ROUND THE GAG: out at its edge under either cheek, two thinner wisps)
       const hi = X([2.6, 3.9, 51]), lo = X([2.6, -3.9, 51]), [a, b] = hi[0] * sd > lo[0] * sd ? [hi, lo] : [lo, hi];
       breathOut(lit, a[0] + sd, a[1], z, Q.hush * 0.9, sd, Q.flick, seed, to);
-      breathOut(lit, b[0] - sd, b[1], b[2] + 3, Q.hush * 0.62, -sd, mod(Q.flick + 0.4, 1), seed + 3);
+      breathOut(lit, b[0] - sd, b[1], b[2] + 3, Math.min(0.9, Q.hush * 0.36), -sd, mod(Q.flick + 0.4, 1), seed + 3);
     } else breathOut(lit, mth[0] + sd, mth[1], z, Q.hush, sd, Q.flick, seed, to);
   }
   if (Q.pour > 0.05) { const m = lit.at(g.W(add(J.chest.to([-14, 0, 58]), [0, 0, 2]))); for (const [o, k] of [[-5, 0.8], [4, 1], [0, 0.6]] as const) hushOut(lit, m[0] + o, m[1], m[2] + 8, Q.pour * k, [o * 0.03, -1], mod(Q.flick + o * 0.1, 1), seed + o); }
