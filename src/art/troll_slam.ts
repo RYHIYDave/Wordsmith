@@ -14,6 +14,10 @@ export const STONES: Record<string, readonly string[]> = {
   // (turf: green above, the earth on its sides)
   f9: ['#17111a', '#2c2022', '#4c3829', '#66753f', '#7b8c4e', '#8fa15b', '#a6b66c'],
   f10: of('#433b30'),
+  // (the floors painted anew whose paving is another colour than today's: measured on the phone's picture, from its shade to its light)
+  f1n: ['#1a1d40', '#242b58', '#323e70', '#46588c', '#667caa', '#92a8c8', '#c2d4e2'],
+  f3n: ['#221839', '#2f234b', '#532b3d', '#6b3a41', '#844a45', '#9e624d', '#b87c58'],
+  f4n: ['#2c2b3c', '#434157', '#565861', '#6b5f5e', '#7c6e62', '#a88a66', '#c2a67c'],
   city: ['#12101e', '#1f1d30', '#343247', '#4c4a60', '#68667c', '#878598', '#a8a6b4'],
 };
 export const SLAM = { w: 208, h: 124, ax: 104, ay: 66 };
