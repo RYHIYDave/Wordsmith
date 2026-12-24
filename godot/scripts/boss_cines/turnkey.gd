@@ -38,8 +38,8 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var k: float = minf(V.x / 1266.0, V.y / 585.0)
 	# (him, the hero and the gate's bars in one picture; a little nearer to him as he takes his key)
 	var a: float = s.e(DROP, UP, c.t)
-	var p: Vector2 = s.home.lerp(s.bar, 0.46) + Vector2(0, -44)
-	return {"at": p.lerp(s.home.lerp(s.screen(s.mark), 0.4) + Vector2(0, -48), a), "zoom": lerpf(1.95, 2.15, a) * k}
+	var p: Vector2 = s.home.lerp(s.bar, 0.46) + Vector2(0, -36)
+	return {"at": p.lerp(s.home.lerp(s.screen(s.mark), 0.4) + Vector2(0, -48), a), "zoom": lerpf(1.68, 1.95, a) * k}
 
 
 class Scene:
@@ -126,10 +126,12 @@ class Scene:
 		if t >= S.GO and t < S.ON:
 			# (over the hero's head: heavy, up, over, down on to the bar; it turns over once as it goes)
 			var u := (t - S.GO) / (S.ON - S.GO)
+			# (it hangs a breath over the hero, and drops)
+			u += 0.8 * sin(TAU * u) / TAU
 			var a := home + _at(S.GO)
 			eye = a.lerp(bar + Vector2(20, -6), u) - Vector2(0, 92.0 * 4.0 * u * (1.0 - u))
 			slack = 10.0
-			_pose(lock, "open", 35.0 - 400.0 * u + 5.0, eye, maxf(eye.y, hero.position.y + 6.0))
+			_pose(lock, "open", 35.0 - 400.0 * u + 5.0, eye, gate_y + 6.0 if u > 0.8 else maxf(eye.y, hero.position.y + 6.0))
 		elif t >= S.ON:
 			# (its bow round the bar: he hauls, and it lies out along the chain; he lets go, and it hangs)
 			var drop: float = clampf((t - S.DROP) / 0.22, 0.0, 1.0)
@@ -139,10 +141,14 @@ class Scene:
 			var way := Vector2(-cos(u2) * 0.87, cos(u2) * 0.44 - sin(u2) * 0.9)
 			eye = bar - way * 27.0 + Vector2(randf_range(-1.5, 1.5), 0) * pull
 			slack = lerpf(26.0, 0.0, pull)
+			# (as it shuts the chain is snapped straight, and jumps)
+			if t < S.HAUL[0]:
+				slack = -16.0 * exp(-(t - S.ON) * 16.0) * cos((t - S.ON) * 62.0)
 			_pose(lock, "shut", deg, eye, gate_y - 3.0)
 			_pose(bow, "bow", deg, eye, gate_y + 8.0)
 		else:
 			lock.visible = false
+		_jolt()
 		links.queue_redraw()
 		_lit(e(0.0, 0.4, t) * (1.0 - e(S.LONG - 0.3, S.LONG, t)))
 		_heard()
@@ -150,6 +156,15 @@ class Scene:
 	func _at(when: float) -> Vector2:
 		var p: Array = hands[clampi(roundi(when * 30.0), 0, hands.size() - 1)]
 		return Vector2(p[0], p[1])
+
+	## The whole gate jolts in its arch: hard as the lock shuts, less at each haul.
+	func _jolt() -> void:
+		var up := 0.0
+		for q in [[S.ON, 13.0], [S.HAUL[0] + 0.08, 5.0], [S.HAUL[1] + 0.08, 8.0]]:
+			var a: float = t - float(q[0])
+			if a >= 0.0 and a < 0.2:
+				up = float(q[1]) * absf(cos(a * 48.0)) * (1.0 - a / 0.2)
+		row.jolt_gate(up)
 
 	func _heard() -> void:
 		var s = m.mgr.sfx
@@ -164,6 +179,9 @@ class Scene:
 			hero.kick(5.0)
 			for i in 9:
 				bits().throw(bar + Vector2(0, 46), 40.0, Vector2(randf_range(-70, 70), randf_range(-14, 14)), randf_range(-20, 90), Color("#8a94a8") if i % 2 else Color("#5b6076"), 2.0, 0.45)
+			# (dust and grit out of the arch over it)
+			for i in 70:
+				bits().throw(bar + Vector2(randf_range(-46, 40), 58), randf_range(92, 116), Vector2(randf_range(-14, 14), randf_range(-4, 6)), randf_range(-30, 24), [Color("#c4bcc4"), Color("#9a93a2"), Color("#6a6478")][i % 3], 4.0 if i % 5 == 0 else 3.0 if i % 2 else 2.0, randf_range(0.5, 0.95), 300.0)
 		for i in 2:
 			if due("haul%d" % i, S.HAUL[i] + 0.1):
 				New.say(s, "f3_ball", -4.0, 0.72 - 0.06 * i, 1)
@@ -213,6 +231,8 @@ class Scene:
 
 	## The lock and the chain stay on his gate; he has come: his fight's own coming is not played again.
 	func let_go() -> void:
+		if row != null:
+			row.jolt_gate(0.0)
 		if not began:
 			return
 		m.h2.woken = true
@@ -233,4 +253,10 @@ class Scene:
 		s.offset = Vector2(-roundf(f[5]), p.y - gate_y - 1.0 - roundf(f[6]))
 		look.stands.add_child(s)
 		s.set_meta("gate", true)
+		# (sprung, for when he falls: it breaks open, and drops, and then the gate goes up)
+		var g: Array = acts["turnkey_a"]["clips"]["open"][6]
+		var other: Image = _tex("turnkey_a", int(g[0])).get_image()
+		if other.is_compressed():
+			other.decompress()
+		s.set_meta("open", [ImageTexture.create_from_image(other.get_region(Rect2i(g[1], g[2], g[3], g[4]))), Vector2(-roundf(g[5]), p.y - gate_y - 1.0 - roundf(g[6]))])
 		row.gate["lock"] = s
