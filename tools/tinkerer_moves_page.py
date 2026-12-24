@@ -151,19 +151,23 @@ def her():
     P.row([s.big(3), q.big(3)], ['CLUSTER ROCKETS: each one breaks into three more.', 'DROP IN: she leaves a turret where she stood.'])
     P.save('page_2')
 
+def wheel(view):
+    """HIM AS HE IS TODAY, on his wheel: the game's own picture (godot/assets/heroes/golem_wheel.json)."""
+    if not hasattr(wheel, 'd'): wheel.d = json.load(open(f'{A}/heroes/golem_wheel.json'))['pics']
+    x, y, w, h, ax, ay, n = wheel.d[f'{view}:idle:0']; return Image.open(f'{A}/heroes/golem_wheel-{n}.png').convert('RGBA').crop((x, y, x + w, y + h)), (ax, ay)
 def golem():
     """THE GOLEM, drawn only: who he is, today and new; what he does with her turrets behind him."""
-    paint(['hold:8:side', 'hold:6:side', 'hold:12:side'], ['rest:front', 'rest:side', 'rest:back', 'breath:front', 'charge1:side', 'charge2:side', 'leap:side', 'slam:side', 'wind1:side', 'hit1:side', 'wind2:side', 'hit2:side', 'wind3:side', 'hit3:side'])
+    paint(['hold:8:side', 'tap1:0:front'], ['rest:front', 'rest:side', 'rest:back', 'breath:front', 'charge1:side', 'charge2:side', 'leap:side', 'slam:side', 'wind1:side', 'hit1:side', 'wind2:side', 'hit2:side', 'wind3:side', 'hit3:side'])
     P = Page(7000, "THE TINKERER'S GOLEM", 'A blacksmith\'s shop that got up and walked.')
     P.head('TODAY AND NEW', 'at the same size, on the same floor')
-    s = Scene(quarry2_, (470, 236, 664, 380)); s.pic(*hers('golem_today_front'), 545, 360, 26).pic(*hers('golem_today_back'), 620, 330, 26)
-    n = Scene(quarry2_, (470, 236, 664, 380)); n.cool(576, 366, 60, .5).he('rest:front', 566, 360)
+    s = Scene(quarry2_, (470, 236, 664, 380)); s.pic(*wheel('back'), 590, 316, 22).pic(*wheel('front'), 514, 366, 22)
+    n = Scene(quarry2_, (470, 236, 664, 380)); n.cool(556, 366, 60, .5).he('rest:front', 536, 362).she('tap1:0:front', 632, 366)
     n2 = Scene(quarry2_, (470, 236, 664, 380)); n2.he('rest:back', 566, 360)
-    P.row([s.big(4), n.big(4), n2.big(4)], ['TODAY: gold, on a wheel.', 'NEW: the anvil is his fist, the forge his chest.', 'On his back: two bellows. They blow his fire up.'])
+    P.row([s.big(4), n.big(4), n2.big(4)], ['TODAY: gold, on a wheel.', 'NEW, beside her: an anvil for a fist.', 'Bellows on his back, a forge in his chest.'])
     T, TO = sheet_of('thud')
     P.head('HOLD: SHE THROWS HIM IN', 'he ploughs through everyone on the way and lands with a slam')
-    s = Scene(pit, (690, 282, 1082, 430)); s.cool(900, 404, 66, 1.1).she('hold:8:side', 716, 408); s.foe('skeleton', 0, 3, 5, 1024, 396, 44, 40).he('charge2:side', 862, 408).foe('skeleton', 2, 3, 6, 972, 418, 24, -50).foe('archer', 2, 3, 7, 1058, 414, 40, 110).slabs([(812, 418, 8, 4, .4), (796, 412, 16, 5, 1.7), (784, 420, 5, 4, 2.6), (770, 412, 10, 3, 4)])
-    t = Scene(pit, (690, 282, 1082, 430)); t.scorch(918, 410, 74, .5).fx(T, TO, 5, 918, 410, 1, PAL_DUST); t.foe('skeleton', 0, 3, 6, 800, 398, 44, 60).foe('skeleton', 2, 3, 6, 1010, 392, 58, -60).cool(890, 408, 60, .8).he('slam:side', 868, 404).fx(NOFIRE(T), TO, 5, 918, 410, 0, PAL_DUST).foe('archer', 2, 3, 7, 1046, 420, 36, -110).foe('skeleton', 0, 3, 7, 752, 420, 26, 100)
+    s = Scene(pit, (690, 282, 1080, 430)); s.cool(900, 404, 66, 1.1).she('hold:8:side', 716, 408); s.foe('skeleton', 0, 3, 5, 1024, 396, 44, 40).he('charge2:side', 862, 408).foe('skeleton', 2, 3, 6, 972, 418, 24, -50).foe('archer', 2, 3, 7, 1058, 414, 40, 110).slabs([(812, 418, 8, 4, .4), (796, 412, 16, 5, 1.7), (784, 420, 5, 4, 2.6), (770, 412, 10, 3, 4)])
+    t = Scene(pit, (690, 282, 1080, 430)); t.scorch(918, 410, 74, .5).fx(T, TO, 5, 918, 410, 1, PAL_DUST); t.foe('skeleton', 0, 3, 6, 800, 398, 44, 60).foe('skeleton', 2, 3, 6, 1010, 392, 58, -60).cool(890, 408, 60, .8).he('slam:side', 868, 404).fx(NOFIRE(T), TO, 5, 918, 410, 0, PAL_DUST).foe('archer', 2, 3, 7, 1046, 420, 36, -110).foe('skeleton', 0, 3, 7, 752, 420, 26, 100)
     P.row([s.big(3), t.big(3)], ['Head down, anvil first. Nobody stays in his way.', 'He lands. The floor breaks, and they all go up.'])
     P.head('THERE HE FIGHTS ON HIS OWN', 'the bellows swell, the coals go white, the anvil comes')
     def sw(w, h, foes, x0=720):
@@ -172,30 +176,30 @@ def golem():
         for q in foes: b.foe(*q)
         for i in range(2): b.slabs([(x0 + 128 + i * 9, 402 - i * 3, 9 + i * 9, 3, i * 2.1)])
         return a.big(3), b.big(3)
-    a1, b1 = sw('wind1:side', 'hit1:side', [('skeleton', 2, 3, 6, 878, 402, 26, -36)]); a2, b2 = sw('wind2:side', 'hit2:side', [('skeleton', 2, 3, 6, 880, 398, 36, -70)])
+    a1, b1 = sw('wind1:side', 'hit1:side', [('skeleton', 2, 3, 6, 888, 404, 44, -46)]); a2, b2 = sw('wind2:side', 'hit2:side', [('skeleton', 2, 3, 6, 880, 398, 36, -70)])
     P.row([a1, b1, a2, b2], ['He breathes in.', 'One: round from behind him.', 'He turns his back, and winds up.', 'Two: back the other way.'])
-    s = Scene(pit, (690, 252, 1082, 430)); s.cool(810, 404, 62, .9)
+    s = Scene(pit, (690, 252, 1080, 430)); s.cool(810, 404, 62, .9)
     s.pic(*hers('turret_bombs_back'), 1036, 398, 16).pic(*hers('turret_bolts_front'), 1006, 424, 16)
     s.he('hit3:side', 786, 408)
     for q in (('skeleton', 2, 3, 6, 902, 404, 62, -40), ('archer', 2, 3, 6, 944, 410, 96, -80), ('skeleton', 2, 3, 7, 984, 406, 74, -130)): s.foe(*q)
     s.slabs([(834, 410, 14, 5, .4), (852, 404, 30, 6, 1.7), (868, 412, 12, 4, 2.6), (846, 414, 44, 4, 4)])
-    t = Scene(pit, (690, 252, 1082, 430)); V, VO = sheet_of('vial'); t.cool(980, 402, 66).fx(V, VO, 4, 968, 402, 1, PAL_VIAL).pic(*hers('turret_bombs_back'), 1036, 398, 16).foe('skeleton', 2, 3, 6, 940, 398, 40, 40).foe('archer', 0, 3, 7, 1004, 398, 52, -60).fx(V, VO, 4, 968, 402, 0, PAL_VIAL).pic(*hers('turret_bolts_front'), 1006, 424, 16).foe('skeleton', 0, 1, 3, 880, 412).he('wind1:side', 778, 408)
+    t = Scene(pit, (690, 252, 1080, 430)); V, VO = sheet_of('vial'); t.cool(980, 402, 66).fx(V, VO, 4, 968, 402, 1, PAL_VIAL).pic(*hers('turret_bombs_back'), 1036, 398, 16).foe('skeleton', 2, 3, 6, 940, 398, 40, 40).foe('archer', 0, 3, 7, 1004, 398, 52, -60).fx(V, VO, 4, 968, 402, 0, PAL_VIAL).pic(*hers('turret_bolts_front'), 1006, 424, 16).foe('skeleton', 0, 1, 3, 880, 412).he('wind1:side', 778, 408)
     P.row([s.big(3), t.big(3)], ['Every third one is from below: up and back they go.', 'Straight into her turrets. They shoot, he hits.'])
     P.head('HOLD AGAIN', 'and he is off to wherever she points next')
-    s = Scene(quarry, (320, 262, 1104, 392)); s.she('hold:8:side', 352, 372).foe('skeleton', 0, 1, 3, 1040, 372).foe('skeleton', 0, 1, 6, 1072, 350).foe('archer', 0, 1, 2, 1084, 384)
+    s = Scene(quarry, (320, 250, 1104, 392)); s.she('hold:8:side', 352, 372).foe('skeleton', 0, 1, 3, 1040, 372).foe('skeleton', 0, 1, 6, 1072, 350).foe('archer', 0, 1, 2, 1084, 384)
     for i, x in enumerate((470, 640, 820)): s.cool(x + 10, 372, 50, .6).he(('rest:side', 'charge1:side', 'charge2:side')[i], x, 372, 6 if i == 1 else 0)
     s.foe('skeleton', 0, 3, 6, 936, 372, 40, 50).slabs([(772, 380, 8, 4, .4), (756, 374, 16, 5, 1.7), (742, 382, 5, 4, 2.6), (724, 376, 10, 3, 4)])
     P.row([s.big(3)], ['He looks up, drops his head, and goes.'])
     P.save('golem_page')
     # (for us: his outline beside today\'s, and beside her and the turrets, in one flat colour)
-    o = Image.new('RGB', (1500, 420), (226, 222, 214)); x = 20
-    for im in [hers('golem_today_front')[0], hers('golem_today_side')[0]] + [GOL[k] for k in ('rest:front', 'rest:side', 'rest:back', 'breath:front', 'charge2:side', 'hit1:side', 'hit3:side')]:
+    o = Image.new('RGB', (2600, 420), (226, 222, 214)); x = 20
+    for im in [wheel('front')[0], wheel('back')[0]] + [GOL[k] for k in ('rest:front', 'rest:side', 'rest:back', 'breath:front', 'charge2:side', 'hit1:side', 'hit3:side')]:
         q = im.crop(im.getbbox()); a = np.asarray(q).copy(); a[..., :3] = (30, 28, 44); f = Image.fromarray(a, 'RGBA'); o.paste(f, (x, 130 - q.height), f); f2 = f.resize((q.width * 2, q.height * 2), 0); o.paste(f2, (x, 410 - f2.height), f2); x += q.width * 2 + 14
     o.crop((0, 0, x, 420)).save(f'{OUT}/golem_outline.png', optimize=True)
 quarry2_ = floor('c6_1')
 # (a blow of iron on stone: dust and slabs, a breath of his own cyan in it, no fire)
 PAL_DUST = PAL.copy()
 for i, h in enumerate(['#e8fffb', '#9ff2ee', '#4fcfd8', '#2a8ea4', '#24566e', '#22364e', '#1a2036', '#2a8ea4', '#57525e', '#6a6470', '#7e7784', '#938c96', '#3a4c60']): PAL_DUST[i + 1, :3] = [int(h[j:j + 2], 16) for j in (1, 3, 5)]
-def NOFIRE(T): return [(np.where((o > 0) & (o < 4), 0, o).astype(np.uint8), u) for o, u in T]
+def NOFIRE(T): return [(np.where(o < 9, 0, o).astype(np.uint8), u) for o, u in T]
 if WHAT == 'her': her()
 if WHAT == 'golem': golem()
