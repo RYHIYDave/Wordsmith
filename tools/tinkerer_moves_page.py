@@ -157,12 +157,12 @@ def wheel(view):
     x, y, w, h, ax, ay, n = wheel.d[f'{view}:idle:0']; return Image.open(f'{A}/heroes/golem_wheel-{n}.png').convert('RGBA').crop((x, y, x + w, y + h)), (ax, ay)
 def golem():
     """THE GOLEM, drawn only: who he is, today and new; what he does with her turrets behind him."""
-    paint(['hold:8:side', 'tap1:0:front'], ['rest:front', 'rest:side', 'rest:back', 'breath:front', 'charge1:side', 'charge2:side', 'leap:side', 'slam:side', 'wind1:side', 'hit1:side', 'wind2:side', 'hit2:side', 'wind3:side', 'hit3:side'])
+    paint(['hold:8:side', 'tap1:0:front'], ['rest:front', 'rest:side', 'rest:back', 'rest:away', 'breath:front', 'charge1:side', 'charge2:side', 'leap:side', 'slam:side', 'wind1:side', 'hit1:side', 'wind2:side', 'hit2:side', 'wind3:side', 'hit3:side'])
     P = Page(7000, "THE TINKERER'S GOLEM", 'A blacksmith\'s shop that got up and walked.')
     P.head('TODAY AND NEW', 'at the same size, on the same floor')
     s = Scene(quarry2_, (470, 236, 664, 380)); s.pic(*wheel('back'), 590, 316, 22).pic(*wheel('front'), 514, 366, 22)
     n = Scene(quarry2_, (470, 236, 664, 380)); n.cool(556, 366, 60, .5).he('rest:front', 536, 362).she('tap1:0:front', 632, 366)
-    n2 = Scene(quarry2_, (470, 236, 664, 380)); n2.he('rest:back', 566, 360)
+    n2 = Scene(quarry2_, (470, 236, 664, 380)); n2.he('rest:away', 566, 356)
     P.row([s.big(4), n.big(4), n2.big(4)], ['TODAY: gold, on a wheel.', 'NEW, beside her: an anvil for a fist.', 'Bellows on his back, a forge in his chest.'])
     T, TO = sheet_of('thud')
     P.head('HOLD: SHE THROWS HIM IN', 'he ploughs through everyone on the way and lands with a slam')
@@ -193,7 +193,7 @@ def golem():
     P.save('golem_page')
     # (for us: his outline beside today\'s, and beside her and the turrets, in one flat colour)
     o = Image.new('RGB', (2600, 420), (226, 222, 214)); x = 20
-    for im in [wheel('front')[0], wheel('back')[0]] + [GOL[k] for k in ('rest:front', 'rest:side', 'rest:back', 'breath:front', 'charge2:side', 'hit1:side', 'hit3:side')]:
+    for im in [wheel('front')[0], wheel('back')[0]] + [GOL[k] for k in ('rest:front', 'rest:side', 'rest:away', 'breath:front', 'charge2:side', 'hit1:side', 'hit3:side')]:
         q = im.crop(im.getbbox()); a = np.asarray(q).copy(); a[..., :3] = (30, 28, 44); f = Image.fromarray(a, 'RGBA'); o.paste(f, (x, 130 - q.height), f); f2 = f.resize((q.width * 2, q.height * 2), 0); o.paste(f2, (x, 410 - f2.height), f2); x += q.width * 2 + 14
     o.crop((0, 0, x, 420)).save(f'{OUT}/golem_outline.png', optimize=True)
 quarry2_ = floor('c6_1')

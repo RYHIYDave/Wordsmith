@@ -1,5 +1,5 @@
 // THE TINKERER'S GOLEM, A NEW IDEA OF HIM, DRAWN ONLY (nothing of the game reads this): A BLACKSMITH'S SHOP THAT GOT UP AND WALKED. The hearth is in his chest,
-// his right fist is the ANVIL, on his back a pair of leather and brass BELLOWS that swell before every blow and blow the coals brighter; the shop's own eaves are
+// his right fist is the ANVIL, on his back a pair of oak and leather BELLOWS that swell before every blow and blow the coals brighter; the shop's own eaves are
 // his shoulders, the quench bucket is his head. Thick short legs, a little over one and a half times her height. Cyan is his only light.
 import { FRIEND_RIM } from './hero3_knight';
 import { Solid7, paint7, ramp7, ring } from './anew_solid';
@@ -39,9 +39,8 @@ export function smithSolid(q: SmithPose): Solid7 {
   const iron = b.stuff({ ramp: IRON, gain: 1.45, lift: -0.08, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.45, whole: 5, edge: true, takes: 0.7 });
   const dark = b.stuff({ ramp: DARK, gain: 1.35, lift: -0.04, steps: [1, 1, 2, 3, 3, 4, 5], seam: 0.45, whole: 5, edge: true, takes: 0.9 });
   const anvilM = b.stuff({ ramp: IRON, gain: 1.6, lift: -0.02, steps: [0, 1, 2, 3, 4, 5, 6], seam: 0.45, whole: 6, edge: true, gloss: 0.93, shine: 1, takes: 0.5 });
-  const plank = (dk: number) => (_u: number, v: number): number => (Math.floor(v * 7 + dk) % 2 ? -1 : 0);
   const oak = b.stuff({ ramp: OAK, gain: 1.35, lift: 0, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.45, whole: 4, edge: true, takes: 0.4 });
-  const board = b.stuff({ ramp: OAK, gain: 1.35, lift: 0.02, steps: [1, 2, 2, 3, 4, 5, 5], seam: 0.45, whole: 5, edge: true, takes: 0.2, paint: plank(0) });
+  const face = b.stuff({ ramp: OAK, gain: 1.15, lift: 0.1, least: 2, steps: [2, 2, 3, 4, 4, 5, 5], seam: 0.45, whole: 9, edge: true, takes: 0.1 }), nail = b.stuff({ ramp: IRON, gain: 1, lift: -0.25, steps: [0, 0, 1, 1, 1, 2, 2], takes: 0, bold: 1.8, seam: 0.2 });
   const hide = b.stuff({ ramp: HIDE, gain: 1.5, lift: -0.02, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.4, whole: 3, takes: 0.3 });
   const brass = b.stuff({ ramp: BRASS, gain: 1.4, lift: -0.06, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.4, whole: 3, gloss: 0.92, shine: 1, takes: 0.2 });
   const brick = [0, 0.09, -0.1].map((l) => b.stuff({ ramp: BRICK, gain: 1.3, lift: l, steps: [1, 2, 2, 3, 4, 5, 5], seam: 0.35, whole: 3, takes: 0.8 }));
@@ -94,7 +93,7 @@ export function smithSolid(q: SmithPose): Solid7 {
   // --- HIS SHOULDERS: the shop's own eaves, planks lapped over planks, an iron edge
   for (const e of [1, -1]) {
     const n = e > 0 ? 'L' : 'R', out = norm(add(mul(l, e), mul(u, -0.62))), nn = norm(cross(mul(f, e), out)), top = on(-1, e * 8, 17);
-    for (let i = 0; i < 3; i++) { const c = at3(top, out, 4 + i * 6.2, nn, 1.8 - i * 0.5); b.block(`eave${n}${i}`, i % 2 ? board : oak, c, mul(f, 11.4 + i * 0.7), mul(norm(at3(out, nn, 0.12)), 4.0), mul(nn, 1.25), i === 1 ? -0.06 : 0); }
+    for (let i = 0; i < 3; i++) { const c = at3(top, out, 4 + i * 6.2, nn, 1.8 - i * 0.5); b.block(`eave${n}${i}`, oak, c, mul(f, 11.4 + i * 0.7), mul(norm(at3(out, nn, 0.12)), 4.0), mul(nn, 1.25), i === 1 ? -0.06 : 0); }
     b.block(`ridge${n}`, iron, at3(top, out, 19.4, nn, 0.6), mul(f, 13.4), mul(out, 1.1), mul(nn, 1.9));
     for (const x of [-8, 8]) b.ball(`nail${n}${x}`, brass, at3(at3(top, out, 19.8, nn, 1.2), f, x), mul(f, 1.3), mul(out, 1.6), mul(nn, 1.6), 3, 6);
   }
@@ -147,28 +146,27 @@ export function smithSolid(q: SmithPose): Solid7 {
     b.block('thumb', hide, at3(c, w, 1.4, Y, -6.8, X, 4.4), mul(w, 4.4), mul(Y, 2.2), mul(X, 2.2), 0.06);
   }
 
-  // --- THE BELLOWS: two of them, their brass snouts in his back, their broad ends up behind his shoulders like wings; between the boards the hide in folds
+  // --- THE BELLOWS: a pair, as they hang in any forge. Each is two pear-shaped oak boards, broad side to us and to who stands behind him, a row of nails round the
+  // rim, a stout handle at the broad end; the hide is in folds only at the edge between them; an iron snout runs down into his back. The broad ends stand out to
+  // the sides behind his shoulders, his head free between them. The board next to him is still; the one behind swings: fat when he has breathed in, flat after the blow.
   for (const e of [1, -1] as const) {
-    const n = e > 0 ? 'L' : 'R', root = on(-12, e * 4.5, -3), ax = norm(at3(mul(u, 1), f, -0.42, l, e * (0.34 + 0.12 * q.swell))), nm = norm(sub(mul(l, e), mul(ax, dot(mul(l, e), ax)))), sd = cross(ax, nm);
-    const th = (5 + 17 * q.swell) * D, LONG = 41, WID = [2.4, 6.4, 10.2, 12.2, 11.4, 6.8], T = [0.12, 0.3, 0.5, 0.72, 0.9, 1.0];
-    const arms = [1, -1].map((g) => { const a = norm(at3(mul(ax, Math.cos(th)), nm, g * Math.sin(th))), o = norm(at3(mul(nm, g * Math.cos(th)), ax, -Math.sin(th))); return { a, o }; });
-    b.loft('snout' + n, brass, [ring(at3(root, ax, -5, f, 2), mul(nm, 2.4), mul(sd, 2.4), 7), ring(at3(root, ax, 5.4), mul(nm, 3.4), mul(sd, 3.4), 7)], { cap: [true, true] });
-    arms.forEach(({ a, o }, g) => {
-      const row = (off: number): V3[] => [...T.map((t, i) => at3(root, a, t * LONG, sd, WID[i], o, off)), ...T.map((t, i) => at3(root, a, t * LONG, sd, -WID[i], o, off)).reverse()];
-      const inn = row(0.4), out = row(2.6), cn = at3(root, a, LONG * 0.55, o, 2.6), k = inn.length;
-      for (let i = 0; i < k; i++) { b.quad(`bd${n}${g}`, oak, inn[i], out[i], out[(i + 1) % k], inn[(i + 1) % k], 0.04); }
-      // (its face in three planks)
-      for (let i = 0; i < T.length - 1; i++) for (const [j, y0, y1] of [[0, -1, -0.34], [1, -0.34, 0.34], [2, 0.34, 1]] as const) b.quad(`bf${n}${g}${j}`, oak, at3(root, a, T[i] * LONG, sd, WID[i] * y0, o, 2.6), at3(root, a, T[i] * LONG, sd, WID[i] * y1, o, 2.6), at3(root, a, T[i + 1] * LONG, sd, WID[i + 1] * y1, o, 2.6), at3(root, a, T[i + 1] * LONG, sd, WID[i + 1] * y0, o, 2.6), j === 1 ? 0.07 : 0);
-      b.block(`strap${n}${g}`, iron, at3(root, a, LONG * 0.62, o, 3.1), mul(a, 1.7), mul(sd, 11.4), mul(o, 0.5));
-      b.ball(`boss${n}${g}`, brass, at3(cn, a, LONG * 0.07, o, 0.6), mul(a, 2.6), mul(sd, 2.6), mul(o, 1.6), 3, 7);
-      b.block(`handle${n}${g}`, oak, at3(root, a, LONG + 3.6, o, 1.4), mul(a, 4.4), mul(sd, 1.9), mul(o, 1.3));
-    });
-    // (the hide between them: five folds round the rim)
-    const rim = (g: number, i: number, s: number): V3 => at3(root, arms[g].a, T[i] * LONG, sd, s * WID[i], arms[g].o, 0.4), F = 6, path = [...T.map((_, i) => [i, 1] as const), ...T.map((_, i) => [i, -1] as const).reverse()];
+    const n = e > 0 ? 'L' : 'R', E = 40 * D, ax = norm(at3(mul(l, e * Math.cos(E)), u, Math.sin(E))), sd = norm(at3(mul(u, Math.cos(E)), l, -e * Math.sin(E))), nm = mul(f, -1), root = on(-14.5, e * 3, -4);
+    const LONG = 43, PEAR: readonly (readonly [number, number])[] = [[0.13, 2.6], [0.27, 4.4], [0.41, 7.8], [0.54, 11.4], [0.67, 13.8], [0.79, 14.0], [0.89, 11.8], [0.96, 7.8], [1.0, 3.4]], K = PEAR.length;
+    b.loft('snout' + n, iron, [ring(at3(root, ax, -7, nm, -3), mul(nm, 2.2), mul(sd, 2.2), 7), ring(at3(root, ax, 2), mul(nm, 2.6), mul(sd, 2.6), 7), ring(at3(root, ax, 7.5), mul(nm, 3.6), mul(sd, 3.6), 7)], { cap: [true, true] });
+    const S = Math.max(0, q.swell), ways = [0, (3 + 31 * S) * D].map((t) => ({ a: norm(at3(mul(ax, Math.cos(t)), nm, Math.sin(t))), o: norm(at3(mul(nm, Math.cos(t)), ax, -Math.sin(t))) }));
+    // (`g` 0: the board next to him; 1: the one that swings. `s` 1, -1: the rim's upper and lower side)
+    const at = (g: number, i: number, s: number, off: number): V3 => at3(root, ways[g].a, PEAR[i][0] * LONG, sd, s * PEAR[i][1], ways[g].o, off);
+    for (const g of [0, 1]) {
+      const out = g ? 2.6 : -2.6, inn = g ? 0.5 : -0.5, rim = [...PEAR.map((_, i) => [i, 1] as const), ...PEAR.map((_, i) => [i, -1] as const).reverse()], k = rim.length;
+      for (let j = 0; j < k; j++) { const [i0, s0] = rim[j], [i1, s1] = rim[(j + 1) % k]; b.quad(`bedge${n}${g}`, oak, at(g, i0, s0, inn), at(g, i0, s0, out), at(g, i1, s1, out), at(g, i1, s1, inn), -0.1); }
+      for (let i = 0; i < K - 1; i++) b.quad(`bface${n}${g}`, face, at(g, i, 1, out), at(g, i, -1, out), at(g, i + 1, -1, out), at(g, i + 1, 1, out));
+      for (let i = 2; i < K; i++) for (const s of i === K - 1 ? [0.0001] : [1, -1]) { const c = at3(root, ways[g].a, (PEAR[i][0] - 0.035) * LONG, sd, s * (PEAR[i][1] - 2.3), ways[g].o, out + (g ? 0.5 : -0.5)); b.ball(`nl${n}${g}${i}${s}`, nail, c, mul(ways[g].a, 1.15), mul(sd, 1.15), mul(ways[g].o, 0.8), 2, 6); }
+      const h0 = at3(root, ways[g].a, LONG - 1.5, ways[g].o, out * 0.6), h1 = at3(h0, ways[g].a, 10.5); b.loft(`hnd${n}${g}`, oak, [ring(h0, mul(sd, 2.5), mul(ways[g].o, 1.7), 6), ring(at3(h0, ways[g].a, 6.5), mul(sd, 2.1), mul(ways[g].o, 1.7), 6), ring(at3(h0, ways[g].a, 8), mul(sd, 3.1), mul(ways[g].o, 2.1), 6), ring(h1, mul(sd, 2.8), mul(ways[g].o, 1.9), 6)], { cap: [true, true], dk: () => 0.06 });
+    }
+    const F = S > 0.6 ? 8 : S > 0.15 ? 6 : 4, path = [...PEAR.map((_, i) => [i, 1] as const), ...PEAR.map((_, i) => [i, -1] as const).reverse()], ctr = at3(root, ax, LONG * 0.66);
     for (let k = 0; k < path.length - 1; k++) {
-      const [i0, s0] = path[k], [i1, s1] = path[k + 1], mid0 = lerp3(rim(0, i0, s0), rim(1, i0, s0), 0.5), mid1 = lerp3(rim(0, i1, s1), rim(1, i1, s1), 0.5), ctr = at3(root, ax, LONG * 0.55), o0 = norm(sub(mid0, ctr)), o1 = norm(sub(mid1, ctr));
-      const pt = (i: number, s: number, o: V3, j: number): V3 => at3(lerp3(rim(0, i, s), rim(1, i, s), j / F), o, (j % 2 ? 1.5 + 1.6 * q.swell : -1.2) * (T[i] < 0.2 ? 0.3 : 1));
-      for (let j = 0; j < F; j++) b.quad(`fold${n}${j % 2}`, hide, pt(i0, s0, o0, j), pt(i0, s0, o0, j + 1), pt(i1, s1, o1, j + 1), pt(i1, s1, o1, j), j % 2 ? -0.13 : 0.08);
+      const [i0, s0] = path[k], [i1, s1] = path[k + 1], pt = (i: number, s: number, j: number): V3 => { const p = lerp3(at(0, i, s, -0.4), at(1, i, s, 0.4), j / F), v = sub(p, ctr), o = norm(sub(v, mul(nm, dot(v, nm)))), full = Math.sin((Math.PI * j) / F); return at3(p, o, (j % 2 ? 0.9 : -0.9) + 3.4 * S * full * Math.min(1, PEAR[i][0] * 1.6)); };
+      for (let j = 0; j < F; j++) b.quad(`fold${n}${j % 2}`, hide, pt(i0, s0, j), pt(i0, s0, j + 1), pt(i1, s1, j + 1), pt(i1, s1, j), j % 2 ? -0.16 : 0.08);
     }
   }
   return b;

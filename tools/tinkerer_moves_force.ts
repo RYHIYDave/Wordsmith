@@ -15,7 +15,7 @@ for (const [name, hit] of [['tap1', 7], ['tap2', 7], ['tap3', 7], ['hold', 8]] a
   const m = MOVES[name], weapon: [number, number][] = [], chest: [number, number][] = [];
   for (let i = 0; i < m.n; i++) { const { s } = stateAt(m, i * FR); weapon.push(at(leftOf(s))); chest.push(at(lerp3(s.ribs, s.neck, 0.5))); }
   const w = weapon[hit];
-  writeFileSync(`${dir}/${name}.json`, JSON.stringify({ move: `The Tinkerer, ${name}`, class: 'NEW', kind: 'thrown thing', whose: 'hero', made: 'new', view: 'facing the right of the screen (her side `side`)', points: 'from the bones: tools/tinkerer_moves_force.ts', H, struckH: 62, gameHitFrame: hit, beats: { start: 0, contact: hit, end: m.n - 1 }, endsOn: 'through', weapon, chest, target: [w[0] + 120, w[1]], fx: { smear: 0, burst: 0, hold: 0, kick: 0, rocked: 0, flash: false } }));
+  writeFileSync(`${dir}/${name}.json`, JSON.stringify({ move: `The Tinkerer, ${name}`, class: 'NEW', kind: 'thrown thing', whose: 'hero', made: 'new', view: 'facing the right of the screen (her side `side`)', points: 'from the bones: tools/tinkerer_moves_force.ts', H, struckH: 62, gameHitFrame: hit, beats: { start: 0, contact: hit, end: m.n - 1 }, endsOn: 'through', weapon, chest, target: [w[0] + 120, w[1]], exceptions: { contactReach: 'a thrown thing is on its target when it bursts, not when the hand opens; agreed by the main chat, 24 Dec 2026' }, fx: { smear: 0, burst: 0, hold: 0, kick: 0, rocked: 0, flash: false } }));
 }
 // (the same four numbers of today's toss and whistle, to stand beside)
 void podFrame;
