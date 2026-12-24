@@ -29,8 +29,11 @@ const PUTS_ON := 1.5
 const HEART_GOES := 1.7
 const POURS := [0.22, 0.95]
 const BIDS := 0.8
+## (the split that runs from his hand to a hero far off: how far, tiles; how fast, a second)
+const CRACK := 8.0
+const CRACK_PACE := 10.0
 ## What each does, a share of his own blow (his profile's `hit` on top: boss_fear.gd).
-const DMG := {"arm": 0.68, "burst": 0.66, "rib": 0.68, "slap": 0.74, "ring": 0.5, "clench": 0.72, "hand": 0.45, "swims": 0.67, "beat": 0.62, "bite": 0.74}
+const DMG := {"arm": 0.62, "burst": 0.56, "rib": 0.66, "slap": 0.66, "crack": 0.5, "ring": 0.5, "clench": 0.72, "hand": 0.42, "swims": 0.6, "beat": 0.62, "bite": 0.74}
 ## How much of a blow reaches him, by what he is at.
 const THROUGH := {"arm": 0.25, "lies": 0.42, "onback": 0.98, "reel": 0.86, "act2": 0.2, "falls": 0.64, "act3": 0.36, "stuck": 0.58, "doubled": 0.64, "heart": 0.48}
 
@@ -67,6 +70,12 @@ var swim := {}
 var over := -1.0
 var in_act := 0.0
 var bodyless := 0.0
+## (how the hero runs, tiles a second, smoothed: every aim is a little ahead of him; and how long he has kept far off)
+var hv := Vector2.ZERO
+var _hero_was := Vector2.INF
+var far_for := 0.0
+var _cut_heard := -9.0
+const FAR := 4.4
 var cords: Array = []
 var log_: Array = []
 
@@ -251,6 +260,9 @@ func step(m, dt: float, hero) -> void:
 	if fx == null:
 		_lay(m)
 	in_act += dt
+	if _hero_was != Vector2.INF and dt > 0.0:
+		hv = hv.lerp(((hero.world - _hero_was) / dt).limit_length(6.0), clampf(dt * 9.0, 0.0, 1.0))
+	_hero_was = hero.world
 	fx.begin(dt)
 	fx.lights.clear()
 	_come_up(m, dt, hero)
@@ -381,6 +393,10 @@ func _about(m, dt: float, hero) -> void:
 		else:
 			_go(m, away_to, dt)
 			return
+	far_for = far_for + dt if sees and d > FAR else (0.0 if d < FAR - 0.8 else far_for)
+	if m._cd <= 0.0 and sees and far_for > 1.4 and _reaches(m, hero, to):
+		far_for = 0.0
+		return
 	if m._cd <= 0.0 and sees and _choose(m, hero, to, d):
 		return
 	var near := (2.0 if fat >= 0.55 else 1.5) if phase == 1 else 2.3
@@ -389,6 +405,35 @@ func _about(m, dt: float, hero) -> void:
 	else:
 		_face(m, to)
 		m._set_list(stand_list())
+
+
+## THE HERO KEEPS FAR OFF: his rib; or he comes up out of the body nearest the hero; on two hands, the ring, or a blow that splits the floor to him.
+func _reaches(m, hero, to: Vector2) -> bool:
+	if phase == 1:
+		if great["rib"] <= 0.0 and ribs.is_empty() and not bare:
+			great["rib"] = GREAT
+			_face(m, to)
+			_do(m, "rib")
+			return true
+		var b := {}
+		for q in bodies:
+			if b.is_empty() or q["at"].distance_to(hero.world) < b["at"].distance_to(hero.world):
+				b = q
+		# (a door nearer the hero by two tiles than he is himself; else his arm splits the floor to him)
+		if not b.is_empty() and b["at"].distance_to(hero.world) < minf(4.0, to.length() - 2.0) and _hop(m, hero, true):
+			return true
+		_face(m, to)
+		_do(m, "arm", {"far": true})
+		snd("arm_up")
+		return true
+	_face(m, to)
+	if great.get("ring", 0.0) <= 0.0 and ring.is_empty() and hand_ == null:
+		great["ring"] = GREAT + 5.0
+		_do(m, "calls")
+	else:
+		side = -1 if one else -side
+		_do(m, "slap", {"s": side, "far": true})
+	return true
 
 
 ## What he does now: true if he has begun it.
@@ -488,7 +533,7 @@ func _nearest_body(p: Vector2, far: float, least := 0.0) -> Dictionary:
 
 
 ## BODY TO BODY: down where he stands, and out of one well away from the hero; none there: he must go over the floor.
-func _hop(m, hero) -> bool:
+func _hop(m, hero, near := false) -> bool:
 	if great["body"] > 0.0:
 		return false
 	var pick := {}
@@ -496,9 +541,9 @@ func _hop(m, hero) -> bool:
 	for b in bodies:
 		var d: float = b["at"].distance_to(hero.world)
 		# (never one out of the hero's sight: a body further off than that is no help to him)
-		if d < 3.4 or d > 7.6 or b["at"].distance_to(m.world) < 2.5:
+		if d < (0.0 if near else 2.6) or d > 7.6 or b["at"].distance_to(m.world) < 2.5:
 			continue
-		var k := -absf(d - 4.8) + randf()
+		var k := -absf(d - (1.8 if near else 3.9)) + randf()
 		if k > v:
 			v = k
 			pick = b
@@ -555,7 +600,9 @@ func _cut_arm(by: float, h: Vector2) -> void:
 	var f := way(m_)
 	var at: Vector2 = m_.world + f * clampf((h - m_.world).dot(f), 0.8, 2.2)
 	fx.marks.append({"k": "lumps", "a": at, "t": 0.0, "dur": 0.5, "s": randf() * 9.0})
-	snd("cut")
+	if _clock - _cut_heard > 1.6:
+		_cut_heard = _clock
+		snd("cut")
 	if was >= 0.55 and fat < 0.55:
 		_note("arm spent")
 
@@ -587,8 +634,8 @@ func _run(m, dt: float, hero) -> void:
 	var to: Vector2 = hero.world - m.world
 	match A["id"]:
 		"arm":
-			if t1 < 0.42:
-				_face(m, to)
+			if t1 < 0.44:
+				_face(m, to + hv * 0.3 if (to + hv * 0.3).length() > 0.5 else to)
 			var L := 2.75 * (0.62 + 0.38 * clampf(fat, 0.36, 1.0))
 			if at.call(0.36):
 				fx.shade(m.world + way(m) * 0.7, m.world + way(m) * (L - 0.5), 0.72, 0.42, 0.5)
@@ -596,24 +643,28 @@ func _run(m, dt: float, hero) -> void:
 				snd("arm_blow")
 				fx.hole(m.world + f * (L - 0.75), 0.85)
 				hero.kick(4.0)
-				if _along(m.world, f, to, 0.2, L, 0.85):
+				if _along(m.world, f, to, -0.3, L, 0.95):
 					strike(m, hero, "arm", -1.0, f * 0.8)
+				elif A.get("far", false):
+					_splits(A, m.world + f * (L - 0.75), hero)
+			_split_runs(m, A, dt, hero)
 			if t1 >= A["long"]:
 				_done(m, 0.25)
 		"rib":
-			if t1 < 0.6:
+			if t1 < 0.76:
 				_face(m, to)
-				A["aim"] = to.normalized()
+				var ahead: Vector2 = to + hv * (0.24 + to.length() / 17.0)
+				A["aim"] = ahead.normalized() if ahead.length() > 0.4 else to.normalized()
 				A["far"] = clampf(to.length() + 1.6, 4.0, 10.5)
 			if at.call(0.5):
 				snd("rib_off")
-			if at.call(0.62):
+			if at.call(0.76):
 				var a: Vector2 = A["aim"]
 				var far := 1.0
 				while far < A["far"] and m.mgr.clear(m.world.x + a.x * (far + 0.4), m.world.y + a.y * (far + 0.4), 0.2):
 					far += 0.25
 				A["far"] = far
-				fx.split(m.world, a, far, 0.36, 1.6)
+				fx.split(m.world, a, far, 0.22, 1.5)
 			if at.call(RIB_GOES):
 				snd("rib_throw")
 				ribs.append({"state": "fly", "t": 0.0, "from": m.world + (A["aim"] as Vector2) * 1.1, "f": A["aim"], "far": A["far"] - 1.1, "x": 0.0, "hit": false, "s": null})
@@ -652,8 +703,19 @@ func _run(m, dt: float, hero) -> void:
 			if at.call(0.1):
 				snd("burst" if A["id"] == "burst" else "falls")
 				hero.kick(4.0)
-			if A["id"] == "burst" and at.call(0.14) and to.length() < 2.0:
-				strike(m, hero, "burst", -1.0, to.normalized() * 1.2)
+			if A["id"] == "burst":
+				if t1 < 0.24:
+					_face(m, to + hv * 0.12)
+				if at.call(0.14) and to.length() < 2.0:
+					A["hit"] = true
+					strike(m, hero, "burst", -1.0, to.normalized() * 1.2)
+				# (and the arm he comes out with falls before him)
+				if at.call(0.22):
+					fx.shade(m.world + way(m) * 0.8, m.world + way(m) * 2.0, 0.75, 0.3, 0.4)
+				if at.call(0.6):
+					fx.hole(m.world + f * 1.9, 0.8)
+					if not A.get("hit", false) and _along(m.world, f, to, -0.2, 2.8, 1.15):
+						strike(m, hero, "burst", -1.0, f * 0.8)
 			if t1 >= A["long"]:
 				# (out of a body, and the hero far off: his rib at once, if he may)
 				_done(m, 0.02 if great["rib"] <= 0.0 else 0.25)
@@ -663,20 +725,32 @@ func _run(m, dt: float, hero) -> void:
 			if t1 < 0.5:
 				m.face = m.face.slerp(to.normalized(), clampf(dt * 6.0, 0.0, 1.0)).normalized() if to.length() > 0.1 and m.face.dot(to.normalized()) > -0.98 else m.face
 			var p := _hand_at(m, A["s"], false)
-			if at.call(0.5):
+			# (as he rears he shifts his weight, back or on, a tile and no more, so that the hand comes down where the hero is going)
+			if not A.get("far", false) and t1 > 0.12 and t1 < 0.86:
+				var on_: Vector2 = (A["p"] if A.has("p") else hero.world + hv * 0.3) - p
+				var st: Vector2 = on_.limit_length(minf(2.6 * dt, 1.0 - float(A.get("gone", 0.0))))
+				if m.mgr.clear(m.world.x + st.x, m.world.y + st.y, 0.42):
+					m.world += st
+					A["gone"] = float(A.get("gone", 0.0)) + st.length()
 				p = _hand_at(m, A["s"], false)
-				A["p"] = p
-				fx.shade(p, p, 1.15, 0.36, 0.42)
+			if at.call(0.5):
+				A["p"] = p if A.get("far", false) else p + (hero.world + hv * 0.3 - p).limit_length(minf(0.9, 1.0 - float(A.get("gone", 0.0))))
+				fx.shade(A["p"], A["p"], 1.25, 0.36, 0.42)
 			if at.call(SLAP_HIT):
 				p = A.get("p", p)
 				snd("slap")
 				hero.kick(6.0)
 				fx.hole(p, 1.15, 26.0)
-				if hero.world.distance_to(p) < 1.2:
+				# (the whole forearm comes down, from his shoulder out to the hand)
+				var sh: Vector2 = m.world + f * 0.9 + left(f) * float(A["s"]) * 0.9
+				if hero.world.distance_to(p) < 1.35 or hero.world.distance_to(Geometry2D.get_closest_point_to_segment(hero.world, sh, p)) < 0.95:
 					strike(m, hero, "slap", -1.0, (hero.world - m.world).normalized() * 0.9)
+				elif A.get("far", false):
+					_splits(A, p, hero)
 				if hand_ != null and is_instance_valid(hand_) and hand_.world.distance_to(p) < 1.45:
 					_crush(m)
 					return
+			_split_runs(m, A, dt, hero)
 			if t1 >= A["long"]:
 				_done(m, 0.2)
 		"falls":
@@ -749,6 +823,26 @@ func _run(m, dt: float, hero) -> void:
 					_bite(hero)
 			if t1 >= A["long"]:
 				_goes_under(m, 0.4)
+
+
+## FROM AFAR: the floor splits from under his hand to where the hero is going, and runs at him.
+func _splits(A: Dictionary, p: Vector2, hero) -> void:
+	var f: Vector2 = (hero.world + hv * 0.35 - p).normalized()
+	A["run"] = {"from": p, "f": f, "x": 0.6}
+	_note("crack")
+	fx.split(p, f, CRACK, CRACK / CRACK_PACE, 1.6)
+
+
+func _split_runs(m, A: Dictionary, dt: float, hero) -> void:
+	if not A.has("run"):
+		return
+	var q: Dictionary = A["run"]
+	var x0: float = q["x"]
+	q["x"] = minf(CRACK, x0 + CRACK_PACE * dt)
+	var o: Vector2 = hero.world - q["from"]
+	if not q.has("hit") and x0 < CRACK and o.dot(q["f"]) > x0 - 0.4 and o.dot(q["f"]) < q["x"] + 0.4 and absf(o.cross(q["f"])) < 0.6:
+		q["hit"] = true
+		strike(m, hero, "crack")
 
 
 static func _spun(u: float) -> float:
@@ -913,7 +1007,7 @@ func _puts_on(m, A: Dictionary, t0: float, t1: float, hero) -> void:
 # --- THE RING CLOSES --------------------------------------------------------------------------------------------------------------------------------
 
 const LINKS := 10
-const RING_FROM := 5.6
+const RING_FROM := 5.0
 const TREAD := 0.62
 const STRIDE := 0.44
 func _call_ring(m, hero) -> void:
@@ -1081,6 +1175,12 @@ func _below(m, dt: float, hero) -> void:
 	if not swim.is_empty():
 		swim["t"] += dt
 		var u: float = clampf(swim["t"] / float(swim["long"]), 0.0, 1.0)
+		# (the lump follows him along its cord till it is half way there)
+		if str(swim["what"]) == "" and u < 0.55:
+			var n: Dictionary = fx.on_cord(hero.world + hv * 0.35)
+			if n["d"] < INF and n["path"] == swim["path"]:
+				swim["k"] = n["k"]
+				swim["at"] = n["at"]
 		fx.lump = Vector2(swim["path"], lerpf(swim["k0"], swim["k"], u))
 		if u >= 1.0:
 			_comes_up(m, hero)
@@ -1140,7 +1240,8 @@ func _bite(hero) -> void:
 			i = k
 	var to: Vector2 = hero.world
 	bite = {"i": i, "to": to, "t": 0.0, "down": 0.0}
-	fx.shade(to, to, 1.0, 0.75, 0.86)
+	bite["shade"] = fx.shade(to, to, 1.1, 0.75, 0.86)
+	_note("bites")
 
 
 const BITE_AT := 0.85
@@ -1163,6 +1264,7 @@ func _hall(m, dt: float, hero) -> void:
 		clench = clampf(1.0 - absf(t + 0.05) / 0.3, 0.0, 1.0)
 		if t >= 0.0 and t - dt < 0.0:
 			snd("beat")
+			_note("one beat")
 			hero.kick(4.0)
 			beats["hit"] = false
 		if t >= 0.0 and t < 1.05:
@@ -1184,6 +1286,11 @@ func _hall(m, dt: float, hero) -> void:
 		bite["t"] += dt
 		var t: float = bite["t"]
 		bitten = bite["i"]
+		# (its shadow goes with him at first, and stands still for the last third of a second)
+		if t < 0.5:
+			bite["to"] = hero.world + hv * 0.3
+			bite["shade"]["a"] = bite["to"]
+			bite["shade"]["b"] = bite["to"]
 		var down := 0.25 * smooth(t / 0.7) if t < BITE_AT - 0.1 else lerpf(0.25, 1.0, clampf((t - BITE_AT + 0.1) / 0.1, 0.0, 1.0))
 		if t > BITE_HOLDS:
 			down = 1.0 - smooth((t - BITE_HOLDS) / 0.8)
@@ -1192,7 +1299,7 @@ func _hall(m, dt: float, hero) -> void:
 			snd("bite")
 			hero.kick(7.0)
 			fx.hole(bite["to"], 1.0, 7.0)
-			if hero.world.distance_to(bite["to"]) < 1.05:
+			if hero.world.distance_to(bite["to"]) < 1.2:
 				strike(m, hero, "bite", -1.0, (hero.world - bite["to"]).normalized() * 1.0)
 		low = smooth((t - BITE_AT) / 0.55) * (1.0 - smooth((t - BITE_HOLDS) / 0.6))
 		if t >= BITE_AT + 0.45 and heart == null and t < BITE_HOLDS:

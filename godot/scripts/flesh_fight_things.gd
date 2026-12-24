@@ -101,9 +101,14 @@ func _walks(m, dt: float, hero) -> void:
 	if act == "claw":
 		var was := at
 		at += dt
+		# (it springs on as it comes down: half a tile)
+		if at > WIND - 0.2 and at < WIND:
+			var on_: Vector2 = m.face * 2.6 * dt
+			if m.mgr.clear(m.world.x + on_.x, m.world.y + on_.y, 0.4):
+				m.world += on_
 		if was < WIND and at >= WIND:
 			ai.snd("hand_claw")
-			if hero.alive and d.length() < REACH and d.normalized().dot(m.face) > 0.25:
+			if hero.alive and d.length() < REACH and (d.normalized().dot(m.face) > 0.0 or d.length() < 0.7):
 				ai.strike(m, hero, "hand")
 		if at >= CLAW:
 			act = ""
@@ -113,6 +118,7 @@ func _walks(m, dt: float, hero) -> void:
 		return
 	if d.length() < REACH * 0.85 and rest <= 0.0:
 		act = "claw"
+		ai._note("claw")
 		at = 0.0
 		m.face = d.normalized()
 		return

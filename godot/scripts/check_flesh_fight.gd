@@ -420,6 +420,8 @@ func _hot(p: Vector2, soon: float) -> bool:
 	var ai = boss.h2
 	var A = ai.act
 	var d: Vector2 = p - boss.world
+	# (what he sees he answers a moment later; half asleep, half a second later)
+	var late: float = 0.2 if soon > 0.3 else 0.5
 	if A != null:
 		var t: float = A["t"]
 		match A["id"]:
@@ -432,19 +434,25 @@ func _hot(p: Vector2, soon: float) -> bool:
 			"slap":
 				if t > 0.9 - soon * 1.4 and t < 0.95 and p.distance_to(A.get("p", ai._hand_at(boss, A["s"], false))) < 1.4:
 					return true
+			"burst":
+				if t > late - 0.1 and t < 0.62 and (d.length() < 2.1 or ai._along(boss.world, ai.way(boss), d, 0.0, 2.6, 1.0)):
+					return true
 			"swims":
-				if t < 1.0 and d.length() < 2.55:
+				if t > late - 0.15 and t < 1.0 and d.length() < 2.55:
 					return true
 			"sink":
 				var b: Dictionary = A["b"]
 				if t > 1.4 - soon and p.distance_to(b["at"]) < 2.2 and p.distance_to(b["at"]) > 1.5:
 					return true
+		# (the split that runs at him: it is seen a moment after the hand is down)
+		if A.has("run") and A["t"] > (Rules.SLAP_HIT if A["id"] == "slap" else Rules.ARM_HIT) + (0.2 if soon > 0.3 else 0.45) and (p - A["run"]["from"]).dot(A["run"]["f"]) > float(A["run"]["x"]) - 0.5 and absf((p - A["run"]["from"]).cross(A["run"]["f"])) < 0.8:
+			return true
 	for r in ai.ribs:
 		if r["state"] in ["fly", "home"]:
 			var a: Vector2 = r["f"] if r["state"] == "fly" else (boss.world - r["from"]).normalized()
 			if absf((p - r["from"]).cross(a)) < 0.75 and (p - r["from"]).dot(a) > 0.0:
 				return true
-	if ai.hand_ != null and is_instance_valid(ai.hand_) and ai.hand_.h2.act == "claw" and ai.hand_.h2.at < 0.6 and p.distance_to(ai.hand_.world) < 1.45:
+	if ai.hand_ != null and is_instance_valid(ai.hand_) and ai.hand_.h2.act == "claw" and ai.hand_.h2.at > late and ai.hand_.h2.at < 0.6 and p.distance_to(ai.hand_.world) < 1.45:
 		return true
 	if not ai.ring.is_empty() and ai.ring["open"] < 0.0 and absf(p.distance_to(ai.ring["c"]) - ai.ring["r"]) < 0.5:
 		return true
@@ -455,7 +463,7 @@ func _hot(p: Vector2, soon: float) -> bool:
 			var q: Dictionary = ai.fx.on_cord(p)
 			if q["d"] < 0.75 and q["k"] > ai.fx.beat - 0.1 and q["k"] < ai.fx.beat + soon * 1.1:
 				return true
-		if not ai.bite.is_empty() and ai.bite["t"] < 0.9 and p.distance_to(ai.bite["to"]) < 1.3:
+		if not ai.bite.is_empty() and ai.bite["t"] > late and ai.bite["t"] < 0.9 and p.distance_to(ai.bite["to"]) < 1.3:
 			return true
 	return false
 
@@ -501,7 +509,7 @@ func _play(hands: String) -> void:
 	var p: Vector2 = h.world
 	_n += 1
 	# (a middling hand: it sees what comes as often late as not)
-	if hands != "none" and _hot(p, 0.42 if posmod(_n / 80, 3) > 0 else 0.12):
+	if not hands in ["none", "farstill"] and _hot(p, 0.42 if posmod(_n / 80, 3) > 0 else 0.12):
 		var best := Vector2.ZERO
 		var best_d := INF
 		for i in 16:
@@ -520,6 +528,26 @@ func _play(hands: String) -> void:
 			return
 	# (in a film he knows the trick: he stops hitting as he sinks, and runs for the body that gets up)
 	if _film() and boss.h2.act != null and boss.h2.act["id"] == "sink" and boss.h2.act["t"] > 0.12 and boss.h2.act["t"] < 0.5:
+		return
+	# (one who keeps his distance: six tiles off, shooting: `--hands=far`; `farstill`: and never dodges)
+	if hands in ["far", "farstill"]:
+		var off: Vector2 = p - boss.world
+		if boss.h2.under or off.length() > 5.6:
+			h._turn(-off.normalized())
+			h.auto_attack = not boss.h2.under
+			return
+		var best := Vector2.ZERO
+		var v := -INF
+		for i in 16:
+			var w := Vector2.from_angle(i * TAU / 16.0)
+			var k := 0
+			while k < 12 and M._monsters.clear(p.x + w.x * 0.3 * (k + 1), p.y + w.y * 0.3 * (k + 1), 0.3):
+				k += 1
+			var q := p + w * 0.3 * k
+			if q.distance_to(boss.world) + 0.1 * k > v:
+				v = q.distance_to(boss.world) + 0.1 * k
+				best = w
+		_go(best)
 		return
 	var g := _goal()
 	if g[0] == Vector2.INF:
