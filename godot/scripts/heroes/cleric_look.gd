@@ -26,7 +26,8 @@ class _Flail extends Node2D:
 
 
 var _crater := {}
-var _walls := {}
+## what burns this frame: [picture, where on the screen, how big]: fire is light, and the dark of a floor must not lie over it
+var _bright: Array = []
 
 
 func _ready() -> void:
@@ -72,6 +73,11 @@ func _torn() -> void:
 		from = maxi(from, 0)
 	var foot := at(kit.h.world, kit.h._lift)
 	var mid := foot - Vector2(0.0, 40.0)
+	# (round over her head: the middle of that circle, not she, is what it goes round)
+	var flat := 1.7
+	if n_ in ["big_1", "big_2", "big_3"]:
+		mid = foot + _middle_of(n_, L)
+		flat = 2.0
 	var hit := roundi(float(L["hit"]) * float(L["fps"])) if L.get("hit") != null else 0
 	if tap and i > hit + 5:
 		_sheet.end()
@@ -83,7 +89,7 @@ func _torn() -> void:
 		var p: Vector2 = kit.h.art.tip(n_, kit.h._side, posmod(j, int(L["n"])))
 		if p == Vector2.INF:
 			continue
-		var v := (foot + p * 2.0 - mid) * Vector2(1.0, 1.7)
+		var v := (foot + p * 2.0 - mid) * Vector2(1.0, flat)
 		round_.append(v.angle() if round_.is_empty() else round_[-1] + wrapf(v.angle() - round_[-1], -PI, PI))
 		off.append(v.length())
 	for j in range(1, off.size() - 1):
@@ -94,7 +100,7 @@ func _torn() -> void:
 		for q in range(1, steps + 1):
 			var u := q / float(steps)
 			var was := maxi(0, j - 1)
-			tips.append(mid + Vector2.from_angle(lerpf(round_[was], round_[j], u)) * lerpf(off[was], off[j], u) / Vector2(1.0, 1.7))
+			tips.append(mid + Vector2.from_angle(lerpf(round_[was], round_[j], u)) * lerpf(off[was], off[j], u) / Vector2(1.0, flat))
 	var ages := PackedFloat32Array()
 	ages.resize(tips.size())
 	var back := 0.0
@@ -107,6 +113,17 @@ func _torn() -> void:
 		_sheet.lay(way[0], way[1], mid, 24.0, 16.0, ROW.get(kit.fire_of(), "cyan"))
 		_torn_now = true
 	_sheet.end()
+
+
+var _mids := {}
+func _middle_of(n_: String, L: Dictionary) -> Vector2:
+	var key := "%s %d" % [n_, kit.h._side]
+	if not _mids.has(key):
+		var box := Rect2(kit.h.art.tip(n_, kit.h._side, int(L["n"]) - 1) * 2.0, Vector2.ZERO)
+		for j in range(int(L["n"]) - 12, int(L["n"])):
+			box = box.expand(kit.h.art.tip(n_, kit.h._side, j) * 2.0)
+		_mids[key] = box.get_center()
+	return _mids[key]
 
 
 ## (the picture she is shown in now: hero.gd asked her pictures for it last)
@@ -218,14 +235,19 @@ func stands_now(dt: float) -> void:
 		return
 	var h = kit.h
 	_over.queue_redraw()
+	_bright.clear()
 	if not _splinters.is_empty():
 		_splinters["t"] = float(_splinters["t"]) + dt
 	if not _shove.is_empty():
 		_shove["t"] = float(_shove["t"]) + dt
+		# (it leaves the shield she is seen holding: she may be turned to him in the middle of the blow)
+		_shove["side"] = kit.h._side
 	if not _crater.is_empty():
 		_crater["t"] = float(_crater["t"]) + dt
 		put_stand("crater", fx_pic("crater", _crater["t"]), _crater["at"], float(_crater["big"]))
-		if float(_crater["t"]) > 1.75:
+		if float(_crater["t"]) < 0.16:
+			_bright.append([fx_pic("crater", _crater["t"]), at(_crater["at"]), float(_crater["big"])])
+		if float(_crater["t"]) > 1.35:
 			_crater = {}
 	var alive := {}
 	for i in kit.waves.size():
@@ -256,6 +278,7 @@ func stands_now(dt: float) -> void:
 		if float(w["left"]) < 0.5:
 			f = fx_pic("wall_out", (0.5 - float(w["left"])) / float(kit.N["wave"][2]), side)
 		put_stand("wall%d" % i, f, p)
+		_bright.append([f, at(p), 1.0])
 		if int(t / 0.09) != int((t - dt) / 0.09):
 			_embers.append({"at": p + Vector2(randf_range(-0.5, 0.5), randf_range(-0.5, 0.5)), "t": 0.0, "off": randf()})
 	for q in _rows:
@@ -368,6 +391,8 @@ func _flail(c: CanvasItem, from: Vector2, o: Vector2) -> void:
 
 func air_things(c: CanvasItem) -> void:
 	if mine():
+		for q in _bright:
+			put(c, q[0], q[1], q[2], Color(1.0, 1.0, 1.0, 0.62))
 		_torn()
 		_ward_on(c, false)
 		return

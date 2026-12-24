@@ -1,9 +1,16 @@
 ## THE CLERIC, THE WARRIOR NUN, IN THE RUNNING GAME (`--only=nunfilm --shots=<dir>`, with --write-movie; tools/nun_film.sh makes it): about 24 seconds. She stands and turns; three blows at those
 ## who come; the ward under their blows, and let go; the roll out of the way; Judgement at a pack; Judgement at one big one. The phone's whole picture, its buttons and bars where they are.
-## `--floor=floor2`; `--spot=x,y`; `--every=<n>`: pictures as well; `--el=flame`: a word on her flail; `--big=<kind>`. FILM <second> <what> is told on the log.
+## `--floor=floor6`; `--spot=x,y`; `--every=<n>`: pictures as well; `--el=flame`: a word on her flail; `--big=<kind>`. FILM <second> <what> is told on the log.
 extends "res://scripts/film_twelve.gd"
 
+const NewFloor := preload("res://scripts/new_floor.gd")
 var _held_blows := 0
+
+
+## They come from the lower right: she looks at them the way his page shows her.
+func _init() -> void:
+	super()
+	side = Vector2(1.0, 0.0)
 
 
 func _still() -> void:
@@ -12,7 +19,10 @@ func _still() -> void:
 	h.fx.city3.marks.clear()
 	h.life = h.max_life
 	h.mana = h.max_mana
-	h.lean = Vector2(-110.0, 10.0)
+	M.loot.points = 0
+	M.loot.level = 1
+	M.loot.xp = 0.0
+	h.lean = Vector2(70.0, 24.0)
 	var one = _nearest()
 	h.touch_aim = {} if one == null else {0: one.world, 1: one.world}
 	for q in M.loot._drops:
@@ -23,7 +33,7 @@ func _still() -> void:
 
 func _gone_all() -> void:
 	for m in foes_:
-		if is_instance_valid(m) and not m.dead:
+		if is_instance_valid(m):
 			M._monsters.list.erase(m)
 			m.queue_free()
 	foes_ = []
@@ -47,7 +57,9 @@ func _judge(secs: float) -> void:
 
 func run(main, hero, d: String) -> void:
 	await start(main, hero, d)
-	M.go_to(M._arg("floor") if M._arg("floor") != "" else "floor2", "start")
+	# (the floor's first laying, each time the same)
+	NewFloor.on = false
+	M.go_to(M._arg("floor") if M._arg("floor") != "" else "floor6", "start")
 	await M._wait(1.4)
 	if M.sight != null:
 		M.sight.see_all()
@@ -57,7 +69,7 @@ func run(main, hero, d: String) -> void:
 	M.trial = 1
 	M._hud.lesson_t = -1.0
 	M.loot.words = {}
-	_kinds = Array(M._arg("kinds").split(",")) if M._arg("kinds") != "" else ["cultist"]
+	_kinds = Array(M._arg("kinds").split(",")) if M._arg("kinds") != "" else ["dagger"]
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m):
 			M._monsters.list.erase(m)
@@ -80,25 +92,28 @@ func run(main, hero, d: String) -> void:
 	M._touch.set_process(false)
 	h.unhurt = true
 	h._turn(side)
+	M.loot.points = 0
+	print("KINDS ", M._monsters._defs.keys())
 	M.get_tree().process_frame.connect(_still)
 	await M._wait(4.0)
 	var f0 := Engine.get_process_frames()
 	h.sfx.told = []
 
 	_told("stands", f0)
-	for a in [0.0, -0.785, -1.571, -2.356, -3.142, -4.712]:
-		h._turn(Vector2(0.707, 0.707).rotated(a))
-		await _play(0.62 if a > -3.5 else 0.5)
+	for a in [0.785, 1.571, 3.142, 3.927, 5.498, 6.283]:
+		h._turn(Vector2(1.0, 0.0).rotated(a))
+		await _play(0.6)
 	h._turn(side)
 
 	_told("taps", f0)
-	_wave([[2.3, -0.3], [2.9, 0.5], [3.6, -0.4], [4.2, 0.4], [5.0, -0.2], [5.6, 0.5]], 2.0)
+	_wave([[2.3, -0.4], [2.6, 0.5], [4.7, -0.5], [5.0, 0.4], [7.0, -0.3], [7.4, 0.5], [7.8, 0.0]], 2.0)
 	await _play(0.3)
-	await _play(2.9, func(t: float) -> void:
-		var in_ := fmod(t, 0.8)
-		if in_ < 0.06 and t < 2.4:
+	await _play(3.8, func(t: float) -> void:
+		# (pressed again and again, as a thumb does: the three blows one after another)
+		if t < 3.0 and h._act == "":
 			_to_near()
-		h.auto_attack = t > 0.1 and t < 2.4 and in_ > 0.1 and in_ < 0.22)
+		h.auto_attack = t > 0.1 and t < 3.0 and fmod(t, 0.2) < 0.1)
+	h.auto_attack = false
 	_gone_all()
 
 	_told("ward", f0)
@@ -111,6 +126,10 @@ func run(main, hero, d: String) -> void:
 			m.max_life = 1.0e6
 			m.life = 1.0e6
 			m.speed = 2.6
+			m._cd = 1e9
+			m.def = m.def.duplicate()
+			m.def["ranged"] = false
+			m.def["range"] = 1.1
 			foes_.append(m)
 	h.unhurt = false
 	_held_blows = 0
@@ -118,13 +137,16 @@ func run(main, hero, d: String) -> void:
 	await _play(3.1, func(t: float) -> void:
 		h.auto_whirl = t < 0.2
 		h._turn(side)
-		# (their own blows, as they come; and one from the nearest where too few do: a seventh of what the ward takes)
-		if t > 0.8 + _held_blows * 0.45 and _held_blows < 5:
+		# (a blow from the nearest every half second, a fifth of what the ward takes: it holds, cracked, till she lets it go)
+		for m in foes_:
+			if is_instance_valid(m) and m.world.distance_to(h.world) < 1.8:
+				m.speed = 0.0
+		if t > 0.8 + _held_blows * 0.45 and _held_blows < 4:
 			_held_blows += 1
 			var m = _nearest()
 			if m != null and h.kit.warding():
 				h._invuln = 0.0
-				h.hurt_by(h.kit.holds_most() * 0.17, "phys", [], {}, m)
+				h.hurt_by(h.kit.holds_most() * 0.19, "phys", [], {}, m)
 		if t > 2.95:
 			for m in foes_:
 				if is_instance_valid(m) and not m.dead:
@@ -147,20 +169,21 @@ func run(main, hero, d: String) -> void:
 
 	_told("judgement, a pack", f0)
 	h._turn(side)
-	_wave(HEAP, 0.8)
+	_wave(HEAP, 0.25)
 	await _judge(2.55)
 	await _play(1.7)
 	_gone_all()
 	_clear_waits()
 
 	_told("judgement, a big one", f0)
-	var big_ = M._monsters.call_up(M._arg("big") if M._arg("big") != "" else "brute", M._free_near(h.world + side * 5.4), 990, -side)
+	var big_ = M._monsters.call_up(M._arg("big") if M._arg("big") != "" else "qgolem", M._free_near(h.world + side * 6.0), 990, -side)
+	print("BIG ", big_)
 	if big_ != null:
 		big_.seen = true
 		big_.state = "chase"
 		big_.max_life = 30.0 * h.avg_hit(2, 1.0)
 		big_.life = big_.max_life
-		big_.speed = 0.7
+		big_.speed = 0.0
 		big_._cd = 1e9
 		foes_.append(big_)
 	await _judge(2.55)

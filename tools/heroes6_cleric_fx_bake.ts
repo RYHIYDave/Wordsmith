@@ -44,12 +44,12 @@ const HELD = poseOf(MOVES.hold_on, 0), GOES = poseOf(MOVES.hold_end, 4 * FR), SH
 const bare = (p: Px, st: Stage): Drawn7 => ({ px: p, z: new Float32Array(W * H).fill(-Infinity), stuff: new Int32Array(0), st, piece: new Int32Array(0), tone: new Int8Array(0), names: [] });
 const eight = (n: number, f: (p: Px, st: Stage, i: number) => void): Pic[][] => SIDES.map((s) => Array.from({ length: n }, (_, i) => pic((p) => f(p, on(s), i))));
 // (the crater: thirty a second while it breaks, then fewer; `times` says when each is shown)
-const CRATER = [0, 1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 19, 27, 33, 36, 39, 42, 45, 48].map((f) => Math.max(0.015, f / 30));
+const CRATER = [0, 1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 19, 25, 28, 31, 34, 37].map((f) => Math.max(0.015, f / 30));
 const LISTS: Record<string, { pics: Pic[][]; fps: number; loop?: number; times?: number[]; more?: object }> = {
   // the ward is in her pictures; here is what its blows leave in it: one, two ... five of them, laid over it
   ward: { fps: 0, pics: cyan(() => eight(5, (p, st, i) => cracks(bare(p, st), st, paneAt(HELD), i + 1, W, H))) },
   // it let go: the sheet of light, and after it the great pieces of the pane
-  splinters: { fps: 24, pics: cyan(() => eight(10, (p, st, i) => { flung(p, st, GOES, 0.015 + i / 24, 5); splinters(p, st, GOES, 0.015 + i / 24, 5); })) },
+  splinters: { fps: 20, pics: cyan(() => eight(8, (p, st, i) => { flung(p, st, GOES, 0.02 + i / 20, 5); splinters(p, st, GOES, 0.02 + i / 20, 5); })) },
   // the shove (tap two): the sheet of light that leaves the shield
   shove: { fps: 30, pics: cyan(() => eight(5, (p, st, i) => flung(p, st, SHOVE, 0.02 + i / 30))) },
   crater_floor: { fps: 30, times: CRATER, pics: [CRATER.map((a) => pic((p) => judgement(p, new Px(W, H), on('front'), [0, 0, 0], a, 'light', 'down')))] },

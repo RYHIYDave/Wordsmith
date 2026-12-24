@@ -351,24 +351,21 @@ export function ember(p: Px, x: number, y: number, size: number, f: number, dim:
 export function judgement(under: Px, over: Px, st: Stage, at: V3, a: number, el: Element = 'light', what: 'all' | 'down' = 'all', kind: Element = el): void {
   if (a < 0) return;
   const C = COALS[el], s2 = (q: V3): [number, number] => { const r = st.at(q); return [r[0], r[1]]; };
-  const DARK: RGB = [16, 14, 34], fade = clamp(1 - (a - 1.1) / 0.6), open = clamp(a / 0.09);
-  // the floor: three or four great pieces of it broken loose and tipped up toward where the ball went in, each with its lit top, its dark broken edge and its own
-  // hole under it; no lines run out from them (thin black ones round the ball read as a spider's legs)
+  const DARK: RGB = [16, 14, 34], fade = clamp(1 - (a - 0.8) / 0.5), open = clamp(a / 0.09);
+  // the floor: four great slabs of its paving broken loose and tipped up toward where the ball went in, each thick, its top in two dark tones along one break and
+  // its raised edge lit from below, over its own hole; no lines run out from them (thin black ones round the ball read as a spider's legs)
   if (fade > 0) {
-    const four = [[0.62, 1], [2.25, 0.8], [3.75, 0.92], [5.35, 0.72]] as const, depth = (g: number): number => st.near([Math.cos(g), Math.sin(g), 0]);
-    for (const [g, big] of four) {
-      const w = 0.5 * big, hole = [[-w, 9], [w, 9], [w * 1.05, 34 * big], [0.1, 40 * big], [-w * 0.9, 33 * big]].map(([k, l]) => s2([at[0] + Math.cos(g + k) * l * open, at[1] + Math.sin(g + k) * l * open, 0]));
-      poly(under, hole, DARK, 0.72 * fade);
-    }
+    const four = [[0.75, 1], [2.4, 0.78], [3.7, 0.95], [5.5, 0.8]] as const, depth = (g: number): number => st.near([Math.cos(g), Math.sin(g), 0]);
+    const bed = Array.from({ length: 11 }, (_, i) => { const g = (i / 11) * 6.283, r = (24 + 9 * h2(i, 1, 8)) * open; return s2([at[0] + Math.cos(g) * r, at[1] + Math.sin(g) * r, 0]); });
+    poly(under, bed, DARK, 0.7 * fade);
+    if (a < 0.6) poly(under, bed.map(([x, y]) => { const m = s2([at[0], at[1], 0]); return [m[0] + (x - m[0]) * 0.55, m[1] + (y - m[1]) * 0.55] as [number, number]; }), C[a < 0.2 ? 5 : 2], a < 0.2 ? 0.9 : 0.6);
     for (const [g, big] of [...four].sort((p, q) => depth(p[0]) - depth(q[0]))) {
-      const i = Math.round(g * 10), w = 0.46 * big, up = (11 + 9 * big) * clamp(a / 0.07) * (0.35 + 0.65 * fade), thick = 5;
-      const b = (k: number, l: number, z: number): [number, number] => s2([at[0] + Math.cos(g + k) * l, at[1] + Math.sin(g + k) * l, z]);
-      const il = b(-w, 13, up), im = b(0.08, 10, up * 1.05), ir = b(w * 0.9, 14, up * 0.86), or1 = b(w, 32 * big, 1), om = b(0.12, 39 * big, 0), ol = b(-w * 0.86, 33 * big, 1), down = (q: readonly [number, number]): [number, number] => [q[0], q[1] + thick];
-      // (its broken edge, then its top in two tones along one break)
-      poly(over, [il, im, ir, or1, om, ol].map(down), SMOKE[0], fade);
-      poly(over, [il, im, ir, down(ir), down(im), down(il)], SMOKE[1], fade);
-      poly(over, [il, im, om, ol], SMOKE[i % 2 ? 3 : 4], fade); poly(over, [im, ir, or1, om], SMOKE[i % 2 ? 2 : 3], fade);
-      line(over, il, im, a < 0.5 ? C[5] : SMOKE[5], 1, fade); line(over, im, ir, a < 0.5 ? C[4] : SMOKE[4], 1, fade);
+      const x: V3 = [Math.cos(g), Math.sin(g), 0], y: V3 = [-Math.sin(g), Math.cos(g), 0], up = (7 + 7 * big) * clamp(a / 0.07) * (0.35 + 0.65 * fade), wide = 13 * big, near = 11, far2 = 11 + 17 * big, thick = 5;
+      const q = (r: number, l: number, z: number): [number, number] => s2([at[0] + x[0] * r + y[0] * l, at[1] + x[1] * r + y[1] * l, z]), drop = (p: readonly [number, number]): [number, number] => [p[0], p[1] + thick];
+      const A = q(near, -wide * 0.8, up), B = q(near - 2, wide * 0.15, up * 1.08), E = q(near + 1, wide * 0.9, up * 0.9), F = q(far2, wide, 1), G = q(far2 + 2, -wide * 0.1, 0), H = q(far2 - 1, -wide * 0.95, 1);
+      poly(over, [A, B, E, F, G, H].map(drop), SMOKE[0], fade); poly(over, [A, B, E, drop(E), drop(B), drop(A)], SMOKE[0], fade);
+      poly(over, [A, B, G, H], SMOKE[2], fade); poly(over, [B, E, F, G], SMOKE[1], fade);
+      line(over, H, A, SMOKE[3], 1, fade); line(over, A, B, a < 0.6 ? C[4] : SMOKE[3], a < 0.3 ? 2 : 1, fade); line(over, B, E, a < 0.6 ? C[3] : SMOKE[2], a < 0.3 ? 2 : 1, fade);
     }
   }
   // the burst: two pictures of white fire torn upward, then stones and dust thrown out
