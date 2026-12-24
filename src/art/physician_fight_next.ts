@@ -61,7 +61,7 @@ export function paintFightNext(i: number, over = false): { px: Px; ax: number; a
   const done = i >= N - 1, t = i / FPS, { fr, turnTo } = nextFrame(i), was = fr.x.watch;
   let b = END.b;
   if (!done) {
-    fr.x = { ...fr.x, syrOn: false, caneAt: undefined } as PaFrame['x'];
+    fr.x = { ...fr.x, syrOn: false, caneAt: undefined } as unknown as PaFrame['x'];
     b = solidOf(fr).b;
     const nm = b.partNames(), q = needleOf(fr, t);
     b.tris.splice(0, b.tris.length, ...b.tris.filter((u) => !OLD.test(nm[u.g])));
