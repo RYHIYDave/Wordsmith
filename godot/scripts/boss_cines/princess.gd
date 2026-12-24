@@ -114,7 +114,7 @@ static func seat(m) -> Dictionary:
 	if not PRINCESS_INTRO or m.mgr == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
 		return {}
 	for k in ["far", "near", "swans", "by"]:
-		if not FileAccess.file_exists(Scene.file(k)):
+		if not preload("res://scripts/ink.gd").words_here(Scene.file(k)):
 			return {}
 	var sc := Scene.new()
 	sc.m = m
@@ -222,7 +222,7 @@ class Scene extends Node:
 	## One of the four figures, read when first wanted (its sheets asked for ahead: _ask).
 	func fig(key: String):
 		if not figs.has(key):
-			data[key] = JSON.parse_string(FileAccess.get_file_as_string(file(key)))
+			data[key] = JSON.parse_string(preload("res://scripts/ink.gd").words(file(key)))
 			figs[key] = BakedFigure.new(DIR, fig_name(key), data[key]["info"])
 		return figs[key]
 
@@ -232,7 +232,7 @@ class Scene extends Node:
 			return true
 		if not _asked.has(key):
 			_asked[key] = []
-			for f in JSON.parse_string(FileAccess.get_file_as_string(file(key)))["sheets"]:
+			for f in JSON.parse_string(preload("res://scripts/ink.gd").words(file(key)))["sheets"]:
 				_asked[key].append(Ink.path("%s/%s" % [DIR, f]))
 				ResourceLoader.load_threaded_request(_asked[key].back())
 		for p in _asked[key]:

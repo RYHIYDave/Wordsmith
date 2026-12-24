@@ -124,7 +124,7 @@ func stance() -> String:
 func _init(hero) -> void:
 	super(hero, "brawler")
 	Talents.ready_up()
-	V = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/veteran.json"))
+	V = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/veteran.json"))
 	R = V["rules"]
 	TUNE = V["tune"]
 	MOVES = V["moves"]

@@ -474,7 +474,7 @@ func _count(rec: Dictionary, i: int, f: Vector2, close := false) -> Dictionary:
 func _who() -> Array:
 	var info: Dictionary = mgr._info
 	for extra in ["res://assets/cellrow/lists.json", "res://assets/breach/lists.json", "res://assets/climber/lists.json"]:
-		var got = JSON.parse_string(FileAccess.get_file_as_string(extra)) if FileAccess.file_exists(extra) else null
+		var got = JSON.parse_string(preload("res://scripts/ink.gd").words(extra)) if preload("res://scripts/ink.gd").words_here(extra) else null
 		if got is Dictionary:
 			for k in got:
 				if not info.has(k):
@@ -485,9 +485,9 @@ func _who() -> Array:
 	for fl in range(1, 21):
 		for v in ["", "v2", "v3", "v4"]:
 			var path := "res://assets/floor%d%s/monsters.json" % [fl, v]
-			if not FileAccess.file_exists(path):
+			if not preload("res://scripts/ink.gd").words_here(path):
 				continue
-			var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+			var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(path))
 			for k in data["defs"]:
 				if not mgr._defs.has(k):
 					mgr._defs[k] = data["defs"][k]

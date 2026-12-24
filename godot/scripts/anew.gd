@@ -359,6 +359,7 @@ static func flat(s) -> ShaderMaterial:
 		M.set_shader_parameter("ink", inks)
 		# (the Prince of the new fight, prince_fight_show.gd: a third of it, or his black and his white-gold are mud under it)
 		M.set_shader_parameter("part", 0.3 if s.material.has_meta("pf") else 1.0)
+		M.set_meta("looks_up", true)
 		_flats[inks] = M
 	return _flats[inks]
 

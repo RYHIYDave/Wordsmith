@@ -64,7 +64,7 @@ func _acts() -> Array:
 
 
 static func _times() -> Dictionary:
-	var d = JSON.parse_string(FileAccess.get_file_as_string(New.moments()))
+	var d = JSON.parse_string(preload("res://scripts/ink.gd").words(New.moments()))
 	return d.get("cell_row", {}) if d is Dictionary else {}
 
 

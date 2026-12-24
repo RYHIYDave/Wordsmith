@@ -73,7 +73,7 @@ static func _hash(i: float) -> float:
 
 func _ready() -> void:
 	L.ready_up()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/warlock_fx.json"))
+	var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/warlock_fx.json"))
 	_pics = d["pics"]
 	for c in d["hell"]:
 		HELL.append(Color(c))

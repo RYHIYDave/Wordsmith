@@ -59,10 +59,10 @@ func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, 
 	name = figure
 	# (a figure the game draws in pictures of its own, not baked as a monster's: the Swamp Colossus, figure "eye", whose fight draws
 	# him and his tentacles (act1/colossus_draw.gd): a figure with no lists)
-	if not FileAccess.file_exists("%s/%s.json" % [dir, figure]) or not lists_info.has(figure):
+	if not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [dir, figure]) or not lists_info.has(figure):
 		_lists = [[]]
 		return
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, Anew.figure(figure)]))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [dir, Anew.figure(figure)]))
 	lazy = data.has("groups")
 	deferred = defer and not lazy
 	stand_in = load("res://scripts/cult_anew.gd").stands_in(figure)

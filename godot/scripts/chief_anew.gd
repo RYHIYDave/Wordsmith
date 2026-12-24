@@ -79,7 +79,7 @@ static func figure_of(figure: String) -> String:
 
 static func lists_of(_name := "") -> Variant:
 	if _lists == null:
-		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))[DRAWN]
+		_lists = JSON.parse_string(preload("res://scripts/ink.gd").words(LISTS))[DRAWN]
 	return _lists
 
 
@@ -176,7 +176,7 @@ static var _limbs: Array = []
 ## Where on his picture shown now his part `k` is (its three points; 6: only the tip of his left antler), dots from the floor point under him.
 static func limb(m, k: int) -> PackedVector2Array:
 	if _limbs.is_empty():
-		_limbs = JSON.parse_string(FileAccess.get_file_as_string(LIMBS))
+		_limbs = JSON.parse_string(preload("res://scripts/ink.gd").words(LIMBS))
 	var side: int = m.art.side_of(m.face.x, m.face.y, true)[0]
 	var n: int = m.art.count(side, m._list)
 	if n == 0:

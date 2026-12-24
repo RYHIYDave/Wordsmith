@@ -66,10 +66,10 @@ static func fps_of(name: String, list: String) -> float:
 static func info() -> Dictionary:
 	if CHAINED_FIGHT:
 		if _fight_lists == null:
-			_fight_lists = JSON.parse_string(FileAccess.get_file_as_string(FIGHT_LISTS))
+			_fight_lists = JSON.parse_string(preload("res://scripts/ink.gd").words(FIGHT_LISTS))
 		return _fight_lists
 	if _lists == null:
-		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))
+		_lists = JSON.parse_string(preload("res://scripts/ink.gd").words(LISTS))
 	return _lists
 
 

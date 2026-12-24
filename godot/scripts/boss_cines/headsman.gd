@@ -150,7 +150,7 @@ class Glint extends Node2D:
 
 static func glint(c, b) -> void:
 	var m = c.m
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/headsman-entrance.json"))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/headsman-entrance.json"))
 	var g := Glint.new()
 	g.secs = float(b["secs"])
 	g.by = m._sprite.scale * float(data.get("props", {}).get("stoneLying", {}).get("density", 1))
@@ -166,7 +166,7 @@ static func lay_stone(c, _b) -> void:
 	var look = _look(c)
 	if look == null or look.flat_layer == null:
 		return
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/headsman-entrance.json"))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/headsman-entrance.json"))
 	var p: Dictionary = data.get("props", {}).get("stoneLying", {})
 	if p.is_empty():
 		return

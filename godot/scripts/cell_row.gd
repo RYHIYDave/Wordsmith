@@ -159,7 +159,7 @@ func load_art() -> void:
 	fly_tex = _tex(DIR + "irons_fly.png")
 	lie_tex = _tex(DIR + "irons_lie.png")
 	ankle_tex = _tex(DIR + "irons_ankles.png")
-	fx = JSON.parse_string(FileAccess.get_file_as_string(DIR + "irons_fx.json"))
+	fx = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + "irons_fx.json"))
 	# (painted anew, behind THINGS_ANEW: twice as fine, and so shown at their own size)
 	if Things.THINGS_ANEW:
 		irons_art = Things.figure(BakedFigure, "irons8", lists)
@@ -891,7 +891,7 @@ func _step_turnkey(p: Puppet, dt: float) -> void:
 
 func _turnkey_times() -> Dictionary:
 	if not has_meta("tk"):
-		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIGS + "/turnkey8.json"))
+		var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(FIGS + "/turnkey8.json"))
 		set_meta("tk", d["cell_row"])
 	return get_meta("tk")
 

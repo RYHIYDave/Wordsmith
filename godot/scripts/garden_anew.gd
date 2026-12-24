@@ -416,7 +416,7 @@ func _ink(sort: int) -> ShaderMaterial:
 
 
 func _lay_flock(more: Dictionary) -> void:
-	if not FileAccess.file_exists(MONSTERS + SWAN + ".json"):
+	if not preload("res://scripts/ink.gd").words_here(MONSTERS + SWAN + ".json"):
 		return
 	_art = BakedFigure.new(MONSTERS.trim_suffix("/"), SWAN, JSON.parse_string(FileAccess.get_file_as_string(MONSTERS + SWAN + "_lists.json")))
 	_ink_tex = load(MONSTERS + SWAN + "_ink.png")

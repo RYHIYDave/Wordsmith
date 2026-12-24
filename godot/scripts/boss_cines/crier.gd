@@ -137,7 +137,7 @@ static func mark(c) -> Vector2:
 
 
 static func figure(name: String):
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, name]))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, name]))
 	return BakedFigure.new(DIR, name, data["info"])
 
 
@@ -146,7 +146,7 @@ static func far_off(m) -> Dictionary:
 	if not CRIER_INTRO or m.mgr == null or m.mgr.map == null or m.mgr.map.land == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
 		return {}
 	var area = m.mgr.map.area("boss")
-	if area == null or not FileAccess.file_exists(DIR + "/crier_entrance.json"):
+	if area == null or not preload("res://scripts/ink.gd").words_here(DIR + "/crier_entrance.json"):
 		return {}
 	var mk := Vector2(area["blob"]["x"], area["blob"]["y"]) + MARK
 	for d in [-PUSH, 0.0, FAR, FAR + T.MARCHED * 0.5, FAR + T.MARCHED]:
@@ -163,7 +163,7 @@ static func far_off(m) -> Dictionary:
 	sc.art = own.figure(Anew.NEXT_FIGHT if fights() else Anew.NEXT if Anew.CRIER_ANEW else "crier_entrance")
 	var torn := "crier_fight_entrance_props" if fights() else "crier_entrance_props"
 	sc.props = own.figure(torn)
-	sc.pics = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, torn]))["pics"]
+	sc.pics = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, torn]))["pics"]
 	m.art = sc.art
 	m.set_meta("crier_scene", sc)
 	m.mgr.add_child(sc)

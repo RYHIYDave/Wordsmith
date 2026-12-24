@@ -312,7 +312,7 @@ var _top := 44.0
 static var _tops := {}
 func top(m) -> float:
 	if _tops.is_empty():
-		_tops = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [New.DIR, New.DRAWN]))["tops"]
+		_tops = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [New.DIR, New.DRAWN]))["tops"]
 	var want := 44.0
 	if _tops.has(m._list) and not m.dead:
 		var L: Array = _tops[m._list]

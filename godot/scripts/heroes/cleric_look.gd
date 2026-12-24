@@ -24,8 +24,8 @@ func _ready() -> void:
 	add_child(_sheet)
 	for q in ["", "frost", "storm"]:
 		var p := "res://assets/heroes/cleric_anew_fx%s.json" % ("_" + q if q != "" else "")
-		if FileAccess.file_exists(p):
-			_files[q] = JSON.parse_string(FileAccess.get_file_as_string(p))
+		if preload("res://scripts/ink.gd").words_here(p):
+			_files[q] = JSON.parse_string(preload("res://scripts/ink.gd").words(p))
 	D = _files.get("", {})
 
 

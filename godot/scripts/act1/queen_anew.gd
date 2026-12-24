@@ -410,6 +410,7 @@ static func shade() -> ShaderMaterial:
 		sh.code = "shader_type canvas_item;\nvoid fragment() { COLOR = vec4(0.035, 0.02, 0.1, 0.44 * step(0.002, texture(TEXTURE, UV).r)); }"
 		_shade = ShaderMaterial.new()
 		_shade.shader = sh
+		_shade.set_meta("looks_up", true)
 	return _shade
 
 

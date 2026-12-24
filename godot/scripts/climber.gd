@@ -77,7 +77,7 @@ static var _times := {}
 
 static func times() -> Dictionary:
 	if _times.is_empty():
-		var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/climber8.json"))
+		var d = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/climber8.json"))
 		_times = d.get("climber", {}) if d is Dictionary else {}
 		for k in ["hit", "warn", "leave", "leap", "land", "land_long", "rise", "pace", "skitter", "die"]:
 			if not _times.has(k):

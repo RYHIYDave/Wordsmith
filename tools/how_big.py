@@ -35,7 +35,7 @@ if __name__ == "__main__":
     k = next((float(a[6:]) for a in sys.argv if a.startswith("--ink=")), 1.0)
     F = files(pck)
     ink = lambda n: k if n.endswith(".ink") and "~" not in n else 1.0  # (a set of weapons was packed as a release is)
-    still = (".ink", ".webp", ".ogg", ".oggvorbisstr", ".mp3", ".mp3str", ".solid", ".gz", ".ogv")
+    still = (".ink", ".zst", ".webp", ".ogg", ".oggvorbisstr", ".mp3", ".mp3str", ".solid", ".gz", ".ogv")
     ask = [(pck, o, s) for n, o, s in F if not n.endswith(still)]
     with Pool() as pool:
         got = iter(pool.map(deflated, ask, chunksize=32))

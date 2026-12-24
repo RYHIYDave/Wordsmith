@@ -128,7 +128,7 @@ static func throne_of(m) -> Vector2:
 
 ## (boss_cine.gd `wait`) His bed set on the throne's dais, and he at the foot of its steps, not to be seen.
 static func abed(m) -> Dictionary:
-	if not GKING_INTRO or m.mgr == null or m.mgr.map == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null or not FileAccess.file_exists(file()):
+	if not GKING_INTRO or m.mgr == null or m.mgr.map == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null or not preload("res://scripts/ink.gd").words_here(file()):
 		return {}
 	var at := throne_of(m)
 	if at == Vector2.INF:
@@ -228,7 +228,7 @@ void fragment() {
 		process_priority = 50
 
 	func lay() -> void:
-		J = JSON.parse_string(FileAccess.get_file_as_string(FILE_ANEW if Anew.GKING_ANEW else FILE))
+		J = JSON.parse_string(preload("res://scripts/ink.gd").words(FILE_ANEW if Anew.GKING_ANEW else FILE))
 		for n in J["sheets"]:
 			tex.append(load(Ink.path(DIR + "/" + str(n))))
 		var sh := Shader.new()

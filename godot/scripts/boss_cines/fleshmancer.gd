@@ -150,12 +150,12 @@ static func place(m, places: Array) -> Dictionary:
 
 
 static func place_at(m) -> Dictionary:
-	if m.mgr == null or m.mgr.map == null or m.has_meta("bones") or not FileAccess.file_exists("%s/%s.json" % [DIR, FIGURE]):
+	if m.mgr == null or m.mgr.map == null or m.has_meta("bones") or not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [DIR, FIGURE]):
 		return {}
 	var look = m.mgr.main.look if m.mgr.main != null else null
 	if look == null or look.stands == null:
 		return {}
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, FIGURE]))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, FIGURE]))
 	var P := place(m, data["places"])
 	if OS.has_environment("WS_BOSSINTRO_FILM") or load("res://scripts/boss_cine.gd").SWEEP_LOG:
 		print("FLESHMANCER BONES %s" % P)
@@ -174,13 +174,13 @@ static func place_at(m) -> Dictionary:
 	b.his = b.art
 	b.streams = b.art
 	if Anew.FLESH_ANEW:
-		var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, his_figure()]))
+		var own: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, his_figure()]))
 		b.his = BakedFigure.new(DIR, his_figure(), own["info"])
 		b.streams = b.his
 		data["stream"] = own["stream"]
 		data["stream_from"] = own["stream_from"]
 	if dead_figure() != "":
-		var theirs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, dead_figure()]))
+		var theirs: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, dead_figure()]))
 		b.art = BakedFigure.new(DIR, dead_figure(), theirs["info"])
 		data["dead"] = theirs["dead"]
 		data["blades"] = theirs["blades"]

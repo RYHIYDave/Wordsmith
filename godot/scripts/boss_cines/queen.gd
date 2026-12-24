@@ -124,7 +124,7 @@ static func gone(m) -> Dictionary:
 		return {}
 	var view := "front" if float(p["fx"]) > float(p["fy"]) else "frontL"
 	var name := ("queen_anew_entrance_" if Anew.QUEEN_ANEW else "queen_entrance_") + view
-	if not FileAccess.file_exists("%s/%s.json" % [DIR, name]):
+	if not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [DIR, name]):
 		return {}
 	var sc := Scene.new()
 	sc.m = m
@@ -136,7 +136,7 @@ static func gone(m) -> Dictionary:
 	var own = load("res://scripts/boss_cines/queen.gd")
 	sc.art = own.figure(name)
 	sc.props = own.figure("queen_entrance_props")
-	sc.pics = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/queen_entrance_props.json"))["pics"]
+	sc.pics = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + "/queen_entrance_props.json"))["pics"]
 	sc.plan = load(DIR + "/queen_entrance_shadow.png")
 	m.art = sc.art
 	m.set_meta("queen_scene", sc)
@@ -145,7 +145,7 @@ static func gone(m) -> Dictionary:
 
 
 static func figure(name: String):
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, name]))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, name]))
 	return BakedFigure.new(DIR, name, data["info"])
 
 
