@@ -16,25 +16,25 @@ warrior          4.4    5.8    4.7    5.4    5.8    7.8    7.1    6.0    7.8   0
 ranger           4.5    8.8    4.8    7.7    4.4   11.1    9.4    8.3    9.7   1.18     0
 mage             3.6   10.3    5.7    4.5    4.4    7.2    6.3    6.2    5.8   0.94     0
 necromancer      3.2    4.2    3.3    3.9    4.2    6.8    7.1    5.1    7.2   0.78     0
-assassin         4.0    6.9    3.7    4.8    4.0    6.0    6.4    5.1    7.7   0.86     0
+assassin         4.2    6.8      -      -    4.1    6.3    6.2    5.3    7.7   0.88     0
 cannoneer        3.9    7.6    4.9    7.0    4.5   10.6    8.8    7.5    8.1   1.09     0
 gladiator        3.8    7.0    3.8    4.8    4.3    5.4    6.3    5.3    7.9   0.86     0
 cleric           4.1    6.5    5.7    7.2    5.5    7.6    6.1    8.0   11.5   1.09     0
-spellslinger     4.5    8.3    3.8      -    3.2   17.9    8.4    6.9    8.6   1.08     0
+spellslinger     4.5    8.3    3.8    3.1    3.2   17.9    8.4    6.9    8.6   1.01     0
 THE BOSS, seconds (x: over the middle of the first three)
                    1      5     15     20     x    falls
 warrior          8.6   16.1   23.2   59.5   1.00     0
 ranger          10.6   21.6   21.6   67.7   1.15     1
 mage             8.8   15.6   19.6   62.6   0.97     0
 necromancer      9.8   20.2   24.9   62.0   1.12     1
-assassin         8.6   18.6   15.6   60.8   0.94     0
+assassin         9.1   14.3   14.5   73.9   0.92     0
 cannoneer        8.7   19.1   23.5   69.0   1.09     0
 gladiator        9.5   21.3   17.9   61.4   1.04     0
 cleric           8.0   21.1   22.1   61.8   1.05     1
 spellslinger    10.1   16.6   19.5   71.3   1.05     0
 ```
 
-- Missing: the Gunslinger's floor 8 pack (that run was cut off by the clock).
+- Missing (-): the Assassin's packs on floors 5 and 8 in his own body (that run was cut off by the clock; in the stand-in's they were 3.7 and 4.8 s).
 - FLOOR 10'S BOSS IS NOT IN THE TABLE: no run of any hero, old or new, fought him to his end with this player. The three who shoot (Ranger, Cannoneer,
   Gunslinger) were still at it after 200 s, with 4 to 9 falls; for the others the player stopped striking him.
 - THE GUNSLINGER ON FLOOR 13 takes more than twice the middle (17.9 s to 7.8): quick throwers who keep off. The Ranger is slow there too (11.1).
