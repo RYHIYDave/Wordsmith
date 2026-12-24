@@ -11,7 +11,9 @@ const LISTS := "res://assets/monsters/physician_fight_lists.json"
 const KEYS := "res://assets/monsters/physician_fight_keys.json"
 const RULES := "res://scripts/act2/ph_fight.gd"
 ## The crown of his hat over the floor, game pixels, standing; in a list, that much more (or less).
-const TOP := 52.0
+const TOP := 57.0
+## He stands a tenth taller than he is painted (monster.gd `look`): the owner's phone is small.
+const BIG := 1.1
 const HIGH := {"rap": 14.0, "clubhit": 12.0, "clubidle": 8.0, "clubwalk": 8.0, "die": 10.0, "ratrun": -26.0, "ratidle": -26.0, "op": -4.0, "push": 2.0}
 static var _lists = null
 static var _keys = null
@@ -42,12 +44,38 @@ static func keys_of(list: String, side: int, i: int) -> Array:
 	if L == null or side >= L.size() or L[side] == null or i >= L[side].size() or L[side][i] == null:
 		return []
 	var q: Array = L[side][i]
-	return [Vector2(q[0], q[1]), Vector2(q[2], q[3]), Vector2(q[4], q[5])]
+	return [Vector2(q[0], q[1]) * BIG, Vector2(q[2], q[3]) * BIG, Vector2(q[4], q[5]) * BIG]
 
 
 ## The list of colours he is looked up in: what is in the glass `juice` ("", "red", "green", "blue").
 static func ink(juice: String) -> String:
 	return "res://assets/monsters/%s_ink%s.png" % [DRAWN, "" if juice == "" else "_" + juice]
+
+
+## HIS COLOURS LOOKED UP, AND THE LAMP ON HIM: one warm edge on his hat, his beak and his shoulders, on the side the lamp hangs (`way`, from him to it),
+## `lamp` strong; under `foot` less `high` (screen up from his floor point) none.
+const LIT := """
+uniform sampler2D ink : filter_nearest, repeat_disable;
+uniform vec2 way = vec2(0.7, -0.7);
+uniform float lamp = 0.0;
+uniform float foot = 0.0;
+uniform float high = 44.0;
+bool none(sampler2D t, vec2 at) { return texelFetch(ink, ivec2(int(texture(t, at).r * 255.0 + 0.5), 0), 0).a < 0.5; }
+void fragment() {
+	if (cut_off(world)) {
+		discard;
+	}
+	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0);
+	c.rgb = min(c.rgb * 1.16 + 0.015, vec3(1.0));
+	if (lamp > 0.0 && c.a > 0.5 && world.y < foot - high) {
+		vec2 d = way * TEXTURE_PIXEL_SIZE;
+		float k = none(TEXTURE, UV + d * 1.2) ? 0.95 : (none(TEXTURE, UV + d * 2.4) ? 0.85 : (none(TEXTURE, UV + d * 3.6) ? 0.45 : 0.0));
+		c.rgb = mix(c.rgb, k > 0.9 ? vec3(1.0, 0.72, 0.34) : vec3(1.0, 0.86, 0.55), k * lamp);
+	}
+	c *= tint;
+	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
+}
+"""
 
 
 static func hold(m) -> void:

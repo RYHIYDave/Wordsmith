@@ -52,10 +52,10 @@ static func lists_of(name := "") -> Variant:
 
 ## HIS PICTURES ARE ONE BYTE A DOT, each a place in a list of 256 colours: a quarter of the memory. This looks the colour up; and leaves out what
 ## raised ground stands before, as hide_clip.gd's own does (`pts`, `n`: HideClip.apply sets them on it).
-static func ink(list: String) -> ShaderMaterial:
+static func ink(list: String, own := All.PLAIN) -> ShaderMaterial:
 	if not _inks.has(list):
 		_inks[list] = load(list)
-	return All.ink(_inks[list])
+	return All.ink(_inks[list], own)
 
 
 ## The look-up put on what shows him (monster.gd), and taken off it when it shows another figure.
@@ -69,7 +69,7 @@ static func dress(sprite: CanvasItem, art, list := "") -> void:
 	var of := "" if art == null else (str(art.name) + (":" + str(sprite.get_meta("juice", "")) if new else ""))
 	var has: bool = sprite.material != null and sprite.material.has_meta("clips")
 	if mine and (not has or str(sprite.get_meta("ink_of", "")) != of):
-		sprite.material = ink(Fight.ink(str(sprite.get_meta("juice", ""))) if new else "res://assets/monsters/%s_ink.png" % art.name)
+		sprite.material = ink(Fight.ink(str(sprite.get_meta("juice", ""))), Fight.LIT) if new else ink("res://assets/monsters/%s_ink.png" % art.name)
 		sprite.set_meta("ink_of", of)
 	elif has and not mine:
 		sprite.material = null

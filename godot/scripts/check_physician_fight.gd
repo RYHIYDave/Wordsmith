@@ -337,6 +337,10 @@ func _play(_dt: float) -> void:
 				return
 		"bed":
 			var ph: String = a["ph"]
+			if ph in ["fetch", "back"]:
+				# (what is he about with that bed?)
+				h._turn(-off.normalized())
+				return
 			if ph == "aim" or ph == "run":
 				if _beds == 1:
 					# (he does not know it yet)
@@ -375,9 +379,9 @@ func _fight() -> void:
 	h.barrier = h.max_barrier
 	M.loot.potions = M.loot.POTIONS
 	h.unhurt = false
-	# (Power on two of his moves, and nothing that burns: a film shows the Physician, not the fire on him)
-	h.loadout.front[0] = ["power"]
-	h.loadout.front[1] = ["power"]
+	# (no word on his moves: fire on the Physician, or the black cracks Power leaves in the floor, would be taken for his own)
+	h.loadout.front[0] = []
+	h.loadout.front[1] = []
 	M.loot.derive()
 	# (the thumb's stick, untouched, would hold him still: this player's hands are the check's; the buttons stay on the glass)
 	if M._touch != null:

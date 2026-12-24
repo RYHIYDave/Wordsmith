@@ -579,7 +579,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	if str(m.get("row", "")) == "turnkey":
 		h2 = Turnkey.new()
 		h2.begun(self)
-	if CitySmall.CITY_SMALL_ANEW:
+	# (the Physician's patients painted anew with his new fight: physician_fight.gd)
+	if CitySmall.CITY_SMALL_ANEW or (kind == "patient" and preload("res://scripts/physician_fight.gd").on()):
 		CitySmall.dress(self)
 	if PalaceSmall.PALACE_SMALL_ANEW:
 		PalaceSmall.dress(self)

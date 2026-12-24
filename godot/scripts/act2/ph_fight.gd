@@ -31,16 +31,16 @@ const CLUB := {"hit": 0.75, "long": 1.35, "aim": 0.5, "at": 1.35, "r": 1.55}
 const LENS := {"up": 0.45, "look": 2.2, "long": 22.0 / 12.0 + 1.2, "half": 0.24, "reach": 15.0, "turn": 0.85, "find": 0.16, "double": 9.0, "wake": 7.0}
 const NEEDLE := {"from": 0.35, "to": 1.55, "in": 1.62, "long": 2.1, "near": 2.6, "far": 8.0}
 const MODE_FOR := {"red": 8.0, "green": 7.0, "blue": 3.0}
-const DART := {"crouch": 0.42, "past": 2.4, "r": 0.72, "rest": 0.34, "dmg": 0.48}
+const DART := {"crouch": 0.42, "past": 2.4, "r": 0.72, "rest": 0.34, "dmg": 0.42}
 const FLING := {"hit": 0.66, "long": 1.2, "n": 5}
-const BED := {"off": 1.44, "fetch": 1.5, "aim": 0.8, "run": 7.6, "far": 12.0, "half": 0.72, "carry": 1.6, "hold": 0.3, "op_from": 0.5, "op_hit": 1.4, "work": 1.6, "round": 0.6, "open": 2.5, "miss": 0.9}
+const BED := {"off": 1.44, "fetch": 0.9, "aim": 0.8, "run": 8.6, "far": 12.0, "half": 0.72, "carry": 1.6, "hold": 0.3, "op_from": 0.5, "op_hit": 1.4, "work": 1.6, "round": 0.6, "open": 2.5, "miss": 0.9}
 const LEECH := {"share": 0.04, "heals": 0.02, "most": 0.08}
 const GREAT := 14.0
 const FOE := Color("#ff8a3a")
 
 const ACTS := [
-	{"id": "physician:rap", "clip": "rap", "long": 1.6, "hit": 1.0, "dmg": 0.5, "cooldown": 0.0, "first": 0.0, "after": 0.22, "near": 0.0, "far": 2.5},
-	{"id": "physician:club", "clip": "clubhit", "long": 1.35, "hit": 0.75, "dmg": 0.88, "cooldown": 0.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 2.6, "forced": true},
+	{"id": "physician:rap", "clip": "rap", "long": 1.6, "hit": 1.0, "dmg": 0.44, "cooldown": 0.0, "first": 0.0, "after": 0.22, "near": 0.0, "far": 2.5},
+	{"id": "physician:club", "clip": "clubhit", "long": 1.35, "hit": 0.75, "dmg": 0.78, "cooldown": 0.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 2.6, "forced": true},
 	{"id": "physician:needle", "clip": "needle", "long": 2.1, "hit": 1.62, "dmg": 0.0, "cooldown": 14.0, "first": 7.0, "after": 0.05, "near": 0.0, "far": 14.0, "great": true},
 	{"id": "physician:lens", "clip": "lens", "long": 22.0 / 12.0 + 1.2, "hit": 0.45, "dmg": 0.0, "cooldown": 20.0, "first": 3.0, "after": 0.25, "near": 0.0, "far": 14.0, "great": true,
 		"loop": {"at": 0.5, "span": 1.0, "extra": 1.2}},
@@ -84,6 +84,7 @@ func spawned(m) -> void:
 	home = m.world
 	m.max_life = maxf(1.0, roundf(m.max_life * LIFE))
 	m.life = maxf(1.0, roundf(m.life * LIFE))
+	m.look = preload("res://scripts/physician_fight.gd").BIG
 	load("res://scripts/boss_cines/physician.gd").make_ready(m)
 
 
@@ -414,24 +415,46 @@ func _bed(m, dt: float, hero) -> void:
 	var b: Dictionary = hall.free_bed()
 	match ph:
 		"fetch":
-			# (he to it and it to him: the far wheels have a push of his foot in them)
-			var want: Vector2 = Vector2(b["at"]) - m.face * float(BED["off"])
-			var to: Vector2 = want - m.world
-			_as(m, "walk", act["t"] * 1.7)
-			if to.length() > 0.12 and pt < float(BED["fetch"]):
-				if to.length() > 0.8:
-					m.face = to.normalized()
-				slide(m, to.normalized() * minf(to.length(), 5.2 * dt))
+			# (he turns to it with his hand out, and it comes rolling to him over the boards)
+			var to: Vector2 = Vector2(b["at"]) - m.world
+			if to.length() > 0.3:
+				m.face = to.normalized()
+			_as(m, "idle", act["t"])
+			var want: Vector2 = m.world + m.face * float(BED["off"])
+			var now_: Vector2 = Vector2(b["at"]).move_toward(want, 11.0 * dt)
+			hall.push_bed(now_, m.face)
+			if now_.distance_to(want) > 0.05 and pt < float(BED["fetch"]):
+				if to.length() > 5.0:
+					slide(m, to.normalized() * 4.0 * dt)
 			else:
+				var spot = _run_up(m, hero)
+				if spot != null:
+					act["spot"] = spot
+					_phase("back")
+					Hall.snd(m, "wheels")
+					return
 				_phase("aim")
 				m.face = (hero.world - m.world).normalized() if hero.world.distance_to(m.world) > 0.05 else m.face
 				Hall.snd(m, "wheels")
+				m.call_line("Hold still. This won't hurt.", 2.0)
+		"back":
+			# (off down the ward with it, bent over its rail, for a run-up)
+			var there: Vector2 = Vector2(act["spot"]) - m.world
+			if there.length() > 0.25 and pt < 1.4:
+				var a1 := atan2(m.face.y, m.face.x)
+				m.face = Vector2.from_angle(a1 + clampf(wrapf(there.angle() - a1, -PI, PI), -14.0 * dt, 14.0 * dt))
+				slide(m, there.normalized() * minf(there.length(), 8.0 * dt), 0.3)
+				hall.push_bed(m.world + m.face * float(BED["off"]), m.face)
+				_as(m, "push", pt * 1.3)
+			else:
+				_unjam(m)
+				_phase("aim")
 				m.call_line("Hold still. This won't hurt.", 2.0)
 		"aim":
 			if pt < float(BED["aim"]) - 0.12:
 				var lead: Vector2 = hero.world + _hv * 0.28
 				var a := atan2(m.face.y, m.face.x)
-				a += clampf(wrapf(atan2(lead.y - m.world.y, lead.x - m.world.x) - a, -PI, PI), -4.0 * dt, 4.0 * dt)
+				a += clampf(wrapf(atan2(lead.y - m.world.y, lead.x - m.world.x) - a, -PI, PI), -6.5 * dt, 6.5 * dt)
 				m.face = Vector2.from_angle(a)
 			var rock := 0.09 * sin(pt * 22.0) * minf(1.0, pt * 3.0)
 			hall.push_bed(m.world + m.face * (float(BED["off"]) + rock), m.face)
@@ -453,6 +476,11 @@ func _bed(m, dt: float, hero) -> void:
 		"run":
 			var stp: float = float(BED["run"]) * minf(1.0, 0.45 + pt * 3.0) * dt
 			var was: Vector2 = m.world
+			# (it can be steered, a little)
+			var ah: Vector2 = hero.world - m.world
+			if ah.dot(m.face) > 1.6:
+				var a3 := atan2(m.face.y, m.face.x)
+				m.face = Vector2.from_angle(a3 + clampf(wrapf(ah.angle() - a3, -PI, PI), -0.75 * dt, 0.75 * dt))
 			slide(m, m.face * stp, 0.3)
 			act["run"] = float(act["run"]) + stp
 			var c: Vector2 = m.world + m.face * float(BED["off"])
@@ -527,6 +555,41 @@ func _bed(m, dt: float, hero) -> void:
 				act["t"] = 1.0e9
 
 
+## Out of whatever his bed has squeezed him against (his table): the nearest place he can walk from.
+func _unjam(m) -> void:
+	for d in [0.0, 0.25, 0.5, 0.75, 1.0, 1.4]:
+		for k in 12:
+			var p: Vector2 = m.world + Vector2.from_angle(k * TAU / 12.0) * d
+			if m.mgr.clear(p.x, p.y, minf(m.r, 0.42)):
+				m.world = p
+				return
+
+
+## Where he runs from with his bed: five to seven tiles from the hero, open all the way to them, near to where he stands; null: nowhere.
+func _run_up(m, hero) -> Variant:
+	var best = null
+	var most := -INF
+	for far in [7.2, 6.4, 5.6, 4.8]:
+		for k in 20:
+			var p: Vector2 = hero.world + Vector2.from_angle(k * TAU / 20.0) * far
+			var good: float = far - 0.6 * p.distance_to(m.world) - 1.2 * maxf(0.0, p.distance_to(hall.home) - 3.6)
+			if good <= most or not m.mgr.clear(p.x, p.y, 0.35):
+				continue
+			if _open_way(m, m.world, p) and _open_way(m, p, hero.world):
+				most = good
+				best = p
+	return best
+
+
+func _open_way(m, a: Vector2, b: Vector2) -> bool:
+	var n := int(a.distance_to(b) / 0.4)
+	for i in range(1, n + 1):
+		var q := a.lerp(b, float(i) / n)
+		if not m.mgr.clear(q.x, q.y, 0.3):
+			return false
+	return true
+
+
 ## Whether the bed, pushed from `at` the way he looks, has its first tiles free.
 func _bed_way(m, at: Vector2) -> bool:
 	for k in [0.9, 1.4, 1.9, 2.4]:
@@ -594,6 +657,7 @@ func end(m, a: Dictionary, _hero) -> void:
 			m._cd = 0.1
 		"physician:bed":
 			hall.rest_bed()
+			_unjam(m)
 	if a.get("great", false):
 		_since = 0.0
 		# (no great move of his twice within 14 s)
