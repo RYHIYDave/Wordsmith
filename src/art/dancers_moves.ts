@@ -41,19 +41,21 @@ const whirl = (w: Dancer): C => clip(16, 16, 1, (f) => {
 
 // ------------------------------------------------------------------------------------------------ THE WALTZ
 /** In hold: his right hand on her back, hers on his shoulder, the other two joined high out to the side; `turn`: the way he faces; she faces him. */
-const APART = 14.2;
+const APART = 23;
 const held = (w: Dancer, turn: number, bob: number): P => {
   const R = drest(w), lady = isLady(w), s = DBUILD[w].size;
   const [x, y] = rot([(lady ? 1 : -1) * APART / 2, 0], turn);
   const out: V3 = [APART / 2 / s, lady ? -20 : 20, 49];
   return { ...R, turn: turn + (lady ? 180 : 0), at: [x, y, 0], hips: [0, 0, 0], chest: lady ? [-12, -4, 0] : [-4, 4, 0], head: lady ? [-6, 0, 26] : [8, 0, 24], hip: [0, 0, -0.6 + 1.2 * bob], footR: [-1.4 - 2 * bob, -3.2, 2.6 + bob], footL: [1.4 + 2 * bob, 3.2, 2.6 + bob], toeR: 16, toeL: 16,
-    handL: lady ? [11, 8, 45] : out, handR: lady ? out : [12, -7, 38], openR: 0.3, openL: 0.3, elbowR: [-0.2, -1, 0], elbowL: [-0.2, 1, 0], flare: lady ? 0.2 : 0.26, whip: -9 };
+    handL: lady ? [17, 7, 46] : out, handR: lady ? out : [18, -7, 39], openR: 0.3, openL: 0.3, elbowR: [-0.2, -1, 0], elbowL: [-0.2, 1, 0], flare: lady ? 0.2 : 0.26, whip: -9 };
 };
 const waltz = (w: Dancer): C => clip(16, 16, 1, (f) => held(w, 80 + (f / 16) * 360, 0.5 + 0.5 * Math.cos((f / 16) * TAU * 4)), { loop: true }) as unknown as C;
 /** THE CHIME, 58 frames: stopped dead in hold; the mask snaps round to you by 8, the eyes wide; held to 39; the arms sink and they stand, ready. */
 const chime = (w: Dancer): C => {
   const R = drest(w), lady = isLady(w);
-  const H = { ...held(w, 80, 0.5), at: [0, 0, 0] as V3 };
+  // (the game puts each at 7.1 lengths from the pair's middle as the hold breaks; they stood a little further out: from there, and in to their place)
+  const [ox, oy] = rot([(lady ? 1 : -1) * (APART / 2 - 7.1), 0], 80);
+  const H = { ...held(w, 80, 0.5), at: [ox, oy, 0] as V3 };
   const turned = mod(H.turn + 180, 360) - 180;
   const S: P = { ...H, turn: turned };
   const look = Math.max(-96, Math.min(96, -turned));
@@ -106,7 +108,7 @@ const flung = (w: Dancer): C => {
     [33, { hip: [-9, 0, 5], hips: [-44, 0, 0], chest: [-16, 0, 0], head: [26, 0, 0], footR: [12, -3, 14], footL: [16, 3, 17], flare: 0.66, trail: [-9, 7, 0], whip: -18 }],
     [34, {}], [36, { ...TOP }, linear], [70, { ...TOP }], [76, { ...R, turn: 0, flare: 0.3, whip: 24, handR: [6, -21, 48], handL: [6, 21, 50] }], [87, { ...R }],
   ]);
-  return clip(88, 30, 2, (f) => {
+  return clip(88, 30, 3, (f) => {
     const p = k(f), t = f / 30;
     if (t <= REL + 0.001) { const a = pairTurn(t); const q = rot([R_U, 0], a); const m = sm(0.22, 0.34, t); return { ...p, turn: a + 180 * sm(0, 0.3, t), at: [q[0] * m / 1, (q[1] + R_U) * m, 0] as V3 }; }
     const u = Math.min(SPIN_T, t - REL);

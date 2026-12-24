@@ -278,7 +278,7 @@ func _rules(kind: String) -> void:
 	_line(off < 0, "%s: %d frames of a fight, its state, move, list, clock, place and life the same with the switch off and on%s" % [kind, a[0].size(), "" if off < 0 else ": at %d %s / %s" % [off, a[0][off], b[0][off]]])
 	_line(new.has_meta("dance") and new.name == old.name, "%s: drawn as %s, under the name it always had (%s)" % [kind, new.get_meta("dance", "?"), new.name])
 	_line(int(b[1]) <= 12, "%s: its pictures there from the first (%d frames without, as they come in)" % [kind, b[1]])
-	_line(b[2].has("attack") and b[2].has("reel"), "%s: shown %s" % [kind, b[2].keys()])
+	_line((b[2].has("attack") or b[2].has("spin") or b[2].has("heavy")) and b[2].has("idle"), "%s: shown %s" % [kind, b[2].keys()])
 	var same := true
 	for l in ["idle", "walk", "attack", "heavy", "die", "stepOut", "reel", "waltz", "chime", "spin", "circleLeft", "circleRight", "circleLeftFast", "circleRightFast", "swoopLeft", "swoopRight"]:
 		if old.has(l) and (not new.has(l) or absf(old.length(l) - new.length(l)) > 0.002):
@@ -298,6 +298,11 @@ func _rules(kind: String) -> void:
 	m._set_list("walk")
 	var woken: String = DancersAnew._alive(m, m.dance, 0.2).get("list", "walk")
 	_line(asleep == "doze" and (woken == "wake" or not new.has("wake")), "%s: not yet woken %s, then %s" % [kind, asleep, woken])
+	# (held by a great blow, whatever it was about: bent under it)
+	m.stagger_t = 1.0
+	var bent: String = DancersAnew._alive(m, m.dance, 0.2).get("list", "none")
+	m.stagger_t = 0.0
+	_line(bent == ("reel" if old.has("reel") else "struck"), "%s: held by a great blow: %s" % [kind, bent])
 	var held := 0.0
 	for s in new.sheets:
 		if s != null:

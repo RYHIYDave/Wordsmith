@@ -79,9 +79,9 @@ const DREST: Record<Dancer, DancePose> = (() => {
   return {
     // (each stands as one stands who has just been bowed to)
     hare: { ...base, hip: [0, 0, 0], hips: [0, 0, 0], chest: [-4, 0, -8], head: [2, 0, 4], footR: [-2, -3.4, 2.2], footL: [3, 3.4, 2.2], handR: [9, -21, 34], handL: [10, 21, 36], openR: 0.7, openL: 0.7 },
-    heron: { ...base, hip: [-0.6, 0, -0.4], hips: [0, 0, -14], chest: [-5, 0, -8], head: [6, 0, 16], footR: [-5, -3, 2.2], footL: [7, 3, 2.2], handR: [13, -17, 40], handL: [-7, 9, 31], openR: 0.8, openL: 0.2, elbowL: [-0.5, 1, 0.2] },
+    heron: { ...base, hip: [-0.6, 0, -0.4], hips: [0, 0, -14], chest: [-5, 0, -8], head: [6, 0, 16], footR: [-5, -3, 2.2], footL: [7, 3, 2.2], handR: [11, -7, 46], handL: [-7, 9, 31], openR: 0.3, elbowR: [-0.4, -1, -0.4], openL: 0.2, elbowL: [-0.5, 1, 0.2] },
     moon: { ...base, hip: [0, 0, 0], hips: [-2, 0, 0], chest: [-6, 0, 6], head: [4, 0, -4], footR: [-1, -3, 2.2], footL: [2, 3, 2.2], handR: [13, -11, 37], handL: [6, 19, 43], openR: 0.6, openL: 0.8 },
-    bull: { ...base, hip: [0, 0, -1], hips: [0, 0, 8], chest: [-2, 0, 6], head: [8, 0, -10], footR: [-4, -6.6, 2.2], footL: [5, 6.4, 2.2], handR: [4, -17, 30], handL: [15, 15, 38], openR: 0, openL: 0.8, elbowR: [-0.6, -1, 0.2] },
+    bull: { ...base, hip: [0, 0, -1], hips: [0, 0, 8], chest: [-2, 0, 6], head: [8, 0, -10], footR: [-4, -6.6, 2.2], footL: [5, 6.4, 2.2], handR: [13, -8, 43], handL: [10, 23, 53], openR: 0, openL: 0.8, elbowR: [-0.4, -1, -0.3] },
   };
 })();
 for (const w of DANCERS) enlist(w, dframe(w), DREST[w]);
@@ -276,8 +276,10 @@ export function paintDancer(who: Dancer, yaw0: number, Q: DancePose, C0: Canvas 
     }
   };
   if (who === 'hare') {
-    Mk.El(porc, 'mask', [1.6, 0, 53.4], [4.0, 4.4, 4.9], 0.8); Mk.El(porc, 'mask', [4.4, 0, 50.6], [3.2, 2.7, 2.5], 1.2);
-    Mk.El(inner, 'nose', [7.4, 0, 51.4], [0.8, 1.1, 0.8], 0);
+    Mk.El(porc, 'mask', [1.6, 0, 53.4], [4.0, 4.4, 4.9], 0.8); Mk.El(porc, 'mask', [4.8, 0, 50.8], [4.2, 3.0, 2.8], 1.8);
+    // (round cheeks, a small painted nose at the very tip: a hare's, no skull's)
+    for (const s of [1, -1]) Mk.El(porc, 'mask', [4.4, s * 2.2, 49.8], [2.6, 1.9, 2.0], 1.2);
+    Mk.El(trim, 'nose', [8.9, 0, 51.6], [0.6, 1.0, 0.6], 0);
     leaf('earL', [[-0.4, 2.0, 56.6], [-1.6, 2.9, 62], [-2.6, 4.0, 69], [-3.2, 4.8, 75.6]], [1.5, 2.6, 2.4, 0.3], true);
     leaf('earR', [[-0.4, -2.0, 56.6], [-1.4, -3.4, 62.4], [-1.6, -5.0, 67.6]], [1.5, 2.6, 2.2], true);
     leaf('earRb', [[-1.4, -5.0, 67.6], [-0.4, -8.6, 67.8], [1.2, -12, 63.8]], [2.1, 2.2, 0.4], false);
@@ -302,6 +304,9 @@ export function paintDancer(who: Dancer, yaw0: number, Q: DancePose, C0: Canvas 
     }
   } else {
     Mk.El(porc, 'mask', [1.4, 0, 54], [4.2, 4.9, 4.9], 0.8); Mk.El(porc, 'mask', [5.4, 0, 49.8], [3.9, 3.7, 3.0], 1.6);
+    // (a painted forelock between the horns, a ring of the ribbon's colour round the muzzle)
+    for (const [y, u] of [[0, 57.6], [1.9, 58.2], [-1.9, 58.2]] as const) Mk.El(trim, 'lock', [3.6, y, u], [2.0, 1.5, 1.9], 0.6);
+    Mk.El(trim, 'halter', [4.4, 0, 50.6], [1.0, 4.1, 3.5], 0);
     for (const s of [1, -1]) {
       Mk.El(inner, 'nostril' + s, [9.0, s * 1.6, 50.4], [0.6, 0.7, 0.6], 0);
       Mk.Rod(bone, 'horn' + s, [[0.4, s * 3.6, 57], [0.8, s * 8.4, 58.4], [2, s * 12.4, 61.6], [2.6, s * 13.6, 66.2], [2, s * 12.4, 70]], [2.4, 2.2, 1.7, 1.0, 0.25], 0.5);

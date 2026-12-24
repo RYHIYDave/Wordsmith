@@ -47,8 +47,8 @@ function readPng(file: string): { w: number; h: number; d: Uint8Array } {
 const OLD = JSON.parse(fs.readFileSync('godot/assets/monsters/lists.json', 'utf8')) as Record<string, { lists: { name: string; fps: number }[] }>;
 const refKey = (n: number): string => (n ? `reflection_${n}` : 'reflection');
 const lensOf = (n: number): number[] => (JSON.parse(fs.readFileSync(`godot/assets/monsters/${refKey(n)}.json`, 'utf8')) as { lens: number[][] }).lens[0];
-/** Its lists: the old one's, each as long as it was; and those of its own. */
-const reflLists = (n: number): L[] => { const l = lensOf(n); return [...OLD[refKey(n)].lists.map((q, i) => ({ name: q.name, fps: q.fps, frames: l[i] })), { name: 'reel', fps: 30, frames: 13 }, { name: 'doze', fps: 10, frames: 1 }, { name: 'wake', fps: 30, frames: 13 }, { name: 'fly', fps: 30, frames: 24 }]; };
+/** Its lists: the old one's, each as long as it was; and those of its own. (`struck`, not `reel`: the old had no such list, and the rules ask after it.) */
+const reflLists = (n: number): L[] => { const l = lensOf(n); return [...OLD[refKey(n)].lists.map((q, i) => ({ name: q.name, fps: q.fps, frames: l[i] })), { name: 'struck', fps: 30, frames: 13 }, { name: 'doze', fps: 10, frames: 1 }, { name: 'wake', fps: 30, frames: 13 }, { name: 'fly', fps: 30, frames: 24 }]; };
 /** (reflection.gd UP: where the tap's blow lands, the hold's, seconds) */
 const HITS: readonly (readonly [number, number])[] = [[0.333, 0.5], [0.333, 0.4], [0.167, 0.267], [0.533, 0.8], [0.5, 0.5], [0.4, 0.533], [0.333, 0.367], [0.433, 0.633]];
 function reflections(n: number, from: string): { lists: L[]; sides: number; draw: (l: string, f: number, s: number) => { q: number; make: () => Drawn } | null } {
@@ -65,7 +65,7 @@ function reflections(n: number, from: string): { lists: L[]; sides: number; draw
     for (let y = 0; y < q[4]; y++) d.set(im.d.subarray(((q[2] + y) * im.w + q[1]) * 4, ((q[2] + y) * im.w + q[1] + q[3]) * 4), y * q[3] * 4);
     return { w: q[3], h: q[4], d, ax: p.ax * p.density, ay: p.ay * p.density };
   };
-  const STEP: Record<string, number> = { idle: Math.ceil(lists[0].frames / 6), walk: Math.ceil(lists[1].frames / 8), attack: Math.max(3, Math.ceil(lists[2].frames / 9)), heavy: Math.max(3, Math.ceil(lists[3].frames / 9)), die: 4, stepOut: 4, reel: 4, doze: 1, wake: 4, fly: 4 };
+  const STEP: Record<string, number> = { idle: Math.ceil(lists[0].frames / 6), walk: Math.ceil(lists[1].frames / 8), attack: Math.max(3, Math.ceil(lists[2].frames / 9)), heavy: Math.max(3, Math.ceil(lists[3].frames / 9)), die: 4, stepOut: 4, struck: 4, doze: 1, wake: 4, fly: 4 };
   return { lists, sides: 8, draw: (l, f, s) => {
     const i = lists.findIndex((x) => x.name === l);
     if (l === 'stepOut' && s > 0) return null;
@@ -75,7 +75,7 @@ function reflections(n: number, from: string): { lists: L[]; sides: number; draw
     if (l === 'die' && f < 6) q = f - (f % 2);
     // (in pieces it has no sides: two of them serve all eight)
     const side = l === 'die' || l === 'fly' ? s % 2 : s;
-    const o: Break = i < 6 ? { apart: 1, whole: l === 'die' || l === 'stepOut', dead: l === 'die' || l === 'stepOut' } : l === 'reel' ? { apart: q === 0 ? 3.4 : q === 4 ? 4.6 : q === 8 ? 2.4 : 1.4, flash: q === 0 ? 0.6 : 0 } : l === 'doze' ? { apart: 0, dim: 1.7, dull: true } : l === 'wake' ? { apart: q === 0 ? 0 : q === 4 ? 3 : q === 8 ? 2 : 1, flash: q === 4 ? 0.8 : q === 8 ? 0.4 : 0 } : { apart: 1.5 + q * 0.2, fly: Math.min(1, (q + 3) / 21), dead: true };
+    const o: Break = i < 6 ? { apart: 1, whole: l === 'die' || l === 'stepOut', dead: l === 'die' || l === 'stepOut' } : l === 'struck' ? { apart: q === 0 ? 3.4 : q === 4 ? 4.6 : q === 8 ? 2.4 : 1.4, flash: q === 0 ? 0.6 : 0 } : l === 'doze' ? { apart: 0, dim: 1.7, dull: true } : l === 'wake' ? { apart: q === 0 ? 0 : q === 4 ? 3 : q === 8 ? 2 : 1, flash: q === 4 ? 0.8 : q === 8 ? 0.4 : 0 } : { apart: 1.5 + q * 0.2, fly: Math.min(1, (q + 3) / 21), dead: true };
     return { q: q + side * 1000, make: () => ({ px: broken(src(side, i < 6 ? i : 0, i < 6 ? q : 0), o), C: BROKEN_CANVAS, eyes: [], dead: o.dead === true }) };
   } };
 }

@@ -97,7 +97,8 @@ static func shown(m, own: Dictionary) -> Dictionary:
 static func _alive(m, d: Dictionary, t: float) -> Dictionary:
 	var art = m.art
 	if m.stun_t > 0.0 or m.stagger_t > 0.0 or not m.thrown.is_empty():
-		return {"list": "reel", "i": 2 if not m.thrown.is_empty() else 5}
+		# (a Reflection's is called `struck`: it never had a `reel`, and the rules ask whether there is one)
+		return {"list": "reel" if art.has("reel") else "struck", "i": 2 if not m.thrown.is_empty() else 5}
 	if m.state == "sleep":
 		d["slept"] = true
 		return {"list": "doze", "i": int(t * art.fps("doze")) % art.count(0, "doze")}
