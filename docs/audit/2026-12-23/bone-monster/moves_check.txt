@@ -1,0 +1,18 @@
+AMMOVES ok   it is the giant (AMALGAM_GIANT true)
+AMMOVES ok   with the switch off every number is today's
+AMMOVES its pictures in hand after 11 frames
+AMMOVES FILM FROM 141
+AMMOVES ok   the fan lands on one who stands
+AMMOVES ok   the fan is stepped back out of
+AMMOVES ok   the floor arms land on one who stands
+AMMOVES ok   the floor arms are stepped out of, the way away from it
+AMMOVES ok   devour lands on one who stands
+AMMOVES ok   devour is stepped out of, to the side
+AMMOVES ok   once round it, close: it goes thin wherever it stands over him (0 frames not)
+AMMOVES ok   the hero's own blows reach it from 2.5 tiles
+AMMOVES ok   burning, the colour over it is its own shape
+AMMOVES ok   a copy of its picture has its colours, and nothing round it
+AMMOVES ok   its hands at their highest 48 dots down the screen (its name and its life take 40)
+AMMOVES ok   its pictures hold 110.0 MB
+AMMOVES FILM TO 2190
+AMMOVES: 14 ok, 0 bad
