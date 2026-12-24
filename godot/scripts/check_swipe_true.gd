@@ -55,6 +55,8 @@ func run(main, hero, to: String) -> void:
 			await load("res://scripts/film_what_is_left.gd").new().run(self)
 		"every":
 			await load("res://scripts/film_every_hero.gd").new().run(self)
+		"owner":
+			await load("res://scripts/film_every_hero.gd").new().owner(self)
 		"inarow":
 			await preload("res://scripts/film_swipe_true.gd").new().in_a_row(self)
 		"firefight":
