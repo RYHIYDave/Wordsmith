@@ -19,6 +19,8 @@ const TAR: Array[Color] = [Color("#09060d"), Color("#261720"), Color("#6b4742"),
 static var _j := {}
 static var _tex: Texture2D
 static var _inks: ShaderMaterial
+## (for those who lie between the hero and one's eye: about him every other dot is left out, so he is never lost behind the heap)
+static var _sheer: ShaderMaterial
 static var _dark: GradientTexture2D
 static var _glow: GradientTexture2D
 
@@ -46,6 +48,7 @@ class Rat:
 	var t: Node2D
 	var line := PackedVector2Array()
 	var tar := false
+	var roped := false
 	var lift := 0.0
 
 
@@ -98,10 +101,11 @@ static func load_all() -> void:
 			img.set_pixel(i, r, Color("#" + str(_j["inks"][r][i])))
 	var sh := Shader.new()
 	# (which coat: told by how much is seen of it, 1, 0.96, 0.92, 0.88; every dot of it is whole)
-	sh.code = "shader_type canvas_item;\nuniform sampler2D inks : filter_nearest;\nvarying vec4 tint;\nvoid vertex() { tint = COLOR; }\nvoid fragment() {\n\tint i = int(textureLod(TEXTURE, UV, 0.0).r * 255.0 + 0.5);\n\tif (i == 0) discard;\n\tint coat = clamp(int((1.0 - tint.a) * 25.0 + 0.5), 0, 3);\n\tvec3 c = texelFetch(inks, ivec2(i, coat), 0).rgb;\n\tif (i >= 1 + 9 * 7 && i <= 9 * 7 + 7) { COLOR = vec4(c, 1.0); } else { COLOR = vec4(c * tint.rgb, 1.0); }\n}\n"
+	sh.code = "shader_type canvas_item;\nuniform sampler2D inks : filter_nearest;\nuniform vec2 him = vec2(1e7);\nvarying vec4 tint;\nvarying vec2 place;\nvoid vertex() { tint = COLOR; place = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }\nvoid fragment() {\n\tvec2 o = (place - him) / vec2(30.0, 40.0);\n\tif (dot(o, o) < 1.0) {\n\t\tvec2 g = mod(floor(place / 2.0), 2.0);\n\t\tif (g.x == g.y || (dot(o, o) < 0.55 && g.x < 0.5)) discard;\n\t}\n\tint i = int(textureLod(TEXTURE, UV, 0.0).r * 255.0 + 0.5);\n\tif (i == 0) discard;\n\tint coat = clamp(int((1.0 - tint.a) * 25.0 + 0.5), 0, 3);\n\tvec3 c = texelFetch(inks, ivec2(i, coat), 0).rgb;\n\tif (i >= 1 + 9 * 7 && i <= 9 * 7 + 7) { COLOR = vec4(c, 1.0); } else { COLOR = vec4(c * tint.rgb, 1.0); }\n}\n"
 	_inks = ShaderMaterial.new()
 	_inks.shader = sh
 	_inks.set_shader_parameter("inks", ImageTexture.create_from_image(img))
+	_sheer = _inks.duplicate()
 	_dark = _round([0.0, 0.55, 1.0], [Color(0.03, 0.02, 0.07, 0.74), Color(0.03, 0.02, 0.07, 0.55), Color(0.03, 0.02, 0.07, 0.0)])
 	_glow = _round([0.0, 0.3, 0.62, 1.0], [Color(1.0, 0.66, 0.24, 0.34), Color(1.0, 0.56, 0.16, 0.2), Color(0.9, 0.4, 0.1, 0.07), Color(0.8, 0.3, 0.1, 0.0)])
 
@@ -255,7 +259,7 @@ func pile_seats() -> Array:
 const PROF := [Vector2(-3.0, 0.22), Vector2(-2.35, 0.9), Vector2(-1.45, 1.75), Vector2(-0.1, 2.28), Vector2(1.35, 1.95), Vector2(2.4, 1.05), Vector2(3.05, 0.25)]
 const LANES := [[-2.2, 0.5], [-1.6, 0.8], [-0.85, 1.0], [0.95, 0.98], [1.65, 0.74], [2.25, 0.46]]
 const ROUND := 14.6
-const OVER := 0.58
+const OVER := 0.77
 
 
 static func _prof(u: float) -> Vector2:
@@ -271,19 +275,19 @@ func _walk_seat(k: int, n: int) -> Dictionary:
 	var per := ceili(n / 6.0)
 	var hi: float = lane[1]
 	var wd := 0.55 + 0.45 * hi
-	var y: float = (float(lane[0]) + (h(k, 11) - 0.5) * 0.62) * lerpf(0.75, 1.0, g)
+	var y: float = (float(lane[0]) + (h(k, 11) - 0.5) * 0.9) * lerpf(0.75, 1.0, g)
 	var u := fposmod((k / 6 + (k % 2) * 0.5 + (h(k, 12) - 0.5) * 0.62) / per + gone_by / (ROUND * g), 1.0)
 	if u > OVER:
 		var q := (u - OVER) / (1.0 - OVER)
 		return {"p": Vector3(lerpf(2.7, -2.7, q) * wd * g, y * 0.7, 0.24), "f": Vector3(1, 0, 0), "u": Vector3(0, 0, 1), "d": 0.42, "a": 0.0, "out": false}
 	var v := u / OVER
-	var up1 := (h(k, 13) - 0.35) * 0.3
+	var up1 := (h(k, 13) - 0.35) * 0.45
 	var at_ := func(w: float) -> Vector3:
 		var q := _prof(w)
 		return Vector3(q.x * wd * g, y, 0.2 + ((q.y - 0.2) * hi + 0.12 + up1) * g)
 	var a: Vector3 = at_.call(v + 0.09)
 	var b: Vector3 = at_.call(v - 0.09)
-	var f := (a - b + Vector3(0, (h(k, 14) - 0.5) * 0.9, 0.12)).normalized()
+	var f := (a - b + Vector3(0, (h(k, 14) - 0.5) * 1.9, 0.12)).normalized()
 	return {"p": at_.call(v), "f": f, "u": Vector3(-f.z, signf(y) * absf(y) * 0.3, maxf(0.25, Vector2(f.x, f.y).length())).normalized(), "d": 1.0, "a": 0.0 if v > 0.5 else PI, "out": true}
 
 
@@ -468,6 +472,8 @@ func step(dt: float) -> void:
 	var hp := Vector2(at.x + cos(yaw) * 6.0, at.y + sin(yaw) * 6.0)
 	if hero != null and is_instance_valid(hero):
 		hp = hero.world
+	if hero != null and is_instance_valid(hero):
+		_sheer.set_shader_parameter("him", hero.global_position - Vector2(0, 30))
 	_knot_goes(dt)
 	for r in rats:
 		_goes(r, n, dt, hp)
@@ -516,8 +522,14 @@ func _goes(r: Rat, n: int, dt: float, hp: Vector2) -> void:
 		if thin > 0.0 and q["out"]:
 			var w := clampf(1.0 - absf(angle_difference(thin_a - yaw, q["a"])) / 0.75, 0.0, 1.0)
 			to -= Vector3(u.x, u.y, 0.0) * 0.75 * w * thin
+	to = _on_floor(to)
 	var was := r.pos
 	var k: float = q.get("k", quick())
+	var most: float = q.get("most", 11.0 if rush <= 0.0 else 30.0)
+	if form == "tower" and not own and float(P.get("lean", 0.0)) > 0.17:
+		# (they fall as one: nobody is left behind in the air)
+		k = 70.0
+		most = 70.0
 	var d := to - r.pos
 	var far := d.length()
 	if q.has("hard"):
@@ -525,12 +537,11 @@ func _goes(r: Rat, n: int, dt: float, hp: Vector2) -> void:
 	else:
 		r.pos += d * (1.0 - exp(-dt * k))
 		var v := (r.pos - was).length() / maxf(dt, 0.0001)
-		var most: float = q.get("most", 11.0 if rush <= 0.0 else 30.0)
 		if v > most:
 			r.pos = was + (r.pos - was) * (most / v)
 	var moved := r.pos - was
 	var pose: String = q.get("pose", "c")
-	if not q.has("hard") and far > 0.55 and moved.length() > 0.0001:
+	if not own and k < 60.0 and far > 0.55 and moved.length() > 0.0001:
 		# (on its way to its seat: it runs there, over whoever lies between)
 		var w := moved.normalized()
 		f = Vector3(w.x, w.y, clampf(w.z, -0.75, 0.75)).normalized()
@@ -544,6 +555,7 @@ func _goes(r: Rat, n: int, dt: float, hp: Vector2) -> void:
 	r.pose = pose
 	r.dark = lerpf(r.dark, float(q.get("d", 1.0)), 1.0 - exp(-dt * 7.0))
 	r.tied = q.get("tied", not own and form in ["pile", "walk", "star"] and knot_on > 0.5)
+	r.roped = q.has("roped")
 	r.taut = 1.0 if form == "star" and not own else 0.0
 	# (one after another they look at him)
 	r.look -= dt
@@ -588,12 +600,43 @@ func px(p: Vector3) -> Vector2:
 	return Iso.to_screen(p.x, p.y) - Vector2(0, p.z * UP + lift(p.x, p.y))
 
 
+## (none of him goes through a wall, nor out over a floor's edge: held in where the floor ends, up against it)
+func _on_floor(p: Vector3) -> Vector3:
+	if m == null or m.mgr == null or m.mgr.map == null:
+		return p
+	var map = m.mgr.map
+	if _free_at(map, p.x, p.y):
+		return p
+	var c := Vector2(at.x, at.y) if form != "ring" else (P["c"] as Vector2)
+	var q := Vector2(p.x, p.y)
+	for i in range(1, 12):
+		var w := q.lerp(c, i / 12.0)
+		if _free_at(map, w.x, w.y):
+			return Vector3(w.x, w.y, p.z)
+	return Vector3(c.x, c.y, p.z)
+
+
+static func _free_at(map, x: float, y: float) -> bool:
+	for o in [-0.25, 0.25]:
+		var tx := floori(x + o)
+		var ty := floori(y + o)
+		if map.tile(tx, ty) != map.FLOOR or map.shut[ty * map.w + tx] != 0:
+			return false
+	return true
+
+
 ## (who is before whom: a thing that lies higher lies nearer the eye by so much)
-func _set(s: Node2D, p: Vector3, near := 0.0) -> Vector2:
+func _place(s: Node2D, p: Vector3, near := 0.0) -> Vector2:
 	var g := Iso.to_screen(p.x, p.y)
 	var key := p.z * 13.06 + near
 	s.position = Vector2(g.x, g.y + key)
 	return Vector2(0, -key - p.z * UP - lift(p.x, p.y))
+
+
+func _over_him(n: Node2D) -> ShaderMaterial:
+	if hero == null or not is_instance_valid(hero):
+		return _inks
+	return _sheer if n.position.y > hero.position.y and absf(n.position.x - hero.position.x) < 110.0 and n.position.y < hero.position.y + 190.0 else _inks
 
 
 func _cut(s: Sprite2D, name: String, off: Vector2) -> void:
@@ -603,13 +646,14 @@ func _cut(s: Sprite2D, name: String, off: Vector2) -> void:
 
 
 func _paint(r: Rat) -> void:
-	var off := _set(r.n, r.pos)
+	var off := _place(r.n, r.pos)
 	_cut(r.s, _name(r), off)
+	r.s.material = _over_him(r.n)
 	# (the lee of the heap lies in his shade; those underneath in the dark)
 	var k := r.dark
 	if r.pose == "c" and form in ["pile", "walk"]:
 		var o := Vector2(r.pos.x - at.x, r.pos.y - at.y)
-		k *= lerpf(1.0, 0.72, clampf((o.x - o.y) * 0.707 / 2.6, 0.0, 1.0)) * lerpf(0.86, 1.04, clampf(r.pos.z / 2.0, 0.0, 1.0))
+		k *= lerpf(1.0, 0.84, clampf((o.x - o.y) * 0.707 / 2.6, 0.0, 1.0)) * lerpf(0.86, 1.04, clampf(r.pos.z / 2.0, 0.0, 1.0))
 	r.s.self_modulate = Color(k, k, lerpf(minf(1.0, k * 1.08), k, k), [1.0, 0.96, 0.92, 0.88][r.coat])
 	if _lit.has(r.i):
 		var w: float = 1.0 + 1.3 * float(_lit[r.i])
@@ -619,7 +663,7 @@ func _paint(r: Rat) -> void:
 	if r.pose != "b":
 		var rump := r.pos - r.f * 0.4 * L + r.up * 0.03
 		var a := px(rump) - r.n.position
-		if r.role != null and r.has_meta("rope") and r.pose in ["f", "r"] and r.rt < 1.6:
+		if r.roped and r.has_meta("rope"):
 			# (tied to the next one's tail)
 			var q: Array = r.get_meta("rope")
 			var b := px(q[1]) - r.n.position
@@ -679,8 +723,9 @@ func _knot_goes(dt: float) -> void:
 	var p := knot_at
 	if knot_kick > 0.0:
 		p += Vector3(0, 0, 0.08 * sin(clock * 60.0) * knot_kick)
-	var off := _set(knot, p, 6.0)
+	var off := _place(knot, p, 6.0)
 	knot.scale = Vector2(k, k)
+	knot.material = _over_him(knot)
 	var q: Array = _j["at"]["n%d" % sixteenth(Vector3(cos(yaw), sin(yaw), 0) if form != "star" else Vector3(0.8, 0.6, 0))]
 	knot.region_rect = Rect2(q[0], q[1], q[2], q[3])
 	knot.offset = (off / k - Vector2(q[4], q[5])).round()
@@ -708,6 +753,10 @@ func _king_goes(dt: float, hp: Vector2) -> void:
 			f = q["f"]
 			do = q.get("do", "run")
 			hard = q.has("hard")
+	elif form == "star":
+		# (his face to be seen: aghast)
+		f = Vector3(0.62, 0.78, 0) if f.x > f.y else Vector3(0.78, 0.62, 0)
+		do = "shout"
 	elif form == "wheel":
 		to = _to_world(Vector3(0, 0, float(WHEEL_R[size]) * 2.0 + 0.1))
 		f = Vector3(cos(yaw), sin(yaw), 0)
@@ -730,8 +779,9 @@ func _king_goes(dt: float, hp: Vector2) -> void:
 	r.run = fposmod(r.run + (Vector2(moved.x, moved.y).length() / 1.4 if form != "wheel" or r.role != null else dt * 3.0), 1.0)
 	var y := sixteenth(r.f)
 	var name: String = {"sit": "ks%d", "shout": "kh%d", "look": "kl%d", "back": "kb%d"}.get(do, "") % y if do in ["sit", "shout", "look", "back"] else ("%s%d.%d" % ["kc" if do == "bare" else "kr", y, int(r.run * 6.0) % 6])
-	var off := _set(r.n, r.pos, 9.0)
+	var off := _place(r.n, r.pos, 9.0)
 	_cut(r.s, name, off)
+	r.s.material = _over_him(r.n)
 	r.s.self_modulate = Color(1, 1, 1, 0.88)
 	r.line = PackedVector2Array()
 	r.t.queue_redraw()
@@ -778,8 +828,8 @@ func _jars_go(dt: float) -> void:
 				to = q["p"]
 				hard = q.has("hard")
 				j["w"] = q.get("w", j["w"])
-		j["at"] = to if hard else j["at"] + (to - j["at"]) * (1.0 - exp(-dt * 10.0))
-		var off := _set(s, j["at"], 1.0)
+		j["at"] = to if hard else j["at"] + (to - j["at"]) * (1.0 - exp(-dt * (10.0 if form != "tower" else 40.0)))
+		var off := _place(s, j["at"], 1.0)
 		_cut(s, "j%d" % int(j["w"]), off)
 		var g: Sprite2D = j["g"]
 		g.position = off
@@ -956,7 +1006,7 @@ func ends(who) -> void:
 		var p := c + w * u * 2.1
 		me.crown.visible = true
 		var cp := Vector3(p.x - w.x * 1.25, p.y - w.y * 1.25, 0.1 + 0.05 * absf(sin(u * 11.0)))
-		var off: Vector2 = me._set(me.crown, cp)
+		var off: Vector2 = me._place(me.crown, cp)
 		me._cut(me.crown, "w1", off)
 		me.crown.self_modulate = Color(1, 1, 1, 0.88)
 		if u > 6.0 or not map.open_at(floori(p.x), floori(p.y)):

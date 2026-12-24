@@ -437,6 +437,54 @@ static func _ln(c: CanvasItem, a: Vector2, b: Vector2, col: Color, w: float, al:
 static var water_elsewhere := false
 
 
+## (THE RAT KING'S NEW FIGHT, ratking_fight.gd: no marks. The gates grind up, and a thin sheet of the water itself comes under them and down each lane, as wide as
+## the flood will be: where it is wet, there it comes.)
+static var told_by_water := false
+const SHEET: Array[Color] = [Color("#0d2023"), Color("#173a38"), Color("#2f6450"), Color("#7cac78")]
+
+
+static func _runs_ahead(c: CanvasItem, pt: Callable, m: float, i: int, half: float, y0: float, y1: float) -> void:
+	var burst: float = RK.SLUICES["burst"]
+	var from: float = float(RK.SLUICES["gates"]) + 0.05 * i
+	if m <= from or m > burst + 0.36:
+		return
+	var len := 2.0 * half
+	var front := len * clampf((m - from) / (burst - 0.3 - from), 0.0, 1.0)
+	var mid := (y0 + y1) / 2.0
+	var a: Array = [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
+	var b: Array = [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
+	var u := 0.0
+	while true:
+		var back := front - u
+		# (narrow at its tip, and as wide as the flood a few tiles behind it; its sides wander)
+		var w := (y1 - y0) / 2.0 * minf(1.0, 0.16 + 0.84 * sqrt(clampf(back / 7.0, 0.0, 1.0)))
+		for k in 3:
+			var ww: float = w - [0.0, 0.07, 0.5][k]
+			var by := clampf(back / 5.0, 0.0, 1.0)
+			var o := by * (0.13 * sin(u * 1.3 + i * 2.1) + 0.09 * sin(u * 3.1 + i))
+			var o2 := by * (0.13 * sin(u * 1.1 + i * 3.7 + 2.0) + 0.09 * sin(u * 2.7 + i * 2.0))
+			if ww > 0.04:
+				a[k].append(pt.call(-half + u, mid - ww + o))
+				b[k].append(pt.call(-half + u, mid + ww + o2))
+		if u >= front:
+			break
+		u = minf(front, u + 0.8)
+	for k in 3:
+		if a[k].size() < 2 or front < 0.6:
+			continue
+		var P: PackedVector2Array = a[k]
+		var Q: PackedVector2Array = b[k]
+		Q.reverse()
+		P.append_array(Q)
+		c.draw_colored_polygon(P, [SHEET[2], SHEET[0], SHEET[1]][k])
+	# (it runs: a few long threads that go with it)
+	for k in 5:
+		var x := fposmod(k * 5.3 + i * 2.7 + m * 11.0, maxf(front, 0.5))
+		var y := mid + (y1 - y0) * 0.3 * sin(k * 2.4 + i)
+		if front - x > 4.0 and x > 0.5:
+			_ln(c, pt.call(-half + x, y), pt.call(-half + x + 1.1, y + 0.06), SHEET[3], 1.0, 0.8)
+
+
 static func sluice(c: CanvasItem, p: Dictionary) -> void:
 	var C := RK.cistern_of_peril(p)
 	var lanes := RK.lanes_for(C["across"])
@@ -452,7 +500,9 @@ static func sluice(c: CanvasItem, p: Dictionary) -> void:
 		var L: Dictionary = lanes[i]
 		var y0: float = float(L["y"]) - float(L["half"])
 		var y1: float = float(L["y"]) + float(L["half"])
-		if m < float(S["burst"]) + 0.2:
+		if told_by_water:
+			_runs_ahead(c, pt, m, i, half, y0, y1)
+		elif m < float(S["burst"]) + 0.2:
 			var k := minf(1.0, (m - float(S["mark"])) / 0.4)
 			var beat := 0.55 + 0.45 * sin(m * (6.0 + 14.0 * minf(1.0, m / float(S["burst"]))))
 			var run := fmod(m * 2.5, 1.0)

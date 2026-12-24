@@ -19,6 +19,9 @@ static var RATKING_FIGHT := false
 const Heap := preload("res://scripts/act2/ratking_heap.gd")
 
 const GAIT2 := {"pace": 1.9, "cycle": 0.4, "setOff": 0.15, "halt": 0.1, "stopAt": 3.3, "slack": 0.7, "trueBack": true}
+const PACE := [2.7, 3.2, 3.7]
+## (how big round he is, at each size; as he rolls over whoever is there, nobody holds him off)
+const BODY := [2.6, 2.1, 1.7]
 ## (a great move never comes again within so long, seconds)
 const AGAIN2 := 14.0
 ## What each blow is of his roll of harm.
@@ -26,7 +29,7 @@ const HITS := {"string": 0.62, "fly": 0.3, "roll": 0.85, "snap": 0.75, "tower": 
 ## What his weak moments make of the hero's.
 const WEAK := {"thin": 1.5, "bare": 1.35, "open": 1.6, "knot": 2.0, "king": 1.6, "tumbled": 1.6}
 
-const STRING := {"out": 0.62, "round": 0.66, "after": 0.3, "near": 1.6, "reach": [5.9, 5.3, 4.7], "n": [6, 5, 4], "thin": 2.2}
+const STRING := {"out": 0.66, "round": 0.95, "after": 0.3, "near": 1.6, "reach": [6.4, 5.6, 4.8], "n": [6, 5, 4], "thin": 2.2}
 const SHAKE := {"shakes": 0.6, "n": [8, 6, 5], "each": 0.075, "pace": 11.5, "r": 0.8, "from": 3.6, "far": 11.0, "bare": 2.3}
 const ROLL := {"curl": 1.0, "lock": 0.78, "pace": 11.5, "half": [1.75, 1.5, 1.3], "body": 1.35, "most": 15.0, "turn": 0.42, "open": 2.1}
 const TOWER := {"climb": 1.15, "lock": 0.95, "leans": 0.5, "falls": 0.3, "lies": 0.6, "half": [1.15, 1.05, 0.95]}
@@ -48,7 +51,7 @@ var _washed := 0.0
 var _wash_at := -99.0
 var _weak := ""
 var _weak_t := 0.0
-var _was := Vector2.ZERO
+var _hero_was := Vector2.ZERO
 var _vel := Vector2.ZERO
 var _mw := Vector2.ZERO
 ## (for the checks: per move [how often begun, how often it hit the hero])
@@ -71,7 +74,8 @@ func acts() -> Array:
 
 func begun(m) -> void:
 	super(m)
-	m.r = 1.7
+	preload("res://scripts/act2/rk_paint.gd").told_by_water = true
+	m.r = BODY[0]
 	m.speed = GAIT2["pace"]
 	m.set_meta("own_ring", true)
 
@@ -140,8 +144,8 @@ func step(m, dt: float, hero) -> void:
 	clock += dt
 	if since.is_empty():
 		since = {"roll": clock - AGAIN2 + 6.0, "shake": clock - AGAIN2 + 2.0, "river": clock - AGAIN2, "tower": clock - AGAIN2 + 4.0}
-	_vel = _vel.lerp((hero.world - _was) / maxf(dt, 0.001) if _was != Vector2.ZERO and hero.world.distance_to(_was) < 0.6 else Vector2.ZERO, 0.25)
-	_was = hero.world
+	_vel = _vel.lerp((hero.world - _hero_was) / maxf(dt, 0.001) if _hero_was != Vector2.ZERO and hero.world.distance_to(_hero_was) < 0.6 else Vector2.ZERO, 0.25)
+	_hero_was = hero.world
 	# (the sluices, on the hall's own clock)
 	super.tick(m, dt, 0.0, hero)
 	_water(m, dt)
@@ -152,6 +156,8 @@ func step(m, dt: float, hero) -> void:
 			_strong()
 	if move == "":
 		var before: Vector2 = m.world
+		# (his own pace, whatever boss_fear.gd made of it for the one he was)
+		m.speed = float(PACE[size]) / float(Fear.val("ratking", "pace", 1.0))
 		super(m, dt, hero)
 		var went: Vector2 = m.world - before
 		heap.gone_by += went.length()
@@ -159,7 +165,7 @@ func step(m, dt: float, hero) -> void:
 			heap.become("walk")
 		elif mode == "stand" and gt > 0.12:
 			heap.become("pile")
-		_faces(m.face.angle(), dt, 3.2 if heap.form == "pile" else 5.0)
+		_faces(_open_way(m.face.angle()) if heap.form == "pile" else m.face.angle(), dt, 3.2 if heap.form == "pile" else 5.0)
 		rest -= dt
 		if rest <= 0.0 and hero.alive and m.sees_hero(hero) and mode != "setOff":
 			_next(m, hero)
@@ -168,8 +174,14 @@ func step(m, dt: float, hero) -> void:
 		t0 = t
 		t += dt
 		call("_" + move, m, dt, hero)
+	m.r = float(BODY[size]) if not (move == "roll" and K.has("on")) and not (move == "river") else (0.2 if move == "roll" else 0.6)
 	heap.at = m.world if move != "river" else K.get("home", m.world)
 	heap.size = size
+
+
+## The side where he is parted, towards the hero, but never away from who looks on: the knot is to be seen.
+static func _open_way(a: float) -> float:
+	return PI / 4.0 + clampf(angle_difference(PI / 4.0, a) * 0.55, -0.85, 0.85)
 
 
 func _faces(a: float, dt: float, rate: float) -> void:
@@ -409,7 +421,7 @@ func _wash(m, C: Dictionary, c: Vector2) -> void:
 			var q: Vector2 = Vector2(p0.x, p0.y) + way * u * pace + side * clampf(u * 2.0, 0.0, 1.0)
 			return {"p": Vector3(q.x, q.y, maxf(0.16 + 0.07 * sin(u * 13.0 + rat.u * 9.0), p0.z - 7.0 * u * u)), "f": Vector3(way.x, way.y, 0.25).normalized(), "u": Vector3(0, 0, 1), "pose": "f" if int(rat.i) % 2 else "b", "k": 22.0, "most": 20.0, "tied": false})
 	m.mgr.voice("ratking_hurt", 0.0, linear_to_db(0.6))
-	if move in ["", "shake"]:
+	if move in ["", "shake"] and clock - float(since.get("star", -99.0)) > 9.0:
 		go(m, "star")
 
 
@@ -430,7 +442,7 @@ func _string(m, dt: float, hero) -> void:
 		for i in K["six"].size():
 			heap.send(K["six"][i], _on_string.bind(m, i, K["six"].size(), reach, K))
 		sound(m, "swing", 0.5)
-	_faces((hero.world - m.world).angle(), dt, 2.0)
+	_faces(_open_way((hero.world - m.world).angle()), dt, 2.0)
 	heap.thin_a = K["thin"]
 	heap.thin = smooth(t / 0.4)
 	K["t"] = t
@@ -494,7 +506,7 @@ func _on_string(r, rt: float, _dt: float, m, i: int, n: int, reach: float, k: Di
 	if swung:
 		f = (f + Vector3(-sin(k["a"]), cos(k["a"]), 0) * float(k["s"]) * 0.55).normalized()
 	r.set_meta("rope", [p - f * 0.4 * Heap.L, b])
-	return {"p": p, "f": f, "u": Vector3(0, 0, 1), "pose": "f" if swung else "r", "k": 26.0 if swung else 11.0, "most": 60.0 if swung else 9.0, "tied": false, "roped": true}
+	return {"p": p, "f": f, "u": Vector3(0, 0, 1), "pose": "f" if swung else "r", "k": 26.0 + 70.0 * smooth((float(k["t"]) - float(STRING["out"]) * 0.8) * 5.0) if swung else 11.0, "most": 90.0 if swung else 9.0, "tied": false, "roped": true}
 
 
 ## Thrown from where it is, along `v` tiles, it lies a moment on its back and runs home.
@@ -529,7 +541,7 @@ func _home(m, rat, s: Dictionary, dt: float, pace: float) -> Dictionary:
 func _shake(m, dt: float, hero) -> void:
 	var s: float = SHAKE["shakes"]
 	var n: int = SHAKE["n"][size]
-	_faces((hero.world - m.world).angle(), dt, 4.0)
+	_faces(_open_way((hero.world - m.world).angle()), dt, 4.0)
 	heap.become("pile")
 	if at(0.05):
 		m.mgr.voice("ratking_roar", 0.0, linear_to_db(0.35))
@@ -711,7 +723,16 @@ func _star(m, _dt: float, hero) -> void:
 	var snap: float = STAR["snap"]
 	if not K.has("begun"):
 		K["begun"] = true
-		heap.yaw = (hero.world - m.world).angle()
+		since["star"] = clock
+		# (one third of him to the front, one to either side: so the knot hangs free before one's eye, wherever the hero is)
+		var ha: float = (hero.world - m.world).angle()
+		var off := 0.0
+		for arm in [PI / 4.0, PI / 4.0 + PI - 1.15, PI / 4.0 + PI + 1.15]:
+			# (not over the hero: aside of whom stands there)
+			var by := angle_difference(arm, ha)
+			if absf(by) < 0.95:
+				off = (absf(by) - 0.95) * (1.0 if by >= 0.0 else -1.0)
+		heap.yaw = -PI * 0.75 + off
 		heap.become("star", {"r": 1.1})
 		_weaken("knot", tears + holds)
 		m.mgr.voice("ratking_hurt", 0.0, linear_to_db(0.7))
@@ -750,7 +771,7 @@ func _river(m, dt: float, hero) -> void:
 		m.mgr.voice("ratking_roar", 0.0, linear_to_db(0.45))
 	if K.has("down"):
 		if t >= float(K["down"]) + float(RIVER["tumble"]):
-			_again(m)
+			_gather(m)
 		return
 	var c: Vector2 = heap.P["c"]
 	c += (hero.world - c).limit_length(float(RIVER["follows"]) * dt)
@@ -776,7 +797,7 @@ func _river(m, dt: float, hero) -> void:
 		if d.length() < R + 0.6:
 			strike(m, hero, "close", c - d, 1.4)
 			_heavy(m, hero, 5.0, 0.5)
-		_again(m)
+		_gather(m)
 
 
 ## He is struck: every one of them tumbles.
@@ -806,7 +827,7 @@ func _tumble(m, hero) -> void:
 
 
 ## And together again, about where he is.
-func _again(m) -> void:
+func _gather(m) -> void:
 	var at_: Vector2 = m.world
 	m.world = _free(m, at_) if m.mgr.clear(at_.x, at_.y, 1.2) else _near(m, at_)
 	_strong()

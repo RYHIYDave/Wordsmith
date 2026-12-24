@@ -7,8 +7,8 @@ extends "res://scripts/check_boss_profile.gd"
 
 const Talents := preload("res://scripts/talents.gd")
 const MOVES := {
-	"rest": ["", [0.3, 1.2, 2.2], Vector2(4.6, 0.6)], "walk": ["walk", [0.4, 0.9, 1.4, 1.9], Vector2(9.5, 0.0)],
-	"string": ["string", [0.3, 0.55, 0.75, 0.9, 1.0, 1.15, 1.35, 1.9], Vector2(3.6, 0.4)], "shake": ["shake", [0.3, 0.6, 0.9, 1.1, 1.5, 2.2], Vector2(7.0, 0.5)],
+	"rest": ["", [0.3, 1.2, 2.2], Vector2(3.4, 0.6)], "walk": ["walk", [0.4, 0.9, 1.4, 1.9], Vector2(9.5, 0.0)],
+	"string": ["string", [0.35, 0.65, 0.85, 1.0, 1.1, 1.2, 1.35, 1.5, 1.8], Vector2(3.6, 0.4)], "flood": ["", [8.6, 8.9, 9.2, 9.6, 10.1, 10.5, 11.0, 12.5], Vector2(4.2, 1.0)], "shake": ["shake", [0.3, 0.6, 0.9, 1.1, 1.5, 2.2], Vector2(7.0, 0.5)],
 	"roll": ["roll", [0.3, 0.8, 1.15, 1.4, 1.8, 2.2, 2.8, 3.6], Vector2(5.0, 0.6)], "tower": ["tower", [0.3, 0.8, 1.2, 1.6, 1.8, 1.96, 2.2], Vector2(5.0, 0.2)],
 	"star": ["star", [0.15, 0.4, 1.0, 2.0, 2.8, 3.05, 3.3], Vector2(3.2, 1.4)], "river": ["river", [0.4, 0.9, 1.6, 2.6, 3.6, 4.6, 5.4], Vector2(4.4, 0.0)],
 	"end": ["end", [0.2, 0.6, 1.2, 2.0, 3.0, 4.0, 5.0, 6.0], Vector2(3.8, 1.4)],
@@ -21,9 +21,10 @@ var reach := 2.6
 var _id := ""
 var _saw := true
 var _late := 0.0
+var centre := Vector2.ZERO
 var _sounds: Array = []
 var _voice := -1
-var _side := 1.0
+var _flank := 1.0
 
 
 func run(main, hero, d: String) -> void:
@@ -67,11 +68,19 @@ func _begin(cls: String, intro := false) -> void:
 		if r["kind"] == "boss":
 			mid = Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)
 			print("RKF his hall %s, he at %s" % [r, boss.world])
+	if M._arg("frames") != "":
+		# (a film of him alone: no quest's line, none of the pieces that lie about)
+		preload("res://scripts/quest_guard.gd").QUEST_PIECE_GUARD = false
+		for q in [M.quest1115, M.quest1620]:
+			q._jar = null
+			if q._jar_name != null and is_instance_valid(q._jar_name):
+				q._jar_name.hide()
+	centre = mid
 	if intro:
 		return
 	boss.waits = false
 	boss.world = M._free_near(mid)
-	h.world = boss.world + Vector2(4.5, 1.5)
+	h.world = boss.world + (Vector2(4.5, 1.5) if not M._arg("order").begins_with("walk") else Vector2(8.5, -1.5))
 	h._place()
 	boss.wake_up()
 	var w := 0.0
@@ -133,6 +142,7 @@ func _moves() -> void:
 			w += M.get_process_delta_time()
 			F.rest = 99.0
 			boss.world = home
+			F.heap.become("pile")
 		var t0: float = F.clock
 		if id == "end":
 			boss.hurt(1e9)
@@ -140,15 +150,21 @@ func _moves() -> void:
 			F.go(boss, Q[0])
 		var i := 0
 		var u := 0.0
-		while i < Q[1].size() and u < 12.0:
+		while i < Q[1].size() and u < 13.0:
 			await M.get_tree().process_frame
 			u += M.get_process_delta_time()
 			F.rest = 99.0
-			if Q[0] == "":
-				boss.world = home
 			if u >= float(Q[1][i]):
+				if id == "roll":
+					print("RKF roll %.2f: leg %s go %s gone %s form %s move %s at %s" % [F.t, F.K.get("leg"), F.K.get("go"), F.K.get("gone"), F.heap.form, F.move, boss.world])
 				await _snap("%s_%d" % [id, i])
 				i += 1
+		if M._arg("seats") == "1":
+			var H = F.heap
+			for r in H.rats:
+				var q: Dictionary = H.seat(r.slot, H.rats.size())
+				var g: Vector3 = H._to_world(q["p"])
+				print("SEAT %d slot %d a %.2f z %.2f out %s off %.2f pose %s name %s f %s role %s" % [r.i, r.slot, q["a"], q["p"].z, q["out"], g.distance_to(r.pos), r.pose, H._name(r), r.f, r.role])
 		print("RKF pose %s: %.2f to %.2f, told %s" % [id, t0, F.clock, F.told])
 	print("RKF MOVES done")
 
@@ -165,14 +181,33 @@ func _film() -> void:
 		AudioServer.set_bus_send(AudioServer.get_bus_index("Music"), "MusicTap")
 		AudioServer.add_bus_effect(1, rec)
 		rec.set_recording_active(true)
+		print("RKMUSIC from %d, the master's %.2f dB" % [Engine.get_process_frames(), AudioServer.get_bus_volume_db(0)])
 	print("RKF WALKS IN %d" % Engine.get_process_frames())
 	var w := 0.0
 	while w < 30.0 and (boss.waits or boss.cine != null):
 		if boss.cine == null or boss.cine.waiting:
 			_go(boss.world - h.world)
-		await _frame()
+		if M._arg("ratkingintro") == "1":
+			await _frame()
+		else:
+			await M.get_tree().process_frame
 		w += M.get_process_delta_time()
 	_go(Vector2.ZERO)
+	if M._arg("ratkingintro") != "1":
+		# (a film begins when his name has gone from the glass)
+		w = 0.0 if M._arg("frames") != "" else 4.2
+		var there: Vector2 = M._free_near(centre)
+		var mine: Vector2 = there + Vector2(4.5, 1.5)
+		if M._arg("order").begins_with("walk"):
+			there = M._free_near(centre + Vector2(-1.0, -6.0))
+			mine = M._free_near(centre + Vector2(1.0, 5.0))
+		while w < 4.2:
+			boss.world = there
+			h.world = mine
+			F.rest = 1.0
+			F.a1["fight"] = -float(M._arg("dry")) if M._arg("dry") != "" else 0.0
+			await M.get_tree().process_frame
+			w += M.get_process_delta_time()
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	if M._arg("life") != "":
@@ -195,6 +230,16 @@ func _film() -> void:
 		_hear(t)
 		draws = maxf(draws, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 		slow = maxf(slow, Performance.get_monitor(Performance.TIME_PROCESS))
+		if not order.is_empty() and order[0] == "walk":
+			# (he comes over the floor to one who waits)
+			F.rest = maxf(F.rest, 0.3)
+			if h.world.distance_to(boss.world) < 3.7:
+				order.pop_front()
+			h._turn((boss.world - h.world).normalized())
+			if fmod(t, 0.3) < dt:
+				print("RKF   walks %.2f: %.2f apart, %s, %s" % [t, h.world.distance_to(boss.world), F.mode, boss.world])
+			last = h.life + h.barrier
+			continue
 		if not order.is_empty() and F.move == "" and F.rest <= 0.05:
 			F.go(boss, order.pop_front())
 		if M._arg("quick") != "" and boss.life < was_life:
@@ -274,7 +319,7 @@ func _play(dt: float) -> void:
 		_id = F.move
 		_saw = randf() < 0.57
 		_late = 0.0
-		_side = 1.0 if randf() < 0.5 else -1.0
+		_flank = 1.0 if randf() < 0.5 else -1.0
 	_late += dt
 	var sees := hand == "good" or (hand in ["middling", "far"] and _saw and _late > 0.3)
 	var to: Vector2 = boss.world - p
@@ -336,17 +381,19 @@ func _play(dt: float) -> void:
 		h.auto_whirl = h.auto_attack and M._arg("frames") == ""
 		return
 	# (near; in a film beside him, never between him and the camera; where he is thin, there)
-	var spot: Vector2 = boss.world - to.normalized() * 2.0
+	var spot: Vector2 = boss.world - to.normalized() * 2.4
 	if hand == "good":
 		if F._weak == "thin":
-			spot = boss.world + Vector2.from_angle(F.heap.thin_a) * 2.1
+			spot = boss.world + Vector2.from_angle(F.heap.thin_a) * 2.4
 		elif M._arg("frames") != "":
 			var a := Vector2(1, -1).normalized()
-			spot = boss.world + (a if to.dot(a) < 0.0 else -a).rotated(0.25) * 2.2
+			spot = boss.world + (a if to.dot(a) < 0.0 else -a).rotated(0.25) * 2.4
+			if boss.world.distance_to(centre) > 3.5:
+				spot = boss.world + (a if (centre - boss.world).dot(a) > 0.0 else -a).rotated(0.25) * 2.4
 	var off: Vector2 = p - boss.world
 	var turn := off.angle_to(spot - boss.world)
 	if absf(turn) > 0.35 and d < 4.5:
-		_go(off.normalized().rotated(signf(turn) * PI / 2.0) + off.normalized() * clampf(2.3 - d, -0.6, 0.8))
+		_go(off.normalized().rotated(signf(turn) * PI / 2.0) + off.normalized() * clampf(2.5 - d, -0.6, 0.8))
 	elif p.distance_to(spot) > 0.45:
 		_go(spot - p)
 	if p.distance_to(spot) <= 0.9 or d < 2.5:
