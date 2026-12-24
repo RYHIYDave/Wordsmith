@@ -65,4 +65,11 @@ for k in range(3):
     cells.append(L); print('plate', k, len(L), 'fields; the farthest from a ridge', round(float(D[(np.hypot(tx, ty) < 8) & (D < 9)].max()), 2), 'tiles')
 Image.merge('RGB', [Image.fromarray(o) for o in out]).save('godot/assets/act1/cantor_plates.png')
 sheet.save('godot/assets/act1/cantor_sand.png', optimize=True)
+# (floor 8 painted anew stands at sunset: there the stones he sings his choir up on and the ones he breaks out are of its rock, gold above and wine in the shade)
+RAMP = [(44, 24, 62), (74, 34, 74), (112, 46, 74), (144, 62, 72), (178, 94, 74), (200, 132, 98), (224, 168, 124)]
+b = np.asarray(sheet).copy(); r = np.asarray(RAMP, float)
+for n in ('stone', 'perch', 'bit'):
+    for X0, Y0, w0, h0, _, _ in at[n].values():
+        q = b[Y0:Y0 + h0, X0:X0 + w0]; lum = (q[..., :3] @ np.array([0.35, 0.5, 0.15])) / 255; k = np.clip(np.round((lum - 0.1) / 0.66 * 6), 0, 6).astype(int); q[..., :3] = r[k]
+Image.fromarray(b).save('godot/assets/act1/cantor_sand_dusk.png', optimize=True)
 json.dump({'pics': {n: [L[i] for i in range(len(L))] for n, L in at.items()}, 'span': SPAN, 'cells': cells}, open('godot/assets/act1/cantor_sand.json', 'w'), separators=(',', ':')); print('sheet', sheet.size, len(allp), 'pictures')

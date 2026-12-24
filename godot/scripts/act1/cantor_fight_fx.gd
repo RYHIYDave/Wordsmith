@@ -10,6 +10,7 @@ const Iso := preload("res://scripts/iso.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const SHEET := "res://assets/act1/cantor_sand.png"
+const DUSK := "res://assets/act1/cantor_sand_dusk.png"
 const PLATES := "res://assets/act1/cantor_plates.png"
 ## (the bell's own way in the toll, off his figure (src/art/cantor_fight.ts placesAt): [when, before him, to his left (tiles), up (dots)], the bell and then the staff's middle)
 const PATH := [[0.6,-2.89,-0.34,144,-1.82,0.02,116],[0.6167,-2.82,-0.33,148,-1.8,0.02,118],[0.6333,-2.75,-0.33,151,-1.77,0.02,119],[0.65,-2.66,-0.33,154,-1.73,0.02,121],[0.6667,-2.57,-0.33,157,-1.69,0.02,122],[0.6833,-2.41,-0.33,161,-1.6,0.02,125],[0.7,-2.17,-0.34,166,-1.45,0.02,128],[0.7167,-1.84,-0.35,172,-1.24,0.01,131],[0.7333,-1.43,-0.37,177,-0.97,0,135],[0.75,-0.96,-0.4,182,-0.66,-0.01,137],[0.7667,-0.42,-0.43,184,-0.3,-0.02,139],[0.7833,0.14,-0.46,184,0.08,-0.04,139],[0.8,0.7,-0.5,182,0.48,-0.06,138],[0.8167,1.24,-0.53,178,0.86,-0.07,135],[0.8333,1.97,-0.58,166,1.38,-0.1,126],[0.85,3.16,-0.67,130,2.2,-0.15,100],[0.8667,4.09,-0.77,70,2.83,-0.2,60],[0.8833,4.27,-0.83,21,3,-0.24,26],[0.9,4.24,-0.84,3,3,-0.25,13],[0.9167,4.25,-0.84,2,3.01,-0.25,13],[0.9333,4.27,-0.84,2,3.02,-0.25,12],[0.95,4.28,-0.84,1,3.03,-0.25,12]]
@@ -146,6 +147,9 @@ void fragment() {
 """
 
 static var _tex: Texture2D = null
+## (FLOOR 8 PAINTED ANEW, places_anew.gd, at sunset: its walls are deep already, and his stones are of its rock)
+static var _rock: Texture2D = null
+var at_dusk := false
 static var _data := {}
 static var _plates: Image = null
 static var _shader: Shader = null
@@ -217,6 +221,10 @@ func begin(who, by) -> void:
 	_load()
 	m = who
 	rules = by
+	const PLACES := "res://scripts/places_anew.gd"
+	at_dusk = ResourceLoader.exists(PLACES) and load(PLACES).ON.has(8)
+	if at_dusk and _rock == null:
+		_rock = load(DUSK)
 	mid = m.world
 	var area = P.map.area("boss") if P.map.has_method("area") else null
 	if area is Dictionary and area.has("blob"):
@@ -279,7 +287,7 @@ func pattern_for(h: Vector2, last: int, w := 1.0) -> int:
 		if last >= 0 and k % 3 == last % 3:
 			continue
 		var d := randf() * 0.12
-		for r in [0.0, 0.25, 0.5, 0.75]:
+		for r in [0.0, 0.25, 0.5, 0.75, 1.0, 1.3, 1.6, 2.0]:
 			var clear := true
 			for i in 8:
 				if lies(h + Vector2.from_angle(TAU * i / 8.0) * r, k, _heart, _wide) > 0.2:
@@ -551,7 +559,7 @@ func _run(dt: float) -> bool:
 		over = true
 		sunk = false
 	deeper = move_toward(deeper, 0.0 if over or m == null else 1.0, dt / 1.6)
-	if deeper > 0.0 and m != null:
+	if deeper > 0.0 and m != null and not at_dusk:
 		_ask("wall", WALL, mid, 15.0, {"a": Vector4(14.0, 0, 0, 0), "k": deeper * (1.0 - 0.65 * sun)})
 	sun = move_toward(sun, 1.0 if sunk else 0.0, dt / (3.0 if sunk else 2.6))
 	if plate >= 0:
@@ -660,8 +668,10 @@ func _voice(q: Dictionary, dt: float, h: Vector2) -> void:
 				q["ends"][slot] = r
 				continue
 			_front(p, f.rotated(g), i, clampf(0.55 + r * 0.16, 0.5, 1.15))
-		var d := h - at
-		if absf(angle_difference(d.angle(), base)) <= half and d.length() >= was - 0.35 and d.length() <= r + 0.35:
+		# (from where he stands, not from his mouth: one close against him is struck too)
+		var d := h - (at - f * 0.7)
+		var l := d.length() - 0.7
+		if absf(angle_difference(d.angle(), base)) <= half + 0.2 / maxf(0.5, d.length()) and (l >= was - 0.35 or was < 0.5) and l <= r + 0.35:
 			_strike(q, "bellow", q["dmg"], at, 1)
 		_ask("voice", ARCS, at, r + 0.6, {"way": f, "a": Vector4(r - 0.4, 0.62, 9.0, half), "k": 1.0})
 		if r >= out:
@@ -901,7 +911,7 @@ func _lay() -> void:
 		var T := get_viewport().get_canvas_transform().affine_inverse()
 		var box := T * Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
 		_veil.size = box.grow(60.0)
-		M.set_shader_parameter("k", sun * DARK)
+		M.set_shader_parameter("k", sun * DARK * (0.74 if at_dusk else 1.0))
 		if is_instance_valid(m):
 			var s := Iso.to_screen(m.world.x, m.world.y)
 			var alight := 1.0
@@ -944,6 +954,7 @@ func _stand() -> void:
 			s.visible = false
 			continue
 		var q: Array = _show[i]
+		s.texture = _rock if at_dusk and q[0] in ["stone", "perch", "bit"] else _tex
 		var L: Array = _data["pics"][q[0]]
 		var r: Array = L[int(q[1]) % L.size()]
 		var at := Iso.to_screen(q[2].x, q[2].y).round()

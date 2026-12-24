@@ -41,7 +41,7 @@ const ACTS := [
 const LEAP := {"up": 0.42, "hit": 0.9, "echo": 1.7, "bell": 4.32, "aside": 0.196, "most": 3.1, "back": -3.3, "high": 11.0, "r": 1.35, "echo_dmg": 0.6, "lead": 0.42}
 ## (`seen`: from when one can tell where the ridges will lie: for the check that plays him)
 ## (`runs`: the sand's first hop; it bursts 1.2 s after. `wide`: the second verse is the same drawing larger: fewer ridges, farther apart)
-const SONG := {"runs": 1.0, "bursts": 2.2, "again": 3.55, "seen": 0.5, "wide": 1.3}
+const SONG := {"runs": 1.0, "bursts": 2.2, "again": 3.55, "seen": 0.5, "first": 1.18, "wide": 1.38}
 const VOICE := {"aim": 0.7, "speed": 10.0, "half": 0.6, "back_half": 0.5, "back_dmg": 0.5, "far": 9.5}
 const NEAR := 4.3
 const STONES := 6
@@ -272,7 +272,7 @@ func start(m, a: Dictionary, hero) -> void:
 		m.face = _keep
 		act["hand"] = hand_of(true, m.face, m.art)
 	if i == SAND or i == SAND2:
-		a1["plate"] = fx(m).pattern_for(ahead(hero, 0.5), int(a1["plate"]))
+		a1["plate"] = fx(m).pattern_for(ahead(hero, 0.5), int(a1["plate"]), float(SONG["first"]))
 		m.call_line("Let the stones sing.", 1.8)
 	if i == SHOUT:
 		m.call_line("LISTEN!", 1.4)
