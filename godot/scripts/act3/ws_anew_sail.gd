@@ -64,12 +64,12 @@ static func smoulder(S, name: String, pts: PackedVector2Array, t: float, high: f
 		if L < next:
 			continue
 		n += 1
-		next += 44.0 + 34.0 * B.hh(n, seed)
+		next += 58.0 + 62.0 * B.hh(n, seed)
 		# (it goes out place by place, not all of it thinner)
 		if B.hh(n, seed + 2.0) > k * 1.25:
 			continue
 		var o := pts[i] + Vector2(0.0, (B.hh(n, seed + 4.0) - 0.5) * 12.0)
-		S.part(COLS[name], "low%d" % (int(n + seed) % 3), t + 3.0 * B.hh(n, seed + 6.0), o, o.y + dy, snappedf(clampf(high / 42.0 * (0.7 + 0.5 * B.hh(n, seed + 8.0)), 0.5, 1.0), 0.1), 1.0, true)
+		S.part(COLS[name], "low%d" % (int(n + seed) % 3), t + 3.0 * B.hh(n, seed + 6.0), o, o.y + dy, snappedf(clampf(high / 46.0 * (0.62 + 0.6 * B.hh(n, seed + 8.0)), 0.5, 1.1), 0.1), 1.0, true)
 
 
 ## (a smooth random run along a line)

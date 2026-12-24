@@ -96,7 +96,7 @@ static func eye(m, hero, dt: float) -> void:
 	var z := lerpf(cam.zoom.x, NEAR if m.h2.in_saddle() else NEAR_FOOT, k)
 	cam.zoom = Vector2(z, z)
 	var d: Vector2 = m.global_position - hero.global_position
-	var to := Vector2(clampf(d.x * 0.36, -150.0, 150.0), clampf(d.y * 0.36 - 16.0, -130.0, 60.0) if m.h2.in_saddle() else clampf(d.y * 0.55 - 92.0, -170.0, 30.0))
+	var to := Vector2(clampf(d.x * 0.36, -150.0, 150.0), clampf(d.y * 0.36 - 16.0, -130.0, 60.0) if m.h2.in_saddle() else clampf(d.y * 0.55 - 74.0, -156.0, 30.0))
 	hero.lean = hero.lean.lerp(to, k)
 
 

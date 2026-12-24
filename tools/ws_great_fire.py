@@ -33,19 +33,21 @@ def wall(w, h, n, seed, S):
         heat = f * 0.66 + 0.47 - 0.66 * V - 0.42 * max(0, t - 0.12) - 0.75 * go + (b - 0.5) * 0.42 + (a - 0.5) * 0.36
         out.append(clean(soot(toned(f, heat), f, heat, -0.1 if t < 0.5 else 0.1, 0.12), 12))
     return out[:-3]
-def low(k, w=92, h=62, n=12):
-    per = 72; big, fine = noise(w, per, 5, 3, 400 + k, 2), noise(w, per, 10, 5, 430 + k, 1); r = np.random.default_rng(200 + k)
-    X, Y = np.meshgrid(np.arange(w) - w / 2 + 0.5, h - 2 - np.arange(h)); out = []; L = [(r.uniform(-1, 1) * 5 + (j - 1.5) * w * 0.21, [8, 13, 10, 7][(j + k) % 4], [0.42, 1.0, 0.7, 0.34][(j * (1 + k % 2) + k) % 4] * h * 0.95, r.uniform(-9, 9)) for j in range(4)]
+def low(k, w=118, h=66, n=12):
+    """One ragged bank of low fire: its tongues grow out of one another, no drops in a row."""
+    per = 72; big, fine = noise(w, per, 5, 3, 400 + k, 2), noise(w, per, 13, 6, 430 + k, 1); r = np.random.default_rng(210 + k)
+    X, Y = np.meshgrid(np.arange(w) - w / 2 + 0.5, h - 2 - np.arange(h)); out = []; tops = [[0.3, 0.95, 0.5, 0.26, 0.42], [0.24, 0.4, 0.34, 0.86, 0.3], [0.5, 0.28, 0.66, 0.42, 0.2]][k]
+    L = [((j - 2) * w * 0.155 + r.uniform(-4, 4), r.uniform(15, 21), tops[j] * h, r.uniform(-14, 14)) for j in range(5)]
     for i in range(n):
-        a, b = scrolled(big, i * per / n, w, h), scrolled(fine, i * per / n * 2 % per, w, h); x = X + (a - 0.5) * 24 * np.clip(Y / h, 0, 1.2) ** 0.9; f = np.full(X.shape, -9.0)
+        a, b = scrolled(big, i * per / n, w, h), scrolled(fine, i * per / n * 2 % per, w, h); x = X + (a - 0.5) * 34 * np.clip(Y / h, 0, 1.2) ** 0.8 + (b - 0.5) * 7; f = np.full(X.shape, -9.0)
         for c, ww, top, lean in L:
-            v = np.clip(Y / top, 0, 1.3); half = ww * np.clip(1 - v, 0, 1) ** 0.62 * (0.72 + 0.55 * np.exp(-((v - 0.2) / 0.2) ** 2)); f = np.maximum(f, 1 - np.abs(x - c - lean * v ** 1.6) / np.maximum(half, 0.6) - np.where(v >= 1, 9, 0))
-        f = f - np.clip(Y / h, 0, 1) ** 1.1 * (b * 0.95 + a * 0.35) * 0.9 - np.where(Y < 5, ((5 - Y) / 5) ** 2 * (0.4 + 0.6 * b), 0); out.append(clean(toned(f, f * 0.85 + 0.26 - Y / h * 0.6 + (a - 0.5) * 0.25), 8))
+            v = np.clip(Y / top, 0, 1.3); half = ww * np.clip(1 - v, 0, 1) ** 0.8 * (0.62 + 0.5 * np.exp(-((v - 0.12) / 0.2) ** 2)); f = np.maximum(f, 1 - np.abs(x - c - lean * v ** 1.6) / np.maximum(half, 0.6) - np.where(v >= 1, 9, 0))
+        f = f - np.clip(Y / h, 0, 1) ** 1.0 * (b * 1.0 + a * 0.4) * 0.95 - np.where(Y < 7, ((7 - Y) / 7) ** 2 * (0.2 + 1.0 * b), 0); out.append(clean(toned(f, f * 0.7 + 0.24 - Y / h * 0.55 + (a - 0.5) * 0.4), 8))
     return out
 PICS = {}
 for k in range(3): PICS[f'wall{k}'] = (wall(132, 206, 20, k, 1.0), 66, 201, 0)
 for k in range(3): PICS[f'mid{k}'] = (wall(96, 122, 18, 10 + k, 0.62), 48, 117, 0)
-for k in range(3): PICS[f'low{k}'] = (low(k), 46, 60, 14)
+for k in range(3): PICS[f'low{k}'] = (low(k), 59, 64, 14)
 SW, x, y, row, at = 2048, 0, 0, 0, {}
 for name, (F, ax, ay, fps) in PICS.items():
     at[name] = {'w': F[0].shape[1], 'h': F[0].shape[0], 'ax': ax, 'ay': ay, 'fps': fps, 'at': []}

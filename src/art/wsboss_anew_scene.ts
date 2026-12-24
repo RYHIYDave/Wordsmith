@@ -66,8 +66,8 @@ export function shortTongs(b: Solid7, iron: number, S: NonNullable<WorkN['short'
 const ASHWOOD7 = ramp7('#180e2a', '#321c36', '#54303a', '#7c4c42', '#a8744e', '#d0a468', '#f0d49c');
 function props(b: Solid7, W: WorkN, iron: number, hot: number, eye: V3): void {
   if (W.hammer) {
-    // (the hammer: a square head of old iron, its faces beaten bright, drawn in at the neck; his rune burning in its cheek)
-    const { g, haft, face } = W.hammer, d = norm(haft), h = sq(face, d), x = cross(d, h), c = add(g, mul(d, HAFT_LONG * F)), wood = b.stuff({ ramp: ASHWOOD7, gain: 1.4, lift: 0.02, edge: true }), head = b.stuff({ ramp: IRON7, gain: 1.75, lift: 0.08, edge: true, gloss: 0.9 });
+    // (the hammer: a square head of old iron, dark (a bright face beside his white head was a second head), drawn in at the neck; his rune burning in its cheek)
+    const { g, haft, face } = W.hammer, d = norm(haft), h = sq(face, d), x = cross(d, h), c = add(g, mul(d, HAFT_LONG * F)), wood = b.stuff({ ramp: ASHWOOD7, gain: 1.4, lift: 0.02, edge: true }), head = b.stuff({ ramp: IRON7, gain: 1.4, lift: -0.2, edge: true });
     b.loft('haft', wood, along([{ p: at3(g, d, -7), x: 1.5, y: 1.35 }, { p: at3(g, d, 4), x: 1.3, y: 1.2 }, { p: at3(c, d, 8.6), x: 1.5, y: 1.4 }], h, 6), { cap: [true, true] });
     const R = (o: number, k: number): V3[] => [[1, 0.6], [0.6, 1], [-0.6, 1], [-1, 0.6], [-1, -0.6], [-0.6, -1], [0.6, -1], [1, -0.6]].map(([p, q]) => at3(at3(at3(c, h, o * F), d, p * k * F), x, q * k * F));
     b.loft('hamhead', head, [R(-8.2, 5.4), R(-7.4, 6.2), R(-3.6, 5.6), R(-2.6, 4.9), R(2.6, 4.9), R(3.6, 5.6), R(7.4, 6.4), R(8.2, 5.8)], { cap: [true, true], dk: (i, j) => (i === 2 || i === 4 ? -0.1 : 0) + (j % 2 ? -0.05 : 0.04) });

@@ -28,15 +28,15 @@ const CODE := {
 	"light": "render_mode blend_add;" + NOISE + """
 void fragment() { vec2 q = (UV - 0.5) * 2.0; float d = length(q) + 0.1 * (n(at / vec2(46.0, 22.0)) - 0.5) + 0.1 * (h(at / vec2(34.0, 15.0) + vec2(0.0, 0.5 * mod(floor(at.x / 34.0), 2.0))) - 0.5); float e = floor((1.0 - d) * 4.2); if (e < 1.0) discard;
 	vec3 c = COLOR.rgb; COLOR = vec4(mix(c * c, c, e / 4.0) * (0.03 + 0.1 * e) * min(COLOR.a, 1.1), 1.0); }""",
-	# the floor's stones turned: three torn steps of one colour; the alpha says how far
+	# the floor's stones turned: three steps of one colour, slab by slab, their edges torn; the alpha says how far
 	"soak": NOISE + """
-void fragment() { float d = length((UV - 0.5) * 2.0); float f = (1.25 - d) * COLOR.a * 1.25 + 0.34 * (0.65 * h(at / vec2(6.0, 3.0)) + 0.35 * n(at / vec2(30.0, 14.0)) - 0.5); float g = clamp(floor(f * 3.6), 0.0, 3.0); if (g < 1.0 || d > 1.0) discard;
+void fragment() { float d = length((UV - 0.5) * 2.0); float f = (1.25 - d) * COLOR.a * 1.25 + 0.5 * (0.45 * h(at / vec2(34.0, 15.0) + vec2(0.0, 0.5 * mod(floor(at.x / 34.0), 2.0))) + 0.55 * n(at / vec2(23.0, 11.0)) - 0.5); float g = clamp(floor(f * 3.6), 0.0, 3.0); if (g < 1.0 || d > 1.0) discard;
 	COLOR = vec4(COLOR.rgb * (0.4 + 0.2 * g), 0.2 + 0.14 * g); }""",
 	# smoke in torn heaps, four tones; the alpha how thick
 	"smoke": NOISE + """
 void fragment() { vec2 q = (UV - 0.5) * 2.0; vec2 p = at + vec2(sd * 40.0, sd * 13.0); float v = 0.6 * n(p / vec2(44.0, 25.0) + vec2(0.0, TIME * 0.9)) + 0.28 * n(p / vec2(18.0, 11.0) + vec2(0.0, TIME * 1.6)) + 0.12 * n(p / vec2(8.0, 5.0) + vec2(0.0, TIME * 2.4));
 	float f = (1.1 - length(q)) * 1.1 * COLOR.a + (v - 0.5) * 1.15 - (1.0 - COLOR.a) * 0.35; float t = clamp(floor(f * 4.2), 0.0, 4.0); if (t < 1.0 || length(q) > 1.0) discard;
-	vec3 c = COLOR.rgb; COLOR = vec4(t < 2.0 ? c * 0.3 : t < 3.0 ? c * 0.52 : t < 4.0 ? c * 0.78 : c, t < 2.0 ? 0.6 : t < 3.0 ? 0.78 : 0.9); }""",
+	vec3 c = COLOR.rgb; COLOR = vec4(t < 2.0 ? c * 0.6 : t < 3.0 ? c * 0.72 : t < 4.0 ? c * 0.86 : c, t < 2.0 ? 0.34 : t < 3.0 ? 0.56 : t < 4.0 ? 0.74 : 0.84); }""",
 	# a wind that goes round, torn along its own way, nothing in its eye (UV.x of the modulate's red: which half: 0 behind, 1 before)
 	"gale": """uniform float eye = 0.22;
 uniform vec4 c1 : source_color; uniform vec4 c2 : source_color; uniform vec4 c3 : source_color; uniform vec4 c4 : source_color;""" + NOISE + """

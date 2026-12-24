@@ -19,7 +19,7 @@ const ROTTEN := Color("#34601c")
 const BURNT := Color("#120a12")
 const SMOKE := Color("#b8b0c8")
 const STEAM := Color("#dedcec")
-const FOUL := Color("#a4dc3c")
+const FOUL := Color("#8fae48")
 const SNOW := Color("#eaf6ff")
 const CLOUD := Color("#7468a0")
 ## Which of the ice's places a slab stands in (its line of the five, its place along it), and which slab: 0 the greatest.
@@ -372,12 +372,15 @@ static func _sickness(g, p: Dictionary, lay: Dictionary, t: float) -> void:
 			continue
 		var on := u < sick
 		var fade := 1.0 if on else c01(1.0 - (u - sick) / 1.0)
-		var wd := (5.5 if on else 3.5) * (0.7 + 0.6 * _h(k, 6.0))
+		# (few broad roots, many hairs; it shines where it breaks through and goes dark behind)
+		var wd := (9.0 if _h(k, 6.0) < 0.26 else 2.2) * (1.0 if on else 0.75)
+		var young := c01(1.0 - (u - 0.2) / 0.5)
 		for q in [[a, m], [m, b]]:
-			g.line(q[0], q[1], wd + 4.0, wd + 3.0, Color(0.03, 0.05, 0.02, 0.9 * fade))
+			g.line(q[0], q[1], wd + 4.0, wd + 3.0, Color(0.05, 0.07, 0.04, 0.72 * fade))
 			if on:
-				g.line(q[0], q[1], wd, wd * 0.8, K.ROT[2])
-				g.line(q[0], q[1], wd * 0.45, wd * 0.35, K.ROT[4] if u < 0.22 else K.ROT[3])
+				g.line(q[0], q[1], wd, wd * 0.8, (K.ROT[1] as Color).lerp(K.ROT[2], young))
+				if young > 0.05 or wd > 5.0:
+					g.line(q[0], q[1], wd * 0.4, wd * 0.3, (K.ROT[2] as Color).lerp(K.ROT[4], young))
 
 
 # === AMONG THE FIGURES, AND THE LIGHT UNDER THEM =============================================================================================================
@@ -704,8 +707,11 @@ static func word(P, S, w: String, q: Vector2, dy: float, k: float, hurt: float) 
 		"lightning":
 			S.smoke(q, Vector2(26, 25) * k, Color("#8a62e0"), 1.0, dy)
 			S.thing("core", floori(P._clock * 12.0) % 8, q, dy + 0.5, 1.0, 1.0, 0.9 * k)
+		"power":
+			# (a lump of the floor torn loose, red in its cracks: his shade has the hammer in its other hand already)
+			S.thing("met1", floori(P._clock * 5.0) % 5, q, dy, 1.0, 1.0, 1.15 * k)
 		_:
-			S.thing("w_" + w, 0, q + (Vector2(0, 14.0 * k) if w == "power" else Vector2.ZERO), dy, 1.0, 1.0, k * (0.85 if w == "frost" else 0.95))
+			S.thing("w_" + w, 0, q, dy, 1.0, 1.0, k * (0.85 if w == "frost" else 0.95))
 	if hurt > 0.0:
 		S.smoke(q, Vector2(40, 34) * k, Color.WHITE, hurt, dy + 1.0)
 
