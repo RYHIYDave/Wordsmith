@@ -12,6 +12,11 @@ const PINK := [Color("#8c1050"), Color("#ee3276"), Color("#ff92a4"), Color("#fff
 var shift := Vector2.ZERO
 var depth := 1
 var _off := Vector2.ZERO
+## (THE RING OF THE WAVE: how far it burns, 0 cold to 1; round the slab, so many tiles out)
+var _ring: Node2D
+var _burn := 0.0
+const SLAB := Vector2(8.5, 6.5)
+const RING := 3.4
 
 
 ## The hall whose own corner lies at tile `at`, on the screen's layer `bit`.
@@ -56,6 +61,9 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	beyond.color = Color8(6, 5, 16)
 	back.add_child(beyond)
 	_deep = [beyond]
+	_ring = Node2D.new()
+	_ring.draw.connect(_draw_ring)
+	_flat.add_child(_ring)
 
 
 ## (its colours: this floor's, with the live things' own in the third row)
@@ -143,5 +151,39 @@ func _process(dt: float) -> void:
 	if (get_viewport().canvas_cull_mask & visibility_layer) == 0:
 		return
 	super(dt)
+	var up := false
+	for m in monsters.list:
+		if is_instance_valid(m) and not m.dead and m.world.distance_squared_to(SLAB + shift) < 120.0:
+			up = true
+			break
+	_burn = move_toward(_burn, 1.0 if up else 0.0, dt * 1.4)
+	_ring.queue_redraw()
 	if not _deep.is_empty():
 		_deep[0].position = _mid()
+
+
+## THE RING OF THE WAVE, cut in the floor round the slab: cold and dark between the waves; while one is up its embers run round it, a thin torn line and never
+## a field (a pink field on the ground means "get out"), with a short tooth inward at every eighth.
+func _draw_ring() -> void:
+	var c := Iso.to_screen(SLAB.x + shift.x, SLAB.y + shift.y)
+	var n := 132
+	for i in n:
+		var a := float(i) / n * TAU
+		var h := fposmod(sin(i * 12.9898) * 43758.5453, 1.0)
+		var way := Vector2(cos(a), sin(a) * 0.5)
+		var p := ((c + way * RING * 45.25) / 2.0).round() * 2.0
+		_ring.draw_rect(Rect2(p - Vector2(4, 0), Vector2(8, 4)), Color(0.05, 0.03, 0.12, 0.75))
+		var tooth := i % 16 == 0
+		if tooth:
+			for k in 4:
+				_ring.draw_rect(Rect2(((c + way * (RING * 45.25 - 6.0 - k * 5.0)) / 2.0).round() * 2.0 - Vector2(2, 0), Vector2(4, 4)), Color(0.05, 0.03, 0.12, 0.75))
+		if _burn <= 0.0 or (h < 0.22 and not tooth):
+			continue
+		# (three heads of fire run round it, each with a tail that cools behind it)
+		var hot := pow(1.0 - fposmod(a * 3.0 / TAU - _t * 0.3, 1.0), 2.0)
+		var col: Color = PINK[0].lerp(PINK[1], minf(1.0, 0.35 + hot))
+		_ring.draw_rect(Rect2(p - Vector2(3, 0), Vector2(6, 2)), Color(col, _burn))
+		if hot > 0.72:
+			_ring.draw_rect(Rect2(p - Vector2(2, 0), Vector2(4, 2)), Color(PINK[2], _burn))
+			if h > 0.7:
+				_ring.draw_rect(Rect2(p - Vector2(0, 4.0 + 10.0 * h), Vector2(2, 2)), Color(PINK[2], _burn * 0.8))
