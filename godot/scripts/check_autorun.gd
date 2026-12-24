@@ -271,6 +271,11 @@ func _play(f: int, life_k: float) -> Dictionary:
 		replan -= dt
 		if M.place != "floor%d" % f:
 			break
+		if h.held > 0.0 or h.scene_pace > 0.0:
+			# (a boss's entrance has him: that he comes no nearer meanwhile is no stall)
+			since = 0.0
+			hit_since = 0.0
+			continue
 		if stranded > 0.0 and replan > 0.0:
 			h.auto_dir = Vector2.ZERO
 			continue
