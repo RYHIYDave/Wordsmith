@@ -30,6 +30,7 @@ const DIR := "res://assets/act3/"
 const WSM := preload("res://scripts/act3/ws_marks.gd")
 ## (HE ANEW, behind his switch, off: what is new in his rules is there, and asked here with `AR.on()`)
 const AR := preload("res://scripts/act3/ws_anew_rules.gd")
+const Scene := preload("res://scripts/act3/ws_anew_scene.gd")
 const Snd := preload("res://scripts/act3/ws_anew_sounds.gd")
 ## (his own lines, said over him and aloud: no generic call-outs: act1.gd start_act)
 const CALLS := {}
@@ -259,8 +260,10 @@ func _id() -> String:
 
 func tick(m, dt: float, _dist: float, hero) -> bool:
 	a1["clock"] = float(a1.get("clock", 0.0)) + dt
-	if AR.on() and AR.tick(self, m, dt, hero):
-		return true
+	if AR.on():
+		Scene.eye(m, hero, dt)
+		if AR.tick(self, m, dt, hero):
+			return true
 	if act == null:
 		a1["wait"] = maxf(0.0, float(a1.get("wait", 0.0)) - dt)
 	# (brought to half his life in the saddle: the boar's death is due, on its next charge)
@@ -769,8 +772,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 
 
 func died(m) -> void:
-	if AR.on() and not in_saddle():
-		m._sprite.visible = false
+	if AR.on():
+		Scene.leave(m)
+		if not in_saddle():
+			m._sprite.visible = false
 	# (his words' perils harm nothing more once he is dead: they are left to fade)
 	for p in m.mgr.perils.list:
 		if p.get("kind") == "a1" and str(p["a1"]).begins_with("wsboss:"):

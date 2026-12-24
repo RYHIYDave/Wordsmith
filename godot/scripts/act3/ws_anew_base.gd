@@ -1,6 +1,6 @@
 ## (the ground of ws_anew_kit.gd: its colours, shaders, pictures and sums)
-## WHAT THE WARPED WORDSMITH'S ANEW WORDS ARE DRAWN WITH (ws_anew_paint.gd): pictures of things (assets/act3/ws_look.png, tools/wsboss_look_bake.ts), the heroes' own fire
-## (ws_fire.png: art/attacks-anew, one byte a dot, which tone), and what has no picture at all: smoke, soaked floor, light, wind and beams by shader, cracks, bolts and sparks as pieces.
+## WHAT THE WARPED WORDSMITH'S ANEW WORDS ARE DRAWN WITH (ws_anew_paint.gd): pictures of things (assets/act3/ws_look.png, tools/wsboss_look_bake.ts), the heroes' own materials
+## (ws_anew_mats.gd: assets/attacks, one byte a dot, which tone), and what has no picture at all: smoke, soaked floor, light, wind and beams by shader, cracks, bolts and sparks as pieces.
 ## Everything in the canvas's own units (two to a game pixel, a dot of his picture): Iso.to_screen.
 extends RefCounted
 
@@ -49,20 +49,16 @@ void fragment() { vec2 q = (UV - 0.5) * 2.0; float r = length(q), a = atan(q.y, 
 	"jet": """uniform vec4 c1 : source_color; uniform vec4 c2 : source_color; uniform vec4 c3 : source_color; uniform vec4 c4 : source_color; uniform vec4 c5 : source_color; uniform float long = 400.0;""" + NOISE + """
 void fragment() { float u = UV.x, b = (UV.y - 0.5) * 2.0; vec2 p = vec2(u * long, UV.y * 30.0); float v = 0.6 * n(vec2(p.x / 24.0 - TIME * 16.0, p.y / 7.0)) + 0.4 * n(vec2(p.x / 9.0 - TIME * 26.0, p.y / 3.0)); float w = (0.35 + 0.65 * min(1.0, u * 5.0)) * (1.0 - 0.35 * u); float f = 1.0 - abs(b + 0.35 * (n(vec2(p.x / 40.0 - TIME * 9.0, 3.0)) - 0.5)) / w - 0.75 * v * (0.35 + u); if (f < 0.0 || COLOR.a < u) discard;
 	float t = f * 1.5 + 0.35 - 0.45 * u; COLOR = vec4(t > 1.05 ? c5.rgb : t > 0.78 ? c4.rgb : t > 0.5 ? c3.rgb : t > 0.24 ? c2.rgb : c1.rgb, 1.0); }""",
-	# the heroes' fire: a tone a dot, its row of eight colours
-	"flame": """uniform vec4 row[8] : source_color;
+	# a part of the heroes' materials: a tone a dot, its row of eight colours
+	"tone": """uniform vec4 row[8] : source_color;
 void fragment() { int t = int(texture(TEXTURE, UV).r * 255.0 / 24.9 + 0.5); if (t < 1) discard; COLOR = vec4(row[t - 1].rgb, COLOR.a); }""",
 	# a flat shadow of a picture
 	"dark": "void fragment() { COLOR = vec4(0.02, 0.01, 0.05, COLOR.a * step(0.4, texture(TEXTURE, UV).a)); }",
 }
-const BLAZE := ["#fffbe6", "#ffe98a", "#ffc23a", "#ff8a1e", "#e84a14", "#96221a", "#2c1a26", "#d8481a"]
-const FOUL := ["#fcffd8", "#e8f88a", "#c6e63e", "#94c626", "#5a8e18", "#2e5a10", "#16201a", "#74a01c"]
 
 static var _mats := {}
 static var _tex: Texture2D = null
 static var _pics := {}
-static var _ftex: Texture2D = null
-static var _fire := {}
 static var _white: Texture2D = null
 
 
@@ -73,10 +69,10 @@ static func mat(name: String) -> ShaderMaterial:
 		m.shader = _mats[base].shader if _mats.has(base) else Shader.new()
 		if not _mats.has(base):
 			m.shader.code = "shader_type canvas_item;\n" + CODE[base]
+		if base == "tone":
+			var Mats = load("res://scripts/act3/ws_anew_mats.gd")
+			m.set_shader_parameter("row", (Mats.TONES[Mats.OF[name.get_slice("_", 1)][5]] as Array).map(func(c): var q := Color(c); return Vector4(q.r, q.g, q.b, 1.0)))
 		match name:
-			"flame", "flame_foul":
-				var r: Array = (BLAZE if name == "flame" else FOUL).map(func(c): var q := Color(c); return Vector4(q.r, q.g, q.b, 1.0))
-				m.set_shader_parameter("row", r)
 			"jet_fire", "jet_frost":
 				var L: Array = FIRE if name == "jet_fire" else FROST
 				for i in 5:
@@ -94,8 +90,6 @@ static func tex() -> Texture2D:
 	if _tex == null:
 		_tex = load("res://assets/act3/ws_look.png")
 		_pics = JSON.parse_string(FileAccess.get_file_as_string("res://assets/act3/ws_look.json"))
-		_ftex = load("res://assets/act3/ws_fire.png")
-		_fire = JSON.parse_string(FileAccess.get_file_as_string("res://assets/act3/ws_fire.json"))
 		var im := Image.create(64, 64, false, Image.FORMAT_RGBA8)
 		im.fill(Color.WHITE)
 		_white = ImageTexture.create_from_image(im)

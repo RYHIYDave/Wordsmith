@@ -328,7 +328,7 @@ function beastAir(b: Solid7, fr: WnFrame, hot: number): void {
 }
 const HOT_RIM = '#ffd8e6';
 /** So much greater than he: as tall as it was over the smaller man. */
-export const SHADE_SIZE = 2.06;
+export const SHADE_SIZE = 2.9;
 export const SHADE7 = ramp7('#2a0618', '#4c0b2c', '#74163f', '#a41f5a', '#d2306e', '#f45690', '#ff9cc0');
 /** Painted anew, his shade is SMOKE with a light in it, his hair and beard the palest of it (or his face is lost). */
 export const SMOKE7 = ramp7('#0c0418', '#1a0828', '#300d38', '#52154a', '#86245e', '#cc4478', '#ff9cbc'), WISP7 = ramp7('#3a1450', '#64287a', '#9a4a9c', '#d080ba', '#f4b4d4', '#ffdcea', '#ffffff');
@@ -396,6 +396,8 @@ export function paintShadeN(fr: WnFrame, t: number, view: PaintView, grow = 1, l
   const off: V3 = [Math.cos(a) * far + lean, Math.sin(a) * far, SHADE.up * grow];
   for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => add(add(mul(sub(p, O), k), O), off));
   for (const q of b.stuffs) { if (q.glows) { q.ramp = ramp7('#ff5c90', '#ff7aa6', '#ff9cc0', '#ffbcd4', '#ffd8e6', '#fff0f6', '#ffffff'); q.lift = 0.3; continue; } q.ramp = q.ramp === HAIR7 ? WISP7 : SMOKE7; q.edge = false; q.gloss = undefined; q.lift = (q.lift ?? 0) - 0.1; if (q.whole) q.whole = 10; }
+  // (from the thighs down it is only smoke: not painted)
+  { const up = b.tris.filter((q) => (q.p as readonly V3[]).some((p) => p[2] > 96 * (k - 1) / 1.9)); b.tris.length = 0; b.tris.push(...up); }
   b.glows.length = 0; b.lamp = { at: add(add(mul(sub(at3(lerp3(s.ribs, s.neck, 0.3), s.chest[0], 15), O), k), O), off), r: 40 * k, k: 1.3, ramp: [1, 2, 4, 5, 6].map((i) => SMOKE7[i]) };
   // (a raised fist's anvil horn reads as a finger held up: his shade has none)
   { const nm = b.partNames(); for (const q of b.tris) if (nm[q.g] === 'horn') (q as { p: unknown }).p = [off, off, off]; }

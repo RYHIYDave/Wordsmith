@@ -2,6 +2,7 @@
 extends "res://scripts/act3/ws_anew_base.gd"
 
 const B := preload("res://scripts/act3/ws_anew_base.gd")
+const Mats := preload("res://scripts/act3/ws_anew_mats.gd")
 
 # --- WHAT STANDS AMONG THE FIGURES, AND WHAT LIES UNDER THEM: sprites kept by the mark and used again ---------------------------------------------------------
 
@@ -10,6 +11,8 @@ class Set:
 	var P
 	var p: Dictionary
 	var n := [0, 0, 0]
+	## (sheets that stand, ws_anew_sail.gd)
+	var n_sails := 0
 	var pools: Array
 	var homes: Array
 
@@ -52,6 +55,10 @@ class Set:
 			for i in range(n[k], pools[k].size()):
 				if is_instance_valid(pools[k][i]):
 					pools[k][i].visible = false
+		if p.has("sails"):
+			for i in range(n_sails, p["sails"].size()):
+				if is_instance_valid(p["sails"][i]):
+					p["sails"][i].visible = false
 
 	## Picture `i` of `name`, its anchor at `o` (canvas), in the depth of `dy` (a canvas y); `up` how much of it is out of the floor (0 to 1), from its foot; `k` its size.
 	func thing(name: String, i: int, o: Vector2, dy: float, a := 1.0, up := 1.0, k := 1.0, layer := 0) -> void:
@@ -71,18 +78,18 @@ class Set:
 		s.offset = Vector2(-float(q[4]), ((roundf(o.y) - dy) / k if layer == 0 else 0.0) - foot + rise)
 		s.modulate = Color(1, 1, 1, a)
 
-	## A flame of the heroes', `t` seconds into it (a loop, or played once), its foot at `o`.
-	func flame(name: String, t: float, o: Vector2, dy: float, k := 1.0, a := 1.0, foul := false, loop := true, layer := 0) -> bool:
-		B.tex()
-		var f: Dictionary = B._fire[name]
+	## A painted part of one of the heroes' materials by its name (ws_anew_mats.gd), `t` seconds into it (a loop, or played once), its foot at `o`.
+	func part(of: String, name: String, t: float, o: Vector2, dy: float, k := 1.0, a := 1.0, loop := false, layer := 0, rate := 0.0) -> bool:
+		var A: Dictionary = Mats.pics(of)
+		var f: Dictionary = A["pics"][name]
 		var m := int(f["at"].size() / 2)
-		var i := floori(t * float(f["fps"]))
+		var i := floori(t * (rate if rate > 0.0 else maxf(1.0, float(f["fps"]))))
 		if a <= 0.0 or t < 0.0 or (not loop and i >= m):
 			return false
 		i = i % m
 		var s := _next(layer)
-		s.texture = B._ftex
-		s.material = B.mat("flame_foul" if foul else "flame")
+		s.texture = A["tex"]
+		s.material = B.mat("tone_" + of)
 		s.region_enabled = true
 		s.region_rect = Rect2(f["at"][2 * i], f["at"][2 * i + 1], f["w"], f["h"])
 		s.scale = Vector2(k, k)
@@ -90,6 +97,9 @@ class Set:
 		s.offset = Vector2(-float(f["ax"]), ((roundf(o.y) - dy) / k if layer == 0 else 0.0) - float(f["ay"]))
 		s.modulate = Color(1, 1, 1, a)
 		return true
+
+	func flame(name: String, t: float, o: Vector2, dy: float, k := 1.0, a := 1.0, foul := false, loop := true, layer := 0) -> bool:
+		return part("foul" if foul else "fire", name, t, o, dy, k, a, loop, layer)
 
 	## A patch made by a shader: `kind`, its middle `o`, its half size `r`; its colour and strength.
 	func patch(kind: String, o: Vector2, r: Vector2, col: Color, layer := 1, dy := INF) -> Sprite2D:
@@ -190,7 +200,7 @@ class Geo:
 		var L := a.distance_to(b)
 		if L < 2.0 or k <= 0.0:
 			return
-		var n := clampi(int(L / 14.0), 4, 22)
+		var n := clampi(int(L / 14.0), 4, 48)
 		var side := (b - a).orthogonal().normalized()
 		var pts := PackedVector2Array()
 		for i in n + 1:
@@ -202,7 +212,7 @@ class Geo:
 			var i: float = 1 + int(B.hh(tick + f, 21.0) * (n - 2))
 			var g: float = (b - a).angle() + (0.5 + 0.5 * B.hh(tick + f, 22.0)) * (1.0 if f % 2 == 0 else -1.0)
 			var q := PackedVector2Array([pts[i]])
-			var ln: float = L * (0.05 + 0.07 * B.hh(tick + f, 23.0))
+			var ln: float = minf(L, 340.0) * (0.05 + 0.07 * B.hh(tick + f, 23.0))
 			for j in 3:
 				q.append(q[-1] + Vector2.from_angle(g + (B.hh(tick + f * 5 + j, 24.0) - 0.5) * 1.3) * ln)
 			ways.append([q, 0.42])

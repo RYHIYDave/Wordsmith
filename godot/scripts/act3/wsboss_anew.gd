@@ -4,6 +4,7 @@
 extends RefCounted
 
 const All := preload("res://scripts/anew.gd")
+const Scene := preload("res://scripts/act3/ws_anew_scene.gd")
 
 static var WSBOSS_ANEW := false
 
@@ -59,12 +60,17 @@ static func shows(m, list: String, i: int) -> void:
 				c.visible = false
 		return
 	if not has:
-		s.material = All.ink(ink_of(DRAWN))
+		s.material = All.ink(ink_of(DRAWN), Scene.LIT)
 	var to: float = FOOT if list in ON_FOOT or (list == "fall" and i > 40) else SADDLE + float(HIGH.get(list, 0.0))
 	s.set_meta("top", lerpf(top(s), to, 0.16))
+	var all := bones("stone_" + list)
+	var q: Array = all[mini(i, all.size() - 1)] if not all.is_empty() else [40, 0, 80]
+	var L := Scene.lamps(m, spun(Vector3(q[0], q[1], q[2]), m))
+	Scene.light(s.material, s.global_position, L)
+	Scene.shaft(m, 0.07)
 	_shadow(s)
 	_pool(m, s, list, i)
-	_his_shade(m, s, list, i)
+	_his_shade(m, s, list, i, L)
 
 
 ## HIS SHADOW, thrown by the light (from the upper left): the very picture shown, laid down on the floor.
@@ -147,7 +153,7 @@ static func shade() -> ShaderMaterial:
 # --- HIS SHADE (“how about a large pink energy shade that looms above him and mimics his movements”; “I like the old shade better”) ---
 
 ## (how much greater than he: src/art/wsboss_anew.ts; when it rises in the boar's death, and when it is dragged back into him in his own)
-const SHADE_SIZE := 2.06
+const SHADE_SIZE := 2.9
 const RISE := 3.15
 const GONE := 1.2
 ## (how long it takes to gather again when a meld has gone off in his hands)
@@ -156,7 +162,7 @@ const Shade := preload("res://scripts/act3/ws_anew_shade.gd")
 
 
 ## How it stands, and at a meld what it does there; the smoke is its shader's (ws_anew_shade.gd).
-static func _his_shade(m, s: Sprite2D, list: String, i: int) -> void:
+static func _his_shade(m, s: Sprite2D, list: String, i: int, L: Array) -> void:
 	var t: float = float(i) / 30.0
 	var a := 1.0
 	var gone := 0.0
@@ -185,7 +191,7 @@ static func _his_shade(m, s: Sprite2D, list: String, i: int) -> void:
 	art.keep_ms = KEEP_MS
 	var meld := list == "hailstorm" or list == "meldhigh"
 	var f: Dictionary = art.frame(m.face.x, m.face.y, "hailstorm" if meld else "foot", i / 2 if meld else floori(float(A.get("clock", 0.0)) * 5.0) % art.count(0, "foot"), true)
-	Shade.show(s, f["tex"], f["offset"] - foot, 1.0, foot, ink_of(SHADE), "own", gone, a, back)
+	Shade.show(s, f["tex"], f["offset"] - foot, 1.0, foot, ink_of(SHADE), "own", gone, a, back, L)
 
 
 # --- where a point of his own is on the screen, seen from the side he is painted from ---
