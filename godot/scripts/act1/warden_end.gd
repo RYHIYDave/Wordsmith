@@ -138,19 +138,27 @@ func _process(dt: float) -> void:
 				mgr.sfx.play("gate_fall", -2.0)
 				gate.dust(foot - out * 0.4, 8, 0.9)
 				_key = gate._pic("key")
-				_key.position = Iso.to_screen(foot.x - out.x * 0.62, foot.y - out.y * 0.62) + Vector2(0, -4)
-				mgr.stands.add_child(_key)
+				# (in the lock at the leaf's free edge)
+				# (it stands before the leaf, whose place it has: a hair nearer)
+				var on := Node2D.new()
+				on.position = door.position + Vector2(0, 3)
+				mgr.stands.add_child(on)
+				_key.position = door._leaf(26, 34.0) - Vector2(0, 3)
+				_key.offset = -_key.region_rect.size / 2.0
+				_key.scale = Vector2(1.5, 1.5)
+				on.add_child(_key)
 		"still":
 			# (nobody near it. It goes round, once, with a click)
 			if t > 1.0:
 				var k := clampf((t - 1.0) / 0.55, 0.0, 1.0)
-				_key.scale.x = [1.0, 0.6, 0.2, -0.2, -0.6, -1.0, -0.6, -0.2, 0.2, 0.6, 1.0][int(k * 10.0)]
+				_key.modulate = Color(1, 1, 1).lerp(Color(2.4, 2.0, 1.4), sin(k * PI))
+				_key.scale.x = 1.5 * [1.0, 0.6, 0.2, -0.2, -0.6, -1.0, -0.6, -0.2, 0.2, 0.6, 1.0][int(k * 10.0)]
 				if k >= 1.0 and not _turned:
 					_turned = true
 					mgr.sfx.play("chain_snap", -10.0)
 					boss.h2._tell("the key turns")
 	_links.queue_redraw()
-	_camera(dt, phase != "lies" and (phase != "still" or t < 2.4))
+	_camera(dt, phase != "lies" and (phase != "still" or t < 2.8))
 
 
 func _lay_lamp() -> void:
@@ -207,7 +215,7 @@ func _camera(dt: float, on: bool) -> void:
 
 ## (closer and closer on the door, until the key has turned)
 func _near(dt: float, slow: float) -> void:
-	var want := 1.45 if phase in ["end", "shuts"] or (phase == "still" and t < 2.2) else 1.0
+	var want := 2.0 if phase in ["end", "shuts"] or (phase == "still" and t < 2.6) else 1.0
 	if zoom == want:
 		return
 	zoom += (want - zoom) * (1.0 - exp(-dt * 1.5 * slow))

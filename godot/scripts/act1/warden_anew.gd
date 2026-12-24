@@ -49,8 +49,6 @@ const LIFE := 4.2
 const EVERY := 27.0
 const LOSES := 0.12
 const LIES_FOR := 2.5
-## (how long after his fall the hero's word on it waits: till the key has turned)
-const QUIET := 7.2
 
 static var _lists = null
 static var _shader: Shader = null
@@ -109,7 +107,7 @@ static func dress(m) -> void:
 			_shader = Shader.new()
 			var code: String = mat.shader.code
 			code = code.replace("varying vec2 world;", "varying vec2 world;\nuniform vec2 hit_at = vec2(0.0);\nuniform float hit = 0.0;")
-			code = code.replace("0) * tint;", "0) * tint;\n\tif (hit > 0.0 && COLOR.a > 0.5) {\n\t\tfloat far = length((floor(world / 2.0) * 2.0 - hit_at) * vec2(1.0, 1.15));\n\t\tCOLOR.rgb = mix(COLOR.rgb, vec3(1.0, 0.97, 0.9), far < 17.0 * hit ? 0.92 : (far < 31.0 * hit ? 0.42 : 0.0));\n\t}")
+			code = code.replace("0) * tint;", "0) * tint;\n\tif (hit > 0.0 && COLOR.a > 0.5) {\n\t\tfloat far = length((floor(world / 2.0) * 2.0 - hit_at) * vec2(1.0, 1.15));\n\t\tCOLOR.rgb = mix(COLOR.rgb, vec3(1.0, 0.97, 0.9), far < 15.0 * hit ? 0.8 : (far < 28.0 * hit ? 0.35 : 0.0));\n\t}")
 			_shader.code = code
 		mat.shader = _shader
 		s.material = mat
@@ -593,7 +591,7 @@ func hurt_voice(_m, _dmg: float, _crit: bool) -> void:
 
 ## (what he leaves is held back till the key has turned: monster.gd _die)
 func death_secs() -> float:
-	return 6.5
+	return 6.5 if end == null or not is_instance_valid(end) or end.phase != "lies" else 6.5 + maxf(0.0, Gate.DOWN - gate.t if gate.phase == "down" else 0.0) + (Gate.RISE - gate.t if gate.phase == "rise" else Gate.RISE)
 
 
 func died(m) -> void:

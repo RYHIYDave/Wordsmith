@@ -107,7 +107,13 @@ func _process(dt: float) -> void:
 			if t > 0.4:
 				queue_free()
 	_place()
-	_ring.visible = phase != "bound" or true
+	# (shut, it is round an ankle, low, and whoever wears it stands before it)
+	if bound():
+		_ring.scale = Vector2(0.62, 0.62)
+		_ring.offset = _ring.get_meta("at")
+		position.y -= 1.0
+	else:
+		_ring.scale = Vector2.ONE
 	queue_redraw()
 
 

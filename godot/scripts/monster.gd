@@ -2762,7 +2762,7 @@ func _die() -> void:
 			if art != null and (art.name == FleshAnew.DRAWN or art.name == WardenAnew.DRAWN):
 				# (the hero holds his tongue till the pit has closed: his line stood over the whole of that death)
 				var talk = mgr.main._speech
-				get_tree().create_timer(WardenAnew.QUIET if art.name == WardenAnew.DRAWN else FleshAnew.QUIET).timeout.connect(func() -> void:
+				get_tree().create_timer(h2.death_secs() + 0.7 if art.name == WardenAnew.DRAWN else FleshAnew.QUIET).timeout.connect(func() -> void:
 					if is_instance_valid(self) and is_instance_valid(mgr):
 						talk.killed(self))
 			else:

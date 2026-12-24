@@ -3,6 +3,7 @@
 ##   tally   the level select's test heroes of his floor against him by the profile run's two players (check_boss_profile.gd: "good" at WS_PROFILE_REACT,
 ##           0.6 for the middling hand; "careless" never dodges), and `off`: one who keeps six tiles away and shoots. `WS_WF_CLS`, `WS_WF_PLAYERS`,
 ##           `WS_WF_SEEDS`. A line a fight: how long, how low, his moves and how often each hit; at the end each move's sum.
+##   looks   a picture of him struck, burning, chilled, poisoned and frozen; and what his pictures hold in memory through a minute of the fight.
 ##   film    one fight for a film, a hero played as somebody who has worked him out: each frame <dir>/f<n>.png, sounds.json. `WS_WF_SECS`, `WS_WF_BIG` (his
 ##           life so many times his own).
 extends RefCounted
@@ -37,7 +38,9 @@ func run(main, hero, _dir: String) -> void:
 	Fear.BOSS_FEAR = true
 	Fear.set_live("warden", true)
 	M.visit_roll = false
-	if _env("WS_WF", "tally") == "film":
+	if _env("WS_WF", "tally") == "looks":
+		await _looks()
+	elif _env("WS_WF", "tally") == "film":
 		await _film()
 	else:
 		await _tally()
@@ -217,7 +220,7 @@ func _film() -> void:
 	var big := float(_env("WS_WF_BIG", "1"))
 	b.max_life *= big
 	b.life = b.max_life
-	var secs := float(_env("WS_WF_SECS", "75"))
+	var secs := float(_env("WS_WF_SECS", "80"))
 	var out: String = M._arg("shots")
 	var n := 0
 	var shot := [0]
@@ -245,7 +248,7 @@ func _film() -> void:
 	var held := 0.0
 	var clock0: float = R.clock
 	var place := Vector2.INF
-	while t < secs and gone < float(_env("WS_WF_AFTER", "7.6")):
+	while t < secs and gone < 14.0 and not (R.end != null and is_instance_valid(R.end) and R.end.phase == "still" and R.end.t > 2.3):
 		if _env("WS_WF_DRY", "") == "":
 			await RenderingServer.frame_post_draw
 			M.get_viewport().get_texture().get_image().save_png("%s/f%04d.png" % [out, n])
@@ -267,8 +270,10 @@ func _film() -> void:
 			var E = R.end
 			if E != null and is_instance_valid(E):
 				if place == Vector2.INF:
-					place = E.foot + E.out * 2.0 + Vector2(E.out.y, E.out.x) * 2.6
-				if h.world.distance_to(place) > 0.4 and gone > 0.7:
+					place = E.foot + E.out * 0.5 + Vector2(E.out.y, E.out.x) * 3.8
+				if E.phase in ["lies", "fled"]:
+					h._turn((b.world - h.world).normalized() if is_instance_valid(b) else h.face)
+				elif h.world.distance_to(place) > 0.4:
 					way = M._monsters.flow_dir(h.world, M._monsters.flow_to(place))
 				else:
 					h._turn((E.foot - h.world).normalized())
@@ -368,3 +373,62 @@ func _film() -> void:
 		print("WARDENFILM %.1f  %s" % [e[0] - clock0, e[1]])
 	print("WARDENFILM %.1f s, %d frames; the hero at %.0f%%, he %s" % [t, n, h.life / h.max_life * 100.0, "dead" if not is_instance_valid(b) or b.dead else "at %.0f%%" % (b.life / b.max_life * 100.0)])
 	print("WARDENFILM DONE")
+
+
+func _looks() -> void:
+	await P._trial("warrior", 1)
+	var b = M._d_boss()
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and m != b:
+			M._monsters.list.erase(m)
+			m.queue_free()
+	h.practice = true
+	b.waits = false
+	b.wake_up()
+	var room: Array = Hall.plan()["room"]
+	var at := Vector2(room[0], room[1]) + Vector2(10.0, 17.0)
+	await M._wait(3.5)
+	for what in ["struck", "burning", "chilled", "poisoned", "frozen"]:
+		b.clear_afflictions()
+		b.life = b.max_life
+		b.world = at
+		h.world = at + Vector2(2.4, 0.4)
+		b.h2.wait = 9.0
+		match what:
+			"burning":
+				b.set_alight(1.0, 6.0)
+			"chilled":
+				b.chill_by(0.5)
+			"poisoned":
+				b.dose(1.0, 6.0)
+			"frozen":
+				b.freeze_now()
+		for i in 12:
+			b.h2.act = null
+			b.h2.wait = 9.0
+			b.world = at
+			await M.get_tree().process_frame
+		if what == "struck":
+			b.hurt(5.0)
+			await M.get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [M._arg("shots"), what])
+	b.clear_afflictions()
+	var most := 0.0
+	var t := 0.0
+	b.life = b.max_life * 0.76
+	b.h2.wait = 0.0
+	while t < 60.0:
+		h.life = h.max_life
+		if t > 20.0 and b.life > b.max_life * 0.5:
+			b.life = b.max_life * 0.5
+		h.world = b.world + Vector2(1.6, 0.6).rotated(t * 0.8) if b.h2.gate == null or b.h2.gate.phase == "none" else h.world
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		var n := 0.0
+		for x in b.art.sheets:
+			if x != null:
+				n += x.get_width() * x.get_height() / 1048576.0
+		most = maxf(most, n)
+	print("WARDENFIGHT his pictures hold %.1f MB at the most, turning all the while" % most)
+	print("WARDENFIGHT DONE")
