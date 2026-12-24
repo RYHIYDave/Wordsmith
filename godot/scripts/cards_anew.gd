@@ -63,6 +63,8 @@ func lay() -> Dictionary:
 		rows = 3
 	var across := ceili(ids.size() / float(rows))
 	var side := clampf(roundf((x1 - x0) * 0.285), 260.0, 420.0)
+	# (a tile no narrower than the longest name)
+	side = maxf(240.0, minf(side, x1 - x0 - 12.0 - across * 138.0))
 	var y0 := 66.0
 	var gap := 6.0
 	var pitch := minf(floorf((x1 - side - 12.0 - x0) / across), 190.0)
@@ -126,7 +128,7 @@ func step(L: Dictionary) -> void:
 
 
 func _ground(r: Rect2) -> float:
-	return minf(roundf(r.size.y * 0.77), 560.0)
+	return minf(minf(roundf(r.size.y * 0.77), r.size.y - 118.0), 560.0)
 
 
 func back_of(ci: CanvasItem, L: Dictionary) -> void:

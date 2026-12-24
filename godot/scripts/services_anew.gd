@@ -434,8 +434,10 @@ func gate(blink: bool) -> void:
 		return
 	var where: String = main.endless_name(main.endless).to_upper()
 	var y := head("GATE: " + where, ["?", "gate_help", null])
-	y = lines("Burn up to three spare words into this level. They are used up.", y - 8.0) + 6.0
 	var laid: Array = main.plan
+	# (said till the first word is laid; then its room goes to what the words do)
+	if laid.is_empty():
+		y = lines("Burn up to three spare words into this level. They are used up.", y - 8.0) + 6.0
 	var hand: String = I._word
 	var hang: String = hand if hand != "" and not I._over.is_empty() and I._over["kind"] == "gate" else ""
 	var says := func(w: String) -> String:
@@ -467,11 +469,12 @@ func gate(blink: bool) -> void:
 		if d > 1:
 			told.append(["Depth %d: monsters %d%% stronger, finds as %d levels deeper, %d%% increased magic find." % [d, roundi((pow(float(main.DELVE["tough"]), d - 1) - 1.0) * 100.0),
 				int(main.DELVE["power"]) * (d - 1), roundi(float(main.DELVE["mf"]) * (d - 1))], S.TEXT])
-		told.append([preload("res://scripts/percent_words.gd").say("Deeper, Depth %d: monsters a third stronger again, better finds. It can't be undone." % (d + 1)), S.BAD if asking else S.DIM])
+		told.push_front([preload("res://scripts/percent_words.gd").say("Deeper, Depth %d: monsters a third stronger again, better finds. It can't be undone." % (d + 1)), S.BAD if asking else S.DIM])
 		var dr := Rect2(x0, br.position.y, br.position.x - 8.0 - x0, S.THUMB)
 		S.button(I, dr, "CONFIRM DEPTH %d" % (d + 1) if asking else "DEPTH %d: DELVE DEEPER" % d, asking, "slate", dr.has_point(I._mouse) or (asking and blink))
 		I._hits.append([dr, "gate_delve", null, null])
-	told.append(["Its boss waits at the end." if main.OneRun.on() else "Its boss waits at the end. %s." % main.endless_warn(), S.BAD])
+	# (the warnings first: if anything has no room, it is the last of the reward)
+	told.push_front(["Its boss waits at the end." if main.OneRun.on() else "Its boss waits at the end. %s." % main.endless_warn(), S.BAD])
 	var room := br.position.y - 6.0 - y
 	for f in [S.LINE, S.LOW]:
 		var step := 26.0 if f == S.LINE else 19.0
@@ -481,6 +484,8 @@ func gate(blink: bool) -> void:
 				all.append([l, q[1]])
 		if all.size() * step > room and f == S.LINE:
 			continue
+		if all.size() * step > room:
+			step = 17.0
 		for l in all:
 			if y + 14.0 > br.position.y:
 				break
@@ -597,7 +602,7 @@ func _cards(y: float) -> void:
 	var loot = I.loot
 	var R: Dictionary = loot.royal
 	var RC = I.RoyalCards
-	y = lines("Bring me the royals\u2019 cards. The better the hand, the better what I give.", y - 6.0, S.TEXT) + 6.0
+	y = lines(("" if H < 560.0 else "Bring me the royals\u2019 cards. ") + "The better the hand, the better what I give.", y - 6.0, S.TEXT) + 6.0
 	# (the four royals' cards, how many of each he holds)
 	for i in RC.ROYALS.size():
 		var r: String = RC.ROYALS[i]
@@ -620,6 +625,8 @@ func _cards(y: float) -> void:
 	if rh < 42.0:
 		many = maxi(1, int(floorf((foot_y - y) / 45.0)))
 		rh = minf(S.THUMB - 6.0, floorf((foot_y - y) / many) - 3.0)
+	if hands.size() > many:
+		S.text(I, Vector2(x1, y - 28.0), "+%d MORE" % (hands.size() - many), S.DIM, S.LINE, "r")
 	var picked = null
 	var bw := x1 - x0
 	for i in many:
@@ -692,13 +699,17 @@ func lexicon(_blink: bool) -> void:
 	var y := head("LEXICON", ["STASH", "svc_swap", "stash"] if preload("res://scripts/town.gd").LEXICON_IN_STASH else [], "%d OF %d FOUND" % [found, I._lx_total()])
 	y += 2.0
 	var names: Array = pages.map(func(p): return str(p["name"]).to_upper())
-	var row := S.row_of(names, x0, x1, y, S.THUMB - 14.0)
+	# (a low phone: its rows closer, so that the longest word can be read whole)
+	var low := H < 560.0
+	var row := S.row_of(names, x0, x1, y, S.THUMB - (20.0 if low else 14.0))
 	# (a narrow half: its pages' names in two rows)
 	if x1 - x0 < 500.0 and pages.size() > 3:
 		var h := ceili(pages.size() / 2.0)
 		row = S.row_of(names.slice(0, h), x0, x1, y, S.THUMB - 14.0)
 		y += S.THUMB - 8.0
 		row.append_array(S.row_of(names.slice(h), x0, x1, y, S.THUMB - 14.0))
+	elif low:
+		y -= 7.0
 	for i in pages.size():
 		var r: Rect2 = row[i][0]
 		S.button(I, r, str(pages[i]["name"]).to_upper(), i == I.lx_tab, "slate", r.has_point(I._mouse), row[i][1])
@@ -706,6 +717,8 @@ func lexicon(_blink: bool) -> void:
 	y += S.THUMB - 8.0
 	var words: Array = pages[I.lx_tab]["words"]
 	var G := _grid(words.size(), 1 if words.size() <= 10 else 2)
+	if low:
+		G["z"] = minf(G["z"], 48.0)
 	for i in words.size():
 		var w: String = words[i]
 		var r := Rect2(x0 + (i % int(G["cols"])) * (G["z"] + 4.0), y + floorf(i / float(G["cols"])) * (G["z"] + 4.0), G["z"], G["z"])
@@ -726,7 +739,7 @@ func lexicon(_blink: bool) -> void:
 	for w in loot.lexicon:
 		if int(loot.lexicon[w]) > 0 and not kept.has(w) and Words.data()["words"].has(w):
 			kept.append(w)
-	var z := minf(S.THUMB - 6.0, floorf((x1 - x0 + 4.0) / maxf(8.0, kept.size())) - 4.0)
+	var z := minf(48.0 if low else S.THUMB - 6.0, floorf((x1 - x0 + 4.0) / maxf(8.0, kept.size())) - 4.0)
 	var sy := H - 10.0 - z
 	var room := x1 - x0
 	if I.lx_pick != "":

@@ -253,7 +253,8 @@ func _play() -> void:
 		await _wait(0.3)
 	var p0: int = L.potions
 	h.life = h.max_life * 0.4
-	await tap(hud(H._flask))
+	# (a tap on the flask is told from a thumb resting there by the real clock, touch.gd _flask_tap: on a busy machine three frames are too long)
+	await tap(hud(H._flask), 0.01)
 	_line(L.potions == p0 - 1, "the flask tapped: drunk (%d, %d left)" % [p0, L.potions])
 	await _shot("play_drunk")
 
@@ -799,6 +800,13 @@ func _town2() -> void:
 	await _wait(0.4)
 	await _shot("s_gate")
 	_edges_of("the gate")
+	if M.delve_on():
+		var dv: int = M.delve
+		M.delve = 3
+		M.plan = ["fire", "heavy", "lightning"]
+		await _wait(0.3)
+		await _shot("s_gate_deep")
+		M.delve = dv
 	await tap(_hit("gate_help"))
 	_line(inv.gate_help, "the gate's ? tapped")
 	await _shot("s_gate_help")
