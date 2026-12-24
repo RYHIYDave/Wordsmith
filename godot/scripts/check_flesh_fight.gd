@@ -262,14 +262,14 @@ func _fight(hands: String) -> Dictionary:
 	if M._arg("soundlog") != "":
 		_heard_all = load("res://scripts/sfx_log.gd").put_on(M, func(): return _shot)
 		_heard_all.boss = boss
-	if _film():
+	if _film() and M._arg("fleshintro") != "1":
 		# (well inside his hall, not at its wall; the hero comes from the way in, six tiles off)
 		for r in M.map.rooms:
 			if r["kind"] == "boss":
 				boss.world = M._free_near(Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0))
 				boss._place()
 	h.world = M._spot_near(boss.world, 6.0, boss.world)
-	if _film():
+	if _film() and M._arg("fleshintro") != "1":
 		for k in 40:
 			var q: Vector2 = boss.world + Vector2(-0.25, 1.0).rotated((k / 2) * 0.12 * (1 if k % 2 == 0 else -1)).normalized() * 6.0
 			if M._monsters.clear(q.x, q.y, 0.5) and M._monsters.sees(q, boss.world):

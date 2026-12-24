@@ -938,7 +938,7 @@ func _ribs(m, dt: float, hero) -> void:
 				var x0: float = r["t"] * 17.0 - dt * 17.0
 				var x1 := minf(far, r["t"] * 17.0)
 				var d: Vector2 = hero.world - r["from"]
-				if not r["hit"] and d.dot(a) > x0 - 0.45 and d.dot(a) < x1 + 0.45 and absf(d.cross(a)) < 0.55:
+				if not r["hit"] and d.dot(a) > x0 - 0.45 and d.dot(a) < x1 + 0.45 and absf(d.cross(a)) < 0.7:
 					r["hit"] = true
 					strike(m, hero, "rib", -1.0, a * 1.0)
 				# (what of his own stands in its way takes it too)
@@ -1253,7 +1253,7 @@ func _bite(hero) -> void:
 			i = k
 	var to: Vector2 = hero.world
 	bite = {"i": i, "to": to, "t": 0.0, "down": 0.0}
-	bite["shade"] = fx.shade(to, to, 1.1, 0.75, 0.86)
+	bite["shade"] = fx.shade(to, to, 1.3, 0.75, 0.86)
 	_note("bites")
 
 
@@ -1312,7 +1312,7 @@ func _hall(m, dt: float, hero) -> void:
 			snd("bite")
 			hero.kick(7.0)
 			fx.hole(bite["to"], 1.0, 7.0)
-			if hero.world.distance_to(bite["to"]) < 1.2:
+			if hero.world.distance_to(bite["to"]) < 1.4:
 				strike(m, hero, "bite", -1.0, (hero.world - bite["to"]).normalized() * 1.0)
 		low = smooth((t - BITE_AT) / 0.55) * (1.0 - smooth((t - BITE_HOLDS) / 0.6))
 		if t >= BITE_AT + 0.45 and heart == null and t < BITE_HOLDS:
