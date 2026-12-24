@@ -672,6 +672,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		PalaceSmall.dress(self)
 	if CityTwo.CITY_TWO_ANEW:
 		CityTwo.dress(self)
+	if SmallTrolls.SMALL_TROLLS_ANEW:
+		SmallTrolls.dress(self)
 	if SmallAnew.MOUNTAIN_SMALL_ANEW:
 		SmallAnew.dress(self)
 	if Dead2.DEAD_ANEW:
@@ -1130,6 +1132,9 @@ func _land(hero, dist: float, reach: float) -> void:
 			# (VAST, on it: its blow reaches further; TWIN, a second blow a moment after, its share: game.ts monsterAttack)
 			var far: float = float(def["range"]) * vast() + (r - 0.32)
 			_blow(hero, dist, far, 1.0)
+			# (THE TROLLS ANEW, off: the Bannerman's club comes down on the floor before him, and it gives: drawn only)
+			if SmallTrolls.gives(self) and not champion:
+				SmallTrolls.slam(mgr.perils, world + face.normalized() * SmallTrolls.CLUB_LANDS)
 			_twice(hero, func() -> bool: return hero.world.distance_to(world) <= far + 0.45 + HERO_R, 1.0)
 		return
 	var mv: Dictionary = _moves[_move]
@@ -1197,7 +1202,10 @@ func _land_move(mv: Dictionary, hero, dist: float) -> void:
 			if hero.alive and hero.world.distance_to(rg) <= MM.RING["radius"] * mgr.perils.wide(self):
 				harm_hero(hero, _roll() * mv["dmg"] * MM.RAMPAGE["slam"])
 			mgr.perils.drop(self, ["warn"])
-			mgr.perils.ring(rg.x, rg.y, MM.RING["radius"])
+			if SmallTrolls.gives(self):
+				SmallTrolls.slam(mgr.perils, rg)
+			else:
+				mgr.perils.ring(rg.x, rg.y, MM.RING["radius"])
 			hero.kick(3.0)
 			mgr.sfx.play("slam", -1.0)
 			if not _carry.is_empty():
@@ -3218,6 +3226,8 @@ func _show() -> void:
 		own = PalaceSmall.shown(self, own)
 	if not two.is_empty():
 		own = CityTwo.shown(self, own)
+	if not trolls.is_empty():
+		own = SmallTrolls.shown(self, own)
 	if SmallAnew.MOUNTAIN_SMALL_ANEW:
 		own = SmallAnew.shown(self, own)
 	_sprite.visible = not own.has("hide")
@@ -3413,6 +3423,9 @@ var palace := {}
 ## (THE CITY'S SECOND HALF, the same way: city_two.gd)
 const CityTwo := preload("res://scripts/city_two.gd")
 var two := {}
+## (THE TROLLS AND THE CULT'S TWO, the same way: small_trolls.gd)
+const SmallTrolls := preload("res://scripts/small_trolls.gd")
+var trolls := {}
 ## (THE MOUNTAIN'S: act1/small_anew.gd)
 const SmallAnew := preload("res://scripts/act1/small_anew.gd")
 const BarsByFigure := preload("res://scripts/bars_by_figure.gd")
@@ -3445,6 +3458,8 @@ func _head() -> float:
 	# (THE FLESHMANCER PAINTED ANEW, off: over the skull on his staff)
 	if FleshAnew.anew(art):
 		return FleshAnew.top(_sprite)
+	if not trolls.is_empty():
+		return SmallTrolls.TOPS[str(trolls["key"]).trim_prefix("troll_")]
 	var own: float = h2.top(self) if h2 != null and h2.has_method("top") else (BarsByFigure.top_of(art.name) if art != null else -1.0)
 	if own >= 0.0:
 		return own

@@ -15,6 +15,7 @@ const Ink := preload("res://scripts/ink.gd")
 const CultAnew := preload("res://scripts/cult_anew.gd")
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Iso := preload("res://scripts/iso.gd")
+const SmallTrolls := preload("res://scripts/small_trolls.gd")
 const TurnkeyLock := preload("res://scripts/turnkey_lock.gd")
 const Facings := preload("res://scripts/facings.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
@@ -684,7 +685,9 @@ func _floor_of(p: Dictionary) -> bool:
 func _film_of(p: Dictionary) -> Array:
 	match p["kind"]:
 		"ring":
-			# (the green troll's slam: render/act1_fx/brute.ts)
+			# (the green troll's slam: render/act1_fx/brute.ts; where the paving gives, small_trolls.gd, none of it)
+			if p.has("slab"):
+				return []
 			return ["brute_ring", p["t"], Vector2(p["x"], p["y"])]
 		"co_ring":
 			# (the Chained One's rings, by their radius: render/act1_fx/chained.ts)
@@ -1103,13 +1106,17 @@ func _process(dt: float) -> void:
 								_Brute2F.landed(p["src"], hero, "slam", hero.world - p["src"].world)
 						# (game.ts updateZones: what comes down is the game's own burst, its `blast`, of the blow's element: fx.ts)
 						var by: Dictionary = p.get("by", {})
-						if hero.fx != null and is_instance_valid(hero.fx):
+						# (THE TROLLS ANEW, off: the paving gives where the club lands, no burst and no ring over it: small_trolls.gd)
+						if SmallTrolls.gives(p.get("src")):
+							SmallTrolls.slam(self, Vector2(p["x"], p["y"]))
+							keep.append(list.pop_back())
+						elif hero.fx != null and is_instance_valid(hero.fx):
 							hero.fx.event({"t": "burst", "x": p["x"], "y": p["y"], "r": p["r"], "el": str(by.get("el", "phys")), "style": "blast"})
 						else:
 							keep.append({"kind": "blast", "x": p["x"], "y": p["y"], "r": p["r"], "t": 0.0})
 						# (FORCE: the red troll redrawn's slam leaves its ring and cracks on the floor a while, as the green troll's
 						# rampage does: MM.RING)
-						if _Brute2F.forceful(p.get("src")):
+						if _Brute2F.forceful(p.get("src")) and not SmallTrolls.gives(p.get("src")):
 							keep.append({"kind": "ring", "x": p["x"], "y": p["y"], "r": p["r"], "t": 0.0})
 					stays = false
 				elif p.get("mark", false) and (not is_instance_valid(p["src"]) or p["src"].dead):
@@ -1157,6 +1164,8 @@ func _process(dt: float) -> void:
 				stays = p["t"] < VaultFx.FOR
 			"ring":
 				stays = p["t"] < MM.RING["long"]
+				if p.has("slab"):
+					SmallTrolls.slam_lies(self, p)
 			"spear":
 				var o = p["src"]
 				stays = is_instance_valid(o) and not o.dead and o.bare
@@ -1743,6 +1752,8 @@ func _draw_floor() -> void:
 				else:
 					_draw_bars(p)
 			"ring":
+				if p.has("slab"):
+					continue
 				if has_film("brute_ring"):
 					_film_floor("brute_ring", p["t"], Vector2(p["x"], p["y"]))
 				else:
