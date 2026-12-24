@@ -53,7 +53,7 @@ const ENTRANCE := {
 	"breath": 0.6,
 	"no_ring": true, "no_shadow": true,
 	"zoom": 1.0, "ease": 7.0, "line_at": "beside", "line_beside": 58.0,
-	"open": [[0.0, OVER]], "flips": 4, "walks": true, "line_gap": 140.0,
+	"open": [[0.0, STEPS[2]]], "flips": 4, "walks": true, "line_gap": 140.0,
 	"beats": [
 		{"t": RISES - 0.05, "do": "own", "fn": "low", "name": "colossus_slide", "db": -8.0, "pitch": 0.7},
 		{"t": BURST + 0.05, "do": "sound", "name": "warden_roar", "db": 0.0},
@@ -69,10 +69,12 @@ const ENTRANCE := {
 		{"t": GIVES, "do": "kick", "n": 6.0},
 		{"t": GATE, "do": "sound", "name": "warden_gate", "db": 0.0},
 		{"t": GATE, "do": "kick", "n": 9.0},
+		# (the gate's long tail let down under his words)
+		{"t": LINE - 0.22, "do": "own", "fn": "hush"},
 		{"t": LINE, "do": "own", "fn": "his_line", "says": true},
 		{"t": LINE - 0.1, "do": "name", "secs": 2.6, "at": 0.8},
 		{"t": LIFTS + 0.84, "do": "sound", "name": "warden_sweep", "db": -5.0},
-		{"t": LIFTS + 1.13, "do": "own", "fn": "low", "name": "slam", "db": -13.0, "pitch": 0.75},
+		{"t": LIFTS + 1.13, "do": "own", "fn": "low", "name": "slam", "db": -6.0, "pitch": 0.7},
 		{"t": LIFTS + 1.13, "do": "kick", "n": 2.0},
 	],
 }
@@ -83,6 +85,13 @@ static func low(c, b) -> void:
 	sfx.play(str(b["name"]), float(b["db"]))
 	if sfx.last_player != null:
 		sfx.last_player.pitch_scale = float(b["pitch"])
+
+
+static func hush(c, _b) -> void:
+	for v in c.m.mgr.sfx._voices:
+		if v.playing:
+			var tw: Tween = v.create_tween()
+			tw.tween_property(v, "volume_db", v.volume_db - 16.0, 0.3)
 
 
 static func his_line(c, _b) -> void:
@@ -161,7 +170,9 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var mk: Vector2 = Iso.to_screen(sc.mark.x, sc.mark.y)
 	var st: Vector2 = Iso.to_screen(sc.stand.x, sc.stand.y)
 	var gt: Vector2 = Iso.to_screen(sc.gate.x, sc.gate.y)
-	var him := Rect2(st + Vector2(-120, -168), Vector2(235, 200))
+	var him := Rect2(st + Vector2(-122, -180), Vector2(237, 222))
+	# (and the stone swung up over him)
+	var swings := him.merge(Rect2(st + Vector2(-140, -212), Vector2(100, 60)))
 	var hero := Rect2(mk + Vector2(-40, -75), Vector2(80, 100))
 	var cell := Rect2(sc.foot + Vector2(-70, -sc.high - 70.0), Vector2(150, sc.high + 110.0))
 	# (where the hero is as they walk in: from the first in the picture with it)
@@ -171,13 +182,14 @@ static func cam(c, V: Vector2) -> Dictionary:
 		[RISES - 0.1, fit.call(cell.merge(comes), 1.65)],
 		[BURST + 0.1, fit.call(him.merge(cell).merge(hero.grow(-14)), 1.8)],
 		[STEPS[2], fit.call(him.merge(hero.grow(-14)), 1.9)],
-		[LOCKS + 0.5, [st + Vector2(-4, -88), 2.12]],
-		[LOCKS + 0.9, [st + Vector2(-4, -88), 2.12]],
-		[GIVES + 0.08, [st + Vector2(10, -76), 2.35]],
+		[LOCKS + 0.5, [st + Vector2(0, -72), 2.04]],
+		[LOCKS + 0.9, [st + Vector2(0, -72), 2.04]],
+		[GIVES + 0.08, [st + Vector2(8, -68), 2.08]],
 		[GATE - 0.12, fit.call(him.merge(hero).merge(Rect2(gt + Vector2(-60, -90), Vector2(120, 110))), 1.6)],
 		[GATE + 0.16, fit.call(him.merge(hero).merge(Rect2(gt + Vector2(-60, -90), Vector2(120, 110))), 1.6)],
 		[LINE + 0.15, fit.call(him.merge(hero), 1.7)],
-		[OVER, fit.call(him.merge(hero), 1.8)],
+		[LIFTS + 0.5, fit.call(swings.merge(hero), 1.62)],
+		[OVER, fit.call(swings.merge(hero), 1.62)],
 	]
 	var i := 1
 	while i < shots.size() - 1 and t > float(shots[i][0]):
@@ -362,7 +374,7 @@ class Scene extends Node:
 		var lamp := on_him("win" if t < BURST else "lamp", at)
 		var breath := 0.5 - 0.5 * cos(TAU * fposmod(ms * 12.0, 24.0) / 24.0)
 		shade.t = t
-		shade.dark = (0.62 if not c.waiting else 0.4) * (1.0 - _e(LIFTS + 0.4, OVER - 0.05, t))
+		shade.dark = (0.54 if not c.waiting else 0.35 * clampf((9.0 - h.world.distance_to(gate)) / 6.0, 0.0, 1.0)) * (1.0 - _e(LIFTS + 0.4, OVER - 0.05, t))
 		var flash := maxf(0.0, 1.0 - absf(t - GIVES) / 0.5) if t >= GIVES else 0.0
 		shade.lights = [
 			Vector4(lamp.x if t >= BURST else foot.x, (lamp.y if t >= BURST else foot.y - high) + 10.0, (118.0 + 16.0 * breath) if t < BURST else 215.0 + 40.0 * flash, 0.8 + 0.2 * breath if t < BURST else 1.0),
@@ -385,6 +397,9 @@ class Scene extends Node:
 			# (his first blow no sooner than `breath` after it)
 			m._cd = maxf(float(m._cd), float(ENTRANCE["breath"]))
 			m._anim_t = 0.0
+			# (his fight's own picture there already, not seen yet)
+			m._sprite.visible = true
+			m._sprite.modulate.a = 0.0
 		# (A CUT IS ONE FRAME: the camera's place is set from `lean` by the hero, before the stage has said this frame's; its zoom at once)
 		if h._cam != null:
 			if _lean != Vector2.INF and not c.waiting:
@@ -400,7 +415,7 @@ class Scene extends Node:
 			if g != null:
 				g.dust(p, 8, 1.1)
 			if _stepped < 2:
-				m.mgr.sfx.play("slam", -13.0 - 3.0 * _stepped)
+				m.mgr.sfx.play("slam", -3.0 - 3.0 * _stepped)
 				if m.mgr.sfx.last_player != null:
 					m.mgr.sfx.last_player.pitch_scale = 0.6
 			_stepped += 1
@@ -419,7 +434,7 @@ class Scene extends Node:
 				m.mgr.hero.kick(1.0 + 1.6 * k)
 				# (one sound a pair, nearer and nearer, deeper and deeper)
 				if n % 2 == 1:
-					m.mgr.sfx.play("warden_cells", lerpf(-12.0, -5.0, k))
+					m.mgr.sfx.play("warden_cells", lerpf(-9.0, -2.0, k))
 					if m.mgr.sfx.last_player != null:
 						m.mgr.sfx.last_player.pitch_scale = lerpf(1.0, 0.68, k)
 
@@ -435,6 +450,7 @@ class Scene extends Node:
 				m.h2.look = Vector2(1, 1).normalized()
 			if not m.dead:
 				m._sprite.visible = true
+				m._sprite.modulate.a = 1.0
 				m.face = Vector2(1, 1).normalized()
 				if m.world.distance_to(stand) > 0.01:
 					m.world = stand

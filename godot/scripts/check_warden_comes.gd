@@ -4,10 +4,12 @@
 ##           WS_WC_SECS of the scene; `WS_WC_ON` seconds of the fight after it.
 ##   film    for `--write-movie`: the hero's last steps to his gate, the scene, WS_WC_ON seconds of the fight, played as by one who knows him; the first and
 ##           last picture of it told ("WARDENCOMES FILM a b"), every sound in <dir>/sounds.json.
+##   end     his spikes' holes (how many stand open, second by second, till the next gate); then his death: when each sound of it comes, when the stairs open.
 ##   halls   his hall as it is, from over its left wall: where each cell of that wall stands and what stands before it.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const Own := preload("res://scripts/boss_cines/warden_anew.gd")
 const Hall := preload("res://scripts/act1/warden2_hall.gd")
 
 var M
@@ -32,6 +34,8 @@ func run(main, hero, dir: String) -> void:
 	M.visit_roll = false
 	if _env("WS_WC", "scene") == "halls":
 		await _halls(dir)
+	elif _env("WS_WC", "scene") == "end":
+		await _end(dir)
 	elif _env("WS_WC", "scene") == "film":
 		await _film(dir)
 	else:
@@ -120,6 +124,9 @@ func _scene(dir: String) -> void:
 	var waited := 0.0
 	var after := 0.0
 	var last := -9.0
+	var seen_n := 0
+	var out_n := 0
+	var worst := ""
 	while waited < 14.0 and after < on:
 		await M.get_tree().process_frame
 		var dt: float = M.get_process_delta_time()
@@ -138,6 +145,15 @@ func _scene(dir: String) -> void:
 		if c == null or not is_instance_valid(c):
 			after += dt
 			t = last + dt
+		# (he, as he is drawn, between the bars from when he has come out)
+		var sc = b.get_meta("warden_comes") if b.has_meta("warden_comes") else null
+		if sc != null and is_instance_valid(sc) and t > Own.STEPS[2] and t < Own.OVER - 0.05 and sc.him.visible:
+			var r := Rect2(sc.him.position + sc.him.offset, sc.him.region_rect.size)
+			var band: Rect2 = preload("res://scripts/boss_cine.gd").band
+			seen_n += 1
+			if not band.grow(1.0).encloses(r):
+				out_n += 1
+				worst = "%.2f s %s in %s" % [t, r, band]
 		var due: bool = every > 0 and n % every == 0
 		while not secs.is_empty() and t >= secs[0]:
 			secs.pop_front()
@@ -147,6 +163,7 @@ func _scene(dir: String) -> void:
 		if due:
 			await RenderingServer.frame_post_draw
 			M.get_viewport().get_texture().get_image().save_png("%s/t%05.2f.png" % [dir, t])
+	print("WARDENCOMES whole between the bars in all %d pictures but %d %s" % [seen_n, out_n, worst])
 	print("WARDENCOMES over at %.2f, he at %s, awake %s" % [last, b.world, b.state])
 
 
@@ -179,8 +196,11 @@ func _film(dir: String) -> void:
 	M.get_tree().process_frame.connect(hands)
 	M.get_tree().physics_frame.connect(hands)
 	M._hud.floor_card = {}
-	# (the quests' own lines on the glass away)
-	M.practice = true
+	# (the first dungeon's ghost of a thumb, away)
+	M.loot.taught = true
+	M.loot.ring_lit = true
+	h.walked = 1e6
+	# (the quests' own lines on the glass away: --questtalk=0)
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	var plan := Hall.plan()
@@ -200,8 +220,10 @@ func _film(dir: String) -> void:
 	var rolled := -9.0
 	var t := 0.0
 	while after < on and t < 40.0:
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_jpg("%s/f%04d.jpg" % [dir, n[0]], 0.97)
 		await M.get_tree().process_frame
-		n[0] = Engine.get_frames_drawn() - first
+		n[0] += 1
 		var dt: float = M.get_process_delta_time()
 		t += dt
 		var c = b.cine
@@ -232,11 +254,11 @@ func _play(b, _t: float, _after: float) -> Vector2:
 	var d := to.length()
 	var look: Vector2 = R.seen()
 	var way := Vector2.ZERO
-	if id == "slam" and at > 0.3 and at < 0.8 and d < 4.3:
+	if id == "slam" and at > 0.2 and at < 0.8 and d < 4.3:
 		way = Vector2(-look.y, look.x) * (1.0 if look.cross(-to) >= 0.0 else -1.0)
 		if not M._monsters.clear(h.world.x + way.x * 1.2, h.world.y + way.y * 1.2, 0.3):
 			way = -way
-	elif id == "side" and at > 0.22 and at < 0.95 and d < 3.9:
+	elif id == "side" and at > 0.12 and at < 0.95 and d < 3.9:
 		way = -to / maxf(d, 0.01)
 	elif id == "fling" and at < 0.9:
 		way = Vector2(-to.y, to.x) / maxf(d, 0.01)
@@ -248,5 +270,72 @@ func _play(b, _t: float, _after: float) -> Vector2:
 			way = (by - h.world).normalized()
 		else:
 			h._turn(to / maxf(d, 0.01))
-			h.auto_attack = true
+			h.auto_attack = (id == "" and R.wait > 0.3) or (id == "slam" and at > 0.8 and at < 1.3) or (id == "side" and at > 1.0)
 	return Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.01 else Vector2.ZERO
+
+
+func _end(dir: String) -> void:
+	preload("res://scripts/boss_cine.gd").BOSS_INTROS = false
+	await P._trial("warrior", 1)
+	var b = M._d_boss()
+	h.practice = true
+	h.stats.erase("dodge")
+	var n := [0]
+	var log = preload("res://scripts/sfx_log.gd").put_on(M, func(): return n[0])
+	log.boss = b
+	b.waits = false
+	b.wake_up()
+	var plan := Hall.plan()
+	var o := Vector2(plan["room"][0], plan["room"][1])
+	b.world = o + Vector2(9.0, 16.0)
+	h.world = o + Vector2(14.0, 18.0)
+	b.life = b.max_life * 0.7
+	b.h2.due = 0.0
+	b.h2.last_blow = -9.0
+	var row := ""
+	var struck := -1.0
+	var t := 0.0
+	var told := 0
+	while t < 45.0:
+		await M.get_tree().process_frame
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		n[0] += 1
+		h.life = h.max_life
+		b.life = maxf(b.life, b.max_life * 0.67)
+		var g = b.h2.gate
+		if g == null:
+			continue
+		if struck < 0.0 and g.times > 0:
+			struck = t
+		if struck >= 0.0 and t - struck > told:
+			told += 1
+			var open := 0
+			for s in [1, -1]:
+				for q in g._holes[s]:
+					if is_instance_valid(q) and q.visible and q.modulate.a > 0.5:
+						open += 1
+			row += " %d" % open
+			if told == 7:
+				await RenderingServer.frame_post_draw
+				M.get_viewport().get_texture().get_image().save_png(dir + "/holes.png")
+		if struck >= 0.0 and g.times > 1 or told > 24:
+			break
+	print("WARDENCOMES holes open, a number a second after the strike:%s; the next gate %.1f s after it" % [row, t - struck])
+	while b.h2.gate != null and b.h2.gate.phase != "none":
+		await M.get_tree().process_frame
+		h.life = h.max_life
+	h.world = b.world + Vector2(3.0, 1.0)
+	var from: int = n[0]
+	b._take(b.max_life * 10.0, "phys", false, false, [], false, false)
+	t = 0.0
+	var at := -1.0
+	while t < 16.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		n[0] += 1
+		h.life = h.max_life
+		if at < 0.0 and M._stairs != null and int(M._stairs.opened) >= 0:
+			at = t
+	print("WARDENCOMES dead %s, the stairs open %.2f s after; his end: %s" % [b == null or not is_instance_valid(b) or b.dead, at, ", ".join(log.log.filter(func(e): return int(e["at"]) >= from and (str(e["name"]).begins_with("warden") or e["name"] in ["slam", "boss_roar", "rare"])).map(func(e): return "%.1f %s" % [(int(e["at"]) - from) / 30.0, e["name"]]))])
+	print("WARDENCOMES dress left on: %d" % M._monsters.sfx.dressed.size())

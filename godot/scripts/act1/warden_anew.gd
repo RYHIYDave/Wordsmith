@@ -58,6 +58,8 @@ const DRESS := {
 	"lunge": ["lunge", -1.0], "slam": ["slam", -3.0], "crit": ["crit", -1.0], "warrior_grunt": ["warrior_grunt", -1.0], "amb_f1": ["amb_f1", -1.0],
 	"bones_hurt": ["warden_boneshurt", 0.0], "bones_death": ["warden_bonesdeath", 0.0], "monster_die": ["monster_die", -1.0],
 	"gate_fall": ["warden_hallgate", 0.0], "gate_rise": ["gate_rise", -1.0], "rare": ["", 0.0],
+	# (the game's own roar as a boss wakes: he has cried out already, with his own voice)
+	"boss_roar": ["", 0.0],
 }
 
 
