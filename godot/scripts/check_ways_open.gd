@@ -330,6 +330,12 @@ func _case(tag: String, out_too: bool, st := []) -> void:
 			else:
 				h.world = M._free_near(on_it)
 			await M._wait(10.0)
+			# (the Drowned Eye's entrance of the new fight is longer: to its end)
+			t = 0.0
+			while t < 15.0 and _bosses().any(func(b): return b.cine != null and is_instance_valid(b.cine)):
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+			await M._wait(0.5)
 		else:
 			while t < 9.0 and (M._doors.intro_t > 0.0 or t < 0.5 or _bosses().any(func(b): return b.waits)):
 				await M.get_tree().process_frame

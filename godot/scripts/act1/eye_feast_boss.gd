@@ -86,7 +86,7 @@ func reachable(m) -> bool:
 	if a1.has("man"):
 		return super(m)
 	var f = a1.get("fight")
-	return f != null and not f.body_struck().is_empty()
+	return f != null and (a1.has("checked") or not f.body_struck().is_empty())
 
 
 func ward_up(_m) -> bool:
@@ -440,6 +440,8 @@ func to_the_end(m) -> void:
 		f.begin()
 	f.mode = "belly" if f.belly != null else "won"
 	f.mv = {}
+	# (nothing of him is up to be struck now; the check's blow lands all the same)
+	a1["checked"] = true
 	m.state = "chase"
 	var P = _quest_pillars(m)
 	if P != null and P.pillars.is_empty():
