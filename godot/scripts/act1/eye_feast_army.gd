@@ -114,6 +114,5 @@ static func step(main, S: Vector2, dt: float, f) -> void:
 	now["rocks"] = float(now["rocks"]) - dt
 	if f != null and f.mode == "fight" and f.mv.is_empty() and near < 3.0 and float(now["rocks"]) <= 0.0:
 		now["rocks"] = 6.0
-		now["timber"] = not now.get("timber", false)
 		if main.get("sfx") != null:
-			load("res://scripts/act1/eye_feast_boss.gd").says(main.sfx, "eyf_timber_1" if now["timber"] else "eyf_timber_2")
+			load("res://scripts/act1/eye_feast_boss.gd").says(main.sfx, "eyf_timber")
