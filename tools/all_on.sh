@@ -23,7 +23,7 @@ one() {
   export WS_AUTORUN_FROM=$f WS_AUTORUN_TO=$f WS_SOAK="$c:$f"; s=$(date +%s)
   if [ -n "$SEEN" ]; then timeout ${SECS:-900} xvfb-run -a godot --rendering-driver opengl3 $A $B > "$L" 2>&1; else timeout ${SECS:-900} godot --headless $A $B > "$L" 2>&1; fi
   x=$?
-  echo "$c $f: exit $x, $(($(date +%s)-s)) s, script $(grep -c 'SCRIPT ERROR' "$L"), shader $(grep -c 'SHADER ERROR' "$L"), other $(grep -c '^ERROR' "$L") | $(grep -E '^[A-Z]{4,}[A-Z0-9 ]* ' "$L" | grep -v 'ERROR' | tail -2 | tr '\n' ' ' | cut -c1-260)"
+  echo "$c $f: exit $x, $(($(date +%s)-s)) s, script $(grep -c 'SCRIPT ERROR' "$L"), shader $(grep -c 'SHADER ERROR' "$L"), pictures missing $(grep -c 'Resource file not found' "$L"), other $(grep -c '^ERROR' "$L") | $(grep -E '^[A-Z]{4,}[A-Z0-9 ]* ' "$L" | grep -v 'ERROR' | tail -2 | tr '\n' ' ' | cut -c1-260)"
 }
 export -f one
 printf '%s\n' $PAIRS | xargs -P "${JOBS:-4}" -I{} bash -c 'one {}' | tee "$OUT/$CHECK.txt"
