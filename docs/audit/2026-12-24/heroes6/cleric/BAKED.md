@@ -51,9 +51,9 @@ Where the iron is in the picture the blow lands in (game pixels from her foot, x
 | `cleric_anew-star` | 2558 | 3 | 4.74 MB | big 7.20 MB, fall 1.53 MB, habit 0.65 MB, town 0.50 MB, card 0.07 MB | 1.57 MB | 0.37 MB |
 | `cleric_anew-flanges` | 2558 | 3 | 4.75 MB | big 7.20 MB, fall 1.53 MB, habit 0.66 MB, town 0.50 MB, card 0.07 MB | 1.55 MB | 0.37 MB |
 | `cleric_anew-bones` | 2558 | 3 | 4.72 MB | big 7.15 MB, fall 1.51 MB, habit 0.66 MB, town 0.50 MB, card 0.07 MB | 1.59 MB | 0.37 MB |
-| `cleric_anew_fx`, `_frost`, `_storm` | | 1 each | 2.38 MB, 1.28 MB, 0.52 MB | | 0.30 MB (all three, json and all) | |
+| `cleric_anew_fx`, `_frost`, `_storm` | | 1 each | 2.38 MB, 1.33 MB, 0.52 MB | | 0.31 MB (all three, json and all) | |
 
-All of it on disk: 8.28 MB.
+All of it on disk: 8.29 MB.
 
 ## In the json, beside what every hero has
 
@@ -99,8 +99,10 @@ with its alpha, not as six_art.gd takes in hers (all or nothing).
 | `wall_in`, `wall`, `wall_out` | 2, 6 round, 3 a side | the wall of fire, on the middle of its foot. It stands up 0.1 s after the blow and in the films walks 4.85 tiles in 0.8 s, a third of a tile in front of the crater to begin with. The rules' own way and pace are to be used; the pictures do not care. |
 | `ember` | 12, 15/s | three small fires of four pictures each (large, middle, going out) for the floor the wall has crossed. |
 
-FROST AND STORM have walls of their own; nothing of the fire's is shown for them but `crater_floor` and the trail. Two more files of the same kind, each taken in only
-for that element: `cleric_anew_fx_frost.json`, `cleric_anew_fx_storm.json` (inks: that element's only). Their `crater` takes the place of the fire's.
+FROST AND STORM have walls of their own; nothing of the fire's is shown for them but `crater_floor`. Two more files of the same kind, each taken in only
+for that element: `cleric_anew_fx_frost.json`, `cleric_anew_fx_storm.json` (inks: that element's only). Their `crater` and their
+`smoke` take the place of the fire's: `smoke` is there a thin line of rime that breaks to splinters, or a white forked thread, laid just as the fire's strip is (none of it is
+older than 0.25 s).
 
 | list | pictures | how |
 |---|---|---|
