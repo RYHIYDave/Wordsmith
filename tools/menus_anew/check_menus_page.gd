@@ -50,6 +50,8 @@ func run(main, h, d: String) -> void:
 		if L.gear.has(s) and it != null:
 			L.gear[s] = (it as Dictionary).duplicate(true)
 	h.unhurt = true
+	h.walked = 9999.0
+	L.word_tried = true
 	L.taught = true
 	L.level = 20
 	L.gold = 1240
@@ -60,28 +62,41 @@ func run(main, h, d: String) -> void:
 		L.words[w] = 3
 	M._w_put(h, 0, "front", [])
 	print("PUT ", h.loadout.put(0, "front", "frost"), "|", h.loadout.put(0, "behind", "fire"), "|", h.loadout.put(1, "front", "power"))
-	await M._wait(0.6)
-	# --- 1, in play: beside a pack
-	var m = M._nearest_kind(h.world, M._arg("kind") if M._arg("kind") != "" else "skeleton", 60.0)
-	print("NEAR ", m)
+	var T := preload("res://scripts/talents.gd")
+	var tree := T.tree("warrior")
+	h.talents = ["greatsword", "sweepingcut", "drilledleap", "giantslayer", "footwork"]
+	for i in 8:
+		if T.points(20) - T.spent("warrior", h.talents) > 0:
+			for t in tree["talents"]:
+				if not h.talents.has(t["id"]) and t["path"] == "gsword" and T.take_problem("warrior", 20, h.talents, t["id"]) == "" and not T.is_weapon("warrior", t["id"]):
+					h.talents = h.talents + [t["id"]]
+					break
+	h.talents_changed()
+	print("TALENTS ", h.talents, " ", T.points(20), " ", T.spent("warrior", h.talents))
+	await M._wait(5.0)
+	var m = M._nearest_kind(h.world, M._arg("kind"), 90.0)
 	if m != null:
-		h.world = M._spot_near(m.world, 3.2, h.world)
-	await M._wait(1.6)
-	M.get_tree().paused = true
-	for i in 3:
+		h.world = M._spot_near(m.world, 6.0, h.world)
+	h.life = h.max_life
+	M.guide.met = true
+	M.guide.low = true
+	M.guide.quick = true
+	M.guide.slow = true
+	M.guide.evade = true
+	M.guide.flask = true
+	M.guide.at = 1
+	await M._wait(0.35)
+	for i in 6:
+		M.get_tree().paused = true
 		await _shot("play_today_%d" % i)
 		M._hud.visible = false
-		var hid := []
-		for c in M.get_children():
-			if c is CanvasLayer and c.visible:
-				hid.append(c)
-				print("LAYER ", c, " ", c.layer, " ", c.get_script())
+		M._mini.visible = false
 		await _shot("play_bare_%d" % i)
 		M._hud.visible = true
+		M._mini.visible = true
 		M.get_tree().paused = false
-		await M._wait(0.45)
-		M.get_tree().paused = true
-	M.get_tree().paused = false
+		await M._wait(0.22)
+	print("LIFE ", h.life)
 	var inv = M._inv
 	for r in ["guide", "tips"]:
 		if r in M:
@@ -103,30 +118,23 @@ func run(main, h, d: String) -> void:
 	inv._rb.card = ""
 	inv._press("lex", null)
 	inv._press("tab", "talents")
-	var T := preload("res://scripts/talents.gd")
-	var tree := T.tree("warrior")
-	var got := ["greatsword"]
-	for i in 6:
-		for t in tree["talents"]:
-			if not got.has(t["id"]) and T.take_problem("warrior", 20, got, t["id"]) == "" and got.size() < 6 and not T.is_weapon("warrior", t["id"]):
-				got.append(t["id"])
-				break
-	h.talents = got
-	h.talents_changed()
+	L.level = 25
+	L.derive()
 	var nxt := ""
 	for t in tree["talents"]:
-		if not h.talents.has(t["id"]) and T.take_problem("warrior", 20, h.talents, t["id"]) == "" and not T.is_weapon("warrior", t["id"]):
+		if not h.talents.has(t["id"]) and T.take_problem("warrior", 25, h.talents, t["id"]) == "" and not T.is_weapon("warrior", t["id"]):
 			nxt = t["id"]
 			break
 	inv._tal.sel = nxt
 	await M._wait(0.5)
 	await _shot("talents_today")
-	var out := {"tree": tree, "taken": h.talents, "sel": nxt, "head": T.points(20) - T.spent("warrior", h.talents), "life": h.life, "nodes": {}, "lines": inv._tal._lines(T.of("warrior", nxt), tree, "warrior")}
+	var out := {"tree": tree, "taken": h.talents, "sel": nxt, "head": T.points(25) - T.spent("warrior", h.talents), "life": h.life, "nodes": {}, "lines": inv._tal._lines(T.of("warrior", nxt), tree, "warrior")}
 	for n in inv._tal.lay["nodes"]:
 		out["nodes"][n["def"]["id"]] = [n["c"].x, n["c"].y]
 	out["words"] = {}
 	inv.visible = false
 	M._hud.visible = false
+	M._mini.visible = false
 	await _shot("half_bare")
 	var hp := []
 	for i in 3:
@@ -143,33 +151,41 @@ func _cards() -> void:
 	var cc = M.cards_up(M.place)
 	cc.pointer = Vector2(2, 2)
 	await M._wait(1.5)
-	cc._pick("gladiator")
+	cc.no_mode = true
+	cc.one_life = true
+	cc.chosen = "gladiator"
 	await M._wait(1.2)
 	await _shot("cards_today")
 	print("ORDER ", cc.K["order"])
 	var vp := SubViewport.new()
-	vp.size = Vector2i(640, 560)
+	vp.size = Vector2i(900, 900)
 	vp.transparent_bg = true
+	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	var big := float(M._arg("big"))
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	vp.process_mode = Node.PROCESS_MODE_ALWAYS
 	M.add_child(vp)
+	vp.canvas_transform = Transform2D(Vector2(big, 0), Vector2(0, big), Vector2(400, 700) - Vector2(98, 206) * big)
+	cc.chosen = ""
 	for c in cc.K["order"]:
 		var root: Node2D = cc._layers[c]["root"]
 		root.get_parent().remove_child(root)
 		vp.add_child(root)
-		root.visible = true
 		cc._layers[c]["aura"].visible = false
 		cc._layers[c]["lights"].visible = false
-		for o in cc.K["order"]:
-			if o != c and cc._layers[o]["root"].get_parent() == vp:
-				cc._layers[o]["root"].visible = false
-		cc.chosen = c
-		for i in 16:
-			for j in 3:
-				await M.get_tree().process_frame
-				root.position = Vector2(320, 440)
-				root.scale = Vector2(1, 1) if c == "demon" else Vector2(0.5, 0.5)
-			await RenderingServer.frame_post_draw
-			var im := vp.get_texture().get_image()
-			im.save_png(dir + "/fig_%s_%02d.png" % [c, i])
+	for pass_n in 2:
+		for c in cc.K["order"]:
+			for o in cc.K["order"]:
+				cc._layers[o]["root"].visible = o == c
+			if pass_n == 1:
+				if not c in ["gladiator", "warrior", "demon"]:
+					continue
+				cc.chosen = c
+				await M._wait(0.6)
+			for i in (12 if pass_n == 1 else 1):
+				for j in 2:
+					await M.get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				vp.get_texture().get_image().save_png(dir + "/fig%s_%s_%s%02d.png" % [M._arg("big").replace(".", ""), c, "r" if pass_n == 1 else "s", i])
+			print("AT ", c, " ", cc._layers[c]["root"].position)
 	print("FIGS DONE")

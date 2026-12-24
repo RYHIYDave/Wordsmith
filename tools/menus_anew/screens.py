@@ -1,6 +1,6 @@
 from kit import *
 import random
-S='/tmp/shots/'
+S=os.environ.get('MENUS_SHOTS','/tmp/s1/'); FG=os.environ.get('MENUS_FIGS','/tmp/shots/')
 def base(n,fb=(8,10,24)):
     p=S+n+'.png'
     return Image.open(p).convert('RGB') if os.path.exists(p) else Image.new('RGB',(W,H),fb)
@@ -16,7 +16,7 @@ def tabs(c,on):
     d=c.slab(x,10,X1-x,62,kind='pink',seed=9); c.text(x+(X1-x)//2,20+d,'DONE',align='c')
 def ground(c,cx,cy,rx,ry,seed=1):
     "a piece of the game's own floor, broken out, lit in two steps from the upper left"
-    f=base('half_bare'); r=random.Random(seed)
+    f=Image.open(GROUND).convert('RGB'); r=random.Random(seed)
     # (floor out of the running game's own picture, beside the hero)
     fx,fy=GROUND_AT; g=f.crop((fx,fy,fx+2*rx,fy+2*ry))
     m=Image.new('L',g.size); d=ImageDraw.Draw(m); l1=Image.new('L',g.size); d1=ImageDraw.Draw(l1); l2=Image.new('L',g.size); d2=ImageDraw.Draw(l2)
@@ -24,22 +24,19 @@ def ground(c,cx,cy,rx,ry,seed=1):
     def ring(k,j,ox=0,oy=0): return [(int((rx+ox+math.cos(a/22*6.283)*rx*k*(1+r.uniform(-j,j)))//2*2),int((ry+oy+math.sin(a/22*6.283)*ry*k*(1+r.uniform(-j,j)))//2*2)) for a in range(22)]
     o=ring(.93,.06); d.polygon(o,fill=255); d1.polygon(ring(.74,.05,-6,-2),fill=255); d2.polygon(ring(.45,.07,-8,-2),fill=255)
     A=np.array(g).astype(float); a1=np.array(l1)>0; a2=np.array(l2)>0
-    A=A*1.25+np.array([10,12,34]); A[a1]=A[a1]*1.45+np.array([14,30,48]); A[a2]=A[a2]*1.3+np.array([16,36,44])
+    A=A*1.1+np.array([8,10,26]); A[a1]=A[a1]*1.35+np.array([10,24,36]); A[a2]=A[a2]*1.3+np.array([16,36,44])
     g=Image.fromarray(A.clip(0,255).astype('uint8'))
     # its broken edge: a hand thick
     for k in range(16,0,-2):
         dk=Image.new('RGB',g.size,'#0a0a22' if k>6 else '#262a52'); c.im.paste(dk,(cx-rx,cy-ry+k),m)
     c.im.paste(g,(cx-rx,cy-ry),m)
     s=Image.new('RGBA',g.size); ds=ImageDraw.Draw(s); ds.ellipse([rx-34,ry-6,rx+62,ry+18],fill=(4,4,20,150)); c.paste(s,cx-rx,cy-ry)
-GROUND_AT=(60,300)
+GROUND_AT=(455,340); GROUND=os.environ.get('MENUS_FLOOR','/tmp/s2/play_bare_1.png')
 FIGS={}
-def fig(k,i=0,scale=1):
-    p=S+f'fig_{k}_{i:02d}.png'
+def fig(k,i='s00',scale=1):
+    p=FG+f'fig{str(scale).replace(".","")}_{k}_{i}.png'
     if not os.path.exists(p): return None,(0,0)
-    im=Image.open(p).convert('RGBA'); b=im.getbbox(); foot=(320,440)
-    im=im.crop(b); a=(foot[0]-b[0],foot[1]-b[1])
-    if scale!=1: im=im.resize((int(im.width*scale),int(im.height*scale)),0); a=(int(a[0]*scale),int(a[1]*scale))
-    return im,a
+    im=Image.open(p).convert('RGBA'); b=im.getbbox(); return im.crop(b),(400-b[0],700-b[1])
 def stand(c,k,i,x,y,scale=1):
     im,a=fig(k,i,scale)
     if im: c.paste(im,x-a[0],y-a[1])
@@ -56,22 +53,22 @@ def wcell(c,x,y,w,n=None,sel=False,s=66):
     c.notch(x,y,s,s,C['cyan'] if sel else None); c.pastec(stone(w,2,w=='eruption'),x+s//2,y+s//2-(3 if n else 0))
     if n: c.rect(x+s-24,y+s-28,22,26,C['ink']); c.text(x+s-5,y+s-26,str(n),align='r')
 BAG=["greatsword:0","greatsword:1","greatsword:2","u:windcutter","battleaxe:0","warhammer:1","helm:2","hood:0","armor:0","gloves:2","boots:0","belt:2","ring:1","amulet:2","bow:1","staff:2","wrench:0","wraps:1","u:deathknell","u:rimecrown","u:vaultdoor","u:wardenskeys","u:drownedarm","u:thickskull"]
-WORN=[(724,82,'helm:1'),(724,152,'armor:1'),(724,222,'gloves:1'),(652,82,'greatsword:1'),(652,152,'ring:2'),(1084,82,'amulet:1'),(1084,152,'belt:0'),(1084,222,'boots:1'),(1156,82,None),(1156,152,'ring:0')]
-def cell(c,x,y,k):
-    r=RAR[3 if k.startswith('u:') else int(k[-1])]; c.notch(x,y,66,66,r); c.paste(it('s_'+k),x,y)
+WORN=[(724,78,'helm:1'),(724,152,'armor:1'),(724,226,'gloves:1'),(652,78,'greatsword:1'),(652,152,'ring:2'),(1084,78,'amulet:1'),(1084,152,'belt:0'),(1084,226,'boots:1'),(1156,78,None),(1156,152,'ring:0')]
+def cell(c,x,y,k,s=66):
+    r=RAR[3 if k.startswith('u:') else int(k[-1])]; c.notch(x,y,s,s,r); c.pastec(it(('b_' if s<66 else 's_')+k),x+s//2,y+s//2)
 def coin(c,x,y):
     p=pic('gold'); p=p.resize((p.width*2,p.height*2),0); c.pastec(p,x,y)
 def gear():
     c=Cv(base('half_bare')); panel(c); tabs(c,'GEAR')
-    shaft(c,937,262,120,76,0,0); ground(c,937,262,138,40); stand(c,'warrior',HERO_F,937,268,HERO_S)
+    shaft(c,937,284,120,76,0,0); ground(c,937,280,138,34); stand(c,'warrior',HERO_F,937,277,HERO_S)
     for x,y,k in WORN:
         if k: cell(c,x,y,k)
         else: c.notch(x,y,66,66); g=glyph_off(); c.pastec(g,x+33,y+33)
-    c.text(685,224,'LEVEL' if False else 'LV',C['dim'],align='c'); c.text(685,254,'20',C['cyan'],align='c')
-    coin(c,1189,236); c.text(1189,254,'1240',C['gold'],align='c')
-    for i in range(6): wcell(c,X0+i*72,298,WORDS[i],3)
-    d=c.slab(X0+6*72,298,138,66,seed=3); c.text(X0+6*72+69,298+20+d-298,'RUNES',align='c')
-    for i,k in enumerate(BAG): cell(c,X0+(i%8)*72,372+(i//8)*69,k)
+    c.text(685,234,'LV',C['dim'],align='c'); c.text(685,264,'20',C['cyan'],align='c')
+    coin(c,1189,244); c.text(1189,264,'1240',C['gold'],align='c')
+    for i in range(6): wcell(c,X0+i*72+3,322,WORDS[i],3,s=60)
+    d=c.slab(X0+6*72,322,142,60,seed=3); c.text(X0+6*72+71,322+17+d-322+1,'RUNES',align='c')
+    for i,k in enumerate(BAG): cell(c,X0+(i%8)*72+3,389+(i//8)*63,k,60)
     return c.im
 def glyph_off():
     "an empty off hand: a shield's dark outline"
@@ -80,13 +77,13 @@ FROST=json.load(open(G+'words/words.json'))
 def attacks():
     c=Cv(base('half_bare')); panel(c); tabs(c,'ATTACKS')
     mv=INFO['moves'] if INFO else [['Strike',[12,19],'1.09/s'],['Whirlwind',[7,10],''],['Lunge',[4,6],'']]
-    c.text(X0,84,'IN FRONT',C['dim']); c.text(1006,84,'BEHIND',C['dim']); c.text(X1,84,'A HIT',C['dim'],align='r')
-    fr=[['frost',None],['power',None],[None,None]]; bh=[['fire',None],[None,None],[None,None]]
+    c.text(X0,84,'IN FRONT',C['dim']); c.text(1010,84,'BEHIND',C['dim']); c.text(X1,84,'HIT',C['dim'],align='r')
+    fr=[['frost',None],['power',None],[None,None]]; bh=[['fire'],[None],[None]]
     for r in range(3):
         y=112+r*76; nm=['STRIKE','WHIRLWIND','LUNGE'][r] if not INFO else ID[r]
         for side,x in((fr,652),(bh,1010)):
-            for k in range(2):
-                w=side[r][1-k if side is fr else k]; xx=x+k*57; c.notch(xx,y+4,54,62,C['cyan'] if w and r==0 else None)
+            for k in range(len(side[r])):
+                w=side[r][k]; xx=x+k*57; c.notch(xx,y+4,54,62,C['cyan'] if w and r==0 else None)
                 if w: c.pastec(stone(w),xx+27,y+35)
                 else: c.rect(xx+18,y+33,18,4,C['lit2']); c.rect(xx+25,y+26,4,18,C['lit2'])
         d=c.slab(770,y,236,70,'down' if r==0 else 'up',seed=r+4); d=d-y
@@ -95,10 +92,9 @@ def attacks():
         h=mv[r][1]; c.text(X1,y+24,f'{int(h[0])}-{int(h[1])}',HP['element_ramp']['frost'][3] if r==0 else C['text'],align='r')
     x=X0; y=348
     for t,col in NAME0: x+=c.text(x,y,t,col)+12
-    c.para(X0,y+32,READ0,X1-X0,C['text'],step=27)
-    for i,w in enumerate(WORDS+['twin','volatile','leech','precise','frenzied','guarding','piercing']):
-        wcell(c,X0+(i%8)*72,436+(i//8)*70,w,3 if i<8 else [1,2][i%2],sel=w=='frost')
-    d=c.slab(X0+7*72,506,66,66); c.text(X0+7*72+33,506+20,'ALL',align='c')
+    y=c.para(X0,y+31,READ0,X1-X0,C['text'],step=27); c.para(X0,y+2,'Hit one enemy in front of you for 100% damage.',X1-X0,C['dim'],step=27)
+    for i in range(6): wcell(c,X0+i*72+3,512,WORDS[i],3,sel=WORDS[i]=='frost',s=60)
+    d=c.slab(X0+6*72,512,142,60,seed=3); c.text(X0+6*72+71,512+17+d-512+1,'RUNES',align='c')
     # --- FROST's card
     c.cut(40,10,586,565,C['edge'],10); c.cut(42,12,582,561,C['panel'],9); c.rivet(604,20)
     c.paste(stone('frost',6),50,18); c.text(204,34,'FROST','#58a8f0',6); c.text(204,92,'DAMAGE RUNE',C['dim']); c.text(204,122,'YOU HAVE 3')
@@ -109,8 +105,8 @@ def attacks():
     d=c.slab(56,508,270,60,seed=3); c.text(56+135,508+16,'SHOW ITS MELDS',align='c') if width('SHOW ITS MELDS')<262 else c.text(56+135,508+16,'ITS MELDS',align='c')
     d=c.slab(436,508,174,60,seed=5); c.text(436+87,508+16,'CLOSE',align='c')
     return c.im
-ID=['STRIKE','WHIRLWIND','LUNGE']; NAME0=[('FROST','#58a8f0'),('STRIKE','#ffffff'),('OF FLAME','#ff8a2a')]
-READ0='12 to 19 frost damage a hit, 1.09 a second.'
+ID=['STRIKE','WHIRL','LUNGE']; NAME0=[('FROST','#58a8f0'),('STRIKE','#ffffff'),('OF FLAME','#ff8a2a')]
+READ0='19 to 31 frost damage a hit, 1.16 a second.'
 FROST_FRONT='Converts attack damage to frost damage. 25% increased frost damage. On hit, apply Chill. Chill: Slowed by 30% for 2.5 seconds. Hitting a Chilled enemy applies Freeze. Freeze: Cannot act for 1.1 seconds, then cannot be frozen again for 4 seconds. 0.6 seconds on Elites. Does not affect Bosses. Single Target attacks hit nearby enemies for 100% damage.'
 import re
 src=open('/home/user/Wordsmith/godot/scripts/talents_page.gd').read()
@@ -127,11 +123,11 @@ def point(c,cx,cy,t,st,sel=False):
     elif st=='can': oct(c,cx,cy,s,'#aab2ee'); oct(c,cx,cy,s-6,'#2c3278'); 
     else: oct(c,cx,cy,s,'#5a5f8c'); oct(c,cx,cy,s-6,'#14163c')
     if st=='shut': c.rect(cx-s//4,cy-s//2,s//2,2,'#8287b4')
-    m=4 if t['big'] else 3; r=rune(RR[t['path']],'#d8fffa' if st=='took' else (col if st=='can' else '#6d70a4'),'#ffffff' if st!='shut' else '#8f92c0',m); c.pastec(r,cx,cy)
+    m=5 if t['big'] else 4; r=rune(RR[t['path']],'#d8fffa' if st=='took' else (col if st=='can' else '#6d70a4'),'#ffffff' if st!='shut' else '#8f92c0',m); c.pastec(r,cx,cy)
 def talents():
     c=Cv(base('half_bare')); panel(c); tabs(c,'TALENTS')
     taken=INFO['taken'] if INFO else ['greatsword','sweepingcut','drilledleap','giantslayer','footwork']; sel=INFO['sel'] if INFO else 'gswhirlwind'; left=int(INFO['head']) if INFO else 5
-    c.text(X0,82,f'{left} POINTS TO SPEND',C['cyan'])
+    c.text(X0,82,f'{left} POINT TO SPEND' if left==1 else f'{left} POINTS TO SPEND',C['cyan'])
     CX={0:724,2:867,4:1010,6:1153}; mid={1:795,3:938,5:1081}; YR={0:142,1.4:222,2.4:302,3.4:382,4.4:466}
     def at(t):
         x,y=t['at']
@@ -192,9 +188,9 @@ def heroes():
             d=c.slab(x,y,122,206,'down' if on else 'up',seed=i+7*j+1)-y
             # the dark behind him, he stands in it cut off at the knee
             win=(x+7,y+10+d//2+(0 if on else 3),108,184); c.cut(*win,'#14153f' if not on else '#1d4a6c',5)
-            im,a=fig(k,2,TS.get(k,1))
+            im,a=fig(k,'s00',1)
             if im:
-                vp=Image.new('RGBA',(win[2],win[3])); fx,fy=TILE.get(k,(54,250)); vp.paste(im,(fx-a[0],fy-a[1]),im); c.paste(vp,win[0],win[1])
+                vp=Image.new('RGBA',(win[2],win[3])); fx,fy=TILE.get(k,(54,152)); vp.paste(im,(fx-a[0],fy-a[1]),im); c.paste(vp,win[0],win[1])
             if k in YOURS: c.rect(win[0],win[1]+win[3]-30,win[2],30,C['ink']); c.text(win[0]+54,win[1]+win[3]-25,'YOURS',C['cyan'],align='c')
             elif k not in FREE: c.rect(win[0],win[1]+win[3]-30,30,30,C['ink']); c.pastec(lock(),win[0]+15,win[1]+win[3]-15)
     cx=1020
@@ -208,11 +204,12 @@ def heroes():
     c.text(190,520,'ONE LIFE: A HERO WHO FALLS IS GONE FOR GOOD.',C['dim']); c.text(190,548,'THE STASH AND THE LEXICON STAY.',C['dim'])
     return c.im
 HEROES={'gladiator':('GLADIATOR','Fight in style. The crowd pays you back.','#ff5a5a')}
-CHF,CHS,HERO_F,HERO_S,TS,TILE=2,2,2,2,{},{}
-SATCH=["....XXXXXX....","...X......X...","...X......X...",".XXXXXXXXXXXX.","XooooooooooooX","XoXXXXXXXXXXoX","XoXXXXXXXXXXoX","XoXXXXYYXXXXoX","XooooooYYooooX","XXXXXXXYYXXXXX","XddddddddddddX","XddddddddddddX","XddddddddddddX",".XXXXXXXXXXXX."]
+CHF,CHS,HERO_F,HERO_S,TILE='r00',2,'s00',1.5,{}
+SATCH=["......kkkk......","....kkk..kkk....","...kXXXXXXXXk...","..kXooooooooXk..",".kXooooooooooXk.",".kXooYooooYooXk.",".kXdYYdddYYddXk.",".kXXXYXXXXYXXXk.",".koodYddddYdook.","kXkooooooooookXk","kXkoXXXXXXXXokXk","kXkoXddddddXokXk","kXkoXddYYddXokXk","kXkoXddddddXokXk",".kkoXXXXXXXXokk.","..kkkkkkkkkkkk.."]
 def satchel():
-    col={'X':'#e2b276','o':'#965a3a','Y':'#ffe070','d':'#6a3830'}
-    o=Image.new('RGBA',(14*3,14*3)); d=ImageDraw.Draw(o)
+    "his pack, seen from the front: a flap with two straps, a pocket"
+    col={'X':'#e2b276','o':'#a8693c','Y':'#ffe070','d':'#6a3830','k':'#1c0f22'}
+    o=Image.new('RGBA',(48,48)); d=ImageDraw.Draw(o)
     for y,r in enumerate(SATCH):
         for x,ch in enumerate(r):
             if ch in col: d.rectangle([x*3,y*3,x*3+2,y*3+2],fill=rgb(col[ch])+(255,))
@@ -235,24 +232,25 @@ def play():
     globe(c,84,56,42,1.0); c.text(84,46,str(int(LIFE)),'#ffffff',align='c')
     c.slab(136,22,66,66); c.pastec(it('big_potion'),166,48); c.rect(176,58,20,24,C['ink']); c.text(195,60,'3',align='r')
     c.text(214,28,'LV 20',C['cyan']); coin(c,226,68); c.text(250,58,'1240',C['gold'])
+    c.pastec(stone('power'),138,136); c.text(168,125,'24',HP['word_color'].get('power','#ff6a50') if isinstance(HP['word_color'].get('power'),str) else '#ff6a50')
     # inventory, the map, the pause
     c.slab(40,106,66,66); c.pastec(satchel(),73,135)
     mx,my,mw,mh=MAP; m=t.crop((mx,my,mx+mw,my+mh)); x=1226-mw-8-74; c.cut(x-6,12,mw+12,mh+12,C['edge'],8); c.cut(x-4,14,mw+8,mh+8,C['ink'],7); c.im.paste(m,(x,18))
     c.slab(1160,12,66,66); c.rect(1181,28,8,28,C['text']); c.rect(1197,28,8,28,C['text'])
     # the three moves
-    mv=[('strike',['frost'],['fire'],'TAP'),('whirl',['power'],[None],'HOLD'),('lunge',[None],[None],'SWIPE')]
-    sw=224; x=633-(3*sw+2*12)//2
+    mv=[('strike',['frost',None],['fire'],'TAP'),('whirl',['power',None],[None],'HOLD'),('lunge',[None,None],[None],'SWIPE')]
+    sw=240; x=633-(3*sw+2*12)//2
     for i,(a,f,b,t2) in enumerate(mv):
         y=500; c.slab(x,y,sw,74,seed=i+1)
-        for w,xx in((f[0],x+8),(b[0],x+sw-60)):
+        for w,xx in((f[0],x+7),(f[1],x+61),(b[0],x+sw-59)):
             c.notch(xx,y+9,52,52)
             if w: c.pastec(stone(w),xx+26,y+35)
             else: c.rect(xx+17,y+33,18,4,C['lit2']); c.rect(xx+24,y+26,4,18,C['lit2'])
-        c.pastec(it('ab_'+a),x+sw//2,y+26 if False else y+34)
-        w=width(t2); c.cut(x+sw//2-w//2-10,y-24,w+20,30,C['ink'],4); c.text(x+sw//2,y-20,t2,C['cyan'],align='c')
+        c.pastec(it('ab_'+a),x+147,y+34)
+        w=width(t2); c.cut(x+147-w//2-10,y-24,w+20,30,C['ink'],4); c.text(x+147,y-20,t2,C['cyan'],align='c')
         x+=sw+12
     return c.im
-PLAY,MAP,LIFE='1',(1110,10,120,80),278
+PLAY,MAP,LIFE='3',(1128,14,120,80),369
 if os.path.exists('/tmp/work/tune.py'): exec(open('/tmp/work/tune.py').read())
 ALL=dict(play=play,gear=gear,attacks=attacks,talents=talents,heroes=heroes)
 if __name__=='__main__':
