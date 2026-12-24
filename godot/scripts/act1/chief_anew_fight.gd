@@ -40,7 +40,7 @@ const UP := {"plant": 0.4, "out": 1.3, "thrown": 2.16, "takes": 2.92, "long": 3.
 const MEAL := {"sits": 0.5, "bite": 1.2, "bites": 3, "flung": 1.5, "share": 0.04, "great": 0.03}
 ## (out of his hand, how far it goes, to his left and toward us)
 const FLUNG := Vector2(2.9, -1.5)
-const FURY := {"up": 0.55, "run": 0.5, "v": 7.5, "far": 11.0, "mult": 0.62, "knock": 3.0}
+const FURY := {"up": 0.55, "run": 0.5, "v": 9.0, "far": 11.0, "mult": 0.62, "knock": 3.0}
 ## HE IS A HILL: a blow on him goes for the most part into his turf (leaves fly), so much of it goes through; drawn in, hardly any. Whole it lands while he is
 ## open: dazed; stuck after his somersault; reared up after his rush; at his meal; and after a swipe, for a moment, from the side the tree came from.
 const TURF := {"through": 0.22, "hill": 0.1, "swipe": 0.8}
@@ -321,7 +321,8 @@ func _next(dist: float) -> String:
 ## Which way he rolls: at the hero; if there is no room that way, past him to one side, the nearest that has it; ZERO none.
 func _hill_way(hero, less := 0.5) -> Vector2:
 	var f: Vector2 = (hero.world - m.world).normalized()
-	for a in [0.0, 0.45, -0.45, 0.9, -0.9]:
+	# (after four swipes in a corner: any way that is open, and off with him)
+	for a in [0.0, 0.45, -0.45, 0.9, -0.9] + ([1.5, -1.5, 2.2, -2.2, PI] if since >= 4 or str(s.get("ph", "")) == "in" else []):
 		if _room(f.rotated(a), true) >= float(HILL["room"]) * less:
 			return f.rotated(a)
 	return Vector2.ZERO
@@ -335,7 +336,10 @@ func _has_room(id: String) -> bool:
 		"warchief:hill":
 			return _hill_way(hero, less) != Vector2.ZERO
 		"warchief:rush":
-			return _room(W.Stoker.FRAMES[W.Stoker.nearest_frame(hero.world - m.world)]["f"], true) >= 3.0 * less
+			# (square to the floor too: at one near its line, and no further off than he runs)
+			var f: Vector2 = W.Stoker.FRAMES[W.Stoker.nearest_frame(hero.world - m.world)]["f"]
+			var to: Vector2 = hero.world - m.world
+			return _room(f, true) >= 3.0 * less and (since >= 2 or absf(to.x * f.y - to.y * f.x) < 1.5) and to.length() < 5.0
 		"warchief:slam":
 			# (his crack runs square to the floor: only at one who stands near enough to its line)
 			var f: Vector2 = W.Stoker.FRAMES[W.Stoker.nearest_frame(hero.world - m.world)]["f"]
@@ -888,6 +892,9 @@ func _fly(dt: float, hero) -> void:
 		return
 	flying["t"] = float(flying["t"]) + dt
 	var k: float = minf(1.0, float(flying["t"]) / float(UP["flies"]))
+	# (well thrown: it still comes after him a little, till it is halfway down)
+	if k < 0.6 and flying["stops"] == null and not _hard(hero.world):
+		flying["to"] = flying["to"].move_toward(hero.world, 4.0 * dt)
 	var w: Vector2 = flying["from"].lerp(flying["to"], k)
 	var n: Sprite2D = flying["node"]
 	n.position = Iso.to_screen(w.x, w.y) - Vector2(0.0, lerpf(150.0, 12.0, k) + 150.0 * k * (1.0 - k))
