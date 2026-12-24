@@ -23,6 +23,7 @@
 extends RefCounted
 
 const Ink := preload("res://scripts/ink.gd")
+const MountainTwo := preload("res://scripts/act1/mountain_two.gd")
 
 const Iso := preload("res://scripts/iso.gd")
 const FmPaint := preload("res://scripts/fm_paint.gd")
@@ -274,6 +275,7 @@ static func _fig(P, p: Dictionary, key: String, fig, list: String, i: int, at: V
 	var f: Dictionary = fig.frame(way.x, way.y, list, i)
 	s.visible = true
 	Ink.wear(s, f["tex"])
+	MountainTwo.loose(s, fig)
 	s.flip_h = f["flip"]
 	s.scale = Vector2.ONE * float(f["scale"])
 	s.position = Iso.to_screen(at.x, at.y)

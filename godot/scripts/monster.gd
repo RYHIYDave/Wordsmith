@@ -613,6 +613,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		PalaceSmall.dress(self)
 	if SmallAnew.MOUNTAIN_SMALL_ANEW:
 		SmallAnew.dress(self)
+	if MountainTwo.MOUNTAIN_TWO_ANEW:
+		MountainTwo.dress(self)
 	if Dead2.DEAD_ANEW:
 		Dead2.dress(self)
 
@@ -3015,6 +3017,8 @@ func _show() -> void:
 		own = PalaceSmall.shown(self, own)
 	if SmallAnew.MOUNTAIN_SMALL_ANEW:
 		own = SmallAnew.shown(self, own)
+	if MountainTwo.MOUNTAIN_TWO_ANEW:
+		own = MountainTwo.shown(self, own)
 	_sprite.visible = not own.has("hide")
 	if own.has("list") and art.has(own["list"]):
 		list = own["list"]
@@ -3193,6 +3197,8 @@ const PalaceSmall := preload("res://scripts/palace_small.gd")
 var palace := {}
 ## (THE MOUNTAIN'S: act1/small_anew.gd)
 const SmallAnew := preload("res://scripts/act1/small_anew.gd")
+## (THE MOUNTAIN'S SECOND HALF: act1/mountain_two.gd)
+const MountainTwo := preload("res://scripts/act1/mountain_two.gd")
 const BarsByFigure := preload("res://scripts/bars_by_figure.gd")
 const BossFear := preload("res://scripts/boss_fear.gd")
 var _over: _Over

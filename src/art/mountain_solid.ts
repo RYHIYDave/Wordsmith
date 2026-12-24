@@ -10,7 +10,7 @@ import type { Fr, M, Picture, RGB, V3 } from './dead_solid';
 export const TILE = 39.191835884530846;
 const hex = (s: string): RGB => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) as unknown as RGB;
 
-interface Stuff { r: string[]; a?: number; soak?: number; wet?: number; own?: number; thru?: boolean; bare?: boolean; opt?: boolean; hard?: number }
+export interface Stuff { r: string[]; a?: number; soak?: number; wet?: number; own?: number; thru?: boolean; bare?: boolean; opt?: boolean; hard?: number }
 /** THEIR STUFFS. `soak` how much light it drinks, `wet` its gleam (and `hard` how small it is), `own` its own light whatever shines on it, `thru`
  *  lit from whichever side, `bare` no edge of pink round it, `a` how thick it is, `opt` one that some looks leave out. */
 const S: Record<string, Stuff> = {
@@ -80,6 +80,8 @@ export class Body extends Solid {
   /** How much of it is gone at a point of its own (0 to 1). */
   melt?: (p: V3, m: M) => number;
   rimless = false;
+  /** (it is in the air, its own middle its point: what of it is under that is no floor's) */
+  aloft = false;
   /** Lights of its picture (its eyes, its fire, its bell): where, how far, which colour, how strong. */
   shines: { p: V3; r: number; color: string; a: number; always?: boolean }[] = [];
   /** The next piece (what a seam is drawn between), `k` lighter or darker than its stuff. */
@@ -141,8 +143,13 @@ function raster(T: readonly [V3, V3, V3][], w: number, h: number): Buf {
   return B;
 }
 
+/** What a figure is painted with: its stuffs, and which of them are the dark inside and what a fire near by lights. (The mountain's second half has a list
+ *  of its own: mountain2_solid.ts.) */
+export interface Kit { stuff: Stuff[]; void: number; ember: number }
+const MINE: Kit = { stuff: STUFF, void: X.void as number, ember: X.ember as number };
 /** `o` seen from side `v` (0 to 7), cut to its own size, (0, 0) the floor's point under it. */
-export function paint(o: Body, v: number): Shown {
+export function paint(o: Body, v: number, kit: Kit = MINE): Shown {
+  const STUFF = kit.stuff;
   const s8 = SIDES[v];
   const E = (p: V3): V3 => [p[0] * s8.f[0] + p[1] * s8.l[0], p[0] * s8.f[1] + p[1] * s8.l[1], p[2]];
   if (o.floorCut) o.tris = o.tris.flatMap((t) => {
@@ -151,7 +158,7 @@ export function paint(o: Body, v: number): Shown {
     return g.length < 3 ? [] : g.length === 3 ? [{ ...t, p: [g[0], g[1], g[2]] }] : [{ ...t, p: [g[0], g[1], g[2]] }, { ...t, p: [g[0], g[2], g[3]] }];
   });
   if (!o.tris.length) return { w: 1, h: 1, x: 0, y: 0, d: new Uint8Array(1), shines: [] };
-  const W = o.tris.map((t) => t.p.map((p) => E(p[2] < 0 ? [p[0], p[1], 0] : p)) as [V3, V3, V3]), Nn = o.tris.map((t) => E(t.n));
+  const W = o.tris.map((t) => t.p.map((p) => E(p[2] < 0 && !o.aloft ? [p[0], p[1], 0] : p)) as [V3, V3, V3]), Nn = o.tris.map((t) => E(t.n));
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   const pr = (p: V3): V3 => [p[0] * ACROSS, p[1] * NEAR - p[2], dot(p, EYE)];
   const see = (q: V3): void => { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); };
@@ -204,7 +211,7 @@ export function paint(o: Body, v: number): Shown {
     mat[q] = g.m; piece[q] = g.s; tone[q] = g.k / g.c; depth[q] = g.z; glow[q] = g.f / g.c;
   }
   const d = new Uint8Array(w * h);
-  const V = X.void as number;
+  const V = kit.void;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const q = y * w + x;
     if (mat[q] < 0) continue;
@@ -223,7 +230,7 @@ export function paint(o: Body, v: number): Shown {
     }
     if (glow[q] > 0.16 && st.own === undefined) {
       const g = Math.max(glow[q], k * 0.6 + glow[q] * 0.4);
-      if (glow[q] > 0.3 || k < 0.45) { d[q] = ink(X.ember, Math.floor(clamp(g * 0.92, 0, 0.999) * 7)); continue; }
+      if (glow[q] > 0.3 || k < 0.45) { d[q] = ink(kit.ember as unknown as M, Math.floor(clamp(g * 0.92, 0, 0.999) * 7)); continue; }
     }
     d[q] = ink(mat[q] as unknown as M, Math.floor(clamp(k, 0, 0.999) * 7));
   }

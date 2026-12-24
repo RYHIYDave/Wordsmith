@@ -35,6 +35,7 @@ const OLD := {"stoker": "stoker", "stag": "stag", "cantor": "cantor", "queen": "
 const WITH := [["keysarrive", "boss_cines/keyblade", "KEYS_ARRIVE"],
 	["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"], ["citysmall", "city_small", "CITY_SMALL_ANEW"],
 	["palacesmall", "palace_small", "PALACE_SMALL_ANEW"], ["mountainsmall", "act1/small_anew", "MOUNTAIN_SMALL_ANEW"],
+	["mountaintwo", "act1/mountain_two", "MOUNTAIN_TWO_ANEW"],
 	["turnkeyanew", "turnkey_anew", "TURNKEY_ANEW"]]
 
 static var _of := {}
