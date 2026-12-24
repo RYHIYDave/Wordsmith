@@ -472,7 +472,7 @@ static func unread(root: Node, out := []) -> Array:
 		if looks_up(n.material):
 			pass
 		elif n.material == null or not n.material.has_meta(&"ink_of") or int(n.material.get_meta(&"ink_of")) != l.get_instance_id():
-			out.append("%s under %s (%s)" % [root.name, root.get_parent().name, root.get_parent().get_script().resource_path if root.get_parent().get_script() != null else "no script"])
+			out.append("%s under %s (%s) shows %s" % [root.name, root.get_parent().name, root.get_parent().get_script().resource_path if root.get_parent().get_script() != null else "no script", sheet_of(root.texture).resource_path.get_file()])
 	for c in root.get_children():
 		unread(c, out)
 	return out

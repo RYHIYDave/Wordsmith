@@ -19,7 +19,7 @@ OUT=$(realpath -m "$1"); CHECK=$2; PAIRS=$3; shift 3; mkdir -p "$OUT"; [ -n "$OF
 export OUT CHECK FLAGS PROJECT SEEN MORE="$*" WS_OPEN=1
 one() {
   c=${1%%:*}; f=${1##*:}; L="$OUT/${CHECK}_${c}_$f.log"; export XDG_DATA_HOME="$OUT/data_${CHECK}_${c}_$f"; rm -rf "$XDG_DATA_HOME"
-  A="--path $PROJECT --fixed-fps 30"; B="-- --only=$CHECK --cls=$c --trial=$f --floor=$f --shots=$OUT --phone=1266x585 --touch=1 $FLAGS $MORE"
+  A="--path $PROJECT --fixed-fps 30"; B="-- --only=$CHECK --cls=$c --trial=$f --floor=$f --shots=$OUT ${SCREEN---phone=1266x585 --touch=1} $FLAGS $MORE"
   export WS_AUTORUN_FROM=$f WS_AUTORUN_TO=$f WS_SOAK="$c:$f"; s=$(date +%s)
   if [ -n "$SEEN" ]; then timeout ${SECS:-900} xvfb-run -a godot --rendering-driver opengl3 $A $B > "$L" 2>&1; else timeout ${SECS:-900} godot --headless $A $B > "$L" 2>&1; fi
   x=$?
