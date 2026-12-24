@@ -431,3 +431,13 @@ docs/gameplay/RULEBOOK.md, "Bosses: long fights from what you dodge, not from mo
 ## 23 A film for the owner is staged like the game at its best (24 December)
 
 Fifteen melds on pale empty sand, the foes standing like pins: cyan, white and frost were eaten by the light, and it looked poor though every blow was good. So: dark or coloured ground where attacks are shown; walls, torches, things in the picture; foes that come on, fifteen or more, and fall; no two seconds of nothing; a cut on the great blow.
+
+## 24 One must SEE the hero (24 December, the first films of all twelve heroes)
+
+Twelve pale skeletons stood on top of each hero all the time: the thrown shield, the hundred fists, the knives could not be found though each was well drawn. So, in every film that shows a hero (or a boss with helpers):
+- foes come from ONE side in waves of six to eight with a second of empty ground between; never more than two within a tile of him as he strikes; he stands free, in front of nothing; whoever is struck falls and flies the way the blow went, so that every blow opens a gap one can see; the wind-up of a great move is seen whole, and after it half a second of empty ground.
+- colours apart: pale foes (bones) eat white and cyan blows; dark red or violet ones show them.
+- the test: twenty pictures at ONE times the phone's size; in fifteen of them a stranger can say where he is and what he is doing.
+And in the drawing of blows:
+- a light on a struck body follows the BODY's outline inside its own frame, never the frame's border (white right-angled bars stood over every foe);
+- a trail is ONE torn sheet, broad at the weapon, tattered behind: no bundle of strokes (reads as straw, a broom, a comb), no straight cut at its end, no square corners in a round swing, no thin dashed arcs, no clean white hoops round a blast.
