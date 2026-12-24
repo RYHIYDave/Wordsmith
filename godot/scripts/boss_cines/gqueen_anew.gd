@@ -366,7 +366,7 @@ class Scene extends Node:
 		var mask := thing("mask", "mask_g", glass, d + 0.005)
 		mask.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 		if not _made.has("back"):
-			for k in ["back", "lit", "dark", "train", "under", "his_light", "glow0", "glow1", "glow2", "glow3", "him", "over", "edge", "sheen", "cracked", "white"]:
+			for k in ["back", "lit", "dark", "sheen", "train", "shade", "under", "his_light", "glow0", "glow1", "glow2", "glow3", "him", "over", "edge", "cracked", "white"]:
 				if k == "train":
 					inner = Cloth.new()
 					inner.position = -mask.position
@@ -391,15 +391,26 @@ class Scene extends Node:
 		_made["sheen"].modulate.a = lerpf(1.0, 0.36, _e(T.COMES, T.HAND, t)) if t < T.BURST else 0.0
 		var i := _which(ts)
 		var near := _e(T.COMES, T.HAND, t)
-		var tint := Color(0.42, 0.46, 0.8).lerp(Color(1.14, 1.14, 1.2), near)
+		var tint := Color(0.42, 0.46, 0.8).lerp(Color(1.04, 1.04, 1.08), near)
 		inside("under", int(pics["under"][i]) if i >= 0 else -1, minf(1.0, near * 5.0), tint)
 		inside("over", int(pics["over"][i]) if i >= 0 else -1, 1.0, tint)
 		inside("edge", int(pics["edge"][i]) if i >= 0 else -1)
-		_himself(1.0 - _e(T.BURST - 0.12, T.BURST, t), t)
+		# (from the moment she turns to us there is no hero in the glass any more)
+		_himself(1.0 - _e(T.TURN, T.TURN + 0.3, t), t)
 		var since := t - T.CRACK
 		inside("cracked", int(pics["cracked"][0]) if since >= 0.75 else -1, _e(0.75, 1.0, since))
 		var white := 0.9 * (1.0 - _e(T.BURST, T.BURST + 0.16, t)) if t >= T.BURST and since < 0.0 else 0.0
 		_made["white"].modulate = Color(0.9, 0.94, 1.0, white)
+		# (her gown stands on the floor of the glass: the dark under it)
+		var sh: Sprite2D = _made["shade"]
+		sh.visible = i >= 0 and t < T.FACE + 0.2
+		if sh.visible:
+			var hq: Array = hems[i]
+			var hw := at_floor(float(hq[0]), float(hq[1]))
+			sh.texture = Glow.tex()
+			sh.scale = Vector2(84, 40) / sh.texture.get_size()
+			sh.position = _foot() + Iso.to_screen(hw.x - glass.x, hw.y - glass.y) - Vector2(42, 20)
+			sh.modulate = Color(0.0, 0.0, 0.04, 0.85 * near)
 		var oi := -1
 		if t >= T.FROM and not m._sprite.visible and str(m._list) == "scene":
 			oi = art._lists[0][1][clampi(floori(float(m._anim_t) * 30.0), 0, art._lists[0][1].size() - 1)]
@@ -473,6 +484,7 @@ class Scene extends Node:
 	func _lies(root: Vector2) -> void:
 		if not rest._laid:
 			rest._lay(root, -into)
+		rest.through = []
 		var a: float = Train._most(1) * 0.97
 		rest.P[0] = root
 		rest.W[0] = -into
@@ -482,6 +494,20 @@ class Scene extends Node:
 			rest.W[i] = (-into).rotated(-a)
 			rest.P[i] = rest.P[i - 1] + rest.W[i] * Train.LINK
 		rest._room(1.0)
+
+	## IN THE GLASS, while she stands behind him: laid from her back round over the floor beside her toward the glass, all of it to be seen, its torn hem too.
+	func _curls(root: Vector2) -> void:
+		if not inner._laid:
+			inner._lay(root, along)
+		inner._at = (-into).angle()
+		inner.P[0] = root
+		for i in range(0, Train.LINKS + 1):
+			inner.W[i] = along.rotated(deg_to_rad(16.0 - 9.5 * i))
+			if i > 0:
+				inner.P[i] = inner.P[i - 1] + inner.W[i] * Train.LINK * 0.92
+			inner.Z[i] = 0.0
+			inner.L[i] = Train.wide(i) * 0.72
+			inner.R[i] = Train.wide(i) * 0.72
 
 	func _cloth(t: float, dt: float) -> void:
 		var on := t >= T.COMES and _made.has("back")
@@ -504,10 +530,24 @@ class Scene extends Node:
 		var back := (-into).rotated(-deg_to_rad(float(h[3])))
 		if t < T.FACE + 0.1:
 			# (in the glass: it goes after her as in her fight, in a hall of its own; laid broad to the eye as she comes)
-			if not inner._laid:
-				inner._at = back.angle()
-				inner._lay(root, (-into * 0.12 + along).normalized())
-			inner.go(dt, root, back, float(h[2]) * Train.HIGH)
+			if t < T.ROUND:
+				_curls(root)
+				inner.tell(dt)
+			else:
+				# (as she goes round him it is drawn after her: out of the way it lay into the way her fight's rules drag it)
+				if not rest._laid:
+					rest.through = [glass + into * 99.0, into]
+					rest._lay(root, (-into + along * 0.5).normalized())
+				rest.go(dt, root, back, float(h[2]) * Train.HIGH)
+				var k := _e(T.ROUND, T.FACE - 0.05, t)
+				_curls(root)
+				for i in Train.LINKS + 1:
+					inner.P[i] = inner.P[i].lerp(rest.P[i], k)
+					inner.Z[i] = lerpf(inner.Z[i], rest.Z[i], k)
+					inner.L[i] = lerpf(inner.L[i], rest.L[i], k)
+					inner.R[i] = lerpf(inner.R[i], rest.R[i], k)
+					inner.W[i] = inner.W[i].slerp(rest.W[i], k).normalized()
+				inner.tell(dt)
 			outer.visible = false
 			return
 		# WELLING UP IN THE FRAME behind her, station after station, till it fills it; then over the sill and down, and it lies.
@@ -621,7 +661,7 @@ class Scene extends Node:
 		if _made.has("cracked"):
 			_made["cracked"].modulate.a = a
 			_made["dark"].modulate.a = a
-			for k in ["back", "lit", "under", "his_light", "him", "over", "edge", "sheen"]:
+			for k in ["back", "lit", "shade", "under", "his_light", "him", "over", "edge", "sheen"]:
 				_made[k].visible = false
 
 	func _clear() -> void:

@@ -207,9 +207,9 @@ export function arm(H: Heap, pts: V[], r: number[], seed: number, under: V, o: {
   if (o.torn) { const q = pos(0); for (let j = 0; j < 9; j++) { const a = j * 0.7, R = q.r * (0.25 + 0.62 * h3(j, 1, seed + 9)); H.slab([at(q.c, q.d, Math.cos(a) * R, q.x, Math.sin(a) * R, q.w, 6), at(q.c, q.d, Math.cos(a + 0.8) * R, q.x, Math.sin(a + 0.8) * R, q.w, 5), at(q.c, q.d, Math.cos(a + 0.5) * R * 0.5, q.x, Math.sin(a + 0.5) * R * 0.5, q.w, -10 - 20 * h3(j, 2, seed))], mul(q.w, -1), j % 4 ? 'flesh' : 'bone', { high: 3, thick: 4, dk: j % 3 ? 1 : 0 }); } }
 }
 /** THE EYE on the end of his tongue: lids of the same hide, heavy; the ball dark but for its iris. */
-export function eye(H: Heap, p: V, look: V, o: { lids?: number; slit?: number; k?: number; seed?: number; roll?: number } = {}): void {
+export function eye(H: Heap, p: V, look: V, o: { lids?: number; slit?: number; k?: number; seed?: number; roll?: number; /** how wide its gold is */ ir?: number } = {}): void {
   const K = o.k ?? 1, sd = o.seed ?? 5, w = norm(look), s0 = norm(cross([0, 1, 0], w)), u0 = cross(w, s0), r = o.roll ?? 0, x = norm(at(mul(s0, Math.cos(r)), u0, Math.sin(r))), y = cross(w, x), RX = 66 * K, RY = 42 * K, RZ = 44 * K, op = o.lids ?? 1;
-  const E = H.eyes.length; H.eyes.push({ p, side: x, up: y, look: w, r: 52 * K, ir: 25 * K, slit: (o.slit ?? 5) * K });
+  const E = H.eyes.length; H.eyes.push({ p, side: x, up: y, look: w, r: 52 * K, ir: (o.ir ?? 25) * K, slit: (o.slit ?? 5) * K });
   const S = (a: number, b: number, g: number): V => at(p, x, Math.sin(a) * Math.cos(b) * (RX - 8 * K) * g, y, Math.sin(b) * (RY - 7 * K) * g, w, Math.cos(a) * Math.cos(b) * (RZ - 5 * K) * g), id = ++H.n;
   for (let i = 0; i < 14; i++) for (let j = 0; j < 10; j++) { const a = (t: number): number => lerp(-1.4, 1.4, t / 14), b = (t: number): number => lerp(-1.3, 1.3, t / 10); H.quad(S(a(i), b(j), 1), S(a(i + 1), b(j), 1), S(a(i + 1), b(j + 1), 1), S(a(i), b(j + 1), 1), 'eye', 0, w, id, E); }
   // (the lids: rows of slabs from behind him to the edge of the almond; the last stand over the ball)

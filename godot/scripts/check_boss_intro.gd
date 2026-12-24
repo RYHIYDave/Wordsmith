@@ -211,6 +211,7 @@ func run(main, hero, d: String) -> void:
 	if film and M._arg("bossclean") == "1":
 		M.loot.taught = true
 		load("res://scripts/hud.gd").filmed = true
+		_wordless()
 	var kind: String = M._arg("bosskind") if M._arg("bosskind") != "" else "headsman"
 	var was: bool = Cine.BOSS_INTROS
 	var was_r: bool = Cine.BOSS_INTROS_ON_RETRY
@@ -1481,3 +1482,14 @@ func _eye_retry() -> void:
 		_line(absf(float(T["arms"]) - 1.7) < 0.3, "RETRY: his first move %.2f s after the first step, as today" % T["arms"])
 		return
 	_line(absf(float(T["arms"]) - 4.2) < 0.15, "RETRY: his tentacles burst %.2f s after the first step, as today" % T["arms"])
+
+
+## (`--bossclean=1`) The boss without the words he carries, in every floor laid while it is filmed: his own name on the card and over his life.
+func _wordless() -> void:
+	while is_instance_valid(M):
+		for b in M._monsters.list:
+			if is_instance_valid(b) and b.boss and not b.words.is_empty():
+				b.words = []
+				b.carries = []
+				b.title = {"gqueen": "The Queen", "eye": "The Drowned Eye"}.get(str(b.kind), b.title)
+		await M.get_tree().process_frame

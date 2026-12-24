@@ -37,7 +37,7 @@ const rest = stand(REST).s;
 const mulK = (p: V3, x = 0): V3 => [p[0] * SCALE + x, p[1] * SCALE, p[2] * SCALE];
 const KEYS: [number, P][] = (() => {
   const [bx, by] = BEHIND, [sx, sy, sz] = SHOULDER;
-  const at: P = { px: bx, py: by, pz: 4, yaw: -14, twist: 6, pitch: 5, bend: 5, le: -8, re: 34, l: [bx + 1, by + 12, 35], r: SHOULDER, curl: 0.2, eyes: 1 };
+  const at: P = { px: bx, py: by, pz: 0, yaw: -14, twist: 6, pitch: 5, bend: 5, wide: 4, le: -8, re: 34, l: [bx + 1, by + 12, 35], r: SHOULDER, curl: 0.2, eyes: 1 };
   const him: P = { ...at, faceTurn: 4, faceUp: -26, faceTilt: 10 };
   const us: P = { ...at, faceTurn: -46, faceUp: -2, faceTilt: 7, eyes: 2 };
   const low = (x: number, y: number, yaw: number): P => ({ l: own(x, y, yaw, 13, 13, 56), r: own(x, y, yaw, 11, -14, 54), le: -10, re: 10 });
@@ -45,15 +45,15 @@ const KEYS: [number, P][] = (() => {
   const last: P = { ...REST, px: SPOT, l: mulK(rest.handL, SPOT), r: mulK(rest.handR, SPOT) };
   return [
     // (out of the dark of the glass, tall behind him, her hand already high)
-    [COMES, { ...him, px: bx - 30, py: by + 12, pz: 6, faceUp: -12, l: [bx - 28, by + 24, 37], r: [sx - 34, sy + 4, sz + 20], curl: 0 }],
-    [HAND - 0.16, { ...him, px: bx - 2, py: by + 1, pz: 8, bend: -2, faceUp: -20, l: [bx, by + 13, 38], r: [sx - 3, sy, sz + 24], curl: 0 }],
-    [HAND, { ...him, pz: 2, bend: 9, r: [sx, sy, sz - 2.5], curl: 0.35 }], [HAND + 0.16, him],
-    [TURN - 0.03, { ...him, pz: 4.6 }], [TURN + 0.3, us], [ROUND - 0.05, { ...us, pz: 4.4 }],
-    [ROUND + 0.38, { px: bx + 14, py: 25, pz: 4, yaw: -46, pitch: 4, bend: 2, faceTurn: -40, faceUp: 0, faceTilt: 2, ...low(bx + 14, 25, -46) }],
+    [COMES, { ...him, px: bx - 30, py: by + 12, pz: 1, faceUp: -12, l: [bx - 28, by + 24, 37], r: [sx - 34, sy + 4, sz + 20], curl: 0 }],
+    [HAND - 0.16, { ...him, px: bx - 2, py: by + 1, pz: 2, bend: -2, faceUp: -20, l: [bx, by + 13, 38], r: [sx - 3, sy, sz + 24], curl: 0 }],
+    [HAND, { ...him, pz: -1.5, bend: 9, r: [sx, sy, sz - 2.5], curl: 0.35 }], [HAND + 0.16, him],
+    [TURN - 0.03, { ...him, pz: 0.4 }], [TURN + 0.3, us], [ROUND - 0.05, { ...us, pz: 0.4 }],
+    [ROUND + 0.38, { px: bx + 14, py: 25, pz: 1, yaw: -46, pitch: 4, bend: 2, faceTurn: -40, faceUp: 0, faceTilt: 2, ...low(bx + 14, 25, -46) }],
     // (her two hands flat on the inside of the glass, her face between them; then through)
-    [FACE - 0.14, { px: -24, py: 2, pz: 4, yaw: -6, pitch: 9, bend: 8, faceTurn: -30, faceUp: 0, faceTilt: 3, l: [-2, 22, 88], r: [-2, -22, 82], le: 20, re: 20, curl: 0, eyes: 2 }],
-    [FACE + 0.16, { px: -14, py: 1, pz: 7, yaw: -8, pitch: 16, bend: 17, faceTurn: -30, faceUp: 4, faceTilt: 5, l: [17, 26, 90], r: [17, -26, 84], le: 34, re: 40, curl: 0, eyes: 2 }],
-    [BURST - 0.02, { px: -5, py: 1, pz: 10, yaw: -8, pitch: 17, bend: 20, faceTurn: -28, faceUp: 4, faceTilt: 5, l: [20, 34, 86], r: [21, -33, 80], le: 34, re: 40, curl: 0.4, eyes: 2 }],
+    [FACE - 0.14, { px: -24, py: 2, pz: 2, yaw: -6, pitch: 5, bend: 4, faceTurn: -30, faceUp: 0, faceTilt: 3, l: [-2, 22, 88], r: [-2, -22, 82], le: 20, re: 20, curl: 0, eyes: 2 }],
+    [FACE + 0.16, { px: -14, py: 1, pz: 6, yaw: -8, pitch: 9, bend: 9, faceTurn: -30, faceUp: 0, faceTilt: 5, l: [17, 26, 90], r: [17, -26, 84], le: 34, re: 40, curl: 0, eyes: 2 }],
+    [BURST - 0.02, { px: -5, py: 1, pz: 10, yaw: -8, pitch: 9, bend: 10, faceTurn: -28, faceUp: 0, faceTilt: 5, l: [20, 34, 86], r: [21, -33, 80], le: 34, re: 40, curl: 0.4, eyes: 2 }],
     [GREAT - 0.12, { ...great, px: 12, pz: 24, bend: -10, l: [22, 38, 104], r: [16, -36, 114] }], [GREAT + 0.1, great],
     [CRACK - 0.2, { ...great, px: 15.5, pz: 30, bend: -20, faceUp: 6, r: [6, -32, 133], az: 150, el: 50, cr: 80, hot: 1 }],
     [CRACK - 0.07, { ...great, px: 25, pz: 20, pitch: 2, bend: 0, l: [14, 32, 108], r: [32, -26, 116], az: 0, el: 10, cr: 80, hot: 1 }],

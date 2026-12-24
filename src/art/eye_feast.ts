@@ -235,6 +235,11 @@ export const GROUPS: Record<string, Group> = {
   swallow: { fps: 10, n: 12, shot: swallow },
   melt: { fps: 8, n: N_MELT, shot: melt },
   eye: { fps: 0, n: EYES.length, shot: (i) => { const H = new Heap(), e = EYES[i]; eye(H, [0, 0, 0], e.look, { lids: e.lids, slit: e.slit, roll: e.roll }); return { H, lamps: [], sea: null }; } },
+  // (his entrance) THE EYE IN THE WATER BECOMES THE EYE ON THE TONGUE: gold to its corners as it breaks the surface; the lids of bark close in round it, the
+  // water running off them, till it is the fight's (`eye`, turned straight on). Its place as `eye`'s
+  wakes: { fps: 10, n: 7, shot: (i) => { const H = new Heap(), k = sm(0, 1, i / 6), look: V = [0, Math.sin(0.12), Math.cos(0.12)]; eye(H, [0, 0, 0], look, { lids: lerp(1.75, 1, k), slit: lerp(3, 5, k), ir: lerp(50, 25, k) });
+    for (let e = 0; e < 17; e++) { const a = lerp(-1.1, 1.1, (e + 0.6 * h3(e, 1, 77)) / 16), g = i / 6 - 0.6 * h3(e, 2, 77), y = -40 * Math.cos(a) - 90 * Math.max(0, g) ** 1.5; if (g > 0.75) continue; H.hang([66 * Math.sin(a), y, 30 * Math.cos(a)], (18 + 34 * h3(e, 4, 77)) * (1 - 0.5 * k), 5 + 5 * h3(e, 5, 77), e + 720, 'water', 0.1, [0, 0, 1]); }
+    return { H, lamps: [], sea: null }; } },
   // its place: the middle of its own bite
   rim: { fps: 0, n: BITES.length * 2, shot: (i) => ({ H: rim(BITES[i >> 1], 7 + (i >> 1), (i & 1) === 1), lamps: [], sea: SEA + 1 }) },
   // the wrecks: as they lie (one to a kind), then turning as they fly (six to a kind)

@@ -168,8 +168,8 @@ for (let t = E.COMES; t < E.CRACK + 0.5; ) { times.push(t); t += t < E.HAND + 0.
 for (const t of times) {
   const f = E.framePainted(t);
   out.under.push(put(f.under, ax, ay)); out.over.push(put(f.over, ax, ay)); hems.push(f.hem);
-  // (where she is in the glass: its silver drawn up to her, one torn edge of light; no rings)
-  out.edge.push(f.line.length > 3 && t < E.BURST ? lay(pane(GW, GH, -0.5, (u, v) => { let d = 1e9; for (const [y, z] of f.line) d = Math.min(d, Math.hypot(u / GRID - y, v - z)); const w = d + 1.6 * hash(Math.floor(u / 3), Math.floor(v / 4), 3); return w < 1.7 ? [226, 234, 255] : w < 3.2 ? [128, 150, 222] : null; })) : -1);
+  // (where she is in the glass: its silver drawn up to her, one torn edge of light, up to her shoulders: none about her crown; no rings)
+  out.edge.push(f.line.length > 3 && t < E.BURST ? lay(pane(GW, GH, -0.5, (u, v) => { let d = 1e9; for (const [y, z] of f.line) if (z < 88) d = Math.min(d, Math.hypot(u / GRID - y, v - z)); const w = d + 1.6 * hash(Math.floor(u / 3), Math.floor(v / 4), 3); return w < 1.7 ? [226, 234, 255] : w < 3.2 ? [128, 150, 222] : null; })) : -1);
 }
 const scene: number[] = [], shems: number[][] = [], N = Math.round((E.LONG - E.FROM) * E.FPS);
 for (let i = 0; i < N; i++) { const f = E.framePainted(E.FROM + i / E.FPS), k = put(f.out, ax + HX, ay + HY); scene.push(k < 0 ? NONE : k); shems.push(f.hem); }
