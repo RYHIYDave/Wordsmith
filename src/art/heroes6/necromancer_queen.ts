@@ -177,7 +177,7 @@ function crown(b: Solid7, m: Stuffs, h: Her, dead: number, lie: number, side: Wu
   const c0 = sum(h.head, mul(ff, -2.4), mul(fu, 2.2)), c: V3 = lie ? [mix(c0[0], h.pelvis[0], lie * 0.6), mix(c0[1], h.pelvis[1], lie * 0.6), mix(c0[2], 3, lie)] : c0;
   // (a place on the fan: how far out, how far round; it leans back a little, its sides more)
   // (gathered: folded together and laid back)
-  const q = (r: number, deg: number): V3 => sum(q0(r, deg), mul(ff, -r * 0.5 * fold), mul(fu, -r * 0.18 * fold));
+  const q = (r0: number, deg: number): V3 => { const r = r0 * (1 - 0.25 * fold); return sum(q0(r, deg), mul(ff, -r * 0.5 * fold), mul(fu, -r * 0.18 * fold)); };
   const q0 = (r: number, deg: number): V3 => sum(c, mul(fu, r * cos(deg) * 1.06 * (1 - 0.6 * lie)), mul(fl, r * sin(deg) * 0.86), mul(ff, -r * (0.16 + 0.16 * Math.abs(sin(deg)))));
   RIBS.forEach((deg0, i) => {
     const deg = deg0 * (1 - 0.55 * fold);
@@ -189,7 +189,7 @@ function crown(b: Solid7, m: Stuffs, h: Her, dead: number, lie: number, side: Wu
     if (lit && !marked) b.glows.push({ a: q(4, deg), b: q(R, deg), r: 1.8, k: 0.35 });
   });
   for (const [a, z] of [[-72, -37], [-37, 0], [0, 37], [37, 72]] as const) b.loft(`arch${a}`, m.bone, along([0, 0.25, 0.5, 0.75, 1].map((k) => ({ p: q(10.6 + 1.2 * Math.sin(k * Math.PI), mix(a, z, k) * (1 - 0.55 * fold)), x: 0.6, y: 0.6 })), ff, 5), { cap: [true, true] });
-  for (const s of [-1, 1]) b.loft(`end${s}`, m.bone, along([{ p: q(11.4, 72 * s), x: 1, y: 0.8 }, { p: q(10.4, 92 * s), x: 0.9, y: 0.7 }, { p: q(8, 106 * s), x: 0.4, y: 0.4 }], ff, 5), { cap: [true, true] });
+  if (fold < 0.3) for (const s of [-1, 1]) b.loft(`end${s}`, m.bone, along([{ p: q(11.4, 72 * s), x: 1, y: 0.8 }, { p: q(10.4, 92 * s), x: 0.9, y: 0.7 }, { p: q(8, 106 * s), x: 0.4, y: 0.4 }], ff, 5), { cap: [true, true] });
   const from = b.tris.length;
   b.ball('stone', m.light, q(16.4, 0), mul(ff, 1.4), mul(fl, 1.4), mul(fu, 2.0), 3, 5);
   toned(b, from, m.light, 4);
