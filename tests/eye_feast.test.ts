@@ -1,6 +1,9 @@
 // THE DROWNED EYE EATS THE FLOOR (src/art/eye_feast.ts, tools/bake_eye_feast.ts): what the game reads of it. node --import tsx --test tests/eye_feast.test.ts
+// @ts-ignore
 import assert from 'node:assert/strict';
+// @ts-ignore
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+// @ts-ignore
 import { test } from 'node:test';
 import { BITES, EYES, GROUPS, IN, TEETH, outOf } from '../src/art/eye_feast';
 
@@ -12,7 +15,7 @@ test('every group is baked, picture for picture', () => {
   assert.equal(man.looks.n, EYES.length); assert.equal(man.teeth, TEETH); assert.equal(man.in, IN);
 });
 test('under 28 MB on disk; no sheet over 4096; what a move holds is under 45 MB', () => {
-  const disk = readdirSync(DIR).reduce((n, f) => n + statSync(`${DIR}/${f}`).size, 0) / 1048576; assert.ok(disk < 28, `${disk}`);
+  const disk = readdirSync(DIR).reduce((n: number, f: string) => n + statSync(`${DIR}/${f}`).size, 0) / 1048576; assert.ok(disk < 28, `${disk}`);
   for (const g of Object.keys(man.groups)) for (const s of man.groups[g].sheets) assert.ok(s[2] <= 4096 && s[3] <= 4096, g);
   const always = ['eye', 'rim', 'fly', 'splash', 'spray', 'wreck', 'bits'], sets = [['rise', 'split', 'gape', 'chew', 'spit'], ['bite_far'], ['bite_left'], ['bite_right'], ['jam'], ['left'], ['right'], ['bed', 'wave', 'rise', 'split', 'gape'], ['swallow', 'room', 'piece'], ['room', 'piece', 'melt']];
   for (const s of sets) { const mb = [...always, ...s].reduce((n, g) => n + held(g), 0); assert.ok(mb < 45, `${s}: ${mb}`); }
