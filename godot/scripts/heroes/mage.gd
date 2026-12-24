@@ -146,7 +146,7 @@ func _channel_bite(i: int, from: Vector2, way: Vector2, frac: float, echo: bool,
 		var line: Array = []
 		if h.monsters != null:
 			for m in h.monsters.list:
-				if not is_instance_valid(m) or m.dead or taken.has(m) or m.state == "rise":
+				if not is_instance_valid(m) or m.dead or taken.has(m) or m.state == "rise" or m.passed:
 					continue
 				var at: float = (m.world - st).dot(way)
 				if at < -m.r or at > len + m.r:

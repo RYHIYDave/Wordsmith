@@ -445,6 +445,12 @@ func named(n: String, t: float, loop := false, wind := -1.0) -> Array:
 			f = from + (f - from) % (count - from)
 	else:
 		f = floori(maxf(0.0, t) * float(L["fps"]) + 1e-6)
+	# (THE CANNONEER: the picture the shot goes off in stands a tenth of a second, as his page shows it, his whole weight behind the gun and the fire at its mouth; painted, it is there for one
+	# picture only, and the fire was seen at his hip with the gun up again. The shot itself goes when it went.)
+	if str(h.cls) == "cannoneer" and n.begins_with("tap") and L["hit"] != null:
+		var at := roundi(float(L["hit"]) * float(L["fps"]))
+		if f > at:
+			f = maxi(at, f - 3)
 	_shown = [n, posmod(f, count) if loop and L["loop"] == null else clampi(f, 0, count - 1)]
 	return [Art.number(n), _shown[1]]
 

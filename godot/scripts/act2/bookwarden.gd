@@ -13,6 +13,7 @@
 extends "res://scripts/act1/act1.gd"
 
 const GP := preload("res://scripts/act2/gp.gd")
+const CityTwo := preload("res://scripts/city_two.gd")
 const GAIT := {"pace": 0.85, "cycle": 1.0 / 8.0, "setOff": 0.0, "halt": 0.0, "stopAt": 1.7, "slack": 0.3, "trueBack": true}
 const SLAM_HIT := 26.0 / 30.0
 const SLAM9 := {"long": 2.1, "reach": 1.7, "side": 1.15, "along": 0.8, "knock": 0.6, "mark": 1.8}
@@ -26,6 +27,14 @@ const ACTS := [
 	{"id": "bookwarden:slam", "clip": "attack", "long": 2.1, "hit": SLAM_HIT, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.6, "near": 0.0, "far": 2.6},
 	{"id": "bookwarden:barrage", "clip": "barrage", "long": 2.5, "hit": BARRAGE_HIT, "dmg": 0.5, "cooldown": 7.0, "first": 2.5, "after": 0.8, "near": 2.0, "far": 8.0},
 ]
+
+
+## (painted anew he has no book: marble hauled up, marble on stone: city_two.gd)
+func own_sound(m, _id: String) -> bool:
+	if not CityTwo.CITY_TWO_ANEW:
+		return false
+	m.mgr.voice("marble_heave", 0.25, linear_to_db(0.6))
+	return true
 
 
 func gait() -> Dictionary:
@@ -99,7 +108,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			aims.resize(int(BARRAGE["n"]))
 			peril(m, "bookwarden:barrage", m.world, {"t": 0.12, "dur": BARRAGE_DONE, "dmg": m._roll() * float(a["dmg"]), "a": m.id, "aims": aims})
 		if crossed(t0, t1, BARRAGE["up"]):
-			sound(m, "gust", 0.4)
+			if not CityTwo.CITY_TWO_ANEW:
+				sound(m, "gust", 0.4)
 		if crossed(t0, t1, a["hit"]):
 			sound(m, "swing", 0.7)
 		return
@@ -117,4 +127,4 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			knock(hero, b, SLAM9["knock"])
 	peril(m, "bookwarden:mark", b, {"dur": SLAM9["mark"], "done": 1})
 	hero.kick(3.0)
-	sound(m, "slam", 0.6)
+	sound(m, "marble_slam" if CityTwo.CITY_TWO_ANEW else "slam", 0.6)

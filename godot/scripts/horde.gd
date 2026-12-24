@@ -31,6 +31,7 @@ extends RefCounted
 static var HORDES := false
 
 const Rabble := preload("res://scripts/rabble.gd")
+const Looks := preload("res://scripts/crowd_looks.gd")
 const Ink := preload("res://scripts/ink.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
 const Pace := preload("res://scripts/crowd_pace.gd")
@@ -590,7 +591,7 @@ func _sort_out() -> void:
 ## second and a half and sink away in half a second; more than LEFT.full on the floor, and the oldest sink at once; never
 ## more than LEFT.many. An ink man leaves a stain.
 func leave(m) -> void:
-	var art = m.art
+	var art = Looks.art_of(m)
 	if not m.seen or art == null or art.count(0, "die") == 0 or main._perils == null or not is_instance_valid(main._perils):
 		return
 	if _under == null or not is_instance_valid(_under):
@@ -608,13 +609,14 @@ func leave(m) -> void:
 	var pale: float = float(LEFT["stain"] if stain else LEFT["pale"])
 	var at: Vector2 = Iso.to_screen(m.world.x, m.world.y) - Vector2(0.0, m._lift)
 	# (the more lie already, the fewer of this one)
-	var parts: Array = [Rect2(Vector2.ZERO, size)] if stain else _cut(art, f, "%s %d" % [art.name, int(side[0])])
+	var parts: Array = [Rect2(Vector2.ZERO, size)] if stain else _cut(art, f, "%s %d" % [Looks.tag(art), int(side[0])])
 	parts = parts.slice(0, 3 if _bits.size() < 15 else 2 if _bits.size() < int(LEFT["full"]) else 1)
 	for r: Rect2 in parts:
 		var b := Sprite2D.new()
 		var t := AtlasTexture.new()
 		t.atlas = f["tex"].atlas
 		t.region = Rect2(f["tex"].region.position + r.position, r.size)
+		Looks.ink(m, b)
 		Ink.wear(b, t)
 		b.flip_h = f["flip"]
 		b.scale = Vector2(k, k * flat)
@@ -666,14 +668,10 @@ func _cut(art, f: Dictionary, key: String) -> Array:
 	var t0 := Time.get_ticks_usec()
 	# (a packed sheet's dots are places in a list: its colours looked up, of this one picture alone: ink.gd)
 	var listed: bool = Ink.listed(f["tex"])
-	var img: Image = Ink.image(f["tex"]) if listed else f["tex"].atlas.get_image()
+	var img: Image = Ink.image(f["tex"]) if listed else Looks.dots(f["tex"])
 	seen["cut_ms"] = maxf(float(seen.get("cut_ms", 0.0)), snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.1))
 	if img == null or img.is_empty():
 		return _cuts[key]
-	if not listed:
-		img = img.get_region(Rect2i(reg))
-	if img.is_compressed():
-		img.decompress()
 	var bits := BitMap.new()
 	bits.create_from_image_alpha(img, 0.3)
 	var found: Array = []
@@ -897,6 +895,7 @@ func one(kind: String, at: Vector2, c: Dictionary, s := {}) -> Object:
 	m.setup(d, mgr._defs[kind], _art(d))
 	m.h2 = null
 	m._moves = []
+	Looks.one_look(m, _art(d), int(c.get("i", 0)))
 	# (an endless level's strength is in its numbers already, monster.gd setup: the same share of it)
 	var k: float = float(mgr.strength.get("life", 1.0)) if not mgr.strength.is_empty() else 1.0
 	var kd: float = float(mgr.strength.get("dmg", 1.0)) if not mgr.strength.is_empty() else 1.0

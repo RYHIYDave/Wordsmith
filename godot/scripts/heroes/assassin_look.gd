@@ -68,6 +68,25 @@ func floor_things() -> void:
 		thing(self, f, at(q["at"], 34.0), [f[4], f[5]])
 
 
+## THE FAN AS HIS PAGE SHOWS IT, one blade beside the other from the moment they leave him: how far aside of its own line a knife is seen (so many dots of the screen between blade and blade). By the rules it flies where it flew; as the lines part, it
+## comes to lie on its own; and whoever it goes into has it in him.
+func _aside(q: Dictionary) -> Vector2:
+	if not q.has("j") or not kit.h.fx.kit.clean():
+		return Vector2.ZERO
+	var j: float = q["j"]
+	var way: Vector2 = q["way"]
+	var gone := Vector2(q["x"], q["y"]) - (q["from"] as Vector2)
+	var lies := gone.dot(way.orthogonal())
+	var should := -j * 16.0 / maxf(8.0, Iso.to_screen(way.orthogonal().x, way.orthogonal().y).length())
+	var add := (should - lies) if absf(should) > absf(lies) and signf(should) != -signf(lies) else 0.0
+	var k := 1.0
+	if q["st"] == "in":
+		k = 0.0 if q["m"] != null else 1.0
+	elif q["st"] == "home":
+		k = clampf(kit.h.world.distance_to(Vector2(q["x"], q["y"])) / 2.5 - 0.2, 0.0, 1.0) if q["m"] == null else 0.0
+	return (way.orthogonal() * add - way * 0.05 * j * j * float(q["st"] == "out")) * k
+
+
 func _painted(c: CanvasItem) -> void:
 	var T: Dictionary = kit.h.art.more["things"]
 	for q in kit.knives:
@@ -76,8 +95,17 @@ func _painted(c: CanvasItem) -> void:
 		var u: Vector2 = q["dir"]
 		if q["st"] == "home":
 			u = kit.h.world - Vector2(q["x"], q["y"])
+		elif q["st"] == "out" and q.has("j") and kit.h.fx.kit.clean():
+			u = u.rotated(float(q["j"]) * 0.09)
 		var f := _stab("stuck" if q["st"] == "in" and q["m"] != null else "dagger", u)
-		thing(c, f, at(Vector2(q["x"], q["y"]), 36.0), [f[4], f[5]])
+		# (in somebody who is flung, it goes with them)
+		var on := Vector2.ZERO
+		if q["st"] == "in" and q["m"] != null and is_instance_valid(q["m"]) and kit.h.fx.kit.clean():
+			on = q["m"]._flung_off
+			# (and down with them)
+			if q["m"].dead:
+				on.y += 22.0
+		thing(c, f, at(Vector2(q["x"], q["y"]) + _aside(q), 36.0) + on, [f[4], f[5]])
 	for id in kit.marks:
 		var e: Dictionary = kit.marks[id]
 		if not is_instance_valid(e["m"]) or e["m"].dead:
@@ -91,7 +119,10 @@ func _painted(c: CanvasItem) -> void:
 
 func told(e: Dictionary, fx) -> void:
 	if mine():
-		if str(e["t"]) == "asPaid":
+		# (one star of slashes at a time: two at once hid him and everybody round him)
+		if str(e["t"]) == "asPaid" and fx.kit.clean():
+			fx.kit.pile("page_own").cuts(Vector2(e["x"], e["y"]), kit.h.world)
+		elif str(e["t"]) == "asPaid" and _paid.is_empty():
 			_paid.append({"at": Vector2(e["x"], e["y"]), "t": 0.0})
 			fx.spray(e["x"], e["y"], 4 + 2 * int(e["n"]), cols(), 2.6, 60.0, 14.0)
 		return

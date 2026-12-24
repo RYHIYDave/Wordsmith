@@ -9,7 +9,7 @@ var _looks := {}
 
 
 func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
-	var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, of]))
+	var own: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [dir, of]))
 	super(dir, str(own.get("of", of)), at_place, cls)
 	# (his pool of light: behind him by his feet, as in all his pictures; the file says it only where it is another)
 	for p in _parts:

@@ -84,10 +84,10 @@ class _Behind extends Node2D:
 
 
 func _ready() -> void:
-	V = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/veteran.json"))
+	V = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/veteran.json"))
 	# (the two flying moves of the Brawler remade: their stand-in frames, heroes/brawler2.gd)
 	B2.alias(V)
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/veteran_fx.json"))
+	var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/veteran_fx.json"))
 	_pics = d["pics"]
 	_sheet = load("res://assets/heroes/veteran_fx-0.png")
 	_ghost_shader = Shader.new()
@@ -235,6 +235,9 @@ func _step(dt: float) -> void:
 
 ## (veteran_fx.ts burstOn) A burst on one struck (and, under a heavy blow, a ring along the floor), a little toward the blow.
 func _burst_on(p: Dictionary, s: Dictionary, at: Vector2, n: int) -> void:
+	# (as his page shows it, the light of the pages on: it lays its own torn light where a blow goes in: page_light.gd struck)
+	if kit != null and kit.h.fx != null and is_instance_valid(kit.h.fx) and kit.h.fx.kit.page_of(kit.h) != "":
+		return
 	var o := Vector2(p["x0"], p["y0"])
 	var z := 26.0
 	if s["o"] != null:

@@ -94,6 +94,8 @@ func _figure_at(x: float, y: float) -> String:
 ## What flies off what was hit at (x, y), struck the way `a` (radians, on the floor) with `force` (1 a blow of Strike, less
 ## a lighter one) (wild.ts debris).
 func _debris(x: float, y: float, a: float, force: float) -> void:
+	if fx.kit.clean():
+		return
 	var P: Dictionary = L.P
 	var figure := _figure_at(x, y)
 	# (one of a kind's other looks, '<kind>:<form>', is of its kind's matter)
@@ -387,7 +389,7 @@ func hit(x: float, y: float) -> bool:
 ## and a kick (wild.ts slamHit).
 func _slam_hit(x: float, y: float, a: float, force: float) -> bool:
 	var white: Color = L.P["white"]
-	if not fx.kit.his():
+	if not fx.kit.his() and not fx.kit.clean():
 		fx.flash(x, y, 14.0, 0.45 + 0.15 * force, 0.1, PackedColorArray([white, L.AIR[1], L.AIR[2], L.AIR[3]]))
 		fx.slash(x, y, a + PI * 0.5, 0.4, 0.11, PackedColorArray([white, L.AIR[1], L.AIR[2]]), true)
 	_debris(x, y, a, force)
@@ -401,13 +403,13 @@ func _slam_hit(x: float, y: float, a: float, force: float) -> bool:
 func _blow_hit(x: float, y: float, a: float) -> bool:
 	var white: Color = L.P["white"]
 	# (the cut and the burst are white, not the blade's blue: what flies off a hit is the struck's)
-	var hot: bool = fx.kit.his()
+	var hot: bool = fx.kit.his() or fx.kit.clean()
 	if not hot:
 		fx.flash(x, y, 14.0, 0.6, 0.11, PackedColorArray([white, L.AIR[1], L.AIR[2], L.AIR[3]]))
 	var pale := PackedColorArray([white, L.AIR[1], L.AIR[2]])
 	if not hot:
 		fx.slash(x, y, a + PI * 0.5, 0.42, 0.12, pale, true)
-	if not fx.Swipe.covers(fx.hero()):
+	if not fx.Swipe.covers(fx.hero()) and not fx.kit.clean():
 		fx.ring(x, y, 0.7, 0.14, pale, false)
 	_debris(x, y, a, 1.4)
 	fx.kick(2.2)

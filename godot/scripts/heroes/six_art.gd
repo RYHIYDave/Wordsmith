@@ -35,7 +35,7 @@ static func file(c: String) -> String:
 
 static func is_here(c: String) -> bool:
 	if not _here.has(DIR + c):
-		_here[DIR + c] = FileAccess.file_exists(file(c))
+		_here[DIR + c] = preload("res://scripts/ink.gd").words_here(file(c))
 	return bool(_here[DIR + c])
 
 
@@ -60,7 +60,7 @@ func named(what: String) -> int:
 
 
 func _init(dir: String, group_: String, at_place := "dungeon", _cls := "") -> void:
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, group_]))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [dir, group_]))
 	# (a place he has no pictures of his own for is his dungeon's)
 	var there: bool = (data["keys"] as Array).any(func(k): return k["place"] == at_place)
 	super(dir, group_, at_place if there else str(data["keys"][0]["place"]))
@@ -200,7 +200,7 @@ var _overs := {}
 func hold_weapon(what: String) -> void:
 	var name := "%s-%s" % [_group_of, what]
 	if what != "" and not _overs.has(what):
-		_overs[what] = new(_dir, name, _place_of) if FileAccess.file_exists("%s/%s.json" % [_dir, name]) else null
+		_overs[what] = new(_dir, name, _place_of) if preload("res://scripts/ink.gd").words_here("%s/%s.json" % [_dir, name]) else null
 	var to = _overs.get(what)
 	if to != over:
 		over = to

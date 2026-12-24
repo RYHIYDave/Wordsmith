@@ -93,13 +93,13 @@ export const SKIN: Ramp = ['#2e2226', '#4a3638', '#664c4c', '#806460', '#987a72'
 /** Teeth: a rat's long incisors, yellowed. */
 export const TEETH: Ramp = ['#4e4838', '#6a6250', '#8c8268', '#aaa084', '#c4bca0'];
 /** The nose, dark. */
-const NOSE: Ramp = ['#1a1214', '#1a1214', '#2c2024', '#3e2e32', '#3e2e32'];
+export const NOSE: Ramp = ['#1a1214', '#1a1214', '#2c2024', '#3e2e32', '#3e2e32'];
 /** The Silent Order's black cord. */
-const CORD: Ramp = ['#060508', '#0c0a10', '#17141d', '#26212e', '#332c3c'];
+export const CORD: Ramp = ['#060508', '#0c0a10', '#17141d', '#26212e', '#332c3c'];
 /** The crown: a jar's broken neck of green glass. */
-const GLASS: Ramp = ['#0e1712', '#1a281e', '#2a3e2e', '#3e563c', '#68845e'];
+export const GLASS: Ramp = ['#0e1712', '#1a281e', '#2a3e2e', '#3e563c', '#68845e'];
 /** Cork, crumbs of it stuck in the knot. */
-const CORK: Ramp = ['#382a1c', '#523e28', '#6c5436', '#886c46', '#a4885c'];
+export const CORK: Ramp = ['#382a1c', '#523e28', '#6c5436', '#886c46', '#a4885c'];
 const MOUTH = '#1a1014';
 /** The stolen voices: the enemy's pink burning to gold (his rulebook, Colour 3). */
 const VOICE = FLAME;

@@ -104,9 +104,14 @@ const TONES := {
 	"venomstone": ["#f6ffc4", "#b2da34", "#6ea01c", "#4e5a34", "#364024", "#242c1a", "#141a10", "#0a0e08"],
 	"steam": ["#ffffff", "#e6f0f4", "#c0d2dc", "#90a6b6", "#64788c", "#3e4e64", "#ff9430", "#ffe0a0"],
 	"wet": ["#ffffff", "#e6f0f4", "#c0d2dc", "#90a6b6", "#18203488", "#18203468", "#18203440", "#00000000"],
+	# (THE LIGHT OF THE PAGES, tools/page_light_bake.py: hers, the dark of the floor's cracks and one more; his, and the wood of his arrow)
+	"page_mage": ["#ffffff", "#d0fffa", "#68eaf0", "#22bcd6", "#147a9c", "#0e4a68", "#0c0c28", "#68eaf060"],
+	"page_ranger": ["#ffffff", "#c6fffa", "#62e8ee", "#24bcd2", "#1688a4", "#0f5a74", "#e2b06c", "#b67c4a"],
+	"page_cut": ["#ffffff", "#c4fbd6", "#78e0ac", "#36c08e", "#1c7a68", "#0e4a4c", "#062430", "#36c08e"],
+	"page_brawler": ["#f2fffe", "#b4faf6", "#58e2ea", "#20aecb", "#156c9c", "#123a66", "#141c3c", "#2f9cc0"],
 	"volatile": ["#ffffff", "#f8e8ff", "#dcb4ff", "#b47cf4", "#8a4cd8", "#6434a8", "#442474", "#281644"],
 }
-const NAMES := ["cyan", "echo", "power", "wind", "fire", "frost", "lightning", "poison", "leech", "volatile", "sail", "blaze", "light", "stone", "ice", "rime", "icestone", "volt", "scorch", "voltstone", "venom", "venomskin", "slick", "venomstone", "steam", "wet", "hellsail", "hellblaze", "helllight", "hellstone", "shade", "grit", "gravel", "gritstone", "gust", "pane", "keen", "gore", "gloom", "reek", "ward", "emberfork", "greenfire", "ringice", "sickice", "spitfork"]
+const NAMES := ["cyan", "echo", "power", "wind", "fire", "frost", "lightning", "poison", "leech", "volatile", "sail", "blaze", "light", "stone", "ice", "rime", "icestone", "volt", "scorch", "voltstone", "venom", "venomskin", "slick", "venomstone", "steam", "wet", "hellsail", "hellblaze", "helllight", "hellstone", "shade", "grit", "gravel", "gritstone", "gust", "pane", "keen", "gore", "gloom", "reek", "ward", "emberfork", "greenfire", "ringice", "sickice", "spitfork", "page_mage", "page_ranger", "page_brawler", "page_cut"]
 
 static var _tones: ImageTexture
 static var _mat: ShaderMaterial
@@ -129,6 +134,9 @@ class Stroke:
 	var big := 1.0
 	var sense := 0.0
 	var less := 1.0
+	## (THE PAGES: `band`: only along the blade's outer part, the Warrior's whirl; `claw`: one broad torn sheet for a whole hand, the Demon's)
+	var band := false
+	var claw := false
 	## (which strip of the burn map; laid along its own way, so many dots to either side; a ring along the floor)
 	var kind := 0
 	var half := 0.0
@@ -288,7 +296,7 @@ func row_of(i: int, second := false, echo := false) -> int:
 	var el := str(h.loadout.r(i)["element"])
 	if el in ["fire", "frost", "lightning", "poison"]:
 		return NAMES.find(el)
-	if Kit.ON and Kit.made_of(h, i) == "own":
+	if Kit.ON and (Kit.made_of(h, i) == "own" or Kit.made_of(h, i).begins_with("page_")):
 		return 0
 	var w: Array = h.loadout.wfronts(i)
 	for pair in [["power", "power"], ["swift", "wind"], ["leech", "leech"], ["volatile", "volatile"], ["poison", "poison"]]:
@@ -324,6 +332,11 @@ func _stroke(clip, side: int, row: int, reach: float, of := "") -> Stroke:
 		s.T = Materials.TABLE[s.of]
 		s.row = row_named(s.T["rows"]["sheet"])
 		s.life = s.T["hang"]
+	if s.of == "" and _paged():
+		if str(h.cls) == "demon" and clip.kind == 2:
+			s.claw = true
+			s.kind = 0
+			s.half = 17.0
 	# (how much longer than the painted blade the blow is: measured where it is furthest out)
 	var far := 0.0
 	for k in clip.places():
@@ -513,11 +526,26 @@ func _dust(s: Stroke, t3: Vector3, was: Vector3, feet: Vector2) -> void:
 		h.fx.add(at.x + randf_range(-0.15, 0.15), at.y + randf_range(-0.15, 0.15), 1.0, v.x, v.y, randf_range(12.0, 60.0), randf_range(0.25, 0.5), P[["st6", "st5", "st4"][randi() % 3]], 3.0 if randf() < 0.3 else 2.0, 260.0)
 
 
+## (the Brawler's: which of his moves a list belongs to; his punches 0, his kicks 1, his big move 2)
+func _move_of(list: int) -> int:
+	return 2 if list in [140, 141, 142, 143, 144] else (1 if list in [61, 63, 66, 67, 68, 70] else 0)
+
+
 ## Which picture he is shown in now (list -1: none that is known).
 func shown(list: int, side: int, i: int, dt: float) -> void:
 	clock += dt
 	at_now = [list, i, side]
+	# (THE LIGHT OF THE PAGES: the Brawler's own sheets, painted for his new pictures: page_light.gd)
+	if str(h.cls) == "brawler" and Kit.page_of(h) != "" and h.fx != null and is_instance_valid(h.fx):
+		# (his painted lists are told as a thousand and their number: hero.gd)
+		var n := list - 1000 if list >= 1000 else list
+		var made := Kit.made_of(h, _move_of(n))
+		h.fx.kit.pile(Kit.page_of(h)).limb(h, n, i, side, made)
+		list = -1 if made == Kit.page_of(h) else n
 	var clips: Array = Path.of(group_of(h)).get(list, [])
+	# (his three claws are one hand: the middle one's way, as broad as all three)
+	if str(h.cls) == "demon" and list >= 1000 and clips.size() % 3 == 0 and not clips.is_empty() and _paged() and Kit.made_of(h, _move(list, clips[0])) == "":
+		clips = range(1, clips.size(), 3).map(func(i_): return clips[i_])
 	for n in maxi(_nows.size(), clips.size()):
 		if n >= _nows.size():
 			_nows.append(null)
@@ -556,7 +584,8 @@ func _go(clip, list: int, side: int, i: int, dt: float) -> void:
 					_now.big *= {"broader": 1.22, "narrower": 0.62, "goes off": 1.08}.get(w, 1.0)
 					_now.life *= {"quicker": 0.62, "hangs longer": 1.6}.get(w, 1.0)
 			if _now.of == "":
-				_now.life = WAKE_LIFE if lunging else LIFE
+				_now.band = m == 1 and not lunging and str(h.cls) == "warrior" and h.arms() == "" and _paged()
+				_now.life = WAKE_LIFE if lunging else (0.32 if _now.band else (0.26 if _now.claw else LIFE))
 			_now.last = maxi(i - 1, clip.from - 1) if clip.loop >= 0 or lunging else clip.from - 1
 			strokes.append(_now)
 			_now.feet = _feet()
@@ -568,6 +597,10 @@ func _go(clip, list: int, side: int, i: int, dt: float) -> void:
 		# (what it throws on past the fist is laid: it goes no further with the arm)
 		if _now.sent and str(clip.force["shape"]) == "cone":
 			return
+		# (his page's: the floor lit blue along his line, gone in a third of a second)
+		if lunging and _now.of == "" and str(h.cls) == "warrior" and _paged() and h.world.distance_to(_lit) > 0.55:
+			_lit = h.world
+			h.fx.kit.pile("page_own").glow_on(h.world, 1.7, 0.33)
 		if lunging and i == _now.last:
 			# (the point goes on with him between two pictures)
 			_put(_now, clip.place(i), _feet(), clock)
@@ -593,6 +626,14 @@ func _go(clip, list: int, side: int, i: int, dt: float) -> void:
 			_now.last = i
 		if not _now.sent and i >= clip.hit and not clip.force.is_empty():
 			_throw(_now, _feet())
+
+
+var _lit := Vector2.INF
+
+
+## Whether the pages' light is on (attack_kit.gd clean).
+func _paged() -> bool:
+	return h.fx != null and is_instance_valid(h.fx) and h.fx.kit.clean()
 
 
 ## The cut has ended: what it is made of breaks off its end and flies on.
@@ -754,7 +795,7 @@ func _lay(s: Stroke, m: Array) -> void:
 			var age := (clock - s.born[i]) / s.life
 			var g := smoothstep(0.0, FLY, clock - s.born[i])
 			var tip := s.t[i] + s.out[i] * g
-			var inner := 0.06 + 0.56 * clampf(age, 0.0, 1.0)
+			var inner := (lerpf(0.52, 0.86, clampf(age, 0.0, 1.0)) if s.band else 0.06 + 0.56 * clampf(age, 0.0, 1.0))
 			var line := tip - s.r[i]
 			var root := s.r[i]
 			var top := 1.03
@@ -814,8 +855,16 @@ func _lay(s: Stroke, m: Array) -> void:
 							w = maxf(w * 0.85, 6.0) * (0.95 + 0.42 * sin(s.u[i] * 41.0 + s.seed_u * 9.0) * sin(s.u[i] * 23.0))
 						_:
 							w = maxf(w * 1.4, 6.0)
-				root = s.t[i] - go.orthogonal() * w
-				line = go.orthogonal() * w * 2.0
+				var side := go.orthogonal()
+				if s.claw:
+					# (rounded off at the claws)
+					var front := clampf((s.u[n - 1] - s.u[i]) * LONG / 40.0, 0.0, 1.0)
+					# (thin where it began, and its edges in rags: no ribbon)
+					var x := clampf((s.u[i] - s.u[0]) * LONG / 260.0, 0.0, 1.0)
+					w = s.half * lerpf(1.0, 0.35, age) * lerpf(0.2, 1.0, sqrt(front * (2.0 - front))) * lerpf(0.12, 1.0, x)
+					w *= 1.0 + 0.1 * sin(s.u[i] * 61.0 + s.seed_u * 9.0) * sin(s.u[i] * 37.0)
+				root = s.t[i] - side * w
+				line = side * w * 2.0
 				inner = 0.0
 				top = 1.0
 			# (the same of a material: its own map across the band or the ring, and it goes as it goes)

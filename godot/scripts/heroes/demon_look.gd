@@ -57,7 +57,7 @@ class _Body extends Node2D:
 
 func _ready() -> void:
 	super()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/demon_fire.json"))
+	var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/demon_fire.json"))
 	_fp = d["pics"]
 	_points = int(d["points"])
 	_lens = d["lens"]
@@ -145,6 +145,14 @@ func on_event(e: Dictionary, fx) -> void:
 	match str(e.get("t", "")):
 		"rip":
 			for a in e["at"]:
+				# (his page's: a tall fire of its own out of each of them: the kit's column, attack_pile.gd)
+				if fx != null and is_instance_valid(fx) and fx.kit.clean():
+					if e["at"].size() <= 10:
+						fx.kit.pile("hell").once("column", Vector2(a["x"], a["y"]), 0.62 + 0.08 * (hash(a["id"]) % 3), 0.0, 0.03 * (hash(a["id"]) % 3), hash(a["id"]) % 2 == 0)
+						# (and the floor bursting at its foot: a column by itself stands on a straight line)
+						# (told past the pile's own limit: at most ten, and gone in a third of a second)
+						fx.kit.pile("hell").onces.append({"name": "blast%d" % (hash(a["id"]) % 2), "at": Vector2(a["x"], a["y"]) + Vector2(0.12, 0.12), "size": 0.8, "shear": 0.0, "t": -0.03 * (hash(a["id"]) % 3), "flip": hash(a["id"]) % 2 == 1, "layer": 2})
+						continue
 				_rips.append({"x": a["x"], "y": a["y"], "t": -0.04 * (hash(a["id"]) % 3)})
 				if _rips.size() <= 14:
 					erupts.append({"x": a["x"], "y": a["y"], "t": 0.0})

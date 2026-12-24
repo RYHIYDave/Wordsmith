@@ -1,0 +1,27 @@
+diff --git a/godot/scripts/act2/crier_fight_fx.gd b/godot/scripts/act2/crier_fight_fx.gd
+index ebdb0f139..da6a74b3d 100644
+--- a/godot/scripts/act2/crier_fight_fx.gd
++++ b/godot/scripts/act2/crier_fight_fx.gd
+@@ -47,6 +47,7 @@ var _shut := 0.0
+ var _glints: Array = []
+ var _shiver := 0.0
+ var _lit: Array = []
++var _told := 0
+ var _panes: Array = []
+ var _end := {}
+ var _dark: GradientTexture2D
+@@ -475,7 +476,13 @@ func _process(dt: float) -> void:
+ 			_rug["off"] -= dt
+ 			if _rug["off"] <= -0.45:
+ 				_rug = {}
+-	while _lit.size() < mini(F.windows, WINDOWS.size()):
++	# (floor 11 painted anew: its own windows, ward_anew.gd: four of them to a clang, the nearest dark ones first; at his end all)
++	var ward = m.mgr.main.prison_anew
++	if ward != null and ward.has_method("light_windows"):
++		if _told != int(F.windows):
++			ward.light_windows(999 if F.windows >= 99 else (int(F.windows) - _told) * 4, m.world)
++			_told = int(F.windows)
++	while ward == null and _lit.size() < mini(F.windows, WINDOWS.size()):
+ 		# (it stands in its wall: whoever walks before the house is before it)
+ 		var w: Array = WINDOWS[_lit.size()]
+ 		var n := Node2D.new()

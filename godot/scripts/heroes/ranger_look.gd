@@ -273,7 +273,7 @@ func draw_air(c: CanvasItem) -> void:
 	for p in kit.shots:
 		var v := Vector2(p["vx"], p["vy"])
 		# (THE SNIPE: the streak behind the arrow it loosed, under the arrow: render/swap_fx.ts drawSnipeStreak)
-		if p.has("snipe"):
+		if p.has("snipe") and (kit.h.fx == null or kit.h.fx.kit.page_of(kit.h) == ""):
 			_sda.snipe_streak(float(p["x"]), float(p["y"]), v.x, v.y, float(p["snipe"]), float(p["age"]))
 		# (made of a word's stuff: attack_kit.gd)
 		if kit.h.fx != null and is_instance_valid(kit.h.fx) and kit.h.fx.kit.of_shot(p) != "":

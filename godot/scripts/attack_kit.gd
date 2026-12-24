@@ -7,6 +7,9 @@ const Materials := preload("res://scripts/attack_materials.gd")
 const Pile := preload("res://scripts/attack_pile.gd")
 const Words := preload("res://scripts/attack_words.gd")
 const Acts := preload("res://scripts/attack_acts.gd")
+## (THE LIGHT OF THE PAGES: a plain blow of theirs with their moves painted anew, painted_moves.gd ON: drawn as their pages show it, page_light.gd)
+const Page := preload("res://scripts/page_light.gd")
+const PAGES := {"mage": "page_mage", "ranger": "page_ranger", "brawler": "page_brawler"}
 
 static var ON := false
 
@@ -48,7 +51,7 @@ func pile(el: String) -> Pile:
 					name = m
 					break
 	if not piles.has(name):
-		piles[name] = Pile.new(name, fx)
+		piles[name] = Page.new(name, fx) if name.begins_with("page_") else Pile.new(name, fx)
 	return piles[name]
 
 
@@ -136,6 +139,19 @@ static func _damned(h) -> bool:
 	return h != null and is_instance_valid(h) and str(h.cls) in ["warlock", "demon"]
 
 
+## Whether the new paint is on, the attack kit with it: then the game's old hit (squares of what he is made of, white bars, a white star) is drawn for nobody (fx.gd _hit, fx_wild.gd).
+func clean() -> bool:
+	if not ON:
+		return false
+	var h = fx.hero()
+	return h != null and is_instance_valid(h) and h.Painted.ON
+
+
+## The page's own light of this hero; "" none.
+static func page_of(h) -> String:
+	return PAGES.get(str(h.cls), "") if ON and h != null and is_instance_valid(h) and h.Painted.ON else ""
+
+
 ## What move `i` of this hero is made of: its words' and its meld's (attack_words.gd); "" nothing, the plain blow.
 static func made_of(h, i: int) -> String:
 	if not ON:
@@ -148,6 +164,10 @@ static func made_of(h, i: int) -> String:
 		m = Materials.OF[str(r["element"])]
 	if m == "" and not (of[1] as Array).is_empty():
 		m = Words.OWN
+	if m == "" or m == Words.OWN:
+		var page := page_of(h)
+		if page != "":
+			return page
 	return "hell" if m == "fire" and _damned(h) else m
 
 
@@ -175,7 +195,8 @@ func of_shot(p: Dictionary) -> String:
 	if el == "phys" and w is Array and not (w as Array).is_empty():
 		return of_slot(int(p.get("skill", 0)))
 	if not Materials.has(el):
-		return ""
+		var page := page_of(fx.hero())
+		return page if page in ["page_mage", "page_ranger"] else ""
 	# (their own fire is their own picture; the word makes it more)
 	if el == "fire" and _damned(fx.hero()) and not (w is Array and (w as Array).has("fire")):
 		return ""
@@ -225,6 +246,8 @@ func _his_shots() -> void:
 		var u := Vector2((v.x - v.y) * 16.0, (v.x + v.y) * 8.0).normalized()
 		var big: float = LARGE.get(look, 1.0) * (1.25 if p.get("words") is Array and (p["words"] as Array).has("power") else 1.0)
 		P.shot(at, u, big, 0.4 + float(p["age"]) * v.length(), up, posmod(hash(p.get("n", 0)) + int(p.get("skill", 0)) * 31, 97))
+		if P is Page:
+			P.flies(p, at, u, up, not _flying.any(func(q): return is_same(q["p"], p)))
 		now.append({"p": p, "at": at, "u": u, "made": made, "up": up})
 	# (one that is there no more went into something)
 	for q in _flying:
@@ -254,7 +277,7 @@ func of_blow(e: Dictionary) -> String:
 		return ""
 	var w: Array = e["words"] if e.get("words") is Array else []
 	if not Materials.has(el) and w.is_empty():
-		return ""
+		return page_of(fx.hero())
 	var h = fx.hero()
 	if h != null and is_instance_valid(h) and h.get("loadout") != null:
 		for i in 3:
@@ -301,6 +324,16 @@ func _warm_up() -> void:
 	if h == null or not is_instance_valid(h) or h.get("loadout") == null:
 		return
 	_put_away(h)
+	# (THE LIGHT OF THE PAGES: what their great moves lay besides, the floor's own stone, and her rockets' fire)
+	if h.Painted.ON and str(h.cls) in ["ranger", "brawler", "tinkerer"]:
+		for el in ["stone", "page_tinkerer"] if str(h.cls) == "tinkerer" else ["stone"]:
+			if not piles.has(el):
+				pile(el)._ready_up()
+			(piles[el] as Pile).idle = 0.0
+	if clean():
+		if not piles.has("page_own"):
+			pile("page_own")._ready_up()
+		(piles["page_own"] as Pile).idle = 0.0
 	for i in 3:
 		var r: Dictionary = h.loadout.r(i)
 		# (of a meld's two each by itself as well, where the meld has no thing of its own for whoever it holds: he may be in one of the two alone)

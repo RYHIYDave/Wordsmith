@@ -98,6 +98,7 @@ func last_blow() -> void:
 		h.sfx.play("slam", -4.0)
 		h.kick(4.5)
 	if on.is_empty():
+		_floor_goes()
 		return
 	var m = on[0]
 	if h.has("vmomentum"):
@@ -109,6 +110,7 @@ func last_blow() -> void:
 	h._landed_on(2)
 	h.sfx.play("hit", 0.0)
 	h.kick(4.0)
+	_floor_goes()
 	stones(m.world, 5, h.face, 120.0, 7.0)
 	_throw([m] if not h.has("vlauncher") else on)
 	if float(h.loadout.r(2)["echo"]) > 0.0:
@@ -116,6 +118,12 @@ func last_blow() -> void:
 		h._after(0.3, func() -> void:
 			if hittable(m):
 				strike(m, k))
+
+
+## (as his page shows it: the floor breaks under him as he goes up: page_light.gd)
+func _floor_goes() -> void:
+	if h.fx != null and h.fx.kit.page_of(h) != "":
+		h.fx.kit.pile(h.fx.kit.page_of(h)).breaks_floor(h.world + h.face * 0.3, true)
 
 
 ## Thrown up, or, The Full Set, back.
