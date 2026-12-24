@@ -16,7 +16,7 @@ type Paint = (move: string, t: number, v: number) => Picture & { flat: Uint8Arra
 interface Him { mob: Mob; paint: Paint; box: readonly [left: number, up: number, right: number, down: number]; rows: readonly (readonly [move: string, t: number, title: string])[] }
 /** `rows`: which moments are shown, each from his four sides. */
 const WHO: Record<string, Him> = { champion: { mob: CHAMPION, paint: paintChampion, box: [66, 92, 66, 26], rows: [['stand', 0, 'STANDING, his four sides'], ['attack', 0.6, 'THE TOP OF THE WIND-UP'], ['attack', CHAMPION.hit, 'THE BLOW']] },
-  golem: { mob: HURL_GOLEM, paint: paintGolem, box: [84, 118, 84, 30], rows: [['stand', 0, 'STANDING, his four sides'], ['walk', 0.25, 'A STEP'], ['attack', 0.7, 'THE TOP OF THE BLOW'], ['attack', HURL_GOLEM.hit, 'THE BLOW'], ['throw', 1.2, 'THE THROW: a whole skeleton hauled out of the floor, held up']] } };
+  golem: { mob: HURL_GOLEM, paint: paintGolem, box: [84, 140, 84, 30], rows: [['stand', 0, 'STANDING, his four sides'], ['walk', 0.25, 'A STEP'], ['attack', 0.7, 'THE TOP OF THE BLOW'], ['attack', HURL_GOLEM.hit, 'THE BLOW'], ['throw', 1.2, 'THE THROW: a whole skeleton hauled out of the floor, held up']] } };
 const VIEWS = ['front', 'rear', 'frontL', 'rearL'] as const;
 const [who, dir] = process.argv.slice(2), H = WHO[who], [L, U, R, B] = H.box, w = L + R, h = U + B, can = canvasOf(H.mob);
 fs.mkdirSync(dir, { recursive: true });

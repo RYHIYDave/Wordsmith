@@ -1,7 +1,7 @@
 // THE OSSUARY GOLEM AS HE PICKED HIM, PAINTED PROPERLY (docs/audit/2026-12-24/briefs/monsters-as-picked.md, number 2).
 // October (docs/mockups/new_mobs): “Hundreds of bones bound with iron bands and chain”; a cage of ribs with a pink to gold fire in it; skulls piled into its
 // shoulders; one arm a club of fused skulls. Body, poses, times are October's (new_mobs3.ts GOLEM, action_f4_fx.ts HURL_GOLEM), dressed moment by moment.
-// THE OWNER SINCE, of golems (24 Dec 2026): “They don't need a face at all”. So October's one skull with the burning eyes is gone: the skulls of both
+// NO FACE (since 24 Dec 2026, golems have none): October's one skull with the burning eyes is gone: the skulls of both
 // shoulders run together over the top of the cage, one ridge of old dead skulls turned every way, no eye lit, none in the middle. WHAT LOOKS AT ONE IS THE FIRE.
 // NO ROUND BALLS: a knuckle is a knuckle. Every piece here is a bone one can name.
 import { GOLEM, momentOf } from './new_mobs3';
@@ -214,8 +214,8 @@ export function golem(m: Moment, v: number, held = false, which = ''): Figure {
     // embers off it
     for (let i = 0; i < 7; i++) { const g = (m.t * 0.9 + hash(i, 1, 5)) % 1; if (hash(i, 2, 5) > burn + 0.15) continue; const e = o.piece(P.Flame, 'spark', { glow: true, air: true, bold: 1.4, paint: () => ({ tone: g < 0.5 ? 4 : 2 }) }), p = plus(cc, C, R[0] * (0.95 + 0.3 * hash(i, 3, 5)), (hash(i, 4, 5) - 0.5) * 17, -4 + g * 20); o.tube(e, [p, add(p, [0, 0, 1.5 - g])], [0.5, 0.3], { n: 5 }); }
     const toward = dot(cf, eye) > -0.1 ? 1 : 0.35, fp = plus(cc, C, R[0] * 0.8, 0, -1.5);
-    o.hearths.push({ p: fp, r: 40 + 28 * burn, a: (0.22 + 0.3 * burn) * toward, c: '#ff3a78' });
-    if (toward === 1) o.hearths.push({ p: fp, r: 14 + 12 * burn, a: 0.18 + 0.3 * burn, c: '#ffb070' });
+    o.hearths.push({ p: fp, r: 20 + 14 * burn, a: (0.12 + 0.16 * burn) * toward, c: '#ff3a78' });
+    if (toward === 1) o.hearths.push({ p: fp, r: 8 + 6 * burn, a: 0.12 + 0.2 * burn, c: '#ffb070' });
   }
   // the chain: down off his right shoulder, under the cage, round the waist, its end hanging at his left hip
   o.part = 'chain';
@@ -292,7 +292,7 @@ export function golem(m: Moment, v: number, held = false, which = ''): Figure {
       const spots = [[3.0, 0, 0], [0.8, 4, 1], [0.2, 76, 1], [0.9, 148, 1], [0.1, 219, 1], [0.7, 291, 1], [-3.8, 40, 0.8], [-3.6, 160, 0.8], [-3.9, 275, 0.8]] as const;
       spots.forEach(([a, deg, far], j) => {
         const out = add(mul(e1, Math.cos(deg * D)), mul(e2, Math.sin(deg * D))), p = add(add(c, mul(fore, a)), mul(out, 4.9 * far)), look = j === 0 ? norm(add(fore, mul(e1, 0.5))) : norm(add(out, mul(fore, j > 5 ? -0.5 : -0.3)));
-        skull(o, `club${j}`, p, turned(waysOf(look, j === 0 ? e2 : mul(fore, -1)), 0, 0, (hash(j, 9) - 0.5) * 34), j === 0 ? 5.4 : j > 5 ? 4.0 : 5.2 + hash(j, 2) * 0.4, 50 + j, 0.02);
+        skull(o, `club${j}`, p, turned(waysOf(look, j === 0 ? e2 : mul(fore, -1)), 0, 0, j === 0 ? 118 : (hash(j, 9) - 0.5) * 34), j === 0 ? 5.4 : j > 5 ? 4.0 : 5.2 + hash(j, 2) * 0.4, 50 + j, 0.02);
       });
       band(o, 'clubband', add(hand, mul(fore, 1.6)), mul(e1, 6.3), mul(e2, 6.3), mul(fore, -1), 2.6, 11);
     } else {
