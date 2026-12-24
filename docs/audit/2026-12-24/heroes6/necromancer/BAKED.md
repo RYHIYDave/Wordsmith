@@ -38,6 +38,17 @@ Thirty pictures a second in every list. `tip` and `root` (the point of the blade
 | necromancer_anew_dead | dead_leap | 12 | 0.40 | 11, 0.37 |  |  |  |
 | necromancer_anew_dead | dead_burst | 12 | 0.40 |  |  |  |  |
 | necromancer_anew_dead | dead_crumble | 12 | 0.40 |  |  |  |  |
+| necromancer_anew_small | dead_rise | 24 | 0.80 |  |  |  |  |
+| necromancer_anew_small | dead_stand | 30 | 1.00 |  | 0 |  |  |
+| necromancer_anew_small | dead_run | 14 | 0.47 |  | 0 |  |  |
+| necromancer_anew_small | dead_strike | 18 | 0.60 | 8, 0.27 |  |  |  |
+| necromancer_anew_small | dead_leap | 12 | 0.40 | 11, 0.37 |  |  |  |
+| necromancer_anew_small | dead_burst | 12 | 0.40 |  |  |  |  |
+| necromancer_anew_small | dead_crumble | 12 | 0.40 |  |  |  |  |
+| necromancer_anew_giant | giant_stand | 40 | 1.33 |  | 0 |  |  |
+| necromancer_anew_giant | giant_run | 28 | 0.93 |  | 0 |  |  |
+| necromancer_anew_giant | giant_strike | 28 | 0.93 | 8, 0.27 |  |  |  |
+| necromancer_anew_giant | giant_rise | 30 | 1.00 |  |  |  |  |
 | necromancer_anew_wheel | wheel_1 | 12 | 0.40 |  | 0 |  |  |
 | necromancer_anew_wheel | wheel_from_1 | 3 | 0.10 |  |  |  |  |
 | necromancer_anew_wheel | wheel_2 | 12 | 0.40 |  | 0 |  |  |
