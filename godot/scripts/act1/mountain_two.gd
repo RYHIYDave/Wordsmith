@@ -5,7 +5,7 @@
 ##   and the figure keeps the old one's NAME, so that whatever asks a monster's figure by name has the answer it always had.
 ##   NEW BESIDE THOSE LISTS: `doze` and `wake`; `fly`, for one struck down as it is thrown and for one in three of the rest; held by a great blow, bent.
 ##   THREE LOOKS EACH, by its number: the same pictures in another list of colours (pal_<who>_<n>.png), so that they hold no more.
-##   WHAT THEY THROW AND LEAVE is painted with them: the boulder and the glob in the figures' own lists, the rest in the figure two_marks (`stand`, `lie`).
+##   WHAT THEY THROW AND LEAVE is painted with them: the boulder and the glob in the figures' own lists, the rest in figures of their own (two_m_<kind>).
 extends RefCounted
 
 static var MOUNTAIN_TWO_ANEW := false
@@ -55,6 +55,11 @@ static func figure(mgr, baked: Script, name: String, who: String):
 static func dress(m) -> void:
 	if m.art == null or m.mgr == null or m.art.has_meta("two") or not WHO.has(str(m.kind)) or not str(m.art.name) in WHO[str(m.kind)][0]:
 		return
+	if _floor_of != m.mgr.get_instance_id():
+		_floor_of = m.mgr.get_instance_id()
+		_marks.clear()
+	if LOOSE.has(str(m.kind)):
+		marks_of(str(m.kind)).fetch()
 	m.art = figure(m.mgr, m.art.get_script(), m.art.name, WHO[str(m.kind)][1])
 	m.set_meta("two", {"who": WHO[str(m.kind)][1], "look": lot(m, LOOKS, 2), "slept": m.state == "sleep", "woke": -1.0, "thrown": 0.0, "die": ""})
 
@@ -100,3 +105,134 @@ static func shown(m, own: Dictionary) -> Dictionary:
 static func loose(S: Sprite2D, fig) -> void:
 	if fig != null and fig.has_meta("two"):
 		ink(S, fig.get_meta("two"), 0)
+
+
+# --- WHAT THEY THROW AND LEAVE (src/art/mountain2_marks.ts; called first of all by act1/marks.gd and marks9.gd). Its reach, its times and what it does are the
+# rules': here are only its pictures, each under a key of its own that goes when the mark goes. A mark's WARNING, before the blow, stays the game's.
+
+const Iso := preload("res://scripts/iso.gd")
+const LOOSE := {"qgolem": "m_golem", "scorpion": "m_scorpion", "deer": "m_deer", "drowned": "m_drowned"}
+## (deer.gd, drowned.gd: fetched when first wanted, for they hold others that hold this one)
+static var _deer = null
+static var _drowned = null
+static var _marks := {}
+static var _floor_of := 0
+
+
+## The pictures of what `kind` leaves, held as long as its floor (asked for off the game's thread as the first of its kind is made).
+static func marks_of(kind: String):
+	if not _marks.has(kind):
+		if _info == null:
+			_info = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json"))
+		var fig = load("res://scripts/baked_figure.gd").new(DIR, "two_" + LOOSE[kind], _info, false, true)
+		fig.set_meta("two", LOOSE[kind])
+		_marks[kind] = fig
+	return _marks[kind]
+
+
+## One picture of a mark: list `list`'s `i`th at `at`, as deep among what stands as `at` and `deeper` tiles (less than 0: behind); none at all: `i` below 0.
+static func _put(P, p: Dictionary, key: String, kind: String, list: String, i: int, at: Vector2, way := Vector2(1, 0), deeper := 0.0) -> void:
+	var s = p.get(key)
+	if i < 0 or P.stands == null:
+		if s != null and is_instance_valid(s):
+			s.visible = false
+		return
+	if s == null or not is_instance_valid(s):
+		s = Sprite2D.new()
+		s.centered = false
+		P.stands.add_child(s)
+		p[key] = s
+	var fig = marks_of(kind)
+	var f: Dictionary = fig.frame(way.x, way.y, list, i)
+	s.visible = true
+	s.texture = f["tex"]
+	ink(s, LOOSE[kind], 0)
+	var scr := Iso.to_screen(at.x, at.y)
+	s.position = Vector2(scr.x, scr.y + 16.0 * deeper)
+	s.offset = f["offset"] - Vector2(0, 16.0 * deeper)
+
+
+## (what lies on the floor lies behind whoever stands on it: as deep as its own far edge)
+const FLAT := -5.0
+
+
+## What of a mark stands or lies: true where all of it is drawn here.
+static func stands(P, p: Dictionary) -> bool:
+	var t: float = p["t"]
+	var at := Vector2(p["x"], p["y"])
+	match str(p["a1"]):
+		"qgolem:quake":
+			_put(P, p, "fx_two", "qgolem", "quake", floori(t * 30.0) if t >= 0.0 else -1, at, Vector2(1, 0), FLAT)
+			return true
+		"qgolem:boulder":
+			if float(p["hit"]) >= 1e9:
+				return false
+			var s = p.get("fx_stand")
+			if s != null and is_instance_valid(s):
+				s.visible = false
+			var since: float = t - float(p["hit"])
+			_put(P, p, "fx_two", "qgolem", "smash", floori(since * 30.0), Vector2(p["b"], p["c"]), Vector2(1, 0), FLAT if since > 0.35 else 0.0)
+			return true
+		"scorpion:glob":
+			var since: float = t - float(p["hit"])
+			if since < 0.0:
+				return false
+			var s = p.get("fx_air")
+			if s != null and is_instance_valid(s):
+				s.visible = false
+			var left: float = float(p["dur"]) - t
+			_put(P, p, "fx_two", "scorpion", "pool", lying(since, left, 0.15, 0.8, 3, 3, 4, 3.0), at, Vector2(1, 0), FLAT)
+			_put(P, p, "fx_two_up", "scorpion", "splash", floori(since * 30.0) if since < 0.33 else -1, at)
+			return true
+		"deer:charge":
+			if _deer == null:
+				_deer = load("res://scripts/act1/deer.gd")
+			var f := Vector2(p["fx"], p["fy"])
+			var n: int = _deer.hedge_to(p["d"])
+			for j in _deer.hedge_at().size():
+				var i: int = _deer.clump_frame(j, t) if j < n else -1
+				# (its rise of 4, its standing of 12, its withering of 6: three pictures each)
+				var q := -1 if i < 0 else (mini(2, i) if i < 4 else (3 + (i - 4) / 4 if i < 16 else 6 + (i - 16) / 2))
+				if q >= 0 or p.has("fx_two_%d" % j):
+					_put(P, p, "fx_two_%d" % j, "deer", "clump", (j % 4) * 9 + q if q >= 0 else -1, at + f * float(_deer.hedge_at()[j]))
+			return true
+		"drowned:slick":
+			if _drowned == null:
+				_drowned = load("res://scripts/act1/drowned.gd")
+			var way := Vector2(p["fx"], p["fy"])
+			var since: float = t - float(_drowned.SLICK["lands"])
+			_put(P, p, "fx_two_up", "drowned", "gush", floori(t * 20.0) if t >= 0.0 and t < 0.45 else -1, at, way, 1.6)
+			_put(P, p, "fx_two", "drowned", "slick", lying(since, float(p["dur"]) - t, _drowned.SLICK["spread"], _drowned.SLICK["fade"], 3, 2, 4, 1.5) if since >= 0.0 else -1, at, way, FLAT)
+			return true
+		"drowned:rime":
+			var dur: float = p["dur"]
+			_put(P, p, "fx_two", "drowned", "rime", mini(7, floori(t / dur * 8.0)), at, Vector2(1, 0), FLAT)
+			if int(p["d"]) == 1:
+				var i := 0 if t < 0.06 else (1 if t < 0.6 else (2 if t < 0.8 else (3 if t < 0.92 else -1)))
+				_put(P, p, "fx_two_b", "drowned", "iceB", i, Vector2(p["b"], p["c"]), Vector2(1, 0), -0.05)
+				_put(P, p, "fx_two_f", "drowned", "iceF", i, Vector2(p["b"], p["c"]), Vector2(1, 0), 0.05)
+			return true
+	return false
+
+
+## Which picture of what lies there: `grow` pictures as it spreads (over `g` seconds), `lie` going round, `go` as it shrinks over its last `s` seconds.
+static func lying(since: float, left: float, g: float, s: float, grow: int, lie: int, go: int, pace: float) -> int:
+	if left <= 0.0:
+		return -1
+	if left < s:
+		return grow + lie + mini(go - 1, floori((1.0 - left / s) * go))
+	return floori(since / g * grow) if since < g else grow + floori(since * pace) % lie
+
+
+## Whether the old film of a mark on the floor is left undrawn now.
+static func instead(p: Dictionary) -> bool:
+	match str(p["a1"]):
+		"qgolem:quake", "drowned:rime":
+			return true
+		"qgolem:boulder":
+			return float(p["hit"]) < 1e9
+		"scorpion:glob":
+			return float(p["t"]) >= float(p["hit"])
+		"drowned:slick":
+			return float(p["t"]) >= 0.12
+	return false

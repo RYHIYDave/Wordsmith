@@ -9,6 +9,8 @@ import type { Clip, Fr, M, Pose, V3 } from './mountain2_solid';
 
 const REST: Pose = { x: 0, h: 38, pitch: 3, roll: 0, twist: 0, neck: 16, bend: -20, head: 34, turn: -6, tilt: 13, fl: 2, flu: 0, fr: -3, fru: 0, hl: -3, hlu: 0, hr: 3, hru: 0, tail: 0, eyes: 1, gape: 0, limp: 0, burr: 0, dust: -1, dx: 18, tear: -1 };
 const SEC = 10;
+/** Points of one bent line through four. */
+const curved = (L: readonly V3[], n: number): V3[] => Array.from({ length: n }, (_, i) => { const u = i / (n - 1), a = mix3(L[0], L[1], u), b = mix3(L[1], L[2], u), c = mix3(L[2], L[3], u); return mix3(mix3(a, b, u), mix3(b, c, u), u); });
 /** Its trunk, rump to breast: along, up, half across, half high above and below its line. */
 const TRUNK: readonly (readonly [number, number, number, number, number])[] = [[-20, 0.5, 2.4, 2.6, 4], [-17, 1.4, 5.6, 4.6, 7.4], [-12, 1.6, 6.4, 5, 8], [-6.5, 0.4, 4.4, 4.2, 5.4], [0, 0.4, 4.8, 4.4, 7], [6, 1.6, 6.2, 6.8, 9], [11.5, 2.4, 6.4, 7.8, 9.2], [16, 1, 4.8, 5.4, 7]];
 const ring = (F: Fr, r: readonly number[], n = SEC): V3[] => Array.from({ length: n }, (_, j) => { const a = ((j + 0.5) / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), sq = Math.sign(c) * Math.abs(c) ** 0.8; return at(F, [r[0], sq * r[2], r[1] + s * (s > 0 ? r[3] : r[4])]); });
@@ -64,10 +66,11 @@ function build(P: Pose): Body {
   o.next(0.08); o.rod([h([-2, -2.6, 4]), h([-6, -6, 9]), h([-6.6, -8.6, 13])], [2.7, 2.4, 1.7], X.bone, 5); o.rod([h([-6, -6, 9]), h([-11, -6.6, 12])], [1.7, 0.3], X.bone, 4);
   for (const [a, l] of [[2, 9], [3, 11], [4, 7]] as const) { const p = h(BEAM[a]); o.next(-0.02); o.blade(p, add(p, [-1 - 3 * P.burr, 0, -l]), T.x, 3, X.moss, a === 3); }
   // THE BRAMBLE: out of the hollow of it, arched over its back, barbed
-  for (let i = 0; i < 4; i++) {
-    const a: V3 = [[-4, 1, 2], [-8, -1.6, 2], [1, -1, 3], [-2, 2, 1]][i] as unknown as V3, w = P.burr * 4, t: V3 = [[-23, 6, 15 + w], [-29, -4, 9 + w], [-14, -8, 21 + w], [-12, 10, 17 + w]][i] as unknown as V3, m: V3 = [(a[0] + t[0]) / 2 + 3, (a[1] + t[1]) / 2, Math.max(a[2], t[2]) + 7 - i], e: V3 = [t[0] - 6, t[1] * 1.3, t[2] - 9], L = [a, m, t, e].map((p) => at(T, p));
-    o.next(0); o.rod(L, [2.2, 1.9, 1.4, 0.4], X.thorn, 4);
-    for (let j = 0; j < 7; j++) { const u = 0.2 + j * 0.4, k = Math.min(2, Math.floor(u)), c = mix3(L[k], L[k + 1], u - k), g = j * 2.2 + i; o.next(0.12); o.blade(c, add(add(c, T.z, 3.6 * Math.cos(g) + 1.6), T.y, 3.6 * Math.sin(g)), T.x, 2, X.thorn); }
+  for (let i = 0; i < 6; i++) {
+    // (each out between two ribs, over the back or down the other flank, no two alike)
+    const a: V3 = [[-6, 3, 3], [-3, -3, 3], [1, 3, 3], [4, -3, 3], [-9, 1, 3], [0, -4, 0]][i] as unknown as V3, w = P.burr * 4, t: V3 = [[-21, 9, 11 + w], [-19, -10, 13 + w], [-9, 12, 14 + w], [13, -7, 19 + w], [-30, 2, 8 + w], [-8, -14, 7 + w]][i] as unknown as V3, m: V3 = [(a[0] * 1.4 + t[0] * 0.6) / 2, (a[1] + t[1]) * 0.42, Math.max(a[2], t[2]) + [6, 4, 7, 3, 9, 3][i]], e: V3 = [t[0] + (i === 3 ? 7 : -5), t[1] * 1.45, t[2] - [11, 8, 13, 4, 9, 10][i]], L = [a, m, t, e].map((p) => at(T, p));
+    const Q = curved(L, 9); o.next(i % 2 ? -0.05 : 0.05); o.rod(Q, Q.map((_, j) => 1.9 * (1 - j / 9.4) + 0.2), X.thorn, 4);
+    for (let j = 1; j < 9; j++) { const g = j * 2.3 + i; o.next(0.14); o.blade(Q[j], add(add(Q[j], T.z, 4.2 * Math.cos(g) + 1.4), T.y, 4.4 * Math.sin(g)), T.x, 2.6, X.thorn); }
   }
   // (its tail, a rag)
   o.next(0); o.blade(at(T, [-20, 0, 3]), at(T, [-27, P.tail * 5, -3]), T.y, 4.4, X.hide, true);
@@ -84,7 +87,7 @@ const walk = (f: number): Pose => {
 };
 const R0 = idle(0);
 // THE GORE: head down to the ground, all its weight back on its haunches, held; two frames: flung forward, the scythe hooked up through him, forefeet off the ground
-const gore = keyed(R0, [[0, {}], [4, { neck: -8, head: 20, x: -2 }], [9, { x: -11, h: 32, pitch: 13, neck: -38, bend: 4, head: 14, tilt: 34, turn: 24, hl: 8, hr: 12, fl: 12, fr: 6, eyes: 1.5, gape: 0.3 }, 'out'], [16.4, { x: -13, h: 31, tilt: 38, turn: 28 }, 'lin'], [17, { x: -8 }, 'lin'], [18, { x: 6, h: 34, pitch: 6, neck: -28, head: 22, tilt: 14, turn: 4, hl: -6, hr: -10, fl: 16, flu: 5, fr: 14, fru: 7 }, 'lin'], [19, { x: 17, h: 37, pitch: -17, neck: 30, bend: 6, head: -10, tilt: 26, turn: -2, hl: -7, hr: -12, fl: 14, flu: 17, fr: 10, fru: 12, burr: 1.2, tear: 0 }, 'lin'], [22, { x: 18, h: 38, pitch: -20, neck: 40, head: -16, tilt: 12, turn: -14 }, 'out'], [27, { x: 14, h: 35, pitch: 7, neck: 4, bend: -8, head: 24, turn: -4, tilt: 8, fl: 6, flu: 0, fr: 2, fru: 0, hl: -8, hr: -6, burr: -0.6, eyes: 1, dust: 0.05, dx: 16 }, 'in'], [34, { x: 10, h: 38, pitch: 3, dust: 1, gape: 0 }], [35, { dust: -1 }], [48, { ...R0 }]]);
+const gore = keyed(R0, [[0, {}], [4, { neck: -8, head: 20, x: -2 }], [9, { x: -11, h: 32, pitch: 13, neck: -38, bend: 4, head: 14, tilt: 34, turn: 24, hl: 8, hr: 12, fl: 12, fr: 6, eyes: 1.5, gape: 0.3 }, 'out'], [16.4, { x: -13, h: 31, tilt: 38, turn: 28 }, 'lin'], [17, { x: -8 }, 'lin'], [18, { x: 6, h: 34, pitch: 6, neck: -28, head: 22, tilt: 10, turn: 24, hl: -6, hr: -10, fl: 16, flu: 5, fr: 14, fru: 7 }, 'lin'], [19, { x: 17, h: 37, pitch: -17, neck: 30, bend: 6, head: -10, tilt: -24, turn: 24, hl: -7, hr: -12, fl: 14, flu: 17, fr: 10, fru: 12, burr: 1.2, tear: 0 }, 'lin'], [23, { x: 22, h: 39, pitch: -23, neck: 50, head: -16, tilt: -26, turn: 26 }, 'out'], [29, { x: 14, h: 35, pitch: 7, neck: 4, bend: -8, head: 24, turn: -4, tilt: 8, fl: 6, flu: 0, fr: 2, fru: 0, hl: -8, hr: -6, burr: -0.6, eyes: 1, dust: 0.05, dx: 16 }, 'in'], [36, { x: 10, h: 38, pitch: 3, dust: 1, gape: 0 }], [37, { dust: -1 }], [48, { ...R0 }]]);
 // THE CHARGE: head down and the antler levelled; two stamps; held; off (the game carries it), four long bounds, forelegs braced, a skid, up again
 const run0 = keyed({ ...R0, go: 0 }, [[0, {}], [8, { h: 35, pitch: 8, neck: -20, bend: -4, head: 22, tilt: 24, turn: 14, x: -4, eyes: 1.5 }], [11, { fl: 4, flu: 13, x: -5 }], [13.5, { fl: 10, flu: 0, dust: 0.05, dx: 22 }, 'in'], [15.5, { flu: 12, fl: 2, dust: 0.6 }], [18, { fl: 10, flu: 0, dust: 0.05 }, 'in'], [24, { x: -12, h: 31, pitch: 12, neck: -28, hl: 8, hr: 12, fl: 14, dust: 1 }, 'out'], [25, { dust: -1 }], [27.4, { x: -14, h: 30 }, 'lin'], [29, { x: 0, h: 38, pitch: -4, neck: -20, go: 1, dust: 0.1, dx: -18 }, 'lin'], [36, { dust: 1 }, 'lin'], [37, { dust: -1 }], [41, { go: 1, pitch: 2 }], [43, { go: 0, x: 2, h: 31, pitch: 14, neck: 2, head: 20, fl: 18, fr: 14, hl: 14, hr: 10, flu: 0, fru: 0, hlu: 0, hru: 0, dust: 0.1, dx: 24, burr: -1 }, 'out'], [50, { dust: 1, h: 34, pitch: 8 }], [51, { dust: -1 }], [58, { h: 39, pitch: -2, neck: 24, tilt: 0, turn: 24, burr: 0.6, fl: 4, fr: 2, hl: 2, hr: 4, x: 0, eyes: 1 }], [64, { turn: -20 }], [75, { ...R0 }]]);
 const charge = (f: number): Pose => {
@@ -107,9 +110,9 @@ const of = (g: (f: number) => Pose) => (f: number): Body => build(g(f));
 export function clump(o: Body, s: number, k: number, w: number, gone: number): void {
   for (let i = 0; i < 7; i++) {
     const a = i * 0.9 + s * 1.7, r = 5 + 7 * hash(i, s), hi = (20 + 15 * hash(i, s, 2)) * k * (1 - 0.75 * gone), out = r + 9 * (0.5 + hash(i, s, 3)), sw = 2 * Math.sin(w + i * 1.3) * k;
-    const p0: V3 = [Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, 0], p1: V3 = [Math.cos(a) * r + sw, Math.sin(a) * r, hi * 0.75], p2: V3 = [Math.cos(a + 0.5) * out * 0.9 + sw, Math.sin(a + 0.5) * out * 0.9, hi], p3: V3 = [Math.cos(a + 0.8) * out * 1.25, Math.sin(a + 0.8) * out * 1.25, hi * 0.5], L = [p0, p1, p2, p3];
-    o.next(0.02); o.rod(L, [2.6, 2.2, 1.6, 0.4].map((q) => q * (1 - 0.5 * gone)), X.thorn, 4);
-    for (let j = 0; j < 7; j++) { const u = 0.35 + j * 0.38, n = Math.min(2, Math.floor(u)), c = mix3(L[n], L[n + 1], u - n), g = j * 2.4 + i; o.next(0.14); o.blade(c, add(c, [4.2 * Math.cos(g) * (1 - gone), 4.2 * Math.sin(g) * (1 - gone), 1.8]), [0, 0, 1], 2.2, j % 3 ? X.thorn : X.bone); }
+    const p0: V3 = [Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, 0], p1: V3 = [Math.cos(a) * r + sw, Math.sin(a) * r, hi * 0.75], p2: V3 = [Math.cos(a + 0.5) * out * 0.9 + sw, Math.sin(a + 0.5) * out * 0.9, hi], p3: V3 = [Math.cos(a + 0.8) * out * 1.25, Math.sin(a + 0.8) * out * 1.25, hi * 0.5], Q = curved([p0, [p1[0], p1[1], p1[2] * 1.5], [p2[0], p2[1], p2[2] * 1.3], p3], 7);
+    o.next(i % 2 ? -0.06 : 0.05); o.rod(Q, Q.map((_, j) => (2.4 * (1 - j / 7.4) + 0.2) * (1 - 0.5 * gone)), X.thorn, 4);
+    for (let j = 1; j < 7; j++) { const c = Q[j], g = j * 2.4 + i; o.next(0.14); o.blade(c, add(c, [4.2 * Math.cos(g) * (1 - gone), 4.2 * Math.sin(g) * (1 - gone), 1.8]), [0, 0, 1], 2.2, j % 3 ? X.thorn : X.bone); }
   }
 }
 export const DEER_POSES = { idle, gore, charge };

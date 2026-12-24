@@ -210,6 +210,8 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 static func stands(P, p: Dictionary) -> void:
 	if C10.mine(p):
 		return
+	if MountainTwo.MOUNTAIN_TWO_ANEW and MountainTwo.stands(P, p):
+		return
 	if M9.mine(p):
 		M9.stands(P, p)
 		return
@@ -293,6 +295,8 @@ static func _hide(p: Dictionary, key: String) -> void:
 static func draw(P, p: Dictionary) -> void:
 	if C10.mine(p):
 		C10.draw(P, p)
+		return
+	if MountainTwo.MOUNTAIN_TWO_ANEW and MountainTwo.instead(p):
 		return
 	if M9.mine(p):
 		M9.draw(P, p)

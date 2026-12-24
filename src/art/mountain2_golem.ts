@@ -119,8 +119,8 @@ const R0 = idle(0);
 const HIT = { lf: 47, ll: 11, lu: 21, rf: 47, rl: -11, ru: 21 };
 const slam = keyed(R0, [
   [0, {}], [4, { h: 23, lean: 34, lf: 26, ll: 20, lu: 19, rf: 24, rl: -20, ru: 18, nod: 10 }, 'io'],
-  [12, { h: 32, lean: -17, x: -7, lf: -2, ll: 13, lu: 112, rf: -4, rl: -13, ru: 112, elb: 1, nod: -8, af: 10, bf: -12, glow: 0.9, eyes: 1.4 }, 'out'], [26, { lean: -23, x: -9, lf: -9, lu: 113, rf: -11, ru: 113, h: 33, glow: 1.15 }, 'lin'],
-  [27, { lean: -10, x: -2, h: 33, lf: 6, lu: 116, rf: 4, ru: 116 }, 'in'], [28, { lean: 30, x: 8, h: 29, lf: 36, lu: 76, rf: 36, ru: 76, elb: 0.4, af: 26, au: 6 }, 'lin'], [29, { lean: 64, x: 12, h: 21, ...HIT, elb: 0.2, au: 0, af: 26, bf: -20, nod: -26, glow: 1.4, blow: 0.02 }, 'lin'],
+  [12, { h: 32, lean: -17, x: -7, lf: -2, ll: 13, lu: 112, rf: -4, rl: -13, ru: 112, elb: 1, nod: -8, af: 10, bf: -12, glow: 0.9, eyes: 1.4 }, 'out'], [27, { lean: -23, x: -9, lf: -9, lu: 113, rf: -11, ru: 113, h: 33, glow: 1.15 }, 'lin'],
+  [28, { lean: 30, x: 8, h: 29, lf: 36, lu: 76, rf: 36, ru: 76, elb: 0.4, af: 26, au: 6 }, 'lin'], [29, { lean: 64, x: 12, h: 21, ...HIT, elb: 0.2, au: 0, af: 26, bf: -20, nod: -26, glow: 1.4, blow: 0.02 }, 'lin'],
   [31, { lean: 67, h: 19.5, lu: 19, ru: 19, blow: 0.25 }, 'out'], [40, { lean: 63, h: 20.5, blow: 1, glow: 0.7, eyes: 1 }, 'lin'], [41, { blow: -1 }, 'lin'], [50, { lean: 30, h: 27, x: 4, lf: 28, ll: 24, lu: 28, rf: 24, rl: -24, ru: 24, af: 10, bf: -8, nod: 0, elb: 1 }], [60, { ...R0 }],
 ]);
 // THE BOULDER: both arms into the ground, torn up with its back, over its head, one step, bowled along the floor
@@ -128,8 +128,8 @@ const roll = keyed({ ...R0, bz: -16, bx: 34, bo: 0 }, [
   [0, {}], [7, { h: 21, lean: 56, x: 0, lf: 36, ll: 19, lu: 15, rf: 34, rl: -19, ru: 15, nod: -14, elb: 0.6 }], [11, { h: 19.5, lean: 60, lu: 9, ru: 9, bo: 0 }, 'lin'], [12, { bo: 1, bz: -12, bx: 36 }, 'lin'],
   [13, { h: 22, lean: 50, lu: 14, ru: 14, bz: 6, dust: 0.05 }, 'lin'], [20, { h: 29, lean: 14, x: -3, lf: 24, ll: 21, lu: 50, rf: 22, rl: -21, ru: 50, bx: 28, bz: 56, br: 60, dust: 0.7, glow: 0.9 }], [26, { h: 32, lean: -14, x: -6, lf: 0, ll: 20, lu: 103, rf: -2, rl: -20, ru: 103, bx: 0, bz: 113, br: 110, dust: 1, nod: -4, af: 9, bf: -11, eyes: 1.4 }, 'out'], [27, { dust: -1 }, 'lin'],
   [38, { lean: -16, h: 32.5, bz: 114, lu: 104, ru: 104 }, 'lin'], [44, { lean: -26, x: -10, lf: -12, lu: 98, rf: -14, ru: 98, bx: -14, bz: 106, br: 100, h: 31, glow: 1.2 }],
-  [46, { lean: 18, x: 4, h: 28, lf: 30, ll: 19, lu: 70, rf: 30, rl: -19, ru: 70, bx: 32, bz: 72, br: 160, af: 24, au: 4 }, 'in'], [47, { lean: 48, x: 9, h: 23, lf: 42, lu: 32, rf: 42, ru: 32, bx: 42, bz: 32, au: 0, br: 200 }, 'lin'], [48, { lean: 62, x: 12, h: 20, bo: 0, lf: 44, ll: 17, lu: 21, rf: 44, rl: -17, ru: 21, nod: -28, af: 26, bf: -20 }, 'lin'],
-  [52, { lean: 66, h: 19, lf: 46, lu: 24, rf: 46, ru: 24, blow: -1 }, 'out'], [62, { ...slam(41) }], [72, { ...slam(50) }], [81, { ...R0 }],
+  [46, { lean: -28, x: -11, lf: -14, rf: -16 }, 'lin'], [47, { lean: 12, x: 1, h: 28, lf: 21, ll: 19, lu: 88, rf: 21, rl: -19, ru: 88, bx: 24, bz: 80, au: 5, af: 22, br: 160 }, 'lin'], [48, { lean: 50, x: 11, h: 22, bo: 0, lf: 48, ll: 17, lu: 36, rf: 48, rl: -17, ru: 36, nod: -28, af: 26, au: 0, bf: -20 }, 'lin'], [50, { lean: 68, x: 13, h: 19, lf: 26, lu: 12, rf: 26, ru: 12 }, 'out'],
+  [52, { lean: 66, h: 19, lf: 26, lu: 13, rf: 26, ru: 13, blow: -1 }, 'out'], [62, { ...slam(41) }], [72, { ...slam(50) }], [81, { ...R0 }],
 ]);
 const reel = keyed(R0, [[0, {}], [1.5, { x: -8, lean: -16, h: 30, roll: 8, twist: -20, lf: 14, ll: 38, lu: 60, rf: 8, rl: -40, ru: 50, nod: -18, bf: -14, glow: 1.2, eyes: 1.4 }, 'snap'], [5, { x: -9, lean: -8, h: 27.5, lu: 48, ru: 40 }], [9, { ...R0 }]]);
 const buckle = keyed(R0, [[0, {}], [2, { x: -6, lean: -14, lf: 12, ll: 40, lu: 66, rf: 8, rl: -42, ru: 60, glow: 1.5, eyes: 1.6, nod: -16, twist: 14 }, 'snap'], [5, { lean: 10, h: 26, twist: 6, glow: 0.8, lu: 40, ru: 36 }, 'in']]);
@@ -149,7 +149,7 @@ export const GOLEM: Record<string, Clip> = {
   attack: { frames: 61, fps: 30, draw: of(slam), hold: steps([0, 4], [12, 15], [27, 1], [30, 5], [40, 10]) },
   die: { frames: 27, fps: 20, draw: of(die), hold: steps([0, 3], [6, 4], [14, 13]) }, reel: { frames: 10, fps: 30, draw: of(reel), hold: steps([0, 2], [2, 7]) },
   setOff: { frames: 19, fps: 30, draw: of(setOff), hold: steps([0, 10]) }, halt: { frames: 19, fps: 30, draw: of(halt), hold: steps([0, 10]) },
-  throw: { frames: 82, fps: 30, draw: of(roll), hold: steps([0, 6], [12, 1], [14, 6], [26, 13], [39, 6], [45, 1], [49, 13], [62, 10]) },
+  throw: { frames: 82, fps: 30, draw: of(roll), hold: steps([0, 6], [12, 1], [14, 6], [26, 13], [39, 6], [45, 1], [49, 1], [50, 12], [62, 10]) },
   rolling: { frames: 12, fps: 26.197812521451517, draw: (f) => { const o = new Body(); boulder(o, turned(WORLD, [0, 0, BOULDER], f * 30, 12, 20)); return o; }, hold: steps([0, 3]) },
   doze: { frames: 1, fps: 1, draw: () => sized(build(HEAP), SIZE) }, wake: { frames: 13, fps: 30, draw: of(wake), hold: steps([0, 6]) },
   fly: { frames: 24, fps: 20, draw: (f) => { const q = thrown(f), k = Math.min(1, f / 7); return sized(tipped(build(q), 0, 34, 0, f < 7 ? 16 * Math.sin(Math.PI * k) : 0, -84 * k), SIZE); }, hold: steps([0, 3], [8, 16]) },

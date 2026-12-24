@@ -1,6 +1,6 @@
 // THE MOUNTAIN'S SECOND HALF BAKED FOR THE GAME: godot/assets/mountain2/two_<who>.json, its sheets two_<who>-<n>.png (one byte a dot: which colour of
 // mountain2_solid.ts PALETTE), pal_<who>_<look>.png and lists.json beside them. As tools/godot_bake_small.ts does it; from eight sides or four (SIDED).
-//   node --import tsx tools/godot_bake_mountain2.ts [who]      one of them, or (none) all, each in a process of its own at the same time; prints what each holds
+//   node --import tsx tools/godot_bake_mountain2.ts [who | lists]      one of them, or the names of all their lists, or (none) all, each in a process of its own at the same time; prints what each holds
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -72,8 +72,10 @@ function bake(k: string): void {
   LOOKS[k].forEach((P, i) => fs.writeFileSync(path.join(dir, `pal_${k}_${i}.png`), encodePng(P.length, 1, Buffer.from(P.flatMap((c) => [...c])))));
   console.log(`${name}: ${pics.length} pictures, ${sheets.length} sheets, ${(mem / 1048576).toFixed(2)} MB held, ${((disk + js.length) / 1048576).toFixed(2)} MB on disk, ${((Date.now() - t0) / 1000).toFixed(0)} s;`, Object.entries(by).map(([m, b]) => `${m} ${(b / 1024).toFixed(0)}k`).join(', '));
 }
-if (who) bake(who);
+const lists = (): void => fs.writeFileSync(path.join(dir, 'lists.json'), JSON.stringify(Object.fromEntries(Object.keys(ALL).map((k) => [`two_${k}`, { sides: SIDED[k], lists: Object.keys(ALL[k]).map((m) => ({ name: m, fps: ALL[k][m].fps })) }]))));
+if (who === 'lists') lists();
+else if (who) bake(who);
 else {
-  fs.writeFileSync(path.join(dir, 'lists.json'), JSON.stringify(Object.fromEntries(Object.keys(ALL).map((k) => [`two_${k}`, { sides: SIDED[k], lists: Object.keys(ALL[k]).map((m) => ({ name: m, fps: ALL[k][m].fps })) }]))));
+  lists();
   for (const k of Object.keys(ALL)) spawn('node', ['--import', 'tsx', 'tools/godot_bake_mountain2.ts', k], { stdio: 'inherit' });
 }

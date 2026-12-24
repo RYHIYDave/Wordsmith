@@ -17,7 +17,7 @@ const S: Record<string, Stuff> = {
   stone: { r: ['#1a1836', '#33335c', '#545a84', '#858598', '#b9ab98', '#dccaa4', '#f6ebc8'], soak: -0.03 },
   ochre: { r: ['#20163a', '#403058', '#6a4e62', '#947062', '#b89264', '#d8b684', '#f2dcae'], soak: -0.03 },
   slate: { r: ['#120f28', '#22203f', '#36365a', '#505270', '#71768c', '#9ba0a8', '#d2d4d0'], soak: -0.06 },
-  iron: { r: ['#0b0c1c', '#181a30', '#2a2e44', '#43495a', '#646a74', '#93968f', '#cfccba'], wet: 0.25, soak: -0.08 },
+  iron: { r: ['#0b0c1c', '#181a30', '#2a2e44', '#43495a', '#646a74', '#93968f', '#cfccba'], wet: 0.25, soak: 0 },
   // THE CRAWLER: dusky plum plates, their hind edge pale; a belly and legs of old rust; horn
   shell: { r: ['#120c26', '#20173a', '#33264e', '#4b3a62', '#685476', '#8c7690', '#c4b0b4'], wet: 0.2, soak: -0.12, hard: 14 },
   lip: { r: ['#1a1230', '#302344', '#4c3a58', '#6e566a', '#927480', '#b89c98', '#e0ccb8'], soak: -0.02 },
@@ -27,7 +27,7 @@ const S: Record<string, Stuff> = {
   plate: { r: ['#1a0e26', '#321a34', '#512d40', '#73454a', '#966656', '#ba8e70', '#e4c8a0'], wet: 0.12, soak: -0.12 },
   joint: { r: ['#170c22', '#2c162c', '#472436', '#663a3e', '#885648', '#ac7c5e', '#d6b088'], soak: -0.08 },
   sting: { r: ['#4a1038', '#861c50', '#c83464', '#f0607a', '#ff9a94', '#ffd0b8', '#fff6e8'], soak: 0.06 },
-  acid: { r: ['#2e3820', '#525c28', '#7c8632', '#a8ae46', '#d0d06a', '#ecea9e', '#fcfce0'], own: 0.55, bare: true },
+  acid: { r: ['#2a3228', '#495232', '#6e763e', '#989c50', '#c4c272', '#ecea9e', '#fcfce0'], own: 0.55, bare: true },
   // THE DEER: the Stag's own hide in torn plates, russet over plum; bone; the thorn that grows through it; hanging moss
   hide: { r: ['#170d22', '#2c1a30', '#482c3a', '#694642', '#8c664e', '#b08c68', '#dcc49a'], soak: -0.05 },
   hidedark: { r: ['#100a1e', '#1f142b', '#322035', '#4a313d', '#654848', '#86685a', '#b49a7e'], soak: -0.1 },
@@ -42,7 +42,7 @@ const S: Record<string, Stuff> = {
   gold: { r: ['#54261a', '#93521a', '#cf8c22', '#f2be3a', '#ffe07a', '#fff6c8', '#ffffff'], own: 0.5 },
   beam: { r: ['#a01850', '#e8407a', '#ff8a5c', '#ffc050', '#ffe690', '#fff8d8', '#ffffff'], own: 0.7, bare: true },
   // THE DROWNED, as the men in his belly are painted: rust and black iron, a soaked coat, weed, pale skin; bog water, rime
-  coat: { r: ['#0e0d20', '#1a1b32', '#2b2e44', '#424653', '#5e6260', '#84876f', '#b8b890'], soak: -0.03 },
+  coat: { r: ['#0e0d20', '#1a1b32', '#2b2e44', '#424653', '#5e6260', '#84876f', '#b8b890'], soak: 0.05 },
   weed: { r: ['#090b18', '#141a28', '#212c2e', '#344236', '#4e5c40', '#737e54', '#a8ac78'], soak: -0.03 },
   pale: { r: ['#16122a', '#2e2a40', '#4c4a58', '#70706e', '#98968a', '#c0bca4', '#e8e4cc'], soak: 0.02 },
   water: { r: ['#14142e', '#24284a', '#3a4468', '#5a6a88', '#8698a8', '#b8c8c8', '#f0f6ec'], own: 0.45, bare: true, a: 205 },
@@ -116,7 +116,8 @@ export function puff(o: Body, c: V3, r: number, t: number, n: number, seed: numb
     const a = ((i + 0.6 * hash(i, seed)) / n) * Math.PI * 2, l = r * (0.35 + 0.65 * (1 - (1 - t) ** 2)) * (0.6 + 0.5 * hash(i, seed + 1)), s = r * 0.2 * (0.6 + 0.7 * hash(i, seed + 2)) * (1 - t) * 1.5;
     const p = add(c, [Math.cos(a) * l, Math.sin(a) * l, r * high * hash(i, seed + 3) * Math.sin(Math.PI * Math.min(1, t * 1.1)) + 1]);
     if (s < 0.5) continue;
-    o.next(0.1 * (hash(i, seed + 4) - 0.5)); o.blade(add(p, [-Math.cos(a) * s, -Math.sin(a) * s, 0]), add(p, [Math.cos(a) * s * 1.5, Math.sin(a) * s * 1.5, s * 0.5]), [-Math.sin(a) * 0.5, Math.cos(a) * 0.5, 0.9], s * 1.3, m);
+    const b = a + (hash(i, seed + 5) - 0.5) * 3, e = 0.7 + 0.6 * hash(i, seed + 6);
+    o.next(0.14 * (hash(i, seed + 4) - 0.5)); o.blade(add(p, [-Math.cos(b) * s * e, -Math.sin(b) * s * e, 0]), add(p, [Math.cos(b) * s * 1.3 * e, Math.sin(b) * s * 1.3 * e, s * 0.5]), [-Math.sin(b) * 0.5, Math.cos(b) * 0.5, 0.9], s * 1.2, m, true);
   }
 }
 /** Chips thrown from a point: `t` seconds since. */
