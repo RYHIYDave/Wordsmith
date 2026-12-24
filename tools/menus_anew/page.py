@@ -1,7 +1,7 @@
 from kit import *
 S='/tmp/s1/'; OUT=sys.argv[1]
 def lab(c,x,y,t,n=4,col=C['text']): c.text(x,y,t,col,n)
-rows=[('IN PLAY',S+'play_today_3.png','play'),('GEAR',S+'gear_today.png','gear'),('ATTACKS, AND FROST\'S CARD',S+'attacks_today.png','attacks'),('TALENTS',S+'talents_today.png','talents'),('CHOOSE YOUR HERO','/tmp/c/cards_today.png','heroes')]
+rows=[('IN PLAY','/tmp/p2/play_today_2.png','play'),('GEAR',S+'gear_today.png','gear'),('ATTACKS, AND FROST\'S CARD',S+'attacks_today.png','attacks'),('TALENTS',S+'talents_today.png','talents'),('CHOOSE YOUR HERO','/tmp/c/cards_today.png','heroes')]
 c=Cv(Image.new('RGB',(2560,20+5*650),'#2a2a34'))
 for i,(t,a,b) in enumerate(rows):
     y=16+i*650; lab(c,9,y+6,'TODAY: '+t); lab(c,1285,y+6,'NEW: '+t,col=C['cyan'])

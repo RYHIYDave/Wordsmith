@@ -76,7 +76,8 @@ func run(main, h, d: String) -> void:
 	await M._wait(5.0)
 	var m = M._nearest_kind(h.world, M._arg("kind"), 90.0)
 	if m != null:
-		h.world = M._spot_near(m.world, 6.0, h.world)
+		# (--up=1: the hero up the screen from the pack, the room's floor running down before him)
+		h.world = M._free_near(m.world - Vector2(1, 1).normalized() * 4.5) if M._arg("up") == "1" else M._spot_near(m.world, 6.0, h.world)
 	h.life = h.max_life
 	M.guide.met = true
 	M.guide.low = true
@@ -97,6 +98,8 @@ func run(main, h, d: String) -> void:
 		M.get_tree().paused = false
 		await M._wait(0.22)
 	print("LIFE ", h.life)
+	if M._arg("part") == "play":
+		return
 	var inv = M._inv
 	for r in ["guide", "tips"]:
 		if r in M:

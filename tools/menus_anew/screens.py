@@ -76,7 +76,7 @@ def glyph_off():
 FROST=json.load(open(G+'words/words.json'))
 def attacks():
     c=Cv(base('half_bare')); panel(c); tabs(c,'ATTACKS')
-    mv=INFO['moves'] if INFO else [['Strike',[12,19],'1.09/s'],['Whirlwind',[7,10],''],['Lunge',[4,6],'']]
+    mv=MOVES if INFO else [['Strike',[12,19],'1.09/s'],['Whirlwind',[7,10],''],['Lunge',[4,6],'']]
     c.text(X0,84,'IN FRONT',C['dim']); c.text(1010,84,'BEHIND',C['dim']); c.text(X1,84,'HIT',C['dim'],align='r')
     fr=[['frost',None],['power',None],[None,None]]; bh=[['fire'],[None],[None]]
     for r in range(3):
@@ -88,7 +88,7 @@ def attacks():
                 else: c.rect(xx+18,y+33,18,4,C['lit2']); c.rect(xx+25,y+26,4,18,C['lit2'])
         d=c.slab(770,y,236,70,'down' if r==0 else 'up',seed=r+4); d=d-y
         c.pastec(it('ab_'+['strike','whirl','lunge'][r]),803,y+32+d//2+(3 if d<0 else 0))
-        c.text(834,y+13+d,nm,C['cyan'] if r==0 else C['text']); c.text(834,y+38+d,['TAP','HOLD','SWIPE'][r],C['dim'])
+        c.text(830,y+13+d,nm,C['cyan'] if r==0 else C['text']); c.text(830,y+38+d,['TAP','HOLD','SWIPE+HOLD'][r],C['dim'])
         h=mv[r][1]; c.text(X1,y+24,f'{int(h[0])}-{int(h[1])}',HP['element_ramp']['frost'][3] if r==0 else C['text'],align='r')
     x=X0; y=348
     for t,col in NAME0: x+=c.text(x,y,t,col)+12
@@ -105,6 +105,7 @@ def attacks():
     d=c.slab(56,508,270,60,seed=3); c.text(56+135,508+16,'SHOW ITS MELDS',align='c') if width('SHOW ITS MELDS')<262 else c.text(56+135,508+16,'ITS MELDS',align='c')
     d=c.slab(436,508,174,60,seed=5); c.text(436+87,508+16,'CLOSE',align='c')
     return c.im
+MOVES=[['',[19,31]],['',[27,44]],['',[57,92]]]  # (the game's own numbers, a run with --swipeholdall=1)
 ID=['STRIKE','WHIRL','LUNGE']; NAME0=[('FROST','#58a8f0'),('STRIKE','#ffffff'),('OF FLAME','#ff8a2a')]
 READ0='19 to 31 frost damage a hit, 1.16 a second.'
 FROST_FRONT='Converts attack damage to frost damage. 25% increased frost damage. On hit, apply Chill. Chill: Slowed by 30% for 2.5 seconds. Hitting a Chilled enemy applies Freeze. Freeze: Cannot act for 1.1 seconds, then cannot be frozen again for 4 seconds. 0.6 seconds on Elites. Does not affect Bosses. Single Target attacks hit nearby enemies for 100% damage.'
@@ -227,8 +228,8 @@ def globe(c,cx,cy,r,f):
                 col=('#ff7a80' if l<r*.24 else '#e8344e' if l<r*.75 else '#b01c40' if l<r*1.05 else '#7a1238') if full else '#2a0c28'
             c.rect(cx+x,cy+y,2,2,col)
 def play():
-    c=Cv(base('play_bare_'+PLAY))
-    t=base('play_today_'+PLAY)
+    c=Cv(Image.open(PS+f'play_bare_{PLAY}.png'))
+    t=Image.open(PS+f'play_today_{PLAY}.png').convert('RGB')
     globe(c,84,56,42,1.0); c.text(84,46,str(int(LIFE)),'#ffffff',align='c')
     c.slab(136,22,66,66); c.pastec(it('big_potion'),166,48); c.rect(176,58,20,24,C['ink']); c.text(195,60,'3',align='r')
     c.text(214,28,'LV 20',C['cyan']); coin(c,226,68); c.text(250,58,'1240',C['gold'])
@@ -237,20 +238,30 @@ def play():
     c.slab(40,106,66,66); c.pastec(satchel(),73,135)
     mx,my,mw,mh=MAP; m=t.crop((mx,my,mx+mw,my+mh)); x=1226-mw-8-74; c.cut(x-6,12,mw+12,mh+12,C['edge'],8); c.cut(x-4,14,mw+8,mh+8,C['ink'],7); c.im.paste(m,(x,18))
     c.slab(1160,12,66,66); c.rect(1181,28,8,28,C['text']); c.rect(1197,28,8,28,C['text'])
-    # the three moves
-    mv=[('strike',['frost',None],['fire'],'TAP'),('whirl',['power',None],[None],'HOLD'),('lunge',[None,None],[None],'SWIPE')]
-    sw=240; x=633-(3*sw+2*12)//2
-    for i,(a,f,b,t2) in enumerate(mv):
-        y=500; c.slab(x,y,sw,74,seed=i+1)
+    # the three moves: over each its NAME, every word in its own colour; in the slab its stones and its sign, how it is done small at the slab's foot
+    WC=HP['word_color']; LIFT=18
+    mv=[('strike',['frost',None],['fire'],'TAP',[[('FROST',WC['frost']),('STRIKE','#ffffff')],[('OF',C['dim']),('FLAME',WC['fire'])]]),
+        ('whirl',['power',None],[None],'HOLD',[[('POWER',WC['power']),('WHIRL','#ffffff')]]),('lunge',[None,None],[None],'SWIPE+HOLD',[[('LUNGE','#ffffff')]])]
+    sw=240; sh=94; x=633-(3*sw+2*12)//2; y=H-LIFT-sh
+    for i,(a,f,b,how,name) in enumerate(mv):
+        c.slab(x,y,sw,sh,seed=i+1)
         for w,xx in((f[0],x+7),(f[1],x+61),(b[0],x+sw-59)):
-            c.notch(xx,y+9,52,52)
-            if w: c.pastec(stone(w),xx+26,y+35)
-            else: c.rect(xx+17,y+33,18,4,C['lit2']); c.rect(xx+24,y+26,4,18,C['lit2'])
-        c.pastec(it('ab_'+a),x+147,y+34)
-        w=width(t2); c.cut(x+147-w//2-10,y-24,w+20,30,C['ink'],4); c.text(x+147,y-20,t2,C['cyan'],align='c')
+            c.notch(xx,y+8,52,52)
+            if w: c.pastec(stone(w),xx+26,y+34)
+            else: c.rect(xx+17,y+32,18,4,C['lit2']); c.rect(xx+24,y+25,4,18,C['lit2'])
+        c.pastec(it('ab_'+a),x+147,y+33)
+        c.text(x+sw//2,y+63,how,C['dim'],align='c')
+        for k,ln in enumerate(name):
+            w=sum(width(t) for t,_ in ln)+12*(len(ln)-1); xx=x+(sw-w)//2; yy=y-32-27*(len(name)-1-k)
+            for t,col in ln:
+                for dx in(-3,0,3):
+                    for dy in(-3,0,3): c.text(xx+dx,yy+dy,t,C['ink'])
+                xx+=width(t)+12
+            xx=x+(sw-w)//2
+            for t,col in ln: c.text(xx,yy,t,col); xx+=width(t)+12
         x+=sw+12
     return c.im
-PLAY,MAP,LIFE='3',(1128,14,120,80),369
+PS=os.environ.get('MENUS_PLAY','/tmp/p2/'); PLAY,MAP,LIFE='2',(1128,14,120,80),369
 if os.path.exists('/tmp/work/tune.py'): exec(open('/tmp/work/tune.py').read())
 ALL=dict(play=play,gear=gear,attacks=attacks,talents=talents,heroes=heroes)
 if __name__=='__main__':
