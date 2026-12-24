@@ -18,6 +18,12 @@ func run(M, hero, dir: String) -> void:
 			n.visible = false
 	if M.town._names != null:
 		M.town._names.visible = false
+	# (the task's sign over a giver's head, the thumb's ring)
+	if M.quest610 != null:
+		M.quest610._marks.modulate.a = 0.0
+	if M._touch != null:
+		M._touch.modulate.a = 0.0
+	await M.get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	M.get_viewport().get_texture().get_image().save_png(dir + "/town_today.png")
 	print("TOWNANEW DONE")

@@ -16,6 +16,8 @@ export function people(rgba: Uint8Array, depth: Float32Array, w: number, h: numb
   F.sort((a, b) => a.x + a.y - b.x - b.y);
   for (const f of F) {
     const gx = Math.round((f.x - f.y) * 32) - X0, gy = Math.round((f.x + f.y) * 16) - Y0;
+    // (the hero walks: his shadow is the game's own round one, two flat tones)
+    if (f.dd === undefined && f.w < 100) for (let j = -9; j <= 9; j++) for (let i = -19; i <= 19; i++) { const e = (i / 18) ** 2 + (j / 8) ** 2, n = ((gy + j) * w + gx + i) * 4; if (e < 1 && gx + i >= 0 && gx + i < w && gy + j >= 0 && gy + j < h) for (let c = 0; c < 3; c++) rgba[n + c] = Math.round(rgba[n + c] * (e < 0.5 ? 0.55 : 0.75)); }
     for (let j = 0; j < f.h; j++) for (let i = 0; i < f.w; i++) {
       const x = gx - f.ax + i, y = gy - f.ay + j, k = (j * f.w + i) * 4;
       if (x < 0 || y < 0 || x >= w || y >= h || f.d[k + 3] < 8 || depth[y * w + x] > f.x + f.y) continue;

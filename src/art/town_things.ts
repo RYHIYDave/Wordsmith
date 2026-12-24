@@ -106,7 +106,8 @@ function anvil(X: number, Y: number): void {
   put((a, b, z) => mn(mx(ab(a) - 0.13, ab(b) - 0.09, ab(z - 0.47) - 0.1), mx(ab(a - 0.05) - 0.26 - mx(0, -a) * 0.2, ab(b) - 0.11 + mx(0, -a - 0.1) * 0.42, ab(z - 0.6) - 0.06)), IRON, 0.42, 0.68, { d: 0.01, safe: true });
   put((a, b, z) => mx(ab(a + 0.02) - 0.24, ab(b - 0.01) - 0.035, ab(z - 0.685) - 0.03), EMBER, 0.3, 0.74, { d: 0.02, z0: 0.62, safe: true, v: (a) => light(EMBER, a < 0.08 ? 8 : a < 0.16 ? 6 : 4) });
   // (his shadow falls from here on the wall between his wagon and the forge)
-  A.lamp(X + 0.48, Y - 0.06, 0.84, 4.8, 1.5, { fall: 3, dark: true });
+  A.lamp(X + 0.5, Y + 0.85, 0.5, 5.4, 1.8, { fall: 6, dark: true });
+  A.lamp(X + 0.1, Y - 0.1, 0.95, 2.2, 0.8, { fall: 1, dark: true });
 }
 function rack(X: number, Y: number): void {
   const put = at(X, Y);
@@ -193,6 +194,13 @@ export function thing(kind: string, X: number, Y: number): void {
     } });
   } else if (kind === 'stranger') shade(X - 0.1, Y, 1.5, true, []);
   else if (kind === 'piece') pot(X, Y, [0, 1, 2][Math.floor(h2(Math.round(X * 10), Math.round(Y * 10), 4) * 3)]);
+}
+/** What hangs flat on a wall's face (x = p), from u0 to u1 along y: a quilt of patches, or harness on its pegs. */
+function hung(p: number, u0: number, u1: number, z0: number, z1: number, quilt: boolean): void {
+  const c = (u0 + u1) / 2, h = (u1 - u0) / 2;
+  if (quilt) return void A.add({ f: (x, y, z) => mx(ab(y - c) - h, z - z1 + 0.08 * (1 - ((y - c) / h) ** 2), z0 + 0.05 * Math.sin(y * 9) - z, ab(x - p - 0.05 - 0.02 * Math.sin(y * 11)) - 0.02) * 0.9, m: (_x, y, z) => [TEAL, CANVAS, PURPLE, WOOD, CANVAS][Math.floor(h2(Math.floor((y - u0) / 0.3), Math.floor((z - z0) / 0.3), 77) * 5)], box: [p - 0.02, u0, z0 - 0.06, p + 0.12, u1, z1 + 0.02],
+    v: (_x, y, z) => (ab((((y - u0) / 0.3) % 1) - 0.5) > 0.44 || ab((((z - z0) / 0.3) % 1) - 0.5) > 0.44 ? -0.9 : Math.sin(y * 11) * 0.4) });
+  A.add({ f: (x, y, z) => mn(mx(ab(Math.hypot((y - c) * 1.5, z - z1 + 0.42) - 0.3) - 0.05, ab(x - p - 0.06) - 0.05), mx(ab(y - c - 0.42) - 0.025, ab(z - z1 + 0.4) - 0.42, ab(x - p - 0.04) - 0.02), mx(ab(Math.hypot(y - c - 0.42, z - z0) - 0.09) - 0.02, ab(x - p - 0.05) - 0.02), mx(ab(y - c) - 0.6, ab(z - z1) - 0.04, ab(x - p - 0.08) - 0.06)), m: WOOD, box: [p - 0.02, c - 0.65, z0 - 0.12, p + 0.16, c + 0.65, z1 + 0.05], v: () => 0.4 });
 }
 function lantern(X: number, Y: number, z0: number, d: number): void {
   at(X, Y)((a, b, z) => mn(mx(oct(a, b, 0.08), mn(ab(z - z0 - 0.02), ab(z - z0 - 0.22)) - 0.022), mx(oct(a, b, 0.055), ab(z - z0 - 0.12) - 0.1), mx(ab(Math.hypot(a, z - z0 - 0.25) - 0.06) - 0.012, ab(b) - 0.012, z0 + 0.24 - z)), (_a, _b, z) => (ab(z - z0 - 0.12) < 0.08 ? EMBER : IRON), 0.1, z0 + 0.34, { z0, d, safe: true, v: (_a, _b, z) => (ab(z - z0 - 0.12) < 0.08 ? light(EMBER, 8) : 0) });
@@ -285,13 +293,14 @@ export function caravan(): void {
   washing(6.2, 12.1, 15.9, 2.32);
   // the horse, its hay; the pot over the fire, a place to lie by it
   horse(5.42, 17.3, K);
-  at(5.2, 18.62)((a, b, z) => mx(Math.hypot(a, b) - 0.34 + (z - K) * 0.9, z - K - 0.32) - 0.05 * noise(a * 12, b * 12 + z * 9, 3), WOOD, 0.45, 0.55, { lies: true, v: (a, b, z) => 1.4 + (h2(Math.floor((a - b) * 20), Math.floor((a + b) * 7 + z * 9), 3) - 0.5) * 2 });
+  at(5.62, 18.0)((a, b, z) => mx(Math.hypot(a, b) - 0.34 + (z - K) * 0.9, z - K - 0.32) - 0.05 * noise(a * 12, b * 12 + z * 9, 3), WOOD, 0.45, 0.55, { lies: true, v: (a, b, z) => 1.4 + (h2(Math.floor((a - b) * 20), Math.floor((a + b) * 7 + z * 9), 3) - 0.5) * 2 });
   bedroll(3.7, 18.6, K, true, TEAL, true); sack(5.5, 16.35, K, 0.9); sack(5.1, 16.3, K, 0.75);
   const FX = 4.75, FY = 19.3, F = at(FX, FY);
   F((a, b, z) => { let q = 9; for (const k of [0.3, 2.4, 4.5]) q = mn(q, capsule(a, b, z, [Math.cos(k) * 0.32, Math.sin(k) * 0.32, K], [0, 0, 1.05], 0.022, 0.02)); return mn(q, mx(oct(a, b, 0.17 - mx(0, 0.5 - z) * 0.4), ab(z - 0.56) - 0.12, -mx(oct(a, b, 0.13), 0.62 - z)), mx(oct(a, b, 0.012), ab(z - 0.85) - 0.2)); }, IRON, 0.4, 1.1, { safe: true, lies: true });
   F((a, b, z) => mx(Math.hypot(a, b) - 0.2, z - K - 0.07), EMBER, 0.22, 0.24, { safe: true, lies: true, v: coals });
   flames(FX, FY, K + 0.05, 0.15, 0.28, 0.01);
   A.lamp(FX + 0.1, FY - 0.05, 0.55, 4.2, 1.0, { fall: 2.2, dark: true });
+  hung(3, 17.6, 19.4, 1.25, 2.75, true); hung(3, 16.2, 17.3, 1.5, 2.6, false); hung(4, 13.2, 14.6, 1.5, 2.6, true);
   // the cell by the gate
   bedroll(10.95, 4.6, K, false, TEAL, true); bedroll(10.95, 5.35, K, false, PURPLE, true);
   lantern(11.78, 4.4, K, 0); A.lamp(11.75, 4.5, 0.6, 2.4, 0.6, { dark: true });

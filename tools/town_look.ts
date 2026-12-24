@@ -12,7 +12,7 @@ import { encodePng } from './png.mjs';
 
 const TMP = process.env.WS_TMP ?? 'node_modules/.cache/solid', HANDS = 4, args = process.argv.slice(2), opt = (n: string): string | undefined => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const [cx, cy] = (opt('at') ?? '12.9,11.8').split(',').map(Number), [bx, by, w, h] = (opt('box') ?? '0,0,1266,584').split(',').map(Number);
-const X0 = Math.round((cx - cy) * 32) - 633 + bx, Y0 = Math.round((cx + cy) * 16) - 292 + by;
+const X0 = Math.round((cx - cy) * 32) - 633 + bx, Y0 = Math.round((cx + cy) * 16) - 315 + by; // (the phone's camera looks a little over the hero's head: he stands 23 dots under the middle)
 if (args[0] === 'hand') {
   const k = Number(args[1]), laid = layTown(JSON.parse(fs.readFileSync('godot/assets/town/layout.json', 'utf8')));
   D.layDeep(TOWN_DEEP, false, A.rowOf(MIST));

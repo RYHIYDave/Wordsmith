@@ -68,7 +68,6 @@ const straw = (x: number, y: number): number => (h2(Math.floor(x * 2), Math.floo
 function floorSkin(px: number, py: number): void {
   const [v, joint] = paving(px, py), dx = px - RING.x, dy = py - RING.y, q = Math.hypot(dx, dy);
   S.m = FLAG; S.v = v;
-  if (joint && noise(px * 0.9, py * 0.9, 8) > 0.88 && q > 3) (S.m = LEAF), (S.v = v - 0.6);
   if (q < 2.8) {
     // (the light lies in the two circles and in the joints between them)
     const e = mn(ab(q - RING.r0), ab(q - RING.r1));
@@ -97,7 +96,7 @@ export function course(u: number, z: number, left: boolean): number {
 function stoneSkin(px: number, py: number, pz: number, u: number, _nx: number, ny: number, nz: number, what: number): void {
   if (nz > 0.6) {
     // (heads of walls: under snow where they are out in the night; the bays' own floor: worn boards of stone, straw)
-    if (what === 2 && (pz > 2.9 || px > HALL.x1 || py > HALL.y1)) { S.m = SNOW; S.v = 0.6 + (noise(px * 1.7, py * 1.7, 22) - 0.5) * 1.6; return; }
+    if (what === 2 && (pz > 2.9 || px > HALL.x1 || py > HALL.y1)) { S.m = SNOW; const n = noise(px * 1.4, py * 1.4, 22); S.v = -1.15 + (n > 0.72 ? 1.1 : n < 0.24 ? -0.9 : 0); return; }
     S.v = what === 2 ? paving(px, py)[0] : 0.2;
     if (what === 2 && pz < 1 && straw(px, py) > 0.86) (S.m = WOOD), (S.v = 0.9);
     return;
