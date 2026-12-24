@@ -6,11 +6,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { TROLL_ALL, TURN4, TURN8, drawTurned, isTroll, listsOf } from '../src/art/troll_small';
+import { SLAM, SLAM_AT, STONES, paintSlam } from '../src/art/troll_slam';
 import { TROLL_COLOURS, TT } from '../src/art/troll_folk';
 import { KIN_COLOURS, KT, FIRE, FIRE_ROW, LOOSE, paintFire, paintLoose } from '../src/art/troll_cult';
 import type { Kin } from '../src/art/troll_cult';
 import { rgb, word3 } from '../src/art/cult_light';
 import type { RGB } from '../src/art/cult_light';
+import type { Px } from '../src/engine/px';
 import { encodePng } from './png.mjs';
 
 const who = process.argv[2];
@@ -30,9 +32,20 @@ if (who === 'loose') {
   all.forEach((p, i) => { for (let y = 0; y < LOOSE.h; y++) Buffer.from(p.d.buffer, p.d.byteOffset, p.d.byteLength).copy(d, (y * W + i * LOOSE.w) * 4, y * LOOSE.w * 4, (y + 1) * LOOSE.w * 4); });
   fs.writeFileSync(`${dir}/loose.png`, encodePng(W, LOOSE.h, d));
   // (THE FIRE where it bursts: one byte a dot; its back half in the upper row, its front half in the lower: burst 9, burning 8, dying down 8)
+  // (WHERE A CLUB LANDS: one byte a dot, two layings of paving and two of ground one under the other, nine moments each; a list of colours a floor)
+  const strip = (name: string, w: number, h: number, pics: (Px | null)[][], tones: readonly string[]): void => {
+    const sw = w * pics[0].length, sh = h * pics.length, bytes1 = Buffer.alloc((sw + 1) * sh), of = new Map(tones.map((c, i) => { const v = parseInt(c.slice(1), 16); return [v, i + 1] as const; }));
+    pics.forEach((r, y0) => r.forEach((p, x0) => { if (p) for (let k = 0; k < w * h; k++) if (p.d[k * 4 + 3]) bytes1[(y0 * h + Math.floor(k / w)) * (sw + 1) + 1 + x0 * w + (k % w)] = of.get((p.d[k * 4] << 16) | (p.d[k * 4 + 1] << 8) | p.d[k * 4 + 2]) ?? 1; }));
+    const hd = Buffer.alloc(13); hd.writeUInt32BE(sw, 0); hd.writeUInt32BE(sh, 4); hd[8] = 8;
+    fs.writeFileSync(`${dir}/${name}.png`, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk0('IHDR', hd), chunk0('IDAT', zlib.deflateSync(bytes1, { level: 9 })), chunk0('IEND', Buffer.alloc(0))]));
+    console.log(`${name}: ${sw} x ${sh}, ${((sw * sh) / 1048576).toFixed(2)} MB`);
+  };
+  const chunk0 = (t: string, b: Buffer): Buffer => { const o = Buffer.alloc(12 + b.length); o.writeUInt32BE(b.length, 0); o.write(t, 4, 'latin1'); b.copy(o, 8); o.writeUInt32BE(zlib.crc32(o.subarray(4, 8 + b.length)), 8 + b.length); return o; };
+  for (const f of fs.readdirSync(dir)) if (/^slam_.*-pal\.png/.test(f)) fs.rmSync(path.join(dir, f));
+  strip('slam', SLAM.w, SLAM.h, [0, 1, 2, 3].map((k) => SLAM_AT.map((_, i) => paintSlam(k, i))), STONES.prison);
+  for (const [n, r] of Object.entries(STONES)) { const p = Buffer.alloc(1024); r.forEach((c, i) => { const v = parseInt(c.slice(1), 16); p.set([v >> 16, (v >> 8) & 255, v & 255, 255], (i + 1) * 4); }); fs.writeFileSync(`${dir}/slam_${n}-pal.png`, encodePng(256, 1, p)); }
   const F = FIRE_ROW.flatMap(([n, c]) => Array.from({ length: c }, (_, i) => [n, i] as const)), fw = FIRE.w * F.length, fh = FIRE.h * 2, raw = Buffer.alloc((fw + 1) * fh), list = new Map<number, number>([[0, 0]]);
   F.forEach(([n, i], x) => [false, true].forEach((front, r) => { const p = paintFire(n, i, front); for (let k = 0; k < p.w * p.h; k++) { const c = p.d[k * 4 + 3] ? ((p.d[k * 4] << 16) | (p.d[k * 4 + 1] << 8) | p.d[k * 4 + 2]) + 1 : 0; if (!list.has(c)) list.set(c, list.size); raw[(r * FIRE.h + Math.floor(k / p.w)) * (fw + 1) + 1 + x * FIRE.w + (k % p.w)] = list.get(c) as number; } }));
-  const chunk0 = (t: string, b: Buffer): Buffer => { const o = Buffer.alloc(12 + b.length); o.writeUInt32BE(b.length, 0); o.write(t, 4, 'latin1'); b.copy(o, 8); o.writeUInt32BE(zlib.crc32(o.subarray(4, 8 + b.length)), 8 + b.length); return o; };
   const head = Buffer.alloc(13); head.writeUInt32BE(fw, 0); head.writeUInt32BE(fh, 4); head[8] = 8;
   fs.writeFileSync(`${dir}/fire.png`, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk0('IHDR', head), chunk0('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk0('IEND', Buffer.alloc(0))]));
   const pal = Buffer.alloc(1024); for (const [c, i] of list) if (i) pal.set([((c - 1) >> 16) & 255, ((c - 1) >> 8) & 255, (c - 1) & 255, 255], i * 4);

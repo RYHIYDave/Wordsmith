@@ -4,6 +4,7 @@
 ##   crowd  fifteen of each on its own floor, a still
 ##   rules  the switch: a fight of each, line for line the same with it off and on; its lists as long as the old; asleep, woken, struck, thrown,
 ##          dying: what is shown; how much of them is held
+##   marks  what they leave: the paving given way on four floors (at its height, and lying), the ward, the pot coming down and burning; stills
 ##   burn   one of each burning, poisoned, chilled: a still
 ##   film   (with --write-movie) each asleep, waking, coming, striking, thrown and dying, in packs, on its own floor
 extends RefCounted
@@ -106,6 +107,8 @@ func run(main, hero, dir: String) -> void:
 	var who: PackedStringArray = _arg("who", "brute,guard,chief,firepot,chanter").split(",")
 	if _arg("part") == "film":
 		await _film(who)
+	elif _arg("part") == "marks":
+		await _marks(dir)
 	else:
 		for k in who:
 			match _arg("part", "rules"):
@@ -172,6 +175,47 @@ func _still(kind: String, dir: String, many: int, name: String) -> void:
 		print("STILL %s %s: %d" % [name, kind, all.size()])
 
 
+func _marks(dir: String) -> void:
+	SmallTrolls.SMALL_TROLLS_ANEW = true
+	for f in _arg("floors", "floor1,floor2,floor3,floor4,floor5,floor6,floor7,floor8,floor9,floor10").split(","):
+		if f == "ward":
+			continue
+		_on = f
+		await M.go_to(f, "down")
+		await M._wait(0.6)
+		M.sight.see_all()
+		var c := _open()
+		_empty()
+		h.world = c
+		await M._wait(0.4)
+		await _shot("%s/marks_%s_0.png" % [dir, f])
+		var P = M._monsters.perils
+		SmallTrolls.slam(P, c + Vector2(1.7, 0.0))
+		for i in 4:
+			await M.get_tree().process_frame
+		await _shot("%s/marks_%s_a.png" % [dir, f])
+		for i in 17:
+			await M.get_tree().process_frame
+		await _shot("%s/marks_%s_b.png" % [dir, f])
+	if _arg("floors") != "" and not "ward" in _arg("floors"):
+		return
+	var c := await _to("firepot")
+	var all := [_call("chanter", c + Vector2(0.4, -2.4), 0, Vector2(0, 1))]
+	for i in 3:
+		all.append(_call("firepot", c + [Vector2(-2.0, -0.6), Vector2(2.4, -1.0), Vector2(1.6, 1.6)][i], i, Vector2(-1, 0)))
+	for i in 40:
+		for m in all:
+			m._cd = 9.0
+		await M.get_tree().process_frame
+	for i in 3:
+		for j in 9:
+			for m in all:
+				m._cd = 9.0
+			await M.get_tree().process_frame
+		await _shot("%s/marks_ward_%d.png" % [dir, i])
+	print("MARKS taken")
+
+
 func _burn(kind: String, dir: String) -> void:
 	SmallTrolls.SMALL_TROLLS_ANEW = true
 	var c := await _to(kind)
@@ -218,17 +262,34 @@ func _fought(kind: String) -> Array:
 	var out := []
 	var none := 0
 	var lists := {}
-	for i in 200:
+	# (the red troll long enough for his slam)
+	var long := 330 if kind == "guard" else 200
+	# (the dice thrown anew right before the monsters' step: the old burst's sparks draw from the same dice, the paving draws none)
+	var dice := _Dice.new()
+	M.add_child(dice)
+	var was: int = M._monsters.process_priority
+	M._monsters.process_priority = 50
+	# (a blow's hold is counted on the real clock, so on a busy machine it lasts another number of frames: none in either fight)
+	var held: bool = M._monsters.fx.holds
+	M._monsters.fx.holds = false
+	for i in long:
 		seed(1000 + i)
-		if i % 41 == 12 and i < 170:
+		dice.n = 1000 + i
+		if i % 41 == 12 and i < long - 30:
 			m.damage(5.0)
-		if i == 172:
+		if i == long - 28:
 			m.stagger_from(h.world)
 		await M.get_tree().process_frame
 		out.append("%s %d %s %.4f %.4f %.4f %.3f" % [m.state, m._move, m._list, m._anim_t, m.world.x, m.world.y, m.life])
+		for q in M._monsters.perils.list:
+			if q["kind"] == "ring":
+				lists["the paving" if q.has("slab") else "the old ring"] = true
 		none += 1 if m._sprite.texture == null and m._sprite.visible else 0
 		if not m.trolls.is_empty():
 			lists[SmallTrolls.shown(m, m.h2.shown(m) if m.h2 != null and m.h2.has_method("shown") else {}).get("list", m._list)] = true
+	dice.queue_free()
+	M._monsters.fx.holds = held
+	M._monsters.process_priority = was
 	m.life = 1.0
 	m.hurt(50.0)
 	for i in 60:
@@ -257,6 +318,8 @@ func _rules(kind: String) -> void:
 	_line(new.has_meta("trolls") and new.name == old.name, "%s: drawn as %s, under the name it always had (%s)" % [kind, new.get_meta("trolls", "?"), new.name])
 	_line(int(b[1]) <= 12, "%s: its pictures there from the first (%d frames without, as they come in)" % [kind, b[1]])
 	_line((b[2].has("attack") or b[2].has("swing")) and (b[2].has("reel") or b[2].has("held")), "%s: shown %s" % [kind, b[2].keys()])
+	if kind in ["brute", "guard", "chief"]:
+		_line(b[2].has("the paving") and not b[2].has("the old ring") and not a[2].has("the paving"), "%s: where his club lands the ground gives, and nothing of the old ring; with the switch off none of it" % kind)
 	var same := true
 	for l in ["idle", "walk", "attack", "die", "reel", "swing", "chargeWind", "charge", "chargeStop"]:
 		if old.has(l) and (not new.has(l) or absf(old.length(l) - new.length(l)) > 0.002):
@@ -361,7 +424,8 @@ func _film(who: PackedStringArray) -> void:
 			var at := c + Vector2.from_angle(-0.35 if i == 0 else -0.8 - PI * 0.5 * 0.9 + (float(i) - 0.5) / float(A[0]) * 4.4) * (float(A[4]) if i == 0 else float(A[5]) + 1.1 * (i % 2))
 			if not M.map.fits(at.x, at.y, 0.35):
 				at = M._free_near(at)
-			var m = _call(k, at, i, c - at if i % 3 else Vector2.from_angle(i * 1.7))
+			# (one Chanter among the throwers: his ward under them)
+			var m = _call("chanter" if k == "firepot" and i == 3 else k, at, i, c - at if i % 3 else Vector2.from_angle(i * 1.7))
 			m.set_meta("at", at)
 			m.xp = 0
 			m.max_life = (60.0 if i % 3 else 90.0) * float({"guard": 3.6, "chief": 1.8}.get(k, 1.0))
@@ -427,3 +491,13 @@ func _film(who: PackedStringArray) -> void:
 			_sweep()
 		RenderingServer.frame_post_draw.disconnect(_keep)
 		print("CUT %s %d %d" % [k, from, Engine.get_frames_drawn()])
+
+
+class _Dice extends Node:
+	var n := 0
+
+	func _init() -> void:
+		process_priority = 49
+
+	func _process(_dt: float) -> void:
+		seed(n)

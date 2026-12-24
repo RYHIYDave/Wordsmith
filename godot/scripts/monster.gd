@@ -1041,6 +1041,9 @@ func _land(hero, dist: float, reach: float) -> void:
 			# (VAST, on it: its blow reaches further; TWIN, a second blow a moment after, its share: game.ts monsterAttack)
 			var far: float = float(def["range"]) * vast() + (r - 0.32)
 			_blow(hero, dist, far, 1.0)
+			# (THE TROLLS ANEW, off: the Bannerman's club comes down on the floor before him, and it gives: drawn only)
+			if SmallTrolls.gives(self) and not champion:
+				SmallTrolls.slam(mgr.perils, world + face.normalized() * SmallTrolls.CLUB_LANDS)
 			_twice(hero, func() -> bool: return hero.world.distance_to(world) <= far + 0.45 + HERO_R, 1.0)
 		return
 	var mv: Dictionary = _moves[_move]
@@ -1108,7 +1111,10 @@ func _land_move(mv: Dictionary, hero, dist: float) -> void:
 			if hero.alive and hero.world.distance_to(rg) <= MM.RING["radius"] * mgr.perils.wide(self):
 				harm_hero(hero, _roll() * mv["dmg"] * MM.RAMPAGE["slam"])
 			mgr.perils.drop(self, ["warn"])
-			mgr.perils.ring(rg.x, rg.y, MM.RING["radius"])
+			if SmallTrolls.gives(self):
+				SmallTrolls.slam(mgr.perils, rg)
+			else:
+				mgr.perils.ring(rg.x, rg.y, MM.RING["radius"])
 			hero.kick(3.0)
 			mgr.sfx.play("slam", -1.0)
 			if not _carry.is_empty():
