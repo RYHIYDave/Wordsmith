@@ -67,6 +67,7 @@ static func show(m, sp: Sprite2D, from: Vector2) -> void:
 			o.set_meta(&"listed", true)
 			o.material = ShaderMaterial.new()
 			o.material.shader = _sh_listed
+			o.material.set_meta(&"looks_up", true)
 		o.material.set_shader_parameter("list", colours)
 		o.texture = sp.texture
 	o.centered = sp.centered

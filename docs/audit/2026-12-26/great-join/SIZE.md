@@ -25,7 +25,7 @@ moth 125, colossus 48, amalgam 42, queen 37, chained 26, unfinished 26, ratking 
 scraper 6.2, mistwolf 5.9, crier 4.9, princess 4.8, quill 4.2, headsman 4.0, prince 3.1, physician 3.1, warden 2.0, gqueen 1.8. Together 440.
 
 ## The large lists (.json), for a packed form later, not on Saturday
-1,019 of them: 337 MB on Windows, 58 deflated. The largest, and who reads them: monsters/amalgam.json 32.5 (amalgam.gd), loot/imbue.json 6.3 and items.json 3.6 (loot.gd), act3/wsboss.json 5.4 (act3/ws_paint.gd),
+1,019 of them: 337 MB on Windows, 58 deflated. The largest, and who reads them: monsters/amalgam.json 32.5 (baked_figure.gd), loot/imbue.json 6.3 and items.json 3.6 (loot.gd), act3/wsboss.json 5.4 (act3/wsboss.gd),
 monsters/cantor, ratking, fleshmancer, queen, wsboss .json 2.5 to 4.4 (baked_figure.gd), then every hero's with each weapon, 1.7 to 2.2 each (baked_hero.gd). Nearly all of it is `frames`, `parts` and `at`: whole
 numbers, which as 16 bits each would be a fifth of it on Windows and load without a parse.
 
