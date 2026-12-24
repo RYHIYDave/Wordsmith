@@ -14,7 +14,7 @@ import { CANVAS, LIGHT, REST, SPIN, feather, framed, rimmed, rnd } from './necro
 import type { Canvas, Frame, Her, Painted, Pose } from './necromancer';
 
 // --- HER STUFFS: black (two tones and one cold edge of light), a raven's dark green, bone, a pale skin, cold steel, the friend's light
-export const GOWN = ramp7('#07070f', '#0b0b15', '#12121e', '#1b1c2c', '#2a2f46', '#45536e', '#6a8098');
+export const GOWN = ramp7('#06060c', '#0a0a13', '#10101a', '#1a1a28', '#282a3c', '#44506a', '#6a8098');
 export const SLEEVE = ramp7('#0a0a14', '#12121e', '#1a1b2a', '#282b3e', '#3a4258', '#566880', '#7890a4');
 export const GREEN = ramp7('#0a1520', '#0e2029', '#142f36', '#1c4146', '#285858', '#3e746e', '#64988c');
 export const BONE_Q = ramp7('#2c2638', '#4e4656', '#837a80', '#b8aea4', '#dcd4c0', '#f2ecdc', '#fffcf0');
@@ -30,7 +30,7 @@ const BLADE_AZ = -104 - 90;
 /** How she stands: the scythe planted out at her right, a little behind her, its blade turned out and back; the soul held up before her in the other. */
 export const QREST: Pose = {
   ...REST, pitch: -1, bend: -2, hp: -2,
-  gx: -8, gy: -23.5, gz: 39, az: BLADE_AZ, el: 89, roll: 0, hr: 39, hl: 20, on: 0, lx: 14, ly: 10, lz: 41,
+  gx: -10, gy: -24, gz: 41, az: BLADE_AZ, el: 89, roll: 0, hr: 41, hl: 22, on: 0, lx: 14, ly: 10, lz: 43.5,
 };
 export interface QueenAround { dead?: number; t?: number; only?: 'scythe' | 'her'; /** How high the soul in her hand burns (1: as it always does; 1.8: one of her dead rises). */ flame?: number }
 
@@ -43,7 +43,7 @@ const sum = (...v: V3[]): V3 => v.reduce((a, b) => add(a, b));
 const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, e = 0): V3 => { const p = y ? sum(c, mul(x, a), mul(y, b)) : add(c, mul(x, a)); return z ? add(p, mul(z, e)) : p; };
 const sq = (v: V3, w: V3, f: V3 = [1, 0, 0]): V3 => norm(sub(v, mul(w, dot(v, w))), f);
 
-export const HAFT_Q = 88, HIP_Q = 33, UPPER_Q = 13, FORE_Q = 13;
+export const HAFT_Q = 91, HIP_Q = 36, UPPER_Q = 13, FORE_Q = 13;
 
 export function queenBones(p: Pose): Her {
   const pelvis: V3 = [p.px, p.py, HIP_Q + p.pz];
@@ -75,12 +75,12 @@ function stuffs(b: Solid7): Stuffs {
     gown: b.stuff({ ramp: GOWN, gain: 1.5, lift: 0.02, steps: [1, 1, 2, 3, 3, 4, 4], whole: 9, takes: 0.45 }),
     sleeve: b.stuff({ ramp: SLEEVE, gain: 1.4, lift: 0.02, steps: [1, 1, 2, 3, 4, 4, 5], whole: 4, takes: 0.4 }),
     green: b.stuff({ ramp: GREEN, gain: 1.3, lift: 0.0, steps: [1, 1, 2, 3, 4, 4, 5], whole: 2, takes: 0.35, seam: 0.35 }),
-    bone: b.stuff({ ramp: BONE_Q, gain: 1.25, lift: 0.12, steps: [1, 2, 3, 4, 5, 5, 6], whole: 2, takes: 0.2, bold: 1.4 }),
+    bone: b.stuff({ ramp: BONE_Q, gain: 1.25, lift: 0.09, steps: [1, 2, 3, 4, 4, 5, 5], whole: 2, takes: 0.2, bold: 1.25 }),
     skin: b.stuff({ ramp: PALE, gain: 1.0, lift: 0.14, least: 2, whole: 2, takes: 0.3, bold: 1.5 }),
     face: b.stuff({ ramp: PALE, gain: 0.9, lift: 0.22, least: 3, steps: [3, 3, 3, 4, 4, 4, 5], whole: 4, takes: 0 }),
     steel: b.stuff({ ramp: STEEL_Q, gain: 1.3, lift: 0.12, steps: [2, 2, 3, 4, 4, 5, 5], whole: 3, takes: 0, bold: 1.5 }),
     hair: b.stuff({ ramp: HAIR_Q, gain: 1.3, lift: 0, steps: [1, 1, 2, 3, 4, 4, 5], whole: 4, takes: 0.1 }),
-    wood: b.stuff({ ramp: WOOD, gain: 1.2, lift: 0.1, steps: [1, 2, 3, 4, 5, 5, 5], takes: 0.2, bold: 1.9 }),
+    wood: b.stuff({ ramp: WOOD, gain: 1.2, lift: 0.1, steps: [1, 2, 2, 3, 4, 5, 5], takes: 0.2, bold: 1.6 }),
     light: b.stuff({ ramp: LIGHT, takes: 0, glows: true, bold: 1.8, paint: (u, _v, t) => Math.round(u) - t }),
     ink: b.stuff({ ramp: INKS, takes: 0, bold: 1.5, paint: (u, _v, t) => Math.round(u) - t }),
     rib: b.stuff({ ramp: BONE_Q, gain: 1.0, lift: 0.24, least: 3, takes: 0, bold: 1.25 }),
@@ -102,6 +102,9 @@ function bladePlace(top: V3, way: V3, blade: V3, g: { long: number; wide: number
 }
 export function queenBladeLine(top: V3, way: V3, blade: V3, grow = 0, n = 8): V3[] { const g = queenGrowth(grow); return Array.from({ length: n + 1 }, (_, i) => bladePlace(top, way, blade, g, i / n).c); }
 
+/** (the same, of a pose) */
+export const bladeLineOf = (p: Pose): V3[] => { const h = queenBones(p); return queenBladeLine(h.top, h.way, h.blade, p.grow); };
+
 function skull(b: Solid7, m: Stuffs, name: string, c: V3, f: Frame, r: number, spark = true): void {
   const [F, L, U] = f;
   b.loft(name, m.bone, [ring(at3(c, U, r, F, -r * 0.15), mul(F, r * 0.5), mul(L, r * 0.45), 7), ring(at3(c, U, r * 0.5, F, -r * 0.1), mul(F, r), mul(L, r * 0.86), 7), ring(at3(c, U, -r * 0.1), mul(F, r), mul(L, r * 0.84), 7), ring(at3(c, U, -r * 0.9, F, r * 0.25), mul(F, r * 0.6), mul(L, r * 0.5), 7)], { cap: [true, true] });
@@ -117,7 +120,7 @@ function longBone(b: Solid7, name: string, m: number, a: V3, c: V3, r: number, r
 }
 function scythe(b: Solid7, m: Stuffs, h: { butt: V3; top: V3; way: V3; blade: V3; haR: V3 }, grow: number): void {
   const { butt, top, way, blade } = h, n = norm(cross(way, blade)), g = queenGrowth(grow);
-  b.loft('haft', m.wood, along([0, 0.25, 0.5, 0.75, 1].map((t) => ({ p: add(butt, mul(way, HAFT_Q * t)), x: 1.05, y: 1.05 })), blade, 5), { cap: [true, true] });
+  b.loft('haft', m.wood, along([0, 0.25, 0.5, 0.75, 1].map((t) => ({ p: add(butt, mul(way, HAFT_Q * t)), x: 0.85, y: 0.85 })), blade, 5), { cap: [true, true] });
   b.loft('butt', m.steel, along([{ p: add(butt, mul(way, 0)), x: 0.7, y: 0.7 }, { p: add(butt, mul(way, 3)), x: 1.5, y: 1.5 }, { p: add(butt, mul(way, 6)), x: 1.3, y: 1.3 }], blade, 5), { cap: [true, true] });
   b.loft('grip', m.green, along([{ p: sub(h.haR, mul(way, 6)), x: 1.35, y: 1.35 }, { p: add(h.haR, mul(way, 6)), x: 1.35, y: 1.35 }], blade, 5), { cap: [true, true] });
   const N = grow > 0.05 ? 12 : 7, P = Array.from({ length: N + 1 }, (_, i) => bladePlace(top, way, blade, g, i / N)), th = 0.8 + 0.4 * grow, from = b.tris.length;
@@ -129,7 +132,7 @@ function scythe(b: Solid7, m: Stuffs, h: { butt: V3; top: V3; way: V3; blade: V3
     b.quad('edge', m.light, low(A), low(B), edge(B), edge(A));
   }
   toned(b, from, m.light, 4);
-  skull(b, m, 'root', add(top, mul(way, 0.4)), [n, blade, way], 3.2, false);
+  skull(b, m, 'root', add(top, mul(way, 0.4)), [n, blade, way], 2.8, false);
   if (grow > 0.05) {
     const many = Math.round(5 + grow * 9), reach = 0.3 + 0.7 * clamp(grow);
     for (let i = 0; i < many; i++) {
@@ -145,13 +148,13 @@ function scythe(b: Solid7, m: Stuffs, h: { butt: V3; top: V3; way: V3; blade: V3
 /** THE SOUL IN HER HAND: torn tongues of their own heights, the highest bent over at its tip, a scrap let go above them, a white heart. */
 function soul(b: Solid7, m: Stuffs, c: V3, t: number, big: number, lean: V3, side: WuSide): void {
   // (told across the picture, so that every side sees tongues and not a drop)
-  const g = 45 + (0 - SPIN[side]), X: V3 = [cos(g), sin(g), 0], w = (k: number): number => Math.sin((t * 2 + k) * Math.PI * 2), H = 11.5 * big, W = 2.3 * (0.6 + 0.4 * big);
+  const g = 45 + (0 - SPIN[side]), X: V3 = [cos(g), sin(g), 0], w = (k: number): number => Math.sin((t * 2 + k) * Math.PI * 2), H = 13 * big, W = 1.9 * (0.6 + 0.4 * big);
   const tongue = (tone: number, x: number, h: number, r: number, bow: number, k: number, z = 0): void => {
     const from = b.tris.length, P = [0, 0.2, 0.45, 0.75, 1].map((u, i) => ({ p: sum(c, [0, 0, z + h * u], mul(lean, u * u * h * 0.55), mul(X, x + bow * Math.sin(u * 4.4) + (i > 1 ? 0.7 * w(k + u) * u : 0))), x: r * [0.7, 1, 0.75, 0.4, 0.1][i], y: r * [0.7, 1, 0.75, 0.4, 0.1][i] }));
     b.loft('soul', m.light, along(P, X, 6), { cap: [true, true] });
     toned(b, from, m.light, tone);
   };
-  tongue(3, 0, H, W, 0.9, 0); tongue(2, -2.1, H * 0.6, W * 0.55, -0.7, 0.3); tongue(2, 2.2, H * 0.74, W * 0.5, 0.7, 0.6);
+  tongue(3, 0, H, W, 0.9, 0); tongue(2, -2.4, H * 0.5, W * 0.5, -0.8, 0.3); tongue(2, 2.5, H * 0.66, W * 0.45, 0.8, 0.6);
   tongue(3, -1.5 + 0.6 * w(0.2), H * 0.2, 0.8, 0, 0.5, H * 0.86);
   for (const [z, tone, n] of [[0.8, 5, 2], [1.8, 6, 2], [2.8, 6, 2], [3.8, 6, 1], [4.9, 5, 1], [6, 4, 1]] as const) for (let dx = 0; dx < n; dx++) b.dot(sum(c, [0, 0, z * (0.5 + 0.5 * big)]), m.light, tone, 'soul', dx, 0, 9);
   b.glows.push({ a: c, b: add(c, [0, 0, H * 0.6]), r: 5 * big, k: 0.55 });
@@ -169,17 +172,17 @@ function crown(b: Solid7, m: Stuffs, h: Her, dead: number, lie: number, side: Wu
   const q = (r: number, deg: number): V3 => sum(c, mul(fu, r * cos(deg) * 1.06 * (1 - 0.6 * lie)), mul(fl, r * sin(deg) * 0.86), mul(ff, -r * (0.16 + 0.16 * Math.abs(sin(deg)))));
   RIBS.forEach((deg, i) => {
     const lit = i < dead, R = 13.2 - Math.abs(deg) * 0.02, from = b.tris.length;
-    b.loft(`crown${i}`, lit ? m.light : m.bone, along([{ p: q(2.6, deg), x: 0.9, y: 0.9 }, { p: q(R * 0.55, deg), x: 0.75, y: 0.75 }, { p: q(R * 0.86, deg), x: 0.85, y: 0.85 }], ff, 5), { cap: [true, true] });
+    b.loft(`crown${i}`, lit ? m.light : m.bone, along([{ p: q(2.6, deg), x: 0.8, y: 0.8 }, { p: q(R * 0.55, deg), x: 0.7, y: 0.7 }, { p: q(R * 0.86, deg), x: 0.75, y: 0.75 }], ff, 5), { cap: [true, true] });
     toned(b, from, m.light, 3);
-    b.loft(`knuck${i}`, m.bone, along([{ p: q(R * 0.84, deg), x: 0.9, y: 0.9 }, { p: q(R * 0.96, deg), x: 1.75, y: 1.5 }, { p: q(R * 1.1, deg), x: 0.6, y: 0.6 }], ff, 5), { cap: [true, true] });
+    b.loft(`knuck${i}`, m.bone, along([{ p: q(R * 0.84, deg), x: 0.8, y: 0.8 }, { p: q(R * 0.96, deg), x: 1.5, y: 1.3 }, { p: q(R * 1.1, deg), x: 0.8, y: 0.8 }, { p: q(R * 1.17, deg), x: 0.35, y: 0.35 }], ff, 5), { cap: [true, true] });
     if (lit) b.glows.push({ a: q(4, deg), b: q(R, deg), r: 1.8, k: 0.35 });
   });
-  for (const [a, z] of [[-72, -37], [-37, 0], [0, 37], [37, 72]] as const) b.loft(`arch${a}`, m.bone, along([0, 0.25, 0.5, 0.75, 1].map((k) => ({ p: q(11.4 + 1.4 * Math.sin(k * Math.PI), mix(a, z, k)), x: 0.8, y: 0.7 })), ff, 5), { cap: [true, true] });
+  for (const [a, z] of [[-72, -37], [-37, 0], [0, 37], [37, 72]] as const) b.loft(`arch${a}`, m.bone, along([0, 0.25, 0.5, 0.75, 1].map((k) => ({ p: q(10.6 + 1.2 * Math.sin(k * Math.PI), mix(a, z, k)), x: 0.6, y: 0.6 })), ff, 5), { cap: [true, true] });
   for (const s of [-1, 1]) b.loft(`end${s}`, m.bone, along([{ p: q(11.4, 72 * s), x: 1, y: 0.8 }, { p: q(10.4, 92 * s), x: 0.9, y: 0.7 }, { p: q(8, 106 * s), x: 0.4, y: 0.4 }], ff, 5), { cap: [true, true] });
   const from = b.tris.length;
-  b.ball('stone', m.light, q(15.4, 0), mul(ff, 1.4), mul(fl, 1.4), mul(fu, 2.0), 3, 5);
+  b.ball('stone', m.light, q(16.4, 0), mul(ff, 1.4), mul(fl, 1.4), mul(fu, 2.0), 3, 5);
   toned(b, from, m.light, 4);
-  b.dot(q(16, 0), m.light, 6, 'stone', 0, 0, 5);
+  b.dot(q(17, 0), m.light, 6, 'stone', 0, 0, 5);
 }
 
 /** HER, at a pose, laid as pieces. */
@@ -187,26 +190,27 @@ export function layQueen(p: Pose, side: WuSide, a: QueenAround = {}): { b: Solid
   const b = new Solid7(), m = stuffs(b), h = queenBones(p), t = a.t ?? 0, { hips, chest, face, pelvis, waist, ribs, neck, head } = h, [cf, cl, cu] = chest;
   if (a.only !== 'scythe') {
     // --- THE GOWN: one closed bell from her waist to the floor: a line down its middle, seven folds that are nothing at the hip and stand out at the hem
-    const seat = smooth(p.sit), shut = smooth(p.shut), hem: V3 = [pelvis[0] + p.sx, pelvis[1] + p.sy, Math.max(0.8, 0.8 + p.sz * 0.5)], go = clamp(Math.hypot(p.sx, p.sy) / 11) * (1 - seat);
+    const seat = smooth(p.sit), shut = smooth(p.shut), trail = p.pz < -1 ? 0.75 : 1, hem: V3 = [pelvis[0] + p.sx * trail, pelvis[1] + p.sy * trail, Math.max(0.8, 0.8 + p.sz * 0.5)], go = clamp(Math.hypot(p.sx, p.sy) / 11) * (1 - seat) * (p.pz < -1 ? 0.45 : 1);
     const back = go > 0.05 ? norm([p.sx, p.sy, 0]) : ([-1, 0, 0] as V3), ball = at3(pelvis, hips[0], 3, hips[2], 3);
     const mid = (u: number): V3 => {
       const k = Math.pow(u, 1.8), x: V3 = [mix(waist[0], hem[0], k), mix(waist[1], hem[1], k), mix(waist[2], hem[2], u)];
       if (!seat) return x;
-      const s: V3 = u < 0.42 ? add(waist, sum(mul(hips[0], (u / 0.42) * 17), [0, 0, -5.5 * Math.min(1, u / 0.12)])) : sum(waist, mul(hips[0], 17 + 4 * (u - 0.42)), [0, 0, -5.5 - ((u - 0.42) / 0.58) * (waist[2] - 5.5 - hem[2])]);
+      // (sitting: down behind her, forward along the thighs, square over the knees, straight down)
+      const s: V3 = u < 0.14 ? add(waist, [-1.5 * (u / 0.14), 0, -4.5 * (u / 0.14)]) : u < 0.5 ? add(waist, sum(mul(hips[0], -1.5 + ((u - 0.14) / 0.36) * 15.5), [0, 0, -4.5])) : sum(waist, mul(hips[0], 14 + 3 * (u - 0.5)), [0, 0, -4.5 - ((u - 0.5) / 0.5) * (waist[2] - 4.5 - hem[2])]);
       return lerp3(x, s, seat);
     };
-    const RR = [[0, 3.3], [0.13, 4.9], [0.3, 5.6], [0.5, 6.2], [0.7, 7.3], [0.86, 8.9], [1, 11]] as const;
+    const RR = [[0, 3.3], [0.12, 5.0], [0.28, 5.7], [0.5, 6.3], [0.7, 7.2], [0.87, 8.8], [1, 10.8]] as const;
     const R = (u: number): number => { let i = 0; while (i < RR.length - 2 && u > RR[i + 1][0]) i++; return mix(RR[i][1], RR[i + 1][1], (u - RR[i][0]) / (RR[i + 1][0] - RR[i][0])); };
     const n = 28, folds = 7;
     const G = (u: number, j: number, out = 0): V3 => {
       const deg = (j * 360) / n, w = deg + p.yaw + p.wind * 0.7 * u * u, c = mid(u), f = Math.cos(((deg + 14) * folds * Math.PI) / 180), away: V3 = [cos(w), sin(w), 0];
       const deep = (0.03 + 0.05 * u) * (f > 0 ? f : f * 1.4), fl = mix(1, p.flare, Math.pow(u, 1.5)), tail = Math.max(0, dot(away, back)) ** 2 * u ** 5 * 9 * go;
-      const r = R(u) * fl * (1 + deep) + out, q: V3 = sum(c, mul(away, r), mul(back, tail), [0, 0, (p.flare - 1) * 5 * u * u]);
+      const r = mix(R(u), u < 0.14 ? 3.3 + u * 14 : u < 0.5 ? 5.3 : 5.3 + 8 * (u - 0.5) ** 1.4, seat) * fl * (1 + deep) + out, q: V3 = sum(c, mul(away, r), mul(back, tail), [0, 0, (p.flare - 1) * 5 * u * u]);
       if (!shut) return q;
       const e = mix(-28, 205, u), rr = 13 + out, s = sum(ball, mul(hips[2], rr * 1.12 * cos(e * 0.86)), mul(norm(add(mul(hips[0], cos(deg)), mul(hips[1], sin(deg)))), rr * Math.max(0.2, Math.abs(sin(e * 0.86)))));
       return lerp3(q, s, shut);
     };
-    const U = [0, 0.13, 0.3, 0.5, 0.7, 0.86, 0.955], row = (u: number, o = 0): V3[] => Array.from({ length: n }, (_, j) => G(u, j, o));
+    const U = [0, 0.14, 0.3, 0.5, 0.6, 0.72, 0.86, 0.955], row = (u: number, o = 0): V3[] => Array.from({ length: n }, (_, j) => G(u, j, o));
     b.loft('gown', m.gown, U.map((u) => row(u)), { cap: [true, false], back: m.gown });
     b.loft('hem', m.green, [row(0.955, 0.1), row(1, 0.25)], { back: m.gown, dk: () => -0.2 });
     // --- THE CORSET: close black, and laid round it four pairs of pale ribs from a breastbone, each lower one shorter
@@ -280,7 +284,7 @@ export function layQueen(p: Pose, side: WuSide, a: QueenAround = {}): { b: Solid
   if (p.gone > 0.02) {
     // (SHE GOES from the hem up, piece by piece, and what goes is feathers)
     const names = b.parts(), keep = b.tris.splice(0);
-    for (const x of keep) { const z = (x.p[0][2] + x.p[1][2]) / 2, nm = names[x.g]; if (/^(crown|knuck|arch|end|stone)/.test(nm) || p.gone < 0.08 + z / 72 + 0.2 * rnd(x.p[0][0], x.p[1][1])) b.tris.push(x); }
+    for (const x of keep) { const z = (x.p[0][2] + x.p[1][2]) / 2, nm = names[x.g]; if (/^(crown|knuck|arch|end|stone)/.test(nm) || p.gone < 0.08 + z / 77 + 0.2 * rnd(x.p[0][0], x.p[1][1])) b.tris.push(x); }
     for (let i = 0; i < 26; i++) { const k = (p.gone - (i / 26) * 0.7) / 0.3; if (k <= 0 || k >= 1) continue; const g = i * 137.5; feather(b, `f${i}`, i % 3 ? m.gown : m.green, [pelvis[0] + 9 * cos(g) - k * 20, pelvis[1] + 9 * sin(g) * (1 + k), (i / 26) * 50 + 6 + k * 12], [cos(g + k * 200), sin(g + k * 200), 0.6], [0.2, 0.3, 1], 8 - 3 * k, 3.8 - k, 0.8); }
   }
   if (p.tumble) {

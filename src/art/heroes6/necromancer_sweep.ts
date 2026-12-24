@@ -11,12 +11,12 @@ import type { Px } from '../../engine/px';
 const TONES = [[232, 255, 255], [138, 244, 244], [44, 180, 204], [20, 98, 126]] as const;
 const noise = (a: number, b: number): number => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
 /** Laid into her picture (`p`), dot by dot nearer or further than she is. `long`: how many pictures back it reaches. */
-export function sweepInto(p: Painted, name: string, f: number, w: number, h: number, long = 2.6): Px {
+export function sweepInto(p: Painted, name: string, f: number, w: number, h: number, long = 2.6, edge = edgeAt): Px {
   const cut = MOVES[name].cut;
   if (!cut || f < cut[0] || f > cut[1] + long) return p.px;
   const from = Math.max(cut[0], f - long), to = Math.min(cut[1], f), N = 150, M = 46, o = p.px.d, best = new Float32Array(w * h).fill(9), z = new Float32Array(w * h);
   for (let i = 0; i <= N; i++) {
-    const t = from + ((to - from) * i) / N, line = edgeAt(name, t), age = (f - t) / long;
+    const t = from + ((to - from) * i) / N, line = edge(name, t), age = (f - t) / long;
     for (let j = 0; j <= M; j++) {
       const u = (j / M) * (line.length - 1), k = Math.min(line.length - 2, Math.floor(u)), e = u - k, q = [0, 1, 2].map((c) => line[k][c] + (line[k + 1][c] - line[k][c]) * e) as unknown as V3;
       const [x, y] = p.at(q), X = Math.floor(x), Y = Math.floor(y);
