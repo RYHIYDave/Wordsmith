@@ -296,7 +296,7 @@ func _mat(code: String) -> ShaderMaterial:
 		return super(code)
 	var c := code
 	if code == NUMBERS:
-		c = NUMBERS_OPEN.replace("texelFetch(tones, ivec2(n, under(at) ? 1 : 0), 0).rgb", "hue(n, at)").replace("//CLOUDED", HUE)
+		c = NUMBERS_OPEN.replace("texelFetch(tones, ivec2(n, OPEN_ROW), 0).rgb", "hue(n, at)").replace("//CLOUDED", HUE)
 	elif code == STANDS:
 		c = STANDS.replace("texelFetch(tones, ivec2(n, ROWS), 0).rgb", "(live > 0 ? texelFetch(tones, ivec2(n, 2), 0).rgb : hue(n, at))").replace("//CLOUDED", HUE)
 	elif code == DEEP:
