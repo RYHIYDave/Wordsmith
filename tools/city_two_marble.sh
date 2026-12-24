@@ -4,9 +4,9 @@
 cd "$(dirname "$0")/../godot/assets/sound" || exit 1
 m() {
   ffmpeg -v error -y "${@:2}" -ar 44100 -ac 1 /tmp/marble.wav
-  # (each as loud at its loudest as the game's own slam)
+  # (so low in pitch they carry: their loudest is well under the slam of the game)
   local top; top=$(ffmpeg -i /tmp/marble.wav -af volumedetect -f null - 2>&1 | sed -n 's/.*max_volume: \(.*\) dB/\1/p')
-  ffmpeg -v error -y -i /tmp/marble.wav -af "volume=$(awk "BEGIN{print -1.6-($top)}")dB" -b:a 96k -map_metadata -1 "$1.mp3"; rm /tmp/marble.wav
+  ffmpeg -v error -y -i /tmp/marble.wav -af "volume=$(awk "BEGIN{print -7.5-($top)}")dB" -b:a 96k -map_metadata -1 "$1.mp3"; rm /tmp/marble.wav
 }
 low() { echo "aresample=44100,asetrate=44100*$1,aresample=44100,lowpass=f=$2,lowpass=f=$2"; }
 for t in 1 2; do
