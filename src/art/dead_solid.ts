@@ -154,6 +154,11 @@ export const SIDES: readonly { name: string; f: readonly [number, number]; l: re
   { name: 'back', f: [H, -H], l: [-H, -H] },
   { name: 'frontL', f: [-H, H], l: [H, H] },
   { name: 'backL', f: [-H, -H], l: [-H, H] },
+  // (the four between, for one the game shows from eight: baked_figure.gd EIGHT_ORDER)
+  { name: 'toward', f: [0, 1], l: [1, 0] },
+  { name: 'sideL', f: [-1, 0], l: [0, 1] },
+  { name: 'away', f: [0, -1], l: [-1, 0] },
+  { name: 'side', f: [1, 0], l: [0, -1] },
 ];
 const LIGHT = norm([-0.58, 0.46, 0.68]);
 /** Where the light comes from, in his own ways, from side `v`. */

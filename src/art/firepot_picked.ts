@@ -33,7 +33,7 @@ function pot(o: Figure, group: string, c: V3, up: V3, face: V3, r: number, seed:
   if (!fire) return;
   // (burning: a small torn flame, pink at its edge, gold at its heart; its sparks)
   for (const [k, big] of [[0, 1], [1, 0.62], [2, 0.34]] as const) {
-    const g = o.piece(C.Flame, 'fuse', { glow: true, noShade: true, paint: () => ({ tone: [2, 4, 6][k] }) }), tallest = (2.6 + 2.4 * lit) * big, sw = Math.sin(t * 19 + seed) * 0.6;
+    const g = o.piece(C.Flame, 'fuse', { glow: true, noShade: true, behind: 3 - 1.5 * k, paint: () => ({ tone: [2, 4, 6][k] }) }), tallest = (2.6 + 2.4 * lit) * big, sw = Math.sin(t * 19 + seed) * 0.6;
     o.tube(g, [add(f0, mul(F[2], -0.3)), add(f0, [sw * 0.3, 0, tallest * 0.45]), add(f0, [sw, sw * 0.4, tallest])], [(0.85 + 0.35 * lit) * big, (0.75 + 0.3 * lit) * big, 0.14], { n: 8 });
   }
   for (let i = 0; i < 4; i++) { const k = (t * 2.6 + i / 4 + seed * 0.1) % 1, a = hash(i, Math.floor(t * 2.6 + i / 4), seed) * TAU, p = add(f0, [Math.cos(a) * 4 * k, Math.sin(a) * 4 * k, 3 + 3 * k - 5 * k * k]), e = o.piece(C.Flame, 'spark', { air: true, glow: true, bold: 1.6, paint: () => ({ tone: k < 0.5 ? 5 : 3 }) }); o.tube(e, [p, add(p, [0, 0, 0.7])], [0.42, 0.3], { n: 5 }); }
@@ -100,8 +100,8 @@ function frame(o: Figure, m: Moment, pots: number): void {
   }
 }
 
-/** HIM, at a moment. `which`: the move. */
-export function firepot(m: Moment, which = ''): Figure {
+/** HIM, at a moment, seen from side `v`. `which`: the move. */
+export function firepot(m: Moment, v: number, which = ''): Figure {
   const o = new Figure(), { s, q } = m, Cf = s.chest as F3, [cf, cl, cu] = Cf, lag = lagOf(m, 1.6, 3.2), lit = 1 - clamp(q.out);
   legs(o, m);
   // --- his robe, girded up to his knees with the cult's cord ---
@@ -140,7 +140,7 @@ export function firepot(m: Moment, which = ''): Figure {
     pot(o, 'slung', foot, up, F[1], r, 7, Math.max(lit, m.dying ? 0 : 1) * (0.5 + 0.7 * clamp(m.glint)), m.t);
   }
   if (burst) goesOff(o, m);
-  cowled(o, plus(s.head, s.face as F3, 1, 0, 1), s.face as F3, [5.5, 4.95, 5.8], { lag, ph: m.wind, glare: lit * (1 + 0.9 * clamp(m.glint)) });
+  cowled(o, plus(s.head, s.face as F3, 1, 0, 1), s.face as F3, [5.5, 4.95, 5.8], { v, lag, ph: m.wind, glare: lit * (1 + 0.9 * clamp(m.glint)) });
   if (which === 'attack' && m.t > LOB_HIT - 0.05 && m.t < LOB_HIT + 0.08) torn(o, m.t);
   return o;
 }
@@ -175,9 +175,9 @@ function torn(o: Figure, t: number): void {
 
 const MOVES: Record<string, MobMove> = { stand: BLAZE_THROWER.stand, walk: BLAZE_THROWER.walk!, attack: BLAZE_THROWER.attack, reel: BLAZE_THROWER.reel!, dying: BLAZE_THROWER.dying! };
 export const firepotMoment = (which: string, t: number): Moment => ({ ...momentOf(BLAZE_THROWER, MOVES[which], t), dying: which === 'dying' });
-export const firepotAt = (which: string, t: number): Figure => firepot(firepotMoment(which, t), which);
+export const firepotAt = (which: string, t: number, v: number): Figure => firepot(firepotMoment(which, t), v, which);
 export function paintFirepot(which: string, t: number, v: number, how: { rim?: boolean } = {}): Picture & { flat: Uint8Array } {
-  return paintPicked(firepotAt(which, t), v, CULT_LOOK, how);
+  return paintPicked(firepotAt(which, t, v), v, CULT_LOOK, how);
 }
 
 /** As the game asks for them (small_trolls.gd). Not yet woken he stands as October has him, his cowl sunk, the sparks out; waking, they kindle and it comes up. */
@@ -195,7 +195,7 @@ export const FIREPOT_CLIPS: Record<string, FClip> = {
 export function firepotFrame(list: string, f: number, v: number): Picture {
   const c = FIREPOT_CLIPS[list], m = firepotMoment(c.of, c.at(f));
   if (c.wakes) { const k = c.wakes(f), [a, b, u] = m.s.face as F3, n = (1 - k) * 0.5, cs = Math.cos(n), sn = Math.sin(n); m.q = { ...m.q, out: 1 - k }; m.s = { ...m.s, face: [add(mul(a, cs), mul(u, -sn)), b, add(mul(u, cs), mul(a, sn))] }; }
-  const o = firepot(m, c.of);
+  const o = firepot(m, v, c.of);
   // (his light gone out: no enemy's edge on what lies)
   return paintPicked(o, v, CULT_LOOK, { rim: c.of !== 'dying' || c.at(f) < POTS_DIES.out });
 }

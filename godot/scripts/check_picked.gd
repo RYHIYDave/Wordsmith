@@ -9,9 +9,10 @@ const SHOWN := {
 	"champion": [["idle", 0.0, Vector2(1, 0)], ["idle", 0.0, Vector2(0, -1)], ["idle", 0.0, Vector2(0, 1)], ["idle", 0.0, Vector2(-1, 0)], ["attack", 0.6, Vector2(1, 0)], ["attack", 0.8, Vector2(1, 0)], ["attack", 0.8, Vector2(0, 1)]],
 	"golem": [["idle", 0.0, Vector2(1, 0)], ["idle", 0.8, Vector2(0, -1)], ["walk", 0.2, Vector2(0, 1)], ["attack", 0.5, Vector2(1, 0)], ["attack", 0.6, Vector2(1, 0)]],
 	"firepot": [["idle", 0.3, Vector2(1, 0)], ["idle", 0.3, Vector2(0, -1)], ["walk", 0.25, Vector2(0, 1)], ["idle", 1.1, Vector2(-1, 0)], ["attack", 0.9, Vector2(1, 0)], ["attack", 1.0, Vector2(0, 1)]],
+	"minifm": [["idle", 0.3, Vector2(1, 0)], ["idle", 1.6, Vector2(0, -1)], ["walk", 0.25, Vector2(0, 1)], ["raise", 1.1, Vector2(1, 0)], ["attack", 0.6, Vector2(1, 0)], ["attack", 0.9, Vector2(0, 1)]],
 }
 ## The switch each kind's new pictures stand behind, where it is not the prison's dead's.
-const SWITCH := {"firepot": ["res://scripts/small_trolls.gd", "SMALL_TROLLS_ANEW"]}
+const SWITCH := {"firepot": ["res://scripts/small_trolls.gd", "SMALL_TROLLS_ANEW"], "minifm": ["res://scripts/fleshmancer_anew.gd", "FLESH_ANEW"]}
 ## Where they stand about him, one of them much bigger than another.
 const AT_OF := {"golem": [Vector2(-2.6, 1.2), Vector2(-0.4, -3.2), Vector2(-0.6, 3.9), Vector2(3.6, 1.2), Vector2(3.9, -2.6)]}
 const AT := [Vector2(-3.4, 2.4), Vector2(-1.7, 0.7), Vector2(-4.6, 0.2), Vector2(-2.9, -1.5), Vector2(3.4, 3.0), Vector2(3.1, -1.1), Vector2(-0.4, 3.9)]
@@ -45,6 +46,9 @@ func _show_it(f: int, at: Vector2, _tag: String) -> void:
 	if _m._arg("film") != "":
 		await _film_of(C, kind, f)
 		return
+	if kind == "minifm" and f == 5:
+		_h.world = C._wide()
+		_h._place()
 	for on in [false, true]:
 		_switch(kind, on)
 		C.clear()
@@ -52,12 +56,19 @@ func _show_it(f: int, at: Vector2, _tag: String) -> void:
 		for i in SHOWN[kind].size():
 			var q: Array = SHOWN[kind][i]
 			var m = C.one(kind, _h.world + (AT_OF.get(kind, AT) as Array)[i], q[2], "chase", 7000 + i)
+			if kind == "minifm":
+				# (the floor's own way to his other figure: monsters.gd redrawn)
+				var drawn: String = load(SWITCH[kind][0]).figure_of(kind)
+				if on:
+					_m._monsters._info[drawn] = load(SWITCH[kind][0]).lists_of(drawn)
+				m.art = _m._monsters.figure_of(drawn)
 			m.held_in = true
 			m.set_meta("row_out", true)
 			m.art.fetch()
 			all.append(m)
 		await _m._wait(1.2)
-		for k in 6:
+		# (one whose pictures are held a move at a time is given the time to have them)
+		for k in (120 if kind == "minifm" else 6):
 			for i in all.size():
 				all[i].set_process(false)
 				all[i].face = SHOWN[kind][i][2]
