@@ -2,6 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { LARGE, SMALL } from '../src/art/items_bench';
 import { BUTTONS, FLASK, KINDS, STONES, UNIQUES, paintThing } from '../src/art/items_anew';
+import { MORE_BUTTONS } from '../src/art/items_buttons';
 import { ARMS } from '../src/art/items_uniq_arms';
 import { WORN } from '../src/art/items_uniq_wear';
 import { REST } from '../src/art/items_rest';
@@ -12,7 +13,7 @@ const all: [string, Thing][] = [
   // (the plain kinds as an orange one falls without a name of its own)
   ...['helm', 'hood', 'armor', 'robe', 'gloves', 'boots', 'belt', 'ring', 'amulet'].map((k) => [`${k}:3`, KINDS[k](3)] as [string, Thing]),
   ...Object.entries({ ...UNIQUES, ...Object.fromEntries(Object.entries({ ...ARMS, ...WORN }).map(([k, build]) => [k, { rim: '#f08030', build }])) }).map(([k, t]) => [`u:${k}`, t] as [string, Thing]), ['potion', FLASK], ...Object.entries(REST),
-  ...Object.entries(STONES), ...Object.entries(BUTTONS).map(([k, t]) => [`ability:${k}`, t] as [string, Thing]),
+  ...Object.entries(STONES), ...Object.entries({ ...BUTTONS, ...MORE_BUTTONS }).map(([k, t]) => [`ability:${k}`, t] as [string, Thing]),
 ];
 let n = 0;
 for (const box of [SMALL, LARGE]) {

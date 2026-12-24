@@ -146,7 +146,7 @@ func _ready() -> void:
 	_over.draw.connect(_draw_over)
 	add_child(_over)
 	_data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "hud.json"))
-	_tex = load(DIR + "hud.png")
+	_tex = load(preload("res://scripts/items_anew.gd").file(DIR + "hud.png"))
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES, melds52.gd: their colours, names and stones)
 	var M52 := preload("res://scripts/melds52.gd")
 	M52.add_hud(_data)

@@ -167,11 +167,10 @@ export function helm(s: Smith, q: number): void {
   s.plate(frame(-3, -0.6, 0), trim, [[-3, 18.6], [1.4, 18.8], [3.4, 16], [2.6, 8.6], [-1.6, 8.6]], 1.1, 15.6, 6);
   // the visor: two planes that meet in a ridge and come to a snout
   const a = w(-12.6, 5.6, 6.4), b = w(12.6, 5.6, 6.4), c = w(0, 6.2, 14.6), sn = w(0, -2.6, 22), la = w(-11.6, -8, 7), lb = w(11.6, -8, 7), lc = w(0, -11.4, 14.6), ma = w(-12.8, -1, 7), mb = w(12.8, -1, 7);
-  s.face(steel, [a, c, sn, ma], -0.1, 'visor'); s.face(steel, [ma, sn, lc, la], -0.16, 'visor'); s.face(steel, [c, b, mb, sn], -0.02, 'visor'); s.face(steel, [sn, mb, lb, lc], -0.14, 'visor');
+  s.face(steel, [a, c, sn, ma], -0.1, 'visor'); s.face(steel, [ma, sn, lc, la], -0.24, 'visor'); s.face(steel, [c, b, mb, sn], -0.02, 'visor'); s.face(steel, [sn, mb, lb, lc], -0.14, 'visor');
   // the slits of its eyes, and its breaths
   const L = (p: V3, r: V3, k: number): V3 => add(mul(p, 1 - k), mul(r, k)), slit = (p: V3, r: V3, m: V3, o: V3, k0: number, k1: number, h0: number, h1: number): void => { const at = (k: number, h: number): V3 => add(L(L(p, r, k), L(m, o, k), h), V(0, 0, 1)); s.b.quad('slit', dark, at(k0, h0), at(k1, h0), at(k1, h1), at(k0, h1), 0, -1, [0, 0, 0, 0]); };
   slit(a, c, ma, sn, 0.06, 1, 0.3, 0.62); slit(c, b, sn, mb, 0, 0.86, 0.3, 0.62);
-  for (const k of [0.3, 0.52, 0.74]) slit(sn, mb, lc, lb, k, k + 0.1, 0.3, 0.7);
   s.stack(trim, w, [[5.2, 13.2, 13.8], [7.8, 12.4, 13]], 8, { turn: 0, cap: [false, false] });
   // (a better one has a crest of horsehair along its comb)
   if (q > 1) s.plate(frame(0), s.mat(RED, { gain: 1.6 }), [[-5, 17], [-2, 22], [6, 23], [14, 18.6], [17.6, 9], [16.4, 0], [13.6, 5], [9.6, 12], [3, 16.6]], 2, 6, -6);
