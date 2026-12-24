@@ -144,7 +144,7 @@ func _lay_attacks(page: String) -> void:
 	var rows := 4 if rg != null else 3
 	var step := minf(76.0, floorf((I._page_h - 28.0 - 60.0) / rows))
 	var h := step - 6.0
-	var nums := 104.0
+	var nums := 104.0 if x1 - x0 > 520.0 else 92.0
 	var plate_w := 236.0
 	var sq := minf(57.0, floorf((x1 - x0 - nums - plate_w) / (mf + mb)))
 	if sq < 46.0:
@@ -363,12 +363,12 @@ func attacks(blink: bool, first: bool) -> void:
 		var on: bool = I._focus == s
 		var def: Dictionary = I._skill(s)
 		var d := S.slab(I, a, on, "slate", a.has_point(I._mouse))
-		HudAnew.ability(I, str(def["icon"]), Vector2(a.position.x + 31.0, a.get_center().y + (1.0 if on else -3.0)), I._hud["pics"], I._hud_tex, true)
-		var room := a.size.x - 64.0
+		HudAnew.ability(I, str(def["icon"]), Vector2(a.position.x + 29.0, a.get_center().y + (1.0 if on else -3.0)), I._hud["pics"], I._hud_tex, true)
+		var room := a.size.x - 60.0
 		var nm: String = str(def["name"]).to_upper()
 		var y0 := a.position.y + (a.size.y - 52.0) / 2.0 + d + 2.0
-		S.text(I, Vector2(a.position.x + 60.0, y0), nm, S.CYAN if on else S.TEXT, S.fit(nm, room, [S.LINE, S.LOW]))
-		S.text(I, Vector2(a.position.x + 60.0, y0 + 25.0), how[s], S.DIM, S.fit(how[s], room, [S.LINE, S.LOW]))
+		S.text(I, Vector2(a.position.x + 57.0, y0), nm, S.CYAN if on else S.TEXT, S.fit(nm, room, [S.LINE, S.LOW]))
+		S.text(I, Vector2(a.position.x + 57.0, y0 + 25.0), how[s], S.DIM, S.fit(how[s], room, [S.LINE, S.LOW]))
 		if I._nums[s] != null:
 			var hit: Array = I.hit_range(s)
 			var el = hero.loadout.r(s)["element"]
@@ -506,6 +506,8 @@ func stats() -> void:
 	for a in ["str", "dex", "int", ""]:
 		var x := x0 + cw * i + cw / 2.0
 		var nm: String = I.ATTR_NAME[a] if a != "" else "LEVEL"
+		if S.width(nm, S.LOW) > cw - 6.0:
+			nm = nm.substr(0, 3)
 		S.text(I, Vector2(x, y), nm, I.ATTR_COLOR[a] if a != "" else S.DIM, S.fit(nm, cw - 6.0, [S.LINE, S.LOW]), "c")
 		S.text(I, Vector2(x, y + 27.0), "%d" % (roundi(s[a]) if a != "" else I.loot.level), Color.WHITE, S.HEAD, "c")
 		i += 1
@@ -537,12 +539,15 @@ func stats() -> void:
 		right.append(["AREA", "+%d%%" % roundi((float(s["area"]) - 1.0) * 100.0)])
 	if float(s.get("move_speed", 0.0)) != 0.0:
 		right.append(["MOVE SPEED", "+%d%%" % roundi(float(s["move_speed"]))])
-	var bw := floorf((w - 20.0) / 2.0)
-	var pitch := clampf(floorf((ry - 10.0 - y - 32.0) / maxi(left.size(), right.size())), 20.0, 40.0)
-	for b in [[x0, "DEFENCE", left], [x0 + bw + 20.0, "ATTACK", right]]:
-		S.text(I, Vector2(b[0], y), b[1], S.CYAN)
-		I.draw_rect(Rect2(b[0], y + 26.0, bw, 2), S.EDGE)
-		var yy := y + 36.0
+	# (side by side; one under the other where the panel is narrow and tall)
+	var over := w < 520.0
+	var bw := w if over else floorf((w - 20.0) / 2.0)
+	var lines: int = left.size() + right.size() + 2 if over else maxi(left.size(), right.size())
+	var pitch := clampf(floorf((ry - 10.0 - y - 32.0) / lines), 20.0, 40.0)
+	for b in [[x0, "DEFENCE", left, y], [x0 if over else x0 + bw + 20.0, "ATTACK", right, y + (left.size() + 1) * pitch + 14.0 if over else y]]:
+		S.text(I, Vector2(b[0], b[3]), b[1], S.CYAN)
+		I.draw_rect(Rect2(b[0], b[3] + 26.0, bw, 2), S.EDGE)
+		var yy: float = b[3] + 36.0
 		for q in b[2]:
 			if yy + 21.0 > ry - 6.0:
 				break
@@ -620,7 +625,7 @@ func _ticking(x: float, w: float) -> void:
 	var t: Dictionary = I._lv_tick
 	var rows: Array = []
 	for k in t["before"]:
-		if k == "hit" or not t["after"].has(k) or t["before"][k] is Array:
+		if k == "hit" or k == "dmgk" or not t["after"].has(k) or t["before"][k] is Array:
 			continue
 		var b := float(t["before"][k])
 		var f := float(t["after"][k])
@@ -824,3 +829,22 @@ func flash() -> void:
 		I.draw_rect(Rect2(0, y, I.size.x, 4), Color(c, a))
 	if k >= 0.12:
 		S.pieces(I, Vector2(I.size.x / 2.0, by + 20.0 + roundf(maxf(0.0, 0.25 - k) * 40.0)), parts.map(func(p): return [p[0], Color(p[1], a)]), n, "c")
+
+
+## A line of refusal: over the game's half, at its foot; at a service, on the panel over his words.
+func note() -> void:
+	var service: bool = I.shop != "" or I.altar >= 0 or I.wsmith != "" or I.svc != "" or I._rb_on == "game"
+	var ls: Array
+	var r: Rect2
+	if service or I._tall():
+		ls = S.wrap(I._note, I._hw() - 60.0)
+		r = Rect2(12.0, minf(I._strip_y, I._vh() - 20.0) - ls.size() * 27.0 - 24.0, I._hw() - 24.0, ls.size() * 27.0 + 20.0)
+	else:
+		ls = S.wrap(I._note, g1 - g0 - 40.0)
+		var w := 0.0
+		for l in ls:
+			w = maxf(w, S.width(l))
+		r = Rect2(g1 - w - 44.0, I._vh() - ls.size() * 27.0 - 34.0, w + 40.0, ls.size() * 27.0 + 22.0)
+	S.panel(I, r, false, S.INK)
+	for i in ls.size():
+		S.text(I, Vector2(r.get_center().x, r.position.y + 12.0 + i * 27.0), ls[i], S.BAD, S.LINE, "c")

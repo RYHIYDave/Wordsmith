@@ -142,20 +142,20 @@ func _corner(pulse: bool) -> float:
 	var fr := Rect2(x, TOP + 10.0, S.THUMB, S.THUMB)
 	H._flask = _gp(fr)
 	S.slab(ci, fr, false, "slate" if potions > 0 else "dead")
-	S.pic(ci, "flask", fr.position + Vector2(30, 28), 1.0, Color.WHITE if potions > 0 else Color(0.5, 0.5, 0.6))
+	S.pic(ci, "flask", fr.get_center() - Vector2(3, 5), 1.0, Color.WHITE if potions > 0 else Color(0.5, 0.5, 0.6))
 	S.text(ci, fr.end - Vector2(6, 31), "%d" % potions, Color.WHITE, S.LINE, "r", true)
 	if H._pad() or not H._touching():
 		S.text(ci, fr.position + Vector2(6, 8), "X" if H._pad() else "Q", S.DIM, S.LOW)
 	if main != null and int(main.guide.point) == 3:
 		_asked(fr, pulse, "left")
-	x += 78.0
+	x += S.THUMB + 12.0
 	S.text(ci, Vector2(x, TOP + 16.0), "LV %d" % (loot.level if loot != null else 1), S.CYAN, S.LINE, "l", true)
 	var gp: Array = H._data["pics"]["gold"]
 	ci.draw_texture_rect_region(H._tex, Rect2(x, TOP + 46.0, gp[2] * 1.5, gp[3] * 1.5), Rect2(gp[0], gp[1], gp[2], gp[3]))
 	S.text(ci, Vector2(x + gp[2] * 1.5 + 8.0, TOP + 46.0), "%d" % (loot.gold if loot != null else 0), S.GOLD, S.LINE, "l", true)
 	# the pack
 	x = left()
-	var y := TOP + 94.0
+	var y := maxf(TOP + 94.0, H._flask.end.y * 2.0 + 10.0)
 	var pr := Rect2(x, y, S.THUMB, S.THUMB)
 	H._inv_button = _gp(pr)
 	var spare: int = loot.spare() if loot != null else 0
@@ -169,7 +169,7 @@ func _corner(pulse: bool) -> float:
 	if not shown:
 		return pr.end.y
 	S.slab(ci, pr, false, "slate", spare > 0 and int(floorf(H._t * 2.0)) % 2 == 0)
-	S.pic(ci, "pack", pr.position + Vector2(33, 30))
+	S.pic(ci, "pack", pr.get_center() - Vector2(0, 3))
 	if not H._touching() or H._pad():
 		S.text(ci, pr.position + Vector2(6, 8), "Y" if H._pad() else "I", S.DIM, S.LOW)
 	if main != null and int(main.guide.point) == 4:
@@ -183,14 +183,14 @@ func _corner(pulse: bool) -> float:
 		lx += 14.0
 	if spare > 0:
 		var w: String = loot.first_spare()
-		S.stone(ci, Vector2(lx + 24.0, y + 30.0), w, H._data["pics"], H._tex)
+		S.stone(ci, Vector2(lx + 24.0, pr.get_center().y - 3.0), w, H._data["pics"], H._tex)
 		lx += 54.0
-		lx += S.text(ci, Vector2(lx, y + 20.0), "%d" % spare, Color(H._data["word_color"][w]), S.LINE, "l", true) + 12.0
+		lx += S.text(ci, Vector2(lx, pr.get_center().y - 13.0), "%d" % spare, Color(H._data["word_color"][w]), S.LINE, "l", true) + 12.0
 	for st in [["stone", loot != null and loot.quest != ""], ["meldstone", loot != null and loot.meld == "stone" and (loot._taken.is_empty() or float(loot._taken["g"]) >= 0.8)]]:
 		if st[1]:
 			var p: Array = H._data["pics"][st[0]]
 			var z := Vector2(p[2], p[3])
-			ci.draw_texture_rect_region(H._tex, Rect2((Vector2(lx + 24.0, y + 30.0) - z / 2.0).round(), z), Rect2(p[0], p[1], p[2], p[3]))
+			ci.draw_texture_rect_region(H._tex, Rect2((Vector2(lx + 24.0, pr.get_center().y - 3.0) - z / 2.0).round(), z), Rect2(p[0], p[1], p[2], p[3]))
 			lx += 54.0
 	y = pr.end.y
 	# LEVEL UP, else NEW TALENT

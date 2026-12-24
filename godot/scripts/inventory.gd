@@ -1460,12 +1460,6 @@ func _draw() -> void:
 		if _page != "talents":
 			_nu.bag(first)
 			_nu.words(first)
-		if _note_t > 0.0:
-			var ls: Array = Slate.wrap(_note, W - 60.0)
-			var nr := Rect2(12.0, minf(_strip_y, _vh() - 20.0) - ls.size() * 27.0 - 24.0, W - 24.0, ls.size() * 27.0 + 20.0)
-			Slate.panel(self, nr, false, Slate.INK)
-			for i in ls.size():
-				Slate.text(self, Vector2(W / 2.0, nr.position.y + 12.0 + i * 27.0), ls[i], Slate.BAD, Slate.LINE, "c")
 		_tal_ask_buttons = _tal.draw_ask(hero, loot.gold, W / K, _vh() / K, loot.level) if _page == "talents" else []
 	else:
 		# (the bottom that never changes stands on a ground of its own; not on THE SKILL TREES' page)
@@ -1536,6 +1530,9 @@ func _draw() -> void:
 		_nu.beside()
 	if _page == "talents":
 		_tal_buttons = _tal.draw_card(hero, loot.talent_level(), loot.gold, main.is_home(main.place), W / K, _vh() / K, loot.level)
+	if Slate.ON and _note_t > 0.0:
+		_half(1)
+		_nu.note()
 	_half(0)
 	_draw_flash()
 	# the word being dragged follows the pointer (over a slot it may go in it is shown sitting there)

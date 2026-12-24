@@ -310,6 +310,7 @@ func _press_card(id: String) -> void:
 func _attacks() -> void:
 	if not inv.visible:
 		inv.toggle()
+		await _wait(0.3)
 	await tab("attacks")
 	_line(inv._page == "attacks", "ATTACKS tapped")
 	await _wait(0.6)
@@ -326,11 +327,11 @@ func _attacks() -> void:
 			to = c
 	var from := Rect2()
 	for c in inv._pouch:
-		if c["w"] == "power":
+		if c["w"] == "swift":
 			from = c["r"]
 	if not to.is_empty() and from.has_area():
 		await drag(on(from), on(to["r"]))
-		_line(h.loadout.front[0].has("power"), "POWER dragged onto the tap: %s" % str(h.loadout.front[0]))
+		_line(h.loadout.front[0].has("swift"), "SWIFT dragged onto the tap: %s" % str(h.loadout.front[0]))
 		await _shot("attacks_set")
 		await _wait(1.0)
 	for c in inv._slots:
@@ -343,6 +344,7 @@ func _attacks() -> void:
 func _stats() -> void:
 	if not inv.visible:
 		inv.toggle()
+		await _wait(0.3)
 	await tab("stats")
 	_line(inv._page == "stats", "STATS tapped")
 	await _wait(0.8)
