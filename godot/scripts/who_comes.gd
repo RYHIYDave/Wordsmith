@@ -9,13 +9,13 @@ extends RefCounted
 static var ON := true
 const WHO := {
 	"warrior": 0.97, "mage": 1.13, "warlock": 0.88, "ranger": 0.69, "tinkerer": 0.58, "brawler": 0.96,
-	# (the six new ones: not measured in these fights, reckoned from how long a boss takes them beside the Warrior, the Ranger and the Mage:
-	# docs/audit/2026-12-24/heroes6/seats/STRONG.md, THE BOSS)
+	# (the six new ones: reckoned from docs/audit/2026-12-24/heroes6/seats/STRONG.md, THE BOSS, and measured in the great join, one fight a boss: they hold,
+	# but at the Censor; the Necromancer, the Cleric and the Gladiator to be measured once more when their new bodies are in)
 	"necromancer": 0.75, "assassin": 0.92, "cannoneer": 0.73, "gladiator": 0.81, "cleric": 0.81, "spellslinger": 0.88,
 }
 
 ## (where the common row does not fit one fight, its own number for that hero)
-const HIS_OWN := {"unfinished": {"warrior": 0.93, "brawler": 1.2, "mage": 0.98, "warlock": 0.98, "ranger": 0.58, "tinkerer": 0.54}, "eye": {"warrior": 1.6, "mage": 1.33, "warlock": 0.53, "ranger": 0.95, "tinkerer": 0.45, "brawler": 0.8}, "princess": {"tinkerer": 0.36}}
+const HIS_OWN := {"censor": {"assassin": 0.5, "gladiator": 0.4}, "unfinished": {"warrior": 0.93, "brawler": 1.2, "mage": 0.98, "warlock": 0.98, "ranger": 0.58, "tinkerer": 0.54}, "eye": {"warrior": 1.6, "mage": 1.33, "warlock": 0.53, "ranger": 0.95, "tinkerer": 0.45, "brawler": 0.8}, "princess": {"tinkerer": 0.36}}
 
 
 ## HOW LONG THEY LAST: one number of life a fight (anew.gd FIGHTS' names), laid on with the row above, over the life its maker gave it; and where a fight made for
