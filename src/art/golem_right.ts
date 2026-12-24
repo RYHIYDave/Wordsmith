@@ -99,11 +99,13 @@ function hewn(): { P: Piece[]; dots: Dot[]; wedge: V3[] } {
   }
   // HIS HEAD: a slab for a brow; under it a dark hollow with the bridge of a nose and two cheeks before it; one flat stone for a jaw
   put(lump('chest', block({ ...WORLD, o: [24, 1, 53] }, [0, 0, 0], [9, 9.5, 9], 0.9), X.rock, 61, 6, 2, -0.1));
-  const brow = round([[24, 13, 66], [24, -12, 65], [40, 14.5, 64], [41, -13.5, 62.5], [49, 9, 61.6], [49, -9, 60.4], [23, 14, 58], [23, -13, 57], [42, 15.5, 58], [43, -14.5, 57], [51, 9, 57.4], [51, -9, 56.4]]);
+  const brow = round([[24, 13, 66], [24, -12, 65], [38, 15, 64], [39, -14, 62.5], [46, 11, 62.4], [46, -11, 61], [23, 14, 59], [23, -13, 58], [41, 16, 58.6], [42, -15, 57.6], [47, 11, 59.4], [47, -10.6, 58.4], [48, 0.6, 56.2], [40, 0.5, 55.6]]);
   put(...rock('head', brow, { seed: 63, split: 60, jut: 0.35, chip: 0.9, rough: 0.8 }).map((q) => ({ ...q, k: 0.05 })));
-  put({ faces: solid(round([[24, 11, 59], [24, -10, 59], [39, 12, 59], [39, -11, 59], [24, 12, 41], [24, -11, 41], [39, 11.6, 41], [39, -10.6, 41]])), m: X.rock, bone: 'head', rock: 901, lay: -1, k: -0.34, seed: 64 });
-  put(lump('head', [[40, 2.6, 58], [40, -2, 58], [48, 2.2, 57], [48, -1.6, 57], [40, 4, 44], [40, -3.4, 44], [49.5, 3.4, 45], [49.5, -2.8, 45], [44, 4, 42.4], [44, -3.4, 42.4]], X.bed, 65, 3, 1, 0.02));
-  put(lump('head', [[25, 15, 58], [30, 15, 58], [25, 10, 58], [30, 10, 58], [25, 14.6, 41], [43, 14.4, 41.6], [27, 8, 41], [48, 6.4, 41.6], [48, 6.8, 45.4], [45, 14, 45.6], [34, 15, 48]], X.rock, 66, 3, 1.4, -0.04), lump('head', [[25, -14, 57], [30, -14, 57], [25, -9, 57], [30, -9, 57], [25, -13.6, 41], [43, -13.6, 41.6], [27, -7, 41], [48, -5.8, 41.6], [48, -6.2, 45], [45, -13, 45.2], [34, -14, 47.4]], X.rock, 67, 3, 1.4, -0.03));
+  // (the hollow under it, all in the dark; the temples behind; the muzzle, one low stone, chipped at a corner; the bridge of the nose)
+  put({ faces: solid(round([[24, 11, 60], [24, -10, 60], [38, 11.6, 60], [38, -10.8, 60], [24, 11, 41], [24, -10, 41], [38, 11.6, 41], [38, -10.6, 41]])), m: X.rock, bone: 'head', rock: 901, lay: -1, k: -0.4, seed: 64 });
+  put(lump('head', [[23, 14.6, 60], [30, 14.8, 60], [23, 9, 60], [30, 9, 60], [23, 14, 41], [33, 14.6, 41], [23, 8, 41], [33, 9, 41]], X.rock, 66, 3, 1.2, 0), lump('head', [[23, -13.6, 59], [30, -13.8, 59], [23, -8, 59], [30, -8, 59], [23, -13, 41], [33, -13.6, 41], [23, -7, 41], [33, -8, 41]], X.rock, 67, 3, 1.2, 0.02));
+  put(lump('head', [[29, 14.4, 46], [29, -13.2, 45.4], [40, 13.6, 45], [40, -12.4, 44.6], [47.6, 7.4, 43.6], [48, -6, 43.2], [29, 14.4, 40.8], [29, -13.2, 40.6], [42, 14, 40.8], [42, -12.6, 40.6], [50, 7.6, 40.8], [50, -6, 40.6]], X.rock, 65, 5, 1.8, 0.05));
+  put(lump('head', [[38, 3, 58], [38, -2.2, 58], [47, 2.2, 57], [47, -1.4, 57], [38, 4.4, 45], [38, -3.6, 45], [50.4, 3.6, 46], [50.4, -2.8, 46], [51, 2.6, 43], [51, -2, 43]], X.bed, 69, 3, 1, 0.04));
   put(...rock('jaw', round([[25, 13, 39.4], [25, -11, 39.4], [44, 14.6, 39.8], [45, -10.6, 39.4], [54, 9, 40], [54, -5, 40], [26, 11, 31.4], [26, -9, 31.4], [43, 12, 30.6], [44, -8.6, 30.6], [51.6, 7.6, 32.6], [51.6, -4, 32.6]]), { seed: 68, split: 60, jut: 0.3, chip: 1, rough: 0.8, m: X.bed }));
   // THE TURF: a skin over the hump, the left shoulder, the front of the right one, and his brow; its hem is torn (Skin), its edge hangs
   const hem = (at: number, big: number, seed: number) => (p: V3): number => { const a = Math.atan2(p[1] - 2, p[0] + 2), t = hash(Math.floor(a * 17 + p[0] * 0.13), seed), low = at + (noise(p, 11, seed) - 0.5) * big - 7 * t * t; return p[2] - low; };
@@ -144,7 +146,7 @@ function hewn(): { P: Piece[]; dots: Dot[]; wedge: V3[] } {
   holes.forEach((x, i) => { const z = (CUT.h - 1.4) * Math.hypot(0.3, 0.26, 1) - 0.3 * x + 0.26 * 21, g = meets(stone, [x, -60, z], [0, 1, 0]); if (!g) return; wedge.push(g); if (i % 2) return; const F = turned({ ...WORLD, o: add(g, [0, 2.1, 0]) }, [0, 0, 0], (hash(i, 3) - 0.5) * 26, 10, 0); put(lump('chest', block(F, [0, 0, 3], [1.5, 1.2, 3.6], 1.2), X.iron, 110 + i, 1, 0.4, -0.08), lump('chest', block(F, [0, 0, 7], [2.3, 1.9, 1], 0.9), X.iron, 115 + i, 2, 0.5, 0)); });
   // HIS EYES: amber, deep in the hollow; the RUNE in the crack under his throat
   const dots: Dot[] = [];
-  for (const y of [8, -7]) dots.push({ p: [39.6, y, 49.4], bone: 'head', m: X.eye, tone: 3, w: 4, h: 3, through: 4 });
+  for (const y of [7.6, -6.6]) dots.push({ p: [38.6, y, 48.7], bone: 'head', m: X.eye, tone: 3, w: 4, h: 3, through: 4 });
   return { P, dots, wedge };
 }
 const MADE = hewn();
