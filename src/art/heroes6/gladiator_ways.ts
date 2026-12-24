@@ -90,9 +90,9 @@ const O_GO = one(30, [
 // TWO SWORDS
 /** Low on the balls of his feet, his weight on the one and then on the other; both blades wide and low. */
 export const REST_TWO: GBones = {
-  ...REST, shield: 0, lAz: 36, lEl: -16, lGone: 0,
+  ...REST, shield: 0, lAz: 48, lEl: -12, lGone: 0,
   px: 1.5, py: 2.2, pz: -6, yaw: -12, pitch: 8, roll: 0, twist: 8, bend: 6, side: -3, faceTurn: 2, faceUp: 4,
-  rhIn: 0, rhx: 7, rhy: -11, rhz: -11.5, re: -16, wAz: -46, wEl: -4, wRoll: 0,
+  rhIn: 0, rhx: 7, rhy: -11, rhz: -11.5, re: -16, wAz: -84, wEl: -6, wRoll: 0,
   lhIn: 0, lhx: 8, lhy: 10, lhz: -12.5, le: -16,
   lfx: 8.5, lfy: 5, lft: 16, rfx: -7.5, rfy: -5, rft: -40, rfp: 26, rfz: 2.8, lk: 18, rk: -34,
 };
@@ -157,8 +157,8 @@ const T_UP = two(7, [
 ]);
 const T_CUT = two(9, [
   k(0, { px: 0, pz: -2, pitch: 4, bend: -14, yaw: 0, twist: 0, faceUp: -20, rhIn: 1, rhx: 2, rhy: -8, rhz: 19, re: 0, wAz: -120, wEl: 62, lhIn: 1, lhx: 2, lhy: 8, lhz: 19, le: 0, lAz: 120, lEl: 62, lfx: 2, lfy: -1, lfz: 0, lft: 0, rfx: -9, rfy: -3, rfz: 13, rfp: 60, rft: -20, lk: 14 }),
-  k(5, { px: 1, pz: -9, pitch: 24, bend: 26, yaw: 0, twist: 0, faceUp: -30, rhIn: 1, rhx: 10, rhy: -15, rhz: -7, re: 0, wAz: -62, wEl: -34, lhIn: 1, lhx: 10, lhy: 15, lhz: -7, le: 0, lAz: 62, lEl: -34, lfx: 3, lfy: -1, lfz: 0, lft: 0, rfx: -12, rfy: -3, rfz: 12, rfp: 70, rft: -20, lk: 14 }, true),
-  k(8, { px: 1, pz: -10, pitch: 26, bend: 28, yaw: 0, twist: 0, faceUp: -30, rhIn: 1, rhx: 0, rhy: -14, rhz: -12, re: 0, wAz: -120, wEl: -30, lhIn: 1, lhx: 0, lhy: 14, lhz: -12, le: 0, lAz: 120, lEl: -30, lfx: 3, lfy: -1, lfz: 0, lft: 0, rfx: -12, rfy: -3, rfz: 12, rfp: 70, rft: -20, lk: 14 }),
+  k(5, { px: 1, pz: -4, pitch: 8, bend: 6, yaw: 0, twist: 0, faceUp: -16, rhIn: 1, rhx: 6, rhy: -17, rhz: -6, re: 0, wAz: -78, wEl: -32, lhIn: 1, lhx: 6, lhy: 17, lhz: -6, le: 0, lAz: 78, lEl: -32, lfx: 3, lfy: -1, lfz: 0, lft: 0, rfx: -12, rfy: -3, rfz: 12, rfp: 70, rft: -20, lk: 14 }, true),
+  k(8, { px: 1, pz: -7, pitch: 14, bend: 14, yaw: 0, twist: 0, faceUp: -30, rhIn: 1, rhx: 0, rhy: -14, rhz: -12, re: 0, wAz: -120, wEl: -30, lhIn: 1, lhx: 0, lhy: 14, lhz: -12, le: 0, lAz: 120, lEl: -30, lfx: 3, lfy: -1, lfz: 0, lft: 0, rfx: -12, rfy: -3, rfz: 12, rfp: 70, rft: -20, lk: 14 }),
 ]);
 const T_LEAP = two(9, [
   k(0, { px: 0, pz: -6, pitch: 20, bend: 10, rhx: -2, rhy: -14, rhz: 0, wAz: -130, wEl: 0, lhx: -2, lhy: 14, lhz: 0, lAz: 130, lEl: 0 }),

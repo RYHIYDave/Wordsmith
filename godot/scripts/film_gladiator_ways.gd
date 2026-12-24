@@ -7,11 +7,9 @@ var _own: Array = []
 
 func _still() -> void:
 	super()
-	h.lean = _lean
+	h.lean = Vector2.ZERO
 	h.modulate.a = 0.0
 	h.unhurt = true
-
-var _lean := Vector2.ZERO
 
 
 func run(main, hero, d: String) -> void:
@@ -37,11 +35,13 @@ func run(main, hero, d: String) -> void:
 	await M._wait(1.5)
 	var spot: Vector2 = h.world
 	for s in JSON.parse_string(FileAccess.get_file_as_string(dir + "/scenes.json")):
-		_lean = Vector2(s["lean"][0], s["lean"][1])
+		# (the game's own light goes with its hero: he stands, unseen, in the middle of the picture)
+		h.world = spot + Iso.to_world(Vector2(s["lean"][0], s["lean"][1]))
+		h._place()
 		for f in s["foes"]:
-			_foe(spot, f)
+			_way_foe(spot, f)
 		for i in s["items"]:
-			_item(spot, i)
+			_way_item(spot, i)
 		await M._wait(0.45)
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_png("%s/out_%s" % [dir, s["out"]])
@@ -53,7 +53,7 @@ func run(main, hero, d: String) -> void:
 	print("GLADWAYS DONE")
 
 
-func _item(spot: Vector2, i: Dictionary) -> void:
+func _way_item(spot: Vector2, i: Dictionary) -> void:
 	var s := Sprite2D.new()
 	s.texture = ImageTexture.create_from_image(Image.load_from_file(dir + "/" + str(i["png"])))
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -69,7 +69,7 @@ func _item(spot: Vector2, i: Dictionary) -> void:
 	_own.append(s)
 
 
-func _foe(spot: Vector2, f: Dictionary) -> void:
+func _way_foe(spot: Vector2, f: Dictionary) -> void:
 	var at := spot + Vector2(f["at"][0], f["at"][1])
 	var m = M._monsters.call_up(str(f["kind"]), at, 900 + _own.size(), (spot - at).normalized())
 	if m == null:
@@ -86,6 +86,8 @@ func _foe(spot: Vector2, f: Dictionary) -> void:
 	m.position = Iso.to_screen(at.x, at.y).round()
 	m._over.visible = false
 	var up := float(f.get("up", 0))
+	# (whoever is thrown: his lamp's glow would stay behind in the air)
+	m._lights.visible = not f.has("turn")
 	var turn := deg_to_rad(float(f.get("turn", 0)))
 	# (he turns about his middle, and his shadow stays under him)
 	var mid := Vector2(0, -30)
