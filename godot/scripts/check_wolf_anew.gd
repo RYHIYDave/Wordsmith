@@ -3,6 +3,8 @@
 ##   `--what=look`   it and the hero side by side, from all sides (with `--wolfanew=0` for today's); `--burn=1`: burning, poisoned, chilled
 ##   `--what=hall`   the glade with nobody in it, for its drawn fight (tools/mist_wolf_fight_hall.py)
 ##   `--what=numbers` whole fights reckoned, nothing drawn (`--cls=a,b --hands=mid,never,far --n=12 --seed=`): WOLFNUM lines, one a fight, and one a hero
+##   `--what=film`   one whole run for a film: he walks in, its arrival, the fight with a middling hand, its end (`--frames= --sounds=<file> --cls=
+##     --seed= --end=9`; `--music=1`: the same run again, only its music heard)
 ##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`. Prints WOLFFIGHT lines. For a film:
 ##     `--frames=<dir>` keeps every picture as the phone shows it from the frame WOLFFIGHT WALKS IN says, the sound from --write-movie
 extends RefCounted
@@ -63,6 +65,8 @@ func run(main, hero, d: String) -> void:
 			await _moves()
 		"numbers":
 			await _numbers()
+		"film":
+			await _film()
 		"still":
 			await _held_still()
 		_:
@@ -164,6 +168,14 @@ func _moves() -> void:
 	h._place()
 	boss.world = M._free_near(h.world + (Vector2(-3.4, 1.2) if M._arg("way") != "left" else Vector2(1.2, -3.4)))
 	var what: String = M._arg("pose")
+	if M._arg("demon") == "1":
+		W.to("prowl", 999.0)
+		h.kit.pact = 1e6
+		h.auto_change = true
+		await M._wait(2.4)
+		print("WOLFMOVES he is now: %s" % h.kit.form)
+		h.world = M._free_near(G.home + off)
+		boss.world = M._free_near(h.world + Vector2(-3.4, 1.2))
 	W.to("prowl", 0.4)
 	W.plan = {"ring": ["ring"], "found": ["ring"], "howl": ["howl"], "leg": ["leg", "leg"], "deep": ["snap", "snap"], "end": ["snap"]}[what]
 	if what == "deep" or M._arg("deep") == "1":
@@ -228,9 +240,10 @@ func _cost() -> void:
 	await M._wait(1.0)
 	var G = boss.h2.ground
 	var Low = G.get_script()
-	for what in ["none", "whole", "cut", "weak", "none again"]:
+	for what in ["none", "whole", "cut", "deep", "ring", "weak", "weak ring", "none again"]:
 		var none: bool = what.begins_with("none")
-		Low.low = what == "weak"
+		Low.low = what.begins_with("weak")
+		G.deep = 2.4 if what == "deep" else 1.0
 		var n := 24
 		var took := 0
 		var script := 0
@@ -241,6 +254,10 @@ func _cost() -> void:
 				for k in 20:
 					var p: Vector2 = G.home + Vector2.from_angle(k * 2.4) * (1.0 + k * 0.2)
 					G.lane(p, p + Vector2.from_angle(k * 1.1) * 2.0, 0.6)
+			G.fresh()
+			if what.ends_with("ring"):
+				boss.h2.mid = h.world
+				boss.h2._wall(1.0)
 			G._sheet.visible = not none
 			for q in G._skirts:
 				G._skirts[q][0].visible = not none
@@ -343,7 +360,7 @@ func _one(secs: float, says: bool) -> Dictionary:
 		_near = minf(_near, float(h.kit._def(0).get("range", _near)) - 0.3)
 	_near = maxf(_near, 1.2)
 	var far: bool = _near > 3.0
-	_near += boss.r - (0.7 if cls == "brawler" else 0.0)
+	_near = 1.7 if cls == "brawler" else _near + boss.r
 	var has: float = h.life + h.barrier
 	_most = 0.0
 	_flasks = 0
@@ -369,15 +386,26 @@ func _one(secs: float, says: bool) -> Dictionary:
 		_long[W.ph] = float(_long.get(W.ph, 0.0)) + M.get_process_delta_time()
 		if W.ph != was:
 			was = W.ph
-			_mind = "wait" if randf() < 0.72 else "aside"
+			# (he waits for its nose, or steps aside; as often as one time in four he sees it too late for either)
+			if was in ["under", "ring", "away"]:
+				var luck := randf()
+				_mind = "late" if luck < 0.24 else "aside" if luck < 0.46 else "wait"
+				# (for a film: it is to have him by the leg once)
+				if _to_mid and W.now == "leg" and W.tally["leg"][1] == 0:
+					_mind = "late"
 			_mind2 = randf()
 			_wrong = randi() % 6
 			if says:
 				print("WOLFPLAY   %.1f s: %s (%s); fog under it %.2f; its life %d, the hero's %d" % [t, was, W.now, W.fog_at(boss.world), boss.life, h.life])
+		if M._arg("trace") == "1" and Engine.get_process_frames() % 3 == 0:
+			print("WOLFTRACE %.1f %s off %.2f life %d; he %s; kit %s" % [t, W.ph, h.world.distance_to(boss.world), boss.life, h.world.snapped(Vector2(0.1, 0.1)), [h.kit.mv.get("id"), h.kit.queue.size(), h.kit.globes, h.kit._waiting] if h.cls == "brawler" else []])
 		if _hand == "never":
 			_think_never(t, far)
 		else:
 			_think(t, far)
+		# (she whistles for her Golem, and now and then for its big shot: without a stop, it would cut off every throw of hers)
+		if h.cls == "tinkerer":
+			h.auto_whirl = fmod(t, 5.0) < 0.1 and W.ph != "haul"
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	h.auto_whirl = false
@@ -432,7 +460,7 @@ func _numbers() -> void:
 			for i in n:
 				seed(1000 + i * 77 + int(M._arg("seed")))
 				await _begin(cls)
-				var q := await _one(150.0, false)
+				var q := await _one(float(M._arg("most")) if M._arg("most") != "" else 150.0, false)
 				if q["fell"]:
 					fell += 1
 				elif not q["won"]:
@@ -454,6 +482,7 @@ func _numbers() -> void:
 
 
 var _mind2 := 0.0
+var _to_mid := false
 var _wrong := 0
 
 
@@ -518,23 +547,27 @@ func _think(t: float, far: bool) -> void:
 				if d.length() > _near and _hand != "far":
 					_go(d)
 				h.auto_attack = d.length() < _near + 0.4 or _hand == "far"
-				h.auto_whirl = h.auto_attack and h.cls in ["warrior", "tinkerer"]
+				h.auto_whirl = h.auto_attack and h.cls == "warrior"
 		"under":
 			if d.length() > 0.1:
 				h._turn(d.normalized())
+			# (for a film he draws back to the middle of the glade while it is gone, where all of it is to be seen)
+			if _to_mid and W.hump_t <= 0.0 and h.world.distance_to(W.ground.home) > 1.6:
+				_go(W.ground.home - h.world)
+				return
 			if _hand == "far" and W.hump_t <= 0.0:
 				_keep_off(d)
 				return
 			# (he clears the ground about himself while he waits)
-			if W.hump_t <= 0.0 and W.pt < 0.45 and fmod(t, 3.0) < 1.5:
+			if W.hump_t <= 0.0 and W.pt < 0.45 and fmod(t, 3.0) < 1.5 and h.cls != "brawler":
 				h.auto_whirl = not far
 				h.auto_attack = far
 			if W.hump_t > 0.0:
 				if _mind == "aside":
 					_go(d.orthogonal())
-				elif W.hump_t < (0.13 if h.cls != "brawler" else 0.24):
+				elif _mind == "wait" and W.hump_t < (0.13 if h.cls != "brawler" else 0.24):
 					h.auto_attack = true
-				if _mind != "aside" and d.length() > _near:
+				if _mind == "wait" and d.length() > _near:
 					_go(d)
 		"ring":
 			# (he sees which of them blinks, or takes another for it first)
@@ -547,18 +580,19 @@ func _think(t: float, far: bool) -> void:
 				_go(e)
 			h.auto_attack = e.length() < _near + 0.6 or _hand == "far"
 		"leap":
-			if _mind == "aside" or _mind2 < 0.4:
+			if _mind == "aside" or _mind == "wait" and _mind2 < 0.5:
 				_go(d.orthogonal())
 			else:
 				h._turn(d.normalized())
 				h.auto_attack = true
 		"away":
-			pass
+			if _to_mid and h.world.distance_to(W.ground.home) > 1.6:
+				_go(W.ground.home - h.world)
 		"cry":
 			h._turn(d.normalized())
 			h.auto_attack = far
 		"haul":
-			h.auto_attack = W.pt > (0.35 if _mind2 < 0.6 else 1.1)
+			h.auto_attack = W.pt > (1.5 if _to_mid else 0.35 if _mind2 < 0.6 else 1.1)
 		"toss":
 			pass
 		"snap":
@@ -567,13 +601,13 @@ func _think(t: float, far: bool) -> void:
 				_go(d.orthogonal())
 			elif d.length() > _near:
 				_go(d)
-			h.auto_attack = true
+			h.auto_attack = _mind != "late" or W.pt > 0.4
 		"tumble", "sink":
 			h._turn(d.normalized())
 			if d.length() > _near and _hand != "far":
 				_go(d)
 			h.auto_attack = d.length() < _near + 0.6 or _hand == "far"
-			h.auto_whirl = h.auto_attack and W.ph == "tumble" and h.cls in ["warrior", "tinkerer"]
+			h.auto_whirl = h.auto_attack and W.ph == "tumble" and h.cls == "warrior"
 
 
 ## EVERY HERO'S BLOWS CUT THE FOG (`--what=cuts --cls=mage,ranger`): his tap and his hold, each at the wolf three tiles off, held still; how much of the clearing
@@ -625,6 +659,7 @@ func _cuts() -> void:
 			var most := 0
 			var held := 1.6 if what == "tap" else 2.6
 			if what == "demon":
+				h.kit.pact = 1e6
 				h.auto_change = true
 			while u < held + 1.4:
 				boss.h2.to("prowl", 999.0)
@@ -657,6 +692,9 @@ func _cuts() -> void:
 			var golem: bool = h.kit != null and h.kit.get("golems") != null and not h.kit.golems.is_empty()
 			if not ok_ or (after > was + 4 and not golem):
 				wrong += 1
+			if what == "demon" and h.kit.form != "demon":
+				wrong += 1
+				print("WOLFCUTS WRONG: he never was the Demon")
 			print("WOLFCUTS %s %s: %d bare before, %d at most, %d cuts open; %d after it closed: %s" % [cls, what, was, most, open, after, "right" if ok_ and (after <= was + 4 or golem) else "WRONG"])
 	RenderingServer.render_loop_enabled = true
 	print("WOLFCUTS done, %d wrong" % wrong)
@@ -888,7 +926,12 @@ func _fight() -> void:
 var _shot := 0
 
 func _frame() -> void:
+	# (the thumb is off: where it last pointed must not go on aiming his blows)
+	if h != null and is_instance_valid(h):
+		h.touch_aim.clear()
 	await M.get_tree().process_frame
+	if M._arg("sounds") != "":
+		_listen()
 	if M._arg("frames") != "":
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.95)
@@ -999,3 +1042,67 @@ func _talented() -> void:
 				h.talents_changed()
 				more = true
 				break
+
+
+# --- a film of the whole of it -----------------------------------------------------------------------------------------------------------------
+
+var _list_of: Array = []
+var _clock := 0.0
+const ITS := ["gust", "smoke_puff", "surge_wave", "atkBite", "slam"]
+
+
+## What is heard this frame: {t, name, file, pitch, db, who}.
+func _listen() -> void:
+	_clock += M.get_process_delta_time()
+	var S = M.sfx
+	var n: int = mini(S.heard.size(), S.VOICES)
+	for i in n:
+		var e: Array = S.heard[S.heard.size() - n + i]
+		var p = S._voices[posmod(S._next - n + i, S.VOICES)]
+		var name: String = e[0]
+		_list_of.append({"t": snappedf(_clock, 0.01), "name": name, "file": e[1], "pitch": snappedf(p.pitch_scale, 0.01), "db": snappedf(p.volume_db, 0.1), "who": "the wolf" if name.begins_with("wolf_") or name in ITS else "the hero and the game"})
+	S.heard.clear()
+
+
+func _film() -> void:
+	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
+	await _as(cls)
+	if M._arg("music") == "1":
+		# (drawn as the film is, or it were not the same run)
+		RenderingServer.render_loop_enabled = DisplayServer.get_name() != "headless"
+		for b in ["Effects", "Voices"]:
+			AudioServer.set_bus_mute(AudioServer.get_bus_index(b), true)
+	elif M._arg("frames") != "":
+		AudioServer.set_bus_mute(AudioServer.get_bus_index("Music"), true)
+	h.unhurt = true
+	_alone()
+	_taught()
+	M._speech = null
+	h.world = M._free_near(boss.world + Vector2(7.6, 2.4))
+	h._place()
+	h.face = (boss.world - h.world).normalized()
+	await M._wait(3.2)
+	M.sfx.heard.clear()
+	print("WOLFFILM FROM %d" % Engine.get_process_frames())
+	var w := 0.0
+	while w < 20.0 and (boss.waits or boss.cine != null or (w < 7.0 and boss.world.distance_to(h.world) > 5.0)):
+		h.unhurt = true
+		if h.scene_on:
+			h.auto_dir = Vector2.ZERO
+		elif boss.cine == null:
+			_go(boss.world - h.world)
+		await _frame()
+		w += M.get_process_delta_time()
+	h.auto_dir = Vector2.ZERO
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	h.unhurt = false
+	_hand = "mid"
+	_to_mid = true
+	boss.h2.plan = ["snap", "ring", "snap", "leg", "snap", "howl"]
+	print("WOLFFILM THE FIGHT FROM %.1f s" % w)
+	await _one(110.0, true)
+	if M._arg("sounds") != "":
+		var f := FileAccess.open(M._arg("sounds"), FileAccess.WRITE)
+		f.store_string("[\n" + ",\n".join(_list_of.map(func(q): return JSON.stringify(q))) + "\n]\n")
+		f.close()

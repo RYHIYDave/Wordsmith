@@ -226,6 +226,17 @@ class Ending extends Node:
 		if is_instance_valid(m) and m._sprite != null:
 			var thin := lerpf(0.94, 0.5, smoothstep(0.6, 3.0, t)) * (1.0 - smoothstep(3.7, GONE, t))
 			m._sprite.modulate.a = thin
+			# (paler and paler: it is only its fog now, and the wood behind it is dark)
+			var pale := smoothstep(0.5, 2.2, t)
+			m.modulate = Color(1.0 + 0.75 * pale, 1.0 + 0.8 * pale, 1.0 + 0.7 * pale)
+			# (the wind has carried it back from him a little: it stands in the open)
+			var off: Vector2 = m.world - hero.world
+			if t < 1.4 and off.length() < 3.6:
+				var way: Vector2 = off.normalized() if off.length() > 0.2 else Vector2(-1, -1).normalized()
+				var to: Vector2 = m.world + (way + (ground.home - m.world).limit_length(0.5)).normalized() * 1.9 * dt
+				if m.mgr.clear(to.x, to.y, 0.4, false):
+					m.world = to
+					m._place()
 			if was < GONE - 0.35 and t >= GONE - 0.35:
 				var e := Eye.new()
 				e.right = m.face.x > m.face.y

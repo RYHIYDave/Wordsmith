@@ -3655,7 +3655,7 @@ func _show_dragged() -> bool:
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2.ONE * float(g["scale"]) * Vector2(0.9, clampf(d.normalized().length() * lerpf(0.72, 1.0, absf(d.normalized().x)), 0.6, 1.0))
 	_sprite.rotation = deg_to_rad(turn)
-	_sprite.position = (-d * float(dragged["off"])).round() + Vector2(0, -10.0 - float(dragged.get("up", 0.0)) - _lift)
+	_sprite.position = (-d * float(dragged["off"])).round() + Vector2(0, -20.0 - float(dragged.get("up", 0.0)) - _lift)
 	_sprite.self_modulate = Color(2.0, 0.7, 0.7) if _flash > 0.0 else Color.WHITE
 	_aura.visible = false
 	for c in [_tails_back, _tails_front]:

@@ -7,7 +7,7 @@
 ##   THE RING OF EYES: the fog stands up round him like a wall and grows dark; six eyes open in it one after another. One of them blinks and breathes smoke:
 ##     that one is the wolf. Any blow of his that cuts the fog there, and it falls out of its own wall; else it springs from it.
 ##   THE HOWL: it goes to its rock, stands on it whole and cries; the fog comes down over the glade in one great wave, wolves running in it. It splits on
-##     what stands in the glade and on ground that is cut bare: there he is safe.
+##     what stands in the glade and on ground that is cut bare since it cried (its cry closes all older cuts): there he is safe.
 ##   BY THE LEG: a snap that keeps hold of him. It drags him backwards, faster and faster, to the dark under the trees, where other eyes are. Struck twice
 ##     on the muzzle, or come over bare ground, it lets go. Gets it there with him, it hurts.
 ##   FROM HALF ITS LIFE the fog stands CHEST-HIGH: only its ears, its back and one smoking eye go through it. It comes from farther. But ground that is cut is
@@ -34,7 +34,7 @@ const TUMBLE := {"kick": 0.45, "up": 1.25, "long": 2.15, "lies": 0.35, "bare": 1
 const BARE := 0.42
 
 ## Its life, times what its floor gives it.
-const LIFE := 2.2
+const LIFE := 0.74
 const BITE := 0.75
 ## THE RING: how far off the wall stands, in how long it is up; when the first eye opens, and each after it; when it springs, and how long its eye flares
 ## before that; how near his blow must cut to it. THE LEAP out of it (its picture's LEAP): off, down, gone; how near it strikes; so hard.
@@ -48,7 +48,17 @@ const LEG := {"bite": 0.3, "off": 2.3, "from": 1.3, "to": 4.6, "in": 1.7, "blows
 ## FROM HALF ITS LIFE: how deep the fog lies, times; how far its body is down in it, game px; how much farther off it comes up, tiles; its pace over a trench.
 const HIGH := {"deep": 2.4, "down": 19.0, "off": 0.75, "cross": 4.4}
 
+## Hurt enough it does not stay to be hurt: so much of its life lost and it lies down in its fog (as it walks; as it lies there, on fog and on bare ground).
+const ENOUGH := {"prowl": 0.025, "tumble": 0.05, "bare": 0.062}
+
 var ph := "prowl"
+var life_at := -1.0
+## (it has had enough: thin as its fog as it gets up, and a blow goes through it)
+var thin := false
+## (a blow of his has landed since its last step: a blow that stuns it keeps it from stepping, and is not forgotten)
+var hit_new := false
+var quarter := 4
+var quiet := 0.0
 var pt := 0.0
 ## (how long this one lasts; which way round him it walks; where it is going under the fog, and from where)
 var lasts := 2.0
@@ -74,7 +84,7 @@ var blows := 0
 var far_off := 6.0
 var dark: Array = []
 var trail_ = null
-var _hit_was := 99.0
+
 
 
 func gait() -> Dictionary:
@@ -90,10 +100,21 @@ func own_voice(_m) -> bool:
 
 
 func struck_voice(m) -> void:
-	WolfAnew.struck(m)
+	hit_new = true
+	# (it cries as each quarter of its life goes; struck otherwise, only its fog gives, and not at every blow: the fight's own clock)
+	var left := ceili(4.0 * m.life / m.max_life)
+	if left < quarter:
+		quarter = left
+		m.mgr.voice("wolf_hurt", 0.0, -5.0)
+		quiet = 1.0
+	elif quiet <= 0.0:
+		quiet = 1.4
+		m.mgr.voice("smoke_puff", 0.0, -14.0)
 
 
 func reachable(m) -> bool:
+	if thin:
+		return false
 	match ph:
 		"under":
 			return crossing
@@ -116,6 +137,15 @@ func unaimed(_m) -> bool:
 ## (sight.gd: on its rock and at the trees it stands where nobody walks: seen all the same, while he is in its glade)
 func seen_by(m) -> bool:
 	return ph != "ring" and ph != "away" and ground != null and is_instance_valid(ground) and m.mgr.hero.world.distance_to(ground.home) < 13.0
+
+
+## (monster.gd: no lower than this, whatever strikes it: it is gone into its fog before the rest of it lands)
+func life_floor(m) -> float:
+	if life_at < 0.0 or not (ph in ["prowl", "tumble", "sink"]):
+		return -INF
+	var k: float = ENOUGH["prowl" if ph != "tumble" else "bare" if fog_at(m.world) < BARE else "tumble"]
+	var least: float = life_at - m.max_life * (k + 0.005)
+	return least if least > m.max_life * 0.01 else -INF
 
 
 func aloft(_m) -> bool:
@@ -154,6 +184,8 @@ func over(m) -> float:
 func to(next: String, secs := 0.0) -> void:
 	ph = next
 	pt = 0.0
+	life_at = -1.0
+	thin = false
 	lasts = secs
 	done = false
 
@@ -249,6 +281,8 @@ func fog_at(p: Vector2) -> float:
 ## (mistwolf_anew.gd hold: while the hero is near) Its walk from the side it is seen from and those beside it, its snap from where it goes; its fall once low.
 func holds(m) -> void:
 	_fog(m)
+	# (no ring of dots under it: it goes under the fog, and stands on a rock: shadows.gd)
+	m.set_meta("own_ring", true)
 	for turn_ in ([0.0, 0.785, -0.785] if ph == "prowl" or ph == "rise" else [0.0]):
 		var f: Vector2 = m.face.rotated(turn_)
 		m.art.want("walk" if high() > 0.2 else "nose", m.art.side_of(f.x, f.y)[0])
@@ -290,9 +324,12 @@ func step(m, dt: float, hero) -> void:
 	_fog(m)
 	if ground != null:
 		ground.fresh()
+	quiet -= dt
 	var was := pt
 	pt += dt * (1.0 if ph == "tumble" else m.wind_chill())
 	var d: Vector2 = hero.world - m.world
+	if life_at < 0.0:
+		life_at = m.life
 	match ph:
 		"prowl":
 			_prowl(m, dt, hero, d)
@@ -327,6 +364,9 @@ func step(m, dt: float, hero) -> void:
 		crossing = false
 	if ground != null:
 		_wave(m, dt, hero)
+		# (he wades in it to the chest, no deeper: it is parted about him, and before him)
+		if high() > 0.0:
+			ground.part(hero.world + Vector2(0.55, 0.55), 1.7, 0.42 * high())
 		# (from half its life the fog comes up)
 		if m.life < m.max_life * 0.5 and ground.deep < float(HIGH["deep"]):
 			if ground.deep <= 1.0:
@@ -336,7 +376,7 @@ func step(m, dt: float, hero) -> void:
 			ground.deep = minf(float(HIGH["deep"]), ground.deep + dt * 0.5)
 		ground.dusk = move_toward(ground.dusk, 1.0 if ph == "ring" else 0.0, dt * (1.4 if ph == "ring" else 2.2))
 		_smoke(m, dt)
-	_hit_was = m.struck_t
+	hit_new = false
 	m._set_list("idle")
 
 
@@ -384,15 +424,16 @@ func _prowl(m, dt: float, hero, d: Vector2) -> void:
 	# (it turns as a beast does, not at once)
 	var to_: float = m.face.angle_to(best)
 	m.face = m.face.rotated(clampf(to_, -3.2 * dt, 3.2 * dt)).normalized()
-	# (it gives way to one who comes at it, faster than it walks and slower than he runs)
-	var hurry := 1.7 if here < BARE else 1.15 if far < 2.0 else 1.0
+	# (one who comes close to it finds it standing its ground, its shoulder to him; off bare ground it runs)
+	var hurry := 1.7 if here < BARE else 0.4 if far < 2.3 else 1.0
 	var before: Vector2 = m.world
 	slide(m, m.face * float(PROWL["pace"]) * hurry * m.slow() * dt)
-	gt += (m.world.distance_to(before) / float(PROWL["pace"])) / float(PROWL["round"])
+	gt += maxf(m.world.distance_to(before) / float(PROWL["pace"]), 0.4 * dt) / float(PROWL["round"])
 	# (only where its fog lies whole can it lie down in it)
 	# (and not at the point of his blade; hunted long enough, wherever it is)
-	if hero.alive and ((pt >= lasts and here > 0.7 and far > 2.0) or pt > lasts + 3.0):
-		m.mgr.voice("smoke_puff", 0.2, -9.0)
+	var enough: bool = life_at - m.life > m.max_life * float(ENOUGH["prowl"]) and here > 0.4
+	if hero.alive and (enough or (pt >= lasts and here > 0.7 and far > 2.0) or pt > lasts + 3.0):
+		m.mgr.voice("smoke_puff", 0.0, -9.0)
 		to("sink")
 
 
@@ -486,13 +527,13 @@ func _under(m, dt: float, hero) -> void:
 			trail.clear()
 			_count("leg" if now == "leg" else "snap", 0)
 			m.mgr.used["mistwolf_snap"] = m.mgr.used.get("mistwolf_snap", 0) + 1
-			m.mgr.voice("gust", 0.05, -3.0)
+			m.mgr.voice("gust", 0.0, -3.0)
 		return
 	# (a trench, in the deep fog: it must cross it, and is seen, slower, all of it)
 	var bare: bool = high() > 0.5 and pt > 0.15 and fog_at(m.world) < BARE
 	if bare and not crossing:
 		_count("cross", 0)
-		m.mgr.voice("smoke_puff", 0.1, -6.0)
+		m.mgr.voice("smoke_puff", 0.0, -6.0)
 	crossing = bare
 	if crossing:
 		pt -= dt * (1.0 - float(HIGH["cross"]) / float(UNDER["pace"]))
@@ -562,7 +603,7 @@ func _up(m) -> void:
 
 ## (a blow of his has landed on it since the step before)
 func _struck_now(m) -> bool:
-	return m.struck_t < _hit_was and m.struck_t < 0.1
+	return hit_new
 
 
 func _snap(m, was: float, dt: float, hero) -> void:
@@ -574,7 +615,7 @@ func _snap(m, was: float, dt: float, hero) -> void:
 	ground.part(m.world + m.face * 0.9, 1.0, 0.8 * k)
 	ground.hump(m.world - m.face * 0.5, 1.0, 0.75, 26.0 * k, m.face)
 	if crossed(was, pt, SNAP["shut"]):
-		m.mgr.voice("atkBite", 0.1, -1.0)
+		m.mgr.voice("atkBite", 0.0, -1.0)
 		var d: Vector2 = hero.world - m.world
 		var f := d.dot(m.face)
 		var l: float = absf(d.dot(m.face.orthogonal()))
@@ -584,7 +625,7 @@ func _snap(m, was: float, dt: float, hero) -> void:
 			if now == "leg" and hero.alive and _grab(m, hero):
 				return
 	# (struck while its head is out: over it goes)
-	if m.struck_t < 0.05 and pt > float(SNAP["from"]) and pt < float(SNAP["to"]) + 0.06 and m.struck_t < pt:
+	if _struck_now(m) and pt > float(SNAP["from"]) and pt < float(SNAP["to"]) + 0.1:
 		_over(m, hero)
 		return
 	if pt >= float(SNAP["gone"]):
@@ -610,7 +651,6 @@ func _over(m, hero) -> void:
 	to("tumble", float(TUMBLE["up"]) + float(TUMBLE["lies"]))
 	_count("tumble", 0)
 	m.mgr.voice("wolf_hurt", 0.0, 0.0)
-	m.mgr.voice("slam", 0.0, -9.0)
 	m.mgr.used["mistwolf_tumble"] = m.mgr.used.get("mistwolf_tumble", 0) + 1
 	hero.kick(5.0)
 	if m.mgr.fx != null:
@@ -636,6 +676,16 @@ func _tumble(m, dt: float, _hero) -> void:
 		if fog_at(m.world) < BARE:
 			lasts += float(TUMBLE["bare"])
 			_count("bare", 0)
+	# (hurt enough, it is up at once)
+	if pt > 0.7 and life_at - m.life > m.max_life * float(ENOUGH["bare" if fog_at(m.world) < BARE else "tumble"]):
+		# (up, and into its fog; on bare ground it must run for it)
+		if fog_at(m.world) > BARE:
+			to("sink")
+			thin = true
+			return
+		thin = true
+		if pt < lasts:
+			lasts = pt
 	if pt >= lasts + float(TUMBLE["long"]) - float(TUMBLE["up"]):
 		# (where the ground is bare it cannot slip away: it must walk to its fog first)
 		if fog_at(m.world) > 0.7:
@@ -719,7 +769,8 @@ func _ring(m, was: float, dt: float, hero) -> void:
 			e.wolf = i == it_is
 			m.mgr.stands.add_child(e)
 			q["node"] = e
-			m.mgr.voice("smoke_puff", 0.0, -14.0)
+			if i == 0 or i == it_is:
+				m.mgr.voice("smoke_puff", 0.0, -14.0)
 		if q["node"] == null or q["out"]:
 			continue
 		if pt > when + 0.25 and ground.cut_now(q["at"], float(RING["near"])):
@@ -728,7 +779,6 @@ func _ring(m, was: float, dt: float, hero) -> void:
 				_found(m, hero)
 				return
 			q["node"].want = 0.0
-			m.mgr.voice("smoke_puff", 0.0, -8.0)
 	var node = eyes[it_is]["node"]
 	if node != null and is_instance_valid(node):
 		node.flare = clampf((pt - float(RING["spring"]) + float(RING["flare"])) / float(RING["flare"]), 0.0, 1.0)
@@ -826,8 +876,8 @@ func _away(m, dt: float, hero) -> void:
 	_wake(dt)
 	ground.hump(m.world, 1.25, 0.7, 22.0, m.face)
 	if pt > lasts * 0.4:
-		var up: float = Iso.to_screen(at_him.x, at_him.y).y - 185.0 - (hero.position.y - 24.0)
-		hero.look_want = Vector2(0, clampf(up + 292.0, -195.0, 0.0))
+		var up: float = Iso.to_screen(at_him.x, at_him.y).y - 240.0 - (hero.position.y - 24.0)
+		hero.look_want = Vector2(0, clampf(up + 292.0, -235.0, 0.0))
 	if pt >= lasts:
 		var d := Iso.to_screen(hero.world.x - m.world.x, hero.world.y - m.world.y)
 		m.face = Vector2(1, 0) if d.x >= 0.0 else Vector2(0, 1)
@@ -836,8 +886,8 @@ func _away(m, dt: float, hero) -> void:
 
 ## The eye goes up to it as it stands on its rock (hero.gd look_want).
 func _look_up(m, hero) -> void:
-	var up: float = Iso.to_screen(m.world.x, m.world.y).y - 185.0 - (hero.position.y - 24.0)
-	hero.look_want = Vector2(0, clampf(up + 292.0, -195.0, 0.0))
+	var up: float = Iso.to_screen(m.world.x, m.world.y).y - 240.0 - (hero.position.y - 24.0)
+	hero.look_want = Vector2(0, clampf(up + 292.0, -235.0, 0.0))
 
 
 func _cry(m, was: float, _dt: float, hero) -> void:
@@ -850,6 +900,8 @@ func _cry(m, was: float, _dt: float, hero) -> void:
 	if crossed(was, pt, 0.35):
 		m.mgr.voice("gust", 0.0, -9.0)
 	if crossed(was, pt, CRY["from"]):
+		# (it calls its fog: all that was cut open closes; only what is cut from now on is bare as the wave comes)
+		ground.heal()
 		# (no howl of a wolf is in the game yet: its growl, slowed till it sings)
 		m.mgr.voice("wolf_aggro", 0.0, 4.0)
 		if m.mgr.sfx.last_player != null:
@@ -890,12 +942,21 @@ func _wave_over() -> Dictionary:
 
 
 ## Is he sheltered, `p`: does something stand close before him, the way it comes?
-func _behind(p: Vector2, way: Vector2, wide := 0.95, far := 2.6) -> bool:
+func _behind(p: Vector2, way: Vector2, wide := 0.65, far := 1.7) -> bool:
 	for q in ground.stands_at:
 		var d := p - Vector2(q[0], q[1])
 		if d.dot(way) > -0.3 and d.dot(way) < far and absf(d.dot(way.orthogonal())) < wide:
 			return true
 	return false
+
+
+## Has he cut himself a lane toward it, or stands he only on the small ground he has cleared about his feet? (That the wave runs over.)
+func _lane_before(p: Vector2, way: Vector2) -> bool:
+	var n := 0
+	for off in [0.6, 1.3, 2.0]:
+		if ground.opened(p - way * off) > 0.55:
+			n += 1
+	return n >= 2
 
 
 func _wave(m, dt: float, hero) -> void:
@@ -940,7 +1001,7 @@ func _wave(m, dt: float, hero) -> void:
 		for c in wave["cols"]:
 			if absf(float(c[0]) - hl) < 0.5:
 				k = minf(k, float(c[1]))
-		var free: bool = k < 0.5 or _behind(hero.world, way) or minf(fog_at(hero.world - way * 0.7), fog_at(hero.world)) < BARE
+		var free: bool = _behind(hero.world, way) or _lane_before(hero.world, way)
 		if hero.alive and absf(hl) < float(CRY["wide"]) and not free:
 			_blow(m, hero, CRY["blow"], "howl")
 			hero.knock(way, CRY["shove"])
@@ -1042,7 +1103,9 @@ func _haul(m, dt: float, hero) -> void:
 	if trail.is_empty() or (trail[-1][0] as Vector2).distance_to(hero.world) > 0.25:
 		trail.append([hero.world, 0.0])
 	_wake(dt)
-	ground.part(hero.world - drag * 0.5, 0.95, 0.85)
+	# (pressed down under all his length, or he were hidden in it)
+	for off in [-0.6, 0.3, 1.1]:
+		ground.part(hero.world - drag * off + Vector2(0.25, 0.25), 1.05, 0.95)
 	ground.part(m.world, 1.1, 0.45)
 	if _struck_now(m):
 		blows += 1
@@ -1058,6 +1121,8 @@ func _haul(m, dt: float, hero) -> void:
 		return
 	if gone_by >= far_off:
 		# (into the dark with him)
+		# (its bite of the leg was a light one: this is the blow of the two, with no breath after that one: hero.gd BOSS_HIT_BREATH)
+		m.hard_until = -1.0
 		_blow(m, hero, LEG["blow"], "claw")
 		_count("dark", 1)
 		m.mgr.voice("atkBite", 0.0, 0.0)

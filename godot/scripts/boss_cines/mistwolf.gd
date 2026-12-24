@@ -114,6 +114,9 @@ void fragment() {
 					if not _free(w, 0.9):
 						continue
 					var sc := -Vector2(dx, dy).length() * 1.2
+					# (no further than he walks before it comes: else it stands up before him and hides him)
+					if Vector2(dx, dy).length() > 4.3:
+						sc -= 14.0
 					for i in range(1, 9):
 						if not _free(w + (q[1] as Vector2).normalized() * i):
 							break
