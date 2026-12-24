@@ -11,7 +11,7 @@ All of them are missing. Each file is `godot/assets/sound/<name>_1.mp3`, made at
 | `gqueen_freeze` | the squares of her line freeze one after another: a low creak of ice that runs away from the ear | 0.7 s | about 5 | `frost` |
 | `gqueen_flight` | she is over the squares in a blink: one deep rush that is gone at once, like a great door shutting on air | 0.4 s | about 5 | `foe_lunge` |
 | `gqueen_pawn` | a glass piece as heavy as a man comes down on a square: a dull knock, the slab cracks under it | 0.4 s | about 20, up to three close together, so quiet | `shock_ground` |
-| `gqueen_shatter` | a tall standing glass bursts: a low crack first, then the pieces falling on stone | 1.0 s | about 9 | `mirror_break` |
+| `gqueen_shatter` | a tall standing glass bursts: a low crack first, then the pieces falling on stone | 1.0 s | about 12 | `mirror_break` |
 | `gqueen_glass_in` | tall glasses rise out of the floor: a low hum that swells and stops short | 0.8 s | about 10 | `mirror_rise` |
 | `gqueen_beam` | daylight thrown like a spear from glass to glass: a deep roar that burns on, no whistle and no singing tone | 1.6 s | about 3 | `beam` |
 | `gqueen_swing` | a standing glass, struck, swings round on its foot and throws the light back: a groan of its frame, then a dull blow | 0.6 s | 0 to 3 | `mirror_swing` |
