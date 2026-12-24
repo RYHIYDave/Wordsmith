@@ -357,7 +357,7 @@ func _swim(dt: float) -> void:
 		mode = "home"
 		_blink_at = _t + 9.0
 		glow = Vector4(feast_light["at"].x, feast_light["at"].y, lerpf(glow.z, feast_light["reach"], minf(1.0, dt * 6.0)), lerpf(glow.w, float(feast_light["power"]) * 0.97, minf(1.0, dt * 8.0)))
-		eye = Vector4(lerpf(eye.x, feast_light["wide"], minf(1.0, dt * 5.0)), 1.0, 0.0, 0.0)
+		eye = Vector4(lerpf(eye.x, feast_light["wide"], minf(1.0, dt * 5.0)), feast_light.get("open", 1.0), feast_light.get("slit", 0.0), feast_light.get("look", 0.0))
 		var go := Vector2(glow.x, glow.y) - _feast_was
 		_feast_was = Vector2(glow.x, glow.y)
 		if go.length() > 1.0:

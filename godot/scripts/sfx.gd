@@ -197,6 +197,8 @@ const SAME_GAP := 0.04
 var _same_last := {}
 ## (for the checks: how many sounds were asked for, heard or not)
 var asked := 0
+## (a fight that wants its place and the hero's own noise further back: name: dB; act1/eye_feast_boss.gd. Empty: as ever)
+static var softer := {}
 
 
 func play(name: String, volume_db := 0.0) -> void:
@@ -211,7 +213,7 @@ func play(name: String, volume_db := 0.0) -> void:
 	_next = (_next + 1) % VOICES
 	last_player = p
 	p.stream = _pick(name, takes)
-	p.volume_db = volume_db
+	p.volume_db = volume_db + float(softer.get(name, 0.0))
 	last_pitch = 1.0 + randf_range(-PITCH_SPREAD, PITCH_SPREAD) if spread_on() else 1.0
 	p.pitch_scale = last_pitch
 	p.bus = &"Effects"

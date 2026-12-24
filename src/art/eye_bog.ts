@@ -49,6 +49,8 @@ export interface EyeSpot { p: V; side: V; up: V; look: V; r: number; ir: number;
 /** A heap of pieces, built up and then painted once. */
 export class Heap {
   tris: Tri[] = []; eyes: EyeSpot[] = []; n = 0;
+  /** (what is built after this one lies over all the rest: a limb's eyes, for the game that draws it in order) */
+  last?: number;
   private put(a: V, b: V, c: V, id: number, m: Stuff, dk: number, face: V | null, u: Tri['u'], e?: number): void {
     let n = norm(cross(sub(b, a), sub(c, a))); if (face && dot(n, face) < 0) n = mul(n, -1);
     this.tris.push({ a, b, c, n, id, m, dk, u, e });

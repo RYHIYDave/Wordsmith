@@ -31,12 +31,12 @@ const JAM := {"come": 0.25, "stay": 5.0, "cracks": 0.95, "long": 0.35}
 const SPIT := {"rise": 0.5, "chew": 0.85, "split": 0.45, "throw": 0.42, "fly": 0.64, "skid": 0.5, "r": 1.75, "end": 0.5}
 const EYE := {"rise": 0.5, "split": 0.45, "climb": 0.45, "sway": 0.85, "aim": 0.38, "strike": 0.13, "r": 1.35, "stuck": 1.7, "back": 0.4}
 const RAKE := {"rise": 0.5, "reach": 0.75, "sweep": 1.55, "lag": 0.42, "shut": 0.36, "rest": 1.1, "deep": 2.7, "drag": 4.2}
-const DRINK := {"split": 0.9, "sink": 2.3, "lie": 5.2, "back": 6.3, "cross": 1.6, "long": 8.6, "pull": 1.5}
+const DRINK := {"split": 0.9, "sink": 2.3, "lie": 5.2, "back": 6.3, "cross": 1.6, "gap": 0.9, "first": 5.85, "second": 6.25, "long": 9.3, "pull": 1.5}
 const CLOSE := {"shake": 1.35, "fall": 0.7, "rise": 0.55, "shut": 1.55, "black": 0.35}
 const DIVE := 0.42
 const SWIM := 15.0
 ## How hard each strikes, times his own blow; and what is left of it for one it has struck a moment ago (eye_feast_boss.gd).
-const HURTS := {"arm": 1.0, "sweep": 0.85, "bite": 2.1, "surge": 0.6, "wreck": 1.3, "eye": 1.35, "rake": 0.9, "jaws": 1.9, "wave": 1.5, "beam": 1.5}
+const HURTS := {"arm": 1.0, "sweep": 0.85, "bite": 2.1, "surge": 0.6, "wreck": 1.3, "eye": 1.35, "rake": 0.9, "jaws": 1.9, "wave": 1.5, "wavelow": 0.8, "clench": 0.7, "beam": 1.5}
 const LEAST_LIFE := {"front": -3.27, "side": 3.05, "sv": 5.4}
 ## What he does, one after another, in each act; at its end from `again` on. (A move that cannot be made now is passed over.)
 const DECK := {1: ["arm", "arm", "spit", "arm", "bite", "arm", "eye", "arm", "spit", "arm", "bite", "arm", "eye", "arm"],
@@ -188,7 +188,9 @@ func body_struck() -> Dictionary:
 	match mv["k"]:
 		"arm":
 			if t >= ARM["hit"] and t < float(mv["end"]) + 0.15:
-				return {"at": _on_line(mv["root"], _tip(), hero_was), "r": 1.15}
+				var on_ := _on_line(mv["root"], _tip(), hero_was)
+				var k_: float = on_.distance_to(mv["root"]) / float(ARM["long"])
+				return {"at": on_ + (_tip() - (mv["root"] as Vector2)).normalized().orthogonal() * -bend(mv, k_), "r": 1.15}
 		"eye":
 			if t >= float(mv["hit"]) and t < float(mv["hit"]) + float(EYE["stuck"]):
 				return {"at": mv["spot"], "r": 1.6}
@@ -214,6 +216,12 @@ func jam_eye() -> Vector2:
 ## Whether what is struck now is past his ward (his own mouth held open).
 func bare() -> bool:
 	return mode == "belly" or mv.get("k", "") == "jam" or (mv.get("k", "") == "rake" and mv.get("jam", false))
+
+
+## HOW HIS ARM LIES: never straight. Tiles to its left of the line from its root, `k` of the way along it: an S, and the tip curled in.
+static func bend(M: Dictionary, k: float) -> float:
+	var s: float = float(M.get("s", 1.0))
+	return s * (1.32 * sin(k * 7.4 + 0.2) * smoothstep(0.0, 0.24, k) + 1.5 * pow(maxf(0.0, k - 0.8) / 0.2, 2.0))
 
 
 static func _on_line(a: Vector2, b: Vector2, p: Vector2) -> Vector2:
@@ -369,6 +377,7 @@ func start(k: String, p: Vector2, ev: Array) -> void:
 			# (out of the water on the side his light is; across the hero, and on)
 			var R := _from_round(_round(light))
 			mv["root"] = _root(R)
+			mv["s"] = 1.0 if randf() < 0.5 else -1.0
 			mv["way"] = ((p - (mv["root"] as Vector2))).angle()
 			mv["end"] = float(ARM["hit"]) + float(ARM["lie"]) + (float(ARM["sweep"]) if ph > 1 and randf() < 0.55 else 0.0)
 			mv["sweeps"] = float(mv["end"]) > float(ARM["hit"]) + float(ARM["lie"]) + 0.1
@@ -444,7 +453,9 @@ func _arm(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 	if t < ARM["up"]:
 		# (it follows him while it rears, ahead of the way he runs; then its line holds)
 		var ahead := p + hero_v.limit_length(5.0) * 0.26
-		var want := (ahead - (mv["root"] as Vector2)).angle()
+		var way_ := ahead - (mv["root"] as Vector2)
+		# (so that its bend goes over him, not the line of it)
+		var want := way_.angle() - atan2(bend(mv, clampf(way_.length() / float(ARM["long"]), 0.0, 1.0)), maxf(1.0, way_.length()))
 		mv["way"] = lerp_angle(float(mv["way"]), want, minf(1.0, dt * 12.0))
 	if t >= ARM["hit"] and not mv.get("landed", false):
 		mv["landed"] = true
@@ -477,14 +488,15 @@ func _under(p: Vector2, wide := -1.0) -> bool:
 	var k := (p - a).dot(e) / e.length_squared()
 	if k < 0.0 or k > 1.0:
 		return false
-	return p.distance_to(a + e * k) < (float(ARM["wide"]) if wide < 0.0 else wide) * lerpf(1.15, 0.6, k) + HERO_R
+	var off := -(p - a).dot(e.normalized().orthogonal())
+	return absf(off - bend(mv, k)) < (float(ARM["wide"]) if wide < 0.0 else wide) * lerpf(1.15, 0.6, k) + HERO_R
 
 
 ## (an obelisk under it breaks)
 func _breaks(ev: Array) -> void:
 	for i in 3:
 		var foot: Vector2 = F.EYE3["pillars"][i]
-		if foot.distance_to(Geometry2D.get_closest_point_to_segment(foot, mv["root"], _tip())) < 1.3:
+		if _under(foot, 1.0):
 			ev.append({"t": "breaks", "i": i})
 
 
@@ -723,8 +735,9 @@ func turn_over(what: String, p: Vector2, ev: Array) -> void:
 		isle = {"u": clampf(p.x, 3.7, 13.3), "v": 6.0, "ru": 3.3, "rv": 2.7, "k": 0.0}
 
 
-func wave_v() -> float:
-	return lerpf(-7.0, 15.0, (float(mv["t"]) - float(DRINK["back"])) / float(DRINK["cross"]))
+## (it comes twice: the first lower, the second DRINK gap later, as high as a house)
+func wave_v(n := 0) -> float:
+	return lerpf(-7.0, 15.0, (float(mv["t"]) - float(DRINK["back"]) - n * float(DRINK["gap"])) / float(DRINK["cross"]))
 
 
 func _drink(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
@@ -734,22 +747,26 @@ func _drink(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		# (all of it runs to him, and pulls)
 		var k := smoothstep(float(DRINK["split"]), float(DRINK["sink"]), t) * (1.0 - smoothstep(float(DRINK["lie"]) - 0.6, float(DRINK["lie"]), t))
 		ev.append({"t": "pull", "du": (8.5 - p.x) * 0.05 * k * dt * DRINK["pull"], "dv": -float(DRINK["pull"]) * k * dt})
-	if t > float(DRINK["lie"]) and not mv.get("told", false):
-		mv["told"] = true
-		ev.append({"t": "waveComes"})
+	for q in [["first", "told", "waveComes"], ["second", "told2", "waveComes2"]]:
+		if t > float(DRINK[q[0]]) and not mv.get(q[1], false):
+			mv[q[1]] = true
+			ev.append({"t": q[2]})
 	if t > float(DRINK["back"]) and not mv.get("rolls", false):
 		mv["rolls"] = true
 		ev.append({"t": "waveRolls"})
-	if t > float(DRINK["back"]) and not mv.get("hit", false) and wave_v() > p.y - 0.2:
-		# (it is as deep as it looks: a leap begun too soon comes down in it)
+	for n in 2:
+		var hit := "hit%d" % n
+		if mv.get(hit, false) or t < float(DRINK["back"]) + n * float(DRINK["gap"]) or wave_v(n) <= p.y - 0.2:
+			continue
+		# (each is as deep as it looks: a leap begun too soon comes down in it; on a wreck one is over both)
 		var over := false
 		for w in wrecks:
 			over = over or _off_wreck(w, p) < 0.5
-		if over or wave_v() > p.y + 3.6:
-			mv["hit"] = true
+		if over or wave_v(n) > p.y + (2.4 if n == 0 else 3.6):
+			mv[hit] = true
 		elif not dodging:
-			mv["hit"] = true
-			_hurt(ev, "wave", Vector2(0.0, 3.0), 0.4)
+			mv[hit] = true
+			_hurt(ev, "wavelow" if n == 0 else "wave", Vector2(0.0, 1.6 if n == 0 else 3.0), 0.3 if n == 0 else 0.4)
 	if t >= DRINK["long"]:
 		ph = 2
 		ph_t = 0.0

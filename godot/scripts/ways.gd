@@ -88,7 +88,7 @@ const ONWARD_SQUARE := [11]
 ## The names of the floor's open exits: [{at, text, lift}] (exit_labels.ts exitLabels).
 func exit_labels() -> Array:
 	var out: Array = []
-	if not EXIT_LABELS["on"]:
+	if not EXIT_LABELS["on"] or load("res://scripts/hud.gd").filmed:
 		return out
 	match way_kind():
 		"stair":

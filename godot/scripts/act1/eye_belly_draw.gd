@@ -119,7 +119,7 @@ static func _material() -> ShaderMaterial:
 		_data = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RG8, f.get_buffer(int(man["data"][1])).decompress(w * h * 2, FileAccess.COMPRESSION_ZSTD)))
 		_land = ImageTexture.create_from_image(B._land)
 	var m := ShaderMaterial.new()
-	m.shader = load("res://scripts/act1/eye_belly_room.gdshader")
+	m.shader = load("res://scripts/act1/eye_belly_room.gdshader" if own.is_empty() else "res://scripts/act1/eye_feast_room.gdshader")
 	m.set_shader_parameter("ink", Anew._lists_tex)
 	m.set_shader_parameter("data", _data)
 	m.set_shader_parameter("land", _land)
@@ -149,6 +149,10 @@ static func _room(n: Node2D) -> void:
 		return
 	(n.material as ShaderMaterial).set_shader_parameter("row", float(p[2]["row"]))
 	var jump := Vector2(0, roundf(Giant.tip))
+	if not own.is_empty():
+		# (painted dot for dot)
+		n.draw_texture_rect(p[0], Rect2((middle(now["S"]) + jump) * 2.0 + Vector2(p[1][5], p[1][6]), Vector2(p[1][3], p[1][4])), false)
+		return
 	n.draw_texture_rect(p[0], Rect2((middle(now["S"]) + jump + Vector2(p[1][5], p[1][6])) * 2.0, Vector2(p[1][3], p[1][4]) * 2.0), false)
 
 
@@ -251,6 +255,8 @@ static func _tell(f) -> void:
 	m.set_shader_parameter("lamp", Vector4(b.light.x, b.light.y, float(B.EYE["r"]) * B.TILE * (1.0 - 0.25 * float(L["hot"])), L["lamp"]))
 	m.set_shader_parameter("lamp_eye", b.eye_at(b.light))
 	m.set_shader_parameter("slap", Vector4(b.slap_side, clampf(b.slap / float(B.SLAP["warn"]), 0.0, 1.0) * (1.0 - Giant.sm(1.35, 1.9, b.slap)) if b.slap >= 0.0 else 0.0, L["hit"], 0))
+	if not own.is_empty():
+		own["tell"].call(m, b)
 	node.queue_redraw()
 	now["dark"].queue_redraw()
 
@@ -268,6 +274,10 @@ static func draw(g, S: Vector2, f, hero_w: Vector2, clock: float) -> void:
 	L["hero"] = h
 	var b = f.belly
 	Giant._off = middle(S) + Vector2(0, roundf(Giant.tip))
+	if not own.is_empty():
+		Giant._off = Vector2.ZERO
+		Giant._xf(c, Transform2D.IDENTITY)
+		return
 	Giant.pic(c, "gullet", roundi(float(L["gape"]) * 4.0), Transform2D(0.0, on(Vector2(GULLET.x, GULLET.z), GULLET.y).round()))
 	# (found: the dark of the eye growing where it will come down, a rim running about it)
 	if b.eye in ["aim", "strike"]:
@@ -284,8 +294,9 @@ static func air(g, S: Vector2, f) -> void:
 	var c: CanvasItem = g.c
 	var b = f.belly
 	Giant._off = middle(S) + Vector2(0, roundf(Giant.tip))
-	_those(c, f, L["hero"], false)
-	_splashes(c, true)
+	if own.is_empty():
+		_those(c, f, L["hero"], false)
+		_splashes(c, true)
 	if b.eye in ["look", "aim"]:
 		_beam(c, b)
 	Giant._tab_tex.update(Giant._tab)

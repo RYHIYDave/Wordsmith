@@ -202,6 +202,7 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 				for i in P.pillars.size():
 					_out(P, i, m)
 	_handle(m, S, ev)
+	_goes(m, f, dt)
 	_inside(m, S, f, hero)
 	m.world = _where(S, f)
 	var bs: Dictionary = f.body_struck()
@@ -266,7 +267,7 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 				var by := str(e["by"])
 				m.mgr.used["eye_hurt_" + by] = m.mgr.used.get("eye_hurt_" + by, 0) + 1
 				var was_off: bool = hero.harder_off
-				hero.harder_off = hero.harder_off or by in ["bath", "man", "surge"]
+				hero.harder_off = hero.harder_off or by in ["bath", "man", "surge", "wavelow"]
 				m.fear_move = by
 				a1["lastBy"] = by
 				blow(m, hero, float(e["mult"]) * (_bite(f.time) if by != "bath" else 1.0))
@@ -277,6 +278,9 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 					a1["shove"] = {"d": F.stone_to_world(S, float(e["du"]), float(e["dv"])) - o, "t": maxf(0.05, float(e["secs"]))}
 				if by == "bite":
 					hero.kick(16.0)
+			"shoved":
+				var o2 := F.stone_to_world(S, 0.0, 0.0)
+				a1["shove"] = {"d": F.stone_to_world(S, float(e["du"]), 0.0) - o2, "t": 0.45}
 			"pull":
 				if hero.alive:
 					hero._slide(F.stone_to_world(S, e["du"], e["dv"]) - F.stone_to_world(S, 0.0, 0.0))
@@ -301,29 +305,66 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 		Show.told(m, S, f, e)
 		_heard(m, e)
 		var by2 := {"armHit": 11.0, "bites": 18.0, "falls": 12.0, "wreck": 9.0, "jams": 15.0, "cracks": 5.0, "eyeStrikes": 11.0, "sinks": 14.0, "biteWarn": 4.0, "drinks": 5.0, "waveRolls": 12.0,
-			"gulp": 14.0, "eyeHit": 9.0, "slapHit": 12.0, "rakes": 6.0, "breaksUp": 7.0, "swallow": 6.0}
+			"gulp": 14.0, "eyeHit": 9.0, "clenches": 9.0, "rakes": 6.0, "breaksUp": 7.0, "swallow": 6.0}
 		if by2.has(t):
 			hero.kick(by2[t])
 
 
-## HIS SOUNDS: one to an act, deep and wet; none where he only stirs. [the sound, how loud, of its takes the only one deep enough (0: any), how high]
-const SAYS := {"armUp2": ["rise", 0.75, 0], "armHit": ["tentacle_slam", 1.0, 0], "armSweeps": ["slide", 0.8, 0], "biteWarn": ["boil", 0.95, 0], "bites": ["snap", 1.0, 1], "falls": ["water_slam", 1.0, 0],
-	"jams": ["growl", 1.0, 2], "chews": ["tentacle_scrape", 0.6, 0], "spits": ["retch", 0.9, 0], "wreck": ["lunge", 0.9, 1], "eyeStrikes": ["tentacle_slam", 0.95, 0], "rakes": ["slide", 1.0, 0],
-	"drinks": ["pour", 1.0, 0], "waveComes": ["wave", 1.0, 0], "waveRolls": ["wave_crash", 1.0, 0], "breaksUp": ["boil", 1.0, 0], "sinks": ["burst", 1.0, 0], "swallow": ["entrance", 0.9, 0], "gulp": ["snap", 1.0, 1],
-	"eyeDown": ["death_sink", 0.8, 0], "eyeHit": ["tentacle_slam", 1.0, 0], "swells": ["boil", 0.7, 0], "slapHit": ["lunge", 1.0, 1]}
+## HIS SOUNDS (docs/audit/2026-12-24/sounds/eye/HOW.md on the branch they came from): what is told -> [the sound, dB, seconds after it is told]. They carry
+## their own level. Loops, and what must begin before it is told: `_goes`.
+const SAYS := {"armUp2": [["eyf_armup", 0.0, 0.0]], "armHit": [["eyf_armfall", 0.0, 0.0]], "armSweeps": [["eyf_drag", 0.0, 0.0]], "biteWarn": [["eyf_knock", 0.0, 0.0]], "teeth": [["eyf_bite", 0.0, 0.0]],
+	"falls": [["eyf_fallback", 0.0, 0.0]], "jams": [["eyf_bite", -4.2, 0.0], ["eyf_jam", 0.0, 0.12]], "cracks": [["eyf_snap", 0.0, 0.23]], "chews": [["eyf_chew", 0.0, 0.0]], "spits": [["eyf_spit", 0.0, 0.0]],
+	"wreck": [["eyf_wreck", 0.0, 0.0]], "eyeStrikes": [["eyf_strike", 0.0, 0.0]], "rakes": [["eyf_rake", 0.0, 0.0]], "drinks": [["eyf_drink", 0.0, 0.0]], "waveComes": [["eyf_wavelow", 0.0, 0.0]],
+	"waveComes2": [["eyf_wave", 0.0, 0.0]], "breaksUp": [["eyf_knock", 0.0, 0.0]], "sinks": [["eyf_breakup", 0.0, 0.0]], "swallow": [["eyf_loom", 0.0, 0.0], ["eyf_shut", 0.0, 1.12]],
+	"beats": [["eyf_stomach", 0.0, 0.0]], "clenches": [["eyf_clench", 0.0, 0.0]], "eyeWarn": [["eyf_aim", 0.0, 0.42]], "eyeHit": [["eyf_strike", 0.0, 0.0]]}
+## The hero's own noise and the hall's air stand back while he fights.
+const SOFTER := {"step_stone": -4.0, "dodge": -3.0, "lunge": -3.0, "swing": -3.0, "slam": -6.0, "hit": -2.0, "crit": -3.0, "bleed_open": -1.0, "monster_die": -5.0, "amb_f10": -5.0, "amb_f10_bog": -5.0}
+static var _late: Array = []
+
+
+static func says(sfx, name: String, db := 0.0, after := 0.0) -> void:
+	if sfx == null:
+		return
+	if after > 0.0:
+		_late.append([after, name, db])
+	else:
+		sfx.play(name, db)
+
+
+## (each frame of his fight: what is due; the light as it sets off; the beam groaning; his eye drawn back before it strikes)
+func _goes(m, f, dt: float) -> void:
+	var sfx = m.mgr.sfx
+	for q in _late:
+		q[0] -= dt
+		if q[0] <= 0.0:
+			sfx.play(q[1], q[2])
+	_late = _late.filter(func(q): return q[0] > 0.0)
+	load("res://scripts/sfx.gd").softer = SOFTER if f.mode != "won" else {}
+	var k: String = f.mv.get("k", "") if f.mode == "fight" else "-"
+	var t: float = f.mv.get("t", 0.0)
+	a1["glide"] = float(a1.get("glide", 0.0)) - dt
+	if k == "" and str(a1.get("wasK", "-")) != "" and float(a1["glide"]) <= 0.0:
+		a1["glide"] = 4.0
+		sfx.play("eyf_glide", 0.0)
+	a1["wasK"] = k
+	var jams: bool = k == "jam" and not f.mv.get("cracks", false) or k == "rake" and f.mv.get("jam", false) and not f.mv.get("cracks", false) and t > float(f.mv["shuts"])
+	a1["groan"] = float(a1.get("groan", 0.9)) - dt if jams else 0.9
+	if jams and float(a1["groan"]) <= 0.0:
+		a1["groan"] = 2.0
+		sfx.play("eyf_jamloop", 0.0)
+	if k == "eye" and t >= float(f.mv["hit"]) - 0.44 and not f.mv.get("drawn", false):
+		f.mv["drawn"] = true
+		sfx.play("eyf_aim", 0.0)
+
+
 ## (his voice is made by somebody else: here its places, silent till then: as he comes up the first time, at his first bite, jammed, as he drinks, at his end)
 const VOICE := {"armUp2": "", "bites": "", "jams": "", "drinks": "", "won": ""}
 static func _heard(m, e: Dictionary) -> void:
-	var q: Array = SAYS.get(str(e["t"]), [])
-	if q.is_empty() or m.mgr.sfx == null:
-		return
-	if int(q[2]) == 0:
-		m.mgr.sfx.play("colossus_" + str(q[0]), linear_to_db(q[1]))
-		return
-	var name := "colossus_%s_only%d" % [q[0], q[2]]
-	if not m.mgr.sfx._takes.has(name):
-		m.mgr.sfx._takes[name] = [load("res://assets/sound/colossus_%s_%d.mp3" % [q[0], q[2]])]
-	m.mgr.sfx.play(name, linear_to_db(q[1]))
+	for q in SAYS.get(str(e["t"]), []):
+		says(m.mgr.sfx, q[0], q[1], q[2])
+	# (shut on nothing, at the end of a rake or as a beam gave)
+	if str(e["t"]) == "bites" and m.h2.a1["fight"].mv.get("k", "") in ["rake", "jam"]:
+		says(m.mgr.sfx, "eyf_bite", -2.5)
 
 
 func hurt_voice(_m, _dmg: float, _crit: bool) -> void:
@@ -341,9 +382,11 @@ func died(m) -> void:
 		return
 	var was: String = f.mode
 	f.body_killed()
-	m.mgr.sfx.play("colossus_death", 0.0)
+	_late = []
+	load("res://scripts/sfx.gd").softer = {}
 	m.mgr.used["colossus_death"] = m.mgr.used.get("colossus_death", 0) + 1
 	Show.end(m, stone_of(m), f, was, m.mgr.hero)
+	Show.tells_end(m.mgr.sfx)
 	# (what he leaves lies on the island he hangs before, not where his eye was in him)
 	if not Inside.now.is_empty():
 		# (and on what is left of the stone, not where his stomach's floor was)

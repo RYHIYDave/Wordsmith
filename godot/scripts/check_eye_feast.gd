@@ -149,9 +149,11 @@ func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
 	var f = boss.h2.a1.get("fight")
 	if f == null or f.mode == "idle":
 		return []
-	if f.mode == "belly":
-		return super(boss, t, dangers, warned)
 	var begun: Array = []
+	if f.mode == "belly":
+		begun = super(boss, t, dangers, warned)
+		if f.belly.clench < 0.0:
+			return begun
 	var St: Vector2 = Colossus.stone_of(boss)
 	var st := func(p: Vector2) -> Vector2: return CF.world_to_stone(St, p.x, p.y)
 	var p0: Vector2 = st.call(h.world)
@@ -168,6 +170,15 @@ func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
 			d["until"] = t + 0.15
 			if not dangers.any(func(x): return is_same(x, d)):
 				dangers.append(d)
+	if f.mode == "belly":
+		# (his stomach clenches: the ring comes from one side; on his own paving one stands)
+		var Q = f.belly
+		var K: Dictionary = CF.Belly.CLENCH
+		var px: Vector2 = CF.Belly.to_px(p0)
+		var left: float = float(K["warn"]) + (float(K["far"]) - px.x * Q.clench_side) / (2.0 * float(K["far"])) * float(K["run"]) - Q.clench
+		if left > -0.1:
+			put.call("clench%d" % Q.clench_n, "clench", left, func(p): return not CF.Belly.on_stone(CF.Belly.to_px(st.call(p))))
+		return begun
 	for w in f.wrecks:
 		if w["t"] < Feast.SPIT["fly"]:
 			put.call("wreck%d" % w["id"], "wreck", float(Feast.SPIT["fly"]) - float(w["t"]), func(p): return Feast._off_wreck(w, st.call(p)) < 1.4)
@@ -219,9 +230,11 @@ func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
 					if off > -0.8:
 						put.call(key + str(i), "rake", (off - 0.75) / 10.0, func(_p): return true)
 		"drink":
-			if M2.get("told", false) and not M2.get("hit", false):
-				var left: float = float(Feast.DRINK["back"]) + (p0.y + 6.8) / 22.0 * float(Feast.DRINK["cross"]) - tt
-				put.call(key, "wave", left, func(p): return not f.wrecks.any(func(w): return Feast._off_wreck(w, st.call(p)) < 0.48))
+			for n in 2:
+				if M2.get("told2" if n else "told", false) and not M2.get("hit%d" % n, false):
+					var left: float = float(Feast.DRINK["back"]) + n * float(Feast.DRINK["gap"]) + (p0.y + 6.8) / 22.0 * float(Feast.DRINK["cross"]) - tt
+					if left > -0.2:
+						put.call(key + str(n), "wave" if n else "wavelow", left, func(p): return not f.wrecks.any(func(w): return Feast._off_wreck(w, st.call(p)) < 0.48))
 	return begun
 
 

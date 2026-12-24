@@ -66,12 +66,12 @@ export function army(H: Heap, k: (typeof ARMY)[number]): void {
  *  tongues. Its place: the middle of its front's foot. `big` how high. */
 export const N_WAVE = 12;
 const wave = (big: number, sd: number) => (i: number): Shot => {
-  const H = new Heap(), p = i / (N_WAVE - 1), W = 1330, up = sm(-0.1, 0.32, p) * (1 - 0.82 * sm(0.6, 1, p)), curl = sm(0.2, 0.56, p), flat = sm(0.56, 0.94, p);
-  const high = (x: number): number => { const u = x / W * 2; return big * up * (0.4 + 0.72 * Math.exp(-((u * 1.55) ** 2)) + 0.26 * (vn(u * 3.4 + 7, 1, sd) - 0.5) + 0.1 * (vn(u * 11, 5, sd + p * 2) - 0.5)); };
-  const front = (x: number): number => 46 * (vn(x * 0.0062, 3, sd) - 0.5) + 30 * (vn(x * 0.021, p * 1.5, sd + 2) - 0.5) + flat * 150 * Math.max(0, vn(x * 0.016, 8, sd + 5) - 0.34) - 44 * (x / W * 2) ** 2;
+  const H = new Heap(), p = i / (N_WAVE - 1), W = 1780, up = sm(-0.1, 0.32, p) * (1 - 0.82 * sm(0.6, 1, p)), curl = sm(0.2, 0.56, p), flat = sm(0.56, 0.94, p);
+  const high = (x: number): number => { const u = x / W * 2.5; return big * up * (0.4 + 0.72 * Math.exp(-((u * 1.55) ** 2)) + 0.26 * (vn(u * 3.4 + 7, 1, sd) - 0.5) + 0.1 * (vn(u * 11, 5, sd + p * 2) - 0.5)); };
+  const front = (x: number): number => 46 * (vn(x * 0.0062, 3, sd) - 0.5) + 30 * (vn(x * 0.021, p * 1.5, sd + 2) - 0.5) + flat * 150 * Math.max(0, vn(x * 0.016, 8, sd + 5) - 0.34) - 60 * (x / W * 2) ** 2;
   /** Up its back, over, and down its face: `s` 0 the back's foot, 1 the crest's lip; and the lip thrown forward. */
   const prof = (x: number, s: number): V => { const h = high(x), z0 = front(x); if (s < 0.4) { const u = s / 0.4; return [x, SEA + (h + 24) * Math.sin(u * 1.45) ** 1.3, z0 - 150 + 104 * u]; } const u = Math.min(1, (s - 0.4) / 0.6), y = 1 - u; return [x, SEA + 24 * u + (h) * (y ** 0.72) + 4, z0 - 46 + (46 - 34 * Math.sin(u * Math.PI) * (0.4 + curl)) * u + 26 * curl * Math.sin(y * 2.6) * (y > 0.5 ? 1 : 0.6)]; };
-  const n = 58; for (let j = 0; j < n; j++) {
+  const n = 76; for (let j = 0; j < n; j++) {
     const r = (z: number): number => h3(j, z, sd + 11), x0 = -W / 2 + (j + 0.7 * r(1)) * W / n, w = W / n * (1.5 + 0.9 * r(2)), lean = (r(3) - 0.5) * 90, bot = 0.9 + 0.12 * r(4), dk = r(5) > 0.72 ? 1 : r(5) < 0.4 ? -1 : 0; if (high(x0) < 5) continue;
     // (its face: long strips drawn up it, each bent once or twice, one tone to a piece)
     const S = [0.4, 0.46 + 0.12 * r(60), 0.6 + 0.12 * r(61), 0.76 + 0.12 * r(62), bot]; for (let e = 0; e + 1 < S.length; e++) { const a = prof(x0 + lean * (1 - S[e]), S[e]), b = prof(x0 + w + lean * (1 - S[e]), S[e] + 0.02 * r(e + 8)), c = prof(x0 + w * (0.86 + 0.3 * r(e + 12)) + lean * (1 - S[e + 1]), S[e + 1]), d = prof(x0 + w * 0.1 * r(e + 16) + lean * (1 - S[e + 1]), S[e + 1] + 0.03 * r(e + 20)); H.slab([a, b, c, d], [(r(e + 24) - 0.5) * 0.7, 0.35 - 0.5 * curl * (e < 2 ? 1 : 0) + 0.12 * e, 1], 'water', { high: 2.4, thick: 4, dk: dk + (e === 0 ? 1 : e === 3 ? 0 : -1) }); }
@@ -175,7 +175,7 @@ const jelly = (i: number): Shot => {
 };
 
 /** Eyes that open along his arms: where along it (0 to 1), how far round from its back, how large; for the shader that bends them. */
-export const ARM_EYES: [number, number, number][] = Array.from({ length: 15 }, (_, i): [number, number, number] => [0.1 + 0.72 * (i + 0.6 * h3(i, 1, 44)) / 15, (h3(i, 2, 44) - 0.42) * 1.5, 8 + 7 * h3(i, 3, 44) ** 2]);
+export const ARM_EYES: [number, number, number][] = Array.from({ length: 15 }, (_, i): [number, number, number] => [0.24 + 0.58 * (i + 0.6 * h3(i, 1, 44)) / 15, (h3(i, 2, 44) - 0.5) * 1.7, (9 + 8 * h3(i, 3, 44) ** 2) * (1 - 0.45 * i / 15)]);
 
 export const MORE: Record<string, Group> = {
   // each thing of the army twice: out of the water, and down to its feet

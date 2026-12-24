@@ -1,0 +1,99 @@
+// HIS STOMACH, ALIVE (floor 10, HE EATS THE FLOOR: eye_feast_draw.gd; painted by src/art/eye_feast_more.ts `stomach`, one number a dot). Of each dot the picture
+// knows how high it lies and what it is. What moves here: THE LIGHT THAT COMES AND GOES WITH HIS HEART, through his hide; the gold of his eye on the floor; the
+// thin bile in his folds; THE CLENCH, a ring that runs across him rib after rib and draws all of him in as it passes; what his eye spills as it bursts.
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D ink : filter_nearest, repeat_disable;
+uniform sampler2D data : filter_nearest, repeat_disable;
+uniform sampler2D land : filter_linear, repeat_disable;
+uniform sampler2D grain : filter_linear, repeat_enable;
+uniform float row;
+uniform float t;
+uniform float bile = -8.0;
+uniform float day = 1.0;
+uniform float swell = 0.0;
+uniform vec4 lamp;
+uniform vec3 lamp_eye;
+uniform float hot = 0.0;
+uniform vec4 slap;
+uniform vec4 hides[3];
+uniform float beat = 0.0;
+uniform vec4 clench;   // where its ring is (across), how hard, from which side it came, how near it is (before it runs)
+uniform vec4 spilt;    // what his eye spills: where (across, toward us), how far it has run, how thick still
+varying vec2 at;
+const vec2 SIZE = vec2(1720.0, 1000.0);
+const vec2 MID = vec2(860.0, 524.0);
+const float C30 = 0.8660254;
+const vec3 BILE[7] = vec3[](vec3(0.047, 0.040, 0.078), vec3(0.094, 0.082, 0.118), vec3(0.150, 0.140, 0.157), vec3(0.231, 0.243, 0.208), vec3(0.337, 0.376, 0.275), vec3(0.478, 0.505, 0.353), vec3(0.72, 0.72, 0.52));
+const vec3 JELLY[7] = vec3[](vec3(0.102, 0.075, 0.188), vec3(0.220, 0.157, 0.271), vec3(0.380, 0.286, 0.373), vec3(0.592, 0.447, 0.400), vec3(0.796, 0.631, 0.424), vec3(0.941, 0.831, 0.604), vec3(1.0, 0.973, 0.878));
+
+float gn(vec2 p) { return texture(grain, (floor(p) + smoothstep(0.0, 1.0, fract(p)) + 0.5) / 64.0).r; }
+float high(vec2 p) { return texture(land, ((p + vec2(380.0, 268.0)) / 4.0 + 0.5) / vec2(190.0, 134.0)).r * 63.75 - 20.0; }
+float lit(vec3 p) {
+	float d = length(p.xz - lamp.xy) / max(1.0, lamp.z);
+	d += (gn(p.xz * 0.11) - 0.5) * 0.16;
+	float k = d < 0.62 ? 1.0 : d < 0.82 ? 0.66 : d < 1.0 ? 0.33 : 0.0;
+	if (k <= 0.0 || lamp.w <= 0.0) return 0.0;
+	vec2 way = lamp_eye.xz - p.xz;
+	for (int i = 0; i < 3; i++) {
+		if (p.y > hides[i].w * 0.6) continue;
+		vec2 on = way * min(1.0, hides[i].w / max(1.0, lamp_eye.y));
+		float h = clamp(dot(hides[i].xy - p.xz, on) / max(1.0, dot(on, on)), 0.0, 1.0);
+		if (h > 0.02 && length(p.xz + on * h - hides[i].xy) < hides[i].z) return k * 0.1;
+	}
+	return k;
+}
+
+void fragment() {
+	vec2 q = floor(UV * SIZE);
+	// (the ring draws him in: what it passes leans toward his middle and the way it runs)
+	float x0 = (q.x + 0.5 - MID.x) * 0.5, ring = 0.0;
+	if (clench.y > 0.0) {
+		// (never ruled: it leans with his folds, and is torn a little)
+		x0 += 26.0 * sin(q.y * 0.011 + 0.7) + 11.0 * sin(q.y * 0.031) + 16.0 * (gn(vec2(q.y * 0.03, 5.0)) - 0.5);
+		float far = (x0 - clench.x) / 62.0;
+		ring = clench.y * exp(-far * far);
+		vec2 in_ = vec2(-clench.z * 38.0, (MID.y - q.y) * (q.y < MID.y ? 0.13 : 0.06)) * ring;
+		q = clamp(floor(q - in_), vec2(0.0), SIZE - 1.0);
+	}
+	int n = int(texelFetch(TEXTURE, ivec2(q), 0).r * 255.0 + 0.5);
+	if (n == 0) discard;
+	vec3 c = texelFetch(ink, ivec2(n, int(row)), 0).rgb;
+	vec2 D = floor(texelFetch(data, ivec2(q), 0).rg * 255.0 + 0.5);
+	float x = (q.x + 0.5 - MID.x) * 0.5, S = -(q.y + 0.5 - MID.y) * 0.5;
+	float y = D.x < 191.5 ? D.x / 3.0 - 20.0 : 44.0 + (D.x - 192.0) * 3.4;
+	float z = (y * C30 - S) * 2.0;
+	// HIS HEART: between two beats he is dark; with each a red light comes through his hide, his ribs black before it
+	float up = clamp(y / 230.0, 0.0, 1.0), glow = floor(beat * 5.0 + 0.5) / 5.0;
+	if (D.y > 250.0) c *= 0.55 + 0.2 * glow;
+	else {
+		if (D.y > 2.5) c *= vec3(0.62, 0.58, 0.66) + vec3(0.36, 0.16, 0.16) * glow;
+		else if (D.y > 1.5) {
+			c *= vec3(0.70, 0.60, 0.80) + vec3(0.95, 0.24, 0.30) * glow;
+			float vein = abs(gn(vec2(x * 0.055 + 3.0, y * 0.06 - t * 0.12)) - 0.5);
+			c += vec3(0.30, 0.055, 0.085) * glow * (vein < 0.045 ? 1.0 : 0.32);
+		} else c *= vec3(0.60, 0.50, 0.68) + vec3(0.40, 0.22, 0.20) * glow;
+		c *= mix(0.72, 1.0, day);
+		float B = bile + 0.6 * sin(x * 0.06 + t * 1.6) * cos(z * 0.07 - t) + swell * 2.4 * sin(x * 0.03 - t * 5.0) + ring * 9.0;
+		float L = lit(vec3(x, max(y, B), z));
+		if (y < B && D.y < 1.5) {
+			// THE BILE: thin, it runs in his folds; a pale edge where it eats, streaks along it
+			float dep = B - y, run = gn(vec2(x * 0.05 + t * 0.5, z * 0.16)) + 0.35 * gn(vec2(x * 0.16 - t * 0.9, z * 0.3 + 7.0));
+			int tone = dep < 0.9 ? 5 : dep < 2.0 ? 4 : run > 0.98 ? 4 : run > 0.74 ? 3 : dep > 9.0 ? 1 : 2;
+			vec3 w = BILE[min(6, tone + (swell > 0.4 ? 1 : 0))] * (0.72 + 0.34 * glow);
+			c = mix(c, w, dep < 2.0 ? 0.8 : 0.86);
+		}
+		// (the gold of his eye on his own floor; found, it goes to rose)
+		vec3 warm = mix(vec3(2.0, 1.62, 0.96), vec3(2.2, 1.06, 0.98), hot);
+		c = mix(c, c * warm + mix(vec3(0.10, 0.062, 0.0), vec3(0.14, 0.02, 0.035), hot), L * lamp.w);
+		// (the wall it starts from goes dark and swells before it runs; the ring's own edge is lit)
+		if (clench.w > 0.0) { float near = clamp(1.0 - abs(x - clench.z * 372.0) / (90.0 + 130.0 * clench.w), 0.0, 1.0); c = mix(c, c * vec3(1.7, 0.62, 0.72) + vec3(0.10, 0.0, 0.02), floor(near * clench.w * 4.0 + 0.5) / 4.0); }
+		if (ring > 0.2) { float e = (x0 - clench.x) * clench.z; float d = e < 0.0 ? 1.0 + 0.55 * floor(ring * 4.0) / 4.0 : 1.0 - 0.62 * floor(ring * 4.0 + 0.5) / 4.0; c *= d; if (e < -4.0 && e > -13.0 && gn(q * 0.05) > 0.42) c = c * 1.35 + vec3(0.10, 0.03, 0.045); }
+		if (spilt.z > 0.0 && y < 40.0) {
+			vec2 d = vec2(x, z) - spilt.xy; float a = atan(d.y, d.x);
+			float r = spilt.z * (0.72 + 0.5 * gn(vec2(a * 3.2 + 9.0, 3.0)) + 0.2 * gn(vec2(a * 9.0, 7.0))) - length(d) - max(0.0, y - 4.0) * 2.4;
+			if (r > 0.0) { float s = gn(vec2(x * 0.09, z * 0.2) - d * spilt.w * 0.02); int k = r < 2.5 ? 6 : r < 7.0 ? 5 : s > 0.68 ? 5 : s > 0.45 ? 4 : s > 0.28 ? 3 : 2; c = mix(c, JELLY[max(1, k - (r < 7.0 ? 0 : 1))], (r < 2.5 ? 0.85 : r < 7.0 ? 0.55 : k > 4 ? 0.5 : 0.34) * clamp(spilt.w * 1.6, 0.0, 1.0)); }
+		}
+	}
+	COLOR = vec4(c, 1.0);
+}

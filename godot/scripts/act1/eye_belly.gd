@@ -40,6 +40,11 @@ const CART_R := 38.0
 const MEN := {"most": 4, "life": 0.028, "wake": 0.8, "pace": 1.8, "near": 1.0, "wind": 0.55, "reach": 1.25, "mult": 0.5, "after": 0.7, "fall": 0.5}
 const SLAP := {"first": 6.5, "every": [8.5, 11.0], "warn": 1.15, "reel": 0.8, "fly": 0.6}
 
+## HE EATS THE FLOOR (act1/eye_feast.gd, `laid`): no blows from outside; HIS STOMACH CLENCHES. Its heart beats every `beat`; at every fourth it draws together
+## from one side, rib after rib, and pushes along what lies in it; the pieces of his paving hold, or one runs with it.
+const CLENCH := {"beat": 1.5, "first": 6.0, "every": 6.0, "warn": 0.95, "run": 1.15, "far": 420.0, "wide": 52.0, "push": 3.4, "mult": 0.7}
+static var clenches := false
+
 class Man:
 	var id := 0
 	var p := Vector2.ZERO
@@ -67,6 +72,11 @@ var seen := 0.0
 var struck := 0
 var timber := false
 var men: Array = []
+var clench := -1.0
+var clench_n := 0
+var clench_side := 1.0
+var _was_h := Vector2.INF
+var _h_v := 0.0
 var slap := -1.0
 var slap_side := 1.0
 var slap_in := 0.0
@@ -90,6 +100,7 @@ static func laid(path: String, L: Dictionary, pieces: Array, hides: Array, timbe
 	var f := FileAccess.open(path, FileAccess.READ)
 	f.seek(int(L["at"][0]))
 	_land = Image.create_from_data(int(L["w"]), int(L["h"]), false, Image.FORMAT_R8, f.get_buffer(int(L["at"][1])).decompress(int(L["w"]) * int(L["h"]), FileAccess.COMPRESSION_ZSTD))
+	clenches = true
 	_isles = []
 	for q in pieces:
 		var c: Vector2 = q[0]
@@ -105,6 +116,7 @@ static func laid(path: String, L: Dictionary, pieces: Array, hides: Array, timbe
 
 
 static func as_it_was() -> void:
+	clenches = false
 	_land = null
 	_isles = []
 	HIDES = HIDES0
@@ -212,7 +224,10 @@ func step(dt: float, hero: Vector2, dodging: bool, bite: Dictionary, ev: Array) 
 	_bile(dt, h, dodging, ev)
 	_look(dt, h, dodging, bite, ev)
 	_men(dt, h, dodging, bite, ev)
-	_slap(dt, h, ev)
+	if clenches:
+		_clench(dt, h, dodging, ev)
+	else:
+		_slap(dt, h, ev)
 
 
 func _bile(dt: float, h: Vector2, dodging: bool, ev: Array) -> void:
@@ -362,6 +377,69 @@ func _men(dt: float, h: Vector2, dodging: bool, bite: Dictionary, ev: Array) -> 
 		men.erase(m)
 
 
+## Where its ring is drawn together now, dots across; INF: nowhere.
+func clench_x() -> float:
+	if clench < float(CLENCH["warn"]):
+		return INF
+	return clench_side * lerpf(float(CLENCH["far"]), -float(CLENCH["far"]), (clench - float(CLENCH["warn"])) / float(CLENCH["run"]))
+
+
+static func on_stone(p: Vector2) -> bool:
+	for q in _isles:
+		if p.distance_to(q[0]) < float(q[1]) + 4.0:
+			return true
+	return false
+
+
+func _clench(dt: float, h: Vector2, dodging: bool, ev: Array) -> void:
+	if not fly.is_empty():
+		fly["t"] = float(fly["t"]) + dt
+		if float(fly["t"]) >= float(fly["secs"]):
+			fly = {}
+	if _was_h != Vector2.INF and dt > 0.0:
+		_h_v = lerpf(_h_v, (h.x - _was_h.x) / dt, minf(1.0, dt * 14.0))
+	_was_h = h
+	if fmod(t, 4.0 * float(CLENCH["beat"])) < dt:
+		ev.append({"t": "beats"})
+	if clench < 0.0:
+		# (it is told so long before that the ring runs with the fourth beat)
+		if t >= float(CLENCH["first"]) + clench_n * float(CLENCH["every"]) - float(CLENCH["warn"]):
+			clench = 0.0
+			clench_n += 1
+			clench_side = 1.0 if h.x > 0.0 else -1.0
+			if randf() < 0.3:
+				clench_side = -clench_side
+			ev.append({"t": "clenchWarn"})
+		return
+	var was := clench_x()
+	clench += dt
+	var x := clench_x()
+	if x != INF:
+		if was == INF:
+			ev.append({"t": "clenches"})
+			was = clench_side * float(CLENCH["far"])
+		var w: float = CLENCH["wide"]
+		var in_it := func(q: float) -> bool: return q > minf(was, x) - w * 0.5 and q < maxf(was, x) + w * 0.5
+		for m in men:
+			if m.state != "fall" and in_it.call(m.p.x) and not on_stone(m.p):
+				var to: Vector2 = m.p + Vector2(-clench_side * 150.0 * dt * 4.0, 0)
+				if inside(to_stone(to), 0.4):
+					m.p = to
+				if m.state in ["walk", "strike"]:
+					m.state = "reel"
+					m.t = 0.0
+		if not _clenched and in_it.call(h.x) and fly.is_empty() and not dodging:
+			_clenched = true
+			# (who stands on his own paving stands; who runs along with it is only shoved)
+			if not on_stone(h) and not on_cart(h):
+				var along := _h_v * -clench_side > 2.2 * TILE
+				ev.append({"t": "hurt" if not along else "shoved", "by": "clench", "mult": CLENCH["mult"], "du": -clench_side * float(CLENCH["push"]) * (0.4 if along else 1.0), "dv": 0.0, "secs": 0.45})
+	if clench >= float(CLENCH["warn"]) + float(CLENCH["run"]):
+		clench = -1.0
+		_clenched = false
+
+
+var _clenched := false
 func _slap(dt: float, h: Vector2, ev: Array) -> void:
 	if not fly.is_empty():
 		fly["t"] = float(fly["t"]) + dt

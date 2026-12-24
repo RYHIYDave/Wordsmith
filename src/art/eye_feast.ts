@@ -256,6 +256,7 @@ export function limb(k: keyof typeof LIMB): Heap { const H = new Heap(), q = LIM
     H.shaft(Array.from({ length: 5 }, (_, j): V => { const t = j / 4; return [c[0] + s * L * (0.24 * t - 0.2 * t * t) + 3 * Math.sin(i + 4 * t), c[1] - L * t, c[2] + L * sw * t * t]; }), [3.6, 2.8, 2, 0.9], h3(i, 5, 61) > 0.5 ? 'bark' : 'peat', { sides: 4, seed: i + 7, dk: 1 });
   }
   // (his eyes, opening along the back of it)
+  H.last = H.n;
   if (k === 'arm') for (const [u, a, z] of ARM_EYES) { const f = u * (q.r.length - 1), e = Math.floor(f), r = lerp(q.r[e], q.r[e + 1], f - e), n: V = [Math.sin(a), Math.cos(a), 0], s: V = [Math.cos(a), -Math.sin(a), 0], c: V = [n[0] * r * 1.16, n[1] * r * 1.16, u * q.len], w: V = [0, 0, 1], g = (x: number, y: number, up = 0): V => at(c, w, x * z, s, y * z, n, up);
     H.slab([g(-1.5, 0), g(-0.6, -0.95), g(0.6, -0.95), g(1.5, 0), g(0.6, 0.95), g(-0.6, 0.95)], n, 'peat', { high: 1, thick: 5, dk: -2 }); H.slab([g(-1.0, 0, 3), g(-0.4, -0.62, 3), g(0.4, -0.62, 3), g(1.0, 0, 3), g(0.4, 0.62, 3), g(-0.4, 0.62, 3)], n, 'gold', { high: 1.5, thick: 0, dk: 0 }); H.slab([g(-0.15, -0.6, 5), g(0.15, -0.6, 5), g(0.15, 0.6, 5), g(-0.15, 0.6, 5)], n, 'peat', { high: 0.3, thick: 0, dk: -4 });
     for (const d of [-1, 1]) H.slab([g(-1.6, d * 0.1, 3), g(-0.5, d * 0.62, 6), g(0.5, d * 0.62, 6), g(1.6, d * 0.1, 3), g(0.6, d * 1.3, 1), g(-0.7, d * 1.3, 1)], at(n, s, d * 0.4), 'bark', { high: 2, thick: 3, dk: 1 }); }

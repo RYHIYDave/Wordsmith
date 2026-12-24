@@ -25,6 +25,7 @@ const Belly := preload("res://scripts/act1/eye_belly.gd")
 const Inside := preload("res://scripts/act1/eye_belly_draw.gd")
 const Feast := preload("res://scripts/act1/eye_feast.gd")
 const FeastShow := preload("res://scripts/act1/eye_feast_draw.gd")
+const Army := preload("res://scripts/act1/eye_feast_army.gd")
 const BossCine := preload("res://scripts/boss_cine.gd")
 
 ## (game.ts STONE_LANDING: how near the landing carries him across)
@@ -116,6 +117,7 @@ var _held_by = null
 func _feast(dt: float) -> void:
 	var b = _boss()
 	var f = b.h2.a1.get("fight") if b != null and b.h2 != null else null
+	Army.step(main, stone, dt, f if f != null else _held_by)
 	if f != null:
 		_held_by = f
 	elif _held_by != null and _held_by.mode != "won":
@@ -149,8 +151,9 @@ func _feast(dt: float) -> void:
 		cam.offset += lean + Vector2(0, roundf(Giant.tip) * 2.0)
 		return
 	if here:
-		want = 0.8
-		var at := Vector2(0, -56.0)
+		# (nearer while no more of him is out than an arm)
+		want = 0.93
+		var at := Vector2(0, -44.0)
 		var pull := 0.3
 		if f2 != null:
 			var k: String = f2.mv.get("k", "")
@@ -448,6 +451,8 @@ func _exit_tree() -> void:
 		hero._cam.zoom = Vector2.ONE
 	Inside.close()
 	FeastShow.close()
+	Army.close()
+	load("res://scripts/sfx.gd").softer = {}
 	load("res://scripts/act1/eye_feast_boss.gd").put_back()
 	Art.let_go_all()
 	Giant.let_go_all()

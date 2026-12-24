@@ -907,7 +907,7 @@ func _draw() -> void:
 		_box(bx, by, bw, 9.0, T["accent"], P["white"])
 		_text(badge, bx + floorf(bw / 2.0), by + 2.0, ink, {"align": "center", "font": "small"})
 	lx += iw + 3 + (floorf(maxf(9.0, _width("%d" % lv_points, "small") + 5.0) / 2.0) if lv_points > 0 else 0.0)
-	if spare > 0:
+	if spare > 0 and not filmed:
 		# (spare words waiting for a place: the rune of the first of them, and how many he holds in all)
 		var held: String = loot.first_spare()
 		var wy := btn_y + floorf((btn_h - 12) / 2.0)
