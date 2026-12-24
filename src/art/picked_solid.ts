@@ -58,6 +58,8 @@ export class Figure {
   fires: { p: V3; r: number; k: number }[] = [];
   /** Their light on the place round him: where, how wide, how strong, what colour. */
   hearths: { p: V3; r: number; a: number; c?: string }[] = [];
+  /** The skulls of him, and the way each looks (for the measure: tools/picked_measure.ts). */
+  skulls: { part: string; p: V3; f: V3; r: number }[] = [];
   part = '';
   piece(m: number, group: string, more: Partial<Piece> = {}): number {
     this.pieces.push({ part: this.part, group, m, dk: 0, bold: 1, ...more });

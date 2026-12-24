@@ -533,7 +533,7 @@ export const HURLED_CANVAS: Canvas = { w: 112, h: 112, ax: 56, ay: 56 };
  * It in flight, `turn` (0 to 1) of the way round its tumble, seen along `eye`: CARTWHEELING, its front to the eye (so that it is seen
  * whole, a whole skeleton, and not edge on), its arms flung wide and its legs splayed, flailing.
  */
-function flyingRag(turn: number, eye: V3): Rag {
+export function flyingRag(turn: number, eye: V3): Rag {
   const th = turn * TAU;
   const cf = norm(add(eye, [0, 0, -0.25]), eye);
   const up0 = norm(sub([0, 0, 1], mul(cf, cf[2])), [0, 0, 1]);

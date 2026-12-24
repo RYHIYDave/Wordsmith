@@ -6,11 +6,12 @@
 // NO ROUND BALLS: a knuckle is a knuckle. Every piece here is a bone one can name.
 import { GOLEM, momentOf } from './new_mobs3';
 import type { MobMove, Moment } from './new_mobs3';
-import { HURL_GOLEM, HURL_GRIP, gripAt, heldRag, jointsOf } from './action_f4_fx';
+import { HURL_GOLEM, HURL_GRIP, gripAt, heldRag } from './action_f4_fx';
 import type { Picture } from './dead_solid';
 import { P } from './picked_colours';
-import { CHAMPION_LOOK, crumble } from './champion_picked';
+import { crumble } from './champion_picked';
 import type { Falling, PClip } from './champion_picked';
+import { EACH, FLUNG, HAUL_LOOK, PIECES, flungFrame, hauled, pieceFrame } from './hauled';
 import { SIDES } from './dead_solid';
 import { Figure, add, clamp, cross, dot, hash, len, lerp3, mul, noise, norm, paintPicked, plus, step, sub } from './picked_solid';
 import type { Touch, V3 } from './picked_solid';
@@ -51,6 +52,7 @@ function sheaf(o: Figure, group: string, a: V3, b: V3, R: number, n: number, r: 
 
 /** A SKULL, old, its jaw long gone: the long dome, the brow, two deep holes, the torn nose, the cheekbones, what teeth are left. F: the way it looks, its left, its crown. */
 function skull(o: Figure, group: string, c: V3, F: F3, r: number, seed: number, dk = 0): void {
+  o.skulls.push({ part: o.part, p: c, f: F[0], r });
   const gap = hash(seed, 1), crack = hash(seed, 2) * 0.5 + 0.25;
   const dome = o.piece(P.Old, group, { dk, paint: (u, v) => {
     const a = u > 0.5 ? u - 1 : u;
@@ -130,29 +132,6 @@ function leg(o: Figure, n: 'L' | 'R', hip: V3, knee: V3, ankle: V3, heelAt: V3, 
   }
 }
 
-/** THE SKELETON IT HAULS OUT OF THE FLOOR to throw (its joints: action_f4_fx.ts): the prison's own dead, its skull lolling. */
-function carried(o: Figure, t: number): void {
-  const r = heldRag(t);
-  if (!r) return;
-  const j = jointsOf(r), { cf, cl, cu } = r;
-  o.part = 'held';
-  const rod = (a: V3, b: V3, k: number, dk = 0): void => { const s = o.piece(P.Bone, 'held', { dk }); o.tube(s, [a, lerp3(a, b, 0.12), lerp3(a, b, 0.5), lerp3(a, b, 0.88), b], [k * 1.35, k, k * 0.82, k, k * 1.4], { n: 7 }); };
-  skullOf(o, 'heldskull', j.skull, j.face, 4.6);
-  for (let i = 0; i < 9; i++) { const c = lerp3(r.neck, j.pelvis, (i + 0.5) / 9), s = o.piece(P.Bone, 'held', { dk: i % 2 ? -0.12 : 0.03 }); o.tube(s, [add(c, mul(cu, 0.8)), add(c, mul(cu, -0.8))], [1.25, 1.2], { n: 7 }); }
-  for (let i = 0; i < 4; i++) for (const y of [1, -1]) {
-    const c = add(r.neck, mul(cu, -2.4 - i * 2.3)), W = [3.4, 4.2, 4.2, 3.5][i], s = o.piece(P.Bone, 'held', {});
-    o.tube(s, Array.from({ length: 8 }, (_, k) => { const th = 0.35 + ((Math.PI - 0.35) * k) / 7; return add(c, add(add(mul(cf, (Math.cos(th) + 0.7) * 2.7), mul(cl, y * W * Math.sin(th))), mul(cu, -1.1 * (1 + Math.cos(th)) * 0.5))); }), Array.from({ length: 8 }, () => 0.62), { n: 6 });
-  }
-  const pel = o.piece(P.Bone, 'held', { dk: -0.03 });
-  o.lump(pel, j.pelvis, [cf, cl, cu], [1.7, 3.4, 2.1]);
-  for (let k = 0; k < 2; k++) {
-    rod(j.sh[k], j.el[k], 0.85); rod(j.el[k], j.hand[k], 0.75, -0.04); rod(j.hip[k], j.knee[k], 1.0); rod(j.knee[k], j.ankle[k], 0.85, -0.04); rod(j.ankle[k], j.toe[k], 0.75);
-    const w = norm(sub(j.hand[k], j.el[k]));
-    for (let i = -1; i <= 1; i++) { const s = o.piece(P.Bone, 'held', { dk: i ? -0.08 : 0.04 }); o.tube(s, [j.hand[k], add(j.hand[k], add(mul(w, 2.6), mul(cf, i * 0.9)))], [0.65, 0.4], { n: 5 }); }
-  }
-}
-const skullOf = (o: Figure, g: string, c: V3, F: readonly V3[], r: number): void => skull(o, g, c, F as unknown as F3, r, 7, 0.08);
-
 /** HIM, at a moment, seen from side `v`. */
 export function golem(m: Moment, v: number, held = false, which = ''): Figure {
   const o = new Figure(), { s, q } = m, C = s.chest as F3, [cf, cl, cu] = C, H = s.hips as F3;
@@ -202,12 +181,12 @@ export function golem(m: Moment, v: number, held = false, which = ''): Figure {
     const F = [[-1.2, 1.6, 1.4, 7.0, 0], [-2.4, 5.4, 1.12, 5.8, 1], [-2.4, -5.6, 1.18, 5.8, 1], [-4.2, 9.2, 1.0, 4.8, 2], [-4.2, -9.4, 1.04, 4.8, 2], [1.4, 3.0, 0.76, 4.8, 3], [1.4, -3.2, 0.7, 4.6, 3], [3.2, 0, 0.5, 4.8, 4]] as const;
     F.forEach(([x, y, tall, r, layer], i) => {
       const f = o.piece(P.Flame, 'fire', { glow: true, noShade: true, paint: (u, a) => {
-        const k = u / Math.min(23, R[2] * 1.75 * tall * big), e = noise(u * 0.45 - m.t * 7 + i * 5, a * 5 + i, 71);
+        const k = u / Math.min(20.4, R[2] * 1.75 * tall * big), e = noise(u * 0.45 - m.t * 7 + i * 5, a * 5 + i, 71);
         const heat = [4.7, 3.0, 1.9, 5.7, 6.4][layer] + (0.5 - k) * 2.4 + (e - 0.5) * 2.0 + (burn - 0.5) * 0.9 - 0.4;
         if (k > 0.55 && e < (k - 0.55) * 1.3) return { gone: true };
         return { tone: Math.round(clamp(heat, layer > 3 ? 4 : 1, 6)) };
       } });
-      const pts: V3[] = [], rr: number[] = [], up = Math.min(23, R[2] * 1.75 * tall * big);
+      const pts: V3[] = [], rr: number[] = [], up = Math.min(20.4, R[2] * 1.75 * tall * big);
       for (let k = 0; k <= 7; k++) { const g = k / 7, sw = Math.sin(t * (1 + (i % 2)) + i * 1.9 - g * 4) * 1.5 * g; pts.push(add(floor, plus([0, 0, 0], C, x - g * 1.4, y * (1 - 0.35 * g) + sw, g * up))); rr.push(r * big * [0.72, 1, 1.02, 0.9, 0.7, 0.48, 0.26, 0.06][k]); }
       o.tube(f, pts, rr, { n: 12, flat: [cf, 0.5] });
     });
@@ -240,7 +219,7 @@ export function golem(m: Moment, v: number, held = false, which = ''): Figure {
   }
   o.part = 'ridge';
   const nk = s.neck;
-  const RIDGE = [[1.4, 5.6, 2.4, 4.7, 106, 6, -24], [0.6, -1.6, 3.2, 4.6, -172, -14, 30], [0.4, -7.8, 2.6, 4.6, -100, 10, 18], [-4.2, 3.6, 2.8, 4.7, 130, 20, 10], [-4.4, -4.2, 2.6, 4.7, -140, 22, -12]] as const;
+  const RIDGE = [[1.4, 5.6, 2.4, 4.7, 106, 6, -24], [0.6, -1.6, 3.2, 4.6, -172, -14, 30], [0.4, -7.8, 2.6, 4.6, -100, 10, 18], [-4.2, 3.6, 2.8, 4.7, 130, 20, 10], [-4.4, -4.2, 2.6, 4.7, -164, 22, -12]] as const;
   RIDGE.forEach(([a, b, u, r, yaw, nod, tilt], j) => { o.part = `rk${j}`; skull(o, o.part, plus(nk, C, a, b, u - 1.2), turned(C, yaw, nod + 16, tilt), r, 30 + j, -0.02); });
   o.part = 'ridge';
   [[[4.4, 9.4, 1.2], [3.6, -2.4, 0.4]], [[4.0, 3.0, 0.2], [3.0, -10.2, 1.6]], [[-5.8, 10.4, 1.4], [-5.4, -2.0, 2.0]], [[-5.0, 3.2, 0.4], [-5.8, -10.0, 1.8]], [[0.4, 8.4, 4.4], [-0.4, -0.8, 5.6]], [[-0.6, 1.6, 6.0], [0.8, -8.8, 4.6]]].forEach(([a, b], i) => longBone(o, 'ridge', plus(nk, C, ...(a as [number, number, number])), plus(nk, C, ...(b as [number, number, number])), 1.4, 200 + i, i % 2 ? -0.16 : -0.1));
@@ -313,10 +292,30 @@ export function golem(m: Moment, v: number, held = false, which = ''): Figure {
 }
 
 const MOVES: Record<string, MobMove> = { stand: GOLEM.stand, walk: GOLEM.walk, attack: HURL_GOLEM.attack, throw: HURL_GOLEM.more!.throw, slam: GOLEM.more!.slam, reel: GOLEM.reel, dying: GOLEM.dying };
-export const golemMoment = (which: string, t: number): Moment => momentOf(GOLEM, MOVES[which], t);
+/** How near two lengths come to each other. */
+function apart(a: V3, b: V3, c: V3, d: V3): number {
+  let best = 1e9;
+  for (let i = 0; i <= 8; i++) { const p = lerp3(a, b, i / 8), w = sub(d, c), k = clamp(dot(sub(p, c), w) / dot(w, w)); best = Math.min(best, len(sub(p, add(c, mul(w, k))))); }
+  return best;
+}
+/** October's moment; but where his club (half again as thick now as October's, being of skulls) would come into his left leg, that arm is held a little further out. */
+export function golemMoment(which: string, t: number): Moment {
+  const m = momentOf(GOLEM, MOVES[which], t), s = { ...m.s }, H = s.hips as F3, out = norm([H[1][0], H[1][1], 0]);
+  for (let i = 0; i < 4; i++) {
+    const w = norm(sub(s.handL, s.elbowL)), a = add(s.handL, mul(w, 2)), b = add(s.handL, mul(w, 14)), near = Math.min(apart(a, b, s.hipL, s.kneeL), apart(a, b, s.kneeL, s.ankleL));
+    if (near >= CLEAR) break;
+    s.handL = add(s.handL, mul(out, CLEAR - near)); s.elbowL = add(s.elbowL, mul(out, (CLEAR - near) * 0.6));
+  }
+  return { ...m, s };
+}
+const CLEAR = 11.8;
 export function golemAt(which: string, t: number, v: number): Figure {
   const m = golemMoment(which, t), has = which === 'throw' && heldRag(t) !== null, o = golem(m, v, has, which);
-  if (has) carried(o, t);
+  if (has) {
+    // (the prison's own dead one: his rag blown back from the way he is swung)
+    const r = heldRag(t)!, a = heldRag(Math.max(HURL_GRIP, t - 0.05)), go = a ? sub(a.neck, r.neck) : ([0, 0, 0] as V3);
+    hauled(o, r, mul(go, 0.045));
+  }
   return o;
 }
 /** HE FALLS APART: to his knees, the fire guttering, then everything he was built of comes down in a heap: the heavy at once, the skulls hop and roll away. */
@@ -332,26 +331,39 @@ const falls = (n: string): Falling | undefined => {
   return { at: 0.04 + 0.1 * hash(k, 3), to: [Math.cos(a) * 5, side * 7 + Math.sin(a) * 4], turn: 60 * (hash(k, 4) - 0.5), hop: 1.4 };
 };
 export function paintGolem(which: string, t: number, v: number, how: { rim?: boolean } = {}): Picture & { flat: Uint8Array } {
-  if (which !== 'dying') return paintPicked(golemAt(which, t, v), v, CHAMPION_LOOK, how);
+  if (which !== 'dying') return paintPicked(golemAt(which, t, v), v, HAUL_LOOK, how);
   const m = golemMoment('dying', Math.min(t, APART + 0.02)), o = golem(m, v);
   if (t > APART) crumble(o, t - APART, m.s.pelvis, falls, 26);
-  return paintPicked(o, v, CHAMPION_LOOK, { rim: t < APART, ...how });
+  return paintPicked(o, v, HAUL_LOOK, { rim: t < APART, ...how });
 }
+/** What is left of him at the very end: each piece, and how high over the floor its lowest place is (tools/picked_measure.ts). */
+paintGolem.lying = (): [string, number][] => {
+  const m = golemMoment('dying', APART + 0.02), o = golem(m, 0), low = new Map<string, number>();
+  crumble(o, GOLEM_CLIPS.die.at(GOLEM_CLIPS.die.frames - 1) - APART, m.s.pelvis, falls, 0);
+  for (const t of o.tris) { const g = o.pieces[t.s]; if (!g.air) for (const p of t.p) low.set(g.part, Math.min(low.get(g.part) ?? 1e9, p[2])); }
+  return [...low];
+};
+/** Put down on his knees and up again: the way he goes down as he dies, his fire still burning. */
+export function golemDown(t: number, v: number): Figure { const m = golemMoment('dying', t); m.q = { ...m.q, out: 0, draw: 0.6 }; return golem(m, v); }
 const HIT = HURL_GOLEM.hit;
 /** As the game asks for them (act1/dead2.gd): the steps for the pace it walks him at (1.3 tiles a second to October's 0.9); the swing's wind-up in the 0.6 s the
- * game gives him, its blow on the picture the game strikes on; the throw is drawn, not baked: Godot's golem has no such move. */
-export const GOLEM_CLIPS: Record<string, PClip & { unused?: boolean }> = {
+ * game gives him, its blow on the picture the game strikes on; the throw (behind GOLEM_HURL: act1/golem_hurl.gd), and with it the dead one in the air and the
+ * pieces he bursts into, each seen the same from every side. */
+export const GOLEM_CLIPS: Record<string, PClip & { unused?: boolean; sides?: number }> = {
   idle: { frames: 24, fps: 10, of: 'stand', at: (f) => f / 10 },
   walk: { frames: 16, fps: (16 * 1.3) / 0.9, of: 'walk', at: (f) => f / 16 },
   attack: { frames: 41, fps: 30, hit: 18, of: 'attack', at: (f) => (f <= 18 ? (f / 18) * HIT : HIT + (f - 18) / 30), hold: (f) => (f > 13 && f < 23 ? 1 : 2) },
   die: { frames: 60, fps: 30, of: 'dying', at: (f) => f / 30, hold: (f) => (f < 44 ? 2 : 16) },
   reel: { frames: 9, fps: 30, of: 'reel', at: (f) => f / 30 },
   down: { frames: 16, fps: 30, of: 'down', at: (f) => (f < 7 ? (f / 7) * 0.5 : f < 9 ? 0.5 : ((15 - f) / 7) * 0.5), hold: () => 2 },
-  throw: { frames: 76, fps: 30, hit: 43, of: 'throw', at: (f) => f / 30, hold: () => 2, unused: true },
+  throw: { frames: 76, fps: 30, hit: 43, of: 'throw', at: (f) => f / 30, hold: (f) => (f > 39 && f < 48 ? 1 : 2) },
+  flung: { frames: FLUNG, fps: 26, of: 'flung', at: (f) => f, sides: 1 },
+  pieces: { frames: PIECES.length * EACH, fps: 30, of: 'pieces', at: (f) => f, sides: 1 },
 };
 export const golemFrame = (move: string, f: number, v: number): Picture => {
   const c = GOLEM_CLIPS[move], t = c.at(f);
-  // (put down on his knees and up again: the way he goes down as he dies, his fire still burning)
-  if (c.of === 'down') { const m = golemMoment('dying', t); m.q = { ...m.q, out: 0, draw: 0.6 }; return paintPicked(golem(m, v), v, CHAMPION_LOOK); }
+  if (move === 'flung') return flungFrame(f);
+  if (move === 'pieces') return pieceFrame(f);
+  if (c.of === 'down') return paintPicked(golemDown(t, v), v, HAUL_LOOK);
   return paintGolem(c.of, t, v);
 };

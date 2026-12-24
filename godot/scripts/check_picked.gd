@@ -25,6 +25,13 @@ func _show_it(f: int, at: Vector2, _tag: String) -> void:
 	C.h = _h
 	for fl in ["floor1", "floor1v2", "floor3", "floor4v3"]:
 		C._d1.merge(JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % fl))["defs"])
+	if _m._arg("hurl") != "":
+		var H = load("res://scripts/check_golem_hurl.gd").new()
+		H.C = C
+		H.M = _m
+		H.h = _h
+		await H.run()
+		return
 	if _m._arg("film") != "":
 		await _film_of(C, kind, f)
 		return
@@ -58,6 +65,9 @@ func _show_it(f: int, at: Vector2, _tag: String) -> void:
 ## THE FILM, one floor a run: on the first he and two of his kind stand among their skeletons, march and cleave; on the second he cries out, is struck
 ## and goes to his knees on his sword. The hero is played by his own controls.
 func _film_of(C, kind: String, f: int) -> void:
+	if kind == "golem":
+		await _golem_film(C, f)
+		return
 	Dead2.DEAD_ANEW = true
 	var F = load("res://scripts/check_dead2_film.gd").new()
 	F.C = C
@@ -124,3 +134,116 @@ func _film_of(C, kind: String, f: int) -> void:
 	F._stop()
 	Dead2.DEAD_ANEW = false
 	print("PICKED FILM DONE %s, floor %d" % [kind, f])
+
+
+## THE GOLEM'S FILM: floor 4, he comes in out of the light with two of the dead, hauls one up and hurls it at a hero who sees the mark and runs: it bursts beside him;
+## then his club. Floor 5, he hurls at one who runs straight on: it hits; the hero comes in under the club and brings him down. No buttons, no words of the game's.
+func _golem_film(C, f: int) -> void:
+	Dead2.DEAD_ANEW = true
+	load("res://scripts/act1/golem_hurl.gd").GOLEM_HURL = true
+	var F = load("res://scripts/check_dead2_film.gd").new()
+	F.C = C
+	F.M = _m
+	F.h = _h
+	F.dir = _dir
+	if f == 5:
+		# (the widest floor near: his place there has walls all round)
+		_h.world = C._wide()
+		_h._place()
+	F.home = _h.world
+	_h.unhurt = false
+	_h.max_life = 4000.0
+	_h.life = 4000.0
+	F._fresh()
+	await F._for(9.0)
+	F._fresh()
+	_bare()
+	var first := f == 4
+	var from: Vector2 = Vector2(-4.6, 0.4) if first else Vector2(-4.6, -0.6)
+	var a = F._one("golem", _m._free_near(_h.world + from) - _h.world, 900.0, 401)
+	a.held_in = true
+	a.set_meta("row_out", true)
+	a._move_cd = [0.0, 99.0]
+	a._cd = 99.0
+	var dead := []
+	for q in ([Vector2(-6.4, -1.6), Vector2(-5.6, 2.8)] if first else [Vector2(-5.6, 2.0)]):
+		var m = F._one("skeleton", _m._free_near(_h.world + q) - _h.world, 400.0, 410 + dead.size())
+		m.held_in = true
+		m.set_meta("row_out", true)
+		dead.append(m)
+	await F._for(1.2)
+	F._mark("floor%d" % f)
+	if first:
+		# (three steps of his)
+		a.held_in = false
+		await F._for(0.8)
+		_throws(a)
+		var gone := 0.0
+		var t := 0.0
+		while t < 2.9:
+			await F._for(1.0 / 30.0)
+			t += 1.0 / 30.0
+			# (he sees the mark, and runs across it, out to the side)
+			if t > 1.3 and gone < 0.62:
+				gone += 1.0 / 30.0
+				F._go(Vector2(1.0, 0.12))
+			else:
+				F._stop()
+		# (he comes on; his club)
+		a._cd = 0.0
+		a._move_cd = [0.0, 99.0]
+		t = 0.0
+		while t < 3.0:
+			await F._for(1.0 / 30.0)
+			t += 1.0 / 30.0
+			if a.state == "windup" and a._anim_t > 0.4:
+				F._go(Vector2(1.0, -0.25))
+			elif t < 1.5 and a.state == "chase" and a.world.distance_to(_h.world) > 2.7:
+				F._go(Vector2(-1.0, -0.1))
+			else:
+				F._stop()
+	else:
+		await F._for(0.3)
+		a.held_in = false
+		_throws(a)
+		var t := 0.0
+		while t < 2.7:
+			await F._for(1.0 / 30.0)
+			t += 1.0 / 30.0
+			if t > 0.75 and t < 2.0:
+				F._go(Vector2(1.0, 0.45))
+			else:
+				F._stop()
+		# (he goes in at him, and brings him down)
+		a._cd = 0.9
+		a._move_cd = [0.0, 99.0]
+		a.life = 40.0
+		t = 0.0
+		while t < 2.6 and not a.dead:
+			await F._for(1.0 / 30.0)
+			t += 1.0 / 30.0
+			# (to his right side on the picture, never before him)
+			var to: Vector2 = a.world + Vector2(1.45, -1.45) - _h.world
+			F._stop()
+			if to.length() > 0.35 and a.world.distance_to(_h.world) > 1.75:
+				F._go(preload("res://scripts/iso.gd").to_screen(to.x, to.y).normalized())
+			else:
+				_h._turn((a.world - _h.world).normalized())
+				_h.auto_attack = true
+		F._stop()
+		if not a.dead:
+			a.hurt(40.0)
+		F._go(Vector2(1.0, -0.1))
+		await F._for(0.6)
+		F._stop()
+		await F._for(1.4)
+	F._mark("end")
+	F._stop()
+	Dead2.DEAD_ANEW = false
+	load("res://scripts/act1/golem_hurl.gd").GOLEM_HURL = false
+	print("PICKED FILM DONE golem, floor %d" % f)
+
+
+func _throws(a) -> void:
+	a._move_cd = [99.0, 0.0]
+	a._start(1, _h, a.world.distance_to(_h.world))
