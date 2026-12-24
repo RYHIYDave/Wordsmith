@@ -166,7 +166,7 @@ void vertex() { at = VERTEX; }
 void fragment() {
 	ivec2 s = textureSize(TEXTURE, 0);
 	vec2 q = floor(at + slid);
-	ivec2 p = ivec2(((int(q.x) % s.x) + s.x) % s.x, clamp(int(q.y), 0, s.y - 1));
+	ivec2 p = ivec2((int(q.x) + s.x * 256) % s.x, clamp(int(q.y), 0, s.y - 1)); // (never the rest of a number below 0: a graphics card may make of it what it likes, and the picture had a seam there)
 	int n = int(texelFetch(TEXTURE, p, 0).r * 255.0 + 0.5);
 	vec3 c = texelFetch(tones, ivec2(n, 0), 0).rgb;
 	if (n <= skies) {

@@ -32,7 +32,7 @@ export function slate(o: { lean: number; roll: number; yaw: number; thick: numbe
   DOWN = [0, 1, 2].map((q) => b0[q] * Math.cos(o.lean) - cr[q] * Math.sin(o.lean)) as V;
   UP = [0, 1, 2].map((q) => cr[q] * Math.cos(o.lean) + b0[q] * Math.sin(o.lean)) as V;
   thick = o.thick; long = o.long; deep = o.deep; inside = o.inside;
-  there = new Map();
+  there = new Map(); heaps = new Map();
   caps.clear();
 }
 const caps = new Map<number, number>();
@@ -52,80 +52,85 @@ function solid(k: number, i: number, j: number): boolean {
   there.set(key, yes);
   return yes;
 }
-/** THE ROAD IS CUT INTO IT: over the floor, and up to a block's side beyond, no plate goes on; the cut's sides stand on the same upright joints as the edge. How far into the cut a point is (above 0: in it). */
-const airs = new Map<number, boolean>();
-function cutAway(x: number, y: number): number {
-  const l = Math.hypot(ALONG[0], ALONG[1]), ux = ALONG[0] / l, uy = ALONG[1] / l, u = cu(x, y) / BU, v = cv(x, y) / BV, j0 = Math.floor(v);
-  let d = 9;
-  for (let j = j0 - 1; j <= j0 + 1; j++) {
-    const sh = rnd(j, 1, 0, 8), i0 = Math.floor(u - sh), cut = (i: number): number => i + sh + (rnd(i, j, 1, 13) - 0.5) * 0.66;
-    for (let i = i0 - 1; i <= i0 + 1; i++) {
-      const key = (j + 2048) * 4096 + i + 2048, c0 = cut(i), c1 = cut(i + 1);
-      let air = airs.get(key);
-      if (air === undefined) {
-        air = false;
-        for (const p of [0.02, 0.35, 0.65, 0.98]) for (const q of [0.02, 0.5, 0.98]) { const a = (c0 + (c1 - c0) * p) * BU, b = (j + q) * BV; if (G.floorLine(a * ux - b * uy, a * uy + b * ux) < 0.04) air = true; }
-        airs.set(key, air);
-      }
-      if (air) d = mn(d, mx((c0 - u) * BU, (u - c1) * BU, ab(v - j - 0.5) * BV - BV / 2) - 0.03);
-    }
-  }
-  return -d;
-}
-/** What of it a point is nearest to: 1 a plate, 0 the floor and the rock under it. And which plate (a number of its own, 0 to 1), how far to the plate's side. */
+/** What of it a point is nearest to: 1 a plate (3 where the road's cut goes through one), 2 a block of the edge, 0 the floor and the rock under it. And its own number (0 to 1), how far down the plate. */
 export const HIT = { plate: 0, r: 0, back: 0 };
 let rim: ((x: number, y: number, i: number, j: number) => number) | null = null;
 /** The road's edge over the drop, in upright blocks of the same rock (`f`: how high block (i, j) stands whose middle is there; -99: none). */
-export const edged = (f: typeof rim): void => { rim = f; tall.clear(); airs.clear(); };
-const tall = new Map<number, number>(), BU = 1.05, BV = 0.72;
+export const edged = (f: typeof rim): void => { rim = f; tall.clear(); airs.clear(); piles.clear(); };
+const tall = new Map<number, number>(), airs = new Map<number, boolean>(), BU = 1.05, BV = 0.72;
+/** THE ROAD IS CUT INTO IT: over the floor, and up to a block's side beyond, no plate goes on; the cut's sides stand on the same upright joints as the edge.
+ *  `piles`: for each half tile the blocks near it: [u0, u1, v0, v1, height, set back, its number], and those of the cut: [u0, u1, v0, v1]. */
+const piles = new Map<number, { b: number[][]; air: number[][] }>();
 const cu = (x: number, y: number): number => (x * ALONG[0] + y * ALONG[1]) / Math.hypot(ALONG[0], ALONG[1]), cv = (x: number, y: number): number => (-x * ALONG[1] + y * ALONG[0]) / Math.hypot(ALONG[0], ALONG[1]);
-function blocks(x: number, y: number, z: number, d: number): number {
-  const l = Math.hypot(ALONG[0], ALONG[1]), ux = ALONG[0] / l, uy = ALONG[1] / l, u = cu(x, y) / BU, v = cv(x, y) / BV, j0 = Math.floor(v);
-  for (let j = j0 - 1; j <= j0 + 1; j++) {
-    const sh = rnd(j, 1, 0, 8), i0 = Math.floor(u - sh), cut = (i: number): number => i + sh + (rnd(i, j, 1, 13) - 0.5) * 0.66;
-    for (let i = i0 - 1; i <= i0 + 1; i++) {
-      const key = (j + 2048) * 4096 + i + 2048;
-      let h = tall.get(key);
-      if (h === undefined) { const a = ((cut(i) + cut(i + 1)) / 2) * BU, b = (j + 0.5) * BV; h = rim!(a * ux - b * uy, a * uy + b * ux, i, j); tall.set(key, h); }
-      if (h < -90) continue;
-      const back = rnd(i, j, 0, 9) * 0.2, da = mx(cut(i) - u, u - cut(i + 1)) * BU, db = ab((v - j - 0.5) * BV) - BV / 2 + (h < 0 ? back : 0), dz = z - h, e = mx(da - 0.012, db - 0.012, dz), q = e > 0 ? Math.hypot(mx(0, da - 0.012), mx(0, db - 0.012), mx(0, dz)) : e;
-      if (q < d) { d = q; HIT.plate = 2; HIT.r = rnd(i, j, 0, 10); }
+function pileAt(x: number, y: number): { b: number[][]; air: number[][] } {
+  const gi = Math.floor(x * 2), gj = Math.floor(y * 2), key = gj * 4096 + gi, was = piles.get(key);
+  if (was) return was;
+  const px = (gi + 0.5) / 2, py = (gj + 0.5) / 2, u = cu(px, py), v = cv(px, py), l = Math.hypot(ALONG[0], ALONG[1]), ux = ALONG[0] / l, uy = ALONG[1] / l, R = 0.42 + 0.36, o = { b: [] as number[][], air: [] as number[][] };
+  for (let j = Math.floor((v - R) / BV); j <= Math.floor((v + R) / BV); j++) {
+    const sh = rnd(j, 1, 0, 8), cut = (i: number): number => (i + sh + (rnd(i, j, 1, 13) - 0.5) * 0.66) * BU;
+    for (let i = Math.floor((u - R) / BU - sh) - 1; i <= Math.floor((u + R) / BU - sh) + 1; i++) {
+      const c0 = cut(i), c1 = cut(i + 1), k = (j + 2048) * 4096 + i + 2048;
+      if (c1 < u - R || c0 > u + R) continue;
+      if (rim) { let h = tall.get(k); if (h === undefined) { const a = (c0 + c1) / 2, b = (j + 0.5) * BV; h = rim(a * ux - b * uy, a * uy + b * ux, i, j); tall.set(k, h); } if (h > -90) o.b.push([c0, c1, j * BV, (j + 1) * BV, h, h < 0 ? rnd(i, j, 0, 9) * 0.2 : 0, rnd(i, j, 0, 10)]); }
+      let air = airs.get(k);
+      if (air === undefined) { air = false; for (const p of [0.02, 0.35, 0.65, 0.98]) for (const q of [0.02, 0.5, 0.98]) { const a = c0 + (c1 - c0) * p, b = (j + q) * BV; if (G.floorLine(a * ux - b * uy, a * uy + b * ux) < 0.04) air = true; } airs.set(k, air); }
+      if (air) o.air.push([c0, c1, j * BV, (j + 1) * BV]);
     }
   }
-  return d;
+  piles.set(key, o);
+  return o;
+}
+/** The plates near each half tile's cube: [a0, a1, b0, b1, c0, c1, how its left and right front corners broke, its number]. */
+let heaps = new Map<number, number[][]>();
+const NOP: number[][] = [];
+function platesAt(x: number, y: number, z: number): number[][] {
+  const gi = Math.floor(x * 2), gj = Math.floor(y * 2), gk = Math.floor(z * 2) + 64, key = (gj * 4096 + gi) * 256 + gk, was = heaps.get(key);
+  if (was) return was;
+  const px = (gi + 0.5) / 2, py = (gj + 0.5) / 2, pz = (gk - 64 + 0.5) / 2, R = 0.42 + 0.44, L: number[][] = [];
+  const b = px * DOWN[0] + py * DOWN[1] + pz * DOWN[2], a = px * ALONG[0] + py * ALONG[1] + pz * ALONG[2] + SKEW * b, c = px * UP[0] + py * UP[1] + pz * UP[2], RA = R * 1.1;
+  for (let k = Math.floor((c - R) / thick) - 1; k <= Math.floor((c + R) / thick) + 1; k++) {
+    const c0 = bed(k), c1 = bed(k + 1);
+    if (c1 < c - R || c0 > c + R) continue;
+    const si = rnd(k, 0, 0, 2);
+    for (let i = Math.floor((a - RA) / long - si) - 1; i <= Math.floor((a + RA) / long - si) + 1; i++) {
+      const a0 = joint(k, i), a1 = joint(k, i + 1);
+      if (a1 < a - RA || a0 > a + RA) continue;
+      const sj = rnd(k, i, 0, 4);
+      for (let j = Math.floor((b - R) / deep - sj) - 1; j <= Math.floor((b + R) / deep - sj) + 1; j++) {
+        const b0 = split(k, i, j), b1 = split(k, i, j + 1);
+        if (b1 < b - R || b0 > b + R || !solid(k, i, j)) continue;
+        L.push([a0, a1, b0, b1, c0, c1, rnd(k, i, j, 11), rnd(k, i, j, 12), rnd(k, i, j, 7)]);
+      }
+    }
+  }
+  heaps.set(key, L.length ? L : NOP);
+  return L;
 }
 const APRON = 0.08;
 export function near(x: number, y: number, z: number): number {
   const line = G.floorLine(x, y);
   let d = mx(line - APRON, z);
   HIT.plate = 0; HIT.r = 0;
-  if (rim && z < 0.5 && line > -0.4 && line < 2.6) d = blocks(x, y, z, d);
+  let cut = -9;
   if (line < -0.9) return z > 0.02 ? mn(z, -line - 0.4) : mx(z, A.FOOT - z);
-  const cut = z > -0.3 && line < 1.7 ? mn(z, cutAway(x, y)) : -9;
-  const b = x * DOWN[0] + y * DOWN[1] + z * DOWN[2], a = x * ALONG[0] + y * ALONG[1] + z * ALONG[2] + SKEW * b, c = x * UP[0] + y * UP[1] + z * UP[2];
-  let most = 0.42;
-  const k0 = Math.floor(c / thick);
-  for (let k = k0 - 2; k <= k0 + 1; k++) {
-    const c0 = bed(k), c1 = bed(k + 1), dc = mx(c0 - c, c - c1);
-    if (dc > mn(d, most)) continue;
-    const i0 = Math.floor(a / long - rnd(k, 0, 0, 2));
-    for (let i = i0 - 1; i <= i0 + 1; i++) {
-      const a0 = joint(k, i), a1 = joint(k, i + 1), da = mx(a0 - a, a - a1) * 0.92;
-      if (da > mn(d, most)) continue;
-      const j0 = Math.floor(b / deep - rnd(k, i, 0, 4));
-      for (let j = j0 - 1; j <= j0 + 1; j++) {
-        const b0 = split(k, i, j), b1 = split(k, i, j + 1), db = mx(b0 - b, b - b1);
-        if (db > mn(d, most) || !solid(k, i, j)) continue;
-        // (each plate a hair larger than its place, so that nothing is seen between two that touch)
-        // (its two front corners broken, each as it broke)
-        const r5 = rnd(k, i, j, 11), r6 = rnd(k, i, j, 12), br = mx(r5 < 0.6 ? (a - a1 + 0.3 + r5 * 1.6) * 0.62 + (b - b1 + 0.1) * 0.62 : -9, r6 < 0.6 ? (a0 - a + 0.3 + r6 * 1.6) * 0.5 + (b - b1 + 0.1) * 0.7 : -9);
-        const e = mx(da, db, dc, br) - 0.012, q = e > 0 ? mx(br, Math.hypot(mx(0, da), mx(0, db), mx(0, dc))) - 0.012 : e;
-        const w = mx(q, cut);
-        if (w < d) { d = w; HIT.plate = w > q ? 3 : 1; HIT.back = (b - b0) / (b1 - b0); HIT.r = rnd(k, i, j, 7); }
-      }
-    }
+  const edge = rim && z < 0.5 && line > -0.4 && line < 2.6, air = z > -0.3 && line < 1.7;
+  if (edge || air) {
+    const P = pileAt(x, y), u = cu(x, y), v = cv(x, y);
+    if (edge) for (const q of P.b) { const da = mx(q[0] - u, u - q[1]) - 0.012, db = mx(q[2] - v, v - q[3]) + q[5] - 0.012, dz = z - q[4], e = mx(da, db, dz), w = e > 0 ? Math.hypot(mx(0, da), mx(0, db), mx(0, dz)) : e; if (w < d) { d = w; HIT.plate = 2; HIT.r = q[6]; } }
+    if (air) { for (const q of P.air) { const e = 0.03 - mx(q[0] - u, u - q[1], q[2] - v, v - q[3]); if (e > cut) cut = e; } cut = mn(z, cut); }
   }
-  return mx(mn(d, most), A.FOOT - z);
+  const b = x * DOWN[0] + y * DOWN[1] + z * DOWN[2], a = x * ALONG[0] + y * ALONG[1] + z * ALONG[2] + SKEW * b, c = x * UP[0] + y * UP[1] + z * UP[2];
+  for (const p of platesAt(x, y, z)) {
+    const dc = mx(p[4] - c, c - p[5]), da = mx(p[0] - a, a - p[1]) * 0.92, db = mx(p[2] - b, b - p[3]);
+    let e = mx(da, db, dc);
+    if (e > d + 0.012) continue;
+    // (its two front corners broken, each as it broke; each plate a hair larger than its place, so that nothing is seen between two that touch)
+    const br = mx(p[6] < 0.6 ? (a - p[1] + 0.3 + p[6] * 1.6) * 0.62 + (b - p[3] + 0.1) * 0.62 : -9, p[7] < 0.6 ? (p[0] - a + 0.3 + p[7] * 1.6) * 0.5 + (b - p[3] + 0.1) * 0.7 : -9);
+    e = mx(e, br);
+    const q = (e > 0 ? mx(br, Math.hypot(mx(0, da), mx(0, db), mx(0, dc))) : e) - 0.012, w = mx(q, cut);
+    if (w < d) { d = w; HIT.plate = w > q ? 3 : 1; HIT.back = (b - p[2]) / (p[3] - p[2]); HIT.r = p[8]; }
+  }
+  return mx(mn(d, 0.42), A.FOOT - z);
 }
 /** How high the mountain is at a spot, from above (-99: nothing). */
 const tops = new Map<number, number>();

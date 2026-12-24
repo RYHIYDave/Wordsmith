@@ -23,7 +23,8 @@ bool shadowed(vec2 s, float z) {
 	s = floor(s / 2.0) * 2.0;
 	float b = (s.y + z * 39.2) / 16.0;
 	vec2 d = vec2(s.x / 32.0 + b, b - s.x / 32.0) * 0.5 - vec2(0.55) * z - bird.xy;
-	float v = -dot(d, bird_to) / bird.z;
+	// (the light is low: she is drawn out along her way, so that on the slanting ground her shape is whole)
+	float v = -dot(d, bird_to) / (bird.z * 1.75);
 	float u = dot(d, vec2(-bird_to.y, bird_to.x)) / bird.z;
 	if (abs(u) >= 1.0 || abs(v) >= 0.5) return false;
 	return texture(clouds, vec2((u * 0.5 + 0.5 + bird.w) / 6.0, v + 0.5)).r > 0.5;
@@ -102,21 +103,19 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var under_all: int = _deep[0].get_index() + 1
 	# (each lookout's view, held to its lookout: read in when he comes near it, let go behind him)
 	for v in S["views"]:
-		_views.append({"at": Vector2(v["lx"], v["ly"]), "off": Vector2(30, 196), "pic": str(v["pic"]), "from": Vector2(float(v["tx"]) - 400.0, maxf(0.0, float(v["ty"]) - 140.0)), "node": null, "reach": 1500.0})
-	_side = signf((_eyrie.x - _eyrie.y) - float(main.map.boss.x - main.map.boss.y)) if main.map.boss is Vector2 else signf((_eyrie.x - _eyrie.y) - (float(main.map.boss["x"]) - float(main.map.boss["y"])))
+		_views.append({"at": Vector2(v["lx"], v["ly"]), "off": Vector2(30, 178), "pic": str(v["pic"]), "from": Vector2(float(v["tx"]) - 400.0, maxf(0.0, float(v["ty"]) - 150.0)), "node": null, "reach": 1500.0})
+	# (which side of the screen the drop lies on, seen from the middle of the eyrie: the way's last place)
+	_side = signf((_eyrie.x - _eyrie.y) - (float(_way_pts[-1][0]) - float(_way_pts[-1][1])))
 	if _side == 0.0:
 		_side = -1.0
-	_views.append({"at": Iso.to_screen(_eyrie.x, _eyrie.y), "off": Vector2(_side * 330.0, 74), "pic": str(S["pic"]), "from": Vector2(620, 180), "town": str(S["town"]["pic"]), "node": null, "reach": 1700.0})
+	_views.append({"at": Iso.to_screen(_eyrie.x, _eyrie.y), "off": Vector2(_side * 330.0, 74), "pic": str(S["views"][2]["pic"]), "from": Vector2(1330, 24), "town": str(S["town"]["pic"]), "node": null, "reach": 1700.0})
 	for v in _views:
 		v["tear"] = tear
 	for i in 2:
 		var s := Sprite2D.new()
 		s.centered = false
 		s.texture = bank
-		s.material = ShaderMaterial.new()
-		s.material.shader = Shader.new()
-		s.material.shader.code = NUMBERS_PLAIN
-		s.material.set_shader_parameter("tones", _own_tones)
+		s.material = _plain(NUMBERS_PLAIN)
 		place.add_child(s)
 		place.move_child(s, under_all)
 		_banks.append(s)
@@ -178,7 +177,7 @@ func _in_her(p: Vector2) -> bool:
 	if _bird.z <= 0.0 or _clouds == null:
 		return false
 	var d := p - Vector2(_bird.x, _bird.y)
-	var v := -d.dot(_bird_to) / _bird.z
+	var v := -d.dot(_bird_to) / (_bird.z * 1.75)
 	var u := d.dot(Vector2(-_bird_to.y, _bird_to.x)) / _bird.z
 	if absf(u) >= 1.0 or absf(v) >= 0.5:
 		return false
@@ -304,19 +303,25 @@ func _view_of(v: Dictionary) -> Sprite2D:
 	i.blit_rect(from, Rect2i(Vector2i(v["from"]), Vector2i(800, 300)), Vector2i.ZERO)
 	if v.has("town"):
 		var t := _whole(str(v["town"]))
-		i.blend_rect(t, Rect2i(0, 0, t.get_width(), t.get_height()), Vector2i(110, 16))
+		i.blend_rect(t, Rect2i(0, 0, t.get_width(), t.get_height()), Vector2i(-40 if _side < 0.0 else 200, 16))
 	var s := Sprite2D.new()
 	s.centered = false
 	s.texture = ImageTexture.create_from_image(i)
-	s.material = ShaderMaterial.new()
-	s.material.shader = Shader.new()
-	s.material.shader.code = TORN
-	s.material.set_shader_parameter("tones", _own_tones)
-	s.material.set_shader_parameter("tear", v["tear"])
+	var m := _plain(TORN)
+	s.material = m
+	m.set_shader_parameter("tear", v["tear"])
 	s.visibility_layer = _under.visibility_layer
 	_deep[0].get_parent().add_child(s)
 	_deep[0].get_parent().move_child(s, _deep[0].get_index() + 1)
 	return s
+
+
+func _plain(code: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = code
+	m.set_shader_parameter("tones", _own_tones)
+	return m
 
 
 func _whole(pic: String) -> Image:

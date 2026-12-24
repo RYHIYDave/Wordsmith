@@ -111,7 +111,7 @@ function roadSkin(x: number, y: number): void {
     v = worn ? 0.55 : 0.1;
     v += b.r < 0.09 ? -0.8 : b.r > 0.965 ? 0.7 : 0;
     const fx = x - b.x0, fy = y - b.y0, gx = b.x1 - x, gy = b.y1 - y;
-    if (mn(fx, fy, gx, gy) < 0.022) v -= 0.75; else if (mn(gx, gy) < 0.05) v += 0.35;
+    if (mn(fx, fy, gx, gy) < 0.022) v -= 0.62; else if (mn(gx, gy) < 0.05) v += 0.35;
   } else {
     // (earth and fine scree, in two broad tones; a chip in it now and then)
     const c = h2(Math.floor(x * 10), Math.floor(y * 10), 48);
@@ -168,13 +168,13 @@ function light(_x: number, _y: number, z: number, nx: number, ny: number, nz: nu
   return [amb + (thing ? 0.7 + 1.5 * f : 0.95 * f), 0];
 }
 /** How far down the cliff is seen before the cloud takes it. */
-const deepAt = (x: number, y: number): number => { let d = near2(x, y, hall) - 3; for (const l of looks) d = mn(d, near2(x, y, l)); const f = mx(0, mn(1, (d - 7) / 5)); return 1.35 + 1.45 * f; };
+const deepAt = (x: number, y: number): number => { let l0 = 99; for (const l of looks) l0 = mn(l0, near2(x, y, l)); const f = mx(0, mn(1, (l0 - 7) / 5)), h = mx(0, mn(1, (near2(x, y, hall) - 10) / 5)); return mn(0.95 + 1.85 * f, 1.5 + 1.3 * h); };
 const SKIN: Skin = {
   water: SNOW, mist: MIST, floor: roadSkin, stone: stoneSkin, worked: [SLATE, SLATE, STONE], other: otherSkin, ripple: () => 0, sky: () => 4, land: SL.near, landAt: SL.landAt, light, within: () => false, crisp: true,
   // (it is lost in the cloud: torn banks, the lower the whiter; sooner where one is to look out over the edge)
   foot: (_k, x, y, z, nx) => {
     const u = x - y, n = (noise(u * 0.3 + 7, z * 0.9 + (x + y) * 0.2, 91) - 0.5) * 1.7 + (noise(u * 1.1, z * 2.6, 92) - 0.5) * 0.6, k = (-z + n) / deepAt(x, y);
-    return k > 1.5 ? -1 : k > 1.32 ? 7 : k > 1.13 ? (nx > 0.5 ? 6 : 5) : k > 1 ? (nx > 0.5 ? 5 : 4) : 9;
+    return k > 1.24 ? -1 : k > 1.12 ? 5 : k > 1 ? (nx > 0.5 ? 3 : 2) : 9;
   },
 };
 

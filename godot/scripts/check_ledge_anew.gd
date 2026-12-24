@@ -48,6 +48,9 @@ func run(M, hero, dir: String) -> void:
 	if M._arg("part") == "walls":
 		await _film_walls()
 		return
+	if M._arg("part") == "shadow":
+		await _shadow()
+		return
 	if M._arg("part") == "boss":
 		await _boss_out(tag)
 		return
@@ -128,6 +131,28 @@ func _boss_out(tag: String) -> void:
 		most = maxi(most, _calls())
 		_m.get_viewport().get_texture().get_image().save_jpg("%s/boss_%s_%02d.jpg" % [_dir, tag, i], 0.92)
 	print("LEDGE BOSS DONE (%s): most draw calls %d" % [tag, most])
+
+
+## Her shadow, each of the three times, a picture every fifth of a second (`--at=k`: only that one).
+func _shadow() -> void:
+	var P = _m.prison_anew
+	for k in 3:
+		if _m._arg("at") != "" and int(_m._arg("at")) != k:
+			continue
+		var i := int((P._way_pts.size() - 1) * (float(P.SHADOWS[k][0]) + 0.02))
+		_h.world = Vector2(P._way_pts[i][0], P._way_pts[i][1])
+		_h._place()
+		_clear(_h.world, 40.0)
+		await _m._wait(1.4)
+		_quiet()
+		P.shadow_now(k)
+		for f in 24:
+			await _m._wait(0.18)
+			if P._her.is_empty():
+				break
+			await RenderingServer.frame_post_draw
+			_m.get_viewport().get_texture().get_image().save_jpg("%s/her%d_%02d.jpg" % [_dir, k, f], 0.9)
+	print("LEDGE SHADOW DONE; %s" % P.held())
 
 
 # --- the films ---
