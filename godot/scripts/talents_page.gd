@@ -100,7 +100,18 @@ func _init(inventory, theme: Dictionary, palette: Dictionary) -> void:
 
 # ---- where everything goes (layTalents), in game pixels --------------------------------------------------------------------
 
+## THE MENUS PAINTED ANEW (slate.gd ON): this page drawn by talents_anew.gd, on the same rules
+const Slate := preload("res://scripts/slate.gd")
+var nu = null
+func _anew():
+	if nu == null:
+		nu = load("res://scripts/talents_anew.gd").new(self)
+	return nu
+
+
 func lay_out(cls: String, r: Rect2) -> Dictionary:
+	if Slate.ON:
+		return _anew().lay_out(cls)
 	var tree := Talents.tree(cls)
 	var pts: Array = []
 	for t in tree["talents"]:
@@ -338,6 +349,9 @@ func _rune(rune: Dictionary, cx: float, cy: float, alpha: float) -> void:
 
 ## The page: the line over the tree, the faint picture behind it, the lines, the captions and the stones (drawTalents).
 func draw(h, level: int, t: float, dt: float) -> void:
+	if Slate.ON:
+		_anew().draw(h, level, t, dt)
+		return
 	var tree: Dictionary = lay["tree"]
 	var r: Rect2 = lay["r"]
 	var taken: Array = h.talents
@@ -715,6 +729,8 @@ func _wrap(s: String, w: float) -> Array:
 func draw_card(h, level: int, gold: int, in_town: bool, W: float, H: float, price_level := -1) -> Array:
 	# (the price of undoing one by his own level, whatever level his points are counted by: game.ts unlearnPrice)
 	var own := level if price_level < 0 else price_level
+	if Slate.ON:
+		return _anew().draw_card(h, level, gold, in_town, own)
 	card = {}
 	foot = ""
 	var buttons: Array = []
@@ -831,6 +847,8 @@ func _grey(r: Rect2, label: String) -> void:
 ## pixels, drawn in that half's own place): what undoing `ask` costs, UNDO and KEEP; with too little gold, what he has, and UNDO
 ## greyed. Returns its buttons [Rect2 (screen), action, arg], the box itself last (a press on it that is no button does nothing).
 func draw_ask(h, gold: int, W: float, H: float, price_level: int) -> Array:
+	if Slate.ON:
+		return _anew().draw_ask(h, gold, price_level)
 	if not UNDO_ASKS or ask == "":
 		return []
 	if not h.talents.has(ask) or Talents.unlearn_problem(h.cls, h.talents, ask) != "":

@@ -17,7 +17,7 @@ export const V = (x: number, y: number, z = 0): V3 => [x, UP[1] * y + EYE[1] * z
 /** The round its quality has always had. */
 export const RIMS = ['#c8c8c8', '#6888f8', '#f8d858', '#f08030'] as const;
 
-function bench(k: number, cx: number, cy: number, size: number): Stage {
+export function bench(k: number, cx: number, cy: number, size: number): Stage {
   const under = new Sheet(size, size), over = new Sheet(size, size), near = (p: V3): number => dot(p, EYE) * k;
   const at = (p: V3): [number, number] => [cx + p[0] * k, cy - dot(p, UP) * k];
   return { view: 'front', under, over, eye: EYE, back: [[1, 0, 0], mul(UP, -1), EYE], at, near, seen: (v: V3) => [v[0] * k, -dot(v, UP) * k, near(v)], part: () => new Sheet(size, size), whole: () => new Px(size, size) } as unknown as Stage;
@@ -155,5 +155,7 @@ function once(t: Thing, k: number, n: number, at: P2): Px {
   if (t.rim) edge(px, t.rim, 255);
   return px;
 }
+/** What a smith has built, painted on a stage of one's own, without a rim (menu_trees.ts). */
+export const paintLike = (s: Smith, st: Stage, n: number): Px => paint7(s.b, st, [], n, n, null).px;
 export { add, along, cross, mul, norm, ramp7, ring, sub };
 export type { V3 };

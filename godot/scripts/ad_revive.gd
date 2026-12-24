@@ -556,6 +556,9 @@ func _draw() -> void:
 	if state == "watching" and _ads != null and _ads.get("playing") and _ads is FakeAd:
 		_draw_fake_ad(W, H, T, P)
 		return
+	if preload("res://scripts/slate.gd").ON:
+		_hits = preload("res://scripts/pages_anew.gd").revive(self)
+		return
 	if _one():
 		_draw_one_life(W, H, T, P)
 		return
