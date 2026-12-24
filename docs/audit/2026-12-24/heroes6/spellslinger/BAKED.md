@@ -1,12 +1,12 @@
 # The Gunslinger, baked: what is where
 
 He is December's figure (docs/mockups/heroes6_idles/spellslinger_idle.ts at 49fc64c6c), by its own painter: src/art/heroes6/spellslinger.ts and spellslinger_moves.ts; what December had not is in spellslinger_more.ts, the same bones, cloth and light.
-Files, all in `godot/assets/heroes/`: `spellslinger_anew.json` and `spellslinger_anew-<pack>-<side>.png` (89), one byte a dot; `spellslinger_anew_fx.png`, `.json`; `spellslinger_anew_wands.png`, `_large.png` (four pairs).
+Files, all in `godot/assets/heroes/`: `spellslinger_anew.json` and `spellslinger_anew-<pack>-<side>.png` (97), one byte a dot; `spellslinger_anew_fx.png`, `.json`; `spellslinger_anew_wands.png`, `_large.png` (four pairs).
 Sides, in the keys' order: 0 front, 1 back, 2 toward, 3 frontL, 4 sideL, 5 backL, 6 away, 7 side. Always turned, never flipped.
 
 | list | pictures | a second | seconds | the blow in picture | tiles a round | wand |
 |---|---|---|---|---|---|---|
-| stand | 78 | 30 | 2.60, round |  |  | r |
+| stand | 120 | 30 | 4.00, round |  |  | r |
 | glide | 30 | 30 | 1.00, round |  | 1.02 | r |
 | run | 14 | 30 | 0.47, round |  | 2.15 | r |
 | tap1 | 38 | 30 | 1.27 | 10 |  | l |
@@ -22,9 +22,10 @@ Sides, in the keys' order: 0 front, 1 back, 2 toward, 3 frontL, 4 sideL, 5 backL
 | big_on | 24 | 60 | 0.40, round |  |  | both |
 | big_end | 34 | 30 | 1.13 |  |  | both |
 | fall | 61 | 24 | 2.54, the last stays |  |  | r |
+| stand2 | 106 | 30 | 3.53 |  |  | r |
 | reload_run | 55 | 30 | 1.83 | 45 |  | both |
 
-- stand, glide, run, reload (its first 58 pictures) and tap1 (its first 15) are December's, picture for picture. tap2 and tap3 are the same shot by the right and the left hand while the other comes down.
+- HELD LIKE PISTOLS (`Moment.pistol`): in every list but the flourishes the grip goes down, the barrel lies along where he looks, each arm on its own side; tools/heroes6_spellslinger_pistol.ts measures it. stand is his rest (`restAt`). December's legs, coat, body and beat are kept in glide, run, the shots and the reload; the arms, hands and wands are new. December's whole stand, arms crossed, is stand2, pictures 14 to 91, with 14 pictures into it and 14 out; the game plays it when he has been left alone 14 to 28 seconds.
 - The last 8 pictures of each tap and of the reload are his way home into the stance he stands in: new. reload_run: his running legs under the reload's arms: new.
 - `stride`: tiles a round; the picture is chosen by how far he has gone, so that his feet grip. He glides under 2.2 tiles a second, runs above it.
 - Not in his pictures, laid by the game: the bullet (`shot_<angle>_<0-2>`), its burst (`strike_<angle>_<0-4>`), the ring on the floor (`sparks_<0-8>`, 2.5 tiles). All three by his own painter, drawn at half size (k 0.5).

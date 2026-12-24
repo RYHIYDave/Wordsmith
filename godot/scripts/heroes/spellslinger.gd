@@ -278,7 +278,24 @@ func own_picture(moving: bool) -> Array:
 		return []
 	if _stands < 0.0:
 		_stands = _clock
-	return named("stand", _clock - _stands, true)
+		_crosses = CROSS_AFTER + randf() * CROSS_AFTER
+	# (now and then, left alone a good while: he crosses his arms, whirls one wand and blows it off, and lets them hang again; begun and ended on a whole round of his rest, so that nothing jumps)
+	var long: float = _clock - _stands
+	var round_ := _secs("stand")
+	if L.has("stand2") and long >= _crosses:
+		var from := ceilf(_crosses / round_) * round_
+		if long >= from:
+			if long - from < _secs("stand2") and (long - from > 0.1 or near_to(h.world, 9.0, [], false) == null):
+				return named("stand2", long - from)
+			_stands = _clock
+			_crosses = CROSS_AFTER + randf() * CROSS_AFTER
+			return named("stand", 0.0, true)
+	return named("stand", long, true)
+
+
+## (how long he stands left alone before he crosses his arms, seconds, and as much again at the most; when he does next)
+const CROSS_AFTER := 14.0
+var _crosses := 0.0
 
 
 ## STRUCK while he stands: he is rocked, forward or back by where it came from; any step or move cuts it.

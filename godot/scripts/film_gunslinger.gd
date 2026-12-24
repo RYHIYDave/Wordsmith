@@ -299,22 +299,25 @@ func _weighs() -> void:
 	print("HELD %d %.2f MB %s" % [f, sum / 1048576.0, of])
 
 
-## ALL OF HIM, on the canyon's open ground: he stands, glides, shoots six and reloads, fans, rolls, whirls twice among those who come at him from all round, and falls.
+## ALL OF HIM, on the canyon's open ground: he stands facing us, walks toward us and away, shoots six before him and to both sides and reloads, fans, rolls, whirls among eight, and, left alone,
+## crosses his arms.
 func _all(tell: Callable) -> void:
 	preload("res://scripts/hud.gd").FILM_CLEAR = true
 	M.get_tree().process_frame.connect(_weighs)
-	var walk := Vector2(0.3, 0.9).normalized() * 0.24
-	await _goes(-walk, 1.6)
+	var us := Vector2(1.0, 1.0).normalized()
+	side = us
 	h._turn(side)
-	await _play(0.3)
-	tell.call("begin: he stands")
-	await _play(1.0)
-	tell.call("glides")
-	await _goes(walk, 1.6)
-	_ring([[25, 4.4], [65, 4.6], [105, 4.6], [45, 6.0], [88, 6.0], [128, 5.2], [2, 5.6]], 0.3, 0.1)
+	await _play(0.4)
+	h.kit._stands = -1.0
+	tell.call("begin: at rest, facing us")
+	await _play(4.0)
+	tell.call("walks toward us, and away")
+	await _goes(Vector2(0.0, 1.0) * 0.24, 1.35)
+	await _goes(Vector2(0.0, -1.0) * 0.24, 1.35)
 	h._turn(side)
-	await _play(0.2)
-	tell.call("six shots, and the reload")
+	_ring([[0, 4.2], [-82, 4.6], [80, 4.9], [12, 5.3], [-68, 5.7], [66, 6.1], [-10, 6.6]], 0.25, 0.1)
+	await _play(0.25)
+	tell.call("six shots, before him and to both sides, and the reload")
 	await _play(5.7, func(_t: float) -> void:
 		var go: bool = h.kit.reload_t <= 0.0 and h.kit.reloads == 0
 		if go:
@@ -322,6 +325,7 @@ func _all(tell: Callable) -> void:
 		h.auto_attack = go)
 	h.auto_attack = false
 	await _none_left(0.2)
+	side = Vector2(1.0, 0.3).normalized()
 	_wave([[4.0, 0.0], [4.6, 0.6], [5.2, -0.5], [5.8, 0.2]], 0.8)
 	h._turn(side)
 	tell.call("the Fan")
@@ -336,36 +340,25 @@ func _all(tell: Callable) -> void:
 	tell.call("the roll")
 	h.auto_roll = h.world + Vector2(1.0, 0.3).normalized() * 3.0
 	await _play(0.7)
-	# (he turns to who looks on, so that his stop is seen from the front)
 	side = Vector2(0.25, 1.0).normalized()
 	h._turn(side)
 	h.kit.full_again()
 	h.kit.reload_t = 0.0
-	_ring([[-15, 4.2], [48, 4.8], [100, 4.0], [160, 4.9], [215, 4.1], [285, 4.6]], 0.45, 1.5)
-	await _play(0.55)
-	tell.call("the whirl, among six")
-	await _whirls(2.7, 1.25)
-	await _none_left(0.25)
-	side = Vector2(0.35, 1.0).normalized()
-	_ring([[0, 4.4], [45, 5.0], [90, 4.1], [135, 5.0], [180, 4.3], [225, 5.1], [270, 4.2], [315, 5.0]], 0.7, 2.0)
-	h._turn(side)
+	_ring([[0, 4.4], [45, 5.0], [90, 4.1], [135, 5.0], [180, 4.3], [225, 5.1], [270, 4.2], [315, 5.0]], 0.6, 2.0)
 	await _play(0.5)
 	tell.call("the whirl, among eight")
-	await _whirls(3.05, 1.35)
+	await _whirls(2.7, 1.25)
 	await _none_left(0.25)
-	side = Vector2(1.0, 1.0).normalized()
+	side = us
 	h._turn(side)
-	await _play(0.3)
-	tell.call("his fall")
-	h.sfx.voice(h.cls, "death")
-	h.sfx.play_new("death", -2.0)
-	h.stays_down = true
-	h.alive = false
-	h._down_for = 0.0
-	await _play(3.0)
+	h.kit._stands = -1.0
+	tell.call("left alone, he crosses his arms, and lets them hang again")
+	await _play(0.1)
+	h.kit._stands = h.kit._clock
+	h.kit._crosses = 0.0
+	await _play(4.2)
 	tell.call("end")
 	print("SOUNDS ", JSON.stringify(h.sfx.told))
 	h.sfx.told = null
-	h.alive = true
 	M.get_tree().process_frame.disconnect(_weighs)
 	M.get_tree().process_frame.disconnect(_still)
