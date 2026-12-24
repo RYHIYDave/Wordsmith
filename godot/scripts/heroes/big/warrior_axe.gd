@@ -12,6 +12,8 @@ const MOVE := {
 	"pics": {"big_in": {"list": 123}, "big_1": {"list": 123, "from": 5, "to": 5}, "big_go": {"list": 39}, "big_end": {"list": 45}},
 	"sound_in": ["swing", -12.0], "sound_go": ["lunge", -5.0],
 }
+## (his painted moves: painted_moves.gd, warrior/BAKED.md)
+const PAINTED := {"pics": {}}
 const N := {"dmg": [1.0, 1.6, 2.6, 4.2], "twin_after": 0.28, "throw": 1.4}
 
 var _from := Vector2.ZERO

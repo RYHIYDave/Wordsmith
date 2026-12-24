@@ -66,6 +66,8 @@ func show(h, sp: Sprite2D, dt: float) -> void:
 	_on.region_enabled = sp.region_enabled
 	_on.region_rect = sp.region_rect
 	_on.modulate.a = _k
+	if h.Painted.ON:
+		h.Painted.Layer.on(_on, h)
 
 
 ## How many stand before him.

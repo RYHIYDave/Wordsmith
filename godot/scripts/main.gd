@@ -1705,6 +1705,9 @@ func _ready() -> void:
 	# (THE SWIPE IS THE SHEET THE BLADE SWEEPS, swipe_true.gd: off till his yes)
 	if _arg("swipetrue") != "":
 		preload("res://scripts/swipe_true.gd").ON = _arg("swipetrue") == "1"
+	# (THE PAINTED MOVES of every hero, painted_moves.gd: off, on with the heroes' row of the test page)
+	if _arg("paintedmoves") != "":
+		preload("res://scripts/painted_moves.gd").ON = _arg("paintedmoves") == "1"
 	# (HE IS SEEN IN A CROWD, hero_edge.gd; A CROWD'S BLOWS TOLD APART, sfx.gd CROWD_BLOWS: off, on with the heroes' rows of the test page)
 	if _arg("heroedge") != "":
 		preload("res://scripts/hero_edge.gd").ON = _arg("heroedge") == "1"

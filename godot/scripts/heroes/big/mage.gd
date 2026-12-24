@@ -24,6 +24,8 @@ const MOVE := {
 	"pics": {"big_walk": {"list": 0}, "big_in": {"list": 1}, "big_on": {"list": 2}, "big_end": {"list": 3}},
 	"sound_in": ["beam", -2.0],
 }
+## (her painted moves: painted_moves.gd, mage/BAKED.md)
+const PAINTED := {"group": "", "pics": {}, "stride": 4.6 * 0.7 * 0.8}
 const N := {"near": 3.0, "grow": 0.4, "half": 0.25, "tick": 0.125, "bite": 0.14, "ramp": 0.2, "ramp_every": 0.5, "ramp_most": 2.0, "twin": 0.14,
 	"echo_for": 0.5, "burn_every": 0.35, "freeze_after": 1.0, "chill": 0.35}
 
@@ -213,6 +215,20 @@ func _echo(dt: float) -> void:
 
 
 ## Her beams this frame, handed to her look to be drawn as her beams are (mage_look.gd held, `fresh`).
+## Where her staff's stone is in the picture she is seen in (painted: the file says it), the screen's dots; INF: not known.
+func _stone() -> Vector2:
+	if not h.Painted.ON:
+		return Vector2.INF
+	var p := picture(h._side)
+	if p.is_empty() or not p[2] is Object or p[2].get("tip") == null:
+		return Vector2.INF
+	for w in ["big_on", "big_walk"]:
+		if p[2].tip.has(w) and p[2].named(w) == p[0]:
+			var q: Array = p[2].tip[w][h._side][p[1]]
+			return h.position + Vector2(float(q[0]), float(q[1])) * 2.0 - Vector2(0.0, h._lift)
+	return Vector2.INF
+
+
 func _feed_look() -> void:
 	var look = h.kit.look
 	if look == null or not ("held" in look):
@@ -244,18 +260,26 @@ func _feed_look() -> void:
 		# (the attack kit on: her path's own stuff, or her words': attack_kit.gd; nothing of either, the beam as it was)
 		var kit = h.fx.kit
 		q["made"] = ""
+		var tip := _stone() if k == 0 else Vector2.INF
 		if kit.ON:
 			var mat := preload("res://scripts/attack_materials.gd")
 			var of: String = mat.OF.get(el, kit.of_slot(2))
 			if of != "" and of != "own":
 				q["made"] = of
 				var up := Vector2(0.0, 24.0)
-				kit.pile(of).ray(Vector2(look._gx(q["x0"], q["y0"]), look._gy(q["x0"], q["y0"])) * 2.0 - up, Vector2(look._gx(q["x1"], q["y1"]), look._gy(q["x1"], q["y1"])) * 2.0 - up, 14.0, minf(1.0, 0.3 + t / 0.2))
+				kit.pile(of).ray(tip if tip != Vector2.INF else Vector2(look._gx(q["x0"], q["y0"]), look._gy(q["x0"], q["y0"])) * 2.0 - up, Vector2(look._gx(q["x1"], q["y1"]), look._gy(q["x1"], q["y1"])) * 2.0 - up, 14.0, minf(1.0, 0.3 + t / 0.2))
 		k += 1
 
 
 ## Held, her begun pictures and then her held ones, the first four of them gone through once.
 func picture(side: int) -> Array:
+	if h.Painted.ON and h.painted.with("big_on") != null and st == "hold" and not (walking() and t > 0.1):
+		# (her three seconds, once; what pours on, their last)
+		var first := 10.0 / 30.0
+		if t < first:
+			return pic("big_in", t, "once")
+		var i := int((t - first) * 15.0)
+		return _at("big_on", i if i < 45 else 30 + (i - 30) % 15)
 	if st == "hold" and not (walking() and t > 0.1):
 		var li := list_of("big_in")
 		var on := list_of("big_on")

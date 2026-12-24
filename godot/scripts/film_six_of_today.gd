@@ -55,7 +55,11 @@ func _play(secs: float, what_: Callable = Callable()) -> void:
 		_worst = maxi(_worst, h.fx.kit.spent)
 		if int(M._arg("every")) > 0 and Engine.get_process_frames() % int(M._arg("every")) == 0:
 			await RenderingServer.frame_post_draw
-			M.get_viewport().get_texture().get_image().save_png("%s/%s_%03d.png" % [dir, who, _shots])
+			var img: Image = M.get_viewport().get_texture().get_image()
+			if M._arg("near") == "1":
+				var at: Vector2 = M.get_viewport().get_canvas_transform() * h.position
+				img = img.get_region(Rect2i(clampi(int(at.x) - 130, 0, img.get_width() - 340), clampi(int(at.y) - 170, 0, img.get_height() - 250), 340, 250))
+			img.save_png("%s/%s_%03d.png" % [dir, who, _shots])
 			_shots += 1
 
 

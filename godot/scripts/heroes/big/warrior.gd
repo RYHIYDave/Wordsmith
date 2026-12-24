@@ -16,6 +16,8 @@ const MOVE := {
 	"pics": {"big_in": {"list": 0}, "big_1": {"list": 1}, "big_go": {"list": 2}, "big_end": {"list": 3}},
 	"sound_in": ["swing", -12.0], "sound_go": ["lunge", -4.0],
 }
+## (his painted moves: painted_moves.gd, warrior/BAKED.md)
+const PAINTED := {"group": "", "pics": {}}
 const N := {"dmg": [1.0, 1.5, 2.5, 4.0], "wide": 0.75, "twin": 0.5, "twin_after": 0.12, "echo_after": 0.35, "throw": 1.2, "drill": 0.15, "drill_most": 0.6,
 	"slam": 1.5, "slam_r": 1.5}
 
@@ -61,7 +63,17 @@ func going(_dt: float, k: float) -> void:
 		skewered.world = at if h.map.open_at(floori(at.x), floori(at.y)) else h.world
 
 
+var _slams := false
+
+
+func picture(side: int) -> Array:
+	if st == "" and end_t >= 0.0 and _slams and h.Painted.ON and h.painted.with("big_slam") != null:
+		return _ending("big_slam")
+	return super(side)
+
+
 func landed(n: int) -> void:
+	_slams = skewered != null and hittable(skewered)
 	h.sfx.play("slam", -8.0)
 	if skewered != null and hittable(skewered):
 		var at: Vector2 = skewered.world

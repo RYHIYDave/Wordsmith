@@ -1985,7 +1985,10 @@ func _process(dt: float) -> void:
 		_down_for += dt
 		_sprite.modulate.a = clampf(1.0 - _down_for, 0.0, 1.0)
 		# (one whose fall is drawn: the Demon's, heroes/demon.gd)
-		if kit != null and kit.has_method("fall_alpha"):
+		if Painted.ON and painted.falls():
+			_sprite.modulate.a = Painted.fall_alpha(_down_for, stays_down)
+			_show()
+		elif kit != null and kit.has_method("fall_alpha"):
 			_sprite.modulate.a = kit.fall_alpha(_down_for)
 			_show()
 		elif Moves.ON and _anew():
@@ -3022,6 +3025,8 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	_flash = 0.15
 	if Moves.ON and _anew() and src != null and is_instance_valid(src):
 		moves.struck(self, world - src.world)
+	elif Painted.ON:
+		painted.struck(world - src.world if src != null and is_instance_valid(src) and "world" in src else Vector2.ZERO)
 	_tell({"t": "hit", "x": world.x, "y": world.y, "amount": dmg, "crit": false, "el": el, "onHero": true})
 	kick(minf(5.0, 1.0 + dmg / 8.0))
 	sfx.play("hurt", -6.0)
@@ -3622,6 +3627,37 @@ func ride_end() -> void:
 	_place()
 
 
+## THE PAINTED MOVES (painted_moves.gd, its switch off): his new taps, hold, roll, falls and big move; and the second picture that lies over his own now ({}: none).
+const Painted := preload("res://scripts/painted_moves.gd")
+var painted := Painted.new(self)
+var layer := {}
+
+
+## He wears picture `i` of `list` in file `a`, and whatever lies over it.
+func _wear_painted(a, side: int, list: int, i: int) -> Dictionary:
+	var g: Dictionary = a.frame(side, list, i)
+	_wear(g["tex"])
+	layer = painted.layer(a, side, list, i)
+	if kit != null and cls == "demon":
+		kit.shown = [side, -1, 0]
+	return g
+
+
+func _show_painted() -> bool:
+	var p: Array = painted.picture()
+	if p.is_empty():
+		return false
+	var g := _wear_painted(p[0], _side, p[1], p[2])
+	_flip = false
+	_sprite.offset = g["offset"]
+	_sprite.scale = Vector2.ONE * float(g["scale"])
+	_sprite.self_modulate = _hit_tint()
+	if Swipe.ON:
+		Swipe.seen(self, 1000 + int(p[1]), _side, p[2])
+	_with(g, _side)
+	return true
+
+
 ## What of him is hidden (`pts`, hide_clip.gd's blocks; none: he is whole). With his pictures packed (ink.gd) his own two nodes read
 ## them through a material of their own each, cut the same: they cannot share his scarf's.
 func _clip_at(pts: PackedVector2Array) -> void:
@@ -3629,7 +3665,7 @@ func _clip_at(pts: PackedVector2Array) -> void:
 	HideClip.apply(self, pts)
 	if not Ink.any or _sprite == null or not Ink.listed(_sprite.texture):
 		return
-	for c in [_sprite, _phased]:
+	for c in [_sprite, _phased, _sprite.get_meta(&"layer") if _sprite.has_meta(&"layer") else null]:
 		if c != null:
 			c.use_parent_material = false
 			HideClip.apply(c, pts)
@@ -3640,6 +3676,7 @@ var _hid := PackedVector2Array()
 
 
 func _wear(tex: Texture2D) -> void:
+	layer = {}
 	Ink.wear(_sprite, tex)
 	if _sprite.use_parent_material and Ink.listed(tex):
 		_clip_at(_hid)
@@ -3720,6 +3757,8 @@ func _show() -> void:
 		return
 	# (flung in a boss's entrance: boss_cine.gd)
 	if not fling_pic.is_empty() and _show_fling(side):
+		return
+	if Painted.ON and _show_painted():
 		return
 	# (any other class: his kit picks his look (the Warlock: his arm blazing, the demon) and the picture, as the game's figure.ts does)
 	if kit != null:
@@ -3849,6 +3888,12 @@ func _show_big() -> bool:
 		part.region = Rect2(whole.region.position, Vector2(whole.region.size.x, minf(left, whole.region.size.y)))
 		g = {"tex": part, "offset": Vector2(g["offset"].x, -left), "scale": g["scale"], "part": g["part"]}
 	_wear(g["tex"])
+	if Painted.ON:
+		layer = painted.layer(p[2], side, p[0], clampi(p[1], 0, p[2].count(side, p[0]) - 1))
+		if cls == "demon":
+			kit.shown = [side, -1, 0]
+		if Swipe.ON and p[2] is Painted.Art:
+			Swipe.seen(self, 1000 + int(p[0]), side, clampi(p[1], 0, p[2].count(side, p[0]) - 1))
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
 	_sprite.self_modulate = _hit_tint()
@@ -3877,6 +3922,8 @@ func _show_glow(f: Dictionary, k: float) -> void:
 	Ink.wear(_glow_sprite, f["tex"])
 	_glow_sprite.offset = f["offset"]
 	_glow_sprite.modulate = Color(Aimed.CYAN.r, Aimed.CYAN.g, Aimed.CYAN.b, clampf(k, 0.0, 1.0))
+	if Painted.ON:
+		Painted.Layer.on(_glow_sprite, self)
 
 
 ## (THE PLAIN ROLL: roll.gd look) Him as he rolls: the list and frame it picks, squashed low, faded in (Blink). False: his own.
@@ -3889,12 +3936,18 @@ func _show_roll(side: int) -> bool:
 	var lk: Array = roll.look(side)
 	if lk.is_empty():
 		return false
-	var shown: BakedHero = _town_moves(side, lk[0])
+	var own_roll = roll.painted() if Painted.ON else null
+	if own_roll != null and lk[0] == own_roll.named("roll") and lk.size() == 6:
+		side = _side
+		_flip = false
+	var shown: BakedHero = _town_moves(side, lk[0]) if lk.size() < 6 else own_roll
 	var n := shown.count(side, lk[0])
 	if n == 0:
 		return false
 	var g := shown.frame(side, lk[0], clampi(lk[1], 0, n - 1))
 	_wear(g["tex"])
+	if lk.size() == 6:
+		layer = painted.layer(shown, side, lk[0], clampi(lk[1], 0, n - 1))
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2((-1.0 if _flip else 1.0) * float(lk[2]), float(lk[3])) * float(g["scale"])
 	_sprite.self_modulate = Color(1, 1, 1, float(lk[4]))
@@ -3953,6 +4006,8 @@ func _with(f: Dictionary, side: int) -> void:
 		if _edge == null:
 			_edge = HeroEdge.new()
 		_edge.show(self, _sprite, get_process_delta_time())
+	if Painted.ON:
+		Painted.Layer.on(_sprite, self)
 	if tails == null:
 		return
 	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his scarf's ends in the paint his pictures ask for; their own again with any others)

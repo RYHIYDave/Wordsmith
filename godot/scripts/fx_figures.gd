@@ -370,6 +370,8 @@ func _hero_tint() -> void:
 	over.scale = sp.scale
 	over.position = sp.position
 	over.modulate = Color(tint, tint.a * sp.modulate.a)
+	if h.Painted.ON:
+		h.Painted.Layer.on(over, h)
 
 
 ## A monster's picture moved `by` (picture pixels) from where it stands. monster.gd puts its picture in its place afresh

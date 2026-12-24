@@ -11,6 +11,8 @@ const MOVE := {
 	"pics": {"big_in": {"list": 14, "from": 0, "to": 11}, "big_1": {"list": 14, "from": 11, "to": 11}, "big_end": {"list": 14, "from": 14, "to": 30}},
 	"sound_in": ["golem", -12.0], "sound_go": ["cannon", -5.0],
 }
+## (her painted moves: painted_moves.gd, tinkerer/BAKED.md; the rack comes out a bank a mark, and stays out as she walks)
+const PAINTED := {"pics": {}, "stride": 0.75}
 const N := {"stay": 0.25, "most": 4, "each": 2, "wide": 0.3, "flight": 0.6, "r": 1.2, "dmg": 1.5, "golem": 0.5, "gap": 0.07, "echo_after": 0.5}
 
 ## (the marks, an enemy each; whom the laser is on, and for how long; the rockets in the air: {from, to, m, t, side, k, up})
@@ -157,3 +159,23 @@ func draw_more(c: CanvasItem, here: Vector2) -> void:
 			continue
 		seen[m] = int(seen.get(m, 0)) + 1
 		c.draw_polyline(ring_points(m.world, m.r + 0.18 * int(seen[m]), here), Aimed.CYAN, 2.0)
+
+
+var _bank := 0
+var _bank_t := 0.0
+
+
+func picture(side: int) -> Array:
+	if not h.Painted.ON or st != "hold" or h.painted.with("big_to2") == null:
+		_bank = 0
+		return super(side)
+	var n := maxi(1, steps)
+	if n != _bank:
+		_bank = n
+		_bank_t = t
+	if walking():
+		var w := list_of("big_walk" if n == 1 else "big_walk_%d" % n)
+		return [w["list"], int(fposmod(walked / float(D["stride"]), 1.0) * int(w["n"])) % int(w["n"]), w["art"]]
+	if n > 1 and t - _bank_t < 0.3:
+		return pic("big_to%d" % n, t - _bank_t, "once")
+	return super(side)

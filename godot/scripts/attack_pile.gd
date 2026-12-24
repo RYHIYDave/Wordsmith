@@ -821,17 +821,19 @@ func _tick_rime(dt: float) -> void:
 			rimed.remove_at(i)
 			continue
 		q["told"] = false
-		_over(q["on"], q["m"]._sprite)
+		_over(q["on"], q["m"]._sprite, q["m"])
 		q["on"].material.set_shader_parameter("up", q["up"])
 
 
 ## One picture laid exactly over another.
-func _over(o: Sprite2D, sp: Sprite2D) -> void:
+func _over(o: Sprite2D, sp: Sprite2D, m = null) -> void:
 	Ink.wear(o, sp.texture)
 	o.offset = sp.offset
 	o.flip_h = sp.flip_h
 	o.region_enabled = sp.region_enabled
 	o.region_rect = sp.region_rect
+	if m != null and m.get("layer") != null:
+		m.Painted.Layer.on(o, m)
 
 
 ## A molten pool of the rules', told afresh each frame: `k` 0 to 1 through its life.
@@ -1081,7 +1083,7 @@ func _tick_lights(dt: float) -> void:
 			continue
 		var sp: Sprite2D = q["m"]._sprite
 		var o: Sprite2D = q["on"]
-		_over(o, sp)
+		_over(o, sp, q["m"])
 		var k: float = q["t"] / q["dur"]
 		o.material.set_shader_parameter("deep", 5.0 if k < 0.45 else (3.0 if k < 0.75 else 1.0))
 

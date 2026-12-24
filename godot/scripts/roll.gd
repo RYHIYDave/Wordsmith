@@ -109,8 +109,16 @@ func showing() -> bool:
 	return active() or _up_t >= 0.0
 
 
+## The file of his painted roll (painted_moves.gd); null none.
+func painted():
+	return h.painted.with("roll") if h.Painted.ON else null
+
+
 ## His own roll's list, by its name; -1 none.
 func own_list() -> int:
+	var p = painted()
+	if p != null:
+		return p.named("roll")
 	var n: int = h.art.named("roll")
 	return n if n >= 0 or not h.arts.has("dungeon") else h.arts["dungeon"].named("roll")
 
@@ -127,6 +135,8 @@ func step(dt: float, way: Vector2, hooked: bool) -> bool:
 	_age(dt)
 	if _up_t >= 0.0:
 		_up_t += dt
+		if _up_t >= UP and h.Painted.ON:
+			h.painted.rolled()
 		if _up_t >= UP or way != Vector2.ZERO or h._act != "" or (h.kit != null and not h.kit.attack.is_empty()):
 			_up_t = -1.0
 	if h.auto_roll != Vector2.INF:
@@ -399,6 +409,8 @@ func _keep_ghost() -> void:
 	if s == null or s.texture == null:
 		return
 	ghosts.append({"world": h.world, "lift": h._lift, "tex": s.texture, "off": s.offset, "scale": s.scale, "age": 0.0})
+	if not h.layer.is_empty():
+		ghosts.append(ghosts[-1].merged({"tex": h.layer["tex"], "off": h.layer["offset"]}, true))
 
 
 func _dust(at: Vector2) -> void:
@@ -420,6 +432,10 @@ func look(side: int) -> Array:
 		var n: int = h.art.count(side, 14)
 		if n > 0:
 			return [14, mini(n - 1, int(k * minf(n - 1, 16))), 1.0, 1.0, 1.0]
+	var p = painted()
+	if p != null:
+		var np: int = p.count(h._side, own)
+		return [own, mini(np - 1, int((k * on + maxf(0.0, _up_t)) / (on + UP) * np)), 1.0, 1.0, 1.0, true]
 	if own >= 0:
 		var no: int = h._town_moves(side, own).count(side, own)
 		return [own, mini(no - 1, int((k * on + maxf(0.0, _up_t)) / (on + UP) * no)), 1.0, 1.0, 1.0]

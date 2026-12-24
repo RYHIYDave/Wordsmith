@@ -60,8 +60,41 @@ static func of(group: String) -> Dictionary:
 			out[int(key)] = []
 			for c: Dictionary in (d["clips"][key] if d["clips"][key] is Array else [d["clips"][key]]):
 				out[int(key)].append(_clip(c, d, cam))
+	_painted(group, out)
 	_groups[group] = out
 	return out
+
+
+## THE PAINTED MOVES' own (painted_moves.gd): [the file, where in it his are]; by 1000 and the list's number in their file (hero.gd _show_painted).
+const PAINTED := {"mage": ["mage_moves", "paths"], "demon": ["demon_moves_swings", "clips"], "warrior-moves": ["warrior_moves_paths", "sword"], "warrior": ["warrior_moves_paths", "sword"],
+	"warrior-axe": ["warrior_moves_paths", "axe"], "warrior-hammer": ["warrior_moves_paths", "hammer"]}
+
+
+static func _painted(group: String, out: Dictionary) -> void:
+	if not PAINTED.has(group) or not preload("res://scripts/painted_moves.gd").ON or out.is_empty():
+		return
+	var f: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/%s.json" % PAINTED[group][0]))
+	# (the painters' own room, one for all: the head of tools/swing_paths.ts)
+	var room: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/demon_moves_swings.json"))
+	var cam := []
+	for r in room["cam"]:
+		cam.append(Vector3(r[0], r[1], r[2]))
+	var of_: Dictionary = f["weapons"][PAINTED[group][1]] if f.has("weapons") else f[PAINTED[group][1]]
+	var names: Dictionary = f.get("names", {})
+	if group == "demon":
+		names = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/demon_moves.json"))["names"]
+		names.merge(JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/demon_moves_walk.json"))["names"])
+	for key in of_:
+		for c: Dictionary in (of_[key] if of_[key] is Array else [of_[key]]):
+			var n: int = int(c["list"]) if c.has("list") else (int(names[key]) if names.has(key) else (int(key) if str(key).is_valid_int() else -1))
+			if n < 0:
+				continue
+			var q := _clip(c, room, cam)
+			if not c.has("m"):
+				q.m = 2 if str(key).begins_with("big") else (1 if str(key).begins_with("hold") else 0)
+			if not out.has(1000 + n):
+				out[1000 + n] = []
+			out[1000 + n].append(q)
 
 
 static func _clip(c: Dictionary, d: Dictionary, cam: Array) -> Clip:

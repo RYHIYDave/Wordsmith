@@ -18,6 +18,8 @@ const MOVE := {
 	"pics": {"big_in": {"list": 42, "own": true, "fps": 20.0}, "big_1": {"list": 41, "own": true}, "big_end": {"list": 43, "own": true}},
 	"sound_in": ["bowDraw", -4.4], "sound_step": ["bowDraw", -5.0], "sound_go": ["shot", -1.0],
 }
+## (his painted moves: painted_moves.gd, ranger/BAKED.md: he sits back on planted feet)
+const PAINTED := {"walk": 0.0, "go": 0.13, "pics": {}, "group": ""}
 const N := {"dmg": [1.0, 2.0, 3.0, 5.0], "hits": [1, 1, 3, 0], "speed": 22.0, "r": 0.35, "twin": 0.12, "echo_after": 0.3,
 	"every": 0.125, "barrage": 0.6, "fan": 0.13}
 ## (his stalk in aimed-ranger: the four ways at his cheek (0 to 3), at full (4 to 7); how far a turn of it takes him (ranger_power_draw.ts DRAW_WALK_STRIDE); how
@@ -95,6 +97,11 @@ func _arrow(from: Vector2, u: Vector2, frac: float, n: int, look: float) -> Dict
 
 
 func picture(side: int) -> Array:
+	if str(D["kind"]) == "channel" and not list_of("bar_on").is_empty():
+		# (painted: eight arrows a second, three pictures to an arrow)
+		if st == "hold":
+			return pic("bar_in", t, "once") if t < 0.3 else _at("bar_on", int((t - 0.3) * 24.0) % 12)
+		return _ending("bar_end")
 	if str(D["kind"]) == "channel":
 		if st == "hold":
 			# (from his draw to the loose and back, over and over)

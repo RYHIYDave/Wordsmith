@@ -1,7 +1,7 @@
 #!/bin/bash
 # The six of today with all that is new on them, one film with its sound (film_six_of_today.gd): tools/old_six_film.sh <out.mp4> [more game flags]
 OUT=$1; shift; RUN=$(mktemp -d)
-NEW="--swipeholdall=1 --warrioranew=1 --warriormoves=1 --rangeranew=1 --mageanew=1 --brawleranew=1 --tinkereranew=1 --tinkturrets=1 --demonhero=1 --heroglowbehind=1 --swipetrue=1 --fireanew=1 --cardstrue=1 --talentstrue=1 --heroedge=1 --crowdblows=1"
+NEW="--swipeholdall=1 --warrioranew=1 --warriormoves=1 --paintedmoves=1 --rangeranew=1 --mageanew=1 --brawleranew=1 --tinkereranew=1 --tinkturrets=1 --demonhero=1 --heroglowbehind=1 --swipetrue=1 --fireanew=1 --cardstrue=1 --talentstrue=1 --heroedge=1 --crowdblows=1"
 cd "$(dirname "$0")/../godot"
 # (the movie writer takes the project's own size, 960 x 540: for this run the phone's)
 trap 'rm -f override.cfg; rm -rf "$RUN"' EXIT

@@ -81,6 +81,16 @@ func _init(hero) -> void:
 func _fresh() -> void:
 	D = DEF.duplicate()
 	D.merge(Aimed.table(get_script()), true)
+	# (THE PAINTED MOVES on and his among them: what his file says for them)
+	if h != null and h.Painted.ON and h.painted.with("big_in") != null:
+		var own := {}
+		var sc: Script = get_script()
+		while sc != null:
+			for w in ["PAINTED_OWN", "PAINTED"]:
+				if sc.get_script_constant_map().has(w):
+					own.merge(sc.get_script_constant_map()[w])
+			sc = sc.get_base_script()
+		D.merge(own, true)
 
 
 # =====================================================================================================================
@@ -577,6 +587,10 @@ func sunk() -> float:
 ## file `group`; then the stand-in `pics` says: `list` of `group` (or, `own`, of his own pictures), its pictures `from` to `to` (-1: the last), at `fps`.
 func list_of(what: String) -> Dictionary:
 	var fps: float = float((D["pics"].get(what, {}) as Dictionary).get("fps", 30.0))
+	# (THE PAINTED MOVES: painted_moves.gd)
+	var pa = h.painted.with(what) if h.Painted.ON else null
+	if pa != null:
+		return {"art": pa, "list": pa.named(what), "from": 0, "n": pa.count(h._side, pa.named(what)), "fps": h.painted.fps(pa, what)}
 	var own: Array = [h.art] + ([h.arts["dungeon"]] if h.arts.has("dungeon") else [])
 	for a in own + [group_art()]:
 		if a != null and a.named(what) >= 0:
@@ -630,6 +644,23 @@ func pic(what: String, secs: float, how := "loop", k := 0.0) -> Array:
 		"stretch":
 			i = mini(int(k * n), n - 1)
 	return [l["list"], int(l["from"]) + i, l["art"]]
+
+
+## Picture `i` of the list `what`.
+func _at(what: String, i: int) -> Array:
+	var l := list_of(what)
+	return [] if l.is_empty() else [l["list"], int(l["from"]) + clampi(i, 0, int(l["n"]) - 1), l["art"]]
+
+
+## The list `what` as he comes out of it: once, then over.
+func _ending(what: String) -> Array:
+	if end_t < 0.0:
+		return []
+	var l := list_of(what)
+	if l.is_empty() or end_t * float(l["fps"]) >= int(l["n"]):
+		end_t = -1.0
+		return []
+	return pic(what, end_t, "once")
 
 
 func _first(names: Array, secs: float, how := "loop", k := 0.0) -> Array:
@@ -745,6 +776,8 @@ func ghost_at(at: Vector2) -> void:
 	var s: Sprite2D = h._sprite
 	if s != null and s.texture != null:
 		ghosts.append({"world": at, "tex": s.texture, "off": s.offset, "scale": s.scale, "age": 0.0})
+		if not h.layer.is_empty():
+			ghosts.append(ghosts[-1].merged({"tex": h.layer["tex"], "off": h.layer["offset"]}, true))
 
 
 func _draw_ghosts(c: CanvasItem, here: Vector2) -> void:

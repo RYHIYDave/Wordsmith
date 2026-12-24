@@ -14,6 +14,8 @@ const MOVE := {
 	"sound_in": ["hex_on", -8.0], "sound_step": ["fire", -10.0], "sound_go": ["furnace_out", -4.0],
 }
 ## (`sink`: by when he is under the floor, `burst`: when the gate goes off, shares of "go")
+## (his painted moves: painted_moves.gd, demon/BAKED.md: he is painted IN the floor, nothing cuts him off besides)
+const PAINTED := {"pics": {}}
 const N := {"dmg": [1.0, 1.8, 2.8, 4.5], "sink": 0.42, "burst": 0.5, "throw": 1.6, "slow": 0.45, "pool": 2.0, "pool_dps": 0.6, "maw_r": 3.0, "maw": 1.6}
 
 var _to := Vector2.ZERO
@@ -105,8 +107,17 @@ func age(dt: float) -> void:
 
 
 ## How far he is down in the floor (0 to 1): sinking where he stood, rising in the gate.
+## (painted: let go before the third step, he drops the rest of the way first)
+func picture(side: int) -> Array:
+	if st == "go" and h.Painted.ON and last_step < 3 and h.painted.with("big_drop_1") != null:
+		var i := int(clampf(t / maxf(0.001, _go_for), 0.0, 0.999) * 16.0)
+		if i < 3:
+			return _at("big_drop_%d" % (2 if last_step >= 2 else 1), i)
+	return super(side)
+
+
 func sunk() -> float:
-	if st != "go" or not sinks():
+	if st != "go" or not sinks() or (h.Painted.ON and h.painted.with("big_go") != null):
 		return 0.0
 	var k := clampf(t / maxf(0.001, _go_for), 0.0, 1.0)
 	if k < float(N["burst"]):

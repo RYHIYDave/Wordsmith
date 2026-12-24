@@ -34,7 +34,8 @@ KEPT = os.path.join(GODOT, "..", ".ink-cache")
 MADE = os.path.join(KEPT, "packs")
 FOLDERS = ["monsters", "heroes", "heroes_anew", "brawler_anew", "companions", "foreman"]
 # (shown only through a shader of its own that ink.gd does not teach: heroes/demon_look.gd _shape)
-OWN_SHADER = ["demon-shapes.json"]
+# (and the Demon's painted moves: places in demon-anew.json's own list, demon_inks.gd)
+OWN_SHADER = ["demon-shapes.json", "demon_moves.json", "demon_moves_big.json", "demon_moves_walk.json"]
 LEVEL = int(os.environ.get("INK_LEVEL", "19"))
 HEAD = struct.Struct("<4sIIII16s16s")
 # (the file's format, which ink.gd knows it by: another mark for any change to what a pack holds)

@@ -12,6 +12,8 @@ const MOVE := {
 	"pics": {"big_in": {"list": 124}, "big_on": {"list": 39, "from": 3, "to": 10}, "big_end": {"list": 45}},
 	"sound_in": ["lunge_charge", -6.0],
 }
+## (his painted moves: painted_moves.gd, warrior/BAKED.md)
+const PAINTED := {"pics": {}}
 const N := {"speed": 6.5, "off": 0.2, "hit": 0.4, "again": 0.25, "every": 0.5, "stop": 1.0, "wall": 1.6, "stun": 1.2, "throw": 2.2, "most": 7, "reach": 0.95}
 
 ## (whom he pushes before him; whom he has struck, and when last: {id: seconds in})
@@ -99,3 +101,17 @@ func ended(broken: bool) -> void:
 		shatter_floor(at, 1.0, on, 2 if _crashed else 1)
 		if float(h.loadout.r(2)["echo"]) > 0.0:
 			h.kit._after(0.4, func() -> void: blast(at, 1.4, k * float(h.loadout.r(2)["echo"]), on, 1))
+
+
+var _was_way := Vector2.ZERO
+var _lean := 0.0
+
+
+## (painted: he leans into the turn he runs)
+func picture(side: int) -> Array:
+	if st != "hold" or not h.Painted.ON or h.painted.with("big_on_l") == null or t < 0.37:
+		_was_way = h.face
+		return super(side)
+	_lean = lerpf(_lean, rad_to_deg(_was_way.angle_to(h.face)), 0.25)
+	_was_way = h.face
+	return pic("big_on" if absf(_lean) < 0.5 else ("big_on_r" if _lean > 0.0 else "big_on_l"), t - 0.37)

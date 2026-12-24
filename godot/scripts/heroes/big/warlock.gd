@@ -9,6 +9,9 @@ const MOVE_OWN := {
 }
 
 
+const PAINTED_OWN := {"pics": {}, "stride": 0.8}
+
+
 func sinks() -> bool:
 	return false
 
