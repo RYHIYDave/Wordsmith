@@ -12,8 +12,13 @@ func things():
 
 
 func _blast(n_: String, p: Vector2, big := 1.0) -> void:
-	play(things(), n_ + "_floor", p, 0, {"floor": true, "big": big})
-	play(things(), n_, p, 0, {"big": big})
+	play(things(), n_ + "_floor", p, 0, {"floor": true, "big": big, "up": ground(p)})
+	play(things(), n_, p, 0, {"big": big, "up": ground(p)})
+
+
+## How high the floor is there, dots (a dais, a stair).
+func ground(p: Vector2) -> float:
+	return kit.h.map.lift_at(p.x, p.y) if kit.h.map != null else 0.0
 
 
 func stands_now(_dt_: float) -> void:
@@ -29,7 +34,7 @@ func stands_now(_dt_: float) -> void:
 				continue
 			g["held"] = false
 		g["slid"] = float(g.get("slid", 0.0)) + _dt_
-		stand("keg%d" % i, T.pic("keg_lit", clampf(3.0 - float(g["t"]), 0.0, 2.99)), seen_at(g))
+		stand("keg%d" % i, T.pic("keg_lit", clampf(3.0 - float(g["t"]), 0.0, 2.99)), seen_at(g), ground(seen_at(g)))
 
 
 ## The first picture of his hold that has no barrel in it (tools/heroes6_cannoneer_bake.ts).
@@ -150,7 +155,7 @@ func floor_things() -> void:
 	if things() != null:
 		# (each barrel's own shadow, away from the light)
 		for g in kit.kegs:
-			var o := at(seen_at(g)) + Vector2(7.0, 1.0)
+			var o := at(seen_at(g), ground(seen_at(g))) + Vector2(7.0, 1.0)
 			var round_ := PackedVector2Array()
 			for i in 14:
 				var a := i * TAU / 14.0
