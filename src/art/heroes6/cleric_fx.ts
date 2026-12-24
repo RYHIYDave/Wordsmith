@@ -70,8 +70,8 @@ const tongues = (u: number): number => {
  * after it smoke in single rags with holes in them. `life`: how long the smoke stays (s; none of it if this is no longer than the fire).
  * `before`: the move that led here, if the line comes over from it, and the moment of it that this one's beginning is.
  */
-export function smoke(m: Move, t: number, st: Stage, W: number, H: number, o: { life?: number; element?: Element; before?: { m: Move; at: number }; wide?: number; /** (the bake) A path of its own in place of the iron's, and nothing left out of it; its outer side is up. */ path?: (t: number) => V3 } = {}): { back: Px; front: Px } {
-  const life = o.life ?? 0.42, el = COALS[o.element ?? 'light'], back = new Px(W, H), front = new Px(W, H), step = 1 / 240, wide = o.wide ?? 1;
+export function smoke(m: Move, t: number, st: Stage, W: number, H: number, o: { life?: number; element?: Element; before?: { m: Move; at: number }; wide?: number; /** (the bake) A path of its own in place of the iron's, and nothing left out of it; its outer side is up. */ path?: (t: number) => V3; /** What it is made of, if not what its colours say. */ kind?: Element } = {}): { back: Px; front: Px } {
+  const kind = o.kind ?? o.element ?? 'light', life = o.life ?? 0.42, el = COALS[o.element ?? 'light'], back = new Px(W, H), front = new Px(W, H), step = 1 / 240, wide = o.wide ?? 1;
   const where = (u: number): { p: V3; hub: V3 } | null => {
     if (o.path) return { p: o.path(u), hub: [0, 0, 0] };
     const of = (q: ReturnType<typeof poseOf>): { p: V3; hub: V3 } => ({ p: q.iron, hub: q.s.neck });
@@ -98,6 +98,39 @@ export function smoke(m: Move, t: number, st: Stage, W: number, H: number, o: { 
     nx0 = nx; ny0 = ny;
     return { ...q, d: run[i], dx: dx / l, dy: dy / l, nx, ny, fast: clamp((v - 90) / 420) };
   });
+  if (kind === 'frost' || kind === 'storm') {
+    const now = poseOf(m, t), [ix, iy] = st.at(now.iron), [fx, fy] = st.at(now.s.head), lb = new Px(W, H), lf = new Px(W, H);
+    // (the place `d` dots back along the flight; nothing where it is over or the iron was at rest)
+    const on = (d: number): (typeof line3)[number] | null => { let i = 0; while (i < line3.length && line3[i].d < d) i++; const q = line3[i]; if (d < 0 || !q || q.a > FIRE || q.fast < 0.06) return null; const w = line3[Math.max(0, i - 1)], u = q.d > w.d ? (d - w.d) / (q.d - w.d) : 1; return { ...q, x: w.x + (q.x - w.x) * u, y: w.y + (q.y - w.y) * u, a: w.a + (q.a - w.a) * u }; };
+    const every = kind === 'frost' ? 8 : 13, first = Math.ceil((whole - REACH) / every), last = Math.floor(whole / every), nodes: { q: (typeof line3)[number]; n: number; k: number }[] = [];
+    for (let n = first; n <= last; n++) { const d = whole - n * every, q = on(d); if (q) nodes.push({ q, n, k: Math.max(q.a / FIRE, d / REACH) }); }
+    if (kind === 'frost') {
+      // RIME: a thin pale line with splinters of ice grown on it, outward and lying back; from its middle on it breaks, and the splinters come off it
+      for (const [i, { q, n, k }] of nodes.entries()) {
+        const p = q.z ? lb : lf, nx = nodes[i + 1];
+        if (nx && k < 0.62 && !(k > 0.34 && h2(n, 1, 141) < (k - 0.34) * 2.6)) { const w = k < 0.14 ? 3 : k < 0.36 ? 2 : 1, off = 2.5 * (h2(n, 2, 141) - 0.5), of2 = 2.5 * (h2(n + 1, 2, 141) - 0.5); line(p, [q.x + q.nx * (off + 2), q.y + q.ny * (off + 2)], [nx.q.x + nx.q.nx * (of2 + 2), nx.q.y + nx.q.ny * (of2 + 2)], el[3], w); line(p, [q.x + q.nx * off, q.y + q.ny * off], [nx.q.x + nx.q.nx * of2, nx.q.y + nx.q.ny * of2], el[6], w); }
+        for (const side of [1, 1, -1]) {
+          const r = (c: number): number => h2(n, c + side * 7, 142);
+          if (r(1) < (side > 0 ? 0.12 : 0.55) || k > 0.55 + 0.45 * r(2)) continue;
+          const loose = Math.max(0, k - 0.36 - 0.15 * r(3)), L = (side > 0 ? 7 + 11 * r(4) : 4 + 4 * r(4)) * (1 - 0.45 * k) * (0.5 + 0.5 * q.fast) * wide * (k < 0.05 ? 0.6 : 1), g = 0.55 + 0.6 * r(5) + loose * 5 * (r(6) - 0.5), back2 = Math.cos(g), out2 = Math.sin(g) * side;
+          const c: [number, number] = [q.x + q.nx * loose * 30 * side * r(7) - q.dx * loose * 6, q.y + q.ny * loose * 30 * side * r(7) + (o.path ? 0 : 26 * loose * loose)], v: [number, number] = [-q.dx * back2 + q.nx * out2, -q.dy * back2 + q.ny * out2], w2 = 1.6 + 1.5 * r(8), T: [number, number] = [c[0] + v[0] * L, c[1] + v[1] * L], A1: [number, number] = [c[0] - v[1] * w2, c[1] + v[0] * w2], A2: [number, number] = [c[0] + v[1] * w2, c[1] - v[0] * w2];
+          poly(p, [A1, T, c], el[k < 0.5 ? 5 : 4]); poly(p, [A2, T, c], el[k < 0.3 ? 3 : 2]); line(p, A1, T, el[k < 0.6 ? 6 : 5]);
+        }
+      }
+    } else {
+      // A THREAD of lightning: thin, white, thrown from side to side of the way the iron flew, forks torn off it outward; further back it is broken, then gone
+      const P = nodes.map(({ q, n, k }) => { const off = (h2(n, 1, 151) * 2 - 1) * (3 + 6 * Math.min(1, k * 4)); return [q.x + q.nx * off, q.y + q.ny * off] as [number, number]; });
+      const from = nodes.length ? [ix, iy] as [number, number] : null;
+      for (const [more, tone] of [[1.6, 2], [0.8, 4], [0, 6]] as const) nodes.forEach(({ q, n, k }, i) => {
+        const p = q.z ? lb : lf, b = i + 1 < P.length ? P[i + 1] : o.path ? null : from;
+        const seg = (a: [number, number], z: [number, number], w: number, sd: number): void => { const J = jag(a, z, 2.4, sd, 2), r = Math.max(0.6, w + more); for (let j = 0; j < J.length - 1; j++) line(p, [J[j][0] - r / 2, J[j][1] - r / 2], [J[j + 1][0] - r / 2, J[j + 1][1] - r / 2], el[k > 0.6 ? Math.max(2, tone - 1) : tone], Math.max(1, Math.round(r))); };
+        if (b && !(k > 0.45 && h2(n, 2, 151) < (k - 0.35) * 1.5)) seg(P[i], b, 1.9 * (1 - k) + 0.4, n * 7 + 1);
+        if (k < 0.75 && h2(n, 3, 151) < 0.5) { const L = (10 + 15 * h2(n, 4, 151)) * (1 - 0.4 * k), sd = h2(n, 5, 151) < 0.8 ? 1 : -1, e: [number, number] = [P[i][0] + q.nx * L * 0.75 * sd - q.dx * L, P[i][1] + q.ny * L * 0.75 * sd - q.dy * L]; seg(P[i], e, 0.4, n * 7 + 2); if (L > 16) seg([(P[i][0] + e[0]) / 2, (P[i][1] + e[1]) / 2], [(P[i][0] + e[0]) / 2 - q.dx * 8, (P[i][1] + e[1]) / 2 - q.dy * 8 - 3], 0, n * 7 + 3); }
+      });
+    }
+    for (const [src, dst, d] of [[lb, back, 1], [lf, front, 0]] as const) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const j = (y * W + x) * 4; if (src.d[j + 3] && (o.path || d || (Math.hypot(x - ix, y - iy) >= 9.5 && Math.hypot((x - fx) * 0.9, y - fy) >= 10))) put(dst, x, y, [src.d[j], src.d[j + 1], src.d[j + 2]]); }
+    return { back, front };
+  }
   for (let i = line3.length - 2; i >= 0; i--) {
     const A = line3[i + 1], B = line3[i], n = Math.max(1, Math.ceil(Math.hypot(A.x - B.x, A.y - B.y) * 1.7));
     if (B.a > FIRE || B.d > REACH) continue;
@@ -249,16 +282,18 @@ function slab(p: Px, st: Stage, c: V3, h: number, w: number, yaw: number, lean: 
   const k = h2(n, 3, 51) < 0.5 ? 1 : -1, A = q(-d, -w, 0), B = q(d, -w, 0), E = q(d, w, 0), F = q(-d, w, 0);
   const a = q(-d * 0.5, -w * 0.62, H * (k > 0 ? 1 : 0.62), L), b = q(d * 0.35, -w * 0.5, H * (k > 0 ? 0.9 : 0.52), L), e = q(d * 0.4, w * 0.6, H * (k > 0 ? 0.55 : 0.92), L), f = q(-d * 0.45, w * 0.66, H * (k > 0 ? 0.66 : 1), L);
   const faces: { v: V3[]; t: number }[] = [{ v: [B, E, e, b], t: 0 }, { v: [F, A, a, f], t: 0 }, { v: [A, B, b, a], t: 0 }, { v: [E, F, f, e], t: 0 }];
-  for (const g of faces) { const P = g.v.map(S2), m = P.reduce((x, y) => x + y[0], 0) / 4 - (S2(c)[0] + S2(q(0, 0, H, L))[0]) / 2; g.t = m < -1.5 ? 5 : m < 2 ? 4 : 3; }
+  for (const g of faces) { const P = g.v.map(S2), m = P.reduce((x, y) => x + y[0], 0) / 4 - (S2(c)[0] + S2(q(0, 0, H, L))[0]) / 2; g.t = m < -1.5 ? 4 : m < 2 ? 3 : 2; }
   const depth = (v: readonly V3[]): number => v.reduce((x, y) => x + st.near([y[0], y[1], 0]), 0);
   faces.sort((x, y) => depth(x.v.slice(0, 2)) - depth(y.v.slice(0, 2)));
   faces.forEach((g, i) => {
-    const P = g.v.map(S2), t = i < 2 ? 2 : g.t;
+    const P = g.v.map(S2), t = i < 2 ? 1 : g.t;
     poly(p, P, C[t]);
     if (i < 2) return;
     // (its foot is darker and full of cracks; a flaw runs through it; its edges are pale)
     const low = (u: number, v: number): [number, number] => { const x0 = P[0][0] + (P[1][0] - P[0][0]) * u, y0 = P[0][1] + (P[1][1] - P[0][1]) * u, x1 = P[3][0] + (P[2][0] - P[3][0]) * u, y1 = P[3][1] + (P[2][1] - P[3][1]) * u; return [x0 + (x1 - x0) * v, y0 + (y1 - y0) * v]; };
     poly(p, [low(0, 0), low(1, 0), low(1, 0.16), low(0.6, 0.3), low(0.35, 0.14), low(0, 0.26)], C[t - 1]);
+    // (dark blue at its heart)
+    if (H > 10) poly(p, [low(0.28, 0.12), low(0.72, 0.1), low(0.66, 0.5), low(0.46, 0.66), low(0.34, 0.42)], C[Math.max(0, t - 2)]);
     if (H > 14) { const u0 = 0.25 + 0.4 * h2(n, i, 52); poly(p, [low(u0, 0.92), low(u0 + 0.22, 0.9), low(u0 + 0.05, 0.4)], C[Math.min(6, t + 1)]); line(p, low(u0 + 0.3, 0.7), low(u0 - 0.1, 0.2), C[t - 1]); }
     line(p, P[3], P[2], C[6]); line(p, P[0], P[3], C[i === 3 ? 6 : 5]);
   });

@@ -39,9 +39,10 @@ const pic = (f: (p: Px) => void): Pic => { const p = new Px(W, H); f(p); return 
 const eight = (n: number, f: (p: Px, st: Stage, i: number) => void): Pic[][] => SIDES.map((s) => Array.from({ length: n }, (_, i) => pic((p) => f(p, on(s), i))));
 // (the crater: thirty a second while it breaks, then fewer; `times` says when each is shown)
 const CRATER = [0, 1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 19, 27, 33, 36, 39, 42, 45, 48].map((f) => Math.max(0.015, f / 30));
+const trail = (kind: (typeof ELEMENTS)[number]): { pics: Pic[][]; fps: number; more: object } => ({ fps: 0, pics: [[0, 1, 2, 3].map((v) => { const L = 280, p = new Px(W, H), g = smoke(MOVES.stand, v * 0.107, on('side'), W, H, { life: 0.42, kind, path: (t) => [((t - v * 0.107) * L) / 0.42 / 1.1547 + 90, 0, 30] }); for (const q of [g.back, g.front]) for (let i = 0; i < q.d.length; i += 4) if (q.d[i + 3]) for (let e = 0; e < 4; e++) p.d[i + e] = q.d[i + e]; const [x, y] = on('side').at([90, 0, 30]); return cut(p, x, y); })], more: { secs: 0.42 } });
 const LISTS: Record<string, { pics: Pic[][]; fps: number; loop?: number; times?: number[]; more?: object }> = {
   // what trails from the iron, laid out straight, its outer (torn) edge up: its newest end at the right, `secs` of it from right to left; four of them, taken in turn, or it repeats itself
-  smoke: { fps: 0, pics: [[0, 1, 2, 3].map((v) => { const L = 280, p = new Px(W, H), g = smoke(MOVES.stand, v * 0.107, on('side'), W, H, { life: 0.42, path: (t) => [((t - v * 0.107) * L) / 0.42 / 1.1547 + 90, 0, 30] }); for (const q of [g.back, g.front]) for (let i = 0; i < q.d.length; i += 4) if (q.d[i + 3]) for (let e = 0; e < 4; e++) p.d[i + e] = q.d[i + e]; const [x, y] = on('side').at([90, 0, 30]); return cut(p, x, y); })], more: { secs: 0.42 } },
+  smoke: trail('light'),
   // the ward: it stands up in three pictures; then whole; then with one blow in it, two, three, four, five
   ward: { fps: 30, pics: eight(8, (p, st, i) => ward(p, st, i < 3 ? [0.34, 0.68, 1][i] : 1, Math.max(0, i - 2))) },
   splinters: { fps: 20, pics: eight(9, (p, st, i) => splinters(p, st, 0.02 + i / 20, 5)) },
@@ -57,10 +58,12 @@ const LISTS: Record<string, { pics: Pic[][]; fps: number; loop?: number; times?:
 type Lists = typeof LISTS;
 const FROST: Lists = {
   ...Object.fromEntries([0, 1].map((k) => [`row${k}`, { fps: 0, times: [0, 0.03, 0.06, 0.34, 0.4, 0.47, 0.55, 0.64], pics: eight(8, (p, st, i) => iceRow(p, st, [0, 0, 0], 62, [0.45, 0.8, 1][i] ?? 1, [-1, -1, -1, 0.02, 0.08, 0.15, 0.23, 0.32][i], 12 + k * 3, 'light')) }])),
+  smoke: trail('frost'),
   crater: { fps: 30, times: CRATER, pics: [CRATER.map((a) => pic((p) => judgement(new Px(W, H), p, on('front'), [0, 0, 0], a, 'light', 'down', 'frost')))] },
 };
 const STORM: Lists = {
   leg: { fps: 0, times: [0, 0.05, 0.08], pics: [[0, 1, 2, 3].flatMap((k) => [0, 1, 2].map((a) => pic((p) => leg(p, AX, AY, 185, k * 3 + 1, a, 'light'))))], more: { of: 3 } },
+  smoke: trail('storm'),
   crater: { fps: 30, times: CRATER, pics: [CRATER.map((a) => pic((p) => judgement(new Px(W, H), p, on('front'), [0, 0, 0], a, 'light', 'down', 'storm')))] },
 };
 function lay(FILE: string, LISTS_: Lists, els: readonly (typeof ELEMENTS)[number][]): void {
