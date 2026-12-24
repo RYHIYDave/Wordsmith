@@ -102,8 +102,8 @@ function forge(X: number, Y: number): void {
 const A_course = (u: number, z: number): number => (ab(((z / 0.24 + 20) % 1) - 0.5) > 0.44 || ab(((u / 0.3 + (Math.floor(z / 0.24) & 1) * 0.5 + 20) % 1) - 0.5) > 0.45 ? -0.9 : 0.1);
 function anvil(X: number, Y: number): void {
   const put = at(X, Y);
-  put((a, b, z) => mx(oct(a, b, 0.21), z - 0.4), WOOD, 0.24, 0.42, { safe: true });
-  put((a, b, z) => mn(mx(ab(a) - 0.13, ab(b) - 0.09, ab(z - 0.47) - 0.1), mx(ab(a - 0.05) - 0.26 - mx(0, -a) * 0.2, ab(b) - 0.11 + mx(0, -a - 0.1) * 0.42, ab(z - 0.6) - 0.06)), IRON, 0.42, 0.68, { d: 0.01, safe: true });
+  put((a, b, z) => mx(oct(a, b, 0.21), z - 0.4), WOOD, 0.24, 0.42, { safe: true, v: () => -2.6 });
+  put((a, b, z) => mn(mx(ab(a) - 0.13, ab(b) - 0.09, ab(z - 0.47) - 0.1), mx(ab(a - 0.05) - 0.26 - mx(0, -a) * 0.2, ab(b) - 0.11 + mx(0, -a - 0.1) * 0.42, ab(z - 0.6) - 0.06)), IRON, 0.42, 0.68, { d: 0.01, safe: true, v: (_a, _b, z) => (z > 0.64 ? -1.6 : -3) });
   put((a, b, z) => mx(ab(a + 0.02) - 0.24, ab(b - 0.01) - 0.035, ab(z - 0.685) - 0.03), EMBER, 0.3, 0.74, { d: 0.02, z0: 0.62, safe: true, v: (a) => light(EMBER, a < 0.08 ? 8 : a < 0.16 ? 6 : 4) });
   // (his shadow falls from here on the wall between his wagon and the forge)
   A.lamp(X + 0.5, Y + 0.85, 0.5, 5.4, 1.8, { fall: 6, dark: true });

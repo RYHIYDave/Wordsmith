@@ -42,7 +42,7 @@ const BAYS = [
 const bay = (i: number, j: number): boolean => BAYS.some((b) => i >= b.i0 && i < b.i1 && j >= b.j0 && j < b.j1);
 /** The ring: its middle, its two circles cut in the floor. */
 const RING = { x: 9.5, y: 14.5, r0: 1.92, r1: 2.62 };
-const WINDOW = { p: 6, c: 8.75, r: 0.9, z0: 1.55, z1: 2.95 };
+const WINDOW = { p: 6, c: 8.75, r: 0.9, z0: 1.22, z1: 2.7 };
 
 /** A sign of light in a box of 1 by 1, no letter of any script: a lozenge, an eye, a stair, two peaks, a bow. */
 export function sign(n: number, u: number, v: number, w = 0.09): boolean {

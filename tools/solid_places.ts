@@ -19,6 +19,8 @@ import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
 import { layKeep } from '../src/art/keep_anew';
 import { KEEP_DEEP } from '../src/art/keep_deep';
 import { MIST as KEEP_MIST } from '../src/art/keep_things';
+import { MIST as TOWN_MIST, layTown } from '../src/art/town_anew';
+import { TOWN_DEEP } from '../src/art/town_deep';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
@@ -100,6 +102,11 @@ export const PLACES: Record<string, Place> = {
   keep: {
     out: 'godot/assets/keep_anew', layings: ['floor19v2'], deep: KEEP_DEEP, mist: KEEP_MIST, widest: 2048,
     lay: (name) => { const K = read(`godot/assets/${name}/land.json`).keep; return layKeep(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor19_things/${name}.json`), K.portcullises, K.bird); },
+  },
+  // (the prison town, where a new hero begins; NOT BAKED INTO THE GAME YET: one picture for the owner first, tools/town_look.ts)
+  town: {
+    out: 'godot/assets/town_anew', layings: ['town'], deep: TOWN_DEEP, mist: TOWN_MIST, widest: 2048,
+    lay: () => layTown(read('godot/assets/town/layout.json') as Layout),
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */

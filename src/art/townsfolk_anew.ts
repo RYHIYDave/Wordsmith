@@ -22,7 +22,7 @@ const DUSK = ramp7('#1c1236', '#2a1a4a', '#3c2660', '#523674', '#6c4a86', '#8a64
 const BROWN = ramp7('#241034', '#40203c', '#643540', '#8c5148', '#b47456', '#dc9c70', '#fbd0a0');
 const PALE = ramp7('#2a1c40', '#4a3454', '#785a68', '#a88674', '#d4b48c', '#f4dcb0', '#fffae0');
 const SNOWY = ramp7('#1a2050', '#2c3c74', '#4a669c', '#7c9cc0', '#aeccdc', '#dcf0f2', '#ffffff');
-const TEALS = ramp7('#0e1236', '#152450', '#1d3f64', '#2a6072', '#48867c', '#86ac84', '#cfd49a');
+const TEALS = ramp7('#0e1236', '#132450', '#174066', '#1e6078', '#2f8a90', '#64b8a8', '#c4e0b4');
 const COLDTEAL = ramp7('#0c1238', '#122254', '#183c70', '#205c8a', '#2f84a2', '#5cb4bc', '#b0e8de');
 const APRON = ramp7('#1e0c2a', '#361630', '#562636', '#7c3c3a', '#a65a40', '#d28650', '#f8c07c');
 const HOSE = ramp7('#120e2c', '#1e183e', '#2e2450', '#46345c', '#624a66', '#886a72', '#b89884');
@@ -85,7 +85,7 @@ const HOW: Record<Folk, Sitting> = {
   stranger: { spin: 0, from: [0.72, 0.12, 0.68] },
 };
 function armourer(M: Man): void {
-  const b = M.b, skin = b.stuff(cloth(HIDE, { least: 1, seam: 1 })), shirt = b.stuff(cloth(TEALS)), leather = b.stuff(cloth(APRON, { edge: true })), hose = b.stuff(cloth(HOSE)), boot = b.stuff(cloth(BOOT)), beard = b.stuff(cloth(PALE, { seam: 0.9, lift: 0.04 })), steel = b.stuff(cloth(STEEL, { spark: 10, takes: 0 })), wood = b.stuff(cloth(BOOT, { takes: 0 })), hot = b.stuff({ ramp: HOT, glows: true, takes: 0, paint: (_u, _v, t) => 5 - t }), ink = b.stuff({ ramp: INK });
+  const b = M.b, skin = b.stuff(cloth(HIDE, { least: 1, seam: 1 })), shirt = b.stuff(cloth(TEALS)), leather = b.stuff(cloth(APRON, { edge: true })), hose = b.stuff(cloth(HOSE)), boot = b.stuff(cloth(BOOT)), beard = b.stuff(cloth(PALE, { seam: 0.6, lift: 0.07, whole: 3 })), steel = b.stuff(cloth(STEEL, { spark: 10, takes: 0 })), wood = b.stuff(cloth(BOOT, { takes: 0 })), hot = b.stuff({ ramp: HOT, glows: true, takes: 0, paint: (_u, _v, t) => 5 - t }), ink = b.stuff({ ramp: INK });
   // his legs apart, his weight on the left
   M.boot('L', boot, [3, 8.5, 0], 18, 12.5, 8, 4.4); M.boot('R', boot, [-6, -8.5, 0], -28, 12.5, 8, 4.4);
   M.limb('shinL', hose, [[[3, 8.5, 5], 4.2], [[4, 8.2, 18], 5.6], [[1, 6.5, 33], 7.4]]);
@@ -116,9 +116,10 @@ function armourer(M: Man): void {
   M.limb('neck', skin, [[[-0.4, 0, 54], 5.4], [[1, 0, 59], 4.8]]);
   const P = M.head(skin, [2.4, 0.4, 63.4], -10, 1.06, -0.12);
   M.limb('nose', skin, [[P(5.2, 0, 1.6), 0.9], [P(7.6, 0, -1.5), 1.5], [P(5.6, 0, -2.2), 1.2]], Y, 5);
-  for (const s of [-1, 1]) { M.limb(`brow${s}`, beard, [[P(6, s * 0.8, 1.9), 0.9], [P(5.2, s * 3.8, 2.3), 0.9], [P(2.8, s * 5, 1.4), 0.6]], [0, 0, 1], 4); M.limb(`ear${s}`, skin, [[P(-0.8, s * 5.3, 1.6), 1.5, 0.9], [P(-0.5, s * 5.4, -1.8), 1.1, 0.8]], X, 5); b.dot(P(5.55, s * 2.4, 0.4), ink, 1, 'head', 0, 0, 3); }
-  const B = (z: number, a: number, y: number, back: number): V3[] => [[1, 0], [0.75, 0.62], [0.1, 1], [-back, 0.7], [-back, -0.7], [0.1, -1], [0.75, -0.62]].map(([p, q], j) => add(P(p * a, q * y, z), [j % 2 ? 0.5 : 0, 0, 0]));
-  b.loft('beard', beard, [B(-1.2, 5.6, 5.6, 0.1), B(-4.8, 7.6, 6.7, 0.2), B(-9.5, 8.6, 7.4, 0.1), B(-15.5, 9.4, 6.2, -0.3), B(-22.5, 10.4, 2.2, -0.7)], { cap: [false, true], dk: (_i, j) => (j % 2 ? -0.06 : 0.05) });
+  for (const s of [-1, 1]) { M.limb(`brow${s}`, beard, [[P(6, s * 0.8, 1.9), 0.9], [P(5.2, s * 3.8, 2.3), 0.9], [P(2.8, s * 5, 1.4), 0.6]], [0, 0, 1], 4); M.limb(`ear${s}`, skin, [[P(-0.8, s * 5.3, 1.6), 1.5, 0.9], [P(-0.5, s * 5.4, -1.8), 1.1, 0.8]], X, 5); for (const e of [0, 0.7]) b.dot(P(5.7, s * (2 + e), 0.3), ink, 1, 'head', 0, 0, 4); }
+  // (in five locks from his cheeks down, the longest in the middle, each lying over the next)
+  const lock = (n: string, y0: number, y1: number, y2: number, z: number, a: number, w: number): void => M.limb(`beard${n}`, beard, [[P(3.4 + a * 0.2, y0, -2.2), 1.6, w], [P(6 + a, y1, -7.5), 2.2, w * 1.15], [P(7.4 + a, (y1 + y2) / 2, (z - 7.5) / 2 - 2), 2, w], [P(8 + a, y2, z), 0.6, w * 0.3]], X, 6);
+  lock('A', -5, -7, -5.4, -17, -1.6, 2.6); lock('B', 5, 7, 5.6, -17.5, -1.6, 2.6); lock('C', -2.8, -3.8, -2.8, -23, 0, 2.8); lock('D', 2.8, 3.8, 2.6, -24, 0, 2.8); lock('E', 0, 0, -0.4, -28, 0.9, 2.8);
   for (const s of [-1, 1]) M.limb(`lip${s}`, beard, [[P(7, 0, -3.2), 1.4], [P(6.4, s * 3.2, -4.4), 1.5], [P(4.6, s * 5.4, -7.4), 0.7]], [0, 0, 1], 5);
   void hot;
 }
@@ -147,7 +148,7 @@ function mystic(M: Man): void {
   M.limb('neck', skin, [[[-0.4, 0, 54], 3.8], [[0.2, 0, 59], 3.5]]);
   const P = M.head(dusk, [1.4, 0, 62.4], 6, 0.98, 0.1);
   M.limb('nose', dusk, [[P(5.3, 0, 1.6), 0.7], [P(7.5, 0, -1.6), 1.25], [P(5.6, 0, -2.2), 1]], Y, 5);
-  M.limb('bridge', skin, [[P(6.2, -0.5, 1.2), 1.1], [P(8.2, -0.5, -1.4), 1.3]], Y, 4);
+  M.limb('bridge', skin, [[P(6.4, -0.3, 1.2), 1.2], [P(8.6, -0.3, -1.4), 1.6]], Y, 4);
   M.limb('cheek', skin, [[P(5.4, -3, -1.9), 1, 1.1], [P(4.4, -4.6, -1.2), 0.9, 1]], [0, 0, 1], 4);
   const B = (z: number, a: number, y: number): V3[] => [[1, 0], [0.7, 0.7], [0, 1], [-0.1, 0], [0, -1], [0.7, -0.7]].map(([p, q]) => P(p * a, q * y, z));
   b.loft('beard', beard, [B(-2.8, 5.9, 5), B(-5.6, 7, 4.7), B(-9, 7.2, 3.3), B(-12, 6.8, 0.7)], { cap: [false, true] });
@@ -200,7 +201,7 @@ function wordsmith(M: Man): void {
   M.limb('peak', cowl, [[P(-7.4, 0, 1), 4.2], [P(-11, 0, -5), 3.2], [P(-12, 0, -12), 1.6]], Y, 6);
 }
 function stranger(M: Man): void {
-  const b = M.b, coat = b.stuff(cloth(COAT)), cape = b.stuff(cloth(CLOAK, { seam: 1 })), skin = b.stuff(cloth(ramp7('#1c1440', '#2e2458', '#4a3c74', '#725e8e', '#a08aa8', '#ccbcc6', '#f0ece4'), { least: 1 })), shade = b.stuff({ ramp: ramp7('#120e2c', '#181336', '#1f1942', '#282050', '#322a5e', '#443c74', '#5c568c'), gain: 0.7, lift: -0.16, takes: 0 }), leather = b.stuff(cloth(BOOT, { lift: -0.02 })), scarf = b.stuff(cloth(ramp7('#160a2c', '#2a1038', '#481a48', '#6c2a54', '#965064', '#c49090', '#ecd4c8'))), gold = b.stuff(cloth(GOLD, { lift: 0.05 })), hose = b.stuff(cloth(HOSE)), silver = b.stuff({ ramp: SNOWY, takes: 0 }), boot = b.stuff(cloth(BOOT, { lift: 0.02, edge: true }));
+  const b = M.b, coat = b.stuff(cloth(COAT)), cape = b.stuff(cloth(CLOAK, { seam: 1 })), skin = b.stuff(cloth(ramp7('#1c1440', '#2a2154', '#40346a', '#5c4c80', '#80709c', '#a89cbc', '#d8d4e0'), { least: 1 })), shade = b.stuff({ ramp: ramp7('#120e2c', '#181336', '#1f1942', '#282050', '#322a5e', '#443c74', '#5c568c'), gain: 0.7, lift: -0.16, takes: 0 }), leather = b.stuff(cloth(BOOT, { lift: -0.02 })), scarf = b.stuff(cloth(ramp7('#160a2c', '#220e36', '#341442', '#4a1c4c', '#642c58', '#844468', '#b07888'))), gold = b.stuff(cloth(GOLD, { lift: 0.05 })), hose = b.stuff(cloth(HOSE)), silver = b.stuff({ ramp: SNOWY, takes: 0 }), boot = b.stuff(cloth(BOOT, { lift: 0.02, edge: true }));
   // HE LEANS: his shoulders on the wall behind him (22 back), his feet well out from it, one crossed over the other at the ankle, both on the floor
   const at = (z: number): number => 7 - (z / 56) * 21; // (how far forward his middle line is)
   M.boot('L', boot, [7, 3, 0], 6, 11, 9, 3.6); M.boot('R', boot, [12.5, 4.8, 0], 24, 11, 9, 3.6);
@@ -223,13 +224,13 @@ function stranger(M: Man): void {
   M.limb('scarf', scarf, [[[at(55) + 6, 4, 55], 2.2], [[at(55) + 7.4, 0, 53.4], 2.6], [[at(55) + 5.6, -5, 55.4], 2.3], [[at(55) - 1, -7, 57.4], 2.2], [[at(55) - 5, 0, 58], 2.2], [[at(55) - 1, 7, 57.4], 2.2], [[at(55) + 6, 4, 55.4], 2.2]], [0, 0, 1], 5);
   const P = M.head(shade, [at(63) + 4, 0, 62], -14, 0.96, -0.2);
   // (the hood is cloth: a crease over his brow, a heavy fold down its side, its end on his back)
-  M.limb('crease', cape, [[P(6.4, -5.6, 3), 0.9], [P(8, 0, 6.6), 1.2], [P(6.4, 5.6, 3), 1.1], [P(3.6, 7.2, -5), 1.3]], [0, 0, 1], 4);
+  M.limb('crease', cape, [[P(3.4, -7.4, -8), 1.1], [P(6.2, -6.8, 0), 1.2], [P(8, -3, 5), 1.2], [P(8.4, 0, 6), 1.2], [P(8, 3, 5), 1.2], [P(6.2, 6.8, 0), 1.2], [P(3.4, 7.6, -8), 1.3]], [0, 0, 1], 4);
   M.limb('hang', cape, [[P(-6, 2, 1), 4], [P(-10, 2.6, -6), 3.4], [P(-11, 3, -13), 1.8]], Y, 6);
   M.limb('nose', shade, [[P(5.2, 0, 1.4), 0.7], [P(7.4, 0, -1.8), 1.2], [P(5.6, 0, -2.4), 0.9]], Y, 5);
-  b.loft('jaw', skin, [[-2.2, 5, 4.6], [-4.4, 5.2, 4.2], [-6.9, 4.6, 2.4]].map(([z, a, y]) => [[0.98, 0.42], [0.55, 0.9], [-0.2, 1.05], [-0.2, -1.05], [0.55, -0.9], [0.98, -0.42]].map(([p, q]) => P(p * a + 0.5, q * y, z))), { cap: [false, true] });
+  b.loft('jaw', skin, [[-4.2, 4.9, 3.6], [-5.6, 4.8, 3.2], [-7, 4.4, 2]].map(([z, a, y]) => [[0.98, 0.42], [0.55, 0.9], [-0.2, 1.05], [-0.2, -1.05], [0.55, -0.9], [0.98, -0.42]].map(([p, q]) => P(p * a + 0.5, q * y, z))), { cap: [false, true] });
   for (const s of [-1, 1]) b.dot(P(5.7, s * 2.1, 0.4), silver, 4, 'head', 0, 0, 3);
   const H = (x: number, z: number, y: number, hi: number, lo: number): V3[] => [-148, -108, -70, -34, 0, 34, 70, 108, 148].map((d) => { const a = (d * Math.PI) / 180, k = Math.cos(a); return P(x + Math.max(0, k) * 1.8 - Math.max(0, -k) * 2.4, Math.sin(a) * y, z + (k > 0 ? k * hi : k * lo)); });
-  b.loft('hood', shade, [H(4, -0.6, 5.8, 5.2, 6.6), H(5.4, -0.4, 7.4, 6.6, 8.6), H(0.6, -0.2, 8.4, 9, 9), H(-4.6, -1, 7.6, 7.8, 8.6), H(-8, -3.6, 4, 4, 5)], { open: true, back: cape });
+  b.loft('hood', shade, [H(4.6, -1.4, 5.8, 5.2, 9), H(6, -1.2, 7.6, 7, 11.4), H(0.8, -0.4, 8.6, 9, 11.4), H(-4.6, -1, 7.8, 7.8, 10), H(-8, -3.6, 4, 4, 5)], { open: true, back: cape });
 }
 const MADE: Record<Folk, (M: Man) => void> = { armourer, mystic, wordsmith, stranger };
 /** One of them, standing: his picture, and where the floor under him is in it. */
