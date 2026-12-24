@@ -9,8 +9,10 @@ const Iso := preload("res://scripts/iso.gd")
 const THINGS := "res://assets/fx/unfinished_things"
 const TALL := 39.2          # a tile's height, screen dots
 const U := 1.247 / 45.255
-const HOT := Color("#ff9654")
-const HOT2 := Color("#d64a38")
+## (the light in him and in what he scribes: the quarry's own FIRE, src/art/quarry_anew.ts: plum at its rim, hot pink, gold at its heart)
+const HOT := Color("#ffc88c")
+const HOT2 := Color("#e23e68")
+const HOT3 := Color("#54103e")
 const DEEP_ := Color("#1c1e38")
 const PIT_ := Color("#2a2e4e")
 const LIP_ := Color("#7b7f9c")
@@ -27,6 +29,7 @@ const ROCK_R := [0.42, 0.62, 0.95]
 
 static var _pics = null
 static var _tex: Texture2D = null
+static var _tex_shade: Texture2D = null
 
 var boss
 var h2
@@ -50,6 +53,7 @@ func lay() -> void:
 	if _pics == null:
 		_pics = JSON.parse_string(FileAccess.get_file_as_string(THINGS + ".json"))
 	_tex = load(THINGS + ".png")
+	_tex_shade = load(THINGS + "_shade.png")
 	# (the pile at his bed's foot)
 	var at: Vector2 = h2.a1.get("bed", boss.world)
 	var n := _among(at + Vector2(0.0, -2.95) + Vector2(0.9, 0.9))
@@ -73,12 +77,12 @@ func _sun(at: Vector2) -> float:
 
 ## (his own stone's: pale in the sun, blue in his hall's shade)
 func _tint(at: Vector2) -> Color:
-	return Color(0.86, 0.95, 1.14).lerp(Color(1.12, 1.07, 0.98), _sun(at))
+	return Color(0.88, 0.94, 1.04).lerp(Color(1.02, 1.0, 0.98), _sun(at))
 
 
 ## (the floor's)
 func _floor_tint(at: Vector2) -> Color:
-	return Color(0.5, 0.56, 0.79).lerp(Color(1.0, 0.95, 0.84), _sun(at))
+	return Color(0.7, 0.78, 0.92).lerp(Color(1.02, 0.96, 0.9), _sun(at))
 
 
 ## (a broken place in the floor: each of its slabs with the light where it lies)
@@ -93,7 +97,7 @@ func _heave(i: int, name: int, p: Vector2, q: Dictionary, tint: Color, born := 0
 		return
 	var h: Array = _pics["heave%d" % name]
 	var down := roundf(k * float(h[3]))
-	draw_texture_rect_region(_tex, Rect2(at - Vector2(h[4], float(h[5]) - down), Vector2(h[2], float(h[3]) - down)), Rect2(h[0], h[1], h[2], float(h[3]) - down), tint)
+	draw_texture_rect_region(_tex if _lit(tint) else _tex_shade, Rect2(at - Vector2(h[4], float(h[5]) - down), Vector2(h[2], float(h[3]) - down)), Rect2(h[0], h[1], h[2], float(h[3]) - down), tint)
 
 
 ## A new row: the oldest of those standing sinks at once when there are more than ROWS.
@@ -127,11 +131,22 @@ func _free(n) -> void:
 		n.queue_free()
 
 
+## (his stone has its own colours in the sun and in the shade, as he has: which of its two pictures, by the light it is given)
+static func _lit(tint: Color) -> bool:
+	return tint.r > 0.95
+
+
+func _light(n: CanvasItem, tint: Color) -> void:
+	if _lit(n.modulate) != _lit(tint):
+		n.queue_redraw()
+	n.modulate = tint
+
+
 func _pic(c: CanvasItem, name: String, at: Vector2, tint := Color.WHITE) -> void:
 	if not _pics.has(name):
 		return
 	var p: Array = _pics[name]
-	c.draw_texture_rect_region(_tex, Rect2(at.round() - Vector2(p[4], p[5]), Vector2(p[2], p[3])), Rect2(p[0], p[1], p[2], p[3]), tint)
+	c.draw_texture_rect_region(_tex if _lit(tint * c.modulate) else _tex_shade, Rect2(at.round() - Vector2(p[4], p[5]), Vector2(p[2], p[3])), Rect2(p[0], p[1], p[2], p[3]), tint)
 
 
 ## (a slab seen just from its edge has no face to paint)
@@ -346,7 +361,7 @@ func _step_blocks(dt: float) -> void:
 			crumble(b)
 			continue
 		b["node"].queue_redraw()
-		b["node"].modulate = (b["node"].modulate as Color).lerp(_tint(b["at"]), minf(1.0, dt * 12.0)) if b.has("lit") else _tint(b["at"])
+		_light(b["node"], (b["node"].modulate as Color).lerp(_tint(b["at"]), minf(1.0, dt * 12.0)) if b.has("lit") else _tint(b["at"]))
 		b["lit"] = true
 		_see_through(b["node"], dt)
 
@@ -443,7 +458,7 @@ func _step_rocks(dt: float) -> void:
 		q["node"].visible = true
 		q["node"].position = Iso.to_screen(at.x, at.y)
 		q["node"].queue_redraw()
-		q["node"].modulate = _tint(at)
+		_light(q["node"], _tint(at))
 		if hero != null and hero.alive and not _over and not _hit_wave.has(q["wave"]) and hero.world.distance_to(at) < r + 0.22:
 			if h2.strike_from(boss, hero, "rock", q["dmg"], at - (q["way"] as Vector2), 1.0):
 				_hit_wave[q["wave"]] = true
@@ -504,7 +519,7 @@ func _step_skim(dt: float) -> void:
 	_skim["z"] = (46.0 * (1.0 - k) if n == 0 else 0.0) + 4.0 * (18.0 if n == 0 else 74.0) * k * (1.0 - k) + 6.0
 	_skim["node"].position = Iso.to_screen(at.x, at.y)
 	_skim["node"].queue_redraw()
-	_skim["node"].modulate = _tint(at)
+	_light(_skim["node"], _tint(at))
 	var hero = boss.mgr.hero
 	if n < 3 and d >= float(T[n]):
 		_skim["n"] = n + 1
@@ -614,15 +629,15 @@ func _draw_slab(n: Node2D) -> void:
 	var top := PackedVector2Array([P.call(0.0, -1.0, 0.0), P.call(0.0, 1.0, 0.0), P.call(1.0, 1.0, 0.0), P.call(1.0, -1.0, 0.0)])
 	var area := (top[1] - top[0]).cross(top[3] - top[0])
 	if absf(area) > 40.0 and (area > 0.0) == _top_seen():
-		_poly(n, top, C.call("#5a6a90", "#e2cd9f") if up else C.call("#54638a", "#d8c298"))
+		_poly(n, top, C.call("#5a6a90", "#dec096") if up else C.call("#54638a", "#d2b48c"))
 		for r in 3:
 			var u0 := r / 3.0
 			if r > 0:
-				n.draw_line(P.call(u0, -1.0, 0.0), P.call(u0, 1.0, 0.0), C.call("#34406a", "#a68e70"), 2.0)
+				n.draw_line(P.call(u0, -1.0, 0.0), P.call(u0, 1.0, 0.0), C.call("#34406a", "#a08068"), 2.0)
 			for c in 2:
 				var v: float = [-0.3, 0.42][c] + 0.18 * (r % 2)
-				n.draw_line(P.call(u0, v, 0.0), P.call(u0 + 1.0 / 3.0, v, 0.0), C.call("#34406a", "#a68e70"), 2.0)
-				_poly(n, PackedVector2Array([P.call(u0 + 0.02, v + 0.03, 0.0), P.call(u0 + 0.02, v + 0.3, 0.0), P.call(u0 + 0.31, v + 0.3, 0.0), P.call(u0 + 0.31, v + 0.03, 0.0)]), Color(C.call("#64749a", "#efdcb0"), 0.55))
+				n.draw_line(P.call(u0, v, 0.0), P.call(u0 + 1.0 / 3.0, v, 0.0), C.call("#34406a", "#a08068"), 2.0)
+				_poly(n, PackedVector2Array([P.call(u0 + 0.02, v + 0.03, 0.0), P.call(u0 + 0.02, v + 0.3, 0.0), P.call(u0 + 0.31, v + 0.3, 0.0), P.call(u0 + 0.31, v + 0.03, 0.0)]), Color(C.call("#64749a", "#ecd2a8"), 0.55))
 	else:
 		_poly(n, PackedVector2Array([P.call(0.0, -1.0, thick), P.call(0.0, 1.0, thick), P.call(1.0, 1.0, thick), P.call(1.0, -1.0, thick)]), C.call("#33365a", "#5c4a46"))
 	n.draw_line(top[0], top[1], C.call("#c9c0bd", "#fff6dc"), 2.0)
@@ -712,9 +727,13 @@ func changed() -> void:
 func _line(a: Vector2, b: Vector2, k: float) -> void:
 	var p := Iso.to_screen(a.x, a.y)
 	var q := Iso.to_screen(b.x, b.y)
-	draw_line(p, q, Color(HOT2, 0.28 * k), 11.0)
-	draw_line(p, q, Color(HOT2, 0.9 * k), 5.0)
-	draw_line(p, q, Color(HOT, k), 2.6)
+	if p.distance_squared_to(q) < 4.0:
+		return
+	# (a mason's mark: each cut runs on past its corner, over the next one's end)
+	var on := (q - p).normalized() * minf(17.0, p.distance_to(q) * 0.36)
+	draw_line(p - on, q + on, Color(HOT3, 0.5 * k), 6.0)
+	draw_line(p - on * 0.85, q + on * 0.85, Color(HOT2, 0.95 * k), 3.0)
+	draw_line(p - on * 0.5, q + on * 0.5, Color(HOT, k), 1.5)
 
 
 func _iso_box(at: Vector2, r: float) -> PackedVector2Array:
@@ -818,7 +837,8 @@ func _draw() -> void:
 			_poly(self, _iso_box(f2["to"], lerpf(0.4, 0.95, k2)), Color(0.05, 0.05, 0.14, 0.25 + 0.4 * k2))
 			var B2 := _iso_box(f2["to"], 0.95)
 			for i in 4:
-				draw_line(B2[i], B2[(i + 1) % 4], Color(HOT, 0.9), 2.6)
+				draw_line(B2[i], B2[(i + 1) % 4], Color(HOT2, 0.9), 4.0)
+				draw_line(B2[i], B2[(i + 1) % 4], Color(HOT, 0.9), 2.0)
 		elif not b["hid"]:
 			_shade(b["at"], 0.8, 0.42)
 	for q in rocks:
@@ -979,7 +999,7 @@ func _step_bits(dt: float) -> void:
 			b["node"].position = Iso.to_screen(b["at"].x, b["at"].y)
 			if not b.has("lit") or randf() < 0.2:
 				b["lit"] = true
-				b["node"].modulate = _floor_tint(b["at"]) if str(b.get("pic", "")).begins_with("heave") or str(b.get("pic", "")).begins_with("chip") else _tint(b["at"])
+				_light(b["node"], _floor_tint(b["at"]) if str(b.get("pic", "")).begins_with("heave") or str(b.get("pic", "")).begins_with("chip") else _tint(b["at"]))
 		b["node"].queue_redraw()
 		if gone:
 			_free(b["node"])

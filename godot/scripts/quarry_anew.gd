@@ -104,7 +104,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var L: Dictionary = sh[0]["light"]
 	beam = _numbers(dir + "shared.solid", sh[1], L["at"])
 	if load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT:
-		beam = _field()
+		beam = _hall_sun()
+		beam_rows = _sun_rows(sh[0]["day" if by_day else "night"])
 	sways = Vector2i(int(sh[0]["sky_more"]["sways"][0]), int(sh[0]["sky_more"]["sways"][1]))
 	super(place, back, floor_layer)
 	var more: Dictionary = head["more"]
@@ -294,25 +295,58 @@ func _draw_chips() -> void:
 
 
 ## HE HIMSELF, IN HIS HALL: out of the wall, his hole is there and the sun falls through it;
-## HIS NEW FIGHT'S SUN (act1/unfinished_fight.gd): one plain field of it on his hall's floor, four straight edges, two along the joints of the paving and two aslant to them as the sun falls, there from the
-## first and the same to the last. Never the shape of the hole he leaves: that read as a giant hand (his arms' loops, his crown's points). Tiles from his perch.
-const FIELD := Rect2i(-6, 2, 11, 7)
-const SLANT := 2.4
+## HIS NEW FIGHT'S SUN (act1/unfinished_fight.gd): it fills his hall, there from the first and the same to the last. The shade lies along the foot of the walls, and its edge is
+## the quarry's rim that throws it: its steps, two or three pines, a crane's arm. A picture a laying (tools/unfinished_sun.ts), laid by tiles from his perch.
+const HALL := Rect2i(-16, -10, 34, 37)
+## (what each of the hall's nine tones, baked in the shade, is in the sun: which of the same stone's own nine; and how far each number of the picture is from that)
+const TO_SUN := [4.0, 4.7, 5.55, 6.15, 6.8, 6.6, 7.0, 7.5, 8.0]
+const BEDS := [0.0, -0.55, 0.6, -1.5, -1.9]
 var _plain := false
 
 
-static func _field() -> Image:
-	var img := Image.create(FIELD.size.x * 44, FIELD.size.y * 44, false, Image.FORMAT_R8)
-	for y in img.get_height():
-		# (further from the cliff, further from the sun: it leans away)
-		var off := int(SLANT * 44.0 * (1.0 - float(y) / img.get_height()))
-		img.fill_rect(Rect2i(off, y, img.get_width() - int(SLANT * 44.0), 1), Color(1.0 / 255.0, 0, 0))
+func _hall_sun() -> Image:
+	var img: Image = (load(HERE + "sun_" + laying + ".png") as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_R8)
 	return img
+
+
+static func _sun_rows(night: Array) -> Array:
+	var out: Array = []
+	for b in BEDS.size():
+		var row: Array = [night[0]]
+		for i in range(1, night.size()):
+			var n := (i - 1) - (i - 1) % 9
+			# (fire and skulls burn as they burn)
+			if n + 9 >= night.size() or n == 11 * 9 or n == 14 * 9:
+				row.append(night[i])
+				continue
+			var u := clampf(TO_SUN[(i - 1) % 9] + BEDS[b], 3.4, 8.0)
+			var k := mini(int(u), 7)
+			var c := Color8(night[1 + n + k][0], night[1 + n + k][1], night[1 + n + k][2]).lerp(Color8(night[2 + n + k][0], night[2 + n + k][1], night[2 + n + k][2]), u - k)
+			# (his own hard stone, grey rose, takes some of the honey of the rest; the shade's edge is warm)
+			if n == 18:
+				var d := Color8(night[1 + k][0], night[1 + k][1], night[1 + k][2]).lerp(Color8(night[2 + k][0], night[2 + k][1], night[2 + k][2]), u - k)
+				c = c.lerp(d, 0.7)
+			elif n == 16 * 9:
+				# (and the yellowest of it a little less so)
+				c = c.lerp(Color(c.r, c.g * 0.98, c.b * 1.1), 0.7)
+			if b == 4:
+				c = c.lerp(Color(0.72, 0.42, 0.42), 0.4)
+			row.append([c.r8, c.g8, c.b8])
+		out.append(row)
+	# (the stone at the end of his hole: day on it, and its courses)
+	for c in [[246, 222, 180], [222, 188, 148], [176, 138, 124]]:
+		var row: Array = night.duplicate()
+		row[1 + 18 + 8] = c
+		out.append(row)
+	return out
 
 
 func _plain_field() -> void:
 	_plain = true
-	beam_at = Vector4(floorf(_perch.x) + FIELD.position.x, floorf(_perch.y) + FIELD.position.y, FIELD.size.x, FIELD.size.y)
+	beam_at = Vector4(floorf(_perch.x) + HALL.position.x, floorf(_perch.y) + HALL.position.y, HALL.size.x, HALL.size.y)
 	beam_in = 1.0
 
 
