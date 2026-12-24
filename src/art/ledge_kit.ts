@@ -17,7 +17,15 @@ type Put = Parameters<typeof A.add>[0];
 const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot;
 /** (while a thing is stood: the number all its parts bear, so that they are one piece) */
 let one = 0;
-const make = (f: F3, m: Obj['m'], b: number[], stand = true, d = b[0] + b[1], v?: F3): Put => ({ f, m, box: b, stand, d, id: stand && one ? one : undefined, v });
+/** (TODAY'S SIZE of a thing, measured on today's floor, against the shape as it is told here: about its foot (x, y), how large) */
+const SIZE: Record<string, number> = { "the cult's cage for the flock": 0.58, "the captives' cage": 0.75, "the cult's perch": 0.9, "the cult's feather standard": 0.84, 'a dead snag': 0.86, cairn: 0.82, 'snow drift': 0.55, 'a dead vulture': 0.75, "the cult's supply cart, gone over": 0.58, 'a pack mule, picked clean': 0.75, rockfall: 0.75, 'a viewing stone': 0.88, "a vulture's nest": 0.78, 'a wind-bent pine': 0.75, 'flowers in the rock': 0.8 };
+let sized: [number, number, number] | null = null;
+function make(f: F3, m: Obj['m'], b: number[], stand = true, d = b[0] + b[1], v?: F3): Put {
+  const id = stand && one ? one : undefined;
+  if (!sized) return { f, m, box: b, stand, d, id, v };
+  const [X, Y, k] = sized, at = (g: F3): F3 => (x, y, z) => g(X + (x - X) / k, Y + (y - Y) / k, z / k);
+  return { f: (x, y, z) => at(f)(x, y, z) * k, m: typeof m === 'number' ? m : at(m), box: b.map((q, i) => (i % 3 === 2 ? q * k : i % 3 ? Y + (q - Y) * k : X + (q - X) * k)), stand, d: stand ? X + Y + (d - X - Y) * k : d, id, v: v && at(v) };
+}
 const put = (f: F3, m: Obj['m'], b: number[], stand = true, d = b[0] + b[1], v?: F3): Obj => A.add(make(f, m, b, stand, d, v));
 const round = (X: number, Y: number, r: number, z0: number, z1: number): number[] => [X - r, Y - r, z0, X + r, Y + r, z1];
 const beam = (x: number, y: number, z: number, a: number[], b: number[], r: number): number => { // (square: between two points, upright or lying)
@@ -160,7 +168,7 @@ function hoard(X: number, Y: number, s: number): void {
   const at = (i: number, R: number): [number, number] => { const a = -0.785 + (h2(i, s, 31) - 0.5) * 2 * 2.0, r = R * h2(i, s, 32); return [X + Math.cos(a) * r, Y + Math.sin(a) * r]; };
   boneHeap(X - 0.5, Y - 0.2, 1.0, 26, s, false); boneHeap(X + 0.9, Y - 1.0, 0.75, 16, s + 3, false);
   ribs(X - 0.9, Y + 0.9, 'y', 0.85, 1.15, 7, BONE, false);
-  for (const [a, b, r, l, w] of [[0.35, -0.15, 0.4, 1.25, 0.5], [-0.35, 0.5, 0.26, 1.5, 2.2], [1.35, -1.1, 0.3, 0.35, 4.4], [0.15, 0.85, 0.2, 1.3, 5.2]]) put(bell(X + a, Y + b, r * (l > 1 ? 0.85 : 0.1), r, l, w), BRONZE, [X + a - r * 2, Y + b - r * 2, 0, X + a + r * 2, Y + b + r * 2, r * 2.4], false);
+  for (const [a, b, r, l, w] of [[1.0, 0.0, 0.46, 0.16, 0.8], [0.15, 0.95, 0.32, 1.4, 2.2], [1.75, -0.75, 0.34, 1.3, 4.4], [0.95, 0.85, 0.22, 1.3, 5.2]]) put(bell(X + a, Y + b, r * (l > 1 ? 0.85 : 0.1), r, l, w), BRONZE, [X + a - r * 2, Y + b - r * 2, 0, X + a + r * 2, Y + b + r * 2, r * 2.4], false);
   const [fx, fy] = at(3, 0.3); void fx; void fy;
   feathers(X, Y + 0.2, 1.6, 9, s + 7);
 }
@@ -207,7 +215,7 @@ function perchRock(X: number, Y: number): void {
 }
 function flat(what: string, X: number, Y: number, s: number): boolean {
   switch (what) {
-    case 'snow drift': put((x, y, z) => { const a = x - X + (y - Y) * 0.3, b = y - Y, r = hy(a / 0.95, b / 0.55); return mx(z - 0.17 * (1 - r * r) * (0.75 + 0.5 * noise(x * 3, y * 3, 5)), r - 1, -z) * 0.45; }, SNOW, round(X, Y, 1.05, 0, 0.24), false, 0, () => 0.3); return true;
+    case 'snow drift': put((x, y, z) => { const a = x - X + (y - Y) * 0.3, b = y - Y, r = hy(a / 0.95, b / 0.55) + (noise(x * 2.6 + s, y * 2.6, 6) - 0.5) * 0.75 + (noise(x * 9, y * 9, 7) - 0.5) * 0.2; return mx(z - 0.17 * (1 - r * r) * (0.75 + 0.5 * noise(x * 3, y * 3, 5)), r - 1, -z) * 0.45; }, SNOW, round(X, Y, 1.05, 0, 0.24), false, 0, () => 0.3); return true;
     case 'bones and feathers': boneHeap(X, Y, 0.42, 9, s, false); feathers(X, Y, 0.7, 5, s); return true;
     case 'a dead vulture': deadBird(X, Y, s); feathers(X, Y, 1.0, 4, s); return true;
     case 'flowers in the rock': for (let i = 0; i < 16; i++) { const x0 = X + (h2(i, s, 1) - 0.5) * 1.0, y0 = Y + (h2(i, s, 2) - 0.5) * 0.8; put((x, y, z) => mx(oct(x - x0, y - y0, i % 3 ? 0.05 : 0.09), z - (i % 3 ? 0.13 : 0.07), -z), i % 3 ? SNOW : PINE, round(x0, y0, 0.1, 0, 0.14), false, 0, () => 1.4); } return true;
@@ -265,6 +273,7 @@ function onWall(t: Thing): void {
   // (from over the road toward the rock, a step at a time)
   let X = t.x, Y = t.y, z0 = 1.5;
   for (let i = 0; i < 24 && SL.near(X, Y, z0) > 0.05; i++) (X -= 0.12), (Y -= 0.12);
+  if (SL.near(X, Y, z0) > 0.05 || SL.near(X - 0.1, Y - 0.1, t.what === 'icicles in the wall' ? 1.95 : 1.7) > 0.1) return; // (the mountain is no higher than that there)
   if (t.what === 'icicles in the wall') { for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.13, l = 0.25 + 0.6 * h2(i, s); let p = X + a, q = Y - a; for (let k = 0; k < 8 && SL.near(p, q, 1.9) > 0.04; k++) (p -= 0.06), (q -= 0.06); put((x, y, z) => mx(hy(x - p - 0.05, y - q - 0.05) - 0.055 * mx(0, (z - 1.95 + l) / l), z - 1.95) * 0.7, SNOW, round(p + 0.05, q + 0.05, 0.1, 1.95 - l, 1.96), false, 0, () => 1.2); } return; }
   if (t.what === 'iron rings in the wall') { for (const a of [-0.35, 0.35]) put((x, y, z) => { const u = ((x - X - a) - (y - Y + a)) * 0.7071, w = ((x - X - a) + (y - Y + a)) * 0.7071 - 0.1; return mn(hy(hy(u, z - 1.5) - 0.13, w) - 0.03, mx(oct(u, z - 1.64, 0.05), ab(w) - 0.14)); }, IRON, round(X + a, Y - a, 0.32, 1.2, 1.8), false); put((x, y, z) => { const u = ((x - X) - (y - Y)) * 0.7071, w = ((x - X) + (y - Y)) * 0.7071 - 0.12, t0 = mx(-0.5, mn(0.5, u)); return hy(u - t0, w, z - 1.02 - t0 * t0 * 1.4) - 0.03 - 0.014 * (Math.floor(u * 11 + 50) & 1); }, IRON, round(X, Y, 0.6, 0.9, 1.5), false); return; }
   for (const p of nest(X + 0.1, Y + 0.1, 0.42, 0.3, 0, s)) A.add({ ...p, stand: false, f: (x, y, z) => (p.f as F3)(x, y, z - 1.3), v: p.v && ((x, y, z) => p.v!(x, y, z - 1.3)), box: [p.box[0], p.box[1], 1.3, p.box[3], p.box[4], p.box[5] + 1.3] });
@@ -276,7 +285,7 @@ function breakable(kind: string, X: number, Y: number, broken: boolean): Put[] {
   if (broken) return [make((x, y, z) => { let q = 9; for (let i = 0; i < 9; i++) { const a = x - X - (h2(i, s) - 0.5) * 0.75, b = y - Y - (h2(i, s, 1) - 0.5) * 0.75, t = h2(i, s, 2) * 3, l = what === 'jar' ? 0.1 : 0.17; q = mn(q, mx(ab(a * Math.cos(t) + b * Math.sin(t)) - l, ab(b * Math.cos(t) - a * Math.sin(t)) - (what === 'jar' ? 0.08 : 0.045), z - 0.05 - 0.03 * (i & 1), -z)); } return q; }, what === 'jar' ? CLAY : what === 'basket' ? FEATHER : what === 'sacks' ? ROPE : WOOD, b0, false)];
   const d = X + Y;
   if (what === 'jar') return [make((x, y, z) => { const e = hy(x - X, y - Y), R = z < 0.62 ? 0.13 + 0.15 * Math.sin(mn(1, (z + 0.08) / 0.7) * 3.0) : z < 0.74 ? 0.105 : 0.14; return mn(mx(e - R, z - 0.82, -z, -mx(e - 0.09, 0.5 - z)) * 0.75, mx(ab(hy(ab(x - X - (y - Y)) * 0.7071 - 0.17, z - 0.62) - 0.1) - 0.025, ab(x - X + y - Y) * 0.7071 - 0.03)); }, CLAY, b0, true, d, (_x, _y, z) => (ab(z - 0.42) < 0.03 || ab(z - 0.5) < 0.012 ? -1.4 : 0))];
-  if (what === 'basket') return [make((x, y, z) => mx(oct(x - X, y - Y, 0.2 + z * 0.16), z - 0.42, -z), ROPE, b0, true, d, (x, y, z) => ((Math.floor(z * 14) + Math.floor(Math.atan2(y - Y, x - X) * 5)) & 1 ? -0.7 : 0.4)), ...Array.from({ length: 8 }, (_, i) => { const a = i * 0.8, x0 = X + Math.cos(a) * 0.12, y0 = Y + Math.sin(a) * 0.12, l = 0.3 + 0.2 * h2(i, s); return make((x, y, z) => { const t = (z - 0.36) / l; return mx(hy(x - x0 - Math.cos(a) * t * 0.14, y - y0 - Math.sin(a) * t * 0.14) - 0.06 * mn(1, (1 - t) * 3), z - 0.36 - l, 0.36 - z) * 0.8; }, FEATHER, round(x0, y0, 0.3, 0.36, 0.36 + l), true, d + 0.01, () => (i & 1 ? 0.8 : 0)); })];
+  if (what === 'basket') return [make((x, y, z) => mx(oct(x - X, y - Y, 0.2 + z * 0.16), z - 0.42, -z), ROPE, b0, true, d, (x, y, z) => ((Math.floor(z * 14) + Math.floor(Math.atan2(y - Y, x - X) * 5)) & 1 ? -0.7 : 0.4)), ...Array.from({ length: 8 }, (_, i) => { const a = i * 0.8, x0 = X + Math.cos(a) * 0.12, y0 = Y + Math.sin(a) * 0.12, l = 0.18 + 0.13 * h2(i, s); return make((x, y, z) => { const t = (z - 0.36) / l; return mx(hy(x - x0 - Math.cos(a) * t * 0.14, y - y0 - Math.sin(a) * t * 0.14) - 0.06 * mn(1, (1 - t) * 3), z - 0.36 - l, 0.36 - z) * 0.8; }, FEATHER, round(x0, y0, 0.3, 0.36, 0.36 + l), true, d + 0.01, () => (i & 1 ? 0.8 : 0)); })];
   if (what === 'crate') return [make((x, y, z) => { const a = ab(x - X), b = ab(y - Y); return mn(mx(a - 0.29, b - 0.29, z - 0.55), mx(mx(a, b) - 0.33, 0.23 - mn(a, b), z - 0.59), mx(mx(a, b) - 0.33, mn(ab(z - 0.05), ab(z - 0.54)) - 0.05)); }, WOOD, b0, true, d)];
   return [make((x, y, z) => { let q = 9; for (const [a, b, r0] of [[-0.18, 0.06, 0.21], [0.18, 0.09, 0.2], [0, -0.14, 0.23]]) { const p = hy(x - X - a, y - Y - b); q = mn(q, mx(p - r0 * (z < 0.33 ? 1 : 1 - (z - 0.33) * 4.2), z - 0.44), mx(p - 0.07 - (z - 0.44) * 0.4, ab(z - 0.49) - 0.07)); } return q * 0.7; }, ROPE, b0, true, d)];
 }
@@ -317,12 +326,12 @@ function wayOn(o: { ref: { x: number; y: number }; dir: string }): Mover {
   const hole = make((x, y, z) => mx(inCrack(x, y), z - 0.012, -z) * 0.7, HOLE, round(X, Y, 1.7, 0, 0.02), false), d = X + Y;
   // (two posts of driftwood at its head, a rope between them and down)
   const posts = (): Put[] => { const p = (a: number, b: number): number[] => (along === 'x' ? [X + s * a, Y + b] : [X + b, Y + s * a]), [ax, ay] = p(1.55, -0.62), [bx, by] = p(1.55, 0.62); return [make((x, y, z) => mn(beam(x, y, z, [ax, ay, 0], [ax + 0.05, ay, 1.2], 0.07), beam(x, y, z, [bx, by, 0], [bx - 0.04, by, 1.3], 0.075)), WOOD, [mn(ax, bx) - 0.15, mn(ay, by) - 0.15, 0, mx(ax, bx) + 0.15, mx(ay, by) + 0.15, 1.32], true, ax + ay), make((x, y, z) => mn(capsule(x, y, z, [ax, ay, 0.95], [X, Y, 0.1], 0.03, 0.03), capsule(x, y, z, [bx, by, 1.0], [X, Y, 0.1], 0.03, 0.03)), ROPE, [mn(ax, bx, X) - 0.05, mn(ay, by, Y) - 0.05, 0, mx(ax, bx, X) + 0.05, mx(ay, by, Y) + 0.05, 1.05], true, ax + ay + 0.01)]; };
-  return { kind: 'onward', i: 0, x: X, y: Y, steps: [nest(X, Y, 1.42, 1.05, 0, 9), [hole, ...nest(X, Y, 1.42, 1.05, 0.45, 9)], [hole, ...nest(X, Y, 1.42, 1.05, 0.75, 9)], [hole, ...nest(X, Y, 1.5, 0.9, 0.92, 9), ...posts()], [hole, ...posts()]] } as Mover;
+  return { kind: 'onward', i: 0, x: X, y: Y, steps: [nest(X, Y, 1.27, 1.0, 0, 9), [hole, ...nest(X, Y, 1.27, 1.0, 0.45, 9)], [hole, ...nest(X, Y, 1.27, 1.0, 0.75, 9)], [hole, ...nest(X, Y, 1.35, 0.9, 0.92, 9), ...posts()], [hole, ...posts()]] } as Mover;
 }
 /** THE BRIDGE FALLEN AWAY: it hangs from its two posts at the road's edge down the cliff, boards gone out of it, and the cart that was on it hangs in its ropes; it
  *  still swings. `k` -1 to 1: which way it is out. (X, Y) at the edge; it hangs before the cliff (`out`). */
 function bridge(X: number, Y: number, k: number): Put[] {
-  const L: Put[] = [], e = 0.7071, at = (u: number, t: number): number[] => { const sw = k * 0.5 * (t / 4) * (t / 4) * 1.6, o = 0.35 + 0.5 * Math.sin(mn(1, t / 2.4) * 1.57); return [X + (u + sw) * e + o * e, Y - (u + sw) * e + o * e, 0.55 - t]; }, box2 = [X - 1.6, Y - 1.8, -4.4, X + 2.4, Y + 2.2, 0.7];
+  const L: Put[] = [], e = 0.7071, at = (u: number, t: number): number[] => { const sw = k * 0.5 * (t / 4) * (t / 4) * 1.6, o = 0.42 + 0.35 * mn(1, t / 0.6) + t * 0.05; return [X + (u + sw) * e + o * e, Y - (u + sw) * e + o * e, 0.55 - t]; }, box2 = [X - 1.6, Y - 1.8, -4.4, X + 2.4, Y + 2.2, 0.7];
   for (const u of [-0.52, 0.52]) for (let i = 0; i < 9; i++) { const p = at(u, i * 0.5), q = at(u, i * 0.5 + 0.5); L.push(make((x, y, z) => capsule(x, y, z, p, q, 0.034, 0.034), ROPE, [mn(p[0], q[0]) - 0.05, mn(p[1], q[1]) - 0.05, q[2] - 0.05, mx(p[0], q[0]) + 0.05, mx(p[1], q[1]) + 0.05, p[2] + 0.05], false, 0, () => 0.6)); }
   for (let i = 1; i < 16; i++) { if ([4, 5, 9, 12].includes(i)) continue; const a = at(-0.56, i * 0.285), b = at(i === 7 ? 0.1 : 0.56, i * 0.285 + (h2(i, 5) - 0.5) * 0.14 + (i === 7 ? 0.35 : 0)); L.push(make((x, y, z) => beam(x, y, z, a, b, 0.06), WOOD, [mn(a[0], b[0]) - 0.1, mn(a[1], b[1]) - 0.1, mn(a[2], b[2]) - 0.1, mx(a[0], b[0]) + 0.1, mx(a[1], b[1]) + 0.1, mx(a[2], b[2]) + 0.1], false, 0, () => (h2(i, 6) - 0.5) * 1.6)); }
   // (the cart, nose down in the ropes)
@@ -337,7 +346,7 @@ export const BEATS = 7;
 export function edgeNear(x0: number, y0: number, R: number, open: (x: number, y: number) => boolean): number[] | null {
   let best: number[] | null = null, least = 1e9;
   for (let y = y0 - R; y <= y0 + R; y += 0.25) for (let x = x0 - R; x <= x0 + R; x += 0.25) {
-    if (!isFloor(Math.floor(x), Math.floor(y)) || G.floorLine(x, y) < -0.6) continue;
+    if (!isFloor(Math.floor(x), Math.floor(y)) || G.floorLine(x, y) < -0.5 || G.floorLine(x, y) > -0.3) continue;
     let ok = true;
     for (const u of [-1.6, -0.8, 0, 0.8, 1.6]) for (const o of [0.9, 1.8, 2.8]) if (!open(x + (u + o) * 0.7071, y + (o - u) * 0.7071)) ok = false;
     const q = hy(x - x0, y - y0);
@@ -351,7 +360,7 @@ export function stand(q: Q, spots: { bridge: number[] | null; hoard: number[] | 
   const L = q.layout as any;
   const inside = (t: Thing): boolean => q.holds.holds.some((h: any) => t.x > h.inside.x - 5 && t.x < h.inside.x + h.inside.w + 5 && t.y > h.inside.y - 7 && t.y < h.way.y + h.way.h + 4);
   const T = q.things.filter((t) => !inside(t));
-  for (const t of T) { if (/ in the wall$/.test(t.what)) { onWall(t); continue; } one = A.objsNow().length + 1 + A.W * A.H; thing(t); one = 0; }
+  for (const t of T) { if (/ in the wall$/.test(t.what)) { onWall(t); continue; } one = A.objsNow().length + 1 + A.W * A.H; sized = SIZE[t.what] ? [t.x, t.y, SIZE[t.what]] : null; thing(t); one = 0; sized = null; }
   // (ropes from post to post, where two stand near enough)
   const rail = T.filter((t) => t.what === 'rope rail' || t.what === "the lookout's rail"), tied = new Set<string>();
   rail.forEach((a, i) => { const near = rail.map((b, j) => [hy(a.x - b.x, a.y - b.y), j]).filter(([l, j]) => j !== i && l < 1.9).sort((p, r) => p[0] - r[0]).slice(0, 2); for (const [, j] of near) { const k = i < j ? `${i},${j}` : `${j},${i}`; if (!tied.has(k)) (tied.add(k), ropes([a.x, a.y], [rail[j].x, rail[j].y])); } });

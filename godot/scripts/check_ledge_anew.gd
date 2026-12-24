@@ -1,21 +1,14 @@
 ## FLOOR 7 PAINTED ANEW, ITS PICTURES (`--only=ledgeanew --floor=7 --placesanew=7 --shots=<dir> --phone=1266x585 --touch=1`; without
 ## --placesanew the same places as they are today). `--at=x,y;x,y`: other places. `--part=walk`: every screen of the way, without the HUD.
-## `--part=film`, floor 6's `--part=walls`: with --write-movie. The way it walks, fights and films is check_prison.gd's.
+## `--part=shadow`: her shadow, step by step. `--part=film`: with --write-movie (tools/ledge_film.sh). The way it walks, fights and films is check_prison.gd's.
 extends "res://scripts/check_prison.gd"
 
 const Places := preload("res://scripts/places_anew.gd")
 const FLOORS := {
 	7: {
 		"laying": "floor7v3",
-		"views": {"first": Vector2(301.5, 21.5), "fight": Vector2(163.5, 130.5), "great": Vector2(120.0, 153.0), "look": Vector2(172.5, 125.0), "hall": Vector2(25.5, 220.5)},
+		"views": {"first": Vector2(301.5, 21.5), "fight": Vector2(163.5, 130.5), "great": Vector2(94.5, 163.5), "look": Vector2(172.5, 125.0), "hall": Vector2(25.5, 220.5)},
 		"who": {"fight": [["crawler", -2.0, -1.2], ["crawler", 0.6, 2.2], ["vulture", 2.4, 1.4], ["crawler", -1.2, 2.6], ["cultist", -3.4, 2.4], ["dagger", 1.0, 3.8], ["chanter", -3.6, -2.6], ["vulture", 3.0, -2.0]]},
-	},
-	6: {
-		"laying": "floor6v3_n2",
-		"views": {"first": Vector2(22.5, 91.8), "fight": Vector2(43.5, 96.5), "great": Vector2(33.5, 92.6), "hall": Vector2(110.6, 71.6)},
-		"who": {
-			"fight": [["rubbling", -2.0, -1.2], ["rubbling", 0.6, 2.2], ["rubbling", 2.4, 1.4], ["rubbling", -1.2, 2.6], ["qgolem", -3.4, 3.4], ["cultist", -4.4, 0.8], ["dagger", 1.0, 3.8], ["chanter", -4.6, -3.6]],
-		},
 	},
 }
 
@@ -44,9 +37,6 @@ func run(M, hero, dir: String) -> void:
 		return
 	if M._arg("part") == "film":
 		await call("_film_%d" % n)
-		return
-	if M._arg("part") == "walls":
-		await _film_walls()
 		return
 	if M._arg("part") == "shadow":
 		await _shadow()
@@ -90,6 +80,10 @@ func run(M, hero, dir: String) -> void:
 					m.state = "chase"
 					m._place()
 					break
+		# (the great thing: her shadow as it stands over him, the third time)
+		if v == "great" and M.prison_anew != null:
+			M.prison_anew.shadow_now(2)
+			await M._wait(2.0)
 		await M._wait(0.2 if v == "fight" else 0.1)
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [dir, v, tag])
@@ -165,77 +159,72 @@ func _clear(at: Vector2, r: float) -> void:
 			m._place()
 
 
-## Floor 6's cut walls (`--part=walls`, laying floor6v3_n2): along the pit's edge, along the wall and a small fight under it, the way to his hall.
-func _film_walls() -> void:
-	_h.world = Vector2(30.5, 91.5)
+## A place on the way, by how far along it is (0 where he comes in, 1 the eyrie).
+func _at(f: float) -> Vector2:
+	var P: Array = _m.prison_anew._way_pts
+	var q: Array = P[clampi(int(f * (P.size() - 1)), 0, P.size() - 1)]
+	return Vector2(q[0], q[1])
+
+
+## The Ledge Road's film (laying floor7v3): the first steps in; her shadow, small; a pack on the road; the bridge that hangs, and her shadow nearer; a lookout; what
+## she has carried home, and her shadow that stops; the eyrie: her entrance and her fight.
+func _film_7() -> void:
+	_h.world = _at(0.0)
 	_clear(_h.world, 60.0)
 	await _for(5.5)
 	_quiet()
 	_mark("in")
-	await _for(0.6)
-	await _to(Vector2(38.0, 90.5), false, 5.0)
-	await _to(Vector2(44.5, 96.5), false, 6.0)
-	await _to(Vector2(50.5, 102.5), false, 4.0)
-	_mark("wall")
-	_clear(Vector2(66, 34), 40.0)
-	_pack(Vector2(71.0, 30.5), [["rubbling", 0, 0], ["rubbling", 1.4, 1.2], ["rubbling", -0.8, 1.6], ["cultist", 2.6, -0.4]])
-	_h.world = Vector2(58.5, 36.5)
-	await _for(0.3)
-	await _to(Vector2(65.0, 33.0), false, 5.0)
-	await _to(Vector2(71.5, 31.0), true, 10.0)
-	_mark("before")
-	_clear(Vector2(104, 60), 34.0)
-	_h.world = Vector2(62.5, 55.5)
-	await _for(0.3)
-	await _to(Vector2(71.5, 49.5), false, 5.0)
-	await _for(0.4)
-	await _to(Vector2(88.5, 50.5), false, 6.0)
-	await _to(Vector2(97.5, 54.5), false, 4.0)
-	await _to(Vector2(103.5, 60.5), false, 4.0)
-	await _for(1.3)
-	_mark("end")
-	print("LEDGE FILM DONE")
-
-
-## Floor 6's (laying floor6v3_n2): the first step in, he over the pit and a slab that breaks from him, a pack among the blocks, the cult's
-## camp, his hall: his entrance and his first blows.
-func _film_6() -> void:
-	_h.world = Vector2(22.0, 91.6)
-	_clear(_h.world, 60.0)
-	_pack(Vector2(43.5, 96.0), [["rubbling", 0, 0], ["rubbling", 1.4, 1.6], ["rubbling", -0.6, 2.0], ["rubbling", 2.2, -0.6], ["cultist", 4.0, 2.4], ["dagger", 3.0, 0.8]])
-	await _for(5.5)
-	_quiet()
-	_mark("in")
-	await _for(2.6)
-	await _to(Vector2(30.5, 92.5), false)
-	await _for(1.8)
-	await _to(Vector2(36.5, 93.5), false)
 	await _for(1.0)
-	await _to(Vector2(44.5, 97.0), true, 15.0)
-	_mark("second")
-	_clear(Vector2(59, 90), 30.0)
-	_pack(Vector2(59.0, 84.0), [["qgolem", 0, 0], ["rubbling", 1.6, 1.0], ["rubbling", -1.6, 1.4], ["cultist", 2.0, -3.4], ["chanter", -2.4, -3.8], ["dagger", 0.6, 2.4], ["rubbling", 0.2, 3.0]])
-	_h.world = Vector2(58.5, 92.5)
+	await _to(_at(0.045), false, 6.0)
+	_mark("first")
+	_clear(_at(0.18), 45.0)
+	_h.world = _at(0.145)
 	await _for(0.3)
-	await _to(Vector2(59.0, 82.5), true, 17.0)
+	await _to(_at(0.205), false, 7.0)
+	_mark("fight")
+	_clear(_at(0.36), 40.0)
+	_h.world = _at(0.325)
+	_pack(_at(0.36), [["crawler", 0, 0], ["vulture", 1.4, 1.2], ["crawler", -1.6, -1.6], ["cultist", -2.6, 1.0], ["dagger", 0.8, -1.4], ["vulture", -2.0, 2.2], ["crawler", 1.8, -2.4]])
+	await _for(0.3)
+	await _to(_at(0.375), true, 12.0)
+	_mark("bridge")
+	_clear(_at(0.47), 45.0)
+	_h.world = _at(0.435)
+	await _for(0.3)
+	var b: Array = _m.prison_anew.head["more"]["bridge"]
+	await _to(Vector2(b[0] - 1.0, b[1] - 1.5), false, 9.0)
+	await _for(2.2)
+	_mark("look")
+	var l: Array = _m.prison_anew.head["more"]["looks"][1]
+	_clear(Vector2(l[0], l[1]), 40.0)
+	_h.world = Vector2(l[0] + 6.0, l[1] - 5.0)
+	await _for(0.3)
+	await _to(Vector2(l[0] + 0.5, l[1] - 0.5), false, 5.0)
+	await _for(2.2)
+	_mark("third")
+	_clear(_at(0.73), 45.0)
+	_h.world = _at(0.695)
+	await _for(0.3)
+	await _to(_at(0.735), false, 6.0)
+	await _for(3.6)
 	_mark("hall")
-	_clear(Vector2(110, 68), 34.0)
-	_h.world = Vector2(98.5, 56.0)
-	await _for(0.6)
-	await _to(Vector2(108.5, 66.5), false, 9.0)
-	await _for(7.0)
-	# (out onto the floor, where all of the light is seen that falls through his hole)
-	var b = _m._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss)[0]
-	await _to(Vector2(114.5, 73.0), false, 6.0)
-	await _for(1.2)
+	_clear(_at(0.95), 40.0)
+	_h.world = _at(0.93)
+	await _for(0.5)
+	await _to(_at(0.975), false, 6.0)
+	await _for(7.6)
+	var q = _m._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss)[0]
 	var t := 0.0
-	while t < 11.0:
-		var d: Vector2 = b.world - _h.world
-		_go(_screen(d) if d.length() > 2.6 else Vector2.ZERO)
-		if d.length() <= 2.9:
+	while t < 15.0 and is_instance_valid(q) and not q.dead:
+		var side := Vector2(0.7, -0.7) if fposmod(t, 9.0) < 4.5 else Vector2(-0.7, 0.7)
+		var d: Vector2 = q.world - _h.world
+		var to: Vector2 = q.world + side * 2.2 + Vector2(0.5, 0.5) - _h.world
+		_go(_screen(to) if to.length() > 0.7 else Vector2.ZERO)
+		if d.length() <= 3.4:
 			_h._turn(d.normalized())
-		_h.auto_attack = d.length() <= 2.9
+		_h.auto_attack = d.length() <= 3.4
 		t += await _frame()
 	_go(Vector2.ZERO)
 	_mark("end")
 	print("LEDGE FILM DONE")
+

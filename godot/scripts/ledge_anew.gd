@@ -13,7 +13,7 @@ const Packed := preload("res://scripts/packed.gd")
 const HERE := "res://assets/ledge_anew/"
 const LOOKS := "res://assets/looks/"
 ## The three: how far along the way (0 to 1), half her breadth (tiles), how long it takes, how long it stands still over him, the scream's loudness, the wings'.
-const SHADOWS := [[0.17, 2.5, 1.5, 0.0, -20.0, -16.0], [0.45, 3.4, 2.1, 0.0, -13.0, -10.0], [0.72, 4.4, 2.6, 1.7, -7.0, -5.0]]
+const SHADOWS := [[0.17, 2.8, 1.5, 0.0, -20.0, -16.0], [0.45, 4.0, 2.1, 0.0, -13.0, -10.0], [0.72, 5.6, 2.6, 1.7, -7.0, -5.0]]
 const BIRD := """
 uniform sampler2D clouds : filter_nearest;
 uniform vec4 bird = vec4(0.0);
@@ -56,6 +56,7 @@ void fragment() {
 
 ## Her shadow now: {k: which of the three, t}; and which have been. (`shadow_now`: for the checks and films.)
 var _her := {}
+var _scene := false
 var _been := [false, false, false]
 var _way_pts: Array = []
 var _along := 0.0
@@ -203,7 +204,18 @@ func shadow_now(k: int) -> void:
 	_been[k] = true
 
 
+## THE FOURTH TIME, in her own scene (boss_cines/queen.gd): she is at `at`, on her way `way`, `k` of it done; below 0: gone.
+func her_own(at: Vector2, way: Vector2, k: float) -> void:
+	_scene = k >= 0.0
+	_her = {}
+	if _scene:
+		_bird_to = way
+		_bird = Vector4(at.x, at.y, 9.0, int(k * 11.0) % 6)
+
+
 func _step_her(dt: float) -> void:
+	if _scene:
+		return
 	# (how far along the way he is)
 	var best := 1e9
 	for i in _way_pts.size():
@@ -279,6 +291,9 @@ func _process(dt: float) -> void:
 		var x := fposmod(_t * (7.0 + 4.0 * i) - mid.x * (0.12 + 0.1 * i) + 900.0 * i, wide) - 1024.0 - 700.0
 		_banks[i].position = (mid + Vector2(x, 96.0 + 74.0 * i)).round()
 	_step_views(mid)
+	# (the eyrie's film, once she has fallen, leans to where the town is seen: act1/quest610.gd)
+	if main.quest610 != null and main.quest610.eyrie_side == 0.0:
+		main.quest610.eyrie_side = _side
 
 
 ## The land where the cloud has torn: at half his own pace, as it lies far below.

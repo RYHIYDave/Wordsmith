@@ -9,11 +9,11 @@ export const BW = 1024, BH = 190;
 type RGB = [number, number, number];
 export const COLOURS: RGB[] = [[0, 0, 0]];
 const ramp = (n: number, ...c: RGB[]): number => { const at = COLOURS.length; for (let i = 0; i < n; i++) { const t = (i / (n - 1)) * (c.length - 1), k = Math.min(c.length - 2, Math.floor(t)); COLOURS.push([0, 1, 2].map((q) => Math.round(c[k][q] + (c[k + 1][q] - c[k][q]) * (t - k))) as RGB); } return at; };
-const AIR = ramp(18, [70, 84, 138], [92, 110, 164], [128, 148, 194], [174, 190, 220], [216, 225, 238]);
+const AIR = ramp(18, [48, 58, 100], [64, 78, 124], [92, 109, 156], [140, 157, 194], [200, 211, 228]);
 /** Each range: its shade, its body, its side to the light, its snow in the shade, its snow lit. */
-const RANGE = [ramp(5, [168, 184, 216], [178, 193, 221], [190, 204, 227], [202, 214, 232], [222, 230, 240]), ramp(5, [122, 139, 184], [137, 154, 195], [156, 172, 207], [180, 195, 221], [214, 224, 238]), ramp(5, [80, 94, 144], [96, 111, 159], [118, 134, 178], [154, 171, 206], [206, 218, 234])];
+const RANGE = [ramp(5, [132, 149, 188], [143, 160, 196], [156, 172, 205], [174, 188, 215], [202, 213, 230]), ramp(5, [90, 105, 149], [104, 120, 163], [122, 139, 180], [152, 168, 202], [194, 207, 226]), ramp(5, [56, 67, 109], [69, 82, 126], [88, 103, 148], [124, 141, 182], [188, 202, 224])];
 /** The cloud, from its deepest valley to its heads. */
-export const CLOUD = ramp(9, [98, 118, 172], [116, 137, 187], [136, 156, 200], [157, 175, 212], [179, 194, 222], [200, 212, 231], [220, 228, 240], [236, 241, 247], [250, 252, 253]);
+export const CLOUD = ramp(9, [62, 78, 124], [77, 95, 143], [95, 114, 162], [118, 137, 181], [146, 163, 199], [176, 190, 217], [206, 216, 232], [232, 238, 245], [250, 252, 253]);
 const mx = Math.max, mn = Math.min;
 /** Noise that closes on itself every `n` over the picture's breadth. */
 const ring = (x: number, w: number, n: number, y: number, s: number): number => {

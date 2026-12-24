@@ -19,16 +19,16 @@ const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 /** Nine tones a stuff, violet in the dark, white as cloud in the light. */
 const RAMPS: RGB[][] = [];
-RAMPS[ROAD] = [[26, 24, 52], [38, 36, 68], [54, 53, 90], [75, 74, 110], [97, 95, 130], [117, 116, 148], [142, 142, 167], [180, 180, 194], [216, 220, 228]];
-RAMPS[SLATE] = [[21, 23, 50], [32, 36, 70], [47, 53, 91], [66, 74, 113], [93, 103, 139], [128, 141, 170], [168, 182, 203], [209, 219, 231], [243, 247, 249]];
-RAMPS[SNOW] = [[56, 70, 118], [76, 94, 142], [100, 120, 166], [126, 146, 187], [152, 171, 206], [179, 196, 222], [206, 219, 236], [230, 238, 246], [250, 252, 254]];
-RAMPS[STONE] = [[28, 27, 54], [42, 42, 74], [60, 61, 96], [82, 84, 118], [108, 111, 142], [138, 142, 166], [172, 177, 194], [208, 213, 222], [240, 244, 246]];
+RAMPS[ROAD] = [[23, 21, 42], [34, 31, 56], [47, 44, 72], [70, 67, 94], [90, 87, 116], [107, 104, 132], [130, 128, 150], [166, 166, 180], [212, 216, 224]];
+RAMPS[SLATE] = [[19, 20, 42], [28, 31, 58], [40, 45, 76], [55, 62, 95], [78, 87, 119], [112, 125, 153], [156, 170, 192], [204, 214, 226], [242, 246, 249]];
+RAMPS[SNOW] = [[44, 55, 94], [60, 75, 116], [80, 98, 140], [102, 122, 162], [130, 150, 186], [164, 182, 210], [198, 212, 231], [228, 236, 245], [250, 252, 254]];
+RAMPS[STONE] = [[25, 24, 46], [36, 36, 62], [52, 53, 82], [72, 74, 103], [97, 100, 127], [128, 132, 154], [165, 170, 187], [205, 210, 219], [240, 244, 246]];
 RAMPS[WOOD] = [[28, 25, 50], [43, 38, 67], [63, 54, 80], [87, 73, 90], [113, 96, 102], [143, 124, 119], [176, 157, 144], [211, 196, 180], [240, 232, 220]];
 RAMPS[IRON] = [[20, 20, 46], [31, 33, 64], [46, 50, 86], [64, 71, 108], [90, 98, 132], [122, 132, 160], [160, 171, 190], [204, 212, 222], [244, 248, 250]];
 RAMPS[ROPE] = [[42, 36, 62], [62, 52, 78], [86, 72, 90], [112, 95, 102], [140, 121, 116], [168, 149, 134], [196, 180, 160], [222, 211, 194], [244, 239, 228]];
 RAMPS[CLOTH] = [[26, 16, 52], [40, 24, 74], [58, 34, 94], [78, 46, 112], [102, 62, 130], [130, 86, 150], [162, 120, 174], [196, 164, 200], [228, 210, 230]];
 RAMPS[BONE] = [[54, 50, 86], [78, 74, 112], [104, 100, 134], [132, 127, 152], [160, 154, 168], [188, 182, 186], [212, 208, 204], [234, 232, 224], [252, 251, 244]];
-RAMPS[BRONZE] = [[28, 32, 54], [40, 48, 70], [56, 66, 84], [78, 86, 92], [108, 108, 96], [146, 136, 100], [186, 170, 116], [222, 210, 158], [248, 242, 212]];
+RAMPS[BRONZE] = [[30, 24, 50], [46, 34, 62], [68, 48, 70], [96, 66, 74], [126, 88, 78], [158, 116, 86], [192, 152, 104], [226, 198, 150], [250, 238, 210]];
 RAMPS[FIRE] = [[84, 16, 62], [132, 22, 76], [186, 34, 90], [226, 62, 104], [246, 106, 112], [254, 156, 120], [255, 200, 140], [255, 232, 184], [255, 250, 228]];
 RAMPS[MIST] = [[112, 128, 176], [130, 146, 190], [148, 164, 203], [166, 181, 214], [184, 197, 223], [201, 212, 232], [217, 225, 239], [232, 237, 246], [246, 248, 251]];
 RAMPS[GOLD] = [[50, 28, 62], [80, 44, 70], [116, 68, 72], [154, 98, 68], [190, 132, 68], [218, 166, 80], [238, 198, 108], [250, 224, 154], [255, 246, 208]];
@@ -45,6 +45,8 @@ RAMPS[CYAN] = [[10, 70, 96], [12, 98, 124], [16, 128, 152], [24, 160, 180], [44,
 let far: Float32Array = new Float32Array(0), open3: Uint8Array = new Uint8Array(0);
 let start = [0, 0], nest = [0, 0], hall = [0, 0], looks: number[][] = [];
 let bare: number[][] = [];
+/** Where the road's edge falls sheer: the bridge that has fallen away hangs there, before the bare rock. */
+let sheer: number[] | null = null;
 const near2 = (x: number, y: number, p: number[]): number => Math.hypot(x - p[0], y - p[1]);
 export const along = (x: number, y: number): number => { const i = Math.floor(x), j = Math.floor(y); return i < 0 || j < 0 || i >= A.W || j >= A.H ? 0 : mx(0, far[j * A.W + i]); };
 function measureWay(L: Layout & { start: any; boss: any }): void {
@@ -70,7 +72,7 @@ function inside(x: number, y: number, z: number, r: number): boolean {
   const D = G.fromFloor(x, y);
   if (D > 12.5) return false;
   if (D === 0) return z < -0.4;
-  if (overDrop(x, y)) return z < 0.1 && D < 0.25 + 1.0 * noise(x * 0.42 + 5, y * 0.42 + z * 0.5, 21) - z * 0.2 + (r - 0.5) * 0.9;
+  if (overDrop(x, y)) return !(sheer && near2(x, y, sheer) < 3.4 && z > -4.6) && z < 0.1 && D < 0.25 + 1.0 * noise(x * 0.42 + 5, y * 0.42 + z * 0.5, 21) - z * 0.2 + (r - 0.5) * 0.9;
   if (z < 0) return D < 7 - (H0(x, y) < 3 ? 2 : 0);
   for (const b of bare) if (near2(x, y, b) < b[2]) return false;
   const H = high(along(x, y)), rise = mn(1, (D + 0.9) / 2.3), back = D > 6 ? (D - 6) * 0.9 : 0;
@@ -80,6 +82,7 @@ function inside(x: number, y: number, z: number, r: number): boolean {
 /** The road's edge over the drop: blocks of the rock, as high as the road at it, lower the further out. */
 function edge(x: number, y: number, i: number, j: number): number {
   const l = G.floorLine(x, y), r = h2(i + 500, j + 500, 23);
+  if (sheer && near2(x, y, sheer) < 2.3 && l > 0.05) return -99;
   if (l > 1.5 || l < -1.6 || (l > 0.1 && !overDrop(x, y))) return -99;
   if (l < 0.12) return 0;
   return l < 0.42 ? (r < 0.55 ? 0 : -0.35) : l < 0.85 ? (r < 0.3 ? -0.35 : r < 0.7 ? -0.9 : -1.6) : r < 0.35 ? -1.6 : r < 0.7 ? -2.5 : -99;
@@ -168,7 +171,7 @@ function light(_x: number, _y: number, z: number, nx: number, ny: number, nz: nu
   return [amb + (thing ? 0.7 + 1.5 * f : 0.95 * f), 0];
 }
 /** How far down the cliff is seen before the cloud takes it. */
-const deepAt = (x: number, y: number): number => { let l0 = 99; for (const l of looks) l0 = mn(l0, near2(x, y, l)); const f = mx(0, mn(1, (l0 - 7) / 5)), h = mx(0, mn(1, (near2(x, y, hall) - 10) / 5)); return mn(0.95 + 1.85 * f, 1.5 + 1.3 * h); };
+const deepAt = (x: number, y: number): number => { let l0 = 99; for (const l of looks) l0 = mn(l0, near2(x, y, l)); const f = mx(0, mn(1, (l0 - 7) / 5)), h = mx(0, mn(1, (near2(x, y, hall) - 10) / 5)); return sheer && near2(x, y, sheer) < 6 ? 3.6 : mn(0.95 + 1.85 * f, 1.5 + 1.3 * h); };
 const SKIN: Skin = {
   water: SNOW, mist: MIST, floor: roadSkin, stone: stoneSkin, worked: [SLATE, SLATE, STONE], other: otherSkin, ripple: () => 0, sky: () => 4, land: SL.near, landAt: SL.landAt, light, within: () => false, crisp: true,
   // (it is lost in the cloud: torn banks, the lower the whiter; sooner where one is to look out over the edge)
@@ -215,15 +218,17 @@ export function layLedge(q: Q): Laid {
   const main = q.way.filter((_, i) => i % 6 === 0 || i === q.way.length - 1);
   for (let i = 1; i < main.length; i++) { const p = [...main[i - 1], ...main[i]]; for (let j = Math.floor(mn(p[1], p[3]) - 3); j <= mx(p[1], p[3]) + 3; j++) for (let k = Math.floor(mn(p[0], p[2]) - 3); k <= mx(p[0], p[2]) + 3; k++) (paths[j * A.W + k] ??= []).push(p); }
   bare = [];
-  SL.slate({ lean: 0.34, roll: 0.24, yaw: -0.26, thick: 1.4, long: 3.5, deep: 1.3, inside });
-  SL.edged(edge);
   // THE BRIDGE hangs at an open edge about the middle of the way, away from the lookouts and the strongholds; HER HOARD lies at the mountain's foot in the last third
   const clear = (x: number, y: number, r: number): boolean => q.things.every((t) => near2(x, y, [t.x, t.y]) > r) && (L0.props as any[]).every((p) => near2(x, y, [p.x, p.y]) > r) && q.holds.holds.every((h: any) => near2(x, y, [h.gx, h.gy]) > 9);
+  sheer = null;
   let bridge: number[] | null = null, hoard: number[] | null = null;
   for (let k = 0; k < q.way.length && !bridge; k++) { const i = Math.round(q.way.length * 0.47) + (k & 1 ? -1 : 1) * (k >> 1), [x, y] = q.way[Math.max(0, Math.min(q.way.length - 1, i))]; if (looks.some((l) => near2(x, y, l) < 16)) continue; const e = K.edgeNear(x, y, 6, (a, b) => isOpen(a, b)); if (e && clear(e[0], e[1], 1.6)) bridge = e; }
   // (`q.way` goes from the eyrie to where he comes in)
   for (let k = 0; k < q.way.length && !hoard; k++) { const i = Math.round(q.way.length * 0.27) + (k & 1 ? -1 : 1) * (k >> 1), [x, y] = q.way[Math.max(0, Math.min(q.way.length - 1, i))]; for (let r = 0; r < 9; r += 0.25) { const a = x - r * 0.7071, b = y - r * 0.7071; if (G.fromFloor(a, b) > 1.3) { if (!overDrop(a, b) && clear(a, b, 2.6) && !looks.some((l) => near2(a, b, l) < 9)) hoard = [a, b]; break; } } }
+  sheer = bridge;
   if (hoard) bare.push([hoard[0], hoard[1], 2.5]);
+  SL.slate({ lean: 0.34, roll: 0.24, yaw: -0.26, thick: 1.4, long: 3.5, deep: 1.3, inside });
+  SL.edged(edge);
   const more = K.stand(q, { bridge, hoard });
   A.seal();
   return { movers: more.movers, more: { ...more.more, bridge, hoard, looks, perch: nest, way: q.way.filter((_, i) => i % 4 === 0).reverse() } } as unknown as Laid;
