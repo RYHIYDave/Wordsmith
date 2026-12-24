@@ -191,8 +191,8 @@ static func _step(f, clock: float) -> void:
 	L["splash"] = L["splash"].filter(func(s): return s["t"] < 1.2)
 	var here: bool = not b.eye in ["away"]
 	L["day"] = move_toward(L["day"], 0.62 if b.eye in ["down", "look", "aim"] else (0.82 if here else 1.0), dt * 1.3)
-	L["lamp"] = move_toward(L["lamp"], 1.0 if b.eye in ["look", "aim", "strike"] else 0.0, dt * 3.5)
-	L["hot"] = move_toward(L["hot"], 1.0 if b.eye in ["aim", "strike"] else 0.0, dt * 5.0)
+	L["lamp"] = move_toward(L["lamp"], 1.0 if own.is_empty() and b.eye in ["look", "aim", "strike"] else 0.0, dt * 3.5)
+	L["hot"] = move_toward(L["hot"], 1.0 if own.is_empty() and b.eye in ["aim", "strike"] else 0.0, dt * 5.0)
 	L["gape"] = move_toward(L["gape"], 1.0 if here else 0.0, dt * 2.2)
 	# WHERE HIS EYE IS
 	var e: Vector3 = L["e"]
@@ -204,12 +204,12 @@ static func _step(f, clock: float) -> void:
 			to = GULLET.lerp(b.eye_at(b.light), Giant.sm(0.15, 0.9, b.eye_t))
 			lids = Giant.sm(0.5, 0.85, b.eye_t)
 		"look":
-			to = b.eye_at(b.light) + Vector3(sin(t * 1.9) * 9.0, 7.0 * sin(t * 2.7), 0)
+			to = b.eye_at(b.light) + (Vector3(sin(t * 1.9) * 9.0, 7.0 * sin(t * 2.7), 0) if own.is_empty() else Vector3.ZERO)
 		"aim":
 			# (it draws back over itself, trembles, and is still for a blink)
 			var k := Giant.sm(0.0, 0.5, b.eye_t)
 			var side := -1.0 if b.spot.x > 24.0 else 1.0
-			to = b.eye_at(b.spot) + Vector3(side * 74.0, 44.0, -56.0) * k
+			to = b.eye_at(b.spot) + (Vector3(side * 74.0, 44.0, -56.0) if own.is_empty() else Vector3(side * 26.0, 74.0, -30.0)) * k
 			if b.eye_t < 0.58:
 				to += Vector3(randf() - 0.5, randf() - 0.5, 0) * 5.0 * k
 			lids = 1.0 - 0.4 * k
@@ -220,7 +220,7 @@ static func _step(f, clock: float) -> void:
 			var age: float = b.eye_t
 			to = spot3 + Vector3(sin(t * 23.0) * 4.0 * exp(-age * 2.0), 9.0 * absf(sin(age * 15.0)) * exp(-age * 6.0), 0)
 			# (it pulls to get free, more and more)
-			var end: float = B.EYE["wood"] if b.timber else B.EYE["flesh"]
+			var end: float = b.stays()
 			to += Vector3(sin(t * 30.0) * 3.0, 6.0 * absf(sin(t * 11.0)), 0) * Giant.sm(end - 0.9, end, age)
 			lids = Giant.sm(0.15, 0.4, age)
 		"up":
@@ -232,7 +232,8 @@ static func _step(f, clock: float) -> void:
 		L["v"] = Vector3.ZERO
 		e = to
 	else:
-		L["v"] += ((to - e) * 110.0 - L["v"] * 15.0) * dt
+		var stiff := 110.0 if own.is_empty() or b.eye != "look" else 420.0
+		L["v"] += ((to - e) * stiff - L["v"] * (15.0 if stiff < 200.0 else 34.0)) * dt
 		e += L["v"] * dt
 	L["e"] = e
 	lids *= 1.0 - 0.8 * clampf(float(G["squeeze"]) * 1.3 - 0.3, 0.0, 1.0)
@@ -297,7 +298,7 @@ static func air(g, S: Vector2, f) -> void:
 	if own.is_empty():
 		_those(c, f, L["hero"], false)
 		_splashes(c, true)
-	if b.eye in ["look", "aim"]:
+	if own.is_empty() and b.eye in ["look", "aim"]:
 		_beam(c, b)
 	Giant._tab_tex.update(Giant._tab)
 	Giant._off = Vector2.ZERO

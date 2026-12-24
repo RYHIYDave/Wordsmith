@@ -12,14 +12,16 @@ const Iso := preload("res://scripts/iso.gd")
 const Inside := preload("res://scripts/act1/eye_belly_draw.gd")
 const Giant := preload("res://scripts/act1/eye_giant.gd")
 const B := preload("res://scripts/act1/eye_belly.gd")
+const FenWater := preload("res://scripts/act1/fen_water.gd")
+const FenWave := preload("res://scripts/act1/fen_wave.gd")
 const DIR := "res://assets/eye_feast/"
 const UNIT := 640.0 / 17.0
 const DOT := 1.202
 const C30 := 0.8660254
 const SEA := -24.0
 const N := 33
-const FRONT_V := -3.27
-const SIDE_U := 3.05
+const FRONT_V := -4.5
+const SIDE_U := 5.0
 ## Held all through; the rest as the fight wants it.
 const ALWAYS := ["eye", "rim", "fly", "splash", "spray"]
 
@@ -127,6 +129,51 @@ class Pic extends Node2D:
 			draw_texture_rect_region(tex, Rect2(at, src.size), src, tint)
 
 
+## What stands in the water, once more upside down in it (act1/fen_water.gd): `n` the picture, `line` where the water is, in the world.
+static func twin(n: Pic, line: float, row: float, deep: float, t: float, on_: Node2D) -> void:
+	if on_ == null or not is_instance_valid(on_):
+		return
+	var m: Pic = n.get_meta("twin") if n.has_meta("twin") else null
+	if m == null or not is_instance_valid(m):
+		m = Pic.new()
+		m.material = ShaderMaterial.new()
+		m.material.shader = load("res://scripts/act1/fen_mirror.gdshader")
+		m.material.set_shader_parameter("ink", Anew._lists_tex)
+		on_.add_child(m)
+		n.set_meta("twin", m)
+	m.visible = n.visible and n.tex != null
+	if not m.visible:
+		return
+	m.scale = Vector2(n.scale.x, -1.0)
+	m.rotation = -n.rotation
+	m.position = Vector2(n.position.x, 2.0 * line - n.position.y)
+	if m.tex != n.tex or m.src != n.src or m.at != n.at:
+		m.tex = n.tex
+		m.src = n.src
+		m.at = n.at
+		m.queue_redraw()
+	m.material.set_shader_parameter("part", Vector4(n.src.position.x, n.src.position.y, n.src.size.x, n.src.size.y))
+	m.material.set_shader_parameter("row", row)
+	m.material.set_shader_parameter("line", line)
+	m.material.set_shader_parameter("deep", deep)
+	m.material.set_shader_parameter("t", t)
+
+
+## The water told what stands in it and where he draws it: once a frame.
+static func water_told(P, touch: Array, mid: Vector2, drinks := Vector4.ZERO) -> void:
+	if not FenWater.ON or P == null or not is_instance_valid(P):
+		return
+	var T := PackedVector4Array(touch.slice(0, FenWater.MOST))
+	var n := T.size()
+	T.resize(FenWater.MOST)
+	for m in P._seas:
+		m.set_shader_parameter("touch", T)
+		m.set_shader_parameter("touched", n)
+		m.set_shader_parameter("stone", Vector4(mid.x, mid.y, 8.5 * UNIT * DOT, 5.5 * UNIT * 0.5 * DOT))
+		m.set_shader_parameter("drinks", drinks)
+		m.set_shader_parameter("sunk", float(G.get("sunk", 0.0)))
+
+
 ## A run of a limb.
 class Run extends Node2D:
 	var meshes: Array = []
@@ -151,10 +198,14 @@ class Limb extends RefCounted:
 	var runs: Array = []
 	var mat: ShaderMaterial
 	var used := 0
+	## (itself upside down in the water)
+	var flips: Array = []
+	var flip: ShaderMaterial
 
 	func set_on(v: bool) -> void:
-		for r in runs:
-			r.visible = v
+		for r in runs + flips:
+			if is_instance_valid(r):
+				r.visible = v
 
 
 static func _limb(kind: String, stands: Node2D, S: Vector2) -> Limb:
@@ -171,6 +222,15 @@ static func _limb(kind: String, stands: Node2D, S: Vector2) -> Limb:
 		r.set_meta("mon", true)
 		stands.add_child(r)
 		L.runs.append(r)
+	if FenWater.ON and G["place"] != null and is_instance_valid(G["place"]) and G["place"].mirrors != null:
+		L.flip = L.mat.duplicate()
+		L.flip.set_shader_parameter("flip", 1.0)
+		for q in L.runs:
+			var r := Run.new()
+			r.meshes = q.meshes
+			r.material = L.flip
+			G["place"].mirrors.add_child(r)
+			L.flips.append(r)
 	return L
 
 
@@ -254,14 +314,16 @@ static func close() -> void:
 	if G.is_empty():
 		return
 	_clear(false)
-	for k in ["low", "air", "bed", "bl", "ba", "black"]:
-		if G[k] != null and is_instance_valid(G[k]):
+	for k in ["low", "air", "bed", "bl", "ba", "black", "swell", "sheet"]:
+		if G.get(k) != null and is_instance_valid(G[k]):
 			G[k].queue_free()
 	for k in G["pics"]:
 		if is_instance_valid(G["pics"][k]):
+			if G["pics"][k].has_meta("twin") and is_instance_valid(G["pics"][k].get_meta("twin")):
+				G["pics"][k].get_meta("twin").queue_free()
 			G["pics"][k].queue_free()
 	for k in G["limbs"]:
-		for r in G["limbs"][k].runs:
+		for r in G["limbs"][k].runs + G["limbs"][k].flips:
 			if is_instance_valid(r):
 				r.queue_free()
 	if G["place"] != null and is_instance_valid(G["place"]):
@@ -295,6 +357,9 @@ static func put(name: String, group: String, k: int, at: Vector3, deep := INF, o
 	n.turned = turned
 	var mid: Vector2 = G["mid"] + Vector2(0, G["tip"])
 	n.put(p, mid + on(at), mid.y + (at.z * 0.5 * DOT if deep == INF else deep * 0.5 * DOT), alpha)
+	if name == "him":
+		G["him_g"] = group
+		n.set_meta("foot", (mid + on(Vector3(at.x, 0.0, at.z))).y)
 
 
 static func limb(name: String, kind: String) -> Limb:
@@ -315,6 +380,11 @@ static func lay(L: Limb, P: PackedVector3Array, R: PackedFloat32Array, U: Packed
 	L.mat.set_shader_parameter("J", L.J)
 	L.mat.set_shader_parameter("D", U)
 	L.mat.set_shader_parameter("mid", G["mid"] + Vector2(0, G["tip"]))
+	L.mat.set_shader_parameter("gold", 0.0 if FenWater.ON else 1.0)
+	L.mat.set_shader_parameter("edges", 0.0 if G.get("inside", false) else 1.0)
+	L.mat.set_shader_parameter("bites", G.get("cuts", PackedVector4Array([Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.ONE])))
+	L.mat.set_shader_parameter("bitten", int(G.get("cut_n", 0)))
+	L.mat.set_shader_parameter("isle", G.get("cut_isle", Vector4.ZERO))
 	# (it flashes where the blow landed, no more of it)
 	L.mat.set_shader_parameter("hurt", G["f"].struck)
 	var where := 1.0
@@ -342,6 +412,18 @@ static func lay(L: Limb, P: PackedVector3Array, R: PackedFloat32Array, U: Packed
 		if r.way != w:
 			r.way = w
 			r.queue_redraw()
+	if L.flip != null:
+		for k in ["J", "D", "mid"]:
+			L.flip.set_shader_parameter(k, L.mat.get_shader_parameter(k))
+		L.flip.set_shader_parameter("clock", G["t"])
+		for c in n:
+			var r: Run = L.flips[c]
+			if not is_instance_valid(r):
+				continue
+			r.visible = not G.get("inside", false)
+			if r.way != L.runs[c].way:
+				r.way = L.runs[c].way
+				r.queue_redraw()
 
 
 # --- every frame ---
@@ -362,6 +444,7 @@ static func _step(f, dt: float) -> void:
 	G["tip"] = float(G["tip"]) + float(G["tip_v"]) * dt
 	var inside: bool = f.mode == "belly" or (f.mode == "won" and not Inside.now.is_empty())
 	want(_wants(f))
+	G["inside"] = inside
 	if inside:
 		_stomach(f, dt)
 	else:
@@ -376,6 +459,8 @@ static func _step(f, dt: float) -> void:
 		if G["limbs"][k].used != G["frame"]:
 			G["limbs"][k].set_on(false)
 	_place(f, dt, inside)
+	if FenWater.ON:
+		_waters(f, inside)
 	G["low"].visible = not inside
 	G["bl"].visible = inside
 	G["ba"].visible = inside
@@ -836,6 +921,9 @@ static func _wrecks(f) -> void:
 static func _drinks(f, M: Dictionary, t: float, dt: float) -> void:
 	var K: Dictionary = Feast.DRINK
 	var at := W(8.5, FRONT_V)
+	if FenWater.ON:
+		_drinks_it(f, K, at, t)
+		return
 	var dry := sm(float(K["split"]), float(K["sink"]), t) * (1.0 - sm(0.0, 1.0, (f.wave_v() + 7.0) / 5.0) if t > K["back"] else 1.0)
 	G["dry"] = dry
 	if t < 0.5:
@@ -849,6 +937,52 @@ static func _drinks(f, M: Dictionary, t: float, dt: float) -> void:
 		if p > 0.0 and p < 1.12:
 			var v: float = f.wave_v(n)
 			put("wave%d" % n, "wave" if n else "wavelow", mini(11, int(p * 10.8)), W(8.5, v), INF, false, 1.0 - sm(1.0, 1.12, p))
+
+
+## HE DRINKS, in the water anew: over four seconds all of it leans to his mouth and runs in, faster and narrower; it goes down along the wall, the wrecks go with
+## it; his sides swell; what is left draws together round him; then the bed, he upon it; then he gives it back.
+static func _drinks_it(f, K: Dictionary, at: Vector3, t: float) -> void:
+	var a: float = K["split"]
+	var b: float = K["sink"]
+	var g := clampf((t - a) / (b - a), 0.0, 1.0)
+	var mid: Vector2 = G["mid"] + Vector2(0, G["tip"])
+	var rolls: bool = t > float(K["back"])
+	var v: float = f.wave_v()
+	G["dry"] = 0.0 if rolls and v > 12.0 else sm(0.34, 1.0, g)
+	G["sunk"] = FenWater.FALLS * floorf(pow(g, 1.25) * 12.0) / 12.0 if not (rolls and v > -1.0) else 0.0
+	G["flood"] = mid.y + (v - 5.5) * UNIT * 0.5 * DOT if rolls else -1e6
+	var pull := sm(a, a + 0.7, t) * (1.0 - sm(b - 0.1, b + 0.2, t))
+	G["draws"] = Vector4(mid.x, mid.y - 196.0, pull, (t - a) * 2.0 + maxf(0.0, t - a) * (t - a) * 0.8)
+	G["takes"] = g
+	if t < 0.5:
+		put("him", "rise", int(t / 0.5 * 8.0), at)
+	elif t < a:
+		put("him", "split", int((t - 0.5) / (a - 0.5) * 8.0), at)
+	elif t < b + 0.1:
+		put("him", "gape", int(G["t"] * 8.0) % 8, at)
+		# (his throat and his sides, fuller with every gulp)
+		var q := 1.0 + 0.10 * g + 0.018 * sin((t - a) * 9.0) * pull
+		if G["pics"].has("him"):
+			G["pics"]["him"].scale = Vector2(q, 1.0 + (q - 1.0) * 0.4)
+	if t > b + 0.1 and G["pics"].has("him"):
+		G["pics"]["him"].scale = Vector2.ONE
+	if rolls:
+		_rolls(v, mid)
+
+
+## The wave where the fight has it: it climbs the stone's far wall, runs over the stone, and is gone off its near edge; what it wetted stays dark two seconds.
+static func _rolls(v: float, mid: Vector2) -> void:
+	var W_ = G.get("swell")
+	if W_ == null or not is_instance_valid(W_):
+		W_ = FenWave.Wave.new()
+		G["stands"].add_child(W_)
+		W_.set_meta("mon", true)
+		G["swell"] = W_
+		G["sheet"] = FenWave.Sheet.new()
+		G["low"].get_parent().add_child(G["sheet"])
+		G["sheet"].show_behind_parent = true
+	W_.tell(mid, v, 176.0 * sm(-7.0, -4.0, v) * (1.0 - 0.86 * sm(2.0, 13.0, v)), sm(-5.0, -1.0, v), 2.0, G["t"])
+	G["sheet"].tell(mid, v, 1.0 - sm(13.0, 24.0, v), 1.0 - sm(24.0, 40.0, v), 2.0, G["t"], G.get("cuts", PackedVector4Array([Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.ONE])), int(G.get("cut_n", 0)))
 
 
 # --- what flies, what splashes, what drips ---
@@ -897,6 +1031,40 @@ static func _drip(at: Vector3, on_: bool, dt: float) -> void:
 		G["drips"].append({"p": at + Vector3(s * randf_range(70.0, 270.0), randf_range(60.0, 230.0), randf_range(20.0, 90.0)), "l": randf_range(14.0, 46.0), "t": 0.0, "v": 0.0})
 
 
+# --- the water anew: what is mirrored in it, what stirs it ---
+
+## How wide he stands in the water, lengths to each side, by which of his pictures.
+const WIDE := {"rise": 150.0, "shut": 130.0, "split": 170.0, "gape": 190.0, "chew": 150.0, "spit": 180.0, "left": 120.0, "right": 120.0}
+
+static func _waters(f, inside: bool) -> void:
+	var mid: Vector2 = G["mid"] + Vector2(0, G["tip"])
+	var T: Array = []
+	var P = G["place"]
+	var on_: Node2D = P.mirrors if P != null and is_instance_valid(P) else null
+	var him: Pic = G["pics"].get("him")
+	if him != null:
+		var h = held.get(G.get("him_g", ""))
+		if h != null:
+			var line: float = him.get_meta("foot", him.position.y) - SEA * C30 * DOT
+			twin(him, line, float(h["row"]), 210.0, G["t"], on_)
+			if WIDE.has(G["him_g"]) and him.visible and not inside:
+				T.append(Vector4(him.position.x, line, float(WIDE[G["him_g"]]) * DOT, 1.0))
+				him.get_meta("twin").visible = him.visible and on_ != null
+			elif him.has_meta("twin"):
+				him.get_meta("twin").visible = false
+	for k in G["limbs"]:
+		var L: Limb = G["limbs"][k]
+		if L.used != G["frame"] or inside:
+			continue
+		for i in N - 1:
+			if (L.J[i].y - SEA) * (L.J[i + 1].y - SEA) < 0.0:
+				var a := L.J[i].lerp(L.J[i + 1], (SEA - L.J[i].y) / (L.J[i + 1].y - L.J[i].y))
+				T.append(Vector4(mid.x + a.x * DOT, mid.y + (a.z * 0.5 - SEA * C30) * DOT, a.w * DOT * 1.05, 1.0))
+	for q in G.get("stands_in", []):
+		T.append(q)
+	water_told(P, T, mid, G.get("draws", Vector4.ZERO))
+
+
 # --- his place: the holes, the light, the bed ---
 
 static func _place(f, dt: float, inside: bool) -> void:
@@ -912,6 +1080,11 @@ static func _place(f, dt: float, inside: bool) -> void:
 		var g := lerpf(3.4, 1.0, float(f.isle["k"])) * (1.0 + 3.0 * float(f.isle.get("up", 0.0)))
 		isle = Vector4(f.isle["u"], f.isle["v"], float(f.isle["ru"]) * g, float(f.isle["rv"]) * g)
 	P.holes(H, isle, G["mid"] + Vector2(0, G["tip"]))
+	var four := PackedVector4Array(H)
+	G["cut_n"] = four.size()
+	four.resize(4)
+	G["cuts"] = four
+	G["cut_isle"] = isle
 	var l: Vector2 = G["mid"] + uv(f.light.x, f.light.y)
 	var k: String = f.mv.get("k", "")
 	var reach := 330.0
@@ -931,6 +1104,13 @@ static func _place(f, dt: float, inside: bool) -> void:
 	if f.mode == "won":
 		power = 1.0 - sm(OUT + 2.4, OUT + 4.0, float(G["end"]))
 		reach = 520.0
+	if FenWater.ON:
+		# HIS LIGHT IS HIS EYE: one pool where he is under the water; as he comes up it climbs out with him
+		reach = 88.0
+		var up_: float = {"arm": 0.9, "bite": 9.0, "close": 9.0}.get(k, 0.35)
+		power = float(f.lit) if f.mode == "fight" and (k == "" or float(f.mv.get("t", 0.0)) < up_) else 0.0
+		if f.mode == "won" or inside:
+			power = 0.0
 	P.feast_light = {"at": l, "reach": reach, "power": power, "wide": 0.0 if inside else (86.0 if k == "" and f.mode == "fight" else 0.0)}
 	# (it is his eye that looks up out of the water, at the hero; it blinks, and shuts before he comes)
 	var beat := fposmod(float(G["t"]), 2.7)
@@ -939,6 +1119,14 @@ static func _place(f, dt: float, inside: bool) -> void:
 	P.feast_light["look"] = clampf((G["hero"].x - f.light.x) / 7.0, -1.0, 1.0)
 	# THE SWAMP WITHOUT ITS WATER: one picture under the stone, laid bare from him outward
 	var dry: float = G.get("dry", 0.0) if k == "drink" else 0.0
+	if k != "drink" and G.get("takes", 0.0) > 0.0:
+		for q in ["sunk", "takes"]:
+			G[q] = 0.0
+		G["draws"] = Vector4.ZERO
+		G["flood"] = -1e6
+		if is_instance_valid(G.get("swell")):
+			G["swell"].visible = false
+			G["sheet"].visible = false
 	if dry > 0.0:
 		if G["bed"] == null:
 			var p := pic("bed", 0)
@@ -947,6 +1135,7 @@ static func _place(f, dt: float, inside: bool) -> void:
 		if G["bed"] != null:
 			G["bed"].material.set_shader_parameter("dry", dry)
 			G["bed"].material.set_shader_parameter("t", G["t"])
+			G["bed"].material.set_shader_parameter("flood", G.get("flood", -1e6))
 	P.drunk(dry if G["bed"] != null else 0.0)
 	if dry <= 0.0 and G["bed"] != null:
 		G["bed"].queue_free()
@@ -1355,7 +1544,9 @@ static func _stomach(f, _dt: float) -> void:
 	var see := Vector3(f.belly.light.x, 0.0, f.belly.light.y) * K
 	if f.belly.eye in ["stuck", "up"]:
 		see = W(G["hero"].x, G["hero"].y)
-	_tongue(e, root, 0.45 if f.belly.eye != "aim" else 0.9, t)
+	# (it hangs from his roof, and swings: straight, its middle a little behind its end)
+	var hangs: bool = f.belly.eye in ["look", "aim"]
+	_tongue(e, root, 0.45 if not hangs else 0.12 + 0.02 * absf(float((L["v"] as Vector3).x)) * 0.1, t, 1.0 if not hangs else 0.16)
 	_great(e, see, how, "great", e.z + (74.0 if f.belly.eye in ["stuck", "strike"] else 420.0))
 
 
@@ -1417,9 +1608,13 @@ static func _belly_low(c: CanvasItem) -> void:
 		_blot(c, mid + Inside.on(STANDS_[i], maxf(B.ground(STANDS_[i]), f.belly.level)) * 2.0, Vector2(92, 34), 0.55)
 	for q in f.belly.men if f.belly != null else []:
 		_blot(c, mid + Inside.on(q.p, maxf(B.ground(q.p), f.belly.level)) * 2.0, Vector2(27, 11), 0.62)
+	if f.belly != null and f.mode == "belly" and f.belly.eye == "look" and Inside.L.has("e"):
+		# (its shade goes round the hall under it)
+		var e_: Vector3 = Inside.L["e"]
+		_blot(c, mid + Inside.on(Vector2(e_.x, e_.z), maxf(B.ground(Vector2(e_.x, e_.z)), f.belly.level)) * 2.0, Vector2(66, 30), 0.5)
 	if f.belly != null and f.mode == "belly" and f.belly.eye in ["aim", "strike"]:
 		# (where it will come down: the dark of it, growing)
-		var k := clampf(f.belly.eye_t / float(B.EYE["aim"]), 0.0, 1.0) if f.belly.eye == "aim" else 1.0
+		var k := clampf(f.belly.eye_t / float(B.CLAPPER["aim"]), 0.0, 1.0) if f.belly.eye == "aim" else 1.0
 		_blot(c, mid + Inside.on(f.belly.spot, maxf(B.ground(f.belly.spot), f.belly.level)) * 2.0, Vector2(74, 36) * (0.5 + 0.55 * k), 0.35 + 0.4 * k)
 	if G["bl"].get_index() < G["bl"].get_parent().get_child_count() - 1:
 		G["bl"].get_parent().move_child.call_deferred(G["bl"], -1)

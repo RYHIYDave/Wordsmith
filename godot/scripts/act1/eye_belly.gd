@@ -44,6 +44,10 @@ const SLAP := {"first": 6.5, "every": [8.5, 11.0], "warn": 1.15, "reel": 0.8, "f
 ## from one side, rib after rib, and pushes along what lies in it; the pieces of his paving hold, or one runs with it.
 const CLENCH := {"beat": 1.5, "first": 6.0, "every": 6.0, "warn": 0.95, "run": 1.15, "far": 420.0, "wide": 52.0, "push": 3.4, "mult": 0.7}
 static var clenches := false
+## AND HIS TONGUE HANGS FROM THE ROOF LIKE A BELL'S CLAPPER (his word, 24 Dec 2026: no beam, no laser): it swings once round the whole hall, ends over the hero, is
+## drawn up, and comes down eye first where he stands; there it sticks for two seconds, and its lid cannot close. No light looks for anybody.
+const CLAPPER := {"swing": 1.9, "aim": 0.46, "wide": Vector2(232.0, 128.0), "high": 74.0, "flesh": 2.0, "wood": 3.0}
+var _way := 1.0
 
 class Man:
 	var id := 0
@@ -160,6 +164,8 @@ static func on_cart(p: Vector2) -> bool:
 
 ## Where his eye hangs as its light falls at `at`: dots across, up, toward us.
 func eye_at(at: Vector2) -> Vector3:
+	if clenches:
+		return Vector3(at.x, float(CLAPPER["high"]), at.y - 24.0)
 	return Vector3(lerpf(24.0, at.x, 0.5), 128.0, lerpf(-170.0, at.y, 0.42))
 
 
@@ -270,7 +276,17 @@ func _look(dt: float, h: Vector2, dodging: bool, bite: Dictionary, ev: Array) ->
 		"down":
 			if eye_t >= EYE["down"]:
 				seen = 0.0
+				_way = -_way
 				_go("look", ev)
+		"look" when clenches:
+			var k := clampf(eye_t / float(CLAPPER["swing"]), 0.0, 1.0)
+			# (once round, slow as it sets out, fastest at the far side, and over him at its end)
+			var a := (h / (CLAPPER["wide"] as Vector2)).angle() - _way * TAU * (1.0 - k * k * (3.0 - 2.0 * k))
+			var far := lerpf(1.0, minf(1.0, (h / (CLAPPER["wide"] as Vector2)).length()), smoothstep(0.72, 1.0, k))
+			light = light.lerp(Vector2.from_angle(a) * far * (CLAPPER["wide"] as Vector2), minf(1.0, dt * 14.0))
+			if k >= 1.0:
+				spot = h
+				_aim(ev)
 		"look":
 			# (it goes over the floor after him, never straight: it does not know where he is, only about where)
 			var about := h + Vector2(sin(t * 2.3) * 58.0, cos(t * 1.7) * 40.0) * clampf(1.4 - eye_t * 0.45, 0.25, 1.0)
@@ -292,7 +308,7 @@ func _look(dt: float, h: Vector2, dodging: bool, bite: Dictionary, ev: Array) ->
 				_aim(ev)
 		"aim":
 			light = light.move_toward(spot, 300.0 * dt)
-			if eye_t >= EYE["aim"]:
+			if eye_t >= (CLAPPER["aim"] if clenches else EYE["aim"]):
 				_go("strike", ev)
 		"strike":
 			if eye_t >= EYE["strike"]:
@@ -306,7 +322,7 @@ func _look(dt: float, h: Vector2, dodging: bool, bite: Dictionary, ev: Array) ->
 						fell(m.id)
 						ev.append({"t": "crushed", "id": m.id})
 		"stuck":
-			if eye_t >= (EYE["wood"] if timber else EYE["flesh"]):
+			if eye_t >= stays():
 				_go("up", ev)
 		"up":
 			if eye_t >= EYE["up"]:
@@ -323,6 +339,11 @@ func _look(dt: float, h: Vector2, dodging: bool, bite: Dictionary, ev: Array) ->
 					swell = 0.0
 					ev.append({"t": "swells"})
 				_go("away", ev)
+
+
+## How long it sticks where it came down.
+func stays() -> float:
+	return (CLAPPER if clenches else EYE)["wood" if timber else "flesh"]
 
 
 func _aim(ev: Array) -> void:
