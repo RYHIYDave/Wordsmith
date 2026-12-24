@@ -803,7 +803,7 @@ func _swipehold_help(help: Array) -> Array:
 	for r in help:
 		if r[0] == "EVADE":
 			out.append(["ROLL", r[1]])
-			out.append(["BIG MOVE" if Aimed.ON else "EVADE", {"swipe": "swipe + hold", "Space": "hold Space", "A": "hold A"}.get(r[1], r[1])])
+			out.append([Aimed.says(main.hero, "name") if main.hero != null and Aimed.has_move(main.hero) else "EVADE", {"swipe": "swipe + hold", "Space": "hold Space", "A": "hold A"}.get(r[1], r[1])])
 		else:
 			out.append(r)
 	return out

@@ -129,3 +129,30 @@ func run(main, hero, d: String) -> void:
 	_line(seen.size() >= 11 and seen.size() <= 14 and not seen.has(-1) and seen[-1] > seen[0], "his own roll's list, 0.30 s and 0.12 s to come up (%s)" % str(seen))
 	Aimed._scripts.clear()
 	print("BIG DONE %d of %d OK%s" % [n - bad.size(), n, "" if bad.is_empty() else ", wrong: %s" % str(bad)])
+
+
+## `--only=biglook --swipeholdall=1 --lesson=1`: the button and the roll's mark waiting and ready, the lesson, the pause panel, on a phone.
+func look(main, hero, d: String) -> void:
+	await start(main, hero, d)
+	await ready("warrior", ["greatsword"])
+	T.on = true
+	T.set_mode("auto")
+	await M._wait(3.0)
+	await _picture("hud_lesson")
+	h.auto_roll = h.world + Vector2(3, 0)
+	await _run(0.5)
+	await _picture("hud_roll")
+	h.aim_hold.start(Vector2(1, 0), "test")
+	await _run(0.9)
+	h.aim_hold.let_go()
+	await M._wait(6.0)
+	await _picture("hud_wait")
+	M._mini.show_panel("pause")
+	await M._wait(0.3)
+	await _picture("pause_phone")
+	M._mini.open = ""
+	M.get_tree().paused = false
+	_level(3)
+	await _run(0.3)
+	await _picture("hud_level3")
+	print("BIGLOOK DONE told %s" % str(M._hud._lesson_told))
