@@ -1,4 +1,4 @@
-// THE DROWNED EYE, HIS PAINT (floor 10): he is made of the swamp. NOT IN THE GAME: only tools/eye_his_paint.ts asks for this file.
+// THE DROWNED EYE, HIS PAINT (floor 10): he is made of the swamp. His fight's pictures are made of it (eye_feast.ts, tools/bake_eye_feast.ts).
 // Built of FLAT PIECES WITH EDGES, as the salt worm, the Moth and the Stag are: slabs of black peat and wet bark lapping over each other down the way
 // they hang, roots, weed; within, dark raw flesh in folds like slate; blades of old bone and splintered timber for teeth; arms in overlapping sections.
 // Each piece has a few planes, each plane ONE tone; one hard light from the upper left and his own hard shadow; no glints, no dither, nothing that
@@ -21,7 +21,7 @@ const mul = (a: V, k: number): V => [a[0] * k, a[1] * k, a[2] * k];
 const at = (p: V, ...q: (V | number)[]): V => { let r = p; for (let i = 0; i < q.length; i += 2) r = add3(r, q[i] as V, q[i + 1] as number); return r; };
 
 /** His stuffs, dark to light: the shade of all of them goes to violet and indigo. */
-const RAMP = {
+export const RAMP = {
   peat: seven('#090818 #131126 #201e33 #323036 #4f4a3c #7d7455 #b8ad84'),
   bark: seven('#0b0818 #181228 #2a2136 #443638 #665141 #967b5b #cdb78e'),
   weed: seven('#090b18 #111625 #1b2429 #2b3630 #435039 #667050 #98996f'),
@@ -31,6 +31,10 @@ const RAMP = {
   pale: seven('#110e19 #221c28 #3a3136 #574a47 #7b6a5b #a08e74 #c6b592'),
   iron: seven('#090a12 #141620 #232633 #373b47 #52565e #777a7c #a4a5a0'),
   slime: seven('#0c0e14 #181d1f #272f2a #3b4536 #566046 #7a815a #a6a878'),
+  stone: seven('#14122a #211f38 #2f2d49 #413f5e #575573 #706d8a #9592ac'),
+  moss: seven('#10122a #18203a #223340 #2c4a49 #3b5e55 #527263 #7d9479'),
+  water: seven('#0c0b1e #1b1836 #2f2b52 #474370 #6a6b98 #a3abc4 #eef2ec'),
+  mud: seven('#0b0914 #151120 #201a2a #2f2734 #443a40 #60524e #8a7762'),
 } as const;
 export type Stuff = keyof typeof RAMP | 'eye';
 const GOLD = seven('#241018 #54261a #93521a #cf8c22 #f2be3a #ffe07a #fff6c8');
@@ -38,7 +42,7 @@ const RIM = hex('#8c2c58');
 /** The light: from the upper left, a little before him. */
 export const LIGHT = norm([-0.62, 0.66, 0.42]);
 
-interface Tri { a: V; b: V; c: V; n: V; id: number; m: Stuff; dk: number; u: [number, number, number, number, number, number]; e?: number }
+export interface Tri { a: V; b: V; c: V; n: V; id: number; m: Stuff; dk: number; u: [number, number, number, number, number, number]; e?: number }
 export interface EyeSpot { p: V; side: V; up: V; look: V; r: number; ir: number; slit: number }
 /** A heap of pieces, built up and then painted once. */
 export class Heap {
@@ -56,6 +60,8 @@ export class Heap {
     }
     return id;
   }
+  /** Its pieces' ways worked out again, after they have been bent. */
+  flat(): void { for (const t of this.tris) { const n = norm(cross(sub(t.b, t.a), sub(t.c, t.a))); t.n = dot(n, t.n) < 0 ? mul(n, -1) : n; } }
   quad(a: V, b: V, c: V, d: V, m: Stuff, dk = 0, face: V | null = null, id = ++this.n, e?: number): number { this.put(a, b, c, id, m, dk, face, [0, 0, 1, 0, 1, 1], e); this.put(a, c, d, id, m, dk, face, [0, 0, 1, 1, 0, 1], e); return id; }
   /** A dark ground under the slabs, so that nothing is seen through him. */
   under(rows: V[][], m: Stuff, dk: number, out: (p: V) => V): void { const id = ++this.n; for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j + 1 < rows[i].length; j++) this.quad(rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1], m, dk, out(rows[i][j]), id); }
@@ -97,10 +103,10 @@ function clad(H: Heap, S: Skin, o: Clad): void {
 // --- his head ------------------------------------------------------------------------------------------------------------------------------------------
 /** ONE SIZE, the whole fight through: how high a half is from his root, how far out, how deep. Split he is a good half of the phone across. */
 export const SIZE = { high: 440, out: 140, deep: 128 } as const;
-export interface BogHead { p: V; ax: [V, V, V]; open: [number, number]; face?: number; seed?: number; neck?: V[]; neckR?: number[]; base?: number; /** how many of his slits stand wide open */ wide?: number; /** where his slits look */ to?: V }
+export interface BogHead { p: V; ax: [V, V, V]; open: [number, number]; face?: number; seed?: number; neck?: V[]; neckR?: number[]; base?: number; /** how many of his slits stand wide open */ wide?: number; /** where his slits look */ to?: V; /** how much of a hill he is, 0 to 1 (else by how far he is open): held still through a loop, his slabs stay where they are */ hill?: number; /** how far his slits are open, of what they are */ lids?: number; /** without what he swallowed */ bare?: boolean }
 const D2R = Math.PI / 180;
 export function head(H: Heap, A: BogHead): { half: (i: number, u: number, v: number, w: number) => V; root: V } {
-  const sd = A.seed ?? 3, o2 = (A.open[0] + A.open[1]) / 2, hill = 1 - sm(4, 34, o2), root0 = A.base ?? lerp(0.6, 1.02, hill), T = SIZE.out, W = SIZE.deep, tall = [lerp(0.95, 0.8, hill) * SIZE.high, lerp(1.05, 0.92, hill) * SIZE.high];
+  const sd = A.seed ?? 3, o2 = (A.open[0] + A.open[1]) / 2, hill = A.hill ?? 1 - sm(4, 34, o2), root0 = A.base ?? lerp(0.6, 1.02, hill), T = SIZE.out, W = SIZE.deep, tall = [lerp(0.95, 0.8, hill) * SIZE.high, lerp(1.05, 0.92, hill) * SIZE.high];
   const ways = [-1, 1].map((s, i) => { const a = A.open[i] * D2R, f = (A.face ?? 34) * D2R * sm(0, 34, A.open[i]), u0: V = [s * Math.cos(f), 0, -Math.sin(f)], w0: V = [s * Math.sin(f), 0, Math.cos(f)], v0: V = [0, 1, 0]; return [at(mul(u0, Math.cos(a)), v0, -Math.sin(a)), at(mul(u0, Math.sin(a)), v0, Math.cos(a)), w0] as [V, V, V]; });
   const go = (q: V): V => at(A.p, A.ax[0], q[0], A.ax[1], q[1], A.ax[2], q[2]);
   const half = (i: number, u: number, v: number, w: number): V => { const m = ways[i]; return go([m[0][0] * u + m[1][0] * v + m[2][0] * w, m[0][1] * u + m[1][1] * v + m[2][1] * w, m[0][2] * u + m[1][2] * v + m[2][2] * w]); };
@@ -121,7 +127,7 @@ export function head(H: Heap, A: BogHead): { half: (i: number, u: number, v: num
     for (let k = 0; k < 7; k++) { let a = lerp(-0.9, 1.5, (k + 0.5 * h3(k, i, sd + 2)) / 6.5), v = h * (0.95 - 0.42 * h3(k, i, sd + 3)); const P: V[] = [], n0 = 7 + Math.floor(6 * h3(k, i, sd + 4)); for (let e = 0; e < n0; e++) { const q = frame(outer, cl(a, -1.5, 1.6), Math.min(v, h * 0.97), 1); P.push(at(q.p, q.n, 5 + 5 * h3(e, k, sd + 5))); v -= 24 + 14 * h3(e, k, sd + 6); a += (h3(e, k, sd + 7) - 0.5) * 0.3; if (slit(a, v)) a += 0.24; } H.shaft(P, [3.4, 7.6, 6.4, 2.4], k % 3 === 0 ? 'weed' : 'bark', { seed: k + i * 9, sides: 5 }); }
     // THE SLITS: a heavy lid of slabs over each, a lower one, between them a sliver of the eye
     SL.forEach(([a, v, r], k) => {
-      const q = frame(outer, a, v, 1), y = mul(q.down, -1), x = norm(cross(y, q.n)), c = at(q.p, q.n, 9), openK = k < (A.wide ?? 0) ? 0.62 : 0.44 + 0.2 * h3(k, i, sd + 31), look = norm(sub(A.to ?? [60, 0, 160], c)), side = norm(cross([0, 1, 0], look));
+      const q = frame(outer, a, v, 1), y = mul(q.down, -1), x = norm(cross(y, q.n)), c = at(q.p, q.n, 9), openK = (k < (A.wide ?? 0) ? 0.62 : 0.44 + 0.2 * h3(k, i, sd + 31)) * (A.lids ?? 1), look = norm(sub(A.to ?? [60, 0, 160], c)), side = norm(cross([0, 1, 0], look));
       const id = H.quad(at(c, x, -r * 1.55, y, -r * 0.6), at(c, x, r * 1.55, y, -r * 0.6), at(c, x, r * 1.55, y, r * 0.55), at(c, x, -r * 1.55, y, r * 0.55), 'eye', 0, q.n, undefined, H.eyes.length); void id; void side;
       const px = cl(dot(look, x) * 0.7, -0.5, 0.5) * r, py = r * (-0.12 - 0.14 * (1 - openK)); H.eyes.push({ p: at(c, x, px, y, py), side: x, up: y, look: q.n, r: r * 1.5, ir: r * 0.66, slit: r * 0.12 });
       const lid = (d: number, l0: number, dk: number): void => { for (let e = 0; e < 3; e++) { const b = r * (2.05 - e * 0.18), arch = (z: number): number => (1 - z * z), low = d > 0 ? r * (openK * 0.8) : -r * (openK * 0.62 + 0.3), up2 = low + d * r * (l0 - e * 0.3); const P: V[] = []; for (const z of [-1, -0.5, 0.05, 0.55, 1]) P.push(at(c, x, z * b, y, low * arch(z) + (d > 0 ? -r * 0.12 : r * 0.02) + (h3(e, Math.round(z * 9), k + sd) - 0.5) * r * 0.16 + e * d * r * 0.3, q.n, 5.5 - e * 1.7)); for (const z of [0.75, 0.0, -0.7]) P.push(at(c, x, z * b, y, up2 + (h3(e, Math.round(z * 7) + 40, k + sd) - 0.5) * r * 0.3, q.n, 2)); H.slab(P, norm(at(q.n, y, d * 0.62)), e === 1 ? 'bark' : 'peat', { high: 2.4, thick: 4, dk: dk - (e === 2 ? 1 : 0) }); } }; lid(1, 1.7, 0); lid(-1, 1.15, -1);
