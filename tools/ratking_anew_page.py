@@ -15,9 +15,6 @@ def plate():
         Image.fromarray(out).save(f)
     return np.asarray(Image.open(f).convert('RGB')).astype(np.float32)
 HALL = plate()
-# (the floor's own errand stands in his hall, its name over it: laid over with the same wall one pair of arches further on)
-for x0, y0, x1, y1 in ((1250, 338, 1392, 360), (1306, 296, 1338, 400), (1286, 382, 1360, 424)):
-    q = HALL[y0 + 80:y1 + 80, x0 + 160:x1 + 160].copy() if y0 < 380 else HALL[y0 + 22:y1 + 22, x0 - 6:x1 - 6].copy(); HALL[y0:y1, x0:x1] = q
 MID = (1130, 612)   # (the middle of the round floor, in the plate)
 def nz(x, y, s):
     v = np.sin(np.floor(x) * 12.9898 + np.floor(y) * 78.233 + s * 37.7) * 43758.5453
@@ -34,12 +31,13 @@ HONEY = [np.array(c, np.float32) for c in ((125, 60, 26), (226, 147, 46), (255, 
 def shot(name, black=False):
     J = json.load(open(f'{S}/act/{name}.json')); w, h = J['w'], J['h']; R = lambda k: np.frombuffer(open(f'{S}/act/{name}.{k}', 'rb').read(), np.uint8)
     back, front, sh = Image.frombytes('RGBA', (w, h), R('back').tobytes()), Image.frombytes('RGBA', (w, h), R('front').tobytes()), R('shade').reshape(h, w) > 0
-    x0, y0 = MID[0] - J['o'][0] + J['plate'][0], MID[1] - J['o'][1] + J['plate'][1]; yy, xx = np.mgrid[0:h, 0:w]
+    sc = J.get('sc', 1); w0, h0 = w // sc, h // sc
+    x0, y0 = MID[0] - J['o'][0] // sc + J['plate'][0], MID[1] - J['o'][1] // sc + J['plate'][1]; yy, xx = np.mgrid[0:h, 0:w]
     if black:
         im = Image.new('RGB', (w, h), (222, 220, 228)); bg = np.asarray(im).copy(); bg[(yy > J['o'][1] - 30)] = (206, 204, 214); im = Image.fromarray(bg)
         fl = lambda q, c: Image.merge('RGBA', [Image.new('L', q.size, v) for v in c] + [q.split()[3].point(lambda a: 255 if a > 120 else 0)])
     else:
-        g = HALL[np.clip(yy + y0, 0, HALL.shape[0] - 1), np.clip(xx + x0, 0, HALL.shape[1] - 1)].copy()
+        g = HALL[np.clip(yy // sc + y0, 0, HALL.shape[0] - 1), np.clip(xx // sc + x0, 0, HALL.shape[1] - 1)].copy()
         lit = np.ones((h, w, 3), np.float32) * J['amb']; add = np.zeros((h, w, 3), np.float32)
         lit[sh] *= np.array([0.5, 0.47, 0.6], np.float32)
         for gx, gy, r, k in J['glow']:
@@ -115,4 +113,33 @@ def pages():
         ('HIS END', 'They let go of one another.', '', 'middling: one scene, his own rats and jars', [('end1', 'Everything runs for the pipes.'), ('end2', 'The jars lie there shining. He looks about him.'), ('end3', 'And goes, dragging his crown behind him.')]),
     ], WORK)
     P1.save(f'{OUT}/his_fight_drawn.png', optimize=True); P2.save(f'{OUT}/his_fight_drawn_2.png', optimize=True); print(P1.size, P2.size)
-if __name__ == '__main__' and len(sys.argv) == 3: pages()
+def others():
+    # his look: today and new, large; the king's face
+    A = rows('THE RAT KING: HIS LOOK', 'Today and new, on the same floor, at the same nearness. Nothing of this is built.', [
+        ('TODAY  |  NEW', 'The giant made of rats stays, and the little king on his head stays.', '', '', [(today(474, 330, 235, 50, 2.5), 'Today: three hundred small ones.'), ('look_new', 'New: one enormous rat, held together by rats you can see.')]),
+        ('CLOSE', 'Every rat is a rat. The lamp jars he swallowed burn inside him.', '', '', [('look_side', 'His haunch, his ears, his cheeks: rats curled up. The great tail: tails.'), ('look_face', 'The little king. One torn ear, and a crown too big for him.')]),
+        ('FROM OTHER SIDES', 'And bare, when many are gone.', '', '', [('turn_a', ''), ('turn_b', ''), ('turn_c', '')]),
+    ]); A.save(f'{OUT}/look.png', optimize=True)
+    # as black shapes
+    names = ['new_whole', 'size2', 'size3', 'paw1', 'paw2', 'tail1', 'tail2', 'roll1', 'roll2', 'shake1', 'shake2', 'sluice2', 'sluice3', 'river2', 'river3', 'tower1', 'tower2', 'tower3', 'end1', 'end3']
+    words = ['whole', 'half', 'small', 'the paw, back', 'the paw, round', 'the tail, up', 'the tail, round', 'the roll begins', 'the roll', 'he shakes', 'flung rats', 'the flood comes', 'it takes him', 'the river', 'struck', 'the tower climbs', 'it leans', 'down', 'they let go', 'he goes']
+    G = Image.new('RGB', (2400, 5 * 312 + 60), PAPER); d = ImageDraw.Draw(G); d.text((PAD, 10), 'THE RAT KING IN BLACK SHAPES', font=FN(30), fill=INK)
+    for i, (n, w) in enumerate(zip(names, words)):
+        q = shot(n, True); k = min(590 / q.width, 276 / q.height); q = q.resize((round(q.width * k), round(q.height * k)), Image.LANCZOS); x, y = PAD + (i % 4) * 598, 58 + (i // 4) * 312; G.paste(q, (x, y)); d.text((x + 2, y + 280), w, font=FN(20), fill=INK)
+    G.save(f'{OUT}/shapes.png', optimize=True)
+def line_up(eye):
+    # beside the four with his yes: their pictures out of the Drowned Eye's own line-up (art/eye-fight a095aaad3, eye-fight/line_up.png), on its ground
+    E = Image.open(eye).convert('RGB'); gr = E.getpixel((5, 5)); L = Image.new('RGB', (2400, 1210), gr); d = ImageDraw.Draw(L)
+    def me(q): a = np.asarray(q.convert('RGB')).astype(np.float32) / 255; m = np.abs(a - np.array(gr) / 255).max(-1) > 0.02; c = (a.max(-1) - a.min(-1))[m]; return f'mean {c.mean():.2f}   strong {100 * (c > 0.45).mean():.1f} in 100'
+    def fig(n):
+        J = json.load(open(f'{S}/act/{n}.json')); q = Image.frombytes('RGBA', (J['w'], J['h']), open(f'{S}/act/{n}.back', 'rb').read()); q = q.crop(q.getbbox()); b = Image.new('RGB', q.size, gr); b.paste(q, (0, 0), q); return b.resize((b.width * 2, b.height * 2), 0)
+    x = 24
+    for box, n in (((24, 20, 370, 490), 'THE STOKER'), ((414, 20, 880, 490), 'THE STAG'), ((24, 590, 540, 1062), 'THE WARDEN'), ((584, 590, 944, 1040), 'THE MOTH')):
+        q = E.crop(box); L.paste(q, (x, 20 + 480 - q.height)); d.text((x, 510), n, font=FN(20), fill=(240, 238, 246)); d.text((x, 536), me(q), font=FN(17, False), fill=(200, 196, 212)); x += q.width + 60
+    x = 24
+    for n, t in (('line_whole', 'THE RAT KING, WHOLE'), ('line_half', 'HALF'), ('line_small', 'SMALL'), ('line_king', 'THE LITTLE KING, AND ONE OF HIS')):
+        q = fig(n); L.paste(q, (x, 1130 - q.height)); d.text((x, 1138), t, font=FN(20), fill=(240, 238, 246)); d.text((x, 1164), me(q), font=FN(17, False), fill=(200, 196, 212)); print(t, q.size, me(q)); x += q.width + 40
+    L.save(f'{OUT}/line_up.png', optimize=True)
+if __name__ == '__main__' and len(sys.argv) >= 3:
+    if len(sys.argv) == 3: pages(); others()
+    elif sys.argv[3] == 'line': line_up(sys.argv[4])

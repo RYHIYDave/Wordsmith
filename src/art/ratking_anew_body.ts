@@ -10,6 +10,7 @@ export type Pose = {
   armL?: V3[]; armR?: V3[]; armFat?: number; legs?: boolean; tail?: V3[] | null; rider?: Partial<Rider> | null; L?: number;
   /** how many of his rats are gone (0 to 1): bare light where they were */
   thin?: number;
+  tailR?: number;
 };
 export type Rider = { point: V3 | null; lean: number; crown: number; L: number; shout: boolean };
 
@@ -29,6 +30,10 @@ export function littleKing(H: Heap, c: V3, f: V3, o: Partial<Rider> & { run?: nu
     if (o.point) { const a = P(0.08 + ln * 0.4, 0.13, 0.5), d = norm(o.point); limb(H, a, add(a, d, 0.24 * L), 0.055 * L, 0.04 * L, M.Pale, 0.6); limb(H, add(a, d, 0.24 * L), add(a, d, 0.48 * L), 0.04 * L, 0.03 * L, M.Skin, 0.8); limb(H, add(a, d, 0.48 * L), add(a, d, 0.6 * L), 0.016 * L, 0.012 * L, M.Skin, 1); }
     hd = P(0.2 + ln * 0.62, 0, 0.8); up = norm(add([0, 0, 1], f, 0.12)); face = norm(add(f, [0, 0, 1], -0.5));
   }
+  // (two great ears beside the crown, one torn; a grizzled muzzle that ends in rose)
+  for (const y of [-1, 1]) { const e = add(add(add(hd, f, -0.09 * L), s, y * 0.1 * L), up, 0.03 * L), o1 = norm(add(add(mul(s, y), up, 0.55), f, -0.1)), n = norm(add(add(f, s, y * 0.45), [0, 1, 0], 0.4)), t = norm(cross(n, o1)), q = (u: number, v: number): V3 => add(add(e, o1, u * L), t, v * L); H.owner++;
+    for (const [d, m, t0] of [[0, M.Skin, 1.4], [-0.02, M.Pale, 0]] as const) { const z = (p: V3): V3 => add(p, n, d * L), rim = [q(0, -0.05), q(0.1, -0.11), q(0.2, -0.08), q(y > 0 ? 0.13 : 0.24, 0), q(0.21, 0.08), q(0.1, 0.11), q(0, 0.05)]; for (let i = 0; i < rim.length - 1; i++) H.tri(z(q(0.05, 0)), z(rim[i]), z(rim[i + 1]), m, t0 + (i % 2) * 0.4, mul(n, d ? -1 : 1), 0.3); } }
+  { const a = add(hd, face, 0.12 * L), b = add(hd, face, 0.3 * L), c1 = add(add(hd, face, 0.42 * L), up, -0.03 * L); H.owner++; limb(H, a, b, 0.1 * L, 0.062 * L, M.Pale, -0.5); limb(H, b, c1, 0.06 * L, 0.03 * L, M.Skin, 0.5); }
   // (his face: two heavy brows that meet over the snout, small burning eyes under them, a scar across one)
   H.owner++; const w = 0.115 * L;
   for (const y of [-1, 1]) {
@@ -44,7 +49,7 @@ export function littleKing(H: Heap, c: V3, f: V3, o: Partial<Rider> & { run?: nu
 const COAT = (th: number, r: number): M => { const c = Math.cos(th); return c > 0.72 ? (r < 0.6 ? M.Slate : M.Soot) : c > -0.1 ? (r < 0.55 ? M.Umber : r < 0.88 ? M.Ash : M.Slate) : r < 0.6 ? M.Soot : M.Umber; };
 export type Made = { nose: V3; crownAt: V3; paw: V3; rats: number; heart: V3 };
 /** (he sits half turned to whoever looks: his face is the one that is known again) */
-const turnToEye = (d: V3): V3 => norm(add(d, [0, 1, 0], 0.75));
+const turnToEye = (d: V3): V3 => norm(add(d, [0, 1, 0], 0.3));
 /** HE HIMSELF. */
 export function theKing(H: Heap, o: Pose = {}): Made {
   const g = o.size ?? 1, y0 = (o.yaw ?? 0) * Math.PI / 180, cy = Math.cos(y0), sy = Math.sin(y0), at = o.at ?? [0, 0, 0], seed = o.seed ?? 1, bare = o.bare ?? 0.32, L = o.L ?? 1.42;
@@ -60,7 +65,7 @@ export function theKing(H: Heap, o: Pose = {}): Made {
     H.lamps.push({ p: along(Tq.P, 0.25), r: 2.2 * g, k: 1.3 }, { p: along(Tq.P, 0.7), r: 2.0 * g, k: 1.3 });
   } else hollow(H, Tq, bare, seed, 0.86); hollow(H, Hq, 0, seed + 1, 0.9);
   // his great tail
-  if (o.tail !== null) greatTail(H, o.tail ? WW(o.tail) : WW([[-2.1, 0, 0.8], [-2.8, 0.2, 0.4], [-3.6, 0.7, 0.18], [-4.5, 0.7, 0.16], [-5.3, 0.1, 0.12], [-5.9, -0.3, 0.1]]), 0.3 * Math.sqrt(g), seed);
+  if (o.tail !== null) greatTail(H, o.tail ? WW(o.tail) : WW([[-2.1, 0, 0.8], [-2.8, 0.2, 0.4], [-3.6, 0.7, 0.18], [-4.5, 0.7, 0.16], [-5.3, 0.1, 0.12], [-5.9, -0.3, 0.1]]), (o.tailR ?? 0.3) * Math.sqrt(g), seed);
   // the legs behind
   if (o.legs !== false) for (const s of [-1, 1]) {
     const q: Tube = { P: WW([[-1.35, s * 0.8, 1.35], [-0.95, s * 1.1, 0.95], [-0.95, s * 1.15, 0.5]]), w: sz([0.5, 0.78, 0.4]), h: sz([0.55, 0.85, 0.42]), up: D([-1, s * 0.6, 0]) };
@@ -75,8 +80,8 @@ export function theKing(H: Heap, o: Pose = {}): Made {
   const fat = o.armFat ?? 1, arms = [o.armR ?? [[0.8, -1.1, 0.75], [1.25, -1.12, 0.3], [1.75, -1.1, 0.16]] as V3[], o.armL ?? [[0.8, 1.1, 0.75], [1.25, 1.12, 0.3], [1.75, 1.1, 0.16]] as V3[]];
   let pawAt: V3 = [0, 0, 0];
   if (o.legs !== false || o.armL || o.armR) for (const k of [0, 1]) {
-    const s = k ? 1 : -1, a = arms[k], p = WW([[0.85, s * 0.6, 1.4], ...a.slice(0, -1)]), end = W(a[a.length - 1]), wr = p[p.length - 1], free = k ? o.armL : o.armR, ln = p.length;
-    const q: Tube = { P: p, w: sz(ln > 3 ? [0.55, 0.42, 0.38, 0.34, 0.32].slice(0, ln).map(v => v * fat) : [0.52, 0.42, 0.27]), h: sz(ln > 3 ? [0.6, 0.42, 0.36, 0.32, 0.3].slice(0, ln).map(v => v * fat) : [0.62, 0.45, 0.27]), up: Math.abs(dot(norm(add(p[ln - 1], p[0], -1)), Up)) > 0.7 ? D([1, 0, 0]) : undefined };
+    const s = k ? 1 : -1, a = arms[k], free = k ? o.armL : o.armR, end = W(a[a.length - 1]), wr = W(a[a.length - 2]), p = WW([[0.85, s * 0.6, 1.4], ...a.slice(0, -1)]); if (free) p.push(mix(wr, end, 0.8)); const ln = p.length;
+    const q: Tube = { P: p, w: sz(ln > 3 ? [0.55, 0.44, 0.4, 0.37, 0.36, 0.35].slice(0, ln).map(v => v * fat) : [0.52, 0.42, 0.27]), h: sz(ln > 3 ? [0.6, 0.44, 0.38, 0.35, 0.34, 0.33].slice(0, ln).map(v => v * fat) : [0.62, 0.45, 0.27]), up: Math.abs(dot(norm(add(p[ln - 1], p[0], -1)), Up)) > 0.7 ? D([1, 0, 0]) : undefined };
     hollow(H, q, Math.min(bare, 0.4) * 0.7, seed + 9 + s, 0.8, 8, 8); n += cover(H, q, { L: L * 0.9, seed: seed * 19 + 11 + s, belly: 2, wild: 0.3, tailLen: 0.5, tone: 0.1 });
     paw(H, wr, end, (free ? 0.36 * fat : 0.29) * g, seed + 5 + s); if (free) pawAt = end;
   }

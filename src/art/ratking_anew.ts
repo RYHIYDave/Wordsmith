@@ -44,7 +44,7 @@ const RAMPS: RGB[][] = [
   ramp('#05040b #07060f #0a0813 #0d0b18 #110e1d #151122 #1a1528'),
   ramp('#0d0c1a #181728 #28283b #3e3f54 #5a5c70 #7d8090 #a8abb4'),
   ramp('#1a0a1a #321025 #511a2c #762834 #99403f #b96452 #d99578'),
-  ramp('#0b1f26 #0f2f31 #17473f #27684f #4d946b #9cc992 #eef4d2'),
+  ramp('#0a1b24 #0e292e #15393a #24544a #46786a #8fae95 #e0e6cb'),
   ramp('#160d1d #2b1a2a #442836 #63393a #8a5238 #b8783e #dfa656'),
 ];
 const HONEY = RAMPS[M.Honey];
@@ -287,8 +287,8 @@ export function paint(H: Heap, w: number, h: number, ax: number, ay: number, sc 
     }
     const T7 = Math.round(cl(Math.floor(v), 0, 6)); let c: readonly number[] = RAMPS[t.m][T7];
     if (t.g <= 0 && hon[i] > 0.1) { const hs = Math.min(3, Math.floor(hon[i] * 5)), hc = HONEY[cl(Math.round(T7 * 0.5 + hs * 0.95), 0, 5)], kk = [0.18, 0.4, 0.6, 0.76][hs]; c = c.map((q, j) => q * (1 - kk) + hc[j] * kk); }
-    px[i * 4] = c[0]; px[i * 4 + 1] = c[1]; px[i * 4 + 2] = c[2]; px[i * 4 + 3] = 255;
+    px[i * 4] = c[0]; px[i * 4 + 1] = c[1]; px[i * 4 + 2] = c[2]; px[i * 4 + 3] = t.m === M.Water ? 226 : 255;
   }
-  if (o.rim !== false) { const s = px.slice(); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (id[i] >= 0) continue; const j = [i - 1, i + 1, i - w, i + w].find(q => id[q] >= 0); if (j === undefined) continue; void s; px.set([84, 34, 66, 235], i * 4); base[i] = base[j]; own[i] = own[j]; } }
+  if (o.rim !== false) { const s = px.slice(); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (id[i] >= 0) continue; const j = [i - 1, i + 1, i - w, i + w].find(q => id[q] >= 0); if (j === undefined || T[id[j]].m === M.Water) continue; void s; px.set([84, 34, 66, 235], i * 4); base[i] = base[j]; own[i] = own[j]; } }
   return { w, h, ax, ay, px, own, base, shade };
 }

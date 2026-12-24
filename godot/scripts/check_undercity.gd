@@ -76,6 +76,10 @@ func _plates() -> void:
 			for c in _m._place.get_children():
 				if c.get_script() != null and c.get_script().resource_path.ends_with("/shadows.gd"):
 					c.visible = false
+			# (and without the floor's errands: the two voices and their names)
+			for c in _m.find_children("*", "Node2D", true, false):
+				if "text" in c and "VOICE" in str(c.get("text")).to_upper() and c.get_parent() is Node2D:
+					c.get_parent().modulate.a = 0.0
 			await _m._wait(0.6)
 			_h.visible = false
 			boss.visible = false
