@@ -26,7 +26,7 @@ const MOST_BITES := 3
 const HERO_R := 0.3
 
 const ARM := {"up": 0.6, "hit": 0.88, "lie": 1.45, "pull": 0.6, "wide": 0.8, "long": 13.5, "sweep": 0.95, "turn": 0.62}
-const BITE := {"pull": 3.3, "warn": 0.9, "hit": 0.2, "gone": 0.24, "surge": 0.98, "long": 1.16, "run": 8.4, "fast": 10.0}
+const BITE := {"set": 0.7, "pull": 4.4, "warn": 0.9, "hit": 0.2, "gone": 0.24, "surge": 0.98, "long": 1.16, "run": 8.4, "fast": 10.0}
 const JAM := {"come": 0.25, "stay": 5.0, "cracks": 0.95, "long": 0.35}
 const SPIT := {"rise": 0.5, "chew": 0.85, "split": 0.45, "throw": 0.42, "fly": 0.64, "skid": 0.5, "r": 1.75, "end": 0.5}
 const EYE := {"rise": 0.5, "split": 0.45, "climb": 0.45, "sway": 0.85, "aim": 0.38, "strike": 0.13, "r": 1.35, "stuck": 1.7, "back": 0.4}
@@ -85,6 +85,7 @@ var gaze_rate := 1.0
 var mv := {}
 var rest := 0.0
 var at_deck := 0
+var waits := 0
 var last_great := {}
 ## His light: where it is, how strong, how wide it lies.
 var light := Vector2(8.5, -5.0)
@@ -319,12 +320,27 @@ func _choose(p: Vector2, ev: Array) -> void:
 				break
 	if k == "" or (k == "bite" and _site(p) < 0):
 		k = "arm"
+	# (he bites where one stands: while one stands at none of the places left, an arm first, four at most)
+	if k == "bite" and plan.is_empty() and waits < 4 and not under(_site(p), p):
+		waits += 1
+		at_deck -= 1
+		k = "arm"
+	elif k == "bite":
+		waits = 0
 	if k != "arm":
 		last_great[k] = time
 	start(k, p, ev)
 
 
-## The place he bites: the nearest to the hero of those left, one where a wreck lies before the rest; -1: none is near enough, or he has had his three.
+## Whether one stands on that place.
+static func under(i: int, p: Vector2) -> bool:
+	if i < 0:
+		return false
+	var b := bite_at(i)
+	return out_of(b, p.x, p.y) < -0.05
+
+
+## The place he bites: the one the hero stands on; else the nearest to the hero of those left, one where a wreck lies before the rest; -1: none is near enough, or he has had his three.
 func _site(p: Vector2) -> int:
 	if bites.size() >= MOST_BITES:
 		return -1
@@ -338,6 +354,8 @@ func _site(p: Vector2) -> int:
 		for w in wrecks:
 			if out_of(b, w["at"].x, w["at"].y) < 0.2:
 				d -= 2.6
+		if under(i, p):
+			d -= 9.0
 		if d < bd:
 			bd = d
 			best = i
@@ -357,11 +375,6 @@ func start(k: String, p: Vector2, ev: Array) -> void:
 			ev.append({"t": "armUp2"})
 		"bite":
 			mv["site"] = _site(p)
-			var b := bite_at(mv["site"])
-			mv["jam"] = -1
-			for i in wrecks.size():
-				if wrecks[i]["t"] > SPIT["fly"] and out_of(b, wrecks[i]["at"].x, wrecks[i]["at"].y) < 0.12:
-					mv["jam"] = i
 			ev.append({"t": "biteWarn"})
 		"spit", "eye":
 			mv["u"] = clampf(p.x, 4.2, 12.8)
@@ -479,14 +492,22 @@ func _breaks(ev: Array) -> void:
 
 func _bite(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 	var t: float = mv["t"]
+	# (till 0.7 s before his teeth meet his light follows who runs; there it stops, and there he bites)
+	if not mv.has("jam"):
+		mv["site"] = maxi(_site(p), mv["site"]) if _site(p) < 0 else _site(p)
+		if t >= float(BITE["warn"]) + float(BITE["hit"]) - float(BITE["set"]):
+			mv["jam"] = -1
+			for i in wrecks.size():
+				if wrecks[i]["t"] > SPIT["fly"] and out_of(bite_at(mv["site"]), wrecks[i]["at"].x, wrecks[i]["at"].y) < 0.12:
+					mv["jam"] = i
 	var b := bite_at(mv["site"])
 	var c := Vector2(float(b["u"]), float(b["v"]))
-	light = light.lerp(c, minf(1.0, dt * 5.0))
+	light = light.lerp(c, minf(1.0, dt * 9.0))
 	var T: float = BITE["warn"]
 	if t < T:
 		# (the stone gives under him who is near: it tips toward the mouth that comes; one runs up it)
 		var off := out_of(b, p.x, p.y) * minf(float(b["ru"]), float(b["rv"]))
-		if t > 0.3 and off < 5.0 and off > -1.6:
+		if mv.has("jam") and off < 5.0 and off > -1.6:
 			var pull := (c - p).normalized() * float(BITE["pull"]) * dt * (1.0 - 0.5 * clampf(off / 5.0, 0.0, 1.0))
 			ev.append({"t": "pull", "du": pull.x, "dv": pull.y})
 		return
@@ -501,8 +522,10 @@ func _bite(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		return
 	if t >= T + float(BITE["hit"]) and not mv.get("hit", false):
 		mv["hit"] = true
+		ev.append({"t": "teeth"})
 		ev.append({"t": "bites", "u": c.x, "v": c.y})
-		if out_of(b, p.x, p.y) < 0.05:
+		# (his jaws are wider than the hole they leave)
+		if out_of(b, p.x, p.y) < 0.16:
 			if not dodging:
 				_hurt(ev, "bite")
 	if t >= T + float(BITE["gone"]) and not mv.get("gone", false):

@@ -196,10 +196,10 @@ func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
 				put.call(key + "s", "sweep", maxf(0.0, gap / Feast.ARM["turn"]) * float(Feast.ARM["sweep"]), in_it)
 		"bite":
 			var B: Dictionary = Feast.bite_at(M2["site"])
-			if tt > 0.3 and not M2.get("hit", false):
+			if M2.has("jam") and not M2.get("hit", false):
 				put.call(key, "bite", float(Feast.BITE["warn"]) + float(Feast.BITE["hit"]) - tt, func(p):
 					var q: Vector2 = st.call(p)
-					return Feast.out_of(B, q.x, q.y) < 0.12)
+					return Feast.out_of(B, q.x, q.y) < 0.22)
 		"jam":
 			var B: Dictionary = Feast.bite_at(M2["site"])
 			if M2.get("cracks", false) and not M2.get("shut", false):
@@ -288,6 +288,7 @@ func _film() -> void:
 	M.practice = M._arg("quest") != "1"
 	h.walked = 9999.0
 	M.loot.taught = true
+	load("res://scripts/hud.gd").filmed = true
 	_grown()
 	b.words = []
 	b.title = "The Drowned Eye"

@@ -161,6 +161,7 @@ static func _limb(kind: String, stands: Node2D, S: Vector2) -> Limb:
 	L.mat.shader = load("res://scripts/act1/eye_feast_limb.gdshader")
 	L.mat.set_shader_parameter("ramps", _ramps)
 	L.mat.set_shader_parameter("mid", S)
+	L.mat.set_shader_parameter("wet", 1.0 if kind == "arm" else 0.0)
 	for i in _mesh[kind].size() / 2:
 		var r := Run.new()
 		r.meshes = [_mesh[kind][i * 2], _mesh[kind][i * 2 + 1]]
@@ -402,7 +403,7 @@ static func _wants(f) -> Array:
 	if k in ["", "arm", "spit"]:
 		out += ["chew", "spit"]
 	if k == "bite" or k == "jam":
-		return ["wreck", "bits", "jam"] if k == "jam" or int(f.mv["jam"]) >= 0 else ["wreck", "bits", _bite_group(f.mv["site"])]
+		return ["wreck", "bits", "jam"] if k == "jam" or int(f.mv.get("jam", -1)) >= 0 else ["wreck", "bits", _bite_group(f.mv["site"])]
 	if k == "rake":
 		return ["wreck", "bits", "left" if f.side < 0 else "right"]
 	if f.ph == 2:
@@ -908,8 +909,9 @@ static func _low(c: CanvasItem) -> void:
 		"arm":
 			_arm_shade(c, M, t)
 		"bite", "jam":
-			if M["k"] == "bite" and t < float(Feast.BITE["warn"]) + 0.12:
-				_hops(c, f, Feast.bite_at(M["site"]), t / float(Feast.BITE["warn"]))
+			if M["k"] == "bite" and M.has("jam") and t < float(Feast.BITE["warn"]) + 0.12:
+				var from: float = float(Feast.BITE["warn"]) + float(Feast.BITE["hit"]) - float(Feast.BITE["set"])
+				_hops(c, f, Feast.bite_at(M["site"]), 0.25 + 0.75 * (t - from) / (float(Feast.BITE["warn"]) - from))
 			elif M["k"] == "jam":
 				_hops(c, f, Feast.bite_at(M["site"]), 0.62)
 		"eye":

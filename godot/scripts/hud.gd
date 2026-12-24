@@ -94,6 +94,8 @@ var _over: Control
 var _wipe_job := {}
 var _flourishes: Array = []
 var _inv_button := Rect2()
+## (a film of a fight, check_eye_feast.gd: the hall's own name over it, no INVENTORY button)
+static var filmed := false
 ## (the line at the top as last drawn: read by the checks, check_quest_flicker.gd)
 var shown_banner := {}
 ## (SKIP under the banner, where its lesson may be skipped: guide.gd `skip`, THE FIRST BURN; game pixels, empty when not shown)
@@ -876,7 +878,8 @@ func _draw() -> void:
 		for k in [3, 2, 1]:
 			var a: float = (0.22 + 0.3 * g) * (4 - k) / 3.0
 			_box(lx - k, btn_y - k, iw + 2 * k, btn_h + 2 * k, Color(T["accent"], a), Color(T["accent"], a))
-	_button(lx, btn_y, iw, btn_h, inv_label, not _touching(), spare > 0, spare > 0 and int(floorf(_t * 2.0)) % 2 == 0)
+	if not filmed:
+		_button(lx, btn_y, iw, btn_h, inv_label, not _touching(), spare > 0, spare > 0 and int(floorf(_t * 2.0)) % 2 == 0)
 	_inv_button = Rect2(lx, btn_y, iw, btn_h)
 	# (THE FIRST BURN, guide.gd point 4: the prompt pointing at the INVENTORY button, as at the flask: its edge lit as it pulses, and
 	# the guide's arrow under it pointing up at it, there being no room over it)
@@ -2065,7 +2068,7 @@ func _skills() -> Array:
 
 ## The place's name at the top left, as it is shown (THE PRACTICE ROOM: its own, in the friend's cyan: hud.ts).
 func _place_name() -> String:
-	if main != null and main.get("practice") == true:
+	if main != null and main.get("practice") == true and not filmed:
 		return "Practice room"
 	# (THE PHONE'S WORDS: a floor by its own name, phone_words.gd place_of)
 	if preload("res://scripts/phone_words.gd").on() and main != null and main.map != null and not main.is_home(main.place) and str(main.map.title.get("name", "")) != "":

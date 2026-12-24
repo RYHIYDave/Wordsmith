@@ -123,7 +123,7 @@ func shadowless(_m) -> bool:
 ## (touch.gd: the ring of him aimed at) None while there is nothing of him to strike.
 func own_ring() -> bool:
 	var f = a1.get("fight")
-	return not a1.has("man") and (f == null or f.body_struck().is_empty())
+	return load("res://scripts/hud.gd").filmed or not a1.has("man") and (f == null or f.body_struck().is_empty())
 
 
 ## (anew.gd top: where his word signs stand, game pixels over where the fight says his body is)

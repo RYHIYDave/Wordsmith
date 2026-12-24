@@ -12,6 +12,7 @@ uniform float sea = -24.0;
 uniform float hurt = 0.0;
 uniform float hurt_at = 1.0;
 uniform float gold = 1.0;
+uniform float wet = 0.0;
 const float K = 1.202;
 const float C30 = 0.8660254;
 const vec3 SUN = vec3(-0.6212, 0.6613, 0.4208);
@@ -23,6 +24,7 @@ varying float near;
 varying vec3 at;
 varying vec2 lay;
 varying float along;
+varying vec3 way;
 
 void vertex() {
 	float u = clamp(VERTEX.x, 0.0, 1.0) * 32.0;
@@ -36,6 +38,9 @@ void vertex() {
 	vec3 x = cross(w, d);
 	// (past its ends it goes on straight)
 	vec3 p = c.xyz + c.w * (VERTEX.y * d + UV.x * x);
+	way = VERTEX.y * d + UV.x * x;
+	// (what hangs from him hangs, however he holds the arm)
+	p.y -= wet * c.w * 0.75 * pow(max(0.0, length(way) - 1.2), 1.4);
 	vec3 n0 = COLOR.rgb * 2.0 - 1.0;
 	vec3 n = normalize(n0.x * d + n0.y * x + n0.z * w);
 	int code = int(COLOR.a * 255.0 + 0.5);
@@ -72,6 +77,14 @@ void fragment() {
 	}
 	if (h(floor(vec2(lay.x * 2.0, lay.y * 0.25)) + float(stuff)) > 0.72 && h(floor(lay * vec2(2.0, 1.1))) > 0.45) t = max(0, t - 1);
 	vec3 c = texelFetch(ramps, ivec2(t, stuff), 0).rgb;
+	// (he comes out of the water: along the side to the light a wet edge, broken where bark stands off it; and glints down his back)
+	if (wet > 0.0 && stuff != 2) {
+		vec3 r = normalize(way);
+		float rim = dot(r, CAM);
+		float bit = h(floor(vec2(along * 130.0, 1.0)));
+		if (rim < 0.12 + 0.12 * bit && dot(r, SUN) > 0.05 && bit > 0.3) c = rim < 0.06 + 0.05 * bit ? vec3(0.70, 0.74, 0.86) : vec3(0.40, 0.42, 0.60);
+		else if (dot(r, normalize(SUN + CAM)) > 0.972 && t >= 2 && h(floor(vec2(along * 75.0, lay.x))) > 0.6) c = vec3(0.60, 0.63, 0.78);
+	}
 	if (over < 2.4 && h(floor(at.xz / vec2(7.0, 9.0))) > 0.25) c = mix(c, h(floor(at.xz / vec2(7.0, 9.0))) > 0.8 ? vec3(1.0, 0.88, 0.48) : vec3(0.81, 0.55, 0.13), gold);
 	else if (over < 14.0) c = c * 0.75 + vec3(0.15, 0.09, 0.02) * gold;
 	COLOR = vec4(mix(c, vec3(1.0, 0.72, 0.5), hurt * (t >= 2 ? 0.75 : 0.3) * step(abs(along - hurt_at) + 0.02 * h(floor(lay * 0.7)), 0.085)), 1.0);
