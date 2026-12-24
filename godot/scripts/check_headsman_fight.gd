@@ -306,7 +306,7 @@ func _play_as(who: String) -> void:
 		_seen_t = 0.0
 	_seen_t += dt
 	# (a film: he knows the great gallows, and leads him before it)
-	if M._arg("what") in ["film", "whole"] and boss.life < boss.max_life * 0.54 and boss.life > boss.max_life * 0.12 and not H.fallen and H.fx.has_gallows and not H.dark and (H.act == null or a in ["stroke", "dashL", "dashR", "spring"]) and H._ready_for("neck", 0.0) and not H._by_gallows(boss.world):
+	if M._arg("what") in ["film", "whole"] and boss.life < boss.max_life * 0.62 and boss.life > boss.max_life * 0.12 and not H.fallen and H.fx.has_gallows and not H.dark and (H.act == null or a in ["stroke", "dashL", "dashR", "spring"]) and H._ready_for("neck", 0.0) and not H._by_gallows(boss.world):
 		var there := Vector2(rm.position.x + (2.2 if H.wide else 1.2), H.fx.gallows_y)
 		if p.distance_to(there) > 0.5:
 			_go(M._monsters.flow_dir(p, M._monsters.flow_to(H._floor_near(boss, there))))

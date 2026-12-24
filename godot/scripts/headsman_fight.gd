@@ -252,6 +252,8 @@ func hold(m) -> void:
 	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
 		var f: Vector2 = m.face.rotated(turn)
 		m.art.want("idle", m.art.side_of(f.x, f.y)[0])
+	if wide and _dash < 0.6:
+		m.art.want("spring", here)
 	for q in {"leap": ["spring"], "axe": ["cast"], "neck": ["neck"], "heads": ["run"]}.get(great, []):
 		m.art.want(q, here)
 
@@ -417,9 +419,18 @@ func _look_on(m, hero, dt: float) -> void:
 	var at: Vector2 = hero.position
 	var c := Vector2(lerpf(at.x, mid.x, 0.6), lerpf(at.y, mid.y, 0.75) - 150.0)
 	if wide:
-		# (between the hero and him, drawn a little to the middle; his head in it, and what he does on the wall and up on his scaffold)
-		var him := Iso.to_screen(m.world.x, m.world.y) - Vector2(0, up * 2.0 + 60.0)
-		c = at.lerp(him, 0.5).lerp(mid, 0.2) - Vector2(0, 14)
+		# (between the hero and him, drawn a little to the middle; on his way up to the wall it goes there before him; and never is his head out of it, nor the hero under his own buttons)
+		var spot: Vector2 = m.world
+		var high := up
+		if act != null and act["id"] == "spring":
+			spot = act["to"]
+			high = maxf(up, act["up1"])
+		var head := Iso.to_screen(spot.x, spot.y) - Vector2(0, high * 2.0 + 168.0)
+		var V: Vector2 = hero.get_viewport_rect().size
+		near = clampf((V.y - LOW - 62.0) / maxf(1.0, at.y - head.y), 0.78, near)
+		see = V / near
+		c = at.lerp(head + Vector2(0, 108.0), 0.5).lerp(mid, 0.2) - Vector2(0, 14)
+		c.y = minf(c.y, head.y - 58.0 / near + see.y * 0.5)
 	c.x = clampf(c.x, at.x - see.x * 0.5 + 130.0, at.x + see.x * 0.5 - 130.0)
 	c.y = clampf(c.y, at.y - see.y * 0.5 + LOW / near, at.y + see.y * 0.5 - 70.0)
 	hero.look_want = c - at + Vector2(0, 24)

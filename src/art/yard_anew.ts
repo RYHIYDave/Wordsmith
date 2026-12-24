@@ -503,7 +503,7 @@ function block(X: number, Y: number, z0: number, d: number): void {
 }
 /** HIS SCAFFOLD, built into the yard's far corner: its boards from wall to wall, black and oxblood cloth round its two open sides, the steps up at its end. */
 function scaffold(x0: number, y0: number): void {
-  const [cx, cy, a0, b0] = YARD.scaffold, X = x0 + cx, Y = y0 + cy, P = planks(0.2), d = X + Y + a0 + b0 - 1.2;
+  const [cx, cy, a0, b0] = YARD.scaffold, X = x0 + cx, Y = y0 + cy, P = planks(0.2), d = X + Y - 0.9; // (nobody is ever behind it: he hones ON it, so it lies before nobody)
   put((x, y, z) => mn(mx(ab(x - X) - a0, ab(y - Y) - b0, ab(z - 0.95) - 0.075 + P(y - Y)), mx(ab(x - X - a0 + 0.08) - 0.075, mn(ab(y - Y - b0 + 0.08), ab(y - Y + 0.1)) - 0.075, z - 1.32)), WOOD, [X - a0, Y - b0, 0, X + a0 + 0.02, Y + b0 + 0.02, 1.35], true, d);
   put((x, y, z) => {
     const a = x - X - a0 + 0.04, b = y - Y - b0 + 0.04, u = b > a ? x : y;
