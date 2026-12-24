@@ -35,7 +35,7 @@ void fragment() {
 		COLOR = vec4(0.96, 1.0, 1.0, 1.0);
 	} else if (front < 0.05 && clump > 0.75) {
 		COLOR = vec4(0.87, 0.96, 1.0, 1.0);
-	} else if ((arm < 0.7 && there > 0.6 && abs(in_cell.y) < 2.5) || clump > 1.12) {
+	} else if ((arm < 0.8 && there > 0.45) || clump > 1.22) {
 		COLOR = vec4(0.65, 0.86, 0.97, 1.0);
 	} else {
 		COLOR = vec4(0.45, 0.68, 0.92, 0.2);

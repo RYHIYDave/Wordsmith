@@ -4,9 +4,9 @@
 set -e
 S=$1
 # <name> <hero> <caption> <seconds a word> <words> <floor: 6 pale, 3 dark> [weapon]
-ROWS="sword warrior WARRIOR,_SWORD 2.5 fire,frost 6
-axe warrior WARRIOR,_AXE 2.5 lightning 6 axe
-hammer warrior WARRIOR,_HAMMER 2.5 poison 6 hammer
+ROWS="sword warrior WARRIOR 2.5 fire,frost 6
+axe warrior WARRIOR 2.5 lightning 6 axe
+hammer warrior WARRIOR 2.5 poison 6 hammer
 ranger ranger RANGER 2.5 fire,frost,lightning,poison 3
 mage mage MAGE 2.5 fire,frost,lightning,poison 6
 brawler brawler BRAWLER 2 plain,fire,frost,lightning,poison 3
@@ -34,7 +34,7 @@ while read -r name cls cap secs words fl arm; do
   IN+=(-i "$S/$name.avi")
   for w in ${words//,/ }; do
     read -r _ _ _ A B < <(grep -a "^SEG 1 $w " "$S/$name.log")
-    N=$(sed 's/plain/NO WORD/;s/fire/FIRE/;s/frost/ICE/;s/lightning/LIGHTNING/;s/poison/VENOM/' <<< "$w"); C=${cap//_/ }; C=${C//,/\\,}
+    N=$(sed 's/plain/ /;s/fire/FIRE/;s/frost/ICE/;s/lightning/LIGHTNING/;s/poison/POISON/' <<< "$w"); C=${cap//_/ }; C=${C//,/\\,}
     G+="[$f:v]trim=start_frame=$A:end_frame=$B,setpts=PTS-STARTPTS,crop=1266:584:0:0,drawtext=$T=30:text='$C':x=(w-tw)/2:y=12,drawtext=$T=22:text='$N':x=(w-tw)/2:y=48,format=yuv420p,setsar=1[v$n];[$f:a]atrim=$(s $A):$(s $B),asetpts=PTS-STARTPTS[a$n];"
     L+="[v$n][a$n]"; n=$((n + 1))
   done

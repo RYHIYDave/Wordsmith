@@ -47,6 +47,8 @@ func run(main, hero, to: String) -> void:
 			await preload("res://scripts/film_swipe_true.gd").new().materials(self)
 		"materialpack":
 			await preload("res://scripts/film_swipe_true.gd").new().material_pack(self)
+		"cover":
+			await load("res://scripts/film_every_hero.gd").new().cover(self)
 		"left":
 			await load("res://scripts/film_what_is_left.gd").new().run(self)
 		"every":

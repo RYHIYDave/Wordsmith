@@ -109,6 +109,7 @@ class Stroke:
 	## (how large this one is among his: attack_materials.gd `combo`; and which side of its way is out, told by all its places together)
 	var big := 1.0
 	var sense := 0.0
+	var less := 1.0
 	## (which strip of the burn map; laid along its own way, so many dots to either side; a ring along the floor)
 	var kind := 0
 	var half := 0.0
@@ -505,7 +506,9 @@ func _go(clip, list: int, side: int, i: int, dt: float) -> void:
 			_now = _stroke(clip, side, row_of(m), _reach(m), Kit.made_of(h, h.loadout.r(m)))
 			_now.thrust = lunging
 			if _now.of != "":
-				_now.big = float(_now.T.get("combo", {}).get(list, 1.0))
+				# (nobody's tap covers more than the sword's: film_every_hero.gd cover: a staff carries less, an axe reaches further and is made shorter by it)
+				_now.big = float(_now.T.get("combo", {}).get(list, 1.0)) * (0.7 if _now.kind == 3 else 1.0)
+				_now.less = (0.7 if str(_now.T["shot"]) == "jag" else 0.84) if str(h.cls) == "warrior" and h.arms() == "axe" else 1.0
 			if _now.of == "":
 				_now.life = WAKE_LIFE if lunging else LIFE
 			_now.last = maxi(i - 1, clip.from - 1) if clip.loop >= 0 or lunging else clip.from - 1
@@ -561,7 +564,7 @@ func _ended(s: Stroke) -> void:
 			at.append(s.t[i] + s.out[i])
 			on.append(way.normalized())
 	# (three claws side by side: a third each)
-	h.fx.kit.pile(s.of).breaks(at, on, s.big * (0.34 if s.kind == 2 else (0.6 if s.half > 0.0 else 1.0)))
+	h.fx.kit.pile(s.of).breaks(at, on, s.big * (0.2 if s.kind == 2 else (0.6 if s.half > 0.0 else 1.0)))
 
 
 func _feet() -> Vector2:
@@ -718,6 +721,9 @@ func _lay(s: Stroke, m: Array) -> void:
 					var out := on.orthogonal() * (-1.0 if s.sense < 0.0 else 1.0) * lerpf(0.35, 1.0, horn) * s.big
 					root = tip - out * float(W["band"][0]) + on * W["on"] * a2 + Vector2(0.0, -W["rise"] * a2) - on * curl * W["curl"]
 					line = out * (float(W["band"][0]) + float(W["band"][1]))
+				if s.less < 1.0 and not W.has("band"):
+					root += line * (1.0 - s.less) * 0.6
+					line *= s.less
 				line = line.rotated(curl * W["turn"]) + on * -W["back"] * a2 + Vector2(0.0, -W["lift"] * a2)
 				if lay == 0 and age > 0.4 and age < 0.95 and randf() < W["sheds"][0] and h.fx != null and is_instance_valid(h.fx):
 					h.fx.kit.pile(s.of).ember(root + line * randf_range(0.6, 1.1), Vector2.from_angle(randf_range(W["sheds"][3], W["sheds"][4])), randf_range(W["sheds"][1], W["sheds"][2]))
@@ -751,7 +757,7 @@ func _lay(s: Stroke, m: Array) -> void:
 					# (a rope is as thick as a rope, whatever throws it; a flame is never a smooth ribbon: it swells and is torn)
 					match str(s.T["shot"]):
 						"drop":
-							w = clampf(w, 5.0, 8.0)
+							w = clampf(w, 5.0, 8.0) if s.kind != 2 else 4.0
 						"flame":
 							w = maxf(w * 0.85, 6.0) * (0.95 + 0.42 * sin(s.u[i] * 41.0 + s.seed_u * 9.0) * sin(s.u[i] * 23.0))
 						_:

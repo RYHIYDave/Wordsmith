@@ -51,7 +51,8 @@ melds is made of: `MATERIALS.md`. The rest are made with the same parts. Picture
 **With less** (ice, venom, steam; the owner of their first look: “The ice and the poison are too much”). Not from root to tip but a `band` along the outermost path; `breaks`, what flies on where
 the cut ends; `drops`, which fall in an arc and leave a `spot`; `mark`, a flat picture on the floor in place of a patch; `rime`, laid over the figure's own picture (`rime.gdshader`); `combo`, how
 large each of his cuts is. `python3 tools/bench_measure.py <dir> cut,third,whirl` counts what a bench run with `--bare=1 --step=1` covers. THE MEASURE for every new material: no more than lightning
-covers, filled no more than fire (24 and 79 in the first cut), and the foe seen all through.
+covers, filled no more than fire (24 and 79 in the first cut), and the foe seen all through. For every hero, in the game itself: `check_swipe_true.gd --film=cover --cls=<hero>`: nobody's tap covers more
+than the sword's.
 
 ## 4. The next word, step by step
 

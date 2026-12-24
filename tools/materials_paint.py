@@ -86,12 +86,11 @@ def lies(name, R=88):
                 if (far / 74) > 1.15 - gone: continue
                 dx, dy = X - x0, Y2 - y0; v = dx * np.cos(b) + dy * np.sin(b); c = np.abs(-dx * np.sin(b) + dy * np.cos(b)); k = (v >= 0) & (v <= long * (1 - gone * 0.5)) & (c < thick * (1.25 - 0.6 * v / long)) & (D < 1)
                 p[k & (p != 2)] = (2 if thick > 1.2 else 3)
-            film = (p == 0) & (B > 0.6 + gone * 0.5) & (A > 0.45) & (rim > 0.1); p[film & ((X.astype(int) + Y.astype(int)) % 2 == 0)] = 3
         elif name == 'lightning':
             p = np.where((V > 0) & (D < 1.02) & (C > gone * 0.95 - 0.1), V, 0).astype(np.uint8)
         else:
-            f = A2 * 0.8 + B * 0.2 - 0.46 + np.minimum(rim, 0.7) * 0.36 - eat * 0.7; f = np.where(rim > 0, f, -1); p[f > 0] = 6; p[f > 0.2] = 5; up = np.roll(f, 1, 0) <= 0
-            p[(f > 0) & up] = 4; p[(f > 0.12) & (f < 0.145) & (Y2 + X * 0.4 > -20) & (C > 0.4)] = 3; p[(f > 0.25) & (f < 0.262) & (C > 0.52)] = 2
+            f = A2 * 0.8 + B * 0.2 - 0.46 + np.minimum(rim, 0.7) * 0.36 - eat * 0.7; f = np.where(rim > 0, f, -1); p[f > 0] = 7; p[f > 0.1] = 6; up = np.roll(f, 1, 0) <= 0
+            p[(f > 0) & up] = 5; p[(f > 0.17) & (f < 0.2) & (B > 0.5)] = 5   # (dark, in flat pieces: a lit edge above, no white dots)
         out.append(clean(p, 5))
     return out, ax, ay, 0
 

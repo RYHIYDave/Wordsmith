@@ -18,10 +18,10 @@ func run(check) -> void:
 	h = C.h
 	var film: bool = M._arg("every") == ""
 	var near: bool = h.cls in ["warrior", "brawler", "demon"]
-	C.with_all = film
+	# (as large as in less.mp4; the Demon is three men high)
 	if M._arg("floor") == "floor3":
 		C.first_of = "skeleton"
-	await C._place_him(1.6 if film else 1.9, int(M._arg("pack")) if M._arg("pack") != "" else (6 if near else 7))
+	await C._place_him((1.5 if h.cls == "demon" else 2.5) if film else 1.9, int(M._arg("pack")) if M._arg("pack") != "" else 4)
 	if film:
 		M.get_tree().process_frame.connect(func() -> void:
 			if h.fx.look != null:
@@ -65,6 +65,7 @@ func run(check) -> void:
 			_pack(way, near)
 			h.fx.kit.clear()
 			h.fx.clear()
+			print("THERE ", C.pack.map(func(m): return [is_instance_valid(m) and not m.dead, m.visible, (m.world - h.world).length()] if is_instance_valid(m) else [false]))
 			var from := Engine.get_process_frames()
 			var t := 0.0
 			var k := 0
@@ -93,6 +94,86 @@ func run(check) -> void:
 			h.auto_whirl = false
 			print("SEG %d %s %d %d" % [on, word, from, Engine.get_process_frames()])
 			print("COST %s %s: the kit %d us a frame, at worst %d; with its taking in %d" % [h.cls, word, all / maxi(1, k), worst, first])
+	print("FILM done")
+
+
+## HOW MUCH OF THE PICTURE EACH HERO'S MOVES TAKE (--film=cover): one stands before him; each picture is drawn twice at the same moment, with what the kit and the sheets lay and without, and the
+## dots that differ are counted, in hundredths of a square twice as wide as the Warrior is high (136 dots). COVER <hero> <word> tap <most> hold <most> swipe <most>.
+func cover(check) -> void:
+	C = check
+	M = C.M
+	h = C.h
+	await C._place_him(1.0, 1)
+	Swipe.ON = true
+	Kit.ON = true
+	h.fx.holds = false
+	var near: bool = h.cls in ["warrior", "brawler", "demon"]
+	var way: Vector2 = Iso.screen_dir_to_world(Vector2(1, 0.15).normalized()).normalized()
+	for word in ["plain", "fire", "frost", "lightning", "poison"]:
+		if C.arms != "":
+			C.arm_him(C.arms)
+		else:
+			h.talents = []
+			h.arm()
+		M._w_put(h, 0, "front", [] if word == "plain" else [word])
+		if word != "plain":
+			for i in [1, 2]:
+				h.loadout.put(i, "front", word)
+		var most := {}
+		for mv in ["tap", "hold", "swipe"]:
+			C.back(way)
+			if h.cls != "warrior":
+				while h.kit.get("roar_t") != null and h.kit.roar_t >= 0.0:
+					await C.frames(1)
+				h.kit._clear_own()
+				if h.kit.get("charges") != null:
+					for i in 3:
+						h.kit.charges[i] = maxi(int(h.kit.charges[i]), 1)
+			var foe: Array = C.targets(1, way)
+			_well()
+			foe[0].world = h.world + way * (1.35 if near else 3.0)
+			foe[0]._place()
+			h.fx.kit.clear()
+			h.fx.clear()
+			C.bare()
+			seed(6)
+			most[mv] = 0.0
+			for k in {"tap": 44, "hold": 48, "swipe": 34}[mv]:
+				h.auto_attack = mv == "tap"
+				h.auto_whirl = mv == "hold" and k < 8
+				if mv == "swipe" and k == 1:
+					h.auto_lunge = h.world + way * 2.2
+				await M.get_tree().process_frame
+				if k % 2 == 1:
+					continue
+				await RenderingServer.frame_post_draw
+				var a: Image = M.get_viewport().get_texture().get_image()
+				var laid := []
+				for p in h.fx.kit.piles.values():
+					laid.append_array(p._nodes)
+				if h.swipe != null:
+					laid.append_array(h.swipe.get_children())
+				laid = laid.filter(func(n): return n.visible)
+				for n in laid:
+					n.visible = false
+				RenderingServer.force_draw(false)
+				var b: Image = M.get_viewport().get_texture().get_image()
+				for n in laid:
+					n.visible = true
+				a.convert(Image.FORMAT_RGB8)
+				b.convert(Image.FORMAT_RGB8)
+				var z: float = M.get_viewport().get_canvas_transform().get_scale().x
+				var same := a.compute_image_metrics(b, false)
+				if float(same["max"]) > 0.0:
+					var x := a.get_data()
+					var y := b.get_data()
+					var n := 0
+					for i in range(0, x.size(), 3):
+						if x[i] != y[i] or x[i + 1] != y[i + 1] or x[i + 2] != y[i + 2]:
+							n += 1
+					most[mv] = maxf(most[mv], n / (z * z) / (136.0 * 136.0 / 100.0))
+			h.auto_attack = false
+		print("COVER %s%s %s tap %.1f hold %.1f swipe %.1f" % [h.cls, "-" + C.arms if C.arms != "" else "", word, most["tap"], most["hold"], most["swipe"]])
 	print("FILM done")
 
 
@@ -137,7 +218,7 @@ func _pack(way: Vector2, near: bool) -> void:
 		m.max_life = 99999.0
 		m.life = 99999.0
 		var a: float = [0.0, 0.5, -0.55, 0.22, -0.28, 0.9, -1.0][k % 7]
-		m.world = M._free_near(h.world + way.rotated(a) * ([1.3, 1.5, 1.5, 2.6, 2.5, 1.7, 1.8][k % 7] if near else [3.6, 4.2, 3.9, 5.0, 4.9, 4.0, 4.3][k % 7]))
+		m.world = M._free_near(h.world + way.rotated(a) * ([1.3, 1.5, 1.5, 2.6, 2.5, 1.7, 1.8][k % 7] if near else [3.1, 3.9, 3.6, 4.3, 4.4, 3.7, 3.8][k % 7]))
 		_at[m] = m.world
 		m.face = -way
 		# (they come when the film has begun, not before)

@@ -248,7 +248,7 @@ func _draw_ground(q: Dictionary) -> void:
 				var b: Vector2 = spot.call(slot / 2 * 3 + i * 5 + id + (8 if i % 2 == 0 else 3), 0.3 if i % 2 == 0 else 0.9)
 				_fork(a, b, slot + i * 17, 0.34 if q["beat"] < 0.3 else 0.6, 0.0, 5.0)
 		"drop":
-			for i in (2 if small else mini(8, 3 + int(r * 2.4))):
+			for i in (1 if small else mini(5, 2 + int(r * 1.4))):
 				# (it hisses: a spot opens, breathes and closes, now here, now there)
 				var life := clock * 1.1 + i * 0.37 + id
 				var a: Vector2 = spot.call(i * 2 + int(life) * 3, 0.2 + 0.66 * _hash(i, int(life)))
@@ -473,7 +473,7 @@ func _draw_wave(w: Dictionary) -> void:
 	var on := (screen(w["at"].x + way.x, w["at"].y + way.y) - screen(w["at"].x, w["at"].y)).normalized()
 	var band: bool = (T["sheet"] as Dictionary).has("band")
 	# (what lies thin comes in three rows, one behind the other; what stands comes in two)
-	var rows := 3 if band else (1 if str(T["shot"]) == "jag" else 2)
+	var rows: int = {"jag": 1, "drop": 1, "flame": 2}.get(str(T["shot"]), 3)
 	for j in range(rows - 1, -1, -1):
 		var at := PackedVector2Array()
 		var out := PackedVector2Array()

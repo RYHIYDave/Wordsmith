@@ -9,6 +9,7 @@ extends Node2D
 const L := preload("res://scripts/fx_looks.gd")
 const Fx := preload("res://scripts/fx.gd")
 const Iso := preload("res://scripts/iso.gd")
+const Swipe := preload("res://scripts/swipe_true.gd")
 
 var kit
 var loot
@@ -292,6 +293,12 @@ func draw_air(c: CanvasItem) -> void:
 		var flick := floori(_t * 20.0) % 2 == 0
 		# (BIG AND WILD: a hero's arrow streaks light behind it, render/wild.ts drawWildArrow)
 		Fx.pline(c, sx - u.x * 6, sy - u.y * 6, sx, sy, L.CRACKLE[0])
+		# (HIS PLAIN PATH, SEEN: thin and cyan behind the arrow, as every hero's own light is: swipe_true.gd, its switch)
+		if Swipe.ON and str(p["element"]) == "phys" and not swift and not leech and not volatile and not twin and not power:
+			var far := minf(30.0, float(p["age"]) * v.length() * 20.0)
+			Fx.pline(c, sx - u.x * far, sy - u.y * far, sx - u.x * 5, sy - u.y * 5, Color("#22b4d6"))
+			Fx.pline(c, sx - u.x * far * 0.7, sy - u.y * far * 0.7 + 1.0, sx - u.x * 5, sy - u.y * 5 + 1.0, Color("#3fd9e8"))
+			Fx.pline(c, sx - u.x * far * 0.45, sy - u.y * far * 0.45, sx - u.x * 5, sy - u.y * 5, Color("#9df6f2"))
 		c.draw_rect(Rect2((roundf(sx) - 1) * 2, (roundf(sy) - 1) * 2, 6, 6), L.CRACKLE[0])
 		# (Swift: a long pale streak behind it)
 		if swift:
