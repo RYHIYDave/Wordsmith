@@ -209,6 +209,23 @@ const BLOWS := 3
 var _blow_at: Array = []
 ## (for the checks: how many were struck out)
 var struck_out := 0
+## THE THREE BRIGHTEST, DULLED, on with the same switch: a hero's ice, his bow drawn and the Demon's rake carried 43, 61 and 84 of a hundred parts of what lay over 3,000 Hz in their
+## heroes' films (docs/audit/2026-12-24/heroes-join/sounds.json): heard through a filter that takes the top off, nothing else of the mix touched.
+const DULL := ["frost", "bowDraw", "rake"]
+const DULL_AT := 2200.0
+
+
+static func _dull_bus() -> StringName:
+	if AudioServer.get_bus_index(&"Dulled") < 0:
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, &"Dulled")
+		AudioServer.set_bus_send(i, &"Effects")
+		var f := AudioEffectLowPassFilter.new()
+		f.cutoff_hz = DULL_AT
+		f.db = AudioEffectFilter.FILTER_12DB
+		AudioServer.add_bus_effect(i, f)
+	return &"Dulled"
 
 
 ## How much lower this one is heard; INF: not at all.
@@ -247,7 +264,7 @@ func play(name: String, volume_db := 0.0) -> void:
 	p.volume_db = volume_db
 	last_pitch = 1.0 + randf_range(-PITCH_SPREAD, PITCH_SPREAD) if spread_on() else 1.0
 	p.pitch_scale = last_pitch
-	p.bus = &"Effects"
+	p.bus = _dull_bus() if CROWD_BLOWS and name in DULL else &"Effects"
 	p.play()
 	heard.append([name, p.stream.resource_path.get_file()])
 	if told != null:
