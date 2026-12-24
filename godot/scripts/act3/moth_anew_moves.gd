@@ -176,6 +176,7 @@ static func _slopes(K: Array) -> Array:
 ## From one of hers to another, `k` of the way (what she was in as a move begins and ends).
 static func mixed(a: Dictionary, b: Dictionary, k: float) -> Dictionary:
 	var o := {}
-	for q in a:
-		o[q] = lerpf(a[q], b[q], k)
+	# (what she was in may be a pose of her new fight, which has other parts: moth_fight_poses.gd; what it has not is as it will be)
+	for q in b:
+		o[q] = lerpf(float(a.get(q, b[q])), float(b[q]), k)
 	return o
