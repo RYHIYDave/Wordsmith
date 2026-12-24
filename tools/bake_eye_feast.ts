@@ -23,7 +23,7 @@ const EMPTY: Cut = { w: 1, h: 1, ox: 0, oy: 0, rgb: new Uint8Array(4) };
 
 /** WHERE HIS PICTURES STAND from his stone's middle, lengths (eye_feast_draw.gd FRONT_V, SIDE_U), and the stone itself: half its width, half its depth, how thick.
  *  NOTHING THROUGH AN EDGE: what of him lies lower than the stone's top is not seen where the stone is before it; tools/eye_edges.ts asks it of every picture. */
-export const STONE = { x: 320, z: 207, thick: 58 }, FAR_V = -4.5, SIDE_U = +(process.env.WS_SIDE ?? 5.0);
+export const STONE = { x: 320, z: 207, thick: 58 }, FAR_V = -4.5, SIDE_U = 5.0;
 export const PLACE: Record<string, V> = Object.fromEntries([...['rise', 'shut', 'chew', 'split', 'gape', 'spit', 'looms', 'melt'].map((g) => [g, [0, 0, (FAR_V - 5.5) * UNIT]]), ['left', [-(8.5 + SIDE_U) * UNIT, 0, -0.1 * UNIT]], ['right', [(8.5 + SIDE_U) * UNIT, 0, -0.1 * UNIT]]] as [string, V][]);
 /** Whether the stone is before a place (or it is in the stone). */
 export const behind = (x: number, y: number, z: number): boolean => { const f = z - 2 * C30 * y; return y < -0.5 && Math.abs(x) < STONE.x && z < STONE.z && f > -STONE.z; };

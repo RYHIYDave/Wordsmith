@@ -397,6 +397,23 @@ static func over_rim(f, P: PackedVector3Array, R: PackedFloat32Array) -> void:
 				P[i].x += push * signf(p.x)
 			else:
 				P[i].z += push * signf(p.z)
+	# (where it leaves the stone: its first joint outside is over the rim still, so that it goes round the corner and not through it)
+	for i in N - 1:
+		var a := absf(P[i].x) < 320.0 and absf(P[i].z) < 207.0
+		var b := absf(P[i + 1].x) < 320.0 and absf(P[i + 1].z) < 207.0
+		if a == b:
+			continue
+		var o := i + 1 if a else i
+		var n := i if a else i + 1
+		if f.holds_stone(Vector2(P[n].x / UNIT + 8.5, P[n].z / UNIT + 5.5), 0.0):
+			P[o].y = maxf(P[o].y, R[o] * 0.62)
+	# (and nowhere between two joints does his middle dip into what is left of it, beside a bite)
+	for i in N - 1:
+		for q in 3:
+			var c := P[i].lerp(P[i + 1], q / 3.0)
+			if c.y <= 0.0 and absf(c.x) < 320.0 and absf(c.z) < 207.0 and f.holds_stone(Vector2(c.x / UNIT + 8.5, c.z / UNIT + 5.5), 0.0):
+				P[i].y = maxf(P[i].y, R[i] * 0.62)
+				P[i + 1].y = maxf(P[i + 1].y, R[i + 1] * 0.62)
 
 
 ## Its joints laid: `P` places, `R` thickness, `U` under sides, 33 each.
@@ -1143,11 +1160,19 @@ static func _place(f, dt: float, inside: bool) -> void:
 		power = float(f.lit) if f.mode == "fight" and (k == "" or float(f.mv.get("t", 0.0)) < up_) else 0.0
 		if f.mode == "won" or inside:
 			power = 0.0
+	# (out of the water with an arm, it is where the arm is)
+	if k == "arm":
+		l = G["mid"] + uv(f.mv["root"].x, f.mv["root"].y, SEA)
 	P.feast_light = {"at": l, "reach": reach, "power": power, "wide": 0.0 if inside else (86.0 if k == "" and f.mode == "fight" else 0.0)}
 	# (it is his eye that looks up out of the water, at the hero; it blinks, and shuts before he comes)
 	var beat := fposmod(float(G["t"]), 2.7)
 	P.feast_light["open"] = minf(sm(0.0, 0.22, float(f.rest)), 1.0 - sm(2.44, 2.54, beat) + sm(2.6, 2.7, beat)) if k == "" else 0.0
 	P.feast_light["slit"] = 0.17 - 0.07 * sm(0.7, 0.3, float(f.rest))
+	if P.get("glow") is Vector4:
+		# (in the very same frame: the water is not left to hear of it in the next)
+		P.glow = Vector4(l.x, l.y, P.glow.z, P.glow.w)
+		for m in P._seas:
+			m.set_shader_parameter("glow", P.glow)
 	P.feast_light["look"] = clampf((G["hero"].x - f.light.x) / 7.0, -1.0, 1.0)
 	# THE SWAMP WITHOUT ITS WATER: one picture under the stone, laid bare from him outward
 	var dry: float = G.get("dry", 0.0) if k == "drink" else 0.0

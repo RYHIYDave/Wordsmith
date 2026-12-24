@@ -72,7 +72,11 @@ void vertex() {
 	// (what hangs from him hangs, however he holds the arm)
 	p.y -= wet * c.w * 0.75 * pow(max(0.0, length(way) - 1.2), 1.4);
 	// (what lies on the stone is pressed flat by it, never into it)
-	if (edges > 0.5 && c.y > 0.0 && p.y < 0.0 && on_stone(p.xz)) p.y = 0.0;
+	// (and beside its wall it is pressed flat by that: drawn in toward its own middle till it is out of the stone)
+	if (edges > 0.5 && p.y < 0.0 && on_stone(p.xz)) {
+		if (c.y > 0.0) p.y = 0.0;
+		else for (int k = 0; k < 8 && on_stone(p.xz); k++) p.xz = c.xz + (p.xz - c.xz) * (k < 7 ? 0.7 : 0.0);
+	}
 	vec3 n0 = COLOR.rgb * 2.0 - 1.0;
 	vec3 n = normalize(n0.x * d + n0.y * x + n0.z * w);
 	int code = int(COLOR.a * 255.0 + 0.5);

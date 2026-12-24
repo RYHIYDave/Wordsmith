@@ -26,18 +26,21 @@ static func in_stone(L, f) -> int:
 			for e in 12:
 				var g := e * TAU / 12.0
 				var p := Vector3(c.x, c.y, c.z) + (d * cos(g) + x * sin(g)) * c.w
-				# (it lies on its flat: eye_feast_limb.gdshader `rests`)
-				if absf(p.x) < 319.0 and absf(p.z) < 206.0 and p.y < 0.0:
-					p.y = rests(p.y, c.y)
-				if p.y < -LIES and p.y > -58.0 and absf(p.x) < 318.0 and absf(p.z) < 205.0 and f.holds_stone(Vector2(p.x / Show.UNIT + 8.5, p.z / Show.UNIT + 5.5), 0.0):
+				# (it lies on its flat: eye_feast_limb.gdshader: pressed flat by what it lies on or beside; a limb whose middle is in the stone goes through it, and is told)
+				if p.y < 0.0 and on_stone(p, f):
+					if c.y > 0.0:
+						p.y = 0.0
+					else:
+						for z in 8:
+							if on_stone(p, f):
+								p = Vector3(c.x + (p.x - c.x) * (0.7 if z < 7 else 0.0), p.y, c.z + (p.z - c.z) * (0.7 if z < 7 else 0.0))
+				if p.y < -LIES and p.y > -58.0 and on_stone(p, f):
 					bad += 1
 	return bad
 
 
-## Where a dot of a limb that lies on the stone is, whose middle is `mid` high: pressed flat by the stone, never into it. (A limb whose middle is under the
-## stone's top does not lie on it: it goes through it, and is told.)
-static func rests(y: float, mid: float) -> float:
-	return maxf(y, 0.0) if mid > 0.0 else y
+static func on_stone(p: Vector3, f) -> bool:
+	return absf(p.x) < 319.0 and absf(p.z) < 206.0 and f.holds_stone(Vector2(p.x / Show.UNIT + 8.5, p.z / Show.UNIT + 5.5), 0.0)
 
 
 func run(main, hero, dir: String) -> void:
@@ -55,7 +58,20 @@ func run(main, hero, dir: String) -> void:
 		await main.get_tree().process_frame
 		f = C.fight()
 	var all := 0
-	for round_ in [[], [3], [1, 4]]:
+	# (his light goes with him: how far it is from where he is under the water, in dots, at its worst, over a swim all round the stone)
+	var off := 0.0
+	var P = Show.G["place"]
+	if P != null and Show.FenWater.ON:
+		f.mv = {}
+		f.rest = 99.0
+		for i in 150:
+			await main.get_tree().process_frame
+			var g: Vector4 = P._seas[0].get_shader_parameter("glow")
+			off = maxf(off, Vector2(g.x, g.y).distance_to(Show.G["mid"] + Show.uv(f.light.x, f.light.y)))
+		print("EYEEDGES his light, 150 frames of his swimming: at most %.1f dots from him" % off)
+	# (`--round=0`, 1 or 2: one of its three alone, so that they can run beside each other)
+	var rounds := [[], [3], [1, 4]]
+	for round_ in rounds if main._arg("round") == "" else [rounds[int(main._arg("round"))]]:
 		f.bites.clear()
 		for i in round_:
 			f.bites.append(i)
@@ -88,4 +104,4 @@ func run(main, hero, dir: String) -> void:
 					worst = n
 					at_ = float(f.mv.get("t", 0.0))
 			print("EYEEDGES bitten %s, %s to %s: %d frames, most of him in the stone %d at %.2f s" % [round_, q[0], stand.snapped(Vector2(0.1, 0.1)), frames, worst, at_])
-	print("EYEEDGES %d dots of his arms and his tongue in the stone, 24 moves" % all)
+	print("EYEEDGES %d dots of his arms and his tongue in the stone" % all)

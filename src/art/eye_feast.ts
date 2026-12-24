@@ -144,7 +144,7 @@ const jam = (i: number): Shot => {
   return { H, lamps: [lamp(0, 0, 190, 1.2)], hole: { rx: 142, rz: 128 } };
 };
 /** AT THE STONE'S END, his open mouth to it, for his arms to rake into. Its place: his middle, in the water beyond the end. */
-const N_SIDE = 19, SIDE_UP = +(process.env.WS_UP ?? 30);
+const N_SIDE = 19, SIDE_UP = 30;
 const side = (s: 1 | -1) => (i: number): Shot => {
   // 0-5 he comes up and splits, 6-13 he gapes, 14-18 he shuts on what is there
   const n = 8, k = i - 6, up = (i < 6 ? [-430, -300, -190, -140, -120, -124][i] : i < 14 ? -126 + 5 * loopA(k, n) : -126) + SIDE_UP, o = i < 6 ? [6, 8, 22, 44, 60, 58][i] : i < 14 ? 57 + 2 * loopA(k, n, 1) : [62, 34, 9, 6, 7][i - 14], fw = i < 14 ? 0.06 : [-0.02, 0.12, 0.2, 0.18, 0.15][i - 14];
