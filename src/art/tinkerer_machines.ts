@@ -171,7 +171,7 @@ export function bombs(q: TurretPose): [Shop, Told] {
     s.pipe('plug', s.steel, at3(o, w, 10.2), at3(o, w, 13), 3.6, 3.4, 6); s.pipe('wick', s.copper, at3(o, w, 13), at3(o, w, 17.5, X, 3.8), 1.6, 1.3, 5);
   }
   // (the lid: on a copper hinge at the back of the rim)
-  const hinge = P(F, L + 0.6, 0, R + 2.6), w = (20 + 100 * (q.lid ?? 1)) * D, lf = at3([0, 0, 0], F.u, -Math.cos(w), F.f, Math.sin(w)), lu = cross(lf, F.l), G: F3 = { c: at3(hinge, lf, 12.6), f: lf, l: F.l, u: lu };
+  const hinge = P(F, L + 0.6, 0, R + 2.6), w = (62 + 92 * (q.lid ?? 1)) * D, lf = at3([0, 0, 0], F.u, -Math.cos(w), F.f, Math.sin(w)), lu = cross(lf, F.l), G: F3 = { c: at3(hinge, lf, 12.6), f: lf, l: F.l, u: lu };
   s.pipe('hinge', s.copper, at3(hinge, F.l, -4), at3(hinge, F.l, 4), 2.4, 2.4, 7, F.u);
   s.b.loft('lidb', s.steel, [ring(at3(G.c, lu, 0.4), mul(lf, 13), mul(F.l, 13.6), 12), ring(at3(G.c, lu, -0.6), mul(lf, 12), mul(F.l, 12.6), 12)], { cap: [true, true] });
   s.plate('lid', s.enamel(0.16, 0.0001), (u, v) => { const a = v * 2 * Math.PI, r = 1 - u * 0.98; return at3(at3(G.c, lu, 0.6 + 3 * (1 - r * r)), lf, Math.cos(a) * 13.2 * r, F.l, Math.sin(a) * 13.8 * r); }, 3, 12);

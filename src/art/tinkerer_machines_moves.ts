@@ -67,11 +67,11 @@ export function turretsAt(F: Fight, f: number): TurretAt[] {
   return (['bombs', 'bolts', 'flames'] as const).map((kind) => {
     const p = TURRETS[kind], mine = F.shots.filter((s) => s.by === kind), next = mine.find((s) => s.f + (s.n ?? 6) >= f) ?? mine[mine.length - 1], prev = mine.filter((s) => s.f + (s.n ?? 6) < f).pop(), aim = (s: Shot): number => { const a = Math.atan2(s.at[1] - p[1], s.at[0] - p[0]) / D; return clamp(a, -75, 40); };
     const a1 = next ? aim(next) : -20, a0 = prev ? aim(prev) : -24, yaw = next ? a0 + (a1 - a0) * ease((f - (next.f - 9)) / 6) : a0;
-    let fire = 0, load = 1, lid = 0.62;
+    let fire = 0, load = 1, lid = 1;
     for (const s of mine) {
       const d = f - s.f, n = s.n ?? 0;
-      if (d >= -6 && d < 0) { fire = -0.16 * ease((d + 6) / 5); lid = 0.62 + 0.4 * ease((d + 6) / 4); }
-      if (d >= 0 && d < n + 13) { fire = d < 2 ? 0.75 + 0.25 * d : d <= n + 2 ? 1 - (n ? 0.1 * (d % 2) : 0) : (1 - (d - n - 2) / 11) * Math.cos((d - n - 2) * 0.72); lid = d < 5 ? 1.08 : 0.62 + 0.46 * (1 - ease((d - 5) / 8)); load = d < 7 ? 0 : clamp((d - 7) / 6); }
+      if (d >= -6 && d < 0) { fire = -0.16 * ease((d + 6) / 5); }
+      if (d >= 0 && d < n + 13) { fire = d < 2 ? 0.75 + 0.25 * d : d <= n + 2 ? 1 - (n ? 0.1 * (d % 2) : 0) : (1 - (d - n - 2) / 11) * Math.cos((d - n - 2) * 0.72); lid = d < 4 ? 1 - 0.6 * (d / 3) : 0.4 + 0.6 * ease((d - 4) / 7); load = d < 7 ? 0 : clamp((d - 7) / 6); }
     }
     return { kind, p, pose: { yaw, fire, lid, load, look: norm([Math.cos(yaw * D), Math.sin(yaw * D), 0]) } };
   });
@@ -108,7 +108,7 @@ const rollerFight: Fight = (() => {
       { kind: K, from: [100, -26], to: [42, -26], walk: [0, 30], throws: [{ f: 37, to: [96, -92, 0], n: 22, high: 70, spin: -330 }] },
       { kind: M, from: [150, 22], to: [62, -10], walk: [0, 50], face: 0, throws: [{ f: 53, to: [58, -10, 0], n: 7, high: 5, spin: 14 }, { f: 61, from: [58, -10, 0], to: [-46, 10, 0], n: 18, high: 86, spin: 420 }, { f: 81, to: [-14, 84, 0], n: 18, high: 62, spin: 260 }] },
       { kind: A, from: [170, 62], to: [44, 16], walk: [2, 60], face: 0, throws: [{ f: 74, from: [44, 10, 0], to: [-62, -34, 0], n: 20, high: 112, spin: 500 }, { f: 95, to: [-24, -96, 0], n: 18, high: 60, spin: 240 }] },
-      { kind: A, from: [170, -74], to: [40, -40], walk: [0, 62], face: 0, throws: [{ f: 75, to: [-40, 14, 0], n: 18, high: 66, spin: 330 }] },
+      { kind: A, from: [-70, -128], to: [28, -32], walk: [26, 73], face: 0, throws: [{ f: 75, to: [-40, 14, 0], n: 18, high: 66, spin: 330 }] },
       { kind: K, from: [250, 6], to: [176, -8], walk: [40, 92], throws: [{ f: 95, to: [262, 70, 0], n: 24, high: 96, spin: -330 }] },
     ],
     shots: [{ by: 'bolts', f: 14, at: [40, -24, 0] }, { by: 'bombs', f: 69, at: [-46, 10, 0] }, { by: 'bolts', f: 74, at: [-18, 4, 66] }, { by: 'flames', f: 90, at: [-40, 14, 0], n: 16 }, { by: 'bolts', f: 94, at: [-62, -34, 0] }, { by: 'bombs', f: 108, at: [60, -10, 0] }],
@@ -145,7 +145,7 @@ const boxerFight: Fight = (() => {
       { kind: A, from: [84, -8], to: [40, -8], walk: [0, 26], throws: [{ f: 30, to: [46, -8, 0], n: 4, high: 3, spin: -10 }, { f: 33, from: [46, -8, 0], to: [112, -84, 0], n: 20, high: 66, spin: -380 }] },
       { kind: M, from: [142, 34], to: [90, 26], walk: [0, 44], throws: [{ f: 47, to: [-44, 14, 0], n: 21, high: 104, spin: 480 }, { f: 69, to: [-10, 84, 0], n: 18, high: 64, spin: 260 }] },
       { kind: A, from: [190, -12], to: [124, -12], walk: [0, 56], throws: [{ f: 61, to: [150, 20, 0], n: 60, high: 560, spin: -700 }], off: 1 },
-      { kind: K, from: [150, -74], to: [22, -18], walk: [20, 84], face: 0, throws: [{ f: 86, to: [-58, -26, 0], n: 17, high: 62, spin: 420 }, { f: 104, to: [-24, -92, 0], n: 18, high: 56, spin: 240 }] },
+      { kind: K, from: [-24, -120], to: [22, -18], walk: [36, 84], face: 0, throws: [{ f: 86, to: [-58, -26, 0], n: 17, high: 62, spin: 420 }, { f: 104, to: [-24, -92, 0], n: 18, high: 56, spin: 240 }] },
       { kind: A, from: [260, 10], to: [192, -14], walk: [40, 98], throws: [{ f: 101, to: [270, 66, 0], n: 22, high: 90, spin: -360 }] },
     ],
     shots: [{ by: 'bolts', f: 12, at: [60, -8, 0] }, { by: 'bombs', f: 57, at: [-44, 14, 0] }, { by: 'bolts', f: 61, at: [-6, 18, 82] }, { by: 'flames', f: 88, at: [-40, 4, 0], n: 16 }, { by: 'bolts', f: 103, at: [-58, -26, 0] }, { by: 'bombs', f: 112, at: [40, 10, 0] }],
@@ -195,10 +195,11 @@ const houndFight: Fight = (() => {
       { kind: K, from: [118, 44], to: [40, 36], walk: [0, 36], throws: [{ f: 34, to: [92, 96, 0], n: 20, high: 70, spin: -300 }] },
       { kind: M, from: [170, 22], to: [96, 10], walk: [0, 54], held: [57, 63], throws: [{ f: 63, to: [-50, -24, 0], n: 21, high: 120, spin: 560 }, { f: 85, to: [-14, 84, 0], n: 18, high: 60, spin: 240 }] },
       { kind: A, from: [250, -14], to: [178, -16], walk: [10, 75], held: [76, 90], throws: [{ f: 90, to: [-34, 12, 0], n: 21, high: 64, spin: 480 }] },
-      { kind: A, from: [210, -70], to: [116, -44], walk: [0, 40], throws: [{ f: 41, to: [176, -96, 0], n: 20, high: 70, spin: -330 }] },
+      { kind: A, from: [210, -70], to: [116, -46], walk: [0, 40], throws: [{ f: 36, to: [170, -96, 0], n: 20, high: 62, spin: -330 }] },
+      { kind: A, from: [230, 80], to: [112, 62], walk: [0, 42], throws: [{ f: 41, to: [160, 110, 0], n: 20, high: 80, spin: -330 }] },
       { kind: K, from: [250, 26], to: [166, 24], walk: [20, 80], throws: [{ f: 83, to: [226, 84, 0], n: 20, high: 70, spin: -300 }] },
     ],
-    shots: [{ by: 'bolts', f: 10, at: [60, -10, 0] }, { by: 'bombs', f: 29, at: [118, -42, 0] }, { by: 'bolts', f: 35, at: [48, 44, 60] }, { by: 'bombs', f: 52, at: [-58, 4, 0] }, { by: 'bolts', f: 84, at: [-50, -24, 0] }, { by: 'flames', f: 104, at: [-34, 12, 0], n: 14 }, { by: 'bombs', f: 114, at: [30, 10, 0] }],
+    shots: [{ by: 'bolts', f: 10, at: [60, -10, 0] }, { by: 'bombs', f: 29, at: [114, 60, 0] }, { by: 'bolts', f: 35, at: [120, -46, 0] }, { by: 'bombs', f: 52, at: [-58, 4, 0] }, { by: 'bolts', f: 84, at: [-50, -24, 0] }, { by: 'flames', f: 104, at: [-34, 12, 0], n: 14 }, { by: 'bombs', f: 114, at: [30, 10, 0] }],
     blows: [{ f: 27, p: [48, -10, 14], way: 0 }, { f: 34, p: [42, 34, 30], way: 60, great: true }, { f: 57, p: [98, 14, 14], way: 0 }, { f: 83, p: [168, 22, 30], way: 30, great: true }, { f: 76, p: [176, -16, 14], way: 0 }],
     swings: [],
   };

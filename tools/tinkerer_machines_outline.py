@@ -2,7 +2,7 @@
 import sys
 from PIL import Image
 her, d, out = sys.argv[1:4]; crop = lambda p: (lambda i: i.crop(i.getbbox()))(Image.open(p).convert('RGBA'))
-L = [crop(f'{her}/tap1_0_front.png')] + [crop(f'{d}/{n}.png') for n in ('bombs', 'bolts', 'flames', 'wheel', 'roller', 'boxer', 'hound')]
+L = [crop(f'{her}/tap1_0_front.png')] + [crop(f'{d}/rest_{n}.png') for n in ('bombs', 'bolts', 'flames', 'wheel', 'roller', 'boxer', 'hound')]
 G = 14; W = sum(i.width + G for i in L) + G; H = max(i.height for i in L) + 14
 def row(bg, flat):
     o = Image.new('RGB', (W, H), bg); x = G

@@ -18,7 +18,12 @@ def sheet(n):
     if n == 'boom': return burst(46, 11, 22, 9, 5)
     if n == 'flash': return burst(22, 3, 22, 3, 3)
     if n == 'hit': return vialburst(11, 5)
-    if n == 'great': return vialburst(19, 9)
+    if n == 'great': return vialburst(16, 9)
+    if n in ('hit*', 'great*'):  # (a blow in the air has no floor under it: what bursts up bursts down too, turned about)
+        P, o = sheet(n[:-1]); r = []
+        for q, u in P:
+            up = q[:o[1]]; a = np.vstack([up, np.roll(up[::-1, ::-1], 2 * o[0] - q.shape[1], 1)]); r.append((a, u))
+        return r, o
     if n == 'dust': return burst(26, 21, 22, 6, 4)
 @functools.lru_cache(None)
 def jet(dx, dy, k, seed): return muzzle(dx, dy, k, seed)
@@ -68,10 +73,15 @@ def torn(im, pts, wide, seed):
     on = crumbs(((f - (1 - at) * (.15 + b * .95)) > 0).astype(np.uint8), 9) > 0; o = np.zeros(GX.shape + (4,), np.uint8); t = at * .8 + f * .35 + (b - .5) * .3
     for lim, h in ((-9, '#0f5e80'), (.42, '#1c9cb8'), (.68, '#5fe4ea'), (.95, '#dcfffa')): o[on & (t > lim)] = hexc(h) + (255,)
     im.paste(Image.fromarray(o, 'RGBA'), (x0, y0), Image.fromarray(o, 'RGBA'))
+def closer(s, dx, dy=0):
+    """(for a still: her turrets set down so much nearer)"""
+    for q in s.t['all']:
+        for t in q['turrets']: t['at'] = [t['at'][0] + dx, t['at'][1] + dy]
+    return s
 class Show:
     """A fight on a floor. `raw`: where its pictures lie; `mid`: where the room's middle is on that floor's picture."""
-    def __init__(s, raw, name, floor, mid, her=True):
-        s.raw, s.name, s.floor, s.mid, s.her = raw, name, floor.convert('RGB'), mid, her; s.t = json.load(open(f'{raw}/{name}.json')); s.all = {q['f']: q for q in s.t['all']}; s.n = s.t['n']; s.she = json.load(open(f'{raw}/she.json'))['foot'] if os.path.exists(f'{raw}/she.json') else (90, 130)
+    def __init__(s, raw, name, floor, mid, her=True, bare=False):
+        s.raw, s.name, s.floor, s.mid, s.her = raw, name, floor.convert('RGB'), mid, her; s.bare = bare; s.only = None; s.t = json.load(open(f'{raw}/{name}.json')); s.all = {q['f']: q for q in s.t['all']}; s.n = s.t['n']; s.she = json.load(open(f'{raw}/she.json'))['foot'] if os.path.exists(f'{raw}/she.json') else (90, 130)
         s.warmed = [q for q in s.t['shots'] if q['by'] == 'bombs']
     def film(s):
         """Its pictures in order, the great blows held."""
@@ -96,12 +106,14 @@ class Show:
         for b in s.t['shots']:
             d = f - b['f']
             if b['by'] == 'bolts' and 0 <= d < 7 and b['at'][1] > -40: cool(im, s.at(b['at']), 62, 1.5 - d * .2, (170, 150, 255))
-            if b['by'] == 'flames' and 0 <= d < b.get('n', 6) + 4:
+            if b['by'] == 'flames' and 0 <= d < b.get('n', 6) + 4 and s.only in (None, 'flames'):
                 T = next(t for t in q['turrets'] if t['kind'] == 'flames'); m, w = T['mouth'], T['way']; p = (T['at'][0] + m[0] + w[0] * 55, T['at'][1] + w[1] * 55); warm(im, s.at(p), 88 + 6 * (d % 3), min(1.2, (b.get('n', 6) + 4 - d) * .3))
-        for b in s.t['blows']:
+        for b in ([] if s.bare else s.t['blows']):
             d = f - b['f']
             if 0 <= d < 5: cool(im, s.at(b['floor']), 52 if b.get('great') else 30, (1.5 if b.get('great') else .9) * (1 - d / 5))
         # ---- shadows
+        if s.only: q = {**q, 'turrets': [t for t in q['turrets'] if t['kind'] == s.only]}
+        if s.bare: q = {**q, 'foes': [], 'golem': [9999, 9999]}
         g = q['golem']; low = min([(z['z'] if z else 0) for z in q['feet']] or [0]); wide = {'roller': 27, 'boxer': 17, 'hound': 36}[q['look']]
         shade(im, s.at((g[0], g[1])), wide - min(8, low * .3), (wide - min(8, low * .3)) * (.4 if q['look'] != 'hound' else .34), .5)
         for t in q['turrets']: shade(im, s.at(t['at']), 17, 7, .45)
@@ -114,18 +126,21 @@ class Show:
         # ---- what stands, the furthest first
         L = [(g[1], 'g', None)] + [(t['at'][1], 't', t) for t in q['turrets']] + [(e['floor'][1] + (30 if e['foot'] and e['at'][1] > g[1] - 30 else 0), 'e', e) for e in q['foes']]
         if s.her: L.append((HERS[1], 's', None)); shade(im, s.at(HERS), 17, 7, .45)
-        L += [(g[1] - .05, 'w', w) for w in s.t['swings'] if w[0] <= f <= w[1] + 3]
-        L += [(g[1] - .1, 'b', b) for b in s.t['blows'] if 0 <= f - b['f'] < 7]
+        if s.bare: L = [v for v in L if v[1] == 't']
+        else: L += [(g[1] - .05, 'w', w) for w in s.t['swings'] if w[0] <= f <= w[1] + 3]
+        if not s.bare: L += [(g[1] - .1, 'b', b) for b in s.t['blows'] if 0 <= f - b['f'] < 5]
         for _, k, o in sorted(L, key=lambda v: v[0]):
             if k == 'g': put(im, img(f'{s.raw}/{s.name}/g{f}.png'), s.t['foot'], s.at(g))
             elif k == 't': put(im, img(f"{s.raw}/t_{o['id']}.png"), s.t['foot'], s.at(o['at'])); s.arc(im, o, f)
             elif k == 'w': s.sweep(im, o, f)
-            elif k == 'b': d = f - o['f']; P, c = sheet('great' if o.get('great') else 'hit'); put(im, rgba2(P[min(len(P) - 1, d + 1 + (d > 2) * 4)][0], PAL_VIAL), (c[0], c[1] - (8 if o.get('great') else 4)), s.at(o['p']))
+            elif k == 'b': d = f - o['f']; P, c = sheet('great*' if o.get('great') else 'hit*'); put(im, rgba2(P[d + 1][0], PAL_VIAL), (c[0], c[1] - (8 if o.get('great') else 4)), s.at(o['p']))
             elif k == 's': i = f if f < 26 else 26 + ((f - 26) // 2) % 60; put(im, img(f'{s.raw}/she_{i}.png'), s.she, s.at(HERS))
             else: s.foe(im, o, g)
         # ---- shots
         for b in s.t['shots']:
-            d = f - b['f']; T = next(t for t in q['turrets'] if t['kind'] == b['by']); D = ImageDraw.Draw(im); m = s.at((T['at'][0] + T['mouth'][0], T['at'][1] + T['mouth'][1])); w = T['way']
+            d = f - b['f']; T = next((t for t in q['turrets'] if t['kind'] == b['by']), None)
+            if T is None: continue
+            D = ImageDraw.Draw(im); m = s.at((T['at'][0] + T['mouth'][0], T['at'][1] + T['mouth'][1])); w = T['way']
             if b['by'] == 'bombs':
                 if 0 <= d < 9: P, o = jet(round(w[0], 1), round(w[1], 1), .5, 5); put(im, rgba2(P[min(10, d + 1)], PAL), o, m)
                 if 0 <= d < BOMB_FLIES: k = d / BOMB_FLIES; e = s.at(b['at'], 6); put(im, img(f'{s.raw}/bomb_{d % 8}.png'), s.t['foot'], (m[0] + (e[0] - m[0]) * k, m[1] + (e[1] - m[1]) * k - 4 * 46 * k * (1 - k)))
@@ -134,12 +149,12 @@ class Show:
             elif b['by'] == 'bolts' and 0 <= d < 10:
                 e = s.at(b['at'], 24 if b['at'][1] > -40 else 0)
                 if d in (0, 1, 2, 4, 5): jag(D, m, e, b['f'] * 7 + d // 2, 6 if d < 3 else 4, [hexc('#8a78f0'), hexc('#fff060'), (255, 255, 255)])
-                P, o = kit('burst0'); i = d if d < len(P) else None
-                if i is not None: put(im, P[i], o, s.at(b['at'], 6 if b['at'][1] > -40 else -26))
+                P, o = kit('burst0' if b['at'][1] > -40 else 'arc0'); i = d if d < len(P) else None
+                if i is not None: put(im, P[i], o, s.at(b['at'], 6 if b['at'][1] > -40 else -16))
             elif b['by'] == 'flames':
                 n = b.get('n', 6)
                 if 0 <= d < n + 6: P, o = stream(round(w[0] / 1.155, 1), round(w[1] / 1.155, 1), d, n); put(im, rgba2(P, PAL), o, m)
-        k = s.kick(f)
+        k = (0, 0) if s.bare else s.kick(f)
         if k != (0, 0): j = im.copy(); im.paste(j, k)
         return im
     def sweep(s, im, w, f):
@@ -151,7 +166,7 @@ class Show:
         if t['kind'] == 'bolts' and t.get('horns') and f % 3: a, b = [s.at((t['at'][0] + h[0], t['at'][1] + h[1] + 2)) for h in t['horns']]; m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + (-3, 3, 1)[f % 3]); D = ImageDraw.Draw(im); D.line([a, m, b], fill=hexc('#8a78f0'), width=3); D.line([a, m, b], fill=hexc('#fffcd0'), width=1)
     def foe(s, im, e, g):
         p, ft = foe(e['kind'], e['face'], e['list'], e['pic']); a = np.asarray(p).astype(float).copy()
-        if e['lit']: q = a[..., 3] > 0; inn = q & np.roll(q, 1, 0) & np.roll(q, -1, 0) & np.roll(q, 2, 1) & np.roll(q, -1, 1); a[q & ~inn, :3] = (206, 255, 250)
+        if e['lit']: m = np.arange(p.width) > p.width * .5; a[:, m, :3] += (np.array((150, 250, 250)) - a[:, m, :3]) * .5
         if e['gone']: k = e['gone']; a[..., :3] += (np.array((58, 54, 78)) - a[..., :3]) * (.35 + .3 * k); y, x = np.mgrid[0:p.height, 0:p.width]; a[..., 3] *= noise(x / 2.2, y / 1.6, e['id']) > k * 1.1 - .1
         p = Image.fromarray(a.astype('uint8'), 'RGBA')
         if e['turn'] or e['foot']:
