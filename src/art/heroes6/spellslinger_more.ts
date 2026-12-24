@@ -352,25 +352,25 @@ function between(a: Held, b: Held, k: number): Held {
   return { pose: p as Partial<Bones>, aimL: (c, d) => slerp(a.aimL(c, d), b.aimL(c, d), k), aimR: (c, d) => slerp(a.aimR(c, d), b.aimR(c, d), k) };
 }
 const REST: Held = { pose: { ...FIGHT, lhIn: 1, lhx: restH(1)[0], lhy: restH(1)[1], lhz: restH(1)[2], le: 30, rhIn: 1, rhx: restH(-1)[0], rhy: restH(-1)[1], rhz: restH(-1)[2], re: 30 }, aimL: readyAim(1), aimR: readyAim(-1) };
-const ballL = footAt(1, 'toe', flatAt(1, 'toe', -2.6, -3.0, 0), 26, 0);
-/** Whirling: his right wand high, his left one low. */
+/** Whirling: low, his knees bent, his left boot planted flat and turning, the right one far out sweeping its wide arc close over the ground; his trunk laid into the turn; his right wand high, his left one low. */
+const heelL = footAt(1, 'heel', [-2.2, 1.2, 0], 0, 14), sweepR = footAt(-1, 'heel', [-4.5, -17.5 * T, 0.9], -4, -30);
 const WHEEL: Held = {
   pose: {
-    yaw: 0, twist: 0, bend: 0, pitch: 3, roll: -3, side: -9, hunch: SS_HUNCH * 0.4, shrug: 0, px: 0, py: 0, pz: 1.4,
-    faceTurn: 24, faceUp: -5, faceTilt: 13,
-    lfx: ballL.x, lfy: ballL.y, lfz: ballL.z, lfp: 26, lft: 0, lk: 6, rfx: -6.5, rfy: 2.0, rfz: 11.5, rfp: 58, rft: -20, rk: -30, rkUp: 14,
+    yaw: 0, twist: 14, bend: 5, pitch: 9, roll: -7, side: -11, hunch: SS_HUNCH * 0.8, shrug: 0, px: -1.0, py: -4.6 * T, pz: -8.4 * T,
+    faceTurn: 24, faceUp: -7, faceTilt: 6,
+    lfx: heelL.x, lfy: heelL.y, lfz: heelL.z, lfp: 0, lft: 14, lk: 30, rfx: sweepR.x, rfy: sweepR.y, rfz: sweepR.z, rfp: -4, rft: -30, rk: -44,
     lhIn: 0, lhx: 1.2, lhy: ARM_L * 0.94, lhz: -ARM_L * 0.12, le: 0, rhIn: 0, rhx: 1.2, rhy: -ARM_L * 0.92, rhz: ARM_L * 0.2, re: 0,
   },
   aimL: (c) => norm(add(c.l, mul(c.u, -0.04))), aimR: (c) => norm(add(mul(c.l, -1), mul(c.u, 0.2))),
 };
-/** Wound up: sunk on both knees, turned away, both arms wrapped round him. */
+/** Wound up: his weight dropped between both boots, set wide apart, his shoulders turned away over them, both arms and his coat drawn round him. */
 const COIL: Held = {
-  pose: { ...FIGHT, yaw: 0, pz: -7.5 * T, px: 0, pitch: 9, bend: 8, twist: -26, side: 4, faceTurn: 34, faceUp: -2, lfx: 3.4 * T, rfx: -3.4 * T, lk: 26, rk: -24, lhIn: 0, lhx: 6.6 * T, lhy: -8.6 * T, lhz: -2.6 * T, le: 18, rhIn: 0, rhx: 13.4 * T, rhy: 7.0 * T, rhz: -6.0 * T, re: 14 },
+  pose: { ...FIGHT, yaw: 0, pz: -9.6 * T, px: 0, py: -1.0 * T, pitch: 10, bend: 8, twist: -30, side: 5, faceTurn: 34, faceUp: -4, lfx: 4.2 * T, lfy: 5.6 * T, lft: 22, rfx: -4.6 * T, rfy: -7.6 * T, rft: -30, lk: 34, rk: -38, lhIn: 0, lhx: 6.6 * T, lhy: -8.6 * T, lhz: -2.6 * T, le: 18, rhIn: 0, rhx: 13.4 * T, rhy: 7.0 * T, rhz: -6.0 * T, re: 14 },
   aimL: (c) => inChest(c, [0.35, -0.9, 0.3]), aimR: (c) => inChest(c, [0.35, 0.9, -0.1]),
 };
 /** Stopped dead: deep over his front knee, his left wand out before him, his right one straight up. */
 const STOP: Held = {
-  pose: { ...FIGHT, yaw: -14, pz: -7.0 * T, px: 1.8 * T, pitch: 5, bend: 0, twist: -22, side: 0, hunch: 4, faceTurn: 2, faceUp: 3, lfx: 10 * T, lfy: 1.0 * T, lft: 4, lk: 6, rfx: -9.5 * T, rfy: -2.0 * T, rft: -34, rk: -26, lhIn: 1, lhx: ARM_L * 0.95, lhy: -3.0, lhz: 1.0, le: 8, rhIn: 1, rhx: -1.0, rhy: -5.5, rhz: ARM_L * 0.88, re: 4 },
+  pose: { ...FIGHT, yaw: -14, pz: -8.4 * T, px: 1.2 * T, py: -1.2 * T, pitch: 5, bend: 0, twist: -22, side: 0, hunch: 4, faceTurn: 2, faceUp: 3, lfx: 8 * T, lfy: 5.5 * T, lft: 16, lk: 20, rfx: -7.5 * T, rfy: -8.5 * T, rft: -40, rk: -40, lhIn: 1, lhx: ARM_L * 0.95, lhy: -3.0, lhz: 1.0, le: 8, rhIn: 1, rhx: -1.0, rhy: -5.5, rhz: ARM_L * 0.88, re: 4 },
   aimL: () => norm([1, -0.02, 0.02]), aimR: () => norm([-0.12, -0.2, 1]),
 };
 /** The light both tips draw behind them in the air: torn, thinning, `far` degrees back. */
@@ -389,22 +389,29 @@ function wisps(c: Ctx, tips: readonly V3[], age: number, n: number): void {
   tips.forEach((q, sd) => { for (let w = 0; w < n; w++) { const z = age - w * 0.07; if (z >= 0 && z <= 0.34) spark(c, add(q, [rnd(w, 71 + sd) * z * 3, rnd(w, 73 + sd) * z * 3, 0.6 + 16 * z]), 0.5 - 0.9 * z, w === 0 ? 1.8 : 0, 0.2 - 0.5 * z); } });
 }
 const made = (h: Held, more: Partial<Moment>): Moment => ({ ...h, sway: [0, 0, 0], orbit: 0, ...more });
-/** INTO IT, picture `i` of ten: he winds himself up the other way, and lets go. */
+/** INTO IT, picture `i` of ten: he drops his weight and draws his coat round him the other way, and lets go. */
 export function whirlInAt(i: number): Moment {
-  const TURNS = [-14, -44, -70, -86, -90, -86, -74, -56, -35, -10], a = ease(Math.min(1, (i + 1) / 4.5)), b = ease(Math.max(0, (i - 4.5) / 4.5));
-  return made(b > 0 ? between(COIL, WHEEL, b) : between(REST, COIL, a), { turn: TURNS[i], spun: { k: i < 5 ? 0.12 * a : 0.12 + 0.83 * b, lag: i < 5 ? -26 * a : -26 + 76 * b }, orbit: i * 0.2, fx: i > 6 ? (c, at) => wake(c, [at.tipL, at.tipR], 20 * (i - 6)) : undefined });
+  const TURNS = [-5, -15, -27, -37, -44, -48, -48, -43, -32, -17], a = ease(Math.min(1, (i + 1) / 4.5)), b = ease(Math.max(0, (i - 4.5) / 4.5));
+  const h = b > 0 ? between(COIL, WHEEL, b) : between(REST, COIL, a);
+  return made(h, { turn: TURNS[i], hat: 5 * a, spun: { k: i < 5 ? 0.4 * a : 0.4 + 0.55 * b, lag: i < 5 ? -36 * a : -36 + 112 * ease(Math.max(0, (i - 5) / 4)), apart: i < 5 ? -24 * a : -24 + 44 * b, third: b }, orbit: i * 0.2, fx: i > 6 ? (c, at) => wake(c, [at.tipL, at.tipR], 20 * (i - 6)) : undefined });
 }
-/** ROUND AND ROUND, picture `i` of the 24 of a turn. (He rises and sinks a little on his foot, twice a turn.) */
+/**
+ * ROUND AND ROUND, picture `i` of the 24 of a turn. Three foes a turn: his face stays on one for five pictures while his shoulders go on, then snaps round to the next in three. The tails go their
+ * own way, never twice alike in a turn: the right one comes apart in two, one and then the other turns its end over.
+ */
 export function whirlAt(i: number): Moment {
-  const w = Math.sin((i / 12) * 2 * Math.PI), p = { ...WHEEL.pose, pz: (WHEEL.pose.pz as number) + 0.35 * w };
-  return made({ ...WHEEL, pose: p }, { turn: i * 15, spun: { k: 0.96 + 0.04 * w, lag: 44 + 5 * w }, orbit: (i / 24) * 2 * Math.PI * 2, fx: (c, at) => wake(c, [at.tipL, at.tipR], 74) });
+  const n = ((i % 8) + 8) % 8, face = n < 5 ? 48 - n * 15 : -12 + (60 * (n - 4)) / 4, a = (i / 24) * 2 * Math.PI, w = Math.sin(a), up = (at: number, wide: number) => Math.max(0, Math.cos(a - (at / 24) * 2 * Math.PI) - 1 + wide) / wide;
+  return made({ ...WHEEL, pose: { ...WHEEL.pose, faceTurn: face, pz: (WHEEL.pose.pz as number) + 0.4 * Math.sin(2 * a) } }, {
+    turn: i * 15, hat: 5, spun: { k: 0.95 + 0.05 * Math.sin(2 * a + 1), lag: 82 + 9 * w, apart: 20, third: Math.min(1, 1.6 * up(6, 0.8)), flip: [150 * up(17, 0.7), -150 * up(4, 0.7)] }, orbit: a * 2, fx: (c, at) => wake(c, [at.tipL, at.tipR], 74),
+  });
 }
-/** THE STOP, picture `i`: three pictures on round, and dead; the coat goes on round him without him, comes back, and falls; then he lowers both wands (20 to 25). */
+/** THE STOP, picture `i`: three pictures on round, both boots slammed down apart, and dead; the tails swing on past him, wrap once round his legs and fall; then he lowers both wands (20 to 25). */
 export const STOPS = 26;
 export function whirlOutAt(i: number): Moment {
   const TURNS = [-58, -26, -4], into = i < 3 ? [0.35, 0.75, 1][i] : 1, down = rise(i, 19, STOPS - 1);
   const h = down > 0 ? between(STOP, REST, down) : into < 1 ? between(WHEEL, STOP, into) : STOP, u = Math.max(0, i - 2);
-  const k = i < 3 ? 1 : Math.max(0, 0.98 * (1 - ease(u / 15))), lag = i < 3 ? [40, 20, -10][i] : u < 7 ? -10 - 62 * ease(u / 6) : -72 + 92 * ease((u - 7) / 5) - 20 * ease((u - 12) / 4);
+  const at = (v: readonly number[]) => v[Math.min(i, v.length - 1)];
+  const k = at([1, 0.98, 0.93, 0.87, 0.82, 0.76, 0.7, 0.64, 0.58, 0.54, 0.5, 0.47, 0.44, 0.42, 0.4, 0.38, 0.37, 0.36, 0.36, 0.36, 0.3, 0.23, 0.16, 0.09, 0.04, 0]), lag = at([78, 32, -30, -62, -74, -106, -132, -150, -160, -164, -160, -148, -128, -100, -70, -40, -15, 0]);
   // (stopped so short that he rocks once in it)
   const rock = i >= 3 && i < 9 ? Math.exp(-(i - 3) * 0.7) * 1.6 : 0;
   // (home: the front foot drawn back by a step, then the other)
@@ -412,7 +419,7 @@ export function whirlOutAt(i: number): Moment {
     const q = h.pose as Record<string, number>, A = STOP.pose as Record<string, number>, B = REST.pose as Record<string, number>;
     for (const [n, k1] of [['l', rise(i, 19, 22.5)], ['r', rise(i, 21.8, STOPS - 1)]] as const) { for (const v of ['fx', 'fy', 'fz', 'fp', 'ft']) q[n + v] = (A[n + v] ?? 0) + ((B[n + v] ?? 0) - (A[n + v] ?? 0)) * k1; q[n + 'fz'] += 2.4 * Math.sin(Math.PI * k1); }
   }
-  return made({ ...h, pose: { ...h.pose, px: (h.pose.px as number) + rock, pz: (h.pose.pz as number) - rock * 0.5 } }, { turn: TURNS[i] ?? 0, spun: { k, lag }, sway: [-1.2 * T * down, 0, 0.6 * T * down], orbit: 0.5 * (1 - down), fx: i < 4 ? (c, at) => wake(c, [at.tipL, at.tipR], [60, 44, 26, 12][i]) : i > 5 ? (c, at) => wisps(c, [at.tipL, at.tipR], (i - 5) * FR, 6) : undefined });
+  return made({ ...h, pose: { ...h.pose, px: (h.pose.px as number) + rock, pz: (h.pose.pz as number) - rock * 0.5 } }, { turn: TURNS[i] ?? 0, hat: 5 * (1 - down), spun: { k, lag, apart: at([20, 20, 24, 44, 62, 70, 58, 46, 38, 32, 28, 24, 20, 18, 16, 16]), third: Math.max(0, 0.8 - 0.2 * i), flip: [0, at([0, 0, -40, -90, -120, -110, -80, -45, -20, 0])] }, sway: [-1.2 * T * down, 0, 0.6 * T * down], orbit: 0.5 * (1 - down), fx: i < 4 ? (c, at) => wake(c, [at.tipL, at.tipR], [60, 44, 26, 12][i]) : i > 5 ? (c, at) => wisps(c, [at.tipL, at.tipR], (i - 5) * FR, 6) : undefined });
 }
 void homeAt;
 

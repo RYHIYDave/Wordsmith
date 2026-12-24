@@ -237,12 +237,26 @@ func _ring(places: Array, pace: float, lives: float) -> void:
 		m.life = m.max_life
 
 
-func _none_left() -> void:
+## (nobody of one scene is there in the next, nor lies there: those left fade, `secs` long)
+func _none_left(secs := 0.0) -> void:
+	var gone := []
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and (foes_.has(m) or m.dead):
+			gone.append(m)
 	for m in foes_:
-		if is_instance_valid(m) and not m.dead:
+		if is_instance_valid(m) and not gone.has(m):
+			gone.append(m)
+	foes_ = []
+	var n := int(secs * 30.0)
+	for k in n:
+		for m in gone:
+			if is_instance_valid(m):
+				m.modulate.a = 1.0 - (k + 1.0) / n
+		await _play(1.0 / 30.0)
+	for m in gone:
+		if is_instance_valid(m):
 			M._monsters.list.erase(m)
 			m.queue_free()
-	foes_ = []
 
 
 func _whirls(secs: float, after: float, goes := Vector2.ZERO) -> void:
@@ -256,76 +270,69 @@ func _whirls(secs: float, after: float, goes := Vector2.ZERO) -> void:
 	_clear_waits()
 
 
+## ALL OF HIM, on the canyon's open ground: he stands, glides, shoots six and reloads, fans, rolls, whirls twice among those who come at him from all round, and falls.
 func _all(tell: Callable) -> void:
 	preload("res://scripts/hud.gd").FILM_CLEAR = true
-	var room: Vector2 = h.world
+	var walk := Vector2(0.3, 0.9).normalized() * 0.24
+	await _goes(-walk, 1.6)
 	h._turn(side)
-	tell.call("begin: he stands, draws, whirls the one wand")
-	await _play(2.6)
-	tell.call("walks")
-	await _goes(Vector2(0.9, 0.45).normalized() * 0.24, 1.3)
-	tell.call("runs")
-	await _goes(Vector2(-1.0, 0.25).normalized(), 0.6)
-	await _goes(Vector2(-0.1, -1.0).normalized(), 0.35)
-	await _back(room, 1.0)
-	_ring([[-8, 4.6], [55, 4.4], [130, 5.0], [200, 4.8], [-70, 4.6], [22, 6.2], [-38, 6.4]], 0.75, 0.1)
+	await _play(0.3)
+	tell.call("begin: he stands")
+	await _play(1.0)
+	tell.call("glides")
+	await _goes(walk, 1.6)
+	_ring([[25, 4.4], [65, 4.6], [105, 4.6], [45, 6.0], [88, 6.0], [128, 5.2], [2, 5.6]], 0.3, 0.1)
 	h._turn(side)
-	await _play(0.25)
+	await _play(0.2)
 	tell.call("six shots, and the reload")
-	await _play(5.75, func(_t: float) -> void:
+	await _play(5.7, func(_t: float) -> void:
 		var go: bool = h.kit.reload_t <= 0.0 and h.kit.reloads == 0
 		if go:
 			_to_near()
 		h.auto_attack = go)
 	h.auto_attack = false
-	_none_left()
-	_wave([[4.0, 0.0], [4.6, 0.6], [5.2, -0.5], [5.8, 0.2]], 1.2)
+	await _none_left(0.2)
+	_wave([[4.0, 0.0], [4.6, 0.6], [5.2, -0.5], [5.8, 0.2]], 0.8)
 	h._turn(side)
 	tell.call("the Fan")
-	await _play(1.75, func(t: float) -> void:
+	await _play(1.6, func(t: float) -> void:
 		var m = _nearest()
 		h.touch_aim = {} if m == null else {1: m.world}
 		h.auto_whirl = t > 0.15 and t < 0.3)
 	h.auto_whirl = false
 	h.touch_aim = {}
 	_clear_waits()
-	_none_left()
+	await _none_left(0.2)
 	tell.call("the roll")
-	h.auto_roll = h.world + side.rotated(deg_to_rad(62)) * 3.0
-	await _play(0.75)
+	h.auto_roll = h.world + Vector2(1.0, 0.3).normalized() * 3.0
+	await _play(0.7)
+	# (he turns to who looks on, so that his stop is seen from the front)
+	side = Vector2(0.25, 1.0).normalized()
 	h._turn(side)
-	await _play(0.35)
 	h.kit.full_again()
 	h.kit.reload_t = 0.0
-	await _play(0.45)
-	tell.call("struck, from before and from behind")
-	h.kit.rocked(false)
-	h._flash = 0.12
-	h.sfx.play("hurt", -4.0)
-	await _play(0.6)
-	h.kit.rocked(true)
-	h._flash = 0.12
-	h.sfx.play("hurt", -4.0)
-	await _play(0.7)
-	_ring([[-20, 3.6], [105, 3.9], [225, 3.7]], 0.4, 2.6)
-	await _play(0.2)
-	tell.call("the whirl, among three")
-	await _whirls(2.5, 1.15)
-	_none_left()
-	_ring([[0, 4.0], [45, 4.7], [90, 3.7], [135, 4.6], [180, 3.9], [225, 4.8], [270, 3.8], [315, 4.6]], 0.4, 1.9)
-	await _play(0.3)
-	tell.call("the whirl, among eight")
-	await _whirls(3.3, 1.35, Vector2(-0.12, -0.2))
-	_none_left()
+	_ring([[-15, 4.2], [48, 4.8], [100, 4.0], [160, 4.9], [215, 4.1], [285, 4.6]], 0.45, 1.5)
+	await _play(0.55)
+	tell.call("the whirl, among six")
+	await _whirls(2.7, 1.25)
+	await _none_left(0.25)
+	side = Vector2(0.35, 1.0).normalized()
+	_ring([[0, 4.4], [45, 5.0], [90, 4.1], [135, 5.0], [180, 4.3], [225, 5.1], [270, 4.2], [315, 5.0]], 0.7, 2.0)
 	h._turn(side)
-	await _play(0.35)
+	await _play(0.5)
+	tell.call("the whirl, among eight")
+	await _whirls(3.05, 1.35)
+	await _none_left(0.25)
+	side = Vector2(1.0, 1.0).normalized()
+	h._turn(side)
+	await _play(0.3)
 	tell.call("his fall")
 	h.sfx.voice(h.cls, "death")
 	h.sfx.play_new("death", -2.0)
 	h.stays_down = true
 	h.alive = false
 	h._down_for = 0.0
-	await _play(3.1)
+	await _play(3.0)
 	tell.call("end")
 	print("SOUNDS ", JSON.stringify(h.sfx.told))
 	h.sfx.told = null

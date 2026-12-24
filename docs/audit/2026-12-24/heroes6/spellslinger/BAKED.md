@@ -33,3 +33,4 @@ Sides, in the keys' order: 0 front, 1 back, 2 toward, 3 frontL, 4 sideL, 5 backL
 - big_on is one set of pictures for all sides, taken up at the picture that looks the way he looks. In big_end he stands from its first picture; only the coat goes on.
 - The whirl's shots, laid by the game: the flash (`flash<0 or 1>_<angle>_<0-2>`), the line to whom it meets (`dash_<angle x 10>_<0-2>`, piece after piece), and from the third turn on what hangs of the flash (`spent_<angle>_<0-4>`).
 - struck_f: the blow came from before him; struck_b: from behind.
+- HIS COAT IN THE WHIRL is not December's skirt of panels but two torn tails, at times three, with a lining (`flung` in spellslinger.ts, told by `Moment.spun`); it is December's again as he lowers his wands. The dust off his boots is laid by the game: `draw_dust` in heroes/spellslinger_look.gd with heroes/floor_dust.gdshader (what lies there, made lighter or darker).

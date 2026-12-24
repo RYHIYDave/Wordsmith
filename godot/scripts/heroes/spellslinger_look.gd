@@ -36,6 +36,9 @@ var _was_loading := false
 var _was_whirling := false
 
 
+var dirt: Node2D
+
+
 class _Cylinder extends Node2D:
 	var look
 
@@ -44,8 +47,87 @@ class _Cylinder extends Node2D:
 			look.draw_cylinder(self)
 
 
+## THE DUST HIS BOOTS THROW UP: low curls of the floor's own colour, in the turn off the boot that sweeps, and off both as they slam down. [{at: tiles, way: the way it rolls on the floor, t, k: how big, n}]
+var _dusts: Array = []
+var _dust_next := 0.0
+var _dust_n := 0
+const DUST_LIVES := 0.34
+## (a tile in his sculptor's lengths; where his sweeping boot is in the turn, and both as he stops: before him, to his left)
+const TILE_LONG := 39.19
+const SWEEPS := Vector2(2.0, -22.0)
+const SLAMS := [Vector2(11.0, 10.0), Vector2(-9.0, -14.0)]
+
+
+class _Dust extends Node2D:
+	var look
+
+	func _draw() -> void:
+		if is_instance_valid(look):
+			look.draw_dust(self)
+
+
+func _boot(p: Vector2, facing: float) -> Vector2:
+	return kit.h.world + (Vector2.from_angle(facing) * p.x + Vector2.from_angle(facing - PI / 2.0) * p.y) / TILE_LONG
+
+
+func _dust_at(p: Vector2, way: Vector2, k: float, late := 0.0) -> void:
+	_dust_n += 1
+	_dusts.append({"at": p, "way": way, "t": -late, "k": k, "n": _dust_n})
+
+
+func _dust_goes(dt: float) -> void:
+	for q in _dusts:
+		q["t"] = float(q["t"]) + dt
+	var had := not _dusts.is_empty()
+	_dusts = _dusts.filter(func(q): return float(q["t"]) < DUST_LIVES)
+	if kit.holding() and kit.h.big.t > kit._secs("big_in") * 0.6:
+		_dust_next -= dt
+		while _dust_next <= 0.0:
+			_dust_next += 0.042
+			var f: float = kit.whirling
+			_dust_at(_boot(SWEEPS, f), (Vector2.from_angle(f) + Vector2.from_angle(f + PI / 2.0) * 0.7).normalized(), 0.75 + 0.45 * fposmod(_dust_n * 0.618, 1.0))
+	dirt.visible = not _dusts.is_empty()
+	if had or dirt.visible:
+		dirt.queue_redraw()
+
+
+## One curl of it: three rounds, each smaller than the one before it, rolling the way they were thrown, the first up and over in front; their tops in the light, their feet in shade; they shrink
+## away from behind, torn.
+func draw_dust(c: CanvasItem) -> void:
+	for q in _dusts:
+		var u := float(q["t"]) / DUST_LIVES
+		if u < 0.0:
+			continue
+		var way: Vector2 = q["way"]
+		var far := 1.0 - (1.0 - u) * (1.0 - u)
+		var o := at((q["at"] as Vector2) + way * 0.34 * far)
+		var d := scr(way)
+		var k := float(q["k"])
+		for n: int in [2, 1, 0]:
+			var r := (3.6 - 0.9 * n) * k * (0.95 + 0.3 * minf(1.0, u * 4.0)) * (1.0 - maxf(0.0, u - 0.3 + 0.13 * n) * 1.35)
+			if r < 0.8:
+				continue
+			var m := (o - d * n * 3.4 * k * (0.5 + 0.8 * far) - Vector2(0, r * 0.7 + (3.0 - n) * 1.6 * sin(PI * minf(1.0, u * 1.1)))).round()
+			for y in range(-ceili(r), ceili(r) + 1):
+				if absf(y) > r:
+					continue
+				var half := roundf(sqrt(r * r - y * y))
+				if half < 1.0 or (u > 0.45 and fposmod(y * 0.618 + int(q["n"]) * 0.37 + n * 0.29, 1.0) < (u - 0.45) * 1.3):
+					continue
+				var tone := 0.95 if y < -r * 0.25 else 0.72 if y < r * 0.45 else 0.2
+				c.draw_rect(Rect2(m.x - half, m.y + y, half * 2.0, 1.0), Color(tone, 0, 0, 1))
+				if tone == 0.72:
+					c.draw_rect(Rect2(m.x + half - 1.0, m.y + y, 1.0, 1.0), Color(0.3, 0, 0, 1))
+
+
 func _ready() -> void:
 	super()
+	dirt = _Dust.new()
+	dirt.look = self
+	dirt.visible = false
+	dirt.material = ShaderMaterial.new()
+	(dirt.material as ShaderMaterial).shader = preload("res://scripts/heroes/floor_dust.gdshader")
+	add_child(dirt)
 	art = Pieces.of("spellslinger")
 	if art != null:
 		art.sheet()
@@ -78,6 +160,12 @@ func told(e: Dictionary, fx) -> void:
 			"ssFan":
 				_fan = lit
 				_fan_t = 0.0
+			"ssStop":
+				# (both boots slam down apart: out from under each, all round)
+				var f: float = kit.SIDE_WAY[kit.h._side] * TAU / 8.0
+				for b: Vector2 in SLAMS:
+					for i in 7:
+						_dust_at(_boot(b, f), Vector2.from_angle(i * TAU / 7.0 + b.x), 0.8 + 0.4 * fposmod(i * 0.618, 1.0), 0.07)
 		return
 	match str(e["t"]):
 		"ssNova":
@@ -113,6 +201,7 @@ func _process(dt: float) -> void:
 	cyl.queue_redraw()
 	if not mine():
 		return
+	_dust_goes(dt)
 	# (a shot seen for the first time: it leaves the wand's light)
 	for p in kit.shots:
 		if p.has("seen"):
