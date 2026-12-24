@@ -321,11 +321,13 @@ func _water_on_him() -> void:
 		_on_him.material = m
 		spr.add_child(_on_him)
 		_tell(m)
-	_on_him.visible = _dusk <= 0.0 and spr.material == null and spr.modulate.a > 0.5 and _light_at(hero.world) > 0.0
+	# (`base`: the material the game gave him, whatever his sheet is read through: ink.gd)
+	_on_him.visible = _dusk <= 0.0 and InkArt.base(spr.material) == null and spr.modulate.a > 0.5 and _light_at(hero.world) > 0.0
 	if not _on_him.visible:
 		return
 	for p in ["texture", "region_enabled", "region_rect", "hframes", "vframes", "frame", "offset", "centered", "flip_h"]:
 		_on_him.set(p, spr.get(p))
+	InkArt.dress(_on_him, _on_him.texture)
 	_on_him.material.set_shader_parameter("foot", Iso.to_screen(hero.world.x, hero.world.y))
 	_on_him.material.set_shader_parameter("now", _t)
 

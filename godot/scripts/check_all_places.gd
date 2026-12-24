@@ -6,10 +6,12 @@
 ##   `--part=old`:   WHAT IS STILL OLD: the way gone along with the place itself, everybody and the HUD unseen: whatever is then left in the picture
 ##                   is not the place's own paint. A picture wherever there is any, and each thing told once: what draws it, where it was seen first.
 ##   `--part=film`:  three seconds and a half of him going on from that spot; with --write-movie (tools/places_all.sh).
+##   `--part=inked`: him with his sheets as colours, then as places in a list (ink.gd): figure, shadow, glass and water the same, dot for dot.
 extends "res://scripts/check_prison.gd"
 
 const Iso := preload("res://scripts/iso.gd")
 const Places := preload("res://scripts/places_anew.gd")
+const InkArt := preload("res://scripts/ink.gd")
 ## Each floor's laying, and the spot that shows it best.
 const LOOK := {
 	1: ["floor1v4", Vector2(90.3, 74.8)], 2: ["floor2v3", Vector2(23.4, 72.5)], 3: ["floor3v4", Vector2(65.0, 83.4)], 4: ["floor4v4", Vector2(69.5, 107.5)],
@@ -56,6 +58,7 @@ func run(M, hero, dir: String) -> void:
 		"walk": await _walk_all(f, lay, tag)
 		"old": await _what_is_old(f, lay)
 		"film": await _some_steps(f, at)
+		"inked": await _inked(f, at)
 		_: await _show_it(f, at, tag)
 
 
@@ -211,6 +214,76 @@ func _some_steps(f: int, at: Vector2) -> void:
 		await _frame()
 	_mark("end")
 	print("ALLPLACES FILM DONE floor %d" % f)
+
+
+# --- a hero whose sheets are places in a list (ink.gd) ---
+
+## (one sheet made so here: a byte a dot, two where it has over 256 colours; nothing is place 0)
+func _ink_of(tex: Texture2D) -> Texture2D:
+	var img: Image = tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var from := img.get_data().to_int32_array()
+	var places := {}
+	var cols := PackedInt32Array([0])
+	var two := PackedByteArray()
+	two.resize(from.size() * 2)
+	for i in from.size():
+		var c := from[i]
+		if (c >> 24) & 255 == 0:
+			continue
+		if not places.has(c):
+			places[c] = cols.size()
+			cols.append(c)
+		var n: int = places[c]
+		two[i * 2] = n % 256
+		two[i * 2 + 1] = n / 256
+	var out := ImageTexture.create_from_image(Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_LA8, two))
+	var b := cols.to_byte_array()
+	return InkArt.told(out, InkArt.Loader.list_of(b.hex_encode().md5_text(), b))
+
+
+## THE HERO, HIS SHADOW, HIS PICTURE IN A GLASS OR IN WATER, the same whether his sheets are colours or places in a list. The clock stands still; two
+## pictures, and how many dots of them are apart. On floor 3 he stands on a grate, on 18 before a glass.
+func _inked(f: int, at: Vector2) -> void:
+	var A = _m.prison_anew
+	_nobody()
+	if A.get("_grates") is Array and not A._grates.is_empty():
+		at = (A._grates[0][0] as Rect2).get_center()
+	elif A.get("_mir") is Array:
+		for m in A._mir:
+			var q: Array = m["q"]
+			var w := Vector2(float(q[2]) - 1.5, float(q[1]) + 1.5) if int(q[0]) == 0 else Vector2(float(q[1]) + 1.5, float(q[2]) - 1.5)
+			if int(q[7]) == 0 and _m.map.walkable(floori(w.x), floori(w.y)):
+				at = w
+				break
+	elif A.get("_on_him") != null:
+		# (floor 14: in the light that comes through the water)
+		for w in _road():
+			if A._light_at(w) > 0.9 and w.distance_to(A.hero.world) > 3.0:
+				at = w
+				break
+	_h.world = at
+	_h.face = Vector2(1, 0)
+	_h._place()
+	await _m._wait(2.0)
+	_bare()
+	Engine.time_scale = 0.0
+	for i in 4:
+		await _m.get_tree().process_frame
+	await _keep("inked_%02d_colours" % f)
+	var art = _h.art
+	for i in art.sheets.size():
+		art.sheets[i] = _ink_of(art.sheets[i])
+	art._cache.clear()
+	_h._show()
+	InkArt.dress(_h._sprite, _h._sprite.texture)
+	for i in 4:
+		await _m.get_tree().process_frame
+	await _keep("inked_%02d_places" % f)
+	Engine.time_scale = 1.0
+	print("ALLPLACES INKED floor %d at %s: his sheet %s, his shadow's sort %s%s" % [f, at, "places in a list" if InkArt.listed(_h._sprite.texture) else "COLOURS STILL", A._cast_mat(_h._sprite, false).get_shader_parameter("sort"), "" if A.get("_on_him") == null else "; the water's light on him %s" % A._on_him.visible])
 
 
 # --- what is still old ---
