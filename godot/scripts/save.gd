@@ -400,6 +400,8 @@ static func restore_meta(main, m: Dictionary) -> void:
 	if m.get("stash") is Array:
 		for i in mini(loot.stash.size(), m["stash"].size()):
 			loot.stash[i] = m["stash"][i] if m["stash"][i] is Dictionary else null
+			if loot.stash[i] != null:
+				load("res://scripts/heroes/six_arms.gd").mended(loot.stash[i])
 			# (one of THE SIX NEW HEROES' weapons, their switch off: what it was made of again: heroes/six_arms.gd)
 			if loot.stash[i] != null and loot.stash[i].has("six") and not load("res://scripts/heroes/six.gd").on():
 				load("res://scripts/heroes/six_arms.gd").home(loot.stash[i])
@@ -445,6 +447,8 @@ static func melded_before(loot, s: Dictionary) -> bool:
 static func restore_run(main, s: Dictionary) -> void:
 	# (THE BRAWLER'S COMBOS: a Fourth Globe he holds named The Hat Trick, heroes/brawler5.gd)
 	preload("res://scripts/heroes/brawler5.gd").rename_pieces(s)
+	# (AN ARENA SWORD, a way of the Gladiator's that is gone, is a sword and shield: heroes/six_arms.gd)
+	load("res://scripts/heroes/six_arms.gd").mended(s)
 	var loot = main.loot
 	var h = main.hero
 	var q = main.quest610

@@ -3,7 +3,7 @@
 import { G_BUILD } from '../src/art/heroes6/gladiator';
 import { MOVES, REST, poseAt, still } from '../src/art/heroes6/gladiator_moves';
 import type { GMove } from '../src/art/heroes6/gladiator_moves';
-import { ONE, SHIELD, TWO } from '../src/art/heroes6/gladiator_ways';
+import { SHIELD, TWO } from '../src/art/heroes6/gladiator_ways';
 import { dot, sub } from '../src/art/skeleton';
 const D = 180 / Math.PI, half = G_BUILD.shoulderHalf / 2, old = process.argv[2] === 'old';
 void REST;
@@ -27,12 +27,13 @@ function look(name: string, m: GMove, f: number, arms: 'shield' | 'one' | 'two',
   seen++; if (bad.length) { wrong++; }
   console.log(`${bad.length ? 'WRONG' : 'ok   '} ${name} ${f}${bad.length ? ': ' + bad.join(', ') : ''}`);
 }
-const lists: [string, Record<string, GMove>, 'shield' | 'one' | 'two'][] = [['shield', old ? { rest: still(), ...MOVES } : SHIELD, 'shield'], ...(old ? [] : [['one', ONE, 'one'], ['two', TWO, 'two']] as [string, Record<string, GMove>, 'one' | 'two'][])];
+const lists: [string, Record<string, GMove>, 'shield' | 'one' | 'two'][] = [['shield', old ? { rest: still(), ...MOVES } : SHIELD, 'shield'], ...(old ? [] : [['two', TWO, 'two']] as [string, Record<string, GMove>, 'two'][])];
 for (const [w, L, arms] of lists) for (const [k, m] of Object.entries(L)) {
   const at = (f: number, part: 'hold' | 'land'): void => look(`${w}:${k}`, m, f, arms, part);
   if (k === 'rest') at(0, 'hold');
-  else if (k === 'stand' || k === 'run') for (let f = 0; f < m.n; f += 4) at(f, 'hold');
+  else if (/^(stand|run|big_wait|hold_on)$/.test(k)) for (let f = 0; f < m.n; f += 4) at(f, 'hold');
   else if (/^(tap\d|hold|big_go)$/.test(k)) { if (!(k === 'big_go')) at(0, 'hold'); for (const h of m.hits ?? []) at(h, 'land'); at(m.n, 'hold'); }
+  else if (/^(big_end|big_in|roll|struck_[fb]|tap\d_home|stand2)$/.test(k)) { if (k !== 'big_end') at(0, 'hold'); if (!(w === 'shield' && k === 'big_in')) at(m.n, 'hold'); }
   else if (w === 'two' && /^big_\d$/.test(k)) at(0, 'hold');
   else if (w === 'two' && (k === 'cut')) at(5, 'land');
   else if (w === 'two' && (k === 'home')) at(m.n, 'hold');

@@ -80,10 +80,11 @@ const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, e = 0): V3 => {
   return z ? add(p, mul(z, e)) : p;
 };
 const floor = (p: V3, least = 0): V3 => (p[2] < least ? [p[0], p[1], least] : p);
+const heading2 = (az: number, spin: number): V3 => about(heading(az, 0), [0, 0, 1], spin);
 const heading = (az: number, el: number): V3 => [Math.cos(el * D) * Math.cos(az * D), Math.cos(el * D) * Math.sin(az * D), Math.sin(el * D)];
 
 /** Where everything of him is: his skeleton turned, tumbled and moved, his shield and his blades. */
-export interface GPosed { helmDown?: { H: V3; ff: V3; fl: V3; fu: V3 }; s: Skeleton; q: GBones; shield: { c: V3; n: V3; up: V3; r: number } | null; blades: { hilt: V3; way: V3; edge: V3; long: number; hand: 'L' | 'R' }[]; /** the way the haft lies that the left hand holds too */ haftL?: V3 }
+export interface GPosed { helmDown?: { H: V3; ff: V3; fl: V3; fu: V3 }; s: Skeleton; q: GBones; shield: { c: V3; n: V3; up: V3; r: number } | null; blades: { hilt: V3; way: V3; edge: V3; long: number; hand: 'L' | 'R' | 'BL' | 'BR' }[]; /** the way the haft lies that the left hand holds too */ haftL?: V3 }
 export const SHIELD_R = 10.6;
 export const BLADE_LONG: Record<Arms, number> = { shield: 20, one: 43, two: 21 };
 /** How far down the haft of the long sword the left hand holds, from the right. */
@@ -134,13 +135,15 @@ export function posed(q: GBones, look: GLook = {}): GPosed {
     // (in town: the shield on his back, the sword laid by)
     const [cf, , cu] = s.chest;
     if (arms === 'shield') shield = { c: at3(lerp3(s.ribs, s.neck, 0.62), cf, -G_BUILD.ribDeep - 3.4), n: mul(cf, -1), up: cu, r: SHIELD_R };
-    return { s, q, shield, blades: [] };
+    // (his two swords crossed on his back, the hilts over his shoulders)
+    const back = (sg: number): GPosed['blades'][number] => { const cl = s.chest[1], hilt = at3(at3(s.neck, cf, -G_BUILD.ribDeep - 2.6, cu, 2.6), cl, sg * 7.2), way = norm(add(mul(cu, -0.86), mul(cl, -sg * 0.52))); return { hilt, way, edge: sq(cl, way), long: BLADE_LONG.two, hand: sg > 0 ? 'BL' : 'BR' }; };
+    return { s, q, shield, blades: arms === 'two' ? [back(1), back(-1)] : [] };
   }
   const long = look.blade ?? BLADE_LONG[arms];
   const blades: GPosed['blades'] = [{ hilt: s.handR, way: s.point, edge: s.across, long, hand: 'R' }];
   if (q.laidSword > 0.5) blades[0] = { hilt: down(10, -10, 1.3), way: way(-14, 0), edge: way(76, 0), long, hand: 'R' };
   if (arms === 'two' && q.lEl !== undefined) {
-    if (!((q.lGone ?? 0) > 0.5)) { const fd = norm(sub(s.handL, s.elbowL)), way = turn(heading(q.lAz ?? 0, q.lEl)); blades.push({ hilt: s.handL, way, edge: sq(fd, way), long, hand: 'L' }); }
+    if (!((q.lGone ?? 0) > 0.5)) { const fd = norm(sub(s.handL, s.elbowL)), way = turn(heading(q.lAz ?? 0, q.lEl)); blades.push(q.laidSword > 0.5 ? { hilt: down(12, 9, 1.3), way: heading2(22, q.spin), edge: heading2(112, q.spin), long, hand: 'L' } : { hilt: s.handL, way, edge: sq(fd, way), long, hand: 'L' }); }
   } else if (arms === 'two') {
     // (the second sword lies in his left fist, held as a fist holds: square to the forearm, thrown forward)
     const fd = norm(sub(s.handL, s.elbowL)), way = norm(add(add(mul(sq(turn(heading(q.sAz, q.sEl)), fd), 0.5), mul(fd, 0.5)), turn([0, 0, 0.95])));
@@ -316,7 +319,7 @@ export function build(p: GPosed, st: Stage, around: GAround): Solid7 {
       b.quad('guard', bronze, G(2.8, 0, 2.2), G(8.9, 0, 2.5), G(8.2, 3.0, 1.7), G(2.6, 4.2, 0.6), 0.08);
     }
     // THE FIST, closed round what it holds (its haft, or the shield's grip), the thumb across it
-    const held = q.laidSword > 0.5 && !left ? undefined : p.blades.find((w) => w.hand === S);
+    const held = q.laidSword > 0.5 ? undefined : p.blades.find((w) => w.hand === S);
     const g: V3 = held ? held.way : left && p.haftL ? p.haftL : p.shield ? norm(cross(fd, p.shield.n)) : norm(cross(fd, bend), cl);
     const reach = sq(fd, g), over = norm(cross(g, reach)), bh = dot(over, sub(hand, ribs.c)) >= 0 ? over : mul(over, -1);
     if (left && (q.open ?? 0) > 0.5 && !p.haftL) {

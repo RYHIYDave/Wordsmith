@@ -170,9 +170,12 @@ func play(set_, n_: String, p: Vector2, side := 0, more := {}) -> void:
 
 ## A piece of the sheet of `things` in his own bake (its place there `r`: x, y, w, h), its point `mid` at `o`.
 var _things_pic: Texture2D = null
+var _things_of := ""
 func thing(c: CanvasItem, r: Array, o: Vector2, mid: Array, tint := Color.WHITE) -> void:
-	if _things_pic == null:
-		_things_pic = load("res://assets/heroes/" + str(kit.h.art.more["things"]["sheet"]))
+	# (the Gladiator's other way has things of its own)
+	if _things_pic == null or _things_of != str(kit.h.art.more["things"]["sheet"]):
+		_things_of = str(kit.h.art.more["things"]["sheet"])
+		_things_pic = load("res://assets/heroes/" + _things_of)
 	c.draw_texture_rect_region(_things_pic, Rect2((o - Vector2(mid[0], mid[1]) * 2.0).round(), Vector2(r[2], r[3]) * 2.0), Rect2(r[0], r[1], r[2], r[3]), tint)
 
 

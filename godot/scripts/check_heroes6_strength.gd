@@ -84,9 +84,16 @@ func _job(c: String, f: int, sd: int, name: String) -> void:
 	M.set_class(c, false)
 	if f == 1 and Six.OF.has(c):
 		M.loot.gear["mainhand"] = M.loot._starters[c].duplicate(true)
+	# (THE GLADIATOR'S OTHER WAY: `--arm=two`; his talents down his own weapon's path first)
+	var ways: Array = Tal.tree(c)["talents"].duplicate()
+	if c == "gladiator":
+		Arms._as(M.loot.gear["mainhand"], "Twin Swords" if M._arg("arm") == "two" else "Sword and Shield")
+		h.dress(M.loot.gear["mainhand"])
+		var last_: String = "shield" if M._arg("arm") == "two" else "twin"
+		ways = ways.filter(func(t): return t["path"] != last_) + ways.filter(func(t): return t["path"] == last_)
 	h.talents = []
 	for p in 12:
-		for t in Tal.tree(c)["talents"]:
+		for t in ways:
 			# (the Warrior keeps his greatsword: his axe's and his hammer's big moves are not on this branch yet)
 			if t["id"] in ["battleaxe", "warhammer"]:
 				continue

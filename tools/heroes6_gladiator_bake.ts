@@ -10,7 +10,9 @@ import { deserialize, serialize } from 'node:v8';
 import { steady } from '../src/art/anew_solid';
 import { BANDS, BLADE_STEEL, BURNS, CREST_RED, G_CANVAS, G_SIDES, HOLLOW, MARKS, SHIELD_RAYS, paintGladiator, shieldAlone } from '../src/art/heroes6/gladiator';
 import type { GPosed, GSide } from '../src/art/heroes6/gladiator';
-import { MOVES, poseAt } from '../src/art/heroes6/gladiator_moves';
+import { poseAt as poseOf } from '../src/art/heroes6/gladiator_moves';
+import type { GMove } from '../src/art/heroes6/gladiator_moves';
+import { SHIELD, TWO } from '../src/art/heroes6/gladiator_ways';
 import { gone } from '../src/art/warrior_anew';
 import { hash } from '../src/art/kit';
 import { Px } from '../src/engine/px';
@@ -18,15 +20,43 @@ import { stage } from '../src/art/skin';
 import { turnedStage } from '../src/art/warrior_up';
 import type { V3 } from '../src/art/skeleton';
 import { edgeOf, png } from './heroes6_gladiator_lib';
+import { swordAlone } from './heroes6_gladiator_icons';
 
-const DIR = 'godot/assets/heroes/', G = 'gladiator_anew', SIDES: GSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
+// (HIS TWO WAYS, each a file of its own: WAY=two for the two swords; else sword and shield)
+const TWIN = process.env.WAY === 'two', MOVES = TWIN ? TWO : SHIELD, poseAt = (m: GMove, f: number): GPosed => poseOf(m, f, TWIN ? { arms: 'two' } : {});
+const DIR = 'godot/assets/heroes/', G = TWIN ? 'gladiator_two_anew' : 'gladiator_anew', SIDES: GSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
 /** A list: the move, which of its pictures (thirty a second), how fast they are shown, the picture (of thirty a second) in which its blow lands, whether it goes round
  * (from where, in seconds), what strikes in it, and whether it is kept in packs of its own (taken in only when it is wanted). */
-interface L { mv: string; f: number[]; fps: number; hit?: number; loop?: number; what?: 'R' | 'S'; pack?: boolean; still?: boolean; stride?: number; sweep?: readonly [number, number] }
+interface L { mv: string; f: number[]; fps: number; hit?: number; loop?: number; what?: 'R' | 'S'; pack?: boolean; still?: boolean; stride?: number; sweep?: readonly [number, number]; both?: boolean }
 const every = (n: number, st: number, last = false): number[] => { const o: number[] = []; for (let f = 0; f < n; f += st) o.push(f); if (last && o[o.length - 1] !== n) o.push(n); return o; };
 // (its last picture is the first of what follows it, and is left to that)
 const whole = (mv: string): number[] => every(MOVES[mv].n, 1), PACE = 4.6;
-const LISTS: Record<string, L> = {
+const LISTS: Record<string, L> = TWIN ? {
+  stand: { mv: 'stand', f: every(48, 3), fps: 10, loop: 0, still: true },
+  stand2: { mv: 'stand2', f: every(40, 2), fps: 15, pack: true },
+  run: { mv: 'run', f: every(16, 1), fps: 30, loop: 0, stride: (PACE * 16) / 30 },
+  town_stand: { mv: 'town_stand', f: every(60, 3), fps: 10, loop: 0, pack: true, still: true },
+  town_walk: { mv: 'town_walk', f: every(20, 1), fps: 30, loop: 0, pack: true, stride: (PACE * 20) / 30 },
+  tap1: { mv: 'tap1', f: whole('tap1'), fps: 30, hit: 5, sweep: [3.5, 8], both: true },
+  tap2: { mv: 'tap2', f: whole('tap2'), fps: 30, hit: 5, sweep: [3.5, 8.5], both: true },
+  tap3: { mv: 'tap3', f: whole('tap3'), fps: 30, hit: 8, sweep: [6, 12], both: true },
+  tap1_home: { mv: 'tap1_home', f: whole('tap1_home'), fps: 30 },
+  // (the blade goes under them at 18; he catches the other at 41 and tears both open: 44, `tear`)
+  hold: { mv: 'hold', f: whole('hold'), fps: 30, hit: 18, sweep: [15, 39] },
+  roll: { mv: 'roll', f: whole('roll'), fps: 30 },
+  big_in: { mv: 'big_in', f: whole('big_in'), fps: 30 },
+  big_1: { mv: 'big_1', f: every(20, 2), fps: 15, loop: 0 },
+  big_2: { mv: 'big_2', f: every(16, 2), fps: 15, loop: 0 },
+  big_3: { mv: 'big_3', f: every(12, 1), fps: 30, loop: 0 },
+  // OVER THEIR HEADS: up; from one to the next; a cut on each one's shoulders (lands at 5); home with a turn
+  big_go: { mv: 'up', f: every(7, 1), fps: 30 },
+  over_leap: { mv: 'leap', f: every(9, 1), fps: 30 },
+  over_cut: { mv: 'cut', f: every(9, 1), fps: 30, hit: 5, sweep: [2, 7], both: true },
+  big_end: { mv: 'home', f: whole('home'), fps: 30 },
+  struck_f: { mv: 'struck_f', f: whole('struck_f'), fps: 30 },
+  struck_b: { mv: 'struck_b', f: whole('struck_b'), fps: 30 },
+  fall: { mv: 'fall', f: every(72, 2, true), fps: 15, pack: true },
+} : {
   stand: { mv: 'stand', f: every(60, 3), fps: 10, loop: 0, still: true },
   stand2: { mv: 'cheer', f: every(54, 2, true), fps: 15, pack: true },
   stand3: { mv: 'beat', f: every(36, 2, true), fps: 15, pack: true },
@@ -56,7 +86,7 @@ const LISTS: Record<string, L> = {
 };
 const NAMES = Object.keys(LISTS), ROUND = ['big_1', 'big_2', 'big_3'];
 interface Pic { w: number; h: number; ax: number; ay: number; d: Uint32Array; own: string; lx: number; ly: number }
-interface Painted { list: string; side: number; pics: Pic[]; tip: number[][]; root: number[][]; crest: number[][]; sweep?: number[][] }
+interface Painted { list: string; side: number; pics: Pic[]; tip: number[][]; root: number[][]; crest: number[][]; sweep?: number[][]; sweep2?: number[][]; tip2?: number[][] }
 const [what, a, b] = process.argv.slice(2), r1 = (v: number): number => Math.round(v * 10) / 10;
 
 function paint(name: string, side: number): Painted {
@@ -84,6 +114,8 @@ function paint(name: string, side: number): Painted {
     out.crest.push(at((p.helmDown ? [0, 1, 2].map((i) => (p.helmDown as { H: V3 }).H[i] + (i === 2 ? 12 : 0)) : [0, 1, 2].map((i) => p.s.head[i] + p.s.face[2][i] * 13 - p.s.face[0][i] * 3)) as unknown as V3));
     out.pics.push({ w, h, ax: C.ax - x0, ay: C.ay - y0, d, own: createHash('md5').update(d).update(`${w}x${h}:${C.ax - x0}:${C.ay - y0}`).digest('hex'), lx: p.blades.length ? mid[0] : NaN, ly: p.blades.length ? mid[1] : NaN });
   });
+  if (TWIN) out.tip2 = L.f.map((f) => { const p = of(f), e = edgeOf(p, 'L') ?? [p.s.elbowL, p.s.handL]; return at(e[1] as V3); });
+  if (L.sweep && L.both) { out.sweep2 = []; for (let f = L.sweep[0]; f <= L.sweep[1] + 1e-6; f += 0.125) { const e = edgeOf(of(f), 'L') as readonly [V3, V3]; out.sweep2.push([...at(e[0]), ...at(e[1])]); } }
   if (L.sweep) { out.sweep = []; for (let f = L.sweep[0]; f <= L.sweep[1] + 1e-6; f += 0.125) { const e = edgeOf(of(f), L.what ?? 'R') as readonly [V3, V3]; out.sweep.push([...at(e[0]), ...at(e[1])]); } }
   return out;
 }
@@ -157,8 +189,10 @@ if (what === 'paint') {
   const get = (q: Pic): number => { let i = seen.get(q.own); if (i === undefined) seen.set(q.own, (i = mine.push(q) - 1)); return i; };
   const lists: Record<string, Record<string, unknown>> = {};
   sides.forEach((s, v) => s.forEach((p, l) => {
-    const L = LISTS[p.list], o = (lists[p.list] ??= { at: l, n: L.f.length, fps: L.fps, secs: Math.round((L.f.length / L.fps) * 1000) / 1000, hit: L.hit === undefined ? null : Math.round((L.hit / 30) * 1000) / 1000, loop: L.loop ?? null, ...(L.stride ? { stride: Math.round(L.stride * 1000) / 1000 } : {}), ...(L.what === 'S' ? { strikes: 'the shield' } : {}), tip: [], root: [], crest: [], ...(L.sweep ? { sweep: { from: r1(L.sweep[0]) / 30, step: 1 / 240, at: [] } } : {}) });
+    const L = LISTS[p.list], o = (lists[p.list] ??= { at: l, n: L.f.length, fps: L.fps, secs: Math.round((L.f.length / L.fps) * 1000) / 1000, hit: L.hit === undefined ? null : Math.round((L.hit / 30) * 1000) / 1000, loop: L.loop ?? null, ...(L.stride ? { stride: Math.round(L.stride * 1000) / 1000 } : {}), ...(L.what === 'S' ? { strikes: 'the shield' } : {}), tip: [], root: [], crest: [], ...(L.sweep ? { sweep: { from: r1(L.sweep[0]) / 30, step: 1 / 240, at: [] } } : {}), ...(L.both ? { sweep2: { from: r1(L.sweep![0]) / 30, step: 1 / 240, at: [] } } : {}), ...(TWIN ? { tip2: [] } : {}) });
     (o.tip as unknown[]).push(p.tip); (o.root as unknown[]).push(p.root); (o.crest as unknown[]).push(p.crest);
+    if (p.sweep2) ((o.sweep2 as { at: unknown[] }).at).push(p.sweep2);
+    if (p.tip2) (o.tip2 as unknown[]).push(p.tip2);
     if (p.sweep) ((o.sweep as { at: unknown[] }).at).push(p.sweep);
     if (!L.pack) { p.pics.forEach((q, i) => at.push(v, l, i, get(q))); return; }
     const own: Pic[] = [], ownAt = new Map<string, number>(), idx = p.pics.map((q) => { let i = ownAt.get(q.own); if (i === undefined) ownAt.set(q.own, (i = own.push(q) - 1)); return i; });
@@ -182,9 +216,16 @@ if (what === 'paint') {
   const things: Record<string, unknown> = {}, T = new Px(512, 256);
   let tx = 0, ty = 0, tr = 0;
   const put = (p: { w: number; h: number; d: ArrayLike<number> }, box: readonly [number, number, number, number]): number[] => { const [bx, by, w, hh] = box; if (tx + w > T.w) { tx = 0; ty += tr; tr = 0; } for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) { const i = ((by + y) * p.w + bx + x) * 4, j = ((ty + y) * T.w + tx + x) * 4; for (let c = 0; c < 4; c++) T.d[j + c] = p.d[i + c]; } const at2 = [tx, ty, w, hh]; tx += w; tr = Math.max(tr, hh); return at2; };
+  if (TWIN) {
+    // (the sword he throws up, one turn of it, end over end, flat to the eye)
+    const turns: number[][] = [];
+    for (let i = 0; i < 12; i++) turns.push(put(swordAlone(i / 12), [8, 8, 40, 40]));
+    things.thrown = { what: 'the sword in the air, one turn', fps: 30, middle: [20, 20], at: turns };
+  } else {
   const discs: number[][] = [];
-  for (let i = 0; i < 12; i++) { const wob = (i / 12) * Math.PI * 2; discs.push(put(shieldAlone([0.2 * Math.cos(wob), 0.2 * Math.sin(wob), 0.96], i / 12), [16, 18, 28, 24])); }
-  things.disc = { what: 'the shield in flight, one turn', fps: 30, middle: [14, 12], at: discs };
+    for (let i = 0; i < 12; i++) { const wob = (i / 12) * Math.PI * 2; discs.push(put(shieldAlone([0.2 * Math.cos(wob), 0.2 * Math.sin(wob), 0.96], i / 12), [16, 18, 28, 24])); }
+    things.disc = { what: 'the shield in flight, one turn', fps: 30, middle: [14, 12], at: discs };
+  }
   const flames: number[][] = [];
   for (let i = 0; i < 6; i++) {
     const p = new Px(28, 16);
@@ -196,7 +237,7 @@ if (what === 'paint') {
   mkdirSync(`${a}/icons`, { recursive: true });
   const { weaponIcon } = await import('./heroes6_gladiator_icons');
   tx = 0; ty += tr; tr = 0;
-  things.weapons = Object.fromEntries(Object.keys(LOOKS).map((n) => { const p = weaponIcon(LOOKS[n]); return [n, put(p, [0, 0, p.w, p.h])]; }));
+  things.weapons = Object.fromEntries(Object.keys(LOOKS).map((n) => { const p = weaponIcon(LOOKS[n], TWIN); return [n, put(p, [0, 0, p.w, p.h])]; }));
   const fig = sides[0][st].pics[0], F = new Px(fig.w, fig.h);
   fig.d.forEach((c, i) => { if (c) { const j = (place.get(c) as number) * 4; F.d.set(inks.subarray(j, j + 4), i * 4); } });
   things.figure = { what: 'he stands, for the bag', at: put(F, [0, 0, F.w, F.h]) };
@@ -206,5 +247,5 @@ if (what === 'paint') {
   const doc = { mark: 'anew', group: G, sheets: h.sheets, frames: h.at, parts, names: Object.fromEntries([...NAMES, 'card'].map((n, i) => [n, i])), keys: [{ cls: 'gladiator', place: 'dungeon', vet: false, lens, at }, { cls: 'gladiator', place: 'card', vet: false, lens: cardLens, at: cardAt }], packs, lists, worn: { steps: BANDS, inks: worn }, looks, things: { sheet: `${G}-things.png`, ...things } };
   const js = JSON.stringify(doc);
   writeFileSync(`${DIR}${G}.json`, js); disk += js.length;
-  console.log(`BAKED gladiator_anew: ${order.length} colours; ${mine.length} pictures held on ${h.sheets.length} sheets, ${(held / 1e6).toFixed(1)} MB; ${packs.length} packs, ${(packed / 1e6).toFixed(1)} MB in all, the largest ${''}one side of one list; ${(disk / 1e6).toFixed(2)} MB on disk (json ${(js.length / 1e6).toFixed(2)})`);
+  console.log(`BAKED ${G}: ${order.length} colours; ${mine.length} pictures held on ${h.sheets.length} sheets, ${(held / 1e6).toFixed(1)} MB; ${packs.length} packs, ${(packed / 1e6).toFixed(1)} MB in all, the largest ${''}one side of one list; ${(disk / 1e6).toFixed(2)} MB on disk (json ${(js.length / 1e6).toFixed(2)})`);
 }

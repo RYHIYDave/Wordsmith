@@ -2,7 +2,8 @@
 ## (the same numbers, words and colour), and that kind again for anyone else, as the Demon's talons are (demon_talons.gd). A piece turned carries what
 ## it was made of (`six`), so it can always be turned back: also in a save read with the switch off (`home`), where a scythe in the stash is
 ## the staff it was made of.
-##   THE GLADIATOR finds three, each a way of his: sword and shield, one long sword, two swords. Which one a piece becomes goes by its own numbers.
+##   THE GLADIATOR finds two, each a way of his: sword and shield, two swords. Which one a piece becomes goes by its own numbers. (There was a third, one long sword, an ARENA SWORD: gone,
+##   the owner's word of 24 Dec 2026. One that somebody has is a sword and shield: `mended`, asked wherever pieces are read.)
 ## Their pictures: assets/loot/six_arms.png (tools/heroes6_arms_icons.py), eight kinds, three of each.
 extends RefCounted
 
@@ -13,17 +14,16 @@ const FROM := {
 	"necromancer": ["Staff", ["Scythe"]],
 	"assassin": ["Demonic Tome", ["Twin Daggers"]],
 	"cannoneer": ["Greatsword", ["Cannon"]],
-	"gladiator": ["Greatsword", ["Sword and Shield", "Arena Sword", "Twin Swords"]],
+	"gladiator": ["Greatsword", ["Sword and Shield", "Twin Swords"]],
 	"cleric": ["Greatsword", ["Flail"]],
 	"spellslinger": ["Bow", ["Bone Wands"]],
 }
-## kind: [picture's row, its three names, plain to best (a base's own place among its kind's three)]
+## kind: [picture's row (4 is empty: a saved piece keeps the number of its picture), its three names, plain to best (a base's own place among its kind's three)]
 const KINDS := {
 	"Scythe": [0, ["Field Scythe", "Bone Scythe", "Grave Scythe"]],
 	"Twin Daggers": [1, ["Iron Daggers", "Hooked Daggers", "Night Daggers"]],
 	"Cannon": [2, ["Deck Gun", "Brass Gun", "Siege Gun"]],
 	"Sword and Shield": [3, ["Iron Sword and Shield", "Steel Sword and Shield", "War Sword and Shield"]],
-	"Arena Sword": [4, ["Iron Arena Sword", "Steel Arena Sword", "War Arena Sword"]],
 	"Twin Swords": [5, ["Iron Twin Swords", "Steel Twin Swords", "War Twin Swords"]],
 	"Flail": [6, ["Iron Flail", "Steel Flail", "War Flail"]],
 	"Bone Wands": [7, ["Bleached Wands", "Horn Wands", "Hunting Wands"]],
@@ -35,6 +35,8 @@ const BASES := {
 	"Bow": ["Short Bow", "Horn Bow", "Hunting Bow"],
 }
 const STARTER := {"necromancer": "mage", "assassin": "warlock", "cannoneer": "warrior", "gladiator": "warrior", "cleric": "warrior", "spellslinger": "ranger"}
+
+const ROWS := 8
 
 const OWN := [["Bone Wands", "res://assets/heroes/spellslinger_anew_wands.png"]]
 
@@ -124,6 +126,25 @@ static func _as(it: Dictionary, kind: String) -> void:
 		it["hands"] = 2
 
 
+## The Gladiator's way with `it` in his hands: "two" or "shield".
+static func way_of(it) -> String:
+	return "two" if it is Dictionary and str(it.get("kind", "")) == "Twin Swords" else "shield"
+
+
+## Every piece in `o`, however deep, that is an Arena Sword made a sword and shield: the same numbers, words, rarity.
+static func mended(o) -> void:
+	if o is Array:
+		for v in o:
+			if v is Array or v is Dictionary:
+				mended(v)
+	elif o is Dictionary:
+		if str(o.get("kind", "")) == "Arena Sword" and o.get("six") is Dictionary:
+			_as(o, "Sword and Shield")
+		for k in o:
+			if k != "six" and (o[k] is Array or o[k] is Dictionary):
+				mended(o[k])
+
+
 ## His class's own kind to be found now ("" for a hero not of the six): of several, one of them.
 static func own(c: String) -> String:
 	return str((FROM[c][1] as Array).pick_random()) if Six.is_six(c) else ""
@@ -144,7 +165,7 @@ static func _pictures(L) -> void:
 	var img := Image.create(maxi(src.get_width(), more.get_width()), top + more.get_height(), false, Image.FORMAT_RGBA8)
 	img.blit_rect(src, Rect2i(0, 0, src.get_width(), src.get_height()), Vector2i.ZERO)
 	img.blit_rect(more, Rect2i(0, 0, more.get_width(), more.get_height()), Vector2i(0, top))
-	for i in KINDS.size() * 3:
+	for i in ROWS * 3:
 		L.pics["six:%d" % i] = {"rect": Rect2(i * 33, top, 32, 32), "anchor": Vector2(16, 16)}
 	L.sheet = ImageTexture.create_from_image(img)
 

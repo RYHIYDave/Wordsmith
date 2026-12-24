@@ -1,6 +1,6 @@
 // THE GLADIATOR'S OTHER TWO WAYS: ONE long sword (the duellist: slow, long, exact) and TWO short ones (the dancer: never still). No shield anywhere. The same man,
 // the same painter (gladiator.ts), poses of their own; the shield's lists (gladiator_moves.ts) know nothing of this file. Thirty pictures a second.
-import { MOVES, REST } from './gladiator_moves';
+import { MOVES, REST, at as atOf } from './gladiator_moves';
 import type { GKey, GMove, GP } from './gladiator_moves';
 import type { GBones } from './gladiator';
 
@@ -22,7 +22,26 @@ const forward = (m: GMove): GMove => ({ ...m, rest: REST_SHIELD, keys: m.keys.ma
 const S = REST_SHIELD, L0 = MOVES.stand;
 const STAND_F: GMove = { ...L0, rest: S, keys: L0.keys.map((q) => { const d: Record<string, number> = {}; for (const [h, v] of Object.entries(q.p)) d[h] = (S as unknown as Record<string, number>)[h] + ((v as number) - (REST as unknown as Record<string, number>)[h]) * (h === 'faceTurn' ? 0.5 : 1); return { ...q, p: d as GP }; }) };
 const RUN_F: GMove = { ...MOVES.run, rest: S, keys: MOVES.run.keys.map((q) => { const c = Math.cos((q.f / MOVES.run.n) * 2 * Math.PI); return { ...q, p: { ...q.p, yaw: -6 - 7 * c, twist: 9 * c, faceTurn: 0, lhIn: 1, lhx: 10.5 - 0.6 * c, lhy: -9, lhz: -5, le: -30, sAz: -22, sEl: 4, rhIn: 1, rhx: 10.5 + 1.4 * c, rhy: 0.5, rhz: -5, re: 0, wAz: 1, wEl: 10 } }; }) };
-export const SHIELD: Record<string, GMove> = { ...Object.fromEntries(Object.entries(MOVES).map(([k0, m]) => [k0, forward(m)])), rest: { rest: S, keys: [{ f: 0, p: {} }, { f: 1, p: {} }], n: 1 }, stand: STAND_F, run: RUN_F };
+/** Some of a list's pictures told otherwise: {picture: what is other in it}. */
+const mend = (m: GMove, by: Record<number, GP>): GMove => ({ ...m, keys: m.keys.map((q) => (q.f in by ? { ...q, p: { ...q.p, ...by[q.f] } } : q)) });
+/** The shield before his left shoulder; the sword's point forward: what every list comes from and goes to. */
+const ARM_L: GP = { lhIn: 1, lhx: 10.5, lhy: -8, lhz: -4.5, le: -30, sAz: -20, sEl: 6 }, ARM_R: GP = { rhIn: 1, rhx: 11.5, rhy: 0.5, rhz: -4.5, re: 0, wAz: 1, wEl: 12 };
+/** After the first blow, and after the second: all of him forward again, and already on his way into the next. */
+const A1: GP = { ...ARM_L, ...ARM_R, yaw: 8, twist: 6, wAz: 12, wEl: 18 }, A2: GP = { ...ARM_L, ...ARM_R, yaw: -22, twist: -8, faceTurn: 0, rhx: 7, rhz: -6, wAz: -6 };
+/** The shield is away: the arm held out before him for it. */
+const OUT: GP = { ...ARM_R, lhIn: 1, lhx: 15, lhy: 2, lhz: -2, le: 0, yaw: -8, twist: 0 };
+const NEXT = ARM_R, GOT: GP = { ...ARM_R, rhx: 10, rhz: -6 };
+const F0 = Object.fromEntries(Object.entries(MOVES).map(([k0, m]) => [k0, forward(m)])) as Record<string, GMove>;
+export const SHIELD: Record<string, GMove> = { ...F0, rest: { rest: S, keys: [{ f: 0, p: {} }, { f: 1, p: {} }], n: 1 }, stand: STAND_F, run: RUN_F,
+  // (the sword goes back round beside him, not through him)
+  tap1: ((m: GMove): GMove => ({ ...m, keys: [m.keys[0], { f: 2, p: { ...atOf(m, 2), rhx: 1, rhy: -11, rhz: -6, wAz: -14, wEl: 10 }, through: true }, ...m.keys.slice(1)] }))(mend(F0.tap1, { 15: A1 })), tap2: mend(F0.tap2, { 0: A1, 16: A2 }), tap3: mend(F0.tap3, { 0: A2 }), tap1_home: mend(F0.tap1_home, { 0: A1 }), tap2_home: mend(F0.tap2_home, { 0: A2 }),
+  hold: mend(F0.hold, { 28: ARM_L }), hold_on: mend(F0.hold_on, { 0: ARM_L, 8: ARM_L, 16: ARM_L }), hold_end: mend(F0.hold_end, { 0: ARM_L }),
+  roll: mend(F0.roll, { 10: { ...ARM_L, ...NEXT, rhx: 9 }, 11: { ...ARM_L, ...NEXT } }),
+  big_go: mend(F0.big_go, { 20: OUT }), big_wait: mend(F0.big_wait, { 0: OUT, 12: { ...OUT, lhz: -1.2 }, 24: OUT }),
+  big_end: mend(F0.big_end, { 0: OUT, 3: { ...OUT, lhy: 5 }, 4: { ...OUT, lhy: 5, sAz: 10 }, 6: GOT, 9: { ...ARM_L, ...GOT } }),
+  struck_f: mend(F0.struck_f, { 2: { ...ARM_R, rhx: 5, rhz: -7, wAz: -10, wEl: 26 }, 4: { ...ARM_R, rhx: 7, wEl: 22 } }), struck_b: mend(F0.struck_b, { 2: { ...ARM_R, rhx: 13, rhz: -1, wEl: 30 }, 4: { ...ARM_R, rhx: 12 } }),
+  run_bare: { ...RUN_F, keys: RUN_F.keys.map((q) => { const c = Math.cos((q.f / RUN_F.n) * 2 * Math.PI); return { ...q, p: { ...q.p, shield: 0, lhx: 9 - 4 * c, lhy: 1, lhz: -11 + Math.abs(c), le: 0 } }; }) },
+};
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
 // ONE SWORD
@@ -151,7 +170,7 @@ const T_TAP3 = two(22, [
 
 /** HOLD, THE FINISH: one sword up, high; three turns under it with the other; caught without looking, and both torn out wide. */
 const UNDER: GP = { lGone: 1, open: 1, pin: 1, px: 3, pz: -11, yaw: 4, twist: 14, pitch: 12, bend: 8, faceTurn: 0, faceUp: 6, rhIn: 0, rhx: 10, rhy: -17, rhz: -1, re: 0, wAz: -42, wEl: 2, lhx: 4, lhy: 11, lhz: 12, le: -20, lfx: 5, lfy: 1, lfp: 14, lfz: 1.3, lft: 0, rfx: -10, rfy: -8, rfz: 7, rfp: 36, rft: -40, rk: -34 };
-const T_HOLD = two(60, [
+const T_HOLD = two(54, [
   k(0, {}),
   k(4, { px: -1, pz: -13, yaw: 14, twist: 14, pitch: 10, bend: 12, lhx: 7, lhy: 9, lhz: -12, lAz: 20, lEl: -6 }),
   k(7, { lGone: 0, open: 0, px: 2, pz: -0.5, oz: 1, yaw: 6, twist: 16, pitch: -5, bend: -16, faceTurn: 6, faceUp: 44, lhIn: 1, lhx: 5, lhy: 3, lhz: 20, le: 0, lAz: 0, lEl: 88, rhx: 11, rhy: 0, rhz: -9, wAz: -4, wEl: 4, lfp: 30, lfz: 3, rfp: 40, rfz: 4.5 }, true),
@@ -159,19 +178,46 @@ const T_HOLD = two(60, [
   k(16, { ...UNDER, pin: 0, spin: -34, px: -15, pitch: 2, pz: -13, yaw: -36, twist: -46, rhx: -17, rhy: -7, rhz: 8, wAz: -178, wEl: 16, rfz: 0, rfp: 0, lfz: 0, lfp: 0 }),
   k(17, { ...UNDER, pin: 1, spin: -12, px: 2, yaw: -14, twist: -16, rhx: -1, rhy: -20, rhz: 1, wAz: -92, wEl: 6 }, true),
   k(18, { ...UNDER, pin: 1, spin: 20, px: 18, pitch: 18, rhx: 19, rhy: -6, wAz: -18 }, true),
-  k(22, { ...UNDER, spin: 170, px: 4, rhx: 9, rhy: -15 }, true),
-  k(41, { ...UNDER, pin: 1, spin: 1050 }, true),
-  k(43, { lGone: 1, open: 1, spin: 1080, px: 2, pz: -6, yaw: 0, twist: 4, bend: 0, pitch: 4, faceTurn: -40, faceUp: 8, lhIn: 1, lhx: 6, lhy: 4, lhz: 19, rhx: 12, rhy: 4, rhz: -4, wAz: 60, wEl: 20 }, true),
-  k(44, { lGone: 0, open: 0, spin: 1080, px: 2, pz: -8, yaw: 0, twist: 4, bend: 8, pitch: 8, faceTurn: -40, faceUp: 6, lhIn: 1, lhx: 10, lhy: -3, lhz: 8, lAz: -80, lEl: 40, rhx: 12, rhy: 6, rhz: -4, wAz: 80, wEl: 20 }, true),
-  k(47, { ...(T_WIDE()) }, true), k(54, { ...(T_WIDE()) }), k(60, { spin: 1080 }),
-], { hits: [18, 47] });
+  k(21, { ...UNDER, spin: 168, px: 4, rhx: 9, rhy: -15 }, true),
+  k(38, { ...UNDER, pin: 1, spin: 1046 }, true),
+  k(40, { lGone: 1, open: 1, spin: 1080, px: 2, pz: -6, yaw: 0, twist: 4, bend: 0, pitch: 4, faceTurn: -40, faceUp: 8, lhIn: 1, lhx: 6, lhy: 4, lhz: 19, rhx: 12, rhy: 4, rhz: -4, wAz: 60, wEl: 20 }, true),
+  k(41, { lGone: 0, open: 0, spin: 1080, px: 2, pz: -8, yaw: 0, twist: 4, bend: 8, pitch: 8, faceTurn: -40, faceUp: 6, lhIn: 1, lhx: 10, lhy: -3, lhz: 8, lAz: -80, lEl: 40, rhx: 12, rhy: 6, rhz: -4, wAz: 80, wEl: 20 }, true),
+  k(44, { ...(T_WIDE()) }, true), k(48, { ...(T_WIDE()) }), k(54, { spin: 1080 }),
+], { hits: [18, 44] });
 function T_WIDE(): GP { return { lGone: 0, open: 0, spin: 1080, px: 3, pz: -5, yaw: 0, twist: 0, pitch: 4, bend: -12, faceTurn: 0, faceUp: 10, rhIn: 1, rhx: 17, rhy: -4.5, rhz: 7, re: 60, wAz: -27, wEl: 26, lhIn: 1, lhx: 17, lhy: 4.5, lhz: -2, le: 40, lAz: 27, lEl: 2, lfx: 12, lfy: 5, lft: 12, rfx: -10, rfy: -4, rfp: 20, rfz: 2, rft: -50 }; }
 
 /** SWIPE AND HOLD, OVER THEIR HEADS: he sinks deeper and deeper on the leg he will leap from, both points on the first of them. */
 const SINK = (n: 1 | 2 | 3): GP => ({ px: [0, 1, 1, 0][n], py: 1, pz: [0, -8, -13, -18][n], yaw: [0, -8, -12, -14][n], twist: [0, -4, -6, -6][n], pitch: [0, 16, 24, 32][n], bend: [0, 8, 12, 14][n], faceTurn: 0, faceUp: [0, 6, 8, 12][n],
   rhIn: 1, rhx: [0, 9, 7, 5][n], rhy: 1, rhz: [0, -11, -9, -7][n], re: 0, wAz: 3, wEl: [0, 8, 12, 16][n], lhIn: 1, lhx: [0, 14, 15, 16][n], lhy: -1, lhz: [0, -8, -7, -6][n], le: 50, lAz: -3, lEl: [0, 12, 16, 20][n],
   lfx: [0, 8, 10, 12][n], lfy: 3, lft: 6, lk: 14, rfx: [0, -8, -10, -11][n], rfy: -4, rfp: [0, 26, 36, 46][n], rfz: [0, 2.8, 4, 5.4][n], rk: -20 });
-const T_BIG = [1, 2, 3].map((n) => two(2, [k(0, SINK(n as 1)), k(2, SINK(n as 1))]));
+/** (he breathes and rocks on that leg, quicker as he sinks: never still) */
+const rock = (n: 1 | 2 | 3, frames: number): GMove => { const q = SINK(n); return two(frames, Array.from({ length: frames + 1 }, (_, i) => { const c = Math.sin((i / frames) * 2 * Math.PI), d = Math.cos((i / frames) * 2 * Math.PI); return { f: i, through: true, p: { ...q, pz: (q.pz as number) - 0.9 * c, px: (q.px as number) + 1.1 * d, rhx: (q.rhx as number) - 0.8 * d, lhx: (q.lhx as number) + 0.6 * d, wEl: (q.wEl as number) + 2.5 * c, lEl: (q.lEl as number) - 2.5 * c } }; }), { loop: true }); };
+const T_BIG = [rock(1, 20), rock(2, 16), rock(3, 12)];
+const T_BIG_IN = two(8, [k(0, {}), k(8, { ...SINK(1), px: (SINK(1).px as number) + 1.1, rhx: (SINK(1).rhx as number) - 0.8, lhx: (SINK(1).lhx as number) + 0.6 })]);
+
+/** HE STANDS, never still: his weight goes over from the one foot to the other and back, his points stay on them. */
+const TR = REST_TWO, T_STAND = two(48, [
+  k(0, {}), k(12, { py: 0, pz: TR.pz + 1.1, rhz: TR.rhz + 0.7, lhz: TR.lhz + 0.7 }), k(24, { py: -2.6, pz: TR.pz - 0.4, side: 3, twist: TR.twist - 4 }), k(36, { py: 0, pz: TR.pz + 1.1, rhz: TR.rhz + 0.7, lhz: TR.lhz + 0.7 }), k(48, {}),
+], { loop: true });
+/** A HABIT: one blade once round in his fingers beside him, then the other; and both points are back on them. */
+const T_FLOURISH = two(40, [
+  k(0, {}), k(5, { rhx: 9, rhy: -5, rhz: -9, wEl: 40, faceUp: 8, bend: 0 }), k(10, { rhx: 9, rhy: -5.3, rhz: -9, wEl: -140, faceUp: 10, bend: -2 }, true), k(15, { rhx: 11, rhy: -3, rhz: -10, wEl: -340, faceUp: 10, bend: -2 }),
+  k(19, { wEl: -348, lhx: 9, lhy: 5, lhz: -8, lEl: 44, faceUp: 10, bend: -2 }), k(24, { wEl: -348, lhx: 9, lhy: 5.3, lhz: -8, lEl: -136, faceUp: 10 }, true), k(29, { wEl: -348, lhx: 13, lhy: 2, lhz: -8, lEl: -338, faceUp: 8 }), k(40, { wEl: -348, lEl: -344 }),
+]);
+/** HE RUNS low and long, leaning into it, both points forward and quiet. */
+const T_RUN: GMove = { ...RUN_F, rest: REST_TWO, keys: RUN_F.keys.map((q) => { const c = Math.cos((q.f / RUN_F.n) * 2 * Math.PI), o = q.p; return { ...q, p: { px: 3, py: 0, pz: (o.pz as number) - 2.2, yaw: -8 * c, pitch: 17, twist: 11 * c, bend: 3, side: 0, faceTurn: 0, faceUp: 4, lfx: o.lfx, lfy: -1.2, lfz: o.lfz, lfp: o.lfp, lft: 2, rfx: o.rfx, rfy: 1.2, rfz: o.rfz, rfp: o.rfp, rft: -4, lk: 2, rk: -2,
+  rhIn: 1, rhx: 11 + 2 * c, rhy: 1, rhz: -10, re: 0, wAz: 2, wEl: 6, lhIn: 1, lhx: 13 - 2 * c, lhy: -1, lhz: -7, le: 0, lAz: -2, lEl: 9 } }; }) };
+/** IN TOWN: as the other walks there, his swords crossed on his back. */
+const inTown = (m: GMove): GMove => ({ ...m, rest: REST_TWO, keys: m.keys.map((q) => ({ ...q, p: { ...PLAIN2, ...q.p } })) });
+const PLAIN2: GP = { ...pick(REST), shield: 0, px: 0, py: 0, side: 0, roll: 0, lfz: 0, rfz: 0, lfp: 0, rfp: 0 };
+const BALL2: GP = { rhIn: 0, rhx: 9, rhy: 3, rhz: -9, wAz: -8, wEl: -64, lhIn: 0, lhx: 9, lhy: -3, lhz: -9, le: 0, lAz: 8, lEl: -64 };
+/** THE ROLL without a shield: over his shoulder, the blades close along his shins; up with both points on them. */
+const T_ROLL = two(13, MOVES.roll.keys.map((q) => (q.f === 0 || q.f === 13 ? q : q.f >= 10 ? { ...q, p: { ...q.p, rhIn: 1, rhx: 11, rhy: 1, rhz: -8, wAz: 4, wEl: 8, lhIn: 1, lhx: 14, lhy: -1, lhz: -6, le: 0, lAz: -4, lEl: 12 } } : { ...q, p: { ...PLAIN2, ...q.p, ...BALL2, ...(q.f === 2 ? { wEl: -4, lEl: -2, rhz: -6, lhz: -6 } : {}) } })));
+const HURT = (m: GMove, f: Record<number, GP>): GMove => two(m.n, m.keys.map((q) => (q.f in f ? { ...q, p: { ...PLAIN2, ...q.p, ...f[q.f] } } : { ...q, p: {} })));
+const T_STRUCK_F = HURT(MOVES.struck_f, { 2: { rhIn: 1, rhx: 7, rhy: 0, rhz: -9, wAz: -12, wEl: 24, lhIn: 1, lhx: 8, lhy: 1, lhz: -5, le: 0, lAz: 14, lEl: 34 }, 4: { rhIn: 1, rhx: 9, rhy: 0, rhz: -9, wAz: -6, wEl: 18, lhIn: 1, lhx: 11, lhy: 0, lhz: -6, le: 0, lAz: 6, lEl: 26 } });
+const T_STRUCK_B = HURT(MOVES.struck_b, { 2: { rhIn: 1, rhx: 13, rhy: -3, rhz: -2, wAz: -14, wEl: 30, lhIn: 1, lhx: 14, lhy: 3, lhz: 1, le: 0, lAz: 14, lEl: 34 }, 4: { rhIn: 1, rhx: 12, rhy: -1, rhz: -7, wAz: -8, wEl: 18, lhIn: 1, lhx: 14, lhy: 1, lhz: -4, le: 0, lAz: 6, lEl: 20 } });
+/** HIS FALL is the same man's: the knee, the helm, the finger up; both swords laid down, and no shield under his head. */
+const T_FALL = two(MOVES.fall.n, MOVES.fall.keys.map((q) => (q.f === 0 ? q : { ...q, p: { ...PLAIN2, ...q.p, laidShield: 0, lAz: 6, lEl: -4 } })));
 /** On the way (the heads are about 50 dots up): up the first one's chest; a foot on a shoulder and a cut down to each side; over to the next in a stretched leap; home with a turn. */
 const T_UP = two(7, [
   k(0, SINK(3), true),
@@ -194,4 +240,6 @@ const T_HOME = two(12, [
 ]);
 
 export const ONE: Record<string, GMove> = { rest: one(1, [k(0, {}), k(1, {})]), tap1: O_TAP1, tap2: O_TAP2, tap3: O_TAP3, hold: O_HOLD, big_1: O_BIG[0], big_2: O_BIG[1], big_3: O_BIG[2], big_go: O_GO };
-export const TWO: Record<string, GMove> = { rest: two(1, [k(0, {}), k(1, {})]), tap1: T_TAP1, tap2: T_TAP2, tap3: T_TAP3, hold: T_HOLD, big_1: T_BIG[0], big_2: T_BIG[1], big_3: T_BIG[2], up: T_UP, cut: T_CUT, leap: T_LEAP, home: T_HOME };
+
+export const TWO: Record<string, GMove> = { rest: two(1, [k(0, {}), k(1, {})]), tap1: T_TAP1, tap2: T_TAP2, tap3: T_TAP3, hold: T_HOLD, big_1: T_BIG[0], big_2: T_BIG[1], big_3: T_BIG[2], up: T_UP, cut: T_CUT, leap: T_LEAP, home: T_HOME,
+  stand: T_STAND, stand2: T_FLOURISH, run: T_RUN, town_stand: inTown(MOVES.town_stand), town_walk: inTown(MOVES.town_walk), tap1_home: two(8, [k(0, { ...CROSSED }), k(8, {})]), roll: T_ROLL, big_in: T_BIG_IN, struck_f: T_STRUCK_F, struck_b: T_STRUCK_B, fall: T_FALL };

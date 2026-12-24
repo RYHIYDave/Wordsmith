@@ -4,7 +4,7 @@
 extends RefCounted
 
 const SHEET := "res://assets/hud/six.png"
-const NAMES := ["reap", "boneburst", "harvest", "stab", "lastone", "juggle", "cshot", "keg", "cbig", "thrust", "finish", "discus", "flail", "ward", "judge", "wandshot", "wandfan", "dance"]
+const NAMES := ["reap", "boneburst", "harvest", "stab", "lastone", "juggle", "cshot", "keg", "cbig", "thrust", "finish", "discus", "flail", "ward", "judge", "wandshot", "wandfan", "dance", "twincut", "twinfinish", "heads"]
 
 
 ## Its place on the sheet, as hud.json's pics say theirs; [] for a name that is not here.

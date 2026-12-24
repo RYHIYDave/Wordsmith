@@ -4,14 +4,14 @@ import { G_BUILD, SHIELD_R } from '../src/art/heroes6/gladiator';
 import type { GPosed } from '../src/art/heroes6/gladiator';
 import { MOVES as SHIELD, poseAt as poseOf } from '../src/art/heroes6/gladiator_moves';
 import type { GMove } from '../src/art/heroes6/gladiator_moves';
-import { ONE, TWO } from '../src/art/heroes6/gladiator_ways';
+import { ONE, SHIELD as FWD, TWO } from '../src/art/heroes6/gladiator_ways';
 import { add, cross, dot, len, mul, norm, sub, trunkOf } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
 // (his other two ways by `one:tap1`, `two:hold`; `ways`: all of both)
-const WAYS: Record<string, GMove> = Object.fromEntries([...Object.entries(ONE).map(([k, m]) => [`one:${k}`, m]), ...Object.entries(TWO).map(([k, m]) => [`two:${k}`, m])]), MOVES: Record<string, GMove> = { ...SHIELD, ...WAYS };
-const poseAt = (m: GMove, f: number): GPosed => { const w = Object.keys(WAYS).find((k) => WAYS[k] === m); return poseOf(m, f, w ? { arms: w.startsWith('one') ? 'one' : 'two' } : {}); };
+const WAYS: Record<string, GMove> = Object.fromEntries([...Object.entries(ONE).map(([k, m]) => [`one:${k}`, m]), ...Object.entries(TWO).map(([k, m]) => [`two:${k}`, m]), ...Object.entries(FWD).map(([k, m]) => [`shield:${k}`, m])]), MOVES: Record<string, GMove> = { ...SHIELD, ...WAYS };
+const poseAt = (m: GMove, f: number): GPosed => { const w = Object.keys(WAYS).find((k) => WAYS[k] === m); return poseOf(m, f, w && !w.startsWith('shield') ? { arms: w.startsWith('one') ? 'one' : 'two' } : {}); };
 const near = (a: V3, b: V3, c: V3, d: V3): number => { let best = 1e9; for (let i = 0; i <= 16; i++) { const p = add(a, mul(sub(b, a), i / 16)), v = sub(d, c), t = Math.max(0, Math.min(1, dot(sub(p, c), v) / Math.max(1e-6, dot(v, v)))); best = Math.min(best, len(sub(p, add(c, mul(v, t))))); } return best; };
-const names = process.argv[2] === 'ways' ? Object.keys(WAYS) : process.argv.length > 2 ? process.argv.slice(2) : Object.keys(SHIELD), RUNS = ['run', 'run_bare', 'town_walk'];
+const names = process.argv[2] === 'ways' ? Object.keys(WAYS).filter((k) => !k.startsWith('one')) : process.argv.length > 2 ? process.argv.slice(2) : Object.keys(SHIELD), RUNS = ['run', 'run_bare', 'town_walk', 'two:run', 'two:town_walk', 'shield:run', 'shield:run_bare', 'shield:town_walk'];
 let faults = 0, pics = 0;
 for (const n of names) {
   const m = MOVES[n], say: Record<string, string[]> = {}, bad = (k: string, f: number, v: number): void => { faults++; (say[k] ??= []).push(`${f}:${v.toFixed(1)}`); };

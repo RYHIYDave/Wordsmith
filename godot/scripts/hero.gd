@@ -4536,9 +4536,14 @@ func arm() -> void:
 const Skins := preload("res://scripts/skins.gd")
 var skin := ""
 var _held = null
+var _six_way := ""
 func dress(item) -> void:
 	_held = item
 	var s: Dictionary = Skins.worn(cls, item, arms())
+	# (THE GLADIATOR: sword and shield, or two swords: each its own pictures, only the one he holds taken in; his moves' names and cards with them: heroes/six.gd)
+	if Six.is_six(cls) and Six.way(cls, item) != _six_way:
+		_lay_arts(s)
+		return
 	if str(s.get("group", "")) == skin:
 		return
 	_lay_arts(s)
@@ -4566,7 +4571,9 @@ func _lay_arts(s: Dictionary) -> void:
 	skin = str(s.get("group", ""))
 	# (THE SIX NEW HEROES: heroes/six.gd)
 	if Six.is_six(cls):
-		arts = Six.arts(cls)
+		_six_way = Six.way(cls, _held)
+		Six.named_for(cls, _six_way)
+		arts = Six.arts(cls, _six_way)
 		art = arts["town" if in_town else "dungeon"]
 		return
 	# (THE DEMON is drawn the same whatever he holds: heroes/demon.gd)

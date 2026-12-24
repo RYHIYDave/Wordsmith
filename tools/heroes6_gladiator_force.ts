@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import { edgeOf } from './heroes6_gladiator_lib';
 import { MOVES, REST, poseAt } from '../src/art/heroes6/gladiator_moves';
-import { ONE, TWO } from '../src/art/heroes6/gladiator_ways';
+import { ONE, SHIELD, TWO } from '../src/art/heroes6/gladiator_ways';
 import { G_BUILD, G_SIDES, posed } from '../src/art/heroes6/gladiator';
 import { stage } from '../src/art/skin';
 import { add, mul } from '../src/art/skeleton';
@@ -30,11 +30,11 @@ const WAY_LIST = [
   ['two:tap1', 'R', 'QUICK', 'right and left, crossed', 5, 1.4, 0, {}],
   ['two:tap2', 'R', 'NEW', 'both torn open at once', 5, 1.2, 0, { kind: 'two short blades torn open backhanded', whose: 'hero' }],
   ['two:tap3', 'R', 'QUICK', 'a leap with one turn', 8, 1.3, 0, {}],
-  ['two:hold', 'R', 'HEAVY', 'the Finish, his turns under the sword (to the catch; the tearing out after it is a blow of its own)', 18, 1.6, 9, {}, 41],
+  ['two:hold', 'R', 'HEAVY', 'the Finish, his turns under the sword (to the catch; the tearing out after it is a blow of its own)', 18, 1.6, 9, {}, 39],
 ] as const;
 const ways = process.argv[3] === 'ways';
 for (const [mv, what, cls, name, contact, tiles, start, more, stop] of (ways ? WAY_LIST : SHIELD_LIST) as readonly (readonly [string, 'R' | 'S', string, string, number, number, number, object, number?])[]) {
-  const arms = ways ? (mv.startsWith('one') ? 'one' : 'two') : 'shield', m = ways ? (arms === 'one' ? ONE : TWO)[mv.slice(4)] : MOVES[mv], weapon: number[][] = [], chest: number[][] = [];
+  const arms = ways ? (mv.startsWith('one') ? 'one' : 'two') : 'shield', m = ways ? (arms === 'one' ? ONE : TWO)[mv.slice(4)] : SHIELD[mv], weapon: number[][] = [], chest: number[][] = [];
   let last: readonly [V3, V3] | null = null;
   const end = stop ?? m.n;
   for (let f = start; f <= end; f++) { const p = poseAt(m, f, { arms }); last = edgeOf(p, what) ?? last; weapon.push(at((last as readonly [V3, V3])[1])); chest.push(at(mul(add(p.s.ribs, p.s.neck), 0.5))); }

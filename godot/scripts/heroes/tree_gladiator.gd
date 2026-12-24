@@ -1,5 +1,6 @@
-## THE GLADIATOR'S TREE (heroes/gladiator.gd; six_tree.gd lays it into the talents' own tables): twenty talents, two to begin with (the first turns the roll)
-## and three paths, each four along to its biggest and a short way of two off its first. What a card says is here; what it does, in the kit, under
+## THE GLADIATOR'S TREE (heroes/gladiator.gd; six_tree.gd lays it into the talents' own tables): nineteen talents, two to begin with (the first turns the roll)
+## and three paths: SWORD AND SHIELD and TWO SWORDS, each four along to its biggest and a short way of two off its first, and between them THE CROWD, for either way: three along
+## and two off its first. (It was ONE SWORD's till that way went, 24 Dec 2026: Long Reach went with it; the other five never needed the long blade.) What a card says is here; what it does, in the kit, under
 ## the same id. Each measured in play: check_heroes6.gd --part=talents.
 extends RefCounted
 
@@ -19,19 +20,17 @@ const NODES := {
 		["XX.XX.X", "XXXXXXX", ".XX.XX.", "XXXXXXX", "X.XX.XX"]],
 	"glheal": ["For You", "shield", [2.6, 0.45], ["glwall"], false, "The Finish heals you for 2% of your maximum life for each enemy it hits.",
 		[".XX.XX.", "XXXXXXX", "XXoooXX", ".XXXXX.", "...X..."]],
-	"glring": ["Ring of Bronze", "shield", [1.1, 0.65], ["glheal"], true, "The Discus circles you for 2, 3 or 4 seconds instead, hitting each enemy it passes twice a second for 60% damage.",
+	"glring": ["Ring of Bronze", "shield", [1.1, 0.65], ["glheal"], true, "With sword and shield, The Discus circles you for 2, 3 or 4 seconds instead, hitting each enemy it passes twice a second for 60% damage.",
 		["..XXX..", ".X...X.", "X.....X", ".X...X.", "..XXX.."]],
-	"gllong": ["Long Reach", "one", [5, 2.4], ["glside", "glborn"], false, "With one sword, Thrust reaches 0.6 tiles further.",
-		[".......", "X......", "XXXXXXo", "X......", "......."]],
-	"glduel": ["Duel", "one", [5, 3.45], ["gllong"], false, "With one sword, you deal 30% more damage while only one enemy is within 4 tiles.",
+	"glduel": ["Duel", "crowd", [5, 2.6], ["glside", "glborn"], false, "You deal 30% more damage while only one enemy is within 4 tiles.",
 		["X.....X", ".X...X.", "..XoX..", ".X...X.", "X.....X"]],
-	"glthird": ["Third Time", "one", [5, 4.5], ["glduel"], false, "With one sword, every 3rd Thrust deals 80% more damage.",
+	"glthird": ["Third Time", "crowd", [5, 4.05], ["glduel"], false, "Every 3rd Thrust deals 80% more damage.",
 		["..o....", "..X.o..", "..X.X.o", "..X.X.X", ".XXXXXX"]],
-	"glthumb": ["Thumbs Down", "one", [5, 5.6], ["glthird"], true, "With one sword, The Finish kills enemies below 20% life at once. Does not affect Bosses.",
+	"glthumb": ["Thumbs Down", "crowd", [5, 5.5], ["glthird"], true, "The Finish kills enemies below 20% life at once. Does not affect Bosses.",
 		["XXXXXX.", "XXXXXX.", "..XX...", "..XX...", "...o..."]],
-	"glshow": ["Showman", "one", [6.05, 3.1], ["gllong"], false, "With one sword, stylish hits deal 25% more damage.",
+	"glshow": ["Showman", "crowd", [6.05, 3.25], ["glduel"], false, "Stylish hits deal 25% more damage.",
 		["..XXX..", ".X...X.", "X..o..X", ".X...X.", "..XXX.."]],
-	"glencore": ["Encore", "one", [6.5, 4.45], ["glshow"], true, "After a Finish with full favour, you keep a third of it.",
+	"glencore": ["Encore", "crowd", [6.5, 4.45], ["glshow"], true, "After a Finish with full favour, you keep a third of it.",
 		["X.o.o.X", "XX...XX", "XXX.XXX", "XXX.XXX", ".XX.XX."]],
 	"glquick": ["Quick Wrists", "twin", [6.5, 1.45], ["glborn"], false, "With two swords, Thrust is 15% faster.",
 		["X..X...", ".X..X..", "..X..Xo", ".X..X..", "X..X..."]],
@@ -49,13 +48,13 @@ const NODES := {
 const PATHS := [
 	{"id": "root", "name": "", "color": "#ffffff", "label": {"node": "glside", "side": "below"}},
 	{"id": "shield", "name": "SWORD AND SHIELD", "color": "#d8a860", "label": {"node": "glspikes", "side": "below"}},
-	{"id": "one", "name": "ONE SWORD", "color": "#e07060", "label": {"node": "glthird", "side": "right"}},
+	{"id": "crowd", "name": "THE CROWD", "color": "#e07060", "label": {"node": "glthird", "side": "right"}},
 	{"id": "twin", "name": "TWO SWORDS", "color": "#7af8f0", "label": {"node": "glapplause", "side": "below"}},
 ]
 const ROOM := [-0.25, -0.3, 10.25, 5.95]
 const FIGURES := [
 	{"kind": "outline", "path": "shield", "pts": [[3.37, 1.25], [2.26, 1.87], [1.1, 2.67], [-0.1, 3.58], [-0.26, 4.12], [0.3, 4.12], [1.5, 3.23], [2.64, 2.43], [3.63, 1.65]]},
-	{"kind": "outline", "path": "one", "pts": [[4.76, 2.4], [4.66, 3.45], [4.66, 4.5], [4.66, 5.6], [5.0, 6.05], [5.34, 5.6], [5.34, 4.5], [5.34, 3.45], [5.24, 2.4]]},
+	{"kind": "outline", "path": "crowd", "pts": [[4.76, 2.4], [4.66, 3.45], [4.66, 4.5], [4.66, 5.6], [5.0, 6.05], [5.34, 5.6], [5.34, 4.5], [5.34, 3.45], [5.24, 2.4]]},
 	{"kind": "outline", "path": "twin", "pts": [[6.37, 1.65], [7.36, 2.43], [8.5, 3.23], [9.7, 4.12], [10.26, 4.12], [10.1, 3.58], [8.9, 2.67], [7.74, 1.87], [6.63, 1.25]]},
 ]
 const SHAPE := "a crest"
