@@ -8,6 +8,7 @@ const All := preload("res://scripts/anew.gd")
 const DRAWN := "physician_anew"
 const NEXT := "physician_anew_next"
 const LISTS := "res://assets/monsters/physician_anew_lists.json"
+const Fight := preload("res://scripts/physician_fight.gd")
 const Lens := preload("res://scripts/physician_anew_lens.gd")
 
 static var PHYSICIAN_ANEW := false
@@ -35,10 +36,15 @@ static func lens_at(move: String, t: float) -> Vector3:
 
 ## The figure he is drawn from (monsters.gd redrawn).
 static func figure_of(figure: String) -> String:
+	# (HIS NEW FIGHT, off: its own pictures of him: physician_fight.gd)
+	if figure == "physician" and Fight.on():
+		return Fight.DRAWN
 	return DRAWN if PHYSICIAN_ANEW and figure == "physician" else figure
 
 
-static func lists_of(_name := "") -> Variant:
+static func lists_of(name := "") -> Variant:
+	if name == Fight.DRAWN:
+		return Fight.lists_of()
 	if _lists == null:
 		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))[DRAWN]
 	return _lists
@@ -46,22 +52,25 @@ static func lists_of(_name := "") -> Variant:
 
 ## HIS PICTURES ARE ONE BYTE A DOT, each a place in a list of 256 colours: a quarter of the memory. This looks the colour up; and leaves out what
 ## raised ground stands before, as hide_clip.gd's own does (`pts`, `n`: HideClip.apply sets them on it).
-static func ink(list: String) -> ShaderMaterial:
+static func ink(list: String, own := All.PLAIN) -> ShaderMaterial:
 	if not _inks.has(list):
 		_inks[list] = load(list)
-	return All.ink(_inks[list])
+	return All.ink(_inks[list], own)
 
 
 ## The look-up put on what shows him (monster.gd), and taken off it when it shows another figure.
 static func dress(sprite: CanvasItem, art, list := "") -> void:
 	# (his bar and his runes ride up out of his way as he hauls his cane or his lens up: `top`)
-	sprite.set_meta("top", lerpf(top(sprite), TOP + float(HIGH.get(list, 0.0)), 0.18))
+	var new: bool = art != null and art.name == Fight.DRAWN
+	sprite.set_meta("top", lerpf(top(sprite), Fight.TOP + float(Fight.HIGH.get(list, 0.0)) if new else TOP + float(HIGH.get(list, 0.0)), 0.18))
 	# (his entrance's pictures have their own colours: only his fight's are looked up)
-	var mine: bool = art != null and art.name == DRAWN
+	var mine: bool = art != null and (art.name == DRAWN or new)
+	# (his new fight: what is in his glass is its colour)
+	var of := "" if art == null else (str(art.name) + (":" + str(sprite.get_meta("juice", "")) if new else ""))
 	var has: bool = sprite.material != null and sprite.material.has_meta("clips")
-	if mine and (not has or str(sprite.get_meta("ink_of", "")) != art.name):
-		sprite.material = ink("res://assets/monsters/%s_ink.png" % art.name)
-		sprite.set_meta("ink_of", art.name)
+	if mine and (not has or str(sprite.get_meta("ink_of", "")) != of):
+		sprite.material = ink(Fight.ink(str(sprite.get_meta("juice", ""))), Fight.LIT) if new else ink("res://assets/monsters/%s_ink.png" % art.name)
+		sprite.set_meta("ink_of", of)
 	elif has and not mine:
 		sprite.material = null
 
@@ -69,6 +78,9 @@ static func dress(sprite: CanvasItem, art, list := "") -> void:
 ## What he may show next, held while he is near (monsters.gd): his stand, walk and being struck from the side he is seen from and the two beside it (he
 ## turns as the hero goes round him); his moves from the side he is seen from; his death once he is low.
 static func hold(m) -> void:
+	if m.art.name == Fight.DRAWN:
+		Fight.hold(m)
+		return
 	m.art.keep_ms = KEEP_MS
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
 	if m.h2 != null and m.h2.act != null:

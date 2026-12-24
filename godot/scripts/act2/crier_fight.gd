@@ -48,7 +48,7 @@ const SOUNDS := {
 	"cf_end_voice": ["cf_end_voice", -10.0], "cf_come": ["crier_shout", -6.0, 0.8],
 }
 ## And what else is heard while he fights, a little lower under his: name: [dB, another file for it].
-const UNDER := {"step_stone": [-4.0, ""], "swing": [-2.0, ""], "hit": [-2.0, ""], "crit": [-3.0, "cf_crit"]}
+const UNDER := {"step_stone": ["", -4.0], "swing": ["", -2.0], "hit": ["", -2.0], "crit": ["cf_crit", -3.0]}
 
 var move := ""
 var t := 0.0

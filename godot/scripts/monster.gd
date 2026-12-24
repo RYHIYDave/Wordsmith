@@ -603,6 +603,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		elif kind == "crier" and CrierFight.on():
 			# (THE CRIER'S NEW FIGHT, off: act2/crier_fight.gd)
 			h2 = CrierFight.new()
+		elif kind == "physician" and preload("res://scripts/physician_fight.gd").on():
+			# (THE PHYSICIAN'S NEW FIGHT, off: physician_fight.gd)
+			h2 = load("res://scripts/act2/ph_fight.gd").new()
 		else:
 			h2 = BOSS_AI[kind].new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
@@ -619,7 +622,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	# (THE NEW FIGHTS: his life by which hero comes, one table for all: who_comes.gd)
 	if Anew.new_fight(self, str(m.get("row", "")) == "turnkey"):
 		preload("res://scripts/who_comes.gd").lay_on(self)
-	if CitySmall.CITY_SMALL_ANEW:
+	# (the Physician's patients painted anew with his new fight: physician_fight.gd)
+	if CitySmall.CITY_SMALL_ANEW or (kind == "patient" and preload("res://scripts/physician_fight.gd").on()):
 		CitySmall.dress(self)
 	if PalaceSmall.PALACE_SMALL_ANEW:
 		PalaceSmall.dress(self)
@@ -2911,7 +2915,7 @@ func _die() -> void:
 			h2.holds_loot(self, drops0)
 		elif boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
 			# (floor 13's pair painted anew: all of it, its gold too, waits until the body has fallen: 1. `death_secs`: whose end is longer than his fall)
-			mgr.loot.boss_drops(drops0, world, h2.death_secs() if h2 != null and h2.has_method("death_secs") else (art.length("die") if art != null and art.has("die") else 0.0), 1 if (kind == "scraper" or kind == "quill") and Anew.on(kind) else BOSS_DEATHS)
+			mgr.loot.boss_drops(drops0, world, h2.death_secs() if h2 != null and h2.has_method("death_secs") else h2.end_secs() if h2 != null and h2.has_method("end_secs") else (art.length("die") if art != null and art.has("die") else 0.0), 1 if (kind == "scraper" or kind == "quill") and Anew.on(kind) else BOSS_DEATHS)
 			# (THE CARRION QUEEN PAINTED ANEW, her switch: all of it, her gold too, waits till she is gone over the edge)
 			if kind == "queen" and Anew.on(kind):
 				mgr.loot.wait_all(drops0, Anew.script_of(kind).DROPS_WAIT)

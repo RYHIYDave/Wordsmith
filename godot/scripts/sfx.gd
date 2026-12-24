@@ -199,29 +199,25 @@ var _same_last := {}
 var asked := 0
 
 
-## A fight's own mix, for as long as it lasts, laid by its boss and taken away again (headsman_fight.gd MIX): a sound's name -> [another's in its place or "",
-## decibels more, once only], or null: not heard. Empty, everything as ever.
+## A FIGHT'S OWN MIX, one table for whichever new fight is on: laid by its boss as he begins and taken away after him (headsman_fight.gd MIX, act2/crier_fight.gd
+## UNDER, act2/ph_hall.gd OTHERS): a sound's name -> [another's in its place, or "" its own; decibels more; heard once only], or null: not heard. A name that
+## ends in "_" is all whose names begin so. Empty, everything as ever. (The hero's steps under the Stag and the Chained One: fight_mix.gd.)
 var mix := {}
 
 
-## (while a boss with sounds of his own fights, what lies a little lower under them: name: [dB more, another file for it, "" its own]; none: as ever)
-var under := {}
-
-
 func play(name: String, volume_db := 0.0) -> void:
-	if not mix.is_empty() and mix.has(name):
-		var q = mix[name]
-		if q == null:
-			return
-		if q.size() > 2 and q[2]:
-			mix[name] = null
-		volume_db += float(q[1])
-		name = q[0] if q[0] != "" else name
+	if not mix.is_empty():
+		var key := name if mix.has(name) else name.get_slice("_", 0) + "_"
+		if mix.has(key):
+			var q = mix[key]
+			if q == null:
+				return
+			if q.size() > 2 and q[2]:
+				mix[key] = null
+			volume_db += float(q[1])
+			if q[0] != "" and not _takes_of(q[0]).is_empty():
+				name = q[0]
 	asked += 1
-	if not under.is_empty() and under.has(name):
-		volume_db += float(under[name][0])
-		if under[name][1] != "":
-			name = under[name][1]
 	var takes: Array = _takes_of(name)
 	if takes.is_empty():
 		return

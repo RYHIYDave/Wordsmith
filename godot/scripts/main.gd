@@ -1573,6 +1573,8 @@ func _ready() -> void:
 	# (THE CRIER'S NEW FIGHT, off; it needs --crieranew=1: act2/crier_fight.gd)
 	if _arg("crierfight") != "":
 		preload("res://scripts/act2/crier_fight.gd").CRIER_FIGHT = _arg("crierfight") == "1"
+	# (THE PHYSICIAN'S NEW FIGHT, off: `--physicianfight=1`: physician_fight.gd)
+	preload("res://scripts/physician_fight.gd").flags(_arg)
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
@@ -2521,12 +2523,13 @@ func _armed() -> void:
 
 
 ## A floor's new place, made solid under one light, while he is on it (places_anew.gd, each its own number, off): floor 20, the Quiet Tower in its fog
-## (quiet_anew.gd); floor 17, the Masque (masque_anew.gd); null anywhere else.
+## (quiet_anew.gd); floor 17, the Masque (masque_anew.gd); floor 14, the House of Quiet in the rain (house_anew.gd); null anywhere else.
 ## And THE PRISON ANEW, floors 1 to 5 (prison_whole.gd PRISON_ANEW, off; `--prisonanew=1`).
 const PrisonWhole := preload("res://scripts/prison_whole.gd")
 const PlacesAnew := preload("res://scripts/places_anew.gd")
 const QuietAnew := preload("res://scripts/quiet_anew.gd")
 const MasqueAnew := preload("res://scripts/masque_anew.gd")
+const HouseAnew := preload("res://scripts/house_anew.gd")
 var prison_anew = null
 
 
@@ -2701,12 +2704,14 @@ func _build(where: String, arrive: String) -> void:
 		look.flat_layer = look_flats
 		look.stands = stands
 		# (a floor made solid under one light stands in for its look: floors 1 to 5 by prison_whole.gd; by places_anew.gd floor 20, the Quiet Tower in its
-		# fog, and floor 17, the Masque)
+		# fog, floor 17, the Masque, and floor 14, the House of Quiet in the rain)
 		prison_anew = PrisonWhole.place(where, look.place)
 		if QuietAnew.here(where, look.place):
 			prison_anew = QuietAnew.new()
 		elif MasqueAnew.here(where, look.place):
 			prison_anew = MasqueAnew.new()
+		elif HouseAnew.here(where, look.place):
+			prison_anew = HouseAnew.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero
@@ -5017,7 +5022,7 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 
 
 const ANEW_CHECKS := {"staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingking": "check_ratking_king",
-	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew",
+	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew","physiciananew": "check_physician_anew", "physicianfight": "check_physician_fight", "physiciandeadly": "check_physician_deadly",
 	"princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "queenanew": "check_queen_anew",
 	"stokeranew": "check_stoker_anew", "gkinganew": "check_gking_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "palacesmall": "check_palace_small", "smallanew": "check_small_anew", "turnkeyanew": "check_turnkey_anew", "sameoff": "check_same_off", "anew": "check_anew", "pairpainted": "check_pair_anew"}
 
@@ -6432,6 +6437,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "prison":
 		await load("res://scripts/check_prison.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 14 ANEW, its pictures, its film, its checks: check_house_anew.gd)
+	if _arg("only") == "houseanew":
+		await load("res://scripts/check_house_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "cutaway":

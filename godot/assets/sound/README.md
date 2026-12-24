@@ -653,3 +653,7 @@ high-pass; brought to about the other families' mean loudness (-17 dB the big im
   `_cage`, `_post`, `_stone`, `_whirl`, made for him; `chained_cry`, `_bellow`, `_last`, `_dark`, `_lit`, `_chip`, his and the floor's older ones made darker.
 - THE CRIER'S OWN, for his new fight (act2/crier_fight.gd `SOUNDS`, behind CRIER_FIGHT): `cf_*`. Each carries its level: played at 0 dB. `cf_crit` and
   `cf_end_voice` are the game's own `crit` and `crier_death`, darker (low-pass 5000 and 3200 Hz).
+- THE PHYSICIAN'S NEW FIGHT, his own (act2/ph_hall.gd SOUND; heard only with his switch on): `ph_tap`, `ph_rap` (three takes), `ph_dart_a/_b`, `ph_peck_a/_b`,
+  `ph_redarm_a/_b` (in turn), `ph_fills`, `ph_pushed`, `ph_lens`, `ph_bedwheels`, `ph_bedruns`, `ph_operation`, `ph_fallsin`, each at its own level (0 dB). Of the
+  game's own, darker (tools/physician_low_sounds.sh says from what): `ph_found`, `ph_strap`, `ph_hiss`, `ph_crit`, `ph_wrong`, `ph_wake`, `ph_dark`, `ph_scream`,
+  `ph_gone`, `ph_jar`, `ph_latch`, `ph_fed`, `ph_tread`, `ph_held`, `ph_sheet`, `ph_out`.

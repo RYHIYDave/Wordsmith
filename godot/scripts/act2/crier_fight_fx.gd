@@ -124,7 +124,7 @@ func _ready() -> void:
 	for i in _rain_n:
 		_rain.append(Vector3(randf(), randf(), randf_range(20.0, 150.0)))
 	Kit.hang = _hangs
-	m.mgr.sfx.under = F.UNDER
+	m.mgr.sfx.mix = F.UNDER
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.03, 0.055, 0.1, 1.0])
 	g.colors = PackedColorArray([Color(0.02, 0.02, 0.05, 0.0), Color(0.02, 0.02, 0.05, 0.12), Color(0.02, 0.02, 0.05, 0.5), Color(0.02, 0.02, 0.05, 0.8), Color(0.02, 0.02, 0.05, 0.84)])
@@ -140,7 +140,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	Kit.hang = Callable()
 	if m != null and is_instance_valid(m) and m.mgr != null and is_instance_valid(m.mgr) and m.mgr.sfx != null and is_instance_valid(m.mgr.sfx):
-		m.mgr.sfx.under = {}
+		m.mgr.sfx.mix = {}
 	for b in _gains.keys():
 		_ungain(b)
 	for s in [_brass, _bell, _cut, _fly.get("s")] + _panes:
@@ -481,7 +481,7 @@ func _step_end() -> void:
 		_say("cf_end_voice")
 	if s > 6.0 and not _end.has("f"):
 		_end["f"] = true
-		m.mgr.sfx.under = {}
+		m.mgr.sfx.mix = {}
 
 
 func _say(key: String) -> void:
