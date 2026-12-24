@@ -110,7 +110,7 @@ function swingKeys(): Key3[] {
 export const HURL_HIT = f(43);
 export const HURL_STRIKE = [f(41), f(43)] as const;
 export const HURL_SMEARED = (t: number): boolean => t > HURL_STRIKE[0] + 1e-6 && t <= HURL_STRIKE[1] + FR + 1e-6;
-const HURL_GRIP = 0.44;
+export const HURL_GRIP = 0.44;
 const HURL_LONG = 2.5;
 const HURL_NAME = 'The Golem hauls up a skeleton and hurls it';
 const REACH: P = { px: 2, pz: -9, yaw: -24, pitch: 26, bend: 20, twist: -18, faceUp: -4, faceTurn: -10, rhIn: 2, rhx: 17, rhy: -27, rhz: 6.5, re: 20, draw: 0.6 };

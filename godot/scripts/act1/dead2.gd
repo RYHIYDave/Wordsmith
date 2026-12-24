@@ -11,9 +11,9 @@ const DIR := "res://assets/dead"
 const KINDS := ["skeleton", "archer", "champion", "boneward", "marksman", "shade", "golem", "bat"]
 ## (the champion, the boneward and the marksman: a sixth taller, each one look, and not so easily moved)
 const BIG := ["champion", "boneward", "marksman", "golem"]
-## How many looks each has (one, if it is not here): the shade tall, noosed, crawling (src/art/dead_shade.ts); the golem with one arm heavy or the
-## other (dead_golem.ts). The bat (dead_bat.ts) has its own moves frame for frame and only a new skin.
-const LOOKS := {"skeleton": 3, "archer": 3, "shade": 3, "golem": 2}
+## How many looks each has (one, if it is not here): the shade tall, noosed, crawling (src/art/dead_shade.ts); the golem one,
+## as he was picked (golem_picked.ts). The bat (dead_bat.ts) has its own moves frame for frame and only a new skin.
+const LOOKS := {"skeleton": 3, "archer": 3, "shade": 3}
 const FPS := 30.0
 const COLOURS := """
 shader_type canvas_item;
