@@ -17,7 +17,7 @@ const BURNS := 0.055
 const SHOVES := 0.016
 const LIFE_K := 2.1
 ## What each blow is of her roll.
-const HITS := {"stab": 0.40, "pass": 1.15, "legs": 0.38, "clap": 1.25, "rush": 0.8, "tumble": 1.0, "fire": 0.16, "tongue": 0.6, "bite": 1.45, "out": 0.45,
+const HITS := {"stab": 0.36, "pass": 1.1, "legs": 0.34, "clap": 1.25, "rush": 0.8, "tumble": 1.0, "fire": 0.16, "tongue": 0.6, "bite": 1.45, "out": 0.42,
 	"river": 0.26, "dive": 1.5}
 ## The hours: the white day, the evening, the dark when she has drunk the light, the night.
 const HOUR := {1: Color.WHITE, 2: Color(0.62, 0.64, 0.81), 3: Color(0.33, 0.36, 0.57)}
