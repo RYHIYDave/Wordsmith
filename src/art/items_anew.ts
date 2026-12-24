@@ -3,15 +3,17 @@
 //   A thing's quality (0 plain, 1 blue, 2 yellow, 3 orange): plain is worn iron and cord, blue better steel, yellow brass and a cut stone; orange a thing of its own.
 //   THE WEAPONS are laid by the heroes' own painters where these give them out (art/heroes6), else by the same numbers and the same colours.
 import { add, cross, norm, frame, inset, mul, paintThing, poly, ramp7, RIMS, turned, V } from './items_bench';
-import type { Frame, P2, Smith, Thing, V3 } from './items_bench';
+import type { Frame, P2, Ramp7, Smith, Thing, V3 } from './items_bench';
 import { BLUE, BONE, BOWWOOD, BRASS, BRONZE, CORD, D, DARKHIDE, ICE, INK, IRON, LEATHER, LIGHT, LINEN, LINING, MAIL, OAK, PEAT, RED, STAFFWOOD, STEEL, STONE, STRAP, TRIM, WINE, WOOL } from './items_inks';
 import { AXE_B_BIT, mirrorY } from './warrior_up_weapons';
 import * as A from './items_arms';
 import * as W from './items_wear';
 import { dagger } from './heroes6/assassin';
 
+/** What a thing of its own changes in its plain kind: its stuffs; `bare`: without its front (buckle, fold, caps), for a front of its own. */
+export interface Look { main?: Ramp7; cloth?: Ramp7; trim?: Ramp7; grip?: Ramp7; sole?: Ramp7; bare?: boolean }
 /** THE GREAT SWORD, the Warrior's own: a white ground edge, a broad plane, a dark hollow, a darker plane. */
-function greatsword(s: Smith, q: number): void {
+export function greatsword(s: Smith, q: number): void {
   const f = frame(45, -15.6, -15.6), b = s.b;
   const light = s.told(LIGHT, true), dark = s.told(STEEL), trim = s.metal(TRIM[q], { spark: undefined }), grip = b.stuff({ ramp: q === 1 ? BLUE : q === 2 ? RED : CORD, takes: 0, seam: 0.5, paint: (u, _v, t) => (Math.floor(u * 4) % 2 ? 1 : -1) + (t < 2 ? 1 : 0) });
   const w = q ? 4.1 : 3.8, u0 = 9.6, u1 = 44.5, sh = u1 - 6;
@@ -81,7 +83,7 @@ function warhammer(s: Smith, q: number): void {
 }
 
 /** THE RANGER'S BOW: two limbs of indigo wood, horn nocks on curled tips, cord, a leather grip; its string his light. */
-function bow(s: Smith, q: number): void {
+export function bow(s: Smith, q: number): void {
   const wood = s.mat(BOWWOOD, { bold: 1.4, lift: 0.1 }), trim = s.metal(q > 1 ? BRASS : q ? STEEL : ramp7('#221538', '#412146', '#683650', '#92525a', '#b87866', '#dcaa82', '#fae0b2')), grip = s.mat(q > 1 ? RED : LEATHER), str = s.told(LIGHT, true);
   const f = frame(45, -1.5, 1.5), at = (t: number): P2 => [t * 24.5 - Math.sign(t) * 1.6 * Math.max(0, Math.abs(t) - 0.9) * 10, 13.4 * (1 - Math.pow(Math.abs(t), 1.9)) - 5 + (Math.abs(t) > 0.86 ? (Math.abs(t) - 0.86) * 26 : 0)];
   for (const g of [1, -1]) {
@@ -101,7 +103,7 @@ function bow(s: Smith, q: number): void {
 }
 
 /** THE MAGE'S STAFF: indigo wood, not quite straight, a crescent of steel, the long cut stone between its horns. */
-function staff(s: Smith, q: number): void {
+export function staff(s: Smith, q: number): void {
   const f = frame(52, -13.4, -18.6), wood = s.mat(STAFFWOOD, { bold: 1.3, lift: 0.06 }), trim = s.metal(q > 1 ? BRASS : STEEL), cord = s.mat(q === 1 ? BLUE : CORD), gem = s.told(ramp7('#0b4a7c', '#0f78a4', '#18a8c4', '#34d8ec', '#86f2f4', '#d2fff8', '#ffffff'), true);
   s.stack(wood, (a, h, c) => f.P(h, a + 0.6 * Math.sin(h * 0.32), c), [[-3, 1.2, 1.2], [2, 1.7, 1.6], [6, 1.4, 1.4], [11, 1.9, 1.7], [16, 1.5, 1.5], [24, 1.9, 1.8]], 6);
   for (const g of [1, -1]) s.plate(f, trim, [[22.4, 0], [22.8, g * 3.4], [25.4, g * 7], [30, g * 8.6], [35.4, g * 7.4], [31.4, g * 5.6], [28.2, g * 3.6], [26.6, 0]], 1, 2.4, 0.2);
@@ -116,8 +118,8 @@ function staff(s: Smith, q: number): void {
 }
 
 /** THE TINKERER'S WRENCH: a forged bar with a groove along it, an open jaw one could turn a ship's bolt with (her own outline). */
-function wrench(s: Smith, q: number): void {
-  const f = frame(52, -12.6, -17.6), steel = s.metal(q ? STEEL : IRON), grip = s.mat(q === 1 ? BLUE : LEATHER), trim = s.metal(TRIM[Math.max(1, q)]), dark = s.told(INK);
+export function wrench(s: Smith, q: number, L: Look = {}): void {
+  const f = frame(52, -12.6, -17.6), steel = s.metal(L.main ?? (q ? STEEL : IRON)), grip = s.mat(L.grip ?? (q === 1 ? BLUE : LEATHER)), trim = s.metal(L.trim ?? TRIM[Math.max(1, q)]), dark = s.told(INK);
   s.plate(f, steel, [[-3, 3], [2, 2.6], [12, 2.5], [22, 3.6], [22, -3.6], [12, -2.5], [2, -2.6], [-3, -3]], 1, 2.2, 0);
   s.tone(f, s.told(STEEL), [[12.6, 0.9], [21.4, 1], [21.4, -0.9], [12.6, -0.8]], 1, 2.5);
   const J = 4.6, o = 22.6;
@@ -130,8 +132,8 @@ function wrench(s: Smith, q: number): void {
 }
 
 /** THE BRAWLER'S WRAPS: a fist bound in linen, turned three quarters, a strap over the knuckles, the loose end flying. */
-function wraps(s: Smith, q: number): void {
-  const linen = s.mat(LINEN, { gain: 1.6, lift: -0.09 }), strap = s.mat(q === 1 ? BLUE : q > 1 ? RED : STRAP), stud = s.metal(TRIM[Math.max(1, q)]), hand = s.mat(ramp7('#2a0e30', '#541a3e', '#8a363e', '#bd6446', '#e0935f', '#f7c48c', '#fff0cf'), { gain: 1.6 });
+export function wraps(s: Smith, q: number, L: Look = {}): void {
+  const linen = s.mat(L.main ?? LINEN, { gain: 1.6, lift: -0.09 }), strap = s.mat(L.grip ?? (q === 1 ? BLUE : q > 1 ? RED : STRAP)), stud = s.metal(L.trim ?? TRIM[Math.max(1, q)]), hand = s.mat(L.sole ?? ramp7('#2a0e30', '#541a3e', '#8a363e', '#bd6446', '#e0935f', '#f7c48c', '#fff0cf'), { gain: 1.6 });
   const f = frame(-24, 0.4, 0.6), dark = s.told(ramp7('#2a0e30', '#2a0e30', '#541a3e', '#541a3e', '#541a3e', '#541a3e', '#541a3e'));
   // (the wrist, wound: bands that lie over each other)
   for (let i = 0; i < 4; i++) { const v = -19.4 + i * 3.3, h = 6.4 + i * 0.7; s.plate(f, i === 2 ? strap : linen, [[-h, v - 0.6], [-h, v + 3], [h, v + 4.6], [h, v + 0.8]], 1.2, 4 + i * 0.7, 0.2, i % 2 ? -0.08 : 0); }
@@ -159,7 +161,7 @@ function daggers(s: Smith, q: number): void {
 /** (what the orange plain kinds are forged of: steel gone black in the fire) */
 const COALSTEEL = ramp7('#0a0818', '#141128', '#211c3c', '#332c54', '#4e4674', '#7c74a0', '#c4bcd8');
 /** THE HELM, the Warrior's: a steel bascinet with a snouted visor, a red scarf wound at its neck. */
-function helm(s: Smith, q: number): void {
+export function helm(s: Smith, q: number): void {
   const steel = s.metal(q > 2 ? COALSTEEL : STEEL, { gain: 1.6 }), mail = s.mat(q === 1 ? ramp7('#101440', '#182058', '#222f7c', '#3048a4', '#4a68c8', '#7c9ce8', '#b8d0fc') : WINE), trim = s.metal(TRIM[q]), dark = s.told(INK), w = turned(-24, 10);
   s.stack(steel, w, [[-9, 11.6, 12], [-3, 12.8, 13.4], [5, 12.6, 13.2], [10.4, 11, 11.8], [14.4, 7.6, 8.4], [16.6, 2.6, 3]], 8, { turn: 0, dk: (i) => (i === 1 ? 0.03 : 0) });
   s.plate(frame(-3, -0.6, 0), trim, [[-3, 18.6], [1.4, 18.8], [3.4, 16], [2.6, 8.6], [-1.6, 8.6]], 1.1, 15.6, 6);
@@ -179,7 +181,7 @@ function helm(s: Smith, q: number): void {
 }
 
 /** THE HOOD: heavy cloth that hangs, its mouth dark, a short cape of four folds, a clasp. */
-function hood(s: Smith, q: number, dye = [WOOL, ramp7('#101638', '#12304e', '#135066', '#187c86', '#36a4a0', '#7cd0b8', '#d2f2d0'), ramp7('#0c1a34', '#0e2c3a', '#12463a', '#1c6640', '#3c8c44', '#7cb858', '#cce498'), ramp7('#0c0a1e', '#17142f', '#262145', '#393160', '#524880', '#7c70a8', '#b4aad4')][q]): void {
+export function hood(s: Smith, q: number, dye = [WOOL, ramp7('#101638', '#12304e', '#135066', '#187c86', '#36a4a0', '#7cd0b8', '#d2f2d0'), ramp7('#0c1a34', '#0e2c3a', '#12463a', '#1c6640', '#3c8c44', '#7cb858', '#cce498'), ramp7('#0c0a1e', '#17142f', '#262145', '#393160', '#524880', '#7c70a8', '#b4aad4')][q]): void {
   const cloth = s.mat(dye, { gain: 1.6, lift: -0.09 }), inside = s.mat(LINING), trim = s.metal(TRIM[q]);
   const mouth: P2[] = [[-2, 9], [3.6, 8.6], [7.2, 4], [7.4, -2], [4.6, -7.4], [-1, -9], [-6.4, -7], [-8.8, -1.4], [-7, 5]], out: P2[] = [[-1.4, 18], [8, 15.4], [14.4, 7], [15, -3], [11.6, -10], [0, -12], [-11, -10.4], [-14.8, -2.4], [-11.4, 11]];
   const f = frame(0), mid = mouth.map(([x, y], i) => [x * 0.42 + out[i][0] * 0.58, y * 0.42 + out[i][1] * 0.58] as P2);
@@ -200,8 +202,8 @@ function hood(s: Smith, q: number, dye = [WOOL, ramp7('#101638', '#12304e', '#13
 }
 
 /** THE BREASTPLATE, the Warrior's: two planes that meet in a keel, shoulders of three lames, his red coat under it. */
-function armour(s: Smith, q: number): void {
-  const steel = s.metal(q > 2 ? COALSTEEL : STEEL, { gain: 1.6 }), coat = s.mat(q === 1 ? BLUE : RED), mail = s.mat(MAIL), trim = s.metal(TRIM[q]), belt = s.mat(DARKHIDE), f = frame(0);
+export function armour(s: Smith, q: number, L: Look = {}): void {
+  const steel = s.metal(L.main ?? (q > 2 ? COALSTEEL : STEEL), { gain: 1.6 }), coat = s.mat(L.cloth ?? (q === 1 ? BLUE : RED)), mail = s.mat(MAIL), trim = s.metal(L.trim ?? TRIM[q]), belt = s.mat(L.grip ?? DARKHIDE), f = frame(0);
   // the coat's skirt, four folds, open at the front
   const X = [-9, -5.2, -1.6, 2.2, 5.8, 9], B = [-14, -9, -3, 3.4, 9, 14];
   for (let i = 0; i < 5; i++) s.face(coat, [f.P(X[i], -7, 5), f.P(B[i], -18 - (i % 2), 4 + (i % 2) * 3), f.P(B[i + 1], -18 - ((i + 1) % 2), 4 + ((i + 1) % 2) * 3), f.P(X[i + 1], -7, 6)], [0.02, -0.14, 0.03, -0.16, -0.08][i], `skirt${i}`);
@@ -221,14 +223,14 @@ function armour(s: Smith, q: number): void {
     // (`the lames`: each narrower, stepped, with its own dark under the one over it)
     s.plate(f, steel, M([[11, 0.6], [17.6, -0.4], [16.6, -4.4], [11.4, -3.8]]), 1.1, 5, 1, g > 0 ? -0.2 : -0.12);
     s.plate(f, q > 1 ? trim : steel, M([[9.4, 4], [18.6, 3], [18, -1], [10.6, -0.4]]), 1.1, 8, 3.4, g > 0 ? -0.12 : -0.05);
-    s.plate(f, steel, M([[5.8, 12.6], [9.4, 16], [14.6, 14.6], [19.4, 8.4], [19.2, 3], [8.6, 3.6], [6.6, 7.6]]), 2.6, 12, 5, g > 0 ? -0.06 : 0.02);
+    if (!L.bare) s.plate(f, steel, M([[5.8, 12.6], [9.4, 16], [14.6, 14.6], [19.4, 8.4], [19.2, 3], [8.6, 3.6], [6.6, 7.6]]), 2.6, 12, 5, g > 0 ? -0.06 : 0.02);
     s.plate(f, trim, M([[8.6, 4.6], [19.2, 4], [19, 2], [9, 2.6]]), 0.6, 12.6, 9);
   }
 }
 
 /** THE GAUNTLET: a flared cuff, a plate over the back of the hand, four fingers of lames half closed, a thumb. */
-function gloves(s: Smith, q: number): void {
-  const f = frame(66, -4.2, -5.4), steel = s.metal(q > 2 ? COALSTEEL : STEEL, { gain: 1.6 }), hide = s.mat(LEATHER), trim = s.metal(TRIM[q]);
+export function gloves(s: Smith, q: number, L: Look = {}): void {
+  const f = frame(66, -4.2, -5.4), steel = s.metal(L.main ?? (q > 2 ? COALSTEEL : STEEL), { gain: 1.6 }), hide = s.mat(L.grip ?? LEATHER), trim = s.metal(L.trim ?? TRIM[q]);
   s.stack(steel, (a, h, c) => f.P(h, a, c), [[-12.6, 10, 7], [-11, 10, 7.2], [-2.6, 5.8, 5]], 8, { turn: 0 });
   s.stack(trim, (a, h, c) => f.P(h, a, c), [[-14, 10.8, 7.8], [-11.4, 10.8, 8]], 8, { turn: 0 });
   s.stack(hide, (a, h, c) => f.P(h, a, c), [[-3.6, 6.4, 5.6], [-0.4, 6.2, 5.4]], 8, { turn: 0 });
@@ -248,8 +250,8 @@ function gloves(s: Smith, q: number): void {
 }
 
 /** THE BOOT, seen from its side: a tall shaft folded over, a strap, a heavy sole with a heel. */
-function boots(s: Smith, q: number): void {
-  const f = frame(0, 2.4, 0), hide = s.mat(q === 1 ? ramp7('#140c2e', '#241a52', '#382c78', '#5246a0', '#7468c4', '#a49ae2', '#dcd6fa') : LEATHER, { gain: 1.5 }), fold = s.mat(q === 1 ? BLUE : CORD), sole = s.mat(DARKHIDE), trim = s.metal(TRIM[q]), strap = s.mat(STRAP);
+export function boots(s: Smith, q: number, L: Look = {}): void {
+  const f = frame(0, 2.4, 0), hide = s.mat(L.main ?? (q === 1 ? ramp7('#140c2e', '#241a52', '#382c78', '#5246a0', '#7468c4', '#a49ae2', '#dcd6fa') : LEATHER), { gain: 1.5 }), fold = s.mat(L.cloth ?? (q === 1 ? BLUE : CORD)), sole = s.mat(L.sole ?? DARKHIDE), trim = s.metal(L.trim ?? TRIM[q]), strap = s.mat(L.grip ?? STRAP);
   // the shaft, leaning back a little; three planes: lit front, side, dark back
   const row = (y: number, x0: number, x1: number, z: number): V3[] => [f.P(x0, y, 0), f.P(x0 + (x1 - x0) * 0.3, y, z), f.P(x0 + (x1 - x0) * 0.72, y, z * 0.92), f.P(x1, y, 0)];
   s.b.loft('shaft', hide, [row(13, -7, 9.6, 6), row(4, -5.6, 8.6, 5.6), row(-4, -6.4, 8.8, 5.8), row(-9, -8, 10, 6.4), row(-14, -8, 10.4, 6)], { open: true });
@@ -258,6 +260,7 @@ function boots(s: Smith, q: number): void {
   s.plate(f, trim, [[-18.6, -14], [-18, -11], [-14.8, -8.6], [-11.4, -8.2], [-10.6, -14]], 1.2, 7, 3);
   // the sole and the heel
   s.plate(f, sole, [[-19, -13.6], [-1, -13.6], [2.4, -14.4], [10.8, -14.2], [11.2, -18.6], [2.6, -18.6], [1.8, -16.6], [-17.6, -16.8]], 0.8, 8.4, 4);
+  if (L.bare) return;
   // the fold at the top
   s.b.loft('fold', fold, [row(17, -7.4, 10.6, 6), row(16, -8.6, 11.4, 7.6), row(9.6, -9.4, 12.2, 8.2)], { open: true, dk: (_, j) => (j === 1 ? 0.04 : 0) });
   s.plate(f, fold, [[-9.4, 9.8], [-3.6, 9.8], [-6.2, 6.4]], 0.6, 7, 3); s.plate(f, fold, [[-3.8, 9.8], [5.4, 9.8], [1, 5.8]], 0.7, 8.6, 5, 0.03); s.plate(f, fold, [[5.2, 9.8], [12.2, 9.8], [9, 6.4]], 0.6, 7, 2, -0.05);
@@ -268,11 +271,12 @@ function boots(s: Smith, q: number): void {
 }
 
 /** THE BELT, coiled: two turns of broad leather seen a little from above, its buckle at the front, its tongue lying out. */
-function belt(s: Smith, q: number): void {
-  const hide = s.mat(q === 1 ? ramp7('#101440', '#182058', '#263484', '#3a50b0', '#5c78d4', '#94aef0', '#d8e6fe') : LEATHER, { gain: 1.6 }), inn = s.mat(DARKHIDE), trim = s.metal(TRIM[q]), stitch = s.told(CORD), w = turned(0, 38);
+export function belt(s: Smith, q: number, L: Look = {}): void {
+  const hide = s.mat(L.main ?? (q === 1 ? ramp7('#101440', '#182058', '#263484', '#3a50b0', '#5c78d4', '#94aef0', '#d8e6fe') : LEATHER), { gain: 1.6 }), inn = s.mat(L.cloth ?? DARKHIDE), trim = s.metal(L.trim ?? TRIM[q]), stitch = s.told(CORD), w = turned(0, 38);
   const N = 30, H = 4.2, at = (i: number): [number, number] => { const a = (-100 + (i / N) * 640) * D, r = 17.2 - 7.6 * (i / N); return [Math.cos(a) * r, -Math.sin(a) * r * 0.94]; };
   for (let i = 0; i < N; i++) { const [x0, z0] = at(i), [x1, z1] = at(i + 1), t = 1.3; const out = (x: number, z: number, y: number): V3 => w(x, y, z), k = (x: number, z: number, y: number): V3 => { const l = Math.hypot(x, z); return w(x * (1 - t / l), y, z * (1 - t / l)); };
     s.b.quad('strap', hide, out(x0, z0, -H), out(x1, z1, -H), out(x1, z1, H), out(x0, z0, H)); s.b.quad('inn', inn, k(x0, z0, -H), k(x1, z1, -H), k(x1, z1, H), k(x0, z0, H)); s.b.quad('lip', hide, out(x0, z0, H), out(x1, z1, H), k(x1, z1, H), k(x0, z0, H), 0.1); }
+  if (L.bare) return;
   // the buckle on the outer turn, toward the eye; its tongue through it and out to the right
   const f = frame(-3, -3, -9.6, 21);
   s.plate(f, hide, [[2, 3.6], [15, 4.6], [19.6, 1.6], [15.6, -2.2], [2, -3.8]], 1, 1, -0.6);

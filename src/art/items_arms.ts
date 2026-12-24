@@ -1,6 +1,6 @@
 // THE REST OF THE ARMS, by kind and quality, as art/items_anew.ts paints them: the one-handed sword, wand, tome, talons, and what the six new heroes find.
 import { cross, frame, norm, poly, ramp7, turned, V } from './items_bench';
-import type { P2, Smith, V3 } from './items_bench';
+import type { P2, Ramp7, Smith, V3 } from './items_bench';
 import { AMBER, BLUE, BONE, BRASS, BRONZE, CORD, D, DARKHIDE, INK, IRON, LEATHER, LIGHT, OAK, RED, STAFFWOOD, STEEL, STONE, STRAP, TRIM } from './items_inks';
 import { layGun } from './heroes6/cannoneer';
 import { shieldOn, stuffsOfThings, sword as gladius } from './heroes6/gladiator';
@@ -32,22 +32,26 @@ export function wand(s: Smith, q: number): void {
   for (const g of [1, -1]) s.plate(f, q === 1 ? wood : trim, flip([[13, 1.6], [14, 5.6], [19, 8.2], [25.6, 6.4], [20.4, 5.8], [16.6, 3]], g), 0.9, 4.6, 1);
 }
 
-/** THE TOME, shut: a slab of red hide with iron corners, a horned iron face for its clasp. Not a page of it is seen. */
-export function tome(s: Smith, q: number): void {
-  const f = frame(-10), hide = s.mat([ramp7('#22081e', '#3c0e22', '#5e1626', '#86242a', '#b03a32', '#d86a4a', '#f8b08a'), ramp7('#0e1036', '#181c56', '#26307e', '#3a4aa6', '#5c70cc', '#94a8ec', '#d8e4fe'), ramp7('#100a1c', '#1c1228', '#2e1e36', '#463044', '#644856', '#8e6a70', '#c4a09c')][q]), iron = s.metal([IRON, STEEL, BRASS][q]), eye = s.told([RED, LIGHT, AMBER][q]), edge = s.mat(DARKHIDE);
-  // (its thickness, below and to the right)
+/** A shut book of hide: its boards, its back, iron on its corners. Not a page of it is seen. */
+export function boards(s: Smith, hideOf: Ramp7, ironOf: Ramp7): ReturnType<typeof frame> {
+  const f = frame(-10), hide = s.mat(hideOf, { lift: -0.12 }), iron = s.metal(ironOf), edge = s.mat(DARKHIDE);
   s.plate(f, edge, [[-11, 14.6], [14.6, 14.6], [14.6, -17], [-11, -17]], 1, 1.6, -3);
   s.plate(f, hide, [[-13, 17], [12, 17], [12, -14.6], [-13, -14.6]], 1.6, 5, 0.6);
   s.plate(f, hide, [[-14, 17.4], [-9, 17.4], [-9, -15], [-14, -15]], 1.6, 6.4, 1, 0.04);
   for (const [x, y, a, b] of [[12.6, 17.6, -1, -1], [12.6, -15.2, -1, 1]]) s.plate(f, iron, [[x, y], [x + 7 * a, y], [x, y + 7 * b]], 1, 6.6, 3);
-  // (the face: brow and horns in one piece, a long muzzle; two eyes under the brow)
+  return f;
+}
+/** THE TOME: a horned iron face for its clasp. */
+export function tome(s: Smith, q: number): void {
+  const metal = [IRON, STEEL, BRASS][q], f = boards(s, [ramp7('#22081e', '#3c0e22', '#5e1626', '#86242a', '#b03a32', '#d86a4a', '#f8b08a'), ramp7('#0e1036', '#181c56', '#26307e', '#3a4aa6', '#5c70cc', '#94a8ec', '#d8e4fe'), ramp7('#100a1c', '#1c1228', '#2e1e36', '#463044', '#644856', '#8e6a70', '#c4a09c')][q], metal), iron = s.metal(metal), eye = s.told([RED, LIGHT, AMBER][q]);
+  // (brow and horns in one piece, a long muzzle; two eyes under the brow)
   s.plate(f, iron, [[1.4, 6], [6.6, 8], [10.6, 13.6], [10.8, 5.6], [7.4, 1.6], [6, -5], [3.4, -10.4], [-0.6, -10.4], [-3.2, -5], [-4.6, 1.6], [-8, 5.6], [-7.8, 13.6], [-3.8, 8]], 1.8, 9.4, 5);
   for (const g of [1, -1]) s.tone(f, eye, [[1.4 + g * 1.4, 0], [1.4 + g * 5, 2.6], [1.4 + g * 4, -1.4]], 5, 9.8);
 }
 
 /** THE DEMON'S TALONS: a cuff, a plate over the back of a hand, four long hooked blades and the thumb's. */
-export function talons(s: Smith, q: number): void {
-  const f = frame(40, -7, -7), plate = s.metal([IRON, ramp7('#101440', '#1c2a68', '#2c469c', '#4870c8', '#7ca2ec', '#bcd6fc', '#f4faff'), BRASS][q]), claw = s.metal(q === 2 ? ramp7('#12091c', '#241430', '#3c2844', '#5c4860', '#8c7a90', '#c4b8c6', '#fff8fa') : STEEL), hide = s.mat(q === 2 ? RED : STRAP);
+export function talons(s: Smith, q: number, L: { plate?: Ramp7; claw?: Ramp7; hide?: Ramp7 } = {}): void {
+  const f = frame(40, -7, -7), plate = s.metal(L.plate ?? [IRON, ramp7('#101440', '#1c2a68', '#2c469c', '#4870c8', '#7ca2ec', '#bcd6fc', '#f4faff'), BRASS][q]), claw = s.metal(L.claw ?? (q === 2 ? ramp7('#12091c', '#241430', '#3c2844', '#5c4860', '#8c7a90', '#c4b8c6', '#fff8fa') : STEEL)), hide = s.mat(L.hide ?? (q === 2 ? RED : STRAP));
   s.stack(hide, (a, h, c) => f.P(h, a, c), [[-9, 5.4, 4.6], [-2, 6, 5]], 8, { turn: 0 });
   s.stack(plate, (a, h, c) => f.P(h, a, c), [[-11, 6.8, 5.4], [-7, 7, 5.6]], 8, { turn: 0 });
   // (each blade a crescent of two planes, fanned)
