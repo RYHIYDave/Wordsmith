@@ -201,22 +201,21 @@ export function gold(size: 0 | 1 | 2): Thing {
   return finish(b, w, h, ax, ay, undefined, 0.8);
 }
 // ---- the drop of life ----
-const LIFE = ramp7('#3a0a34', '#6e0e3a', '#a8163a', '#dc2c3a', '#f8544a', '#ff9468', '#fff0cc');
-/** THE DROP OF LIFE: a drop as it falls, its point up, standing a hand over the floor, cut in flat faces with the light of it inside; its glow lies on the
- * floor. `f` 0 to 3: it swells and shrinks as a heart does. */
+const LIFE = ramp7('#24041a', '#420820', '#680c26', '#90142c', '#b02032', '#ca343c', '#f4b4a4');
+/** THE DROP OF LIFE: a heavy drop of blood, deep red, its belly round, its tip short, one small light high on its left; it hangs over its own red shade and
+ * bobs slowly. `f` 0 to 3: low, rising, high, falling. */
 export function life(f: number): Thing {
-  const b = new Solid7(), k = [1.18, 1.3, 1.23, 1.15][f], up = [0, 0.6, 0.4, 0.1][f];
-  const m = b.stuff({ ramp: LIFE, gain: 1.5, lift: 0.1, gloss: 0.9, shine: 2, whole: 2, least: 1 });
-  const at = (z: number, r: number, x = 0): { p: V3; x: number; y: number } => ({ p: [x * k, 0, 4 + up + z * k], x: r * k, y: r * k });
-  b.loft('drop', m, along([at(0, 0.8), at(1.6, 5.2), at(5.6, 7.4), at(10, 6.4), at(14.5, 3.4, 0.4), at(19, 1.3, 1.2), at(22.5, 0.2, 2.6)], [1, 0.3, 0], 7, 12), { cap: [true, true], dk: (i, j) => (i === 2 && j === 4 ? 0.16 : 0) });
-  return finish(b, 36, 46, 16, 39, (o) => {
+  const b = new Solid7(), up = [0, 1.6, 3.2, 1.6][f], m = b.stuff({ ramp: LIFE, gain: 1.05, lift: 0.02, whole: 5, steps: [1, 1, 2, 3, 4, 5, 5] });
+  const at = (z: number, r: number, x = 0): { p: V3; x: number; y: number } => ({ p: [x, 0, 3 + up + z], x: r, y: r });
+  b.loft('drop', m, along([at(0, 1.4), at(1.4, 5.6), at(4.4, 8.6), at(8.6, 9.6), at(12.6, 8.4), at(16, 5.4, 0.2), at(18.6, 2.6, 0.7), at(21, 0.5, 1.5)], [1, 0.3, 0], 10, 12), { cap: [true, true] });
+  for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [-1, 1], [-1, 2]]) b.dot([-3.6, 6.4, 14 + up], m, 6, 'drop', dx, dy, 9);
+  return finish(b, 36, 46, 17, 38, (o) => {
     for (let y = 0; y < 46; y++) for (let x = 0; x < 36; x++) {
-      const e = Math.hypot((x + 0.5 - 16.5) / (10.5 * k), (y + 0.5 - 40) / (4.9 * k));
-      if (e < 0.55) mist(o, x, y, [255, 120, 80, 170]); else if (e < 1) mist(o, x, y, [214, 40, 58, 110]);
+      const e = Math.hypot((x + 0.5 - 17.5) / (12 - up * 0.7), (y + 0.5 - 39) / (5.4 - up * 0.3));
+      if (e < 0.6) mist(o, x, y, [120, 14, 36, 150]); else if (e < 1) mist(o, x, y, [96, 10, 36, 90]);
     }
   }, 0, false);
 }
-
 // ---- spikes out of the floor ----
 /** A SPIKE `k` of 7 steps up: forged iron, four-sided, broad at the foot, in the floor's own light (`own`: its paving's nine tones). */
 export function spike(k: number, own: readonly RGB[]): Thing {

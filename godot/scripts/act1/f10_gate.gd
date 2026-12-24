@@ -48,37 +48,40 @@ const IN_FROM_EDGE := 0.6
 const STONE_R := 0.42
 
 
-## (THE MIST PAINTED ANEW, things_anew.gd THINGS_ANEW: long flat slabs in three tones that slide past one another, their ends torn in steps; no haze)
+## (THE MIST PAINTED ANEW, things_anew.gd THINGS_ANEW: long flat banks that thin out to nothing at both ends, three tones close together, lying on the boards
+## and sliding slowly over one another)
 const Things := preload("res://scripts/things_anew.gd")
-const SLABS := [Color(0.27, 0.26, 0.39), Color(0.36, 0.37, 0.48), Color(0.47, 0.5, 0.57), Color(0.6, 0.65, 0.65)]
+const BANKS := [Color(0.4, 0.43, 0.5), Color(0.46, 0.5, 0.55), Color(0.53, 0.58, 0.6)]
 var _shapes: Array = []
 
 
 func _slabs() -> void:
 	if _shapes.is_empty():
-		for k in 20:
+		for k in 18:
 			var r := func(i: int) -> float: return fposmod(sin(k * 12.9898 + i * 78.233) * 43758.5453, 1.0)
-			var half: float = 58.0 + 92.0 * r.call(1)
-			var rows: int = 3 + int(2.0 * r.call(2))
-			var left := PackedVector2Array()
-			var right := PackedVector2Array()
-			# (row by row, each eight dots high and pulled in by its own step)
-			for j in rows:
-				var e: float = absf(j - (rows - 1) / 2.0) / rows
-				var a: float = snappedf(half * (1.0 - e * 0.9) - 40.0 * r.call(3 + j), 4.0)
-				var b: float = snappedf(half * (1.0 - e * 0.9) - 40.0 * r.call(13 + j), 4.0)
-				left.append_array([Vector2(-a, j * 8.0), Vector2(-a, j * 8.0 + 8.0)])
-				right.append_array([Vector2(b, j * 8.0), Vector2(b, j * 8.0 + 8.0)])
-			right.reverse()
-			_shapes.append([left + right, r.call(30), r.call(31)])
+			var half: float = 120.0 + 110.0 * r.call(1)
+			var high: float = 9.0 + 9.0 * r.call(2)
+			var belly: float = (r.call(3) - 0.5) * 0.7
+			var top := PackedVector2Array()
+			var foot := PackedVector2Array()
+			# (its back swells and sinks along it, its foot lies nearly flat; at each end both come together)
+			for j in 33:
+				var u := j / 16.0 - 1.0
+				var full: float = pow(maxf(0.0, 1.0 - absf(u - belly * (1.0 - u * u))), 1.35)
+				top.append(Vector2(u * half, -high * full * (1.0 + 0.32 * sin(u * 7.0 + k) + 0.16 * sin(u * 17.0 + k * 2.0))))
+				if j > 0 and j < 32:
+					foot.append(Vector2(u * half, 0.6 + high * 0.34 * full * (1.0 + 0.3 * sin(u * 9.0 + k * 3.0))))
+			foot.reverse()
+			_shapes.append([top + foot, r.call(30), r.call(31)])
 	for k in _shapes.size():
 		var u := float(k) / (_shapes.size() - 1)
-		var thick := clampf(u * 1.5, 0.0, 1.0)
-		# (from the last of the deck outward and up the screen, closer the further out)
-		var p := place.at(place.len - 3.6 + u * 6.4, (float(_shapes[k][1]) - 0.5) * place.half * 1.5)
-		var px := Vector2((p.x - p.y) * 32.0, (p.x + p.y) * 16.0) + Vector2(sin(_t * (0.16 + 0.1 * float(_shapes[k][2])) + k * 1.7) * 26.0, -8.0 - 14.0 * float(_shapes[k][2]))
-		draw_set_transform((px / 2.0).round() * 2.0, 0.0, Vector2.ONE)
-		draw_colored_polygon(_shapes[k][0], Color(SLABS[clampi(int(thick * 2.2 + float(_shapes[k][2]) * 1.6), 0, 3)], 0.5 if thick < 0.3 else 0.78 if thick < 0.65 else 0.94))
+		var one: float = _shapes[k][1]
+		var two: float = _shapes[k][2]
+		# (the furthest first, each nearer one over it; thicker the further out along the deck)
+		var p := place.at(place.len + 2.4 - u * 6.2, (one - 0.5) * place.half * 1.1)
+		var px := Vector2((p.x - p.y) * 32.0, (p.x + p.y) * 16.0) + Vector2(sin(_t * (0.1 + 0.07 * two) + k * 1.7) * 44.0, 0.0)
+		draw_set_transform(px, 0.0, Vector2(1.0, 1.9 - 1.1 * u))
+		draw_colored_polygon(_shapes[k][0], Color(BANKS[k % 3], 0.92 - 0.42 * u))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

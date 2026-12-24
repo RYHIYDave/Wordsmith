@@ -1,6 +1,6 @@
 ## THE LAST OLD THINGS PAINTED ANEW, in the hand of the floors they lie on: one switch, THINGS_ANEW (`--thingsanew=1`), off; every place painted anew
 ## (`--placesanew`) turns it on (prison_whole.gd turn_on; `--thingsanew=0` keeps it off). Off, nothing here is ever asked and the game is as it was.
-##   THE FALLEN WORDSMITH (loot.gd): two of him, floor by floor in turn, in the light of the spot he lies on. GOLD in three sizes; THE DROP OF LIFE, which beats.
+##   THE FALLEN WORDSMITH (loot.gd): two of him, floor by floor in turn, in the light of the spot he lies on. GOLD in three sizes; THE DROP OF LIFE, which bobs.
 ##   SPIKES of floors 2, 6, 10 and 19, their holes and the darts' plates (each floor's own `small_pics`).
 ##   THE CULT'S GATE, altar, braziers and banners at the edge of endless levels (act1/altar_rooms.gd), and their HALL (cult_hall.gd).
 ## The pictures: assets/things/, baked by tools/godot_last_things.ts (src/art/last_things.ts, cult_hold.ts).
@@ -79,10 +79,10 @@ static func small_pics(floor_n: int, T: Dictionary) -> Array:
 	return [_small, out]
 
 
-## THE DEAD IN IRONS and THE TURNKEY of floor 2's cell row (src/art/irons_anew.ts): their pictures in place of the old ones', list for list and picture for
+## THE DEAD IN IRONS of floor 2's cell row (src/art/irons_anew.ts): their pictures in place of the old ones', list for list and picture for
 ## picture; the figure keeps the old one's NAME, so that whatever asks for it by name has its answer. Null for any other, or with the switch off.
 static func figure(baked: Script, of: String, info: Dictionary):
-	if not THINGS_ANEW or not of in ["irons8", "turnkey8"]:
+	if not THINGS_ANEW or of != "irons8":
 		return null
 	var its := of.trim_suffix("8") + "_anew8"
 	var fig = baked.new(DIR.trim_suffix("/"), its, {its: info[of]})
@@ -135,17 +135,17 @@ static func gate_frames() -> Dictionary:
 	return _gate
 
 
-## THE DROP OF LIFE beats as a heart does: two quick swells, then still.
+## THE DROP OF LIFE bobs slowly over its own red shade.
 class _Beat extends Node:
 	const T := preload("res://scripts/things_anew.gd")
-	const STEPS := [1, 2, 0, 1, 2, 3, 0, 0, 0, 0]
+	const STEPS := [0, 1, 2, 2, 3, 0]
 	var of: Sprite2D
 	var _t := 0.0
 	var _k := 0
 
 	func _process(dt: float) -> void:
 		_t += dt
-		var k: int = STEPS[int(_t * 9.0) % STEPS.size()]
+		var k: int = STEPS[int(_t * 3.2) % STEPS.size()]
 		if k != _k and is_instance_valid(of):
 			_k = k
 			T.put(of, "orb:%d" % k)

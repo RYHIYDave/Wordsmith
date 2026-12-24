@@ -14,7 +14,7 @@ const { S } = A;
 export type Put = Parameters<typeof A.add>[0];
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 const ramp = (...c: string[]): RGB[] => c.map((s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) as RGB);
-export const STONE = 0, IRON = 1, WOOD = 2, CLOTH = 3, BONE = 4, ASH = 5, FIRE = 6, DARK = 7;
+export const STONE = 0, IRON = 1, WOOD = 2, CLOTH = 3, BONE = 4, ASH = 5, FIRE = 6, DARK = 7, PAVE = 8;
 const STUFFS: Stuff[] = [
   { tones: ramp('#0c0a20', '#15122f', '#211c42', '#302a56', '#433b6a', '#5a507e', '#756a92', '#9488a6', '#b8aabc'), warm: true },
   { tones: ramp('#08081a', '#0f1026', '#191b36', '#272a48', '#3a3e5c', '#525674', '#72768e', '#9a9cac', '#cfccd0'), warm: true },
@@ -24,10 +24,14 @@ const STUFFS: Stuff[] = [
   { tones: ramp('#120e26', '#201a36', '#302846', '#443a58', '#5c506a', '#786a7e', '#968894', '#b4a8ae', '#d6cccc'), warm: true },
   { tones: ramp('#2a0626', '#560a3c', '#8c1050', '#c41a62', '#ee3276', '#ff5c8c', '#ff92a4', '#ffc8c0', '#fff2e4') },
   { tones: ramp('#04030c', '#070514', '#0a081c', '#0e0b24', '#130f2c', '#181334', '#1e183c', '#251d44', '#2c234c') },
+  { tones: ramp('#0c0a20', '#15122f', '#211c42', '#302a56', '#433b6a', '#5a507e', '#756a92', '#9488a6', '#b8aabc'), warm: true },
 ];
 /** The pink fire on whatever it falls on. */
 const PINK = ramp('#1e0830', '#3a0c42', '#5e1252', '#8a1c60', '#b82c6c', '#e04a7c', '#f87a90', '#ffaea8', '#ffe2d0');
-export const colours = (): void => A.colours(STUFFS, PINK, (c) => c);
+/** WHAT THE FIRE DOES TO THE PAVING: violet, and dark. (A pink field on the ground means "get out" in this game: the fire is pink, the floor under it never.) */
+const DUSK = ramp('#12092a', '#1c0f3c', '#29154c', '#381c5c', '#4a266c', '#5e327c', '#76428c', '#92589c', '#b47cb0');
+const paved = (base: RGB[], w: number, i: number): RGB => { const t = mx(0, i - [0, 0.6, 1][w]), a = Math.floor(t), b = mn(8, a + 1), k = [0, 0.38, 0.66][w]; return [0, 1, 2].map((n) => Math.round((base[a][n] * (1 - t + a) + base[b][n] * (t - a)) * (1 - k) + DUSK[i][n] * k)) as RGB; };
+export const colours = (): void => { A.colours(STUFFS, PINK, (c) => c); for (const w of [0, 1, 2]) for (let i = 0; i < 9; i++) A.NIGHT[A.rowOf(PAVE, w) + i] = paved(STUFFS[PAVE].tones, w, i); };
 
 /** The cult's mark, a skull: below 0 inside, on a face (u across, z up, `s` half its height); its eyes and its mouth are out of it. */
 export function mark(u: number, z: number, s: number): number {
@@ -55,19 +59,24 @@ function channel(x: number, y: number): [number, number] {
   return [d, t];
 }
 const SKIN: Skin = {
-  water: DARK, mist: DARK, worked: [STONE, DARK], crisp: true, fineRim: true, fine: true, kerb: true, clean: true,
+  water: DARK, mist: DARK, worked: [STONE, DARK, PAVE], crisp: true, fineRim: true, fine: true, kerb: true, clean: true,
   floor: (x, y) => {
-    S.m = STONE;
+    S.m = PAVE;
     // (paving: rows half a tile deep, slabs a half, one and one and a half long; joints end in a T)
     const r = Math.floor(y * 2), fy = y * 2 - r;
     let u = x + h2(r, 1, 21) * 0.5, c = 0, w = 0.5;
     u = u + 4;
     for (;; c++) { w = [0.5, 1, 1, 1.5][Math.floor(h2(c, r, 22) * 4)]; if (u < w) break; u -= w; }
     const q = h2(c, r, 23), e = mn(u, w - u, fy / 2, (1 - fy) / 2);
-    S.v = 0.35 + (q < 0.1 ? -0.7 : q > 0.93 ? 0.5 : (q - 0.5) * 0.35);
+    S.v = 1.0 + (q < 0.1 ? -0.7 : q > 0.93 ? 0.5 : (q - 0.5) * 0.35);
     if (e < 0.018) S.v -= 1.0; else if (mn(u, fy / 2) < 0.045) S.v += 0.4;
+    // (the light goes stone by stone, and from stone to stone unevenly, so that its edge is torn; close under a bowl one in eight is really bright)
+    const cx = x - u + w / 2, cy = (r + 0.5) / 2, near = mn(...ARMS.map(([a, b]) => Math.hypot(cx - a, cy - b))), tear = 1 + 0.75 * (h2(c, r, 24) - 0.4);
+    S.cx = cx; S.cy = cy;
+    { let k = 0; for (const [a, b] of ARMS) if (Math.hypot(cx - a, cy - b) === near) k = b === undefined ? 0 : 1, (S.cx = a + (cx - a) * tear), (S.cy = b + (cy - b) * tear); void k; }
+    if (near < 1.5 && h2(c, r, 25) < 0.16) S.v += 1.7;
     const [d, t] = channel(x, y);
-    if (d < 0.055) { S.m = ASH; S.v = -2.1; if (t < 0.3 && noise(x * 7, y * 7, 3) > 0.42) { S.m = FIRE; S.glow = 1.6 + 1.6 * noise(x * 5, y * 5, 4); } }
+    if (d < 0.055) { S.m = ASH; S.v = -2.1; if (Math.hypot(x - SX, y - SY) < 0.8 && noise(x * 7, y * 7, 3) > 0.42) { S.m = FIRE; S.glow = 1.6 + 1.6 * noise(x * 5, y * 5, 4); } }
     else if (d < 0.085) S.v += 0.6;
     // (ash blown out round the slab and in the corners, thin tongues of it)
     const far = Math.hypot(x - SX, y - SY), n = noise(x * 2.1, y * 2.1, 8);
@@ -76,7 +85,7 @@ const SKIN: Skin = {
   stone: (_x, y, z, u, _nx, _ny, nz, what) => {
     S.m = STONE;
     if (what === 1 && z < -0.02) { S.v = -0.8; return; }
-    if (nz > 0.75) { S.v = what === 2 ? (z < 3 ? -1.3 : -2.4) : 0.2; return; }
+    if (nz > 0.75) { if (what === 2 && z < 1) S.m = PAVE; S.v = what === 2 ? (z < 1 ? -2.6 : z < 3 ? -1.3 : -2.4) : 0.2; return; }
     if (!Number.isNaN(u)) courses(u, z, what === 2 ? 1 : Math.floor(y));
     if (what === 2) S.v -= mx(0, z - 1.6) * 0.55; // (up into the dark)
   },
@@ -306,10 +315,11 @@ export function tonesOn(f: number, hall: boolean): RGB[] {
   STUFFS.forEach((s, m) => {
     if (m === FIRE || m === DARK) return;
     for (const w of [0, 1, 2]) {
-      const k = [0, 0.3, 0.76][w], stone = m === STONE || (m === ASH && hall), base = s.tones.map((c, i): RGB => {
+      const k = [0, 0.3, 0.76][w], stone = m === STONE || m === PAVE || (m === ASH && hall), base = s.tones.map((c, i): RGB => {
         const q = own[i], l = (hall ? lum(c) : (lum(c) + (stone ? 2 : 0) * lum(q)) / (stone ? 3 : 1)) / lum(q), share = stone ? (hall ? 0.62 : 1) : hall ? 0.12 : 0.24;
         return [0, 1, 2].map((n) => Math.min(255, c[n] * (1 - share) + q[n] * l * share)) as RGB;
       }), g = (base[4][0] + base[4][1] + base[4][2]) / 330;
+      if (m === PAVE) { base.forEach((_, i) => { out[A.rowOf(m, w) + i] = paved(base, w, i); }); continue; }
       base.forEach((c, i) => { out[A.rowOf(m, w) + i] = [0, 1, 2].map((n) => Math.round(Math.min(255, c[n] * (1 - k) + PINK[i][n] * (0.75 + 0.25 * g) * k))) as RGB; });
     }
   });

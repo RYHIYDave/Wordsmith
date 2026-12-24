@@ -161,7 +161,6 @@ func load_art() -> void:
 	# (painted anew, behind THINGS_ANEW: twice as fine, and so shown at their own size)
 	if Things.THINGS_ANEW:
 		irons_art = Things.figure(BakedFigure, "irons8", lists)
-		turnkey_art = Things.figure(BakedFigure, "turnkey8", lists)
 		fly_tex = _tex(Things.DIR + "irons_fly.png")
 		lie_tex = _tex(Things.DIR + "irons_lie.png")
 		ankle_tex = _tex(Things.DIR + "irons_ankles.png")

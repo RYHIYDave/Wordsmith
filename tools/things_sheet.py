@@ -9,7 +9,7 @@ F = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 2
 P = [('the fallen wordsmith (floor 19)', 'body_19', (560, 285), 3), ('his other body (floor 6)', 'body_06', (560, 285), 3), ('searched (floor 2)', 'searched_02', (560, 285), 3), ('gold in three sizes, the drop of life (floor 6)', 'body_06', (530, 345), 3),
      ("the strongholds' hall (floor 9)", 'hall_09', (650, 320), 1), ("the cult's gate at the map's edge (floor 3)", 't_floor3_gate1', (640, 235), 2), ('the same, floor 19', 't_floor19_gate0', (640, 235), 2), ('the same, floor 17', 't_floor17_gate0', (590, 235), 2),
      ('spikes, floor 2', 'spikes_02', (560, 270), 3), ('spikes, floor 6', 'spikes_06', (590, 270), 3), ('spikes, floor 10', 'spikes_10', (590, 270), 3), ('spikes, floor 19', 'spikes_19', (590, 270), 3),
-     ('the dead in irons, the turnkey (floor 2)', 'little_02', (690, 310), 3), ("the mist at floor 10's far gate", 'little_10', (633, 170), 2), ("the muffled bell's rings (floor 12)", 'little_12', (570, 240), 3), ("the songbird's pieces, their light (floor 19)", 'little_19', (640, 320), 3), ('pots, crates and chests (floor 7)', 'little_07', (440, 230), 3)]
+     ('the dead in irons (floor 2)', 'little_02', (650, 350), 3), ("the mist at floor 10's far gate", 'little_10', (633, 170), 2), ("the muffled bell's rings (floor 12)", 'little_12', (570, 240), 3), ("the songbird's pieces, their light (floor 19)", 'little_19', (640, 320), 3), ('pots, crates and chests (floor 7)', 'little_07', (440, 230), 3)]
 W, H = 620, 330
 def shot(d, name, tag):
     for n in ([f'{name}.png'] if name.startswith('t_') else [f'{name}_{tag}.png', f'{name}_{tag}_wave1.png']):
