@@ -133,8 +133,13 @@ static func short_now(boss) -> bool:
 	return not BOSS_INTROS_ON_RETRY and boss != null and again.has(str(boss.kind))
 
 
-## His own file; or the one it names to be played in its place (`instead`, a static function of his file: a path, "" for none). Null for a kind with none.
+## His own file; for one painted anew whose new entrance is on, boss_cines/<kind>_anew.gd (its `switch`); or the one it names to be played in its place (`instead`, a static function of his file: a path, "" for none). Null for a kind with none.
 static func file_of(kind: String):
+	var anew := "%s/%s_anew.gd" % [DIR, kind]
+	if ResourceLoader.exists(anew):
+		var na = load(anew)
+		if na != null and bool(na.get(str(na.get("ENTRANCE")["switch"]))):
+			return na
 	var path := "%s/%s.gd" % [DIR, kind]
 	if not ResourceLoader.exists(path):
 		return null
@@ -166,7 +171,7 @@ static func kinds() -> Array:
 	var out: Array = []
 	for f in DirAccess.get_files_at(DIR):
 		var n := f.trim_suffix(".remap")
-		if n.ends_with(".gd") and not out.has(n.trim_suffix(".gd")):
+		if n.ends_with(".gd") and not n.ends_with("_anew.gd") and not out.has(n.trim_suffix(".gd")):
 			out.append(n.trim_suffix(".gd"))
 	out.sort()
 	return out

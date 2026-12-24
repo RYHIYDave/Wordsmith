@@ -6,7 +6,7 @@
 ##                   gate, and the shadows of the points that hang over it grow and sharpen.
 ##   down    1.1 s   the wall of spikes comes down out of the dark: 30% of the hero's life, and half a second between the points; the Warden 12% of
 ##                   his and 2.5 s on his face; his dead under it are gone. It stands in the floor.
-##   rise    1.5 s   points and gate go up again on their chains. The holes stay.
+##   rise    1.5 s   points and gate go up again on their chains. The holes crumble shut one after another.
 ## And the picture drawn back from the moment it falls, so that the door, the red half and he are all in it.
 extends Node
 
@@ -31,7 +31,6 @@ static var _data := {}
 static var _tex: Texture2D = null
 
 const FightMix := preload("res://scripts/fight_mix.gd")
-var _cried := false
 var rules
 var boss
 var mgr
@@ -49,6 +48,8 @@ var zoom := 1.0
 var lean := Vector2.ZERO
 var _bars: Array = []
 var _points: Array = []
+## (how long it takes till the last of his spikes' holes is shut; the next gate is 27 s after the last strike)
+const CRUMBLE := 14.0
 var _holes := {1: [], -1: []}
 var _joints: MeshInstance2D
 var _mat: ShaderMaterial
@@ -376,7 +377,7 @@ func _land() -> void:
 	_door_flow = PackedInt32Array()
 	_hang(0.0)
 	h.kick(9.0)
-	mgr.sfx.play("warden_gate", 0.0)
+	mgr.sfx.play("warden_gate")
 	for x in range(int(room.position.x), int(room.end.x)):
 		dust(Vector2(x + 0.5, row + 0.5), 5, 0.8)
 	_points = []
@@ -404,11 +405,7 @@ func _strike() -> void:
 	times += 1
 	var h = mgr.hero
 	h.kick(12.0)
-	mgr.sfx.play("warden_spikes", 0.0)
-	# (he himself under it cries out, once in earnest; after that a grunt)
-	if boss != null and is_instance_valid(boss) and not boss.dead and red.has_point(boss.world):
-		mgr.sfx.play("warden_grunt" if _cried else "warden_pain", 0.0)
-		_cried = true
+	mgr.sfx.play("warden_spikes")
 	for p in _points:
 		if p["up"] != null:
 			p["up"].visible = false
@@ -421,8 +418,6 @@ func _strike() -> void:
 		hole.visible = false
 		mgr.main.look.flat_layer.add_child(hole)
 		_holes[side].append(hole)
-		# (one in three stays as it is; the others close to a scar as the wall goes up, so that the floor can still be read)
-		hole.set_meta("stays", _h(p["at"].x * 3.0, p["at"].y * 5.0) < 0.3)
 		# (none stands in whom it has struck: he lies between them)
 		if clear:
 			var s := _pic("in%d" % int(_h(p["at"].y, p["at"].x) * 2.99))
@@ -440,6 +435,8 @@ func _strike() -> void:
 			m._take(m.max_life * 10.0, "phys", false, false, [], false, false)
 	if is_instance_valid(boss) and not boss.dead and is_red(boss.world):
 		rules.struck_down(boss)
+		if not boss.dead:
+			rules.later(self, 0.1, mgr.sfx, "warden_pain" if times % 2 == 1 else "warden_grunt")
 	else:
 		rules._tell("he is out of it")
 	rules.due = rules.clock + rules.EVERY
@@ -454,9 +451,10 @@ func _process(dt: float) -> void:
 		"falls":
 			if _snd == 0:
 				_snd = 1
-				mgr.sfx.play("warden_chains", 0.0)
+				mgr.sfx.play("warden_chains")
+				# (his one cry of the fight, over the first of them)
 				if times == 0:
-					mgr.sfx.play("warden_roar", 0.0)
+					mgr.sfx.play("warden_roar")
 			var k := clampf((t - (FALLS - DROP)) / DROP, 0.0, 1.0)
 			_hang(maxf(1.0, HIGH * (1.0 - k * k)))
 			_lamp.k = k
@@ -479,13 +477,19 @@ func _process(dt: float) -> void:
 			if t >= DOWN:
 				phase = "rise"
 				t = 0.0
-				FightMix.often(self, mgr.sfx, "warden_haul", [[0.0, 0.0], [1.35, -4.4]])
-				for h in _holes[side]:
+				mgr.sfx.play("warden_haul")
+				rules.later(self, 1.35, mgr.sfx, "warden_haul", -4.4)
+				# (THEY CRUMBLE SHUT, one after another, from the gate outward: the last long before the next gate)
+				var hs: Array = _holes[side].duplicate()
+				hs.sort_custom(func(a, b): return absf(Iso.to_world(a.position).y - row) + 3.0 * _h(a.position.x, 1.0) < absf(Iso.to_world(b.position).y - row) + 3.0 * _h(b.position.x, 1.0))
+				for i in hs.size():
+					var h: Node2D = hs[i]
 					h.visible = true
-					if not h.get_meta("stays"):
-						var tw: Tween = h.create_tween()
-						tw.tween_interval(3.0)
-						tw.tween_property(h, "modulate:a", 0.0, 1.5)
+					var tw: Tween = h.create_tween()
+					tw.tween_interval(1.2 + CRUMBLE * i / maxf(1.0, hs.size() - 1))
+					tw.tween_callback(func() -> void: dust(Iso.to_world(h.position), 2, 0.45))
+					tw.tween_property(h, "scale", Vector2(0.72, 0.5), 0.2)
+					tw.parallel().tween_property(h, "modulate:a", 0.0, 0.32)
 				_open()
 		"rise":
 			# (hauled up link by link, slow and then quicker)

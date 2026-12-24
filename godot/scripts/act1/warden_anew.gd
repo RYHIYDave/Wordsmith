@@ -50,6 +50,27 @@ const EVERY := 27.0
 const LOSES := 0.12
 const LIES_FOR := 2.5
 
+## HOW HIS FIGHT SOUNDS (docs/audit/2026-12-24/sounds/warden/HOW.md: the owner's yes of 23 Dec to that track): his own pieces carry their level and are
+## played at 0; what of the game's own is heard in his hall is a little lower, his prisoners and his cells without their bright ends. From his scene
+## or his first step till his key has turned, or he is gone (fight_mix.gd MIX, his line; sfx.gd `mix`).
+
+
+static func dress_sounds(m, on: bool) -> void:
+	if m != null and is_instance_valid(m) and m.mgr != null and m.mgr.sfx != null:
+		var his: Dictionary = preload("res://scripts/fight_mix.gd").MIX["warden"]
+		if on:
+			m.mgr.sfx.mix = his
+		elif is_same(m.mgr.sfx.mix, his):
+			m.mgr.sfx.mix = {}
+
+
+## One of his sounds, `secs` from now.
+static func later(on: Node, secs: float, sfx, name: String, db := 0.0) -> void:
+	var tw := on.create_tween()
+	tw.tween_interval(secs)
+	tw.tween_callback(func() -> void: sfx.play(name, db))
+
+
 static var _lists = null
 static var _shader: Shader = null
 ## (for the checks and the film: what he did and when: [seconds, what])
@@ -133,6 +154,7 @@ func begun(m) -> void:
 	m.life = roundf(m.life * LIFE)
 	look = m.face
 	m.art.keep_ms = KEEP_MS
+	m.tree_exiting.connect(func() -> void: dress_sounds(m, false))
 
 
 func _tell(what: String) -> void:
@@ -158,6 +180,8 @@ func _bound() -> bool:
 
 
 func step(m, dt: float, hero) -> void:
+	if clock == 0.0:
+		dress_sounds(m, true)
 	clock += dt
 	var g = _gate(m)
 	wait = maxf(0.0, wait - dt)
@@ -314,7 +338,8 @@ func _acting(m, dt: float, hero, g) -> void:
 				_turn(m, _whom(m, hero) - m.world, dt * TURN_UP)
 			if t0 < SIDE["from"] and t >= SIDE["from"]:
 				last_blow = clock
-				m.mgr.sfx.play("warden_sweep", 0.0)
+			if t0 < SIDE["from"] - 0.1 and t >= SIDE["from"] - 0.1:
+				m.mgr.sfx.play("warden_sweep")
 			if t >= SIDE["from"] and t0 < SIDE["to"]:
 				_sweep(m, hero, t0, t)
 			if t >= SIDE["n"] / FPS:
@@ -322,7 +347,7 @@ func _acting(m, dt: float, hero, g) -> void:
 				wait = SIDE["after"]
 		"gate":
 			if t0 < GATE["hit"] and t >= GATE["hit"]:
-				m.mgr.sfx.play("warden_stoneB", 0.0)
+				m.mgr.sfx.play("warden_stoneB")
 				hero.kick(4.0)
 				var foot: Vector2 = m.world + seen() * 1.33 + Vector2(-seen().y, seen().x) * 0.5
 				g.dent(foot)
@@ -333,6 +358,8 @@ func _acting(m, dt: float, hero, g) -> void:
 		"beats":
 			if t < 0.3:
 				_turn(m, hero.world - m.world, dt * TURN_UP)
+			if t0 < BEATS["hit"] - 1.0 and t >= BEATS["hit"] - 1.0:
+				m.mgr.sfx.play("warden_key")
 			if t0 < BEATS["hit"] and t >= BEATS["hit"]:
 				_let_out(m, hero, g)
 			if t >= BEATS["n"] / FPS:
@@ -342,6 +369,8 @@ func _acting(m, dt: float, hero, g) -> void:
 			var F: Dictionary = FLING if act["id"] == "fling" else IRONS
 			if t < F["aims"]:
 				_turn(m, _ahead(m, hero, Chain.SPEED if act["id"] == "fling" else IRONS["speed"]) - m.world, dt * TURN)
+			if t0 < F["hit"] - 0.05 and t >= F["hit"] - 0.05:
+				m.mgr.sfx.play("warden_sweep", -4.4)
 			if t0 < F["hit"] and t >= F["hit"]:
 				if act["id"] == "fling":
 					_fling(m, hero, g)
@@ -408,7 +437,7 @@ func _slam(m, hero, g) -> void:
 	last_blow = clock
 	var way := seen()
 	var at: Vector2 = m.world + way * 3.2
-	m.mgr.sfx.play("warden_stoneA" if slams % 2 == 1 else "warden_stoneB", 0.0)
+	m.mgr.sfx.play("warden_stoneB" if slams % 2 == 0 else "warden_stoneA")
 	g.dent(at)
 	g.dust(at, 12, 1.25)
 	hero.kick(5.0)
@@ -453,9 +482,7 @@ func _sweep(m, hero, t0: float, t: float) -> void:
 
 ## THE CELLS SPRING OPEN: four of those that are really there, the nearest.
 func _let_out(m, hero, g) -> void:
-	# (his great key goes round, and the cells spring open)
-	m.mgr.sfx.play("warden_key", 0.0)
-	m.mgr.sfx.play("portcullis", -5.0)
+	m.mgr.sfx.play("warden_cells", -1.0)
 	hero.kick(3.0)
 	var laid: Dictionary = Hall.lay(m.mgr)
 	var doors: Array = laid.get("doors", []).duplicate()
@@ -532,7 +559,6 @@ func _fling(m, hero, g) -> void:
 	c.way = look.rotated(clampf(look.angle_to(to), -0.3, 0.3))
 	chain = c
 	m.mgr.stands.add_child(c)
-	m.mgr.sfx.play("warden_sweep", -4.4)
 
 
 func caught(_c) -> void:
@@ -548,7 +574,6 @@ func caught(_c) -> void:
 func _irons(m, hero) -> void:
 	var to: Vector2 = _ahead(m, hero, IRONS["speed"]) - m.world
 	var way := look.rotated(clampf(look.angle_to(to), -0.3, 0.3))
-	m.mgr.sfx.play("warden_sweep", -4.4)
 	m.fear_move = "bolts"
 	for i in int(IRONS["count"]):
 		m.mgr.shoot(m, way.rotated((i - (IRONS["count"] - 1) / 2.0) * IRONS["apart"]), IRONS["speed"], IRONS["far"], m._roll() * IRONS["dmg"], "iron", 0.28)
@@ -594,6 +619,11 @@ func hurt_voice(_m, _dmg: float, _crit: bool) -> void:
 ## (what he leaves is held back till the key has turned: monster.gd _die)
 func death_secs() -> float:
 	return 6.5 if end == null or not is_instance_valid(end) or end.phase != "lies" else 6.5 + maxf(0.0, Gate.DOWN - gate.t if gate.phase == "down" else 0.0) + (Gate.RISE - gate.t if gate.phase == "rise" else Gate.RISE)
+
+
+## (the stairs down: act1's stairs.gd asks. Not before he is hauled off, his door has shut, the key has turned, and it has been quiet a moment)
+func stairs_may() -> bool:
+	return end == null or not is_instance_valid(end) or end.phase == "still" and end.t > 2.5
 
 
 func died(m) -> void:

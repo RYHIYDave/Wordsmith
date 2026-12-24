@@ -1658,6 +1658,9 @@ func _ready() -> void:
 	# (THE WARDEN WEARS THE PRISON, his new body and his new fight, off: `--wardenanew=1`: act1/warden_anew.gd)
 	if _arg("wardenanew") != "":
 		preload("res://scripts/act1/warden_anew.gd").WARDEN_ANEW = _arg("wardenanew") == "1"
+	# (and his new entrance, off: `--wardenanewintro=1`: boss_cines/warden_anew.gd)
+	if _arg("wardenanewintro") != "":
+		load("res://scripts/boss_cines/warden_anew.gd").WARDEN_ANEW_INTRO = _arg("wardenanewintro") == "1"
 	# (his entrance, off, and only with him drawn anew: `--wardenintro=1`: boss_cines/warden.gd)
 	if _arg("wardenintro") != "":
 		load("res://scripts/boss_cines/warden.gd").WARDEN_INTRO = _arg("wardenintro") == "1"
@@ -7149,6 +7152,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE WARDEN PAINTED ANEW, his stills: check_warden_anew.gd)
 	if _arg("only") == "wardenscenes":
 		await load("res://scripts/check_warden_scenes.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WARDEN COMES IN, his entrance: check_warden_comes.gd)
+	if _arg("only") == "wardencomes":
+		await load("res://scripts/check_warden_comes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE WARDEN'S GATE, checked in every laying and played: check_warden_gate.gd)
