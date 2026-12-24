@@ -22,6 +22,7 @@ const ROWS := {
 	"princess": {"arg": "princessanew", "of": "princess_anew", "on": "PRINCESS_ANEW", "scene": "princess", "intro": ["PRINCESS_INTRO", "princessintro"], "names": ["princess_anew", "princess_fight"], "quiet": 3.0},
 	"prince": {"arg": "princeanew", "of": "prince_anew", "on": "PRINCE_ANEW", "scene": "prince", "intro": ["PRINCE_INTRO", "princeintro"], "names": ["prince_anew", "prince_fight"], "quiet": 3.7},
 	"gqueen": {"arg": "gqueenanew", "of": "gqueen_anew", "on": "GQUEEN_ANEW", "scene": "gqueen", "intro": ["GQUEEN_INTRO", "gqueenintro"], "names": ["gqueen_anew", "gqueen_anew_entrance", "gqueen_fight"], "quiet": 3.5},
+	"warchief": {"arg": "chiefanew", "of": "chief_anew", "on": "CHIEF_ANEW", "scene": "warchief", "intro": ["CHIEF_ARRIVES", "chiefarrives"], "names": ["chief_anew"], "quiet": 3.0},
 	"gking": {"arg": "gkinganew", "of": "gking_anew", "on": "GKING_ANEW", "scene": "gking", "intro": ["GKING_INTRO", "gkingintro"], "names": ["gking_anew", "gking_anew_1", "gking_anew_2"], "quiet": 3.6},
 	"moth": {"arg": "mothanew", "of": "act3/moth_anew", "on": "MOTH_ANEW", "scene": "moth", "intro": ["MOTH_INTRO", "mothintro"], "names": ["moth_anew"], "quiet": 0.0, "alone": true},
 	## (floor 13's pair, two of one switch. `apart`: not turned on by BOSSES_ANEW, till they too have the owner's yes)
@@ -32,10 +33,10 @@ const ROWS := {
 }
 ## The old figures drawn anew, and whose they are.
 const OLD := {"stoker": "stoker", "stag": "stag", "cantor": "cantor", "queen": "queen", "crier": "crier", "physician": "physician", "censor": "censor", "princess": "princess", "prince": "prince", "gqueen": "gqueen",
-	"gking": "gking", "gking_1": "gking", "gking_2": "gking", "moth": "moth", "scraper": "scraper", "quill": "quill", "wsboss": "wsboss", "mistwolf": "mistwolf"}
+	"gking": "gking", "gking_1": "gking", "gking_2": "gking", "moth": "moth", "scraper": "scraper", "quill": "quill", "wsboss": "wsboss", "mistwolf": "mistwolf", "warchief": "warchief", "warchief8": "warchief"}
 ## What else BOSSES_ANEW turns on: [its flag, its script, its switch].
 const WITH := [["keysarrive", "boss_cines/keyblade", "KEYS_ARRIVE"],
-	["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"], ["citysmall", "city_small", "CITY_SMALL_ANEW"],
+	["citysmall", "city_small", "CITY_SMALL_ANEW"],
 	["palacesmall", "palace_small", "PALACE_SMALL_ANEW"], ["mountainsmall", "act1/small_anew", "MOUNTAIN_SMALL_ANEW"],
 	["turnkeyanew", "turnkey_anew", "TURNKEY_ANEW"]]
 
@@ -92,6 +93,7 @@ const FIGHTS := {
 	"pair": {"on": [["pairanew", "pair_anew", "PAIR_ANEW"], ["pairintro", "boss_cines/scraper", "PAIR_INTRO"]]},
 	"cantor": {"on": [["cantoranew", "act1/cantor_anew", "CANTOR_ANEW"], ["cantorfight", "act1/cantor_anew", "CANTOR_FIGHT"], ["cantorintro", "boss_cines/cantor", "CANTOR_INTRO"]]},
 	## (his entrance, eyeintro, belongs to his old fight and is not begun in this one)
+	"chieftain": {"on": [["chiefanew", "chief_anew", "CHIEF_ANEW"], ["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"]], "hall": 9},
 	"eye": {"on": [["eyefight", "act1/eye_feast", "EYE_FIGHT"]], "hall": 10},
 	"crier": {"on": [["crieranew", "crier_anew", "CRIER_ANEW"], ["crierfight", "act2/crier_fight", "CRIER_FIGHT"], ["crierintro", "boss_cines/crier", "CRIER_INTRO"]]},
 	"physician": {"on": [["physiciananew", "physician_anew", "PHYSICIAN_ANEW"], ["physicianfight", "physician_fight", "PHYSICIAN_FIGHT"], ["physicianintro", "boss_cines/physician", "PHYSICIAN_INTRO"]], "hall": 14},
@@ -108,7 +110,7 @@ const FIGHTS := {
 
 ## Whether `m` is the boss of one of the new fights, its switch on.
 static func fight_name(m, turnkey := false) -> String:
-	return "turnkey" if turnkey else str({"gking": "king", "scraper": "pair", "quill": "pair", "wsboss": "wordsmith", "mistwolf": "wolf"}.get(m.kind, m.kind))
+	return "turnkey" if turnkey else str({"gking": "king", "scraper": "pair", "quill": "pair", "wsboss": "wordsmith", "mistwolf": "wolf", "warchief": "chieftain"}.get(m.kind, m.kind))
 
 
 static func new_fight(m, turnkey := false) -> bool:
@@ -219,6 +221,9 @@ static func quiet(m) -> float:
 	# (the Mist Wolf's fight thought anew: its end is longer, and looked at: act1/wolf_looks.gd Ending)
 	if m.kind == "mistwolf" and m.h2 != null and m.h2.has_method("fog_at"):
 		return 7.0
+	# (the Troll Chieftain's end is longer: act1/chief_anew_end.gd)
+	if m.kind == "warchief" and on(m.kind):
+		return script_of(m.kind).END_QUIET
 	return float(ROWS[m.kind].get("quiet", 0.0)) if on(m.kind) else 0.0
 
 

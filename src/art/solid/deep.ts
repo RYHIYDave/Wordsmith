@@ -11,8 +11,10 @@ export type DeepShape = (x: number, y: number, z: number, far: boolean) => numbe
 export type Deep = {
   /** A deep with a light of its own: its dots (0 nothing, else 1 + its tone), in place of all below. */
   dot?: (sx: number, sy: number, far: boolean) => number;
-  /** How high and how long the blocks are that its sides are jointed in; 0.7 by 1.7 if not told. */
-  course?: [number, number];
+  /** How high and how long the blocks are that its sides are jointed in; 0.7 by 1.7 if not told; the third: how broad the joints (0.05). */
+  course?: [number, number, number?];
+  /** A light of its own that lies in the near one's water: how many tones brighter, 0 none (then the far one is seen through it). */
+  pool?: (x: number, y: number) => number;
   own?: (x: number, y: number, z: number, nx: number, ny: number, nz: number, v: number, far: boolean) => number | null; near: DeepShape; shafts: number[][]; moon: [number, number, number] | null; top: number };
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 export const wrap = (v: number, n = P): number => v - Math.floor(v / n) * n;
@@ -43,7 +45,8 @@ export function deepDot(sx: number, sy: number): number {
   if (t < 0) return far ? put(1) : 0;
   const px = x + dx * t, py = y + dy * t, pz = D.top + dz * t;
   if (D.near(wrap(px), wrap(py), pz, far) > pz && pz < 0.05) {
-    if (!far) return 0;
+    // (the near one's water lets the far one through, but where a light of its own lies in it)
+    if (!far) { const w = D.pool ? D.pool(wrap(px), wrap(py)) : 0; return w > 0 ? put(1.15 + w) : 0; }
     const rip = Math.sin(Y * 0.75 + noise(X * 0.02, Y * 0.1, 2) * 9);
     if (D.moon) {
       const [mx0, my0, r] = D.moon, u = sx - mx0 + (rip > 0.5 ? 7 : 0) + noise(3, sy * 0.35, 4) * 12 - 6, v = sy - my0, q0 = Math.hypot(u, v);
@@ -58,8 +61,8 @@ export function deepDot(sx: number, sy: number): number {
   const lit = face > 0.03 && shaft(px, py, pz) && march(px + (nx / nl) * 0.06, py + (ny / nl) * 0.06, pz + (nz / nl) * 0.06, LX, LY, LZ, 9) < 0;
   // (three flat tones: its top, the side toward the light, the side away from it; paler step by step toward the water)
   let v = up ? 3.3 : ny > nx ? 2.6 : 1.2;
-  const [ch, cl] = D.course ?? [0.7, 1.7], c = Math.floor(pz / ch);
-  if (!far && !up && (wrap(pz, ch) < 0.05 || wrap((ab(ny) > ab(nx) ? px : py) + h2(c, 3) * 2, cl) < 0.05)) v -= 0.6;
+  const [ch, cl, cj = 0.05] = D.course ?? [0.7, 1.7], c = Math.floor(pz / ch);
+  if (!far && !up && (wrap(pz, ch) < cj || wrap((ab(ny) > ab(nx) ? px : py) + h2(c, 3) * 2, cl) < cj)) v -= 0.6;
   const k = Math.round(mn(1, mx(0, 1 - pz / 4)) * 3) / 3;
   v = v * (1 - k * 0.5) + 1.7 * k * 0.5 + (lit ? 3.2 - k : 0);
   const o = D.own?.(wrap(px), wrap(py), pz, nx / nl, ny / nl, nz / nl, v, far);

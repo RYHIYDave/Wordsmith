@@ -725,6 +725,10 @@ func step(dt: float, hero) -> void:
 		if _said_t > 0.0 or _bar_drawn:
 			_said_t = maxf(0.0, _said_t - dt)
 			queue_redraw()
+		# (one whose end is a scene of its own, and who stays where he lies: the Troll Chieftain, act1/chief_anew_end.gd)
+		if h2 != null and h2.has_method("lying") and h2.lying(self, dt):
+			_show()
+			return
 		if _dead_for > BODY_LIES - BODY_FADES:
 			modulate.a = clampf((BODY_LIES - _dead_for) / BODY_FADES, 0.0, 1.0)
 		if _dead_for >= BODY_LIES:
@@ -1794,6 +1798,11 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	# (one whose own rules weigh each blow by where it lands: the Crier's great bell, act2/crier_fight.gd)
 	if h2 != null and h2.has_method("weighs"):
 		dmg = h2.weighs(self, dmg, skill, dot or poison)
+	# (one whose hide takes some of it: the Troll Chieftain's mantle of turf, CHIEF_ANEW, act1/chief_anew_fight.gd TURF)
+	if h2 != null and h2.has_method("turf"):
+		var through: float = h2.turf(self, dot or poison)
+		if through < 1.0:
+			dmg = maxf(1.0, roundf(dmg * through))
 	# (WORDMELDING, SUNDER: stunned since a Sunder hit, it takes more from everything while the stun lasts; a blow on it while its
 	# crack shows is its look's "hit", not what burns or poisons it: melds.gd)
 	# (SUNDER_STAGGER, words.gd: “Sunder should work on staggered enemies too”: held still, stunned or staggered)
@@ -1883,6 +1892,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	var told := {"t": "hit", "x": world.x, "y": world.y, "amount": dmg, "crit": crit, "el": Words.look_el(el), "onHero": false, "heavy": heavy}
 	if not front.is_empty():
 		told["words"] = front
+	# (the Troll Chieftain's turf, CHIEF_ANEW: lost in it, or on his bare hide: fx.gd _hit)
+	if h2 != null and h2.has_method("turf_took"):
+		told["took"] = h2.turf_took()
 	if poison:
 		told["poison"] = true
 	# (THE DAMAGE WORDS REWORKED, words.gd POISON_KIND: a hit of poison is told so, for its own look: fx.gd _hit, fx_shock.gd)
@@ -1936,6 +1948,8 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		# (THE STOKER's own voice, made and never heard till the new sound batch: sfx.gd NEW_SOUNDS; as a roaring boss's)
 		if crit or dmg >= max_life * 0.04:
 			mgr.voice("stoker_hurt", 2.5, -1.0)
+	elif h2 != null and h2.has_method("hurt_own") and h2.hurt_own(self, dmg, crit):
+		pass
 	elif h2 != null and h2.has_method("own_voice"):
 		# (the Turnkey of the great key: three cries and no more, turnkey_key.gd)
 		h2.own_voice(self, "hurt")
@@ -2979,7 +2993,9 @@ func _die() -> void:
 		var drops0: int = mgr.loot._drops.size()
 		mgr.loot.on_kill(self)
 		# (BOSS_DEATHS: what a boss drops held back till his death has played, or laid clear of his body)
-		if h2 != null and h2.has_method("holds_loot"):
+		if h2 != null and h2.has_method("leaves_behind") and h2.leaves_behind(self, drops0):
+			pass
+		elif h2 != null and h2.has_method("holds_loot"):
 			h2.holds_loot(self, drops0)
 		elif boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
 			# (floor 13's pair painted anew: all of it, its gold too, waits until the body has fallen: 1. `death_secs`: whose end is longer than his fall)
@@ -2992,6 +3008,9 @@ func _die() -> void:
 		mgr.loot.kill_fly = false
 	if boss and Voices.on(self):
 		# (his own voice, at the moment his end has it: boss_voices.gd)
+		pass
+	elif h2 != null and h2.has_method("own_end") and h2.own_end():
+		# (his end has sounds of its own: act1/chief_anew_end.gd)
 		pass
 	elif boss and h2 != null and (h2.has_method("hurt_voice") or (kind == "cantor" and h2.has_method("own") and h2.own("end"))):
 		# (a boss whose death is his fight's own sound, begun as he is killed: the Swamp Colossus's, colossus.gd died)

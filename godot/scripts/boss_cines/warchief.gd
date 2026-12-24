@@ -6,7 +6,10 @@ extends RefCounted
 
 static var CHIEF_ARRIVES := false
 
+const Anew := preload("res://scripts/chief_anew.gd")
 const Arrival := preload("res://scripts/arrival.gd")
+const Fight := preload("res://scripts/act1/chief_anew_fight.gd")
+const Marks := preload("res://scripts/act1/chief_anew_marks.gd")
 const ENTRANCE := {
 	"switch": "CHIEF_ARRIVES", "near": 6.0,
 	"walk": {"to": "mark", "until": 2.25}, "cam": "cam", "long": 3.7, "breath": 0.9, "ease": 7.0,
@@ -41,6 +44,8 @@ class Scene:
 	## [picture, where from his seat, how far before it is sorted, how big, how high it jumps, when it goes]; those before him small and low
 	const SLABS := [[0, Vector2(-92, -34), 0.0, 0.85, 54.0, 0.0], [1, Vector2(118, -22), 0.0, 0.95, 60.0, 0.03], [3, Vector2(62, 34), 10.0, 0.7, 20.0, 0.05],
 		[4, Vector2(48, -84), 0.0, 0.8, 90.0, 0.02], [5, Vector2(-34, 40), 10.0, 0.6, 16.0, 0.06], [3, Vector2(150, -96), 0.0, 0.7, 110.0, 0.05], [5, Vector2(-130, -92), 0.0, 0.65, 100.0, 0.04]]
+	## (painted anew: his ground by his own painter, src/art/chief_anew_ground.ts)
+	const P_ANEW := {0: "turf0", 1: "turf1", 3: "turf2", 4: "turf3", 5: "turf4"}
 	const P := {0: "turf_0", 1: "turf_1", 3: "turf_3", 4: "turf_4", 5: "turf_5"}
 	var him: Sprite2D
 	var meat: Sprite2D
@@ -93,13 +98,37 @@ class Scene:
 		mark = marks[s]
 		return s
 
+	## A piece of the ground: painted anew, his own; else as before.
+	func _piece(on: Node, name: String, where: Vector2, before := 0.0, big := 1.0) -> Sprite2D:
+		if not Anew.CHIEF_ANEW:
+			return Pics.put(on, name, where, before, big)
+		var n := Fight.thing(name)
+		var q: Rect2 = n.region_rect
+		var pic := AtlasTexture.new()
+		pic.atlas = n.texture
+		pic.region = q
+		n.texture = pic
+		n.region_enabled = false
+		n.scale = Vector2.ONE * big
+		n.position = where + Vector2(0, before)
+		n.offset -= Vector2(0, before / big)
+		on.add_child(n)
+		return n
+
 	func files() -> Array:
-		return ["chief_sits_act", "chief_" + side]
+		return [_sits(), _act()]
+
+	## (painted anew, `--chiefanew=1`: his own pictures, the same clips at the same moments)
+	func _sits() -> String:
+		return "chief_anew_sits" if Anew.CHIEF_ANEW else "chief_sits_act"
+
+	func _act() -> String:
+		return ("chief_anew_" if Anew.CHIEF_ANEW else "chief_") + side
 
 	func _sit(dt: float) -> void:
 		chew = fposmod(chew + dt / 1.1, 1.0)
-		var F: Array = acts["chief_sits_act"]["clips"]["sits"]
-		frame(him, "chief_sits_act", F[int(chew * F.size()) % F.size()], at)
+		var F: Array = acts[_sits()]["clips"]["sits"]
+		frame(him, _sits(), F[int(chew * F.size()) % F.size()], at)
 
 	func waiting(dt: float) -> void:
 		var was := chew
@@ -120,23 +149,24 @@ class Scene:
 			if sz.x < 130.0 and sz.y < 130.0 and _glows.any(func(g): return g[0].position.distance_to(foot) < 70.0):
 				_front.erase(q)
 				fires.append([n, n.modulate])
-		pit = Pics.put(look.flat_layer, "chief_pit", at + Vector2(8, 2))
+		pit = _piece(look.flat_layer, "pit" if Anew.CHIEF_ANEW else "chief_pit", at + Vector2(8, 2))
 		pit.visible = false
 		_nodes.append(pit)
 		for q in SLABS:
 			var f := -1.0 if side == "b" else 1.0
 			var p: Vector2 = at + Vector2(q[1].x * f, q[1].y)
-			var s := Pics.put(look.stands, P[q[0]], p, q[2], q[3])
+			var s := _piece(look.stands, (P_ANEW if Anew.CHIEF_ANEW else P)[q[0]], p, q[2], q[3])
 			s.region_enabled = true
 			s.visible = false
 			_nodes.append(s)
-			slabs.append([s, q, s.position.y, s.texture.get_size()])
+			slabs.append([s, q, s.position.y, s.texture.get_size(), -s.offset.y - float(q[2]) / float(q[3])])
 		meat = sprite(look.stands)
 		meat.visible = false
 
+
 	func play(dt: float) -> void:
 		var f := -1.0 if side == "b" else 1.0
-		var act := "chief_" + side
+		var act := _act()
 		var given: float = e(3.0, 3.65, t)
 		var orange := Color.WHITE.lerp(Color(1.0, 1.22, 0.3), e(0.0, 0.35, t) * (1.0 - given))
 		dim(1.0, orange)
@@ -149,49 +179,63 @@ class Scene:
 		else:
 			show(him, act, "him", t, at)
 		if due("stops", ACT):
-			sound("troll_hurt", -7.0, 0.7)
+			if not Anew.CHIEF_ANEW:
+				sound("troll_hurt", -7.0, 0.7)
 		if due("lays", 1.0):
-			sound("step_earth", 4.0, 0.6)
+			if Anew.CHIEF_ANEW:
+				sound("chief_curls", -0.9, 1.0)
+			else:
+				sound("step_earth", 4.0, 0.6)
 		if t >= 1.02:
 			# (the haunch: where he laid it, thrown with the rest, down again behind)
 			var a := t - HEAVE
 			var q := Vector2(-96 * f, -18) if a < 0.0 else Vector2(-96 * f - 60 * f * minf(a, 0.94), -18 - 84 * minf(a, 0.94))
 			var up := 0.0 if a < 0.0 else maxf(0.0, 330.0 * a - 350.0 * a * a)
-			var F: Array = acts["chief_sits_act"]["clips"]["haunch"]
-			frame(meat, "chief_sits_act", F[int(maxf(0.0, minf(a, 0.85)) * 15.0) % F.size()], at + q)
+			var F: Array = acts[_sits()]["clips"]["haunch"]
+			frame(meat, _sits(), F[int(maxf(0.0, minf(a, 0.85)) * 15.0) % F.size()], at + q)
 			meat.offset.y -= up
 			meat.modulate.a = 1.0 - e(3.2, 3.65, t)
 		if due("gather", 1.12):
-			sound("troll_aggro", -5.0, 0.65)
+			if not Anew.CHIEF_ANEW:
+				sound("troll_aggro", -5.0, 0.65)
 		if due("heave", HEAVE + 0.04):
-			sound("ledge_crumble", 3.0, 0.75)
-			sound("shock_ground", 2.0, 0.8)
+			if not Anew.CHIEF_ANEW:
+				sound("ledge_crumble", 3.0, 0.75)
+				sound("shock_ground", 2.0, 0.8)
 			hero.kick(6.0)
+			Marks.of_place(look.get("anew") != null and look.anew.has_method("camp_pieces"))
+			var ground: Array = [Marks.SOIL[1], Marks.SOIL[2], Marks.SOIL[0], Marks.TURF[1]] if Anew.CHIEF_ANEW else [Color("#4e3827"), Color("#6e5139"), Color("#33241a"), Color("#586838")]
 			for i in 60:
 				var g := randf() * TAU
 				var r := randf_range(20, 90)
 				var p := at + Vector2(cos(g) * r, sin(g) * r * 0.5)
 				# (up and out; nothing high before him)
 				var high := randf_range(60, 330) if sin(g) < 0.2 else randf_range(20, 110)
-				bits().throw(p, 2.0, Vector2(cos(g) * randf_range(20, 190), sin(g) * randf_range(10, 80)), high, [Color("#4e3827"), Color("#6e5139"), Color("#33241a"), Color("#586838")][i % 4], [2.0, 4.0, 3.0][i % 3])
+				bits().throw(p, 2.0, Vector2(cos(g) * randf_range(20, 190), sin(g) * randf_range(10, 80)), high, ground[i % 4], [2.0, 4.0, 3.0][i % 3])
 			for i in 11:
 				var g := TAU * i / 11.0 + 0.3
-				var s := Pics.put(look.stands, "clod_%d" % (i % 8), at)
+				var s := _piece(look.stands, ("clod%d" if Anew.CHIEF_ANEW else "clod_%d") % (i % 8), at)
 				_nodes.append(s)
 				clods.append([s, at + Vector2(cos(g) * 50, sin(g) * 25), Vector2(cos(g) * randf_range(70, 190), sin(g) * randf_range(40, 80)), randf_range(150, 330) if sin(g) < 0.2 else randf_range(60, 120), s.offset])
 		if due("up", UP):
-			sound("troll_aggro", 5.0, 0.62)
-			sound("boss_roar", 0.0, 0.8)
+			sound("troll_aggro", 4.0 if Anew.CHIEF_ANEW else 5.0, 0.62)
+			# (painted anew he wakes with one growl and no roar: his voice is rare, and his war cry is kept for the fight)
+			if not Anew.CHIEF_ANEW:
+				sound("boss_roar", 0.0, 0.8)
 			m.mgr.fx.hold_for(0.05)
 		if due("stamp", 1.62):
-			sound("slam", 3.0, 0.8)
+			if Anew.CHIEF_ANEW:
+				sound("chief_slam", -0.4, 1.0)
+			else:
+				sound("slam", 3.0, 0.8)
 			hero.kick(9.0)
 			hero.kick_down = true
 		if due("club", 2.74):
-			sound("slab_quake", 0.0, 0.9)
+			if not Anew.CHIEF_ANEW:
+				sound("slab_quake", 0.0, 0.9)
 			hero.kick(4.5)
 			for i in 16:
-				bits().throw(at + Vector2(-108 * f, 20), 2.0, Vector2(randf_range(-110, 110), randf_range(-40, 40)), randf_range(30, 150), Color("#6e5139"), 3.0)
+				bits().throw(at + Vector2(-108 * f, 20), 2.0, Vector2(randf_range(-110, 110), randf_range(-40, 40)), randf_range(30, 150), Marks.SOIL[2] if Anew.CHIEF_ANEW else Color("#6e5139"), 3.0)
 		# THE GROUND: each slab up out of it, tipped as it is torn, over, and down into it again
 		var a := t - HEAVE - 0.04
 		pit.visible = a > 0.04
@@ -212,7 +256,7 @@ class Scene:
 			n.region_rect = Rect2(0, 0, sz.x, maxf(1.0, shown))
 			n.visible = shown > 2.0
 			n.position.y = float(s[2])
-			n.offset.y = -shown + (sz.y - float(Pics._at[P[q[0]]][1])) * float(out) - (up + float(q[2])) / float(q[3])
+			n.offset.y = -shown + (sz.y - float(s[4])) * float(out) - (up + float(q[2])) / float(q[3])
 		for k in clods:
 			k[1] += k[2] * dt
 			k[3] -= 620.0 * dt

@@ -15,6 +15,9 @@ import { MIST as CHAPEL_MIST, chandelierShade, chandelierThings, layChapel, layF
 import { CHAPEL_DEEP } from '../src/art/bone_chapel_deep';
 import * as LAIR from '../src/art/lair_mine';
 import type { Mover as LairMover } from '../src/art/lair_mine';
+import * as FN from '../src/art/fen_anew';
+import * as FD from '../src/art/fen_deep';
+import { rowOf } from '../src/art/solid/world';
 import { layPinewood } from '../src/art/pinewood_things';
 import { CH as PCH, CW as PCW, coins } from '../src/art/pinewood_anew';
 import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
@@ -26,7 +29,9 @@ import { FAR as GARDEN_MIST } from '../src/art/garden_anew';
 import { layGarden } from '../src/art/garden_things';
 import { CITY_DEEP } from '../src/art/garden_deep';
 
-export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
+/** Water one sees into (world.ts Skin.sea): the pictures Godot paints it with, and the rows of colours it chooses from (the dusk, the light far off, nearer, near). */
+export type Sea = { pictures: Sky['pictures']; rows: () => RGB[][]; more: () => Record<string, unknown> };
+export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number; sea?: Sea;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
   deep2?: Deep; mist2?: number;
   /** The widest the sheet of what stands may be (4096 if not told). */

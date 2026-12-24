@@ -302,6 +302,9 @@ func start_act(m, A: Array, i: int, hero) -> void:
 	# (one with a voice of its own for each moment of its moves: mistwolf.gd HEARD, painted anew)
 	elif has_method("struck_voice") and call("own_voice", m):
 		pass
+	elif has_method("hushed") and call("hushed", m):
+		# (one with sounds of his own: act1/chief_anew_fight.gd)
+		pass
 	elif ATK.has(m.kind) and not (m.kind == "stag" and Stags0.STAG_ANEW) and not (m.kind == "moth" and preload("res://scripts/anew.gd").on("moth")):
 		# (the Moth anew is silent but for her wings: the wind of each blow is its own sound, act3/moth.gd)
 		m.mgr.voice(ATK[m.kind], 0.25, linear_to_db(0.9 if m.boss else 0.6))
