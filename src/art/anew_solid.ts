@@ -88,6 +88,8 @@ export class Solid7 {
   readonly tris: Tri[] = [];
   readonly stuffs: Stuff[] = [];
   readonly glows: Glow[] = [];
+  /** THE FLESHMANCER ADDED: the glow is fire, not the friend's cyan: these seven tones by a plane's own, and it lights a plane two tones up near, one further off. */
+  fire: readonly RGB[] | null = null;
   readonly skins: SkinDot[] = [];
   /** Solids only the light sees. */
   readonly ghosts: (readonly [V3, V3, V3])[] = [];
@@ -454,9 +456,10 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   for (let k = 0; k < N; k++) {
     if (stuff[k] < 0) continue;
     if (stuff[k] >= 1000) { colour[k] = other[k]; continue; }
-    const c = b.stuffs[who[k]].ramp[tone[k]];
-    const f = step[k] === 2 ? 0.78 : step[k] === 1 ? 0.5 : 0;
-    const e = GLOW[Math.min(5, tone[k])];
+    const up = b.fire ? Math.min(6, tone[k] + step[k]) : tone[k];
+    const c = b.stuffs[who[k]].ramp[up];
+    const f = b.fire ? (step[k] === 2 ? 0.62 : step[k] === 1 ? 0.36 : 0) : step[k] === 2 ? 0.78 : step[k] === 1 ? 0.5 : 0;
+    const e = b.fire ? b.fire[up] : GLOW[Math.min(5, tone[k])];
     colour[k] = ((Math.round(c[0] + (e[0] - c[0]) * f) << 16) | (Math.round(c[1] + (e[1] - c[1]) * f) << 8) | Math.round(c[2] + (e[2] - c[2]) * f)) >>> 0;
   }
   // ---- the picture: him, a dark line outside him where he ends, then the friend's edge ----
