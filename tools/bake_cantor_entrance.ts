@@ -70,12 +70,12 @@ const last = (side: WuSide, deg: number): number[] => {
   });
 };
 const lists: [string, number, number[]][] = [
-  ['idle', 10, run(Math.round(CS.idle * 10), (i) => him('idle', i / 10))],
+  FIGHT.on ? ['idle', 6, run(Math.round(CS.idle * 6), (i) => him('idle', i / 6))] : ['idle', 10, run(Math.round(CS.idle * 10), (i) => him('idle', i / 10))],
   ['walk', 30, run(Math.round(CS.round * 30), (i) => him('march', i / 30))],
   ['stop', 30, run(Math.round(CS.stop * 30) + 1, (i) => him('stop', i / 30))],
   ['strike', 30, run(Math.round(CS.strike * 30) + 1, (i) => him('strike', i / 30))],
   ['lift', 30, run(Math.round(CS.lift * 30) + 1, (i) => him('lift', i / 30))],
-  ['hold', 15, run(Math.round(CS.hold * 15), (i) => him('hold', i / 15))],
+  FIGHT.on ? ['hold', 10, run(Math.round(CS.hold * 10), (i) => him('hold', i / 10))] : ['hold', 15, run(Math.round(CS.hold * 15), (i) => him('hold', i / 15))],
   ['last_front', 30, last('front', 0)], ['last_toward', 30, last('toward', -45)], ['last_frontL', 30, last('frontL', -90)],
 ];
 // --- the echoes: at fifteen a second, as his fight's copies are ---

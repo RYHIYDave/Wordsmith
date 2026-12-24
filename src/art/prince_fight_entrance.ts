@@ -4,7 +4,7 @@
 // shadow is wide as a skirt for a moment, and then she stands there in it. Baked by tools/prince_fight_entrance_bake.ts; boss_cines/prince.gd while PRINCE_FIGHT is on.
 import type { Px } from '../engine/px';
 import { Solid7, paint7 } from './anew_solid';
-import { edge } from './kit';
+import { edge, hash } from './kit';
 import { ENEMY_RIM } from './mkit';
 import type { MobCanvas } from './new_mobs3';
 import { build } from './prince_anew';
@@ -31,13 +31,16 @@ export const cloakOffer = (s: number): Cloak => {
   };
 };
 /** How hot it burns, 0 to 1. */
-const hotWaltz = (t: number): number => 0.62 + 0.3 * (0.5 + 0.5 * Math.cos((t / S.ROUND) * TAU * 4 - 0.9)), hotOffer = (s: number): number => mix(hotWaltz(0), 0.08, smooth(0.1, 1.0, s)) + 0.35 * smooth(S.LETGO - 0.15, S.LETGO, s) * (1 - smooth(S.LETGO + 0.2, S.LONG, s));
+const hotWaltz = (t: number): number => 0.16 + 0.26 * (0.5 + 0.5 * Math.cos((t / S.ROUND) * TAU * 4 - 0.9)), hotOffer = (s: number): number => mix(hotWaltz(0), -0.1, smooth(0.1, 1.0, s)) + 0.35 * smooth(S.LETGO - 0.15, S.LETGO, s) * (1 - smooth(S.LETGO + 0.2, S.LONG, s));
 const EM = new Map(EMBER7.map((c, i) => [(c[0] << 16) | (c[1] << 8) | c[2], i]));
-function heated(px: Px, h: number): void {
-  for (let i = 0; i < px.d.length; i += 4) {
-    const t = px.d[i + 3] ? EM.get((px.d[i] << 16) | (px.d[i + 1] << 8) | px.d[i + 2]) : undefined;
+/** THE BURNING CLOAK as his fight has it (godot/scripts/prince_fight_show.gd): from his shoulders outward, black at them, white gold at its hem, by how hot it is. */
+const EMBER = [[11, 5, 15], [30, 7, 24], [66, 10, 32], [118, 15, 32], [172, 26, 30], [216, 50, 30], [244, 92, 38], [255, 143, 56], [255, 194, 102], [255, 227, 163], [255, 247, 219]];
+function heated(px: Px, heat: number, yoke: readonly [number, number], k = 1): void {
+  for (let y = 0; y < px.h; y++) for (let x = 0; x < px.w; x++) {
+    const i = (y * px.w + x) * 4, t = px.d[i + 3] ? EM.get((px.d[i] << 16) | (px.d[i + 1] << 8) | px.d[i + 2]) : undefined;
     if (t === undefined) continue;
-    const c = EMBER7[Math.round(t * (0.42 + 0.58 * h))];
+    const far = Math.max(0, Math.min(1.15, (Math.hypot(x - yoke[0], (y - yoke[1]) * 1.06) / k - 14) / 84 + 0.1 * (hash(Math.floor(x / (8 * k)), Math.floor(y / (6 * k)), 5) - 0.5)));
+    const c = EMBER[Math.max(0, Math.min(10, Math.floor(-1.2 + 8.2 * far + (t - 3) * 0.85 + (heat - 0.3) * 2.6 + 0.5)))];
     px.d[i] = c[0]; px.d[i + 1] = c[1]; px.d[i + 2] = c[2];
   }
 }
@@ -53,8 +56,8 @@ function solid(f: PaFrame, told: Parameters<typeof build>[1], c: Cloak, k: numbe
   return b;
 }
 function pic(m: PaMove, i: number, say: Parameters<typeof tellOf>[0], c: Cloak, h: number): { px: Px; ax: number; ay: number } {
-  const px = paint7(solid(frameOf(m, i), tellOf(say), c, PF_K), stage(VIEW, CAN.ax, CAN.ay, CAN), [], CAN.w, CAN.h, null).px;
-  heated(px, h);
+  const f = frameOf(m, i), st = stage(VIEW, CAN.ax, CAN.ay, CAN), px = paint7(solid(f, tellOf(say), c, PF_K), st, [], CAN.w, CAN.h, null).px;
+  heated(px, h, st.at(mul(f.s.neck, PF_K)) as unknown as [number, number]);
   edge(px, ENEMY_RIM);
   return { px, ax: CAN.ax, ay: CAN.ay };
 }
@@ -72,8 +75,8 @@ export function greatFight(pose: Partial<Bones>, k: number, can: MobCanvas, deg:
   cloak(b, f.s, { open: 0.3, lag: 0, wind: [-30, 3 * Math.sin(t * 5), 0], wide: 82, long: 94, aside: 0.4, lie: 0 }, 'sideL');
   for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => mul(p, k));
   b.glows.length = 0;
-  const px = paint7(b, stage(`turn${deg}` as PaintView, can.ax, can.ay, can), [], can.w, can.h, null).px;
-  heated(px, 0.55);
+  const st = stage(`turn${deg}` as PaintView, can.ax, can.ay, can), px = paint7(b, st, [], can.w, can.h, null).px;
+  heated(px, 0.45, st.at(mul(f.s.neck, k)) as unknown as [number, number], k / PF_K);
   edge(px, ENEMY_RIM);
   return px;
 }

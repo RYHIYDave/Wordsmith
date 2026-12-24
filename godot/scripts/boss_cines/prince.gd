@@ -240,7 +240,7 @@ class Scene extends Node:
 		var t: float = c.t
 		if PrinceAnew.PRINCE_ANEW:
 			# (his line clear of his hands: he is broader)
-			m.say_beside = 22.0
+			m.say_beside = 44.0 if PrinceAnew.PRINCE_FIGHT else 22.0
 		if c.waiting or t < 0.0:
 			_waltz(c)
 			_read_ahead()

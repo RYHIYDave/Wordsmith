@@ -182,7 +182,7 @@ static func place_at(m) -> Dictionary:
 		b.art = BakedFigure.new(DIR, dead_figure(), theirs["info"])
 		data["dead"] = theirs["dead"]
 		data["blades"] = theirs["blades"]
-		if Dead2.DEAD_ANEW:
+		if Dead2.DEAD_ANEW or fights():
 			for n in theirs["looks"]:
 				b.bones.append(Dead2.figure(m.mgr, BakedFigure, "skeleton", int(n)))
 	if b.bones.is_empty():
@@ -212,7 +212,9 @@ static func cam(c, _V: Vector2) -> Dictionary:
 	var x := (minf(-190.0, h.x - 30.0) + maxf(48.0, h.x + 32.0)) / 2.0
 	# (painted anew he stands higher, the fire on his staff higher still: the picture let up a little)
 	if fights():
-		return {"at": home + Vector2(x + 8.0, lerpf(-60.0, -62.0, k)), "zoom": lerpf(2.45, 1.8, k)}
+		# (let out as the great arm tears up and wide: all of it in the picture)
+		var w: float = c._ease(clampf((c.t - T.GRIP + 0.1) / 0.3, 0.0, 1.0)) * (1.0 - c._ease(clampf((c.t - T.QUIET) / 0.6, 0.0, 1.0)))
+		return {"at": home + Vector2(x + 8.0, lerpf(-60.0, -62.0, k) - 22.0 * w), "zoom": lerpf(2.45, 1.8, k) - 0.3 * w}
 	if Anew.FLESH_ANEW:
 		return {"at": home + Vector2(x, lerpf(-47.0, -50.0, k)), "zoom": lerpf(3.0, 2.0, k)}
 	return {"at": home + Vector2(x, lerpf(-34.0, -44.0, k)), "zoom": lerpf(3.0, 2.0, k)}

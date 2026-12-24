@@ -33,7 +33,7 @@ export function decodePng(buf: Buffer): { w: number; h: number; rgba: Uint8Array
   const rgba = new Uint8Array(w * h * 4);
   for (let i = 0; i < w * h; i++) {
     for (let j = 0; j < 3; j++) rgba[i * 4 + j] = pal ? pal[d[i] * 3 + j] : d[i * n + j];
-    rgba[i * 4 + 3] = 255;
+    rgba[i * 4 + 3] = n === 4 ? d[i * 4 + 3] : pal && clear && d[i] < clear.length ? clear[d[i]] : 255;
   }
   return { w, h, rgba };
 }
