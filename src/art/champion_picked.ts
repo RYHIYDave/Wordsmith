@@ -1,0 +1,459 @@
+// THE SKELETON CHAMPION AS HE PICKED HIM, PAINTED PROPERLY (docs/audit/2026-12-24/briefs/monsters-as-picked.md, number 1).
+// His own idea, October: “The skeleton champion, who let’s say has an old rusty helmet and a two handed sword”; “A head taller”; “Proud and heavy”;
+// “To his knees on his sword” (docs/mockups/pack_leaders). NOTHING IS DESIGNED HERE: body, poses and pieces are October's (new_mobs3.ts CHAMPION, whose
+// skeleton this dresses, moment by moment); what is new is the hand: picked_solid.ts.
+//   HELM: an old great helm, straight-sided, flat on top, riveted of plates, one slit with two pink sparks in it, breathing holes on the right cheek.
+//   CREST and CAPE: one torn wine red cloth. SHOULDERS: two rusted caps of two lames each. All the rest of him is BARE BONE.
+import { CHAMPION, momentOf } from './new_mobs3';
+import type { Moment } from './new_mobs3';
+import { RAMPS, SIDES } from './dead_solid';
+import type { Picture } from './dead_solid';
+import { Figure, add, clamp, cross, dot, hash, len, lerp3, mul, noise, norm, paintPicked, plus, step, sub } from './picked_solid';
+import type { Look, Touch, V3 } from './picked_solid';
+
+const TAU = Math.PI * 2, D = Math.PI / 180;
+const K = 1.18 * 1.05, B = CHAMPION.build;
+type F3 = readonly [V3, V3, V3];
+
+// --- WHAT HE IS MADE OF: seven tones each, the dark first. The darks are the prison's and the yard's own (yard_anew.ts: stone, iron, cloth, bone). ---
+export const enum P { Bone, Iron, Rust, Wine, Cord, Steel, Void, Pink, Air }
+const rgb = (s: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) as [number, number, number];
+const ramp = (...s: string[]): [number, number, number][] => s.map(rgb);
+export const PICKED_RAMPS = [
+  /* bone  */ ramp('#2a1e4c', '#4a3a6a', '#75628a', '#a894a2', '#d6c4ae', '#f2e5c4', '#fffbea'),
+  /* iron  */ ramp('#16143a', '#262654', '#3a3c70', '#53588c', '#7178a6', '#9ba6c4', '#dfe8ee'),
+  /* rust  */ ramp('#241232', '#40203e', '#643246', '#8c4a48', '#b26a4c', '#d49460', '#f2c890'),
+  /* wine  */ ramp('#220a28', '#3a1034', '#58183f', '#7c264e', '#a03a5e', '#c25a70', '#e68c90'),
+  /* cord  */ ramp('#160f2a', '#281a3a', '#40294a', '#5e3e54', '#80585c', '#a67c6a', '#d2ae8c'),
+  /* steel */ ramp('#1a1a40', '#30325e', '#4a5080', '#6c76a0', '#98a4c2', '#c8d4e2', '#fbfdf8'),
+  /* void  */ ramp('#0e0a22', '#0e0a22', '#120d2a', '#171132', '#1c1539', '#211a40', '#261e47'),
+  /* pink  */ ramp('#7a1058', '#c0206a', '#ff4f8a', '#ff4f8a', '#ff86aa', '#ffc4d2', '#fff4ea'),
+  /* air   */ ramp('#3a3560', '#565078', '#787090', '#9c92a6', '#c2b6ba', '#e2d8cc', '#fff8ea'),
+];
+/** The seam: October's own deep indigo. */
+export const SEAM = rgb('#130f30');
+const FIRST = 2 + RAMPS.length * 7 + 2;
+/** What is added to the dead's one list of colours (dead_solid.ts PALETTE): the seam, the edge of light as strong as the rulebook has it, then these stuffs. */
+export const PICKED_COLOURS = [[...SEAM, 255], [255, 79, 138, 110], ...PICKED_RAMPS.flatMap((r) => r.map((c) => [...c, 255]))] as [number, number, number, number][];
+export const CHAMPION_LOOK: Look = {
+  stuffs: [
+    /* bone  */ { base: 0.35, gain: 0.66 },
+    /* iron  */ { base: 0.27, gain: 0.46, shine: 0.14, edge: 0.13 },
+    /* rust  */ { base: 0.24, gain: 0.5 },
+    /* wine  */ { base: 0.28, gain: 0.55 },
+    /* cord  */ { base: 0.25, gain: 0.55 },
+    /* steel */ { base: 0.24, gain: 0.44, shine: 0.34, edge: 0.14 },
+    /* void  */ { base: 0.05, gain: 0.1 },
+    /* pink  */ { base: 0.5, gain: 0 },
+    /* air   */ { base: 0.5, gain: 0 },
+  ],
+  ink: FIRST - 2, rim: FIRST - 1, voids: [P.Void],
+  index: (m, t) => FIRST + m * 7 + t,
+};
+
+// --- THE PARTS -------------------------------------------------------------------------------------------------------------------------------
+const RIBS: readonly (readonly [down: number, half: number, deep: number, gap: number, slope: number])[] = [[1.7, 3.9, 2.8, 0.3, 1.0], [4.0, 4.8, 3.2, 0.34, 1.3], [6.3, 5.1, 3.4, 0.42, 1.5], [8.6, 4.9, 3.3, 0.6, 1.6], [10.8, 4.3, 3.0, 0.9, 1.5]];
+/** Old bone: a stain here and there, a crack that follows it, its ends worn bright. */
+const boned = (seed: number, long: number, crack = 0.5) => (u: number, v: number): Touch | null => {
+  const worn = Math.min(u, long - u) < 1.6 ? 0.07 : 0;
+  if (Math.abs(u - long * crack - (v - 0.5) * 3) < 0.42 && hash(seed) > 0.3 && v > 0.2 && v < 0.75) return { dk: -0.3 };
+  return { dk: worn + (noise(u * 0.5 + seed, v * 4, 3) > 0.7 ? -0.12 : 0) };
+};
+
+/** A long bone: a head at each end, thinnest a little past its middle. */
+function longBone(o: Figure, s: number, a: V3, b: V3, r: number, ka = 1.5, kb = 1.5): void {
+  const at = (k: number): V3 => lerp3(a, b, k);
+  o.tube(s, [a, at(0.1), at(0.22), at(0.55), at(0.8), at(0.92), b], [r * ka, r * ka * 0.94, r * 1.05, r * 0.86, r * 1.02, r * kb * 0.95, r * kb]);
+}
+
+function leg(o: Figure, hip: V3, knee: V3, ankle: V3, heel: V3, toe: V3, side: number): void {
+  const n = side > 0 ? 'legL' : 'legR', out = norm(cross(sub(toe, heel), [0, 0, 1])), fwd = norm(sub(toe, heel));
+  o.part = n;
+  const th = o.piece(P.Bone, n, { paint: boned(side + 3, len(sub(knee, hip)), 0.6) });
+  longBone(o, th, hip, knee, 0.88 * K, 1.35, 1.45);
+  // the knee: its cap before it
+  const cap = o.piece(P.Bone, `${n}k`, { dk: 0.05 });
+  o.lump(cap, add(knee, mul(fwd, 0.75)), [fwd, out, [0, 0, 1]], [1.1, 1.4, 1.5]);
+  // the shin: the great bone, and the thin one behind it on the outside
+  o.part = side > 0 ? 'shinL' : 'shinR';
+  const sh = o.piece(P.Bone, n, { paint: boned(side + 7, len(sub(ankle, knee)), 0.4) });
+  longBone(o, sh, add(knee, [0, 0, -1.2]), ankle, 0.8 * K, 1.35, 1.2);
+  const fib = o.piece(P.Bone, n, { dk: -0.1, bold: 1.2 });
+  const off = add(mul(out, side * -0.2), mul(fwd, -1.35));
+  o.tube(fib, [add(add(knee, off), [0, 0, -2]), add(lerp3(knee, ankle, 0.5), mul(off, 1.1)), add(ankle, mul(off, 0.6))], [0.65, 0.45, 0.65]);
+  // the foot: heel, arch, four toes with a joint each
+  o.part = side > 0 ? 'footL' : 'footR';
+  const f = o.piece(P.Bone, `${o.part}`, {});
+  o.tube(f, [add(heel, [0, 0, 1.0]), add(ankle, [0, 0, -0.6]), add(lerp3(heel, toe, 0.62), [0, 0, 1.45])], [1.15, 1.3, 1.05]);
+  for (let i = 0; i < 4; i++) {
+    const w = (i - 1.5) * 1.0, t = o.piece(P.Bone, o.part, { dk: i % 2 ? -0.32 : 0.02 });
+    const a = add(add(lerp3(heel, toe, 0.6), mul(out, w * 0.75)), [0, 0, 1.25]), b = add(add(toe, mul(out, w * 1.25)), add(mul(fwd, -0.3 - Math.abs(i - 1) * 0.5), [0, 0, 0.62]));
+    o.tube(t, [a, add(lerp3(a, b, 0.55), [0, 0, 0.35]), b], [0.72, 0.7, 0.6]);
+  }
+}
+
+function trunk(o: Figure, m: Moment, eye: V3): void {
+  const { s } = m, [cf, cl, cu] = s.chest, C = s.chest as F3, H = s.hips as F3, [hf, hl, hu] = H;
+  // --- the hips: two wings of bone, the rump between them, the ring below with its two holes ---
+  o.part = 'pelvis';
+  for (const y of [1, -1]) {
+    const wing = o.piece(P.Bone, 'pelvis', { paint: (u, v) => (v > 0.45 ? { dk: 0.12 } : null) });
+    const F: F3 = [norm(add(mul(hf, 0.8), mul(hl, y * 0.55))), norm(add(mul(hl, y * 0.75), mul(hf, -0.5))), norm(add(hu, mul(hl, y * 0.35)))];
+    o.lump(wing, plus(s.pelvis, H, 0.4, y * 3.1, 2.0), F, [1.15, 2.7, 2.9]);
+    const ring = o.piece(P.Bone, 'pelvisr', { dk: -0.03 });
+    o.tube(ring, [plus(s.pelvis, H, 0.9, y * 3.9, 0.7), plus(s.pelvis, H, 2.6, y * 2.4, -0.2), plus(s.pelvis, H, 3.1, y * 0.4, -0.7)], [1.05, 0.8, 0.95]);
+    const seat = o.piece(P.Bone, 'pelvisr', { dk: -0.1 });
+    o.tube(seat, [plus(s.pelvis, H, 0.6, y * 3.6, 0.3), plus(s.pelvis, H, 0.7, y * 2.5, -2.0), plus(s.pelvis, H, 2.7, y * 0.6, -1.4)], [0.9, 0.85, 0.7]);
+  }
+  const rump = o.piece(P.Bone, 'pelvis', { paint: (u, v) => (Math.abs(((v * 4 + 8) % 1) - 0.5) < 0.16 ? { dk: -0.22 } : null) });
+  o.lump(rump, plus(s.pelvis, H, -1.5, 0, 1.4), H, [1.5, 2.4, 2.9]);
+  // --- the backbone: each joint a drum with its spur behind ---
+  o.part = 'cage';
+  const low = plus(s.pelvis, H, -0.4, 0, 3.2), top = plus(s.neck, C, -1.6, 0, -0.6);
+  const curve = (k: number): V3 => add(add(mul(low, (1 - k) ** 2), mul(plus(s.ribs, C, -1.9, 0, 0), 2 * k * (1 - k))), mul(top, k * k));
+  for (let i = 0; i < 10; i++) {
+    const k = (i + 0.5) / 10, c = curve(k), t = norm(sub(curve(k + 0.05), curve(k - 0.05))), f = norm(sub(cf, mul(t, dot(cf, t))));
+    const v = o.piece(P.Bone, 'spine', { dk: (i % 2 ? -0.05 : 0.02) - (i > 2 && dot(cf, eye) > 0 ? 0.3 : 0) });
+    o.tube(v, [add(c, mul(t, -0.6)), c, add(c, mul(t, 0.6))], [1.5, 1.15, 1.5]);
+    const p = o.piece(P.Bone, 'spines', { dk: 0.06 });
+    o.tube(p, [add(c, mul(f, -1.0)), add(add(c, mul(f, -2.3)), mul(t, -0.7))], [0.75, 0.55]);
+  }
+  // --- the ribs: out of the backbone, round and down to the breastbone; bone behind and at the sides, grey gristle before ---
+  RIBS.forEach(([down, W, Dp, gap, slope], i) => {
+    const c = plus(s.neck, C, Dp * 0.55 * K, 0, -down * K);
+    for (const y of [1, -1]) {
+      const pts: V3[] = [], r: number[] = [], far: number[] = [], n = 14;
+      for (let k = 0; k <= n; k++) {
+        const th = gap + ((Math.PI - gap) * k) / n, e = 1 - k / n;
+        pts.push(plus(c, C, Dp * K * Math.cos(th), y * W * K * 1.02 * Math.sin(th), -slope * K * (1 + Math.cos(th)) * 0.5 + (e > 0.8 && i < 4 ? (e - 0.8) * 3.2 : 0)));
+        far.push(dot(add(mul(cf, Math.cos(th)), mul(cl, y * Math.sin(th))), eye) < -0.12 ? 1 : 0);
+        r.push(0.8 - 0.2 * Math.abs(k / n - 0.5) + (k === 0 ? -0.08 : 0));
+      }
+      let L = 0;
+      for (let k = 0; k < n; k++) L += len(sub(pts[k + 1], pts[k]));
+      // (one rib of his is broken: the third on his left, short of the breastbone)
+      const cut = i === 2 && y > 0 ? 3 : 0;
+      const piece = o.piece(P.Bone, 'ribs', { dk: 0.06, paint: (u) => (far[clamp(Math.round((u / L) * n) + cut, 0, n)] ? { dk: -0.42 } : u < L * 0.14 && !cut ? { dk: -0.13 } : Math.abs(u - L * (0.3 + 0.09 * i)) < 0.5 && (i + y) % 3 === 0 ? { dk: -0.2 } : null) });
+      o.tube(piece, pts.slice(cut), r.slice(cut), { n: 8 });
+    }
+  });
+  const br = o.piece(P.Bone, 'breast', { paint: (u) => (Math.abs((u % 2.4) - 1.2) < 0.34 ? { dk: -0.16 } : null) });
+  o.tube(br, [plus(s.neck, C, 4.0 * K, 0, -1.0 * K), plus(s.neck, C, 4.5 * K, 0, -3.6 * K), plus(s.neck, C, 4.9 * K, 0, -7.0 * K), plus(s.neck, C, 4.8 * K, 0, -8.6 * K)], [1.5, 1.15, 1.1, 0.6], { flat: [cf, 0.7] });
+  // --- the collar bones and the shoulder blades ---
+  for (const y of [1, -1]) {
+    const sh = y > 0 ? s.shoulderL : s.shoulderR;
+    const cb = o.piece(P.Bone, 'collar', { dk: 0.05 });
+    const a = plus(s.neck, C, 4.0 * K, y * 0.9, -0.9 * K), b = add(sh, mul(cu, 0.9));
+    o.tube(cb, [a, add(lerp3(a, b, 0.4), mul(cf, 0.8)), add(lerp3(a, b, 0.75), mul(cu, 0.3)), b], [0.95, 0.75, 0.7, 0.95]);
+    const bl = o.piece(P.Bone, 'blade', { paint: (u, v) => (v > 0.4 && v < 0.6 ? { dk: 0.14 } : v < 0.4 ? { dk: -0.08 } : null) });
+    o.lump(bl, plus(s.neck, C, -2.9 * K, y * 3.4 * K, -3.4 * K), [norm(add(cf, mul(cl, y * 0.35))), cl, cu], [0.75, 2.5, 3.0]);
+  }
+}
+
+/** Two caps of iron one over the other on each shoulder, a turned rim to each, eaten by rust from the edge and round the rivets. */
+function shoulder(o: Figure, m: Moment, y: number): void {
+  const { s } = m, [cf, cl, cu] = s.chest, sh = y > 0 ? s.shoulderL : s.shoulderR, out = mul(cl, y);
+  o.part = y > 0 ? 'plateL' : 'plateR';
+  const F: F3 = [cf, out, cu], c = add(add(sh, mul(cu, 1.5 * K)), mul(out, 0.6)), seed = y > 0 ? 5 : 11;
+  const eaten = (a: number, h: number, lo: number): Touch | null => {
+    if (lo > 0 && Math.abs(h - 0.62) < 0.075) return { dk: -0.42 };
+    if (lo > 0 && h > 0.69 && h < 0.8) return { dk: 0.16 };
+    const n = noise(a * 13 + seed, h * 5, seed), edge = h - lo;
+    if (edge < 0.1) return n > 0.45 ? { m: P.Rust, dk: 0.1 } : { dk: 0.2 };
+    if (edge < 0.2 && n < 0.75) return { dk: -0.14 };
+    if (n > 0.74 - Math.max(0, 0.45 - edge) * 0.7) return { m: P.Rust, dk: (hash(Math.floor(a * 20), Math.floor(h * 6), seed) - 0.5) * 0.16 };
+    return noise(a * 22, h * 9, seed + 3) > 0.76 ? { dk: 0.12 } : null;
+  };
+  const under = o.piece(P.Iron, o.part, { dk: -0.05, inside: P.Void, paint: (u, v) => (v < -0.5 + 0.22 * noise(u * 17, 1, seed + 1) ? { gone: true } : eaten(u, v, -0.36)) });
+  o.lump(under, plus(c, F, 0, 0.1, -0.3), F, [3.3 * K, 3.35 * K, 2.4 * K], { from: -0.55, to: 0.5, nu: 24 });
+  const cap = o.piece(P.Iron, `${o.part}c`, { dk: -0.1, inside: P.Void, paint: (u, v) => eaten(u, v, 0.14) });
+  o.lump(cap, plus(c, F, 0, 0.1, 0.1), F, [3.45 * K, 3.5 * K, 2.35 * K], { from: 0.12, to: 1, nu: 24 });
+  for (const a of [35, 95, 150, 215, 325]) {
+    const r = Math.sqrt(1 - 0.34 * 0.34), n = plus([0, 0, 0], F, Math.cos(a * D), Math.sin(a * D), 0.4);
+    o.mark(cap, plus(c, F, 3.45 * K * r * Math.cos(a * D), 0.1 + 3.5 * K * r * Math.sin(a * D), 0.1 + 2.35 * K * 0.34), P.Iron, 6, { n });
+  }
+}
+
+/** THE SWORD'S own ways: along its blade; across it, edge to edge; through its flat. Planted, its flat looks where he looks; else its edge leads. */
+export function swordWays(m: Moment): F3 {
+  const { s } = m, p = s.point, up = step(0.72, 0.96, -p[2]);
+  const own = s.across, side = norm(sub(s.chest[1], mul(p, dot(s.chest[1], p))), own);
+  const turn = dot(own, side) < 0 ? mul(own, -1) : own;
+  const w = norm(sub(lerp3(turn, side, up), mul(p, dot(lerp3(turn, side, up), p))), side);
+  // (never quite on its edge: a hand's natural cock of the wrist)
+  const a = (1 - up) * ROLL * clamp(p[2] / 0.55, -0.4, 1) * D, c = cross(p, w), wr = add(mul(w, Math.cos(a)), mul(c, Math.sin(a)));
+  return [p, wr, cross(p, wr)];
+}
+const ROLL = 14, BLADE = 30, GUARD = 1.9, HILT = 9.4;
+
+function sword(o: Figure, m: Moment): void {
+  const { s } = m, [p, w, t] = swordWays(m), h = s.handR;
+  o.part = 'sword';
+  // the blade: two flats to each edge, a groove down its middle, nicks in both edges, rust from the guard down and in the groove
+  const nick = (u: number, e: number): boolean => ([[0.24, 1, 0.8], [0.47, -1, 1.1], [0.5, 1, 0.6], [0.7, 1, 1.0], [0.83, -1, 0.7]] as const).some(([k, side, d]) => side === e && Math.abs(u - k * BLADE) < d * 0.8);
+  const paint = (half: number) => (u: number, v: number): Touch | null => {
+    // (round it: edge 0, flat, groove .25, flat, edge .5, and so back)
+    const q = v < 0.5 ? v * 2 : 2 - v * 2, a = 1 - 2 * q, x = Math.abs(a), k = clamp((u - GUARD) / BLADE);
+    if (x > 0.72 && nick(u - GUARD, Math.sign(a))) return { gone: true };
+    if (x < 0.2 && k < 0.66) return { dk: -0.2 };
+    const rust = noise(u * 0.42, a * 1.6 + half, 21) + (k < 0.2 ? 0.2 : 0) - k * 0.16;
+    if (rust > 0.77 && x < 0.86) return { m: P.Rust, dk: rust > 0.88 ? -0.08 : 0.04 };
+    if (x > 0.62) return { dk: 0.2 };
+    return null;
+  };
+  const W = 3.0, TH = 0.85, tip = GUARD + BLADE;
+  const at: [number, number, number][] = [];
+  for (let i = 0; i <= 12; i++) at.push([GUARD + (BLADE - 6) * (i / 12), 1 - 0.1 * (i / 12), 1]);
+  at.push([tip - 4, 0.72, 0.95], [tip - 2, 0.42, 0.8], [tip, 0.05, 0.3]);
+  const blade = o.piece(P.Steel, 'blade', { bold: 1.15, paint: paint(0) });
+  o.bar(blade, h, p, mul(w, W), mul(t, TH), at, [[1, 0], [0.28, 1], [-0.28, 1], [-1, 0], [-0.28, -1], [0.28, -1]].map(([a, b]) => [a, b] as const));
+  // the guard: a bar, broader to its ends, an old clout at its middle
+  const g = o.piece(P.Steel, 'guard', { bold: 1.1, dk: -0.06, paint: (u, v) => (Math.abs(u - 4.6) < 1 && v > 0.3 ? { m: P.Rust, dk: 0 } : Math.abs(u + 6.1) < 0.8 ? { m: P.Rust, dk: 0 } : null) });
+  const gc = add(h, mul(p, GUARD - 0.2));
+  o.bar(g, gc, w, mul(p, 1), mul(t, 1), [[-8, 1.15, 1.15], [-6.9, 1.5, 1.4], [-5.4, 0.95, 1.0], [-1.6, 1.0, 1.1], [0, 1.35, 1.5], [1.6, 1.0, 1.1], [5.4, 0.95, 1.0], [6.9, 1.5, 1.4], [8, 1.15, 1.15]], [[1, 0.55], [0.55, 1], [-0.55, 1], [-1, 0.55], [-1, -0.55], [-0.55, -1], [0.55, -1], [1, -0.55]]);
+  // the grip, bound in cord that runs round it; the wheel of its pommel
+  const gr = o.piece(P.Cord, 'hilt', { paint: (u, v) => { const k = (((u * 0.62 + v) % 1) + 1) % 1; return { dk: k < 0.34 ? -0.2 : 0.06 }; } });
+  o.tube(gr, [add(h, mul(p, 1.2)), add(h, mul(p, -3)), add(h, mul(p, -HILT))], [1.1, 1.2, 1.0]);
+  const pm = o.piece(P.Iron, 'pommel', { dk: 0.08, paint: (u, v) => (noise(u * 9, v * 3, 4) > 0.7 ? { m: P.Rust } : null) });
+  o.lump(pm, add(h, mul(p, -HILT - 1.3)), [w, p, t], [1.95, 1.95, 1.25]);
+}
+
+/** One arm: the upper bone, the two of the forearm, and a hand closed round the grip (or hanging open, as he walks). */
+function arm(o: Figure, m: Moment, y: number, holds: boolean): void {
+  const { s } = m, L = y > 0, sh = L ? s.shoulderL : s.shoulderR, el = L ? s.elbowL : s.elbowR, hand = L ? s.handL : s.handR, n = L ? 'L' : 'R';
+  o.part = `arm${n}`;
+  const up = o.piece(P.Bone, `arm${n}`, { paint: boned(y + 21, len(sub(el, sh)), 0.45) });
+  longBone(o, up, sh, el, 0.92 * K, 1.5, 1.45);
+  o.part = `fore${n}`;
+  const p = s.point, fore = norm(sub(hand, el), [0, 0, -1]);
+  // how the hand lies: across the grip, its thumb to the guard (planted: to the pommel), its back outward
+  const T = holds ? (p[2] < -0.8 ? mul(p, -1) : p) : norm(sub(s.chest[0], mul(fore, dot(s.chest[0], fore)))), across = sub(fore, mul(T, dot(fore, T)));
+  const H = len(across) > 0.25 ? norm(across) : norm(cross(T, s.chest[1])), Bk = L ? cross(T, H) : cross(H, T);
+  const wrist = holds ? add(add(hand, mul(H, -2.3)), mul(Bk, 0.8)) : add(hand, mul(fore, -1.2));
+  const side = norm(cross(sub(wrist, el), [0.2, 0.1, 1]), Bk);
+  const ul = o.piece(P.Bone, `fore${n}u`, { dk: -0.08, bold: 1.1 }), rd = o.piece(P.Bone, `fore${n}`, { paint: boned(y + 31, len(sub(wrist, el)), 0.55) });
+  o.tube(rd, [el, lerp3(el, wrist, 0.18), lerp3(el, wrist, 0.6), wrist], [1.35 * K, 0.95, 0.8, 1.05]);
+  o.tube(ul, [add(el, mul(fore, -0.8)), add(lerp3(el, wrist, 0.35), mul(side, 1.55)), add(lerp3(el, wrist, 0.75), mul(side, 1.3)), add(wrist, mul(side, 0.6))], [1.0, 0.6, 0.55, 0.7]);
+  const back = o.piece(P.Bone, `hand${n}`, { dk: -0.05 });
+  if (holds) {
+    o.lump(back, add(add(hand, mul(H, -0.5)), mul(Bk, 1.1)), [H, T, Bk], [1.9, 1.7, 0.85]);
+    for (let i = 0; i < 4; i++) {
+      const f = o.piece(P.Bone, `hand${n}`, { bold: 1.25, dk: i % 2 ? -0.3 : 0.04 });
+      const c = add(hand, mul(T, (1.5 - i) * 1.1)), r = 1.65, pts: V3[] = [];
+      for (let k = 0; k <= 8; k++) { const a = (18 + (215 * k) / 8) * D; pts.push(add(c, add(mul(Bk, Math.cos(a) * r), mul(H, Math.sin(a) * r)))); }
+      o.tube(f, pts, [0.62, 0.7, 0.6, 0.64, 0.58, 0.56, 0.56, 0.52, 0.45], { n: 6 });
+    }
+    const th = o.piece(P.Bone, `thumb${n}`, { dk: 0.06 });
+    o.tube(th, [add(wrist, mul(T, 0.9)), add(add(hand, mul(T, 2.4)), add(mul(H, -1.7), mul(Bk, -0.6))), add(add(hand, mul(T, 2.6)), add(mul(H, 0.2), mul(Bk, -1.9)))], [0.7, 0.72, 0.6]);
+  } else {
+    const F = norm(add(fore, mul(s.chest[0], 0.25))), out = norm(cross(F, s.chest[1]), s.chest[0]);
+    o.tube(back, [wrist, add(wrist, mul(F, 1.6))], [1.1, 1.35], { flat: [mul(s.chest[1], 1), 0.6] });
+    for (let i = 0; i < 4; i++) {
+      const f = o.piece(P.Bone, `hand${n}`, { bold: 1.25, dk: i % 2 ? -0.12 : 0.06 }), a = add(add(wrist, mul(F, 2.0)), mul(out, (i - 1.5) * 0.85));
+      o.tube(f, [a, add(add(a, mul(F, 1.5)), mul(out, (i - 1.5) * 0.2)), add(add(a, mul(F, 2.5)), mul(s.chest[1], -y * 0.9))], [0.62, 0.6, 0.45], { n: 6 });
+    }
+    const th = o.piece(P.Bone, `thumb${n}`, { dk: 0.06 });
+    o.tube(th, [wrist, add(add(wrist, mul(out, 1.7)), mul(F, 1.2)), add(add(wrist, mul(out, 1.9)), mul(F, 2.4))], [0.6, 0.6, 0.45]);
+  }
+}
+
+/** HIS GREAT HELM, and the jaw under it. Heights on it: 0 its lower edge, 1 its flat top. */
+function helm(o: Figure, m: Moment, glare: number): { top: V3; F: F3; HD: number } {
+  const { s, q } = m, F = s.face as F3, [ff, fl, fu] = F;
+  const HD = 5.3 * K + 0.7, HW = 5.1 * K + 0.9, cran = plus(s.head, F, -0.4 * K, 0, 1.2 * K);
+  const bot = plus(cran, F, 0.2, 0, -4.7 * K * 0.62), top = plus(cran, F, -0.2, 0, 4.7 * K + 3.0), tall = len(sub(top, bot));
+  // the neck's joints, the jaw
+  o.part = 'neck';
+  for (const k of [0.05, 0.4, 0.75]) { const v = o.piece(P.Bone, 'neck', { dk: -0.08 }); const c = lerp3(s.neck, s.skull, k); o.tube(v, [add(c, mul(fu, -0.6)), c, add(c, mul(fu, 0.6))], [1.5, 1.15, 1.5]); }
+  o.part = 'jaw';
+  const open = clamp(q.draw) * 34 * D, jf = add(mul(ff, Math.cos(open)), mul(fu, -Math.sin(open))), hinge = plus(s.head, F, -1.8 * K, 0, -2.0 * K);
+  const jaw = o.piece(P.Bone, 'jaw', { dk: -0.04 });
+  const J = (a: number): V3 => add(add(hinge, mul(jf, 3.3 * K + Math.cos(a) * 2.6 * K)), add(mul(fl, Math.sin(a) * 3.3 * K), mul(fu, -1.6 * K)));
+  o.tube(jaw, Array.from({ length: 11 }, (_, i) => J((i / 10 - 0.5) * 3.3)), Array.from({ length: 11 }, (_, i) => 1.35 - 0.2 * Math.abs(i / 10 - 0.5)));
+  // the helm
+  o.part = 'helm';
+  const wide = (k: number): number => (k < 0.06 ? 1.05 : k < 0.6 ? 1 + 0.02 * (k / 0.6) : 1.02 - (k - 0.6) * 0.1);
+  /** Round it, `a` degrees from straight ahead to his left: a keel before, the sides nearly straight. */
+  const skin = (a: number, k: number, more = 0): V3 => {
+    const c = Math.cos(a * D), z = Math.sin(a * D), keel = Math.max(0, 1 - Math.abs(a) / 40) * 0.75, e = 1 + 0.035 * (1 - Math.cos(4 * a * D)) / 2;
+    return add(lerp3(bot, top, k), add(mul(ff, c * (HD * wide(k) * e + keel + more)), mul(fl, z * (HW * wide(k) * e + more))));
+  };
+  const out = (a: number): V3 => norm(add(mul(ff, Math.cos(a * D) / HD), mul(fl, Math.sin(a * D) / HW)));
+  const RIVETS: readonly (readonly [number, number])[] = [[-135, 0.89], [-90, 0.89], [-45, 0.89], [0, 0.89], [45, 0.89], [90, 0.89], [135, 0.89], [180, 0.89], [-104, 0.62], [-104, 0.36], [-104, 0.13], [104, 0.62], [104, 0.36], [104, 0.13]];
+  const SL = 0.52, HALF_SLIT = 0.066;
+  const iron = (u: number, k: number): Touch | null => {
+    const a = u, A = Math.abs(a), l = (a * D) * HD, z = k * tall;
+    // (its lower edge is eaten away in two places)
+    if (k < 0.05 + 0.1 * step(9, 0, Math.abs(a - 62)) + 0.13 * step(8, 0, Math.abs(a + 158))) return { gone: true };
+    if (A < 60 && Math.abs(k - SL) < HALF_SLIT) return { m: P.Void, tone: 0 };
+    if (A < 66 && k > SL && k < SL + HALF_SLIT + 0.085) return { dk: 0.2 };
+    if (A < 66 && k < SL && k > SL - HALF_SLIT - 0.07) return { dk: 0.06 };
+    if (k < 0.1) return { dk: 0.14 };
+    if (k < 0.8 && k > 0.735) return { dk: -0.26 };
+    // (rust: out of every rivet, in runs down from the band, up from the wet lower edge)
+    let r = noise(l * 0.34 + 40, z * 0.3, 31) * 0.86 + noise(l * 1.1, z * 0.9 + 9, 7) * 0.14;
+    for (const [ra, rk] of RIVETS) { const da = Math.abs(((a - ra + 540) % 360) - 180) * D * HD, dz = (rk - k) * tall; if (da < 1.3 && dz > -0.8 && dz < 2 + 3 * hash(ra, rk * 10)) r += 0.12 * (1 - da / 1.3); }
+    r += 0.16 * step(0.26, 0.06, k);
+    if (r > 0.7) return { m: P.Rust, dk: r > 0.78 ? -0.14 : -0.02 };
+    // (the seam of its two plates at each side; the ridge down its face)
+    if (Math.abs(A - 96) < 5) return { dk: -0.18 };
+    if (A < 7 && k < 0.76) return { dk: 0.16 };
+    // (a dent over his left eye, a long scratch down his right cheek)
+    const dx = (a - 38) / 15, dy = (k - 0.67) / 0.08;
+    if (dx * dx + dy * dy < 1) return { dk: dx + dy * 0.8 > 0.2 ? -0.16 : 0.14 };
+    if (Math.abs(a + 74 - k * 26) < 3 && k > 0.12 && k < 0.42) return { dk: 0.2 };
+    return k > 0.8 ? { dk: 0.1 } : null;
+  };
+  const h = o.piece(P.Iron, 'helm', { paint: (u, k) => iron(u, k) });
+  const N = 40, KS = [0, 0.06, 0.12, 0.3, 0.45, 0.6, 0.735, 0.8, 0.92, 1];
+  o.net(h, KS.map((k) => Array.from({ length: N + 1 }, (_, j) => skin(-180 + (360 * j) / N, k, k > 0.79 ? 0.3 : 0))), (i, j) => [-180 + (360 * j) / N, KS[i]], { closed: true });
+  // its flat top: a plate let in, its rim turned up, a dent and a stain on it
+  const lid = o.piece(P.Iron, 'helm', { dk: 0.02, paint: (r, a) => (r > 0.86 ? { dk: 0.12 } : r > 0.45 && Math.abs(a) < 2.2 ? null : noise(r * 3 * Math.cos(a) + 5, r * 3 * Math.sin(a) + 5, 13) > 0.68 ? { m: P.Rust, dk: -0.05 } : null) });
+  const LR = [0.02, 0.4, 0.74, 0.88, 1];
+  o.net(lid, LR.map((r) => Array.from({ length: 25 }, (_, j) => { const a = (j / 24) * 360 - 180, e = skin(a, 1); return add(lerp3(top, e, r), mul(fu, 0.35 * (1 - r))); })), (i, j) => [LR[i], ((j / 24) * 360 - 180) * D], { closed: true });
+  for (const [a, k] of RIVETS) o.mark(h, skin(a, k, 0.5), P.Iron, k > 0.8 ? 6 : 5, { n: out(a) });
+  // breathing holes on his right cheek
+  for (const [a, k] of [[-25, 0.32], [-43, 0.32], [-25, 0.17], [-43, 0.17], [-34, 0.245]] as const) o.mark(h, skin(a, k, 0.1), P.Void, 0, { n: out(a) });
+  // the two sparks in the slit: a hot middle, the pink beside it
+  if (glare > 0.05) for (const y of [-1, 1]) {
+    const a = y * 18, big = glare > 1.25;
+    o.mark(h, skin(a, SL, 0), P.Pink, glare > 0.5 ? 3 : 1, { n: norm(add(ff, mul(fl, y * 0.25))), w: big ? 3 : 2, h: 2, eye: glare > 0.4, through: 2.4, on: P.Void });
+    if (glare > 0.5) o.mark(h, skin(a, SL, 0.1), P.Pink, 6, { n: norm(add(ff, mul(fl, y * 0.25))), w: big ? 2 : 1, h: 1, through: 2.6, on: P.Void });
+  }
+  return { top, F, HD };
+}
+
+/** The crest: the cape's own cloth torn into tongues along his crown, streaming back, and what is left of it down the back of the helm. */
+function crest(o: Figure, m: Moment, at: { top: V3; F: F3; HD: number }): void {
+  const { top, F, HD } = at, [ff, fl, fu] = F, wave = m.wind * TAU, flare = clamp(m.q.gale), lag = lagOf(m);
+  o.part = 'helm';
+  const T = 6;
+  for (let j = 0; j < T; j++) {
+    const k = j / (T - 1), base = plus(top, F, (0.6 - 1.42 * k) * HD, (hash(j, 3) - 0.5) * 0.8, 0.2);
+    const tall = [7.6, 6.6, 7.6, 6.4, 6.8, 4.6][j], sway = Math.sin(wave + j * 1.1) * (0.35 + 1.2 * flare) * (0.4 + k);
+    const tip = add(base, add(add(mul(fu, tall - 0.6 * k), mul(ff, -0.8 - 4.2 * k)), add(mul(fl, sway), mul(lag, 0.5 * (0.4 + k)))));
+    const mid = add(lerp3(base, tip, 0.5), add(mul(ff, 0.75), mul(fl, -sway * 0.3)));
+    const c = o.piece(P.Wine, 'crest', { dk: j % 2 ? 0.02 : 0.14, paint: (u) => ({ dk: u < 1.4 ? -0.22 : u > 4 ? 0.1 : 0 }) });
+    o.tube(c, [base, lerp3(base, mid, 0.55), mid, lerp3(mid, tip, 0.6), tip], [1.05, 1.2, 1.0, 0.8, 0.3], { flat: [fl, 0.62] });
+  }
+  const root = plus(top, F, -HD * 0.92, 0, 0.4);
+  for (const y of [-1, 1, 0]) {
+    const L = y ? 6.2 + y * 0.9 : 8.4, pts: V3[] = [], r: number[] = [];
+    for (let i = 0; i <= 5; i++) {
+      const k = i / 5, sway = Math.sin(wave + k * 3 + y) * (0.6 + 1.4 * flare) * k;
+      pts.push(add(root, add(add(mul(ff, -3.0 * Math.sin(k * 1.9)), mul(fl, y * (0.8 + 0.9 * k) + sway)), add(mul(fu, 0.9 * Math.sin(k * 3) - L * k * k), mul(lag, 0.9 * k)))));
+      r.push([1.2, 1.35, 1.25, 1.1, 0.8, 0.3][i]);
+    }
+    const c = o.piece(P.Wine, 'crest', { dk: y ? -0.04 : 0.08, paint: (u) => ({ dk: u < 1.2 ? -0.18 : 0 }) });
+    o.tube(c, pts, r, { flat: [ff, 0.55] });
+  }
+}
+
+function lagOf(m: Moment): V3 { const l = mul(m.come, -1.4), n = len(l); return n > 2.6 ? mul(l, 2.6 / n) : l; }
+
+/** HIS CAPE: held by its two corners under the caps of his shoulders, falling in folds from there; torn at the hem, eaten through in places. */
+function cape(o: Figure, m: Moment): void {
+  const { s, q } = m, [cf, cl, cu] = s.chest, lag = lagOf(m), flare = clamp(q.gale), wave = m.wind * TAU;
+  o.part = 'cape';
+  const f = norm([s.hips[0][0], s.hips[0][1], 0], [1, 0, 0]), l: V3 = [-f[1], f[0], 0];
+  const hz = Math.max(1.5, s.pelvis[2] - B.thigh * 0.9 - 2) + 2.2 * flare;
+  const R0 = { c: plus(s.neck, s.chest as F3, -0.6, 0, 0.1), u: mul(cf, B.ribDeep + 0.8), v: mul(cl, B.shoulderHalf + 1.2) };
+  const R1 = { c: add(add(lerp3(s.waist, s.ribs, 0.4), mul(lag, 0.35)), mul(f, -0.8)), u: mul(f, B.ribDeep + 2.2), v: mul(l, B.ribHalf + 2.6) };
+  const R2 = { c: [s.pelvis[0] - 1.2 * f[0] + lag[0] * 1.6, s.pelvis[1] - 1.2 * f[1] + lag[1] * 1.6, hz] as V3, u: mul(f, (B.ribDeep + 1.9) * (1 + 0.35 * flare)), v: mul(l, (B.ribHalf + 3.7) * (1 + 0.3 * flare)) };
+  const C = 60, RW = 20, A0 = 98, A1 = 262, LONG = 34;
+  /** The folds: deep and few, none two alike; they begin where it is held and open downward. */
+  const fold = (a: number): number => 0.7 * Math.cos((a - 180) * 0.112 + 0.5) + 0.3 * Math.cos((a - 180) * 0.19 - 0.9);
+  /** The cloth lies ON his back: what would be inside the cage, its spurs or the shoulder blades is laid out on them. */
+  const spineLow = s.pelvis, spineTop = plus(s.neck, s.chest as F3, 0, 0, 1), long2 = dot(sub(spineTop, spineLow), sub(spineTop, spineLow));
+  const clear = (p: V3, k: number): V3 => {
+    if (k < 0.04) return p;
+    const t = clamp(dot(sub(p, spineLow), sub(spineTop, spineLow)) / long2), bend = Math.sin(Math.PI * t) * 0.25, axis = add(lerp3(spineLow, spineTop, t), mul(sub(s.ribs, lerp3(spineLow, spineTop, 0.5)), bend * 4));
+    const d = sub(p, axis), a = dot(d, cf), b = dot(d, cl), e = Math.hypot(a / 6.6, b / 7.4);
+    return a < 0 && e < 1 ? add(p, mul(cf, -(Math.sqrt(Math.max(0, 1 - (b / 7.4) ** 2)) * 6.6 + a))) : p;
+  };
+  const rows: V3[][] = [];
+  for (let i = 0; i <= RW; i++) {
+    const k = i / RW;
+    rows.push(Array.from({ length: C + 1 }, (_, j) => {
+      const deg = A0 + ((A1 - A0) * j) / C, a = deg * D, rear = Math.max(0, -Math.cos(a));
+      const on = (R: { c: V3; u: V3; v: V3 }): V3 => add(R.c, add(mul(R.u, Math.cos(a)), mul(R.v, Math.sin(a))));
+      const p = k < 0.42 ? lerp3(on(R0), on(R1), step(-0.3, 1.15, k / 0.42) * 0.9 + (k / 0.42) * 0.1) : lerp3(on(R1), on(R2), (k - 0.42) / 0.58);
+      const n = norm(add(mul(f, Math.cos(a) * 1.3), mul(l, Math.sin(a) * 0.8)));
+      const amp = 0.15 + 1.25 * k ** 0.8, w = Math.sin(wave + a * 2 - k * 2.2) * (0.45 + 1.1 * flare) * k;
+      return clear(add(p, add(mul(n, fold(deg) * amp + w * 0.8 + rear * k * k * 0.5), [0, 0, (Math.sin(wave + a * 2) * 0.5 + rear * 0.6) * k * k])), k);
+    }));
+  }
+  /** How much of its length is there at `x` across (0 to 1): tongues and slits, a long rip left of the middle. */
+  const HEM = [0.95, 0.86, 1, 0.9, 0.77, 0.97, 0.99, 0.82, 0.93, 0.74, 0.96, 1, 0.86, 0.98, 0.8, 0.92, 1, 0.85, 0.97, 0.78, 0.93, 0.86];
+  const left = (x: number): number => { const y = x * (HEM.length - 1), i = Math.floor(y), t = y - i; return HEM[i] + ((HEM[i + 1] ?? HEM[i]) - HEM[i]) * (t < 0.25 ? 0 : t > 0.75 ? 1 : (t - 0.25) * 2); };
+  const HOLES = [[0.3, 0.6, 1.5, 2.2], [0.76, 0.74, 1.4, 1.8], [0.16, 0.8, 1.0, 1.7]] as const;
+  const outer = o.piece(P.Wine, 'cape', {
+    inside: P.Wine, insideDk: -0.22,
+    paint: (x, k) => {
+      const hem = left(x);
+      if (k > hem) return { gone: true };
+      for (const [hx, hk, rx, rk] of HOLES) { const e = Math.hypot(((x - hx) * 24) / rx, ((k - hk) * LONG) / rk) + 0.3 * (noise(x * 40, k * 40, 5) - 0.5); if (e < 0.72) return { gone: true }; if (e < 1.25 && k > hk) return { dk: 0.14 }; }
+      const rub = noise(x * 13, k * 5, 17);
+      return { dk: (k > hem - 0.045 ? 0.12 : 0) + (rub > 0.72 ? 0.07 : rub < 0.2 ? -0.07 : 0) - 0.08 * step(0.55, 1, k) };
+    },
+  });
+  o.net(outer, rows, (i, j) => [j / C, i / RW]);
+  // threads left at the hem
+  for (const [x, long] of [[0.12, 2.6], [0.36, 3.2], [0.47, 2.2], [0.67, 3.0], [0.9, 2.4]] as const) {
+    const j = Math.round(x * C), i = Math.floor(left(x) * RW) - 1, a = rows[clamp(i, 0, RW)][j], t = o.piece(P.Wine, 'cape', { bold: 1.6, dk: -0.05 });
+    o.tube(t, [a, add(a, add(mul(lag, 0.2), [0, 0, -long]))], [0.5, 0.35], { n: 5 });
+  }
+  // the roll of cloth at his neck, from cap to cap
+  const roll = o.piece(P.Wine, 'collar', { dk: 0.06, paint: (u) => ({ dk: Math.sin(u * 1.25) > 0.45 ? -0.17 : 0 }) });
+  o.tube(roll, Array.from({ length: 13 }, (_, i) => { const a = (104 + (152 * i) / 12) * D; return add(R0.c, add(add(mul(R0.u, Math.cos(a) * 1.05), mul(R0.v, Math.sin(a) * 0.9)), mul(cu, 0.6 - 0.35 * Math.abs(Math.sin(a))))); }), Array.from({ length: 13 }, (_, i) => 1.15 + 0.35 * Math.sin((i / 12) * Math.PI)));
+}
+
+/** THE BLOW'S OWN AIR: the sheet his blade itself swept in the last moment, from its middle to its point, torn behind; and the floor's dust about his foot. */
+function blow(o: Figure, m: Moment, which: string): void {
+  if (which !== 'attack' || m.since === undefined || m.since < -0.02 || m.since > 0.3) return;
+  o.part = 'air';
+  if (m.since < 0.05) {
+    const T = 22, late = Math.max(0, m.since), rows: V3[][] = [], from = CHAMPION.hit - 0.062 + late;
+    for (let i = 0; i <= T; i++) {
+      const s = championMoment('attack', from + ((CHAMPION.hit - from) * i) / T).s;
+      rows.push([0, 1, 2, 3, 4].map((j) => add(s.handR, mul(s.point, GUARD + BLADE * (0.36 + 0.16 * j)))));
+    }
+    const torn = o.piece(P.Air, 'air', { air: true, paint: (u, v) => {
+      const k = u / T, thin = 1 - k;
+      // (in strands that run the way it ran: whole at the edge, fewer and shorter inward and behind)
+      const strand = noise(Math.floor(v * 13) * 3.1 + 0.5, u * 0.16, 23), keep = 0.18 + 0.95 * v * v - 0.5 * thin - (late > 0 ? 0.35 : 0);
+      if (strand > keep || (v > 0.93 && thin > 0.72 && noise(u * 0.8, 4, 31) > 0.5)) return { gone: true };
+      return { tone: v > 0.9 && k > 0.3 ? 5 : strand > keep - 0.16 ? 2 : k > 0.55 ? 4 : 3 };
+    } });
+    o.net(torn, rows, (i, j) => [i, j / 4]);
+  }
+  const k = clamp(m.since / 0.3), foot = lerp3(m.s.heelL, m.s.toeL, 0.7);
+  if (k < 0.95) for (let i = 0; i < 11; i++) {
+    if (hash(i, 7, 13) < k * 0.9) continue;
+    const a = (i / 11) * TAU + hash(i, 1, 13), far = 3 + (6 + 7 * hash(i, 2, 13)) * Math.sqrt(k + 0.04), z = 0.5 + (1 + 3.5 * hash(i, 3, 13)) * Math.sin(Math.PI * Math.min(1, k * 1.2 + 0.1));
+    const c: V3 = [foot[0] + Math.cos(a) * far * 1.2, foot[1] + Math.sin(a) * far, z], r = (0.7 + 1.1 * hash(i, 4, 13)) * (1 - 0.5 * k);
+    const d = o.piece(P.Air, 'dust', { air: true, paint: (_, v) => ({ tone: v > 0.2 ? 3 : 1 }) });
+    o.lump(d, c, [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [r * 1.5, r * 1.2, r * 0.8], { nu: 7, nv: 4 });
+  }
+}
+/** The way to the eye, in his own ways, from side `v`. */
+const eyeFrom = (v: number): V3 => { const S = SIDES[v], h = Math.sqrt(3) / 2; return [S.f[1] * h, S.l[1] * h, 0.5]; };
+/** HIM, at a moment of one of October's moves. */
+export function champion(m: Moment, v: number, which = ''): Figure {
+  const o = new Figure(), { s, q } = m, eye = eyeFrom(v), glare = (1 - clamp(q.out)) * (1 + 0.6 * clamp(m.glint));
+  leg(o, s.hipL, s.kneeL, s.ankleL, s.heelL, s.toeL, 1);
+  leg(o, s.hipR, s.kneeR, s.ankleR, s.heelR, s.toeR, -1);
+  trunk(o, m, eye);
+  const free = len(sub(s.handL, add(s.handR, mul(s.point, -4.2)))) > 2.5;
+  arm(o, m, 1, !free);
+  arm(o, m, -1, true);
+  sword(o, m);
+  shoulder(o, m, 1);
+  shoulder(o, m, -1);
+  crest(o, m, helm(o, m, glare));
+  cape(o, m);
+  blow(o, m, which);
+  return o;
+}
+export const championMoment = (which: string, t: number): Moment => momentOf(CHAMPION, (which === 'dying' ? CHAMPION.dying : (CHAMPION as unknown as Record<string, Parameters<typeof momentOf>[1]>)[which] ?? CHAMPION.more![which])!, t);
+export function paintChampion(which: string, t: number, v: number, how: { rim?: boolean } = {}): Picture & { flat: Uint8Array } { return paintPicked(champion(championMoment(which, t), v, which), v, CHAMPION_LOOK, how); }
