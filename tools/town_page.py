@@ -13,7 +13,7 @@ def up(im, w, h):
 # (each one's piece of the picture: its left upper corner in both; 94 by 108 dots, six times)
 CW, CH, K = 94, 108, 6
 WHO = [('THE ARMOURER', 'Bald, his beard to his chest, his shadow up the wall behind him.', (936, 258)), ('THE MYSTIC', 'His face is in the shadow of the cloth. Only the eyes shine.', (770, 332)),
-       ('THE WORDSMITH', 'He stands in his ring, and its light runs through the floor.', (392, 220)), ('THE STRANGER', 'He leans in the dark. Only the toe of his boot is in the moonlight.', (517, 58))]
+       ('THE WORDSMITH', 'He stands in his ring, and its light runs through the floor.', (392, 220)), ('THE STRANGER', 'He hides his face. The moon finds his cheek and the toe of his boot.', (517, 58))]
 h1 = round(1160 * 584 / 1266); h2 = round(W * 584 / 1266)
 cell = CH * K + 118
 H = 150 + h1 + 100 + h2 + 60 + cell * 2 + 20

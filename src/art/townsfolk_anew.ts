@@ -251,7 +251,7 @@ function wordsmith(M: Man, p: Pose, cold: boolean): void {
   M.limb('peak', cowl, [[P(-7.4, 0, 1), 4.2], [P(-11, 0, -5), 3.2], [P(-12, 0, -12), 1.6]], Y, 6);
 }
 function stranger(M: Man, p: Pose): void {
-  const b = M.b, coat = b.stuff(cloth(COAT)), cape = b.stuff(cloth(CLOAK, { seam: 1 })), skin = b.stuff(cloth(ramp7('#1c1440', '#2a2154', '#40346a', '#5c4c80', '#80709c', '#a89cbc', '#d8d4e0'), { least: 1 })), shade = b.stuff({ ramp: ramp7('#120e2c', '#181336', '#1f1942', '#282050', '#322a5e', '#443c74', '#5c568c'), gain: 0.7, lift: -0.16, takes: 0 }), leather = b.stuff(cloth(CLOAK, { lift: 0.01 })), scarf = b.stuff(cloth(ramp7('#160a2c', '#220e36', '#341442', '#4a1c4c', '#642c58', '#844468', '#b07888'))), gold = b.stuff(cloth(GOLD, { lift: 0.05 })), hose = b.stuff(cloth(CLOAK, { lift: -0.07, edge: true })), silver = b.stuff({ ramp: SNOWY, takes: 0 }), hide = ramp7('#120a22', '#20122e', '#301b3a', '#412846', '#563854', '#7c5c74', '#c4b8cc'), boot = b.stuff(cloth(hide, { lift: -0.22, edge: true, paint: (_u, _v, k, q) => (q[0] > 18.6 && q[2] > 3 && q[2] < 6 ? 6 - k : 0) })), cuff = b.stuff(cloth(hide, { lift: -0.03, edge: true }));
+  const b = M.b, coat = b.stuff(cloth(COAT)), cape = b.stuff(cloth(CLOAK, { seam: 1 })), skin = b.stuff(cloth(ramp7('#1c1440', '#2a2154', '#40346a', '#5c4c80', '#80709c', '#a89cbc', '#d8d4e0'), { least: 1 })), shade = b.stuff({ ramp: ramp7('#120e2c', '#181336', '#1f1942', '#282050', '#322a5e', '#443c74', '#5c568c'), gain: 0.7, lift: -0.16, takes: 0 }), leather = b.stuff(cloth(CLOAK, { lift: 0.01 })), scarf = b.stuff(cloth(ramp7('#100e2c', '#171539', '#201e4a', '#2b2a5e', '#383a72', '#4a4e88', '#6a72a8'), { edge: true, lift: 0.14 })), face = b.stuff(cloth(ramp7('#4a4068', '#6a5c80', '#94849c', '#bca8b0', '#dcc8c4', '#f0e0d8', '#fff6ee'), { least: 3, lift: 0.3 })), gold = b.stuff(cloth(GOLD, { lift: 0.05 })), hose = b.stuff(cloth(CLOAK, { lift: -0.07, edge: true })), ink = b.stuff({ ramp: INK }), hide = ramp7('#120a22', '#20122e', '#301b3a', '#412846', '#563854', '#7c5c74', '#c4b8cc'), boot = b.stuff(cloth(hide, { lift: -0.22, edge: true, paint: (_u, _v, k, q) => (q[0] > 18.6 && q[2] > 3 && q[2] < 6 ? 6 - k : 0) })), cuff = b.stuff(cloth(hide, { lift: -0.03, edge: true }));
   // HE LEANS: his shoulders on the wall behind him, his weight on the back leg under him, the other a step out, its knee softly bent, both feet flat on the floor
   const br = p.br ?? 0, at = (z: number): number => 7 - (z / 56) * 21; // (how far forward his middle line is)
   M.boot('R', boot, [0.5, -5.4, 0], -26, 11.5, 8, 3.9); M.boot('L', boot, [11, 4.2, 0], 10, 12, 8, 3.9);
@@ -272,16 +272,21 @@ function stranger(M: Man, p: Pose): void {
   const c = at(46) + br * 0.5, arm = (n: string, s: V3, e: V3, h: V3, r: number): void => { M.limb(`up${n}`, coat, [[s, r], [lerp3(s, e, 0.6), r], [e, r - 0.2]]); M.limb(`fore${n}`, coat, [[e, r - 0.2], [lerp3(e, h, 0.5), r - 0.4], [h, r - 1.2]], [0, 0, 1]); M.limb(`brace${n}`, leather, [[lerp3(e, h, 0.42), r + 0.1], [lerp3(e, h, 0.86), r - 0.5]], [0, 0, 1]); };
   arm('L', [at(52), 10.6, 52], [c + 5, 14.6, 41.5], [c + 11.6, -4, 44.4], 4.4); arm('R', [at(52), -10.6, 52], [c + 5, -14.6, 41], [c + 9.6, 4, 41], 4.4);
   M.hand('L', skin, [c + 11.6, -6.8, 45], [0, -1, 0.05], [1, 0, 0.35], 0.55, 1, 1.05);
-  // the hood over his eyes; under it, where the moon comes, a cheek, a jaw, the corner of his mouth
+  // the hood over his eyes; under it a strip of skin in the moon: his brow, the bridge of his nose, a cheekbone
   M.limb('neck', shade, [[[at(55), 0, 54], 3.8], [[at(59) + 1.6, 0, 59], 3.6]]);
-  M.limb('scarf', scarf, [[[at(55) + 6, 4, 55], 2.2], [[at(55) + 7.4, 0, 53.4], 2.6], [[at(55) + 5.6, -5, 55.4], 2.3], [[at(55) - 1, -7, 57.4], 2.2], [[at(55) - 5, 0, 58], 2.2], [[at(55) - 1, 7, 57.4], 2.2], [[at(55) + 6, 4, 55.4], 2.2]], [0, 0, 1], 5);
   const P = M.head(shade, [at(63) + 4 + (p.nod ?? 0) * 0.05, 0, 62 + br * 0.5 - (p.nod ?? 0) * 0.05], (p.yaw ?? -14), 0.96, -0.2 - (p.nod ?? 0) / 57);
   // (the hood is cloth: a crease over his brow, a heavy fold down its side, its end on his back)
   M.limb('crease', cape, [[P(3.4, -7.4, -8), 1.1], [P(6.2, -6.8, 0), 1.2], [P(8, -3, 5), 1.2], [P(8.4, 0, 6), 1.2], [P(8, 3, 5), 1.2], [P(6.2, 6.8, 0), 1.2], [P(3.4, 7.6, -8), 1.3]], [0, 0, 1], 4);
   M.limb('hang', cape, [[P(-6, 2, 1), 4], [P(-10, 2.6, -6), 3.4], [P(-11, 3, -13), 1.8]], Y, 6);
-  M.limb('nose', shade, [[P(5.2, 0, 1.4), 0.7], [P(7.4, 0, -1.8), 1.2], [P(5.6, 0, -2.4), 0.9]], Y, 5);
-  b.loft('jaw', skin, [[-4.2, 4.9, 3.6], [-5.6, 4.8, 3.2], [-7, 4.4, 2]].map(([z, a, y]) => [[0.98, 0.42], [0.55, 0.9], [-0.2, 1.05], [-0.2, -1.05], [0.55, -0.9], [0.98, -0.42]].map(([p, q]) => P(p * a + 0.5, q * y, z))), { cap: [false, true] });
-  if (!p.shut) for (const s of [-1, 1]) b.dot(P(5.7, s * 2.1 + (p.eyes ?? 0) * 1.1, 0.4), silver, 4, 'head', 0, 0, 3);
+  M.limb('nose', face, [[P(5.4, 0, 2), 0.8], [P(7, 0, -1.2), 1.2], [P(6.4, 0, -2.6), 0.9]], Y, 5);
+  b.loft('cheeks', face, [[2.9, 5.9, 5], [0.4, 6.4, 5.5], [-4, 6.2, 5.3]].map(([z, a, y]) => [[0.1, 1.05], [0.74, 0.92], [1, 0.42], [1, -0.42], [0.74, -0.92], [0.1, -1.05]].map(([u, q]) => P(u * a + 0.2, q * y, z))), { open: true });
+  // (THE SCARF goes round and round: from ear to ear over his nose, down over his jaw, round his neck; folds that go round with it; one end over his shoulder. Cloth, of the hood's
+  // blue: nothing in his face may be read as a mouth)
+  const W = (z: number, a: number, y: number, tip = 0): V3[] => Array.from({ length: 12 }, (_, j) => { const t = (j / 12) * Math.PI * 2, k = Math.cos(t); return P(k * a + 0.4, Math.sin(t) * y, z + k * tip); });
+  b.loft('scarf', scarf, [W(-2.9, 7.2, 6.3, -0.2), W(-4, 8, 6.9, -0.6), W(-6.4, 7.4, 6.9, -1), W(-9.6, 8.6, 8.2, -1.8), W(-12.6, 7.6, 7.6, -1.4)], { cap: [false, false] });
+  for (const [n, z, r, q] of [['A', -5.2, 0.9, 1.5], ['B', -8.2, 1.2, -1.2], ['C', -11.2, 1.4, 0.8]] as const) M.limb(`wind${n}`, scarf, [-108, -66, -24, 18, 60, 104].map((d) => { const t = (d * Math.PI) / 180; return [P(Math.cos(t) * 8.3 + 0.4, Math.sin(t) * 7.5, z - Math.cos(t) * 1 + (d / 104) * q), r, r * 0.8]; }), [0, 0, 1], 5);
+  M.limb('scarfend', scarf, [[P(6.6, -4.6, -7), 2.6, 1.8], [P(9.6, -5.6, -11), 3, 1.8], [[at(48) + 11, -7, 48.5], 3.1, 1.5], [[at(46) + 10.6, -7.6, 45], 2.8, 1.1]], Y, 6);
+  if (!p.shut) for (const s of [-1, 1]) for (const e of [0, 1.1]) { const y = s * (1.9 + e) + (p.eyes ?? 0) * 0.9; b.dot(P(6.5 - (y / 5.4) ** 2 * 1.8, y, s < 0 ? -1.2 : -0.5), ink, 1, 'cheeks', 0, 0, 20); }
   const H = (x: number, z: number, y: number, hi: number, lo: number): V3[] => [-148, -108, -70, -34, 0, 34, 70, 108, 148].map((d) => { const a = (d * Math.PI) / 180, k = Math.cos(a); return P(x + Math.max(0, k) * 1.8 - Math.max(0, -k) * 2.4, Math.sin(a) * y, z + (k > 0 ? k * hi : k * lo)); });
   b.loft('hood', shade, [H(4.6, -1.4, 5.8, 5.2, 9), H(6, -1.2, 7.6, 7, 11.4), H(0.8, -0.4, 8.6, 9, 11.4), H(-4.6, -1, 7.8, 7.8, 10), H(-8, -3.6, 4, 4, 5)], { open: true, back: cape });
 }
