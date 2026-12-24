@@ -174,7 +174,9 @@ func _folk() -> void:
 		var at: Vector2 = q[1]
 		var big := Image.create(1400, 160 * 7, false, Image.FORMAT_RGBA8)
 		var n := 0
-		await _put(at + Vector2(-5.0, 5.0) if q[0] != "stranger" else at + Vector2(4.0, 4.0), 0.5)
+		# (the mystic's far spot is not the stairs' top step)
+		var far: Vector2 = at + {"mystic": Vector2(-5.0, 1.5), "stranger": Vector2(4.0, 4.0)}.get(q[0], Vector2(-5.0, 5.0))
+		await _put(far, 0.5)
 		if q[0] != "stranger":
 			T.folk._go(w, "act")
 			for i in 30:
@@ -192,7 +194,7 @@ func _folk() -> void:
 			await _m._wait(0.22)
 			await _cut(big, at, n)
 			n += 1
-		await _put(at + Vector2(-5, 5), 0.6)
+		await _put(far, 0.6)
 		for i in 5:
 			await _cut(big, at, n)
 			n += 1
