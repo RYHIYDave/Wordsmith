@@ -52,11 +52,24 @@ const key = (r: number, g: number, b: number): number => (r << 16) | (g << 8) | 
 export function recolours(to: Element): Map<number, number> {
   const m = new Map<number, number>();
   COALS.light.forEach((c, i) => m.set(key(c[0], c[1], c[2]), key(...(COALS[to][i] as [number, number, number]))));
-  for (const ramp of [HABIT, VEIL, LINEN, SKIN, IRON, LEATHER, CHARRED, INK7]) ramp.forEach((c, t) => {
+  for (const ramp of [HABIT, VEIL, LINEN, SKIN, IRON, LEATHER, CHARRED, INK7, BRASS, VERDI, BONEY]) ramp.forEach((c, t) => {
     for (const f of [0.78, 0.5]) {
       const mix = (e: RGB): number => key(...([0, 1, 2].map((i) => Math.round(c[i] + (e[i] - c[i]) * f)) as [number, number, number]));
       m.set(mix(GLOW.light[Math.min(5, t)]), mix(GLOW[to][Math.min(5, t)]));
     }
+  });
+  return m;
+}
+/** The coals `by` steps brighter (or duller, below 0): every colour of theirs and of their light on her, and what it becomes (all in the plain cyan). A dead
+ * coal stays dead. */
+export function coalColours(by: number): Map<number, number> {
+  const m = new Map<number, number>(), C = COALS.light, k3 = (c: RGB): number => key(c[0], c[1], c[2]);
+  if (!by) return m;
+  C.forEach((c, i) => { if (i) m.set(k3(c), k3(C[Math.max(1, Math.min(6, by > 0 ? i + by : i + Math.round(by * (i > 3 ? 1.35 : 0.7))))])); });
+  for (const ramp of [HABIT, VEIL, LINEN, SKIN, IRON, LEATHER, CHARRED, BRASS, VERDI, BONEY]) ramp.forEach((c, t) => {
+    const mix = (f: number): number => k3([0, 1, 2].map((i) => Math.round(c[i] + (GLOW.light[Math.min(5, t)][i] - c[i]) * f)) as unknown as RGB);
+    const to = by < -2 ? [0, 0] : by < -1 ? [0.5, 0] : by < 0 ? [0.5, 0.5] : [0.78, 0.78];
+    [0.78, 0.5].forEach((f, j) => m.set(mix(f), to[j] ? mix(to[j]) : k3(c)));
   });
   return m;
 }
@@ -103,7 +116,7 @@ export interface Pose {
   /** The veil's lower edge left behind. */
   veil: V3;
 }
-export interface Weapon { roof: readonly RGB[]; body: readonly RGB[]; kind: 'house' | 'bell' | 'skull' | 'lantern' }
+export interface Weapon { roof: readonly RGB[]; body: readonly RGB[]; kind: 'house' | 'bell' | 'ribs' | 'lantern' }
 export const PLAIN: Weapon = { roof: IRON, body: IRON, kind: 'house' };
 const BRASS = ramp7('#1e0e24', '#3e1e2c', '#6c3c2c', '#a06c34', '#d0a04c', '#f2d480', '#fff8d8');
 const VERDI = ramp7('#0e142e', '#14304a', '#1e5460', '#348078', '#5cac94', '#98d4b4', '#dcf6dc');
@@ -112,7 +125,7 @@ export const WEAPONS: Record<string, Weapon> = {
   plain: PLAIN,
   steeple: { roof: VERDI, body: IRON, kind: 'lantern' },
   bell: { roof: BRASS, body: BRASS, kind: 'bell' },
-  reliquary: { roof: BONEY, body: BONEY, kind: 'skull' },
+  reliquary: { roof: BONEY, body: IRON, kind: 'ribs' },
 };
 
 /** The censer: `c` its middle, `u` up to its ring. Half its height is 7. */
@@ -141,31 +154,38 @@ export function censer(b: Solid7, c: V3, u: V3, turn: number, heat: number, w: W
     for (let k = 0; k < 6; k++) { const a = (k * 60 + 10) * D, o = at3([0, 0, 0], x, Math.cos(a), y, Math.sin(a)); b.block('posts', iron, at3(c, u, -0.1, o, 4.2), mul(cross(u, o), 0.8), mul(u, 1.8), mul(o, 0.6)); }
     b.loft('lip', roof, [rd(-1.4, 4.5), rd(-4.2, 5.4), rd(-5.6, 6.8), rd(-6.6, 6.6)], { cap: [false, true] });
   } else {
-    // a great skull of a beast bound in iron: coals in the eyes and between the teeth
-    const f = x, l = y;
-    const rr = (h: number, a: number, w0: number, o = 0): V3[] => ring(at3(c, u, h, f, o), mul(f, a), mul(l, w0), 8, undefined, 22.5);
-    b.loft('coals', coal, [rr(-5.4, 3.0, 2.6, 0.5), rr(0, 4.2, 3.8), rr(2.4, 4.0, 3.6)], { cap: [true, true] });
-    b.loft('skull', roof, [rr(0.4, 4.4, 4.4), rr(2.6, 5.4, 5.2), rr(5.0, 4.4, 4.4), rr(6.8, 1.8, 1.8)], { cap: [false, true] });
-    for (const k of [1, -1]) b.block('cheek', roof, at3(c, u, -1.2, f, 2.6, l, k * 3.4), mul(f, 1.5), mul(l, 1.0), mul(u, 2.2));
-    b.block('cheek', roof, at3(c, u, -0.8, f, 4.3), mul(f, 0.7), mul(l, 0.9), mul(u, 1.8));
-    b.block('cheek', roof, at3(c, u, -1.4, f, -3.4), mul(f, 1.4), mul(l, 3.6), mul(u, 3.0));
-    b.loft('jaw', roof, [rr(-6.8, 3.0, 2.8, 0.8), rr(-4.4, 4.6, 4.0, 0.8)], { cap: [true, false] });
+    // a cage of ribs: a knuckle of bone above, six ribs bent out round the fire and in again, a foot of iron
+    const rd = (h: number, r: number): V3[] => ring(at3(c, u, h), mul(x, r), mul(y, r), 8, undefined, 22.5);
+    b.loft('coals', coal, [rd(-4.6, 2.4), rd(-1.4, 4.0), rd(2.2, 3.4)], { cap: [true, true] });
+    for (let k = 0; k < 6; k++) {
+      const a = (k * 60 + 8) * D, o = at3([0, 0, 0], x, Math.cos(a), y, Math.sin(a));
+      b.loft(`rib${k}`, roof, along([[5.4, 1.6], [3.4, 5.6], [-0.8, 6.6], [-4.4, 5.2], [-6.4, 1.8]].map(([h, r], i) => ({ p: at3(c, u, h, o, r), x: 0.8, y: i === 2 ? 0.95 : 0.8 })), o, 4, 45), { cap: [true, true] });
+    }
+    b.loft('knob', roof, [rd(4.2, 1.8), rd(5.4, 2.6), rd(7.0, 1.5)], { cap: [true, true] });
+    b.loft('foot', iron, [rd(-7.2, 1.6), rd(-6.4, 3.4), rd(-4.8, 3.0)], { cap: [true, true] });
   }
   // the ring it hangs by
   b.block('ring', iron, at3(c, u, kind === 'lantern' ? 10 : 7.6), mul(x, 1.3), mul(y, 0.7), mul(u, 1.2), 0.08);
   void heat;
 }
 
-export interface Options { heat?: number; element?: Element; weapon?: Weapon; rim?: string | null; noIron?: boolean; flat?: boolean }
+export interface Options { heat?: number; element?: Element; weapon?: Weapon; rim?: string | null; noIron?: boolean; /** On a canvas no bigger than she is in this pose (the bake: a third of the time). */ fit?: boolean }
 export interface Painted7 { px: Px; ax: number; ay: number; st: Stage; drawn: Drawn7; iron: readonly [number, number] }
 
 /** She, painted. `lit`: a pose she has hardly left, from which her light is taken (she stands still in it). */
 export function paintCleric(p: Pose, side: Side, o: Options = {}, lit?: Pose | null): Painted7 {
-  const raw = stage('front', CANVAS.ax, CANVAS.ay, CANVAS), st = turnedStage(raw, WU_SPIN[side].spin);
+  let C = CANVAS;
+  if (o.fit) {
+    const t = turnedStage(stage('front', 0, 0, CANVAS), WU_SPIN[side].spin), s = p.s, q = [...[s.head, s.elbowL, s.elbowR, s.handL, s.handR, s.kneeL, s.kneeR, s.toeL, s.toeR, s.heelL, s.heelR, s.pelvis].map((v) => [t.at(v), 24] as const), ...p.chain.map((v) => [t.at(v), 6] as const), [t.at(p.iron), 18] as const];
+    // (in steps of 32, so that few sizes are ever made)
+    const up = (v: number): number => Math.ceil(v / 32) * 32, l = up(Math.max(...q.map(([v, r]) => r - v[0]))), a = up(Math.max(...q.map(([v, r]) => r - v[1]))), w = l + up(Math.max(...q.map(([v, r]) => v[0] + r))), h = a + up(Math.max(...q.map(([v, r]) => v[1] + r)));
+    C = { w, h, ax: l, ay: a };
+  }
+  const raw = stage('front', C.ax, C.ay, C), st = turnedStage(raw, WU_SPIN[side].spin);
   const b = build(p, st, o), still = lit ? build(lit, st, o) : null;
-  const drawn = paint7(b, st, [], CANVAS.w, CANVAS.h, o.rim === undefined ? WU_RIM : o.rim, still);
+  const drawn = paint7(b, st, [], C.w, C.h, o.rim === undefined ? WU_RIM : o.rim, still);
   const [ix, iy] = st.at(p.iron);
-  return { px: drawn.px, ax: CANVAS.ax, ay: CANVAS.ay, st, drawn, iron: [ix, iy] };
+  return { px: drawn.px, ax: C.ax, ay: C.ay, st, drawn, iron: [ix, iy] };
 }
 export { steady };
 

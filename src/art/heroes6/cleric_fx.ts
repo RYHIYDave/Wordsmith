@@ -51,9 +51,9 @@ export const line = (p: Px, a: readonly [number, number], b: readonly [number, n
  * HER SMOKE at a moment of a move: `back` and `front`, what lies behind her and what before (by where the iron was). `life`: how long it stays (s).
  * `before`: the move that led here, if the line comes over from it, and the moment of it that this one's beginning is.
  */
-export function smoke(m: Move, t: number, st: Stage, W: number, H: number, o: { life?: number; element?: Element; before?: { m: Move; at: number }; wide?: number } = {}): { back: Px; front: Px } {
+export function smoke(m: Move, t: number, st: Stage, W: number, H: number, o: { life?: number; element?: Element; before?: { m: Move; at: number }; wide?: number; /** (the bake) A path of its own in place of the iron's, and nothing left out of it. */ path?: (t: number) => V3 } = {}): { back: Px; front: Px } {
   const life = o.life ?? 0.42, el = COALS[o.element ?? 'light'], back = new Px(W, H), front = new Px(W, H), step = 1 / 150;
-  const where = (u: number): V3 | null => { if (u >= 0 || m.loop) return poseOf(m, u).iron; if (o.before) { const v = o.before.at + u; return v >= 0 || o.before.m.loop ? poseOf(o.before.m, v).iron : null; } return null; };
+  const where = (u: number): V3 | null => { if (o.path) return o.path(u); if (u >= 0 || m.loop) return poseOf(m, u).iron; if (o.before) { const v = o.before.at + u; return v >= 0 || o.before.m.loop ? poseOf(o.before.m, v).iron : null; } return null; };
   // (the youngest smoke at a dot is the one seen: how old it is there, how far from the middle of the line, and whether it lies behind her)
   const N = W * H, age = new Float32Array(N).fill(9), off = new Float32Array(N), deep = new Uint8Array(N);
   const pts: { p: V3; a: number }[] = [];
@@ -61,7 +61,7 @@ export function smoke(m: Move, t: number, st: Stage, W: number, H: number, o: { 
   const seen = pts.map(({ p, a }, i) => {
     const n = pts[Math.min(pts.length - 1, i + 3)], b = pts[Math.max(0, i - 3)], v = len(sub(b.p, n.p)) / Math.max(step, n.a - b.a);
     // (a line only where the iron flew: at rest it smokes a thread, straight up)
-    const fast = clamp((v - 70) / 520), k = a / life, rise = 30 * a * (1 - fast * 0.5) + 10 * k * k, q = st.at([p[0], p[1], p[2] + rise]);
+    const fast = clamp((v - 70) / 520), k = a / life, rise = o.path ? 0 : 30 * a * (1 - fast * 0.5) + 10 * k * k, q = st.at([p[0], p[1], p[2] + rise]);
     return { x: q[0], y: q[1], a, r: (fast < 0.04 ? 1.4 + 1.2 * k : (3.2 + 4.6 * fast) * (0.9 + 0.7 * k)) * (o.wide ?? 1), z: st.near([p[0], p[1], 20]) < st.near([0, 0, 20]) ? 1 : 0 };
   });
   const stamp = (x: number, y: number, r: number, a: number, z: number): void => {
@@ -84,7 +84,7 @@ export function smoke(m: Move, t: number, st: Stage, W: number, H: number, o: { 
   const now = poseOf(m, t), [ix, iy] = st.at(now.iron), [fx, fy] = st.at(now.s.head);
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const j = y * W + x, a = age[j];
-    if (!deep[j] && (Math.hypot(x - ix, y - iy) < 9.5 || Math.hypot((x - fx) * 0.9, y - fy) < 9 + 3 * patch(x, y, 5, 5, 4))) continue;
+    if (!o.path && !deep[j] && (Math.hypot(x - ix, y - iy) < 9.5 || Math.hypot((x - fx) * 0.9, y - fy) < 9 + 3 * patch(x, y, 5, 5, 4))) continue;
     if (a > 8) continue;
     const k = a / life;
     // (rags: holes that open from the tail inward, long the way it drifts)
@@ -189,9 +189,18 @@ function sheet(p: Px, foot: (u: number) => readonly [number, number], hi: number
     put(p, X, Y, C[clamp(Math.round((v > 1.12 ? 6 : v > 0.92 ? 5 : v > 0.68 ? 4 : v > 0.42 ? 3 : 2) - dim), 1, 6)]);
   }
 }
+/** THE WALL OF FIRE by itself, its middle at `at`, `wide` to each side across the way she faces, at a share `hi` of its height; `f`: which picture of it. */
+export function wall(p: Px, st: Stage, at: V3, wide: number, hi: number, f: number, el: Element = 'light'): void {
+  const two = [[4, 112, 1, 1], [-7, 78, 0, 0.94]] as const, order = st.near([1, 0, 0]) > st.near([0, 0, 0]) ? [1, 0] : [0, 1];
+  for (const i of order) { const [back, h, dim, w] = two[i]; sheet(p, (u) => { const r = st.at([at[0] + back - 13 * u * u, at[1] + u * wide * w, 0]); return [r[0], r[1]]; }, h * hi, COALS[el], f * 3 + back, dim); }
+}
+/** What it leaves burning: one small fire. */
+export function ember(p: Px, x: number, y: number, size: number, f: number, dim: number, el: Element = 'light'): void {
+  sheet(p, (u) => [x + u * (2 + 5 * size), y], 10 + 22 * size, COALS[el], f, dim, 4);
+}
 /** JUDGEMENT on the floor, `a` seconds after the iron has come down at `at`: cracks and slabs, the burst, and the wall of fire going on along her aim.
  * `under`: what lies on the floor; `over`: what stands up from it. Lengths are hers; the wall goes 190 of them in 0.8 s. */
-export function judgement(under: Px, over: Px, st: Stage, at: V3, a: number, el: Element = 'light'): void {
+export function judgement(under: Px, over: Px, st: Stage, at: V3, a: number, el: Element = 'light', what: 'all' | 'down' = 'all'): void {
   if (a < 0) return;
   const C = COALS[el], s2 = (q: V3): [number, number] => { const r = st.at(q); return [r[0], r[1]]; };
   const DARK: RGB = [16, 14, 34], fade = clamp(1 - (a - 1.1) / 0.6), open = clamp(a / 0.09);
@@ -200,7 +209,7 @@ export function judgement(under: Px, over: Px, st: Stage, at: V3, a: number, el:
     const bed = Array.from({ length: 13 }, (_, i) => { const g = (i / 13) * 6.283, r = (25 + 12 * h2(i, 1, 8)) * open; return s2([at[0] + Math.cos(g) * r, at[1] + Math.sin(g) * r, 0]); });
     poly(under, bed, DARK, 0.62 * fade);
     for (let i = 0; i < 9; i++) {
-      const g = (i / 9) * 6.283 + 0.3 * h2(i, 2, 8), L = (44 + 46 * h2(i, 3, 8)) * open * (Math.cos(g) > 0.3 ? 1.5 : 1);
+      const g = (i / 9) * 6.283 + 0.3 * h2(i, 2, 8), L = (44 + 46 * h2(i, 3, 8)) * open * (Math.cos(g) > 0.3 && what === 'all' ? 1.5 : 1);
       let q: V3 = [at[0], at[1], 0];
       for (let k = 1; k <= 4; k++) { const w = g + (h2(i, k, 9) - 0.5) * 0.9, n: V3 = [q[0] + (Math.cos(w) * L) / 4, q[1] + (Math.sin(w) * L) / 4, 0], A = s2(q), B = s2(n); line(under, [A[0], A[1] + 1], [B[0], B[1] + 1], DARK, k < 3 ? 3 : 2, fade); if (a < 0.9 && k < 4) line(under, A, B, C[a < 0.2 ? 6 : a < 0.5 ? 4 : 3], k < 2 ? 2 : 1); q = n; }
     }
@@ -224,10 +233,10 @@ export function judgement(under: Px, over: Px, st: Stage, at: V3, a: number, el:
   }
   // THE WALL: it stands up at the crater, broad as three men, and walks away from her down the hall; behind it the floor burns on, low, and goes out
   const go = clamp((a - 0.05) / 0.8), far = at[0] + 14 + 190 * go;
-  if (a > 0.1) {
+  if (a > 0.1 && what === 'all') {
     const f = Math.floor(a * 30), die = go < 1 ? 1 : clamp(1 - (a - 0.85) / 0.22), up = clamp((a - 0.06) / 0.1), list: { z: number; draw: () => void }[] = [];
     const wide = 54 + 30 * go;
-    for (const [back, h, dim, w] of [[4, 112, 1, 1], [-7, 78, 0, 0.94]] as const) list.push({ z: st.near([far + back, at[1], 0]), draw: () => sheet(over, (u) => s2([far + back - 13 * u * u, at[1] + u * wide * w, 0]), h * die * up, C, f * 3 + back, dim) });
+    list.push({ z: st.near([far, at[1], 0]), draw: () => wall(over, st, [far, at[1], 0], wide, die * up, f, el) });
     for (let i = 0; i < 34; i++) {
       const x = at[0] + 8 + 190 * h2(i, 1, 12), j = (h2(i, 2, 12) * 2 - 1) * wide * 0.9, since = a - 0.12 - (0.8 * (x - at[0] - 14)) / 190;
       if (since < 0 || since > 0.6) continue;
