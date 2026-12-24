@@ -165,7 +165,7 @@ const BAND := {"rows": [-0.72, 0.72], "across": [-3.9, -2.6, -1.3, 0.0, 1.3, 2.6
 	"lies": 3.6, "r": 0.6, "slow": 0.45}
 ## GRASP: arms out of the floor in a ring round where he will be `ahead` seconds on, `r` round, with ONE GAP; cracks glow `warn`; up, and `shut` after that they close over it
 ## like a hand: whoever is in it is held `held` and struck once; so is whoever stands on one as it comes up, or runs into it.
-const GRASP := {"n": 8, "ahead": 0.6, "r": 1.5, "warn": 0.95, "up": 0.08, "shut": 0.5, "held": 0.6, "arm": 0.45, "time": 1.36, "after": 0.7, "lead": 2.6}
+const GRASP := {"n": 8, "ahead": 0.6, "r": 1.5, "warn": 0.8, "up": 0.08, "shut": 0.5, "held": 0.6, "arm": 0.45, "time": 1.36, "after": 0.7, "lead": 2.6}
 ## WHO KEEPS OFF, further than `far` tiles for `secs`, gets the arms under his feet, and the next time the rain where he stands.
 const KEEPS_OFF := {"far": 5.0, "secs": 5.0}
 var _late: Array = []
