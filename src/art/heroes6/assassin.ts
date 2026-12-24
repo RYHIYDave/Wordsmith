@@ -233,6 +233,8 @@ export interface Around {
   mask?: { at: V3; f: V3; l: V3; u: V3; flat?: number; turn?: number };
   /** How many of the nine are in his belt. */
   belt?: number;
+  /** The two fans slip down under him as he falls (1: nothing of them is seen). */
+  fold?: number;
   /** The sheets his blades have just swept: root and point, the newest first (one list to a blade). */
   swept?: readonly (readonly (readonly [V3, V3])[])[];
   /** How much of him is gone (0 to 1): torn away in pieces of cloth, from the feet up. */
@@ -347,12 +349,12 @@ function assemble(s: Skeleton, q: Bones, side: AsSide, around: Around): { b: Sol
   {
     const [bf, bl, bu] = s.belly, c = at3(s.waist, bu, 1.0), girth = (u: number, o: number): V3[] => ring(at3(c, bu, u), mul(bf, B.waistDeep + o), mul(bl, B.waistHalf + o), 10, undefined, 18);
     b.loft('belt', leather, [girth(2.9, 1.6), girth(2.6, 3.3), girth(-2.6, 3.3), girth(-2.9, 1.6)]);
-    const n = around.belt ?? 9;
-    for (let i = 0; i < 9; i++) {
+    const n = around.belt ?? 9, fold = around.fold ?? 0;
+    for (let i = 0; i < 9 && fold < 0.9; i++) {
       // (they go from the outermost in, one side and the other by turns)
       // (as a wing is folded: the uppermost the longest, each under it shorter and lower, daylight between their ends)
-      const side = i % 2 ? -1 : 1, rank = Math.floor(i / 2), a = (76 - rank * 16.5) * D, far = 10.8 + rank * 1.9;
-      const out = add(add(mul(bl, side * Math.cos(a)), mul(bu, -Math.sin(a))), mul(bf, -0.1)), root = at3(c, bf, -(B.waistDeep + 3.8 + rank * 0.7), bl, side * 1.6, bu, 1.4), wide = sq(bu, out), thick = norm(cross(out, wide));
+      const side = i % 2 ? -1 : 1, rank = Math.floor(i / 2), a = (76 - rank * 16.5 + 40 * fold) * D, far = (10.8 + rank * 1.9) * (1 - 0.45 * fold);
+      const out = add(add(mul(bl, side * Math.cos(a)), mul(bu, -Math.sin(a))), mul(bf, -0.1)), root = at3(c, bf, -(B.waistDeep + 3.8 + rank * 0.7) * (1 - 0.6 * fold), bl, side * 1.6, bu, 1.4), wide = sq(bu, out), thick = norm(cross(out, wide));
       b.loft(`sheath${i}`, leather, [[-0.5, 1.0], [far * 0.4, 1.9], [far - 4.6, 2.0]].map(([u, w]) => ring(at3(root, out, u), mul(wide, w), mul(thick, 1.4), 4)), { cap: [true, true] });
       if (8 - i >= n) continue;
       // (of the knife one sees the grip and its broad end, a bright feather's tip)

@@ -423,7 +423,7 @@ const struckB = move('struck_b', 10, [
 // HIS FALL: he bows. Deep, one arm wide, the other across his breast, as after a show; and he does not come up again. The knees go under him, the cloak comes
 // down over everything; and out from under it rolls the mask, smiling.
 const BOW: P = { ...L(20, -0.8, 0, 0, 6, 8), ...R(-9, 1, 0, 0, -40, -26), px: -7, pz: -7, yaw: -10, twist: -4, pitch: 46, bend: 40, faceUp: -60, faceTilt: 0 };
-const fall: AsMove = move('fall', 54, [
+const fall: AsMove = move('fall', 27, [
   at(0, {}),
   at(2, { px: -7, pz: -4, pitch: -8, bend: -18, faceUp: 28, faceTilt: -12, ...R(-13, 1.4, 0, 0, -48, -30) }, rf(5, -12, 4, -60, 0, 0), lf(6, 11, 4, 60, 0, 0)),
   at(6, { px: -4, pz: -4, pitch: 4, bend: 8, faceUp: -8, faceTilt: 14 }, rf(6, -8, -8, -40, -70, 0), lf(6, 8, -8, 40, -70, 0)),
@@ -435,9 +435,12 @@ const fall: AsMove = move('fall', 54, [
   // (it goes on: he sinks into himself over both feet, the arm comes down last)
   at(33, { ...BOW, ...L(12, -0.8, 0, 0, 10, 14), ...R(-8, 1, 0, 26, -30, -24), px: -4, pz: -15, pitch: 50, bend: 48, lkUp: 14, rkUp: 10, faceUp: -74 }, rf(0, -18, 0, -110, 4, 0), lf(6, -5, -6, -100, -8, 0)),
   at(39, { ...BOW, ...L(6, -0.4, 0, 14, 14, 10), ...R(-3, 0.6, 0, 40, -10, -10), px: -4, pz: -20.5, pitch: 60, bend: 50, side: 4, faceUp: -86 }, rf(6, -4, -5, -100, 0, 0), lf(5, 0, -3, -70, 0, 0)),
-  at(45, { ...BOW, ...L(5, -0.4, 0, 20, 16, 10), ...R(-2, 0.6, 0, 46, -10, -10), px: -4, pz: -22.6, pitch: 70, bend: 40, side: 10, faceUp: -90 }, rf(6, 2, -3, -96, 0, 0), lf(5, -5, -1, -70, 0, 0)),
-  at(53, { ...BOW, ...L(5, -0.4, 0, 20, 16, 10), ...R(-2, 0.6, 0, 46, -10, -10), px: -4, pz: -23.4, pitch: 74, bend: 36, side: 12, faceUp: -90 }, rf(6, 2, -3, -96, 0, 0), lf(5, -5, -1, -70, 0, 0)),
+  // (the knees give, and he lies along the floor under all of it, the nine fanned over his back)
+  at(44, { ...BOW, ...L(-6, -0.6, 0, 40, 10, 10), ...R(-12, 0.6, 0, 50, -10, -10), px: -9, pz: -26, pitch: 74, bend: 26, side: 6, faceUp: -84 }, rf(8, 2, -2, -96, 0, 0), lf(7, -5, 0, -70, 0, 0)),
+  at(48, { ...BOW, ...L(-10, -0.6, 0, 50, 10, 10), ...R(-14, 0.6, 0, 56, -10, -10), px: -10, pz: -27.6, pitch: 84, bend: 9, side: 8, faceUp: -88 }, rf(8, 2, -1, -96, 0, 0), lf(7, -5, 0, -70, 0, 0)),
+  at(53, { ...BOW, ...L(-10, -0.6, 0, 50, 10, 10), ...R(-14, 0.6, 0, 56, -10, -10), px: -10, pz: -27.8, pitch: 85, bend: 8, side: 8, faceUp: -88 }, rf(8, 2, -1, -96, 0, 0), lf(7, -5, 0, -70, 0, 0)),
 ], {
+  fps: 15,
   free: (t) => Math.min(1, Math.max(0, (t / FR - 26) / 6)),
   with: (t, s, q) => {
     const f = t / FR, from = 31;
@@ -447,6 +450,8 @@ const fall: AsMove = move('fall', 54, [
       mixBlade({ at: hand.s.handR, way: heading(hand.q.wAz, hand.q.wEl) }, { at: [2, -25, 1.2], way: heading(-118, 0) }, lies * lies),
       mixBlade({ at: hand.s.handL, way: heading(hand.q.pAz, hand.q.pEl) }, { at: [17, 9, 1.2], way: heading(24, 0) }, lies * lies)] };
     if (f >= 37) Object.assign(down, { within: true, under: true });
+    // (and the nine go down under him)
+    if (f > 27) Object.assign(down, { fold: Math.min(1, (f - 27) / 8) });
     void q;
     if (f < from) return down;
     // (off his face, once on its edge, and round and round in a bow of its own to where it lies)
