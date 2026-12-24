@@ -14,13 +14,14 @@
 | the loose bones that leap in the flood, and rain down as he lands | looseOne, nine kinds, eight turnings, loose.bin | new (this step) |
 | the skull at the hero's boot, its shadow, the fire in it | skullPainted, skullShade | new (this step) |
 | the warm glow at the skull | figure_glow.gd's soft light, now small and orange | the game's own light, new colour and size |
-| the paving broken where he lands and slams | slamCracks, shared.bin | new (23 Dec) |
+| the paving broken where he lands and slams: four slabs stood on their edges, his fire between them, then cold | slamSlabs, few.bin | new (24 Dec, 2) |
 | the stones that fly | looseBone 6 and 7, shared.bin | new (23 Dec); in the entrance they now take the place of the game's square dust |
 | the bones he throws, the skulls of his rain, what he drags in | looseBone, shared.bin | new (23 Dec) |
 | the floor heaved on the way to where his arms come up | heaved, shared.bin | new (23 Dec) |
 | his arms out of the floor in a ring, closing like a hand | graspArm, few.bin: eight sides, twelve pictures each | new (24 Dec) |
 | the rubble that lies where a skull fell | rubble, few.bin, three kinds | new (24 Dec) |
-| the marks where a skull will fall and a hand come up, hot, then cold | brokenPaving, few.bin | new (this step) |
+| the marks where a skull will fall and a hand come up: three slabs, hot, then cold | slabs, few.bin | new (24 Dec, 2) |
+| the seven skulls of his brow as he falls, their shadows, the last of his fire | amalgam_giant.gd `skulls_down`; skullPainted, few.bin | new (24 Dec, 2) |
 | the marks of his fan and his devour | amalgam_giant.gd `_line`, `_crack`: cracks with his fire in them, furrows raked in to his mouth | new (this step) |
 | his mites: forming, running, biting, bursting | mitePainted, few.bin | new (this step) |
 | his beasts: breaking out, running, biting, dragged, falling apart, lying dead | beastPainted, few.bin | new (this step) |
