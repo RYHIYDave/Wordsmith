@@ -14,6 +14,7 @@ const SCRIPTS := {
 	8: "res://scripts/canyon_anew.gd",
 	9: "res://scripts/pinewood_anew.gd",
 	11: "res://scripts/ward_anew.gd",
+	13: "res://scripts/millrace_anew.gd",
 	14: "res://scripts/house_anew.gd",
 	17: "res://scripts/masque_anew.gd",
 	21: "res://scripts/last_hall.gd",

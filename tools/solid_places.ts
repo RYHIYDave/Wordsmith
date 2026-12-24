@@ -21,6 +21,7 @@ import * as LD from '../src/art/ledge_deep';
 import { layPinewood } from '../src/art/pinewood_things';
 import { CH as PCH, CW as PCW, coins } from '../src/art/pinewood_anew';
 import { PANE_H, PANE_W, layWard, paneDot } from '../src/art/ward_anew';
+import { layMillrace } from '../src/art/millrace_anew';
 import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
 import { MIST as HOUSE_MIST } from '../src/art/quiet_house_kit';
 import { CITY, layHouse } from '../src/art/quiet_house';
@@ -135,6 +136,13 @@ export const PLACES: Record<string, Place> = {
   last: {
     out: 'godot/assets/last_anew', layings: [], mist: 0, lay: () => { LAST.lay(); return { movers: [], more: {} }; },
     sky: { pictures: LAST.PICTURES, tones: () => ({ night: [], day: [] }), more: { get rows() { return LAST.rowsOf(); }, wall: LAST.WALL_AT, floor: LAST.FLOOR_AT, hang: LAST.HANG, winches: LAST.WINCHES, r: LAST.R, rh: LAST.RH } },
+  },
+  // (floor 13, the bleaching fields: ground on every side, so nothing lies under it; what stands there by name, tools/floor13_things.ts)
+  millrace: {
+    out: 'godot/assets/millrace_anew', layings: ['floor13'], mist: 0, widest: 2048,
+    lay: (name) => layMillrace(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor13_things.json'), read('godot/assets/floor13/monsters.json').monsters.map((m: any) => [m.x, m.y])),
+    // (no sky is ever seen; only the clouds, whose shade runs over the fields)
+    sky: { pictures: [['far', 8, 8, () => 1], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]], tones: () => ({ night: [[0, 0, 0], [60, 56, 90]], day: [[0, 0, 0], [60, 56, 90]] }), more: { moon: [0, 0], skies: 0 } },
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */
