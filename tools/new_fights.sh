@@ -3,9 +3,9 @@
 #   intro    his entrance, cut short, his fall and "Fight again" (check_boss_intro.gd; the Stoker's: check_arrivals.gd; the Turnkey and the Warden have none)
 #   deadly   his whole fight to its end: CLS heroes ("warrior mage"), HANDS hands ("middling"), one fight each
 #   sides    left and right (check_left_right.gd; the Warden and the Turnkey are not in its table)
-# ON="" with OFF=1: the switch off. A log a fight; at the end a line for each: script errors, and its check's own last word. JOBS at once (4).
+# OFF=1: the switch off. A log a fight; at the end a line for each: script errors, and its check's own last word. JOBS at once (4).
 OUT=$(realpath -m "$1"); PH=$2; shift 2; cd "$(dirname "$0")/.."; mkdir -p "$OUT"
-ALL="warden turnkey stoker amalgam queen stag pair censor prince king moth"; N=${*:-$ALL}
+ALL="warden headsman turnkey chained stoker amalgam queen cantor stag crier pair physician censor prince king moth"; N=${*:-$ALL}
 export OUT PH CLS=${CLS:-warrior mage} HANDS=${HANDS:-middling} SW=$([ -n "$OFF" ] && echo "" || echo "--newfights=1") MORE
 one() {
   k=$1; L="$OUT/${PH}_$k.log"; C=${CLS// /,}; F="--shots=$OUT --phone=1266x585 --touch=1 $SW $MORE"
@@ -17,6 +17,10 @@ one() {
     intro) case $k in warden|turnkey) return;; stoker) $X --only=arrivals --side=stoker;; *) $X --only=bossintro --bosskind=$K;; esac;;
     deadly) case $k in
       warden) WS_WF_CLS="$CLS" WS_WF_SEEDS=1 WS_WF_PLAYERS=$([ "$HANDS" = middling ] && echo good || echo "good careless") $H --only=wardenfight;;
+      headsman) $H --only=headsmanfight --what=fights --heroes=$C --players=$([ "$HANDS" = middling ] && echo good || echo good,careless) --n=1;;
+      chained) for c in $CLS; do $H --only=chainedfight --what=play --cls=$c --hand=good --secs=150 --bossintros=0; done;;
+      crier) $H --only=crierfight --what=hard --cls=$C --fights=1 $([ "$HANDS" = middling ] && echo --hand=middling);;
+      physician) WS_PROFILE_CLS="$CLS" WS_RK_FIGHTS=1 $H --only=physiciandeadly --boss=physician --hands=${HANDS// /,};;
       turnkey) $H --only=turnkeyanew --what=hands --hand=fair --heroes=$C;;
       stoker) for c in $CLS; do $H --only=stokeranew --what=fight --cls=$c --secs=120; done;;
       amalgam) WS_PROFILE_CLS="$CLS" WS_AM_FIGHTS=1 WS_AM_HANDS="$HANDS" $H --only=amalgamdeadly --boss=amalgam;;
@@ -25,7 +29,7 @@ one() {
       *) WS_PROFILE_CLS="$CLS" WS_RK_FIGHTS=1 $H --only=ratkingdeadly --boss=$K --hands=${HANDS// /,};; esac;;
     sides) case $k in warden|turnkey) return;; pair) $H --only=leftright --kinds=scraper,quill;; *) $H --only=leftright --kinds=$K;; esac;;
   esac > "$L" 2>&1
-  echo "$k: exit $?, script errors $(grep -c 'SCRIPT ERROR' "$L"), other errors $(grep -c '^ERROR' "$L") | $(grep -E '^(BOSSINTRO: |ARRIVALS?.*checks|RKDEADLY \{|AMDEADLY \{|MOTHHARD|STOKERFIGHT|TKHANDS|PFFIGHT|PRINCE|LEFTRIGHT DONE|WARDENFIGHT|WF)' "$L" | tail -4 | cut -c1-300)"
+  echo "$k: exit $?, script errors $(grep -c 'SCRIPT ERROR' "$L"), other errors $(grep -c '^ERROR' "$L") | $(grep -E '^(HFIGHT|CHAINEDFIGHT DONE|CRIER[A-Z]* |PHDEADLY|BOSSINTRO: |ARRIVALS?.*checks|RKDEADLY \{|AMDEADLY \{|MOTHHARD|STOKERFIGHT|TKHANDS|PFFIGHT|PRINCE|LEFTRIGHT DONE|WARDENFIGHT|WF)' "$L" | tail -4 | cut -c1-300)"
 }
 export -f one
 printf '%s\n' $N | xargs -P "${JOBS:-4}" -I{} bash -c 'one {}' | tee "$OUT/$PH.txt"
