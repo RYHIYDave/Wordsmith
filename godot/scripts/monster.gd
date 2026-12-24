@@ -611,6 +611,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		CitySmall.dress(self)
 	if PalaceSmall.PALACE_SMALL_ANEW:
 		PalaceSmall.dress(self)
+	if CityTwo.CITY_TWO_ANEW:
+		CityTwo.dress(self)
 	if SmallAnew.MOUNTAIN_SMALL_ANEW:
 		SmallAnew.dress(self)
 	if Dead2.DEAD_ANEW:
@@ -3013,6 +3015,8 @@ func _show() -> void:
 		own = CitySmall.shown(self, own)
 	if not palace.is_empty():
 		own = PalaceSmall.shown(self, own)
+	if not two.is_empty():
+		own = CityTwo.shown(self, own)
 	if SmallAnew.MOUNTAIN_SMALL_ANEW:
 		own = SmallAnew.shown(self, own)
 	_sprite.visible = not own.has("hide")
@@ -3191,6 +3195,9 @@ var city := {}
 ## (THE PALACE'S, the same way: palace_small.gd)
 const PalaceSmall := preload("res://scripts/palace_small.gd")
 var palace := {}
+## (THE CITY'S SECOND HALF, the same way: city_two.gd)
+const CityTwo := preload("res://scripts/city_two.gd")
+var two := {}
 ## (THE MOUNTAIN'S: act1/small_anew.gd)
 const SmallAnew := preload("res://scripts/act1/small_anew.gd")
 const BarsByFigure := preload("res://scripts/bars_by_figure.gd")

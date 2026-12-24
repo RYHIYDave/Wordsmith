@@ -17,6 +17,7 @@ extends RefCounted
 const Iso := preload("res://scripts/iso.gd")
 const GP := preload("res://scripts/act2/gp.gd")
 const SCR := preload("res://scripts/act2/scribe.gd")
+const CityTwo := preload("res://scripts/city_two.gd")
 const WA := preload("res://scripts/act2/watch.gd")
 const WP := preload("res://scripts/act2/watch_paint.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
@@ -102,7 +103,10 @@ static func stands(P, p: Dictionary) -> void:
 		"watch:lantern":
 			if t < float(p["hit"]):
 				# (in flight, tumbling, its flame streaming)
-				if P.has_film("wa_fly"):
+				if CityTwo.CITY_TWO_ANEW:
+					var l := WA.lantern_at(p)
+					CityTwo.loose(P, p, "fx_stand", "lantern", floori(t * 30.0) % 16, Vector2(l.x, l.y), l.z * 2.0)
+				elif P.has_film("wa_fly"):
 					var w := WA.lantern_at(p)
 					P._film_one(p, "fx_stand", P._still("wa_fly", "stand", floori(t * 30.0)), Vector2(w.x, w.y), w.x + w.y, false, w.z)
 			else:

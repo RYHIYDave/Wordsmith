@@ -13,6 +13,7 @@ const Iso := preload("res://scripts/iso.gd")
 const GP := preload("res://scripts/act2/gp.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const PT := preload("res://scripts/act2/patient.gd")
+const CityTwo := preload("res://scripts/city_two.gd")
 const OD := preload("res://scripts/act2/orderly.gd")
 
 ## (art/patient_shots.ts HUSH, DUST, MOUTH_UP)
@@ -80,7 +81,7 @@ static func stands(P, p: Dictionary) -> void:
 		return
 	var f := Vector2(p["fx"], p["fy"])
 	var name := "og_gurney_" + _view(f)
-	if not P.has_film(name):
+	if not P.has_film(name) and not CityTwo.CITY_TWO_ANEW:
 		return
 	var t: float = p["t"]
 	var crashed := float(p["hit"]) < 1e9
@@ -93,7 +94,10 @@ static func stands(P, p: Dictionary) -> void:
 		i = 1 + 40 + mini(24 - 1, floori((t - float(p["hit"])) * 15.0))
 	elif t > 0.0:
 		i = 1 + mini(40 - 1, floori(t * 30.0))
-	P._film_one(p, "fx_stand", P._still(name, "stand", i), at, at.x + at.y, _flip(f))
+	if CityTwo.CITY_TWO_ANEW:
+		CityTwo.gurney(P, p, at, f, t, t - float(p["hit"]) if crashed else -1.0)
+	else:
+		P._film_one(p, "fx_stand", P._still(name, "stand", i), at, at.x + at.y, _flip(f))
 	if crashed and P.has_film("og_crash"):
 		P._film_stands(p, "og_crash", t - float(p["hit"]), Vector2(p["b"], p["c"]))
 
