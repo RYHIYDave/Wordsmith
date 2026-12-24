@@ -14,15 +14,23 @@ const All := preload("res://scripts/anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const GP := preload("res://scripts/act2/gp.gd")
 
-const DRAWN := "gqueen_anew"
+## (her pictures; in her new fight, act3/gqueen_fight.gd, others: `fight_on`)
+static var DRAWN := "gqueen_anew"
 const SCENE := "gqueen_anew_entrance"
-const LISTS := "res://assets/monsters/gqueen_anew_lists.json"
+const LISTS := "res://assets/monsters/%s_lists.json"
 
 static var GQUEEN_ANEW := false
 
 ## The top of her as she stands, game pixels from the floor: over it go her bar and the runes of what she carries (monster.gd _head).
 const TOP := 65.0
-const HIGH := {"attack": 6.0, "reflect": 7.0, "shatter": 15.0, "glassIn": 3.0, "glassOut": 3.0}
+const HIGH := {"attack": 6.0, "reflect": 7.0, "shatter": 15.0, "glassIn": 3.0, "glassOut": 3.0, "rake": 8.0}
+## HER NEW FIGHT (main.gd, `--gqueenfight=1`): she is painted anew with it, in its own pictures.
+static func fight_on() -> void:
+	GQUEEN_ANEW = true
+	DRAWN = "gqueen_fight"
+	load("res://scripts/act3/gqueen_fight.gd").GQUEEN_FIGHT = true
+
+
 ## How long her sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 2200
 
@@ -37,7 +45,7 @@ static func figure_of(figure: String) -> String:
 
 static func lists_of(_name := "") -> Variant:
 	if _lists == null:
-		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))[DRAWN]
+		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS % DRAWN))[DRAWN]
 	return _lists
 
 
@@ -80,6 +88,12 @@ static func warm(art) -> void:
 static func hold(m) -> void:
 	m.art.keep_ms = KEEP_MS
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
+	if DRAWN == "gqueen_fight":
+		for l in ["idle", "rake", "line", "fly", "land", "tug"]:
+			m.art.want(l, here)
+		if m.life < m.max_life * 0.25:
+			m.art.want("die", here)
+		return
 	if m.h2 != null and m.h2.act != null:
 		m.art.want("idle", here)
 		match m.h2._id():

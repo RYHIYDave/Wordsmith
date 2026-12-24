@@ -174,8 +174,9 @@ function hand(b: Solid7, name: string, m: number, w: V3, d: V3, n: V3, side: num
 
 /** HER, one moment, from one side, before the light goes round her edge. */
 export interface QaDrawn { px: Px; ax: number; ay: number; z: Float32Array; st: Stage; dr: Drawn7; tip: [number, number]; head: [number, number]; hot: number }
-export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass?: number; glassAt?: number; noComb?: boolean; onlyComb?: boolean; cells?: number; bright?: number } = {}): QaDrawn {
-  // (`cells`, `bright`: the great train of her drawn fight, tools/gqueen_fight_drawn.ts: larger pieces, more of them blazing, its hem broken)
+export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass?: number; glassAt?: number; noComb?: boolean; onlyComb?: boolean; cells?: number; bright?: number; train?: boolean } = {}): QaDrawn {
+  // (`cells`, `bright`: the great train of her drawn fight, tools/gqueen_fight_drawn.ts: larger pieces, more of them blazing, its hem broken;
+  //  `train` false: none on the floor: in her new fight it is a cloth of its own, laid by the game: godot/scripts/act3/gqueen_train.gd)
   const { w: W, h: H, ax, ay } = QA_CANVAS;
   const st = qaStage(view);
   const { s, x, cloth } = fr;
@@ -273,7 +274,8 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
     for (let i = TOP; i <= last - 1; i++) down(i, cloth.flare[i - TOP] * 0.98, 2.4);
     let L = 0;
     const dn: number[] = [0];
-    cloth.train.forEach((p, i) => {
+    const TRAIN = o.train === false ? [] : cloth.train;
+    TRAIN.forEach((p, i) => {
       const q = i ? cloth.train[i - 1] : R[R.length - 1].m, w = sub(p, q);
       // (it bends with its neighbours, never folds over itself)
       const l0 = R[R.length - 1].l, l1 = norm(cross([0, 0, 1], norm([-w[0], -w[1], 0], [1, 0, 0])));
@@ -282,10 +284,10 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
     for (let i = 1; i < R.length; i++) dn.push((L += len(sub(R[i].m, R[i - 1].m))));
     const COLS = o.cells ? 10 : 6;
     const sheet = R.map((r, i) => Array.from({ length: COLS + 1 }, (_, j): V3 => {
-      const k = 1 - (j / COLS) * 2, wrap = i < R.length - cloth.train.length ? (1 - k * k) : 0.35 + 0.65 * (j & 1);
-      const end = i === R.length - 1 ? (j & 1 ? 4 : 0.5) * (0.7 + 0.6 * hash(j, 4, 4)) * (o.cells ? 4.2 : 1) : 0;
+      const k = 1 - (j / COLS) * 2, wrap = i < R.length - TRAIN.length ? (1 - k * k) : 0.35 + 0.65 * (j & 1);
+      const end = i === R.length - 1 && TRAIN.length ? (j & 1 ? 4 : 0.5) * (0.7 + 0.6 * hash(j, 4, 4)) * (o.cells ? 4.2 : 1) : 0;
       const back = i ? norm(sub(r.m, R[i - 1].m)) : r.n;
-      const p = at3(at3(r.m, r.l, k * r.w, r.n, (wrap - 0.6) * (i < R.length - cloth.train.length ? 3.2 : 2.2)), back, end);
+      const p = at3(at3(r.m, r.l, k * r.w, r.n, (wrap - 0.6) * (i < R.length - TRAIN.length ? 3.2 : 2.2)), back, end);
       return [p[0], p[1], Math.max(0.5, p[2])];
     }));
     const m = b.stuff({ ramp: MIRROR, paint: (u, v) => {

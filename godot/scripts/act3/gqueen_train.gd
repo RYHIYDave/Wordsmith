@@ -1,0 +1,282 @@
+## HER TRAIN (the Queen of Glass's new fight: act3/gqueen_fight.gd; off with it): broken mirror, a cloth of its own over the floor. It is not in
+## her pictures: they say where it hangs on her (gqueen_fight.json `hems`: src/art/gqueen_fight.ts hemOf), and it goes after that point.
+##   HOW IT LIES: a row of stations one after another, each a link behind the one before (`_go`): dragged, it keeps to the way she went; it lies
+##     where it was let lie; it never bends more in one link than so wide a cloth can (`_most`), so that when she turns on her heel the whole of
+##     it comes sweeping round after her.
+##   IT PASSES THROUGH NOTHING: it is drawn on the floor, under her, under him and under all that stands; no station lies where nobody can walk;
+##     and beside a wall it is gathered in to what floor there is (`_room`).
+##   IT IS MIRROR: each piece blazes when the cloth under it lies so that it takes the light, so it glitters as it moves and is still when she is.
+##   SOMEBODY CAN STAND ON IT (`under`); and each time it is torn, a piece of it stays behind (`tear`).
+extends Node2D
+
+const Iso := preload("res://scripts/iso.gd")
+## (a length of hers in tiles; the dots a length of hers is high: gqueen_anew.ts SCALE, new_mobs3.ts TILE3)
+const LEN := 0.9 / 39.191835884530846
+const HIGH := 0.9
+const LINKS := 12
+const LINK := 9.4 * LEN
+const COLS := 10
+const TEETH := 15.0
+
+var map = null
+## (its stations: where on the floor, how high over it in dots, the way each lies from the one before, half its width to its left and to its right)
+var P := PackedVector2Array()
+var Z := PackedFloat32Array()
+var W: Array[Vector2] = []
+var L := PackedFloat32Array()
+var R := PackedFloat32Array()
+## (how many links are left of it)
+var left := LINKS
+## (what was torn off: {pts, uvs, cols, t})
+var torn: Array = []
+var _at := NAN
+var _laid := false
+var _mat: ShaderMaterial
+var _t := 0.0
+
+
+func _init() -> void:
+	_mat = ShaderMaterial.new()
+	_mat.shader = _shader()
+	material = _mat
+
+
+static func wide(i: int) -> float:
+	return (15.0 + 27.0 * pow(float(i) / LINKS, 1.25)) * LEN
+
+
+## The most it bends at station `i`: its inner edge just comes to a stand, no more, so it never folds over itself.
+static func _most(i: int) -> float:
+	return deg_to_rad(75.0) if i == 1 else minf(deg_to_rad(38.0), 0.86 * LINK / wide(i))
+
+
+func _open(q: Vector2) -> bool:
+	return map == null or map.walkable(floori(q.x), floori(q.y))
+
+
+## A step: `root`, where it hangs on her now; `back`, the way her back is turned; `high`, how far off the floor it hangs there, dots.
+func go(dt: float, root: Vector2, back: Vector2, high: float) -> void:
+	_t += dt
+	if back.length() < 0.01:
+		back = Vector2(-1, 0)
+	var want := back.angle()
+	# (her back turns in eighths, as her pictures do: the cloth comes round, it does not jump)
+	if is_nan(_at) or not _laid:
+		_at = want
+	else:
+		var d := wrapf(want - _at, -PI, PI)
+		_at += clampf(d, -11.0 * dt, 11.0 * dt) if absf(d) > 0.02 else d
+	var b := Vector2.from_angle(_at)
+	if not _laid or P.is_empty() or P[0].distance_to(root) > 3.0:
+		_lay(root, b)
+	P[0] = root
+	Z[0] = high
+	for i in range(1, left + 1):
+		var ref: Vector2 = b if i == 1 else W[i - 1]
+		var d: Vector2 = P[i] - P[i - 1]
+		if d.length() < 1e-4:
+			d = ref
+		var a := clampf(ref.angle_to(d), -_most(i), _most(i))
+		var w := ref.rotated(a)
+		var q := P[i - 1] + w * LINK
+		if not _open(q):
+			# (round the corner of what stands there, the nearer way)
+			for k in 18:
+				var t := deg_to_rad(9.0) * ceilf((k + 1) / 2.0) * (1.0 if (k % 2 == 0) == (a >= 0.0) else -1.0)
+				var u := w.rotated(t)
+				if _open(P[i - 1] + u * LINK):
+					w = u
+					q = P[i - 1] + u * LINK
+					break
+		W[i] = w
+		P[i] = q
+		# (it comes down behind her: each station lower than the one before it)
+		Z[i] = maxf(0.0, minf(high * pow(0.74, i) if high > 3.0 else 0.0, Z[i - 1]))
+	W[0] = b
+	_room(dt)
+	for q in torn:
+		q["t"] += dt
+	torn = torn.filter(func(q): return q["t"] < 6.0)
+	queue_redraw()
+
+
+func _lay(root: Vector2, b: Vector2) -> void:
+	P.resize(LINKS + 1)
+	Z.resize(LINKS + 1)
+	L.resize(LINKS + 1)
+	R.resize(LINKS + 1)
+	W.resize(LINKS + 1)
+	for i in LINKS + 1:
+		W[i] = b.rotated(deg_to_rad(4.0) * i)
+		P[i] = root if i == 0 else P[i - 1] + W[i] * LINK
+		L[i] = wide(i)
+		R[i] = wide(i)
+	_laid = true
+
+
+## Gathered in where there is no floor beside it: to each side as far as one can walk, and never much wider than at the station before.
+func _room(dt: float) -> void:
+	for i in left + 1:
+		var w := (W[i] + W[mini(i + 1, left)]).normalized()
+		var n := Vector2(w.y, -w.x)
+		for s in 2:
+			var side := n if s == 0 else -n
+			var most := wide(i)
+			var free := most
+			for k in range(1, 6):
+				if not _open(P[i] + side * most * k / 5.0):
+					free = most * (k - 1) / 5.0 + 0.02
+					break
+			var was := L[i] if s == 0 else R[i]
+			var to := maxf(0.08, free)
+			var now := to if to < was else minf(to, was + 3.0 * dt)
+			if s == 0:
+				L[i] = now
+			else:
+				R[i] = now
+
+
+## Whether `p` is on it, past its first `from` links; how far down it (links), or -1.
+func under(p: Vector2, from := 2) -> int:
+	if not _laid:
+		return -1
+	for i in range(from, left + 1):
+		var d := p - P[i]
+		var w: Vector2 = W[i]
+		var along := d.dot(w)
+		if along > LINK * 0.8 or along < -LINK * 0.8:
+			continue
+		var side := d.dot(Vector2(w.y, -w.x))
+		if side <= L[i] - 0.05 and side >= -(R[i] - 0.05) and Z[i] < 8.0:
+			return i
+	return -1
+
+
+## A piece of it torn off: its last `n` links, left lying where they lie.
+func tear(n: int) -> void:
+	var keep := maxi(2, left - n)
+	if keep >= left:
+		return
+	var m := _mesh(keep, left)
+	m["t"] = 0.0
+	torn.append(m)
+	left = keep
+
+
+func _mesh(a: int, b: int) -> Dictionary:
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var cols := PackedColorArray()
+	for i in range(a, b + 2):
+		# (one row more, beyond its end, for the teeth of its hem)
+		var j := mini(i, b)
+		var w: Vector2 = (W[j] + W[mini(j + 1, b)]).normalized()
+		var at: Vector2 = P[j]
+		if i > b:
+			at += w * (TEETH / HIGH) * LEN
+		var n := Vector2(w.y, -w.x)
+		var ang := fposmod(w.angle() / TAU, 1.0)
+		for k in COLS + 1:
+			var u := 1.0 - 2.0 * k / COLS
+			var half: float = L[j] if u >= 0.0 else R[j]
+			var q := at + n * u * half
+			# (it lies in pleats: every other line of it stands up off the floor)
+			var up := Z[j] + (2.4 if k % 2 == 1 else 0.0) * minf(1.0, half / 0.3)
+			pts.append(Iso.to_screen(q.x, q.y) - Vector2(0, up))
+			uvs.append(Vector2(u * wide(j) / LEN, i * LINK / LEN if i <= b else b * LINK / LEN + TEETH))
+			cols.append(Color(ang, 0.5 + 0.5 * u, clampf(half / wide(j), 0.0, 1.0), 1.0))
+	return {"pts": pts, "uvs": uvs, "cols": cols, "rows": b + 2 - a, "end": b * LINK / LEN}
+
+
+func _draw() -> void:
+	if not _laid:
+		return
+	for q in torn:
+		_put(q, clampf((6.0 - float(q["t"])) / 0.5, 0.0, 1.0))
+	_put(_mesh(0, left), 1.0)
+
+
+func _put(m: Dictionary, a: float) -> void:
+	var rows: int = m["rows"]
+	var idx := PackedInt32Array()
+	for i in rows - 1:
+		for k in COLS:
+			var o := i * (COLS + 1) + k
+			idx.append_array([o, o + 1, o + COLS + 2, o, o + COLS + 2, o + COLS + 1])
+	var uvs: PackedVector2Array = m["uvs"]
+	var cols: PackedColorArray = m["cols"]
+	if a < 1.0:
+		cols = cols.duplicate()
+		for i in cols.size():
+			cols[i].a = a
+	# (where its hem is, told with each corner: the last row's own `v` is so far past it)
+	var end: float = m["end"]
+	var uv2 := PackedVector2Array()
+	for u in uvs:
+		uv2.append(Vector2(u.x, u.y - end + 1000.0))
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, m["pts"], cols, uv2)
+
+
+static func _shader() -> Shader:
+	var s := Shader.new()
+	s.code = """
+shader_type canvas_item;
+render_mode unshaded;
+// UV: lengths of hers across it (from its middle) and down it, 1000 at its hem. COLOR: r the way it lies (a turn), g across (0 to 1), b how far
+// it is gathered in, a how much of it is left to see.
+varying vec2 wp;
+const vec3 T0 = vec3(0.039, 0.039, 0.141);
+const vec3 T1 = vec3(0.078, 0.094, 0.220);
+const vec3 T2 = vec3(0.137, 0.165, 0.329);
+const vec3 T3 = vec3(0.353, 0.408, 0.643);
+const vec3 T4 = vec3(0.722, 0.784, 0.957);
+const vec3 T5 = vec3(0.933, 0.957, 1.0);
+float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void vertex() { wp = VERTEX; }
+void fragment() {
+	// (worked out at the middle of each picture dot, so that it is drawn in the game's own dots at any size of screen)
+	vec2 snap = floor(wp) + 0.5 - wp;
+	mat2 J = mat2(dFdx(wp), dFdy(wp));
+	vec2 d = inverse(J) * snap;
+	vec2 uv = UV + dFdx(UV) * d.x + dFdy(UV) * d.y;
+	vec4 c = COLOR;
+	float past = uv.y - 1000.0;
+	// its hem: broken pieces, each its own length
+	float tw = 7.0;
+	float tn = floor(uv.x / tw + 0.5);
+	float f = abs(uv.x / tw + 0.5 - floor(uv.x / tw + 0.5) - 0.5) * 2.0;
+	float tooth = (0.35 + 0.65 * h(vec2(tn, 3.0))) * 14.0 * (1.0 - f) - 1.0;
+	float in_end = tooth - past;
+	float half_w = abs(c.g - 0.5) < 0.02 ? 30.0 : abs(uv.x) / (abs(c.g - 0.5) * 2.0);
+	float in_side = (0.5 - abs(c.g - 0.5)) * 2.0 * half_w * max(c.b, 0.15);
+	float e = min(in_end, in_side);
+	if (e < 0.0) discard;
+	// a piece of mirror: the nearest of a scatter of middles
+	vec2 q = vec2(uv.y, uv.x + 100.0) / 8.0;
+	vec2 b = floor(q);
+	float d1 = 1e9, d2 = 1e9, id = 0.0, mx = 0.0;
+	for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+		vec2 g = b + vec2(float(i), float(j));
+		vec2 o = g + 0.12 + 0.76 * vec2(h(g), h(g.yx + 40.0));
+		vec2 v = (q - o) * vec2(0.9, 1.0);
+		float l = length(v);
+		if (l < d1) { d2 = d1; d1 = l; id = h(g * 7.0 + 9.0); mx = v.x + v.y; } else if (l < d2) { d2 = l; }
+	}
+	vec3 col;
+	if (d2 - d1 < 0.12) col = T0;
+	else {
+		// (which way this piece looks: as the cloth under it turns, others take the light)
+		float lit = fract(id * 5.0 + c.r * 3.0 + (fract(c.g * 5.0) < 0.5 ? 0.0 : 0.11));
+		if (lit > 0.76) col = mx < 0.0 ? vec3(1.0) : T5;
+		else if (lit > 0.6) col = mx < 0.0 ? T4 : T3;
+		else if (lit > 0.42) col = T3;
+		else if (lit > 0.2) col = mx < -0.12 ? T2 : T1;
+		else col = T0;
+	}
+	// its edge: a hem of silver, and round it the enemy's own rim
+	if (e < 1.1) col = vec3(0.50, 0.13, 0.31);
+	else if (e < 2.4) col = vec3(0.68, 0.70, 0.82);
+	COLOR = vec4(col, c.a);
+}
+"""
+	return s

@@ -1625,6 +1625,9 @@ func _ready() -> void:
 		preload("res://scripts/story_lines.gd").ENDING_CARD = _arg("endingcard") == "1"
 	if _arg("talkclear") != "":
 		preload("res://scripts/hud.gd").TALK_CLEAR = _arg("talkclear") == "1"
+	# (THE QUEEN OF GLASS'S NEW FIGHT, off: `--gqueenfight=1`: act3/gqueen_fight.gd)
+	if _arg("gqueenfight") == "1":
+		preload("res://scripts/gqueen_anew.gd").fight_on()
 	# (FLOORS 6 TO 20 PAINTED AGAIN, places_anew.gd: of them only floor 18 is here, the Queen of Glass's: `--placesanew=18`)
 	if _arg("placesanew") != "":
 		preload("res://scripts/places_anew.gd").ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(q): return int(q))
@@ -4952,7 +4955,7 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 
 const ANEW_CHECKS := {"cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingking": "check_ratking_king",
 	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew",
-	"princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew",
+	"princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "gqueenfight": "check_gqueen_fight",
 	"gkinganew": "check_gking_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "palacesmall": "check_palace_small", "smallanew": "check_small_anew", "sameoff": "check_same_off", "anew": "check_anew"}
 
 

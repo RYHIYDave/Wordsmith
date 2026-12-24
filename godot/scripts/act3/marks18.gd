@@ -33,6 +33,8 @@ const RF := preload("res://scripts/act3/reflection.gd")
 const QN := preload("res://scripts/act3/gqueen.gd")
 const PF := preload("res://scripts/pixel_font.gd")
 const Anew := preload("res://scripts/gqueen_anew.gd")
+## (her new fight's, behind its switch: gqueen_fight.gd)
+const FM := preload("res://scripts/act3/gqueen_fight_marks.gd")
 
 const GLASS: Array[Color] = [Color("#6a7086"), Color("#b8c0d8"), Color("#eef2ff"), Color("#ffffff")]
 const PINK: Array[Color] = [Color("#7a1640"), Color("#ff3a78"), Color("#ff9cc4"), Color("#fff0f6")]
@@ -50,8 +52,10 @@ const SAY_INK := Color("#120d18")
 const SAY_GOLD := Color("#ffd27a")
 
 
-static func gone(_P, _p: Dictionary) -> void:
-	pass
+static func gone(P, p: Dictionary) -> void:
+	if str(p.get("a1", "")).begins_with("gqueen:f_"):
+		FM.gone(P, p)
+
 
 
 static func _alive(src) -> bool:
@@ -80,6 +84,8 @@ static func _main(P):
 
 static func step(P, p: Dictionary, dt: float) -> bool:
 	var name := str(p["a1"])
+	if name.begins_with("gqueen:f_"):
+		return FM.step(P, p, dt)
 	if name.ends_with(":warn"):
 		return M16.step(P, p, dt)
 	var t: float = p["t"]
@@ -331,6 +337,9 @@ static func _her_in_glass(P, p: Dictionary, key: String, gi: int, w: Vector2, qu
 
 static func draw(P, p: Dictionary) -> void:
 	var name := str(p["a1"])
+	if name.begins_with("gqueen:f_"):
+		FM.draw(P, p)
+		return
 	if name == "gqueen:warn" and Anew.GQUEEN_ANEW:
 		# (SHE PAINTED ANEW: the floor turns to glass where she will strike, the same edge at the same times)
 		if M16._acting(p.get("src"), str(p["act_id"]), p):
@@ -435,6 +444,9 @@ static func _shatter_glass(P, c: CanvasItem, F: Dictionary, since: float, air: b
 # --- over what stands ---
 
 static func air(P, c: CanvasItem, p: Dictionary) -> void:
+	if str(p["a1"]).begins_with("gqueen:f_"):
+		FM.air(P, c, p)
+		return
 	var t: float = p["t"]
 	match str(p["a1"]):
 		"qguard:x":

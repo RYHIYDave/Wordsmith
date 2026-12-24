@@ -1,0 +1,1 @@
+{"gqueen_fight":{"sides":8,"lists":[{"name":"idle","fps":10},{"name":"walk","fps":12},{"name":"reel","fps":30},{"name":"rake","fps":30},{"name":"tug","fps":30},{"name":"line","fps":30},{"name":"fly","fps":30},{"name":"land","fps":30},{"name":"die","fps":20}]}}
