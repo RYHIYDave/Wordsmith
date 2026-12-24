@@ -24,12 +24,12 @@ const COATC = ramp7('#12112c', '#1f2140', '#30375a', '#475478', '#647596', '#8d9
 const LINING = ramp7('#120e24', '#221a34', '#362a42', '#4e3e50', '#6a5660', '#8c7678', '#b49e98');
 const CANVAS = ramp7('#2c2440', '#4e4256', '#76685e', '#a08e70', '#c6b48c', '#e2d4ac', '#f8f0d2');
 const DUST = ramp7('#241a30', '#403040', '#64504e', '#8c725c', '#b09472', '#ceb490', '#e8d6b4');
-const HAT = ramp7('#0c0918', '#1b1524', '#2e252e', '#463a3e', '#645450', '#8e7a6a', '#c2ae90');
+const HAT = ramp7('#0b0816', '#17111f', '#261d28', '#382c34', '#4e4044', '#6e5c56', '#a48e76');
 const DARKS = ramp7('#0e0b20', '#1b1630', '#2b2440', '#3f364e', '#584c60', '#786a78', '#a29498');
 const LEATHER = ramp7('#170e20', '#2e1c28', '#4c2e2c', '#6e4632', '#946440', '#bc8c5a', '#e0ba86');
 const BRASS = ramp7('#241628', '#4a3230', '#765430', '#a67c3c', '#cea654', '#ecd084', '#fff2c4');
 const STEEL = ramp7('#14142a', '#2a2e48', '#4a5470', '#76849c', '#a6b4c4', '#d6e0e6', '#ffffff');
-const SKIN = ramp7('#26142a', '#482830', '#704638', '#98684a', '#bc8c66', '#dcb48e', '#f4dcbc');
+const SKIN = ramp7('#26142a', '#4a2a32', '#744a3e', '#a07054', '#c69674', '#e4be9a', '#f8e2c6');
 const GREY = ramp7('#25233c', '#434260', '#6a6a82', '#9294a4', '#b8bac2', '#dadcdc', '#f6f6f0');
 const BONEC = ramp7('#2a2038', '#524454', '#847264', '#b49e7e', '#dac8a0', '#f2e6c4', '#fffcec');
 const LIGHT = ramp7('#0a4a66', '#0f7f9c', '#1ca6c4', '#3cdce8', '#8af4f4', '#d8fffa', '#ffffff');
@@ -126,8 +126,8 @@ function build(f: SlState, side: WuSide, size: typeof CANVAS3): { b: Solid7; st:
   const steel = b.stuff({ ramp: STEEL, gain: 1.3, lift: 0.16, least: 3, bold: 1.8, takes: 0 });
   const skin = b.stuff({ ramp: SKIN, gain: 1.15, lift: 0.12, least: 2, whole: 2, takes: 0.2, paint: (u, _v, t) => ((u > 0.26 && u < 0.4) || (u > 0.6 && u < 0.74) ? 2 - t : 0) });
   const wrist = b.stuff({ ramp: SKIN, gain: 1.15, lift: 0.1, least: 2, whole: 3, takes: 0.2 });
-  const facing = b.stuff({ ramp: SKIN, gain: 1.15, lift: 0.24, least: 3, whole: 2, takes: 0 });
-  const shaded = b.stuff({ ramp: SKIN, gain: 0.4, lift: -0.2, steps: [2, 2, 2, 2, 2, 2, 2], least: 2, whole: 3, takes: 0 });
+  const facing = b.stuff({ ramp: SKIN, gain: 1.25, lift: 0.34, least: 3, whole: 2, takes: 0 });
+  const shaded = b.stuff({ ramp: SKIN, gain: 0.4, lift: -0.2, steps: [1, 1, 1, 1, 1, 2, 2], least: 1, whole: 3, takes: 0 });
   const grey = b.stuff({ ramp: GREY, gain: 1.1, lift: 0.08, least: 2, seam: 0.4, whole: 2, takes: 0, paint: (u, v, t) => (u > 0.2 && [0.2, 0.36, 0.52, 0.66, 0.82].some((x) => Math.abs(v - x - 0.02 * Math.sin(u * 9)) < 0.034) ? 1 - t : 0) });
   const beard = b.stuff({ ramp: GREY, gain: 1.15, lift: 0.14, least: 3, seam: 0.5, takes: 0, paint: (u, v, t) => {
     // (three strands with darker grey where they part)
@@ -271,7 +271,7 @@ function build(f: SlState, side: WuSide, size: typeof CANVAS3): { b: Solid7; st:
     b.dot(p, grey, 3, 'face', 0, -1, 4);
     if (!far) b.dot(p, grey, 4, 'face', o, -1, 4);
     const ch = H(0.86, e * 0.78, -0.34);
-    if (!far) { b.dot(ch, facing, 5, 'face', 0, 0, 3); b.dot(ch, facing, 5, 'face', o, 0, 3); b.dot(ch, facing, 2, 'face', 0, 2, 3); }
+    if (!far) { b.dot(ch, facing, 6, 'face', 0, 0, 3); b.dot(ch, facing, 5, 'face', o, 0, 3); b.dot(ch, facing, 2, 'face', 0, 2, 3); b.dot(ch, facing, 2, 'face', o, 2, 3); }
   }
 
   // THE HAT: worn low; a broad brim dipped before the eyes and curled a little at the sides, its edge worn light; a pinched crown; a leather band with one stone

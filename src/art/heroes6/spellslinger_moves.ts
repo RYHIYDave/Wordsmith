@@ -251,8 +251,8 @@ const fall = move('fall', [
   at(7, { ...FL(6, 2, 0, 0, 14, 10), ...BR(-14, -3, 0, 0, -30, -22), px: -11, pz: -8, yaw: -16, pitch: -8, bend: 8, hunch: 12, faceUp: 4, ...L(8, 8, -8, 30, 10, -8), ...R(4, -9, -6, -30, 20, -8) }),
   at(12, { ...FL(8, 3, 0, 0, 16, 12), ...BR(-3, -3, 0, 0, -26, -18), px: -14, pz: -11, yaw: -10, pitch: -16, bend: 10, hunch: 12, faceUp: 4, ...L(8, 8, -10, 26, 8, -8), ...R(4, -9, -8, -26, 14, -8) }),
   at(21, SIT, { pz: -23, lfx: 12, rfx: 3, lkUp: 40, rkUp: 55 }), at(24, SIT, { pitch: -20, bend: 18, faceUp: -8 }), at(28, SIT),
-  at(35, SIT, { faceUp: 6 }, R(9, 1, 3, 70, 70, -20)), at(38, SIT, { faceUp: 4, pt: -0.1 }, R(9.5, 1.5, 5, 74, 76, -20)), at(43, SIT, { faceUp: -14, pt: 1 }, R(10.5, 2, 1.5, 76, 60, -20)),
-  at(51, SIT, { faceUp: -20, pt: 1, bend: 16, out: 0.5 }), at(56, SIT, { faceUp: -24, faceTilt: 10, pt: 1, bend: 18, out: 1 }),
+  at(35, SIT, { faceUp: 6 }, R(9, 1, 3, 70, 70, -20)), at(38, SIT, { faceUp: 4, pt: -0.1 }, R(9.5, 1.5, 5, 74, 76, -20)), at(43, SIT, { faceUp: 0, pt: 0.5 }, R(10.5, 2, 1.5, 76, 60, -20)),
+  at(51, SIT, { faceUp: -2, pt: 0.5, bend: 14, out: 0.5 }), at(56, SIT, { faceUp: -5, faceTilt: 10, pt: 0.5, bend: 15, out: 1 }),
 ], { from: stand });
 
 // IN TOWN: the wands crossed on his back, his arms folded, his weight on one leg; and a long slow walk, his thumb in his coat's edge.
