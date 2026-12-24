@@ -1790,7 +1790,11 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		# life or more, no oftener than every 2.5 s; another, on a big blow only, a critical hit, a quarter of its life or more,
 		# or every sixth blow, no oftener than every 0.7 s: sound_families.ts ENEMY_GAPS, HURT_BIG.)
 		if crit or dmg >= max_life * 0.04:
-			mgr.voice(BOSS_VOICE[kind] + "_hurt", 2.5, -1.0)
+			if h2 != null and h2.get("giant") != null:
+				# (the giant Amalgamation cries out seldom)
+				mgr.voice(BOSS_VOICE[kind] + "_hurt", 11.0, -3.0)
+			else:
+				mgr.voice(BOSS_VOICE[kind] + "_hurt", 2.5, -1.0)
 	elif kind == "stoker" and mgr.sfx.new_on():
 		# (THE STOKER's own voice, made and never heard till the new sound batch: sfx.gd NEW_SOUNDS; as a roaring boss's)
 		if crit or dmg >= max_life * 0.04:
@@ -1798,7 +1802,10 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	elif not boss and VOICE.has(kind):
 		mgr.hurt_tick = (mgr.hurt_tick + 1) % 6
 		if crit or dmg >= max_life * 0.25 or mgr.hurt_tick == 0:
-			mgr.voice(VOICE[kind] + "_hurt", 0.7, -4.4, 1 if champion else mgr.ENEMY_KEEP["hurt"])
+			if art != null and art.get("who") != null:
+				mgr.voice("amg_tap", 0.7, -8.4, mgr.ENEMY_KEEP["hurt"])
+			else:
+				mgr.voice(VOICE[kind] + "_hurt", 0.7, -4.4, 1 if champion else mgr.ENEMY_KEEP["hurt"])
 
 
 ## STILLING (game.ts timeOf): how fast its time runs now: slowed by a Stilling hit, and in a bubble (a boss half as much).
@@ -2807,7 +2814,10 @@ func _die() -> void:
 	elif kind == "stoker" and mgr.sfx.new_on():
 		mgr.sfx.play("stoker_death")
 	elif VOICE.has(kind) and (champion or mgr.kept_cry(VOICE[kind] + "_death", mgr.ENEMY_KEEP["death"])):
-		mgr.sfx.play(VOICE[kind] + "_death", -1.0 if champion else -4.0)
+		if art != null and art.get("who") != null:
+			mgr.sfx.play("amg_chip", -8.0)
+		else:
+			mgr.sfx.play(VOICE[kind] + "_death", -1.0 if champion else -4.0)
 	elif VOICE.has(kind):
 		# (THE FOURTEENTH BATCH: the others of a family die with the plain sound of one with no voice, ENEMY_KEEP)
 		if art == null or art.get("who") == null:

@@ -1818,7 +1818,10 @@ func _am_step(p: Dictionary) -> bool:
 				var now := Time.get_ticks_msec() / 1000.0
 				if now - _am_heard >= (0.4 if n.has("own") else 0.04):
 					_am_heard = now
-					sfx.play("hit", -12.0)
+					if n.has("own"):
+						sfx.play("amg_burst")
+					else:
+						sfx.play("hit", -12.0)
 			if p["done"] == 1 and p["t"] >= n["mite_at"]:
 				p["done"] = 2
 				var form: Callable = p["form"]
@@ -1842,7 +1845,7 @@ func _am_step(p: Dictionary) -> bool:
 			if u >= 0.0 and not p.has("up"):
 				p["up"] = true
 				hero.kick(3.0)
-				sfx.play("slam", -5.0)
+				sfx.play("amg_arms")
 			if p["done"] < 2 and u >= float(n["up"]) and u < float(n["shut"]) and hero.alive:
 				for q in p["spots"]:
 					if hero.world.distance_to(q) <= float(n["arm"]):
@@ -1852,7 +1855,7 @@ func _am_step(p: Dictionary) -> bool:
 			if p["done"] < 2 and u >= float(n["shut"]):
 				p["done"] = 2
 				hero.kick(2.0)
-				sfx.play("atkBones", -3.0)
+				sfx.play("amg_shut")
 				if hero.alive and hero.world.distance_to(at) <= float(n["r"]) - 0.2:
 					var before = hero.last_blow
 					_hurt(p, p["dmg"])

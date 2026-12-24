@@ -220,6 +220,16 @@ func run(main, hero, d: String) -> void:
 		_stand(HOME, HOME + Vector2(-D, -D) * 2.4)
 		await _for(0.2)
 		await _move(2, Vector2.ZERO, 0.0, 0.8)
+	if does.call("turns"):
+		# (turned right round and round again, a new side's moves read each time: not a frame of it without its picture)
+		var gone := 0
+		_stand(HOME, HOME + Vector2(1, 0) * 4.0)
+		for i in 160:
+			boss.face = Vector2.from_angle(i / 40.0 * TAU)
+			boss.h2.giant.art.turn(boss.face, 0.1)
+			await _frame()
+			gone += 1 if boss._sprite.texture == null or not boss._sprite.visible else 0
+		_line(gone == 0, "turned round and round, it is there in every frame (%d without it)" % gone)
 	if does.call("struck"):
 		_stand(HOME, HOME + Vector2(1, 0) * 2.5)
 		await _for(0.3)

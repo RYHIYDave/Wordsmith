@@ -819,7 +819,9 @@ func wake(m: Monster) -> void:
 	var voice: String = Monster.VOICE.get(m.kind, "")
 	if m.boss and Monster.BOSS_VOICE.has(m.kind):
 		# (a boss who roars: his own roar as the fight begins: game.ts wakeUp)
-		sfx.play(str(Monster.BOSS_VOICE[m.kind]) + "_roar")
+		# (the giant Amalgamation has roared as his entrance ends: not again at once)
+		if not (m.kind == "amalgam" and m.h2 != null and m.h2.get("giant") != null and load("res://scripts/boss_cines/amalgam.gd").AMALGAM_INTRO):
+			sfx.play(str(Monster.BOSS_VOICE[m.kind]) + "_roar")
 	elif m.kind == "stoker" and sfx.new_on():
 		# (THE STOKER's own roar as he wakes: the new sound batch, sfx.gd NEW_SOUNDS)
 		sfx.play("stoker_roar")

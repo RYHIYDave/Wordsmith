@@ -199,8 +199,17 @@ var _same_last := {}
 var asked := 0
 
 
+## (while a boss with sounds of his own is fought: how much softer what is not his is heard, dB, and no oftener than every so many seconds; {} as ever)
+var softer := {}
+var seldom := {}
+
+
 func play(name: String, volume_db := 0.0) -> void:
 	asked += 1
+	if softer.has(name):
+		volume_db += float(softer[name])
+		if seldom.has(name) and _clock - float(_same_last.get(name, -1e9)) < float(seldom[name]):
+			return
 	var takes: Array = _takes_of(name)
 	if takes.is_empty():
 		return

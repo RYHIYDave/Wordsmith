@@ -31,6 +31,9 @@ var _reading := {}
 var _have := {}
 ## (the side for which all it needs is in hand: nothing is looked for till it turns)
 var _all_for := -9
+## (once all it needs has been in hand it is never hidden again while it is near: turned to a new side it stands and walks in what is held of all eight, and a
+## move not yet read is read there and then)
+var _shown := false
 
 
 func _init() -> void:
@@ -319,7 +322,10 @@ func whole() -> bool:
 	if not fetched:
 		return false
 	collect()
-	return _all_for == maxi(seen, 0) or _reading.is_empty() and _needs().all(func(n): return _have.has(n))
+	if _shown:
+		return true
+	_shown = _all_for == maxi(seen, 0) or _reading.is_empty() and _needs().all(func(n): return _have.has(n))
+	return _shown
 
 
 ## All of what it needs, now, whatever it takes.
@@ -336,6 +342,7 @@ func let_go() -> void:
 	_reading.clear()
 	_have.clear()
 	_all_for = -9
+	_shown = false
 	_cache.clear()
 	fetched = false
 	load(SMALL).gone("few")

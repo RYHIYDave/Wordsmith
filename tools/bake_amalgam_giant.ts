@@ -12,7 +12,7 @@ import { brotliCompress, constants } from 'node:zlib';
 import { AG_CANVAS, SIZE, paintAg } from '../src/art/amalgam_giant';
 import type { AgPose } from '../src/art/amalgam_giant';
 import { RISE, WALK_FOR, agAt, entersAt } from '../src/art/amalgam_giant_moves';
-import { ARMS_AT, HEAVED, KINDS, TURNS, floorArms, heaved, looseBone, slamCracks } from '../src/art/amalgam_giant_bits';
+import { ARMS_AT, HEAVED, KINDS, TURNS, floorArms, heaved, looseBone } from '../src/art/amalgam_giant_bits';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import type { Px } from '../src/engine/px';
 declare const process: { argv: string[]; execPath: string; env: Record<string, string | undefined> };
@@ -56,7 +56,6 @@ function painted(what: string): Pic[] {
     for (let k = 0; k < KINDS; k++) for (let i = 0; i < TURNS; i++) { const q = looseBone(k, i); out.push(trim(q.px, q.ax, q.ay, `bone${k}:${i}`)); }
     for (let k = 0; k < 3; k++) for (let i = 0; i < HEAVED; i++) { const q = heaved(k, i); out.push(trim(q.px, q.ax, q.ay, `heave${k}:${i}`)); }
     for (let k = 0; k < 2; k++) ARMS_AT.forEach((t, i) => { const q = floorArms(k, t); out.push(trim(q.px, q.ax, q.ay, `arms${k}:${i}`)); });
-    for (let s = 0; s < 8; s++) { const q = slamCracks(s); out.push(trim(q.px, q.ax, q.ay, `crack:${s}`)); }
     return out;
   }
   if (what in ENTERS) {

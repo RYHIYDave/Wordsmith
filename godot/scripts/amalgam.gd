@@ -449,7 +449,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			if fan_strikes(rel.x, rel.y):
 				_blow(m, hero, a["dmg"])
 			hero.kick(3.0)
-			m.mgr.sfx.play("slam", -3.0)
+			_heard_as(m, "slam", -3.0, "amg_fall", -4.2)
 		"rain":
 			if not at.call(a["hit"]):
 				return
@@ -457,7 +457,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			if giant == null:
 				perils.am_ring(c.x, c.y, SLAM_RING["rain"], SLAM_RING)
 			hero.kick(5.0)
-			m.mgr.sfx.play("slam")
+			_heard_as(m, "slam", 0.0, "amg_fall", -1.9)
 			if giant == null:
 				m.mgr.sfx.play("boss_roar", -4.0)
 			# (the skulls, out of the walls over the floor round it: each its shadow first, then down. One roll for them all)
@@ -478,7 +478,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			if giant == null:
 				perils.am_ring(c.x, c.y, SLAM_RING["arms"], SLAM_RING)
 			hero.kick(5.0)
-			m.mgr.sfx.play("slam")
+			_heard_as(m, "slam", 0.0, "amg_fall", -4.2)
 			# (the first where he stands, the others round him, a gap left the way away from it: the way out. One roll for them all.
 			# Sixty tries at placing them, as the game makes: fewer than eight where there is no room)
 			var dmg: float = m._roll() * a["dmg"]
@@ -534,12 +534,16 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 						o.h2.break_off(o)
 			if at.call(DEVOUR["rake"]):
 				hero.kick(2.0)
-				m.mgr.sfx.play("swing", -2.0)
+				if giant == null:
+					m.mgr.sfx.play("swing", -2.0)
+			if giant != null and at.call(DEVOUR["rake"] + 0.55):
+				# (his hands are on the floor only now: one long rake, till they reach his mouth)
+				m.mgr.sfx.play("amg_rake")
 			if at.call(DEVOUR["bite"]):
 				if hero.alive and hero.world.distance_to(maw) <= DEVOUR["r"]:
 					_blow(m, hero, a["dmg"])
 				hero.kick(4.0)
-				m.mgr.sfx.play("slam", -2.0)
+				_heard_as(m, "slam", -2.0, "amg_bite", 0.0)
 				# (any bone beast it has dragged in to within its bite's reach and half a tile is eaten back: gone, nobody's kill, and
 				# it mends; one not near enough is let go)
 				for o in m.mgr.list:
@@ -570,7 +574,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			o.h2.begin(o, "emerge")
 			put(m.mgr, o)
 			hero.kick(3.0)
-			m.mgr.sfx.play("explode", -6.0)
+			_heard_as(m, "explode", -6.0, "amg_ribs", 0.0)
 
 
 ## The way he runs, tiles a second, smoothed (a leap of his counts as a run); how long he has kept off; and what of a move is still to come.
@@ -687,7 +691,8 @@ func _giant_acting(m, a: Dictionary, t0: float, t1: float) -> void:
 					giant.rips()
 			if at.call(31.0):
 				giant.flings()
-				m.mgr.sfx.play("boss_roar", -7.0)
+				# (his own voice)
+				m.mgr.sfx.play("amalgam_roar", -1.9)
 			if at.call(44.0):
 				giant.slams(m.world + m.face * 1.2)
 		"floorArms":
@@ -695,7 +700,7 @@ func _giant_acting(m, a: Dictionary, t0: float, t1: float) -> void:
 				giant.drives(m.world + m.face * 1.7)
 			# (its left great arm, its right, then the two between: AG_MOVES.floorArms)
 			if at.call(61.0):
-				giant.wrenches(1.8, 1.9, 11, true)
+				giant.wrenches(1.8, 1.9)
 			if at.call(67.0):
 				giant.wrenches(1.8, -1.9)
 			if at.call(73.0):
@@ -744,6 +749,14 @@ static func _fear(a: Dictionary, key: String):
 func died(m) -> void:
 	for o in beasts_of(m):
 		o.hurt(1e9)
+
+
+## A sound of his: the giant's own (docs/audit/2026-12-24/sounds/bones/HOW.md), or today's.
+func _heard_as(m, old: String, old_db: float, own: String, own_db: float) -> void:
+	if giant != null:
+		m.mgr.sfx.play(own, own_db)
+	else:
+		m.mgr.sfx.play(old, old_db)
 
 
 func _blow(m, hero, mult: float) -> void:
@@ -1122,7 +1135,7 @@ class Beast extends RefCounted:
 		t = 0.0
 		hand = Kit.hand_of(m.face)
 		m._set_list(CLIP[id], true)
-		Kit.family_sound(m.mgr, "atkBones", 0.25, -4.0)
+		Kit.family_sound(m.mgr, "atkBones" if m.art.get("who") == null else "amg_teeth", 0.25 if m.art.get("who") == null else 0.9, -4.0 if m.art.get("who") == null else -9.0)
 		if id == "bite":
 			m.mgr.used["beast_bite"] = m.mgr.used.get("beast_bite", 0) + 1
 
@@ -1217,7 +1230,7 @@ class Mite extends RefCounted:
 					m.state = "recover"
 					t = RECOVER
 					m._cd = float(def["cooldown"]) * randf_range(0.9, 1.2)
-					Kit.family_sound(m.mgr, "atkBones", 0.25, -4.0)
+					Kit.family_sound(m.mgr, "atkBones" if m.art.get("who") == null else "amg_teeth", 0.25 if m.art.get("who") == null else 0.9, -4.0 if m.art.get("who") == null else -9.0)
 					if m.art.get("who") == null:
 						m.mgr.sfx.play("swing", -10.0)
 					if hero.alive and dist <= reach + 0.45 + HERO_R:

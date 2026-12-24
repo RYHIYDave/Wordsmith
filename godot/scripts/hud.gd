@@ -99,6 +99,8 @@ var shown_banner := {}
 ## (SKIP under the banner, where its lesson may be skipped: guide.gd `skip`, THE FIRST BURN; game pixels, empty when not shown)
 var _skip_button := Rect2()
 var _skip_what := ""
+## (a film alone: the INVENTORY button not drawn: check_amalgam_king.gd)
+static var no_bag := false
 ## (the flask's slot, game pixels: pressed, it drinks)
 var _flask := Rect2()
 ## (THE SKILL TREES: NEW TALENT, while a point waits to be spent: hud.ts; pressed, the gear screen on TALENTS)
@@ -876,7 +878,8 @@ func _draw() -> void:
 		for k in [3, 2, 1]:
 			var a: float = (0.22 + 0.3 * g) * (4 - k) / 3.0
 			_box(lx - k, btn_y - k, iw + 2 * k, btn_h + 2 * k, Color(T["accent"], a), Color(T["accent"], a))
-	_button(lx, btn_y, iw, btn_h, inv_label, not _touching(), spare > 0, spare > 0 and int(floorf(_t * 2.0)) % 2 == 0)
+	if not no_bag:
+		_button(lx, btn_y, iw, btn_h, inv_label, not _touching(), spare > 0, spare > 0 and int(floorf(_t * 2.0)) % 2 == 0)
 	_inv_button = Rect2(lx, btn_y, iw, btn_h)
 	# (THE FIRST BURN, guide.gd point 4: the prompt pointing at the INVENTORY button, as at the flask: its edge lit as it pulses, and
 	# the guide's arrow under it pointing up at it, there being no room over it)
