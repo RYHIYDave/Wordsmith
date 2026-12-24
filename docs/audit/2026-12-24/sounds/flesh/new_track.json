@@ -1,0 +1,3594 @@
+[
+{
+"t": 0.23,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 0.5,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 0.77,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 1.43,
+"who": "the gate falls: his roar",
+"was": "boss_roar",
+"now": [
+"flesh3_breath_1 +0.0 dB"
+]
+},
+{
+"t": 1.5,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 2.0,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 2.0,
+"who": "he cries out",
+"was": "flesh_hurt",
+"now": [
+"(the same, low-pass 2600 Hz) -1.0 dB"
+]
+},
+{
+"t": 2.0,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 2.3,
+"who": "his arm: it goes up",
+"was": "step_carpet",
+"now": [
+"(the same, low-pass 1500 Hz) -1.0 dB"
+]
+},
+{
+"t": 2.83,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 2.83,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 3.13,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 3.2,
+"who": "his arm: the blow",
+"was": "slam",
+"now": [
+"flesh3_arm_blow_1 +0.0 dB"
+]
+},
+{
+"t": 3.67,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 3.67,
+"who": "his arm is cut thinner",
+"was": "flesh_hurt",
+"now": [
+"flesh3_cut_1 +0.0 dB"
+]
+},
+{
+"t": 3.67,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 4.5,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 4.5,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 4.67,
+"who": "his arm: it goes up",
+"was": "step_carpet",
+"now": [
+"(the same, low-pass 1500 Hz) -1.0 dB"
+]
+},
+{
+"t": 4.77,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 4.97,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 5.23,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 5.53,
+"who": "his arm: the blow",
+"was": "slam",
+"now": [
+"flesh3_arm_blow_2 +0.0 dB"
+]
+},
+{
+"t": 5.63,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 6.0,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 6.0,
+"who": "his arm is cut thinner",
+"was": "flesh_hurt",
+"now": [
+"flesh3_cut_2 +0.0 dB"
+]
+},
+{
+"t": 6.0,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 6.73,
+"who": "he goes down into the floor",
+"was": "step_earth",
+"now": [
+"flesh3_sink_1 +0.0 dB"
+]
+},
+{
+"t": 6.83,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 6.83,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 7.23,
+"who": "a body gets up for him",
+"was": "reap_rise",
+"now": [
+"(the same, low-pass 1800 Hz) -3.0 dB"
+]
+},
+{
+"t": 7.47,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 7.73,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 8.2,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 8.2,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 8.3,
+"who": "he falls on his face",
+"was": "slam",
+"now": [
+"flesh3_falls_1 +0.0 dB"
+]
+},
+{
+"t": 8.53,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 9.03,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 9.03,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 9.87,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 9.87,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 10.13,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 10.7,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 10.7,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.3,
+"who": "he drinks",
+"was": "leech",
+"now": [
+"flesh3_drink_1 +0.0 dB"
+]
+},
+{
+"t": 11.3,
+"who": "he speaks",
+"was": "fleshmancer_m1_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 11.53,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.53,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.8,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 12.07,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 12.5,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 12.5,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 13.13,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 13.4,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 13.73,
+"who": "his arm: it goes up",
+"was": "step_carpet",
+"now": [
+"(the same, low-pass 1500 Hz) -1.0 dB"
+]
+},
+{
+"t": 13.83,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 13.83,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 14.2,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 14.63,
+"who": "his arm: the blow",
+"was": "slam",
+"now": [
+"flesh3_arm_blow_3 +0.0 dB"
+]
+},
+{
+"t": 14.7,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 15.13,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 15.13,
+"who": "his arm is cut thinner",
+"was": "flesh_hurt",
+"now": [
+"flesh3_cut_1 +0.0 dB"
+]
+},
+{
+"t": 15.13,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 15.5,
+"who": "one of his raised dead strikes",
+"was": "punchWhoosh",
+"now": [
+"(the same, low-pass 3000 Hz) -3.0 dB"
+]
+},
+{
+"t": 15.83,
+"who": "he goes down into the floor",
+"was": "step_earth",
+"now": [
+"flesh3_sink_1 +0.0 dB"
+]
+},
+{
+"t": 15.97,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 15.97,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 16.33,
+"who": "a body gets up for him",
+"was": "reap_rise",
+"now": [
+"(the same, low-pass 1800 Hz) -3.0 dB"
+]
+},
+{
+"t": 16.4,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 16.67,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 16.93,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 17.13,
+"who": "one of his raised dead strikes",
+"was": "punchWhoosh",
+"now": [
+"(the same, low-pass 3000 Hz) -3.0 dB"
+]
+},
+{
+"t": 17.3,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 17.37,
+"who": "he bursts out of a body",
+"was": "explode",
+"now": [
+"flesh3_burst_1 +0.0 dB"
+]
+},
+{
+"t": 17.57,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 17.83,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 18.37,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 18.37,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 18.43,
+"who": "his arm: it goes up",
+"was": "step_carpet",
+"now": [
+"(the same, low-pass 1500 Hz) -1.0 dB"
+]
+},
+{
+"t": 19.0,
+"who": "one of his raised dead strikes",
+"was": "punchWhoosh",
+"now": [
+"(the same, low-pass 3000 Hz) -3.0 dB"
+]
+},
+{
+"t": 19.2,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 19.2,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 19.33,
+"who": "his arm: the blow",
+"was": "slam",
+"now": [
+"flesh3_arm_blow_1 +0.0 dB"
+]
+},
+{
+"t": 19.33,
+"who": "the hero: hurt",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 19.47,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 20.03,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.03,
+"who": "his arm is cut thinner",
+"was": "flesh_hurt",
+"now": [
+"flesh3_cut_2 +0.0 dB"
+]
+},
+{
+"t": 20.03,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.87,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.87,
+"who": "one of his dead, or a thing of his, is struck or breaks",
+"was": "bones_hurt",
+"now": [
+"(the same, low-pass 3000 Hz) -3.0 dB"
+]
+},
+{
+"t": 20.87,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.9,
+"who": "one of his raised dead strikes",
+"was": "punchWhoosh",
+"now": [
+"(the same, low-pass 3000 Hz) -3.0 dB"
+]
+},
+{
+"t": 21.13,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 21.3,
+"who": "his rib breaks off",
+"was": "break_bone",
+"now": [
+"(the same, low-pass 2600 Hz) -2.0 dB"
+]
+},
+{
+"t": 21.43,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 21.7,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 21.8,
+"who": "his rib is thrown",
+"was": "haymaker",
+"now": [
+"(the same, low-pass 2600 Hz) -2.0 dB"
+]
+},
+{
+"t": 21.9,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 21.97,
+"who": "his rib stands in the floor",
+"was": "atkSpear",
+"now": [
+"(the same, low-pass 2600 Hz) -2.0 dB"
+]
+},
+{
+"t": 22.23,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 22.23,
+"who": "one of his dead, or a thing of his, is struck or breaks",
+"was": "bones_death",
+"now": [
+"(the same, low-pass 3000 Hz) -3.0 dB"
+]
+},
+{
+"t": 22.23,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 22.57,
+"who": "he goes down into the floor",
+"was": "step_earth",
+"now": [
+"flesh3_sink_1 +0.0 dB"
+]
+},
+{
+"t": 22.7,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 23.03,
+"who": "a body gets up for him",
+"was": "reap_rise",
+"now": [
+"(the same, low-pass 1800 Hz) -3.0 dB"
+]
+},
+{
+"t": 23.13,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 23.4,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 24.0,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 24.07,
+"who": "he bursts out of a body",
+"was": "explode",
+"now": [
+"flesh3_burst_1 +0.0 dB"
+]
+},
+{
+"t": 24.33,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.33,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.6,
+"who": "the hero: hurt",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 24.6,
+"who": "the hero: warrior_line",
+"was": "warrior_line",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 25.17,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 25.17,
+"who": "his rib breaks off",
+"was": "break_bone",
+"now": [
+"(the same, low-pass 2600 Hz) -2.0 dB"
+]
+},
+{
+"t": 25.17,
+"who": "one of his dead, or a thing of his, is struck or breaks",
+"was": "monster_die",
+"now": [
+"(the same, low-pass 3000 Hz) -3.0 dB"
+]
+},
+{
+"t": 25.17,
+"who": "the hero's great blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 25.17,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 25.43,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 25.7,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 26.2,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 26.2,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 27.03,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 27.03,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 27.23,
+"who": "his arm: it goes up",
+"was": "step_carpet",
+"now": [
+"(the same, low-pass 1500 Hz) -1.0 dB"
+]
+},
+{
+"t": 27.33,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 27.87,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 27.87,
+"who": "he cries out",
+"was": "flesh_hurt",
+"now": [
+"(the same, low-pass 2600 Hz) -1.0 dB"
+]
+},
+{
+"t": 27.87,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 28.13,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 28.13,
+"who": "his arm: the blow",
+"was": "slam",
+"now": [
+"flesh3_arm_blow_2 +0.0 dB"
+]
+},
+{
+"t": 28.13,
+"who": "the hero: hurt",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 28.27,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 28.7,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 28.7,
+"who": "his arm is cut thinner",
+"was": "flesh_hurt",
+"now": [
+"flesh3_cut_1 +0.0 dB"
+]
+},
+{
+"t": 28.7,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.53,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.53,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.8,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 30.07,
+"who": "he drinks",
+"was": "leech",
+"now": [
+"flesh3_drink_1 +0.0 dB"
+]
+},
+{
+"t": 30.07,
+"who": "he speaks",
+"was": "fleshmancer_m1_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 30.1,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 30.6,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 30.6,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 31.43,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 31.43,
+"who": "his arm is cut thinner",
+"was": "flesh_hurt",
+"now": [
+"flesh3_cut_2 +0.0 dB"
+]
+},
+{
+"t": 31.43,
+"who": "one of his dead, or a thing of his, is struck or breaks",
+"was": "monster_die",
+"now": [
+"(the same, low-pass 3000 Hz) -3.0 dB"
+]
+},
+{
+"t": 31.43,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 31.7,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 31.97,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 32.3,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 32.3,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.13,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.13,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.33,
+"who": "he goes down into the floor",
+"was": "step_earth",
+"now": [
+"flesh3_sink_1 +0.0 dB"
+]
+},
+{
+"t": 33.4,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 33.8,
+"who": "a body gets up for him",
+"was": "reap_rise",
+"now": [
+"(the same, low-pass 1800 Hz) -3.0 dB"
+]
+},
+{
+"t": 33.9,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 34.17,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 34.43,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 34.83,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.83,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.83,
+"who": "he falls on his face",
+"was": "slam",
+"now": [
+"flesh3_falls_2 +0.0 dB"
+]
+},
+{
+"t": 35.67,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 35.67,
+"who": "the hero's great blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 35.67,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 36.5,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 36.5,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 36.77,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 37.33,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.33,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.37,
+"who": "he puts the dead on",
+"was": "boss_roar",
+"now": [
+"flesh3_breath_1 +0.0 dB"
+]
+},
+{
+"t": 37.37,
+"who": "he speaks",
+"was": "fleshmancer_m0_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 37.6,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 37.87,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 38.87,
+"who": "his great hand comes down",
+"was": "explode",
+"now": [
+"flesh3_slap_1 +0.0 dB"
+]
+},
+{
+"t": 40.4,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 40.67,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 41.03,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.03,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.47,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 41.53,
+"who": "his great hand comes down",
+"was": "explode",
+"now": [
+"flesh3_slap_2 +0.0 dB"
+]
+},
+{
+"t": 41.53,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.87,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.87,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 42.13,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 42.7,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 42.7,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 42.97,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 43.1,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 43.17,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 43.23,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 43.53,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 43.53,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 43.67,
+"who": "his great hand comes down",
+"was": "explode",
+"now": [
+"flesh3_slap_1 +0.0 dB"
+]
+},
+{
+"t": 43.67,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.37,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.37,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.63,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 44.8,
+"who": "he falls on his face",
+"was": "slam",
+"now": [
+"flesh3_falls_1 +0.0 dB"
+]
+},
+{
+"t": 45.2,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.2,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.47,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 46.03,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.03,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.3,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 46.87,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.87,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.13,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 47.7,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.7,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.97,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 48.23,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 48.63,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 48.63,
+"who": "the hero's great blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 48.63,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.03,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 49.47,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.47,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.7,
+"who": "the ring is called",
+"was": "bones_aggro",
+"now": [
+"flesh3_ring_1 +0.0 dB"
+]
+},
+{
+"t": 49.7,
+"who": "he speaks",
+"was": "fleshmancer_m2_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 50.3,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.3,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.57,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 50.83,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 51.13,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.13,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.6,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.7,
+"who": "his great hand comes down",
+"was": "explode",
+"now": [
+"flesh3_slap_2 +0.0 dB"
+]
+},
+{
+"t": 52.07,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 52.07,
+"who": "the ring is cut",
+"was": "chain_snap",
+"now": [
+"flesh3_ring_opens_1 +0.0 dB"
+]
+},
+{
+"t": 52.07,
+"who": "one of his dead, or a thing of his, is struck or breaks",
+"was": "monster_die",
+"now": [
+"(the same, low-pass 3000 Hz) -3.0 dB"
+]
+},
+{
+"t": 52.07,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 52.33,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 52.5,
+"who": "he falls on his face",
+"was": "slam",
+"now": [
+"flesh3_falls_2 +0.0 dB"
+]
+},
+{
+"t": 52.6,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 52.87,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 53.37,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 53.37,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 53.67,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 54.2,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 54.2,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 54.47,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 55.03,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.03,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.3,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 55.57,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 55.83,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 56.17,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.17,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.63,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 56.87,
+"who": "he shakes a hand off",
+"was": "flesh_tear",
+"now": [
+"(the same, low-pass 2600 Hz) -2.0 dB"
+]
+},
+{
+"t": 57.03,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 57.03,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 57.6,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 57.9,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 57.9,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 58.7,
+"who": "the hand that walks: it claws",
+"was": "step_earth",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 58.73,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 58.73,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 59.0,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 59.27,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 59.53,
+"who": "his great hand comes down",
+"was": "explode",
+"now": [
+"flesh3_slap_1 +0.0 dB"
+]
+},
+{
+"t": 59.57,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 59.57,
+"who": "he cries out",
+"was": "flesh_hurt",
+"now": [
+"(the same, low-pass 2600 Hz) -1.0 dB"
+]
+},
+{
+"t": 59.57,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 60.0,
+"who": "he falls on his face",
+"was": "slam",
+"now": [
+"flesh3_falls_1 +0.0 dB"
+]
+},
+{
+"t": 60.07,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 60.43,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 60.43,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 60.87,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 61.27,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 61.27,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 61.53,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 62.1,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 62.1,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 62.37,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 62.87,
+"who": "he falls on his face",
+"was": "slam",
+"now": [
+"flesh3_falls_2 +0.0 dB"
+]
+},
+{
+"t": 63.27,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 63.27,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 64.1,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 64.1,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 64.37,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 64.93,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 64.93,
+"who": "the hero's great blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 64.93,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 65.27,
+"who": "he falls on his face",
+"was": "slam",
+"now": [
+"flesh3_falls_1 +0.0 dB"
+]
+},
+{
+"t": 65.3,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 65.57,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 66.93,
+"who": "he gives the hall his heart",
+"was": "flesh_tear",
+"now": [
+"flesh3_heart_1 +0.0 dB"
+]
+},
+{
+"t": 67.33,
+"who": "the ribs come up",
+"was": "ledge_crumble",
+"now": [
+"(the same, low-pass 2600 Hz) -2.0 dB"
+]
+},
+{
+"t": 68.5,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 69.2,
+"who": "the lump runs along a cord",
+"was": "step_earth",
+"now": [
+"flesh3_runs_1 +0.0 dB"
+]
+},
+{
+"t": 69.67,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 69.93,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 70.2,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 70.47,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 70.47,
+"who": "he falls on his face",
+"was": "slam",
+"now": [
+"flesh3_falls_2 +0.0 dB"
+]
+},
+{
+"t": 70.73,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 71.27,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.27,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 72.1,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 72.1,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 72.37,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 72.93,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 72.93,
+"who": "the hero's great blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 72.93,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 73.17,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 73.27,
+"who": "the lump runs along a cord",
+"was": "step_earth",
+"now": [
+"flesh3_runs_2 +0.0 dB"
+]
+},
+{
+"t": 73.9,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 74.17,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 74.43,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 74.7,
+"who": "the heart beats",
+"was": "slam",
+"now": [
+"flesh3_beat_1 +0.0 dB"
+]
+},
+{
+"t": 74.97,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 74.97,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 75.07,
+"who": "the heart beats",
+"was": "slam",
+"now": [
+"flesh3_beat_1 +0.0 dB"
+]
+},
+{
+"t": 75.53,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 75.8,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 77.4,
+"who": "the heart beats",
+"was": "slam",
+"now": [
+"flesh3_beat_1 +0.0 dB"
+]
+},
+{
+"t": 78.33,
+"who": "the lump runs along a cord",
+"was": "step_earth",
+"now": [
+"flesh3_runs_1 +0.0 dB"
+]
+},
+{
+"t": 78.8,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 79.07,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 79.33,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 79.6,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 79.6,
+"who": "he falls on his face",
+"was": "slam",
+"now": [
+"flesh3_falls_1 +0.0 dB"
+]
+},
+{
+"t": 79.7,
+"who": "the heart beats",
+"was": "slam",
+"now": [
+"flesh3_beat_1 +0.0 dB"
+]
+},
+{
+"t": 79.9,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 79.9,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 80.73,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 80.73,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 81.57,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 81.57,
+"who": "he cries out",
+"was": "flesh_hurt",
+"now": [
+"(the same, low-pass 2600 Hz) -1.0 dB"
+]
+},
+{
+"t": 81.57,
+"who": "the hero's great blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 81.57,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 81.93,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 82.43,
+"who": "the lump runs along a cord",
+"was": "step_earth",
+"now": [
+"flesh3_runs_2 +0.0 dB"
+]
+},
+{
+"t": 83.07,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 83.33,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 83.6,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 83.87,
+"who": "the heart beats",
+"was": "slam",
+"now": [
+"flesh3_beat_1 +0.0 dB"
+]
+},
+{
+"t": 84.0,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 84.0,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 84.53,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 84.73,
+"who": "the hall bites",
+"was": "slam",
+"now": [
+"flesh3_bite_1 +0.0 dB"
+]
+},
+{
+"t": 84.8,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 85.07,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 85.3,
+"who": "the lump runs along a cord",
+"was": "step_earth",
+"now": [
+"flesh3_runs_1 +0.0 dB"
+]
+},
+{
+"t": 85.33,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 85.6,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 85.87,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 86.13,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 86.4,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 86.57,
+"who": "he falls on his face",
+"was": "slam",
+"now": [
+"flesh3_falls_2 +0.0 dB"
+]
+},
+{
+"t": 86.77,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 86.77,
+"who": "his heart is struck",
+"was": "shock_beat",
+"now": [
+"flesh3_struck_1 +0.0 dB"
+]
+},
+{
+"t": 86.77,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 87.6,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 87.6,
+"who": "his heart is struck",
+"was": "shock_beat",
+"now": [
+"flesh3_struck_2 +0.0 dB"
+]
+},
+{
+"t": 87.6,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 88.43,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 88.43,
+"who": "his heart is struck",
+"was": "shock_beat",
+"now": [
+"flesh3_struck_1 +0.0 dB"
+]
+},
+{
+"t": 88.43,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 89.27,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 89.27,
+"who": "his heart is struck",
+"was": "shock_beat",
+"now": [
+"flesh3_struck_2 +0.0 dB"
+]
+},
+{
+"t": 89.27,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 89.53,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 89.8,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 90.07,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 90.2,
+"who": "the lump runs along a cord",
+"was": "step_earth",
+"now": [
+"flesh3_runs_2 +0.0 dB"
+]
+},
+{
+"t": 90.33,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 90.6,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 90.87,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 91.13,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 91.23,
+"who": "he throws his fire round",
+"was": "fire",
+"now": [
+"(the same, low-pass 3000 Hz) -3.0 dB"
+]
+},
+{
+"t": 91.4,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 91.57,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 91.83,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 92.1,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 92.37,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 92.83,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 92.83,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 93.17,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 93.43,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 93.47,
+"who": "the lump runs along a cord",
+"was": "step_earth",
+"now": [
+"flesh3_runs_1 +0.0 dB"
+]
+},
+{
+"t": 93.7,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 93.97,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 94.2,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 94.63,
+"who": "the heart beats",
+"was": "slam",
+"now": [
+"flesh3_beat_1 +0.0 dB"
+]
+},
+{
+"t": 94.67,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 94.67,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 95.23,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 95.5,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 95.5,
+"who": "the hall bites",
+"was": "slam",
+"now": [
+"flesh3_bite_1 +0.0 dB"
+]
+},
+{
+"t": 95.77,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 96.03,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 96.07,
+"who": "the lump runs along a cord",
+"was": "step_earth",
+"now": [
+"flesh3_runs_2 +0.0 dB"
+]
+},
+{
+"t": 96.3,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 96.77,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 96.77,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 97.07,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 97.1,
+"who": "he throws his fire round",
+"was": "fire",
+"now": [
+"(the same, low-pass 3000 Hz) -3.0 dB"
+]
+},
+{
+"t": 97.13,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 97.57,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 97.57,
+"who": "his heart is struck",
+"was": "shock_beat",
+"now": [
+"flesh3_struck_1 +0.0 dB"
+]
+},
+{
+"t": 97.57,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 98.4,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 98.4,
+"who": "his heart is struck",
+"was": "shock_beat",
+"now": [
+"flesh3_struck_2 +0.0 dB"
+]
+},
+{
+"t": 98.4,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 99.23,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 99.23,
+"who": "his heart is struck",
+"was": "shock_beat",
+"now": [
+"flesh3_struck_1 +0.0 dB"
+]
+},
+{
+"t": 99.23,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 100.07,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 100.07,
+"who": "his heart is struck",
+"was": "shock_beat",
+"now": [
+"flesh3_struck_2 +0.0 dB"
+]
+},
+{
+"t": 100.07,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 100.33,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 100.6,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 100.87,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 101.0,
+"who": "the lump runs along a cord",
+"was": "step_earth",
+"now": [
+"flesh3_runs_1 +0.0 dB"
+]
+},
+{
+"t": 101.13,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 101.33,
+"who": "he throws his fire round",
+"was": "fire",
+"now": [
+"(the same, low-pass 3000 Hz) -3.0 dB"
+]
+},
+{
+"t": 101.4,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 101.67,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 101.67,
+"who": "the heart beats",
+"was": "slam",
+"now": [
+"flesh3_beat_1 +0.0 dB"
+]
+},
+{
+"t": 101.93,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 102.2,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 102.47,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 103.0,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 103.0,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 103.23,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 103.5,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 103.53,
+"who": "the lump runs along a cord",
+"was": "step_earth",
+"now": [
+"flesh3_runs_2 +0.0 dB"
+]
+},
+{
+"t": 103.77,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 104.03,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 104.3,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 104.53,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 104.8,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 104.8,
+"who": "he falls on his face",
+"was": "slam",
+"now": [
+"flesh3_falls_1 +0.0 dB"
+]
+},
+{
+"t": 105.1,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 105.1,
+"who": "his heart stops",
+"was": "shock_beat",
+"now": [
+"flesh3_stops_1 +0.0 dB"
+]
+},
+{
+"t": 105.1,
+"who": "the game: rare",
+"was": "rare",
+"now": [
+"(the same, low-pass 3500 Hz) -2.0 dB"
+]
+},
+{
+"t": 105.1,
+"who": "the hero's great blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 105.1,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 105.1,
+"who": "the game: gate_rise",
+"was": "gate_rise",
+"now": [
+"(the same, low-pass 3500 Hz) -2.0 dB"
+]
+},
+{
+"t": 105.1,
+"who": "the game: thunder",
+"was": "thunder",
+"now": [
+"(the same, low-pass 3500 Hz) -2.0 dB"
+]
+},
+{
+"t": 105.47,
+"who": "he dies",
+"was": "flesh_death",
+"now": [
+"(the same, low-pass 2600 Hz) -1.0 dB"
+]
+},
+{
+"t": 105.6,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 105.87,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 108.2,
+"who": "the game: warrior_9",
+"was": "warrior_9",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 108.5,
+"who": "the game: word",
+"was": "word",
+"now": [
+"(the same) +0.0 dB"
+]
+}
+]
