@@ -19,7 +19,7 @@ const TWIGS := {
 	"tinkerer": {"id": "bigcluster", "name": "Cluster Rockets", "path": "works", "from": "bombsaway", "at": [-2.85, 0.75],
 		"text": "Each Salvo rocket breaks into 3 small rockets as it bursts. Each small rocket deals 50% of the damage."},
 	"brawler": {"id": "bigkicks", "name": "Hundred Kicks", "path": "kick", "from": "vswitchkick", "at": [7.65, 3.4],
-		"text": "Hundred Fists becomes Hundred Kicks: 5 kicks per second for 50% damage each, in a wider arc, that knock enemies back. It ends in a leaping axe kick for 250% damage within 1.5 tiles."},
+		"text": "Hundred Fists becomes Hundred Kicks: 5 kicks per second for 16% damage each, in a wider arc, that knock enemies back. It ends in a leaping axe kick for 150% damage within 1.5 tiles."},
 }
 const DEMON_TWIG := ["The Maw", "damnation", [1.95, 2.85], ["dmfan"], false, TWIGS["warlock"]["text"]]
 const DEMON_RUNE := ["X.ooo.X", ".X.o.X.", "..X.X..", ".X.o.X.", "X.ooo.X"]

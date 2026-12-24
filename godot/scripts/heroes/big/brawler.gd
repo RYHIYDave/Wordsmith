@@ -1,18 +1,18 @@
 ## THE BRAWLER'S BIG MOVE: A HUNDRED FISTS, a channel (aimed_move.gd; his words, 13 Dec 2026: “Let's do hundred fists.  Need a kick option for the talent tree”). Eight punches a second,
-## three seconds at most, each 35% of his tap to everything in a short cone 1.6 tiles before him; he pushes on a tile a second, the thumb steers him. Lifted, or its time up: an
-## uppercut, 250%, that throws the one before him into the air.
+## three seconds at most, each 10% of his tap to everything in a short cone 1.6 tiles before him; he pushes on a tile a second, the thumb steers him. Lifted, or its time up: an
+## uppercut, 150%, that throws the one before him into the air.
 ##   TWIN: each punch lands twice, each at its share; OF ECHOES the uppercut comes again, weaker.
 ##   His pictures till his own are painted: his jab, cross and hook round their blows, and his uppercut.
 extends "res://scripts/aimed_move.gd"
 
 const MOVE := {
-	"name": "HUNDRED FISTS", "verb": "THROW A HUNDRED FISTS", "icon": "vetpunch", "hit": 0.35,
-	"text": "Swipe and hold: 8 punches per second for up to 3 seconds, each hitting every enemy up to 1.6 tiles ahead for 35% of your TAP's damage. Let go, or time runs out: an uppercut for 250% that throws the enemy into the air. You push forward as you punch.",
+	"name": "HUNDRED FISTS", "verb": "THROW A HUNDRED FISTS", "icon": "vetpunch", "hit": 0.1,
+	"text": "Swipe and hold: 8 punches per second for up to 3 seconds, each hitting every enemy up to 1.6 tiles ahead for 10% of your TAP's damage. Let go, or time runs out: an uppercut for 150% that throws the enemy into the air. You push forward as you punch.",
 	"kind": "channel", "longest": 3.0, "mark": "line", "reach": 1.6, "turn": 5.0, "still": 0.5, "braced": true, "mana": 10.0, "cast": "melee",
 	"sound_in": ["swing", -8.0],
 }
-const N := {"tick": 0.125, "dmg": 0.35, "cos": 0.5, "push": 1.0, "last": 2.5, "last_at": 0.1, "nudge": 0.12, "full": 3.0, "full_throw": 3.0,
-	"kick_tick": 0.2, "kick_dmg": 0.5, "kick_cos": 0.1, "kick_nudge": 0.35, "axe_r": 1.5}
+const N := {"tick": 0.125, "dmg": 0.1, "cos": 0.5, "push": 1.0, "last": 1.5, "last_at": 0.1, "nudge": 0.12, "full": 3.0, "full_throw": 3.0,
+	"kick_tick": 0.2, "kick_dmg": 0.16, "kick_cos": 0.1, "kick_nudge": 0.35, "axe_r": 1.5}
 ## (list, first and last picture: round the blow of his jab, cross and hook; his uppercut from just before it lands)
 const FISTS := [[58, 10, 13], [59, 11, 14], [58, 10, 13], [60, 12, 15]]
 const LAST := [65, 12, 40]

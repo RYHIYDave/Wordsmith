@@ -3,7 +3,7 @@
 ## pours from its head along the aim for as long as the hold lasts, 3 s at most.
 ##   THE BEAM: 3 tiles at once, out to 8 by 0.4 s, half a tile wide, through everything on it, stopped by the first wall (mage.gd _beam_end). The thumb sweeps it,
 ##     but it turns heavily, half a turn a second at most. She walks while it pours, at 70%, facing her aim.
-##   ITS BITES: 8 a second, each a quarter of her tap; an enemy kept in it takes a fifth more for every half second it stays, up to double.
+##   ITS BITES: 8 a second, each 14% of her tap; an enemy kept in it takes a fifth more for every half second it stays, up to double.
 ##   HER ELEMENT, by her deepest path in her tree (her staff's while she has none): FIRE leaves the floor it crosses burning 2 s; LIGHTNING arcs each bite on to
 ##     one enemy nearby; FROST chills what it touches, and one held in it a second is frozen.
 ##   TWIN: two beams in a narrow V; OF ECHOES it fires once more as it ends, half a second, at its share.
@@ -17,14 +17,14 @@ const Words := preload("res://scripts/words.gd")
 const RangerLook := preload("res://scripts/heroes/ranger_look.gd")
 
 const MOVE := {
-	"name": "BEAM", "verb": "FIRE A BEAM", "icon": "beam", "hit": 0.25,
-	"text": "Swipe and hold: a beam pours from your staff for up to 3 seconds, 8 tiles far, through every enemy. It hits 8 times per second for 25% of your TAP's damage, and 20% harder for each half second an enemy stays in it, up to 100% harder. Sweep it as you hold. You walk while it pours.",
+	"name": "BEAM", "verb": "FIRE A BEAM", "icon": "beam", "hit": 0.14,
+	"text": "Swipe and hold: a beam pours from your staff for up to 3 seconds, 8 tiles far, through every enemy. It hits 8 times per second for 14% of your TAP's damage, and 20% harder for each half second an enemy stays in it, up to 100% harder. Sweep it as you hold. You walk while it pours.",
 	"kind": "channel", "longest": 3.0, "mark": "line", "reach": 8.0, "walk": 0.7, "turn": PI, "mana_sec": 6.0, "cast": "beam",
 	"group": "aimed-mage", "stride": 4.6 * 0.7 * 23.0 / 60.0,
 	"pics": {"big_walk": {"list": 0}, "big_in": {"list": 1}, "big_on": {"list": 2}, "big_end": {"list": 3}},
 	"sound_in": ["beam", -2.0],
 }
-const N := {"near": 3.0, "grow": 0.4, "half": 0.25, "tick": 0.125, "bite": 0.25, "ramp": 0.2, "ramp_every": 0.5, "ramp_most": 2.0, "twin": 0.14,
+const N := {"near": 3.0, "grow": 0.4, "half": 0.25, "tick": 0.125, "bite": 0.14, "ramp": 0.2, "ramp_every": 0.5, "ramp_most": 2.0, "twin": 0.14,
 	"echo_for": 0.5, "burn_every": 0.35, "freeze_after": 1.0, "chill": 0.35}
 
 var next := 0.0

@@ -129,7 +129,7 @@ func _s_find() -> void:
 	await _go(0.1)
 	_line(p.rows == ["run", "paint"], "two rows on: %s" % [p.rows])
 	await _shot("page_two_on")
-	for r in ["demon", "turrets", "cards", "cards", "cards"]:
+	for r in ["demon", "turrets", "swipehold", "cards", "cards", "cards"]:
 		await _press(p, "row", r)
 	_line(p.rows.size() == TP.ROWS.size(), "all on: %s" % [p.rows])
 	await _many(p)

@@ -1770,6 +1770,7 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	# (the trace: the harm as it lands, and how much of it came of what made it more)
 	if tracing:
 		trace[key0] = float(trace.get(key0, 0.0)) + dmg
+		trace["(landed) " + key0] = float(trace.get("(landed) " + key0, 0.0)) + minf(dmg, maxf(0.0, life + shield))
 		trace["(of it, made more)"] = float(trace.get("(of it, made more)", 0.0)) + dmg - dmg0
 		if hex_t > 0.0 and hex_more > 0.0:
 			trace["(hit while cursed)"] = float(trace.get("(hit while cursed)", 0.0)) + dmg

@@ -1,18 +1,18 @@
 ## THE WARRIOR'S BIG MOVE, THE WARHAMMER'S: THE BULL RUSH, a channel (aimed_move.gd; his words, 13 Dec 2026: “It doesn't charge, it's just keeps going as long as you hold it, but
 ## the turn radius is kinda hard to control.  Really good in a hallway, not great in a big open room.”). Head down he runs, 6.5 tiles a second, for as long as he is
-## held (5 s at most); the thumb steers him, but only round a wide circle. Whoever is in the way is struck for 60% of his tap and carried along before him, seven at
-## most, each struck again for 35% every half second. Lifted, he stops and throws them on: 150%. Into a wall, he stops dead and they are crushed on it: 250%, and stunned.
+## held (5 s at most); the thumb steers him, but only round a wide circle. Whoever is in the way is struck for 40% of his tap and carried along before him, seven at
+## most, each struck again for 25% every half second. Lifted, he stops and throws them on: 100%. Into a wall, he stops dead and they are crushed on it: 160%, and stunned.
 ##   TWIN: whom he strikes is struck twice, each at its share; OF ECHOES the last blow comes again, weaker.
 extends "res://scripts/aimed_move.gd"
 
 const MOVE := {
-	"name": "BULL RUSH", "verb": "CHARGE", "icon": "leap", "hit": 1.5,
-	"text": "Swipe and hold: run head down for up to 5 seconds. Every enemy in your way takes 60% of your TAP's damage and is carried along, up to 7. You turn only in a wide circle. Let go: they are thrown ahead for 150%. Run into a wall: they are crushed for 250% and stunned for 1.2 seconds. Does not carry or stun Bosses.",
+	"name": "BULL RUSH", "verb": "CHARGE", "icon": "leap", "hit": 1.0,
+	"text": "Swipe and hold: run head down for up to 5 seconds. Every enemy in your way takes 40% of your TAP's damage and is carried along, up to 7. You turn only in a wide circle. Let go: they are thrown ahead for 100%. Run into a wall: they are crushed for 160% and stunned for 1.2 seconds. Does not carry or stun Bosses.",
 	"kind": "channel", "longest": 5.0, "mark": "line", "reach": 3.5, "turn": 1.7, "still": 0.35, "braced": true, "mana": 14.0, "cast": "leap",
 	"pics": {"big_in": {"list": 124}, "big_on": {"list": 39, "from": 3, "to": 10}, "big_end": {"list": 45}},
 	"sound_in": ["lunge_charge", -6.0],
 }
-const N := {"speed": 6.5, "off": 0.2, "hit": 0.6, "again": 0.35, "every": 0.5, "stop": 1.5, "wall": 2.5, "stun": 1.2, "throw": 2.2, "most": 7, "reach": 0.95}
+const N := {"speed": 6.5, "off": 0.2, "hit": 0.4, "again": 0.25, "every": 0.5, "stop": 1.0, "wall": 1.6, "stun": 1.2, "throw": 2.2, "most": 7, "reach": 0.95}
 
 ## (whom he pushes before him; whom he has struck, and when last: {id: seconds in})
 var carried: Array = []

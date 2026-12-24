@@ -24,7 +24,7 @@ var _next_volley := 0
 func _init(hero) -> void:
 	super(hero, "ranger")
 	# (THE RANGER'S TREE: Light Step, his roll holds three charges)
-	if h.has("lightstep") and not h.by_mana():
+	if h.has("lightstep") and not h.by_mana() and not (SwipeHold.on and Aimed.has_move(h)):
 		max_charges[2] = int(Talents.D["tune"]["lightStep"]["charges"])
 		charges[2] = max_charges[2]
 
@@ -32,7 +32,8 @@ func _init(hero) -> void:
 ## (his tree, on a change of his talents: Light Step's charges, three; two without)
 func talents_changed() -> void:
 	# (the roll's charges are a thing of cooldowns: when mana is the limit, one: game.ts refresh)
-	var most: int = 1 if h.by_mana() else (int(Talents.D["tune"]["lightStep"]["charges"]) if h.has("lightstep") else 2)
+	# (SWIPE AND HOLD on, his big move has one: aimed.gd)
+	var most: int = 1 if h.by_mana() or (SwipeHold.on and Aimed.has_move(h)) else (int(Talents.D["tune"]["lightStep"]["charges"]) if h.has("lightstep") else 2)
 	if most != max_charges[2]:
 		max_charges[2] = most
 		charges[2] = mini(charges[2], most)

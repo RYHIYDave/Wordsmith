@@ -212,6 +212,8 @@ func run(main, hero, d: String) -> void:
 
 	# --- A CLASS WITH NONE YET: the Warlock's Smoke Step, as before ---
 	T.on = false
+	# (every hero has one now: his file held back, as for a hero whose move is not written yet)
+	Aimed._scripts["warlock"] = null
 	M.set_class("warlock", true)
 	h.first_levels = true
 	_level(10)
@@ -223,8 +225,9 @@ func run(main, hero, d: String) -> void:
 	h.aim_hold.start(Vector2(1, 0), "test")
 	await _run(0.6)
 	var none_new: bool = h.big == null
-	_aimed_line(h.uses[2] > used0 and none_new, "the Warlock (no new move yet): his swipe move, as before (used %d)" % (h.uses[2] - used0))
+	_aimed_line(h.uses[2] > used0 and none_new, "a hero with no big move of his own (the Warlock, his held back): his swipe move, as before (used %d)" % (h.uses[2] - used0))
 	T.on = true
+	Aimed._scripts.erase("warlock")
 
 	# --- THE SWITCH OFF: the old Lunge's dive ---
 	Aimed.ON = false
@@ -238,7 +241,7 @@ func run(main, hero, d: String) -> void:
 			dived = true
 	Input.action_release("lunge")
 	await _run(0.5)
-	_aimed_line(dived and h.world.distance_to(ostart) > 2.0 and (h.big == null or not h.big.active()), "the switch off: Space held is his old Lunge's dive, as before")
+	_aimed_line(dived and h.world.distance_to(ostart) > minf(2.0, h.roll._end_of(ostart, h.face, 6.0).distance_to(ostart) - 0.3) and (h.big == null or not h.big.active()), "the switch off: Space held is his old Lunge's dive, as before (dived %s, %.1f tiles, room for %.1f)" % [dived, h.world.distance_to(ostart), h.roll._end_of(ostart, h.face, 6.0).distance_to(ostart)])
 	print("AIMED DONE %d of %d OK%s" % [n - bad.size(), n, "" if bad.is_empty() else ", wrong: %s" % str(bad)])
 
 
