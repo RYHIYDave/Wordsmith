@@ -1,5 +1,5 @@
 ## THE CROWD IN THE NEW PAINT (horde.gd, rabble.gd). The small ones painted anew, the prison's dead (act1/dead2.gd), the cult (cult_anew.gd), the
-## mountain's, the city's and the palace's (act1/small_anew.gd, city_small.gd, city_two.gd, palace_small.gd), are pictures of numbers: each needs its list of colours
+## mountain's, the trolls, the city's and the palace's (act1/small_anew.gd, SETS), are pictures of numbers: each needs its list of colours
 ## on its sprite, or it is a black box. monster.gd puts it there as it shows one; one of the rabble shows itself in a way of its own, and asks here.
 ##   A WHOLE CROWD OF ONE LOOK (`one_look`): each set deals its looks and its colours out by a monster's number; a crowd is one draw only while all of
 ##   it wear the same picture and the same colours, so the crowd's number is asked instead.
@@ -9,14 +9,19 @@ extends RefCounted
 const Dead2 := preload("res://scripts/act1/dead2.gd")
 const Cult := preload("res://scripts/cult_anew.gd")
 const Small := preload("res://scripts/act1/small_anew.gd")
-const City := preload("res://scripts/city_small.gd")
-const Palace := preload("res://scripts/palace_small.gd")
-const CityTwo := preload("res://scripts/city_two.gd")
+## THE SETS THAT ARE MADE ALIKE, one more is one more line: [its script, its switch, where a monster keeps what was dealt out to it, which is its figure's mark too].
+const SETS := [
+	[preload("res://scripts/city_small.gd"), &"CITY_SMALL_ANEW", "city"],
+	[preload("res://scripts/city_two.gd"), &"CITY_TWO_ANEW", "two"],
+	[preload("res://scripts/palace_small.gd"), &"PALACE_SMALL_ANEW", "palace"],
+	[preload("res://scripts/palace_guards.gd"), &"PALACE_GUARDS_ANEW", "guards"],
+	[preload("res://scripts/small_trolls.gd"), &"SMALL_TROLLS_ANEW", "trolls"],
+]
 const Inks := preload("res://scripts/dunefolk/ink.gd")
 
 
 static func any() -> bool:
-	return Dead2.DEAD_ANEW or Cult.CULT_ANEW or Small.MOUNTAIN_SMALL_ANEW or City.CITY_SMALL_ANEW or CityTwo.CITY_TWO_ANEW or Palace.PALACE_SMALL_ANEW
+	return Dead2.DEAD_ANEW or Cult.CULT_ANEW or Small.MOUNTAIN_SMALL_ANEW or SETS.any(func(q): return q[0].get(q[1]))
 
 
 ## `m`, just made of the plain figure `plain`, in crowd number `n`: looks and colours dealt out by the crowd.
@@ -24,20 +29,16 @@ static func one_look(m, plain, n: int) -> void:
 	if not any():
 		return
 	m.art = plain
-	m.city = {}
-	m.palace = {}
-	m.two = {}
+	for q in SETS:
+		m.set(q[2], {})
 	m.dead2 = {}
 	if m.has_meta("small"):
 		m.remove_meta("small")
 	var own: int = m.id
 	m.id = 7001 + n
-	if City.CITY_SMALL_ANEW:
-		City.dress(m)
-	if CityTwo.CITY_TWO_ANEW:
-		CityTwo.dress(m)
-	if Palace.PALACE_SMALL_ANEW:
-		Palace.dress(m)
+	for q in SETS:
+		if q[0].get(q[1]):
+			q[0].dress(m)
 	if Small.MOUNTAIN_SMALL_ANEW:
 		Small.dress(m)
 	if Dead2.DEAD_ANEW:
@@ -54,13 +55,12 @@ static func art_of(m):
 ## Its colours on the sprite `S` that shows it or a piece of it (a figure of today's: nothing).
 static func ink(m, S: Sprite2D) -> void:
 	var art = m.art
-	if not m.city.is_empty() and art.has_meta("city"):
-		City.ink(S, "%s-c%d" % [m.city["key"], m.city["c"]])
-	elif not m.two.is_empty() and art.has_meta("two"):
-		CityTwo.ink(S, "%s-c%d" % [m.two["key"], m.two["c"]])
-	elif not m.palace.is_empty() and art.has_meta("palace"):
-		Palace.ink(S, "%s-c%d" % [m.palace["key"], m.palace["c"]])
-	elif art.has_meta("small") and m.has_meta("small"):
+	for q in SETS:
+		var d: Dictionary = m.get(q[2])
+		if not d.is_empty() and art.has_meta(q[2]):
+			q[0].ink(S, "%s-c%d" % [d["key"], d["c"]])
+			return
+	if art.has_meta("small") and m.has_meta("small"):
 		var d: Dictionary = m.get_meta("small")
 		Small.ink(S, d["who"], d["look"])
 	elif art.has_meta("dead2"):
@@ -74,7 +74,7 @@ static func ink(m, S: Sprite2D) -> void:
 
 ## Whose pictures these are, for what is kept by a figure's name (the new ones keep the old ones').
 static func tag(art) -> String:
-	for k in ["city", "two", "palace", "small", "dead2"]:
+	for k in ["city", "two", "palace", "guards", "trolls", "small", "dead2"]:
 		if art.has_meta(k):
 			return "%s %s" % [k, art.get_meta(k)]
 	return str(art.name)

@@ -20,6 +20,8 @@
 ## as they strike (`sh`), in the enemy's pink and gold.
 extends RefCounted
 
+## (THE PALACE'S SOLDIERS ANEW, off: theirs is asked first)
+const Guards := preload("res://scripts/palace_guards.gd")
 const Ink := preload("res://scripts/ink.gd")
 
 const Iso := preload("res://scripts/iso.gd")
@@ -209,6 +211,8 @@ static func floor_blow(P, p: Dictionary, at: Vector2, rad: float) -> void:
 # --- among what stands ---
 
 static func stands(P, p: Dictionary) -> void:
+	if Guards.PALACE_GUARDS_ANEW and Guards.stands(P, p):
+		return
 	match str(p["a1"]):
 		"gqueen:hall":
 			_stand_hall(P, p)
@@ -435,6 +439,8 @@ static func _shatter_glass(P, c: CanvasItem, F: Dictionary, since: float, air: b
 # --- over what stands ---
 
 static func air(P, c: CanvasItem, p: Dictionary) -> void:
+	if Guards.PALACE_GUARDS_ANEW and Guards.air(P, c, p):
+		return
 	var t: float = p["t"]
 	match str(p["a1"]):
 		"qguard:x":

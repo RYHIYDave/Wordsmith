@@ -17,6 +17,8 @@
 ## his entry's (`gp`, act3/prince.gd chime_gap), and striking no further than they are drawn (`rc`).
 extends RefCounted
 
+## (THE PALACE'S SOLDIERS ANEW, off: theirs is asked first)
+const Guards := preload("res://scripts/palace_guards.gd")
 const Iso := preload("res://scripts/iso.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const M16 := preload("res://scripts/act3/marks16.gd")
@@ -140,6 +142,8 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 
 
 static func stands(P, p: Dictionary) -> void:
+	if Guards.PALACE_GUARDS_ANEW and Guards.stands(P, p):
+		return
 	if PrinceFx.mine(str(p["a1"])):
 		PrinceFx.stands(load("res://scripts/act3/marks17.gd"), P, p)
 		return

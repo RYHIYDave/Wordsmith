@@ -12,6 +12,8 @@
 ##                   round it (gd_clip); the partisan lies till he wrenches it out (act3/pguard.gd).
 extends RefCounted
 
+## (THE PALACE'S SOLDIERS ANEW, off: theirs is asked first)
+const Guards := preload("res://scripts/palace_guards.gd")
 const Iso := preload("res://scripts/iso.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const GW := preload("res://scripts/act3/garden_warn.gd")
@@ -116,6 +118,8 @@ static func _hide(p: Dictionary, key: String) -> void:
 
 ## Among the figures: the cut grass in the air, the horse and its mist, the partisan in flight and stuck.
 static func stands(P, p: Dictionary) -> void:
+	if Guards.PALACE_GUARDS_ANEW and Guards.stands(P, p):
+		return
 	var t: float = p["t"]
 	var at := Vector2(p["x"], p["y"])
 	match str(p["a1"]):
@@ -190,6 +194,8 @@ static func stands(P, p: Dictionary) -> void:
 
 ## On the floor, under the figures: the warnings, the horse's line, the turf flung up.
 static func draw(P, p: Dictionary) -> void:
+	if Guards.PALACE_GUARDS_ANEW and Guards.draw(P, p):
+		return
 	var t: float = p["t"]
 	var name := str(p["a1"])
 	if name.ends_with(":warn"):

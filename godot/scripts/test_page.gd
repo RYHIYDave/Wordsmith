@@ -47,7 +47,7 @@ const ROWS := [
 	["fights", "The new boss fights", "New bodies, new moves, new entrances, new sounds.", ["newfights=1"], ["anew.gd", "NEW_FIGHTS"]],
 	["long", "Longer boss fights", "The new bosses last longer. Their blows are fitted to it.", ["bosslife=1"], ["who_comes.gd", "LIFE_FOR_LENGTH"], ["fights"]],
 	["monsters", "The new monsters", "The small ones of the prison, mountain, city and palace.",
-		["deadanew=1", "cultanew=1", "mountainsmall=1", "citysmall=1", "citytwo=1", "palacesmall=1"], ["city_small.gd", "CITY_SMALL_ANEW"]],
+		["deadanew=1", "cultanew=1", "mountainsmall=1", "citysmall=1", "citytwo=1", "palacesmall=1", "palaceguards=1", "smalltrolls=1"], ["city_small.gd", "CITY_SMALL_ANEW"]],
 ]
 
 const HOME := "user://"
