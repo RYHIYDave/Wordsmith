@@ -139,6 +139,15 @@ def sheets():
     l, o = g('hoar'); o -= 0.5; n = noise(256, 24, 14, 4, 503, 1); o[(l > 0) & (n > 0.5) & (np.arange(24)[:, None] < 19)] = 0.47
     for x in range(6, 256, 17): q = 4 + x * 7 % 9; l[22:24, x:x + 2] = 0.9; o[22:24, x:x + 2] = 0.47; l[max(0, 20 - q):20, x] = 0.7; o[max(0, 20 - q):20, x] = 0.47
     burn_map(l, o, 'sick')
+    # (green fire's: the rope in short lengths, each to a point: it never closes to a ring; small tongues on its inner side)
+    l, o = g('whip'); o -= 0.5; L = np.zeros((26, 256)); O = np.zeros((26, 256)); L[10:26] = l; O[10:26] = np.where(l > 0, np.clip(o, -0.3, 0.2), 0); r = np.random.default_rng(507); X = np.arange(256)
+    for x0, half in ((14, 13), (62, 9), (104, 15), (150, 10), (197, 14), (236, 8)):
+        for x in X: d = min(abs(x - x0), 256 - abs(x - x0)); L[:, x] = 0 if d < half else L[:, x]; L[(slice(0, 16)), x] = 0 if d < half + 7 else L[:16, x]; L[20:, x] = 0 if d < half + 7 else L[20:, x]
+    for x in range(3, 256, 11):
+        if L[17:20, x].max() > 0:
+            tall = int(r.integers(5, 13))
+            for j in range(tall): w = max(1, int(round(3 * (1 - j / tall)))); xx = (np.arange(w) + x + j // 2) % 256; L[17 - j, xx] = 0.8 - 0.5 * j / tall; O[17 - j, xx] = -0.3 + 0.4 * j / tall
+    burn_map(L, O, 'creeping')
     l, o = g('whip'); o -= 0.5; L = np.zeros((26, 256)); O = np.zeros((26, 256)); L[10:26] = l; O[10:26] = np.where(l > 0, np.clip(o, -0.2, 0.3), 0); line(L, O, 15, 7, 504, -0.45, 0.7); line(L, O, 8, 5, 505, -0.45, 0.42); burn_map(L, O, 'spits')
 
 PAL = {'emberfork': ('#ffffff', '#fff6b8', '#ffd84a', '#ff9a28', '#d8501c', '#7e2018', '#2c1820', '#c8b8ff'), 'greenfire': ('#fbf6cc', '#eee28a', '#c8c04a', '#93982a', '#5c6a1c', '#333e16', '#1c1c14', '#5c6a1c'),

@@ -81,7 +81,7 @@ const TONES := {
 	"gore": ["#f0b0a4", "#d2564e", "#a82e34", "#7e1c2a", "#581422", "#380e1a", "#20080f", "#14060a"],
 	"gloom": ["#c6bcd0", "#8e82a0", "#5e5472", "#3e364e", "#282236", "#16121f", "#0c0a14", "#06050c"],
 	"reek": ["#a8a4a8", "#837e86", "#5f5a66", "#444050", "#322e3e", "#221e2c", "#16121e", "#0e0c14"],
-	"ward": ["#ffffff", "#c8fbf6", "#74e6ea", "#2aa9c4", "#1a6f92", "#124a6c", "#0e2c48", "#0a1c30"],
+	"ward": ["#ffffff", "#c8fbf6", "#74e6ea", "#2aa9c4", "#1a6f92", "#124a6c", "#0e2c48", "#2aa9c458"],
 	# (where two of the four meet)
 	"emberfork": ["#ffffff", "#fff6b8", "#ffd84a", "#ff9a28", "#d8501c", "#7e2018", "#2c1820", "#c8b8ff"],
 	"greenfire": ["#eeeca8", "#c8c862", "#98a236", "#6c7e20", "#48591a", "#2a3516", "#191c12", "#48591a"],
@@ -623,7 +623,12 @@ func ghost(list: int, at: Vector2, way: Vector2, move: int, second: bool, wait :
 
 
 func _ghost(clip, side: int, at: Vector2, move: int, second: bool, wait: float) -> void:
-	var s := _stroke(clip, side, row_of(move, second, not second), _reach(move))
+	# (the second cut, the echo's: of what the move is made of, or of glass: attack_materials.gd)
+	var of := Kit.made_of(h, move) if Kit.ON else ""
+	var s := _stroke(clip, side, row_of(move, second, not second), _reach(move), "" if not Kit.ON else (of if "glass" in of else "glass"))
+	# (it is the lesser of the two: both together cover no more than one blow does)
+	if s.of != "":
+		s.big = 0.4
 	s.over = true
 	strokes.append(s)
 	var feet: Vector2 = Iso.to_screen(at.x, at.y) - Vector2(0.0, h._lift)

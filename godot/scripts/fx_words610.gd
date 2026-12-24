@@ -433,7 +433,9 @@ func update(dt: float) -> void:
 		guard["t"] = maxf(0.0, guard["t"] - dt)
 	guard["struck"] += dt
 	if guard["t"] > 0.0 and fx.kit.his():
-		fx.kit.acts.fence(fx.hero_at(), minf(1.0, guard["t"] / 0.4), Vector2(guard["fx"], guard["fy"]) if guard["struck"] < 0.25 else Vector2.ZERO)
+		# (going out it blinks, as it did)
+		if guard["t"] > 0.4 or int(guard["t"] * 14.0) % 2 == 1:
+			fx.kit.acts.fence(fx.hero_at(), Vector2(guard["fx"], guard["fy"]) if guard["struck"] < 1.6 else Vector2.ZERO, 1.0 if guard["struck"] < 0.22 else 0.0)
 	# (the frenzy and the shield are shown as he has them: events3)
 	var hero = fx.hero()
 	if hero != null and hero.get("frenzy") != null:

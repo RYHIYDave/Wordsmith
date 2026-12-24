@@ -166,6 +166,11 @@ func cover(check) -> void:
 					n.visible = true
 				a.convert(Image.FORMAT_RGB8)
 				b.convert(Image.FORMAT_RGB8)
+				# (only round him, as far as any blow goes)
+				var mid: Vector2 = M.get_viewport().get_canvas_transform() * h.position
+				var part := Rect2i(int(mid.x) - 330, int(mid.y) - 260, 660, 430).intersection(Rect2i(Vector2i.ZERO, a.get_size()))
+				a = a.get_region(part)
+				b = b.get_region(part)
 				var z: float = M.get_viewport().get_canvas_transform().get_scale().x
 				var same := a.compute_image_metrics(b, false)
 				if float(same["max"]) > 0.0:
