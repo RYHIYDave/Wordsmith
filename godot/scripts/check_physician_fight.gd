@@ -387,6 +387,9 @@ func _fight() -> void:
 	M.loot.meld_taught = true
 	M.loot.points = 0
 	M.loot.words = {}
+	if M._arg("first") != "":
+		# (`--first=red`: which colour his first needle has)
+		boss.h2.last_colour = "green" if M._arg("first") == "red" else "red"
 	if M._arg("life") != "":
 		boss.life = boss.max_life * float(M._arg("life"))
 	if M._arg("hits") != "":
