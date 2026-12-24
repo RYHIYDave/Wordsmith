@@ -1,0 +1,165 @@
+// THE GLADIATOR'S OTHER TWO WAYS: ONE long sword (the duellist: slow, long, exact) and TWO short ones (the dancer: never still). No shield anywhere. The same man,
+// the same painter (gladiator.ts), poses of their own; the shield's lists (gladiator_moves.ts) know nothing of this file. Thirty pictures a second.
+import { REST } from './gladiator_moves';
+import type { GKey, GMove, GP } from './gladiator_moves';
+import type { GBones } from './gladiator';
+
+const k = (f: number, p: GP, through = false): GKey => ({ f, p, through });
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
+// ONE SWORD
+/** Side on, tall, his right shoulder to the foe; the point at eye level, the other hand open behind his back. */
+export const REST_ONE: GBones = {
+  ...REST, shield: 0, two: 0, open: 1,
+  px: -1, py: 0, pz: -1.2, yaw: 62, pitch: -2, roll: 0, twist: 12, bend: -4, side: 0, faceTurn: 4, faceUp: 4,
+  rhIn: 1, rhx: 12.5, rhy: 1.5, rhz: -3.5, re: -6, wAz: 1, wEl: 7, wRoll: 0,
+  lhIn: 0, lhx: -9, lhy: -10, lhz: -13.5, le: 10,
+  rfx: 7.5, rfy: 1.5, rft: 4, lfx: -6.5, lfy: -1, lft: 78, rk: 6, lk: 60,
+};
+const one = (n: number, keys: GKey[], more: Partial<GMove> = {}): GMove => ({ rest: REST_ONE, keys, n, ...more });
+
+/** ONE: a lunge flat out: back leg, back, arm and blade one line. */
+const O_TAP1 = one(18, [
+  k(0, {}),
+  k(5, { px: -5.5, pz: -4.5, yaw: 78, twist: 16, pitch: -4, rhx: 3, rhy: -1, rhz: 1.5, re: -30, wAz: 0, wEl: 1, rfx: 5, rfz: 2.4, rfp: -14 }),
+  k(7, { px: 13, pz: -11, yaw: 64, twist: 18, pitch: 15, bend: 4, faceUp: 2, rhx: 20.6, rhy: 1, rhz: 1.5, re: 0, wAz: 0, wEl: 2, lhx: -9, lhy: -7, lhz: -14, rfx: 22, rfy: 1, rft: 0, lfx: -10, lfy: -1, lft: 62, lfp: 34, lfz: 3.8, lk: 20 }, true),
+  k(10, { px: 14, pz: -11.5, yaw: 64, twist: 18, pitch: 16, bend: 4, faceUp: 2, rhx: 20.6, rhy: 1, rhz: 1.5, re: 0, wAz: 0, wEl: 2, lhx: -9, lhy: -7, lhz: -14, rfx: 22, rfy: 1, rft: 0, lfx: -10, lfy: -1, lft: 62, lfp: 34, lfz: 3.8, lk: 20 }),
+  k(18, {}),
+], { hits: [7] });
+
+/** TWO: both hands, from over his left shoulder down through and past. The whole back turns it. */
+const O_TAP2 = one(22, [
+  k(0, {}),
+  k(4, { two: 1, open: 0, px: -3, pz: -3, yaw: 34, twist: 26, rhx: 7, rhy: 11, rhz: 7, wAz: 60, wEl: 70 }),
+  k(7, { two: 1, open: 0, px: -5, pz: -4, yaw: 40, twist: 44, pitch: -6, bend: -8, faceTurn: -4, rhx: 5, rhy: 19, rhz: 9, re: -20, wAz: 152, wEl: 38, rfx: 6, rfz: 3, rfp: -10, lfx: -7, lft: 60 }),
+  k(9, { two: 1, open: 0, px: 6, pz: -7, yaw: 10, twist: 4, pitch: 10, bend: 8, rhx: 17, rhy: 7, rhz: 0, re: 0, wAz: 16, wEl: 14, rfx: 17, rfy: -2, rft: 0, lfx: -9, lfy: 2, lft: 40, lfp: 30, lfz: 3.4, lk: 16 }, true),
+  k(10, { two: 1, open: 0, px: 8, pz: -9, yaw: -12, twist: -18, pitch: 13, bend: 12, faceTurn: 0, rhx: 14, rhy: -1, rhz: -8, re: 0, wAz: -34, wEl: -12, rfx: 17, rfy: -2, rft: -4, lfx: -9, lfy: 2, lft: 34, lfp: 40, lfz: 5, lk: 10 }, true),
+  k(12, { two: 1, open: 0, px: 8, pz: -9.5, yaw: -30, twist: -36, pitch: 12, bend: 12, faceTurn: 2, rhx: 5, rhy: -11, rhz: -7, re: 0, wAz: -112, wEl: -4, rfx: 17, rfy: -2, rft: -8, lfx: -9, lfy: 2, lft: 30, lfp: 40, lfz: 5, lk: 6 }),
+  k(22, {}),
+], { hits: [9] });
+
+/** THREE: once round on one heel, the blade at the end of both arms; it ends over his shoulder and he looks at the crowd. */
+const WHIRL: GP = { two: 1, open: 0, pin: -1, px: 5, pz: -6, yaw: 6, twist: 8, pitch: 3, bend: -4, faceTurn: 0, faceUp: 2, rhx: 17, rhy: 8, rhz: -1.5, re: 0, wAz: 2, wEl: 1, rfx: 4, rfy: 0, rft: 0, rfp: -8, rfz: 0.4, rk: 0, lfx: -9, lfy: 5, lfz: 6, lfp: 40, lft: 30, lk: 26 };
+const PROUD: GP = { two: 0, open: 1, spin: -360, px: -1, pz: -0.6, yaw: 38, twist: -4, bend: -12, pitch: -3, faceTurn: 62, faceUp: 16, rhIn: 0, rhx: 4.5, rhy: -8.5, rhz: -2, re: -20, wAz: -100, wEl: 48, lhx: -3, lhy: 7, lhz: -16, le: -24, rfx: 7, lfx: -5 };
+const O_TAP3 = one(28, [
+  k(0, {}),
+  k(5, { ...WHIRL, spin: 26, px: -2, pz: -7, yaw: 40, twist: 40, rhx: 6, rhy: 17, rhz: 2, wAz: 112, wEl: 10, lfz: 0, lfp: 0 }, true),
+  k(7, { ...WHIRL, spin: -60 }, true),
+  k(9, { ...WHIRL, spin: -210 }, true),
+  k(11, { ...WHIRL, spin: -340 }, true),
+  k(13, { ...WHIRL, spin: -372, px: 4, yaw: -14, twist: -24, rhx: 9, rhy: -9, rhz: 1, wAz: -70, wEl: 10, lfz: 2, lfp: 10 }, true),
+  k(19, PROUD), k(23, PROUD),
+  k(28, { spin: -360 }),
+], { hits: [10] });
+
+/** HOLD, THE FINISH: he lowers his head and the crest flares; */
+const O_HOLD = one(40, [
+  k(0, {}),
+  k(8, { px: -4, pz: -10, yaw: 58, twist: 26, pitch: 20, bend: 14, faceTurn: 0, faceUp: -26, two: 1, open: 0, rhx: -2, rhy: 7, rhz: 0, re: -30, wAz: 176, wEl: 14, wRoll: 0, rfx: 11, rfy: 0, lfx: -11, lfy: 0, lft: 60, lfp: 20, lfz: 2 }),
+  // he is through them: one long stride, one cut
+  k(10, { two: 1, open: 0, px: 14, pz: -9, oz: 1, yaw: 0, twist: -6, pitch: 22, bend: 6, faceUp: 4, rhx: 18, rhy: 6, rhz: -3, re: 0, wAz: 20, wEl: 2, rfx: 24, rfz: 3, rfp: -10, rft: 0, lfx: -13, lfz: 10, lfp: 68, lft: 14, lk: 6 }, true),
+  k(12, { two: 0, open: 1, px: 10, pz: -9, yaw: -34, twist: -34, pitch: 14, bend: 4, faceTurn: 0, faceUp: 0, rhx: 3, rhy: -19, rhz: -1, re: 0, wAz: -106, wEl: -2, lhIn: 0, lhx: 6, lhy: 9, lhz: -7, le: -20, rfx: 20, rft: -6, lfx: -9, lfp: 44, lfz: 6, lft: 20, lk: 8 }, true),
+  // he stands behind them, his back turned, the blade held out
+  k(18, { ...(O_STILL()) }), k(26, { ...(O_STILL()) }),
+  // the flick
+  k(29, { ...(O_STILL()), wAz: -50, wEl: -24, rhx: 12, rhy: -14, rhz: -8, twist: -22 }, true), k(40, { ...(O_STILL()), wAz: -50, wEl: -24, rhx: 12, rhy: -14, rhz: -8, twist: -22 }),
+], { hits: [10] });
+function O_STILL(): GP { return { two: 0, open: 1, px: 1, pz: -1, yaw: -18, twist: -14, pitch: -1, bend: -6, faceTurn: 6, faceUp: -10, rhIn: 1, rhx: 17, rhy: -9, rhz: -1, re: 0, wAz: -16, wEl: -3, wRoll: 0, lhIn: 0, lhx: -9, lhy: -9, lhz: -13.5, le: 10, rfx: 8, rfy: -1, rft: -30, lfx: -5, lfy: 1, lft: 30, lk: 20, rk: -14 }; }
+
+/** SWIPE AND HOLD, THE LONG CUT: the blade back over his right shoulder in both hands; each step deeper, his back more turned. */
+const COIL = (n: 1 | 2 | 3): GP => ({ two: 1, open: 0, px: [0, -1, -3, -5][n], pz: [0, -3, -7, -11][n], yaw: [0, -24, -34, -44][n], twist: [0, -30, -38, -46][n], pitch: [0, -2, 0, 4][n], bend: [0, -4, 0, 4][n], faceTurn: 0, faceUp: 0,
+  rhIn: 1, rhx: [0, 1, -1, -3][n], rhy: [0, -1, -4, -6][n], rhz: [0, 5, 6, 7][n], re: [0, -30, -30, -30][n], wAz: [0, -140, -146, -152][n], wEl: [0, 52, 40, 30][n], lfx: [0, 7, 10, 13][n], lfy: 2, lft: 6, lk: 6, rfx: [0, -6, -9, -11][n], rfy: -2, rft: -70, rk: -54, wRoll: 70 });
+const O_BIG = [1, 2, 3].map((n) => one(2, [k(0, COIL(n as 1)), k(2, COIL(n as 1))], { loop: false }));
+/** Let go: one flat cut from his right to his left, a half circle before him. */
+const O_GO = one(26, [
+  k(0, COIL(3), true),
+  k(3, { ...COIL(3), wRoll: 90, px: 2, pz: -11, yaw: -20, twist: -26, rhx: 4, rhy: -14, rhz: 0, re: 0, wAz: -104, wEl: 6, lfx: 15 }, true),
+  k(5, { ...COIL(3), px: 9, pz: -10, yaw: 6, twist: 4, pitch: 12, bend: 6, rhx: 18, rhy: 7, rhz: -4, re: 0, wAz: 0, wEl: 0, lfx: 17, lfy: 3, lft: 4, rfx: -11, rfp: 30, rfz: 3, rft: -40, rk: -20 }, true),
+  k(7, { ...COIL(3), px: 10, pz: -10, yaw: 34, twist: 34, pitch: 10, bend: 6, faceTurn: 20, rhx: 8, rhy: 19, rhz: -3, re: 0, wAz: 84, wEl: 2, lfx: 17, lfy: 3, lft: 10, rfx: -11, rfp: 46, rfz: 6, rft: -20, rk: -6 }, true),
+  k(9, { ...COIL(3), px: 9, pz: -9, yaw: 46, twist: 46, pitch: 7, bend: 4, faceTurn: 30, rhx: 1, rhy: 20, rhz: 0, re: 0, wAz: 128, wEl: 8, lfx: 17, lfy: 3, lft: 14, rfx: -11, rfp: 46, rfz: 6, rft: -10, rk: 0 }),
+  k(26, {}),
+], { hits: [5] });
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
+// TWO SWORDS
+/** Low on the balls of his feet, his weight on the one and then on the other; both blades wide and low. */
+export const REST_TWO: GBones = {
+  ...REST, shield: 0, lAz: 36, lEl: -16, lGone: 0,
+  px: 1.5, py: 2.2, pz: -6, yaw: -12, pitch: 8, roll: 0, twist: 8, bend: 6, side: -3, faceTurn: 2, faceUp: 4,
+  rhIn: 0, rhx: 7, rhy: -11, rhz: -11.5, re: -16, wAz: -46, wEl: -4, wRoll: 0,
+  lhIn: 0, lhx: 8, lhy: 10, lhz: -12.5, le: -16,
+  lfx: 8.5, lfy: 5, lft: 16, rfx: -7.5, rfy: -5, rft: -40, rfp: 26, rfz: 2.8, lk: 18, rk: -34,
+};
+const two = (n: number, keys: GKey[], more: Partial<GMove> = {}): GMove => ({ rest: REST_TWO, keys, n, ...more });
+
+/** ONE: right, left, in one breath, from outside in; the blades cross before him. */
+const T_TAP1 = two(13, [
+  k(0, {}),
+  k(3, { px: -2, pz: -6, yaw: -20, twist: -22, pitch: 0, bend: -6, rhx: -3, rhy: -17, rhz: 6, re: -10, wAz: -120, wEl: 40, lhx: 2, lhy: 17, lhz: 5, le: -10, lAz: 112, lEl: 40 }),
+  k(5, { px: 10, pz: -8.5, yaw: 8, twist: 10, pitch: 14, bend: 8, faceUp: 2, rhIn: 1, rhx: 17, rhy: 9, rhz: -1, re: 0, wAz: 34, wEl: 10, lhIn: 1, lhx: 9, lhy: 13, lhz: 5, lAz: 70, lEl: 30, lfx: 18, lfy: 2, lft: 4, rfx: -9, rfp: 44, rfz: 5.4, rft: -20 }, true),
+  k(7, { px: 12, pz: -9, yaw: 0, twist: 0, pitch: 16, bend: 10, faceUp: 2, rhIn: 1, rhx: 17, rhy: 8, rhz: -5, re: 0, wAz: 26, wEl: 40, lhIn: 1, lhx: 17, lhy: -7.5, lhz: 7, le: 0, lAz: -22, lEl: -26, lfx: 18, lfy: 2, lft: 4, rfx: -9, rfp: 44, rfz: 5.4, rft: -20 }, true),
+  k(13, { px: 7, pz: -9, yaw: 0, twist: 0, pitch: 14, bend: 14, rhx: 12, rhy: 7, rhz: -5, wAz: 60, wEl: 14, lhx: 12, lhy: -7, lhz: -2, lAz: -58, lEl: 16, lfx: 13 }),
+], { hits: [5, 7] });
+/** TWO: torn open: both backhanded, the chest out, one arm high and one low. */
+const T_TAP2 = two(14, [
+  k(0, { px: 7, pz: -9, yaw: 0, twist: 0, pitch: 14, bend: 14, rhx: 12, rhy: 7, rhz: -5, wAz: 60, wEl: 14, lhx: 12, lhy: -7, lhz: -2, lAz: -58, lEl: 16, lfx: 13 }),
+  k(3, { px: 3, pz: -12, yaw: 4, twist: 10, pitch: 18, bend: 22, rhx: 9, rhy: 12, rhz: -3, wAz: 96, wEl: 24, lhx: 9, lhy: -12, lhz: 0, lAz: -96, lEl: 24, lfx: 12 }),
+  k(5, { px: 11, pz: -4, yaw: -4, twist: -6, pitch: 2, bend: -14, faceUp: 10, rhIn: 1, rhx: 13, rhy: -13, rhz: 8, re: 0, wAz: -34, wEl: 24, lhIn: 1, lhx: 13, lhy: 13, lhz: -3, le: 0, lAz: 34, lEl: 2, lfx: 16, lfy: 2, lfp: 0, rfx: -9, rfp: 50, rfz: 7 }, true),
+  k(7, { px: 11, pz: -3.5, yaw: -10, twist: -14, pitch: -2, bend: -22, faceUp: 14, rhIn: 1, rhx: 0, rhy: -12.5, rhz: 16, re: 0, wAz: -100, wEl: 46, lhIn: 1, lhx: 1, lhy: 15, lhz: -13, le: 0, lAz: 100, lEl: -26, lfx: 16, lfy: 2, rfx: -9, rfp: 50, rfz: 7 }, true),
+  k(14, {}),
+], { hits: [5] });
+/** THREE: a leap with one turn in the air, the blades at two heights. */
+const AIR: GP = { px: 6, pz: -3, pitch: 12, bend: -4, yaw: 6, twist: 14, side: 6, faceUp: 2, rhIn: 0, rhx: 7, rhy: -18, rhz: 9, re: 0, wAz: -58, wEl: 26, lhIn: 0, lhx: 7, lhy: 17, lhz: -9, le: 0, lAz: 62, lEl: -12, lfx: 9, lfy: 1, lfz: 10, lfp: 24, lft: 4, lk: 10, rfx: -11, rfy: -3, rfz: 12, rfp: 74, rft: -24, rk: -20 };
+const T_TAP3 = two(20, [
+  k(0, {}),
+  k(3, { px: -1, pz: -15, yaw: -26, twist: -34, pitch: 16, bend: 14, rhx: -6, rhy: -13, rhz: -2, wAz: -150, wEl: 10, lhx: 13, lhy: -6, lhz: -3, lAz: -40, lEl: 10, rfp: 10, rfz: 1 }),
+  k(5, { ...AIR, spin: 60, oz: 9 }, true),
+  k(7, { ...AIR, spin: 200, oz: 16 }, true),
+  k(9, { ...AIR, spin: 352, oz: 14 }, true),
+  k(12, { spin: 384, oz: 0, px: 6, pz: -15, pitch: 16, bend: 10, yaw: 10, twist: 22, rhx: 12, rhy: 8, rhz: -6, wAz: 70, wEl: 6, lhx: -6, lhy: 15, lhz: 0, lAz: 150, lEl: 10, lfx: 12, rfx: -9 }, true),
+  k(20, { spin: 360 }),
+], { hits: [9] });
+
+/** HOLD, THE FINISH: one sword up, high; three turns under it with the other; caught without looking, and both torn out wide. */
+const UNDER: GP = { lGone: 1, open: 1, pin: 1, px: 3, pz: -11, yaw: 4, twist: 14, pitch: 12, bend: 8, faceTurn: 0, faceUp: 6, rhIn: 0, rhx: 10, rhy: -17, rhz: -1, re: 0, wAz: -42, wEl: 2, lhx: 4, lhy: 11, lhz: 12, le: -20, lfx: 5, lfy: 1, lfp: 14, lfz: 1.3, lft: 0, rfx: -10, rfy: -8, rfz: 7, rfp: 36, rft: -40, rk: -34 };
+const T_HOLD = two(44, [
+  k(0, {}),
+  k(4, { px: -1, pz: -13, yaw: 14, twist: 14, pitch: 10, bend: 12, lhx: 7, lhy: 9, lhz: -12, lAz: 20, lEl: -6 }),
+  k(7, { lGone: 0, open: 0, px: 2, pz: -0.5, oz: 1, yaw: 6, twist: 16, pitch: -5, bend: -16, faceTurn: 6, faceUp: 44, lhIn: 1, lhx: 5, lhy: 3, lhz: 20, le: 0, lAz: 0, lEl: 88, rhx: 3, rhy: -13, rhz: -8, wAz: -70, wEl: -10, lfp: 30, lfz: 3, rfp: 40, rfz: 4.5 }, true),
+  k(9, { lGone: 1, open: 1, px: 2, pz: -0.5, oz: 2, yaw: 6, twist: 16, pitch: -5, bend: -16, faceTurn: 6, faceUp: 46, lhIn: 1, lhx: 5, lhy: 3, lhz: 20, le: 0, rhx: 3, rhy: -13, rhz: -8, wAz: -70, wEl: -10, lfp: 34, lfz: 3.6, rfp: 44, rfz: 5 }),
+  k(13, { ...UNDER, spin: -20, twist: -30, rhx: -4, rhy: -16, wAz: -130 }, true),
+  k(17, { ...UNDER, spin: 340 }, true), k(20, { ...UNDER, spin: 700 }, true), k(23, { ...UNDER, spin: 1060 }, true),
+  k(26, { lGone: 1, open: 1, spin: 1080, px: 2, pz: -6, yaw: 0, twist: 4, bend: 0, pitch: 4, faceTurn: -40, faceUp: 8, lhIn: 1, lhx: 6, lhy: 4, lhz: 19, rhx: 12, rhy: 4, rhz: -4, wAz: 60, wEl: 20 }, true),
+  k(27, { lGone: 0, open: 0, spin: 1080, px: 2, pz: -8, yaw: 0, twist: 4, bend: 8, pitch: 8, faceTurn: -40, faceUp: 6, lhIn: 1, lhx: 10, lhy: -3, lhz: 8, lAz: -80, lEl: 40, rhx: 12, rhy: 6, rhz: -4, wAz: 80, wEl: 20 }, true),
+  k(30, { ...(T_WIDE()) }, true), k(38, { ...(T_WIDE()) }), k(44, { spin: 1080 }),
+], { hits: [17, 30] });
+function T_WIDE(): GP { return { lGone: 0, open: 0, spin: 1080, px: 3, pz: -5, yaw: -4, twist: -8, pitch: 0, bend: -18, faceTurn: -34, faceUp: 14, rhIn: 1, rhx: 1, rhy: -13, rhz: 15, re: 0, wAz: -88, wEl: 30, lhIn: 1, lhx: 1, lhy: 13, lhz: 15, le: 0, lAz: 88, lEl: 30, lfx: 12, lfy: 5, lft: 12, rfx: -10, rfy: -4, rfp: 20, rfz: 2, rft: -50 }; }
+
+/** SWIPE AND HOLD, OVER THEIR HEADS: he sinks deeper and deeper on the leg he will leap from, the blades laid back like wings. */
+const SINK = (n: 1 | 2 | 3): GP => ({ px: [0, 1, 1, 0][n], py: 1, pz: [0, -8, -13, -18][n], yaw: [0, -8, -12, -14][n], twist: [0, -4, -6, -6][n], pitch: [0, 16, 24, 32][n], bend: [0, 8, 12, 14][n], faceTurn: 0, faceUp: [0, 6, 8, 12][n],
+  rhIn: 0, rhx: [0, -4, -7, -9][n], rhy: [0, -14, -14, -13][n], rhz: [0, -7, -2, 3][n], re: 0, wAz: [0, -132, -146, -156][n], wEl: [0, 6, 18, 32][n], lhIn: 0, lhx: [0, -4, -7, -9][n], lhy: [0, 14, 14, 13][n], lhz: [0, -7, -2, 3][n], le: 0, lAz: [0, 132, 146, 156][n], lEl: [0, 6, 18, 32][n],
+  lfx: [0, 8, 10, 12][n], lfy: 3, lft: 6, lk: 14, rfx: [0, -8, -10, -11][n], rfy: -4, rfp: [0, 26, 36, 46][n], rfz: [0, 2.8, 4, 5.4][n], rk: -20 });
+const T_BIG = [1, 2, 3].map((n) => two(2, [k(0, SINK(n as 1)), k(2, SINK(n as 1))]));
+/** On the way (the heads are about 50 dots up): up the first one's chest; a foot on a shoulder and a cut down to each side; over to the next in a stretched leap; home with a turn. */
+const T_UP = two(7, [
+  k(0, SINK(3), true),
+  k(6, { px: 8, pz: 1, oz: 12, pitch: 10, bend: -6, yaw: -10, twist: -16, faceUp: -6, rhIn: 0, rhx: -2, rhy: -11, rhz: 17, re: 0, wAz: -150, wEl: 48, lhIn: 0, lhx: 11, lhy: 14, lhz: 7, lAz: 40, lEl: 48, lfx: 16, lfy: 1, lfz: 16, lfp: -34, lft: 0, lk: 8, rfx: -10, rfy: -2, rfz: 0, rfp: 70, rft: -10, rk: -8 }, true),
+]);
+const T_CUT = two(9, [
+  k(0, { px: 0, pz: -2, pitch: 4, bend: -14, yaw: 0, twist: 0, faceUp: -20, rhIn: 1, rhx: 2, rhy: -8, rhz: 19, re: 0, wAz: -120, wEl: 62, lhIn: 1, lhx: 2, lhy: 8, lhz: 19, le: 0, lAz: 120, lEl: 62, lfx: 2, lfy: -1, lfz: 0, lft: 0, rfx: -9, rfy: -3, rfz: 13, rfp: 60, rft: -20, lk: 14 }),
+  k(5, { px: 1, pz: -9, pitch: 24, bend: 26, yaw: 0, twist: 0, faceUp: -30, rhIn: 1, rhx: 10, rhy: -15, rhz: -7, re: 0, wAz: -62, wEl: -34, lhIn: 1, lhx: 10, lhy: 15, lhz: -7, le: 0, lAz: 62, lEl: -34, lfx: 3, lfy: -1, lfz: 0, lft: 0, rfx: -12, rfy: -3, rfz: 12, rfp: 70, rft: -20, lk: 14 }, true),
+  k(8, { px: 1, pz: -10, pitch: 26, bend: 28, yaw: 0, twist: 0, faceUp: -30, rhIn: 1, rhx: 0, rhy: -14, rhz: -12, re: 0, wAz: -120, wEl: -30, lhIn: 1, lhx: 0, lhy: 14, lhz: -12, le: 0, lAz: 120, lEl: -30, lfx: 3, lfy: -1, lfz: 0, lft: 0, rfx: -12, rfy: -3, rfz: 12, rfp: 70, rft: -20, lk: 14 }),
+]);
+const T_LEAP = two(9, [
+  k(0, { px: 0, pz: -6, pitch: 20, bend: 10, rhx: -2, rhy: -14, rhz: 0, wAz: -130, wEl: 0, lhx: -2, lhy: 14, lhz: 0, lAz: 130, lEl: 0 }),
+  k(5, { px: 4, pz: 0, oz: 4, pitch: 26, bend: -10, yaw: -8, twist: 30, side: 4, faceUp: -4, rhIn: 0, rhx: 14, rhy: -10, rhz: 7, re: 0, wAz: 6, wEl: 22, lhIn: 0, lhx: -8, lhy: 16, lhz: 8, le: 0, lAz: 150, lEl: 30, lfx: 17, lfy: 1, lfz: 9, lfp: -4, lft: 0, lk: 4, rfx: -20, rfy: -2, rfz: 9, rfp: 84, rft: -8, rk: -4 }, true),
+  k(8, { px: 4, pz: 0, oz: 4, pitch: 26, bend: -10, faceUp: -4, lfx: 17, lfz: 9, rfx: -20, rfz: 9, rfp: 84 }),
+]);
+const LANDED: GP = { spin: 360, px: 0, pz: -17, yaw: -12, twist: -4, pitch: 28, bend: 4, faceTurn: 0, faceUp: 14, rhIn: 1, rhx: -9, rhy: -15, rhz: 9, re: 0, wAz: -128, wEl: 34, lhIn: 1, lhx: -9, lhy: 15, lhz: 9, le: 0, lAz: 128, lEl: 34, lfx: 15, lfy: 5, lft: 14, rfx: -12, rfy: -6, rfp: 40, rfz: 4, rft: -40, rk: -30 };
+const T_HOME = two(12, [
+  k(0, { ...AIR, spin: 120, oz: 14 }, true), k(4, { ...AIR, spin: 300, oz: 7 }, true),
+  k(6, { ...LANDED }, true), k(11, { ...LANDED, pz: -16 }),
+]);
+
+export const ONE: Record<string, GMove> = { rest: one(1, [k(0, {}), k(1, {})]), tap1: O_TAP1, tap2: O_TAP2, tap3: O_TAP3, hold: O_HOLD, big_1: O_BIG[0], big_2: O_BIG[1], big_3: O_BIG[2], big_go: O_GO };
+export const TWO: Record<string, GMove> = { rest: two(1, [k(0, {}), k(1, {})]), tap1: T_TAP1, tap2: T_TAP2, tap3: T_TAP3, hold: T_HOLD, big_1: T_BIG[0], big_2: T_BIG[1], big_3: T_BIG[2], up: T_UP, cut: T_CUT, leap: T_LEAP, home: T_HOME };
