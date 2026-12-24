@@ -358,14 +358,18 @@ func _lay_flat(film: String, at: Vector2) -> void:
 const FRESH := 11.0
 var _furrow: Array = []
 func _draw_marks() -> void:
-	_furrow = _furrow.filter(func(q): return _t - float(q["t"]) < FRESH)
+	# (once he dies the floor stays as he left it)
+	var now := _t - maxf(0.0, _dying)
+	_furrow = _furrow.filter(func(q): return now - float(q["t"]) < FRESH)
 	for i in _furrow.size():
 		var q: Dictionary = _furrow[i]
 		var d := Iso.to_screen(q["b"].x, q["b"].y) - Iso.to_screen(q["a"].x, q["a"].y)
-		_pic(_marks, "furrow%d" % (int(q["k"]) % 3), posmod(roundi(d.angle() / PI * 16.0), 16), q["b"], clampf((FRESH - (_t - float(q["t"]))) / 3.0, 0.0, 1.0))
-	_craters = _craters.filter(func(q): return _t - float(q["t"]) < FRESH)
+		_pic(_marks, "furrow%d" % (int(q["k"]) % 3), posmod(roundi(d.angle() / PI * 16.0), 16), q["b"], clampf((FRESH - (now - float(q["t"]))) / 3.0, 0.0, 1.0))
+	if h.fell >= 0.0 and h.post != Vector2.INF:
+		_pic(_marks, "hole", 0, h.post)
+	_craters = _craters.filter(func(q): return now - float(q["t"]) < FRESH)
 	for q in _craters:
-		_pic(_marks, "crater%d" % int(q["k"]), 0, q["at"], clampf((FRESH - (_t - float(q["t"]))) / 2.0, 0.0, 1.0))
+		_pic(_marks, "crater%d" % int(q["k"]), 0, q["at"], clampf((FRESH - (now - float(q["t"]))) / 2.0, 0.0, 1.0))
 
 
 ## Where he or his stone has broken the floor (perils.gd co_ring comes here in his new fight).
@@ -405,6 +409,9 @@ func _dust() -> void:
 ## THE GREAT CHAIN. Fast to the post, or to the stone he has.
 func _chain(dt: float) -> void:
 	if _dying > 0.5:
+		# (what holds him at the last is in his pictures; the stone lies where it lay)
+		if h.fell >= 0.0 and not _lay.is_empty():
+			_put("stone", _lay[0], _lay[1], Vector2(_stone.x, _stone.y), REST)
 		return
 	var neck: Array = h.held_at(m, 0)
 	var a := Vector3(neck[0].x, neck[0].y, float(neck[1]) * 2.0)
@@ -523,12 +530,14 @@ const REST := 13.0
 const ROPE := 2.7
 var _was_low := true
 var _step := 0.0
+var _lay: Array = []
 func _laden(neck: Vector3, dt: float) -> void:
 	var fists: Array = h.held_at(m, 2)
 	var back: Array = h.held_at(m, 3)
 	var f: Vector2 = h.snap(m.face)
 	var fist := Vector3(fists[0].x, fists[0].y, float(fists[1]) * 2.0)
-	var over := Vector3(back[0].x + f.x * 0.25 + f.y * 0.28, back[0].y + f.y * 0.25 - f.x * 0.28, float(back[1]) * 2.0 + 16.0)
+	var on := 0.25 if f.x + f.y < 0.3 else -0.1
+	var over := Vector3(back[0].x + f.x * on + f.y * 0.28, back[0].y + f.y * on - f.x * 0.28, float(back[1]) * 2.0 + (16.0 if f.x + f.y < 0.3 else -8.0))
 	var act = h.act
 	var id := str(act["id"]) if act != null else ""
 	var me := m.world as Vector2
@@ -626,6 +635,7 @@ func _laden(neck: Vector3, dt: float) -> void:
 	var row := 2 if el > 62.0 else (1 if el > 25.0 else 0)
 	var az := posmod(roundi(ang.angle() / TAU * 8.0), 8)
 	var jolt := 1.0 if low and went.length() > 0.004 and int(_t * 30.0) % 2 else 0.0
+	_lay = ["stone%d" % h.stone, az + (8 * row if h.stone > 0 else 0)]
 	_put("stone", "stone%d" % h.stone, az + (8 * row if h.stone > 0 else 0), Vector2(_stone.x, _stone.y), _stone.z + jolt * 2.0, -0.6 if id == "slam" and not low and float(act["t"]) < 0.9 and f.x + f.y > -0.4 else 0.0)
 	var ring := _stone + _stone_u.normalized() * Vector3(0.55, 0.55, 30.0) * (1.0 if h.stone > 0 else 0.3)
 	ring.z = maxf(ring.z, 7.0)
@@ -634,7 +644,7 @@ func _laden(neck: Vector3, dt: float) -> void:
 	var long := sqrt(gap * gap + pow((ring.z - by.z) / UP, 2.0))
 	if tight > 0.5:
 		_p.resize(0)
-		_links("g", [[Vector2(ring.x, ring.y), ring.z], [Vector2(by.x, by.y), by.z]], true, 0, 0.05)
+		_links("g", [[Vector2(ring.x, ring.y), ring.z], [Vector2(by.x, by.y), by.z]], true, 0, 0.05, by == over)
 		if tight > 0.5 and _slack:
 			for i in 5:
 				var q := ring.lerp(by, 0.15 + 0.17 * i)
@@ -647,11 +657,12 @@ func _laden(neck: Vector3, dt: float) -> void:
 			ring = Vector3(heap[-1][0].x, heap[-1][0].y, 6.0)
 			long = sqrt(Vector2(ring.x - by.x, ring.y - by.y).length_squared() + pow((ring.z - by.z) / UP, 2.0))
 		_hang(by, ring, long + 0.45, dt)
-		_links("g", _pts(), true, 0, 0.02)
+		# (from his shoulder down his BACK: seen from the front he is before it)
+		_links("g", _pts(), true, 0, 0.02, true)
 		_slack = true
 	if by == fist:
 		var mid := fist.lerp(neck, 0.5) - Vector3(0, 0, 26.0)
-		_links("n", [[Vector2(fist.x, fist.y), fist.z], [Vector2(mid.x, mid.y), maxf(6.0, mid.z)], [Vector2(neck.x, neck.y), neck.z]], true, 0, 0.05)
+		_links("n", [[Vector2(fist.x, fist.y), fist.z], [Vector2(mid.x, mid.y), maxf(6.0, mid.z)], [Vector2(neck.x, neck.y), neck.z]], true, 0, 0.05, true)
 
 
 var _slack := true
@@ -864,17 +875,6 @@ void fragment() {
 
 
 func _draw_night() -> void:
-	if h.fell >= 0.0 and h.post != Vector2.INF:
-		# (the hole: its edge broken, the far side of the bed under the paving a little lighter)
-		var o := Iso.to_screen(h.post.x, h.post.y)
-		for q in [[1.0, 0.75, 0.0], [0.84, 1.0, 4.0]]:
-			var pts := PackedVector2Array()
-			for i in 13:
-				var a := i / 13.0 * TAU
-				var r: float = 44.0 * float(q[0]) * (0.84 + 0.3 * CoFx._hash(i, 9))
-				pts.append(o + Vector2(cos(a) * r, sin(a) * r * 0.5 + float(q[2])))
-			for _i in (1 if float(q[1]) < 1.0 else 3):
-				_night.draw_colored_polygon(pts, Color(float(q[1]), 0, 0, 0.5))
 	if _stone != Vector3.ZERO and h.fell >= 0.0 and h.stone > 0:
 		var g := Iso.to_screen(_stone.x, _stone.y)
 		var r: float = (30.0 + 5.0 * h.stone) * clampf(1.15 - _stone.z / 420.0, 0.5, 1.0)

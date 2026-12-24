@@ -16,6 +16,7 @@ every('ghota', F.WAYS, (i) => F.paintChain(0, i, true, 0, true), [2]); every('gh
 for (let k = 0; k < 3; k++) every(`dead${k}`, 1, () => H.paintDead(k), [0]);
 for (let k = 0; k < 2; k++) { every(`heap${k}`, 1, () => H.paintHeap(k), [0]); every(`bones${k}`, 1, () => H.paintBones(k), [0]); every(`derrick${k}`, 1, () => H.paintDerrick(k ? 1 : -1), [0]); every(`balcony${k}`, 1, () => H.paintBalcony(k ? 1 : -1), [0]); }
 for (let k = 0; k < 2; k++) { every(`crater${k}`, 1, () => H.paintCrater(k), [0]); } for (let k = 0; k < 3; k++) { every(`chunk${k}`, 8, (i) => H.paintChunk(i, k), [0, 3]); every(`furrow${k}`, 16, (i) => H.paintFurrow(i, k), [0, 3]); }
+every('hole', 1, H.paintHole, [0]);
 every('straw', 1, H.paintStraw, [0]); every('drain', 1, H.paintDrain, [0]); every('round', 1, H.paintRound, [0]);
 every('post', 1, F.paintPost, [0]);
 for (let s = 0; s < 5; s++) every(`stone${s}`, s ? 24 : 8, (i) => F.paintStone(s, i % 8, i >> 3), s === 4 ? [0, 3, 9, 13, 16] : [1, 12]);

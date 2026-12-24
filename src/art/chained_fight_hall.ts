@@ -175,6 +175,29 @@ export const paintCrater = (kind: number): Pic => broken(112, (b, f, d) => {
   for (let i = 0; i < n - 3; i++) { let p: V3 = [Math.cos(i * 1.31 + 0.3) * R * 0.9, Math.sin(i * 1.31 + 0.3) * R * 0.9, 0.3], a = i * 1.31 + 0.3; for (let j = 0; j < 4; j++) { a += 0.8 * (hash(i, j, 60) - 0.5); const q: V3 = add(p, [Math.cos(a) * R * 0.16, Math.sin(a) * R * 0.16, 0]), r = (4 - j) * 0.55; b.quad(`cr${i}${j}`, d, at3(p, [-Math.sin(a), Math.cos(a), 0], r), at3(q, [-Math.sin(a), Math.cos(a), 0], r * 0.6), at3(q, [-Math.sin(a), Math.cos(a), 0], -r * 0.6), at3(p, [-Math.sin(a), Math.cos(a), 0], -r), -0.3); p = q; } }
   for (let i = 0; i < 16; i++) { const a = i * 2.4, q = R * (0.3 + 0.95 * hash(i, 1, 62)), k = 1.4 + 2.6 * hash(i, 2, 62); b.block(`cb${i}`, f, [Math.cos(a) * q, Math.sin(a) * q, k * 0.6], [k, k * 0.4, 0.3], [-k * 0.3, k * 0.8, 0.2], [0.3, 0.2, k * 0.6], 0.14 * (hash(i, 3, 62) - 0.5)); }
 });
+/** THE HOLE THE POST HAS LEFT: its rim of broken paving, some of it hanging over; within, the far wall in the light, course on course of rough blocks, two of them half out; on a ledge the
+ * socket the post stood in, split; dark only below. */
+export const paintHole = (): Pic => broken(74, (b, f, d) => {
+  const st = b.stuff({ ramp: DRUM7, gain: 1.35, lift: 0.08, edge: true }), black = b.stuff({ ramp: DRUM7, gain: 0, lift: -0.6, takes: 0 }), RX = 34, n = 14;
+  const at = (a: number, r: number, z: number): V3 => [Math.cos(a) * r, Math.sin(a) * r, z];
+  // (the floor away: seen into, so all of it is drawn as a bowl whose near side is not there)
+  b.loft('deep', black, [ring([0, 0, 0.1], [RX * 1.02, 0, 0], [0, RX * 1.02, 0], 14), ring([0, 0, 0.05], [2, 0, 0], [0, 2, 0], 14)], { cap: [false, true], dk: () => -1 });
+  // (the wall across from us, course under course, each block its own way out of line; laid on the floor's plane as the eye sees down it)
+  const eye = norm([1, -1, 0]), far = Math.atan2(-eye[1], -eye[0]);
+  for (let c = 0; c < 4; c++) for (let i = 0; i < 7; i++) {
+    const a = far + (i - 3 + (c % 2) * 0.5) * 0.37, wd = Math.cos(a - far); if (wd < 0.12) continue;
+    const r0 = RX * (0.98 - c * 0.17 * wd - 0.03), out = hash(i, c, 81) < 0.16 ? 3.4 : 1.6 * hash(i, c, 82), o: V3 = [Math.cos(a), Math.sin(a), 0], t: V3 = [-o[1], o[0], 0], p = at(a, r0 - 2.6 - out * 0.4, 0.8 + 0.25 * c);
+    b.block(`w${c}${i}`, c < 1 ? f : st, p, mul(o, 2.7), mul(t, 5.6 - 0.5 * c + 1.2 * hash(i, c, 83)), [0, 0, 0.7 + out * 0.3], [0.1, 0.1, -0.02, -0.18][c] + 0.16 * (hash(i, c, 84) - 0.5));
+  }
+  // (the socket on its ledge: a square bed, split through, one corner gone)
+  const s0 = at(far, RX * 0.12, 0.9), ex: V3 = norm([0.96, 0.28, 0]), ey: V3 = [-ex[1], ex[0], 0];
+  for (const [i, [x, y, w, h]] of ([[-8, 0, 2.6, 9.5], [8.4, 1.4, 2.6, 7], [0, 8, 6, 2.4], [-1.6, -8, 5, 2.4]] as const).entries()) b.block(`so${i}`, st, at3(at3(s0, ex, x), ey, y), mul(ex, w), mul(ey, h), [0, 0, 1.4], -0.06 + 0.1 * (hash(i, 3, 85) - 0.5));
+  b.block('so4', st, at3(at3(s0, ex, 8), ey, -9, Z, 0.6), mul(norm([0.6, 0.8, 0]), 3.2), mul(norm([-0.8, 0.6, 0]), 2), [0.2, 0, 1.5], -0.02);
+  // (the rim: slabs of the paving, some tipped in)
+  for (let i = 0; i < n + 5; i++) { if (hash(i, 9, 86) < 0.16) continue; const a = (i / n) * TAU + 0.5 * hash(i, 1, 86), o: V3 = [Math.cos(a), Math.sin(a), 0], t: V3 = norm([-o[1], o[0], 0.1 * (hash(i, 2, 86) - 0.5)]), q = RX * (1.0 + 0.3 * hash(i, 3, 86)), tip = hash(i, 4, 86) < 0.35 ? -0.35 : 0.22 * hash(i, 5, 86), e = norm(add(o, mul(Z, tip))), k = 6 + 5 * hash(i, 6, 86), w = 6 + 4 * hash(i, 7, 86); b.block(`rm${i}`, f, [o[0] * q, o[1] * q, 1.6], mul(e, k * 0.62), mul(t, w), mul(norm(cross(e, t)), 1.7), -0.04 + 0.16 * (hash(i, 8, 86) - 0.5)); }
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, q = RX * (1.25 + 0.35 * hash(i, 1, 87)), k = 1.4 + 2 * hash(i, 2, 87); b.block(`cr${i}`, i % 3 ? f : st, at(a, q, k * 0.6), [k, 0.4, 0.2], [-0.4, k * 0.8, 0.1], [0.2, 0.1, k * 0.6]); }
+  void d;
+});
 /** A piece of that floor in the air, turning over: `i` of 8 round, `kind` of 3. */
 export const paintChunk = (i: number, kind: number): Pic => broken(16, (b, f) => { const a = (i / 8) * Math.PI, k = [7, 5, 3.4][kind], ax = norm([1, -0.6, 0.4]), T = (v: V3): V3 => turnv(v, ax, (a * 180) / Math.PI); b.loft('c', f, [-1, 1].map((z) => Array.from({ length: 5 }, (_, j) => { const g = (j / 5) * TAU; return T([Math.cos(g) * k * (0.75 + 0.5 * hash(j, kind, 65)), Math.sin(g) * k * 0.7, z * k * 0.32]); })), { cap: [true, true], dk: (_i, j) => (j % 2 ? -0.06 : 0.04) }); });
 /** A stretch of the furrow the stone grates into the floor, `w` of 16 ways on the SCREEN: broken along both its lips, deep in the middle. */

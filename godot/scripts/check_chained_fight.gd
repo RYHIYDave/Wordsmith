@@ -87,6 +87,43 @@ func _ready_him() -> void:
 	boss.h2._away = 0.0
 
 
+## (`--opens=hall`, for a film: two seconds of the hall whole, the hero coming in by the gate and he at his post; then the eye comes in to them)
+func _opens() -> void:
+	var B = boss.h2
+	var from: Vector2 = B.mid
+	for d in M.map.doors:
+		if str(d["kind"]) == "bossgate":
+			var g := Vector2(float(d["middle"]["x"]), float(d["middle"]["y"]))
+			from = M._free_near(g + (B.mid - g).normalized() * 2.6)
+	h.world = from
+	h._place()
+	boss.world = B.post + Vector2(1.4, -0.9)
+	var t := 0.0
+	# (six pictures not kept, the eye settling)
+	var kept := -6
+	while t < 3.2:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		boss._cd = 0.6
+		B._away = 0.0
+		if B.act == null:
+			boss.world = B.post + Vector2(1.4, -0.9)
+		var k := smoothstep(2.2, 3.2, t)
+		var z := lerpf(0.7, 1.0, k)
+		h._cam.zoom = Vector2(z, z)
+		h.lean = (Iso.to_screen(B.mid.x, B.mid.y) + Vector2(0, -44) - h.position + Vector2(0, 24)) * (1.0 - k)
+		var stop: Vector2 = B.post + (from - B.post).normalized() * 4.6
+		guide._stick(Iso.to_screen(stop.x - h.world.x, stop.y - h.world.y).normalized() if h.world.distance_to(stop) > 0.3 else Vector2.ZERO)
+		kept += 1
+		if kept == 0:
+			print("CHAINEDFIGHT FROM %d" % Engine.get_process_frames())
+		if M._arg("frames") != "" and kept >= 0:
+			M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.95)
+			_shot += 1
+	h.lean = Vector2.ZERO
+	h._cam.zoom = Vector2.ONE
+
+
 ## (`--what=stills`: his chain close by, and THE HAUL moment by moment, he seen from the side, nobody and nothing before him)
 func _stills() -> void:
 	h.unhurt = true
@@ -234,6 +271,15 @@ func _met() -> void:
 ## (`--plain=1`, for a film: no quest's line in the picture, at the top, on the left or over the flask)
 func _plain() -> void:
 	M.loot.msgs.clear()
+	# (nor a ring of dots: of his words, of the aim, of the thumb)
+	if is_instance_valid(boss):
+		boss.set_meta("ws_scene", true)
+	M._touch.visible = false
+	if M._speech != null:
+		M._speech.visible = false
+	for c in M.get_tree().root.find_children("*", "", true, false) if Engine.get_process_frames() % 30 == 0 else []:
+		if c is CanvasItem and c.get("t") is Object and c.get("t") == M._touch:
+			c.visible = false
 	if not M.guide.has_meta("plain"):
 		var g := GDScript.new()
 		g.source_code = "extends \"res://scripts/guide.gd\"\nfunc banner(_seen := true) -> Dictionary:\n\treturn {}\n"
@@ -371,7 +417,10 @@ func _go_at_it() -> void:
 	var most := 0
 	var blank := 0
 	var late: int = BF.at_once
-	print("CHAINEDFIGHT FROM %d: his life %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier])
+	if M._arg("opens") != "hall":
+		print("CHAINEDFIGHT FROM %d: his life %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier])
+	if M._arg("opens") == "hall":
+		await _opens()
 	while t < secs and is_instance_valid(boss) and not boss.dead:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
@@ -422,6 +471,8 @@ func _go_at_it() -> void:
 			# (what he leaves is held back, and the hero goes round behind him: his end is what is looked at)
 			for d in M.loot._drops:
 				d["node"].visible = false
+			if M._arg("plain") == "1":
+				M.loot._drops.clear()
 			var by: Vector2 = boss.world + Vector2(0.6, -2.8) - h.world
 			guide._stick(Iso.to_screen(by.x, by.y).normalized() if by.length() > 0.5 and t < 4.0 else Vector2.ZERO)
 			if M._arg("frames") != "":
@@ -600,6 +651,14 @@ func _out_of(d: Dictionary, p: Vector2) -> Dictionary:
 
 
 ## ONE WHO KNOWS HIM (his film): baits the run from a step outside the circle, goes round the post now and then, stands off his nose, hits him while he is open.
+func _behind(B, at: Vector2) -> bool:
+	for c in B.columns:
+		var d: Vector2 = c["at"] - at
+		if int(c["hp"]) > 0 and absf(d.x - d.y) < 1.5 and d.x + d.y > 0.0 and d.x + d.y < 5.5:
+			return true
+	return false
+
+
 func _knowing(B, id: String, p: Vector2, to: Vector2, far: float, reach: float) -> void:
 	var open: bool = id in CF.OPEN or (id == "slam" and float(B.act["t"]) > 1.05) or (id == "maul" and float(B.act["t"]) > 0.5) or (id == "lash" and float(B.act["t"]) > 1.8)
 	if id == "sweep":
@@ -646,13 +705,24 @@ func _knowing(B, id: String, p: Vector2, to: Vector2, far: float, reach: float) 
 		return
 	if id == "" and B.form < 2 and B.cds[CF.index("charge")] < 0.4 and not open:
 		# (a step outside the circle, before him)
-		var spot: Vector2 = B.post + (p - B.post).normalized() * (B.reach() + 0.9)
+		var spot: Vector2 = B.post + (Vector2(1.0, -0.25) if (p - B.post).dot(Vector2(1, -1)) >= -0.6 else Vector2(-0.25, 1.0)).normalized() * (B.reach() + 0.9)
 		if p.distance_to(spot) > 0.4:
 			_go(spot - p)
 		return
 	if id in ["charge", "sweep", "round", "cage", "tear"] and not open:
 		return
-	if far > reach:
-		_go(to)
-	else:
-		h.auto_attack = true
+	# (at his side as the picture sees it, right or left, that nothing of him is behind the hero's back)
+	var right := Vector2(1, -1).normalized()
+	var side: Vector2 = right * (1.0 if (p - boss.world).dot(right) >= -0.2 else -1.0)
+	var spot: Vector2 = boss.world + side * (2.3 if id in ["slam", "towed"] and not open else reach * 0.85) + Vector2(-0.12, -0.12)
+	# (behind a column nothing is seen: out from it, and he comes after)
+	if (_behind(B, boss.world) or _behind(B, p)) and not open:
+		var on: float = 1.0 if (p - B.post).dot(right) >= -0.6 else -1.0
+		var out: Vector2 = B.post + right * on * 3.3 + Vector2(0.2, 0.2)
+		if p.distance_to(out) > 0.4:
+			_go(out - p)
+			return
+	if p.distance_to(spot) > 0.45 and not (far <= reach + 0.2 and absf((p - boss.world).normalized().dot(right)) > 0.72):
+		_go(spot - p)
+		return
+	h.auto_attack = far <= reach + 0.4
