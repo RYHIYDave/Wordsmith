@@ -17,11 +17,11 @@
 },
 {
 "t": 0.87,
-"name": "unfinished_m0_1",
-"file": "unfinished_m0_1.ogg",
+"name": "unfinished_m2_1",
+"file": "unfinished_m2_1.ogg",
 "pitch": 1.0,
 "db": 0.0,
-"who": "he (unfinished_m0_1)"
+"who": "he (unfinished_m2_1)"
 },
 {
 "t": 0.97,
@@ -51,7 +51,7 @@
 "t": 2.1,
 "name": "unfinished_burst",
 "file": "explode_2.mp3",
-"pitch": 1.031,
+"pitch": 1.025,
 "db": -4.0,
 "who": "he: he bursts out of the wall"
 },
@@ -67,7 +67,7 @@
 "t": 3.53,
 "name": "unfinished_land",
 "file": "slam_1.mp3",
-"pitch": 0.963,
+"pitch": 0.967,
 "db": -2.0,
 "who": "he: his fist comes down before the hole"
 },
@@ -75,7 +75,7 @@
 "t": 4.4,
 "name": "unfinished_roar",
 "file": "unfinished_roar_2.mp3",
-"pitch": 1.022,
+"pitch": 0.99,
 "db": 0.0,
 "who": "he: he roars"
 },
@@ -99,7 +99,7 @@
 "t": 6.57,
 "name": "step_gravel",
 "file": "step_gravel_1.mp3",
-"pitch": 1.01,
+"pitch": 1.023,
 "db": -9.5,
 "who": "the hero's steps"
 },
@@ -114,8 +114,8 @@
 {
 "t": 6.83,
 "name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 1.021,
+"file": "step_gravel_3.mp3",
+"pitch": 1.003,
 "db": -9.5,
 "who": "the hero's steps"
 },
@@ -123,7 +123,7 @@
 "t": 7.1,
 "name": "step_gravel",
 "file": "step_gravel_2.mp3",
-"pitch": 1.021,
+"pitch": 0.976,
 "db": -9.5,
 "who": "the hero's steps"
 },
@@ -139,15 +139,15 @@
 "t": 7.37,
 "name": "step_gravel",
 "file": "step_gravel_4.mp3",
-"pitch": 0.998,
+"pitch": 1.037,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
 "t": 7.63,
 "name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.012,
+"file": "step_gravel_2.mp3",
+"pitch": 0.967,
 "db": -9.5,
 "who": "the hero's steps"
 },
@@ -155,7 +155,7 @@
 "t": 7.9,
 "name": "step_gravel",
 "file": "step_gravel_4.mp3",
-"pitch": 1.029,
+"pitch": 1.033,
 "db": -9.5,
 "who": "the hero's steps"
 },
@@ -163,7 +163,7 @@
 "t": 8.03,
 "name": "dodge",
 "file": "dodge_2.mp3",
-"pitch": 1.03,
+"pitch": 0.976,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
@@ -171,7 +171,7 @@
 "t": 8.03,
 "name": "lunge",
 "file": "lunge_1.mp3",
-"pitch": 0.966,
+"pitch": 0.972,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
@@ -179,7 +179,7 @@
 "t": 8.2,
 "name": "unfinished_hands",
 "file": "explode_2.mp3",
-"pitch": 0.987,
+"pitch": 0.969,
 "db": -3.0,
 "who": "he: both hands come down"
 },
@@ -194,8 +194,8 @@
 {
 "t": 8.4,
 "name": "slam",
-"file": "slam_1.mp3",
-"pitch": 1.013,
+"file": "slam_2.mp3",
+"pitch": 1.039,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
@@ -203,15 +203,15 @@
 "t": 8.63,
 "name": "step_gravel",
 "file": "step_gravel_1.mp3",
-"pitch": 0.992,
+"pitch": 1.027,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
 "t": 8.9,
 "name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 1.035,
+"file": "step_gravel_3.mp3",
+"pitch": 0.978,
 "db": -9.5,
 "who": "the hero's steps"
 },
@@ -219,23 +219,23 @@
 "t": 9.17,
 "name": "step_gravel",
 "file": "step_gravel_1.mp3",
-"pitch": 0.971,
+"pitch": 1.033,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
 "t": 9.43,
 "name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 0.967,
+"file": "step_gravel_2.mp3",
+"pitch": 1.014,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
 "t": 9.7,
 "name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 0.988,
+"file": "step_gravel_1.mp3",
+"pitch": 1.032,
 "db": -9.5,
 "who": "the hero's steps"
 },
@@ -250,21 +250,21 @@
 {
 "t": 9.93,
 "name": "unfinished_rock_breaks",
-"file": "slam_1.mp3",
-"pitch": 1.013,
+"file": "slam_2.mp3",
+"pitch": 1.032,
 "db": -14.0,
 "who": "he: a rock breaks"
 },
 {
 "t": 9.97,
 "name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.015,
+"file": "step_gravel_4.mp3",
+"pitch": 1.023,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 10.1,
+"t": 10.17,
 "name": "unfinished_back_up",
 "file": "",
 "pitch": 1.0,
@@ -274,13 +274,45 @@
 {
 "t": 10.23,
 "name": "unfinished_rock_breaks",
-"file": "slam_1.mp3",
-"pitch": 1.024,
+"file": "slam_2.mp3",
+"pitch": 1.022,
 "db": -14.0,
 "who": "he: a rock breaks"
 },
 {
-"t": 10.23,
+"t": 10.43,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.009,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 10.6,
+"name": "unfinished_rock_breaks",
+"file": "slam_1.mp3",
+"pitch": 0.964,
+"db": -14.0,
+"who": "he: a rock breaks"
+},
+{
+"t": 10.73,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 0.987,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 10.83,
+"name": "unfinished_back",
+"file": "slam_1.mp3",
+"pitch": 1.016,
+"db": -9.0,
+"who": "he: the backhand goes"
+},
+{
+"t": 10.87,
 "name": "unfinished_rock_breaks",
 "file": "",
 "pitch": 1.0,
@@ -288,31 +320,15 @@
 "who": "he: a rock breaks (its stand-in was not heard)"
 },
 {
-"t": 10.37,
+"t": 10.93,
 "name": "swing",
-"file": "swing_1.mp3",
-"pitch": 1.016,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
+"file": "swing_2.mp3",
+"pitch": 0.999,
+"db": -9.1,
+"who": "he (swing)"
 },
 {
-"t": 10.73,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 1.03,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 10.77,
-"name": "unfinished_back",
-"file": "slam_1.mp3",
-"pitch": 0.96,
-"db": -9.0,
-"who": "he: the backhand goes"
-},
-{
-"t": 10.87,
+"t": 10.93,
 "name": "unfinished_plough",
 "file": "",
 "pitch": 1.0,
@@ -321,25 +337,17 @@
 },
 {
 "t": 11.0,
-"name": "unfinished_rock_breaks",
-"file": "slam_1.mp3",
-"pitch": 0.962,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 11.0,
 "name": "step_gravel",
 "file": "step_gravel_1.mp3",
-"pitch": 1.019,
+"pitch": 1.012,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 11.23,
+"t": 11.07,
 "name": "unfinished_rock_breaks",
 "file": "slam_1.mp3",
-"pitch": 1.017,
+"pitch": 0.973,
 "db": -14.0,
 "who": "he: a rock breaks"
 },
@@ -347,7 +355,7 @@
 "t": 11.27,
 "name": "step_gravel",
 "file": "step_gravel_3.mp3",
-"pitch": 1.027,
+"pitch": 0.968,
 "db": -9.5,
 "who": "the hero's steps"
 },
@@ -355,116 +363,204 @@
 "t": 11.53,
 "name": "step_gravel",
 "file": "step_gravel_4.mp3",
+"pitch": 0.985,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 11.67,
+"name": "unfinished_rock_breaks",
+"file": "slam_2.mp3",
+"pitch": 1.034,
+"db": -14.0,
+"who": "he: a rock breaks"
+},
+{
+"t": 11.8,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
 "pitch": 1.002,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 11.8,
+"t": 12.03,
+"name": "unfinished_rock_breaks",
+"file": "slam_2.mp3",
+"pitch": 1.001,
+"db": -14.0,
+"who": "he: a rock breaks"
+},
+{
+"t": 12.07,
 "name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.008,
+"file": "step_gravel_2.mp3",
+"pitch": 0.995,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 12.0,
+"t": 12.13,
+"name": "unfinished_back_up",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: the backhand drawn back (no sound yet)"
+},
+{
+"t": 12.27,
 "name": "unfinished_rock_breaks",
 "file": "slam_1.mp3",
-"pitch": 1.015,
+"pitch": 0.987,
 "db": -14.0,
 "who": "he: a rock breaks"
 },
 {
-"t": 12.23,
-"name": "unfinished_rock_breaks",
-"file": "slam_1.mp3",
-"pitch": 0.971,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 12.23,
+"t": 12.4,
 "name": "swing",
 "file": "swing_1.mp3",
-"pitch": 1.038,
+"pitch": 1.015,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 12.3,
-"name": "unfinished_dig",
-"file": "slam_2.mp3",
-"pitch": 0.98,
-"db": -12.0,
-"who": "he: his fingers go under the paving"
-},
-{
-"t": 12.33,
-"name": "unfinished_rock_breaks",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: a rock breaks (its stand-in was not heard)"
-},
-{
-"t": 12.43,
+"t": 12.6,
 "name": "unfinished_rock_breaks",
 "file": "slam_1.mp3",
-"pitch": 1.012,
+"pitch": 0.988,
 "db": -14.0,
 "who": "he: a rock breaks"
 },
 {
-"t": 12.5,
-"name": "unfinished_rip",
-"file": "slam_2.mp3",
-"pitch": 0.98,
-"db": -10.0,
-"who": "he: the block torn out"
+"t": 12.67,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 0.973,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
 },
 {
-"t": 12.57,
+"t": 12.67,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 0.965,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 12.8,
+"name": "unfinished_back",
+"file": "slam_2.mp3",
+"pitch": 0.97,
+"db": -9.0,
+"who": "he: the backhand goes"
+},
+{
+"t": 12.9,
+"name": "unfinished_plough",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: his knuckles through the paving (no sound yet)"
+},
+{
+"t": 12.97,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 1.022,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 13.1,
+"name": "unfinished_rock_breaks",
+"file": "slam_2.mp3",
+"pitch": 0.986,
+"db": -14.0,
+"who": "he: a rock breaks"
+},
+{
+"t": 13.23,
+"name": "unfinished_rock_breaks",
+"file": "slam_2.mp3",
+"pitch": 0.996,
+"db": -14.0,
+"who": "he: a rock breaks"
+},
+{
+"t": 13.23,
 "name": "step_gravel",
 "file": "step_gravel_3.mp3",
+"pitch": 0.992,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 13.5,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 0.977,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 13.9,
+"name": "amb_f6",
+"file": "amb_f6_2.mp3",
+"pitch": 0.984,
+"db": 0.0,
+"who": "the place"
+},
+{
+"t": 13.93,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.032,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 14.27,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
 "pitch": 0.986,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 12.97,
-"name": "unfinished_rock_breaks",
+"t": 14.4,
+"name": "unfinished_dig",
+"file": "slam_2.mp3",
+"pitch": 1.031,
+"db": -12.0,
+"who": "he: his fingers go under the paving"
+},
+{
+"t": 14.6,
+"name": "unfinished_rip",
 "file": "slam_1.mp3",
-"pitch": 0.995,
-"db": -14.0,
-"who": "he: a rock breaks"
+"pitch": 0.994,
+"db": -10.0,
+"who": "he: the block torn out"
 },
 {
-"t": 12.97,
-"name": "unfinished_rock_breaks",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: a rock breaks (its stand-in was not heard)"
-},
-{
-"t": 13.03,
+"t": 14.73,
 "name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.99,
+"file": "swing_1.mp3",
+"pitch": 1.01,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 13.03,
+"t": 14.73,
 "name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.014,
+"file": "hit_2.mp3",
+"pitch": 1.03,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 13.03,
+"t": 14.73,
 "name": "unfinished_struck",
 "file": "",
 "pitch": 1.0,
@@ -472,151 +568,135 @@
 "who": "he: he is struck: stone rings (no sound yet)"
 },
 {
-"t": 13.43,
+"t": 15.53,
 "name": "unfinished_throw",
 "file": "swing_1.mp3",
-"pitch": 1.001,
+"pitch": 1.037,
 "db": -3.0,
 "who": "he: the block thrown"
 },
 {
-"t": 13.47,
+"t": 15.57,
+"name": "crit",
+"file": "crit_1.mp3",
+"pitch": 0.989,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 15.57,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.01,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 15.57,
+"name": "unfinished_struck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he is struck: stone rings (no sound yet)"
+},
+{
+"t": 15.83,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 0.978,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 16.0,
+"name": "unfinished_block",
+"file": "slam_1.mp3",
+"pitch": 1.034,
+"db": -4.0,
+"who": "he: the block comes down"
+},
+{
+"t": 16.13,
 "name": "step_gravel",
 "file": "step_gravel_2.mp3",
-"pitch": 1.027,
+"pitch": 0.965,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 13.6,
+"t": 16.43,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.009,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 16.43,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.01,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 16.43,
+"name": "unfinished_struck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he is struck: stone rings (no sound yet)"
+},
+{
+"t": 16.73,
+"name": "unfinished_back_up",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: the backhand drawn back (no sound yet)"
+},
+{
+"t": 16.93,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 1.02,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 17.2,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 1.025,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 17.27,
 "name": "dodge",
 "file": "dodge_1.mp3",
-"pitch": 1.038,
+"pitch": 0.964,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 13.6,
+"t": 17.27,
 "name": "lunge",
 "file": "lunge_1.mp3",
-"pitch": 1.008,
+"pitch": 1.018,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 13.87,
-"name": "unfinished_rock_breaks",
-"file": "slam_2.mp3",
-"pitch": 1.033,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 13.87,
-"name": "unfinished_block",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: the block comes down (its stand-in was not heard)"
-},
-{
-"t": 13.93,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.026,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 13.93,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 14.3,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.961,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 14.3,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 1.009,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 14.3,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 14.7,
-"name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 1.031,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 14.7,
-"name": "unfinished_back_up",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: the backhand drawn back (no sound yet)"
-},
-{
-"t": 15.1,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.999,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 15.1,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 1.027,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 15.1,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 15.4,
+"t": 17.4,
 "name": "unfinished_back",
-"file": "slam_2.mp3",
-"pitch": 0.967,
+"file": "slam_1.mp3",
+"pitch": 1.016,
 "db": -9.0,
 "who": "he: the backhand goes"
 },
 {
-"t": 15.5,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.007,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 15.5,
+"t": 17.5,
 "name": "unfinished_plough",
 "file": "",
 "pitch": 1.0,
@@ -624,111 +704,23 @@
 "who": "he: his knuckles through the paving (no sound yet)"
 },
 {
-"t": 15.93,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 1.007,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 15.93,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.02,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 15.93,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 16.3,
-"name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 1.01,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 16.7,
-"name": "unfinished_back_up",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: the backhand drawn back (no sound yet)"
-},
-{
-"t": 16.77,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.972,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 17.07,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.029,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 17.23,
-"name": "dodge",
-"file": "dodge_2.mp3",
-"pitch": 0.976,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 17.23,
-"name": "lunge",
-"file": "lunge_1.mp3",
-"pitch": 1.013,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 17.37,
-"name": "unfinished_back",
-"file": "slam_2.mp3",
-"pitch": 0.998,
-"db": -9.0,
-"who": "he: the backhand goes"
-},
-{
-"t": 17.47,
-"name": "unfinished_plough",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: his knuckles through the paving (no sound yet)"
-},
-{
-"t": 17.53,
+"t": 17.57,
 "name": "slam",
 "file": "slam_1.mp3",
-"pitch": 1.038,
+"pitch": 0.995,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 17.53,
+"t": 17.57,
 "name": "hit",
 "file": "hit_2.mp3",
-"pitch": 1.016,
+"pitch": 1.018,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 17.53,
+"t": 17.57,
 "name": "unfinished_struck",
 "file": "",
 "pitch": 1.0,
@@ -736,23 +728,23 @@
 "who": "he: he is struck: stone rings (no sound yet)"
 },
 {
-"t": 17.9,
+"t": 17.93,
 "name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.964,
+"file": "swing_1.mp3",
+"pitch": 0.986,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 17.9,
+"t": 17.93,
 "name": "hit",
-"file": "hit_2.mp3",
-"pitch": 1.027,
+"file": "hit_1.mp3",
+"pitch": 1.022,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 17.9,
+"t": 17.93,
 "name": "unfinished_struck",
 "file": "",
 "pitch": 1.0,
@@ -760,71 +752,183 @@
 "who": "he: he is struck: stone rings (no sound yet)"
 },
 {
-"t": 18.27,
-"name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 0.988,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 18.7,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.037,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 18.7,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.963,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 18.7,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 18.8,
-"name": "unfinished_step",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: his step (no sound yet)"
-},
-{
-"t": 19.07,
+"t": 18.4,
 "name": "step_gravel",
 "file": "step_gravel_1.mp3",
-"pitch": 0.984,
+"pitch": 1.003,
 "db": -9.5,
 "who": "the hero's steps"
+},
+{
+"t": 18.73,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.996,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 18.73,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.039,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 18.73,
+"name": "unfinished_struck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he is struck: stone rings (no sound yet)"
+},
+{
+"t": 18.83,
+"name": "unfinished_back_up",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: the backhand drawn back (no sound yet)"
 },
 {
 "t": 19.2,
-"name": "unfinished_step",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: his step (no sound yet)"
-},
-{
-"t": 19.33,
 "name": "step_gravel",
 "file": "step_gravel_3.mp3",
-"pitch": 1.024,
+"pitch": 1.032,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 19.57,
+"t": 19.5,
+"name": "unfinished_back",
+"file": "slam_1.mp3",
+"pitch": 1.024,
+"db": -9.0,
+"who": "he: the backhand goes"
+},
+{
+"t": 19.6,
+"name": "unfinished_plough",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: his knuckles through the paving (no sound yet)"
+},
+{
+"t": 19.67,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.977,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 19.67,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.999,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 19.67,
+"name": "unfinished_struck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he is struck: stone rings (no sound yet)"
+},
+{
+"t": 20.1,
+"name": "unfinished_breaks",
+"file": "shatter_2.mp3",
+"pitch": 1.006,
+"db": -8.0,
+"who": "he: rock breaks off him"
+},
+{
+"t": 20.1,
+"name": "unfinished_roar",
+"file": "unfinished_roar_1.mp3",
+"pitch": 0.965,
+"db": -4.0,
+"who": "he: he roars"
+},
+{
+"t": 20.17,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 1.026,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 20.23,
+"name": "unfinished_breaks",
+"file": "shatter_1.mp3",
+"pitch": 1.0,
+"db": -8.0,
+"who": "he: rock breaks off him"
+},
+{
+"t": 20.33,
+"name": "unfinished_breaks",
+"file": "shatter_2.mp3",
+"pitch": 1.031,
+"db": -8.0,
+"who": "he: rock breaks off him"
+},
+{
+"t": 20.5,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.038,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 21.3,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.011,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 21.3,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.013,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 21.3,
+"name": "unfinished_struck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he is struck: stone rings (no sound yet)"
+},
+{
+"t": 21.57,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 1.034,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 21.83,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 0.972,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 21.87,
 "name": "unfinished_step",
 "file": "",
 "pitch": 1.0,
@@ -832,23 +936,15 @@
 "who": "he: his step (no sound yet)"
 },
 {
-"t": 19.6,
+"t": 22.1,
 "name": "step_gravel",
-"file": "step_gravel_4.mp3",
+"file": "step_gravel_3.mp3",
 "pitch": 1.007,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 19.87,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 1.03,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 19.97,
+"t": 22.27,
 "name": "unfinished_step",
 "file": "",
 "pitch": 1.0,
@@ -856,7 +952,23 @@
 "who": "he: his step (no sound yet)"
 },
 {
-"t": 20.0,
+"t": 22.37,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 1.014,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 22.63,
+"name": "unfinished_step",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: his step (no sound yet)"
+},
+{
+"t": 22.97,
 "name": "unfinished_set",
 "file": "",
 "pitch": 1.0,
@@ -864,23 +976,31 @@
 "who": "he: his shoulder to the block (no sound yet)"
 },
 {
-"t": 20.13,
+"t": 23.0,
 "name": "step_gravel",
 "file": "step_gravel_2.mp3",
-"pitch": 1.022,
+"pitch": 1.023,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 20.4,
+"t": 23.27,
 "name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 0.979,
+"file": "step_gravel_4.mp3",
+"pitch": 0.962,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 20.63,
+"t": 23.53,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 1.0,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 23.6,
 "name": "unfinished_shove",
 "file": "",
 "pitch": 1.0,
@@ -888,47 +1008,87 @@
 "who": "he: he pushes it (no sound yet)"
 },
 {
-"t": 20.67,
+"t": 23.87,
 "name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 1.019,
+"file": "step_gravel_4.mp3",
+"pitch": 0.994,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 20.97,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.968,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 20.97,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 0.975,
+"t": 23.93,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 1.029,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 20.97,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
+"t": 23.93,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 1.001,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
 },
 {
-"t": 21.4,
-"name": "amb_f6",
-"file": "amb_f6_2.mp3",
-"pitch": 0.961,
-"db": 0.0,
-"who": "the place"
+"t": 24.23,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 1.002,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
 },
 {
-"t": 21.47,
+"t": 24.77,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.983,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 24.77,
+"name": "unfinished_pain",
+"file": "unfinished_hurt_2.mp3",
+"pitch": 1.006,
+"db": -4.0,
+"who": "he: he cries out"
+},
+{
+"t": 24.77,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.014,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 25.07,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 1.001,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 25.6,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.977,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 25.83,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 0.979,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 26.1,
 "name": "step_gravel",
 "file": "step_gravel_3.mp3",
 "pitch": 1.02,
@@ -936,79 +1096,23 @@
 "who": "the hero's steps"
 },
 {
-"t": 21.8,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.995,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 21.8,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.983,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 21.8,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 22.27,
+"t": 26.37,
 "name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.008,
+"file": "step_gravel_4.mp3",
+"pitch": 0.997,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 22.53,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 1.035,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 22.8,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 1.018,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 23.07,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.011,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 23.33,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 1.035,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 23.43,
+"t": 26.43,
 "name": "unfinished_crash",
-"file": "explode_2.mp3",
-"pitch": 0.968,
+"file": "explode_1.mp3",
+"pitch": 1.017,
 "db": -2.0,
 "who": "he: into the cliff"
 },
 {
-"t": 23.43,
+"t": 26.43,
 "name": "unfinished_dazed",
 "file": "",
 "pitch": 1.0,
@@ -1016,7 +1120,7 @@
 "who": "he: he sits there (no sound yet)"
 },
 {
-"t": 23.43,
+"t": 26.43,
 "name": "unfinished_struck",
 "file": "",
 "pitch": 1.0,
@@ -1024,159 +1128,87 @@
 "who": "he: he is struck: stone rings (no sound yet)"
 },
 {
-"t": 23.67,
+"t": 26.7,
 "name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 0.983,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 24.0,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.029,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 24.43,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 0.994,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 24.8,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.987,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 24.8,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.032,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 24.8,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 25.13,
-"name": "unfinished_rock_breaks",
-"file": "slam_2.mp3",
-"pitch": 0.972,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 25.17,
-"name": "unfinished_breaks",
-"file": "shatter_1.mp3",
-"pitch": 0.997,
-"db": -8.0,
-"who": "he: rock breaks off him"
-},
-{
-"t": 25.17,
-"name": "unfinished_roar",
-"file": "unfinished_roar_1.mp3",
-"pitch": 1.017,
-"db": -4.0,
-"who": "he: he roars"
-},
-{
-"t": 25.23,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
+"file": "step_gravel_1.mp3",
 "pitch": 1.006,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 25.3,
-"name": "unfinished_breaks",
-"file": "shatter_2.mp3",
-"pitch": 1.009,
-"db": -8.0,
-"who": "he: rock breaks off him"
+"t": 27.0,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.975,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
 },
 {
-"t": 25.4,
-"name": "unfinished_breaks",
-"file": "shatter_1.mp3",
-"pitch": 1.001,
-"db": -8.0,
-"who": "he: rock breaks off him"
+"t": 27.47,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 1.0,
+"db": -9.5,
+"who": "the hero's steps"
 },
 {
-"t": 25.43,
+"t": 27.8,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.991,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 27.8,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.963,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 27.8,
+"name": "unfinished_struck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he is struck: stone rings (no sound yet)"
+},
+{
+"t": 28.13,
 "name": "unfinished_rock_breaks",
 "file": "slam_2.mp3",
-"pitch": 0.993,
+"pitch": 1.008,
 "db": -14.0,
 "who": "he: a rock breaks"
 },
 {
-"t": 25.63,
+"t": 28.43,
+"name": "unfinished_rock_breaks",
+"file": "slam_1.mp3",
+"pitch": 0.979,
+"db": -14.0,
+"who": "he: a rock breaks"
+},
+{
+"t": 28.63,
 "name": "swing",
 "file": "swing_2.mp3",
-"pitch": 1.022,
+"pitch": 0.97,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 25.63,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.995,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 25.63,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 26.2,
-"name": "warrior_attack",
-"file": "warrior_attack_c_2.mp3",
-"pitch": 1.0,
-"db": -0.9,
-"who": "the hero's voice"
-},
-{
-"t": 26.47,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.024,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 26.47,
+"t": 28.63,
 "name": "hit",
 "file": "hit_1.mp3",
-"pitch": 0.997,
+"pitch": 1.026,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 26.47,
+"t": 28.63,
 "name": "unfinished_struck",
 "file": "",
 "pitch": 1.0,
@@ -1184,207 +1216,63 @@
 "who": "he: he is struck: stone rings (no sound yet)"
 },
 {
-"t": 26.83,
-"name": "unfinished_2_1",
-"file": "unfinished_2_1.ogg",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he (unfinished_2_1)"
+"t": 28.9,
+"name": "unfinished_breaks",
+"file": "shatter_1.mp3",
+"pitch": 0.99,
+"db": -8.0,
+"who": "he: rock breaks off him"
 },
 {
-"t": 26.87,
+"t": 28.9,
+"name": "unfinished_roar",
+"file": "unfinished_roar_2.mp3",
+"pitch": 0.996,
+"db": -4.0,
+"who": "he: he roars"
+},
+{
+"t": 29.0,
 "name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 0.981,
+"file": "step_gravel_3.mp3",
+"pitch": 1.039,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 27.13,
-"name": "unfinished_hands_up",
-"file": "",
+"t": 29.0,
+"name": "unfinished_breaks",
+"file": "shatter_1.mp3",
 "pitch": 1.0,
-"db": 0.0,
-"who": "he: both hands go up (no sound yet)"
+"db": -8.0,
+"who": "he: rock breaks off him"
 },
 {
-"t": 27.3,
+"t": 29.47,
 "name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.977,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 27.3,
-"name": "unfinished_pain",
-"file": "unfinished_hurt_1.mp3",
-"pitch": 1.001,
-"db": -4.0,
-"who": "he: he cries out"
-},
-{
-"t": 27.3,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 1.005,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 27.67,
-"name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 1.007,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 27.93,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 0.976,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 28.07,
-"name": "dodge",
-"file": "dodge_2.mp3",
-"pitch": 0.989,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 28.07,
-"name": "lunge",
-"file": "lunge_2.mp3",
+"file": "swing_1.mp3",
 "pitch": 0.986,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 28.27,
-"name": "unfinished_hands",
-"file": "explode_2.mp3",
-"pitch": 0.99,
-"db": -3.0,
-"who": "he: both hands come down"
-},
-{
-"t": 28.27,
-"name": "unfinished_rocks",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: the lines of rock come (no sound yet)"
-},
-{
-"t": 28.43,
-"name": "slam",
-"file": "slam_1.mp3",
-"pitch": 0.974,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 28.43,
-"name": "crit",
-"file": "crit_2.mp3",
-"pitch": 1.03,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 28.43,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.969,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 28.43,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 28.8,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.968,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 28.8,
+"t": 29.47,
 "name": "crit",
 "file": "crit_1.mp3",
-"pitch": 0.974,
+"pitch": 0.99,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 28.8,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 0.969,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 28.8,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 29.2,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 1.04,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 29.27,
-"name": "unfinished_rock_breaks",
-"file": "slam_1.mp3",
-"pitch": 1.017,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 29.53,
-"name": "unfinished_rock_breaks",
-"file": "slam_2.mp3",
-"pitch": 1.024,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 29.6,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 1.004,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 29.6,
+"t": 29.47,
 "name": "hit",
 "file": "hit_2.mp3",
-"pitch": 1.009,
+"pitch": 1.031,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 29.6,
+"t": 29.47,
 "name": "unfinished_struck",
 "file": "",
 "pitch": 1.0,
@@ -1392,79 +1280,23 @@
 "who": "he: he is struck: stone rings (no sound yet)"
 },
 {
-"t": 30.0,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 1.019,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 30.07,
-"name": "unfinished_rock_breaks",
-"file": "slam_1.mp3",
-"pitch": 1.019,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 30.07,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.965,
-"db": -9.1,
-"who": "he (swing)"
-},
-{
-"t": 30.07,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 0.979,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 30.13,
-"name": "unfinished_rock_breaks",
-"file": "slam_2.mp3",
-"pitch": 0.973,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 30.17,
-"name": "unfinished_back_up",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: the backhand drawn back (no sound yet)"
-},
-{
-"t": 30.37,
-"name": "unfinished_rock_breaks",
-"file": "slam_1.mp3",
-"pitch": 1.004,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 30.43,
+"t": 30.3,
 "name": "swing",
 "file": "swing_2.mp3",
-"pitch": 0.993,
+"pitch": 0.966,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 30.43,
+"t": 30.3,
 "name": "hit",
 "file": "hit_2.mp3",
-"pitch": 0.993,
+"pitch": 1.01,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 30.43,
+"t": 30.3,
 "name": "unfinished_struck",
 "file": "",
 "pitch": 1.0,
@@ -1472,375 +1304,39 @@
 "who": "he: he is struck: stone rings (no sound yet)"
 },
 {
-"t": 30.87,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 1.004,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 30.87,
-"name": "unfinished_back",
-"file": "slam_1.mp3",
-"pitch": 1.002,
-"db": -9.0,
-"who": "he: the backhand goes"
-},
-{
-"t": 30.97,
-"name": "unfinished_plough",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: his knuckles through the paving (no sound yet)"
-},
-{
-"t": 31.27,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.968,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 31.63,
+"t": 30.7,
 "name": "step_gravel",
 "file": "step_gravel_1.mp3",
-"pitch": 0.969,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 31.83,
-"name": "unfinished_step",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: his step (no sound yet)"
-},
-{
-"t": 31.9,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 0.99,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 32.0,
-"name": "unfinished_rock_breaks",
-"file": "slam_2.mp3",
-"pitch": 1.018,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 32.17,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 0.975,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 32.43,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 0.979,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 32.63,
-"name": "unfinished_step",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: his step (no sound yet)"
-},
-{
-"t": 32.7,
-"name": "unfinished_rock_breaks",
-"file": "slam_2.mp3",
-"pitch": 0.99,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 32.7,
-"name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 0.967,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 32.97,
-"name": "unfinished_rock_breaks",
-"file": "slam_2.mp3",
-"pitch": 0.971,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 32.97,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 1.016,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 33.23,
-"name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 0.997,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 33.43,
-"name": "unfinished_step",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: his step (no sound yet)"
-},
-{
-"t": 33.5,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 0.999,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 33.77,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 0.973,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 34.03,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 1.034,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 34.23,
-"name": "unfinished_step",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: his step (no sound yet)"
-},
-{
-"t": 34.73,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
 "pitch": 0.97,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 34.8,
-"name": "unfinished_back_up",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: the backhand drawn back (no sound yet)"
-},
-{
-"t": 35.2,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.013,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 35.33,
-"name": "dodge",
-"file": "dodge_1.mp3",
-"pitch": 0.972,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 35.33,
-"name": "lunge",
-"file": "lunge_2.mp3",
-"pitch": 1.027,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 35.47,
-"name": "unfinished_back",
-"file": "slam_2.mp3",
-"pitch": 1.032,
-"db": -9.0,
-"who": "he: the backhand goes"
-},
-{
-"t": 35.57,
-"name": "unfinished_plough",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: his knuckles through the paving (no sound yet)"
-},
-{
-"t": 35.63,
-"name": "slam",
-"file": "slam_1.mp3",
-"pitch": 1.01,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 35.8,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 1.038,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 36.07,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 0.988,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 36.5,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.977,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 36.67,
-"name": "unfinished_0_1",
-"file": "unfinished_0_1.ogg",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he (unfinished_0_1)"
-},
-{
-"t": 36.83,
-"name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 0.997,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 37.03,
+"t": 30.9,
 "name": "unfinished_dig",
 "file": "slam_1.mp3",
-"pitch": 1.026,
+"pitch": 1.033,
 "db": -12.0,
 "who": "he: his fingers go under the paving"
 },
 {
-"t": 37.23,
-"name": "unfinished_rip",
-"file": "slam_2.mp3",
-"pitch": 0.995,
-"db": -10.0,
-"who": "he: the block torn out"
-},
-{
-"t": 37.3,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.986,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 37.3,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.002,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 37.3,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 37.73,
-"name": "unfinished_breaks",
-"file": "shatter_1.mp3",
-"pitch": 0.977,
-"db": -8.0,
-"who": "he: rock breaks off him"
-},
-{
-"t": 37.73,
-"name": "unfinished_roar",
-"file": "unfinished_roar_2.mp3",
-"pitch": 1.008,
-"db": -4.0,
-"who": "he: he roars"
-},
-{
-"t": 37.83,
-"name": "unfinished_breaks",
-"file": "shatter_1.mp3",
-"pitch": 1.003,
-"db": -8.0,
-"who": "he: rock breaks off him"
-},
-{
-"t": 38.13,
+"t": 31.13,
 "name": "swing",
 "file": "swing_1.mp3",
-"pitch": 0.998,
+"pitch": 1.025,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 38.37,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.029,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 38.93,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.01,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 38.93,
+"t": 31.13,
 "name": "hit",
 "file": "hit_1.mp3",
-"pitch": 0.974,
+"pitch": 1.008,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 38.93,
+"t": 31.13,
 "name": "unfinished_struck",
 "file": "",
 "pitch": 1.0,
@@ -1848,31 +1344,7 @@
 "who": "he: he is struck: stone rings (no sound yet)"
 },
 {
-"t": 39.47,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 0.969,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 39.73,
-"name": "unfinished_dig",
-"file": "slam_2.mp3",
-"pitch": 1.006,
-"db": -12.0,
-"who": "he: his fingers go under the paving"
-},
-{
-"t": 39.77,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.019,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 40.43,
+"t": 31.63,
 "name": "unfinished_heave",
 "file": "",
 "pitch": 1.0,
@@ -1880,47 +1352,39 @@
 "who": "he: the slab tips up (no sound yet)"
 },
 {
-"t": 40.63,
+"t": 32.0,
 "name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.988,
+"file": "swing_2.mp3",
+"pitch": 1.007,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 40.63,
-"name": "unfinished_pain",
-"file": "unfinished_hurt_2.mp3",
-"pitch": 0.969,
-"db": -4.0,
-"who": "he: he cries out"
-},
-{
-"t": 40.63,
-"name": "crit",
-"file": "crit_1.mp3",
-"pitch": 0.966,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 40.63,
+"t": 32.0,
 "name": "hit",
 "file": "hit_1.mp3",
-"pitch": 1.001,
+"pitch": 0.998,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 41.4,
+"t": 32.0,
+"name": "unfinished_struck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he is struck: stone rings (no sound yet)"
+},
+{
+"t": 32.57,
 "name": "unfinished_slab",
-"file": "slam_2.mp3",
-"pitch": 1.015,
+"file": "slam_1.mp3",
+"pitch": 0.96,
 "db": -1.0,
 "who": "he: it falls back"
 },
 {
-"t": 41.4,
+"t": 32.57,
 "name": "unfinished_caught",
 "file": "",
 "pitch": 1.0,
@@ -1928,31 +1392,39 @@
 "who": "he: his hands are under it (no sound yet)"
 },
 {
-"t": 41.53,
+"t": 32.9,
 "name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.972,
+"file": "swing_2.mp3",
+"pitch": 0.975,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 41.53,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 0.999,
+"t": 32.9,
+"name": "unfinished_pain",
+"file": "unfinished_hurt_2.mp3",
+"pitch": 1.036,
+"db": -4.0,
+"who": "he: he cries out"
+},
+{
+"t": 32.9,
+"name": "crit",
+"file": "crit_1.mp3",
+"pitch": 0.966,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 41.53,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
+"t": 32.9,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.001,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
 },
 {
-"t": 42.2,
+"t": 33.37,
 "name": "unfinished_free",
 "file": "",
 "pitch": 1.0,
@@ -1960,127 +1432,23 @@
 "who": "he: he pulls his hand free (no sound yet)"
 },
 {
-"t": 42.37,
+"t": 33.73,
 "name": "swing",
 "file": "swing_1.mp3",
-"pitch": 1.002,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 42.37,
-"name": "hit",
-"file": "hit_1.mp3",
 "pitch": 1.015,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 42.37,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 42.63,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 0.984,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 42.9,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 1.036,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 43.03,
-"name": "unfinished_back_up",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: the backhand drawn back (no sound yet)"
-},
-{
-"t": 43.2,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 1.03,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 43.2,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.04,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 43.2,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 43.6,
-"name": "dodge",
-"file": "dodge_1.mp3",
-"pitch": 1.007,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 43.6,
-"name": "lunge",
-"file": "lunge_1.mp3",
-"pitch": 0.975,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 43.73,
-"name": "unfinished_back",
-"file": "slam_2.mp3",
-"pitch": 1.021,
-"db": -9.0,
-"who": "he: the backhand goes"
-},
-{
-"t": 43.83,
-"name": "unfinished_plough",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: his knuckles through the paving (no sound yet)"
-},
-{
-"t": 43.9,
-"name": "slam",
-"file": "slam_1.mp3",
-"pitch": 1.021,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 43.9,
+"t": 33.73,
 "name": "hit",
 "file": "hit_2.mp3",
-"pitch": 0.967,
+"pitch": 1.032,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 43.9,
+"t": 33.73,
 "name": "unfinished_struck",
 "file": "",
 "pitch": 1.0,
@@ -2088,343 +1456,23 @@
 "who": "he: he is struck: stone rings (no sound yet)"
 },
 {
-"t": 44.27,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.976,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 44.27,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.991,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 44.27,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 44.63,
+"t": 34.0,
 "name": "step_gravel",
-"file": "step_gravel_1.mp3",
+"file": "step_gravel_2.mp3",
 "pitch": 0.977,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 44.97,
-"name": "unfinished_back_up",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: the backhand drawn back (no sound yet)"
-},
-{
-"t": 45.07,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.989,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 45.07,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 1.012,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 45.07,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 45.43,
+"t": 34.27,
 "name": "step_gravel",
 "file": "step_gravel_3.mp3",
-"pitch": 1.017,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 45.57,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 1.01,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 45.67,
-"name": "unfinished_back",
-"file": "slam_1.mp3",
-"pitch": 1.009,
-"db": -9.0,
-"who": "he: the backhand goes"
-},
-{
-"t": 45.73,
-"name": "amb_f6",
-"file": "amb_f6_1.mp3",
-"pitch": 0.998,
-"db": 0.0,
-"who": "the place"
-},
-{
-"t": 45.77,
-"name": "unfinished_plough",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: his knuckles through the paving (no sound yet)"
-},
-{
-"t": 45.9,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.965,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 45.9,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 0.995,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 45.9,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 46.37,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.027,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 46.63,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 0.96,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 46.77,
-"name": "unfinished_step",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: his step (no sound yet)"
-},
-{
-"t": 46.8,
-"name": "unfinished_2_2",
-"file": "unfinished_2_2.ogg",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he (unfinished_2_2)"
-},
-{
-"t": 46.9,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 0.964,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 47.1,
-"name": "unfinished_hands_up",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: both hands go up (no sound yet)"
-},
-{
-"t": 47.17,
-"name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 0.996,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 47.43,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.028,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 47.7,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 0.98,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 47.97,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 0.988,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 48.03,
-"name": "dodge",
-"file": "dodge_1.mp3",
-"pitch": 1.001,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 48.03,
-"name": "lunge",
-"file": "lunge_2.mp3",
-"pitch": 1.031,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 48.2,
-"name": "unfinished_hands",
-"file": "explode_1.mp3",
-"pitch": 0.965,
-"db": -3.0,
-"who": "he: both hands come down"
-},
-{
-"t": 48.2,
-"name": "unfinished_rocks",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: the lines of rock come (no sound yet)"
-},
-{
-"t": 48.4,
-"name": "slam",
-"file": "slam_1.mp3",
-"pitch": 0.975,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 48.67,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.027,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 48.93,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 0.964,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 49.2,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 1.026,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 49.33,
-"name": "unfinished_rock_breaks",
-"file": "slam_2.mp3",
-"pitch": 1.04,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 49.47,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 0.984,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 49.73,
-"name": "step_gravel",
-"file": "step_gravel_4.mp3",
 "pitch": 1.03,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 49.9,
-"name": "unfinished_rock_breaks",
-"file": "slam_2.mp3",
-"pitch": 1.029,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 50.0,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 0.96,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 50.07,
-"name": "unfinished_step",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: his step (no sound yet)"
-},
-{
-"t": 50.2,
-"name": "unfinished_rock_breaks",
-"file": "slam_2.mp3",
-"pitch": 1.024,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 50.27,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.025,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 50.3,
+"t": 34.27,
 "name": "unfinished_back_up",
 "file": "",
 "pitch": 1.0,
@@ -2432,55 +1480,55 @@
 "who": "he: the backhand drawn back (no sound yet)"
 },
 {
-"t": 50.53,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 0.975,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 50.77,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.004,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 50.83,
+"t": 34.57,
 "name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.01,
-"db": -9.1,
-"who": "he (swing)"
+"file": "swing_1.mp3",
+"pitch": 0.986,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
 },
 {
-"t": 50.97,
+"t": 34.57,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.023,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 34.57,
+"name": "unfinished_struck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he is struck: stone rings (no sound yet)"
+},
+{
+"t": 34.83,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 1.003,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 34.83,
+"name": "lunge",
+"file": "lunge_1.mp3",
+"pitch": 0.965,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 34.97,
 "name": "unfinished_back",
-"file": "slam_1.mp3",
-"pitch": 0.979,
+"file": "slam_2.mp3",
+"pitch": 1.019,
 "db": -9.0,
 "who": "he: the backhand goes"
 },
 {
-"t": 51.03,
-"name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 1.028,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 51.07,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.976,
-"db": -9.1,
-"who": "he (swing)"
-},
-{
-"t": 51.07,
+"t": 35.07,
 "name": "unfinished_plough",
 "file": "",
 "pitch": 1.0,
@@ -2488,175 +1536,359 @@
 "who": "he: his knuckles through the paving (no sound yet)"
 },
 {
-"t": 51.3,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 0.999,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 51.5,
-"name": "unfinished_rock_breaks",
+"t": 35.13,
+"name": "slam",
 "file": "slam_2.mp3",
-"pitch": 0.966,
-"db": -14.0,
-"who": "he: a rock breaks"
+"pitch": 0.997,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
 },
 {
-"t": 51.57,
+"t": 35.13,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.983,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 35.13,
+"name": "unfinished_struck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he is struck: stone rings (no sound yet)"
+},
+{
+"t": 35.47,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.016,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 35.47,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.009,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 35.47,
+"name": "unfinished_struck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he is struck: stone rings (no sound yet)"
+},
+{
+"t": 35.97,
 "name": "step_gravel",
 "file": "step_gravel_2.mp3",
-"pitch": 1.021,
+"pitch": 1.025,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 51.67,
-"name": "unfinished_rock_breaks",
-"file": "slam_1.mp3",
-"pitch": 1.019,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 51.83,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 1.002,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 51.9,
-"name": "unfinished_rock_breaks",
-"file": "slam_2.mp3",
-"pitch": 1.035,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 51.93,
-"name": "unfinished_rock_breaks",
+"t": 36.13,
+"name": "unfinished_back_up",
 "file": "",
 "pitch": 1.0,
 "db": 0.0,
-"who": "he: a rock breaks (its stand-in was not heard)"
+"who": "he: the backhand drawn back (no sound yet)"
 },
 {
-"t": 52.03,
-"name": "unfinished_rock_breaks",
-"file": "slam_2.mp3",
-"pitch": 0.99,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 52.17,
-"name": "unfinished_knee",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: his knee goes up (no sound yet)"
-},
-{
-"t": 52.33,
+"t": 36.27,
 "name": "swing",
 "file": "swing_2.mp3",
-"pitch": 1.016,
+"pitch": 0.973,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 52.47,
-"name": "unfinished_rock_breaks",
-"file": "slam_2.mp3",
-"pitch": 1.035,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 52.6,
-"name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 0.961,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 52.8,
-"name": "dodge",
-"file": "dodge_1.mp3",
-"pitch": 1.02,
+"t": 36.27,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.023,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 52.8,
-"name": "lunge",
-"file": "lunge_2.mp3",
-"pitch": 1.036,
+"t": 36.27,
+"name": "unfinished_struck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he is struck: stone rings (no sound yet)"
+},
+{
+"t": 36.7,
+"name": "unfinished_breaks",
+"file": "shatter_2.mp3",
+"pitch": 1.039,
+"db": -8.0,
+"who": "he: rock breaks off him"
+},
+{
+"t": 36.7,
+"name": "unfinished_roar",
+"file": "unfinished_roar_2.mp3",
+"pitch": 0.976,
+"db": -4.0,
+"who": "he: he roars"
+},
+{
+"t": 36.77,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 0.97,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 36.8,
+"name": "unfinished_breaks",
+"file": "shatter_2.mp3",
+"pitch": 1.011,
+"db": -8.0,
+"who": "he: rock breaks off him"
+},
+{
+"t": 36.93,
+"name": "unfinished_breaks",
+"file": "shatter_2.mp3",
+"pitch": 1.006,
+"db": -8.0,
+"who": "he: rock breaks off him"
+},
+{
+"t": 37.03,
+"name": "unfinished_breaks",
+"file": "shatter_1.mp3",
+"pitch": 0.992,
+"db": -8.0,
+"who": "he: rock breaks off him"
+},
+{
+"t": 37.1,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.997,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 52.87,
-"name": "unfinished_rock_breaks",
-"file": "slam_2.mp3",
-"pitch": 0.999,
-"db": -14.0,
-"who": "he: a rock breaks"
+"t": 37.53,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 1.022,
+"db": -9.5,
+"who": "the hero's steps"
 },
 {
-"t": 53.0,
-"name": "unfinished_stomp",
-"file": "explode_2.mp3",
-"pitch": 1.002,
-"db": -3.0,
-"who": "he: he stamps"
+"t": 37.9,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.977,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
 },
 {
-"t": 53.17,
-"name": "slam",
+"t": 37.9,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.014,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 37.9,
+"name": "unfinished_struck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he is struck: stone rings (no sound yet)"
+},
+{
+"t": 38.17,
+"name": "unfinished_0_2",
+"file": "unfinished_0_2.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he (unfinished_0_2)"
+},
+{
+"t": 38.53,
+"name": "unfinished_dig",
 "file": "slam_1.mp3",
-"pitch": 1.016,
+"pitch": 0.985,
+"db": -12.0,
+"who": "he: his fingers go under the paving"
+},
+{
+"t": 38.73,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.013,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 38.73,
+"name": "unfinished_pain",
+"file": "unfinished_hurt_2.mp3",
+"pitch": 1.013,
+"db": -4.0,
+"who": "he: he cries out"
+},
+{
+"t": 38.73,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.993,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 53.33,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 1.033,
-"db": -9.5,
-"who": "the hero's steps"
+"t": 38.73,
+"name": "unfinished_rip",
+"file": "slam_1.mp3",
+"pitch": 1.007,
+"db": -10.0,
+"who": "he: the block torn out"
 },
 {
-"t": 53.6,
+"t": 39.57,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.005,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 39.57,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.03,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 39.57,
+"name": "unfinished_struck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he is struck: stone rings (no sound yet)"
+},
+{
+"t": 39.7,
+"name": "unfinished_throw",
+"file": "swing_1.mp3",
+"pitch": 1.024,
+"db": -3.0,
+"who": "he: the block thrown"
+},
+{
+"t": 39.83,
 "name": "step_gravel",
-"file": "step_gravel_4.mp3",
+"file": "step_gravel_1.mp3",
 "pitch": 1.006,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 53.87,
+"t": 39.87,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 1.011,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 39.87,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 1.014,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 40.13,
+"name": "unfinished_block",
+"file": "slam_2.mp3",
+"pitch": 0.982,
+"db": -4.0,
+"who": "he: the block comes down"
+},
+{
+"t": 40.2,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.998,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 40.2,
+"name": "unfinished_struck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he is struck: stone rings (no sound yet)"
+},
+{
+"t": 40.5,
+"name": "amb_f6",
+"file": "amb_f6_1.mp3",
+"pitch": 1.011,
+"db": 0.0,
+"who": "the place"
+},
+{
+"t": 40.57,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.011,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 40.57,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.006,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 40.57,
+"name": "unfinished_struck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he is struck: stone rings (no sound yet)"
+},
+{
+"t": 41.07,
 "name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.026,
+"file": "step_gravel_2.mp3",
+"pitch": 1.03,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 53.93,
-"name": "unfinished_hop",
+"t": 41.17,
+"name": "unfinished_hand",
 "file": "slam_2.mp3",
-"pitch": 0.981,
-"db": -8.0,
-"who": "he: a block comes down again"
+"pitch": 0.968,
+"db": -10.0,
+"who": "he: the straight hand goes in"
 },
 {
-"t": 54.23,
+"t": 41.5,
 "name": "swing",
 "file": "swing_2.mp3",
 "pitch": 0.971,
@@ -2664,295 +1896,15 @@
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 54.3,
-"name": "unfinished_back_up",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: the backhand drawn back (no sound yet)"
-},
-{
-"t": 54.67,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 0.961,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 54.97,
-"name": "unfinished_back",
-"file": "slam_1.mp3",
-"pitch": 0.999,
-"db": -9.0,
-"who": "he: the backhand goes"
-},
-{
-"t": 55.07,
-"name": "unfinished_plough",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: his knuckles through the paving (no sound yet)"
-},
-{
-"t": 55.13,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.993,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 55.13,
+"t": 41.5,
 "name": "hit",
 "file": "hit_2.mp3",
-"pitch": 1.003,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 55.13,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 55.4,
-"name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 1.034,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 55.57,
-"name": "unfinished_breaks",
-"file": "shatter_1.mp3",
-"pitch": 1.005,
-"db": -8.0,
-"who": "he: rock breaks off him"
-},
-{
-"t": 55.57,
-"name": "unfinished_roar",
-"file": "unfinished_roar_1.mp3",
-"pitch": 0.96,
-"db": -4.0,
-"who": "he: he roars"
-},
-{
-"t": 55.67,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 1.03,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 55.67,
-"name": "unfinished_breaks",
-"file": "shatter_1.mp3",
-"pitch": 1.036,
-"db": -8.0,
-"who": "he: rock breaks off him"
-},
-{
-"t": 55.8,
-"name": "unfinished_breaks",
-"file": "shatter_2.mp3",
-"pitch": 1.004,
-"db": -8.0,
-"who": "he: rock breaks off him"
-},
-{
-"t": 55.9,
-"name": "unfinished_breaks",
-"file": "shatter_1.mp3",
-"pitch": 1.011,
-"db": -8.0,
-"who": "he: rock breaks off him"
-},
-{
-"t": 55.97,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 1.022,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 55.97,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.027,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 55.97,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 56.8,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.039,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 56.8,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 1.019,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 56.8,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 57.1,
-"name": "unfinished_0_2",
-"file": "unfinished_0_2.ogg",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he (unfinished_0_2)"
-},
-{
-"t": 57.47,
-"name": "unfinished_dig",
-"file": "slam_2.mp3",
-"pitch": 0.986,
-"db": -12.0,
-"who": "he: his fingers go under the paving"
-},
-{
-"t": 57.63,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.031,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 57.63,
-"name": "unfinished_pain",
-"file": "unfinished_hurt_2.mp3",
-"pitch": 0.965,
-"db": -4.0,
-"who": "he: he cries out"
-},
-{
-"t": 57.63,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.975,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 57.7,
-"name": "unfinished_rip",
-"file": "slam_2.mp3",
-"pitch": 0.97,
-"db": -10.0,
-"who": "he: the block torn out"
-},
-{
-"t": 57.9,
-"name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 0.98,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 58.47,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.983,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 58.47,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.007,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 58.47,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 58.63,
-"name": "unfinished_throw",
-"file": "swing_1.mp3",
-"pitch": 1.006,
-"db": -3.0,
-"who": "he: the block thrown"
-},
-{
-"t": 58.73,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 0.962,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 58.8,
-"name": "dodge",
-"file": "dodge_1.mp3",
-"pitch": 1.014,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 58.8,
-"name": "lunge",
-"file": "lunge_1.mp3",
 "pitch": 1.016,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 59.07,
-"name": "unfinished_block",
-"file": "slam_2.mp3",
-"pitch": 1.029,
-"db": -4.0,
-"who": "he: the block comes down"
-},
-{
-"t": 59.13,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.976,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 59.13,
+"t": 41.5,
 "name": "unfinished_struck",
 "file": "",
 "pitch": 1.0,
@@ -2960,63 +1912,39 @@
 "who": "he: he is struck: stone rings (no sound yet)"
 },
 {
-"t": 59.5,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.994,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 59.5,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 1.027,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 59.5,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 59.97,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 0.988,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 60.1,
+"t": 41.83,
 "name": "unfinished_hand",
-"file": "slam_2.mp3",
-"pitch": 0.999,
+"file": "slam_1.mp3",
+"pitch": 0.996,
 "db": -10.0,
 "who": "he: the straight hand goes in"
 },
 {
-"t": 60.43,
+"t": 41.93,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 1.038,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 42.33,
 "name": "swing",
 "file": "swing_2.mp3",
-"pitch": 0.964,
+"pitch": 1.035,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 60.43,
+"t": 42.33,
 "name": "hit",
 "file": "hit_1.mp3",
-"pitch": 1.008,
+"pitch": 1.016,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 60.43,
+"t": 42.33,
 "name": "unfinished_struck",
 "file": "",
 "pitch": 1.0,
@@ -3024,47 +1952,15 @@
 "who": "he: he is struck: stone rings (no sound yet)"
 },
 {
-"t": 60.77,
+"t": 42.5,
 "name": "unfinished_hand",
-"file": "slam_1.mp3",
-"pitch": 0.998,
+"file": "slam_2.mp3",
+"pitch": 0.996,
 "db": -10.0,
 "who": "he: the straight hand goes in"
 },
 {
-"t": 60.83,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 0.984,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 61.1,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 0.972,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 61.37,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 1.019,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 61.43,
-"name": "unfinished_hand",
-"file": "slam_1.mp3",
-"pitch": 0.969,
-"db": -10.0,
-"who": "he: the straight hand goes in"
-},
-{
-"t": 61.43,
+"t": 42.5,
 "name": "unfinished_stuck",
 "file": "",
 "pitch": 1.0,
@@ -3072,207 +1968,39 @@
 "who": "he: it sticks (no sound yet)"
 },
 {
-"t": 61.7,
+"t": 42.77,
 "name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 1.035,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 61.97,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 0.995,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 62.23,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 1.009,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 62.5,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 0.967,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 62.7,
-"name": "unfinished_free",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he pulls his hand free (no sound yet)"
-},
-{
-"t": 62.77,
-"name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 1.031,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 63.03,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 0.975,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 63.3,
-"name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 0.999,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 63.57,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 0.985,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 63.67,
-"name": "dodge",
-"file": "dodge_1.mp3",
+"file": "step_gravel_3.mp3",
 "pitch": 1.018,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 63.67,
-"name": "lunge",
-"file": "lunge_2.mp3",
-"pitch": 0.985,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 63.8,
-"name": "unfinished_hand",
-"file": "slam_2.mp3",
-"pitch": 0.98,
-"db": -10.0,
-"who": "he: the straight hand goes in"
-},
-{
-"t": 64.0,
-"name": "slam",
-"file": "slam_1.mp3",
-"pitch": 0.995,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 64.3,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 1.037,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 64.53,
-"name": "unfinished_hand",
-"file": "slam_2.mp3",
-"pitch": 1.011,
-"db": -10.0,
-"who": "he: the straight hand goes in"
-},
-{
-"t": 64.6,
+"t": 43.03,
 "name": "step_gravel",
 "file": "step_gravel_4.mp3",
-"pitch": 0.967,
+"pitch": 1.021,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 64.87,
+"t": 43.3,
 "name": "step_gravel",
 "file": "step_gravel_2.mp3",
-"pitch": 1.029,
+"pitch": 1.036,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 65.13,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.002,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 65.17,
-"name": "unfinished_hand",
-"file": "slam_1.mp3",
-"pitch": 1.029,
-"db": -10.0,
-"who": "he: the straight hand goes in"
-},
-{
-"t": 65.17,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 1.013,
-"db": -9.1,
-"who": "he (swing)"
-},
-{
-"t": 65.17,
-"name": "unfinished_stuck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: it sticks (no sound yet)"
-},
-{
-"t": 65.47,
+"t": 43.57,
 "name": "step_gravel",
 "file": "step_gravel_3.mp3",
-"pitch": 1.023,
+"pitch": 0.97,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 65.73,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 1.028,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 66.0,
-"name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 1.024,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 66.27,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 0.991,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 66.47,
+"t": 43.77,
 "name": "unfinished_free",
 "file": "",
 "pitch": 1.0,
@@ -3280,15 +2008,15 @@
 "who": "he: he pulls his hand free (no sound yet)"
 },
 {
-"t": 66.53,
+"t": 43.83,
 "name": "step_gravel",
 "file": "step_gravel_4.mp3",
-"pitch": 1.015,
+"pitch": 1.005,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 66.8,
+"t": 44.1,
 "name": "step_gravel",
 "file": "step_gravel_1.mp3",
 "pitch": 0.988,
@@ -3296,15 +2024,7 @@
 "who": "the hero's steps"
 },
 {
-"t": 66.97,
-"name": "unfinished_step",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: his step (no sound yet)"
-},
-{
-"t": 67.07,
+"t": 44.37,
 "name": "step_gravel",
 "file": "step_gravel_2.mp3",
 "pitch": 0.974,
@@ -3312,15 +2032,167 @@
 "who": "the hero's steps"
 },
 {
-"t": 67.33,
+"t": 44.63,
 "name": "step_gravel",
 "file": "step_gravel_1.mp3",
-"pitch": 1.035,
+"pitch": 1.013,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 67.43,
+"t": 44.73,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 0.964,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 44.73,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 1.026,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 44.87,
+"name": "unfinished_hand",
+"file": "slam_2.mp3",
+"pitch": 0.991,
+"db": -10.0,
+"who": "he: the straight hand goes in"
+},
+{
+"t": 45.07,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 0.991,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 45.33,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 0.998,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 45.57,
+"name": "unfinished_hand",
+"file": "slam_2.mp3",
+"pitch": 0.967,
+"db": -10.0,
+"who": "he: the straight hand goes in"
+},
+{
+"t": 45.63,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 0.983,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 45.9,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 0.964,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 46.17,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 1.022,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 46.2,
+"name": "unfinished_hand",
+"file": "slam_2.mp3",
+"pitch": 0.971,
+"db": -10.0,
+"who": "he: the straight hand goes in"
+},
+{
+"t": 46.2,
+"name": "unfinished_stuck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: it sticks (no sound yet)"
+},
+{
+"t": 46.5,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 1.028,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 46.77,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 1.01,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 47.03,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 1.02,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 47.3,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 0.985,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 47.5,
+"name": "unfinished_free",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he pulls his hand free (no sound yet)"
+},
+{
+"t": 47.57,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 1.014,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 47.83,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 0.987,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 48.1,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 1.027,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 48.27,
 "name": "unfinished_step",
 "file": "",
 "pitch": 1.0,
@@ -3328,15 +2200,15 @@
 "who": "he: his step (no sound yet)"
 },
 {
-"t": 67.6,
+"t": 48.37,
 "name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 1.023,
+"file": "step_gravel_1.mp3",
+"pitch": 0.976,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 67.73,
+"t": 48.4,
 "name": "unfinished_take",
 "file": "",
 "pitch": 1.0,
@@ -3344,15 +2216,15 @@
 "who": "he: he bends for the shelter (no sound yet)"
 },
 {
-"t": 68.13,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.992,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
+"t": 48.63,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 1.026,
+"db": -9.5,
+"who": "the hero's steps"
 },
 {
-"t": 68.13,
+"t": 48.8,
 "name": "unfinished_lift",
 "file": "",
 "pitch": 1.0,
@@ -3360,39 +2232,39 @@
 "who": "he: he lifts it (no sound yet)"
 },
 {
-"t": 68.37,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 0.963,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 68.63,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 1.032,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 69.07,
+"t": 49.03,
 "name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.99,
+"file": "swing_1.mp3",
+"pitch": 0.963,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 69.07,
+"t": 49.4,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 1.004,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 49.9,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.995,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 49.9,
 "name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.97,
+"file": "hit_1.mp3",
+"pitch": 1.029,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 69.07,
+"t": 49.9,
 "name": "unfinished_struck",
 "file": "",
 "pitch": 1.0,
@@ -3400,63 +2272,39 @@
 "who": "he: he is struck: stone rings (no sound yet)"
 },
 {
-"t": 69.33,
-"name": "dodge",
-"file": "dodge_1.mp3",
-"pitch": 0.961,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
+"t": 50.2,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 0.977,
+"db": -9.5,
+"who": "the hero's steps"
 },
 {
-"t": 69.33,
-"name": "lunge",
-"file": "lunge_1.mp3",
-"pitch": 0.991,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 69.6,
+"t": 50.23,
 "name": "unfinished_set_down",
-"file": "slam_1.mp3",
-"pitch": 1.024,
+"file": "slam_2.mp3",
+"pitch": 1.028,
 "db": -2.0,
 "who": "he: he sets it down"
 },
 {
-"t": 69.7,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 1.01,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 69.7,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 70.07,
+"t": 50.77,
 "name": "swing",
-"file": "swing_1.mp3",
+"file": "swing_2.mp3",
 "pitch": 0.968,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 70.07,
+"t": 50.77,
 "name": "hit",
 "file": "hit_2.mp3",
-"pitch": 1.002,
+"pitch": 1.021,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 70.07,
+"t": 50.77,
 "name": "unfinished_struck",
 "file": "",
 "pitch": 1.0,
@@ -3464,31 +2312,63 @@
 "who": "he: he is struck: stone rings (no sound yet)"
 },
 {
-"t": 70.43,
+"t": 51.03,
 "name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 0.995,
+"file": "step_gravel_2.mp3",
+"pitch": 0.982,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 70.9,
-"name": "swing",
-"file": "swing_1.mp3",
+"t": 51.3,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 0.972,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 51.5,
+"name": "dodge",
+"file": "dodge_1.mp3",
 "pitch": 1.002,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 51.5,
+"name": "lunge",
+"file": "lunge_1.mp3",
+"pitch": 1.01,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 70.9,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 0.972,
+"t": 51.63,
+"name": "unfinished_hand",
+"file": "slam_1.mp3",
+"pitch": 1.04,
+"db": -10.0,
+"who": "he: the straight hand goes in"
+},
+{
+"t": 51.83,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 1.038,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 70.9,
+"t": 51.83,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.0,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 51.83,
 "name": "unfinished_struck",
 "file": "",
 "pitch": 1.0,
@@ -3496,71 +2376,47 @@
 "who": "he: he is struck: stone rings (no sound yet)"
 },
 {
-"t": 71.13,
+"t": 52.17,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 0.987,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 52.33,
 "name": "unfinished_hand",
 "file": "slam_2.mp3",
-"pitch": 1.016,
+"pitch": 1.028,
 "db": -10.0,
 "who": "he: the straight hand goes in"
 },
 {
-"t": 71.27,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.007,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 71.53,
+"t": 52.47,
 "name": "step_gravel",
 "file": "step_gravel_3.mp3",
-"pitch": 0.97,
+"pitch": 0.971,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 71.8,
+"t": 52.73,
 "name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.01,
+"file": "step_gravel_4.mp3",
+"pitch": 1.022,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 71.8,
+"t": 52.97,
 "name": "unfinished_hand",
 "file": "slam_2.mp3",
-"pitch": 0.975,
-"db": -10.0,
-"who": "he: the straight hand goes in"
-},
-{
-"t": 72.1,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 0.984,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 72.37,
-"name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 1.008,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 72.47,
-"name": "unfinished_hand",
-"file": "slam_1.mp3",
 "pitch": 1.018,
 "db": -10.0,
 "who": "he: the straight hand goes in"
 },
 {
-"t": 72.47,
+"t": 52.97,
 "name": "unfinished_stuck",
 "file": "",
 "pitch": 1.0,
@@ -3568,39 +2424,47 @@
 "who": "he: it sticks (no sound yet)"
 },
 {
-"t": 72.7,
+"t": 53.07,
 "name": "step_gravel",
-"file": "step_gravel_2.mp3",
+"file": "step_gravel_3.mp3",
 "pitch": 1.036,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 72.97,
+"t": 53.33,
 "name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 0.991,
+"file": "step_gravel_4.mp3",
+"pitch": 1.028,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 73.23,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 0.998,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 73.5,
+"t": 53.6,
 "name": "step_gravel",
 "file": "step_gravel_2.mp3",
-"pitch": 1.023,
+"pitch": 1.007,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 73.73,
+"t": 53.87,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 1.031,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 54.13,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 1.014,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 54.27,
 "name": "unfinished_free",
 "file": "",
 "pitch": 1.0,
@@ -3608,31 +2472,735 @@
 "who": "he: he pulls his hand free (no sound yet)"
 },
 {
-"t": 73.77,
+"t": 54.4,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 1.04,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 54.67,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 0.96,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 54.93,
 "name": "step_gravel",
 "file": "step_gravel_4.mp3",
+"pitch": 1.03,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 55.2,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 0.986,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 55.23,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 0.972,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 55.23,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 1.035,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 55.37,
+"name": "unfinished_hand",
+"file": "slam_1.mp3",
+"pitch": 1.013,
+"db": -10.0,
+"who": "he: the straight hand goes in"
+},
+{
+"t": 55.57,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 0.994,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 55.9,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 1.014,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 56.07,
+"name": "unfinished_hand",
+"file": "slam_1.mp3",
+"pitch": 0.97,
+"db": -10.0,
+"who": "he: the straight hand goes in"
+},
+{
+"t": 56.2,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 0.995,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 56.47,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 1.015,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 56.7,
+"name": "unfinished_hand",
+"file": "slam_1.mp3",
+"pitch": 0.973,
+"db": -10.0,
+"who": "he: the straight hand goes in"
+},
+{
+"t": 56.7,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.03,
+"db": -9.1,
+"who": "he (swing)"
+},
+{
+"t": 56.7,
+"name": "unfinished_stuck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: it sticks (no sound yet)"
+},
+{
+"t": 56.77,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 0.991,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 57.03,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 0.994,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 57.3,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 0.993,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 57.57,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 0.973,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 57.83,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 0.976,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 57.97,
+"name": "unfinished_free",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he pulls his hand free (no sound yet)"
+},
+{
+"t": 58.1,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 1.031,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 58.37,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 1.036,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 58.63,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 0.962,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 58.9,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 1.015,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 59.0,
+"name": "dodge",
+"file": "dodge_2.mp3",
+"pitch": 1.033,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 59.0,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 1.017,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 59.13,
+"name": "unfinished_hand",
+"file": "slam_2.mp3",
+"pitch": 0.983,
+"db": -10.0,
+"who": "he: the straight hand goes in"
+},
+{
+"t": 59.33,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 0.983,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 59.6,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 1.002,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 59.83,
+"name": "unfinished_hand",
+"file": "slam_1.mp3",
+"pitch": 0.967,
+"db": -10.0,
+"who": "he: the straight hand goes in"
+},
+{
+"t": 59.9,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 0.991,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 60.17,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 0.989,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 60.43,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 0.996,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 60.47,
+"name": "unfinished_hand",
+"file": "slam_2.mp3",
+"pitch": 1.039,
+"db": -10.0,
+"who": "he: the straight hand goes in"
+},
+{
+"t": 60.47,
+"name": "hurt",
+"file": "hurt_2.mp3",
+"pitch": 1.039,
+"db": -6.0,
+"who": "he (hurt)"
+},
+{
+"t": 60.47,
+"name": "unfinished_stuck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: it sticks (no sound yet)"
+},
+{
+"t": 60.77,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 0.986,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 61.03,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 1.014,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 61.3,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 0.971,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 61.57,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 0.969,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 61.77,
+"name": "unfinished_free",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he pulls his hand free (no sound yet)"
+},
+{
+"t": 61.83,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 0.969,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 62.1,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 1.0,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 62.37,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 0.995,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 62.63,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 1.0,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 62.73,
+"name": "dodge",
+"file": "dodge_2.mp3",
+"pitch": 1.031,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 62.73,
+"name": "lunge",
+"file": "lunge_1.mp3",
+"pitch": 0.988,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 62.87,
+"name": "unfinished_hand",
+"file": "slam_1.mp3",
+"pitch": 1.025,
+"db": -10.0,
+"who": "he: the straight hand goes in"
+},
+{
+"t": 63.07,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 0.964,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 63.33,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 0.991,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 63.57,
+"name": "unfinished_hand",
+"file": "slam_2.mp3",
+"pitch": 0.984,
+"db": -10.0,
+"who": "he: the straight hand goes in"
+},
+{
+"t": 63.57,
+"name": "hurt",
+"file": "hurt_1.mp3",
+"pitch": 1.015,
+"db": -6.0,
+"who": "he (hurt)"
+},
+{
+"t": 63.63,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 1.034,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 63.9,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 1.003,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 64.17,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 1.0,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 64.2,
+"name": "unfinished_hand",
+"file": "slam_1.mp3",
+"pitch": 0.969,
+"db": -10.0,
+"who": "he: the straight hand goes in"
+},
+{
+"t": 64.2,
+"name": "hurt",
+"file": "hurt_1.mp3",
+"pitch": 0.993,
+"db": -6.0,
+"who": "he (hurt)"
+},
+{
+"t": 64.2,
+"name": "unfinished_stuck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: it sticks (no sound yet)"
+},
+{
+"t": 64.5,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 1.026,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 64.77,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 1.037,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 65.03,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 0.971,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 65.3,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 1.037,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 65.5,
+"name": "unfinished_free",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he pulls his hand free (no sound yet)"
+},
+{
+"t": 65.57,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 1.0,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 65.83,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 0.996,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 66.03,
+"name": "unfinished_step",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: his step (no sound yet)"
+},
+{
+"t": 66.1,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 0.979,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 66.37,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 1.019,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 66.53,
+"name": "dodge",
+"file": "dodge_2.mp3",
+"pitch": 1.025,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 66.53,
+"name": "lunge",
+"file": "lunge_1.mp3",
+"pitch": 1.011,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 66.67,
+"name": "unfinished_hand",
+"file": "slam_1.mp3",
+"pitch": 1.0,
+"db": -10.0,
+"who": "he: the straight hand goes in"
+},
+{
+"t": 66.87,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 0.966,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 67.07,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
 "pitch": 1.033,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 74.03,
+"t": 67.33,
 "name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 1.023,
+"file": "step_gravel_4.mp3",
+"pitch": 0.989,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 74.3,
+"t": 67.37,
+"name": "unfinished_hand",
+"file": "slam_1.mp3",
+"pitch": 0.963,
+"db": -10.0,
+"who": "he: the straight hand goes in"
+},
+{
+"t": 67.37,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.036,
+"db": -9.1,
+"who": "he (swing)"
+},
+{
+"t": 67.63,
 "name": "step_gravel",
 "file": "step_gravel_1.mp3",
-"pitch": 0.961,
+"pitch": 1.024,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 74.33,
+"t": 67.9,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 0.963,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 68.0,
+"name": "unfinished_hand",
+"file": "slam_1.mp3",
+"pitch": 0.982,
+"db": -10.0,
+"who": "he: the straight hand goes in"
+},
+{
+"t": 68.0,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.027,
+"db": -9.1,
+"who": "he (swing)"
+},
+{
+"t": 68.0,
+"name": "unfinished_stuck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: it sticks (no sound yet)"
+},
+{
+"t": 68.13,
+"name": "unfinished_rock_breaks",
+"file": "slam_2.mp3",
+"pitch": 0.989,
+"db": -14.0,
+"who": "he: a rock breaks"
+},
+{
+"t": 68.2,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 1.002,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 68.47,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 0.973,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 68.73,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 1.006,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 69.0,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 0.983,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 69.27,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 0.967,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 69.27,
+"name": "unfinished_free",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he pulls his hand free (no sound yet)"
+},
+{
+"t": 69.53,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 0.967,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 69.8,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 0.964,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 69.83,
 "name": "unfinished_0_2",
 "file": "unfinished_0_2.ogg",
 "pitch": 1.0,
@@ -3640,71 +3208,135 @@
 "who": "he (unfinished_0_2)"
 },
 {
-"t": 74.57,
-"name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 1.001,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 74.7,
+"t": 70.2,
 "name": "unfinished_dig",
-"file": "slam_1.mp3",
-"pitch": 0.984,
+"file": "slam_2.mp3",
+"pitch": 1.005,
 "db": -12.0,
 "who": "he: his fingers go under the paving"
 },
 {
-"t": 74.9,
-"name": "unfinished_rip",
-"file": "slam_1.mp3",
-"pitch": 1.003,
-"db": -10.0,
-"who": "he: the block torn out"
-},
-{
-"t": 75.07,
+"t": 70.27,
 "name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.998,
+"file": "swing_2.mp3",
+"pitch": 0.975,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 75.33,
+"t": 70.4,
+"name": "unfinished_rip",
+"file": "slam_2.mp3",
+"pitch": 0.997,
+"db": -10.0,
+"who": "he: the block torn out"
+},
+{
+"t": 70.57,
 "name": "step_gravel",
-"file": "step_gravel_1.mp3",
-"pitch": 0.961,
+"file": "step_gravel_4.mp3",
+"pitch": 1.008,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 75.8,
-"name": "unfinished_throw",
+"t": 71.07,
+"name": "swing",
 "file": "swing_1.mp3",
-"pitch": 1.015,
+"pitch": 1.034,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 71.07,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.963,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 71.07,
+"name": "unfinished_struck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he is struck: stone rings (no sound yet)"
+},
+{
+"t": 71.33,
+"name": "unfinished_throw",
+"file": "swing_2.mp3",
+"pitch": 1.038,
 "db": -3.0,
 "who": "he: the block thrown"
 },
 {
-"t": 75.87,
+"t": 71.4,
+"name": "step_gravel",
+"file": "step_gravel_3.mp3",
+"pitch": 1.013,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 71.5,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 0.993,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 71.5,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 0.965,
+"db": -6.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 71.77,
+"name": "unfinished_block",
+"file": "slam_2.mp3",
+"pitch": 1.039,
+"db": -4.0,
+"who": "he: the block comes down"
+},
+{
+"t": 71.83,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.968,
+"db": -4.0,
+"who": "the hero, his blows and what they do"
+},
+{
+"t": 71.83,
+"name": "unfinished_struck",
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: he is struck: stone rings (no sound yet)"
+},
+{
+"t": 72.2,
 "name": "swing",
-"file": "swing_1.mp3",
+"file": "swing_2.mp3",
 "pitch": 0.967,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 75.87,
+"t": 72.2,
 "name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.988,
+"file": "hit_1.mp3",
+"pitch": 1.008,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 75.87,
+"t": 72.2,
 "name": "unfinished_struck",
 "file": "",
 "pitch": 1.0,
@@ -3712,119 +3344,71 @@
 "who": "he: he is struck: stone rings (no sound yet)"
 },
 {
-"t": 76.03,
-"name": "dodge",
-"file": "dodge_1.mp3",
-"pitch": 1.003,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 76.03,
-"name": "lunge",
-"file": "lunge_1.mp3",
-"pitch": 1.004,
-"db": -6.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 76.1,
-"name": "unfinished_rock_breaks",
-"file": "slam_2.mp3",
-"pitch": 1.012,
-"db": -14.0,
-"who": "he: a rock breaks"
-},
-{
-"t": 76.3,
-"name": "unfinished_block",
-"file": "slam_1.mp3",
-"pitch": 1.024,
-"db": -4.0,
-"who": "he: the block comes down"
-},
-{
-"t": 76.37,
-"name": "crit",
-"file": "crit_1.mp3",
-"pitch": 0.992,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 76.37,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 1.022,
-"db": -4.0,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 76.37,
-"name": "unfinished_struck",
-"file": "",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he: he is struck: stone rings (no sound yet)"
-},
-{
-"t": 76.5,
+"t": 72.63,
 "name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"pitch": 1.021,
+"file": "step_gravel_2.mp3",
+"pitch": 0.981,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 76.87,
+"t": 72.8,
+"name": "unfinished_hand",
+"file": "slam_1.mp3",
+"pitch": 1.02,
+"db": -10.0,
+"who": "he: the straight hand goes in"
+},
+{
+"t": 73.13,
 "name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.993,
+"file": "swing_2.mp3",
+"pitch": 0.997,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 76.87,
+"t": 73.13,
 "name": "unfinished_end",
-"file": "unfinished_death_2.mp3",
-"pitch": 0.991,
+"file": "unfinished_death_1.mp3",
+"pitch": 0.993,
 "db": -2.0,
 "who": "he: his end: the last blow"
 },
 {
-"t": 76.87,
-"name": "rare",
-"file": "rare_1.mp3",
-"pitch": 1.016,
-"db": -0.9,
-"who": "the hero, his blows and what they do"
-},
-{
-"t": 76.87,
+"t": 73.13,
 "name": "hit",
 "file": "hit_2.mp3",
-"pitch": 0.974,
+"pitch": 0.968,
 "db": -4.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 77.43,
+"t": 73.53,
 "name": "pickup",
-"file": "pickup_1.mp3",
-"pitch": 1.01,
+"file": "pickup_2.mp3",
+"pitch": 1.011,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 77.47,
+"t": 73.67,
+"name": "unfinished_rock_breaks",
+"file": "slam_2.mp3",
+"pitch": 1.04,
+"db": -14.0,
+"who": "he: a rock breaks"
+},
+{
+"t": 73.73,
 "name": "gold",
 "file": "gold_1.mp3",
-"pitch": 1.014,
+"pitch": 1.003,
 "db": -6.0,
 "who": "the hero, his blows and what they do"
 },
 {
-"t": 77.8,
+"t": 74.07,
 "name": "unfinished_turns",
 "file": "",
 "pitch": 1.0,
@@ -3832,47 +3416,71 @@
 "who": "he: his end: he turns away (no sound yet)"
 },
 {
-"t": 78.0,
+"t": 74.27,
 "name": "unfinished_rock_breaks",
-"file": "slam_1.mp3",
-"pitch": 1.018,
+"file": "slam_2.mp3",
+"pitch": 1.02,
 "db": -14.0,
 "who": "he: a rock breaks"
 },
 {
-"t": 78.37,
+"t": 74.27,
 "name": "unfinished_rock_breaks",
-"file": "slam_1.mp3",
-"pitch": 0.966,
-"db": -14.0,
-"who": "he: a rock breaks"
+"file": "",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he: a rock breaks (its stand-in was not heard)"
 },
 {
-"t": 78.5,
+"t": 74.77,
 "name": "step_gravel",
-"file": "step_gravel_4.mp3",
-"pitch": 0.963,
+"file": "step_gravel_3.mp3",
+"pitch": 0.985,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 78.77,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"pitch": 1.031,
-"db": -9.5,
-"who": "the hero's steps"
-},
-{
-"t": 79.03,
+"t": 75.03,
 "name": "step_gravel",
 "file": "step_gravel_1.mp3",
-"pitch": 0.998,
+"pitch": 1.008,
 "db": -9.5,
 "who": "the hero's steps"
 },
 {
-"t": 79.87,
+"t": 75.3,
+"name": "step_gravel",
+"file": "step_gravel_4.mp3",
+"pitch": 1.021,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 75.57,
+"name": "step_gravel",
+"file": "step_gravel_1.mp3",
+"pitch": 0.986,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 75.83,
+"name": "step_gravel",
+"file": "step_gravel_2.mp3",
+"pitch": 1.025,
+"db": -9.5,
+"who": "the hero's steps"
+},
+{
+"t": 75.97,
+"name": "amb_f6",
+"file": "amb_f6_1.mp3",
+"pitch": 0.972,
+"db": 0.0,
+"who": "the place"
+},
+{
+"t": 79.6,
 "name": "unfinished_goes",
 "file": "",
 "pitch": 1.0,
@@ -3880,19 +3488,11 @@
 "who": "he: his end: he stands in his hole (no sound yet)"
 },
 {
-"t": 82.27,
+"t": 82.0,
 "name": "unfinished_eyes_out",
 "file": "",
 "pitch": 1.0,
 "db": 0.0,
 "who": "he: his end: his eyes go out (no sound yet)"
-},
-{
-"t": 83.7,
-"name": "amb_f6",
-"file": "amb_f6_2.mp3",
-"pitch": 1.001,
-"db": 0.0,
-"who": "the place"
 }
 ]
