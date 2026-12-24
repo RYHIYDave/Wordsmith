@@ -645,3 +645,7 @@ high-pass; brought to about the other families' mean loudness (-17 dB the big im
   of the first burn); `talent_take` (inventory.gd, for `equip`); the Cantor's choir (boss_shapes.gd) `choir_rise` (for `boss_roar`
   + `echo`), `choir_copy` and `choir_silent` (for `echo`); the Quarry Golem's `golem_hammer` (for `slam`) and `golem_boulder`
   (act1/qgolem.gd); `chain_snap` (chained.gd); the patients' `patient_rise` and `patient_scream` (act2/patient.gd).
+- THE HOLLOW STAG DRAWN ANEW, his own (stag_anew.gd piece; heard only with his switch on; how they are laid: docs/audit/2026-12-23/stag-sounds/HOW.md of the
+  sound track he has the owner's yes with): `stag_breath`, `stag_crash`, `stag_creak_a`, `stag_creak_b`, `stag_down`, `stag_fall`, `stag_gallop`, `stag_gore`, `stag_ring`,
+  `stag_roots`, `stag_scrape`, `stag_snort`, `stag_sweep`, `stag_tear`, `stag_thud`, one take each, each at its own level (0 dB); `stag_bite`, two takes: `atkBite` with
+  what lies above 2,600 Hz taken down, for the wolves he calls.

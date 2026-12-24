@@ -839,7 +839,12 @@ func wake(m: Monster) -> void:
 	var voice: String = Monster.VOICE.get(m.kind, "")
 	if m.boss and Monster.BOSS_VOICE.has(m.kind):
 		# (a boss who roars: his own roar as the fight begins: game.ts wakeUp)
-		sfx.play(str(Monster.BOSS_VOICE[m.kind]) + "_roar")
+		if m.kind == "stag" and Monster.Stags.STAG_ANEW:
+			# (THE HOLLOW STAG DRAWN ANEW bellows once as he comes: in his entrance, waiting in his tree for it; without one, here)
+			if not m.has_meta("came") and not m.has_meta("branches"):
+				Monster.Stags.bellow(self)
+		else:
+			sfx.play(str(Monster.BOSS_VOICE[m.kind]) + "_roar")
 	elif m.kind == "stoker" and m.has_meta("roars_in_scene"):
 		# (painted anew: he roars in his arrival, once: boss_cines/stoker.gd)
 		pass
