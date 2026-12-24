@@ -1,11 +1,46 @@
 """THE UNFINISHED'S PAGES (docs/audit/2026-12-24/unfinished): the hall's plates and the hero's pictures as plain dots, then the pages.
   godot ... --only=places --floor=6 --placesanew=6 --part=plates --shots=<plates>   the hall with nobody in it
+  python3 tools/unfinished_drawn.py mosaic <plates>
   python3 tools/unfinished_drawn.py prep <dir> <plates> <the new Warrior's sheets>
   node --import tsx tools/unfinished_drawn.ts <dir> [--shapes]
   python3 tools/unfinished_drawn.py pages <dir> <out>"""
 import json, os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+
+def mosaic(PL):
+    """The hall's plates laid together where they are the same (mos_out.png): each a dot to a dot, the camera a little further on."""
+    D = PL + '/'
+    Q=['0_0','0_8','8_4','-8_4','0_14','-8_12']
+    im={(a,q):np.array(Image.open(D+f'plate_{a}_{q}.png').convert('RGB')).astype(np.int16) for a in('in','out') for q in Q}
+    def off(A,B):
+        a=A.mean(2)-A.mean();b=B.mean(2)-B.mean()
+        H,W=a.shape;F=np.fft.rfft2(a,(2*H,2*W));G=np.fft.rfft2(b,(2*H,2*W));R=F*np.conj(G);R/=abs(R)+1e-6
+        c=np.fft.irfft2(R);best=[]
+        for i in np.argsort(c.ravel())[-6:][::-1]:
+            y,x=divmod(int(i),2*W); y=y-2*H if y>H else y; x=x-2*W if x>W else x
+            ya,yb=max(0,y),min(H,H+y);xa,xb=max(0,x),min(W,W+x)
+            if yb-ya<80 or xb-xa<200: continue
+            d=(abs(A[ya:yb,xa:xb]-B[ya-y:yb-y,xa-x:xb-x]).max(2)<8).mean(); best.append((d,y,x))
+        return max(best) if best else (0,0,0)
+    O={}
+    for a in('in','out'):
+        done={'0_0'}; O[a,'0_0']=(0,0)
+        todo=[q for q in Q if q!='0_0']
+        while todo:
+            c=max((off(im[a,p],im[a,q])+(p,q) for p in done for q in todo),key=lambda t:t[0])
+            d,y,x,p,q=c; O[a,q]=(O[a,p][0]+y,O[a,p][1]+x); print(a,p,q,round(d,2),O[a,q]); done.add(q); todo.remove(q)
+    d,y,x=off(im['in','0_0'],im['out','0_0']); print('in-out',d,y,x)
+    for a in('in','out'):
+        s=(0,0) if a=='in' else (y,x)
+        for q in Q: O[a,q]=(O[a,q][0]+s[0],O[a,q][1]+s[1])
+    y0=min(v[0] for v in O.values());x0=min(v[1] for v in O.values());y1=max(v[0] for v in O.values())+584;x1=max(v[1] for v in O.values())+1266
+    for a in('in','out'):
+        M=np.zeros((y1-y0,x1-x0,3),np.int16);L=np.full(M.shape[:2],-1)
+        for q in Q:
+            oy,ox=O[a,q][0]-y0,O[a,q][1]-x0;I=im[a,q];l=I.sum(2);s=L[oy:oy+584,ox:ox+1266];m=l>s
+            s[m]=l[m];M[oy:oy+584,ox:ox+1266][m]=I[m]
+        Image.fromarray(M.astype(np.uint8)).save(D+f'mos_{a}.png');print(a,M.shape,'origin plate in 0_0 at',-x0,-y0)
 
 def prep(D, PL, HR):
     os.makedirs(f'{D}/prep', exist_ok=True)
@@ -27,6 +62,9 @@ def prep(D, PL, HR):
     # (the far wall, seen through the gap, from one plate: it moves with the camera)
     q = np.array(Image.open(f'{PL}/plate_in_0_0.png').convert('RGB'))
     for A in (M, dark): A[91:91 + 584, 1376:640 + 1266] = q[:, 1376 - 640:]
+    # (over the plates' upper edge: what is just under it goes on)
+    for A in (M, dark):
+        for y in range(H - 2, -1, -1): e = (A[y].sum(1) == 0) & (y < 200); A[y][e] = A[y + 1][e]
     M.astype(np.uint8).tofile(f'{D}/prep/sun.rgb'); dark.astype(np.uint8).tofile(f'{D}/prep/dark.rgb'); F.tofile(f'{D}/prep/floor.a')
     shut = M.copy(); q = np.array(Image.open(f'{PL}/plate_in_0_0.png').convert('RGB')); shut[91:91 + 584, 640:640 + 1266] = q
     shut.astype(np.uint8).tofile(f'{D}/prep/shut.rgb')
@@ -84,13 +122,17 @@ def look(D, out, P):
     im = Image.new('RGB', (PW, 3000), BG); d = ImageDraw.Draw(im); d.text((10, 8), 'THE UNFINISHED: HIS LOOK', INK, FN(34)); d.text((640, 19), 'One king and one stone, from the wall to the statue. Nothing of this is built.', GREY, FN(22, False)); y = 60
     def big(n, x, y, w, h, box, z):
         q = (n if isinstance(n, Image.Image) else P(n)).crop(box); q = q.resize((q.width * z, q.height * z), 0).crop((0, 0, w, h)); im.paste(q, (x, y))
-    # today, on the same floor
-    e = P('empty'); t = today(D); e2 = e.copy(); e2.paste(t, (296 - t.width // 2 + 4, 342 - t.height + 6), t); hs = P('look_raw').crop((60, 250, 190, 420))
-    big(e2, 0, y, 1194, 840, (0, 0, 597, 420), 2); big('look_raw', 1206, y, 1194, 840, (0, 0, 597, 420), 2); y += 844
-    d.text((5, y), 'Today.', INK, FN(20)); d.text((1211, y), 'New, as he comes out of the wall. The same height.', INK, FN(20)); y += 42
-    for i, (n, c) in enumerate([('look_raw', 'Raw. The straight glowing lines are the cuts still to be made.'), ('look_half', 'Half done. He has broken along those lines.'), ('look_done', 'Finished. The same stone, polished.')]): im.paste(P(n), (i * 804 + 100, y)); d.text((i * 804 + 105, y + 424), c, INK, FN(19, False))
-    d.rectangle([0, 0, 0, 0]); y += 462
-    from_box = {'raw': 0, 'half': 0, 'done': 0}
+    # today, on the same floor, his shade laid as the sun lays the new one's
+    e = np.asarray(P('empty')).copy(); t = today(D); X, Y = 300 - t.width // 2, 348 - t.height; al = np.asarray(t)[..., 3] > 128
+    for q in range(0, t.height):
+        for x in np.nonzero(al[t.height - 1 - q])[0]:
+            a, b = int(X + x + q * 1.5), int(342 - q * 0.17)
+            if 0 <= a < e.shape[1] and e[b, a].astype(int).sum() > 420: e[b, a] = (58, 74, 108)
+    e2 = Image.fromarray(e); e2.paste(t, (X, Y), t)
+    big(e2, 0, y, 1184, 840, (0, 0, 592, 420), 2); big('look_raw', 1216, y, 1184, 840, (0, 0, 592, 420), 2); y += 844
+    d.text((5, y), 'Today.', INK, FN(20)); d.text((1221, y), 'New, as he comes out of the wall. The same height.', INK, FN(20)); y += 42
+    for i, (n, c) in enumerate([('look_raw', 'Raw. The straight glowing lines are the cuts still to be made.'), ('look_half', 'Half done. He has broken along those lines.'), ('look_done', 'Finished. The same stone, polished.')]): big(n, i * 804, y, 792, 800, (100, 10, 496, 410), 2); d.text((i * 804 + 5, y + 804), c, INK, FN(20))
+    y += 842
     for i, n in enumerate(['raw', 'half', 'done']):
         c = Image.open(f'{D}/pan/cut_{n}.png').convert('RGBA'); g = Image.new('RGBA', c.size, (58, 76, 109, 255)); g.alpha_composite(c); x0, y0 = {'raw': (88, 62), 'half': (108, 38), 'done': (112, 18)}[n]
         q = g.crop((x0, y0, x0 + 132, y0 + 126)).resize((792, 756), 0).convert('RGB'); im.paste(q, (i * 804, y))
@@ -129,5 +171,6 @@ def shapes(D, out, P):
     y += 6 * 268; im.crop((0, 0, PW, y)).save(f'{out}/shapes.png', optimize=True); print('shapes', y)
 
 if __name__ == '__main__':
-    if sys.argv[1] == 'prep': prep(*sys.argv[2:5])
+    if sys.argv[1] == 'mosaic': mosaic(sys.argv[2])
+    elif sys.argv[1] == 'prep': prep(*sys.argv[2:5])
     else: pages(*sys.argv[2:4])

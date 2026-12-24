@@ -38,8 +38,8 @@ export function noise(x: number, y: number, s: number): number {
 export const fbm = (x: number, y: number, s: number): number => noise(x, y, s) * 0.55 + noise(x * 2.1, y * 2.1, s + 3) * 0.3 + noise(x * 4.3, y * 4.3, s + 7) * 0.15;
 
 export const enum Mat { Raw, Hewn, Polish, Floor, Break, Eye, Dark, Wood, Iron }
-/** How much bigger he stands than his numbers here: raw, as tall as today's boss to a dot (260). */
-export const TALL = 1.2;
+/** How much bigger he stands than his numbers here: raw, as tall as today's boss to a dot (266). */
+export const TALL = 1.247;
 const HARD: RGB[] = [[20, 20, 44], [32, 33, 62], [48, 51, 84], [66, 69, 104], [96, 92, 124], [128, 120, 140], [160, 150, 160], [196, 186, 184], [236, 226, 212]];
 /** The same stone polished: darker in its dark, white where it is struck. */
 const POL: RGB[] = [[14, 14, 36], [24, 25, 54], [40, 42, 78], [62, 65, 104], [98, 95, 130], [136, 129, 150], [176, 167, 174], [220, 212, 206], [255, 251, 240]];
@@ -358,8 +358,8 @@ export function him(s: Solid, P: Pose): Bones {
   }
   // (the mouth's dark, the lip, the beard in five cut strands stepping down)
   for (let i = -2; i <= 2; i++) {
-    const x = i * 5.1, e = Math.abs(i), l = [27, 22, 15][e], zf = 17.5 - e * 2.6;
-    s.hull([[x - 2.75, 0, zf - 8], [x + 2.75, 0, zf - 8], [x - 2.75, 0, zf - 1], [x + 2.75, 0, zf - 1], [x * 0.86 - 2.6, -l * 0.5, zf + 2.6], [x * 0.86 + 2.6, -l * 0.5, zf + 2.6], [x * 0.7 - 2.4, -l, zf - 4], [x * 0.7 + 2.4, -l, zf - 4], [x * 0.7, -l - 2, zf + 1]], mat, fh, 74);
+    const x = i * 5.1, e = Math.abs(i), l = [27, 22, 15][e], zf = 17.5 - e * 1.7;
+    s.hull([[x - 3.3, 0, zf - 8], [x + 3.3, 0, zf - 8], [x - 3.3, 0, zf - 1], [x + 3.3, 0, zf - 1], [x * 0.86 - 3.2, -l * 0.5, zf + 2.6], [x * 0.86 + 3.2, -l * 0.5, zf + 2.6], [x * 0.7 - 3, -l, zf - 4], [x * 0.7 + 3, -l, zf - 4], [x * 0.7, -l - 2, zf + 1]], mat, fh, 74);
   }
   s.hull([[-9, 3.6, 13], [9, 3.6, 13], [-10, 0.2, 13], [10, 0.2, 13], [-3, 4, 17.6], [3, 4, 17.6], [-4, 1.4, 18.4], [4, 1.4, 18.4]], mat, fh, 79);
   for (const q of [-1, 1]) s.hull([[q * 14, 16, -8], [q * 16.5, 16, 4], [q * 16, -10, 4], [q * 14, -12, -8], [q * 12, 14, 6], [q * 11, -10, 7], [q * 10, 14, -12], [q * 10, -12, -12]], mat, fh, 80 + q);
@@ -442,7 +442,7 @@ export function him(s: Solid, P: Pose): Bones {
         s.block([5, 3, 0], [26.7, 22.0, 25.5], Mat.Raw, fu, 201 + sd0); s.block([3, -28, 1], [20.9, 17.4, 22.0], Mat.Raw, fu, 202 + sd0);
         s.block([2, -12, 0], [24.4, 13.9, 26.7], Mat.Raw, fa, 203 + sd0); s.block([0, -33, 1], [27.8, 13.9, 25.5], Mat.Raw, fa, 204 + sd0);
         s.block([6, -10, 14], [16.2, 10.4, 13.9], Mat.Raw, fa, 205 + sd0, { r: rotZ(0.12) });
-        cut(fu, [0.25, 1, 0.1], -10); cut(fa, [1, 0.12, 0.35], 9); cut(fa, [-0.2, 1, 0.05], -21);
+        cut(fa, [1, 0.12, 0.35], 9); cut(fa, [-0.2, 1, 0.05], -21);
       }
       if (rock('fist', 'A')) {
         s.block([0, -15, -2], [28.5, 19.8, 24.8], Mat.Raw, hf, 206 + sd0, { chip: 0.6 }); s.block([-7, -31, -4], [14.9, 8.7, 19.8], Mat.Raw, hf, 207 + sd0); s.block([13, -29, -4], [11.2, 7.4, 17.4], Mat.Raw, hf, 208 + sd0);
@@ -452,7 +452,7 @@ export function him(s: Solid, P: Pose): Bones {
         s.block([3, -16, 0], [20, 14, 21], Mat.Raw, ft, 211 + sd0); s.block([2, -40, 1], [17, 11, 18], Mat.Raw, ft, 212 + sd0);
         s.block([2, -12, 0], [19, 13, 20], Mat.Raw, fs, 213 + sd0); s.block([1, -35, 0], [21, 12, 21], Mat.Raw, fs, 214 + sd0);
         s.block([1, 9, 6], [21, 10, 27], Mat.Raw, ff, 215 + sd0, { chip: 0.5 });
-        cut(ft, [0.1, 1, 0.3], -27); cut(fs, [1, 0.18, 0.2], -5);
+        cut(fs, [1, 0.18, 0.2], -5);
       }
     } else if (rock('legR', 'B')) {
       s.block([-3, -40, 1], [15, 10, 17], Mat.Raw, ft, 221 + sd0);
@@ -463,9 +463,9 @@ export function him(s: Solid, P: Pose): Bones {
   }
   // THE CLIFF ON HIS BACK: courses stepping up over his left shoulder, a ledge of it over his head: the highest thing on him
   if (rock('hump', 'A')) {
-    s.block([27, 23, -15], [35.4, 16.5, 28.3], Mat.Raw, fc, 231 + sd0); s.block([36, 47, -20], [29.5, 14.2, 26.0], Mat.Raw, fc, 232 + sd0); s.block([0, 38, -33], [17.7, 13.0, 18.9], Mat.Raw, fc, 233 + sd0);
-    s.block([31, 69, -25], [22.4, 13.0, 21.2], Mat.Raw, fc, 234 + sd0, { r: rotY(0.12) }); s.block([55, 62, -18], [10.6, 9.4, 14.2], Mat.Raw, fc, 235 + sd0); s.block([42, 86, -27], [10.6, 8.3, 11.8], Mat.Raw, fc, 236 + sd0);
-    cut(fc, [1, 0.16, 0.05], 34, [[0, -1, 0], -14]); cut(fc, [-0.1, 1, 0.1], 36);
+    s.block([31, 22, -15], [35.4, 16.5, 28.3], Mat.Raw, fc, 231 + sd0); s.block([45, 45, -20], [29.5, 14.2, 26.0], Mat.Raw, fc, 232 + sd0); s.block([14, 34, -36], [17.7, 13.0, 18.9], Mat.Raw, fc, 233 + sd0);
+    s.block([50, 66, -24], [22.4, 13.0, 21.2], Mat.Raw, fc, 234 + sd0, { r: rotY(0.12) }); s.block([68, 57, -17], [10.6, 9.4, 14.2], Mat.Raw, fc, 235 + sd0); s.block([57, 83, -26], [10.6, 8.3, 11.8], Mat.Raw, fc, 236 + sd0);
+    cut(fc, [1, 0.3, 0.05], 62, [[0, -1, 0], -14]);
   }
   if (rock('back', 'B')) {
     s.block([-2, 14, -29], [31, 14, 14], Mat.Raw, fc, 241 + sd0); s.block([4, -12, -27], [27, 13, 13], Mat.Raw, fc, 242 + sd0);
@@ -481,7 +481,7 @@ export function him(s: Solid, P: Pose): Bones {
     cut(fp, [0.12, 1, 0.1], -6);
   }
   if (rock('face', 'A')) {
-    s.block([-12, 17, -2], [11, 13, 18.5], Mat.Raw, fh, 271 + sd0); s.block([-13, -4, 0], [9, 9, 14], Mat.Raw, fh, 272 + sd0); s.block([-11, 32, -5], [10, 7, 13], Mat.Raw, fh, 273 + sd0, { r: rotZ(0.1) });
+    s.block([-12, 17, -2], [11, 13, 18.5], Mat.Raw, fh, 271 + sd0); s.block([-13, -4, 0], [9, 9, 14], Mat.Raw, fh, 272 + sd0); s.block([-12, 28, -5], [9, 5, 12], Mat.Raw, fh, 273 + sd0, { r: rotZ(0.1) });
     cut(fh, [1, -0.12, 0], -10);
   }
   return B;
