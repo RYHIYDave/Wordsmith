@@ -26,6 +26,8 @@
 ## Its two small kinds fight by rules of their own, below: THE BONE MITES (class Mite) and THE BONE BEASTS (class Beast).
 extends RefCounted
 
+const Facings := preload("res://scripts/facings.gd")
+
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Iso := preload("res://scripts/iso.gd")
 ## BY ITS PROFILE (boss_fear.gd, "amalgam"; docs/gameplay/bosses_and_barrier.md part m): each move's `rate` (its clock and its
@@ -258,7 +260,7 @@ func _start(m, i: int, hero) -> void:
 	if to.length() > 0.01:
 		m.face = to.normalized()
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": Kit.hand_of(m.face), "rate": float(Fear.move("amalgam", str(a["id"]), "rate", 1.0)) if Fear.has("amalgam") else 1.0}
+	act = {"i": i, "t": 0.0, "hand": Kit.hand_of(m.face, m.art), "rate": float(Fear.move("amalgam", str(a["id"]), "rate", 1.0)) if Fear.has("amalgam") else 1.0}
 	m._set_list(a["clip"], true)
 	m.mgr.used[a["id"]] = m.mgr.used.get(a["id"], 0) + 1
 	if a["id"] == "devour":
@@ -632,8 +634,9 @@ static func put(mgr, o) -> void:
 class Kit:
 	## game/facing.ts handOf, for pictures from behind that are painted turned over (the amalgamation and its beast): 1 if its left in
 	## its picture is the world's left of the way it faces, -1 if its right is.
-	static func hand_of(f: Vector2) -> int:
-		return -1 if (f.x - f.y < 0.0) != (f.x + f.y < -0.2) else 1
+	## (LEFT AND RIGHT: which hand figure `art` is drawn with, facings.gd `hand`)
+	static func hand_of(f: Vector2, art = null) -> int:
+		return Facings.hand(art, f, false)
 
 	## A point `fwd` tiles before it and `left` tiles to the left it is drawn with (beside).
 	static func beside(at: Vector2, f: Vector2, hand: int, fwd: float, left: float) -> Vector2:
@@ -768,7 +771,7 @@ class Beast extends RefCounted:
 		m.state = "act"
 		act = id
 		t = 0.0
-		hand = Kit.hand_of(m.face)
+		hand = Kit.hand_of(m.face, m.art)
 		m._set_list(CLIP[id], true)
 		Kit.family_sound(m.mgr, "atkBones", 0.25, -4.0)
 		if id == "bite":

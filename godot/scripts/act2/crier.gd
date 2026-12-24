@@ -228,7 +228,7 @@ func start(m, a: Dictionary, hero) -> void:
 	if a["id"] == "crier:shout":
 		# (down his square along the floor's way nearest the hero; its walls from here)
 		m.face = axis(hero.world - m.world)
-		act["hand"] = hand_of(true, m.face)
+		act["hand"] = hand_of(true, m.face, m.art)
 		var w := walls_here(m, m.world, m.face, act["hand"])
 		var T := echo_times(w)
 		_rated(peril(m, "crier:shout9", m.world, {"hit": SHOUT_HIT, "dur": SHOUT_HIT + maxf(float(T["far"][1]), maxf(float(T["left"][1]), float(T["right"][1]))) + float(WALLS["dark"]),

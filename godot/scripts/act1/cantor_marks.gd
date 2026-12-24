@@ -80,7 +80,7 @@ static func _copy_step(P, p: Dictionary, dt: float) -> void:
 		if to.length() > 0.01:
 			p["fx"] = to.normalized().x
 			p["fy"] = to.normalized().y
-		p["hand"] = CN.hand_of(true, Vector2(p["fx"], p["fy"]))
+		p["hand"] = CN.hand_of(true, Vector2(p["fx"], p["fy"]), p.get("fig"))
 		P.sfx.play("echo", linear_to_db(0.4))
 	var T0 := maxf(0.0, T1 - dt * float(p.get("cr", 1.0)))
 	if T0 >= float(move["long"]):
