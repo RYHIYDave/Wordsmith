@@ -1,8 +1,9 @@
 # The baked Gladiator read back as the game reads him (json, sheets, places, inks): every picture there, in its bounds; and a sheet to look at.
-#   python3 tools/heroes6_gladiator_baked.py <out.png>
+#   python3 tools/heroes6_gladiator_baked.py <out.png> [gladiator_two_anew]
 import json, sys
+N = sys.argv[2] if len(sys.argv) > 2 else 'gladiator_anew'  # (gladiator_two_anew: with two swords)
 from PIL import Image
-D='godot/assets/heroes/'; J=json.load(open(D+'gladiator_anew.json')); INK=list(Image.open(D+'gladiator_anew-inks.png').convert('RGBA').get_flattened_data() if hasattr(Image.Image,'get_flattened_data') else Image.open(D+'gladiator_anew-inks.png').convert('RGBA').getdata())
+D='godot/assets/heroes/'; J=json.load(open(D+N+'.json')); INK=list(Image.open(D+N+'-inks.png').convert('RGBA').get_flattened_data() if hasattr(Image.Image,'get_flattened_data') else Image.open(D+N+'-inks.png').convert('RGBA').getdata())
 SH={}
 def sheet(n):
     if n not in SH: SH[n]=Image.open(D+n); assert SH[n].mode=='L',n
@@ -30,7 +31,7 @@ def inks(worn=0,look='plain'):
         for k,h in ch.items(): k=int(k); c[k]=tuple(int(h[i:i+2],16) for i in (1,3,5))+(c[k][3],)
     return c
 def pic(name,v,f,ink):
-    s,(x,y,w,h,p)=at[v,J['lists'][name]['at'],f]; q=sheet(s).crop((x,y,x+w,y+h)); o=Image.new('RGBA',(w,h)); o.putdata([ink[i] for i in q.tobytes()]); return o,J['parts'][p]
+    s,(x,y,w,h,p)=at[v,J['lists'][name]['at'],min(f,J['lists'][name]['n']-1)]; q=sheet(s).crop((x,y,x+w,y+h)); o=Image.new('RGBA',(w,h)); o.putdata([ink[i] for i in q.tobytes()]); return o,J['parts'][p]
 W=2400; R=Image.new('RGBA',(W,1500),(60,56,84,255)); K=3
 def row(y,items):
     x=10
@@ -45,5 +46,5 @@ row(270,[('stand',0,0,inks(w)) for w in range(9)])
 row(560,[('stand',v,0,inks(0,l)) for l in J['looks'] for v in (0,2)])
 row(860,[('tap1',7,5,inks()),('tap2',7,5,inks()),('tap3',7,8,inks()),('hold',0,17,inks(8)),('roll',7,5,inks()),('big_3',0,2,inks(8)),('big_3',3,2,inks(8)),('big_go',7,7,inks(8))])
 row(1150,[('big_go',7,8,inks()),('big_end',0,6,inks()),('struck_f',0,2,inks()),('fall',0,18,inks()),('fall',0,36,inks()),('town_stand',0,0,inks()),('town_walk',0,4,inks()),('run_bare',0,3,inks())])
-t=Image.open(D+'gladiator_anew-things.png').convert('RGBA'); t=t.resize((t.width*3,t.height*3),0); R.alpha_composite(t.crop((0,0,min(W,t.width),320)),(10,1190))
+t=Image.open(D+N+'-things.png').convert('RGBA'); t=t.resize((t.width*3,t.height*3),0); R.alpha_composite(t.crop((0,0,min(W,t.width),320)),(10,1190))
 R.convert('RGB').save(sys.argv[1]); print(f'GLADIATOR BAKED: {n} places, {len(J["lists"])} lists, {bad} wrong')
