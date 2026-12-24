@@ -1850,9 +1850,9 @@ func _ready() -> void:
 		if not PrisonWhole.Places.ON.has(10):
 			PrisonWhole.Places.ON = PrisonWhole.Places.ON + [10]
 	# (their life by which hero comes: `--whocomes=0` without: who_comes.gd)
-	# (and how long they last: about a minute, the four big ones up to two, his word of 24 Dec 2026: with the new fights on, `--bosslife=0` without: who_comes.gd
-	# LIFE_FOR_LENGTH, which only the new fights read)
-	preload("res://scripts/who_comes.gd").LIFE_FOR_LENGTH = _arg("bosslife") == "1" or (_arg("bosslife") == "" and not _arg("newfights") in ["", "0"])
+	# (and how long they last: `--bosslife=0`, for measuring, the life their makers gave them: who_comes.gd LIFE_FOR_LENGTH)
+	if _arg("bosslife") != "":
+		preload("res://scripts/who_comes.gd").LIFE_FOR_LENGTH = _arg("bosslife") == "1"
 	if _arg("whocomes") != "":
 		preload("res://scripts/who_comes.gd").ON = _arg("whocomes") == "1"
 	# (THE PRISON TOWN PAINTED ANEW, off till his yes: town_anew.gd, `--townanew=1` for a run)
