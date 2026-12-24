@@ -374,16 +374,16 @@ func step(m, dt: float, hero) -> void:
 ## THE PICTURE OF HIS FIGHT is held between the hero and the middle of the yard, a quarter closer, and high enough that the yard fills it and not the outside
 ## of its walls; the hero never nearer its lower edge than LOW dots (his buttons lie there).
 const NEARER := 1.25
-const LOW := 118.0
+const LOW := 86.0
 func _look_on(m, hero, dt: float) -> void:
 	if hero.scene_on or not hero.alive or m.dead or not room.grow(0.6).has_point(hero.world) or not hero.is_inside_tree():
 		return
 	var mid := Iso.to_screen(room.get_center().x, room.get_center().y)
 	var see: Vector2 = hero.get_viewport_rect().size / NEARER
 	var at: Vector2 = hero.position
-	var c := Vector2(lerpf(at.x, mid.x, 0.6), lerpf(at.y, mid.y, 0.6) - 96.0)
+	var c := Vector2(lerpf(at.x, mid.x, 0.6), lerpf(at.y, mid.y, 0.75) - 150.0)
 	c.x = clampf(c.x, at.x - see.x * 0.5 + 130.0, at.x + see.x * 0.5 - 130.0)
-	c.y = clampf(c.y, at.y - see.y * 0.5 + LOW / NEARER, at.y + see.y * 0.5 - 90.0)
+	c.y = clampf(c.y, at.y - see.y * 0.5 + LOW / NEARER, at.y + see.y * 0.5 - 70.0)
 	hero.look_want = c - at + Vector2(0, 24)
 	hero.look_zoom_want = NEARER
 

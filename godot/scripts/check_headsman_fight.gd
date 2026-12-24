@@ -42,6 +42,8 @@ func run(main, hero, d: String) -> void:
 			await _speed()
 		"entrance":
 			await _entrance()
+		"sounds":
+			await _own_sounds()
 		_:
 			await _shots()
 	if RenderingServer.frame_post_draw.is_connected(_keep):
@@ -589,3 +591,29 @@ func _outside() -> float:
 		for i in p.size():
 			sum += p[i].cross(p[(i + 1) % p.size()]) * 0.5
 	return absf(sum) / (V.x * V.y)
+
+
+## His ten own sounds: with a file under each name (one borrowed in its place here, if none lies there yet) each is played, and not today's.
+func _own_sounds() -> void:
+	await _wake_him()
+	_calm()
+	var S = M._monsters.sfx
+	var bad := 0
+	for k in HF.OWN:
+		var own: String = HF.OWN[k]
+		var there: bool = not S._takes_of(own).is_empty()
+		var was: int = S.played.get(HF.SOUNDS[k][0], 0)
+		if there:
+			was = S.played.get(own, 0)
+		boss.h2.snd(boss, k)
+		var today: bool = int(S.played.get(HF.SOUNDS[k][0], 0)) > was if not there else false
+		if not there:
+			S._takes[own] = S._takes_of(HF.SOUNDS[k][0])
+		var n: int = S.played.get(own, 0)
+		await M._wait(0.2)
+		boss.h2.snd(boss, k)
+		var mine: bool = int(S.played.get(own, 0)) > n
+		bad += 0 if mine and (there or today) else 1
+		print("HFIGHT SOUND %s: %s_1.mp3 %s; %s" % [k, own, "lies there" if there else "not there yet, today's %s played: %s" % [HF.SOUNDS[k][0], today], "with a file, its own is played" if mine else "ITS OWN IS NOT PLAYED"])
+		await M._wait(0.2)
+	print("HFIGHT SOUNDS %d names, %d wrong" % [HF.OWN.size(), bad])
