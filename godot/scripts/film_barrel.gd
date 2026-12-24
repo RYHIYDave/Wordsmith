@@ -43,7 +43,7 @@ func run(main, hero, d: String) -> void:
 		for i in 135:
 			if q[0] != "far":
 				h._turn(q[1]) if i < 2 else null
-			h.auto_whirl = i < 6
+			h.auto_whirl = i < 2
 			await M.get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			if h.kit.kegs.size() > 0 and h.kit.look.has_method("seen_at"):
