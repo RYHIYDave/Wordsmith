@@ -123,6 +123,7 @@ static func step(main, S: Vector2, dt: float, f) -> void:
 		n.put([tex, m, now["held"]], at, at.y, 1.0, Show.W(to.x, to.y))
 		if n.own != null:
 			n.own.set_shader_parameter("eye", Show.G.get("lamp", Vector4.ZERO) * Vector4(1, 1, 1, 0.4) if not Show.G.is_empty() else Vector4.ZERO)
+			n.own.set_shader_parameter("still", 1.0)
 			n.own.set_shader_parameter("bare", 1.0 if bare or goes > 0.0 else 0.0)
 		n.rotation = snappedf(-goes * 1.1 * (1.0 if float(q["u"]) > 8.5 else -1.0), 0.02) if FenWater.ON else snappedf(float(q["a"]) + 0.006 * sin(float(now["t"]) * 0.9 + float(q["u"])), 0.004)
 		n.modulate = Color.WHITE

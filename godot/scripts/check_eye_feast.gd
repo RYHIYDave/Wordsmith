@@ -426,6 +426,11 @@ func _film() -> void:
 			was = now
 		_eye_dangers(b, t, dangers, warned)
 		dangers = dangers.filter(func(x): return t < float(x["until"]))
+		# (he drinks: against the pull, all of the way)
+		if f.mode == "fight" and f.mv.get("k", "") == "drink" and float(f.mv["t"]) > 0.8 and float(f.mv["t"]) < float(Feast.DRINK["sink"]):
+			h.auto_attack = false
+			_go(F.stone_to_world(S, clampf(at().x, 9.0, 12.0), 10.2) - h.world if at().y < 9.6 or Feast.draws(float(f.mv["t"])) > 0.1 else Vector2.ZERO)
+			continue
 		var tg: Dictionary = _target(b)
 		var to: Vector2 = Vector2(tg["at"]) - h.world
 		var esc: Dictionary = _escape(b, dangers, t)

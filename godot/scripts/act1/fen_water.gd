@@ -31,6 +31,8 @@ uniform float whole = 1.0;                       // 0: only an island of it is l
 uniform vec4 touch[14];                          // what stands in the water: where, half how wide, how hard it stirs it (over 1.5: he, and how much wider than deep)
 uniform int touched = 0;
 uniform float solid = 0.0;                       // 1: nothing is bitten out of the stone
+uniform int cut = 0;                             // what is bitten out of it (eye_feast_draw.gd: tiles of the stone)
+uniform vec4 cuts[4];
 uniform float sunk = 0.0;                        // how far the water has gone down along the wall, in dots
 uniform vec4 drinks = vec4(0.0);                 // his mouth, how hard he draws (0 to 1), how far it has run
 const vec3 DUSK[9] = vec3[](vec3(0.094, 0.082, 0.184), vec3(0.114, 0.102, 0.216), vec3(0.145, 0.129, 0.259), vec3(0.180, 0.165, 0.306), vec3(0.227, 0.208, 0.361), vec3(0.282, 0.263, 0.420), vec3(0.353, 0.329, 0.494), vec3(0.447, 0.420, 0.580), vec3(0.541, 0.518, 0.651));
@@ -75,6 +77,12 @@ vec3 gilt(vec3 c, vec2 q, float n) {
 }
 /** (the ground's own water: never seen, it lies free over the one sheet) */
 vec3 open_water(vec2 q0, float n, int st) { return DUSK[3]; }
+/** Whether the stone is still there at a place of its edge (dots from its middle). */
+bool stands(vec2 s) {
+	vec2 p = clamp(s / vec2(45.2548, 22.6274) + vec2(8.5, 5.5), vec2(0.05), vec2(16.95, 10.95));
+	for (int i = 0; i < min(cut, 4); i++) if (length((p - cuts[i].xy) / cuts[i].zw) < 1.06) return false;
+	return true;
+}
 /** THE WATER, all of it. */
 vec3 sheet(vec2 q0) {
 	// (under his whole stone nobody sees it)
@@ -115,6 +123,8 @@ vec3 sheet(vec2 q0) {
 	if (sin(q0.y * 0.9 + 7.0 * sin(q0.x * 0.011 + q0.y * 0.05)) > 0.72) c *= 0.82;
 	// HIS GOLD on it: green at its rim, gold at its heart, torn by the strokes and the rings
 	float g = lamp.w < 0.01 ? 0.0 : log2(1.0 + 12.0 * shone(q0, -24.0 - sunk * 0.9)) / 4.6;
+	// (never so near that it is one flat pale sheet: the strokes stay)
+	g = min(g, 0.74);
 	vec2 e = q0 - glow.xy;
 	e.x += floor(sin(q0.y * 0.16 + t * 2.1) * 2.2);
 	float r = length(e / vec2(196.0, 104.0));
@@ -134,7 +144,7 @@ vec3 sheet(vec2 q0) {
 	if (stone.z > 0.0 && whole > 0.5) {
 		vec2 s = q0 - stone.xy;
 		float foot = stone.w + wall + sunk, down = s.y - foot;
-		if (sunk > 1.0 && down < 0.0 && s.y > stone.w + wall - 2.0 && abs(s.x) < stone.z - 1.0) {
+		if (sunk > 1.0 && down < 0.0 && stands(vec2(s.x, stone.w)) && s.y > stone.w + wall - 2.0 && abs(s.x) < stone.z - 1.0) {
 			float y = s.y - stone.w - wall, course = floor(y / 14.0), sx = s.x + mod(course, 2.0) * 17.0;
 			float id = hh(vec2(floor(sx / 34.0), course)), up = mod(y, 14.0);
 			int w = min(mod(sx, 34.0), up) < 1.5 ? 0 : up < 3.0 ? 4 : id > 0.66 ? 3 : id > 0.25 ? 2 : 1;
@@ -144,13 +154,13 @@ vec3 sheet(vec2 q0) {
 			return c;
 		}
 		float shift = floor(2.4 * sin(down * 0.44 + t * 1.3) * (0.7 + down * 0.03) + 0.5);
-		if (down >= 0.0 && down < 58.0 && abs(s.x + shift) < stone.z - 2.0 && hh(vec2(floor(down / 2.0), floor(t * 1.7 + floor(down / 2.0) * 0.37))) > down / 70.0) {
+		if (down >= 0.0 && down < 58.0 && stands(vec2(s.x, stone.w)) && abs(s.x + shift) < stone.z - 2.0 && hh(vec2(floor(down / 2.0), floor(t * 1.7 + floor(down / 2.0) * 0.37))) > down / 70.0) {
 			vec3 w = WALL[down < 26.0 ? (hh(vec2(floor((s.x + shift) / 34.0), 5.0)) > 0.5 ? 2 : 1) : 4];
 			c = c * 0.45 + w * 0.55;
 		}
 		vec2 b = abs(vec2(s.x, s.y - (wall + sunk) * 0.5)) - vec2(stone.z, stone.w + (wall + sunk) * 0.5);
 		float d = length(max(b, 0.0) * vec2(1.0, 1.6));
-		if (d > 0.0 && d < 1.8 && hh(vec2(floor((q0.x + q0.y * 2.0) / 22.0), floor(t * 1.4))) > 0.16) line = 1.0;
+		if (d > 0.0 && d < 1.8 && stands(s) && hh(vec2(floor((q0.x + q0.y * 2.0) / 22.0), floor(t * 1.4))) > 0.16) line = 1.0;
 	}
 	if (line > 0.0) c = c * 0.35 + (g > 0.4 ? vec3(1.0, 0.91, 0.667) : vec3(0.44, 0.416, 0.573)) * 0.65;
 	if (far < 116.0 && drinks.z > 0.0) c = far < 96.0 + 14.0 * T.r ? DUSK[0] * 0.55 : c;

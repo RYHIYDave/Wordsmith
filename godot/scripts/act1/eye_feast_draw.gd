@@ -242,6 +242,8 @@ static func water_told(P, touch: Array, mid: Vector2, drinks := Vector4.ZERO) ->
 		m.set_shader_parameter("drinks", drinks)
 		m.set_shader_parameter("whole", 0.0 if not G.is_empty() and not G["f"].isle.is_empty() and float(G["f"].isle["k"]) > 0.3 and float(G["f"].isle.get("up", 0.0)) < 0.9 else 1.0)
 		m.set_shader_parameter("sunk", float(G.get("sunk", 0.0)))
+		m.set_shader_parameter("cut", int(G.get("cut_n", 0)))
+		m.set_shader_parameter("cuts", G.get("cuts", PackedVector4Array([Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.ONE])))
 		m.set_shader_parameter("solid", 1.0 if not G.is_empty() and int(G.get("cut_n", 0)) == 0 and (G.get("cut_isle", Vector4.ZERO) as Vector4).z <= 0.0 and G["f"].mode == "fight" else 0.0)
 
 
@@ -561,7 +563,13 @@ static func lay(L: Limb, P: PackedVector3Array, R: PackedFloat32Array, U: Packed
 			var r: Run = L.flips[c]
 			if not is_instance_valid(r):
 				continue
-			r.visible = not G.get("inside", false)
+			# (what is mirrored under the stone, or so deep that nothing is seen of it, is not drawn)
+			var i0 := int(c * 32.0 / n)
+			var i1 := mini(32, int((c + 1) * 32.0 / n) + 1)
+			var a: Vector4 = L.J[i0]
+			var b: Vector4 = L.J[i1]
+			var under: bool = maxf(absf(a.x), absf(b.x)) < 300.0 and maxf(absf(a.z), absf(b.z)) < 200.0 and int(G.get("cut_n", 0)) == 0
+			r.visible = not G.get("inside", false) and not under and minf(a.y - a.w, b.y - b.w) < 230.0 and maxf(a.y + a.w, b.y + b.w) > SEA
 			if r.way != L.runs[c].way:
 				r.way = L.runs[c].way
 				r.queue_redraw()
@@ -1232,7 +1240,7 @@ static func _rolls(f, mid: Vector2) -> void:
 	var was: Array = G.get("wave_was", [-9.0, -9.0])
 	for n in 2:
 		var v: float = f.wave_v(n)
-		var high := (118.0 if n == 0 else 236.0) * sm(-7.0, -4.0, v) * (1.0 - 0.9 * sm(4.5 if n == 0 else 6.5, 15.0, v))
+		var high := (150.0 if n == 0 else 285.0) * sm(-7.0, -4.0, v) * (1.0 - 0.9 * sm(4.5 if n == 0 else 6.5, 15.0, v))
 		G["swell" if n == 0 else "swell2"].tell(mid, v, high, sm(-5.0, -1.0, v), 2.0 + 5.3 * n, G["t"])
 		if float(was[n]) < -0.7 and v >= -0.7:
 			# (it strikes the wall)
@@ -1242,14 +1250,14 @@ static func _rolls(f, mid: Vector2) -> void:
 		was[n] = v
 		# WHAT IT CARRIES: planks, spears, a drowned man's shield: they ride in its face and tumble
 		for i in 5 if n == 0 else 9:
-			var x := lerpf(-1.5, 18.5, (i + 0.2 + 0.6 * h(i, 41.0 + n)) / (5.0 if n == 0 else 9.0))
+			var x := lerpf(0.5, 16.5, (i + 0.2 + 0.6 * h(i, 41.0 + n)) / (5.0 if n == 0 else 9.0))
 			var ride := 0.42 + 0.34 * sin(float(G["t"]) * (2.0 + h(i, 42.0)) + i * 2.0)
 			if high < 26.0 or v > 13.5:
 				continue
 			var beat := int(float(G["t"]) * (3.0 + 2.0 * h(i, 43.0)) + i) % 2
 			var kind: int = [4, 13, 9, 5, 11, 6, 7, 13, 5][i] + (beat if i in [2, 6] else 0)
 			var z := v - 0.35 - 1.1 * ride
-			put("ride%d_%d" % [n, i], "drift", kind, W(x, z, maxf(4.0, high * 0.80 * ride)), W(x, v).z + 2.0, false, 1.0, h(i, 44.0) > 0.5)
+			put("ride%d_%d" % [n, i], "drift", kind, W(x, z, maxf(4.0, high * lerpf(0.85, 0.42, sm(-0.7, 1.6, v)) * ride)), W(x, v).z + 2.0, false, 1.0, h(i, 44.0) > 0.5)
 	G["wave_was"] = was
 	var v0: float = maxf(f.wave_v(0), f.wave_v(1))
 	G["sheet"].tell(mid, v0, 1.0 - sm(15.0, 26.0, v0), 1.0 - sm(26.0, 42.0, v0), 2.0, G["t"], G.get("cuts", PackedVector4Array([Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.ONE])), int(G.get("cut_n", 0)))
@@ -1276,8 +1284,8 @@ static func _splashes(dt: float) -> void:
 		var k := int(s["t"] * (17.0 if s["g"] == "splash" else 19.0))
 		if k < (12 if s["g"] == "splash" else 8):
 			# (half of it goes up behind him, half before him)
-			put("sp%d" % s["id"], s["g"], k, s["at"], s["at"].z - (90.0 if s["g"] == "splash" else 34.0))
-			put("so%d" % s["id"], s["g"], k, s["at"], s["at"].z + (100.0 if s["g"] == "splash" else 34.0), true)
+			put("sp%d" % s["id"], s["g"], k, s["at"], s["at"].z - (90.0 if s["g"] == "splash" else 34.0), false, 1.0, int(s["id"]) % 2 == 0)
+			put("so%d" % s["id"], s["g"], k, s["at"], s["at"].z + (100.0 if s["g"] == "splash" else 34.0), true, 1.0, int(s["id"]) % 2 == 0)
 	G["splash"] = G["splash"].filter(func(s): return s["t"] < 0.72)
 
 
@@ -2118,7 +2126,9 @@ static func _melts(f, dt: float) -> void:
 			p.y += 40.0 * sin(PI * kk) * i / 5.0
 			if i > 1:
 				p.y += 12.0 * absf(sin(age * 13.0)) * exp(-age * 6.0) * float(e > 1.0)
-				p += Vector3(0.0, -230.0, -150.0) * slides * lerpf(0.5, 1.0, i / 5.0)
+				p += Vector3(0.0, -230.0 * lerpf(0.5, 1.0, i / 5.0), -330.0 * pow(i / 5.0, 1.5)) * slides
+			# (and with all of him it goes down)
+			p.y -= 330.0 * sm(0.55, 1.0, slides) if i < 2 else 160.0 * sm(0.7, 1.0, slides)
 			way.append(p)
 		if G.get("fell", 0.0) < 1.0 and e >= 1.0:
 			G["fell"] = 1.0

@@ -24,7 +24,7 @@ reaches the picture: no render is shown, only `paint.py`'s dots.
 The approved head is bent into his poses, not built again. `raw` is a directory outside the repository: its .npz passes are never committed.
 
     python bake.py <raw> <part> <of> [shot ...]     his body's 97 pictures (shots.py has them, rig.py bends him, mats.py his stuffs); about 4 s and more each
-    python belongs.py <raw> [group ...]             the great wrecks, what he spits, the rim of a bite, the bed
+    python belongs.py <raw> [group ...]             the great wrecks, what he spits, the rim of a bite, the bed, what floats in the swamp (`drift`)
     python belly.py / men.py / eyes.py <raw> ...    his stomach and gullet; the 250 pictures of the drowned; the 42 looks of his eye
     python limbs.py <raw>                           arm and tongue, each ONE skin (act1/eye_feast_limb.gdshader bends it along 33 joints)
     python sea.py <assets/eye_feast>                the water's strokes (sea.bin)
@@ -37,3 +37,6 @@ The approved head is bent into his poses, not built again. `raw` is a directory 
 - PLAIN groups: 255 colours of their own and a byte a dot, as before (eye, splash, spray, bed, room, gullet, jelly, drowned, peel, bits, fly, piece).
 - rise, shut, split, gape and looms are one file, front.bin. `tools/bake_eye_feast.ts` made the refused pictures and does nothing without WS_OLD_EYE=1.
 - The checks want `--shots=<dir>`; without it they never begin, and print nothing.
+- spray.py draws all water thrown up, tongue by tongue, half of it behind him and half before (`over`). The water that runs off him is no picture: eye_painted.gdshader `stream`.
+- The wave is no picture either: act1/fen_wave.gdshader (`crest`: its form, before and after it strikes the stone).
+- limb.bin holds each point once, then the triangles in their order (pack.py `limbs`; eye_feast_draw.gd `_meshes`).

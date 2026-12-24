@@ -23,18 +23,23 @@ const vec3 FOAM[4] = vec3[](vec3(0.333, 0.400, 0.439), vec3(0.533, 0.604, 0.557)
 float hh(vec2 q) { q = fract(q * vec2(0.1031, 0.1130)); q += dot(q, q.yx + 33.33); return fract((q.x + q.y) * q.x * 7.13); }
 float vn(float x, float s) { float i = floor(x), f = x - i; f = f * f * (3.0 - 2.0 * f); return mix(hh(vec2(i, s)), hh(vec2(i + 1.0, s)), f); }
 float vn2(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(hh(i), hh(i + vec2(1.0, 0.0)), f.x), mix(hh(i + vec2(0.0, 1.0)), hh(i + vec2(1.0, 1.0)), f.x), f.y); }
-/** Its height across, times `high`: great shoulders, torn on top. */
+/** How far it has broken on the stone, 0 to 1. */
+float struck() { return smoothstep(-225.0, -90.0, front); }
+/** Its two shoulders, that run on beside the stone. */
+float shoulder(float x) { float q = (abs(x) - 455.0) / 150.0; return exp(-q * q); }
+/** Its height across, times `high`: one great hump that comes at the stone; struck, it is torn low over it and stands up on both sides of it. */
 float crest(float x) {
-	float o = smoothstep(300.0, 420.0, abs(x)), on = smoothstep(-215.0, -150.0, front);
-	return (0.78 + 0.24 * vn(x * 0.0042 + seed, 3.0) + 0.09 * (vn(x * 0.013 + t * 0.5, 4.0) - 0.5) + 0.05 * (vn(x * 0.05 - t * 1.6, 7.0) - 0.5) + 0.035 * (vn(x * 0.16 + t * 4.0, 8.0) - 0.5)) * mix(1.0, mix(0.74, 1.10, o), on);
+	float hump = 0.32 + 0.86 * exp(-pow(abs(x) / 540.0, 2.8));
+	float split = 0.30 + 0.40 * (1.0 - smoothstep(250.0, 380.0, abs(x))) + 0.98 * shoulder(x);
+	return mix(hump, split, struck()) * (0.90 + 0.24 * (vn(x * 0.0062 + seed, 3.0) - 0.4) + 0.13 * (vn(x * 0.019 + t * 0.6, 4.0) - 0.5)) + 0.05 * (vn(x * 0.05 - t * 1.6, 7.0) - 0.5) + 0.035 * (vn(x * 0.16 + t * 4.0, 8.0) - 0.5);
 }
 void vertex() {
 	float x = VERTEX.x * 900.0, s = VERTEX.y;
 	beside = smoothstep(318.0, 400.0, abs(x));
 	h = high * crest(x);
 	tall = high;
-	float on = smoothstep(-215.0, -120.0, front);
-	float z = front + 46.0 * (vn(x * 0.0061 + seed, 5.0) - 0.5) + 22.0 * (vn(x * 0.03 + seed + t * 0.4, 6.0) - 0.5) + on * beside * 78.0;
+	float on = struck();
+	float z = front + 30.0 * (vn(x * 0.0061 + seed, 5.0) - 0.5) + 20.0 * (vn(x * 0.03 + seed + t * 0.4, 6.0) - 0.5) - 210.0 * (x / 900.0) * (x / 900.0) * (1.0 - 0.4 * on) + on * 150.0 * shoulder(x);
 	float over = curl * (0.20 * h + 8.0) * (0.4 + 1.1 * vn(x * 0.014 + seed, 6.0));
 	float b = mix(base, -24.0, beside);
 	vec3 q;
@@ -57,7 +62,7 @@ void fragment() {
 	float x = floor(p.x / 2.0) * 2.0, s = p.y;
 	// (which way this part of it looks: to the light, on the upper left, or away)
 	float lean = clamp((crest(x + 9.0) - crest(x - 9.0)) * tall / 18.0, -1.0, 1.0);
-	float torn = vn(x * 0.013 + seed * 2.0 + t * 0.15, 16.0);
+	float torn = max(vn(x * 0.013 + seed * 2.0 + t * 0.15, 16.0), struck() * (0.62 - 0.30 * smoothstep(300.0, 360.0, abs(x))));
 	vec3 c;
 	if (s <= 0.55) {
 		// ITS BACK: heavy, dark, long strokes along it, lighter shoulders where it looks to the evening

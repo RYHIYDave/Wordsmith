@@ -24,6 +24,7 @@ uniform float inside = 0.0;    // 1: in his stomach: his own red is all the ligh
 uniform vec4 pool = vec4(0.0); // (where he shines up through it: nothing is mirrored there)
 uniform float far_down = 250.0; // how much of what is upside down is seen at all
 uniform float line = 0.0;      // (where the water is, in the world)
+uniform float still = 0.0;     // 1: it always stands so in the water: it is cut off there in its picture
 uniform float run = 0.0;       // how much water still runs off him, 1 to 0
 uniform int bitten = 0;
 uniform vec4 bites[4];
@@ -85,7 +86,7 @@ void fragment() {
 	int n = int(texelFetch(TEXTURE, ivec2(part.xy + q), 0).r * 255.0 + 0.5);
 	if (n == 0) discard;
 	// (no light of his on it, and so high that the water cannot reach it: its ink is all there is to say)
-	if (eye.w < 0.01 && run <= 0.0 && flip < 0.5 && hurt <= 0.0 && inside < 0.5 && n <= many && corner.y + q.y < -190.0 && at.y > -30.0) {
+	if (eye.w < 0.01 && run <= 0.0 && flip < 0.5 && hurt <= 0.0 && inside < 0.5 && n <= many && (still > 0.5 || (corner.y + q.y < -190.0 && at.y > -30.0))) {
 		COLOR = vec4(tone_of(ink + (n - 1) / 9, 0, (n - 1) % 9), alpha);
 	} else {
 	ivec2 l = ivec2(part.xy + q) / 2;
