@@ -126,26 +126,32 @@ static func ink(S: Sprite2D, colours: String) -> void:
 		S.material = Ink.ink(DIR, colours)
 
 
-## THE SHAPE'S ARMS SHUT ROUND WHOEVER IT HAS, in its own slates (marks20.gd `hshape:grip`): the far half behind him, the near before.
-static var _coils = null
+## WHAT IS SHUT ROUND THE HERO (marks20.gd): `dance_coils` the Shape's arms, in its own slates; `dance_ice` the Rime Shade's ice over his legs: the
+## far half behind him, the near before; `k` the picture, -1 none any more.
+static var _round := {}
 
 
-static func coils(P, p: Dictionary, k: int, at: Vector2) -> void:
+static func round_him(P, p: Dictionary, what: String, k: int, at: Vector2) -> void:
 	if P.stands == null:
 		return
-	if _coils == null:
-		_coils = preload("res://scripts/baked_figure.gd").new(DIR, "dance_coils", info())
+	if not _round.has(what):
+		_round[what] = preload("res://scripts/baked_figure.gd").new(DIR, what, info())
 	for h in [["fx_far", "far", -0.04], ["fx_near", "near", 0.04]]:
 		var s = p.get(h[0])
 		if s == null or not is_instance_valid(s):
+			if k < 0:
+				continue
 			s = P._film_sprite()
 			s.region_enabled = false
 			p[h[0]] = s
-		var f: Dictionary = _coils.frame(1.0, 0.0, h[1], k)
+		s.visible = k >= 0
+		if k < 0:
+			continue
+		var f: Dictionary = _round[what].frame(1.0, 0.0, h[1], k)
 		var scr := Iso.to_screen(at.x, at.y)
 		var depth: float = at.x + at.y + float(h[2])
 		s.texture = f["tex"]
-		ink(s, "dance_coils-c0")
+		ink(s, what + "-c0")
 		s.position = Vector2(scr.x, depth * 16.0)
 		s.offset = Vector2(f["offset"]) + Vector2(0.0, scr.y - depth * 16.0)
 

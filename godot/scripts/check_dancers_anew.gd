@@ -6,6 +6,7 @@
 ##          dying: what is shown; how much of them is held
 ##   burn   one of each burning, poisoned, chilled: a still
 ##   coils  the Shape's arms shut round him, and the Rime Shade's line: two stills
+##   marks  one of each let at him: every sixth picture while something of its lies on the floor or flies
 ##   film   (with --write-movie) each asleep, waking, coming, striking, thrown and dying, in packs, on its own floor
 extends RefCounted
 
@@ -125,11 +126,13 @@ func run(main, hero, dir: String) -> void:
 				"stand":
 					await _still(k, dir, 5, "stand")
 				"crowd":
-					await _still(k, dir, 16, "crowd")
+					await _still(k, dir, int(_arg("many", "16")), "crowd")
 				"coils":
 					await _coils(k, dir)
 				"burn":
 					await _burn(k, dir)
+				"marks":
+					await _marks(k, dir)
 				_:
 					await _rules(k)
 	print("DANCERSANEW %s: %d checks, %d wrong" % [_arg("who", "all"), n, bad])
@@ -212,6 +215,27 @@ func _coils(kind: String, dir: String) -> void:
 	for i in (8 if kind == "hshape" else 34):
 		await M.get_tree().process_frame
 	await _shot("%s/coils_%s.png" % [dir, kind])
+
+
+func _marks(kind: String, dir: String) -> void:
+	DancersAnew.DANCERS_ANEW = _arg("old") == ""
+	var c := await _to(kind)
+	for q in M._place.get_children():
+		if q.get_script() == M.Traps:
+			q.queue_free()
+	var m = _call(kind, c + Vector2.from_angle(PI * 1.1) * float(_arg("far", "3.6")), 0, Vector2(1, 0))
+	m.max_life = 1e5
+	m.life = 1e5
+	m._cd = 0.4
+	var got := 0
+	for i in 260:
+		await M.get_tree().process_frame
+		h.world = c
+		var busy: bool = M._monsters.perils.list.any(func(p): return str(p.get("a1", "")).begins_with(kind.get_slice("_", 0)))
+		if i > 12 and busy and i % 6 == 0 and got < 16:
+			await _shot("%s/marks_%s_%02d.png" % [dir, kind, got])
+			got += 1
+	print("STILL marks %s: %d" % [kind, got])
 
 
 func _burn(kind: String, dir: String) -> void:
@@ -342,7 +366,8 @@ func _go(d: Vector2) -> void:
 	h.auto_dir = d
 
 
-func _fight() -> void:
+## (he keeps to the open middle: what circles far off is let come)
+func _fight(c: Vector2, far: float) -> void:
 	var best = null
 	var bd := 1e9
 	for m in M._monsters.list:
@@ -354,7 +379,11 @@ func _fight() -> void:
 	if best == null:
 		return
 	var to: Vector2 = best.world - h.world
-	if bd > 1.6:
+	if bd > 1.6 and (best.world.distance_to(c) > far + 0.3 or h.world.distance_to(c) > far - 0.5):
+		var back: Vector2 = c - h.world
+		_go(M.Iso.to_screen(back.x, back.y).normalized() if back.length() > 0.3 else Vector2.ZERO)
+		h._turn(to.normalized())
+	elif bd > 1.6:
 		_go(M.Iso.to_screen(to.x, to.y).normalized())
 	if bd <= 2.0:
 		h._turn(to.normalized())
@@ -380,8 +409,9 @@ class Waltzer extends "res://scripts/act3/dancer.gd":
 		return got
 
 
-const ACTS := {"dancer": [14, 3.2, 7.2, 12.6, 3.8, 5.2], "reflection": [5, 1.4, 5.0, 9.6, 3.6, 5.0], "reflections": [8, 1.6, 5.0, 10.6, 3.8, 5.2], "hshape": [12, 1.8, 7.6, 13.0, 4.4, 5.6], "rshade": [9, 1.8, 7.2, 12.4, 4.4, 5.6]}
-## [how many, asleep so long, they come till, he fights till, how far off the first of them is, and the rest]
+const ACTS := {"dancer": [8, 1.0, 5.2, 13.0, 4.2, 5.4], "reflection": [7, 1.0, 4.4, 12.0, 3.8, 5.2], "reflections": [8, 1.0, 4.4, 12.4, 3.8, 5.2], "hshape": [6, 1.0, 6.6, 16.0, 3.0, 5.6], "rshade": [6, 1.0, 5.0, 14.0, 4.6, 5.8]}
+## [how many, the first of them asleep so long, he strikes from, the cut's end at the latest, how far off the first of them is, and the rest]
+## (ONE wave, from ONE side; the first alone, its blow seen whole and stepped out of; the rest by twos, a second apart; then empty ground)
 
 
 ## Holds the sleepers where they were laid AFTER the rules have had their turn at them (they would wake at him, and be drawn awake).
@@ -427,6 +457,8 @@ func _film(who: PackedStringArray) -> void:
 	for k in who:
 		var A: Array = ACTS[k]
 		var c := await _to(k)
+		# (how far off he goes for one: the shades keep their distance)
+		var far: float = {"hshape": 3.1, "rshade": 3.9}.get(k, 2.3)
 		h.max_life = 9000.0
 		# (the floor's traps taken up: they would strike him and the sleepers)
 		for q in M._place.get_children():
@@ -436,7 +468,7 @@ func _film(who: PackedStringArray) -> void:
 		var all := []
 		for i in int(A[0]):
 			# (in an arc before him: the first of them alone and near, the rest behind it)
-			var at := c + Vector2.from_angle(0.8 + PI + (0.0 if i == 0 else (float(i) / float(A[0]) - 0.5) * 3.6)) * (float(A[4]) if i == 0 else float(A[5]) + 0.7 * (i % 3))
+			var at := c + Vector2.from_angle(0.8 + PI + (0.0 if i == 0 else (fmod(i * 0.382, 1.0) - 0.5) * 1.5)) * (float(A[4]) if i == 0 else float(A[5]) + 0.8 * (i % 3))
 			if not M.map.fits(at.x, at.y, 0.35):
 				at = M._free_near(at)
 			if k == "dancer" and i % 2 == 1:
@@ -472,7 +504,6 @@ func _film(who: PackedStringArray) -> void:
 		var from := Engine.get_frames_drawn()
 		RenderingServer.frame_post_draw.connect(_keep)
 		var t := 0.0
-		var threw := false
 		var waves := 0
 		while t < float(A[3]):
 			await M.get_tree().process_frame
@@ -482,7 +513,10 @@ func _film(who: PackedStringArray) -> void:
 				var m = all[i]
 				if not is_instance_valid(m) or m.dead:
 					continue
-				if t < float(A[1]) + (0.0 if i == 0 or (k == "dancer" and i == 1) else 1.4 + 0.16 * (i / 2 * 2 if k == "dancer" else i)):
+				# (its waiting on the near ring cut short, so that the film has its blow in it)
+				if k == "hshape" and m.h2 != null and m.h2.a1.has("near") and (i == 0 or i % 2 == 1):
+					m.h2.a1["near"] = 99.0
+				if t < float(A[1]) + (0.0 if i == 0 or (k == "dancer" and i == 1) else float(A[2]) - 2.2 + (2.1 if far > 3.0 else 1.5) * ((i / 2 - 1) if k == "dancer" else (i - 1) / 2)):
 					holder.on.append([m, m.get_meta("at"), 2.5 + t + 0.37 * i])
 				elif m.state == "sleep":
 					m.state = "chase"
@@ -491,30 +525,22 @@ func _film(who: PackedStringArray) -> void:
 				if is_instance_valid(m) and not m.dead:
 					m.life = m.max_life if t < float(A[2]) else m.life
 			if t > float(A[2]):
-				_fight()
+				_fight(c, far)
 			else:
-				_step(c, t, float(A[1]))
-			# (HELPED: his blows take the nearest two with them, one of them thrown, so that the pack thins and he is seen)
-			if t > float(A[2]) + 0.9 + 0.62 * waves:
+				# (the Shape's grip is shown whole: he stands for it)
+				_step(c, t, 99.0 if k == "hshape" else float(A[1]))
+			# (HELPED: each blow of his is the end of the nearest, thrown the way the blow went, so that never more than two stand close)
+			if t > float(A[2]) + 0.35 + 0.5 * waves:
 				waves += 1
-				var close := all.filter(func(o): return is_instance_valid(o) and not o.dead and o.world.distance_to(h.world) < 2.6)
+				var close := all.filter(func(o): return is_instance_valid(o) and not o.dead and o.world.distance_to(h.world) < far)
 				close.sort_custom(func(p, q): return p.world.distance_to(h.world) < q.world.distance_to(h.world))
-				for i in mini(2, close.size()):
-					if i == waves % 2:
-						close[i].throw_from(h.world, 2.2)
-					close[i].life = 1.0
-					close[i].hurt(20.0)
-			# (one great blow of his, that throws three of them and is the end of two)
-			if not threw and t > float(A[2]) + 1.0:
-				threw = true
-				var near := all.filter(func(o): return is_instance_valid(o) and not o.dead)
-				near.sort_custom(func(p, q): return p.world.distance_to(h.world) < q.world.distance_to(h.world))
-				for i in mini(3, near.size()):
-					var m = near[i]
-					m.throw_from(h.world, 2.4)
-					if i < 2:
-						m.life = 1.0
-						m.hurt(20.0)
+				if not close.is_empty():
+					h._turn((close[0].world - h.world).normalized())
+					close[0].throw_from(h.world, 2.6)
+					close[0].life = 1.0
+					close[0].hurt(20.0)
+			if not all.any(func(o): return is_instance_valid(o) and not o.dead):
+				break
 		holder.queue_free()
 		_go(Vector2.ZERO)
 		h.auto_attack = false
@@ -523,6 +549,6 @@ func _film(who: PackedStringArray) -> void:
 				m.life = 1.0
 				m.hurt(12.0)
 				await M._wait(0.1)
-		await M._wait(1.4)
+		await M._wait(1.3)
 		RenderingServer.frame_post_draw.disconnect(_keep)
 		print("CUT %s %d %d" % [k, from, Engine.get_frames_drawn()])

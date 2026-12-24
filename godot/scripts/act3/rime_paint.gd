@@ -149,6 +149,9 @@ static func paint_mark(d: PackedByteArray, b: Rect2i, t: float, back: bool, turn
 	var up_to := FROM + LONG * _smooth(since / MARK_IN)
 	var front := line_front(after)
 	var hot := t > WARN_END - 0.2 and t < HIT and floori(t * 15.0) % 2 == 0
+	if DancersAnew.DANCERS_ANEW:
+		_paint_cracks(d, b, up_to, front, hot, back, turn)
+		return
 	var a := FROM
 	while a <= up_to:
 		if a >= front + 0.15:
@@ -181,6 +184,52 @@ static func paint_mark(d: PackedByteArray, b: Rect2i, t: float, back: bool, turn
 				_pen(d, b, p.x, p.y + 1, PINK[2], true)
 				s += 0.07
 		a += 1.0
+
+
+## (THE SHADE ANEW) THE MARK: the floor cracks with cold down both sides of the line and across its end, one run, broken in straight pieces; between
+## them slivers of the ice to come, lying the way it will go.
+static func _paint_cracks(d: PackedByteArray, b: Rect2i, up_to: float, front: float, hot: bool, back: bool, turn: float) -> void:
+	var jag := func(a: float, sd: float) -> float:
+		var u := a / 0.34
+		var i := floori(u)
+		return sd * (HALF + lerpf(GP.hash(i, 1 if sd > 0.0 else 2, 9301), GP.hash(i + 1, 1 if sd > 0.0 else 2, 9301), u - i) * 0.13 - 0.1)
+	var a := maxf(FROM, front + 0.12)
+	while a <= up_to:
+		for sd in [1.0, -1.0]:
+			var p := fx_at(back, a, jag.call(a, sd), 0.0, turn)
+			for q in [Vector2(0, 0), Vector2(1, 0)]:
+				_pen(d, b, p.x + q.x, p.y, PINK[1] if hot else PINK[0], true)
+			_pen(d, b, p.x, p.y + 1, PINK[2], true)
+			_pen(d, b, p.x + 1, p.y + 1, FROST[0], true)
+			# (a side crack running in, now and then)
+			if GP.hash(floori(a / 0.34), 5 if sd > 0.0 else 6, 9301) > 0.6:
+				var u := fposmod(a, 0.34)
+				var r := fx_at(back, a + u * 0.4, float(jag.call(a, sd)) * (1.0 - u * 1.1), 0.0, turn)
+				_pen(d, b, r.x, r.y, PINK[2], true)
+		a += 0.018
+	if up_to >= FROM + LONG - 0.01:
+		var s := -HALF
+		while s <= HALF:
+			var p := fx_at(back, FROM + LONG + 0.09 * absf(fposmod(s * 3.1, 1.0) - 0.5), s, 0.0, turn)
+			_pen(d, b, p.x, p.y, PINK[1] if hot else PINK[0], true)
+			_pen(d, b, p.x, p.y + 1, PINK[2], true)
+			s += 0.02
+	var at := FROM + 0.5
+	var n := 0
+	while at + 0.5 <= up_to:
+		if at >= front + 0.2:
+			var off := (GP.hash(n, 3, 9301) - 0.5) * 0.42
+			var u := 0.0
+			while u <= 1.0:
+				var w := 0.085 * minf(u / 0.3, (1.0 - u) / 0.7)
+				var s := -w
+				while s <= w:
+					var p := fx_at(back, at + u * 0.5, off + s, 0.0, turn)
+					_pen(d, b, p.x, p.y, (PINK[1] if hot else PINK[0]) if s < 0.0 else PINK[2], true)
+					s += 0.02
+				u += 0.05
+		at += 0.78
+		n += 1
 
 
 ## linePainted 'floor': THE CRUST of rime, feathered, its edges flecked with the enemy's pink; a bright edge at its creeping front,

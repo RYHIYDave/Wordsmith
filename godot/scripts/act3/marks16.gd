@@ -14,6 +14,8 @@ extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
+const DancersAnew := preload("res://scripts/dancers_anew.gd")
+const DancersMarks := preload("res://scripts/dancers_marks.gd")
 const GW := preload("res://scripts/act3/garden_warn.gd")
 
 ## (art/action_f16_groom.ts LOOSE; game/act1_rules/groom.ts horseOn)
@@ -201,18 +203,20 @@ static func draw(P, p: Dictionary) -> void:
 		if k < 0.0:
 			return
 		k *= float(p.get("kmul", 1.0))
+		# (THE DANCERS AND THE SHADES ANEW, off: marked in their own trade: dancers_marks.gd)
+		var W = DancersMarks.of(name) if DancersAnew.DANCERS_ANEW else GW
 		var hand: int = src.h2.act["hand"]
 		var base: Vector2 = Vector2(src.h2.act["x"], src.h2.act["y"]) if p.get("at_act", false) else src.world
 		var f0: Vector2 = src.face
 		for s in p["strips"]:
 			# (along a way turned off its facing: its forward share and its left share)
 			var f: Vector2 = Vector2(f0.x * float(s[4]) + f0.y * float(s[5]), f0.y * float(s[4]) - f0.x * float(s[5])) if s.size() >= 6 else f0
-			GW.strip(P, base, f, hand, s[0], s[1], s[2], s[3], k, P._clock)
+			W.strip(P, base, f, hand, s[0], s[1], s[2], s[3], k, P._clock)
 		for fa in p["fans"]:
 			if p.get("on_hero", false):
-				GW.fan(P, P.hero.world, Vector2(1, 0), 1, fa[0], fa[1], fa[2], k, P._clock)
+				W.fan(P, P.hero.world, Vector2(1, 0), 1, fa[0], fa[1], fa[2], k, P._clock)
 			else:
-				GW.fan(P, base + f0 * (float(fa[3]) if fa.size() >= 4 else 0.0), f0, hand, fa[0], fa[1], fa[2], k, P._clock)
+				W.fan(P, base + f0 * (float(fa[3]) if fa.size() >= 4 else 0.0), f0, hand, fa[0], fa[1], fa[2], k, P._clock)
 		return
 	match name:
 		"groom:horse":

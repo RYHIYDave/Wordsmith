@@ -1,6 +1,6 @@
 // THE DANCERS AND THE SHADES ANEW BAKED FOR THE GAME, as the palace's small ones are (tools/godot_bake_palace.ts): one byte a dot, lists of colours
 // beside it (godot/scripts/dunefolk/ink.gd gives them back), into godot/assets/dancers_small/: dance_<who>.json, its sheets, its colours.
-//   node --import tsx tools/godot_bake_dancers.ts <hare|heron|moon|bull|shape|rime> ; ... refl<0..7> <folder of reflection*_anew> ; ... coils ; ... lists
+//   node --import tsx tools/godot_bake_dancers.ts <hare|heron|moon|bull|shape|rime> ; ... refl<0..7> <folder of reflection*_anew> ; ... coils ; ... ice ; ... lists
 // The Reflections are made of the pictures of the heroes' new bodies (feat/heroes-join 967ec2982, godot/assets/monsters/reflection*_anew: copied
 // into a folder of their own, not into the game); the Warlock's of today's (godot/assets/monsters/reflection_3): src/art/reflections_broken.ts.
 import { spawn } from 'node:child_process';
@@ -9,9 +9,9 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { DANCE_ALL, YAWS, coloursOfDance, drawDance, listsOfDance } from '../src/art/dancers_small';
-import { BROKEN_CANVAS, BROKEN_COLOURS, RT, broken } from '../src/art/reflections_broken';
+import { BROKEN_CANVAS, BROKEN_COLOURS, RT, broken, splinters, stepsOut } from '../src/art/reflections_broken';
 import type { Break, Src } from '../src/art/reflections_broken';
-import { COIL_CANVAS, SHADE_COLOURS, ST2, coilsAt, paintCoils } from '../src/art/shades_anew';
+import { COIL_CANVAS, SHADE_COLOURS, ST2, coilsAt, paintCoils, paintIce } from '../src/art/shades_anew';
 import { rgb, word3 } from '../src/art/cult_light';
 import type { RGB } from '../src/art/cult_light';
 import { Px } from '../src/engine/px';
@@ -65,18 +65,18 @@ function reflections(n: number, from: string): { lists: L[]; sides: number; draw
     for (let y = 0; y < q[4]; y++) d.set(im.d.subarray(((q[2] + y) * im.w + q[1]) * 4, ((q[2] + y) * im.w + q[1] + q[3]) * 4), y * q[3] * 4);
     return { w: q[3], h: q[4], d, ax: p.ax * p.density, ay: p.ay * p.density };
   };
-  const STEP: Record<string, number> = { idle: Math.ceil(lists[0].frames / 6), walk: Math.ceil(lists[1].frames / 8), attack: Math.max(3, Math.ceil(lists[2].frames / 9)), heavy: Math.max(3, Math.ceil(lists[3].frames / 9)), die: 4, stepOut: 4, struck: 4, doze: 1, wake: 4, fly: 4 };
+  const STEP: Record<string, number> = { idle: Math.ceil(lists[0].frames / 6), walk: Math.ceil(lists[1].frames / 8), attack: Math.max(3, Math.ceil(lists[2].frames / 9)), heavy: Math.max(3, Math.ceil(lists[3].frames / 9)), die: 3, stepOut: 3, struck: 4, doze: 1, wake: 4, fly: 4 };
   return { lists, sides: 8, draw: (l, f, s) => {
     const i = lists.findIndex((x) => x.name === l);
     if (l === 'stepOut' && s > 0) return null;
     let q = f - (f % STEP[l]);
     const hit = l === 'attack' || l === 'heavy' ? Math.round(HITS[n][l === 'attack' ? 0 : 1] * 30) : -1;
     if (hit >= 0 && f >= hit - 1 && f <= hit + 1) q = f;
-    if (l === 'die' && f < 6) q = f - (f % 2);
+    if (l === 'die' && f < 6) q = f;
     // (in pieces it has no sides: two of them serve all eight)
     const side = l === 'die' || l === 'fly' ? s % 2 : s;
-    const o: Break = i < 6 ? { apart: 1, whole: l === 'die' || l === 'stepOut', dead: l === 'die' || l === 'stepOut' } : l === 'struck' ? { apart: q === 0 ? 3.4 : q === 4 ? 4.6 : q === 8 ? 2.4 : 1.4, flash: q === 0 ? 0.6 : 0 } : l === 'doze' ? { apart: 0, dim: 1.7, dull: true } : l === 'wake' ? { apart: q === 0 ? 0 : q === 4 ? 3 : q === 8 ? 2 : 1, flash: q === 4 ? 0.8 : q === 8 ? 0.4 : 0 } : { apart: 1.5 + q * 0.2, fly: Math.min(1, (q + 3) / 21), dead: true };
-    return { q: q + side * 1000, make: () => ({ px: broken(src(side, i < 6 ? i : 0, i < 6 ? q : 0), o), C: BROKEN_CANVAS, eyes: [], dead: o.dead === true }) };
+    const o: Break = i < 6 ? { apart: 1, dead: l === 'die' || l === 'stepOut' } : l === 'struck' ? { apart: q === 0 ? 3.4 : q === 4 ? 4.6 : q === 8 ? 2.4 : 1.4, flash: q === 0 ? 0.6 : 0 } : l === 'doze' ? { apart: 0, dim: 1.7, dull: true } : l === 'wake' ? { apart: q === 0 ? 0 : q === 4 ? 3 : q === 8 ? 2 : 1, flash: q === 4 ? 0.8 : q === 8 ? 0.4 : 0 } : { apart: 1.5 + q * 0.2, fly: Math.min(1, (q + 3) / 21), dead: true };
+    return { q: q + side * 1000, make: () => ({ px: l === 'die' ? splinters(src(side, 0, 0), q) : l === 'stepOut' ? stepsOut(src(0, 5, 0), src(0, 0, 0), q) : broken(src(side, i < 6 ? i : 0, i < 6 ? q : 0), o), C: BROKEN_CANVAS, eyes: [], dead: o.dead === true }) };
   } };
 }
 
@@ -85,14 +85,17 @@ if (who === 'lists') {
   for (const w of DANCE_ALL) o[`dance_${w}`] = { sides: 4, colours: coloursOfDance(w).swaps.length, lists: Object.entries(listsOfDance(w)).map(([name, c]) => ({ name, fps: c.fps })) };
   for (let n = 0; n < 8; n++) o[`dance_refl${n}`] = { sides: 8, colours: BROKEN_COLOURS.length, lists: reflLists(n).map(({ name, fps }) => ({ name, fps })) };
   o.dance_coils = { sides: 1, colours: SHADE_COLOURS.length, lists: [{ name: 'far', fps: 30 }, { name: 'near', fps: 30 }] };
+  o.dance_ice = o.dance_coils;
   fs.writeFileSync(`${dir}/lists.json`, JSON.stringify(o));
   process.exit(0);
 }
 const refl = who.startsWith('refl');
 // (the Shape's arms round whoever it has: dancers_anew.gd coils)
 const coils = { lists: [{ name: 'far', fps: 30, frames: 24 }, { name: 'near', fps: 30, frames: 24 }], sides: 1, draw: (l: string, f: number) => { const q = f > 3 ? f - (f % 2) : f; return { q, make: (): Drawn => ({ px: paintCoils(coilsAt(q), l as 'far' | 'near'), C: COIL_CANVAS, eyes: [], dead: true }) }; } };
-const kept0 = refl ? reflections(Number(who.slice(4)), process.argv[3] ?? '') : who === 'coils' ? coils : null;
-const { ramps: RAMPS, swaps } = refl ? { ramps: RT as unknown as Record<string, readonly string[]>, swaps: BROKEN_COLOURS } : who === 'coils' ? { ramps: ST2 as unknown as Record<string, readonly string[]>, swaps: SHADE_COLOURS as readonly Record<string, string>[] } : coloursOfDance(who);
+// (and the ice that closes over the hero's legs: dancers_anew.gd ice)
+const ice = { lists: [{ name: 'far', fps: 30, frames: 34 }, { name: 'near', fps: 30, frames: 34 }], sides: 1, draw: (l: string, f: number) => { const q = f < 4 ? f : f < 24 ? 4 : f; return { q, make: (): Drawn => ({ px: paintIce(q, l as 'far' | 'near'), C: COIL_CANVAS, eyes: [], dead: true }) }; } };
+const kept0 = refl ? reflections(Number(who.slice(4)), process.argv[3] ?? '') : who === 'coils' ? coils : who === 'ice' ? ice : null;
+const { ramps: RAMPS, swaps } = refl ? { ramps: RT as unknown as Record<string, readonly string[]>, swaps: BROKEN_COLOURS } : who === 'coils' || who === 'ice' ? { ramps: ST2 as unknown as Record<string, readonly string[]>, swaps: SHADE_COLOURS as readonly Record<string, string>[] } : coloursOfDance(who);
 const LISTS: L[] = kept0 ? kept0.lists : Object.entries(listsOfDance(who)).map(([name, c]) => ({ name, fps: c.fps, frames: c.frames }));
 const SIDES = kept0 ? kept0.sides : YAWS.length;
 const pick = kept0 ? kept0.draw : (l: string, f: number, s: number): { q: number; make: () => Drawn } => {

@@ -15,24 +15,27 @@ import { begin, skirt } from './cult_anew';
 import { FOLK_FRAME, REST, enlist, hushOut, vnoise } from './city_folk';
 import type { CityPose } from './city_folk';
 import { onFloor } from './dancers_anew';
+import { edge } from './kit';
 import type { Px } from '../engine/px';
 
 export const SHADE_CANVAS: Canvas = { w: 460, h: 330, ax: 230, ay: 215 };
 export const ST2 = {
-  fog: ['#12111c', '#1f1e2b', '#32313f', '#4b4a58', '#696874', '#8e8d96', '#bcbac0'],
+  fog: ['#0d0c17', '#171623', '#262534', '#3a394a', '#545363', '#767581', '#a6a4ad'],
   pale: ['#24222f', '#42404e', '#686672', '#92909a', '#bab8bd', '#dcdad8', '#f7f5f0'],
   bone: ['#322e3c', '#56525e', '#827d84', '#aeaaa8', '#d3cfc6', '#ebe7dc', '#fffcf4'],
   frost: ['#1e2233', '#384052', '#5c6677', '#8791a0', '#b1bac5', '#d6dde4', '#ffffff'],
   ice: ['#2a3144', '#4c576a', '#7a8798', '#a7b3c1', '#cfd8e1', '#ecf1f5', '#ffffff'],
   dark: ['#05040a', '#08070f', '#0d0c16', '#13111e', '#1b1928', '#262334', '#363346'],
   // (the same in another light: warmer; darker)
-  fog2: ['#15121b', '#252029', '#3b343d', '#574e55', '#776d71', '#9b9192', '#c6bdba'],
+  fog2: ['#100d16', '#1d1822', '#302932', '#483f47', '#645a60', '#867b7d', '#b2a8a5'],
   pale2: ['#29242e', '#48414b', '#70676e', '#9b9193', '#c2b8b4', '#e0d8cf', '#f9f4ea'],
-  fog3: ['#0c0c18', '#161625', '#252636', '#393b4c', '#545767', '#777a89', '#a6a9b5'],
+  fog3: ['#090914', '#11111f', '#1c1d2d', '#2d2f40', '#444758', '#646778', '#9396a4'],
   pale3: ['#1e2030', '#393c4e', '#5b5f71', '#848998', '#aeb3be', '#d3d7dd', '#f3f5f6'],
 } as const;
 export type STone = keyof typeof ST2;
 export const SHADE_COLOURS: readonly Partial<Record<STone, STone>>[] = [{}, { fog: 'fog2', pale: 'pale2' }, { fog: 'fog3', pale: 'pale3' }];
+/** (on floor 20 grey stands on grey: the enemy's thin edge carries them) */
+const EDGE = '#e8407c';
 export const PINK = { p: '#ff4f8a', q: '#b81c62', r: '#5a1036', h: '#ff9ec0' } as const;
 
 // ================================================================================================ THE HUSHED SHAPE
@@ -59,7 +62,7 @@ export function paintShape(yaw0: number, Q: ShapePose, C0: Canvas = SHADE_CANVAS
   const C: Canvas = { ...C0, ax: C0.ax + Math.round(o[0]), ay: C0.ay + Math.round(o[1] - Q.at[2] * SHAPE_SIZE) };
   const { fig: g, stuff, of } = begin(yaw0 + Q.turn);
   const st = (t: STone, more: Partial<Stuff> = {}): number => of({ tones: ST2[t], hollow: 0.2, ...more });
-  const fog = st('fog', { hollow: 0.24 }), pale = st('pale', { least: 0.22 }), bone = st('bone', { least: 0.5 }), dark = st('dark');
+  const fog = st('fog', { hollow: 0.24 }), pale = st('pale', { least: 0.6 }), bone = st('bone', { least: 0.72 }), dark = st('dark');
   const tn = Q.torn;
   // (one slate of it: as it comes apart each goes its own way, up and off, smaller, the higher first)
   const slate = (m: number, piece: string, n: number, a: V3, b: V3, c: V3, d: V3 | null, thick = 0.8): void => {
@@ -118,7 +121,7 @@ export function paintShape(yaw0: number, Q: ShapePose, C0: Canvas = SHADE_CANVAS
       const d = norm(sub(b, a)); const wd = norm(cross(d, [0, y, 0.2]), [1, 0, 0]);
       const mid = lerp3(a, b, 0.34);
       slate(k > 100 ? pale : fog, piece, k, add(a, mul(wd, -w0 * 0.5)), add(mid, mul(wd, -w0)), b, add(mid, mul(wd, w1)), 1.5);
-      if (tn < 0.3) g.cone(k > 100 ? pale : fog, piece, a, b, 2.3, 1.8, 0.5);
+      if (tn < 0.3) g.cone(k > 100 ? pale : fog, piece, a, b, 2.4, 1.9, 0.5);
       // (rags off its under side)
       for (const q of [0.3, 0.55]) { const c = lerp3(a, b, q); slate(fog, piece + 'r', k + 3 + q * 10, add(c, mul(d, -2)), add(c, mul(d, 2.6)), add(c, [-2 + Q.tail[0] * 0.3, Q.tail[1] * 0.3, -7 + q * 4]), null, 0.5); }
     };
@@ -128,7 +131,8 @@ export function paintShape(yaw0: number, Q: ShapePose, C0: Canvas = SHADE_CANVAS
       for (let i = 0; i < 4; i++) { const q = i - 1.5; const a = add(ha, add(mul(d, 1.6), mul(side, q * 1.3))); const b = add(a, add(mul(d, 6), add(mul(side, q * 2.6 * Q.open), mul(inn, -1.4 + 2 * Q.open)))); const c = add(b, add(mul(d, 5.4), add(mul(side, q * 1.6 * Q.open), mul(inn, -4.4 + 1.4 * Q.open)))); g.cone(bone, 'hand' + s, a, b, 1.0, 0.8, 0.2); g.cone(bone, 'hand' + s, b, c, 0.8, 0.3, 0.1); }
       g.cone(bone, 'hand' + s, add(ha, mul(side, -y * 1.6)), add(ha, add(mul(side, -y * 4.6), mul(d, 4.4))), 0.95, 0.35, 0.2); }
   }
-  const lit = light(g.sc, stuff, C.ax, C.ay, C.w, C.h, null, { rim: Q.dead < 0.5, size: SHAPE_SIZE });
+  const lit = light(g.sc, stuff, C.ax, C.ay, C.w, C.h, null, { rim: false, size: SHAPE_SIZE });
+  if (Q.dead < 0.5) edge(lit.px, EDGE, 235);
   const eyes: [number, number][] = [];
   const own: V3 = norm([1, -1, Math.SQRT2 * Math.tan(30 * D)]);
   const fw = H.way([1, 0, 0]);
@@ -191,7 +195,7 @@ export function paintRime(yaw0: number, Q: RimePose, C0: Canvas = SHADE_CANVAS):
   if (Q.over || Q.by[0] || Q.by[1] || Q.by[2]) g.whole = seg([0, 0, 28], Q.over, 0, 0, Q.by);
   const J = jointsOf(RFRAME, Q);
   const st = (t: STone, more: Partial<Stuff> = {}): number => of({ tones: ST2[t], hollow: 0.2, ...more });
-  const fog = st('fog', { hollow: 0.24 }), frost = st('frost', { least: 0.36, shine: 0.3 }), ice = st('ice', { least: 0.52, shine: 0.6 }), dark = st('dark');
+  const fog = st('fog', { hollow: 0.24 }), frost = st('frost', { least: 0.46, shine: 0.3 }), ice = st('ice', { least: 0.7, shine: 0.6 }), dark = st('dark');
   const tn = Q.torn;
   const gone = (n: number): number => clamp01(tn * 1.8 - 0.8 * hash(n, 4, 9));
   /** A splinter of ice from `a` along `d`: four-sided, one side lit, broken at its end. */
@@ -248,7 +252,8 @@ export function paintRime(yaw0: number, Q: RimePose, C0: Canvas = SHADE_CANVAS):
     for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, b = ((i + 1) / 9) * TAU; const lip = (t: number): V3 => [2.0 + 0.8 * Math.abs(Math.sin(t)), Math.cos(t) * 5.5, 51.8 + Math.sin(t) * 6.2]; g.cone(frost, 'lip', lip(a), lip(b), 1.15, 1.15, 0.3, undefined, H); }
   }
   for (const [y, l] of [[-4.6, 9], [-2.6, 13], [0, 9.5], [2.6, 14.5], [4.6, 8]] as const) shard('beard' + y, 50 + y, H.to([2.6, y, 47 + Math.abs(y) * 0.5]), [0.1 + Q.trail[0] * 0.02, Q.trail[1] * 0.02, -1], l * lerp(0.7, 1, Q.ice), 1.25);
-  const lit = light(g.sc, stuff, C.ax, C.ay, C.w, C.h, null, { rim: Q.dead < 0.5, size: RIME_SIZE });
+  const lit = light(g.sc, stuff, C.ax, C.ay, C.w, C.h, null, { rim: false, size: RIME_SIZE });
+  if (Q.dead < 0.5) edge(lit.px, EDGE, 235);
   const eyes: [number, number][] = [];
   const own: V3 = norm([1, -1, Math.SQRT2 * Math.tan(30 * D)]);
   const fw = H.way([1, 0, 0]);
@@ -314,3 +319,39 @@ export function paintCoils(o: { shut: number; torn: number; squeeze: number }, h
 }
 /** 24 pictures of it, 30 a second: shut in three, tight till 13, then to pieces. */
 export const coilsAt = (k: number): { shut: number; torn: number; squeeze: number } => ({ shut: k < 1 ? 0.45 : k < 2 ? 0.85 : 1, squeeze: k < 3 ? 1 : 0.5 + 0.5 * Math.sin(k * 1.4), torn: clamp01((k - 13) / 11) });
+
+// ================================================================================================ FROZEN IN PLACE
+/** THE RIME CLOSING OVER THE HERO'S LEGS (act3/marks20.gd, `rshade:ice`), in the Shade's own ice: broad broken splinters up round him in four pictures,
+ *  leaning out, the tallest behind; held; then they burst and lie. `k` of 34, 30 a second; `half` as the coils. */
+export function paintIce(k: number, half: 'far' | 'near'): Px {
+  const C = COIL_CANVAS, { fig: g, stuff, of } = begin(45);
+  const ice = of({ tones: ST2.ice, hollow: 0.2, least: 0.52, shine: 0.5 }), frost = of({ tones: ST2.frost, hollow: 0.2, least: 0.3 });
+  const up = k < 1 ? 0.35 : k < 2 ? 0.8 : k < 3 ? 1.12 : 1, out = clamp01((k - 23) / 10);
+  const N = 13;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * TAU + (hash(i, 1, 71) - 0.5) * 0.3, r = 9.5 + 3.5 * hash(i, 2, 71);
+    const p: V3 = [Math.cos(a) * r, Math.sin(a) * r, 0];
+    const w0 = g.W(p), near = w0[0] - w0[1] > 0;
+    if (near !== (half === 'near')) continue;
+    const tall = (near ? 13 + 9 * hash(i, 3, 71) : 20 + 13 * hash(i, 3, 71)) * up, wd = 2.4 + 1.5 * hash(i, 4, 71);
+    const lean: V3 = norm([Math.cos(a) * 0.42, Math.sin(a) * 0.42, 1]);
+    // (burst: each in two, thrown out from him, and down)
+    for (const [f0, f1, j] of out > 0 ? [[0, 0.5, 0], [0.5, 1, 1]] as const : [[0, 1, 0]] as const) {
+      if (out > 0.55 + 0.45 * hash(i, 6 + j, 71)) continue;
+      const go: V3 = [Math.cos(a) * out * (16 + 14 * j), Math.sin(a) * out * (16 + 14 * j), out > 0 ? Math.max(-tall * f0, 26 * out * j - 60 * out * out) : 0];
+      const at = (q: number): V3 => { const v = add(add(p, mul(lean, tall * q)), go); return [v[0], v[1], Math.max(0.6, v[2])]; };
+      const s = norm(cross(lean, [0.6, 0.7, 0.2])), t = cross(lean, s), m = i % 4 === 1 ? frost : ice;
+      const wide = (q: number): number => wd * (q < 0.3 ? 0.75 + q : 1.05 * (1 - (q - 0.3) / 0.76));
+      const [A, B] = [at(f0), at(f1)];
+      for (const [x, y] of [[s, t], [t, mul(s, -1)], [mul(s, -1), mul(t, -1)], [mul(t, -1), s]] as const) {
+        const c = (q: number, o: V3, d: V3): V3 => add(o, mul(d, wide(q)));
+        const M = at(lerp(f0, f1, 0.34)), mq = lerp(f0, f1, 0.34);
+        g.tri(m, 'ice' + i + j, c(f0, A, x), c(f0, A, y), c(mq, M, x), 0.35, 0.1); g.tri(m, 'ice' + i + j, c(f0, A, y), c(mq, M, y), c(mq, M, x), 0.35, 0.1);
+        g.tri(m, 'ice' + i + j, c(mq, M, x), c(mq, M, y), B, 0.35, 0.1);
+      }
+    }
+  }
+  const px = light(g.sc, stuff, C.ax, C.ay, C.w, C.h, null, { rim: false }).px;
+  if (k < 24) edge(px, EDGE, 235);
+  return px;
+}

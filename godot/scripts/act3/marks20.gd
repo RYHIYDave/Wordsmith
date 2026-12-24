@@ -464,7 +464,7 @@ static func stands(P, p: Dictionary) -> void:
 			if float(p["a"]) != 0.0 and P.hero.alive:
 				at = P.hero.world
 			if DancersAnew.DANCERS_ANEW:
-				DancersAnew.coils(P, p, k, at)
+				DancersAnew.round_him(P, p, "dance_coils", k, at)
 			elif P.has_film("hs_grip_far"):
 				P._film_one(p, "fx_far", P._still("hs_grip_far", "stand", k), at, at.x + at.y - 0.04)
 				P._film_one(p, "fx_near", P._still("hs_grip_near", "stand", k), at, at.x + at.y + 0.04)
@@ -475,6 +475,9 @@ static func stands(P, p: Dictionary) -> void:
 			var k := floori(t * 30.0 + 1e-6)
 			var hf: Vector2 = P.hero.face
 			var view := "back" if hf.x + hf.y < -0.2 else "front"
+			if DancersAnew.DANCERS_ANEW:
+				DancersAnew.round_him(P, p, "dance_ice", k if k >= 0 and k < 34 else -1, Vector2(p["x"], p["y"]))
+				return
 			if k < 0 or t > float(RIME.FROZEN_HOLD) + 0.32 or not P.has_film("rs_ice_%s_far" % view):
 				_hide(p, "fx_far")
 				_hide(p, "fx_near")
