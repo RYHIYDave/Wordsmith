@@ -299,6 +299,19 @@ export function mats(b: Solid7, stone: number): Mats {
 }
 
 /** A limb as long slabs: each strip of it down its length has nearly one way of facing, so that it is muscle under a hide and no patchwork. */
+/** THE GREAT HAUNCH, as large as a man: from `o` (where it is held) along `ax`, the bitten side toward -(ax x q). Roasted dark, its fat in bands and running down it in
+ *  strips that shine in the fire's light; the bone thick, its two knuckles white. */
+export function greatHaunch(b: Solid7, meat: number, bone: number, o: V3, ax: V3, q: V3): void {
+  const k = 1.75, wd = norm(cross(ax, q)), R = (h: number, side: number, x: number, y = x): Row => row(at3(o, ax, h * k, wd, side * k), x * k, y * k), bite = (d: number): boolean => Math.cos((d - 90) * D) > 0.55;
+  b.loft('bone', bone, along([R(-14, 0, 1.4), R(-12.6, 0, 4.4, 3.2), R(-10.6, 0, 3.8, 3), R(-8.6, 0, 1.8), R(17, 0, 2)], q, 8), { cap: [true, true] });
+  b.loft('haunch', meat, along([R(12, 0, 2.4), R(13.4, 0, 4.4, 4), R(18, 0, 5.8, 5.2), R(24, -1, 9.8, 8.8), R(31, -2, 13.2, 11.2), R(38, -2, 12.8, 11), R(43, -1, 8.6, 7.4), R(45.4, 0, 2.4, 2)], q, 20, 0, (i, d) => 1 + 0.06 * Math.sin(d * D * 3 + i) - (i > 2 && i < 6 && bite(d) ? 0.32 + 0.06 * Math.sin(d * 0.4 + i * 2) : 0)),
+    { cap: [true, true], dk: (i, j) => (i > 2 && i < 6 && bite(j * 18) ? 0.24 : i < 3 ? -0.04 : (hash(i, j, 71) - 0.5) * 0.34) });
+  b.loft('fatband', bone, along([R(25.4, -1.3, 11.0, 9.9), R(27.6, -1.6, 12.3, 10.9)], q, 16, 0, (_i, d) => (bite(d) ? 0.6 : 1)), {});
+  for (const [a, h0, h1, w] of [[12, 28, 40, 1.5], [150, 28, 39, 1.3], [200, 28, 42, 1.6], [245, 28, 36, 1.2], [285, 28, 41, 1.5], [330, 28, 37, 1.3]] as const) {
+    const at = (h: number, r: number): V3 => at3(at3(o, ax, h * k, wd, -2 * k), q, r * k * Math.cos(a * D) * 0.88, wd, r * k * Math.sin(a * D)), out = norm(sub(at(h0, 2), at(h0, 1)));
+    b.loft(`fat${a}`, bone, along([{ ...row(at(h0, 12.6), 0.6 * k), y: 0.5 }, { ...row(at((h0 + h1) / 2, 13.3), w * k), y: 1.2 }, { ...row(at(h1, 11.6), 0.5 * k), y: 0.5 }], out, 6), { cap: [true, true] });
+  }
+}
 function limb(b: Solid7, name: string, m: number, rows: readonly Row[], ref: V3, n: number, turn: number, f: ((i: number, deg: number) => number) | undefined, dk: (i: number, j: number) => number, keep = 0.14): void {
   const from = b.tris.length, R = along(rows, ref, n, turn, f), nr = R.length - 1;
   b.loft(name, m, R, { cap: [true, true], dk });
@@ -501,12 +514,9 @@ export function solidOf(fr: CaFrame): Solid7 {
     else if (p.two > 0.5) grip(b, 'handL', M.limb, M.horn, fi, r.dir, sub(wr, fi), 2.8, 2.3);
     else if (fr.meat === 'up') {
       // (held by the bone as one holds a drumstick; roasted dark, the fat on it, a bite out of the side at his mouth; the knuckle white under his fist)
-      const ax = norm(at3([0, 0, 1], Lf, -0.42, F, 0.1)), q = sq(F, ax), wd = norm(cross(ax, q));
-      grip(b, 'handL', M.limb, M.horn, fi, ax, sub(wr, fi), 1.6, 2.3);
-      b.loft('bone', M.skull, along([row(at3(fi, ax, -15), 1.6), row(at3(fi, ax, -13.4), 4.0, 3.2), row(at3(fi, ax, -11), 3.6, 3), row(at3(fi, ax, -9), 1.9), row(at3(fi, ax, 18), 2.1)], q, 8), { cap: [true, true] });
-      const bite = (d: number): boolean => Math.cos((d - 90) * D) > 0.55;
-      b.loft('haunch', M.meat, along([row(at3(fi, ax, 15), 2.4), row(at3(fi, ax, 16.4), 4.2, 4), row(at3(fi, ax, 21), 5.4, 5), row(at3(fi, ax, 27, wd, -1), 9.6, 8.6), row(at3(fi, ax, 34, wd, -2), 13, 11), row(at3(fi, ax, 41, wd, -2), 12.4, 10.6), row(at3(fi, ax, 46, wd, -1), 8, 7), row(at3(fi, ax, 48), 2, 2)], q, 16, 0, (i, d) => 1 + 0.07 * Math.sin(d * D * 3 + i) - (i > 2 && i < 6 && bite(d) ? 0.34 : 0)), { cap: [true, true], dk: (i, j) => (i > 2 && i < 6 && bite(j * 22.5) ? 0.22 : i < 3 ? -0.05 : (hash(i, j, 71) - 0.5) * 0.3) });
-      b.loft('fatband', M.skull, along([row(at3(fi, ax, 28.6, wd, -1.4), 11.2, 10), row(at3(fi, ax, 30.6, wd, -1.6), 12.2, 10.8)], q, 14, 0, (_i, d) => (bite(d) ? 0.6 : 1)), {});
+      const ax = norm(at3([0, 0, 1], Lf, -0.8, F, 0.1)), q = sq(F, ax);
+      grip(b, 'handL', M.limb, M.horn, fi, ax, sub(wr, fi), 2.4, 2.3);
+      greatHaunch(b, M.meat, M.skull, fi, ax, q);
     } else if (fr.meat) {
       const bone = norm(at3(c, [0, 0, 1], 0.6)), ax = sq(at3(F, Lf, -0.5), c);
       grip(b, 'handL', M.limb, M.horn, fi, ax, sub(wr, fi), 1.6, 2.3);

@@ -240,15 +240,16 @@ const uproot: CaMove = {
   say: (t) => ({ bare: t > UP.plant + 0.04 && t < UP.takes, more: t > UP.out && t < UP.thrown ? (b, M, r) => { const d = norm(r.dir), b0 = at3(r.fistR, d, t < 1.5 ? -30 : -30 + 0 * t); pineInto(b, M, b0, d); } : undefined }),
 };
 
-// --- THE MEAL: he sits down to it, facing us over his fire, the tree across his knees; a bite is his whole back; and struck out of his hand ---------------------
-export const MEAL = { sits: 0.5, bite: 1.2, flung: 0.45 } as const;
-const EATS: Partial<Pose> = { hip: [-4, 0, -27], lean: 20, twist: 4, roll: 0, hu: 4, ht: 6, hr: 0, jaw: 0.3, footL: [27, 22, 5], footR: [27, -22, 5], toeL: 26, toeR: -26, fistR: [30, -34, 34], dir: norm([0.1, 0.95, 0.3]), fistL: [40, 42, 44], elL: [-0.2, 1, -0.7], elR: [-0.5, -1, 0] };
+// --- THE MEAL: he sits down to it, facing us over his fire, the tree across his knees; a bite is his whole back; struck out of his hand, he looks after it ---------
+export const MEAL = { sits: 0.5, bite: 1.2, flung: 1.5 } as const;
+const EATS: Partial<Pose> = { hip: [-4, 0, -27], lean: 20, twist: 4, roll: 0, hu: 4, ht: 6, hr: 0, jaw: 0.3, footL: [27, 22, 5], footR: [27, -22, 5], toeL: 26, toeR: -26, fistR: [30, -34, 34], dir: norm([0.1, 0.95, 0.3]), fistL: [38, 62, 24], elL: [-0.2, 1, -0.2], elR: [-0.5, -1, 0] };
 const meal: CaMove = {
-  name: 'meal', long: MEAL.sits + MEAL.bite + MEAL.flung, fps: 16, n: 35, carry: none,
+  name: 'meal', long: MEAL.sits + MEAL.bite + MEAL.flung, fps: 16, n: 52, carry: none, slow: [[2.2, 2.9, 3]],
   pose: beats(MEAL.sits + MEAL.bite + MEAL.flung, [
-    [MEAL.sits, EATS], [0.72, { jaw: 1, fistL: [44, 30, 32], hu: 2 }], [0.86, { jaw: 0.1, lean: 24 }, 'in'], [1.1, { lean: 8, twist: 14, hu: 20, ht: -16, fistL: [40, 50, 40], jaw: 0 }, 'out'], [1.25, { jaw: 0.4, lean: 14, twist: 6, ht: 0 }], [1.4, { jaw: 0.05 }], [1.55, { jaw: 0.35 }], [MEAL.sits + MEAL.bite, EATS],
-    // (out of his hand)
-    [1.8, { lean: 4, twist: 26, hu: 26, ht: 26, jaw: 1, fistL: [10, 58, 90], open: 1, elL: [-0.2, 1, -0.4] }, 'out'], [2.12, { lean: 22, twist: 10, hu: 8, ht: 10, fistL: [36, 36, 40], open: 0.6, jaw: 1 }],
+    [MEAL.sits, EATS], [0.72, { jaw: 1, fistL: [40, 56, 24], hu: 2 }], [0.86, { jaw: 0.1, lean: 24 }, 'in'], [1.1, { lean: 8, twist: 14, hu: 20, ht: -16, fistL: [38, 70, 18], jaw: 0 }, 'out'], [1.25, { jaw: 0.4, lean: 14, twist: 6, ht: 0 }], [1.4, { jaw: 0.05 }], [1.55, { jaw: 0.35 }], [MEAL.sits + MEAL.bite, EATS],
+    // (out of his hand; his head goes after it as it flies and bounces; the hand still up, the mouth open; he looks at it; and then at you)
+    [1.82, { lean: 6, twist: 24, hu: 26, ht: 40, jaw: 0.9, fistL: [16, 62, 84], open: 1, elL: [-0.2, 1, -0.4] }, 'out'], [2.12, { lean: 16, twist: 26, hu: 14, ht: 54, hr: 10, fistL: [28, 58, 62], jaw: 0.7 }], [2.3, { hu: 2, lean: 20, jaw: 0.5, fistL: [32, 52, 44] }], [2.76, { hu: -2, lean: 22 }],
+    [3.0, { twist: 0, ht: 0, hr: 0, hu: -6, lean: 28, jaw: 0.15, fistL: [36, 36, 36], open: 0.3 }], [3.2, { hu: -8, lean: 30, jaw: 0.3 }],
   ], undefined, STAND, {}),
   say: (t) => ({ meat: t > 0.3 && t <= MEAL.sits + MEAL.bite + 0.01 ? 'up' : false }),
 };

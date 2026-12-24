@@ -1,7 +1,7 @@
 // THE TROLL CHIEFTAIN PAINTED ANEW, HIS ARRIVAL (godot/scripts/boss_cines/warchief.gd; the beats, their times and the way he turns as in
 // art/side_arrivals_acts.ts): he sits at his meat, his back to us; stops; lays the haunch down; and gets up, all at once, round, the tree over his head.
 import { Solid7, along, ramp7 } from './anew_solid';
-import { STAND, paintCa, paintSolid } from './chief_anew';
+import { greatHaunch, STAND, paintCa, paintSolid } from './chief_anew';
 import type { Hang, Pose, Shown } from './chief_anew';
 import { beats, frameOf, CA_MOVES, onHisFeet } from './chief_anew_moves';
 import { CHIEFT, chiefTurn, mirrored } from './side_arrivals_acts';
@@ -40,11 +40,10 @@ export function chiefAnewShot(t: number, mirror: boolean, sits = false, chew = 0
   const last = t >= CHIEFT.long - 0.3, hang: Hang = last ? idle0.hang : { belly: [cl(dl, 3), 0, cl(dz, 5)], cheek: [0, 0, cl(dz * 0.4, 2.6)], hide: [cl(-dl * 2, 8), 0, cl(dz * 1.6, 12)], kilt: [0, 0, cl(dz, 8)], fling: cl(spin, 1) };
   return paintCa({ p, hang, t, meat: sits || t < CHIEFT.drop }, 'front', SCENE_CANVAS);
 }
-/** The haunch by itself, turning over as it is thrown. */
+/** The great haunch by itself, turning over as it flies out of his hand. */
 export function haunchAnew(deg: number): Shown {
   const b = new Solid7(), a = (deg * Math.PI) / 180, m = b.stuff({ ramp: ramp7('#280c1c', '#4a1424', '#702430', '#98403a', '#bc664c', '#dc986c', '#f6d0a0'), gain: 1.5, lift: 0.02 }), w = b.stuff({ ramp: ramp7('#2c2440', '#51465c', '#827678', '#b0a698', '#d6ceb8', '#f0ead6', '#fffff4'), gain: 1.5, lift: 0.08 });
-  const X = norm([Math.cos(a) * 0.7, -Math.cos(a) * 0.7, Math.sin(a)]), at = (d: number): V3 => { const q = mul(X, (d - 15) * 1.5); return [q[0], q[1], q[2] + 14]; };
-  b.loft('bone', w, along([{ p: at(0), x: 2.4, y: 2.4 }, { p: at(3), x: 1.8, y: 1.8 }, { p: at(16), x: 1.9, y: 1.9 }], [0.3, 0.8, 0.4], 6), { cap: [true, true] });
-  b.loft('haunch', m, along([{ p: at(11), x: 3, y: 3 }, { p: at(14), x: 8, y: 7.5 }, { p: at(21), x: 12, y: 10.5 }, { p: at(27), x: 9, y: 8 }, { p: at(30), x: 3, y: 3 }], [0.3, 0.8, 0.4], 8, 0, (i, d) => 1 + 0.14 * Math.sin((d * Math.PI) / 90 + i * 2)), { cap: [true, true] });
-  return paintSolid(b, 'front', { w: 180, h: 180, ax: 90, ay: 104 }, false);
+  const X = norm([Math.cos(a) * 0.7, Math.cos(a) * 0.7, Math.sin(a)] as V3), q = norm([0.5, -0.5, 0.4] as V3), d = X[0] * q[0] + X[1] * q[1] + X[2] * q[2];
+  greatHaunch(b, m, w, [-X[0] * 28, -X[1] * 28, 20 - X[2] * 28], X, norm([q[0] - X[0] * d, q[1] - X[1] * d, q[2] - X[2] * d] as V3));
+  return paintSolid(b, 'front', { w: 300, h: 300, ax: 150, ay: 190 }, false);
 }

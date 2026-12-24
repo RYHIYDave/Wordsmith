@@ -50,6 +50,8 @@ static func figure_of(figure: String) -> String:
 
 ## (his own lengths to a length; CHIEF_PLAY.walk)
 const CK := 1.5
+## (painted anew: how near his landing one is struck, tiles)
+const SLAM_UNDER := 2.1
 const WALK := {"pace": 1.3, "frames": 12, "fps": 12}
 ## (RULES_CHIEF.gait)
 const GAIT := {"pace": 1.3, "cycle": 1.0, "setOff": 0.0, "halt": 0.0, "stopAt": 3.8, "slack": 0.7, "trueBack": true}
@@ -314,6 +316,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				var l := r.y * TILE3 / CK
 				if f >= cf - float(K["back"]) - 8.0 and f <= front + 6.0 and absf(l - cl) <= float(K["half"]) + HERO_R * TILE3 / CK and t1 - float(a["hit"]) < float(K["runs"]) + 0.15:
 					_strike(m, hero, p, 1, 1.0, KNOCK["slam"], spot(p, CK, f, cl))
+				# (painted anew: and whoever is where he comes down, in the shadow of his leap)
+				elif fight != null and t0 < float(a["hit"]) + 0.05 and h.distance_to(spot(p, CK, cf, cl)) <= SLAM_UNDER + HERO_R:
+					_strike(m, hero, p, 1, 1.0, KNOCK["slam"], m.world)
 		"warcry":
 			if crossed(t0, t1, a["hit"]):
 				# (the roar: those near him struck and thrown; the rage on him)
@@ -333,7 +338,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					sound(m, "swing", 0.7)
 			# (whoever he runs into, as he runs: struck and thrown; by his profile, his lane wider than his body: whoever is in it
 			# before him, from where he set off to his body's front, as its warning is drawn: none beside him or behind)
-			if t1 > 1.15 and t0 < 1.5 and (int(p["d"]) & 1) == 0 and free:
+			if t1 > 1.15 and t0 < (1.8 if fight != null else 1.5) and (int(p["d"]) & 1) == 0 and free:
 				var swept := near_line(h, x0, m.world)
 				var half: float = rush_half(m.r)
 				var hit: bool = swept <= m.r + HERO_R

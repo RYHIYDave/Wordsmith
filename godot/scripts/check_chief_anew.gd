@@ -4,6 +4,7 @@
 ##   `--what=ails`   burning, poisoned, chilled, tinted by a word: each pictured, and laid only where there is something of him
 ##   `--what=fight`  a real fight, both lives real, the hero played: `--secs=70`, `--life=0.6` his life as it begins; with `--chiefarrives=1` his entrance
 ##     first; `--first=hill`: which great move is the first; `--words=1`: Power on both his moves, as a player that far on has a word on each (none that burns: it would tint him). `--frames=<dir>` keeps every picture as the phone shows it. CHIEFFIGHT lines, by the frame drawn.
+##     `--keep=6` (a Ranger, a Mage): he stays that far off; `--plain=1`: no name of the place in the corner (for a film).
 ##     `--soundlog=<json>`: every sound of it written down (sfx_log.gd), its own music and the place's air recorded besides.
 ##   `--what=cost`   30 s of him: his pictures held, the time a frame takes (`--chiefanew=0`: today's)
 extends RefCounted
@@ -284,6 +285,9 @@ func _fight() -> void:
 		boss.life = boss.max_life * float(M._arg("life"))
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 70.0
 	_spend()
+	if M._arg("plain") != "":
+		M.map.title = {}
+		M._hud._data["places"][M.place] = ""
 	if M._arg("words") != "":
 		h.loadout.front[0] = ["power"]
 		h.loadout.front[1] = ["power"]
@@ -296,6 +300,8 @@ func _fight() -> void:
 	print("CHIEFFIGHT FROM %d: %.1f tiles off, the hero's life %d and barrier %d, his %d" % [Engine.get_process_frames(), best, h.life, h.max_barrier, boss.life])
 	var t := 0.0
 	var was := ""
+	var used := {}
+	var far_t := 0.0
 	var most := 0.0
 	var last: float = h.life + h.barrier
 	var flasks := 0
@@ -314,10 +320,15 @@ func _fight() -> void:
 		var now: String = "scene" if arriving and Arrival.of(boss).began else ("waits" if arriving else (str(boss.h2.acts()[boss.h2.act["i"]]["id"]) if boss.h2.act != null else "-"))
 		if now != was:
 			was = now
+			if now.begins_with("warchief:"):
+				used[now] = [int(used.get(now, [0, 0])[0]) + 1, int(used.get(now, [0, 0])[1])]
 			print("CHIEFFIGHT %d %.1f %s life %d%% apart %.1f" % [Engine.get_process_frames(), t, now, roundi(100.0 * boss.life / boss.max_life), h.world.distance_to(boss.world)])
 		if h.life + h.barrier < last - 1.0:
+			if used.has(was):
+				used[was][1] += 1
 			print("CHIEFFIGHT %d struck %d%%" % [Engine.get_process_frames(), roundi(100.0 * (last - h.life - h.barrier) / (h.max_life + h.max_barrier))])
 		last = h.life + h.barrier
+		far_t += dt if h.world.distance_to(boss.world) >= 5.0 else 0.0
 		h.auto_attack = false
 		if now == "scene":
 			_go(Vector2.ZERO)
@@ -333,6 +344,7 @@ func _fight() -> void:
 		_play(n)
 	_go(Vector2.ZERO)
 	h.auto_attack = false
+	print("CHIEFFIGHT USED %s (begun, struck); %.0f s of it five tiles off and more" % [used, far_t])
 	print("CHIEFFIGHT %d END %.1f s: %s; his life %d%%; the hero's %d%%, flasks %d; the most of his pictures held %.1f MB" % [Engine.get_process_frames(), t, "HE IS DEAD" if boss.dead else ("the hero fell" if not h.alive else "time"), roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), flasks, most])
 	var u := 0.0
 	var fell: Vector2 = boss.world
@@ -412,6 +424,17 @@ func _play(n: int) -> void:
 			return
 	var to: Vector2 = boss.world - p
 	h._turn(to.normalized())
+	# (`--keep=6`: one who shoots, and stays that far off, round him if there is no more room behind)
+	if M._arg("keep") != "":
+		h.auto_attack = to.length() < 9.0
+		if to.length() < float(M._arg("keep")) and (posmod(n, 40) < 22 or to.length() < 3.0):
+			var from: Vector2 = -to.normalized()
+			for a in [0.0, 0.7, -0.7, 1.4, -1.4]:
+				var q: Vector2 = p + from.rotated(a) * 0.8
+				if M.map.walkable(floori(q.x), floori(q.y)):
+					_go(from.rotated(a))
+					break
+		return
 	# (round his swipe, two times of three: to the side the tree comes from, and past it)
 	var a = boss.h2.act
 	if a != null and boss.h2.fight != null and int(a["i"]) == 0 and float(a["t"]) > 0.12 and float(a["t"]) < 0.68 and boss.h2.fight.swipes % 3 != 0:
@@ -425,7 +448,8 @@ func _play(n: int) -> void:
 		return
 	# (before him on the screen, a blade's length off)
 	# (beside him, on the side of the screen he is on already: never between him and the eye, nor behind him)
-	var by: Vector2 = boss.world + (Vector2(1.35, -0.75) if p.x - p.y > boss.world.x - boss.world.y else Vector2(-0.75, 1.35)) - p
+	var by: Vector2 = boss.world + (Vector2(1.35, -0.75) if p.x - p.y > boss.world.x - boss.world.y or (a != null and int(a["i"]) == 5) else Vector2(-0.75, 1.35)) - p
+	# (at his meal: to the side of the hand that holds it)
 	if to.length() > 2.0 or by.length() > 0.9:
 		_go(by if to.length() < 5.0 else to)
 	elif to.length() < 1.2:
