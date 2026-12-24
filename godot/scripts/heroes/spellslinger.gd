@@ -33,6 +33,15 @@ func reload_secs() -> float:
 
 
 func _goes_on(dt: float) -> void:
+	# (how fast each near him goes, a little evened out)
+	if h.monsters != null and dt > 0.0:
+		var now := {}
+		for m in h.monsters.list:
+			if is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < 12.0:
+				var had: Array = _seen_at.get(m, [m.world, Vector2.ZERO])
+				var v: Vector2 = (m.world - had[0]) / dt
+				now[m] = [m.world, (had[1] as Vector2).lerp(v if v.length() < 9.0 else Vector2.ZERO, minf(1.0, dt * 9.0))]
+		_seen_at = now
 	_hang(dt)
 	_stood = 0.0 if h.world.distance_to(_was) > 0.01 else _stood + dt
 	_was = h.world
@@ -134,7 +143,29 @@ func _use_skill(i: int, at: Vector2) -> void:
 	super(i, at)
 
 
+## He shoots where they are going, not where they are: the way to whom he aims at, led by the shot's flight.
+var _seen_at := {}
+func led(from: Vector2, way: Vector2, i: int) -> Vector2:
+	var best = null
+	var most := 0.94
+	for m in foes():
+		var to: Vector2 = m.world - from
+		if to.length() > float(_def(i)["range"]) or to.length() < 0.6 or not h.monsters.friend_sees(from, m):
+			continue
+		var c := to.normalized().dot(way)
+		if c > most:
+			most = c
+			best = m
+	if best == null or not _seen_at.has(best):
+		return way
+	var goes: Vector2 = _seen_at[best][1]
+	var sp: float = float(_def(i)["speed"])
+	var there: Vector2 = best.world + goes * minf(0.5, from.distance_to(best.world) / sp)
+	return (there - from).normalized() if there.distance_to(from) > 0.4 else way
+
+
 func _tap(_b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
+	way = led(from, way, 0)
 	var of := most() - loaded
 	var last := loaded == 1
 	if h.has("ssaim") and _stood >= 0.6:
@@ -169,7 +200,7 @@ func _hold(from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first
 		var u := way.rotated((k - (many - 1) / 2.0) * float(N["fan"]))
 		_after(float(N["beat"]) * k + 0.0001, func() -> void:
 			if h.alive:
-				bullet(1, h.world, u, float(_def(1)["range"]), frac, 0, true)
+				bullet(1, h.world, led(h.world, u, 1), float(_def(1)["range"]), frac, 0, true)
 				h.sfx.play("shot", linear_to_db(0.8))
 				h.kick(0.5))
 	fan_n = many
