@@ -399,3 +399,16 @@ together out of were the old painting.
 - With every "HE FIGHTS" stands a TABLE of all pictures seen in his scene and his fight: thing | where from | old or new. Old ones in anything that is his: not finished. A new list of colours over an old picture is old.
 - For places: chests, traps, the waypoint, altars, levers, heaps, carts, signs, doors, torches, whatever stands on a new floor is painted like the floor. Name in every report what is still old on it.
 - The same thing shown twice (a bone in the heap and the same bone in his arm) is the same painting, the same size, the same light.
+
+## 20. ONE HAND DREW THEM ALL (the owner, 23 Dec, on the swamp eye's drawn pages)
+
+His words: “It’s good.  I like the idea of the fight.  I just think you can do better on the art.  There’s something off, something about the textures maybe.  He’s in some weird uncanny valley like he’s drawn too different than everything else”
+
+What was off (picture: eye-fight/beside_the_others.jpg, the eye beside the Stoker, the Warden, the Moth and the Stag, all with his yes): smooth round forms that shade off like rubber; wet white glints; round bubbles and googly eyes stuck on like baubles; big patches of candy green and plum like camouflage; an orange mouth like lava. The others are DRY, dark, made of flat pieces with edges (plates, scales, roots, blocks), in one or two muted hues, with one hard light and a ragged outline; the only strong colour is one small thing of their own (a furnace, a lantern, a burning wing, one gold eye).
+
+So, for everything painted from now on:
+1. **The line-up.** Before a look is handed in: one picture with the new figure beside the Stoker, the Moth, the Stag and the Warden, at one size, on the same ground (their pictures: the branches art/stoker-anew, art/moth-anew, art/stag-anew, art/warden-redraw). A stranger must believe that one hand drew all five. If the new one stands out by his PAINT, he goes back.
+2. **Pieces with edges, not balloons.** Skin, slime, flesh and water too are built out of flat pieces that lie over each other, each with one tone; no shading that runs smoothly round a form, no dither, no glints as white dots.
+3. **Measured** (strength of colour of a pixel = its largest minus its smallest part, 0 to 1): on the five with his yes the mean is 0.08 to 0.18 and at most 4 pixels in a hundred are stronger than 0.45 (the Stoker inside his own fire: 11). The turned-down pages: 0.33 and 29 in a hundred.
+4. A smooth, marched painter (distance fields with soft shading) is fine to FIND a form; what is handed in is drawn in pieces.
+
