@@ -111,8 +111,8 @@ def page():
     P.row([(a.cut(66, 344, 262, 132, 3), 'Three out of the quiver.'), (b.cut(66, 344, 262, 132, 3), 'His whole back is drawn like the bow.'), (c.cut(170, 344, 262, 132, 3), 'They come down on everybody there.')])
     P.head('SWIPE: THE ROLL', 'over the shoulder, the bow held clear, and up with an arrow ready')
     r = Scene('f11_hall')
-    for f, X in ((0, 76), (1, 186), (3, 306), (5, 424), (8, 550), (12, 690)): r.he(f'roll:side:{f}', X, 405, shadow=19)
-    P.row([(r.cut(0, 318, 792, 104, 3), 'Off, over, and up on his feet, already aiming.')])
+    for f, X in ((0, 76), (1, 186), (3, 306), (5, 424), (8, 550), (12, 690)): r.he(f'roll:side:{f}', X, 447, shadow=19)
+    P.row([(r.cut(0, 360, 792, 104, 3), 'Off, over, and up on his feet, already aiming.')])
     P.head('SWIPE AND HOLD: THE POWER DRAW', 'keep your thumb down and aim; three steps, then let go')
     L = []
     for k, say, gl in (('big_in:side:5', 'The bow stamped on the floor.', 0), ('big_1:side:0', 'One: he leans back into the string.', .35), ('big_2:side:0', 'Two: deeper. The arrow fills with light.', .6), ('big_3:side:1', 'Three: a full moon. His arms shake.', 1)):
