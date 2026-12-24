@@ -1,0 +1,28 @@
+stand (60): clean
+cheer (54): clean
+beat (36): clean
+run (16): clean
+run_bare (16): clean
+town_stand (60): clean
+town_wave (42): clean
+town_walk (20): clean
+tap1 (15): blade trunk 3:0.9
+tap2 (16): foot L slides 5:1.9
+tap3 (22): foot R slides 11:2.8
+tap1_home (8): clean
+tap2_home (8): clean
+hold (28): shield head 7:5.0 8:5.4 9:6.0
+hold_on (16): clean
+hold_end (10): clean
+roll (13): shield head 1:5.7 | shield trunk 1:0.5 | foot L slides 1:6.3
+big_in (8): foot L slides 8:2.3
+big_1 (16): clean
+big_2 (16): clean
+big_3 (8): clean
+big_go (20): foot L slides 14:2.2 15:2.4 16:2.4 17:2.2
+big_wait (24): clean
+big_end (14): clean
+struck_f (9): clean
+struck_b (9): clean
+fall (72): shield thighL 6:-0.8 7:-1.6 | shield shinL 6:-0.4 7:-1.2 | shield trunk 23:0.9 | foot R slides 53:2.0
+GLADIATOR CHECK: 27 moves, 663 pictures, 20 faults
