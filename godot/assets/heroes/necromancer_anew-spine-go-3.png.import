@@ -3,11 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://de40gnf0b76u1"
-valid=false
+path="res://.godot/imported/necromancer_anew-spine-go-3.png-ead231825dde045d19500e7e9e05adc8.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://assets/heroes/necromancer_anew-spine-go-3.png"
+dest_files=["res://.godot/imported/necromancer_anew-spine-go-3.png-ead231825dde045d19500e7e9e05adc8.ctex"]
 
 [params]
 

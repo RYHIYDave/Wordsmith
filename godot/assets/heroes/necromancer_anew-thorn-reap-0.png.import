@@ -3,11 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dkp36cml7rsxx"
-valid=false
+path="res://.godot/imported/necromancer_anew-thorn-reap-0.png-a432422f541f78892a2cf49dc4268733.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://assets/heroes/necromancer_anew-thorn-reap-0.png"
+dest_files=["res://.godot/imported/necromancer_anew-thorn-reap-0.png-a432422f541f78892a2cf49dc4268733.ctex"]
 
 [params]
 

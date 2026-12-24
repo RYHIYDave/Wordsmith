@@ -3,11 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://xuvbf6pa6p4x"
-valid=false
+path="res://.godot/imported/necromancer_anew-thorn-go-1.png-b13eb725d54d03d8d5640cc78ccc9b3a.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://assets/heroes/necromancer_anew-thorn-go-1.png"
+dest_files=["res://.godot/imported/necromancer_anew-thorn-go-1.png-b13eb725d54d03d8d5640cc78ccc9b3a.ctex"]
 
 [params]
 

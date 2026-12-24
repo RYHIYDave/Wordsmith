@@ -3,11 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bd6gt7fwvpgyv"
-valid=false
+path="res://.godot/imported/necromancer_anew-big-2.png-e9b735adbfd716b03d5c662175db0f73.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://assets/heroes/necromancer_anew-big-2.png"
+dest_files=["res://.godot/imported/necromancer_anew-big-2.png-e9b735adbfd716b03d5c662175db0f73.ctex"]
 
 [params]
 
