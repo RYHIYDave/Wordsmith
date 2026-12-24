@@ -30,6 +30,22 @@ export function dragged(b: Solid7, m: { iron: number; stone: number; rust: numbe
 /** A picture of him made his fight's: flat iron, the block. */
 export const asFight = (f: CoFrame): CoFrame => { const q = f.ball; return { ...f, flat: true, ball: null, also: (b: Solid7, m: never, eye: V3) => { f.also?.(b, m, eye); if (q) dragged(b, m, q.c, q.up); } } as CoFrame; };
 
+/** The block's shadow on the floor under it, so that it lies there: laid behind him on a picture already painted (`ax`, `ay` his place on it). */
+export function shadeUnder(px: Px, f: CoFrame, rows: readonly (readonly number[])[], ax: number, ay: number): void {
+  if (!f.ball) return;
+  const { c, up } = f.ball, u = norm([up[0], up[1], 0] as V3, [1, 0, 0]), w: V3 = [-u[1], u[0], 0], P = Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * TAU, k = Math.cos(a), q = Math.sin(a), r = Math.pow(Math.abs(k) ** 4 + Math.abs(q) ** 4, -0.25), X = c[0] + u[0] * k * r * 23 + w[0] * q * r * 19, Y = c[1] + u[1] * k * r * 23 + w[1] * q * r * 19;
+    return [ax + rows[0][0] * X + rows[0][1] * Y, ay + rows[1][0] * X + rows[1][1] * Y + 1];
+  }), ys = P.map((q) => q[1]);
+  for (let y = Math.max(0, Math.floor(Math.min(...ys))); y <= Math.min(px.h - 1, Math.max(...ys)); y++) for (let x = 0; x < px.w; x++) {
+    const i = (y * px.w + x) * 4;
+    if (px.d[i + 3]) continue;
+    let inside = false;
+    for (let a = 0, b = P.length - 1; a < P.length; b = a++) if (P[a][1] > y !== P[b][1] > y && x < ((P[b][0] - P[a][0]) * (y - P[a][1])) / (P[b][1] - P[a][1]) + P[a][0]) inside = !inside;
+    if (inside) { px.d[i] = 13; px.d[i + 1] = 8; px.d[i + 2] = 26; px.d[i + 3] = 150; }
+  }
+}
+
 // --- THE PILLARS ---------------------------------------------------------------------------------------------------------------------------------------------------
 type M = { stone: number; fresh: number; iron: number; rust: number; dark: number; cut: number };
 export interface Can { w: number; h: number; ax: number; ay: number }

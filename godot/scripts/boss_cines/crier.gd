@@ -185,7 +185,7 @@ static func cam(c, V: Vector2) -> Dictionary:
 		return {"at": him + Vector2(0, -24), "zoom": 1.0}
 	var k := minf(V.x / 1266.0, V.y / 585.0)
 	var h: Vector2 = Iso.to_screen(sc.halt.x, sc.halt.y)
-	var at: Vector2 = ((him + sc.his_at(t)) / 2.0 + Vector2(0, -40)).lerp(h + Vector2(-118, -52), _e(0.7, T.CRACK, t))
+	var at: Vector2 = ((him + sc.his_at(t)) / 2.0 + Vector2(0, -40)).lerp(h + Vector2(-118, -58 if fights() else -52), _e(0.7, T.CRACK, t))
 	var z := lerpf(1.1, 1.8, _e(0.2, T.CRACK, t))
 	var b := _e(T.LIFTS, T.FULL, t)
 	# (HE PAINTED ANEW: his trumpet is as long as he is, and its bell stays in the picture as he holds it up)

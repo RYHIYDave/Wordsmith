@@ -35,7 +35,7 @@ for (const view of views) {
   const lists = E.lists.map((l) => ({ ...l, at: l.frames.map((f, i) => {
     // (as he hangs, a picture for every two)
     if (l.name === 'idle' && i % 2) return -1;
-    const p = paintCo(F.asFight(f), view); clean(p.px); const ox = p.ax + (l.on ? Math.round(E.dots[0] * BIG) : 0), oy = p.ay + (l.on ? Math.round(E.dots[1] * BIG) : 0), L: unknown[] = [], at = (q: [number, number], r: number, color: string, a: number): void => { L.push({ q, r, color, a }); };
+    const p = paintCo(F.asFight(f), view); clean(p.px); F.shadeUnder(p.px, f, viewOf(view as never).rows as never, p.ax, p.ay); const ox = p.ax + (l.on ? Math.round(E.dots[0] * BIG) : 0), oy = p.ay + (l.on ? Math.round(E.dots[1] * BIG) : 0), L: unknown[] = [], at = (q: [number, number], r: number, color: string, a: number): void => { L.push({ q, r, color, a }); };
     if (p.eyes > 0.1) at([(p.marks.eyeL[0] + p.marks.eyeR[0]) / 2, (p.marks.eyeL[1] + p.marks.eyeR[1]) / 2], Math.round((2.6 + 1.6 * Math.min(2, p.eyes)) * 10) / 10, '#ff4f8a', Math.round((0.1 + 0.2 * Math.min(2, p.eyes)) * 100) / 100);
     for (const h of p.hot) if (h.k > 0.3) at(h.at, Math.round((4 + 7 * h.k) * 10) / 10, '#ff7a48', Math.round(0.26 * h.k * 100) / 100);
     const n = cell(p.px, ox, oy, L);
