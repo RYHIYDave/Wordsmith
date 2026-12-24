@@ -253,6 +253,7 @@ static func open(m, S: Vector2, f) -> void:
 static func close() -> void:
 	if G.is_empty():
 		return
+	_clear(false)
 	for k in ["low", "air", "bed", "bl", "ba", "black"]:
 		if G[k] != null and is_instance_valid(G[k]):
 			G[k].queue_free()
@@ -1484,6 +1485,7 @@ static func ending(dt: float, hero) -> void:
 		said.visible = e > OUT
 	if e < TEARS:
 		G["fly"] = []
+	_clear(e < BURSTS and not Inside.now.is_empty())
 	if was < BURSTS and e >= BURSTS and not Inside.now.is_empty():
 		var at := _last_at()
 		burst(at, 26, 420.0, [1, 1, 3, 1], 0.9)
@@ -1516,6 +1518,17 @@ static func tells_end(sfx) -> void:
 	for p in sfx._voices:
 		if p.playing and p.stream != null and ("eyf_stomach" in p.stream.resource_path or "eyf_clench" in p.stream.resource_path):
 			p.stop()
+
+
+## (the sparks, the numbers and the strokes over everybody, put away while his eye is seen to end)
+static func _clear(away: bool) -> void:
+	if G.get("cleared", false) == away or not is_instance_valid(G["boss"]):
+		return
+	G["cleared"] = away
+	var fx = G["boss"].mgr.main.get("fx") if G["boss"].mgr.main != null else null
+	for n in ([fx._over, fx._air, fx._text] if fx != null else []):
+		if n != null and is_instance_valid(n):
+			n.visible = not away
 
 
 ## Where his eye ends: lifted a little from where it lay, clear of the floor; and how near the picture goes to it (act1/stone.gd), 0 to 1.
