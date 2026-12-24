@@ -1,5 +1,5 @@
 ## THE PRINCESS'S ENTRANCE (floor 16), for boss_cine.gd: THE SHIRT (its art: src/art/princess_scene.ts, princess_swans.ts, baked by
-## tools/bake_princess_entrance.ts). PRINCESS_INTRO, off: `--princessintro=1` for a run with it. She never makes a sound: no line, no voice.
+## tools/bake_princess_entrance.ts). PRINCESS_INTRO, off: held back, to be made anew; her pictures are not in the game. She never makes a sound: no line, no voice.
 ##   SHE SITS AND KNITS on a drum of marble grown round with nettles, in the moon's one pool of light, her back half to us, eleven white heaps
 ##   lying round her (`wait`): tick, tick. Now and then one of them settles its wings.
 ##   THE HERO COMES IN between them (`meet`, `walk`). THE NEEDLES STOP, and in the same breath eleven necks go up, all on him; each wears a rag
