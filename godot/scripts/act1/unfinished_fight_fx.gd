@@ -6,6 +6,7 @@
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
+const Broken := preload("res://scripts/act1/unfinished_floor.gd")
 const THINGS := "res://assets/fx/unfinished_things"
 const TALL := 39.2          # a tile's height, screen dots
 const U := 1.247 / 45.255
@@ -23,6 +24,9 @@ const MOST := 3
 ## How long what a blow threw up stands, seconds, before it sinks back; how many rows of it at once.
 const STANDS := 2.0
 const ROWS := 2
+## The cleft his shove leaves closes after so long, seconds; so long it takes.
+const CLOSES := 6.4
+const CLOSING := 1.1
 const HALF := 0.82
 const WEAR := 9
 const ROCK_R := [0.42, 0.62, 0.95]
@@ -61,6 +65,8 @@ func lay() -> void:
 
 
 func _exit_tree() -> void:
+	for q in marks:
+		_forget(q)
 	for b in blocks:
 		_floor_again(b)
 	for n in _own:
@@ -107,6 +113,63 @@ func _row(q: Dictionary) -> void:
 		var o: Dictionary = up.pop_front()
 		o["t"] = maxf(float(o["t"]), STANDS)
 	marks.append(q)
+
+
+## The broken place itself, under all that is drawn here: a node a mark (unfinished_floor.gd).
+func _broken(q: Dictionary, at: Vector2, r: float, fine := 32) -> Node2D:
+	var n := Broken.new()
+	n.begin(at, r, fine, boss.mgr.main.get("prison_anew") if boss.mgr.main != null else null)
+	add_child(n)
+	q["floor"] = n
+	return n
+
+
+func _forget(q: Dictionary) -> void:
+	if q.get("floor") != null and is_instance_valid(q["floor"]):
+		q["floor"].queue_free()
+	q["floor"] = null
+
+
+## The slab beside it that has tilted up: its near side in the air, dark under it, its shade to the right.
+func _draw_tilted(q: Dictionary, left: float) -> void:
+	var T: Array = q["floor"].tilted
+	if T.is_empty():
+		return
+	var u0: float = T[0]
+	var u1: float = T[1]
+	var v0: float = T[2]
+	var v1: float = T[3]
+	var left_: bool = T[5]
+	var day: float = _sun(Vector2(v1, u0) if left_ else Vector2(u0, v1))
+	var C := func(shade: String, lit: String) -> Color: return Color(Color(shade).lerp(Color(lit), day), left)
+	# (along its raised side, from its hinge to it, up)
+	var P := func(u: float, v: float, z: float) -> Vector2: return (Iso.to_screen(v, u) if left_ else Iso.to_screen(u, v)) - Vector2(0.0, z)
+	var z: float = float(T[4]) * clampf(float(q["t"]) / 0.12, 0.0, 1.0)
+	var L := u1 - u0
+	var S := PackedVector2Array()
+	# (its raised side, broken: from one end to the other)
+	var way := [0.0, 0.16, 0.3, 0.52, 0.66, 0.86, 1.0]
+	for i in 7:
+		S.append(Vector2(u0 + L * way[i], v1 - (v1 - v0) * 0.26 * _h(i, int(T[6] * 97.0))))
+	var at := func(s: Vector2, down: float) -> Vector2: return P.call(s.x, s.y, z * (s.y - v0) / (v1 - v0) - down)
+	# the dark under it, its shade beside it
+	var under := PackedVector2Array([P.call(u0, v0, 0.0), P.call(u0, v1, 0.0), P.call(u1, v1, 0.0), P.call(u1, v0, 0.0)])
+	_poly(self, under, C.call("#17193a", "#2c2644"))
+	if not left_:
+		_poly(self, PackedVector2Array([P.call(u1, v0, 0.0), P.call(u1 + 0.3, lerpf(v0, v1, 0.8), 0.0), P.call(u1 + 0.24, v1 + 0.04, 0.0), P.call(u1, v1, 0.0)]), Color(C.call("#1c2244", "#54506e"), 0.6 * left))
+	# its thickness along the broken side and the near end, then its face
+	for i in 6:
+		_poly(self, PackedVector2Array([at.call(S[i], 0.0), at.call(S[i + 1], 0.0), at.call(S[i + 1], 5.0), at.call(S[i], 5.0)]), C.call("#46507c", "#a47c70") if i % 2 else C.call("#3c4470", "#8c6668"))
+	var e: Vector2 = S[6]
+	_poly(self, PackedVector2Array([P.call(u1, v0, 0.0), at.call(e, 0.0), at.call(e, 5.0), P.call(u1, v0, -1.0)]), C.call("#333a64", "#6e5464") if not left_ else C.call("#46507c", "#a47c70"))
+	var face := PackedVector2Array([P.call(u1, v0, 0.0), P.call(u0, v0, 0.0)])
+	for s in S:
+		face.append(at.call(s, 0.0))
+	_poly(self, face, C.call("#62749a", "#e6c898"))
+	for i in 6:
+		draw_line(at.call(S[i], 0.0), at.call(S[i + 1], 0.0), C.call("#9fb2d2", "#fff4d8"), 1.0)
+	draw_line(P.call(u0 + L * 0.4, v0 + 0.1, z * 0.1), at.call(S[3], 0.0), C.call("#46507c", "#b08a6c"), 1.0)
+	draw_line(P.call(u0 + L * 0.72, lerpf(v0, v1, 0.45), z * 0.45), at.call(S[4], 0.0), C.call("#46507c", "#b08a6c"), 1.0)
 
 
 func _heaves(q: Dictionary) -> void:
@@ -277,8 +340,9 @@ func pushed(b: Dictionary, way: Vector2) -> void:
 	if not _way.is_empty():
 		var P: Array = _way["pts"]
 		if (P[-1] as Vector2).distance_to(b["at"]) > 0.55:
+			_way["floor"].cleft(P[-1], b["at"])
+			_way["floor"].shown()
 			P.append(b["at"])
-			_way["w"].append(randf_range(0.8, 1.15))
 			for s in [-1.0, 1.0] if randf() < 0.45 else [1.0 if randf() < 0.5 else -1.0]:
 				_way["heave"].append([b["at"] + Vector2(-way.y, way.x) * s * randf_range(0.78, 1.0), randi() % 10, _floor_tint(b["at"]), float(_way["t"])])
 			_dust(b["at"] + Vector2(-way.y, way.x) * randf_range(-0.8, 0.8) + way * 0.4, 1, 0.3)
@@ -286,7 +350,9 @@ func pushed(b: Dictionary, way: Vector2) -> void:
 
 
 func furrow_from(at: Vector2) -> void:
-	_way = {"kind": "furrow", "pts": [at], "w": [1.0], "heave": [], "t": 0.0, "life": 10.0}
+	_way = {"kind": "furrow", "at": at, "pts": [at], "heave": [], "t": 0.0, "life": CLOSES + 6.0, "ground": 0}
+	_broken(_way, at, 9.0, 16)
+	_way["floor"].cleft(at, at + Vector2(0.01, 0.0))
 	marks.append(_way)
 
 
@@ -554,6 +620,7 @@ func wedge_line(m, W: Dictionary) -> void:
 
 ## Gone, and what showed it with it: at the end of the move, or broken off in the middle of it.
 func drop_slab() -> void:
+	_forget(slab)
 	if not slab.is_empty() and slab.get("node") != null:
 		_free(slab["node"])
 	slab = {}
@@ -666,23 +733,36 @@ func crater(at: Vector2, k: float) -> void:
 	for r in (2 if k > 0.7 else 1):
 		for i in n:
 			H.append([at + Vector2.from_angle(TAU * (i + randf() * 0.6) / n) * (0.62 + 0.85 * k + r * 0.75 * k) * randf_range(0.9, 1.15), randi() % 10])
-	var L: Array = []
-	for i in int(3 + 5 * k):
-		var a := randf() * TAU
-		L.append([at + Vector2.from_angle(a) * 0.5 * k, at + Vector2.from_angle(a + randf_range(-0.2, 0.2)) * (1.4 + 2.2 * k) * randf_range(0.7, 1.2)])
-	_row({"kind": "crater", "at": at, "k": k, "heave": H, "cracks": L, "t": 0.0, "life": 7.0})
+	var q := {"kind": "crater", "at": at, "k": k, "heave": H if k > 0.6 else [], "t": 0.0, "life": 7.0}
+	var n2 := _broken(q, at, 3.4 if k > 0.6 else 2.8)
+	if k > 0.6:
+		n2.bowl(at, k)
+	else:
+		n2.struck(at, k)
+	n2.shown()
+	_row(q)
 	burst(at, int(6 + 14 * k), 0.8 + k)
 	_dust(at, int(4 + 7 * k), 0.8 + 1.2 * k)
 
 
 func pit(at: Vector2) -> void:
-	_row({"kind": "pit", "at": at, "r": 0.72, "deep": 26.0, "t": 0.0, "life": 14.0, "heave": range(8).map(func(i): return [at + Vector2.from_angle(TAU * i / 8.0 + 0.3) * randf_range(1.05, 1.3), randi() % 10])})
+	var q := {"kind": "pit", "at": at, "t": 0.0, "life": 14.0, "heave": range(8).map(func(i): return [at + Vector2.from_angle(TAU * i / 8.0 + 0.3) * randf_range(1.05, 1.3), randi() % 10])}
+	_broken(q, at, 1.6).gone(Rect2(at - Vector2(0.74, 0.74), Vector2(1.48, 1.48)), 30.0, 0.09)
+	q["floor"].shown()
+	_row(q)
 	burst(at, 10, 0.7)
 	_dust(at, 4, 0.8)
 
 
 func hole(at: Vector2, deep: bool) -> void:
-	_row({"kind": "pit", "at": at, "r": 0.3, "deep": 20.0, "t": 0.0, "life": 12.0, "heave": range(6).map(func(i): return [at + Vector2.from_angle(TAU * i / 6.0) * randf_range(0.5, 0.65), randi() % 10]) if deep else []})
+	var q := {"kind": "pit", "at": at, "t": 0.0, "life": 12.0, "heave": range(6).map(func(i): return [at + Vector2.from_angle(TAU * i / 6.0) * randf_range(0.5, 0.65), randi() % 10]) if deep else []}
+	var n := _broken(q, at, 2.2)
+	n.gone(Rect2(at - Vector2(0.36, 0.3), Vector2(0.72, 0.6)), 22.0, 0.14)
+	n.crack(at + Vector2(0.3, 0.3), 1.0, 1.1 if deep else 0.7)
+	if deep:
+		n.crack(at - Vector2(0.3, 0.3), -1.0, 1.6)
+	n.shown()
+	_row(q)
 	burst(at, 7 if deep else 4, 0.4)
 	_dust(at, 3 if deep else 2, 0.4)
 
@@ -758,32 +838,9 @@ func _draw() -> void:
 		match q["kind"]:
 			"print":
 				_poly(self, _iso_box(q["at"], 0.66), Color(0.1, 0.12, 0.25, 0.3 * left))
-			"pit":
-				var b := _iso_box(q["at"], q["r"])
-				_poly(self, b, Color(DEEP, left))
-				var d := Vector2(0, float(q["deep"]) * 0.8 * minf(1.0, float(q["r"]) * 1.6))
-				_poly(self, PackedVector2Array([b[0], b[1], b[1] + d * 0.62, b[0] + d]), Color("#454a70", left))
-				_poly(self, PackedVector2Array([b[3], b[0], b[0] + d, b[3] + d * 0.62]), Color("#33375c", left))
-				draw_polyline(PackedVector2Array([b[3], b[0], b[1]]), Color(LIP, left), 2.0)
-				var n := 0
-				for h in q["heave"]:
-					n += 1
-					_heave(n, h[1], h[0], q, (h[2] if h.size() > 2 else Color.WHITE) * tint)
-			"crater":
-				var c := Iso.to_screen(q["at"].x, q["at"].y)
-				var k: float = q["k"]
-				for l in q["cracks"]:
-					draw_line(Iso.to_screen(l[0].x, l[0].y), Iso.to_screen(l[1].x, l[1].y), Color(DEEP, 0.85 * left), 3.0)
-					draw_line(Iso.to_screen(l[0].x, l[0].y) + Vector2(0, 3), Iso.to_screen(l[1].x, l[1].y) + Vector2(0, 2), Color(LIP, 0.5 * left), 1.5)
-				var poly := PackedVector2Array()
-				for i in 14:
-					var r: float = (0.5 + 0.75 * k) * (0.82 + 0.3 * _h(i, int(q["at"].x * 7.0)))
-					poly.append(c + Vector2(cos(TAU * i / 14.0) * 45.0, sin(TAU * i / 14.0) * 22.6) * r)
-				_poly(self, poly, Color(PIT, left))
-				var low := PackedVector2Array()
-				for p in poly:
-					low.append(c + (p - c) * 0.72 + Vector2(0, 4))
-				_poly(self, low, Color(DEEP, left))
+			"pit", "crater":
+				if not q["floor"].tilted.is_empty():
+					_draw_tilted(q, left)
 				var n := 0
 				for h in q["heave"]:
 					n += 1
@@ -791,19 +848,16 @@ func _draw() -> void:
 			"arc":
 				_draw_arc(q, left, tint, DEEP, PIT, LIP)
 			"furrow":
-				var P: Array = q["pts"]
-				for i in range(1, P.size()):
-					var a: Vector2 = P[i - 1]
-					var b: Vector2 = P[i]
-					var s: Vector2 = (b - a).orthogonal().normalized() * 0.68
-					var w0: float = q["w"][i - 1]
-					var w1: float = q["w"][i]
-					var quad := PackedVector2Array()
-					for p in [a + s * w0, b + s * w1, b - s * w1, a - s * w0]:
-						quad.append(Iso.to_screen(p.x, p.y))
-					if absf((quad[1] - quad[0]).cross(quad[3] - quad[0])) > 4.0:
-						_poly(self, quad, Color(PIT if i % 2 else DEEP.lerp(PIT, 0.5), left))
-					draw_line(quad[0], quad[1], Color(LIP, 0.8 * left), 2.0)
+				# (closed: a rough seam of rubble where it was)
+				var shut := clampf((float(q["t"]) - CLOSES) / CLOSING, 0.0, 1.0)
+				if shut > 0.0:
+					var P: Array = q["pts"]
+					for i in range(1, P.size()):
+						for g in 3:
+							var u := (g + _h(i, g + 20)) / 3.0
+							if _h(i * 3 + g, 31) < shut * 1.2:
+								var p: Vector2 = (P[i - 1] as Vector2).lerp(P[i], u) + ((P[i] as Vector2) - P[i - 1]).normalized().orthogonal() * (_h(i, g + 40) - 0.5) * 0.42
+								_pic(self, "chip%d" % (int(_h(i, g + 50) * 12.0) % 12) if g < 2 else "flat%d" % (i % 6), Iso.to_screen(p.x, p.y) - Vector2(0, 2 if g < 2 else 0), _floor_tint(p) * tint)
 				var n := 0
 				for h in q["heave"]:
 					n += 1
@@ -818,8 +872,10 @@ func _draw() -> void:
 			var P := PackedVector2Array()
 			for p in [a - s * w, a + s * w, a + s * w + f * L, a - s * w + f * L]:
 				P.append(Iso.to_screen(p.x, p.y))
-			_poly(self, P, DEEP_)
-			draw_line(P[0], P[1], LIP_, 2.5)
+			if slab.get("floor") == null:
+				_broken(slab, a + f * L * 0.5, maxf(w, L * 0.5) * 1.45, 16)
+				slab["floor"].lifted([a - s * w, a + s * w, a + s * w + f * L, a - s * w + f * L], 12.0)
+				slab["floor"].shown()
 		elif not slab["up"]:
 			var k: float = slab["k"]
 			_line(a - s * w * minf(1.0, k * 2.0), a + s * w * minf(1.0, k * 2.0), 1.0)
@@ -1023,6 +1079,24 @@ func _draw_bit(n: Node2D, b: Dictionary) -> void:
 
 # --- each frame -----------------------------------------------------------------------------------------------------------------------------------------------------
 
+## (what is broken fades at its end; the cleft trickles, grinds shut and is a seam)
+func _wear(q: Dictionary, _dt: float) -> void:
+	var n = q["floor"]
+	n.modulate.a = clampf((float(q["life"]) - float(q["t"])) / 1.6, 0.0, 1.0)
+	if q["kind"] != "furrow":
+		return
+	var shut := clampf((float(q["t"]) - CLOSES) / CLOSING, 0.0, 1.0)
+	# (in jerks, as stone goes)
+	n.turn(clock, lerpf(1.0, 0.1, floorf(shut * 9.0) / 9.0), 1.0 if shut <= 0.0 else 0.0)
+	if shut > 0.0 and int(q["ground"]) < int(shut * 9.0):
+		q["ground"] = int(q["ground"]) + 1
+		var P: Array = q["pts"]
+		for i in 3:
+			var p: Vector2 = P[randi() % P.size()]
+			_dust(p, 1, 0.3)
+			_throw("chip%d" % (randi() % 12), p, Vector2.from_angle(randf() * TAU) * 0.8, randf_range(1.0, 2.4))
+
+
 func _process(dt: float) -> void:
 	if boss == null or not is_instance_valid(boss):
 		return
@@ -1043,7 +1117,10 @@ func _process(dt: float) -> void:
 			for i in 3:
 				_throw("chip%d" % (randi() % 12), p, go * randf_range(1.5, 5.0) + Vector2.from_angle(a) * randf_range(-0.5, 1.6), randf_range(2.0, 6.5))
 			_dust(p, 2, 0.4)
+		if q.get("floor") != null:
+			_wear(q, dt)
 		if float(q["t"]) >= float(q["life"]):
+			_forget(q)
 			marks.erase(q)
 	if not is_same(h2.act, _last_act):
 		_last_act = h2.act

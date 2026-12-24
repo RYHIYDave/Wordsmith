@@ -21,6 +21,7 @@ const SHOTS := {
 	"hand": [Vector2(1.0, 4.4), [0.3, 0.48, 0.52, 0.8, 1.14, 1.5, 1.76, 2.2, 2.9], "d", []],
 	"take": [Vector2(1.0, 6.4), [0.3, 0.7, 1.1, 1.5, 1.9, 2.3, 2.7, 3.0, 3.4], "d", [Vector2(0.6, 5.0)]],
 	"behind": [Vector2(1.0, 2.4), [0.4, 0.6], "d", [Vector2(2.0, 3.5)]],
+	"floor": [Vector2(6.0, 6.0), [0.3, 1.5, 3.0, 5.9, 6.9, 7.3, 8.0, 9.5], "r", []],
 	"walk": [Vector2(1.0, 7.5), [0.4, 0.6, 0.8, 1.0], "r", []],
 }
 const LIFE := {"r": 0.95, "p": 0.75, "h": 0.5, "d": 0.2}
@@ -144,12 +145,25 @@ func _shots() -> void:
 		for i in 20:
 			boss._cd = 99.0
 			await M.get_tree().process_frame
+		for q in H.fx.marks:
+			H.fx._forget(q)
 		H.fx.marks.clear()
 		match name:
 			"behind":
 				pass
 			"walk":
 				h.world = M._free_near(boss.world + S[0])
+			"floor":
+				# (all that is left in the floor, side by side: three rocks' places, both fists', a block's, a finger's; the cleft)
+				var F = H.fx
+				for q in [[Vector2(-2.6, 4.2), 0.3], [Vector2(0.4, 5.6), 0.42], [Vector2(-4.6, 6.4), 0.45], [Vector2(-7.4, 4.0), 1.0]]:
+					F.crater(home + q[0], q[1])
+				F.pit(home + Vector2(-4.4, 2.0))
+				F.hole(home + Vector2(1.9, 7.4), true)
+				F.furrow_from(home + Vector2(-6.0, 9.4))
+				for j in 11:
+					F.pushed({"at": home + Vector2(-6.0, 9.4) + Vector2(0.62, -0.07) * j, "node": Node2D.new()}, Vector2(1, -0.1).normalized())
+				F._way = {}
 			"breakP", "breakD":
 				boss.life = boss.max_life * (float(UF.MARKS[S[2]]) - 0.01)
 			"shove", "take":
