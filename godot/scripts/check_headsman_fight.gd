@@ -267,14 +267,17 @@ func _play_as(who: String) -> void:
 		_away(p, -to.normalized())
 		if who == "far":
 			return
-	elif M._arg("what") == "film" and not ranged and to.length() < 4.5 and absf(to.normalized().dot(Vector2(1, -1).normalized())) < 0.72:
-		# (a film: he fights beside him, not between him and the one who looks)
+	elif M._arg("what") == "film" and not ranged and to.length() < 5.0:
+		# (a film: he draws him back into the open yard, and fights beside him there, not between him and the one who looks)
+		var home := rm.position + Vector2(3.4, 6.6)
 		var beside_him := Vector2(1, -1).normalized() * (want + 0.2)
 		var best := Vector2.INF
 		for q in [boss.world + beside_him, boss.world - beside_him]:
-			if M._monsters.clear(q.x, q.y, 0.25) and q.distance_to(p) < best.distance_to(p):
+			if M._monsters.clear(q.x, q.y, 0.25) and q.distance_to(home) * 0.6 + q.distance_to(p) < best.distance_to(home) * 0.6 + best.distance_to(p):
 				best = q
-		if best != Vector2.INF:
+		if boss.world.distance_to(home) > 3.0 and p.distance_to(home) > 1.0 and (H.act == null or a in ["kick", "goto", "spring", "run"]):
+			_go(M._monsters.flow_dir(p, M._monsters.flow_to(H._floor_near(boss, home))))
+		elif best != Vector2.INF and p.distance_to(best) > 0.35:
 			# (round him, not through him)
 			var w: Vector2 = (best - p).normalized()
 			_go((w - to.normalized() * 0.5).normalized() if to.length() < 1.1 else w)
@@ -456,6 +459,8 @@ func _edge() -> void:
 
 
 var _most := 0
+var _front := 0
+var _all := 0
 var _last_a := ""
 var _told := []
 func _whole() -> void:
@@ -473,14 +478,16 @@ func _whole() -> void:
 			if q != null:
 				now += q.get_width() * q.get_height()
 		_most = maxi(_most, now)
+		_front += 1 if h.world.y > rm.end.y - 2.6 or h.world.x > rm.end.x - 2.6 else 0
+		_all += 1
 		var a: String = boss.h2.act["id"] if boss.h2.act != null else "-"
 		if a != _last_a:
 			_last_a = a
 			_told.append("%.1f %s" % [t, a])
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
-	print("HFIGHT FILM %.1f s, %s; his life %d%%; flasks %d; of his pictures held at the most %.1f MB; %s" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), 3 - M.loot.potions, _most / 1e6, ", ".join(_told)])
-	for i in 105:
+	print("HFIGHT FILM %.1f s, %s; his life %d%%; flasks %d; of his pictures held at the most %.1f MB; by the near walls %d%% of it; %s" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), 3 - M.loot.potions, _most / 1e6, 100 * _front / maxi(1, _all), ", ".join(_told)])
+	for i in 84:
 		await _frame()
 
 

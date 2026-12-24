@@ -30,10 +30,10 @@ const STROKE := {"long": 1.2, "lock": 0.44, "blow": 0.76, "done": 0.97, "reach":
 const STROKE_D := {"long": 1.0, "lock": 0.5, "blow": 0.74, "done": 0.86, "reach": 2.35, "half": 0.6, "through": 0.7, "dmg": 0.26, "edge": 1.9}
 const KICK := {"long": 0.8, "at": 0.4, "off": 1.5, "every": 20.0, "run": 7.4, "most": 1.7}
 const HEADS := {"n": 4, "live": 8.0}
-const LEAP := {"up": 0.6, "run": 0.95, "pace": 7.6, "lock": 0.42, "slam": 0.66, "long": 1.45, "fwd": 3.05, "reach": 1.45, "half": 1.85, "wide": 2.1, "dmg": 0.62, "lead": 0.5, "stuck": 2.0, "every": 15.0}
+const LEAP := {"up": 0.6, "run": 0.95, "pace": 7.6, "lock": 0.42, "slam": 0.66, "long": 1.45, "fwd": 3.05, "reach": 1.45, "half": 1.85, "wide": 2.1, "dmg": 0.45, "lead": 0.5, "stuck": 2.0, "every": 15.0}
 const HONE := {"full": 5.0, "most": 8.0, "back": 0.6}
 const AXE := {"cast": 0.53, "round": 2.4, "reach": 0.55, "r": 0.95, "dmg": 0.5, "every": 17.0, "chase": 5.0, "claw": 0.24, "clawAt": 0.44, "clawReach": 1.9, "clawEvery": 0.95, "fetch": 6.5}
-const NECK := {"long": 1.55, "lock": 0.78, "from": 1.0, "to": 1.24, "dmg": 0.6, "far": 10.0, "every": 15.0}
+const NECK := {"long": 1.55, "lock": 0.78, "from": 1.0, "to": 1.24, "dmg": 0.52, "far": 10.0, "every": 15.0}
 const GALLOWS := {"share": 0.1, "secs": 2.5, "deep": 5.0, "half": 4.0}
 const BIT := 1.5
 const BREAK_EVERY := 20.0
@@ -44,9 +44,9 @@ const DASH_EVERY := 13.0
 const WALL_UP := 45.0     # how high the battlements before the yard are, game pixels
 const DECK_UP := 20.0     # his scaffold's boards
 ## (borrowed sounds, each behind a name of its own: [file, decibels])
-const SOUNDS := {"stroke": ["atkSteel", -4.0], "stone": ["slam", -3.0], "break": ["shatter", -7.0], "wood": ["break_wood", -2.0], "haul": ["store_fail", -80.0], "kick": ["break_wood", -9.0], "bite": ["atkBite", -10.0],
-	"bitten": ["break_bone", -8.0], "up": ["lunge", -8.0], "leap": ["gust", -7.0], "land": ["explode", -5.0], "hone": ["headsman_hone", -7.0], "white": ["notch", -6.0], "cast": ["whirl", -5.0], "graze": ["hit", -14.0],
-	"catch": ["atkShield", -8.0], "miss": ["punchWhoosh", -6.0], "stuck": ["atkShield", -4.0], "claw": ["punchWhoosh", -8.0], "neck": ["gust", -3.0], "creak": ["door", -6.0], "gallows": ["slab_quake", 0.0], "end": ["monster_die", -4.0]}
+const SOUNDS := {"stroke": ["atkSteel", -4.0], "break": ["shatter", -7.0], "wood": ["break_wood", -2.0], "kick": ["break_wood", -9.0], "bite": ["atkBite", -10.0],
+	"bitten": ["break_bone", -8.0], "up": ["lunge", -8.0], "leap": ["gust", -7.0], "land": ["explode", -5.0], "hone": ["headsman_hone", -7.0], "white": ["notch", -6.0], "cast": ["whirl", -5.0], 
+	"catch": ["atkShield", -8.0], "miss": ["punchWhoosh", -6.0], "stuck": ["atkShield", -4.0], "claw": ["punchWhoosh", -8.0], "neck": ["gust", -3.0], "gallows": ["slab_quake", 0.0], "end": ["monster_die", -4.0]}
 
 var fx = null
 var begun_here := false
@@ -78,7 +78,7 @@ var landed := {}
 
 
 ## (his life in the new fight, by what his table lays on: monster.gd asks as he is made)
-const LIFE := 1.8
+const LIFE := 2.2
 
 
 func begun(m) -> void:
@@ -497,7 +497,8 @@ func _stone(m, at: Vector2) -> void:
 	dark_t = 0.0
 	shine = 0.0
 	fx.broken(at)
-	snd(m, "break")
+	# (heard after the blow, not in it)
+	m.get_tree().create_timer(0.24, false).timeout.connect(func(): snd(m, "break") if is_instance_valid(m) else null)
 
 
 ## His edge is in wood: he hauls at it.
@@ -711,13 +712,12 @@ func _on_leap(m, _dt: float, t: float, at: Callable, hero) -> void:
 				hero.knock(way.normalized() if way.length() > 0.05 else s[1], 1.1)
 		fx.line_off()
 		hero.kick(7.0)
-		snd(m, "land")
 		if fx.wood_at(s[0], 0.3):
 			fx.slam(s[0], s[1], false, false)
 			_stick(m, s[0])
 			return
 		fx.slam(s[0], s[1], not dark, true)
-		snd(m, "stone")
+		snd(m, "land")
 		_stone(m, s[0])
 	if t >= LEAP["long"]:
 		_stand(m, 0.12)
