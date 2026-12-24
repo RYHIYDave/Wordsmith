@@ -348,6 +348,7 @@ func _fight() -> void:
 		last = h.life
 		if M._arg("hold") == "1":
 			_hold(t, secs)
+			_no_loot(_left(boss) == 0 and _left(quill) == 0)
 		if floori(t / 5.0) != said:
 			said = floori(t / 5.0)
 			print("PAIRFIGHT   %d s (picture %d): lives %d%% and %d%%, the hero's %d; moves %s" % [roundi(t), Engine.get_process_frames(), _left(boss), _left(quill), h.life, M._monsters.used.keys()])
@@ -389,6 +390,14 @@ func _listen(t: float) -> void:
 		if was == null or was[0] != p.stream or at < float(was[1]) - 0.001:
 			print("PAIRSOUND %.2f %s %.1f %.2f" % [t, str(p.stream.resource_path).get_file(), p.volume_db, p.pitch_scale])
 		_heard[p] = [p.stream, at]
+
+
+## (a film: nothing lies on the floor before both are down, and no rune then either: finding his first would open the pack over the picture)
+func _no_loot(both_down: bool) -> void:
+	for d in M.loot._drops.duplicate():
+		if not both_down or d["kind"] == "word":
+			d["node"].queue_free()
+			M.loot._drops.erase(d)
 
 
 ## THE STOPWATCH: every move of theirs as it is fought: when it begins, when its blow falls, when it ends (tools/pair_anew_clock.py makes the
@@ -439,12 +448,14 @@ func _left(m) -> int:
 ## (for a film: a player who sees every mark in time and mends 3% of his life a second, that the fight is seen whole; the Quill falls no sooner than a time of its own, the Scraper no sooner than it, so that every move of theirs is in it; and both do fall)
 func _hold(t: float, secs: float) -> void:
 	h.life = minf(h.max_life, h.life + h.max_life * 0.03 * M.get_process_delta_time())
-	var qk := clampf(1.0 - t / (secs * 0.66), 0.0, 1.0)
-	var sk := clampf(1.0 - t / (secs * 0.84), 0.0, 1.0)
+	var first: bool = M._arg("first") == "scraper"
+	var fall := float(M._arg("fall")) if M._arg("fall") != "" else 0.66
+	var qk := clampf(1.0 - t / (secs * (0.96 if first else fall)), 0.0, 1.0)
+	var sk := clampf(1.0 - t / (secs * (fall if first else 0.96)), 0.0, 1.0)
 	if is_instance_valid(quill) and not quill.dead:
-		quill.life = clampf(quill.life, quill.max_life * qk * 0.9, maxf(2.0, quill.max_life * (qk + 0.06)))
+		quill.life = clampf(quill.life, quill.max_life * qk * 0.9, maxf(2.0, quill.max_life * (qk + minf(0.06, qk * 0.6))))
 	if is_instance_valid(boss) and not boss.dead:
-		boss.life = clampf(boss.life, boss.max_life * sk * 0.9, maxf(2.0, boss.max_life * (sk + 0.12)))
+		boss.life = clampf(boss.life, boss.max_life * sk * 0.9, maxf(2.0, boss.max_life * (sk + minf(0.08, sk * 0.6))))
 
 
 ## THE FIGHT AS IT WAS DRAWN (act2/pair/), played for a film: `--plan=on,through,her,caught`: what he does with each great move as they come. A sheet: "on",
@@ -454,9 +465,23 @@ var _plan: Array = []
 var _was_at := ""
 var _now := ""
 var _swing := 0.0
+var _hems: Array = Array(M_arg("hem"))
+var _pins: Array = Array(M_arg("pin"))
+var _pin_mind := false
+var _pin_now := ""
+
+static func M_arg(k: String) -> PackedStringArray:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--%s=" % k):
+			return a.get_slice("=", 1).split(",")
+	return PackedStringArray()
+
 
 func _play_new(_t: float) -> void:
 	var D = boss.h2.duet if is_instance_valid(boss) else quill.h2.duet
+	if D.alone:
+		_alone_play(D)
+		return
 	var dt: float = M.get_process_delta_time()
 	if _plan.is_empty() and M._arg("plan") != "":
 		_plan = Array(M._arg("plan").split(","))
@@ -470,6 +495,60 @@ func _play_new(_t: float) -> void:
 	var p: Vector2 = h.world
 	var q = quill if is_instance_valid(quill) and not quill.dead else null
 	var b = boss if is_instance_valid(boss) and not boss.dead else null
+	# HER OWN MOVES: the hem ("drag": he stands in the loop; "over": across the thread before she pulls), his shadow ("cut": he lets it be sewn, and the shears
+	# come; "shade": he goes and stands in a sheet's shade)
+	if D.hem.has("state") and D.hem["state"] in ["sews", "slack"] and D.at == "" and D.hem["holes"].size() > 0:
+		if not D.hem.has("mind"):
+			D.hem["mind"] = _hems.pop_front() if not _hems.is_empty() else "over"
+		var first: Vector2 = D.hem["holes"][0]
+		var u: Vector2 = D.hem["u"]
+		var out: float = (h.world - first).dot(D.left(u)) * float(D.hem["side"])
+		if D.hem["mind"] == "over":
+			if D.hem["state"] == "slack" and out > -0.45:
+				_go(-D.left(u) * float(D.hem["side"]))
+			elif D.hem["state"] == "sews" and absf(out) < 0.75 and (h.world - first).dot(u) > 0.0:
+				_go(D.left(u) * float(D.hem["side"]))
+			return
+		elif D.hem["state"] == "slack":
+			var mid: Vector2 = (first + D.hem["holes"].back()) / 2.0 + D.left(u) * float(D.hem["side"]) * 0.8
+			if h.world.distance_to(mid) > 0.4:
+				_go(mid - h.world)
+			return
+	if quill != null and is_instance_valid(quill) and not quill.dead and (D._to_pin != Vector2.INF or quill.h2.doing() == "quill:pin") and D.pin.is_empty():
+		if not _pin_mind:
+			_pin_mind = true
+			_pin_now = _pins.pop_front() if not _pins.is_empty() else "off"
+		if _pin_now == "cut":
+			return
+		if _pin_now == "shade":
+			for L in D.lines:
+				if L["full"]:
+					var c: Vector2 = (L["a"] + L["b"]) / 2.0 + Vector2(0.9, 0.0)
+					if h.world.distance_to(c) > 0.3:
+						_go(c - h.world)
+					return
+		if quill.h2.doing() == "quill:pin" and float(quill.h2.act["t"]) > 0.3:
+			_go(Vector2(-0.7, 0.7))
+			return
+	else:
+		_pin_mind = false
+	# (the ground open: he waits on his side of it, off its edge, for her who must come to it)
+	if not D.seam.is_empty() and D.seam.has("cut") and D.at in ["", "to_darn"] and not D.gap().is_empty():
+		var a0: Vector2 = D.seam["a"]
+		var b0: Vector2 = D.seam["b"]
+		var n0: Vector2 = D.left((b0 - a0).normalized())
+		var spot: Vector2 = (a0 + b0) / 2.0 + n0 * (1.7 if (h.world - a0).dot(n0) >= 0.0 else -1.7)
+		if h.world.distance_to(spot) > 0.4:
+			_go(spot - h.world)
+		else:
+			h._turn(-(spot - (a0 + b0) / 2.0).normalized())
+		return
+	if D.at in ["to_rip", "rip"]:
+		var u2: Vector2 = D._net["u"]
+		var off: float = (h.world - boss.world).dot(D.left(u2))
+		if D.at == "rip" and absf(off) < 1.5:
+			_go(D.left(u2) * (1.0 if off >= 0.0 else -1.0))
+		return
 	match D.at:
 		"to_line", "cut", "falls":
 			if _now == "her" and q != null:
@@ -484,6 +563,9 @@ func _play_new(_t: float) -> void:
 				_go(p - D._target if p.distance_to(D._target) > 0.05 else Vector2(1, 0))
 				return
 			if D.at == "falls":
+				# (it is to come down on him alone)
+				if q != null and D._target.distance_to(q.world) < 2.1 and D.t < 0.4:
+					_go(p - q.world if p.distance_to(q.world) > 0.05 else Vector2(1, 0))
 				return
 		"under":
 			if D.t > 0.75 and _swing <= 0.0:
@@ -510,6 +592,10 @@ func _play_new(_t: float) -> void:
 	var foe = null
 	if D.at == "tied":
 		foe = b
+	elif D.at == "to_sew":
+		return
+	elif q != null and D.at in ["darn", "sew"]:
+		foe = q if D.t > 1.4 or D.at == "darn" else null
 	elif q != null and q.h2.act != null and q.h2.doing() == "quill:blind":
 		foe = q
 	else:
@@ -536,6 +622,32 @@ func _play_new(_t: float) -> void:
 		_go(Vector2(-1, 0.4) if p.x - p.y > foe.world.x - foe.world.y else Vector2(0.4, -1))
 		return
 	h.auto_attack = true
+
+
+## One of them left, with the other's tool: out of the way of what is wound up, and at it when it is stuck or sways.
+func _alone_play(D) -> void:
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	var m = boss if is_instance_valid(boss) and not boss.dead else quill
+	if not is_instance_valid(m) or m.dead:
+		return
+	var d: Vector2 = h.world - m.world
+	var id: String = m.h2.doing()
+	h._turn(-d.normalized())
+	if id in ["scraper:lance", "scraper:jab"]:
+		var off := d.dot(D.left(m.face))
+		if absf(off) < 1.3:
+			_go(D.left(m.face) * (1.0 if off >= 0.0 else -1.0))
+			return
+	elif id in ["quill:swing", "quill:whirl"] and (id == "quill:whirl" or float(m.h2.act["t"]) < 0.75):
+		if d.length() < 3.6:
+			_go(d.normalized() + (D._mid - h.world).limit_length(1.0) * 0.7)
+		return
+	var least: float = m.r * 0.8 + 0.6
+	if d.length() > least + 0.7:
+		_go(-d)
+	else:
+		h.auto_attack = true
 
 
 ## Whether `p` will be struck within `soon` seconds by what they are at.

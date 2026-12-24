@@ -98,13 +98,13 @@ for (const who of whos) {
   for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);
   // --- the sheets: a side's quiet lists together, each of its moves by itself
   for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(f)) rmSync(path.join(dir, f));
-  const QUIET = ['idle', 'walk', 'reel'], frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {};
+  const QUIET = ['idle', 'walk', 'reel'], ARMED = [['nidle', 'nwalk'], ['sidle', 'swalk']].map((q) => q.filter((l) => LISTS.includes(l))).filter((q) => q.length), frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {};
   const lens = ORDER.map(() => LISTS.map((l) => MOVES[l].n));
   let mem = 0, disk = 0;
   const partOf = new Map<string, number>();
   for (const g of got) {
     const si = ORDER.indexOf(g.s as 'front'), v = new Uint32Array(g.b.buffer.slice(g.b.byteOffset, g.b.byteOffset + g.b.length));
-    for (const heap of [QUIET, ...LISTS.filter((l) => !QUIET.includes(l)).map((l) => [l])]) {
+    for (const heap of [QUIET, ...ARMED, ...LISTS.filter((l) => !QUIET.includes(l) && !ARMED.flat().includes(l)).map((l) => [l])]) {
       const ms = g.m.filter((m) => heap.includes(m.list)).sort((a, b) => b.h - a.h || a.at - b.at), area = ms.reduce((q, m) => q + (m.w + 1) * (m.h + 1), 0);
       let best: { w: number; h: number; pos: number[][] } | null = null;
       for (let w = Math.max(Math.ceil(Math.sqrt(area) * 0.8), ...ms.map((m) => m.w)); w <= Math.min(4096, Math.sqrt(area) * 1.6 + 400); w += 16) {
@@ -143,7 +143,7 @@ writeFileSync(path.join(dir, 'pair_anew_lists.json'), JSON.stringify(all));
 if (whos.includes('ql')) {
   const v3 = (c: V3): string => `\tVector3(${[c[0] / TILE3, c[1] / TILE3, c[2]].map((q) => q.toFixed(3)).join(', ')}),`;
   let gd = `## WRITTEN BY tools/pair_anew_bake.ts, never by hand: where the needle's EYE and its POINT are in each picture of a move (30 a second): tiles before the Quill,\n## tiles to its left, picture dots up.\nextends RefCounted\n\n`;
-  for (const l of ['attack', 'lines', 'write', 'swoop', 'net']) {
+  for (const l of ['attack', 'lines', 'write', 'swoop', 'net', 'hem', 'haul']) {
     const F = framesOf('ql', l) as QaFrame[];
     gd += `const EYE_${l.toUpperCase()}: Array[Vector3] = [\n${F.map((f) => v3(needleEye(f.P))).join('\n')}\n]\nconst POINT_${l.toUpperCase()}: Array[Vector3] = [\n${F.map((f) => { return v3(pointOf(f.P)); }).join('\n')}\n]\n`;
   }

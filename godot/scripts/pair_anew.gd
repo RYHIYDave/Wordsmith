@@ -173,12 +173,19 @@ static func struck(m) -> void:
 		var quarter := clampi(ceili(4.0 * m.life / m.max_life), 1, 4)
 		if quarter < int(m.get_meta("quarter", 4)):
 			m.set_meta("quarter", quarter)
-			sfx.play("scraper_hurt", -2.0)
+			if m.h2.get("duet") != null:
+				m.h2.duet._cry("scraper_hurt", -2.0)
+			else:
+				sfx.play("scraper_hurt", -2.0)
 			return
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - float(m.get_meta("rang", -9.0)) < 0.7:
 		return
 	m.set_meta("rang", now)
+	if m.h2.get("duet") != null:
+		if m.kind == "scraper":
+			m.h2.duet._sound("pair_shell")
+		return
 	# (dull: a blow on a thick wet shell, no ringing)
 	sfx.play("slam" if m.kind == "scraper" else "owl_ruffle", -17.0 if m.kind == "scraper" else -11.0)
 	if sfx.last_player != null:
@@ -264,6 +271,18 @@ static func _hold_new(m, here: int) -> void:
 			m.art.want("cut", here)
 	elif D.at == "falls" and m.world.distance_to(D._target) < 2.4:
 		m.art.want("blind", here)
+	if D.alone:
+		for l in (["nidle", "jab", "lance", "nstuck"] if m.kind == "scraper" else ["sidle", "swing"]):
+			m.art.want(l, here)
+		return
+	if m.kind == "scraper" and D.at == "to_rip":
+		m.art.want("rip", m.art.side_of(D._net["u"].x, D._net["u"].y)[0])
+	elif m.kind == "quill":
+		m.art.want("attack", here)
+		if D.hem.has("u"):
+			m.art.want("haul", m.art.side_of(-D.hem["u"].x, -D.hem["u"].y)[0])
+		elif float(D.again["hem"]) <= 0.5:
+			m.art.want("hem", here)
 	if D.at in ["to_net", "net"]:
 		var u: Vector2 = D._net["u"]
 		m.art.want("net" if D.at == "to_net" else "tied", m.art.side_of(u.x, u.y)[0])

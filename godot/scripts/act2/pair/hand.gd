@@ -9,6 +9,35 @@ const CALLS := {}
 
 var duet = null
 var _go = null
+## So many times the life they have as painted today: their fight is to last 80 to 120 s (it lasted 27 without).
+const LIFE := 5.0
+## (the other fallen: it has taken up the other's tool; its pictures with it)
+var armed := false
+
+
+## Its lists with the other's tool in them: {"idle": ..., "walk": ...}.
+func with_tool() -> Dictionary:
+	return {}
+
+
+func _show(m) -> void:
+	if armed and m.state != "act":
+		m._set_list(with_tool()["walk" if mode == "walk" else "idle"])
+		m._anim_t = gt
+		return
+	super(m)
+
+
+## Taken up: from here on it fights with that.
+func take_up(m) -> void:
+	armed = true
+	m._cd = 0.5
+
+
+func spawned(m) -> void:
+	duet = Duet.of(m)
+	m.max_life = roundf(m.max_life * LIFE)
+	m.life = roundf(m.life * LIFE)
 
 
 func doing() -> String:
@@ -53,7 +82,7 @@ func let_go(m) -> void:
 	act = null
 	m.state = "chase"
 	_to("stand")
-	m._set_list("idle", true)
+	m._set_list(with_tool()["idle"] if armed else "idle", true)
 	m._cd = maxf(m._cd, 0.45)
 
 

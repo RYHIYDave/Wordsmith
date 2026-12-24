@@ -5,11 +5,11 @@ import { TILE3 } from '../src/art/new_mobs3';
 import { MOVES_OF, framesOf } from '../src/art/pair_anew_moves';
 import { tipsOfClaw } from '../src/art/scraper_anew';
 import type { SaPose } from '../src/art/scraper_anew';
-import { pointOf } from '../src/art/quill_anew';
+import { headOf, pointOf } from '../src/art/quill_anew';
 import type { QaPose } from '../src/art/quill_anew';
 import { worldOf as qaWorld } from '../src/art/quill';
 import { worldOf } from '../src/art/scraper';
-import { lerp3, project } from '../src/art/skeleton';
+import { add, lerp3, mul, project } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
 const out = process.argv[2];
 mkdirSync(out, { recursive: true });
@@ -33,6 +33,14 @@ const card = (name: string, move: string, H: number, F: readonly unknown[], hit:
     const F = sa(name);
     card(name, `the Scraper's ${name}`, eyes(sa('idle')[0])[2], F, 13, F.map((P) => xy(claw(k)(P))), F.map((P) => xy(chest(P))));
   }
+}
+{
+  const F = sa('jab'), tip = (P: SaPose): V3 => worldOf(P, [(P.hands[0][0] + P.hands[1][0]) / 2 + 82, (P.hands[0][1] + P.hands[1][1]) / 2 - 4, (P.hands[0][2] + P.hands[1][2]) / 2]);
+  card('jab', "the Scraper's thrust with her needle", eyes(sa('idle')[0])[2], F, 14, F.map((P) => xy(tip(P))), F.map((P) => xy(chest(P))));
+}
+{
+  const F = ql('swing'), end = (P: QaPose): V3 => { const h = headOf(P); return qaWorld(P, add(h.c, mul(h.f, 75))); };
+  card('swing', "the Quill's wide cut with his shears", 114, F, 18, F.map((P) => xy(end(P))), F.map((P) => xy(qaWorld(P, [13, 0, 7]))), { endsOn: 'through' });
 }
 {
   const F = ql('attack'), H = 114;
