@@ -150,51 +150,51 @@ export function wheel(deg: number, half: 'back' | 'front'): FxPicture {
   return f;
 }
 
-/** Blued iron, darkest first, and the old bone let into it. */
-const IRON = ['#0a0c1e', '#18203e', '#2a3862', '#445a8c', '#6a84b4', '#a2bade', '#dce8f8'] as const;
-const OLD = ['#4a3e54', '#8a7a78', '#c4b08c', '#ecdcb4', '#fffae2'] as const;
-/** THE CYLINDER: its wheel's radius, how far its chambers lie from its middle, a chamber's radius, how long it is; how far it leans at each of its five steps of tipping open. */
-export const CYL = { R: 13.4, ring: 8.7, hole: 3.1, long: 15, tips: [11, 22, 34, 45, 54] } as const;
+/** Gun steel, darkest first. */
+const IRON = ['#080a18', '#1a2036', '#333d58', '#525f7e', '#7886a2', '#a8b4c8', '#e2eaf0'] as const;
+/** THE CYLINDER, a revolver's drum 28 dots across: its radius, how far its chambers lie from its middle, a chamber's radius, how long it is; how far it leans at each of its five steps of tipping open. */
+// (the game keeps its own copy of `ring` and `tips`: RING and HOLES in godot/scripts/heroes/spellslinger_look.gd; both change together, with the bake)
+export const CYL = { R: 14, ring: 9, hole: 3.4, long: 15, tips: [20, 28, 37, 46, 54] } as const;
 /** Where chamber `a` degrees round from the top (the way a clock goes) is on the wheel leaning `tip` degrees: dots from its middle. */
 export const chamber = (a: number, tip: number): [number, number] => [Math.round(Math.sin(a * D) * CYL.ring), Math.round(-Math.cos(a * D) * CYL.ring * Math.cos(tip * D))];
-/** THE CYLINDER of `n` chambers, all spent, seen from behind and turned `turn` degrees the way a clock goes: a thing with a face, a side and a weight, lit from the upper left. */
+/** THE CYLINDER of `n` chambers, all spent, seen from behind and a little from below, turned `turn` degrees the way a clock goes: a thick disc of steel with its side and its notches,
+ * round holes standing apart in its flat face, a pin in its middle; no spokes, no star. */
 export function cylinder(n: number, turn: number, tip: number): FxPicture {
   const f = blank(36, 44, 18, 18), c = Math.cos(tip * D), s = Math.sin(tip * D), step = 360 / n, W = f.px.w;
   const put = (x: number, y: number, col: string): void => { const [r, g, b] = rgba(col); f.px.d.set([r, g, b, 255], (y * W + x) * 4); };
-  // (the outline, clockwise from the top: scooped between each two chambers)
-  const rim = (a: number): number => { const m = ((((a - turn) % step) + step) % step) / step; return CYL.R - 2.5 * Math.max(0, 1 - Math.abs(m - 0.5) * 5.2) ** 0.7; };
+  // (where on its round a place is between two chambers: 0 at a chamber, 0.5 in the middle)
+  const mid = (a: number): number => (((((a - turn) % step) + step) % step) / step);
   for (let d = CYL.long; d >= 0; d -= 0.25) for (let y = 0; y < f.px.h; y++) for (let x = 0; x < W; x++) {
-    const u = x + 0.5 - f.ax, v = (f.ay - y - 0.5 + d * s) / c, r = Math.hypot(u, v), a = Math.atan2(u, v) / D, R = d > CYL.long - 1 ? CYL.R - 1.2 : rim(a);
-    if (r > R) continue;
+    const u = x + 0.5 - f.ax, v = (f.ay - y - 0.5 + d * s) / c, r = Math.hypot(u, v), a = Math.atan2(u, v) / D;
+    if (r > CYL.R - (d > CYL.long - 1 ? 0.9 : 0)) continue;
     if (d > 0) {
-      // its side: round, the light from the left; a band of bone near its far end; the scoops dark
-      const l = -u / CYL.R, scoop = rim(a) < CYL.R - 1.1, bone = d > 9.6 && d < 12;
-      const t = l > 0.62 ? 4 : l > 0.15 ? 3 : l > -0.4 ? 2 : 1;
-      put(x, y, bone && !scoop ? OLD[(t - 1) as 1] : IRON[(scoop ? t - 1 : t) as 1]);
+      // its side: round, the light from the left; a flute let into it between each two chambers, and a short stop notch behind each chamber
+      const l = -u / CYL.R, m = mid(a), t = l > 0.6 ? 4 : l > 0.1 ? 3 : l > -0.5 ? 2 : 1, flute = Math.abs(m - 0.5) < 0.17 && d > 4.5, stop = Math.min(m, 1 - m) < 0.09 && d > 2 && d < 5;
+      put(x, y, IRON[Math.max(0, flute || stop ? t - 2 : t) as 1]);
     } else {
-      // its face: a pale bevelled edge, so that it is found on a dark floor with every chamber spent, brightest on the upper left, the flat of it in two tones, a hub of bone with its star
+      // its face: a turned edge, light on the upper left, and the flat steel in one tone with a darker one away from the light
       const lit = (-Math.sin(a * D) + Math.cos(a * D)) * 0.71;
-      put(x, y, r > R - 1.35 ? IRON[lit > 0.1 ? 6 : lit > -0.6 ? 5 : 4] : IRON[lit * r > -1.5 ? 4 : 3]);
-      if (r < 3.3) { const m = ((((a - turn) % step) + step) % step) / step; if (r < 1.1) put(x, y, IRON[1]); else if (r < 2.4 || Math.abs(m - 0.5) > 0.24) put(x, y, OLD[lit > 0.3 ? 4 : lit > -0.4 ? 3 : 2]); }
+      put(x, y, r > CYL.R - 1.2 ? IRON[lit > 0.35 ? 6 : lit > -0.35 ? 5 : 4] : IRON[lit * r > -4 ? 4 : 3]);
+      if (r < 2.1) put(x, y, r < 1.1 ? IRON[5] : IRON[2]);
     }
   }
-  // its chambers, spent: dark holes, a lit lip at the lower right
+  // its chambers, spent: dark round holes, a lit lip at the lower right
   for (let k = 0; k < n; k++) {
     const [cx, cy] = chamber(k * step + turn, tip);
     for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) {
       const q = Math.hypot(x, y / c);
-      if (q < CYL.hole + 0.15) put(f.ax + cx + x, f.ay + cy + y, x + y > 2.4 ? IRON[1] : IRON[0]);
-      else if (q < CYL.hole + 1 && x + y > 2.6) put(f.ax + cx + x, f.ay + cy + y, IRON[5]);
+      if (q < CYL.hole) put(f.ax + cx + x, f.ay + cy + y, x + y > 2.4 ? IRON[1] : IRON[0]);
+      else if (q < CYL.hole + 0.8 && x + y > 3) put(f.ax + cx + x, f.ay + cy + y, IRON[5]);
     }
   }
   line(f);
   return f;
 }
-/** A CHAMBER THAT IS LOADED, laid over the hole: white in its middle, cyan round it, and its light on the iron beside it. */
+/** A CHAMBER THAT IS LOADED, laid over the hole: the round end of a cartridge, cyan, its turned rim, the light cap in its middle; the dark of the hole stays round it. */
 export function loaded(tip: number): FxPicture {
   const f = blank(13, 13, 6, 6), c = Math.cos(tip * D);
   for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
-    const q = Math.hypot(x, y / c), t = q < 1.5 ? 5 : q < 2.3 ? 4 : q < 3.5 ? 3 : q < 4.2 ? 1 : -1;
+    const q = Math.hypot(x, y / c), t = q < 0.9 ? 5 : q < 2.1 ? 3 : q < 2.95 ? (x + y < 0 ? 4 : 2) : -1;
     if (t < 0) continue;
     const [r, g, b] = rgba(FXC[t as 1]);
     f.px.d.set([r, g, b, 255], ((y + 6) * 13 + x + 6) * 4);

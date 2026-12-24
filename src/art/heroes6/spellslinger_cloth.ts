@@ -8,17 +8,17 @@ import { add, cross, dot, len, lerp3, mul, norm, sub } from '../skeleton';
 
 const D = Math.PI / 180;
 /** The coat's strands: how far round him from the way he faces, and how long each is (shares of the whole): a duster, its hem nearly even, a little torn. */
-export const COAT = [48, 72, 97, 122, 147, 169, 191, 213, 238, 263, 288, 312].map((deg, i) => ({ deg, long: [0.95, 0.99, 0.96, 1.01, 0.97, 1.02, 1.01, 0.97, 1.0, 0.95, 0.99, 0.94][i] }));
+export const COAT = [22, 46, 71, 96, 121, 146, 169, 191, 214, 239, 264, 289, 314, 337].map((deg, i) => ({ deg, long: [0.97, 0.94, 0.99, 0.96, 1.01, 0.97, 1.02, 1.01, 0.97, 1.0, 0.95, 0.99, 0.94, 0.96][i] }));
 export const COAT_NODES = 7;
 /** The coat is slit behind, from its second node down: between this strand and the next. */
-export const VENT = 5;
+export const VENT = 6;
 /** How long the coat is from the waist to its hem, of his thigh and shank together. */
 const COAT_LONG = 0.93;
 const HAIR = [-1, 0, 1] as const;
 const HAIR_NODES = 4;
 
-/** THE CAPE: one piece from his throat over both shoulders and his back to the elbows, open before him. Where its strands leave the neck, and how long each is. */
-export const CAPE = [40, 60, 80, 100, 124, 150, 180, 210, 236, 260, 280, 300, 320].map((deg, i) => ({ deg, long: [14.4, 16.6, 18.4, 18.8, 17.4, 16.6, 17.4, 16.2, 17.6, 18.6, 18.6, 16.2, 14.8][i] }));
+/** THE CAPE: one piece from his throat over his left shoulder and his back, thrown back over the right one, so that arm is free. Where its strands leave the neck, and how long each is. */
+export const CAPE = [38, 55, 72, 89, 107, 126, 145, 164, 182, 199, 215, 230, 244].map((deg, i) => ({ deg, long: [16.0, 17.6, 19.0, 20.2, 20.0, 18.6, 16.6, 15.4, 15.8, 15.2, 16.6, 17.8, 17.0][i] }));
 export const CAPE_NODES = 7;
 export interface Hung { coat: V3[][]; hair: V3[][]; cape: V3[][] }
 /** What the cloth needs to know of him at a moment: his bones, how far the world has gone by under him, and the air (a push on all that hangs). */
@@ -76,7 +76,7 @@ export class Cloth {
     const G = 460, keep = Math.pow(0.05, dt), wind = m.wind ?? [0, 0, 0];
     const legs: [V3, V3, number, number][] = [];
     for (const [h, k, a, t] of [[s.hipL, s.kneeL, s.ankleL, s.toeL], [s.hipR, s.kneeR, s.ankleR, s.toeR]] as const) {
-      legs.push([add(h, m.at), add(k, m.at), b.legR[0] + 1.9, b.legR[1] + 2.0], [add(k, m.at), add(a, m.at), b.legR[1] + 2.0, b.legR[2] + 2.4], [add(a, m.at), add(t, m.at), 3.2, 2.6]);
+      legs.push([add(h, m.at), add(k, m.at), b.legR[0] + 1.9, b.legR[1] + 2.9], [add(k, m.at), add(a, m.at), b.legR[1] + 2.9, b.legR[2] + 3.4], [add(a, m.at), add(t, m.at), 3.2, 2.6]);
     }
     const high = s.neck[2] - s.waist[2] < 9 ? Infinity : m.at[2] + s.neck[2] - 9;
     const hips = add(add(s.pelvis, mul(s.hips[2], -1.5)), m.at);
@@ -86,7 +86,7 @@ export class Cloth {
       n.p = add(add(n.p, v), mul(add([0, 0, -G], push), dt * dt));
     };
     // (in the whirl its open edges are flung round before him too: the coat is a whole wheel)
-    const round = 1 + 0.24 * Math.max(0, Math.min(1, ((m.whirl ?? 0) - 700) / 300));
+    const round = 1 + 0.1 * Math.max(0, Math.min(1, ((m.whirl ?? 0) - 700) / 300));
     const tops = COAT.map((c) => coatTop(b, s, 180 + (c.deg - 180) * round));
     this.coat.forEach((row, j) => {
       const o = tops[j].out, flat = norm([o[0], o[1], 0], o);
@@ -121,7 +121,8 @@ export class Cloth {
           a.p = add(a.p, fix);
           c.p = sub(c.p, fix);
         }
-        const flat = norm([out[0], out[1], 0], out);
+        // (the edge of a front panel gives way to the side, so that the leg shows in the gap; the rest of it lies over the leg)
+        const e = COAT[j].deg < 180 ? 1 : -1, hl = s.hips[1], w = j === 0 ? 0.12 : 0, flat = norm([out[0] * (1 - w) + hl[0] * e * w, out[1] * (1 - w) + hl[1] * e * w, 0], out);
         for (let i = 1; i < COAT_NODES; i++) {
           let q = row[i].p;
           for (const [a, c, ra, rc] of legs) {
@@ -145,8 +146,8 @@ export class Cloth {
     // THE CAPE: lies on his shoulders and his upper arms, whatever they do, and hangs from there
     const [xf, xl, xu] = s.upper, arm = b.armR;
     const caps: [V3, V3, number, number][] = [];
-    for (const [sh, el, ha] of [[s.shoulderL, s.elbowL, s.handL], [s.shoulderR, s.elbowR, s.handR]] as const) caps.push([add(sh, m.at), add(el, m.at), arm[0] + 0.9, arm[1] + 1.35], [add(el, m.at), add(lerp3(el, ha, 0.5), m.at), arm[1] + 1.35, arm[2] + 1.6]);
-    const eggs: [V3, number, number, number][] = [[add(at3c(s.ribs, xu, 2.2), m.at), b.ribDeep + 2.6, b.shoulderHalf * 0.9, 8.6], [add(s.waist, m.at), b.waistDeep + 3.0, b.waistHalf + 3.0, 6.5]];
+    for (const [sh, el, ha] of [[s.shoulderL, s.elbowL, s.handL], [s.shoulderR, s.elbowR, s.handR]] as const) caps.push([add(sh, m.at), add(el, m.at), arm[0] + 0.6, arm[1] + 0.9], [add(el, m.at), add(lerp3(el, ha, 0.5), m.at), arm[1] + 0.9, arm[2] + 1.3]);
+    const eggs: [V3, number, number, number][] = [[add(at3c(s.ribs, xu, 2.2), m.at), b.ribDeep + 2.6, b.shoulderHalf * 0.8, 8.6], [add(s.waist, m.at), b.waistDeep + 3.0, b.waistHalf + 3.0, 6.5]];
     const capeTops = CAPE.map((c) => capeTop(s, c.deg));
     const lies = CAPE.map((c, j) => {
       const n = Math.sin(c.deg * D), k = Math.cos(c.deg * D), sh = n > 0 ? s.shoulderL : s.shoulderR, far = Math.abs(n) ** 3, top = capeTops[j].p;
@@ -154,7 +155,7 @@ export class Cloth {
       const third = lerp3(round, over, far), sag = 0.55 * (1 - far);
       return [1, 2, 3].map((i) => add(add(lerp3(top, third, i / 3), mul(capeTops[j].out, i < 3 ? sag : 0)), m.at));
     });
-    this.cape.forEach((row, j) => { const o = capeTops[j].out, flat = norm([o[0], o[1], 0], o); row.forEach((n, i) => { if (i) fall(n, add(mul(flat, 16 + 9 * Math.sin(this.t * 2.7 + j * 0.7 - i * 0.5) + (m.whirl ?? 0) * (0.25 + i * 0.13)), mul(wind, 0.75))); }); });
+    this.cape.forEach((row, j) => { const o = capeTops[j].out, flat = norm([o[0], o[1], 0], o); row.forEach((n, i) => { if (i) fall(n, add(mul(flat, 10 + 26 * i + 7 * Math.sin(this.t * 2.7 + j * 0.7 - i * 0.5) + (m.whirl ?? 0) * (0.25 + i * 0.13)), mul(wind, 0.75))); }); });
     for (let pass = 0; pass < 8; pass++) this.cape.forEach((row, j) => {
       const L = CAPE[j].long / (CAPE_NODES - 1), { p, out } = capeTops[j];
       row[0].p = add(p, m.at); row[0].was = row[0].p;
@@ -164,7 +165,7 @@ export class Cloth {
         if (i > 1) { const g = sub(c.p, row[i - 2].p), f2 = len(g) || 1; if (f2 < L * 1.55) c.p = add(c.p, mul(g, (0.5 * (L * 1.55 - f2)) / f2)); }
       }
       if (j) for (let i = 1; i < CAPE_NODES; i++) {
-        const a = this.cape[j - 1][i], c = row[i], d = sub(c.p, a.p), far = len(d) || 1, most = 1.9 + i * 0.72 + Math.min(1.6, (m.whirl ?? 0) / 600), least = 1.1 + i * 0.12, to = far > most ? most : far < least ? least : far;
+        const a = this.cape[j - 1][i], c = row[i], d = sub(c.p, a.p), far = len(d) || 1, most = 2.0 + i * 0.86 + Math.min(1.6, (m.whirl ?? 0) / 600), least = 1.1 + i * 0.12, to = far > most ? most : far < least ? least : far;
         if (to === far) continue;
         const fix = mul(d, (0.5 * (far - to)) / far); a.p = add(a.p, fix); c.p = sub(c.p, fix);
       }
