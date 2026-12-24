@@ -35,8 +35,8 @@ const EARS := 2.5
 ## THE DENT: near before him, from the moment his trumpet is up (an arrow from afar only rings on it).
 const DENT := {"from": 0.42, "near": 2.7, "blows": 1}
 const STILL := 3.0
-const BELL := {"shade": 0.55, "gone": 1.0, "falls": 0.45, "half": 1.5, "in": 1.3, "rings": 2.6, "stays": 0.28, "blows": 5, "holed": 3, "spot": 55.0, "gape": 1.5, "far": 9.0, "hole": 1.5}
-const CARPET := {"kick": 0.5, "off": 0.95, "long": 11.0, "half": 1.15, "roll": 12.0, "pace": [4.6, 7.0], "reach": 1.05, "end": 2.0, "down": 3.0, "lies": 2.0}
+const BELL := {"shade": 0.55, "gone": 1.0, "falls": 0.45, "half": 1.5, "in": 1.3, "rings": 2.6, "stays": 0.34, "blows": 5, "holed": 3, "spot": 55.0, "gape": 1.5, "far": 9.0, "hole": 1.5}
+const CARPET := {"kick": 0.5, "off": 0.95, "long": 11.0, "half": 1.15, "roll": 12.0, "pace": [4.6, 7.0], "reach": 1.05, "end": 2.0, "tail": 1.4, "down": 3.0, "lies": 2.0}
 
 ## THE SOUNDS, each by a name of its own; borrowed until his own are made: [the file, dB, how deep].
 const SOUNDS := {
@@ -301,8 +301,10 @@ func _strokes(m, hero) -> void:
 		fx.bell_hit(spot, float(blows) / _need())
 		if blows >= _need():
 			_broken(m, hero)
-	elif move == "stride" and K.has("end") and hero.world.distance_to(K["end"]) <= float(CARPET["end"]) and m.world.distance_to(K["end"]) > 1.6:
-		_pull(m, hero)
+	elif move == "stride" and K.has("end"):
+		# (either end of it: the one he comes to, or the one he has just stepped off from)
+		if hero.world.distance_to(K["end"]) <= float(CARPET["end"]) and m.world.distance_to(K["end"]) > 1.6 or hero.world.distance_to(K["from"]) <= float(CARPET["tail"]) and m.world.distance_to(K["from"]) > 2.2:
+			_pull(m, hero)
 
 
 ## When he rings it: each blow on the one spot shakes it so that he must wait a little.
@@ -609,12 +611,15 @@ func _stalk(m, dt: float, hero) -> void:
 	var near := 2.9 if shut else 1.25
 	if d > 0.05:
 		m.face = to / d
-	if d > near:
+	if d > near + 0.06:
 		var left: float = maxf(0.15, _rings() - 0.4 - shut_t) if shut else 9.0
 		var pace: float = clampf((d - near) / left, 3.0, 5.2) if shut else 3.0
 		slide(m, m.face * minf(pace * dt, d - near))
+		# (something in his way: he does not tread on the spot, he reaches for it from where he is)
+		K["stuck"] = float(K.get("stuck", 0.0)) + dt if m.world.distance_to(bell) > float(K.get("was", 99.0)) - pace * dt * 0.3 else 0.0
+		K["was"] = m.world.distance_to(bell)
 		show("stalk", fmod(t * pace / 3.0, 0.9))
-		if t < 5.0:
+		if t < 5.0 and (shut or K["stuck"] < 0.2):
 			return
 	elif shut:
 		if shut_t < _rings() - 0.4:

@@ -356,7 +356,8 @@ func carpet_out(from: Vector2, to: Vector2, speed: float) -> void:
 
 
 func carpet_goes(secs: float) -> void:
-	if not _rug.is_empty() and _rug["off"] < 0.0:
+	if not _rug.is_empty() and not _rug.has("going"):
+		_rug["going"] = true
 		_rug["off"] = secs
 
 
@@ -471,7 +472,7 @@ func _process(dt: float) -> void:
 		_rug["t"] += dt
 		if _rug["pull"] >= 0.0:
 			_rug["pull"] += dt
-		if _rug["off"] >= 0.0:
+		if _rug.has("going"):
 			_rug["off"] -= dt
 			if _rug["off"] <= -0.45:
 				_rug = {}
@@ -642,7 +643,7 @@ func _draw_rug() -> void:
 	var f := L.normalized()
 	var s := Vector2(-f.y, f.x)
 	var out: float = minf(L.length(), 0.6 + float(_rug["t"]) * float(_rug["v"]))
-	var a := 1.0 if _rug["off"] < 0.0 or _rug["off"] > 0.0 else clampf(1.0 + float(_rug["off"]) / 0.45, 0.0, 1.0)
+	var a := 1.0 if not _rug.has("going") or _rug["off"] > 0.0 else clampf(1.0 + float(_rug["off"]) / 0.45, 0.0, 1.0)
 	if _rug["off"] >= 0.0:
 		a = 1.0
 	var pull: float = _rug["pull"]

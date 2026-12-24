@@ -1,12 +1,13 @@
 ## THE CRIER'S NEW FIGHT (act2/crier_fight.gd), played: `--only=crierfight --crieranew=1 --crierfight=1 --what=<..> --shots=<ABS dir> --phone=1266x585 --touch=1`.
 ##   `--what=moves`   each of his moves begun and pictured at the seconds MOVES says (`--pose=toll`: one of them)
 ##   `--what=play`    a fight played by the hand below: `--hand=good|middling|never|far` (`far`: he keeps six tiles off and shoots), `--secs=70`, `--cls=`, `--seed=`, `--life=0.7`;
-##                    `--order=shout,heave` his great moves one after the other; `--jumps=30,55` his life at two thirds and at one by then; `--fell=66` his end by then;
+##                    `--order=shout,heave` his great moves one after the other; `--dents=2,3`, `--caught=1`, `--quick=2`: see _play and _film; `--jumps=30,55` his life at two thirds and at one by then; `--fell=66` his end by then;
 ##                    `--frames=<dir>` every picture; `--sounds=<file>` what is heard; `--crierintro=1 --bossintros=1` from his entrance on
 ##   `--what=hard`    six heroes, two hands (tools/crier_hard.sh): `--cls=`, `--hand=`, `--fights=`
 ##   `--what=sides`   LEFT AND RIGHT: his toll's club and his bent wedge from eight facings, the picture's side against the rules'
 extends "res://scripts/check_boss_profile.gd"
 
+const BakedOf := preload("res://scripts/baked_figure.gd")
 const Talents := preload("res://scripts/talents.gd")
 const MOVES := {
 	"toll": ["toll", [0.45, 0.7, 0.8, 0.95, 1.2, 1.5, 1.62], Vector2(2.0, 0.4)], "boots": ["toll", [0.8, 1.45, 1.6, 1.75, 1.95, 2.3], Vector2(-1.1, 0.2)], "shout": ["shout", [0.5, 0.86, 1.0, 1.6, 2.6, 2.95, 3.08, 3.3], Vector2(5.0, 0.6)],
@@ -26,6 +27,8 @@ var _late := 0.0
 var _shouts := 0
 var _in_shout := false
 var _turns := 0.0
+var _heaves := 0
+var _in_heave := false
 var _sounds: Array = []
 var _voice := -1
 
@@ -69,6 +72,13 @@ func _begin(cls: String, intro := false) -> void:
 	F = boss.h2
 	reach = 1.9 if cls in ["warrior", "brawler"] else 4.6
 	if intro:
+		# (at the edge of his square: he walks in from there)
+		for r in M.map.rooms:
+			if r["kind"] == "boss":
+				var mid := Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)
+				h.world = M._free_near(mid + (mid - boss.world).limit_length(6.0))
+				print("CRF his square %s, he waits at %s, the hero from %s" % [r, boss.world, h.world])
+		h._place()
 		return
 	boss.waits = false
 	# (in the middle of his square, the houses behind him)
@@ -162,6 +172,9 @@ func _moves() -> void:
 				h._turn(boss.face)
 			if id == "torn" and u > 1.45 and F.move == "shout" or id == "dent" and u > 0.55 and u < 0.9 or id == "pull" and u > 1.8 and F.move == "stride":
 				h.auto_attack = true
+			# (`--ail=burn`, poison, chill: it lies on him and on his great bell, not on a box round him)
+			if M._arg("ail") != "":
+				boss.set(M._arg("ail") + "_t", 4.0)
 			if u >= float(Q[1][i]):
 				await _snap("%s_%d" % [id, i])
 				print("CRF %s at %.2f: %s %s %d" % [id, u, F.move, F._list, F._i])
@@ -175,6 +188,19 @@ func _film() -> void:
 	hand = M._arg("hand") if M._arg("hand") != "" else "good"
 	if hand == "far":
 		reach = 6.0
+	# (`--musicto=<wav>`: the music alone, of the same run, from here on)
+	var rec: AudioEffectRecord = null
+	if M._arg("musicto") != "":
+		rec = AudioEffectRecord.new()
+		# (a bus of its own behind the music's, and before it in the row, as a bus may only send that way: his silence puts an effect on the music's
+		# and takes it off, and a recorder there loses its thread)
+		var tap := 1
+		AudioServer.add_bus(tap)
+		AudioServer.set_bus_name(tap, "MusicTap")
+		AudioServer.set_bus_send(AudioServer.get_bus_index("Music"), "MusicTap")
+		AudioServer.add_bus_effect(tap, rec)
+		rec.set_recording_active(true)
+		print("CRMUSIC from %d, its bus at %.2f dB, the master's %.2f" % [Engine.get_process_frames(), 0.0, AudioServer.get_bus_volume_db(0)])
 	print("CRF WALKS IN %d" % Engine.get_process_frames())
 	var w := 0.0
 	while w < 30.0 and (boss.waits or boss.cine != null):
@@ -182,6 +208,10 @@ func _film() -> void:
 			_go(boss.world - h.world)
 		await _frame()
 		w += M.get_process_delta_time()
+		if M._arg("walkshots") != "" and int(w * 2.0) != int((w - M.get_process_delta_time()) * 2.0):
+			await _snap("walk_%02d" % int(w * 2.0))
+		if M._arg("why") != "" and int(w) != int(w - M.get_process_delta_time()):
+			print("CRWHY walks in %.1f: %.1f apart, waits %s, scene %s waiting %s, state %s, at %s his %s, way %s" % [w, h.world.distance_to(boss.world), boss.waits, boss.cine, boss.cine.waiting if boss.cine != null else "", boss.state, h.world, boss.world, h.auto_dir])
 	_go(Vector2.ZERO)
 	h.life = h.max_life
 	h.barrier = h.max_barrier
@@ -196,15 +226,22 @@ func _film() -> void:
 	var worst := 0.0
 	var was := ""
 	var flasks := 0
+	var was_life: float = boss.life
 	var tex := 0.0
+	var held := 0.0
 	var draws := 0.0
-	print("CRF FROM %d: his life %d, the hero's %d" % [Engine.get_process_frames(), boss.life, full])
+	print("CRF FROM %d: his life %d, the hero's %d, his words %s" % [Engine.get_process_frames(), boss.life, full, boss.words])
 	while t < secs and is_instance_valid(boss) and not boss.dead and h.alive:
 		await _frame()
 		var dt: float = M.get_process_delta_time()
 		t += dt
 		_hear(t)
 		tex = maxf(tex, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED))
+		var kept := 0.0
+		for sh in boss.art.sheets:
+			if sh != null:
+				kept += sh.get_width() * sh.get_height() / 1e6
+		held = maxf(held, kept)
 		draws = maxf(draws, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 		# (a film: his great moves in an order, his life where the story wants it)
 		if not order.is_empty() and F.move == "":
@@ -217,6 +254,10 @@ func _film() -> void:
 		if not jumps.is_empty() and t > float(jumps[0]):
 			jumps.pop_front()
 			boss.life = minf(boss.life, boss.max_life * (0.66 if F.laid == 0 else 0.32))
+		# (`--quick=2`: a film's hand strikes only with his first move: his blows count so many times, or the film would be two minutes)
+		if M._arg("quick") != "" and boss.life < was_life:
+			boss.life = maxf(1.0, was_life - (was_life - boss.life) * float(M._arg("quick")))
+		was_life = boss.life
 		if M._arg("fell") != "":
 			if t > float(M._arg("fell")):
 				boss.life = minf(boss.life, 1.0)
@@ -241,12 +282,23 @@ func _film() -> void:
 	h.auto_whirl = false
 	print("CRF END %d: %.1f s, %s; the hero's life %d%%; worst blow %.1f%%; flasks %d; told %s" % [Engine.get_process_frames(), t, "HE IS DEAD" if boss.dead else ("THE HERO FELL" if not h.alive else "his life %d%%" % roundi(100.0 * boss.life / boss.max_life)), roundi(100.0 * (h.life + h.barrier) / full), 100.0 * worst, flasks, F.told])
 	var C: Array = F.Fx.cost
-	print("CRF COST: what lies and flies %.2f ms a frame; pictures %.1f MB at most; %d draw calls at most; diary %s" % [C[0] / 1000.0 / maxf(1.0, C[1]), tex / 1e6, draws, F.diary])
+	print("CRF COST: what lies and flies %.2f ms a frame; pictures %.1f MB at most, his own %.1f, %d waited for (%.0f ms at most); %d draw calls at most; diary %s" % [C[0] / 1000.0 / maxf(1.0, C[1]), tex / 1e6, held, BakedOf.at_once, BakedOf.at_once_ms, draws, F.diary])
 	var u := 0.0
 	while u < (6.5 if boss.dead else 0.3):
 		await _frame()
 		u += M.get_process_delta_time()
 		_hear(t + u)
+		# (he steps back, beside him, and sees it)
+		if boss.dead:
+			var beside: Vector2 = boss.world + Vector2(1, -1).normalized() * 3.4 * (1.0 if (h.world - boss.world).dot(Vector2(1, -1)) >= 0.0 else -1.0)
+			if u < 2.5 and h.world.distance_to(beside) > 0.3:
+				_go(beside - h.world)
+			else:
+				_go(Vector2.ZERO)
+				h._turn((boss.world - h.world).normalized())
+	if rec != null:
+		rec.set_recording_active(false)
+		rec.get_recording().save_to_wav(M._arg("musicto"))
 	if M._arg("sounds") != "":
 		var f := FileAccess.open(M._arg("sounds"), FileAccess.WRITE)
 		f.store_string(JSON.stringify(_sounds, " "))
@@ -327,7 +379,7 @@ func _play(dt: float) -> void:
 			_in_shout = false
 		# (`--dents=2,3`: at which of his shouts the hand strikes the trumpet as he breathes in; else it goes round behind him)
 		if F.move == "shout" and F.t < 0.9 and str(_shouts) in M._arg("dents").split(","):
-			_round(boss.face, 1.6, true)
+			_round(boss.face, 1.6, F.t > 0.24)
 			return
 		if F.move == "shout" and F.t <= 0.4 and d > 1.9:
 			_go(to)
@@ -338,7 +390,26 @@ func _play(dt: float) -> void:
 		if F.move == "shout" and F.t < 2.8 and d < 4.0:
 			_round(-boss.face, 1.35, true)
 			return
+		# (`--caught=1`: the bells he does not run from)
+		if F.move == "heave":
+			if F.t < 0.05 and _late < 0.1 and not _in_heave:
+				_heaves += 1
+			_in_heave = true
+			if str(_heaves) in M._arg("caught").split(","):
+				h._turn(to.normalized())
+				h.auto_attack = d < 2.3
+				return
+		else:
+			_in_heave = false
 		if F.move == "stride" and F.K.has("end"):
+			var A: Vector2 = F.K["from"]
+			if p.distance_to(A) < 4.0:
+				# (round him, and the end he has stepped off from pulled away under him)
+				if p.distance_to(A) > 1.1:
+					_go(A - p)
+				h._turn((boss.world - p).normalized())
+				h.auto_attack = p.distance_to(A) < 1.3 and boss.world.distance_to(A) > 1.9
+				return
 			var E: Vector2 = F.K["end"]
 			var f: Vector2 = (E - F.K["from"]).normalized()
 			var spot: Vector2 = E + f.orthogonal() * 1.3 * (1.0 if (p - E).dot(f.orthogonal()) > 0.0 else -1.0)
