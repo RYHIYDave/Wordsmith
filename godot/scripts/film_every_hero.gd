@@ -28,7 +28,7 @@ func run(check) -> void:
 				h.fx.look.spot(Vector2(h.fx.gx(h.world.x, h.world.y), h.fx.gy(h.world.x, h.world.y) - 8.0), 190.0, 0.8))
 	var words: PackedStringArray = (M._arg("words") if M._arg("words") != "" else "fire,frost,lightning,poison").split(",")
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 2.5
-	for on in ([0, 1] if M._arg("both") == "1" else [1]):
+	for on in ([0, 1] if M._arg("both") == "1" else ([0] if M._arg("both") == "today" else [1])):
 		Swipe.ON = on == 1
 		Kit.ON = on == 1
 		for word in words:
@@ -109,7 +109,11 @@ func cover(check) -> void:
 	h.fx.holds = false
 	var near: bool = h.cls in ["warrior", "brawler", "demon"]
 	var way: Vector2 = Iso.screen_dir_to_world(Vector2(1, 0.15).normalized()).normalized()
-	for word in ["plain", "fire", "frost", "lightning", "poison"]:
+	for word in (Array(M._arg("words").split(",")) if M._arg("words") != "" else ["plain", "fire", "frost", "lightning", "poison"]):
+		# (of the dots it lays: how strong their colour, largest channel less smallest, and how many of a hundred above 0.45: HELPERS.md 20)
+		var strong := 0.0
+		var over := 0
+		var dots := 0
 		if C.arms != "":
 			C.arm_him(C.arms)
 		else:
@@ -171,9 +175,13 @@ func cover(check) -> void:
 					for i in range(0, x.size(), 3):
 						if x[i] != y[i] or x[i + 1] != y[i + 1] or x[i + 2] != y[i + 2]:
 							n += 1
+							var c := maxi(x[i], maxi(x[i + 1], x[i + 2])) - mini(x[i], mini(x[i + 1], x[i + 2]))
+							strong += c / 255.0
+							over += 1 if c > 115 else 0
+							dots += 1
 					most[mv] = maxf(most[mv], n / (z * z) / (136.0 * 136.0 / 100.0))
 			h.auto_attack = false
-		print("COVER %s%s %s tap %.1f hold %.1f swipe %.1f" % [h.cls, "-" + C.arms if C.arms != "" else "", word, most["tap"], most["hold"], most["swipe"]])
+		print("COVER %s%s %s tap %.1f hold %.1f swipe %.1f colour %.2f over %.0f" % [h.cls, "-" + C.arms if C.arms != "" else "", word, most["tap"], most["hold"], most["swipe"], strong / maxi(1, dots), 100.0 * over / maxi(1, dots)])
 	print("FILM done")
 
 

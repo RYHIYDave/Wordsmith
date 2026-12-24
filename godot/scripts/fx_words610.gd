@@ -106,6 +106,11 @@ static func _c(cs: PackedColorArray, picks: Array) -> PackedColorArray:
 
 ## The air pops with violet sparks that will not hold still.
 func crackle(x: float, y: float, r: float, n: int) -> void:
+	if fx.kit.his():
+		var P = fx.kit.pile_of("volatile")
+		for i in mini(n, 3):
+			P.ember(P.screen(x, y) + Vector2(L.rnd(-20, 20), L.rnd(-34, -10)), Vector2.from_angle(randf() * TAU), L.rnd(90, 260), 0.7)
+		return
 	for i in n:
 		var a := randf() * TAU
 		var d := sqrt(randf()) * r
@@ -117,6 +122,8 @@ func crackle(x: float, y: float, r: float, n: int) -> void:
 
 ## Volatile over an area: violet arcs jump about inside it, it pops all over, and goes on popping a moment after.
 func unstable(x: float, y: float, r: float) -> void:
+	if fx.kit.his():
+		return crackle(x, y, r, 3)
 	var arcs := mini(7, int(floorf(3.0 + r * 1.5 + 0.5)))
 	for i in arcs:
 		var a := randf() * TAU
@@ -133,6 +140,8 @@ func unstable(x: float, y: float, r: float) -> void:
 
 ## Volatile on one target: it pops violet, a little arc jumps off it, and it pops again a moment later.
 func pop(x: float, y: float) -> void:
+	if fx.kit.his():
+		return crackle(x, y, 0.4, 3)
 	fx.flash(x, y, 12.0, 0.34, 0.08, L.VIOLET)
 	crackle(x, y, 0.4, 3)
 	var a := randf() * TAU
@@ -145,6 +154,11 @@ func pop(x: float, y: float) -> void:
 
 ## Something Volatile goes off: a violet blast with debris. `big`: a rune; otherwise a monster bursting.
 func ruin(x: float, y: float, r: float, big: bool) -> void:
+	if fx.kit.his():
+		fx.kit.acts._last = {}
+		fx.kit.acts.act(fx.kit.pile_of("volatile"), ["goes off", "thrown out"] if big else ["goes off"], x, y, r, null)
+		fx.kick(4.0 if big else 2.4)
+		return
 	fx.flash(x, y, 8.0, minf(1.7, r * (0.6 if big else 0.45)), 0.13, L.VIOLET)
 	fx.ring(x, y, r * 1.08, 0.3, L.VIOLET, false, {"heavy": big, "delay": 0.05})
 	for i in (26 if big else 14):
@@ -262,6 +276,8 @@ func spent_here(x: float, y: float) -> bool:
 ## PRECISE, on the hit at (x, y) from the way (dx, dy): narrow and exact (words3.ts preciseHit). A hit that spends a mark shows
 ## the critical instead.
 func precise_hit(x: float, y: float, dx: float, dy: float) -> void:
+	if fx.kit.his():
+		return
 	var C: PackedColorArray = RAMP["precise"]
 	var l := maxf(0.0001, sqrt(dx * dx + dy * dy))
 	pins.append({"x": x, "y": y, "dx": dx / l, "dy": dy / l, "t": 0.0, "dur": 0.16, "crit": false})
@@ -279,6 +295,8 @@ func _precise_crit(m, dx: float, dy: float) -> void:
 	sights[id] = k
 	var l := maxf(0.0001, sqrt(dx * dx + dy * dy))
 	var at: Vector2 = m.world
+	if fx.kit.his():
+		return
 	pins.append({"x": at.x, "y": at.y, "dx": dx / l, "dy": dy / l, "t": 0.0, "dur": 0.26, "crit": true})
 	fx.flash(at.x, at.y, 13.0, 0.55, 0.12, _c(C, [5, 4, 3]))
 	fx.ring(at.x, at.y, 0.7, 0.2, _c(C, [5, 4, 3]), false, {"heavy": true})
@@ -414,6 +432,8 @@ func update(dt: float) -> void:
 	if guard["t"] > 0.0:
 		guard["t"] = maxf(0.0, guard["t"] - dt)
 	guard["struck"] += dt
+	if guard["t"] > 0.0 and fx.kit.his():
+		fx.kit.acts.fence(fx.hero_at(), minf(1.0, guard["t"] / 0.4), Vector2(guard["fx"], guard["fy"]) if guard["struck"] < 0.25 else Vector2.ZERO)
 	# (the frenzy and the shield are shown as he has them: events3)
 	var hero = fx.hero()
 	if hero != null and hero.get("frenzy") != null:
@@ -720,7 +740,7 @@ func draw_air(c: CanvasItem, patches: Array) -> void:
 			var mx: float = float(p["x"]) + cos(a) * d
 			var my: float = float(p["y"]) + sin(a) * d
 			fx.rect(c, floorf(fx.gx(mx, my) + 0.5), floorf(fx.gy(mx, my) + 0.5) - floorf(2.0 + q * 22.0 + 0.5), 1, 1, Color(CG[5] if i % 3 == 0 else CG[4], al))
-	if guard["t"] > 0.0:
+	if guard["t"] > 0.0 and not fx.kit.his():
 		_shell(c, t)
 
 

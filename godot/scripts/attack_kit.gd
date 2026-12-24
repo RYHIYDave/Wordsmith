@@ -5,12 +5,17 @@ extends RefCounted
 
 const Materials := preload("res://scripts/attack_materials.gd")
 const Pile := preload("res://scripts/attack_pile.gd")
+const Words := preload("res://scripts/attack_words.gd")
+const Acts := preload("res://scripts/attack_acts.gd")
 
 static var ON := false
 
 var fx
 var clock := 0.0
 var piles := {}
+var acts := Acts.new(self)
+## (what the last blow asked after does with what it is made of: MATERIALS.md)
+var ways: Array = []
 ## (for the check: script time a frame, and what it laid)
 var spent := 0
 var laid := 0
@@ -34,6 +39,14 @@ func pile(el: String) -> Pile:
 	var name: String = Materials.OF.get(el, el)
 	if el == "fire" and _damned(fx.hero()):
 		name = "hell"
+	elif ON and Materials.OF.has(el):
+		# (what burns, freezes, shocks or poisons for one of his melds alone is of the meld's own stuff, not of the word's beside it)
+		_look_up()
+		if not name in _made:
+			for m in _made:
+				if (Materials.MEETS.has(m) or Materials.PAIRS.has(m)) and name in (m as String).split("+"):
+					name = m
+					break
 	if not piles.has(name):
 		piles[name] = Pile.new(name, fx)
 	return piles[name]
@@ -41,19 +54,67 @@ func pile(el: String) -> Pile:
 
 ## Whether his blows are the kit's now: then what else shows a blow (a white burst, squares of its colour, rings) is left out.
 func his() -> bool:
-	return not of_his().is_empty()
+	return ON and not of_his().is_empty()
+
+
+## (asked many times a picture: looked up once)
+var _seen := -1
+var _made := ["", "", ""]
+
+
+func _look_up() -> void:
+	var now := Engine.get_process_frames()
+	if _seen == now:
+		return
+	_seen = now
+	var h = fx.hero()
+	var there: bool = h != null and is_instance_valid(h) and h.get("loadout") != null
+	for i in 3:
+		_made[i] = made_of(h, i) if there else ""
+
+
+## The pile of what the move is made of that carries this word (its meld's, if it has one); his blade's own light where it brings nothing.
+func pile_of(word: String) -> Pile:
+	var h = fx.hero()
+	if h != null and is_instance_valid(h) and h.get("loadout") != null:
+		_look_up()
+		for i in 3:
+			if _made[i] != "" and (h.loadout.wfronts(i).has(word) or h.loadout.wbehinds(i).has(word)):
+				return pile(_made[i])
+	return pile(Words.OWN)
 
 
 ## What the first of his moves that the kit draws is made of; "" none.
 func of_his() -> String:
-	var h = fx.hero()
-	if not ON or h == null or not is_instance_valid(h) or h.get("loadout") == null:
+	if not ON:
 		return ""
-	for i in 3:
-		var el := made_of(h, h.loadout.r(i))
+	_look_up()
+	for el in _made:
 		if el != "":
 			return el
 	return ""
+
+
+## WHAT STANDS ON THE FLOOR OF THE WORDS BEHIND (wakes.gd, last_words.gd: told each frame): of which stuff; a word: its own pile's (pile_of). True: nothing else draws it.
+const ZONES := {"rune": "=volatile", "vortex": "=pulling", "hex": "shadow", "bubble": "glass", "snare": "steel", "ward": "light", "thorns": "blood", "reaper": "shadow"}
+
+
+func zone(z: Dictionary) -> bool:
+	var kind := str(z.get("look", z.get("kind", "")))
+	if not ZONES.has(kind):
+		kind = str(z.get("kind", ""))
+	if not ZONES.has(kind) or not his():
+		return false
+	var of: String = ZONES[kind]
+	var P := pile_of(of.substr(1)) if of.begins_with("=") else pile(of)
+	var at := Vector2(z["x"], z["y"])
+	var id := floori(at.x * 7.0 + at.y * 13.0)
+	P.ground(at, float(z["r"]), float(z["t"]), float(z["dur"]), id)
+	# (a rune: what closes in on its middle says how long it still waits)
+	if kind == "rune":
+		var k := clampf(float(z["t"]) / maxf(0.01, float(z["dur"])), 0.0, 1.0)
+		P.ground(at, float(z["r"]) * (1.0 - 0.75 * k), float(z["t"]), float(z["dur"]), id + 1)
+	return true
 
 
 ## Floors without paving: what runs has no joints to run in.
@@ -75,18 +136,32 @@ static func _damned(h) -> bool:
 	return h != null and is_instance_valid(h) and str(h.cls) in ["warlock", "demon"]
 
 
-## What a move of this hero is made of (`r`: loadout.gd r).
-static func made_of(h, r: Dictionary) -> String:
+## What move `i` of this hero is made of: its words' and its meld's (attack_words.gd); "" nothing, the plain blow.
+static func made_of(h, i: int) -> String:
 	if not ON:
 		return ""
-	var m := Materials.of_move(r)
+	var r: Dictionary = h.loadout.r(i)
+	var of: Array = Words.of(h.loadout.wfronts(i), r.get("meld"))
+	var m := Materials.made(of[0])
+	# (a word behind, a thing worn: the blow is of a kind of damage no word in front of it says)
+	if m == "" and Materials.has(str(r.get("element", ""))):
+		m = Materials.OF[str(r["element"])]
+	if m == "" and not (of[1] as Array).is_empty():
+		m = Words.OWN
 	return "hell" if m == "fire" and _damned(h) else m
+
+
+## And what it does with it (MATERIALS.md: the twelve ways).
+static func ways_of(h, i: int) -> Array:
+	return Words.of(h.loadout.wfronts(i), h.loadout.r(i).get("meld"))[1] if ON else []
 
 
 ## What his move `i` is made of; "" the blade's, the string's, the wand's own.
 func of_slot(i: int) -> String:
-	var h = fx.hero()
-	return made_of(h, h.loadout.r(i)) if ON and h != null and is_instance_valid(h) and h.get("loadout") != null else ""
+	if not ON:
+		return ""
+	_look_up()
+	return _made[i] if i >= 0 and i < 3 else ""
 
 
 ## What one of his shots is made of (heroes/kit.gd shots): its own kind of damage, or the move's where two meet; "" its own picture is drawn.
@@ -97,6 +172,8 @@ func of_shot(p: Dictionary) -> String:
 	var w = p.get("words")
 	if el == "phys" and w is Array and (w as Array).has("poison"):
 		el = "poison"
+	if el == "phys" and w is Array and not (w as Array).is_empty():
+		return of_slot(int(p.get("skill", 0)))
 	if not Materials.has(el):
 		return ""
 	# (their own fire is their own picture; the word makes it more)
@@ -172,15 +249,31 @@ func of_blow(e: Dictionary) -> String:
 	# (poison is told as a plain blow: words.gd look_el; its word says it)
 	if el == "phys" and e.get("words") is Array and (e["words"] as Array).has("poison"):
 		el = "poison"
-	if not ON or not Materials.has(el):
+	ways = []
+	if not ON:
+		return ""
+	var w: Array = e["words"] if e.get("words") is Array else []
+	if not Materials.has(el) and w.is_empty():
 		return ""
 	var h = fx.hero()
 	if h != null and is_instance_valid(h) and h.get("loadout") != null:
 		for i in 3:
 			var r: Dictionary = h.loadout.r(i)
-			if str(r["element"]) == el or str(r.get("element2", "")) == el:
-				return made_of(h, r)
+			var same: bool = Materials.has(el) and (str(r["element"]) == el or str(r.get("element2", "")) == el)
+			# (a plain blow is told apart by its words)
+			var front: Array = h.loadout.fronts(i)
+			if same or (not w.is_empty() and w.all(func(q): return front.has(q) or h.loadout.wfronts(i).has(q))):
+				ways = ways_of(h, i)
+				return made_of(h, i)
+	if not Materials.has(el):
+		return ""
 	return "hell" if el == "fire" and _damned(h) else Materials.OF[el]
+
+
+## A blow of his of this stuff has landed: what its words do with it (`m` whom it struck; null an area).
+func act(made: String, x: float, y: float, r: float, m) -> void:
+	if not ways.is_empty():
+		acts.act(pile(made), ways, x, y, r, m)
 
 
 func tick(dt: float) -> void:
@@ -195,6 +288,7 @@ func tick(dt: float) -> void:
 		_warm_up()
 	_went = _went.filter(func(q): return clock - float(q["t"]) < 0.7)
 	_his_shots()
+	acts.tick(dt)
 	for p in piles.values():
 		p.tick(dt)
 		laid += p.laid
@@ -206,17 +300,38 @@ func _warm_up() -> void:
 	var h = fx.hero()
 	if h == null or not is_instance_valid(h) or h.get("loadout") == null:
 		return
+	_put_away(h)
 	for i in 3:
 		var r: Dictionary = h.loadout.r(i)
-		# (of a meld's two each by itself as well: whoever it holds may be in one of the two alone)
-		for el in [made_of(h, r), Materials.OF.get(str(r.get("element")), ""), Materials.OF.get(str(r.get("element2")), "")]:
+		# (of a meld's two each by itself as well, where the meld has no thing of its own for whoever it holds: he may be in one of the two alone)
+		var whole := made_of(h, i)
+		for el in ([whole] if Materials.MEETS.has(whole) or Materials.PAIRS.has(whole) else [whole, Materials.OF.get(str(r.get("element")), ""), Materials.OF.get(str(r.get("element2")), "")]):
 			if el == "fire" and _damned(h):
 				el = "hell"
 			if el != "" and not piles.has(el):
 				pile(el)._ready_up()
 
 
+## What nothing of his has laid for half a minute, and no move of his is made of, is put away again: its pictures are not kept for a word he took out.
+func _put_away(h) -> void:
+	_look_up()
+	for name in piles.keys():
+		var P: Pile = piles[name]
+		P.idle = 0.0 if P.laid > 0 or name in _made else P.idle + 0.5
+		if P.idle < 30.0:
+			continue
+		P.clear()
+		for n in P._nodes + [P._copy, P._warm, P._dim]:
+			if n != null and is_instance_valid(n):
+				n.queue_free()
+		piles.erase(name)
+		if h.get("swipe") != null:
+			h.swipe.forget(name)
+		Materials.forget(name)
+
+
 func clear() -> void:
+	acts.clear()
 	_flying = []
 	_went = []
 	_bare = -1

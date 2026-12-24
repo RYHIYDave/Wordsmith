@@ -2775,6 +2775,9 @@ var cost_paint := 0
 
 ## The three layers as fx.gd draws them, timed while it is timing.
 func paint(c, layer: int) -> void:
+	# (made of the meld's own stuff: attack_kit.gd)
+	if fx.kit.ON and fx.kit.his():
+		return
 	var t0 := Time.get_ticks_usec() if fx.timing else 0
 	if layer == 0:
 		draw_floor(c)

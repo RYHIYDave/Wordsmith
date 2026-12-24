@@ -192,4 +192,9 @@ if __name__ == '__main__':
     say('\nTheir line below still says what their blow is made of; only what is named here needs something drawn besides, or nothing.\n')
     say('## 5. Every meld\n\n| meld | its words | made of | what it does with it | not covered |\n|---|---|---|---|---|')
     for k, p, ms, ws, l in ROWS: say(f'| {n(k)} | {n(p[0])}, {n(p[1])} | {key(ms)} | {", ".join(ws)} | {", ".join(l)} |')
+    # (what the game reads: attack_words.gd)
+    import json
+    WAY = lambda s: [q.strip() for q in s.split(',') if q.strip()]
+    json.dump({'words': {w: [[BRINGS[w][0]] if BRINGS[w][0] else [], WAY(BRINGS[w][1] or '')] for w in WORDS}, 'melds': {k: [[] if ms == [OWN] else ms, ws, sorted(p), l] for k, p, ms, ws, l in ROWS}},
+              open(f'{R}/godot/assets/attacks/words.json', 'w'), separators=(',', ':'), sort_keys=True)
     open(f'{R}/docs/audit/2026-12-23/attacks/MATERIALS.md', 'w').write('\n'.join(o) + '\n')

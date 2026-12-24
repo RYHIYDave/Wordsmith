@@ -101,7 +101,7 @@ static func _seed(x: float, y: float) -> int:
 
 
 ## Whether this ground is the kit's (attack_kit.gd): burning, frozen, charged and poisoned ground.
-const STUFF := {"burn": "fire", "ice": "frost", "storm": "lightning", "venom": "poison"}
+const STUFF := {"burn": "fire", "ice": "frost", "storm": "lightning", "venom": "poison", "smoke": "smoke", "cracks": "stone"}
 
 
 func kitted(kind: String) -> bool:
@@ -181,7 +181,9 @@ func tend(dt: float) -> void:
 	for p: Dictionary in _list:
 		var kind := str(p.get("kind", ""))
 		# (m3: a melded word's patch is its own look's, laid, sending up and lit: fx_melds3.gd; render.ts ownsZone)
-		if not kind in KINDS or _owned(p):
+		if fx.kit.ON and fx.kit.zone(p):
+			continue
+		if not kind in KINDS or (_owned(p) and not kitted(kind)):
 			continue
 		var x: float = p["x"]
 		var y: float = p["y"]
@@ -267,6 +269,8 @@ func draw(c: CanvasItem, p: Dictionary) -> void:
 		_handed = []
 	_handed.append(p)
 	var kind := str(p.get("kind", ""))
+	if fx.kit.ON and fx.kit.ZONES.has(kind) and fx.kit.his():
+		return
 	# (floors 6 to 10's words: Volatile's rune and Guarding's ward, fx_words610.gd)
 	if fx.w610 != null and fx.w610.draw_patch(c, p):
 		return
@@ -473,7 +477,7 @@ func draw_air(c: CanvasItem) -> void:
 			var rr := 5.0 + L.hash2(i, seed, 4) * 5.0
 			fx.oval(c, px, py, rr * 1.5, rr * 0.8, Color(P["vn4"] if i % 3 == 0 else P["vn3"], (0.2 + L.hash2(i, seed, 5) * 0.14) * fade))
 	for z: Dictionary in _list:
-		if str(z.get("kind", "")) != "smoke":
+		if str(z.get("kind", "")) != "smoke" or kitted("smoke"):
 			continue
 		# Smoke Screen: billows of grey smoke rolling slowly over where she came down, as tall as she is and taller, so she is half
 		# lost in it; it thins at the end

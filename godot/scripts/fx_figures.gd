@@ -419,6 +419,12 @@ func phantom(x: float, y: float, dx: float, dy: float, color: Color, dur: float,
 	if art == null:
 		return
 	var side: int = BakedHero.SIDES.find(Hero.FACING[posmod(roundi(rad_to_deg(atan2(dy, dx)) / 45.0), 8)])
+	if fx.Kit.ON:
+		# (his own picture as he is now, pale as glass, not a flat blot of him in another pose; wind leaves none)
+		var sp = h.get("_sprite")
+		if sp is Sprite2D and sp.texture != null and color != L.P["gn4"] and color != L.P["gn3"]:
+			_ghost(sp.texture, sp.offset, sp.scale.x, Vector2(x, y), Color("#92b4b8"), dur, delay, alpha * 0.6)
+		return
 	if art.count(side, BakedHero.ATTACK) == 0:
 		return
 	var f: Dictionary = art.frame(side, BakedHero.ATTACK, 0)

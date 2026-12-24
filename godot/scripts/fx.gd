@@ -365,25 +365,34 @@ func event(e: Dictionary) -> void:
 		return
 	# (THE CLASS MELDS: their own tellings: fx_class_melds.gd)
 	if t == "cm":
-		cmfx.on_event(e)
+		if not (Kit.ON and kit.his() and kit.acts.melded(e)):
+			cmfx.on_event(e)
 		return
 	# (and the last hit that carried its move's words: a splash's and an area's fourth and later carry none, game.ts hitMonster)
 	if t == "hit" and e.has("words"):
 		last["hit_words"] = e
+	# (what a word is made of draws it: attack_acts.gd)
+	if Kit.ON and kit.his() and kit.acts.told(e):
+		return
 	# (m3: the melded words' looks, called up by what the rules said happened, before the effects take it: main.ts eventsM3)
-	m3.event(e)
+	var anew: bool = Kit.ON and kit.his()
+	if not anew:
+		m3.event(e)
 	# (THE DAMAGE WORDS REWORKED: shockOn, shockBeat, shockOff, groundState: fx_shock.gd; told only with their switches on)
 	shock.event(e)
 	# (v3: Volatile's five melds' looks, called up as the ten's are: main.ts eventsV3; m8: the eight's moments, fx.ts handle)
-	v3.event(e)
-	m8.handle(e)
+	if not anew:
+		v3.event(e)
+		m8.handle(e)
+	elif str(e.get("t", "")) == "meld8" and not kit.acts.melded(e):
+		m8.handle(e)
 	uq.handle(e)
 	if WordsRules.CHARNEL_BONE_LOOK:
 		bburst.event(e)
 	# (m3, v3, m8: a melded word's own bolts, blasts and patches are its look's, not the effects': fx.ts handle, meldOwnsEvent,
 	# ownsEventV3; Implode's burst and Forking's arc are melds8.ts's)
 	# (w7: the seven last words' events are their looks' own: fx.ts handle, ownsEventW7; their zones too: ownsZoneW7)
-	if not (Melds3.owns_event(e) or Volatile3.owns_event(e) or _m8_owns(e) or Words7.owns_event(e)):
+	if anew or not (Melds3.owns_event(e) or Volatile3.owns_event(e) or _m8_owns(e) or Words7.owns_event(e)):
 		_handle(e)
 	# (w10: what the rules said happened, as render/words10.ts eventsW10 reads it)
 	w10.event(e)
@@ -623,6 +632,10 @@ func counts() -> Dictionary:
 
 ## One more particle, if there is room (fx.ts add: "past it, new ones are simply not made").
 func add(x: float, y: float, z: float, vx: float, vy: float, vz: float, life: float, col: Color, size: float, grav: float, ramp = null, streak := 0.0) -> void:
+	# (a square in a word's own colour: what the word is made of flies instead, few of it)
+	if Kit.ON and not _stuffs.is_empty() and _stuffs.has(col.to_rgba32()) and kit.his():
+		_flies(_stuffs[col.to_rgba32()], x, y, z, 0.25)
+		return
 	if pn >= L.MAX_PARTICLES:
 		return
 	var i := pn
@@ -716,13 +729,18 @@ var _stuffs := {}
 ## its clean rings and white flashes are then left out, and its squares and lines are what flies off that stuff.
 func _stuff(colors) -> String:
 	# (Power burns in fire's own colours, and smoke in its last: they are not fire)
-	if not Kit.ON or colors == null or colors.size() < 2 or not kit.his() or PackedColorArray(colors) == L.POWER_HOT or PackedColorArray(colors) == L.SMOKE:
+	if not Kit.ON or colors == null or colors.size() < 2 or not kit.his() or PackedColorArray(colors) == L.SMOKE:
 		return ""
+	# (Power burns in fire's own colours: it is stone)
+	if PackedColorArray(colors) == L.POWER_HOT:
+		return "stone"
 	if _stuffs.is_empty():
 		for q in [["fire", L.FLAME], ["fire", L.EMBER], ["fire", L.EL["fire"]], ["lightning", L.VOLT], ["lightning", L.EL["lightning"]], ["poison", L.VENOM], ["poison", L.BUBBLE],
-			["frost", L.EL["frost"]], ["frost", L.ICE], ["frost", L.SNOW]]:
+			["frost", L.EL["frost"]], ["frost", L.ICE], ["frost", L.SNOW],
+			["wind", L.WIND], ["glass", L.MIRROR], ["blood", L.BLOOD], ["own", L.VIOLET], ["stone", L.HEAVY], ["own", City3.PULLING], ["own", City3.SPLITTING], ["shadow", City3.HEXING], ["glass", City3.STILLING],
+			["steel", City3.BIND], ["steel", Words610.RAMP["precise"]], ["wind", Words610.RAMP["frenzied"]], ["light", Words610.RAMP["guarding"]]]:
 			for c: Color in q[1]:
-				if c.s > 0.12 and c.v > 0.36:
+				if c.s > 0.12 and c.v > 0.36 and not _stuffs.has(c.to_rgba32()):
 					_stuffs[c.to_rgba32()] = q[0]
 	for i in range(1, mini(colors.size(), 4)):
 		var c: Color = colors[i]
@@ -1009,6 +1027,12 @@ func gust(x: float, y: float, r: float) -> void:
 ## The mark of the Power word where a hit lands: the floor cracks and glows, stone is thrown up, sparks fly, the screen
 ## kicks. `big` is an area ability (cracks out to its edge); otherwise the knock of a single hit (fx.ts powerImpact).
 func power_impact(x: float, y: float, r: float, big: bool) -> void:
+	# (one broad plate of the floor broken, in place of cracks with legs: attack_pile.gd)
+	if kit.his():
+		kit.pile("stone").broken(Vector2(x, y), r, big)
+		kick(5.5 if big else 3.2)
+		hold(0.07 if big else 0.045)
+		return
 	var n := 7 if big else 4
 	var a0 := randf() * TAU
 	for k in n:
@@ -1233,7 +1257,8 @@ func _handle(e: Dictionary) -> void:
 			# (floors 6 to 10's words' own tellings: echo, mark, leech, orb, markOn, markSpent, frenzy, frenzyFed, shield,
 			# guarded, blocked)
 			if str(e.get("t", "")) == "m52":
-				m52fx.handle(e)
+				if not (Kit.ON and kit.his() and kit.acts.melded(e)):
+					m52fx.handle(e)
 			elif not city3.handle(e):
 				w610.handle(e)
 
@@ -1405,6 +1430,7 @@ func _hit(e: Dictionary) -> void:
 	var made: String = kit.of_blow(e) if not on_hero else ""
 	if made != "":
 		kit.pile(made).struck(x, y, wild.monster_at(x, y))
+		kit.act(made, x, y, 0.8, wild.monster_at(x, y))
 	elif _has(w, "fire"):
 		flames(x, y, 0.25, 3)
 		streaks(x, y, 3, L.EMBER, 3.5, 2.0, {"up": 70.0, "grav": 180.0, "life": 0.4})
@@ -1561,6 +1587,8 @@ func _burst(e: Dictionary) -> void:
 	var power := _has(w, "power")
 	var area := style != "shock"
 	var P: Dictionary = L.P
+	if made != "":
+		kit.act(made, x, y, r, null)
 	# (left out: the other classes' styles and their own looks: the Warrior's Earthquake,
 	# a warp, an orb's wave, a comet; a melded word's burst)
 	var second := int(e.get("n", 0)) > 0
@@ -1996,7 +2024,8 @@ func update(dt: float, real: float) -> void:
 		if h7 != null:
 			h7.last.rec(snd)
 	# (m3: the melded words' looks age, and what they do all the time: render.ts tickM3)
-	m3.update(dt)
+	if not (Kit.ON and kit.his()):
+		m3.update(dt)
 	# (v3: Volatile's five melds' looks age, what they read of the rules first: render.ts tickV3; m8: the eight's, fx.ts update)
 	v3.read()
 	v3.tick(dt)

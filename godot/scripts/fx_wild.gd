@@ -210,6 +210,10 @@ func _ongoing(dt: float) -> void:
 ## Cracks torn in the floor out from a place: `n` of them, about `long` tiles, lasting `dur` seconds; cold (the warrior's: no
 ## glow in them) (wild.ts cracksAt).
 func _cracks_at(x: float, y: float, long: float, n: int, dur: float) -> void:
+	# (they read as a spider on every floor: a small plate of it broken instead)
+	if fx.Kit.ON:
+		fx.kit.pile("stone").broken(Vector2(x, y), long, false, true)
+		return
 	var a0 := randf() * TAU
 	for k in n:
 		var a := a0 + float(k) / n * TAU + L.rnd(-0.3, 0.3)

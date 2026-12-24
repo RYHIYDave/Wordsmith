@@ -60,6 +60,8 @@ var _way := Vector2.RIGHT
 ## (for the check: script time a frame, and what it laid)
 var spent := 0
 var laid := 0
+## (how long nothing of it has been laid: attack_kit.gd _put_away)
+var idle := 0.0
 
 
 func _init(what: String, on) -> void:
@@ -128,6 +130,34 @@ func _lamp(x: float, y: float, r: float, dur: float) -> void:
 		fx.glow(x, y, r * float(T["lamp"]), dur)
 
 
+## One of its bursts, and how large it is by itself.
+func burst() -> String:
+	return _burst()
+
+
+func at_size() -> float:
+	return float(T.get("bursts_at", 0.62))
+
+
+## A bit of it thrown at a speed that it keeps, for `secs` (what is drawn in to a place).
+func flung(p: Vector2, way: Vector2, fast: float, secs: float) -> void:
+	if embers.size() < MOST["ember"]:
+		embers.append({"s": 1.0, "p": p, "v": way * fast, "t": 0.0, "dur": secs, "broad": float(T["spark"]["broad"][1]), "keeps": true})
+
+
+## THE FLOOR IS BROKEN AT (x, y): one broad plate of its own stone, its slabs tipped, and dust. No cracks that run out of it: those were spiders. `cold` a plain landing's: small, no dust.
+func broken(at: Vector2, r: float, big: bool, cold := false) -> void:
+	for q in onces:
+		if (q["name"] as String).begins_with("plate") and (q["at"] as Vector2).distance_to(at) < 0.9 and q["t"] < 0.9:
+			return
+	var size := clampf(r * 0.72, 0.6, 1.35) if not cold else 0.45
+	once("plate" + str(randi() % 3), at, size, 0.0, 0.0, randf() < 0.5, 0)
+	if cold:
+		return
+	once(_burst(), at, minf(1.15, size + 0.1))
+	slabs(at, 9 if big else 5, Vector2.ZERO, 190.0 if big else 130.0, 8.0 if big else 6.0)
+
+
 ## One of its bursts.
 func _burst() -> String:
 	return T["bursts"][randi() % (T["bursts"] as Array).size()]
@@ -148,6 +178,11 @@ func ember(p: Vector2, way: Vector2, fast: float, small := 1.0) -> void:
 func drop(p: Vector2, v: Vector2, floor_at := INF) -> void:
 	if drops.size() >= 16:
 		return
+	# (a meeting that has no drops of its own throws bits)
+	if not _pics.has("drop0"):
+		if embers.size() < MOST["ember"]:
+			embers.append({"s": 0.8, "p": p, "v": v, "t": 0.0, "dur": T["spark"]["dur"][1], "broad": T["spark"]["broad"][0]})
+		return
 	var h = fx.hero()
 	var floor_y: float = (h.position.y if h != null else p.y) + randf_range(-22.0, 26.0)
 	if floor_at < INF:
@@ -157,7 +192,7 @@ func drop(p: Vector2, v: Vector2, floor_at := INF) -> void:
 
 ## Where the cut ends (swipe_true.gd): what breaks off its last third flies on along the blow. `at` its places on the screen, `on` which way it went at each.
 func breaks(at: PackedVector2Array, on: PackedVector2Array, big: float) -> void:
-	if not T.has("breaks") or at.is_empty():
+	if not T.has("breaks") or (T["breaks"] as Array).is_empty() or at.is_empty():
 		return
 	var B: Array = T["breaks"]
 	var n := roundi(float(B[0]) * big)
@@ -168,6 +203,8 @@ func breaks(at: PackedVector2Array, on: PackedVector2Array, big: float) -> void:
 
 ## (`soot`: what is left when it has gone out, black and torn)
 func glow_on(at: Vector2, r: float, dur: float, wait := 0.0, soot := false) -> void:
+	if soot and str(T.get("mark", "none")) in ["", "plate"]:
+		return
 	if glows.size() < 12:
 		glows.append({"soot": soot, "at": at, "r": r, "dur": dur, "t": -wait, "seed": randi() % 1000})
 
@@ -196,6 +233,15 @@ func shatters(at: Vector2) -> void:
 
 ## THE GROUND A WORD LEAVES (fx_wakes.gd, told each frame): `r` tiles round, `t` seconds it has lain of `dur`; `beat` 0 to 1 how lit it is by Shock's beat.
 func ground(at: Vector2, r: float, t: float, dur: float, id: int, beat := 0.0) -> void:
+	# (stone: the plate lies as long as the ground is broken. Smoke: heads of it well up, now here, now there)
+	if _pics.has("plate0"):
+		if grounds.size() < 24:
+			grounds.append({"at": at, "r": r, "t": t, "dur": dur, "id": absi(id), "beat": 0.0})
+		return
+	if name == "smoke":
+		if randf() < 0.2 * r:
+			stand(at + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * r, 1.0, 0.8)
+		return
 	if not _pics.has("ground"):
 		return
 	if grounds.size() < 24:
@@ -205,6 +251,8 @@ func ground(at: Vector2, r: float, t: float, dur: float, id: int, beat := 0.0) -
 
 
 var grounds: Array = []
+## (what stands as long as it is told to, each frame: {at, k, f, kind})
+var stood: Array = []
 
 
 func _hash(a: int, b: int) -> float:
@@ -212,6 +260,11 @@ func _hash(a: int, b: int) -> float:
 
 
 func _draw_ground(q: Dictionary) -> void:
+	if _pics.has("plate0"):
+		var left: float = q["dur"] - q["t"]
+		var f: int = clampi(int(q["t"] * 26.0), 0, 2) if q["t"] < 0.08 else (4 if left > 0.45 else clampi(8 + int((0.45 - left) * 7.0), 8, 10))
+		_pic("plate" + str(q["id"] % 3), f, screen(q["at"].x, q["at"].y), clampf(q["r"] * 0.9, 0.5, 1.7), 0.0, q["id"] % 2 == 0)
+		return
 	var p := screen(q["at"].x, q["at"].y)
 	var r: float = q["r"]
 	var id: int = q["id"]
@@ -435,8 +488,8 @@ func _draw_shot(q: Dictionary) -> void:
 		"flame":
 			long *= 1.2
 			# (a torn tail: two flames laid along it, unlike each other; white hot at its point)
-			_turned("flame" + str(f / 7 % 5), f % 12, at - u * 2.0, -u.rotated(0.12 * sin(clock * 17.0 + q["id"])), 0.54 * big, long / (38.0 * big))
-			_turned("flame" + str((f / 7 + 2) % 5), (f + 5) % 12, at, -u.rotated(-0.1), 0.34 * big, long / (42.0 * big), true)
+			_turned("flame" + str(f / 7 % int(T["stands"]["kinds"])), f % 12, at - u * 2.0, -u.rotated(0.12 * sin(clock * 17.0 + q["id"])), 0.54 * big, long / (38.0 * big))
+			_turned("flame" + str((f / 7 + 2) % int(T["stands"]["kinds"])), (f + 5) % 12, at, -u.rotated(-0.1), 0.34 * big, long / (42.0 * big), true)
 			if not q["tail"]:
 				_splinter(at - u * 3.0, u, 17.0 * big, 3.0 * big, 0)
 		"shard":
@@ -459,8 +512,17 @@ func _draw_shot(q: Dictionary) -> void:
 				_splinter(at - u * 3.0 - Vector2(0.0, 1.3 * big), u, 10.0 * big, 0.9, 1)
 			_pic("drop1", 0, at - u * long * 0.9 - wag, 1.0, 0.0, false)
 			_pic("drop0", 0, at - u * long * 1.2 + wag * 1.6, 1.0, 0.0, false)
+		"cloth":
+			for i in 3:
+				_splinter(at - u * long * (0.2 + 0.3 * i) + u.orthogonal() * sin(clock * 19.0 + i * 2.0 + q["id"]) * (2.0 + 2.5 * i), u.rotated(0.22 * sin(clock * 23.0 + i)), long * (0.95 - 0.12 * i), (5.2 - 1.1 * i) * big, 5)
+			_splinter(at - u * long * 0.2 - Vector2(0.0, 3.0 * big), u, long * 0.6, 0.8, 2)
 		"puff":
-			var n := 13
+			if not _pics.has("puff0"):
+				# (wind: thin lines one behind the other)
+				for i in 4:
+					_splinter(at - u * long * 0.3 * i + u.orthogonal() * [0.0, 5.0, -5.0, 2.0][i] * big, u, (long + 8.0) * (1.0 - 0.15 * i), 1.5, [0, 1, 1, 3][i])
+				return
+			var n: int = _pics["puff0"]["at"].size() / 2
 			_turned("puff" + str(f / 9 % 4), clampi(2 + f % 7, 0, n - 1), at, -u, 0.62 * big, long / (34.0 * big))
 			if not q["tail"]:
 				_shard(at + u * 4.0, u, 22.0 * big, 3.4 * big)
@@ -548,7 +610,7 @@ func _draw_orb(q: Dictionary) -> void:
 	match str(T["shot"]):
 		"flame":
 			for i in 3:
-				_turned("flame" + str((i + int(q["id"])) % 5), (f + i * 4) % 12, p + Vector2(0.0, 13.0 * k) + Vector2.from_angle(clock * 3.0 + i * 2.1) * 3.0, Vector2.UP.rotated(0.55 * sin(clock * 4.0 + i * 2.1)), 0.56 * k)
+				_turned("flame" + str((i + int(q["id"])) % int(T["stands"]["kinds"])), (f + i * 4) % 12, p + Vector2(0.0, 13.0 * k) + Vector2.from_angle(clock * 3.0 + i * 2.1) * 3.0, Vector2.UP.rotated(0.55 * sin(clock * 4.0 + i * 2.1)), 0.56 * k)
 			_flat(_round(p + Vector2(0.0, 3.0), 7.0 * k, f), 0, row_pics)
 		"shard":
 			for i in 7:
@@ -572,7 +634,17 @@ func _draw_orb(q: Dictionary) -> void:
 					if low == 1 and i % 2 == 0:
 						_splinter(o + Vector2(-1.0, -2.6) * k, Vector2(0.9, -0.4), 7.0 * k, 0.9, 1)
 			_pic("drip" + str(int(q["id"]) % 5), int(clock * 11.0) % 12, p + Vector2(0.0, 9.0 * k), 0.9 * k, 0.0, false)
+		"cloth":
+			for i in 5:
+				var a: float = TAU * i / 5.0 + clock * 2.6 + q["id"]
+				_splinter(p + Vector2(cos(a) * 13.0, sin(a) * 10.0) * k, Vector2(-sin(a), cos(a) * 0.8).normalized(), 27.0 * k, 5.5 * k, 5)
+			_flat(_round(p, 8.0 * k, int(q["id"])), 6, row_pics)
 		"puff":
+			if not _pics.has("puff0"):
+				for i in 5:
+					var a: float = TAU * i / 5.0 + clock * 7.0 + q["id"]
+					_splinter(p + Vector2(cos(a) * 17.0, sin(a) * 10.0) * k, Vector2(-sin(a), cos(a) * 0.6).normalized(), 25.0 * k, 1.6, i % 3)
+				return
 			for i in 3:
 				_pic("puff" + str(i), (f + i * 4) % 9 + 1, p + Vector2((i - 1) * 8.0, 14.0) * k, 0.7 * k, 0.0, false)
 			_flat(_round(p + Vector2(0.0, 2.0), 5.0 * k, f), 6, row_pics)
@@ -591,7 +663,7 @@ func _draw_lying(q: Dictionary) -> void:
 	var id: int = q["id"]
 	match str(T["shot"]):
 		"flame":
-			_pic("flame" + str(id % 5), (int(clock * 14.0) + id) % 12, p - Vector2(0.0, 2.0), 0.34, 0.0, false)
+			_pic("flame" + str(id % int(T["stands"]["kinds"])), (int(clock * 14.0) + id) % 12, p - Vector2(0.0, 2.0), 0.34, 0.0, false)
 		"shard":
 			for i in 3:
 				var u := Vector2(-0.55 + 0.55 * i, -1.0).normalized()
@@ -601,6 +673,10 @@ func _draw_lying(q: Dictionary) -> void:
 				_fork(p + Vector2(-12.0, -2.0), p + Vector2(12.0, -3.0), int(clock * 24.0) + id, 0.42, 9.0, 4.0)
 		"drop":
 			_pic("spot" + str(id % 4), 3 + int(clock * 7.0 + id) % 4, p, 0.9, 0.0, false)
+		"cloth":
+			_pic("rag" + str(id % 4), 3 + int(clock * 6.0 + id) % 3, p, 0.8, 0.0, false)
+		"puff" when not _pics.has("puff0"):
+			_pic("eddy" + str(id % 4), int(clock * 14.0 + id) % 9, p, 0.8, 0.0, false)
 		"puff":
 			_pic("puff" + str(id % 4), (int(clock * 9.0) + id) % 13, p, 0.6, 0.0, false)
 
@@ -698,7 +774,7 @@ func body(m, all := false) -> void:
 	if T.has("rime"):
 		_rime(m, all)
 		return
-	if bodies.size() < MOST["body"]:
+	if bodies.size() < MOST["body"] and not (T["body"] as Dictionary).is_empty():
 		bodies.append(m)
 
 
@@ -811,6 +887,9 @@ func blast(x: float, y: float, r: float, big: bool) -> void:
 	# (its first picture is all white: over whoever stands close it is a cut-out, not a bolt)
 	var skip := -0.045 if str(T["shot"]) == "jag" and h != null and str(h.cls) != "warrior" else 0.0
 	once(_burst(), at, size, clampf(way.x / 300.0, -0.25, 0.25), skip, way.x < 0.0)
+	if T.get("mark", "none") == "plate":
+		broken(at, r, big)
+		return
 	if T.get("mark", "none") != "":
 		glow_on(at, r * 0.62, float(T.get("marked", 1.7)), 0.0, true)
 	if _bursts <= 3:
@@ -818,8 +897,8 @@ func blast(x: float, y: float, r: float, big: bool) -> void:
 		_lamp(x, y, 40.0 + r * 24.0, 0.32)
 		for i in roundi((12 if big else 6) * float(T.get("shed", 1.0))):
 			ember(screen(x, y) + Vector2(randf_range(-10, 10), randf_range(-26, -4)), Vector2.from_angle(way.angle() + randf_range(-1.0, 1.0)), randf_range(120, 360))
-	if big and _bursts == 1:
-		var many := 4 if T.has("ring") else 7
+	if big and _bursts == 1 and not T.has("few"):
+		var many := (4 if T.has("ring") else 7)
 		for i in many:
 			var a := TAU * (i + randf_range(-0.3, 0.3)) / many
 			stand(at + Vector2.from_angle(a) * r * randf_range(0.55, 0.85), randf_range(0.4, 0.62), randf_range(0.45, 0.85), 0.05 + randf() * 0.08)
@@ -839,7 +918,7 @@ func struck(x: float, y: float, m) -> void:
 			bolt(h.position + Vector2(way.x * 14.0, -44.0 - 8.0 * k), p + way * 30.0 + Vector2(randf_range(-8.0, 8.0), randf_range(-18.0, 10.0)), 0.62 - 0.2 * k, 0.2)
 	if float(T["lands"]) > 0.0 and m != null:
 		once(_burst(), m.world, float(T["lands"]), clampf(way.x * 0.12, -0.12, 0.12), 0.0, way.x < 0.0)
-		if T.get("mark", "none") != "":
+		if not T.get("mark", "none") in ["", "plate"]:
 			glow_on(m.world, 0.55, 1.6, 0.1, true)
 
 
@@ -930,6 +1009,9 @@ func tick(dt: float) -> void:
 				stand(Iso.to_world(Vector2(q["p"].x, q["floor"])), 1.0, 0.6)
 	drops = drops.filter(func(q): return q["t"] < q["dur"])
 	for q in embers:
+		if q.has("keeps"):
+			q["p"] += q["v"] * dt
+			continue
 		q["v"] = q["v"] * maxf(0.0, 1.0 - float(T["spark"]["drag"]) * dt) + Vector2(0.0, float(T["spark"]["grav"]) * dt)
 		q["p"] += q["v"] * dt
 	for q in slabbed:
@@ -966,6 +1048,7 @@ func tick(dt: float) -> void:
 	bodies = []
 	pools = []
 	grounds = []
+	stood = []
 	shots = []
 	waves = []
 	rays = []
@@ -1222,6 +1305,11 @@ func _draw() -> void:
 					j = lerpf(j, (1.15 if a % 2 == 0 else 0.2) * (0.7 + 0.5 * absf(sin(float(q["seed"]) + a * 1.7))), T["torn"])
 				pts.append(screen(q["at"].x, q["at"].y) + Vector2(cos(TAU * a / 22.0), sin(TAU * a / 22.0) * 0.5) * rr * j)
 			_flat(pts, clampi(int(T["leaves"]) + int(k * 3.0) + (1 if step == 0 else 0), int(T["leaves"]), 7), row_floor)
+	for q in onces:
+		if q["layer"] == 0 and q["t"] >= 0.0:
+			var fps: float = _pics[q["name"]]["fps"]
+			# (thrown up in two pictures, then it lies)
+			_pic(q["name"], int(q["t"] * 26.0) if q["t"] < 0.08 else maxi(2, int(q["t"] * fps)), screen(q["at"].x, q["at"].y), q["size"], 0.0, q["flip"])
 	for q in grounds:
 		_draw_ground(q)
 	for q in pools:
@@ -1242,6 +1330,10 @@ func _draw() -> void:
 		if q["down"] >= 0.0:
 			_draw_slab(q)
 	var before := []
+	for q in stood:
+		var p := screen(q["at"].x, q["at"].y)
+		if p.y < feet:
+			_pic(str(T["stands"]["pic"]) + str(q["kind"]), q["f"], p, q["k"], 0.0, false)
 	for q in stands:
 		var p := screen(q["at"].x, q["at"].y)
 		if p.y < feet:
@@ -1256,11 +1348,15 @@ func _draw() -> void:
 	_begin()
 	for s in before:
 		_draw_stand(s[0], s[1])
+	for q in stood:
+		var p := screen(q["at"].x, q["at"].y)
+		if p.y >= feet:
+			_pic(str(T["stands"]["pic"]) + str(q["kind"]), q["f"], p, q["k"], 0.0, false)
 	var many := bodies.size()
 	for i in many:
 		_draw_body(bodies[i], many)
 	for q in onces:
-		if q["t"] >= 0.0:
+		if q["t"] >= 0.0 and q["layer"] > 0:
 			var d: Dictionary = _pics[q["name"]]
 			_pic(q["name"], int(q["t"] * d["fps"]), screen(q["at"].x, q["at"].y), q["size"], q["shear"], q["flip"])
 	for q in slabbed:
