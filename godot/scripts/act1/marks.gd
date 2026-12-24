@@ -61,6 +61,8 @@ const OWN := {"unfinished": preload("res://scripts/act1/unfinished_marks.gd"), "
 	"orderly": preload("res://scripts/act2/marks14.gd"), "physician": preload("res://scripts/act2/ph_marks.gd"),
 	"inkling": preload("res://scripts/act2/marks15.gd"), "bookwarden": preload("res://scripts/act2/marks15.gd"),
 	"censor": preload("res://scripts/act2/censor_marks.gd"),
+	# (his own fight, painted anew, off: act2/censor_fight.gd)
+	"cens": preload("res://scripts/act2/censor_fight_marks.gd"),
 	# (THE HIGH CITY'S, floors 16 to 20: act3/marks16.gd and on)
 	"swan": preload("res://scripts/act3/marks16.gd"), "gardener": preload("res://scripts/act3/marks16.gd"),
 	"groom": preload("res://scripts/act3/marks16.gd"), "pguard": preload("res://scripts/act3/marks16.gd"),

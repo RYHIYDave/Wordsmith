@@ -1735,9 +1735,13 @@ func _padlock(r: Rect2) -> void:
 
 # --- A WORD STRUCK OUT (THE CENSOR PAINTED ANEW, off: loadout.gd `struck`) ---
 
+## (held here, as the padlock's is)
+var _ink_tex: Texture2D = null
 ## One wet black bar over the word, drawn on it from left to right, `age` seconds ago; it drips.
 func _ink_over(x: float, y: float, w: float, h: float, age: float) -> void:
-	var tex: Texture2D = load("res://assets/fx/censor_anew_ink.png")
+	if _ink_tex == null:
+		_ink_tex = load("res://assets/fx/censor_anew_ink.png")
+	var tex := _ink_tex
 	var on := clampf(age / 0.13, 0.0, 1.0)
 	var m := y + floorf(h / 2.0)
 	var wide := (w + 11.0) * on

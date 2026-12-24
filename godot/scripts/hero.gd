@@ -88,6 +88,7 @@ extends Node2D
 const Ink := preload("res://scripts/ink.gd")
 
 const Stags := preload("res://scripts/stag_anew.gd")
+const CensorAnew := preload("res://scripts/censor_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
@@ -1622,6 +1623,8 @@ func _echo_of(i: int, kind: String, at: Vector2, way: Vector2, again: Callable) 
 ## What a blow of move `i` reaches of the things on the floor, within `rad` of `at` (game.ts breakProps): the barrels and urns
 ## are broken; a sealed door there opens if the move carries its word, in front or behind (unseal).
 func _break_props(i: int, at: Vector2, rad: float) -> void:
+	# (the Censor painted anew, off: the busts of his hall open their eyes: act2/censor_fight.gd)
+	CensorAnew.blow_at(at, rad)
 	if props != null and is_instance_valid(props):
 		props.strike(at, rad)
 	if pillars != null and is_instance_valid(pillars):
@@ -1646,6 +1649,7 @@ func _break_props(i: int, at: Vector2, rad: float) -> void:
 ## (0.6 + bells' own 0.55 reaches the tile's corner); barrels, pillars, doors and mirrors as before.
 const BELL_WALL := 0.6
 func bells_at_wall(at: Vector2, rad: float) -> void:
+	CensorAnew.blow_at(at, maxf(rad, BELL_WALL))
 	if bells != null and is_instance_valid(bells) and bells.on():
 		bells.struck(at, maxf(rad, BELL_WALL))
 	# (THE PILLARS TOO (the launch audit): two of floor 10's three obelisks stand where no shot may fly, so a thin shot (the Mage's

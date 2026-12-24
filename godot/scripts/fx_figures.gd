@@ -316,6 +316,9 @@ func follow() -> void:
 		if listed and m.kind == "ratking":
 			# (the giant Rat King, so big that half of it says it)
 			tint.a *= 0.5
+		elif listed and m.kind == "censor":
+			# (he is black and white, and stays it)
+			tint.a *= 0.3
 		if listed:
 			over.material = Anew.flat(sp)
 			over.texture = sp.texture

@@ -29,6 +29,7 @@
 ##     mark's blow is his move's (`fear_move`): Strike-Through's line "strike", the page's lines "redact", his ink "ink".
 extends "res://scripts/act1/act1.gd"
 
+const Anew := preload("res://scripts/censor_anew.gd")
 const GAIT := {"pace": 0.8, "cycle": 1.0 / 8.0, "setOff": 0.0, "halt": 0.0, "stopAt": 2.0, "slack": 0.6, "trueBack": true}
 const SLASH := {"long": 1.8, "hit": 24.0 / 30.0, "reach": 2.55, "from": -40.0, "to": 35.0, "mark": 1.2}
 const STRIKE := {"long": 2.2, "warn": [0.26, 0.78], "hit": 27.0 / 30.0, "point": Vector2(2.457, -0.186), "speed": 16.0, "most": 12.0, "half": 0.4, "lie": 1.4}
@@ -265,6 +266,21 @@ static func inked(map, x: float, y: float) -> bool:
 	if tx < 0 or ty < 0 or tx >= map.w or ty >= map.h:
 		return false
 	return int(k["on"][ty * map.w + tx]) > 0
+
+
+## (HE PAINTED ANEW, off: HOW LONG HIS INK LIES BEFORE IT BITES, seconds from the blow: whoever stands in it till then is slowed, not hurt; 0: at once; `--inkbites=` for check_ratking_deadly.gd)
+static var BITES := 1.5
+
+
+## Whether the tile (x, y) is on lies under ink of his that has lain so long.
+static func bites(map, x: float, y: float) -> bool:
+	if not Anew.CENSOR_ANEW or BITES <= 0.0:
+		return inked(map, x, y)
+	var i: int = floori(y) * map.w + floori(x)
+	for p in _pool_of(map)["list"]:
+		if float(p["t"]) >= BITES and p.has("tiles") and (p["tiles"] as PackedInt32Array).has(i):
+			return true
+	return false
 
 
 static func inked_count(map) -> int:
@@ -558,8 +574,60 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	a1["lx"] = hero.world.x
 	a1["ly"] = hero.world.y
 	_ink(m, dt, hero)
+	if Anew.CENSOR_ANEW:
+		_trail(m)
+		_five(m)
 	# (he moves: off his ink to clean floor)
 	return _walk_off(m, dt)
+
+
+## (HE PAINTED ANEW, off: his hem is ink, and leaves a wet trail that dries behind him; it harms nobody)
+func _trail(m) -> void:
+	var at := Vector2(a1.get("tx", m.world.x), a1.get("ty", m.world.y))
+	var d: float = m.world.distance_to(at)
+	if d > 0.3 or not a1.has("tx"):
+		a1["tx"] = m.world.x
+		a1["ty"] = m.world.y
+		if d > 0.3 and d < 1.5:
+			var f: Vector2 = (m.world - at).normalized()
+			peril(m, "censor:trail", (m.world + at) / 2.0 - f * 0.3, {"dur": 2.2, "done": 1, "fx": f.x, "fy": f.y, "row": randi() % 3, "wet": 1 if get("hid") == true else 0})
+
+
+## (HE PAINTED ANEW, off: NO MORE THAN FIVE STROKES of his ink lie at once: as one more is struck the oldest soaks into the stone, and hurts no more.
+## What was struck last always lies whole, both ways of his Redaction too; a line across the hall is one stroke, his gap in it or not)
+const FIVE := 5
+
+func _five(m) -> void:
+	var lie: Array = []
+	var n := 0
+	for p in m.mgr.perils.list:
+		if p.get("kind") != "a1" or p.get("src") != m or p.has("soak") or float(p["t"]) < 0.0:
+			continue
+		var c := 0
+		match str(p["a1"]):
+			"censor:bars":
+				if int(p["done"]) == 1 and float(p.get("dry", -1.0)) < 0.0:
+					c = 1 if int(p["c"]) == 2 else p["bars"].size()
+			"censor:line", "censor:margin", "censor:slash":
+				c = 1
+		if c > 0:
+			lie.append([float(p["t"]), c, p])
+			n += c
+	if n <= FIVE:
+		return
+	lie.sort_custom(func(a, b): return a[0] > b[0])
+	for i in lie.size() - 1:
+		if n <= FIVE:
+			break
+		var p: Dictionary = lie[i][2]
+		# (a line that is running still, and may strike, is seen)
+		if int(p["done"]) == 0:
+			continue
+		if int(p.get("lasting", 0)) == 1:
+			dry_away(m.mgr.map, p)
+		else:
+			p["soak"] = p["t"]
+		n -= int(lie[i][1])
 
 
 func can(m, a: Dictionary, _dist: float, _los: bool) -> bool:
@@ -580,6 +648,9 @@ func forced(m) -> int:
 
 
 func start(m, a: Dictionary, _hero) -> void:
+	# (HE PAINTED ANEW, off: truly turned to each side, never a mirror: his left is his left: censor_anew.gd)
+	if Anew.CENSOR_ANEW:
+		act["hand"] = 1
 	match str(a["id"]):
 		"censor:strike":
 			# (a row begun, or the next of it; the second where the hero is heading)
@@ -592,7 +663,7 @@ func start(m, a: Dictionary, _hero) -> void:
 				var to := _ahead(m)
 				if to != Vector2.INF and to.distance_to(m.world) > 0.5:
 					m.face = (to - m.world).normalized()
-					act["hand"] = hand_of(GAIT["trueBack"], m.face, m.art)
+					act["hand"] = 1 if Anew.CENSOR_ANEW else hand_of(GAIT["trueBack"], m.face, m.art)
 			# (the line he will draw: from his brush's line, the way he faces now, to the first wall)
 			act["a"] = strike_reach(m, act["hand"])
 			# (its aim marked through its warning: act2/censor_marks.gd)
@@ -611,7 +682,7 @@ func start(m, a: Dictionary, _hero) -> void:
 			a1["rn"] = (int(a1.get("rn", -1)) + 1) % 3
 			act["b"] = a1["rn"]
 			if int(act["b"]) == 2:
-				m.mgr.loot.say("%s strikes out the page" % m.title, FOE)
+				m.mgr.loot.say(("%s strikes out the light" if Anew.CENSOR_ANEW else "%s strikes out the page") % m.title, FOE)
 
 
 func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
@@ -764,10 +835,18 @@ func died(m) -> void:
 	_laying = null
 	dry_all(m.mgr.map)
 	# (THE STORY'S LINES: the book's last chapter gone; once)
-	preload("res://scripts/story_lines.gd").say_once(m.mgr.loot, "censorFall", Color("#7af8f0"))
+	preload("res://scripts/story_lines.gd").say_once(m.mgr.loot, "censorFall", Color("#7af8f0"), "censorFallAnew" if Anew.CENSOR_ANEW else "")
 	# THE BOOK OF STOLEN WORDS BURSTS, where it lies on its lectern: the words fly home
 	var book = m.mgr.censor.get("book")
 	if book is Dictionary:
+		# (HE PAINTED ANEW, off: they come up out of the pool he leaves, as his robe falls in)
+		# (his own fight has them each in its own colour: censor_fight_marks.gd _end_air)
+		if get("light") != null:
+			return
+		if Anew.CENSOR_ANEW:
+			peril(m, "censor:book", m.world, {"t": -1.7, "dur": BOOK_FLY, "done": 1})
+			sound(m, "pitch_pour", 0.8)
+			return
 		peril(m, "censor:book", Vector2(book["x"], book["y"]), {"dur": BOOK_FLY, "done": 1})
 		m.mgr.hero.kick(4.0)
 		sound(m, "explode", 0.6)

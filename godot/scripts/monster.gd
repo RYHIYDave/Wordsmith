@@ -84,6 +84,7 @@ const Turnkey := preload("res://scripts/turnkey.gd")
 const TurnkeyNew := preload("res://scripts/turnkey_anew.gd")
 ## THE BOSSES THAT FIGHT BY THEIR OWN RULES (game/bosses.ts BossRules), each a script of its own with `step(m, dt, hero)`, handed
 ## the monster every frame it is awake in place of the common rules below (and `died(m)`, if it has one, as it falls): by kind.
+const CensorAnew := preload("res://scripts/censor_anew.gd")
 const BOSS_AI := {
 	"headsman": Headsman,
 	"amalgam": Amalgam, "mite": Amalgam.Mite, "beast": Amalgam.Beast,
@@ -490,6 +491,8 @@ var cw_lost_t := 0.0
 ## (FLOOR 2 LONGER, THE CELL ROW: shut in his cell till its door bangs open and his turn comes to come out of it, asleep and out
 ## of everything's reach; coming out, he is walked through the doorway by the row: cell_row.gd)
 var held_in := false
+## (gone from sight by his own doing, the Censor painted anew: nothing of the hero's aims at him or reaches him: monsters.gd shut_in; he goes on)
+var unseen := false
 ## (FLOOR 4 LONGER, THE DIGGERS' BREACH: what it shows asleep, if not its idle: the lesser fleshmancer at work at his heap, "atHeap")
 var sleep_list := ""
 ## (BOSS INTROS, boss_cine.gd `wait`: a list of his that goes round as his stand does while he waits at his work for his entrance;
@@ -578,6 +581,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		elif kind == "stoker" and StokerAnew.STOKER_ANEW:
 			# (THE STOKER PAINTED ANEW: his fight done over, by rules of its own beside these: stoker_anew_rules.gd)
 			h2 = StokerAnew.rules()
+		elif kind == "censor" and CensorAnew.CENSOR_ANEW:
+			# (THE CENSOR PAINTED ANEW, off: a fight of his own, act2/censor_fight.gd)
+			h2 = load("res://scripts/act2/censor_fight.gd").new()
 		else:
 			h2 = BOSS_AI[kind].new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
@@ -1703,6 +1709,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		else:
 			_told_word("Shielded", 0.4)
 		return
+	# (one with rules of its own may take more: the Censor blind, act2/censor_fight.gd)
+	if h2 != null and h2.has_method("hurt_k"):
+		dmg *= h2.hurt_k(self)
 	# (WORDMELDING, SUNDER: stunned since a Sunder hit, it takes more from everything while the stun lasts; a blow on it while its
 	# crack shows is its look's "hit", not what burns or poisons it: melds.gd)
 	# (SUNDER_STAGGER, words.gd: “Sunder should work on staggered enemies too”: held still, stunned or staggered)

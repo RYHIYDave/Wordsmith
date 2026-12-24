@@ -79,10 +79,11 @@ static func once(loot, key: String) -> bool:
 ## Says a place's lines in the message lines, once: a place of two lines (the opening, the ending) as ONE message, its two lines one
 ## after the other in it. (The message lines show the newest on top: said as two, the second would stand above the first, and read
 ## first; as one, it reads in order and stays up as long as both, 2.5 s and 0.08 s a letter.)
-static func say_once(loot, key: String, color: Color) -> bool:
+## (`words`: another key's words said in this place, the place counted as told as ever: the Censor painted anew)
+static func say_once(loot, key: String, color: Color, words := "") -> bool:
 	if not once(loot, key):
 		return false
-	var t := text(key)
+	var t := text(words if words != "" else key)
 	if t != "":
 		loot.say(t, color)
 	return true
