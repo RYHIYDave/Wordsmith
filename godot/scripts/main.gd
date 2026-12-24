@@ -1655,6 +1655,9 @@ func _ready() -> void:
 	# (FLOORS 6 TO 20 PAINTED AGAIN, places_anew.gd, none yet: `--placesanew=12`, `6,12` or `all` for a run)
 	if _arg("placesanew") != "":
 		preload("res://scripts/places_anew.gd").ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(q): return int(q))
+	# (THE PRISON TOWN PAINTED ANEW, off till his yes: town_anew.gd, `--townanew=1` for a run)
+	if _arg("townanew") != "":
+		TownAnew.TOWN_ANEW = _arg("townanew") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -2503,6 +2506,7 @@ func _armed() -> void:
 ## THE PRISON ANEW (prison_whole.gd PRISON_ANEW, off; `--prisonanew=1`): a floor's new place while he is on it; null anywhere else.
 const PrisonWhole := preload("res://scripts/prison_whole.gd")
 const KeepAnew := preload("res://scripts/keep_anew.gd")
+const TownAnew := preload("res://scripts/town_anew.gd")
 var prison_anew = null
 
 
@@ -2680,6 +2684,8 @@ func _build(where: String, arrive: String) -> void:
 		# (FLOORS 6 TO 20 PAINTED AGAIN, places_anew.gd, none yet)
 		if KeepAnew.here(where, look.place):
 			prison_anew = KeepAnew.new()
+		if TownAnew.here(where, look.place):
+			prison_anew = TownAnew.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero

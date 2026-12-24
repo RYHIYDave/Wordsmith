@@ -85,7 +85,7 @@ function tent(X: number, Y: number): void {
   put((a, b, z) => mx(mn(oct(ab(a) - 1.48, b - 0.02, 0.035), oct(ab(a) - 1.48, b + 0.62, 0.035)), z - 2.5), WOOD, 1.55, 2.5, { d: 0.05, safe: true });
   // THE LAMP, on the front pole's side, before him
   put((a, b, z) => mn(mx(oct(a + 0.95, b - 0.1, 0.012), 1.66 - z, z - 1.95), mx(oct(a + 0.95, b - 0.1, 0.085), ab(ab(z - 1.56) - 0.1) - 0.02), mx(oct(a + 0.95, b - 0.1, 0.06), ab(z - 1.56) - 0.09)), (a, b, z) => (ab(z - 1.56) < 0.08 ? EMBER : IRON), 1.1, 2, { z0: 1.4, d: 0.2, safe: true, v: (a, b, z) => (ab(z - 1.56) < 0.08 && z < 1.7 ? light(EMBER, 8) : 0) });
-  A.lamp(X - 0.95, Y + 0.12, 1.5, 4.4, 1.15, { fall: 2.6 });
+  A.lamp(X - 0.95, Y + 0.12, 1.5, 4.4, 1.15, { fall: 2.6, dark: true });
 }
 /** His table: purple to the floor, a gold hem; what he sells on it. */
 function table(X: number, Y: number): void {

@@ -114,6 +114,8 @@ var prompt := ["", ""]
 var given_at := -1.0
 ## (the place has its recorded look, the castle's hall: look.gd draws its things; here only the ring and the people)
 var looked := false
+## (THE TOWN PAINTED ANEW, town_anew.gd, off: the place that draws the ring, the gate, the stairs and the cage in this town, told here what to show; or null)
+var anew = null
 
 var _pics := {}
 var _sheet: Texture2D
@@ -194,6 +196,8 @@ const BT_SAY := "The armourer: \"Take this plain weapon too. A word can be burne
 
 
 func _ready() -> void:
+	if not camp and not rim and main != null and main.prison_anew != null and main.prison_anew.has_method("show_ring"):
+		anew = main.prison_anew
 	# (THE CITY TOWN CLEARED, main.gd CITY_TOWN_CLEAR: the camp's cleared layout, assets/campclear, while it is on)
 	data = JSON.parse_string(FileAccess.get_file_as_string((RIM_DIR if rim else main.dir_of("camp") if camp and main != null else CAMP_DIR if camp else DIR) + "/layout.json"))
 	# (LEXICON_IN_STASH: no Lexicon of its own in the middle of the place, nor its book on its stand; it is the stash's now)
@@ -256,6 +260,8 @@ func _ready() -> void:
 			stands.add_child(n)
 			_folk.append({"kind": kind, "node": n, "x": at.x, "y": at.y, "to": "", "act": -1})
 			continue
+		if anew != null:
+			continue
 		if looked and not (kind == "runeRing" or kind == "runeSlab" or kind == "runeStone"):
 			continue
 		var flat: bool = kind == "rug" or kind == "runeRing"
@@ -283,6 +289,7 @@ func _ready() -> void:
 		cage.flats = flats
 		cage.at = Vector2(float(data["shaft"]["x"]) + 0.5, float(data["shaft"]["y"]) + 0.5)
 		cage.state = "after" if cage_up else "before"
+		cage.anew = anew
 		add_child(cage)
 	_sounds()
 	_lay_gate()
@@ -345,6 +352,8 @@ func _city_moments() -> void:
 ## rule), the stone lies on their top step: its two tiles (the picture's own list, from the stairs' corner) out of the walk grid.
 func _block_stairs() -> void:
 	stairs_blocked = TownStairs.blocked and data.get("stair") != null
+	if anew != null:
+		anew.show_stairs(stairs_blocked)
 	if not stairs_blocked or main == null or main.map == null:
 		return
 	var st: Dictionary = data["stair"]
@@ -543,6 +552,8 @@ func _draw_labels(labels: Array) -> void:
 
 func _show() -> void:
 	var pw := _power()
+	if anew != null:
+		anew.show_ring(pw, _ring["power"], _ring["stones"].map(func(s): return _catches(s[0], s[1])))
 	for t in _things:
 		var name := _pic_of(t["kind"], t["variant"], pw)
 		if name != "":
@@ -682,6 +693,8 @@ func _folk_frame(f: Dictionary, pw: Dictionary) -> void:
 				f["act"] = round_no
 				if dist < 9.0:
 					sfx.play(info["sound"][0], -6.0 - dist)
+				if kind == "armourer" and anew != null:
+					anew.spark()
 	var frame := _folk_tex(_folk_lists[list][i])
 	f["node"].texture = frame["tex"]
 	f["node"].offset = frame["offset"]
@@ -920,6 +933,8 @@ func _lay_gate() -> void:
 		gate_open = 1.0
 		gate_want = 1.0
 	_gate_walk(gate_want == 1.0)
+	if anew != null:
+		return
 	var tg = Perils._fx.get("tables", {}).get("tg")
 	if tg == null or not Perils._fx.get("films", {}).has("tg_bars_1"):
 		return
@@ -1001,10 +1016,27 @@ func _step_gate(dt: float) -> void:
 		main.go_to("floor6", "down")
 
 
+## (THE TOWN PAINTED ANEW) Its bar, a wagon's pole, breaks as it is unbarred: at 0.7 s it goes, at 1.7 s its halves strike the wall: heard and felt as today's.
+func _show_gate_anew() -> void:
+	var off := 0.0 if barred else 1.0
+	if unbar != null:
+		off = 0.0 if unbar < 0.0 else clampf((unbar - 0.45) / 1.25, 0.0, 1.0)
+		for j in [0.75, 1.7]:
+			if unbar >= j and _unbar_f < int(j * 30.0):
+				_unbar_f = int(j * 30.0)
+				hero.kick(4.0)
+				sfx.play("slam", linear_to_db(0.6))
+	anew.show_gate(gate_open, off)
+
+
 ## The gate's strips as it stands now (render.ts standDoors): the portcullis at its height (d.open x GATE_UP, as art/gates.ts
 ## rounds it, 2 game pixels a step); the bars across it while it is barred, struck off frame by frame as it is unbarred (each
 ## jolt kicks the screen and is heard), what is left of them at its foot from then on.
 func _show_gate() -> void:
+	if anew != null:
+		if not _gate.is_empty():
+			_show_gate_anew()
+		return
 	if _port.is_empty() and _bars.is_empty():
 		return
 	var tg: Dictionary = Perils._fx["tables"]["tg"]
@@ -1175,8 +1207,9 @@ func _camp_onward() -> void:
 # --- THE RING'S MOMENTS (render.ts standRing3) ---
 
 func _rfx_ready() -> void:
-	var d = JSON.parse_string(FileAccess.get_file_as_string(RFX_DIR + ".json"))
-	_rfx_tex = load(RFX_DIR + ".png")
+	var dir: String = anew.HERE + "ring_fx" if anew != null and FileAccess.file_exists(anew.HERE + "ring_fx.json") else RFX_DIR
+	var d = JSON.parse_string(FileAccess.get_file_as_string(dir + ".json"))
+	_rfx_tex = load(dir + ".png")
 	_rfx_tune = d["tune"]
 	for p in d["pics"]:
 		_rfx[p["name"]] = p

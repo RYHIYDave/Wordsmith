@@ -1,29 +1,152 @@
-## THE TOWN AS IT IS TODAY, seen from where the new one is shown (tools/town_look.ts): `--only=townanew --shots=<dir> --phone=1266x585 --touch=1`: the prison town
-## by night, the ring lit, the hero at (12.9, 11.8), without the screen's own buttons and words: <dir>/town_today.png.
+## THE TOWN PAINTED ANEW, LOOKED AT (`--only=townanew --shots=<dir> --phone=1266x585 --touch=1`, with `--townanew=1` the new one, without it today's):
+##   (no --part)      from where the page shows it, the ring lit, the hero at (12.9, 11.8), without the buttons, names, signs: town_today.png or town_new.png
+##   --part=states    every state of the town, each a picture: the ring dark, given, running round, flaring, burning; the gate barred, its bar coming off, off,
+##                    rising, up; the stairs fallen in; the hatch, the cage coming up, landed; the waypoint asleep and awake; the morning
+##   --part=lives     sixteen moments, a second apart, of what lives in it, cut out and laid side by side: lives.png
+##   --part=cost      draw calls, picture memory, the time a frame takes, standing at five places
 extends RefCounted
+
+var _m
+var _h
+var _dir := ""
+var _tag := ""
 
 
 func run(M, hero, dir: String) -> void:
+	_m = M
+	_h = hero
+	_dir = dir
 	M.loot.taught = true
 	M.loot.quest_given = true
 	M.loot.ring_lit = true
 	await M.go_to("town", "gate")
-	hero.world = Vector2(12.9, 11.8)
-	hero.home = hero.world
-	hero.face = Vector2(0.7071, 0.7071)
-	hero._place()
-	await M._wait(2.5)
-	for n in M.get_children():
+	_tag = "new" if M.town.anew != null else "today"
+	await _put(Vector2(12.9, 11.8), 2.0)
+	match M._arg("part"):
+		"states":
+			await _states()
+		"lives":
+			await _lives()
+		"cost":
+			await _cost()
+		_:
+			await _shot("town_%s" % _tag)
+	print("TOWNANEW DONE (%s)" % _tag)
+
+
+func _bare() -> void:
+	for n in _m.get_children():
 		if n is CanvasLayer:
 			n.visible = false
-	if M.town._names != null:
-		M.town._names.visible = false
+	if _m.town._names != null:
+		_m.town._names.visible = false
 	# (the task's sign over a giver's head, the thumb's ring)
-	if M.quest610 != null:
-		M.quest610._marks.modulate.a = 0.0
-	if M._touch != null:
-		M._touch.modulate.a = 0.0
-	await M.get_tree().process_frame
+	if _m.quest610 != null and _m.quest610._marks != null:
+		_m.quest610._marks.modulate.a = 0.0
+	if _m._touch != null:
+		_m._touch.modulate.a = 0.0
+
+
+func _put(at: Vector2, secs := 0.4) -> void:
+	_h.world = at
+	_h.home = at
+	_h.face = Vector2(0.7071, 0.7071)
+	_h._place()
+	await _m._wait(secs)
+
+
+func _shot(name: String) -> void:
+	_bare()
+	await _m.get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	M.get_viewport().get_texture().get_image().save_png(dir + "/town_today.png")
-	print("TOWNANEW DONE")
+	_m.get_viewport().get_texture().get_image().save_png(_dir + "/" + name + ".png")
+
+
+func _again(how := "gate") -> void:
+	await _m.go_to("town", how)
+
+
+func _states() -> void:
+	var T = _m.town
+	# the ring
+	_m.loot.ring_lit = false
+	await _m._wait(0.2)
+	await _shot("s01_ring_dark")
+	T.given_at = T._t
+	for s in [["s02_stone_flies", 0.9], ["s03_slab_catches", 2.7], ["s04_runs_round", 3.5], ["s05_flares", 4.25]]:
+		while T._t - T.given_at < float(s[1]):
+			await _m.get_tree().process_frame
+		await _shot(s[0])
+	_m.loot.ring_lit = true
+	T.given_at = -1.0
+	await _m._wait(0.6)
+	await _shot("s06_ring_burns")
+	# the gate
+	await _put(Vector2(14.5, 10.4))
+	await _shot("s07_gate_barred")
+	T.unbar = 0.0
+	for s in [["s08_bar_goes", 1.0], ["s09_bar_falls", 1.4]]:
+		while T.unbar != null and T.unbar < float(s[1]):
+			await _m.get_tree().process_frame
+		await _shot(s[0])
+	while T.unbar != null:
+		await _m.get_tree().process_frame
+	await _m._wait(0.45)
+	await _shot("s10_gate_rising")
+	await _m._wait(1.5)
+	await _shot("s11_gate_up")
+	# the waypoint, asleep as he comes in and awake once he has been by
+	await _put(Vector2(9.5, 9.4), 1.2)
+	await _shot("s12_waypoint")
+	# the corner: the hatch, the cage's way up, the cage
+	_m.loot.quest_given = true
+	var C = T.cage
+	await _put(Vector2(17.5, 16.0))
+	C.show_before()
+	await _shot("s13_hatch")
+	C.play(null)
+	for s in [["s14_hatch_open", 40], ["s15_cage_comes", 60], ["s16_cage_lands", 72]]:
+		while C.state == "rising" and C.frame < int(s[1]):
+			await _m.get_tree().process_frame
+		await _shot(s[0])
+	while C.state == "rising":
+		await _m.get_tree().process_frame
+	await _shot("s17_cage")
+	if T.anew != null:
+		T.anew.show_stairs(true)
+		await _put(Vector2(13.0, 15.6))
+		await _shot("s18_stairs_fallen")
+	# the morning
+	_m.loot.morning = true
+	await _again()
+	await _put(Vector2(12.9, 11.8), 1.0)
+	await _shot("s19_morning")
+
+
+func _lives() -> void:
+	var big := Image.create(1266 * 2, 1160, false, Image.FORMAT_RGBA8)
+	var A = _m.town.anew
+	if A != null:
+		A._stir = 1.0
+		A._horse["next"] = 0.5
+		A._sleep[2]["next"] = 3.0
+	for i in 16:
+		_bare()
+		await RenderingServer.frame_post_draw
+		var p: Image = _m.get_viewport().get_texture().get_image()
+		p.convert(Image.FORMAT_RGBA8)
+		big.blit_rect(p, Rect2i(60, 90, 316, 290), Vector2i((i % 8) * 316, (i / 8) * 290))
+		big.blit_rect(p, Rect2i(870, 170, 316, 290), Vector2i((i % 8) * 316, (i / 8) * 290 + 580))
+		await _m._wait(0.4)
+	big.save_png(_dir + "/lives.png")
+
+
+func _cost() -> void:
+	for at in [Vector2(12.9, 11.8), Vector2(18.5, 9.0), Vector2(17.5, 15.5), Vector2(9.5, 17.6), Vector2(14.5, 8.0)]:
+		await _put(at, 1.0)
+		var t0 := Time.get_ticks_usec()
+		for i in 60:
+			await _m.get_tree().process_frame
+		print("TOWNANEW cost %s at %s: draw calls %d, textures %.1f MB, %.1f ms a frame here, script %.2f ms" % [_tag, at, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0, (Time.get_ticks_usec() - t0) / 60000.0, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
+	if _m.town.anew != null:
+		print("TOWNANEW " + _m.town.anew.held())
