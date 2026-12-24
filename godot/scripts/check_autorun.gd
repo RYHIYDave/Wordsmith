@@ -106,6 +106,11 @@ func _done() -> bool:
 	return false
 
 
+## (whether what he shoots gets to it: a check's own, check_heroes6_strength.gd; here, whatever he sees)
+func _open_to(_target) -> bool:
+	return true
+
+
 ## (check_heroes6_strength.gd: how near he goes to strike; whether his hold is worth pressing now)
 func _reach_of(was: float) -> float:
 	return was
@@ -372,6 +377,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 		# (A CHAINED RARE, held: nothing reaches him till his chains are broken, E within 2.4 tiles; a player after his word goes up
 		# to him and breaks them)
 		var chain = _held_chain(target)
+		see = see and _open_to(target)
 		if chain != null and dlen <= 2.2 and see and t - e_at > 1.5:
 			e_at = t
 			chains += 1

@@ -80,7 +80,6 @@ func told(e: Dictionary, fx) -> void:
 					play(Sets.get_set("necromancer_anew_wheel"), ["bone_long", "bone_rib", "bone_splinter"].pick_random(), kit.h.world, 0, {"up": 60.0})
 			"ncBurst":
 				play(_dead_set(), "dead_burst", p, side_of(kit.h.face), {"stands": true})
-				fx.ring(p.x, p.y, e["r"], 0.25, cols(), false, {"heavy": true})
 				fx.spray(p.x, p.y, 10, PackedColorArray([BONE[0], BONE[1], BONE[2]]), 3.0, 80.0, 8.0)
 			"ncSwap":
 				fx.spray(e["x"], e["y"], 8, cols(), 1.4, 50.0, 4.0)

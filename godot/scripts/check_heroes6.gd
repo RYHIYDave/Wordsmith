@@ -862,6 +862,16 @@ func _save() -> void:
 # --- the choice of heroes ---
 
 func _select() -> void:
+	# (every move's button has its picture, and the picture is there after it is drawn: one let go is a white square)
+	var P_ := preload("res://scripts/heroes/six_pics.gd")
+	var without: Array = []
+	for c in Six.OF:
+		for q in Six.hud_skills(c):
+			if P_.at("ability:" + str(q["icon"])).is_empty():
+				without.append(q["id"])
+		if P_.at("ability:" + str(load("res://scripts/heroes/big/%s.gd" % c).MOVE["icon"])).is_empty():
+			without.append(c)
+	_line(without.is_empty() and P_.tex() != null and P_._tex == P_.tex(), "a picture of its own for every button of the six; without one: %s" % [without])
 	var Cards := preload("res://scripts/class_cards.gd")
 	for q in [["open", {}, {}, "", true], ["shop", {"warlock": true, "cleric": true}, {"warrior": "level 12, dungeon 7", "gladiator": "level 5, dungeon 3"}, "assassin", false]]:
 		Six.OPEN = q[4]
@@ -1785,6 +1795,83 @@ func _tree() -> void:
 	await _snap("tree")
 
 
+## His nine knives with nobody in their way: in the stone, and torn out one after another.
+## WHAT THE HEAVY MOMENTS COST (`--part=heavy`, with a window): the floor's plain ones by the forty round the hero, he idle; then the Necromancer with all her dead
+## about her (seven, `ncmore` taken) and as they are sent, or the Cannoneer's Big One, the third step, into the forty (anybody else: his hold at them). A line a phase: the
+## game's own work of a frame in milliseconds (the scripts: from the frame's start to its drawing) its middle and its worst, draw calls, and the memory
+## of pictures and of all else.
+func _measure(name: String, secs: float, each := Callable()) -> void:
+	var work: Array = []
+	var draws: Array = []
+	var began := [0]
+	var a := func() -> void: began[0] = Time.get_ticks_usec()
+	var b := func() -> void:
+		if began[0] > 0:
+			work.append((Time.get_ticks_usec() - began[0]) / 1000.0)
+			draws.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	M.get_tree().process_frame.connect(a)
+	RenderingServer.frame_pre_draw.connect(b)
+	await _go(secs, each)
+	M.get_tree().process_frame.disconnect(a)
+	RenderingServer.frame_pre_draw.disconnect(b)
+	work.sort()
+	draws.sort()
+	if work.is_empty():
+		return
+	print("HEAVY %-12s %-34s work %.1f ms (worst %.1f)  draws %d (most %d)  pictures %.0f MB  other memory %.0f MB  frames %d" % [h.cls, name, work[work.size() / 2], work[-1], draws[draws.size() / 2], draws[-1],
+		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, work.size()])
+
+
+func _heavy() -> void:
+	var c := str(M._arg("cls"))
+	await _at(c)
+	await _fresh()
+	h.unhurt = true
+	if c == "necromancer":
+		await _with("ncmore")
+	await _measure("alone", 2.0)
+	for i in 40:
+		_foe(Vector2.from_angle(i * 2.4) * (1.6 + 0.62 * sqrt(float(i))))
+	await _go(0.5)
+	await _measure("forty round him", 2.0)
+	if c == "necromancer":
+		for i in K.most():
+			K.raise_at(home + Vector2.from_angle(i * 0.9) * 1.4)
+		await _go(1.0)
+		print("HEAVY her dead: %d of %d" % [K.up(), K.most()])
+		await _measure("forty, all her dead about her", 3.0)
+		await _press(1, home + Vector2(2.5, 0))
+		await _measure("forty, her dead sent and bursting", 1.6)
+	elif c == "cannoneer":
+		K.hold_for = 2.45
+		await _press(2, home + Vector2(2.5, 0))
+		await _go(2.45)
+		await _measure("forty, the Big One down among them", 1.8)
+	else:
+		await _press(1, home + Vector2(2.5, 0))
+		await _measure("forty, his hold", 1.8)
+
+
+func _knives() -> void:
+	await _at("assassin")
+	await _fresh()
+	h.unhurt = true
+	K.hold_for = 2.45
+	await _press(2, home + Vector2(4, 4))
+	await _go(2.45)
+	var out: Array = []
+	for i in 6:
+		await _go([0.42, 0.2, 0.25, 0.12, 0.1, 0.12][i])
+		await RenderingServer.frame_post_draw
+		var im: Image = M.get_viewport().get_texture().get_image()
+		out.append(im.get_region(Rect2i(im.get_width() / 2 - 260, im.get_height() / 2 - 90, 520, 380)))
+		print("HEROES6 knives: ", K.knives.map(func(q): return q["st"]))
+	var sheet := Image.create(3 * 528, 2 * 388, false, out[0].get_format())
+	for i in 6:
+		sheet.blit_rect(out[i], Rect2i(0, 0, 520, 380), Vector2i((i % 3) * 528, (i / 3) * 388))
+	sheet.save_png(dir + "/knives.png")
+
+
 # --- his film ---
 
 var _shot_n := 0
@@ -1890,7 +1977,49 @@ func _film() -> void:
 	while _shot_n < 600:
 		await _taps(0.3)
 	_shooting = false
-	print("HEROES6 film %s DONE: %d pictures, %d frames" % [c, _shot_n, M.get_tree().get_frame() - t0])
+	# (what was heard, for whoever makes his sounds: t is the film's own second)
+	var fj := FileAccess.open(dir + "/sounds.json", FileAccess.WRITE)
+	fj.store_string("[\n" + ",\n".join(_heard.map(func(q): return JSON.stringify(q, "", false))) + "\n]\n")
+	fj.close()
+	print("HEROES6 film %s DONE: %d pictures, %d frames, %d sounds" % [c, _shot_n, M.get_tree().get_frame() - t0, _heard.size()])
+
+
+## THE SOUNDS OF A FILM: every one the game plays, as it begins it: the film's second, the name asked for (one of the six's own names with what it borrows
+## today in `borrowed`, "" for a moment that makes no sound yet and has no file), the file, its pitch and how loud, and who: "hero" what he does, "hit" what any hero's blow or word sounds like as it lands, his being hurt too,
+## "voice" his voice, "world" all else (the monsters, the steps, the floor).
+const FROM_HIM := ["dodge", "lunge", "roll_tumble"]
+const OF_BLOWS := ["hurt", "explode", "power", "slam", "hit", "crit", "fire", "frost", "zap", "arrowHit", "leech", "word_lasting", "word_fleeting", "word_vast"]
+var _heard := []
+func _listen() -> void:
+	if h.sfx == null:
+		return
+	var mine: Array = K.sounds.duplicate() if K != null and K.get("sounds") != null else []
+	if K != null and K.get("sounds") != null:
+		K.sounds.clear()
+	for q in h.sfx.heard:
+		var of := {"t": snappedf(_shot_n / 30.0, 0.01), "name": str(q[0]), "file": str(q[1])}
+		# (the player that began it last: the one that has played the least of it)
+		var least := INF
+		for p in h.sfx._voices + h.sfx._lines:
+			if p.stream != null and p.stream.resource_path.get_file() == str(q[1]):
+				var gone_: float = p.get_playback_position() if p.playing else 1000.0
+				if gone_ < least:
+					least = gone_
+					of["pitch"] = snappedf(p.pitch_scale, 0.001)
+					of["db"] = snappedf(p.volume_db, 0.1)
+		of["who"] = "voice" if str(q[0]).begins_with(h.cls + "_") else ("hero" if str(q[0]) in FROM_HIM or str(q[0]).begins_with("step_") else ("hit" if str(q[0]) in OF_BLOWS else "world"))
+		for m in mine:
+			if str(q[0]) == str(m[0]) or str(q[0]) in str(m[1]).split(" + "):
+				of["borrowed"] = str(m[1])
+				of["name"] = str(m[0])
+				of["who"] = "hero"
+				break
+		_heard.append(of)
+	h.sfx.heard.clear()
+	# (and the moments that have a name and no sound yet)
+	for m in mine:
+		if str(m[1]) == "" and h.sfx._takes_of(str(m[0])).is_empty():
+			_heard.append({"t": snappedf(_shot_n / 30.0, 0.01), "name": str(m[0]), "file": "", "pitch": 1.0, "db": snappedf(float(m[2]), 0.1), "who": "hero", "borrowed": ""})
 
 
 func _reel() -> void:
@@ -1899,6 +2028,7 @@ func _reel() -> void:
 		if M.fx != null:
 			M.fx._text.modulate.a = 0.0
 			M.fx._text.visible = false
+		_listen()
 		await RenderingServer.frame_post_draw
 		var im: Image = M.get_viewport().get_texture().get_image()
 		im.save_jpg("%s/film/%04d.jpg" % [dir, _shot_n], 0.96)
@@ -1971,6 +2101,11 @@ func _hold_now(c: String) -> void:
 	if c == "spellslinger":
 		K.reload_t = 0.0
 		K.loaded = K.most()
+	# (his marks and his favour full, so that the great one of each is seen and heard)
+	if c == "assassin" and near_one(3.0) != null:
+		K.mark(near_one(3.0), 8)
+	if c == "gladiator":
+		K.win(100.0)
 	for i in (2 if c == "cannoneer" else 1):
 		h.touch_aim = {1: at}
 		h.auto_whirl = true

@@ -4,7 +4,7 @@
 ##   when he began; his stand-in is turned round and round by the rules.
 extends "res://scripts/heroes/six_big.gd"
 
-const MOVE := {"name": "THE GUNSLINGER'S DANCE", "verb": "DANCE", "icon": "whirl", "kind": "channel", "longest": 3.0, "mark": "", "still": 0.1, "cast": "sixbig", "sound_in": ["equip", -3.0],
+const MOVE := {"name": "THE GUNSLINGER'S DANCE", "verb": "DANCE", "icon": "dance", "kind": "channel", "longest": 3.0, "mark": "", "still": 0.1, "cast": "sixbig", "sound_in": ["equip", -3.0],
 	"pics": {"big_on": {"fps": 24.0}}}
 
 

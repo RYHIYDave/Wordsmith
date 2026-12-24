@@ -360,6 +360,41 @@ func roll_kind() -> String:
 	return ""
 
 
+## (SOUNDS OF THEIR OWN: every moment of the six asks for a sound by a name of its own, `own`: assets/sound/<own>_1.mp3 and on. While there is no such file,
+## what it borrows from the game is heard, one sound or two at once. docs/audit/2026-12-24/heroes6/seats/SOUNDS.md is the list of the names)
+const SOUND_OF := {"necromancer": "nc", "assassin": "as", "cannoneer": "cn", "gladiator": "gl", "cleric": "cl", "spellslinger": "ss"}
+var sounds := []   # (for a check: [own name, what was borrowed or "" where its own was heard, db], the newest at the end)
+func snd(own_: String, borrowed: String, db: float, also := "", also_db := 0.0) -> void:
+	var has_own: bool = not h.sfx._takes_of(own_).is_empty()
+	if has_own or borrowed != "":
+		h.sfx.play(own_ if has_own else borrowed, db)
+	if also != "" and not has_own:
+		h.sfx.play(also, also_db)
+	sounds.append([own_, "" if has_own else (borrowed if also == "" else borrowed + " + " + also), db])
+	if sounds.size() > 40:
+		sounds.pop_front()
+
+
+## (MOMENTS THAT MAKE NO SOUND TODAY, each with a name that waits for one: what the kit tells of itself, `t` and, for the ward, `what`)
+const SILENT := {"ncRise": "nc_dead_up", "ncCharge": "nc_dead_sent", "ncGone": "nc_dead_gone", "ncClimb": "nc_dead_climb", "ncStrike": "nc_dead_strike", "ncSwap": "nc_swap",
+	"glStylish": "gl_stylish", "clWard hit": "cl_ward_caught", "clWard broken": "cl_ward_broken", "ssHit": "ss_hit"}
+func _say(e: Dictionary) -> void:
+	super(e)
+	var own_: String = SILENT.get((str(e["t"]) + " " + str(e["what"])) if e["t"] == "clWard" else str(e["t"]), "")
+	if own_ != "":
+		snd(own_, "", linear_to_db(0.8))
+
+
+## (his tap as it goes, each of the row its own: nc_tap1, nc_tap2, nc_tap3)
+func _release_sound(def: Dictionary) -> void:
+	snd("%s_tap%d" % [SOUND_OF[h.cls], maxi(0, blow) % 3 + 1], "swing" if str(def["kind"]) == "melee" else "shot", linear_to_db(0.8))
+
+
+## (his own) His big move let go, before the blow has left him (six_big.gd lands).
+func big_let_go() -> void:
+	pass
+
+
 ## `mv`: roll.gd's own {from, to, t, dur, safe, dir, hit}
 func roll_begins(_mv: Dictionary) -> void:
 	pass
@@ -524,6 +559,14 @@ func looks_and_worn(names: Array) -> void:
 
 
 var look_name := "plain"
+
+
+## What the fight tells that his own paint shows already: the common arc of a swing, the common ring of a blast. A word's own burst (Volatile) is seen.
+func quiet(e: Dictionary) -> bool:
+	if not own():
+		return false
+	var t := str(e.get("t", ""))
+	return t == "swing" or t == "burst" and not (e.get("words", []) as Array).has("volatile") and not e.has("meld")
 
 
 ## (his own) His colours of this moment (six_art.gd relit), told before each picture.

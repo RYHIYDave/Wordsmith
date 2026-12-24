@@ -90,7 +90,7 @@ func win(n: float) -> void:
 	var was := favour
 	favour = clampf(favour + n, 0.0, full_at())
 	if was < full_at() and favour >= full_at():
-		h.sfx.play("power", linear_to_db(0.6))
+		snd("gl_favour_full", "power", linear_to_db(0.6))
 		_say({"t": "glFull", "x": h.world.x, "y": h.world.y})
 
 
@@ -169,7 +169,7 @@ func _hold(from: Vector2, _way: Vector2, _to: Vector2, frac: float, n: int, firs
 			favour = 0.0
 		var rad: float = float(t[2]) * float(h.loadout.r(1)["size"])
 		var near: Array = foes().filter(func(m): return m.world.distance_to(from) <= rad + m.r)
-		h.sfx.play("power", linear_to_db(0.9))
+		snd("gl_finish", "power", linear_to_db(0.9))
 		h.kick(2.0 + 2.0 * share)
 		_say({"t": "glFinish", "x": from.x, "y": from.y, "r": rad, "k": share})
 		var hits: int = h._blast(1, from, rad, frac * float(t[1]), "slam", true, -2.0)
@@ -183,7 +183,7 @@ func _hold(from: Vector2, _way: Vector2, _to: Vector2, frac: float, n: int, firs
 		return
 	if first and n == 0:
 		owed = style_n()
-		h.sfx.play("equip", linear_to_db(0.8))
+		snd("gl_salute", "equip", linear_to_db(0.8))
 		_say({"t": "glSalute", "x": from.x, "y": from.y})
 		tell("Watch this")
 
@@ -227,10 +227,10 @@ func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _f
 	var i := clampi(step, 1, 3) - 1
 	if h.has("glring"):
 		discs.append({"x": from.x, "y": from.y, "st": "round", "t": 0.0, "frac": frac * 0.6, "had": {}, "left": 0, "to": null, "dir": way, "far": [2.0, 3.0, 4.0][i]})
-		h.sfx.play("whirl", linear_to_db(0.8))
+		snd("gl_disc_go", "whirl", linear_to_db(0.8))
 		return
 	discs.append({"x": from.x, "y": from.y, "dir": way, "to": null, "left": leaps(i), "frac": frac * float(N["dmg"][i]), "had": [], "st": "out", "far": float(N["first"]), "t": 0.0})
-	h.sfx.play("whirl", linear_to_db(0.8))
+	snd("gl_disc_go", "whirl", linear_to_db(0.8))
 	h.kick(1.0 + step)
 
 
@@ -258,7 +258,7 @@ func _goes_on(dt: float) -> void:
 			if n.distance_to(h.world) < 0.4:
 				discs.remove_at(k)
 				win(float(N["back"]))
-				h.sfx.play("equip", linear_to_db(0.9))
+				snd("gl_disc_back", "equip", linear_to_db(0.9))
 				_say({"t": "glCaught", "x": h.world.x, "y": h.world.y})
 			continue
 		if q["to"] == null:
@@ -294,7 +294,7 @@ func _goes_on(dt: float) -> void:
 			last_big["hits"] = int(last_big.get("hits", 0)) + 1
 			q["left"] = int(q["left"]) - 1
 			_say({"t": "glClang", "x": m.world.x, "y": m.world.y})
-			h.sfx.play("hit", linear_to_db(0.7))
+			snd("gl_disc_hit", "hit", linear_to_db(0.7))
 			_leaps_on(q, m.world, m)
 
 
