@@ -11,7 +11,7 @@ const HudAnew := preload("res://scripts/hud_anew.gd")
 const Words := preload("res://scripts/words.gd")
 
 const TOP := 10.0
-const TAB_H := 62.0
+var TAB_H := 62.0
 ## where each thing he wears stands: its column of the eight, its row
 const DOLL := {"mainhand": [0, 0], "ring1": [0, 1], "helm": [1, 0], "chest": [1, 1], "gloves": [1, 2],
 	"amulet": [6, 0], "belt": [6, 1], "boots": [6, 2], "offhand": [7, 0], "ring2": [7, 1]}
@@ -42,6 +42,8 @@ func lay() -> void:
 	var W: float = I._hw()
 	var H: float = I._vh()
 	var tall: bool = I._tall()
+	S.fit_to(I.get_viewport_rect().size.y)
+	TAB_H = S.THUMB - 4.0
 	x0 = _ix(I.offset_left) if tall else 18.0
 	x1 = W - _ix(-I.offset_right)
 	g0 = W + _ix(I.offset_left)
@@ -54,7 +56,7 @@ func lay() -> void:
 		I._all = false
 	# (three rows of what he wears, his words' line, three rows of the bag: as large as the height allows)
 	var free: float = H - I._page_y - 8.0
-	var k := clampf((free - 40.0) / (3.0 * 74.0 + 66.0 + 3.0 * 63.0), 0.6, 1.0)
+	var k := clampf((free - 40.0) / (3.0 * 74.0 + 66.0 + 3.0 * 63.0), 0.6, 1.3)
 	cell = minf(floorf(60.0 * k), col - 6.0)
 	worn = minf(floorf(66.0 * k), col - 6.0)
 	row = floorf(74.0 * k)

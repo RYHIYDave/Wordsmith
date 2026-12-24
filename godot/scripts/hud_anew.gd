@@ -60,6 +60,7 @@ func draw() -> void:
 	var pulse := int(floorf(H._t * 3.0)) % 2 == 0
 	var ink: Color = H.P["ink"]
 	H.arrow_at = {}
+	S.fit_to(H.get_viewport_rect().size.y)
 	_dots()
 	var log_end := _corner(pulse)
 	# ---- the attacks ----

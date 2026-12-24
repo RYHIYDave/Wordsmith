@@ -284,8 +284,11 @@ func _process(dt: float) -> void:
 ## Opened or closed. It opens as the game's does (ui/inventory.ts resetInvUi): nothing in hand, nothing waiting; on GEAR,
 ## or, opened on a word just come by (loot.gd `offered`), on ATTACKS with that word in hand. A new player's first word is
 ## left on its tile, so that it is seen where it lies.
+var _cam_y := -24.0
 func toggle() -> void:
 	visible = not visible
+	if visible and hero != null and hero._cam != null:
+		_cam_y = hero._cam.offset.y
 	get_tree().paused = visible
 	_burn_now = false
 	_picked = {}
@@ -1411,6 +1414,9 @@ func _draw() -> void:
 			hero._cam.offset = Vector2(0.0, -24.0 + _ph() / 2.0 / maxf(0.01, hero._cam.zoom.y))
 		else:
 			hero._cam.offset.x = W / 2.0 / maxf(0.01, hero._cam.zoom.x)
+			# (THE MENUS PAINTED ANEW: moved up while a talent's card stands at the foot, so that the hero stands clear of it)
+			if Slate.ON and _tal.nu != null:
+				hero._cam.offset.y = _cam_y + _tal.nu.step_lift(_dt) / maxf(0.01, hero._cam.zoom.y)
 	# (THE PANEL, on the right half: ui/inventory.ts invRect; laid out from 0 and drawn moved over: _half)
 	_half(1)
 	# (A PHONE'S NOTCH AND CORNERS: the screen within the safe part of it, main.gd place_safe; the panel's grounds carried out

@@ -33,8 +33,13 @@ const PINK_LO := Color("#7a1048")
 const GOLD := Color("#ffe070")
 const BAD := Color("#ff6e80")
 const RARITY := [Color("#c8c8c8"), Color("#6888f8"), Color("#f8d858"), Color("#f08030")]
-## the least a finger is given: 44 points, on a phone seen 585 dots high
-const THUMB := 66.0
+## the least a finger is given: 44 points, on a phone seen 585 dots high; on a screen with more dots to it, more of them (fit_to)
+static var THUMB := 66.0
+
+
+static func fit_to(high: float) -> void:
+	THUMB = roundf(66.0 * clampf(high / 585.0, 1.0, 1.3))
+
 
 const BIG := 6
 const HEAD := 5

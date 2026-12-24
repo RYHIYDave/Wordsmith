@@ -47,12 +47,16 @@ const GROUP_ICON := {"DAMAGE": "power", "STRIKE": "twin", "TIME": "swift", "CONT
 const SORTS := ["GROUP", "A-Z", "MOST", "NEW"]
 const ATTR := {"str": "STRENGTH", "dex": "DEXTERITY", "int": "INTELLIGENCE"}
 ## (the bag's measures, game pixels from its half's left: the mock-up's)
-const HEAD_Y := 21.0
+## (var: THE MENUS PAINTED ANEW lays it larger: rune_bag_anew.gd)
+var HEAD_Y := 21.0
 const RAIL_X := 2.0
 const RAIL_W := 29.0
-const GRID_X := 35.0
-const TILE_H := 38.0
-const HEAD_H := 12.0
+var GRID_X := 35.0
+var TILE_H := 38.0
+var HEAD_H := 12.0
+var CHIP := 14.0
+const Slate := preload("res://scripts/slate.gd")
+var nu = null  # rune_bag_anew.gd
 const HOLD := 0.42
 ## (a long name broken where a word inside it begins: the pairs of letters that start one)
 const STARTS := ["FR", "ST", "BR", "TR", "SH", "CH", "TH", "GL", "PL", "CR", "SL", "SP", "SN", "DR", "GR", "BL", "CL", "FL", "KN", "WH", "QU", "SW", "SC", "SK", "SM", "WR"]
@@ -362,6 +366,8 @@ func _lay() -> void:
 
 
 func _top() -> float:
+	if Slate.ON:
+		return nu.top() if nu != null else 70.0
 	return 58.0 if group == "MELDS" and q == "" else 40.0
 
 
@@ -544,6 +550,11 @@ func tile_name(nm: String) -> Array:
 
 ## The bag over a half: `r` that half in the panel's lay (screen pixels); `smith`, beside the wordsmith's melding stone.
 func draw(r: Rect2, smith: bool) -> void:
+	if Slate.ON:
+		if nu == null:
+			nu = load("res://scripts/rune_bag_anew.gd").new(self)
+		nu.draw(r, smith)
+		return
 	track()
 	if smith != at_smith:
 		_dirty = true
@@ -1121,7 +1132,7 @@ func release(at: Vector2) -> void:
 			made = []
 			reset()
 		"chips":
-			var i := int(floorf(((at.x - rect.position.x) / K - GRID_X + chip_scroll) / 14.0))
+			var i := int(floorf(((at.x - rect.position.x) / K - GRID_X + chip_scroll) / CHIP))
 			if i >= 0 and i < _base.size():
 				var b: String = _base[i]
 				if made.has(b):
@@ -1131,6 +1142,9 @@ func release(at: Vector2) -> void:
 				reset()
 		"card_away":
 			card = ""
+		"side":
+			nu.side = str(arg)
+			card_scroll = 0.0
 		"part":
 			open_card(str(arg))
 		"its_melds":
@@ -1140,7 +1154,7 @@ func release(at: Vector2) -> void:
 			q = ""
 			search.text = ""
 			card = ""
-			chip_scroll = maxf(0.0, _base.find(b) * 14.0 - 60.0)
+			chip_scroll = maxf(0.0, _base.find(b) * CHIP - 60.0)
 			reset()
 		"to_meld":
 			var w := card

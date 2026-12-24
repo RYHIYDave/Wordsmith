@@ -71,7 +71,7 @@ const Slate := preload("res://scripts/slate.gd")
 func _pause_r(W: float) -> Rect2:
 	if not Slate.ON:
 		return Rect2(W - 14 - 4, MH + 7, 14, 12)
-	return Rect2(W - maxf(4.0, 20.0 - (get_viewport_rect().size.x - position.x - size.x) / 2.0) - 33.0, 6, 33, 33)
+	return Rect2(W - maxf(4.0, 20.0 - (get_viewport_rect().size.x - position.x - size.x) / 2.0) - Slate.THUMB / 2.0, 6, Slate.THUMB / 2.0, Slate.THUMB / 2.0)
 
 
 func _map_r(W: float) -> Rect2:
@@ -460,7 +460,7 @@ func _draw() -> void:
 		var pd := Rect2(pr.position * 2.0, pr.size * 2.0)
 		Slate.slab(self, pd)
 		for k in 2:
-			draw_rect(Rect2(pd.position + Vector2(21 + k * 16, 16), Vector2(8, 28)), Slate.TEXT)
+			draw_rect(Rect2(pd.get_center() + Vector2(-12 + k * 16, -17), Vector2(8, 28)), Slate.TEXT)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	else:
 		_button(pr.position.x, pr.position.y, pr.size.x, pr.size.y, "II", true)
