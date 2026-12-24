@@ -43,8 +43,8 @@ func _act(k: String) -> void:
 	var all := []
 	var many: int = A[1].size()
 	for i in many:
-		# (they come from one side, spread: he stands free, in front of nothing)
-		var at: Vector2 = c + Vector2.from_angle(-0.3 + (float(i) / float(many - 1) - 0.5) * 1.7) * (float(A[2]) + 0.8 * (i % 2))
+		# (they come from beyond him, spread, their faces to us: he stands free)
+		var at: Vector2 = c + Vector2.from_angle(-2.36 + (float(i) / float(many - 1) - 0.5) * 1.5) * (float(A[2]) + 0.8 * (i % 2))
 		if not M.map.fits(at.x, at.y, 0.35):
 			at = M._free_near(at)
 		if A[1][i] == "hushed":
@@ -62,7 +62,7 @@ func _act(k: String) -> void:
 			m.world = m.get_meta("at")
 			m.state = "sleep"
 		await M.get_tree().process_frame
-	h.face = Vector2.from_angle(-0.3)
+	h.face = Vector2.from_angle(-2.36)
 	_dir = "%s/%s" % [_arg("shots", "/tmp"), k]
 	DirAccess.make_dir_recursive_absolute(_dir)
 	var from := Engine.get_frames_drawn()
@@ -77,7 +77,7 @@ func _act(k: String) -> void:
 			_fight()
 		elif t > 1.2 and fmod(t, 2.0) < 0.7:
 			# (a step out of their way now and then)
-			_go(Vector2.from_angle(2.6 + 1.9 * floorf(t / 2.0)))
+			_go(Vector2.from_angle(0.0 if int(t / 2.0) % 2 == 0 else 3.14))
 		else:
 			_go(Vector2.ZERO)
 	_go(Vector2.ZERO)
