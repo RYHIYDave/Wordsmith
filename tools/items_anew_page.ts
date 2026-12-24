@@ -1,11 +1,21 @@
-// The new things as raw pictures for the page: node --import tsx tools/items_anew_page.ts <out dir> [names, commas]
+// The new things as raw pictures, in both sizes: node --import tsx tools/items_anew_page.ts <out dir> [names, commas]   -> <out>/39/<key>.rgba, <out>/54/<key>.rgba
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { BUTTONS, STONES, FLASK, KINDS, UNIQUES, paintThing } from '../src/art/items_anew';
-const [dir, only] = process.argv.slice(2);
-mkdirSync(dir, { recursive: true });
-const put = (name: string, px: { w: number; h: number; d: ArrayLike<number> }): void => writeFileSync(`${dir}/${name}.rgba`, Buffer.concat([Buffer.from(Uint32Array.of(px.w, px.h).buffer), Buffer.from(Uint8Array.from(px.d))]));
-const want = only?.split(',');
-for (const k in KINDS) for (const q of [0, 1, 2]) if (!want || want.includes(k)) put(`${k}:${q}`, paintThing(KINDS[k](q)));
-for (const k in UNIQUES) if (!want || want.includes(k)) put(`u:${k}`, paintThing(UNIQUES[k]));
-if (!want || want.includes('potion')) put('potion', paintThing(FLASK));
-for (const [k, x] of [...Object.entries(STONES), ...Object.entries(BUTTONS).map(([k, x]) => [`ability:${k}`, x] as const)]) if (!want || want.includes(k)) put(k, paintThing(x));
+import { LARGE, SMALL } from '../src/art/items_bench';
+import { BUTTONS, FLASK, KINDS, STONES, UNIQUES, paintThing } from '../src/art/items_anew';
+import type { Thing } from '../src/art/items_bench';
+const [dir, only] = process.argv.slice(2), want = only?.split(',');
+const all: [string, Thing][] = [
+  ...Object.entries(KINDS).flatMap(([k, f]) => [0, 1, 2].map((q) => [`${k}:${q}`, f(q)] as [string, Thing])),
+  ...Object.entries(UNIQUES).map(([k, t]) => [`u:${k}`, t] as [string, Thing]), ['potion', FLASK],
+  ...Object.entries(STONES), ...Object.entries(BUTTONS).map(([k, t]) => [`ability:${k}`, t] as [string, Thing]),
+];
+let n = 0;
+for (const box of [SMALL, LARGE]) {
+  mkdirSync(`${dir}/${box}`, { recursive: true });
+  for (const [k, t] of all) if (!want || want.some((w) => k === w || k.startsWith(`${w}:`) || k === `u:${w}`)) {
+    const px = paintThing(t, box);
+    writeFileSync(`${dir}/${box}/${k}.rgba`, Buffer.concat([Buffer.from(Uint32Array.of(px.w, px.h).buffer), Buffer.from(Uint8Array.from(px.d))]));
+    n++;
+  }
+}
+console.log(n, 'pictures');

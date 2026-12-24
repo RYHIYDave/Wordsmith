@@ -11,7 +11,6 @@ import type { V3 } from './skeleton';
 
 export type P2 = readonly [number, number];
 export type Ramp7 = readonly RGB[];
-export const SIZE = 48;
 /** The picture's up, and the way to the eye, in the painter's space (its eye looks down at 30 degrees). */
 const UP: V3 = [0, -0.5, Math.sqrt(3) / 2], EYE: V3 = [0, Math.sqrt(3) / 2, 0.5];
 export const V = (x: number, y: number, z = 0): V3 => [x, UP[1] * y + EYE[1] * z, UP[2] * y + EYE[2] * z];
@@ -117,13 +116,40 @@ function V3n(f: Frame, a: P2, b: P2): number {
 
 export const poly = (n: number, rx: number, ry: number, x = 0, y = 0, turn = 0): P2[] => Array.from({ length: n }, (_, i) => { const a = ((i / n) * 360 + turn) * (Math.PI / 180); return [x + Math.cos(a) * rx, y + Math.sin(a) * ry] as const; });
 
-export interface Thing { k?: number; at?: P2; build: (s: Smith) => void; rim: string | null; size?: number }
-/** The thing painted, on a square of 48 dots (or `size`), with its rim. */
-export function paintThing(t: Thing): Px {
-  const n = t.size ?? SIZE, s = new Smith();
+/** `square`: told in a square of its own dots (a stone, a button), never fitted. */
+export interface Thing { build: (s: Smith) => void; rim: string | null; square?: number }
+/** THE TWO SIZES: the bag of today (a slot of 40 dots) and the new menus' (56 and 66). */
+export const SMALL = 39, LARGE = 54;
+/** The thing painted so that it, its rim and all, is `box` dots at its longest: its solid is made as large as that asks for, never the picture. */
+export function paintThing(t: Thing, box = SMALL): Px {
+  if (t.square) return once(t, box / SMALL, Math.round((t.square * (box > SMALL ? 1.5 : 1))), [0, 0]);
+  const n = box + 26;
+  let k = (box / 41), at: P2 = [0, 0], got: Px | null = null;
+  for (let i = 0; i < 7; i++) {
+    const px = once(t, k, n, at), [x0, y0, x1, y1] = bounds(px), long = Math.max(x1 - x0, y1 - y0);
+    const off: P2 = [(x0 + x1 - n) / 2, (y0 + y1 - n) / 2];
+    const cut = x0 <= 1 || y0 <= 1 || x1 >= n - 1 || y1 >= n - 1;
+    if (long <= box && !cut) got = crop(px, x0, y0, x1, y1);
+    if (long === box && !cut) break;
+    k *= cut ? 0.85 : Math.max(0.6, Math.min(1.6, (box - 2) / (long - 2))) * (long > box || i > 3 ? 0.992 : 1);
+    at = [at[0] - off[0], at[1] + off[1]];
+  }
+  return got ?? once(t, k * 0.95, n, at);
+}
+function bounds(p: Px): [number, number, number, number] {
+  let x0 = p.w, y0 = p.h, x1 = 0, y1 = 0;
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.d[(y * p.w + x) * 4 + 3]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
+  return [x0, y0, x1, y1];
+}
+function crop(p: Px, x0: number, y0: number, x1: number, y1: number): Px {
+  const o = new Px(x1 - x0, y1 - y0);
+  for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) for (let c = 0; c < 4; c++) o.d[(y * o.w + x) * 4 + c] = p.d[((y + y0) * p.w + x + x0) * 4 + c];
+  return o;
+}
+function once(t: Thing, k: number, n: number, at: P2): Px {
+  const s = new Smith();
   t.build(s);
-  const st = bench(t.k ?? 1, n / 2 + (t.at?.[0] ?? 0), n / 2 - (t.at?.[1] ?? 0), n);
-  const px = paint7(s.b, st, [], n, n, null).px;
+  const px = paint7(s.b, bench(t.square ? n / t.square : k, n / 2 + at[0], n / 2 - at[1], n), [], n, n, null).px;
   if (t.rim) edge(px, t.rim, 255);
   return px;
 }

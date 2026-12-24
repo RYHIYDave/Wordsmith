@@ -4,43 +4,10 @@
 //   THE WEAPONS are laid by the heroes' own painters where these give them out (art/heroes6), else by the same numbers and the same colours.
 import { add, cross, norm, frame, inset, mul, paintThing, poly, ramp7, RIMS, turned, V } from './items_bench';
 import type { Frame, P2, Smith, Thing, V3 } from './items_bench';
+import { BLUE, BONE, BOWWOOD, BRASS, BRONZE, CORD, D, DARKHIDE, ICE, INK, IRON, LEATHER, LIGHT, LINEN, LINING, MAIL, OAK, PEAT, RED, STAFFWOOD, STEEL, STONE, STRAP, TRIM, WINE, WOOL } from './items_inks';
 import { AXE_B_BIT, mirrorY } from './warrior_up_weapons';
+import * as A from './items_arms';
 import { dagger } from './heroes6/assassin';
-import { layGun } from './heroes6/cannoneer';
-import { shieldOn, stuffsOfThings, sword as gladius } from './heroes6/gladiator';
-import { scytheOf, stuffs as scytheStuffs } from './heroes6/necromancer';
-import { wand } from './heroes6/spellslinger';
-
-// --- THE HEROES' OWN COLOURS (their painters')
-const STEEL = ramp7('#17123a', '#2f2864', '#4a4390', '#7d76c4', '#aca6e2', '#dcd8f8', '#fffdf2');
-const IRON = ramp7('#120f2a', '#232144', '#3a3860', '#5a5882', '#8482a6', '#b6b4cc', '#f2f0f4');
-const BRASS = ramp7('#2a1230', '#54262c', '#86501e', '#bc8424', '#e6b640', '#fbe084', '#fffbe0');
-const RED = ramp7('#260a2c', '#4c0f36', '#821830', '#b8222e', '#dc302c', '#f8543e', '#ff9468');
-const WINE = ramp7('#140420', '#260728', '#3f0b32', '#5e103a', '#821a42', '#ae2c4c', '#d45462');
-const MAIL = ramp7('#120e2c', '#1f1a48', '#332d6a', '#4b458c', '#6c66ae', '#9590ce', '#c8c4ea');
-const CORD = ramp7('#1e0f20', '#40202a', '#6a3830', '#965a3a', '#c08450', '#e2b276', '#f8dca8');
-const LEATHER = ramp7('#1c0c22', '#38182a', '#5a2c2a', '#824a30', '#aa6e40', '#d09a62', '#f0cc98');
-const DARKHIDE = ramp7('#140a22', '#26102e', '#3e1a3e', '#5a284c', '#7c405c', '#a4647a', '#d49c9c');
-const OAK = ramp7('#20122a', '#3e2230', '#663a2e', '#8f5a34', '#b88046', '#dcac6c', '#f6dca4');
-const BOWWOOD = ramp7('#12103a', '#221d62', '#342d8c', '#4a42b0', '#6a62d0', '#8e86ea', '#bab2fa');
-const STAFFWOOD = ramp7('#151236', '#241f58', '#373080', '#504aa6', '#726cc4', '#a09cdc', '#d4cced');
-const LIGHT = ramp7('#0a4a66', '#0f7f9c', '#1ca6c4', '#3cdce8', '#8af4f4', '#d8fffa', '#ffffff');
-const WOOL = ramp7('#101638', '#143a4a', '#185a44', '#258242', '#50aa46', '#94d05a', '#e2f3a0');
-const LINING = ramp7('#0c0a24', '#120e2e', '#1a143c', '#241c4c', '#30265c', '#403470', '#584a88');
-const LINEN = ramp7('#22183a', '#483a56', '#7c6c78', '#a89890', '#d0bfa2', '#ecdcba', '#fff8e0');
-const STRAP = ramp7('#1c0e22', '#301826', '#46262a', '#6a3f30', '#8a5a3c', '#b08050', '#d8ac78');
-const BONE = ramp7('#2a1e46', '#4a3a68', '#7a6688', '#ac9a9e', '#d6cab4', '#f4ecd0', '#fffef0');
-const BLUE = ramp7('#101440', '#1a2468', '#263a9c', '#3a5cd0', '#6890f0', '#a8c8fc', '#f0f8ff');
-const AMBER = ramp7('#2c0f28', '#58241c', '#8e4a14', '#c87c1c', '#eeb03c', '#fbdc80', '#ffffff');
-const EMBER = ramp7('#3a0c28', '#6c161c', '#a83214', '#e05c18', '#f88c34', '#fcc070', '#fff4d8');
-const GARNET = ramp7('#30081e', '#5c0c26', '#94142e', '#cc2634', '#ee5248', '#fc9880', '#fff0e4');
-const ICE = ramp7('#1c3470', '#2c5aa0', '#4a8ccc', '#7ebce8', '#b0e0f8', '#dcf6ff', '#ffffff');
-const BRONZE = ramp7('#1c1230', '#3a2436', '#62403a', '#8e6638', '#b88e48', '#dcba74', '#f8e6b4');
-const PEAT = ramp7('#0e1426', '#182a34', '#28443e', '#416246', '#658454', '#94a872', '#ccd2a4');
-const INK = ramp7(...Array.from({ length: 7 }, () => '#0e0a22'));
-/** What a quality's fittings and its stone are made of. */
-const TRIM = [IRON, STEEL, BRASS, BRONZE] as const, STONE = [GARNET, BLUE, AMBER, EMBER] as const;
-const D = Math.PI / 180;
 
 /** THE GREAT SWORD, the Warrior's own: a white ground edge, a broad plane, a dark hollow, a darker plane. */
 function greatsword(s: Smith, q: number): void {
@@ -181,62 +148,10 @@ function wraps(s: Smith, q: number): void {
 }
 
 // --- WHAT THE SIX NEW HEROES HOLD: their painters' own solids
-function scythe(s: Smith, q: number): void {
-  const m = scytheStuffs(s.b), f = frame(62, -4.6, -20.4), top = 38, gone = ['haft', 'butt'].map((n) => s.b.named(n));
-  scytheOf(s.b, m, { butt: f.P(top - 58, 0), top: f.P(top, 0), way: f.u, blade: f.v }, 0, q > 1 ? 'thorn' : 'plain', { long: 33, wide: 9.4, round: 74 });
-  // (its haft shortened to go in the bag's square: the same wood, the same steel foot)
-  for (let i = s.b.tris.length - 1; i >= 0; i--) if (gone.includes(s.b.tris[i].g)) s.b.tris.splice(i, 1);
-  s.stack(m.haft, (a, h, c) => f.P(h, a + 0.9 * Math.sin(h * 0.19), c), [[1, 1.7, 1.6], [12, 1.5, 1.5], [24, 1.7, 1.6], [38, 1.6, 1.5]], 5);
-  const cord = s.mat(DARKHIDE);
-  for (const u of [15, 17.4, 19.8]) s.stack(cord, (a, h, c) => f.P(h, a + 0.9 * Math.sin(h * 0.19), c), [[u, 2.2, 2.1], [u + 1.7, 2.2, 2.1]], 6);
-  s.plate(f, m.steel, [[-2.6, 0], [0.4, 2.2], [3, 2], [3, -2], [0.4, -2.2]], 0.7, 2.4, 0.4);
-}
 function daggers(s: Smith, q: number): void {
   const blades = [ramp7('#0c2836', '#17505c', '#2c8288', '#5cbab4', '#a4e6d8', '#e4fff6', '#ffffff'), ramp7('#07061a', '#131236', '#242658', '#38447e', '#4f74a4', '#a4f0fa', '#ffffff'), ramp7('#2a1f3c', '#54455e', '#8a7780', '#bca99a', '#e2d6ba', '#fbf5de', '#ffffff')];
   const steel = s.b.stuff({ ramp: blades[q], gain: 1.7, lift: 0.14, steps: [2, 2, 3, 3, 5, 5, 6], bold: 1.3, takes: 0, seam: 0.5 }), hilt = s.mat(q === 2 ? ramp7('#062430', '#0a3f4a', '#0f665f', '#1a9577', '#36c08e', '#78e0ac', '#c4fbd6') : ramp7('#0a0d22', '#141d38', '#22324c', '#365064', '#5a7a86', '#98bcba', '#e0f6ec'), { gain: 1.4, lift: 0.08 });
   for (const [deg, x, z, n] of [[126, 6.6, -3, 'a'], [54, -6.6, 3, 'b']] as const) { const f = frame(deg, x, -9.6, z); dagger(s.b, `dag${n}`, steel, hilt, f.P(0, 0), f.u, f.v, 1); }
-}
-function gun(s: Smith, q: number): void {
-  const I = ramp7('#0c0a20', '#16152e', '#26284a', '#3a4062', '#58607e', '#8e98ac', '#e2ecec');
-  const m = { iron: s.metal(I, { lift: -0.06, whole: 6, takes: 0.6 }), brass: s.metal(BRASS, { whole: 3 }), rope: s.b.stuff({ ramp: CORD, gain: 1.2, lift: 0.02, seam: 0.5, takes: 0.3, paint: (u, v) => ((((u * 3 + v * 2) % 1) + 1) % 1 < 0.42 ? -2 : 0) }), oak: s.mat(OAK), bore: s.told(INK), glow: s.told(LIGHT, true) };
-  void q;
-  const o = V(-14.4, -11.8, -14), u = norm(V(0.66, 0.5, 0.5)), up = norm(cross(cross(u, V(0.1, 1, 0)), u));
-  layGun(s.b, m as unknown as Parameters<typeof layGun>[1], { p: o, u, up }, 0.35, 'gun', false);
-}
-function swordshield(s: Smith, q: number): void {
-  void q;
-  const m = stuffsOfThings(s.b), f = frame(45, -15.6, -11.2, -4);
-  gladius(s.b, { hilt: f.P(4.6, 0), way: f.u, edge: f.v, long: 35, hand: 'R' }, m as unknown as Parameters<typeof gladius>[2]);
-  const t = turned(-22, 12), o = t(0, 0, 0), n = t(0, 0, 1), u = t(0, 1, 0), c = V(6, -6.6, 7);
-  shieldOn(s.b, { c, n: [n[0] - o[0], n[1] - o[1], n[2] - o[2]], up: [u[0] - o[0], u[1] - o[1], u[2] - o[2]], r: 12 }, m as unknown as Parameters<typeof shieldOn>[2]);
-}
-function flailOf(s: Smith, q: number): void {
-  const BLACK = ramp7('#0c0a1e', '#191731', '#29274a', '#3f3d64', '#5e5c86', '#9290b4', '#dcdaec');
-  const iron = s.b.stuff({ ramp: BLACK, gain: 1.6, lift: 0.06, steps: [1, 1, 2, 3, 3, 4, 5], seam: 0.4, whole: 3, takes: 0.9 }), roof = s.b.stuff({ ramp: q > 1 ? BRASS : BLACK, gain: 1.4, lift: 0.06, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.4, whole: 4, takes: 0.5 }), link = s.metal(IRON, { lift: 0.14 });
-  // (THE BLOCK: a crown and a foot of black iron, one broad band of coals round its middle, upright bars before it: nothing on it that could be a face)
-  const coal = s.told(LIGHT, true), c = V(5.6, -6.6), w = turned(27, 18, -6, 5.6, -6.6), S8 = (h: number, r: number): V3[] => [[1, 0.72], [0.72, 1], [-0.72, 1], [-1, 0.72], [-1, -0.72], [-0.72, -1], [0.72, -1], [1, -0.72]].map(([x, z]) => w(x * r, h, z * r)), from = s.b.tris.length;
-  s.b.loft('coals', coal, [S8(-3.4, 6.2), S8(0, 6.5), S8(3.4, 6.2)]);
-  for (const x of s.b.tris.slice(from)) (x.uv as unknown as number[]).fill(4);
-  s.b.loft('foot', iron, [S8(-9.4, 5.2), S8(-8, 7.6), S8(-3.4, 8), S8(-3, 6)], { cap: [true, false] });
-  s.b.loft('crown', roof, [S8(3, 6), S8(3.4, 8), S8(7.4, 7.6), S8(9, 4.6)], { cap: [false, true] });
-  { const g = frame(-6, 5.6, -6.6, 11), strap = s.told(q > 1 ? BRASS : IRON); for (const x of [-5.4, -1.2, 3, 7]) s.tone(g, strap, [[x - 0.8, 3.6], [x + 0.8, 3.6], [x + 0.8, -6], [x - 0.8, -6]], x < 0 ? 3 : 2, 0, `bar${x}`); }
-  s.b.loft('ring', link, [S8(8.6, 2.2), S8(11, 2.2)], { cap: [false, true] });
-  s.b.glows.push({ a: c, b: c, r: 8, k: 0.7 });
-  // (its chain, a link broadside and the next on its edge, up to the loop of hide that goes round her wrist)
-  const P: P2[] = [[5.6, 5.6], [4.6, 10.4], [0.6, 13.8], [-4.6, 13.8], [-9, 11.4]];
-  for (let i = 0; i + 1 < P.length; i++) {
-    const [x0, y0] = P[i], [x1, y1] = P[i + 1], l = Math.hypot(x1 - x0, y1 - y0) / 2, g = frame(Math.atan2(y1 - y0, x1 - x0) / D, (x0 + x1) / 2, (y0 + y1) / 2, 0.4);
-    if (i % 2) { s.plate(g, link, [[-l - 1.6, 1.1], [l + 1.6, 1.1], [l + 1.6, -1.1], [-l - 1.6, -1.1]], 0.5, 3.4, 0.6); continue; }
-    s.b.loft(s.name('link'), link, Array.from({ length: 11 }, (_, k) => { const an = (k / 10) * 2 * Math.PI, r = (d: number, z: number): V3 => g.P(Math.cos(an) * (l + 0.7 + d), Math.sin(an) * (2.2 + d), z); return [r(1, 0.4), r(0, 1.6), r(-0.9, 0.4), r(0, -0.6)]; }));
-  }
-  const hide = s.mat(LEATHER);
-  s.b.loft('loop', hide, Array.from({ length: 13 }, (_, k) => { const an = (k / 12) * 2 * Math.PI, r = (d: number, z: number): V3 => V(-12 + Math.cos(an) * (4 + d), 2.8 + Math.sin(an) * (7.6 + d), z); return [r(1.7, 1), r(0, 2.6), r(-1.6, 1), r(0, -0.6)]; }));
-  s.plate(frame(0, -11.4, 9.6), link, [[-2.6, 2], [2.6, 2], [2.6, -1.8], [-2.6, -1.8]], 0.7, 4, 1);
-}
-function wands(s: Smith, q: number): void {
-  const bone = s.b.stuff({ ramp: ramp7('#241c3e', '#463a5e', '#74657c', '#a8967e', '#d2c09a', '#efe2bc', '#fffbe6'), gain: 1.3, lift: 0.14, steps: [1, 2, 3, 4, 5, 5, 6], least: 2, bold: 1.3, takes: 0, seam: 0.5 }), glow = s.told(LIGHT, true);
-  void q;
-  for (const [deg, x, z, n] of [[122, 4, -3.4, 'a'], [58, -4, 3.4, 'b']] as const) { const f = frame(deg, x, -8.8, z, 1); wand(s.b, bone, glow, f.P(0, 0), f.u, f.v, 'claw', 0, 1, n); const c = frame(deg, f.P(15.6, 0)[0], -8.8 + 15.6 * Math.sin(deg * D), z + 4); s.gem(c, glow, poly(6, 2.9, 2.3), 0.9, 0.8); for (const g of [1, -1]) s.plate(c, bone, [[-5, g * 0.8], [-2.6, g * 3.6], [2.4, g * 4], [6, g * 1.6], [2.6, g * 2.4], [-1.4, g * 2.1], [-3.4, g * 0.2]], 0.5, 1.4, -0.6); }
 }
 
 // --- WHAT IS WORN
@@ -506,7 +421,7 @@ function runestone(s: Smith, meld: boolean): void {
   if (!meld) s.plate(f, stone, [[-9.4, -10.6], [8, -10.6], [10.6, -8], [10.6, 9], [9, 10.6], [-7.6, 10.6], [-10.6, 8.4], [-10.6, -9]], 2, 3.4, 0);
   else { s.plate(f, stone, [[-10.6, -10.6], [1.6, -10.6], [-0.6, -5], [1.4, 0], [-1, 5.4], [0.4, 10.6], [-8, 10.6], [-10.6, 8]], 2, 3.4, 0, 0.04); s.plate(f, stone, [[1.8, -10.6], [8.4, -10.6], [10.6, -8.4], [10.6, 10.6], [0.6, 10.6], [-0.8, 5.4], [1.6, 0], [-0.4, -5]], 2, 3.4, 0, -0.06); }
 }
-export const STONES: Record<string, Thing> = { stone: { rim: '#0e0a22', size: 24, build: (s) => runestone(s, false) }, meldstone: { rim: '#0e0a22', size: 24, build: (s) => runestone(s, true) } };
+export const STONES: Record<string, Thing> = { stone: { rim: '#0e0a22', square: 24, build: (s) => runestone(s, false) }, meldstone: { rim: '#0e0a22', square: 24, build: (s) => runestone(s, true) } };
 
 /** One torn sheet of light along a round: broad at the weapon (`a1`), tattered behind (`a0`). */
 function sheet(s: Smith, m: number, x: number, y: number, R: number, a0: number, a1: number, w: number, z: number): void {
@@ -526,22 +441,20 @@ function blade(s: Smith, f: Frame, L: number, z: number): void {
 const BUTTON = '#100e1e';
 export const BUTTONS: Record<string, Thing> = {
   // (the blow: the blade come down from the left, all the way it came still in the air)
-  strike: { rim: BUTTON, size: 32, build: (s) => { sheet(s, s.told(LIGHT, true), -5, -9, 22, 142, 54, 10, 0); blade(s, frame(40, -6.6, -7), 24, 4); } },
+  strike: { rim: BUTTON, square: 32, build: (s) => { sheet(s, s.told(LIGHT, true), -5, -9, 22, 142, 54, 10, 0); blade(s, frame(40, -6.6, -7), 24, 4); } },
   // (the whirl: two sheets that chase each other round him, the blade the one of them ends in)
-  whirl: { rim: BUTTON, size: 32, build: (s) => { const m = s.told(LIGHT, true); sheet(s, m, 0, 0, 14.4, 205, 48, 6.4, 0); sheet(s, m, 0, 0, 14.4, 25, -132, 6.4, 0); blade(s, frame(45, -4.2, -4.2), 17, 4); } },
+  whirl: { rim: BUTTON, square: 32, build: (s) => { const m = s.told(LIGHT, true); sheet(s, m, 0, 0, 14.4, 205, 48, 6.4, 0); sheet(s, m, 0, 0, 14.4, 25, -132, 6.4, 0); blade(s, frame(45, -4.2, -4.2), 17, 4); } },
 };
 
-/** (so that the largest of them, rim and all, stands clear of its slot's frame: 37 dots in the 40 of a slot) */
-const FIT = 0.925;
-const Q = (build: (s: Smith, q: number) => void, k = 1, at: P2 = [0, 0]) => (q: number): Thing => ({ k: k * FIT, at, rim: RIMS[q], build: (s) => build(s, q) });
-const U = (build: (s: Smith) => void, k = 1, at: P2 = [0, 0]): Thing => ({ k: k * FIT, at, rim: RIMS[3], build });
+const Q = (build: (s: Smith, q: number) => void) => (q: number): Thing => ({ rim: RIMS[q], build: (s) => build(s, q) });
+const U = (build: (s: Smith) => void): Thing => ({ rim: RIMS[3], build });
 /** The things there are till now, by the names the game has for their pictures (icons.json; six_arms.png by its rows). */
 export const KINDS: Record<string, (q: number) => Thing> = {
-  greatsword: Q(greatsword, 0.97), battleaxe: Q(battleaxe), warhammer: Q(warhammer, 0.9), bow: Q(bow), staff: Q(staff, 0.95), wrench: Q(wrench, 0.97), wraps: Q(wraps, 0.95),
-  scythe: Q(scythe, 0.76, [0.6, -2]), daggers: Q(daggers, 1.52), gun: Q(gun, 1.02), swordshield: Q(swordshield), flail: Q(flailOf, 1.05), wands: Q(wands, 1.55),
-  helm: Q(helm, 0.97), hood: Q(hood), armor: Q(armour, 0.94), gloves: Q(gloves, 0.95), boots: Q(boots), belt: Q(belt), ring: Q(ringOf), amulet: Q(amulet),
+  greatsword: Q(greatsword), battleaxe: Q(battleaxe), warhammer: Q(warhammer), bow: Q(bow), staff: Q(staff), wrench: Q(wrench), wraps: Q(wraps),
+  sword: Q(A.sword), wand: Q(A.wand), tome: Q(A.tome), talons: Q(A.talons), scythe: Q(A.scythe), daggers: Q(daggers), gun: Q(A.gun), swordshield: Q(A.swordshield), arenasword: Q(A.arenasword), twinswords: Q(A.twinswords), flail: Q(A.flail), wands: Q(A.wands),
+  helm: Q(helm), hood: Q(hood), armor: Q(armour), gloves: Q(gloves), boots: Q(boots), belt: Q(belt), ring: Q(ringOf), amulet: Q(amulet),
 };
-export const UNIQUES: Record<string, Thing> = { windcutter: U(windcutter, 0.86, [0.6, 0.4]), deathknell: U(deathknell), rimecrown: U(rimecrown, 0.92), vaultdoor: U(vaultdoor, 0.95), wardenskeys: U(wardenskeys, 0.95), drownedarm: U(drownedarm, 0.95), thickskull: U(thickskull) };
-export const FLASK: Thing = { k: FIT, rim: '#0e0a22', build: flask };
+export const UNIQUES: Record<string, Thing> = { windcutter: U(windcutter), deathknell: U(deathknell), rimecrown: U(rimecrown), vaultdoor: U(vaultdoor), wardenskeys: U(wardenskeys), drownedarm: U(drownedarm), thickskull: U(thickskull) };
+export const FLASK: Thing = { rim: '#0e0a22', build: flask };
 export type { Frame };
 export { paintThing };
