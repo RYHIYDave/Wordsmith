@@ -2784,6 +2784,7 @@ func _armed() -> void:
 ## THE PLACES PAINTED ANEW (places_anew.gd, off; `--placesanew=all`): the new place of the floor he is on; null where there is none, or none wanted.
 const PrisonWhole := preload("res://scripts/prison_whole.gd")
 const TownAnew := preload("res://scripts/town_anew.gd")
+const CampAnew := preload("res://scripts/camp_anew.gd")
 var prison_anew = null
 
 
@@ -2975,6 +2976,8 @@ func _build(where: String, arrive: String) -> void:
 		prison_anew = PrisonWhole.place(where, look.place)
 		if TownAnew.here(where, look.place):
 			prison_anew = TownAnew.new()
+		if CampAnew.here(where, look.place):
+			prison_anew = CampAnew.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero

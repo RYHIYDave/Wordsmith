@@ -159,9 +159,9 @@ if (args[1] === 'hand') {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const g = m.shadows && !m.tall ? A.look(x, y, false) : null, o = g && !g.stand ? g : A.look(x, y, !m.tall), k = (y - y0) * w + x - x0; if (m.tall && !o.stand) continue; a[k] = o.c; id[k] = o.id; d[k] = o.d; }
       return { a, id, d };
     };
-    const whole = at(), steps = m.steps.map((_, n) => {
+    place.lay(name); const whole = at(), steps = m.steps.map((_, n) => {
       const c = new Cut();
-      if (n) { place.lay(name, n); const q = at(); q.a.forEach((v, i) => { if (v && v !== whole.a[i]) c.put(m.tall ? q.id[i] : 1, m.tall ? q.d[i] + 0.02 : 0, x0 + (i % w), y0 + Math.floor(i / w), v); }); place.lay(name); }
+      if (n) { place.lay(name, ((m as { from?: number }).from ?? 0) + n); const q = at(); q.a.forEach((v, i) => { if (v && v !== whole.a[i]) c.put(m.tall ? q.id[i] : 1, m.tall ? q.d[i] + 0.02 : 0, x0 + (i % w), y0 + Math.floor(i / w), v); }); place.lay(name); }
       return { stand: !!m.tall, pics: told(c.out()) };
     });
     out.movers.push({ kind: m.kind, i: m.i, x: m.x, y: m.y, steps });

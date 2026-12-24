@@ -199,7 +199,7 @@ const BT_SAY := "The armourer: \"Take this plain weapon too. A word can be burne
 
 
 func _ready() -> void:
-	if not camp and not rim and main != null and main.prison_anew != null and main.prison_anew.has_method("show_ring"):
+	if main != null and main.prison_anew != null and main.prison_anew.has_method("show_ring"):
 		anew = main.prison_anew
 	# (THE CITY TOWN CLEARED, main.gd CITY_TOWN_CLEAR: the camp's cleared layout, assets/campclear, while it is on)
 	data = JSON.parse_string(FileAccess.get_file_as_string((RIM_DIR if rim else main.dir_of("camp") if camp and main != null else CAMP_DIR if camp else DIR) + "/layout.json"))
@@ -239,13 +239,15 @@ func _ready() -> void:
 				_pics[k] = {"rect": Rect2(a[0], a[1], a[2], a[3]), "anchor": Vector2(a[4], a[5]), "tex": ls}
 	_folk_data = JSON.parse_string(FileAccess.get_file_as_string(FOLK_DIR + "/townsfolk.json"))
 	# (the four painted anew have pictures of their own: town_folk.gd)
-	if anew == null or not TownFolk.made(anew.HERE):
+	if anew == null or not TownFolk.made(anew.home):
 		for s in _folk_data["sheets"]:
 			_folk_sheets.append(load(FOLK_DIR + "/" + s))
 	for l in _folk_data["lists"]:
 		_folk_lists[l["name"]] = l["at"]
 	_ring = data["ring"] if data.get("ring") != null else {"power": {"done": 0.0, "flare": 0.0}, "stones": []}
 	if camp or rim:
+		if anew != null:
+			_folk_anew()
 		_sounds()
 		_lay_gate()
 		if camp:
@@ -259,23 +261,13 @@ func _ready() -> void:
 		if camp and main != null and main.city_more_on():
 			_city_more()
 		return
-	if anew != null and TownFolk.made(anew.HERE):
-		folk = TownFolk.new(anew.HERE)
-		folk.place = anew
-		folk.town = self
-		folk.main = main
-		folk.hero = hero
-		folk.loot = loot
-		folk.sfx = sfx
+	_folk_anew()
 	for p in data["props"]:
 		var kind: String = p["kind"]
 		var at := Vector2(p["x"], p["y"])
 		if FOLK.has(kind):
-			var n := Sprite2D.new()
-			n.centered = false
-			n.position = Iso.to_screen(at.x, at.y)
-			stands.add_child(n)
-			_folk.append({"kind": kind, "node": n, "x": at.x, "y": at.y, "to": "", "act": -1})
+			if folk == null:
+				_one_of_the_folk(kind, at)
 			continue
 		if anew != null:
 			continue
@@ -316,13 +308,38 @@ func _ready() -> void:
 	_show()
 
 
+func _one_of_the_folk(kind: String, at: Vector2) -> void:
+	var n := Sprite2D.new()
+	n.centered = false
+	n.position = Iso.to_screen(at.x, at.y)
+	stands.add_child(n)
+	_folk.append({"kind": kind, "node": n, "x": at.x, "y": at.y, "to": "", "act": -1})
+
+
+## (A TOWN PAINTED ANEW: its four people, with pictures of their own, lit for where they stand: town_folk.gd)
+func _folk_anew() -> void:
+	if anew == null or not TownFolk.made(anew.home):
+		return
+	folk = TownFolk.new(anew.home)
+	folk.place = anew
+	folk.town = self
+	folk.main = main
+	folk.hero = hero
+	folk.loot = loot
+	folk.sfx = sfx
+	for p in data["props"]:
+		if FOLK.has(str(p["kind"])):
+			_one_of_the_folk(p["kind"], Vector2(p["x"], p["y"]))
+
+
 ## THE CITY TOWN'S MOMENTS, the gatehouse's (city_gate.gd, its switch CITY_MOMENTS_GATE): the camp's gate as the story has it
 ## now, before he comes in (its moments, as he does: city_gate.gd arrive): the portcullis raised until it has dropped behind him,
 ## down after; the Order's banner until it has been seen to come down, the city's after.
 func _lay_city_gate() -> void:
-	if not CityGate.on() or main == null or main.look == null or not main.look.has_meta("city_gate_item"):
+	if not CityGate.on() or main == null or main.look == null or (anew == null and not main.look.has_meta("city_gate_item")):
 		return
 	city_gate = CityGate.new()
+	city_gate.anew = anew
 	city_gate.look = main.look
 	city_gate.main = main
 	city_gate.hero = hero
@@ -342,6 +359,7 @@ var city_more = null
 func _city_more() -> void:
 	city_more = preload("res://scripts/city_more.gd").new()
 	city_more.main = main
+	city_more.anew = anew
 	city_more.hero = hero
 	city_more.loot = loot
 	city_more.look = main.look
@@ -353,6 +371,7 @@ func _city_more() -> void:
 func _city_moments() -> void:
 	city_stair = CityStair.new()
 	city_stair.main = main
+	city_stair.anew = anew
 	city_stair.hero = hero
 	city_stair.loot = loot
 	city_stair.stands = stands
@@ -451,6 +470,8 @@ func _process(dt: float) -> void:
 		_show()
 	elif camp:
 		_camp_onward()
+		if anew != null:
+			_show()
 	else:
 		rim_node.show_state()
 	_use()
@@ -621,6 +642,9 @@ func _show() -> void:
 
 ## Where the ring is (art/townscene.ts ringPower): {dark}, or {g: seconds since the stone was given}, or {} burning.
 func _power() -> Dictionary:
+	# (his ring in the later towns burns: he has had it since the first)
+	if camp or rim:
+		return {}
 	if given_at >= 0.0:
 		var g := _t - given_at
 		if g < float(_ring["power"]["done"]):
@@ -1266,7 +1290,7 @@ func _camp_onward() -> void:
 # --- THE RING'S MOMENTS (render.ts standRing3) ---
 
 func _rfx_ready() -> void:
-	var dir: String = anew.HERE + "ring_fx" if anew != null and FileAccess.file_exists(anew.HERE + "ring_fx.json") else RFX_DIR
+	var dir: String = anew.home + "ring_fx" if anew != null and FileAccess.file_exists(anew.home + "ring_fx.json") else RFX_DIR
 	var d = JSON.parse_string(FileAccess.get_file_as_string(dir + ".json"))
 	_rfx_tex = load(dir + ".png")
 	_rfx_tune = d["tune"]
