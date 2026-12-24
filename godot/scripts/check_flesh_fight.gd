@@ -471,6 +471,9 @@ func _fight(hands: String) -> Dictionary:
 		_play(hands)
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
+	if is_instance_valid(boss) and boss.dead:
+		# (his end, heard)
+		await M._wait(3.0)
 	var out := {"cls": M._arg("cls"), "hands": hands, "secs": snappedf(t, 0.1), "end": "HERO FELL" if not h.alive else ("HE IS DEAD" if not is_instance_valid(boss) or boss.dead else "TIME"), "act": ai.phase,
 		"left": roundi(100.0 * maxf(0.0, boss.life) / boss.max_life) if is_instance_valid(boss) else 0, "acts end": changed.map(func(x): return snappedf(x, 0.1)), "flasks": flasks, "worst": roundi(100.0 * worst), "of life": roundi(100.0 * worst_life), "held": snappedf(held / 1e6, 0.1), "did": acts}
 	if _film() and h.alive:

@@ -55,6 +55,11 @@ static func for_fight(where: String, to: bool) -> void:
 		_fights.erase(where)
 
 
+## Whether floor `where` is made anew, by the whole prison's switch or for its fight.
+static func is_on(where: String) -> bool:
+	return (PRISON_ANEW or _fights.has(where)) and not _kept.has(where)
+
+
 ## The solid place that stands in for laying `name` of floor `where`, or null: today's look.
 static func place(where: String, name: String):
 	if not (PRISON_ANEW or _fights.has(where)) or not PLACES.has(where) or _kept.has(where) or not PLACES[where].made(PLACES[where].HERE, name):

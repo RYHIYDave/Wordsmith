@@ -177,6 +177,13 @@ func _walk(to: Vector2, secs: float, until: Callable) -> bool:
 		var t_was := t
 		t += M.get_process_delta_time()
 		if OS.get_environment("WS_BOSSINTRO_DBG") == "1" and floori(t) != floori(t_was):
+			if floori(t) >= 2:
+				var q: Vector2 = h.world + Vector2(0, 0.3)
+				var mm = M.map
+				var o := PackedStringArray()
+				for yy in range(int(q.y) - 2, int(q.y) + 4):
+					o.append(" ".join(range(int(q.x) - 3, int(q.x) + 4).map(func(xx): return "%d%d" % [mm.walk[yy * mm.w + xx], mm.shut[yy * mm.w + xx]])))
+				print("BOSSINTRO DBG tiles round %s fits %s auto %s stick %s\n  %s\n want %s shut_in %s" % [q, mm.fits(q.x, q.y, 0.3), h.auto_dir, M._touch.stick if M._touch != null else null, "\n  ".join(o), M._doors.d if "d" in M._doors else "-", h._act])
 			print("BOSSINTRO DBG walk t %.1f at %s dir %s act '%s' held %.2f pace %.2f arrive %.2f alive %s proc %s" % [t, h.world, h.auto_dir, h._act, h.held, h.scene_pace, h._arrive_t, h.alive, h.is_processing()])
 	_stick(Vector2.ZERO)
 	return until.call()
@@ -922,6 +929,8 @@ func _fall_and_again(kind: String, w: Dictionary) -> Dictionary:
 		again["to"] = mid + (mid - h.world).normalized() * 4.0
 	else:
 		again["to"] = boss.world
+	if OS.get_environment("WS_BOSSINTRO_DBG") == "1":
+		print("BOSSINTRO DBG again: the hero wakes at %s, to %s, the gate %s, the boss at %s; open %s, held %.2f, dragged %s, alive %s, mode %s, paused %s" % [h.world, again["to"], again.get("gate", {}).get("middle"), boss.world, M._mini.open, h.held, h.dragged, h.alive, M.hero_mode, M.get_tree().paused])
 	again["walked"] = await _walk(again["to"], 14.0, func() -> bool: return _begun(again)) if kind != "moth" else await _up_tower()
 	again["f_in"] = Engine.get_frames_drawn()
 	# (out on open ground, where he wakes may have no straight way to the boss (floor 8's gorge): set down at a spot well back

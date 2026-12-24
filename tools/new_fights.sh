@@ -11,7 +11,8 @@ one() {
   k=$1; L="$OUT/${PH}_$k.log"; C=${CLS// /,}; F="--shots=$OUT --phone=1266x585 --touch=1 $SW $MORE"
   case $k in king) K=gking;; wolf) K=mistwolf;; pair) K=scraper;; *) K=$k;; esac
   H="timeout ${SECS:-1500} godot --headless --path godot --fixed-fps 30 -- $F"
-  X="timeout ${SECS:-1500} xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 -- $F"
+  # (MOVIE=1: and the whole of it on film, <dir>/<phase>_<name>.avi)
+  X="timeout ${SECS:-1500} xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 ${MOVIE:+--write-movie $OUT/${PH}_$k.avi} -- $F"
   export XDG_DATA_HOME="$OUT/data_${PH}_$k"
   case $PH in
     intro) case $k in turnkey|wordsmith) return;; stoker|wolf) $X --only=arrivals --side=$k;; *) $X --only=bossintro --bosskind=$K;; esac;;
