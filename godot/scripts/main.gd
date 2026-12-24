@@ -1652,6 +1652,9 @@ func _ready() -> void:
 		preload("res://scripts/hud.gd").TALK_CLEAR = _arg("talkclear") == "1"
 	# (THE PRISON ANEW, floors 1 to 5 with their dead, their cult and their bosses, off till his yes: prison_whole.gd, `--prisonanew=1` for a run)
 	PrisonWhole.turn_on(self)
+	# (FLOORS 6 TO 20 PAINTED ANEW, places_anew.gd, each off till his yes to it: `--placesanew=9`, `6,9` or `all` for a run)
+	if _arg("placesanew") != "":
+		PlacesAnew.ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(n): return int(n))
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -2499,6 +2502,8 @@ func _armed() -> void:
 
 ## THE PRISON ANEW (prison_whole.gd PRISON_ANEW, off; `--prisonanew=1`): a floor's new place while he is on it; null anywhere else.
 const PrisonWhole := preload("res://scripts/prison_whole.gd")
+const PlacesAnew := preload("res://scripts/places_anew.gd")
+const GardenAnew := preload("res://scripts/garden_anew.gd")
 var prison_anew = null
 
 
@@ -2673,6 +2678,9 @@ func _build(where: String, arrive: String) -> void:
 		look.stands = stands
 		# (THE PRISON ANEW, prison_whole.gd, off: a floor made solid under one light stands in for its look)
 		prison_anew = PrisonWhole.place(where, look.place)
+		# (and floor 16, the Swan Gardens, garden_anew.gd, by places_anew.gd)
+		if prison_anew == null and GardenAnew.here(PlacesAnew.ON, where, look.place):
+			prison_anew = GardenAnew.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero
@@ -6325,6 +6333,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "lair":
 		await load("res://scripts/check_lair.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOORS 6 TO 20 PAINTED ANEW: check_places.gd, `--floor=16`)
+	if _arg("only") == "places":
+		await load("res://scripts/check_places.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "prisonwhole":
