@@ -370,11 +370,12 @@ func _play(f: int, life_k: float) -> Dictionary:
 		var to: Vector2 = target.world - h.world
 		var dlen: float = to.length()
 		# (in sight, or within his reach whatever lies between: across the Swamp Colossus's water, which sight does not cross)
-		var see: bool = (M._monsters.sees(h.world, target.world) or (not (target is Spot) and dlen <= minf(reach, 2.0) + float(target.r))) and _open_to(target)
+		var see: bool = M._monsters.sees(h.world, target.world) or (not (target is Spot) and dlen <= minf(reach, 2.0) + float(target.r))
 		# (a thing to take is walked onto, not stood off from: a key is taken from 0.6 tiles, a lever from 1.5)
 		# (A CHAINED RARE, held: nothing reaches him till his chains are broken, E within 2.4 tiles; a player after his word goes up
 		# to him and breaks them)
 		var chain = _held_chain(target)
+		see = see and _open_to(target)
 		if chain != null and dlen <= 2.2 and see and t - e_at > 1.5:
 			e_at = t
 			chains += 1

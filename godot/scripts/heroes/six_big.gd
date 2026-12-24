@@ -64,6 +64,7 @@ func go(n: int, at: Vector2) -> void:
 	kit.last_big = {"step": s, "spot": at, "hits": 0}
 	kit._say({"t": "sixBig", "what": "go", "n": s, "x": from.x, "y": from.y, "tx": at.x, "ty": at.y})
 	var late := lands()
+	kit.big_let_go()
 	if late <= 0.0:
 		kit._go(s, from, way, at, float(r["count_dmg"]) * k, true)
 	else:

@@ -222,6 +222,7 @@ func _knives_go(dt: float) -> void:
 					n = m.world
 				if m != null or float(q["left"]) <= 0.0 or not h.shot_clear(n.x, n.y):
 					q.merge({"st": "in", "t": 0.0, "m": m}, true)
+					snd("as_knife_in", "", linear_to_db(0.7))
 					if m == null and not h.shot_clear(n.x, n.y):
 						h.bells_at_wall(n, 0.3)
 						n = at
@@ -233,6 +234,7 @@ func _knives_go(dt: float) -> void:
 					q["y"] = q["m"].world.y
 				if float(q["t"]) >= float(N["stick"]) + float(q.get("late", 0.0)):
 					q["st"] = "home"
+					snd("as_knife_out", "", linear_to_db(0.6))
 			"home":
 				var n: Vector2 = at.move_toward(h.world, go * 1.2)
 				sweep(2, at, n, float(N["wide"]), float(q["frac"]), q["had"], func(o) -> void: _home_hit(o))
@@ -240,6 +242,7 @@ func _knives_go(dt: float) -> void:
 				q["y"] = n.y
 				if n.distance_to(h.world) < 0.4:
 					knives.remove_at(k)
+					snd("as_knife_back", "", linear_to_db(0.6))
 
 
 func _home_hit(m) -> void:

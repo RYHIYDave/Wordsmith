@@ -242,6 +242,7 @@ func on_back() -> int:
 ## The ball's burst in his own paint, not the common one.
 func _say(e: Dictionary) -> void:
 	if own() and str(e["t"]) == "burst" and look != null and is_instance_valid(look):
+		snd("cn_ball_blow", "", linear_to_db(0.8))
 		look.on_event({"t": "cnBall", "x": e["x"], "y": e["y"]}, h.fx)
 		return
 	super(e)
@@ -249,5 +250,6 @@ func _say(e: Dictionary) -> void:
 
 func _end_shot(p: Dictionary) -> void:
 	if own() and look != null and is_instance_valid(look):
+		snd("cn_ball_blow", "", linear_to_db(0.8))
 		look.on_event({"t": "cnBall", "x": p["x"], "y": p["y"]}, h.fx)
 	super(p)

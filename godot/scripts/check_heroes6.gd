@@ -1985,10 +1985,10 @@ func _film() -> void:
 
 
 ## THE SOUNDS OF A FILM: every one the game plays, as it begins it: the film's second, the name asked for (one of the six's own names with what it borrows
-## today in `borrowed`), the file, its pitch and how loud, and who: "hero" what he does, "hit" what any hero's blow or word sounds like as it lands,
+## today in `borrowed`, "" for a moment that makes no sound yet and has no file), the file, its pitch and how loud, and who: "hero" what he does, "hit" what any hero's blow or word sounds like as it lands, his being hurt too,
 ## "voice" his voice, "world" all else (the monsters, the steps, the floor).
-const FROM_HIM := ["dodge", "lunge", "swing", "equip", "whirl", "slam", "power", "volley", "shot", "nova", "explode", "trapBoom", "trapSet"]
-const OF_BLOWS := ["hit", "crit", "fire", "frost", "zap", "arrowHit", "leech", "word_lasting", "word_fleeting", "word_vast"]
+const FROM_HIM := ["dodge", "lunge", "roll_tumble"]
+const OF_BLOWS := ["hurt", "explode", "power", "slam", "hit", "crit", "fire", "frost", "zap", "arrowHit", "leech", "word_lasting", "word_fleeting", "word_vast"]
 var _heard := []
 func _listen() -> void:
 	if h.sfx == null:
@@ -1998,11 +1998,16 @@ func _listen() -> void:
 		K.sounds.clear()
 	for q in h.sfx.heard:
 		var of := {"t": snappedf(_shot_n / 30.0, 0.01), "name": str(q[0]), "file": str(q[1])}
+		# (the player that began it last: the one that has played the least of it)
+		var least := INF
 		for p in h.sfx._voices + h.sfx._lines:
-			if p.stream != null and p.playing and p.stream.resource_path.get_file() == str(q[1]) and p.get_playback_position() < 0.15:
-				of["pitch"] = snappedf(p.pitch_scale, 0.001)
-				of["db"] = snappedf(p.volume_db, 0.1)
-		of["who"] = "voice" if str(q[0]).begins_with(h.cls + "_") else ("hero" if str(q[0]) in FROM_HIM else ("hit" if str(q[0]) in OF_BLOWS else "world"))
+			if p.stream != null and p.stream.resource_path.get_file() == str(q[1]):
+				var gone_: float = p.get_playback_position() if p.playing else 1000.0
+				if gone_ < least:
+					least = gone_
+					of["pitch"] = snappedf(p.pitch_scale, 0.001)
+					of["db"] = snappedf(p.volume_db, 0.1)
+		of["who"] = "voice" if str(q[0]).begins_with(h.cls + "_") else ("hero" if str(q[0]) in FROM_HIM or str(q[0]).begins_with("step_") else ("hit" if str(q[0]) in OF_BLOWS else "world"))
 		for m in mine:
 			if str(q[0]) == str(m[0]) or str(q[0]) in str(m[1]).split(" + "):
 				of["borrowed"] = str(m[1])
@@ -2011,6 +2016,10 @@ func _listen() -> void:
 				break
 		_heard.append(of)
 	h.sfx.heard.clear()
+	# (and the moments that have a name and no sound yet)
+	for m in mine:
+		if str(m[1]) == "" and h.sfx._takes_of(str(m[0])).is_empty():
+			_heard.append({"t": snappedf(_shot_n / 30.0, 0.01), "name": str(m[0]), "file": "", "pitch": 1.0, "db": snappedf(float(m[2]), 0.1), "who": "hero", "borrowed": ""})
 
 
 func _reel() -> void:
@@ -2092,6 +2101,11 @@ func _hold_now(c: String) -> void:
 	if c == "spellslinger":
 		K.reload_t = 0.0
 		K.loaded = K.most()
+	# (his marks and his favour full, so that the great one of each is seen and heard)
+	if c == "assassin" and near_one(3.0) != null:
+		K.mark(near_one(3.0), 8)
+	if c == "gladiator":
+		K.win(100.0)
 	for i in (2 if c == "cannoneer" else 1):
 		h.touch_aim = {1: at}
 		h.auto_whirl = true

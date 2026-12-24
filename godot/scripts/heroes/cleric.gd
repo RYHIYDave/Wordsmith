@@ -250,13 +250,17 @@ func singes(dt: float) -> void:
 		snd("cl_round_hit", "hit", linear_to_db(0.3))
 
 
+## (heard as she swings it up, not as it is down)
+func big_let_go() -> void:
+	snd("cl_judge_go", "whirl", linear_to_db(0.8))
+
+
 func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _first: bool) -> void:
 	var i := clampi(step, 1, 3) - 1
 	var many := 3 if h.has("clthree") else 1
 	for q in many:
 		var far: float = float(N["far"][i]) * (q + 1) / many
 		falls.append({"to": _reach_point(from + way * far, far, from), "t": (0.0 if h.big.lands() > 0.0 else 0.16) + 0.2 * q, "step": step, "frac": frac * float(N["dmg"][i]) * (0.5 if many > 1 else 1.0), "way": way, "base": frac, "last": q == many - 1})
-	snd("cl_judge_go", "whirl", linear_to_db(0.8))
 
 
 func _comes_down(f: Dictionary) -> void:

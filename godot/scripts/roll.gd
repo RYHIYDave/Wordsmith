@@ -81,6 +81,11 @@ func active() -> bool:
 	return not mv.is_empty()
 
 
+## (THE SIX NEW HEROES, in their own pictures: no hoop under them; the roll's button by the big move's shows the same wait: hud.gd _roll_mark)
+func no_rings() -> bool:
+	return h.kit != null and h.kit.has_method("quiet") and h.kit.own()
+
+
 ## The talent that turns his roll, or "" for the plain one (only a stone of his own class's tree: talents.gd ROLL_TWIGS).
 func turned() -> String:
 	# (THE SIX NEW HEROES: their own stone, heroes/six_kit.gd roll_kind)
@@ -469,7 +474,7 @@ class _Fx extends Node2D:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		# (ITS WAIT: a thin cyan ring under his feet filling round as the roll comes back, gone once it is ready; nothing on the HUD)
 		var ready: float = r.readiness()
-		if ready < 1.0 and r.mv.is_empty() and h.alive:
+		if not r.no_rings() and ready < 1.0 and r.mv.is_empty() and h.alive:
 			draw_set_transform(Vector2(0, -float(h._lift)), 0.0, Vector2(1.0, 0.5))
 			draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 48, Color(0.04, 0.04, 0.1, 0.45), 4.0)
 			draw_arc(Vector2.ZERO, 22.0, -PI / 2.0, -PI / 2.0 + TAU * ready, 48, Color(CYAN.r, CYAN.g, CYAN.b, 0.8), 2.0)
