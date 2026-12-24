@@ -53,7 +53,18 @@ func run(main, hero, d: String) -> void:
 			await _floor()
 
 
+func _plain() -> void:
+	# (nothing in the picture that waits to be pressed: no new word, no point)
+	M._hud._lesson_told = true
+	M._hud.lesson_t = -1.0
+	M.trial = maxi(1, M.trial)
+	M.loot.words = {}
+	M.loot.points = 0
+	M.loot.msgs = []
+
+
 func _line_for(secs: float) -> void:
+	_plain()
 	top.line = str(M._arg("line")).replace("_", " ")
 	await M._wait(secs)
 	top.line = ""
@@ -82,7 +93,6 @@ func _page() -> void:
 		M._begin_again()
 		return
 	await M._wait(1.6)
-	M.loot.msgs = []
 	M._touch.set_process(false)
 	var b = M.practice_board
 	_said("FROM")
@@ -94,6 +104,7 @@ func _page() -> void:
 		t += 1.0 / 30.0
 	h.auto_dir = Vector2.ZERO
 	await M._wait(0.7)
+	top.line = ""
 	var p = b.open_page()
 	p._start_only_writes = true
 	await M._wait(1.1)
@@ -121,8 +132,6 @@ func _floor() -> void:
 	CAP = float(M._arg("secs"))
 	M.go_to("floor%d" % f, "down" if f > 1 else "stairs")
 	await M._wait(1.2)
-	M._hud._lesson_told = true
-	M._hud.lesson_t = -1.0
 	_said("FROM")
 	_line_for(3.0)
 	await _play(f, float(M._arg("life")) if M._arg("life") != "" else 0.6)
