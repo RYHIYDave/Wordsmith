@@ -118,13 +118,13 @@ class Fx:
     def beam(p, x0, y0, x1, y1, wide=1.0, burst=True):
         """The beam: long blades one behind another with dark between them, a white core broken here and there; narrow where it leaves the stone, broad where it lands."""
         r = p.r; L = math.hypot(x1 - x0, y1 - y0); a = math.atan2(y1 - y0, x1 - x0); u, v = math.cos(a), math.sin(a); q = lambda l, w: (x0 + u * l - v * w, y0 + v * l + u * w)
-        w_at = lambda l: wide * (4.5 + 7.5 * min(1, l / 60) + 5 * l / 400)
+        w_at = lambda l: wide * (4.5 + 7.5 * min(1, l / 60) + 5 * l / 400) * (1 - 0.55 * max(0, 1 - (L - l) / 46) ** 2)
         for tone, n, k, long, thick in ((0, 0.42, 1.25, (26, 70), 4.5), (1, 0.4, 1.0, (24, 60), 4.2), (2, 0.36, 0.78, (20, 56), 3.8), (3, 0.26, 0.55, (18, 48), 3.6)):
             for i in range(int(L * n * wide ** 0.5)):
-                l = r.uniform(2, L); o = r.uniform(-1, 1) * w_at(l) * k; ln = min(r.uniform(*long), L - l + 12); p.splinter(*q(l, o), a + r.uniform(-0.035, 0.035) + o * 0.002, ln, thick * r.uniform(0.6, 1.1), tone, r.uniform(0.2, 0.7))
+                l = r.uniform(2, L); o = r.uniform(-1, 1) * w_at(l) * k; ln = min(r.uniform(*long), max(6, L - l + r.uniform(-34, 26))); p.splinter(*q(l, o), a + r.uniform(-0.035, 0.035) + o * 0.002, ln, thick * r.uniform(0.6, 1.1), tone, r.uniform(0.2, 0.7))
         l = 0
         while l < L:
-            ln = r.uniform(26, 74); p.splinter(*q(l, r.uniform(-1.2, 1.2) * wide), a, min(ln, L - l + 8), wide * (4 + 4.5 * min(1, l / 70)), 4, 0.5); p.splinter(*q(l + 4, r.uniform(-1, 1) * wide), a, min(ln * 0.8, L - l + 4), wide * (2.2 + 2.6 * min(1, l / 70)), 5, 0.5); l += ln * r.uniform(0.62, 0.95)
+            ln = r.uniform(26, 74); p.splinter(*q(l, r.uniform(-1.2, 1.2) * wide), a, min(ln, L - l + r.uniform(-12, 18)), wide * (4 + 4.5 * min(1, l / 70)), 4, 0.5); p.splinter(*q(l + 4, r.uniform(-1, 1) * wide), a, min(ln * 0.8, L - l + 4), wide * (2.2 + 2.6 * min(1, l / 70)), 5, 0.5); l += ln * r.uniform(0.62, 0.95)
         # (threads that spring off it and fall away)
         for i in range(int(L / 26)):
             l = r.uniform(12, L); sg = r.choice((-1, 1)); o = w_at(l) * 0.9 * sg; b = a + sg * r.uniform(0.25, 0.7); x, y = q(l, o)

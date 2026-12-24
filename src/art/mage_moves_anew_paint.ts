@@ -673,7 +673,7 @@ export function paintMageMoves(s: Skeleton, q: Posed, side: MuSide, B: Build, lo
       const blown: V3 = blow > 0 ? add(mul(f, -blow * (2.6 + 12.5 * behind) * gust), [0, 0, blow * 7.5 * behind ** 1.4 * gust]) : [0, 0, 0];
       const o3 = about(outs[i], [0, 0, 1], loose.turn), late = dirR(loose.robe);
       // (cloth does not grow: what goes out over a wide stride is missing at its hem)
-      const taken = Math.min(6, Math.max(0, R - 9.5) * 0.5);
+      const taken = Math.min(8, Math.max(0, R - 9.5) * 0.72);
       const hem = add([centre[0] + o3[0] * (R + loose.out), centre[1] + o3[1] * (R + loose.out), hemUp[i] - 0.3 * w + loose.out * 0.55 + taken] as V3, add(add(late, blown), mul(outs[i], gale * 0.4 * behind)));
       const band = add(hem, [0, 0, 1.0]);
       const hipP = ring(hipRing, 0.35 + 0.35 * w);
