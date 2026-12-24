@@ -181,7 +181,7 @@ func dent(at: Vector2) -> void:
 func lie(at: Vector2, name: String, flat := true) -> Sprite2D:
 	var s := _pic(name)
 	s.position = Iso.to_screen(at.x, at.y)
-	(mgr.main.look.flat_layer if flat else mgr.stands).add_child(s)
+	(mgr.main.look.flat_layer if flat and mgr.main != null else mgr.stands).add_child(s)
 	return s
 
 

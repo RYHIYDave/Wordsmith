@@ -285,6 +285,13 @@ func _sweep() -> void:
 		if is_instance_valid(m):
 			m.free()
 	mgr.list.clear()
+	# (what a boss's rules stand beside him: the Warden's great door)
+	for c in mgr.stands.get_children():
+		if is_instance_valid(c) and c is Warden.Gate:
+			for q in c._dents:
+				if is_instance_valid(q):
+					q.free()
+			c.free()
 
 
 func _make(rec: Dictionary, f: Vector2):
@@ -308,7 +315,14 @@ func _make(rec: Dictionary, f: Vector2):
 	return m
 
 
+## (THE WARDEN PAINTED ANEW has no table of acts as the others have: his blows, begun at the moment he turns no more: act1/warden_anew.gd)
+const Warden := preload("res://scripts/act1/warden_anew.gd")
+const WARDENS := [["slam", Warden.SLAM, "hit"], ["side", Warden.SIDE, "from"], ["fling", Warden.FLING, "hit"], ["irons", Warden.IRONS, "hit"]]
+
+
 static func acts_of(ai) -> Array:
+	if ai is Warden:
+		return WARDENS.map(func(w): return {"id": "warden:" + w[0], "clip": w[0], "long": w[1]["n"] / Warden.FPS, "hit": w[1][w[2]], "near": w[1].get("near", w[1].get("reach", 2.0)) * 0.5, "far": w[1].get("near", 3.0)})
 	if ai.has_method("acts"):
 		return ai.acts()
 	if ai.has_method("_acts"):
@@ -320,7 +334,11 @@ func _begin(m, A: Array, i: int) -> void:
 	var ai = m.h2
 	if ai.get("cds") is Array and ai.cds.size() != A.size():
 		ai.cds = A.map(func(_a): return 9.0)
-	if ai.has_method("start_act"):
+	if ai is Warden:
+		ai.look = m.face
+		ai._begin(m, WARDENS[i][0])
+		ai.act["t"] = float(WARDENS[i][1]["aims"])
+	elif ai.has_method("start_act"):
 		ai.start_act(m, A, i, h)
 	elif ai.has_method("_acts") and str(m.kind) != "minifm":
 		ai._start(m, A, i, h)
@@ -452,7 +470,7 @@ func _who() -> Array:
 					mgr._defs[k] = data["defs"][k]
 			for m in data["monsters"]:
 				var kind := str(m["kind"])
-				if not (Monster.BOSS_AI.has(kind) or str(m.get("row", "")) == "turnkey") or kind == "eye":
+				if not (Monster.BOSS_AI.has(kind) or str(m.get("row", "")) == "turnkey" or (kind == "warden" and Warden.WARDEN_ANEW)) or kind == "eye":
 					continue
 				# (the same body in another colour is the same body: a figure's first look stands for all)
 				var figure := str(m["figure"])
@@ -460,7 +478,7 @@ func _who() -> Array:
 					# (minutes of painting to play her out: `--kinds=moth` on its own)
 					continue
 				var key := kind + ":" + figure.split("_")[0] + (str(m.get("form", 0)) if kind in ["pguard", "rshadow", "order", "watch", "fieldhand"] else "")
-				if seen.has(key) or (not only.is_empty() and not only.has(kind)):
+				if seen.has(key) or (not only.is_empty() and not only.has(kind) and not only.has(str(m.get("row", "")))):
 					continue
 				seen[key] = true
 				var drawn: String = Mons.redrawn(Mons.Unfinished.figure_of(Mons.Crawler.figure_of(Mons.Warchief.figure_of(figure))))
@@ -529,6 +547,10 @@ func _kind(rec: Dictionary) -> void:
 	var W := ways(art)
 	var m = _make(rec, Vector2(1, 0))
 	var A := acts_of(m.h2)
+	if m.art != null and m.art != art:
+		# (one who puts on another figure as he is made: the Turnkey painted anew)
+		art = m.art
+		rec["art"] = art
 	_sweep()
 	var eight := eight_of(kind, art)
 	var clips: Array = []

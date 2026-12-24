@@ -2,7 +2,7 @@
 # THE NEW FIGHTS (anew.gd FIGHTS), each by its own check with the one switch on: tools/new_fights.sh <dir> <phase> [names; none: all]
 #   intro    his entrance, cut short, his fall and "Fight again" (check_boss_intro.gd; the Stoker's: check_arrivals.gd; the Turnkey and the Warden have none)
 #   deadly   his whole fight to its end: CLS heroes ("warrior mage"), HANDS hands ("middling"), one fight each
-#   sides    left and right (check_left_right.gd; the Warden and the Turnkey are not in its table)
+#   sides    left and right (check_left_right.gd)
 # OFF=1: the switch off. A log a fight; at the end a line for each: script errors, and its check's own last word. JOBS at once (4).
 OUT=$(realpath -m "$1"); PH=$2; shift 2; cd "$(dirname "$0")/.."; mkdir -p "$OUT"
 ALL="warden headsman turnkey chained stoker amalgam fleshmancer queen cantor stag crier pair physician censor princess prince king moth wordsmith"; N=${*:-$ALL}
@@ -30,7 +30,7 @@ one() {
       princess) WS_PROFILE_CLS="$CLS" WS_RK_FIGHTS=1 WS_RK_HAND=$HANDS $H --only=princessdeadly --boss=princess;;
       moth) $H --only=mothanew --what=hard --cls=$C --fights=1 $([ "$HANDS" = middling ] && echo --hand=middling);;
       *) WS_PROFILE_CLS="$CLS" WS_RK_FIGHTS=1 $H --only=ratkingdeadly --boss=$K --hands=${HANDS// /,};; esac;;
-    sides) case $k in warden|turnkey|wordsmith) return;; pair) $H --only=leftright --kinds=scraper,quill;; *) $H --only=leftright --kinds=$K;; esac;;
+    sides) case $k in wordsmith) return;; pair) $H --only=leftright --kinds=scraper,quill;; *) $H --only=leftright --kinds=$K;; esac;;
   esac > "$L" 2>&1
   echo "$k: exit $?, script errors $(grep -c 'SCRIPT ERROR' "$L"), shaders' $(grep -c 'SHADER ERROR' "$L"), other errors $(grep -c '^ERROR' "$L") | $(grep -E '^(HFIGHT|FLESHFIGHT|CRF|DEADLY|WS[A-Z]*|CHAINEDFIGHT DONE|CRIER[A-Z]* |PHDEADLY|BOSSINTRO: |ARRIVALS?.*checks|RKDEADLY \{|AMDEADLY \{|MOTHHARD|STOKERFIGHT|TKHANDS|PFFIGHT|PFDEADLY|PRINCE|LEFTRIGHT DONE|WARDENFIGHT|WF)' "$L" | tail -4 | cut -c1-300)"
 }
