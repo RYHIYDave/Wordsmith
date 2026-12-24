@@ -77,7 +77,12 @@ var _t := 0.0
 
 static func snd(of, name: String) -> void:
 	var q: Array = SOUND[name]
+	var log = of.mgr.sfx.get("log")
+	var n: int = log.size() if log != null else 0
 	of.mgr.sfx.play(q[0], q[1])
+	# (a check's own list of sounds, sfx_log.gd: which of his it was)
+	if log != null and log.size() > n:
+		log[-1]["mine"] = name
 	var p = of.mgr.sfx.get("last_player")
 	if p != null and is_instance_valid(p):
 		p.pitch_scale = float(p.pitch_scale) * float(q[2])
@@ -238,7 +243,7 @@ func let_go() -> void:
 ## Where he wheels the hero to: before his table, in the lamp's light.
 func lamp_at() -> Vector2:
 	var p := Iso.to_world(lamp.position) if _table_found else home
-	for q in [Vector2(1.1, 1.1), Vector2(1.6, 0.4), Vector2(0.4, 1.6), Vector2.ZERO]:
+	for q in [Vector2(1.7, 1.7), Vector2(1.4, 1.4), Vector2(1.9, 0.6), Vector2(0.6, 1.9), Vector2.ZERO]:
 		if m.mgr.map.fits(p.x + q.x, p.y + q.y, 0.3):
 			return p + q
 	return home

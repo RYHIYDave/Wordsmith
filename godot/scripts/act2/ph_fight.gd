@@ -26,7 +26,7 @@ const LIFE := 3.8
 ## (`dose`: what the needle has made of him; tiles a second: a heron's walk; quicker with the arm; on all fours)
 const PACE := {"": 1.7, "red": 2.5, "green": 6.4}
 const GAIT := {"pace": 1.45 / 1.5, "cycle": 1.0 / 12.0, "setOff": 0.0, "halt": 0.0, "stopAt": 1.7, "slack": 0.35, "trueBack": true}
-const RAP := {"taps": [0.13, 0.31], "aim": [0.79, 0.92], "hit": 1.0, "long": 1.6, "over": 0.95, "to": 2.75, "half": 0.8, "at": 1.95, "r": 1.1}
+const RAP := {"taps": [0.13, 0.31], "aim": [0.8, 0.94], "hit": 1.0, "long": 1.6, "over": 0.95, "to": 2.75, "half": 0.8, "at": 1.95, "r": 1.1}
 const CLUB := {"hit": 0.75, "long": 1.35, "aim": 0.5, "at": 1.35, "r": 1.55}
 const LENS := {"up": 0.45, "look": 2.2, "long": 22.0 / 12.0 + 1.2, "half": 0.24, "reach": 15.0, "turn": 0.85, "find": 0.16, "double": 9.0, "wake": 7.0}
 const NEEDLE := {"from": 0.35, "to": 1.55, "in": 1.62, "long": 2.1, "near": 2.6, "far": 8.0}
@@ -39,7 +39,7 @@ const GREAT := 14.0
 const FOE := Color("#ff8a3a")
 
 const ACTS := [
-	{"id": "physician:rap", "clip": "rap", "long": 1.6, "hit": 1.0, "dmg": 0.82, "cooldown": 0.0, "first": 0.0, "after": 0.22, "near": 0.0, "far": 2.5},
+	{"id": "physician:rap", "clip": "rap", "long": 1.6, "hit": 1.0, "dmg": 0.64, "cooldown": 0.0, "first": 0.0, "after": 0.22, "near": 0.0, "far": 2.5},
 	{"id": "physician:club", "clip": "clubhit", "long": 1.35, "hit": 0.75, "dmg": 1.2, "cooldown": 0.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 2.6, "forced": true},
 	{"id": "physician:needle", "clip": "needle", "long": 2.1, "hit": 1.62, "dmg": 0.0, "cooldown": 17.0, "first": 7.5, "after": 0.05, "near": 0.0, "far": 14.0, "great": true},
 	{"id": "physician:lens", "clip": "lens", "long": 22.0 / 12.0 + 1.2, "hit": 0.45, "dmg": 0.0, "cooldown": 20.0, "first": 3.0, "after": 0.25, "near": 0.0, "far": 14.0, "great": true,
@@ -315,8 +315,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				if crossed(t0, t1, float(RAP["taps"][k])):
 					Hall.snd(m, "tap")
 			# (whoever hugs him: he goes back a step on to his one leg, as he must to bring it down)
-			if t1 > 0.32 and t1 < 0.7 and float(act["away"]) < 1.5:
-				slide(m, -m.face * (1.5 - float(act["away"])) / 0.38 * dt)
+			# (and keeps the hero at the needle's length till he lets it fall: to be under it is to run in at the last moment, not to stand there)
+			var near: float = hero.world.distance_to(m.world)
+			if t1 > 0.32 and t1 < float(act["aim_to"]) and near < 1.5:
+				slide(m, -m.face * minf(1.5 - near, 3.0 * dt))
 			if crossed(t0, t1, float(RAP["hit"])):
 				var r := rel(m, hero)
 				if rap_strikes(r.x, r.y):
@@ -424,7 +426,17 @@ func _bed(m, dt: float, hero) -> void:
 			var rock := 0.09 * sin(pt * 22.0) * minf(1.0, pt * 3.0)
 			hall.push_bed(m.world + m.face * (float(BED["off"]) + rock), m.face)
 			_as(m, "push", 0.07 + 0.04 * sin(pt * 22.0))
-			if pt >= float(BED["aim"]):
+			# (nothing in its way for its first tiles, his own table least of all: else he steps aside with it to a free line, up to 0.7 s longer)
+			var free := _bed_way(m, m.world)
+			if not free:
+				var side := Vector2(m.face.y, -m.face.x)
+				var go: Vector2 = -m.face
+				for k in [0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6]:
+					if _bed_way(m, m.world + side * k):
+						go = side * signf(k)
+						break
+				slide(m, go * 3.4 * dt, 0.3)
+			if pt >= float(BED["aim"]) + (0.0 if free else 0.7):
 				act["run"] = 0.0
 				_phase("run")
 				Hall.snd(m, "run")
@@ -503,6 +515,15 @@ func _bed(m, dt: float, hero) -> void:
 			hall.push_bed(m.world + m.face * float(BED["off"]), m.face)
 			if pt >= float(BED["miss"]):
 				act["t"] = 1.0e9
+
+
+## Whether the bed, pushed from `at` the way he looks, has its first tiles free.
+func _bed_way(m, at: Vector2) -> bool:
+	for k in [0.9, 1.4, 1.9, 2.4]:
+		var q: Vector2 = at + m.face * (float(BED["off"]) + k)
+		if not m.mgr.clear(q.x, q.y, 0.25, false):
+			return false
+	return true
 
 
 func _phase(p: String) -> void:

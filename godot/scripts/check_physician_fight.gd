@@ -54,6 +54,8 @@ func run(main, hero, d: String) -> void:
 	match M._arg("what"):
 		"fight":
 			await _fight()
+		"burn":
+			await _burn()
 		_:
 			await _poses()
 	print("PHFIGHT done")
@@ -68,6 +70,32 @@ func _quiet() -> void:
 	boss._cd = 99.0
 	for k in boss.h2.cds.size():
 		boss.h2.cds[k] = 99.0
+
+
+## Each ail on him, standing, in a move and on all fours: a picture of each, and that it shows on him and hurts him.
+func _burn() -> void:
+	for q in [["fire", "burning"], ["poison", "poisoned"], ["ice", "chilled"]]:
+		for how in ["stand", "rap", "green"]:
+			boss.h2.act = null
+			boss.h2.dose = "green" if how == "green" else ""
+			boss.h2.dose_t = 0.0
+			h.world = boss.world + Vector2(2.2, -1.0)
+			h._place()
+			_quiet()
+			boss.life = boss.max_life
+			boss.damage(200.0, q[0] if q[0] != "poison" else "phys", false, false, [q[0]], q[0] == "poison")
+			if how == "rap":
+				boss.h2.start_act(boss, F.ACTS, 0, h)
+			for i in 26:
+				_quiet()
+				await M.get_tree().process_frame
+			var l0: float = boss.life
+			await _snap("ail_%s_%s" % [q[1], how])
+			for i in 30:
+				_quiet()
+				await M.get_tree().process_frame
+			print("PHFIGHT AIL %s, %s: burn %.0f for %.1f s, poison %.0f for %.1f s, pace %.2f; a second takes %d of his life" % [q[1], how, boss.burn_dps, boss.burn_t, boss.poison_dps, boss.poison_t, boss.chill_pace(), l0 - boss.life])
+	boss.h2.dose = ""
 
 
 func _poses() -> void:
@@ -160,6 +188,11 @@ var _roll_in := 0.0
 
 
 func _go(way: Vector2) -> void:
+	# (away from him, but not out to the wall)
+	if boss != null and boss.h2 != null and boss.h2.hall != null and way.length() > 0.02:
+		var back: Vector2 = boss.h2.hall.home - h.world
+		if back.length() > 4.0:
+			way = way.normalized() + back.normalized() * 0.9
 	h.auto_dir = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.02 else Vector2.ZERO
 
 
@@ -304,6 +337,10 @@ func _play(_dt: float) -> void:
 	var across := Vector2(1, -1).normalized()
 	if off.dot(across) * _side < -0.4:
 		_side = -_side
+	# (and never out to the wall: far from the middle of the ward, on the hand that is nearer it, so that he comes back in)
+	var mid: Vector2 = hall.home - boss.world
+	if mid.length() > 2.6 and absf(mid.dot(across)) > 1.0:
+		_side = signf(mid.dot(across))
 	var spot: Vector2 = boss.world + across * _side * 1.4 + Vector2(1, 1).normalized() * 0.15
 	if not boss.mgr.clear(spot.x, spot.y, 0.3):
 		_side = -_side
@@ -358,6 +395,7 @@ func _fight() -> void:
 		var dt: float = M.get_process_delta_time()
 		t += dt
 		_roll_in -= dt
+		M.loot.points = 0
 		var now := 0
 		for x in boss.art.sheets:
 			if x != null:
@@ -384,6 +422,7 @@ func _fight() -> void:
 	var u := 0.0
 	var fell: Vector2 = boss.world
 	while u < 7.0:
+		M.loot.points = 0
 		# (he steps back, to the side he is on, and looks on)
 		var off: Vector2 = h.world - fell
 		h.auto_dir = Vector2.ZERO

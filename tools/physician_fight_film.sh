@@ -3,6 +3,8 @@
 #   leaves in <run dir>: film.avi, log.txt, sounds.raw.json (every sound: sfx_log.gd), the music and the hall's air by themselves
 RUN=$(realpath -m "$1"); OUT=$(realpath -m "$2"); FROM=$3; TO=$4; MB=$5; shift 5; ROOT=$(cd "$(dirname "$0")/.." && pwd); mkdir -p "$RUN" "$(dirname "$OUT")"
 if [ "$1" != "--cut" ]; then cd "$ROOT/godot"; rm -f "$RUN"/film.avi
+# (the film as large as the phone's picture: the film's size is the project's, set before the game begins; two films at once share the file)
+printf '[display]\nwindow/size/viewport_width=1266\nwindow/size/viewport_height=584\n' > override.cfg; (sleep 25; rm -f "$ROOT/godot/override.cfg") &
 timeout 1500 xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 30 --write-movie "$RUN/film.avi" -- --only=physicianfight --physicianfight=1 --what=fight --soundlog="$RUN/sounds.raw.json" --shots="$RUN" --phone=1266x585 --touch=1 "$@" > "$RUN/log.txt" 2>&1; fi
 grep -E "SCRIPT ERROR|PHFIGHT (T|D|F|h)" "$RUN/log.txt" | cut -c1-260
 A=$(grep -oE "PHFIGHT FROM [0-9]+" "$RUN/log.txt" | awk '{print $3}'); D=$(grep -oE "PHFIGHT DEAD AT [0-9]+" "$RUN/log.txt" | awk '{print $4}')
