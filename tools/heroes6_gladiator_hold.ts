@@ -4,24 +4,16 @@
 //   1 the fist beside or a little before its own hip, on its own side of him, never before the belly; the elbow behind it and not out at the side
 //   2 the blade forward, 20 degrees at most to either side, rising 15 to 40
 //   3 the wrist straight, 25 degrees at most, thumb side up: a grip lies slanting in a closed fist, 65 degrees off the forearm when the wrist is straight; the blade in the forearm's own upright plane
-//   4 from each of the eight sides: where the fist is not covered, its guard and pommel are painted; where the blade first shows, it is not over the face, the shoulder or the crest (hold_seen, below)
+//   4 from each of the eight sides: where the fist is not covered, its guard and pommel are painted; where the blade first shows, it is not over the face, the shoulder or the crest (heroes6_gladiator_hold_sides.ts)
 //   6 from the guard into the blow and home: no step of the fist longer than a quarter of his height, nor of the blade over 62 degrees in one picture, but the strike's own
-import { G_BUILD, G_CANVAS, G_SIDES, build } from '../src/art/heroes6/gladiator';
-import type { GSide } from '../src/art/heroes6/gladiator';
 import { at, poseAt } from '../src/art/heroes6/gladiator_moves';
 import { SHIELD, TWO } from '../src/art/heroes6/gladiator_ways';
+import { WHERE } from './heroes6_gladiator_hold_where';
 import { about, cross, dot, norm, sub } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
-import { stage } from '../src/art/skin';
-import { turnedStage } from '../src/art/warrior_up';
 const deg = (v: number): number => (Math.acos(Math.max(-1, Math.min(1, v))) * 180) / Math.PI, D = Math.PI / 180;
-const whole = (n: number): number[] => Array.from({ length: n + 1 }, (_, i) => i), ends = (n: number): number[] => [0, 1, 2, 3, n - 3, n - 2, n - 1, n].filter((v, i, a) => v >= 0 && a.indexOf(v) === i), first = (): number[] => [0, 1, 2, 3], last = (n: number): number[] => [n - 3, n - 2, n - 1, n];
-export const WHERE: Record<string, Record<string, (n: number) => number[]>> = {
-  shield: { rest: whole, stand: whole, cheer: ends, beat: ends, run: whole, run_bare: whole, tap1: ends, tap2: ends, tap3: ends, tap1_home: whole, tap2_home: whole, hold: first, hold_end: last, roll: ends, big_in: first, big_go: last, big_wait: whole, big_end: ends, struck_f: whole, struck_b: whole },
-  two: { rest: whole, stand: whole, stand2: ends, run: whole, tap1: ends, tap2: ends, tap3: ends, tap1_home: whole, hold: ends, roll: ends, big_in: first, home: last, struck_f: whole, struck_b: whole },
-};
 const LISTS = { shield: SHIELD, two: TWO } as const, tell = process.argv[2] === 'all';
-let seen = 0, bad = 0, sidesBad = 0;
+let seen = 0, bad = 0;
 for (const way of ['shield', 'two'] as const) for (const [name, which] of Object.entries(WHERE[way])) {
   const m = LISTS[way][name], out: string[] = [], hands = way === 'two' ? (['R', 'L'] as const) : (['R'] as const);
   let worst = { side: 0, lo: 90, hi: -90, wrist: 0 };
@@ -77,4 +69,3 @@ for (const way of ['shield', 'two'] as const) for (const [name, m] of Object.ent
 }
 console.log(`INTO THE BLOW AND HOME: ${steps} steps that are not the strike's own, ${jumps} jump (the fist over 13, a quarter of his height; the blade over 62 degrees)`);
 console.log(`HOW HE HOLDS IT: ${seen} pictures from the solid (the same from all eight sides), ${bad} break it`);
-void sidesBad; void build; void stage; void turnedStage; void G_SIDES; void G_CANVAS; void G_BUILD; export type { GSide };
