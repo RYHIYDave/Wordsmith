@@ -23,18 +23,33 @@ function shard(p: Px, x: number, y: number, r: number, way: number, long: number
 }
 /** Sand flung from (0,0) round `way` (radians on the picture), `spread` wide, up to `far` dots. */
 export function sand(w: number, h: number, ax: number, ay: number, way: number, spread: number, far: number, n: number, seed: number, up = 0.5): Px {
-  const p = new Px(w, h), heap: [number, number, number, number, number][] = [];
-  // (the dust: a few torn heaps, wide and low, each in three tones, thinning outward; and grains that fly further)
-  for (let i = 0; i < n / 3; i++) {
-    const u = hash(i, seed, 1), d = far * (0.1 + 0.62 * u), a = way + (hash(i, seed, 2) - 0.5) * spread, r = (7.5 - 5.0 * u) * (0.55 + 0.6 * hash(i, seed, 4)) * (0.5 + far / 160);
-    heap.push([ax + Math.cos(a) * d, ay + Math.sin(a) * d * 0.5 - up * d * 0.55 * hash(i, seed, 5), r, i, u]);
+  const p = new Px(w, h), whole = spread > 6;
+  // (a soft hill and dale of numbers between 0 and 1)
+  const soft = (x: number, y: number, s: number): number => {
+    const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
+    return (hash(i, j, s) * (1 - a) + hash(i + 1, j, s) * a) * (1 - b) + (hash(i, j + 1, s) * (1 - a) + hash(i + 1, j + 1, s) * a) * b;
+  };
+  // (thrown sand: one thin sheet flung low over the floor from where the heel tore, whole near its root, torn into tongues and holes further out, grains past its edge; it stands a few dots high and is lit along its upper lip)
+  const cut = (dx: number, dy: number): number => {
+    const r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    let off = a - way; while (off > Math.PI) off -= 2 * Math.PI; while (off < -Math.PI) off += 2 * Math.PI;
+    const side = whole ? 0 : Math.abs(off) / (spread / 2);
+    if (side >= 1 || r < 5) return -1;
+    const ca = Math.cos(a) * 2.6 + 9, sa = Math.sin(a) * 2.6 + 9, reach = far * (0.42 + 0.58 * soft(ca * 1.3, sa * 1.3, seed)) * (1 - 0.5 * side * side), t = r / reach;
+    if (t >= 1) return -1;
+    const torn = 0.6 * soft(ca * 3.2 + r * 0.02, sa * 3.2 + r * 0.05, seed + 3) + 0.4 * soft(dx * 0.16, dy * 0.3, seed + 5);
+    return torn - (0.16 + 0.62 * Math.pow(t, 1.3) + 0.22 * side * side * side);
+  };
+  const thick = Math.min(1, n / 50), lift = (3 + 5 * up) * (0.6 + 0.5 * thick);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = x - ax, dy = (y - ay) / 0.5, c = cut(dx, dy);
+    if (c < 0) continue;
+    const t = Math.hypot(dx, dy) / far, rise = Math.round(lift * Math.sin(Math.PI * Math.min(1, t * 1.1 + 0.12)) * Math.min(1, c * 5));
+    for (let k = 0; k <= Math.min(rise, 2); k++) if (y - rise + k >= 0) p.set(x, y - rise + k, SANDS[c > 0.2 ? 2 : c > 0.07 ? 1 : cut(dx, dy - 4) < 0 ? 3 : 1]);
   }
-  for (const [x, y, r, i] of heap) shard(p, x, y + 1.2, r, 0, 1.5, SANDS[1], i + seed);
-  for (const [x, y, r, i] of heap) shard(p, x - 0.6, y - r * 0.18, r * 0.78, 0, 1.5, SANDS[2], i + seed + 5);
-  for (const [x, y, r, i] of heap) if (r > 2.6) shard(p, x - r * 0.4, y - r * 0.38, r * 0.45, 0, 1.6, SANDS[3], i + seed + 11);
-  for (let i = 0; i < n * 1.6; i++) {
-    const u = hash(i, seed, 21), d = far * (0.25 + 0.8 * u), a = way + (hash(i, seed, 22) - 0.5) * spread, X = Math.round(ax + Math.cos(a) * d), Y = Math.round(ay + Math.sin(a) * d * 0.5 - up * d * (0.3 + hash(i, seed, 25)));
-    p.poly([[X, Y], [X + (u < 0.5 ? 2 : 1), Y], [X + (u < 0.5 ? 2 : 1), Y + 1], [X, Y + 1]], SANDS[3 + (hash(i, seed, 26) > 0.6 ? 1 : 0)]);
+  for (let i = 0; i < n * 3; i++) {
+    const a = way + (hash(i, seed, 11) - 0.5) * spread, r = far * (0.35 + 0.85 * Math.sqrt(hash(i, seed, 12))), x = Math.round(ax + Math.cos(a) * r), y = Math.round(ay + Math.sin(a) * r * 0.5 - lift * hash(i, seed, 13) * 0.8);
+    if (x > 0 && y > 0 && x < w - 1 && y < h - 1) p.set(x, y, SANDS[1 + Math.floor(hash(i, seed, 14) * 3)]);
   }
   return p;
 }

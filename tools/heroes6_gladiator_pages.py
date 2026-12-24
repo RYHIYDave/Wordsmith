@@ -23,7 +23,7 @@ CX, CY = 633, 316   # (the floor point under him on the phone's picture)
 new(2590)
 x = text(20, 14, 'THE GLADIATOR', 72, INK, True); text(x + 40, 42, 'A showman. He fights for the crowd.', 42, GREY)
 pic('who1', (CX - 57, CY - 74, 117, 84), 10, 20, 120, 'Red crest, bronze helm, round shield, short broad sword.')
-pic('who2', (CX - 57, CY - 74, 117, 84), 10, 1210, 120, 'From behind: one arm in bronze, sand to the knee.')
+pic('who2', (CX - 57, CY - 74, 117, 84), 10, 1210, 120, 'From behind: one arm in bronze, sand up his shins.')
 y = 1040
 head(y, 'ON YOUR PHONE', 'true size')
 pic('fight', (0, 0, 1266, 584), 1, 20, y + 62, 'In a fight on floor 11.')

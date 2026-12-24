@@ -14,10 +14,12 @@ import type { Bones, Build, Posed, Rot, Skeleton, V3 } from '../skeleton';
 import { sweep } from '../warrior_anew';
 import { turnedStage } from '../warrior_up';
 
+/** A breath quieter: each colour `k` of the way to its own grey, so that he is no louder than the rest of them. */
+const calm = (r: ReturnType<typeof ramp7>, k: number): ReturnType<typeof ramp7> => r.map((c) => { const g = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2]; return c.map((v) => Math.round(v + (g - v) * k)) as unknown as (typeof r)[number]; });
 // --- HIS COLOURS: seven tones each, the light warm and pale, the dark going to violet and indigo
-const BRONZE = ramp7('#1c1038', '#3a1c42', '#633038', '#96562c', '#c98a38', '#efbf60', '#fff0b8');
-const SKIN = ramp7('#24103a', '#46203f', '#74383c', '#a25a42', '#c98252', '#e8ab76', '#fad8a8');
-const RED = ramp7('#22082e', '#460c38', '#7c1432', '#b41e2c', '#dc322a', '#f65c3c', '#ff9c6c');
+const BRONZE = calm(ramp7('#1c1038', '#3a1c42', '#633038', '#96562c', '#c98a38', '#efbf60', '#fff0b8'), 0.16);
+const SKIN = calm(ramp7('#24103a', '#46203f', '#74383c', '#a25a42', '#c98252', '#e8ab76', '#fad8a8'), 0.14);
+const RED = calm(ramp7('#22082e', '#460c38', '#7c1432', '#b41e2c', '#dc322a', '#f65c3c', '#ff9c6c'), 0.08);
 const CLOTH = ramp7('#221a44', '#40335c', '#6c5a74', '#9c8a88', '#c8b8a0', '#e8dcc0', '#fff8e4');
 const LEATHER = ramp7('#160a24', '#2a1430', '#482434', '#683a34', '#8c5638', '#b47c4c', '#dcae78');
 const SAND = ramp7('#30223e', '#574052', '#846450', '#b08c5c', '#d2b078', '#ead0a0', '#fbecc8');
@@ -163,14 +165,15 @@ export function build(p: GPosed, st: Stage, around: GAround): Solid7 {
   const cloth = b.stuff({ ramp: CLOTH, gain: 1.25, lift: 0.0, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.5, whole: 5, takes: 0 });
   const leather = b.stuff({ ramp: LEATHER, gain: 1.2, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.4, whole: 4, takes: 0 });
   const field = b.stuff({ ramp: MARKS.on ? seven7(4, 0) : RED, gain: 1.3, lift: 0.03, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.6, whole: 4, takes: 0 });
-  const bone = b.stuff({ ramp: MARKS.on ? seven7(5, 0) : CLOTH, gain: 1.1, lift: 0.1, steps: [2, 2, 3, 4, 5, 5, 6], whole: 3, takes: 0 });
+  const bone = b.stuff({ ramp: MARKS.on ? seven7(5, 0) : BRONZE, gain: 1.1, lift: 0.08, steps: [2, 2, 3, 4, 4, 5, 5], bold: 1.5, takes: 0 });
   const wood = b.stuff({ ramp: LEATHER, gain: 1.1, lift: -0.04, steps: [1, 1, 2, 3, 3, 4, 4], seam: 0.4, whole: 4, takes: 0 });
   const sand = b.stuff({ ramp: SAND, gain: 1.2, lift: 0.02, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.5, whole: 4, takes: 0 });
   const hair = b.stuff({ ramp: HAIR, gain: 1.2, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.5, whole: 4, takes: 0 });
   const ink = b.stuff({ ramp: INK7, takes: 0 });
   const fire = b.stuff({ ramp: FIRE, takes: 0, glows: true });
-  // (bronze shins the sand has climbed: from half way down they are its colour, with a torn edge)
-  const greave = b.stuff({ ramp: BRONZE, gain: 1.35, lift: 0.02, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.35, whole: 5, takes: 0, paint: (u, v, t) => (u > 0.5 + 0.14 * Math.sin(v * 19) ? [sand, Math.max(1, Math.min(5, t))] as const : t - t) as number | readonly [number, number] });
+  // (bronze shins the sand has climbed: one clear line a little over half way up, the same round the whole leg)
+  const greave = b.stuff({ ramp: BRONZE, gain: 1.2, lift: 0.02, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.35, whole: 12, takes: 0 });
+  const dusty = b.stuff({ ramp: SAND, gain: 1.0, lift: 0.0, steps: [1, 1, 2, 3, 4, 4, 5], seam: 0.5, whole: 12, takes: 0 });
   const scar = b.stuff({ ramp: SKIN, gain: 1.25, lift: 0.03, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.8, whole: 0, takes: 0.4, paint: (u, v, t) => (Math.abs(u - 0.42 - (v - 0.5) * 0.6) < 0.07 || Math.abs(u - 0.72 - (v - 0.5) * 0.6) < 0.07 ? 2 : 0) });
 
   const body = around.no !== 'body';
@@ -186,9 +189,12 @@ export function build(p: GPosed, st: Stage, around: GAround): Solid7 {
     kn = len(kn) > 0.12 ? norm(kn) : foot;
     const tf = sq(add(mul(foot, 0.4), kn), td), ts = norm(cross(td, tf)), sf = sq(add(mul(foot, 0.6), mul(kn, 0.6)), sd), ss = norm(cross(sd, sf));
     b.loft(`thigh${S}`, skin, ([[-0.02, lH + 0.5, 0], [0.3, lH + 0.9, 0.5], [0.72, lK + 1.0, 0.4], [1.0, lK + 0.4, 0]] as const).map(([t, r, o]) => ring(add(lerp3(hip, knee, t), mul(tf, o)), mul(tf, r), mul(ts, r), 7)), { cap: [true, true] });
-    b.loft(`calf${S}`, greave, ([[0.04, lK + 0.2, 0], [0.34, lK + 0.7, -0.7], [0.75, lA + 0.5, -0.1], [1.0, lA + 0.4, 0]] as const).map(([t, r, o]) => ring(add(lerp3(knee, ankle, t), mul(sf, o)), mul(sf, r), mul(ss, r * 0.95), 6)), { cap: [true, true], dk: () => -0.1 });
-    const shin = (t: number, f: number, w: number): V3[] => [[-0.1, 1], [0.72, 0.68], [1, 0], [0.72, -0.68], [-0.1, -1]].map(([x, y]) => at3(lerp3(knee, ankle, t), sf, x * f, ss, y * w));
-    b.loft(`shin${S}`, greave, [shin(-0.2, lK + 0.9, lK * 0.6), shin(0.06, lK + 1.9, lK + 1.2), shin(0.5, lK + 1.1, lK + 0.9), shin(0.94, lA + 1.5, lA + 1.2)], { open: true, cap: [true, true] });
+    const CUT = 0.46, calf = (u: number, r: number, o: number): V3[] => ring(add(lerp3(knee, ankle, u), mul(sf, o)), mul(sf, r), mul(ss, r * 0.95), 6);
+    b.loft(`calf${S}`, greave, [calf(0.04, lK + 0.2, 0), calf(0.3, lK + 0.7, -0.7), calf(CUT, lK + 0.45, -0.5)], { cap: [true, true], dk: () => -0.1 });
+    b.loft(`calflow${S}`, dusty, [calf(CUT, lK + 0.6, -0.5), calf(0.75, lA + 0.5, -0.1), calf(1.0, lA + 0.4, 0)], { cap: [true, true], dk: () => -0.1 });
+    const shin = (u: number, f: number, w: number): V3[] => [[-0.1, 1], [0.72, 0.68], [1, 0], [0.72, -0.68], [-0.1, -1]].map(([x, y]) => at3(lerp3(knee, ankle, u), sf, x * f, ss, y * w));
+    b.loft(`shin${S}`, greave, [shin(-0.2, lK + 0.9, lK * 0.6), shin(0.06, lK + 1.9, lK + 1.2), shin(CUT, lK + 1.2, lK + 0.95)], { open: true, cap: [true, true] });
+    b.loft(`shinlow${S}`, dusty, [shin(CUT, lK + 1.3, lK + 1.05), shin(0.94, lA + 1.5, lA + 1.2)], { open: true, cap: [true, true] });
     const fu0 = norm(sub([0, 0, 1], mul(foot, foot[2])), [0, 0, 1]), fs = norm(cross(fu0, foot)), L = len(sub(toe, heel));
     const sole = add(heel, mul(fu0, -Math.min(1, Math.max(0, heel[2]))));
     const row = (x: number, w: number, hi: number): V3[] => [[-1, 0], [-0.8, 0.7], [0, 1], [0.8, 0.7], [1, 0]].map(([l, z]) => { const v = at3(at3(sole, foot, x), fs, l * w, fu0, z * hi); return q.tumble % 360 ? v : floor(v, 0.02); });
@@ -378,7 +384,7 @@ export function crestAt(p: GPosed, around: GAround): CrestPlace {
 }
 /** The colours of band `q` of the crest while `lit` bands burn: the fire's own, paler toward its front. */
 export const BURNS = (q: number, lit: number): readonly (readonly [number, number, number])[] => { const up = lit - q <= 1 ? 1.6 : lit - q <= 3 ? 1 : 0.4; return Array.from({ length: 7 }, (_, i) => FIRE[Math.max(0, Math.min(6, Math.round((i === 0 ? 0 : i * 0.72 + up)))) ]); };
-export const CREST_RED = RED, BLADE_STEEL = STEEL, SHIELD_RAYS = CLOTH, HOLLOW = FIRE;
+export const CREST_RED = RED, BLADE_STEEL = STEEL, SHIELD_RAYS = BRONZE, HOLLOW = FIRE;
 /** THE CREST: nine great tufts from over the brow, back across the helm and down between the shoulder blades, in a bronze holder; its fire. */
 export function crest(b: Solid7, at: CrestPlace, m: Stuffs, fire: number, beat: number): void {
   const { H, ff, fl, fu, back } = at, R = G_BUILD.headR, N = 9;
@@ -426,13 +432,15 @@ export function shieldOn(b: Solid7, h: { c: V3; n: V3; up: V3; r: number }, m: S
   const R = h.r;
   const N = 16, inR = at(3.0, 2.6), outR = at(R - 1.7, 0.9);
   for (let j = 0; j < N; j++) b.quad('field', m.red, inR[j], outR[j], outR[(j + 1) % N], inR[(j + 1) % N]);
-  // (the rays stand a hair proud of the red, so that each is one clean piece)
-  for (let j = 0; j < 6; j++) {
-    const a = j * 60 + 30, P = (r: number, da: number, z: number): V3 => at3(h.c, h.n, z, x, Math.cos((a + da) * D) * r, y, Math.sin((a + da) * D) * r);
-    b.tri('ray', m.bone, P(3.2, -27, 3.0), P(R - 2.2, 0, 1.4), P(3.2, 27, 3.0));
+  // (eleven thin rays beaten in bronze, no two of a length and none quite where the next would be: a sunburst round the boss, never a star)
+  const LONG = [0.94, 0.62, 0.8, 0.55, 0.9, 0.68, 0.98, 0.58, 0.84, 0.64, 0.76];
+  for (let j = 0; j < 11; j++) {
+    const a = (j / 11) * 360 + 9 * Math.sin(j * 2.4), far = 3.4 + (R - 1.9 - 3.4) * LONG[j], P = (r: number, da: number, z: number): V3 => at3(h.c, h.n, z, x, Math.cos((a + da) * D) * r, y, Math.sin((a + da) * D) * r);
+const zf = 2.85 - 0.288 * (far - 3);
+    b.quad('field', m.bone, P(3.0, -6.5, 2.85), P(far, -3, zf), P(far, 3, zf), P(3.0, 6.5, 2.85));
   }
   b.loft('rim', m.bronze, [at(R - 2.0, 0.8), at(R - 1.4, 1.5), at(R, 0.5), at(R - 0.5, -0.7)], { dk: (i) => (i === 0 ? -0.05 : 0.04) });
-  b.loft('boss', m.bronze, [at(3.4, 2.3), at(2.6, 3.8), at(0.7, 5.0)], { cap: [false, true] });
+  b.loft('boss', m.bronze, [at(3.1, 2.4), at(2.4, 3.6), at(0.7, 4.6)], { cap: [false, true] });
   b.loft('inside', m.wood, [at(R - 0.6, -0.6), at(R * 0.5, -0.1), at(0.6, 0.3)], { dk: (i) => (i ? 0 : -0.08) });
 }
 
@@ -464,7 +472,7 @@ export function shieldAlone(n: V3, turn: number, rim: string | null = G_RIM): Px
   b.sun = 0.52;
   const nn = norm(n), x = about(sq([1, 0, 0], nn), nn, turn * 360);
   const bronze = b.stuff({ ramp: BRONZE, gain: 1.35, lift: 0.02, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.35, whole: 5, spark: 18 }), red = b.stuff({ ramp: RED, gain: 1.3, lift: 0.03, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.6, whole: 4 });
-  const bone = b.stuff({ ramp: CLOTH, gain: 1.1, lift: 0.1, steps: [2, 2, 3, 4, 5, 5, 6], whole: 3 }), wood = b.stuff({ ramp: LEATHER, gain: 1.1, lift: -0.04, steps: [1, 1, 2, 3, 3, 4, 4], seam: 0.4, whole: 4 });
+  const bone = b.stuff({ ramp: BRONZE, gain: 1.1, lift: 0.08, steps: [2, 2, 3, 4, 4, 5, 5], bold: 1.5 }), wood = b.stuff({ ramp: LEATHER, gain: 1.1, lift: -0.04, steps: [1, 1, 2, 3, 3, 4, 4], seam: 0.4, whole: 4 });
   shieldOn(b, { c: [0, 0, 0], n: nn, up: x, r: SHIELD_R }, { bronze, red, bone, wood });
   return paint7(b, st, [], size.w, size.h, rim).px;
 }
@@ -475,7 +483,7 @@ export function stuffsOfThings(b: Solid7): Record<string, number> {
   return {
     bronze: b.stuff({ ramp: BRONZE, gain: 1.35, lift: 0.02, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.35, whole: 5, spark: 18 }),
     red: b.stuff({ ramp: MARKS.on ? seven7(4, 0) : RED, gain: 1.3, lift: 0.03, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.6, whole: 4 }),
-    bone: b.stuff({ ramp: MARKS.on ? seven7(5, 0) : CLOTH, gain: 1.1, lift: 0.1, steps: [2, 2, 3, 4, 5, 5, 6], whole: 3 }),
+    bone: b.stuff({ ramp: MARKS.on ? seven7(5, 0) : BRONZE, gain: 1.1, lift: 0.08, steps: [2, 2, 3, 4, 4, 5, 5], bold: 1.5 }),
     wood: b.stuff({ ramp: LEATHER, gain: 1.1, lift: -0.04, steps: [1, 1, 2, 3, 3, 4, 4], seam: 0.4, whole: 4 }),
     leather: b.stuff({ ramp: LEATHER, gain: 1.2, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.4, whole: 4 }),
   };
