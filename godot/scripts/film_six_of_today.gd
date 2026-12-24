@@ -21,10 +21,11 @@ func _spend(cls: String) -> void:
 
 
 func foes_at(spots: Array, k: float) -> void:
+	# (whoever was there is gone, not only set aside: a volley, a bolt and the Golem go for those too)
 	for m in M._monsters.list.duplicate():
-		if is_instance_valid(m) and not m.dead:
-			m.world = Vector2(-60, -60)
-			m.state = "sleep"
+		if is_instance_valid(m) and not m.boss:
+			M._monsters.list.erase(m)
+			m.queue_free()
 	foes_ = []
 	for i in spots.size():
 		var at: Vector2 = h.world + spots[i]
