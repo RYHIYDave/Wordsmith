@@ -1,0 +1,63 @@
+WAS (d0251b171): 385 of 385 pictures broke it.
+NOW:
+shield:rest         2 pictures, 0 break it; blade at most 8 aside, 33 to 33 up, wrist 18
+shield:stand       61 pictures, 0 break it; blade at most 8 aside, 32 to 33 up, wrist 18
+shield:cheer        8 pictures, 0 break it; blade at most 8 aside, 33 to 33 up, wrist 18
+shield:beat         8 pictures, 0 break it; blade at most 8 aside, 33 to 33 up, wrist 18
+shield:run         17 pictures, 0 break it; blade at most 8 aside, 27 to 34 up, wrist 19
+shield:run_bare    17 pictures, 0 break it; blade at most 8 aside, 27 to 34 up, wrist 19
+shield:tap1         8 pictures, 0 break it; blade at most 14 aside, 22 to 33 up, wrist 19
+shield:tap2         8 pictures, 0 break it; blade at most 8 aside, 22 to 33 up, wrist 19
+shield:tap3         8 pictures, 0 break it; blade at most 16 aside, 31 to 33 up, wrist 18
+shield:tap1_home    9 pictures, 0 break it; blade at most 8 aside, 30 to 33 up, wrist 18
+shield:tap2_home    9 pictures, 0 break it; blade at most 8 aside, 33 to 33 up, wrist 19
+shield:hold         4 pictures, 0 break it; blade at most 8 aside, 30 to 33 up, wrist 18
+shield:hold_end     4 pictures, 0 break it; blade at most 8 aside, 33 to 33 up, wrist 18
+shield:roll         8 pictures, 0 break it; blade at most 10 aside, 17 to 33 up, wrist 20
+shield:big_in       4 pictures, 0 break it; blade at most 8 aside, 29 to 33 up, wrist 18
+shield:big_go       4 pictures, 0 break it; blade at most 8 aside, 33 to 33 up, wrist 19
+shield:big_wait    25 pictures, 0 break it; blade at most 8 aside, 33 to 33 up, wrist 18
+shield:big_end      8 pictures, 0 break it; blade at most 8 aside, 33 to 33 up, wrist 18
+shield:struck_f    10 pictures, 0 break it; blade at most 8 aside, 33 to 33 up, wrist 18
+shield:struck_b    10 pictures, 0 break it; blade at most 8 aside, 29 to 33 up, wrist 18
+two:rest            2 pictures, 0 break it; blade at most 8 aside, 30 to 30 up, wrist 18
+two:stand          49 pictures, 0 break it; blade at most 8 aside, 29 to 32 up, wrist 18
+two:stand2          8 pictures, 0 break it; blade at most 8 aside, 29 to 32 up, wrist 18
+two:run            17 pictures, 0 break it; blade at most 8 aside, 26 to 32 up, wrist 19
+two:tap1            8 pictures, 1 break it; blade at most 101 aside, 26 to 48 up, wrist 31
+    3  R: fist -9.0 before, 10.4 over the hip, fist 16.9 off his middle, blade 101 aside, 48 up, wrist 29, thumb 0.6  L: fist 4.4 before, 11.3 over the hip, elbow -0.0 before the fist, blade 52 aside, 44 up, wrist 31, thumb 0.3  
+two:tap2            8 pictures, 1 break it; blade at most 78 aside, 5 to 32 up, wrist 51
+    3  R: fist 13.2 before, 2.0 over the hip, fist 5.5 off his middle, elbow 4.5 further out than the fist, blade 78 aside, 5 up, wrist 51, thumb 0.2  L: fist 9.0 before, 4.1 over the hip, elbow 3.4 further out than the fist, blade 67 aside, 14 up, wrist 45, thumb 0.4  
+two:tap3            8 pictures, 0 break it; blade at most 16 aside, 23 to 32 up, wrist 19
+two:tap1_home       9 pictures, 0 break it; blade at most 8 aside, 28 to 32 up, wrist 18
+two:hold            8 pictures, 0 break it; blade at most 8 aside, 25 to 33 up, wrist 18
+two:roll            8 pictures, 0 break it; blade at most 10 aside, 17 to 32 up, wrist 20
+two:big_in          4 pictures, 0 break it; blade at most 8 aside, 28 to 30 up, wrist 18
+two:home            4 pictures, 0 break it; blade at most 8 aside, 19 to 27 up, wrist 19
+two:struck_f       10 pictures, 0 break it; blade at most 8 aside, 30 to 33 up, wrist 18
+two:struck_b       10 pictures, 0 break it; blade at most 8 aside, 29 to 33 up, wrist 18
+  jumps shield:tap1  R4: fist 17, blade 15
+  jumps shield:hold  R11: fist 15, blade 18
+  jumps two:tap1  R3: fist 15, blade 61 | R4: fist 13, blade 44
+INTO THE BLOW AND HOME: 1086 steps that are not the strike's own, 4 jump (the fist over 13, a quarter of his height; the blade over 62 degrees)
+HOW HE HOLDS IT: 385 pictures from the solid (the same from all eight sides), 2 break it
+
+front   385 pictures: a scrap of blade at face, shoulder or crest in 2 before the tidying, 0 after; the sword is seen from the fist on in 385
+back    385 pictures: a scrap of blade at face, shoulder or crest in 149 before the tidying, 0 after; the sword is seen from the fist on in 385
+toward  385 pictures: a scrap of blade at face, shoulder or crest in 4 before the tidying, 0 after; the sword is seen from the fist on in 382
+frontL  385 pictures: a scrap of blade at face, shoulder or crest in 2 before the tidying, 0 after; the sword is seen from the fist on in 363
+sideL   385 pictures: a scrap of blade at face, shoulder or crest in 276 before the tidying, 0 after; the sword is seen from the fist on in 239
+backL   385 pictures: a scrap of blade at face, shoulder or crest in 359 before the tidying, 0 after; the sword is seen from the fist on in 381
+away    385 pictures: a scrap of blade at face, shoulder or crest in 293 before the tidying, 0 after; the sword is seen from the fist on in 384
+side    385 pictures: a scrap of blade at face, shoulder or crest in 3 before the tidying, 0 after; the sword is seen from the fist on in 385
+
+FORCE CARD, THE BODY ALONE: the Gladiator: over their heads: from one shoulder to the next, both cut down as his foot lands, and on: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: the Finish, his turns under the sword (to the catch; the tearing out after it is a blow of its own): HEAVY: PASS (16 of 16); at the line: 0; except
+FORCE CARD, THE BODY ALONE: the Gladiator: right and left, crossed: QUICK: PASS (16 of 16); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: both torn open at once: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: a leap with one turn: QUICK: PASS (16 of 16); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: the Discus let go: NEW: PASS (9 of 9); at the line: 0; exceptions: 2
+FORCE CARD, THE BODY ALONE: the Gladiator: the Finish, his turn under them: HEAVY: PASS (16 of 16); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: the stab from behind the shield: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: the shield's edge across the face: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: the sword round his whole body: QUICK: PASS (16 of 16); at the line: 0; exceptions: 0
