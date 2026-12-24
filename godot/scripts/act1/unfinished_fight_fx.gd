@@ -1,0 +1,988 @@
+## WHAT LIES, ROLLS, TIPS AND FLIES IN THE UNFINISHED'S FIGHT (act1/unfinished_fight.gd, behind UNFINISHED_FIGHT): the blocks he throws, which are the hero's
+## shelter; the full lines of quarry rock; the slab that tips; pits, craters, furrows and square holes in the paving; the mason's lines, straight and
+## red gold, where the floor is about to break: his only warning, read in the sun and in his own shade; dust in the hall's own colours; and his end.
+## A node of its own under perils.gd, on the floor; what stands or flies is among the figures (`stands`), sorted with them. It decides where a block or a
+## rock is and tells unfinished_fight.gd what it meets. Its pictures: assets/fx/unfinished_things (tools/unfinished_fight_bake.ts --things).
+extends Node2D
+
+const Iso := preload("res://scripts/iso.gd")
+const THINGS := "res://assets/fx/unfinished_things"
+const TALL := 39.2          # a tile's height, screen dots
+const U := 1.247 / 45.255
+const HOT := Color("#ff9654")
+const HOT2 := Color("#d64a38")
+const DEEP := Color("#1c1e38")
+const PIT := Color("#2a2e4e")
+const LIP := Color("#7b7f9c")
+const STONE := [Color("#3c4264"), Color("#5b5a7c"), Color("#80798d"), Color("#a49aa2"), Color("#c9c0bd")]
+## How long a block lies, seconds; how many may; how near a rock breaks on it, tiles; after so many rocks it is worn away.
+const LIES := 60.0
+const MOST := 4
+const HALF := 0.72
+const WEAR := 9
+const ROCK_R := [0.42, 0.62, 0.95]
+
+static var _pics = null
+static var _tex: Texture2D = null
+
+var boss
+var h2
+var clock := 0.0
+var blocks: Array = []
+var rocks: Array = []
+var bits: Array = []
+var marks: Array = []       # what is left in the floor
+var hot: Array = []         # the lines of now: [from, to, strength]
+var slab := {}
+var ending := {}
+var _skim := {}
+var _way := {}              # the furrow being ploughed
+var _own: Array = []
+var _wave := 0
+var _over := false
+var _eyes := 1.0
+
+
+func lay() -> void:
+	if _pics == null:
+		_pics = JSON.parse_string(FileAccess.get_file_as_string(THINGS + ".json"))
+	_tex = load(THINGS + ".png")
+	# (the pile at his bed's foot)
+	var at: Vector2 = h2.a1.get("bed", boss.world)
+	var n := _among(at + Vector2(-2.48, -2.3) + Vector2(0.9, 0.9))
+	n.draw.connect(func() -> void: _pic(n, "pile", Iso.to_screen(-0.9, -0.9)))
+	_boundary()
+
+
+var _cliffs := {}
+
+
+func _boundary() -> void:
+	pass
+
+
+func _exit_tree() -> void:
+	for b in blocks:
+		_floor_again(b)
+	for n in _own:
+		if is_instance_valid(n):
+			n.queue_free()
+	_own.clear()
+
+
+func _among(at: Vector2, z := 0) -> Node2D:
+	var n := Node2D.new()
+	n.position = Iso.to_screen(at.x, at.y)
+	n.z_index = z
+	n.set_meta("anew", true)
+	boss.mgr.stands.add_child(n)
+	_own.append(n)
+	return n
+
+
+func _free(n) -> void:
+	if n != null and is_instance_valid(n):
+		_own.erase(n)
+		n.queue_free()
+
+
+func _pic(c: CanvasItem, name: String, at: Vector2, tint := Color.WHITE) -> void:
+	if not _pics.has(name):
+		return
+	var p: Array = _pics[name]
+	c.draw_texture_rect_region(_tex, Rect2(at.round() - Vector2(p[4], p[5]), Vector2(p[2], p[3])), Rect2(p[0], p[1], p[2], p[3]), tint)
+
+
+# --- the blocks -----------------------------------------------------------------------------------------------------------------------------------------
+
+func lying() -> Array:
+	return blocks.filter(func(b): return not b["gone"] and not b["held"] and b["fly"] == null)
+
+
+func block_near(at: Vector2, r: float):
+	var best = null
+	for b in lying():
+		if b["at"].distance_to(at) <= r:
+			r = b["at"].distance_to(at)
+			best = b
+	return best
+
+
+## The block the hero stands behind, seen from `from`; null: none.
+func shelter(at: Vector2, from: Vector2):
+	for b in lying():
+		var d: float = b["at"].distance_to(at)
+		if d < 2.3 and (b["at"] - from).normalized().dot((at - from).normalized()) > 0.9 and b["at"].distance_to(from) < at.distance_to(from):
+			return b
+	return null
+
+
+func _new_block(at: Vector2) -> Dictionary:
+	var b := {"at": at, "t": 0.0, "pic": "block%d" % (randi() % 3), "held": false, "gone": false, "fly": null, "tile": 0, "wear": 0, "z": 0.0, "hid": false, "sink": 0.0, "shake": 0.0}
+	var n := _among(at)
+	b["node"] = n
+	n.draw.connect(func() -> void: _draw_block(n, b))
+	blocks.append(b)
+	return b
+
+
+func lay_block(at: Vector2) -> void:
+	var b := _new_block(at)
+	settle(b, at)
+
+
+## Let go of over his head at `from`, `up` dots over the floor: down at `to` after `secs`.
+func throw_block(from: Vector2, up: float, to: Vector2, secs: float) -> void:
+	var b := _new_block(from)
+	b["fly"] = {"from": from, "to": to, "up": up, "t": 0.0, "secs": secs, "id": "hurl", "high": 34.0}
+
+
+## Down on the floor, and part of it: nobody walks through it.
+func settle(b: Dictionary, at: Vector2) -> void:
+	b["at"] = at
+	b["fly"] = null
+	b["held"] = false
+	b["hid"] = false
+	b["z"] = 0.0
+	b["shake"] = 0.25
+	b["node"].position = Iso.to_screen(at.x, at.y)
+	burst(at, 7, 0.9)
+	var L := lying()
+	if L.size() > MOST:
+		L.sort_custom(func(p, q): return p["t"] > q["t"])
+		crumble(L[0])
+
+
+func lift_tile(b: Dictionary) -> void:
+	_floor_again(b)
+
+
+func _floor_again(b: Dictionary) -> void:
+	if int(b["tile"]) != 0:
+		boss.mgr.map.walk[int(b["tile"]) - 1] = 1
+		b["tile"] = 0
+
+
+func carried(b: Dictionary) -> void:
+	b["hid"] = true
+	b["node"].queue_redraw()
+
+
+func pushed(b: Dictionary, way: Vector2) -> void:
+	b["node"].position = Iso.to_screen(b["at"].x, b["at"].y)
+	b["shake"] = 0.1
+	if not _way.is_empty():
+		var P: Array = _way["pts"]
+		if (P[-1] as Vector2).distance_to(b["at"]) > 0.4:
+			P.append(b["at"])
+			_way["w"].append(randf_range(0.8, 1.15))
+			for s in [-1.0, 1.0]:
+				_way["heave"].append([b["at"] + Vector2(-way.y, way.x) * s * randf_range(0.78, 1.0), randi() % 10])
+			_dust(b["at"] + Vector2(-way.y, way.x) * randf_range(-0.8, 0.8) + way * 0.4, 1, 0.3)
+			queue_redraw()
+
+
+func furrow_from(at: Vector2) -> void:
+	_way = {"kind": "furrow", "pts": [at], "w": [1.0], "heave": [], "t": 0.0, "life": 16.0}
+	marks.append(_way)
+
+
+func crumble(b: Dictionary) -> void:
+	if b["gone"]:
+		return
+	b["gone"] = true
+	_floor_again(b)
+	h2.snd(boss, "rock_breaks")
+	burst(b["at"], 12, 0.8)
+	_dust(b["at"], 5, 0.8)
+	_free(b["node"])
+
+
+func shatter(b: Dictionary, at: Vector2, way: Vector2) -> void:
+	b["gone"] = true
+	_floor_again(b)
+	_free(b["node"])
+	for i in 9:
+		_throw("chip%d" % (randi() % 12), at, way.rotated(randf_range(1.8, 4.4)) * randf_range(1.0, 4.4), randf_range(5.0, 9.5), 20.0)
+	for i in 5:
+		_throw("rock%d%d" % [0 if i > 1 else 1, i % 2], at, way.rotated(randf_range(1.9, 4.3)) * randf_range(1.0, 3.2), randf_range(4.0, 7.5), 26.0)
+	_dust(at, 9, 1.2)
+	_way = {}
+
+
+func _draw_block(n: Node2D, b: Dictionary) -> void:
+	if b["hid"] or b["gone"]:
+		return
+	if b["fly"] != null:
+		_pic(n, "fly%d" % (int(clock * 13.0) % 8), Vector2(0, -float(b["z"])))
+		return
+	var off := Vector2(randf_range(-1.5, 1.5), 0) if float(b["shake"]) > 0.0 else Vector2.ZERO
+	_pic(n, b["pic"] if int(b["wear"]) == 0 else "worn%d" % (0 if int(b["wear"]) < 5 else 1), off)
+
+
+func _step_blocks(dt: float) -> void:
+	var hero = boss.mgr.hero
+	for b in blocks.duplicate():
+		if b["gone"]:
+			blocks.erase(b)
+			continue
+		b["t"] = float(b["t"]) + dt
+		b["shake"] = maxf(0.0, float(b["shake"]) - dt)
+		if b["fly"] != null:
+			var f: Dictionary = b["fly"]
+			f["t"] = float(f["t"]) + dt
+			var k := clampf(float(f["t"]) / float(f["secs"]), 0.0, 1.0)
+			b["at"] = (f["from"] as Vector2).lerp(f["to"], k)
+			b["z"] = float(f["up"]) * (1.0 - k) * (1.0 + 0.4 * k) + 26.0 * (1.0 - absf(2.0 * k - 1.0)) + 4.0 * float(f["high"]) * k * (1.0 - k)
+			b["node"].position = Iso.to_screen(b["at"].x, b["at"].y)
+			if k >= 1.0:
+				var id: String = f["id"]
+				settle(b, f["to"])
+				crater(f["to"], 0.42)
+				if hero != null and not _over:
+					h2.block_down(boss, hero, f["to"], id, h2.HURL_["r"] if id == "hurl" else 1.05, h2.HURL_["dmg"] if id == "hurl" else h2.STOMP_["land"])
+		elif not b["held"] and int(b["tile"]) == 0 and hero != null:
+			# (it is a block of the floor once nobody stands where it lies; who stands there is let out)
+			var map = boss.mgr.map
+			var tx := floori(b["at"].x)
+			var ty := floori(b["at"].y)
+			if map.walkable(tx, ty):
+				var free := true
+				for w in [hero.world, boss.world]:
+					if absf(w.x - (tx + 0.5)) < 0.85 and absf(w.y - (ty + 0.5)) < 0.85:
+						free = false
+				if free:
+					map.walk[ty * map.w + tx] = 0
+					b["tile"] = ty * map.w + tx + 1
+		if float(b["t"]) > LIES and not b["held"] and b["fly"] == null:
+			crumble(b)
+			continue
+		b["node"].queue_redraw()
+
+
+## The stomp: every block that lies there is in the air, and comes down somewhere else.
+func jump(m, at: Vector2) -> void:
+	var hero = m.mgr.hero
+	var taken: Array = []
+	for b in lying():
+		var to: Vector2 = b["at"]
+		for i in 40:
+			var q: Vector2 = b["at"] + Vector2.from_angle(randf() * TAU) * randf_range(2.0, 4.2)
+			if m.mgr.clear(q.x, q.y, 0.42) and q.distance_to(m.world) > 2.6 and q.distance_to(hero.world) > 1.5 and q.distance_to(hero.world) < 7.0 and taken.all(func(o): return o.distance_to(q) > 2.0):
+				to = q
+				break
+		taken.append(to)
+		_floor_again(b)
+		b["fly"] = {"from": b["at"], "to": to, "up": 0.0, "t": 0.0, "secs": h2.STOMP_["air"], "id": "stomp", "high": 92.0}
+		marks.append({"kind": "print", "at": b["at"], "t": 0.0, "life": 8.0})
+	# (and the paving with them, in two rings)
+	for r in 2:
+		for i in 11 + r * 6:
+			var p := at + Vector2.from_angle(TAU * i / (11.0 + r * 6.0) + r) * (1.9 + 1.5 * r)
+			_throw("heave%d" % (randi() % 10), p, Vector2.ZERO, 3.4 - r * 0.7, 20.0, 0.05 * r, true)
+
+
+# --- full lines of quarry rock ---------------------------------------------------------------------------------------------------------------------------
+
+func lines(m, hero, B: Dictionary) -> void:
+	var u: Vector2 = hero.world - m.world
+	var way := Vector2(0, 1) if absf(u.x) > absf(u.y) else Vector2(1, 0)
+	h2.snd(m, "rocks")
+	for w in (B["waves"] as Array).size():
+		_wave += 1
+		var e := Vector2(-way.y, way.x)
+		var n := int(B["lines"])
+		var k := -float(n)
+		var i := 0
+		while k <= n:
+			i += 1
+			var big: int = 2 if i % 4 == w * 2 % 4 else (1 if randf() < 0.66 else 0)
+			var p: Vector2 = hero.world + e * k * float(B["apart"])
+			k += [0.62, 0.95, 1.35][big] / float(B["apart"])
+			# (none through himself)
+			if absf((m.world - p).dot(e)) < 1.3:
+				continue
+			if not h2._walk_at(m, p):
+				var found := false
+				for s in range(1, 17):
+					for g in [-0.5, 0.5]:
+						if not found and h2._walk_at(m, p + way * s * g):
+							p += way * s * g
+							found = true
+				if not found:
+					continue
+			var back := 0.0
+			while back < 11.0 and h2._walk_at(m, p - way * (back + 0.25)):
+				back += 0.25
+			var st := p - way * back
+			var long := 0.0
+			while long < 24.0 and h2._walk_at(m, st + way * (long + 0.25)):
+				long += 0.25
+			if long < 2.5:
+				continue
+			var q := {"at": st, "way": way, "size": big, "of": randi() % 2, "d": -randf_range(0.0, 0.7), "long": long, "wait": float(B["waves"][w]) + randf_range(0.0, 0.12), "wave": _wave, "hit": false, "speed": float(B["speed"]) * randf_range(0.94, 1.06), "turn": randf() * 8.0, "dmg": B["rock"], "hop": randf() * 6.0}
+			var node := _among(st)
+			q["node"] = node
+			node.visible = false
+			node.draw.connect(func() -> void: _draw_rock(node, q))
+			rocks.append(q)
+
+
+func _draw_rock(n: Node2D, q: Dictionary) -> void:
+	var up: float = [9.0, 20.0, 35.0][q["size"]] + float(q.get("z", 0.0))
+	_pic(n, "rock%d%d_%d" % [q["size"], q["of"], int(q["turn"]) % 8], Vector2(0, -up))
+
+
+var _hit_wave := {}
+
+
+func _step_rocks(dt: float) -> void:
+	var hero = boss.mgr.hero
+	for q in rocks.duplicate():
+		q["wait"] = float(q["wait"]) - dt
+		if float(q["wait"]) > 0.0:
+			continue
+		var r: float = ROCK_R[q["size"]]
+		var d0: float = q["d"]
+		q["d"] = d0 + float(q["speed"]) * dt
+		q["turn"] = float(q["turn"]) + float(q["speed"]) * dt * [3.6, 2.1, 1.25][q["size"]]
+		var at: Vector2 = (q["at"] as Vector2) + (q["way"] as Vector2) * float(q["d"])
+		# (it comes down off the cliff's foot, and hops as it goes)
+		q["z"] = 70.0 * clampf(-float(q["d"]) / 0.7, 0.0, 1.0) + absf(sin(float(q["d"]) * 1.9 + float(q["hop"]))) * [7.0, 5.0, 3.0][q["size"]]
+		q["node"].visible = true
+		q["node"].position = Iso.to_screen(at.x, at.y)
+		q["node"].queue_redraw()
+		if hero != null and hero.alive and not _over and not _hit_wave.has(q["wave"]) and hero.world.distance_to(at) < r + 0.22:
+			if h2.strike_from(boss, hero, "rock", q["dmg"], at - (q["way"] as Vector2), 1.0):
+				_hit_wave[q["wave"]] = true
+		var ends: bool = float(q["d"]) >= float(q["long"]) or _over
+		for b in lying():
+			if b["at"].distance_to(at) < r * 0.6 + HALF:
+				ends = true
+				b["wear"] = int(b["wear"]) + 1
+				b["shake"] = 0.12
+				if int(b["wear"]) >= WEAR:
+					crumble(b)
+		if ends:
+			burst(at, 2 + int(q["size"]) * 2, 0.35)
+			_dust(at, 1 + int(q["size"]), 0.35)
+			if q["size"] == 2:
+				h2.snd(boss, "rock_breaks")
+			_free(q["node"])
+			rocks.erase(q)
+
+
+## How near a wall of the hall is: whether there is one within `r` tiles.
+func cliff_by(at: Vector2, r: float) -> bool:
+	for a in 12:
+		var q := at + Vector2.from_angle(a * TAU / 12.0) * r
+		if not boss.mgr.map.open_at(floori(q.x), floori(q.y)):
+			return true
+	return false
+
+
+## A few rocks off the cliff over them, each its mark first.
+func shake_off(hero, n: int) -> void:
+	for i in n:
+		var at: Vector2 = hero.world + hero.face * 0.6 if i == 0 else hero.world + Vector2.from_angle(randf() * TAU) * randf_range(1.2, 2.6)
+		if h2._walk_at(boss, at):
+			bits.append({"pic": "rock1%d" % (i % 2), "at": at, "v": Vector2.ZERO, "z": 430.0, "vz": 0.0, "wait": 0.55 + 0.3 * i, "falls": true, "turn": randf() * 8.0, "t": 0.0, "node": null})
+
+
+# --- the skimming stone ------------------------------------------------------------------------------------------------------------------------------------
+
+func skim(from: Vector2, way: Vector2, first: float) -> void:
+	var n := _among(from)
+	_skim = {"from": from, "way": way, "d": 0.0, "touch": [first, first + h2.SKIM_["step"], first + 2.0 * h2.SKIM_["step"]], "n": 0, "node": n, "z": 40.0}
+	n.draw.connect(func() -> void: _pic(n, "skim%d" % (int(clock * 15.0) % 8), Vector2(0, -float(_skim.get("z", 0.0)))))
+
+
+func _step_skim(dt: float) -> void:
+	if _skim.is_empty():
+		return
+	var S: Dictionary = h2.SKIM_
+	var T: Array = _skim["touch"]
+	_skim["d"] = float(_skim["d"]) + float(S["speed"]) * dt
+	var d: float = _skim["d"]
+	var at: Vector2 = (_skim["from"] as Vector2) + (_skim["way"] as Vector2) * d
+	var n: int = _skim["n"]
+	var a: float = 0.0 if n == 0 else float(T[n - 1])
+	var b: float = float(T[n]) if n < 3 else a + 3.0
+	var k := clampf((d - a) / maxf(0.1, b - a), 0.0, 1.0)
+	_skim["z"] = (46.0 * (1.0 - k) if n == 0 else 0.0) + 4.0 * (18.0 if n == 0 else 74.0) * k * (1.0 - k) + 6.0
+	_skim["node"].position = Iso.to_screen(at.x, at.y)
+	_skim["node"].queue_redraw()
+	var hero = boss.mgr.hero
+	if n < 3 and d >= float(T[n]):
+		_skim["n"] = n + 1
+		h2.snd(boss, "touch")
+		crater(at, 0.4)
+		_ring(at, 0.9)
+		if hero != null:
+			hero.kick(3.0)
+			if hero.world.distance_to(at) <= float(S["r"]):
+				h2.strike_from(boss, hero, "skim", S["dmg"], at - (_skim["way"] as Vector2) * 0.5, 1.2)
+	# (a block in its way stops it)
+	var hits = null
+	for q in lying():
+		if q["at"].distance_to(at) < 0.8 and float(_skim["z"]) < 58.0:
+			hits = q
+	if (n >= 3 and k >= 1.0) or hits != null or not h2._walk_at(boss, at):
+		if hits != null:
+			hits["wear"] = int(hits["wear"]) + 3
+		burst(at, 9, 0.5)
+		_dust(at, 4, 0.6)
+		_free(_skim["node"])
+		_skim = {}
+
+
+# --- the slab that tips -------------------------------------------------------------------------------------------------------------------------------------
+
+func wedge_line(m, W: Dictionary) -> void:
+	var f: Vector2 = m.face
+	slab = {"at": m.world, "f": f, "s": Vector2(f.y, -f.x), "line": float(W["line"]) * U, "len": float(W["len"]) * U, "w": float(W["wide"]) * 0.5 * U, "a": 0.0, "t": 0.0, "up": false, "node": null, "k": 0.0}
+	burst(m.world + f * float(slab["line"]), 6, 0.9)
+
+
+func wedge_up(_m, _W: Dictionary) -> void:
+	slab["up"] = true
+	var mid: Vector2 = slab["at"] + slab["f"] * (float(slab["line"]) + float(slab["len"]) * 0.5)
+	var n := _among(mid)
+	slab["node"] = n
+	n.draw.connect(func() -> void: _draw_slab(n))
+	for i in 8:
+		burst(slab["at"] + slab["f"] * float(slab["line"]) + slab["s"] * randf_range(-1.0, 1.0) * float(slab["w"]), 2, 0.4)
+	_dust(slab["at"] + slab["f"] * (float(slab["line"]) + float(slab["len"])), 6, 1.6)
+
+
+func wedge_tilt(t: float) -> void:
+	if slab.is_empty():
+		return
+	var W: Dictionary = h2.WEDGE_
+	slab["k"] = clampf((t - float(W["dig"])) / 0.4, 0.0, 1.0)
+	var top := 0.72
+	var low := 0.1
+	var a := 0.0
+	if t >= float(W["heave"]):
+		var k := clampf((t - float(W["heave"])) / (float(W["top"]) - float(W["heave"])), 0.0, 1.0)
+		a = top * (1.0 - pow(1.0 - k, 3.0))
+		if t >= float(W["drop"]):
+			a = lerpf(top, low, pow(clampf((t - float(W["drop"])) / (float(W["down"]) - float(W["drop"])), 0.0, 1.0), 3.0))
+		if t >= float(W["free"]):
+			a = low * (1.0 - clampf((t - float(W["free"])) / 0.12, 0.0, 1.0))
+	slab["a"] = a
+	queue_redraw()
+	if slab["node"] != null and is_instance_valid(slab["node"]):
+		slab["node"].queue_redraw()
+
+
+func wedge_down() -> void:
+	var f: Vector2 = slab["f"]
+	var s: Vector2 = slab["s"]
+	for i in 9:
+		var k := lerpf(-1.0, 1.0, i / 8.0)
+		_dust(slab["at"] + f * (float(slab["line"]) + float(slab["len"]) * (0.5 + 0.5 * k)) + s * float(slab["w"]) * (1.0 if i % 2 else -1.0), 1, 0.3)
+		burst(slab["at"] + f * (float(slab["line"]) + float(slab["len"]) * (0.5 + 0.5 * k)) + s * float(slab["w"]) * (1.0 if i % 2 else -1.0), 2, 0.3)
+	marks.append({"kind": "slab", "at": slab["at"], "f": f, "s": s, "line": slab["line"], "len": slab["len"], "w": slab["w"], "t": 0.0, "life": 9.0})
+
+
+## A place on the slab: `u` 0 its near edge to 1 its hinge, `v` -1 to 1 across it, `dn` dots under its top; on the screen, from `from`.
+func _on_slab(u: float, v: float, dn: float, from: Vector2) -> Vector2:
+	var a: float = slab["a"]
+	var L: float = slab["len"]
+	var back := (1.0 - u) * L
+	var p: Vector2 = slab["at"] + slab["f"] * (float(slab["line"]) + L - cos(a) * back - sin(a) * dn / 45.255) + slab["s"] * v * float(slab["w"])
+	var z := sin(a) * back * 45.255 - cos(a) * dn
+	return Iso.to_screen(p.x, p.y) - from - Vector2(0, z * 0.866)
+
+
+func _draw_slab(n: Node2D) -> void:
+	if slab.is_empty() or float(slab["a"]) < 0.004:
+		return
+	var o: Vector2 = n.position
+	var P := func(u: float, v: float, dn: float) -> Vector2: return _on_slab(u, v, dn, o).round()
+	var thick := 30.0
+	# (its sides, whichever are turned to the eye, then its top: the paving, joints and all)
+	for q in [[[0, -1], [0, 1], Color("#8d8596")], [[0, -1], [1, -1], Color("#4a4c70")], [[0, 1], [1, 1], Color("#6d6884")]]:
+		var A: Vector2 = P.call(q[0][0], q[0][1], 0.0)
+		var B: Vector2 = P.call(q[1][0], q[1][1], 0.0)
+		n.draw_colored_polygon(PackedVector2Array([A, B, P.call(q[1][0], q[1][1], thick), P.call(q[0][0], q[0][1], thick)]), q[2])
+	var up: bool = slab["f"].x + slab["f"].y > 0.0
+	var top := PackedVector2Array([P.call(0.0, -1.0, 0.0), P.call(0.0, 1.0, 0.0), P.call(1.0, 1.0, 0.0), P.call(1.0, -1.0, 0.0)])
+	var area := (top[1] - top[0]).cross(top[3] - top[0])
+	if absf(area) > 40.0 and (area > 0.0) == _top_seen():
+		n.draw_colored_polygon(top, Color("#5a6a90") if up else Color("#54638a"))
+		for r in 3:
+			var u0 := r / 3.0
+			if r > 0:
+				n.draw_line(P.call(u0, -1.0, 0.0), P.call(u0, 1.0, 0.0), Color("#34406a"), 2.0)
+			for c in 2:
+				var v: float = [-0.3, 0.42][c] + 0.18 * (r % 2)
+				n.draw_line(P.call(u0, v, 0.0), P.call(u0 + 1.0 / 3.0, v, 0.0), Color("#34406a"), 2.0)
+				n.draw_colored_polygon(PackedVector2Array([P.call(u0 + 0.02, v + 0.03, 0.0), P.call(u0 + 0.02, v + 0.3, 0.0), P.call(u0 + 0.31, v + 0.3, 0.0), P.call(u0 + 0.31, v + 0.03, 0.0)]), Color("#64749a", 0.55))
+	else:
+		n.draw_colored_polygon(PackedVector2Array([P.call(0.0, -1.0, thick), P.call(0.0, 1.0, thick), P.call(1.0, 1.0, thick), P.call(1.0, -1.0, thick)]), Color("#33365a"))
+	n.draw_line(top[0], top[1], Color("#c9c0bd"), 2.0)
+
+
+## Whether the eye sees the slab's top as it is tipped now.
+func _top_seen() -> bool:
+	# (flat, the order of its corners says which way round is up; tipped away from the eye past its slope, it is seen from under)
+	var f: Vector2 = slab["f"]
+	var down := (f.x + f.y) * 0.7071
+	var a: float = slab["a"]
+	return (cos(a) * 0.5 + sin(a) * down * 0.866) > 0.0 if _turned() else not ((cos(a) * 0.5 + sin(a) * down * 0.866) > 0.0)
+
+
+func _turned() -> bool:
+	var a := Iso.to_screen(slab["s"].x, slab["s"].y)
+	var b := Iso.to_screen(slab["f"].x, slab["f"].y)
+	return a.cross(b) > 0.0
+
+
+# --- in the floor --------------------------------------------------------------------------------------------------------------------------------------------
+
+func crater(at: Vector2, k: float) -> void:
+	var H: Array = []
+	var n := int(8 + 9 * k)
+	for r in (2 if k > 0.7 else 1):
+		for i in n:
+			H.append([at + Vector2.from_angle(TAU * (i + randf() * 0.6) / n) * (0.62 + 0.85 * k + r * 0.75 * k) * randf_range(0.9, 1.15), randi() % 10])
+	var L: Array = []
+	for i in int(3 + 5 * k):
+		var a := randf() * TAU
+		L.append([at + Vector2.from_angle(a) * 0.5 * k, at + Vector2.from_angle(a + randf_range(-0.2, 0.2)) * (1.4 + 2.2 * k) * randf_range(0.7, 1.2)])
+	marks.append({"kind": "crater", "at": at, "k": k, "heave": H, "cracks": L, "t": 0.0, "life": 9.0})
+	burst(at, int(6 + 14 * k), 0.8 + k)
+	_dust(at, int(4 + 7 * k), 0.8 + 1.2 * k)
+
+
+func pit(at: Vector2) -> void:
+	marks.append({"kind": "pit", "at": at, "r": 0.72, "deep": 26.0, "t": 0.0, "life": 14.0, "heave": range(8).map(func(i): return [at + Vector2.from_angle(TAU * i / 8.0 + 0.3) * randf_range(1.05, 1.3), randi() % 10])})
+	burst(at, 10, 0.7)
+	_dust(at, 4, 0.8)
+
+
+func hole(at: Vector2, deep: bool) -> void:
+	marks.append({"kind": "pit", "at": at, "r": 0.3, "deep": 20.0, "t": 0.0, "life": 12.0, "heave": range(6).map(func(i): return [at + Vector2.from_angle(TAU * i / 6.0) * randf_range(0.5, 0.65), randi() % 10]) if deep else []})
+	burst(at, 7 if deep else 4, 0.4)
+	_dust(at, 3 if deep else 2, 0.4)
+
+
+## His knuckles' furrow, opened as they go; the chips fly along with the hand.
+func plough(m, B: Dictionary) -> void:
+	marks.append({"kind": "arc", "at": m.world, "a": m.face.angle(), "from": -float(B["from"]), "to": -float(B["to"]), "r": 132.0 * U, "t": 0.0, "life": 7.0, "open": float(B["t1"]) - float(B["t0"]),
+		"heave": range(30).map(func(i): return [i / 30.0, randf_range(0.62, 0.8) * (1.0 if i % 3 else -1.0), randi() % 10]), "thrown": 0})
+
+
+func furrow_mark() -> void:
+	pass
+
+
+func warn_round(at: Vector2, r: float, k: float) -> void:
+	# (eight straight cuts round it, drawn one after another)
+	hot = []
+	for i in 8:
+		var u := clampf(k * 9.0 - i, 0.0, 1.0)
+		if u > 0.0:
+			var a := at + Vector2.from_angle(TAU * i / 8.0) * r
+			hot.append([a, a.lerp(at + Vector2.from_angle(TAU * (i + 1) / 8.0) * r, u), 1.0])
+	if randf() < k * 0.5:
+		_throw("chip%d" % (randi() % 12), at + Vector2.from_angle(randf() * TAU) * r * sqrt(randf()), Vector2.ZERO, randf_range(1.2, 2.6), 0.0)
+
+
+func warn_square(at: Vector2, k: float) -> void:
+	hot = []
+	var c := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
+	for i in 4:
+		var a: Vector2 = at + c[i] * 0.95
+		hot.append([a, a.lerp(at + c[(i + 1) % 4] * 0.95, k), 1.0])
+
+
+func warn_way(at: Vector2, f: Vector2, k: float) -> void:
+	hot = []
+	var s := Vector2(-f.y, f.x)
+	for g in [-0.95, 0.95]:
+		hot.append([at + s * g, at + s * g + f * (0.6 + 6.0 * k), 0.9])
+
+
+func changed() -> void:
+	hot = []
+
+
+func _line(a: Vector2, b: Vector2, k: float) -> void:
+	var p := Iso.to_screen(a.x, a.y)
+	var q := Iso.to_screen(b.x, b.y)
+	draw_line(p, q, Color(HOT2, 0.28 * k), 11.0)
+	draw_line(p, q, Color(HOT2, 0.9 * k), 5.0)
+	draw_line(p, q, Color(HOT, k), 2.6)
+
+
+func _iso_box(at: Vector2, r: float) -> PackedVector2Array:
+	var o := PackedVector2Array()
+	for c in [Vector2(-r, -r), Vector2(r, -r), Vector2(r, r), Vector2(-r, r)]:
+		o.append(Iso.to_screen(at.x + c.x, at.y + c.y))
+	return o
+
+
+func _draw() -> void:
+	for q in marks:
+		var left := clampf((float(q["life"]) - float(q["t"])) / 1.6, 0.0, 1.0)
+		var tint := Color(0.62, 0.66, 0.86, left)
+		match q["kind"]:
+			"print":
+				draw_colored_polygon(_iso_box(q["at"], 0.66), Color(0.1, 0.12, 0.25, 0.3 * left))
+			"pit":
+				var b := _iso_box(q["at"], q["r"])
+				draw_colored_polygon(b, Color(DEEP, left))
+				var d := Vector2(0, float(q["deep"]) * 0.8 * minf(1.0, float(q["r"]) * 1.6))
+				draw_colored_polygon(PackedVector2Array([b[0], b[1], b[1] + d * 0.62, b[0] + d]), Color("#454a70", left))
+				draw_colored_polygon(PackedVector2Array([b[3], b[0], b[0] + d, b[3] + d * 0.62]), Color("#33375c", left))
+				draw_polyline(PackedVector2Array([b[3], b[0], b[1]]), Color(LIP, left), 2.0)
+				for h in q["heave"]:
+					_pic(self, "heave%d" % h[1], Iso.to_screen(h[0].x, h[0].y), tint)
+			"crater":
+				var c := Iso.to_screen(q["at"].x, q["at"].y)
+				var k: float = q["k"]
+				for l in q["cracks"]:
+					draw_line(Iso.to_screen(l[0].x, l[0].y), Iso.to_screen(l[1].x, l[1].y), Color(DEEP, 0.85 * left), 3.0)
+					draw_line(Iso.to_screen(l[0].x, l[0].y) + Vector2(0, 3), Iso.to_screen(l[1].x, l[1].y) + Vector2(0, 2), Color(LIP, 0.5 * left), 1.5)
+				var poly := PackedVector2Array()
+				for i in 14:
+					var r: float = (0.5 + 0.75 * k) * (0.82 + 0.3 * _h(i, int(q["at"].x * 7.0)))
+					poly.append(c + Vector2(cos(TAU * i / 14.0) * 45.0, sin(TAU * i / 14.0) * 22.6) * r)
+				draw_colored_polygon(poly, Color(PIT, left))
+				var low := PackedVector2Array()
+				for p in poly:
+					low.append(c + (p - c) * 0.72 + Vector2(0, 4))
+				draw_colored_polygon(low, Color(DEEP, left))
+				for h in q["heave"]:
+					_pic(self, "heave%d" % h[1], Iso.to_screen(h[0].x, h[0].y), tint)
+			"arc":
+				_draw_arc(q, left, tint)
+			"furrow":
+				var P: Array = q["pts"]
+				for i in range(1, P.size()):
+					var a: Vector2 = P[i - 1]
+					var b: Vector2 = P[i]
+					var s: Vector2 = (b - a).orthogonal().normalized() * 0.68
+					var w0: float = q["w"][i - 1]
+					var w1: float = q["w"][i]
+					var quad := PackedVector2Array()
+					for p in [a + s * w0, b + s * w1, b - s * w1, a - s * w0]:
+						quad.append(Iso.to_screen(p.x, p.y))
+					if absf((quad[1] - quad[0]).cross(quad[3] - quad[0])) > 4.0:
+						draw_colored_polygon(quad, Color(Color("#343a60") if i % 2 else Color("#2e3358"), left))
+					draw_line(quad[0], quad[1], Color(Color("#5f648a"), left), 2.0)
+				for h in q["heave"]:
+					_pic(self, "heave%d" % h[1], Iso.to_screen(h[0].x, h[0].y), tint)
+			"slab":
+				_draw_seam(q, left)
+	if not slab.is_empty():
+		var f: Vector2 = slab["f"]
+		var s: Vector2 = slab["s"]
+		var a: Vector2 = slab["at"] + f * float(slab["line"])
+		var w: float = slab["w"]
+		var L: float = slab["len"]
+		if slab["up"] and float(slab["a"]) > 0.004:
+			var P := PackedVector2Array()
+			for p in [a - s * w, a + s * w, a + s * w + f * L, a - s * w + f * L]:
+				P.append(Iso.to_screen(p.x, p.y))
+			draw_colored_polygon(P, DEEP)
+			draw_line(P[0], P[1], LIP, 2.5)
+		elif not slab["up"]:
+			var k: float = slab["k"]
+			_line(a - s * w * minf(1.0, k * 2.0), a + s * w * minf(1.0, k * 2.0), 1.0)
+			if k > 0.3:
+				var u := (k - 0.3) / 0.7
+				_line(a - s * w, a - s * w + f * L * u, 0.85)
+				_line(a + s * w, a + s * w + f * L * u, 0.85)
+	for l in hot:
+		_line(l[0], l[1], l[2])
+	# (what is in the air has its shade under it: a block's square and dark as it comes)
+	for b in blocks:
+		if b["fly"] != null:
+			var f2: Dictionary = b["fly"]
+			var k2 := clampf(float(f2["t"]) / float(f2["secs"]), 0.0, 1.0)
+			draw_colored_polygon(_iso_box(f2["to"], lerpf(0.4, 0.95, k2)), Color(0.05, 0.05, 0.14, 0.25 + 0.4 * k2))
+			var B2 := _iso_box(f2["to"], 0.95)
+			for i in 4:
+				draw_line(B2[i], B2[(i + 1) % 4], Color(HOT, 0.9), 2.6)
+		elif not b["hid"]:
+			_shade(b["at"], 0.8, 0.42)
+	for q in rocks:
+		if float(q["wait"]) <= 0.0:
+			var at: Vector2 = (q["at"] as Vector2) + (q["way"] as Vector2) * float(q["d"])
+			_shade(at, float(ROCK_R[q["size"]]) * 1.05, 0.42)
+	for b in bits:
+		if b.get("falls", false) and float(b["wait"]) < 0.55:
+			_shade(b["at"], 0.35 + 0.45 * clampf(1.0 - float(b["z"]) / 430.0, 0.0, 1.0), 0.6)
+			var r := 0.75
+			for i in 6:
+				var u := clampf((0.55 - float(b["wait"])) * 12.0 - i, 0.0, 1.0)
+				if u > 0.0:
+					var A: Vector2 = b["at"] + Vector2.from_angle(TAU * i / 6.0) * r
+					_line(A, A.lerp(b["at"] + Vector2.from_angle(TAU * (i + 1) / 6.0) * r, u), 0.8)
+	if not _skim.is_empty():
+		var at2: Vector2 = (_skim["from"] as Vector2) + (_skim["way"] as Vector2) * float(_skim["d"])
+		_shade(at2, 0.7, 0.4)
+		for i in range(int(_skim["n"]), 3):
+			var c2: Vector2 = (_skim["from"] as Vector2) + (_skim["way"] as Vector2) * float(_skim["touch"][i])
+			for e in [[Vector2(-0.8, 0), Vector2(0.8, 0)], [Vector2(0, -0.8), Vector2(0, 0.8)]]:
+				_line(c2 + e[0], c2 + e[1], 1.0)
+
+
+func _h(a: int, b: int) -> float:
+	return fposmod(sin(a * 127.1 + b * 311.7) * 43758.5, 1.0)
+
+
+func _shade(at: Vector2, r: float, a: float) -> void:
+	var c := Iso.to_screen(at.x, at.y)
+	var P := PackedVector2Array()
+	for i in 12:
+		P.append(c + Vector2(cos(TAU * i / 12.0) * 45.0, sin(TAU * i / 12.0) * 22.6) * r)
+	draw_colored_polygon(P, Color(0.04, 0.05, 0.14, a))
+
+
+func _draw_seam(q: Dictionary, left: float) -> void:
+	var a: Vector2 = q["at"] + q["f"] * float(q["line"])
+	var P := PackedVector2Array()
+	for p in [a - q["s"] * float(q["w"]), a + q["s"] * float(q["w"]), a + q["s"] * float(q["w"]) + q["f"] * float(q["len"]), a - q["s"] * float(q["w"]) + q["f"] * float(q["len"])]:
+		P.append(Iso.to_screen(p.x, p.y))
+	P.append(P[0])
+	draw_polyline(P, Color(DEEP, 0.9 * left), 3.5)
+
+
+func _draw_arc(q: Dictionary, left: float, tint: Color) -> void:
+	var k := clampf(float(q["t"]) / float(q["open"]), 0.0, 1.0)
+	var n := 22
+	var last_ := PackedVector2Array()
+	for i in int(n * k) + 1:
+		var u := float(i) / n
+		var a: float = float(q["a"]) + lerpf(float(q["from"]), float(q["to"]), u)
+		var w := 0.46 * sin(PI * (0.1 + 0.82 * u)) * (0.85 + 0.3 * _h(i, 3))
+		var d := Vector2.from_angle(a)
+		var A: Vector2 = q["at"] + d * (float(q["r"]) + w)
+		var B: Vector2 = q["at"] + d * (float(q["r"]) - w)
+		var E := PackedVector2Array([Iso.to_screen(A.x, A.y), Iso.to_screen(B.x, B.y)])
+		if last_.size() == 2 and absf((E[0] - last_[0]).cross(last_[1] - last_[0])) > 3.0:
+			draw_colored_polygon(PackedVector2Array([last_[0], E[0], E[1], last_[1]]), Color(DEEP if i % 3 else PIT, left))
+			draw_line(last_[1], E[1], Color(LIP, 0.8 * left), 2.0)
+		last_ = E
+	for h in q["heave"]:
+		if float(h[0]) <= k:
+			var a2: float = float(q["a"]) + lerpf(float(q["from"]), float(q["to"]), float(h[0]))
+			var p: Vector2 = q["at"] + Vector2.from_angle(a2) * (float(q["r"]) + float(h[1]))
+			_pic(self, "heave%d" % h[2], Iso.to_screen(p.x, p.y), tint)
+
+
+# --- what flies --------------------------------------------------------------------------------------------------------------------------------------------------
+
+func _throw(pic: String, at: Vector2, v: Vector2, vz: float, z := 0.0, wait := 0.0, back := false) -> void:
+	bits.append({"pic": pic, "at": at, "v": v, "vz": vz * TALL, "z": z, "wait": wait, "turn": randf() * 8.0, "t": 0.0, "back": back, "node": null})
+
+
+func burst(at: Vector2, n: int, wide: float) -> void:
+	for i in mini(n, 14):
+		var a := randf() * TAU
+		_throw("chip%d" % (randi() % 12), at + Vector2.from_angle(a) * randf() * wide * 0.6, Vector2.from_angle(a) * randf_range(0.6, 2.4) * wide, randf_range(2.0, 6.4) * (0.6 + 0.4 * wide), 0.0)
+
+
+func _dust(at: Vector2, n: int, wide: float) -> void:
+	for i in n:
+		var p := at + Vector2.from_angle(randf() * TAU) * wide * sqrt(randf())
+		bits.append({"dust": randi() % 3, "at": p, "t": -0.03 * i, "node": null, "wait": 0.0})
+
+
+func _ring(at: Vector2, r: float) -> void:
+	for i in 11:
+		bits.append({"dust": i % 3, "at": at + Vector2.from_angle(TAU * i / 11.0) * r, "t": 0.0, "node": null, "wait": 0.0})
+
+
+func step(m, right: bool) -> void:
+	var p: Vector2 = h2._p(m, 20.0, -24.0 if right else 24.0)
+	_dust(p, 2, 0.35)
+	if h2.body in ["r", "p"]:
+		var hero = m.mgr.hero
+		if hero != null and hero.world.distance_to(m.world) < 7.0:
+			hero.kick(1.2)
+
+
+## Rock that breaks off him: whole pieces of the cliff, their glowing edge still on them.
+func pieces(m, n: int) -> void:
+	var c := Iso.to_screen(m.world.x, m.world.y)
+	for i in n:
+		var a := randf_range(-2.6, 0.4)
+		_throw("piece%d" % (randi() % 4), m.world + Vector2.from_angle(randf() * TAU) * 0.5, Vector2.from_angle(a) * randf_range(1.2, 3.0), randf_range(1.0, 3.6), randf_range(80.0, 190.0))
+	burst(m.world, 8, 1.2)
+	_dust(m.world, 6, 1.3)
+	var _c := c
+
+
+func tearing(m, t: float) -> void:
+	var at: Vector2 = m.world + Vector2(-2.48, -2.3)
+	if t < 2.4:
+		for i in int(3 + t * 3.0):
+			_throw("chip%d" % (randi() % 12), at + Vector2(randf_range(-1.0, 1.6), 0.9), Vector2(randf_range(-0.6, 0.6), randf_range(0.3, 1.2)), randf_range(0.0, 1.5), randf_range(60.0, 220.0))
+		_dust(at + Vector2(0.4, 1.0), int(2 + t * 2.0), 1.0)
+	elif t < 3.0:
+		for i in 11:
+			_throw("piece%d" % (i % 4), at + Vector2(randf_range(-1.2, 1.6), 0.8), Vector2(randf_range(-2.6, 2.6), randf_range(0.8, 5.0)), randf_range(1.5, 6.0), randf_range(30.0, 220.0))
+		burst(at + Vector2(0.5, 1.2), 14, 2.0)
+		_dust(at + Vector2(0.4, 1.4), 16, 1.9)
+	elif t < 3.5:
+		_dust(m.world, 4, 0.9)
+	elif t < 4.0:
+		crater(h2._p(m, 116.0, 14.0), 1.0)
+
+
+func _step_bits(dt: float) -> void:
+	for b in bits.duplicate():
+		if float(b["wait"]) > 0.0:
+			b["wait"] = float(b["wait"]) - dt
+			continue
+		b["t"] = float(b["t"]) + dt
+		if b["node"] == null:
+			var n := _among(b["at"])
+			b["node"] = n
+			n.draw.connect(func() -> void: _draw_bit(n, b))
+		var gone := false
+		if b.has("dust"):
+			gone = float(b["t"]) >= 0.5
+		else:
+			b["vz"] = float(b["vz"]) - 21.0 * TALL * dt
+			b["z"] = float(b["z"]) + float(b["vz"]) * dt
+			b["at"] = (b["at"] as Vector2) + (b["v"] as Vector2) * dt
+			b["turn"] = float(b["turn"]) + dt * 11.0
+			if float(b["z"]) <= 0.0 and float(b["vz"]) < 0.0:
+				b["z"] = 0.0
+				if b.get("falls", false):
+					gone = true
+					h2.snd(boss, "rock_breaks")
+					crater(b["at"], 0.3)
+					var hero = boss.mgr.hero
+					if hero != null and hero.world.distance_to(b["at"]) < 0.85 and not _over:
+						h2.strike_from(boss, hero, "fall", 0.12, b["at"], 0.5)
+				elif b.get("back", false) or absf(float(b["vz"])) < 2.6 * TALL:
+					gone = true
+				else:
+					b["vz"] = -float(b["vz"]) * 0.32
+					b["v"] = (b["v"] as Vector2) * 0.5
+			if float(b["t"]) > 1.6:
+				gone = true
+			b["node"].position = Iso.to_screen(b["at"].x, b["at"].y)
+		b["node"].queue_redraw()
+		if gone:
+			_free(b["node"])
+			bits.erase(b)
+
+
+func _draw_bit(n: Node2D, b: Dictionary) -> void:
+	if b.has("dust"):
+		if float(b["t"]) >= 0.0:
+			_pic(n, "dust0%d_%d" % [b["dust"], mini(8, int(float(b["t"]) / 0.5 * 9.0))], Vector2.ZERO)
+		return
+	var pic: String = b["pic"]
+	if pic.begins_with("piece"):
+		pic += "_%d" % (int(b["turn"]) % 6)
+	elif pic.begins_with("rock"):
+		pic += "_%d" % (int(b["turn"]) % 8)
+	_pic(n, pic, Vector2(0, -float(b["z"])))
+
+
+# --- each frame -----------------------------------------------------------------------------------------------------------------------------------------------------
+
+func _process(dt: float) -> void:
+	if boss == null or not is_instance_valid(boss):
+		return
+	clock += dt
+	_step_blocks(dt)
+	_step_rocks(dt)
+	_step_skim(dt)
+	_step_bits(dt)
+	for q in marks.duplicate():
+		q["t"] = float(q["t"]) + dt
+		if q["kind"] == "arc" and int(q["thrown"]) < 10 and float(q["t"]) / float(q["open"]) * 10.0 > int(q["thrown"]):
+			# (the chips where the hand is, the way it goes)
+			var u := float(q["thrown"]) / 10.0
+			q["thrown"] = int(q["thrown"]) + 1
+			var a: float = float(q["a"]) + lerpf(float(q["from"]), float(q["to"]), u)
+			var p: Vector2 = q["at"] + Vector2.from_angle(a) * float(q["r"])
+			var go := Vector2.from_angle(a - PI / 2.0)
+			for i in 3:
+				_throw("chip%d" % (randi() % 12), p, go * randf_range(1.5, 5.0) + Vector2.from_angle(a) * randf_range(-0.5, 1.6), randf_range(2.0, 6.5))
+			_dust(p, 2, 0.4)
+		if float(q["t"]) >= float(q["life"]):
+			marks.erase(q)
+	if not is_same(h2.act, _last_act):
+		_last_act = h2.act
+		hot = []
+		if h2.act == null or h2.act["id"] != "wedge":
+			if not slab.is_empty() and slab["node"] != null:
+				_free(slab["node"])
+			slab = {}
+	if not ending.is_empty():
+		_ending(dt)
+	queue_redraw()
+
+
+var _last_act = null
+
+
+# --- his end ---------------------------------------------------------------------------------------------------------------------------------------------------------
+
+## He turns away from the hero and walks back to the hole he came out of; steps in; it fits him. Last his eyes go out. A statue, for as long as the floor stands.
+func over(m) -> void:
+	_over = true
+	hot = []
+	slab = {}
+	for b in lying():
+		b["t"] = maxf(float(b["t"]), LIES - randf_range(0.4, 1.6))
+	var bed: Vector2 = h2.a1.get("bed", m.world)
+	ending = {"how": "stands", "t": 0.0, "bed": bed, "to": bed + Vector2(-2.48, -2.3), "front": bed + Vector2(-1.4, 0.6)}
+
+
+func _ending(dt: float) -> void:
+	var m = boss
+	ending["t"] = float(ending["t"]) + dt
+	var t: float = ending["t"]
+	match ending["how"]:
+		"stands":
+			if t > 0.9:
+				ending["how"] = "goes"
+				ending["t"] = 0.0
+				h2.snd(m, "turns")
+		"goes", "in":
+			var to: Vector2 = ending["front"] if ending["how"] == "goes" else ending["to"]
+			var d: Vector2 = to - m.world
+			var sp := 3.4
+			if d.length() < sp * dt or t > 9.0:
+				m.world = to
+				if ending["how"] == "goes":
+					ending["how"] = "in"
+					ending["t"] = 0.0
+				else:
+					ending["how"] = "turned"
+					ending["t"] = 0.0
+					m.face = Vector2(0, 1)
+					h2.snd(m, "goes")
+					h2.a1["hole"] = false
+			else:
+				h2._turn(m, d, dt, 1.0)
+				m.world += d.normalized() * sp * dt
+				h2.walked += sp * dt / (float(h2.PACE["d"]) * float(h2.ROUND["d"]))
+			m._place()
+		"turned":
+			if t >= 2.4 and not ending.has("out"):
+				ending["out"] = true
+				h2.snd(m, "eyes_out")
+				_dust(m.world + Vector2(0.6, 0.6), 6, 1.0)
+
+
+func ending_shows(_m) -> Dictionary:
+	match ending["how"]:
+		"stands":
+			return {"list": "idleD", "i": 0}
+		"goes", "in":
+			return h2._round("walk")
+	return {"list": "nicheD", "i": h2.at_time("nicheD", ending["t"])}

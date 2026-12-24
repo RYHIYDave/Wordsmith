@@ -197,7 +197,7 @@ MOVES.niche = { when: [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 2.4], long: NICHE_LONG, 
 
 /** Which moves each body has. */
 export const HAS: Record<Body, string[]> = {
-  r: ['idle', 'walk', 'back', 'hurl', 'both', 'shoveSet', 'shove', 'crash', 'breakP'],
+  r: ['sleep', 'tear', 'idle', 'walk', 'back', 'hurl', 'both', 'shoveSet', 'shove', 'crash', 'breakP'],
   p: ['idle', 'walk', 'back', 'hurl', 'both', 'shoveSet', 'shove', 'crash', 'breakH'],
   h: ['idle', 'walk', 'back', 'hurl', 'both', 'wedge', 'stomp', 'skim', 'breakD'],
   d: ['idle', 'walk', 'hurl', 'skim', 'hand', 'take', 'niche'],
@@ -211,3 +211,37 @@ export function figure(s: Solid, name: string, b: Body, i: number, yaw: number, 
   return { pose: p, bones };
 }
 void rotX; void rotZ; void hash;
+
+// --- HE COMES OUT OF THE CLIFF (seen from one side only: the way he was carved facing) ---
+/** Where he lies in the wall, seen from where he stands once he is out: behind it and to his right. */
+export const BED: V = [-90, 0, -84];
+export const TEAR = { burst: 2.42, lands: 3.86, roar: 4.7, long: 5.7 };
+const IN_WALL: Part = { hip: 88, hipX: 0, hipZ: 0, lean: 0.3, twist: 0.08, side: 0, nod: 0.42, look: -0.42, R: hand([-36, 109, 60], 'open', [0.86, -0.12, 0.42], [0, 1, 0.1], [-0.9, -0.5, 0.2]), L: hand([30, 84, -46], 'fist'), fr: { p: [-24, 0, -20] }, fl: { p: [26, 0, -24] }, eyes: false };
+const wallBase = (b: Body): Full => ({ ...base(b), ...IN_WALL, pos: add(BED, [0, 0, -34]), gone: ['chest', 'fist', 'arm', 'hump', 'hips', 'legL', 'legR'] }) as Full;
+MOVES.sleep = { when: [0, 0.75, 1.5, 2.25], long: 3, sides: 1, at: (t, b) => { const q = wallBase(b), u = Math.sin((t / 3) * 2 * Math.PI); return { ...q, lean: 0.3 + 0.012 * u, nod: 0.42 - 0.02 * u }; } };
+MOVES.tear = { when: [...span(0, 0.5, 2), ...span(0.5, 1.85, 12), ...span(1.85, 2.42, 8), ...span(2.42, 3.1, 14), ...span(3.1, 3.72, 8), 3.72, 3.77, 3.82, 3.86, 3.95, 4.12, 4.3, 4.44, 4.56, 4.66, 4.78, 4.92, 5.06, 5.2, 5.34, 5.46, 5.58], long: 5.7, sides: 1, at: (t, b) => {
+  const full: string[] = [], q = tween(wallBase(b), [
+    [0.5, {}],
+    [0.95, { eyes: true, nod: 0.2, look: -0.2 }, 'out'],
+    [1.85, { nod: 0.0, look: 0, lean: 0.36, R: hand([-40, 104, 66], 'open', [0.7, -0.5, 0.5], [0, 1, 0.1], [-0.9, -0.3, -0.3]) }],
+    [2.4, { hip: 82, hipZ: 20, lean: 0.5, twist: -0.2, nod: -0.1, R: hand([-44, 100, 72], 'open', [0.6, -0.7, 0.4], [0, 1, 0.1], [-0.9, -0.1, -0.5]) }, 'in'],
+    [2.72, { pos: add(BED, [22, 0, 20]), hip: 80, hipZ: 14, lean: 0.62, twist: -0.42, side: -0.1, nod: -0.16, R: hand([-92, 60, 88], 'open', [-0.3, -0.5, 1], [-0.3, 1, 0.4]), L: hand([112, 150, -6], 'fist', [0.8, 0.5, 0.2]), fr: { p: [-38, 0, 50] }, fl: { p: [34, 0, -40], pitch: 0.5 } }, 'out'],
+    [3.2, { pos: add(mul(BED, 0.45), [0, 0, 0]), hip: 88, hipZ: 0, lean: 0.2, twist: 0.35, side: 0.05, nod: -0.05, R: hand([-84, 96, 40], 'open'), L: hand([84, 190, -30], 'fist', [0.3, 0.8, -0.3]), fr: { p: [-36, 0, -30], pitch: 0.4 }, fl: { p: [36, 0, 44] } }],
+    [3.7, { pos: O, hip: 92, hipZ: 6, lean: -0.24, twist: 0.5, nod: 0, L: hand([64, 226, -30], 'fist', [0.1, 0.9, -0.3], [0, 0.2, -1], [1, 0.3, 0]), R: hand([-60, 120, 70], 'open', [0, 0.2, 1]), fr: { p: [-34, 0, 40] }, fl: { p: [40, 0, -18] } }],
+    [3.86, { hip: 60, hipZ: 22, lean: 0.98, twist: -0.3, nod: -0.02, L: hand([14, 30, 116], 'fist', [0, -1, 0.2], [0.4, 0, 1]), R: hand([-78, 80, -30], 'open', [-0.5, -0.5, -0.5]), fl: { p: [42, 0, -34], pitch: 0.4 } }, 'in'],
+    [4.3, { hip: 62, lean: 0.92 }],
+    [4.7, { ...REAR, hip: 94, lean: -0.34, nod: -0.4 }, 'out'],
+    [5.2, { nod: -0.44, lean: -0.36 }],
+    [5.7, base(b)]], t);
+  // (what still holds him trembles, harder and harder)
+  if (t > 0.5 && t < 2.42) { const k = 0.5 + 2.2 * E.in((t - 0.5) / 1.9), w = Math.round(t * 14); q.pos = add(q.pos, [k * (hash(w, 1) - 0.5) * 2, 0, k * (hash(w, 2) - 0.5) * 2]); }
+  q.gone = t < TEAR.burst ? ['chest', 'fist', 'arm', 'hump', 'hips', 'legL', 'legR'] : full;
+  return q;
+} };
+/** The wall's plane and what stands out of it there, till it bursts: `Mat.Raw` here is the wall that the game paints, left clear by the baker. */
+export function bed(s: Solid, yaw: number): void {
+  const m = rotY(yaw), at0 = app(m, BED), f = s.frame({ o: at0, m }), w = (q: V): V => add(at0, app(m, q));
+  s.hull(([[-190, -2, 0], [150, -2, 0], [-190, 300, 0], [150, 300, 0], [-190, -2, -90], [150, -2, -90], [-190, 300, -90], [150, 300, -90]] as V[]).map(w), Mat.Raw, 0, 1);
+  s.block([-20, 97, 18], [36, 6, 28], Mat.Break, f, 5, { chip: 0.4, jit: 0.04 });
+  for (const [u, y, a, h] of [[36, 122, 0.8, 40], [15, 62, 21.8, 0.8], [-7, 45, 0.8, 17]]) s.hull([[-1, -1], [1, -1], [-1, 1], [1, 1]].flatMap(([p, q]) => [[u + p * a, y + q * h, 0], [u + p * a, y + q * h, 0.8]] as V[]), Mat.Eye, f, 3);
+}
