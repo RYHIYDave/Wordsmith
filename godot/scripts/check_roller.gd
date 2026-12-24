@@ -369,11 +369,18 @@ func _his_film() -> void:
 			if h._clear(q.x, q.y):
 				break
 			q -= W * 0.4
+		if not M._monsters._plain.has(kind):
+			M._monsters._plain[kind] = M._monsters.fresh_plain(kind)
 		var m = M._monsters.call_up(kind, q, 900, -W)
 		if m == null:
+			print("ROLLERFILM no %s on this floor" % kind)
 			return
 		m.seen = true
 		m.wake_up()
+		if kind == big:
+			# (the big one lasts: as an elite of his kind does)
+			m.max_life *= 4.0
+			m.life = m.max_life
 		foes.append(m)
 	# (three set down as she comes in)
 	await _press(0, h.world + W * 1.6 - Dn * 1.5, W)
@@ -383,12 +390,17 @@ func _his_film() -> void:
 	for k in 7:
 		call.call(kinds[k % kinds.size()], at + W * (6.3 + 0.9 * (k % 3)) + Dn * (float(k) - 3.0) * 0.85)
 	var step := 0
+	var home: Vector2 = h.world
 	while _film_t < 23.0:
 		var alive: Array = foes.filter(func(m): return is_instance_valid(m) and not m.dead)
 		var way := Vector2.ZERO
 		var near = M._monsters.nearest(h.world, 2.0)
 		if near != null:
 			way = (h.world - near.world).normalized()
+		# (she keeps to the open: gone three tiles from where she stood, round and back rather than on to the wall)
+		var gone: Vector2 = h.world - home
+		if way != Vector2.ZERO and gone.length() > 2.2 and way.dot(gone) > 0.0:
+			way = (Vector2(-gone.y, gone.x).normalized() * (1.0 if way.dot(Vector2(-gone.y, gone.x)) >= 0.0 else -1.0) - gone.normalized() * 0.5).normalized()
 		if step == 0 and _film_t > 2.3:
 			# (HOLD: the farthest of them)
 			alive.sort_custom(func(a, b): return a.world.distance_to(h.world) > b.world.distance_to(h.world))

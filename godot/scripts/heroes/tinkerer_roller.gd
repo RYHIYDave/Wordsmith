@@ -35,7 +35,7 @@ const COIL := {"blow": 0.4, "beam": 0.1}
 const SKILL := {"golem": {"range": 9.0, "verb": "SEND THE GOLEM",
 	"desc": "Send your Golem at an enemy up to 9 tiles away. The Golem rolls through every enemy on the way for %d%% damage, then punches 6 times for %d%% damage. The 3rd punch deals %d%% and the 6th %d%%, and both throw enemies back toward your turrets. Then the Golem rolls on to the next enemy near. HOLD again to send the Golem at someone else at once."}}
 const TEXT := {
-	"gunarm": "The Golem's fists become Tesla Coils: every second a spark zaps the nearest enemy for 30% damage, and 2 more enemies near that one. The Golem's 6th punch becomes a beam for 150% damage.",
+	"gunarm": "The Golem's fists become Tesla Coils: every second a spark zaps the nearest enemy for 30% damage, and 2 more enemies near that one. The Golem's 6th punch becomes a beam that hits every enemy in line for 15% damage, and the other punches deal 60% less damage.",
 	"shrapnel": "The Golem's 3rd and 6th punches explode within 1.4 tiles for 60% of the punch's damage.",
 	"markii": "You can have 2 Golems at once.",
 	"overdrive": "Sending your Golem gives the Golem and your turrets 100% increased attack speed for 5 seconds.",
@@ -495,7 +495,7 @@ func _throw(g: Dictionary, hit: Array, k: int) -> void:
 func _place(g: Dictionary) -> Vector2:
 	var side := 1.0 if int(g["seat"]) == 0 else -1.0
 	var a: float = side * (0.95 + 0.4 * sin(float(g["swing"])))
-	var p: Vector2 = h.world - h.face.rotated(a) * 1.7
+	var p: Vector2 = h.world - h.face.rotated(a) * 2.2
 	return p if kit._stands(p) and (h.monsters == null or h.monsters.sees(h.world, p)) else h.world - h.face * 0.6
 
 
@@ -526,7 +526,7 @@ func _stand(g: Dictionary, dt: float) -> void:
 		return
 	kit._turn_golem(g, h.world)
 	var ahead: bool = (at(g) - h.world).dot(kit.walked_way) > 0.0 and kit.walked_way.length() > 0.1 and gap < 2.5
-	if gap > 2.9 or ahead:
+	if gap > 3.4 or ahead:
 		_act(g, "fold")
 		g["then"] = "home"
 
