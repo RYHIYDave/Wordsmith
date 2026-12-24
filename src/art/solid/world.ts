@@ -82,8 +82,8 @@ export type Layout = { w: number; h: number; tiles: number[]; cut: number[]; hei
 /** What a skin says of a dot: its stuff, how much lighter or darker its own working makes it, how it shines; `water`: under water (1 its edge); `mirror`: polished, how
  *  much of what stands over it is seen in it, upside down in its own colours (0 to 1); `glow`: it burns by itself, at this tone, whatever falls on it;
  *  `fire`: so much of a fire from below falls on it whatever the lines say; `cx`, `cy`: the middle of the floor's own piece it is of: a lamp's pool
- *  then goes piece by piece, in two flat steps. */
-export const S = { m: 0, v: 0, gloss: 0, water: 9, lit: -1, mirror: 0, glow: -1, fire: 0, cx: NaN, cy: NaN };
+ *  then goes piece by piece, in two flat steps; `through`: a lamp behind it shines through it so much (a tent's cloth). */
+export const S = { m: 0, v: 0, gloss: 0, water: 9, lit: -1, mirror: 0, glow: -1, fire: 0, cx: NaN, cy: NaN, through: 0 };
 export type Skin = {
   water: number; mist: number;
   floor: (x: number, y: number, i: number, j: number) => void;
@@ -500,7 +500,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   const nl = Math.hypot(nx, ny, nz) || 1;
   nx /= nl; ny /= nl; nz /= nl;
   const up = nz > 0.75, sunk = levels && pz < -0.05 && !well && what === 1 && isFloor(Math.floor(px + nx * 0.02), Math.floor(py + ny * 0.02)), flat = what === 1 && up && (pz > -0.05 || sunk);
-  S.v = 0; S.gloss = 0; S.water = 9; S.lit = -1; S.mirror = 0; S.glow = -1; S.fire = 0; S.cx = NaN; S.cy = NaN;
+  S.v = 0; S.gloss = 0; S.water = 9; S.lit = -1; S.mirror = 0; S.glow = -1; S.fire = 0; S.cx = NaN; S.cy = NaN; S.through = 0;
   S.m = what === 3 ? (typeof o!.m === 'number' ? o!.m : o!.m(px, py, pz)) : skin.worked[what === 2 ? 0 : 1];
   if (flat) {
     skin.floor(px, py, Math.floor(px), Math.floor(py));
@@ -546,7 +546,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     v += n0 * 0.13 * (pz < 2.4 ? 1 : 0.4);
   }
   // THE TORCHES
-  let warm = 0, hot = 0, cold = 0;
+  let warm = S.through, hot = 0, cold = 0;
   for (const l of lcells[Math.floor(py) * W + Math.floor(px)] ?? NOL) {
     const ax = l.x - px, ay = l.y - py, az = l.z - pz, q = Math.hypot(ax, ay, az), piece = flat && !Number.isNaN(S.cx), q1 = piece ? Math.hypot(l.x - S.cx, l.y - S.cy, az) : q, fall = l.fall ?? 1.1;
     let k = 0;
