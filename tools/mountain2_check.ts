@@ -4,7 +4,7 @@ import { ALL } from '../src/art/mountain2_all';
 import { SHORT } from '../src/art/mountain2_solid';
 for (const who of process.argv[2] ? [process.argv[2]] : Object.keys(ALL)) {
   const bad: string[] = [], over: string[] = [];
-  for (const [l, c] of Object.entries(ALL[who])) for (let f = 0; f < c.frames; f++) {
+  for (const [l, c] of Object.entries(ALL[who])) if (!c.pic) for (let f = 0; f < c.frames; f++) {
     if (c.hold && c.hold(f) !== f) continue;
     SHORT.worst = 0; const o = c.draw(f, 0), low = Math.min(...o.tris.flatMap((t) => t.p.map((p) => p[2])));
     if (SHORT.worst > 1.5) bad.push(`${l}:${f} ${SHORT.worst.toFixed(1)}`);

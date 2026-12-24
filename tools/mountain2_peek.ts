@@ -1,11 +1,11 @@
 // A LOOK AT THE MOUNTAIN'S SECOND HALF while they are painted: node --import tsx tools/mountain2_peek.ts <who> <out.png> <zoom> <sides, as 0,3> <list:frame> ... (black=1 for the outline, look=n)
 import fs from 'node:fs';
-import { ALL, LOOKS } from '../src/art/mountain2_all';
+import { ALL, FOUR, LOOKS } from '../src/art/mountain2_all';
 import { show } from '../src/art/mountain2_solid';
 import { encodePng } from './png.mjs';
 const [who, out, z0, sd, ...what] = process.argv.slice(2);
 const Z = Number(z0), black = process.env.black === '1', P = LOOKS[who][Number(process.env.look ?? 0)], sides = sd.split(',').map(Number), bg = (process.env.bg ?? '92,82,92').split(',').map(Number);
-const pics = sides.map((v) => what.map((w) => { const [l, f] = w.split(':'); const c = ALL[who][l]; return show(c.draw(Number(f), v), v); }));
+const pics = sides.map((v) => what.map((w) => { const [l, f] = w.split(':'); const c = ALL[who][l]; return c.pic ? c.pic(Number(f), Math.max(0, FOUR.indexOf(v as 0))) : show(c.draw(Number(f), v), v); }));
 const flat = pics.flat(), l = Math.max(...flat.map((p) => -p.x)) + 3, r = Math.max(...flat.map((p) => p.x + p.w)) + 3, t = Math.max(...flat.map((p) => -p.y)) + 3, b = Math.max(...flat.map((p) => p.y + p.h)) + 3;
 const cw = l + r, ch = t + b, W = cw * what.length * Z, H = ch * sides.length * Z, d = Buffer.alloc(W * H * 4);
 for (let i = 0; i < W * H; i++) d.set([bg[0], bg[1], bg[2], 255], i * 4);
