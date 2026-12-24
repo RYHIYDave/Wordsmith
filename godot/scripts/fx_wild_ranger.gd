@@ -188,6 +188,11 @@ func blast(x: float, y: float, r: float) -> void:
 			near = true
 	if not near:
 		return
+	if fx.kit.of_slot(1) != "" or fx.kit.of_slot(2) != "":
+		# (what it is made of goes off by itself)
+		fx.kick(2.8)
+		fx.hold_for(0.04)
+		return
 	var P: Dictionary = L.P
 	twisters.append({"x": x, "y": y, "r": maxf(0.55, r * 0.42), "t": 0.0, "dur": 0.8, "spin": 0.0})
 	fx.flash(x, y, 5.0, 0.6, 0.09, PackedColorArray([P["white"], L.AIR[1], L.AIR[2]]))
@@ -264,6 +269,12 @@ func follow(shots: Array, k: float, arrow_z: float) -> void:
 			v = 1.0
 		var ux: float = float(p["vx"]) / v
 		var uy: float = float(p["vy"]) / v
+		# (made of a word's stuff, attack_kit.gd: no lines of wind behind it)
+		if fx.kit.of_shot(p) != "":
+			if not p.get("_loosed", false):
+				p["_loosed"] = true
+				fx.kick(1.2)
+			continue
 		if not p.get("_loosed", false):
 			p["_loosed"] = true
 			_loose(float(p["x"]) - ux * 0.2, float(p["y"]) - uy * 0.2, ux, uy, arrow_z, p)
@@ -326,6 +337,11 @@ func _arrow_hit(x: float, y: float) -> bool:
 			near = d
 			ux = q["ux"]
 			uy = q["uy"]
+	if fx.kit.his():
+		fx.wild._debris(x, y, atan2(uy, ux), 0.9)
+		fx.kick(1.5)
+		fx.hold_for(0.03)
+		return true
 	fx.flash(x, y, 12.0, 0.42, 0.08, PackedColorArray([P["white"], L.AIR[1], L.AIR[2]]))
 	fx.ring(x, y, 0.55, 0.16, _air(3), false)
 	fx.wild._debris(x, y, atan2(uy, ux), 0.9)

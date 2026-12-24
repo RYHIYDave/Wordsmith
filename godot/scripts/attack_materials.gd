@@ -30,6 +30,7 @@ const PATH := "res://assets/attacks/"
 ##   cools          how much further on in its colours the sheet goes with its age (1 fire: from white to soot; 0 a thing that stays as it is till it is gone)
 ##   flick          between which ages the sheet is not there: it is seen, it is gone, it is seen once more; [2, 2] never
 ##   lamp           how much of the dark it opens round it (0 none)
+##   shot           how it flies (attack_pile.gd _draw_shot): flame, shard, jag, drop, puff
 ##   body           what is seen on whoever it holds: the same picture, `size` for one of 66 dots, `rate`
 ## (his first cut, his second, his third; the Whirl: by the list he is shown in)
 const COMBO := {14: 0.8, 19: 0.95, 20: 1.2, 44: 1.25, 41: 1.0}
@@ -37,6 +38,7 @@ const COMBO := {14: 0.8, 19: 0.95, 20: 1.2, 44: 1.25, 41: 1.0}
 const TABLE := {
 	"fire": {
 		"atlas": "fire", "map": "sail.png", "past": 1.4, "rim": true, "cools": 1.0, "flick": Vector2(2, 2), "lamp": 1.0,
+		"shot": "flame",
 		"rows": {"sheet": "sail", "pics": "blaze", "floor": "light", "stone": "stone"},
 		"hang": 0.42, "thin": 46.0,
 		"sheet": {"rise": 17.0, "on": 9.0, "curl": 10.0, "turn": 0.34, "back": 15.0, "lift": 10.0, "top": 1.42, "inner": [0.1, 0.4], "sheds": [0.035, 30.0, 120.0, -2.4, -0.7]},
@@ -50,6 +52,7 @@ const TABLE := {
 	},
 	"ice": {
 		"atlas": "ice", "map": "hoar.png", "past": 1.0, "rim": false, "cools": 0.1, "flick": Vector2(2, 2), "lamp": 0.35,
+		"shot": "shard",
 		"rows": {"sheet": "ice", "pics": "ice", "floor": "rime", "stone": "icestone"},
 		"hang": 0.2, "thin": 0.0, "combo": COMBO, "breaks": [9, 320.0, 600.0], "flies": 0.12, "shed": 0.35, "ring": 7, "trails": 0.09,
 		"sheet": {"band": [21.0, 5.0], "rise": 0.0, "on": 0.0, "curl": 0.0, "turn": 0.0, "back": 0.0, "lift": 0.0, "top": 1.03, "inner": [0.0, 0.0], "sheds": [0.0, 0.0, 0.0, 0.0, 0.0]},
@@ -63,6 +66,7 @@ const TABLE := {
 	},
 	"lightning": {
 		"atlas": "lightning", "map": "forks.png", "past": 1.4, "rim": false, "cools": 0.55, "flick": Vector2(0.34, 0.52), "lamp": 1.2,
+		"shot": "jag",
 		"rows": {"sheet": "volt", "pics": "volt", "floor": "scorch", "stone": "voltstone"},
 		"hang": 0.2, "thin": 40.0,
 		"sheet": {"rise": 0.0, "on": 4.0, "curl": 6.0, "turn": 0.2, "back": 0.0, "lift": 0.0, "top": 1.42, "inner": [0.0, 0.0], "sheds": [0.03, 160.0, 420.0, -3.1, 3.1]},
@@ -76,6 +80,7 @@ const TABLE := {
 	},
 	"venom": {
 		"atlas": "venom", "map": "whip.png", "past": 1.0, "rim": false, "cools": 0.0, "flick": Vector2(2, 2), "lamp": 0.0,
+		"shot": "drop",
 		"rows": {"sheet": "venomskin", "pics": "venom", "floor": "slick", "stone": "venomstone"},
 		"hang": 0.24, "thin": 0.0, "combo": COMBO, "breaks": [6, 260.0, 520.0], "flies": 0.1, "shed": 0.4, "drops": true, "ring": 5, "trails": 0.1,
 		"sheet": {"band": [13.0, 9.0], "rise": -26.0, "on": 8.0, "curl": 6.0, "turn": 0.0, "back": 0.0, "lift": 0.0, "top": 1.03, "inner": [0.0, 0.0], "sheds": [0.03, 0.0, 40.0, 1.0, 2.1]},
@@ -86,9 +91,24 @@ const TABLE := {
 		"bursts": ["burst0", "burst1"], "column": "burst0",
 		"body": {"pic": "drip", "kinds": 5, "frames": 12, "size": 0.9, "rate": 11.0},
 	},
+	# HELLFIRE: the Warlock's and the Demon's own, cyan by design: fire's pictures, other colours (attack_kit.gd made_of)
+	"hell": {
+		"atlas": "fire", "map": "sail.png", "past": 1.4, "rim": true, "cools": 1.0, "flick": Vector2(2, 2), "lamp": 1.0, "shot": "flame",
+		"rows": {"sheet": "hellsail", "pics": "hellblaze", "floor": "helllight", "stone": "hellstone"},
+		"hang": 0.42, "thin": 46.0,
+		"sheet": {"rise": 17.0, "on": 9.0, "curl": 10.0, "turn": 0.34, "back": 15.0, "lift": 10.0, "top": 1.42, "inner": [0.1, 0.4], "sheds": [0.035, 30.0, 120.0, -2.4, -0.7]},
+		"spark": {"tones": [0, 2, 3, 4], "drag": 2.6, "grav": 150.0, "up": [-60.0, -10.0], "dur": [0.28, 0.6], "broad": [1.0, 2.2], "long": 0.045, "least": 4.0, "most": 15.0},
+		"light": {"dark": Vector3(0.7, 1.7, 1.95), "pale": Vector3(0.7, 1.02, 1.08), "add": Vector3(0.0, 0.03, 0.04), "edge": Vector3(0.3, 0.86, 0.95), "day": Vector3(0.75, 1.06, 1.12)},
+		"figure": [Color(0.91, 1.0, 1.0, 1.0), Color(0.13, 0.82, 0.88, 0.8)],
+		"leaves": 4, "lands": 0.0, "torn": 0.0, "shines": true,
+		"stands": {"pic": "flame", "kinds": 5, "frames": 12, "rate": 16.0, "whole": false}, "licks": true,
+		"bursts": ["blast0", "blast1"], "column": "column",
+		"body": {"pic": "flame", "size": 0.62, "rate": 16.0},
+	},
 	# WHERE TWO MEET (MEET, below)
 	"steam": {
 		"atlas": "steam", "map": "vapour.png", "past": 1.0, "rim": false, "cools": 0.1, "flick": Vector2(2, 2), "lamp": 0.6,
+		"shot": "puff",
 		"rows": {"sheet": "steam", "pics": "steam", "floor": "wet", "stone": "stone"},
 		"hang": 0.3, "thin": 0.0, "combo": COMBO, "breaks": [4, 200.0, 400.0], "flies": 0.12, "shed": 0.4, "ring": 5, "trails": 0.12,
 		"sheet": {"band": [10.0, 4.0], "rise": 22.0, "on": 6.0, "curl": 6.0, "turn": 0.0, "back": 0.0, "lift": 0.0, "top": 1.03, "inner": [0.0, 0.0], "sheds": [0.0, 0.0, 0.0, 0.0, 0.0]},

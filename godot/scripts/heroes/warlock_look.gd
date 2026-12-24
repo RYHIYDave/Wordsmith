@@ -355,7 +355,7 @@ func draw_air(c: CanvasItem) -> void:
 			c.draw_rect(Rect2(x * 2.0, y * 2.0, 2, 4), Color(HELL[2] if up < 20.0 else HELL[1], 1.0 - k))
 	# HIS BOLT in flight: his fire laid on its side, the way it flies on the screen
 	for p in kit.shots:
-		if p.get("look", "") != "hellbolt":
+		if p.get("look", "") != "hellbolt" or (h.fx != null and is_instance_valid(h.fx) and h.fx.kit.of_shot(p) != ""):
 			continue
 		var sdx := (float(p["vx"]) - float(p["vy"])) * 16.0
 		var sdy := (float(p["vx"]) + float(p["vy"])) * 8.0

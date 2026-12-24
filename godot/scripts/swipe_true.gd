@@ -66,6 +66,12 @@ const TONES := {
 	"blaze": ["#fffbe6", "#ffe98a", "#ffc23a", "#ff8a1e", "#e84a14", "#96221a", "#2c1a26", "#d8481a"],
 	"light": ["#ffb04a66", "#ff8a2e4c", "#e8541c38", "#c03a1828", "#0e0a1290", "#0e0a1260", "#0e0a1230", "#00000000"],
 	"stone": ["#ffe98a", "#ff8a1e", "#c03a18", "#5e2a30", "#3a2c3a", "#241a28", "#120c16", "#0a0710"],
+	# (hellfire; and the shade a thing in the air throws)
+	"hellsail": ["#e8ffff", "#e8ffff", "#b0fbf6", "#5eeef0", "#22d0e0", "#12829a", "#123c50", "#162834"],
+	"hellblaze": ["#e8ffff", "#b0fbf6", "#5eeef0", "#22d0e0", "#1396ac", "#0c5468", "#0e1c2a", "#12829a"],
+	"helllight": ["#5eeef066", "#22d0e04c", "#12829a38", "#0c546828", "#060e1690", "#060e1660", "#060e1630", "#00000000"],
+	"hellstone": ["#b0fbf6", "#22d0e0", "#12829a", "#1c4458", "#1e2c3e", "#141e2c", "#0a1018", "#06080e"],
+	"shade": ["#04030a60", "#04030a60", "#04030a60", "#04030a60", "#04030a60", "#04030a60", "#04030a60", "#04030a60"],
 	# (attack_materials.gd: ice, its rime on the floor and its broken floor; the bolt, what it burns; venom, its skin; steam, wet stone)
 	"ice": ["#ffffff", "#dff6ff", "#a6dcf8", "#64b0ea", "#3a78cc", "#264c9c", "#172c62", "#f4ffff"],
 	"rime": ["#ffffff", "#e8f8ff", "#cdeefc", "#a9dcf4", "#e2f6ffb0", "#c6e9fa90", "#b4dff660", "#00000000"],
@@ -81,7 +87,7 @@ const TONES := {
 	"wet": ["#ffffff", "#e6f0f4", "#c0d2dc", "#90a6b6", "#18203488", "#18203468", "#18203440", "#00000000"],
 	"volatile": ["#ffffff", "#f8e8ff", "#dcb4ff", "#b47cf4", "#8a4cd8", "#6434a8", "#442474", "#281644"],
 }
-const NAMES := ["cyan", "echo", "power", "wind", "fire", "frost", "lightning", "poison", "leech", "volatile", "sail", "blaze", "light", "stone", "ice", "rime", "icestone", "volt", "scorch", "voltstone", "venom", "venomskin", "slick", "venomstone", "steam", "wet"]
+const NAMES := ["cyan", "echo", "power", "wind", "fire", "frost", "lightning", "poison", "leech", "volatile", "sail", "blaze", "light", "stone", "ice", "rime", "icestone", "volt", "scorch", "voltstone", "venom", "venomskin", "slick", "venomstone", "steam", "wet", "hellsail", "hellblaze", "helllight", "hellstone", "shade"]
 
 static var _tones: ImageTexture
 static var _mat: ShaderMaterial
@@ -270,7 +276,7 @@ func _stroke(clip, side: int, row: int, reach: float, of := "") -> Stroke:
 	s.seed_u = randf()
 	s.kind = clip.kind
 	s.half = clip.half
-	if of != "" and Kit.ON and str(h.cls) == "warrior":
+	if of != "" and Kit.ON:
 		s.of = of
 		s.T = Materials.TABLE[s.of]
 		s.row = NAMES.find(s.T["rows"]["sheet"])
@@ -358,6 +364,8 @@ func _put_along(s: Stroke, at: Vector3, body: Vector3, half: float, feet: Vector
 	s.nt.append(near)
 	s.born.append(when)
 	s.wide.append(half)
+	if s.of != "" and n > 0 and n % 4 == 0 and not s.slug and when <= clock + 0.001 and gone / maxf(when - s.born[n - 1], 0.001) > 500.0 and h.fx != null and is_instance_valid(h.fx):
+		h.fx.kit.pile(s.of).swept(t, (t - s.t[n - 1]).normalized(), at_floor(s, at, feet))
 	# (lines of wind are an edge's: a fist's sheet is blunt)
 	if s.kind == 2 and n > 0 and gone / maxf(when - s.born[n - 1], 0.001) > 1100.0 and n % 3 == 0 and when <= clock + 0.001:
 		_wind(s, n, (t - s.t[n - 1]).normalized(), when)
@@ -373,11 +381,11 @@ func _throw(s: Stroke, feet: Vector2) -> void:
 	var shape := str(F["shape"])
 	_puff(feet, a, 12 if shape in ["ring", "round"] else 7)
 	if shape in ["ring", "round", "crescent"]:
-		var q := _stroke(c, s.side, s.row, 0.0)
+		var q := _stroke(c, s.side, s.row, 0.0, s.of)
 		q.over = true
 		q.ring = true
 		q.half = 0.0
-		q.life = LIFE + (RING if shape == "ring" else 0.05)
+		q.life = maxf(LIFE + (RING if shape == "ring" else 0.05), float(s.T["hang"]) + 0.06 if s.of != "" else 0.0)
 		# (a hammer's along the floor from under the fist; a round blow's at its own height, from him, as wide as it strikes)
 		var flat := shape == "ring"
 		q.arc = minf(float(F["deg"]), 360.0)
@@ -410,10 +418,10 @@ func _throw(s: Stroke, feet: Vector2) -> void:
 		way = Vector3(f.x, f.y, way.z * 0.35).normalized()
 	var more: float = float(F["up"]) if float(F["up"]) > 0.0 else maxf(10.0, float(F["reach"]) - Vector2(a.x, a.y).length())
 	var open := s.half * (1.9 if float(F["deg"]) > 30.0 else 1.6)
-	var t := _stroke(c, s.side, s.row, 0.0)
+	var t := _stroke(c, s.side, s.row, 0.0, s.of)
 	t.over = true
 	t.slug = true
-	t.life = LIFE * 0.8
+	t.life = LIFE * 0.8 if s.of == "" else minf(float(s.T["hang"]), 0.26)
 	for i in THROWN_IN + 1:
 		var x := float(i) / THROWN_IN
 		_put_along(t, a + way * more * (1.0 - (1.0 - x) * (1.0 - x)), b, lerpf(s.half, open, x), feet, clock + THROWN * x)
@@ -486,7 +494,7 @@ func _go(clip, list: int, side: int, i: int, dt: float) -> void:
 				_ended(_now)
 			var m := _move(list, clip)
 			# (one turn given over to the whirlwind: the same blade goes on, it does not begin again)
-			_now = _stroke(clip, side, row_of(m), _reach(m), Materials.of_move(h.loadout.r(m)))
+			_now = _stroke(clip, side, row_of(m), _reach(m), Kit.made_of(h, h.loadout.r(m)))
 			_now.thrust = lunging
 			if _now.of != "":
 				_now.big = float(_now.T.get("combo", {}).get(list, 1.0))
@@ -544,7 +552,8 @@ func _ended(s: Stroke) -> void:
 		if way.length() > 2.0:
 			at.append(s.t[i] + s.out[i])
 			on.append(way.normalized())
-	h.fx.kit.pile(s.of).breaks(at, on, s.big)
+	# (three claws side by side: a third each)
+	h.fx.kit.pile(s.of).breaks(at, on, s.big * (0.34 if s.kind == 2 else (0.6 if s.half > 0.0 else 1.0)))
 
 
 func _feet() -> Vector2:
@@ -686,7 +695,7 @@ func _lay(s: Stroke, m: Array) -> void:
 			var line := tip - s.r[i]
 			var root := s.r[i]
 			var top := 1.03
-			if s.of != "":
+			if s.of != "" and not s.ring and s.wide[i] <= 0.0:
 				var W: Dictionary = s.T["sheet"]
 				# (it goes on a little the way the blade went, rises, and its outer edge falls behind: it rolls over)
 				var a2 := age * age
@@ -694,7 +703,7 @@ func _lay(s: Stroke, m: Array) -> void:
 				# (and each piece curls its own way)
 				var curl := sin(s.u[i] * TAU * 4.0 + 0.8) * a2
 				root += on * W["on"] * a2 + Vector2(0.0, -W["rise"] * a2) - on * curl * W["curl"]
-				if W.has("band") and s.wide[i] <= 0.0:
+				if W.has("band"):
 					# (only along its outermost path: thin where it began, broadest past the middle, thin again at its end once the blade is gone)
 					var x := (s.u[i] - s.u[first]) / maxf(s.u[n - 1] - s.u[first], 0.001)
 					var horn := pow(clampf(x / 0.4, 0.0, 1.0), 0.7) * (pow(clampf((1.0 - x) / 0.22, 0.0, 1.0), 0.6) if s.over else 1.0)
@@ -706,6 +715,9 @@ func _lay(s: Stroke, m: Array) -> void:
 					h.fx.kit.pile(s.of).ember(root + line * randf_range(0.6, 1.1), Vector2.from_angle(randf_range(W["sheds"][3], W["sheds"][4])), randf_range(W["sheds"][1], W["sheds"][2]))
 				top = W["top"]
 				inner = W["inner"][0] + W["inner"][1] * clampf(age, 0.0, 1.0)
+				# (a staff is no blade: only its end carries it)
+				if s.kind == 3 and not W.has("band"):
+					inner = maxf(inner, 0.62)
 			elif s.ring:
 				var open := clampf((clock - s.born[i]) / RING, 0.0, 1.0)
 				# (an arc's two ends run out thin)
@@ -724,10 +736,27 @@ func _lay(s: Stroke, m: Array) -> void:
 						back = maxf(back, s.u[n - 1] - SLUG * (1.0 - 0.8 * clampf((clock - s.born[n - 1]) / s.life, 0.0, 1.0)) / LONG)
 					var to_back := clampf((s.u[i] - back) * LONG / (w * (1.6 if s.slug else 2.4)), 0.0, 1.0)
 					w *= maxf(sqrt(1.0 - (1.0 - to_front) * (1.0 - to_front)), 0.12) * sqrt(1.0 - (1.0 - to_back) * (1.0 - to_back))
+				if s.of != "":
+					# (a rope is as thick as a rope, whatever throws it; a flame is never a smooth ribbon: it swells and is torn)
+					match str(s.T["shot"]):
+						"drop":
+							w = clampf(w, 5.0, 8.0)
+						"flame":
+							w = maxf(w, 6.0) * (0.95 + 0.42 * sin(s.u[i] * 41.0 + s.seed_u * 9.0) * sin(s.u[i] * 23.0))
+						_:
+							w = maxf(w * 1.4, 6.0)
 				root = s.t[i] - go.orthogonal() * w
 				line = go.orthogonal() * w * 2.0
 				inner = 0.0
 				top = 1.0
+			# (the same of a material: its own map across the band or the ring, and it goes as it goes)
+			if s.of != "" and (s.ring or s.wide[i] > 0.0):
+				var W: Dictionary = s.T["sheet"]
+				var a2 := age * age
+				root += line * inner + Vector2(0.0, -W["rise"] * a2 * 0.6)
+				line *= (1.0 - inner) / (1.4 if float(s.T["past"]) > 1.0 else 1.0)
+				inner = 0.0
+				top = W["top"]
 			for b in BANDS + 1:
 				if s.thrust:
 					# (from his point back through all the places he flew through; closed at the point however long ago that was there)

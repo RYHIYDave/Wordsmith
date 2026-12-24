@@ -463,6 +463,8 @@ func follow_shots(shots: Array, pace := 1.0) -> void:
 		return
 	var roll := func(p: float) -> bool: return randf() < p * k
 	for p in shots:
+		if kit.of_shot(p) != "":
+			continue
 		var w: Array = p.get("words", [])
 		var x: float = p["x"]
 		var y: float = p["y"]
@@ -780,7 +782,7 @@ func smoke(x: float, y: float, r: float, n: int) -> void:
 
 ## Fire lands: a flash, flames over the whole area, embers, smoke, and the floor is left scorched (fx.ts fireball).
 func fireball(x: float, y: float, r: float, big: bool) -> void:
-	if Kit.draws("fire") and not demon_fire():
+	if Kit.draws("fire"):
 		kit.pile("fire").blast(x, y, r, big)
 		return
 	flash(x, y, 6.0, minf(1.5, r * 0.5), 0.12, PackedColorArray([L.P["white"], L.P["fr6"], L.P["fr5"]]))
@@ -1066,7 +1068,7 @@ func _handle(e: Dictionary) -> void:
 				pass
 			elif Kit.draws("lightning"):
 				if e.get("sky", false):
-					kit.pile("lightning").once("column", Vector2(e["x1"], e["y1"]), 0.9)
+					kit.pile("lightning").sky(Vector2(e["x1"], e["y1"]))
 				else:
 					kit.pile("lightning").leap(Vector2(e["x0"], e["y0"]), Vector2(e["x1"], e["y1"]))
 			elif e.get("sky", false):
@@ -1328,7 +1330,7 @@ func _hit(e: Dictionary) -> void:
 	if not on_hero and _has(w, "precise") and not w610.spent_here(x, y):
 		var hh: Vector2 = hero_at()
 		w610.precise_hit(x, y, x - hh.x, y - hh.y)
-	var made: String = kit.of_blow(e) if not on_hero and not demon_fire() else ""
+	var made: String = kit.of_blow(e) if not on_hero else ""
 	if made != "":
 		kit.pile(made).struck(x, y, wild.monster_at(x, y))
 	elif _has(w, "fire"):
@@ -1471,8 +1473,11 @@ func _burst(e: Dictionary) -> void:
 	var el: String = e.get("el", "phys")
 	var style: String = e.get("style", "shock")
 	# (what the kit draws it of: attack_kit.gd; "" none)
-	var made: String = kit.of_blow(e) if not demon_fire() else ""
+	var made: String = kit.of_blow(e)
 	# (THE TINKERER's vials, her Golem's pound and her bomb: drawn by heroes/tinkerer_look.gd, render/tinkerer_fx.ts)
+	if style in ["vial", "bomb", "pound"] and made != "":
+		kit.pile(made).blast(x, y, r, r > 1.7)
+		kit.went(x, y)
 	if style == "vial" or style == "pound" or style == "bomb":
 		return
 	# (THE WARRIOR'S EARTHQUAKE: its ground heaves in the floor's stone in place of the slam ring: heroes/warrior_arms_look.gd)
@@ -1579,6 +1584,9 @@ func _burst(e: Dictionary) -> void:
 		power_impact(x, y, r, area)
 		ring(x, y, r * (1.12 if area else 1.0), 0.34 if area else 0.22, L.POWER_HOT if el == "phys" else ramp, false, {"heavy": area, "delay": 0.07 if area else 0.0})
 	if not area:
+		return
+	if style == "warp" and made != "":
+		kit.pile(made).blast(x, y, 1.1, false)
 		return
 	if style == "warp":
 		# (the Mage's warp: motes where she went from and where she came out)

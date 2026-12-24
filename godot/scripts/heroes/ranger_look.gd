@@ -53,6 +53,14 @@ func _process(dt: float) -> void:
 		wr.hero_at = kit.h.world
 		wr.follow(kit.shots, dt * 60.0 * fx.room(), float(kit.T["rangerArrow"]["height"]))
 		fx.follow_shots(kit.shots, dt * 60.0)
+	# (a volley's arrow made of a word's stuff: attack_kit.gd)
+	if fx != null and is_instance_valid(fx):
+		for a in falling:
+			if str(a.get("made", "")) != "":
+				var s := _at(a["x"], a["y"]) * 2.0
+				var up := ARROW_FALL * maxf(0.0, float(a["dur"]) - float(a["t"])) * 2.0
+				if up < 420.0:
+					fx.kit.pile(a["made"]).shot(s - Vector2(0.0, up), Vector2.DOWN, 0.85, 1.3, up, int(absf(float(a["x"]) * 13.0)) % 97)
 	for list in [falling, stuck]:
 		for i in range(list.size() - 1, -1, -1):
 			list[i]["t"] = float(list[i]["t"]) + dt
@@ -116,6 +124,14 @@ func on_event(e: Dictionary, fx) -> void:
 			var along := d.length() if d.length() > 0.0 else 1.0
 			var b := Vector2(e["x"], e["y"]) + d / along * float(A["volleyFrom"])
 			var bz: float = A["volleyHeight"]
+			var up_made: String = fx.kit.of_shot({"element": e["el"], "words": e.get("words"), "skill": 1}) if fx != null and not bool(e.get("echo", false)) else ""
+			if up_made != "":
+				# (what the arrows are made of goes up off the bow)
+				var from := _at(b.x, b.y) * 2.0 - Vector2(0.0, bz * 2.0)
+				for i in 9:
+					fx.kit.pile(up_made).ember(from + Vector2(randf_range(-5, 5), randf_range(-14, 4)), Vector2.UP.rotated(randf_range(-0.3, 0.3)), randf_range(420.0, 760.0), 1.0)
+				fx.kick(1.4)
+				return
 			if fx != null:
 				for i in (3 if bool(e.get("echo", false)) else 6):
 					fx.add(b.x + randf_range(-0.1, 0.1), b.y + randf_range(-0.1, 0.1), bz + randf_range(-2, 2), d.x * 0.5 + randf_range(-0.5, 0.5), d.y * 0.5 + randf_range(-0.5, 0.5),
@@ -123,13 +139,21 @@ func on_event(e: Dictionary, fx) -> void:
 				fx.flash(b.x, b.y, bz + 1.0, 0.34 if _has(e.get("words"), "power") else 0.22, 0.09, PackedColorArray(colors))
 				fx.wild_ranger.volley_up(b.x, b.y, bz, bool(e.get("echo", false)))
 		"volleyDrop":
-			if fx != null:
+			var made: String = fx.kit.of_shot({"element": e["el"], "words": e.get("words"), "skill": 1}) if fx != null and not bool(e.get("echo", false)) else ""
+			if fx != null and made == "":
 				fx.wild_ranger.volley_drop(float(e["x"]), float(e["y"]), float(e["in"]))
 			if falling.size() < 80:
-				falling.append({"x": e["x"], "y": e["y"], "t": 0.0, "dur": maxf(0.02, float(e["in"])), "colors": arrow_colors(e["el"], e.get("words"), int(e["n"]), bool(e.get("echo", false))), "heavy": _has(e.get("words"), "power")})
+				falling.append({"made": made, "x": e["x"], "y": e["y"], "t": 0.0, "dur": maxf(0.02, float(e["in"])), "colors": arrow_colors(e["el"], e.get("words"), int(e["n"]), bool(e.get("echo", false))), "heavy": _has(e.get("words"), "power")})
 		"volleyFall":
 			var colors := arrow_colors(e["el"], e.get("words"), int(e["n"]), bool(e.get("echo", false)))
 			var heavy := _has(e.get("words"), "power")
+			var made: String = fx.kit.of_shot({"element": e["el"], "words": e.get("words"), "skill": 1}) if fx != null and not bool(e.get("echo", false)) else ""
+			if made != "":
+				# (what it is made of stays where it went in, a moment)
+				fx.kit.pile(made).landed(Vector2(e["x"], e["y"]))
+				if int(e.get("hits", 0)) > 0:
+					fx.kick(0.9)
+				return
 			if stuck.size() < 70:
 				stuck.append({"x": e["x"], "y": e["y"], "t": 0.0, "dur": 0.8 if bool(e.get("echo", false)) else 1.5, "color": colors[mini(colors.size() - 1, 2)], "tip": colors[1], "lean": -1 if int(e["n"]) > 0 else 1})
 			if fx != null:
@@ -145,6 +169,12 @@ func on_event(e: Dictionary, fx) -> void:
 				var P: Dictionary = L.P
 				fx.spray(float(e["x"]), float(e["y"]), 4, PackedColorArray([P["sl5"], P["sl4"], P["sl3"]]), 1.6, 40.0, 2.0)
 				fx.wild_ranger.trap_set(float(e["x"]), float(e["y"]))
+
+
+## Whether what lies in this trap is the kit's (attack_kit.gd): then its ring of dots is left out.
+func fx_made(tr: Dictionary) -> bool:
+	var fx = kit.h.fx
+	return fx != null and is_instance_valid(fx) and fx.kit.of_slot(int(tr["skill"])) != ""
 
 
 ## A floor point on the screen, game pixels.
@@ -183,7 +213,7 @@ func _draw() -> void:
 			var behind: Array = kit.h.loadout.behind[int(tr["skill"])]
 			var k := 0
 			for w in front:
-				if w == null:
+				if w == null or (fx_made(tr) and w in ["fire", "frost", "lightning", "poison"]):
 					continue
 				var beat := sin(_t * 6.0 - k * 1.3)
 				_ring_dots(c, 0.4 + k * 0.17 + beat * 0.04, L.WORD.get(w, P["white"]), 1 if beat > 0.0 else 2)
@@ -241,6 +271,9 @@ func draw_air(c: CanvasItem) -> void:
 		# (THE SNIPE: the streak behind the arrow it loosed, under the arrow: render/swap_fx.ts drawSnipeStreak)
 		if p.has("snipe"):
 			_sda.snipe_streak(float(p["x"]), float(p["y"]), v.x, v.y, float(p["snipe"]), float(p["age"]))
+		# (made of a word's stuff: attack_kit.gd)
+		if kit.h.fx != null and is_instance_valid(kit.h.fx) and kit.h.fx.kit.of_shot(p) != "":
+			continue
 		# (from where the arrow on his string was, at its height)
 		if 0.4 + float(p["age"]) * v.length() < float(A["from"]):
 			continue
@@ -277,6 +310,8 @@ func draw_air(c: CanvasItem) -> void:
 		c.draw_rect(Rect2(roundf(sx - 2) * 2, (roundf(sy) + roundf(float(A["height"]))) * 2, 8, 2), Color(P["black"], 0.35))
 	# (a volley's arrows coming down: each head first, its fletching last, with a pale line of the air it came through)
 	for a in falling:
+		if str(a.get("made", "")) != "":
+			continue
 		var s := _at(a["x"], a["y"])
 		var px := roundf(s.x)
 		var py := roundf(s.y - ARROW_FALL * maxf(0.0, float(a["dur"]) - float(a["t"])))
