@@ -6,8 +6,8 @@
 ##   IT PASSES THROUGH NOTHING: it is drawn on the floor, under her, under him and under all that stands; no station lies where nobody can walk;
 ##     and beside a wall it is gathered in to what floor there is (`_room`).
 ##   IT IS MIRROR: each piece blazes when the cloth under it lies so that it takes the light, so it glitters as it moves and is still when she is.
-##   IT THROWS FLECKS OF LIGHT (`_flecks`): torn bits of white-blue over floor, walls and glasses round her; they run as it moves, slow as it slows, stand
-##     as it stands, and are a whole shower as it goes up. And one step darker floor lies under it and under her, so that its white edge stands out.
+##   IT THROWS THE SUN about (`_patches`), where a window's light is on her: large pale pieces of it over floor and walls, all swinging as one with it.
+##     And the floor under it and under her is dark, softly, so that its white edge stands out.
 ##   AND IT IS HER TAIL (`whip`): in her lash the way each link points is told, not drawn after her.
 ##   SOMEBODY CAN STAND ON IT (`under`); and each time it is torn, a piece of it stays behind (`tear`).
 extends Node2D
@@ -38,8 +38,12 @@ var sail := 0.0
 var through: Array = []
 var glassy := 0.0
 var whip := Callable()
-## (how far the flecks have run, and where those are that fall on what stands: drawn over it by `over`, a node of its own)
-var _run := 0.0
+## (whether a window's light is on her; how far her patches of light have swung round; those that fall on what stands are drawn over it by `over`)
+var lit := false
+var _swing := 0.0
+var _goal := 0.0
+var _lay_was := NAN
+var _bright := 0.0
 var _pace := 0.0
 var _mid := Vector2.INF
 var over: Node2D
@@ -131,52 +135,72 @@ func go(dt: float, root: Vector2, back: Vector2, high: float) -> void:
 	if dt > 0.0 and _mid != Vector2.INF and _mid.distance_to(mid) < 2.0:
 		_pace = lerpf(_pace, _mid.distance_to(mid) / dt + 3.2 * sail, minf(1.0, 7.0 * dt))
 	_mid = mid
-	_run += minf(_pace, 9.0) * dt
+	# (which way the whole of it lies: turned, its light goes twice as far; and drawn along, it goes too)
+	var lies := (P[mini(left, 6)] - P[0]).angle()
+	if not is_nan(_lay_was) and dt > 0.0:
+		_goal += clampf(wrapf(lies - _lay_was, -PI, PI), -0.5, 0.5) * 2.0 + _pace * dt * 0.10 + sail * dt * 1.3
+	_lay_was = lies
+	_swing = lerpf(_swing, _goal, minf(1.0, 9.0 * dt))
+	_bright = move_toward(_bright, maxf(1.0 if lit else 0.0, minf(1.0, sail * 2.0)), dt * 2.5)
 	queue_redraw()
 	_cloth.queue_redraw()
 	if over != null and is_instance_valid(over):
 		over.queue_redraw()
 
 
-## THE FLECKS: every one a torn bit of light, sharp, never a round dot: [its middle on the screen, the way it is long, how long, how broad, how bright,
-## whether it lies on something that stands]. Where one meets a wall that faces the eye it goes on up it.
-const FLECKS := 84
-func _flecks() -> Array:
+## THE SUN OFF HER MIRRORS: at most eighteen patches, each of the shape of one of her pieces, laid flat over the floor and up the two back walls. They hang
+## together: turned as her train turns, twice as far (as the light of a mirror in the hand goes), all as one. Standing, few and dim; with no window's light on
+## her none; and one whole shower as the train goes up.
+const PATCHES := 18
+func _patches() -> Array:
 	var out: Array = []
-	if not _laid or not through.is_empty() or map == null:
+	if not _laid or map == null or _bright <= 0.01:
 		return out
-	var c: Vector2 = P[mini(left, 4)]
-	for i in roundi(lerpf(FLECKS, FLECKS * 2.4, sail)):
+	var c: Vector2 = P[mini(left, 3)]
+	var show := lerpf(5.0, 12.0, clampf(_pace / 3.0, 0.0, 1.0))
+	show = lerpf(show, PATCHES, sail)
+	for i in PATCHES:
+		var on := clampf(show - i, 0.0, 1.0)
+		if on <= 0.0:
+			break
 		var h := _h(i, 1)
 		var h2 := _h(i, 2)
 		var h3 := _h(i, 3)
-		var way := 1.0 if i % 3 else -1.0
-		var a := h * TAU + way * _run * (0.16 + 0.3 * h2)
-		var r := 1.0 + 5.2 * sqrt(h3) + 0.5 * sin(_run * 0.8 + h * 9.0) + 1.6 * sail * h2
-		# (each comes and goes as the piece that throws it turns: with the running, not with the time)
-		var on := sin(_run * (0.9 + 1.3 * h3) + h2 * 40.0)
-		if on < -0.25:
-			continue
-		var u := Vector2.from_angle(a)
+		var a := i * 2.4 + 0.5 * h
+		var r := (1.5 + 3.9 * sqrt((i * 7 % PATCHES + h3) / PATCHES)) * (1.0 + 0.25 * sail)
+		var m := c + Vector2.from_angle(a + _swing) * r
+		var size := (0.17 + 0.28 * h2) * (1.0 + 0.2 * sail)
+		var n := 5 + (i & 1)
+		var pts := PackedVector2Array()
+		var cols := PackedColorArray()
+		var u := m - c
 		var hit := -1.0
 		for k in range(1, 15):
-			if r < k * 0.5:
+			var q := c + u.normalized() * k * 0.45
+			if k * 0.45 > u.length() + size:
 				break
-			var q := c + u * k * 0.5
 			if not map.walkable(floori(q.x), floori(q.y)):
-				hit = k * 0.5
+				hit = k * 0.45
 				break
-		var k := minf(1.0, (on + 0.25) / 0.35)
-		var long := (8.0 + 17.0 * h2) * (1.0 + 0.5 * sail)
-		var broad := 3.4 + 5.0 * h
-		if hit < 0.0:
-			var q := c + u * r
-			var t := q + Vector2(-u.y, u.x) * 0.3 * way
-			out.append([Iso.to_screen(q.x, q.y), (Iso.to_screen(t.x, t.y) - Iso.to_screen(q.x, q.y)).normalized(), long, broad, k, false, i])
-		elif u.x + u.y < 0.25:
-			# (the two walls at the back of the hall: up them, and along)
-			var q := c + u * (hit - 0.2)
-			out.append([Iso.to_screen(q.x, q.y) - Vector2(0, 8.0 + (r - hit) * 40.0), Vector2(0.62 if u.x < u.y else 0.62, 0.78 if h2 > 0.5 else -0.78), long, broad, k, true, i])
+		if hit >= 0.0 and u.normalized().x + u.normalized().y > 0.2:
+			continue
+		var dim := _bright * on * lerpf(0.42, 0.8, clampf(_pace / 2.5 + sail, 0.0, 1.0)) * (0.75 + 0.5 * h3)
+		for j in n:
+			var w := (j + 0.45 * _h(i * 9 + j, 4)) * TAU / n + a
+			var d := Vector2.from_angle(w + _swing) * size * (0.75 + 0.5 * _h(i * 9 + j, 5))
+			var q := m + d
+			var s := Iso.to_screen(q.x, q.y)
+			if hit >= 0.0:
+				# (on the wall: as far up it as it would have gone on beyond it)
+				var foot := c + u.normalized() * (hit - 0.25)
+				var along := Vector2(1, 0) if absf(u.x) < absf(u.y) else Vector2(0, 1)
+				var g := foot + along * d.dot(along) * 1.3
+				s = Iso.to_screen(g.x, g.y) - Vector2(0, 34.0 + (u.length() - hit) * 34.0 + d.dot(u.normalized()) * 60.0)
+			pts.append(s)
+			# (soft at one side)
+			var soft := clampf(0.62 + 0.7 * cos(w - a - 0.8), 0.0, 1.0)
+			cols.append(Color(0.72, 0.86, 1.0, minf(0.85, dim * soft)))
+		out.append([pts, cols, hit >= 0.0])
 	return out
 
 
@@ -184,50 +208,41 @@ static func _h(i: int, k: int) -> float:
 	return fposmod(sin(i * 12.9898 + k * 78.233) * 43758.5453, 1.0)
 
 
-## (four corners, none like another: one end drawn out, a bite out of its side)
-static func _fleck(n: CanvasItem, f: Array) -> void:
-	var c: Vector2 = f[0]
-	var u: Vector2 = f[1]
-	var v := Vector2(-u.y, u.x) * (1.0 if f[5] else 0.6)
-	var l: float = f[2]
-	var b: float = f[3]
-	var h := _h(f[6], 5)
-	n.draw_colored_polygon(PackedVector2Array([c + u * l * 0.62, c + u * l * (0.1 + 0.2 * h) + v * b * 0.7, c - u * l * 0.38 + v * b * 0.35, c - u * l * (0.22 + 0.2 * h) - v * b * 0.65]), Color(0.80, 0.88, 1.0, 0.42 + 0.45 * float(f[4]) * (0.5 + 0.5 * h)))
-	if f[6] % 3 == 0:
-		n.draw_line(c - u * l * 0.3, c + u * l * 0.6, Color(1, 1, 1, 0.85 * float(f[4])), 1.0)
-
-
 func draw_over() -> void:
 	if visible:
-		for f in _flecks():
-			if f[5]:
-				_fleck(over, f)
+		for f in _patches():
+			if f[2]:
+				over.draw_polygon(f[0], f[1])
 
 
-## One step darker floor: under all of the train, a hand wider than it, and round her feet.
+## THE SHADE UNDER HER, as wide as she and her train are, soft: five of them one in another.
 func _shade() -> void:
-	if not _laid or sail > 0.6 or not through.is_empty():
+	if not _laid or not through.is_empty():
 		return
-	var dark := Color(0.035, 0.03, 0.16, 0.42)
 	var c := Iso.to_screen(P[0].x, P[0].y)
-	var o := PackedVector2Array()
-	for i in 16:
-		var w := i * TAU / 16.0
-		o.append(c + Vector2(cos(w) * 46.0, sin(w) * 23.0) * (1.0 if i % 2 else 0.92))
-	draw_colored_polygon(o, dark)
-	var was := PackedVector2Array()
-	for i in range(1, left + 2):
-		var j := mini(i, left)
-		var w := (W[j] + W[mini(j + 1, left)]).normalized()
-		var n := Vector2(w.y, -w.x)
-		var at := P[j] + (w * 0.45 if i > left else Vector2.ZERO)
-		var now := PackedVector2Array([at + n * (L[j] + 0.2), at - n * (R[j] + 0.2)])
-		if not was.is_empty():
-			var Q := PackedVector2Array()
-			for q in [was[0], now[0], now[1], was[1]]:
-				Q.append(Iso.to_screen(q.x, q.y))
-			draw_primitive(Q, PackedColorArray([dark, dark, dark, dark]), PackedVector2Array())
-		was = now
+	for ring in 5:
+		var more := 0.52 - ring * 0.12
+		var dark := Color(0.03, 0.025, 0.12, 0.19)
+		var o := PackedVector2Array()
+		for i in 20:
+			var w := i * TAU / 20.0
+			o.append(c + Vector2(cos(w) * 45.0, sin(w) * 22.5) * (0.75 + more * 1.5))
+		draw_colored_polygon(o, dark)
+		if sail > 0.6:
+			continue
+		var was := PackedVector2Array()
+		for i in range(1, left + 2):
+			var j := mini(i, left)
+			var w := (W[j] + W[mini(j + 1, left)]).normalized()
+			var n := Vector2(w.y, -w.x)
+			var at := P[j] + (w * (0.3 + more) if i > left else Vector2.ZERO)
+			var now := PackedVector2Array([at + n * (L[j] + more), at - n * (R[j] + more)])
+			if not was.is_empty():
+				var Q := PackedVector2Array()
+				for q in [was[0], now[0], now[1], was[1]]:
+					Q.append(Iso.to_screen(q.x, q.y))
+				draw_primitive(Q, PackedColorArray([dark, dark, dark, dark]), PackedVector2Array())
+			was = now
 
 
 func _lay(root: Vector2, b: Vector2) -> void:
@@ -403,9 +418,9 @@ func _mesh(a: int, b: int) -> Dictionary:
 
 func _draw() -> void:
 	_shade()
-	for f in _flecks():
-		if not f[5]:
-			_fleck(self, f)
+	for f in _patches():
+		if not f[2]:
+			draw_polygon(f[0], f[1])
 
 
 func _draw_cloth() -> void:
@@ -449,10 +464,11 @@ render_mode unshaded;
 uniform float blaze = 0.0;
 uniform float glassy = 0.0;
 varying vec2 wp;
-const vec3 T0 = vec3(0.039, 0.039, 0.141);
-const vec3 T1 = vec3(0.078, 0.094, 0.220);
-const vec3 T2 = vec3(0.137, 0.165, 0.329);
-const vec3 T3 = vec3(0.353, 0.408, 0.643);
+// (it mirrors the hall: deep blue and violet, hardly any black; white only where the light strikes)
+const vec3 T0 = vec3(0.075, 0.062, 0.235);
+const vec3 T1 = vec3(0.118, 0.106, 0.365);
+const vec3 T2 = vec3(0.165, 0.180, 0.520);
+const vec3 T3 = vec3(0.286, 0.220, 0.620);
 const vec3 T4 = vec3(0.722, 0.784, 0.957);
 const vec3 T5 = vec3(0.933, 0.957, 1.0);
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -492,11 +508,11 @@ void fragment() {
 		// (which way this piece looks: as the cloth under it turns, others take the light)
 		float lit = fract(id * 5.0 + c.r * 3.0 + (fract(c.g * 5.0) < 0.5 ? 0.0 : 0.11));
 		lit = mix(lit, 0.45 + 0.6 * lit, blaze);
-		if (lit > 0.76) col = mx < 0.0 ? vec3(1.0) : T5;
-		else if (lit > 0.6) col = mx < 0.0 ? T4 : T3;
-		else if (lit > 0.42) col = T3;
-		else if (lit > 0.2) col = mx < -0.12 ? T2 : T1;
-		else col = T0;
+		if (lit > 0.8) col = mx < 0.0 ? vec3(1.0) : T5;
+		else if (lit > 0.7) col = mx < 0.0 ? vec3(0.42, 0.52, 0.90) : T2;
+		else if (lit > 0.48) col = mx < -0.1 ? T3 * 1.18 : T3;
+		else if (lit > 0.22) col = mx < -0.12 ? T2 * 1.2 : T2;
+		else col = T1;
 	}
 	// its edge: a hem of silver, and round it the enemy's own rim
 	if (e < 1.1) col = vec3(0.50, 0.13, 0.31);

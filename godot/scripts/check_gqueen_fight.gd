@@ -316,12 +316,26 @@ func _whole() -> void:
 	boss._cd = 0.3
 	h.unhurt = false
 	boss.world = mid + Vector2(-1.5, 1.0)
-	h.world = boss.world + Vector2(1, -1).normalized() * 5.0
+	# (she begins where a window's light falls on the whole of her, and stands a second)
+	var place = M.look.anew
+	var near := INF
+	for i in 25:
+		for j in 25:
+			var q: Vector2 = mid + Vector2(-3.0 + i * 0.2, -2.5 + j * 0.2)
+			if float(place._light_at(q)) > 0.99 and float(place._light_at(q + Vector2(0.4, 0))) > 0.6 and q.distance_to(mid) < near and M._monsters.clear(q.x, q.y, 0.4, false):
+				near = q.distance_to(mid)
+				boss.world = q
+	h.world = boss.world + Vector2(1, -1).normalized() * 4.6
+	boss.face = Vector2(1, 1).normalized()
 	h._place()
+	boss._cd = 1.5
 	if M._arg("life") != "":
 		boss.max_life *= float(M._arg("life"))
 		boss.life = boss.max_life
 	for i in 20:
+		boss._cd = 1.6
+		boss.h2.a1["beats"] = 0
+		h.auto_dir = Vector2.ZERO
 		await M.get_tree().process_frame
 	_shot = 0
 	print("GQFILM FROM %d" % Engine.get_process_frames())
@@ -339,6 +353,12 @@ func _whole() -> void:
 		_now += dt
 		_listen()
 		h.touch_aim = {}
+		if _now < 1.2 and not boss.dead:
+			boss._cd = maxf(boss._cd, 1.2 - _now)
+			h.auto_attack = false
+			h.auto_dir = Vector2.ZERO
+			h._turn((boss.world - h.world).normalized())
+			continue
 		if boss.dead:
 			after += dt
 			h.auto_attack = false

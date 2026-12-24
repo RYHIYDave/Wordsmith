@@ -69,6 +69,8 @@ const SOUNDS := {"gqueen_comb": ["swing", 0.6], "gqueen_furrow": ["rake", 0.6], 
 	"gqueen_flight": ["foe_lunge", 0.6], "gqueen_pawn": ["shock_ground", 0.4], "gqueen_shatter": ["mirror_break", 0.7], "gqueen_glass_in": ["mirror_rise", 0.6], "gqueen_beam": ["beam", 0.5],
 	"gqueen_swing": ["mirror_swing", 0.7], "gqueen_end": ["mirror_crack", 0.8], "gqueen_lash": ["foe_lunge", 0.6]}
 
+## HER VOICE, rare: [its loudness, how often at most in a fight, how long till it comes again]. docs/audit/2026-12-24/sounds/voices/HOW.md.
+const VOICE := {"gqueen_roar_1": [0.0, 1, 0.0], "gqueen_roar_2": [0.0, 2, 14.0], "gqueen_hurt": [-1.0, 3, 0.0], "gqueen_death": [1.0, 1, 0.0]}
 var train = null
 
 
@@ -122,6 +124,33 @@ func hers(m, move: String, d: Dictionary) -> Dictionary:
 
 func heard(m, name: String, k := 1.0) -> void:
 	hear(m.mgr.sfx, name, k)
+
+
+func cries(m, name: String) -> void:
+	var V: Array = VOICE[name]
+	var had: Dictionary = a1.get("cried", {})
+	var sfx = m.mgr.sfx
+	if int(had.get(name, 0)) >= int(V[1]) or sfx._clock < float(a1.get("till_" + name, -1.0)):
+		return
+	had[name] = int(had.get(name, 0)) + 1
+	a1["cried"] = had
+	a1["till_" + name] = sfx._clock + float(V[2])
+	# (three hurts, in turn; the others by their own file)
+	var file := name
+	if name == "gqueen_hurt":
+		file = "gqueen_hurt_%d" % had[name]
+	if not ResourceLoader.exists("res://assets/sound/%s.mp3" % (file if name != "gqueen_death" else "gqueen_death_1")):
+		return
+	if name in ["gqueen_roar_1", "gqueen_death"]:
+		sfx.duck_for = file
+		sfx.duck_till = sfx._clock + 0.7
+	told.append([file, file])
+	sfx.play_file(file if name != "gqueen_death" else "gqueen_death_1", float(V[0]))
+
+
+## (she cries out by the rule above, never at every blow: monster.gd)
+func hurt_voice(_m, _dmg: float, _crit: bool) -> void:
+	pass
 
 
 ## (in her new fight neither she nor her mirrors say anything)
@@ -194,6 +223,12 @@ func shown(m) -> Dictionary:
 		train.whip = func(i: int) -> Vector2: return Vector2.from_angle(w + deg_to_rad(tail_at(maxf(0.0, t - float(LS["lag"]) * i))))
 	else:
 		train.whip = Callable()
+	# (whether a window's light falls on her or on her train: the place says where it lies)
+	var place = m.mgr.main.look.anew if m.mgr.main.look != null else null
+	if place != null and is_instance_valid(place) and place.has_method("_light_at"):
+		train.lit = float(place._light_at(m.world)) > 0.3 or [3, 7, 11].any(func(i): return i <= train.left and i < train.P.size() and place.at_floor(train.P[i]).r > 0.5)
+	else:
+		train.lit = true
 	var sfx = m.mgr.sfx
 	sfx.soft = MIX
 	sfx.soft_till = sfx._clock + 0.5
@@ -363,6 +398,8 @@ func start(m, a: Dictionary, hero) -> void:
 			m.face = a1.get("way", m.face)
 			a1["from"] = m.world
 			heard(m, "gqueen_flight")
+			if not a1.has("to"):
+				cries(m, "gqueen_roar_2")
 		"gqueen:land":
 			a1["land"] = 2
 			m.face = a1.get("way", m.face)
@@ -374,6 +411,7 @@ func start(m, a: Dictionary, hero) -> void:
 			m.hex_more = TG["more"]
 			train.tear(int(TG["tear"]))
 			heard(m, "gqueen_train")
+			cries(m, "gqueen_hurt")
 
 
 		"gqueen:into":
@@ -403,6 +441,7 @@ func start(m, a: Dictionary, hero) -> void:
 			m.face = (hero.world - m.world).normalized() if hero.world.distance_to(m.world) > 0.05 else m.face
 			a1.erase("glass_at")
 			train.burst_out(m.world, -side_way(m.face))
+			cries(m, "gqueen_hurt")
 			heard(m, "gqueen_fall")
 		"gqueen:sail":
 			# (she turns to the eye with it: the whole sail is seen)
@@ -411,6 +450,7 @@ func start(m, a: Dictionary, hero) -> void:
 			peril(m, "gqueen:f_sun", m.world, hers(m, "beam", _marks().sun_way(m, hero).merged({"dur": 1e9, "act": act, "dmg": m._roll() * float(a_dmg("gqueen:sail"))})))
 			heard(m, "gqueen_glass_in")
 		"gqueen:burnt":
+			cries(m, "gqueen_hurt")
 			m.hex_t = 2.0
 			m.hex_more = TG["more"]
 

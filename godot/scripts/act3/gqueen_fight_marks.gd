@@ -1,6 +1,7 @@
 ## WHAT THE QUEEN OF GLASS LAYS ON THE FLOOR IN HER NEW FIGHT (act3/gqueen_fight.gd, off with it), all of it of her own stuff:
 ##   gqueen:f_rake     where the comb will come down: five scratches start in the floor before her, and run on till it does.
-##   gqueen:f_furrow   five furrows torn by its teeth, poison standing in them; it bites whoever stands in them.
+##   gqueen:f_furrow   five straight scars of its teeth; the slabs they cross break loose along their joints and tip up, cold light under them, and settle again;
+##                     while they stand open they bite whoever stands on them.
 ##   gqueen:f_lash     where her train will sweep: half a circle scored in the floor, and the sparks and chips it throws along its edge.
 ##   gqueen:f_line     HER LINE: the squares freeze one after another, then she is over them, splinters fly up behind her, and the ice stays a while:
 ##                     whoever goes on it slides.
@@ -21,10 +22,12 @@ const A1 := preload("res://scripts/act1/act1.gd")
 const VENOM: Array[Color] = [Color("#0c0418"), Color("#4c1068"), Color("#962aaa"), Color("#d860e0"), Color("#fcd6ff")]
 const ICE: Array[Color] = [Color("#16225c"), Color("#3a58a8"), Color("#7ca0e2"), Color("#c4dcfc"), Color("#fafdff")]
 const RAKE_LONG := 2.3
+## (how long the floor stands open after the comb)
+const SETTLES := 1.5
 const RAKE_HALF := 0.5
 const STAYS := 3.6
 const MELT := 0.7
-const BITE := {"every": 0.8, "half": 0.7}
+const BITE := {"every": 0.7, "half": 0.7}
 const Things := preload("res://scripts/act3/gqueen_things.gd")
 const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.55, "fall": 0.17, "r": 1.0, "steps": 7, "most": 17.0, "gap": 0.45}
 const SECOND := {"rise": 0.55, "hit": 1.29, "long": 1.85, "reach": 2.3}
@@ -70,7 +73,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			var f := Vector2(p["fx"], p["fy"])
 			var d: Vector2 = hero.world - Vector2(p["x"], p["y"])
 			var t: float = p["t"]
-			if t > 0.25 and t < float(p["dur"]) - 0.5 and hero.alive and t >= float(p["a"]) and d.dot(f) > -0.2 and d.dot(f) < RAKE_LONG and absf(d.x * f.y - d.y * f.x) < float(BITE["half"]) and A1.open_to(hero):
+			if t > 0.25 and t < SETTLES and hero.alive and t >= float(p["a"]) and d.dot(f) > -0.2 and d.dot(f) < RAKE_LONG and absf(d.x * f.y - d.y * f.x) < float(BITE["half"]) and A1.open_to(hero):
 				p["a"] = t + float(BITE["every"])
 				P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]), "", true)
 		"gqueen:f_line":
@@ -608,6 +611,7 @@ static func _sun(P, p: Dictionary, dt: float) -> bool:
 			p["last"] = -9.0
 			if i == 0:
 				_fx().hear(P.sfx, "gqueen_beam")
+				src.h2.cries(src, "gqueen_roar_1")
 			if i == 3:
 				hero.kick(1.5)
 	if on and p.has("back") and _run_of(p, int(p["back"])) >= 1.0:
@@ -752,6 +756,8 @@ static func _end(P, p: Dictionary) -> void:
 	if t >= END["crack"] and int(p["done"]) == 0:
 		p["done"] = 1
 		_fx().hear(P.sfx, "gqueen_end")
+		if is_instance_valid(src) and src is Node and src.h2 != null:
+			src.h2.cries(src, "gqueen_death")
 	g.show_it(minf(t / 0.5, 1.0) if t < 7.6 else 1.0 - (t - 7.6) / 0.8, 0 if t < END["crack"] else (1 if t < 2.0 else 2), 0.25 if t < END["crack"] else 0.0)
 	if is_instance_valid(src) and src is Node and t < END["crack"]:
 		g.seen(src, P.hero, 0.0, true, 0)
@@ -900,61 +906,58 @@ static func _scratches(P, at: Vector2, f: Vector2, k: float, _deep: float, a: fl
 		_line_crack(P, at, f, long, (i / 4.0 - 0.5) * 2.0 * RAKE_HALF * 1.15, i)
 
 
-## THE FLOOR TORN OPEN by the comb's teeth, where stone gives: along the joints of the slabs, a piece this way and a piece across. Three of the five go deep:
-## black in the depth, thin at both ends, and beyond each the slabs' edges stand tipped up along it, one white edge to the light; two only crack it.
+## THE FLOOR BROKEN by the comb: where its five teeth came down five straight scars, over two or three squares; and those squares break loose along their own
+## joints and tip up at one edge, so that one sees how thick they are, with a cold blue light under them, as if the floor were a pane over ice. They settle
+## within SETTLES; a thin line of each scar stays till the mark goes.
 static func _gashes(P, at: Vector2, f: Vector2, t: float, a: float) -> void:
 	var n := Vector2(f.y, -f.x)
-	var open := minf(1.0, 0.35 + t / 0.07)
-	# (how far two of them lie from one another on the screen: so broad they may be, and no more, or they run into one)
-	var room := Iso.to_screen(n.x, n.y).length() * RAKE_HALF * 1.35
-	var big := clampf(room / 15.0, 0.85, 1.6)
-	var DEEP := Color(0.012, 0.012, 0.045, a)
-	# (the farthest first, so that each slab stands before what is behind it)
-	for i: int in ([4, 3, 2, 1, 0] if Iso.to_screen(n.x, n.y).y < 0.0 else [0, 1, 2, 3, 4]):
-		var long: float = RAKE_LONG * [0.8, 0.7, 1.08, 0.74, 0.86][i]
+	var up := clampf(t / 0.07, 0.0, 1.0) * (1.0 - A1.smooth((t - 0.75) / (SETTLES - 0.75)))
+	# (a knock as they fall back)
+	if t > SETTLES:
+		up = 0.08 * maxf(0.0, sin((t - SETTLES) * 20.0)) * maxf(0.0, 1.0 - (t - SETTLES) * 4.0)
+	# (the three squares most crossed; each its corners' height: back, right, front, left)
+	var tall := {}
+	if up > 0.01:
+		var n_of := {}
+		for i in 5:
+			for k in 12:
+				var q := at + f * (0.1 + k * 0.19) + n * (i / 2.0 - 1.0) * RAKE_HALF * 1.1
+				var c := Vector2i(floori(q.x), floori(q.y))
+				n_of[c] = int(n_of.get(c, 0)) + 1
+		var cells: Array = n_of.keys()
+		cells.sort_custom(func(p, q): return n_of[p] > n_of[q] or (n_of[p] == n_of[q] and p.x < q.x))
+		cells = cells.slice(0, 3)
+		cells.sort_custom(func(p, q): return p.x + p.y < q.x + q.y)
+		for i in cells.size():
+			var c: Vector2i = cells[i]
+			var high := (22.0 + 8.0 * GP.hash(c.x, c.y, 37)) * up * (1.0 if i % 2 == 0 else 0.72)
+			# (the edge that rises faces the eye, now the one, now the other)
+			var right: bool = (absf(f.x) >= absf(f.y)) == (i % 2 == 0)
+			tall[c] = [0.0, high, high * 0.75, 0.0] if right else [0.0, 0.0, high * 0.75, high]
+			_tipped(P, c, tall[c], right, up, t, a, i)
+	for i in 5:
 		var v := (i / 4.0 - 0.5) * 2.0
-		var q := at + n * v * RAKE_HALF * 1.35 - f * (0.16 * absf(v) + 0.05)
-		if i % 2 == 1:
-			_line_crack(P, q, f, long * open, 0.0, i)
-			continue
-		# (its way along the joints: each step along the one or the other, whichever it is behind in)
-		var way := PackedVector2Array([Iso.to_screen(q.x, q.y)])
-		var gone_ := Vector2.ZERO
-		var k := 0
-		while gone_.dot(f) < long and k < 16:
-			var goal := f * (gone_.dot(f) + 0.4)
-			var need := goal - gone_
-			var st := 0.26 + 0.2 * GP.hash(i, k, 11)
-			var jog: bool = GP.hash(k, i, 12) < 0.22 and minf(absf(f.x), absf(f.y)) < 0.25 and k % 3 == 1
-			if (absf(need.x) >= absf(need.y)) != jog:
-				gone_.x += signf(need.x if need.x != 0.0 else 1.0) * (0.12 if jog else st)
-			else:
-				gone_.y += signf(need.y if need.y != 0.0 else 1.0) * (0.12 if jog else st)
-			way.append(Iso.to_screen(q.x + gone_.x, q.y + gone_.y))
-			k += 1
-		var m := way.size()
-		var w := PackedFloat32Array()
-		for s in m:
-			w.append(5.6 * big * pow(sin(PI * clampf(float(s) / (m - 1) * 0.9 + 0.05, 0.0, 1.0)), 0.7) * (0.75 + 0.45 * GP.hash(s, i, 13)) * open)
-		var up := Vector2(0, -1)
-		for s in m - 1:
-			var h := GP.hash(i, s, 23)
-			var A := way[s]
-			var B := way[s + 1]
-			var rise := (4.0 + 5.0 * h) * big * minf(1.0, t / 0.08) * minf(1.0, w[s] / 3.0)
-			var far := B + up * w[s + 1]
-			var near := A + up * w[s]
-			if h > 0.2 and w[s] > 1.6:
-				# (a slab beyond it, tipped up toward it: the dark broken edge of it under its face, and the white line where the two meet)
-				var t0 := near + up * rise
-				var t1 := far + up * rise * 0.6
-				_quad(P, [t0, t1, t1 + up * 5.0 * big + (B - A) * 0.1, t0 + up * 4.0 * big + (B - A) * 0.12], Color(Color("#999ec9") if (s + i) % 2 else Color("#8186b2"), a))
-				_quad(P, [t0, t1, far, near], Color(0.17, 0.18, 0.33, a))
-				P.draw_line(t0, t1, Color(ICE[4], a), 2.0 if h > 0.45 else 1.0)
-			_quad(P, [near, far, B - up * w[s + 1] * 0.55, A - up * w[s] * 0.55], DEEP)
-			P.draw_line(A - up * w[s] * 0.55, B - up * w[s + 1] * 0.55, Color(Color("#3d4270"), a), 1.0)
-			if GP.hash(i, s, 19) < 0.22 and w[s] > 2.4:
-				P.draw_line(A, A.lerp(B, 0.6), Color(VENOM[3], a), 2.0)
+		var from := at + n * v * RAKE_HALF * 1.1 - f * 0.12 * absf(v)
+		var long: float = RAKE_LONG * [0.8, 0.95, 1.05, 0.97, 0.78][i] * minf(1.0, 0.4 + t / 0.06)
+		var was := Vector2.INF
+		var cell := Vector2i(-9999, 0)
+		for k in 25:
+			var q := from + f * long * k / 24.0
+			var c := Vector2i(floori(q.x), floori(q.y))
+			var s := Iso.to_screen(q.x, q.y)
+			if tall.has(c):
+				var g: Array = tall[c]
+				var x := q.x - c.x
+				var y := q.y - c.y
+				s.y -= float(g[1]) * x * (1.0 - y) + float(g[2]) * x * y + float(g[3]) * (1.0 - x) * y
+			if was != Vector2.INF and c == cell:
+				if up > 0.02:
+					P.draw_line(was, s, Color(0.05, 0.06, 0.2, a), 2.0 if k > 2 and k < 22 else 1.0)
+					P.draw_line(was + Vector2(0, -1), s + Vector2(0, -1), Color(0.55, 0.78, 1.0, a * minf(1.0, 0.35 + up)), 1.0)
+				else:
+					P.draw_line(was, s, Color(0.10, 0.11, 0.27, 0.75 * a), 1.0)
+			was = s
+			cell = c
 	if t < 0.5:
 		# (corners of slabs and dust, thrown up along them)
 		for i in 15:
@@ -968,6 +971,36 @@ static func _gashes(P, at: Vector2, f: Vector2, t: float, a: float) -> void:
 			else:
 				var r := 4.0 + 4.0 * h2
 				P.draw_colored_polygon(PackedVector2Array([c + Vector2(-r, 0), c + Vector2(-r * 0.2, -r * 0.8), c + Vector2(r, -r * 0.2), c + Vector2(r * 0.4, r * 0.7)]), Color(Color("#a4a9d0"), 1.0 - k * k))
+
+
+## One square of the floor broken loose, its corners `lift` high: tipped up at the edge that faces the eye (`right` or left of the front corner).
+static func _tipped(P, c: Vector2i, lift: Array, right: bool, k: float, t: float, a: float, i: int) -> void:
+	var w := Vector2(c)
+	var S: Array = [w, w + Vector2(1, 0), w + Vector2(1, 1), w + Vector2(0, 1)].map(func(z): return Iso.to_screen(z.x, z.y))
+	var mid: Vector2 = (S[0] + S[2]) * 0.5
+	var hall: Dictionary = _fx().hall_frame(P.hero.monsters.main)
+	var red: bool = not hall.is_empty() and absf((w + Vector2(0.5, 0.5) - Vector2(hall["x"], hall["y"])).dot(hall["v"])) < 1.0
+	var top := Color("#4a2d78") if red else (Color("#8388b6") if (c.x + c.y) % 2 == 0 else Color("#5c608c"))
+	# (the light under it: brightest where the gap is widest)
+	var g := (0.8 + 0.2 * sin(t * 30.0 + i)) * minf(1.0, k * 2.5)
+	var B := Color(0.14, 0.30, 0.72, a * minf(1.0, k * 4.0))
+	var L := Color(0.60, 0.86, 1.0, a * g)
+	var cols := [B, L if right else B, L, B if right else L]
+	P.draw_primitive(PackedVector2Array(S), PackedColorArray(cols), PackedVector2Array())
+	var T: Array = []
+	for j in 4:
+		T.append(mid + (S[j] - mid) * 0.95 - Vector2(0, lift[j]))
+	var thick := Vector2(0, 7.0 * minf(1.0, k * 3.0))
+	# (its two edges that face the eye: the tipped one, and the one that slopes down from it)
+	for e in ([[2, 3], [1, 2]] if right else [[1, 2], [2, 3]]):
+		var lit_: bool = (e[0] == 1) == right
+		_quad(P, [T[e[0]], T[e[1]], T[e[1]] + thick, T[e[0]] + thick], Color(top.darkened(0.42 if lit_ else 0.6), a))
+		P.draw_line(T[e[0]] + thick, T[e[1]] + thick, Color(0.6, 0.84, 1.0, 0.85 * a * minf(1.0, k * 2.0)), 1.0)
+	_quad(P, T, Color(top.lightened(0.08), a))
+	for e in [[1, 2], [2, 3]]:
+		P.draw_line(T[e[0]], T[e[1]], Color(ICE[4], a), 1.0)
+	P.draw_line(T[0], T[1], Color(0.1, 0.11, 0.27, a), 1.0)
+	P.draw_line(T[0], T[3], Color(0.1, 0.11, 0.27, a), 1.0)
 
 
 static func _quad(P, q: Array, c: Color) -> void:

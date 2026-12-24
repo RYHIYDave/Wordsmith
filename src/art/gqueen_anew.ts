@@ -34,6 +34,9 @@ export function qaStage(view: PaintView): Stage {
 // --- WHAT SHE IS MADE OF: seven tones each, darkest first ----------------------------------------------------------------------------------
 /** Satin, nearly black: it gives back the light only in hard strips. */
 const GOWN = ramp7('#07051a', '#0f0a2c', '#1c1244', '#321f66', '#543790', '#8b68c4', '#d8c2f4');
+/** The same in her new fight: closed, darker than anything in her hall. */
+const NIGHT = ramp7('#05040f', '#090719', '#0f0b2a', '#18113d', '#1f174a', '#2c2266', '#4a3f92');
+const DEEP = ramp7('#14103a', '#1d1a56', '#2b2b7c', '#4a3c9c', '#5a6cc8', '#cfdcff', '#ffffff');
 const SILVER = ramp7('#14122e', '#2c2a50', '#4e4e7a', '#7d80a8', '#adb3d2', '#dde2f4', '#ffffff');
 const BLACKSILVER = ramp7('#06061a', '#0c0d26', '#171a3a', '#272d54', '#3e4876', '#7684b4', '#c4d0f0');
 const TORTOISE = ramp7('#150a20', '#2a1228', '#46202e', '#6a3636', '#96604a', '#d8bca0', '#fff2dc');
@@ -176,8 +179,10 @@ function hand(b: Solid7, name: string, m: number, w: V3, d: V3, n: V3, side: num
 
 /** HER, one moment, from one side, before the light goes round her edge. */
 export interface QaDrawn { px: Px; ax: number; ay: number; z: Float32Array; st: Stage; dr: Drawn7; tip: [number, number]; head: [number, number]; hot: number }
-export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass?: number; glassAt?: number; noComb?: boolean; onlyComb?: boolean; cells?: number; bright?: number; train?: boolean; under?: number; mirrorComb?: boolean; onlyCrown?: boolean } = {}): QaDrawn {
+export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass?: number; glassAt?: number; noComb?: boolean; onlyComb?: boolean; cells?: number; bright?: number; train?: boolean; under?: number; mirrorComb?: boolean; onlyCrown?: boolean; closed?: boolean } = {}): QaDrawn {
   // (`under`: her skirts so much darker, where they are thrown open to the light)
+  // (`closed`: her body one dark shape, no mirrors down her front, the pieces on her back deep blue and violet: what is light on her is her face, her
+  //  hands and her glass; one cold edge from above goes round her: `coldEdge`)
   // (`mirrorComb`: her comb of the same stuff as her crown: straight splinters of mirror in a silver back; `onlyCrown`: that alone)
   // (`cells`, `bright`: the great train of her drawn fight, tools/gqueen_fight_drawn.ts: larger pieces, more of them blazing, its hem broken;
   //  `train` false: none on the floor: in her new fight it is a cloth of its own, laid by the game: godot/scripts/act3/gqueen_train.gd)
@@ -186,9 +191,9 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
   const { s, x, cloth } = fr;
   const b = new Solid7();
   b.fire = PINK;
-  const gown = b.stuff({ ramp: GOWN, gain: 1.55, lift: -0.03 - 0.6 * (o.under ?? 0), gloss: 0.86, shine: 2, edge: true, whole: 5 });
-  const lining = b.stuff({ ramp: LINING, gain: 1.1, lift: -0.1, whole: 4 });
-  const under = b.stuff({ ramp: UNDER, gain: 1.4, lift: -0.02 - (o.under ?? 0), whole: 4 });
+  const gown = b.stuff({ ramp: o.closed ? NIGHT : GOWN, gain: o.closed ? 1.35 : 1.55, lift: -0.03 - 0.6 * (o.under ?? 0), gloss: 0.86, shine: 2, edge: true, whole: 5 });
+  const lining = b.stuff({ ramp: o.closed ? NIGHT : LINING, gain: 1.1, lift: -0.1, whole: 4 });
+  const under = b.stuff({ ramp: o.closed ? NIGHT : UNDER, gain: 1.4, lift: -0.02 - (o.under ?? 0), whole: 4 });
   const silver = b.stuff({ ramp: SILVER, gain: 1.6, lift: 0.04, gloss: 0.8, shine: 1, edge: true });
   const band = b.stuff({ ramp: BLACKSILVER, gain: 1.5, lift: -0.04, edge: true, gloss: 0.93, shine: 1 });
   const skin = b.stuff({ ramp: SKIN, gain: 1.25, lift: 0.2, least: 2, whole: 3, takes: 0.5 });
@@ -217,7 +222,7 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
     if (o.cells && id > 0.42) return [mirror, id > 0.6 && mx < 0 ? 4 : 3];
     return [mirror, id < 0.4 ? 0 : mx < -1 ? 2 : 1];
   };
-  const mirror = b.stuff({ ramp: MIRROR });
+  const mirror = b.stuff({ ramp: o.closed ? DEEP : MIRROR });
 
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips;
   const N = 20;
@@ -250,7 +255,7 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
     const A: V3[][] = [];
     for (let i = TOP - 1; i <= last; i += 0.5) { const w = mixn(7, 25, ((i - TOP + 1) / (last - TOP + 1)) ** 0.8); A.push((o.under ? [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1] : [-1, -0.4, 0.25, 1]).map((q, j) => on(i, q * w, o.under && j % 2 ? 2.2 : 0.75))); }
     b.loft('under', under, A, { open: true, dk: (i, j) => (o.under ? (j % 2 ? -0.26 : 0.1) - 0.05 * (i % 3) : [0.06, -0.12, 0.02][j]) });
-    for (const S of [1, -1]) {
+    if (!o.closed) for (const S of [1, -1]) {
       const B: V3[][] = [], T: number[] = [];
       for (let i = TOP - 1.6; i <= last; i += 0.5) { const k = clamp((i - TOP + 1) / (last - TOP + 1)), w = mixn(7, 25, k ** 0.8), wd = mixn(26, 20, k); B.push([on(i, S * (w - 1), 1.1), on(i, S * (w + wd), 1.3)]); T.push(k); }
       const m = b.stuff({ ramp: MIRROR, paint: (u, v) => cell(u * 62, v * 7.2, 1, u * 0.55 + 0.1, 11 + S) });
@@ -259,9 +264,9 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
   }
   // THE STOMACHER, silver, broad at the neckline and narrow at the waist, laced across
   {
-    const lace = b.stuff({ ramp: SILVER, gain: 1.4, lift: 0.0, paint: (u, v, tn) => { const q = u * 6.5, k = q - Math.floor(q); return Math.abs(k - Math.abs(v - 0.5) * 1.5) < 0.17 ? [gown, 0] as const : tn > 5 ? -1 : 0; } });
+    const lace = b.stuff({ ramp: o.closed ? BLACKSILVER : SILVER, gain: 1.4, lift: 0.0, paint: (u, v, tn) => { const q = u * 6.5, k = q - Math.floor(q); return Math.abs(k - Math.abs(v - 0.5) * 1.5) < 0.17 ? [gown, 0] as const : tn > 5 ? -1 : 0; } });
     b.loft('lace', lace, [[on(0.75, 27, 0.8), on(0.75, 0, 1.0), on(0.75, -27, 0.8)], [on(1.6, 24, 0.8), on(1.6, 0, 1), on(1.6, -24, 0.8)], [on(3, 17, 0.7), on(3, 0, 0.9), on(3, -17, 0.7)], [on(3.7, 3, 0.8), on(3.7, 0, 0.9), on(3.7, -3, 0.8)]], { open: true });
-    b.loft('girdle', silver, [[...Array(N).keys()].map((j) => on(3.05, j * 18, 0.7)), [...Array(N).keys()].map((j) => on(3.45, j * 18, 0.7))]);
+    b.loft('girdle', o.closed ? band : silver, [[...Array(N).keys()].map((j) => on(3.05, j * 18, 0.7)), [...Array(N).keys()].map((j) => on(3.45, j * 18, 0.7))]);
     // her throat and what the square neckline leaves bare
     b.loft('breast', skin, [[at3(s.neck, cl, 5.6, cf, 1.2, cu, -1.2), at3(s.neck, cf, 3.6, cu, -1.4), at3(s.neck, cl, -5.6, cf, 1.2, cu, -1.2)], [on(0.1, 46, 0.7), on(0.1, 0, 0.9), on(0.1, -46, 0.7)], [on(0.75, 34, 0.75), on(0.75, 0, 0.95), on(0.75, -34, 0.75)]], { open: true });
   }
@@ -294,9 +299,9 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
       const p = at3(at3(r.m, r.l, k * r.w, r.n, (wrap - 0.6) * (i < R.length - TRAIN.length ? 3.2 : 2.2)), back, end);
       return [p[0], p[1], Math.max(0.5, p[2])];
     }));
-    const m = b.stuff({ ramp: MIRROR, paint: (u, v) => {
+    const m = b.stuff({ ramp: o.closed ? DEEP : MIRROR, paint: (u, v) => {
       const i = Math.min(R.length - 2, Math.floor(u * (R.length - 1))), k = u * (R.length - 1) - i, far = mixn(dn[i], dn[i + 1], k), w = mixn(R[i].w, R[i + 1].w, k), over = (v - 0.5) * 2 * w;
-      if (Math.abs(v - 0.5) * 2 * w > w - 1.2) return [silver, 4] as const;
+      if (Math.abs(v - 0.5) * 2 * w > w - 1.2) return [o.closed ? band : silver, 4] as const;
       return cell(far, over + 100, 0, far / L, 5);
     } });
     b.loft('mantle', m, sheet, { open: true, back: o.cells ? m : lining });
@@ -317,7 +322,7 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
       const A = tail.map((p, i): V3[] => { const k = i / (tail.length - 1), w = 1 - k ** 1.3, c = p, half = mul(sub(e1, e0), 0.5 * w); return [sub(c, half), at3(c, out, sg * 2.4 * w), add(c, half)]; });
       b.loft(`sleeve${S}`, gown, [[e0, at3(lerp3(e0, e1, 0.5), out, sg * 2.6), e1], ...A], { open: true, back: lining, dk: (_i, j) => (j ? 0.07 : -0.06) });
       const E = [e1, ...A.map((r) => r[2])];
-      b.loft(`hemS${S}`, silver, E.map((p, i) => { const q = E[Math.min(E.length - 1, i + 1)], w = i < E.length - 1 ? norm(sub(q, p)) : [0, 0, -1] as V3, n = sq(sub(e0, e1), w); return [p, at3(p, n, 1.3)]; }), { open: true });
+      b.loft(`hemS${S}`, o.closed ? band : silver, E.map((p, i) => { const q = E[Math.min(E.length - 1, i + 1)], w = i < E.length - 1 ? norm(sub(q, p)) : [0, 0, -1] as V3, n = sq(sub(e0, e1), w); return [p, at3(p, n, 1.3)]; }), { open: true });
     }
     if (left) {
       const n0 = sq(add([0, 0, 1], mul(hf, -0.3)), fd), n1 = turnV(n0, fd, x.roll), axis = cross(n1, fd);
@@ -435,6 +440,16 @@ export function tornLights(d: QaDrawn, fr: QaFrame): void {
       if (!ok || x < 1 || y < 1 || x >= W - 1 || y >= px.h - 1 || px.d[k + 3]) continue;
       px.d[k] = c[0]; px.d[k + 1] = c[1]; px.d[k + 2] = c[2]; px.d[k + 3] = i % 3 ? 70 : 120;
     }
+  }
+}
+/** ONE COLD EDGE OF LIGHT, from above: along every upper edge of her dark shape, against what is behind her and where one dark part of her stands before another. */
+export function coldEdge(px: Px): void {
+  const { w: W, h: H, d } = px, src = d.slice(), at = (x: number, y: number): number => (y * W + x) * 4, dark = (k: number): boolean => src[k + 3] > 200 && src[k] * 0.3 + src[k + 1] * 0.55 + src[k + 2] * 0.15 < 92;
+  for (let y = 2; y < H - 1; y++) for (let x = 2; x < W - 1; x++) {
+    const k = at(x, y);
+    if (!dark(k)) continue;
+    const up = src[at(x, y - 1) + 3] < 100, left = src[at(x - 1, y) + 3] < 100 && src[at(x - 1, y - 1) + 3] < 100;
+    if (up || left) { d[k] = 176; d[k + 1] = 204; d[k + 2] = 255; } else if (src[at(x, y - 2) + 3] < 100 || src[at(x - 2, y) + 3] < 100) { d[k] = 74; d[k + 1] = 84; d[k + 2] = 164; }
   }
 }
 /** HER, one moment, from one side, as the game shows her. */

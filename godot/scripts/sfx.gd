@@ -199,15 +199,39 @@ var _same_last := {}
 var asked := 0
 
 
+## One file by its own name, as it was cut: no other take, no change of its height.
+func play_file(file: String, volume_db := 0.0) -> void:
+	var path := "res://assets/sound/%s.mp3" % file
+	if not ResourceLoader.exists(path):
+		return
+	asked += 1
+	var p := _voices[_next]
+	_next = (_next + 1) % VOICES
+	last_player = p
+	p.stream = load(path)
+	p.volume_db = volume_db
+	p.pitch_scale = 1.0
+	p.bus = &"Effects"
+	p.play()
+	heard.append([file, file + ".mp3"])
+	if heard.size() > 80:
+		heard.pop_front()
+
+
 ## (A FIGHT WITH A MIX OF ITS OWN, the Queen of Glass's new one, off with it: these sounds so many dB louder, or with INF not at all, till `soft_till`)
 var soft := {}
 var soft_till := -1.0
+## (and while `duck_for` sounds, whatever begins till `duck_till` begins 3 dB lower)
+var duck_for := ""
+var duck_till := -1.0
 func play(name: String, volume_db := 0.0) -> void:
 	asked += 1
 	if _clock < soft_till and soft.has(name):
 		if is_inf(soft[name]):
 			return
 		volume_db += float(soft[name])
+	if _clock < duck_till and name != duck_for:
+		volume_db -= 3.0
 	var takes: Array = _takes_of(name)
 	if takes.is_empty():
 		return
