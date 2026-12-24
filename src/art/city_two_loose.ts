@@ -89,7 +89,7 @@ const RUBBLE: Strip = { C: { w: 44, h: 44, ax: 22, ay: 22 }, n: 39, draw: (i) =>
   const a = t * TAU + kind * 1.1, R = spun(a, lying ? 1.2 : a * 1 + 0.6);
   const m = st('marble', { least: 0.3, hollow: 0.3 }), dk = st('ink');
   const q = (x: number, y: number, z: number): V3 => add(mul(R.x, x), add(mul(R.y, y), mul(R.z, z)));
-  if (kind === 0) marbleHead(g, { stone: m, dark: dk }, [0, 0, 0], R.x, R.z, 0.86);
+  if (kind === 0) marbleHead(g, { stone: m, hair: st('marble', { least: 0.12, at: () => ({ d: -1.5 }) }), dark: dk }, [0, 0, 0], R.x, R.z, 0.86);
   else if (kind === 1) {
     // (a hand off a statue, broken at the wrist, two fingers gone)
     g.cone(m, 'hand', q(-8, 0, 0), q(-3, 0, 0), 2.9, 2.5, 0.8); g.boxOn(m, 'hand', q(0, 0, 0), mul(R.x, 3.6), mul(R.y, 3.8), mul(R.z, 1.9), 1.2, 0.8);

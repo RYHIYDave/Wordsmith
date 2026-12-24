@@ -15,11 +15,11 @@ import { D, TAU, clamp01, dot3, hash, jointsOf, len3, lerp, lerp3, mod, seg } fr
 import type { Canvas, Frame, Joints, Seg } from './desert_kit';
 import { add, cross, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
-import { lay, light } from './cult_light';
+import { lay, light, rgb } from './cult_light';
 import type { Lit, Stuff } from './cult_light';
 import { begin, skirt } from './cult_anew';
 import { DOZES } from './city_moves';
-import { FOLK_FRAME, REST, enlist, hushOut } from './city_folk';
+import { FOLK_FRAME, REST, enlist, hushOut, vnoise } from './city_folk';
 import type { CityPose } from './city_folk';
 import { PT } from './palace_folk';
 import type { Px } from '../engine/px';
@@ -105,8 +105,8 @@ export const COIL = coil;
 const BASE: TwoPose = { ...REST.porter, two: 0, grip: 0, loose: 0, wAt: [0, 0, 0], lamp: 0, lampWay: [0, 0, -1], lash: coil, ball: [20, -20, 14], ballF: [1, 0, 0], ballU: [0, 0, 1], sag: 0, jars: 1, net: 0, hang: 0, coiled: 0, pour: 0, creel: 0, creelTo: [0, 0, 0], creelLean: 0, openL: 0.4, openR: 0 };
 export const TREST: Record<Two, TwoPose> = {
   // (planted, the halberd upright beside him in his right hand, the other out from his side)
-  watchman: { ...BASE, hip: [0, 0, -0.8], hips: [2, 0, 6], chest: [6, 0, 6], head: [-6, 0, -6], footR: [-5, -5.4, 2.2], footL: [5, 5.4, 2.2], handR: [10, -18, 34], handL: [10, 16, 27], elbowR: [-0.5, -1, -0.2], elbowL: [-0.7, 0.9, -0.2], tool: norm([0.02, -0.1, 1]), flat: [0.8, -0.55, 0], lamp: 1 },
-  sergeant: { ...BASE, hip: [0, 0, -1], hips: [0, 0, -8], chest: [4, 0, -6], head: [-4, 0, 8], footR: [-5, -6.2, 2.2], footL: [6, 6, 2.2], handR: [10, -20, 35], handL: [10, 14, 30], elbowR: [-0.5, -1, -0.2], elbowL: [-0.6, 1, 0], openL: 0, tool: norm([0.04, -0.14, 1]), flat: [0.8, -0.55, 0], lamp: 1 },
+  watchman: { ...BASE, hip: [0, 0, -0.8], hips: [2, 0, 6], chest: [6, 0, 6], head: [-6, 0, -6], footR: [-5, -5.4, 2.2], footL: [5, 5.4, 2.2], handR: [10, -18, 34], handL: [10, 16, 27], elbowR: [-0.5, -1, -0.2], elbowL: [-0.7, 0.9, -0.2], tool: norm([0.02, -0.1, 1]), flat: [1, 0, 0], lamp: 1 },
+  sergeant: { ...BASE, hip: [0, 0, -1], hips: [0, 0, -8], chest: [4, 0, -6], head: [-4, 0, 8], footR: [-5, -6.2, 2.2], footL: [6, 6, 2.2], handR: [10, -20, 35], handL: [10, 14, 30], elbowR: [-0.5, -1, -0.2], elbowL: [-0.6, 1, 0], openL: 0, tool: norm([0.04, -0.14, 1]), flat: [1, 0, 0], lamp: 1 },
   // (bent under what he carries, the pole across him in both hands)
   dredger: { ...BASE, hip: [-2, 0, -4], hips: [14, 0, -10], chest: [24, 0, -8], head: [-34, 0, 8], footR: [-7, -5.6, 2.2], footL: [6, 5.4, 2.2], handR: [13, -13, 25], handL: [14, -10, 38], elbowR: [-0.8, -0.8, 0], elbowL: [-0.2, 0.8, -0.8], tool: norm([0.12, -0.13, 1]), flat: [1, -0.4, 0], two: 12, grip: 1, net: 1 },
   // (wide, leaning back a little on his heels, the whip in its coils held out from him)
@@ -178,22 +178,25 @@ function mallet(g: G, m: { wood: number; head: number; iron: number }, f: V3, wa
   for (const o of [-0.62, 0.62]) g.boxOn(m.iron, 'hoop' + o, at(H, half * o), mul(s, 1.5), mul(d, r + 0.5), mul(cross(d, s), r + 0.5), 2.9, 0);
 }
 /** A MARBLE HEAD off a statue: curls, a brow, a long nose, a beard, a broken neck; struck through with one black stroke from brow to jaw. `k` its size. */
-export function marbleHead(g: G, m: { stone: number; dark: number; iron?: number }, c: V3, face: V3, up: V3, k = 1, piece = 'bust'): void {
+export function marbleHead(g: G, m: { stone: number; dark: number; hair?: number }, c: V3, face: V3, up: V3, k = 1, piece = 'bust'): void {
   const u = norm(up), f = acrossOf(u, face), l = cross(u, f);
   const at = (x: number, y: number, z: number): V3 => add(c, add(mul(f, x * k), add(mul(l, y * k), mul(u, z * k))));
   const e = (n: string, x: number, y: number, z: number, a: number, b: number, h: number, bl = 0.8, mm = m.stone): void => g.ellOn(mm, piece + n, at(x, y, z), mul(f, a * k), mul(l, b * k), mul(u, h * k), bl);
   // (its planes are a carver's: a high round skull, a flat brow, a straight nose, a heavy jaw; the hair a cap of broad locks. Its eyes, its mouth
   // and the stroke across it are laid on: `headFace`)
-  e('', -0.6, 0, 2.4, 6.0, 5.0, 5.6);
-  g.boxOn(m.stone, piece, at(2.6, 0, -0.8), mul(f, 3.0 * k), mul(l, 4.1 * k), mul(u, 4.4 * k), 1.9 * k, 1);
-  g.boxOn(m.stone, piece, at(2.8, 0, -5.4), mul(f, 2.9 * k), mul(l, 3.1 * k), mul(u, 2.0 * k), 1.4 * k, 1);
-  g.boxOn(m.stone, piece, at(5.2, 0, 2.8), mul(f, 1.0 * k), mul(l, 3.8 * k), mul(u, 0.8 * k), 0.4 * k, 0.3);
-  g.cone(m.stone, piece + 'nose', at(5.9, 0, 2.4), at(7.4, 0, -1.6), 0.7 * k, 1.25 * k, 0.2);
-  // (short curls in one row over the brow and down before the ears; a bust's own shoulders under the neck, cut off square)
-  for (let i = 0; i < 7; i++) { const a = (-75 + 25 * i) * D; e('curl', Math.cos(a) * 5.4 - 0.4, Math.sin(a) * 5.0, 5.0 - Math.abs(i - 3) * 0.5, 1.5, 1.5, 1.4, 0.3); }
-  e('nape', -3.4, 0, 0.6, 3.8, 4.6, 5, 1);
-  g.cone(m.stone, piece + 'neck', at(-1.0, 0, -5), at(-1.4, 0, -9.4), 3.0 * k, 3.3 * k, 0.6);
-  g.cone(m.stone, piece + 'neck', at(-1.4, -3.4, -10.6), at(-1.4, 3.4, -10.6), 2.6 * k, 2.6 * k, 1.4);
+  const h = m.hair ?? m.stone;
+  e('', -0.4, 0, 1.6, 5.6, 4.7, 5.6);
+  g.boxOn(m.stone, piece, at(2.8, 0, -1.4), mul(f, 3.0 * k), mul(l, 3.9 * k), mul(u, 4.6 * k), 1.7 * k, 0.8);
+  g.boxOn(m.stone, piece, at(3.2, 0, -6.2), mul(f, 2.8 * k), mul(l, 2.8 * k), mul(u, 1.9 * k), 1.3 * k, 0.8);
+  // (the brow a ledge, the nose a wedge that stands well out, the eyes two holes under the one beside the other)
+  g.boxOn(m.stone, piece + 'brow', at(5.6, 0, 2.7), mul(f, 1.5 * k), mul(l, 4.2 * k), mul(u, 0.85 * k), 0.4 * k, 0);
+  g.cone(m.stone, piece + 'nose', at(6.2, 0, 2.2), at(8.8, 0, -2.4), 0.8 * k, 1.5 * k, 0);
+  for (const s of [1, -1]) { e('eye' + s, 5.5, s * 2.35, 0.2, 1.0, 1.55, 1.6, 0, m.dark); e('ear' + s, -0.4, s * 4.9, -0.6, 1.5, 0.9, 2.2, 0); }
+  e('mouth', 5.7, 0, -4.9, 0.7, 2.0, 0.7, 0, m.dark);
+  // (a cap of hair of the same stone, dirtier, low on the nape, its edge over the brow in one row of curls)
+  e('hair', -1.5, 0, 3.0, 5.8, 5.3, 5.4, 0.4, h); e('hair', -3.6, 0, -2.0, 3.4, 4.4, 4.2, 1.2, h);
+  for (let i = 0; i < 5; i++) { const a = (-64 + 32 * i) * D; e('hair', Math.cos(a) * 4.7 - 0.2, Math.sin(a) * 4.7, 5.2, 1.7, 1.7, 1.5, 0.3, h); }
+  g.cone(m.stone, piece + 'neck', at(-0.8, 0, -5), at(-1.2, 0, -10.6), 3.1 * k, 3.7 * k, 0.6);
 }
 /** Its eyes, its mouth, the black stroke: laid on the picture where they are seen. */
 export function headFace(L: Lit, g: G, c: V3, face: V3, up: V3, k = 1): void {
@@ -202,9 +205,9 @@ export function headFace(L: Lit, g: G, c: V3, face: V3, up: V3, k = 1): void {
   const w = g.whole.way(f);
   if (dot3(own, add(mul(g.F, w[0]), add(mul(g.L, w[1]), [0, 0, w[2]]))) < 0.12) return;
   const at = (x: number, y: number, z: number): V3 => g.W(add(c, add(mul(f, x * k), add(mul(l, y * k), mul(u, z * k)))));
-  for (const s of [1, -1]) lay(L, at(5.4, s * 2.3, 0.8), ['kkk', 'kkk', '.k.'], { k: '#1c1438' }, 2.4);
-  lay(L, at(5.6, 0, -4.4), ['kkkk'], { k: '#3a2c5c' }, 2.4);
-  for (let i = 0; i <= 12; i++) { const q = i / 12; lay(L, at(6.2 - 1.4 * Math.abs(q - 0.5), 4.6 - 9 * q, 6 - 12 * q), i < 2 || i > 10 ? ['k'] : ['kk'], { k: '#08050f' }, 4); }
+  for (const s of [1, -1]) lay(L, at(6.3, s * 2.3, 0.4), ['kk', 'kk'], { k: '#140c2c' }, 3);
+  // (one stroke of the brush, from over the one eye to under the jaw)
+  for (let i = 0; i <= 12; i++) { const q = i / 12; lay(L, at(7.4 - 2.6 * Math.abs(q - 0.5), 4.4 - 8 * q, 5 - 12.6 * q), i < 2 || i > 10 ? ['k'] : ['kk'], { k: '#08050f' }, 5); }
 }
 /** A CHAIN: links by turns broadside and on edge, from one end to the other, sagging. */
 export function chain(g: G, m: number, a: V3, b: V3, sag: number, r = 1): void {
@@ -253,7 +256,7 @@ export function settle(who: Two, Q0: TwoPose): TwoPose {
 }
 export interface TwoDrawn { px: Px; lit: Lit; J: Joints; eyes: readonly (readonly [number, number])[]; lamp: readonly [number, number] | null; mouth: readonly [number, number] }
 
-export function paintTwo(who: Two, yaw: number, Q0: TwoPose, C: Canvas = TWO_CANVAS): TwoDrawn {
+export function paintTwo(who: Two, yaw: number, Q0: TwoPose, C: Canvas = TWO_CANVAS, trail: Path = []): TwoDrawn {
   const { fig: g, stuff, of } = begin(yaw);
   const B = frameOf(who), K = TWO_BUILD[who];
   const W = K.wide, De = K.deep, watch = who === 'watchman' || who === 'sergeant', sarge = who === 'sergeant';
@@ -263,6 +266,11 @@ export function paintTwo(who: Two, yaw: number, Q0: TwoPose, C: Canvas = TWO_CAN
   if (Q.over || Q.by[0] || Q.by[1] || Q.by[2]) g.whole = seg([0, 0, 28], Q.over, 0, 0, Q.by);
   const own: V3 = norm([1, -1, Math.SQRT2 * Math.tan(30 * D)]);
   if (Q.dead < 0.5 && dot3(g.F, own) > 0) Q = { ...Q, head: [Q.head[0], Q.head[1], Q.head[2] + (dot3(g.L, own) > 0 ? 14 : -14)] };
+  if (who === 'keeper' && Q.dead < 0.5) {
+    // (the head turns on its chain, and shows its face: three quarters to the eye, into the light, whichever way he goes)
+    const eye: V3 = [dot3(own, g.F), dot3(own, g.L), own[2]], u = norm(Q.ballU), f = acrossOf(u, eye), sd = cross(u, f), w = add(mul(g.F, sd[0]), mul(g.L, sd[1])), t = w[0] + w[1] > 0 ? -0.5 : 0.5;
+    Q = { ...Q, ballF: add(mul(f, Math.cos(t)), mul(sd, Math.sin(t))) };
+  }
   const J = jointsOf(B, Q);
   const memo = new Map<string, number>();
   const st = (t: CTone, more: Partial<Stuff> = {}, key = ''): number => { const k = t + key; let m = memo.get(k); if (m === undefined || (Object.keys(more).length && !key)) { m = of({ tones: CT[t], hollow: 0.18, ...more }); memo.set(k, m); } return m; };
@@ -558,11 +566,11 @@ export function paintTwo(who: Two, yaw: number, Q0: TwoPose, C: Canvas = TWO_CAN
       const d = norm(Q.tool), e = add(f, mul(d, FLAIL.end));
       g.cone(wood, 'stock', add(f, mul(d, -FLAIL.butt)), e, 1.4, 1.5, 0.2);
       g.ellOn(iron, 'cap', e, mul(d, 2), mul(acrossOf(d, [0, 1, 0]), 2), mul(cross(d, acrossOf(d, [0, 1, 0])), 2), 0);
-      const st0 = st('marble', { least: 0.42, hollow: 0.28 }, 'bs'), u = norm(Q.ballU);
+      const st0 = st('marble', { least: 0.52, hollow: 0.28 }, 'bs'), u = norm(Q.ballU);
       const ring = add(Q.ball, mul(u, 9.2));
       if (Q.jars > 0.5) { chain(g, st('iron', { shine: 0.4, least: 0.26 }, 'ch'), e, ring, Q.sag, 1.08); }
       g.ellOn(iron, 'staple', ring, [1.5, 0, 0], [0, 1.5, 0], mul(u, 1.6), 0);
-      marbleHead(g, { stone: st0, dark: st('ink', { least: 0 }, 'st') }, Q.ball, Q.ballF, u, 1.12);
+      marbleHead(g, { stone: st0, hair: st('marble', { least: 0.12, hollow: 0.3, at: () => ({ d: -1.5 }) }, 'bh'), dark: st('ink', { least: 0 }, 'st') }, Q.ball, Q.ballF, u, 1.12);
     }
   }
   if (watch && Q.lamp > 0.5) {
@@ -574,6 +582,7 @@ export function paintTwo(who: Two, yaw: number, Q0: TwoPose, C: Canvas = TWO_CAN
   }
 
   const lit = light(g.sc, stuff, C.ax, C.ay, C.w, C.h, lampAt ? { p: g.W(lampAt), k: 0.55, r: 9, soft: true } : null, { rim: Q.dead < 0.5, size: K.size });
+  if (trail.length) sweep(lit, g, trail, seed);
   // ------------------------------------------------------------------ THE FACE, laid on
   const eyes: [number, number][] = [];
   const fw = H.way([1, 0, 0]);
@@ -604,5 +613,32 @@ export function paintTwo(who: Two, yaw: number, Q0: TwoPose, C: Canvas = TWO_CAN
   if (Q.pour > 0.05) { const m = lit.at(g.W(add(J.chest.to([-14, 0, 58]), [0, 0, 2]))); for (const [o, k] of [[-5, 0.8], [4, 1], [0, 0.6]] as const) hushOut(lit, m[0] + o, m[1], m[2] + 8, Q.pour * k, [o * 0.03, -1], mod(Q.flick + o * 0.1, 1), seed + o); }
   const la = lampAt ? lit.at(g.W(lampAt)) : null;
   return { px: lit.px, lit, J, eyes, lamp: la ? [la[0], la[1]] : null, mouth: [mth[0], mth[1]] };
+}
+/** THE SHEET A WEAPON SWEEPS: from its own root and tip a moment ago to where they are now: one piece, broad and white at the weapon, darker and torn
+ *  behind it, behind the body where the weapon went behind it. `path`: [root, tip, how long ago (0 now, 1 gone)], oldest first; his own lengths. */
+export type Path = readonly (readonly [V3, V3, number])[];
+const SHEET = ['#fffdf4', '#e4e8f4', '#b4bcdc', '#7e86b4', '#565a8c'].map(rgb);
+export function sweep(L: Lit, g: G, path: Path, seed: number): void {
+  const P = path.map(([a, b, t]) => [L.at(g.W(a)), L.at(g.W(b)), t] as const);
+  let run = 0;
+  for (let i = 0; i + 1 < P.length; i++) {
+    const [a0, b0, t0] = P[i], [a1, b1, t1] = P[i + 1];
+    const go = Math.max(Math.hypot(b1[0] - b0[0], b1[1] - b0[1]), Math.hypot(a1[0] - a0[0], a1[1] - a0[1])), n = Math.ceil(go * 1.6);
+    for (let j = 0; j < n; j++) {
+      const q = j / n, a = lerp3(a0, a1, q), b = lerp3(b0, b1, q), age = lerp(t0, t1, q), wide = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.ceil(wide * 1.6);
+      run += go / n;
+      for (let k = 0; k <= m; k++) {
+        const v = k / m, X = Math.round(lerp(a[0], b[0], v)), Y = Math.round(lerp(a[1], b[1], v));
+        if (X < 0 || Y < 0 || X >= L.px.w || Y >= L.px.h || L.z[Y * L.px.w + X] > lerp(a[2], b[2], v) + 1) continue;
+        // (it goes in tatters from its tail and from its inner side)
+        const tat = vnoise(run / 9, v * wide / 4.4, seed) * 0.75 + vnoise(run / 3.4, v * wide / 2, seed + 5) * 0.25;
+        const keep = 1 - age * 1.05 - (1 - v) ** 2 * (0.25 + 0.75 * age);
+        if (tat > keep * 1.25) continue;
+        const c = SHEET[Math.max(0, Math.min(4, Math.floor(0.45 + age * 4.2 + (1 - v) * 1.4 + (tat - 0.5) * 1.6)))], o = (Y * L.px.w + X) * 4;
+        if (L.px.d[o + 3] === 255 && L.z[Y * L.px.w + X] === -Infinity && L.px.d[o] > c[0]) continue;
+        L.px.d.set([c[0], c[1], c[2], 255], o);
+      }
+    }
+  }
 }
 export const HAND_AT = (who: Two, P: TwoPose): Joints => jointsOf(frameOf(who), settle(who, P));

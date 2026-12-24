@@ -8,8 +8,8 @@ import type { V3 } from './skeleton';
 import { clip, cloth, doze, fly, freed, idle, reel, steps, wake } from './city_moves';
 import type { CityClip } from './city_moves';
 import type { CityPose, Folk } from './city_folk';
-import { HAND_AT, LASH_N, TREST, TWO_BUILD } from './city_two';
-import type { Two, TwoPose } from './city_two';
+import { HALB, HAND_AT, HOOK, LASH_N, MALL, TREST, TWO_BUILD, settle } from './city_two';
+import type { Path, Two, TwoPose } from './city_two';
 import { HOUND_FEET, HOUND_REST, HOUND_SIZE } from './city_hound';
 import type { HoundPose } from './city_hound';
 
@@ -350,6 +350,11 @@ const slam = (): C => {
       const q: V3 = [fist[0] + Math.cos(a) * r, fist[1] + Math.sin(a) * r, fist[2] + lerp(-6, 12, Math.min(1, u * 2))];
       ball = lerp3(p.ball, q, on); hang = 0; tool = norm(add(mul(norm(p.tool as V3), 1 - 0.6 * on), mul([Math.cos(a) * 0.8, Math.sin(a) * 0.8, 0.7], on)));
     }
+    if (f > 24 && f < 26 && f !== 25) {
+      // (between its three places it goes round his fist, not straight across)
+      const i = Math.floor(f), A = k(i), Z = k(i + 1), q = f - i, va = add(A.ball, mul(A.handR, -1)), vz = add(Z.ball, mul(Z.handR, -1));
+      ball = add(p.handR, mul(norm(lerp3(norm(va), norm(vz), q)), lerp(Math.hypot(...va), Math.hypot(...vz), q)));
+    }
     return { ...p, ball, hang, tool, ballF: f < 24 ? [0, 0, 1] as V3 : R.ballF, footL: fl(f), footR: fr(f), toeR: f > 23 && f < 50 ? 54 : 0 };
   }, { hit: 26, sharp: [[8, 8], [11, 11], [13, 13], [16, 18], [24, 27]] }) as C;
 };
@@ -471,4 +476,20 @@ export function twoPose(w: Two, list: string, f: number): P {
   let c = cloths.get(key);
   if (!c) { c = cloth(F(w), twoLists(w)[list] as unknown as CityClip<CityPose>) as unknown as (f: number) => P; cloths.set(key, c); }
   return c(f);
+}
+
+/** THE PATH OF HIS WEAPON just now, for the sheet it sweeps: only in his blows, and only while it is quick. */
+const SWEEPS: Partial<Record<Two, Record<string, readonly [number, number]>>> = {
+  watchman: { attack: [24, 26] }, sergeant: { attack: [24, 26] }, dredger: { attack: [20, 22] }, orderly: { attack: [24, 26], gurney: [27, 32] }, keeper: { attack: [24, 26] },
+};
+export function twoPath(w: Two, list: string, f: number): Path {
+  const at = SWEEPS[w]?.[list];
+  if (!at || f <= at[0] || f > at[1] + 1) return [];
+  const c = twoLists(w)[list], out: [V3, V3, number][] = [], long = 1.5;
+  for (let t = Math.max(at[0], f - long); t <= Math.min(f, at[1]) + 1e-6; t += 0.1) {
+    const p = settle(w, c.pose(t)), J = HAND_AT(w, p), d = norm(p.tool as V3), h = J.arm.R.fist;
+    const [a, b] = w === 'keeper' ? [add(p.ball, mul(p.ballU, 7)), add(p.ball, mul(p.ballU, -10))] : w === 'dredger' ? [add(h, mul(d, HOOK.tip - 20)), add(h, mul(d, HOOK.tip))] : w === 'orderly' ? [add(h, mul(d, MALL.head - 8)), add(h, mul(d, MALL.head + 8))] : [add(h, mul(d, HALB.blade - 13)), add(h, mul(d, HALB.top - 2))];
+    out.push([a, b, (f - t) / long]);
+  }
+  return out;
 }
