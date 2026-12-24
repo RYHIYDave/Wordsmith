@@ -295,7 +295,7 @@ void fragment() {
 			c = open_water(q, w, st);
 			// (black water where the stone was; the broken edge's shade on it, and a torn line of its light)
 			float under = (e.y - mid.y) / 22.6274 + 5.5;
-			if (st == 0) c *= mix(0.6, 1.0, smoothstep(10.6, 13.2, under));
+			if (st == 0 && isle.z <= 0.0) c *= mix(0.6, 1.0, smoothstep(10.6, 13.2, under));
 			if (!gone(e - vec2(0.0, 15.0))) c *= 0.45;
 			else if (!gone(e - vec2(0.0, 19.0)) && w > 0.4) c = vec3(0.86, 0.6, 0.2);
 			if (drunk) a = 0.0;

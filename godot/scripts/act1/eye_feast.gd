@@ -470,7 +470,8 @@ func _under(p: Vector2, wide := -1.0) -> bool:
 ## (an obelisk under it breaks)
 func _breaks(ev: Array) -> void:
 	for i in 3:
-		if _under(F.EYE3["pillars"][i], 1.0):
+		var foot: Vector2 = F.EYE3["pillars"][i]
+		if foot.distance_to(Geometry2D.get_closest_point_to_segment(foot, mv["root"], _tip())) < 1.3:
 			ev.append({"t": "breaks", "i": i})
 
 

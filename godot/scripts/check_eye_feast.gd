@@ -14,6 +14,8 @@ var S: Vector2
 ## (where the hand waits; in a film, told move by move: `--plan=spit@4@8.6,...`: from the end of the move before it)
 var _rest := Vector2(8.5, 6.4)
 var _told := false
+## (the hand that keeps its distance: `--hands=far`: six tiles from him whenever it can be, and shoots from there)
+var _far := false
 
 
 func run(main, hero, d: String) -> void:
@@ -31,6 +33,8 @@ func run(main, hero, d: String) -> void:
 			await _rules()
 		"deadly":
 			await _deadly()
+		"quest":
+			await _quest()
 		_:
 			await _film()
 
@@ -233,7 +237,10 @@ func _target(boss) -> Dictionary:
 			if q["lit"]:
 				return {"at": Vector2(q["x"], q["y"]), "r": 0.5, "real": true}
 	if not bs.is_empty():
-		return {"at": boss.world, "r": float(boss.r), "real": true}
+		return {"at": boss.world, "r": float(boss.r) + (1.8 if _far else 0.0), "real": true}
+	if _far:
+		var off: Vector2 = f.whole(Vector2(3.0 if f.light.x > 8.5 else 14.0, 6.2), 0.8)
+		return {"at": CF.stone_to_world(St, off.x, off.y), "r": -1.2, "real": false}
 	# (else he waits where the last thing left him, as one does; in a film, where he is told)
 	var rest: Vector2 = f.whole(_rest if _told else CF.world_to_stone(St, h.world.x, h.world.y), 0.8)
 	return {"at": CF.stone_to_world(St, rest.x, rest.y), "r": -1.2 if _told else 0.0, "real": false}
@@ -247,9 +254,10 @@ func _deadly() -> void:
 		for hand in (M._arg("hands") if M._arg("hands") != "" else "middling,never").split(",", false):
 			for n in int(M._arg("fights")) if M._arg("fights") != "" else 2:
 				seed(9000 + 31 * all.find(cls) + 1000 * n + (5 if hand == "middling" else 0) + int(M._arg("seed")))
-				REACT = 0.6 if hand == "middling" else 9.0
+				REACT = 9.0 if hand == "never" else 0.6
+				_far = hand == "far"
 				M._monsters.used.clear()
-				var r: Dictionary = await _fight(cls, 10, "good" if hand == "middling" else "careless", cap)
+				var r: Dictionary = await _fight(cls, 10, "careless" if hand == "never" else "good", cap)
 				var u: Dictionary = M._monsters.used
 				var got := {}
 				for k in u:
@@ -301,6 +309,9 @@ func _film() -> void:
 	_go(Vector2.ZERO)
 	while M.stone._going:
 		await tree.process_frame
+	# (nothing said over it in words)
+	if M._speech != null:
+		M._speech.visible = false
 	Feast.plan = []
 	_told = true
 	var spots: Array = []
@@ -393,8 +404,8 @@ func _film() -> void:
 		while t < (float(M._arg("ends")) if M._arg("ends") != "" else 8.0):
 			await tree.process_frame
 			t += M.get_process_delta_time()
-			for m in M.loot.get_children() if M.loot is Node2D else []:
-				pass
+			# (no word of the quest's over his end)
+			M.loot.msgs.clear()
 	if heard != null:
 		heard.write(M._arg("soundlog"))
 	print("FILM TO %d; most held %.1f MB; %s" % [Engine.get_frames_drawn(), most / 1048576.0, str(M._monsters.used)])
@@ -510,4 +521,80 @@ func _rules() -> void:
 	Show.close()
 	_is(map.tiles == was["tiles"] and map.walk == was["walk"] and map.nav == was["nav"] and map.fence == was["fence"], "the floor put back: its tiles, its walk, its monsters' ways, its fence")
 	_is(Show.held.is_empty(), "his pictures let go")
+	print("FEASTRULES %d checks, %d wrong" % [_n, _wrong])
+
+
+## The cult's obelisks in his second act, his ward, his end, and the way off the stone after it (the story's floor, no practice).
+func _quest() -> void:
+	M.loot.cleared = 9
+	await _set_up()
+	h.max_life = 1e6
+	h.life = 1e6
+	h.unhurt = true
+	await _to_stone()
+	var f = fight()
+	while f == null or f.mode == "idle":
+		await M.get_tree().process_frame
+		f = fight()
+	var P = Colossus._quest_pillars(b)
+	var way0 := range(0, 13).map(func(i):
+		var q: Vector2 = CF.stone_to_world(S, 8.0, 6.0 + i * 0.6)
+		return M.map.fits(q.x, q.y, 0.3))
+	_is(P != null and P.pillars.is_empty(), "the obelisks stand unlit in his first act")
+	f.ph = 2
+	f.ph_t = 0.0
+	b.life = b.max_life * 0.6
+	f.mv = {}
+	f.rest = 99.0
+	for i in 6:
+		await M.get_tree().process_frame
+	if P == null:
+		return
+	_is(P.pillars.size() == 3 and P.burning() == 3 and f.shielded and b.h2.ward_up(b), "in his second act the three burn, and he is warded")
+	f.mv = {"k": "jam", "t": 1.0, "site": 0, "w": "ram"}
+	_is(not b.h2.ward_up(b) and b.h2.reachable(b), "his jammed mouth is not")
+	f.mv = {}
+	for i in 3:
+		var foot: Vector2 = F.EYE3["pillars"][i]
+		var from := Vector2(8.5, -2.0)
+		f.mv = {"k": "arm", "t": Feast.ARM["hit"] - 0.02, "root": from, "way": (foot - from).angle(), "end": 2.3, "sweeps": false}
+		for k in 4:
+			await M.get_tree().process_frame
+		f.mv = {}
+		f.rest = 99.0
+	_is(P.burning() == 0, "an arm of his across each put them out")
+	for i in 3:
+		await M.get_tree().process_frame
+	_is(not f.shielded, "his ward is down")
+	f.turn_over("close", at(), [])
+	var n := 0
+	while f.mode != "belly" and n < 400:
+		await M.get_tree().process_frame
+		n += 1
+	_is(f.mode == "belly" and f.belly != null, "he closes over the hero, who is in his stomach")
+	n = 0
+	while f.body_struck().is_empty() and n < 900:
+		await M.get_tree().process_frame
+		n += 1
+	b.hurt(1e9)
+	_is(b.dead, "struck in the eye, he is dead")
+	await M._wait(9.5)
+	var w := func(u: float, v: float) -> bool:
+		var q: Vector2 = CF.stone_to_world(S, u, v)
+		return M.map.fits(q.x, q.y, 0.3)
+	var way := range(0, 13).map(func(i): return w.call(8.0, 6.0 + i * 0.6))
+	_is(load("res://scripts/act1/eye_belly_draw.gd").now.is_empty() and way == way0, "the stone is up again, and the way from its middle to its jetty as it was (%s, before %s)" % [way.count(true), way0.count(true)])
+	var far := 0
+	var drops := 0
+	for d in M.loot._drops:
+		if str(d["kind"]) in ["gold", "orb"]:
+			continue
+		drops += 1
+		var q := CF.world_to_stone(S, d["at"].x, d["at"].y)
+		if not f.holds(q, 0.1) or q.x < 0.0 or q.x > 17.0 or q.y < 0.0 or q.y > 11.0:
+			far += 1
+	_is(far == 0, "what he left lies on whole stone (%d of %d not)" % [far, drops])
+	h.world = CF.stone_to_world(S, 8.5, 14.6)
+	await M._wait(3.0)
+	_is(not M.stone.on_stone(), "the jetty's end carries him home")
 	print("FEASTRULES %d checks, %d wrong" % [_n, _wrong])
