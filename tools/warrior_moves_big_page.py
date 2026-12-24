@@ -51,7 +51,7 @@ class Page:
 def plates():
     o = {}
     a = Image.open(f'{S}/fl/f3a.png').convert('RGB'); a = heal(a, (588, 222, 684, 332), step=4); o['pit'] = a
-    a = Image.open(f'{S}/fl/f7.png').convert('RGB'); a = heal(a, (604, 236, 704, 336), step=2); o['eyrie'] = a
+    a = Image.open(f'{S}/fl/f7.png').convert('RGB'); a = heal(a, (604, 236, 704, 336), step=2); a = heal(a, (596, 256, 620, 292), step=2); a = heal(a, (858, 304, 922, 362), step=2); a = heal(a, (340, 236, 430, 300), step=2, avoid=((0, 0, 430, 584),)); o['eyrie'] = a
     a = Image.open(f'{S}/fl/f16.png').convert('RGB'); a = heal(a, (598, 206, 668, 336), step=4, avoid=((300, 260, 680, 480),)); o['lawn'] = a
     a = Image.open(f'{S}/fl/f19.png').convert('RGB'); a = heal(a, (590, 206, 676, 350), step=4, avoid=((780, 60, 900, 320),)); a = heal(a, (786, 60, 896, 330), step=4, avoid=((590, 206, 676, 350),)); o['throne'] = a
     return o
@@ -65,13 +65,13 @@ def tap(pl, k, x, y, hx, fx, foe, seed=3, way=0, **o):
     return s.big()
 def page():
     p = Page('THE WARRIOR: WHAT HE DOES', 'Three weapons, three men: the sword cuts, the axe tears, the hammer falls.')
-    p.head('SWORD', 'TAP: Strike, his three cuts as you said yes to them. HOLD: Whirl')
+    p.head('SWORD', 'TAP: Strike, three cuts. HOLD: Whirl')
     p.row([tap('pit', 'cut1:side:10', 400, 372, 62, 142, (SK, 3, 5, 4, -14), 2, -20), tap('pit', 'cut2:side:10', 640, 352, 66, 142, (SK, 3, 6, 16, -30), 4, 40), tap('pit', 'cut3:side:10', 620, 250, 62, 142, (AR, 3, 5, 0, -10), 5, -60),
         whirl()], ['One: down across him.', 'Two: back up, both arms high.', 'Three: everything he weighs.', 'Whirl: leaning back from the blade.'])
-    p.head('AXE', 'TAP: Cleave, three new ones: it hooks and tears loose. HOLD: the axe thrown, and back')
+    p.head('AXE', 'TAP: Cleave, three ways: it hooks and tears loose. HOLD: the axe thrown, and back')
     p.row([tap('lawn', 'axe.tap1:side:10', 690, 372, 56, 146, (SK, 3, 5, 2, -12), 2, -40), tap('lawn', 'axe.tap2:side:10', 740, 420, 58, 148, (SK, 3, 6, 14, 62), 4, 10, front=True), tap('lawn', 'axe.tap3:side:10', 690, 440, 56, 150, (AR, 3, 5, 6, -26), 5, 20), thrown()],
         ['One: over the shoulder, and it hooks.', 'Two: torn loose, low at the knees.', 'Three: right round him, a whole step.', 'He throws himself after it.'])
-    p.head('HAMMER', 'TAP: Smash, three new ones: it lifts HIM. HOLD: Earthquake')
+    p.head('HAMMER', 'TAP: Smash, three ways: it lifts him. HOLD: Earthquake')
     p.row([tap('eyrie', 'hammer.tap1:side:15', 440, 330, 52, 146, (SK, 3, 6, 40, -40), 2, 75), tap('eyrie', 'hammer.tap2:side:13', 620, 330, 54, 150, (SK, 3, 6, 18, -64), 4, 5), smash3(), quake()],
         ['One: up from low, onto his toes.', 'Two: across the chest; he turns after it.', 'Three: on round, and down.', 'Earthquake: a spin, a leap, down.'])
     p.head('SWIPE: THE ROLL', 'over the shoulder, away from the blade; the weapon goes round with him')
@@ -141,12 +141,13 @@ def rush(p):
     a = cell('eyrie', 440, 330).do(dust, 500, 332, 26, 2, .4).he('hammer.big_in:side:6', 520, 328, sw=False).big()
     s = cell('eyrie', 600, 390); s.do(dust, 640, 392, 40, 3, .6).foe(SK, 2, 3, 5, 742, 388, 4, -16).he('hammer.big_on:side:6', 692, 388, sw=False).foe(AR, 2, 3, 5, 738, 396, 2, 10); b = s.big()
     s = cell('eyrie', 660, 330); s.do(dust, 710, 334, 40, 5, .6).he('hammer.big_on_r:side:6', 752, 326, sw=False).foe(SK, 2, 3, 5, 802, 330, 4, -14); c = s.big()
-    s = cell('eyrie', 440, 392); s.do(shatter, 540, 394, 34, 5, ry=9, lit=None, rings=(5, 7)).do(dust, 530, 394, 40, 7, .6).he('hammer.big_end:side:5', 506, 388, sw=False).foe(SK, 2, 3, 6, 590, 380, 36, -50, .2).foe(AR, 2, 3, 6, 612, 396, 22, -80, .2); d = s.big()
+    s = cell('eyrie', 440, 392); s.img = furrow(s.img, s.at(462, 394), s.at(524, 393), 11, 5) if s.img is not None else None; s.do(dust, 530, 394, 40, 7, .6).he('hammer.big_end:side:5', 506, 388, sw=False).foe(SK, 2, 3, 6, 590, 380, 36, -50, .2).foe(AR, 2, 3, 6, 612, 396, 22, -80, .2); d = s.big()
     p.row([a, b, c, d], ['The head goes down.', 'Whoever is in the way comes along.', 'He leans into every turn.', 'Let go: he stops, they fly on.'])
     s = Scene('eyrie', (410, 214, 998, 418)); X, Y = 706, 344
-    s.do(shatter, X - 130, Y + 4, 176, 9, ry=19, rings=(6, 11, 15), lit=None)
     for i in range(8): s.do(dust, 440 + i * 34, Y + 2 + 8 * math.sin(i * .9), 24 + i * 1.6, i, .4 + i * .03)
-    s.up(X - 130, Y - 4, 120, 10, 30, 8, 3)
+    if s.img is not None: furrow(s.img, s.at(X - 278, Y + 6), s.at(X - 12, Y + 4))
+    for i in range(5): s.do(dust, 480 + i * 48, Y + 8, 26 + i * 3, i + 20, .3)
+    s.up(X - 110, Y - 2, 100, 7, 26, 7, 3)
     for x, g in ((X - 140, .5), (X - 70, .7)): s.he('hammer.big_on:side:4', x, Y, sw=False, gh=g, sh=0)
     if s.img is not None: bite(s.img, s.at(X + 44, Y - 34), 24, 22, 2)
     for kind, x, y, up, tn, f in ((SK, X + 46, Y - 24, 24, -34, 6), (AR, X + 86, Y - 30, 44, -70, 6)): s.foe(kind, 2, 3, f, x, y, up, tn, .1)

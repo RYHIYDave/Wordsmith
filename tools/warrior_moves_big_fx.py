@@ -181,3 +181,17 @@ def ghost(pic, k, c=(48, 206, 224)):
     """Himself a moment ago: one flat shape in the friend's light, torn along the way he went, its edge brighter."""
     a = np.asarray(pic).copy(); on = a[..., 3] > 0; Y, X = np.mgrid[0:a.shape[0], 0:a.shape[1]]; inner = on & np.roll(on, 1, 0) & np.roll(on, -1, 0) & np.roll(on, 1, 1) & np.roll(on, -1, 1); dark = a[..., :3].mean(2) < 90
     a[on, :3] = [int(v * .52) for v in c]; a[on & dark, :3] = [int(v * .34) for v in c]; a[on & ~inner, :3] = c; keep = on & (noise(X / 26, Y / 2.3, 3) < k); a[..., 3] = np.where(keep, np.where(inner, 105, 215), 0); return Image.fromarray(a, 'RGBA')
+def furrow(img, a, b, wide=15, seed=3):
+    """Where he ploughed: a dark trench, and on both sides of it the floor's own slabs heaved up and leaning outward, small where it began, great at his heels."""
+    g = np.random.default_rng(seed); W, H = img.size; (x0, y0), (x1, y1) = a, b; n = int((x1 - x0) / 10); t0 = np.asarray(img.crop((int(x0), int(y0 - 10), int(x1), int(y0 + 10))).convert('RGB')).reshape(-1, 3).mean(0)
+    d = ImageDraw.Draw(img); T = np.linspace(0, 1, 26); top = [(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - wide * .5 * (.25 + .6 * t) + g.uniform(-1.5, 1.5)) for t in T]; low = [(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + wide * .5 * (.25 + .6 * t) + g.uniform(-1.5, 1.5)) for t in T]
+    d.polygon(top + low[::-1], fill=tuple(int(v * .34) for v in t0)); d.polygon([(x, y + 2) for x, y in top] + [(x, y - 1) for x, y in low[::-1]], fill=tuple(int(v * .5) for v in t0))
+    pal = PAL.copy()
+    for i, k in ((14, 1.28), (15, 1.08), (16, .7), (17, .42)): pal[i, :3] = np.clip(t0 * k + (12 if i == 14 else 6), 0, 255)
+    for side in (-1, 1):
+        lay, und = np.zeros((H, W), np.uint8), np.zeros((H, W), np.uint8)
+        for i in range(n):
+            t = (i + g.uniform(.2, .8)) / n; s = (4.5 + 6.5 * t) * g.uniform(.65, 1.3); x = x0 + (x1 - x0) * t; y = y0 + (y1 - y0) * t + side * wide * (.35 + .55 * t) * g.uniform(.75, 1.3)
+            slab(lay, und, (x, y), (0, 0, s * .45), s, s * .26, g.uniform(-.7, .7), (g.uniform(.5, 1.05) if side < 0 else g.uniform(-.75, -.2)), g.uniform(-.9, .9))
+        for q in (und, lay): im = Image.fromarray(pal[q], 'RGBA'); img.paste(im, (0, 0), im)
+    return img
