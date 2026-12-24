@@ -13,7 +13,7 @@ func go(main, hero, d: String) -> void:
 	var fights := int(M._arg("fights")) if M._arg("fights") != "" else 1
 	var cap := float(M._arg("cap")) if M._arg("cap") != "" else 260.0
 	for cls in (M._arg("cls") if M._arg("cls") != "" else ",".join(all)).split(","):
-		for hand in ["middling", "never"]:
+		for hand in (["middling", "never"] if M._arg("hand") != "good" else ["good"]):
 			if M._arg("hand") != "" and M._arg("hand") != hand:
 				continue
 			for n in fights:

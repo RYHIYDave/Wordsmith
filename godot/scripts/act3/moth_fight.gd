@@ -1644,14 +1644,18 @@ func danger(m, p: Vector2, soon: float) -> bool:
 		"eyes", "torise":
 			return (move == "eyes" or t > 0.4) and not hidden(p)
 		"swarm":
-			if trail.is_empty():
-				return false
-			var a: float = K.get("a", 0.0)
-			var d: Vector2 = p - (K["c"] as Vector2)
-			return d.length() < 4.6
+			# (her way through the middle of the ring)
+			if K.has("last"):
+				var D: Vector2 = K["over"] if K.has("over") else ((K["last"] as Vector2) - pos).normalized()
+				if Geometry2D.get_closest_point_to_segment(p, pos, pos + D * 9.0).distance_to(p) < 1.35:
+					return true
 		"rush":
 			var A: Vector2 = K.get("at", pos)
 			return Geometry2D.get_closest_point_to_segment(p, pos, A).distance_to(p) < 2.2
+	# (the river of moths behind her, where it closes)
+	for q in trail:
+		if q[1] < RIVER[1] and p.distance_to(q[0]) < 1.2:
+			return true
 	for q in fx.fires if fx != null and is_instance_valid(fx) else []:
 		if p.distance_to(q[0]) < 0.9:
 			return true
