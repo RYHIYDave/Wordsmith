@@ -1661,6 +1661,11 @@ func _ready() -> void:
 	# (and his new entrance, off: `--wardenanewintro=1`: boss_cines/warden_anew.gd)
 	if _arg("wardenanewintro") != "":
 		load("res://scripts/boss_cines/warden_anew.gd").WARDEN_ANEW_INTRO = _arg("wardenanewintro") == "1"
+	# (the Queen of glass and the Drowned Eye coming in with their new fights' bodies, off: boss_cines/gqueen_anew.gd, eye_anew.gd)
+	if _arg("gqueenanewintro") != "":
+		load("res://scripts/boss_cines/gqueen_anew.gd").GQUEEN_ANEW_INTRO = _arg("gqueenanewintro") == "1"
+	if _arg("eyeanewintro") != "":
+		load("res://scripts/boss_cines/eye_anew.gd").EYE_ANEW_INTRO = _arg("eyeanewintro") == "1"
 	# (his entrance, off, and only with him drawn anew: `--wardenintro=1`: boss_cines/warden.gd)
 	if _arg("wardenintro") != "":
 		load("res://scripts/boss_cines/warden.gd").WARDEN_INTRO = _arg("wardenintro") == "1"

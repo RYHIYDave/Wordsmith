@@ -163,6 +163,12 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	var f = a1["fight"]
 	if floor_was.is_empty() and f.mode == "idle":
 		_lay(m, S, f)
+	# (his entrance made ready, and not yet begun)
+	if f.mode == "comes":
+		if not f.mv["scene"].begun and F.on_stone(F.world_to_stone(S, hero.world.x, hero.world.y)):
+			a1["cined"] = true
+			load("res://scripts/boss_cines/eye_anew.gd").begin(m, S)
+		return true
 	m._bar = 0.0
 	hero.surge_k = 1.0
 	_shove(hero, dt)
@@ -170,6 +176,11 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	if f.mode == "idle":
 		if not F.on_stone(p):
 			return true
+		# (BOSS INTROS: his entrance in place of his waking, his fight begun out of its end: boss_cines/eye_anew.gd)
+		if BossCine.takes(m) and not a1.has("cined"):
+			a1["cined"] = true
+			if load("res://scripts/boss_cines/eye_anew.gd").begin(m, S):
+				return true
 		_handle(m, S, f.begin())
 	# THE CULT'S OBELISKS (act1/pillars.gd): they burn from his second act on; while one does he is warded but in his own mouth
 	var P = _quest_pillars(m)

@@ -50,7 +50,7 @@ static func lists_of(_name := "") -> Variant:
 
 
 static func mine(art) -> bool:
-	return art != null and (art.name == DRAWN or art.name == SCENE)
+	return art != null and (art.name == DRAWN or art.name == SCENE or art.name == "gqueen_fight_entrance")
 
 
 static func top(sprite: CanvasItem, _name := "") -> float:
