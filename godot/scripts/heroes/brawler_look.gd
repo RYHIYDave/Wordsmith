@@ -62,53 +62,6 @@ void fragment() {
 """
 
 
-## (HIS LIGHT IS CYAN, with the swipe's switch on: the green of his punches and the orange of his kicks, tone for tone: "What glows on a friend is cyan")
-const CYAN := """
-shader_type canvas_item;
-render_mode unshaded;
-void fragment() {
-	vec4 c = texture(TEXTURE, UV);
-	if (c.a < 0.02) discard;
-	float l = max(max(c.r, c.g), c.b) * 0.7 + min(min(c.r, c.g), c.b) * 0.3;
-	vec3 o = l < 0.34 ? vec3(0.07, 0.32, 0.56) : (l < 0.5 ? vec3(0.09, 0.5, 0.71) : (l < 0.66 ? vec3(0.25, 0.85, 0.91) : (l < 0.82 ? vec3(0.62, 0.96, 0.95) : vec3(1.0))));
-	COLOR = vec4(o, c.a);
-}
-"""
-var _cyan_floor: Node2D
-var _cyan_air: Node2D
-
-
-class _Cyan extends Node2D:
-	var look
-	var floor_ := false
-
-	func _draw() -> void:
-		if floor_:
-			look._rings(self)
-		else:
-			look._bursts(self)
-
-
-## (the two his cyan bursts and rings are drawn on, made when they are first wanted)
-func _cyan_nodes() -> void:
-	if _cyan_air != null:
-		return
-	var sh := Shader.new()
-	sh.code = CYAN
-	for low in [true, false]:
-		var n := _Cyan.new()
-		n.look = self
-		n.floor_ = low
-		n.material = ShaderMaterial.new()
-		n.material.shader = sh
-		if low:
-			_cyan_floor = n
-			add_child(n)
-		else:
-			_cyan_air = n
-			air.add_child(n)
-
-
 class _Air extends Node2D:
 	var look
 
@@ -190,10 +143,6 @@ func _process(dt: float) -> void:
 	_step(dt)
 	queue_redraw()
 	air.queue_redraw()
-	if Swipe.ON:
-		_cyan_nodes()
-		_cyan_floor.queue_redraw()
-		_cyan_air.queue_redraw()
 	# (his behind-layer, a child of his drawn first: made, and made again in a new place)
 	var h = kit.h
 	if _behind == null or not is_instance_valid(_behind) or _behind.get_parent() != h:
@@ -288,6 +237,10 @@ func _burst_on(p: Dictionary, s: Dictionary, at: Vector2, n: int) -> void:
 		var t: float = V["tile"]
 		o += (v[0] * float(g[0]) + v[1] * float(g[1])) / t
 		z = clampf(float(g[2]), 24.0, 48.0)
+	# (HIS LIGHT IS CYAN, with the swipe's switch on: "What glows on a friend is cyan"; no star and no ring: his own wind torn on through whoever he struck, swipe_true.gd)
+	if Swipe.ON:
+		Swipe.of(kit.h).torn(Vector2(_gx(at.x, at.y), _gy(at.x, at.y) - z / 2.0) * 2.0, Iso.to_screen(p["fx"], p["fy"]).normalized(), 9 if s["heavy"] else 6)
+		return
 	var d := o - at
 	var dd := d.length() if d.length() > 0.0 else 1.0
 	var b: Vector2 = at + d / dd * (7.0 / float(V["tile"]))
@@ -333,13 +286,8 @@ func _draw() -> void:
 		_rings(self)
 
 
-## (whether what he strikes with is made of a word's stuff: then its own burst stands there: attack_kit.gd)
-func _made() -> bool:
-	return kit.h.fx != null and is_instance_valid(kit.h.fx) and kit.h.fx.kit.his()
-
-
 func _rings(c: CanvasItem) -> void:
-	if kit == null or (Swipe.ON and _made()):
+	if kit == null:
 		return
 	for b in bursts:
 		var age := floori(float(b["play"]["f"]) - float(b["born"]))
@@ -435,7 +383,7 @@ func draw_air(c: CanvasItem) -> void:
 
 
 func _bursts(c: CanvasItem) -> void:
-	if kit == null or (Swipe.ON and _made()):
+	if kit == null:
 		return
 	for b in bursts:
 		var age := floori(float(b["play"]["f"]) - float(b["born"])) - int(b["late"])

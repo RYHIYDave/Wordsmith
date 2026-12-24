@@ -21,7 +21,7 @@ func run(check) -> void:
 	C.with_all = film
 	if M._arg("floor") == "floor3":
 		C.first_of = "skeleton"
-	await C._place_him(1.45 if film else 1.9, 7)
+	await C._place_him(1.6 if film else 1.9, 6 if near else 7)
 	if film:
 		M.get_tree().process_frame.connect(func() -> void:
 			if h.fx.look != null:
@@ -55,10 +55,16 @@ func run(check) -> void:
 			C.back(way)
 			if h.cls != "warrior":
 				h.kit._clear_own()
+				# (nothing of the word before is still in the air)
+				for q in ["shots", "orbs", "traps"]:
+					if h.kit.get(q) != null:
+						h.kit.get(q).clear()
 				if h.kit.get("charges") != null:
 					for i in 3:
 						h.kit.charges[i] = maxi(int(h.kit.charges[i]), 1)
 			_pack(way, near)
+			h.fx.kit.clear()
+			h.fx.clear()
 			var from := Engine.get_process_frames()
 			var t := 0.0
 			var k := 0

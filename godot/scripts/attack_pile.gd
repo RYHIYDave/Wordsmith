@@ -179,10 +179,95 @@ func leap(a: Vector2, b: Vector2) -> void:
 		glow_on(b, 0.7, 0.2)
 
 
+## A fork between two points of the screen, for `dur` seconds: from body to body, out of the floor into one, along it.
+func bolt(a: Vector2, b: Vector2, wide := 1.0, dur := 0.2) -> void:
+	if leaps.size() < 26:
+		leaps.append({"px": true, "a": a, "b": b, "t": 0.0, "dur": dur, "seed": randi() % 9999, "wide": wide})
+
+
+## Ice breaks where one stood in it: slivers thrown out low, and a star of rime under him.
+func shatters(at: Vector2) -> void:
+	var p := screen(at.x, at.y)
+	for i in 11:
+		var u := Vector2.from_angle(TAU * (i + randf()) / 11.0) * Vector2(1.0, 0.62)
+		ember(p + Vector2(0.0, randf_range(-44.0, -8.0)) + u * 6.0, u.normalized(), randf_range(110.0, 300.0), 0.9)
+	glow_on(at, 0.6, 0.5, 0.0, true)
+
+
+## THE GROUND A WORD LEAVES (fx_wakes.gd, told each frame): `r` tiles round, `t` seconds it has lain of `dur`; `beat` 0 to 1 how lit it is by Shock's beat.
+func ground(at: Vector2, r: float, t: float, dur: float, id: int, beat := 0.0) -> void:
+	if not _pics.has("ground"):
+		return
+	if grounds.size() < 24:
+		grounds.append({"at": at, "r": r, "t": t, "dur": dur, "id": absi(id), "beat": beat})
+	if T["shines"] and r >= 1.2 and fmod(clock, 0.3) < 0.02:
+		glow_on(at, r, 0.36)
+
+
+var grounds: Array = []
+
+
+func _hash(a: int, b: int) -> float:
+	return absf(fmod(sin(a * 12.9898 + b * 78.233) * 43758.5453, 1.0))
+
+
+func _draw_ground(q: Dictionary) -> void:
+	var p := screen(q["at"].x, q["at"].y)
+	var r: float = q["r"]
+	var id: int = q["id"]
+	var R := r * 63.5
+	var left: float = q["dur"] - q["t"]
+	var k := smoothstep(0.0, 0.22, q["t"]) * (0.72 + 0.28 * smoothstep(0.0, 0.5, left))
+	var small := r < 1.2
+	# (a place of it: so far out, so far round)
+	var spot := func(i: int, far: float) -> Vector2:
+		var a := TAU * (i * 0.381966 + _hash(id, 3))
+		return p + Vector2(cos(a), sin(a) * 0.5) * R * k * far
+	# (painted, whole and as it goes: materials_paint.py lies)
+	var f := clampi(int((1.0 - smoothstep(0.0, 0.8, left)) * 4.0), 0, 3)
+	_pic("ground", f, p, R / 88.0 * k, 0.0, id % 2 == 0)
+	match str(T["shot"]):
+		"flame":
+			for i in (3 if small else mini(11, 4 + int(r * 3.4))):
+				var tall := (0.26 + 0.2 * _hash(i, id + 2)) * (0.7 + 0.3 * sin(clock * 2.2 + i * 2.7)) * smoothstep(0.0, 0.4, left)
+				if tall > 0.09:
+					_pic("flame" + str((i + id) % 5), (int(clock * 15.0) + i * 5) % 12, spot.call(i, sqrt((i + 0.6) / (3.0 if small else mini(11, 4 + int(r * 3.4)))) * 0.9), tall, 0.08 * sin(i * 2.0), i % 2 == 0)
+		"shard":
+			for i in (2 if small else 6):
+				var a: Vector2 = spot.call(i * 2 + 1, 0.9)
+				var tall := (8.0 + 9.0 * _hash(id, i + 9)) * k * smoothstep(0.0, 0.3, left)
+				var u := Vector2((a.x - p.x) / maxf(R, 1.0) * 0.5, -1.0).normalized()
+				_shard(a + u * tall, u, tall, 2.3)
+		"jag":
+			# (the charge crawls: a few forks at a time, in from the rim and along it; all of them on the beat)
+			var slot := int(clock * 13.0)
+			for i in ((2 if small else 5) + (4 if q["beat"] > 0.3 else 0)):
+				if q["beat"] < 0.3 and _hash(slot / 2 + i * 7, id) < 0.42:
+					continue
+				var a: Vector2 = spot.call(slot / 2 * 3 + i * 5 + id, 0.94)
+				var b: Vector2 = spot.call(slot / 2 * 3 + i * 5 + id + (8 if i % 2 == 0 else 3), 0.3 if i % 2 == 0 else 0.9)
+				_fork(a, b, slot + i * 17, 0.34 if q["beat"] < 0.3 else 0.6, 0.0, 5.0)
+		"drop":
+			for i in (2 if small else mini(8, 3 + int(r * 2.4))):
+				# (it hisses: a spot opens, breathes and closes, now here, now there)
+				var life := clock * 1.1 + i * 0.37 + id
+				var a: Vector2 = spot.call(i * 2 + int(life) * 3, 0.2 + 0.66 * _hash(i, int(life)))
+				_pic("spot" + str((i + int(life)) % 4), clampi(int(fmod(life, 1.0) * 10.0), 0, 9), a, 1.0, 0.0, i % 2 == 0)
+				# (and thin breath of it rises, lazily)
+				if i % 2 == 0 and left > 0.3:
+					var o: Vector2 = spot.call(i * 5 + id, 0.55)
+					for j in 5:
+						var h := fmod(clock * 9.0 + j * 7.0 + i * 5.0, 35.0)
+						_splinter(o + Vector2(sin(h * 0.22 + i * 2.0) * 4.0, -h), Vector2(cos(h * 0.22 + i * 2.0) * 0.6, -1.0).normalized(), 8.0 * (1.0 - h / 42.0), 0.9, 3)
+
+
 func _draw_leap(q: Dictionary) -> void:
 	var f := int(q["t"] * 30.0)
 	# (whole, another, a breath of nothing, once more and thin)
 	if f == 3:
+		return
+	if q.has("px"):
+		_fork(q["a"], q["b"], int(q["seed"]) + f, q["wide"] * (1.0 if f < 2 else 0.6), 0.0, 9.0 if q["wide"] > 0.8 else 6.5)
 		return
 	_fork(screen(q["a"].x, q["a"].y) + Vector2(0.0, -34.0), screen(q["b"].x, q["b"].y) + Vector2(0.0, -34.0), int(q["seed"]) + f, 1.0 if f < 2 else 0.6, 10.0)
 
@@ -528,8 +613,9 @@ func sky(at: Vector2, size := 0.9) -> void:
 	for q in onces:
 		if q["name"] == T["column"] and q["t"] < 0.16:
 			there += 1
+	var h = fx.hero()
 	if there < 2:
-		once(T["column"], at, size)
+		once(T["column"], at, size if h == null or str(h.cls) == "warrior" else minf(size, 0.66))
 	elif there < 5 and onces.size() < 6:
 		once(_burst(), at, 0.4)
 
@@ -687,6 +773,8 @@ func blast(x: float, y: float, r: float, big: bool) -> void:
 		size = float(T["bursts_at"]) * (1.15 if big else 1.0)
 		if _bursts > 3:
 			return
+	if str(T["shot"]) == "jag" and h != null and str(h.cls) != "warrior":
+		size = minf(size, 0.72)
 	once(_burst(), at, size, clampf(way.x / 300.0, -0.25, 0.25), 0.0, way.x < 0.0)
 	if T.get("mark", "none") != "":
 		glow_on(at, r * 0.62, float(T.get("marked", 1.7)), 0.0, true)
@@ -836,6 +924,7 @@ func tick(dt: float) -> void:
 	_draw()
 	bodies = []
 	pools = []
+	grounds = []
 	shots = []
 	waves = []
 	rays = []
@@ -1029,6 +1118,8 @@ func _draw() -> void:
 					j = lerpf(j, (1.15 if a % 2 == 0 else 0.2) * (0.7 + 0.5 * absf(sin(float(q["seed"]) + a * 1.7))), T["torn"])
 				pts.append(screen(q["at"].x, q["at"].y) + Vector2(cos(TAU * a / 22.0), sin(TAU * a / 22.0) * 0.5) * rr * j)
 			_flat(pts, clampi(int(T["leaves"]) + int(k * 3.0) + (1 if step == 0 else 0), int(T["leaves"]), 7), row_floor)
+	for q in grounds:
+		_draw_ground(q)
 	for q in pools:
 		var n: int = _pics["pool"]["at"].size() / 2
 		_pic("pool", clampi(int(q["k"] * n), 0, n - 1), screen(q["at"].x, q["at"].y), q["r"] * 45.0 / 62.0, 0.0, false)
@@ -1172,7 +1263,7 @@ func _draw_slab(q: Dictionary) -> void:
 
 
 func clear() -> void:
-	for name in ["onces", "stands", "embers", "slabbed", "cracked", "glows", "pools", "melts", "licks", "leaps", "bodies", "drops", "shots", "waves", "rays", "orbs", "lying"]:
+	for name in ["onces", "stands", "embers", "slabbed", "cracked", "glows", "pools", "melts", "licks", "leaps", "bodies", "drops", "grounds", "shots", "waves", "rays", "orbs", "lying"]:
 		set(name, [])
 	for q in rimed:
 		if is_instance_valid(q["on"]):

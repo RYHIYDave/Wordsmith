@@ -48,7 +48,8 @@ func _process(dt: float) -> void:
 	if fx != null and is_instance_valid(fx):
 		var wr = fx.wild_ranger
 		wr.traps_before = kit.traps.map(func(t): return {"x": t["x"], "y": t["y"]})
-		wr.volleys = kit.volleys
+		# (made of a word's stuff: no rings of wind about the place)
+		wr.volleys = kit.volleys if fx.kit.of_slot(1) == "" else []
 		wr.move = kit.move
 		wr.hero_at = kit.h.world
 		wr.follow(kit.shots, dt * 60.0 * fx.room(), float(kit.T["rangerArrow"]["height"]))

@@ -58,6 +58,43 @@ def splinters(w, h, ax, ay, S, times, seed, floor=True):
         out.append(clean(p, 5))
     return out
 
+def lies(name):
+    """THE GROUND A WORD LEAVES (attack_pile.gd ground), 88 dots to its rim, seen flat; whole, and three pictures more of it as it goes. Never a sheet: the floor is seen between."""
+    w, h, ax, ay = 180, 92, 90, 46; X, Y = room(w, h, ax, ay); Y2 = Y * 2; D = np.hypot(X, Y2) / 88; out = []; q = np.random.default_rng({'fire': 1, 'ice': 2, 'lightning': 3, 'venom': 4}[name])
+    A, B, C = noise(w, h, 7, 4, 800, 2), noise(w, h, 18, 10, 801, 1), noise(w, h, 40, 24, 802, 1); rim = np.clip((1.0 - D) * 5, -1, 1); A2 = noise(w, h, 13, 9, 803, 2)
+    # (cells of a crust: how far to the nearest seam)
+    pts = np.stack([q.uniform(-95, 95, 95), q.uniform(-95, 95, 95)], 1); d = np.sort(np.stack([np.hypot(X + (B - 0.5) * 9 - x, Y2 + (C - 0.5) * 9 - y) for x, y in pts]), 0); seam = d[1] - d[0]
+    ferns = []
+    if name == 'ice':
+        for i in range(19):
+            a, far = i * 2.39996 + q.uniform(-0.3, 0.3), np.sqrt((i + 0.4) / 19) * 76; x0, y0 = np.cos(a) * far, np.sin(a) * far; b0 = q.uniform(0, 2 * np.pi)
+            for b, long in ((b0, q.uniform(20, 31)), (b0 + q.uniform(1.6, 2.3), q.uniform(11, 21)), (b0 + q.uniform(3.6, 4.5), q.uniform(9, 19))):
+                # (three arms, none like another: no star, no fish's bones)
+                ferns.append((x0, y0, b, long, 1.5, far))
+                for u in np.arange(0.18, 0.95, 0.2): ferns += [(x0 + np.cos(b) * long * u, y0 + np.sin(b) * long * u, b + s, long * 0.46 * (1.1 - u) * q.uniform(0.35, 1.2), 0.85, far) for s in (-0.8, 0.8)]
+    if name == 'lightning':
+        f = []
+        for a in np.linspace(0, 2 * np.pi, 9, endpoint=False): a += q.uniform(-0.25, 0.25); l = q.uniform(66, 90); f += bolt(q, (np.cos(a) * 5, np.sin(a) * 5), (np.cos(a) * l, np.sin(a) * l), 0.17, 4)
+        V = struck(X, Y2, f, 0.62, (4, 5, 6, 7))
+    for gone in ((0.38, 0.48, 0.62, 0.78) if name == 'fire' else (0.3, 0.42, 0.55, 0.7) if name == 'venom' else (0, 0.22, 0.45, 0.7)):
+        p = np.zeros((h, w), np.uint8); eat = gone * 1.1
+        if name == 'fire':
+            on = (A * 0.6 + B * 0.4 - 0.36 + np.minimum(rim, 0.6) * 0.42 - eat * 0.75 > 0) & (rim > 0); p[on & (seam > 1.7)] = 7; p[on & (seam > 1.7) & (seam < 3.6) & (B > 0.52)] = 6
+            hot = on & (seam <= 1.7) & (A + gone * 0.5 < 0.62); p[hot] = 6; p[hot & (C > 0.42) & (A < 0.5 - gone * 0.4)] = 5; p[hot & (C > 0.6) & (A < 0.42 - gone * 0.4)] = 3
+        elif name == 'ice':
+            for x0, y0, b, long, thick, far in ferns:
+                if (far / 74) > 1.15 - gone: continue
+                dx, dy = X - x0, Y2 - y0; v = dx * np.cos(b) + dy * np.sin(b); c = np.abs(-dx * np.sin(b) + dy * np.cos(b)); k = (v >= 0) & (v <= long * (1 - gone * 0.5)) & (c < thick * (1.25 - 0.6 * v / long)) & (D < 1)
+                p[k & (p != 2)] = (2 if thick > 1.2 else 3)
+            film = (p == 0) & (B > 0.6 + gone * 0.5) & (A > 0.45) & (rim > 0.1); p[film & ((X.astype(int) + Y.astype(int)) % 2 == 0)] = 3
+        elif name == 'lightning':
+            p = np.where((V > 0) & (D < 1.02) & (C > gone * 0.95 - 0.1), V, 0).astype(np.uint8)
+        else:
+            f = A2 * 0.8 + B * 0.2 - 0.46 + np.minimum(rim, 0.7) * 0.36 - eat * 0.7; f = np.where(rim > 0, f, -1); p[f > 0] = 6; p[f > 0.2] = 5; up = np.roll(f, 1, 0) <= 0
+            p[(f > 0) & up] = 4; p[(f > 0.12) & (f < 0.145) & (Y2 + X * 0.4 > -20) & (C > 0.4)] = 3; p[(f > 0.25) & (f < 0.262) & (C > 0.52)] = 2
+        out.append(clean(p, 5))
+    return out, ax, ay, 0
+
 def ice():
     """HOARFROST: little of it, with much air in it (the owner, 23 Dec: "The ice and the poison are too much")."""
     P = {}; r = np.random.default_rng(4)
@@ -85,6 +122,7 @@ def ice():
                 q2 = (v >= 0) & (v <= long) & (np.hypot(X, Y2) < 47 * far) & (c < thick * (1.15 - 0.7 * v / long)); p[q2] = np.where(thick > 1.5, 2, 3) if far > 0.7 else 3
             out.append(clean(p, 3))
         P[f'star{k}'] = (out, ax, ay, 0)
+    P['ground'] = lies('ice')
     # THE SHEET, a band along the blade's end (attack_materials.gd `band`): feathers of frost grown inward from one cold bright edge, and air between them
     w, h = 256, 24; life_, on = np.zeros((h, w)), np.full((h, w), -0.2); U, V = np.meshgrid(np.arange(w) + 0.5, np.arange(h) + 0.5); q = np.random.default_rng(12); at = 0.0
     while at < w - 3:
@@ -157,6 +195,7 @@ def lightning():
         for a in np.linspace(0, 2 * np.pi, 6, endpoint=False): f += bolt(q, (0, 5), (np.cos(a + q.uniform(-0.3, 0.3)) * 50, 5 + np.sin(a) * 20), 0.2, 1)
         return f
     P['column'] = (play(150, 214, 75, 196, sky, 400, [(2.6, None, (1, 1, 1, 2)), (2.1, None, (1, 1, 2, 3))] + WAY[1:]), 75, 196, 26)
+    P['ground'] = lies('lightning')
     # THE SHEET: filaments that run along the blade's way and fork outward: bare air between them
     w, h = 256, 72; X, Y = np.meshgrid(np.arange(w) + 0.5, np.arange(h) + 0.5); life = np.zeros((h, w)); on = np.zeros((h, w)); q = np.random.default_rng(5)
     def thread(y0, y1, amp, step, seed):
@@ -231,6 +270,7 @@ def venom():
                     over(p, rope(X, Y, [(x, fall + 1.4, 0.7), (x, fall, s * 1.35)]))
             out.append(p)
         P[f'drip{k}'] = (out, ax, ay, 0)
+    P['ground'] = lies('venom')
     # THE SHEET, a band: one rope along the outermost path, beads and necks; the necks go first
     w, h = 256, 16; U, V = np.meshgrid(np.arange(w) + 0.5, np.arange(h) + 0.5); q = np.random.default_rng(21); xs = []; at = 0
     while at < w - 9: xs.append((at + q.uniform(0, 4), q.uniform(2.6, 4.3), q.uniform(0.72, 1.0))); at += q.choice([10, 17, 30]) * q.uniform(0.85, 1.2)

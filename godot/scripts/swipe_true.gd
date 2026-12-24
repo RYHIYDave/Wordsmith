@@ -451,6 +451,14 @@ func _wind(s: Stroke, n: int, way: Vector2, when: float) -> void:
 		"life": randf_range(0.09, 0.16), "long": randf_range(44.0, 96.0), "broad": randf_range(1.2, 2.0), "row": s.row})
 
 
+## A blow has gone home at `at` (the screen's dots), going `way`: `n` torn lines of his own light fly on through it, gone in a tenth of a second.
+func torn(at: Vector2, way: Vector2, n: int) -> void:
+	for i in n:
+		var w := way.rotated(randf_range(-1.0, 1.0) * (1.0 if i % 3 else 1.9))
+		winds.append({"at": at + w * randf_range(2.0, 12.0), "way": w * randf_range(220.0, 520.0), "born": clock + randf_range(0.0, 0.03), "life": randf_range(0.08, 0.15), "long": randf_range(18.0, 46.0),
+			"broad": randf_range(1.6, 3.2), "row": 0})
+
+
 ## Dust, only where the blade passes near the floor, flung along with it.
 func _dust(s: Stroke, t3: Vector3, was: Vector3, feet: Vector2) -> void:
 	var P: Dictionary = L.P
@@ -736,13 +744,16 @@ func _lay(s: Stroke, m: Array) -> void:
 						back = maxf(back, s.u[n - 1] - SLUG * (1.0 - 0.8 * clampf((clock - s.born[n - 1]) / s.life, 0.0, 1.0)) / LONG)
 					var to_back := clampf((s.u[i] - back) * LONG / (w * (1.6 if s.slug else 2.4)), 0.0, 1.0)
 					w *= maxf(sqrt(1.0 - (1.0 - to_front) * (1.0 - to_front)), 0.12) * sqrt(1.0 - (1.0 - to_back) * (1.0 - to_back))
+				if s.of == "" and s.kind == 1:
+					# (thin: the fist's own path, not a tube)
+					w *= 0.6
 				if s.of != "":
 					# (a rope is as thick as a rope, whatever throws it; a flame is never a smooth ribbon: it swells and is torn)
 					match str(s.T["shot"]):
 						"drop":
 							w = clampf(w, 5.0, 8.0)
 						"flame":
-							w = maxf(w, 6.0) * (0.95 + 0.42 * sin(s.u[i] * 41.0 + s.seed_u * 9.0) * sin(s.u[i] * 23.0))
+							w = maxf(w * 0.85, 6.0) * (0.95 + 0.42 * sin(s.u[i] * 41.0 + s.seed_u * 9.0) * sin(s.u[i] * 23.0))
 						_:
 							w = maxf(w * 1.4, 6.0)
 				root = s.t[i] - go.orthogonal() * w

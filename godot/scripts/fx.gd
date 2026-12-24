@@ -689,11 +689,15 @@ func glow(x: float, y: float, r: float, dur: float, most := 24) -> void:
 
 
 func flash(x: float, y: float, z: float, r: float, dur: float, colors: PackedColorArray) -> void:
+	if _stuff(colors) != "":
+		return
 	flashes.append({"x": x, "y": y, "z": z, "r": r, "t": 0.0, "dur": dur, "colors": colors})
 
 
 ## A ring on the floor; `o`: heavy, delay, closing, jag, double, swirl (fx.ts Ring).
 func ring(x: float, y: float, r: float, dur: float, colors: PackedColorArray, fill: bool, o := {}) -> void:
+	if _stuff(colors) != "":
+		return
 	rings.append({"x": x, "y": y, "r": r, "t": 0.0, "dur": dur, "colors": colors, "fill": fill, "heavy": o.get("heavy", false),
 		"delay": o.get("delay", 0.0), "closing": o.get("closing", false), "jag": o.get("jag", false), "double": o.get("double", false),
 		"swirl": o.get("swirl", false)})
@@ -705,12 +709,35 @@ func slash(x: float, y: float, a: float, reach: float, dur: float, colors: Packe
 		"fast": o.get("fast", false), "rev": o.get("rev", false), "jag": o.get("jag", false), "faint": o.get("faint", false)})
 
 
+var _stuffs := {}
+
+
+## WHAT A WORD LEAVES IS MADE OF THE WORD'S STUFF (attack_kit.gd): of which of the four a row of colours is, by its second and third ("" none, or his words are not the kit's):
+## its clean rings and white flashes are then left out, and its squares and lines are what flies off that stuff.
+func _stuff(colors) -> String:
+	if not Kit.ON or not kit.his() or colors == null or colors.size() < 2:
+		return ""
+	if _stuffs.is_empty():
+		for q in [["fire", L.FLAME], ["fire", L.EMBER], ["fire", L.EL["fire"]], ["lightning", L.VOLT], ["lightning", L.EL["lightning"]], ["poison", L.VENOM], ["poison", L.BUBBLE],
+			["frost", L.EL["frost"]], ["frost", L.ICE], ["frost", L.SNOW]]:
+			for c: Color in q[1]:
+				if c.s > 0.12:
+					_stuffs[c.to_rgba32()] = q[0]
+	for i in range(1, mini(colors.size(), 4)):
+		var c: Color = colors[i]
+		if _stuffs.has(c.to_rgba32()):
+			return _stuffs[c.to_rgba32()]
+	return ""
+
+
 func after(t: float, fn: Callable) -> void:
 	later.append({"t": t, "fn": fn})
 
 
 ## Sparks thrown out all round (fx.ts spray).
 func spray(x: float, y: float, n: int, colors: PackedColorArray, speed: float, up: float, z := 8.0) -> void:
+	if _flies(_stuff(colors), x, y, z, n * 0.5):
+		return
 	for i in n:
 		var a := randf() * TAU
 		var s := L.rnd(0.3, 1.0) * speed
@@ -742,6 +769,8 @@ func float_text(x: float, y: float, text: String, color: Color, big := false, z 
 ## Lines that fly: wind, sparks, shards. Straight out from (x, y); or along `dx`, `dy` if `o` has them. `o`: dx, dy, spread,
 ## z, up, grav, life, r (fx.ts streaks).
 func streaks(x: float, y: float, n: int, colors: PackedColorArray, speed: float, length: float, o := {}) -> void:
+	if _flies(_stuff(colors), x, y, float(o.get("z", 9.0)), n * 0.5):
+		return
 	var along: bool = o.has("dx") and o.has("dy")
 	var base := atan2(float(o["dy"]), float(o["dx"])) if along else 0.0
 	var spread: float = o.get("spread", 0.4)
@@ -761,11 +790,20 @@ func streaks(x: float, y: float, n: int, colors: PackedColorArray, speed: float,
 # The words' own parts (fx.ts)
 
 ## Flames: they rise, cool from white through orange to red, and end as a wisp of smoke (fx.ts flames).
+## So many bits of a stuff fly off a place, `z` over the floor (game pixels); no: "" is none.
+func _flies(of: String, x: float, y: float, z: float, n: float) -> bool:
+	if of == "":
+		return false
+	for i in floori(n) + (1 if randf() < fmod(n, 1.0) else 0):
+		kit.pile(of).ember(Vector2(gx(x, y), gy(x, y) - z) * 2.0 + Vector2(randf_range(-8.0, 8.0), randf_range(-8.0, 8.0)), Vector2.from_angle(randf() * TAU), randf_range(70.0, 220.0), 0.7)
+	return true
+
+
 func flames(x: float, y: float, r: float, n: int, up := 1.0) -> void:
 	# (FIRE_ANEW: an ember in place of squares of flame: attack_kit.gd)
 	if kit.his():
 		if randf() < n * 0.3:
-			kit.pile(kit.of_his()).ember(Vector2(gx(x, y), gy(x, y)) * 2.0 + Vector2(randf_range(-12.0, 12.0), randf_range(-24.0, 0.0)), Vector2.from_angle(randf_range(-2.4, -0.7)), randf_range(60.0, 170.0))
+			kit.pile("fire").ember(Vector2(gx(x, y), gy(x, y)) * 2.0 + Vector2(randf_range(-12.0, 12.0), randf_range(-24.0, 0.0)), Vector2.from_angle(randf_range(-2.4, -0.7)), randf_range(60.0, 170.0))
 		return
 	for i in n:
 		var a := randf() * TAU
@@ -801,11 +839,17 @@ func fireball(x: float, y: float, r: float, big: bool) -> void:
 
 
 func scorch(x: float, y: float, r: float) -> void:
+	if kit.his():
+		kit.pile("fire").glow_on(Vector2(x, y), r * 0.7, 1.7, 0.0, true)
+		return
 	_decal("scorch", x, y, r, 4.5)
 
 
 ## The floor rimed (fx.ts rime).
 func rime(x: float, y: float, r: float, dur := 3.4) -> void:
+	if kit.his():
+		kit.pile("frost").glow_on(Vector2(x, y), minf(r, 1.2) * 0.7, 0.8, 0.0, true)
+		return
 	_decal("frost", x, y, r, dur)
 
 
@@ -821,6 +865,9 @@ func _decal(kind: String, x: float, y: float, r: float, dur: float) -> void:
 
 
 func snow(x: float, y: float, r: float, n: int) -> void:
+	if kit.his():
+		_flies("frost", x, y, 10.0, n * 0.12)
+		return
 	for i in n:
 		var a := randf() * TAU
 		var d := sqrt(randf()) * r
@@ -829,12 +876,18 @@ func snow(x: float, y: float, r: float, n: int) -> void:
 
 ## Splinters of ice thrown out and falling (fx.ts shards).
 func shards(x: float, y: float, n: int, speed: float) -> void:
+	if kit.his():
+		_flies("frost", x, y, 10.0, n * 0.5)
+		return
 	streaks(x, y, n, L.ICE, speed, 3.0, {"up": 110.0, "grav": 380.0, "life": 0.55, "r": 0.25, "z": 10.0})
 
 
 ## Frost lands: spikes of ice shoot out along the floor from the middle, each ending in an icicle that stands for a moment
 ## and breaks; snow drifts down; the floor is left rimed (fx.ts iceBurst).
 func ice_burst(x: float, y: float, r: float, big: bool) -> void:
+	if kit.his():
+		kit.pile("frost").blast(x, y, r, big)
+		return
 	var n := mini(14, _round(6.0 + r * 3.0)) if big else 7
 	var a0 := randf() * TAU
 	for i in n:
@@ -853,6 +906,9 @@ func ice_burst(x: float, y: float, r: float, big: bool) -> void:
 
 ## The ice breaks: shards and a puff of snow (fx.ts shatter).
 func shatter(x: float, y: float) -> void:
+	if kit.his():
+		kit.pile("frost").shatters(Vector2(x, y))
+		return
 	flash(x, y, 12.0, 0.45, 0.08, PackedColorArray([L.P["white"], L.P["bu5"]]))
 	shards(x, y, 12, 4.5)
 	snow(x, y, 0.5, 6)
@@ -860,6 +916,9 @@ func shatter(x: float, y: float) -> void:
 
 ## A bolt from above onto (x, y): a jagged white line, a fork, a flash where it lands (fx.ts skyBolt).
 func sky_bolt(x: float, y: float, big: bool) -> void:
+	if kit.his():
+		kit.pile("lightning").sky(Vector2(x, y), 0.9 if big else 0.7)
+		return
 	var offs := PackedFloat32Array()
 	var drift := 0.0
 	for i in 7:
@@ -884,6 +943,9 @@ func sky_bolt(x: float, y: float, big: bool) -> void:
 
 ## Lightning along the ground between two points (fx.ts groundBolt).
 func ground_bolt(x0: float, y0: float, x1: float, y1: float, colors = null, from := Vector2.ZERO) -> void:
+	if colors == null and kit.his():
+		kit.pile("lightning").bolt(Vector2(gx(x0, y0), gy(x0, y0)) * 2.0 + from, Vector2(gx(x1, y1), gy(x1, y1)) * 2.0, 0.6, 0.16)
+		return
 	var pts := PackedFloat32Array([x0, y0])
 	var segs := maxi(3, mini(7, _round(Vector2(x1 - x0, y1 - y0).length() * 1.6)))
 	for i in range(1, segs):
@@ -902,6 +964,12 @@ func ground_bolt(x0: float, y0: float, x1: float, y1: float, colors = null, from
 
 ## Poison: bubbles of it rise from (x, y), swell and are gone (fx.ts bubbles).
 func bubbles(x: float, y: float, r: float, n: int) -> void:
+	if kit.his():
+		if randf() < n * 0.12:
+			var a := randf() * TAU
+			var at := Vector2(x, y) + Vector2.from_angle(a) * sqrt(randf()) * r
+			kit.pile("poison").drop(Vector2(gx(at.x, at.y), gy(at.x, at.y)) * 2.0 - Vector2(0.0, 6.0), Vector2(randf_range(-30.0, 30.0), -170.0), gy(at.x, at.y) * 2.0)
+		return
 	for i in n:
 		var a := randf() * TAU
 		var d := sqrt(randf()) * r
@@ -910,6 +978,9 @@ func bubbles(x: float, y: float, r: float, n: int) -> void:
 
 ## Poison lands: it spatters out low over the floor, a ring of it runs to the edge, and the place bubbles (fx.ts venomSplash).
 func venom_splash(x: float, y: float, r: float, big: bool) -> void:
+	if kit.his():
+		kit.pile("poison").blast(x, y, r, big)
+		return
 	flash(x, y, 5.0, minf(1.2, r * 0.4), 0.12, PackedColorArray([L.P["white"], L.P["vn5"], L.P["vn4"]]))
 	ring(x, y, r, 0.34, L.VENOM, true, {"heavy": big})
 	ring(x, y, r * 0.7, 0.3, L.VENOM, false, {"delay": 0.08})

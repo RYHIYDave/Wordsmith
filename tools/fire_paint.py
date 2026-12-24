@@ -91,6 +91,8 @@ def pool(w=152, h=80, n=14):
     return out
 PICS['pool'] = (pool(), 76, 40, 0)
 
+from materials_paint import lies
+PICS['ground'] = lies('fire')
 sheet = lay(PICS, 'fire')
 here = HERE
 if len(sys.argv) > 1:
