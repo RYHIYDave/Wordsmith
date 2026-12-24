@@ -371,7 +371,7 @@ func _draw_wall_of_fire() -> void:
 	var c := _wall_of_fire
 	for deep in 3:
 		var col: Color = [Color("#8e2430"), Color("#e0561e"), Color("#ffb648")][deep]
-		var tall: float = [138.0, 104.0, 64.0][deep] * (1.0 - dead) * (1.0 - 0.3 * dead)
+		var tall: float = [90.0, 68.0, 42.0][deep] * (1.0 - dead) * (1.0 - 0.3 * dead)
 		for i in 33:
 			var u := (i - 16) / 16.0 * 1.42
 			var n := _rand(i * 5 + deep * 71, beat) * 0.45 + _rand(i / 3 + deep * 13, beat / 2) * 0.55
@@ -385,7 +385,7 @@ func _draw_wall_of_fire() -> void:
 			c.draw_rect(Rect2(at + Vector2(-1 + lean * 1.8, -h), Vector2(2, h * 0.2)), col)
 	for i in 16:
 		var u := fposmod(_t * (0.5 + 0.5 * _rand(i, 8)) + _rand(i, 9), 1.0)
-		var at := o + along * ((_rand(i, int(_t + i)) - 0.5) * 2.6) + Vector2(sin(u * 8.0 + i) * 6.0, -40.0 - 120.0 * u * (1.0 - dead))
+		var at := o + along * ((_rand(i, int(_t + i)) - 0.5) * 2.6) + Vector2(sin(u * 8.0 + i) * 6.0, -30.0 - 100.0 * u * (1.0 - dead))
 		c.draw_rect(Rect2(at.round(), Vector2(2, 2)), Color("#ffd98a") if u < 0.4 else Color("#f0682a"))
 
 
@@ -393,21 +393,21 @@ func _draw_wall_of_fire() -> void:
 var _crown: Node2D
 var _crown_at := Vector3.ZERO
 func _draw_crown() -> void:
-	var o := Iso.to_screen(_crown_at.x, _crown_at.y) - Vector2(0, (_crown_at.z + 0.25) * ZPX) - _crown.position
+	var o := Iso.to_screen(_crown_at.x, _crown_at.y) - Vector2(0, (_crown_at.z + 0.18) * ZPX) - _crown.position
 	var beat := int(_t * 11.0)
 	for deep in 3:
 		var col: Color = [Color("#b03a20"), Color("#f6882e"), Color("#ffd67a")][deep]
 		for i in 15:
 			var u := (i - 7) / 7.0
 			var n := _rand(i * 7 + deep * 31, beat) * 0.5 + _rand(i / 2 + deep * 17, beat / 2) * 0.5
-			var h: float = [52.0, 38.0, 22.0][deep] * (0.35 + 0.8 * n) * (1.0 - 0.45 * u * u)
-			var at := (o + Vector2(u * (26.0 - deep * 5.0), 5.0 * (1.0 - u * u))).round()
+			var h: float = [37.0, 27.0, 16.0][deep] * (0.35 + 0.8 * n) * (1.0 - 0.45 * u * u)
+			var at := (o + Vector2(u * (18.0 - deep * 3.5), 3.5 * (1.0 - u * u))).round()
 			var lean := roundf((_rand(i, beat + 3) - 0.5) * 5.0)
 			_crown.draw_rect(Rect2(at + Vector2(-2, -h * 0.6), Vector2(4, h * 0.6)), col)
 			_crown.draw_rect(Rect2(at + Vector2(-1 + lean, -h), Vector2(2, h * 0.45)), col)
 	for i in 7:
 		var u := fposmod(_t * (0.35 + 0.3 * _rand(i, 4)) + _rand(i, 6), 1.0)
-		var at := o + Vector2((_rand(i, 5) - 0.5) * 44.0 + 6.0 * sin(u * 7.0 + i), 8.0 + 165.0 * u * u)
+		var at := o + Vector2((_rand(i, 5) - 0.5) * 31.0 + 6.0 * sin(u * 7.0 + i), 8.0 + 165.0 * u * u)
 		_crown.draw_rect(Rect2(at.round(), Vector2(2, 2)), Color("#ffb648") if u < 0.6 else Color("#b03a20"))
 
 
