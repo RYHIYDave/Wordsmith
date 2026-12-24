@@ -3,7 +3,7 @@ import { GOLEM } from './mountain2_golem';
 import { CRAWLER } from './mountain2_crawler';
 import { SCORPION } from './mountain2_scorpion';
 import { DEER } from './mountain2_deer';
-import { DROWNED } from './mountain2_drowned';
+import { DROWNED_CLIPS as DROWNED, DROWNED_LOOKS } from './drowned_picked_art';
 import { SPAWN, SPAWN_LOOKS } from './eyespawn_picked_art';
 import { MARKS } from './mountain2_marks';
 import { look } from './mountain2_solid';
@@ -20,6 +20,6 @@ export const LOOKS: Record<string, Entry[][]> = {
   scorpion: [look({}), look({ plate: r7('0e0820 1c1238 302052 4a346e 6a4e8a 9880ac d2c4d8') }), look({ plate: r7('090a16 10161e 19252a 28383a 3e5049 647668 aebaa0'), joint: r7('1c0a1e 3a1228 641e2c 92342e b85638 d88858 f4c694') })],
   deer: [look({}), look({ hide: r7('14101f 28202e 403642 5a4e54 786a64 9c8e7e ccc0a6'), hidedark: r7('0e0b1a 1c1728 2c2636 403844 584e54 766c68 a49a8a') }, ['moss']), look({ hide: r7('0c0e1c 181c2a 282e36 3a4242 525a4c 747a5e a8a886'), hidedark: r7('090a16 121522 1e232c 2d3336 40473f 5c624e 8a8c70'), moss: r7('170d22 2c1a30 482c3a 694642 8c664e b08c68 dcc49a') })],
   spawn: SPAWN_LOOKS,
-  drowned: [look({}), look({ coat: r7('160c1e 2a1830 422a38 5c3f40 7a5a4c a08064 ccb48c'), iron: r7('0e0b1c 1d1428 30202e 46303a 5e4244 7c5f56 a68c7c') }), look({ coat: r7('0a101e 14202e 213440 354b4e 50645a 778668 acb48a'), iron: r7('0b0c1c 1a1d33 2e334a 484f62 687078 949890 ccccb8'), weed: r7('0e0b18 1f1826 322a32 4a413c 66594a 8c7c5e bcac84'), flesh: r7('0c1020 182034 283450 3c4e68 5a6e7c 8494908 b8bcae'.replace('8494908', '849490')) })],
+  drowned: DROWNED_LOOKS,
   m_golem: [look({})], m_scorpion: [look({})], m_deer: [look({}).map((e, i): Entry => (i === 1 || i === 2 ? [26, 15, 34, 235] : e))], m_drowned: [look({})],
 };
