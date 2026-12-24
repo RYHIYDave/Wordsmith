@@ -1,5 +1,6 @@
 // THE NECROMANCER'S REAPS AND HER THROW: the force cards' points, from the sculpt (docs/art/ATTACK_STANDARD.md 4.3, 4.4): the blade's point and the middle of
 // her chest, facing the right of the screen.   npx tsx tools/heroes6_necromancer_force.ts <dir>   -> <dir>/<move>.json; then node tools/force_card.mjs --body <file>
+// @ts-ignore - node typings are not part of this project
 import fs from 'node:fs';
 import { MOVES, edgeAt, poseOf } from '../src/art/heroes6/necromancer_moves';
 import { REST, SPIN, herBones } from '../src/art/heroes6/necromancer';
