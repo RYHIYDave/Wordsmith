@@ -224,7 +224,8 @@ func _hold(at: Vector2, wait := 0.9) -> void:
 func _big(at: Vector2, s: int, wait := 1.2) -> void:
 	K.hold_for = [0.0, 0.85, 1.65, 2.45][s]
 	await _press(2, at)
-	await _go(K.hold_for + wait)
+	# (`wait` counts from when his blow leaves him: with his own pictures a moment after he lets go)
+	await _go(K.hold_for + wait + (h.big.lands() if h.big != null else 0.0))
 
 
 func _roll(at: Vector2, wait := 0.4) -> void:
@@ -981,7 +982,7 @@ func _stills() -> void:
 	var out: Array = []
 	var crowd := func(life: float) -> void:
 		# (all round him, for who fights all round; else a block before him)
-		if c in ["spellslinger", "cleric"]:
+		if c != "assassin":
 			kind = str(M._arg("kind")) if M._arg("kind") != "" else "dagger"
 			for i in 9:
 				_foe(Vector2.from_angle(i * TAU / 9.0 + 0.2) * (2.6 + 1.1 * (i % 2)), life)

@@ -225,3 +225,32 @@ func roll_begins(mv: Dictionary) -> void:
 func _gone() -> void:
 	kegs.clear()
 	balls.clear()
+
+
+# --- his own pictures ---
+
+const Bodies := ["Deck Gun", "Brass Gun", "Siege Gun"]
+func colours() -> void:
+	if h.art.more.has("looks"):
+		var n: String = ["dockside", "drowned", "stormbell", "redmaw"][weapon_look(Bodies)]
+		h.art.relit(n, h.art.more["looks"][n])
+
+
+## How many kegs are on his back in the picture he is in: one less from the picture he has it in his hand.
+func on_back() -> int:
+	var in_hand: bool = not windup.is_empty() and int(windup["skill"]) == 1 and int(_shown[1]) >= 5
+	return clampi(charges[1] - (1 if in_hand else 0), 0, 3)
+
+
+## The ball's burst in his own paint, not the common one.
+func _say(e: Dictionary) -> void:
+	if own() and str(e["t"]) == "burst" and look != null and is_instance_valid(look):
+		look.on_event({"t": "cnBall", "x": e["x"], "y": e["y"]}, h.fx)
+		return
+	super(e)
+
+
+func _end_shot(p: Dictionary) -> void:
+	if own() and look != null and is_instance_valid(look):
+		look.on_event({"t": "cnBall", "x": p["x"], "y": p["y"]}, h.fx)
+	super(p)

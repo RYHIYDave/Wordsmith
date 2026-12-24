@@ -1,9 +1,90 @@
-## THE NECROMANCER'S STAND-IN LOOK (six_look.gd): her dead, pale and clean with a cyan spark in the skull; the wheel of bone; the halo of five long bones
+## THE NECROMANCER'S LOOK (six_look.gd). Painted: her dead (necromancer_anew_dead; two thirds as big where she has more of them, _small; the giant,
+## _giant) rise, run with her, strike as she strikes, leap and burst; the wheel of bone (_wheel); the ring is in her own pictures.
+## Without them a stand-in: her dead, pale and clean with a cyan spark in the skull; the wheel of bone; the halo of five long bones
 ## behind her head, one lit for each of her dead.
 extends "res://scripts/heroes/six_look.gd"
 
 
+func _dead_set():
+	return Sets.get_set("necromancer_anew_small" if kit.h.has("ncmore") else "necromancer_anew_dead")
+
+
+## As her blow is wound up, so are theirs: each goes for whom it will strike.
+var _wound := false
+func stands_now(dt: float) -> void:
+	var D = _dead_set()
+	var G = Sets.get_set("necromancer_anew_giant")
+	var wind: bool = not kit.windup.is_empty() and int(kit.windup["skill"]) == 0
+	if wind and not _wound:
+		for d in kit.dead:
+			if d["st"] != "follow":
+				continue
+			var p := Vector2(d["x"], d["y"])
+			var m = kit.near_to(p, float(kit.N["reach"]))
+			if m != null:
+				d["hit"] = 0.0
+				d["way"] = m.world - p
+				d["from"] = p
+				d["to"] = m.world - (m.world - p).normalized() * (float(m.r) + 0.4)
+	_wound = wind
+	for d in kit.dead:
+		var p := Vector2(d["x"], d["y"])
+		var was: Vector2 = d.get("was", p)
+		var went := p - was
+		d["was"] = p
+		d["still"] = 0.0 if went.length() > 0.012 else float(d.get("still", 0.0)) + dt
+		if went.length() > 0.012 and went.length() < 1.0 and not d.has("hit"):
+			d["way"] = went
+		var side := side_of(d.get("way", kit.h.face))
+		var giant: bool = kit.h.has("ncgiant") and int(d["n"]) >= 2 and G != null
+		var S = G if giant else D
+		if S == null:
+			continue
+		var pre := "giant_" if giant else "dead_"
+		var age: float = d["age"]
+		var f := {}
+		if d.has("hit"):
+			d["hit"] = float(d["hit"]) + dt
+			if float(d["hit"]) < 0.267:
+				p = (d["from"] as Vector2).lerp(d["to"], clampf(float(d["hit"]) / 0.22, 0.0, 1.0))
+			f = S.pic(pre + "strike", d["hit"], side)
+			if f.is_empty():
+				d.erase("hit")
+		if f.is_empty() and d["st"] == "run" and not giant:
+			var left: float = p.distance_to(Vector2(d["tx"], d["ty"])) / float(kit.N["run"])
+			f = S.pic("dead_leap", 0.367 - left, side) if left < 0.367 else S.pic("dead_run", _t, side)
+		if f.is_empty() and age < S.secs(pre + "rise"):
+			f = S.pic(pre + "rise", age, side)
+		if f.is_empty():
+			f = S.pic(pre + ("run" if float(d["still"]) < 0.08 else "stand"), _t + float(d["id"]) * 0.21, side)
+		stand("dead%d" % d["id"], f, p)
+	var W = Sets.get_set("necromancer_anew_wheel")
+	for i in kit.wheels.size():
+		var w: Dictionary = kit.wheels[i]
+		if W == null:
+			break
+		var s := clampi(int(w["step"]), 1, 3)
+		var u: Vector2 = w["dir"] if not w["back"] else kit.h.world - Vector2(w["x"], w["y"])
+		var n2 := "wheel_from_%d" % s if float(w["t"]) < 0.1 else "wheel_%d" % s
+		stand("wheel%d" % i, W.pic(n2, w["t"], side_of(u)), Vector2(w["x"], w["y"]))
+	trail(not kit.attack.is_empty() and int(kit.attack["skill"]) == 0 and absf(float(kit.attack["age"]) - float(kit.attack["wind"])) < 0.12)
+
+
 func told(e: Dictionary, fx) -> void:
+	if kit.own() and _dead_set() != null:
+		var p := Vector2(e.get("x", 0.0), e.get("y", 0.0))
+		match str(e["t"]):
+			"ncGone", "ncClimb":
+				play(_dead_set(), "dead_crumble", p, 0, {"stands": true})
+				if e["t"] == "ncClimb":
+					play(Sets.get_set("necromancer_anew_wheel"), ["bone_long", "bone_rib", "bone_splinter"].pick_random(), kit.h.world, 0, {"up": 60.0})
+			"ncBurst":
+				play(_dead_set(), "dead_burst", p, side_of(kit.h.face), {"stands": true})
+				fx.ring(p.x, p.y, e["r"], 0.25, cols(), false, {"heavy": true})
+				fx.spray(p.x, p.y, 10, PackedColorArray([BONE[0], BONE[1], BONE[2]]), 3.0, 80.0, 8.0)
+			"ncSwap":
+				fx.spray(e["x"], e["y"], 8, cols(), 1.4, 50.0, 4.0)
+		return
 	match str(e["t"]):
 		"ncRise", "ncSwap":
 			fx.spray(e["x"], e["y"], 8, cols(), 1.4, 50.0, 4.0)
@@ -17,6 +98,9 @@ func told(e: Dictionary, fx) -> void:
 
 
 func air_things(c: CanvasItem) -> void:
+	if kit.own() and _dead_set() != null:
+		draw_trail(c, CYAN)
+		return
 	for d in kit.dead:
 		var al: float = clampf(float(d["t"]), 0.3, 1.0)
 		var up: float = clampf(float(d["age"]) / 0.35, 0.05, 1.0)

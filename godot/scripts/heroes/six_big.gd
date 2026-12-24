@@ -15,6 +15,7 @@ func turned() -> void:
 	D["cooldown"] = float(h.loadout.r(2)["cooldown"])
 	D["steps"] = (base.get("steps", Aimed.STEPS) as Array).map(func(s): return float(s) / h.kit.charge_k())
 	shaped()
+	shaped_go()
 
 
 ## (his own) What his talents and his words change in D: how far, how wide.
@@ -53,6 +54,7 @@ func stepped(n: int) -> void:
 
 func go(n: int, at: Vector2) -> void:
 	var kit = h.kit
+	_gone_at = kit._clock
 	var r: Dictionary = h.loadout.r(2)
 	var from: Vector2 = h.world
 	var way: Vector2 = h.face
@@ -61,9 +63,13 @@ func go(n: int, at: Vector2) -> void:
 	kit.bigs += 1
 	kit.last_big = {"step": s, "spot": at, "hits": 0}
 	kit._say({"t": "sixBig", "what": "go", "n": s, "x": from.x, "y": from.y, "tx": at.x, "ty": at.y})
-	kit._go(s, from, way, at, float(r["count_dmg"]) * k, true)
+	var late := lands()
+	if late <= 0.0:
+		kit._go(s, from, way, at, float(r["count_dmg"]) * k, true)
+	else:
+		kit._after(late, func() -> void: kit._go(s, h.world, way, at, float(r["count_dmg"]) * k, true))
 	for q in range(1, int(r["count"])):
-		kit._after(0.2 * q, func() -> void: kit._go(s, from, way, at, float(r["count_dmg"]) * k, false))
+		kit._after(late + 0.2 * q, func() -> void: kit._go(s, from, way, at, float(r["count_dmg"]) * k, false))
 	if float(r["echo"]) > 0.0:
 		h._echo_of(2, str(D["cast"]), from, way, func() -> void: kit._go(s, from, way, at, float(h.loadout.r(2)["echo"]) * k, false))
 	kit._used(2, from, way, 1.0, false)
@@ -74,9 +80,50 @@ func ended(broken: bool) -> void:
 		h.kit._say({"t": "sixBig", "what": "lost", "x": h.world.x, "y": h.world.y})
 
 
-## (his weapon's point is told by the picture he is in: six_kit.gd tip)
+## With his own pictures: the moment in `big_go` his blow leaves him (seconds); without them at once.
+func lands() -> float:
+	var L = h.art.lists.get("big_go") if h.kit.own() else null
+	return float(L["hit"]) if L != null and L["hit"] != null and str(D["kind"]) == "charge" else 0.0
+
+
+var _gone_at := -99.0
+func shaped_go() -> void:
+	# (he stands till his blow has left him)
+	if lands() > 0.0:
+		var g = D["go"]
+		D["go"] = (g as Array).map(func(x): return maxf(float(x), lands() + 0.05)) if g is Array else maxf(float(g), lands() + 0.05)
+
+
+## His own pictures of the blow are played as fast as they were painted, all of them, then `big_end`; walking or striking breaks it off (the frame's
+## `end_t`). `waits`: something of his is still out, and he stands ready for it (big_wait).
+func waits() -> bool:
+	return false
+
+
+var _back_t := -1.0
 func picture(side: int) -> Array:
-	var p: Array = super(side)
+	var p: Array = []
+	if h.kit.own() and str(D["kind"]) == "charge" and (st == "go" or end_t >= 0.0) and h.art.named("big_go") >= 0:
+		var t0: float = h.kit._clock - _gone_at
+		if t0 < h.kit._secs("big_go"):
+			_back_t = -1.0
+			p = pic("big_go", t0, "once")
+			end_t = 0.0 if end_t >= 0.0 else end_t
+		elif waits():
+			_back_t = -1.0
+			p = pic("big_wait", t0, "loop") if h.art.named("big_wait") >= 0 else pic("big_go", 99.0, "once")
+			end_t = 0.0 if end_t >= 0.0 else end_t
+		else:
+			if _back_t < 0.0:
+				_back_t = h.kit._clock
+			var t1: float = h.kit._clock - _back_t
+			if t1 >= h.kit._secs("big_end"):
+				end_t = -1.0
+				return []
+			p = pic("big_end", t1, "once")
+	else:
+		p = super(side)
+	# (his weapon's point is told by the picture he is in: six_kit.gd tip)
 	if not p.is_empty() and p[2] == h.art and h.kit.own():
 		h.kit._shown = [h.kit.Art.name_of(int(p[0])), int(p[1])]
 	return p

@@ -419,6 +419,14 @@ func tip() -> Vector2:
 	return p * 2.0 if p != Vector2.INF else p
 
 
+## The other end of what strikes (the bake's `root`).
+func root() -> Vector2:
+	if not own():
+		return Vector2.INF
+	var p: Vector2 = h.art.tip(_shown[0], h._side, _shown[1], "root")
+	return p * 2.0 if p != Vector2.INF else p
+
+
 ## The other hand's (the bake's `tip2`), where both strike.
 func tip2() -> Vector2:
 	if not own():
@@ -428,7 +436,10 @@ func tip2() -> Vector2:
 
 
 func picture(side: int) -> Array:
-	return _by_name() if own() else _stand_in(side)
+	if own():
+		colours()
+		return _by_name()
+	return _stand_in(side)
 
 
 func _by_name() -> Array:
@@ -454,6 +465,8 @@ func _by_name() -> Array:
 		var t0: float = _clock - float(_tail["at"]) + (float(L0["hit"]) if L0 != null and L0["hit"] != null else 0.0)
 		if not moving and L0 != null and t0 < _secs(_tail["n"]):
 			return named(_tail["n"], t0)
+		if not moving and L0 != null and bool(L0["home"]) and t0 - _secs(_tail["n"]) < _secs(_tail["n"] + "_home"):
+			return named(_tail["n"] + "_home", t0 - _secs(_tail["n"]))
 		_tail = {}
 	if moving:
 		var n: int = h.art.lists.get("run", {"n": 1})["n"]
@@ -479,6 +492,21 @@ var _tail := {}
 ## (his own) A picture of his own rules that comes before the common ones; [] none.
 func own_picture(_moving: bool) -> Array:
 	return []
+
+
+## His weapon as his pictures know it: 0 to 2 the plain kind's three, 3 anything rare.
+func weapon_look(names: Array) -> int:
+	var it = h.uniques.loot.gear.get("mainhand") if h.uniques != null and h.uniques.loot != null else null
+	if not it is Dictionary:
+		return 0
+	if int(it.get("rarity", 0)) >= 3:
+		return 3
+	return maxi(0, names.find(str(it.get("base", ""))))
+
+
+## (his own) His colours of this moment (six_art.gd relit), told before each picture.
+func colours() -> void:
+	pass
 
 
 func _secs(n: String) -> float:

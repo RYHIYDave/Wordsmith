@@ -255,7 +255,7 @@ func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _f
 	var many := 3 if h.has("clthree") else 1
 	for q in many:
 		var far: float = float(N["far"][i]) * (q + 1) / many
-		falls.append({"to": _reach_point(from + way * far, far, from), "t": 0.16 + 0.2 * q, "step": step, "frac": frac * float(N["dmg"][i]) * (0.5 if many > 1 else 1.0), "way": way, "base": frac, "last": q == many - 1})
+		falls.append({"to": _reach_point(from + way * far, far, from), "t": (0.0 if h.big.lands() > 0.0 else 0.16) + 0.2 * q, "step": step, "frac": frac * float(N["dmg"][i]) * (0.5 if many > 1 else 1.0), "way": way, "base": frac, "last": q == many - 1})
 	h.sfx.play("whirl", linear_to_db(0.8))
 
 
@@ -317,3 +317,20 @@ func _gone() -> void:
 	ashes.clear()
 	stored = 0.0
 	heat = 0.0
+
+
+# --- her own pictures ---
+
+const Bodies := ["Iron Flail", "Steel Flail", "War Flail"]
+const FIRES := {"fire": "ember", "frost": "frost", "lightning": "storm"}
+## Her iron's coals: brighter the longer she fights (five steps), in the colour of her word's element.
+func colours() -> void:
+	h.art.hold_weapon(["", "star", "flanges", "bones"][weapon_look(Bodies)])
+	if h.art.more.has("inks_of"):
+		var el := fire_of()
+		var i := clampi(roundi(heat * 4.0), 0, 4)
+		h.art.relit("%s %d" % [el, i], h.art.more["inks_of"][el][i])
+
+
+func fire_of() -> String:
+	return str(FIRES.get(str(h.loadout.r(0)["element"]), "light"))

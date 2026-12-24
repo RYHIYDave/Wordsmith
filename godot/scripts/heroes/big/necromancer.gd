@@ -11,3 +11,7 @@ func shaped() -> void:
 
 func holding(dt: float) -> void:
 	h.kit.climbs(dt)
+
+
+func waits() -> bool:
+	return not h.kit.wheels.is_empty()

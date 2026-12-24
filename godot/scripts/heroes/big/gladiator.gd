@@ -8,3 +8,7 @@ const MOVE := {"name": "THE DISCUS", "verb": "THROW THE DISCUS", "icon": "whirl"
 func shaped() -> void:
 	D["reach"] = float(h.kit.N["first"])
 	D["mark"] = "" if h.has("glring") else "line"
+
+
+func waits() -> bool:
+	return not h.kit.discs.is_empty()

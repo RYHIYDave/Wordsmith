@@ -208,17 +208,12 @@ func own_picture(moving: bool) -> Array:
 
 
 ## The lights on his hat, one for each shot; his wands in the colours of the pair he carries.
-func _colours() -> void:
-	if not own() or not h.art.more.has("lamps"):
+func colours() -> void:
+	if not h.art.more.has("lamps"):
 		return
 	var L: Dictionary = h.art.more["lamps"]
 	var lit := mini((L["inks"] as Array).size(), int(worn()["n"]))
-	var w := 0
-	var it = h.uniques.loot.gear.get("mainhand") if h.uniques != null and h.uniques.loot != null else null
-	if it is Dictionary:
-		w = maxi(0, Bodies.find(str(it.get("base", ""))))
-		if int(it.get("rarity", 0)) >= 3:
-			w = 3
+	var w := weapon_look(Bodies)
 	var key := "%d %d" % [lit, w]
 	if key == h.art._key_now:
 		return
@@ -233,11 +228,6 @@ func _colours() -> void:
 			for i in (W[q] as Array).size():
 				turn[int(W[q][i])] = look_[q][i]
 	h.art.relit(key, turn)
-
-
-func picture(side: int) -> Array:
-	_colours()
-	return super(side)
 
 
 # --- whom the Dance hits hangs in the air till it is over ---

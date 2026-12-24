@@ -99,7 +99,7 @@ func _goes_on(dt: float) -> void:
 			d["t"] = float(d["t"]) - dt
 		if float(d["t"]) <= 0.0:
 			dead.remove_at(k)
-			_say({"t": "ncGone", "x": at.x, "y": at.y})
+			_say({"t": "ncGone", "x": at.x, "y": at.y, "n": d["n"]})
 			if h.has("ncshards"):
 				h._blast(1, at, 1.6, 0.4 / float(_def(1)["dmg"]), "blast", false, -6.0)
 			continue
@@ -305,3 +305,15 @@ func _gone() -> void:
 	dead.clear()
 	wheels.clear()
 	climbed = 0
+
+
+# --- her own pictures ---
+
+const Bodies := ["Field Scythe", "Bone Scythe", "Grave Scythe"]
+## The ring behind her head: a bone lit for each of hers that stands. Her scythe the one she carries.
+func colours() -> void:
+	h.art.hold_weapon(["", "spine", "moon", "thorn"][weapon_look(Bodies)])
+	if h.art.more.has("inks_by_dead"):
+		var L: Array = h.art.more["inks_by_dead"]
+		var i := clampi(int(worn()["n"]), 0, L.size() - 1)
+		h.art.relit("dead %d" % i, L[i])

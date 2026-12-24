@@ -11,6 +11,7 @@ var _all := 0.0
 
 func shaped() -> void:
 	var K = h.kit
+	D["go"] = (MOVE["go"] as Array).map(func(x): return float(x) + lands())
 	D["r"] = [K.ring_r(1), K.ring_r(1), K.ring_r(2), K.ring_r(3)]
 
 
@@ -22,7 +23,10 @@ func go(n: int, at: Vector2) -> void:
 
 
 func going(dt: float, _k: float) -> void:
-	var by_: float = minf(_left, _all / float(_go_for) * dt)
+	# (thrown from the moment of the shot)
+	if t < lands():
+		return
+	var by_: float = minf(_left, _all / maxf(0.05, float(_go_for) - lands()) * dt)
 	h._slide(_back * by_)
 	_left -= by_
 

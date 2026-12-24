@@ -356,3 +356,36 @@ func roll_ends(mv: Dictionary) -> void:
 func _gone() -> void:
 	discs.clear()
 	owed = 0.0
+
+
+# --- his own pictures ---
+
+const Tiers := ["Iron", "Steel", "War"]
+## The plume on his helmet comes alight as his favour grows (nine steps); his blade and shield the pair he carries.
+func colours() -> void:
+	if not h.art.more.has("looks"):
+		return
+	var it = h.uniques.loot.gear.get("mainhand") if h.uniques != null and h.uniques.loot != null else null
+	var i := 0
+	if it is Dictionary:
+		for q in 3:
+			if str(it.get("base", "")).begins_with(Tiers[q]):
+				i = q
+		if int(it.get("rarity", 0)) >= 3:
+			i = 3
+	var n: String = ["plain", "ivory", "night", "verdigris"][i]
+	var step := clampi(floori(float(worn()["k"]) * 8.0 + 0.001), 0, 8)
+	var key := "%s %d" % [n, step]
+	if key != h.art._key_now:
+		h.art.relit(key, (h.art.more["looks"][n]["inks"] as Dictionary).merged(h.art.more["worn"]["inks"][step], true))
+
+
+## While his shield flies his arm is bare.
+func own_picture(moving: bool) -> Array:
+	if discs.is_empty() or not attack.is_empty() or not h.art.lists.has("stand_bare"):
+		return []
+	if moving:
+		var L: Dictionary = h.art.lists["run_bare"]
+		_shown = ["run_bare", posmod(roundi(h.walked / maxf(0.1, float(L["stride"])) * int(L["n"])), int(L["n"]))]
+		return [Art.number("run_bare"), _shown[1]]
+	return named("stand_bare", _anim_t, true)

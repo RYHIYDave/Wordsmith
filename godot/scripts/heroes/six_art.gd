@@ -10,7 +10,7 @@
 extends "res://scripts/baked_hero.gd"
 
 const NAMES := ["stand", "stand2", "stand3", "run", "town_stand", "town_walk", "tap1", "tap2", "tap3", "hold", "hold_on", "hold_end", "roll",
-	"big_in", "big_1", "big_2", "big_3", "big_on", "big_go", "big_end", "big_walk", "struck_f", "struck_b", "fall", "card", "reload"]
+	"big_in", "big_1", "big_2", "big_3", "big_on", "big_go", "big_end", "big_walk", "struck_f", "struck_b", "fall", "card", "reload", "big_wait", "tap1_home", "tap2_home", "run_bare", "stand_bare"]
 ## The lists the rest of the game asks for by number (baked_hero.gd IDLE, WALK, ...; a throw's in an entrance 46 and 47): every other from 200 on.
 const PLACES := {"stand": 0, "run": 2, "tap1": 14, "tap2": 19, "hold": 20, "roll": 40, "struck_f": 46, "struck_b": 47}
 const NEAR := {"stand2": "stand", "stand3": "stand", "town_stand": "stand", "town_walk": "run", "tap2": "tap1", "tap3": "tap2", "hold_on": "hold",
@@ -65,9 +65,10 @@ func _init(dir: String, group_: String, at_place := "dungeon", _cls := "") -> vo
 	var there: bool = (data["keys"] as Array).any(func(k): return k["place"] == at_place)
 	super(dir, group_, at_place if there else str(data["keys"][0]["place"]))
 	_group_of = group_
+	_place_of = at_place
 	_inks(data, dir, group_)
-	for k in ["lamps", "wands"]:
-		if data.get(k) is Dictionary:
+	for k in ["lamps", "wands", "looks", "worn", "inks_by_dead", "inks_of", "things"]:
+		if data.has(k):
 			more[k] = data[k]
 	_named(data.get("lists"), at_place)
 
@@ -118,7 +119,7 @@ func _named(L, at_place: String) -> void:
 		if most > 0:
 			var d: Dictionary = by[n]
 			var fps := float(d.get("fps", most / float(d["secs"]) if float(d.get("secs", 0.0)) > 0.0 else 30.0))
-			lists[n] = {"n": most, "fps": fps, "hit": d.get("hit"), "loop": d.get("loop"), "tip": d.get("tip"), "tip2": d.get("tip2")}
+			lists[n] = {"n": most, "fps": fps, "hit": d.get("hit"), "loop": d.get("loop"), "tip": d.get("tip"), "tip2": d.get("tip2"), "root": d.get("root"), "crest": d.get("crest"), "sweep": d.get("sweep"), "way": d.get("way"), "stride": d.get("stride", 0.0), "home": by.has(n + "_home")}
 
 	# (the lists are found again under their numbers: nothing kept of the old ones)
 	_cache.clear()
@@ -135,7 +136,7 @@ func _inks(data: Dictionary, dir: String, group_: String) -> void:
 		var cols := PackedByteArray()
 		for c in data["inks"]:
 			var k := Color.html(str(c))
-			cols.append_array(PackedByteArray([k.r8, k.g8, k.b8, 255 if k.a > 0.0 else 0]))
+			cols.append_array(PackedByteArray([k.r8, k.g8, k.b8, k.a8]))
 		list = Ink.Loader.list_of(group_ + str(hash(data["inks"])), cols)
 	else:
 		list = Ink.list_beside("%s/%s-inks.png" % [dir, group_])
@@ -157,25 +158,64 @@ func _pack_frame(at: Vector2i) -> Dictionary:
 	return out
 
 
-## His pictures shown in other colours: `turn` {place in the list: colour}, `key` its name (one list of colours is made for each and kept).
+## His pictures shown in other colours: `turn` {place in the list: colour}, or a whole list of colours; `key` its name (one is made for each and kept).
 var _lit := {}
-func relit(key: String, turn: Dictionary) -> void:
+func relit(key: String, turn) -> void:
 	if _ink_list == null or key == _key_now:
 		return
 	_key_now = key
 	if not _lit.has(key):
 		var c := _cols.duplicate()
-		for i in turn:
-			var k := Color.html(str(turn[i]))
-			c[int(i) * 4] = k.r8
-			c[int(i) * 4 + 1] = k.g8
-			c[int(i) * 4 + 2] = k.b8
+		if turn is Array:
+			for i in turn.size():
+				_ink_in(c, i, str(turn[i]))
+		else:
+			for i in turn:
+				_ink_in(c, int(i), str(turn[i]))
 		_lit[key] = Ink.Loader.list_of("%s %s" % [_group_of, key], c)
 	_ink_list = _lit[key]
 	for t in sheets + _ptex.values():
 		t.set_meta(&"ink_list", _ink_list)
+	if over != null:
+		over.relit(key, turn)
 
 
+static func _ink_in(c: PackedByteArray, i: int, col: String) -> void:
+	var k := Color.html(col)
+	c[i * 4] = k.r8
+	c[i * 4 + 1] = k.g8
+	c[i * 4 + 2] = k.b8
+	c[i * 4 + 3] = k.a8
+
+
+## The same lists with another weapon in his hand (<id>_anew-<what>.json), shown in place of these where it has them; null: his plain one.
+var over = null
+var _overs := {}
+func hold_weapon(what: String) -> void:
+	var name := "%s-%s" % [_group_of, what]
+	if what != "" and not _overs.has(what):
+		_overs[what] = new(_dir, name, _place_of) if FileAccess.file_exists("%s/%s.json" % [_dir, name]) else null
+	var to = _overs.get(what)
+	if to != over:
+		over = to
+		if over != null:
+			over._key_now = "-"
+
+
+## (what was last asked for, for what is laid over him: his kegs)
+var last := [0, 0, 0]
+var last_scale := 2.0
+func frame(side: int, list: int, i: int) -> Dictionary:
+	last = [side, list, i]
+	var f: Dictionary = over.frame(side, list, i) if over != null and over.count(side, list) > i else super(side, list, i)
+	last_scale = f["scale"]
+	return f
+
+
+var _place_of := ""
+var place_now: String:
+	get:
+		return _place_of
 var _key_now := ""
 var _group_of := ""
 
