@@ -98,7 +98,7 @@ export class Cloth {
         if (j) for (let i = 1; i < COAT_NODES; i++) {
           if (j === VENT + 1 && i > 1) break;
           const a = this.coat[j - 1][i], c = row[i], d = sub(c.p, a.p), far = len(d) || 1;
-          const most = 3.6 + i * 0.95, least = 1.7 + i * 0.18, to = far > most ? most : far < least ? least : far;
+          const most = (3.6 + i * 0.95) * (1 + Math.min(1, (m.whirl ?? 0) / 600) * 0.75), least = 1.7 + i * 0.18, to = far > most ? most : far < least ? least : far;
           if (to === far) continue;
           const fix = mul(d, (0.5 * (far - to)) / far);
           a.p = add(a.p, fix);

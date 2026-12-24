@@ -16,7 +16,7 @@ for (const [name, m] of Object.entries(SL_MOVES)) {
   let was: ReturnType<typeof stateAt> | null = null;
   for (let i = 0; i <= n - (m.round ? 1 : 0); i++) {
     const f = stateAt(m, i / 30), s = f.s, w = wandsOf(f.q), go = m.travel?.(i / 30) ?? [0, 0, 0], go0 = m.travel?.((i - 1) / 30) ?? [0, 0, 0];
-    const push = f.q.pt, tip = (16 - 43 * push) / D, U = norm(sub(mul(s.face[2], Math.cos(tip)), mul(s.face[0], Math.sin(tip)))), seat = add(s.head, sub(mul(s.face[2], SL.headR[2] * 1.1 * (0.62 - 0.34 * push)), mul(s.face[0], SL.headR[0] * (0.12 - 0.3 * push))));
+    const push = f.q.pt, tip = (12 - 39 * push) / D, U = norm(sub(mul(s.face[2], Math.cos(tip)), mul(s.face[0], Math.sin(tip)))), seat = add(s.head, sub(mul(s.face[2], SL.headR[2] * 1.1 * (0.84 - 0.56 * push)), mul(s.face[0], SL.headR[0] * (0.12 - 0.3 * push))));
     for (const S of ['L', 'R'] as const) {
       const hand = S === 'L' ? s.handL : s.handR, el = S === 'L' ? s.elbowL : s.elbowR, sh = S === 'L' ? s.shoulderL : s.shoulderR, g = S === 'L' ? w.l : w.r;
       if (!m.bare && Math.abs(f.q.gale % 1) < 0.01) {

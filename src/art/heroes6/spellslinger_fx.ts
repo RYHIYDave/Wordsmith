@@ -47,6 +47,36 @@ export function flash(deg: number, i: number): FxPicture {
   else for (let n = 0; n < 5; n++) splinter(f, Math.cos((deg + (n - 2) * 22) * D) * (12 + n * 2), -Math.sin((deg + (n - 2) * 22) * D) * (12 + n), deg + (n - 2) * 22, 5, 2, FXC[3]);
   return f;
 }
+/**
+ * THE DANCE'S SHOT: a long streak from the wand's mouth (the point it is told from) to whom it hits, `far` dots on. Three pictures: whole; torn, its near end going out;
+ * shreds. A white needle that is broken here and there, in a sheath of torn cyan with the dark between: never a beam.
+ */
+export function streak(deg: number, i: number, far = 150): FxPicture {
+  const R = far + 34, f = blank(R * 2, R * 2, R, R), n = (deg + 90) * D, ux = Math.cos(deg * D), uy = -Math.sin(deg * D), vx = Math.cos(n), vy = -Math.sin(n);
+  const from = [8, far * 0.42, far * 0.66][i], N = Math.round(far / 6);
+  for (let k = 0; k < N; k++) {
+    const u = from + ((far - from) * (k + hash(k, i, 61))) / N, near = (u - from) / (far - from), off = (hash(k, i, 63) - 0.5) * (3 + 5 * near) * (1 + i * 0.7);
+    if (hash(k, i, 65) < 0.12 + i * 0.26) continue;
+    splinter(f, ux * u + vx * off, uy * u + vy * off, deg + 180 + (hash(k, i, 67) - 0.5) * 6, 14 + hash(k, i, 69) * 22, 2.4 + 2.6 * near, FXC[i === 2 ? k % 3 : (k + (near > 0.6 ? 1 : 0)) % 4 > 2 ? 3 : k % 3]);
+  }
+  // (the needle, in lengths with gaps between, thicker toward its head)
+  for (let k = 0, u = from + 6; u < far; k++) {
+    const l = 16 + hash(k, i, 71) * 26, near = u / far;
+    if (i < 2 && !(i === 1 && k % 2)) { splinter(f, ux * Math.min(far, u + l), uy * Math.min(far, u + l), deg + 180, l, 2 + 3 * near, FXC[4]); if (near > 0.3) splinter(f, ux * Math.min(far, u + l), uy * Math.min(far, u + l), deg + 180, l * 0.7, 1.2 + 1.8 * near, FXC[5]); }
+    u += l + 3 + hash(k, i, 73) * 5;
+  }
+  if (i < 2) { splinter(f, ux * (far + 8), uy * (far + 8), deg + 180, 30, 8 - i * 2, FXC[3]); splinter(f, ux * (far + 8), uy * (far + 8), deg + 180, 22, 5.4 - i * 1.6, FXC[4]); splinter(f, ux * (far + 7), uy * (far + 7), deg + 180, 14, 3.4 - i, FXC[5]); }
+  return f;
+}
+/** HIS WAY OVER THE FLOOR in the Dance: a shred of light left lying where he went by, `deg` the way he went; six pictures, going out. */
+export function path(deg: number, i: number): FxPicture {
+  const f = blank(40, 40, 20, 20), t = i / 5;
+  for (let k = 0; k < 4 - (i > 2 ? 1 : 0) - (i > 4 ? 1 : 0); k++) {
+    const off = (k - 1.5) * 1.5, n = (deg + 90) * D, a = (hash(k, 3, 81) - 0.5) * 8;
+    splinter(f, Math.cos(n) * off + Math.cos(deg * D) * a, (-Math.sin(n) * off) * 0.6 - Math.sin(deg * D) * a, deg + 180, (17 - 9 * t) * (0.6 + 0.6 * hash(k, 5, 83)), 2.6 - 1.2 * t, FXC[Math.max(0, (k === 1 ? 4 : k === 2 ? 3 : 1) - i)]);
+  }
+  return f;
+}
 /** WHERE IT STRIKES, five pictures: it bursts on through, splinters thrown on along its way and to the sides, a chip of white, gone. */
 export function strike(deg: number, i: number): FxPicture {
   const f = blank(84, 84, 42, 42), far = [0, 5, 11, 17, 22][i], long = [15, 15, 10, 6, 3][i];

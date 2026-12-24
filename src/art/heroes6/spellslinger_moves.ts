@@ -77,11 +77,11 @@ const PIVOT = (x: number, y: number, heel: number, turn: number, knee: number): 
 // HOW HE STANDS: side-on, his weight on the back leg, the left wand out before him low and lazy, the right one cocked up beside his hat.
 export const STAND: P = {
   ...FL(9, 1, 0, 0, 14, 10), ...BR(-8, -2, 0, 0, -46, -34), px: -3.8, pz: -2.6, yaw: -30, twist: -10, pitch: -5, bend: -2, side: 2, hunch: 10,
-  faceTurn: 4, faceUp: 2, faceTilt: -5, ...L(13.5, 0, -0.5, 8, 30, -12), ...R(-6.5, -8, 2.5, -14, 76, -10),
+  faceTurn: -9, faceUp: 7, faceTilt: -3, ...L(13.5, 0, -0.5, 8, 30, -12), ...R(-6.5, -8, 2.5, -14, 76, -10),
 };
 /** The air that never lets his coat hang still: a slow breath of it, back and to his left. */
 const breeze = (long: number, more = 1) => (t: number): V3 => { const g = (0.6 + 0.4 * Math.sin((t / long) * 2 * Math.PI)) * more; return [-95 * g, 38 * g, 12 * g]; };
-const stand = move('stand', [at(0, STAND), at(36, STAND, { pz: -3.4, bend: 0, hunch: 12, lhz: -1.1, rhz: 1.8, wEl: 71, faceUp: 1 }), at(72, STAND)], { round: true, wind: breeze(2.4) });
+const stand = move('stand', [at(0, STAND), at(36, STAND, { pz: -3.4, bend: 0, hunch: 12, lhz: -1.1, rhz: 1.8, wEl: 71, faceUp: 6 }), at(72, STAND)], { round: true, wind: breeze(2.4) });
 /** NOW AND THEN: he pushes his hat back with the light end of a wand and looks along the way; he turns a wand once round his fingers. */
 const stand_hat = move('stand_hat', [
   at(0, STAND), at(8, STAND, { pz: -4, yaw: -22, bend: 3, pt: 0.05, faceUp: -4 }, R(5, -5.5, 3.5, 40, 78, -26)), at(13, STAND, { pz: -4, yaw: -18, twist: -6, bend: -3, pt: -0.45, faceUp: 10, faceTurn: 16 }, R(6, -4.5, 5, 44, 84, -26)),
@@ -239,7 +239,7 @@ function lean(ch: number, f: number, r: number): P {
   const c = Math.cos(ch * D), n = Math.sin(ch * D), F = f * c + r * n, S = -f * n + r * c;
   return { pitch: F * 0.4, bend: F * 0.6, roll: S * 0.4, side: S * 0.6 };
 }
-const big_on = move('big_on', dance(), { round: true, whirl: () => 340 });
+const big_on = move('big_on', dance(), { round: true, whirl: () => 1700 });
 /** What each beat's shot is: the picture it leaves in, which wand. */
 export const DANCE_SHOTS = Array.from({ length: 6 }, (_, k) => ({ at: k * BEAT, go: BEATS[k % 6].go }));
 const DEAD: P = { ...FL(8, 5, 0, 0, 16, 12), ...BR(-8, -5, 0, 0, -24, -16), px: 0, pz: -7, yaw: 0, twist: 0, pitch: -4, bend: 2, hunch: 12, faceTurn: 0, faceUp: -10, pt: 0.42, ...R(11, 8.4, 0.5, 70, 62, -36), ...L(12, -8.4, -1, -70, 62, -36) };

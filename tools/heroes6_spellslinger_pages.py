@@ -65,9 +65,9 @@ def asked():
     S = SHOTS
     S['big'] = body('stand', 0, 'front'); S['behind'] = body('stand', 30, 'back'); S['row'] = body('stand', 0, 'front'); S['row2'] = body('stand', 0, 'side')
     S['tap1'] = body('tap1', 4, 'side', 5); S['tap2'] = body('tap2', 5, 'front', 4); S['tap3'] = body('tap3', 7, 'back', 3); S['ring'] = body('reload', 8, 'toward', 6)
-    S['fan0'] = body('hold_on', 0, 'side', 4); S['fan1'] = body('hold_on', 1, 'side', 1)
+    S['tap2s'] = body('tap2', 5, 'side', 5); S['fan0'] = body('hold_on', 0, 'side', 4); S['fan1'] = body('hold_on', 1, 'side', 1)
     S['r1'] = body('roll', 1.5, 'side'); S['r2'] = body('roll', 5, 'side'); S['r3'] = body('roll', 9, 'side')
-    S['in'] = body('big_in', 7, 'front'); S['end'] = body('big_end', 9, 'toward', 3)
+    S['in'] = body('big_in', 7, 'front'); S['end'] = body('big_end', 6, 'toward', 3)
     for i in range(24): S['on%d' % i] = body('big_on', i, 'side')
     for n in (6, 3, 0): S['hat%d' % n] = body('stand', 0, 'toward', n)
 asked(); paint()
@@ -153,25 +153,136 @@ for k, x, say in (('r1', 575, 'Head down, one hand to his hat.'), ('r2', 640, 'O
     s = Scene('floor6_a'); s.him(SHOTS[k], x, 330); R.append((s.cut(508, 246, 264, 112, 3), say))
 P.row(R)
 P.head('SWIPE AND HOLD', "The Gunslinger's Dance. Hold for up to three seconds; your thumb leads him.")
-s = Scene('floor6_b'); s.him(SHOTS['in'], 633, 296)
-def dance(s, at, x, y, foes, light=1.0, long=5):
-    m = s.him(SHOTS['on%d' % at], x, y); GO = ['r', 'l', 'rl', 'rl', 'r', 'l']; Z = []
-    for back in range(long, -1, -1):
-        k = (at // 4 - back) % 6; q = told[SHOTS['on%d' % (k * 4)]][1]
-        for h in GO[k]:
-            far = 34 + back * 58; d = q[h + 'd']; p0 = (x + q[h][0], y + q[h][1]); a = np.radians(d)
-            Z.append((back, h, d, p0, (p0[0] + np.cos(a) * far, p0[1] - np.sin(a) * far)))
-    for back, h, d, p0, p in Z:
-        if back == 0: s.glow(p0[0], p0[1] + 16, 80, 0.8 * light)
-        s.glow(p[0], p[1] + 22, 34, 0.6 * light)
-    s.him(SHOTS['on%d' % at], x, y)
-    for back, h, d, p0, p in Z:
-        if back == 0: s.fx('flash_%d_0' % snap(d), *p0)
-        if 0 < back: s.fx('shot_%d_%d' % (snap(d), back % 3), *p)
-    for i, (n, fx_, fy) in enumerate(foes): dd = np.degrees(np.arctan2(y - fy, fx_ - x)); s.fx('strike_%d_%d' % (snap(dd), (i * 2) % 3), fx_ - np.cos(np.radians(dd)) * 6, fy - 24); s.glow(fx_, fy - 6, 34, 0.5 * light)
-s2 = Scene('floor6_b'); fo = FOES[('floor6', 'b')]['foes']; dance(s2, 8, 633, 296, [fo[i] for i in (3, 6)], long=2)
-s3 = Scene('floor3_a_empty'); m = s3.him(SHOTS['end'], 690, 262); s3.fx('smoke_0_6', *m['r']); s3.fx('smoke_1_3', *m['l']); s3.glow(690, 262, 44, 0.5)
-P.row([(s.cut(501, 206, 264, 146, 3), 'He folds down over his crossed wands.'), (s2.cut(501, 206, 264, 146, 3), 'He turns through them, a shot on every step.'), (s3.cut(558, 172, 264, 146, 3), 'Let go: he stops dead. His hat lights up again.')])
-g = Scene('floor3_b'); fo = FOES[('floor3', 'b')]['foes']; dance(g, 8, 633, 316, [fo[i] for i in (0, 2, 3, 4, 6, 7, 9)], 1.2)
-P.row([(g.cut(333, 162, 597, 262, 4), 'In front, behind, under the arm, over the shoulder. Nobody stands near him for long.')])
+# the foes cut out of their photograph (the same floor with them and without), to be thrown about
+def cutouts(floor):
+    A = np.asarray(Image.open('%s/%s_b.png' % (BG, floor)).convert('RGB')).astype(int); B = np.asarray(Image.open('%s/%s_a_empty.png' % (BG, floor)).convert('RGB')).astype(int)
+    out = []
+    for kind, x, y in FOES[(floor, 'b')]['foes']:
+        x, y = round(x), round(y); x0, y0 = x - 34, y - 78; a, b = A[y0:y + 10, x0:x + 36], B[y0:y + 10, x0:x + 36]
+        d = np.abs(a - b).max(2); ratio = (a.sum(2) + 1) / (b.sum(2) + 1); m = (d > 9) & ~((ratio < 1.0) & (np.ptp(a, 2) < 26) & (d < 46) & (np.arange(a.shape[0])[:, None] > 58))
+        # (the piece at its feet's place and all that hangs on it)
+        seen = np.zeros_like(m); st = [(r, c) for r in range(30, m.shape[0] - 8) for c in range(26, 44) if m[r, c]]
+        for q in st: seen[q] = True
+        while st:
+            r, c = st.pop()
+            for R, C in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1), (r - 1, c - 1), (r + 1, c + 1), (r - 1, c + 1), (r + 1, c - 1)):
+                if 0 <= R < m.shape[0] and 0 <= C < m.shape[1] and m[R, C] and not seen[R, C]: seen[R, C] = True; st.append((R, C))
+        px = np.dstack([np.clip(a * 1.12, 0, 255), np.where(seen, 255, 0)]).astype('uint8'); im = Image.fromarray(px, 'RGBA'); bx = im.getbbox()
+        if bx: out.append((kind, im.crop(bx)))
+    return out
+SK = [q for k, q in cutouts('floor3') if k == 'skeleton']; AR = [q for k, q in cutouts('floor3') if k == 'archer']; DG = [q for k, q in cutouts('floor3') if k == 'shade']
+def turned(im, deg, lit=0.0, c=(200, 255, 250)):
+    q = im.rotate(deg, Image.NEAREST, expand=True); q = q.crop(q.getbbox())
+    if lit:
+        a = np.asarray(q).astype(float); a[..., :3] += (np.array(c) - a[..., :3]) * lit; q = Image.fromarray(a.astype('uint8'), 'RGBA')
+    return q
+def foe(s, im, x, y, air=0, deg=0, lit=0.0, c=(200, 255, 250)):
+    q = turned(im, deg, lit, c); s.shade(x, y, 0.5, 17 - air * 0.12, 8 - air * 0.06); s.im.paste(q, (round(x - q.width / 2), round(y - air - q.height + 2)), q)
+    return x, y - air - q.height / 2
+def cast(s, k, x, y, way, long=0.85, dark=0.5):
+    """His shadow thrown away from a flash: his own outline laid along the floor."""
+    p, t = told[k]; a = np.asarray(p)[..., 3] > 0; im = np.asarray(s.im).astype(float); H, W = im.shape[:2]; m = np.zeros((H, W), bool); c, n = np.cos(np.radians(way)), np.sin(np.radians(way))
+    for r, q in zip(*np.where(a)):
+        h = max(0, t['ay'] - r); u = (q - t['ax']) * 0.75
+        for e in (0, 0.5): X, Y = int(x + u * abs(n) + u * 0.35 + (h + e) * long * c), int(y - (h + e) * long * 0.55 * n + u * 0.2 * c); m[min(H - 1, max(0, Y)), min(W - 1, max(0, X))] = True
+    m = m | np.roll(m, 1, 1) | np.roll(m, 1, 0); im[m] *= dark; s.im = Image.fromarray(im.astype('uint8'))
+NEED = {}
+def streak(a, b, i):
+    d = round(np.degrees(np.arctan2(a[1] - b[1], b[0] - a[0]))) % 360; l = max(24, round(np.hypot(b[0] - a[0], b[1] - a[1]))); NEED['%d:%d:%d' % (d, l, i)] = 1; return 'streak_%d_%d_%d' % (d, l, i), d
+def hue(n, ramp):
+    """The same shot in a hex's own colours."""
+    a = np.array(Image.open('%s/%s.png' % (FX, n)).convert('RGBA')); old = [(15, 90, 116), (22, 136, 164), (36, 188, 210), (98, 232, 238), (198, 255, 250), (255, 255, 255)]
+    out = a.copy()
+    for o, c in zip(old, ramp): out[(a[..., :3] == o).all(2), :3] = [int(c[i:i + 2], 16) for i in (1, 3, 5)]
+    return Image.fromarray(out, 'RGBA')
+def great(s, x, y, at, hits, back=None, turns=2.1, wide=150):
+    """The Dance at a picture of it: `hits`: [figure, dx, dy, in the air, turned, how long ago]."""
+    k = SHOTS['on%d' % at]; t = told[k][1]
+    pts = [(x + np.cos(u * 6.283 * turns) * wide * u, y + np.sin(u * 6.283 * turns) * wide * u * 0.5) for u in np.linspace(0.12, 1, 90)]
+    for i in range(len(pts) - 1, 0, -1):
+        (ax, ay), (bx, by) = pts[i], pts[i - 1]; d = snap(np.degrees(np.arctan2(ay - by, bx - ax)));
+        if i % 2 == 0 or i < 30: s.fx('path_%d_%d' % (d, min(5, i // 15)), ax, ay)
+    hands = {'r': (x + t['r'][0], y + t['r'][1]), 'l': (x + t['l'][0], y + t['l'][1])}
+    for h in 'rl': s.glow(hands[h][0], hands[h][1] + 24, 105, 1.25)
+    for h in 'rl': cast(s, k, x, y, (-38 if hands[h][0] < x else 218), 0.95, 0.4)
+    drawn = []
+    for im, dx, dy, air, deg, ago, *hand in hits:
+        X, Y = x + dx, y + dy; mid = (X, Y - air - 24); near = hands[hand[0]] if hand else min(hands.values(), key=lambda q: np.hypot(q[0] - mid[0], q[1] - mid[1])) if ago == 0 else (x + dx * 0.12, y - 34 + dy * 0.12)
+        n, d = streak(near, mid, min(2, ago)); s.glow(X, Y, 46, 0.9); drawn.append((Y, im, X, air, deg, ago, n, d, near, mid))
+    for q in sorted(drawn, key=lambda q: q[0]):
+        if q[0] <= y: foe(s, q[1], q[2], q[0], q[3], q[4], 0.35 if q[5] == 0 else 0.12); s.fx('strike_%d_%d' % (round(q[7] / 30) * 30 % 360 if 'strike_%d_0' % (round(q[7] / 30) * 30 % 360) in FXAT else snap(q[7]), min(2, q[5] + 1)), *q[9])
+    for q in drawn:
+        if q[0] <= y: s.fx(q[6], *q[8])
+    s.im.paste(told[k][0], (x - t['ax'], y - t['ay']), told[k][0])
+    for q in sorted(drawn, key=lambda q: q[0]):
+        if q[0] > y: foe(s, q[1], q[2], q[0], q[3], q[4], 0.35 if q[5] == 0 else 0.12); s.fx('strike_%d_%d' % (snap(q[7]), min(2, q[5] + 1)), *q[9])
+    for q in drawn:
+        if q[0] > y: s.fx(q[6], *q[8])
+    now = [q for q in drawn if q[5] == 0]
+    for q in now: s.fx('flash_%d_0' % snap(q[7]), *q[8])
+def dust(s, x, y, n=9, r=22):
+    rng = np.random.default_rng(int(x * 7 + y)); d = ImageDraw.Draw(s.im)
+    for i in range(n):
+        a = rng.uniform(0, 6.28); R = r * rng.uniform(0.6, 1.2); X, Y = x + np.cos(a) * R, y + np.sin(a) * R * 0.45 - rng.uniform(0, 5); w = rng.uniform(3, 7)
+        d.polygon([(X - w, Y + 1), (X - w * 0.3, Y - w * 0.5), (X + w * 0.6, Y - w * 0.3), (X + w, Y + 1.5)], fill=['#5a5866', '#777486', '#45434f'][i % 3])
+s1 = Scene('floor3_a_empty'); s1.glow(690, 262, 60, 0.7)
+RING = [(SK[0], 92, -26, 0, 0, 0), (AR[0], -96, -10, 0, 0, 0), (SK[1], 66, 44, 0, 0, 0), (SK[2], -60, 46, 0, 0, 0), (AR[1], 8, -66, 0, 0, 0)]
+for im, dx, dy, *_ in sorted(RING, key=lambda q: q[2]):
+    if dy < 0: foe(s1, im, 690 + dx, 262 + dy)
+s1.him(SHOTS['in'], 690, 262)
+for im, dx, dy, *_ in RING:
+    if dy > 0: foe(s1, im, 690 + dx, 262 + dy)
+def middle():
+    s = Scene('floor3_a_empty'); great(s, 690, 262, 9, [(SK[0], 104, -22, 26, -60, 0), (AR[0], -100, -14, 22, 70, 0), (SK[1], 78, 48, 6, -20, 1), (SK[2], -64, 50, 10, 30, 1), (AR[1], 14, -56, 4, 95, 1)], turns=1.1, wide=80); return s
+def stop():
+    s = Scene('floor3_a_empty'); s.glow(690, 262, 60, 0.7)
+    L = [(SK[0], 88, -30, 0, -88), (AR[0], -98, -16, 0, 92), (SK[1], 82, 34, 3, -100), (SK[2], -72, 40, 0, 84), (AR[1], -22, -50, 5, 100), (SK[3], 40, -46, 0, -84)]
+    for im, dx, dy, air, deg in sorted(L, key=lambda q: q[2]):
+        if dy < 0: foe(s, im, 690 + dx, 262 + dy, air, deg); dust(s, 690 + dx, 262 + dy + 2)
+    m = s.him(SHOTS['end'], 690, 262); s.fx('smoke_0_6', *m['r']); s.fx('smoke_1_3', *m['l'])
+    for im, dx, dy, air, deg in L:
+        if dy > 0: foe(s, im, 690 + dx, 262 + dy, air, deg); dust(s, 690 + dx, 262 + dy + 2)
+    return s
+BIGH = [(SK[0], 168, 0, 34, -75, 0, 'r'), (AR[0], -160, 6, 34, 80, 1), (SK[1], 132, -50, 40, -130, 1), (AR[1], 58, -70, 30, 160, 0, 'l'), (SK[2], -58, -64, 38, 110, 1), (SK[3], -142, -44, 30, 50, 2), (SK[4 % len(SK)], 122, 62, 30, -50, 1), (AR[2 % len(AR)], -108, 62, 22, 60, 1), (SK[0], 14, 84, 26, 95, 1)]
+def big():
+    s = Scene('floor3_a_empty'); great(s, 700, 262, 18, BIGH); return s
+def ricochet():
+    s = Scene('floor6_a_empty'); k = SHOTS['tap1']; F = [(SK[0], 688, 350, 8, -24), (SK[1], 752, 330, 14, -50), (AR[0], 782, 392, 10, -64)]; m = {'l': (596 + told[k][1]['l'][0], 366 + told[k][1]['l'][1])}; P0 = [m['l']] + [(x, y - a - 24) for _, x, y, a, _d in F]
+    R = [streak(P0[i], P0[i + 1], [1, 0, 0][i]) for i in range(3)]
+    for im, x, y, a, d in F: foe(s, im, x, y, a, d, 0.2)
+    s.him(k, 596, 366)
+    for i in range(3): s.fx(R[i][0], *P0[i]); s.fx('strike_%d_1' % snap(R[i][1]), *P0[i + 1]); s.glow(P0[i + 1][0], P0[i + 1][1] + 24, 40, 0.5)
+    return s
+def deadeye():
+    s = Scene('floor3_a_empty'); k = SHOTS['tap2s']; x, y = 610, 262; m = (x + told[k][1]['r'][0], y + told[k][1]['r'][1]); F = [(SK[0], 712, 262, 12, -34), (AR[0], 766, 260, 24, -80), (SK[1], 818, 264, 26, -125)]
+    n, d = streak(m, (850, m[1]), 0); s.glow(m[0] + 10, m[1] + 24, 150, 1.5); s.glow(780, m[1] + 24, 120, 1.0); cast(s, k, x, y, 180, 1.0)
+    s.him(k, x, y)
+    for dy in (-5, 5, -2, 3, 0): s.fx(n, m[0], m[1] + dy)
+    for im, X, Y, a, dg in F: foe(s, im, X, Y, a, dg, 0.3)
+    for X in (706, 760, 812): s.fx('strike_0_1', X, m[1])
+    for a in (0, 15, 345): s.fx('flash_%d_0' % a, *m)
+    return s
+FIRE, ICE, BOLT = ['#7a1a06', '#a83008', '#d04810', '#ff8a2a', '#ffd27a', '#fff4d6'], ['#24487e', '#3a6eb0', '#64a4dc', '#a4d8f6', '#dcf4ff', '#ffffff'], ['#3e2f94', '#5a48c4', '#8a78ee', '#bcaeff', '#e6e0ff', '#ffffff']
+def hexes():
+    s = Scene('floor6_a_empty'); k = SHOTS['fan0']; x, y = 596, 356; m = (x + told[k][1]['r'][0], y + told[k][1]['r'][1]); F = [(SK[0], 728, 330, FIRE, (255, 120, 30)), (AR[0], 782, 356, ICE, (120, 190, 255)), (SK[1], 728, 400, BOLT, (170, 150, 255))]
+    Q = [(streak(m, (X - 8, Y - 26), 0), X, Y, im, r, c) for im, X, Y, r, c in F]
+    s.him(k, x, y)
+    for (n, d), X, Y, im, r, c in Q:
+        s.glow(X, Y, 46, 0.8, c); foe(s, im, X, Y, 4, -14, 0.38, c)
+        for nm, px, py in ((n, *m), ('strike_%d_1' % snap(d), X - 8, Y - 26)):
+            z = hue(nm, r) if os.path.exists('%s/%s.png' % (FX, nm)) else None
+            if z is not None: ax, ay = FXAT[nm]; s.im.paste(z, (round(px) - ax, round(py) - ay), z)
+    return s
+# (once to know which streaks are wanted, then painted)
+Scene.fx0 = Scene.fx
+def quiet(s, n, x, y):
+    if n in FXAT: Scene.fx0(s, n, x, y)
+Scene.fx = quiet
+for f in (middle, big, ricochet, deadeye, hexes): f()
+FXAT = {**FXAT}
+subprocess.run(['node', '--import', 'tsx', 'tools/heroes6_spellslinger_fxsheet.ts', FX] + list(NEED), check=True); FXAT = json.load(open(FX + '/fx.json'))
+P.row([(s1.cut(558, 164, 264, 160, 3), 'He folds down over his crossed wands.'), (middle().cut(558, 164, 264, 160, 3), 'He turns through them, a shot on every step.'), (stop().cut(558, 164, 264, 160, 3), 'Let go: he stops dead, and they all come down.')])
+P.row([(big().cut(460, 112, 477, 238, 5), 'In front, behind, under the arm, over the shoulder. Nobody near him keeps his feet.')])
+P.head('LATER: THREE WAYS TO PLAY HIM', '')
+P.row([(ricochet().cut(552, 262, 264, 146, 3), 'RICOCHET: a shot leaps from one to the next.'), (deadeye().cut(588, 150, 264, 146, 3), 'DEADEYE: one slow, terrible shot through them all.'), (hexes().cut(540, 262, 264, 146, 3), 'HEXES: fire, frost and lightning in the wands.')])
 P.save('page_2.png')
