@@ -45,7 +45,7 @@ const ENTRANCE := {
 	"long": OVER,
 	"breath": 1.2,
 	"no_ring": true,
-	"zoom": 1.7, "ease": 7.0, "line_beside": 14.0,
+	"zoom": 1.7, "ease": 7.0, "line_beside": 14.0, "line_gap": 75.0,
 	"beats": [
 		{"t": 0.0, "do": "clip", "clip": "offer", "from": 0.004},
 		{"t": 0.0, "do": "sound", "name": "clock_chime", "db": 0.0},
@@ -240,7 +240,7 @@ class Scene extends Node:
 		var t: float = c.t
 		if PrinceAnew.PRINCE_ANEW:
 			# (his line clear of his hands: he is broader)
-			m.say_beside = 44.0 if PrinceAnew.PRINCE_FIGHT else 22.0
+			m.say_beside = 24.0 if PrinceAnew.PRINCE_FIGHT else 22.0
 		if c.waiting or t < 0.0:
 			_waltz(c)
 			_read_ahead()

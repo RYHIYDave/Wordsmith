@@ -54,7 +54,7 @@ const ENTRANCE := {
 	"long": T.LONG,
 	"breath": 1.4,
 	"no_ring": true,
-	"zoom": 1.0, "ease": 7.0, "line_beside": 13.0, "walks": true,
+	"zoom": 1.0, "ease": 7.0, "line_beside": 13.0, "line_gap": 75.0, "walks": true,
 	"light": {"r": 120.0, "a": 1.0, "up": 34.0, "pool": "#ffb080", "pool_a": 0.2, "pool_r": 66.0, "pool_from": 0.0, "pool_in": 0.3},
 	"beats": [
 		{"t": 0.0, "do": "clip", "clip": "march"},
@@ -189,10 +189,10 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var z := lerpf(1.1, 1.8, _e(0.2, T.CRACK, t))
 	var b := _e(T.LIFTS, T.FULL, t)
 	# (HE PAINTED ANEW: his trumpet is as long as he is, and its bell stays in the picture as he holds it up)
-	at = at.lerp(h + (Vector2(-140, -104) if fights() else Vector2(-125, -76) if Anew.CRIER_ANEW else Vector2(-112, -54)), b)
+	at = at.lerp(h + (Vector2(-140, -109) if fights() else Vector2(-125, -76) if Anew.CRIER_ANEW else Vector2(-112, -54)), b)
 	z = lerpf(z, 1.6 if fights() else 1.82 if Anew.CRIER_ANEW else 2.2, b)
 	b = _e(T.SHOUT - 0.02, T.SHOUT + 0.1, t)
-	at = at.lerp(h + (Vector2(-150, -72) if fights() else Vector2(-150, -52)), b)
+	at = at.lerp(h + (Vector2(-150, -78) if fights() else Vector2(-150, -52)), b)
 	z = lerpf(z, 1.65 if fights() else 1.9, b)
 	b = _e(T.SHOUT_END + 0.1, T.PROUD, t)
 	at = at.lerp(h + Vector2(-135, -50), b)

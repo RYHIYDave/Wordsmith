@@ -180,7 +180,7 @@ static func cam(c, V: Vector2) -> Dictionary:
 	# (HE PAINTED ANEW, off: he is a quarter taller: a little further off and higher, his hat in it)
 	# (his new fight, off: the great needle on his back, its ring in the picture)
 	if Anew.PHYSICIAN_ANEW and Anew.Fight.PHYSICIAN_FIGHT:
-		return {"at": TABLE * 2.0 + Vector2(-108, -58).lerp(Vector2(-92, -65), u), "zoom": lerpf(3.0, 2.9, u) * k}
+		return {"at": TABLE * 2.0 + Vector2(-108, -62).lerp(Vector2(-92, -67), u), "zoom": lerpf(3.0, 2.9, u) * k}
 	if Anew.PHYSICIAN_ANEW:
 		return {"at": TABLE * 2.0 + Vector2(-108, -48).lerp(Vector2(-92, -65), u), "zoom": lerpf(3.4, 2.95, u) * k}
 	return {"at": TABLE * 2.0 + Vector2(-108, -43).lerp(Vector2(-92, -45), u), "zoom": lerpf(3.7, 3.25, u) * k}
