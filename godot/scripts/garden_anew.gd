@@ -218,6 +218,57 @@ func _breadth_at(_w: Vector2, _f: Vector2) -> Vector2:
 	return Vector2(0.66, 0.2)
 
 
+## THE SHADOW OF A SWAN IN THE AIR (hers, act3/pswan.gd `wings`): a flat swan with spread wings in the shadow's own blue, thrown the light's way, the further the
+## higher it flies; four shapes by the beat of its wings. (Sat on the lawn it throws its own picture, as everyone does.)
+func _light_one(m, dt: float, seen: Dictionary) -> void:
+	super._light_one(m, dt, seen)
+	var h2 = m.get("h2")
+	if m == hero or h2 == null or not h2.has_method("wings"):
+		return
+	var id: int = m.get_instance_id()
+	if not _shades.has(id):
+		return
+	var two: Array = _shades[id]
+	if two.size() < 3:
+		var s := Polygon2D.new()
+		s.material = _cast_of(0, null, false)
+		_cast.add_child(s)
+		two.append(s)
+	var flat: Polygon2D = two[2]
+	var k: float = m._sprite.modulate.a * m.modulate.a * (1.0 - smoothstep(110.0, 175.0, h2.high))
+	var beat: int = h2.wings(m)
+	flat.visible = beat >= 0 and k > 0.05
+	if not flat.visible:
+		return
+	flat.polygon = FLAT_SWAN.of(beat)
+	flat.color = Color(0.5, k, 1.0)
+	# (its body rides some way over its own floor point)
+	var f := _fall_at(m.world)
+	var up: float = (h2.high + 15.0) / ZPX
+	var x := Iso.to_screen(m.face.x, m.face.y)
+	var y := Iso.to_screen(-m.face.y, m.face.x)
+	flat.transform = Transform2D(x, y, Iso.to_screen(m.world.x, m.world.y) + Vector2((f.x - f.y) * 32.0, (f.x + f.y) * 16.0) * up)
+
+
+class FLAT_SWAN:
+	## (tiles: x its way, y its side; one side, from the bill round to the tail: how wide the wings, how far drawn back)
+	const BEATS := [[0.66, 0.02], [1.0, 0.0], [0.86, 0.1], [0.95, 0.06]]
+	static var _made := {}
+
+	static func of(i: int) -> PackedVector2Array:
+		if not _made.has(i):
+			var w: float = BEATS[i][0]
+			var b: float = BEATS[i][1]
+			var half := [Vector2(0.98, 0.0), Vector2(0.9, 0.05), Vector2(0.78, 0.045), Vector2(0.4, 0.05), Vector2(0.27, 0.13), Vector2(0.33 - b, 0.42 * w), Vector2(0.24 - b * 1.6, 0.74 * w),
+				Vector2(0.02 - b * 2.2, 1.06 * w), Vector2(-0.1 - b * 2.2, 1.03 * w), Vector2(-0.02 - b * 1.8, 0.86 * w), Vector2(-0.14 - b * 1.6, 0.8 * w), Vector2(-0.05 - b, 0.6 * w), Vector2(-0.12, 0.38 * w), Vector2(-0.13, 0.17),
+				Vector2(-0.34, 0.11), Vector2(-0.5, 0.13)]
+			var all := PackedVector2Array(half)
+			for n in range(half.size() - 1, 0, -1):
+				all.append(Vector2(half[n].x, -half[n].y))
+			_made[i] = all
+		return _made[i]
+
+
 func _materials() -> void:
 	var more: Dictionary = head["more"]
 	var w: Array = more["walls"]

@@ -197,7 +197,10 @@ class Scene extends Node:
 		if day:
 			_night = _round([Color.WHITE, Color(0.96, 0.95, 0.94), DUSK, DUSK], [0.0, 0.14, 0.40, 1.0], Vector2(9, 9), CanvasItemMaterial.BLEND_MODE_MUL)
 			_pool = _round([Color(0.12, 0.09, 0.03), Color(0.08, 0.06, 0.02), Color(0.02, 0.015, 0.0), Color(0, 0, 0)], [0.0, 0.4, 0.75, 1.0], Vector2(2.6, 2.6), CanvasItemMaterial.BLEND_MODE_ADD)
-			_shade = _round([Color(0.05, 0.08, 0.16, 0.6), Color(0.05, 0.08, 0.16, 0.42), Color(0.05, 0.08, 0.16, 0.0)], [0.0, 0.6, 1.0], Vector2(0.78, 0.72), CanvasItemMaterial.BLEND_MODE_MIX)
+			# (the place's own blue, as every shadow on that lawn: a hard edge, thrown a little to the lower left)
+			_shade = _round([Color(0.10, 0.14, 0.27, 0.92), Color(0.10, 0.14, 0.27, 0.92), Color(0.10, 0.14, 0.27, 0.0)], [0.0, 0.8, 0.81], Vector2(0.66, 0.6), CanvasItemMaterial.BLEND_MODE_MIX)
+			_shade.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			_shade.position = at + Vector2(-18, 9)
 			return
 		_night = _round([Color.WHITE, Color(0.84, 0.88, 1.0), NIGHT, NIGHT], [0.0, 0.12, 0.34, 1.0], Vector2(9, 9), CanvasItemMaterial.BLEND_MODE_MUL)
 		_pool = _round([Color(0.26, 0.31, 0.42), Color(0.2, 0.25, 0.36), Color(0.07, 0.09, 0.15), Color(0, 0, 0)], [0.0, 0.45, 0.76, 1.0], Vector2(2.5, 2.5), CanvasItemMaterial.BLEND_MODE_ADD)
@@ -296,7 +299,7 @@ class Scene extends Node:
 			if _her.visible:
 				show_pic(_her, "stand%d" % clampi(floori((t - STAND) * 15.0), 0, 21))
 			var o := _e(OPEN, OPEN + 1.4, t)
-			_shade.scale = Vector2(0.78, 0.72).lerp(Vector2(1.35, 1.1), o)
+			_shade.scale = Vector2(0.66, 0.6).lerp(Vector2(1.14, 0.98), _e(OPEN + 0.45, OPEN + 1.5, t)) if day else Vector2(0.78, 0.72).lerp(Vector2(1.35, 1.1), o)
 		else:
 			for s in _heap + [_her, _shade]:
 				s.visible = false

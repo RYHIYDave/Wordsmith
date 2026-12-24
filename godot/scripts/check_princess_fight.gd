@@ -30,6 +30,10 @@ func run(main, hero, d: String) -> void:
 		return
 	if M._touch != null:
 		M._touch.set_process(false)
+	# (`--harm=1.3`: his blows count for so much more on her, for a film's length without another word on his arms)
+	if M._arg("harm") != "":
+		boss.max_life /= float(M._arg("harm"))
+		boss.life = boss.max_life
 	# (`--clean=1`: for the owner's film: a Princess of no words and no other name, no INVENTORY button, no lines at the left)
 	if M._arg("clean") == "1":
 		boss.words = []
@@ -167,7 +171,7 @@ func _season() -> void:
 		M.loot.derive()
 	if M._arg("runes") != "":
 		h.loadout.front[0] = ["fire"] if M._arg("runes") == "1" else Array(M._arg("runes").split(","))
-		h.loadout.front[1] = ["power"]
+		h.loadout.front[1] = ["power"] if M._arg("runes") == "1" else []
 		M.loot.derive()
 
 

@@ -313,6 +313,15 @@ static func by_day() -> bool:
 	return load("res://scripts/places_anew.gd").ON.has(16)
 
 
+func lit_by_place() -> bool:
+	return by_day()
+
+
+## (carried, or in a leap, she throws her picture as shadow too, as far off as she is high: solid_place.gd)
+func sat() -> bool:
+	return true
+
+
 ## How far it is night round her now, 0 to 1 (garden_anew.gd asks it).
 func night() -> float:
 	return fx._k * (1.0 - fx._day) if fx != null and is_instance_valid(fx) else 0.0

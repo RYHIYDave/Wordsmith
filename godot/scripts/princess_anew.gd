@@ -78,7 +78,8 @@ static func dress(m, sprite: CanvasItem, art, list: String) -> void:
 			sh.show_behind_parent = true
 			sh.material = shade()
 			sprite.add_child(sh)
-		sh.visible = true
+		# (on her floor anew the place throws it)
+		sh.visible = not (PRINCESS_FIGHT and load("res://scripts/places_anew.gd").ON.has(16))
 	elif sh != null:
 		sh.visible = false
 

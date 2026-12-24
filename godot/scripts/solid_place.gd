@@ -14,6 +14,7 @@ extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
 const NumberedArt := preload("res://scripts/numbered.gd")
+const InkArt := preload("res://scripts/ink.gd")
 ## The light's way over the floor for each unit it falls (solid/world.ts AX, AY), the dots of a unit of height, a block's side.
 var FALL := Vector2(1.25, -0.52)
 const ZPX := 39.2
@@ -249,7 +250,8 @@ varying flat float strong;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; lift = COLOR.r * 100.0 - 50.0; strong = COLOR.g; }
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
-	if (sort > 0) { int n = int(c.r * 255.0 + 0.5); c = n == 0 ? vec4(0.0) : vec4(texelFetch(pal, ivec2(n, 0), 0).rgb, 1.0); }
+	if (sort == 3) c = texelFetch(pal, ivec2(int(c.r * 255.0 + 0.5), textureSize(pal, 0).y > 1 ? int(c.a * 255.0 + 0.5) : 0), 0);
+	else if (sort > 0) { int n = int(c.r * 255.0 + 0.5); c = n == 0 ? vec4(0.0) : vec4(texelFetch(pal, ivec2(n, 0), 0).rgb, 1.0); }
 	vec2 w = floor(at) + vec2(0.5, 0.5 + lift);
 	vec2 p = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5;
 	int g = int(texture(ground, p * 8.0 / size).r * 255.0 + 0.5);
@@ -830,6 +832,9 @@ func _process(dt: float) -> void:
 func _cast_mat(spr: Sprite2D, water: bool) -> ShaderMaterial:
 	# (the list its numbers are looked up in, if its pictures are numbers: numbered.gd)
 	var pal = NumberedArt.list(spr.material)
+	# (or a list that goes with the sheet itself: ink.gd)
+	if pal == null and InkArt.listed(spr.texture):
+		return _cast_of(3, InkArt.sheet_of(spr.texture).get_meta(&"ink_list"), water)
 	return _cast_of(1 if pal != null else 0, pal, water)
 
 
@@ -897,7 +902,7 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	var lift: float = main.map.lift_at(m.world.x, m.world.y) if main != null and main.map != null else 0.0
 	var foot := Iso.to_screen(m.world.x, m.world.y) - Vector2(0, lift)
 	var home: Transform2D = Transform2D(0.0, -foot) * (_cast.global_transform.affine_inverse() * spr.global_transform)
-	var up: bool = m != hero and _aloft(m)
+	var up: bool = m != hero and _aloft(m) and not _sat(m)
 	for i in 2:
 		var s: Sprite2D = _shades[id][i]
 		s.visible = spr.modulate.a > 0.5 and not up
@@ -943,6 +948,11 @@ func _prop_shadow(m: Dictionary) -> void:
 
 
 ## (one up on a wall or a roof, floor 2's wall climbers: nothing is opened to show it, and it throws no shadow on the floor)
+static func _sat(m) -> bool:
+	var h2 = m.get("h2")
+	return h2 != null and h2.has_method("sat") and h2.sat()
+
+
 static func _aloft(m) -> bool:
 	var h2 = m.get("h2")
 	return h2 != null and h2.has_method("aloft") and h2.aloft(m)

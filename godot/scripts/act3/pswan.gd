@@ -370,8 +370,30 @@ func shown(m) -> Dictionary:
 	return {"list": list, "i": posmod(i, n) if list in LOOPS else mini(i, n - 1)}
 
 
+## Whether it is on the grass (there it throws its own picture as a shadow, on the floor anew: solid_place.gd).
+func sat() -> bool:
+	return wings(null) < 0
+
+
+func lit_by_place() -> bool:
+	return load("res://scripts/act3/princess_fight.gd").by_day()
+
+
+## Which of the four shapes its wings throw on the grass as it flies (garden_anew.gd): up, level, down, level; -1: it does not fly.
+func wings(m) -> int:
+	if not (high > 5.0 or list in ["fly", "dart", "haul"]):
+		return -1
+	if m == null or not list in ["fly", "dart", "haul"]:
+		return 1
+	var n: int = maxi(1, m.art.count(0, list))
+	return int(fposmod(float(floori(lt * m.art.fps(list))) / n * 4.0 + 0.5, 4.0))
+
+
 ## (its shade on the grass, smaller and fainter the higher it is)
 func _shadow(m) -> void:
+	# (the floor anew throws it: the light of the place)
+	if lit_by_place():
+		return
 	if _shade == null:
 		_shade = Shade.new()
 		_shade.show_behind_parent = true
