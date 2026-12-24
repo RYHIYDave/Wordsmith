@@ -1461,11 +1461,17 @@ func _ready() -> void:
 	# swipe_hold.gd; the trees read again with it, its talents in them)
 	# (HIS TRY SWITCH in the pause panel, kept with the device: as he left it; the checks are not held to a choice kept on this
 	# machine by an earlier one, and `--swipehold` is over it)
-	var sh_on: bool = preload("res://scripts/swipe_hold.gd").at_start(_arg("swipehold"), _arg("shots") != "")
+	# (SWIPE AND HOLD FOR EVERY HERO, off: `--swipeholdall=1` on for a run, or the test page's row; it takes the TRY row's place: aimed.gd SWIPE_HOLD_ALL)
+	const AimedAll := preload("res://scripts/aimed.gd")
+	if _arg("swipeholdall") != "":
+		AimedAll.SWIPE_HOLD_ALL = _arg("swipeholdall") == "1"
+	var sh_on: bool = AimedAll.SWIPE_HOLD_ALL or preload("res://scripts/swipe_hold.gd").at_start(_arg("swipehold"), _arg("shots") != "")
 	if _arg("swipehold") != "" or sh_on:
 		preload("res://scripts/swipe_hold.gd").on = sh_on
 		preload("res://scripts/talents.gd").D = {}
 		preload("res://scripts/talents.gd")._b2_tree = {}
+	# (the big moves with the TRY row kept: `--aimed=1`)
+	AimedAll.ON = AimedAll.SWIPE_HOLD_ALL if _arg("aimed") == "" else _arg("aimed") == "1"
 	# (DEFENCE IN EVERY TREE, off till his yes: `--deftal=1` on: talents.gd DEFENCE_TALENTS; the trees read again with it)
 	if _arg("deftal") != "":
 		preload("res://scripts/talents.gd").DEFENCE_TALENTS = _arg("deftal") == "1"
@@ -2384,6 +2390,9 @@ func set_swipehold(v: bool) -> void:
 		hero.auto_roll = Vector2.INF
 		if hero.roll != null:
 			hero.roll.stop()
+		hero.aim_hold.clear()
+		if hero.big != null:
+			hero.big.stop()
 		var was: Array = hero.talents.duplicate()
 		hero.talents = Tal.clean(hero.cls, loot.talent_level(), hero.talents)
 		hero.talents_changed()
@@ -5586,6 +5595,19 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (the Chained One's life with BOSS_FEAR on, in the story, hardcore and endless: --only=bossfearlife, check_boss_fear_life.gd)
 	if _arg("only") == "bossfearlife":
 		await preload("res://scripts/check_boss_fear_life.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE NEW SWIPE+HOLD MOVES: --only=aimed, check_aimed.gd; --only=aimedfilm, its film)
+	if _arg("only") == "aimed":
+		await preload("res://scripts/check_aimed.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "bigframe":
+		await preload("res://scripts/check_big.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "aimedfilm":
+		await preload("res://scripts/check_aimed.gd").new().film(self, hero, dir)
 		get_tree().quit()
 		return
 	# (SWIPE+HOLD AND THE PLAIN ROLL: --only=swipehold, check_swipehold.gd: the gesture told apart, the roll, its talents, the switch

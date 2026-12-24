@@ -22,6 +22,7 @@ const Melds := preload("res://scripts/melds.gd")
 const Talents := preload("res://scripts/talents.gd")
 ## (SWIPE+HOLD AND THE PLAIN ROLL: swipe_hold.gd, its switch; roll.gd)
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const Aimed := preload("res://scripts/aimed.gd")
 
 var h  # hero.gd
 var cls := ""
@@ -69,7 +70,7 @@ func _init(hero, c := "") -> void:
 ## (game.ts refresh: a roll holds two charges while the moves wait their turns, cooldowns the limit; anything else one)
 func limit_changed() -> void:
 	for i in 3:
-		max_charges[i] = 2 if str(_def(i)["kind"]) == "roll" and not h.by_mana() else 1
+		max_charges[i] = 2 if str(_def(i)["kind"]) == "roll" and not h.by_mana() and not (i == 2 and SwipeHold.on and Aimed.has_move(h)) else 1
 		charges[i] = max_charges[i]
 	if has_method("talents_changed"):
 		call("talents_changed")
@@ -718,6 +719,12 @@ func _step_shots(dt: float) -> void:
 					if not bool(p["pierce"]):
 						dead = true
 						break
+					# (THE RANGER'S POWER DRAW, heroes/ranger_draw.gd: an arrow that goes through only so many)
+					if p.has("hits_left"):
+						p["hits_left"] = int(p["hits_left"]) - 1
+						if int(p["hits_left"]) <= 0:
+							dead = true
+							break
 			if not dead and r["zone"] != null:
 				p["trail"] = float(p["trail"]) + stp
 				if float(p["trail"]) >= 0.8:
@@ -760,7 +767,7 @@ func _shot_hit(p: Dictionary, m) -> void:
 	if p.get("look", "") == "ball":
 		_ball_burst(p, m)
 	# (THE RANGER'S SNIPE: drawn, it knocks back what it hits, the harder the fuller the draw)
-	if arrow and not m.dead and float(p.get("snipe", 0.0)) > 0.05:
+	if arrow and not m.dead and float(p.get("snipe", 0.0)) > 0.05 and bool(p.get("knock", true)):
 		m.throw_from(m.world - Vector2(p["vx"], p["vy"]), float(T["swap"]["snipe"]["push"]) * float(p["snipe"]))
 	# (Long Shot, the arrow knocks back what it hits; Split Shot, one that kills splits into three, flying on)
 	if arrow and not m.dead and h.has("longshot"):

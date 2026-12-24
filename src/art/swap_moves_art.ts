@@ -28,7 +28,7 @@ const at = (move: Move3, t: number): P => {
 
 /** His Shot at full draw, and drawn on past it to his cheek, the bow lifted to his eye: Snipe's anchor. */
 const DRAWN: P = at(RU_SHOT3, 0.233);
-const ANCHOR: P = {
+export const ANCHOR: P = {
   ...DRAWN,
   rhx: (DRAWN.rhx ?? 11.7) - 4.5,
   rhz: (DRAWN.rhz ?? 3) + 4,
@@ -54,7 +54,7 @@ export const RU_SNIPE_START3: Move3 = {
  * leans back into it, over the draw's 1.5 s (game/swap_moves.ts SWAP_TUNE.snipe.full); then held at its fullest, a tremor in
  * the string hand and the bow (looped from 1.5 s).
  */
-const DEEP: P = {
+export const DEEP: P = {
   ...ANCHOR,
   rhx: (ANCHOR.rhx ?? 7) - 5.5,
   rhz: (ANCHOR.rhz ?? 7) + 0.8,

@@ -38,6 +38,9 @@ const TURNED := {
 	"rollshoulder": {"reach": 0.85, "far": 1.2, "dmg": 0.4},
 }
 ## (the after-images: one every GHOST_EVERY s, each fading over GHOST_LIFE)
+## (A HERO'S OWN ROLL, his pictures' list called `roll` (baked_hero.gd named): it lasts the roll and UP seconds more, in which he comes up out of it; he may walk
+## or strike out of those)
+const UP := 0.12
 const GHOST_EVERY := 0.045
 const GHOST_LIFE := 0.22
 const PUFF_LIFE := 0.3
@@ -62,6 +65,7 @@ var rings: Array = []
 var puffs: Array = []
 var bombs: Array = []
 var _ghost_in := 0.0
+var _up_t := -1.0
 var fx: Node2D
 
 
@@ -86,6 +90,7 @@ func turned() -> String:
 func stop() -> void:
 	mv = {}
 	want = {}
+	_up_t = -1.0
 	cd = 0.0
 	ghosts = []
 	rings = []
@@ -94,6 +99,17 @@ func stop() -> void:
 	_ghost_in = 0.0
 	if fx != null:
 		fx.queue_redraw()
+
+
+## Whether he is seen in it: rolling, or coming up out of it.
+func showing() -> bool:
+	return active() or _up_t >= 0.0
+
+
+## His own roll's list, by its name; -1 none.
+func own_list() -> int:
+	var n: int = h.art.named("roll")
+	return n if n >= 0 or not h.arts.has("dungeon") else h.arts["dungeon"].named("roll")
 
 
 ## Ready (0 to 1), for the HUD.
@@ -106,6 +122,10 @@ func readiness() -> float:
 func step(dt: float, way: Vector2, hooked: bool) -> bool:
 	cd = maxf(0.0, cd - dt * h.cd_pace())
 	_age(dt)
+	if _up_t >= 0.0:
+		_up_t += dt
+		if _up_t >= UP or way != Vector2.ZERO or h._act != "" or (h.kit != null and not h.kit.attack.is_empty()):
+			_up_t = -1.0
 	if h.auto_roll != Vector2.INF:
 		want = {"at": h.auto_roll, "t": WANT_FOR}
 		h.auto_roll = Vector2.INF
@@ -240,6 +260,8 @@ func _land() -> void:
 		return
 	var kind: String = mv["kind"]
 	mv = {}
+	if own_list() >= 0 and kind in ["", "rolltumble", "rollshadow", "rollbomb", "rollshoulder"]:
+		_up_t = 0.0
 	if h.kit != null:
 		h.kit._anim_t = 0.0
 	_dust(h.world)
@@ -379,10 +401,12 @@ func _dust(at: Vector2) -> void:
 
 ## [list, frame, squash x, squash y, alpha] he is seen in while he rolls (hero.gd _show), or [] for his own.
 func look(side: int) -> Array:
-	if mv.is_empty():
+	var own := own_list()
+	if mv.is_empty() and (_up_t < 0.0 or own < 0):
 		return []
-	var k := clampf(float(mv["t"]) / float(mv["dur"]), 0.0, 1.0)
-	var kind: String = mv["kind"]
+	var on: float = float(mv.get("dur", ROLL["secs"]))
+	var k := clampf(float(mv["t"]) / on, 0.0, 1.0) if not mv.is_empty() else 1.0
+	var kind: String = mv.get("kind", "")
 	if kind == "rollblink":
 		# (gone and there: she comes in out of nothing)
 		return [0, 0, 1.0, 1.0, clampf(k * 1.4, 0.15, 1.0)]
@@ -390,6 +414,9 @@ func look(side: int) -> Array:
 		var n: int = h.art.count(side, 14)
 		if n > 0:
 			return [14, mini(n - 1, int(k * minf(n - 1, 16))), 1.0, 1.0, 1.0]
+	if own >= 0:
+		var no: int = h._town_moves(side, own).count(side, own)
+		return [own, mini(no - 1, int((k * on + maxf(0.0, _up_t)) / (on + UP) * no)), 1.0, 1.0, 1.0]
 	# (the Ranger in his own roll's pictures; anyone else his run played fast, low to the floor)
 	if h.cls == "ranger" and h.art.count(side, 40) > 0:
 		var nr: int = h.art.count(side, 40)
