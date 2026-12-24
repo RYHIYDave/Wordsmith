@@ -110,6 +110,8 @@ var _foe_open := 0.0
 var _foe_at := Vector3.ZERO
 var _bits: Array = []  # dust and stones thrown: [at, speed, born, lives, size, colour]
 var _stair := {}
+## (what each flag of the stairs gives as it falls; "": nothing)
+var stair_sound := "slam"
 var _most := 0         # the most blocks of ground held at once
 ## (a place whose blocks carry, in 32 rows more, how high every fourth dot is: solid_places.ts `heights`; it gives its own `_ground_mat`)
 var heights := false
@@ -746,8 +748,8 @@ func _step_stair(dt: float) -> void:
 		if not f["gone"]:
 			f["gone"] = true
 			hero.kick(4.0 + 3.0 * _rand(int(f["goes"] * 100.0), 2))
-			if main.sfx != null:
-				main.sfx.play("slam", -6.0)
+			if main.sfx != null and stair_sound != "":
+				main.sfx.play(stair_sound, -6.0)
 			_burst(f["mid"], 16, 120.0)
 		n.position = Vector2(0, 900.0 * u * u).round()
 		n.modulate.a = 1.0

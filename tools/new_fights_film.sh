@@ -10,6 +10,7 @@ one() {
     physician) A="--only=physicianfight $C";; cantor) A="--only=cantorfights --what=film --secs=$S";; turnkey) A="--only=turnkeyanew $C --life=4";; stoker) A="--only=stokeranew $C --hands=film --tough=1.2";;
     amalgam) A="--only=amalgamdeadly --boss=amalgam"; export WS_PROFILE_CLS=warrior WS_AM_FIGHTS=1 WS_AM_HANDS=middling;;
     queen) A="--only=queenanew $C";; stag) A="--only=staganew $C --hand=good";; pair) A="--only=pairpainted $C";; censor) A="--only=censoranew $C --life=0.9";;
+    princess) A="--only=princessfight $C";; wolf) A="--only=wolfanew $C";;
     prince) A="--only=princefight --what=fight --heroes=warrior --hands=middling --film=1";; king) A="--only=gkinganew $C --life=0.7";; moth) A="--only=mothanew $C";;
   esac
   XDG_DATA_HOME="$OUT/data_$k" timeout 1500 xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 --write-movie "$OUT/$k.avi" -- $A --newfights=1 $MORE --shots="$OUT" --phone=1266x585 --touch=1 > "$OUT/$k.log" 2>&1
@@ -21,7 +22,7 @@ if [ "$DO" = shoot ]; then
   [ -e godot/override.cfg ] && { echo "godot/override.cfg is there already"; exit 1; }
   trap 'rm -f godot/override.cfg' EXIT
   printf '[display]\nwindow/size/viewport_width=1266\nwindow/size/viewport_height=584\n' > godot/override.cfg
-  printf '%s\n' ${*:-warden headsman turnkey chained stoker amalgam fleshmancer queen cantor stag crier pair physician censor prince king moth wordsmith} | xargs -P "${JOBS:-4}" -I{} bash -c 'one {}'; exit; fi
+  printf '%s\n' ${*:-warden headsman turnkey chained stoker amalgam fleshmancer queen cantor stag wolf crier pair physician censor princess prince king moth wordsmith} | xargs -P "${JOBS:-4}" -I{} bash -c 'one {}'; exit; fi
 N=0; rm -f "$OUT"/cut_*.mp4 "$OUT/list"
 for q in $1; do N=$((N+1)); f=$(printf "$OUT/cut_%02d.mp4" $N); echo "file '$f'" >> "$OUT/list"
   ffmpeg -v error -y -ss "${q#*:}" -i "$OUT/${q%%:*}.avi" -t "${2:-6}" -vf "scale=1266:584,setsar=1,drawtext=text='${q%%:*}':x=w-tw-150:y=10:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=5" -r 30 -c:v libx264 -preset slow -b:v "${RATE:-1250k}" -maxrate 1600k -bufsize 3200k -pix_fmt yuv420p -c:a aac -ar 44100 -ac 2 -b:a 96k "$f"; done

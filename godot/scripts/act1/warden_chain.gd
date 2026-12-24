@@ -121,7 +121,7 @@ func _shut(h) -> void:
 	phase = "lands"
 	t = 0.0
 	rules.caught(self)
-	mgr.sfx.play("warden_shackle", 0.0)
+	mgr.sfx.play("warden_shackle")
 	at = h.world
 	block = h.world
 	for k in 16:

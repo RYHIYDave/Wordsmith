@@ -8,7 +8,6 @@ const Stags := preload("res://scripts/stag_anew.gd")
 const Chained := preload("res://scripts/chained_anew.gd")
 
 const MIX := {
-	"warden": {"step_": ["", -5.0], "swing": ["", -1.0], "hit": ["", -1.0], "crit": ["", -1.0], "hurt": ["", -1.0], "whirl": ["", -1.0], "dodge": ["", -1.0], "lunge": ["", -1.0]},
 	"turnkey": {"step_": ["", -4.0], "swing": ["", -2.0], "hit": ["", -2.0], "crit": ["ph_crit", -3.0]},
 	"queen": {"step_gravel": ["cq_step", -3.0], "swing": ["", -2.0], "hit": ["", -2.0], "crit": ["ph_crit", -3.0], "atkVulture": ["cq_birdcry", -5.0], "vulture_death": ["cq_birddies", -3.0], "monster_die": ["", -3.0]},
 	"moth": {"step_stone": ["", -4.0], "swing": ["", -2.0], "hit": ["", -2.0], "crit": ["ph_crit", -3.0]},

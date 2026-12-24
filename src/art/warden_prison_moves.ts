@@ -28,7 +28,7 @@ function turned(a: readonly [V3, V3], b: readonly [V3, V3], k: number): [V3, V3]
   return [h, turn(was, h, r * k)];
 }
 /** Between two whole poses. */
-function blend(a: WpPose, b: WpPose, k: number): WpPose {
+export function blend(a: WpPose, b: WpPose, k: number): WpPose {
   const o: Record<string, unknown> = { ...a }, A = a as unknown as Record<string, unknown>;
   for (const [n, v] of Object.entries(b)) {
     const w = A[n];
@@ -42,15 +42,15 @@ function blend(a: WpPose, b: WpPose, k: number): WpPose {
 }
 type Ease = (k: number) => number;
 const IN: Ease = (k) => k * k, OUT: Ease = (k) => 1 - (1 - k) * (1 - k), IO: Ease = smooth, OUT3: Ease = (k) => 1 - (1 - k) ** 3;
-type Key = readonly [number, WpPose, Ease];
-const keyedW = (keys: readonly Key[]) => (f: number): WpPose => {
+export type Key = readonly [number, WpPose, Ease];
+export const keyedW = (keys: readonly Key[]) => (f: number): WpPose => {
   if (f <= keys[0][0]) return keys[0][1];
   for (let i = 1; i < keys.length; i++) if (f <= keys[i][0]) return blend(keys[i - 1][1], keys[i][1], keys[i][2]((f - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])));
   return keys[keys.length - 1][1];
 };
 
 /** A list made whole: his elbows through it, and what hangs on him, late. */
-function whole(n: number, fps: number, at: (f: number) => WpPose, o: { loop?: boolean; ground?: number; fx?: (f: number) => Fx | undefined } = {}): WpPose[] {
+export function whole(n: number, fps: number, at: (f: number) => WpPose, o: { loop?: boolean; ground?: number; fx?: (f: number) => Fx | undefined } = {}): WpPose[] {
   const ps = Array.from({ length: n }, (_, f) => {
     let p = at(f);
     // (a hand's breadth short of the beam, the shoulder gives)
@@ -102,7 +102,7 @@ const walk = (f: number): WpPose => {
 export const SLAM_HIT = 22;
 const plain = (q: Pv): Pv => ({ ...q, blow: BODY.blow, doorHang: E(0, 0.2, -1), wave: 0, lamp: E(0, 0, -1) });
 const Hu = plain(HUNG), Hu2: Pv = { ...Hu, hip: E(-17, -3, -10), lean: -33, grip: E(-37, -8, 120), th: 218, breath: 2.6 }, Fa = plain(FALL), Do = plain(DOWN), Do2: Pv = { ...Do, hip: E(25, 1, -20), lean: 60 };
-const LIFTED: WpPose = struck(plain({ ...B, hip: E(6, 1, -13), lean: 16, hipLean: 8, twist: -8, grip: E(36, -14, 76), th: 74, az: -8, footL: E(30, 22, 7), outL: 18, footR: E(-14, -22, 7), outR: -26, doorAz: 62 }), 20, true);
+export const LIFTED: WpPose = struck(plain({ ...B, hip: E(6, 1, -13), lean: 16, hipLean: 8, twist: -8, grip: E(36, -14, 76), th: 74, az: -8, footL: E(30, 22, 7), outL: 18, footR: E(-14, -22, 7), outR: -26, doorAz: 62 }), 20, true);
 const gather = carried({ hip: E(-3, -1, -18), lean: 22, twist: -14, hipTwist: -8, headUp: 0, doorAz: 48 });
 const up = keyedW([[0, STAND, IO], [5, gather, IO], [13, struck(Hu, 20, true), OUT], [17, struck(Hu2, 20, true), IO]]);
 const down = keyedW([[26, struck(Do2, 24.2, true), IO], [36, LIFTED, IO], [46, STAND, IO]]);
@@ -122,7 +122,7 @@ const slamFx = (f: number): Fx | undefined => {
 export const GATE_HIT = 20;
 const HIGH: WpPose = struck(plain({ ...B, hip: E(-2, 1, -1), lean: -12, hipLean: -6, twist: -8, headUp: 10, jaw: 0, th: 270, az: -90, grip: E(34, -14, 124), shL: E(6, -1, 8), shR: E(6, -2, 8), footL: E(22, 26, 9), outL: 24, toeL: 14, footR: E(-20, -24, 9), toeR: 14, outR: -26, doorAz: 72 }), 24, true);
 const DROVE: WpPose = struck(plain({ ...B, hip: E(6, 1, -24), lean: 36, hipLean: 18, twist: -12, headUp: -6, th: 270, az: -90, grip: E(52, -18, 78), shL: E(8, -1, -5), shR: E(6, -2, -4), footL: E(24, 26, 7), outL: 24, footR: E(-22, -24, 7), outR: -26, doorAz: 78 }), 24, true);
-const CALL: WpPose = struck(plain(CALLS), 24, true);
+export const CALL: WpPose = struck(plain(CALLS), 24, true);
 const gateAt = keyedW([[0, STAND, IO], [5, gather, IO], [13, HIGH, OUT], [17, HIGH, IO], [GATE_HIT, DROVE, IN], [23, DROVE, IO], [32, CALL, OUT], [50, CALL, IO], [57, LIFTED, IO], [66, STAND, IO]]);
 const gate = (f: number): WpPose => { const p = gateAt(f); return f > 30 && f < 51 ? { ...p, headUp: p.headUp + 1.6 * Math.sin(f * 2.2), breath: 1.2 + Math.sin(f * 0.5) } : p; };
 const gateFx = (f: number): Fx | undefined => { const t = (f - GATE_HIT) / 30, c = E(52, -20, 0); return t < 0 || t > 0.45 ? undefined : { stones: flying(c, t + 0.04, 11, 190, 220, 4.2, 7), ...(t < 0.12 ? { sparks: sparks(E(c[0], c[1], 5), E(0, 0, 1), 10, 11 + 80 * t, 3.4, 9) } : {}) }; };

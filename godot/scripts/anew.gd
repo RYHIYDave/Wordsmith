@@ -80,7 +80,7 @@ static func flags(arg: Callable) -> void:
 static var NEW_FIGHTS := false
 ## A fight more is a line here: [its flag, its script, its switch] each, and `hall`: the floor painted anew it stands in.
 const FIGHTS := {
-	"warden": {"on": [["wardenanew", "act1/warden_anew", "WARDEN_ANEW"]], "hall": 1},
+	"warden": {"on": [["wardenanew", "act1/warden_anew", "WARDEN_ANEW"], ["wardenanewintro", "boss_cines/warden_anew", "WARDEN_ANEW_INTRO"]], "hall": 1},
 	"turnkey": {"on": [["turnkeyanew", "turnkey_anew", "TURNKEY_ANEW"]]},
 	"headsman": {"on": [["headsmananew", "headsman_anew", "HEADSMAN_ANEW"], ["headsmanfight", "headsman_fight", "HEADSMAN_FIGHT"]], "hall": 2},
 	"chained": {"on": [["chainedanew", "chained_anew", "CHAINED_ANEW"], ["chainedfight", "chained_anew", "CHAINED_FIGHT"]], "hall": 3},

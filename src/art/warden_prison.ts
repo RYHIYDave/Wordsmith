@@ -21,6 +21,8 @@ import type { WnPose } from './warden_anew';
 const D = Math.PI / 180;
 const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v));
 const sq = (a: V3, to: V3): V3 => norm(sub(a, mul(to, dot(a, to))), norm(cross(to, Math.abs(to[2]) < 0.8 ? [0, 0, 1] : [1, 0, 0])));
+/** From his fist to the tip of his great key. */
+export const GREAT_KEY = 58;
 /** Half of the tower's corner: the way it strikes, across, along the beam. */
 export const STONE_HALF: V3 = [22, 17.5, 19.5];
 
@@ -49,6 +51,12 @@ export type WpPose = WnPose & {
   /** A great key in his left fist, the way it points; his hammer let go. */
   bigKey?: V3;
   noHammer?: number;
+  /** THE GREAT KEY IN HIS RIGHT HAND (his entrance): the way its shaft goes, on from his forearm; his fist round its bow, the bow's bar the way his thumb
+   *  goes (`thumbR`, `handRWay`): the hand turned is the key turned. How much of it is sunk in what it stands in (his lengths). */
+  keyR?: V3;
+  keyIn?: number;
+  /** His lantern close behind his own door's window (walled in): how bright the window stands (0 to 1). */
+  within?: number;
   /** The way his lantern hangs on its hook (none: straight down); gone from it. */
   lamp?: V3;
   lampGone?: number;
@@ -304,7 +312,7 @@ export function paintGate(long: number, up: number, yaw: number, C: { w: number;
   return paint7(b, stage('front', C.ax, C.ay, C), [], C.w, C.h, ENEMY_RIM).px;
 }
 
-export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J: WdJoints; Q: WpPose; rune: V3; eyes: V3[]; keys: V3; door: V3; lamp: V3 } {
+export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J: WdJoints; Q: WpPose; rune: V3; eyes: V3[]; keys: V3; door: V3; lamp: V3; lock: V3; lockN: V3 } {
   const Q: WpPose = { ...base, ...pose };
   let J = wardenJoints(Q);
   const b = new Solid7();
@@ -513,6 +521,8 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
     for (const s of [1, -1]) plate(`wfs${s}`, [w1 + 1, w0 - 1].map((z) => [DP(s * 11.6 - 1.7, z, -3.4), DP(s * 11.6 + 1.7, z, -3.4), DP(s * 11.6 + 1.7, z, 3.4), DP(s * 11.6 - 1.7, z, 3.4)]), { cap: [true, true], rough: 0.7 });
     if (Q.barsGone < 0.5) for (const x of [-6, 0, 6]) b.loft(`wbar${x}`, M.bar, [ring(DP(x, w0), mul(DX, 1.5), mul(DN, 1.5), 5), ring(DP(x, w1), mul(DX, 1.5), mul(DN, 1.5), 5)]);
     else for (const x of [-6, 0, 6]) for (const [z, k] of [[w0, 1], [w1, -1]] as const) b.loft(`wstub${x}${k}`, M.worn, [ring(DP(x, z), mul(DX, 1.5), mul(DN, 1.5), 5), ring(DP(x + k * 1.6, z + k * (3 + 2 * hash(x, k + 3, 33)), 1.4), mul(DX, 0.7), mul(DN, 0.7), 5)], { cap: [false, true] });
+    // (his lantern behind it: the hole behind the bars full of its light, brightest at the flame)
+    if (Q.within) for (const [x, z, w, h, t] of [[0, 18.5, 12, 8.6, 1], [0.6, 17.6, 9.2, 7.4, 2], [1, 16.6, 6.2, 6, 3], [1.2, 16, 3.6, 4.4, 5]] as const) { const v = Math.max(0, t - Math.round((1 - Q.within) * 3)), o = -3.2 + t * 0.12; b.quad(`wl${t}`, M.flame, DP(x - w, z - h, o), DP(x + w, z - h, o), DP(x + w, z + h, o), DP(x - w, z + h, o), 0, -1, [v, 0, v, 0]); }
     // (its hinges: two great knuckles on the outer edge)
     for (const z of [-26, 1, 32]) b.loft(`knk${z}`, M.worn, [ring(DP(22.4, z - 5), mul(DX, 3.2), mul(DN, 3.2), 7), ring(DP(22.4, z + 5), mul(DX, 3.2), mul(DN, 3.2), 7)], { cap: [true, true] });
     // (the lock's plate; the three keys, the only gold of him: one in the lock, the ring through its bow)
@@ -581,6 +591,15 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
     b.loft('gkbow', M.gold, along(Array.from({ length: 11 }, (_, j) => { const a = (j / 10) * 2 * Math.PI; return { p: at3(f, d, -13 + Math.cos(a) * 6, x, Math.sin(a) * 6), x: 1.7, y: 1.7 }; }), y, 4, 45));
     b.loft('gkst', M.gold, along([{ p: at3(f, d, -8), x: 1.9, y: 1.9 }, { p: at3(f, d, 26), x: 1.9, y: 1.9 }], x, 5), { cap: [true, true] });
     for (const [u, l] of [[24, 9], [17, 6.5]] as const) b.block(`gkb${u}`, M.gold, at3(f, d, u, x, -l / 2), mul(x, l / 2), mul(d, 2), mul(y, 1.5));
+  }
+  if (Q.keyR) {
+    M.gkey = b.stuff({ ramp: GOLD, gain: 1.15, lift: 0.36, least: 3, gloss: 0.84, shine: 1, bold: 1.5, takes: 0.4 });
+    // (as long as his forearm: a bow of three loops' weight, a collar, two teeth)
+    const f = J.arm[-1].fist, d = norm(Q.keyR), r = sq(Q.thumbR ?? [0, 0, 1], d), y = cross(d, r), L = GREAT_KEY - (Q.keyIn ?? 0), c = at3(f, d, 8);
+    b.loft('grbow', M.gkey, along(Array.from({ length: 15 }, (_, j) => { const a = (j / 14) * 2 * Math.PI; return { p: at3(c, d, Math.cos(a) * 11.4, r, Math.sin(a) * 13.6), x: 3, y: 2.6 }; }), y, 5, 45));
+    b.loft('grst', M.gkey, along([{ p: at3(f, d, 18), x: 3.1, y: 3.1 }, { p: at3(f, d, Math.max(20, L)), x: 2.9, y: 2.9 }], r, 6), { cap: [true, true] });
+    b.loft('grcol', M.gkey, [ring(at3(f, d, 21), mul(r, 5), mul(y, 5), 7), ring(at3(f, d, 25), mul(r, 5), mul(y, 5), 7)], { cap: [true, true] });
+    for (const [u, l] of [[GREAT_KEY - 3, 16], [GREAT_KEY - 12, 11.5]] as const) if (u + 3 < L) b.block(`grb${u}`, M.gkey, at3(f, d, u, r, l / 2), mul(r, l / 2), mul(d, 3), mul(y, 2.3));
   }
   // THE SEVEN BARS out of his own door, a fan in his fist
   if ((Q.irons ?? 0) > 0.5) {
@@ -659,7 +678,7 @@ export function prisonSolid(pose: Partial<WpPose>, base: WpPose): { b: Solid7; J
     b.glows.push({ a: at3(light, hangs, -4), b: at3(light, hangs, 6), r: 60, k: 1.1 });
   }
   if (Q.onlyHammer) (b as unknown as { tris: unknown[] }).tris = hammer;
-  return { b, J, Q, rune, eyes, keys, door: DC, lamp: light };
+  return { b, J, Q, rune, eyes, keys, door: DC, lamp: light, lock, lockN: DN };
 
 }
 
@@ -692,7 +711,7 @@ function coldEdge(b: Solid7, dr: Drawn7): void {
 }
 
 
-export interface WpDrawn { px: Px; dr: Drawn7; at: (p: V3) => readonly [number, number]; J: WdJoints; rune: V3; eyes: V3[]; keys: V3; door: V3; lamp: V3 }
+export interface WpDrawn { px: Px; dr: Drawn7; at: (p: V3) => readonly [number, number]; J: WdJoints; rune: V3; eyes: V3[]; keys: V3; door: V3; lamp: V3; lock: V3 }
 /** HIM painted, turned `yaw` degrees to his left of facing the eye's lower right (art/warden2_sculpt.ts WD_TURN). */
 export function paintPrison(pose: Partial<WpPose>, base: WpPose, yaw = 0, C: { w: number; h: number; ax: number; ay: number } = WD_CANVAS): WpDrawn {
   const a = yaw * D;
@@ -711,7 +730,7 @@ export function paintPrison(pose: Partial<WpPose>, base: WpPose, yaw = 0, C: { w
     const dx = paint7(e, stage('front', C.ax, C.ay, C), [], C.w, C.h, null), d = dr.px.d, f = dx.px.d;
     for (let k = 0; k < C.w * C.h; k++) if (f[k * 4 + 3] && (!d[k * 4 + 3] || dr.stuff[k] < 0 || dx.z[k] > dr.z[k] + 1)) d.set(f.subarray(k * 4, k * 4 + 4), k * 4);
   }
-  return { px: dr.px, dr, at: (p) => st.at(out(p)) as [number, number], J: r.J, rune: r.rune, eyes: r.eyes, keys: r.keys, door: r.door, lamp: r.lamp };
+  return { px: dr.px, dr, at: (p) => st.at(out(p)) as [number, number], J: r.J, rune: r.rune, eyes: r.eyes, keys: r.keys, door: r.door, lamp: r.lamp, lock: r.lock };
 }
 
 /** A prison lantern hung at `p` the way `d` goes: a ring, a peaked cap, four bars round a flame, a foot. */
