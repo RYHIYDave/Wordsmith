@@ -62,6 +62,7 @@ var spent := 0
 var laid := 0
 ## (how long nothing of it has been laid: attack_kit.gd _put_away)
 var idle := 0.0
+var _fist := -1.0
 
 
 func _init(what: String, on) -> void:
@@ -238,7 +239,7 @@ func ground(at: Vector2, r: float, t: float, dur: float, id: int, beat := 0.0) -
 		if grounds.size() < 24:
 			grounds.append({"at": at, "r": r, "t": t, "dur": dur, "id": absi(id), "beat": 0.0})
 		return
-	if name == "smoke":
+	if str(T["atlas"]) == "smoke":
 		if randf() < 0.2 * r:
 			stand(at + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * r, 1.0, 0.8)
 		return
@@ -919,6 +920,13 @@ func struck(x: float, y: float, m) -> void:
 	if str(T["shot"]) == "jag" and h != null and str(h.cls) == "brawler":
 		for k in 2:
 			bolt(h.position + Vector2(way.x * 14.0, -44.0 - 8.0 * k), p + way * 30.0 + Vector2(randf_range(-8.0, 8.0), randf_range(-18.0, 10.0)), 0.62 - 0.2 * k, 0.2)
+	# (a fist tells only whom it hit, never an area: what it is made of breaks there, small, one at a time; the four's own were given to him by themselves)
+	if m != null and h != null and str(h.cls) == "brawler" and not Materials.LIT.has(name) and float(T["lands"]) <= 0.0 and clock - _fist > 0.12:
+		_fist = clock
+		if T.get("mark", "none") == "plate":
+			broken(m.world, 0.95, false)
+		else:
+			once(_burst(), m.world, 0.8 * at_size(), clampf(way.x * 0.12, -0.12, 0.12), 0.0, way.x < 0.0)
 	if float(T["lands"]) > 0.0 and m != null:
 		once(_burst(), m.world, float(T["lands"]), clampf(way.x * 0.12, -0.12, 0.12), 0.0, way.x < 0.0)
 		if not T.get("mark", "none") in ["", "plate"]:

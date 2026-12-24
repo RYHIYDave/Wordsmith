@@ -84,12 +84,15 @@ func tick(dt: float) -> void:
 	if rules != null:
 		for cl in rules.clouds:
 			if float(cl["dur"]) - float(cl["t"]) > 0.5:
-				fx.kit.pile("smoke").ground(Vector2(cl["x"], cl["y"]), float(cl["r"]), cl["t"], cl["dur"], 1)
+				var cm = fx.cmfx._rules()
+				var ids: Array = cm._info(cl).get("melds", []) if cm != null else []
+				var P = fx.kit.pile("smoke" if ids.is_empty() else fx.kit.acts.made(fx.kit.Words.data()["melds"][str(ids[0])]))
+				P.ground(Vector2(cl["x"], cl["y"]), float(cl["r"]), cl["t"], cl["dur"], floori(float(cl["x"]) * 7.0 + float(cl["y"]) * 13.0))
 		# (whoever is smoked: a head of it comes off him now and then, low, that he is still seen)
 		for id in rules.smoked:
 			var m = rules.smoked[id]["m"]
 			if is_instance_valid(m) and not m.dead and m.visible and randf() < 2.2 * dt:
-				fx.kit.pile("smoke").stand(m.world + Vector2(randf_range(-0.3, 0.3), randf_range(-0.3, 0.3)), 0.7, 0.8)
+				fx.kit.pile_of("smoking").stand(m.world + Vector2(randf_range(-0.3, 0.3), randf_range(-0.3, 0.3)), 0.7, 0.8)
 	for k in range(bits.size() - 1, -1, -1):
 		bits[k]["t"] = float(bits[k]["t"]) + dt
 		if float(bits[k]["t"]) >= float(bits[k]["dur"]):

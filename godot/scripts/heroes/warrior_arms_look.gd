@@ -72,6 +72,9 @@ func on_event(e: Dictionary, _fx) -> void:
 			glints.append({"x": e["x"], "y": e["y"], "t": 0.0})
 		"quake":
 			quakes.append({"x": e["x"], "y": e["y"], "q": int(e["q"]), "side": _facing(float(e["fx"]), float(e["fy"])), "t": 0.0})
+			# (its cracks read as a spider: the floor is broken in one broad plate instead: attack_pile.gd)
+			if _fx != null and _fx.Kit.ON:
+				_fx.kit.pile("stone").broken(Vector2(e["x"], e["y"]), 1.7, true)
 
 
 ## (art/warrior_up_art.ts wuFacing) Which of his eight sides a way on the floor is.
@@ -126,7 +129,8 @@ func _draw() -> void:
 		var t: float = p["t"]
 		var grown := mini(cn - 1, floori(t / 0.15 * cn))
 		var a := clampf((float(L["seconds"]) - t) / float(L["fade"]), 0.0, 1.0)
-		_piece(self, _qsheet, _qpics, "%d:cracks:%s:%d" % [p["q"], p["side"], grown], at, a)
+		if not preload("res://scripts/attack_kit.gd").ON:
+			_piece(self, _qsheet, _qpics, "%d:cracks:%s:%d" % [p["q"], p["side"], grown], at, a)
 		if t < qn / 30.0:
 			_piece(self, _qsheet, _qpics, "%d:under:%d" % [p["q"], mini(qn - 1, floori(t * 30.0))], at)
 

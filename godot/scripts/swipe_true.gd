@@ -623,7 +623,9 @@ func ghost(list: int, at: Vector2, way: Vector2, move: int, second: bool, wait :
 
 
 func _ghost(clip, side: int, at: Vector2, move: int, second: bool, wait: float) -> void:
-	var s := _stroke(clip, side, row_of(move, second, not second), _reach(move))
+	# (the second cut, the echo's: of what the move is made of, or of glass: attack_materials.gd)
+	var of := Kit.made_of(h, move) if Kit.ON else ""
+	var s := _stroke(clip, side, row_of(move, second, not second), _reach(move), "" if not Kit.ON else (of if "glass" in of else "glass"))
 	s.over = true
 	strokes.append(s)
 	var feet: Vector2 = Iso.to_screen(at.x, at.y) - Vector2(0.0, h._lift)

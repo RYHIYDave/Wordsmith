@@ -124,9 +124,9 @@ def wind():
     # THE SHEET: three lines, parted, each its own length
     w, h = 256, 30; life = np.zeros((h, w)); on = np.zeros((h, w)); x = np.arange(w)
     for y0, thick, last, seed in ((26, 2, 1.0, 1), (18, 1, 0.8, 2), (9, 1, 0.6, 3)):
-        n = noise(w, 1, 5, 1, 60 + seed, 1)[0]; m = noise(w, 1, 4, 1, 70 + seed, 1)[0]
+        n = noise(w, 1, 9, 1, 60 + seed, 1)[0]; m = noise(w, 1, 4, 1, 70 + seed, 1)[0]
         for i in x:
-            if n[i] < 0.34: continue
+            if n[i] < 0.46: continue
             y = int(round(y0 + (m[i] - 0.5) * 7)); t = thick + (1 if n[i] > 0.62 else 0); y = min(y, h - t - 1); life[y:y + t, i] = last * min(1, 0.45 + n[i]); on[y:y + t, i] = -0.4; life[y + t, i] = last * 0.8; on[y + t, i] = 0.35
     burn_map(life, on, 'gust'); return P
 
@@ -273,8 +273,9 @@ def smoke():
         P[f'puff{k}'] = (out, ax, ay, 0)
     # THE SHEET: lumps along the blade's end
     w, h = 256, 28; U, V = np.meshgrid(np.arange(w) + 0.5, np.arange(h) + 0.5); life = np.zeros((h, w)); on = np.zeros((h, w)); r = np.random.default_rng(200)
-    for x in np.arange(5, 256, 15):
-        x0, y0, R, last = x + r.uniform(-4, 4), r.uniform(13, 18), r.uniform(5.5, 9), r.uniform(0.55, 1); dx, dy = (U - x0 + w / 2) % w - w / 2, V - y0; a = np.arctan2(dy, dx); d = np.hypot(dx * 0.72, dy) / (R * (1 + 0.16 * np.sin(np.round(a * 1.6) * 2.1 + x))); q = d < 1; life[q] = last * (1 - 0.35 * d[q]); on[q] = 0.3; q = np.hypot(dx * 0.72 + R * 0.2, dy - R * 0.25) < R * 0.66; on[q] = 0.05; q = np.hypot(dx * 0.72 + R * 0.35, dy - R * 0.42) < R * 0.3; on[q] = -0.16
+    # (two or three heads together, then none: no string of beads)
+    for x, g in [(x + r.uniform(-9, 9), g) for x in np.arange(12, 256, 41) for g in range(3)]:
+        x0, y0, R, last = x + g * r.uniform(3, 6), r.uniform(9, 20), r.uniform(4, 10.5) * (1, 0.8, 0.6)[g], r.uniform(0.45, 1); dx, dy = (U - x0 + w / 2) % w - w / 2, V - y0; a = np.arctan2(dy, dx); d = np.hypot(dx * 0.72, dy) / (R * (1 + 0.16 * np.sin(np.round(a * 1.6) * 2.1 + x))); q = d < 1; life[q] = last * (1 - 0.35 * d[q]); on[q] = 0.3; q = np.hypot(dx * 0.72 + R * 0.2, dy - R * 0.25) < R * 0.66; on[q] = 0.05; q = np.hypot(dx * 0.72 + R * 0.35, dy - R * 0.42) < R * 0.3; on[q] = -0.16
     burn_map(life, on, 'reek'); return P
 
 def light():
