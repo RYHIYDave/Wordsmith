@@ -2506,6 +2506,9 @@ func _paint_air(c: CanvasItem) -> void:
 		var al := 0.9 * (1.0 - k * 0.7)
 		var cs: PackedColorArray = f["colors"]
 		oval(c, cx, cy, rad * 15.0, rad * 9.0, Color(cs[mini(cs.size() - 1, int(k * cs.size()))], al))
+		# (beside the attack kit's painted blows two ruler lines crossed look cheap: the core alone)
+		if Kit.ON:
+			continue
 		var ray := floorf(rad * 30.0 + 0.5)
 		rect(c, cx - ray, cy, ray * 2.0, 1, Color(cs[0], al))
 		rect(c, cx, cy - floorf(ray * 0.6 + 0.5), 1, floorf(ray * 1.2 + 0.5), Color(cs[0], al))
