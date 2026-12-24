@@ -106,18 +106,18 @@ static func dress(m) -> void:
 		if _shader == null:
 			_shader = Shader.new()
 			var code: String = mat.shader.code
-			code = code.replace("varying vec2 world;", "varying vec2 world;\nuniform vec2 hit_at = vec2(0.0);\nuniform float hit = 0.0;")
-			code = code.replace("0) * tint;", "0) * tint;\n\tif (hit > 0.0 && COLOR.a > 0.5) {\n\t\tfloat far = length((floor(world / 2.0) * 2.0 - hit_at) * vec2(1.0, 1.15));\n\t\tCOLOR.rgb = mix(COLOR.rgb, vec3(1.0, 0.97, 0.9), far < 15.0 * hit ? 0.8 : (far < 28.0 * hit ? 0.35 : 0.0));\n\t}")
+			code = code.replace("varying vec2 world;", "varying vec2 world;\nuniform vec2 lit_at = vec2(0.0);\nuniform float lit = 0.0;")
+			code = code.replace("0) * tint;", "0) * tint;\n\tif (lit > 0.0 && COLOR.a > 0.5) {\n\t\tfloat far = length((floor(world / 2.0) * 2.0 - lit_at) * vec2(1.0, 1.15));\n\t\tCOLOR.rgb = mix(COLOR.rgb, vec3(1.0, 0.97, 0.9), far < 15.0 * lit ? 0.8 : (far < 28.0 * lit ? 0.35 : 0.0));\n\t}")
 			_shader.code = code
 		mat.shader = _shader
 		s.material = mat
 	FleshAnew.part(m, m.mgr.hero if m.mgr != null else null)
 	var on: bool = m._flash > 0.0 and not m.dead
-	s.material.set_shader_parameter("hit", 1.0 if on else 0.0)
+	s.material.set_shader_parameter("lit", 1.0 if on else 0.0)
 	if on and m.mgr != null and m.mgr.hero != null:
 		var to: Vector2 = Iso.to_screen(m.mgr.hero.world.x, m.mgr.hero.world.y) - Iso.to_screen(m.world.x, m.world.y)
 		var from: Vector2 = to.normalized() * Vector2(30, 20) if to.length() > 1.0 else Vector2.ZERO
-		s.material.set_shader_parameter("hit_at", (m.global_position + Vector2(0, -52) + from).round())
+		s.material.set_shader_parameter("lit_at", (m.global_position + Vector2(0, -52) + from).round())
 
 
 ## (his own way of being lit by a blow, dress: the whole picture is never whitened)

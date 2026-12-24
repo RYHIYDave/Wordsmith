@@ -670,7 +670,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 					mark_t = t
 		if kind == "warden" and boss.h2 == null:
 			_warden_bolts(boss, t, dangers, warned)
-		if b_on and boss.h2 != null and "told" in boss.h2:
+		if kind == "cantor" and b_on and boss.h2 != null and "told" in boss.h2:
 			for d in boss.h2.told:
 				d["until"] = t + float(d["lasts"])
 				_born(boss, d, t, dangers, warned)
