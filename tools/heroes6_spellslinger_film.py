@@ -10,7 +10,7 @@ def fxim(n):
     if n not in FXIM: FXIM[n] = Image.open('%s/%s.png' % (FX, n)).convert('RGBA')
     return FXIM[n]
 def snap(d): d = round(d) % 360; return min(list(range(0, 360, 15)) + [27, 153, 207, 333], key=lambda a: min(abs(a - d), 360 - abs(a - d)))
-LONG = {'stand': 72, 'stand_hat': 42, 'stand_spin': 30, 'run': 14, 'town_stand': 80, 'town_walk': 16, 'tap1': 22, 'tap2': 23, 'tap3': 22, 'reload': 20, 'hold': 5, 'hold_on': 3, 'hold_end': 13, 'roll': 13, 'big_in': 9, 'big_on': 24, 'big_end': 24, 'struck_f': 11, 'struck_b': 11, 'fall': 56}
+LONG = {'stand': 72, 'stand_hat': 42, 'stand_spin': 30, 'run': 14, 'town_stand': 80, 'town_walk': 16, 'tap1': 22, 'tap2': 23, 'tap3': 22, 'reload': 20, 'hold': 5, 'hold_on': 3, 'hold_end': 13, 'roll': 12, 'big_in': 9, 'big_on': 24, 'big_end': 24, 'struck_f': 11, 'struck_b': 11, 'fall': 56}
 GO = {0: 'r', 4: 'l', 8: 'rl', 12: 'rl', 16: 'r', 20: 'l'}
 # (move, from picture, to picture, lights at its start)
 SEQ = [('TAP', [('stand', 0, 20, 6), ('tap1', 0, 14, 6), ('tap2', 0, 15, 5), ('tap3', 0, 21, 4), ('tap1', 0, 14, 3), ('tap2', 0, 15, 2), ('tap3', 0, 14, 1), ('reload', 0, 20, 0), ('stand', 0, 20, 6)]),
@@ -81,7 +81,7 @@ for name, seg in SEQ:
                 fr1 = shade(view, x, y); X, Y = round(x), round(y); fr1.paste(p, (X - t['ax'], Y - t['ay']), p)
                 L = air[side]
                 go = {('tap1', 4): 'l', ('tap2', 5): 'r', ('tap3', 7): 'l', ('hold_on', 1): 'r'}.get((m, i)) or (GO.get(i) if m == 'big_on' else None)
-                for h in go or '': L.append(['b', X + t[h][0], Y + t[h][1], t[h + 'd'], 0])
+                for h in go or '': L.append(['k' if m == 'big_on' else 'b', X + t[h][0], Y + t[h][1], t[h + 'd'], 0])
                 if m == 'reload' and i == 8: L.append(['s', X, Y - 8, 0, 0])
                 if m == 'big_end' and i in (6, 7): L.append(['m', X + t['r' if i == 6 else 'l'][0], Y + t['r' if i == 6 else 'l'][1], i % 2, 0])
                 for q in L:
@@ -90,6 +90,10 @@ for name, seg in SEQ:
                     if kind == 'b':
                         if age < 3: put('flash_%d_%d' % (snap(d), age), qx, qy)
                         far = 24 + age * 19; put('shot_%d_%d' % (snap(d), age % 3), qx + math.cos(math.radians(d)) * far, qy - math.sin(math.radians(d)) * far)
+                    elif kind == 'k':
+                        if age < 3: put('flash_%d_%d' % (snap(d), age), qx, qy)
+                        if age < 6: put('streak_%d_150_%d' % (snap(d), age // 2), qx, qy)
+                        if 0 < age < 6: put('strike_%d_%d' % (snap(d), age - 1), qx + math.cos(math.radians(d)) * 150, qy - math.sin(math.radians(d)) * 150)
                     elif kind == 's' and age < 9: put('sparks_%d' % age, qx, qy)
                     elif kind == 'm' and age < 24: put('smoke_%d_%d' % (d, age // 3), qx, qy)
                     q[4] += 1

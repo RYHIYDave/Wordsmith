@@ -11,7 +11,7 @@ import { crc32, deflateSync, gunzipSync, gzipSync } from 'node:zlib';
 import { Px } from '../src/engine/px';
 import { Solid7, paint7, steady } from '../src/art/anew_solid';
 import type { RGB } from '../src/art/anew_solid';
-import { FXC, flash, shot, smoke, sparks, strike } from '../src/art/heroes6/spellslinger_fx';
+import { FXC, flash, path, shot, smoke, sparks, streak, strike } from '../src/art/heroes6/spellslinger_fx';
 import type { FxPicture } from '../src/art/heroes6/spellslinger_fx';
 import { LAMP_ON, LAMP_OUT, PLAIN_WAND, WANDS, paintSpellslinger, wand } from '../src/art/heroes6/spellslinger';
 import type { SlFrame } from '../src/art/heroes6/spellslinger';
@@ -31,8 +31,8 @@ const one = (name: string, fps: number, pack: string, more: Partial<List> = {}, 
 export const LISTS: List[] = [
   one('stand', 10, 'stand'), one('stand2', 12, 'habits', {}, 'stand_hat'), one('stand3', 24, 'habits', {}, 'stand_spin'), one('run', 30, 'run'), one('town_stand', 9, 'town'), one('town_walk', 30, 'town'),
   one('tap1', 30, 'tap', { hit: 4, next: 15, hand: 'l' }), one('tap2', 30, 'tap', { hit: 5, next: 16, hand: 'r' }), one('tap3', 30, 'tap', { hit: 7, next: 15, hand: 'l' }), one('reload', 30, 'reload', { hit: 8, hand: 'both' }),
-  one('hold', 30, 'hold'), one('hold_on', 30, 'hold', { hit: 1 }), one('hold_end', 24, 'hold'), one('roll', 30, 'roll'),
-  one('big_in', 30, 'big', { hand: 'both' }), one('big_on', 24, 'dance', { once: true, hand: 'both' }, 'big_on'), one('big_end', 20, 'big', { hand: 'both' }),
+  one('hold', 30, 'hold'), one('hold_on', 30, 'hold', { hit: 1 }), one('hold_end', 30, 'hold'), one('roll', 30, 'roll'),
+  one('big_in', 30, 'big', { hand: 'both' }), one('big_on', 24, 'dance', { once: true, hand: 'both' }, 'big_on'), one('big_end', 30, 'big', { hand: 'both' }),
   one('struck_f', 30, 'struck'), one('struck_b', 30, 'struck'), one('fall', 18, 'fall'),
 ];
 LISTS.find((l) => l.name === 'big_on')!.n = 24;
@@ -144,7 +144,7 @@ if (mode === 'paint') {
   // (his card: he stands, facing down and to the right)
   const card = LISTS.map((l, i) => (i ? 0 : l.n)), none = LISTS.map(() => 0);
   const of = (c: readonly RGB[]): string[] => c.map(hex), numsOf = (p: string, c: readonly RGB[]): number[] => c.map((v) => num.get(p + hex(v)) as number);
-  const json = JSON.stringify({ group: NAME, sheets: [], frames: [], parts, keys: [{ cls: 'spellslinger', place: 'dungeon', vet: false, lens: lens.map((s) => s.map((n, i) => (LISTS[i].pack === 'town' ? 0 : n))), at: [] }, { cls: 'spellslinger', place: 'town', vet: false, lens, at: [] }, { cls: 'spellslinger', place: 'card', vet: false, lens: SIDES.map((_, i) => (i ? none : card)), at: [] }], lists, packs, inks,
+  const json = JSON.stringify({ group: NAME, sheets: [], frames: [], parts, keys: [{ cls: 'spellslinger', place: 'dungeon', vet: false, lens: lens.map((s) => s.map((n, i) => (LISTS[i].pack === 'town' ? 0 : n))), at: [] }, { cls: 'spellslinger', place: 'town', vet: false, lens, at: [] }, { cls: 'spellslinger', place: 'card', vet: false, lens: SIDES.map((_, i) => (i ? none : card)), at: [] }], names: Object.fromEntries(LISTS.map((l, i) => [l.name, i])), lists, packs, inks,
     lamps: { inks: Array.from({ length: 6 }, (_, i) => [0, 1, 2, 3].map((j) => num.get(`L${i}${j}`) as number)), on: of(LAMP_ON), out: of(LAMP_OUT) },
     wands: { bone: numsOf('B', PLAIN_WAND.skin), light: numsOf('G', PLAIN_WAND.light), looks: WANDS.map((w) => ({ id: w.id, bone: of(w.skin), light: of(w.light) })) } });
   writeFileSync(`${DIR}${NAME}.json`, json);
@@ -156,7 +156,7 @@ if (mode === 'paint') {
 } else if (mode === 'fx') {
   // HIS SHOTS AND SPARKS, one byte a dot too: <name>_fx.json {inks, at: {name: [x, y, w, h, ax, ay]}}
   const put: [string, FxPicture][] = [];
-  for (let a = 0; a < 360; a += 15) { for (let i = 0; i < 3; i++) put.push([`shot_${a}_${i}`, shot(a, i)], [`flash_${a}_${i}`, flash(a, i)]); if (a % 30 === 0) for (let i = 0; i < 5; i++) put.push([`strike_${a}_${i}`, strike(a, i)]); }
+  for (let a = 0; a < 360; a += 15) { for (let i = 0; i < 3; i++) put.push([`shot_${a}_${i}`, shot(a, i)], [`flash_${a}_${i}`, flash(a, i)]); for (let i = 0; i < 3; i++) put.push([`streak_${a}_${i}`, streak(a, i)]); if (a % 30 === 0) for (let i = 0; i < 6; i++) put.push([`path_${a}_${i}`, path(a, i)]); if (a % 30 === 0) for (let i = 0; i < 5; i++) put.push([`strike_${a}_${i}`, strike(a, i)]); }
   for (let i = 0; i < 9; i++) put.push([`sparks_${i}`, sparks(i, 100)]);
   for (let i = 0; i < 8; i++) for (let s = 0; s < 2; s++) put.push([`smoke_${s}_${i}`, smoke(i, s * 3)]);
   const inks = Array.from({ length: 256 }, () => '#00000000'), num = new Map<string, number>(), cut: { n: string; w: number; h: number; ax: number; ay: number; d: Uint8Array }[] = [];

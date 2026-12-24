@@ -188,7 +188,7 @@ const roll = move('roll', [
   at(0, STAND, { pt: 0.1 }), at(1.5, { ...FL(12, 0, 0, 0, 6, 6), ...BR(-14, 0, 0, 50, -6, -6), px: 4, pz: -14, yaw: -18, twist: -6, pitch: 34, bend: 28, hunch: 16, faceUp: -20, pt: 0.3, ...R(4, -3, 9, -20, 40, -16), ...L(12, 0, -5, 0, -10, -8) }),
   at(3, curl(80, 17)), at(4.5, curl(150, 15)), at(6, curl(215, 13)), at(7.5, curl(285, 13.5)),
   at(9, { ...UPP, pitch: 366, ...L(17, 0, -1, 12, 6, -6), ...R(12, -5, 1, -14, 8, -10) }), at(10.5, { ...UPP, pz: -9, pitch: 360, ...L(18, 0, 1, 0, 2, -6), ...R(10, -6, 1, -6, 15, -10) }),
-  at(13, { ...STAND, pitch: 355, faceUp: -358, lkUp: -360, rkUp: -360, lfp: 360, rfp: 360 }),
+  at(12, { ...STAND, pitch: 355, faceUp: -358, lkUp: -360, rkUp: -360, lfp: 360, rfp: 360 }),
 ], { from: stand, travel: (t) => [117.6 * Math.min(1, t / 0.3), 0, 0] });
 
 // THE GUNSLINGER'S DANCE. In: he folds down over his crossed wands. On: six beats to a turn, a shot to every beat and never the same way twice. Out:
