@@ -846,7 +846,9 @@ func wake(m: Monster) -> void:
 	elif voice != "":
 		sfx.play(voice + "_aggro", -4.0)
 	elif m.boss:
-		sfx.play("boss_roar")
+		# (the Warped Wordsmith anew: his boar has cried in his entrance already)
+		if not (m.h2 != null and m.h2.has_method("unwritten") and m.h2.unwritten()):
+			sfx.play("boss_roar")
 	m.wake_up()
 	if m.pack_id < 0:
 		return

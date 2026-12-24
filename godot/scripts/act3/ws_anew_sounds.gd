@@ -25,6 +25,8 @@ const S := {
 	"wsn_fumes_burn": [["explode_1", "explode_2"], 0.8, -3.0, 0.5], "wsn_wildfire": [["furnace_out_2"], 0.7, -7.0, 1.4], "wsn_wildfire_whole": [["cannon_2"], 0.7, 1.0, 1.0],
 	"wsn_frostbite": [["f12_surge_2"], 0.62, -8.0, 3.0],
 	# (his end)
+	# (his shade gathers for the first time: once a fight, half a second after his line)
+	"wsn_shade": [["rift_open_1"], 0.6, -6.0, 3.0],
 	"wsn_falls_in": [["rift_close_1"], 0.8, 0.0, 1.0], "wsn_gone": [["explode_1"], 0.5, 1.0, 1.0],
 }
 ## What the rules ask for (wsboss.gd `sound`): his act and the game's old name for it, and at what time of the act where it asks more than once.
@@ -32,8 +34,12 @@ const OLD := {
 	"charge:boss_roar": "wsn_boar_rush", "charge:slam:0.7": "wsn_boar_gallop", "gore:slam": "wsn_boar_gore", "stomp:slam": "wsn_boar_stomp", "fall:boss_roar": "wsn_boar_rush",
 	"fall:slam": "wsn_boar_falls", "power:boss_roar": "wsn_call_power", "power:slam": "wsn_hammer", "flame:boss_roar": "wsn_call_flame", "flame:fire": "wsn_fire_up",
 	"frost:boss_roar": "wsn_call_frost", "frost:frost": "wsn_ice", "lightning:boss_roar": "wsn_call_lightning", "lightning:zap": "wsn_ball", "poison:boss_roar": "wsn_call_poison",
-	"poison:poison": "wsn_pods", "meld:boss_roar": "wsn_call_meld", "meld:slam": "wsn_meld_down", "death:slam": "wsn_falls_in", "death:rare": "wsn_gone", "death:boss_roar": "wsn_turned",
+	"poison:poison": "wsn_pods", "meld:slam": "wsn_meld_down", 
 }
+## HIS END (sounds/wsboss/HOW.md): the drawing down and the last blow are one piece, begun with his death so that its blow falls as the last of him goes; no boar cries, it is long dead.
+## THE MELD: its call ends where the two words begin to meet, the drawing in where the staff strikes. (How long each piece is, seconds; `BLOW`: where in his end's its blow lies.)
+const LONG := {"wsn_call_meld": 1.44, "wsn_meet": 0.45}
+const BLOW := 1.68
 ## A meld's own long sound, so long after his staff came down.
 const AFTER := {"hailstorm": 0.5, "avalanche": 0.4, "scald": 0.7, "blight": 0.5, "fumes": 0.6, "frostbite": 0.5, "wildfire": 0.6, "contagion": 0.6}
 
@@ -67,6 +73,22 @@ static func play(sfx, name: String, more := 0.0) -> void:
 	sfx.play(name, float(q[2]) * (0.0 if own else 1.0) + more)
 	if not own and sfx.last_player != null:
 		sfx.last_player.pitch_scale *= float(q[1])
+
+
+## A piece that must END at `at` of his move `act` (seconds of the move, which runs `pace` times as fast as the clock): true once, in the step it is to begin in; from the start where there is no room for all of it.
+static func ends(act: Dictionary, name: String, at: float, t1: float, pace: float) -> bool:
+	if act.has(name) or t1 < at - float(LONG[name]) * maxf(0.1, pace):
+		return false
+	act[name] = true
+	return true
+
+
+## His end, begun as he begins to die; `left` real seconds till the last of him is gone: what of it there is no time for is left out at its soft beginning.
+static func falls_in(sfx, left: float) -> void:
+	sfx.last_player = null
+	play(sfx, "wsn_falls_in")
+	if sfx.last_player != null and ResourceLoader.exists(DIR + "wsn_falls_in_1.mp3") and left < BLOW:
+		sfx.last_player.seek(BLOW - left)
 
 
 ## A meld's mark, as its time goes on: its own sound, and the great moments the rules of ws_marks.gd do not sound themselves.

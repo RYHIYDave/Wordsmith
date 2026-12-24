@@ -1,6 +1,11 @@
 # THE WARPED WORDSMITH ANEW: HOW HE SOUNDS, AND WHAT IS MISSING
 
-(LAST ROUND, 24 Dec: no sound of his was changed. The film he_fights2.mp4, its list sounds.json: his own, with his lines and his entrance, 0.96 a second. The hall adds one, the lid as the light goes.)
+(HE FIGHTS (3), 24 Dec: HIS OWN SIXTEEN ARE IN, assets/sound/wsn_*_1.mp3, played at 0 dB, begun where HOW.md says: the meld's call ends as the two words meet, the drawing in ends at the staff's blow, `wsn_shade` once,
+half a second after "You will pay for this!", his end begun with his death so that its blow falls as the last of him goes. Out: the boar's cry at his end, `wsn_gone`, the stock roar as the fight begins and after he is gone.
+Six borrowed ones made duller (3,500 Hz) and laid down as files of their own out of the game's: fire_up, ball, ball_strikes, ball_bursts, pods, thorns_shut. The table below is what was borrowed before; its MAKE list is made.
+`wsn_boar_slides` had never been heard: the rules asked for it by a wrong name.)
+
+(LAST ROUND, 24 Dec, of he_fights2.mp4: no sound of his was changed. The film he_fights2.mp4, its list sounds.json: his own, with his lines and his entrance, 0.96 a second. The hall adds one, the lid as the light goes.)
 
 Every sound of his has a name of its own (`wsn_*`, `godot/scripts/act3/ws_anew_sounds.gd`), and plays a borrowed file of the game, tuned, until its own exists. A file `assets/sound/<name>_1.mp3`
 (and `_2` ...) takes its place by itself, at 0 dB: nothing in the code has to change. His roar at the start of every move is gone; so is every sound a second file doubled.

@@ -1681,7 +1681,8 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	# nor one with another wrapped round it, which takes the blow instead: the King's Hush, struck off by enough of them. game.ts
 	# damageMonster, invulnerable, absorbs)
 	if h2 != null and h2.has_method("invulnerable") and h2.invulnerable(self):
-		_told_word("Invulnerable", 0.7)
+		if not (h2.has_method("unwritten") and h2.unwritten()):
+			_told_word("Invulnerable", 0.7)
 		return
 	if h2 != null and h2.has_method("absorbs") and h2.absorbs(self):
 		# (the Drowned Eye's ward while an obelisk burns: in the siege's pink, game.ts damageMonster)
@@ -2822,7 +2823,9 @@ func _die() -> void:
 		# (THE FOURTEENTH BATCH: the others of a family die with the plain sound of one with no voice, ENEMY_KEEP)
 		mgr.sfx.play("monster_die", -3.1)
 	elif boss:
-		mgr.sfx.play("boss_roar")
+		# (one whose end has been heard already does not roar once he is gone: act3/wsboss.gd anew)
+		if not (h2 != null and h2.has_method("unwritten") and h2.unwritten()):
+			mgr.sfx.play("boss_roar")
 	else:
 		mgr.sfx.play("explode" if champion else "monster_die", -3.1)
 	queue_redraw()

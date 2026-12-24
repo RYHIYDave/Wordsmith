@@ -254,6 +254,11 @@ func invulnerable(_m) -> bool:
 	return id == "wsboss:fall" or id == "wsboss:death"
 
 
+## (anew: nothing is written over the dying, neither "Invulnerable" over the boar nor over him)
+func unwritten() -> bool:
+	return AR.on()
+
+
 func _id() -> String:
 	return str(acts()[act["i"]]["id"]) if act != null else ""
 
@@ -554,7 +559,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if int(act.get("slid", 0)) == 0 and AR.on_ice(m, m.world):
 					act["slid"] = 1
 					a1["struck"] = 1
-					sound(m, "wsn_slide", 1.0)
+					sound(m, "wsn_boar_slides", 1.0)
 				if int(act.get("slid", 0)) != 0 and t1 >= float(A("CHARGE_SKID")[0]) + 0.12:
 					if AR.turned(self, m, hero, "frost"):
 						return
@@ -590,6 +595,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				sound(m, "slam", 1.0)
 				hero.kick(9.0)
 				say_later(m, str(D()["lines"]["rise"]), 2.0, float(a1.get("quietAt", 0.0)) + 0.05 - float(F["slam"]))
+				if AR.on():
+					m.get_tree().create_timer(maxf(0.0, float(a1.get("quietAt", 0.0)) + 0.05 - float(F["slam"])) + 0.5).timeout.connect(func() -> void:
+						if is_instance_valid(m) and not m.dead:
+							sound(m, "wsn_shade", 1.0))
 				var L := fall_landing(m.world.x, m.world.y, fx, fy)
 				peril(m, "wsboss:fallring", L, {"dur": float(F["ring"]["long"]) * 1.2})
 				peril(m, "wsboss:scorch", m.world, {"dur": 40.0, "b": L.x, "c": L.y})
@@ -605,8 +614,12 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				var lanes := {"n": ln, "a0": base, "gw": sz(m, "slam", "gap", 1.0), "ox": m.world.x, "oy": m.world.y}
 				a1["lanes"] = lanes
 				peril(m, "wsboss:slamlanes", m.world, {"fx": fx, "fy": fy, "dur": mk + float(place()["floor"]) * 2.0 / float(TU2("ring")["pace"]), "mk": mk, "lanes": lanes})
-			if AR.on() and at.call(float(M["slam"]) - 0.25):
-				sound(m, "wsn_meet", 1.0)
+			if AR.on():
+				var pace := (t1 - t0) / maxf(_dt, 0.0001)
+				if Snd.ends(act, "wsn_call_meld", float(AR.MELD["meet"]), t1, pace):
+					sound(m, "wsn_call_meld", 1.0)
+				if Snd.ends(act, "wsn_meet", float(M["slam"]), t1, pace):
+					sound(m, "wsn_meet", 1.0)
 			if not at.call(float(M["slam"])):
 				return
 			var mi := meld_of()
@@ -620,6 +633,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			a1["floorUntil"] = now + float(D()["melds"][mi]["end"])
 		"wsboss:death":
 			var DE: Dictionary = A("DEATH")
+			if AR.on() and int(a1.get("endHeard", 0)) == 0:
+				a1["endHeard"] = 1
+				Snd.falls_in(m.mgr.sfx, (float(DE["burst"]) - t1) / maxf(0.1, (t1 - t0) / maxf(_dt, 0.0001)))
 			if at.call(float(DE["struck"])):
 				# (a scream, cut short as he implodes: his pick, “A scream cut short”; his roar where he has no voice)
 				if float(m.mgr.speak("wsboss", "~death")) <= 0.0:

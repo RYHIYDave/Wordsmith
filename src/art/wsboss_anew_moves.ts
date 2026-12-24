@@ -239,6 +239,9 @@ export const SHADE_MELD: WnMove = { name: 'shademeld', fps: 30, n: 100, long: ME
   let p = mixP(rest, his, sm(u / 0.35));
   p = mixP(p, SH_WORD, sm((t - N.its[0]) / 0.42) * (1 - sm((t - N.hold[1] - 0.05) / 0.3)));
   if (u < N.hold[1]) p = { ...p, both: 0 };
+  // (a quarter less high than he, its back bent, and out to its side: straight up the hammer went out of the picture)
+  const w = sm((u - 0.08) / 0.3) * (1 - sm((u - 0.74) / 0.26)), c = sm((u - N.hold[1] + 0.1) / 0.16) * (1 - sm((u - N.slam + 0.08) / 0.08));
+  p = { ...p, out: p.out + 46 * w + 48 * c, rz: p.rz - 9 * w - 9 * c, ry: p.ry - 5 * w - 6 * c, pz: p.pz - 6 * w - 15 * c, bend: p.bend + 13 * w + 21 * c, faceUp: p.faceUp - 8 * w - 14 * c };
   return bentOver(mixP(p, rest, sm((t - 2.95) / 0.3)));
 } };
 function spentPose(t: number): Pose {

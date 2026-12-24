@@ -79,6 +79,10 @@ const ENTRANCE := {
 
 static func low(c, b) -> void:
 	var sfx = c.m.mgr.sfx
+	# (painted anew the boar has a cry of its own)
+	if str(b["name"]) == "boss_roar" and AN.WSBOSS_ANEW and ResourceLoader.exists("res://assets/sound/wsn_boar_rush_1.mp3"):
+		sfx.play("wsn_boar_rush", -0.9)
+		return
 	sfx.last_player = null
 	sfx.play(str(b["name"]), float(b["db"]))
 	if sfx.last_player != null:
