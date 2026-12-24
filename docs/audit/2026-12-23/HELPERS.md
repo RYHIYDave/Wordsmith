@@ -3,18 +3,20 @@
 One helper, one job, one branch. Your brief says what to make; this page says how, and it is the same for everyone. Where the two
 differ, the brief wins.
 
-## 0. READ THIS FIRST: MORE DRAWING, NEVER LESS (the owner, 24 December, 11:15 to 11:53)
+## 0. READ THIS FIRST: HIS RULEBOOK LEADS, THE THEME DECIDES (the owner, 24 December, 11:15 to 12:34)
 
-Of a boss I had passed (docs/audit/2026-12-24/eye-water/water.jpg on art/eye-water: do not make that): "No, it looks awful.  Like that.  The game needs to look better than that.  A lot better.  We're regressing."  Then: "The quality, the actual detail of the drawing has dropped significantly.  Just look at the teeth.  One of them is a triangle and a square.  That's it.  Come on, you're cutting corners on quality and it shows".  And: "Definitely not flatter".
+The art rulebook is `docs/art/RULEBOOK.md`. It is his and it stands above this page: read its Pillars, Colour, Heroes, Monsters, Places before you paint. Where this page says something else, the rulebook is right.
 
-THE ART DIRECTION STAYS what it became on 23 December: painted, in dots, one hard light with its shadows, like the salt worm, the Stoker, the Warden, the Moth, the Carrion Queen. No smooth 3D render look. WHAT MUST RISE IS HOW MUCH IS DRAWN INSIDE IT. Two rules of this page were mine and wrong, and they are struck: "flat pieces, dry, no glints, at most 4 in a hundred of strong colour" (old 20) and "at most three tones" (old 26). The worm himself breaks both.
+His words of today, newest first. Of a golem I had ordered with violet rock, a glowing belly, rust and bright green: "I like the shape.  The color is bad.  You're losing the vision and path and forcing things that I've said I've liked into places they shouldn't be.  Trust yourself, make things thematic, follow the rules."  Of a boss's teeth: "The quality, the actual detail of the drawing has dropped significantly.  Just look at the teeth.  One of them is a triangle and a square.  That's it.  Come on, you're cutting corners on quality and it shows".  And "Definitely not flatter".
 
-1. **NO PART IS A PLAIN SHAPE.** Go over the figure part by part, enlarged, and ask of each: what is drawn here? A tooth is no cone: it swells where it leaves the gum, it curves, it has a ridge and a hollow flank, brown at the root, ivory, almost clear at the tip, a crack, a chip, a shine; the gum bulges round it; no two are alike. A sucker has a rim and a cup. An eye has lids with folds, a wet edge, veins, an iris with threads. A cut stone has drill marks along ONE edge, a broken face, knocked-off corners. A plank has grain, a nail, a split end. If the honest answer is "a triangle and a square", it is not finished.
-2. **MORE VOLUME, NOT LESS.** Every large form turns from light through six or seven tones into a coloured dark (indigo, wine, bottle green; never black, never grey), with a second, coloured light from the other side and the shadow of the parts upon each other.
-3. **ONE CAN FEEL WHAT IT IS MADE OF.** Wet is wet (hard small lights, dark between them), bone is dull, iron shines and rusts, crystal lets light through, cloth hangs and frays, feathers and hair are drawn as feathers and hair.
-4. **STRONG COLOUR WHERE IT BELONGS.** Two families of colour against each other, and something of his own that BURNS (throat, furnace, crest, lantern, eye) and lights what stands near it.
-5. Large clear shape first (that part of 26 stands): the outline names him, half shut eyes see three or four patches. Then all of the above goes on top. Both, not one of them.
-6. **THE TEST:** cut six places of 40 by 40 dots out of him, eight times enlarged, side by side with six out of the worm or the Stoker. If yours are emptier, you are not finished.
+1. **ASK FIRST: WHO IS HE, WHERE DOES HE LIVE, WHAT IS HE MADE OF?** Three lines on paper before the first dot. Everything else follows from them: shape, stuff, colour, what he does with his hands. A quarry golem is a piece of that quarry which got up. A swamp thing is mud, algae and drowned wood. A palace guard is silver and cloth of that palace.
+2. **HIS COLOURS ARE HIS PLACE'S.** Take the inks of the floor he lives on (its painter in src/art, the table RAMPS) and of the stuff he is made of, light and shade as they fall there. He stands out by his shape, by a clearer light and shade than the floor has, and by the one-pixel pink edge; not by foreign colours.
+3. **WHAT THE OWNER LOVED IN ONE THING IS NO RECIPE FOR THE NEXT.** No violet stone because the worm is violet, no fire in the belly because the Stoker has a furnace, no second blue light from behind, no rust, no crystals, unless this one's own story asks for it. The Stoker is the measure of how WELL a thing is made, not of what it is made of.
+4. **GLOWS ARE RESERVED** (rulebook, Colour 3): on an enemy only eyes, runes and enemy fire glow, hot pink burning to gold. A real fire is orange, and only where there is a real fire. Nothing on a monster glows cyan.
+5. **NO PART IS A PLAIN SHAPE.** Go over the figure part by part, enlarged, and ask of each: what is drawn here? A tooth swells where it leaves the gum, it curves, it has a ridge and a hollow flank, a stained root, a crack. A cut stone has drill marks along one edge, a broken face, knocked-off corners. A plank has grain, a nail, a split end. No two alike.
+6. **NEVER FLATTER.** Large forms turn from light into a real dark through as many steps as they need, in clean patches, crisp, no soft gradient, no smooth computer-render shine.
+7. **BOLD FIRST** (rulebook, Pillar 2): half shut eyes see one clear figure in three or four patches. Then the drawing goes on top. Both.
+8. **THE TESTS:** (a) set him into a picture of his own floor, in its light and in its shade: does he look as if he had always been there? (b) cut six places of 40 by 40 dots out of him, eight times enlarged: does each one still tell what it is?
 
 ## 1. The game
 
