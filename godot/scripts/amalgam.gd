@@ -159,9 +159,9 @@ static func _fit(on: bool) -> void:
 var giant = null
 ## THE GIANT'S RAIN AND ITS ARMS GO WHERE HE GOES (HELPERS 16: a move must be able to hit; nothing aimed where he stood). Real seconds, tiles.
 ## BAND: its skulls come down in a band across the way he runs, where he will be as the first land: `rows` along his way, `across` it; the outmost land
-## `first` after the slam, the middle `close` later, each seen `fly` before; and when that is laid, `last` more where he would step out, `late` after the
+## `first` after the slam, the middle `close` later, each seen `fly` before; and when that is laid, `last` more round where he would step out, twice, `late` after the
 ## slam, by the way he runs THEN. Each leaves rubble `lies` long, `r` round: whoever wades in it is slowed by `slow`.
-const BAND := {"rows": [-0.72, 0.72], "across": [-3.9, -2.6, -1.3, 0.0, 1.3, 2.6, 3.9], "first": 1.0, "close": 0.6, "fly": 0.95, "last": [-1.25, 0.0, 1.25], "late": 0.8, "last_fly": 0.85, "lead": 3.4,
+const BAND := {"rows": [-0.72, 0.72], "across": [-3.9, -2.6, -1.3, 0.0, 1.3, 2.6, 3.9], "first": 1.0, "close": 0.6, "fly": 0.95, "last": [Vector2(1.35, 0), Vector2(0.68, 1.17), Vector2(-0.68, 1.17), Vector2(-1.35, 0), Vector2(-0.68, -1.17), Vector2(0.68, -1.17), Vector2.ZERO], "late": [0.8, 1.7], "last_fly": 0.85, "lead": 3.4, "again": 1.0,
 	"lies": 3.6, "r": 0.6, "slow": 0.45}
 ## GRASP: arms out of the floor in a ring round where he will be `ahead` seconds on, `r` round, with ONE GAP; cracks glow `warn`; up, and `shut` after that they close over it
 ## like a hand: whoever is in it is held `held` and struck once; so is whoever stands on one as it comes up, or runs into it.
@@ -598,7 +598,7 @@ func _ahead(m, hero, secs: float, most: float) -> Vector2:
 
 ## (one skull of it, coming down at `p` in `land` seconds)
 func _falls(m, p: Vector2, land: float, fly: float, dmg: float, form: Callable, which: int) -> void:
-	if not Kit.free_at(m.mgr, p.x, p.y, 0.3) or p.distance_to(m.world) < 1.2:
+	if not Kit.free_at(m.mgr, p.x, p.y, 0.3) or p.distance_to(m.world) < (0.8 if which > 20 else 1.2):
 		return
 	var n := RAIN.duplicate()
 	n["fly"] = fly
@@ -618,13 +618,22 @@ func _band(m, hero, dmg: float, form: Callable) -> void:
 			i += 1
 			var p: Vector2 = mid + side * (float(a) + 0.25 * sin(i * 2.4)) + on * (float(r) + 0.2 * sin(i * 1.7))
 			_falls(m, p, float(BAND["first"]) + float(BAND["close"]) * (1.0 - absf(a) / 3.9), float(BAND["fly"]), dmg, form, i)
-	_late.append({"in": float(BAND["late"]), "do": func() -> void:
-		if not is_instance_valid(m) or m.dead or not hero.alive:
-			return
-		var go: Vector2 = _way.normalized() if _way.length() > 0.8 else on
-		var to := _ahead(m, hero, float(BAND["last_fly"]), float(BAND["lead"]))
-		for q in BAND["last"]:
-			_falls(m, to + go.orthogonal() * float(q), float(BAND["last_fly"]) + 0.12 * (1.0 - absf(q)), float(BAND["last_fly"]), dmg, form, 20 + int(q))})
+	for late in BAND["late"]:
+		var lead := float(BAND["lead"] if late == BAND["late"][0] else BAND["again"])
+		_late.append({"in": float(late), "do": func() -> void: _shuts(m, hero, on, lead, dmg, form)})
+
+
+## The band shuts: six shoulder to shoulder round his next step and the last one on it (no slipping through between them: he must be off in time); then
+## once more, where he has stepped out to (`again`: he stops there, so it runs less far ahead of him).
+func _shuts(m, hero, on: Vector2, lead: float, dmg: float, form: Callable) -> void:
+	if not is_instance_valid(m) or m.dead or not hero.alive:
+		return
+	var go: Vector2 = _way.normalized() if _way.length() > 0.8 else on
+	var to := _ahead(m, hero, float(BAND["last_fly"]), lead)
+	var j := 0
+	for q in BAND["last"]:
+		j += 1
+		_falls(m, to + go * q.x + go.orthogonal() * q.y, float(BAND["last_fly"]) + (0.0 if j < 7 else 0.08), float(BAND["last_fly"]), dmg, form, 20 + j)
 
 
 ## ITS ARMS OUT OF THE FLOOR, a hand that closes round him (GRASP): the gap never on the way he runs, and always with floor in it.

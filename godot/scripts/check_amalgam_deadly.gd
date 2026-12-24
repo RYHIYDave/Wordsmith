@@ -51,6 +51,10 @@ func _watch() -> void:
 		_last = null
 		_since = -1.0
 		return
+	if OS.has_environment("WS_AM_ONLY") and _boss.h2 != null and not _boss.h2.cds.is_empty():
+		# (one move and no other, to measure it by itself: its place in ACTS)
+		for k in _boss.h2.cds.size():
+			_boss.h2.cds[k] = minf(_boss.h2.cds[k], 2.5) if k == int(OS.get_environment("WS_AM_ONLY")) else 9.0
 	var a = _act(_boss)
 	if a != null and not is_same(a, _last):
 		_used[_id_of(_boss, a)] = int(_used.get(_id_of(_boss, a), 0)) + 1
