@@ -14,6 +14,7 @@ const MIX := {
 	"moth": {"step_stone": ["", -4.0], "swing": ["", -2.0], "hit": ["", -2.0], "crit": ["ph_crit", -3.0]},
 	"prince": {"step_": ["", -3.0], "swing": ["", -2.0], "hit": ["", -2.0], "slam": ["", -4.0], "crit": ["ph_crit", -2.0]},
 	"censor": {"step_": ["", -4.0], "swing": ["", -1.0], "hit": ["", -1.0], "crit": ["ph_crit", -2.0]},
+	"wsboss": {"step_": ["", -4.0], "swing": ["", -2.0], "hit": ["", -2.0], "crit": ["ph_crit", -3.0], "dodge": ["", -2.0], "lunge": ["", -2.0], "hurt": ["", -2.0], "potion": ["", -2.0]},
 	"scraper": {"step_": ["", -4.0], "swing": ["", -2.0], "hit": ["", -2.0], "crit": ["ph_crit", -3.0]},
 }
 const AFTER := 6.0

@@ -33,7 +33,7 @@ function sledge(b: Solid7, grip: V3, up: V3, reach: number, face: V3, heat: numb
   const S7 = HEAT7.map((_, i) => flat(b, HEAT7, i)), hr = kind === 'cold' ? HEAT7 : rampOf(kind);
   const glow = heat > 0.05 ? b.stuff({ ramp: hr, gain: 0.7, lift: -0.1 + 0.32 * heat, takes: 0, glows: true, paint: (u, v) => { const q = 0.62 * noise(u * 8 + v * 4, v * 12, 65) + 0.38 * noise(u * 20, v * 30 + u * 9, 67), cool = 0.62 - 0.42 * heat; return q < cool ? [S7[q > cool - 0.06 ? 1 : 0], q > cool - 0.06 ? 1 : 0] : 0; } }) : iron;
   b.loft('slhead', glow, [R(-13, 6.6), R(-12, 8), R(-8, 8.2), R(-5, 6.2), R(5, 6.2), R(8, 8.2), R(12, 8), R(13, 6.6)], { cap: [true, true], dk: (i, j) => (i === 2 || i === 4 ? -0.08 : 0) + (j % 2 ? -0.04 : 0.03) });
-  if (heat > 0.3) b.lamp = { at: at3(head, [0, 0, 1], 4), r: 30 + 16 * heat, k: 1.0 + 0.6 * heat, ramp: kind === 'cold' || kind === 'white' ? LAMP5 : [1, 2, 3, 4, 5].map((i) => hr[i]), skip: /^sl/ };
+  if (heat > 0.3) b.bulb = { at: at3(head, [0, 0, 1], 4), r: 30 + 16 * heat, k: 1.0 + 0.6 * heat, ramp: kind === 'cold' || kind === 'white' ? LAMP5 : [1, 2, 3, 4, 5].map((i) => hr[i]), skip: /^sl/ };
   return head;
 }
 /** THE ANVIL: waist, body, a horn to one side; `f` across it, `l` along it, `u` up; `c` the middle of its face. */
@@ -70,7 +70,7 @@ function forge(b: Solid7, B: BoarN, fire: Heat, low = 1, taken: Word | null = nu
   // (the words, hung in a row down either flank)
   const W: Word[] = ['flame', 'frost', 'lightning', 'poison'];
   for (const q of [1, -1]) W.forEach((w, i) => { if (w === taken) return; const p = boarPt(B, [-6.6 - i * 4.7, q * 13.4, 25 - 0.5 * i]); b.loft('hook', iron, along([{ p: boarPt(B, [-6.6 - i * 4.7, q * 11.6, 33]), x: 0.8, y: 0.8 }, { p, x: 0.8, y: 0.8 }], f, 4), {}); word(b, p, up, f, mul(l, q), w, 0.82); });
-  const at = at3(c, up, 16); b.lamp = { at, r: 34 * (0.5 + 0.5 * low), k: 1.5 * (0.4 + 0.6 * low), ramp: fire === 'fire' ? LAMP5 : [1, 2, 3, 4, 5].map((i) => r[i]), skip: /^(bk|coal|tongue|hook|word)/ };
+  const at = at3(c, up, 16); b.bulb = { at, r: 34 * (0.5 + 0.5 * low), k: 1.5 * (0.4 + 0.6 * low), ramp: fire === 'fire' ? LAMP5 : [1, 2, 3, 4, 5].map((i) => r[i]), skip: /^(bk|coal|tongue|hook|word)/ };
   return at;
 }
 /** HALF MAN, HALF FORGE: his left arm run into the anvil, his breast a furnace's mouth, two flues out of his back. */
@@ -124,11 +124,11 @@ const A: Record<string, Actor> = {
   // ACT 3
   out3: { fr: () => onFoot('out3', Q({ pz: -3, pitch: -14, bend: -24, twist: 0, faceUp: 36, rx: -4, ry: -23, rz: -6, re: 34, lx: -4, ly: 23, lz: -6, le: 34, tilt: 20, out: 60, low: 40, lfx: 7, lfy: 13, rfx: -7, rfy: -14 })), view: 'toward', k: G, told: V, more: H(44, 0.4) },
   held3: { fr: () => onFoot('held3', Q({ ...RAISED, faceTurn: -30, faceUp: 34, twist: -34, both: 0, lx: 16, ly: 8, lz: 2, le: 20 })), view: 'side', k: G, told: V, more: (b, M, k) => { H(46, 0.8)(b, M, k); } },
-  half1: { fr: () => onFoot('half1', Q({ ...SH, pz: -4, lx: 17, ly: 6, lz: -12, le: -6, lfy: 14, rfy: -15 })), view: 'toward', k: G, told: V, more: (b, M, k) => { H(46, 0.9)(b, M, k); const a = halfForge(b, M); k.anvil = a.face; b.lamp = { at: at3(M.s.neck, M.s.chest[0], 24, [0, 0, 1], -8), r: 34, k: 1.5, ramp: LAMP5, skip: /^(maw|sl|tongue)/ }; } },
+  half1: { fr: () => onFoot('half1', Q({ ...SH, pz: -4, lx: 17, ly: 6, lz: -12, le: -6, lfy: 14, rfy: -15 })), view: 'toward', k: G, told: V, more: (b, M, k) => { H(46, 0.9)(b, M, k); const a = halfForge(b, M); k.anvil = a.face; b.bulb = { at: at3(M.s.neck, M.s.chest[0], 24, [0, 0, 1], -8), r: 34, k: 1.5, ramp: LAMP5, skip: /^(maw|sl|tongue)/ }; } },
   half2: { fr: () => onFoot('half2', Q({ ...DOWN, both: 0, lx: 2, ly: 17, lz: -10, le: 30 })), view: 'sideL', k: G, told: V, more: (b, M, k) => { H(46, 1, [0, 0, -1])(b, M, k); halfForge(b, M); } },
   last1: { fr: () => onFoot('last1', Q({ ...RAISED, both: 0, pz: 0, rfz: 0, lfz: 0, lfp: 0, rfp: 10, bend: -14, faceUp: -10, lx: 19, ly: 3, lz: -13, le: -8, tilt: -38 })), view: 'frontL', k: 1.95, told: V, more: (b, M, k) => { H(46, 1)(b, M, k); const a = halfForge(b, M); k.anvil = a.face; ['flame', 'frost', 'lightning', 'poison'].forEach((w, i) => word(b, at3(at3(a.face, a.l, (i % 2 ? 4 : -4)), a.f, i < 2 ? 2.6 : -2.6, a.u, 2.4), a.l, a.f, a.u, w as Word, 0.62, 0.5)); } },
   last2: { fr: () => onFoot('last2', Q({ ...RAISED, both: 0, pz: 0, rfz: 0, lfz: 0, lfp: 0, rfp: 10, bend: -18, faceUp: 4, lx: 19, ly: 3, lz: -13, le: -8, tilt: -30 })), view: 'frontL', k: 1.95, told: V, more: (b, M, k) => { H(46, 1, undefined, 'white')(b, M, k); const a = halfForge(b, M, 0.7); k.anvil = a.face; word(b, at3(a.face, a.u, 3), a.l, a.f, a.u, 'white', 1.35, 0.4); } },
-  end1: { fr: () => onFoot('end1', Q({ pz: -21, px: -2, pitch: 10, bend: 14, twist: 0, faceUp: 10, rx: 8, ry: -17, rz: -20, re: 10, lx: 18, ly: 4, lz: -12, le: 0, lfx: 15, lfy: 9, rfx: -16, rfy: -9, rfp: 60, tilt: 80, out: 70, low: 40 })), view: 'toward', k: G, told: V, more: (b, M, k) => { H(44, 0.2)(b, M, k); const a = halfForge(b, M, 1.5); k.anvil = a.face; b.lamp = { at: at3(a.face, a.u, 8), r: 46, k: 1.7, ramp: LAMP5, skip: /^(maw|an)/ }; } },
+  end1: { fr: () => onFoot('end1', Q({ pz: -21, px: -2, pitch: 10, bend: 14, twist: 0, faceUp: 10, rx: 8, ry: -17, rz: -20, re: 10, lx: 18, ly: 4, lz: -12, le: 0, lfx: 15, lfy: 9, rfx: -16, rfy: -9, rfp: 60, tilt: 80, out: 70, low: 40 })), view: 'toward', k: G, told: V, more: (b, M, k) => { H(44, 0.2)(b, M, k); const a = halfForge(b, M, 1.5); k.anvil = a.face; b.bulb = { at: at3(a.face, a.u, 8), r: 46, k: 1.7, ramp: LAMP5, skip: /^(maw|an)/ }; } },
   end2: { fr: () => onFoot('end2', Q({ pz: -21, pitch: -16, bend: -28, faceUp: 44, twist: 0, rx: -4, ry: -22, rz: -12, re: 30, lx: -4, ly: 22, lz: -12, le: 30, lfx: 14, lfy: 9, rfx: -16, rfy: -9, rfp: 60, ...chainArm })), view: 'toward', k: G, told: V },
   // HIS SHADE, no more the shape of him
   shUp: { fr: () => onFoot('shUp', Q({ pitch: -6, bend: -8, faceUp: 0, rx: 4, ry: -14, rz: 4, re: 50, lx: 4, ly: 16, lz: 6, le: 50, ...chainArm })), view: 'toward', k: G * 1.3, shade: true, told: V },
@@ -136,11 +136,11 @@ const A: Record<string, Actor> = {
   shLay: { fr: () => onFoot('shLay', Q({ pz: -23, px: 2, pitch: 26, bend: 30, hunch: 10, faceUp: -22, rx: 25, ry: 6, rz: -17, re: 6, lx: 25, ly: -4, lz: -17, le: 6, lfx: 16, lfy: 10, rfx: -15, rfy: -10, rfp: 60, both: 0, tilt: 90, out: -8, low: 40 })), view: 'side', k: G * 1.35, shade: true, told: V },
   // THINGS ALONE
   anvil: { fr: () => onFoot('t', Q({})), view: 'side', k: G, only: true, more: (b) => anvil(b, [0, 0, 21], [0, 1, 0], [-1, 0, 0], [0, 0, 1], 1) },
-  anvil2w: { fr: () => onFoot('t', Q({})), view: 'side', k: G, only: true, more: (b) => { anvil(b, [0, 0, 21], [0, 1, 0], [-1, 0, 0], [0, 0, 1], 1); word(b, [5, 1, 23], [1, 0, 0], [0, 1, 0], [0, 0, 1], 'frost', 0.85); word(b, [-5, -1, 23], [1, 0, 0], [0, 1, 0], [0, 0, 1], 'lightning', 0.85); b.lamp = { at: [4, 0, 38], r: 24, k: 1.1, ramp: LAMP5, skip: /^word/ }; } },
-  anvilsoft: { fr: () => onFoot('t', Q({})), view: 'side', k: G, only: true, more: (b) => { anvil(b, [0, 0, 21], [0, 1, 0], [-1, 0, 0], [0, 0, 1], 1); word(b, [0, 0, 23.4], [1, 0, 0], [0, 1, 0], [0, 0, 1], 'white', 1.5, 0.6); b.lamp = { at: [4, 0, 40], r: 34, k: 1.7, ramp: LAMP5, skip: /^word/ }; } },
+  anvil2w: { fr: () => onFoot('t', Q({})), view: 'side', k: G, only: true, more: (b) => { anvil(b, [0, 0, 21], [0, 1, 0], [-1, 0, 0], [0, 0, 1], 1); word(b, [5, 1, 23], [1, 0, 0], [0, 1, 0], [0, 0, 1], 'frost', 0.85); word(b, [-5, -1, 23], [1, 0, 0], [0, 1, 0], [0, 0, 1], 'lightning', 0.85); b.bulb = { at: [4, 0, 38], r: 24, k: 1.1, ramp: LAMP5, skip: /^word/ }; } },
+  anvilsoft: { fr: () => onFoot('t', Q({})), view: 'side', k: G, only: true, more: (b) => { anvil(b, [0, 0, 21], [0, 1, 0], [-1, 0, 0], [0, 0, 1], 1); word(b, [0, 0, 23.4], [1, 0, 0], [0, 1, 0], [0, 0, 1], 'white', 1.5, 0.6); b.bulb = { at: [4, 0, 40], r: 34, k: 1.7, ramp: LAMP5, skip: /^word/ }; } },
   anvilmid: { fr: () => onFoot('t', Q({})), view: 'side', k: 1.7, only: true, more: (b) => { const l = norm([1, 0.3, 0.5] as V3), f = sq([0, 1, 0.2], l); anvil(b, [0, 0, 21], f, l, cross(l, f), 1); } },
   anvilfly: { fr: () => onFoot('t', Q({})), view: 'side', k: G, only: true, more: (b) => { const l = norm([1, 0.5, -0.5] as V3), f = sq([0, 1, 0.3], l); anvil(b, [0, 0, 21], f, l, cross(l, f), 1); } },
-  trough: { fr: () => onFoot('t', Q({})), view: 'side', k: G, only: true, more: (b) => { const iron = ironOf(b, -0.04), wet = b.stuff({ ramp: ramp7('#0a1020', '#12203a', '#1c3456', '#2c4c74', '#5078a0', '#90b8d4', '#e0f4ff'), gain: 1, lift: 0.1, takes: 1 }), R = (z: number, k: number): V3[] => [[17, 8], [-17, 8], [-17, -8], [17, -8]].map(([x, y]) => [x * k, y * k, z] as V3); b.loft('trough', iron, [R(0, 0.8), R(13, 1), R(13, 0.86), R(10, 0.84)], { cap: [true, false] }); b.loft('water', wet, [R(10, 0.84), R(10.1, 0.01)], {}); b.lamp = { at: [-14, 0, 34], r: 26, k: 1.1, ramp: LAMP5 }; } },
+  trough: { fr: () => onFoot('t', Q({})), view: 'side', k: G, only: true, more: (b) => { const iron = ironOf(b, -0.04), wet = b.stuff({ ramp: ramp7('#0a1020', '#12203a', '#1c3456', '#2c4c74', '#5078a0', '#90b8d4', '#e0f4ff'), gain: 1, lift: 0.1, takes: 1 }), R = (z: number, k: number): V3[] => [[17, 8], [-17, 8], [-17, -8], [17, -8]].map(([x, y]) => [x * k, y * k, z] as V3); b.loft('trough', iron, [R(0, 0.8), R(13, 1), R(13, 0.86), R(10, 0.84)], { cap: [true, false] }); b.loft('water', wet, [R(10, 0.84), R(10.1, 0.01)], {}); b.bulb = { at: [-14, 0, 34], r: 26, k: 1.1, ramp: LAMP5 }; } },
   w_flame: { fr: () => onFoot('t', Q({})), view: 'side', k: 1.9, only: true, more: (b) => word(b, [0, 0, 10], norm([1, 0.2, 0.5]), norm([-0.2, 1, 0]), norm([0.1, -0.7, 0.8]), 'flame') },
   w_frost: { fr: () => onFoot('t', Q({})), view: 'side', k: 1.9, only: true, more: (b) => word(b, [0, 0, 10], norm([1, 0.2, -0.4]), norm([-0.2, 1, 0]), norm([0.1, -0.7, 0.8]), 'frost') },
   w_lightning: { fr: () => onFoot('t', Q({})), view: 'side', k: 1.9, only: true, more: (b) => word(b, [0, 0, 10], norm([1, 0.2, 0.8]), norm([-0.2, 1, 0]), norm([0.1, -0.7, 0.8]), 'lightning') },
@@ -154,13 +154,13 @@ for (const [name, a] of Object.entries(A)) {
   let b: Solid7;
   if (a.only) { b = new Solid7(); b.fire = FIRE1; a.more?.(b, fr.M, keys); }
   else { b = build(fr, { ...a.told, shade: shade || undefined }).b; a.more?.(b, fr.M, keys); const s = fr.M.s; Object.assign(keys, { handR: s.handR, handL: s.handL, head: s.head, chest: lerp3(s.ribs, s.neck, 0.4), stone: fr.M.held.head, ...keys }); }
-  if (shade) { for (const q of b.stuffs) { if (q.glows) { q.ramp = ramp7('#ff9cc0', '#ff9cc0', '#ffb8d0', '#ffd0e0', '#ffe4ee', '#fff4f8', '#ffffff'); q.lift = 0.3; continue; } q.ramp = SHADE7; q.gloss = undefined; } b.lamp = null; b.glows.length = 0; }
+  if (shade) { for (const q of b.stuffs) { if (q.glows) { q.ramp = ramp7('#ff9cc0', '#ff9cc0', '#ffb8d0', '#ffd0e0', '#ffe4ee', '#fff4f8', '#ffffff'); q.lift = 0.3; continue; } q.ramp = SHADE7; q.gloss = undefined; } b.bulb = null; b.glows.length = 0; }
   // (the empty quiver went with the boar)
   if (a.told?.noTongs) { const nm = b.partNames(); for (const q of b.tris) if (/^quiver/.test(nm[q.g])) (q as { p: unknown }).p = [[0, 0, 40], [0, 0, 40], [0, 0, 40]]; }
   for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => mul(p, a.k));
   for (const s of b.stuffs) if (s.whole) s.whole *= a.k;
   for (const g of b.glows) { g.a = mul(g.a, a.k); g.b = mul(g.b, a.k); g.r *= a.k; }
-  if (b.lamp) b.lamp = { ...b.lamp, at: mul(b.lamp.at, a.k), r: b.lamp.r * a.k };
+  if (b.bulb) b.bulb = { ...b.bulb, at: mul(b.bulb.at, a.k), r: b.bulb.r * a.k };
   const st0 = stage(view, 0, 0, { w: 8, h: 8 });
   let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
   for (const q of b.tris) for (const p of q.p) { const [x, y] = st0.at(p); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }

@@ -28,7 +28,7 @@ type More = (b: Solid7, M: Moment7, keys: Record<string, V3>) => void;
 interface Actor { fr?: () => WnFrame; view?: keyof typeof EIGHT_VIEW; k?: number; bare?: boolean; veins?: number; shade?: boolean; more?: More; rim?: string | null; lift?: number }
 const K = 1.5, fr0 = (m: string, i: number) => (): WnFrame => frameOf(WN_MOVES[m], i);
 const thing = (more: (b: Solid7) => void, k = K, rim: string | null = null): Actor => ({ more, k, rim });
-const lit = (w: Word | 'fire', which: 'handL' | 'handR' | 'both' | 'low', r = 46, k = 1.6): More => (b, M) => { const s = M.s, p = which === 'both' ? lerp3(s.handL, s.handR, 0.5) : which === 'low' ? add(lerp3(s.handL, s.handR, 0.5), [6, 0, -14]) : s[which]; b.lamp = { at: at3(p, s.chest[0], 7), r, k, ramp: lampOf(w) }; };
+const lit = (w: Word | 'fire', which: 'handL' | 'handR' | 'both' | 'low', r = 46, k = 1.6): More => (b, M) => { const s = M.s, p = which === 'both' ? lerp3(s.handL, s.handR, 0.5) : which === 'low' ? add(lerp3(s.handL, s.handR, 0.5), [6, 0, -14]) : s[which]; b.bulb = { at: at3(p, s.chest[0], 7), r, k, ramp: lampOf(w) }; };
 const HANDS = { both: 0, tilt: 0, out: 0, low: 40 } as const;
 const A: Record<string, Actor> = {
   // the boar's own three
@@ -63,17 +63,17 @@ const A: Record<string, Actor> = {
   stand: { fr: () => onFoot('stand', Q({ pitch: -8, bend: -14, faceUp: 20, rx: 6, ry: -20, rz: 4, re: 10, lx: 8, ly: 21, lz: 6, le: 10, tilt: -20, out: 40, low: 30, lfx: 12, rfx: -12 })), view: 'toward' },
   strike: { fr: () => onFoot('strike', Q(STRUCK)), view: 'side' },
   end1: { fr: fr0('death', 24), view: 'toward' }, end2: { fr: fr0('death', 38), view: 'toward' },
-  shEnd: { fr: () => onFoot('shEnd', Q({ pitch: 8, bend: 14, faceUp: 6, hunch: 6, rx: 22, ry: -9, rz: -8, re: 10, lx: 22, ly: 9, lz: -8, le: 10, ...HANDS })), shade: true, view: 'toward', more: (b, M) => { b.lamp = { at: at3(M.s.neck, M.s.chest[0], 26), r: 50, k: 1.2, ramp: [1, 2, 3, 4, 5].map((i) => SMOKE7[i]) }; } },
+  shEnd: { fr: () => onFoot('shEnd', Q({ pitch: 8, bend: 14, faceUp: 6, hunch: 6, rx: 22, ry: -9, rz: -8, re: 10, lx: 22, ly: 9, lz: -8, le: 10, ...HANDS })), shade: true, view: 'toward', more: (b, M) => { b.bulb = { at: at3(M.s.neck, M.s.chest[0], 26), r: 50, k: 1.2, ramp: [1, 2, 3, 4, 5].map((i) => SMOKE7[i]) }; } },
   shS: { fr: () => onFoot('shS', Q({ pitch: -4, bend: -8, faceUp: 6, rx: 8, ry: -20, rz: -2, re: 10, lx: 8, ly: 21, lz: -2, le: 10, lfx: 9, rfx: -9, ...HANDS })), shade: true, view: 'toward' },
   // THINGS ALONE
   hamUp: thing((b) => great(b, [0, 0, 0], norm([0.86, 0, -0.5]), [0, 0, -1], 0.65, 1.0, 88)), hamDown: thing((b) => great(b, [0, 0, 31], norm([0.93, 0.1, -0.36]), [0, 0, -1], 1, 1.0, 88)),
   hamBolt: thing((b) => great(b, [0, 0, 22], [0, 0, -1], norm([1, -0.25, 0]), 1, 1.25, 30, WORD7.lightning)),
   hamMini: thing((b) => great(b, [0, 0, 0], norm([-0.35, 0, 0.94]), [1, 0, 0.2], 0.7, 0.55, 60)),
-  ...Object.fromEntries([0, 1, 2, 3].map((i) => [`met${i}`, thing((b) => { stone(b, [0, 0, 0], [15, 19, 12, 22][i], i, ROCK7, 1, norm([-0.45, 0, 0.9])); b.lamp = { at: [-18, 6, 26], r: 34, k: 1.6, ramp: LAMP5 }; })])),
-  ...Object.fromEntries([0, 1, 2, 3].map((i) => [`rock${i}`, thing((b) => { stone(b, [0, 0, [16, 22, 12, 28][i] * 0.7], [16, 22, 12, 28][i], i + 5, ROCK7, 0, [0, 0, 1]); b.lamp = { at: [20, 24, 6], r: 40, k: 1.0, ramp: lampOf('frost') }; })])),
+  ...Object.fromEntries([0, 1, 2, 3].map((i) => [`met${i}`, thing((b) => { stone(b, [0, 0, 0], [15, 19, 12, 22][i], i, ROCK7, 1, norm([-0.45, 0, 0.9])); b.bulb = { at: [-18, 6, 26], r: 34, k: 1.6, ramp: LAMP5 }; })])),
+  ...Object.fromEntries([0, 1, 2, 3].map((i) => [`rock${i}`, thing((b) => { stone(b, [0, 0, [16, 22, 12, 28][i] * 0.7], [16, 22, 12, 28][i], i + 5, ROCK7, 0, [0, 0, 1]); b.bulb = { at: [20, 24, 6], r: 40, k: 1.0, ramp: lampOf('frost') }; })])),
   ...Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`ice${i}`, thing((b) => ice(b, [5, 9, 13, 8, 16][i], [9, 14, 19, 12, 24][i], [18, 34, 54, 42, 70][i], [0.34, 0, 0.0], i))])),
-  iceBig: thing((b) => ice(b, 22, 30, 96, [0.5, 0, 0], 7)), iceStar: thing((b) => { const m = b.stuff({ ramp: ICE7, gain: 1.5, lift: 0.08, gloss: 0.86, shine: 2, edge: true, takes: 1 }); for (let i = 0; i < 15; i++) { const z = 1 - (2 * (i + 0.5)) / 15, a = i * 2.4, q = Math.sqrt(1 - z * z); crystal(b, m, `ice${i}`, [0, 0, 0], [Math.cos(a) * q, Math.sin(a) * q, z], 17 + 11 * hash(i, 1, 36), 4.4, i); } b.lamp = { at: [0, 0, 0], r: 30, k: 1.6, ramp: lampOf('frost'), skip: /^ice/ }; }),
-  ...Object.fromEntries([0, 1, 2].map((i) => [`hail${i}`, thing((b) => { stone(b, [0, 0, 0], [6, 9, 13][i], i + 11, ICE7, 0, [0, 0, 1]); b.lamp = { at: [-8, 8, 14], r: 24, k: 0.8, ramp: lampOf('frost') }; })])),
+  iceBig: thing((b) => ice(b, 22, 30, 96, [0.5, 0, 0], 7)), iceStar: thing((b) => { const m = b.stuff({ ramp: ICE7, gain: 1.5, lift: 0.08, gloss: 0.86, shine: 2, edge: true, takes: 1 }); for (let i = 0; i < 15; i++) { const z = 1 - (2 * (i + 0.5)) / 15, a = i * 2.4, q = Math.sqrt(1 - z * z); crystal(b, m, `ice${i}`, [0, 0, 0], [Math.cos(a) * q, Math.sin(a) * q, z], 17 + 11 * hash(i, 1, 36), 4.4, i); } b.bulb = { at: [0, 0, 0], r: 30, k: 1.6, ramp: lampOf('frost'), skip: /^ice/ }; }),
+  ...Object.fromEntries([0, 1, 2].map((i) => [`hail${i}`, thing((b) => { stone(b, [0, 0, 0], [6, 9, 13][i], i + 11, ICE7, 0, [0, 0, 1]); b.bulb = { at: [-8, 8, 14], r: 24, k: 0.8, ramp: lampOf('frost') }; })])),
   trapSet: thing((b) => trap(b, 1, 0.1, 0.8)), trapSwell: thing((b) => trap(b, 0.55, 1, 0.95)), trapSmall: thing((b) => trap(b, 1, 0, 0.55)),
   pod: thing((b) => { const m = b.stuff({ ramp: SAC7, gain: 1.2, lift: 0.02, takes: 0, glows: true }), t = b.stuff({ ramp: ROT7, gain: 1.5, lift: 0.1, edge: true }); b.ball('sac', m, [0, 0, 0], [6, 0, 0], [0, 5, 0], [0, 0, 6], 5, 8); for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; b.loft(`t${i}`, t, along([{ p: [Math.cos(a) * 4, Math.sin(a) * 4, -4], x: 1.6, y: 1.6 }, { p: [Math.cos(a) * 7, Math.sin(a) * 7, 2], x: 1.2, y: 1.2 }, { p: [Math.cos(a) * 5, Math.sin(a) * 5, 9], x: 0.2, y: 0.2 }], [0, 0, 1], 5), {}); } }),
   tree0: thing((b) => tree(b, 74, 0.28, 0)), tree1: thing((b) => tree(b, 56, -0.2, 2)), tree2: thing((b) => tree(b, 40, 0.3, 4)), tree3: thing((b) => tree(b, 92, 0.16, 5)),
@@ -87,7 +87,7 @@ for (const [name, a] of Object.entries(A)) {
   if (!a.fr) { b = new Solid7(); b.fire = FIRE1; a.more?.(b, null as never, keys); }
   else {
     const fr = a.fr(); b = build(fr, { noTongs: a.shade, veins: a.veins, shade: a.shade || undefined }).b;
-    if (a.shade) { for (const q of b.stuffs) { if (q.glows) { q.ramp = ramp7('#ff5c90', '#ff7aa6', '#ff9cc0', '#ffbcd4', '#ffd8e6', '#fff0f6', '#ffffff'); q.lift = 0.3; continue; } q.ramp = q.ramp[0][0] === 0x24 && q.ramp[0][2] === 0x46 ? WISP7 : SMOKE7; q.gloss = undefined; q.edge = false; q.lift = (q.lift ?? 0) - 0.1; if (q.whole) q.whole = 9; } b.glows.length = 0; b.lamp = { at: at3(lerp3(fr.M.s.ribs, fr.M.s.neck, 0.3), fr.M.s.chest[0], 15), r: 40, k: 1.3, ramp: [1, 2, 4, 5, 6].map((i) => SMOKE7[i]) }; }
+    if (a.shade) { for (const q of b.stuffs) { if (q.glows) { q.ramp = ramp7('#ff5c90', '#ff7aa6', '#ff9cc0', '#ffbcd4', '#ffd8e6', '#fff0f6', '#ffffff'); q.lift = 0.3; continue; } q.ramp = q.ramp[0][0] === 0x24 && q.ramp[0][2] === 0x46 ? WISP7 : SMOKE7; q.gloss = undefined; q.edge = false; q.lift = (q.lift ?? 0) - 0.1; if (q.whole) q.whole = 9; } b.glows.length = 0; b.bulb = { at: at3(lerp3(fr.M.s.ribs, fr.M.s.neck, 0.3), fr.M.s.chest[0], 15), r: 40, k: 1.3, ramp: [1, 2, 4, 5, 6].map((i) => SMOKE7[i]) }; }
     a.more?.(b, fr.M, keys); const s = fr.M.s; Object.assign(keys, { handR: s.handR, handL: s.handL, head: s.head, chest: lerp3(s.ribs, s.neck, 0.4), stone: fr.M.held.head, butt: fr.M.held.butt });
   }
   // (its breath is laid on afterwards; a raised fist's anvil horn reads as a finger held up: his shade has none)
@@ -95,7 +95,7 @@ for (const [name, a] of Object.entries(A)) {
   for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => mul(p, k));
   for (const s of b.stuffs) if (s.whole) s.whole *= k;
   for (const g of b.glows) { g.a = mul(g.a, k); g.b = mul(g.b, k); g.r *= k; }
-  if (b.lamp) b.lamp = { ...b.lamp, at: mul(b.lamp.at, k), r: b.lamp.r * k };
+  if (b.bulb) b.bulb = { ...b.bulb, at: mul(b.bulb.at, k), r: b.bulb.r * k };
   const st0 = stage(view, 0, 0, { w: 8, h: 8 });
   let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
   for (const q of b.tris) for (const p of q.p) { const [x, y] = st0.at(p); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }

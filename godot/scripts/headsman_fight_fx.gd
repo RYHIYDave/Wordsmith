@@ -466,8 +466,11 @@ func _draw_cut(q: Dictionary) -> void:
 		hi.append(_px(p + side * h))
 		lo.append(_px(p - side * h))
 		mid.append(_px(p))
+	# (piece by piece: held inside his yard's walls its outline may cross itself, and such a one is not drawn at all)
+	var deep := Color(DEEP, 0.92 * a)
+	for i in n - 1:
+		draw_primitive(PackedVector2Array([hi[i], hi[i + 1], lo[i + 1], lo[i]]), PackedColorArray([deep, deep, deep, deep]), PackedVector2Array())
 	lo.reverse()
-	draw_colored_polygon(hi + lo, Color(DEEP, 0.92 * a))
 	for i in range(1, n - 1, 2):
 		var s := 1.0 if _rand(i, q["seed"] + 3) > 0.5 else -1.0
 		draw_line(mid[i], mid[i] + Vector2((_rand(i, q["seed"] + 5) - 0.5) * 30.0, s * (5.0 + 9.0 * _rand(i, q["seed"] + 6))), Color(DEEP, 0.8 * a), 2.0)
