@@ -3806,7 +3806,7 @@ func _show_anew(side: int) -> bool:
 	if pic.is_empty():
 		return false
 	var f := art.frame(pic[0], pic[1], clampi(pic[2], 0, art.count(pic[0], pic[1]) - 1))
-	_sprite.texture = f["tex"]
+	_wear(f["tex"])
 	_sprite.offset = f["offset"]
 	_sprite.scale = Vector2.ONE * float(f["scale"])
 	_sprite.self_modulate = _hit_tint()
@@ -3943,7 +3943,16 @@ var _tails_for = null
 ## What is drawn with the frame shown (render.ts: drawAura, then the tails behind, the picture, the tails in front): the pool of
 ## light behind him, only while he is whole (`st.alpha === 1`); his tails moved on and painted, hung the way his side faces
 ## (warrior_up_art.ts wuTailsFacing: the three sides that face screen-left, -1), his feet where he stands on the screen.
+## (HE IS SEEN IN A CROWD, hero_edge.gd, its switch off)
+const HeroEdge := preload("res://scripts/hero_edge.gd")
+var _edge = null
+
+
 func _with(f: Dictionary, side: int) -> void:
+	if HeroEdge.ON:
+		if _edge == null:
+			_edge = HeroEdge.new()
+		_edge.show(self, _sprite, get_process_delta_time())
 	if tails == null:
 		return
 	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his scarf's ends in the paint his pictures ask for; their own again with any others)

@@ -52,7 +52,9 @@ func _title():
 
 func _flags_on() -> Array:
 	return [M.OneRun.on(), M.DemonHero.on(), preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS, preload("res://scripts/cards_true.gd").CARDS_TRUE,
-		preload("res://scripts/talents_true.gd").TALENTS_TRUE, preload("res://scripts/warrior_anew.gd").ON, M.Hero.RANGER_ANEW, M.BakedHero.MAGE_ANEW, M.Hero.HERO_GLOW_BEHIND, M.Horde.HORDES]
+		preload("res://scripts/talents_true.gd").TALENTS_TRUE, preload("res://scripts/warrior_anew.gd").ON, M.Hero.RANGER_ANEW, M.BakedHero.MAGE_ANEW, M.Hero.HERO_GLOW_BEHIND, M.Horde.HORDES,
+		preload("res://scripts/warrior_moves.gd").ON, M.BakedHero.BRAWLER_ANEW, preload("res://scripts/heroes/tinkerer_anew.gd").ON, preload("res://scripts/swipe_true.gd").ON,
+		preload("res://scripts/attack_kit.gd").ON, preload("res://scripts/aimed.gd").SWIPE_HOLD_ALL, preload("res://scripts/hero_edge.gd").ON, preload("res://scripts/sfx.gd").CROWD_BLOWS]
 
 
 func _all(v: bool) -> bool:
@@ -131,7 +133,7 @@ func _s_find() -> void:
 	await _press(p, "row", "crowds")
 	_line(p.rows == ["run", "paint"], "the crowds off by their own row, the new way to play still on: %s" % [p.rows])
 	await _shot("page_two_on")
-	for r in ["crowds", "demon", "turrets", "swipehold", "cards", "cards", "cards"]:
+	for r in ["crowds", "swipehold", "swipehold", "swipehold"]:
 		await _press(p, "row", r)
 	_line(p.rows.size() == TP.ROWS.size(), "all on: %s" % [p.rows])
 	await _many(p)
@@ -253,6 +255,6 @@ func _s_again() -> void:
 		f.store_string("on %s, saves at %s" % [TP.chosen(), Save.PATH])
 		f.close()
 		return
-	TP.keep(["demon"])
+	TP.keep(["paint"])
 	_line(TP.can_restart(), "a computer: it can open itself again")
 	TP.restart(M)

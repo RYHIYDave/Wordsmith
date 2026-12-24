@@ -200,6 +200,29 @@ var _same_last := {}
 var asked := 0
 
 
+## A CROWD'S BLOWS TOLD APART (`--crowdblows=1`, off; on with the heroes' rows of the test page): of the blows that land and the falls they bring within
+## 60 ms, whatever each is called, three are heard, the second and the third each 3 dB lower than the one before; the rest are struck out.
+static var CROWD_BLOWS := false
+const BLOW := ["hit", "jab", "kick", "heavyKick", "haymaker", "crit", "fire", "frost", "zap", "poison", "shatter", "monster_die"]
+const BLOW_GAP := 0.06
+const BLOWS := 3
+var _blow_at: Array = []
+## (for the checks: how many were struck out)
+var struck_out := 0
+
+
+## How much lower this one is heard; INF: not at all.
+func _of_crowd(name: String) -> float:
+	if not (name in BLOW or name.ends_with("_death")) or name.begins_with("boss"):
+		return 0.0
+	_blow_at = _blow_at.filter(func(t): return _clock - t < BLOW_GAP)
+	if _blow_at.size() >= BLOWS:
+		struck_out += 1
+		return INF
+	_blow_at.append(_clock)
+	return 3.0 * (_blow_at.size() - 1)
+
+
 func play(name: String, volume_db := 0.0) -> void:
 	asked += 1
 	var takes: Array = _takes_of(name)
@@ -207,6 +230,11 @@ func play(name: String, volume_db := 0.0) -> void:
 		return
 	if _clock - float(_same_last.get(name, -1e9)) < SAME_GAP:
 		return
+	if CROWD_BLOWS:
+		var less := _of_crowd(name)
+		if less == INF:
+			return
+		volume_db -= less
 	_same_last[name] = _clock
 	var p := _voices[_next]
 	_next = (_next + 1) % VOICES

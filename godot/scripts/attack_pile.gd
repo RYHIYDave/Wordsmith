@@ -9,6 +9,7 @@ extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
 const Materials := preload("res://scripts/attack_materials.gd")
+const Ink := preload("res://scripts/ink.gd")
 
 ## The floor's pieces, thrown: how long up, how long they hang there (seconds).
 const RISE := 0.12
@@ -748,7 +749,7 @@ func light(m, from: Vector2, secs: float) -> void:
 			q["from"] = from.normalized()
 			q["on"].material.set_shader_parameter("from", from.normalized())
 			return
-	if lights.size() >= 8 or sp.material != null:
+	if lights.size() >= 8 or Ink.base(sp.material) != null:
 		return
 	# (a whole pack lit in one frame is felt: two at a time; the Warrior's as they were passed)
 	var hh = fx.hero()
@@ -785,7 +786,7 @@ func _rime(m, all: bool) -> void:
 			q["told"] = true
 			q["all"] = all
 			return
-	if _rimed_now >= 3 or rimed.size() >= 14 or not is_instance_valid(m) or not (m.get("_sprite") is Sprite2D) or m._sprite.material != null:
+	if _rimed_now >= 3 or rimed.size() >= 14 or not is_instance_valid(m) or not (m.get("_sprite") is Sprite2D) or Ink.base(m._sprite.material) != null:
 		return
 	var o := Sprite2D.new()
 	o.centered = false
@@ -822,7 +823,7 @@ func _tick_rime(dt: float) -> void:
 
 ## One picture laid exactly over another.
 func _over(o: Sprite2D, sp: Sprite2D) -> void:
-	o.texture = sp.texture
+	Ink.wear(o, sp.texture)
 	o.offset = sp.offset
 	o.flip_h = sp.flip_h
 	o.region_enabled = sp.region_enabled
@@ -1241,6 +1242,36 @@ func _draw_runs() -> bool:
 var _runs: Node2D
 
 
+## (the lists of colours of the packed sheets whose shadows were thrown, one under another: ink.gd; {a list's key: its first row})
+const LISTS := 128
+static var _lists: Image
+static var _lists_tex: ImageTexture
+static var _rows := {}
+static var _next_row := 0
+
+
+## [the first row of a packed sheet's list and one more, whether it is of two bytes a dot]; [0, 0]: a picture in colours.
+func _list_row(sheet: Texture2D) -> Vector2:
+	if not Ink.listed(sheet):
+		return Vector2.ZERO
+	var l: Texture2D = sheet.get_meta(&"ink_list")
+	var key: String = l.get_meta(&"ink_key")
+	if not _rows.has(key):
+		if _lists == null:
+			_lists = Image.create(256, LISTS, false, Image.FORMAT_RGBA8)
+			_lists_tex = ImageTexture.create_from_image(_lists)
+		var tall := mini(l.get_height(), LISTS)
+		if _next_row + tall > LISTS:
+			_rows = {}
+			_next_row = 0
+		_lists.blit_rect(l.get_image(), Rect2i(0, 0, 256, tall), Vector2i(0, _next_row))
+		_lists_tex.update(_lists)
+		_rows[key] = _next_row
+		_next_row += tall
+	_dim.material.set_shader_parameter("lists", _lists_tex)
+	return Vector2(int(_rows[key]) + 1, 1.0 if l.get_height() > 1 else 0.0)
+
+
 ## The shadow of one the fire lights: his picture laid down on the floor, away from it: its height along that way, its breadth across it.
 func _shadow(q: Dictionary) -> void:
 	var m = q["m"]
@@ -1271,6 +1302,9 @@ func _shadow(q: Dictionary) -> void:
 		var x: float = 1.0 - c.x if sp.flip_h or sp.scale.x < 0.0 else c.x
 		uvs.append((region.position + Vector2(x, c.y) * region.size) / sheet.get_size())
 	var a := Color(1, 1, 1, 0.5 if k < 0.5 else (0.34 if k < 0.8 else 0.17))
+	var l := _list_row(sheet)
+	a.r = l.x / 255.0
+	a.g = l.y
 	RenderingServer.canvas_item_add_triangle_array(_dim.get_canvas_item(), PackedInt32Array([0, 1, 2, 0, 2, 3]), pts, PackedColorArray([a, a, a, a]), uvs, PackedInt32Array(), PackedFloat32Array(), sheet.get_rid())
 
 

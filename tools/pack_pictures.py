@@ -32,7 +32,7 @@ ASSETS = os.path.join(GODOT, "assets")
 INK = os.path.join(ASSETS, "ink")
 KEPT = os.path.join(GODOT, "..", ".ink-cache")
 MADE = os.path.join(KEPT, "packs")
-FOLDERS = ["monsters", "heroes", "companions", "foreman"]
+FOLDERS = ["monsters", "heroes", "heroes_anew", "brawler_anew", "companions", "foreman"]
 # (shown only through a shader of its own that ink.gd does not teach: heroes/demon_look.gd _shape)
 OWN_SHADER = ["demon-shapes.json"]
 LEVEL = int(os.environ.get("INK_LEVEL", "19"))
@@ -64,6 +64,9 @@ def figures():
     # (the Tinkerer's Golem and her pieces: heroes/tinkerer_look.gd)
     for k in ["golem", "golem_wheel", "tinkerer_fx"]:
         out["heroes/" + k] = sorted("heroes/" + os.path.basename(p) for p in glob.glob(os.path.join(ASSETS, "heroes", k + "-[0-9]*.png")))
+    # (her machines painted anew: heroes/tinkerer_anew.gd)
+    for k in ["golem_wheel", "tinkerer_fx"]:
+        out["heroes_anew/" + k] = sorted("heroes_anew/" + os.path.basename(p) for p in glob.glob(os.path.join(ASSETS, "heroes_anew", k + "-[0-9]*.png")))
     # (the effects, perils.gd: each sheet a figure of its own, for most of a floor's lie on canvases they share)
     with open(os.path.join(ASSETS, "fx", "fx.json"), encoding="utf-8") as h:
         for n in json.load(h)["sheets"]:

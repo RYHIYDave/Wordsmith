@@ -32,11 +32,11 @@ const ROWS := [
 	["run", "The new way to play", "One floor is one run, one life, a floor of the day, rifts.", ["run=1"], ["one_run.gd", "RUN"]],
 	# (it comes on with the row over it, test_page_panel.gd; off beside it, the runs have today's few monsters: `flags`)
 	["crowds", "Crowds", "Very many small enemies. The phone decides how many.", ["hordes=1"], ["horde.gd", "HORDES"]],
-	["paint", "New paint for the heroes", "The Warrior, the Ranger and the Mage painted anew.", ["warrioranew=1", "rangeranew=1", "mageanew=1", "heroglowbehind=1"], ["warrior_anew.gd", "ON"]],
-	["demon", "The Demon", "A new hero, in the Warlock's place among the heroes.", ["demonhero=1"], ["heroes/demon.gd", "DEMON_HERO"]],
-	["turrets", "Turrets for the Tinkerer", "Tap sets up a turret. New talents.", ["tinkturrets=1"], ["heroes/tinkerer_turrets.gd", "TINK_TURRETS"]],
-	["swipehold", "Swipe rolls, hold it for more", "Swipe rolls, swipe and hold is the big move.", ["swipeholdall=1"], ["aimed.gd", "SWIPE_HOLD_ALL"]],
-	["cards", "Cards that tell the truth", "The numbers on the cards are the real ones. Broken talents mended.", ["cardstrue=1", "talentstrue=1"], ["cards_true.gd", "CARDS_TRUE"]],
+	# (THE HEROES' ROWS, docs/audit/2026-12-24/briefs/join-heroes.md: the six of today with all that is new on them; each row alone, any two, or all)
+	["paint", "New paint and new blows", "The six heroes painted anew, their new blows, fire, ice and words.",
+		["warrioranew=1", "warriormoves=1", "rangeranew=1", "mageanew=1", "brawleranew=1", "tinkereranew=1", "tinkturrets=1", "demonhero=1", "heroglowbehind=1",
+		"swipetrue=1", "fireanew=1", "cardstrue=1", "talentstrue=1", "heroedge=1", "crowdblows=1"], ["warrior_anew.gd", "ON"]],
+	["swipehold", "Swipe rolls, hold it for more", "Swipe rolls, swipe and hold is the big move.", ["swipeholdall=1", "heroedge=1", "crowdblows=1"], ["aimed.gd", "SWIPE_HOLD_ALL"]],
 ]
 
 const HOME := "user://"

@@ -517,12 +517,23 @@ func blast(at: Vector2, r: float, k: float, on: Vector2, big: int, el := "") -> 
 
 ## A pile of the kit's (attack_pile.gd), of a material or a kind of damage; "": what the words of his swipe's slot make it.
 func pile(el := ""):
+	# (the attack kit on: of what his swipe's words or their meld are made of; nothing of theirs, his own cyan)
+	if el == "" and h.fx != null and h.fx.kit.ON:
+		var made: String = h.fx.kit.of_slot(2)
+		return parts.pile(h.fx, made if made != "own" else "")
 	return parts.pile(h.fx, el if el != "" else str(h.loadout.r(2)["element"]))
 
 
 ## The floor torn open and thrown up at `at`, `r` tiles round, along `on`: `big` 0 a crack, 1 to 4 more of it.
 func shatter_floor(at: Vector2, r: float, on: Vector2, big: int) -> void:
 	var P = pile()
+	# (the attack kit on, a blow without a word: one plate of the floor's own stone broken, its slabs tipped, no cyan lines that read as lightning)
+	if h.fx != null and h.fx.kit.ON and P.name == "hell" and not h.cls in ["demon", "warlock"]:
+		P = parts.pile(h.fx, "stone")
+		P.broken(at, r, big >= 2)
+		if big > 1:
+			P.slabs(at, 3 * big, on * 0.5, 120.0 + 50.0 * big, 6.0 + 1.5 * big)
+		return
 	P.crack(at - on * r * 0.8, at + on * r, 3.0 + 1.5 * big, 0.5 + 0.35 * big)
 	if big >= 2:
 		var side := on.orthogonal()
@@ -532,7 +543,7 @@ func shatter_floor(at: Vector2, r: float, on: Vector2, big: int) -> void:
 
 
 func stones(at: Vector2, many: int, way: Vector2, up: float, size: float) -> void:
-	pile().slabs(at, many, way, up, size)
+	(parts.pile(h.fx, "stone") if h.fx != null and h.fx.kit.ON and pile().name == "hell" else pile()).slabs(at, many, way, up, size)
 
 
 ## His fire standing round a ring on the floor (asked every tenth of a second): a few flames at a time, each somewhere on it.

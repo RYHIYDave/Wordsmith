@@ -17,7 +17,8 @@ func pile(on, what: String) -> Pile:
 	var name: String = Materials.OF.get(what, what if Materials.TABLE.has(what) else "hell")
 	var own = on.get("kit")
 	if own != null and own.ON:
-		return own.pile(name)
+		# (its fire that is not his words' stays what was asked for; the words' own stuff: attack_kit.gd of_slot, asked by aimed_move.gd pile)
+		return own.pile(what if Materials.TABLE.has(what) else name)
 	if fx != on:
 		fx = on
 		piles = {}
