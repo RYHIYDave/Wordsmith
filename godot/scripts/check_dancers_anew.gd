@@ -5,6 +5,7 @@
 ##   rules  the switch: a fight of each, line for line the same with it off and on; its lists as long as the old; asleep, woken, struck, thrown,
 ##          dying: what is shown; how much of them is held
 ##   burn   one of each burning, poisoned, chilled: a still
+##   coils  the Shape's arms shut round him, and the Rime Shade's line: two stills
 ##   film   (with --write-movie) each asleep, waking, coming, striking, thrown and dying, in packs, on its own floor
 extends RefCounted
 
@@ -125,6 +126,8 @@ func run(main, hero, dir: String) -> void:
 					await _still(k, dir, 5, "stand")
 				"crowd":
 					await _still(k, dir, 16, "crowd")
+				"coils":
+					await _coils(k, dir)
 				"burn":
 					await _burn(k, dir)
 				_:
@@ -165,7 +168,7 @@ func _still(kind: String, dir: String, many: int, name: String) -> void:
 			var m = all[i][0]
 			m.world = all[i][1]
 			m.face = (c - m.world).normalized()
-			if name == "crowd" and i % 4 == 3:
+			if name == "crowd" and i % 4 == 3 and not (kind == "dancer" and i < 8):
 				m.face = m.face.rotated(1.2 * (1 if i % 8 < 4 else -1))
 			var l: String = LISTS[i % 7]
 			# (the crowd: some not yet woken, the rest coming on; the kind's own second blow too)
@@ -192,6 +195,23 @@ func _still(kind: String, dir: String, many: int, name: String) -> void:
 		await _shot("%s/%s_%s_%s.png" % [dir, name, kind, "new" if on else "today"])
 		M._monsters.set_process(true)
 		print("STILL %s %s: %d" % [name, kind, all.size()])
+
+
+func _coils(kind: String, dir: String) -> void:
+	DancersAnew.DANCERS_ANEW = true
+	var c := await _to(kind)
+	var m = _call(kind, c + Vector2(-3.0, -0.4) if kind == "rshade" else c + Vector2(-1.5, 0.0), 0, Vector2(1, 0))
+	for i in 20:
+		m._cd = 9.0
+		await M.get_tree().process_frame
+	if kind == "hshape":
+		m.h2.peril(m, "hshape:grip", h.world, {"dur": 0.8, "a": 1.0})
+		m.state = "chase"
+	else:
+		m.h2.peril(m, "rshade:line", m.world, {"fx": 0.75, "fy": 0.66, "t": 0.0, "dur": 5.0, "dmg": 1.0, "b": 0.25})
+	for i in (8 if kind == "hshape" else 34):
+		await M.get_tree().process_frame
+	await _shot("%s/coils_%s.png" % [dir, kind])
 
 
 func _burn(kind: String, dir: String) -> void:
@@ -360,8 +380,32 @@ class Waltzer extends "res://scripts/act3/dancer.gd":
 		return got
 
 
-const ACTS := {"dancer": [10, 2.6, 7.4, 13.4, 3.6, 5.0], "reflection": [5, 1.4, 5.0, 9.6, 3.6, 5.0], "reflections": [8, 1.4, 5.0, 10.0, 3.6, 5.2], "hshape": [9, 1.6, 7.4, 12.6, 4.4, 5.6], "rshade": [7, 1.6, 7.4, 12.4, 4.4, 5.6]}
+const ACTS := {"dancer": [14, 3.2, 7.2, 12.6, 3.8, 5.2], "reflection": [5, 1.4, 5.0, 9.6, 3.6, 5.0], "reflections": [8, 1.6, 5.0, 10.6, 3.8, 5.2], "hshape": [12, 1.8, 7.6, 13.0, 4.4, 5.6], "rshade": [9, 1.8, 7.2, 12.4, 4.4, 5.6]}
 ## [how many, asleep so long, they come till, he fights till, how far off the first of them is, and the rest]
+
+
+## Holds the sleepers where they were laid AFTER the rules have had their turn at them (they would wake at him, and be drawn awake).
+class Holder extends Node:
+	var on := []
+	var check
+
+	func _process(_dt: float) -> void:
+		for q in on:
+			if is_instance_valid(q[0]) and not q[0].dead:
+				check._sleeps(q[0], q[1], q[2])
+		on = []
+
+
+## He is played: in to the middle; then, as they come, a quick step to one side and the other, his face to them.
+func _step(c: Vector2, t: float, wakes: float) -> void:
+	if t < wakes:
+		var d: Vector2 = c - h.world
+		_go(M.Iso.to_screen(d.x, d.y).normalized() if d.length() > 0.25 else Vector2.ZERO)
+		return
+	var u := fmod(t - wakes, 1.3)
+	var n := int((t - wakes) / 1.3)
+	var side := Vector2.from_angle(0.8 + PI / 2.0) * (1.0 if n % 4 in [0, 3] else -1.0) + Vector2.from_angle(0.8) * 0.4
+	_go(M.Iso.to_screen(side.x, side.y).normalized() if u > 0.75 else Vector2.ZERO)
 
 
 ## (asleep where it was laid, whatever its rules made of it this frame, and drawn so)
@@ -384,6 +428,10 @@ func _film(who: PackedStringArray) -> void:
 		var A: Array = ACTS[k]
 		var c := await _to(k)
 		h.max_life = 9000.0
+		# (the floor's traps taken up: they would strike him and the sleepers)
+		for q in M._place.get_children():
+			if q.get_script() == M.Traps:
+				q.queue_free()
 		h.life = h.max_life
 		var all := []
 		for i in int(A[0]):
@@ -397,9 +445,10 @@ func _film(who: PackedStringArray) -> void:
 			if k == "dancer":
 				m.h2 = Waltzer.new()
 				if i % 2 == 1:
+					m.face = all[i - 1].face
 					_pair(all[i - 1], m)
 			m.set_meta("at", at)
-			m.max_life = 60.0 if i % 3 else 90.0
+			m.max_life = 14.0 if i % 3 else 30.0
 			m.life = m.max_life
 			m.dmg_min = 1.0
 			m.dmg_max = 2.0
@@ -411,10 +460,20 @@ func _film(who: PackedStringArray) -> void:
 			for m in all:
 				_sleeps(m, m.get_meta("at"), i / 30.0)
 			await M.get_tree().process_frame
+		# (he comes in from a few tiles off)
+		var off := c + Vector2.from_angle(0.8) * 3.4
+		if M.map.fits(off.x, off.y, 0.4):
+			h.world = off
+		await M.get_tree().process_frame
+		var holder := Holder.new()
+		holder.check = self
+		holder.process_priority = 4096
+		M.add_child(holder)
 		var from := Engine.get_frames_drawn()
 		RenderingServer.frame_post_draw.connect(_keep)
 		var t := 0.0
 		var threw := false
+		var waves := 0
 		while t < float(A[3]):
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
@@ -424,11 +483,27 @@ func _film(who: PackedStringArray) -> void:
 				if not is_instance_valid(m) or m.dead:
 					continue
 				if t < float(A[1]) + (0.0 if i == 0 or (k == "dancer" and i == 1) else 1.4 + 0.16 * (i / 2 * 2 if k == "dancer" else i)):
-					_sleeps(m, m.get_meta("at"), 2.5 + t + 0.37 * i)
+					holder.on.append([m, m.get_meta("at"), 2.5 + t + 0.37 * i])
 				elif m.state == "sleep":
 					m.state = "chase"
+			# (till he strikes nothing else is the end of them: a trap of the floor's)
+			for m in all:
+				if is_instance_valid(m) and not m.dead:
+					m.life = m.max_life if t < float(A[2]) else m.life
 			if t > float(A[2]):
 				_fight()
+			else:
+				_step(c, t, float(A[1]))
+			# (HELPED: his blows take the nearest two with them, one of them thrown, so that the pack thins and he is seen)
+			if t > float(A[2]) + 0.9 + 0.62 * waves:
+				waves += 1
+				var close := all.filter(func(o): return is_instance_valid(o) and not o.dead and o.world.distance_to(h.world) < 2.6)
+				close.sort_custom(func(p, q): return p.world.distance_to(h.world) < q.world.distance_to(h.world))
+				for i in mini(2, close.size()):
+					if i == waves % 2:
+						close[i].throw_from(h.world, 2.2)
+					close[i].life = 1.0
+					close[i].hurt(20.0)
 			# (one great blow of his, that throws three of them and is the end of two)
 			if not threw and t > float(A[2]) + 1.0:
 				threw = true
@@ -440,6 +515,7 @@ func _film(who: PackedStringArray) -> void:
 					if i < 2:
 						m.life = 1.0
 						m.hurt(20.0)
+		holder.queue_free()
 		_go(Vector2.ZERO)
 		h.auto_attack = false
 		for m in all:

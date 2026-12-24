@@ -204,6 +204,17 @@ static func paint_floor(d: PackedByteArray, b: Rect2i, t: float, back: bool, tur
 				if hh <= 0.5 + 0.5 * left:
 					var p := fx_at(back, a, s, 0.0, turn)
 					var mid := 1.0 - absf(s) / maxf(0.05, edge)
+					if DancersAnew.DANCERS_ANEW:
+						# (THE SHADE ANEW: plates of frost, each of one tone, their joints lit on one side)
+						var row := floori(k / 7.0)
+						var c0 := floori((j + (row % 3) * 2) / 6.0)
+						var hc := GP.hash(row, c0, 9211)
+						var lit := k % 7 == 6 or posmod(j + (row % 3) * 2, 6) == 0
+						var tone: String = FROST[3] if lit and hc < 0.8 else (FROST[2] if hc < 0.5 else (FROST[1] if hc < 0.85 else FROST[3]))
+						for q in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+							_pen(d, b, p.x + q.x, p.y + q.y, tone, true)
+						s += 0.05
+						continue
 					_pen(d, b, p.x, p.y, FROST[4] if hh < 0.22 else (FROST[3] if mid > 0.35 else (FROST[2] if hh < 0.55 else FROST[1])), true)
 					_pen(d, b, p.x + 1, p.y, FROST[3] if mid > 0.3 else FROST[2], true)
 					_pen(d, b, p.x, p.y + 1, FROST[2] if mid > 0.5 else FROST[1], true)
@@ -243,6 +254,8 @@ static func paint_floor(d: PackedByteArray, b: Rect2i, t: float, back: bool, tur
 
 ## The crystals of the line: where each stands (tiles along, to the side), how tall at its tallest, how wide, how it leans.
 static func crystals() -> Array:
+	if DancersAnew.DANCERS_ANEW:
+		return _shards()
 	if not _crystals.is_empty():
 		return _crystals
 	var seed := 0
@@ -257,6 +270,35 @@ static func crystals() -> Array:
 			seed += 1
 		a += 0.2
 	return _crystals
+
+
+## (THE RIME SHADE PAINTED ANEW, behind its switch, off: dancers_anew.gd) Its splinters: few and broad, broken out of the floor in clusters, one tall
+## between two that lean away from it, as the ice on its own back.
+const DancersAnew := preload("res://scripts/dancers_anew.gd")
+static var _anew: Array = []
+
+
+static func _shards() -> Array:
+	if not _anew.is_empty():
+		return _anew
+	var seed := 0
+	var a := FROM + 0.12
+	while a <= FROM + LONG:
+		var mid := (GP.hash(seed, 3, 9201) - 0.5) * 0.36
+		for j in 3:
+			var h := GP.hash(seed, 2, 9201)
+			var off := float([0, -1, 1][j])
+			_anew.append({"a": a + (GP.hash(seed, 4, 9201) - 0.5) * 0.22 + (0.1 if j > 0 else 0.0), "s": clampf(mid + off * (0.2 + 0.1 * h), -0.46, 0.46),
+				"tall": (24.0 + 10.0 * h) if j == 0 else (13.0 + 7.0 * h), "w": 5 if j == 0 else 3, "lean": off * (7.0 + 4.0 * h) + (GP.hash(seed, 6, 9201) - 0.5) * 4.0, "seed": seed})
+			seed += 1
+		a += 0.42 + 0.2 * GP.hash(seed, 7, 9201)
+	return _anew
+
+
+## One of them, `ww` broad at `h` up: its lit face, its ridge, its shaded face.
+static func _shard_row(d: PackedByteArray, b: Rect2i, x0: float, y: float, ww: int, low: bool) -> void:
+	for x in range(-ww, ww + 1):
+		_pen(d, b, x0 + x, y, FROST[2] if x == -ww and ww > 1 else (FROST[4] if x < 0 else ("#ffffff" if x == 0 else (ICE[1] if x < ww or low else ICE[0]))))
 
 
 static func crystal_up(age: float) -> float:
@@ -290,6 +332,15 @@ static func paint_air(d: PackedByteArray, b: Rect2i, t: float, back: bool, turn:
 		var tall := maxi(2, GP.rnd(float(c["tall"]) * up))
 		var lean: float = float(c["lean"]) * (-1.0 if back else 1.0)
 		var big := up > 0.55
+		if DancersAnew.DANCERS_ANEW:
+			# (broadest a third of the way up, its foot under the crust, its end broken off)
+			for h in tall:
+				var u := float(h) / tall
+				_shard_row(d, b, p.x + lean * u, p.y - h, GP.rnd(float(c["w"]) * minf(1.0, 0.6 + 1.3 * u) * minf(1.0, (1.06 - u) * 1.5) * lerpf(0.6, 1.0, up)), h < 3)
+			if big and int(c["seed"]) % 3 == 0:
+				_pen(d, b, p.x - 2, p.y + 1, PINK[0])
+				_pen(d, b, p.x + 1, p.y + 1, PINK[2])
+			continue
 		for h in tall:
 			var ww := maxi(0, GP.rnd(float(c["w"]) * (1.0 - float(h) / tall)))
 			var cx := p.x + lean * h / maxf(1.0, tall)
