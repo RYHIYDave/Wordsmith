@@ -1,0 +1,1922 @@
+[
+{
+"t": 0.07,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 0.33,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 0.43,
+"who": "helpers",
+"was": "bones_aggro",
+"now": [
+"(the same, low-pass 3600 Hz) -3.0 dB"
+]
+},
+{
+"t": 0.6,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 0.87,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 1.03,
+"who": "turnkey",
+"was": "hushed_aggro",
+"now": [
+"turnkey_cry_1 +0.0 dB"
+]
+},
+{
+"t": 1.13,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 1.4,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 1.67,
+"who": "turnkey",
+"was": "f3_ball",
+"now": [
+"(the same, low-pass 2000 Hz) -2.0 dB"
+]
+},
+{
+"t": 1.87,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 1.87,
+"who": "helpers",
+"was": "bones_hurt",
+"now": [
+"(the same, low-pass 3600 Hz) -3.0 dB"
+]
+},
+{
+"t": 1.87,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 1.97,
+"who": "helpers",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 3600 Hz) -3.0 dB"
+]
+},
+{
+"t": 1.97,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 2.3,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 2.6,
+"who": "turnkey",
+"was": "whirl",
+"now": [
+"turnkey_swing_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 2.63,
+"who": "helpers",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 3600 Hz) -3.0 dB"
+]
+},
+{
+"t": 2.63,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 2.83,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 2.83,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 3.2,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 3.33,
+"who": "turnkey",
+"was": "gate_fall",
+"now": [
+"(the same, low-pass 2000 Hz) -2.0 dB"
+]
+},
+{
+"t": 3.63,
+"who": "helpers",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 3600 Hz) -3.0 dB"
+]
+},
+{
+"t": 3.63,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 3.67,
+"who": "turnkey",
+"was": "f3_ball",
+"now": [
+"(the same, low-pass 2000 Hz) -2.0 dB"
+]
+},
+{
+"t": 3.8,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 3.8,
+"who": "helpers",
+"was": "bones_death",
+"now": [
+"(the same, low-pass 3600 Hz) -3.0 dB"
+]
+},
+{
+"t": 3.8,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 4.2,
+"who": "hero and game",
+"was": "pickup",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 4.23,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 4.7,
+"who": "turnkey",
+"was": "golem_hammer",
+"now": [
+"turnkey_keyblow_1 +0.0 dB"
+]
+},
+{
+"t": 4.77,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 4.77,
+"who": "helpers",
+"was": "monster_die",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 4.77,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 5.13,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 5.2,
+"who": "hero and game",
+"was": "gold",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 5.37,
+"who": "turnkey",
+"was": "ledge_crumble",
+"now": [
+"(the same, low-pass 2000 Hz) -2.0 dB"
+]
+},
+{
+"t": 6.17,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 6.17,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 6.73,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 6.77,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 7.13,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 7.13,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 7.63,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 7.9,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 8.17,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 8.27,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 8.53,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 8.8,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 8.97,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 9.23,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 9.43,
+"who": "turnkey",
+"was": "explode",
+"now": [
+"turnkey_deepturn_1 +0.0 dB"
+]
+},
+{
+"t": 9.57,
+"who": "turnkey",
+"was": "sealed_door",
+"now": [
+"turnkey_lockturn_1 +0.0 dB"
+]
+},
+{
+"t": 9.6,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 9.87,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 9.87,
+"who": "turnkey",
+"was": "portcullis",
+"now": [
+"turnkey_bars_1 +0.0 dB"
+]
+},
+{
+"t": 10.23,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 10.23,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 10.77,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 11.2,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.2,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.63,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 11.67,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 12.17,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 12.17,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 12.53,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 12.8,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 13.07,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 13.33,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 13.9,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 13.9,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 14.23,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 14.5,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 14.87,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 14.93,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 15.37,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 15.37,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 16.0,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 16.33,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 16.33,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 16.83,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 16.83,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 17.23,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 17.5,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 17.67,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 17.73,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 17.83,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 17.9,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 18.57,
+"who": "turnkey",
+"was": "whirl",
+"now": [
+"turnkey_swing_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 18.73,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 19.0,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 19.27,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 19.53,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 20.07,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 20.67,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.67,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 21.0,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 21.27,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 21.27,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 21.27,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 21.8,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 21.8,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 22.17,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 22.43,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 22.7,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 22.97,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 23.13,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 23.4,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 23.57,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 23.83,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 24.03,
+"who": "turnkey",
+"was": "explode",
+"now": [
+"turnkey_deepturn_1 +0.0 dB"
+]
+},
+{
+"t": 24.17,
+"who": "turnkey",
+"was": "sealed_door",
+"now": [
+"turnkey_lockturn_1 +0.0 dB"
+]
+},
+{
+"t": 24.47,
+"who": "turnkey",
+"was": "portcullis",
+"now": [
+"turnkey_bars_1 +0.0 dB"
+]
+},
+{
+"t": 25.83,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 25.83,
+"who": "turnkey",
+"was": "atkSteel",
+"now": [
+"(the same, low-pass 2000 Hz) -2.0 dB"
+]
+},
+{
+"t": 25.83,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 26.17,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 26.3,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 26.33,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 26.8,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 26.8,
+"who": "turnkey",
+"was": "atkSteel",
+"now": [
+"(the same, low-pass 2000 Hz) -2.0 dB"
+]
+},
+{
+"t": 26.8,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 27.77,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 27.77,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 27.9,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 28.1,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 28.73,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 28.73,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.07,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 29.33,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 29.4,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 29.77,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 29.8,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.8,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 30.23,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 30.77,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 30.77,
+"who": "turnkey",
+"was": "hushed_hurt",
+"now": [
+"turnkey_hurt_1 +0.0 dB"
+]
+},
+{
+"t": 30.77,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 31.1,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 31.37,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 31.37,
+"who": "hero and game",
+"was": "amb_f2",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 31.73,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 31.73,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 32.3,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 32.33,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 32.7,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 32.7,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.67,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.67,
+"who": "hero and game",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 33.67,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.83,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 34.0,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 34.63,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.63,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.97,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 35.1,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 35.6,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 36.03,
+"who": "turnkey",
+"was": "whirl",
+"now": [
+"turnkey_swing_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 36.77,
+"who": "hero and game",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 36.77,
+"who": "turnkey",
+"was": "gate_fall",
+"now": [
+"(the same, low-pass 2000 Hz) -2.0 dB"
+]
+},
+{
+"t": 37.07,
+"who": "turnkey",
+"was": "f3_ball",
+"now": [
+"(the same, low-pass 2000 Hz) -2.0 dB"
+]
+},
+{
+"t": 37.13,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 37.4,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 37.8,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.8,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 38.1,
+"who": "turnkey",
+"was": "golem_hammer",
+"now": [
+"turnkey_keyblow_2 +0.0 dB"
+]
+},
+{
+"t": 38.1,
+"who": "hero and game",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 38.73,
+"who": "turnkey",
+"was": "ledge_crumble",
+"now": [
+"(the same, low-pass 2000 Hz) -2.0 dB"
+]
+},
+{
+"t": 38.9,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 38.9,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 39.6,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 39.87,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 40.03,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 40.07,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 40.07,
+"who": "hero and game",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 40.63,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 40.63,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.03,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 41.3,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 41.57,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 41.83,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 42.1,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 42.37,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 42.63,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 42.83,
+"who": "turnkey",
+"was": "explode",
+"now": [
+"turnkey_deepturn_1 +0.0 dB"
+]
+},
+{
+"t": 42.97,
+"who": "turnkey",
+"was": "sealed_door",
+"now": [
+"turnkey_lockturn_1 +0.0 dB"
+]
+},
+{
+"t": 43.27,
+"who": "turnkey",
+"was": "portcullis",
+"now": [
+"turnkey_bars_1 +0.0 dB"
+]
+},
+{
+"t": 43.4,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 43.67,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 44.03,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.03,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.57,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 45.0,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 45.03,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 45.53,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.53,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.9,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 46.17,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 46.37,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 46.47,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 46.53,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 46.8,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 47.23,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.23,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.8,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 47.8,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 48.17,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 48.2,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 48.2,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.17,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.17,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.5,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 49.7,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 49.77,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 50.13,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.13,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.13,
+"who": "hero and game",
+"was": "amb_f2",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 50.67,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 50.93,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 51.2,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 51.87,
+"who": "turnkey",
+"was": "whirl",
+"now": [
+"turnkey_swing_1 at -0.12 s +0.0 dB"
+]
+},
+{
+"t": 52.5,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 52.77,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 53.37,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 53.63,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 54.03,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 54.03,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 54.37,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 54.63,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 54.63,
+"who": "turnkey",
+"was": "foe_lunge",
+"now": [
+"turnkey_lunge_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 55.13,
+"who": "hero and game",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.13,
+"who": "turnkey",
+"was": "hushed_death",
+"now": [
+"turnkey_end_1 +0.0 dB"
+]
+},
+{
+"t": 55.13,
+"who": "hero and game",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.33,
+"who": "turnkey",
+"was": "golem_hammer",
+"now": [
+"turnkey_keyblow_1 +0.0 dB"
+]
+},
+{
+"t": 55.53,
+"who": "hero and game",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 55.67,
+"who": "hero and game",
+"was": "gold",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 55.83,
+"who": "turnkey",
+"was": "portcullis",
+"now": [
+"turnkey_bars_1 +0.0 dB"
+]
+},
+{
+"t": 56.2,
+"who": "turnkey",
+"was": "f3_ball",
+"now": [
+"turnkey_keysdown_1 +0.0 dB"
+]
+},
+{
+"t": 57.43,
+"who": "turnkey",
+"was": "bell_muffled",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 58.13,
+"who": "hero and game",
+"was": "gold",
+"now": [
+"(the same) +0.0 dB"
+]
+}
+]

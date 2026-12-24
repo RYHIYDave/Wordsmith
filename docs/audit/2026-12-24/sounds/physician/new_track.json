@@ -1,0 +1,3106 @@
+[
+{
+"t": 0.3,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_1 +0.0 dB"
+]
+},
+{
+"t": 0.47,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_2 +0.0 dB"
+]
+},
+{
+"t": 0.5,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 0.5,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 1.23,
+"who": "his rap: it comes down",
+"was": "break_wood",
+"now": [
+"ph_rap_1 +0.0 dB"
+]
+},
+{
+"t": 1.27,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 1.27,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 1.93,
+"who": "he speaks",
+"was": "physician_m0_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 2.03,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 2.03,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 2.3,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 2.43,
+"who": "his lens: the light goes on",
+"was": "gust",
+"now": [
+"ph_lens_1 +0.0 dB"
+]
+},
+{
+"t": 2.57,
+"who": "his lens: it has found the hero",
+"was": "bell_muffled",
+"now": [
+"(the same, low-pass 2000 Hz) -2.0 dB"
+]
+},
+{
+"t": 3.5,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 3.77,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 4.03,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 4.3,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 4.57,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 4.83,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 5.1,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 5.37,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 5.7,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 5.7,
+"who": "a patient's straps cut",
+"was": "rake",
+"now": [
+"(the same, low-pass 2800 Hz) -1.0 dB"
+]
+},
+{
+"t": 6.1,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 6.33,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_3 +0.0 dB"
+]
+},
+{
+"t": 6.5,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 6.5,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 6.5,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_1 +0.0 dB"
+]
+},
+{
+"t": 7.03,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 7.27,
+"who": "his rap: it comes down",
+"was": "break_wood",
+"now": [
+"ph_rap_2 +0.0 dB"
+]
+},
+{
+"t": 7.3,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 7.57,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 7.57,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 8.07,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 8.13,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_2 +0.0 dB"
+]
+},
+{
+"t": 8.3,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_3 +0.0 dB"
+]
+},
+{
+"t": 8.33,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 8.33,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 9.07,
+"who": "his rap: it comes down",
+"was": "break_wood",
+"now": [
+"ph_rap_3 +0.0 dB"
+]
+},
+{
+"t": 9.37,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 9.37,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 9.63,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 9.77,
+"who": "his needle: the glass fills",
+"was": "pitch_pour",
+"now": [
+"ph_fills_1 +0.0 dB"
+]
+},
+{
+"t": 10.13,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 10.13,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 10.9,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 10.9,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.47,
+"who": "his needle: pushed into himself",
+"was": "flesh_tear",
+"now": [
+"ph_pushed_1 +0.0 dB"
+]
+},
+{
+"t": 11.67,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.67,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 12.0,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 12.03,
+"who": "the hall's air",
+"was": "amb_f14",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 12.27,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 12.53,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 12.8,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 12.87,
+"who": "the red arm: the blow, boards broken",
+"was": "explode",
+"now": [
+"ph_redarm_1 +0.0 dB"
+]
+},
+{
+"t": 13.07,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 13.33,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 13.6,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 13.87,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 14.13,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 14.4,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 14.43,
+"who": "the red arm: the blow, boards broken",
+"was": "explode",
+"now": [
+"ph_redarm_2 +0.0 dB"
+]
+},
+{
+"t": 14.67,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 14.93,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 15.2,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 15.47,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 15.73,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 16.0,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 16.07,
+"who": "the red arm: the blow, boards broken",
+"was": "explode",
+"now": [
+"ph_redarm_1 +0.0 dB"
+]
+},
+{
+"t": 16.27,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 16.53,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 16.8,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 17.07,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 17.33,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 17.6,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 17.7,
+"who": "the red arm: the blow, boards broken",
+"was": "explode",
+"now": [
+"ph_redarm_2 +0.0 dB"
+]
+},
+{
+"t": 17.87,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 18.13,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 18.4,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 18.67,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 18.93,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 19.2,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 19.43,
+"who": "the red arm: the blow, boards broken",
+"was": "explode",
+"now": [
+"ph_redarm_1 +0.0 dB"
+]
+},
+{
+"t": 19.47,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 19.73,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 20.0,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 20.43,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_1 +0.0 dB"
+]
+},
+{
+"t": 20.5,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.5,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.63,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_2 +0.0 dB"
+]
+},
+{
+"t": 20.77,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 21.27,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 21.27,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 21.4,
+"who": "his rap: it comes down",
+"was": "break_wood",
+"now": [
+"ph_rap_1 +0.0 dB"
+]
+},
+{
+"t": 21.53,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 22.03,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 22.03,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 22.27,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_3 +0.0 dB"
+]
+},
+{
+"t": 22.43,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_1 +0.0 dB"
+]
+},
+{
+"t": 22.83,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 23.1,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 23.17,
+"who": "his rap: it comes down",
+"was": "break_wood",
+"now": [
+"ph_rap_2 +0.0 dB"
+]
+},
+{
+"t": 23.47,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 23.47,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.03,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_2 +0.0 dB"
+]
+},
+{
+"t": 24.2,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_3 +0.0 dB"
+]
+},
+{
+"t": 24.23,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.23,
+"who": "he is hurt",
+"was": "order_hurt",
+"now": [
+"(the same, low-pass 2800 Hz) -1.0 dB"
+]
+},
+{
+"t": 24.23,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.97,
+"who": "his rap: it comes down",
+"was": "break_wood",
+"now": [
+"ph_rap_3 +0.0 dB"
+]
+},
+{
+"t": 25.27,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 25.27,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 25.67,
+"who": "he speaks",
+"was": "physician_m0_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 25.7,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 25.97,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 26.13,
+"who": "his lens: the light goes on",
+"was": "gust",
+"now": [
+"ph_lens_1 +0.0 dB"
+]
+},
+{
+"t": 26.27,
+"who": "his lens: it has found the hero",
+"was": "bell_muffled",
+"now": [
+"(the same, low-pass 2000 Hz) -2.0 dB"
+]
+},
+{
+"t": 27.2,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 27.47,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 27.73,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 28.0,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 28.27,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 28.53,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 28.8,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 29.2,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_1 +0.0 dB"
+]
+},
+{
+"t": 29.3,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.3,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.4,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_2 +0.0 dB"
+]
+},
+{
+"t": 30.07,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 30.07,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 30.17,
+"who": "his rap: it comes down",
+"was": "break_wood",
+"now": [
+"ph_rap_1 +0.0 dB"
+]
+},
+{
+"t": 30.83,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 30.83,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 31.03,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_3 +0.0 dB"
+]
+},
+{
+"t": 31.2,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_1 +0.0 dB"
+]
+},
+{
+"t": 31.6,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 31.87,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 31.93,
+"who": "his rap: it comes down",
+"was": "break_wood",
+"now": [
+"ph_rap_2 +0.0 dB"
+]
+},
+{
+"t": 32.23,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 32.23,
+"who": "the hero: his blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 32.23,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 32.63,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 32.63,
+"who": "his needle: the glass fills",
+"was": "pitch_pour",
+"now": [
+"ph_fills_1 +0.0 dB"
+]
+},
+{
+"t": 32.77,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 33.03,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 33.3,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 33.7,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.7,
+"who": "his needle: struck on the hand, it is the wrong one",
+"was": "break_glass",
+"now": [
+"(the same, low-pass 4000 Hz) -2.0 dB"
+]
+},
+{
+"t": 33.7,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.3,
+"who": "his needle: pushed into himself",
+"was": "flesh_tear",
+"now": [
+"ph_pushed_1 +0.0 dB"
+]
+},
+{
+"t": 34.47,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.47,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 35.23,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 35.23,
+"who": "the hero: his blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 35.23,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 35.53,
+"who": "a patient rises",
+"was": "patient_rise",
+"now": [
+"(the same, low-pass 2800 Hz) -1.0 dB"
+]
+},
+{
+"t": 36.0,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 36.0,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 36.77,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 36.77,
+"who": "the hero: his blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 36.77,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.53,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.53,
+"who": "he is hurt",
+"was": "order_hurt",
+"now": [
+"(the same, low-pass 2800 Hz) -1.0 dB"
+]
+},
+{
+"t": 37.53,
+"who": "the hero: his blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 37.53,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.53,
+"who": "the ward goes dark, the lamp swings",
+"was": "f3_chains",
+"now": [
+"(the same, low-pass 2800 Hz) -1.0 dB"
+]
+},
+{
+"t": 37.97,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 38.1,
+"who": "the hall's air",
+"was": "amb_f14",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 38.3,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 38.3,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 38.5,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_2 +0.0 dB"
+]
+},
+{
+"t": 38.67,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_3 +0.0 dB"
+]
+},
+{
+"t": 39.4,
+"who": "his rap: it comes down",
+"was": "break_wood",
+"now": [
+"ph_rap_3 +0.0 dB"
+]
+},
+{
+"t": 39.7,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 39.7,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 40.27,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_1 +0.0 dB"
+]
+},
+{
+"t": 40.43,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_2 +0.0 dB"
+]
+},
+{
+"t": 40.47,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 40.47,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.2,
+"who": "his rap: it comes down",
+"was": "break_wood",
+"now": [
+"ph_rap_1 +0.0 dB"
+]
+},
+{
+"t": 41.23,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.23,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 42.0,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 42.0,
+"who": "the hero: his blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 42.0,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 42.73,
+"who": "his bed: the wheels, before it comes",
+"was": "crank_turn",
+"now": [
+"ph_bedwheels_1 +0.0 dB"
+]
+},
+{
+"t": 43.13,
+"who": "he speaks",
+"was": "physician_m1_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 43.97,
+"who": "his bed: it runs",
+"was": "f4_cart",
+"now": [
+"ph_bedruns_1 +0.0 dB"
+]
+},
+{
+"t": 44.27,
+"who": "his bed: the hero falls in",
+"was": "stagger_hit",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 44.6,
+"who": "the hero rolls off the bed",
+"was": "roll_tumble",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 44.63,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 45.13,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.13,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.4,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 45.9,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.9,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.17,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 46.43,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 46.7,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 46.83,
+"who": "the operation: it comes down",
+"was": "slam",
+"now": [
+"ph_operation_1 +0.0 dB"
+]
+},
+{
+"t": 46.97,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 47.23,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 47.5,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 47.77,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 48.03,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 48.3,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 48.57,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 48.83,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 49.1,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 49.37,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 49.63,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.63,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.9,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_3 +0.0 dB"
+]
+},
+{
+"t": 50.07,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_1 +0.0 dB"
+]
+},
+{
+"t": 50.47,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 50.73,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 50.8,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.8,
+"who": "his rap: it comes down",
+"was": "break_wood",
+"now": [
+"ph_rap_2 +0.0 dB"
+]
+},
+{
+"t": 51.1,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.1,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.5,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 51.63,
+"who": "a patient or a guard: patient scream",
+"was": "patient_scream",
+"now": [
+"(the same, low-pass 3400 Hz) -4.0 dB"
+]
+},
+{
+"t": 51.67,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_2 +0.0 dB"
+]
+},
+{
+"t": 51.83,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_3 +0.0 dB"
+]
+},
+{
+"t": 51.87,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.87,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 52.6,
+"who": "his rap: it comes down",
+"was": "break_wood",
+"now": [
+"ph_rap_3 +0.0 dB"
+]
+},
+{
+"t": 52.9,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 52.9,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 53.17,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 53.3,
+"who": "his needle: the glass fills",
+"was": "pitch_pour",
+"now": [
+"ph_fills_1 +0.0 dB"
+]
+},
+{
+"t": 53.67,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 53.67,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 54.27,
+"who": "a patient or a guard: patient scream",
+"was": "patient_scream",
+"now": [
+"(the same, low-pass 3400 Hz) -4.0 dB"
+]
+},
+{
+"t": 54.43,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 54.43,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.0,
+"who": "his needle: pushed into himself",
+"was": "flesh_tear",
+"now": [
+"ph_pushed_1 +0.0 dB"
+]
+},
+{
+"t": 55.2,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.2,
+"who": "he is hurt",
+"was": "order_hurt",
+"now": [
+"(the same, low-pass 2800 Hz) -1.0 dB"
+]
+},
+{
+"t": 55.2,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.93,
+"who": "on all fours: he darts",
+"was": "lunge",
+"now": [
+"ph_dart_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 55.97,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.97,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.97,
+"who": "on all fours: the peck lands",
+"was": "jab",
+"now": [
+"ph_peck_1 +0.0 dB"
+]
+},
+{
+"t": 56.23,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 56.5,
+"who": "a patient or a guard: patient scream",
+"was": "patient_scream",
+"now": [
+"(the same, low-pass 3400 Hz) -4.0 dB"
+]
+},
+{
+"t": 56.73,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.73,
+"who": "the hero: his blow",
+"was": "hushed_death",
+"now": [
+"(the same, low-pass 3400 Hz) -4.0 dB"
+]
+},
+{
+"t": 56.73,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.73,
+"who": "on all fours: he darts",
+"was": "lunge",
+"now": [
+"ph_dart_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 56.83,
+"who": "on all fours: the peck lands",
+"was": "jab",
+"now": [
+"ph_peck_2 +0.0 dB"
+]
+},
+{
+"t": 57.0,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 57.27,
+"who": "the hero: his blow",
+"was": "warrior_attack",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 57.5,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 57.5,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 57.63,
+"who": "on all fours: he darts",
+"was": "lunge",
+"now": [
+"ph_dart_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 57.73,
+"who": "the hero: his blow",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 57.73,
+"who": "on all fours: the peck lands",
+"was": "jab",
+"now": [
+"ph_peck_1 +0.0 dB"
+]
+},
+{
+"t": 57.83,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 58.1,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 58.47,
+"who": "on all fours: he darts",
+"was": "lunge",
+"now": [
+"ph_dart_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 58.5,
+"who": "the hero: his blow",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 58.5,
+"who": "on all fours: the peck lands",
+"was": "jab",
+"now": [
+"ph_peck_2 +0.0 dB"
+]
+},
+{
+"t": 58.53,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 58.53,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 59.23,
+"who": "on all fours: he darts",
+"was": "lunge",
+"now": [
+"ph_dart_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 59.27,
+"who": "the hero: his blow",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 59.27,
+"who": "on all fours: the peck lands",
+"was": "jab",
+"now": [
+"ph_peck_1 +0.0 dB"
+]
+},
+{
+"t": 59.43,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 59.43,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 60.0,
+"who": "on all fours: he darts",
+"was": "lunge",
+"now": [
+"ph_dart_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 60.03,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 60.1,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 60.1,
+"who": "on all fours: the peck lands",
+"was": "jab",
+"now": [
+"ph_peck_2 +0.0 dB"
+]
+},
+{
+"t": 60.3,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 60.57,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 60.83,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 60.87,
+"who": "on all fours: he darts",
+"was": "lunge",
+"now": [
+"ph_dart_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 61.1,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 61.37,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 61.73,
+"who": "on all fours: he darts",
+"was": "lunge",
+"now": [
+"ph_dart_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 61.77,
+"who": "the hero: his blow",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 61.77,
+"who": "on all fours: the peck lands",
+"was": "jab",
+"now": [
+"ph_peck_1 +0.0 dB"
+]
+},
+{
+"t": 61.9,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 61.9,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 62.53,
+"who": "on all fours: he darts",
+"was": "lunge",
+"now": [
+"ph_dart_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 62.57,
+"who": "the hero: his blow",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 62.57,
+"who": "on all fours: the peck lands",
+"was": "jab",
+"now": [
+"ph_peck_2 +0.0 dB"
+]
+},
+{
+"t": 62.8,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 62.8,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 63.7,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 63.7,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 64.0,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 64.07,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_1 +0.0 dB"
+]
+},
+{
+"t": 64.23,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_2 +0.0 dB"
+]
+},
+{
+"t": 64.27,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 64.6,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 64.6,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 65.0,
+"who": "the hero: his blow",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 65.0,
+"who": "his rap: it comes down",
+"was": "break_wood",
+"now": [
+"ph_rap_1 +0.0 dB"
+]
+},
+{
+"t": 65.03,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 65.3,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 65.7,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 65.7,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 65.87,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_3 +0.0 dB"
+]
+},
+{
+"t": 66.03,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_1 +0.0 dB"
+]
+},
+{
+"t": 66.43,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 66.7,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 66.77,
+"who": "the hero: his blow",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 66.77,
+"who": "his rap: it comes down",
+"was": "break_wood",
+"now": [
+"ph_rap_2 +0.0 dB"
+]
+},
+{
+"t": 67.1,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.1,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.47,
+"who": "his leeches: the jar opened",
+"was": "vial",
+"now": [
+"(the same, low-pass 3000 Hz) -2.0 dB"
+]
+},
+{
+"t": 67.53,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.03,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 68.03,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 68.17,
+"who": "his leeches: thrown",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 68.9,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 68.9,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 69.17,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 69.2,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_2 +0.0 dB"
+]
+},
+{
+"t": 69.27,
+"who": "a leech bites",
+"was": "leech",
+"now": [
+"(the same, low-pass 3000 Hz) -2.0 dB"
+]
+},
+{
+"t": 69.33,
+"who": "a leech bites",
+"was": "leech",
+"now": [
+"(the same, low-pass 3000 Hz) -2.0 dB"
+]
+},
+{
+"t": 69.37,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_3 +0.0 dB"
+]
+},
+{
+"t": 69.43,
+"who": "a leech bites",
+"was": "leech",
+"now": [
+"(the same, low-pass 3000 Hz) -2.0 dB"
+]
+},
+{
+"t": 69.6,
+"who": "a leech bites",
+"was": "leech",
+"now": [
+"(the same, low-pass 3000 Hz) -2.0 dB"
+]
+},
+{
+"t": 70.1,
+"who": "the hero: his blow",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 70.1,
+"who": "the hero: his blow",
+"was": "warrior_grunt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 70.1,
+"who": "his rap: it comes down",
+"was": "break_wood",
+"now": [
+"ph_rap_3 +0.0 dB"
+]
+},
+{
+"t": 70.43,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 70.43,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 70.57,
+"who": "the game: potion",
+"was": "potion",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 70.73,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 70.83,
+"who": "a leech trodden on",
+"was": "colossus_bile_splash",
+"now": [
+"(the same, low-pass 3000 Hz) -2.0 dB"
+]
+},
+{
+"t": 70.9,
+"who": "a leech trodden on",
+"was": "colossus_bile_splash",
+"now": [
+"(the same, low-pass 3000 Hz) -2.0 dB"
+]
+},
+{
+"t": 70.97,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_1 +0.0 dB"
+]
+},
+{
+"t": 70.97,
+"who": "a leech trodden on",
+"was": "colossus_bile_splash",
+"now": [
+"(the same, low-pass 3000 Hz) -2.0 dB"
+]
+},
+{
+"t": 71.0,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 71.13,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_2 +0.0 dB"
+]
+},
+{
+"t": 71.13,
+"who": "a leech trodden on",
+"was": "colossus_bile_splash",
+"now": [
+"(the same, low-pass 3000 Hz) -2.0 dB"
+]
+},
+{
+"t": 71.27,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 71.43,
+"who": "a leech trodden on",
+"was": "colossus_bile_splash",
+"now": [
+"(the same, low-pass 3000 Hz) -2.0 dB"
+]
+},
+{
+"t": 71.73,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.73,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.9,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.9,
+"who": "his rap: it comes down",
+"was": "break_wood",
+"now": [
+"ph_rap_1 +0.0 dB"
+]
+},
+{
+"t": 72.47,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 72.47,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 72.6,
+"who": "he speaks",
+"was": "physician_m0_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 72.73,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 72.87,
+"who": "the hall's air",
+"was": "amb_f14",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 73.07,
+"who": "his lens: the light goes on",
+"was": "gust",
+"now": [
+"ph_lens_1 +0.0 dB"
+]
+},
+{
+"t": 73.3,
+"who": "his lens: it has found the hero",
+"was": "bell_muffled",
+"now": [
+"(the same, low-pass 2000 Hz) -2.0 dB"
+]
+},
+{
+"t": 74.13,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 74.4,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 74.67,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 74.93,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 75.2,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 75.47,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 75.73,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 76.0,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 76.27,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 76.27,
+"who": "a patient's straps cut",
+"was": "rake",
+"now": [
+"(the same, low-pass 2800 Hz) -1.0 dB"
+]
+},
+{
+"t": 76.73,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 77.0,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 77.0,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_3 +0.0 dB"
+]
+},
+{
+"t": 77.17,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_1 +0.0 dB"
+]
+},
+{
+"t": 77.57,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 77.83,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 77.9,
+"who": "his rap: it comes down",
+"was": "break_wood",
+"now": [
+"ph_rap_2 +0.0 dB"
+]
+},
+{
+"t": 78.2,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 78.2,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 78.77,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_2 +0.0 dB"
+]
+},
+{
+"t": 78.93,
+"who": "his rap: a tap of the needle on the boards",
+"was": "step_wood",
+"now": [
+"ph_tap_3 +0.0 dB"
+]
+},
+{
+"t": 78.97,
+"who": "the hero: his blow",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 78.97,
+"who": "he speaks",
+"was": "physician_m2_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 78.97,
+"who": "the hero: his blow",
+"was": "rare",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 78.97,
+"who": "the hero: his blow",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 79.23,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 79.37,
+"who": "the game: gold",
+"was": "gold",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 79.5,
+"who": "the hero: his step",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 79.67,
+"who": "the game: pickup",
+"was": "pickup",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 79.83,
+"who": "his end: they hold the needle",
+"was": "chain_snap",
+"now": [
+"(the same, low-pass 2800 Hz) -1.0 dB"
+]
+},
+{
+"t": 81.53,
+"who": "his end: he falls into his bed",
+"was": "slam",
+"now": [
+"ph_fallsin_1 +0.0 dB"
+]
+},
+{
+"t": 82.27,
+"who": "a patient or a guard: warrior 14",
+"was": "warrior_14",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 82.87,
+"who": "his end: the sheet over him",
+"was": "gust",
+"now": [
+"(the same, low-pass 2800 Hz) -1.0 dB"
+]
+},
+{
+"t": 83.47,
+"who": "his end: the lamp goes out",
+"was": "smoke_puff",
+"now": [
+"(the same, low-pass 2800 Hz) -1.0 dB"
+]
+}
+]

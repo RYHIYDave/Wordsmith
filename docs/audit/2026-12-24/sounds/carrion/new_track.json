@@ -1,0 +1,2136 @@
+[
+{
+"t": 0.0,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 0.27,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 0.53,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 0.8,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 1.07,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 1.27,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 1.53,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 1.77,
+"who": "her entrance: a wing beats, far off",
+"was": "gust",
+"now": [
+"(the same, low-pass 3000 Hz) -1.0 dB"
+]
+},
+{
+"t": 4.07,
+"who": "her entrance: her wings",
+"was": "gust",
+"now": [
+"(the same, low-pass 3000 Hz) -1.0 dB"
+]
+},
+{
+"t": 4.27,
+"who": "her entrance: she comes down",
+"was": "explode",
+"now": [
+"(the same, low-pass 3000 Hz) -1.0 dB"
+]
+},
+{
+"t": 4.3,
+"who": "her entrance: she comes down",
+"was": "slam",
+"now": [
+"(the same, low-pass 3000 Hz) -1.0 dB"
+]
+},
+{
+"t": 4.33,
+"who": "her entrance: the ground gives",
+"was": "ledge_crumble",
+"now": [
+"(the same, low-pass 3000 Hz) -1.0 dB"
+]
+},
+{
+"t": 4.93,
+"who": "her entrance: the ground gives",
+"was": "ledge_crumble",
+"now": [
+"(the same, low-pass 3000 Hz) -1.0 dB"
+]
+},
+{
+"t": 5.57,
+"who": "her entrance: her wings",
+"was": "gust",
+"now": [
+"(the same, low-pass 3000 Hz) -1.0 dB"
+]
+},
+{
+"t": 6.03,
+"who": "her entrance: a stone falls into the drop",
+"was": "ledge_crumble",
+"now": [
+"(the same, low-pass 3000 Hz) -1.0 dB"
+]
+},
+{
+"t": 6.2,
+"who": "her entrance: her wings",
+"was": "gust",
+"now": [
+"(the same, low-pass 3000 Hz) -1.0 dB"
+]
+},
+{
+"t": 7.2,
+"who": "her entrance: she cries",
+"was": "cqueen_roar",
+"now": [
+"cq_cry_1 +0.0 dB"
+]
+},
+{
+"t": 8.8,
+"who": "she wakes, as her entrance ends: she cries once more",
+"was": "cqueen_roar",
+"now": []
+},
+{
+"t": 9.1,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 9.37,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 9.63,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 9.9,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 10.17,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 10.7,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 10.7,
+"who": "a quarter of her life gone: she cries",
+"was": "cqueen_hurt",
+"now": [
+"cq_pain_1 +0.0 dB"
+]
+},
+{
+"t": 10.7,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 10.97,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 11.23,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 11.43,
+"who": "her rake: the blow",
+"was": "swing",
+"now": [
+"cq_rake_1 at -0.14 s +0.0 dB"
+]
+},
+{
+"t": 11.53,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.53,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 12.2,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 12.47,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 12.53,
+"who": "her gust: the wing goes round",
+"was": "gust",
+"now": [
+"cq_gust_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 12.73,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 13.47,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 13.57,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 14.77,
+"who": "her glide: the one beat",
+"was": "gust",
+"now": [
+"cq_beat_1 at -0.08 s +0.0 dB"
+]
+},
+{
+"t": 14.87,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 14.97,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 15.23,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 15.5,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 15.77,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 16.07,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 16.07,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 16.57,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 16.63,
+"who": "her rake: the blow",
+"was": "swing",
+"now": [
+"cq_rake_2 at -0.14 s +0.0 dB"
+]
+},
+{
+"t": 16.83,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 17.23,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 17.23,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 17.4,
+"who": "her call: her flock answers",
+"was": "vulture_aggro",
+"now": [
+"(the same, low-pass 3000 Hz) -4.0 dB"
+]
+},
+{
+"t": 18.07,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 18.07,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 18.43,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 18.5,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 18.57,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 18.63,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 18.93,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 18.93,
+"who": "a quarter of her life gone: she cries",
+"was": "cqueen_hurt",
+"now": [
+"cq_pain_2 +0.0 dB"
+]
+},
+{
+"t": 18.93,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 19.0,
+"who": "a bird of hers begins its dive (its kind's own attack sound)",
+"was": "atkVulture",
+"now": [
+"(the same, low-pass 2800 Hz) -5.0 dB"
+]
+},
+{
+"t": 19.27,
+"who": "a bird of hers: its wings, going up",
+"was": "gust",
+"now": [
+"cq_birdup_1 +0.0 dB"
+]
+},
+{
+"t": 19.43,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 19.53,
+"who": "a bird of hers: its dive",
+"was": "swing",
+"now": [
+"cq_birddive_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 19.7,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 19.7,
+"who": "a bird of hers: its dive ends",
+"was": "hit",
+"now": [
+"(the same, low-pass 3000 Hz) -2.0 dB"
+]
+},
+{
+"t": 19.93,
+"who": "her rake: the blow",
+"was": "swing",
+"now": [
+"cq_rake_3 at -0.14 s +0.0 dB"
+]
+},
+{
+"t": 20.33,
+"who": "a bird of hers begins its dive (its kind's own attack sound)",
+"was": "atkVulture",
+"now": [
+"(the same, low-pass 2800 Hz) -5.0 dB"
+]
+},
+{
+"t": 20.6,
+"who": "a bird of hers: its wings, going up",
+"was": "gust",
+"now": [
+"cq_birdup_2 +0.0 dB"
+]
+},
+{
+"t": 20.87,
+"who": "a bird of hers: its dive",
+"was": "swing",
+"now": [
+"cq_birddive_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 21.03,
+"who": "the hero is struck",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 21.03,
+"who": "a bird of hers: its dive ends",
+"was": "hit",
+"now": [
+"(the same, low-pass 3000 Hz) -2.0 dB"
+]
+},
+{
+"t": 21.3,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 21.3,
+"who": "a bird of hers dies",
+"was": "vulture_death",
+"now": [
+"(the same, low-pass 3200 Hz) -3.0 dB"
+]
+},
+{
+"t": 21.3,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 21.47,
+"who": "a bird of hers begins its dive (its kind's own attack sound)",
+"was": "atkVulture",
+"now": [
+"(the same, low-pass 2800 Hz) -5.0 dB"
+]
+},
+{
+"t": 21.57,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 21.6,
+"who": "her Eclipse: she cries, thrown open (the first one only)",
+"was": "cqueen_roar",
+"now": [
+"cq_eclipse_1 +0.0 dB"
+]
+},
+{
+"t": 21.73,
+"who": "a bird of hers: its wings, going up",
+"was": "gust",
+"now": [
+"cq_birdup_1 +0.0 dB"
+]
+},
+{
+"t": 21.87,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 22.0,
+"who": "a bird of hers: its dive",
+"was": "swing",
+"now": [
+"cq_birddive_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 22.13,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 22.17,
+"who": "a bird of hers: its dive ends",
+"was": "hit",
+"now": [
+"(the same, low-pass 3000 Hz) -2.0 dB"
+]
+},
+{
+"t": 22.4,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 22.67,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 22.97,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 22.97,
+"who": "the hero's blow lands",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 22.97,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 23.47,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 23.53,
+"who": "a bird of hers begins its dive (its kind's own attack sound)",
+"was": "atkVulture",
+"now": [
+"(the same, low-pass 2800 Hz) -5.0 dB"
+]
+},
+{
+"t": 23.57,
+"who": "a bird of hers out of the Eclipse's dark: its dive",
+"was": "swing",
+"now": [
+"cq_birddive_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 23.73,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 23.8,
+"who": "a bird of hers: its wings, going up",
+"was": "gust",
+"now": [
+"cq_birdup_2 +0.0 dB"
+]
+},
+{
+"t": 24.07,
+"who": "her rake: the blow",
+"was": "swing",
+"now": [
+"cq_rake_1 at -0.14 s +0.0 dB"
+]
+},
+{
+"t": 24.17,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.17,
+"who": "a bird of hers dies",
+"was": "monster_die",
+"now": [
+"(the same, low-pass 3200 Hz) -3.0 dB"
+]
+},
+{
+"t": 24.17,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.53,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 24.8,
+"who": "a bird of hers out of the Eclipse's dark: its dive",
+"was": "swing",
+"now": [
+"cq_birddive_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 24.8,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 25.0,
+"who": "a bird of hers begins its dive (its kind's own attack sound)",
+"was": "atkVulture",
+"now": [
+"(the same, low-pass 2800 Hz) -5.0 dB"
+]
+},
+{
+"t": 25.07,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 25.17,
+"who": "her gust: the wing goes round",
+"was": "gust",
+"now": [
+"cq_gust_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 25.17,
+"who": "the hero is struck",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 25.27,
+"who": "a bird of hers: its wings, going up",
+"was": "gust",
+"now": [
+"cq_birdup_1 +0.0 dB"
+]
+},
+{
+"t": 25.33,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 25.53,
+"who": "a bird of hers: its dive",
+"was": "swing",
+"now": [
+"cq_birddive_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 25.7,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 25.7,
+"who": "a bird of hers dies",
+"was": "monster_die",
+"now": [
+"(the same, low-pass 3200 Hz) -3.0 dB"
+]
+},
+{
+"t": 25.7,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 26.07,
+"who": "the hero is struck",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 26.07,
+"who": "a bird of hers out of the Eclipse's dark: its dive",
+"was": "swing",
+"now": [
+"cq_birddive_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 26.07,
+"who": "her glide: the one beat",
+"was": "gust",
+"now": [
+"cq_beat_1 at -0.08 s +0.0 dB"
+]
+},
+{
+"t": 26.13,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 26.4,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 26.67,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 26.93,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 27.2,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 27.27,
+"who": "a bird of hers out of the Eclipse's dark: its dive",
+"was": "swing",
+"now": [
+"cq_birddive_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 27.47,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 27.87,
+"who": "her rake: the blow",
+"was": "swing",
+"now": [
+"cq_rake_2 at -0.14 s +0.0 dB"
+]
+},
+{
+"t": 28.0,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 28.27,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 28.5,
+"who": "a bird of hers out of the Eclipse's dark: its dive",
+"was": "swing",
+"now": [
+"cq_birddive_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 28.53,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 28.8,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 28.93,
+"who": "her rake: the blow",
+"was": "swing",
+"now": [
+"cq_rake_3 at -0.14 s +0.0 dB"
+]
+},
+{
+"t": 28.97,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 29.23,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 29.73,
+"who": "a bird of hers out of the Eclipse's dark: its dive",
+"was": "swing",
+"now": [
+"cq_birddive_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 29.77,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 30.03,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 30.3,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 30.57,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 30.93,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 30.93,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 31.1,
+"who": "her drop: the one beat, straight up",
+"was": "gust",
+"now": [
+"cq_greatbeat_1 at -0.08 s +0.0 dB"
+]
+},
+{
+"t": 31.63,
+"who": "her drop: one thin cry from far up",
+"was": "vulture_aggro",
+"now": [
+"cq_farcry_1 +0.0 dB"
+]
+},
+{
+"t": 33.47,
+"who": "the hero throws himself aside",
+"was": "dodge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 33.47,
+"who": "the hero throws himself aside",
+"was": "lunge",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 33.8,
+"who": "the hero throws himself aside",
+"was": "slam",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 33.93,
+"who": "her drop: the slam",
+"was": "slam",
+"now": [
+"cq_slam_1 +0.0 dB"
+]
+},
+{
+"t": 33.93,
+"who": "her drop: the ground breaks",
+"was": "ledge_crumble",
+"now": [
+"(the same, low-pass 2400 Hz) -3.0 dB"
+]
+},
+{
+"t": 34.33,
+"who": "the wind of the place",
+"was": "amb_f7",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 34.87,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 35.13,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 35.4,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 35.73,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 35.73,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 36.1,
+"who": "the hero is struck",
+"was": "hurt",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 36.1,
+"who": "her rake: the blow",
+"was": "swing",
+"now": [
+"cq_rake_1 at -0.14 s +0.0 dB"
+]
+},
+{
+"t": 36.2,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 36.57,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 36.57,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.03,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 37.1,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 37.4,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.4,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.87,
+"who": "her call: her flock answers",
+"was": "vulture_aggro",
+"now": [
+"(the same, low-pass 3000 Hz) -4.0 dB"
+]
+},
+{
+"t": 38.23,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 38.23,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 38.5,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 38.8,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 39.07,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 39.33,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 39.43,
+"who": "a bird of hers begins its dive (its kind's own attack sound)",
+"was": "atkVulture",
+"now": [
+"(the same, low-pass 2800 Hz) -5.0 dB"
+]
+},
+{
+"t": 39.6,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 39.7,
+"who": "a bird of hers: its wings, going up",
+"was": "gust",
+"now": [
+"cq_birdup_2 +0.0 dB"
+]
+},
+{
+"t": 39.87,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 39.9,
+"who": "her rake: the blow",
+"was": "swing",
+"now": [
+"cq_rake_2 at -0.14 s +0.0 dB"
+]
+},
+{
+"t": 39.97,
+"who": "a bird of hers: its dive",
+"was": "swing",
+"now": [
+"cq_birddive_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 40.13,
+"who": "a bird of hers: its dive ends",
+"was": "hit",
+"now": [
+"(the same, low-pass 3000 Hz) -2.0 dB"
+]
+},
+{
+"t": 40.17,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 40.47,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 40.47,
+"who": "a bird of hers dies",
+"was": "vulture_death",
+"now": [
+"(the same, low-pass 3200 Hz) -3.0 dB"
+]
+},
+{
+"t": 40.47,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 40.67,
+"who": "a bird of hers begins its dive (its kind's own attack sound)",
+"was": "atkVulture",
+"now": [
+"(the same, low-pass 2800 Hz) -5.0 dB"
+]
+},
+{
+"t": 40.93,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 40.93,
+"who": "a bird of hers: its wings, going up",
+"was": "gust",
+"now": [
+"cq_birdup_1 +0.0 dB"
+]
+},
+{
+"t": 40.97,
+"who": "what lies on the ground, taken or fallen",
+"was": "pickup",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 41.2,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 41.2,
+"who": "a bird of hers: its dive",
+"was": "swing",
+"now": [
+"cq_birddive_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 41.37,
+"who": "a bird of hers: its dive ends",
+"was": "hit",
+"now": [
+"(the same, low-pass 3000 Hz) -2.0 dB"
+]
+},
+{
+"t": 41.47,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 41.5,
+"who": "her gust: the wing goes round",
+"was": "gust",
+"now": [
+"cq_gust_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 41.73,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 42.0,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 42.27,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 42.53,
+"who": "a bird of hers begins its dive (its kind's own attack sound)",
+"was": "atkVulture",
+"now": [
+"(the same, low-pass 2800 Hz) -5.0 dB"
+]
+},
+{
+"t": 42.63,
+"who": "her rake: the blow",
+"was": "swing",
+"now": [
+"cq_rake_3 at -0.14 s +0.0 dB"
+]
+},
+{
+"t": 42.67,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 42.8,
+"who": "a bird of hers: its wings, going up",
+"was": "gust",
+"now": [
+"cq_birdup_2 +0.0 dB"
+]
+},
+{
+"t": 42.93,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 43.07,
+"who": "a bird of hers: its dive",
+"was": "swing",
+"now": [
+"cq_birddive_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 43.2,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 43.23,
+"who": "a bird of hers: its dive ends",
+"was": "hit",
+"now": [
+"(the same, low-pass 3000 Hz) -2.0 dB"
+]
+},
+{
+"t": 43.73,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 43.73,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.0,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 44.13,
+"who": "a bird of hers begins its dive (its kind's own attack sound)",
+"was": "atkVulture",
+"now": [
+"(the same, low-pass 2800 Hz) -5.0 dB"
+]
+},
+{
+"t": 44.27,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 44.4,
+"who": "a bird of hers: its wings, going up",
+"was": "gust",
+"now": [
+"cq_birdup_1 +0.0 dB"
+]
+},
+{
+"t": 44.67,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.67,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.87,
+"who": "a bird of hers: its dive ends",
+"was": "hit",
+"now": [
+"(the same, low-pass 3000 Hz) -2.0 dB"
+]
+},
+{
+"t": 45.5,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.5,
+"who": "a bird of hers dies",
+"was": "monster_die",
+"now": [
+"(the same, low-pass 3200 Hz) -3.0 dB"
+]
+},
+{
+"t": 45.5,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.97,
+"who": "what lies on the ground, taken or fallen",
+"was": "gold",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 46.57,
+"who": "a bird of hers begins its dive (its kind's own attack sound)",
+"was": "atkVulture",
+"now": [
+"(the same, low-pass 2800 Hz) -5.0 dB"
+]
+},
+{
+"t": 46.63,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 46.73,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 46.83,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 46.83,
+"who": "a bird of hers: its wings, going up",
+"was": "gust",
+"now": [
+"cq_birdup_2 +0.0 dB"
+]
+},
+{
+"t": 47.1,
+"who": "a bird of hers: its dive",
+"was": "swing",
+"now": [
+"cq_birddive_2 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 47.17,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.17,
+"who": "a bird of hers dies",
+"was": "monster_die",
+"now": [
+"(the same, low-pass 3200 Hz) -3.0 dB"
+]
+},
+{
+"t": 47.17,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.63,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 47.73,
+"who": "her gust: the wing goes round",
+"was": "gust",
+"now": [
+"cq_gust_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 47.77,
+"who": "what lies on the ground, taken or fallen",
+"was": "gold",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 47.87,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 48.13,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 48.4,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 48.67,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 48.87,
+"who": "her rake: the blow",
+"was": "swing",
+"now": [
+"cq_rake_1 at -0.14 s +0.0 dB"
+]
+},
+{
+"t": 48.93,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 49.2,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 49.57,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.57,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.13,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 50.43,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.43,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.8,
+"who": "her drop onto her perch, at the last of her life: the one beat, straight up",
+"was": "gust",
+"now": [
+"cq_greatbeat_1 at -0.08 s +0.0 dB"
+]
+},
+{
+"t": 50.9,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 51.33,
+"who": "her drop onto her perch, at the last of her life: one thin cry from far up",
+"was": "vulture_aggro",
+"now": [
+"cq_farcry_1 +0.0 dB"
+]
+},
+{
+"t": 52.67,
+"who": "her drop onto her perch, at the last of her life: the slam",
+"was": "slam",
+"now": [
+"cq_slam_1 +0.0 dB"
+]
+},
+{
+"t": 52.67,
+"who": "her drop onto her perch, at the last of her life: the ground breaks",
+"was": "ledge_crumble",
+"now": [
+"(the same, low-pass 2400 Hz) -3.0 dB"
+]
+},
+{
+"t": 54.23,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 54.5,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 54.77,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 54.8,
+"who": "her gust: the wing goes round",
+"was": "gust",
+"now": [
+"cq_gust_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 55.03,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 55.3,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 55.57,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 55.83,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 55.93,
+"who": "the hero is struck",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.1,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 56.4,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.4,
+"who": "what lies on the ground, taken or fallen",
+"was": "rare",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 56.4,
+"who": "her death: she cries",
+"was": "cqueen_death",
+"now": [
+"cq_death_1 +0.0 dB"
+]
+},
+{
+"t": 56.4,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 58.67,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 58.93,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 59.2,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 59.47,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 59.73,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 59.8,
+"who": "the hero speaks, at the end",
+"was": "warrior_0",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 59.93,
+"who": "what lies on the ground, taken or fallen",
+"was": "pickup",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 60.0,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 60.27,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 60.53,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 60.8,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 61.07,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 61.33,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 61.6,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 4000 Hz) -3.0 dB"
+]
+},
+{
+"t": 61.83,
+"who": "the wind of the place",
+"was": "eyrie_wind",
+"now": [
+"(the same) +0.0 dB"
+]
+}
+]
