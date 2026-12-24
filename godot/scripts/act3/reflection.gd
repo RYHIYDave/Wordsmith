@@ -103,6 +103,9 @@ static func shot_out(b: Dictionary, t: float) -> float:
 
 ## (its picture through a blow: its first frame held through the warning, then the hero's own clip played: render/act1_fx/reflection.ts)
 func shown(m) -> Dictionary:
+	# (one of the Queen's, gone to glass with her: gqueen_anew_fall.gd draws it)
+	if a1.has("glass"):
+		return {"hide": true}
 	if act == null or act_form(_id()) < 0:
 		return {}
 	var hold := is_hold(_id())
@@ -220,7 +223,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		"ring":
 			var at := ring_at(m, b)
 			# (a blow brought down, or the floor heaving: the ring it leaves, as the game's slams leave theirs)
-			m._tell({"t": "burst", "x": at.x, "y": at.y, "r": b["r"], "el": "phys", "style": "nova" if str(b["sfx"]) == "curse" else "slam"})
+			if preload("res://scripts/dancers_anew.gd").DANCERS_ANEW:
+				load("res://scripts/dancers_marks.gd").burst(m.mgr.perils, at, b["r"])
+			else:
+				m._tell({"t": "burst", "x": at.x, "y": at.y, "r": b["r"], "el": "phys", "style": "nova" if str(b["sfx"]) == "curse" else "slam"})
 			if hero.world.distance_to(at) <= float(b["r"]) and open_to(hero):
 				blow(m, hero, float(a["dmg"]))
 		"shot":

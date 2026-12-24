@@ -55,8 +55,7 @@ func tap_k() -> float:
 
 
 func _release_sound(_def_: Dictionary) -> void:
-	h.sfx.play("explode", linear_to_db(0.45))
-	h.sfx.play("shot", linear_to_db(0.9))
+	snd("cn_shot", "explode", linear_to_db(0.45) if h.sfx._takes_of("cn_shot").is_empty() else -3.5, "shot", linear_to_db(0.9))
 
 
 func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
@@ -109,7 +108,7 @@ func lay(at: Vector2, frac: float) -> void:
 	while kegs.size() > int(more_charges()[1]) * int(h.loadout.r(1)["count"]):
 		_boom(kegs.pop_front())
 	laid += 1
-	h.sfx.play("trapSet")
+	snd("cn_keg_down", "trapSet", 0.0)
 	_say({"t": "cnKeg", "x": at.x, "y": at.y})
 
 
@@ -146,7 +145,7 @@ func _boom(g: Dictionary, k := 1.0) -> void:
 	var at := Vector2(g["x"], g["y"])
 	var rad: float = keg_r() * float(h.loadout.r(1)["size"])
 	blown += 1
-	h.sfx.play("trapBoom")
+	snd("cn_keg_blow", "trapBoom", 0.0)
 	h.kick(2.0)
 	_say({"t": "cnBoom", "x": at.x, "y": at.y, "r": rad})
 	if g.get("set_off", false) and h.has("cnchain"):
@@ -175,8 +174,7 @@ func _go(step: int, from: Vector2, way: Vector2, spot: Vector2, frac: float, _fi
 			balls.append({"from": from, "to": at, "t": -0.18 * k, "dur": float(N["fly"]), "step": step, "frac": frac * 0.5})
 	else:
 		balls.append({"from": from, "to": spot, "t": 0.0, "dur": float(N["fly"]), "step": step, "frac": frac})
-	h.sfx.play("explode", linear_to_db(0.9))
-	h.sfx.play("slam", linear_to_db(0.7))
+	snd("cn_big_go", "explode", linear_to_db(0.9), "slam", linear_to_db(0.7))
 	h.kick(2.0 + step)
 	_say({"t": "cnShot", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "big": true})
 
@@ -184,7 +182,7 @@ func _go(step: int, from: Vector2, way: Vector2, spot: Vector2, frac: float, _fi
 ## Thrown back by it (heroes/big/cannoneer.gd), he lands.
 func comes_down() -> void:
 	if h.has("cnland"):
-		h.sfx.play("slam", linear_to_db(0.9))
+		snd("cn_lands", "slam", linear_to_db(0.9))
 		h.kick(3.0)
 		_say({"t": "cnBoom", "x": h.world.x, "y": h.world.y, "r": 2.0})
 		h._blast(2, h.world, 2.0, 1.5, "land", false, -4.0)
@@ -194,8 +192,7 @@ func _lands(b: Dictionary) -> void:
 	var step := clampi(int(b["step"]), 1, 3)
 	var at: Vector2 = b["to"]
 	var rad := ring_r(step)
-	h.sfx.play("trapBoom", 0.0)
-	h.sfx.play("explode", linear_to_db(1.0))
+	snd("cn_big_blow", "trapBoom", 0.0, "explode", linear_to_db(1.0))
 	h.kick(3.0 + step)
 	_say({"t": "cnBig", "x": at.x, "y": at.y, "r": rad, "n": step})
 	last_big["hits"] = int(last_big.get("hits", 0)) + h._blast(2, at, rad, float(b["frac"]) * float(N["dmg"][step - 1]), "blast", true, -2.0)
@@ -217,7 +214,7 @@ func roll_begins(mv: Dictionary) -> void:
 		return
 	mv["to"] = h.roll._end_of(mv["from"], mv["dir"], float(N["kick"]))
 	mv["safe"] = float(mv["dur"])
-	h.sfx.play("explode", linear_to_db(0.6))
+	snd("cn_kick", "explode", linear_to_db(0.6))
 	_say({"t": "cnBoom", "x": mv["from"].x, "y": mv["from"].y, "r": float(N["kickR"])})
 	h._blast(0, mv["from"], float(N["kickR"]), float(N["kickDmg"]) / float(_def(0)["dmg"]), "land", false, -4.0)
 
@@ -245,6 +242,7 @@ func on_back() -> int:
 ## The ball's burst in his own paint, not the common one.
 func _say(e: Dictionary) -> void:
 	if own() and str(e["t"]) == "burst" and look != null and is_instance_valid(look):
+		snd("cn_ball_blow", "", linear_to_db(0.8))
 		look.on_event({"t": "cnBall", "x": e["x"], "y": e["y"]}, h.fx)
 		return
 	super(e)
@@ -252,5 +250,6 @@ func _say(e: Dictionary) -> void:
 
 func _end_shot(p: Dictionary) -> void:
 	if own() and look != null and is_instance_valid(look):
+		snd("cn_ball_blow", "", linear_to_db(0.8))
 		look.on_event({"t": "cnBall", "x": p["x"], "y": p["y"]}, h.fx)
 	super(p)

@@ -5,6 +5,18 @@ extends "res://scripts/heroes/six_look.gd"
 ## the eight slashes as they are paid, half of them behind both, half before. The torn strokes of his stabs, the knives he juggles and his belt are in his
 ## own pictures.
 var _paid: Array = []
+## (when each picture of the eight slashes is shown, seconds: they open at once and stand whole for a moment; the last two of the eight, thin splinters, are left
+## out: seen by themselves they were sticks)
+const PAID_AT := [0.0, 0.033, 0.067, 0.16, 0.25, 0.3]
+const PAID_FOR := 0.34
+
+
+func _paid_pic(t: float) -> int:
+	var i := 0
+	for q in PAID_AT.size():
+		if t >= float(PAID_AT[q]):
+			i = q
+	return i
 
 
 func mine() -> bool:
@@ -19,27 +31,81 @@ func _process(dt: float) -> void:
 	super(dt)
 	for q in _paid:
 		q["t"] = float(q["t"]) + dt
-	_paid = _paid.filter(func(q): return float(q["t"]) < 8.0 / 30.0)
+	_paid = _paid.filter(func(q): return float(q["t"]) < PAID_FOR)
+
+
+## A knife in the stone: point down where it flew to, leaning back the way it came, half of the blade gone into the floor, its small shadow beside it.
+func stands_now(_dt_: float) -> void:
+	if not mine():
+		return
+	for i in kit.knives.size():
+		var q: Dictionary = kit.knives[i]
+		if q["st"] != "in" or q["m"] != null:
+			continue
+		var u: Vector2 = (Iso.to_screen(q["dir"].x, q["dir"].y) - Iso.to_screen(0, 0)).normalized()
+		var lean := clampf(u.x * 0.75 + 0.22 * sin(i * 2.4), -0.85, 0.85)
+		var way := Iso.screen_dir_to_world(Vector2(lean, 1.0).normalized())
+		var f := _stab("stuck", way)
+		if _things_pic == null:
+			_things_pic = load("res://assets/heroes/" + str(kit.h.art.more["things"]["sheet"]))
+		var t := AtlasTexture.new()
+		t.atlas = _things_pic
+		t.region = Rect2(f[0], f[1], f[2], f[3])
+		# (its lowest dot on the floor; it quivers a moment as it goes in)
+		var quiver := roundf(sin(float(q["t"]) * 70.0) * 2.0 * maxf(0.0, 1.0 - float(q["t"]) * 7.0))
+		stand("knife%d" % i, {"tex": t, "offset": Vector2(-float(f[2]) / 2.0 + quiver * 0.5, -float(f[3]) + 1.0), "scale": 2.0}, Vector2(q["x"], q["y"]))
 
 
 func floor_things() -> void:
 	if not mine():
 		return
+	for q in kit.knives:
+		if q["st"] == "in" and q["m"] == null:
+			var o := at(Vector2(q["x"], q["y"]))
+			piece(self, o, [[-6, 1], [0, -3], [12, 0], [2, 4]], Color(0.05, 0.04, 0.1, 0.5))
 	for q in _paid:
-		var f: Array = kit.h.art.more["things"]["paid_behind"]["at"][int(float(q["t"]) * 30.0)]
+		var f: Array = kit.h.art.more["things"]["paid_behind"]["at"][_paid_pic(q["t"])]
 		thing(self, f, at(q["at"], 34.0), [f[4], f[5]])
+
+
+## THE FAN AS HIS PAGE SHOWS IT, one blade beside the other from the moment they leave him: how far aside of its own line a knife is seen (so many dots of the screen between blade and blade). By the rules it flies where it flew; as the lines part, it
+## comes to lie on its own; and whoever it goes into has it in him.
+func _aside(q: Dictionary) -> Vector2:
+	if not q.has("j") or not kit.h.fx.kit.clean():
+		return Vector2.ZERO
+	var j: float = q["j"]
+	var way: Vector2 = q["way"]
+	var gone := Vector2(q["x"], q["y"]) - (q["from"] as Vector2)
+	var lies := gone.dot(way.orthogonal())
+	var should := -j * 16.0 / maxf(8.0, Iso.to_screen(way.orthogonal().x, way.orthogonal().y).length())
+	var add := (should - lies) if absf(should) > absf(lies) and signf(should) != -signf(lies) else 0.0
+	var k := 1.0
+	if q["st"] == "in":
+		k = 0.0 if q["m"] != null else 1.0
+	elif q["st"] == "home":
+		k = clampf(kit.h.world.distance_to(Vector2(q["x"], q["y"])) / 2.5 - 0.2, 0.0, 1.0) if q["m"] == null else 0.0
+	return (way.orthogonal() * add - way * 0.05 * j * j * float(q["st"] == "out")) * k
 
 
 func _painted(c: CanvasItem) -> void:
 	var T: Dictionary = kit.h.art.more["things"]
 	for q in kit.knives:
-		if q["st"] == "out" and float(q["t"]) < 0.05:
+		if q["st"] == "out" and float(q["t"]) < 0.05 or q["st"] == "in" and q["m"] == null:
 			continue
 		var u: Vector2 = q["dir"]
 		if q["st"] == "home":
 			u = kit.h.world - Vector2(q["x"], q["y"])
+		elif q["st"] == "out" and q.has("j") and kit.h.fx.kit.clean():
+			u = u.rotated(float(q["j"]) * 0.09)
 		var f := _stab("stuck" if q["st"] == "in" and q["m"] != null else "dagger", u)
-		thing(c, f, at(Vector2(q["x"], q["y"]), 36.0), [f[4], f[5]])
+		# (in somebody who is flung, it goes with them)
+		var on := Vector2.ZERO
+		if q["st"] == "in" and q["m"] != null and is_instance_valid(q["m"]) and kit.h.fx.kit.clean():
+			on = q["m"]._flung_off
+			# (and down with them)
+			if q["m"].dead:
+				on.y += 22.0
+		thing(c, f, at(Vector2(q["x"], q["y"]) + _aside(q), 36.0) + on, [f[4], f[5]])
 	for id in kit.marks:
 		var e: Dictionary = kit.marks[id]
 		if not is_instance_valid(e["m"]) or e["m"].dead:
@@ -47,13 +113,16 @@ func _painted(c: CanvasItem) -> void:
 		var f: Array = T["marks"]["at"][clampi(int(e["n"]), 1, 8) - 1]
 		thing(c, f, at(e["m"].world, 30.0), [f[4], f[5]], Color(1, 1, 1, clampf(float(e["t"]) * 2.0, 0.0, 1.0)))
 	for q in _paid:
-		var f: Array = T["paid_before"]["at"][int(float(q["t"]) * 30.0)]
+		var f: Array = T["paid_before"]["at"][_paid_pic(q["t"])]
 		thing(c, f, at(q["at"], 34.0), [f[4], f[5]])
 
 
 func told(e: Dictionary, fx) -> void:
 	if mine():
-		if str(e["t"]) == "asPaid":
+		# (one star of slashes at a time: two at once hid him and everybody round him)
+		if str(e["t"]) == "asPaid" and fx.kit.clean():
+			fx.kit.pile("page_own").cuts(Vector2(e["x"], e["y"]), kit.h.world)
+		elif str(e["t"]) == "asPaid" and _paid.is_empty():
 			_paid.append({"at": Vector2(e["x"], e["y"]), "t": 0.0})
 			fx.spray(e["x"], e["y"], 4 + 2 * int(e["n"]), cols(), 2.6, 60.0, 14.0)
 		return

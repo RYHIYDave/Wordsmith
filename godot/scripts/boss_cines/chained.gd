@@ -17,6 +17,8 @@ const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Times := preload("res://scripts/chained_entrance_times.gd")
 const DIR := "res://assets/monsters"
+## (HE PAINTED ANEW, off: the same scene and times, he and his pillars from pictures of their own, a byte a dot: chained_anew.gd)
+const Anew := preload("res://scripts/chained_anew.gd")
 const GO := Times.GO
 const CRASH := Times.CRASH
 const SAY := Times.SCENE
@@ -200,6 +202,8 @@ class Pillars extends Node:
 		# (sorted so far up the screen from its own foot: the dust behind the pillars, what boils over them before them, all of it behind him)
 		s.position = base + at + Vector2(0, before)
 		s.set_meta("before", before)
+		if Anew.is_his(art.name):
+			s.material = Anew.ink(Anew.ink_of(art.name))
 		s.visible = false
 		look.stands.add_child(s)
 		spr[key] = s
@@ -251,6 +255,8 @@ class Pillars extends Node:
 				s.scale = Vector2.ONE * float(f["scale"])
 				s.position = base + own.at_px(pics["left" + k]["at"], str(art.name))
 				s.name = "chained_pillar_left_" + k
+				if Anew.is_his(art.name):
+					s.material = Anew.ink(Anew.ink_of(art.name))
 				look.flat_layer.add_child(s)
 		if not laid:
 			for k in ["L", "R"]:
@@ -319,7 +325,7 @@ static func at_px(at: Array, name: String) -> Vector2:
 ## He is hung up at `at`: the scene's pictures of him put on him, his pillars stood behind him.
 static func hang_up(m, at: Vector2, view: String) -> bool:
 	var look = m.mgr.main.look if m.mgr.main != null else null
-	var name := "chained_entrance_" + view
+	var name := (Anew.ENTRANCE_FIGHT + "_" if Anew.CHAINED_ANEW and Anew.CHAINED_FIGHT else "chained_anew_entrance_" if Anew.CHAINED_ANEW else "chained_entrance_") + view
 	if look == null or look.flat_layer == null or not FileAccess.file_exists("%s/%s.json" % [DIR, name]):
 		return false
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, name]))

@@ -18,7 +18,15 @@ extends Node
 const F := preload("res://scripts/act1/colossus_fight.gd")
 const Colossus := preload("res://scripts/act1/colossus.gd")
 const Art := preload("res://scripts/act1/colossus_art.gd")
+const Anew := preload("res://scripts/act1/eye_anew.gd")
+const Giant := preload("res://scripts/act1/eye_giant.gd")
 const Gate := preload("res://scripts/act1/f10_gate.gd")
+const Belly := preload("res://scripts/act1/eye_belly.gd")
+const Inside := preload("res://scripts/act1/eye_belly_draw.gd")
+const Feast := preload("res://scripts/act1/eye_feast.gd")
+const FeastShow := preload("res://scripts/act1/eye_feast_draw.gd")
+const Army := preload("res://scripts/act1/eye_feast_army.gd")
+const BossCine := preload("res://scripts/boss_cine.gd")
 
 ## (game.ts STONE_LANDING: how near the landing carries him across)
 const LANDING := 0.8
@@ -39,6 +47,11 @@ var monsters
 var stone := Vector2.INF
 var landing := Vector2.INF
 var met := false
+## (him painted again: from his middle at the water to over his eye at its highest and his bar over that; from the hero's feet to the picture's bottom)
+const ALL_OF_HIM := 174.0
+## (in his phase 3, hauled up on the edge: over his eye as it is wound up to be thrown down)
+const CLOSE_BY := 174.0
+const UNDER_HERO := 64.0
 var zoom := 1.0
 var lean := Vector2.ZERO
 var _going := false
@@ -56,6 +69,15 @@ func _ready() -> void:
 		landing = Vector2(float(map.landing["x"]), float(map.landing["y"]))
 
 
+## (BOSS INTROS) Whether his entrance is to be played: for HE EATS THE FLOOR (act1/eye_feast.gd) the one with his new body.
+func _scene(b) -> bool:
+	return BossCine.takes(b) and (not Feast.on(main) or _cine().get("EYE_ANEW_INTRO") == true)
+
+
+func _cine():
+	return load("res://scripts/boss_cines/%s.gd" % ("eye_anew" if Feast.on(main) else "eye"))
+
+
 func _boss():
 	for m in monsters.list:
 		if is_instance_valid(m) and m.boss and not m.dead:
@@ -68,7 +90,154 @@ func _process(dt: float) -> void:
 		return
 	_meet()
 	_ways()
+	if Feast.on(main):
+		_feast(dt)
+		return
 	_camera(dt)
+	if Anew.EYE_ANEW:
+		_pads_in -= dt
+		if _pads_in <= 0.0:
+			_pads_in = 0.4
+			_pads()
+		# (what stands is shown and hidden by where the hero is, every frame: these stay under)
+		for c in _under:
+			if is_instance_valid(c):
+				c.visible = false
+		# (in his belly nothing of the hall is seen; and whatever ends that, his third act or the hero's, the hall comes back)
+		if not Inside.now.is_empty():
+			var b = _boss()
+			var f = b.h2.a1.get("fight") if b != null and b.h2 != null else null
+			if f == null or not f.mode in ["swallow", "belly", "retch"]:
+				Inside.close()
+				hero.ride_lift = 0.0
+			elif main.look != null:
+				var q6 = main.get("quest610")
+				Inside.hide_hall(main.look.stands, [main.look.get("_glow_root"), q6.get("pillars") if q6 != null else null])
+
+
+## HE EATS THE FLOOR (act1/eye_feast.gd): his fight begun anew, or over, or left: the stone whole again. The picture stands on all of his stone and leans a
+## little after the hero, further back where all of him is up.
+var _held_by = null
+func _feast(dt: float) -> void:
+	var b = _boss()
+	var f = b.h2.a1.get("fight") if b != null and b.h2 != null else null
+	Army.step(main, stone, dt, f if f != null else _held_by)
+	if f != null:
+		_held_by = f
+	elif _held_by != null and _held_by.mode != "won":
+		# (he is made anew: begun again)
+		_held_by = null
+		FeastShow.close()
+		load("res://scripts/act1/eye_feast_boss.gd").put_back()
+		Inside.close()
+		hero.ride_lift = 0.0
+	if not FeastShow.G.is_empty() and float(FeastShow.G["end"]) >= 0.0:
+		FeastShow.ending(dt, hero)
+	if not Inside.now.is_empty():
+		var q6 = main.get("quest610")
+		Inside.hide_hall(main.look.stands, [main.look.get("_glow_root"), q6.get("pillars") if q6 != null else null])
+	var cam: Camera2D = hero._cam
+	if cam == null:
+		return
+	var f2 = FeastShow.G.get("f")
+	var here: bool = on_stone() or not Inside.now.is_empty() or (f2 != null and f2.mode in ["swallow", "belly"])
+	var px := func(w: Vector2) -> Vector2: return Vector2(w.x - w.y, (w.x + w.y) * 0.5) * 32.0
+	var o: Vector2 = px.call(hero.world)
+	var mid: Vector2 = px.call(stone)
+	var want := 1.0
+	var to := Vector2.ZERO
+	var fast := 2.6
+	if not Inside.now.is_empty():
+		zoom = SCREEN.y / 424.0
+		lean = mid + Vector2(0, -48.0) - o
+		# (his eye's end: near enough to be seen)
+		var near := FeastShow.near()
+		if near > 0.0:
+			zoom = lerpf(zoom, 1.75, near)
+			lean = (mid + Vector2(0, -48.0)).lerp(FeastShow.near_at() + Vector2(0, -8.0), near) - o
+		cam.zoom = Vector2(zoom, zoom)
+		RenderingServer.set_default_clear_color(Color("#0b0610"))
+		cam.offset += lean + Vector2(0, roundf(Giant.tip) * 2.0)
+		return
+	if here:
+		# (nearer while no more of him is out than an arm)
+		want = 0.93
+		var at := Vector2(0, -44.0)
+		var pull := 0.3
+		if f2 != null:
+			var k: String = f2.mv.get("k", "")
+			if k in ["spit", "eye"]:
+				at = Vector2((float(f2.mv["u"]) - 8.5) * 22.0, -168.0)
+				want = 0.75
+				pull = 0.22
+			elif k == "drink":
+				at = Vector2(0, -232.0)
+				want = 0.63
+				pull = 0.1
+			elif k == "rake":
+				at = Vector2(110.0 * f2.side, -84.0)
+				want = 0.76
+			elif k in ["bite", "jam"]:
+				var q: Dictionary = Feast.bite_at(f2.mv["site"])
+				# (all of him under his bar: the further back he comes up, the higher it looks)
+				at = Vector2(FeastShow.uv(q["u"], q["v"]).x * 0.42, -212.0 if float(q["v"]) < 5.0 else -70.0)
+				want = 0.71 if float(q["v"]) < 5.0 else 0.79
+				pull = 0.24
+				fast = 5.0
+			elif k == "close" or f2.mode == "swallow":
+				at = FeastShow.uv(f2.isle["u"], f2.isle["v"]) + Vector2(0, -92.0)
+				want = 0.86 + 0.5 * smoothstep(1.2, 2.2, f2.ph_t if f2.mode == "swallow" else 0.0)
+				pull = 0.1
+			elif f2.mode == "won":
+				at = FeastShow.uv(f2.isle.get("u", 8.5), f2.isle.get("v", 6.0)) + Vector2(0, -120.0)
+				want = 0.86
+				pull = 0.1
+		to = (mid + at).lerp(o + Vector2(0, -90.0), pull) - o
+	zoom += (want - zoom) * (1.0 - exp(-dt * fast))
+	if absf(want - zoom) < 0.002:
+		zoom = want
+	cam.zoom = Vector2(zoom, zoom)
+	# (the picture stands still in the hall while he runs about on it: it is where it looks that glides, not how far it is from him)
+	if here:
+		if _looks == Vector2.INF:
+			_looks = o + lean
+		_looks = _looks.lerp(o + to, 1.0 - exp(-dt * (3.4 if fast < 3.0 else 5.5)))
+		lean = _looks - o
+	else:
+		_looks = Vector2.INF
+		lean = lean.lerp(Vector2.ZERO, 1.0 - exp(-dt * GLIDE))
+	cam.offset += lean
+	cam.offset.y += roundf(float(FeastShow.G.get("tip", 0.0)) * 0.35)
+	# (his entrance has the camera, and gives it back: boss_cines/eye_anew.gd framed)
+	if b != null and b.has_meta("eye_scene") and is_instance_valid(b.get_meta("eye_scene")):
+		var out: Array = b.get_meta("eye_scene").framed(cam.global_position + cam.offset, zoom, get_viewport().get_visible_rect().size, dt)
+		cam.zoom = Vector2.ONE * float(out[1])
+		cam.offset = (out[0] as Vector2) - cam.global_position
+
+
+var _looks := Vector2.INF
+
+
+## (him painted again: the water's plants where he comes up go under as he rises: they stood before him, laid over his eye)
+var _pads_in := 0.0
+var _under := {}
+
+
+func _pads() -> void:
+	var b = _boss()
+	var f = b.h2.a1.get("fight") if b != null and b.h2 != null else null
+	if f == null or main.look == null or not (f.ph > 1 or f.mode == "change"):
+		return
+	var at := F.stone_to_world(stone, F.HIS_PLACE.x, F.HIS_PLACE.y)
+	var mid := Vector2((at.x - at.y) * 32.0, (at.x + at.y) * 16.0)
+	var box := Rect2(mid + Vector2(-620, -900), Vector2(1240, 1040))
+	for c in main.look.stands.get_children():
+		if c is Sprite2D and not c.has_meta("mon") and box.has_point(c.position):
+			var r: Rect2 = c.get_rect()
+			if r.size.x < 420.0 and r.size.y < 520.0:
+				_under[c] = true
+		elif c is Node2D and c.has_meta("look") and not c.has_meta("mon") and not c is Sprite2D and box.has_point(c.position) and c.position.y < mid.y:
+			_under[c] = true
 
 
 ## (meetOutdoorBoss) His ground come into: he wakes, roars, says his line, and his name comes up across the screen.
@@ -83,13 +252,21 @@ func _meet() -> void:
 		if r.get("kind", "") == "boss":
 			var pad := 1.5
 			inside = hero.world.x >= float(r["x"]) + pad and hero.world.y >= float(r["y"]) + pad and hero.world.x <= float(r["x"]) + float(r["w"]) - pad and hero.world.y <= float(r["y"]) + float(r["h"]) - pad
-	if not inside and b.world.distance_to(hero.world) > 6.0:
+	# (set down on his stone at once, from the list of bosses: met, though he never came by the shore)
+	if not inside and b.world.distance_to(hero.world) > 6.0 and not on_stone():
 		return
 	met = true
 	# (THE BOSS FOUGHT AGAIN, main.gd BOSS_RETRY: his fight begun; he would wake where the way over begins: the causeway's near end by
 	# its gateway (act1/f10_gate.gd, on), or beside the landing)
 	if main != null:
 		main.boss_fight_begun(wake_spot(), {}, true)
+	# (BOSS INTROS, his own switch on, boss_cines/eye.gd: he sleeps on, and his line and his name are kept for his entrance, on the stone)
+	if _scene(b):
+		_cine().ahead()
+		# (set down on his stone already, from the list of bosses, boss_fight.gd: nothing carries him over, which would wake him: _carry)
+		if on_stone() and b.state == "sleep":
+			b.wake_up()
+		return
 	if b.state == "sleep":
 		monsters.wake(b)
 	b.call_line(Colossus.LINES.pick_random(), Colossus.INTRO["sayFor"])
@@ -160,7 +337,16 @@ func _carry(inward: bool) -> void:
 		hero._turn(Vector2(-sqrt(0.5), -sqrt(0.5)))
 		var b = _boss()
 		if b != null and b.state == "sleep":
-			monsters.wake(b)
+			# (his entrance to come: awake without his roar)
+			if _scene(b):
+				b.wake_up()
+			else:
+				monsters.wake(b)
+		# (and its scene made ready now, while nothing is seen)
+		if b != null and _scene(b):
+			_cine().ready_up(b, stone)
+			for i in 4:
+				await get_tree().process_frame
 	elif G != null:
 		# (back onto the causeway, a little short of its end, facing the clearing)
 		hero.world = G.at(G.len - Gate.BACK_AT)
@@ -187,31 +373,105 @@ func _camera(dt: float) -> void:
 	var cam: Camera2D = hero._cam
 	if cam == null:
 		return
-	var here := on_stone()
+	var here := on_stone() or not Inside.now.is_empty()
 	var want := minf(1.0, minf(SCREEN.y / VIEW["h"], SCREEN.x / VIEW["w"])) if here else 1.0
+	# (HIM PAINTED AGAIN, eye_anew.gd: HIS EYE ON THE PICTURE. On a phone the top of the screen and his bar cut it off in all of his phase 2, and in his phase 3 as it is wound up: there
+	# the picture is drawn back so far, by where the hero stands, that all of him is under his bar, the hero well over the buttons)
+	var over := 0.0
+	if here and Anew.EYE_ANEW:
+		var b0 = _boss()
+		var f0 = b0.h2.a1.get("fight") if b0 != null and b0.h2 != null else null
+		if f0 != null and (f0.ph > 1 or f0.mode == "change") and (f0.mode == "fight" or f0.mode == "change" or f0.mode == "between"):
+			var at0 := F.stone_to_world(stone, F.HIS_PLACE.x, F.HIS_PLACE.y)
+			over = (hero.world.x + hero.world.y - at0.x - at0.y) * 8.0 + (ALL_OF_HIM if f0.ph == 2 else CLOSE_BY)
+			want = minf(want, SCREEN.y / clampf(over + UNDER_HERO, VIEW["h"], 452.0))
+		if f0 != null and f0.mode in ["swallow", "belly", "retch"]:
+			if _belly_view(f0, dt):
+				return
+		if f0 == null and float(Giant.G.get("end", -1.0)) >= 0.0 and float(Giant.G["end"]) < 9.0:
+			# (and through his end, to the last of him)
+			var at0 := F.stone_to_world(stone, F.HIS_PLACE.x, F.HIS_PLACE.y)
+			over = (hero.world.x + hero.world.y - at0.x - at0.y) * 8.0 + CLOSE_BY
+			want = minf(want, SCREEN.y / clampf(over + UNDER_HERO, VIEW["h"], 452.0))
 	zoom += (want - zoom) * (1.0 - exp(-dt * VIEW["ease"]))
 	if absf(want - zoom) < 0.004:
 		zoom = want
 	cam.zoom = Vector2(zoom, zoom)
+	if Anew.EYE_ANEW and here:
+		# (drawn so far back, the picture looks over the place's own end: dark water there, no black)
+		RenderingServer.set_default_clear_color(Color("#0e1a17"))
 	# (the world's picture as the renderer's camera sees it, game pixels)
 	var H := SCREEN.y / zoom
 	var to := Vector2.ZERO
 	if here:
 		to.y = -minf(LEAN, H * 0.24)
+		if over > 0.0:
+			to.y = -clampf(over - H / 2.0, 0.0, H / 2.0 - UNDER_HERO)
 		var b = _boss()
 		var f = b.h2.a1.get("fight") if b != null and b.h2 != null else null
 		if f != null and (f.mode == "between" or f.mode == "change"):
 			var at := F.stone_to_world(stone, F.HIS_PLACE.x, F.HIS_PLACE.y)
 			to.x = (at.x - at.y - (hero.world.x - hero.world.y)) * 16.0
-			to.y = (at.x + at.y - (hero.world.x + hero.world.y)) * 8.0 + (0.5 - SHOW) * H
+			if not Anew.EYE_ANEW:
+				to.y = (at.x + at.y - (hero.world.x + hero.world.y)) * 8.0 + (0.5 - SHOW) * H
 	var k := 1.0 - exp(-dt * GLIDE)
 	lean += (to - lean) * k
 	# (the picture leaned: what was drawn so far toward him is seen; picture pixels, two to a game pixel)
 	cam.offset += lean * 2.0
+	# (the stone tips under his great blows: a hand's breadth toward him, and back)
+	if here and Anew.EYE_ANEW:
+		cam.offset.y += roundf(Giant.tip) * 2.0
+	# (BOSS INTROS: his entrance has the camera, and gives it back: boss_cines/eye.gd framed)
+	var b2 = _boss()
+	if b2 != null and b2.has_meta("eye_scene") and is_instance_valid(b2.get_meta("eye_scene")):
+		var out: Array = b2.get_meta("eye_scene").framed(cam.global_position + cam.offset, zoom, get_viewport().get_visible_rect().size, dt)
+		cam.zoom = Vector2.ONE * float(out[1])
+		cam.offset = (out[0] as Vector2) - cam.global_position
+
+
+## HE SWALLOWS YOU (act1/eye_belly.gd): the picture goes after the hero into his jaws; within, it stands still on all of his belly; out again, on all of him.
+## True: it has been seen to.
+func _belly_view(f, dt: float) -> bool:
+	var cam: Camera2D = hero._cam
+	var o := Vector2(hero.world.x - hero.world.y, (hero.world.x + hero.world.y) * 0.5) * 16.0
+	var to := func(w: Vector2) -> Vector2: return Vector2(w.x - w.y, (w.x + w.y) * 0.5) * 16.0
+	if f.mode == "swallow" and Inside.now.is_empty():
+		var t: float = f.shovel.t
+		var k := smoothstep(1.6, 3.0, t)
+		var left: bool = f.shovel.end == "l"
+		var maw: Vector2 = to.call(F.stone_to_world(stone, 1.2 if left else F.STONE["w"] - 1.2, 4.4))
+		var all: Vector2 = to.call(F.stone_to_world(stone, 5.0 if left else F.STONE["w"] - 5.0, 1.6))
+		var in_it := smoothstep(4.1, 5.0, t)
+		zoom += (lerpf(SCREEN.y / 400.0, 1.5, in_it) - zoom) * (1.0 - exp(-dt * 4.0))
+		lean += (Vector2.ZERO.lerp(all.lerp(maw, in_it) - o, k) - lean) * (1.0 - exp(-dt * 6.0))
+	elif not Inside.now.is_empty():
+		zoom = SCREEN.y / 424.0
+		var m: Vector2 = to.call(F.stone_to_world(stone, Belly.MID.x, Belly.MID.y))
+		lean = m + Vector2(0, -36.0) - o + Vector2(0, 12.0)
+	else:
+		# (out again: at once on all of him)
+		var at: Vector2 = to.call(F.stone_to_world(stone, 8.5, 1.6))
+		var want := SCREEN.y / 420.0
+		zoom = want if f.ph_t < F.Belly.RETCH["out"] + 0.1 else zoom + (want - zoom) * (1.0 - exp(-dt * 2.5))
+		var way := at + Vector2(0, -34.0) - o
+		lean = way if f.ph_t < F.Belly.RETCH["out"] + 0.1 else lean + (way - lean) * (1.0 - exp(-dt * 9.0))
+	cam.zoom = Vector2(zoom, zoom)
+	RenderingServer.set_default_clear_color(Color("#0e1a17") if Inside.now.is_empty() else Color("#0b0610"))
+	cam.offset += lean * 2.0 + Vector2(0, roundf(Giant.tip) * (2.0 if Inside.now.is_empty() else 0.0))
+	return true
 
 
 ## Gone with its floor: the picture as ever, and his pictures let go (a phone holds only what the fight wants while it is on).
 func _exit_tree() -> void:
+	if Anew.EYE_ANEW:
+		RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color", Color.BLACK))
 	if hero != null and is_instance_valid(hero) and hero._cam != null:
 		hero._cam.zoom = Vector2.ONE
+	Inside.close()
+	FeastShow.close()
+	Army.close()
+	if main != null and is_instance_valid(main) and main.sfx != null:
+		main.sfx.mix = {}
+	load("res://scripts/act1/eye_feast_boss.gd").put_back()
 	Art.let_go_all()
+	Giant.let_go_all()

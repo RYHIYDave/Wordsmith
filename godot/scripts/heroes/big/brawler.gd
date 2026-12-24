@@ -18,6 +18,9 @@ const FISTS := [[58, 10, 13], [59, 11, 14], [58, 10, 13], [60, 12, 15]]
 const LAST := [65, 12, 40]
 ## (HUNDRED KICKS, bigkicks: his round kick and his push kick round their blows; his flying hammerfist's leap for the axe kick, till it is painted)
 const KICKS := [[61, 13, 18], [63, 13, 18]]
+## (his painted end, big_end: the blow is in its picture 11, 0.1 s after it is taken up)
+const LAST_IN := 8
+const PAINTED := {"pics": {}, "stride": 1.2}
 const AXE := [69, 14, 40]
 
 var next := 0.0
@@ -95,6 +98,7 @@ func last_blow() -> void:
 		h.sfx.play("slam", -4.0)
 		h.kick(4.5)
 	if on.is_empty():
+		_floor_goes()
 		return
 	var m = on[0]
 	if h.has("vmomentum"):
@@ -106,6 +110,7 @@ func last_blow() -> void:
 	h._landed_on(2)
 	h.sfx.play("hit", 0.0)
 	h.kick(4.0)
+	_floor_goes()
 	stones(m.world, 5, h.face, 120.0, 7.0)
 	_throw([m] if not h.has("vlauncher") else on)
 	if float(h.loadout.r(2)["echo"]) > 0.0:
@@ -113,6 +118,12 @@ func last_blow() -> void:
 		h._after(0.3, func() -> void:
 			if hittable(m):
 				strike(m, k))
+
+
+## (as his page shows it: the floor breaks under him as he goes up: page_light.gd)
+func _floor_goes() -> void:
+	if h.fx != null and h.fx.kit.page_of(h) != "":
+		h.fx.kit.pile(h.fx.kit.page_of(h)).breaks_floor(h.world + h.face * 0.3, true)
 
 
 ## Thrown up, or, The Full Set, back.
@@ -128,9 +139,27 @@ func _throw(on: Array) -> void:
 			o.stagger_from(h.world)
 
 
+func list_of(what: String) -> Dictionary:
+	# (A HUNDRED KICKS has a turn of its own, standing or pushing on)
+	if kicks() and what in ["big_on", "big_walk"]:
+		var k := super("kicks_on")
+		if not k.is_empty():
+			return k
+	return super(what)
+
+
 func picture(side: int) -> Array:
 	if not list_of("big_on").is_empty():
-		return super(side)
+		if end_t < 0.0:
+			return super(side)
+		# (PAINTED: his uppercut is taken up three pictures before it lands, as the rules have it land; his axe kick is today's leap in his new body)
+		var e := list_of("big_end")
+		var L: Array = [int(e["list"]), LAST_IN, int(e["n"]) - 1] if not kicks() else AXE
+		var i := int(L[1]) + int(end_t * 30.0)
+		if i > int(L[2]):
+			end_t = -1.0
+			return []
+		return [L[0], i, e["art"]]
 	if st == "hold":
 		var f: Array = KICKS[thrown_n % KICKS.size()] if kicks() else FISTS[thrown_n % FISTS.size()]
 		var k := clampf(1.0 - next / tick_of(), 0.0, 0.999)

@@ -88,8 +88,11 @@ extends Node2D
 const Ink := preload("res://scripts/ink.gd")
 const TalentsTrue := preload("res://scripts/talents_true.gd")
 
+const CensorAnew := preload("res://scripts/censor_anew.gd")
+const ChiefAnew := preload("res://scripts/chief_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
+const WolfGround := preload("res://scripts/act1/wolf_ground.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
@@ -230,6 +233,16 @@ var scene_pace := 0.0
 ## (the frame the start screen let go of the click that began the game: that press is no blow; main.gd _drop_held_clicks)
 var click_dropped_frame := -1
 var lean := Vector2.ZERO
+## (how far the picture leans up in a fight, after a crown that would stand over its edge: stag_anew.gd _keep_in; `lean` is the scenes')
+var look_rise := 0.0
+## (and toward a boss far bigger than the picture: whoever wants it says `look_want` and `look_zoom_want` each frame)
+var look_up := Vector2.ZERO
+var look_want := Vector2.ZERO
+## (how quickly it goes there; 0: at once enough for a leap: whoever wants it slower says so with it)
+var look_pace := 0.0
+## (and how far off the picture stands for it, 1 as ever)
+var look_zoom := 1.0
+var look_zoom_want := 1.0
 var world := Vector2.ZERO
 var home := Vector2.ZERO
 ## (render.ts: his picture's side is read from fx, fy as he is drawn, so it follows his facing however it is set: on coming into
@@ -509,6 +522,11 @@ var _riding := false
 ## floor (shadows.gd). And the picture he is drawn with through it: [list, how far through it, 0 to 1]; empty, his own.
 var fling_lift := 0.0
 var fling_pic: Array = []
+## (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: it has him by the leg: act1/wolf_fight.gd. `way`: from his feet to his head on the floor; `t` since when;
+## `off`: how far before him, tiles, his feet are; `up`: off the floor. Empty: nobody has.)
+var dragged := {}
+## (a picture of his with his arms flung up past his head and his weapon after them, turned onto his back: [list, frame, list, frame])
+const DRAGGED := {"warrior": [20, 4, 20, 8], "ranger": [130, 5, 130, 11], "mage": [20, 5, 20, 8], "warlock": [20, 40, 20, 53], "tinkerer": [39, 3, 39, 7], "brawler": [46, 4, 46, 6], "demon": [19, 25, 20, 5]}
 var scene_wind := 0.0
 ## (while he rides, the way he walks, the world's: none as he stands in the cage; out of its gate as its film has him step out,
 ## at scene_pace of his pace. No stick, key or pad moves him then)
@@ -984,6 +1002,9 @@ func _tell(e: Dictionary) -> void:
 	if sfx != null and HEX_SOUND.has(str(e.get("t", ""))):
 		var hs: Array = HEX_SOUND[str(e["t"])]
 		sfx.play_new_gap(hs[0], hs[1], hs[2])
+	# (THE SIX NEW HEROES' blows are painted: the common arc and the common ring are not drawn over them: heroes/six_kit.gd quiet)
+	if kit != null and kit.has_method("quiet") and kit.quiet(e):
+		return
 	if fx != null:
 		fx.event(e)
 
@@ -1331,6 +1352,17 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 			m.damage(half_b, el2, crit, false, [], false, false, i)
 	else:
 		m.damage(dmg, el, crit, not quiet and front.has("power"), front, false, false, i)
+	# (AS THE PAGES SHOW IT, his moves painted anew: whoever a blow of his kills is thrown the way it went; by the big move further, and off its line to both sides. Seen only: monster.gd flung_by)
+	if m.dead and Painted.ON:
+		var off: Vector2 = m.world - world
+		var goes := off.normalized() if off.length() > 0.05 else face
+		if i == 2:
+			var by := face.cross(goes)
+			goes = (goes + face.orthogonal() * -(signf(by) if absf(by) > 0.08 else (1.0 if m.id % 2 == 0 else -1.0)) * 0.7).normalized()
+		# (whoever his rain comes down on is struck down where he stands, not thrown)
+		if str(cls) == "ranger" and i == 1:
+			m.flung_by(goes, 0.25, 5.0)
+		m.flung_by(goes, 1.9 if i == 2 else 0.9, 62.0 if i == 2 else 24.0)
 	# (THE NEW SOUND BATCH, sfx.gd NEW_SOUNDS: a critical hit heard as one, its own recorded sound over the blow's)
 	if crit and not quiet and sfx != null:
 		sfx.play_new_gap("crit", 0.08, -4.0)
@@ -1635,7 +1667,13 @@ func _explode(m, r: Dictionary, i: int) -> void:
 
 ## The words on move `i` told as it is made (game.ts deliver, beginChannel, useEvasive: `cast`), where it has any: from `at`,
 ## the way `way`; `kind` the game's name for what sort of move it is.
+## (how many uses of a move he has made, the last one's way: the Crier's great bell counts them from within, act2/crier_fight.gd)
+var casts := 1
+var cast_way := Vector2.ZERO
 func _cast(i: int, kind: String, at: Vector2, way: Vector2, echo := false) -> void:
+	if not echo:
+		casts += 1
+		cast_way = way
 	# (THE 52 DESIGNED MELDS: a use of the move, its own or its echo: Flurry, Quickdraw, Overcharge, Tailwind, Blink: melds52_rules.gd)
 	m52.used(i, echo, at)
 	# (THE TEN MELDS: what counts the uses by his hand, Eruption's and Thunder's in front, and Charnel's sweep: melds.gd used)
@@ -1678,6 +1716,11 @@ func _echo_of(i: int, kind: String, at: Vector2, way: Vector2, again: Callable) 
 ## What a blow of move `i` reaches of the things on the floor, within `rad` of `at` (game.ts breakProps): the barrels and urns
 ## are broken; a sealed door there opens if the move carries its word, in front or behind (unseal).
 func _break_props(i: int, at: Vector2, rad: float) -> void:
+	# (the Censor painted anew, off: the busts of his hall open their eyes: act2/censor_fight.gd)
+	CensorAnew.blow_at(at, rad)
+	# (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: the fog of its glade cut open by every blow: act1/wolf_ground.gd)
+	if WolfGround.live != null:
+		WolfGround.live.struck(i, at, rad)
 	if props != null and is_instance_valid(props):
 		props.strike(at, rad)
 	if pillars != null and is_instance_valid(pillars):
@@ -1702,6 +1745,7 @@ func _break_props(i: int, at: Vector2, rad: float) -> void:
 ## (0.6 + bells' own 0.55 reaches the tile's corner); barrels, pillars, doors and mirrors as before.
 const BELL_WALL := 0.6
 func bells_at_wall(at: Vector2, rad: float) -> void:
+	CensorAnew.blow_at(at, maxf(rad, BELL_WALL))
 	if bells != null and is_instance_valid(bells) and bells.on():
 		bells.struck(at, maxf(rad, BELL_WALL))
 	# (THE PILLARS TOO (the launch audit): two of floor 10's three obelisks stand where no shot may fly, so a thin shot (the Mage's
@@ -1972,7 +2016,21 @@ func _process(dt: float) -> void:
 	last.step(dt)
 	if cw != null:
 		cw.step(dt)
-	_cam.offset = Vector2(0, -24 - (_lift - ride_lift - fling_lift)) + lean + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
+	# (a boss far bigger than the picture draws the eye up toward him while he is fought: act3/moth_anew.gd asks for it each frame; asked no more, it goes back)
+	look_up = look_up.lerp(look_want, 1.0 - exp(-dt * (look_pace if look_pace > 0.0 else 8.0 + minf(10.0, look_up.distance_to(look_want) * 0.12)))) if look_want != Vector2.ZERO or look_up.length() > 0.5 else Vector2.ZERO
+	if look_want != Vector2.ZERO or look_up == Vector2.ZERO:
+		look_pace = 0.0 if look_want == Vector2.ZERO else look_pace
+	look_want = Vector2.ZERO
+	if look_zoom != 1.0 or look_zoom_want != 1.0:
+		look_zoom = lerpf(look_zoom, look_zoom_want, 1.0 - exp(-dt * 2.5))
+		if absf(look_zoom - look_zoom_want) < 0.004:
+			look_zoom = look_zoom_want
+		if not scene_on:
+			_cam.zoom = Vector2.ONE * look_zoom
+		look_zoom_want = 1.0
+	_cam.offset = Vector2(0, -24 - look_rise - (_lift - ride_lift - fling_lift)) + lean + look_up.round() + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
+	# (the Troll Chieftain's jump: the picture goes up with him: chief_anew.gd, 0 with his switch off)
+	_cam.offset.y -= ChiefAnew.look_up(self, dt)
 	if _kick > 0.3:
 		var kv := Vector2(roundf(randf_range(-_kick, _kick)), roundf(randf_range(-_kick, _kick) * 0.6)) * 2.0
 		# (KICKED ONE WAY, a boss's entrance (boss_cine.gd `kick`, `down`): the picture thrown down only, the ground toward us; what would have
@@ -2053,6 +2111,15 @@ func _process(dt: float) -> void:
 		hush_t = maxf(0.0, hush_t - on)
 		if hush_t == 0.0:
 			loadout.set_hushed(false)
+	# (a button of his locked: its time, and no longer; and what is asked of it goes for nothing)
+	_shut_step(dt, on)
+	# (a word of his struck out: its time, and no longer)
+	word_back += on
+	if loadout.struck != null:
+		word_t -= on
+		word_age += on
+		if word_t <= 0.0:
+			word_home()
 	if shock_t > 0.0:
 		shock_t -= on
 	if burn_t > 0.0:
@@ -2099,7 +2166,7 @@ func _process(dt: float) -> void:
 		if roll == null:
 			roll = Roll.new(self)
 			roll.make_fx()
-		match _space.step(Input.is_action_pressed("lunge") and scene_pace <= 0.0, dt):
+		match _space.step(Input.is_action_pressed("lunge") and scene_pace <= 0.0 and shut_i != 2, dt):
 			"roll":
 				auto_roll = world + (way.normalized() if way != Vector2.ZERO else (_pointer(way, Roll.ROLL["range"]) - world).normalized()) * Roll.ROLL["range"]
 			"move":
@@ -2163,7 +2230,7 @@ func _process(dt: float) -> void:
 		auto_lunge = Vector2.INF
 		if Input.is_action_just_pressed("lunge") and scene_pace <= 0.0 and not SwipeHold.on:
 			lunge_at = _pointer(way, LUNGE["range"])
-		if lunge_at != Vector2.INF and _lunge_cd <= 0.0 and _act != "lunge" and not hooked and move_open(2):
+		if lunge_at != Vector2.INF and _lunge_cd <= 0.0 and _act != "lunge" and not hooked and answers(2):
 			if mana < mana_of(2):
 				no_mana()
 			else:
@@ -2190,10 +2257,10 @@ func _process(dt: float) -> void:
 		if big != null and big.active():
 			slow *= big.walk()
 	else:
-		var strike_asked := (Input.is_action_just_pressed("attack") and scene_pace <= 0.0 and Engine.get_process_frames() != click_dropped_frame) or auto_attack
+		var strike_asked := shut_i != 0 and ((Input.is_action_just_pressed("attack") and scene_pace <= 0.0 and Engine.get_process_frames() != click_dropped_frame) or auto_attack)
 		whirl_held = (Input.is_action_pressed("whirl") and scene_pace <= 0.0) or auto_whirl
 		auto_attack = false
-		if not move_open(1) or ring_lock:
+		if not answers(1) or ring_lock:
 			whirl_held = false
 		if whirl_held and _whirl_cd <= 0.0 and (_act == "" or (_act == "strike" and _landed)) and mana < mana_to_begin(1):
 			if Input.is_action_just_pressed("whirl") or auto_whirl:
@@ -2260,7 +2327,7 @@ func _process(dt: float) -> void:
 		if _step_in <= 0.0:
 			_step_in = STEP_EVERY
 			var stp := step_sound()
-			sfx.play(stp, -8.0 + float(STEP_DB.get(stp, 0.0)))
+			sfx.play(stp, -8.0 + float(STEP_DB.get(stp, 0.0)) + preload("res://scripts/fight_mix.gd").steps_db(monsters))
 	elif _act == "":
 		_step_in = 0.0
 		if _landing and int(_t * CLIP_FPS) < art.count(_side, _list if Moves.ON and _anew() else LAND_LIST):
@@ -2829,6 +2896,7 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 				# (a boss's mark: his blow, and its roll as it was rolled when it was laid)
 				lb["bo"] = true
 				lb["roll_k"] = float(peril_by.get("roll_k", 1.0))
+				lb["mark"] = str(peril_by.get("mark", ""))
 			blow_log.append(lb)
 
 
@@ -2978,6 +3046,13 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	var today := maxf(1.0, roundf(dmg))
 	if hard != 1.0:
 		dmg = minf(dmg * hard, maxf(dmg, BOSS_HIT_CAP * (max_barrier + max_life)))
+	# (a boss may have a lower cap of his own, whatever words are on him or on the hero: `most_k`, the giant Rat King's: act2/ratking.gd)
+	var capped = _blow_src(src)
+	if capped != null and capped.get("h2") != null and capped.h2.has_method("most_k"):
+		dmg = minf(dmg, float(capped.h2.most_k()) * (max_barrier + max_life))
+	# (and no blow of any other of the eight painted again takes more than that, his switch on: anew.gd MOST)
+	elif capped != null and preload("res://scripts/anew.gd").on(str(capped.get("kind"))):
+		dmg = minf(dmg * float(preload("res://scripts/anew.gd").SHARE.get(str(capped.kind), 1.0)), preload("res://scripts/anew.gd").MOST * (max_barrier + max_life))
 	dmg = maxf(1.0, roundf(dmg))
 	var today_k: float = today / dmg if hard != 1.0 else 1.0
 	# (THE FIFTEEN OF THE THREE DEFENCES: the Unbowed, no blow more than a share of his life; the Burr and Workhardened, a blow that
@@ -3358,6 +3433,8 @@ func _fall(of := "") -> void:
 	if kit != null and kit.has_method("turn_man"):
 		kit.turn_man()
 	alive = false
+	button_home()
+	word_home()
 	sfx.voice(cls, "death")
 	# (the hero falls, its own recorded sound under his cry: the new sound batch, sfx.gd NEW_SOUNDS)
 	sfx.play_new("death", -2.0)
@@ -3399,6 +3476,92 @@ func hush(secs := HUSH_FOR) -> void:
 	loadout.set_hushed(true)
 
 
+## A BUTTON OF HIS LOCKED for `secs` at the most (the Turnkey painted anew, turnkey_key.gd): 0 his tap, 1 his hold, 2 his swipe (the roll and the swipe's move). A MASK, as a word
+## struck out is (below): it is kept here alone, never in his loadout nor in the save, and it is off when its time is up, when he falls, when he leaves the floor, or when
+## it is struck open (button_home). `shut_age`: how long it has been on; `shut_back`: how long since it came off; `shut_try`: since he last pressed it.
+var shut_i := -1
+var shut_t := 0.0
+var shut_age := 0.0
+var shut_back := 9.0
+var shut_was := -1
+var shut_try := 9.0
+
+
+func button_shut(i: int, secs: float) -> bool:
+	if not alive or i < 0 or i > 2 or (i > 0 and not move_open(i)):
+		return false
+	shut_i = i
+	shut_t = secs
+	shut_age = 0.0
+	shut_try = 9.0
+	return true
+
+
+func button_home() -> void:
+	shut_t = 0.0
+	if shut_i >= 0:
+		shut_was = shut_i
+		shut_back = 0.0
+		shut_i = -1
+
+
+## Whether move `i` answers him now: open to him by his level, and its button not locked.
+func answers(i: int) -> bool:
+	return shut_i != i and (i == 0 or move_open(i))
+
+
+## A press on the locked one: a dull sound and the padlock jolts, not again for a moment.
+func _shut_step(dt: float, on: float) -> void:
+	shut_back += dt
+	shut_try += dt
+	if shut_i < 0:
+		return
+	shut_t -= on
+	shut_age += dt
+	if shut_t <= 0.0:
+		button_home()
+		return
+	var asked := false
+	match shut_i:
+		0:
+			asked = auto_attack or Input.is_action_just_pressed("attack")
+			auto_attack = false
+		1:
+			asked = Input.is_action_just_pressed("whirl")
+			auto_whirl = false
+		2:
+			asked = auto_roll != Vector2.INF or auto_lunge != Vector2.INF or Input.is_action_just_pressed("lunge")
+			auto_roll = Vector2.INF
+			auto_lunge = Vector2.INF
+	if asked and shut_try > 0.5 and scene_pace <= 0.0:
+		shut_try = 0.0
+		sfx.play("deny")
+
+
+## A WORD OF HIS STRUCK OUT for `secs` at the most (the Censor painted anew; loadout.gd `struck`: a mask, nothing of his is written). It comes home
+## when its time is up, when he falls, when he leaves the floor, or when he has struck it loose (word_home). `word_back`: how long since it came.
+var word_t := 0.0
+var word_age := 0.0
+var word_back := 9.0
+var word_was = null
+
+
+func word_struck(i: int, side: String, idx: int, secs: float) -> bool:
+	if not alive or not loadout.strike_out(i, side, idx):
+		return false
+	word_t = secs
+	word_age = 0.0
+	return true
+
+
+func word_home() -> void:
+	word_t = 0.0
+	if loadout.struck != null:
+		word_was = loadout.struck
+		word_back = 0.0
+		loadout.give_back()
+
+
 ## (game.ts lastWordsKill, REAPING in front) Every wait of his moves that is running shortened by `secs`.
 func cool_by(secs: float) -> void:
 	if _whirl_cd > 0.0:
@@ -3418,6 +3581,8 @@ func fresh_place() -> void:
 	if big != null:
 		big.stop()
 		aim_hold.clear()
+	# (what a fight laid lower or in another's place goes with its floor: fight_mix.gd)
+	sfx.mix = {}
 	last.fresh_place()
 	if cw != null:
 		cw.fresh_place()
@@ -3455,6 +3620,8 @@ func fresh_place() -> void:
 	for k in ["bleed_by", "bleed_src", "bleed_from"]:
 		foe_hi.erase(k)
 	_worse = {}
+	button_home()
+	word_home()
 	# (ACT 2, THE HUSH: none carries off the place; his words are his again: game.ts clearLevel)
 	hush_t = 0.0
 	loadout.set_hushed(false)
@@ -3768,6 +3935,15 @@ func _show() -> void:
 	# (flung in a boss's entrance: boss_cine.gd)
 	if not fling_pic.is_empty() and _show_fling(side):
 		return
+	if not dragged.is_empty():
+		if _show_dragged():
+			return
+	elif _sprite.rotation != 0.0:
+		_sprite.rotation = 0.0
+		_sprite.position.x = 0.0
+		for c in [_tails_back, _tails_front]:
+			if c != null:
+				c.visible = true
 	if Painted.ON and _show_painted():
 		return
 	# (any other class: his kit picks his look (the Warlock: his arm blazing, the demon) and the picture, as the game's figure.ts does)
@@ -3984,6 +4160,37 @@ func _show_fling(side: int) -> bool:
 	_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
 	_sprite.self_modulate = Color.WHITE
 	_with(g, side)
+	return true
+
+
+## (dragged by the leg: on his back, feet first, his arms and what he holds trailing past his head, clawing now with the one and now with the other)
+func _show_dragged() -> bool:
+	var a: BakedHero = art
+	if kit != null and kit.has_method("look_key") and arts.has(kit.look_key()):
+		a = arts[kit.look_key()]
+	var q: Array = DRAGGED.get("demon" if a.sides() == 2 else cls, DRAGGED["warrior"])
+	var side := 0 if a.sides() == 2 else BakedHero.SIDES.find("front")
+	var k := 2 if fmod(float(dragged["t"]), 0.36) > 0.18 else 0
+	var list := int(q[k])
+	var i := int(q[k + 1])
+	if a.count(side, list) == 0:
+		list = 57 if a.count(side, 57) > 0 else BakedHero.IDLE
+		i = 14 if list == 57 else 0
+	var g := a.frame(side, list, mini(i, a.count(side, list) - 1))
+	var d := Iso.to_screen(dragged["way"].x, dragged["way"].y)
+	# (his length laid along the floor: as long as the floor is seen that way; seldom straight up or down it)
+	var turn := clampf(absf(rad_to_deg(Vector2.UP.angle_to(d))), 40.0, 128.0) * (1.0 if d.x >= 0.0 else -1.0) + 5.0 * sin(float(dragged["t"]) * 11.0)
+	_flip = false
+	_wear(g["tex"])
+	_sprite.offset = g["offset"]
+	_sprite.scale = Vector2.ONE * float(g["scale"]) * Vector2(0.9, clampf(d.normalized().length() * lerpf(0.72, 1.0, absf(d.normalized().x)), 0.6, 1.0))
+	_sprite.rotation = deg_to_rad(turn)
+	_sprite.position = (-d * float(dragged["off"])).round() + Vector2(0, -20.0 - float(dragged.get("up", 0.0)) - _lift)
+	_sprite.self_modulate = Color(2.0, 0.7, 0.7) if _flash > 0.0 else Color.WHITE
+	_aura.visible = false
+	for c in [_tails_back, _tails_front]:
+		if c != null:
+			c.visible = false
 	return true
 
 

@@ -30,6 +30,7 @@
 extends Control
 
 const Ink := preload("res://scripts/ink.gd")
+const SixPics := preload("res://scripts/heroes/six_pics.gd")
 
 signal picked(cls: String, mode: String)
 signal back
@@ -744,10 +745,13 @@ func _draw_front() -> void:
 		for sk in kit:
 			_box(ci, ix, icons_y, slot, slot, T["slot"], T["edgeHi"])
 			var pic: Array = H["pics"].get("ability:" + ("contraption" if _tink != null and str(sk["id"]) == "vialtoss" else str(sk["icon"])), [])
+			var six := pic.is_empty()
+			if six:
+				pic = SixPics.at("ability:" + str(sk["icon"]))
 			if not pic.is_empty():
 				var iw := float(pic[2]) / 2.0
 				var ih := float(pic[3]) / 2.0
-				ci.draw_texture_rect_region(_hud, Rect2(ix + floorf((slot - iw) / 2.0), icons_y + floorf((slot - ih) / 2.0), iw, ih), Rect2(pic[0], pic[1], pic[2], pic[3]))
+				ci.draw_texture_rect_region(SixPics.tex() if six else _hud, Rect2(ix + floorf((slot - iw) / 2.0), icons_y + floorf((slot - ih) / 2.0), iw, ih), Rect2(pic[0], pic[1], pic[2], pic[3]))
 			ix += slot + 4.0
 		var A: Dictionary = cl["attrs"]
 		_text(ci, "STR %d DEX %d INT %d" % [int(A["str"]), int(A["dex"]), int(A["int"])], tx, attrs_y, T["dim"], {"align": "center", "font": "small"})

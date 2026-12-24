@@ -58,6 +58,12 @@ var monsters  # monsters.gd
 ## (their words on: main.gd KEY_HOLDERS_LINES)
 var lines := false
 
+## (THEIR ARRIVAL, boss_cines/keyblade.gd KEYS_ARRIVE, off) It takes the first meeting's place whole: its lines, its name and its wait. Had
+## once; the meeting had again after a fall is the one above. Null: none, or had.
+var arrives = null
+## (how long the arrival now playing takes; 0: none)
+var _scene := 0.0
+
 ## The two, by kind ("keyblade", "keyflame").
 var two := {}
 ## Whether the meeting has been had (since he last fell, both standing); seconds since it began (less than 0: not begun).
@@ -89,6 +95,21 @@ func setup() -> void:
 		_put_back(two[k], true)
 		_awake[k] = false
 		_fell[k] = false
+	var Arr = load("res://scripts/arrival.gd")
+	if two.size() == 2 and Arr.Cine.BOSS_INTROS and main != null and main.look != null and not Arr.Cine.spec_of("keyblade").is_empty():
+		var s = load("res://scripts/boss_cines/keyblade.gd").Scene.new()
+		s.m = two["keyblade"]
+		s.other = two["keyflame"]
+		s.main = main
+		s.look = main.look
+		s.hero = hero
+		s.meet = float(Arr.Cine.spec_of("keyblade")["near"])
+		if s.laid():
+			s.m.set_meta("arrival", s)
+			add_child(s)
+			arrives = s
+		else:
+			s.free()
 	# (their names and lines drawn apart, their lines over all and on the screen: monster.gd `pair`, _Lines)
 	if two.size() == 2:
 		two["keyblade"].pair = two["keyflame"]
@@ -152,6 +173,8 @@ func _gate():
 
 ## How long they wait at the meeting: 3.2 s, their lines and name said; 1.0 s, the words off.
 func wait() -> float:
+	if _scene > 0.0:
+		return _scene
 	return WAIT if lines else WAIT_SILENT
 
 
@@ -192,15 +215,17 @@ func _process(dt: float) -> void:
 	# or anything else has woken one)
 	if not met and up.size() == 2:
 		for m in up:
-			var near: bool = hero.alive and hero.world.distance_to(m.world) <= MEET and monsters.sees(m.world, hero.world)
-			if near or m._not_yet_t > 0.0 or m.state != "sleep":
+			var near: bool = hero.alive and hero.world.distance_to(m.world) <= (arrives.meet if arrives != null and is_instance_valid(arrives) and not arrives.began else MEET) and monsters.sees(m.world, hero.world)
+			# (their arrival still to be had: a blow from far off is only "Not yet": it is begun from no further than the hero can walk into it)
+			var far_off: bool = arrives != null and is_instance_valid(arrives) and not arrives.began and hero.world.distance_to(m.world) > MEET + 3.0
+			if near or (m._not_yet_t > 0.0 and not far_off) or m.state != "sleep":
 				_meet(up)
 				break
 	# (THE MEETING: the wait, the second line, and the fight)
 	if t >= 0.0:
 		var t0 := t
 		t += dt
-		if lines and not _second_said and t0 < SECOND_AT and t >= SECOND_AT:
+		if lines and _scene <= 0.0 and not _second_said and t0 < SECOND_AT and t >= SECOND_AT:
 			_second_said = true
 			var fl = two.get("keyflame")
 			if fl != null and is_instance_valid(fl) and not fl.dead:
@@ -226,6 +251,11 @@ func _meet(up: Array) -> void:
 			monsters.wake(m)
 		_awake[m.kind] = true
 	_note("meet")
+	if arrives != null and is_instance_valid(arrives) and not arrives.began and arrives.side != "":
+		_scene = arrives.begin()
+		_note("arrival")
+		return
+	_scene = 0.0
 	if lines:
 		var kn = two.get("keyblade")
 		if kn != null and is_instance_valid(kn) and not kn.dead:
@@ -270,6 +300,7 @@ func _falls() -> void:
 	if not fell:
 		return
 	t = -1.0
+	_scene = 0.0
 	_second_said = false
 	if up.size() == 2:
 		met = false

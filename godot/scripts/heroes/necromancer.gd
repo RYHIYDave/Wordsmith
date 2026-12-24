@@ -117,7 +117,7 @@ func _goes_on(dt: float) -> void:
 
 func _burst(at: Vector2, frac: float) -> void:
 	bursts += 1
-	h.sfx.play("explode", linear_to_db(0.5))
+	snd("nc_dead_burst", "explode", linear_to_db(0.5))
 	var rad: float = float(_def(1)["radius"]) * float(h.loadout.r(1)["size"])
 	_say({"t": "ncBurst", "x": at.x, "y": at.y, "r": rad})
 	var had: Array = foes().filter(func(m): return m.world.distance_to(at) <= rad + m.r) if h.has("ncstun") else []
@@ -209,7 +209,7 @@ func _hold(from: Vector2, way: Vector2, to: Vector2, frac: float, n: int, _first
 	elif n == 0:
 		var at := from + way * 1.1
 		raise_at(at if h._clear(at.x, at.y) else from)
-		h.sfx.play("slam", linear_to_db(0.4))
+		snd("nc_dead_rise", "slam", linear_to_db(0.4))
 
 
 # --- THE HARVEST ---
@@ -241,7 +241,7 @@ func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, fi
 		var at: Vector2 = from + Vector2(-way.y, way.x) * s
 		wheels.append({"x": at.x, "y": at.y, "dir": way, "left": float(N["far"][i]), "wide": float(N["wide"][i]) * size / 2.0 + 0.2, "step": step,
 			"frac": frac * float(N["dmg"][i]) * (1.0 + float(N["each"]) * climbed) * (0.7 if s != 0.0 else 1.0), "back": false, "had": [], "t": 0.0, "mine": first})
-	h.sfx.play("whirl", linear_to_db(0.9))
+	snd("nc_scythe_go", "whirl", linear_to_db(0.9))
 	h.kick(2.0 + step)
 
 
@@ -268,7 +268,7 @@ func _wheels_go(dt: float) -> void:
 		w["y"] = n.y
 		if w["back"] and n.distance_to(h.world) < 0.4:
 			wheels.remove_at(k)
-			h.sfx.play("equip", linear_to_db(0.8))
+			snd("nc_scythe_back", "equip", linear_to_db(0.8))
 			_caught()
 
 

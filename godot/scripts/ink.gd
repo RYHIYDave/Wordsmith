@@ -87,7 +87,20 @@ class Loader extends ResourceFormatLoader:
 		var each := b.decode_u32(12)
 		var n := b.decode_u32(16)
 		var at := 52 + n * 4
-		var dots := b.slice(at).decompress(w * h * each, FileAccess.COMPRESSION_ZSTD)
+		if each == 4:
+			# (a sheet kept in all its colours, tools/pack_pictures.py whole: a picture as any other, with no list)
+			var img := Image.new()
+			if img.load_webp_from_buffer(b.slice(at)) != OK or img.get_width() != w or img.get_height() != h:
+				return ERR_FILE_CORRUPT
+			return ImageTexture.create_from_image(img)
+		var dots: PackedByteArray
+		if each > 256:
+			# (ONE BODY, SEVEN WEAPONS: its dots lie in a file with those of the other weapons' sheets of its name: pack_pictures.py `sets`)
+			each -= 256
+			var off := b.decode_u64(at + 16)
+			dots = FileAccess.get_file_as_bytes(p.get_base_dir().path_join(b.slice(at + 32).get_string_from_utf8())).decompress(b.decode_u64(at + 24), FileAccess.COMPRESSION_ZSTD).slice(off, off + w * h * each)
+		else:
+			dots = b.slice(at).decompress(w * h * each, FileAccess.COMPRESSION_ZSTD)
 		if dots.size() != w * h * each:
 			return ERR_FILE_CORRUPT
 		var tex := ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_LA8 if each == 2 else Image.FORMAT_L8, dots))
@@ -105,6 +118,9 @@ static func list_beside(png: String) -> Texture2D:
 	if img.is_compressed():
 		img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
+	# (its first row: a second is another light's, which only the figure's own look-up knows)
+	if img.get_height() > 1:
+		img.crop(img.get_width(), 1)
 	var cols := img.get_data()
 	return Loader.list_of(cols.hex_encode().md5_text(), cols)
 
@@ -210,6 +226,12 @@ static func _reads(m: ShaderMaterial, l: Texture2D) -> void:
 	m.set_meta(&"ink_of", l.get_instance_id())
 
 
+## Whether a material looks its picture's colours up by itself: the bosses painted anew and the small ones of the city, the palace and the mountain
+## (anew.gd ink, dunefolk/ink.gd: their light, their cut and their tint are in the same shader); and their shadows and kept lights, which read the places alone (`looks_up`). It is left as it is.
+static func looks_up(m: Material) -> bool:
+	return m != null and (m.has_meta(&"clips") or m.has_meta(&"figure") or m.has_meta(&"looks_up"))
+
+
 static func wear(node: Node2D, tex: Texture2D) -> void:
 	node.texture = tex
 	if any:
@@ -219,7 +241,7 @@ static func wear(node: Node2D, tex: Texture2D) -> void:
 ## The node's material made to read `tex`. None of its own: the list's, one for all who show it. One the game shares among many
 ## (`shared`): a copy of it for this list. One of the node's own: taught, and given this list.
 static func dress(node: CanvasItem, tex: Texture2D) -> void:
-	if not any:
+	if not any or looks_up(node.material):
 		return
 	var s := sheet_of(tex) if tex != null else null
 	if node.material != null and not (node.material is ShaderMaterial):
@@ -249,11 +271,11 @@ static func dress(node: CanvasItem, tex: Texture2D) -> void:
 
 
 ## `node` laid over the figure `sp` shows. A figure whose sheet is a byte a dot and whose colours stand in its own material
-## (dunefolk/ink.gd "figure", the list's first colour clear: the salt flat's, the cult anew) is read through that list: without it
+## (dunefolk/ink.gd "figure", act1/dead2.gd "dead2"; the list's first colour clear: the salt flat's, the cult and the prison's dead anew) is read through that list: without it
 ## the whole box of the picture takes the colour.
 static func wear_like(node: Sprite2D, sp: Sprite2D) -> void:
 	var M: ShaderMaterial = sp.material as ShaderMaterial
-	if M == null or sp.texture == null or not M.has_meta("figure"):
+	if M == null or sp.texture == null or not (M.has_meta("figure") or M.has_meta("dead2")):
 		wear(node, sp.texture)
 		return
 	var l: Texture2D = M.get_shader_parameter("pal")
@@ -460,8 +482,10 @@ static func unread(root: Node, out := []) -> Array:
 		var n: CanvasItem = root
 		while n.use_parent_material and n.get_parent() is CanvasItem:
 			n = n.get_parent()
-		if n.material == null or not n.material.has_meta(&"ink_of") or int(n.material.get_meta(&"ink_of")) != l.get_instance_id():
-			out.append("%s under %s (%s)" % [root.name, root.get_parent().name, root.get_parent().get_script().resource_path if root.get_parent().get_script() != null else "no script"])
+		if looks_up(n.material):
+			pass
+		elif n.material == null or not n.material.has_meta(&"ink_of") or int(n.material.get_meta(&"ink_of")) != l.get_instance_id():
+			out.append("%s under %s (%s) shows %s" % [root.name, root.get_parent().name, root.get_parent().get_script().resource_path if root.get_parent().get_script() != null else "no script", sheet_of(root.texture).resource_path.get_file()])
 	for c in root.get_children():
 		unread(c, out)
 	return out

@@ -27,6 +27,78 @@ var _gate := {}
 
 func forget() -> void:
 	_gate = {}
+	_opened = []
+	_pools_go()
+
+
+## THE GATE AS HIS PAGE SHOWS IT (demon_moves_things: demon/BAKED.md): the floor gone soft under him, the pool where he will rise, the same broken open. Painted moves only.
+## One byte a dot (tools/page_light_bake.py): [its places, its sheet, what colours it].
+static var _things: Array = []
+const COLOURS := """shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D colours : filter_nearest, repeat_disable;
+varying float seen;
+void vertex() { seen = COLOR.a; }
+void fragment() {
+	COLOR = texture(colours, vec2((floor(texture(TEXTURE, UV).r * 25.5 + 0.5) + 0.5) / 32.0, 0.5));
+	COLOR.a *= seen;
+}"""
+
+
+static func _read() -> void:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/attacks/demon_gate.json"))
+	var img := Image.create(32, 1, false, Image.FORMAT_RGBA8)
+	for i in d["colours"].size():
+		img.set_pixel(i, 0, Color(str(d["colours"][i])))
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = COLOURS
+	mat.set_shader_parameter("colours", ImageTexture.create_from_image(img))
+	_things = [d["pics"], load("res://assets/attacks/demon_gate.png"), mat]
+
+
+var _pools := {}
+
+
+func _pool(key: String, what: String, at: Vector2, i: int, size := 1.0, seen := 1.0) -> void:
+	if not h.Painted.ON or h.fx == null or not is_instance_valid(h.fx):
+		return
+	if _things.is_empty():
+		_read()
+	var sp = _pools.get(key)
+	if sp == null or not is_instance_valid(sp):
+		sp = Sprite2D.new()
+		sp.centered = false
+		sp.texture = _things[1]
+		sp.material = _things[2]
+		sp.region_enabled = true
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		h.fx.add_child(sp)
+		h.fx.move_child(sp, 0)
+		_pools[key] = sp
+	var f: Array = _things[0][what][i]
+	sp.region_rect = Rect2(f[0], f[1], f[2], f[3])
+	sp.offset = -Vector2(f[4], f[5])
+	sp.scale = Vector2.ONE * float(f[6]) * size
+	sp.position = Iso.to_screen(at.x, at.y)
+	sp.modulate.a = seen
+	sp.visible = true
+	sp.set_meta(&"told", Engine.get_process_frames())
+
+
+func _pools_go() -> void:
+	for k in _pools.keys():
+		if not is_instance_valid(_pools[k]):
+			_pools.erase(k)
+		elif Engine.get_process_frames() - int(_pools[k].get_meta(&"told", 0)) > 2:
+			_pools[k].queue_free()
+			_pools.erase(k)
+
+
+func _gate_seen(at: Vector2, n: int, open: bool, since: float) -> void:
+	var k := clampi(n, 1, 3)
+	var size: float = clampf(radius(n) / [0.75, 1.25, 1.75][k - 1], 0.3, 1.4)
+	_pool("gate", ("open_%d" if open else "gate_%d") % k, at, int(since * 9.0) % 6, size * minf(1.0, since / 0.12 + 0.4))
 
 
 ## Whether he goes down into it himself.
@@ -36,6 +108,10 @@ func sinks() -> bool:
 
 func holding(dt: float) -> void:
 	var at := spot()
+	_gate_seen(at, steps, false, t)
+	if sinks() and t > 0.36:
+		var i := int((t - 0.36) * 30.0)
+		_pool("soft", "soft_in" if i < 8 else "soft", h.world, i if i < 8 else int(t * 8.0) % 6)
 	_lit -= dt
 	if _lit <= 0.0:
 		_lit = 0.09
@@ -60,6 +136,8 @@ func go(n: int, at: Vector2) -> void:
 
 
 func going(_dt: float, k: float) -> void:
+	if not _burst:
+		_gate_seen(_to, last_step, false, 1.0 + t)
 	if k >= float(N["burst"]) and not _burst:
 		_burst = true
 		if sinks():
@@ -78,6 +156,7 @@ func gate_opens(n: int) -> void:
 		m.stagger_from(at)
 	h.kick(3.0 + n)
 	h.sfx.play("explode", -4.0 + n)
+	_opened = [at, n, 0.0]
 	if n >= 3:
 		_gate = {"at": at, "r": r, "t": 0.0, "next": 0.5}
 
@@ -88,7 +167,21 @@ func alight(m) -> void:
 		h.kit._light(m)
 
 
+## (the gate broken open, as long as it stays: [where, which, since])
+var _opened: Array = []
+
+
 func age(dt: float) -> void:
+	if not _opened.is_empty():
+		_opened[2] = float(_opened[2]) + dt
+		var long: float = float(N["pool"]) if int(_opened[1]) >= 3 else 0.9
+		if float(_opened[2]) > long:
+			_opened = []
+		else:
+			_gate_seen(_opened[0], _opened[1], true, float(_opened[2]) + 0.2)
+			if _pools.has("gate"):
+				_pools["gate"].modulate.a = clampf((long - float(_opened[2])) / 0.3, 0.0, 1.0)
+	_pools_go()
 	if _gate.is_empty():
 		return
 	_gate["t"] = float(_gate["t"]) + dt

@@ -11,6 +11,7 @@
 ##   What is on them stands still as well. HIS OWN FRIENDS hold their fire and stand, and the ground his moves have left (wakes.gd)
 ##   does nothing, their time standing still (`hero.scene_on`: heroes/tinkerer.gd, warlock.gd,
 ##   ranger.gd, mage.gd, companions.gd, last_words.gd).
+## THE OTHER OF A PAIR (boss_cine.gd `pair`) is in the scene, not one of the others: its `cine` is the scene.
 ## Tied to the switch of the entrances (boss_cine.gd BOSS_INTROS): off, nothing of this is ever begun.
 extends RefCounted
 
@@ -64,7 +65,7 @@ static func on() -> bool:
 
 ## Whether `m` is one of the others now: what burns or poisons it stands still too (monsters.gd _dots), so that none dies of the wait.
 static func sets_aside(m) -> bool:
-	return on() and m != boss
+	return on() and m != boss and m.cine != scene
 
 
 ## (monsters.gd _fly) Every shot at the hero but the boss's own is spent where it is (a Boneward's spear comes down there).
@@ -73,13 +74,13 @@ static func spend(shots: Array) -> void:
 		return
 	for a in shots:
 		var by = a.get("src")
-		if by == null or not is_instance_valid(by) or by != boss:
+		if by == null or not is_instance_valid(by) or (by != boss and by.get("cine") != scene):
 			a["left"] = 0.0
 
 
 ## (monster.gd step) True while the scene has set `m` aside: its own step is not taken.
 static func stand_by(m, dt: float) -> bool:
-	if not on() or m == boss or m.state == "rise":
+	if not on() or m == boss or m.cine == scene or m.state == "rise":
 		return false
 	if m.state == "sleep":
 		return true

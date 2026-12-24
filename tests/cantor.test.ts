@@ -67,22 +67,28 @@ test('he is in the game through art/act1_figs/cantor.ts alone, and his switch go
   const users: string[] = [];
   // (his entrance's drawing, art/cantor_scene.ts, is painted from by tools alone: it may read him, and nothing in src may read it)
   const sceneUsers: string[] = [];
+  // (HIM PAINTED AGAIN, art/cantor_anew*.ts, his fight's moves, art/cantor_fight.ts, and what is his in his gorge, art/cantor_gorge.ts, baked for Godot by tools alone: the five may read him, his entrance and each other, and nothing else in src them)
+  const anewUsers: string[] = [];
+  const ANEW = /^art\/cantor_(anew(_moves|_scene)?|fight|gorge)$/;
   for (const f0 of fs.readdirSync('src', { recursive: true })) {
     const f = f0.split('\\').join('/');
     if (!f.endsWith('.ts') || f.startsWith('dev') || f === 'art/cantor.ts') continue;
     const dir = f.split('/').slice(0, -1);
+    const isAnew = ANEW.test(f.replace(/\.ts$/, ''));
     for (const [, spec] of fs.readFileSync(`src/${f}`, 'utf8').matchAll(/from ['"](\.[^'"]*)['"]/g)) {
       const parts = [...dir];
       for (const bit of spec.split('/')) {
         if (bit === '..') parts.pop();
         else if (bit !== '.') parts.push(bit);
       }
-      if (parts.join('/') === 'art/cantor' && f !== 'art/cantor_scene.ts') users.push(f);
-      if (parts.join('/') === 'art/cantor_scene') sceneUsers.push(f);
+      if (parts.join('/') === 'art/cantor' && f !== 'art/cantor_scene.ts' && !isAnew) users.push(f);
+      if (parts.join('/') === 'art/cantor_scene' && !isAnew) sceneUsers.push(f);
+      if (ANEW.test(parts.join('/')) && !isAnew) anewUsers.push(f);
     }
   }
   assert.equal(users.sort().join(', '), 'art/act1_figs/cantor.ts', 'only his figure imports him');
   assert.equal(sceneUsers.join(', '), '', 'nothing of the game imports his entrance\'s drawing');
+  assert.equal(anewUsers.join(', '), '', 'nothing of the game imports him painted again');
   assert.ok(FIG !== null && (FIG.switches ?? []).includes(CANTOR_ON), 'his figure holds his switch');
   useAct1Figs(true);
   assert.equal(CANTOR_ON.on, true, 'on with the descent');

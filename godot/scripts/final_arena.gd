@@ -22,6 +22,13 @@ var _up := 0.0
 var _gone := false
 var _down_said := false
 const NEAR := 0.7
+## HIS ENTRANCE (boss_cines/wsboss.gd, its switch WS_INTRO; off, or he met before on this run, nothing of it: he wakes as below): laid as he is
+## first seen here, begun AFTER s in, his fight begun as it ends.
+const Entrance := preload("res://scripts/boss_cines/wsboss.gd")
+const Cine := preload("res://scripts/boss_cine.gd")
+var _asked := false
+var _enters := false
+var _begun := false
 
 
 func _process(dt: float) -> void:
@@ -32,11 +39,29 @@ func _process(dt: float) -> void:
 	for m in monsters.list:
 		if is_instance_valid(m) and m.kind == "wsboss":
 			boss = m
+	if boss != null and not _asked:
+		_asked = true
+		if Entrance.may(main, boss):
+			_enters = true
+			Entrance.lay(main, hero, boss)
+	if _enters:
+		if boss == null or boss.dead or not hero.alive:
+			_enters = false
+		elif not _begun:
+			hero.held = maxf(hero.held, 0.25)
+			if t >= Entrance.AFTER:
+				_begun = true
+				Cine.begin(boss, hero, main)
+				Entrance.cut_to(boss, hero)
+		elif boss.cine == null:
+			_enters = false
+			boss.waits = false
+			monsters.wake(boss)
 	# (THE STORY'S LINES: who waits at the bottom, once the arena's big title is gone from over the message lines; once)
-	if not _down_said and t >= 0.5 and main._hud != null and main._hud.card.is_empty() and main._hud.floor_card.is_empty():
+	if not _down_said and not _enters and t >= 0.5 and main._hud != null and main._hud.card.is_empty() and main._hud.floor_card.is_empty():
 		_down_said = true
 		preload("res://scripts/story_lines.gd").say_once(main.loot, "warpedDown", main.loot.MSG_QUEST)
-	if boss != null and not boss.dead and boss.state == "sleep" and t >= float(D.get("wake", 2.5)):
+	if boss != null and not boss.dead and not _enters and boss.state == "sleep" and t >= float(D.get("wake", 2.5)):
 		monsters.wake(boss)
 	var alive: bool = boss != null and not boss.dead
 	if not alive and not won:

@@ -20,7 +20,8 @@ for i in $(seq 0 $((n - 1))); do
   while read -r _ at who; do
     [ "$who" = end ] && continue
     FROM=$(awk "BEGIN{print $ALL - $LAST + $at - 0.03}")
-    ffmpeg -nostdin -v error -y -ss "$FROM" -t 7.9 -i "$RUN/$i.avi" -vf crop=1266:584:0:0 -c:v libx264 -preset slow -crf "${CRF:-28}" -maxrate 1700k -bufsize 3400k -pix_fmt yuv420p -c:a aac -b:a 128k "$RUN/p_$i-$at.mp4"
+    L=$(grep -oE "^ENDS $who [0-9.]+" "$RUN/$i.log" | awk -v a="$at" '{print $3 - a}')
+    ffmpeg -nostdin -v error -y -ss "$FROM" -t $L -i "$RUN/$i.avi" -vf crop=1266:584:0:0 -c:v libx264 -preset slow -crf "${CRF:-28}" -maxrate 1700k -bufsize 3400k -pix_fmt yuv420p -c:a aac -b:a 128k "$RUN/p_$i-$at.mp4"
     echo "file '$RUN/p_$i-$at.mp4'" >> "$RUN/list"
   done < <(grep "^FILM " "$RUN/$i.log")
 done

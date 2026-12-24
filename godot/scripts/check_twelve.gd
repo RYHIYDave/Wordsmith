@@ -80,6 +80,10 @@ func run(main, hero, d: String) -> void:
 		by[str(t["id"])] = t
 	for p in tree["paths"]:
 		var way := str(p["id"])
+		# (a way no talent is in, and that has no name: what the Tinkerer's gold leaves in her tree with her turrets on)
+		if str(p.get("name", "")) == "" and not by.values().any(func(q): return str(q["path"]) == way):
+			got.append("%s: nothing in it" % way)
+			continue
 		_grown(c, 40, way in ["iron", "join"])
 		var can := func(id: String) -> bool: return not h.talents.has(id) and Talents.take_problem(c, M.loot.talent_level(), h.talents, id) == ""
 		var roads: Array = by.keys().filter(func(id): return can.call(id)).map(func(id): return [id])

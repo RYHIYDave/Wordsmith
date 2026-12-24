@@ -20,6 +20,8 @@
 ## as they strike (`sh`), in the enemy's pink and gold.
 extends RefCounted
 
+## (THE PALACE'S SOLDIERS ANEW, off: theirs is asked first)
+const Guards := preload("res://scripts/palace_guards.gd")
 const Ink := preload("res://scripts/ink.gd")
 
 const Iso := preload("res://scripts/iso.gd")
@@ -29,9 +31,14 @@ const M16 := preload("res://scripts/act3/marks16.gd")
 const GW := preload("res://scripts/act3/garden_warn.gd")
 const LD := preload("res://scripts/act3/lady.gd")
 const QG := preload("res://scripts/act3/qguard.gd")
+const DancersAnew := preload("res://scripts/dancers_anew.gd")
+const DancersMarks := preload("res://scripts/dancers_marks.gd")
 const RF := preload("res://scripts/act3/reflection.gd")
 const QN := preload("res://scripts/act3/gqueen.gd")
 const PF := preload("res://scripts/pixel_font.gd")
+const Anew := preload("res://scripts/gqueen_anew.gd")
+## (her new fight's, behind its switch: gqueen_fight.gd)
+const FM := preload("res://scripts/act3/gqueen_fight_marks.gd")
 
 const GLASS: Array[Color] = [Color("#6a7086"), Color("#b8c0d8"), Color("#eef2ff"), Color("#ffffff")]
 const PINK: Array[Color] = [Color("#7a1640"), Color("#ff3a78"), Color("#ff9cc4"), Color("#fff0f6")]
@@ -49,8 +56,10 @@ const SAY_INK := Color("#120d18")
 const SAY_GOLD := Color("#ffd27a")
 
 
-static func gone(_P, _p: Dictionary) -> void:
-	pass
+static func gone(P, p: Dictionary) -> void:
+	if str(p.get("a1", "")).begins_with("gqueen:f_"):
+		FM.gone(P, p)
+
 
 
 static func _alive(src) -> bool:
@@ -79,6 +88,8 @@ static func _main(P):
 
 static func step(P, p: Dictionary, dt: float) -> bool:
 	var name := str(p["a1"])
+	if name.begins_with("gqueen:f_"):
+		return FM.step(P, p, dt)
 	if name.ends_with(":warn"):
 		return M16.step(P, p, dt)
 	var t: float = p["t"]
@@ -116,6 +127,8 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				elif hero.alive and _seg(hero.world, at0, at) <= float(b["hit"]) and A1.open_to(hero):
 					p["done"] = 1
 					P._hurt(p, p["dmg"], at)
+				if DancersAnew.DANCERS_ANEW and (int(p["done"]) == 1 or t + dt >= float(p["dur"])):
+					DancersMarks.broke(P, p, at)
 		"reflection:wave":
 			if int(p["done"]) == 0 and hero.alive:
 				var along := float(RF.WAVE["speed"]) * t
@@ -132,7 +145,10 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				p["done"] = 1
 				var at := Vector2(p["a"], p["b"])
 				P.sfx.play(str(b["boom"]), linear_to_db(0.5))
-				P.hero._tell({"t": "burst", "x": at.x, "y": at.y, "r": b["burst"], "el": "phys", "style": "blast"})
+				if DancersAnew.DANCERS_ANEW:
+					DancersMarks.burst(P, at, b["burst"])
+				else:
+					P.hero._tell({"t": "burst", "x": at.x, "y": at.y, "r": b["burst"], "el": "phys", "style": "blast"})
 				if hero.alive and hero.world.distance_to(at) <= float(b["burst"]) and A1.open_to(hero):
 					P._hurt(p, p["dmg"], at)
 		"gqueen:hall":
@@ -172,6 +188,9 @@ static func _seg(q: Vector2, a: Vector2, b: Vector2) -> float:
 ## THE RING STRUCK (game.ts breakProps; gqueen.ts floorBlow): every blow of his on one of its mirrors takes one of its three (no more
 ## than one in 0.3 s); broken, the one she is in throws her out stunned, and the rest burst harmlessly.
 static func floor_blow(P, p: Dictionary, at: Vector2, rad: float) -> void:
+	if str(p.get("a1", "")).begins_with("gqueen:f_"):
+		FM.floor_blow(P, p, at, rad)
+		return
 	if str(p.get("a1", "")) != "gqueen:ring" or int(p["c"]) != 0:
 		return
 	var spots := QN.ring_spots(P.hero.monsters.map, p)
@@ -208,6 +227,8 @@ static func floor_blow(P, p: Dictionary, at: Vector2, rad: float) -> void:
 # --- among what stands ---
 
 static func stands(P, p: Dictionary) -> void:
+	if Guards.PALACE_GUARDS_ANEW and Guards.stands(P, p):
+		return
 	match str(p["a1"]):
 		"gqueen:hall":
 			_stand_hall(P, p)
@@ -218,6 +239,9 @@ static func stands(P, p: Dictionary) -> void:
 static func _stand_hall(P, p: Dictionary) -> void:
 	var F := QN.hall_frame(_main(P))
 	if F.is_empty():
+		return
+	if Anew.DRAWN == "gqueen_fight":
+		FM.stand_hall(P, p, F)
 		return
 	var flip: bool = not F["along_x"]
 	var now: float = P._clock
@@ -237,6 +261,11 @@ static func _stand_hall(P, p: Dictionary) -> void:
 		var w: Vector2 = g[0]
 		var k := 2 + ki if ki >= 0 else (1 if QN.AWAKE_ORDER.slice(0, awake).has(i) else 0)
 		P._film_one(p, "fx_glass%d" % i, P._still(name, "stand", k), w, w.x + w.y, flip)
+	if Anew.GQUEEN_ANEW:
+		var places: Array = []
+		for i in 12:
+			places.append(QN.pier_glass(F, i)[0] if not flip else null)
+		Anew.glasses(P, p, places, since, BURST0)
 	# HER MIRROR at the hall's end
 	var mir: Vector2 = F["mirror"]
 	var c: int = p["c"]
@@ -275,7 +304,10 @@ static func _stand_ring(P, p: Dictionary) -> void:
 		P._film_one(p, "fx_ring%d" % i, P._still(name, "stand", k), q, q.x + q.y, false)
 		# (her in it, cold and faint, only in its glass)
 		if k == 0 and _alive(src):
-			_her_in_glass(P, p, "fx_her%d" % i, gi, q, src)
+			if Anew.mine(src.art):
+				Anew.in_ring(P, p, "fx_her%d" % i, gi, q, src, i == int(p["a"]))
+			else:
+				_her_in_glass(P, p, "fx_her%d" % i, gi, q, src)
 		else:
 			_hide(p, "fx_her%d" % i)
 
@@ -322,6 +354,16 @@ static func _her_in_glass(P, p: Dictionary, key: String, gi: int, w: Vector2, qu
 
 static func draw(P, p: Dictionary) -> void:
 	var name := str(p["a1"])
+	if name.begins_with("gqueen:f_"):
+		FM.draw(P, p)
+		return
+	if name == "gqueen:warn" and Anew.GQUEEN_ANEW:
+		# (SHE PAINTED ANEW: the floor turns to glass where she will strike, the same edge at the same times)
+		if M16._acting(p.get("src"), str(p["act_id"]), p):
+			var wk := GW.warn_k(float(p["src"].h2.act["t"]), float(p["w0"]), float(p["hit"]))
+			if wk >= 0.0:
+				Anew.warning(P, p, wk)
+		return
 	if name.ends_with(":warn"):
 		M16.draw(P, p)
 		return
@@ -343,19 +385,25 @@ static func draw(P, p: Dictionary) -> void:
 			if int(p["done"]) == 0:
 				var b: Dictionary = p["blow"]
 				var k := minf(1.0, t / maxf(0.1, float(p["c"]) + float(b["after"])))
-				GW.fan(P, Vector2(p["a"], p["b"]), Vector2(1, 0), 1, -PI, PI, b["burst"], k, P._clock)
+				(DancersMarks.of("reflection") if DancersAnew.DANCERS_ANEW else GW).fan(P, Vector2(p["a"], p["b"]), Vector2(1, 0), 1, -PI, PI, b["burst"], k, P._clock)
 		"gqueen:cloud":
-			if P.has_film("gq_cloud"):
+			if Anew.GQUEEN_ANEW:
+				Anew.poison(P, Iso.to_screen(p["x"], p["y"]), t, float(QN.CLOUD["r"]), float(QN.CLOUD["long"]))
+			elif P.has_film("gq_cloud"):
 				var n: int = P._fx["films"]["gq_cloud"]["n"]
 				P._film_pic(P, "gq_cloud", "floor", mini(floori(t * 8.0), n - 1), Iso.to_screen(p["x"], p["y"]), false)
 		"gqueen:ring":
 			# (as its time runs out: where his blow will fall, round him)
 			if int(p["c"]) == 0:
 				var k := GW.warn_k(t, float(QN.RING["long"]) - float(QN.RING["warn"]), QN.RING["long"])
-				if k >= 0.0:
+				if k >= 0.0 and Anew.GQUEEN_ANEW:
+					Anew.glass_fan(P, "ring", P.hero.world, Vector2(1, 0), 1, -PI, PI, 1.0, k, float(QN.RING["long"]) - t)
+				elif k >= 0.0:
 					GW.fan(P, P.hero.world, Vector2(1, 0), 1, -PI, PI, 1.0, k, P._clock)
 		"gqueen:hall":
 			var F := QN.hall_frame(_main(P))
+			if Anew.GQUEEN_ANEW:
+				Anew.healing(P)
 			if F.is_empty() or float(p["b"]) < 0.0:
 				return
 			# (on her move's clock, BY HER PROFILE; else real seconds, as today)
@@ -368,7 +416,10 @@ static func draw(P, p: Dictionary) -> void:
 				var v: Vector2 = F["v"]
 				for a in QN.HALL_AT:
 					var from := QN.hall_at(F, float(a) * QN.TILE3, QN.ARENA_B)
-					GW.strip(P, from, -v, 1, 0.0, across, -half, half, k, P._clock)
+					if Anew.GQUEEN_ANEW:
+						Anew.glass_lane(P, "lane%s" % a, from, -v, across, half, k, (float(QN.SHATTER["hit"]) - since) / float(p.get("r", 1.0)))
+					else:
+						GW.strip(P, from, -v, 1, 0.0, across, -half, half, k, P._clock)
 			if since > BURST0 + FLY:
 				_shatter_glass(P, P, F, since, false)
 
@@ -380,6 +431,15 @@ static func _shatter_glass(P, c: CanvasItem, F: Dictionary, since: float, air: b
 		return
 	var flying := since < BURST0 + FLY + 0.15
 	if flying != air:
+		return
+	if Anew.GQUEEN_ANEW:
+		var where := func(a: float, b: float) -> Vector2:
+			var w := QN.hall_at(F, a, b)
+			return Iso.to_screen(w.x, w.y)
+		if air:
+			Anew.flying(c, tab, since - BURST0, where)
+		else:
+			Anew.lying(c, tab[clampi(floori((since - BURST0) * 15.0), 0, tab.size() - 1)], P._clock, (since - BURST0 - FLY) / (LIE1 - BURST0 - FLY), where)
 		return
 	var pieces: Array = tab[clampi(floori((since - BURST0) * 15.0), 0, tab.size() - 1)]
 	var step := 1 if flying else 3
@@ -401,6 +461,11 @@ static func _shatter_glass(P, c: CanvasItem, F: Dictionary, since: float, air: b
 # --- over what stands ---
 
 static func air(P, c: CanvasItem, p: Dictionary) -> void:
+	if str(p["a1"]).begins_with("gqueen:f_"):
+		FM.air(P, c, p)
+		return
+	if Guards.PALACE_GUARDS_ANEW and Guards.air(P, c, p):
+		return
 	var t: float = p["t"]
 	match str(p["a1"]):
 		"qguard:x":
@@ -412,6 +477,9 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 				var b: Dictionary = p["blow"]
 				var f := Vector2(p["fx"], p["fy"])
 				var d := RF.shot_out(b, t)
+				if DancersAnew.DANCERS_ANEW:
+					DancersMarks.shot(c, str(p["a1"]).get_slice(":", 1), Vector2(p["x"], p["y"]) + f * d, f, b["back"] and float(b["speed"]) * t > float(b["far"]), t)
+					return
 				var a := GP.at(float(p["x"]) + f.x * maxf(0.0, d - 0.7), float(p["y"]) + f.y * maxf(0.0, d - 0.7))
 				var e := GP.at(float(p["x"]) + f.x * d, float(p["y"]) + f.y * d)
 				c.draw_line(Vector2(a.x, a.y - 14.0) * 2.0, Vector2(e.x, e.y - 14.0) * 2.0, PINK[1], 4.0)
@@ -421,6 +489,9 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 			var half := float(RF.WAVE["half"]) + along * 0.25
 			var fade := maxf(0.0, 1.0 - t / float(RF.WAVE["long"]))
 			var f := Vector2(p["fx"], p["fy"])
+			if DancersAnew.DANCERS_ANEW:
+				DancersMarks.wave(c, Vector2(p["x"], p["y"]), f, along, half, fade, t)
+				return
 			for i in range(-6, 7):
 				var s := i / 6.0 * half
 				var bow := 0.25 * (1.0 - pow(i / 6.0, 2))
@@ -433,6 +504,11 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 				var w := Vector2(p["x"], p["y"]).lerp(Vector2(p["a"], p["b"]), k)
 				var q := GP.at(w.x, w.y)
 				var up := 20.0 * sin(PI * k)
+				if DancersAnew.DANCERS_ANEW:
+					var w2 := Vector2(p["x"], p["y"]).lerp(Vector2(p["a"], p["b"]), k + 0.04)
+					var way := GP.at(w2.x, w2.y) - Vector2(0.0, 20.0 * sin(PI * (k + 0.04))) - (q - Vector2(0.0, up))
+					DancersMarks.lump(c, w, up, way.normalized() if way.length() > 0.01 else Vector2.DOWN, t, str(p["a1"]).ends_with("orb"))
+					return
 				GP.fill(c, GP.rnd(q.x) - 2, GP.rnd(q.y - up) - 2, 4, 4, PINK[1])
 				GP.fill(c, GP.rnd(q.x) - 1, GP.rnd(q.y - up) - 1, 2, 2, PINK[3])
 		"gqueen:ring":
@@ -518,6 +594,16 @@ static func _ring_air(P, c: CanvasItem, p: Dictionary) -> void:
 			if int(p["b"]) & (1 << i):
 				continue
 			var q: Vector2 = spots[i]
+			if Anew.GQUEEN_ANEW:
+				# (long pieces of it, each in its own time)
+				var from := Iso.to_screen(q.x, q.y) - Vector2(0, 60)
+				var to := Iso.to_screen(h.x, h.y) - Vector2(0, 26)
+				for j in 7:
+					var h1 := GP.hash(i, j, 89)
+					var u := clampf(k * 1.25 - 0.3 * h1, 0.0, 1.0)
+					if u < 1.0:
+						Anew.piece(c, from.lerp(to, u) + Vector2(h1 - 0.5, GP.hash(j, i, 89) - 0.5) * 56.0 * (1.0 - u), (to - from).angle(), 16.0 + 18.0 * h1, 4.0, t * 14.0 + j, j == floori(k * 7.0))
+				continue
 			for j in 7:
 				var u := minf(1.0, k + j * 0.04)
 				var w := q.lerp(h, u)

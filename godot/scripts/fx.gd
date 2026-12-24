@@ -55,6 +55,7 @@
 extends Node2D
 
 const PF := preload("res://scripts/pixel_font.gd")
+const WolfGround := preload("res://scripts/act1/wolf_ground.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const Wild := preload("res://scripts/fx_wild.gd")
 const Swipe := preload("res://scripts/swipe_true.gd")
@@ -359,6 +360,9 @@ func event(e: Dictionary) -> void:
 	var t: String = e.get("t", "")
 	seen[t] = int(seen.get(t, 0)) + 1
 	last[t] = e
+	# (the Mist Wolf's fog, off: what goes through it cuts it: act1/wolf_ground.gd)
+	if WolfGround.live != null:
+		WolfGround.live.told(e)
 	# (THE WORDS THE PAID HEROES UNLOCK: their own tellings, their looks' alone: fx_class_words.gd)
 	if t.begins_with("cw"):
 		cwfx.on_event(e)
@@ -1395,6 +1399,16 @@ func _hit(e: Dictionary) -> void:
 	if not on_hero:
 		if not wild_mage.hit(x, y) and not wild_ranger.hit(x, y):
 			wild.hit(x, y)
+	var took: String = e.get("took", "")
+	if took == "turf" and not on_hero:
+		# (THE TROLL CHIEFTAIN ANEW: lost in his turf: a small dull number and no spark; what flies is his turf, act1/chief_anew_fight.gd)
+		float_text(x, y, amount, Color("#a89e90"), false, 14.0)
+		return
+	if took == "open" and not on_hero:
+		float_text(x, y, amount + "!" if crit else amount, L.P["gd4"] if crit else L.P["white"], true, 40.0)
+		floaters[-1]["huge"] = true
+		spray(x, y, 9, PackedColorArray([Color("#f4f6e6"), Color("#a9bac8"), Color("#ffd98a")]), 3.4, 80.0, 26.0)
+		return
 	if on_hero:
 		float_text(x, y, "-" + amount, L.P["bl4"], false, 30.0)
 	else:
@@ -1403,14 +1417,15 @@ func _hit(e: Dictionary) -> void:
 			56.0 if el == "fire" and demon_fire() and hero().kit != null and hero().kit.lone() > 0.0 else 26.0)
 		if of_poison and not Kit.draws("poison"):
 			streaks(x, y, 4, L.rest(L.VENOM), 2.6, 2.0, {"up": 70.0, "grav": 300.0, "life": 0.4, "z": 12.0})
-	if on_hero or not Kit.draws(el) or not kit.his():
+	if on_hero or not kit.clean() and (not Kit.draws(el) or not kit.his()):
 		spray(x, y, 5 if on_hero else 3, PackedColorArray([L.P["bl4"], L.P["bl3"]]) if on_hero else ramp, 2.2, 50.0, 12.0)
 	# (m3: a melded word's own look stands in for its two words' marks, and for Power's weight: fx.ts meldLookWords)
 	var w = Melds3.look_words(e.get("words"))
 	if heavy and is_same(w, e.get("words")):
 		# Power lands: a burst of light on the target, and the game holds its breath
-		flash(x, y, 12.0, 0.5, 0.1, L.POWER_HOT)
-		spray(x, y, 6, L.POWER_HOT, 3.5, 80.0, 12.0)
+		if on_hero or not kit.clean():
+			flash(x, y, 12.0, 0.5, 0.1, L.POWER_HOT)
+			spray(x, y, 6, L.POWER_HOT, 3.5, 80.0, 12.0)
 		kick(2.6)
 		hold(0.045)
 	# each word in front leaves its own mark on what it hits
@@ -1431,6 +1446,10 @@ func _hit(e: Dictionary) -> void:
 	if made != "":
 		kit.pile(made).struck(x, y, wild.monster_at(x, y))
 		kit.act(made, x, y, 0.8, wild.monster_at(x, y))
+	elif not on_hero and kit.clean():
+		# (a plain blow, the new paint on: the pages' own splinters: page_light.gd)
+		if not e.get("dot", false) and float(e.get("amount", 0)) > 0.0:
+			kit.pile("page_own").struck(x, y, wild.monster_at(x, y))
 	elif _has(w, "fire"):
 		flames(x, y, 0.25, 3)
 		streaks(x, y, 3, L.EMBER, 3.5, 2.0, {"up": 70.0, "grav": 180.0, "life": 0.4})
@@ -2506,6 +2525,9 @@ func _paint_air(c: CanvasItem) -> void:
 		var al := 0.9 * (1.0 - k * 0.7)
 		var cs: PackedColorArray = f["colors"]
 		oval(c, cx, cy, rad * 15.0, rad * 9.0, Color(cs[mini(cs.size() - 1, int(k * cs.size()))], al))
+		# (beside the attack kit's painted blows two ruler lines crossed look cheap: the core alone)
+		if Kit.ON:
+			continue
 		var ray := floorf(rad * 30.0 + 0.5)
 		rect(c, cx - ray, cy, ray * 2.0, 1, Color(cs[0], al))
 		rect(c, cx, cy - floorf(ray * 0.6 + 0.5), 1, floorf(ray * 1.2 + 0.5), Color(cs[0], al))
@@ -2760,6 +2782,13 @@ func _paint_text(c: CanvasItem) -> void:
 			var half := PF.width(f["text"]) / 2.0 + 4.0
 			if view_w > 2.0 * half:
 				x = clampf(x, left + half, left + view_w - half)
+		if f.get("huge", false):
+			# (twice as large, a third over that as it lands)
+			var k := 2.0 if f["t"] > 0.1 else 2.7
+			c.draw_set_transform(Vector2(x, y) * 2.0, 0.0, Vector2(2.0 * k, 2.0 * k) * 0.75)
+			PF.draw(c, f["text"], 0, 0, f["color"], {"align": "center", "font": "normal", "shadow": ink})
+			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+			continue
 		# (THE DEMON's one number for a crowd, half as large again: heroes/demon.gd tell_burn)
 		var k: float = f.get("scale", 1.0)
 		if k != 1.0:

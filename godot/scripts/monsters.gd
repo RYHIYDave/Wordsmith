@@ -9,17 +9,26 @@
 ## to the hero (`shoot`, `throw_spear`); and which of a blue pack has its name over it (`speaks`; render.ts drawBars).
 extends Node
 
+## (THE CELL ROW'S TWO PAINTED ANEW: things_anew.gd THINGS_ANEW, off)
+const Things := preload("res://scripts/things_anew.gd")
+const HeadsmanAnew := preload("res://scripts/headsman_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
+const Anew := preload("res://scripts/anew.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
+const ChainAnew := preload("res://scripts/chained_anew.gd")
+const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
+const CultAnew := preload("res://scripts/cult_anew.gd")
 const Warchief := preload("res://scripts/act1/warchief.gd")
 const Crawler := preload("res://scripts/act1/crawler.gd")
 const Unfinished := preload("res://scripts/act1/unfinished.gd")
 ## (floor 7's Carrion Queen: the moves held while he is near her, act1/queen.gd WANT_MOVES)
 const Queen := preload("res://scripts/act1/queen.gd")
 const Brute2 := preload("res://scripts/act1/brute2.gd")
+const Warden2 := preload("res://scripts/act1/warden2.gd")
+const WardenAnew := preload("res://scripts/act1/warden_anew.gd")
 const Qgolem2 := preload("res://scripts/act1/qgolem2.gd")
 const Bat2 := preload("res://scripts/act1/bat2.gd")
 const Wolf2 := preload("res://scripts/act1/wolf2.gd")
@@ -275,8 +284,29 @@ func _fetch_lairs() -> void:
 		# (floor 6's Unfinished made again, painted from all eight sides, held the same way: act1/unfinished.gd)
 		if not is_instance_valid(m) or m.art == null or not m.art.lazy or m.dead:
 			continue
+		# (floor 2's Headsman painted anew, off: held by a rule of his own)
+		if m.kind == "headsman" and m.h2 != null and m.h2.has_method("hold"):
+			if m.world.distance_to(hero.world) <= FETCH_NEAR:
+				m.h2.hold(m)
+			continue
+		if m.kind == "headsman" and m.art.name == HeadsmanAnew.DRAWN:
+			if m.world.distance_to(hero.world) <= FETCH_NEAR:
+				HeadsmanAnew.hold(m)
+			continue
+		# (a boss painted again, held his own way: anew.gd)
+		if Anew.holds(m, m.world.distance_to(hero.world) <= FETCH_NEAR):
+			continue
 		# (floor 7's Carrion Queen, taken in a move at a time since the launch audit, 13 Dec 2026: her eight-sided pictures, 182 sheets,
 		# 2.5 GB whole: act1/queen.gd WANT_MOVES)
+		# (the Chained One painted anew, off: chained_anew.gd)
+		if m.kind == "chained" and ChainAnew.CHAINED_ANEW:
+			if m.world.distance_to(hero.world) <= FETCH_NEAR:
+				ChainAnew.hold(m)
+			continue
+		if FleshAnew.anew(m.art):
+			if m.world.distance_to(hero.world) <= FETCH_NEAR:
+				FleshAnew.hold(m)
+			continue
 		if not (FETCH_AT.has(m.kind) or (m.kind == "unfinished" and Unfinished.UF2) or m.kind == "queen"):
 			continue
 		var area = map.area(str(FETCH_AT[m.kind])) if FETCH_AT.has(m.kind) else null
@@ -364,7 +394,11 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 		if not _figures.has(figure) and Dunefolk.is_one(figure):
 			_figures[figure] = BakedFigure.new(Dunefolk.dir_of(figure), figure, Dunefolk.info(), false, true)
 		if not _figures.has(figure):
-			_figures[figure] = BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
+			var anew = Things.figure(BakedFigure, drawn, info)
+			_figures[figure] = anew if anew != null else BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
+			# (floor 4's boss as the giant it arrives as, behind its switch: amalgam.gd AMALGAM_GIANT)
+			if figure == "amalgam" and load("res://scripts/amalgam.gd").AMALGAM_GIANT:
+				_figures[figure] = load("res://scripts/amalgam_ink.gd").new()
 		# (the first plain one of each kind, wordless, of no pack's rank: what a boss calls up of it is made as it is: call_up)
 		if not _plain.has(m["kind"]) and not m["boss"] and not m["elite"] and not m["champion"] and (m["words"] as Array).is_empty() and m.get("rarity") == null:
 			# (a copy without a royal's crest or a carried rune: one a royal touched made every split, risen and called-up one of its kind
@@ -407,6 +441,7 @@ func _process(dt: float) -> void:
 		_crests()
 	_fetch_lairs()
 	_hold_near(dt)
+	CultAnew.tick(list, hero, dt)
 	_flow_in -= dt
 	if _flow_in <= 0.0:
 		_flow_in = FLOW_EVERY
@@ -851,7 +886,9 @@ func rally(m: Monster) -> void:
 		if o.world.distance_to(m.world) <= RALLY["reach"]:
 			o.rally_t = RALLY["dur"]
 	used["rallied"] = used.get("rallied", 0) + 1
-	sfx.play("boss_roar", linear_to_db(0.5))
+	# (the Moth painted anew makes no such sound)
+	if not (m.kind == "moth" and Anew.on("moth")):
+		sfx.play("boss_roar", linear_to_db(0.5))
 	if hero != null:
 		hero.kick(1.0)
 	if loot != null:
@@ -877,21 +914,43 @@ func wake(m: Monster) -> void:
 	# (THE CHAINED RARE: nothing wakes him while his chains hold: chained_rare.gd)
 	if m.chained == 1:
 		return
-	var voice: String = Monster.VOICE.get(m.kind, "")
-	if m.boss and _staged(m):
-		# (NO ROAR AT THE DOOR: a boss who has an entrance wakes without one: its own sounds begin it, boss_cine.gd. Fought again after a fall,
-		# with no entrance, the common roar is not heard either: his line and the music begin the fight; a voice of his own is)
+	var voice: String = Monster.CityTwo.voice(m.kind, Monster.VOICE.get(m.kind, ""))
+	if m.h2 != null and m.h2.has_method("wake_voice"):
+		# (one with a voice of his own: headsman_fight.gd)
+		m.h2.wake_voice(m)
+	elif m.boss and m.kind == "moth" and Anew.on("moth"):
+		# (the Moth painted anew wakes without a sound: her scream as she dies is the first she ever makes)
+		pass
+	elif m.boss and _staged(m):
+		# (NO ROAR AT THE DOOR: a boss who has an entrance wakes without one: its own sounds begin it, boss_cine.gd. Fought again
+		# after a fall, with no entrance, the common roar is not heard either: his line and the music begin the fight; a voice of his own is)
 		pass
 	elif m.boss and Monster.BOSS_VOICE.has(m.kind):
 		# (a boss who roars: his own roar as the fight begins: game.ts wakeUp)
-		sfx.play(str(Monster.BOSS_VOICE[m.kind]) + "_roar")
+		if m.kind == "stag" and Monster.Stags.STAG_ANEW:
+			# (THE HOLLOW STAG DRAWN ANEW bellows once as he comes: in his entrance, waiting in his tree for it; without one, here)
+			if not m.has_meta("came") and not m.has_meta("branches"):
+				Monster.Stags.bellow(self)
+		elif not (m.kind == "amalgam" and m.h2 != null and m.h2.get("giant") != null and load("res://scripts/boss_cines/amalgam.gd").AMALGAM_INTRO):
+			# (the giant Amalgamation has roared as his entrance ends: not again at once)
+			sfx.play(str(Monster.BOSS_VOICE[m.kind]) + "_roar")
+	elif m.kind == "stoker" and m.has_meta("roars_in_scene"):
+		# (painted anew: he roars in his arrival, once: boss_cines/stoker.gd)
+		pass
 	elif m.kind == "stoker" and sfx.new_on():
 		# (THE STOKER's own roar as he wakes: the new sound batch, sfx.gd NEW_SOUNDS)
 		sfx.play("stoker_roar")
+	elif m.h2 != null and m.h2.has_method("own_voice"):
+		m.h2.own_voice(m, "wake")
 	elif voice != "":
 		sfx.play(voice + "_aggro", -4.0)
+	elif m.boss and Anew.new_fight(m):
+		# (no stock roar for any of the new fights: his line, his gate and the music begin it)
+		pass
 	elif m.boss:
 		sfx.play("boss_roar")
+	if Anew.new_fight(m, m.art != null and str(m.art.name).begins_with("turnkey")):
+		preload("res://scripts/fight_mix.gd").lay(m)
 	m.wake_up()
 	if m.pack_id < 0:
 		return
@@ -944,6 +1003,9 @@ func nearest(from: Vector2, reach: float) -> Monster:
 	var best_d := reach
 	for m in list:
 		if is_instance_valid(m) and not m.dead and m.state != "sleep" and m.state != "rise" and m.world.distance_to(from) <= best_d and not shut_in(m):
+			# (the Mist Wolf in its ring of eyes, its fight thought anew: act1/wolf_fight.gd)
+			if m.h2 != null and m.h2.has_method("unaimed") and m.h2.unaimed(m):
+				continue
 			best_d = m.world.distance_to(from)
 			best = m
 	return best
@@ -1019,7 +1081,9 @@ func shut_in(m) -> bool:
 	if m is Object and m.get("chained") == 1:
 		return true
 	# (THE CELL ROW: one shut in his cell, till his turn comes to come out: cell_row.gd)
-	if m is Object and m.get("held_in") == true:
+	if m is Object and (m.get("held_in") == true or m.get("unseen") == true):
+		return true
+	if m is Object and m.get("passed") == true:
 		return true
 	if map == null or map.doors.is_empty() or hero == null:
 		return false
@@ -1378,6 +1442,8 @@ func figure_of(figure: String):
 	if not _figures.has(figure):
 		if not FileAccess.file_exists("%s/%s.json" % [_figures_dir, figure]):
 			return null
+		if Anew.whose(figure) != "":
+			_info[figure] = Anew.lists_of(figure)
 		_figures[figure] = BakedFigure.new(_figures_dir, figure, _info)
 	return _figures[figure]
 
@@ -1388,6 +1454,8 @@ func look_to(m: Monster, figure: String) -> void:
 	if not _figures.has(figure):
 		if not FileAccess.file_exists("%s/%s.json" % [_figures_dir, figure]):
 			return
+		if Anew.whose(figure) != "":
+			_info[figure] = Anew.lists_of(figure)
 		_figures[figure] = BakedFigure.new(_figures_dir, figure, _info)
 	m.art = _figures[figure]
 
@@ -1410,13 +1478,20 @@ func arrive(m: Monster) -> void:
 ## THE TEN REDRAWN (his card “Upgrade the ten dumbest-looking enemies to the new art rules”): the figure a monster of `figure` is drawn
 ## from, each one's switch as it is (act1/brute2.gd, qgolem2.gd, bat2.gd, wolf2.gd, rubbling2.gd, leech2.gd, devil2.gd, spawn2.gd, act2/inkling2.gd).
 static func redrawn(figure: String) -> String:
-	return Spawn2.figure_of(Devil2.figure_of(Inkling2.figure_of(Leech2.figure_of(Rubbling2.figure_of(Wolf2.figure_of(Bat2.figure_of(Qgolem2.figure_of(Brute2.figure_of(figure)))))))))
+	return ChainAnew.figure_of(HeadsmanAnew.figure_of(FleshAnew.figure_of(Anew.figure_of(Spawn2.figure_of(Devil2.figure_of(Inkling2.figure_of(Leech2.figure_of(Rubbling2.figure_of(Wolf2.figure_of(Bat2.figure_of(Qgolem2.figure_of(Brute2.figure_of(Warden2.figure_of(WardenAnew.figure_of(figure)))))))))))))))
 
 
 ## A redrawn figure's lists as baked ({sides, lists}); null for any other figure.
 static func redrawn_lists(drawn: String) -> Variant:
+	# (the Headsman painted anew, off: headsman_anew.gd)
+	if drawn == HeadsmanAnew.DRAWN:
+		return HeadsmanAnew.lists_of()
 	if Brute2.is_drawn(drawn):
 		return Brute2.lists_of(drawn)
+	if drawn == WardenAnew.DRAWN:
+		return WardenAnew.lists_of()
+	if drawn == Warden2.DRAWN:
+		return Warden2.lists_of()
 	if drawn == Qgolem2.DRAWN:
 		return Qgolem2.lists_of()
 	if drawn == Bat2.DRAWN:
@@ -1433,7 +1508,14 @@ static func redrawn_lists(drawn: String) -> Variant:
 		return Devil2.lists_of()
 	if drawn == Spawn2.DRAWN:
 		return Spawn2.lists_of()
-	return null
+	# (the Chained One painted anew, off, each of his three: chained_anew.gd)
+	if ChainAnew.is_his(drawn):
+		return ChainAnew.info().get(drawn)
+	# (the Fleshmancer painted anew, off: fleshmancer_anew.gd)
+	if drawn == FleshAnew.DRAWN or drawn == FleshAnew.APPRENTICE or drawn == "flesh_fight":
+		return FleshAnew.lists_of(drawn)
+	# (a boss painted again, null any other: anew.gd)
+	return Anew.lists_of(drawn)
 
 
 func call_up_as(d: Dictionary, at: Vector2, pack: int, face: Vector2) -> Monster:

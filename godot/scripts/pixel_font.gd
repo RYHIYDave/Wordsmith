@@ -76,6 +76,10 @@ static func draw(ci: CanvasItem, text: String, x: float, y: float, color: Color,
 	var from := float(opts.get("from", 0.0))
 	if shadow != null:
 		_blit(ci, f, font, text, left + scale, top + scale, scale, shadow, from)
+		# (hud.gd HUD_WORDS_EDGED: an edge one picture dot wide, half a game pixel, all round)
+		if opts.get("edge", false):
+			for d in [Vector2(-0.5, -0.5), Vector2(0, -0.5), Vector2(0.5, -0.5), Vector2(-0.5, 0), Vector2(0.5, 0), Vector2(-0.5, 0.5), Vector2(0, 0.5), Vector2(0.5, 0.5)]:
+				_blit(ci, f, font, text, left + d.x, top + d.y, scale, shadow, from)
 	_blit(ci, f, font, text, left, top, scale, color, from)
 	return w
 
