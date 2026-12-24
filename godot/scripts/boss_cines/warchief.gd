@@ -130,6 +130,7 @@ class Scene:
 				fires.append([n, n.modulate])
 		pit = Pics.put(look.flat_layer, "chief_pit", at + Vector2(8, 2))
 		pit.visible = false
+		pit.self_modulate = _soil()
 		_nodes.append(pit)
 		for q in SLABS:
 			var f := -1.0 if side == "b" else 1.0
@@ -137,10 +138,15 @@ class Scene:
 			var s := Pics.put(look.stands, P[q[0]], p, q[2], q[3])
 			s.region_enabled = true
 			s.visible = false
+			s.self_modulate = _soil()
 			_nodes.append(s)
 			slabs.append([s, q, s.position.y, s.texture.get_size()])
 		meat = sprite(look.stands)
 		meat.visible = false
+
+	## (what the ground here is, torn up: in the wood painted anew, evening's gold on its grass and rust in its earth)
+	func _soil() -> Color:
+		return Color(1.24, 0.9, 0.78) if look.get("anew") != null and look.anew.has_method("camp_pieces") else Color.WHITE
 
 	func play(dt: float) -> void:
 		var f := -1.0 if side == "b" else 1.0
@@ -160,7 +166,10 @@ class Scene:
 			if not Anew.CHIEF_ANEW:
 				sound("troll_hurt", -7.0, 0.7)
 		if due("lays", 1.0):
-			sound("step_earth", 4.0, 0.6)
+			if Anew.CHIEF_ANEW:
+				sound("chief_curls", -0.9, 1.0)
+			else:
+				sound("step_earth", 4.0, 0.6)
 		if t >= 1.02:
 			# (the haunch: where he laid it, thrown with the rest, down again behind)
 			var a := t - HEAVE
@@ -174,8 +183,9 @@ class Scene:
 			if not Anew.CHIEF_ANEW:
 				sound("troll_aggro", -5.0, 0.65)
 		if due("heave", HEAVE + 0.04):
-			sound("ledge_crumble", 3.0, 0.75)
-			sound("shock_ground", 2.0, 0.8)
+			if not Anew.CHIEF_ANEW:
+				sound("ledge_crumble", 3.0, 0.75)
+				sound("shock_ground", 2.0, 0.8)
 			hero.kick(6.0)
 			for i in 60:
 				var g := randf() * TAU
@@ -183,24 +193,29 @@ class Scene:
 				var p := at + Vector2(cos(g) * r, sin(g) * r * 0.5)
 				# (up and out; nothing high before him)
 				var high := randf_range(60, 330) if sin(g) < 0.2 else randf_range(20, 110)
-				bits().throw(p, 2.0, Vector2(cos(g) * randf_range(20, 190), sin(g) * randf_range(10, 80)), high, [Color("#4e3827"), Color("#6e5139"), Color("#33241a"), Color("#586838")][i % 4], [2.0, 4.0, 3.0][i % 3])
+				bits().throw(p, 2.0, Vector2(cos(g) * randf_range(20, 190), sin(g) * randf_range(10, 80)), high, [Color("#4e3827"), Color("#6e5139"), Color("#33241a"), Color("#586838")][i % 4] * _soil(), [2.0, 4.0, 3.0][i % 3])
 			for i in 11:
 				var g := TAU * i / 11.0 + 0.3
 				var s := Pics.put(look.stands, "clod_%d" % (i % 8), at)
+				s.self_modulate = _soil()
 				_nodes.append(s)
 				clods.append([s, at + Vector2(cos(g) * 50, sin(g) * 25), Vector2(cos(g) * randf_range(70, 190), sin(g) * randf_range(40, 80)), randf_range(150, 330) if sin(g) < 0.2 else randf_range(60, 120), s.offset])
 		if due("up", UP):
-			sound("troll_aggro", 5.0, 0.62)
+			sound("troll_aggro", 4.0 if Anew.CHIEF_ANEW else 5.0, 0.62)
 			# (painted anew he wakes with one growl and no roar: his voice is rare, and his war cry is kept for the fight)
 			if not Anew.CHIEF_ANEW:
 				sound("boss_roar", 0.0, 0.8)
 			m.mgr.fx.hold_for(0.05)
 		if due("stamp", 1.62):
-			sound("slam", 3.0, 0.8)
+			if Anew.CHIEF_ANEW:
+				sound("chief_slam", -0.4, 1.0)
+			else:
+				sound("slam", 3.0, 0.8)
 			hero.kick(9.0)
 			hero.kick_down = true
 		if due("club", 2.74):
-			sound("slab_quake", 0.0, 0.9)
+			if not Anew.CHIEF_ANEW:
+				sound("slab_quake", 0.0, 0.9)
 			hero.kick(4.5)
 			for i in 16:
 				bits().throw(at + Vector2(-108 * f, 20), 2.0, Vector2(randf_range(-110, 110), randf_range(-40, 40)), randf_range(30, 150), Color("#6e5139"), 3.0)

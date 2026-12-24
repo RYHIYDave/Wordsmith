@@ -3,7 +3,7 @@
 ##   `--what=look`   him and the hero side by side, standing (with `--chiefanew=0` for today's)
 ##   `--what=ails`   burning, poisoned, chilled, tinted by a word: each pictured, and laid only where there is something of him
 ##   `--what=fight`  a real fight, both lives real, the hero played: `--secs=70`, `--life=0.6` his life as it begins; with `--chiefarrives=1` his entrance
-##     first; `--first=hill`: which great move is the first; `--words=1`: Power on both his moves, as a player that far on has a word on each (none that burns: it would tint him). `--frames=<dir>` keeps every picture as the phone shows it. CHIEFFIGHT lines, by the frame drawn.
+##     first; `--frail=0.6`: his whole life that much of what it is, so that a hero without a word on his moves can be filmed felling him; `--first=hill`: which great move is the first; `--words=1`: Power on both his moves, as a player that far on has a word on each (none that burns: it would tint him). `--frames=<dir>` keeps every picture as the phone shows it. CHIEFFIGHT lines, by the frame drawn.
 ##     `--keep=6` (a Ranger, a Mage): he stays that far off; `--plain=1`: no name of the place in the corner (for a film).
 ##     `--soundlog=<json>`: every sound of it written down (sfx_log.gd), its own music and the place's air recorded besides.
 ##   `--what=cost`   30 s of him: his pictures held, the time a frame takes (`--chiefanew=0`: today's)
@@ -285,7 +285,16 @@ func _fight() -> void:
 		boss.life = boss.max_life * float(M._arg("life"))
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 70.0
 	_spend()
+	if M._arg("frail") != "":
+		boss.max_life = roundf(boss.max_life * float(M._arg("frail")))
+		boss.life = boss.max_life * (float(M._arg("life")) if M._arg("life") != "" else 1.0)
 	if M._arg("plain") != "":
+		# (nothing of the player's own business in the picture: no word waiting for a place, no level reached at the end, no ring of the aim's)
+		M.loot.words.clear()
+		M.loot.points = 0
+		if M._speech != null:
+			M._speech._quip_at = 1.0e9
+		M.loot.xp = -1.0e9 if M.loot.xp is float else -1000000000
 		M.map.title = {}
 		M._hud._data["places"][M.place] = ""
 	if M._arg("words") != "":
@@ -312,6 +321,9 @@ func _fight() -> void:
 		var dt: float = M.get_process_delta_time()
 		t += dt
 		most = maxf(most, _held())
+		if M._arg("plain") != "" and boss.h2.fight != null and not boss.h2.fight.has_meta("plain"):
+			boss.h2.fight.set_meta("plain", true)
+			boss.set_meta("own_ring", true)
 		if M._arg("first") != "" and boss.h2.fight != null and not boss.h2.fight.has_meta("led"):
 			boss.h2.fight.set_meta("led", true)
 			boss.h2.fight.order.erase("warchief:" + M._arg("first"))
@@ -348,7 +360,7 @@ func _fight() -> void:
 	print("CHIEFFIGHT %d END %.1f s: %s; his life %d%%; the hero's %d%%, flasks %d; the most of his pictures held %.1f MB" % [Engine.get_process_frames(), t, "HE IS DEAD" if boss.dead else ("the hero fell" if not h.alive else "time"), roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), flasks, most])
 	var u := 0.0
 	var fell: Vector2 = boss.world
-	while u < 5.5:
+	while u < 6.4:
 		# (what he dropped held back out of the picture: nothing over his death)
 		for d in M.loot._drops:
 			d["node"].visible = false

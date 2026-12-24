@@ -208,6 +208,25 @@ func turf(_m, over_time: bool) -> float:
 	return fight.through(over_time) if fight != null else 1.0
 
 
+## (his hurt, painted anew: on a great blow or one that lands whole, at most once in nine seconds, 3 dB under what it was; never for one lost in his turf. False: as ever)
+func hurt_own(m, dmg: float, crit: bool) -> bool:
+	if fight == null:
+		return false
+	if fight.took == "open" and fight.voice_t <= 0.0 and (crit or dmg >= m.max_life * 0.02):
+		fight.voice_t = 9.0
+		m.mgr.sfx.play("troll_hurt", -7.4)
+	return true
+
+
+## (touch.gd: true, and no gold ring is laid round him: for a film of him alone)
+func own_ring() -> bool:
+	return fight != null and fight.has_meta("plain")
+
+
+func turf_took() -> String:
+	return fight.took if fight != null else ""
+
+
 func broken(_m, _a: Dictionary, _hero) -> void:
 	if fight != null:
 		fight.broken()

@@ -1772,6 +1772,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	var told := {"t": "hit", "x": world.x, "y": world.y, "amount": dmg, "crit": crit, "el": Words.look_el(el), "onHero": false, "heavy": heavy}
 	if not front.is_empty():
 		told["words"] = front
+	# (the Troll Chieftain's turf, CHIEF_ANEW: lost in it, or on his bare hide: fx.gd _hit)
+	if h2 != null and h2.has_method("turf_took"):
+		told["took"] = h2.turf_took()
 	if poison:
 		told["poison"] = true
 	# (THE DAMAGE WORDS REWORKED, words.gd POISON_KIND: a hit of poison is told so, for its own look: fx.gd _hit, fx_shock.gd)
@@ -1801,6 +1804,8 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		# (THE STOKER's own voice, made and never heard till the new sound batch: sfx.gd NEW_SOUNDS; as a roaring boss's)
 		if crit or dmg >= max_life * 0.04:
 			mgr.voice("stoker_hurt", 2.5, -1.0)
+	elif h2 != null and h2.has_method("hurt_own") and h2.hurt_own(self, dmg, crit):
+		pass
 	elif not boss and VOICE.has(kind):
 		mgr.hurt_tick = (mgr.hurt_tick + 1) % 6
 		if crit or dmg >= max_life * 0.25 or mgr.hurt_tick == 0:

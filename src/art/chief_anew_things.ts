@@ -26,7 +26,7 @@ export function hillSolid(roll: number, squash = 0): Solid7 {
     // (tufts laid all round him the way he rolls, each over the next)
     const y = 1 - (2 * (i + 0.5)) / N, a = i * 137.508 * D, s = Math.sqrt(1 - y * y), d: V3 = [s * Math.cos(a), y, s * Math.sin(a)], h1 = hash(i, 2, 187), h2 = hash(i, 3, 187);
     const back = norm(cross([0, 1, 0], d), [1, 0, 0]), way = norm(at3(at3(mul(back, -1), [0, 1, 0], 0.5 * Math.sin(d[0] * 5 + d[2] * 3)), d, 0.2 + 0.3 * h1)), sd = norm(cross(way, d)), p0 = on(d, 0.4), L = 9 + 6 * h2, w = 2.1 + 1.1 * h1;
-    const br = Math.sin(d[0] * 3.1 + d[1] * 2.3 + 0.6) + 0.6 * Math.sin(d[2] * 4.4 - d[1] * 3 + 2), m = lump(d) < -3 ? M.fold : br > 0.5 ? M.fern : M.grass, dk = (hash(i, 4, 187) - 0.6) * 0.22, mid = at3(at3(p0, way, L * 0.45), d, L * 0.16), from = b.tris.length;
+    const br = Math.sin(d[0] * 3.1 + d[1] * 2.3 + 0.6) + 0.6 * Math.sin(d[2] * 4.4 - d[1] * 3 + 2), m = lump(d) < -3 ? M.fold : br > 1.05 ? M.flame : br > 0.1 ? M.fern : M.grass, dk = (hash(i, 4, 187) - 0.6) * 0.22, mid = at3(at3(p0, way, L * 0.45), d, L * 0.16), from = b.tris.length;
     for (const q of [-1, 0, 1]) {
       b.tri(`gr${i % 7}`, m, at3(p0, sd, q * w * 0.6 - w * 0.6), at3(p0, sd, q * w * 0.6 + w * 0.6), at3(mid, sd, q * w * 0.7 + w * 0.6), dk);
       b.tri(`gr${i % 7}`, m, at3(mid, sd, q * w * 0.7 - w * 0.6), at3(mid, sd, q * w * 0.7 + w * 0.6), at3(at3(at3(p0, way, L * (q ? 0.76 : 1.08)), sd, q * w * 0.95), d, L * 0.1), dk + 0.02 * q);
@@ -53,33 +53,38 @@ export function hillSolid(roll: number, squash = 0): Solid7 {
   return b;
 }
 
-/** A TREE of the wood's edge: its root ball about `base`, its crown along `d`; `L` long; `shed` how much of its needles is gone. In whatever solid it is put. */
-export function pineInto(b: Solid7, M: Mats, base: V3, d0: V3, L = 132, shed = 0): void {
+/** A TREE of the wood's edge (pinewood_anew.ts pine: skirts of boughs one over another, each cut in points that hang lower at their tips), in that wood's evening
+ *  colours: its root ball about `base`, its crown along `d`; `L` long; `shed` how much of its needles is gone. In whatever solid it is put. */
+export function pineInto(b: Solid7, M: Mats, base: V3, d0: V3, L = 118, shed = 0): void {
   const d = norm(d0), x = norm(cross(d, Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), y = cross(d, x), P = (a: number, r: number, k: number): V3 => at3(at3(at3(base, d, k), x, Math.cos(a) * r), y, Math.sin(a) * r);
-  const bough = b.stuff({ ramp: ramp7('#14182e', '#1c2c38', '#264438', '#386040', '#548048', '#84a458', '#c0cc80'), gain: 1.6, lift: 0.0 });
-  b.loft('ptrunk', M.bark, along([row(at3(base, d, -4), 6.5), row(at3(base, d, 6), 5), row(at3(base, d, L * 0.5), 3.2), row(at3(base, d, L), 0.5)], x, 7), { cap: [true, true] });
+  const bough = b.stuff({ ramp: ramp7('#1a1638', '#1f2042', '#263150', '#495f31', '#6d7933', '#979238', '#c4aa42'), gain: 1.5, lift: -0.02 });
+  const bark = b.stuff({ ramp: ramp7('#271032', '#34163a', '#4a2242', '#6e3638', '#88482a', '#ad6132', '#d07c3c'), gain: 1.5, lift: 0.02, paint: (u, v) => (hash(Math.floor(v * 9), Math.floor(u * 14), 16) < 0.3 ? -1 : 0) });
+  const soil = b.stuff({ ramp: ramp7('#1e0c30', '#2b1438', '#3c1e46', '#5d3050', '#74403e', '#885232', '#a76837'), gain: 1.5, paint: (u, v) => (hash(Math.floor(u * 9), Math.floor(v * 30), 81) > 0.76 ? 1 : 0) });
+  b.loft('ptrunk', bark, along([row(at3(base, d, -4), 6.8), row(at3(base, d, 6), 5), row(at3(base, d, L * 0.5), 3.2), row(at3(base, d, L * 0.96), 0.5)], x, 7), { cap: [true, true] });
   // (its root ball: earth, torn; roots out of it every way)
-  b.ball('pball', M.earth, at3(base, d, -5), mul(x, 13), mul(y, 12), mul(d, 9), 5, 9);
+  b.ball('pball', soil, at3(base, d, -5), mul(x, 13), mul(y, 12), mul(d, 9), 5, 9);
   for (let i = 0; i < 13; i++) {
     const a = (i / 13) * 360 * D + hash(i, 1, 192), r = 15 + 12 * hash(i, 2, 192), o = P(a, 7, -6), m = P(a + 0.15, r * 0.72, -8 - 5 * hash(i, 3, 192)), e = P(a + 0.4 * (hash(i, 4, 192) - 0.5), r, -11 - 12 * hash(i, 5, 192));
-    b.loft(`proot${i}`, M.root, along([row(o, 2.4), row(m, 1.5), row(e, 0.3)], d, 5), { cap: [true, true] });
-    if (i % 3 === 0) b.ball(`pclod${i}`, M.earth, m, mul(x, 3.6), mul(y, 3.2), mul(d, 3), 3, 6);
+    b.loft(`proot${i}`, bark, along([row(o, 2.4), row(m, 1.5), row(e, 0.3)], d, 5), { cap: [true, true] });
+    if (i % 3 === 0) b.ball(`pclod${i}`, soil, m, mul(x, 3.6), mul(y, 3.2), mul(d, 3), 3, 6);
   }
-  for (let t = 0; t < 10; t++) {
-    const k = L * (0.24 + 0.076 * t), r = (27 - 2.35 * t) * (1 - 0.1 * (t % 2)), n = 11 - Math.floor(t / 2);
+  const N = 6, z0 = L * 0.27, c = L - z0, R = 25, col = (n0: V3): V3 => norm(at3(n0, d, 0.5));
+  for (let t = 0; t < N; t++) {
+    const lo = z0 + (c * 0.9 * t) / N, hi = Math.min(L, lo + (c / N) * 2.1), r = R * (1 - Math.pow(t / N, 1.25) * 0.86) * (0.88 + 0.26 * hash(t, 4, 193)), n = 7 + Math.floor(hash(t, 5, 193) * 3), a0 = hash(t, 6, 193) * 6;
     for (let i = 0; i < n; i++) {
-      if (hash(i, t, 193) < shed) continue;
-      const a = ((i + (t % 2) * 0.5) / n) * Math.PI * 2 + 0.2 * (hash(i, t, 194) - 0.5), q = r * (0.8 + 0.4 * hash(i, t, 195)), w = 1.35 * Math.PI / n, dk = (hash(i, t, 196) - 0.55) * 0.3;
-      const top = P(a, 1.5, k + 11), l1 = P(a - w, q * 0.62, k + 1), l2 = P(a + w, q * 0.62, k + 1), e = P(a, q, k - 6), n0 = norm(add(sub(P(a, 1, 0), at3(base, d, 0)), mul(d, 0.55)));
-      b.tri(`b${t}${i % 4}`, bough, top, l1, e, dk, -1, [0, 0, 1, 0, 0, 1], norm(at3(n0, sub(l1, l2), 0.03)));
-      b.tri(`b${t}${i % 4}`, bough, top, e, l2, dk + 0.04, -1, [0, 0, 1, 0, 0, 1], norm(at3(n0, sub(l2, l1), 0.03)));
-      b.tri(`b${t}${i % 4}`, bough, l1, P(a - w * 0.4, q * 0.8, k - 8), e, dk - 0.1, -1, [0, 0, 1, 0, 0, 1], n0);
+      if (hash(i, t, 194) < shed) continue;
+      const a = a0 + (i / n) * Math.PI * 2, w = Math.PI / n, q = r * (0.86 + 0.28 * hash(i, t, 195)), dk = (hash(i, t, 196) - 0.55) * 0.24, top = P(a, 0.6, hi), l1 = P(a - w, r * 0.62, lo + 3), l2 = P(a + w, r * 0.62, lo + 3), rib = P(a, r * 0.74, lo + 4), e = P(a, q * 1.04, lo - c * 0.075), nn = P(a, 1, 0), n0 = sub(nn, at3(base, d, 0));
+      const nl = col(at3(n0, sub(l1, l2), 0.02)), nr = col(at3(n0, sub(l2, l1), 0.02)), at = `b${t}${i % 4}`;
+      // (a bough: two faces from the trunk to its tip, one lit, one not; under them the skirt's own dark)
+      b.tri(at, bough, top, l1, rib, dk, -1, [0, 0, 1, 0, 0, 1], nl); b.tri(at, bough, top, rib, l2, dk, -1, [0, 0, 1, 0, 0, 1], nr);
+      b.tri(at, bough, l1, e, rib, dk + 0.05, -1, [0, 0, 1, 0, 0, 1], nl); b.tri(at, bough, rib, e, l2, dk + 0.05, -1, [0, 0, 1, 0, 0, 1], nr);
+      b.tri(at, bough, l1, l2, P(a, 1.5, lo + 5), -0.5, -1, [0, 0, 1, 0, 0, 1], mul(d, -1));
     }
   }
 }
 const big = (b: Solid7): Solid7 => { for (const t of b.tris as unknown as { p: V3[] }[]) t.p = t.p.map((q) => mul(q, CK)); return b; };
 /** The tree by itself in the air. */
-export function pineSolid(base: V3, d: V3, shed = 0): Solid7 { const b = new Solid7(); pineInto(b, mats(b, 0), base, d, 132, shed); return big(b); }
+export function pineSolid(base: V3, d: V3, shed = 0): Solid7 { const b = new Solid7(); pineInto(b, mats(b, 0), base, d, 118, shed); return big(b); }
 /** His own tree by itself, standing where he drove it in: roots up. */
 export function plantedClub(lean: V3 = [0.12, 0.1, 1]): Solid7 { const b = new Solid7(), d = norm(lean); clubSolid(b, mats(b, 0), mul(d, -CLUB.butt - 7), d); return big(b); }
 export { sm, dot };

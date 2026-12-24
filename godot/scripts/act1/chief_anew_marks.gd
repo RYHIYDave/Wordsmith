@@ -13,12 +13,30 @@ const WC := preload("res://scripts/act1/warchief.gd")
 
 const PINK := Color("#ff4f8a")
 const HOT := Color("#ffb070")
-const DEEP := Color("#170f22")
-const SOIL := [Color("#2a1c2a"), Color("#46302e"), Color("#6a4a38"), Color("#927050")]
-const TURF := [Color("#26352e"), Color("#3c5036"), Color("#5c7040")]
-const STRAW := [Color("#8c5448"), Color("#c0864a"), Color("#e2b254"), Color("#f6d67c"), Color("#c44e2c"), Color("#e8782c")]
-const DUST := [Color("#5a4640"), Color("#806650"), Color("#a88c6a"), Color("#cdb48c")]
-const STONE := [Color("#33344a"), Color("#62667a"), Color("#a2a6a6")]
+## (the ground's own colours: the old wood's; `of_place` puts in their stead those of the wood painted anew, pinewood_anew.ts, as its evening lies on his camp)
+static var DEEP := Color("#170f22")
+static var SOIL := [Color("#2a1c2a"), Color("#46302e"), Color("#6a4a38"), Color("#927050")]
+static var TURF := [Color("#26352e"), Color("#3c5036"), Color("#5c7040")]
+static var DUST := [Color("#5a4640"), Color("#806650"), Color("#a88c6a"), Color("#cdb48c")]
+static var STONE := [Color("#33344a"), Color("#62667a"), Color("#a2a6a6")]
+static var PLANK := [Color("#70503e"), Color("#5c4036"), Color("#86644a"), Color("#4a3230")]
+## (his own mantle's: umber and rust, and a little of the strong orange of his shoulders)
+const STRAW := [Color("#5c4a5a"), Color("#82685a"), Color("#a88e70"), Color("#cab48e"), Color("#924e44"), Color("#e8782c")]
+
+
+static func of_place(anew: bool) -> void:
+	if anew == (DEEP == Color("#1a1030")):
+		return
+	DEEP = Color("#1a1030" if anew else "#170f22")
+	SOIL = _all(["#2b1438", "#48254c", "#7c4636", "#b0713e"] if anew else ["#2a1c2a", "#46302e", "#6a4a38", "#927050"])
+	TURF = _all(["#2d3050", "#5f6732", "#a69539"] if anew else ["#26352e", "#3c5036", "#5c7040"])
+	DUST = _all(["#5a3a50", "#8a5e4c", "#b08a60", "#d0b080"] if anew else ["#5a4640", "#806650", "#a88c6a", "#cdb48c"])
+	STONE = _all(["#34244e", "#866d50", "#c79f64"] if anew else ["#33344a", "#62667a", "#a2a6a6"])
+	PLANK = _all(["#88482a", "#592742", "#ad6132", "#34163a"] if anew else ["#70503e", "#5c4036", "#86644a", "#4a3230"])
+
+
+static func _all(q: Array) -> Array:
+	return q.map(func(v): return Color(v))
 
 
 static func h(a: float, b: float, s := 1.0) -> float:

@@ -50,13 +50,15 @@ const RED = ramp7('#240c22', '#421228', '#641a2a', '#8a282a', '#aa3e30', '#c6644
 /** His belly and breast: the same hide where the light gets at it, warmer. */
 const BELLY = ramp7('#34264c', '#4a3c62', '#625c7c', '#7f8494', '#a0a8a6', '#c4c8b4', '#eeecd4');
 const OCHRE = ramp7('#3a1c30', '#5c2c30', '#864630', '#b06a34', '#d2923e', '#ecbc62', '#fce6a4');
-/** The hill's long grass, dry by autumn: straw gold in the light, plum in the shade; the bracken burnt orange; moss in the folds only; the earth under it. */
-const STRAW = ramp7('#341a40', '#5a2e4a', '#8c5448', '#c0864a', '#e2b254', '#f6d67c', '#fff2bc');
-const RUST = ramp7('#34143c', '#5e1e40', '#923038', '#c44e2c', '#e8782c', '#f8a24c', '#ffd694');
-const FOLD = ramp7('#281a3c', '#3e2e44', '#544a44', '#706a44', '#92904c', '#b8b464', '#dcd894');
+/** The hill's long grass, dry by autumn: umber in the light, cold violet in the shade; the bracken rust; moss in the folds only; the earth under it. FLAME: the one
+ *  strong orange, round his face and on his shoulders. */
+const STRAW = ramp7('#262040', '#3c3050', '#5c4a5a', '#82685a', '#a88e70', '#cab48e', '#ecdfb8');
+const RUST = ramp7('#2a1a3a', '#46284a', '#6a3a48', '#924e44', '#b4684a', '#d4926c', '#eecca2');
+const FLAME = ramp7('#34143c', '#5e1e40', '#923038', '#c44e2c', '#e8782c', '#f8a24c', '#ffd694');
+const FOLD = ramp7('#221c3a', '#363246', '#4c4c50', '#676a56', '#868a6a', '#aaae88', '#d6d8b4');
 /** Bone white stones, and what grows on them. */
 const PALE = ramp7('#38304e', '#5a5268', '#8a8286', '#b8b0a4', '#dcd6c2', '#f4f0de', '#fffff4');
-const LICHEN = ramp7('#4a2038', '#783430', '#ac5428', '#d87c2c', '#f0a040', '#fcc668', '#ffe8a8');
+const LICHEN = ramp7('#3a2440', '#5a3a46', '#7e5648', '#a27a5a', '#c09c72', '#dcc294', '#f4e6c0');
 const EARTH = ramp7('#1a1026', '#2c1a2e', '#452a34', '#62403a', '#835a44', '#a67c58', '#ceaa7c');
 const BERRY = ramp7('#5a0c2c', '#8c102a', '#c41826', '#ee2a24', '#ff5030', '#ff9468', '#ffe0c0');
 const OLDBONE = ramp7('#2a1a30', '#40283a', '#5c4040', '#7c5c48', '#9c7c58', '#bc9e74', '#dcc69c');
@@ -255,6 +257,7 @@ export function mats(b: Solid7, stone: number): Mats {
   S('ochre', { ramp: OCHRE, gain: 1.3, lift: 0.0, least: 1 });
   S('grass', { ramp: STRAW, gain: 1.3, lift: -0.03, whole: 5, glows: true });
   S('fern', { ramp: RUST, gain: 1.35, lift: 0.0, whole: 5, glows: true });
+  S('flame', { ramp: FLAME, gain: 1.35, lift: 0.0, whole: 5, glows: true });
   S('fold', { ramp: FOLD, gain: 1.3, lift: -0.03, whole: 4, glows: true });
   S('sod', { ramp: STRAW, gain: 1.15, lift: -0.2, whole: 6 });
   S('lichen', { ramp: LICHEN, gain: 1.4, lift: 0.05 });
@@ -548,6 +551,8 @@ export function solidOf(fr: CaFrame): Solid7 {
     // plum first and tufts after. Burnt orange bracken in broad patches; moss only down in the folds
     const grows = (deg: number, k: number): number => {
       const br = Math.sin(deg * 0.047 + k * 4.2 + 0.6) + 0.55 * Math.sin(deg * 0.09 - k * 6 + 2.2), low = lump(deg, mixn(97.4, lowest(deg), k));
+      const a = Math.abs(((deg + 540) % 360) - 180);
+      if (k < 0.27 - 0.0016 * a && a < 108 && low > -3.3 && Math.sin(deg * 0.11 + k * 9) + br > -0.35) return M.flame;
       return low < -3.3 ? M.fold : br > 0.5 ? M.fern : M.grass;
     };
     // (laid in rows, the lowest first, each over the one below it; close enough that no bare earth shows)

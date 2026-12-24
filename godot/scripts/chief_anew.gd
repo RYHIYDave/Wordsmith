@@ -23,6 +23,8 @@ const OWN := """
 uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform vec4 fire = vec4(0.0);
 uniform vec4 hit = vec4(0.0);
+uniform vec4 bare = vec4(0.0);
+uniform float calm = 1.0;
 float there(vec2 uv, sampler2D pic) {
 	return texelFetch(ink, ivec2(int(texture(pic, uv).r * 255.0 + 0.5), 0), 0).a;
 }
@@ -30,7 +32,9 @@ void fragment() {
 	if (cut_off(world)) {
 		discard;
 	}
-	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
+	vec4 own = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0);
+	// (a place's own light lies on him too, how bright it is, and a breath cooler than it (`calm` under 0): an evening's gold on an autumn hill made him all orange, and his hide no longer cold)
+	vec4 c = own * vec4(mix(vec3(dot(tint.rgb, vec3(0.333))), tint.rgb, calm), tint.a);
 	vec2 to = fire.xy - world;
 	float far = length(to);
 	if (c.a > 0.0 && fire.z > 0.0 && far < fire.z) {
@@ -38,6 +42,10 @@ void fragment() {
 		if (there(UV + st * 1.5, TEXTURE) < 0.5 || there(UV + st * 2.5, TEXTURE) < 0.5) {
 			c.rgb = mix(c.rgb, vec3(1.0, 0.64, 0.26), 0.8 * fire.w * (1.0 - far / fire.z));
 		}
+	}
+	// (OPEN: his pale hide is lit, cream over blue-grey, a bright rim to it; his turf is not. `bare`: how much; which side, -1, 0 both, 1; his middle; a wince)
+	if (bare.x > 0.0 && c.a > 0.0 && own.b > own.r - 0.05 && own.g > 0.26 && (world.x - bare.z) * bare.y > -6.0) {
+		c.rgb = min(mix(c.rgb, vec3(0.80, 0.87, 0.97), 0.2 * bare.x + 0.4 * bare.w) * (1.0 + 0.1 * bare.x), vec3(1.0));
 	}
 	if (hit.w > 0.0) {
 		// (a torn burst, no disc: long and short rays; his own colours lit up, white only at its heart)
@@ -153,6 +161,7 @@ static func _by_fires(m) -> void:
 			best = d
 			f = Vector4(g.global_position.x, g.global_position.y, 260.0, minf(1.0, g.modulate.a * 3.0))
 	m._sprite.material.set_shader_parameter("fire", f)
+	m._sprite.material.set_shader_parameter("calm", -0.15 if look.get("anew") != null and look.anew.has_method("camp_pieces") else 1.0)
 
 
 ## Struck just now by a blow (warchief.gd flash_k): where the blade lands on him.
@@ -160,12 +169,27 @@ static func struck(m) -> void:
 	if m._sprite.material == null or not m._sprite.material.has_meta("clips"):
 		return
 	var h := Vector4.ZERO
-	if m._flash > 0.0 and m.struck_t < 0.067 and m.mgr.hero != null:
+	if m._flash > 0.0 and m.struck_t < 0.067 and m.mgr.hero != null and not (m.h2 != null and m.h2.has_method("turf_took") and m.h2.turf_took() == "turf"):
 		var to: Vector2 = m.mgr.hero.global_position - m.global_position
 		h = Vector4(m.global_position.x, m.global_position.y - 62.0, 44.0, 0.8)
 		h.x += clampf(to.x, -58.0, 58.0)
 		h.y += clampf(to.y, -46.0, 34.0)
 	m._sprite.material.set_shader_parameter("hit", h)
+
+
+## He stands open: his hide lit (`side`: only that half of him, -1 left on the screen, 1 right, 0 all); struck so, he WINCES: a jolt away from the blow and back.
+static func bare(m, on: bool, side: float, since: float, from: Vector2) -> void:
+	if m._sprite == null or m._sprite.material == null or not m._sprite.material.has_meta("clips"):
+		return
+	var was: float = m._sprite.get_meta("bare", 0.0)
+	var now: float = move_toward(was, 1.0 if on else 0.0, 0.14)
+	m._sprite.set_meta("bare", now)
+	if on:
+		m._sprite.set_meta("bare_side", side)
+	var w: float = maxf(0.0, 1.0 - since / 0.2)
+	m._sprite.material.set_shader_parameter("bare", Vector4(now, m._sprite.get_meta("bare_side", 0.0), m._sprite.global_position.x, w))
+	var d := Vector2(from.x - from.y, (from.x + from.y) * 0.5).normalized()
+	m.tug = (d * 11.0 * sin(minf(1.0, since / 0.22) * PI)).round() if since < 0.22 else Vector2.ZERO
 
 
 static var _him = null
@@ -182,11 +206,18 @@ static func look_up(h, dt: float) -> float:
 	if not CHIEF_ANEW:
 		return 0.0
 	var need := 0.0
-	if _him != null and is_instance_valid(_him) and not _him.dead and TALL.has(_him._list) and _him.h2 != null and _him.h2.act != null and h.world.distance_to(_him.world) < 9.0:
-		var t: float = _him.h2.act["t"]
-		var T: Array = TALL[_him._list]
-		if t > float(T[0]) and t < float(T[1]):
-			var half: float = h.get_viewport_rect().size.y / 2.0
-			need = clampf((h.global_position.y - 24.0 - half) - (_him.global_position.y - float(T[2])), 0.0, 165.0)
-	_up = move_toward(_up, need, dt * (760.0 if need > _up else 420.0))
+	var pace := 150.0
+	if _him != null and is_instance_valid(_him) and not _him.dead and _him.get("cine") == null and h.world.distance_to(_him.world) < 9.0:
+		var low: float = (h.global_position.y - 24.0 - h.get_viewport_rect().size.y / 2.0) - _him.global_position.y
+		# (as he only stands over the hero, near: his antlers and his name under the screen's edge, slowly)
+		if h.world.distance_to(_him.world) < 5.0:
+			need = clampf(low + 262.0, 0.0, 120.0)
+		if TALL.has(_him._list) and _him.h2 != null and _him.h2.act != null:
+			var t: float = _him.h2.act["t"]
+			var T: Array = TALL[_him._list]
+			pace = 420.0
+			if t > float(T[0]) and t < float(T[1]):
+				need = maxf(need, clampf(low + float(T[2]), 0.0, 165.0))
+				pace = 760.0
+	_up = move_toward(_up, need, dt * pace)
 	return _up

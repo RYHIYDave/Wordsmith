@@ -11,12 +11,14 @@
 ##     palisade, a hide) takes it once.
 ##   THE MEAL, once, at half his life: he goes to his fire and eats, three bites, each giving him 4% of his life; two blows on the side of the hand that holds it,
 ##     or one great one, and it is out of his hand. Then THE FURY: up, a roar, and once, blind and straight; dazed too, if he meets what does not give.
-##   HIS TURF: most of a blow is lost in it but while he stands open (TURF). His life is what it was.
+##   HIS TURF: most of a blow is lost in it (a sheaf of it flies, a small dull number) but while he stands open, his pale hide bare and lit (`how_open`): then it
+##     lands whole. His life is what it was.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
 const Marks := preload("res://scripts/act1/chief_anew_marks.gd")
 const Chained := preload("res://scripts/chained.gd")
+const Anew := preload("res://scripts/chief_anew.gd")
 
 const ACTS := [
 	{"id": "warchief:swipe", "clip": "attack", "long": 1.0, "hit": 0.5, "dmg": 0.5, "cooldown": 0.0, "first": 0.4, "after": 0.3, "near": 0.0, "far": 3.7},
@@ -46,13 +48,17 @@ const FURY := {"up": 0.55, "run": 0.5, "v": 9.0, "far": 11.0, "mult": 0.62, "kno
 const TURF := {"through": 0.22, "hill": 0.1, "swipe": 0.8}
 const HERO_R := 0.3
 
-## HIS SOUNDS, each by a name of its own, borrowed: [the game's, how loud (dB), how deep (1: as it is)]. One act, one sound.
+## HIS SOUNDS, his own pieces (assets/sound/chief_*), each at the level it was made at and at its own pitch: [the piece, how loud beside that (dB)]. One act, one
+## sound. A blow lost in his turf has no piece of its own yet: the soft one of his tree driven into the ground, low (docs: chieftain-anew/SOUNDS.md).
 const SOUNDS := {
-	"chief_swipe": ["atkClub", 0.0, 0.7], "chief_slam": ["explode", -2.0, 0.8], "chief_rush": ["golem_boulder", -5.0, 1.25],
-	"chief_curls": ["ledge_crumble", -7.0, 0.65], "chief_rolls": ["golem_boulder", 1.0, 1.0], "chief_crash": ["explode", 0.0, 0.7], "chief_wood_breaks": ["break_wood", -6.0, 0.7],
-	"chief_plants": ["hit", -4.0, 0.6], "chief_uproots": ["ledge_crumble", 0.0, 0.5], "chief_throws": ["atkClub", -2.0, 0.55], "chief_tree_lands": ["colossus_tentacle_slam", -3.0, 0.7],
-	"chief_bites": ["flesh_tear", -8.0, 0.45], "chief_meat_gone": ["hit", -5.0, 0.8], "chief_roars": ["boss_roar", 0.0, 0.82],
+	"chief_swipe": ["chief_swipe", 0.0], "chief_slam": ["chief_slam", 0.0], "chief_rush": ["chief_rush", 0.0], "chief_curls": ["chief_curls", 0.0],
+	"chief_rolls": ["chief_rolls", 0.0], "chief_crash": ["chief_crash", 0.0], "chief_wood_breaks": ["chief_wood_breaks", 0.0], "chief_plants": ["chief_plants", 0.0],
+	"chief_uproots": ["chief_uproots", 0.0], "chief_throws": ["chief_throws", 0.0], "chief_tree_lands": ["chief_tree_lands", 0.0], "chief_bites": ["chief_bites", 0.0],
+	"chief_meat_gone": ["chief_meat_gone", 0.0], "chief_roars": ["chief_roars", 0.0], "chief_furrow": ["chief_furrow", 0.0],
+	"chief_haunch_1": ["chief_meat_gone", -6.0], "chief_haunch_2": ["chief_meat_gone", -12.0], "chief_turf": ["chief_plants", -9.0],
 }
+## (in the piece of the uprooting the earth lets go this long after it begins)
+const LETS_GO := 1.06
 static var _things := {}
 static var _sheet: Texture2D = null
 
@@ -65,6 +71,11 @@ var order: Array = GREAT.duplicate()
 var _open_t := 0.0
 var _open_way := 1.0
 var _leaf_t := 0.0
+var _furrow_t := 0.0
+var voice_t := 0.0
+## (how the last blow on him went: "turf" lost in it, "open" whole; and how long ago the last whole one was)
+var took := ""
+var winced := 9.0
 var _still_t := 0.0
 var _still_at := Vector2.INF
 var _hunt: Array = []
@@ -97,8 +108,6 @@ static func say(on, name: String) -> void:
 	var sfx = on.mgr.sfx
 	sfx.last_player = null
 	sfx.play(q[0], q[1])
-	if sfx.last_player != null:
-		sfx.last_player.pitch_scale *= float(q[2])
 
 
 static func thing(name: String) -> Sprite2D:
@@ -120,6 +129,16 @@ static func turn_to(n: Sprite2D, name: String) -> void:
 	n.offset = -Vector2(q[4], q[5])
 
 
+## His rolling is cut off by what he meets: it goes down under the crash in 0.08 s.
+func _hush_roll() -> void:
+	var p = s.get("rolls")
+	if p == null or not is_instance_valid(p) or not p.playing or p.stream == null or not str(p.stream.resource_path).contains("chief_rolls"):
+		return
+	var tw: Tween = p.create_tween()
+	tw.tween_property(p, "volume_db", -50.0, 0.08)
+	tw.tween_callback(p.stop)
+
+
 ## His camp looked over, once, as he first does anything in it.
 func _init(boss, rules) -> void:
 	m = boss
@@ -127,6 +146,7 @@ func _init(boss, rules) -> void:
 	var look = m.mgr.perils.look if m.mgr.perils != null else null
 	if look == null or look.stands == null:
 		return
+	Marks.of_place(look.get("anew") != null and look.anew.has_method("camp_pieces"))
 	ground = Painted.new()
 	ground.f = self
 	ground.low = true
@@ -136,6 +156,16 @@ func _init(boss, rules) -> void:
 	over.z_index = 49
 	look.stands.add_child(over)
 	var map = m.mgr.map
+	# (THE PINEWOOD ANEW, pinewood_anew.gd: the place says itself what stands in his camp)
+	if look.get("anew") != null and look.anew.has_method("camp_pieces"):
+		var c: Dictionary = look.anew.camp_pieces()
+		for q in c["pieces"]:
+			var w: Vector2 = q["at"]
+			pieces.append({"node": q["node"], "kind": "wood", "at": w, "tiles": [floori(w.y) * map.w + floori(w.x)], "wide": q["what"] != "palisade", "place": look.anew, "mover": q["mover"]})
+		edge = c["edge"]
+		if not c["fire"].is_empty():
+			fire = c["fire"]
+		return
 	for n in look.stands.get_children():
 		if not (n is Sprite2D) or n.texture == null or not n.region_enabled:
 			continue
@@ -153,27 +183,55 @@ func _init(boss, rules) -> void:
 			pieces.append({"node": n, "kind": "stone" if z == Vector2(150, 170) else "wood", "at": at, "tiles": [ty * map.w + tx], "wide": z.x >= 120.0})
 
 
-## How much of a blow of the hero's goes through to him now.
-func through(over_time: bool) -> float:
+## How open he stands now: ["all"], bare to every blow; ["side"], for a moment after a swipe, on the side the tree came from; ["hill"], drawn in; [""] in his turf.
+func how_open() -> String:
 	var ph := str(s.get("ph", ""))
-	if W.act == null:
-		if _open_t > 0.0 and _at_open_side():
-			return 1.0
-	else:
+	if W.act != null:
 		var a: Dictionary = W.acts()[int(W.act["i"])]
 		var id := str(a["id"])
 		if ph == "dazed" or (id == "warchief:meal" and ph in ["sits", "eats", "flung"]):
-			return 1.0
+			return "all"
 		if id in ["warchief:slam", "warchief:rush"] and float(W.act["t"]) > float(a["hit"]):
-			return 1.0
-		if id == "warchief:swipe" and _open_t > 0.0 and _at_open_side():
-			return 1.0
+			return "all"
+		# (both arms over his head with the tree in them: his belly and his throat bare)
+		if id == "warchief:uproot" and ph == "up" and float(s["t"]) > float(UP["out"]) + 0.1 and float(s["t"]) < float(UP["thrown"]) + 0.35:
+			return "all"
 		if id in ["warchief:hill", "warchief:fury"] and ph in ["in", "roll"]:
-			return TURF["hill"]
-	if not over_time and _leaf_t <= 0.0:
-		_leaf_t = 0.35
-		burst("trail", m.world + (m.mgr.hero.world - m.world).normalized() * 0.7)
-	return TURF["through"]
+			return "hill"
+		if id != "warchief:swipe":
+			return ""
+	return "side" if _open_t > 0.0 else ""
+
+
+## How much of a blow of the hero's goes through to him now; and what one sees of it: lost in the turf, a sheaf of it and a clod fly off with a dull thud; whole,
+## he winces (monster.gd hands on `took`: how its number is written, fx.gd _hit).
+func through(over_time: bool) -> float:
+	var how := how_open()
+	var whole: bool = how == "all" or (how == "side" and _at_open_side())
+	if over_time:
+		took = ""
+	elif whole:
+		took = "open"
+		winced = 0.0
+	else:
+		took = "turf"
+		if _leaf_t <= 0.0:
+			_leaf_t = 0.3
+			var to: Vector2 = (m.mgr.hero.world - m.world).normalized()
+			burst("sod", m.world + to * 0.75)
+			bursts[-1]["way"] = Iso.to_screen(to.x, to.y).normalized()
+			say(m, "chief_turf")
+	return 1.0 if whole else float(TURF["hill"] if how == "hill" else TURF["through"])
+
+
+## His bare hide is lit while a blow lands whole on it: all of it, or the one side (chief_anew.gd bare).
+func _shows_open() -> void:
+	var how := how_open() if not m.dead else ""
+	var side := 0.0
+	if how == "side":
+		var d: Vector2 = Vector2(m.face.y, -m.face.x) * -_open_way
+		side = signf(Iso.to_screen(d.x, d.y).x) if absf(Iso.to_screen(d.x, d.y).x) > 8.0 else 0.0
+	Anew.bare(m, how in ["all", "side"], side, winced, (m.world - m.mgr.hero.world))
 
 
 func _at_open_side() -> bool:
@@ -189,6 +247,10 @@ func tick(dt: float, hero) -> void:
 		_runs_at = _runs_at.lerp(((hero.world - _was_at) / dt).limit_length(6.0), minf(1.0, dt * 8.0))
 	_was_at = hero.world
 	_leaf_t -= dt
+	_furrow_t -= dt
+	voice_t -= dt
+	winced += dt
+	_shows_open()
 	_tree_t -= dt
 	_whole_fire()
 	_hunts(dt, hero)
@@ -283,10 +345,11 @@ func _whole_fire() -> void:
 		return
 	var q: Sprite2D = fire["like"]
 	q.visible = on
-	n.self_modulate.a = 0.0 if on else 1.0
+	n.self_modulate.a = 1.0
 	if on:
-		for k in ["texture", "region_enabled", "region_rect", "centered", "offset", "position", "scale", "texture_filter", "flip_h"]:
+		for k in ["texture", "material", "self_modulate", "region_enabled", "region_rect", "centered", "offset", "position", "scale", "texture_filter", "flip_h"]:
 			q.set(k, n.get(k))
+	n.self_modulate.a = 0.0 if on else 1.0
 
 
 func forced() -> int:
@@ -536,6 +599,7 @@ func _hill(dt: float, hero) -> void:
 				_part("roll")
 				s.merge({"v": HILL["v0"], "gone": 0.0, "from": m.world}, true)
 				say(m, "chief_rolls")
+				s["rolls"] = m.mgr.sfx.last_player
 		"roll":
 			s["v"] = minf(HILL["v"], float(s["v"]) + float(HILL["acc"]) * dt)
 			m._set_list("roll")
@@ -577,6 +641,9 @@ func _runs(dt: float, body: float, hero, K: Dictionary) -> bool:
 		var last: Vector2 = scars[-1]["b"] if not scars.is_empty() and scars[-1]["kind"] == "track" and s.get("track", false) else m.world
 		if not s.get("track", false):
 			s["track"] = true
+			if _furrow_t <= 0.0:
+				_furrow_t = 2.0
+				say(m, "chief_furrow")
 			scars.append({"kind": "track", "a": m.world, "b": m.world, "w": body})
 		elif m.world.distance_to(scars[-1]["a"]) > 0.55:
 			scars.append({"kind": "track", "a": last, "b": m.world, "w": body})
@@ -605,6 +672,7 @@ func _leaves() -> bool:
 
 
 func _crash(hero) -> void:
+	_hush_roll()
 	say(m, "chief_crash")
 	hero.kick(12.0)
 	if m.mgr.fx != null:
@@ -644,10 +712,13 @@ func _down(q: Dictionary) -> void:
 	pieces.erase(q)
 	for i in q["tiles"]:
 		m.mgr.map.walk[i] = 1
-	if is_instance_valid(q["node"]):
-		q["node"].visible = false
-		q["node"].set_meta("down", true)
-	scars.append({"kind": "planks" if q["wide"] else "sticks", "a": q["at"], "b": q["at"], "w": 1.0})
+	if q.has("place"):
+		q["place"].camp_down(q["mover"])
+	else:
+		if is_instance_valid(q["node"]):
+			q["node"].visible = false
+			q["node"].set_meta("down", true)
+		scars.append({"kind": "planks" if q["wide"] else "sticks", "a": q["at"], "b": q["at"], "w": 1.0})
 	burst("planks" if q["wide"] else "sticks", q["at"])
 	say(m, "chief_wood_breaks")
 	if ground != null:
@@ -687,12 +758,12 @@ func _find_tree() -> Dictionary:
 			c += 3.0 * _hidden(st)
 			all.append([c, {"tree": q["at"], "node": q["node"], "of": q, "stand": st, "f": f}])
 	all.sort_custom(func(a, b): return a[0] < b[0])
-	# (all his ways from here in one: the first of them he can come to in some nine tiles)
+	# (all his ways from here in one: the first of them he can come to in some eleven tiles)
 	var ways := _ways(Vector2.INF)
 	for q in all:
 		var st: Vector2 = q[1]["stand"]
 		var c := Vector2i(roundi(st.x * 2.0), roundi(st.y * 2.0))
-		if st.distance_to(m.world) < 0.5 or int(ways.get(c, [0, 99])[1]) <= 15:
+		if st.distance_to(m.world) < 0.5 or int(ways.get(c, [0, 99])[1]) <= 22:
 			return q[1]
 	return {}
 
@@ -782,7 +853,8 @@ func _fits(p: Vector2) -> bool:
 func _go(to: Vector2, dt: float) -> bool:
 	if not s.has("way"):
 		s["way"] = _way(to) if m.world.distance_to(to) > 0.12 else []
-	var left: float = 2.8 * dt
+	# (to a tree he strides: it may stand at the far side of his clearing)
+	var left: float = (3.9 if s.has("tree") else 2.8) * dt
 	m._set_list("walk")
 	s["went"] = float(s.get("went", 0.0)) + left
 	m._anim_t = float(s["went"]) / 2.6
@@ -828,7 +900,7 @@ func _uproot(dt: float, hero) -> void:
 		own_tree.position = Iso.to_screen(at.x, at.y)
 		m.mgr.perils.look.stands.add_child(own_tree)
 		burst("dust", at)
-	if t0 < 0.95 and t >= 0.95:
+	if t0 < float(UP["out"]) - LETS_GO and t >= float(UP["out"]) - LETS_GO:
 		say(m, "chief_uproots")
 	# (the ground gives first, and the tree in it: clods jump, it shakes, harder and harder)
 	if t > 0.55 and t < float(UP["out"]) and is_instance_valid(s["node"]):
@@ -842,6 +914,9 @@ func _uproot(dt: float, hero) -> void:
 		s["of"]["gone"] = true
 		if is_instance_valid(s["node"]):
 			s["node"].visible = false
+			if s["of"].has("mover"):
+				m.mgr.perils.look.anew.camp_down(s["of"]["mover"])
+				s["node"].visible = false
 		scars.append({"kind": "hole", "a": s["tree"] - m.face * 0.35, "b": s["tree"], "w": 1.0})
 		ground.queue_redraw()
 		burst("torn", s["tree"] - m.face * 0.4)
@@ -1038,6 +1113,11 @@ func _meal(dt: float, hero) -> void:
 				_part("flung")
 		"flung":
 			m._set_list("meal")
+			# (the haunch on the grass, twice: burst "meat")
+			if s.has("meat"):
+				for q in [[0.5, "chief_haunch_1"], [0.85, "chief_haunch_2"]]:
+					if t - dt < float(q[0]) and t >= float(q[0]):
+						say(m, q[1])
 			# (nothing struck out of his hand, the meat eaten: up at once, no looking after it)
 			m._anim_t = float(MEAL["sits"]) + float(MEAL["bite"]) + (minf(t, float(MEAL["flung"]) - 0.02) if s.has("meat") else 1.3 + minf(t, 0.18))
 			if s.has("meat") and not s.has("lies") and t >= 1.03:
@@ -1102,7 +1182,7 @@ func over_() -> void:
 
 ## What he has done to his camp, painted: `low` on its floor (the furrow, the holes, what went down, the shadow of a tree coming), else over what stands.
 class Painted extends Node2D:
-	const PLANK := [Color("#70503e"), Color("#5c4036"), Color("#86644a"), Color("#4a3230")]
+	const SHEAF := [Color("#a88e70"), Color("#cab48e"), Color("#82685a"), Color("#b4683e"), Color("#ecdfb8")]
 	var f
 	var low := false
 
@@ -1212,7 +1292,7 @@ class Painted extends Node2D:
 					var a := TAU * Marks.h(k, n, 9.0)
 					var c := _p(q["a"] + Vector2(cos(a), sin(a)) * 1.25 * Marks.h(k, n, 10.0) ** 0.7)
 					var b := PI * Marks.h(k, n, 11.0)
-					_plank(c, Vector2(cos(b), sin(b) * 0.55) * (8.0 + 18.0 * Marks.h(k, n, 12.0)), PLANK[k % 4])
+					_plank(c, Vector2(cos(b), sin(b) * 0.55) * (8.0 + 18.0 * Marks.h(k, n, 12.0)), Marks.PLANK[k % 4])
 
 	func _plank(c: Vector2, u: Vector2, col: Color) -> void:
 		var o := u.orthogonal().normalized() * 3.0
@@ -1259,6 +1339,37 @@ class Painted extends Node2D:
 			v.append(_p(at + d * q[0] * (0.8 + 0.2 * z) - o * q[1] * z))
 		Marks._poly(self, v, col)
 
+	## A BLOW LOST IN HIS TURF: a whole sheaf of it cut off, long blades still held together at the foot by their bit of earth, turning over as it falls; a clod; dust.
+	func _sod(q: Dictionary, t: float, n: float) -> void:
+		var way: Vector2 = q.get("way", Vector2.RIGHT)
+		var from: Vector2 = _p(q["at"], 70.0)
+		for i in 5:
+			var life: float = 0.7 + 0.1 * Marks.h(i, n, 3.0)
+			if t > life:
+				continue
+			var sheaf: bool = i < 3
+			var v := Vector2(way.x * (90.0 + 60.0 * i) + (Marks.h(i, n) - 0.5) * 190.0, -250.0 - 90.0 * Marks.h(i, n, 2.0))
+			var c := (from + Vector2((i - 2) * 12.0, -7.0 * (i % 3)) + v * t + Vector2(0.0, 620.0 * t * t)).round()
+			if not sheaf:
+				_lump(c + Vector2(0, 2), 10.0 - i, [Marks.DEEP, Marks.DEEP, Marks.DEEP], n + t * 9.0)
+				_lump(c, 12.0 - i, Marks.SOIL, n + t * 9.0)
+				continue
+			var turn: float = v.angle() + t * (6.0 if i % 2 == 0 else -8.0)
+			var big: float = [1.0, 0.76, 0.6][i]
+			for z in 2:
+				for k in 9:
+					var a: float = turn + (k - 4) * (0.1 + 0.05 * Marks.h(k, n, 8.0 + i))
+					var l: float = (40.0 + 16.0 * Marks.h(k, n, 4.0 + i)) * big
+					var u := Vector2(cos(a), sin(a))
+					var o := u.orthogonal() * (3.8 if z == 1 else 5.6) * big
+					# (dark under it first, so that it stands off the ground and off him)
+					Marks._poly(self, PackedVector2Array([c - o, c + u * l * 0.55 - o * 0.9, c + u * (l if z == 1 else l + 3.0), c + u * l * 0.55 + o * 0.9, c + o]), Marks.DEEP if z == 0 else SHEAF[k % 5])
+			_lump(c - Vector2(cos(turn), sin(turn)) * 4.0, 11.0 * big, Marks.SOIL, n + i)
+		if t < 0.3:
+			for i in 6:
+				var a := TAU * Marks.h(i, n, 9.0)
+				draw_circle((from + Vector2(cos(a), sin(a) * 0.6) * (10.0 + 90.0 * t)).round(), 8.0 * (1.0 - t / 0.3), Marks.DUST[2 + i % 2])
+
 	func _burst(q: Dictionary) -> void:
 		var t: float = q["t"]
 		var n: float = q["n"]
@@ -1292,7 +1403,7 @@ class Painted extends Node2D:
 						var a := TAU * Marks.h(i, n, 2.0)
 						var c := _p(q["at"] + Vector2(cos(a), sin(a)) * (0.4 + 2.2 * Marks.h(i, n, 3.0)) * k, (70.0 + 130.0 * Marks.h(i, n, 4.0)) * 4.0 * k * (1.0 - k) * 0.6)
 						var b := t * (6.0 + 8.0 * Marks.h(i, n, 5.0)) + i
-						_plank(c, Vector2(cos(b), sin(b)) * (8.0 + 15.0 * Marks.h(i, n, 6.0)), PLANK[i % 4])
+						_plank(c, Vector2(cos(b), sin(b)) * (8.0 + 15.0 * Marks.h(i, n, 6.0)), Marks.PLANK[i % 4])
 			"torn":
 				Marks._dust(self, p, 0.0, 0.0, t, 10, 56.0, 24.0, n)
 				Marks._thrown(self, p, 0.0, 0.0, t, 26, 100.0, 130.0, n)
@@ -1326,6 +1437,8 @@ class Painted extends Node2D:
 							var a := TAU * (i + Marks.h(i, n)) / 7.0
 							var u: float = (t - b) / 0.4
 							_lump(_p(g + Vector2(cos(a), sin(a)) * 0.7 * u, 60.0 * u * (1.0 - u)), 4.0 * (1.0 - u * 0.6), Marks.SOIL, i)
+			"sod":
+				_sod(q, t, n)
 			"clods":
 				Marks._thrown(self, p, 0.0, 0.0, t, 7, 46.0, 52.0, n)
 			"steam":

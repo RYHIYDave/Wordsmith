@@ -10,8 +10,8 @@ scene_ends = int(re.search(r'CHIEFFIGHT (\d+) [\d.]+ - ', open(run + '/log.txt',
 began = int(re.search(r'CHIEFFIGHT FROM (\d+)', open(run + '/log.txt', errors='replace').read()).group(1))
 src = open('godot/scripts/act1/chief_anew_fight.gd').read()
 OWN = {}
-for k, g, db, p in re.findall(r'"(chief_\w+)": \["(\w+)", (-?[\d.]+), ([\d.]+)\]', src): OWN[(g, round(float(db), 1), k)] = float(p)
-WHO = {'chief_swipe': 'his swipe: the tree goes round', 'chief_slam': 'his somersault: he comes down', 'chief_rush': 'his rush: he sets off', 'chief_curls': 'the hill: he draws himself in', 'chief_rolls': 'the hill: he rolls',
+for k, g, db in re.findall(r'"(chief_\w+)": \["(\w+)", (-?[\d.]+)\]', src): OWN[(g, round(float(db), 1), k)] = 1.0
+WHO = {'chief_turf': 'a blow lost in his turf', 'chief_furrow': 'the ground torn open under him', 'chief_haunch_1': 'the meal: the haunch strikes the grass', 'chief_haunch_2': 'the meal: it bounces, softer', 'chief_swipe': 'his swipe: the tree goes round', 'chief_slam': 'his somersault: he comes down', 'chief_rush': 'his rush: he sets off', 'chief_curls': 'the hill: he draws himself in', 'chief_rolls': 'the hill: he rolls',
     'chief_crash': 'he strikes what does not give', 'chief_wood_breaks': 'his palisade or a hide goes down', 'chief_plants': 'the uprooting: his own tree driven in', 'chief_uproots': 'the uprooting: the roots give',
     'chief_throws': 'the uprooting: he throws', 'chief_tree_lands': 'the uprooting: the tree comes down', 'chief_bites': 'the meal: a bite', 'chief_meat_gone': 'the meal: it is struck out of his hand', 'chief_roars': 'the fury: his roar'}
 def own(e):
