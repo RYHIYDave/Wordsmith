@@ -1,6 +1,5 @@
 ## WHAT THE SIX NEW HEROES SEND, LAY AND WEAR, AS IT IS DRAWN (six.gd; each one's own in heroes/<id>_look.gd). A STAND-IN LOOK made of flat cyan
 ## pieces, for us and not for the owner: the painted ones come from the attack kit and from the heroes' own bakes.
-##   THE AIM OF THE BIG MOVE   one thin cyan line or ring on the floor, where it will really go; a line a step brighter with each step.
 ##   WHAT HE WEARS             (kit.worn: k 0 to 1, n of `of`) drawn over the stand-in's body by the hero's own look, `worn_on`.
 ## Everything of a friend is cyan (fire, frost and lightning in their own colours: `el`).
 extends Node2D
@@ -107,37 +106,6 @@ func _draw() -> void:
 	if kit == null or not is_instance_valid(kit.h):
 		return
 	floor_things()
-	if kit.holding():
-		var h = kit.h
-		var B: Dictionary = kit.BIG()
-		var s: int = kit.big["step"]
-		var col := Color(CYAN[1], 0.55 + 0.15 * s)
-		match str(B["aim"]):
-			"line":
-				var end: Vector2 = h.world
-				var far: float = aim_far(s)
-				var u: Vector2 = h.face
-				var go := 0.0
-				while go < far and h.shot_clear(end.x + u.x * 0.25, end.y + u.y * 0.25):
-					end += u * 0.25
-					go += 0.25
-				draw_line(at(h.world + u * 0.5), at(end), col, 2.0 + s)
-			"ring":
-				ring_on(self, kit.big_spot(), aim_round(s), col, 1.0 + 0.7 * s)
-	aim_more()
-
-
-## (his own) How far the line runs and how wide the ring is at step `s`; what lies on the floor; more of the aim.
-func aim_far(_s: int) -> float:
-	return 6.0
-
-
-func aim_round(_s: int) -> float:
-	return 2.0
-
-
-func aim_more() -> void:
-	pass
 
 
 func floor_things() -> void:

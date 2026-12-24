@@ -172,10 +172,6 @@ func _behind(m) -> void:
 
 # --- JUGGLING ---
 
-func BIG() -> Dictionary:
-	return super().merged({"walk": 0.4}, true)
-
-
 func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _first: bool) -> void:
 	var i := clampi(step, 1, 3) - 1
 	var n := many(i)

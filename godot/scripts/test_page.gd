@@ -34,6 +34,7 @@ const ROWS := [
 	["demon", "The Demon", "A new hero, in the Warlock's place among the heroes.", ["demonhero=1"], ["heroes/demon.gd", "DEMON_HERO"]],
 	["heroes6", "The six new heroes", "All open: pick one under NEW GAME. Their looks are still stand-ins.", ["heroes6=1", "heroes6open=1"], ["heroes/six.gd", "HEROES6"]],
 	["turrets", "Turrets for the Tinkerer", "Tap sets up a turret. New talents.", ["tinkturrets=1"], ["heroes/tinkerer_turrets.gd", "TINK_TURRETS"]],
+	["swipehold", "Swipe rolls, hold it for more", "Swipe rolls, swipe and hold is the big move.", ["swipeholdall=1"], ["aimed.gd", "SWIPE_HOLD_ALL"]],
 	["cards", "Cards that tell the truth", "The numbers on the cards are the real ones. Broken talents mended.", ["cardstrue=1", "talentstrue=1"], ["cards_true.gd", "CARDS_TRUE"]],
 ]
 

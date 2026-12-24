@@ -17,20 +17,6 @@ func told(e: Dictionary, fx) -> void:
 				flick(o - u * 0.7, o + u * 0.7, 0.3, 36.0, 5.0)
 
 
-func aim_far(_s: int) -> float:
-	return float(kit.N["far"])
-
-
-## (the fan: its two edges)
-func aim_more() -> void:
-	if not kit.holding():
-		return
-	var i := maxi(0, int(kit.big["step"]) - 1)
-	var half := deg_to_rad(float(kit.N["fan"][i])) / 2.0
-	for s in [-1.0, 1.0]:
-		draw_line(at(kit.h.world), at(kit.h.world + (kit.h.face as Vector2).rotated(half * s) * float(kit.N["far"])), Color(CYAN[1], 0.5), 2.0)
-
-
 func _knife(c: CanvasItem, o: Vector2, turn: float) -> void:
 	piece(c, o, [[-10, -2], [6, -4], [16, 0], [6, 4], [-10, 2]], CYAN[1], turn)
 	piece(c, o, [[-10, -3], [-4, -3], [-4, 3], [-10, 3]], IRON[1], turn)

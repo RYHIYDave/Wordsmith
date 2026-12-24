@@ -25,6 +25,8 @@ const HEAVY := 20
 var sheets: Array[Texture2D] = []
 ## (his tails' own looks, where his group has them: the Warrior painted anew, tools/warrior_anew_bake.mjs)
 var tail_looks := {}
+## (his lists that have a name, where his file gives them one: {"roll": 44, "big_in": 45, ...}: aimed_move.gd, roll.gd)
+var _names := {}
 var _frames: Array = []
 var _parts: Array = []
 var _lists: Array = []  # [side][list] -> PackedInt32Array of frame indices (-1: in a pack)
@@ -71,6 +73,7 @@ func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
 	for s in data["sheets"]:
 		sheets.append(load(Ink.path("%s/%s" % [dir, s])))
 	tail_looks = data.get("tails", {})
+	_names = data.get("names", {})
 	_frames = data["frames"]
 	_parts = data["parts"]
 	_dir = dir
@@ -119,6 +122,11 @@ func sides() -> int:
 
 func count(side: int, list: int) -> int:
 	return _lists[side][list].size()
+
+
+## The list called `what`, -1 where his pictures have none of that name.
+func named(what: String) -> int:
+	return int(_names.get(what, -1))
 
 
 ## The frame: its picture, and where to hang it from his anchor (Sprite2D offset and scale, in picture pixels at two

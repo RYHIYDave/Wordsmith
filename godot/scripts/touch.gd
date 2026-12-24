@@ -24,7 +24,8 @@ const Iso := preload("res://scripts/iso.gd")
 ## SWIPE+HOLD (swipe_hold.gd, its switch and its thresholds): with it on a swipe is the plain roll, a swipe kept down and still the
 ## swipe move; off, as below.
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
-const Six := preload("res://scripts/heroes/six.gd")
+## (SWIPE AND HOLD, the big moves: the thumb kept down after its swipe aims them, aimed.gd)
+const Aimed := preload("res://scripts/aimed.gd")
 const TouchGrow := preload("res://scripts/touch_grow.gd")
 const Thumbs := preload("res://scripts/thumbs.gd")
 
@@ -465,6 +466,7 @@ func _begin() -> void:
 			elif now - int(aim["rest"]) >= SwipeHold.REST_MS:
 				aim["sh"] = true
 				_swipehold = Vector2(float(aim["x"]) - float(aim["sx"]), float(aim["y"]) - float(aim["sy"]))
+				# (where it came to rest: the thumb slid from here aims the new moves)
 				aim["rx"] = aim["x"]
 				aim["ry"] = aim["y"]
 		return
@@ -706,6 +708,7 @@ func _process(dt: float) -> void:
 				if SwipeHold.on and not _last_flick.is_empty() and _now() - int(_last_flick["t"]) <= SwipeHold.ONE_HAND_TAP:
 					_swipehold = _last_flick["v"]
 					_last_flick = {}
+					_one_hand_sh = true
 				else:
 					_tap_slow()
 		elif touched != null and spot.is_empty():
@@ -776,13 +779,29 @@ func _process(dt: float) -> void:
 		errand = {}
 	if _swipehold != null and SwipeHold.on:
 		var v: Vector2 = Iso.screen_dir_to_world((_swipehold as Vector2).normalized())
-		h.auto_lunge = h.world + v * 6.0
-		asked = ["swipehold", h.auto_lunge]
+		if Aimed.ON:
+			# (THE NEW MOVES: begun the way swiped (AUTO AIM: at the one locked onto), the thumb kept down aiming it; ONE HAND, its
+			# thumb already lifted, let go by itself: aimed.gd)
+			var aw := v
+			var off := -1.0
+			if mode == "auto" and lock != null and is_instance_valid(lock) and not lock.dead:
+				aw = (lock.world - h.world).normalized()
+				off = lock.world.distance_to(h.world)
+			h.aim_hold.start(aw, "onehand" if _one_hand_sh else "touch", off)
+			asked = ["aimed", h.world + aw * 3.0]
+		else:
+			h.auto_lunge = h.world + v * 6.0
+			asked = ["swipehold", h.auto_lunge]
 		errand = {}
-		if Six.is_six(h.cls):
-			_six_begins(h)
-	if Six.is_six(h.cls):
-		_six_held(h)
+	_one_hand_sh = false
+	# (THE NEW MOVES: the thumb kept down after its swipe aims them, slid from where it came to rest; lifted, they let go)
+	if Aimed.ON and h.aim_hold.held and h.aim_hold.src == "touch":
+		if aim["active"] and aim.get("sh", false) and aim.has("rx"):
+			var dd := Vector2(float(aim["x"]) - float(aim["rx"]), float(aim["y"]) - float(aim["ry"]))
+			if dd.length() > Aimed.AIM_DEAD:
+				h.aim_hold.aim(Iso.screen_dir_to_world(dd.normalized()), clampf((dd.length() - Aimed.AIM_DEAD) / (Aimed.AIM_FULL - Aimed.AIM_DEAD), 0.0, 1.0))
+		else:
+			h.aim_hold.let_go()
 	h.touch_aim = aims
 	# THE ERRAND: walked to, used once there; steering, or anything else, calls it off
 	if not errand.is_empty():
@@ -817,28 +836,9 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 
-## THE SIX NEW HEROES' BIG MOVE UNDER THE THUMB (heroes/six_kit.gd): begun the way it was swiped, or with AUTO AIM at the one locked onto; the thumb
-## kept down and slid from where it came to rest turns the aim (and puts the ring further out the further it is slid); lifted, it goes.
-func _six_begins(h) -> void:
-	h.kit.hand = "touch" if aim["active"] and aim.get("sh", false) else "onehand"
-	if mode == "auto" and lock != null and is_instance_valid(lock) and not lock.dead:
-		h.auto_lunge = lock.world
-
-
-func _six_held(h) -> void:
-	if h.kit.hand != "touch" or not h.kit.holding():
-		if h.kit.hand == "touch" and not (aim["active"] and aim.get("sh", false)) and h.auto_lunge == Vector2.INF:
-			h.kit.hand = ""
-		return
-	if not (aim["active"] and aim.get("sh", false)):
-		h.kit.big_let_go()
-		return
-	var d := Vector2(float(aim["x"]) - float(aim.get("rx", aim["x"])), float(aim["y"]) - float(aim.get("ry", aim["y"])))
-	if d.length() > h.kit.AIM_DEAD:
-		h.kit.big_aim(Iso.screen_dir_to_world(d.normalized()), clampf(d.length() / h.kit.AIM_FULL, 0.15, 1.0))
-
-
 var _one_tap := false
+## (ONE HAND: this frame's swipe+hold came of a swipe and a tap)
+var _one_hand_sh := false
 var _after_interact := false
 
 

@@ -12,11 +12,6 @@ func told(e: Dictionary, fx) -> void:
 			fx.ring(e["x"], e["y"], 0.8, 0.3, cols(), false)
 
 
-func aim_more() -> void:
-	if kit.holding():
-		ring_on(self, kit.h.world, float(kit.N["reach"]), Color(CYAN[1], 0.4))
-
-
 func worn_on(c: CanvasItem, f: Vector2) -> void:
 	for i in of:
 		var a := lerpf(PI * 0.94, PI * 0.06, i / float(maxi(1, of - 1)))

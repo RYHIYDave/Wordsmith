@@ -6,16 +6,16 @@
 ##           names, in the order of the key's lists (then thirty a second, and the blow where the rules have it).
 ##   inks    if a dot is one byte, a place in a list: that list, "#rrggbb" each (or a picture beside it, <id>_anew-inks.png)
 ## THE NAMES: stand (stand2, stand3 now and then), run, town_stand, town_walk, tap1, tap2, tap3, hold, hold_on, hold_end, roll, big_in, big_1, big_2,
-## big_3, big_on, big_go, big_end, big_walk, struck_f, struck_b, fall, card. One that is missing is played by its nearest (NEAR).
+## big_3, big_on, big_go, big_end, big_walk, struck_f, struck_b, fall, card, reload. One that is missing is played by its nearest (NEAR).
 extends "res://scripts/baked_hero.gd"
 
 const NAMES := ["stand", "stand2", "stand3", "run", "town_stand", "town_walk", "tap1", "tap2", "tap3", "hold", "hold_on", "hold_end", "roll",
-	"big_in", "big_1", "big_2", "big_3", "big_on", "big_go", "big_end", "big_walk", "struck_f", "struck_b", "fall", "card"]
+	"big_in", "big_1", "big_2", "big_3", "big_on", "big_go", "big_end", "big_walk", "struck_f", "struck_b", "fall", "card", "reload"]
 ## The lists the rest of the game asks for by number (baked_hero.gd IDLE, WALK, ...; a throw's in an entrance 46 and 47): every other from 200 on.
 const PLACES := {"stand": 0, "run": 2, "tap1": 14, "tap2": 19, "hold": 20, "roll": 40, "struck_f": 46, "struck_b": 47}
 const NEAR := {"stand2": "stand", "stand3": "stand", "town_stand": "stand", "town_walk": "run", "tap2": "tap1", "tap3": "tap2", "hold_on": "hold",
 	"hold_end": "hold", "big_1": "big_in", "big_2": "big_1", "big_3": "big_2", "big_on": "big_3", "big_go": "tap3", "big_end": "big_go",
-	"big_walk": "", "big_in": "hold", "roll": "run", "struck_b": "struck_f", "struck_f": "stand", "fall": "", "card": "", "hold": "tap1"}
+	"big_walk": "", "big_in": "hold", "roll": "run", "struck_b": "struck_f", "struck_f": "stand", "fall": "", "card": "", "hold": "tap1", "reload": "hold_end"}
 const ROOM := 240
 
 ## (where they are read from: a check lays its own elsewhere)
@@ -42,6 +42,18 @@ static func of(c: String, at_place: String):
 
 static func number(n: String) -> int:
 	return int(PLACES[n]) if PLACES.has(n) else 200 + NAMES.find(n)
+
+
+static func name_of(i: int) -> String:
+	for n in PLACES:
+		if PLACES[n] == i:
+			return n
+	return NAMES[i - 200] if i >= 200 and i - 200 < NAMES.size() else "stand"
+
+
+## (baked_hero.gd: the big move's and the roll's pictures are asked for by name)
+func named(what: String) -> int:
+	return number(what) if lists.has(what) else -1
 
 
 func _init(dir: String, group_: String, at_place := "dungeon", _cls := "") -> void:

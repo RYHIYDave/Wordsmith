@@ -20,6 +20,7 @@ const FloorMap := preload("res://scripts/floor_map.gd")
 const AudioOpts := preload("res://scripts/audio_opts.gd")
 const QuestLook := preload("res://scripts/quest_look.gd")
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const Aimed := preload("res://scripts/aimed.gd")
 ## (THE HIDDEN DIAGNOSTICS PAGE, its switch off: five taps on the pause panel's heading open it over the paused game: diag_page.gd)
 const DiagPage := preload("res://scripts/diag_page.gd")
 
@@ -802,7 +803,7 @@ func _swipehold_help(help: Array) -> Array:
 	for r in help:
 		if r[0] == "EVADE":
 			out.append(["ROLL", r[1]])
-			out.append(["EVADE", {"swipe": "swipe + hold", "Space": "hold Space", "A": "hold A"}.get(r[1], r[1])])
+			out.append(["BIG MOVE" if Aimed.ON else "EVADE", {"swipe": "swipe + hold", "Space": "hold Space", "A": "hold A"}.get(r[1], r[1])])
 		else:
 			out.append(r)
 	return out
@@ -840,7 +841,9 @@ func _pause(W: float, H: float) -> void:
 	if pass_row:
 		rows += 1
 	# (HIS TRY SWITCH, TRY: SWIPE+HOLD, over them all, with a finger, a mouse or a controller: swipe_hold.gd, main.gd flip_swipehold)
-	var ph := minf(H - 6, 18 + help.size() * 7 + 8 + bh + 6 + (bh + 3) * (rows + 1))
+	# (gone with SWIPE AND HOLD FOR EVERY HERO on: aimed.gd SWIPE_HOLD_ALL)
+	var try_row := 0 if Aimed.SWIPE_HOLD_ALL else 1
+	var ph := minf(H - 6, 18 + help.size() * 7 + 8 + bh + 6 + (bh + 3) * (rows + try_row))
 	var px := floorf((W - pw) / 2.0)
 	var py := maxf(3.0, floorf((H - ph) / 2.0))
 	var bw := floorf((pw - 14) / 2.0) if held_in() else floorf((pw - 16) / 3.0)
@@ -900,9 +903,10 @@ func _pause(W: float, H: float) -> void:
 	if pass_row:
 		_pass_button(Rect2(px + 6, top - bh - 3, pw - 12, bh))
 	# (the TRY row over them all, the pass's row too when it is shown: rows counts it)
-	var sy := ly - (bh + 3) * (rows + 1)
-	_hits.append([Rect2(px + 6, sy, pw - 12, bh), "swipehold"])
-	_button(px + 6, sy, pw - 12, bh, SwipeHold.label())
+	if try_row > 0:
+		var sy := ly - (bh + 3) * (rows + 1)
+		_hits.append([Rect2(px + 6, sy, pw - 12, bh), "swipehold"])
+		_button(px + 6, sy, pw - 12, bh, SwipeHold.label())
 	_button(px + 6, by, bw, bh, "Resume", false, true)
 	_button(px + 8 + bw, by, bw, bh, "Audio" if AudioOpts.AUDIO_OPTIONS else ("Sound off" if AudioServer.is_bus_mute(0) else "Sound on"))
 	# (ui/panels.ts drawPause, its third: "End run" gives a hero of one's own up; a test hero's "Leave" leaves the save as it was)

@@ -16,10 +16,6 @@ func told(e: Dictionary, fx) -> void:
 			fx.spray(e["x"], e["y"], 12, PackedColorArray([BONE[0], BONE[1], BONE[2]]), 3.0, 80.0, 8.0)
 
 
-func aim_far(s: int) -> float:
-	return float(kit.N["far"][maxi(0, s - 1)])
-
-
 func air_things(c: CanvasItem) -> void:
 	for d in kit.dead:
 		var al: float = clampf(float(d["t"]), 0.3, 1.0)

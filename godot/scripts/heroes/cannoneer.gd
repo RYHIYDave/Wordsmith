@@ -164,19 +164,11 @@ func keg_r() -> float:
 
 # --- THE BIG ONE ---
 
-func BIG() -> Dictionary:
-	return super().merged({"aim": "ring"}, true)
-
-
 func ring_r(step: int) -> float:
 	return float(N["round"][clampi(step, 1, 3) - 1]) * float(h.loadout.r(2)["size"])
 
 
-func go_secs() -> float:
-	return 0.55
-
-
-func _go(step: int, from: Vector2, way: Vector2, spot: Vector2, frac: float, first: bool) -> void:
+func _go(step: int, from: Vector2, way: Vector2, spot: Vector2, frac: float, _first: bool) -> void:
 	if h.has("cnbroad"):
 		for k in 3:
 			var at: Vector2 = _reach_point(spot + way * 1.8 * (k - 1), 3.0, spot)
@@ -187,29 +179,15 @@ func _go(step: int, from: Vector2, way: Vector2, spot: Vector2, frac: float, fir
 	h.sfx.play("slam", linear_to_db(0.7))
 	h.kick(2.0 + step)
 	_say({"t": "cnShot", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "big": true})
-	if first:
-		thrown(-way, float(N["back"][clampi(step, 1, 3) - 1]))
 
 
-## Thrown `far` tiles the way `u`, nothing touching him till he lands (the big move's "go").
-func thrown(u: Vector2, far: float) -> void:
-	big = {"st": "go", "t": 0.0, "step": 0, "dir": h.face, "far": 0.0, "let": true, "u": u, "left": far, "secs": 0.12 + 0.09 * far, "all": far}
-
-
-func _going(dt: float) -> bool:
-	h._invuln = maxf(h._invuln, 0.08)
-	var go: float = minf(float(big["left"]), float(big["all"]) / float(big["secs"]) * dt)
-	h._slide((big["u"] as Vector2) * go)
-	big["left"] = float(big["left"]) - go
-	if float(big["left"]) <= 0.001:
-		big = {}
-		if h.has("cnland"):
-			h.sfx.play("slam", linear_to_db(0.9))
-			h.kick(3.0)
-			_say({"t": "cnBoom", "x": h.world.x, "y": h.world.y, "r": 2.0})
-			h._blast(2, h.world, 2.0, 1.5, "land", false, -4.0)
-		return false
-	return true
+## Thrown back by it (heroes/big/cannoneer.gd), he lands.
+func comes_down() -> void:
+	if h.has("cnland"):
+		h.sfx.play("slam", linear_to_db(0.9))
+		h.kick(3.0)
+		_say({"t": "cnBoom", "x": h.world.x, "y": h.world.y, "r": 2.0})
+		h._blast(2, h.world, 2.0, 1.5, "land", false, -4.0)
 
 
 func _lands(b: Dictionary) -> void:

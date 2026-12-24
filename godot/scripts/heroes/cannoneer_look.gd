@@ -14,10 +14,6 @@ func told(e: Dictionary, fx) -> void:
 			fx.spray(o.x, o.y, 14 if e.get("big", false) else 6, PackedColorArray([IRON[3], IRON[2], CYAN[1]]), 2.4, 40.0, 16.0)
 
 
-func aim_round(s: int) -> float:
-	return kit.ring_r(maxi(1, s))
-
-
 func _keg(c: CanvasItem, o: Vector2, big := 1.0) -> void:
 	piece(c, o, [[-8, 0], [8, 0], [10, -11], [8, -22], [-8, -22], [-10, -11]], WOOD[1], 0.0, Vector2.ONE * big)
 	piece(c, o, [[-8, 0], [-3, 0], [-4, -22], [-8, -22], [-10, -11]], WOOD[2], 0.0, Vector2.ONE * big)

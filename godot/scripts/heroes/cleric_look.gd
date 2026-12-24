@@ -41,16 +41,6 @@ func _process(dt: float) -> void:
 	swings = swings.filter(func(s): return float(s["t"]) < 0.3)
 
 
-func aim_far(s: int) -> float:
-	return float(kit.N["far"][maxi(0, s - 1)])
-
-
-func aim_more() -> void:
-	if kit.holding():
-		var s := maxi(0, int(kit.big["step"]) - 1)
-		ring_on(self, kit.h.world + (kit.h.face as Vector2) * float(kit.N["far"][s]), float(kit.N["r"]), CYAN[1])
-
-
 func floor_things() -> void:
 	for g in kit.ashes:
 		for i in 14:

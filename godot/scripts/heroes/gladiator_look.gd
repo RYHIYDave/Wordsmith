@@ -15,10 +15,6 @@ func told(e: Dictionary, fx) -> void:
 			fx.spray(e["x"], e["y"], 6, cols(), 2.2, 40.0, 16.0)
 
 
-func aim_far(_s: int) -> float:
-	return float(kit.N["first"])
-
-
 func air_things(c: CanvasItem) -> void:
 	for q in kit.discs:
 		var o := at(Vector2(q["x"], q["y"]), 34.0)

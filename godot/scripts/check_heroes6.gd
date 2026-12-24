@@ -73,6 +73,10 @@ func _at(c: String, floor_n := 6) -> void:
 		if str(r["kind"]) != "boss" and (best == null or float(r["w"]) * float(r["h"]) > float(best["w"]) * float(best["h"])):
 			best = r
 	home = _open_place(best)
+	# (no spikes under them: a trap takes a sixth of whoever stands on it, and that was once read as a blow)
+	for t in M.find_children("*", "", true, false):
+		if t.get_script() == preload("res://scripts/traps.gd"):
+			t.set_process(false)
 	if M.sight != null:
 		M.sight.see_all()
 	_clear()
@@ -110,8 +114,9 @@ func _clear() -> void:
 			if is_instance_valid(m) and not m.dead and not m.boss and not m.elite and M._monsters._plain.has(m.kind) and not bool(m.def.get("ranged", false)):
 				by[m.kind] = int(by.get(m.kind, 0)) + 1
 		for k in by:
-			if kind == "" or by[k] > by[kind]:
+			if str(M._arg("kind")) == k or (str(M._arg("kind")) == "" and (kind == "" or by[k] > by[kind])):
 				kind = k
+		print("HEROES6 the kind: %s of %s" % [kind, by])
 	for o in M._monsters.list:
 		if is_instance_valid(o):
 			o.queue_free()
@@ -139,6 +144,9 @@ func _clear() -> void:
 			K.cd[i] = 0.0
 		if h.roll != null:
 			h.roll.stop()
+		if h.big != null:
+			h.big.stop()
+			h.aim_hold.clear()
 
 
 ## A monster of the floor's plainest kind at `off` from him, held where it is; `life` of its own.
@@ -211,7 +219,6 @@ func _hold(at: Vector2, wait := 0.9) -> void:
 
 ## His big move toward `at`, let go at step `s` (1 to 3).
 func _big(at: Vector2, s: int, wait := 1.2) -> void:
-	K.hand = ""
 	K.hold_for = [0.0, 0.85, 1.65, 2.45][s]
 	await _press(2, at)
 	await _go(K.hold_for + wait)
@@ -225,6 +232,7 @@ func _roll(at: Vector2, wait := 0.4) -> void:
 ## His blows without luck: no critical hits, his weapon always as hard.
 func _even() -> void:
 	h.stats["crit_chance"] = 0.0
+	h.stats["dodge"] = 0.0
 	h.stats["dmg_max"] = h.stats["dmg_min"]
 	h.might = 0.0
 	for i in 3:
@@ -256,7 +264,7 @@ func _rules() -> void:
 	await _fresh()
 	await _roll(home + Vector2(5, 0))
 	_line(_near(h.world.distance_to(home), 3.0, 0.06) and h.roll.rolls >= 1, "SWIPE: a plain roll of %.2f tiles" % h.world.distance_to(home))
-	if K.BIG()["kind"] == "charge":
+	if str(h.big.D["kind"]) == "charge":
 		await _fresh()
 		K.hold_for = 99.0
 		await _press(2, home + Vector2(5, 0))
@@ -411,10 +419,8 @@ func _rules_cannoneer() -> void:
 		a = _foe(Vector2(5.0, 0))
 		b = _foe(Vector2(5.0, [2.0, 3.0, 4.0][s] - 0.2))
 		var c = _foe(Vector2(5.0, -[2.0, 3.0, 4.0][s] - 1.8))
-		K.hand = ""
 		K.hold_for = [0.85, 1.65, 2.45][s]
 		await _press(2, home + Vector2(5, 0))
-		K.big_aim(Vector2(1, 0), 5.0 / 9.0)
 		await _go(K.hold_for + 1.2)
 		var want: float = [2.0, 3.3, 5.2][s]
 		_line(_near(_share(a, 2), want) and _near(_share(b, 2), want) and _hit(c) == 0.0, "BIG, step %d: %.0f%% in the middle, %.0f%% near the edge, within %d tiles; %.0f%% a tile outside" % [s + 1, _share(a, 2) * 100, _share(b, 2) * 100, [2, 3, 4][s], _share(c, 2) * 100])
@@ -622,7 +628,6 @@ func _rules_spellslinger() -> void:
 	for i in 6:
 		ring.append(_foe(Vector2.from_angle(i * TAU / 6.0) * 3.4))
 	K.loaded = 1
-	K.hand = ""
 	K.hold_for = 9.0
 	await _press(2, home + Vector2(5, 0))
 	await _go(1.0)
@@ -728,7 +733,7 @@ func _hands() -> void:
 		_drag(1, p + Vector2(7 * (i + 1), 0))
 		await M.get_tree().process_frame
 	await _real(0.35)
-	var began: bool = K.holding() and K.hand == "touch"
+	var began: bool = K.holding() and h.aim_hold.src == "touch"
 	var d0: Vector2 = K.big.get("dir", Vector2.ZERO)
 	_drag(1, p + Vector2(28, 30))
 	await _go(0.4)
@@ -738,8 +743,8 @@ func _hands() -> void:
 	_touch(1, p + Vector2(28, 30), false)
 	await _go(0.25)
 	_line(not K.holding() and K.bigs == 1, "lifted, it goes")
-	# lifted before the first step: it goes as soon as that is reached
-	if K.BIG()["kind"] == "charge":
+	# lifted before the first step: it goes at once, for half
+	if str(h.big.D["kind"]) == "charge":
 		await _fresh()
 		var b0: int = K.bigs
 		_touch(1, p, true)
@@ -750,7 +755,7 @@ func _hands() -> void:
 		_touch(1, p + Vector2(28, 0), false)
 		var still: bool = K.holding()
 		await _go(1.0)
-		_line(still and K.bigs == b0 + 1 and int(K.last_big["step"]) == 1, "lifted at once, it goes at the first step")
+		_line(still and K.bigs == b0 + 1 and h.big.last_step == 0, "lifted at once, it goes at once, as the first step for half")
 	# AUTO AIM: at the one locked onto
 	await _fresh()
 	T.mode = "auto"
@@ -771,7 +776,7 @@ func _hands() -> void:
 	await _fresh()
 	Input.action_press("lunge")
 	await _go(0.4)
-	var held: bool = K.holding() and K.hand == "keys"
+	var held: bool = K.holding() and h.aim_hold.src == "keys"
 	await _go(0.7)
 	Input.action_release("lunge")
 	await _go(0.4)
@@ -935,7 +940,6 @@ func _own() -> void:
 	await _go(0.6, look)
 	K.hold_auto = false
 	await _go(0.4, look)
-	K.hand = ""
 	K.hold_for = 2.7
 	await _press(2, home + Vector2(2, 0))
 	await _go(3.3, look)
@@ -1006,7 +1010,6 @@ func _stills() -> void:
 		for i in 5:
 			K.raise_at(home + Vector2.from_angle(i * 1.3) * 1.3)
 	h.world = home
-	K.hand = ""
 	K.hold_for = 2.6
 	await _press(2, home + Vector2(5, 0))
 	await _go(2.45)
@@ -1666,7 +1669,6 @@ func _tal_spellslinger() -> void:
 	await _with("ssring")
 	a = _foe(Vector2(1.5, 0))
 	a.r = 1.0
-	K.hand = ""
 	K.hold_for = 9.0
 	await _press(2, home + Vector2(5, 0))
 	await _go(3.4)

@@ -4,8 +4,8 @@
 ## no more than they had).
 ##   THE SAME FOR EVERY HERO: the level select's hero for the floor (one of the six: the hero's whose weapon his is made of, the points and the weapon's
 ## own turned to his attribute), his talents taken in the tree's own order as far as his level goes, Fire on his tap, from floor 6 Power on his hold;
-## swipe+hold on, so every one of them dodges with the plain roll; a flask under 35% of his life; fallen, up again where he fell with half his life.
-##   WHAT THE HAND KNOWS OF A HERO (`_holds`, `_big`): when his hold is worth it, as his card says it; his big move into three foes or more or a boss.
+## SWIPE_HOLD_ALL on (HEROES6 turns it on), so every one of them has the plain roll and a big move of his own; a flask under 35% of his life; fallen, up again where he fell with half his life.
+##   WHAT THE HAND KNOWS OF A HERO (`_holds`, `_big`): when his hold is worth it, as his card says it; the big move, every hero's, into three foes or more or a boss.
 extends "res://scripts/check_run_time.gd"
 
 const Six := preload("res://scripts/heroes/six.gd")
@@ -34,7 +34,6 @@ func run(main, hero, d: String) -> void:
 		M._touch.on = false
 		M._touch.set_process(false)
 	var c := str(M._arg("cls"))
-	M.set_swipehold(true)
 	for j in str(M._arg("jobs")).split(",", false):
 		alone = j.begins_with("b")
 		await _job(c, int(j.trim_prefix("b")), int(M._arg("seed")) if M._arg("seed") != "" else 1, j)
@@ -218,31 +217,31 @@ func _holds() -> bool:
 	return true
 
 
-## The big move: the six's, the Warrior's lunge, the Ranger's trap, as each is ready. (The Mage's warp does no harm: he keeps it.)
+## The big move, every hero's as it is ready: at a boss held to its last step, into three or more to its second.
 func _big() -> void:
-	var K = h.kit
-	if h.cls == "mage" or not h.move_open(2) or h.scene_pace > 0.0:
+	var B = h.big
+	if B == null or not h.move_open(2) or h.scene_pace > 0.0:
 		return
-	if K is Object and K.get("big") is Dictionary and not K.big.is_empty():
-		if K.holding():
-			var at = _mark(9.0)
-			if at != null:
-				K.big_aim(at.world - h.world, at.world.distance_to(h.world) / maxf(1.0, float(K._def(2)["range"])))
+	if B.held():
+		var at = _mark(12.0)
+		if at != null:
+			h.aim_hold.aim(at.world - h.world, -1.0, at.world.distance_to(h.world))
+		if B.t >= _until:
+			h.aim_hold.let_go()
 		return
-	var six: bool = Six.OF.has(h.cls)
-	var foe = _mark(5.0 if six else 4.5)
-	if foe == null or h.mana < h.mana_of(2):
+	var foe = _mark(6.0)
+	if foe == null or B.active() or not B._can(false):
 		return
-	if six:
-		if K.charges[2] < 1 or not K.move.is_empty():
-			return
-		if not foe.boss and _awake(6.0).size() < 3:
-			return
-		K.hold_for = 2.45 if foe.boss else 1.65
-		bigs += 1
-	elif foe.world.distance_to(h.world) < 1.5:
+	if not foe.boss and _awake(6.0).size() < 3:
 		return
-	h.auto_lunge = foe.world
+	_until = 2.45 if foe.boss else 1.65
+	if str(B.D["kind"]) == "channel":
+		_until = 9.0
+	bigs += 1
+	h.aim_hold.start(foe.world - h.world, "test", foe.world.distance_to(h.world))
+
+
+var _until := 0.0
 
 
 func _mark(within: float):

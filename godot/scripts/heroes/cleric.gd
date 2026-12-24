@@ -231,11 +231,12 @@ func round_r() -> float:
 	return float(N["round"][maxi(0, s - 1)]) * float(h.loadout.r(2)["size"])
 
 
-func _big_begins() -> void:
+func begins_big() -> void:
 	_singe_t = 0.0
 
 
-func _charging(dt: float) -> void:
+## (held: it goes round over all who stand under it)
+func singes(dt: float) -> void:
 	_singe_t += dt
 	if _singe_t < float(N["every"]):
 		return

@@ -3,13 +3,13 @@
 ## his stand-in look in heroes/<id>_look.gd; his weapon in six_arms.gd; his talents in six_tree.gd; his own pictures, as soon as they are baked, in
 ## six_art.gd. Off, nothing of them is anywhere: not in the classes, the moves, the finds, the cards or the shop.
 ##   FIVE GESTURES, the same for all: TAP, HOLD, SWIPE a plain roll (roll.gd), SWIPE AND HOLD the hero's one BIG move, a charge in three steps
-##   or a channel (six_kit.gd BIG). So with one of them in play swipe+hold is on (`frame_for`), whatever the try switch says for the others.
+##   or a channel (heroes/big/<id>.gd, on the frame every hero's shares:
+##     aimed_move.gd). So HEROES6 on turns SWIPE_HOLD_ALL on with it (main.gd).
 ##   EVERY NUMBER A FIRST NUMBER: percents of attack damage. `even` (words.gd resolve) is what makes a hero's blows as hard as the others' at
 ##   the speed he strikes at, as words.gd EVEN is for theirs: the one number to turn when one of them is too strong or too weak.
 extends RefCounted
 
 const Words := preload("res://scripts/words.gd")
-const SwipeHold := preload("res://scripts/swipe_hold.gd")
 
 static var HEROES6 := false
 ## (the test page: none of them is for sale, all are there to be tried)
@@ -172,20 +172,6 @@ static func whose(id: String) -> String:
 
 ## What a move strikes with, the least and the most of its own share (cards_true.gd span; the gear page's HIT).
 const SPAN := {"asjuggle": [0.6, 0.6], "ncharvest": [1.5, 4.0], "cnbig": [2.0, 5.2], "glfinish": [0.9, 2.4], "gldiscus": [1.2, 2.4], "clswing": [0.9, 1.7], "cljudge": [2.0, 5.0], "cnshot": [0.6, 1.0]}
-
-
-## SWIPE+HOLD is how these six are played, whatever the try switch says: turned on as one of them comes in, and back as it was for anybody else
-## (main.gd set_class, before his talents are read).
-static var _turned := false
-static func frame_for(c: String) -> void:
-	var want := is_six(c)
-	if want == _turned or (want and SwipeHold.on):
-		return
-	_turned = want
-	SwipeHold.on = want
-	var T = load("res://scripts/talents.gd")
-	T.D = {}
-	T._b2_tree = {}
 
 
 ## His pictures, in a dungeon and in town: his own where they are baked, else his stand-in's (hero.gd arts).

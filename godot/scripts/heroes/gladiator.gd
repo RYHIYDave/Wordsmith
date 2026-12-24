@@ -223,10 +223,6 @@ func catch_k() -> float:
 
 # --- THE DISCUS ---
 
-func BIG() -> Dictionary:
-	return super().merged({"walk": 0.35}, true)
-
-
 func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _first: bool) -> void:
 	var i := clampi(step, 1, 3) - 1
 	if h.has("glring"):

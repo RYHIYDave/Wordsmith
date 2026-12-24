@@ -172,43 +172,33 @@ var last_fan := 0
 
 # --- THE DANCE ---
 
-func BIG() -> Dictionary:
-	return {"kind": "channel", "steps": [], "longest": dance_secs(), "walk": float(N["walk"]), "turn": 30.0, "aim": "round"}
-
-
-func dance_secs() -> float:
-	return 3.0
-
-
 func firm() -> bool:
 	return holding()
 
 
-func _big_begins() -> void:
+func begins_big() -> void:
 	_next_shot = 0.0
 	_aimed = []
 	danced = 0
 	reload_t = 0.0
-	last_big = {"step": 1, "spot": h.world, "hits": 0}
+	bigs += 1
 
 
-func _pour(dt: float, way: Vector2) -> void:
-	h.held = 0.0
-	h.frozen_t = 0.0
+## Each moment of it: `way` his other thumb's stick, `lead` the one that holds it.
+func dances(dt: float, way: Vector2, lead: Vector2) -> void:
 	# (his other thumb's stick leads him, else the thumb that holds it; he turns the whole time)
-	var go: Vector2 = way.normalized() if way != Vector2.ZERO else (big["dir"] as Vector2)
-	if hand == "" and way == Vector2.ZERO:
+	var go: Vector2 = way.normalized() if way != Vector2.ZERO else lead
+	if h.aim_hold.src in ["own", "test"] and way == Vector2.ZERO:
 		go = Vector2.ZERO
 	h._slide(go * h.walk_pace() * float(N["walk"]) * dt)
 	h.walked += h.walk_pace() * dt * float(N["walk"])
-	h._turn(Vector2.from_angle(float(big["t"]) * TAU * 1.6))
 	_next_shot -= dt
 	var r: Dictionary = h.loadout.r(2)
 	if h.has("ssring"):
 		if _next_shot <= 0.0:
 			_next_shot += 0.5 / maxf(0.5, h.play_pace(2))
 			for k in 8:
-				bullet(2, h.world, Vector2.from_angle(k * TAU / 8.0 + float(big["t"])), float(N["reach"]), 0.6 / float(_def(2)["dmg"]) * float(r["count_dmg"]) * int(r["count"]), 1, false)
+				bullet(2, h.world, Vector2.from_angle(k * TAU / 8.0 + float(h.big.t)), float(N["reach"]), 0.6 / float(_def(2)["dmg"]) * float(r["count_dmg"]) * int(r["count"]), 1, false)
 				danced += 1
 			h.sfx.play("shot", linear_to_db(0.7))
 		return
@@ -230,7 +220,7 @@ func _pour(dt: float, way: Vector2) -> void:
 			h.sfx.play("shot", linear_to_db(0.45))
 
 
-func _poured() -> void:
+func danced_out() -> void:
 	loaded = most()
 	reload_t = 0.0
 	h.sfx.play("equip", linear_to_db(0.8))

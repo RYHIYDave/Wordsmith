@@ -214,12 +214,13 @@ func _hold(from: Vector2, way: Vector2, to: Vector2, frac: float, n: int, _first
 
 # --- THE HARVEST ---
 
-func _big_begins() -> void:
+func begins_big() -> void:
 	climbed = 0
 	_climb_t = 0.0
 
 
-func _charging(dt: float) -> void:
+## (held: one of them up the blade every so often)
+func climbs(dt: float) -> void:
 	_climb_t += dt
 	if _climb_t >= float(N["climb"]):
 		var up: Array = dead.filter(func(d): return d["st"] == "follow")

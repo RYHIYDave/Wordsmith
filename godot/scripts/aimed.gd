@@ -1,0 +1,132 @@
+## SWIPE AND HOLD, EVERY HERO'S ONE BIG MOVE (docs/audit/2026-12-24/swipe-hold/HOW.md: how to give a hero his). His words, 13 Dec 2026: “It really
+## needs to be something that you would manually aim and has some sort of a charge or channeling effect.”; 23 Dec 2026: “I'd like swipe and hold to be
+## in for all characters as well.  With the swipe being a generic roll”.
+##   THE SWITCH: SWIPE_HOLD_ALL, off; `--swipeholdall=1` on for a run (main.gd), a row of its own on the test page. On: a swipe is the plain roll (roll.gd),
+##     a swipe kept down the hero's big move, and the pause panel's TRY row is gone. `--aimed=1` with `--swipehold=1`: the same moves, the TRY row kept.
+##   A swipe kept down begins the move at once, the way swiped; THE THUMB KEPT DOWN AIMS IT: slid from where it came to rest, the aim turns that way
+##     (past AIM_DEAD), and for a move that is put somewhere the further it is slid the further off it lies (AIM_FULL: as far as it goes). Lifted, a charge goes and
+##     a channel stops. A controller: A held, the right stick aims, A let go. The keys: Space held, the mouse aims. ONE HAND: a swipe, then a tap. AUTO
+##     AIM: it begins on the enemy locked onto.
+##   WHOSE: one file to a hero, heroes/big/<key>.gd (key_of), found by its name: nothing is listed anywhere. What all of them share: aimed_move.gd.
+extends RefCounted
+
+static var SWIPE_HOLD_ALL := false
+## (the big moves in place of the old swipe moves: SWIPE_HOLD_ALL sets it, main.gd)
+static var ON := false
+
+## How far the thumb must be slid from where it rested before the aim follows it, and how far puts a move at its furthest (game pixels).
+const AIM_DEAD := 5.0
+const AIM_FULL := 45.0
+## A charge's three steps (seconds held), and how long it may be held before it lets go by itself. (His words of the Lunge's first
+## film, 13 Dec 2026: “I think it charges too fast”; asked how long a full charge should take, “2.4 seconds (Recommended)”.)
+const STEPS := [0.8, 1.6, 2.4]
+const LONGEST := 4.0
+const CYAN := Color("#7af8f0")
+
+
+## THE HOLD AS THE HANDS GIVE IT (hero.gd `aim_hold`): begun this frame; still held; the way it aims on the floor; from what. How far off it aims, for a
+## move that is put somewhere: in tiles where the hand says it so (the mouse, AUTO AIM), else as a share of the move's reach; less than 0, not said.
+class Hold:
+	var began := false
+	var held := false
+	var dir := Vector2(1, 0)
+	var src := ""
+	var tiles := -1.0
+	var share := -1.0
+
+	func start(d: Vector2, from: String, off := -1.0) -> void:
+		began = true
+		held = true
+		src = from
+		tiles = off
+		share = -1.0
+		if d.length() > 0.001:
+			dir = d.normalized()
+
+	func aim(d: Vector2, k := -1.0, off := -1.0) -> void:
+		if d.length() > 0.001:
+			dir = d.normalized()
+		if off >= 0.0:
+			tiles = off
+		elif k >= 0.0:
+			tiles = -1.0
+			share = k
+
+	func let_go() -> void:
+		held = false
+
+	func clear() -> void:
+		began = false
+		held = false
+		src = ""
+
+
+## The hero's name among the big moves: his class; the Warrior's by the weapon his tree gave him.
+static func key_of(h) -> String:
+	if h.cls == "warrior":
+		return {"battleaxe": "warrior_axe", "warhammer": "warrior_hammer"}.get(h.weapon, "warrior")
+	return h.cls
+
+
+static var _scripts := {}
+
+
+static func script_of(key: String):
+	if not _scripts.has(key):
+		var p := "res://scripts/heroes/big/%s.gd" % key
+		_scripts[key] = load(p) if ResourceLoader.exists(p) else null
+	return _scripts[key]
+
+
+## Whether a hero has a big move (else his swipe+hold makes his old swipe move).
+static func has_move(h) -> bool:
+	return ON and script_of(key_of(h)) != null
+
+
+## His big move, `had` if it is still his (hero.gd, each frame); null where he has none.
+static func of(h, had):
+	var key := key_of(h)
+	if had != null and had.key == key and ON:
+		return had
+	if had != null:
+		had.stop()
+		had.free_fx()
+	if not has_move(h):
+		return null
+	var m = script_of(key).new(h)
+	m.key = key
+	m.make_fx()
+	if h.kit != null:
+		h.kit.limit_changed()
+	return m
+
+
+## How many of a charge's steps `held` seconds have reached (0 to 3).
+static func step_of(held: float, steps: Array = STEPS) -> int:
+	var n := 0
+	for s in steps:
+		if held >= float(s) - 0.0001:
+			n += 1
+	return n
+
+
+## What a share of his TAP is, as a share of his swipe move's blow (every big move's damage is given "of his tap"; struck with the swipe move's slot, whose
+## words and blow they keep, hero.gd hit_monster): his tap's own blow over his swipe move's own.
+static func of_tap(h) -> float:
+	var Words := preload("res://scripts/words.gd")
+	var tap: float = float(Words.skill(h.loadout.id(0)).get("dmg", 1.0))
+	var swipe: float = float(Words.skill(h.loadout.id(2)).get("dmg", 1.0))
+	return tap / maxf(0.0001, swipe)
+
+
+## What a hero's move says of itself (aimed_move.gd DEF): its name, its word in the guide's lesson ("SWIPE + HOLD to LUNGE"), its picture on its button;
+## "" for a hero with none.
+static func says(h, what: String) -> String:
+	if not has_move(h):
+		return ""
+	return str((script_of(key_of(h)).get_script_constant_map()["MOVE"] as Dictionary).get(what, ""))
+
+
+static func verb(h) -> String:
+	var v := says(h, "verb")
+	return v if v != "" else says(h, "name")
