@@ -367,7 +367,9 @@ func _keep() -> void:
 
 
 ## [how many, asleep so long, they come till, he fights till, how far off the first of them is, and the rest]
-const ACTS := {"qgolem": [5, 1.2, 6.0, 10.4, 4.4, 5.8], "crawler": [6, 1.2, 5.4, 9.4, 2.8, 5.2], "scorpion": [7, 1.2, 5.0, 9.0, 3.4, 5.2], "deer": [5, 1.2, 5.8, 9.6, 4.6, 6.2], "spawn": [6, 1.2, 5.4, 9.4, 2.8, 4.8], "drowned": [7, 1.0, 6.0, 10.2, 2.6, 4.6]}
+# (how far off those wait their turn: the two long ones further, or their bodies hide him)
+const FAR := {"crawler": 4.4, "scorpion": 3.8}
+const ACTS := {"qgolem": [5, 1.2, 6.0, 10.4, 4.4, 5.8], "crawler": [5, 1.2, 5.4, 9.4, 2.8, 5.6], "scorpion": [5, 1.2, 5.0, 9.0, 3.4, 5.6], "deer": [5, 1.2, 5.8, 9.6, 4.6, 6.2], "spawn": [6, 1.2, 5.4, 9.4, 2.8, 4.8], "drowned": [7, 1.0, 6.0, 10.2, 2.6, 4.6]}
 
 
 ## (asleep where it was laid, whatever its rules made of it this frame, and drawn so)
@@ -453,7 +455,7 @@ func _film(who: Array) -> void:
 			by.sort_custom(func(p, q): return p.world.distance_to(h.world) < q.world.distance_to(h.world))
 			for i in by.size():
 				var m = by[i]
-				var waits: bool = i >= 2 and m.state == "chase" and m.thrown.is_empty() and m.world.distance_to(h.world) < 2.8
+				var waits: bool = i >= 2 and m.state == "chase" and m.thrown.is_empty() and m.world.distance_to(h.world) < float(FAR.get(k, 2.8))
 				if waits:
 					if not m.held_in:
 						m._set_list("idle")

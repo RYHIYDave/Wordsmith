@@ -1,4 +1,4 @@
-# THE MOUNTAIN'S SECOND HALF, their sheets of stills: python3 tools/mountain2_sheet.py <scratch folder> <outline|lineup|look|crowd>
+# THE MOUNTAIN'S SECOND HALF, their sheets of stills: python3 tools/mountain2_sheet.py <scratch folder> <outline|lineup|look|crowd|three>
 # (out of the baked pictures themselves; the game's own stills, check_mountain_two.gd --part=look, are in <scratch>/shots)
 import json, os, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -138,3 +138,20 @@ if WHAT == 'lineup':
     for n, (k, w, old, name, g, M) in enumerate(ALL):
         lay(im, new(w).pic(0, 'idle', 0), 230 + n * 400, 1340, 3); words(im, (110 + n * 400, 1400), name)
     im.save(f'{OUT}/mountain_two_lineup.png', optimize=True)
+
+if WHAT == 'three':
+    # (the three painted once more after the stills' answer: today, new, large; its three colourings; five of them in the game)
+    Z, CW, H = 4, 165, 640
+    im = Image.new('RGB', (CW * Z * 3 + 420 + 1266, H * 3), (20, 17, 28))
+    for i, k in enumerate(['crawler', 'scorpion', 'qgolem']):
+        _, w, old, name, g, M = next(a for a in ALL if a[0] == k)
+        a, b, y = Fig('godot/assets/monsters', old, None), [new(w, n) for n in range(3)], i * H
+        ImageDraw.Draw(im).rectangle((0, y, CW * Z * 3 + 419, y + H - 11), fill='#' + g)
+        lay(im, a.pic(0, '', 0), 95 * Z, y + 500, Z)
+        lay(im, b[0].pic(0, 'idle', 0), (CW + 90) * Z, y + 500, Z)
+        lay(im, b[0].pic(1, 'idle', 0), (CW * 2 + 76) * Z, y + 540, Z)
+        for n in range(3):
+            lay(im, b[n].pic(faces(b[n])[2], 'walk', 2), CW * Z * 3 + (110 + n % 2 * 190 if k == 'qgolem' else 200), y + (270 + n * 150 if k == 'qgolem' else 170 + n * 200), 2)
+        words(im, (10, y + 8), f'{name}: TODAY'); words(im, (CW * Z + 10, y + 8), 'NEW, at the same size'); words(im, (CW * Z * 3 + 60, y + 8), 'its three colourings')
+        im.paste(Image.open(f'{S}/shots/{k}_5_new.png').convert('RGB'), (CW * Z * 3 + 420, y + 22))
+    im.save(f'{OUT}/mountain_two_three.png', optimize=True)
