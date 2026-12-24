@@ -195,7 +195,7 @@ func _poses() -> void:
 				await M.get_tree().process_frame
 				t += M.get_process_delta_time()
 			await M._snap("%s/die_%d.png" % [dir, roundi(T * 10)])
-	print("CANTORFIGHT the hero lies low still: %s" % [not boss.mgr.sfx.under.is_empty() if is_instance_valid(boss) else "he is gone"])
+	print("CANTORFIGHT the hero lies low still: %s" % [not boss.mgr.sfx.mix.is_empty() if is_instance_valid(boss) else "he is gone"])
 	print("CANTORFIGHT POSES done")
 
 
