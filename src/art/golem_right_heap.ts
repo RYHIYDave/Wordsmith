@@ -34,7 +34,7 @@ export function lies(): Go[] {
   lots.forEach((L, n) => {
     const p0 = PIECES[L.ids[0]], cream = p0.m === X.fresh;
     // (a slab comes to lie on its bed, or nearly; the squared block on its side, the head on its jaw's place, looking out)
-    const t = L.k === 'crown' ? 0.05 : L.k === 'head' ? 0.3 : 0.24 * (hash(n, 3) - 0.3), ta = L.k === 'head' ? 0.4 : hash(n, 4) * 6.28, z: V3 = norm([Math.sin(t) * Math.cos(ta), Math.sin(t) * Math.sin(ta), Math.cos(t)]);
+    const t = L.k === 'crown' ? 0.17 : L.k === 'head' ? 0.3 : 0.24 * (hash(n, 3) - 0.3), ta = L.k === 'head' ? 0.4 : hash(n, 4) * 6.28, z: V3 = norm([Math.sin(t) * Math.cos(ta), Math.sin(t) * Math.sin(ta), Math.cos(t)]);
     const turn = L.k === 'crown' ? 0.2 : L.k === 'head' ? 0.35 : cream ? 0.5 : hash(n, 5) * 6.28, x: V3 = [Math.cos(turn), Math.sin(turn), 0];
     const from = cream ? { o: L.c, ...axes(p0) } : along(L.c, BED, [1, 0, 0]);
     // (the lower and upper side of it over each place of the floor, its middle at nothing)
@@ -57,7 +57,7 @@ export function lies(): Go[] {
       for (const [, , , hi] of foot) m = Math.max(m, hi + up);
       // (as low as it can, and not far out)
       const l = Math.hypot(cx, cy), s = m + 0.2 * l + 1.2 * Math.max(0, l - (L.big > 6000 ? 26 : 40));
-      if (s < best.s) best = { s, x: cx, y: cy, z: Math.max(up - 2.6, Math.min(up, -low - 0.4)) };
+      if (s < best.s) best = { s, x: cx, y: cy, z: Math.max(up - (L.k === 'crown' ? 9 : 2.6), Math.min(up, -low - 0.4)) };
     }
     for (const [x1, y1, , hi] of foot) { const i = Math.round((best.x + x1 + HALF) / STEP), j = Math.round((best.y + y1 + HALF) / STEP); H[j * N + i] = Math.max(H[j * N + i], hi + best.z); }
     const g = goes(from, along([best.x, best.y, best.z], z, x));
