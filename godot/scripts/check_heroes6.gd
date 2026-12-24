@@ -1625,7 +1625,7 @@ func _tal_gladiator() -> void:
 	a = _foe(Vector2(-1.7, 0))
 	for i in 3:
 		await _tap(home + Vector2(2, 0), 0.25)
-	_t("glboth", _near(_hit(a) / _one(0), 0.6), "one behind him: %.0f%%" % (_hit(a) / _one(0) * 100))
+	_t("glboth", _near(_hit(a) / _one(0), float(K.N["two"][1])), "one behind him: %.0f%%" % (_hit(a) / _one(0) * 100))
 	await _with("glfeet")
 	_t("glfeet", _near(K.walk_slow(), 1.12, 0.001), "%.0f%% faster" % ((K.walk_slow() - 1) * 100))
 	await _with("glblood")

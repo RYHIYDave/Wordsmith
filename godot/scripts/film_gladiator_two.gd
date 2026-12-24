@@ -98,7 +98,13 @@ func run(main, hero, d: String) -> void:
 		# ONE BIG ENEMY
 		_only_dead()
 		_clear_waits()
-		_one_big(2.3)
+		# (whoever fell at his feet is off the stones, so that he is seen whole)
+		for m in foes_.duplicate():
+			if is_instance_valid(m) and m.world.distance_to(h.world) < 2.6:
+				foes_.erase(m)
+				M._monsters.list.erase(m)
+				m.queue_free()
+		_one_big(1.75)
 		told.call(way + " one")
 		await _strikes(1.7, 9.0, Callable())
 		await _finish(told, way)
@@ -119,10 +125,16 @@ func _only_dead() -> void:
 func _one_big(far: float) -> void:
 	var was := _kinds
 	_kinds = [M._arg("big") if M._arg("big") != "" else "brute"]
-	_call(h.world + side * far, 0.6)
+	# (a big one, whether this floor keeps one or not)
+	var kept = M._monsters.file_plain
+	M._monsters.file_plain = null
+	# (up the picture from him, so that he is before it and never behind; it stands)
+	_call(h.world + Vector2(-0.92, 0.38) * far, 0.0)
+	M._monsters.file_plain = kept
 	_kinds = was
 	var m = foes_[-1] if not foes_.is_empty() else null
-	if m != null:
+	print("FILM the big one: ", m.kind if m != null else "nobody")
+	if m != null and not m.dead:
 		m.max_life = 1.0e6
 		m.life = m.max_life
 
@@ -142,6 +154,12 @@ func _strikes(secs: float, at: float, more: Callable) -> void:
 
 func _finish(told: Callable, way: String) -> void:
 	h.kit.favour = h.kit.full_at()
+	# (with two they last till he tears both open: the last of the four blows fells them)
+	if way == "two":
+		for m in foes_:
+			if is_instance_valid(m) and not m.dead and m.max_life < 100.0:
+				m.max_life = h.avg_hit(1, 1.0) / float(h.kit._def(1)["dmg"]) * 2.4 * 0.7
+				m.life = m.max_life
 	told.call(way + " finish")
 	await _play(1.25 if way == "shield" else 1.75, func(t: float) -> void:
 		if t < 0.05:

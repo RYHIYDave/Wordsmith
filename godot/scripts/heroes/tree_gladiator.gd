@@ -38,7 +38,7 @@ const NODES := {
 		["...X...", "..XXX..", ".XXoXX.", ".XoooX.", "..XXX.."]],
 	"glapplause": ["Applause", "twin", [8.7, 2.95], ["glcuts"], false, "With two swords, every Thrust that hits wins 1 more favour.",
 		["X.o.o.X", "XX...XX", "XXX.XXX", "XXX.XXX", ".XX.XX."]],
-	"glboth": ["Both Hands", "twin", [9.9, 3.85], ["glapplause"], true, "With two swords, every 3rd Thrust hits every enemy around you.",
+	"glboth": ["Both Hands", "twin", [9.9, 3.85], ["glapplause"], true, "With two swords, every 3rd Twin Cut hits every enemy around you.",
 		["..XXX..", ".X...X.", "X.....X", ".X...X.", "..XXX.."]],
 	"glfeet": ["Light Feet", "twin", [7.4, 0.45], ["glquick"], false, "With two swords, you run 12% faster.",
 		["XX.....", "XX.....", "XXX....", "XXXXXo.", "XXXXXX."]],

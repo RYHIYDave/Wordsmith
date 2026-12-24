@@ -84,11 +84,12 @@ func _thrown(c: CanvasItem, T: Dictionary) -> void:
 		for k_ in 4:
 			var w := 2.6 - 0.5 * k_
 			var x := (k_ - 1.5) * 2.2
-			c.draw_primitive(PackedVector2Array([o + Vector2(x - w, 14), o + Vector2(x + w, 14), o + Vector2(x * 0.4, 14 + (46.0 - 8.0 * k_) * (1.0 - u))]), PackedColorArray([CYAN[k_ % 3], CYAN[k_ % 3], CYAN[2]]), PackedVector2Array())
-	thing(c, T["thrown"]["at"][n], o, T["thrown"]["middle"])
+			c.draw_primitive(PackedVector2Array([o + Vector2(x - w, 9), o + Vector2(x + w, 9), o + Vector2(x * 0.4, 9 + (46.0 - 8.0 * k_) * (1.0 - u))]), PackedColorArray([CYAN[k_ % 3], CYAN[k_ % 3], CYAN[2]]), PackedVector2Array())
+	# (as large and as fine as the one still in his hand: a dot of his figure is a dot of it)
+	thing(c, T["thrown"]["at"][n], o, T["thrown"]["middle"], Color.WHITE, kit.h.art.last_scale)
 	if n % 6 == 0:
-		piece(c, o, [[-13, 0], [0, -2.4], [13, 0], [0, 2.4]], CYAN[0])
-		piece(c, o, [[0, -13], [2.4, 0], [0, 13], [-2.4, 0]], CYAN[0])
+		piece(c, o, [[-9, 0], [0, -1.8], [9, 0], [0, 1.8]], CYAN[0])
+		piece(c, o, [[0, -9], [1.8, 0], [0, 9], [-1.8, 0]], CYAN[0])
 
 
 func _process(dt: float) -> void:
