@@ -284,6 +284,17 @@ func _sleeper(i: int, dt: float) -> void:
 	_show("sleeper%d" % i, (6 if s["turned"] else 0) + b)
 
 
+## (his own window opens only when something that stands really hides him: here everything is wanted seen)
+var _hid := 0.0
+func _windows(dt: float) -> void:
+	super(dt)
+	var hp := Iso.to_screen(hero.world.x, hero.world.y)
+	_hid = move_toward(_hid, 1.0 if _hidden(hp - Vector2(0, 34), hero.position.y, Vector2(11, 24)) else 0.0, dt / 0.2)
+	var wide: PackedVector4Array = _stand_mat.get_shader_parameter("wide")
+	wide[0] = Vector4(80, 78, _hid, 0.2)
+	_stand_mat.set_shader_parameter("wide", wide)
+
+
 ## SNOW, under the hall's own picture and over what lies beyond it: so it falls outside, past the window and through the open gate, and not on the floor.
 func _draw_snow() -> void:
 	var mid := _mid()

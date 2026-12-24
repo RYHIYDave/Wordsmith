@@ -33,7 +33,9 @@ const CYAN: RGB[] = [[10, 24, 56], [12, 42, 80], [14, 64, 104], [18, 92, 130], [
 function day(c: RGB, i: number, m: number): RGB {
   if (m === EMBER || m === TEAL && i > 5) return c;
   const g = c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2, sun = mn(1, mx(0, (i - 4) / 2)), k = m === STONE || m === FLAG || m === SNOW ? 1 : 0.55;
-  const shade: RGB = m === SNOW ? [c[0] * 0.95 + 62, c[1] * 0.92 + 60, c[2] * 0.7 + 78] : [c[0] * 0.85 + 40, c[1] * 0.85 + 34, c[2] * 0.68 + 40];
+  // (snow: blue in the shade, hardly gold in the sun)
+  if (m === SNOW) return ([[74, 86, 128], [88, 102, 146], [106, 122, 166], [128, 146, 188], [152, 172, 208], [182, 198, 222], [216, 218, 224], [244, 234, 220], [255, 250, 238]] as RGB[])[i];
+  const shade: RGB = [c[0] * 0.92 + 48, c[1] * 0.94 + 44, c[2] * 0.74 + 46];
   const gold: RGB = [g * 1.06 * k + c[0] * 1.02 * (1 - k) + 24, g * 0.97 * k + c[1] * 0.96 * (1 - k) + 14, g * 0.78 * k + c[2] * 0.8 * (1 - k)];
   return [0, 1, 2].map((q) => mn(255, shade[q] * (1 - sun) + gold[q] * sun)) as RGB;
 }

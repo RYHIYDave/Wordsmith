@@ -29,6 +29,12 @@ func run(M, hero, dir: String) -> void:
 			await _lives()
 		"cost":
 			await _cost()
+		"morning":
+			M.loot.morning = true
+			M.way_depth = 3
+			await _again()
+			await _put(Vector2(12.9, 11.8), 1.0)
+			await _shot("morning")
 		_:
 			await _shot("town_%s" % _tag)
 	print("TOWNANEW DONE (%s)" % _tag)
@@ -96,8 +102,11 @@ func _states() -> void:
 	await _m._wait(1.5)
 	await _shot("s11_gate_up")
 	# the waypoint, asleep as he comes in and awake once he has been by
+	var deep: int = _m.way_depth
+	_m.way_depth = maxi(3, deep)
 	await _put(Vector2(9.5, 9.4), 1.2)
 	await _shot("s12_waypoint")
+	_m.way_depth = deep
 	# the corner: the hatch, the cage's way up, the cage
 	_m.loot.quest_given = true
 	var C = T.cage
