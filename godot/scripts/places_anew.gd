@@ -11,6 +11,12 @@ const LAST := 21
 
 const SCRIPTS := {
 	7: "res://scripts/ledge_anew.gd",
+	8: "res://scripts/canyon_anew.gd",
+}
+## Each place's own check, by its word after `--only=`.
+const CHECKS := {
+	"ledgeanew": "res://scripts/check_ledge_anew.gd",
+	"canyonanew": "res://scripts/check_canyon_anew.gd",
 }
 
 

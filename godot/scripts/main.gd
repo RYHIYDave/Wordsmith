@@ -6337,9 +6337,9 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_ways_open.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE LEDGE ROAD ANEW, floor 7: --only=ledgeanew, check_ledge_anew.gd)
-	if _arg("only") == "ledgeanew":
-		await load("res://scripts/check_ledge_anew.gd").new().run(self, hero, dir)
+	# (THE PLACES PAINTED ANEW, each with a check of its own, its pictures, walk and film: places_anew.gd CHECKS)
+	if PrisonWhole.Places.CHECKS.has(_arg("only")):
+		await load(PrisonWhole.Places.CHECKS[_arg("only")]).new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "prisonwhole":

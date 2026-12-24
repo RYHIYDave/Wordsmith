@@ -121,7 +121,13 @@ export type Skin = {
   /** THE GROUND'S OWN SUN (scale/CUT_WALLS.md, "Shade on the ground"): on what is walked on, and on what stands on it, a shade needs a thrower one sees. Land throws
    *  `land` as far as the light's own way would, and only what stands higher than `from` over it; things that stand on the ground `things` as far; what
    *  stands up on the cliffs or down in the pit throws none there. `within`: where it falls at all. Faces and tops of the land keep the long light. */
-  low?: { land: number; things: number; from: number; within: (x: number, y: number) => boolean };
+  low?: { land: number; things: number; from: number; within: (x: number, y: number) => boolean; /** (the way of the ground's own light over it, for each unit it falls, where that is not the place's) */ way?: (x: number, y: number) => [number, number]; /** (what is as great as a wall is lit as the walls are) */ small?: boolean; /** (how flat the land must lie to be ground: 0.7) */ steep?: number };
+  /** No hollow's shade on the flat ground round whatever stands on it (else each small thing on bright sand has a square of dusk about it). */
+  openGround?: boolean;
+  /** A place whose light does not come from one side everywhere (a canyon: at each bend the other wall burns): its way at a spot, as `setLight`'s first two. */
+  way?: (x: number, y: number) => [number, number];
+  /** How much light a lit wall throws back onto a spot (0 to 2; a stuff's warm rows), whatever stands between. */
+  thrown?: (x: number, y: number, z: number, nx: number, ny: number, nz: number) => number;
   /** A PLACE THAT TELLS ITS OWN LIGHT (a sea of lit cloud under it, no sun): what a dot gets, as [so much that hollows take away, so much on top of it], in place of the night's own
    *  and the one light. `free(dx, dy, dz, far, things)`: whether nothing stands in that direction for so many tiles (`things` true: only what stands on the ground is asked). */
   light?: (x: number, y: number, z: number, nx: number, ny: number, nz: number, flat: boolean, what: number, free: (dx: number, dy: number, dz: number, far: number, things?: boolean) => boolean) => [number, number];
@@ -441,7 +447,7 @@ function seesLow(x: number, y: number, z: number, nx: number, ny: number, nz: nu
   if (!q.within(x, y)) return false;
   let r = false;
   for (const [k, p] of [[q.land, 1], [q.things, 2]]) {
-    const l = Math.hypot(AX * k, AY * k, 1), dx = (-AX * k) / l, dy = (-AY * k) / l, dz = 1 / l, up = p === 1 ? mx(0, q.from - mx(0, z)) : 0;
+    const W0 = q.way ? q.way(x, y) : [AX, AY], l = Math.hypot(W0[0] * k, W0[1] * k, 1), dx = (-W0[0] * k) / l, dy = (-W0[1] * k) / l, dz = 1 / l, up = p === 1 ? mx(0, q.from - mx(0, z)) : 0;
     part1 = p;
     r = march(x + nx * 0.02 + dx * 0.012, y + ny * 0.02 + dy * 0.012, z + nz * 0.02 + dz * 0.012 + up, dx, dy, dz, mx(0.1, ((p === 1 ? CEIL : 5) - z) / dz), false);
     part1 = 0;
@@ -524,7 +530,16 @@ export function look(sx: number, sy: number, ground: boolean): Dot {
   return out;
 }
 
+/** The light's way as it is at a spot (`Skin.way`). */
+function turnLight(x: number, y: number): void {
+  const w = skin.way!(x, y);
+  if (w[0] === AX && w[1] === AY) return;
+  AX = w[0]; AY = w[1];
+  const l = Math.hypot(AX, AY, 1);
+  LX = -AX / l; LY = -AY / l; LZ = 1 / l;
+}
 function shade(px: number, py: number, pz: number, what: number, o: Obj | null, ground: boolean, sx: number, sy: number, mirrored: boolean): number {
+  if (skin.way) turnLight(px, py);
   const e = 0.011;
   let nx = near(px + e, py, pz, ground) - near(px - e, py, pz, ground), ny = near(px, py + e, pz, ground) - near(px, py - e, pz, ground), nz = near(px, py, pz + e, ground) - near(px, py, pz - e, ground);
   const nl = Math.hypot(nx, ny, nz) || 1;
@@ -556,7 +571,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   // edges and hollows, from the shape itself: an edge catches light, a hollow holds the dark
   const r1 = 0.055, c1 = near(px + nx * r1, py + ny * r1, pz + nz * r1, ground) / r1, r2 = 0.24, c2 = near(px + nx * r2, py + ny * r2, pz + nz * r2, ground) / r2;
   let ao = mn(1, 0.42 + 0.58 * mn(1, c1 * 0.45 + c2 * 0.62));
-  if (flat && !skin.light) ao = mn(ao, 0.5 + 0.5 * mn(1, (near(px, py, pz + 0.62, ground) / 0.62) * 1.05));
+  if (flat && skin.openGround) ao = 1; else if (flat && !skin.light) ao = mn(ao, 0.5 + 0.5 * mn(1, (near(px, py, pz + 0.62, ground) / 0.62) * 1.05));
   let edge = flat ? 0 : mx(0, 1 + near(px - nx * 0.045, py - ny * 0.045, pz - nz * 0.045, ground) / 0.045 - 0.12);
   if (unders.length) edge = mn(1, edge); // (a sliver thinner than that is no brighter than an edge)
   // what the night itself gives: from above and from the left most
@@ -571,8 +586,8 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   if (own) v = S.lit >= 0 ? S.lit : v + own[1];
   // THE LIGHT
   toLight = true;
-  const within0 = sources.length > 0, src = within0 ? aim(px, py, pz) : null, face = within0 ? (src ? nx * lx + ny * ly + nz * lz : 0) : nx * LX + ny * LY + nz * LZ, low = !!skin.low && (what === 1 || (what === 4 && nz > 0.7 && pz > -0.1 && pz < 0.5) || (what === 3 && onGround(o!))),
-    lit = face > 0.02 && !(well && pz < -0.02) && (low ? seesLow(px, py, pz, nx, ny, nz) : sees(px, py, pz, nx, ny, nz));
+  const low = !!skin.low && (what === 1 || (what === 4 && nz > (skin.low.steep ?? 0.7) && pz > -0.1 && pz < 0.5) || (what === 3 && onGround(o!) && !(skin.low.small && great(o!))));
+  const within0 = sources.length > 0, src = within0 ? aim(px, py, pz) : null, face = within0 ? (src ? nx * lx + ny * ly + nz * lz : 0) : nx * LX + ny * LY + nz * LZ, lit = face > 0.02 && !(well && pz < -0.02) && (low ? seesLow(px, py, pz, nx, ny, nz) : sees(px, py, pz, nx, ny, nz));
   if (own) {
     // (told already)
   } else if (within0) {
@@ -602,6 +617,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     if (k > 0.25 && q > 0.45) { lampsAway = true; if (march(px + nx * 0.02, py + ny * 0.02, pz + nz * 0.02, ax / q, ay / q, az / q, q - 0.35, ground)) k *= 0.15; lampsAway = false; }
     if (l.hot) hot += k; else if (l.cold) cold += k; else warm += k;
   }
+  if (skin.thrown) warm += skin.thrown(px, py, pz, nx, ny, nz);
   if (unders.length) warm = mn(warm, 2.4);
   if (flat && !Number.isNaN(S.cx)) (warm = warm > 1.25 ? 1.45 : warm > 0.42 ? 0.5 : 0), (hot = hot > 1.2 ? 1.6 : hot > 0.5 ? 0.7 : 0);
   // THE SECOND LIGHT, out of the floor's cracks
@@ -692,6 +708,7 @@ export function floorAt(x: number, y: number): [number, number, number] {
   let warm = 0;
   for (const l of lcells[j * W + i]) { const q = Math.hypot(l.x - x, l.y - y, 1); if (q < l.r && !l.cold) warm += ((l.k * 1.6) / (1 + (q * q) / (l.fall === undefined ? 1.4 : l.fall + 0.3))) * mn(1, (l.r - q) / 0.9); }
   S.water = 9; S.mirror = 0;
+  if (skin.way) turnLight(x, y);
   if (veins.length) {
     const V = veinNear(x, y), glow = V[0] < V[4] ? ((V[5] * 1.6) / (1 + (V[0] * V[0]) / 0.95)) * mn(1, (V[4] - V[0]) / 0.9) : 0;
     skin.floor(x, y, i, j);

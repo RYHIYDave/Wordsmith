@@ -85,7 +85,7 @@ if name == 'deep':
         for k in range(4):
             a[[y for y in range(h) if (y >> 3) % 4 == k]] = raw(H[k]['pictures'][f]['c'], w)
         head[f] = {'w': w, 'h': h, 'at': pic(a)}
-    for f in ('sky', 'sky_more', 'cloud', 'cloud_day'):
+    for f in ('sky', 'sky_more', 'cloud', 'cloud_day', 'beam'):
         if f in H[0]:
             head[f] = H[0][f]
     for f in [f for f in ('near', 'far', 'near2', 'far2') if f in H[0]]:

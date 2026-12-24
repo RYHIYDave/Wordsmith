@@ -1,6 +1,6 @@
 // THE PLACES MADE SOLID (tools/godot_solid.ts bakes them): each its layings, how one is laid, its deep, its mist, and where its files go.
 import fs from 'node:fs';
-import { gunzipSync } from 'node:zlib';
+import { deflateSync, gunzipSync } from 'node:zlib';
 import type { Deep } from '../src/art/solid/deep';
 import type { Layout, RGB } from '../src/art/solid/world';
 import { MIST, layTomb } from '../src/art/king_tomb';
@@ -26,6 +26,8 @@ export type Place = { out: string; layings: string[]; lay: (name: string, step?:
   /** The widest the sheet of what stands may be (4096 if not told). */
   widest?: number;
   sky?: Sky;
+  /** Every colour as it is where a light of its own shape falls on what is baked in the shade (solid_place.gd `beam`). */
+  beam?: () => RGB[];
   /** Rows of colours Godot must know by name. */
   rows?: Record<string, number>;
   /** What turns in its near deep: so many steps of it, each drawn whole within a box of that picture; -1: the picture without it. */
@@ -127,5 +129,21 @@ PLACES.ledge = {
     pictures: [['far', LD.PW, LD.PH, (x, y) => LD.dot(x, y)], ['clouds', LD.BIRD * 6, LD.BIRD / 2, (x, y) => (LD.bird(((x % LD.BIRD) + 0.5) / (LD.BIRD / 2) - 1, (y + 0.5) / (LD.BIRD / 2) - 0.5, Math.floor(x / LD.BIRD)) ? 255 : 0)],
       ['bank', LD.BW, LD.BH, (x, y) => LD.bank(x, y)], ['tear', LD.TW, LD.TH, (x, y) => LD.tear(x, y)]],
     tones: LD.tones, more: { moon: [0, -4000], skies: 0 },
+  },
+};
+// (floor 8, Echo Canyon at sunset)
+import { MIST as CANYON_MIST, layCanyon } from '../src/art/canyon_anew';
+import * as CD from '../src/art/canyon_deep';
+PLACES.canyon = {
+  out: 'godot/assets/canyon_anew', layings: ['', '_n1', '_n2', '_n3'].map((n) => `floor8v3${n}`), mist: CANYON_MIST,
+  lay: (name) => {
+    const f = `godot/assets/${name}/`, T = JSON.parse(fs.readFileSync(`tools/floor8_things/${name}.json`, 'utf8')).things as [string, number, number][], layout = read(`${f}layout.json`);
+    const laid = layCanyon({ name, layout, things: T.map(([what, x, y]) => ({ what, x, y })), land: read(`${f}land.json`), holds: read(`${f}holds.json`), way: wayOf(layout) }), { raw, ...heard } = laid.more.heard as { raw: Uint8Array };
+    laid.more.heard = { ...heard, z: deflateSync(raw, { level: 9 }).toString('base64') };
+    return laid;
+  },
+  sky: {
+    pictures: [['far', CD.PW, CD.PH, CD.dot], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]],
+    tones: CD.tones, more: { moon: [0, -4000], skies: 0 },
   },
 };
