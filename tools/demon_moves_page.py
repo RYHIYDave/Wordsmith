@@ -22,8 +22,8 @@ class Scene:
         p = him(n)
         if faint is not None:
             a = np.asarray(p).copy(); m = a[..., 3] > 0; a[m, :3] = np.array([18, 130, 154]); yy, xx = np.nonzero(m); a[..., 3] = np.where(m, int(255 * faint), 0); p = Image.fromarray(a, 'RGBA')
-        put(s.img, p, (180, 276), s.at(x, y - lift))
-        if fx: put(s.img, him(n + '_fx'), (270, 366), s.at(x, y - lift))
+        put(s.img, p, (220, 276), s.at(x, y - lift))
+        if fx: put(s.img, him(n + '_fx'), (310, 366), s.at(x, y - lift))
         return s
     def foe(s, kind, face, l, f, x, y, up=0, turn=0, sh=True):
         if sh: s.img = shade(s.img, s.at(x + 2, y), 15 if up == 0 else 11, 6 if up == 0 else 4)
@@ -36,7 +36,7 @@ class Scene:
     def flying(s, t, org, x, y, n, hx, hy):
         """Pieces thrown, none of them before his face, his arms or his chest."""
         from scipy import ndimage
-        a = np.zeros((s.img.height, s.img.width), np.uint8); p = him(n); q = Image.new('L', s.img.size); q.paste(p.getchannel('A'), tuple(int(v) for v in (s.at(hx, hy)[0] - 180, s.at(hx, hy)[1] - 276))); m = np.asarray(q) > 0
+        a = np.zeros((s.img.height, s.img.width), np.uint8); p = him(n); q = Image.new('L', s.img.size); q.paste(p.getchannel('A'), tuple(int(v) for v in (s.at(hx, hy)[0] - 220, s.at(hx, hy)[1] - 276))); m = np.asarray(q) > 0
         o = Image.new('L', s.img.size); o.paste(Image.fromarray(t), tuple(int(v) for v in (s.at(x, y)[0] - org[0], s.at(x, y)[1] - org[1]))); a = np.asarray(o).copy(); lab, k = ndimage.label(a > 0, np.ones((3, 3)))
         for i in range(1, k + 1):
             if (m & (lab == i)).any(): a[lab == i] = 0
@@ -66,7 +66,7 @@ P.row([a, b, c], ['One: his left, from high behind him, right across.', 'Two: ou
 # ---- HOLD
 P.head('HOLD: DAMNING', 'he tears the fire out of the floor, and out of everyone who burns')
 def three(n, foes, fires=0, before=None, after=None, x0=212, y=392):
-    s = Scene(square, (x0, y - 212, x0 + 386, y + 46), RAIN); s.o = (300, y - 212); b = lambda f: s.fire('flame%d' % (f[4] % 5), fires + f[4] % 7, f[4], f[5] - (f[6] if len(f) > 6 else 0) + 1, .8) if fires else 0
+    s = Scene(square, (x0, y - 226, x0 + 386, y + 46), RAIN); s.o = (300, y - 226); b = lambda f: s.fire('flame%d' % (f[4] % 5), fires + f[4] % 7, f[4], f[5] - (f[6] if len(f) > 6 else 0) + 1, .8) if fires else 0
     if before: before(s)
     for f in [f for f in foes if f[5] < y]: s.foe(*f); b(f)
     s.he(n, 470, y)

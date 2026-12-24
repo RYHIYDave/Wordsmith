@@ -15,7 +15,9 @@ export function tipsAt(m: ShadowMove, t: number): { L: V3[]; R: V3[]; s: ReturnT
   const k: Kit = { sc, s, far: () => false, tail: 0, paws: false, palm: more.palm, grip: more.grip }, mat = sc.mat({ ramp: ['#000000', '#000000', '#000000', '#000000', '#000000'] });
   const out: Built = { floor: [], flames: [], smoke: [], jaw: s.head };
   claws(k, mat, mat, 1.15, out);
-  return { L: out.tips?.find((c) => c.side === 1)?.at ?? [], R: out.tips?.find((c) => c.side === -1)?.at ?? [], s };
+  // (a claw planted flat on the floor has no tips of its own told: they lie before its wrist, dug in)
+  const flat = (h: V3): V3[] => [9, 3, -3, -9].map((y) => [h[0] + 21, h[1] + y, Math.max(0, h[2] - 7)] as V3);
+  return { L: out.tips?.find((c) => c.side === 1)?.at ?? flat(s.handL), R: out.tips?.find((c) => c.side === -1)?.at ?? flat(s.handR), s };
 }
 if (process.argv[1].endsWith('demon_moves_check.ts')) {
   const only = process.argv.slice(2);

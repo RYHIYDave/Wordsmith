@@ -1,4 +1,4 @@
-// THE DEMON'S NEW MOVES, raw pictures of him on his whole canvas (360 by 360, his foot's point at 180, 276).
+// THE DEMON'S NEW MOVES, raw pictures of him on his whole canvas (440 by 400, his foot's point at 220, 276).
 //   npx tsx tools/demon_moves_pics.ts <dir> <name=move:picture:side[:hot]> [...]     also `stand`, `run`: his own
 //   with a fifth part `L,12` (his left's talons, from picture 12; `LR` both; then how broad and how torn) also <name>_fx.png, what they leave, 90 dots larger to every side
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -13,6 +13,8 @@ import { DEMON_MOVES_ANEW, drawDemonMove } from '../src/art/demon_moves_anew';
 import { drawShadowAt, shadowMoves } from '../src/dev/shadow_moves';
 import { talonSheets } from '../src/art/demon_moves_anew_fx';
 import { tipsAt } from './demon_moves_check';
+import { WARLOCK_MOVES_ANEW, paintWarlockAnew } from '../src/art/demon_moves_anew_warlock';
+import { WL_MOVES, paintWarlockUp } from '../src/art/warlock_up_art';
 
 paintWithoutCanvas();
 gameSwitches();
@@ -30,6 +32,13 @@ mkdirSync(dir, { recursive: true });
 const old = shadowMoves();
 for (const w of what) {
   const [name, rest] = w.split('='), [key, f, side, hot, fx] = rest.split(':'), turn = MORE_TURN[side as MoreSide];
+  if (key.startsWith('w_')) {
+    // (the Warlock, laid with his foot's point where the Demon's is)
+    const m = WARLOCK_MOVES_ANEW[key.slice(2)], p = m ? paintWarlockAnew(m, Number(f), side as 'side') : paintWarlockUp(WL_MOVES()[key.slice(2) as 'stand'], Number(f) / 30, side as 'side'), q = new Uint8Array(440 * 400 * 4), [ax, ay] = p.st.at([0, 0, 0]).map(Math.round);
+    for (let y = 0; y < p.px.h; y++) for (let x = 0; x < p.px.w; x++) { const X = x - ax + 220, Y = y - ay + 276; if (X >= 0 && Y >= 0 && X < 440 && Y < 400) q.set(p.px.d.subarray((y * p.px.w + x) * 4, (y * p.px.w + x) * 4 + 4), (Y * 440 + X) * 4); }
+    writeFileSync(`${dir}/${name}.png`, png(440, 400, q));
+    continue;
+  }
   const d = DEMON_MOVES_ANEW[key] ? drawDemonMove(DEMON_MOVES_ANEW[key], Number(f), turn) : drawShadowAt('front', old[{ stand: 0, run: 1, slashL: 2, slashR: 3, damning: 21 }[key] as number], Number(f) / 30, turn);
   if (fx) {
     const [c, from, wide, tear, to] = fx.split(','), m = DEMON_MOVES_ANEW[key];
