@@ -135,7 +135,7 @@ func _s_find() -> void:
 	_line(p.rows == ["run", "paint"], "the crowds off by their own row, the new way to play still on: %s" % [p.rows])
 	await _shot("page_two_on")
 	await _press(p, "row", "menus")
-	_line(p.rows == ["run", "paint", "items", "menus"] and p.say != "", "the new menus bring the item pictures with them: %s, \"%s\"" % [p.rows, p.say])
+	_line(p.rows == ["run", "paint", "menus", "items"] and p.say != "", "the new menus bring the item pictures with them: %s, \"%s\"" % [p.rows, p.say])
 	await _press(p, "row", "items")
 	_line(p.rows == ["run", "paint"], "and go with them: %s, \"%s\"" % [p.rows, p.say])
 	await _press(p, "row", "fights")
