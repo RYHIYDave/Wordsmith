@@ -41,7 +41,7 @@ if '--upright' in sys.argv: sys.exit()
 step('test'); step('real')
 t = f'{u}/test'
 print('TESTPAGE the test folder:', sorted(os.listdir(t)))
-rows = ['run', 'paint', 'demon', 'turrets', 'cards']
+rows = ['run', 'crowds', 'paint', 'demon', 'turrets', 'cards']
 json.dump({'rows': rows, 'starts': 2}, open(f'{t}/on.json', 'w')); step('broken')
 json.dump({'rows': rows, 'starts': 0}, open(f'{t}/on.json', 'w')); step('gate', 0)
 if not SEEN:

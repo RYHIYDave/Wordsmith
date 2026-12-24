@@ -239,6 +239,10 @@ static func parts(main) -> Array:
 	else:
 		spd.append(["IN PLAY, LAST MINUTE", "no play yet"])
 	spd.append(["LONGEST SINCE OPEN", ("%.0f MS" % (longest * 1000.0)) if longest > 0.0 else NOT_TOLD])
+	# (THE CROWDS, on a tester's phone that has met one: how many of them it can have at once: crowd_pace.gd)
+	var crowd: String = preload("res://scripts/crowd_pace.gd").said() if TestPage.gate() else ""
+	if crowd != "":
+		spd.append(["CROWD", crowd])
 	if floor_times.is_empty():
 		spd.append(["FLOOR CHANGES", "none yet"])
 	for i in floor_times.size():

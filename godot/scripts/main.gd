@@ -236,6 +236,8 @@ const ENDLESS_CARD_MORE := 1.5
 ## asked of again: {place, depth, by, of}, {} none)
 const OneLife := preload("res://scripts/one_life.gd")
 const OneRun := preload("res://scripts/one_run.gd")
+## (THE HORDE, the floor's crowds, behind its switch HORDES, off: horde.gd)
+const Horde := preload("res://scripts/horde.gd")
 ## (ONE RUN, one_run.gd: [a level past the last floor, the step of difficulty it was for him]: each level after it a step more)
 var steps := [1, 1]
 var one_told := false
@@ -1370,6 +1372,12 @@ func _ready() -> void:
 	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: `--bossretry=1` for its check and film, `=0` off)
 	# (ONE RUN, ONE LIFE: `--run=1` turns on both: one_run.gd)
 	preload("res://scripts/one_run.gd").begin(self)
+	# (HORDES: the way to the boss is a crowd: RUN turns it on, one_run.gd; `--hordes=1` alone on, `=0` alone off: horde.gd)
+	if _arg("hordes") != "":
+		Horde.HORDES = _arg("hordes") == "1"
+	# (how many of a crowd stand at once is the phone's to say: `--crowdpace=0` as many as the floor has: crowd_pace.gd)
+	if _arg("crowdpace") != "":
+		Horde.Pace.ON = _arg("crowdpace") == "1"
 	if _arg("onelife") != "":
 		OneLife.ONE_LIFE = _arg("onelife") == "1"
 	if _arg("bossretry") != "":
@@ -2936,6 +2944,10 @@ func _build(where: String, arrive: String) -> void:
 			daily.dice("the foes")
 			daily.bare(mdata)
 		monsters.load_floor(dir + "/monsters.json", MONSTER_DIR, mdata, held)
+		# (HORDES: the floor's crowds laid out along the way, their share taken from its packs: horde.gd)
+		loot.thin = 1.0
+		if Horde.HORDES and where.begins_with("floor"):
+			Horde.lay(self, monsters, map, visit_seed)
 		_chained_mdata = mdata
 		floor_mdata = mdata
 		# (THE PRIZE CARRIERS: one carrying Plundering or Greed stands out, its pillar of light, its finding told: prize_carry.gd)
@@ -6233,6 +6245,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE RUN'S RULES: the saves, tools/run_saves_check.py; how long a floor takes; its film)
 	if _arg("only") in ["runsaves", "runfilm"]:
 		await load("res://scripts/check_run_%s.gd" % _arg("only").trim_prefix("run")).new().go(self, hero, dir)
+		return
+	# (HORDES: what an awake one costs; the falls, every hero's moves, standing still; its film: check_horde*.gd)
+	if _arg("only") in ["hordecost", "hordes", "hordefilm"]:
+		await load("res://scripts/%s.gd" % {"hordecost": "check_horde_cost", "hordes": "check_hordes", "hordefilm": "film_hordes"}[_arg("only")]).new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PHONE DECIDES HOW MANY: --only=crowdpace --hordes=1, check_crowd_pace.gd)
+	if _arg("only") == "crowdpace":
+		await load("res://scripts/check_crowd_pace.gd").new().run(self, hero, dir)
+		get_tree().quit()
 		return
 	if _arg("only") == "runtime":
 		await load("res://scripts/check_run_time.gd").new().run(self, hero, dir)
