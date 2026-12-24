@@ -64,6 +64,7 @@ const ICON_NAMES := {"chest": "chest", "way": "waypoint", "down": "way down", "h
 const R := 36
 const MH := 46.0
 const Slate := preload("res://scripts/slate.gd")
+const Pages := preload("res://scripts/pages_anew.gd")
 
 
 ## Where the small map and the pause button stand (THE MENUS PAINTED ANEW, slate.gd ON: side by side, the button a thumb's size, both clear of the
@@ -771,7 +772,7 @@ func _large(W: float, H: float) -> void:
 	# screen, the map is centred on him instead)
 	var top := 6
 	var avail_w := int(W) - 12
-	var avail_h := int(H) - top - 30
+	var avail_h := int(H) - top - (26 if Slate.ON else 30)
 	var bw := _x1 - _x0 + 1
 	var bh := _y1 - _y0 + 1
 	var k := maxi(1, mini(3, mini(avail_w / bw, avail_h / bh)))
@@ -803,7 +804,8 @@ func _large(W: float, H: float) -> void:
 		var s: int = int(m[4]) + k - 1
 		_rect(ox + (m[0] - m[1] + map.h - 1) * k - (s >> 1), oy + ((m[0] + m[1]) >> 1) * k - (s >> 1), s, s, m[2])
 	# (the legend, on its own dark strip so that the dimmed screen under it does not show through)
-	_rect(0, H - 25, W, 25, P["black"])
+	if not Slate.ON:
+		_rect(0, H - 25, W, 25, P["black"])
 	var ly := H - 10
 	var items: Array = [[P["white"], "you"], [P["gd4"], "chest"], [P["fr5"], "guardian"], [P["bl4"], "boss"], [P["tl4"], "way home"]]
 	if down:
@@ -816,6 +818,14 @@ func _large(W: float, H: float) -> void:
 			if _has_icon(m) and not had.has(str(m[6])):
 				had[str(m[6])] = true
 				items.append([m[2], ICON_NAMES[str(m[6])], str(m[6])])
+	if Slate.ON:
+		Pages.legend(self, items, func(it, at):
+			if it.size() > 2:
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+				_icon(it[2], floorf(at.x / 2.0), floorf(at.y / 2.0), 1, it[0])
+			else:
+				draw_rect(Rect2(at - Vector2(6, 6), Vector2(12, 12)), it[0]))
+		return
 	var width := 0.0
 	for it in items:
 		width += (7 if it.size() > 2 else 5) + PF.width(it[1], "small") + 7
@@ -850,6 +860,9 @@ func _swipehold_help(help: Array) -> Array:
 func _pause(W: float, H: float) -> void:
 	if audio:
 		_pause_audio(W, H)
+		return
+	if Slate.ON:
+		_hits = Pages.pause(self)
 		return
 	# (on a phone, how the attacks are aimed, over the cooldowns' switch, and over that PLAY UPRIGHT or PLAY SIDEWAYS: ui/panels.ts
 	# drawPause, `opt.aim` and `turn` with a finger only; its buttons taller and its table a phone's)
@@ -959,6 +972,8 @@ func _pause(W: float, H: float) -> void:
 ## THE AUDIO OPTIONS IN THE PAUSE PANEL (audio_opts.gd): the panel as the pause panel's (its shadow, box and hair of light), "Audio"
 ## over the four sliders, their rows taller with a finger, and Back under them, where the pause panel's middle button stands.
 func _audio_layout(W: float, H: float) -> Dictionary:
+	if Slate.ON:
+		return Pages.audio_lay(size)
 	var touch: bool = main._touch != null and main._touch.on
 	var bh := 18.0 if touch else 13.0
 	var rh := 22.0 if touch else 18.0
@@ -977,6 +992,11 @@ func _audio_layout(W: float, H: float) -> Dictionary:
 
 func _pause_audio(W: float, H: float) -> void:
 	var L := _audio_layout(W, H)
+	if Slate.ON:
+		var at := (get_viewport().get_mouse_position() - position) / 2.0
+		Pages.audio(self, size, L, func(i): return aud_drag == i or (aud_drag < 0 and _aud_keys and aud_sel == i), at)
+		_hits = [[L["back"], "audio_back"]]
+		return
 	var px: float = L["px"]
 	var py: float = L["py"]
 	var pw: float = L["pw"]
@@ -1060,6 +1080,9 @@ func _click() -> void:
 ## in the bad red, twice the size; who he was and where he fell (and, lost, what he did); a Normal hero's "You wake in town." and
 ## what it cost, or what the Lexicon and the stash keep; and its one button.
 func _death(W: float, H: float) -> void:
+	if Slate.ON:
+		_hits = Pages.death(self)
+		return
 	var d: Dictionary = main.death_info()
 	var rows: Array = d["rows"]
 	var pw := minf(W - 8, 220.0)
@@ -1103,6 +1126,9 @@ func _waiting_button(x: float, y: float, w: float, h: float, label: String) -> v
 
 ## ONE LIFE (one_life.gd): the panel a hero saved before it is told by, once.
 func _one_life(W: float, H: float) -> void:
+	if Slate.ON:
+		_hits = Pages.onelife(self)
+		return
 	var pw := minf(W - 8, 236.0)
 	var paras: Array = OneLife.told(main.hero_mode).map(func(s): return PF.wrap(s, pw - 20.0))
 	var n := 0

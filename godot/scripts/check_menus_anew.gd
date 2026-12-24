@@ -192,6 +192,10 @@ func run(main, hero, d: String) -> void:
 		await _talents()
 	if part in ["stats", "all"]:
 		await _stats()
+	if part in ["panels", "all"]:
+		await _panels()
+	if part in ["title", "all"]:
+		await _title()
 	if part in ["heroes", "all"]:
 		await _heroes()
 	print("MENUSANEW: %d checks, WRONG: %s" % [n, str(bad)])
@@ -492,3 +496,141 @@ func _heroes() -> void:
 		M._title_down()
 		M.get_tree().paused = false
 		await _wait(0.2)
+
+
+## The panels of the pause button and of the fall, by touch. (With --onelife=1 --ad=fake --shop=fake the fall asks as ONE LIFE does.)
+func _panels() -> void:
+	var m = M._mini
+	var btn := func(id: String) -> Vector2:
+		for q in m._hits:
+			if q[1] == id:
+				return (q[0] as Rect2).get_center() * 2.0 + m.position
+		return Vector2(-1, -1)
+	await tap(hud(m._pause_r(floorf(m.size.x / 2.0))))
+	_line(m.open == "pause", "the pause button tapped: the pause panel")
+	await _shot("p_pause")
+	_clear_of_edges(m._hits.map(func(q): return [q[1], Rect2(q[0].position * 2.0 + m.position, q[0].size * 2.0)]), "the pause panel")
+	var was: String = M._touch.label()
+	await tap(btn.call("aim"))
+	_line(M._touch.label() != was, "the attacks' switch tapped: %s, then %s" % [was, M._touch.label()])
+	await tap(btn.call("aim"))
+	await tap(btn.call("sound"))
+	_line(m.audio, "AUDIO tapped: the sliders")
+	var AO = preload("res://scripts/audio_opts.gd")
+	var before: int = AO.level["Music"]
+	var LL: Dictionary = m._audio_layout(m.size.x / 2.0, m.size.y / 2.0)
+	var pp: Dictionary = AO.parts(LL["rows"][1], LL["lw"])
+	var tr: Rect2 = pp["track"]
+	await drag(tr.end * 2.0 + m.position - Vector2(20, 6), tr.position * 2.0 + m.position + Vector2(tr.size.x * 0.8, 6))
+	_line(absi(int(AO.level["Music"]) - 40) <= 3, "MUSIC drawn to two fifths: %d, then %d" % [before, AO.level["Music"]])
+	await _shot("p_audio")
+	AO.set_level("Music", before)
+	AO.save()
+	await tap(btn.call("audio_back"))
+	_line(not m.audio and m.open == "pause", "BACK tapped: the pause panel again")
+	if btn.call("quit").x > 0.0:
+		await tap(btn.call("quit"))
+		_line(m.end_armed == m._end_asks(), "END RUN or GIVE UP tapped once: only asked")
+		await _shot("p_end")
+	await tap(btn.call("resume"))
+	_line(m.open == "", "RESUME tapped: the game goes on")
+	if not M.is_home(M.place):
+		await tap(hud(m._map_r(floorf(m.size.x / 2.0))))
+		_line(m.open == "map", "the small map tapped: the large one")
+		await _shot("p_map")
+		await tap(M.get_viewport().get_visible_rect().size / 2.0)
+		_line(m.open == "", "tapped again: gone")
+	M.fall_lost = {}
+	for what in ["death", "onelife"]:
+		m.show_panel(what)
+		await _wait(0.3)
+		await _shot("p_%s_wait" % what)
+		await M.get_tree().create_timer(1.3, true).timeout
+		await _shot("p_" + what)
+		_line(m._hits.size() == 1, "%s: one button" % what)
+		m.show_panel("")
+		await _wait(0.2)
+	var a = M._revive
+	if a != null:
+		h.struck_by = "Skeleton"
+		h.life = 0.0
+		h._fall("skeleton")
+		await M.get_tree().create_timer(2.0, true).timeout
+		if a.state != "asking":
+			a._ask()
+		await M.get_tree().create_timer(1.5, true).timeout
+		await _shot("p_revive")
+		_clear_of_edges(a._hits.map(func(q): return [q[1], Rect2(q[0].position * 2.0 + a.position, q[0].size * 2.0)]), "the fall's question")
+		for q in a._hits:
+			if q[1] == "yes":
+				await tap((q[0] as Rect2).get_center() * 2.0 + a.position)
+				break
+		_line(a.state in ["watching", ""], "WATCH tapped: %s" % a.state)
+		await _shot("p_revive_watch")
+		await M.get_tree().create_timer(4.0, true).timeout
+		_line(h.alive, "the ad watched: he stands again")
+
+
+## The start screen and its pages, by touch.
+func _title() -> void:
+	var ts = M.title_up(M.place)
+	ts.resume = "Warrior, level 7, dungeon 3"
+	await _wait(0.6)
+	var item := func(id: String) -> Vector2:
+		var it: Array = ts._items()
+		for i in it.size():
+			if it[i][0] == id:
+				return (ts.layout()["rects"][i] as Rect2).get_center() * 2.0
+		return Vector2(-1, -1)
+	var all := func(name: String) -> void:
+		var it: Array = ts._items()
+		_clear_of_edges(range(it.size()).map(func(i): return [it[i][0], Rect2(ts.layout()["rects"][i].position * 2.0, ts.layout()["rects"][i].size * 2.0)]), name)
+	await _shot("t_menu")
+	all.call("the start screen")
+	await tap(item.call("options"))
+	_line(ts.page == "options", "OPTIONS tapped")
+	await _shot("t_options")
+	all.call("the options")
+	await tap(item.call("audio"))
+	_line(ts.page == "audio", "AUDIO tapped")
+	await _shot("t_audio")
+	await tap(ts._audio_layout()["back"].get_center() * 2.0)
+	_line(ts.page == "options", "BACK tapped: the options")
+	await tap(item.call("about"))
+	_line(ts.page == "about", "ABOUT tapped")
+	await _shot("t_about")
+	var s0: float = ts.ab_scroll
+	await drag(M.get_viewport().get_visible_rect().size * Vector2(0.5, 0.7), M.get_viewport().get_visible_rect().size * Vector2(0.5, 0.3))
+	_line(ts.ab_scroll > s0 + 20.0, "the text drawn up by a finger: %d" % ts.ab_scroll)
+	await tap(ts._about_layout()["back"].get_center() * 2.0)
+	ts.page = "floors"
+	await _wait(0.3)
+	await _shot("t_floors")
+	await tap(ts._floors_layout()["back"].get_center() * 2.0)
+	await tap(item.call("back"))
+	_line(ts.page == "menu", "BACK tapped: the start screen")
+	for w in ["power", "fire", "frost", "lightning", "poison", "swift", "heavy", "eruption"]:
+		var k: Dictionary = L._know(w)
+		for q in ["found", "front", "behind", "gear", "dungeon"]:
+			k[q] = true
+	L.lexicon["frost"] = 2
+	await tap(item.call("lexicon"))
+	_line(ts.lex_open, "LEXICON tapped")
+	var LL: Dictionary = ts._lex_layout()
+	for c in LL["cells"]:
+		if c[1] == "frost":
+			await tap(c[0].get_center() * 2.0)
+	_line(ts._lex_layout()["open"] == "frost", "FROST tapped: its page")
+	await _shot("t_lexicon")
+	for i in [1, 2, 3]:
+		await tap(ts._lex_layout()["sides"][i][0].get_center() * 2.0)
+		await _shot("t_lexicon_%d" % i)
+	_line(ts.Pages.lex_side == "dungeon", "its four texts tapped one after the other")
+	await tap(ts._lex_layout()["tabs"][1].get_center() * 2.0)
+	await _shot("t_lexicon_tab")
+	_line(ts.lx_tab == 1, "the second page tapped")
+	await tap(ts._lex_layout()["close"].get_center() * 2.0)
+	_line(not ts.lex_open, "CLOSE tapped")
+	M._title_down()
+	M.get_tree().paused = false
+	await _wait(0.2)
