@@ -14,13 +14,13 @@ static var LAST_ANEW := false
 const HERE := "res://assets/last_anew/"
 const MID := Vector2(12, 12)
 ## (how long each comes, stays, goes: seconds)
-const WORDS := {"flame": [0.6, 0.9, 2.4], "frost": [1.3, 0.9, 2.6], "lightning": [0.0, 1.9, 0.1], "poison": [1.5, 0.7, 2.6], "power": [0.05, 0.9, 2.8]}
+const WORDS := {"flame": [0.6, 1.5, 2.6], "frost": [1.3, 0.9, 2.6], "lightning": [0.0, 1.9, 0.1], "poison": [1.5, 0.7, 2.6], "power": [0.05, 0.9, 2.8]}
 const AS := {"fire": "flame"}
 ## His moves that are no word and yet shake the hall: how strongly.
 const SHAKES := {"wsboss:stomp": 0.5, "wsboss:fall": 0.9}
 
 var day := 1.0
-var rune := 0.2
+var rune := 0.16
 ## word -> [seconds since, strength, where along the wall it begins]
 var said := {}
 var _wall_mat: ShaderMaterial
@@ -35,6 +35,8 @@ var _boss = null
 var _act = null
 var _done := false
 var _cut := false
+## (for a picture: the day cut off though nobody fights)
+var dark_now := false
 var _sway := 0.0
 var _sway_t := 9.0
 var _size := 0.0
@@ -104,7 +106,7 @@ void fragment() {
 			float col = floor(along / w);
 			float a = h(vec2(col, 3.0 + float(i)));
 			float from_z = 1.5 - 3.2 * floor(a * 9.0) - 0.3;
-			float long = (i == 0 ? 8.0 : 4.0) * (0.4 + h(vec2(col, 5.0)));
+			float long = (i == 0 ? 11.0 : 6.0) * (0.4 + h(vec2(col, 5.0)));
 			float down = from_z - z;
 			float head = min(long, max(0.0, poison * 1.5 - 0.35 * h(vec2(col, 8.0)) - 0.012 * abs(along - from_sick)) * long);
 			if (down > 0.0 && down < head) {
@@ -118,7 +120,7 @@ void fragment() {
 			}
 		}
 		if (gone > 0.0) {
-			bool near = wet > 0.0 || n2(vec2(along * 0.45, z * 0.5)) < poison * 0.75 - 0.012 * abs(along - from_sick);
+			bool near = wet > 0.0 || n2(vec2(along * 0.45, z * 0.5)) < poison * 1.05 - 0.012 * abs(along - from_sick);
 			if (wet >= 1.0 || (stuff == JOINT && near)) {
 				float g = wet >= 1.0 ? wet + tone * 0.16 : 0.5 + tone * 0.3;
 				c = g > 3.0 ? vec3(0.70, 0.90, 0.36) : g > 2.1 ? vec3(0.44, 0.68, 0.26) : g > 1.2 ? vec3(0.24, 0.47, 0.21) : vec3(0.14, 0.32, 0.20);
@@ -402,7 +404,7 @@ func _listen() -> void:
 	elif SHAKES.has(id):
 		answer("power", SHAKES[id], _boss.world)
 	else:
-		answer(id.trim_prefix("wsboss:"), 0.9, _boss.world)
+		answer(id.trim_prefix("wsboss:"), 1.0, _boss.world)
 
 
 func _process(dt: float) -> void:
@@ -415,12 +417,12 @@ func _process(dt: float) -> void:
 		if float(said[w][0]) > float(WORDS[w][0]) + float(WORDS[w][1]) + float(WORDS[w][2]):
 			said.erase(w)
 	# THE DAY: cut off as his fight begins, a lid drawn over the shaft's mouth; back as he is gone
-	var fights: bool = _boss != null and not _boss.dead and _boss.state != "sleep" and _boss.cine == null and not _boss.waits
+	var fights: bool = _boss != null and not _boss.dead and _boss.state != "sleep" and _boss.cine == null and not _boss.waits or dark_now
 	if fights and not _cut and main.sfx != null:
 		main.sfx.play("slam", -5.0)
 	_cut = fights
 	day = move_toward(day, 0.0 if fights else 1.0, dt / (0.45 if fights else 1.6))
-	rune = move_toward(rune, 0.62 if fights else 0.2, dt / 1.2)
+	rune = move_toward(rune, 0.44 if fights else 0.16, dt / 1.2)
 	var flame := _level("flame")
 	for m in [_wall_mat, _floor_mat]:
 		m.set_shader_parameter("t", fposmod(_t, 600.0))
@@ -495,11 +497,17 @@ func _draw_behind() -> void:
 			var from := _on_wall((_rand(i, 43) - 0.5) * 46.0, 1.1, -_rh * (1 + i % 7) - 0.3)
 			if absf(from.x - mid.x) > 680.0:
 				continue
-			for j in 12:
-				var v := u * (0.55 + 0.45 * _rand(i * 9 + j, 44))
-				var p := from + Vector2((_rand(i * 9 + j, 45) - 0.5) * (16.0 + 34.0 * v), 210.0 * v * v + 26.0 * v)
-				var s := 2.0 + 2.0 * floorf(5.0 * _rand(i * 9 + j, 46) * (0.3 + v))
-				_behind.draw_rect(Rect2(p.snapped(Vector2(2, 2)), Vector2(s, s)), Color(0.66, 0.70, 0.69, 0.7 * (1.0 - v)))
+			# (a stream of it, thin where it leaves the lip, torn and broad below; stones in it, quicker)
+			for j in 14:
+				var e := _rand(i * 14 + j, 44)
+				var v := u * (0.35 + 0.65 * e)
+				var p := from + Vector2((_rand(i * 14 + j, 45) - 0.5) * (8.0 + 40.0 * v * v), 250.0 * v * v + 24.0 * v)
+				var a := (1.0 - v) * (1.0 - 0.5 * u)
+				if j % 7 == 0:
+					_behind.draw_rect(Rect2((p + Vector2(0, 90.0 * v)).snapped(Vector2(2, 2)), Vector2(4, 4)), Color(0.36, 0.42, 0.46, minf(1.0, a * 2.0)))
+				else:
+					var w := 2.0 + 2.0 * floorf(4.0 * _rand(i * 14 + j, 46) * v + 0.5)
+					_behind.draw_rect(Rect2(p.snapped(Vector2(2, 2)), Vector2(w, 6.0 + 14.0 * (1.0 - e)).snapped(Vector2(2, 2))), Color(0.60, 0.66, 0.67, 0.5 * a))
 	if said.has("lightning"):
 		var u: float = said["lightning"][0]
 		for b in 2:

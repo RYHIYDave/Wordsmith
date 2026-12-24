@@ -1,6 +1,6 @@
 ## THE LAST HALL, LOOKED AT AND CHECKED (`--only=lasthall [--lastanew=1] --shots=<dir>`; last_hall.gd): the hall by day with the boss asleep across the floor, the hall as the fight
 ## begins, each word's answer at its height, two at once, the way up after; from the middle and from the floor's four ends nothing bare in the picture; what it holds, what it draws.
-## With the switch off: today's hall from the same places. `--part=`: only that (words, ends, rules).
+## With the switch off: today's hall from the same places. `--part=`: only that (day, ends, stills, words).
 extends RefCounted
 
 var M
@@ -14,6 +14,13 @@ func _line(ok: bool, what: String) -> void:
 	if not ok:
 		wrong += 1
 	print("LASTHALL %s %s" % ["ok   " if ok else "WRONG", what])
+
+
+## (the place's name and the lines out of the picture)
+func _bare() -> void:
+	M.loot.msgs.clear()
+	M._hud.card = {}
+	M._hud.floor_card = {}
 
 
 func run(main, hero, dir: String) -> void:
@@ -36,7 +43,8 @@ func run(main, hero, dir: String) -> void:
 	# (he sleeps on: the hall is looked at)
 	M.arena.set_process(false)
 	await M._wait(4.6 if part in ["", "day", "ends"] else 2.6)
-	M.loot.msgs.clear()
+	_bare()
+	await M._wait(0.2)
 	if part in ["", "day"]:
 		await M._snap(dir + "/day.png")
 	if part in ["", "ends"]:
@@ -44,6 +52,26 @@ func run(main, hero, dir: String) -> void:
 			h.world = Vector2(12, 12) + q[1]
 			await M._wait(0.9)
 			await M._snap(dir + "/%s.png" % q[0])
+	if part in ["", "stills"]:
+		# (he stands where he is put and faces the hero; the place's name is long gone from the picture)
+		b.waits = true
+		b.state = "chase"
+		if L != null:
+			L.dark_now = true
+		_bare()
+		for q in [["fight", Vector2(13.4, 11.7), Vector2(10.7, 10.9), ""], ["flame", Vector2(9.4, 13.2), Vector2(8.7, 9.7), "flame"], ["frost", Vector2(8.6, 14.6), Vector2(9.0, 11.6), "frost"]]:
+			h.world = q[1]
+			b.world = q[2]
+			b.face = (h.world - b.world).normalized()
+			h.face = -b.face
+			await M._wait(1.6)
+			if L != null and q[3] != "":
+				L.answer(q[3], 1.0, b.world)
+				await M._wait(1.5)
+			await M._snap(dir + "/still_%s.png" % q[0])
+			await M._wait(5.2 if L != null and q[3] != "" else 0.1)
+		if part != "":
+			return
 	if L == null:
 		h.world = Vector2(12.6, 11.4)
 		await M._wait(0.9)
