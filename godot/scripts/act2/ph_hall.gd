@@ -964,14 +964,21 @@ func _draw_floor(c: CanvasItem) -> void:
 	if m == null or not is_instance_valid(m) or _hero == null or not is_instance_valid(_hero):
 		return
 	# (the wheels' two lines in the dust)
-	for q in _tracks:
-		var a := clampf((2.2 - (_t - float(q["t"]))) / 1.4, 0.0, 1.0)
-		var f: Vector2 = q["f"]
-		var s := Vector2(f.y, -f.x) * 0.3
-		for k in [-1, 1]:
-			var p: Vector2 = Vector2(q["p"]) + s * k
-			c.draw_line(to(p), to(p + f * 0.24), Color(WOOD[0], 0.55 * a), 4.0)
-			c.draw_line(to(p) - Vector2(0, 2), to(p + f * 0.22) - Vector2(0, 2), Color(WOOD[4], 0.5 * a), 1.0)
+	for k in [-1, 1]:
+		var line0 := PackedVector2Array()
+		var dark0 := PackedColorArray()
+		for i in _tracks.size() + 1:
+			var q = _tracks[i] if i < _tracks.size() else null
+			# (unbroken as long as it rolled; a new line where it was set down anew)
+			if q == null or (i > 0 and Vector2(_tracks[i - 1]["p"]).distance_to(q["p"]) > 1.2):
+				if line0.size() > 1:
+					c.draw_polyline_colors(line0, dark0, 4.0)
+				line0 = PackedVector2Array()
+				dark0 = PackedColorArray()
+			if q != null:
+				var f: Vector2 = q["f"]
+				line0.append(to(Vector2(q["p"]) + Vector2(f.y, -f.x) * 0.3 * k))
+				dark0.append(Color(WOOD[1], 0.5 * clampf((2.2 - (_t - float(q["t"]))) / 1.4, 0.0, 1.0)))
 	# (the lane he will run, told by the bed's own shaking: the boards before its wheels light up from under, near to far)
 	if rules != null and rules.act != null and str(rules.act.get("ph", "")) == "aim" and not m.dead:
 		var f2: Vector2 = m.face
