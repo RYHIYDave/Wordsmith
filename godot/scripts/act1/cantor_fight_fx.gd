@@ -48,7 +48,7 @@ float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 vec2 tile(vec2 p) { return vec2(p.y / 16.0 + p.x / 32.0, p.y / 16.0 - p.x / 32.0) / 2.0; }
 // (small torn heaps, each jumping by itself: no rows, no rings)
 float jumps(vec2 p) { vec2 q = p / vec2(9.0, 5.0); float s = floor(t * 14.0); return max(0.0, n2(q + vec2(s * 3.7, s * 1.3)) - 0.52) * 2.1 * step(0.25, h1(floor(p / 2.0) + s)); }
-float floor_at(vec2 w) { return smoothstep(0.35, 0.65, texture(ground, (w - box.xy) / box.zw).r); }
+float floor_at(vec2 w) { return smoothstep(0.55, 0.8, texture(ground, (w - box.xy) / box.zw).r); }
 float off(float x, float y) { return abs(mod(x - y + 3.14159, 6.28318) - 3.14159); }
 // how high the sand lies (dots)
 float high(vec2 p) {
@@ -94,6 +94,7 @@ void vertex() { px = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	vec2 p = floor(px) + 0.5;
 	float on = floor_at(tile(p));
+	on = on < 0.3 ? 0.0 : on;
 	if (mode == 8) {
 		// (while he fights the rock round his ground stands a tone deeper: he and what glows are read before it)
 		vec2 far = (tile(p) - c) / a.x;
@@ -435,7 +436,7 @@ func burst(at: Vector2, wait := 0.0, k := 1.0, way := Vector2.ZERO) -> void:
 	var sx := (way.x - way.y) / maxf(0.01, way.length()) if way != Vector2.ZERO else 0.0
 	var turned := sx < 0.0 if absf(sx) > 0.05 else randi() % 2 == 0
 	var across := 0 if absf(sx) < 0.4 else (1 if absf(sx) < 1.0 else 2)
-	things.append({"kind": "burst", "at": at, "t": -wait, "dur": 0.5, "v": across * 10 + randi() % 2, "k": k, "flip": turned})
+	things.append({"kind": "burst", "at": at, "t": -wait, "dur": 0.43, "v": across * 10 + randi() % 2, "k": k, "flip": turned})
 
 
 func _chips(at: Vector2, n: int, far: float) -> void:
