@@ -30,15 +30,12 @@ var _way: Node2D
 var _warp := -9.0
 var _boss = null
 var _onward := -1.0
-var _giant := false
 var _flood: Node2D
 var _heads: Array = []       # the wave at its front, HEAD pieces a lane, each standing where it stands
 var _head_paint: ShaderMaterial
 var _ft := -1.0              # the flood's clock, the peril's own and on till the floor is dry
 var _fc := {}
 var _sluice = null         # his sluices' peril, while it runs
-var _ink = null            # the giant's own shader, given back as this place goes
-var _side := Vector2(1, 0)
 var _stances: Texture2D
 var _stops: Node2D
 var _fell: Node2D
@@ -90,7 +87,6 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 			_jars[c] = []
 		_jars[c].append([at.round(), _rand(int(at.x), int(at.y)), int(j[3])])
 	_rows = more["rows"]
-	_giant = load("res://scripts/act2/ratking.gd").get("RATKING_GIANT") == true
 	_night = _tones.get_image()
 	_now = _night.duplicate()
 	_way = Node2D.new()
@@ -455,7 +451,7 @@ func _draw_flood() -> void:
 	m.set_shader_parameter("len", long)
 	var his := Vector3.ZERO
 	if _boss != null and is_instance_valid(_boss) and not _boss.dead and _boss._sprite.visible:
-		his = Vector3(_boss.world.x, _boss.world.y, 1.3 if _giant else 0.9)
+		his = Vector3(_boss.world.x, _boss.world.y, 0.9)
 	m.set_shader_parameter("stands", PackedVector3Array([Vector3(hero.world.x, hero.world.y, 0.3), his, Vector3(x0 + 16.6, float(_fc["y"]) - float(_fc["across"]) / 2.0 + 3.5, 0.6)]))
 
 
@@ -475,7 +471,7 @@ func _draw_spray() -> void:
 	var L := RK.lanes_for(_fc["across"])
 	var S: Array = [[hero.world, 0.3, 14, 30.0]]
 	if _boss != null and is_instance_valid(_boss) and not _boss.dead and _boss._sprite.visible:
-		S.append([_boss.world, 1.2 if _giant else 0.8, 22, 40.0])
+		S.append([_boss.world, 0.8, 22, 40.0])
 	var n := 0
 	for e in S:
 		n += 1
@@ -494,52 +490,8 @@ func _draw_spray() -> void:
 			_air.draw_rect(Rect2(at.round(), Vector2(s, s)), Color(0.93, 0.95, 0.82, 0.95) if i % 2 else Color(0.62, 0.78, 0.56, 0.9))
 
 
-# --- the giant in this light ---
-
-## HE IS PAINTED FOR THE OLD DARK, his fur pale under a veil that is no longer there. Here his one material is given this hall's light: his own
-## colours lower and warmer, a warm edge toward the nearest jars, violet dark on the side away from them, in six steps. (His own shader comes back
-## as this place goes.)
-func _in_his_light() -> void:
-	var M: ShaderMaterial = load("res://scripts/act2/ratking_ink.gd").paint()
-	_ink = [M, M.shader]
-	var sh := Shader.new()
-	sh.code = """
-shader_type canvas_item;
-uniform sampler2D inks : filter_nearest;
-// (on the screen, toward the light; how strong it is here)
-uniform vec2 side = vec2(1.0, 0.0);
-uniform float near = 0.5;
-varying vec4 tint;
-varying vec2 at;
-void vertex() { tint = COLOR; at = VERTEX; }
-void fragment() {
-	int i = int(textureLod(TEXTURE, UV, 0.0).r * 255.0 + 0.5);
-	if (i == 0) discard;
-	vec3 c = texelFetch(inks, ivec2(i, 0), 0).rgb;
-	float light = dot(c, vec3(0.3, 0.55, 0.15));
-	// (which side of him: his middle is some fifty dots over his feet)
-	float k = dot((at + vec2(0.0, 52.0)) / vec2(92.0, 66.0), normalize(side + vec2(0.0, -0.35)));
-	// (what stands out on him takes the light first, what lies in the folds the dark: so no line goes through him)
-	k = k * 0.62 + (light - 0.4) * 0.95;
-	float s = floor(clamp(k + 0.5, 0.0, 0.999) * 6.0) / 5.0;
-	vec3 low = c * vec3(0.5, 0.41, 0.52) + vec3(0.022, 0.012, 0.035);
-	vec3 lit = c * mix(vec3(0.86, 0.74, 0.66), vec3(1.0, 0.82, 0.66), near);
-	vec3 o = mix(low, lit, s);
-	// (the edge itself: where toward the light there is no more of him)
-	vec2 px = TEXTURE_PIXEL_SIZE * normalize(side + vec2(0.0, -0.5));
-	if (textureLod(TEXTURE, UV + px * 3.0, 0.0).r < 0.002) o = mix(c * vec3(1.0, 0.8, 0.55), vec3(1.0, 0.72, 0.36), 0.55 * (0.5 + 0.5 * near));
-	// (what burns in him, his eyes and the light between his teeth, keeps its own colour)
-	if (max(c.r, max(c.g, c.b)) > 0.9 && max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)) > 0.35) o = c;
-	COLOR = vec4(o, 1.0) * tint;
-}
-"""
-	M.shader = sh
-
-
 func _exit_tree() -> void:
 	RP.water_elsewhere = false
-	if _ink != null:
-		_ink[0].shader = _ink[1]
 
 
 # --- the whispering wall ---
@@ -716,9 +668,6 @@ func _river(dt: float) -> void:
 		for m in monsters.list:
 			if is_instance_valid(m) and m.boss:
 				_boss = m
-	# (as soon as his own pictures are in hand: in his entrance already)
-	if _giant and _ink == null and _boss != null and is_instance_valid(_boss) and _boss.art.has_method("pic"):
-		_in_his_light()
 	var out: bool = _boss == null or not is_instance_valid(_boss) or _boss.dead or (_boss.get("cine") != null and not _boss.cine.waiting and _boss.has_meta("heap")) or (not _boss.waits and _boss.world.distance_to(hero.world) < 26.0)
 	if out:
 		_dry = move_toward(_dry, 1.0, dt / 2.5)
@@ -1004,9 +953,6 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	seen[id] = true
 	var here := at_floor(m.world)
 	var want: Color = in_shade.lerp(in_light, clampf(here.g * 1.3, 0.0, 1.0)) * (1.0 if m == hero else 1.12)
-	# (THE GIANT, act2/ratking.gd RATKING_GIANT, has this hall's light in his own material: _in_his_light)
-	if m == _boss and _giant and spr.material != null:
-		want = Color(1.06, 1.02, 1.04)
 	var now: Color = _lit.get(id, want)
 	now = now.lerp(want, minf(1.0, dt * 10.0))
 	_lit[id] = now
@@ -1030,11 +976,6 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 			best = k
 			from = p
 			high = l[3]
-	if m == _boss and _ink != null and best > 0.0:
-		var to_it := (Iso.to_screen(from.x, from.y) - Iso.to_screen(m.world.x, m.world.y)).normalized()
-		_side = _side.lerp(to_it, minf(1.0, dt * 3.0))
-		_ink[0].set_shader_parameter("side", _side)
-		_ink[0].set_shader_parameter("near", clampf(best * 1.6, 0.0, 1.0))
 	var foot := Iso.to_screen(m.world.x, m.world.y)
 	var home: Transform2D = Transform2D(0.0, -foot) * (_cast.global_transform.affine_inverse() * spr.global_transform)
 	var sunk := float(head["more"]["sunk"]) * ZPX

@@ -1300,7 +1300,7 @@ func came() -> void:
 
 # --- the picture ---
 
-## (while he is fought the picture stands back a little, and leans up as far as he is high: act2/ratking_rats.gd had it so)
+## (while he is fought the picture stands back a little, and leans up as far as he is high)
 const VIEW := {"zoom": 0.84, "ease": 2.0, "glide": 2.6, "near": 15.0}
 const TOP := 62.0
 const FOOT := 128.0

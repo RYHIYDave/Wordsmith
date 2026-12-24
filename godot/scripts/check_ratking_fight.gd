@@ -77,7 +77,10 @@ func _begin(cls: String, intro := false) -> void:
 		load("res://scripts/hud.gd").filmed = true
 		boss.words = []
 		boss.carries = []
+		boss.title = "The Rat King"
 		M.loot.taught = true
+		if M._speech != null:
+			M._speech.hide()
 		for q in [M.quest1115, M.quest1620]:
 			q._jar = null
 			if q._jar_name != null and is_instance_valid(q._jar_name):
@@ -283,7 +286,7 @@ func _film() -> void:
 	h.auto_whirl = false
 	print("RKF END %d: %.1f s, %s, worst blow %.1f%%, told %s, %d draw calls at most, slowest step %.1f ms; diary %s" % [Engine.get_process_frames(), t, "HE IS DEAD" if not is_instance_valid(boss) or boss.dead else ("THE HERO FELL" if not h.alive else "his life %d%%" % roundi(100.0 * boss.life / boss.max_life)), 100.0 * worst, F.told, draws, slow * 1000.0, F.diary])
 	var u := 0.0
-	while u < (9.5 if not is_instance_valid(boss) or boss.dead else 0.3):
+	while u < (6.0 if not is_instance_valid(boss) or boss.dead else 0.3):
 		await _frame()
 		u += M.get_process_delta_time()
 		_hear(t + u)
@@ -341,6 +344,8 @@ func _play(dt: float) -> void:
 		_late = 0.0
 		_flank = 1.0 if randf() < 0.5 else -1.0
 	_late += dt
+	# (as far as a blow of the game's own reaches him: his body counts)
+	var reach: float = maxf(self.reach, boss.r + 0.9)
 	var sees := hand == "good" or (hand in ["middling", "far"] and _saw and _late > 0.3)
 	var to: Vector2 = boss.world - p
 	var d := to.length()
@@ -390,7 +395,7 @@ func _play(dt: float) -> void:
 			if best_d > 1.4 and h._lunge_cd <= 0.0:
 				h.auto_lunge = p + best * 3.0
 			return
-	if hand == "far" or reach > 3.0:
+	if hand == "far" or self.reach > 3.0:
 		var want := reach
 		if d > want + 0.7:
 			_go(to)

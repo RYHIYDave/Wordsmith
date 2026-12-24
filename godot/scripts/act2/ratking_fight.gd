@@ -23,7 +23,7 @@ const Heap := preload("res://scripts/act2/ratking_heap.gd")
 const GAIT2 := {"pace": 1.9, "cycle": 0.4, "setOff": 0.15, "halt": 0.1, "stopAt": 3.3, "slack": 0.7, "trueBack": true}
 const PACE := [2.7, 3.2, 4.6]
 ## (how big round he is, at each size; as he rolls over whoever is there, nobody holds him off)
-const BODY := [3.3, 2.6, 2.2]
+const BODY := [2.9, 2.4, 2.1]
 ## (a great move never comes again within so long, seconds)
 const AGAIN2 := 14.0
 ## What each blow is of his roll of harm.
@@ -32,7 +32,7 @@ const HITS := {"string": 0.62, "fly": 0.3, "roll": 0.85, "snap": 0.75, "tower": 
 const WEAK := {"thin": 1.5, "bare": 1.35, "open": 1.6, "knot": 2.0, "king": 1.6, "tumbled": 1.6}
 
 const STRING := {"out": 0.66, "round": 0.95, "after": 0.3, "near": 1.6, "reach": [6.4, 5.6, 4.8], "n": [6, 5, 4], "thin": 2.2}
-const SHAKE := {"shakes": 0.6, "n": [8, 6, 5], "each": 0.075, "pace": 11.5, "r": 0.8, "from": 3.6, "far": 11.0, "bare": 2.3}
+const SHAKE := {"shakes": 0.6, "n": [8, 6, 5], "each": 0.075, "pace": 11.5, "r": 0.62, "from": 3.6, "far": 11.0, "bare": 2.3}
 const ROLL := {"curl": 1.0, "lock": 0.78, "pace": 11.5, "half": [1.75, 1.5, 1.3], "body": 1.35, "most": 15.0, "turn": 0.42, "open": 2.1}
 const TOWER := {"climb": 1.15, "lock": 0.95, "leans": 0.5, "falls": 0.3, "lies": 0.6, "half": [1.15, 1.05, 0.95]}
 const STAR := {"tears": 0.45, "holds": 2.5, "snap": 0.24, "r": 3.0, "blow": 4.2, "reach": 3.6}
@@ -156,7 +156,7 @@ func step(m, dt: float, hero) -> void:
 		_first(m)
 	clock += dt
 	if since.is_empty():
-		since = {"roll": clock - AGAIN2 + 6.0, "shake": clock - AGAIN2 + 2.0, "river": clock - AGAIN2, "tower": clock - AGAIN2 + 4.0}
+		since = {"roll": clock - AGAIN2 + 6.0, "shake": clock - AGAIN2 + 2.0, "river": clock - AGAIN2, "tower": clock - 16.0}
 	_vel = _vel.lerp((hero.world - _hero_was) / maxf(dt, 0.001) if _hero_was != Vector2.ZERO and hero.world.distance_to(_hero_was) < 0.6 else Vector2.ZERO, 0.25)
 	_hero_was = hero.world
 	# (the sluices, on the hall's own clock)
@@ -196,7 +196,10 @@ func step(m, dt: float, hero) -> void:
 		t0 = t
 		t += dt
 		call("_" + move, m, dt, hero)
-	m.r = float(BODY[size]) if not (move == "roll" and K.has("on")) and not (move == "river") else (0.2 if move == "roll" else 0.6)
+	m.r = float(BODY[size]) if not (move == "roll" and K.has("on")) and not move in ["river", "away"] else (0.6 if move == "river" else 0.2)
+	if move == "star" and t > float(STAR["tears"]) * 0.5:
+		# (torn apart there is room at the knot)
+		m.r = 1.3
 	heap.at = m.world if move != "river" else K.get("home", m.world)
 	heap.size = size
 
@@ -235,6 +238,8 @@ func go(m, next: String, more := {}) -> void:
 func settle(m, wait: float) -> void:
 	go(m, "")
 	heap.become("pile")
+	if _cramped(m):
+		wait = 0.05
 	rest = wait * randf_range(0.8, 1.25) * [1.0, 0.85, 0.65][size]
 
 
@@ -249,6 +254,46 @@ func _strong() -> void:
 	heap.bare = 0.0
 	if move != "string":
 		heap.thin = 0.0
+
+
+## HE WILL NOT BE PUSHED INTO A CORNER: with a wall at his back he pours past the hero, over himself, to the middle of his hall. It strikes nobody.
+const AWAY := {"pace": 7.5, "most": 1.5, "every": 2.5}
+
+
+func _middle(m) -> Vector2:
+	var c := cistern_of(m)
+	return Vector2(c["x"], c["y"])
+
+
+func _cramped(m) -> bool:
+	return m.world.distance_to(_middle(m)) > 3.0 and not _room(m, m.world, 3.4, 12)
+
+
+func _away(m, dt: float, hero) -> void:
+	if not K.has("to"):
+		var c := _middle(m)
+		var side: Vector2 = (c - m.world).normalized().orthogonal()
+		K["to"] = c + side * randf_range(-1.5, 1.5)
+		# (round whom he passes, not through them)
+		K["by"] = 1.0 if side.dot(hero.world - m.world) < 0.0 else -1.0
+		heap.become("walk")
+	var to: Vector2 = K["to"] - m.world
+	var way := to.normalized()
+	var h: Vector2 = hero.world - m.world
+	if h.length() < 3.6 and h.dot(way) > 0.0:
+		way = (way + way.orthogonal() * float(K["by"]) * 0.9).normalized()
+	var by: float = float(AWAY["pace"]) * dt * smooth(minf(1.0, t / 0.15))
+	for turn in [0.0, 0.5, -0.5, 1.0, -1.0]:
+		var next: Vector2 = m.world + way.rotated(turn) * by
+		if m.mgr.clear(next.x, next.y, 0.6):
+			heap.gone_by += m.world.distance_to(next)
+			m.world = next
+			break
+	m.face = way
+	_faces(way.angle(), dt, 12.0)
+	if to.length() < 0.8 or t > float(AWAY["most"]):
+		m.face = (hero.world - m.world).normalized()
+		settle(m, 0.25)
 
 
 ## SMALL, HE IS CORNERED, AND QUICK: he will not stand for it; round the hero in a rush, to another side, a string or two on the way of it.
@@ -280,6 +325,10 @@ func _dart(m, dt: float, hero) -> void:
 ## What he does next: the string about as often as all the rest; no great one twice within AGAIN2.
 func _next(m, hero) -> void:
 	var d: float = hero.world.distance_to(m.world)
+	if clock - float(since.get("away", -9.0)) > float(AWAY["every"]) and _cramped(m):
+		since["away"] = clock
+		go(m, "away")
+		return
 	if size == 2 and clock - float(since.get("dart", -9.0)) > 2.6 and d < 6.5:
 		since["dart"] = clock
 		go(m, "dart")
@@ -287,6 +336,9 @@ func _next(m, hero) -> void:
 	var ready: Array = []
 	for g in (["roll", "shake"] if size == 0 else ["roll", "shake", "river", "tower"]):
 		if clock - float(since[g]) < AGAIN2 * [1.0, 0.85, 0.7][size]:
+			continue
+		# (the tower, and what comes of it, more seldom: once in twenty seconds)
+		if g == "tower" and clock - float(since[g]) < 20.0:
 			continue
 		if g == "shake" and d < float(SHAKE["from"]):
 			continue
@@ -300,7 +352,9 @@ func _next(m, hero) -> void:
 	if d > 6.2 and ready.has("shake"):
 		ready = ["shake"]
 	if not ready.is_empty() and (strings >= 1 or d > float(STRING["reach"][size])):
-		var g: String = ready.pick_random()
+		# (whichever has been longest away)
+		ready.sort_custom(func(a, b): return float(since[a]) < float(since[b]))
+		var g: String = ready[0]
 		since[g] = clock
 		strings = 0
 		go(m, g)
@@ -310,11 +364,12 @@ func _next(m, hero) -> void:
 		go(m, "string")
 
 
-func _room(m, p: Vector2, r: float) -> bool:
+func _room(m, p: Vector2, r: float, want := 9) -> bool:
+	var free := 0
 	for i in 12:
-		if not m.mgr.clear(p.x + cos(i * TAU / 12.0) * r, p.y + sin(i * TAU / 12.0) * r, 0.3):
-			return false
-	return true
+		if m.mgr.clear(p.x + cos(i * TAU / 12.0) * r, p.y + sin(i * TAU / 12.0) * r, 0.3):
+			free += 1
+	return free >= want
 
 
 ## One of his blows lands. `what`: HITS.
@@ -622,7 +677,7 @@ func _fling(m, hero, i: int, n: int) -> void:
 	var p0: Vector3 = r.pos
 	var fly := clampf(to0.length() / float(SHAKE["pace"]), 0.4, 0.95)
 	# (ahead of the way he runs: the first at him, the others about him)
-	var to: Vector2 = hero.world + _vel * fly * (0.9 if i % 2 == 0 else 0.35) + (Vector2.ZERO if i % 3 == 0 else Vector2.from_angle(i * 2.4) * randf_range(0.5, 1.5))
+	var to: Vector2 = hero.world + _vel * fly * (0.9 if i % 2 == 0 else 0.35) + (Vector2.ZERO if i % 3 == 0 else Vector2.from_angle(i * 2.4) * randf_range(0.9, 2.2))
 	var reach: Vector2 = (to - m.world).limit_length(SHAKE["far"])
 	to = m.world + reach
 	var way := reach.normalized()
