@@ -73,6 +73,14 @@ function small(g: Fig, m: number, piece: string, p: V3, way: V3, long: number, k
   g.cone(m, piece, at(long - 2.3 * k), at(long - 2.3 * k, 1.6 * k), 0.55 * k, 0.5 * k, 0.1);
 }
 /** The temple's key on the Flame's breast, gold, on a chain round his neck. */
+/** AT HIS BELT, off his left hip where one sees them (October's mark): a ring of iron, on it the great gold key and two lesser ones. */
+export function beltKeys(g: Fig, gold: number, iron: number, hips: Seg, De: number, trail: V3): void {
+  const p = hips.to([7.2 * De, 5.6, 27.4]);
+  g.cone(iron, 'beltring', hips.to([5.2 * De, 4.8, 30.4]), p, 0.8, 0.95, 0.2);
+  small(g, gold, 'belt0', p, [0.42 + trail[0] * 0.05, 0.3 + trail[1] * 0.05, -1], 12, 1.75, 1);
+  small(g, iron, 'belt1', p, [0.2 + trail[0] * 0.06, 0.75 + trail[1] * 0.06, -1], 8.6, 1.3, -1);
+  small(g, iron, 'belt2', p, [0.7 + trail[0] * 0.05, -0.15 + trail[1] * 0.05, -1], 7.6, 1.2, 1);
+}
 export function questKey(g: Fig, gold: number, iron: number, yoke: Seg, De: number, trail: V3): void {
   const p = yoke.to([6.9 * De, 0, 37.4]);
   for (const s of [1, -1]) links(g, iron, yoke.to([4.6 * De, s * 4.4, 43.4]), p, 5);

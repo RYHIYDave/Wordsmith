@@ -77,12 +77,13 @@ export function breathOut(L: Lit, x: number, y: number, z: number, size: number,
     const e = 1 - (1 - l) ** 3.2, h = hash(i, seed, 881) - 0.5, h2 = hash(i, seed, 883) - 0.5;
     // (it rolls: over to one side and back as it climbs, each heap of it a little otherwise)
     const roll = Math.sin(l * 6.2 + seed) * (0.3 + 1.7 * l) * (1 + 0.8 * big) + h * l * 3.4 * (1 + 1.6 * big);
-    const r = (0.35 + 1.2 * Math.sin(Math.min(1, l * 1.35 + 0.06) * 2.3)) * (0.7 + 0.3 * small + 0.95 * big) * (1 + 0.5 * h2);
+    const r = (0.35 + 1.2 * Math.sin(Math.min(1, l * 1.35 + 0.06) * 2.3)) * (0.7 + 0.3 * small + 0.95 * big) * (1 + 0.5 * h2) * (big > 0.5 && !jet ? 0.45 + 0.55 * Math.min(1, l * 3.4) : 1);
     if (jet) {
-      const q = Math.hypot(jet[0], jet[1]) || 1, long = 11 + 11 * size;
-      puffs.push({ x: x + (jet[0] / q) * long * e + (-jet[1] / q) * roll * 0.9, y: y + (jet[1] / q) * long * e - l * l * 6 + (jet[0] / q) * roll * 0.7, r: r * (0.8 + 0.7 * l), l, n: i });
+      const q = Math.hypot(jet[0], jet[1]) || 1, long = 9 + 8 * size, ej = 1 - (1 - l) ** 1.7;
+      puffs.push({ x: x + (jet[0] / q) * long * ej + (-jet[1] / q) * roll * 0.9, y: y + (jet[1] / q) * long * ej - l * l * 13 + roll * 1.1, r: Math.max(1.3, r * (0.55 + 0.4 * l)) * (0.8 + 0.7 * hash(i, seed, 887)), l: l * 0.8, n: i });
     } else puffs.push({ x: x + side * out * e + roll, y: y + 0.6 - rise * l ** 1.25, r, l, n: i });
   }
+  const thin = big > 0.5 ? 0.45 : 0.7;
   const R = Math.ceil(rise + 34 + 12 * size);
   for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
     const X = Math.round(x) + i, Y = Math.round(y) + j;
@@ -93,7 +94,7 @@ export function breathOut(L: Lit, x: number, y: number, z: number, size: number,
       if (d >= 1.12) continue;
       const f = 1.12 - d;
       // (towards its end it goes in holes)
-      if (p.l > 0.72 && hash(X * 3 + p.n, Y, seed) < (p.l - 0.72) * 3.2) continue;
+      if (p.l > thin && hash(X * 3 + p.n, Y, seed) < ((p.l - thin) / (1 - thin)) * 0.95) continue;
       if (f > best) { best = f; lit = 0.86 - p.l * 0.62 - (dx * 0.5 + dy * 0.8) / p.r * 0.2; }
     }
     if (best <= 0) continue;
