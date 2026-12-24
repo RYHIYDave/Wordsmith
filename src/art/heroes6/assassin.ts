@@ -401,7 +401,7 @@ function assemble(s: Skeleton, q: Bones, side: AsSide, around: Around): { b: Sol
     // ONE PLAIN PLATE OF BONE over the whole face, the same whatever he has done: long, smooth, two narrow eyes a little aslant, no mouth; its chin comes forward, so that from the side it is
     // a mask before a face. The hood's shadow lies over its brow, one clean edge.
     const face = b.stuff({
-      ramp: MASK, gain: 1.25, lift: 0.0, steps: [3, 3, 3, 4, 4, 5, 5], least: 2, whole: 4, takes: 0,
+      ramp: MASK, gain: 1.25, lift: 0.13, steps: [3, 3, 3, 4, 4, 5, 5], least: 2, whole: 4, takes: 0,
       paint: (_u, _v, t, p) => {
         const d = sub(p, c), x = Math.abs(dot(d, L)) / (R[1] * 1.28), y = dot(d, U) / R[2];
         if (x > 0.17 && x < 0.86 && Math.abs(y - (0.06 + 0.34 * (x - 0.45))) < 0.135) return [ink, 0];
