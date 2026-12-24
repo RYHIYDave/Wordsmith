@@ -187,7 +187,7 @@ func _hit_column(m, c: Dictionary, by: int) -> void:
 	c["since"] = _clock
 	if int(c["hp"]) == 0:
 		_stand(m.mgr.map, c["at"], false)
-		m.mgr.perils.co_ring(c["at"].x, c["at"].y, 1.5)
+		_break(m, c["at"], false)
 		_sound(m, "cf_column", -2.0)
 
 
@@ -714,7 +714,7 @@ func _tear(m, t0: float, t: float, hero) -> void:
 		if hero.world.distance_to(post) <= 2.0:
 			_blow(m, hero, "snap")
 			_co._knock(post, hero, 1.2)
-		m.mgr.perils.co_ring(post.x, post.y, 2.5)
+		_break(m, post, true)
 		hero.kick(7.0)
 		_sound(m, "cf_post_out")
 	if t >= float(TEAR["long"]):
@@ -738,7 +738,6 @@ func _slam(m, t0: float, t: float, hero) -> void:
 		if hero.alive and slammed(m, hero.world, 0.1) and _swiped <= 0.0:
 			_blow(m, hero, "slam")
 			_co._knock(at, hero, 1.2)
-		m.mgr.perils.co_ring(at.x, at.y, 2.5)
 		hero.kick(7.0)
 		_sound(m, "cf_slam")
 		for c in columns:
@@ -961,6 +960,11 @@ func _blow(m, hero, id: String) -> void:
 	m.fear_move = ""
 
 
+func _break(_m, at: Vector2, great: bool) -> void:
+	if fx != null:
+		fx.crater(at, great)
+
+
 func _puff(m, at: Vector2, n: int) -> void:
 	for i in n:
 		m.mgr.perils.list.append({"kind": "co_puff", "x": at.x + randf_range(-0.4, 0.4) * (n - 1), "y": at.y + randf_range(-0.4, 0.4) * (n - 1), "k": randi() % 2, "t": 0.0})
@@ -1150,7 +1154,7 @@ func died(m) -> void:
 	if form < 2:
 		if fell < 0.0:
 			fell = _clock
-			m.mgr.perils.co_ring(post.x, post.y, 2.5)
+			_break(m, post, true)
 		form = 2
 		_become(m, "chained2")
 	# (he turns from the hero to the gate first, as he stands: chained_fight_fx.gd _end)

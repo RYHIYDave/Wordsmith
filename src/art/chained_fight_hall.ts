@@ -150,6 +150,40 @@ export const paintBalcony = (side: number): Pic => solid(226, (b, m) => {
   chainOn(b, 'coil', m, Array.from({ length: 24 }, (_, i) => { const a = (i / 23) * Math.PI * 1.9 + 0.6; return at3(at3(P(-20, D + 3, F + 14), e, Math.cos(a) * 9), Z, Math.sin(a) * 17); }), [1, -1, 0.4], { pitch: 6, long: 8.4, wide: 4.8, r: 0.95 });
 });
 
+/** The hall's own floor, broken: its paving and the bed under it. */
+const FLOOR7 = ramp7('#24101f', '#381a2a', '#502a33', '#6f3d3b', '#845041', '#986a4d', '#b78c68');
+function broken(size: number, make: (b: Solid7, f: number, d: number) => void): Pic {
+  const W = size * 2 + 1, b = new Solid7(), f = b.stuff({ ramp: FLOOR7, gain: 1.45, lift: 0.04, edge: true }), d = b.stuff({ ramp: FLOOR7, gain: 0.7, lift: -0.3 });
+  make(b, f, d);
+  const dr = paint7(b, stage('front', size, size, { w: W, h: W }), [], W, W, null); edge(dr.px, '#1c0c1a');
+  return { px: dr.px, ax: size, ay: size };
+}
+/** Where the stone has come down: a hollow, its bed showing, and the paving round it broken into slabs that stand up on their outer or inner edge, each its own way; `kind` 0 great, 1 small. */
+export const paintCrater = (kind: number): Pic => broken(112, (b, f, d) => {
+  const R = [58, 34][kind], n = [11, 8][kind];
+  const hole = (r: number, z: number, sd: number): V3[] => Array.from({ length: 13 }, (_, i) => { const a = (i / 13) * TAU, q = r * (0.78 + 0.4 * hash(i, sd + kind, 51)); return [Math.cos(a) * q, Math.sin(a) * q, z]; });
+  b.loft('hollow', d, [hole(R * 0.8, 0.3, 1), hole(R * 0.5, 0.2, 2), hole(R * 0.2, 0.1, 3)], { cap: [false, true], dk: (i, j) => -0.1 * i + 0.14 * (hash(i, j, 52) - 0.5) });
+  for (let i = 0; i < n * 2; i++) {
+    if (hash(i, kind, 50) < 0.3) continue;
+    const a = (i / n) * TAU + 0.8 * (hash(i, kind, 53) - 0.5), o: V3 = [Math.cos(a), Math.sin(a), 0], t: V3 = [-o[1], o[0], 0], q = R * (i < n ? 0.6 + 0.3 * hash(i, kind, 54) : 0.95 + 0.3 * hash(i, kind, 54)), up = (i < n ? 0.15 + 0.95 * hash(i, kind, 55) ** 1.4 : 0.05 + 0.3 * hash(i, kind, 55)) * (hash(i, kind, 49) < 0.2 ? -0.4 : 1), w = R * (0.12 + 0.16 * hash(i, kind, 56)), l = R * (0.1 + 0.15 * hash(i, kind, 57));
+    // (its near edge down in the hollow, its far one up)
+    const sk = 0.7 * (hash(i, kind, 48) - 0.5), t2 = norm(add(t, mul(o, sk))), e = norm(add(sub(o, mul(t, sk)), mul(Z, up))), nn = norm(cross(e, t2)), c = at3([o[0] * q, o[1] * q, l * Math.abs(up) * 0.8 + 1], e, 0);
+    const P = (x: number, y: number, z: number): V3 => at3(at3(c, e, x * l), t2, y * w, nn, z * 2.6), k = (j: number): number => 0.72 + 0.4 * hash(i, j + kind * 7, 58);
+    b.loft(`sl${i}`, f, [[P(-k(1), -k(2), -1), P(k(3), -k(4), -1), P(k(5) * 1.1, 0.1, -1), P(k(6), k(7), -1), P(-k(8), k(9), -1)], [P(-k(1), -k(2), 1), P(k(3), -k(4), 1), P(k(5) * 1.1, 0.1, 1), P(k(6), k(7), 1), P(-k(8), k(9), 1)]], { cap: [true, true], dk: (_i, j) => -0.1 + 0.16 * (hash(i, 9, 59) - 0.5) + 0.08 * (hash(i, j, 59) - 0.5) });
+  }
+  // (cracks run on from it, forked, each with a lit lip; crumbs)
+  for (let i = 0; i < n - 3; i++) { let p: V3 = [Math.cos(i * 1.31 + 0.3) * R * 0.9, Math.sin(i * 1.31 + 0.3) * R * 0.9, 0.3], a = i * 1.31 + 0.3; for (let j = 0; j < 4; j++) { a += 0.8 * (hash(i, j, 60) - 0.5); const q: V3 = add(p, [Math.cos(a) * R * 0.16, Math.sin(a) * R * 0.16, 0]), r = (4 - j) * 0.55; b.quad(`cr${i}${j}`, d, at3(p, [-Math.sin(a), Math.cos(a), 0], r), at3(q, [-Math.sin(a), Math.cos(a), 0], r * 0.6), at3(q, [-Math.sin(a), Math.cos(a), 0], -r * 0.6), at3(p, [-Math.sin(a), Math.cos(a), 0], -r), -0.3); p = q; } }
+  for (let i = 0; i < 16; i++) { const a = i * 2.4, q = R * (0.3 + 0.95 * hash(i, 1, 62)), k = 1.4 + 2.6 * hash(i, 2, 62); b.block(`cb${i}`, f, [Math.cos(a) * q, Math.sin(a) * q, k * 0.6], [k, k * 0.4, 0.3], [-k * 0.3, k * 0.8, 0.2], [0.3, 0.2, k * 0.6], 0.14 * (hash(i, 3, 62) - 0.5)); }
+});
+/** A piece of that floor in the air, turning over: `i` of 8 round, `kind` of 3. */
+export const paintChunk = (i: number, kind: number): Pic => broken(16, (b, f) => { const a = (i / 8) * Math.PI, k = [7, 5, 3.4][kind], ax = norm([1, -0.6, 0.4]), T = (v: V3): V3 => turnv(v, ax, (a * 180) / Math.PI); b.loft('c', f, [-1, 1].map((z) => Array.from({ length: 5 }, (_, j) => { const g = (j / 5) * TAU; return T([Math.cos(g) * k * (0.75 + 0.5 * hash(j, kind, 65)), Math.sin(g) * k * 0.7, z * k * 0.32]); })), { cap: [true, true], dk: (_i, j) => (j % 2 ? -0.06 : 0.04) }); });
+/** A stretch of the furrow the stone grates into the floor, `w` of 16 ways on the SCREEN: broken along both its lips, deep in the middle. */
+export function paintFurrow(w: number, kind: number): Pic {
+  const W = 49, c = 24, px = new Px(W, W), a = (w / 16) * Math.PI, ux = Math.cos(a), uy = Math.sin(a), C = [[36, 16, 31], [56, 26, 42], [80, 42, 51], [152, 106, 77], [183, 140, 104]];
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const dx = x - c, dy = y - c, l = dx * ux + dy * uy, q = -dx * uy + dy * ux, sg = Math.floor((l + 24) / 3), wd = 4.6 * (0.55 + 0.45 * Math.abs(ux)) * (0.8 + 0.5 * hash(sg, kind, 67)); if (Math.abs(l) > 9 + 2 * hash(Math.floor(q) + 9, kind, 68)) continue; const n = Math.abs(q); let t = -1; if (n < wd * 0.45) t = 0; else if (n < wd) t = q < 0 ? 1 : 2; else if (n < wd + 1.5 && q > 0 && hash(sg, kind, 69) < 0.72) t = hash(sg, kind, 70) < 0.3 ? 4 : 3; else if (n < wd + 3.4 && hash(Math.floor(l / 2) + 20, Math.floor(q / 2) + 20, 71 + kind) < 0.13) t = 3; if (t < 0) continue; const o = (y * W + x) * 4; for (let k = 0; k < 3; k++) px.d[o + k] = C[t][k]; px.d[o + 3] = 255; }
+  return { px, ax: c, ay: c };
+}
+
 /** THE FLOOR HE HAS WORN ROUND, the one great thing of his hall: the pit's own paving within his chain's reach, trodden hollow and smooth in a ring, the joints gone from it; the
  * furrows the stone has ground into it, round and round; the scores of the links out from the post; what broke at its rim. `R` tiles from its middle; one picture. */
 export const ROUND_R = 6.1;
@@ -184,4 +218,3 @@ export function paintRound(): Pic {
   }
   return { px, ax: hw, ay: hh };
 }
-void turnv;

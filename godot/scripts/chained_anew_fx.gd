@@ -142,7 +142,7 @@ func step(p: Dictionary) -> void:
 	match p["kind"]:
 		"co_crack":
 			_rails(p, t, at)
-		"co_ring":
+		"co_ring" when not preload("res://scripts/chained_anew.gd").CHAINED_FIGHT:
 			_ring(p, t, at)
 		"co_left":
 			_left(p, t, at)
@@ -350,7 +350,7 @@ func _draw_floor() -> void:
 				var k := clampf((perils.Chained.crack_reach(t) - 0.9) / 5.5, 0.0, 1.0)
 				_flat(film + "d", at, way.angle(), Color(1, 1, 1, left), k)
 				_flat(film + "g", at, way.angle(), Color(1.2, 1.15, 1.1, 1.0 - smooth((t - 0.15) / 0.75)), k)
-			"co_ring":
+			"co_ring" when not preload("res://scripts/chained_anew.gd").CHAINED_FIGHT:
 				var long: float = perils.Chained.RING["long"]
 				var left := 1.0 - smooth((t - long + 0.45) / 0.45)
 				var r: float = p["r"]
@@ -391,7 +391,7 @@ func _draw_light() -> void:
 					var way: Vector2 = p["way"]
 					for d in [2.2, 4.0]:
 						_pool(Iso.to_screen(p["x"] + way.x * d, p["y"] + way.y * d), 92.0, 0.3 * (1.0 - smooth(t / 0.8)))
-			"co_ring":
+			"co_ring" when not preload("res://scripts/chained_anew.gd").CHAINED_FIGHT:
 				if t < 0.7:
 					_pool(o, 40.0 + 34.0 * float(p["r"]), 0.32 * (1.0 - smooth(t / 0.7)))
 			"co_snap":

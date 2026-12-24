@@ -15,7 +15,7 @@ const SHOTS := [
 	["charge", "charge", 0, [0.3, 0.6, 0.9, 1.4], Vector2(7.4, 1.4), Vector2(-2.4, 0.4)], ["round", "round", 0, [0.5, 0.95, 1.3, 1.7], Vector2(-3.0, 1.6), Vector2(2.4, 0.4)],
 	["bound", "bound", 0, [0.6], Vector2(2.2, 1.6), Vector2(1.0, 0.2)], ["cage", "cage", 0, [1.0, 1.55, 1.85, 2.4], Vector2(4.6, 0.6), Vector2(2.0, 0.4)],
 	["dark", "", 1, [1.0, 2.2, 3.4], Vector2(6.0, 1.0), Vector2(-1.0, 0.4)], ["tear", "tear", 1, [0.8, 1.45, 1.6, 1.9, 2.4], Vector2(6.0, 1.4), Vector2(1.6, 0.6)],
-	["carry", "", 2, [0.4], Vector2(4.4, 0.6), Vector2(1.6, 0.6)], ["slam", "slam", 2, [0.5, 0.85, 0.94, 1.02, 1.5, 2.1], Vector2(5.6, 1.0), Vector2(1.4, 0.6)],
+	["carry", "", 2, [0.4], Vector2(4.4, 0.6), Vector2(1.6, 0.6)], ["slam", "slam", 2, [0.02, 0.3, 0.5, 0.7, 0.84, 0.93, 1.02, 1.6], Vector2(5.6, 1.0), Vector2(1.4, 0.6)],
 	["towed", "towed", 2, [0.6, 1.0, 1.4, 1.9], Vector2(5.0, 0.8), Vector2(1.4, 0.6)], ["sat", "sat", 2, [0.8], Vector2(3.6, 0.8), Vector2(1.4, 0.6)],
 	["die", "die", 2, [0.6, 1.4, 2.1, 2.7, 3.2, 3.7, 4.8], Vector2(4.6, 1.8), Vector2(1.4, 0.6)],
 ]
@@ -62,6 +62,8 @@ func run(main, hero, d: String) -> void:
 	print("CHAINEDFIGHT pit: middle %s, half %s, %d columns, %d baskets" % [boss.h2.mid, boss.h2.half, boss.h2.columns.size(), boss.h2.baskets.size()])
 	if M._arg("what") == "hall":
 		await _whole()
+	elif M._arg("what") == "stills":
+		await _stills()
 	elif M._arg("what") == "play":
 		await _go_at_it()
 	else:
@@ -85,6 +87,85 @@ func _ready_him() -> void:
 	boss.h2._away = 0.0
 
 
+## (`--what=stills`: his chain close by, and THE HAUL moment by moment, he seen from the side, nobody and nothing before him)
+func _stills() -> void:
+	h.unhurt = true
+	await _ready_him()
+	var B = boss.h2
+	if M._touch != null:
+		M._touch.set_process(false)
+	for c in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
+		c.visible = false
+	boss.carries = []
+	boss.words = []
+	h.visible = false
+	M._touch.set("visible", false)
+	M._touch.set("lock", null)
+	var look := func(at: Vector2) -> void:
+		h.world = at
+		h._place()
+	# (on the chain: slack, by the post; and drawn tight)
+	for q in [["slack", Vector2(1.5, -1.0), Vector2(1, -1)], ["slack2", Vector2(1.9, 1.0), Vector2(1, 0)], ["taut", Vector2(3.2, -0.8), Vector2(1, -1)]]:
+		boss.world = B.post + q[1]
+		boss.state = "chase"
+		B.act = null
+		B.mode = "stand"
+		for i in 90:
+			boss._cd = 9.0
+			B._away = 0.0
+			boss.world = B.post + q[1]
+			boss.face = (q[2] as Vector2).normalized()
+			look.call(boss.world + (q[2] as Vector2).normalized() * 1.2)
+			await M.get_tree().process_frame
+		await _snap("chain_" + str(q[0]))
+	# (the haul)
+	B.post = B.mid + Vector2(-1.0, -8.0)
+	B.fell = 0.0
+	_free(2)
+	B.form = 2
+	boss.life = boss.max_life * 0.3
+	var way := Vector2(1, -1).normalized()
+	for q in [["coils", Vector2(1, -1), -1.75], ["coils2", Vector2(1, 0), -1.75], ["coils3", Vector2(0, -1), -1.9]]:
+		var f := (q[1] as Vector2).normalized()
+		boss.world = B.mid + Vector2(1.6, -1.2)
+		B.act = null
+		B.fx._p.resize(0)
+		var at: Vector2 = boss.world + f * float(q[2]) + f.orthogonal() * 0.8
+		B.fx._stone = Vector3(at.x, at.y, 13.0)
+		for i in 100:
+			boss._cd = 9.0
+			boss.world = B.mid + Vector2(1.6, -1.2)
+			boss.face = f
+			look.call(boss.world + f * 1.4)
+			await M.get_tree().process_frame
+		await _snap("chain_" + str(q[0]))
+	for take in [["slam", [0.02, 0.24, 0.5, 0.74, 0.86, 1.02, 1.5]], ["towed", [0.3, 0.6, 1.1, 1.5]]]:
+		var me: Vector2 = B.mid - way * 1.4
+		boss.world = me
+		boss.face = way
+		B.act = null
+		h.world = me + way * 4.6
+		h._place()
+		B.fx._stone = Vector3(me.x - way.x * 2.25, me.y - way.y * 2.25, 13.0)
+		B.fx._furrow = []
+		for i in 24:
+			boss._cd = 9.0
+			boss.world = me
+			boss.face = way
+			await M.get_tree().process_frame
+		B._start(boss, take[0], h)
+		var t := 0.0
+		for i in (take[1] as Array).size():
+			while t < float(take[1][i]):
+				h.world = me + way * 4.6
+				h._place()
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+			await _snap("%s_%d" % [take[0], i])
+		while B.act != null:
+			await M.get_tree().process_frame
+
+
 ## (`--what=hall`: the pit whole, the eye drawn back till it is all in, he in it; `--eye=0.62`, `--bare=1` without him)
 func _whole() -> void:
 	h.unhurt = true
@@ -98,16 +179,25 @@ func _whole() -> void:
 	await _hush(0.6)
 	for c in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
 		c.visible = false
-	var z := float(M._arg("eye")) if M._arg("eye") != "" else 0.62
-	var cam: Camera2D = h._cam
-	for i in 12:
+	M._touch.set("visible", false)
+	boss.words = []
+	boss.carries = []
+	for i in 60:
 		boss._cd = 9.0
-		cam.zoom = Vector2(z, z)
-		h.lean = Iso.to_screen(B.mid.x, B.mid.y) - h.position + Vector2(0, -6)
+		boss.world = B.post + Vector2(1.7, -1.0)
+		boss.face = Vector2(1, 0)
 		await M.get_tree().process_frame
-	M._monsters.set_process(false)
 	print("HALL mid %s half %s gate %s boss from %s" % [B.mid, B.half, B.gate(boss), boss.world])
-	await _snap("hall")
+	# (at its own size, view beside view: put together and drawn back to a phone's by the sheet that shows it)
+	M._monsters.set_process(false)
+	for gy in 3:
+		for gx in 3:
+			var on := Iso.to_screen(B.mid.x, B.mid.y) + Vector2((gx - 1) * 400.0, (gy - 1) * 190.0 - 20.0)
+			for i in 14:
+				h.lean = on - h.position + Vector2(0, 24)
+				await M.get_tree().process_frame
+			await _snap("hall_%d%d" % [gx, gy])
+	await _snap("hall_last")
 
 
 ## (`--entrance=1` with `--bossintros=1`: walked in by the gate on his own feet, his entrance met first; check_chained_anew.gd _fight)

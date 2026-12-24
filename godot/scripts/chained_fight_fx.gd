@@ -16,7 +16,7 @@ const GREAT := 0.35
 const LOOSE := 0.22
 const SWEEP := 0.29
 const UP := 39.19
-const N := 15
+const N := 23
 
 static var _d := {}
 static var _sheets: Array = []
@@ -68,6 +68,7 @@ func begin(who, brain) -> void:
 	_ground.draw.connect(_draw_ground)
 	add_child(_ground)
 	_marks = Node2D.new()
+	_marks.material = _ink
 	_marks.draw.connect(_draw_marks)
 	add_child(_marks)
 	_furnish()
@@ -118,8 +119,11 @@ func _put(key: String, film: String, i: int, at: Vector2, high := 0.0, deeper :=
 	s.region_rect = Rect2(q[1], q[2], q[3], q[4])
 	s.position = Vector2(scr.x, y)
 	s.offset = Vector2(float(q[5]), float(q[6]) + scr.y - y - high)
-	var n: float = (1.0 - 0.42 * _dim) * (0.82 if film.begins_with("great") else 1.0)
+	var n: float = 1.0 - 0.42 * _dim
 	s.self_modulate = Color(n, n, lerpf(1.0, 0.72, _dim), a)
+	if film.begins_with("dust"):
+		# (the dust of this floor, not of the Stoker's)
+		s.self_modulate = Color(1.12 * n, 0.86 * n, 0.74 * n, a)
 
 
 ## A chain along points of the hall ([where on the floor, dots up] each): link after link, each a quarter turned from the last. `great`: the heavy one; `hot`: so many
@@ -285,7 +289,7 @@ func _stands(dt: float) -> void:
 		b["z"] = maxf(0.0, float(b["z"]) + float(b["u"]) * dt)
 	for i in _bits.size():
 		var b: Dictionary = _bits[i]
-		_put("bit%d" % i, "slab%d" % int(b["k"]), 11, b["at"], b["z"], 0.0, clampf((2.4 - float(b["t"])) / 0.4, 0.0, 1.0), true)
+		_put("bit%d" % i, "chunk%d" % (int(b["k"]) % 3), posmod(int(minf(float(b["t"]), 0.7) * 16.0) + i, 8), b["at"], b["z"], 0.0, clampf((2.4 - float(b["t"])) / 0.4, 0.0, 1.0))
 	_bits = _bits.filter(func(b): return float(b["t"]) < 2.4)
 
 
@@ -304,31 +308,36 @@ var _wall := {}
 
 func _furnish() -> void:
 	var map = m.mgr.map
-	var g: Vector2 = h.gate(m)
+	# (every way in and out)
+	var ways: Array = [h.gate(m)]
+	var come := Vector2.INF
+	for d in map.doors:
+		var p := Vector2(float(d["middle"]["x"]), float(d["middle"]["y"]))
+		if p.distance_to(h.mid) < h.half.length() + 3.0:
+			ways.append(p)
+			if str(d["kind"]) == "bossgate":
+				come = p
+	var clear := func(at: Vector2, far: float) -> bool: return ways.all(func(p): return at.distance_to(p) > far)
 	for q in THINGS:
 		var at: Vector2 = h.mid + Vector2(q[1].x * h.half.x, q[1].y * h.half.y)
 		# (not in the way in or out, not where a column or a fire is, not into a wall or what stands there already)
-		var free := at.distance_to(g) > 4.6
-		if map.ways != null and map.ways is Dictionary:
-			for w in map.ways.values():
-				if w is Dictionary and w.has("line"):
-					var p := Vector2(float(w["a"]) + 1.0, float(w["line"])) if w["alongX"] else Vector2(float(w["line"]), float(w["a"]) + 1.0)
-					free = free and at.distance_to(p) > 4.0
-		for d in map.doors if map.get("doors") != null else []:
-			if d is Dictionary and d.has("line"):
-				var p := Vector2(float(d["a"]) + 1.0, float(d["line"])) if d.get("alongX", false) else Vector2(float(d["line"]), float(d["a"]) + 1.0)
-				free = free and at.distance_to(p) > 3.0
-		for b in h.baskets:
-			free = free and at.distance_to(b["at"]) > 1.5
-		free = free and map.walkable(int(at.x), int(at.y))
-		if not free:
+		if not clear.call(at, 3.8) or h.baskets.any(func(b): return at.distance_to(b["at"]) < 1.5) or not map.walkable(int(at.x), int(at.y)):
 			continue
 		_things.append({"film": q[0], "at": at})
 		if q[2]:
 			map.walk[int(at.y) * map.w + int(at.x)] = 0
-	# (the guards' balcony on whichever back wall has not the gate)
-	var nw: bool = absf(g.y - (h.mid.y - h.half.y)) < 1.5
-	_wall = {"film": "balcony0", "at": Vector2(h.mid.x - h.half.x, h.mid.y - 0.12 * h.half.y)} if nw else {"film": "balcony1", "at": Vector2(h.mid.x + 0.1 * h.half.x, h.mid.y - h.half.y)}
+	# (the guards' balcony high on a back wall, away from both gates; the wall the way in is not in is whole to its top)
+	var ne: float = h.mid.y - h.half.y
+	var nw: float = h.mid.x - h.half.x
+	var tries: Array = []
+	for u in [0.1, 0.5, -0.45]:
+		tries.append(["balcony1", Vector2(h.mid.x + u * h.half.x, ne)])
+	for u in [-0.12, 0.42, -0.5]:
+		tries.insert(tries.size() if absf(come.y - ne) > 2.0 else 0, ["balcony0", Vector2(nw, h.mid.y + u * h.half.y)])
+	for q in tries:
+		if clear.call(q[1], 5.0):
+			_wall = {"film": q[0], "at": q[1]}
+			break
 	_ground.queue_redraw()
 
 
@@ -352,20 +361,25 @@ func _draw_marks() -> void:
 	_furrow = _furrow.filter(func(q): return _t - float(q["t"]) < FRESH)
 	for i in _furrow.size():
 		var q: Dictionary = _furrow[i]
-		var a := clampf((FRESH - (_t - float(q["t"]))) / 3.0, 0.0, 1.0)
-		var p := Iso.to_screen(q["a"].x, q["a"].y).round()
-		var e := Iso.to_screen(q["b"].x, q["b"].y).round()
-		var n := (e - p).orthogonal().normalized()
-		var w: float = 5.0 + 4.0 * CoFx._hash(int(q["k"]), 1)
-		if n.y < 0.0:
-			n = -n
-		_marks.draw_colored_polygon(PackedVector2Array([p - n * w, e - n * (w - 1.5), e + n * (w - 2.0), p + n * w * 0.8]), Color("#482434", a))
-		_marks.draw_colored_polygon(PackedVector2Array([p - n * w * 0.35, e - n * w * 0.2, e + n * w * 0.4, p + n * w * 0.3]), Color("#2c1628", a))
-		_marks.draw_line(p + n * w * 0.9, e + n * (w - 1.6), Color("#b08462", a), 2.0)
-		if int(q["k"]) % 2 == 0:
-			var c := (p + n * (w + 3.0 + 7.0 * CoFx._hash(int(q["k"]), 2)) * (1.0 if int(q["k"]) % 4 else -1.0)).round()
-			_marks.draw_rect(Rect2(c, Vector2(4, 3)), Color("#6f3d3b", a))
-			_marks.draw_rect(Rect2(c, Vector2(4, 1)), Color("#986a4d", a))
+		var d := Iso.to_screen(q["b"].x, q["b"].y) - Iso.to_screen(q["a"].x, q["a"].y)
+		_pic(_marks, "furrow%d" % (int(q["k"]) % 3), posmod(roundi(d.angle() / PI * 16.0), 16), q["b"], clampf((FRESH - (_t - float(q["t"]))) / 3.0, 0.0, 1.0))
+	_craters = _craters.filter(func(q): return _t - float(q["t"]) < FRESH)
+	for q in _craters:
+		_pic(_marks, "crater%d" % int(q["k"]), 0, q["at"], clampf((FRESH - (_t - float(q["t"]))) / 2.0, 0.0, 1.0))
+
+
+## Where he or his stone has broken the floor (perils.gd co_ring comes here in his new fight).
+var _craters: Array = []
+func crater(at: Vector2, great: bool) -> void:
+	_craters.append({"at": at, "t": _t, "k": 0 if great else 1})
+	if _craters.size() > 5:
+		_craters.pop_front()
+
+
+func _pic(on: Node2D, film: String, i: int, at: Vector2, a := 1.0) -> void:
+	var q: Array = _d["pics"][int(_d["films"][film][0]) + i]
+	var o := Iso.to_screen(at.x, at.y).round()
+	on.draw_texture_rect_region(_sheets[int(q[0])], Rect2(o + Vector2(q[5], q[6]), Vector2(q[3], q[4])), Rect2(q[1], q[2], q[3], q[4]), Color(1, 1, 1, a))
 
 
 var _puffs: Array = []
@@ -406,12 +420,18 @@ func _chain(dt: float) -> void:
 	w = w.normalized() if w.length() > 0.05 else Vector2(1, 0)
 	var z := Vector3(p.x + w.x * 0.42, p.y + w.y * 0.42, 66.0)
 	var off := Vector2(a.x - z.x, a.y - z.y).length()
-	_hang(a, z, maxf(float(h.CHAIN[mini(h.form, 1)]) + 0.9, off + 0.05), dt)
+	# (the nearer he is, the more of it lies at the post's foot)
+	var foot := Vector3(p.x + w.x * 0.66, p.y + w.y * 0.66, 66.0)
+	var heap := _coil(foot, m.world, float(h.CHAIN[mini(h.form, 1)]) + 0.7 - off) if _t - _jerk > 1.2 else []
+	if not heap.is_empty():
+		_links("c", heap, true)
+		z = Vector3(heap[-1][0].x, heap[-1][0].y, 6.0)
+	_hang(a, z, maxf((2.4 if not heap.is_empty() else float(h.CHAIN[mini(h.form, 1)]) + 0.9), Vector2(a.x - z.x, a.y - z.y).length() + 0.05), dt)
 	if _jerk > _tight + 0.3 and not _p.is_empty():
 		# (gone straight at once: the dust of years jumps off it, all along)
 		_tight = _jerk
 		for i in 6:
-			var q := _p[2 + i * 2]
+			var q := _p[3 + i * 3]
 			_puffs.append({"at": Vector2(q.x, q.y), "t": _t, "k": i % 2, "a": 0.6})
 	_links("g", _pts(), true, hot, 0.0, true)
 
@@ -460,6 +480,25 @@ func _hang(a: Vector3, z: Vector3, long: float, dt: float) -> void:
 		for i in range(1, N - 1):
 			if _p[i].z < 5.0:
 				_p[i].z = 5.0
+
+
+## What of a chain is over lies in coils on the stones: from `ring` down, round and round beside it, none of its rounds as wide as the last, and out toward `to`; `over`: tiles of it.
+func _coil(ring: Vector3, to: Vector2, over_: float) -> Array:
+	var turns := clampf(over_ / 2.0, 0.0, 1.9)
+	if turns < 0.25:
+		return []
+	var way := (to - Vector2(ring.x, ring.y)).normalized()
+	# (toward us, where it is seen, not under his feet)
+	var c := Vector2(ring.x, ring.y) + way * 0.3 + Vector2(0.62, 0.62)
+	var g := (Vector2(ring.x, ring.y) - c).angle()
+	var pts: Array = [[Vector2(ring.x, ring.y), ring.z]]
+	var n := maxi(6, roundi(turns * 14.0))
+	for i in n + 1:
+		var u := float(i) / n
+		var a := g + u * turns * TAU
+		var q := lerpf(0.56, 0.32, u) * (1.0 + 0.16 * sin(a * 3.0 + 1.0))
+		pts.append([c + Vector2.from_angle(a) * q + way * 0.2 * u, 4.0 + 3.0 * u])
+	return pts
 
 
 ## Wound round the post: from his neck to its side, and round and round it down to the floor.
@@ -587,7 +626,7 @@ func _laden(neck: Vector3, dt: float) -> void:
 	var row := 2 if el > 62.0 else (1 if el > 25.0 else 0)
 	var az := posmod(roundi(ang.angle() / TAU * 8.0), 8)
 	var jolt := 1.0 if low and went.length() > 0.004 and int(_t * 30.0) % 2 else 0.0
-	_put("stone", "stone%d" % h.stone, az + (8 * row if h.stone > 0 else 0), Vector2(_stone.x, _stone.y), _stone.z + jolt * 2.0)
+	_put("stone", "stone%d" % h.stone, az + (8 * row if h.stone > 0 else 0), Vector2(_stone.x, _stone.y), _stone.z + jolt * 2.0, -0.6 if id == "slam" and not low and float(act["t"]) < 0.9 and f.x + f.y > -0.4 else 0.0)
 	var ring := _stone + _stone_u.normalized() * Vector3(0.55, 0.55, 30.0) * (1.0 if h.stone > 0 else 0.3)
 	ring.z = maxf(ring.z, 7.0)
 	# (the chain: straight as he hauls; else it hangs from him, and what is over lies on the stones)
@@ -602,7 +641,12 @@ func _laden(neck: Vector3, dt: float) -> void:
 				_puffs.append({"at": Vector2(q.x, q.y), "t": _t, "k": i % 2, "a": 0.55})
 		_slack = false
 	else:
-		_hang(by, ring, maxf(ROPE + 1.3, long + 0.05), dt)
+		var heap := _coil(ring, me, ROPE + 0.9 - gap)
+		if not heap.is_empty():
+			_links("c", heap, true, 0, 0.0)
+			ring = Vector3(heap[-1][0].x, heap[-1][0].y, 6.0)
+			long = sqrt(Vector2(ring.x - by.x, ring.y - by.y).length_squared() + pow((ring.z - by.z) / UP, 2.0))
+		_hang(by, ring, long + 0.45, dt)
 		_links("g", _pts(), true, 0, 0.02)
 		_slack = true
 	if by == fist:
@@ -617,21 +661,26 @@ var _nth := 0
 func _scrape(from: Vector2, to: Vector2) -> void:
 	if _since_mark == Vector2.INF or _since_mark.distance_to(from) > 1.2:
 		_since_mark = from
-	if _since_mark.distance_to(to) < 0.28:
-		return
-	_nth += 1
-	_furrow.append({"a": _since_mark, "b": to, "t": _t, "k": _nth})
-	_since_mark = to
-	_puffs.append({"at": to, "t": _t, "k": _nth % 2, "a": 0.6})
-	if _nth % 3 == 0:
-		_bits.append({"at": to, "v": Vector2(randf_range(-1.6, 1.6), randf_range(-1.6, 1.6)), "z": 3.0, "u": randf_range(60, 120), "k": 2 + _nth % 2, "t": 0.0})
-	if _furrow.size() > 90:
+	# (mark to mark without a gap, however fast it goes)
+	while _since_mark.distance_to(to) >= 0.2:
+		var on := _since_mark.move_toward(to, 0.2)
+		_nth += 1
+		_furrow.append({"a": _since_mark, "b": on, "t": _t, "k": _nth})
+		_since_mark = on
+		if _nth % 2:
+			_puffs.append({"at": on, "t": _t, "k": _nth % 4 / 2, "a": 0.6})
+		if _nth % 4 == 0:
+			_bits.append({"at": on, "v": Vector2(randf_range(-1.6, 1.6), randf_range(-1.6, 1.6)), "z": 3.0, "u": randf_range(60, 120), "k": 2 + _nth % 2, "t": 0.0})
+	while _furrow.size() > 170:
 		_furrow.pop_front()
+	while _puffs.size() > 40:
+		_puffs.pop_front()
 
 
 ## Come down: the floor's slabs hop round it, dust goes out along the ground.
 func _landed() -> void:
 	var at := Vector2(_stone.x, _stone.y)
+	crater(at, true)
 	_since_mark = Vector2.INF
 	for i in 9:
 		var a := i / 9.0 * TAU + 0.3 * CoFx._hash(i, 5)

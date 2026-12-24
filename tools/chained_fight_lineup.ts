@@ -6,7 +6,7 @@ import { paintChain, paintStone } from '../src/art/chained_fight_fx';
 import type { Pic } from '../src/art/chained_fight_fx';
 import { encodePng } from './png.mjs';
 const [out, list = 'idle', side = 'turn315', fr = '0'] = process.argv.slice(2);
-const W = 420, H = 300, ox = 150, oy = 250, o = Buffer.alloc(W * H * 4);
+const W = 420, H = 340, ox = 150, oy = 250, o = Buffer.alloc(W * H * 4);
 const put = (p: Pic, x: number, y: number): void => { const { w, h, d } = p.px; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const s = (j * w + i) * 4, X = Math.round(x) - p.ax + i, Y = Math.round(y) - p.ay + j; if (!d[s + 3] || X < 0 || Y < 0 || X >= W || Y >= H) continue; for (let k = 0; k < 4; k++) o[(Y * W + X) * 4 + k] = d[s + k]; } };
 const chain = (pts: [number, number][]): void => { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); const L = cum[cum.length - 1], n = Math.round(L / 15), at = (s: number): [number, number] => { let j = 1; while (j < pts.length - 1 && cum[j] < s) j++; const k = (s - cum[j - 1]) / (cum[j] - cum[j - 1]); return [pts[j - 1][0] + (pts[j][0] - pts[j - 1][0]) * k, pts[j - 1][1] + (pts[j][1] - pts[j - 1][1]) * k]; }; for (let i = 0; i < n; i++) { const a = at(((i + 0.08) / n) * L), b = at(((i + 0.92) / n) * L), w = ((Math.round((Math.atan2(b[1] - a[1], b[0] - a[0]) / Math.PI) * 24) % 24) + 24) % 24; put(paintChain(0, w, i % 2 === 0, (i * 7 + Math.floor(i / 3)) % 5), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); } };
 const m = cfMoves(2).find((q) => q.list === list)!, f = paintCo(cfFrame(2, m, Number(fr)), side as 'front');
