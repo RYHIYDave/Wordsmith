@@ -1,5 +1,5 @@
 ## THE CROWD IN THE NEW PAINT (horde.gd, rabble.gd). The small ones painted anew, the prison's dead (act1/dead2.gd), the cult (cult_anew.gd), the
-## mountain's, the city's and the palace's (act1/small_anew.gd, city_small.gd, palace_small.gd), are pictures of numbers: each needs its list of colours
+## mountain's, the city's and the palace's (act1/small_anew.gd, city_small.gd, city_two.gd, palace_small.gd), are pictures of numbers: each needs its list of colours
 ## on its sprite, or it is a black box. monster.gd puts it there as it shows one; one of the rabble shows itself in a way of its own, and asks here.
 ##   A WHOLE CROWD OF ONE LOOK (`one_look`): each set deals its looks and its colours out by a monster's number; a crowd is one draw only while all of
 ##   it wear the same picture and the same colours, so the crowd's number is asked instead.
@@ -11,11 +11,12 @@ const Cult := preload("res://scripts/cult_anew.gd")
 const Small := preload("res://scripts/act1/small_anew.gd")
 const City := preload("res://scripts/city_small.gd")
 const Palace := preload("res://scripts/palace_small.gd")
+const CityTwo := preload("res://scripts/city_two.gd")
 const Inks := preload("res://scripts/dunefolk/ink.gd")
 
 
 static func any() -> bool:
-	return Dead2.DEAD_ANEW or Cult.CULT_ANEW or Small.MOUNTAIN_SMALL_ANEW or City.CITY_SMALL_ANEW or Palace.PALACE_SMALL_ANEW
+	return Dead2.DEAD_ANEW or Cult.CULT_ANEW or Small.MOUNTAIN_SMALL_ANEW or City.CITY_SMALL_ANEW or CityTwo.CITY_TWO_ANEW or Palace.PALACE_SMALL_ANEW
 
 
 ## `m`, just made of the plain figure `plain`, in crowd number `n`: looks and colours dealt out by the crowd.
@@ -25,6 +26,7 @@ static func one_look(m, plain, n: int) -> void:
 	m.art = plain
 	m.city = {}
 	m.palace = {}
+	m.two = {}
 	m.dead2 = {}
 	if m.has_meta("small"):
 		m.remove_meta("small")
@@ -32,6 +34,8 @@ static func one_look(m, plain, n: int) -> void:
 	m.id = 7001 + n
 	if City.CITY_SMALL_ANEW:
 		City.dress(m)
+	if CityTwo.CITY_TWO_ANEW:
+		CityTwo.dress(m)
 	if Palace.PALACE_SMALL_ANEW:
 		Palace.dress(m)
 	if Small.MOUNTAIN_SMALL_ANEW:
@@ -52,6 +56,8 @@ static func ink(m, S: Sprite2D) -> void:
 	var art = m.art
 	if not m.city.is_empty() and art.has_meta("city"):
 		City.ink(S, "%s-c%d" % [m.city["key"], m.city["c"]])
+	elif not m.two.is_empty() and art.has_meta("two"):
+		CityTwo.ink(S, "%s-c%d" % [m.two["key"], m.two["c"]])
 	elif not m.palace.is_empty() and art.has_meta("palace"):
 		Palace.ink(S, "%s-c%d" % [m.palace["key"], m.palace["c"]])
 	elif art.has_meta("small") and m.has_meta("small"):
@@ -68,7 +74,7 @@ static func ink(m, S: Sprite2D) -> void:
 
 ## Whose pictures these are, for what is kept by a figure's name (the new ones keep the old ones').
 static func tag(art) -> String:
-	for k in ["city", "palace", "small", "dead2"]:
+	for k in ["city", "two", "palace", "small", "dead2"]:
 		if art.has_meta(k):
 			return "%s %s" % [k, art.get_meta(k)]
 	return str(art.name)
