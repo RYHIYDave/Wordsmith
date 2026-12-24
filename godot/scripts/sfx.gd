@@ -301,6 +301,12 @@ var last_cry: Array = []
 var passed_over := 0
 var heard: Array = []
 ## (for the checks: how many times each sound has played)
+## (for a check: WS_HEARD=1 writes what was heard, and how often, as the run ends)
+func _exit_tree() -> void:
+	if OS.has_environment("WS_HEARD"):
+		print("HEARD " + JSON.stringify(played))
+
+
 var played := {}
 
 

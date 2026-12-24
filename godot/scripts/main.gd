@@ -1682,6 +1682,9 @@ func _ready() -> void:
 	# (THE NEW FIGHTS, all of them by one switch, off: `--newfights=1`, or a list of names: anew.gd FIGHTS)
 	preload("res://scripts/anew.gd").fights_flag(_arg)
 	# (their life by which hero comes: `--whocomes=0` without: who_comes.gd)
+	# (and how long they last, his to say, off: `--bosslife=1`: who_comes.gd LIFE_FOR_LENGTH)
+	if _arg("bosslife") != "":
+		preload("res://scripts/who_comes.gd").LIFE_FOR_LENGTH = _arg("bosslife") == "1"
 	if _arg("whocomes") != "":
 		preload("res://scripts/who_comes.gd").ON = _arg("whocomes") == "1"
 	hero = Hero.new()
@@ -2989,6 +2992,11 @@ func _build(where: String, arrive: String) -> void:
 	perils.warm(kinds.keys())
 	hero.monsters = monsters
 	_monsters = monsters
+	if OS.has_environment("WS_OPEN"):
+		# (a check's: how much of a fight the boss can be struck: open_meter.gd)
+		var meter = load("res://scripts/open_meter.gd").new()
+		meter.mgr = monsters
+		monsters.add_child(meter)
 	# (the floor's doors and the boss's gate: doors.gd)
 	_doors = null
 	hero.doors = null

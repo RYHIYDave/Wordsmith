@@ -13,21 +13,24 @@ const WHO := {
 }
 
 
-## AND HOW MUCH MORE LIFE EACH NEW FIGHT HAS THAN IT WAS MADE WITH, so that it lasts as long as THE MEASURE says: one number a fight (anew.gd FIGHTS' names), laid
-## on with the row above. Nothing else of a fight is touched by it. 1.0: as it was made. For a run, to try others: WS_LIFE="queen:2.5,stag:2".
+## HOW LONG THEY LAST, A SWITCH OF ITS OWN, OFF (`--bosslife=1`; the owner's to say: the gameplay rulebook has a boss's life set by what he is, never raised to make a
+## fight last): one number of life a fight (anew.gd FIGHTS' names), laid on with the row above, so that he lasts as long as THE MEASURE says; and where a fight made for half a
+## minute would then fell a middling hand, the strength of his blows, only downwards, never under 0.6. Nothing else of a fight is touched. Off: the life its maker gave it.
+## [life, blows]. For a run, to try others: WS_LIFE="queen:2.5:0.7,stag:2".
+static var LIFE_FOR_LENGTH := false
 const FIGHT := {
-	"warden": 1.0, "headsman": 1.0, "turnkey": 9.0, "chained": 1.0, "stoker": 1.45, "amalgam": 1.8, "fleshmancer": 1.0, "queen": 3.0, "cantor": 1.0, "stag": 2.4,
-	"crier": 1.0, "pair": 0.9, "physician": 1.0, "censor": 0.85, "princess": 1.0, "prince": 0.9, "king": 1.9, "moth": 0.85, "wolf": 1.0, "wordsmith": 1.0,
+	"turnkey": [9.0, 1.0], "stoker": [1.45, 1.0], "amalgam": [1.4, 1.0], "queen": [3.0, 0.65], "stag": [2.0, 0.65], "pair": [0.9, 1.0], "censor": [0.85, 1.0],
+	"prince": [0.9, 1.0], "king": [1.9, 1.0], "moth": [0.85, 1.0], "wolf": [2.4, 1.0],
 }
 static var _tried = null
 
 
-static func fight_k(name: String) -> float:
+static func fight_k(name: String) -> Array:
 	if _tried == null:
 		_tried = {}
 		for q in OS.get_environment("WS_LIFE").split(",", false):
-			_tried[q.get_slice(":", 0)] = float(q.get_slice(":", 1))
-	return float(_tried.get(name, FIGHT.get(name, 1.0)))
+			_tried[q.get_slice(":", 0)] = [float(q.get_slice(":", 1)), float(q.get_slice(":", 2)) if q.get_slice_count(":") > 2 else 1.0]
+	return _tried.get(name, FIGHT.get(name, [1.0, 1.0]) if LIFE_FOR_LENGTH else [1.0, 1.0])
 
 
 static func of(hero) -> float:
@@ -35,9 +38,11 @@ static func of(hero) -> float:
 
 
 static func lay_on(m, name: String) -> void:
-	if not ON:
-		return
-	var k := of(m.mgr.hero if m.mgr != null else null) * fight_k(name)
+	var F := fight_k(name)
+	var k := of(m.mgr.hero if m.mgr != null else null) * float(F[0])
 	if k != 1.0:
 		m.max_life = maxf(1.0, roundf(m.max_life * k))
 		m.life = m.max_life
+	if float(F[1]) != 1.0:
+		m.dmg_min *= maxf(0.6, float(F[1]))
+		m.dmg_max *= maxf(0.6, float(F[1]))
