@@ -1,4 +1,7 @@
-# The Crier's sounds, as his new fight has them (all borrowed)
+# The Crier's sounds, as his new fight had them (all borrowed)
+
+SINCE 24 DEC 2026 HE HAS HIS OWN: wired by docs/audit/2026-12-24/sounds/crier/HOW.md; `his_sounds.m4a` is the whole track of the same fight as the game now plays it.
+What follows is the list they were made from; `he_fights.mp4` still has the borrowed ones.
 
 Every one plays under a name of its own (`cf_...`, the table `SOUNDS` in `godot/scripts/act2/crier_fight.gd`: the file, how loud, how deep), so each is
 changed by one line. `he_fights_sounds.json`: every sound of the film `he_fights.mp4` (t, name, file, pitch, db, who). `fight_music.m4a`: the same fight's music alone.
