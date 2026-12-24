@@ -1,6 +1,6 @@
 # The Drowned Eye, he eats the floor: the sounds that are missing
 
-He plays today with what the old fight of floor 10 left (colossus_*). Each line: what it is made of; how long; how it begins and ends. All deep, wet, never metal.
+He plays today (no roar among them) with what the old fight of floor 10 left (colossus_*). Each line: what it is made of; how long; how it begins and ends. All deep, wet, never metal.
 
 1. The light goes round the stone: something as large as a house gliding just under the water, no splash; a loop of 4 s; it swells in from nothing and thins out.
 2. An arm comes up: heavy water run off thick wet bark, a creak of roots in it; 0.6 s; starts with a gulp, ends in dripping.
