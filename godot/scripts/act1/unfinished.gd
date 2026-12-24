@@ -247,6 +247,12 @@ func cine_intro(m) -> bool:
 	return true
 
 
+## (monsters.gd _staged) Whether his waking begins his opening: then he wakes without his roar, which is kept for the end of it
+## (`_tearing`). On the game's own retry of him he is out of the wall already, and wakes with it.
+func opens(m) -> bool:
+	return UF2 and in_wall() and not m.dead and not (UNF_NO_REPLAY and load("res://scripts/boss_cine.gd").again.has(str(m.kind)))
+
+
 ## (UNF_NO_REPLAY on: main.gd _retry_wake) Laid again for the game's own retry of him: out of the wall at once, where his tearing out
 ## set him, as `_torn_out` leaves him (his two slabs by his feet), so that he is never seen in the wall and then out of it.
 func retry_out(m) -> void:
@@ -327,7 +333,7 @@ func start(m, a: Dictionary, hero) -> void:
 		act["hand"] = hand_of(GAIT["trueBack"], m.face, m.art)
 	var mv := move_of(a)
 	if mv == "tear" and UF2:
-		# (his opening: facing as he was carved; the camera drawn over to him, the hero held, his roars, his name: unfinished_cine.gd)
+		# (his opening: facing as he was carved; the camera drawn over to him, the hero held, his roar, his name: unfinished_cine.gd)
 		m.face = Vector2(float(a1["bfx"]), float(a1["bfy"]))
 		act["hand"] = hand_of(GAIT["trueBack"], m.face, m.art)
 		CINE.begin(m, hero, float(a["long"]))
@@ -465,7 +471,7 @@ func end(m, a: Dictionary, hero) -> void:
 
 
 ## (MADE AGAIN) TEARING OUT OF THE WALL, moment by moment: the hero held where he stands; the screen kicked at each of its beats,
-## the stone heard breaking; his roars (the first his line, the second his name across the screen); as he crashes down out of it,
+## the stone heard breaking; his line; his own roar, once, as his name stands across the screen; as he crashes down out of it,
 ## what is within reach of where he lands thrown back (held, the hero takes no harm of it).
 func _tearing(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 	var T: Dictionary = UF_2["tear"]
@@ -476,10 +482,7 @@ func _tearing(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 			hero.kick(float(T["kicks"][k]))
 			if k >= 5:
 				sound(m, "slam", 0.6 + 0.04 * float(T["kicks"][k]))
-	if crossed(t0, t1, 0.5):
-		sound(m, "boss_roar", 0.5)
 	if crossed(t0, t1, 1.85):
-		sound(m, "boss_roar", 1.0)
 		var lines: Array = preload("res://scripts/doors.gd").LINES.get("unfinished", [])
 		if not lines.is_empty():
 			m.call_line(lines.pick_random(), 1.9)
@@ -497,8 +500,9 @@ func _tearing(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 	# (MENDED: his name called a second sooner, so that it comes up (hud.gd NAME_AT, 1 s) as he roars, and is up 3 s as before)
 	if UNF_INTRO_MENDS and crossed(t0, t1, 3.85):
 		CINE.name_card(m, 4.0)
+	# (his own roar, the one time it is heard here, as his name stands)
 	if crossed(t0, t1, 4.85):
-		sound(m, "boss_roar", 1.0)
+		sound(m, "unfinished_roar", 1.0)
 		if not UNF_INTRO_MENDS:
 			CINE.name_card(m, 3.0)
 	var _a := a

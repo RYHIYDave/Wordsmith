@@ -16,6 +16,7 @@ const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Anew := preload("res://scripts/anew.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
+const ChainAnew := preload("res://scripts/chained_anew.gd")
 const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
 const CultAnew := preload("res://scripts/cult_anew.gd")
 const Warchief := preload("res://scripts/act1/warchief.gd")
@@ -289,6 +290,11 @@ func _fetch_lairs() -> void:
 			continue
 		# (floor 7's Carrion Queen, taken in a move at a time since the launch audit, 13 Dec 2026: her eight-sided pictures, 182 sheets,
 		# 2.5 GB whole: act1/queen.gd WANT_MOVES)
+		# (the Chained One painted anew, off: chained_anew.gd)
+		if m.kind == "chained" and ChainAnew.CHAINED_ANEW:
+			if m.world.distance_to(hero.world) <= FETCH_NEAR:
+				ChainAnew.hold(m)
+			continue
 		if FleshAnew.anew(m.art):
 			if m.world.distance_to(hero.world) <= FETCH_NEAR:
 				FleshAnew.hold(m)
@@ -851,6 +857,17 @@ func rally(m: Monster) -> void:
 		loot.say("%s rallies his pack" % m.title, MSG_FOE)
 
 
+## Whether a boss wakes with no roar: he has an entrance in the game, and it plays now, or it does not (a retry) and he has no voice of his own.
+func _staged(m: Monster) -> bool:
+	# (the Unfinished's opening is his own: act1/unfinished.gd opens)
+	if m.h2 != null and m.h2.has_method("opens"):
+		return m.h2.opens(m)
+	var C = load("res://scripts/boss_cine.gd")
+	if not C.BOSS_INTROS or C.spec_of(str(m.kind)).is_empty():
+		return false
+	return C.takes(m) or not Monster.BOSS_VOICE.has(m.kind)
+
+
 ## Pack-mates within 14 tiles wake with it; a boss roars, the others call out.
 func wake(m: Monster) -> void:
 	# (THE CELL ROW: nothing wakes one shut in his cell; his door and his turn do: cell_row.gd)
@@ -865,6 +882,10 @@ func wake(m: Monster) -> void:
 		m.h2.wake_voice(m)
 	elif m.boss and m.kind == "moth" and Anew.on("moth"):
 		# (the Moth painted anew wakes without a sound: her scream as she dies is the first she ever makes)
+		pass
+	elif m.boss and Anew.new_fight(m) and _staged(m):
+		# (NO ROAR AT THE DOOR, the new fights only: a boss who has an entrance wakes without one: its own sounds begin it, boss_cine.gd. Fought again
+		# after a fall, with no entrance, the common roar is not heard either: his line and the music begin the fight; a voice of his own is)
 		pass
 	elif m.boss and Monster.BOSS_VOICE.has(m.kind):
 		# (a boss who roars: his own roar as the fight begins: game.ts wakeUp)
@@ -1372,7 +1393,7 @@ func arrive(m: Monster) -> void:
 ## THE TEN REDRAWN (his card “Upgrade the ten dumbest-looking enemies to the new art rules”): the figure a monster of `figure` is drawn
 ## from, each one's switch as it is (act1/brute2.gd, qgolem2.gd, bat2.gd, wolf2.gd, rubbling2.gd, leech2.gd, devil2.gd, spawn2.gd, act2/inkling2.gd).
 static func redrawn(figure: String) -> String:
-	return HeadsmanAnew.figure_of(FleshAnew.figure_of(Anew.figure_of(Spawn2.figure_of(Devil2.figure_of(Inkling2.figure_of(Leech2.figure_of(Rubbling2.figure_of(Wolf2.figure_of(Bat2.figure_of(Qgolem2.figure_of(Brute2.figure_of(Warden2.figure_of(WardenAnew.figure_of(figure))))))))))))))
+	return ChainAnew.figure_of(HeadsmanAnew.figure_of(FleshAnew.figure_of(Anew.figure_of(Spawn2.figure_of(Devil2.figure_of(Inkling2.figure_of(Leech2.figure_of(Rubbling2.figure_of(Wolf2.figure_of(Bat2.figure_of(Qgolem2.figure_of(Brute2.figure_of(Warden2.figure_of(WardenAnew.figure_of(figure)))))))))))))))
 
 
 ## A redrawn figure's lists as baked ({sides, lists}); null for any other figure.
@@ -1402,6 +1423,9 @@ static func redrawn_lists(drawn: String) -> Variant:
 		return Devil2.lists_of()
 	if drawn == Spawn2.DRAWN:
 		return Spawn2.lists_of()
+	# (the Chained One painted anew, off, each of his three: chained_anew.gd)
+	if ChainAnew.is_his(drawn):
+		return ChainAnew.info().get(drawn)
 	# (the Fleshmancer painted anew, off: fleshmancer_anew.gd)
 	if drawn == FleshAnew.DRAWN or drawn == FleshAnew.APPRENTICE:
 		return FleshAnew.lists_of(drawn)

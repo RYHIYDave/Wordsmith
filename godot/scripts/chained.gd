@@ -44,6 +44,10 @@ const Facings := preload("res://scripts/facings.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Fear := preload("res://scripts/boss_fear.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
+## (HE PAINTED ANEW, off: his pictures and what he sends out are of files of their own; his rules, their times and reaches these: chained_anew.gd)
+const Anew := preload("res://scripts/chained_anew.gd")
+const AnewView := preload("res://scripts/chained_anew_view.gd")
+const Marks := preload("res://scripts/chained_anew_marks.gd")
 
 ## (GAITS.chained)
 const GAIT := {"pace": 1.1, "cycle": 1.0, "setOff": 0.389, "halt": 0.389, "stopAt": 2.1, "slack": 0.7}
@@ -103,6 +107,8 @@ const BALL := {"warn": 1.5}
 const BREAK_AT := [0.66, 0.33]
 const FASTER := [1.0, 1.5, 2.2]
 const SNAP := {"at": 0.8, "r": 2.3}
+## (painted anew he strains a whole second before a chain goes: so much later it snaps, and the whole of it so much longer; src/art/chained_anew_moves.ts SNAP_AT)
+const BREAK_LATER := 0.7
 ## (art/chained_action_fx.ts RING: a slam's ring goes out to its edge over `wave`, breaks up over `fade` more, its cracks gone
 ## by `long`; how far round the whirl's, the ball's and the blow waiting's strike. CRACK: along the way he faced, from where
 ## he stood: it splits the floor from `from` to `to`, `half` to either side, run out in `run`, gone by `long`)
@@ -151,6 +157,9 @@ var _out := false
 ## keeps the next one ready the same way, `wanted`; `_making`: the task its lists are being read in, -1 none)
 var _next: BakedFigure = null
 var _next_name := ""
+## (painted anew: the list he halts in, by which step of his walk he is in; when the dust last went up from under his foot)
+var _halt := "halt"
+var _puffed := 0.0
 var _making := -1
 var _made := {}
 var _read_in := 0.0
@@ -175,9 +184,13 @@ static func extra() -> float:
 	return float(fear("whirlExtra", WHIRL_LOOP["extra"]))
 
 
+static func break_late() -> float:
+	return BREAK_LATER if Anew.CHAINED_ANEW else 0.0
+
+
 ## How long move `a` is in its own clock (the whirl's with his spin as long as it now is).
 static func long_of(a: Dictionary) -> float:
-	return WHIRL_LONG + extra() if a["id"] == "whirl" else float(a["long"])
+	return WHIRL_LONG + extra() if a["id"] == "whirl" else float(a["long"]) + (break_late() if a.get("forced", false) else 0.0)
 
 
 ## A step of him, awake (monster.gd step hands him here).
@@ -190,7 +203,7 @@ func step(m, dt: float, hero) -> void:
 	# (FRENZIED, on him, hurrying him, and Withering slowing him: game.ts updateMonsters, `m.cd -= mdt * rage * wither`; bosses.ts step, his acts' waits by `rage`, his pace by it)
 	for k in cds.size():
 		cds[k] -= dt * m.frenzy()
-	_read_ahead(dt)
+	_read_ahead(dt, m)
 	# (put to sleep in the middle of a move, as the hero fell, and woken again: the move is broken off)
 	if act != null and m.state != "act":
 		_break_off(m, hero)
@@ -234,9 +247,12 @@ func step(m, dt: float, hero) -> void:
 	var here: bool = stop or (los and dist - GAIT["pace"] * GAIT["halt"] <= stop_at)
 	if mode == "setOff":
 		if gt >= GAIT["setOff"]:
+			_halt = "halt"
 			_to("halt" if here else "walk")
 	elif mode == "walk":
 		if here and floori(gt / GAIT["cycle"]) > floori(before / GAIT["cycle"]):
+			var j := posmod(floori(gt / GAIT["cycle"]), Anew.CYCLE[form])
+			_halt = "halt%d" % j if j > 0 else "halt"
 			_to("halt")
 	elif gt >= GAIT["halt"]:
 		_to("stand")
@@ -244,7 +260,7 @@ func step(m, dt: float, hero) -> void:
 	if mode == "stand":
 		m._set_list("idle")
 	else:
-		m._set_list(mode)
+		m._set_list(_halt if mode == "halt" and Anew.CHAINED_ANEW else mode)
 		m._anim_t = gt
 
 
@@ -286,6 +302,8 @@ func _start(m, i: int, hero) -> void:
 	if dist > 0.01:
 		m.face = to / dist
 	m.state = "act"
+	if Anew.CHAINED_ANEW and m.art.lazy:
+		m.art.want(str(a["clip"]), m.art.side_of(m.face.x, m.face.y)[0])
 	act = {"i": i, "t": 0.0, "hand": hand_of(m.face, m.art), "a": 0.0, "b": 0, "x": hero.world.x, "y": hero.world.y,
 		"rate": float(fear_of(i, "rate")), "ex": extra(), "long": long_of(a)}
 	m._set_list(a["clip"], true)
@@ -299,14 +317,17 @@ func _start(m, i: int, hero) -> void:
 			var p := beside(m.world, m.face, act["hand"], BALL_REACH, 0.0)
 			act["x"] = p.x
 			act["y"] = p.y
+			# (the camera, up and a little off while he holds it over him)
+			if Anew.CHAINED_ANEW:
+				AnewView.begin(m, hero)
 		"breakL":
 			# (his own roar, and the chain snapping: the new sound batch, sfx.gd NEW_SOUNDS)
-			m.mgr.sfx.play_new("chained_roar", linear_to_db(0.9), "boss_roar", linear_to_db(0.9))
-			m.mgr.sfx.play_new("chain_snap", 0.0)
+			if not Anew.CHAINED_ANEW:
+				_tear_sound(m)
 			_tell(m, "%s tears a chain loose" % m.title)
 		"breakBall":
-			m.mgr.sfx.play_new("chained_roar", linear_to_db(0.9), "boss_roar", linear_to_db(0.9))
-			m.mgr.sfx.play_new("chain_snap", 0.0)
+			if not Anew.CHAINED_ANEW:
+				_tear_sound(m)
 			_tell(m, "%s tears free of the ball" % m.title)
 	if CALLS.has(a["id"]) and _clock - _last_call >= CALL_GAP:
 		_last_call = _clock
@@ -386,6 +407,12 @@ func _whirl(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 		m.mgr.perils.co_reach(m, m.world.x, m.world.y, WHIRL["reach"], (WHIRL_SPIN - GATHER_FROM) / rate)
 	if _at(t0, t1, from):
 		m.mgr.sfx.play("swing")
+	if Anew.CHAINED_ANEW and t1 > from - 0.1 and t0 < to:
+		# (the floor ground to dust under the foot he turns on)
+		_puffed -= dt
+		if _puffed <= 0.0:
+			_puffed = 0.13
+			m.mgr.perils.list.append({"kind": "co_puff", "x": m.world.x + randf_range(-0.25, 0.25), "y": m.world.y + randf_range(-0.25, 0.25), "k": randi() % 2, "deeper": 0.25, "t": 0.0})
 	if t1 > from and t0 < to:
 		if dist > 0.9:
 			_carry(m, d / dist * minf(dist - 0.9, float(fear("whirlChase", WHIRL["chase"])) * dt))
@@ -467,7 +494,7 @@ func _hook(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 		return
 	_out = true
 	m.mgr.perils.co_flung(m, "hook", beside(m.world, m.face, hand, seen[0], seen[1]), seen[2], seen[3] > 0.0,
-		beside(m.world, m.face, hand, CUFF[0], CUFF[1]), CUFF[2], beside(m.world, m.face, hand, reach, HOOK_FROM[1] * LOOK_K * 0.3), 0.0)
+		_hand(m, "HOOK", t1, CUFF), _hand_up("HOOK", t1, CUFF), beside(m.world, m.face, hand, reach, HOOK_FROM[1] * LOOK_K * 0.3), 0.0)
 
 
 ## THE BALL: where it will land marked from the first; whipped down; it lands, and its ring goes out.
@@ -493,17 +520,28 @@ func _ball(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 	_out = true
 	var hand: int = act["hand"]
 	m.mgr.perils.co_flung(m, "ball", beside(m.world, m.face, hand, seen[0], seen[1]), seen[2], seen[3] > 0.0,
-		beside(m.world, m.face, hand, COLLAR[0], COLLAR[1]), COLLAR[2], spot, clampf((t1 - BALL_LET) / (BALL_LAND - BALL_LET), 0.0, 1.0))
+		_hand(m, "BALL", t1, COLLAR), _hand_up("BALL", t1, COLLAR), spot, clampf((t1 - BALL_LET) / (BALL_LAND - BALL_LET), 0.0, 1.0))
+
+
+func _tear_sound(m) -> void:
+	m.mgr.sfx.play_new("chained_roar", linear_to_db(0.9), "boss_roar", linear_to_db(0.9))
+	m.mgr.sfx.play_new("chain_snap", 0.0)
 
 
 ## A CHAIN BREAKS: as it snaps, whoever is near him is struck and thrown back; what is left of it lies where he stood.
 func _snap(m, a: Dictionary, t0: float, t1: float, hero) -> void:
-	if not _at(t0, t1, SNAP["at"]):
+	# (the roar and the chain, as long before it goes as they were made for)
+	if Anew.CHAINED_ANEW and _at(t0, t1, BREAK_LATER):
+		_tear_sound(m)
+	if not _at(t0, t1, float(SNAP["at"]) + break_late()):
 		return
 	if hero.world.distance_to(m.world) <= SNAP["r"]:
 		_blow(m, hero, a["dmg"])
 		_knock(m.world, hero, 1.0)
-	m.mgr.perils.blast(m.world.x, m.world.y, SNAP["r"])
+	if Anew.CHAINED_ANEW:
+		m.mgr.perils.list.append({"kind": "co_snap", "x": m.world.x, "y": m.world.y, "r": SNAP["r"], "t": 0.0})
+	else:
+		m.mgr.perils.blast(m.world.x, m.world.y, SNAP["r"])
 	hero.kick(5.0)
 	m.mgr.sfx.play("explode", linear_to_db(0.8))
 	m.mgr.perils.co_left(m.world, m.face, act["hand"], 0 if a["id"] == "breakL" else 1)
@@ -568,6 +606,15 @@ func _break_off(m, hero) -> void:
 func died(m) -> void:
 	if m.mgr.hero != null:
 		m.mgr.hero.held = 0.0
+	# (painted anew he has one death, free: felled while iron still holds him, it bursts from him and lies where he stood)
+	if Anew.CHAINED_ANEW and form < 2:
+		var hand := hand_of(m.face)
+		for i in range(form, 2):
+			m.mgr.perils.co_left(m.world, m.face, hand, i)
+		m.mgr.perils.list.append({"kind": "co_snap", "x": m.world.x, "y": m.world.y, "r": SNAP["r"], "t": 0.0})
+		form = 2
+		_become(m, "chained2")
+		m._set_list("die", true)
 
 
 ## What a blow of his own does to the hero, `mult` times his blow.
@@ -616,6 +663,27 @@ func _hero_fits(m, x: float, y: float) -> bool:
 	return true
 
 
+## Where the chain he has flung runs out from over the floor, and how high (game pixels): painted anew, his foremost hand as that picture has it
+## (chained_anew_marks.gd); else the stand-in `at`.
+func _hand(m, what: String, t: float, at: Array) -> Vector2:
+	var q := _mark(what, t)
+	return beside(m.world, m.face, act["hand"], at[0], at[1]) if q.is_empty() else beside(m.world, m.face, act["hand"], q[0], q[1])
+
+
+func _hand_up(what: String, t: float, at: Array) -> float:
+	var q := _mark(what, t)
+	return at[2] if q.is_empty() else q[2]
+
+
+func _mark(what: String, t: float) -> Array:
+	if not Anew.CHAINED_ANEW:
+		return []
+	var of: Array = Marks.HOOK if what == "HOOK" else Marks.BALL
+	var l: Array = of[mini(form, of.size() - 1)]
+	var i := clampi(floori(t * 30.0), 0, l.size() / 6 - 1) * 6
+	return l.slice(i, i + 6)
+
+
 ## His hook or his ball is back in his hands: no longer drawn out across the room.
 func _take_in(m) -> void:
 	if _out:
@@ -648,7 +716,8 @@ func _become(m, figure: String) -> void:
 	var was = m.art
 	if _next_name == figure:
 		_take_next(true)
-	var art: BakedFigure = _next if _next_name == figure and _next != null else BakedFigure.new(m.mgr._figures_dir, figure, m.mgr._info, false, true)
+	var drawn: String = Anew.figure_of(figure)
+	var art: BakedFigure = _next if _next_name == figure and _next != null else BakedFigure.new(m.mgr._figures_dir, drawn, Anew.info() if drawn != figure else m.mgr._info, false, true)
 	# (one of its sheets not come yet is taken in as it is first shown: baked_figure.gd _sheet)
 	art.near = false
 	m.art = art
@@ -663,14 +732,15 @@ func _become(m, figure: String) -> void:
 ## `figure` is to be ready before he is it: its lists read beside the game now, its sheets then one after another (_read_ahead).
 func _want(m, figure: String) -> void:
 	var dir: String = m.mgr._figures_dir
-	if not FileAccess.file_exists("%s/%s.json" % [dir, figure]) or not m.mgr._info.has(figure):
+	var drawn: String = Anew.figure_of(figure)
+	if not FileAccess.file_exists("%s/%s.json" % [dir, drawn]) or not (drawn != figure or m.mgr._info.has(figure)):
 		return
-	var info := {figure: m.mgr._info[figure]}
+	var info := {drawn: Anew.info()[drawn] if drawn != figure else m.mgr._info[figure]}
 	var made := {"fig": null}
 	_next = null
 	_next_name = figure
 	_made = made
-	_making = WorkerThreadPool.add_task(func(): made["fig"] = BakedFigure.new(dir, figure, info, false, true))
+	_making = WorkerThreadPool.add_task(func(): made["fig"] = BakedFigure.new(dir, drawn, info, false, true))
 
 
 ## (its lists read: it is in hand; `now`: waited for)
@@ -683,9 +753,14 @@ func _take_next(now := false) -> void:
 
 
 ## One of its sheets asked for every quarter of a second, off the game's thread, and those that have come kept until he is that figure.
-func _read_ahead(dt: float) -> void:
+func _read_ahead(dt: float, m) -> void:
 	_take_next()
 	if _next == null:
+		return
+	if _next.lazy:
+		# (painted anew he is read a side and a move at a time: of the next of him only his stand, and only as he tears loose)
+		if act != null and ACTS[int(act["i"])].get("forced", false) and float(act["t"]) > 0.5:
+			Anew.ready_next(m, _next)
 		return
 	_read_in -= dt
 	if _read_in <= 0.0:
@@ -839,6 +914,9 @@ static func ring_strikes(d: Vector2, radius: float) -> bool:
 ## world's left of the way he faces, -1 if his right is (he is drawn turned over when he faces screen-left).
 ## (LEFT AND RIGHT: which hand figure `art` is drawn with, facings.gd `hand`)
 static func hand_of(f: Vector2, art = null) -> int:
+	# (painted anew he is truly turned, never a mirror: his left is his left whichever way he faces: chained_anew.gd)
+	if Anew.CHAINED_ANEW:
+		return 1
 	return Facings.hand(art, f)
 
 

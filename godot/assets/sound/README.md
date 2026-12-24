@@ -649,3 +649,5 @@ high-pass; brought to about the other families' mean loudness (-17 dB the big im
   sound track he has the owner's yes with): `stag_breath`, `stag_crash`, `stag_creak_a`, `stag_creak_b`, `stag_down`, `stag_fall`, `stag_gallop`, `stag_gore`, `stag_ring`,
   `stag_roots`, `stag_scrape`, `stag_snort`, `stag_sweep`, `stag_tear`, `stag_thud`, one take each, each at its own level (0 dB); `stag_bite`, two takes: `atkBite` with
   what lies above 2,600 Hz taken down, for the wolves he calls.
+- THE CHAINED ONE'S NEW FIGHT (chained_fight.gd OWN, behind CHAINED_FIGHT, off): `chained_swing`, `_wind`, `_sweep`, `_round`, `_taut`, `_breath`, `_fall`,
+  `_cage`, `_post`, `_stone`, `_whirl`, made for him; `chained_cry`, `_bellow`, `_last`, `_dark`, `_lit`, `_chip`, his and the floor's older ones made darker.

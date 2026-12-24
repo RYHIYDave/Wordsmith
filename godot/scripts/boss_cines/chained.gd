@@ -17,6 +17,8 @@ const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Times := preload("res://scripts/chained_entrance_times.gd")
 const DIR := "res://assets/monsters"
+## (HE PAINTED ANEW, off: the same scene and times, he and his pillars from pictures of their own, a byte a dot: chained_anew.gd)
+const Anew := preload("res://scripts/chained_anew.gd")
 const GO := Times.GO
 const CRASH := Times.CRASH
 const SAY := Times.SCENE
@@ -43,8 +45,8 @@ const ENTRANCE := {
 		{"t": 0.0, "do": "clip", "clip": "scene"},
 		{"t": 0.02, "do": "sound", "name": "fire", "db": -8.0},
 		{"t": Times.FEET, "do": "sound", "name": "f3_chains", "db": -13.0},
-		## (the growl under the haul: his own roar, slowed and low, rising with it)
-		{"t": Times.HAUL, "do": "own", "fn": "growl"},
+		## (the iron drawn tight under the haul; his voice is kept for the great pose)
+		{"t": Times.HAUL, "do": "own", "fn": "strain"},
 		## (each jerk: the chains run out through the rings; at the third they catch, and the stone goes)
 		{"t": Times.JERK_1, "do": "sound", "name": "chain_snap", "db": -19.0},
 		{"t": Times.JERK_1, "do": "kick", "n": 1.0},
@@ -93,9 +95,9 @@ static func his_way(c, _b) -> void:
 static func his_line(c, b) -> void:
 	c.m.call_line(LINE, float(b.get("secs", 2.4)))
 
-static func growl(c, _b) -> void:
+static func strain(c, _b) -> void:
 	var sfx = c.m.mgr.sfx
-	sfx.play("chained_roar", -17.0)
+	sfx.play("f3_chains", -11.0)
 	if sfx.last_player != null:
 		sfx.last_player.pitch_scale = 0.62
 
@@ -200,6 +202,8 @@ class Pillars extends Node:
 		# (sorted so far up the screen from its own foot: the dust behind the pillars, what boils over them before them, all of it behind him)
 		s.position = base + at + Vector2(0, before)
 		s.set_meta("before", before)
+		if Anew.is_his(art.name):
+			s.material = Anew.ink(Anew.ink_of(art.name))
 		s.visible = false
 		look.stands.add_child(s)
 		spr[key] = s
@@ -251,6 +255,8 @@ class Pillars extends Node:
 				s.scale = Vector2.ONE * float(f["scale"])
 				s.position = base + own.at_px(pics["left" + k]["at"], str(art.name))
 				s.name = "chained_pillar_left_" + k
+				if Anew.is_his(art.name):
+					s.material = Anew.ink(Anew.ink_of(art.name))
 				look.flat_layer.add_child(s)
 		if not laid:
 			for k in ["L", "R"]:
@@ -319,7 +325,7 @@ static func at_px(at: Array, name: String) -> Vector2:
 ## He is hung up at `at`: the scene's pictures of him put on him, his pillars stood behind him.
 static func hang_up(m, at: Vector2, view: String) -> bool:
 	var look = m.mgr.main.look if m.mgr.main != null else null
-	var name := "chained_entrance_" + view
+	var name := ("chained_anew_entrance_" if Anew.CHAINED_ANEW else "chained_entrance_") + view
 	if look == null or look.flat_layer == null or not FileAccess.file_exists("%s/%s.json" % [DIR, name]):
 		return false
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, name]))

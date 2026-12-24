@@ -74,6 +74,7 @@ const HeadsmanFight := preload("res://scripts/headsman_fight.gd")
 const Amalgam := preload("res://scripts/amalgam.gd")
 const Chained := preload("res://scripts/chained.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
+const ChainAnew := preload("res://scripts/chained_anew.gd")
 ## (THE CHAINED FOE MADE PLAIN: his slip's lettering, and the iron line under it)
 const CHAIN_TEXT := Color("#f2eee6")
 const CHAIN_EDGE := Color("#9a98a8")
@@ -582,6 +583,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	if BOSS_AI.has(kind):
 		if kind == "headsman" and HeadsmanFight.on():
 			h2 = HeadsmanFight.new()
+		elif kind == "chained" and ChainAnew.CHAINED_FIGHT:
+			# (THE CHAINED ONE'S NEW FIGHT, off: chained_fight.gd)
+			h2 = load("res://scripts/chained_fight.gd").new()
 		elif (kind == "scraper" or kind == "quill") and Anew.on(kind):
 			h2 = Anew.script_of(kind).rules(kind)
 		elif kind == "moth" and Anew.on("moth"):
@@ -1726,6 +1730,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	if h2 != null and h2.has_method("invulnerable") and h2.invulnerable(self):
 		_told_word("Invulnerable", 0.7)
 		return
+	# (dazed, he takes more from everybody: THE CHAINED ONE'S NEW FIGHT, off: chained_fight.gd more)
+	if h2 != null and h2.has_method("more"):
+		dmg *= h2.more(self)
 	if h2 != null and h2.has_method("absorbs") and h2.absorbs(self):
 		# (the Drowned Eye's ward while an obelisk burns: in the siege's pink, game.ts damageMonster)
 		if kind == "eye":
@@ -2514,6 +2521,9 @@ func _badges_hidden() -> bool:
 	# (THE PRINCE'S NEW FIGHT, act3/prince_fight.gd: nor over a line of his, which stands in their place, nor while he has the hero in his arms)
 	if boss and h2 != null and h2.get("badges_off") != null and (_said_t > 0.0 or h2.badges_off()):
 		return true
+	# (THE CHAINED ONE PAINTED ANEW, off: where his call and his signs have not room for both)
+	if boss and art != null and ChainAnew.is_his(art.name) and ChainAnew.crowded(self):
+		return true
 	if kind != "unfinished" or not boss:
 		return false
 	if not load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS:
@@ -2713,6 +2723,9 @@ func _say_over_node() -> void:
 		_say_node.draw.connect(func() -> void:
 			if _said_t <= 0.0 or dead:
 				return
+			# (THE CHAINED ONE PAINTED ANEW, off: out of his entrance his line is his own to draw, above his signs: _say_slip)
+			if not say_over and art != null and ChainAnew.is_his(art.name):
+				return
 			var t := _said_secs - _said_t
 			var at := _say_place()
 			var big := say_big()
@@ -2726,7 +2739,9 @@ func _say_over_node() -> void:
 ## His line on a dark slip over his head, a little tail pointing down at him (render/fx.ts, bossSay), in game pixels.
 func _say_slip() -> void:
 	var t := _said_secs - _said_t
-	_say_slip_at(self, say_off.x, say_off.y - _said_lift - roundf(minf(1.0, t / 0.12) * 4.0))
+	# (THE CHAINED ONE PAINTED ANEW, off: above the signs of his words)
+	var up: float = ChainAnew.call_up(self, _said_lift) if art != null and ChainAnew.is_his(art.name) else _said_lift
+	_say_slip_at(self, say_off.x, say_off.y - up - roundf(minf(1.0, t / 0.12) * 4.0))
 
 
 ## (the slip drawn on `c`, its middle at `x`, its letters' top at `y`, game pixels)
@@ -3042,6 +3057,8 @@ func _show() -> void:
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
 		_lights.queue_redraw()
+	if kind == "chained":
+		ChainAnew.dress(_sprite, art)
 	if kind == "fleshmancer" or FleshAnew.anew(art):
 		FleshAnew.dress(_sprite, art, _list)
 	if kind == "headsman":
@@ -3226,6 +3243,9 @@ func _head() -> float:
 		if his >= 0.0:
 			return his
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
+	# (THE CHAINED ONE PAINTED ANEW, off: over his cage, bowed or upright)
+	if art != null and ChainAnew.is_his(art.name):
+		return ChainAnew.top(art.name, _sprite)
 	# (THE FLESHMANCER PAINTED ANEW, off: over the skull on his staff)
 	if FleshAnew.anew(art):
 		return FleshAnew.top(_sprite)
