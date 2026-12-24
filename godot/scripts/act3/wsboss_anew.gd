@@ -191,7 +191,19 @@ static func _his_shade(m, s: Sprite2D, list: String, i: int, L: Array) -> void:
 	art.keep_ms = KEEP_MS
 	var meld := list == "hailstorm" or list == "meldhigh"
 	var f: Dictionary = art.frame(m.face.x, m.face.y, "hailstorm" if meld else "foot", i / 2 if meld else (i / 3 if list == "foot" else floori(float(A.get("clock", 0.0)) * 5.0)) % art.count(0, "foot"), true)
+	if meld and gone < 0.5:
+		_up_for(m, s.global_position.y + f["offset"].y)
 	Shade.show(s, f["tex"], f["offset"] - foot, 1.0, foot, ink_of(SHADE), "own", gone, a, back, L)
+
+
+## Its hammer held up goes past the top of the picture where he looks down to the left: the picture goes up so far while it does (hero.gd look_want), the hero still in it.
+static func _up_for(m, top: float) -> void:
+	var h = m.mgr.hero
+	if h == null or m.dead or m.world.distance_to(h.world) > 14.0:
+		return
+	var up: float = top - 6.0 + m.get_viewport_rect().size.y * 0.5 / maxf(0.1, h.look_zoom) - (h.position.y - 24.0)
+	if up < 0.0:
+		h.look_want = Vector2(0, maxf(up, -90.0))
 
 
 # --- where a point of his own is on the screen, seen from the side he is painted from ---
