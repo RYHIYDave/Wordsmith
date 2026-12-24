@@ -65,6 +65,8 @@ var _deck: Node2D
 var _axe_node: Node2D
 var _timbers: Array = []
 var _hidden: Array = []
+## (a rent in the clouds: {at, t, secs}; {} none)
+var _rent := {}
 var _over := false
 ## (dead up high: his way down, {from, to, up, t}; {} he is down)
 var falls := {}
@@ -197,6 +199,8 @@ func _exit_tree() -> void:
 			s.visible = true
 	if place != null and is_instance_valid(place):
 		place.closed_over = 0.0
+		if place.has_method("rent"):
+			place.rent(Vector2.ZERO, 0.0)
 
 
 ## Two baskets by his scaffold, each with floor to stand on to kick it.
@@ -230,6 +234,26 @@ func basket_by(at: Vector2) -> Dictionary:
 
 
 # --- wood -----------------------------------------------------------------------------------------------------------------------------------------------------
+
+## THE CLOUDS TEAR over a place for so many seconds (yard_anew.gd `rent`): a hard, ragged patch of moon on the stones, the yard round it under the cloud.
+func tear(at: Vector2, secs: float) -> void:
+	if place == null or not h2.wide or not place.has_method("rent"):
+		return
+	_rent = {"at": (at + Vector2(0.9, -0.5)).clamp(room.position + Vector2(4.4, 3.2), room.end - Vector2(4.0, 3.4)), "t": 0.0, "secs": secs}
+
+
+func _tear(dt: float) -> bool:
+	if _rent.is_empty() or not is_instance_valid(place):
+		return false
+	_rent["t"] = float(_rent["t"]) + dt
+	var t: float = _rent["t"]
+	var k := clampf((t - 0.08) / 0.2, 0.0, 1.0) * clampf((float(_rent["secs"]) + 0.3 - t) / 0.3, 0.0, 1.0)
+	place.rent(_rent["at"], k)
+	if t > float(_rent["secs"]) + 0.3 or _over:
+		place.rent(Vector2.ZERO, 0.0)
+		_rent = {}
+	return t < float(_rent.get("secs", 0.0))
+
 
 ## Whether there is wood within `by` tiles of `p`: his scaffold, the long gallows' boards, the great gallows where it lies.
 func wood_at(p: Vector2, by: float) -> bool:
@@ -431,11 +455,12 @@ func _process(dt: float) -> void:
 	# (the picture stays on his end)
 	if _over and boss._dead_for > 6.0 and not boss.mgr.sfx.mix.is_empty():
 		boss.mgr.sfx.mix = {}
-	if _over and boss._dead_for < 3.6 and boss.mgr != null and boss.mgr.hero != null and is_instance_valid(boss.mgr.hero):
+	if _over and boss._dead_for < (6.5 if h2.wide else 3.6) and boss.mgr != null and boss.mgr.hero != null and is_instance_valid(boss.mgr.hero):
 		h2._look_on(boss, boss.mgr.hero, dt)
 	_pulse = maxf(0.0, _pulse - dt * 1.8)
 	# (the cloud over a yard without his light)
-	_shut = move_toward(_shut, 1.0 if h2.dark and not _over else 0.0, dt * (1.6 if h2.dark else 1.1))
+	var torn := _tear(dt)
+	_shut = move_toward(_shut, 1.0 if (h2.dark and not _over) or torn else 0.0, dt * (4.5 if torn else 1.6 if h2.dark else 1.1))
 	if place != null and is_instance_valid(place):
 		place.closed_over = _shut
 	for b in _bits:
@@ -581,15 +606,17 @@ func _draw_pool() -> void:
 	var e = _edge_at()
 	# (up on the wall or in the air it does not lie on the floor below him)
 	k *= clampf(1.0 - (h2.up - 22.0) / 18.0, 0.0, 1.0) * h2.dawn()
+	# (where the moon itself falls on them, his edge's light is nothing)
+	if not _rent.is_empty():
+		k = 0.0
 	if e != null and k > 0.05:
 		var foot := Iso.to_screen(boss.world.x, boss.world.y)
 		var at := Vector2(e.x, maxf(foot.y - 6.0, minf(foot.y + 24.0, e.y + 40.0)))
-		_oval(_pool, at, 250.0 * (0.45 + 0.55 * k), Color(0.60, 0.74, 1.0, 0.34 * k + 0.3 * _pulse * k))
-		_oval(_pool, at, 120.0 * (0.5 + 0.5 * k), Color(0.78, 0.86, 1.0, 0.42 * k))
-	if _pulse > 0.0:
-		_oval(_pool, Iso.to_screen(boss.world.x, boss.world.y), 330.0, Color(0.72, 0.76, 1.0, 0.26 * _pulse))
+		_oval(_pool, at, 104.0 * (0.6 + 0.4 * k), Color(0.60, 0.74, 1.0, 0.09 * k + 0.08 * _pulse * k))
+	if _pulse > 0.0 and _rent.is_empty():
+		_oval(_pool, Iso.to_screen(boss.world.x, boss.world.y), 170.0, Color(0.72, 0.76, 1.0, 0.2 * _pulse))
 	if not axe.is_empty() and axe["how"] in ["round", "past"]:
-		_oval(_pool, _px(axe["at"]), 130.0, Color(0.72, 0.76, 1.0, 0.4))
+		_oval(_pool, _px(axe["at"]), 84.0, Color(0.72, 0.76, 1.0, 0.2))
 	for q in _cuts:
 		var lit: float = float(q["white"]) * clampf(1.0 - (clock - float(q["t"]) - 1.0) / 2.6, 0.0, 1.0)
 		if lit > 0.0:
@@ -598,8 +625,18 @@ func _draw_pool() -> void:
 		_oval(_pool, _px(_line["at"]), 84.0, Color(1.0, 0.6, 0.78, 0.3))
 
 
+## Light on the floor: two flat steps with torn edges, in the game's own dots; no soft rim (the art rulebook, Pixels).
 func _oval(c: CanvasItem, at: Vector2, r: float, col: Color) -> void:
-	c.draw_texture_rect(Glow.tex(), Rect2(at.x - r, at.y - r * 0.5, r * 2.0, r), false, col)
+	var o := (at / 2.0).round() * 2.0
+	for step in 2:
+		var R := r if step == 0 else r * 0.58
+		var h := int(R * 0.5 / 4.0)
+		for i in range(-h, h):
+			var y := i * 4.0
+			var w := sqrt(maxf(0.0, 1.0 - pow((y + 2.0) / (R * 0.5), 2.0))) * R
+			var a := roundf(w * (0.84 + 0.26 * _rand(i >> 1, 61 + step)) / 4.0) * 4.0
+			var b := roundf(w * (0.84 + 0.26 * _rand(i >> 1, 71 + step)) / 4.0) * 4.0
+			c.draw_rect(Rect2(o.x - a, o.y + y, a + b, 4.0), col)
 
 
 ## Where the middle of his edge is on the place now; null: he has no axe in his hands.
@@ -622,7 +659,13 @@ func _draw_shine() -> void:
 	var e = _edge_at()
 	if e != null and k > 0.1 and not boss.dead:
 		var r := 26.0 + 14.0 * _pulse
-		_shine.draw_texture_rect(Glow.tex(), Rect2(e - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.86, 0.88, 1.0, (0.26 + 0.4 * _pulse) * k))
+		# (a glint on it, of whole dots)
+		var g: Vector2 = (e / 2.0).round() * 2.0
+		var l := roundf(r * (0.3 + 0.1 * sin(clock * 9.0)) / 2.0) * 2.0
+		var c := Color(0.86, 0.9, 1.0, (0.5 + 0.4 * _pulse) * k)
+		_shine.draw_rect(Rect2(g - Vector2(l, 1), Vector2(l * 2.0, 2)), c)
+		_shine.draw_rect(Rect2(g - Vector2(1, l), Vector2(2, l * 2.0)), c)
+		_shine.draw_rect(Rect2(g - Vector2(2, 2), Vector2(4, 4)), c)
 	for q in _hits:
 		var u: float = (clock - q["t"]) / 0.11
 		var at: Vector2 = boss.position + Vector2(0, -boss._lift) + q["off"]

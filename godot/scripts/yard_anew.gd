@@ -31,6 +31,14 @@ var _deck_shade: Node2D
 ## (for the Headsman's fight, headsman_fight_fx.gd: his great gallows is down, and its ropes with it)
 var no_ropes := false
 const Yard := preload("res://scripts/headsman_yard.gd")
+## THE MOON OVER HIS YARD stands higher than over the rest of the grounds (src/art/yard_anew.ts HIS_FALL, the same): shadows are short there. Through A RENT IN
+## THE CLOUDS (`rent`: his great strokes) it falls low, and he throws a long one.
+const HIS_FALL := Vector2(0.46, -0.218)
+const RENT_FALL := Vector2(1.5, -0.7)
+const RENT := Vector2(12.5, 11.0)
+var _rent := 0.0
+var _his := Rect2()
+var _rope_ink := [Color.BLACK, Color.BLACK]
 
 
 ## His entrance asks where his scaffold and his gate stand (boss_cines/headsman.gd `_piece`); the waypoint and the traps where they are.
@@ -96,7 +104,13 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	sky_at = Vector2(800, 283)
 	sky_slides = Vector2(0.02, 0.015)
 	gloom_every = 46.0
+	_his = Yard.room(laying)
+	beam = _torn()
 	super(place, back, floor_layer)
+	# (the ropes' shadows are of the beam's own dark: the cobbles' third tone, in the light and under a cloud)
+	var inks := _tones.get_image()
+	for i in 2:
+		_rope_ink[i] = inks.get_pixel(3, i)
 	_far = (_deep[0].texture as ImageTexture).get_image()
 	_lantern = Node2D.new()
 	_lantern.draw.connect(_draw_lantern)
@@ -184,6 +198,51 @@ func hide_marked(hidden: bool) -> void:
 		for d in loot._drops:
 			if d.get("node") != null and is_instance_valid(d["node"]) and d.get("at") is Vector2 and not row.dust_in.has_point(d["at"]):
 				d["node"].self_modulate.a = 0.0 if hidden else 1.0
+
+
+## A rent in a cloud: one great torn hole, long rags of cloud reaching into it, two small ones beside it. Its edge is hard.
+func _torn() -> Image:
+	var n := FastNoiseLite.new()
+	n.seed = 5
+	n.frequency = 0.021
+	n.fractal_octaves = 3
+	var i := Image.create(256, 256, false, Image.FORMAT_L8)
+	for y in 256:
+		for x in 256:
+			var p := Vector2(x - 128.0, y - 128.0) / 128.0
+			var d := maxf(p.length() * 1.02, absf(p.x * 0.8 + p.y * 0.62) * 1.25) + n.get_noise_2d(x, y) * 0.55
+			var by := minf((p - Vector2(0.83, -0.62)).length(), (p - Vector2(-0.8, 0.7)).length() * 1.2) + n.get_noise_2d(x + 300, y) * 0.16
+			if (d < 0.72 or by < 0.1) and maxf(absf(p.x), absf(p.y)) < 0.98:
+				i.set_pixel(x, y, Color.WHITE)
+	return i
+
+
+## The clouds torn open over `at` (tiles), so far (0 shut to 1): in it the stones stand bright, whatever cloud lies over the rest.
+func rent(at: Vector2, k: float) -> void:
+	_rent = k
+	if k <= 0.0:
+		beam_at = Vector4.ZERO
+		return
+	# (it opens by jumps, as a cloud tears)
+	var s := RENT * (0.4 + 0.6 * ceilf(k * 4.0) / 4.0)
+	beam_at = Vector4(at.x - s.x * 0.5, at.y - s.y * 0.5, s.x, s.y)
+
+
+func _fall_at(w: Vector2) -> Vector2:
+	if not _his.grow(1.0).has_point(w):
+		return FALL
+	# (on whoever stands in it or at its edge: his shadow lies right across it)
+	var by := w.distance_to(Vector2(beam_at.x + beam_at.z * 0.5, beam_at.y + beam_at.w * 0.5)) if _rent > 0.0 else INF
+	return HIS_FALL.lerp(RENT_FALL, _rent) if by < 5.0 else HIS_FALL
+
+
+func _light_at(w: Vector2) -> float:
+	if not _his.grow(1.0).has_point(w):
+		return super(w)
+	var k := 0.0
+	for z in [0.05, 0.7, 1.3]:
+		k += at_floor(w + HIS_FALL * float(z)).r / 3.0
+	return k
 
 
 ## How a wall is where a climber comes over it (climber.gd): its front tile and which way in; [] where this laying says nothing of it. (`what` "edge ": where a tower stands on it, how high its edge is.)
@@ -374,8 +433,7 @@ func _draw_rope(node: Node2D, h: Array) -> void:
 func _draw_rope_shade(boards: bool) -> void:
 	var node := _deck_shade if boards else _rope_shade
 	var D = head["more"]["deck"]
-	# (thin and light: he is fought on this ground)
-	var c := Color(0.25, 0.32, 0.45, 1.0) if not by_day else Color(0.33, 0.29, 0.36, 1.0)
+	var c := Color(0.12, 0.15, 0.31, 1.0) if not by_day else Color(0.33, 0.29, 0.36, 1.0)
 	if boards:
 		c = Color(0.27, 0.17, 0.25, 1.0) if not by_day else Color(0.42, 0.31, 0.3, 1.0)
 	for h in head["more"]["hung"]:
@@ -392,9 +450,10 @@ func _draw_rope_shade(boards: bool) -> void:
 				if on and boards and str(D["lit"])[gy * int(D["w"]) + gx] == "1" and not under_cloud(Iso.to_screen(w.x, w.y)):
 					_blot(node, Iso.to_screen(w.x, w.y) - Vector2(0, z * ZPX) - node.position, c, pts[i][1])
 			if not on and not boards:
-				var w := Vector2(p.x, p.y) + FALL * p.z
-				if at_floor(w).r > 0.5 and at_floor(w).b < 0.5:
-					_blot(node, Iso.to_screen(w.x, w.y), c, pts[i][1])
+				var w := Vector2(p.x, p.y) + HIS_FALL * p.z
+				var on_it := Iso.to_screen(w.x, w.y)
+				if at_floor(w).r > 0.1 and at_floor(w).b < 0.5:
+					_blot(node, on_it, _rope_ink[1 if under_cloud(on_it) else 0], pts[i][1])
 
 
 func _blot(node: Node2D, at: Vector2, c: Color, loop: bool) -> void:

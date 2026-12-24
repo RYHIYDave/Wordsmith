@@ -9,7 +9,7 @@
 ##   HEADS WILL ROLL  he runs to a basket of his and kicks it over; four heads come after the hero, bite and hold on. Struck, one flies the way of the
 ##     blow: into him, and he has it on his arm.
 ##   FROM THE WALL  up onto the battlements, along them, and down: the white line lies where his edge will land. Wood holds the axe fast.
-##   HE HONES  on his own block. Every blow throws him back a stroke.
+##   HE HONES  on his own block, three seconds at the most; at the third blow that meets him he comes down with the whetted edge on the one who struck him.
 ##   THE AXE GOES ROUND  (from half his life) once round the yard, he after the hero with his bare hands. Struck as he reaches for it, he misses.
 ##   AT THE HEIGHT OF YOUR NECK  (from half his life) one flat stroke through everything that stands. Who dodges goes under it. Before the great
 ##     gallows he cuts it down on himself, once a fight; it lies there, and is wood.
@@ -38,7 +38,8 @@ const HEADS := {"n": 4, "live": 8.0}
 const WALL := {"pace": 11.5, "least": 7.0, "off": 0.38, "up": 39.5}
 const DART := {"crouch": 0.17, "fly": 0.42, "least": 5.0, "most": 7.0, "high": 9.0, "every": 5.0}
 const LEAP := {"up": 0.6, "run": 0.95, "pace": 7.6, "lock": 0.46, "slam": 0.66, "long": 1.45, "fwd": 3.05, "reach": 1.45, "half": 1.85, "wide": 2.1, "dmg": 0.45, "lead": 0.5, "stuck": 2.0, "every": 15.0}
-const HONE := {"full": 5.0, "most": 8.0, "back": 0.6}
+## (three seconds at the most; the third blow that meets him ends it: he is off his scaffold with the whetted edge, at the one who struck him)
+const HONE := {"full": 2.8, "most": 3.0, "back": 0.0, "blows": 3}
 const AXE := {"cast": 0.53, "round": 2.4, "reach": 0.55, "r": 0.95, "dmg": 0.5, "every": 17.0, "chase": 5.0, "claw": 0.24, "clawAt": 0.44, "clawReach": 1.9, "clawEvery": 0.95, "fetch": 6.5}
 const NECK := {"long": 1.55, "lock": 0.78, "from": 1.0, "to": 1.24, "dmg": 0.46, "far": 10.0, "every": 15.0}
 const GALLOWS := {"share": 0.1, "secs": 2.5, "deep": 5.2, "half": 4.6, "under": 4.4}
@@ -439,6 +440,16 @@ func _look_on(m, hero, dt: float) -> void:
 		c.y = minf(c.y, head.y - 58.0 / near + see.y * 0.5)
 	c.x = clampf(c.x, at.x - see.x * 0.5 + 130.0, at.x + see.x * 0.5 - 130.0)
 	c.y = clampf(c.y, at.y - see.y * 0.5 + LOW / near, at.y + see.y * 0.5 - 70.0)
+	# (he is dead and the way down has opened: it is shown, the hero with it)
+	if wide and m.dead and m._dead_for > 1.5 and m.mgr.main != null:
+		var S = m.mgr.main.get("_stairs")
+		if S != null and int(S.opened) >= 0:
+			var q: Dictionary = m.mgr.map.stairs[S.opened]
+			var way := Iso.to_screen(float(q["x"]) + 1.2, float(q["y"]) + 0.6)
+			c = (at + way + Iso.to_screen(m.world.x, m.world.y)) / 3.0
+			near = 1.0
+			see = hero.get_viewport_rect().size
+			c.y = clampf(c.y, maxf(at.y, way.y) - see.y * 0.5 + LOW + 34.0, minf(at.y, way.y) + see.y * 0.5 - 90.0)
 	hero.look_want = c - at + Vector2(0, 24)
 	hero.look_zoom_want = near
 
@@ -567,6 +578,9 @@ func _do(m, id: String, hero, more := {}) -> void:
 	if line != "" and _clock - _last_call >= (24.0 if id == "stroke" else CALL_GAP):
 		_last_call = _clock
 		m.call_line(line, SAY_FOR)
+	# (HOLD STILL: the clouds tear, and the moon falls through on the two of them)
+	if line == "Hold still." and fx != null and (id == "neck" or _last_call == _clock):
+		fx.tear((m.world + hero.world) * 0.5, 1.6 if id == "neck" else 1.35)
 
 
 func _look(m, to: Vector2) -> void:
@@ -865,6 +879,8 @@ func _on_spring(m, _dt: float, t: float, _at: Callable, hero) -> void:
 			used["hone"] = used.get("hone", 0) + 1
 		else:
 			_stand(m, 0.0)
+			if then == "strike" and hero.alive:
+				_start(m, 0, hero)
 			return
 		up = top
 
@@ -979,11 +995,14 @@ func _on_sit(m, dt: float, t: float, _at: Callable, hero) -> void:
 	up = DECK_UP
 	m.world = fx.block_at
 	shine = minf(8.0, shine + 8.0 * dt / float(HONE["full"]))
+	if not act.has("struck"):
+		act["struck"] = struck
+	var stung: bool = struck - int(act["struck"]) >= int(HONE["blows"])
 	var n := floori(t)
 	if n != int(act["n"]):
 		act["n"] = n
 		snd(m, "hone")
-	if shine >= 8.0 or t >= HONE["most"]:
+	if shine >= 8.0 or t >= HONE["most"] or stung:
 		shine = 8.0
 		dark = false
 		broke_at = _clock
@@ -991,7 +1010,7 @@ func _on_sit(m, dt: float, t: float, _at: Callable, hero) -> void:
 		fx.whitened()
 		# (up at once: down before the hero)
 		var to := _floor_near(m, hero.world + (m.world - hero.world).normalized() * 2.6)
-		act = {"i": 0, "id": "spring", "t": 0.12, "hand": 1, "hit": {}, "then": "", "from": m.world, "to": to, "up0": DECK_UP, "up1": 0.0, "long": 0.5}
+		act = {"i": 0, "id": "spring", "t": 0.12, "hand": 1, "hit": {}, "then": "strike" if stung else "", "from": m.world, "to": to, "up0": DECK_UP, "up1": 0.0, "long": 0.5}
 		_look(m, to - m.world)
 		strokes = 0
 

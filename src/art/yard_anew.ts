@@ -530,10 +530,10 @@ function farWall(r: { x: number; y: number; w: number; h: number }): void {
 /** Where the pieces of his great gallows stand in the order of what stands (headsman_fight_fx.gd takes them away by these as it falls): its two posts, its beam. */
 const gallowsAt = (r: { x: number; y: number }): number[] => { const [x, y, half] = YARD.gallows, X = r.x + x, Y = r.y + y; return [X + Y - half + 0.137, X + Y + half + 0.137, X + Y - half - 0.263]; };
 function greatGallows(r: { x: number; y: number; w: number; h: number }, stands = true): void {
-  const [x0, y0, half, high] = YARD.gallows, X = r.x + x0, Y = r.y + y0, D = gallowsAt(r), t = 0.2;
+  const [x0, y0, half, high] = YARD.gallows, X = r.x + x0, Y = r.y + y0, D = gallowsAt(r), t = 0.18;
   if (stands) {
     [-1, 1].forEach((e, i) => put((x, y, z) => { const a = x - X, b = y - Y - e * half; return mn(mx(ab(a) - t, ab(b) - t, z - high), mx(ab(a) - t - 0.09, ab(b) - t - 0.09, z - 0.2), mx(ab(a) - t - 0.03, ab(b) - t - 0.03, ab(z - 1.05) - 0.07)); }, (_x, _y, z) => (ab(z - 1.05) < 0.075 ? IRON : WOOD), [X - 0.3, Y + e * half - 0.3, 0, X + 0.3, Y + e * half + 0.3, high], true, D[i]));
-    put((x, y, z) => { const a = ab(y - Y), b = (a - half + 1.1) * 0.7071 - (z - high) * 0.7071; return mn(mx(ab(x - X) - t, a - half - 0.62, ab(z - high - 0.05) - 0.21), mx(ab(b) - 0.1, ab(x - X) - 0.1, half - 1.15 - a, a - half, z - high, high - 1.15 - z)); }, WOOD, [X - 0.25, Y - half - 0.65, high - 1.2, X + 0.25, Y + half + 0.65, high + 0.3], true, D[2]);
+    put((x, y, z) => { const a = ab(y - Y), b = (a - half + 1.1) * 0.7071 - (z - high) * 0.7071; return mn(mx(ab(x - X) - t, a - half - 0.62, ab(z - high - 0.03) - 0.18), mx(ab(b) - 0.1, ab(x - X) - 0.1, half - 1.15 - a, a - half, z - high, high - 1.15 - z)); }, WOOD, [X - 0.25, Y - half - 0.65, high - 1.2, X + 0.25, Y + half + 0.65, high + 0.3], true, D[2]);
   }
   hung = YARD.ropes.map((q, i) => [X, Y + q, high - 0.12, 1.15 + 0.2 * ((i * 2) % 3) * 0.5]);
 }
@@ -586,12 +586,30 @@ const CS = 0.26; // (a cobble)
 /** One stone in eight differs by a tone; the rest are nearly alike. */
 export const toned = (r: number): number => (r > 0.9375 ? 0.9 : r < 0.0625 ? -0.9 : (r - 0.5) * 0.35);
 /** THE GROUND HE FIGHTS ON: the same cobbles, but dry and even, their joints quiet; old rust-dark stains, few and flat, one great one round the drain. */
+const DRIED = [[5.0, 4.6, 1.3, 0.8], [12.3, 7.4, 1.5, 0.9], [7.4, 13.8, 1.2, 0.85], [4.6, 14.9, 0.8, 0.6]];
+const SCARS = [[4.2, 7.3, 0.5, 0.62], [5.0, 10.6, -0.7, 0.5], [10.7, 5.2, 1.1, 0.66], [12.9, 10.7, 0.2, 0.58], [9.1, 12.2, -0.35, 0.7], [6.6, 5.9, 1.9, 0.45], [13.2, 14.6, 0.9, 0.5], [3.4, 13.1, 0.3, 0.42]];
 function hisGround(px: number, py: number): void {
   const [x0, y0] = bossAt!, u = px - x0, v0 = py - y0;
   cobble(px, py, CS);
   const gap = f2 - f1, s = (-(px / CS - cx) * 0.9 + (py / CS - cy) * 0.43) / 0.4;
-  let v = toned(ci) * 0.55 + (noise(px * 0.22, py * 0.22, 2) - 0.5) * 0.5 - 0.15;
-  if (gap < 0.1) v -= (ci * 7) % 1 < 0.35 ? 0.3 : 0.75; else if (s > 0.74) v += 0.3;
+  let v = toned(ci) * 0.7 + (ci > 0.42 && ci < 0.6 ? -0.45 : 0) + (noise(px * 0.22, py * 0.22, 2) - 0.5) * 0.7 - 0.95;
+  // (each stone a low dome with a joint round it: in the light and under a cloud one sees the same stones)
+  if (gap < 0.12) v -= (ci * 7) % 1 < 0.25 ? 0.75 : 1.3; else if (s > 0.7) v += 0.5; else if (s < -0.62) v -= 0.35;
+  // (cracked ones, one in fourteen)
+  if ((ci * 13) % 1 < 0.07 && gap >= 0.12) { const g = ab((px / CS - cx) * Math.cos(ci * 90) + (py / CS - cy) * Math.sin(ci * 90) + 0.12 * Math.sin((px + py) * 26)); if (g < 0.09) v -= 1.0; }
+  // (where puddles stood and dried: a pale rim round a darker bed)
+  for (const [x, y, rx, ry] of DRIED) {
+    if (ab(u - x) > rx * 1.6 || ab(v0 - y) > ry * 1.6) continue;
+    const q = Math.hypot((u - x) / rx, (v0 - y) / ry) + (noise(px * 1.2, py * 1.2, 36) - 0.5) * 0.55;
+    if (q < 0.88) v -= 0.5; else if (q < 0.97 && gap >= 0.12) v += 0.4;
+  }
+  // (his axe has been here before: old cuts, a dark split with one lit lip)
+  for (const [x, y, a, l] of SCARS) {
+    const c = Math.cos(a), k = Math.sin(a), p = (u - x) * c + (v0 - y) * k, q = -(u - x) * k + (v0 - y) * c + 0.03 * Math.sin(p * 17 + x);
+    if (ab(p) > l) continue;
+    const w = 0.055 * (1 - (p / l) ** 2);
+    if (ab(q) < w) v -= 1.9; else if (q > 0 && q < w + 0.05) v += 0.7;
+  }
   S.v = v;
   const [dx, dy] = YARD.drain, ragged = (noise(px * 1.4, py * 1.4, 33) - 0.5) * 0.7 + (noise(px * 4, py * 4, 34) - 0.5) * 0.25;
   for (const [x, y, rx, ry] of [[dx - 0.3, dy + 0.4, 1.9, 1.35], [1.9, 11.4, 0.8, 1.7], [11.6, 13.2, 1.2, 0.8]]) {
@@ -700,7 +718,11 @@ function sky(px: number, py: number, rip: number): number {
   if (h2(Math.floor((px - py) * 16), Math.floor((px + py) * 8), 77) > 0.985) v = 6;
   return v + rip * 0.5;
 }
+/** THE MOON OVER HIS YARD stands higher than over the rest of the grounds: what his far wall and his gallows throw lies along that wall, within three tiles of
+ *  it, and the middle where he is fought is clean moonlit stone. (yard_anew.gd HIS_FALL is the same for who walks there.) */
+const HIS_FALL: [number, number] = [0.46, -0.218];
 const SKIN: Skin = {
+  aim: (x, y) => (his && x > his.x - 1.1 && x < his.x + his.w + 1.1 && y > his.y - 0.12 && y < his.y + his.h + 1.1 ? HIS_FALL : null),
   well: (v, z) => v * 0.8 + 0.7 + z * 1.7,
   water: WATER, mist: MIST, floor: floorSkin, stone: stoneSkin, worked: [STONE, STONE, SLATE], other: otherSkin, ripple: () => 0, sky, head: top,
   // (lost in banks of mist, torn at their edges, not in loose dots)
@@ -779,7 +801,7 @@ function rowHouse(c: number, Y: number): void {
 /** `fallen` 1: his great gallows is down and carried nowhere yet: neither it nor its shadow stands on the yard (headsman_fight_fx.gd lays its timbers). */
 export function layYard(q: { layout: Layout; things: Thing[] }, fallen = 0): Laid {
   A.setLight(1.9, -0.9, 7.6, -7);
-  A.colours(stuffs(), TORCH, day);
+  A.colours(stuffs(), TORCH, day, { cloud: { low: 0.88, from: 3.1, step: 0.74 } });
   const L = { ...q.layout, tiles: q.layout.tiles.slice() }, cr = (L as any).cellRow;
   row = null; pools = []; marks = []; hung = []; board = null;
   his = L.rooms.find((r) => r.kind === 'boss') ?? null;
