@@ -5889,6 +5889,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_twelve.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE FILM OF THE GREAT JOIN: film_join.gd; tools/join_film.sh)
+	if _arg("only") == "joinfilm":
+		await load("res://scripts/film_join.gd").new().run(self, hero, dir)
+		return
 	if _arg("only") == "twelvefilm":
 		await load("res://scripts/film_twelve.gd").new().run(self, hero, dir)
 		get_tree().quit()
