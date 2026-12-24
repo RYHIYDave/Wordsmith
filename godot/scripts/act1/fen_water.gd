@@ -96,9 +96,9 @@ vec3 open_water(vec2 q0, float n, int st) {
 			return c;
 		}
 		float r = floor(down / 4.0), shift = floor(sin(r * 1.7 + t * 1.9) * (1.0 + r * 0.45)) * 2.0;
-		if (down >= 0.0 && down < 46.0 && abs(s.x + shift) < stone.z - 2.0 && hh(vec2(r, floor(t * 2.2 + r * 0.37))) > down / 58.0) {
+		if (down >= 0.0 && down < 62.0 && abs(s.x + shift) < stone.z - 2.0 && hh(vec2(r, floor(t * 2.2 + r * 0.37))) > down / 72.0) {
 			float seam = hh(vec2(floor((s.x + shift) / 34.0), 5.0));
-			c = down < 26.0 ? vec3(0.088, 0.100, 0.122) * (0.82 + 0.36 * seam) : vec3(0.135, 0.142, 0.158);
+			c = down < 26.0 ? vec3(0.115, 0.128, 0.145) * (0.80 + 0.40 * seam) : vec3(0.190, 0.196, 0.205);
 		}
 		vec2 o = abs(vec2(s.x, s.y - (wall + sunk) * 0.5)) - vec2(stone.z, stone.w + (wall + sunk) * 0.5);
 		float d = length(max(o, 0.0) * vec2(1.0, 1.6)), bit = hh(vec2(floor((q.x + q.y * 2.0) / 22.0), floor(t * 1.4)));
@@ -129,13 +129,16 @@ vec3 open_water(vec2 q0, float n, int st) {
 		} else if (abs(e.x) < R2 * 1.22 && abs(y) < lid + 9.0 * (1.0 - abs(e.x) / (R2 * 1.3)) + 3.0) c = vec3(0.045, 0.032, 0.030);
 	}
 	if (drinks.z > 0.0) {
-		float s = a * 9.0 + 260.0 / (far * 0.012 + 1.2) * 0.03 + 1.5 * log(far + 30.0);      // (it winds a little as it comes)
-		float lane = floor(s * 3.0), along = log(far + 24.0) * 5.4 + drinks.w * (1.5 + 0.8 * hh(vec2(lane, 1.0)));
-		float cell = floor(along), k = hh(vec2(lane, cell)), in_ = fract(s * 3.0), nn = drinks.z * smoothstep(1500.0, 240.0, far);
-		vec3 w = c;
-		if (hh(vec2(lane, 9.0)) > 0.45) w = LIFT;
-		if (k > 0.72 && in_ > 0.25 && in_ < 0.62 + 0.3 * (1.0 - nn)) w = k > 0.93 ? MOON * (0.55 + 0.45 * nn) : k > 0.82 ? LINE : EDGE;
-		if (far < 150.0) w = mix(w, DEEP * 0.4, step(far, 118.0 + 16.0 * sin(a * 7.0 + drinks.w * 3.0)));
+		// (broad curved streams that wind in to him, each its own tone, narrower the nearer; thin bright threads along their edges, that run)
+		float l = log(far + 60.0), nn = drinks.z * smoothstep(1700.0, 420.0, far);
+		float turn = a / 6.2831853 + 0.5 + 0.23 * (7.4 - l) + 0.014 * sin(l * 7.0 - drinks.w * 0.6 + a * 2.0);
+		float s = turn * 26.0, lane = mod(floor(s), 26.0), in_ = fract(s), k = hh(vec2(lane, 1.0));
+		float along = l * (2.3 + k) + drinks.w * (0.62 + 0.35 * k), g = fract(along), cell = floor(along);
+		vec3 w = k > 0.62 ? LIFT * 1.35 : k > 0.34 ? LIFT : DEEP;
+		float taper = 0.11 * sin(g * 3.1416) * (0.6 + 0.6 * nn);
+		if (hh(vec2(lane, cell)) > 0.34 && abs(in_ - 0.5 - 0.22 * (k - 0.5)) < taper) w = hh(vec2(lane, cell + 7.0)) > 0.66 ? MOON * (0.62 + 0.38 * nn) : hh(vec2(lane, cell + 7.0)) > 0.28 ? LINE : EDGE;
+		else if (in_ < 0.07) w = EDGE * 0.8;
+		if (far < 120.0) w = DEEP * 0.4;
 		c = nn > 0.12 ? w : c;
 	}
 	return c;
