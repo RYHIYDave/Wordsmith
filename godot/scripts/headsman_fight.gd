@@ -13,7 +13,11 @@
 ##   THE AXE GOES ROUND  (from half his life) once round the yard, he after the hero with his bare hands. Struck as he reaches for it, he misses.
 ##   AT THE HEIGHT OF YOUR NECK  (from half his life) one flat stroke through everything that stands. Who dodges goes under it. Before the great
 ##     gallows he cuts it down on himself, once a fight; it lies there, and is wood.
-##   His short darts aside (today's) between the moves; his walk, his stand, his end are today's with the new blade.
+##   HE DARTS  five to seven tiles, low over the stones, past the hero or up to him, and strikes out of it.
+##   His walk, his stand, his end are today's with the new blade.
+## THE YARD HE HAS IT IN (headsman_yard.gd, floor 2 painted anew): sixteen tiles by seventeen, free in the middle: he runs along the whole of its far wall, his axe
+##   flies right across it and comes home, his great gallows stands along that wall and lies on the stones four seconds at the most. In today's yard, thirteen by
+##   thirteen, he fights as he did there (`wide` false).
 extends "res://scripts/headsman.gd"
 
 static var HEADSMAN_FIGHT := false
@@ -30,11 +34,14 @@ const STROKE := {"long": 1.2, "lock": 0.44, "blow": 0.76, "done": 0.97, "reach":
 const STROKE_D := {"long": 1.0, "lock": 0.5, "blow": 0.74, "done": 0.86, "reach": 2.35, "half": 0.6, "through": 0.7, "dmg": 0.26, "edge": 1.9}
 const KICK := {"long": 0.8, "at": 0.4, "off": 1.5, "every": 20.0, "run": 7.4, "most": 1.7}
 const HEADS := {"n": 4, "live": 8.0}
+## (in the wide yard: up on its far wall by one of its ends, and along it till he is abreast of the hero, `least` tiles at the fewest)
+const WALL := {"pace": 11.5, "least": 7.0, "off": 0.38, "up": 39.5}
+const DART := {"crouch": 0.17, "fly": 0.42, "least": 5.0, "most": 7.0, "high": 9.0, "every": 5.0}
 const LEAP := {"up": 0.6, "run": 0.95, "pace": 7.6, "lock": 0.46, "slam": 0.66, "long": 1.45, "fwd": 3.05, "reach": 1.45, "half": 1.85, "wide": 2.1, "dmg": 0.45, "lead": 0.5, "stuck": 2.0, "every": 15.0}
 const HONE := {"full": 5.0, "most": 8.0, "back": 0.6}
 const AXE := {"cast": 0.53, "round": 2.4, "reach": 0.55, "r": 0.95, "dmg": 0.5, "every": 17.0, "chase": 5.0, "claw": 0.24, "clawAt": 0.44, "clawReach": 1.9, "clawEvery": 0.95, "fetch": 6.5}
 const NECK := {"long": 1.55, "lock": 0.78, "from": 1.0, "to": 1.24, "dmg": 0.46, "far": 10.0, "every": 15.0}
-const GALLOWS := {"share": 0.1, "secs": 2.5, "deep": 5.0, "half": 4.0}
+const GALLOWS := {"share": 0.1, "secs": 2.5, "deep": 5.2, "half": 4.6, "under": 4.4}
 const BIT := 1.5
 const BREAK_EVERY := 20.0
 ## (no great move again within this; and at least so many strokes between two great ones, so that the stroke is half of all he does)
@@ -57,6 +64,7 @@ const MIX_DEAD := {"slam": ["headsman_step", -10.0, true], "rare": null}
 var fx = null
 var begun_here := false
 var room := Rect2()
+var wide := false       # whether his yard is the wide one
 ## His edge, 0 dead to 8 white; whether stone has broken it and it is not honed yet; when it last broke, and how long he has been dark.
 var shine := 8.0
 var dark := false
@@ -255,6 +263,7 @@ func _lay(m) -> void:
 	for q in m.mgr.map.rooms:
 		if q["kind"] == "boss":
 			room = Rect2(q["x"], q["y"], q["w"], q["h"])
+	wide = room.size.x > 14.0
 	fx = Fx.new()
 	fx.name = "HeadsmanFight"
 	fx.boss = m
@@ -310,7 +319,7 @@ func aloft(_m) -> bool:
 
 ## (up in the air and on the wall no blade reaches him; an arrow does not either)
 func reachable(_m) -> bool:
-	return act == null or not (act["id"] in ["spring", "run"] or (act["id"] == "leap" and act["t"] < LEAP["slam"]))
+	return act == null or not (act["id"] in ["spring", "run"] and not act.has("dart") or (act["id"] == "leap" and act["t"] < LEAP["slam"]))
 
 
 ## (dark, his reach is half: he comes nearer, or he would stand there with the hero just out of it)
@@ -446,10 +455,11 @@ func _pick(m, dist: float, los: bool, hero) -> int:
 		return 2
 	var s: Dictionary = STROKE_D if dark else STROKE
 	if dist <= float(s["reach"]) - 0.35:
-		if _dash <= 0.0 and strokes > 0 and dist < 3.4:
+		if _dash <= 0.0 and strokes > 0 and (wide or dist < 3.4):
 			return 1
 		return 0
-	return -1
+	# (out of his reach in the wide yard: he is there in one dart)
+	return 1 if wide and not dark and _dash <= 0.0 and dist < 10.0 else -1
 
 
 func _start(m, i: int, hero, _bound_ok := true) -> void:
@@ -458,6 +468,9 @@ func _start(m, i: int, hero, _bound_ok := true) -> void:
 			strokes += 1
 			_do(m, "strokeD" if dark else "stroke", hero)
 		1:
+			if wide:
+				_dart(m, hero)
+				return
 			var to: Vector2 = hero.world - m.world
 			var f := to.normalized()
 			var ways := [1, -1] if randf() < 0.5 else [-1, 1]
@@ -488,6 +501,33 @@ func _start(m, i: int, hero, _bound_ok := true) -> void:
 					_do(m, "spring", hero, {"then": "hone", "from": m.world, "to": fx.block_at, "up0": up, "up1": DECK_UP, "long": 0.55})
 					_look(m, act["to"] - m.world)
 					snd(m, "up")
+
+
+## HE DARTS: to a place five to seven tiles off from which his stroke reaches the hero, past him if he may, over open floor all the way.
+func _dart(m, hero) -> void:
+	var h: Vector2 = hero.world + (_speed_of_hero * 0.3).limit_length(1.2)
+	var best := Vector2.INF
+	var least := INF
+	for i in 20:
+		var a := Vector2.from_angle(i * TAU / 20.0 + randf() * 0.2)
+		for far in [5.2, 6.0, 6.8]:
+			var to: Vector2 = m.world + a * far
+			if not room.grow(-1.2).has_point(to) or not m.mgr.clear(to.x, to.y, 0.5) or not m.mgr.clear(m.world.x + a.x * far * 0.5, m.world.y + a.y * far * 0.5, 0.3):
+				continue
+			var cost: float = absf(to.distance_to(h) - 2.7) * 2.0 + to.distance_to(room.get_center()) * 0.12 + randf() * 0.5
+			if cost < least:
+				least = cost
+				best = to
+	if best == Vector2.INF:
+		_dash = 1.0
+		if hero.world.distance_to(m.world) < 4.0:
+			_start(m, 0, hero)
+		return
+	_dash = float(DART["every"]) * randf_range(0.85, 1.25)
+	_do(m, "spring", hero, {"then": "", "dart": true, "from": m.world, "to": best, "up0": 0.0, "up1": 0.0, "long": float(DART["crouch"]) + float(DART["fly"])})
+	used["dart"] = used.get("dart", 0) + 1
+	_look(m, best - m.world)
+	snd(m, "up", -3.0)
 
 
 ## Move `id` begun, turned to the hero.
@@ -535,6 +575,9 @@ func shown(m) -> Dictionary:
 		l = "haul"
 	var n: int = m.art.count(0, l)
 	var i := int(t * m.art.fps(l))
+	# (a dart: straight into the crouch, and flat out)
+	if act.has("dart"):
+		i = 2 + int(t / float(DART["crouch"]) * 4.0) if t < DART["crouch"] else 6 + int((t - float(DART["crouch"])) * 16.0)
 	return {"list": l, "i": i % n if l in ["run", "chase", "haul", "hone", "bit", "reach"] else mini(i, n - 1)}
 
 
@@ -730,6 +773,9 @@ func _on_bit(m, _dt: float, t: float, _at: Callable, _hero) -> void:
 
 ## The two walls he runs on are those between the yard and the eye: along x at `wall_y`, along y at `wall_x`.
 func _up_on_wall(m, hero) -> void:
+	if wide:
+		_along_far_wall(m, hero)
+		return
 	var wx := room.end.x + 0.5
 	var wy := room.end.y + 0.5
 	var h: Vector2 = hero.world
@@ -750,18 +796,44 @@ func _up_on_wall(m, hero) -> void:
 	snd(m, "up")
 
 
+## THE WHOLE OF THE FAR WALL: up at that end of it from which the run to the hero is the longer, and along it, behind his ropes, till he is abreast of him.
+func _along_far_wall(m, hero) -> void:
+	var x := room.position.x - float(WALL["off"])
+	var lo := room.position.y + 0.9
+	var hi := room.end.y - 0.7
+	var y: float = clampf(hero.world.y, lo, hi)
+	var way := 1.0 if y - lo >= hi - y else -1.0
+	var start := lo if way > 0.0 else hi
+	var far := maxf(absf(y - start), float(WALL["least"]))
+	var from := Vector2(x, start)
+	_do(m, "spring", hero, {"then": "run", "from": m.world, "to": from, "up0": 0.0, "up1": WALL["up"], "long": 0.55 + 0.022 * m.world.distance_to(from), "way": Vector2(0, way), "far": far})
+	used["leap"] = used.get("leap", 0) + 1
+	_look(m, from - m.world)
+	snd(m, "up")
+
+
 ## A bound through the air, from `from` to `to`.
 func _on_spring(m, _dt: float, t: float, _at: Callable, hero) -> void:
 	var L: float = act["long"]
-	var k := clampf((t - 0.2) / (L - 0.2), 0.0, 1.0)
+	var off: float = DART["crouch"] if act.has("dart") else 0.2
+	var k := clampf((t - off) / (L - off), 0.0, 1.0)
 	m.world = (act["from"] as Vector2).lerp(act["to"], k)
-	up = lerpf(act["up0"], act["up1"], k) + 34.0 * 4.0 * k * (1.0 - k)
+	up = lerpf(act["up0"], act["up1"], k) + (float(DART["high"]) if act.has("dart") else 34.0) * 4.0 * k * (1.0 - k)
+	if act.has("dart") and t >= off and not act.has("gone"):
+		act["gone"] = true
+		fx.dust(m.world, (act["to"] as Vector2) - m.world)
+	if t >= L and act.has("dart"):
+		fx.dust(m.world, (act["from"] as Vector2) - m.world)
+		_stand(m, 0.0)
+		if hero.alive and m.sees_hero(hero) and hero.world.distance_to(m.world) < 3.9:
+			_start(m, 0, hero)
+		return
 	if t >= L:
 		var then: String = act["then"]
 		var way: Vector2 = act.get("way", Vector2.ZERO)
 		var top: float = act["up1"]
 		if then == "run":
-			act = {"i": 0, "id": "run", "t": 0.0, "hand": 1, "hit": {}, "way": way}
+			act = {"i": 0, "id": "run", "t": 0.0, "hand": 1, "hit": {}, "way": way, "secs": float(act["far"]) / float(WALL["pace"]) if act.has("far") else float(LEAP["run"])}
 			_look(m, way)
 		elif then == "hone":
 			act = {"i": 0, "id": "sit", "t": 0.0, "hand": 1, "hit": {}, "n": 0}
@@ -775,19 +847,23 @@ func _on_spring(m, _dt: float, t: float, _at: Callable, hero) -> void:
 
 func _on_run(m, dt: float, t: float, _at: Callable, hero) -> void:
 	var way: Vector2 = act["way"]
-	m.world += way * float(LEAP["pace"]) * dt
-	m.world.x = clampf(m.world.x, room.position.x + 0.8, room.end.x + 0.5)
+	m.world += way * float(WALL["pace"] if wide else LEAP["pace"]) * dt
+	m.world.x = room.position.x - float(WALL["off"]) if wide else clampf(m.world.x, room.position.x + 0.8, room.end.x + 0.5)
 	m.world.y = clampf(m.world.y, room.position.y + 0.8, room.end.y + 0.5)
 	# (`warn`: 0.8 s before he lands: a moment before he leaves the wall)
-	if t >= float(LEAP["run"]) - 0.14 and not act.has("spot"):
+	if t >= float(act["secs"]) - 0.14 and not act.has("spot"):
 		act["spot"] = _spot(m, hero)
 		fx.line_on(act["spot"][0], act["spot"][1], 0.8)
-	if t >= LEAP["run"]:
+	if t >= act["secs"]:
 		var s: Array = act["spot"]
 		_do(m, "leap", hero, {"spot": s, "from": m.world})
 		used["leap"] -= 1
-		up = WALL_UP
+		up = _wall_up()
 		snd(m, "leap")
+
+
+func _wall_up() -> float:
+	return WALL["up"] if wide else WALL_UP
 
 
 ## Where his edge will land and the way it lies: ahead of the way the hero goes; and from which side, so that he lands on floor.
@@ -828,7 +904,7 @@ func _on_leap(m, _dt: float, t: float, at: Callable, hero) -> void:
 		_look(m, s[0] - m.world if (s[0] - m.world).length() > 1.0 else s[1])
 		var k := clampf(t / float(LEAP["slam"]), 0.0, 1.0)
 		m.world = (act["from"] as Vector2).lerp(land, k)
-		up = WALL_UP * (1.0 - k) + 52.0 * 4.0 * k * (1.0 - k) * 0.8
+		up = _wall_up() * (1.0 - k) + 52.0 * 4.0 * k * (1.0 - k) * 0.8
 	if at.call(LEAP["slam"]):
 		m.face = s[1]
 		m.world = land if _walkable(m, land) else _floor_near(m, land)
@@ -856,11 +932,13 @@ func _on_leap(m, _dt: float, t: float, at: Callable, hero) -> void:
 
 ## HE DRAWS THE FIGHT INTO THE YARD: by the near walls after a stroke or a leap, he strides off toward the open floor before his scaffold.
 func _middle() -> Vector2:
+	if wide:
+		return room.get_center()
 	return fx.scaffold + Vector2(-2.6, 2.0)
 
 
 func _inward(m, hero) -> bool:
-	if not hero.alive or m.world.y < room.end.y - 3.6 and m.world.x < room.end.x - 3.6:
+	if not hero.alive or (room.grow(-2.6).has_point(m.world) if wide else m.world.y < room.end.y - 3.6 and m.world.x < room.end.x - 3.6):
 		return false
 	var to := _floor_near(m, m.world + (_middle() - m.world).limit_length(3.4))
 	if to.distance_to(m.world) < 1.2:
@@ -902,7 +980,7 @@ func _on_cast(m, _dt: float, t: float, at: Callable, hero) -> void:
 	if at.call(float(AXE["cast"]) - 0.05):
 		snd(m, "cast")
 	if at.call(AXE["cast"]):
-		fx.throw_axe(m.world + m.face * 1.6, room, AXE["round"])
+		fx.throw_axe(m.world + m.face * 1.6, room, AXE["round"], m.face)
 	if t >= 0.74:
 		act = {"i": 0, "id": "chase", "t": 0.0, "hand": 1, "hit": {}, "claw": 0.25}
 
@@ -1036,8 +1114,9 @@ func _on_neck(m, dt: float, t: float, at: Callable, hero) -> void:
 			fx.fell_gallows()
 			act["gallows"] = true
 	# (his own swing carries him round, in under it)
-	if act.has("gallows") and m.world.x > room.position.x + 3.8:
-		var p := Vector2(maxf(room.position.x + 3.8, m.world.x - 2.6 * dt), m.world.y)
+	var there: float = GALLOWS["under"] if wide else 3.8
+	if act.has("gallows") and m.world.x > room.position.x + there:
+		var p := Vector2(maxf(room.position.x + there, m.world.x - 2.6 * dt), m.world.y)
 		if _walkable(m, p):
 			m.world = p
 	if act.has("gallows") and at.call(1.2):

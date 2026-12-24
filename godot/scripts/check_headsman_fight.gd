@@ -205,12 +205,14 @@ func _fights() -> void:
 				var fr := 0
 				var taken := 0.0
 				var most := float(M._arg("most")) if M._arg("most") != "" else 150.0
+				_room_begin()
 				while t < most and h.alive and is_instance_valid(boss) and not boss.dead:
 					await M.get_tree().process_frame
 					t += M.get_process_delta_time()
 					low = minf(low, h.life / h.max_life)
 					if int(t * 30.0) % 90 == 0 and not Engine.is_editor_hint() and M._arg("tell") != "":
 						print("HFIGHT TELL %.0f %s %s act %s state %s cd %.1f at %s hero %s far %.1f sees %s up %.0f far_t %.1f strokes %d/%d mode %s" % [boss.h2._clock, "dark" if boss.h2.dark else "white", boss.h2.great, boss.h2.act["id"] if boss.h2.act != null else "-", boss.state, boss._cd, boss.world, h.world, h.world.distance_to(boss.world), boss.sees_hero(h), boss.h2.up, boss.h2.far_t, boss.h2.strokes, boss.h2.next_in, boss.h2.mode])
+					_room_step(M.get_process_delta_time())
 					ms += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 					fr += 1
 					var now: float = h.life + h.barrier
@@ -228,10 +230,55 @@ func _fights() -> void:
 				h.auto_attack = false
 				var H = boss.h2
 				print("HFIGHT %s %s: %.0f s, %s; (blows that reached him %d, his life %d in all) his life %d%%, the hero's lowest %d%%, flasks %d; struck %d times for %d%% in all, the biggest %d%% (%s); %.0f ms a frame; used %s; hit %s; tapped %s" % [cls, who, t, "THE HERO FELL" if not h.alive else ("won" if boss.dead else "time"), H.struck, boss.max_life, roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(low * 100.0), pots - M.loot.potions, hits, roundi(100.0 * taken / h.max_life), roundi(top * 100.0), by, ms / maxi(1, fr), H.used, H.landed, h.uses])
+				print("HFIGHT ROOM %s %s: %.1f s; he covers %.0f tiles a minute; %d of his %d moves end against a thing or a wall; pressed: he %.1f s, the hero %.1f s; stopped as he walked %.1f s" % [cls, who, t, _far * 60.0 / maxf(t, 1.0), _against, _ends, _tight, _tight_hero, _stopped])
 				if not h.alive:
 					fell[who] = fell.get(who, 0) + 1
 				all[who] = all.get(who, 0) + 1
 	print("HFIGHT DONE fell %s of %s" % [fell, all])
+
+
+## HOW MUCH ROOM HE HAS: the tiles he covers; how many of his moves end with him against a thing or a wall (within a hand, AGAINST, of what he cannot go
+## through); how long he, and the hero, stand so near one (PRESSED); how long he walks and gets nowhere.
+const AGAINST := 0.15
+const PRESSED := 0.1
+var _far := 0.0
+var _ends := 0
+var _against := 0
+var _tight := 0.0
+var _tight_hero := 0.0
+var _stopped := 0.0
+var _him := Vector2.ZERO
+var _doing = null
+func _room_begin() -> void:
+	_far = 0.0
+	_ends = 0
+	_against = 0
+	_tight = 0.0
+	_tight_hero = 0.0
+	_stopped = 0.0
+	_him = boss.world
+	_doing = null
+
+
+func _room_step(dt: float) -> void:
+	if not is_instance_valid(boss) or boss.dead:
+		return
+	var H = boss.h2
+	var up: bool = H.up > 4.0
+	var step: float = boss.world.distance_to(_him)
+	_far += step
+	_him = boss.world
+	var doing = H.act["id"] if H.act != null else null
+	if _doing != null and doing != _doing and not up and not (_doing in ["spring", "run", "sit"]):
+		_ends += 1
+		_against += 0 if M._monsters.clear(boss.world.x, boss.world.y, 0.3 + AGAINST) else 1
+	_doing = doing
+	if not up and not M._monsters.clear(boss.world.x, boss.world.y, 0.3 + PRESSED):
+		_tight += dt
+	if not M._monsters.clear(h.world.x, h.world.y, 0.25 + PRESSED):
+		_tight_hero += dt
+	if doing == null and H.mode == "walk" and step < dt * 0.6:
+		_stopped += dt
 
 
 ## What a hero in a fight does now. `good`: a player with his wits about him, a quarter of a second behind what he sees; `careless`: at him, never a dodge;

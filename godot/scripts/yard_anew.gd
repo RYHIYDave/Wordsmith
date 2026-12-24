@@ -28,9 +28,9 @@ var _calm := 0.0
 var _ropes: Array = []
 var _rope_shade: Node2D
 var _deck_shade: Node2D
-## (for the Headsman's fight, headsman_fight_fx.gd: where his long gallows stands; his great gallows is down, and its ropes with it)
-var _long := Vector2.INF
+## (for the Headsman's fight, headsman_fight_fx.gd: his great gallows is down, and its ropes with it)
 var no_ropes := false
+const Yard := preload("res://scripts/headsman_yard.gd")
 
 
 ## His entrance asks where his scaffold and his gate stand (boss_cines/headsman.gd `_piece`); the waypoint and the traps where they are.
@@ -40,13 +40,17 @@ func look_data() -> Dictionary:
 	var d: Dictionary = super()
 	for it in _today["items"]:
 		var fr = it.get("frames")
-		if _long == Vector2.INF and fr is Array and not fr.is_empty() and str(fr[0]).begins_with("the long gallows"):
-			_long = Vector2((float(it["x"]) / 16.0 + float(it["y"]) / 8.0) / 2.0, (float(it["y"]) / 8.0 - float(it["x"]) / 16.0) / 2.0)
-		if fr is Array and not fr.is_empty() and (str(fr[0]).begins_with("the scaffold") or str(fr[0]).begins_with("boss gate arch")):
+		if fr is Array and not fr.is_empty() and str(fr[0]).begins_with("boss gate arch"):
 			d["items"].append({"x": it["x"], "y": it["y"], "frames": [fr[0]]})
+	# (his yard is wider than today's look has it, its scaffold in the far corner: headsman_yard.gd)
+	var R := Yard.room(laying)
+	var sc: Vector2 = R.position + Vector2(Yard.said()["scaffold"][0], Yard.said()["scaffold"][1])
+	d["items"].append({"x": (sc.x - sc.y) * 16.0, "y": (sc.x + sc.y) * 8.0, "frames": ["the scaffold"]})
 	for k in ["waypoint", "traps", "zones"]:
 		if _today.has(k):
 			d[k] = _today[k]
+	if d.get("zones") is Dictionary and d["zones"].get("yard") is Dictionary:
+		d["zones"]["yard"]["in"] = {"x0": R.position.x, "y0": R.position.y, "x1": R.end.x, "y1": R.end.y}
 	_today.erase("items")
 	return d
 
@@ -105,7 +109,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		_way.position = Iso.to_screen(head["more"]["marks"][0][0], head["more"]["marks"][0][1])
 	for h in head["more"]["hung"]:
 		var rope := Node2D.new()
-		rope.position = Vector2(0, (float(h[0]) + float(h[1]) - 1.9) * Iso.HH)
+		rope.position = Vector2(0, (float(h[0]) + float(h[1]) - 0.2) * Iso.HH)
 		rope.set_meta("anew", true)
 		stands.add_child(rope)
 		rope.draw.connect(_draw_rope.bind(rope, h))
@@ -315,14 +319,16 @@ func _draw_raven(e: Array) -> void:
 	r.draw_rect(Rect2(o + Vector2(-3, -3), Vector2(8, 1)), lit)
 
 
-## What his yard has, for his fight (headsman_fight_fx.gd): his scaffold's and his long gallows' middles, how many nooses the great one has.
+## What his yard has, for his fight (headsman_fight_fx.gd): his scaffold's middle, his great gallows (its middle, half its length, how high), at which depths
+## its pieces stand, how many nooses it has.
 func yard_things() -> Dictionary:
 	var out := {"hung": (head["more"]["hung"] as Array).size()}
-	var D = head["more"]["deck"]
-	if D != null:
-		out["scaffold"] = Vector2(float(D["x"]) + 1.7, float(D["y"]) + 1.6)
-	if _long != Vector2.INF:
-		out["long gallows"] = _long
+	var Y = head["more"].get("yard")
+	if Y != null:
+		out["scaffold"] = Vector2(Y["scaffold"][0], Y["scaffold"][1])
+		out["gallows"] = Y["gallows"]
+		out["depths"] = Y["depths"]
+		out["yard"] = Yard.said()
 	return out
 
 

@@ -1,0 +1,13 @@
+{"about": "THE HEADSMAN'S YARD, room to fight: the boss's room of floor 2's four layings, wider than the map-maker laid it; read by src/art/headsman_yard.ts (which paints it) and godot/scripts/headsman_yard.gd (which lays it on the map), only where the floor is painted anew. All but `rooms` in tiles from the room's far corner.",
+"rooms": {"floor2v3": [110, 90, 16, 17], "floor2v3_n1": [117, 98, 16, 17], "floor2v3_n2": [126, 100, 16, 17], "floor2v3_n3": [122, 94, 16, 17]},
+"blocked": [[0, 0, 2, 5], [0, 6, 1, 10], [11, 0, 5, 1]],
+"scaffold": [1.0, 2.0, 1.0, 2.0],
+"gallows": [0.5, 11.0, 4.5, 5.0],
+"ropes": [-3.3, -1.65, 0.0, 1.65, 3.3],
+"baskets": [8.4, 9.8, 12.2, 13.6],
+"grindstone": [11.5, 0.55], "bell": [13.5, 0.55], "props": [[15.5, 0.5], [14.7, 0.5]],
+"torches": [[3.4, 0.0], [11.55, 0.0], [14.95, 0.0], [0.0, 5.6], [0.0, 16.45]],
+"banners": [1.35, 13.3],
+"drain": [8.0, 8.5],
+"stairs": [[7, 9], [10, 11], [10, 6], [4, 7], [6, 4]],
+"boss": [8.5, 11.5]}

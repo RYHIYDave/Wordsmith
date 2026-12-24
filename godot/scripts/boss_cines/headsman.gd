@@ -41,6 +41,8 @@ const LINE := "Sharp enough to take your head."
 ## (where he works: tiles from his scaffold's middle, along the floor's x and y; the first of these whose floor is clear and from which
 ## his vault lands on clear floor, as it lands toward the gate's inside (where the hero is when the gate drops). His vault's carry.)
 const WORK := [Vector2(-5.5, 1.2), Vector2(-5.3, 2.925)]
+## (in the wide yard of the floor painted anew, headsman_yard.gd: before his great gallows, a step out from its near post)
+const WORK_WIDE := [Vector2(1.6, 5.0), Vector2(1.9, 5.4)]
 ## (Up the yard from the brazier by its front wall, whose light is at his feet: clear of its fire and of the
 ## wall. And never nearer the hero than his blow carries, headsman.gd VAULT "spot": it bites at the hero or short, never beyond. So in the
 ## laying whose gate stands two tiles nearer that corner (floor2v3_n3) he works at the second of these: the great bell stands
@@ -212,7 +214,7 @@ static func work_at(m) -> Dictionary:
 	# (the gate's inside: where the hero stands as it drops behind him, about two and a half tiles in)
 	var hero_at := gate + Vector2(0, 2.4)
 	var rr := minf(m.r, 0.42)
-	for off in WORK:
+	for off in WORK_WIDE if preload("res://scripts/headsman_yard.gd").is_on(str(look.place)) else WORK:
 		var at: Vector2 = sc + off
 		var land: Vector2 = at + (hero_at - at).normalized() * CARRY
 		if at.distance_to(hero_at) >= REACH and m.mgr.map.walkable(floori(at.x), floori(at.y)) and m.mgr.clear(at.x, at.y, rr) \
