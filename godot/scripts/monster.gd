@@ -615,6 +615,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	if BOSS_AI.has(kind):
 		if kind == "headsman" and HeadsmanFight.on():
 			h2 = HeadsmanFight.new()
+		elif kind == "unfinished" and load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT:
+			# (THE UNFINISHED'S NEW FIGHT, off: act1/unfinished_fight.gd)
+			h2 = load("res://scripts/act1/unfinished_fight.gd").new()
 		elif kind == "chained" and ChainAnew.CHAINED_FIGHT:
 			# (THE CHAINED ONE'S NEW FIGHT, off: chained_fight.gd)
 			h2 = load("res://scripts/chained_fight.gd").new()

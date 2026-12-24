@@ -51,14 +51,6 @@ func lay() -> void:
 	var at: Vector2 = h2.a1.get("bed", boss.world)
 	var n := _among(at + Vector2(-2.48, -2.3) + Vector2(0.9, 0.9))
 	n.draw.connect(func() -> void: _pic(n, "pile", Iso.to_screen(-0.9, -0.9)))
-	_boundary()
-
-
-var _cliffs := {}
-
-
-func _boundary() -> void:
-	pass
 
 
 func _exit_tree() -> void:
@@ -575,10 +567,6 @@ func plough(m, B: Dictionary) -> void:
 		"heave": range(30).map(func(i): return [i / 30.0, randf_range(0.62, 0.8) * (1.0 if i % 3 else -1.0), randi() % 10]), "thrown": 0})
 
 
-func furrow_mark() -> void:
-	pass
-
-
 func warn_round(at: Vector2, r: float, k: float) -> void:
 	# (eight straight cuts round it, drawn one after another)
 	hot = []
@@ -810,13 +798,11 @@ func step(m, right: bool) -> void:
 
 ## Rock that breaks off him: whole pieces of the cliff, their glowing edge still on them.
 func pieces(m, n: int) -> void:
-	var c := Iso.to_screen(m.world.x, m.world.y)
 	for i in n:
 		var a := randf_range(-2.6, 0.4)
 		_throw("piece%d" % (randi() % 4), m.world + Vector2.from_angle(randf() * TAU) * 0.5, Vector2.from_angle(a) * randf_range(1.2, 3.0), randf_range(1.0, 3.6), randf_range(80.0, 190.0))
 	burst(m.world, 8, 1.2)
 	_dust(m.world, 6, 1.3)
-	var _c := c
 
 
 func tearing(m, t: float) -> void:
@@ -917,7 +903,7 @@ func _process(dt: float) -> void:
 	if not is_same(h2.act, _last_act):
 		_last_act = h2.act
 		hot = []
-		if h2.act == null or h2.act["id"] != "wedge":
+		if h2.act == null or h2.act.get("id", "") != "wedge":
 			if not slab.is_empty() and slab["node"] != null:
 				_free(slab["node"])
 			slab = {}
@@ -942,6 +928,12 @@ func over(m) -> void:
 	ending = {"how": "stands", "t": 0.0, "bed": bed, "to": bed + Vector2(-2.48, -2.3), "front": bed + Vector2(-1.4, 0.6)}
 
 
+## Seconds from his last blow till he is a statue.
+func ends_in() -> float:
+	var bed: Vector2 = h2.a1.get("bed", boss.world)
+	return 0.9 + clampf(boss.world.distance_to(bed) / 2.8, 0.6, 5.0) + 3.2
+
+
 func _ending(dt: float) -> void:
 	var m = boss
 	ending["t"] = float(ending["t"]) + dt
@@ -951,11 +943,13 @@ func _ending(dt: float) -> void:
 			if t > 0.9:
 				ending["how"] = "goes"
 				ending["t"] = 0.0
+				# (from the far end of his hall in longer steps: five seconds at most)
+				ending["pace"] = clampf(m.world.distance_to(ending["front"]) / 4.4, 2.8, 6.5)
 				h2.snd(m, "turns")
 		"goes", "in":
 			var to: Vector2 = ending["front"] if ending["how"] == "goes" else ending["to"]
 			var d: Vector2 = to - m.world
-			var sp := 3.4
+			var sp: float = ending.get("pace", 3.4)
 			if d.length() < sp * dt or t > 9.0:
 				m.world = to
 				if ending["how"] == "goes":

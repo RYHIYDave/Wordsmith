@@ -1683,6 +1683,9 @@ func _ready() -> void:
 	# (HIS FIGHT, NEW, off, and only with him painted anew: `--headsmanfight=1`: headsman_fight.gd HEADSMAN_FIGHT)
 	if _arg("headsmanfight") != "":
 		preload("res://scripts/headsman_fight.gd").HEADSMAN_FIGHT = _arg("headsmanfight") == "1"
+	# (THE UNFINISHED'S NEW FIGHT, off: `--unfinishedfight=1`; with floor 6 painted anew: `--newfights=unfinished`: act1/unfinished_fight.gd)
+	if _arg("unfinishedfight") != "":
+		load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT = _arg("unfinishedfight") == "1"
 	# (THE CRIER'S NEW FIGHT, off; it needs --crieranew=1: act2/crier_fight.gd)
 	if _arg("crierfight") != "":
 		preload("res://scripts/act2/crier_fight.gd").CRIER_FIGHT = _arg("crierfight") == "1"
@@ -7537,6 +7540,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "apprentice":
 		await preload("res://scripts/check_apprentice.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE UNFINISHED'S NEW FIGHT: check_unfinished_fight.gd)
+	if _arg("only") == "unfinishedfight":
+		await load("res://scripts/check_unfinished_fight.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (HIS FIGHT, NEW: check_headsman_fight.gd)

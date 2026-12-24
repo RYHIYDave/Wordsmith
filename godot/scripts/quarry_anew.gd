@@ -300,7 +300,7 @@ func _step_boss(dt: float) -> void:
 					break
 	if _boss == null:
 		return
-	var free: bool = _boss.h2 != null and int(_boss.h2.a1.get("form", 0)) == 1
+	var free: bool = _boss.h2 != null and (int(_boss.h2.a1.get("form", 0)) == 1 or _boss.h2.a1.get("hole", false))
 	if _out:
 		_since += dt
 		if _since >= AFTER and beam_at.z <= 0.0:

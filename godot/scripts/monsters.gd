@@ -285,7 +285,7 @@ func _fetch_lairs() -> void:
 		if not is_instance_valid(m) or m.art == null or not m.art.lazy or m.dead:
 			continue
 		# (floor 2's Headsman painted anew, off: held by a rule of his own)
-		if m.kind == "headsman" and m.h2 != null and m.h2.has_method("hold"):
+		if m.kind in ["headsman", "unfinished"] and m.h2 != null and m.h2.has_method("hold"):
 			if m.world.distance_to(hero.world) <= FETCH_NEAR:
 				m.h2.hold(m)
 			continue
@@ -1483,6 +1483,9 @@ static func redrawn(figure: String) -> String:
 
 ## A redrawn figure's lists as baked ({sides, lists}); null for any other figure.
 static func redrawn_lists(drawn: String) -> Variant:
+	# (the Unfinished's new fight, off: act1/unfinished_fight.gd)
+	if drawn == "unfinished_fight":
+		return load("res://scripts/act1/unfinished_fight.gd").lists_of()
 	# (the Headsman painted anew, off: headsman_anew.gd)
 	if drawn == HeadsmanAnew.DRAWN:
 		return HeadsmanAnew.lists_of()

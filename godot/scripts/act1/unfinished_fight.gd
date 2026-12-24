@@ -204,8 +204,18 @@ func life_floor(m) -> float:
 	return m.max_life * (float(MARKS[body]) - 0.02) if body != "d" and not in_wall() else 0.0
 
 
-func begun(m) -> void:
-	super.begun(m)
+## (hero.gd) No blow of his takes more than this of a whole hero.
+func most_k() -> float:
+	return 0.29
+
+
+## What he drops waits till he stands in his hole again.
+func death_secs() -> float:
+	return fx.ends_in() if fx != null else 3.0
+
+
+func quiet() -> float:
+	return death_secs() + 0.4
 
 
 func top(_m) -> float:
@@ -531,7 +541,7 @@ func _on_hurl(m, dt: float, t0: float, t: float, hero) -> void:
 		var d: float = clampf(hero.world.distance_to(m.world), H["least"], H["most"])
 		var fly := 0.34 + 0.035 * d
 		var aim: Vector2 = hero.world + (_v * (fly * 0.75)).limit_length(1.8)
-		var way := (aim - m.world)
+		var way: Vector2 = aim - m.world
 		way = way.normalized() * clampf(way.length(), H["least"], H["most"]) if way.length() > 0.1 else m.face * 3.0
 		var to: Vector2 = m.world + way
 		while to.distance_to(m.world) > 2.0 and not m.mgr.clear(to.x, to.y, 0.4):
@@ -674,7 +684,7 @@ func _on_shove(m, dt: float, _t0: float, _t: float, hero) -> void:
 	if hero.world.distance_to(at + m.face * 0.35) < float(S["r"]):
 		if _strike(m, hero, "shove", S["dmg"], at - m.face, 2.2):
 			_heavy(m, hero, 9.0, 0.08)
-	var front := at + m.face * 0.75
+	var front: Vector2 = at + m.face * 0.75
 	if not _walkable(m, front) or not _walkable(m, front + Vector2(-m.face.y, m.face.x) * 0.45) or not _walkable(m, front + Vector2(m.face.y, -m.face.x) * 0.45):
 		_crash(m, hero, at)
 		return
