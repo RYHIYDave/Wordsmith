@@ -28,7 +28,7 @@ const ramp = (s: string): RGB[] => s.split(' ').map(hex);
 export const LIGHT = norm([-0.66, 0.26, 0.72]);
 const EYE: V3 = [0, Math.sqrt(3) / 2, 0.5];
 
-export const enum M { Umber, Slate, Ash, Soot, Skin, Ivory, Crown, Pale, Hollow, Honey, Glass, Ink, Iron, Wine }
+export const enum M { Umber, Slate, Ash, Soot, Skin, Ivory, Crown, Pale, Hollow, Honey, Glass, Ink, Iron, Wine, Water, Brick }
 const RAMPS: RGB[][] = [
   ramp('#130c1d #23182b #392838 #573f46 #7a5b54 #a28069 #ccac8a'),
   ramp('#0f0d20 #1b1930 #2c2b45 #46465e #67687b #8f8f99 #bcbab8'),
@@ -44,6 +44,8 @@ const RAMPS: RGB[][] = [
   ramp('#05040b #07060f #0a0813 #0d0b18 #110e1d #151122 #1a1528'),
   ramp('#0d0c1a #181728 #28283b #3e3f54 #5a5c70 #7d8090 #a8abb4'),
   ramp('#1a0a1a #321025 #511a2c #762834 #99403f #b96452 #d99578'),
+  ramp('#0b1f26 #0f2f31 #17473f #27684f #4d946b #9cc992 #eef4d2'),
+  ramp('#160d1d #2b1a2a #442836 #63393a #8a5238 #b8783e #dfa656'),
 ];
 const HONEY = RAMPS[M.Honey];
 
@@ -76,12 +78,13 @@ export function along(P: readonly V3[], u: number): V3 {
 }
 const lerpA = (A: readonly number[], u: number): number => { const x = cl(u) * (A.length - 1), i = Math.min(A.length - 2, Math.floor(x)), f = x - i, g = f * f * (3 - 2 * f); return A[i] * (1 - g) + A[i + 1] * g; };
 
-export type RatOpt = { coat?: M; tail?: V3[] | null; run?: number; cling?: boolean; bite?: boolean; k?: number; fat?: number; dead?: boolean; tone?: number; tailLen?: number; seed?: number; eye?: boolean; crown?: number; big?: boolean; g?: number; tidy?: boolean; noLegs?: boolean; noEars?: boolean };
+export type RatOpt = { coat?: M; tail?: V3[] | null; run?: number; cling?: boolean; bite?: boolean; k?: number; fat?: number; dead?: boolean; tone?: number; tailLen?: number; seed?: number; eye?: boolean; crown?: number; big?: boolean; g?: number; tidy?: boolean; noLegs?: boolean; noEars?: boolean; fine?: boolean };
 // (how thick a rat is from nose to rump, and how high its back stands: shares of its length)
-const FAT = [0.02, 0.066, 0.118, 0.108, 0.138, 0.182, 0.212, 0.18, 0.06];
-const AT = [0, 0.09, 0.2, 0.31, 0.44, 0.6, 0.77, 0.92, 1];
+const FAT0 = [0.02, 0.066, 0.118, 0.108, 0.138, 0.182, 0.212, 0.18, 0.06];
+const AT0 = [0, 0.09, 0.2, 0.31, 0.44, 0.6, 0.77, 0.92, 1];
 /** ONE RAT: `sp` its spine from the nose to the rump, `up` its own way up at each end of it. */
 export function rat(H: Heap, sp: readonly V3[], up: V3 | ((u: number) => V3), L: number, o: RatOpt = {}): void {
+  const twice = (A: number[]): number[] => A.flatMap((v, i) => i ? [(A[i - 1] + v) / 2, v] : [v]), AT = o.fine ? twice(AT0) : AT0, FAT = o.fine ? twice(FAT0) : FAT0, q2 = o.fine ? 2 : 1;
   const R = rng((o.seed ?? 1) * 7 + 3), coat = o.coat ?? M.Umber, k = o.k ?? 0.35, fat = o.fat ?? 1, big = o.big === true;
   const U = typeof up === 'function' ? up : (): V3 => up as V3;
   H.owner++;
@@ -97,11 +100,11 @@ export function rat(H: Heap, sp: readonly V3[], up: V3 | ((u: number) => V3), L:
   const pat = Math.floor(R() * 4);
   for (let i = 0; i < nR - 1; i++) for (let j = 0; j < SD; j++) {
     const j2 = (j + 1) % SD, a = (j + 1) / SD * Math.PI * 2, top = Math.cos(a), out = norm(add(mul(S[i], Math.sin(a)), N[i], Math.cos(a)));
-    const rag = i > 2 && i < nR - 2 ? 1 : 0.5;
+    const rag = i > 2 * q2 && i < nR - 2 ? 1 : 0.5;
     // (each plate's hinder edge stands off a little over the next: a pelt of shingles, not a balloon)
     const p2 = mix(ring[i + 1][j], back[i + 1][j], rag * (0.5 + R())), p3 = mix(ring[i + 1][j2], back[i + 1][j2], rag * (0.5 + R()));
-    const belly = top < -0.45, t = (o.tone ?? 0) + (belly ? 0.5 : top > 0.7 && pat === 1 ? -0.9 : 0) + (R() - 0.5) * 0.85 + (i < 2 ? 0.4 : 0);
-    const mm = i === 0 ? M.Skin : coat;
+    const belly = top < -0.45, t = (o.tone ?? 0) + (belly ? 0.5 : top > 0.7 && pat === 1 ? -0.9 : 0) + (R() - 0.5) * 0.85 + (i < 2 * q2 ? 0.4 : 0);
+    const mm = i < q2 ? M.Skin : coat;
     H.quad(ring[i][j], p2, p3, ring[i][j2], mm, t, k > 0 ? norm(add(mul(out, 0.8), U(AT[i]), 0.6)) : out, k, 0);
     if (rag === 1 && top > 0.1 && R() < 0.4) { // (a tuft, torn off the line of the back)
       const m0 = mix(p2, p3, 0.5), tip = add(add(m0, T[i], L * (0.05 + 0.05 * R())), out, L * (0.028 + 0.03 * R()));
@@ -109,11 +112,11 @@ export function rat(H: Heap, sp: readonly V3[], up: V3 | ((u: number) => V3), L:
     }
   }
   // the head's own things
-  const hd = 2, W = FAT[hd] * L * fat;
+  const hd = 2 * q2, h3 = 3 * q2, W = FAT[hd] * L * fat;
   for (const s of o.noEars ? [] : [-1, 1]) {
-    const e0 = add(add(C[3], S[3], s * W * 0.72), N[3], W * 0.75), e1 = add(add(e0, S[3], s * W * 1.15), N[3], W * (o.dead ? 0.2 : 1.45)), e2 = add(add(e0, T[3], W * 1.1), N[3], W * 0.35), e3 = add(add(e1, T[3], W * 0.8), N[3], -W * 0.1);
-    H.quad(e0, e1, e3, e2, M.Skin, 0.2 + (o.tone ?? 0), add(N[3], S[3], s * 0.5), k * 0.6);
-    H.quad(add(e0, T[3], W * 0.1), add(e1, T[3], W * 0.14), add(e3, T[3], W * 0.1), add(e2, T[3], W * 0.1), coat, -1, T[3], 0);
+    const e0 = add(add(C[h3], S[h3], s * W * 0.72), N[h3], W * 0.75), e1 = add(add(e0, S[h3], s * W * 1.15), N[h3], W * (o.dead ? 0.2 : 1.45)), e2 = add(add(e0, T[h3], W * 1.1), N[h3], W * 0.35), e3 = add(add(e1, T[h3], W * 0.8), N[h3], -W * 0.1);
+    H.quad(e0, e1, e3, e2, M.Skin, 0.2 + (o.tone ?? 0), add(N[h3], S[h3], s * 0.5), k * 0.6);
+    H.quad(add(e0, T[h3], W * 0.1), add(e1, T[h3], W * 0.14), add(e3, T[h3], W * 0.1), add(e2, T[h3], W * 0.1), coat, -1, T[h3], 0);
     if (o.eye !== false) {
       const q = add(add(C[hd], S[hd], s * W * 0.86), N[hd], W * 0.52), r = W * (big ? 0.24 : 0.3);
       H.quad(add(q, T[hd], -r), add(q, N[hd], r), add(q, T[hd], r), add(q, N[hd], -r), M.Ink, 0, S[hd], 0);
@@ -122,12 +125,12 @@ export function rat(H: Heap, sp: readonly V3[], up: V3 | ((u: number) => V3), L:
     }
   }
   if (o.bite) { // (his two teeth, long and yellow)
-    const j0 = add(C[1], N[1], -0.05 * L); for (const s of [-0.4, 0.4]) { const a = add(j0, S[1], s * 0.05 * L); H.tri(add(a, S[1], -0.018 * L), add(a, S[1], 0.018 * L), add(add(a, N[1], -0.1 * L), T[1], -0.01 * L), M.Ivory, 0.6, mul(T[1], -1), 0); }
+    const j0 = add(C[q2], N[q2], -0.05 * L); for (const s of [-0.4, 0.4]) { const a = add(j0, S[1], s * 0.05 * L); H.tri(add(a, S[1], -0.018 * L), add(a, S[1], 0.018 * L), add(add(a, N[1], -0.1 * L), T[1], -0.01 * L), M.Ivory, 0.6, mul(T[1], -1), 0); }
   }
   // legs (a rat in the heap tucks its feet in and keeps its colour, so that ears and noses are what one sees)
   const G = -0.17 * L * fat;
   const FM = o.tidy ? coat : M.Skin;
-  if (!o.noLegs) for (const [i, f, back2] of [[4, 0, 0], [6, 1, 1]] as const) for (const s of [-1, 1]) {
+  if (!o.noLegs) for (const [i, f, back2] of [[4 * q2, 0, 0], [6 * q2, 1, 1]] as const) for (const s of [-1, 1]) {
     const ph = o.run === undefined ? 0 : Math.sin(o.run * Math.PI * 2 + (f ? Math.PI : 0) + (s > 0 ? 0.5 : 0));
     const lift = o.run === undefined ? 0 : Math.max(0, Math.cos(o.run * Math.PI * 2 + (f ? Math.PI : 0) + (s > 0 ? 0.5 : 0))) * 0.07 * L;
     const hip = add(add(C[i], S[i], s * FAT[i] * L * fat * 0.75), N[i], -0.02 * L);

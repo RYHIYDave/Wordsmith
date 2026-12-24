@@ -7,7 +7,9 @@ export type Pose = {
   /** trunk and head as points of their own (else crouched) */
   trunk?: V3[]; head?: V3[]; jaw?: number; bank?: number;
   /** each forepaw: elbow, wrist, paw (else standing); `long`: how much thicker its chain hangs on */
-  armL?: V3[]; armR?: V3[]; armFat?: number; legs?: boolean; tail?: V3[] | null; rider?: Partial<Rider> | null; L?: number; spread?: number;
+  armL?: V3[]; armR?: V3[]; armFat?: number; legs?: boolean; tail?: V3[] | null; rider?: Partial<Rider> | null; L?: number;
+  /** how many of his rats are gone (0 to 1): bare light where they were */
+  thin?: number;
 };
 export type Rider = { point: V3 | null; lean: number; crown: number; L: number; shout: boolean };
 
@@ -52,18 +54,22 @@ export function theKing(H: Heap, o: Pose = {}): Made {
   const head = o.head ?? [[1.0, 0, 1.7], [1.75, 0, 1.86], [2.6, 0, 1.5], [3.45, 0, 1.12], [4.1, 0, 0.92]] as V3[];
   const Tq: Tube = { P: WW(trunk), w: sz([0.55, 1.15, 1.3, 1.08, 0.8]), h: sz([0.55, 1.1, 1.22, 1.05, 0.78]) }, Hq: Tube = { P: WW(head), w: sz([0.85, 1.08, 0.8, 0.46, 0.2]), h: sz([0.8, 1.02, 0.76, 0.42, 0.18]) };
   H.lamps.push({ p: along(Tq.P, 0.5), r: 1.9 * g, k: 0.5 + bare }, { p: along(Hq.P, 0.4), r: 1.0 * g, k: 0.5 });
-  hollow(H, Tq, bare, seed, 0.86); hollow(H, Hq, 0, seed + 1, 0.9);
+  if (bare > 0.7) { // (laid bare: one sees the jars themselves, heaped in the dark of him)
+    hollow(H, Tq, 0.16, seed, 0.55); const R = rng(seed + 55);
+    for (let i = 0; i < 34; i++) { const u = 0.14 + R() * 0.74, a = onTube(Tq, u, R() * 6.283), c = mix(along(Tq.P, u), a.p, 0.58 + R() * 0.12); jar(H, c, norm([R() - 0.5, R() - 0.5, R() * 0.8 - 0.1]), 0.72 * Math.max(0.75, g), R() < 0.78 ? 1 : 0); }
+    H.lamps.push({ p: along(Tq.P, 0.25), r: 2.2 * g, k: 1.3 }, { p: along(Tq.P, 0.7), r: 2.0 * g, k: 1.3 });
+  } else hollow(H, Tq, bare, seed, 0.86); hollow(H, Hq, 0, seed + 1, 0.9);
   // his great tail
   if (o.tail !== null) greatTail(H, o.tail ? WW(o.tail) : WW([[-2.1, 0, 0.8], [-2.8, 0.2, 0.4], [-3.6, 0.7, 0.18], [-4.5, 0.7, 0.16], [-5.3, 0.1, 0.12], [-5.9, -0.3, 0.1]]), 0.3 * Math.sqrt(g), seed);
   // the legs behind
   if (o.legs !== false) for (const s of [-1, 1]) {
     const q: Tube = { P: WW([[-1.35, s * 0.8, 1.35], [-0.95, s * 1.1, 0.95], [-0.95, s * 1.15, 0.5]]), w: sz([0.5, 0.78, 0.4]), h: sz([0.55, 0.85, 0.42]), up: D([-1, s * 0.6, 0]) };
-    hollow(H, q, bare * 0.6, seed + 3 + s, 0.8, 8, 10); n += cover(H, q, { L: L * 0.95, seed: seed * 13 + 5 + s, dir: 1, belly: 2, wild: 0.5, tailLen: 0.35, skip: (_, th) => Math.cos(th) < -0.2 });
-    const hq = W([-1.05, s * 1.78, 1.05]); curled(H, hq, D([-0.1, s, 0.32]), D([0.95, 0, 0.1]), 2.5 * Math.max(0.55, g), { coat: M.Umber, seed: seed + 40 + s, k: 0.5, fat: 1.05, noLegs: true, tone: 0.2 }, s, 4.4); n++;
+    hollow(H, q, Math.min(bare, 0.4) * 0.6, seed + 3 + s, 0.8, 8, 10); n += cover(H, q, { L: L * 0.95, seed: seed * 13 + 5 + s, dir: 1, belly: 2, wild: 0.5, tailLen: 0.35, skip: (_, th) => Math.cos(th) < -0.2 });
+    const hq = W([-1.05, s * 1.78, 1.05]); curled(H, hq, D([-0.1, s, 0.32]), D([0.95, 0, 0.1]), 2.5 * Math.max(0.55, g), { coat: M.Umber, seed: seed + 40 + s, k: 0.5, fat: 1.05, noLegs: true, fine: true, tone: 0.2 }, -s, 4.6); curled(H, add(hq, D([0, s, 0.3]), 0.02), D([0, s, 0.4]), D([-0.5, 0, 0.9]), 1.35 * Math.max(0.7, g), { coat: M.Slate, seed: seed + 46 + s, noLegs: true, k: 0.4 }, -s, 4.6); n += 2;
     const f = WW([[-1.25, s * 1.15, 0.16], [-0.35, s * 1.22, 0.14]]); paw(H, f[0], f[1], 0.2 * g, seed + s);
   }
   // the trunk: rats along its grain, heads forward; the row of backs on his spine lies over them
-  n += cover(H, Tq, { L, seed: seed * 17 + 1, belly: 0.6, wild: 0.55, coat: COAT });
+  n += cover(H, Tq, { L, seed: seed * 17 + 1, belly: 0.6, wild: 0.55, coat: COAT, bald: o.thin ?? 0 });
   for (let i = 0; i < Math.round(5 * g); i++) { const u = 0.93 - i * 0.8 / Math.max(1, Math.round(5 * g)), a = onTube(Tq, u, 0), sp: V3[] = [], k = L * 1.05 / 5; for (let q = 0; q < 6; q++) { const e = onTube(Tq, u + (0.5 - q / 5) * k * 5 / Math.max(2.5 * g, 0.1) * 0.56, 0.12 * Math.sin(i * 2.1)); sp.push(add(e.p, e.n, 0.16 * L + (q === 0 ? 0.12 : 0.05 * Math.sin(q / 5 * 3.1)) * L)); } rat(H, sp, a.n, L * 1.05, { coat: i % 2 ? M.Soot : M.Slate, cling: true, k: 0.4, seed: seed + i * 3, tone: -0.2 }); n++; }
   // the arms
   const fat = o.armFat ?? 1, arms = [o.armR ?? [[0.8, -1.1, 0.75], [1.25, -1.12, 0.3], [1.75, -1.1, 0.16]] as V3[], o.armL ?? [[0.8, 1.1, 0.75], [1.25, 1.12, 0.3], [1.75, 1.1, 0.16]] as V3[]];
@@ -71,7 +77,7 @@ export function theKing(H: Heap, o: Pose = {}): Made {
   if (o.legs !== false || o.armL || o.armR) for (const k of [0, 1]) {
     const s = k ? 1 : -1, a = arms[k], p = WW([[0.85, s * 0.6, 1.4], ...a.slice(0, -1)]), end = W(a[a.length - 1]), wr = p[p.length - 1], free = k ? o.armL : o.armR, ln = p.length;
     const q: Tube = { P: p, w: sz(ln > 3 ? [0.55, 0.42, 0.38, 0.34, 0.32].slice(0, ln).map(v => v * fat) : [0.52, 0.42, 0.27]), h: sz(ln > 3 ? [0.6, 0.42, 0.36, 0.32, 0.3].slice(0, ln).map(v => v * fat) : [0.62, 0.45, 0.27]), up: Math.abs(dot(norm(add(p[ln - 1], p[0], -1)), Up)) > 0.7 ? D([1, 0, 0]) : undefined };
-    hollow(H, q, bare * 0.7, seed + 9 + s, 0.8, 8, 8); n += cover(H, q, { L: L * 0.9, seed: seed * 19 + 11 + s, belly: 2, wild: 0.3, tailLen: 0.5, tone: 0.1 });
+    hollow(H, q, Math.min(bare, 0.4) * 0.7, seed + 9 + s, 0.8, 8, 8); n += cover(H, q, { L: L * 0.9, seed: seed * 19 + 11 + s, belly: 2, wild: 0.3, tailLen: 0.5, tone: 0.1 });
     paw(H, wr, end, (free ? 0.36 * fat : 0.29) * g, seed + 5 + s); if (free) pawAt = end;
   }
   // the head
@@ -94,7 +100,7 @@ export function theKing(H: Heap, o: Pose = {}): Made {
     const eb = onTube(Hq, 0.03, s * -0.5), en = norm(add(add(mul(hf, 0.55), sid, s * 0.8), hu, 0.05)), ec = add(add(eb.p, [0, 0, 1], 0.98 * g), sid, s * 0.3 * g), eL = 3.1 * Math.max(0.6, g), er = eL / 5.6;
     const ex = norm(add(mul(hu, -1), en, dot(hu, en))), ey = cross(en, ex); H.owner++; const dish = Array.from({ length: 9 }, (_, i) => add(add(add(ec, ex, Math.cos(i / 9 * 6.283) * er * 0.95), ey, Math.sin(i / 9 * 6.283) * er * 0.95), en, -0.02));
     for (let i = 0; i < 9; i++) { H.tri(add(ec, en, -0.16 * g), dish[i], dish[(i + 1) % 9], M.Skin, 1.5 + (i % 2) * 0.6, en, 0.4); H.tri(add(ec, en, -0.2 * g), dish[i], dish[(i + 1) % 9], M.Soot, 0.2, mul(en, -1), 0.4); }
-    curled(H, ec, en, ex, eL, { coat: M.Umber, seed: seed + 80 + s, fat: 0.42, k: 0.4, noLegs: true, tail: null }, s, 5.6); n++;
+    curled(H, ec, en, ex, eL, { coat: M.Umber, seed: seed + 80 + s, fine: true, fat: 0.42, k: 0.4, noLegs: true, tail: null }, s, 5.6); n++;
     // (whiskers: tails)
     for (let k = 0; k < 4; k++) { const w0 = onTube(Hq, 0.85, s * (-1.35 - k * 0.22)).p, d = norm(add(add(mul(sid, s), hf, 0.2 - k * 0.3), hu, 0.25 - k * 0.25)); H.owner++; rope(H, [w0, add(w0, d, 0.6 * g), add(add(w0, d, 1.15 * g), hu, -0.22 * g)], 0.032, 0.01, M.Skin, 0.6, 7, 4); }
   }

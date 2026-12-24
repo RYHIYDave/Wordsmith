@@ -46,11 +46,40 @@ func run(M, hero, dir: String) -> void:
 			await _flooded()
 		"voices":
 			await _voices()
+		"plates":
+			await _plates()
 		_:
 			await _views(tag)
 	if M.prison_anew != null:
 		print("UNDERCITY: %s; sheet %s" % [M.prison_anew.held(), M.prison_anew._sheet.get_size()])
 	print("UNDERCITY DONE (%s %s)" % [M._arg("part"), tag])
+
+
+## His hall with nobody in it, screen beside screen (docs/audit/2026-12-24/ratking: what his drawn fight stands on).
+func _plates() -> void:
+	var boss = _his()
+	for dy in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			# (so many dots across and down: a tile is 64 by 32)
+			var a: float = dx * 640.0 / 64.0
+			var b: float = dy * 256.0 / 32.0
+			_h.world = Vector2(116.0 + a + b, 82.5 - a + b)
+			_h._place()
+			_away(40.0)
+			boss.visible = false
+			_h.visible = false
+			await _m._wait(1.6)
+			_h.world = Vector2(116.0 + a + b, 82.5 - a + b)
+			_h._place()
+			_quiet()
+			_glass(false)
+			for c in _m._place.get_children():
+				if c.get_script() != null and c.get_script().resource_path.ends_with("/shadows.gd"):
+					c.visible = false
+			await _m._wait(0.6)
+			_h.visible = false
+			boss.visible = false
+			await _shot("plate_%d_%d" % [dx + 1, dy + 1])
 
 
 func _quiet() -> void:
