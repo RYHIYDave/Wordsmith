@@ -184,7 +184,9 @@ export type Under = { x0: number; y0: number; x1: number; y1: number; f: (x: num
 export type Vein = { ax: number; ay: number; bx: number; by: number; wa: number; wb: number; r: number; k: number; z: number };
 /** A great light that hangs in the place: where, how far it reaches, how strong it is. */
 export type Source = { x: number; y: number; z: number; r: number; k: number };
-export type Opening = { x0: number; y0: number; x1: number; y1: number; f: (x: number, y: number) => boolean; hull: (x: number, y: number) => boolean };
+export type Opening = { x0: number; y0: number; x1: number; y1: number; f: (x: number, y: number) => boolean; hull: (x: number, y: number) => boolean;
+  /** A window's own line on a wall (face, p): its light begins there, nothing behind that wall is asked of; the least of its patch's height is on the floor. */
+  from?: ['x' | 'y', number] };
 
 export let W = 0, H = 0;
 let kind: Uint8Array, cut: Uint8Array, raised: Int8Array, uneven: Uint8Array, stair: Uint8Array;
@@ -301,7 +303,7 @@ const over = (b: { x0: number; y0: number; x1: number; y1: number }, g: number, 
   for (let j = mx(0, Math.floor(b.y0 - g)); j <= mn(H - 1, Math.floor(b.y1 + g)); j++) for (let i = mx(0, Math.floor(b.x0 - g)); i <= mn(W - 1, Math.floor(b.x1 + g)); i++) f(j * W + i);
 };
 const MG = 32;
-let mask: Uint8Array, mw = 0, mh = 0; // (1 open; 2 the air's shafts: within an opening's own edge, cut into blades)
+let mask: Uint8Array, owner: Uint16Array | null = null, mw = 0, mh = 0; // (1 open; 2 the air's shafts: within an opening's own edge, cut into blades)
 /** All stood and all openings known: the lists by tile, and the light's mask (32 to a tile). */
 export function seal(): void {
   cells = Array.from({ length: W * H }, () => NONE); ccells = Array.from({ length: W * H }, () => NOC); lcells = Array.from({ length: W * H }, () => NOL); ucells = Array.from({ length: W * H }, () => NOU);
@@ -316,11 +318,11 @@ export function seal(): void {
   vcells = Array.from({ length: W * H }, () => NOV);
   for (const v of veins) over({ x0: mn(v.ax, v.bx) - v.r, y0: mn(v.ay, v.by) - v.r, x1: mx(v.ax, v.bx) + v.r, y1: mx(v.ay, v.by) + v.r }, 0, (c) => { if (vcells[c] === NOV) vcells[c] = []; vcells[c].push(v); });
   if (skin.sky) return;
-  mw = W * MG; mh = H * MG; mask = new Uint8Array(mw * mh);
-  for (const h of openings) for (let j = mx(0, Math.floor(h.y0 * MG)); j < mn(mh, h.y1 * MG); j++) for (let i = mx(0, Math.floor(h.x0 * MG)); i < mn(mw, h.x1 * MG); i++)
+  mw = W * MG; mh = H * MG; mask = new Uint8Array(mw * mh); owner = openings.some((h) => h.from) ? new Uint16Array(mw * mh) : null;
+  for (const [n, h] of openings.entries()) for (let j = mx(0, Math.floor(h.y0 * MG)); j < mn(mh, h.y1 * MG); j++) for (let i = mx(0, Math.floor(h.x0 * MG)); i < mn(mw, h.x1 * MG); i++)
   {
     const x = (i + 0.5) / MG, y = (j + 0.5) / MG;
-    if (!(mask[j * mw + i] & 1) && h.f(x, y)) mask[j * mw + i] |= 1;
+    if (!(mask[j * mw + i] & 1) && h.f(x, y)) { mask[j * mw + i] |= 1; if (owner) owner[j * mw + i] = n; }
     if (!(mask[j * mw + i] & 2) && h.hull(x, y) && blade(x, y, h)) mask[j * mw + i] |= 2;
   }
 }
@@ -556,13 +558,20 @@ export function sees(x: number, y: number, z: number, nx: number, ny: number, nz
   if (!passes(x, y, z) || (skin.within && !skin.within(x, y, z))) return false;
   const px = x + nx * 0.02 + WLX * 0.012, py = y + ny * 0.02 + WLY * 0.012, pz = z + nz * 0.02 + LZ * 0.012;
   left = 1;
+  let far = mx(0.1, (CEIL - pz) / LZ);
+  const w = owner && openings[owner[Math.floor((y + WY * z) * MG) * mw + Math.floor((x + WX * z) * MG)]].from;
+  if (w) {
+    const t = w[0] === 'y' ? (py - w[1]) / -WLY : (px - w[1]) / -WLX;
+    if (t < -0.02) return false;
+    far = mn(far, mx(0.02, t - 0.04));
+  }
   const was = past;
   forLight = true;
   if (thins) past = true;
-  const free = !march(px, py, pz, WLX, WLY, LZ, mx(0.1, (CEIL - pz) / LZ), false);
+  const free = !march(px, py, pz, WLX, WLY, LZ, far, false);
   if (thins) {
     past = false;
-    if (free && march(px + WLX * 0.14, py + WLY * 0.14, pz + LZ * 0.14, WLX, WLY, LZ, mx(0.1, (CEIL - pz) / LZ), false)) left = 0.3;
+    if (free && march(px + WLX * 0.14, py + WLY * 0.14, pz + LZ * 0.14, WLX, WLY, LZ, far, false)) left = 0.3;
     past = was;
   }
   forLight = false;

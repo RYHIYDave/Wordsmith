@@ -165,3 +165,14 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
 - **On a wall, reckon a moving picture from the screen's own dots,** not from the kept heights: those come in steps, and steps show on glass.
 - **A boss's scene that wants the old look's dark** (`look._dark`): give the place `scene_dark(k, at)`, and the scene one question, `ready_in(look)` (boss_cines/physician.gd).
 - **A wave of light as a ring is a clean ellipse.** Let the lit things themselves flare, one after another.
+
+## Added with floor 17 (the Masque: src/art/masque_kit.ts the pieces, masque_anew.ts the floor, godot/scripts/masque_anew.gd)
+
+- **A window's light that begins at its own wall:** `Opening.from: ['y' or 'x', p]`: nothing behind that wall is asked for, so no way has to be cut through the rooms behind.
+- **A colour a room** is two stuffs a room (what is hard, what is soft); everything in the room is of these two. 27 rows of 28 are then full.
+- **All light and colour of a floor changed at once, for nothing:** the rows of colours are laid anew (`_colour`): the bright tones sink toward the shade, each tone goes grey at its own time.
+  The tones in order ARE "from the windows inward": 8 the panes, 6 and 7 what they light, 2 and 3 the shade. Keep the baked colours in an array: asking a picture for each is slow.
+- **A shade's two tones close together** (`near`) make a checkered floor quiet; the step up to the light stays large.
+- **A wall cut away for the eye keeps its windows:** what is of them below the cut is given the wall's own number (`partOf`), so it thins with the wall; their light falls whole.
+- **A shadow on a wall** is one sprite whose shader works out the wall's own place for each dot (SHADE) and is cut to the lit shape there.
+- **A boss who brings light of his own** (his entrance, his hall): the place's own leaves the floor there (`_give_way`), or two lights lie over each other.

@@ -24,8 +24,10 @@ import { PANE_H, PANE_W, layWard, paneDot } from '../src/art/ward_anew';
 import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
 import { MIST as HOUSE_MIST } from '../src/art/quiet_house_kit';
 import { CITY, layHouse } from '../src/art/quiet_house';
+import * as MASQUE from '../src/art/masque_anew';
+import { MIST as MASQUE_MIST } from '../src/art/masque_kit';
 
-export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
+export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
   deep2?: Deep; mist2?: number;
   /** The widest the sheet of what stands may be (4096 if not told). */
@@ -122,6 +124,11 @@ export const PLACES: Record<string, Place> = {
     out: 'godot/assets/house_anew', layings: ['floor14'], deep: CITY, mist: HOUSE_MIST, heights: true, widest: 2560,
     lay: (name) => layHouse(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor14_things.json'),
       (read(`godot/assets/${name}/monsters.json`).monsters as { a1?: { bed: number; bt: number } }[]).filter((m) => m.a1?.bed === 1).map((m) => ({ tx: m.a1!.bt % 109, ty: Math.floor(m.a1!.bt / 109) }))),
+  },
+  // (floor 17, the Masque, by its fires behind tinted panes: godot/scripts/masque_anew.gd; what stands on it by name, tools/floor17_things.ts)
+  masque: {
+    out: 'godot/assets/masque_anew', layings: ['floor17'], deep: MASQUE.NIGHT, mist: MASQUE_MIST,
+    lay: () => MASQUE.layMasque(read('godot/assets/floor17/layout.json') as Layout, read('tools/floor17_things.json')),
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */
