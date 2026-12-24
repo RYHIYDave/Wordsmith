@@ -63,6 +63,7 @@ export class Cloth {
     for (const [h, k, a, t] of [[s.hipL, s.kneeL, s.ankleL, s.toeL], [s.hipR, s.kneeR, s.ankleR, s.toeR]] as const) {
       legs.push([add(h, m.at), add(k, m.at), b.legR[0] + 1.9, b.legR[1] + 2.0], [add(k, m.at), add(a, m.at), b.legR[1] + 2.0, b.legR[2] + 2.4], [add(a, m.at), add(t, m.at), 3.2, 2.6]);
     }
+    const high = s.neck[2] - s.waist[2] < 9 ? Infinity : m.at[2] + s.neck[2] - 9;
     const hips = add(add(s.pelvis, mul(s.hips[2], -1.5)), m.at);
     const fall = (n: { p: V3; was: V3 }, push: V3): void => {
       const v = mul(sub(n.p, n.was), keep);
@@ -118,6 +119,8 @@ export class Cloth {
           const v = sub(q, hips), e = Math.hypot(v[0] / (b.pelvisDeep + 2.4), v[1] / (b.pelvisHalf + 2.4), v[2] / 6);
           if (e < 1 && e > 0.05) q = add(hips, mul(v, 1 / e));
           if (q[2] < 0.8) q = [q[0], q[1], 0.8];
+          // (and however he turns it never flies up before his face)
+          if (q[2] > high) q = [q[0], q[1], high];
           row[i].p = q;
         }
       });

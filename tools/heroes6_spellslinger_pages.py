@@ -139,7 +139,7 @@ P.head('TAP', 'A shot. Left, right, left: three different ones, one after the ot
 a = Scene('floor6_a'); m = a.him(SHOTS['tap1'], 660, 364); a.bolt(m['l'], 0, 44); shoot(a, m, 'l', (790, m['l'][1] + 2))
 b = Scene('floor9_a'); m = b.him(SHOTS['tap2'], 650, 357); b.bolt(m['r'], 333, 42, 1); shoot(b, m, 'r', (792, 392))
 c = Scene('floor6_a'); m = c.him(SHOTS['tap3'], 690, 378); c.bolt(m['l'], 27, 42, 2); shoot(c, m, 'l', (824, 280))
-P.row([(a.cut(585, 270, 264, 146, 3), 'Low from the ribs, leaning away.'), (b.cut(568, 292, 264, 146, 3), 'High from the shoulder, stepping through.'), (c.cut(606, 252, 264, 146, 3), 'Right round on his heel, and down into it.')])
+P.row([(a.cut(585, 270, 264, 146, 3), 'Straight from the ribs, leaning away.'), (b.cut(568, 292, 264, 146, 3), 'High from the shoulder, stepping through.'), (c.cut(606, 252, 264, 146, 3), 'Right round on his heel, and down into it.')])
 P.head('HOLD', 'All the shots he has left, at once.')
 a = Scene('floor9_a'); m = a.him(SHOTS['fan0'], 622, 366); a.bolt(m['r'], 0, 88); a.fx('smoke_0_2', *m['r'])
 b = Scene('floor9_a'); m = b.him(SHOTS['fan1'], 622, 366)
