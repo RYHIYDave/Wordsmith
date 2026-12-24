@@ -8,6 +8,7 @@
 ##   own      a small bake made here, laid out as six_art.gd says, seen in the game with no code
 ##   stills   what he does, for us: a sheet a hero
 ##   talents  each talent of his tree alone: what its card says and what the game does
+##   strength how strong he is, beside any other hero (check_heroes6_strength.gd)
 extends RefCounted
 
 const Six := preload("res://scripts/heroes/six.gd")
@@ -45,6 +46,9 @@ func run(main, hero, d: String) -> void:
 	if M._touch != null and str(M._arg("part")) != "hands":
 		M._touch.set_process(false)
 	var part := str(M._arg("part"))
+	if part == "strength":
+		await load("res://scripts/check_heroes6_strength.gd").new().run(main, hero, d)
+		return
 	if has_method("_" + part):
 		await call("_" + part)
 	print("HEROES6 %s %s DONE: %d lines, %d WRONG %s" % [part, h.cls, n, bad.size(), str(bad) if not bad.is_empty() else ""])
