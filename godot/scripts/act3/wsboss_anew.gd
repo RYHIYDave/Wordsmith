@@ -44,6 +44,10 @@ static func top(sprite: CanvasItem, _name := "") -> float:
 ## Each picture of him (monster.gd _show, by anew.gd): the look-up put on, his shadow, his shade.
 static func shows(m, list: String, i: int) -> void:
 	var s: Sprite2D = m._sprite
+	# (fallen in on himself, nothing of him is left: he does not stand there again over what he leaves)
+	if m.dead and m.h2 != null and not m.h2.in_saddle():
+		s.visible = false
+		return
 	var mine: bool = m.art != null and m.art.name == DRAWN
 	var has: bool = s.material != null and s.material.has_meta("clips")
 	if not mine:

@@ -241,4 +241,16 @@ func _poses(list := POSES) -> void:
 				await _snap("%s_%d" % [q[0], i])
 				i += 1
 		print("WSANEW %s: %d pictures, the last at %.2f" % [q[0], i, last])
+		# (and what stands there once he is gone: nothing of him)
+		if q[0] == "death":
+			var gone := 0.0
+			var n := 0
+			while gone < 0.7 and n < 200:
+				await M.get_tree().process_frame
+				n += 1
+				if not is_instance_valid(boss) or boss.dead:
+					gone += M.get_process_delta_time()
+					if is_instance_valid(boss) and boss._sprite.visible:
+						print("WSANEW death: HE STANDS THERE AGAIN, WRONG")
+			await _snap("death_after")
 	print("WSANEW POSES done")

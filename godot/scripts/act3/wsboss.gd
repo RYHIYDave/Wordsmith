@@ -769,6 +769,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 
 
 func died(m) -> void:
+	if AR.on() and not in_saddle():
+		m._sprite.visible = false
 	# (his words' perils harm nothing more once he is dead: they are left to fade)
 	for p in m.mgr.perils.list:
 		if p.get("kind") == "a1" and str(p["a1"]).begins_with("wsboss:"):
