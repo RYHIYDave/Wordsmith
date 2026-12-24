@@ -72,6 +72,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	night_cast = Vector3(0.2, 0.165, 0.29)
 	day_cast = night_cast
 	super(place, back, floor_layer)
+	if load("res://scripts/amalgam.gd").AMALGAM_GIANT:
+		_his_bones()
 	if main.map.waypoint != null:
 		_lay_dais(Vector2(main.map.waypoint["x"], main.map.waypoint["y"]))
 	_hang_up(place)
@@ -441,3 +443,29 @@ func _step_candles(mid: Vector2, _dt: float) -> void:
 		if absf(run.x) > 6.0 and hero.world.distance_squared_to(c[4]) < 7.0:
 			c[3] = 2 if run.x > 0.0 else 0
 		c[0].queue_redraw()
+
+
+## THE HALL'S BONES OF THE SAME KIND AS HIS WHO RISES FROM THEM (the giant Amalgamation, amalgam.gd AMALGAM_GIANT; only with him): its two stuffs of bone, whose
+## tones are a list (src/art/bone_chapel.ts STUFFS 2 and 3, each in three warmths of nine tones), brought most of the way to his ivory and honey
+## (src/art/amalgam_giant.ts). Nothing of the place is painted again.
+const BONES := [55, 82]
+const HIS := [["#1a1238", "#382858", "#513f6a", "#69527c", "#a5866f", "#bc9a72", "#d3ae74", "#edd49c", "#fff3cf"], ["#170f34", "#30214f", "#43305a", "#573f66", "#86624f", "#9b7550", "#b18750", "#d2ac6c", "#efd59c"]]
+const FIRST := [Color8(34, 26, 50), Color8(29, 21, 42)]
+
+
+func _his_bones() -> void:
+	var i := _tones.get_image()
+	for b in 2:
+		# (only where the list is as it was when this was written)
+		if not i.get_pixel(BONES[b], 0).is_equal_approx(FIRST[b]) and not by_day:
+			return
+		for w in 3:
+			for t in 9:
+				var x: int = BONES[b] + w * 9 + t
+				var c := i.get_pixel(x, 0)
+				var his := Color(str(HIS[b][t]))
+				# (as bright as it was: its colour turned, not its light)
+				his = his * (c.get_luminance() / maxf(0.01, his.get_luminance()))
+				for y in 2 if i.get_height() > 2 else 1:
+					i.set_pixel(x, y, Color(c.lerp(his.clamp(), [0.8, 0.6, 0.25][w] * (0.4 if t < 4 else 1.0)), 1.0))
+	(_tones as ImageTexture).update(i)

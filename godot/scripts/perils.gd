@@ -645,9 +645,15 @@ func _film_of(p: Dictionary) -> Array:
 			return ["am_ring_%s" % str(p["r"]), p["t"], Vector2(p["x"], p["y"])]
 		"am_drop":
 			# (a skull of its rain, by its seed: its burst and its scuff stand among the figures from when it lands)
+			if (p["n"] as Dictionary).has("own"):
+				# (the giant Amalgamation's: its skulls, its marks and its splinters drawn by itself: amalgam_giant.gd)
+				return []
 			return ["am_drop_%d" % posmod(int(p["which"]), 8), p["t"], Vector2(p["x"], p["y"])]
 		"am_arm":
 			# (the arms of the dead up out of their hole, from when they burst: render/bossfx.ts)
+			if (p["n"] as Dictionary).has("own"):
+				# (the giant Amalgamation's, hands it has lost, drawn by itself: amalgam_giant.gd)
+				return []
 			return ["am_arm", float(p["t"]) - float(p["hit"]), Vector2(p["x"], p["y"])]
 		"fm_pit":
 			# (the pit under the Fleshmancer as he is yanked down: render/act1_fx/fm.ts)
@@ -850,7 +856,7 @@ func _draw_air(c: CanvasItem) -> void:
 			var ball: bool = p["what"] == "ball"
 			var sag := (8.0 if ball else 6.0) if p["flying"] else (2.0 if ball else 1.0)
 			_chain_out(c, Iso.to_screen(h.x, h.y) / 2.0 - Vector2(0, float(p["hand_high"])), Iso.to_screen(e.x, e.y) / 2.0 - Vector2(0, float(p["high"])), sag)
-		if p["kind"] == "am_drop" and has_film("am_skull"):
+		if p["kind"] == "am_drop" and has_film("am_skull") and not (p["n"] as Dictionary).has("own"):
 			# (the skull in flight, out of its niche and down onto its shadow, tumbling: art/amalgam_action_fx.ts dropAt)
 			var n: Dictionary = p["n"]
 			var t: float = p["t"]
@@ -2005,6 +2011,9 @@ func _am_oval(c: Vector2, rx: float, ry: float, n := 20) -> PackedVector2Array:
 
 
 func _am_draw(p: Dictionary) -> void:
+	# (the giant Amalgamation's are drawn by itself, of its own stuff: amalgam_giant.gd)
+	if p.has("own") or (p.get("n", {}) as Dictionary).has("own"):
+		return
 	var t: float = p["t"]
 	match p["kind"]:
 		"am_lines":

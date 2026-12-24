@@ -59,7 +59,7 @@ func _by() -> Array:
 
 func _note(name: String, p: AudioStreamPlayer, db: float) -> void:
 	var a = boss.h2.act if boss != null and is_instance_valid(boss) and boss.h2 != null else null
-	var e := {"at": clock.call(), "name": name, "file": p.stream.resource_path.get_file(), "db": db, "by": _by(), "act": boss.h2.acts()[a["i"]]["id"] if a != null else "", "act_t": a["t"] if a != null else 0.0}
+	var e := {"at": clock.call(), "name": name, "file": p.stream.resource_path.get_file(), "db": db, "by": _by(), "act": (boss.h2.acts() if boss.h2.has_method("acts") else boss.h2.ACTS)[a["i"]]["id"] if a != null else "", "act_t": a["t"] if a != null else 0.0}
 	log.append(e)
 	_open.append([e, p])
 

@@ -321,6 +321,10 @@ func follow() -> void:
 		elif listed and m.kind == "censor":
 			# (he is black and white, and stays it)
 			tint.a *= 0.3
+		# (the giant Amalgamation, bigger still, and all of it fine bones: amalgam.gd tint_k; gone while it is not to be seen)
+		if colours != null and sp.texture != null and sp.texture.has_meta("inked"):
+			over.visible = sp.visible
+			tint.a *= 0.5 * (m.h2.tint_k() if m.h2 != null and m.h2.has_method("tint_k") else 1.0)
 		if listed or colours != null:
 			over.material = Anew.flat(sp) if listed else Numbered.flat(colours)
 			over.texture = sp.texture

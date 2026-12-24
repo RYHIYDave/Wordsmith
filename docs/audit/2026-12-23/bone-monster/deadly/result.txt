@@ -1,0 +1,44 @@
+middling: fell in 0 of 12 fights, most in one 0; blows 2, average 19%, biggest 19% (at the top of its roll 27%)
+   brawler 0 won 48 s falls 0 flasks 0
+   brawler 1 won 58 s falls 0 flasks 2
+   mage 0 won 22 s falls 0 flasks 0
+   mage 1 won 36 s falls 0 flasks 0
+   ranger 0 won 38 s falls 0 flasks 0
+   ranger 1 won 36 s falls 0 flasks 0
+   tinkerer 0 won 68 s falls 0 flasks 0
+   tinkerer 1 won 47 s falls 0 flasks 0
+   warlock 0 won 42 s falls 0 flasks 0
+   warlock 1 won 40 s falls 0 flasks 0
+   warrior 0 won 34 s falls 0 flasks 0
+   warrior 1 won 29 s falls 0 flasks 0
+   burst: used 48, hit 0
+   devour: used 27, hit 2, average 19%, biggest 19%
+   fan: used 12, hit 0
+   floorArms: used 26, hit 0
+   rain: used 16, hit 0
+never: fell in 0 of 12 fights, most in one 0; blows 22, average 17%, biggest 29% (at the top of its roll 30%)
+   brawler 0 won 38 s falls 0 flasks 0
+   brawler 1 won 44 s falls 0 flasks 2
+   mage 0 won 33 s falls 0 flasks 0
+   mage 1 won 24 s falls 0 flasks 0
+   ranger 0 won 28 s falls 0 flasks 0
+   ranger 1 won 29 s falls 0 flasks 0
+   tinkerer 0 won 49 s falls 0 flasks 0
+   tinkerer 1 won 55 s falls 0 flasks 0
+   warlock 0 won 30 s falls 0 flasks 0
+   warlock 1 won 30 s falls 0 flasks 0
+   warrior 0 won 37 s falls 0 flasks 0
+   warrior 1 won 29 s falls 0 flasks 0
+   burst: used 48, hit 0
+   devour: used 25, hit 14, average 20%, biggest 29%
+   fan: used 12, hit 8, average 13%, biggest 20%
+   floorArms: used 21, hit 0
+   rain: used 15, hit 0
+far: fell in 0 of 2 fights, most in one 0; blows 0, average 0%, biggest 0% (at the top of its roll 0%)
+   mage 0 won 44 s falls 0 flasks 0
+   ranger 0 won 67 s falls 0 flasks 0
+   burst: used 8, hit 0
+   floorArms: used 8, hit 0
+   rain: used 8, hit 0
+least warning: {'devour': 1.18, 'fan': 1.29, 'floorArms': 1.23, 'rain': 1.16}
+least time from the end of it to his next move: {'burst': 0.0, 'devour': 0.0, 'fan': 0.0, 'floorArms': 0.0, 'rain': 0.0}

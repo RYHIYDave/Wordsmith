@@ -227,8 +227,10 @@ static func ink(inks: Texture2D, own := PLAIN) -> ShaderMaterial:
 
 
 ## Whether what `s` shows now are such numbers: the eight's, the desert's and the city's folk's (dunefolk/ink.gd).
+## (`only_clips`: one that leaves out what is behind raised ground itself but knows nothing of a word's tint: the Warden's and the Fleshmancer's,
+## fleshmancer_anew.gd ink, and the giant Amalgamation's, amalgam_ink.gd: those go by numbered.gd)
 static func listed(s) -> bool:
-	return s != null and s.material != null and (s.material.has_meta("clips") or s.material.has_meta("figure"))
+	return s != null and s.material != null and (s.material.has_meta("clips") and not s.material.has_meta("only_clips") or s.material.has_meta("figure"))
 
 
 ## One flat colour over the picture `s` shows (fx_figures.gd: burning, chilled, poisoned): on each dot as much as there is of it in its list of colours,

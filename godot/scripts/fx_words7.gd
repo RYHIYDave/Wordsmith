@@ -3705,6 +3705,10 @@ func _stands() -> Variant:
 func _image_of(tex: Texture2D) -> Image:
 	if Ink.listed(tex):
 		return Ink.image(tex)
+	# (the giant Rat King's, whose dots are places in his colours; whose they are, its mark says: the giant Amalgamation's, amalgam_ink.gd)
+	if tex.has_meta("inked"):
+		var by = tex.get_meta("inked")
+		return load(by if by is String else "res://scripts/act2/ratking_ink.gd").colours_of(tex)
 	if tex is AtlasTexture:
 		var at: AtlasTexture = tex
 		var sheet: Texture2D = at.atlas
@@ -4081,7 +4085,8 @@ func _cut_show(c: Dictionary, sprite: Sprite2D) -> void:
 	if since < 0.0 or c["src"] == null:
 		if sprite.texture != null:
 			var img: Image = Anew.picture(sprite) if Anew.listed(sprite) else _image_of(sprite.texture)
-			if Anew.listed(sprite):
+			if Anew.listed(sprite) or (sprite.texture != null and sprite.texture.has_meta("inked")):
+				# (in its colours already)
 				pass
 			elif Dead2.inked(sprite):
 				img = Dead2.in_colour(img)

@@ -18,6 +18,8 @@ const Glow := preload("res://scripts/figure_glow.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Times := preload("res://scripts/amalgam_entrance_times.gd")
 const DIR := "res://assets/monsters"
+const Small := preload("res://scripts/amalgam_small.gd")
+const Ink := preload("res://scripts/amalgam_ink.gd")
 const LINE := "Join us."
 
 # --- WHEN, seconds from the gate's fall ---
@@ -119,6 +121,10 @@ static func its_own(c, _b) -> void:
 
 static func camera(c, V: Vector2) -> Dictionary:
 	var H = hall(c)
+	if H == null and is_instance_valid(c.m) and c.m.has_meta("amalgam_over") and c.m.mgr.hero != null:
+		# (its scene over and its hall gone, the framing still going out: on the hero, where the scene's own camera left off. Without it the stage
+		# aims at the middle between the two of them, and the picture jumps aside)
+		return {"at": c.m.mgr.hero.position + Vector2(0, -24), "zoom": 1.0}
 	return H.camera(c, V) if H != null else {}
 
 
@@ -176,7 +182,6 @@ class Hall extends Node:
 	var hops: Array = []
 	var rain: Array = []
 	var skull: Sprite2D
-	var skull_shade: Sprite2D
 	var glow: Node2D
 	var pool: Node2D
 	var top := 330.0
@@ -188,6 +193,16 @@ class Hall extends Node:
 	var tail: Array = []
 	var played := {}
 	var told := {"most": 0}
+	## (IT FIGHTS AS THE GIANT IT ARRIVES AS, amalgam.gd AMALGAM_GIANT: then every picture of it here is its fight's own body too, amalgam_ink.gd
+	## ENTERING, its light its own, and the hall's loose bones as ivory as it is)
+	var giant := false
+	## THEN ALL THAT LIES, POURS AND ROLLS HERE IS OF ITS OWN BONES TOO (amalgam_small.gd `loose`): the heaps with their shadows, the flood, the loose bones each in
+	## eight true turnings, the skull with the fire of its gullet in its sockets, and THE HANDS one can follow from their heap up into its shoulder (`hands`)
+	const LOOSE := ["long", "hand", "thigh", "rib", "skull", "shin", "ribs", "long", "blade", "thigh", "jaw", "shin"]
+	const HEAPS := 10
+	const SKULL_R := 10.2
+	var hands: Array = []
+	var shades: Array = []
 	const KINDS := ["long", "skull", "long", "ribs", "long", "pelvis", "long", "hand"]
 
 	static func scr(p: Vector2) -> Vector2:
@@ -213,6 +228,25 @@ class Hall extends Node:
 		s.offset = -Vector2(p["ax"], p["ay"]) * d
 		s.set_meta("base", s.offset)
 
+	## (the giant's: a picture by its name, in the giant's colours)
+	func _own(s: Sprite2D, key: String) -> void:
+		if s.get_meta("pic", "") != key:
+			s.set_meta("pic", key)
+			s.material = Ink.paint()
+			Small.on(s, "loose", key)
+			s.set_meta("base", s.offset)
+
+	## (a shadow of its own on the floor, under all that stands)
+	func _shade(key: String, p: Vector2, a: float) -> Sprite2D:
+		var s := Sprite2D.new()
+		s.centered = false
+		look.flat_layer.add_child(s)
+		_own(s, key)
+		s.position = scr(p)
+		s.modulate.a = a
+		shades.append(s)
+		return s
+
 	func _sprite() -> Sprite2D:
 		var s := Sprite2D.new()
 		s.centered = false
@@ -222,6 +256,9 @@ class Hall extends Node:
 
 	## (put at a point of the floor, `up` over it; `lit`: 0 as the hall's own dark has it, else over that dark, so bright)
 	func _at(s: Sprite2D, p: Vector2, up: float, lit: float) -> void:
+		# (in a hall lit anew, by candles, nothing of it is in the dark)
+		if lit > 0.0 and m.mgr.main.get("prison_anew") != null:
+			lit = lerpf(lit, 1.0, 0.75)
 		s.position = scr(p)
 		s.offset = (s.get_meta("base") as Vector2) - Vector2(0, up / s.scale.y)
 		s.z_index = 51 if lit > 0.0 else 0
@@ -237,6 +274,33 @@ class Hall extends Node:
 		view = v
 		side = 1.0 if view == "front" else -1.0
 		way = (hero_at - here).normalized()
+		own_art = m.art
+		giant = own_art.has_method("enter_ask")
+		if giant:
+			_giants()
+		else:
+			_todays()
+		m.set_meta("amalgam_hall", self)
+		_drifts(room)
+		_streams()
+		skull = _sprite()
+		pool = _lights(func() -> Array: return _pools())
+		look.flat_layer.add_child(pool)
+		glow = _lights(func() -> Array: return _glows())
+		glow.z_index = 52
+		look.stands.get_parent().add_child(glow)
+		m.mgr.add_child(self)
+
+	func _giants() -> void:
+		Small.ask("loose")
+		own_art.enter_ask(0 if view == "front" else 6)
+		var its: Dictionary = own_art._data["enter"][0 if view == "front" else 1]
+		top = 0.0
+		for k in its:
+			if str(k).begins_with("rise"):
+				top = maxf(top, float(its[k][5]))
+
+	func _todays() -> void:
 		var name := "amalgam_entrance_" + view
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, name]))
 		art = BakedFigure.new(DIR, name, data["info"])
@@ -248,20 +312,7 @@ class Hall extends Node:
 		var bd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/amalgam_entrance_bones.json" % DIR))
 		bones = BakedFigure.new(DIR, "amalgam_entrance_bones", bd["info"])
 		loose = bd["pics"]
-		own_art = m.art
 		m.art = art
-		m.set_meta("amalgam_hall", self)
-		_drifts(room)
-		_streams()
-		skull_shade = Sprite2D.new()
-		skull = _sprite()
-		pool = _lights(func() -> Array: return _pools())
-		look.flat_layer.add_child(pool)
-		glow = _lights(func() -> Array: return _glows())
-		glow.z_index = 52
-		look.stands.get_parent().add_child(glow)
-		skull_shade.free()
-		m.mgr.add_child(self)
 
 	func _lights(of: Callable) -> Node2D:
 		var n := Node2D.new()
@@ -288,7 +339,7 @@ class Hall extends Node:
 				if p.distance_to(hero_at) > 11.0 or not map.walkable(x, y) or not map.walkable(x + 3, y) or not map.walkable(x, y + 3):
 					continue
 				if not map.walkable(x, y - 1) or not map.walkable(x - 1, y):
-					all.append(p + (Vector2(0, 0.35) if not map.walkable(x, y - 1) else Vector2(0.35, 0)))
+					all.append(p + (Vector2(0, 0.35) if not map.walkable(x, y - 1) else Vector2(0.35, 0)) * (3.2 if giant else 1.0))
 		all.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(hero_at) < b.distance_to(hero_at))
 		all += [hero_at - out * 3.2 - along * 4.6, hero_at - out * 7.4 - along * 4.4, here - out * 3.4 + along * 2.6, here - out * 4.4 - along * 1.6]
 		var got: Array = []
@@ -301,6 +352,12 @@ class Hall extends Node:
 				got.append(p)
 		for i in got.size():
 			var s := _sprite()
+			if giant:
+				var sh := _shade("shade%d:0" % (i % 2), got[i], 0.5)
+				_own(s, "heap%d:0" % (i % 2))
+				_at(s, got[i], 0.0, 0.0)
+				drifts.append({"at": got[i], "s": s, "k": i % 2, "shade": sh})
+				continue
 			_tex(bones, s, int(loose["drift%d" % (i % 2)][0]))
 			_at(s, got[i], 0.0, 0.0)
 			drifts.append({"at": got[i], "s": s, "k": i % 2})
@@ -332,7 +389,9 @@ class Hall extends Node:
 				var s := _sprite()
 				waves.append({"s": s, "st": st, "k": k, "head": k == 0, "ph": (i * 3 + k * 5) % 8})
 			for k in 8:
-				hops.append({"s": _sprite(), "st": st, "k": k, "kind": KINDS[(i + k * 3) % KINDS.size()], "ph": i * 2 + k})
+				hops.append({"s": _sprite(), "st": st, "k": k, "kind": LOOSE[(i * 5 + k) % LOOSE.size()] if giant else KINDS[(i + k * 3) % KINDS.size()], "ph": i * 2 + k})
+			if giant and from[i][2] != null:
+				hands.append({"s": _sprite(), "st": st, "ph": i})
 
 	func _bez(o: Vector2, mid: Vector2, k: float) -> Vector2:
 		return o.lerp(mid, k).lerp(mid.lerp(here, k), k)
@@ -359,7 +418,10 @@ class Hall extends Node:
 			if p.distance_to(hero_at) < 1.0:
 				s.visible = false
 				continue
-			_tex(bones, s, int(loose["head" if w["head"] else "body"][(int(t * 17.0) + int(w["ph"])) % 8]))
+			if giant:
+				_own(s, "flood%d:%d" % [int(w["ph"]) % 3, (int(t * 13.0) + int(w["ph"])) % 8])
+			else:
+				_tex(bones, s, int(loose["head" if w["head"] else "body"][(int(t * 17.0) + int(w["ph"])) % 8]))
 			var near := clampf(1.0 - p.distance_to(here) / 8.5, 0.0, 1.0)
 			var near_h := clampf(1.0 - p.distance_to(hero_at) / 4.0, 0.0, 1.0)
 			var grown := clampf(on / 0.7, 0.25, 1.0)
@@ -381,25 +443,61 @@ class Hall extends Node:
 			var high := 10.0 + leap + sin(last * PI * 0.62) * (40.0 + 95.0 * up)
 			if p.distance_to(hero_at) < 1.0:
 				high = 3.0 + leap * 0.3
-			_tex(bones, s, int(loose[h["kind"]][(int(t * 15.0) + int(h["ph"])) % 8]))
+			if giant:
+				_own(s, "%s:%d" % [h["kind"], (int(t * 12.0) + int(h["ph"])) % 8])
+			else:
+				_tex(bones, s, int(loose[h["kind"]][(int(t * 15.0) + int(h["ph"])) % 8]))
 			var near := maxf(clampf(1.0 - p.distance_to(here) / 8.5, 0.0, 1.0), clampf(1.0 - p.distance_to(hero_at) / 4.0, 0.0, 1.0))
 			# (those about the hero's boots are drawn among the figures, so that they go round him and behind him)
 			_at(s, p, high, 0.0 if p.distance_to(hero_at) < 1.6 else 0.4 + 0.5 * near)
+		for h in hands:
+			_hand(h, up)
 		for d in drifts:
 			var gone := 0.0
 			for st in streams:
 				if st["drift"] == d:
 					gone = clampf(_gone(st) / 8.2, 0.0, 1.0)
+			if giant:
+				var j := int(gone * HEAPS)
+				d["s"].visible = j < HEAPS
+				d["shade"].visible = j < HEAPS
+				if j < HEAPS:
+					_own(d["s"], "heap%d:%d" % [int(d["k"]), j])
+					_own(d["shade"], "shade%d:%d" % [int(d["k"]), j])
+					_at(d["s"], d["at"], 0.0, 0.0)
+				continue
 			var i := int(gone * 6.0)
 			d["s"].visible = i < 6
 			if i < 6:
 				_tex(bones, d["s"], int(loose["drift%d" % int(d["k"])][i]))
 				_at(d["s"], d["at"], 0.0, 0.0)
 
+	## A HAND ON ITS WAY HOME: out of its heap with the first of the flood, over the backs of the others hand over hand, and up the side of what stands there into its
+	## shoulder. The same bones, the same size, as the hand that comes out of it there.
+	func _hand(h: Dictionary, up: float) -> void:
+		var s: Sprite2D = h["s"]
+		var st: Dictionary = h["st"]
+		var L: float = st["len"]
+		var on: float = _gone(st) - 0.55
+		var climb := clampf((on - (L - 1.5)) / 1.9, 0.0, 1.0)
+		if t < POURS or on <= 0.15 or climb >= 1.0 or t > HEAP + Times.UP:
+			s.visible = false
+			return
+		var k := clampf(on / L, 0.0, 1.0)
+		var p := _bez(st["o"], st["mid"], k)
+		var way := _bez(st["o"], st["mid"], minf(1.0, k + 0.05)) - _bez(st["o"], st["mid"], maxf(0.0, k - 0.05))
+		_own(s, "crawl%d:%d" % [Ink.eighth(way.x, way.y), (int(on * 2.6) + int(h["ph"])) % 4])
+		_at(s, p, 24.0 + 100.0 * climb * climb * maxf(0.35, up), 1.0)
+		# (over the others' backs)
+		s.z_index = 52
+		s.modulate = Color(1.12, 1.1, 1.05)
+
 	## THE SKULL: how far short of where it will lie it is (tiles; below 0, past it: against his boot), as it rolls.
 	func _skull() -> void:
 		if t < ROLLS or t > SNATCH + 0.32:
 			skull.visible = false
+			if skull.has_meta("under"):
+				skull.get_meta("under").visible = false
 			tail = []
 			return
 		var lies: Vector2 = _boot()
@@ -409,7 +507,7 @@ class Hall extends Node:
 		if t < BUMP:
 			var x := (t - ROLLS) / (BUMP - ROLLS)
 			off = 10.5 * pow(1.0 - x, 2.1) - 0.13
-			i = posmod(int(roundf(-(off + 0.13) * 39.19 / 7.7 / deg_to_rad(22.5))), 16)
+			i = posmod(int(roundf(-(off + 0.13) * 39.19 / (SKULL_R if giant else 7.7) / deg_to_rad(22.5))), 16)
 		elif t < EYES:
 			# (off his boot, back a little, and to and fro on its cheek till it lies)
 			var x := t - BUMP
@@ -432,7 +530,10 @@ class Hall extends Node:
 			name = "back"
 			i = int((t - SNATCH) * 40.0) % 8
 		var p: Vector2 = lies - way_in() * off
-		_tex(art, skull, int(pics[name][i]))
+		if giant:
+			_own(skull, "%s%s:%d" % ["a" if view == "front" else "b", name, i])
+		else:
+			_tex(art, skull, int(pics[name][i]))
 		var dark := clampf(1.0 - off / 6.5, 0.0, 1.0)
 		var hop := 0.0
 		if t < BUMP:
@@ -442,6 +543,13 @@ class Hall extends Node:
 		_at(skull, p, hop, 0.5 + 0.42 * dark if t < EYES else 0.6 + 0.35 * dark)
 		# (out of the dark: seen through it more and more)
 		skull.modulate.a = clampf(1.25 - off / 6.0, 0.0, 1.0) if t < EYES else clampf(1.5 - off / 6.0, 0.0, 1.0)
+		if giant:
+			if not skull.has_meta("under"):
+				skull.set_meta("under", _shade("skullshade:0", p, 0.5))
+			var under: Sprite2D = skull.get_meta("under")
+			under.visible = true
+			under.position = skull.position
+			under.modulate.a = 0.5 * skull.modulate.a
 		_knocks(off, p)
 
 	func _boot() -> Vector2:
@@ -561,13 +669,18 @@ class Hall extends Node:
 		var l := Vector2(f.y, -f.x) * side
 		var P = m.mgr.perils
 		var A = load("res://scripts/amalgam.gd")
-		for q in [[here + f * 2.6, 3.2], [here + f * 3.9 + l * 0.95, 1.5], [here + f * 3.9 - l * 0.95, 1.5]]:
+		if giant and m.h2.giant != null:
+			m.h2.giant.slams(m.world + f * 1.2)
+		for q in ([] if giant else [[here + f * 2.6, 3.2], [here + f * 3.9 + l * 0.95, 1.5], [here + f * 3.9 - l * 0.95, 1.5]]):
 			P.am_ring(q[0].x, q[0].y, q[1], A.SLAM_RING)
 			c.hand(P.list.back())
 		_hear("slam", 2.0)
 		_hear("explode", -1.0, 0.85)
 		_hear("boss_roar", -5.0)
-		if m.mgr.fx != null:
+		if giant and m.h2.giant != null:
+			# (the hall's own broken paving leaps, no dust)
+			m.h2.giant.leap(here + f * 2.7, 26, 0.9, 3.0, 96.0, false, true)
+		elif m.mgr.fx != null:
 			var FL = load("res://scripts/fx_looks.gd")
 			var dust := PackedColorArray([FL.P["st6"], FL.P["st5"], FL.P["st4"]])
 			for q in [here + f * 1.4, here + f * 3.0 + l * 1.2, here + f * 3.0 - l * 1.2, here + f * 4.0]:
@@ -583,7 +696,7 @@ class Hall extends Node:
 			var over := i % 3 == 0
 			rain.append({"s": _sprite(), "from": here + f * 1.7 + o * r0, "to": here + f * (1.3 if over else 1.7) + o * (r0 * 0.9 if over else r0 + rng.randf_range(0.7, 2.3)),
 				"high": rng.randf_range(150.0, 260.0) if over else rng.randf_range(60.0, 190.0), "air": rng.randf_range(0.62, 0.74) if over else rng.randf_range(0.4, 0.68),
-				"kind": KINDS[i % KINDS.size()], "spin": rng.randf_range(11.0, 20.0) * (1.0 if i % 2 else -1.0), "ph": i % 8})
+				"kind": LOOSE[i % LOOSE.size()] if giant else KINDS[i % KINDS.size()], "spin": rng.randf_range(11.0, 20.0) * (1.0 if i % 2 else -1.0), "ph": i % 8})
 
 	func _rain() -> void:
 		if hit_t < 0.0:
@@ -615,7 +728,10 @@ class Hall extends Node:
 			if back >= 0.93 or p.distance_to(hero_w) < 1.0:
 				s.visible = false
 				continue
-			_tex(bones, s, int(loose[r["kind"]][posmod(int(turn) + int(r["ph"]), 8)]))
+			if giant:
+				_own(s, "%s:%d" % [r["kind"], posmod(int(turn) + int(r["ph"]), 8)])
+			else:
+				_tex(bones, s, int(loose[r["kind"]][posmod(int(turn) + int(r["ph"]), 8)]))
 			_at(s, p, up + 3.0, 0.86)
 
 	# --- its light: the pools on the floor under every figure, the glows over them, the holes in the hall's dark ---
@@ -623,11 +739,17 @@ class Hall extends Node:
 		var out: Array = []
 		if t >= EYES and t < SNATCH + 0.2:
 			var k := clampf((t - EYES) / 0.12, 0.0, 1.0)
-			out.append([skull.position + Vector2(0, 4), 80.0, "#ff3a78", 0.6 * k, 0.5])
+			if giant:
+				# (the fire of its gullet, small: a warm breath on the stone before its face)
+				out.append([skull.position + Vector2(0, 5), 30.0, "#ff8a4a", 0.4 * k, 0.5])
+			else:
+				out.append([skull.position + Vector2(0, 4), 80.0, "#ff3a78", 0.6 * k, 0.5])
 		var C := scr(here)
 		var k := _maw()
 		if k > 0.01:
 			var on := ease_io((t - (HIT - 0.17)) / 0.17)
+			if giant:
+				return out
 			out.append([C + (scr(Vector2(1, 0) if view == "front" else Vector2(0, 1)) * Times.SHIFT) * on + Vector2(0, 12), 330.0 - 70.0 * on, "#ff3a78", 0.85 * k, 0.5])
 		return out
 
@@ -644,6 +766,13 @@ class Hall extends Node:
 		# (they flare as they come alight)
 		var fl := 1.0 + 0.7 * maxf(0.0, 1.0 - (t - EYES) / 0.25)
 		var out: Array = []
+		if giant:
+			out.append([skull.position + Vector2(0, -13), 11.0 * fl, "#ff9a5c", 0.22 * k, 1.0])
+			if t > SNATCH:
+				var home := scr(_boot()) - skull.position
+				for i in 5:
+					out.append([skull.position + home * (i / 5.0) * minf(1.0, 110.0 / maxf(1.0, home.length())) + Vector2(0, -11), 9.0 - i, "#ff9a5c", 0.35 * (1.0 - i / 5.0), 0.6])
+			return out
 		# (its two eyes, where they are painted: the brightest thing in the hall)
 		var f: Array = art._frames[int(str(skull.get_meta("pic")).get_slice(":", 1))]
 		var pt: Dictionary = art._parts[int(f[5])]
@@ -693,7 +822,7 @@ class Hall extends Node:
 			[HEAP + 1.35, 0.8, Vector2(C.x * 0.62 + H.x * 0.38, (C.y - top - 4.0 + foot) / 2.0), zc],
 			[HIT - 0.2, 0.55, Vector2(C.x * 0.42 + H.x * 0.58, (C.y + H.y) / 2.0 - 50.0), 1.5],
 			# (IN ON IT as the bones are dragged back to it: its fight's own body fills the picture as the great one did, the hero at its edge)
-			[HIT + 0.3, 0.8, stands + Vector2(side * 76.0, -37.0), 2.2],
+			[HIT + 0.3, 0.8, stands + (Vector2(side * 64.0, -66.0) if giant else Vector2(side * 76.0, -37.0)), 1.5 if giant else 2.2],
 			[OVER - 0.6, 0.6, H + Vector2(0, -24), 1.0],
 		]
 		var aim: Vector2 = shots[0][2]
@@ -713,11 +842,11 @@ class Hall extends Node:
 			var B: Rect2 = c._now_box()
 			# (and the pictures just coming: thrown down, it goes further in a frame than the camera can follow after)
 			if str(m._list) == "rise":
-				var n: int = art.count(0, "rise")
+				var n: int = m.art.count(0, "rise")
 				var on := scr(m.face.normalized()) * Times.SHIFT
 				for j in range(1, 5):
 					var k: int = int(m._anim_t * 30.0) + j
-					var f: Dictionary = art.frame(m.face.x, m.face.y, "rise" if k < n else "down", k if k < n else 0, false)
+					var f: Dictionary = m.art.frame(m.face.x, m.face.y, "rise" if k < n else "down", k if k < n else 0, false)
 					var nb := Rect2(m.position + m._sprite.position + (f["offset"] as Vector2) + (Vector2.ZERO if k < n else on), (f["tex"] as Texture2D).get_size())
 					# (as many of them as there is room for with the one now)
 					if B.merge(nb).size.y > 2.0 * half.y:
@@ -727,7 +856,8 @@ class Hall extends Node:
 				var lo: float = B.end[ax] - half[ax]
 				var hi: float = B.position[ax] + half[ax]
 				if lo <= hi:
-					aim[ax] = clampf(aim[ax], lo, hi)
+					# (let go of little by little as the fight takes over: a giant's picture let go of at once would throw the camera aside)
+					aim[ax] = lerpf(clampf(aim[ax], lo, hi), aim[ax], ease_io((c.t - OVER + 0.6) / 0.6) if giant else 0.0)
 		return {"at": aim, "zoom": z}
 
 	func _process(dt: float) -> void:
@@ -761,7 +891,7 @@ class Hall extends Node:
 		# (over the hall's dark while it is lit by its own fire; and as its fight begins, as the hall has it)
 		if t >= HEAP:
 			m.z_index = 51
-			var b := lerpf(0.62, 1.0, clampf((t - HEAP) / 1.8, 0.0, 1.0)) - 0.17 * ease_io((t - OVER + 0.6) / 0.6)
+			var b := lerpf(0.88 if giant else 0.62, 1.0, clampf((t - HEAP) / 1.8, 0.0, 1.0)) - 0.17 * ease_io((t - OVER + 0.6) / 0.6)
 			m._sprite.modulate = Color(b, b, b)
 		glow.queue_redraw()
 		pool.queue_redraw()
@@ -783,6 +913,9 @@ class Hall extends Node:
 		if not is_instance_valid(m):
 			return
 		m.art = own_art
+		if giant:
+			own_art.enter_done()
+			m.set_meta("amalgam_over", true)
 		m.set_meta("cine_unseen", false)
 		m.remove_meta("maw_in")
 		m.visible = true
@@ -795,7 +928,13 @@ class Hall extends Node:
 
 	func _clear() -> void:
 		give_back()
-		for a in [waves, hops, rain, drifts]:
+		for s in shades:
+			if is_instance_valid(s):
+				s.queue_free()
+		shades.clear()
+		if giant:
+			Small.gone("loose")
+		for a in [waves, hops, hands, rain, drifts]:
 			for x in a:
 				if is_instance_valid(x["s"]):
 					x["s"].queue_free()
