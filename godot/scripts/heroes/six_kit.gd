@@ -378,9 +378,16 @@ func snd(own_: String, borrowed: String, db: float, also := "", also_db := 0.0) 
 ## (MOMENTS THAT MAKE NO SOUND TODAY, each with a name that waits for one: what the kit tells of itself, `t` and, for the ward, `what`)
 const SILENT := {"ncRise": "nc_dead_up", "ncCharge": "nc_dead_sent", "ncGone": "nc_dead_gone", "ncClimb": "nc_dead_climb", "ncStrike": "nc_dead_strike", "ncSwap": "nc_swap",
 	"glStylish": "gl_stylish", "clWard hit": "cl_ward_caught", "clWard broken": "cl_ward_broken", "ssHit": "ss_hit"}
+var _shout_at := -1e9
 func _say(e: Dictionary) -> void:
 	super(e)
 	var own_: String = SILENT.get((str(e["t"]) + " " + str(e["what"])) if e["t"] == "clWard" else str(e["t"]), "")
+	# (the arena shouts for him once in two and a half seconds at most)
+	if own_ == "gl_stylish":
+		if h._clock - _shout_at < 2.5:
+			own_ = ""
+		else:
+			_shout_at = h._clock
 	if own_ != "":
 		snd(own_, "", linear_to_db(0.8))
 
