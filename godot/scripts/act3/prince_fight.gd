@@ -22,11 +22,12 @@ const RATE := [1.0, 1.14, 1.32]
 const BLAZE := 0.5
 const REACH := {"cut": 2.0, "turn": 2.15, "half": 0.75, "past": 0.7, "far": 5.2, "short": 2.3, "slide": 1.35}
 const BOW := {"long": 1.0}
-## HIS GUARD: he is a fencer. On his guard his blade turns all but this much of a blow (`dot`: of what burns or poisons him); whole they reach him while he is open: bowing, his own blade
-## stuck, run through, cut by the clock's hand, on his knees, stunned; and the more he has lost in one such opening the less the next blow takes (`bow`, `great`: the share of his
-## life after which hardly anything more goes in), so that a strong hero needs his openings too. (His life is today's; this is what makes the fight as long as it is.)
-const GUARD := {"blow": 0.025, "dot": 0.05, "bow": 0.0148, "great": 0.034, "least": 0.03}
-const DANCE := {"first": 20.0, "every": 28.0, "ask": 0.8, "from": 4.6, "reach": 2.3, "beats": 3.5, "strike": 3.2, "apart": 0.83, "turn": 5.4, "lead": 1.25, "his": 0.05}
+## HIS GUARD: he is a fencer. While he is up, a blow from before him (within `arc` degrees of where he looks) meets his blade: a spark, half a step back, and half of it goes
+## through. From the side, from behind, and while he bows, is stuck, cut, on his knees or stunned, all of it. He turns no faster than `turn` a second: one can get round him.
+const GUARD := {"front": 0.5, "arc": 62.0, "turn": 2.3, "step": 0.5}
+## His life against today's: what the length of the fight asks for beyond what he does (70 to 110 s).
+const LIFE := 7.8
+const DANCE := {"first": 20.0, "every": 28.0, "ask": 0.8, "from": 4.6, "reach": 2.3, "beats": 3.5, "strike": 3.2, "apart": 1.45, "clear": 45.0, "turn": 7.5, "lead": 1.25, "his": 0.05}
 const WHICH := {"whirl": 0.95, "time": 3.0, "look": 0.6, "r": 2.7, "n": 6}
 const CLOCK := {"first": 9.0, "every": 24.0, "climb": 1.5, "still": 1.2, "grace": 0.28, "near": 4.4, "leap": 0.2, "his": 0.06, "tips": 0.62}
 const MASK := {"fly": 1.0, "burn": 0.03, "off": 1.0, "long": 5.0}
@@ -35,14 +36,14 @@ const DART := {"long": 0.8, "air": [0.17, 0.6], "carry": 4.6, "every": [2.6, 2.1
 const GAP := 8.0
 const AGAIN := 14.0
 ## What each takes of a hero, his plain blow being 1 (check_prince_fight.gd weighs them)
-const DMG := {"cut": 0.2, "turn": 0.24, "lunge": 0.74, "run": 0.66, "thrust": 0.85, "hand": 0.72}
+const DMG := {"cut": 0.15, "turn": 0.18, "lunge": 0.56, "run": 0.58, "thrust": 0.7, "hand": 0.62}
 const A := {"three": 0, "bow": 1, "dart": 2, "ask": 3, "hold": 4, "stuck": 5, "fling": 6, "whirl": 7, "choose": 8, "all": 9, "still": 10, "caught": 11, "give": 12, "down": 13}
 const ACTS := [
 	{"id": "prince:three", "clip": "three", "long": 1.9, "hit": 1.6, "forced": true},
 	{"id": "prince:bow", "clip": "bow", "long": 1.0, "hit": 0.0, "forced": true},
 	{"id": "prince:dart", "clip": "dart", "long": 0.8, "hit": 0.6, "forced": true},
 	{"id": "prince:dance", "clip": "offer", "long": 0.8, "hit": 0.8, "forced": true},
-	{"id": "prince:hold", "clip": "holdb", "long": 3.5, "hit": 3.2, "forced": true},
+	{"id": "prince:hold", "clip": "pair", "long": 3.5, "hit": 3.2, "forced": true},
 	{"id": "prince:stuck", "clip": "stuck", "long": 0.8, "hit": 0.0, "after": 0.5, "forced": true},
 	{"id": "prince:fling", "clip": "fling", "long": 0.6, "hit": 0.15, "after": 0.5, "forced": true},
 	{"id": "prince:which", "clip": "whirl", "long": 0.95, "hit": 0.9, "forced": true},
@@ -79,6 +80,10 @@ var _mid := Vector2.ZERO
 var _way := 0.0
 var _guests := 0.0
 var _drift := Vector2.ZERO
+## (how the pair stands on the picture; which side of straight behind him the hero is kept on; where the two were as he took the hand)
+var _shown := 0.0
+var _kept := 1.0
+var _was_at: Array = []
 ## The six: the others, their places, who is told apart.
 var doubles: Array = []
 var _told := ""
@@ -115,6 +120,13 @@ func doing() -> String:
 
 # --- what is his to be told by the others (monster.gd) ---
 
+## As he comes into the world: his life for this fight.
+func begun(m) -> void:
+	super(m)
+	m.max_life = roundf(m.max_life * LIFE)
+	m.life = m.max_life
+
+
 ## (struck, only the place the blade lands on is lit: prince_fight_show.gd)
 func flash_k(_m) -> float:
 	return 0.0
@@ -133,8 +145,11 @@ func hurt_voice(m, dmg: float, _crit: bool) -> void:
 		_right(m)
 
 
-var _open_was := ""
-var _open_life := 0.0
+## (where he looks, turning no faster than he can; when his blade last met one)
+var _looks := Vector2.ZERO
+var _met := -9.0
+var _parry := -9.0
+var _rang := -9.0
 
 func bare_to(m) -> bool:
 	return doing() in ["bow", "stuck", "caught", "down", "choose"] or m.stun_t > 0.0
@@ -145,19 +160,26 @@ var _of_dot := false
 
 func guarded(m, dmg: float, dot: bool) -> float:
 	_of_dot = dot
-	if bare_to(m):
-		var d := doing() if doing() != "" else "stun"
-		if d != _open_was:
-			_open_was = d
-			_open_life = m.life
-		var most: float = GUARD["bow" if d in ["bow", "stun"] else "great"]
-		var gone: float = (_open_life - m.life) / maxf(1.0, m.max_life) / most
-		# (no single blow takes more than the whole of what the opening gives)
-		return maxf(1.0, minf(dmg * clampf(1.0 - gone, float(GUARD["least"]), 1.0), m.max_life * most))
-	_open_was = ""
-	if not dot:
-		m._told_word("Parried", 2.6, "#e8c890")
-	return maxf(1.0, dmg * float(GUARD["dot" if dot else "blow"]))
+	if dot or bare_to(m) or not before(m, m.mgr.hero):
+		return dmg
+	if t - _met > 0.3:
+		_met = t
+		if hall != null:
+			hall.clash(m, m.mgr.hero)
+		if t - _rang > 1.1:
+			_rang = t
+			sound(m, "prince_parry", 0.6)
+		if doing() == "":
+			_parry = t
+			carry(m, (m.world - m.mgr.hero.world).normalized() * float(GUARD["step"]))
+	return maxf(1.0, dmg * float(GUARD["front"]))
+
+
+## Whether one stands before him, where his blade is.
+func before(m, hero) -> bool:
+	var to: Vector2 = hero.world - m.world
+	var f: Vector2 = _looks if doing() == "" and _looks != Vector2.ZERO else m.face
+	return to.length() < 0.05 or absf(rad_to_deg(f.angle_to(to))) <= float(GUARD["arc"])
 
 
 ## The six stand as one: nobody but the eye tells him from them. In the dance he is not to be thrown off by a blow.
@@ -184,6 +206,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		m.set_meta("own_ring", true)
 	me = m
 	t += dt
+	_looks = m.face if doing() != "" or _looks == Vector2.ZERO else _looks.rotated(clampf(_looks.angle_to(m.face), -float(GUARD["turn"]) * dt, float(GUARD["turn"]) * dt))
 	# (the hall's own chime holds its peace: in his fight the clock strikes when he has it strike)
 	if hall != null and hall.masque != null:
 		hall.masque._next = maxf(hall.masque._next, hall.masque._t + 6.0)
@@ -199,12 +222,15 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			want = 0.7
 		"bow", "down", "still":
 			want = 0.0
+		# (all six gone cold: only the torn edges of one still burn)
+		"choose":
+			want = -0.95
 		_:
 			want = 0.12 if mode != "walk" else 0.35
 	want += 0.12 * ph
 	if clock == 2 and doing() != "down":
 		want = minf(want, 0.1)
-	heat = move_toward(heat, want, dt * (5.0 if want > heat else 1.6))
+	heat = move_toward(heat, want, dt * (5.0 if want > heat or want < -0.5 else 1.6))
 	if _slip >= 0.0 and t > _slip:
 		_slip = -1.0
 		if doing() == "choose":
@@ -246,13 +272,13 @@ func forced(m) -> int:
 		return -1
 	if t - great_end >= GAP and clock == 0:
 		var k: float = m.life / maxf(1.0, m.max_life)
-		if (k < 0.64 and k > 0.34 and int(made.get("which", 0)) == 0 or k < 0.33 and made.has("mask") and int(made.get("which", 0)) < 2) and ready("which") and dist < 6.0 and hall != null:
+		if (k < 0.64 and k > 0.34 and int(made.get("which", 0)) == 0 or k < 0.33 and made.has("mask") and int(made.get("which", 0)) < 2) and ready("which") and dist < 10.0 and hall != null:
 			return _great("which", A["whirl"])
-		if k < 0.33 and not made.has("mask") and dist < 7.0:
+		if k < 0.33 and not made.has("mask") and dist < 10.0:
 			return _great("mask", A["give"])
 		if t >= float(DANCE["first"]) and t - float(last.get("dance", -99.0)) >= float(DANCE["every"]) and dist < float(DANCE["from"]) and hall != null and (k > 0.34 or made.has("mask")):
 			return _great("dance", A["ask"])
-	if float(a1.get("dart", 0.0)) <= t and dist < 7.0:
+	if float(a1.get("dart", 0.0)) <= t and dist < 8.5:
 		var w := _dart_way(m, hero)
 		a1["dart"] = t + float(DART["every"][ph]) * randf_range(0.9, 1.25)
 		if w != Vector2.ZERO:
@@ -514,7 +540,11 @@ func _ask(m, _t0: float, t1: float, hero) -> void:
 		_way = to.angle()
 		_drift = (hall.middle() - _mid).normalized() * 0.5
 		# (they come from the side he means to turn the other's back to)
-		_guests = _way + (2.0 if randf() < 0.5 else -2.0)
+		# (and from one of the four sides on which both of the pair are seen whole: the right, the left, the two below)
+		var sides := [-45.0, -10.0, 100.0, 135.0].map(func(q): return deg_to_rad(q)).filter(func(q): return absf(angle_difference(q, _way)) > 1.2)
+		_guests = sides[randi() % sides.size()]
+		_shown = _way
+		_was_at = [m.world, hero.world]
 		hall.close_guests(_guests)
 		sound(m, "prince_take", 0.7)
 	else:
@@ -536,17 +566,22 @@ func _hold(m, t0: float, t1: float, dt: float, hero) -> void:
 		else:
 			_way += clampf(angle_difference(_way, _guests), -float(DANCE["lead"]) * dt, float(DANCE["lead"]) * dt)
 		_mid = hall.within(_mid + _drift * dt, 2.6)
-	# (a waltz: they rock a sixth of a turn to and fro with each two beats and go round a small ring, and stand true as the blades come)
-	var sway := smooth(clampf(t1 * 2.0, 0.0, 1.0)) * smooth(clampf((float(DANCE["strike"]) - t1) * 2.5, 0.0, 1.0))
-	var beat := t1 / 1.6 * TAU
-	var d := Vector2.from_angle(_way + 0.62 * sin(beat) * sway)
-	var mid := _mid + Vector2.from_angle(beat * 0.5) * 0.45 * sway
-	var apart := float(DANCE["apart"]) * smooth(0.4 + t1 * 3.0)
-	# (behind him on the picture nothing would be seen of the hero: there he dances out at his open hand)
-	var aside := Vector2(-1.0, 1.0) * 0.54 * smooth(clampf(-(d.x + d.y) * 0.9 + 0.25, 0.0, 1.0)) * smooth(t1 * 3.0)
-	m.world = mid - d * apart / 2.0 - aside * 0.35
+	# (a pair at arm's length, hand in hand, going round the place between them; let be, they rock a little with the beats)
+	var sway := 0.3 * sin(t1 / 1.6 * TAU) * smooth(clampf((float(DANCE["strike"]) - t1) * 2.5, 0.0, 1.0)) if push == Vector2.ZERO else 0.0
+	# (never the hero behind him, where nothing would be seen: past that place they go round in a blink)
+	var up := -PI * 0.75
+	var off := angle_difference(up, _way + sway)
+	var clear := deg_to_rad(float(DANCE["clear"]))
+	if absf(off) > 0.12:
+		_kept = signf(off)
+	var want := up + _kept * clear if absf(off) < clear else _way + sway
+	_shown += clampf(angle_difference(_shown, want), -15.0 * dt, 15.0 * dt)
+	var d := Vector2.from_angle(_shown)
+	var apart := float(DANCE["apart"])
+	var come := smooth(t1 / 0.22)
+	m.world = (_was_at[0] as Vector2).lerp(_mid - d * apart / 2.0, come)
 	m.face = d
-	hero.world = mid + d * apart / 2.0 + aside
+	hero.world = (_was_at[1] as Vector2).lerp(_mid + d * apart / 2.0, come)
 	hero._turn(-d)
 	hero._place()
 	for b in 4:
@@ -931,8 +966,11 @@ func shown(m) -> Dictionary:
 		return {}
 	match doing():
 		"hold":
-			# (he and his cloak round them both stand in two pictures, the hero between: prince_fight_hall.gd)
-			return {"hide": true}
+			return {"list": "pair", "i": int(float(act["t"]) * 10.0) % 8}
+		"":
+			m.face = _looks if _looks != Vector2.ZERO else m.face
+			if t - _parry < 0.4:
+				return {"list": "parry", "i": mini(7, int((t - _parry) * 20.0))}
 		"all":
 			return {"list": "three", "i": floori((0.95 + float(act["t"])) * 20.0)}
 		"which":

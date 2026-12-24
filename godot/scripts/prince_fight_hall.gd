@@ -12,11 +12,11 @@ const ROOM := Rect2(114.0, 24.0, 21.0, 18.0)
 ## The room's windows as masque_anew.ts lays them: [the wall (1 the clock's, along y; 0 the far one), where along it].
 const WINDOWS := [Vector2(114.0, 26.0), Vector2(114.0, 39.5), Vector2(116.1, 24.0), Vector2(120.3, 24.0), Vector2(124.5, 24.0), Vector2(128.7, 24.0), Vector2(132.9, 24.0)]
 const CLOCK_AT := Vector2(114.7, 33.5)
-const LOOKS := ["dancer_4", "dancer_1", "dancer_8", "dancer_3"]
+const LOOKS := ["guest_0", "guest_1", "guest_2", "guest_3"]
 const GUESTS := 5
 ## The names his fight's sounds go by, and the game's own files they borrow till they have their own: [file, how loud against what is asked, dB].
 const SOUNDS := {"prince_cut": ["swing", -4.0], "prince_turn": ["gust", -3.0], "prince_lunge": ["foe_lunge", 3.0], "prince_ring": ["gust", -1.0], "prince_take": ["lunge", -3.0], "prince_beat": ["step_wood", 1.0],
-	"prince_guests": ["atkSpear", -1.0], "prince_stuck": ["stagger_hit", 0.0], "prince_climb": ["crank_gear", -3.0], "prince_clock": ["clock_chime", 0.0], "prince_hand": ["slam", -1.0], "prince_down": ["heavyKick", -4.0],
+	"prince_guests": ["atkSpear", -1.0], "prince_stuck": ["stagger_hit", 0.0], "prince_parry": ["atkSteel", -7.0], "prince_climb": ["crank_gear", -3.0], "prince_clock": ["clock_chime", 0.0], "prince_hand": ["slam", -1.0], "prince_down": ["heavyKick", -4.0],
 	"prince_mask_off": ["equip", -3.0], "prince_mask_on": ["hex_on", -2.0], "prince_mask_back": ["equip", -5.0], "prince_puff": ["smoke_puff", -2.0], "prince_crack": ["break_pottery", 0.0], "prince_fog": ["gust", 0.0]}
 
 var m
@@ -43,8 +43,8 @@ var _g_way := 0.0
 var _g_beat := 0
 var _g_t := 0.0
 var _path := PackedVector2Array()
-var _back: Sprite2D
-var _front: Sprite2D
+## (how far the camera has come closer for the dance; the light of three windows gathered on the pair)
+var _near := 0.0
 var _sheet: Node2D
 var _swept: Array = []
 var _was := Vector2.ZERO
@@ -84,6 +84,7 @@ uniform vec3 hard = vec3(0.0);
 // (his own light under him, the hero's: where, how strong)
 uniform vec3 his = vec3(0.0);
 uniform vec3 hero = vec3(0.0);
+uniform float lamp = 0.0;
 uniform vec4 room;
 varying vec2 world;
 void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
@@ -97,10 +98,11 @@ void fragment() {
 		discard;
 	}
 	// (his: torn steps, violet red, strongest under him)
-	float d = length(p - his.xy) / 3.1 + 0.16 * (rnd(floor(w / vec2(8.0, 4.0))) - 0.5);
+	float d = length(p - his.xy) / mix(3.1, 4.8, lamp) + 0.16 * (rnd(floor(w / vec2(8.0, 4.0))) - 0.5);
 	float n = clamp(floor((1.05 - d) * 5.0), 0.0, 4.0) / 4.0 * his.z;
-	c = vec3(0.62, 0.17, 0.27);
-	a = n * 0.42;
+	// (the windows out, he is the lamp)
+	c = mix(vec3(0.62, 0.17, 0.27), vec3(0.80, 0.30, 0.20), lamp);
+	a = n * mix(0.36, 0.52, lamp);
 	d = length(p - hero.xy) / 1.9 + 0.16 * (rnd(floor(w / vec2(6.0, 4.0)) + 3.0) - 0.5);
 	float q = clamp(floor((1.05 - d) * 4.0), 0.0, 3.0) / 3.0 * hero.z;
 	c = mix(c, vec3(0.20, 0.42, 0.78), q / max(0.001, q + n));
@@ -152,16 +154,6 @@ void fragment() {
 	_sheet = Node2D.new()
 	_sheet.draw.connect(_draw_sheet)
 	stands.add_child(_sheet)
-	for k in 2:
-		var s := Sprite2D.new()
-		s.centered = false
-		s.material = Show.ink()
-		s.visible = false
-		stands.add_child(s)
-		if k == 0:
-			_back = s
-		else:
-			_front = s
 	_mask = Sprite2D.new()
 	_mask.material = Show.ink(Show.FX)
 	_mask.visible = false
@@ -174,10 +166,16 @@ void fragment() {
 		if (sfx._takes_of(n) as Array).is_empty():
 			sfx._takes[n] = sfx._takes_of(SOUNDS[n][0])
 	tree_exiting.connect(func() -> void:
-		for s in [_sheet, _back, _front, _mask] + _guests.map(func(g): return g["s"]):
+		for s in [_sheet, _mask] + _guests.map(func(g): return g["s"]):
 			if is_instance_valid(s):
 				s.queue_free()
+		_near = 0.0
+		_look(0.0)
+		if place != null and is_instance_valid(place) and place.has_method("fought"):
+			place.fought(0.0)
 		_tell_place([]))
+	# (after the hero, who sets the camera anew each frame)
+	process_priority = 50
 
 
 func inside(p: Vector2, by := 1.0) -> bool:
@@ -225,6 +223,17 @@ func beat(n: int, to: Vector2, secs := 0.16) -> void:
 func _tell_place(gone: Array) -> void:
 	if place != null and is_instance_valid(place) and place.has_method("windows_out"):
 		place.windows_out(gone)
+
+
+## The light of up to three windows brought together on the pair, for as long as they dance.
+func gather(to: Vector2) -> void:
+	_beats.clear()
+	for i in WINDOWS.size():
+		var w: Vector2 = WINDOWS[i]
+		if not out.has(i) and _beats.size() < 3 and (to.x - w.x if w.x <= 114.0 else to.y - w.y) > 1.6:
+			_beats.append([w, to, 0.62, 0.0, 0.3, 3.4, true])
+	for b in _beats:
+		b[2] = 0.45 + 0.4 / _beats.size()
 
 
 func put_out() -> void:
@@ -349,6 +358,7 @@ func close_guests(way: float) -> void:
 	_g_state = "ring"
 	_g_way = way
 	_g_beat = 0
+	gather(r._mid)
 
 
 func guests_step(n: int) -> void:
@@ -404,7 +414,7 @@ func _step_guests(dt: float) -> void:
 		if look_at.length() > 0.1:
 			g["face"] = look_at.normalized()
 		var s: Sprite2D = g["s"]
-		var out_: bool = _g_state == "thrust" or _g_state == "ring" and _g_beat >= 2
+		var out_: bool = _g_state in ["ring", "thrust"]
 		if _end >= 0.0:
 			g["t"] = float(g["t"]) + dt
 			Show.put(s, g["look"] + ":fall:0", mini(7, int(maxf(0.0, float(g["t"]) - 0.25 * i) * 7.0)))
@@ -511,6 +521,11 @@ func puff(d) -> void:
 
 
 ## He lands: the floor throws up what lies on it, a few sparks, gone in a blink.
+## His blade meets the hero's: a star of sparks between the two, as high as a breast.
+func clash(him, hero) -> void:
+	_sparks.append({"at": him.world.lerp(hero.world, 0.42), "t": 0.0, "s": randi() % 1000, "up": 50.0})
+
+
 func landed(_him, at: Vector2) -> void:
 	_sparks.append({"at": at, "t": 0.0, "s": randi() % 1000})
 
@@ -518,28 +533,19 @@ func landed(_him, at: Vector2) -> void:
 var _sparks: Array = []
 
 
-func _hold_pictures() -> void:
-	var on: bool = r.doing() == "hold" and not m.dead
-	_back.visible = on
-	_front.visible = on
-	if not on:
+## THE CAMERA in the dance: a third closer, on the place between the two.
+func _look(dt: float) -> void:
+	var hero = m.mgr.hero if is_instance_valid(m) else null
+	if hero == null or not is_instance_valid(hero) or hero._cam == null:
 		return
-	var i := int(float(r.act["t"]) * 10.0) % 8
-	var hero = m.mgr.hero
-	var a: float = Iso.to_screen(m.world.x, m.world.y).y
-	var b: float = hero.position.y
-	for q in [[_back, "holdb", minf(a, b) - 1.0], [_front, "holdf", maxf(a, b) + 1.0]]:
-		var s: Sprite2D = q[0]
-		var f: Dictionary = m.art.frame(m.face.x, m.face.y, q[1], i)
-		if f.is_empty() or f.get("tex") == null:
-			s.visible = false
-			continue
-		s.texture = f["tex"]
-		s.scale = Vector2.ONE * float(f["scale"])
-		var at := Iso.to_screen(m.world.x, m.world.y)
-		s.position = Vector2(at.x, q[2])
-		s.offset = f["offset"] + Vector2(0, (at.y - float(q[2])) / s.scale.y)
-		Show.tell(s.material, m)
+	var was := _near
+	_near = move_toward(_near, 1.0 if r.doing() == "hold" and not m.dead and hero.alive and m.cine == null else 0.0, dt * 3.4) if dt > 0.0 else 0.0
+	if _near <= 0.0 and was <= 0.0 and dt > 0.0:
+		return
+	var k := _near * _near * (3.0 - 2.0 * _near)
+	hero._cam.zoom = Vector2.ONE * (1.0 + k / 3.0)
+	if dt > 0.0:
+		hero._cam.offset += (Iso.to_screen(r._mid.x, r._mid.y) + Vector2(0, -22) - hero.position) * k
 
 
 func _sweep(dt: float) -> void:
@@ -617,12 +623,18 @@ func _draw_sheet() -> void:
 				if absf(_area(p)) > 0.2:
 					_sheet.draw_primitive(p, PackedColorArray([c, c, c, c]), PackedVector2Array())
 	for q in _sparks:
-		var at: Vector2 = Iso.to_screen(q["at"].x, q["at"].y)
+		var at: Vector2 = Iso.to_screen(q["at"].x, q["at"].y) - Vector2(0, float(q.get("up", 0.0)))
 		var k: float = float(q["t"]) / 0.32
+		var met: bool = q.has("up")
+		if met and k < 0.45:
+			# (steel on steel: a white star with four long points)
+			for w in [Vector2(1, 0), Vector2(0, 1), Vector2(0.7, 0.7), Vector2(0.7, -0.7)]:
+				var far: float = (24.0 if absf(w.x * w.y) < 0.1 else 11.0) * (1.0 - k)
+				_sheet.draw_line(at - w * far, at + w * far, SWEPT[0], 3.0 if k < 0.2 else 2.0)
 		for i in 12:
 			var h := fposmod(sin(float(int(q["s"]) + i * 57)) * 9137.3, 1.0)
-			var d := Vector2.from_angle(i * TAU / 12.0 + h) * Vector2(1.0, 0.5)
-			var e := at + d * (12.0 + 44.0 * h) * (0.35 + 0.65 * k) - Vector2(0, 26.0 * h * sin(k * PI))
+			var d := Vector2.from_angle(i * TAU / 12.0 + h) * Vector2(1.0, 0.9 if met else 0.5)
+			var e := at + d * (12.0 + 44.0 * h) * (0.35 + 0.65 * k) - Vector2(0, 26.0 * h * sin(k * PI) - (30.0 * k * k if met else 0.0))
 			_sheet.draw_line(e, e + d * 7.0 * (1.0 - k), SWEPT[1 if h > 0.5 else 2], 2.0)
 	_sheet.draw_set_transform(Vector2.ZERO)
 
@@ -687,18 +699,26 @@ func _process(dt: float) -> void:
 		if b[3] > float(b[4]) + float(b[5]):
 			_beats.remove_at(i)
 			continue
+		if b.size() > 6:
+			b[1] = r._mid
+			if r.doing() != "hold" and b[3] > 0.4:
+				b[5] = minf(b[5], b[3] - b[4] + 0.2)
+			k = minf(1.0, 3.0 * k)
 		on[i] = Vector4(b[0].x, b[0].y, b[1].x, b[1].y)
 		hard[i] = maxf(0.02, k) * float(b[2]) * (1.0 - 0.8 * grey)
 	_mat.set_shader_parameter("blaze", on)
 	_mat.set_shader_parameter("hard", hard)
-	var warm: float = (0.35 + 0.65 * r.heat) * (1.0 - 0.7 * grey) if not m.dead else maxf(0.0, 0.6 - _end * 0.3)
+	var warm: float = (0.35 + 0.65 * maxf(0.0, r.heat)) * (1.0 - 0.7 * grey) if not m.dead else maxf(0.0, 0.6 - _end * 0.3)
 	_mat.set_shader_parameter("his", Vector3(m.world.x, m.world.y, warm if m.cine == null else 0.0))
 	var dark := clampf(out.size() / 7.0, 0.0, 1.0)
+	_mat.set_shader_parameter("lamp", dark)
+	if place != null and is_instance_valid(place) and place.has_method("fought"):
+		place.fought(1.0 if m.cine == null and not m.waits and _end < 0.0 else 0.0)
 	_mat.set_shader_parameter("hero", Vector3(hero.world.x, hero.world.y, 0.45 + 0.55 * maxf(dark, gloom)))
 	_hand.queue_redraw()
 	_step_guests(dt)
 	_show_mask(dt)
-	_hold_pictures()
+	_look(dt)
 	_sweep(dt)
 	for q in _sparks:
 		q["t"] += dt

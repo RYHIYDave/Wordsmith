@@ -87,21 +87,6 @@ export function cloak(b: Solid7, s: Skeleton, c: Cloak, view: View): void {
   const gold = b.stuff({ ramp: ramp7('#2a1232', '#5c2a30', '#985618', '#d08f22', '#f4c844', '#ffec96', '#fffce6'), gain: 1.4, lift: 0.15, gloss: 0.95, shine: 1, least: 2 });
   for (const j of [0, NC]) b.ball(`clasp${j}`, gold, at3(cols[j][0], cf, 1.4), mul(cf, 1.3), mul(cl, 1.7), mul(cu, 1.7), 3, 6);
 }
-/** How far before him the one he holds stands (his own lengths). */
-export const HELD_AT = 31;
-/** HIS CLOAK ROUND THEM BOTH: from his shoulders round the other's, down to their shins; of the other one sees head, shoulders and feet. */
-function wrap(b: Solid7, s: Skeleton, t: number): void {
-  const st = stuffs(b), f: V3 = [1, 0, 0], l: V3 = [0, 1, 0], c = HELD_AT / 2 + 1, N = 44, rows: V3[][] = [];
-  for (let i = 0; i <= 9; i++) {
-    const v = i / 9;
-    rows.push(Array.from({ length: N + 1 }, (_, j) => {
-      const a = (j / N) * 2 * Math.PI, k = 0.5 + 0.5 * Math.cos(a), fold = Math.cos(a * 11 + v * 2.2 + t * 9) * (0.5 + 3.2 * v), top = s.neck[2] - 6 + (36 - s.neck[2]) * smooth(0.12, 0.8, k), hem = 13 + 3.5 * Math.sin(a * 3 + t * 9) + 2 * Math.cos(a * 11);
-      const ax = HELD_AT / 2 + 13 + 11 * v ** 1.4 + fold, bx = 15 + 13 * v ** 1.4 + fold;
-      return add(add(mul(f, c + Math.cos(a - 0.5 * v) * ax), mul(l, Math.sin(a - 0.5 * v) * bx)), [0, 0, top + (hem - top) * v]);
-    }));
-  }
-  for (let i = 0; i < 9; i++) for (let j = 0; j < N; j++) { const [r, e] = rentAt((4 + i) * FINE, ((j * 5 + 3) % 36) * FINE), dk = Math.cos(((j + 0.5) / N) * 22 * Math.PI + i * 0.25) > 0 ? 0.07 : -0.08; b.quad(r && i > 3 ? `${e ? 'edge' : 'rent'}${r}` : 'cloak', st.lining, rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j], dk, st.burn); }
-}
 /** His face gone: the grey stands where the mask was. */
 function faceless(b: Solid7, s: Skeleton): void {
   const nm = b.partNames();
@@ -139,13 +124,16 @@ const GIVE: P = { ...arms({ px: 2, pz: -3, yaw: -4, twist: -10, pitch: 4, bend: 
 const WOUND: P = { ...arms({ px: -10, pz: -8, yaw: 40, twist: 34, pitch: -8, bend: -14, faceUp: 6, faceTurn: 0, ...knee(40, -10) }, [-6, 24, 18], [14, -20, 2], -30, 20), ...blade(-40, 10), ...feet([-14, 11, 50, 20], [16, -8, -6, 10]) };
 
 /** A move of this fight: his bones and his coat as art/prince_anew_moves.ts has them, and his cloak. `mask`: off his face from this second on, in his hand till `flies`. */
-export interface PfMove extends PaMove { cloak: (t: number) => Cloak; mask?: readonly [number, number]; hold?: 'b' | 'f'; blade?: boolean }
+export interface PfMove extends PaMove { cloak: (t: number) => Cloak; mask?: readonly [number, number]; blade?: boolean }
 const T1 = TILE3;
 const move = (name: string, fps: number, long: number, keys: readonly (readonly [number, P])[], cl: readonly Key[], more: Partial<PfMove> = {}, strike?: readonly [number, number]): PfMove => ({ name, fps, n: Math.round(long * fps), long, pose: through(keys, strike), cloak: cloakKeys(cl), strike, ...more });
 const TWO = 0.967, LAND = 1.6, OFF = 1.5;
 export const TIMES = { one: 0.4, two: TWO, off: OFF, land: LAND };
 const walk0 = PA_MOVES.walk, idle0 = PA_MOVES.idle, dart0 = PA_MOVES.dart, die0 = PA_MOVES.die;
-const holdPose = (t: number): P => { const a = (t / 0.8) * 2 * Math.PI; return { ...HOLD, pz: 1 + 2 * Math.sin(a), roll: 2.5 * Math.sin(a), ...feet([10 + 5 * Math.sin(a), 7, 10, 34, Math.max(0, 5 * Math.cos(a))], [-12 - 5 * Math.sin(a), -7, -30, 46, Math.max(0, -5 * Math.cos(a))]) }; };
+const PAIR: P = { ...arms({ px: 3, pz: -12, yaw: 14, twist: 22, pitch: 22, bend: 12, faceTurn: 0, faceUp: -16, faceTilt: -8, side: 5 }, [28.5, 2, -12], [-16, -22, 14], -10, 10), ...blade(-150, 40), ...feet([14, 7, 10, 20], [-20, -7, -34, 50, 4]) };
+const pairPose = (t: number): P => { const a = (t / 0.8) * 2 * Math.PI; return { ...PAIR, pz: -12 + 2 * Math.sin(2 * a), roll: 3 * Math.sin(a), ...feet([14 + 8 * Math.sin(a), 7, 10, 24, Math.max(0, 7 * Math.cos(a))], [-20 - 8 * Math.sin(a), -7, -34, 46, 4 + Math.max(0, -7 * Math.cos(a))]) }; };
+const PARRY: P = { ...arms({ px: -11, pz: -9, yaw: 26, twist: 26, pitch: -4, bend: -9, faceTurn: 0, faceUp: 2, ...knee(50, 4) }, [-16, 18, 12], [23, 4, 10], -40, 10), ...blade(78, 38), ...feet([-20, 9, 60, 30], [20, -5, -6, 4]) };
+const PARRY0: P = { ...PARRY, px: -5, wAz: 10, wEl: 20 };
 const TURN = 0.7;
 export const PF_MOVES: Record<string, PfMove> = {
   idle: { ...idle0, name: 'pf_idle', fps: 5, n: 12, cloak: (t) => ({ ...HANG, wind: [-22 + 4 * Math.sin((t / 2.4) * 2 * Math.PI), 4 * Math.cos((t / 2.4) * 2 * Math.PI), 0] }) },
@@ -161,8 +149,10 @@ export const PF_MOVES: Record<string, PfMove> = {
   { blade: true, go: (t) => T1 * (t > 0.2 && t < 0.42 ? 3.6 : t > 0.6 && t < 0.98 ? 2.4 : t > OFF && t < LAND ? 28 : t > LAND && t < 1.82 ? 5 : 0) }, [OFF, LAND]),
   bow: move('pf_bow', 15, 1.0, [[0, { ...LINE2, px: 25 }], [0.2, { ...mixP(LINE2, BOWED, 0.5), pz: -8 }], [0.34, BOWED], [0.55, { ...BOWED, bend: 43, pz: -11 }], [0.76, BOWED], [1.0, {}]], [[0, { ...BACK, open: 0.4, wind: [-44, 0, 2] }], [0.34, { open: 0.1, wind: [-34, 0, 4], wide: 78 }], [0.76, { open: 0.08, wind: [-30, 0, 2], wide: 80 }], [1.0, {}]]),
   offer: move('pf_offer', 15, 0.8, [[0, {}], [0.18, { ...arms({ pz: -4, bend: -6, faceUp: 8, yaw: -6 }, [12, 20, 14], [-4, -24, 8], -20, 20), ...blade(-130, 40) }], [0.42, OFFER], [0.8, { ...OFFER, bend: 24, pz: -12 }]], [[0, {}], [0.2, { open: 0.3, wind: [-20, 20, 0] }], [0.45, { open: 0.13, wind: [-24, 4, 0] }], [0.8, { open: 0.11, wind: [-22, 0, 0] }]]),
-  holdb: { name: 'pf_hold', fps: 10, n: 8, long: 0.8, loop: true, pose: holdPose, cloak: () => HANG, hold: 'b' },
-  holdf: { name: 'pf_hold', fps: 10, n: 8, long: 0.8, loop: true, pose: holdPose, cloak: () => HANG, hold: 'f' },
+  // (the dance: the hero at his hand's end, he bent toward them, his cloak flung out behind him as they turn)
+  pair: { name: 'pf_pair', fps: 10, n: 8, long: 0.8, loop: true, pose: pairPose, cloak: (t) => ({ ...HANG, open: 0.62, wind: [-58, 12 * Math.sin((t / 0.8) * 2 * Math.PI), 9 + 3 * Math.cos((t / 0.8) * 2 * Math.PI)], wide: 60 }) } as PfMove,
+  // (a blow from before him met: the blade thrown across, the weight on the hind foot)
+  parry: move('pf_parry', 20, 0.4, [[0, PARRY0], [0.06, PARRY], [0.16, shake(PARRY, 1, 0.8)], [0.4, {}]], [[0, {}], [0.08, { open: 0.3, lag: 30, wind: [14, 12, 0] }], [0.4, {}]]),
   stuck: move('pf_stuck', 15, 0.8, [[0, HOLD], [0.08, STUCK], [0.2, shake({ ...STUCK, bend: -30 }, 1, 0.8)], [0.32, shake(STUCK, 2, 0.8)], [0.55, { ...HURT, px: -6, pitch: 6, bend: 16, faceUp: -10 }], [0.8, {}]], [[0, { open: 0.5, wide: 100 }], [0.1, { open: 0.6, wind: [24, 0, 4], wide: 80 }], [0.35, { open: 0.24, wind: [6, 0, 0] }], [0.8, {}]]),
   fling: move('pf_fling', 15, 0.6, [[0, HOLD], [0.1, { ...HOLD, twist: 40, bend: -16, px: -4 }], [0.2, FLING], [0.36, { ...FLING, twist: -46, bend: 18 }], [0.6, {}]], [[0, { open: 0.6, wide: 100, lag: 20 }], [0.2, { open: 0.56, lag: 60, wind: [-20, 0, 4], wide: 90 }], [0.6, {}]]),
   whirl: { name: 'pf_whirl', fps: 15, n: 10, long: TURN - 0.7 / 21, loop: true, pose: (t) => ({ ...spun((t / (10 / 15)) * 360, 5 + 2 * Math.sin((t / (10 / 15)) * 4 * Math.PI), 1) }), cloak: () => ({ ...HANG, ...FLY }) } as PfMove,
@@ -185,27 +175,18 @@ export function paintPf(mv: string, i: number, view: View): PaintedPf {
   const fr: PaFrame = { ...base, m: { ...m, name: mv === 'die' ? 'die' : m.name } as PaMove, x }, { b } = build(fr, told), s = fr.s, st0 = stage(EIGHT_VIEW[view], 0, 0, { w: 8, h: 8 });
   if (off) faceless(b, s);
   // (the coat's skirts fly less under the cloak, or they would come through it)
-  if (c.aside > 0 || m.hold) { const nm = b.partNames(), o = s.pelvis, wh = s.waist[2], q = m.hold ? 0.55 : 1 - 0.38 * c.aside, dn = m.hold ? 9 : 9 * c.aside; for (const q0 of b.tris) if (/^skirt/.test(nm[q0.g])) (q0 as { p: unknown }).p = q0.p.map((p) => { const u = Math.max(0, Math.min(1, (wh - p[2] + 26) / 40)); return [o[0] + (p[0] - o[0]) * q, o[1] + (p[1] - o[1]) * q, Math.max(1, p[2] - dn * (1 - u * 0.4))] as V3; }); }
-  if (m.hold) {
-    // (what of them stands before the one he holds, and what behind)
-    const him = st0.near(mul(s.pelvis, 1)), her = st0.near([HELD_AT, 0, s.pelvis[2]]), front = him > her, n0 = b.tris.length;
-    wrap(b, s, t);
-    const nm = b.partNames();
-    for (let k = b.tris.length - 1; k >= 0; k--) { const q = b.tris[k], isCloak = k >= n0, near = isCloak ? st0.near(mul(add(add(q.p[0], q.p[1]), q.p[2]), 1 / 3)) > st0.near([HELD_AT, 0, mul(add(add(q.p[0], q.p[1]), q.p[2]), 1 / 3)[2]]) : front; if (near !== (m.hold === 'f')) b.tris.splice(k, 1); }
-    if (front !== (m.hold === 'f')) { b.dots.length = 0; b.glows.length = 0; }
-    void nm;
-    if (!b.tris.length) b.tri('none', 0, [0, 0, 0], [0.1, 0, 0], [0, 0.1, 0]);
-  } else cloak(b, s, c, view);
+  if (c.aside > 0) { const nm = b.partNames(), o = s.pelvis, wh = s.waist[2], q = 1 - 0.38 * c.aside, dn = 9 * c.aside; for (const q0 of b.tris) if (/^skirt/.test(nm[q0.g])) (q0 as { p: unknown }).p = q0.p.map((p) => { const u = Math.max(0, Math.min(1, (wh - p[2] + 26) / 40)); return [o[0] + (p[0] - o[0]) * q, o[1] + (p[1] - o[1]) * q, Math.max(1, p[2] - dn * (1 - u * 0.4))] as V3; }); }
+  cloak(b, s, c, view);
   for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => mul(p, PF_K));
   for (const q of b.dots) q.p = mul(q.p, PF_K);
   for (const g of b.glows) { g.a = mul(g.a, PF_K); g.b = mul(g.b, PF_K); g.r *= PF_K; }
   let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
   for (const q of b.tris) for (const p of q.p) { const [X, Y] = st0.at(p); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
-  const fog = (m.hold && m.hold === 'b') || (mv === 'three' && t > OFF) ? [] : fr.fog.map((p) => ({ ...p, p: mul(p.p, PF_K), q: mul(p.q, PF_K), r: p.r * PF_K }));
+  const fog = (mv === 'three' && t > OFF) ? [] : fr.fog.map((p) => ({ ...p, p: mul(p.p, PF_K), q: mul(p.q, PF_K), r: p.r * PF_K }));
   for (const p of fog) { const [X, Y] = st0.at(p.p); x0 = Math.min(x0, X - p.r); x1 = Math.max(x1, X + p.r); y0 = Math.min(y0, Y - p.r); y1 = Math.max(y1, Y + p.r); }
   const on = (v: number): number => v + ((2 - (v % 4) + 4) % 4), ax = on(Math.ceil(-x0) + 6), ay = on(Math.ceil(-y0) + 6), W = ax + Math.ceil(x1) + 6, H = ay + Math.ceil(y1) + 6, st = stage(EIGHT_VIEW[view], ax, ay, { w: W, h: H });
   const dr = paint7(b, st, [], W, H, null), kind = new Uint8Array(W * H), was = dr.px.d.slice();
-  if (!m.hold || (m.hold === 'f') === (st0.near(s.pelvis) > st0.near([HELD_AT, 0, s.pelvis[2]]))) layFog(dr.px, st, dr.z, fog);
+  layFog(dr.px, st, dr.z, fog);
   const ember = new Map(EMBER7.map((c7, k) => [(c7[0] << 16) | (c7[1] << 8) | c7[2], k])), tone = new Int8Array(W * H);
   for (let k = 0; k < W * H; k++) {
     const p = dr.piece[k];
@@ -220,7 +201,7 @@ export function paintPf(mv: string, i: number, view: View): PaintedPf {
   let top = H;
   for (let k = 0; k < W * H && top === H; k++) if (dr.px.d[k * 4 + 3]) top = Math.floor(k / W);
   const hd = st.at(mul(s.head, PF_K)) as [number, number];
-  return { px: dr.px, ax, ay, kind, tone, mask: x.off === null && !off && !m.hold ? (st.at(mul(at3(s.head, s.face[0], 6), PF_K)) as [number, number]) : null, head: hd, top };
+  return { px: dr.px, ax, ay, kind, tone, mask: x.off === null && !off ? (st.at(mul(at3(s.head, s.face[0], 6), PF_K)) as [number, number]) : null, head: hd, top };
 }
 /** THE SHEET HIS BLADE SWEEPS: its root and its point, sixty times a second, from the floor point he stands on, as `view` sees it. */
 export function bladePath(mv: string, view: View): number[][] {

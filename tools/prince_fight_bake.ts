@@ -92,7 +92,7 @@ const dir = 'godot/assets/monsters', NAME = 'prince_fight';
 for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(f)) rmSync(path.join(dir, f));
 const QUIET = ['idle', 'walk'];
 /** Lists taken in together, for one comes right after the other. */
-const PAIRS = [['holdb', 'holdf'], ['leap', 'toe', 'tip']];
+const PAIRS = [['leap', 'toe', 'tip']];
 const frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {};
 const lens = ORDER.map(() => PA_LISTS.map(() => 0));
 let mem = 0, disk = 0;

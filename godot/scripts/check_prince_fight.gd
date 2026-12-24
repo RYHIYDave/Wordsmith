@@ -412,7 +412,7 @@ func _play(dt: float) -> void:
 	var sees: bool = good and _told_for >= _late
 	if R.clock == 2:
 		# (even who never dodges lets go when all colour goes; now and then not)
-		if sees or not good and R.clock_t > 0.2 and R.strokes % 3 != 0:
+		if sees or not good and R.clock_t > 0.2 and R.strokes % 3 == 0:
 			return
 	if d == "hold":
 		if sees:
@@ -465,6 +465,15 @@ func _play(dt: float) -> void:
 				_go(to)
 			return
 	h._turn(to.normalized())
+	if _hand == "far":
+		# (he keeps six tiles off and shoots, and steps out of nothing)
+		var out_: Vector2 = -to.normalized() + (R.hall.middle() - p) * 0.12 if R.hall != null else -to.normalized()
+		if to.length() < 5.5:
+			_go(out_)
+		elif to.length() > 7.0:
+			_go(to)
+		h.auto_attack = to.length() >= 5.5 or _told_for > 1.0
+		return
 	if to.length() > 1.45:
 		_go(to)
 		return

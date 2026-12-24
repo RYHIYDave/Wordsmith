@@ -30,6 +30,8 @@ uniform vec2 his = vec2(0.0);
 // (the black room's windows dark for good, each 0 lit to 1 out: the Prince's new fight, prince_fight_hall.gd)
 uniform float dark_w[7];
 uniform bool any_dark = false;
+// (while the Prince fights by his new rules: the light on the black room's floor a third darker and redder, so that his cloak stands out before it)
+uniform float fought = 0.0;
 float dark_at(vec2 f) {
 	float a = 0.0;
 	if (f.x > 109.6 && f.y > 19.6 && f.x < 135.2 && f.y < 42.2) {
@@ -125,7 +127,7 @@ func _mat(code: String) -> ShaderMaterial:
 	var c := code
 	if code == NUMBERS:
 		c = c.replace("void fragment() {", "varying vec2 at;\n" + FIRE + "void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }\nvoid fragment() {")
-		c = c.replace("	COLOR = n == 0", "	vec2 w = floor(at) + 0.5;\n	n = leap(n, vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5);\n	COLOR = n == 0")
+		c = c.replace("	COLOR = n == 0", "	vec2 w = floor(at) + 0.5;\n	n = leap(n, vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5);\n	COLOR = n == 0").replace(", 0), 0).rgb, 1.0);", ", 0), 0).rgb, 1.0);\n	{ vec2 f = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5; if (fought > 0.0 && n > 0 && n <= upto && (n - 1) % 9 > 4 && f.x > 114.05 && f.y > 24.05 && f.x < 135.0 && f.y < 42.0) COLOR.rgb *= mix(vec3(1.0), vec3(0.70, 0.50, 0.52), fought); }")
 	elif code == STANDS:
 		# (the rim of the window he is seen through breaks up in the picture's own dots)
 		c = c.replace("	COLOR = vec4(texelFetch(tones", "	if (a < 0.999) { ivec2 g = ivec2(mod(floor(at), 4.0)); int b = ((g.x ^ g.y) & 1) * 8 + (g.y & 1) * 4 + (((g.x ^ g.y) >> 1) & 1) * 2 + ((g.y >> 1) & 1); a = (1.0 - a) / 0.83 > (float(b) + 0.5) / 16.0 ? 0.17 : 1.0; }\n	COLOR = vec4(texelFetch(tones")
@@ -273,6 +275,12 @@ func _give_way(dt: float) -> void:
 
 ## The windows of the black room that are dark for good (their numbers: the clock's wall's two, then the long wall's five): prince_fight_hall.gd.
 var _dark := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+var _fought := 0.0
+var _fought_to := 0.0
+func fought(k: float) -> void:
+	_fought_to = k
+
+
 var _dark_to: Array = []
 func windows_out(which: Array) -> void:
 	_dark_to = which.duplicate()
@@ -282,6 +290,10 @@ func _darken(dt: float) -> void:
 	var was := _dark.duplicate()
 	for i in 7:
 		_dark[i] = move_toward(_dark[i], 1.0 if _dark_to.has(i) else 0.0, dt / 0.6)
+	if _fought != _fought_to:
+		_fought = move_toward(_fought, _fought_to, dt / 0.8)
+		for m in _fires:
+			m.set_shader_parameter("fought", _fought)
 	if was != _dark:
 		for m in _fires:
 			m.set_shader_parameter("dark_w", _dark)
