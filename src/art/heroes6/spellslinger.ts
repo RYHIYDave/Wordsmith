@@ -83,6 +83,7 @@ function build(f: SlState, side: WuSide, size: typeof CANVAS3): { b: Solid7; st:
   const bone = b.stuff({ ramp: BONEC, gain: 1.3, lift: 0.05, steps: [1, 1, 2, 3, 4, 5, 6], seam: 0.5, whole: 5, takes: 0.25 });
   const hat = b.stuff({ ramp: HAT, gain: 1.2, lift: -0.1, steps: [0, 1, 2, 3, 4, 5, 5], seam: 0.4, whole: 5, takes: 0 });
   const darks = b.stuff({ ramp: DARKS, gain: 1.25, lift: 0.02, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.4, whole: 5, takes: 0.3 });
+  const scarf = b.stuff({ ramp: DARKS, gain: 1.25, lift: 0.06, steps: [2, 2, 3, 4, 5, 5, 6], least: 2, seam: 0.4, whole: 5, takes: 0.3 });
   const boot = b.stuff({ ramp: BOOT, gain: 1.3, lift: 0.03, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.4, whole: 5, takes: 0 });
   const skin = b.stuff({ ramp: SKIN, gain: 1.15, lift: 0.15, steps: [2, 3, 3, 4, 4, 5, 5], least: 3, whole: 3, takes: 0.2 });
   // (his face, in the shade of the brim: the same skin as his hands, light enough to be read there)
@@ -138,7 +139,7 @@ function build(f: SlState, side: WuSide, size: typeof CANVAS3): { b: Solid7; st:
   const yoke = (t: number, o: number, n: number): V3[] => ring(at3(lerp3(s.neck, s.ribs, t), cf, 0.2), mul(cf, B.ribDeep * (0.62 + t * 0.62) + o), mul(cl, B.shoulderHalf * (0.5 + t * 0.62) + o), 12, n ? (_d, j) => 1 + (j % 2 ? n : -n) * 0.5 : undefined);
   const edgeY = yoke(0.66, 1.9, 0.06).map((p, j) => add(p, mul(cu, j % 2 ? -1.9 : 0.9)));
   b.loft('yoke', bone, [yoke(-0.1, 0.4, 0), yoke(0.12, 1.5, 0), edgeY], { dk: (i) => (i ? 0 : 0.04) });
-  b.loft('collar', darks, [ring(at3(s.neck, cu, 2.9, cf, 0.8), mul(cf, 3.0), mul(cl, 3.2), 8), ring(at3(s.neck, cu, 0.6, cf, 0.9), mul(cf, 4.4), mul(cl, 4.6), 8), ring(at3(s.neck, cu, -2.2, cf, 1.6), mul(cf, 4.6), mul(cl, 3.4), 8)], {});
+  b.loft('collar', scarf, [ring(at3(s.neck, cu, 1.6, cf, 0.5), mul(cf, 3.0), mul(cl, 3.2), 8), ring(at3(s.neck, cu, 0.0, cf, 0.8), mul(cf, 4.4), mul(cl, 4.6), 8), ring(at3(s.neck, cu, -2.2, cf, 1.6), mul(cf, 4.6), mul(cl, 3.4), 8)], {});
 
   // --- HIS ARMS
   const [aS, aE, aW] = B.armR;
@@ -179,7 +180,7 @@ function build(f: SlState, side: WuSide, size: typeof CANVAS3): { b: Solid7; st:
   b.loft('neck', skin, [ring(at3(s.neck, cu, 0.4), mul(cf, 1.8), mul(cl, 1.8), 6), ring(H(-0.05, 0, -0.4), mul(ff, 1.8), mul(fl, 1.8), 6)], { dk: () => -0.08 });
   // (from his chin up: how high, how far forward, how far back, how wide: a long jaw, hollow cheeks, cheekbones; above them the brim's shade, one clean edge)
   const skull = (rows: readonly (readonly [number, number, number, number])[]): V3[][] => rows.map(([u, f0, k, w]) => [[f0, 0], [f0 * 0.93, w * 0.5], [f0 * 0.5, w * 0.94], [(f0 + k) / 2 - 0.15, w], [k, w * 0.5], [k, -w * 0.5], [(f0 + k) / 2 - 0.15, -w], [f0 * 0.5, -w * 0.94], [f0 * 0.93, -w * 0.5]].map(([x, y]) => H(x, y, u)));
-  b.loft('face', facing, skull([[-1.62, 0.84, 0.1, 0.34], [-1.3, 0.98, -0.3, 0.6], [-0.62, 0.86, -0.7, 0.74], [-0.1, 0.98, -0.95, 0.96], [0.34, 0.98, -0.95, 0.98]]), { cap: [true, false] });
+  b.loft('face', facing, skull([[-2.02, 0.92, 0.0, 0.6], [-1.62, 1.04, -0.3, 0.8], [-0.62, 0.86, -0.7, 0.74], [-0.1, 0.98, -0.95, 0.96], [0.34, 0.98, -0.95, 0.98]]), { cap: [true, false] });
   b.loft('face', shaded, skull([[0.34, 0.98, -0.95, 0.98], [1.05, 0.8, -0.8, 0.85]]), { cap: [false, true] });
   // (a long straight nose, from between his eyes to over the moustache: one side lit, one in shade)
   b.tri('face', facing, H(0.96, 0.02, 0.42), H(1.52, 0, -0.52), H(0.9, 0.26, -0.56), 0.16);
@@ -189,7 +190,7 @@ function build(f: SlState, side: WuSide, size: typeof CANVAS3): { b: Solid7; st:
   const h3 = hung.hair, HW = [1.9, 1.8, 1.5, 0.3];
   h3.forEach((row, j) => { const side1 = norm(add(mul(fl, 1), mul(cl, 1))); b.loft(`hair${j}`, white, row.map((p, i) => [at3(p, side1, HW[i]), at3(p, side1, 0, sub(p, s.neck), 0.09), at3(p, side1, -HW[i])]), { open: true, back: white, dk: () => (j === 1 ? 0 : -0.06) }); });
   // THE MOUSTACHE: from under his nose out over the corners of his mouth, and down on both sides past his jaw, thin at its ends; his mouth and chin stay seen between
-  for (const e of [1, -1]) b.loft('tache', tache, ([[1.3, 0.02, -0.66, 0.24], [1.26, 0.46, -0.78, 0.33], [1.1, 0.92, -1.14, 0.3], [1.04, 1.12, -1.7, 0.2], [1.06, 1.16, -2.25, 0.04]] as const).map(([x0, y0, z0, r], i) => { const w = (f.blown ?? 0) * [0, 0.12, 0.45, 0.8, 1.1][i]; return [x0 - w * 0.55, y0 * e - w * 0.9, z0 + w * 1.05, r] as const; }).map(([x, y, z, r]) => [H(x + r * 0.6, y, z), H(x, y + r * e, z + r * 0.4), H(x - r, y, z), H(x, y - r * e, z - r * 0.5)]), { cap: [true, true], dk: () => (e > 0 ? 0.05 : -0.04) });
+  for (const e of [1, -1]) b.loft('tache', tache, ([[1.3, 0.1, -0.62, 0.17], [1.24, 0.48, -0.74, 0.27], [1.08, 0.92, -1.06, 0.23], [1.0, 1.1, -1.44, 0.15], [0.98, 1.16, -1.8, 0.03]] as const).map(([x0, y0, z0, r], i) => { const w = (f.blown ?? 0) * [0, 0.12, 0.45, 0.8, 1.1][i]; return [x0 - w * 0.55, y0 * e - w * 0.9, z0 + w * 1.05, r] as const; }).map(([x, y, z, r]) => [H(x + r * 0.6, y, z), H(x, y + r * e, z + r * 0.4), H(x - r, y, z), H(x, y - r * e, z - r * 0.5)]), { cap: [true, true], dk: () => (e > 0 ? 0.05 : -0.04) });
   // HIS EYES, narrowed at the shadow's edge: a dark dot and a paler one beside it, a grizzled brow over them in the shade; the line of his mouth
   const away = st.seen(fl)[0] >= 0 ? 1 : -1, facingUs = dot(norm([ff[0], ff[1], 0]), norm([st.eye[0], st.eye[1], 0]));
   for (const e of [1, -1]) {
@@ -200,7 +201,12 @@ function build(f: SlState, side: WuSide, size: typeof CANVAS3): { b: Solid7; st:
     b.dot(p, white, 1, 'face', 0, -1, 4);
     if (!far) b.dot(p, white, 2, 'face', o, -1, 4);
   }
-  b.dot(H(0.96, 0, -1.16), facing, 0, 'face', 0, 0, 4);
+  // (his mouth, one dark line; under it his chin, two rows of skin with stubble in it, and the shadow of his jaw)
+  if (facingUs > 0.35) {
+    const mouth = H(1.06, 0, -1.12);
+    for (const dx of [-1, 0, 1]) { b.dot(mouth, facing, 3, 'face', dx, -1, 4); b.dot(mouth, facing, dx > -1 && dx < 1 ? 0 : 1, 'face', dx, 0, 4); }
+    for (const dx of [-2, -1, 0, 1, 2]) { b.dot(mouth, facing, dx < 0 ? 5 : 4, 'face', dx, 1, 4); b.dot(mouth, facing, dx % 2 ? 3 : 4, 'face', dx, 2, 4); b.dot(mouth, facing, 2, 'face', dx, 3, 4); b.dot(mouth, facing, 1, 'face', dx, 4, 4); }
+  }
 
   // THE HAT: worn low, its brim level over his eyes; `pt` pulls it further down
   const push = q.pt, tip = (1 - 28 * push) * D;

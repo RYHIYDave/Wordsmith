@@ -172,9 +172,9 @@ export function cylinder(n: number, turn: number, tip: number): FxPicture {
       const t = l > 0.62 ? 4 : l > 0.15 ? 3 : l > -0.4 ? 2 : 1;
       put(x, y, bone && !scoop ? OLD[(t - 1) as 1] : IRON[(scoop ? t - 1 : t) as 1]);
     } else {
-      // its face: a bevelled edge that takes the light on the upper left, the flat of it in two tones, a hub of bone with its star
+      // its face: a pale bevelled edge, so that it is found on a dark floor with every chamber spent, brightest on the upper left, the flat of it in two tones, a hub of bone with its star
       const lit = (-Math.sin(a * D) + Math.cos(a * D)) * 0.71;
-      put(x, y, r > R - 1.35 ? IRON[lit > 0.45 ? 6 : lit > -0.1 ? 5 : lit > -0.6 ? 3 : 2] : IRON[lit * r > -1.5 ? 4 : 3]);
+      put(x, y, r > R - 1.35 ? IRON[lit > 0.1 ? 6 : lit > -0.6 ? 5 : 4] : IRON[lit * r > -1.5 ? 4 : 3]);
       if (r < 3.3) { const m = ((((a - turn) % step) + step) % step) / step; if (r < 1.1) put(x, y, IRON[1]); else if (r < 2.4 || Math.abs(m - 0.5) > 0.24) put(x, y, OLD[lit > 0.3 ? 4 : lit > -0.4 ? 3 : 2]); }
     }
   }
