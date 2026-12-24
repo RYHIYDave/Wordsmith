@@ -16,6 +16,14 @@ static var HEROES6 := false
 static var OPEN := false
 
 const IDS := ["necromancer", "assassin", "cannoneer", "gladiator", "cleric", "spellslinger"]
+## (whose seat is SHUT: he is on no card and in no list till his right figure is in (24 Dec 2026: the Gunslinger, from art/gunslinger-cylinder); `--sixshut=0`: nobody's)
+static var SHUT := ["spellslinger"]
+
+
+## Those of them who can be picked.
+static func seats() -> Array:
+	return IDS.filter(func(c): return not c in SHUT)
+
 
 ## body: whose pictures and clips stand in for his till his own are baked: [group, dungeon key, town key, clips.json name, card's hero]
 const OF := {

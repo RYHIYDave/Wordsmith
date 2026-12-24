@@ -1527,6 +1527,8 @@ func _ready() -> void:
 	if _arg("heroes6") != "":
 		SixHeroes.HEROES6 = _arg("heroes6") == "1"
 	SixHeroes.OPEN = _arg("heroes6open") == "1"
+	if _arg("sixshut") == "0":
+		SixHeroes.SHUT = []
 	SixHeroes.install()
 	# (THE WARLOCK'S BUILDS, heroes/warlock_builds.gd: `--wbuilds=1` on for a run, the trees made again)
 	if _arg("wbuilds") != "":

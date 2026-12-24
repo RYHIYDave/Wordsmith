@@ -1,6 +1,7 @@
 ## THE LINE-UP OF ALL ORDINARY MONSTERS (--only=lineup, with the switches wanted; `--who=skeleton,rat`: only these): each kind called up on a floor of its own, standing,
 ## as the game itself draws it (its own node and materials, moved into an empty room), turned toward us and away. A picture each in <shots>/one/, two dots
 ## of the picture to a game pixel, clear round it, and line_up.json: what each is. tools/line_up.py lays them out.
+## `--part=floor`: each on its own floor instead, as the screen shows it, the hero beside (`--who=held`: those of hold_list.gd); a picture each in <shots>/floor/.
 extends RefCounted
 
 const FLOORS := {"skeleton": 1, "archer": 1, "champion": 1, "marksman": 3, "bat": 1, "brute": 1, "shade": 2, "cultist": 2, "priest": 2, "boneward": 3, "chieftain": 3, "golem": 4,
@@ -24,6 +25,9 @@ func run(main, hero, dir: String) -> void:
 	M = main
 	hero.unhurt = true
 	M.loot.taught = true
+	if M._arg("part") == "floor":
+		await _floors(hero, dir)
+		return
 	DirAccess.make_dir_recursive_absolute(dir + "/one")
 	var room := SubViewport.new()
 	room.size = Vector2i(WIDE, WIDE)
@@ -117,3 +121,70 @@ func _one(kind: String, figure: String, seen: Dictionary, room: SubViewport, bas
 	m.queue_free()
 	G.list.erase(m)
 	G.set_process(true)
+
+
+## On its floor: two of it, one toward us and one away, he between them, in the widest open place there is.
+func _floors(h, dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir + "/floor")
+	var who: Array = Array(preload("res://scripts/hold_list.gd").HELD) if M._arg("who") == "held" else (Array(M._arg("who").split(",")) if M._arg("who") != "" else FLOORS.keys())
+	who.sort_custom(func(a, b): return FLOORS[a] < FLOORS[b])
+	var at := 0
+	var c := Vector2.ZERO
+	for kind in who:
+		if at != FLOORS[kind]:
+			at = FLOORS[kind]
+			await M.go_to("floor%d" % at, "down")
+			await M._wait(0.8)
+			M.sight.see_all()
+			var most := -1
+			for ty in range(8, M.map.h - 8, 3):
+				for tx in range(8, M.map.w - 8, 3):
+					if not M.map.walkable(tx, ty):
+						continue
+					var got := 0
+					for dy in range(-6, 7, 2):
+						for dx in range(-6, 7, 2):
+							if M.map.fits(tx + dx + 0.5, ty + dy + 0.5, 0.4):
+								got += 1
+					if got > most:
+						most = got
+						c = Vector2(tx + 0.5, ty + 0.5)
+		for o in M._monsters.list.duplicate():
+			if is_instance_valid(o):
+				o.visible = false
+				o.queue_free()
+		M._monsters.list.clear()
+		h.world = c
+		h.life = h.max_life
+		var G = M._monsters
+		if not G._plain.has(kind):
+			G._plain[kind] = G.fresh_plain(kind)
+		var two: Array = []
+		for i in 2:
+			var m = G.call_up(kind, c + [Vector2(-1.7, 1.7), Vector2(1.9, -1.9)][i], 900, [Vector2(1, 0), Vector2(0, -1)][i])
+			if m != null:
+				two.append([m, m.world, m.face])
+		for i in 50:
+			for q in two:
+				q[0]._cd = 9.0
+				q[0].world = q[1]
+				q[0].face = q[2]
+			h.world = c
+			await M.get_tree().process_frame
+		G.set_process(false)
+		for q in two:
+			q[0].world = q[1]
+			q[0].face = q[2]
+			q[0]._set_list("idle", true)
+			q[0]._anim_t = 0.12
+			q[0]._place()
+			q[0]._show()
+			q[0].queue_redraw()
+		for i in 3:
+			await M.get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/floor/%02d_%s.png" % [dir, at, kind])
+		G.set_process(true)
+		var art = two[0][0].art if not two.is_empty() else null
+		print("LINEUP ON ITS FLOOR %d %s: %s, marks of new paint %s" % [at, kind, art.name if art != null else "DID NOT COME", art.get_meta_list() if art != null else []])
+	print("LINEUP DONE: %d on their floors" % who.size())
