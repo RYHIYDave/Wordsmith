@@ -89,6 +89,8 @@ func acts() -> Array:
 func spawned(m) -> void:
 	me = m
 	a1 = {"held": 0}
+	# (THE NEXT BED, behind his entrance's switch: the table made ready in his theatre; only to be looked at: boss_cines/physician.gd)
+	load("res://scripts/boss_cines/physician.gd").make_ready(m)
 
 
 # --- the art's own ---

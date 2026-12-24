@@ -2583,7 +2583,7 @@ func say_big() -> float:
 	if not _in_entrance() or not is_inside_tree():
 		return 1.0
 	var C = load("res://scripts/boss_cine.gd")
-	if not C.LINE_ONE_SIZE:
+	if not C.LINE_ONE_SIZE and not C._on.spec.get("line_one_size", false):
 		return 1.0
 	var z: float = get_viewport().get_canvas_transform().get_scale().x
 	return lerpf(1.0, float(C.LINE_BIG), float(C._on._k) if C._on._out else 1.0) / maxf(0.1, z)
