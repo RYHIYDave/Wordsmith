@@ -140,9 +140,9 @@ if (args[1] === 'hand') {
   // (what lays the place itself anew at each of its steps: last, as the place is then no longer whole)
   if (k === 1 && !['film', 'deep'].includes(name)) for (const m of place.lay(name).movers) if (m.again) {
     const [x0, y0, x1, y1] = onScreen(m.again), w = x1 - x0 + 1, at = (): Uint8Array => { const a = new Uint8Array(w * (y1 - y0 + 1)); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = m.shadows ? A.look(x, y, false) : null; a[(y - y0) * w + x - x0] = o && !o.stand ? o.c : A.look(x, y, true).c; } return a; };
-    const whole = at(), steps = m.steps.map((_, n) => {
+    place.lay(name); const whole = at(), steps = m.steps.map((_, n) => {
       const c = new Cut();
-      if (n) { place.lay(name, n); at().forEach((v, i) => { if (v && v !== whole[i]) c.put(1, 0, x0 + (i % w), y0 + Math.floor(i / w), v); }); }
+      if (n) { place.lay(name, ((m as { from?: number }).from ?? 0) + n); at().forEach((v, i) => { if (v && v !== whole[i]) c.put(1, 0, x0 + (i % w), y0 + Math.floor(i / w), v); }); }
       return { stand: false, pics: told(c.out()) };
     });
     out.movers.push({ kind: m.kind, i: m.i, x: m.x, y: m.y, steps });

@@ -113,6 +113,13 @@ const HOW: Record<Folk, Sitting> = {
   wordsmith: { spin: -90, from: [-0.55, 0.62, 0.3] },
   stranger: { spin: 0, from: [0.72, 0.12, 0.68] },
 };
+/** The light each stands in where he is not in the first town (picture: right, toward the eye, up): in the camp the smith has his field forge behind his right shoulder, the mystic the
+ *  lamps of his wagon, the stranger the street lamp before him; the ring lies round the wordsmith as it does everywhere. */
+const LIT_AT: Record<string, Partial<Record<Folk, V3>>> = {
+  camp: { armourer: [0.64, 0.45, 0.42], mystic: [0.62, 0.52, 0.4], stranger: [-0.34, 0.7, 0.6] },
+};
+let litAt: Partial<Record<Folk, V3>> = {};
+export const standIn = (place: string): void => { litAt = LIT_AT[place] ?? {}; };
 function armourer(M: Man, p: Pose): void {
   const b = M.b, skin = b.stuff(cloth(HIDE, { least: 1, seam: 1 })), shirt = b.stuff(cloth(TEALS)), leather = b.stuff(cloth(APRON, { edge: true })), hose = b.stuff(cloth(HOSE)), boot = b.stuff(cloth(BOOT)), beard = b.stuff(cloth(PALE, { seam: 0.6, lift: 0.07, whole: 3 })), steel = b.stuff(cloth(STEEL, { spark: 10, takes: 0 })), wood = b.stuff(cloth(BOOT, { takes: 0 })), hot = b.stuff({ ramp: HOT, glows: true, takes: 0, paint: (u) => [hotN, u > 0.75 ? 2 : u > 0.55 ? 3 : 5] }), ink = b.stuff({ ramp: INK });
   const hotN = hot;
@@ -294,7 +301,7 @@ type Maker = (M: Man, p: Pose, cold: boolean) => void;
 const MADE: Record<Folk, Maker> = { armourer, mystic, wordsmith, stranger };
 /** One of them in a pose, drawn; `cold`: the wordsmith while his ring is dark. `still`: a pose he has hardly left, whose light he keeps. */
 export function drawFolk(who: Folk, p: Pose = {}, cold = false, still?: Pose): Drawn7 {
-  const { w, h, ax, ay } = FOLK_CANVAS, M = new Man(), { spin, from } = HOW[who];
+  const { w, h, ax, ay } = FOLK_CANVAS, M = new Man(), { spin } = HOW[who], from = litAt[who] ?? HOW[who].from;
   MADE[who](M, p, cold);
   let S: Man | undefined;
   if (still) MADE[who]((S = new Man()), { ...still, spin: p.spin }, cold);

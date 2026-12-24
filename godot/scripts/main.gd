@@ -2507,6 +2507,7 @@ func _armed() -> void:
 const PrisonWhole := preload("res://scripts/prison_whole.gd")
 const KeepAnew := preload("res://scripts/keep_anew.gd")
 const TownAnew := preload("res://scripts/town_anew.gd")
+const CampAnew := preload("res://scripts/camp_anew.gd")
 var prison_anew = null
 
 
@@ -2686,6 +2687,8 @@ func _build(where: String, arrive: String) -> void:
 			prison_anew = KeepAnew.new()
 		if TownAnew.here(where, look.place):
 			prison_anew = TownAnew.new()
+		if CampAnew.here(where, look.place):
+			prison_anew = CampAnew.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero

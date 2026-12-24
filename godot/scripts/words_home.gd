@@ -122,6 +122,8 @@ func play(w: float) -> void:
 ## fronts along y = 14) or its left row (along x = 16), at its upper storey's windows or its lower's, and the two chimneys on the roofs
 ## (game/camp.ts CAMP_TOPS). Not the archway's stretch, nor the houses toward the eye (their fronts look away).
 func _house_targets() -> Array:
+	if stair != null and stair.anew != null:
+		return stair.anew.house_targets()
 	var out: Array = []
 	var back := [17.2, 18.6, 20.1, 21.4, 22.8, 24.2, 25.6, 27.0, 31.0, 32.4, 33.8, 35.2]
 	var left := [15.2, 16.6, 18.0, 23.6, 25.0, 26.4, 27.8, 29.2, 30.6]

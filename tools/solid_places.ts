@@ -21,6 +21,7 @@ import { KEEP_DEEP } from '../src/art/keep_deep';
 import { MIST as KEEP_MIST } from '../src/art/keep_things';
 import { MIST as TOWN_MIST, layTown } from '../src/art/town_anew';
 import { TOWN_DEEP } from '../src/art/town_deep';
+import { layCamp } from '../src/art/camp_anew';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
@@ -107,6 +108,11 @@ export const PLACES: Record<string, Place> = {
   town: {
     out: 'godot/assets/town_anew', layings: ['town'], deep: TOWN_DEEP, mist: TOWN_MIST, widest: 2048,
     lay: (_name, step = 0) => layTown(read('godot/assets/town/layout.json') as Layout, step),
+  },
+  // (the camp in the city; its deep is hardly seen: its grounds fill the picture)
+  camp: {
+    out: 'godot/assets/camp_anew', layings: ['campclear'], deep: TOWN_DEEP, mist: TOWN_MIST, widest: 2048,
+    lay: (_name, step = 0) => layCamp(read('godot/assets/campclear/layout.json') as Layout, step),
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */

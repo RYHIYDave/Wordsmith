@@ -13,7 +13,25 @@ void fragment() {
 	COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, 0), 0).rgb, 1.0);
 }
 """
+## (what changes of it is told apart by its node's own colour: a shard that glows, and goes out)
+const TINTED := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest;
+varying flat vec4 tint;
+void vertex() { tint = COLOR; }
+void fragment() {
+	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, 0), 0).rgb * tint.rgb * 2.0, 1.0);
+}
+"""
 var alive: Dictionary = {}
+## WHAT OF IT CHANGES (a gate up or down, a banner, shutters: tools/grounds_bake.ts `patches`): each piece's steps, laid over the picture where they differ from it.
+var _patches := {}
+var _pieces := {}
+var _sheet: Texture2D
+var _sheet_mat: ShaderMaterial
+var _over: Node2D
 var by_day := false
 var wind := -13.0
 var _t := 0.0
@@ -37,6 +55,16 @@ static func laid(on, place: Node2D, dir: String):
 	m.shader.code = CODE
 	m.set_shader_parameter("tones", Solid._colours([own[0]["day" if on.by_day else "night"]]))
 	s.material = m
+	if own[0].has("patches"):
+		g._patches = own[0]["patches"]
+		g._sheet = ImageTexture.create_from_image(Solid._numbers(dir + "grounds.solid", own[1], own[0]["patches_at"]))
+		g._sheet_mat = ShaderMaterial.new()
+		g._sheet_mat.shader = Shader.new()
+		g._sheet_mat.shader.code = TINTED
+		g._sheet_mat.set_shader_parameter("tones", m.get_shader_parameter("tones"))
+	g._over = Node2D.new()
+	s.add_child(g._over)
+	g._over.position = -s.position
 	for n in [s, g]:
 		place.add_child(n)
 		place.move_child(n, on._deep[-1].get_index() + 1)
@@ -48,6 +76,40 @@ func step(t: float, mid: Vector2) -> void:
 	_t = t
 	_mid = mid
 	queue_redraw()
+
+
+## Piece `key` at step `k` (-1: as the picture itself has it). Its colour (0.5 grey: as it is) with `tint`.
+func show_piece(key: String, k: int, tint := Color(0.5, 0.5, 0.5)) -> void:
+	var s: Sprite2D = _pieces.get(key)
+	if s == null:
+		if not _patches.has(key):
+			return
+		s = Sprite2D.new()
+		s.centered = false
+		s.texture = _sheet
+		s.region_enabled = true
+		s.material = _sheet_mat
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_over.add_child(s)
+		_pieces[key] = s
+	var p: Array = _patches[key][k] if k >= 0 else []
+	s.visible = not p.is_empty()
+	s.set_meta("step", k)
+	s.self_modulate = tint
+	if s.visible:
+		s.region_rect = Rect2(p[0], p[1], p[2], p[3])
+		s.position = Vector2(p[4], p[5])
+
+
+## (for the checks) Which step of it is shown.
+func piece(key: String) -> int:
+	return _pieces[key].get_meta("step") if _pieces.has(key) else -1
+
+
+## The middle of a piece's step, on the screen.
+func piece_mid(key: String, k: int) -> Vector2:
+	var p: Array = _patches[key][k]
+	return Vector2(p[4] + p[2] * 0.5, p[5] + p[3] * 0.5)
 
 
 func _seen(p: Vector2, r: float) -> bool:

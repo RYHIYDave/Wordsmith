@@ -1,14 +1,16 @@
 // THE TOWN'S FOUR BAKED for Godot: every list of townsfolk_anew_moves.ts, one byte a dot, a row of colours to each of them (the wordsmith two: his ring dark, his ring burning),
-// each picture once however often it is shown.  WS_TMP=<dir> npx tsx tools/town_folk_bake.ts   writes godot/assets/town_anew/folk.solid (tools/town_folk_pack.py; read by godot/scripts/town_folk.gd)
+// each picture once however often it is shown.  WS_TMP=<dir> [WS_PLACE=camp|rim] npx tsx tools/town_folk_bake.ts   writes godot/assets/<town|camp|rim>_anew/folk.solid (tools/town_folk_pack.py; read by godot/scripts/town_folk.gd)
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { steady } from '../src/art/anew_solid';
 import type { Drawn7 } from '../src/art/anew_solid';
-import { FOLK_CANVAS, drawFolk } from '../src/art/townsfolk_anew';
+import { FOLK_CANVAS, drawFolk, standIn } from '../src/art/townsfolk_anew';
 import type { Folk } from '../src/art/townsfolk_anew';
 import { BEATS, CARRIED, lists } from '../src/art/townsfolk_anew_moves';
 
 const TMP = process.env.WS_TMP ?? 'node_modules/.cache/solid', WHO: Folk[] = ['armourer', 'mystic', 'wordsmith', 'stranger'], HANDS = 4;
+const PLACE = process.env.WS_PLACE ?? 'town';
+standIn(PLACE);
 fs.mkdirSync(TMP, { recursive: true });
 // (the longest lists dealt out first)
 const jobs = WHO.flatMap((who) => Object.entries(lists(who)).flatMap(([name, l]) => (who === 'wordsmith' && !/^(act|cut)/.test(name) ? [[who, name, l.n * 2]] : [[who, name, l.n]]))) as [Folk, string, number][];
@@ -37,4 +39,4 @@ if (process.argv[2] === 'hand') {
   process.exit(0);
 }
 if (!process.argv.includes('--pack')) await Promise.all(load.map((_, k) => new Promise<void>((ok, no) => spawn(process.execPath, ['--max-old-space-size=3000', '--import', 'tsx', 'tools/town_folk_bake.ts', 'hand', String(k)], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`hand ${k}`)) : ok())))));
-console.log(execFileSync('python3', ['tools/town_folk_pack.py', TMP, 'godot/assets/town_anew/folk.solid', JSON.stringify({ beats: BEATS, carried: CARRIED })]).toString().trim());
+console.log(execFileSync('python3', ['tools/town_folk_pack.py', TMP, `godot/assets/${PLACE}_anew/folk.solid`, JSON.stringify({ beats: BEATS, carried: CARRIED })]).toString().trim());

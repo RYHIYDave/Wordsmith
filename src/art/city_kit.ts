@@ -19,6 +19,8 @@ CITY[TILE] = { warm: true, tones: all([[28, 14, 42], [42, 20, 53], [59, 27, 61],
 CITY[EARTH] = { warm: true, tones: all([[18, 16, 42], [26, 24, 58], [37, 34, 76], [50, 46, 94], [66, 62, 112], [86, 82, 132], [110, 106, 154], [140, 136, 178], [172, 170, 200]]) };
 
 export type House = { roof?: number; seed?: number; lit?: number; chimney?: number; dormers?: number; shut?: boolean };
+/** Windows that a story opens and shuts, by house (its seed), side, storey and bay (`seed * 1000 + (toward +x ? 500 : 0) + storey * 50 + bay`): 0 shuttered, 1 the leaves half back, 2 open, dark, 3 a lamp behind it. */
+export const SHUTTERS = new Map<number, number>();
 const FIRST = 1.5, NEXT = 1.3, JETTY = 0.12, PITCH = 0.92;
 /** A house of the city: from (x0, y0) to (x1, y1), its foot at `g`, so many storeys, its ridge along 'x' or 'y'. The eye sees its sides toward +x and +y. */
 export function timber(x0: number, y0: number, x1: number, y1: number, g: number, storeys: number, ridge: 'x' | 'y', o: House = {}): void {
@@ -46,16 +48,17 @@ export function timber(x0: number, y0: number, x1: number, y1: number, g: number
       if (ab(u) < 0.17 && zz > 0.28 && zz < 0.72 && half > 1.2) { if (ab(u) > 0.135 || zz < 0.32 || zz > 0.68) return (S.m = WOOD), 0.4; return ab(u) < 0.02 ? ((S.m = WOOD), -1) : h2(seed, 9, 122) < (o.lit ?? 0.42) && !o.shut ? glow(5 + (zz < 0.5 ? 1 : 0)) : ((S.m = SLATE), -1.6); }
       return zz < 0.09 || ab(ab(u) - zz * 0.4 - half * 0.32) < 0.055 || ab(u) < 0.05 ? ((S.m = WOOD), -0.3) : (noise(a * 3 + b, z * 3, 5) - 0.5) * 0.6;
     }
-    const k = kindOf(p), aq = ab(p.q);
+    const st = SHUTTERS.size && p.n ? SHUTTERS.get(seed * 1000 + (p.x ? 500 : 0) + p.n * 50 + p.i) : undefined, k = st !== undefined ? 1 : kindOf(p), aq = ab(p.q);
     if (p.n === 0) {
       if (k === 2 && p.zz < 1.08) { if (aq < 0.24 && p.zz < 1.02) return (S.m = WOOD), ((p.q * 9 + 40) % 1) < 0.16 ? -1.4 : aq > 0.2 ? 0.7 : -0.5; if (aq < 0.33) return (S.m = PALE), 0.5; }
       if (k === 1 && aq < 0.24 && p.zz > 0.55 && p.zz < 1.08) return pane(p, 0.55, 1.08, 0.24, isLit(p));
       return 0;
     }
     if (k === 1) {
-      if (aq < 0.25 && p.zz > 0.4 && p.zz < 1.0) return pane(p, 0.4, 1.0, 0.25, isLit(p));
+      if (st !== undefined && st < 2 && p.zz > 0.4 && p.zz < 1.0 && (st ? aq > 0.13 && aq < 0.3 : aq < 0.25)) { const e = st ? mn(aq - 0.13, 0.3 - aq) : mn(aq, 0.25 - aq), f = mn(e, p.zz - 0.4, 1.0 - p.zz); return (S.m = h2(seed, 3, 124) > 0.5 ? CLOTH : FIR), f < 0.018 ? -2.4 : ab(p.zz - 0.52) < 0.03 || ab(p.zz - 0.88) < 0.03 ? 1.1 : ((p.zz * 11) % 1) < 0.3 ? -0.9 : 0.4; }
+      if (aq < 0.25 && p.zz > 0.4 && p.zz < 1.0) return pane(p, 0.4, 1.0, 0.25, st !== undefined ? st === 3 : isLit(p));
       // (its shutters, thrown open to both sides)
-      if (aq < 0.39 && p.zz > 0.4 && p.zz < 1.0 && h2(seed + p.i, p.n, 123) > 0.4) return (S.m = h2(seed, 3, 124) > 0.5 ? CLOTH : FIR), ((p.zz * 11) % 1) < 0.3 ? -0.9 : 0.4;
+      if (aq < 0.39 && p.zz > 0.4 && p.zz < 1.0 && (st !== undefined ? st > 1 : h2(seed + p.i, p.n, 123) > 0.4)) return (S.m = h2(seed, 3, 124) > 0.5 ? CLOTH : FIR), ((p.zz * 11) % 1) < 0.3 ? -0.9 : 0.4;
     }
     // THE FRAME: sill, rail and head; a post at each bay's edge; where there is no window a brace or two
     const post = p.w / 2 - aq < 0.05, rail = p.zz < 0.1 || p.zz > p.H - 0.09 || ab(p.zz - 0.34) < 0.045, brace = k === 0 && p.zz > 0.34 && ab(p.q * (h2(p.i, seed, 125) > 0.5 ? 1 : -1) - (p.zz - 0.72) * 0.62) < 0.05;
@@ -76,7 +79,7 @@ export function timber(x0: number, y0: number, x1: number, y1: number, g: number
     if (s * 0.735 - 0.05 < 0.03) return -1.2;
     const c = Math.floor(ab(w) / 0.17), f = ab(w) / 0.17 - c, t = l / 0.2 + (c & 1) * 0.5, i = Math.floor(t);
     if (ab(w) < 0.07) return 0.9;
-    if (noise(a * 1.3 + X, b * 1.3 + Y, 128) > 0.87 && h2(i, c, 129) > 0.45) return (S.m = FIR), -2;
+    if (noise(a * 1.3 + X, b * 1.3 + Y, 128) > 0.87 && h2(i, c, 129) > 0.45) return -1.3 + (t - i) * 0.4;
     return (f > 0.84 ? -1.0 : 0) + (h2(i + 60, c + seed, 130) - 0.5) * 1.15 + (t - i < 0.12 ? -0.35 : 0) + (noise(a * 0.6 + X, b * 0.6 + Y, 131) - 0.5) * 0.8;
   } });
   for (let d = 0; d < (o.dormers ?? 0); d++) {

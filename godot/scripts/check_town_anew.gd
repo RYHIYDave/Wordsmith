@@ -22,11 +22,14 @@ func run(M, hero, dir: String) -> void:
 	M.loot.taught = true
 	M.loot.quest_given = true
 	M.loot.ring_lit = true
-	if M._arg("town") != "":
+	if M._arg("town") != "" and M._arg("part") != "film":
 		await load("res://scripts/check_towns_look.gd").new().run(M, hero, dir)
 		return
 	if M._arg("part") == "film":
-		await load("res://scripts/check_town_film.gd").new().film(M, hero, dir)
+		if M._arg("town") == "camp":
+			await load("res://scripts/check_town_film.gd").new().camp(M, hero, dir)
+		else:
+			await load("res://scripts/check_town_film.gd").new().film(M, hero, dir)
 		return
 	await M.go_to("town", "gate")
 	_tag = "new" if M.town.anew != null else "today"

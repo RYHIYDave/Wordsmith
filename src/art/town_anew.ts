@@ -175,8 +175,9 @@ function mouths(): void {
     put((u, w, z) => mx(g(u, z), ab(w - 0.13) - 0.025, ab(u - s - (d * W) / 2) - W / 2 - 0.02, ab(z - 1.0) - 0.88), IRON, mn(s, s + d * W) - 0.03, 0.08, 0.1, mx(s, s + d * W) + 0.03, 0.18, 1.9);
   }
 }
+/** (`from`: its steps are the place laid with this and one more, and so on) */
 /** (`shadows`: what differs from step to step is the shadow of something that stands) */
-export type Mover = { again?: number[]; shadows?: boolean; kind: string; i: number; x: number; y: number; steps: (Step[] | null)[]; well?: Parameters<typeof A.withWell>[0] };
+export type Mover = { again?: number[]; shadows?: boolean; from?: number; kind: string; i: number; x: number; y: number; steps: (Step[] | null)[]; well?: Parameters<typeof A.withWell>[0] };
 export type Laid = { movers: Mover[]; more: Record<string, unknown>; stair: NonNullable<Parameters<typeof A.withWell>[0]> };
 /** The town whole: stood, lit and sealed. */
 /** (`step`: the smith's shadow, `smithShade`: the wall behind him is laid anew for each) */

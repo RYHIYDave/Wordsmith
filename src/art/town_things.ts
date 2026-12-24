@@ -92,18 +92,19 @@ function tent(X: number, Y: number): void {
   A.lamp(X - 0.95, Y + 0.12, 1.5, 4.4, 1.15, { fall: 2.6, dark: true });
 }
 /** His table: purple to the floor, a gold hem; what he sells on it. */
-export function table(X: number, Y: number): void {
-  const put = at(X, Y), H = 0.66;
-  put((a, b, z) => mn(mx(ab(a) - 1.26, ab(b) - 0.34 + 0.012 * Math.sin(a * 21), z - H), mx(ab(a) - 1.3, ab(b) - 0.38, ab(z - H) - 0.025)), PURPLE, 1.34, H + 0.04, { ry: 0.42, v: (a, b, z) => (z < 0.1 && z > 0.05 ? ((S.m = EMBER), -0.2) : z > H - 0.03 ? 0.5 : ab(z - H + 0.09) < 0.02 ? ((S.m = EMBER), 0) : (ab(b) > 0.3 ? Math.sin(a * 21) : Math.sin(b * 21)) * 0.45) });
+/** (`half`: how far it reaches to each side) */
+export function table(X: number, Y: number, half = 1.26): void {
+  const put = at(X, Y), H = 0.66, k = half / 1.26, short = k < 0.8;
+  put((a, b, z) => mn(mx(ab(a) - half, ab(b) - 0.34 + 0.012 * Math.sin(a * 21), z - H), mx(ab(a) - half - 0.04, ab(b) - 0.38, ab(z - H) - 0.025)), PURPLE, 1.34, H + 0.04, { ry: 0.42, v: (a, b, z) => (z < 0.1 && z > 0.05 ? ((S.m = EMBER), -0.2) : z > H - 0.03 ? 0.5 : ab(z - H + 0.09) < 0.02 ? ((S.m = EMBER), 0) : (ab(b) > 0.3 ? Math.sin(a * 21) : Math.sin(b * 21)) * 0.45) });
   const ware = (f: F3, m: number | F3, z1: number, v?: F3): void => put(f, m, 1.3, z1, { ry: 0.42, d: 0.05, z0: H, v });
   const flask = (a: number, b: number, z: number, c: number, e: number, r: number): number => mn(mx(Math.hypot(a - c, b - e, z - H - r) - r, H - z), mx(oct(a - c, b - e, r * 0.36), z - H - r * 3.1, H - z));
   const FL: [number, number, number, number, number][] = [[-1.08, 0.06, 0.105, PURPLE, 6], [-0.82, -0.1, 0.085, TEAL, 7], [-0.62, 0.12, 0.075, EMBER, 5], [-0.42, -0.08, 0.1, TEAL, 5]];
-  for (const [c, e, r, m, t] of FL) ware((a, b, z) => flask(a, b, z, c, e, r), CANVAS, H + 0.4, (_a, _b, z) => (z < H + r * 1.6 ? light(m, z > H + r * 1.35 ? t + 1 : t) : 0));
+  for (const [c, e, r, m, t] of short ? [FL[0], FL[2]] : FL) ware((a, b, z) => flask(a, b, z, c * k, e, r), CANVAS, H + 0.4, (_a, _b, z) => (z < H + r * 1.6 ? light(m, z > H + r * 1.35 ? t + 1 : t) : 0));
   // (rings on a cushion; a chain on a stand; a crystal on its foot; a scale)
   ware((a, b, z) => mx(ab(a + 0.05) - 0.17, ab(b - 0.08) - 0.13, z - H - 0.09 + ab(a + 0.05) * 0.2), TEAL, H + 0.14, (a, b) => (h2(Math.floor(a * 14), Math.floor(b * 14), 3) > 0.66 ? light(EMBER, 6) : 0));
-  ware((a, b, z) => mn(mx(ab(a - 0.38) - 0.12 + (z - H) * 0.12, ab(b + 0.06) - 0.05, z - H - 0.38), 9), WOOD, H + 0.4, (a, _b, z) => (ab(Math.hypot((a - 0.38) * 1.3, z - H - 0.34) - 0.13) < 0.022 && z < H + 0.34 ? light(EMBER, 7) : 0));
-  ware((a, b, z) => mn(mx(oct(a - 0.78, b, 0.1 - (z - H) * 0.5), z - H - 0.12), mx(oct(a - 0.78, b, 0.105 - ab(z - H - 0.25) * 0.45), ab(z - H - 0.27) - 0.19)), (_a, _b, z) => (z > H + 0.12 ? TEAL : EMBER), H + 0.48, (a, b, z) => (z > H + 0.12 ? light(TEAL, a - 0.78 + b > 0.02 ? 6 : 8) : 0));
-  ware((a, b, z) => mn(mx(oct(a - 1.1, b, 0.018), z - H - 0.34), mx(ab(a - 1.1) - 0.16, ab(b) - 0.015, ab(z - H - 0.33) - 0.014), mx(oct(ab(a - 1.1) - 0.14, b, 0.06), ab(z - H - 0.13) - 0.015), mx(oct(a - 1.1, b, 0.07), z - H - 0.03)), EMBER, H + 0.38);
+  ware((a, b, z) => mn(mx(ab(a - 0.38 * k) - 0.12 + (z - H) * 0.12, ab(b + 0.06) - 0.05, z - H - 0.38), 9), WOOD, H + 0.4, (a, _b, z) => (ab(Math.hypot((a - 0.38 * k) * 1.3, z - H - 0.34) - 0.13) < 0.022 && z < H + 0.34 ? light(EMBER, 7) : 0));
+  ware((a, b, z) => mn(mx(oct(a - 0.78 * k, b, 0.1 - (z - H) * 0.5), z - H - 0.12), mx(oct(a - 0.78 * k, b, 0.105 - ab(z - H - 0.25) * 0.45), ab(z - H - 0.27) - 0.19)), (_a, _b, z) => (z > H + 0.12 ? TEAL : EMBER), H + 0.48, (a, b, z) => (z > H + 0.12 ? light(TEAL, a - 0.78 * k + b > 0.02 ? 6 : 8) : 0));
+  ware((a, b, z) => mn(mx(oct(a - 1.1 * k, b, 0.018), z - H - 0.34), mx(ab(a - 1.1 * k) - 0.16, ab(b) - 0.015, ab(z - H - 0.33) - 0.014), mx(oct(ab(a - 1.1 * k) - 0.14, b, 0.06), ab(z - H - 0.13) - 0.015), mx(oct(a - 1.1 * k, b, 0.07), z - H - 0.03)), EMBER, H + 0.38);
 }
 function forge(X: number, Y: number): void {
   const put = at(X, Y);
@@ -125,7 +126,7 @@ export function anvil(X: number, Y: number): void {
   A.lamp(X + 0.1, Y - 0.1, 0.95, 2.2, 0.8, { fall: 1, dark: true });
 }
 /** The hot iron as it lies on the anvil (while he has it in his tongs it does not). */
-export const hotIron = (): void => at(19.5, 8.5)((a, b, z) => mx(ab(a + 0.02) - 0.24, ab(b - 0.01) - 0.035, ab(z - 0.685) - 0.03), EMBER, 0.3, 0.74, { d: 0.02, z0: 0.62, safe: true, v: (a) => light(EMBER, a < 0.08 ? 8 : a < 0.16 ? 6 : 4) });
+export const hotIron = (X = 19.5, Y = 8.5): void => at(X, Y)((a, b, z) => mx(ab(a + 0.02) - 0.24, ab(b - 0.01) - 0.035, ab(z - 0.685) - 0.03), EMBER, 0.3, 0.74, { d: 0.02, z0: 0.62, safe: true, v: (a) => light(EMBER, a < 0.08 ? 8 : a < 0.16 ? 6 : 4) });
 function rack(X: number, Y: number): void {
   const put = at(X, Y);
   put((u, w, z) => mn(mx(ab(ab(u) - 0.46) - 0.04, ab(w + 0.2) - 0.05, z - 1.02), mx(ab(u) - 0.5, ab(w + 0.2) - 0.035, mn(ab(z - 0.92), ab(z - 0.28)) - 0.035), mx(ab(ab(u) - 0.46) - 0.05, ab(w + 0.1) - 0.24, z - 0.06)), WOOD, 0.55, 1.05, { ry: 0.45 });
@@ -325,8 +326,8 @@ export function washing(x: number, y0: number, y1: number, z: number, sway = 0):
   });
 }
 /** A waypoint's disc of stone; its lines burn in the floor's own row of the ring's light. */
-export function waypoint(X: number, Y: number): void {
-  at(X, Y)((a, b, z) => mn(mx(oct(a, b, 0.78), z - 0.05), mx(oct(a, b, 0.62), z - 0.1)), STONE, 0.82, 0.12, { lies: true, v: (a, b, z) => { const q = Math.hypot(a, b); if (z > 0.08 && (ab(q - 0.5) < 0.026 || (q < 0.44 && ab(Math.sin(Math.atan2(b, a) * 3)) * q < 0.03) || q < 0.08)) { S.m = FLAG; S.row = 4; S.glow = 7; return 0; } return 0.3; } });
+export function waypoint(X: number, Y: number, asleep = false): void {
+  at(X, Y)((a, b, z) => mn(mx(oct(a, b, 0.78), z - 0.05), mx(oct(a, b, 0.62), z - 0.1)), STONE, 0.82, 0.12, { lies: true, v: (a, b, z) => { const q = Math.hypot(a, b); if (z > 0.08 && (ab(q - 0.5) < 0.026 || (q < 0.44 && ab(Math.sin(Math.atan2(b, a) * 3)) * q < 0.03) || q < 0.08)) { if (asleep) return -1.6; S.m = FLAG; S.row = 4; S.glow = 7; return 0; } return 0.3; } });
 }
 export function caravan(): void {
   const K = 0.14;
