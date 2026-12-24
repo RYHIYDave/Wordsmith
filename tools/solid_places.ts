@@ -26,6 +26,7 @@ import { MIST as HOUSE_MIST } from '../src/art/quiet_house_kit';
 import { CITY, layHouse } from '../src/art/quiet_house';
 import * as MASQUE from '../src/art/masque_anew';
 import { MIST as MASQUE_MIST } from '../src/art/masque_kit';
+import * as LAST from '../src/art/last_hall';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
@@ -129,6 +130,11 @@ export const PLACES: Record<string, Place> = {
   masque: {
     out: 'godot/assets/masque_anew', layings: ['floor17'], deep: MASQUE.NIGHT, mist: MASQUE_MIST,
     lay: () => MASQUE.layMasque(read('godot/assets/floor17/layout.json') as Layout, read('tools/floor17_things.json')),
+  },
+  // (the bottom of the Shaft, the last boss's arena: no laying, only pictures: `npx tsx tools/godot_solid.ts last deep`)
+  last: {
+    out: 'godot/assets/last_anew', layings: [], mist: 0, lay: () => { LAST.lay(); return { movers: [], more: {} }; },
+    sky: { pictures: LAST.PICTURES, tones: () => ({ night: [], day: [] }), more: { get rows() { return LAST.rowsOf(); }, wall: LAST.WALL_AT, floor: LAST.FLOOR_AT, hang: LAST.HANG, winches: LAST.WINCHES, r: LAST.R, rh: LAST.RH } },
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */
