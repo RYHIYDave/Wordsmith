@@ -1,4 +1,4 @@
-## THE CLERIC'S STAND-IN LOOK (six_look.gd): the censer on its chain and the smoke it leaves, her pane of light, the circle over her head, the wave of
+## THE CLERIC'S STAND-IN LOOK (six_look.gd): the flail on its chain and the smoke it leaves, her pane of light, the circle over her head, the wave of
 ## her element; the coals, brighter the longer she fights.
 extends "res://scripts/heroes/six_look.gd"
 
@@ -59,7 +59,7 @@ func floor_things() -> void:
 			piece(self, at((g["at"] as Vector2) + q), [[-6, 0], [6, 0], [2, -tall * 0.6], [0, -tall], [-4, -tall * 0.5]], EL["fire"][1] if i % 2 else EL["fire"][2])
 
 
-func _censer(c: CanvasItem, from: Vector2, o: Vector2) -> void:
+func _flail(c: CanvasItem, from: Vector2, o: Vector2) -> void:
 	var H := hue()
 	for i in 7:
 		var p := from.lerp(o, (i + 0.5) / 7.0)
@@ -79,7 +79,7 @@ func air_things(c: CanvasItem) -> void:
 		var u: Vector2 = s["u"]
 		if int(s["n"]) == 2:
 			c.draw_line(at(o, z), at(o + u * float(s["r"]) * q, z), Color(H[1], al), 9.0)
-			_censer(c, at(o, z), at(o + u * float(s["r"]) * q, z))
+			_flail(c, at(o, z), at(o + u * float(s["r"]) * q, z))
 			continue
 		var way := 1.0 if int(s["n"]) == 0 else -1.0
 		var band := PackedVector2Array()
@@ -89,7 +89,7 @@ func air_things(c: CanvasItem) -> void:
 			band.append(at(o + u.rotated(way * lerpf(-1.8, 1.8, q * (12 - i) / 12.0)) * (float(s["r"]) - 0.15 - 0.5 * (12 - i) / 12.0), z))
 		if q > 0.1:
 			c.draw_colored_polygon(band, Color(H[1], al * 0.8))
-		_censer(c, at(o, z), at(o + u.rotated(way * lerpf(-1.8, 1.8, q)) * float(s["r"]), z))
+		_flail(c, at(o, z), at(o + u.rotated(way * lerpf(-1.8, 1.8, q)) * float(s["r"]), z))
 	if kit.warding():
 		var side := Vector2(-h.face.y, h.face.x)
 		var a: Vector2 = at(h.world + h.face * 0.9 - side * 1.1)
@@ -106,7 +106,7 @@ func air_things(c: CanvasItem) -> void:
 		for i in 14:
 			var q := a - i * 0.13
 			c.draw_circle(at(h.world + Vector2.from_angle(q) * r, 84.0), 8.0 - i * 0.45, Color(H[1], 0.7 - i * 0.05))
-		_censer(c, up, at(h.world + Vector2.from_angle(a) * r, 84.0))
+		_flail(c, up, at(h.world + Vector2.from_angle(a) * r, 84.0))
 	for w in kit.waves:
 		var side := Vector2(-w["dir"].y, w["dir"].x)
 		for i in 7:

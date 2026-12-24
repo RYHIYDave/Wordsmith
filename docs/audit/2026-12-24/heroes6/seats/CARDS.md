@@ -106,8 +106,8 @@ Percents are of attack damage as the move cards say them (with "cards that tell 
 | path | talent | card | measured |
 |---|---|---|---|
 | root | Push Through | You roll behind your ward: enemies you pass take 60% damage and are thrown 1.2 tiles aside. Bosses are only hit. | 59%, 1.2 tiles |
-| root | Longer Chain | Censer Swing reaches 0.5 tiles further. | one 3.5 off is struck by the first |
-| ember | Embers | Censer Swing sets enemies on fire for 30% damage over 3 seconds. | 30% over 3 s |
+| root | Longer Chain | Flail reaches 0.5 tiles further. | one 3.5 off is struck by the first |
+| ember | Embers | Flail sets enemies on fire for 30% damage over 3 seconds. | 30% over 3 s |
 | ember | White Hot | You deal 20% more damage while your coals are at their brightest. | 131% |
 | ember | Burning Ward | The Ward's burst sets enemies on fire for 60% damage over 3 seconds. | 60% over 3 s |
 | ember | Ashes | Judgement leaves burning ground for 4 seconds, for 40% damage a second within 1.8 tiles. | 169% to one who came to stand there |
@@ -120,11 +120,11 @@ Percents are of attack damage as the move cards say them (with "cards that tell 
 | frost | Walk On | Holding the Ward does not slow you. | 100% of her pace |
 | frost | Deep Cold | The Ward's burst freezes enemies. Does not affect Bosses. | 1.0 s |
 | storm | Static | Every 3rd swing throws lightning at up to 3 enemies within 5 tiles for 40% damage. | one behind her: 38% |
-| storm | Strong Wrists | Censer Swing is 12% faster. | 1.12 times as quick |
+| storm | Strong Wrists | Flail is 12% faster. | 1.12 times as quick |
 | storm | Answer From Above | Each blow the Ward stops throws lightning at the nearest enemy for 50% damage. | 51% |
 | storm | Three Strokes | Judgement comes down 3 times, one behind the other, each for half its damage. | the near one 477%, the far one 308% |
 | storm | Three Waves | Judgement sends out 3 waves instead of 1. | 3 |
-| storm | The Long Circle | The circling censer deals 40% damage instead of 25%. | 1.3 s under it: 190% |
+| storm | The Long Circle | The circling flail deals 40% damage instead of 25%. | 1.3 s under it: 190% |
 
 ## Spellslinger
 

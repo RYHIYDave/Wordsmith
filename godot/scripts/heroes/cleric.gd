@@ -1,9 +1,9 @@
 ## THE CLERIC (six.gd; the frame she shares, six_kit.gd). One way of playing: she stands where she stands, takes it on her ward, and gives it back.
-##   TAP, CENSER SWING    three swings that never stop the iron: a wide arc at 2.6 tiles, 110%; low at the knees, 90% and slowed; straight out to 3.4
+##   TAP, FLAIL    three swings that never stop the iron: a wide arc at 2.6 tiles, 110%; low at the knees, 90% and slowed; straight out to 3.4
 ##                        tiles, 170%. Slow to begin; nothing knocks her out of one.
 ##   HOLD, THE WARD       a pane before her (120 degrees) for as long as it is held, 4 s at most: what comes from there is stopped and stored. Let go:
 ##                        out over them, 3 tiles, 60% and half of what it stored. It breaks when it has taken a third of her life.
-##   BIG, JUDGEMENT       a charge: the censer round over her head, 1.5, 2.5, 3.5 tiles, 25% four times a second to all under it. Let go: down along the
+##   BIG, JUDGEMENT       a charge: the flail round over her head, 1.5, 2.5, 3.5 tiles, 25% four times a second to all under it. Let go: down along the
 ##                        aim, 3, 4.5, 6 tiles off, 200, 320, 500% within 1.8 tiles, and a wave of her element walks on 4 tiles, 60%.
 ##   THE ROLL TURNED      (clpush) behind her ward and through them: thrown aside, 60%.
 extends "res://scripts/heroes/six_kit.gd"
@@ -20,7 +20,7 @@ var taken := 0.0
 var _singe_t := 0.0
 ## the waves walking: {x, y, dir, left, frac, had}
 var waves: Array = []
-## the censer coming down: {to, t, step, frac, way}
+## the flail coming down: {to, t, step, frac, way}
 var falls: Array = []
 var blocked := 0
 var released: Array = []

@@ -14,7 +14,7 @@ const FROM := {
 	"assassin": ["Demonic Tome", ["Twin Daggers"]],
 	"cannoneer": ["Greatsword", ["Cannon"]],
 	"gladiator": ["Greatsword", ["Sword and Shield", "Arena Sword", "Twin Swords"]],
-	"cleric": ["Greatsword", ["Censer"]],
+	"cleric": ["Greatsword", ["Flail"]],
 	"spellslinger": ["Bow", ["Bone Wands"]],
 }
 ## kind: [picture's row, its three names, plain to best (a base's own place among its kind's three)]
@@ -25,7 +25,7 @@ const KINDS := {
 	"Sword and Shield": [3, ["Iron Sword and Shield", "Steel Sword and Shield", "War Sword and Shield"]],
 	"Arena Sword": [4, ["Iron Arena Sword", "Steel Arena Sword", "War Arena Sword"]],
 	"Twin Swords": [5, ["Iron Twin Swords", "Steel Twin Swords", "War Twin Swords"]],
-	"Censer": [6, ["Iron Censer", "Steel Censer", "War Censer"]],
+	"Flail": [6, ["Iron Flail", "Steel Flail", "War Flail"]],
 	"Bone Wands": [7, ["Bleached Wands", "Horn Wands", "Hunting Wands"]],
 }
 const BASES := {

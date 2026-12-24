@@ -73,12 +73,12 @@ const OF := {
 		"lines": {"arrival": ["I am here now. You may start praying.", "Stand behind me.", "There is work here."],
 			"quips": ["Kneel.", "Not one step.", "Enough.", "Be judged."]},
 		"skills": [
-			{"id": "clswing", "name": "Censer Swing", "kind": "melee", "icon": "slam", "dmg": 1, "even": 1.5, "range": 2.6, "verb": "SWING", "windup": 0.36, "follow": 0.34, "arc": true, "arcCos": -0.2,
+			{"id": "clswing", "name": "Flail", "kind": "melee", "icon": "slam", "dmg": 1, "even": 1.5, "range": 2.6, "verb": "FLAIL", "windup": 0.36, "follow": 0.34, "arc": true, "arcCos": -0.2,
 				"desc": "Three swings in turn: 110% damage in a wide arc, 90% damage low that slows enemies by 30%, then 170% damage straight ahead up to 3.4 tiles. Nothing can push you out of a swing."},
 			{"id": "clward", "name": "Ward", "kind": "sixward", "icon": "orb", "dmg": 0.6, "even": 1.5, "cooldown": 5, "mana": 16, "range": 3, "radius": 3, "channel": 4.0, "tick": 0.25, "verb": "RAISE THE WARD", "windup": 0.1, "follow": 0.35,
 				"desc": "Hold up to 4 seconds: a wall of light stops every blow from the front. Let go: it bursts up to 3 tiles ahead for 60% damage plus half of what it stopped. It breaks after taking a third of your life."},
 			{"id": "cljudge", "name": "Judgement", "kind": "sixbig", "icon": "beam", "dmg": 1, "even": 1.5, "cooldown": 15, "mana": 14, "range": 6, "radius": 1.8, "verb": "BRING IT DOWN",
-				"desc": "Hold to charge, 3 steps: the censer circles 1.5, 2.5 or 3.5 tiles around you for 25% damage 4 times a second. Let go: it comes down 3, 4.5 or 6 tiles ahead for 200%, 320% or 500% damage, and a wave rolls on for 4 tiles for 60%."}]},
+				"desc": "Hold to charge, 3 steps: the flail circles 1.5, 2.5 or 3.5 tiles around you for 25% damage 4 times a second. Let go: it comes down 3, 4.5 or 6 tiles ahead for 200%, 320% or 500% damage, and a wave rolls on for 4 tiles for 60%."}]},
 	"spellslinger": {
 		"class": {"name": "Spellslinger", "blurb": "Six spells, two wands, one dance.", "primary": "dex", "two": ["dex", "int"], "attrs": {"str": 6, "dex": 11, "int": 11}, "starts": "bow"},
 		"body": ["ranger", "dungeon", "town", "ranger", "ranger"], "word": {"word": "lightning", "skill": 0},
