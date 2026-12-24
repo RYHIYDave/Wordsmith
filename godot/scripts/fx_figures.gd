@@ -204,7 +204,7 @@ func _tint(q: Array) -> Color:
 		return Color(0, 0, 0, 0)
 	# (struck: it flashes white, monster.gd's own)
 	var struck = m.get("_flash")
-	if struck != null and float(struck) > 0.0:
+	if struck != null and float(struck) > 0.0 and not fx.Kit.ON:
 		return Color(0, 0, 0, 0)
 	var base := _state_tint(q, m)
 	# (m3: a melded word's mark, where it is stronger than its state's own: render.ts tintM3, `tn[1] > overA`)

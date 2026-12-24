@@ -750,8 +750,13 @@ static func ring_points(at: Vector2, r: float, here: Vector2) -> PackedVector2Ar
 	return out
 
 
+## Whether the mark on the floor is shown now.
+func marked() -> bool:
+	return true
+
+
 func draw_mark(c: CanvasItem, here: Vector2, shade := true) -> void:
-	if st != "hold" or str(D["mark"]) == "":
+	if st != "hold" or str(D["mark"]) == "" or not marked():
 		return
 	var end := end_of(h.world, dir if str(D["kind"]) == "charge" else h.face, far)
 	var pts := PackedVector2Array()

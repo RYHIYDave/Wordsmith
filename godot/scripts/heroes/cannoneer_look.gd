@@ -20,7 +20,7 @@ func stands_now(_dt_: float) -> void:
 	var T = things()
 	if T == null:
 		return
-	T.relit(kit.h.art._key_now, kit.h.art.more["looks"][kit.h.art._key_now] if kit.h.art.more["looks"].has(kit.h.art._key_now) else {})
+	T.relit(kit.h.art._key_now, kit.h.art.more.get("looks", {}).get(kit.h.art._key_now, {}))
 	for i in kit.kegs.size():
 		var g: Dictionary = kit.kegs[i]
 		stand("keg%d" % i, T.pic("keg_lit", clampf(3.0 - float(g["t"]), 0.0, 2.99)), Vector2(g["x"], g["y"]))
@@ -48,7 +48,7 @@ func _over_him() -> void:
 		if L == null or K.count(int(a.last[0]), int(L["at"])) <= int(a.last[2]):
 			s.visible = false
 			continue
-		K.relit(a._key_now, a.more["looks"].get(a._key_now, {}))
+		K.relit(a._key_now, a.more.get("looks", {}).get(a._key_now, {}))
 		var f: Dictionary = K.frame(int(a.last[0]), int(L["at"]), int(a.last[2]))
 		Ink.wear(s, f["tex"])
 		s.position = kit.h._sprite.position

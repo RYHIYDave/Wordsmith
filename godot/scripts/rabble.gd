@@ -163,7 +163,10 @@ func step(dt: float, hero) -> void:
 		return
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - dt)
-		_sprite.self_modulate = Color(2.4, 2.4, 2.4) if _flash > 0.0 else Color.WHITE
+		var sided: bool = hero != null and is_instance_valid(hero) and hero.fx != null and hero.fx.Kit.ON
+		_sprite.self_modulate = Color(2.4, 2.4, 2.4) if _flash > 0.0 and not sided else Color.WHITE
+		if sided:
+			StruckSide.show(self, _sprite, hero.world)
 	# (a boss's entrance holds the hero: it gives way and looks on, as every other does: scene_safe.gd)
 	if SceneSafe.stand_by(self, dt):
 		vel = Vector2.ZERO
