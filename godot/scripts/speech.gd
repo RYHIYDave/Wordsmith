@@ -91,6 +91,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	if FileAccess.file_exists(DIR + "voices.json"):
 		V = JSON.parse_string(FileAccess.get_file_as_string(DIR + "voices.json"))
+		# (THE DEMON's lines, text alone: heroes/demon.gd LINES)
+		var DH := preload("res://scripts/heroes/demon.gd")
+		if DH.on():
+			for k in ["arrival", "cavein", "eyrie", "holdFalls"]:
+				V[k]["demon"] = DH.LINES[k]
+			V["quips"]["cls"]["demon"] = DH.LINES["quips"]
 
 
 func _hero():

@@ -20,6 +20,8 @@
 ## bolts; Smoulder's coals catching where it fell, embers and smoke going up (and its ground drawn as coals, as his).
 extends "res://scripts/fx_m52kit.gd"
 
+const Ink := preload("res://scripts/ink.gd")
+
 const IDS := ["momentum", "canker", "permafrost", "smoulder", "tempest", "tailwind", "bedrock", "haymaker", "bloat", "coldsnap", "flashfire", "jolt", "blink", "daze"]
 const SAND := [Color("#2a1c10"), Color("#5a4024"), Color("#9a7a4c"), Color("#d8b878"), Color("#f0dcac"), Color("#fff4dc")]
 var _mom := 0
@@ -498,7 +500,7 @@ func _ghost_of(tex: Texture2D) -> PackedInt32Array:
 	if _ghosts.has(key):
 		return _ghosts[key]
 	var runs := PackedInt32Array()
-	var img := tex.get_image()
+	var img := Ink.image(tex) if Ink.listed(tex) else tex.get_image()
 	if img != null:
 		if img.is_compressed():
 			img.decompress()

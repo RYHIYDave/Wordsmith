@@ -99,7 +99,9 @@ func _process(dt: float) -> void:
 	# (who is in the nettles is slowed, and stung when it is time)
 	if hero.alive and hero._act != "lunge":
 		if _step(hero, hero.world, dt):
+			hero.trap_by = "the nettles"
 			hero.hurt_by(hero.max_life * float(NETTLES["share"]), "phys", [], {}, null, hero.world)
+			hero.trap_by = ""
 			_hear(0.8)
 	hero.nettle_k = slow_of(hero)
 	if main._monsters != null:

@@ -13,6 +13,8 @@
 ## HIS PICTURES HERE ARE FIGURES OF THEIR OWN (prince_entrance, prince_entrance_props), let go of as his fight begins: his fight's not touched.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 static var PRINCE_INTRO := true
 
 const Iso := preload("res://scripts/iso.gd")
@@ -162,7 +164,7 @@ class Scene extends Node:
 			return
 		s.set_meta("now", [key, i])
 		var f := pic(key, i)
-		s.texture = f["tex"]
+		Ink.wear(s, f["tex"])
 		s.offset = f["offset"]
 
 	func put(layer: Node, key: String, i: int, where: Vector2) -> Sprite2D:

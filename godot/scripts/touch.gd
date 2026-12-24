@@ -42,7 +42,7 @@ const MODES := ["auto", "tap", "face", "one"]
 const LABEL := {"auto": "ATTACKS: AUTO AIM", "tap": "ATTACKS: WHERE YOU TAP", "face": "ATTACKS: THE WAY YOU FACE", "one": "ATTACKS: ONE HAND"}
 ## (main.ts SPOT_SIZE: how wide either side and how tall a thing is touched, game pixels)
 const SPOT_SIZE := {"way": [24, 26], "body": [22, 20], "wordsmith": [18, 54], "armourer": [18, 54], "mystic": [34, 40], "lexicon": [18, 44],
-	"stash": [20, 28], "stranger": [18, 54], "chained": [16, 42], "altar": [20, 30], "bossdoor": [20, 62]}
+	"stash": [20, 28], "stranger": [18, 54], "chained": [16, 42], "altar": [20, 30], "bossdoor": [20, 62], "testboard": [28, 50], "rift": [22, 66]}
 const KEEP := "user://touch.cfg"
 ## SWAP SIDES (his idea, 15 Dec 2026: “In the options, I need a toggle or control option so that you can control the character on the
 ## right side of the screen and tap on the left.”): MOVE: LEFT THUMB (as ever) or MOVE: RIGHT THUMB, the player's pick in OPTIONS and
@@ -476,7 +476,17 @@ func _press(action: String) -> void:
 	_pressed[action] = true
 
 
-func _release_all() -> void:
+## Is what is up over the game one under which a thumb's moves and its lifting are still heard here: the pause, the map, the bag, a film that
+## walks him? (`_resume_at`: a panel just shut, the game going on a frame later.) (The endless splash and others take every touch for themselves: a thumb lifted under them would push on for ever.)
+func _thumb_heard(h) -> bool:
+	if not on or h == null or not h.alive or main._title != null or main._cards != null:
+		return false
+	return (main._mini != null and (main._mini.open in ["pause", "map"] or main._mini._resume_at >= 0)) or (main._inv != null and main._inv.visible) or h.scene_pace > 0.0
+
+
+## `keep`: a thumb still on the glass stays what it was (the pause, the bag, the map or a film over the game: the stick pushed before is pushed
+## after, its moves and its lifting heard meanwhile: _input). An attack held is not kept: pressed again, never by itself.
+func _release_all(keep := false) -> void:
 	for a in _pressed:
 		Input.action_release(a)
 	_pressed = {}
@@ -484,9 +494,16 @@ func _release_all() -> void:
 	if h != null:
 		h.touch_aim = {}
 		h.auto_dir = Vector2.ZERO
-	stick["active"] = false
+	if not keep:
+		stick["active"] = false
 	aim["active"] = false
 	errand = {}
+
+
+## (the app put away: no thumb is on the glass when it comes back, whatever was heard of its lifting)
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and main != null:
+		_release_all()
 
 
 # --- the aim help (game/lock.ts) ---
@@ -615,6 +632,8 @@ func _process(dt: float) -> void:
 	if not on or h == null or not _playing():
 		var auto := _mouse_auto(h)
 		if not _pressed.is_empty() or (h != null and not h.touch_aim.is_empty() and not auto):
+			_release_all(_thumb_heard(h))
+		elif stick["active"] and not _thumb_heard(h):
 			_release_all()
 		_tap = null
 		_poke = null
@@ -765,7 +784,7 @@ func _process(dt: float) -> void:
 		var dd: float = h.world.distance_to(at)
 		if moving or float(errand["t"]) > 12.0 or (aim["active"] and aim["held"]):
 			errand = {}
-		elif dd < (0.4 if errand["kind"] == "way" else (1.0 if errand["kind"] == "body" else (2.0 if errand["kind"] == "chained" else (1.7 if errand["kind"] == "altar" else 1.6)))):
+		elif dd < (0.4 if errand["kind"] == "way" else (1.0 if errand["kind"] == "body" else (2.0 if errand["kind"] == "chained" else (1.7 if errand["kind"] == "altar" else (0.7 if errand["kind"] == "rift" else 1.6))))):
 			if errand["kind"] != "body":
 				_press("interact")
 				_after_interact = true
@@ -922,11 +941,19 @@ func _spot_at(p: Vector2) -> Dictionary:
 	var bd = main.get("practice_door")
 	if bd != null and is_instance_valid(bd):
 		test.call("bossdoor", "bossdoor", bd.AT, bd.spot())
+	# (THE TEST PAGE's board, the same: test_board.gd)
+	var tb = main.get("practice_board")
+	if tb != null and is_instance_valid(tb):
+		test.call("testboard", "testboard", tb.AT, tb.spot())
 	# (THE CHAINED RARE, while his chains hold him: touched, he is walked to and his chains broken there: chained_rare.gd)
 	for cr in main.get("chained_rares"):
 		if town == null and cr != null and is_instance_valid(cr) and cr.held():
 			var c: Vector2 = cr.m.world
 			test.call("chained", "chained", c, c)
+	# (THE RIFT's shimmer: touched, he walks into it: rift_play.gd)
+	var rf = main.get("rift")
+	if town == null and rf != null and is_instance_valid(rf) and rf.phase == "shimmer":
+		test.call("rift", "rift", rf.at, rf.at)
 	return found["best"]
 
 

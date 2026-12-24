@@ -445,6 +445,11 @@ func room(id: int) -> Dictionary:
 	return {}
 
 
+## Raised whenever a door's `want` is set (doors.gd, temple.gd): what has been worked out from which doors are shut holds till then
+## (monsters.gd _shut_fast).
+static var doors_set := 0
+
+
 ## Whether a place is inside a room.
 static func in_room(r: Dictionary, at: Vector2) -> bool:
 	return not r.is_empty() and at.x >= r["x"] and at.y >= r["y"] and at.x < r["x"] + r["w"] and at.y < r["y"] + r["h"]

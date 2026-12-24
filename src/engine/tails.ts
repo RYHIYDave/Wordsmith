@@ -44,6 +44,14 @@ export interface TailDef {
   glow?: { color: string; r: number; a: number; at?: number };
   /** The last pixels of the free end in another colour (a fringe), or none. */
   tip?: string;
+  /**
+   * CLOTH PAINTED ANEW (the heroes painted anew, art/anew_solid.ts): five tones, dark to light, in place of the three and of the dark seam round it:
+   * its upper edge lit, its under side dark, two folds running slantwise down it, dark where it comes out from under the knot.
+   */
+  cloth?: readonly [string, string, string, string, string];
+  /** The colour of the seam round it, where it is not the style's ink; and, for a plait, how many pixels long each crossing of it is. */
+  seam?: string;
+  weave?: number;
 }
 
 /** Where a tail is fixed on a frame. */
@@ -96,7 +104,19 @@ function rgb(hex: string): [number, number, number] {
 }
 
 /** The tails of one figure. */
+/** THE RANGER'S FEATHER PAINTED ANEW (art/ranger_anew.ts), off: the same feather, the same size, curve and swing, with a quill, barbs
+ * either side of it, a few notches and the light along its upper edge (`Tails.paint`). tails.gd BARBS is the same, line for line. */
+export const FEATHER = { barbs: false, id: 'r-feather' };
+/** Its tones, darkest first: the friend's cyan. */
+const BARB: readonly [number, number, number][] = [[12, 98, 124], [18, 136, 164], [34, 208, 224], [184, 255, 248], [26, 176, 200]];
+/** Where along it a notch is cut, and in which of its two sides. */
+const NOTCH: readonly (readonly [number, number])[] = [[0.36, 1], [0.58, -1], [0.8, 1]];
+
 export class Tails {
+  private near = new Float32Array(PW * PH);
+  private far = new Float32Array(PW * PH);
+  private wide = new Float32Array(PW * PH);
+  private sun = new Int8Array(PW * PH);
   private chains = new Map<string, Chain>();
   private clock = 0;
   private left = 0;
@@ -108,6 +128,9 @@ export class Tails {
   private cg: CanvasRenderingContext2D | null = null;
   private buf: ImageData | null = null;
   private mask = new Uint8Array(PW * PH);
+  /** (how far down its tail each pixel of cloth painted anew is, 0 to 255) */
+  private along = new Uint8Array(PW * PH);
+  private cross: Uint8Array | null = null;
 
   constructor(private defs: Readonly<Record<string, TailDef>>) {}
 
@@ -314,20 +337,34 @@ export class Tails {
    */
   paint(out: Uint8ClampedArray, over: boolean): { x0: number; y0: number; x1: number; y1: number } | null {
     const mask = this.mask;
+    const along = this.along;
+    const cloths: ([number, number, number][] | null)[] = [];
     let x0 = PW;
     let y0 = PH;
     let x1 = -1;
     let y1 = -1;
     const tones: [number, number, number][] = [];
     const tips: ([number, number, number] | null)[] = [];
+    const seams: [number, number, number][] = [];
+    const weaves: number[] = [];
+    const cross = (this.cross ??= new Uint8Array(PW * PH));
     let k = 0;
-    for (const c of this.chains.values()) {
+    let barb = 0;
+    for (const [id, c] of this.chains) {
       if (c.over !== over) continue;
       if (k === 0) mask.fill(0);
       k++;
       const d = c.def;
+      if (FEATHER.barbs && id === FEATHER.id) {
+        barb = k;
+        this.near.fill(1e9);
+      }
       tones.push(rgb(d.dark), rgb(d.mid), rgb(d.light));
       tips.push(d.tip ? rgb(d.tip) : null);
+      cloths.push(d.cloth ? d.cloth.map(rgb) : null);
+      seams.push(d.seam ? rgb(d.seam) : [INK[0], INK[1], INK[2]]);
+      const weave = d.weave ?? 0;
+      weaves.push(weave);
       // discs strung along the chain, half a picture pixel apart
       for (let i = 0; i < d.n; i++) {
         const ax = (c.p[i * 2] - this.ox) * 2 + HW;
@@ -350,6 +387,26 @@ export class Tails {
               if (ex * ex + ey * ey > r * r) continue;
               // (the last stretch of a fringed tail is marked apart: 100 + its number)
               mask[py * PW + px] = d.tip && t > 0.9 ? 100 + k : k;
+              if (d.cloth) along[py * PW + px] = Math.floor(t * 255);
+              // (of the feather: how far along it the dot is, and how far to which side of its quill)
+              if (barb === k) {
+                const e2 = ex * ex + ey * ey;
+                const m = py * PW + px;
+                if (e2 < this.near[m]) {
+                  const L = Math.hypot(bx - ax, by - ay) || 1;
+                  this.near[m] = e2;
+                  this.far[m] = t;
+                  this.wide[m] = (ex * (by - ay) - ey * (bx - ax)) / L;
+                  // (which of its two sides is the upper, toward the light, where it runs so)
+                  this.sun[m] = (bx - ax) * 0.8 - (by - ay) * 0.6 > 0 ? 1 : -1;
+                }
+              }
+              // (a plait: how far down its crossing a pixel is, each crossing a chevron with its point down the middle)
+              if (weave) {
+                const l = Math.hypot(bx - ax, by - ay) || 1;
+                const down = (i + u) * d.seg * 2 + (ex * (bx - ax) + ey * (by - ay)) / l;
+                cross[py * PW + px] = Math.floor(down + Math.abs(ex * (by - ay) - ey * (bx - ax)) / l + 60) % weave;
+              }
               if (px < x0) x0 = px;
               if (px > x1) x1 = px;
               if (py < y0) y0 = py;
@@ -364,6 +421,13 @@ export class Tails {
     y0 -= 1;
     x1 += 1;
     y1 += 1;
+    if (barb > 0) {
+      // (its notches: a bite out of its edge, slanting in toward the quill)
+      for (let i = 0; i < mask.length; i++) if (mask[i] === barb) for (const [at, sg] of NOTCH) {
+        const s = this.wide[i] * sg;
+        if (s > 0.75 && Math.abs(this.far[i] - at - s * 0.012) < 0.03) mask[i] = 0;
+      }
+    }
     const has = (i: number): boolean => mask[i] !== 0;
     for (let py = y0; py <= y1; py++) {
       for (let px = x0; px <= x1; px++) {
@@ -371,11 +435,14 @@ export class Tails {
         const o = i * 4;
         const m = mask[i];
         if (m === 0) {
-          // the seam: an empty pixel beside a filled one
-          if (has(i - 1) || has(i + 1) || has(i - PW) || has(i + PW)) {
-            out[o] = INK[0];
-            out[o + 1] = INK[1];
-            out[o + 2] = INK[2];
+          // the seam: an empty pixel beside a filled one, in that one's own seam colour (none round cloth painted anew)
+          const by = mask[i - 1] || mask[i + 1] || mask[i - PW] || mask[i + PW];
+          const of = (by > 100 ? by - 100 : by) - 1;
+          if (by && !cloths[of]) {
+            const ink = seams[of];
+            out[o] = ink[0];
+            out[o + 1] = ink[1];
+            out[o + 2] = ink[2];
             out[o + 3] = 255;
           } else out[o + 3] = 0;
           continue;
@@ -390,11 +457,38 @@ export class Tails {
           out[o + 3] = 255;
           continue;
         }
+        if (barb > 0 && m === barb) {
+          // (its bare pale quill where it leaves the cap, a thin dark line on up the middle; the upper vane lit along its edge, the under
+          // one a tone down, parted between its barbs)
+          const s = this.wide[i] * this.sun[i];
+          const top = !has(i - PW) || !has(i - 1);
+          const band = (((this.far[i] * 34 - Math.abs(s) * 1.1) % 5) + 5) % 5 < 1;
+          const tone = this.far[i] < 0.14 ? (s > -0.4 ? 3 : 1) : top && s > 0 ? 3 : Math.abs(s) < 0.42 && this.far[i] < 0.86 ? 1 : s > 0 ? 2 : band ? 0 : 4;
+          const c = BARB[tone];
+          out[o] = c[0];
+          out[o + 1] = c[1];
+          out[o + 2] = c[2];
+          out[o + 3] = 255;
+          continue;
+        }
         // lit from the upper left as the kit lights cloth: how many diagonal steps to the edge on
         // the lit side and on the shaded side decide the tone (two pixels of each, when it is thick enough)
         const a = !has(i - PW - 1) || (!has(i - 1) && !has(i - PW)) ? 1 : !has(i - 2 * PW - 2) || (!has(i - PW - 2) && !has(i - 2 * PW - 1)) ? 2 : 3;
         const b = !has(i + PW + 1) || (!has(i + 1) && !has(i + PW)) ? 1 : !has(i + 2 * PW + 2) || (!has(i + PW + 2) && !has(i + 2 * PW + 1)) ? 2 : 3;
-        const tone = b <= 1 && a > 1 ? 0 : a <= 1 ? 2 : b <= 2 && a > 2 ? 0 : a <= 2 && b > 2 ? 2 : 1;
+        const cloth = cloths[id - 1];
+        if (cloth) {
+          const t = along[i] / 255;
+          const way = (t * 2.6 + (a - b) * 0.09 + 0.1) % 1;
+          const q = (a <= 1 ? 4 : b <= 1 ? 0 : a === 2 && b > 2 ? 3 : b === 2 ? 1 : 2) - (way < 0.3 ? 1 : 0) - (t < 0.1 ? 1 : 0);
+          const e = cloth[Math.max(0, q)];
+          out[o] = e[0];
+          out[o + 1] = e[1];
+          out[o + 2] = e[2];
+          out[o + 3] = 255;
+          continue;
+        }
+        const plain = b <= 1 && a > 1 ? 0 : a <= 1 ? 2 : b <= 2 && a > 2 ? 0 : a <= 2 && b > 2 ? 2 : 1;
+        const tone = !weaves[id - 1] ? plain : cross[i] === 0 ? 0 : cross[i] === 1 ? Math.min(2, plain + 1) : plain;
         const c = tones[(id - 1) * 3 + tone];
         out[o] = c[0];
         out[o + 1] = c[1];

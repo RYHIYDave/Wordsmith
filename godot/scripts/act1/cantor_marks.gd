@@ -14,6 +14,8 @@
 ## (Painters that draw on the game's canvas lay game pixels: here each is two picture pixels square.)
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const CN := preload("res://scripts/act1/cantor.gd")
 
@@ -74,7 +76,7 @@ static func _copy_step(P, p: Dictionary, dt: float) -> void:
 		if to.length() > 0.01:
 			p["fx"] = to.normalized().x
 			p["fy"] = to.normalized().y
-		p["hand"] = CN.hand_of(true, Vector2(p["fx"], p["fy"]))
+		p["hand"] = CN.hand_of(true, Vector2(p["fx"], p["fy"]), p.get("fig"))
 		P.sfx.play("echo", linear_to_db(0.4))
 	var T0 := maxf(0.0, T1 - dt * float(p.get("cr", 1.0)))
 	if T0 >= float(move["long"]):
@@ -122,7 +124,7 @@ static func stands(P, p: Dictionary) -> void:
 		p["fx_stand"] = s
 	var f: Dictionary = fig.frame(float(p["fx"]), float(p["fy"]), list, i)
 	s.visible = true
-	s.texture = f["tex"]
+	Ink.wear(s, f["tex"])
 	s.flip_h = f["flip"]
 	s.scale = Vector2.ONE * float(f["scale"])
 	s.position = Iso.to_screen(p["x"], p["y"])
@@ -280,6 +282,7 @@ static func _still(P, name: String, i: int, scr: Vector2, alpha: float) -> void:
 	if i < 0 or i >= L.size() or int(L[i]) < 0:
 		return
 	var q: Array = P._fx["pics"][int(L[i])]
+	Ink.among(P, P._sheet(int(q[0])))
 	P.draw_texture_rect_region(P._sheet(int(q[0])), Rect2(scr + Vector2(q[5], q[6]), Vector2(q[3], q[4])), Rect2(q[1], q[2], q[3], q[4]), Color(1, 1, 1, alpha))
 
 

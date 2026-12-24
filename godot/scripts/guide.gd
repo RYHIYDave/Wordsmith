@@ -26,6 +26,7 @@
 extends RefCounted
 
 const Words := preload("res://scripts/words.gd")
+const QOF := preload("res://scripts/quests_one_floor.gd")
 
 const STEPS := 3.0
 ## (THE FIRST MELD: how far up from his feet the tap's ghost is laid on the wordsmith, game pixels on the screen)
@@ -148,6 +149,8 @@ func quest_log() -> Array:
 	var loot = main.loot
 	if loot == null or main.get("in_endless") == true or int(main.get("trial")) > 0 or main.get("practice") == true:
 		return []
+	if QOF.on():
+		return _log_now()
 	var out: Array = []
 	if not loot.ring_lit:
 		if loot.quest == "heart":
@@ -162,14 +165,16 @@ func quest_log() -> Array:
 	else:
 		match str(loot.furnace):
 			"asked":
-				out.append(QUEST_LOG["furnace"])
+				if not main.OneRun.lost(main, "furnace"):
+					out.append(QUEST_LOG["furnace"])
 			"gear":
-				out.append(QUEST_LOG["furnaceGear"])
+				if not main.OneRun.lost(main, "furnace"):
+					out.append(QUEST_LOG["furnaceGear"])
 			"out":
 				out.append(QUEST_LOG["furnaceOut"])
 	if loot.meld == "stone":
 		out.append(QUEST_LOG["meldCarried"])
-	elif loot.meld_ask and loot.meld == "":
+	elif loot.meld_ask and loot.meld == "" and not main.OneRun.lost(main, "meld"):
 		out.append(QUEST_LOG["meld"])
 	elif loot.first_meld_due():
 		out.append(QUEST_LOG["meldDust"] if loot.dust() < loot.meld_cost() else QUEST_LOG["meldFirst"])
@@ -177,6 +182,9 @@ func quest_log() -> Array:
 	# (THE MUSTER ROLL, asked first: its step, read from what is on the floor)
 	if q6 != null:
 		var rs: String = q6.roll_step()
+		# (ONE RUN, one_run.gd lost: a quest whose floor is behind him leaves no line he can never follow)
+		if rs in ["find", "more"] and main.OneRun.lost(main, "roll"):
+			rs = ""
 		match rs:
 			"find":
 				out.append(_logged("rollFindAny" if q6.roll_past_quarry() else "rollFind"))
@@ -192,7 +200,8 @@ func quest_log() -> Array:
 	if q6 != null:
 		match str(q6.feather):
 			"asked":
-				out.append(_logged("feather"))
+				if not main.OneRun.lost(main, "feather"):
+					out.append(_logged("feather"))
 			"got":
 				out.append(_logged("featherCarried"))
 			"given":
@@ -203,35 +212,116 @@ func quest_log() -> Array:
 					if p != null and is_instance_valid(p) and p.siege_broken():
 						out.append(_logged("wardstoneDone"))
 					else:
-						out.append(_logged("wardstone", q6.taken()) if q6.taken() < 3 else _logged("wardstoneWhole"))
+						if q6.taken() < 3 and main.OneRun.lost(main, "wardstone"):
+							pass
+						else:
+							out.append(_logged("wardstone", q6.taken()) if q6.taken() < 3 else _logged("wardstoneWhole"))
 	var q11 = main.get("quest1115")
 	if q11 != null:
 		match str(q11.jar):
 			"asked":
-				out.append(_logged("jar"))
+				if not main.OneRun.lost(main, "jar"):
+					out.append(_logged("jar"))
 			"got":
 				out.append(_logged("jarCarried"))
 			"given":
-				if int(loot.cleared) < 15:
+				if int(loot.cleared) < 15 and not main.OneRun.lost(main, "pages"):
 					out.append(_logged("pages", q11.taken()) if q11.taken() < 3 else _logged("pagesWhole"))
 		match str(q11.clapper):
 			"asked":
-				out.append(_logged("clapper"))
+				if not main.OneRun.lost(main, "clapper"):
+					out.append(_logged("clapper"))
 			"got":
 				out.append(_logged("clapperCarried"))
 	var q16 = main.get("quest1620")
 	if q16 != null:
-		if str(q16.bird) == "asked":
+		if str(q16.bird) == "asked" and not main.OneRun.lost(main, "bird"):
 			var n := _bits(int(q16.bird_parts))
 			out.append(_logged("bird", n) if n < 3 else _logged("birdWhole"))
 		if str(q16.court) == "asked":
 			out.append(_logged("courtWhole") if q16.court_due() == "courtGive" else _logged("court"))
-		if str(q16.captain_jar) == "got":
+		if str(q16.captain_jar) == "got" and not main.OneRun.lost(main, "captain"):
 			out.append(_logged("captain"))
 	# (QUEST PIECES NOT LEFT BEHIND: a quest piece lying here, its quest's line says to pick it up: quest_guard.gd)
 	var qg = main.get("quest_guard")
 	if qg != null:
 		out = qg.log_lines(out)
+	return out
+
+
+## THE QUESTS, ONE FLOOR EACH (quests_one_floor.gd): of what is under way, only what can be done on the floor he is on (in town: the
+## next), and what he has in hand to bring.
+func _log_now() -> Array:
+	var loot = main.loot
+	var out: Array = []
+	var n := QOF.floor_now(main)
+	if not loot.ring_lit:
+		if loot.quest == "heart":
+			out.append(QUEST_LOG["stoneCarried"])
+		elif loot.quest_given:
+			out.append(QUEST_LOG["stone"])
+	var f = main.get("furnace")
+	var fs: String = f.floor_step() if f != null and is_instance_valid(f) else ""
+	if fs != "":
+		out.append(QUEST_LOG["furnace_" + fs])
+	elif str(loot.furnace) == "out":
+		out.append(QUEST_LOG["furnaceOut"])
+	elif n == 3 and str(loot.furnace) in ["asked", "gear"]:
+		out.append(QUEST_LOG["furnace" if str(loot.furnace) == "asked" else "furnaceGear"])
+	if loot.meld == "stone":
+		out.append(QUEST_LOG["meldCarried"])
+	elif loot.meld_ask and loot.meld == "" and n == 5:
+		out.append(QUEST_LOG["meld"])
+	elif loot.first_meld_due():
+		out.append(QUEST_LOG["meldDust"] if loot.dust() < loot.meld_cost() else QUEST_LOG["meldFirst"])
+	var q6 = main.quest610
+	var rs: String = q6.roll_step()
+	match rs:
+		"back", "page":
+			out.append(QOF.log_line("roll" + rs.capitalize()))
+		"find":
+			if n >= 6 and n <= 10:
+				out.append(_logged("rollFind" if n == 6 else "rollFindAny"))
+		"guards", "take", "spare", "altar", "door":
+			out.append(_logged("roll" + rs.capitalize()))
+		"waves":
+			var ql: Array = QUEST_LOG["rollWave"]
+			out.append([ql[0], str(ql[1]) % [maxi(1, int(q6.holds.st[q6.roll_hold()]["wave"])), int(q6.holds.Q["hold"]["waves"]["n"])]])
+	if q6.feather == "got":
+		out.append(_logged("featherCarried"))
+	elif q6.feather == "asked" and n == QOF.FEATHER:
+		out.append(_logged("feather"))
+	if q6.hunt_whole():
+		out.append(QOF.log_line("huntWhole"))
+	elif q6.hunt_state == "asked" and n == QOF.HUNT:
+		out.append(QOF.log_line("hunt", q6.taken()))
+	var q11 = main.quest1115
+	if q11.jar == "got":
+		out.append(_logged("jarCarried"))
+	elif q11.jar == "asked" and n == QOF.JAR:
+		out.append(QOF.log_line("jar"))
+	if n == QOF.SEALS and int(loot.cleared) < QOF.SEALS and (q11.seals == "asked" or q11.taken() > 0 or not main.is_home(main.place)):
+		out.append(QOF.log_line("seals", q11.taken()) if q11.taken() < 3 else QOF.log_line("sealsWhole"))
+	if q11.clapper == "got":
+		out.append(_logged("clapperCarried"))
+	elif q11.clapper == "asked" and n >= 11 and n <= 15:
+		out.append(_logged("clapper"))
+	var q16 = main.quest1620
+	if q16.bird_whole():
+		out.append(QOF.log_line("birdWhole"))
+	elif q16.bird == "asked" and n == QOF.KEEP:
+		out.append(QOF.log_line("bird"))
+	if q16.court_due() == "courtGive":
+		out.append(_logged("courtWhole"))
+	elif q16.court == "asked" and n >= QOF.COURT and n <= 20:
+		out.append(_logged("court"))
+	if n == QOF.KEEP and not main.is_home(main.place) and q16.captain != null:
+		if q16.captain_jar == "got":
+			out.append(QOF.log_line("captain"))
+		elif q16._jar != null:
+			out.append(QOF.log_line("captainFind"))
+	if main.get("quest_guard") != null:
+		out = main.quest_guard.log_lines(out)
 	return out
 
 
@@ -396,6 +486,10 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 	if _speak.is_empty():
 		# (QUESTS610, F9_LAIRS: the ward-stone's hunt, DEFEAT each boss, when nothing else is to be said: ui/guide.ts huntBanner)
 		return main.quest610.hunt_banner(seen and not main.get_tree().paused, dt) if main.quest610 != null else {}
+	# (ONE FLOOR IS ONE RUN: no way to town from inside a floor while its boss lives: "Return to ...", "Speak to ..." a townsman wait,
+	# their time kept, till the waypoint home is awake; the knight-captain stands on the floor itself)
+	if main.OneFloor.here(main) and str(_speak["who"]) != "knight-captain" and (main.home_way == null or not main.home_way.open()):
+		return {}
 	if seen and not main.get_tree().paused:
 		_speak["t"] -= dt
 	var who: String = _speak["who"]
@@ -488,6 +582,8 @@ func _lesson() -> Dictionary:
 				return {"caption": "WORDSMITHING", "text": "Bring the MASTER RUNE-STONE to the wordsmith.", "sub": ""}
 			# (THE STAIRS CAVED IN behind him, his words: "push deeper into the prison", till a waypoint up is reached: main.gd
 			# caved_below; then the waypoint takes him up)
+			if main.OneFloor.here(main):
+				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Beat this floor's boss: the waypoint home wakes as he falls."}
 			if main.caved_below():
 				return {"caption": "WORDSMITHING", "text": "Push deeper into the prison", "sub": "Find your way back to the Wordsmith."}
 			if main.cave_in_on() and loot.stairs_caved:
@@ -666,7 +762,7 @@ func _back_now() -> String:
 		return "wordsmith"
 	if loot.ring_lit and loot.furnace == "out":
 		return "armourer"
-	if main.quest610 != null and main.quest610.on() and main.quest610.feather == "got":
+	if main.quest610 != null and main.quest610.on() and (main.quest610.feather == "got" or main.quest610.hunt_whole()):
 		return "mystic"
 	# (THE MUSTER ROLL: three pages his, the roll not given: act1/quest610.gd)
 	if main.quest610 != null and main.quest610.on() and main.quest610.roll_due() == "rollGive":
@@ -680,7 +776,7 @@ func _back_now() -> String:
 	# (QUESTS1620)
 	var q16 = main.quest1620
 	if q16 != null and q16.on():
-		if q16.bird != "mended" and q16.bird_parts == int(q16.Q["bits"]["all"]):
+		if q16.bird_whole():
 			return "armourer"
 		if q16.court_due() == "courtGive":
 			return "stranger"
