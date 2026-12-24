@@ -9,9 +9,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as zlib from 'node:zlib';
 import { paintHeap, RAMP, Shade, type Heap } from '../src/art/eye_bog';
 import { C30, h3, type V } from '../src/art/eye_eats';
-import { BITES, EYES, GROUPS, IN, LIMB, limb, LOOKS, MUD, SEA, TEETH, UNIT, WAVE_W, type Shot } from '../src/art/eye_feast';
-import { EMPTY as BARE } from '../src/art/eye_inside';
-import { LAND, ROOM, land, room } from '../src/art/eye_belly_bits';
+import { BITES, EYES, GROUPS, IN, LIMB, limb, LOOKS, MUD, SEA, TEETH, UNIT, type Shot } from '../src/art/eye_feast';
+import { BK, CAST, ground, stomach } from '../src/art/eye_feast_more';
+import { LAND } from '../src/art/eye_belly_bits';
 import { encodePng } from './png.mjs';
 
 const OUT = 'godot/assets/eye_feast', TMP = process.env.WS_FEAST_CACHE ?? '/tmp/eye_feast';
@@ -86,7 +86,7 @@ for (const g of paint) { const L = layers(g), n = GROUPS[g].n, all = Array.from(
 if (want.includes('limb')) {
   // (each a run of pieces in CHUNKS along it, once from its tip and once from its root; a corner: how far along, across and down in its own thickness, how
   //  near its piece's middle, its way out, its stuff and tone)
-  const CHUNKS = 10, STUFFS = ['peat', 'bark', 'weed', 'flesh', 'bone', 'wood', 'pale', 'iron', 'slime', 'stone', 'moss', 'water', 'mud'], parts: Buffer[] = []; let at = 0; man.limbs = {};
+  const CHUNKS = 10, STUFFS = ['peat', 'bark', 'weed', 'flesh', 'bone', 'wood', 'pale', 'iron', 'slime', 'stone', 'moss', 'water', 'mud', 'gold'], parts: Buffer[] = []; let at = 0; man.limbs = {};
   for (const n of ['arm', 'tongue'] as const) {
     const H = limb(n), L = LIMB[n], rad = (u: number): number => { const f = Math.max(0, Math.min(0.9999, u)) * (L.r.length - 1), i = Math.floor(f); return L.r[i] + (L.r[i + 1] - L.r[i]) * (f - i); }, runs: number[][] = [];
     const T = H.tris.map((t) => { const z = (t.a[2] + t.b[2] + t.c[2]) / 3 / L.len, v = [t.a, t.b, t.c].map((p, i) => { const u = p[2] / L.len, r = rad(u); return [u, -p[1] / r, p[0] / r, t.u.some((q) => q !== 0) || t.dk > -1 ? (i === 0 ? 1 : 0) : 0.5, -t.n[1], t.n[0], t.n[2], STUFFS.indexOf(t.m) * 6 + Math.max(0, Math.min(5, t.dk + 3))]; }); return { z, id: t.id, v }; });
@@ -96,12 +96,15 @@ if (want.includes('limb')) {
   const z = zlib as unknown as { zstdCompressSync(b: Uint8Array): Uint8Array }; const raw = Buffer.concat(parts); writeFileSync(`${OUT}/limb.bin`, z.zstdCompressSync(raw)); man.limbs.bytes = raw.length; man.limbs.chunks = CHUNKS; man.ramps = STUFFS.map((m) => RAMP[m as keyof typeof RAMP].map((c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('')).join(' ')); console.log(`  limb: ${raw.length / 32 / 3} triangles (twice over)`);
 }
 if (want.includes('room')) {
-  // (his stomach, bare: its picture, what its shader wants of each dot, how high its floor lies: as tools/bake_giant.ts, with nothing in it)
-  BARE.on = true; const p = room(), z = zlib as unknown as { zstdCompressSync(b: Uint8Array, o: unknown): Uint8Array; constants: Record<string, number> }, pk = (b: Uint8Array): Uint8Array => z.zstdCompressSync(b, { params: { [z.constants.ZSTD_c_compressionLevel]: 19 } }), rgb = new Uint8Array(p.d.length);
-  for (let o = 0; o < rgb.length; o += 4) if (p.d[o + 3] > 25) rgb.set([p.d[o], p.d[o + 1], p.d[o + 2], 255], o);
-  const P = pack('room', [{ w: p.w, h: p.h, ox: -p.ax, oy: -p.ay, rgb }]); man.groups.room = { file: P.file, sheets: P.sheets, pics: P.pics, fps: 0 };
-  const [a, b] = [pk(p.data), pk(land())]; writeFileSync(`${OUT}/belly.bin`, Buffer.concat([a, b])); man.belly = { file: 'belly.bin', room: ROOM, data: [0, a.length], land: { ...LAND, at: [a.length, b.length] }, isles: [] };
+  // (his stomach: its picture; what its shader wants of each dot: how high it lies (as eye_belly.gd measures, `BK` lengths to one) and what it is, 1 floor,
+  //  2 wall, 3 a rib or what stands there; and how high its floor lies, for the rules)
+  const z = zlib as unknown as { zstdCompressSync(b: Uint8Array, o: unknown): Uint8Array; constants: Record<string, number> }, pk = (b: Uint8Array): Uint8Array => z.zstdCompressSync(b, { params: { [z.constants.ZSTD_c_compressionLevel]: 19 } });
+  const w = 1720, h = 1000, ax = 860, ay = 524, H = stomach(), p = paintHeap(H, { w, h, k: K, mid: [0, 0, ((h / 2 - ay) / K) * 2], lamps: [] }, new Shade(CAST)), rgb = new Uint8Array(w * h * 4), data = new Uint8Array(w * h * 2);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = y * w + x; if (p.t[o] > 1e8) continue; const D = -p.t[o], U = -(y + 0.5 - ay) / K, Y = (C30 * U + 0.5 * D) / BK, Z = (-0.5 * U + C30 * D) / BK, X = (x + 0.5 - ax) / K / BK; rgb.set([p.c[o * 3], p.c[o * 3 + 1], p.c[o * 3 + 2], 255], o * 4); const m = H.tris[p.id[o]].m; data[o * 2] = Y < 44 ? Math.max(0, Math.min(191, Math.round((Y + 20) * 3))) : Math.min(255, Math.round(192 + (Y - 44) / 3.4)); data[o * 2 + 1] = Math.abs(Y - ground(X, Z)) < 9 && Math.hypot(X / 372, Z / 262) < 1.0 ? 1 : Math.hypot(X / 372, Z / 262) > 1.005 && Z > 0 ? 255 : m === 'flesh' || m === 'bark' || m === 'peat' ? 2 : 3; }
+  const P = pack('room', [{ w, h, ox: -ax, oy: -ay, rgb }]); man.groups.room = { file: P.file, sheets: P.sheets, pics: P.pics, fps: 0 };
+  const L = new Uint8Array(LAND.w * LAND.h); for (let j = 0; j < LAND.h; j++) for (let i = 0; i < LAND.w; i++) L[j * LAND.w + i] = Math.max(0, Math.min(255, Math.round((ground(i * LAND.cell - LAND.left, j * LAND.cell - LAND.top) - LAND.low) / LAND.step)));
+  const [a, b] = [pk(data), pk(L)]; writeFileSync(`${OUT}/belly.bin`, Buffer.concat([a, b])); man.belly = { file: 'belly.bin', room: { w, h, ax, ay }, data: [0, a.length], land: { ...LAND, at: [a.length, b.length] }, isles: [] };
 }
-man.bites = BITES; man.teeth = TEETH; man.in = IN; man.looks = { ...LOOKS, n: EYES.length }; man.mud = MUD.deep; man.wave = WAVE_W * K;
+man.bites = BITES; man.teeth = TEETH; man.in = IN; man.looks = { ...LOOKS, n: EYES.length }; man.mud = MUD.deep; delete man.wave;
 writeFileSync(file, JSON.stringify(man)); console.log(`${Object.keys(man.groups).length} groups, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 void (0 as unknown as Heap);

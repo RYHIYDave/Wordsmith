@@ -4,6 +4,7 @@
 // The space is eye_eats.ts's: X across, Y up from the stone, Z toward the camera, in lengths of which UNIT are a tile of the stone. The water lies at SEA.
 // A picture's own place (0, 0, 0) is named in each group's head line; the game sets it down where it wants it.
 import { add3, axes, h3, spline, vn, type V } from './eye_eats';
+import { ARM_EYES, MORE } from './eye_feast_more';
 import { arm, eye, head, Heap, SIZE, worm, type BogHead, type HeapView, type Stuff } from './eye_bog';
 
 export const UNIT = 640 / 17, SEA = -24;
@@ -91,10 +92,10 @@ export function wreck(H: Heap, kind: Wreck, o: V, ax: [V, V, V], k = 1): void {
 // --- the water he throws up: sheets of it, torn, with edges ---------------------------------------------------------------------------------------------
 /** A crown of water round a place, `k` through its life (0 to 1): sheets of it go up and out, flat, torn at their edges like his own hide, each in one
  *  piece from the water to its broken top; then they let go of the water, split, arch over and fall. */
-export function crown(H: Heap, rx: number, rz: number, up: number, k: number, sd: number, n = 26): void {
+export function crown(H: Heap, rx: number, rz: number, up: number, k: number, sd: number, n = 26, m: Stuff = 'water', broad = 1): void {
   const z = Math.sqrt(rx / 100);
   for (let i = 0; i < n; i++) {
-    const q = h3(i, 2, sd), a0 = (i + 0.8 * h3(i, 1, sd)) / n * TAU, vy = up * (2.5 + 3.4 * q * q), vo = 0.45 + 1.2 * h3(i, 4, sd), late = 0.1 * h3(i, 3, sd), g = up * 7.2, turn = (h3(i, 5, sd) - 0.5) * 0.7, L = 6, half = (9 + 15 * h3(i, 6, sd)) * z;
+    const q = h3(i, 2, sd), a0 = (i + 0.8 * h3(i, 1, sd)) / n * TAU, vy = up * (2.5 + 3.4 * q * q), vo = 0.45 + 1.2 * h3(i, 4, sd), late = 0.1 * h3(i, 3, sd), g = up * 7.2, turn = (h3(i, 5, sd) - 0.5) * 0.7, L = 6, half = (9 + 15 * h3(i, 6, sd)) * z * broad;
     const pos = (t: number, b = 0): V => { const o = 1 + vo * t, w = a0 + b + turn * t; return [Math.cos(w) * rx * o, SEA + vy * t - g * t * t, Math.sin(w) * rz * o]; };
     // (its two edges from its top down; torn: each step in or out by itself)
     const row = (e: number): { l: V; r: V; m: V; t: number } => { const t = k - late - e * 0.05, u = e / L, w = half * (0.1 + 1.15 * u) * (1.1 - 0.5 * k), j = (y: number): number => 0.5 + 0.8 * h3(i * 17 + e, y, sd), m = pos(Math.max(0, t)), s: V = [-Math.sin(a0), 0.25 * (h3(i, 8, sd) - 0.5), Math.cos(a0) * 0.8]; const sw = norm3(s); return { l: at(m, sw, -w * j(1), [0, 1, 0], (h3(i + e, 9, sd) - 0.5) * 9 * z), r: at(m, sw, w * j(2), [0, 1, 0], (h3(i + e, 10, sd) - 0.5) * 9 * z), m, t }; };
@@ -104,7 +105,7 @@ export function crown(H: Heap, rx: number, rz: number, up: number, k: number, sd
       if (h3(i * 11 + e, 7, sd) < 1.15 * k - 0.42) continue;
       const low = (p: V): V => [p[0], Math.max(SEA, p[1]), p[2]], out: V = [Math.cos(a0) * 0.35 - 0.3, 0.5, 0.7], gap = k > 0.45 ? 0.16 : 0, pin = (p: V, c: V): V => at(p, [c[0] - p[0], c[1] - p[1], c[2] - p[2]], gap), c = low([(A.m[0] + B.m[0]) / 2, (A.m[1] + B.m[1]) / 2, (A.m[2] + B.m[2]) / 2]);
       const P = e === 0 ? [low(A.l), at(low(A.m), [0, 1, 0], -9 * z), low(A.r), low(B.r), low(B.l)] : [low(A.l), low(A.r), low(B.r), low(B.l)];
-      H.slab(P.map((p) => pin(p, c)), out, 'water', { high: 2, thick: 1.5, mid: e, dk: (e === 0 ? 2 : 1) + (h3(i, e + 80, sd) < 0.35 ? -1 : 0) });
+      H.slab(P.map((p) => pin(p, c)), out, m, { high: 2, thick: 1.5, mid: e, dk: (e === 0 ? 2 : 1) + (h3(i, e + 80, sd) < 0.35 ? -1 : 0) });
     }
   }
 }
@@ -195,21 +196,6 @@ function smallEye(H: Heap, p: V, look: V, r: number, op: number, sd: number): vo
   for (const s of [1, -1]) H.slab([at(p, x, -r * 1.5, w, 2), at(p, x, -r * 0.5, Y, s * r * op * 0.62, w, 5), at(p, x, r * 0.5, Y, s * r * op * 0.62, w, 5), at(p, x, r * 1.5, w, 2), at(p, x, r * 0.7, Y, s * r * 1.35, w, 1), at(p, x, -r * 0.8, Y, s * r * 1.35, w, 1)], at(w, Y, s * 0.5), h3(sd, s + 2, 3) > 0.5 ? 'bark' : 'peat', { high: 2, thick: 4, dk: s > 0 ? 1 : 0 });
 }
 
-/** THE WATER COMING BACK, a piece of its front, laid side by side across the picture: a mat of torn sheets, beams and weed rolling over itself. */
-export const WAVE_W = 420;
-const wave = (i: number): Shot => {
-  const H = new Heap(), t = i / 6, W = WAVE_W;
-  // (sheets that lie along it, broad and thin, sliding up its back, over, and down its face; it is higher here, lower there; its crest is torn)
-  const swell = (x: number): number => 0.78 + 0.34 * Math.sin((x / W) * TAU + 0.6) * 0.5 + 0.22 * Math.sin((x / W) * TAU * 3 + 1.3) * 0.6;
-  for (let row = 0; row < 11; row++) for (let j = 0; j < 17; j++) {
-    const r = (z: number): number => h3(j, row, z + 3), roll = (row / 11 + t + r(1) * 0.1) % 1, a = roll * 3.0 - 0.25, x = -W / 2 + (j + r(8)) * W / 17, R = (72 + 12 * r(2)) * swell(x), y = SEA + 8 + R * Math.sin(Math.max(0, a)) * 1.35, z = R * 1.05 * Math.cos(a) - 20 + 26 * Math.sin((x / W) * TAU), w = 24 + 26 * r(3), l = 7 + 8 * r(4), down: V = [0, -Math.cos(a), Math.sin(a)], nn: V = [0.25 * (r(5) - 0.5), Math.sin(a) * 0.8 + 0.1, Math.cos(a) + 0.3], crest = roll > 0.36 && roll < 0.6, o: V = at([x, y, z], [0, 1, 0], crest ? 9 * r(9) : 0), tl = (r(10) - 0.5) * 12;
-    H.slab([at(o, [1, 0, 0], -w, down, -l * 0.2 + tl), at(o, [1, 0, 0], -w * 0.3, down, -l), at(o, [1, 0, 0], w * 0.7, down, -l * 0.7 - tl), at(o, [1, 0, 0], w * 1.1, down, l * 0.3 - tl), at(o, [1, 0, 0], w * 0.2, down, l * 0.9), at(o, [1, 0, 0], -w * 0.6, down, l * 0.7 + tl)], nn, r(12) > 0.95 ? 'weed' : 'water', { high: 0.6, thick: 5, dk: crest && r(7) > 0.55 ? 1 : r(6) > 0.7 ? 0 : -1 });
-    if (crest && r(13) > 0.5) { const s = 4 + 6 * r(14), c = at(o, [0, 1, 0], 10 + 22 * r(15), [0, 0, 1], 14 * r(16)); H.slab([at(c, [1, 0, 0], -s), at(c, [0, 1, 0], -s * 0.8), at(c, [1, 0, 0], s), at(c, [0, 1, 0], s)], [0, 0.4, 0.9], 'water', { high: 1, thick: 1, dk: 1 }); }
-  }
-  for (let e = 0; e < 7; e++) { const a = ((h3(e, 1, 90) + t) % 1) * 2.6, R = 92, c: V = [-W / 2 + (e + 0.5) * W / 7, SEA + 14 + R * Math.sin(a), R * 0.9 * Math.cos(a) - 10], d = (h3(e, 2, 90) - 0.5) * 2.4; if (e % 3 === 0) H.hang(c, 34, 12, e, 'weed'); else H.shaft([-1, -0.3, 0.4, 1].map((q) => at(c, [Math.cos(d), Math.sin(d) * 0.7, 0.3], q * (20 + 16 * h3(e, 3, 90)))), [4.4, 3], 'wood', { seed: e, sides: 4 }); }
-  return { H, lamps: [lamp(0, 30, 160, 0.9)] };
-};
-
 // --- THE EYE ON HIS TONGUE -----------------------------------------------------------------------------------------------------------------------------------
 /** Its pictures: turned to seven sides, in three heights; then shut by steps; then its pupil a thread; then lying on its side in the stone. Its place: its middle. */
 export const LOOKS = { yaw: [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9], pitch: [0.12, -0.28, -0.75], lids: [0.7, 0.4, 0.08], slits: [2.6, 1.1] };
@@ -256,8 +242,8 @@ export const GROUPS: Record<string, Group> = {
   piece: { fps: 0, n: 5, shot: (i) => { const H = new Heap(); chunk(H, [0, 0, 0], axes([0.05 * (i % 3 - 1), 1, 0.06], [0, 0, 1]), 92 - (i > 2 ? 8 : 0), 20 + i, { loose: 0.2, deep: 26 }); return { H, lamps: [], sea: -30 }; } },
   splash: { fps: 18, n: 12, shot: (i) => { const H = new Heap(); crown(H, 112, 88, 118, (i + 0.8) / 12, 4, 34); return { H, lamps: [lamp(0, 0, 150, 1.2)] }; } },
   spray: { fps: 15, n: 8, shot: (i) => { const H = new Heap(); crown(H, 38, 28, 60, (i + 0.8) / 9, 9, 13); return { H, lamps: [lamp(0, 0, 70, 1)] }; } },
-  wave: { fps: 12, n: 6, shot: wave },
   bed: { fps: 0, n: 1, shot: lies },
+  ...MORE,
 };
 
 /** HIS ARM AND HIS TONGUE, laid out straight, for the shader that bends them: how thick along them, in lengths, and how long they were painted. */
@@ -268,5 +254,10 @@ export function limb(k: keyof typeof LIMB): Heap { const H = new Heap(), q = LIM
     const u = 0.05 + 0.8 * (i + 0.7 * h3(i, 1, 61)) / 46, f = u * (q.r.length - 1), e = Math.floor(f), r = lerp(q.r[e], q.r[e + 1], f - e), s = i & 1 ? 1 : -1, a = s * (0.75 + 0.6 * h3(i, 2, 61)), c: V = [Math.sin(a) * r * 1.02, -Math.cos(a) * r * 1.02, u * q.len], L = r * (0.7 + 0.95 * h3(i, 3, 61)), sw = (h3(i, 4, 61) - 0.3) * 0.8;
     if (i % 5 === 2) { H.hang(c, L, 7, i + 300, 'weed', 0, [s, 0, 0]); continue; }
     H.shaft(Array.from({ length: 5 }, (_, j): V => { const t = j / 4; return [c[0] + s * L * (0.24 * t - 0.2 * t * t) + 3 * Math.sin(i + 4 * t), c[1] - L * t, c[2] + L * sw * t * t]; }), [3.6, 2.8, 2, 0.9], h3(i, 5, 61) > 0.5 ? 'bark' : 'peat', { sides: 4, seed: i + 7, dk: 1 });
-  } return H; }
+  }
+  // (his eyes, opening along the back of it)
+  if (k === 'arm') for (const [u, a, z] of ARM_EYES) { const f = u * (q.r.length - 1), e = Math.floor(f), r = lerp(q.r[e], q.r[e + 1], f - e), n: V = [Math.sin(a), Math.cos(a), 0], s: V = [Math.cos(a), -Math.sin(a), 0], c: V = [n[0] * r * 1.16, n[1] * r * 1.16, u * q.len], w: V = [0, 0, 1], g = (x: number, y: number, up = 0): V => at(c, w, x * z, s, y * z, n, up);
+    H.slab([g(-1.5, 0), g(-0.6, -0.95), g(0.6, -0.95), g(1.5, 0), g(0.6, 0.95), g(-0.6, 0.95)], n, 'peat', { high: 1, thick: 5, dk: -2 }); H.slab([g(-1.0, 0, 3), g(-0.4, -0.62, 3), g(0.4, -0.62, 3), g(1.0, 0, 3), g(0.4, 0.62, 3), g(-0.4, 0.62, 3)], n, 'gold', { high: 1.5, thick: 0, dk: 0 }); H.slab([g(-0.15, -0.6, 5), g(0.15, -0.6, 5), g(0.15, 0.6, 5), g(-0.15, 0.6, 5)], n, 'peat', { high: 0.3, thick: 0, dk: -4 });
+    for (const d of [-1, 1]) H.slab([g(-1.6, d * 0.1, 3), g(-0.5, d * 0.62, 6), g(0.5, d * 0.62, 6), g(1.6, d * 0.1, 3), g(0.6, d * 1.3, 1), g(-0.7, d * 1.3, 1)], at(n, s, d * 0.4), 'bark', { high: 2, thick: 3, dk: 1 }); }
+  return H; }
 void SIZE;
