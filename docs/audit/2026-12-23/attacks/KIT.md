@@ -41,6 +41,10 @@ melds is made of: `MATERIALS.md`. The rest are made with the same parts. Picture
 | `ember(p, way, fast)` | what flies off, along the way the blade goes | embers |
 | `lick(p, way, now)` | a flame thrown off the blade's end, where the blade rises | the rising cut |
 | `glow_on(at, r, dur, wait, soot)` | light on the floor: the stones there warmed in three flat steps, their edges that look at the fire lit (`fire_floor.gdshader`); `soot`: what is left | everywhere |
+| `shot`, `into` | a shot of it in flight, told each frame (`shot` in its row: flame, shard, jag, drop, puff), and where it goes in | arrows, hellbolt, thrown axe |
+| `wave`, `ray`, `orb`, `lies` | a front that runs over the floor, a beam, a ball that hangs, what waits in a trap | the Mage's and the Ranger's moves |
+| `ground(at, r, t, dur, id)` | the ground a word leaves (`LEFT.md`) | burning ground |
+| `bolt(a, b)`, `shatters(at)` | a fork between two points of the screen; ice that breaks | (Shock, thaw) |
 | `leap(a, b)` | a fork from one body to another, another every picture | (lightning's arcs) |
 | `light(m, from, secs)` | two flat steps of light on the side that looks at the fire; by day his shadow falls the other way | hero and struck |
 
@@ -85,7 +89,7 @@ picture and seen once more (`flick`). VENOM is one dark rope with one bright lin
 | steam | 0.53 MB | not measured since it was made smaller |
 
 - The worst frames are the ones in which a material is taken into memory, not blows.
-- A material is taken into memory when a move of his is first made of it, before the first blow. All five and the plain blade's map: 4.5 MB
+- A material is taken into memory when a move of his is first made of it, before the first blow. All five and the plain blade's map: 4.9 MB
   of the 6 that are allowed.
 - **The light on the floor copies the whole picture once a frame** for as long as a fire is burning (a copy of a piece of it reads the wrong place in this renderer).
   Not measured on a phone: the first thing to look at if a phone slows down (leave `_draw_light` out and everything else stands).
@@ -108,7 +112,10 @@ dots), the pictures in which it strikes, and how far each painted side turns it.
 | **Mage** | works, measured | her hand and the staff's tip | `mage_up_art.ts` | nothing |
 | **Tinkerer** | none | | | she strikes nobody with her wrench |
 
-Only the Warrior's sheet is made of a material so far; the others' takes the word's colours.
+**Every hero's sheet is made of the word's material now** (`heroes_all.mp4`), and so is what he sends: `attack_kit.gd` `_his_shots` reads his own kit's `shots`, `orbs` and `traps` each frame and
+draws them; the hero's own look asks `of_shot(p)` or `of_slot(i)` and leaves its picture out. **For a new thing that flies** (the Tinkerer's turrets of ab3db9e5c): if it is in `shots`, give its
+`look` a height in `HIGH` and a size in `LARGE`, and skip it where it was drawn; if it is told as a "vial", it has its tail already (`tinkerer_look.gd` `_tail`). The Warlock's and the Demon's fire is
+the row `hell`: fire's pictures in their cyan. The film of all: `check_swipe_true.gd --film=every --cls=<hero> [--arms=axe]`, `tools/heroes_all_film.sh`; of what is left: `--film=left`.
 
 `tools/swing_paths.ts --speeds` prints how fast the tip goes in
 every picture: the blow is where it leaps, and `at` begins there, never in the wind-up.

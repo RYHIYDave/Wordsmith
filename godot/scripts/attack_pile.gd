@@ -225,7 +225,7 @@ func _draw_ground(q: Dictionary) -> void:
 		return p + Vector2(cos(a), sin(a) * 0.5) * R * k * far
 	# (painted, whole and as it goes: materials_paint.py lies)
 	var f := clampi(int((1.0 - smoothstep(0.0, 0.8, left)) * 4.0), 0, 3)
-	_pic("ground", f, p, R / 88.0 * k, 0.0, id % 2 == 0)
+	_pic("ground", f, p, R / (float(_pics["ground"]["w"]) * 0.5 - 2.0) * k, 0.0, id % 2 == 0)
 	match str(T["shot"]):
 		"flame":
 			for i in (3 if small else mini(11, 4 + int(r * 3.4))):
@@ -652,6 +652,11 @@ func light(m, from: Vector2, secs: float) -> void:
 			return
 	if lights.size() >= 8 or sp.material != null:
 		return
+	# (a whole pack lit in one frame is felt: two at a time; the Warrior's as they were passed)
+	var hh = fx.hero()
+	if _lit_now >= 2 and hh != null and str(hh.cls) != "warrior":
+		return
+	_lit_now += 1
 	var o := Sprite2D.new()
 	o.centered = false
 	o.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -682,17 +687,23 @@ func _rime(m, all: bool) -> void:
 			q["told"] = true
 			q["all"] = all
 			return
-	if rimed.size() >= 14 or not is_instance_valid(m) or not (m.get("_sprite") is Sprite2D) or m._sprite.material != null:
+	if _rimed_now >= 3 or rimed.size() >= 14 or not is_instance_valid(m) or not (m.get("_sprite") is Sprite2D) or m._sprite.material != null:
 		return
 	var o := Sprite2D.new()
 	o.centered = false
 	o.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var mt := ShaderMaterial.new()
+	_rimed_now += 1
 	mt.shader = load("res://scripts/rime.gdshader")
 	mt.set_shader_parameter("seed", float(m.get_instance_id() % 97))
 	o.material = mt
 	m._sprite.add_child(o)
 	rimed.append({"m": m, "on": o, "t": 0.0, "told": true, "all": all, "up": 0.0})
+
+
+## (how many were begun this frame)
+var _lit_now := 0
+var _rimed_now := 0
 
 
 func _tick_rime(dt: float) -> void:
@@ -864,6 +875,8 @@ func erupt(x: float, y: float, r: float, full: bool) -> void:
 
 func tick(dt: float) -> void:
 	_ready_up()
+	_lit_now = 0
+	_rimed_now = 0
 	var t0 := Time.get_ticks_usec()
 	clock += dt
 	for l in [onces, stands, cracked, glows, embers, slabbed, melts, licks, leaps, drops]:

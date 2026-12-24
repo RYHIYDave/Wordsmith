@@ -715,13 +715,14 @@ var _stuffs := {}
 ## WHAT A WORD LEAVES IS MADE OF THE WORD'S STUFF (attack_kit.gd): of which of the four a row of colours is, by its second and third ("" none, or his words are not the kit's):
 ## its clean rings and white flashes are then left out, and its squares and lines are what flies off that stuff.
 func _stuff(colors) -> String:
-	if not Kit.ON or not kit.his() or colors == null or colors.size() < 2:
+	# (Power burns in fire's own colours, and smoke in its last: they are not fire)
+	if not Kit.ON or colors == null or colors.size() < 2 or not kit.his() or PackedColorArray(colors) == L.POWER_HOT or PackedColorArray(colors) == L.SMOKE:
 		return ""
 	if _stuffs.is_empty():
 		for q in [["fire", L.FLAME], ["fire", L.EMBER], ["fire", L.EL["fire"]], ["lightning", L.VOLT], ["lightning", L.EL["lightning"]], ["poison", L.VENOM], ["poison", L.BUBBLE],
 			["frost", L.EL["frost"]], ["frost", L.ICE], ["frost", L.SNOW]]:
 			for c: Color in q[1]:
-				if c.s > 0.12:
+				if c.s > 0.12 and c.v > 0.36:
 					_stuffs[c.to_rgba32()] = q[0]
 	for i in range(1, mini(colors.size(), 4)):
 		var c: Color = colors[i]

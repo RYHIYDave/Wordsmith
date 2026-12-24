@@ -92,7 +92,8 @@ def pool(w=152, h=80, n=14):
 PICS['pool'] = (pool(), 76, 40, 0)
 
 from materials_paint import lies
-PICS['ground'] = lies('fire')
+# (small enough for the room that is left: the sheet keeps its size, and the fires their very dots)
+PICS['ground'] = lies('fire', 76)
 sheet = lay(PICS, 'fire')
 here = HERE
 if len(sys.argv) > 1:

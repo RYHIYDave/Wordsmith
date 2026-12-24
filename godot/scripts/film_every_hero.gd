@@ -21,7 +21,7 @@ func run(check) -> void:
 	C.with_all = film
 	if M._arg("floor") == "floor3":
 		C.first_of = "skeleton"
-	await C._place_him(1.6 if film else 1.9, 6 if near else 7)
+	await C._place_him(1.6 if film else 1.9, int(M._arg("pack")) if M._arg("pack") != "" else (6 if near else 7))
 	if film:
 		M.get_tree().process_frame.connect(func() -> void:
 			if h.fx.look != null:
@@ -69,6 +69,7 @@ func run(check) -> void:
 			var t := 0.0
 			var k := 0
 			var worst := 0
+			var first := 0
 			var all := 0
 			while t < secs:
 				_plays(t, secs, way)
@@ -81,14 +82,17 @@ func run(check) -> void:
 					shot.blit_rect(img, Rect2i(maxi(0, int(c.x) - 190), maxi(0, int(c.y) - 230), 620, 400), Vector2i.ZERO)
 					shot.save_png("%s/%s_%s_%03d.png" % [C.dir, "new" if on == 1 else "today", word, k])
 				await M.get_tree().process_frame
-				worst = maxi(worst, h.fx.kit.spent)
+				# (the first of it: its pictures are taken into memory)
+				if k > 12:
+					worst = maxi(worst, h.fx.kit.spent)
+				first = maxi(first, h.fx.kit.spent)
 				all += h.fx.kit.spent
 				t += M.get_process_delta_time()
 				k += 1
 			h.auto_attack = false
 			h.auto_whirl = false
 			print("SEG %d %s %d %d" % [on, word, from, Engine.get_process_frames()])
-			print("COST %s %s: the kit %d us a frame, at worst %d" % [h.cls, word, all / maxi(1, k), worst])
+			print("COST %s %s: the kit %d us a frame, at worst %d; with its taking in %d" % [h.cls, word, all / maxi(1, k), worst, first])
 	print("FILM done")
 
 

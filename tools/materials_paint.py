@@ -58,9 +58,9 @@ def splinters(w, h, ax, ay, S, times, seed, floor=True):
         out.append(clean(p, 5))
     return out
 
-def lies(name):
-    """THE GROUND A WORD LEAVES (attack_pile.gd ground), 88 dots to its rim, seen flat; whole, and three pictures more of it as it goes. Never a sheet: the floor is seen between."""
-    w, h, ax, ay = 180, 92, 90, 46; X, Y = room(w, h, ax, ay); Y2 = Y * 2; D = np.hypot(X, Y2) / 88; out = []; q = np.random.default_rng({'fire': 1, 'ice': 2, 'lightning': 3, 'venom': 4}[name])
+def lies(name, R=88):
+    """THE GROUND A WORD LEAVES (attack_pile.gd ground), R dots to its rim, seen flat; whole, and three pictures more of it as it goes. Never a sheet: the floor is seen between."""
+    w, h, ax, ay = 2 * R + 4, R + 4, R + 2, R // 2 + 2; X, Y = room(w, h, ax, ay); Y2 = Y * 2; D = np.hypot(X, Y2) / R; out = []; q = np.random.default_rng({'fire': 1, 'ice': 2, 'lightning': 3, 'venom': 4}[name])
     A, B, C = noise(w, h, 7, 4, 800, 2), noise(w, h, 18, 10, 801, 1), noise(w, h, 40, 24, 802, 1); rim = np.clip((1.0 - D) * 5, -1, 1); A2 = noise(w, h, 13, 9, 803, 2)
     # (cells of a crust: how far to the nearest seam)
     pts = np.stack([q.uniform(-95, 95, 95), q.uniform(-95, 95, 95)], 1); d = np.sort(np.stack([np.hypot(X + (B - 0.5) * 9 - x, Y2 + (C - 0.5) * 9 - y) for x, y in pts]), 0); seam = d[1] - d[0]
