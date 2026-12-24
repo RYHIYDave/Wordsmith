@@ -3,7 +3,10 @@
 ##   `--what=fights` fights to the end, nothing drawn needed: `--heroes=warrior,mage`, `--players=good,careless,far`, `--n=2`. HFIGHT lines: how long, his
 ##                   life, the hero's, and for each move how often he used it and how often it hit; the biggest blow, as a share of a full life
 ##   `--what=film`   (his entrance, and then) one fight played for a film, every frame kept (`--film=1`), `--secs=`
+##   `--what=whole`  THE FILM FOR THE OWNER, one run uncut: in at the gate, his entrance, the fight, his end; nothing of the HUD's but the lives (`--life=0.8`)
 ##   `--what=ways`   whether he can be led before his great gallows, and all he needs is there
+##   `--what=honing` how long he hones with nobody at him, and that the third blow brings him down with a stroke at the one who struck
+##   `--what=out`    he falls: the stairs down open in his yard (a picture of them)
 ##   `--what=ailing` burning, poisoned, chilled
 extends "res://scripts/check_headsman_anew.gd"
 
@@ -11,7 +14,7 @@ const HF := preload("res://scripts/headsman_fight.gd")
 ## [name, where the hero stands from him, seconds of the act, how it is begun]
 const SHOTS := {"stroke": [Vector2(2.9, 0.4), [0.3, 0.68, 0.74, 0.78, 0.84, 0.92, 1.05]], "strokeD": [Vector2(1.6, 0.3), [0.5, 0.74, 0.82]], "leap": [Vector2(1.0, -4.0), [0.3, 0.75, 1.3, 1.7, 1.95, 2.13, 2.22, 2.5, 3.0]],
 	"heads": [Vector2(4.0, 1.5), [0.3, 0.7, 1.2, 1.7, 2.2, 3.0, 4.0]], "hone": [Vector2(2.0, 2.5), [0.35, 0.8, 1.8, 3.5, 5.3, 5.9]], "axe": [Vector2(3.0, 1.0), [0.3, 0.5, 0.62, 1.0, 1.5, 2.1, 2.6, 2.9, 3.1]],
-	"neck": [Vector2(2.9, 0.3), [0.4, 0.9, 1.03, 1.09, 1.15, 1.22, 1.5, 1.66, 2.0, 3.0]], "wood": [Vector2(0, 0), [1.6, 2.2, 2.6, 3.4]], "bitten": [Vector2(2.4, 0.6), [0.2, 0.6]], "die": [Vector2(2.4, 1.0), [0.3, 0.7, 1.2, 1.7, 2.6]], "walk": [Vector2(5.5, 1.5), [0.4, 0.6, 0.8]]}
+	"neck": [Vector2(2.9, 0.3), [0.4, 0.9, 1.03, 1.09, 1.15, 1.22, 1.5, 1.66, 2.0, 3.0]], "wood": [Vector2(0, 0), [1.6, 2.2, 2.6, 3.4]], "bitten": [Vector2(2.4, 0.6), [0.2, 0.6]], "diehigh": [Vector2(3.4, 1.0), [0.05, 0.15, 0.25, 0.35, 0.45, 0.8, 1.2, 2.2]], "die": [Vector2(2.4, 1.0), [0.3, 0.7, 1.2, 1.7, 2.6]], "walk": [Vector2(5.5, 1.5), [0.4, 0.6, 0.8]]}
 
 var rm := Rect2()
 
@@ -22,7 +25,7 @@ func run(main, hero, d: String) -> void:
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
 	var what: String = M._arg("what") if M._arg("what") != "" else "poses"
 	# (off before his floor is made, or his scene is there and waits)
-	Cine.BOSS_INTROS = what == "entrance" and M._arg("bossintros") != "0"
+	Cine.BOSS_INTROS = what in ["entrance", "whole", "woken"] and M._arg("bossintros") != "0"
 	if what == "fights":
 		await _fights()
 		return
@@ -34,8 +37,16 @@ func run(main, hero, d: String) -> void:
 	match what:
 		"film":
 			await _film()
+		"whole":
+			await _in_one()
 		"ways":
 			await _ways()
+		"out":
+			await _out()
+		"honing":
+			await _honing()
+		"woken":
+			await _woken()
 		"ailing":
 			await _ails()
 		"speed":
@@ -141,6 +152,13 @@ func _shots() -> void:
 				H._start(boss, 2, h)
 			"die":
 				boss.hurt(1e9)
+			"diehigh":
+				H.dark = true
+				H.shine = 0.0
+				H.great = "hone"
+				H._start(boss, 2, h)
+				await M._wait(1.4)
+				boss.hurt(1e9)
 			"bitten":
 				H.bitten(boss)
 			"walk":
@@ -205,12 +223,14 @@ func _fights() -> void:
 				var fr := 0
 				var taken := 0.0
 				var most := float(M._arg("most")) if M._arg("most") != "" else 150.0
+				_room_begin()
 				while t < most and h.alive and is_instance_valid(boss) and not boss.dead:
 					await M.get_tree().process_frame
 					t += M.get_process_delta_time()
 					low = minf(low, h.life / h.max_life)
 					if int(t * 30.0) % 90 == 0 and not Engine.is_editor_hint() and M._arg("tell") != "":
 						print("HFIGHT TELL %.0f %s %s act %s state %s cd %.1f at %s hero %s far %.1f sees %s up %.0f far_t %.1f strokes %d/%d mode %s" % [boss.h2._clock, "dark" if boss.h2.dark else "white", boss.h2.great, boss.h2.act["id"] if boss.h2.act != null else "-", boss.state, boss._cd, boss.world, h.world, h.world.distance_to(boss.world), boss.sees_hero(h), boss.h2.up, boss.h2.far_t, boss.h2.strokes, boss.h2.next_in, boss.h2.mode])
+					_room_step(M.get_process_delta_time())
 					ms += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 					fr += 1
 					var now: float = h.life + h.barrier
@@ -228,10 +248,55 @@ func _fights() -> void:
 				h.auto_attack = false
 				var H = boss.h2
 				print("HFIGHT %s %s: %.0f s, %s; (blows that reached him %d, his life %d in all) his life %d%%, the hero's lowest %d%%, flasks %d; struck %d times for %d%% in all, the biggest %d%% (%s); %.0f ms a frame; used %s; hit %s; tapped %s" % [cls, who, t, "THE HERO FELL" if not h.alive else ("won" if boss.dead else "time"), H.struck, boss.max_life, roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(low * 100.0), pots - M.loot.potions, hits, roundi(100.0 * taken / h.max_life), roundi(top * 100.0), by, ms / maxi(1, fr), H.used, H.landed, h.uses])
+				print("HFIGHT ROOM %s %s: %.1f s; he covers %.0f tiles a minute; %d of his %d moves end against a thing or a wall; pressed: he %.1f s, the hero %.1f s; stopped as he walked %.1f s" % [cls, who, t, _far * 60.0 / maxf(t, 1.0), _against, _ends, _tight, _tight_hero, _stopped])
 				if not h.alive:
 					fell[who] = fell.get(who, 0) + 1
 				all[who] = all.get(who, 0) + 1
 	print("HFIGHT DONE fell %s of %s" % [fell, all])
+
+
+## HOW MUCH ROOM HE HAS: the tiles he covers; how many of his moves end with him against a thing or a wall (within a hand, AGAINST, of what he cannot go
+## through); how long he, and the hero, stand so near one (PRESSED); how long he walks and gets nowhere.
+const AGAINST := 0.15
+const PRESSED := 0.1
+var _far := 0.0
+var _ends := 0
+var _against := 0
+var _tight := 0.0
+var _tight_hero := 0.0
+var _stopped := 0.0
+var _him := Vector2.ZERO
+var _doing = null
+func _room_begin() -> void:
+	_far = 0.0
+	_ends = 0
+	_against = 0
+	_tight = 0.0
+	_tight_hero = 0.0
+	_stopped = 0.0
+	_him = boss.world
+	_doing = null
+
+
+func _room_step(dt: float) -> void:
+	if not is_instance_valid(boss) or boss.dead:
+		return
+	var H = boss.h2
+	var up: bool = H.up > 4.0
+	var step: float = boss.world.distance_to(_him)
+	_far += step
+	_him = boss.world
+	var doing = H.act["id"] if H.act != null else null
+	if _doing != null and doing != _doing and not up and not (_doing in ["spring", "run", "sit"]):
+		_ends += 1
+		_against += 0 if M._monsters.clear(boss.world.x, boss.world.y, 0.3 + AGAINST) else 1
+	_doing = doing
+	if not up and not M._monsters.clear(boss.world.x, boss.world.y, 0.3 + PRESSED):
+		_tight += dt
+	if not M._monsters.clear(h.world.x, h.world.y, 0.25 + PRESSED):
+		_tight_hero += dt
+	if doing == null and H.mode == "walk" and step < dt * 0.6:
+		_stopped += dt
 
 
 ## What a hero in a fight does now. `good`: a player with his wits about him, a quarter of a second behind what he sees; `careless`: at him, never a dodge;
@@ -256,8 +321,8 @@ func _play_as(who: String) -> void:
 		_seen_t = 0.0
 	_seen_t += dt
 	# (a film: he knows the great gallows, and leads him before it)
-	if M._arg("what") == "film" and boss.life < boss.max_life * 0.54 and boss.life > boss.max_life * 0.12 and not H.fallen and H.fx.has_gallows and not H.dark and (H.act == null or a in ["stroke", "dashL", "dashR"]) and H._ready_for("neck", 0.0) and not H._by_gallows(boss.world):
-		var there := Vector2(rm.position.x + 1.2, H.fx.gallows_y)
+	if M._arg("what") in ["film", "whole"] and boss.life < boss.max_life * 0.62 and boss.life > boss.max_life * 0.12 and not H.fallen and H.fx.has_gallows and not H.dark and (H.act == null or a in ["stroke", "dashL", "dashR", "spring"]) and H._ready_for("neck", 0.0) and not H._by_gallows(boss.world):
+		var there := Vector2(rm.position.x + (2.2 if H.wide else 1.2), H.fx.gallows_y)
 		if p.distance_to(there) > 0.5:
 			_go(M._monsters.flow_dir(p, M._monsters.flow_to(H._floor_near(boss, there))))
 			return
@@ -280,9 +345,9 @@ func _play_as(who: String) -> void:
 		_away(p, -to.normalized())
 		if who == "far":
 			return
-	elif M._arg("what") == "film" and not ranged and to.length() < 5.0:
+	elif M._arg("what") in ["film", "whole"] and not ranged and to.length() < 5.0:
 		# (a film: he draws him back into the open yard, and fights beside him there, not between him and the one who looks)
-		var home := rm.position + Vector2(3.4, 6.6)
+		var home := rm.get_center() if H.get("wide") else rm.position + Vector2(3.4, 6.6)
 		var beside_him := Vector2(1, -1).normalized() * (want + 0.2)
 		var best := Vector2.INF
 		for q in [boss.world + beside_him, boss.world - beside_him]:
@@ -371,7 +436,79 @@ func _ways() -> void:
 		for x in range(int(rm.position.x), int(rm.end.x)):
 			if M.map.walkable(x, y) and boss.h2._by_gallows(Vector2(x + 0.5, y + 0.5)):
 				n += 1
-	print("HFIGHT WAYS %s: the yard %s, scaffold %s, baskets %s, post %s, stand %s, gallows %s at %.1f, %d tiles before it; its pieces %d" % [M.look.place if M.look != null else "", rm, F.scaffold, F.baskets.map(func(b): return [b["at"], b["stand"]]), F.post, F.post_stand, F.has_gallows, F.gallows_y, n, F.place.pieces_at(F.gallows_x - 0.1 + F.gallows_y - 2.0).size() if F.place != null else -1])
+	print("HFIGHT WAYS %s: the yard %s, scaffold %s, baskets %s, post %s, stand %s, gallows %s at %.1f, %d tiles before it; its pieces %d" % [M.look.place if M.look != null else "", rm, F.scaffold, F.baskets.map(func(b): return [b["at"], b["stand"]]), F.post, F.post_stand, F.has_gallows, F.gallows_y, n, F._depths.reduce(func(a, d): return a + F.place.pieces_at(d).size(), 0) if F.place != null else -1])
+
+
+## His fight begun before his entrance (struck from afar): the entrance must still find its own movements, and his fight begin again after it.
+func _woken() -> void:
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and o != boss:
+			M._monsters.take_off(o)
+	h.unhurt = true
+	boss.h2._begin(boss)
+	print("HFIGHT WOKEN: before his entrance he has %s" % boss.art.name)
+	var gate := Vector2(rm.position.x + 7.5, rm.position.y)
+	h.world = gate + Vector2(0, -2.4)
+	h._place()
+	var t := 0.0
+	var seen := {}
+	while t < 30.0 and not (boss.h2.begun_here and seen.size() > 3):
+		_go(((gate + Vector2(0, 3.0)) - h.world).normalized() if h.world.distance_to(gate + Vector2(0, 3.0)) > 0.3 and (boss.cine == null or not is_instance_valid(boss.cine) or boss.cine.waiting) else Vector2.ZERO)
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		seen["%s/%s" % [boss.art.name, boss._list]] = true
+	print("HFIGHT WOKEN: after %.1f s his fight is on: %s; seen %s" % [t, boss.h2.begun_here, seen.keys()])
+
+
+func _honing() -> void:
+	Cine.BOSS_INTROS = false
+	await _wake_him()
+	var H = boss.h2
+	for blows in [0, 3]:
+		_calm()
+		H.dark = true
+		H.shine = 0.0
+		H.great = "hone"
+		H._start(boss, 2, h)
+		var sat := 0.0
+		var given := 0
+		var after := ""
+		var t := 0.0
+		while t < 7.0 and after == "":
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			var a: String = H.act["id"] if H.act != null else "-"
+			if a == "sit":
+				sat += M.get_process_delta_time()
+				if given < blows and sat > 0.4 * (given + 1):
+					boss.hurt(1.0)
+					given += 1
+			elif sat > 0.0 and a != "spring":
+				after = a
+		print("HFIGHT HONING with %d blows: he sat %.2f s, then: %s; his edge %.0f of 8, dark %s" % [given, sat, after, H.shine, H.dark])
+
+
+func _out() -> void:
+	Cine.BOSS_INTROS = false
+	await _wake_him()
+	boss.hurt(1e9)
+	var t := 0.0
+	while t < 16.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	var wrong := 0
+	for s in M.map.stairs:
+		for q in [Vector2(0.2, 0.2), Vector2(2.2, 0.2), Vector2(0.2, 1.05), Vector2(2.2, 1.05)]:
+			if not rm.has_point(Vector2(s["x"], s["y"]) + q):
+				wrong += 1
+	for n in M.find_children("*", "", true, false):
+		if n.get_script() != null and str(n.get_script().resource_path).ends_with("/stairs.gd"):
+			print("HFIGHT OUT stairs.gd: open %s, at %s" % [n.get("opened"), n.get("t")])
+	print("HFIGHT OUT %s: %d places for the stairs, %d corners of them not in the yard: %s" % [M.look.place, M.map.stairs.size(), wrong, M.map.stairs.map(func(q): return Vector2(q["x"], q["y"]) - rm.position)])
+	h.world = M._free_near(rm.get_center() + Vector2(2.5, 2.5))
+	h._place()
+	await M._wait(1.0)
+	await _snap("out_%s" % M.look.place)
 
 
 func _ails() -> void:
@@ -418,6 +555,64 @@ func _film() -> void:
 	h.auto_attack = false
 	if _heard != null:
 		_heard.write(M._arg("soundlog"))
+	print("HFIGHT FILM ENDS AT FRAME %d; %d pictures; used %s hit %s" % [Engine.get_process_frames(), _shot, boss.h2.used if is_instance_valid(boss) else {}, boss.h2.landed if is_instance_valid(boss) else {}])
+
+
+## His entrance, the fight and his end in one run: he has his plain name and no word, the hero none either; no bag's button, no lesson, no line.
+func _in_one() -> void:
+	const King := preload("res://scripts/check_amalgam_king.gd")
+	preload("res://scripts/hud.gd").no_bag = true
+	# (the film without the ring under him, and without the dark scraps a blow takes off his coat)
+	preload("res://scripts/shadows.gd").NO_RING = true
+	var Looks := preload("res://scripts/fx_looks.gd")
+	Looks.ready_up()
+	Looks.MATTER["headsman_fight"]["bits"] = PackedColorArray([Color(0, 0, 0, 0)])
+	var quiet := King.Quiet.new()
+	quiet.loot = M.loot
+	quiet.speech = M._speech
+	if M._speech != null:
+		M._speech.V.erase("hero")
+	quiet.process_priority = 4000
+	M.add_child(quiet)
+	M._speech = null
+	M.loot.taught = true
+	for i in 3:
+		h.loadout.front[i] = []
+		h.loadout.behind[i] = []
+	M.loot.words = {}
+	M.loot.points = 0
+	M.loot.derive()
+	boss.words = []
+	boss.half = []
+	boss.carries = []
+	boss.title = str(boss.def.get("name", boss.title))
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and o != boss:
+			M._monsters.take_off(o)
+	var gate := Vector2(rm.position.x + 7.5, rm.position.y)
+	h.world = gate + Vector2(0, -2.4)
+	h._place()
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	h._turn(Vector2(0, 1))
+	await M._wait(0.6)
+	print("HFIGHT FILM BEGINS AT FRAME %d" % Engine.get_process_frames())
+	_heard = preload("res://scripts/sfx_log.gd").put_on(M, func(): return _shot)
+	_heard.boss = boss
+	var t := 0.0
+	while t < 40.0 and not boss.h2.begun_here:
+		var c = boss.cine
+		h.auto_dir = Vector2.ZERO
+		if c == null or not is_instance_valid(c) or c.waiting:
+			_go(((gate + Vector2(0, 3.0)) - h.world).normalized() if h.world.distance_to(gate + Vector2(0, 3.0)) > 0.3 else Vector2.ZERO)
+		await _frame()
+		t += M.get_process_delta_time()
+	h.auto_dir = Vector2.ZERO
+	print("HFIGHT WHOLE: his fight begins %.1f s into it" % t)
+	if M._arg("life") != "":
+		boss.life = boss.max_life * float(M._arg("life"))
+	await _whole()
+	_heard.write(M._arg("soundlog"))
 	print("HFIGHT FILM ENDS AT FRAME %d; %d pictures; used %s hit %s" % [Engine.get_process_frames(), _shot, boss.h2.used if is_instance_valid(boss) else {}, boss.h2.landed if is_instance_valid(boss) else {}])
 
 
@@ -506,7 +701,7 @@ func _whole() -> void:
 	h.auto_attack = false
 	print("HFIGHT FILM %.1f s, %s; his life %d%%; flasks %d; of his pictures held at the most %.1f MB; by the near walls %d%% of it; the outside of the walls %.1f%% of the picture, over a fifth in %d%% of the pictures; %s" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), 3 - M.loot.potions, _most / 1e6, 100 * _front / maxi(1, _all), 100.0 * _wall / maxi(1, _all), 100 * _wall_over / maxi(1, _all), ", ".join(_told)])
 	# (his end to its last: the coat down, the hood empty on it; what he leaves is held back from the picture)
-	for i in 135:
+	for i in 165:
 		for d in M.loot._drops:
 			if is_instance_valid(d.get("node")):
 				d["node"].visible = false
