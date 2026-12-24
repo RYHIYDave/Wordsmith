@@ -134,8 +134,8 @@ function fields(): void {
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) F[j * W + i] = isFloor(i, j) ? 1 : 0;
   for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) {
     const x = (i + 0.5) / 4, y = (j + 0.5) / 4, c = j * fw + i, d = G.fromFloor(x, y);
-    if (d > 4) { lampFar[c] = 0; continue; }
     nearLand[c] = d > 0 ? 1 : 0;
+    if (d > 4) continue;
     const s = sideAt(x, y), a = s < 0 ? -0.55 : 0.1, b = s < 0 ? 0.1 : -0.55;
     let k = 0;
     if (d === 0) for (k = 0.5; k < 12; k += 0.5) if (!F[Math.floor(y + b * k * 1.6) * W + Math.floor(x + a * k * 1.6)]) break;
@@ -149,7 +149,7 @@ const ask = (f: Float32Array, x: number, y: number): number => {
 };
 /** The near wall's own shade on the sand: so wide down the screen, and narrower on the side away from the light. */
 function inShade(x: number, y: number): boolean {
-  if (G.fromFloor(x, y) > 0) return true; // (a kerb is not of the bed)
+  if (ask(nearLand, x, y) > EDGE - 0.005) return true; // (the rock itself is not of the bed)
   const s = sideAt(x, y);
   return ask(nearLand, x + 0.92, y + 0.92) > 0.5 || ask(nearLand, x + 0.45, y + 0.45) > 0.5 || ask(nearLand, x - 0.5 * s, y + 0.5 * s) > 0.5;
 }
@@ -172,10 +172,10 @@ function floorSkin(x: number, y: number): void {
 function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: number, nz: number, what: number): void {
   const land = what === 4 || what === 1;
   void ny;
-  if (land && nz > 0.45 && z > 0.03 && z < 0.7 && ab(z - drift(x, y)) < 0.02) { S.m = SAND; S.v = -0.5; return; }
+  if (land && nz > 0.45 && z > 0.03 && z < 0.7 && ab(z - drift(x, y)) < 0.02) return floorSkin(x, y);
   if (nz > 0.7) {
     if (land && ab(z) < 0.06) return floorSkin(x, y);
-    if (land && z < 0.7 && ab(z - drift(x, y)) < 0.02) { S.m = SAND; S.v = -0.3 + (noise(x * 1.1, y * 1.1, 38) > 0.6 ? 0.5 : 0); return; }
+    if (land && z < 0.7 && ab(z - drift(x, y)) < 0.02) return floorSkin(x, y);
     // the tops: the capping bed, pale at its broken edge; behind it bare rock with sand lying in it
     const k = land ? G.levelAt(x, y) : 6, e = !land || k < 0 ? 0 : -G.rim(x, y, k), n = noise(x * 0.5, y * 0.5, 41);
     if (!land) { S.m = n > 0.55 ? CREAM : ROCK; S.v = 0.2; return; }
@@ -208,7 +208,7 @@ function otherSkin(m: number, x: number, y: number, z: number, nz: number): void
   if (m === STONE) { S.v = nz > 0.5 ? 0.2 : ab(((z / 0.17 + 20) % 1) - 0.5) > 0.42 ? 0 : 0.7; return; }
   if (m === SCRUB) S.v = (noise(x * 6, y * 6 + z * 5, 74) - 0.5) * 1.8 - 1.4;
 }
-/** SAND BLOWN UP over the kerbs and into the corners of the walls, in long pieces: how high it lies there (0: none). It takes the stair out of the bed's edge. */
+/** SAND BLOWN UP over the kerbs and into the corners of the walls, in long pieces: how high it lies there (0: none). */
 function drift(x: number, y: number): number {
   const n = ask(nearLand, x, y);
   if (n < 0.6) return 0;
@@ -216,7 +216,21 @@ function drift(x: number, y: number): number {
   if (m < 0.36 || (G.fromFloor(x, y) > 0 && G.heightAt(x, y) < 0.2)) return 0;
   return mn(0.62, (n - 0.6) * 1.45) * mn(1, (m - 0.36) * 6);
 }
-const land: F3 = (x, y, z) => { const d = G.near(x, y, z) * 0.95; if (z > 0.8 || z < -0.3 || d > 0.8) return d; const h = drift(x, y); return h > 0 ? mn(d, (z - h) * 0.72) : d; };
+/** THE BED'S EDGE IS ONE CALM LINE: the foot of the rock is worn back to where half of what lies round a spot is rock, as high as a flood stands, and the
+ *  sand lies level to there; so the stair of the map's tiles is not seen. (EDGE: how much of what lies round is rock at that line.) */
+const EDGE = 0.55, FLOOD = 0.6;
+const land: F3 = (x, y, z) => {
+  let d = G.near(x, y, z) * 0.95;
+  if (z > FLOOD + 0.3 || z < -0.3) return d;
+  const n = ask(nearLand, x, y);
+  if (n > 0.02 && n < 0.98) {
+    d = mx(d, mn((EDGE - n) * 1.3, FLOOD - z, z + 0.3));
+    if (n < EDGE + 0.12 && (G.fromFloor(x, y) === 0 || G.heightAt(x, y) > 0.2)) d = mn(d, mx(z, (n - EDGE - 0.12) * 1.3));
+  }
+  if (z > 0.8 || d > 0.8) return d;
+  const h = drift(x, y);
+  return h > 0 ? mn(d, (z - h) * 0.72) : d;
+};
 const SKIN: Skin = {
   crisp: true, water: SAND, mist: MIST, floor: floorSkin, stone: stoneSkin, worked: [ROCK, ROCK, CREAM], other: otherSkin, ripple: () => 0, sky: () => 4, land, landAt: G.landAt,
   way: sunWay,
@@ -295,7 +309,7 @@ function strings(way: number[][], rooms: any[]): number[][][] {
   };
   for (let i = 0; i < way.length; i++) {
     const far = near2(way[i][0], way[i][1], boss), gap = far < 13 ? 1e9 : far < 60 ? 7 : 34, p = way[i];
-    if (i - last[0] < gap || rooms.some((r) => near2(p[0], p[1], [r.x + r.w / 2, r.y + r.h / 2]) < 4.5)) continue; // (not over the wide places, where one fights)
+    if (i - last[0] < gap || rooms.some((r) => near2(p[0], p[1], [r.x + r.w / 2, r.y + r.h / 2]) < 6.5)) continue; // (not over the wide places, where one fights)
     const a = tie(p, -1), b = tie(p, 1);
     if (!a || !b || mx(a[2], b[2]) < 1.9 || near2(a[0], a[1], b) > 13) continue;
     // (no lower than two of him over the sand)
@@ -359,6 +373,7 @@ export function layCanyon(q: { name: string; layout: Layout; things: Thing[]; la
   for (const t of q.things) if (near2(t.x, t.y, [inside.x + 6, inside.y + 5]) > 14) T.stand(t);
   const movers: Mover[] = [];
   for (const p of L.props) if (p.x < inside.x - 3) movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: p.kind === 'chest' ? [T.chest(p.x, p.y, false), T.chest(p.x, p.y, true)] : [T.breakable(storeOf(p), p.x, p.y, false), T.breakable(storeOf(p), p.x, p.y, true)] });
+  ((q.layout as any).hazards as any[]).forEach((t, i) => { if (t.kind === 'spikes') movers.push({ kind: 'trap', i, x: t.x + 0.5, y: t.y + 0.5, steps: [0, 1, 2, 3, 4, 5, 6].map((k) => T.spikes(t.x + 0.5, t.y + 0.5, k)) }); });
   movers.push({ kind: 'hold', i: 0, x: h.gx, y: h.gy, steps: [[...T.gateLeaf(h.gx, h.gy, false), ...T.altar(h.altar.x, h.altar.y)], T.gateLeaf(h.gx, h.gy, true)] });
   const on = (q.layout as any).ways.a1.way, along: 'x' | 'y' = on.dir[0] === 'y' ? 'x' : 'y';
   T.cleft(on.at.x, on.at.y, along, on.dir[1] === '-');

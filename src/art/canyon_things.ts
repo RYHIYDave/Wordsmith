@@ -210,6 +210,15 @@ export function heap(X: number, Y: number, along: 'x' | 'y', left: number): Put[
   return out;
 }
 
+/** THE TRAP: a flat stone let into the bed, nine holes bored in it; out of them iron spikes: `k` 0 down, 1 and 2 as they tremble, 3 to 6 up and up. */
+export function spikes(X: number, Y: number, k: number): Put[] {
+  const at = (v: number, c: number): number => { const u = (v - c) * 3; return (u - mx(-1, mn(1, Math.round(u)))) / 3; }, h = [0, 0.05, 0.09, 0.3, 0.52, 0.7, 0.82][k];
+  const slab: Put = { f: (x, y, z) => mx(mx(ab(x - X), ab(y - Y)) - 0.47, (ab(x - X) + ab(y - Y)) * 0.7071 - 0.6, z - 0.025, -0.05 - z), m: (x, y) => (Math.hypot(at(x, X), at(y, Y)) < 0.075 ? CLOTH : STONE), v: (x, y) => { const d = Math.hypot(at(x, X), at(y, Y)); return d < 0.075 ? -4 : d < 0.1 ? 0.4 : mx(ab(x - X), ab(y - Y)) > 0.43 ? -0.6 : -1.9; }, stand: false, d: X + Y - 0.6, box: [X - 0.48, Y - 0.48, -0.05, X + 0.48, Y + 0.48, 0.03] };
+  if (!k) return [slab];
+  const up: Put = { f: (x, y, z) => mx(Math.hypot(at(x, X), at(y, Y)) - 0.055 * mn(1, (h - z) / 0.3), z - h, mx(ab(x - X), ab(y - Y)) - 0.45) * 0.8, m: IRON, stand: k > 2, d: X + Y, box: [X - 0.45, Y - 0.45, 0, X + 0.45, Y + 0.45, h + 0.01] };
+  return k > 2 ? [up, slab] : [slab, up];
+}
+
 // --- the canyon's own great pieces, let into a wall whose front is the line `p`, from u0 to u1 along it (`face` 'y': it looks to the lower left) ---
 /** THE WALL OF WIND PIPES: a smooth breast of rock as tall as a house, bored through and through by the wind: tall slots over round holes, big and small, in
  *  ranks that rise to the middle, as an organ's do. */

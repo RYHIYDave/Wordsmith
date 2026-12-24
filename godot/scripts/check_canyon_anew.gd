@@ -156,11 +156,8 @@ func _dance(b, secs: float) -> void:
 		else:
 			# (round him, on the side where there is more of the bed)
 			_h.auto_attack = false
-			var side := Vector2(-d.y, d.x).normalized()
-			var mid: Vector2 = _home - _h.world
-			if side.dot(mid) < 0.0:
-				side = -side
-			_go(_screen(side * 1.2 - d.normalized() * (1.0 if d.length() < 4.5 else -0.2) + mid * 0.08))
+			var to: Vector2 = _home + [Vector2(-5.0, 3.0), Vector2(1.5, 5.0), Vector2(-3.0, 6.0), Vector2(3.0, 3.0)][int(t / 4.6) % 4] - _h.world
+			_go(_screen(to) if to.length() > 0.6 else Vector2.ZERO)
 		t += await _frame()
 	_h.auto_attack = false
 	_go(Vector2.ZERO)
@@ -209,19 +206,19 @@ func _film_8() -> void:
 	await _to(Vector2(163.5, 88.0), false, 4.5)
 	_mark("cut")
 	_clear(Vector2(114, 76), 30.0)
-	_h.world = Vector2(126.5, 83.5)
+	_h.world = Vector2(131.5, 69.5)
 	await _for(0.5)
 	_mark("road")
-	await _to(Vector2(119.0, 80.5), false, 4.0)
-	await _to(Vector2(109.5, 74.5), false, 4.0)
+	await _to(Vector2(123.5, 76.0), false, 4.0)
+	await _to(Vector2(109.5, 78.5), false, 5.0)
 	_mark("cut")
 	_clear(Vector2(38, 36), 40.0)
-	_h.world = Vector2(24.5, 49.5)
+	_h.world = Vector2(27.5, 51.5)
 	await _for(0.5)
 	_mark("sand")
 	_toll_now()
 	await _for(0.4)
-	await _to(Vector2(31.5, 40.5), false, 5.0)
+	await _to(Vector2(33.5, 43.0), false, 5.0)
 	await _for(0.8)
 	_toll_now()
 	await _to(Vector2(40.5, 33.5), false, 5.0)

@@ -6,13 +6,11 @@
 ##     in a second or two, none while anybody fights near, none once he is met (`_step_sand`).
 ##   THE BELLS strung across the gap: they turn to whoever goes by, and swing as the sound passes.
 ##   THE WALL OF PIPES breathes out dust, and hums as one goes by.
-##   THE WAYPOINT'S own light, the traps' small pictures, sand that drifts low over the bed.
+##   THE WAYPOINT'S own light, sand that drifts low over the bed.
 extends "res://scripts/solid_place.gd"
 
 const PlacesAnew := preload("res://scripts/places_anew.gd")
-const Packed := preload("res://scripts/packed.gd")
 const HERE := "res://assets/canyon_anew/"
-const LOOKS := "res://assets/looks/"
 ## The way the burning wall's light goes over the sand, for each unit it falls: the right wall's, the left wall's (canyon_anew.ts THROWN, eight tenths of it).
 const FROM_RIGHT := Vector2(-0.496, 0.84)
 const FROM_LEFT := Vector2(0.84, -0.496)
@@ -24,7 +22,6 @@ const FAST := 11.0
 const LONG := 8.0
 const SIGHT := 24.0
 
-var _today := {}
 var _lamp := PackedByteArray()
 var _lamp_w := 1
 var _way: Node2D
@@ -49,46 +46,6 @@ var _hum := 0.0
 ## Whether this laying of floor 8 is laid so now.
 static func here(where: String, name: String) -> bool:
 	return PlacesAnew.ON.has(8) and where == "floor8" and made(HERE, name)
-
-
-## The traps where they are, their small pictures; the waypoint.
-func look_data() -> Dictionary:
-	traps_by_look = true
-	_today = JSON.parse_string(Packed.text(LOOKS + laying + ".json"))
-	var d: Dictionary = super()
-	for k in ["waypoint", "traps", "zones"]:
-		if _today.has(k):
-			d[k] = _today[k]
-	_today = {"traps": _today.get("traps", {})}
-	return d
-
-
-## The traps' own pictures, cut out of today's sheet in the light of this place, and it let go again.
-func small_pics() -> Array:
-	var T: Dictionary = _today.get("traps", {})
-	var keys: Array = T.get("holes", []) + T.get("spikes", []) + T.get("plate", [])
-	var pics: Dictionary = JSON.parse_string(Packed.text(LOOKS + laying + "_pics.json"))
-	var out := {}
-	var wide := 2
-	var high := 2
-	for k in keys:
-		wide += int(pics[k][2]) + 1
-		high = maxi(high, int(pics[k][3]))
-	var i := Image.create(wide, high, false, Image.FORMAT_RGBA8)
-	if not keys.is_empty():
-		var sheet: Image = Packed.pic(LOOKS + laying + ".png").get_image()
-		if sheet.is_compressed():
-			sheet.decompress()
-		sheet.convert(Image.FORMAT_RGBA8)
-		var x := 2
-		for k in keys:
-			var p: Array = pics[k]
-			i.blit_rect(sheet, Rect2i(p[0], p[1], p[2], p[3]), Vector2i(x, 0))
-			out[k] = {"rect": Rect2(x, 0, p[2], p[3]), "anchor": Vector2(p[4], p[5])}
-			x += int(p[2]) + 1
-	for k in (T.get("slot", {}) as Dictionary).values():
-		out[k] = {"rect": Rect2(0, 0, 1, 1), "anchor": Vector2.ZERO}
-	return [ImageTexture.create_from_image(i), out]
 
 
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
