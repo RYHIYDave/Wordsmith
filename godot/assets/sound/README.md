@@ -645,3 +645,5 @@ high-pass; brought to about the other families' mean loudness (-17 dB the big im
   of the first burn); `talent_take` (inventory.gd, for `equip`); the Cantor's choir (boss_shapes.gd) `choir_rise` (for `boss_roar`
   + `echo`), `choir_copy` and `choir_silent` (for `echo`); the Quarry Golem's `golem_hammer` (for `slam`) and `golem_boulder`
   (act1/qgolem.gd); `chain_snap` (chained.gd); the patients' `patient_rise` and `patient_scream` (act2/patient.gd).
+- THE CRIER'S OWN, for his new fight (act2/crier_fight.gd `SOUNDS`, behind CRIER_FIGHT): `cf_*`. Each carries its level: played at 0 dB. `cf_crit` and
+  `cf_end_voice` are the game's own `crit` and `crier_death`, darker (low-pass 5000 and 3200 Hz).
