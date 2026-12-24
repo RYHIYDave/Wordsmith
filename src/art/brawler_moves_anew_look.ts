@@ -498,7 +498,8 @@ export function paintBrawlerNew(p: Hung, turn = 0, wrap: WrapSkin = PLAIN_WRAPS,
   const HELD = [0, 1, 2, 3, 4, 5, 5];
   const m: Stuffs = {
     skin: b.stuff({ ramp: SKIN, steps: HELD, gain: 1.12, lift: 0.05, least: 1, gloss: 0.978, shine: 1, whole: 4, seam: 2.4 }),
-    chest: b.stuff({ ramp: SKIN, steps: HELD, gain: 1.12, lift: 0.05, least: 2, gloss: 0.978, shine: 1, whole: 4, seam: 2.4 }),
+    // (never darker than its third tone, but for the hard line where an arm or a fist stands before it)
+    chest: b.stuff({ ramp: SKIN, steps: [2, 2, 2, 3, 4, 5, 5], gain: 1.12, lift: 0.05, gloss: 0.978, shine: 1, whole: 4, seam: 1.2 }),
     hand: b.stuff({ ramp: SKIN, steps: HELD, gain: 1.12, lift: 0.05, gloss: 0.985, shine: 1, whole: 4, seam: 2.4, paint: (_u, _v, t, q) => (LINED.has(q) ? [m.hand, Math.max(1, t - (t > 4 ? 2 : 1))] : 0) }),
     face: b.stuff({ ramp: FACE, steps: HELD, gain: 0.9, lift: 0.1, least: 2, seam: 1.6 }),
     hair: b.stuff({ ramp: HAIR, steps: HELD, gain: 1.2, lift: -0.06, whole: 2, seam: 2 }),
@@ -572,6 +573,7 @@ export function paintBrawlerNew(p: Hung, turn = 0, wrap: WrapSkin = PLAIN_WRAPS,
   }
   some(now.hands, turned.prims.length);
   ends(b, m, p, turn, put, go, body.tails);
+  if (wrap === PLAIN_WRAPS && (!only || only.test('fistR'))) knuckles(b, m, p, now.s, put);
   if (!only) { loose(b, m, p, now.s, put); eyes(b, m, now.s, put); }
   return { ...paint7(b, st, [], CANVAS.w, CANVAS.h, rim), s: now.s, sc: Object.assign(now.sc, { spin: turn }) };
 }
@@ -594,6 +596,16 @@ function ends(b: Solid7, m: Stuffs, p: VetPose, turn: number, put: (v: V3) => V3
     b.tri(name, m.band, x, y, add(add(x, mul(far, 1.25)), mul(sub(y, x), 0.25)), 0, m.bandIn);
     b.tri(name, m.band, y, z, add(add(z, mul(far, 0.8)), mul(sub(y, z), 0.3)), -0.1, m.bandIn);
   });
+}
+
+/** One light dot on each knuckle of the great fist, so that it is told from whatever is behind it. */
+function knuckles(b: Solid7, m: Stuffs, p: Hung, s: Skeleton, put: (v: V3) => V3): void {
+  const d = norm(sub(s.handR, s.elbowR)), i0 = p.palmR ?? s.upper[1], inw = norm(sub(i0, mul(d, dot(i0, d))), s.upper[2]), top = norm(cross(d, inw)), F = VET_FIST.k * 1.55;
+  for (let i = 0; i < 4; i++) {
+    const at = put(sum(s.handR, mul(d, 3.95 * F), mul(inw, -0.95 * F), mul(top, (1.9 - i * 1.3) * F)));
+    b.dot(at, m.hand, 2, 'handR', 1, 0, 6);
+    b.dot(at, m.hand, 6, 'handR', 0, 0, 6);
+  }
 }
 
 /** THE TWO LOOSE ENDS OF THE GREAT ARM'S STRIPS, one above the wrist, one above the elbow: they fly behind it as it goes, and hang when it rests; clear of his trunk, and of the floor. */
