@@ -1683,6 +1683,9 @@ func _ready() -> void:
 	# (HIS FIGHT, NEW, off, and only with him painted anew: `--headsmanfight=1`: headsman_fight.gd HEADSMAN_FIGHT)
 	if _arg("headsmanfight") != "":
 		preload("res://scripts/headsman_fight.gd").HEADSMAN_FIGHT = _arg("headsmanfight") == "1"
+	# (THE UNFINISHED'S NEW FIGHT, off: `--unfinishedfight=1`; with floor 6 painted anew: `--newfights=unfinished`: act1/unfinished_fight.gd)
+	if _arg("unfinishedfight") != "":
+		load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT = _arg("unfinishedfight") == "1"
 	# (THE CRIER'S NEW FIGHT, off; it needs --crieranew=1: act2/crier_fight.gd)
 	if _arg("crierfight") != "":
 		preload("res://scripts/act2/crier_fight.gd").CRIER_FIGHT = _arg("crierfight") == "1"
@@ -1811,6 +1814,9 @@ func _ready() -> void:
 	if _arg("talkclear") != "":
 		preload("res://scripts/hud.gd").TALK_CLEAR = _arg("talkclear") == "1"
 	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: off till his yes)
+	# (THE MENUS PAINTED ANEW, off till they are all there: slate.gd)
+	if _arg("menusanew") != "":
+		preload("res://scripts/slate.gd").ON = _arg("menusanew") == "1"
 	if _arg("warrioranew") != "":
 		preload("res://scripts/warrior_anew.gd").ON = _arg("warrioranew") == "1"
 	# (THE WARRIOR MOVES ANEW, warrior_moves.gd: off till his yes)
@@ -1825,6 +1831,9 @@ func _ready() -> void:
 	# (THE PAINTED MOVES of every hero, painted_moves.gd: off, on with the heroes' row of the test page)
 	if _arg("paintedmoves") != "":
 		preload("res://scripts/painted_moves.gd").ON = _arg("paintedmoves") == "1"
+	# (THE THINGS IN THE BAG PAINTED ANEW, items_anew.gd: off; it belongs to the test page's "Everything new")
+	if _arg("itemsanew") != "":
+		preload("res://scripts/items_anew.gd").ON = _arg("itemsanew") == "1"
 	# (HE IS SEEN IN A CROWD, hero_edge.gd; A CROWD'S BLOWS TOLD APART, sfx.gd CROWD_BLOWS: off, on with the heroes' rows of the test page)
 	if _arg("heroedge") != "":
 		preload("res://scripts/hero_edge.gd").ON = _arg("heroedge") == "1"
@@ -5925,6 +5934,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/film_six_of_today.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "itemsanew":
+		await load("res://scripts/check_items_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "twelve":
 		await load("res://scripts/check_twelve.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -5932,6 +5945,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE FILM OF THE GREAT JOIN: film_join.gd; tools/join_film.sh)
 	if _arg("only") == "joinfilm":
 		await load("res://scripts/film_join.gd").new().run(self, hero, dir)
+		return
+	if _arg("only") == "barrel":
+		await load("res://scripts/film_barrel.gd").new().run(self, hero, dir)
+		get_tree().quit()
 		return
 	if _arg("only") == "pagesgame":
 		await load("res://scripts/film_pages.gd").new().run(self, hero, dir)
@@ -7315,6 +7332,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_songbird_signs.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "menusoff":
+		await load("res://scripts/check_menus_off.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE MENUS PAINTED ANEW, used by touch: --only=menusanew --menusanew=1: check_menus_anew.gd)
+	if _arg("only") == "menusanew":
+		await load("res://scripts/check_menus_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE SKILL TREES: --only=talents: check_talents.gd)
 	if _arg("only") == "talents":
 		await preload("res://scripts/check_talents.gd").new().run(self, hero, dir)
@@ -7554,6 +7580,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "apprentice":
 		await preload("res://scripts/check_apprentice.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE UNFINISHED'S NEW FIGHT: check_unfinished_fight.gd)
+	if _arg("only") == "unfinishedfight":
+		await load("res://scripts/check_unfinished_fight.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (HIS FIGHT, NEW: check_headsman_fight.gd)

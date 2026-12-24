@@ -552,10 +552,10 @@ func weapon_look(names: Array) -> int:
 	return maxi(0, names.find(str(it.get("base", ""))))
 
 
-## A bake whose `looks` are its weapon's colours and whose `worn` what counts on him (nine steps), both laid on: `names` the looks, plainest to rarest.
+## A bake whose `looks` are its weapon's colours and whose `worn`, where it has one, what counts on him (nine steps), both laid on: `names` the looks, plainest to rarest.
 const TIERS := [["Iron", "Steel", "War"], ["Iron", "Hooked", "Night"]]
 func looks_and_worn(names: Array) -> void:
-	if not h.art.more.has("looks") or not h.art.more.has("worn"):
+	if not h.art.more.has("looks"):
 		return
 	var it = h.uniques.loot.gear.get("mainhand") if h.uniques != null and h.uniques.loot != null else null
 	var i := 0
@@ -564,11 +564,11 @@ func looks_and_worn(names: Array) -> void:
 			i = maxi(i, T_.find(str(it.get("base", "")).get_slice(" ", 0)))
 		if int(it.get("rarity", 0)) >= 3:
 			i = 3
-	var step := clampi(floori(float(worn()["k"]) * 8.0 + 0.001), 0, 8)
+	var step := clampi(floori(float(worn()["k"]) * 8.0 + 0.001), 0, 8) if h.art.more.has("worn") else 0
 	look_name = names[i]
 	var key := "%s %d" % [names[i], step]
 	if key != h.art._key_now:
-		h.art.relit(key, (h.art.more["looks"][names[i]]["inks"] as Dictionary).merged(h.art.more["worn"]["inks"][step], true))
+		h.art.relit(key, (h.art.more["looks"][names[i]]["inks"] as Dictionary).merged(h.art.more["worn"]["inks"][step] if h.art.more.has("worn") else {}, true))
 
 
 var look_name := "plain"

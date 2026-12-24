@@ -1,4 +1,4 @@
-## THE ASSASSIN'S STAND-IN LOOK (six_look.gd): a small cut of light on the enemy for each mark; his knives; the smile that grows with the marks.
+## THE ASSASSIN'S STAND-IN LOOK (six_look.gd): a small cut of light on the enemy for each mark; his knives.
 extends "res://scripts/heroes/six_look.gd"
 
 ## PAINTED (assassin_anew-things.png): his daggers in flight and stuck in somebody (thirty-two ways round the floor), the cuts of the marks on their breast,
@@ -168,9 +168,3 @@ func air_things(c: CanvasItem) -> void:
 		var al: float = clampf(float(e["t"]), 0.35, 1.0)
 		for i in int(e["n"]):
 			piece(c, o + Vector2((i - (int(e["n"]) - 1) / 2.0) * 10.0, 0), [[-2, 6], [3, -8], [5, -7], [1, 7]], Color(CYAN[0] if int(e["n"]) >= int(kit.N["most"]) else CYAN[1], al))
-
-
-func worn_on(c: CanvasItem, f: Vector2) -> void:
-	var w := 4.0 + 9.0 * k
-	var o := f + Vector2(0, -60)
-	piece(c, o, [[-w, -3.0 * k], [0, 2], [w, -3.0 * k], [w * 0.7, 2.0 + 3.0 * k], [0, 4.0 + 5.0 * k], [-w * 0.7, 2.0 + 3.0 * k]], Color.WHITE)

@@ -10,6 +10,8 @@ const PF := preload("res://scripts/pixel_font.gd")
 const Door := preload("res://scripts/boss_door.gd")
 
 var main
+## (THE MENUS PAINTED ANEW, slate.gd ON: pages_anew.gd)
+const Pages := preload("res://scripts/pages_anew.gd")
 var T := {}
 var P := {}
 var _press = null
@@ -118,6 +120,8 @@ func close() -> void:
 
 ## Where things are, game pixels: the panel, the heads, each boss's button {kind, name, sub, r, finale, tuned}, BACK.
 func layout() -> Dictionary:
+	if Pages.sideways(self):
+		return Pages.bosses_lay(self)
 	var W := _W()
 	var Hh := _H()
 	var S := _safe()
@@ -209,6 +213,9 @@ func _text(s: String, x: float, y: float, c: Color, opts := {}) -> float:
 
 
 func _draw() -> void:
+	if Pages.sideways(self):
+		Pages.bosses(self)
+		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := _W()
 	var Hh := _H()

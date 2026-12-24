@@ -22,14 +22,6 @@ func marks_on(m) -> int:
 	return int(marks.get(m.get_instance_id(), {}).get("n", 0)) if m != null and is_instance_valid(m) else 0
 
 
-## (worn: the smile, by the most marks on anybody)
-func worn() -> Dictionary:
-	var n := 0
-	for id in marks:
-		n = maxi(n, int(marks[id]["n"]))
-	return {"k": n / float(most()), "n": n, "of": most()}
-
-
 func most() -> int:
 	return int(N["most"]) + (2 if h.has("asten") else 0)
 
@@ -276,7 +268,7 @@ func _gone() -> void:
 
 # --- his own pictures ---
 
-## The smile on his mask widens with his count (nine steps); his daggers the pair he carries.
+## His daggers the pair he carries; his mask is the same whatever he has done.
 func colours() -> void:
 	looks_and_worn(["plain", "black_glass", "bone", "copper"])
 
