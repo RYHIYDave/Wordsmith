@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 HEX = ['#f2fffe', '#b4faf6', '#58e2ea', '#20aecb', '#156c9c', '#123a66', '#141c3c', '#2f9cc0',    # 1-8 his light, from white to the dark of it
        '#0e0b13', '#1a1621', '#2a2533', '#423c4e', '#5e2a22',
-       '#c4bcc4', '#8c8494', '#5a5468', '#322c44',                                                # 14-17 a slab
+       '#98a0b8', '#727a98', '#4a5070', '#2a2c48',                                                # 14-17 a slab
        '#0c0a1a', '#b8a894', '#8a7a70']                                                            # 18 its shadow, 19-20 dust
 ALPHA = {18: 110, 19: 105, 20: 88}
 PAL = np.array([[0, 0, 0, 0]] + [[int(h[i:i + 2], 16) for i in (1, 3, 5)] + [ALPHA.get(n + 1, 255)] for n, h in enumerate(HEX)], np.uint8)
@@ -166,17 +166,30 @@ def swept(path, seed=3, tear=1.0, least=0.35):
     o = np.zeros(A.shape, np.uint8); h = A * 0.5 + k * 0.5 + (s1 - .5) * .35
     for c, w in ((5, -9), (4, .42), (3, .58), (2, .76), (1, .93)): o[on & (h > w)] = c
     return crumbs(o, 9), (x0, y0)
-def crack(R, seed=4, slabs=8):
-    """Where the heel comes down: the floor under it broken in a few pieces that stand up, thin cracks, one low ring of dust. -> [(over, under)] by picture, its middle."""
-    r = np.random.default_rng(seed); W, H = int(R * 3.4), int(R * 2.6); org = (W // 2, int(H * .62)); out = []; Yd, X = np.mgrid[0:H, 0:W].astype(float); X -= org[0]; Yd -= org[1]
-    L = [(a + r.uniform(-.2, .2), R * r.uniform(.3, .95), R * r.uniform(.35, .8), r.uniform(4, 8.5), r.uniform(.2, .3), r.uniform(0, 6), r.uniform(-.6, .6), r.uniform(-.5, .5)) for a in np.linspace(0, 6.28, slabs, False)]
-    ang = np.arctan2(Yd * 2, X); D = np.hypot(X, Yd * 2)
+def crack(R, seed=4, slabs=11):
+    """Where a great blow meets the floor: one torn gap, its near lip lit and its far wall dark, the slabs beside it broken loose and tilted, lying there; dust. No legs round a middle.
+    -> [(over, under)] by picture, its middle."""
+    r = np.random.default_rng(seed); W, H = int(R * 4), int(R * 3); org = (W // 2, int(H * .62)); out = []; Yd, X = np.mgrid[0:H, 0:W].astype(float); X -= org[0]; Yd -= org[1]; D = np.hypot(X, Yd * 2)
+    # the gap runs along the floor's own joints (two across, one down), bent twice, wide in the middle and shut at both ends
+    P = [(-R * 1.05, -R * .30), (-R * .42, -R * .02), (R * .16, -R * .02), (R * .52, R * .16), (R * 1.12, R * .34)]; wide = [0, R * .12, R * .15, R * .1, 0]
+    jag = [r.uniform(.7, 1.25) for _ in range(40)]
+    def gap(k):
+        up, lo = [], []
+        for i in range(4):
+            for q in np.linspace(0, 1, 5)[:-1]:
+                x = P[i][0] + (P[i + 1][0] - P[i][0]) * q; y = P[i][1] + (P[i + 1][1] - P[i][1]) * q; w = (wide[i] + (wide[i + 1] - wide[i]) * q) * k; j = len(up); up.append((x, y - w * jag[j])); lo.append((x + 1.5, y + w * jag[j + 20]))
+        return up + [P[4]], lo + [P[4]]
+    L = []
+    for n in range(slabs):
+        q = (n + .5) / slabs; i = min(3, int(q * 4)); u = q * 4 - i; x = P[i][0] + (P[i + 1][0] - P[i][0]) * u; y = P[i][1] + (P[i + 1][1] - P[i][1]) * u; side = -1 if n % 2 else 1; mid = 1 - abs(q - .5) * 1.5
+        L.append((x + r.uniform(-3, 3), (y + side * (R * .2 * mid + 5)) * 2, r.uniform(5, 8) * (.75 + .5 * mid), side * r.uniform(.5, .85), r.uniform(-.25, .25), r.uniform(5, 15) * mid))
+    F = [(r.uniform(-.5, .5) * R, r.uniform(-.3, .3) * R, r.uniform(-1, 1) * R * .5, r.uniform(-.6, .3) * R * .4, R * r.uniform(.35, .7), r.uniform(2.5, 4.5), r.uniform(0, 6)) for _ in range(5)]
     for i in range(9):
-        p = np.zeros((H, W), np.uint8); q = np.zeros((H, W), np.uint8)
-        for a0 in np.linspace(.3, 6.4, 7, False):
-            far = R * (.7 + .5 * ((a0 * 7) % 1)) * min(1, (i + 1) / 2); off = np.angle(np.exp(1j * (ang - a0 - .22 * np.sin(D / 6 + a0 * 5)))) * D; q[(np.abs(off) < 1.5 * (1 - D / far)) & (D < far) & (D > 2)] = 9
-        w = i / 8; rr = R * 1.25 * (1 - (1 - w) ** 2.2); n = two(ang * 5 + 30, D / 22 + 30 - i * .2, seed); b = np.abs(D - rr + (n - .5) * 9) / (6 * (1 - w * .6)); hole = two(X / 7 + 30, Yd / 4 + 30, seed + 2) < w * .9; q[(b < 1) & ~hole] = 20; q[(b < .5) & ~hole] = 19
-        for a0, dist, h, s, th, tn, tp, sp in L:
-            k = (i + .7) / 11; g = 1 - (1 - k) ** 1.5; slab(p, q, org, (math.cos(a0) * dist * (.2 + .8 * g), math.sin(a0) * dist * (.2 + .8 * g), h * 4 * k * (1 - k)), s, s * th, tn, tp + k * 5 * (1 if sp > 0 else -1), sp * 3 + k * 2)
-        out.append((p, q))
+        p = np.zeros((H, W), np.uint8); q = np.zeros((H, W), np.uint8); k = min(1, .55 + i * .25); u, l = gap(k); at = lambda v: [(org[0] + a, org[1] + b) for a, b in v]
+        im = Image.new('L', (W, H)); d = ImageDraw.Draw(im); d.polygon(at(u) + at(l)[::-1], fill=9); d.polygon(at(u) + [(a, b + (R * .13) * k) for a, b in at(u)][::-1], fill=17); d.line(at(l), fill=15, width=1); b = np.asarray(im); q[b > 0] = b[b > 0]
+        w = i / 8; rr = R * 1.3 * (1 - (1 - w) ** 2.2); n = two(np.arctan2(Yd * 2, X) * 5 + 30, D / 22 + 30 - i * .2, seed); band = np.abs(D - rr + (n - .5) * 9) / (6 * (1 - w * .6)); hole = two(X / 7 + 30, Yd / 4 + 30, seed + 2) < .25 + w * .8; m = (band < 1) & ~hole & (q == 0); q[m] = 20
+        for x, y, s, tip, turn, z in L: slab(p, q, org, (x, y, 2 + z * max(0, 1 - i / 4.0)), s, s * .24, turn, tip * min(1, .5 + i * .3), .2)
+        for x, y, vx, vy, h, s, t in F:
+            kk = (i + .7) / 9; slab(p, q, org, (x + vx * kk, (y + vy * kk) * 2, h * 4 * kk * (1 - kk)), s, s * .25, t, t + kk * 5, kk * 2)
+        out.append((p, crumbs(q, 5)))
     return out, org

@@ -81,14 +81,14 @@ def page1():
     P.row([c('000'), c('front'), c('001'), c('behind')], ['Today', 'New', 'Today, from behind', 'New, from behind'])
     t = Image.new('RGB', (2352, 200), (226, 222, 214)); x = 30
     for n in ('000', 'front', '001', 'behind'): p = flat(solid(him(n))); p = p.resize((p.width * 2, p.height * 2), 0); t.paste(p, (x + 200, 190 - p.height), p); x += 588
-    P.row([t], ['The shape alone: the bound arm, the fist as big as his head, the wide back.'])
+    P.row([t], ['The shape alone: one great arm, a fist as big as his head, a wide back.'])
     P.head('ON YOUR PHONE', 'at its true size, in the Crier\'s Square')
     s = Scene((0, 0, 1266, 584)); s.warm(690, 316, 60, .7).foe('skeleton', 2, 1, 3, 832, 300).foe('skeleton', 0, 1, 5, 520, 260)
     s.he('ph', 600, 330, sheet=3); f = s.j('handR'); s.push(f, 1, -.05, 2, .62, 2, (10, 0)).foe('skeleton', 2, 3, 5, 722, 332, 20, -28).bits(700, 300, 9, 40).foe('archer', 2, 1, 2, 800, 400)
     d = ImageDraw.Draw(s.img)
     for x0, x1, tx in ((568, 643, 'PUNCH'), (700, 805, 'KICK')): d.rectangle([x0, 536, x1, 571], fill=s.img.getpixel((x0 + 3, 538))); w = words(tx); s.img.paste(w, (x0 + 5, 545), w)
     a = Scene((560, 280, 738, 376)).he('armf', 618, 356, sh=30).big(6)
-    P.row([s.img, a], ['The ram: his second punch, all of him behind the great arm.', 'Sailcloth, knuckles to shoulder. Bare feet, a rope.'])
+    P.row([s.img, a], ['The ram: his second punch, all of him behind the great arm.', 'A bare fist, strips of old sailcloth, old scars.'])
     P.head('BESIDE THE OTHERS')
     r, o = lineup(); P.row([r.resize((2070, 540), 0)], ['Warrior, Mage, Ranger, Tinkerer, Brawler, Demon.']); P.save('page_1')
     L = Image.new('RGB', (2070, 900), GROUND); L.paste(r.resize((2070, 540), 0), (0, 0)); L.paste(r, (0, 560)); L.save(f'{OUT}/line_up.png')
