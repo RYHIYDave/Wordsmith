@@ -548,7 +548,7 @@ func _run(dt: float) -> bool:
 		sunk = false
 	deeper = move_toward(deeper, 0.0 if over or m == null else 1.0, dt / 1.6)
 	if deeper > 0.0 and m != null:
-		_ask("wall", WALL, mid, 15.0, {"a": Vector4(14.0, 0, 0, 0), "k": deeper})
+		_ask("wall", WALL, mid, 15.0, {"a": Vector4(14.0, 0, 0, 0), "k": deeper * (1.0 - 0.65 * sun)})
 	sun = move_toward(sun, 1.0 if sunk else 0.0, dt / (3.0 if sunk else 2.6))
 	if plate >= 0:
 		plate_t += dt
@@ -867,7 +867,7 @@ class Eye extends Node:
 		if m != null and is_instance_valid(m) and not m.dead and m.get("cine") == null and hero.alive and hero.world.distance_to(m.world) < 12.0:
 			var H: float = f.get_viewport().get_visible_rect().size.y / cam.zoom.y
 			var c: float = cam.global_position.y + cam.offset.y
-			var high: float = 176.0 + (m.h2.lift(m) if m.h2 != null else 0.0) + (62.0 if m.h2 != null and m.h2.act != null and str(m.h2.acts()[m.h2.act["i"]]["id"]) == "cantor:chord" else 0.0)
+			var high: float = 192.0 + (m.h2.lift(m) if m.h2 != null else 0.0) + (62.0 if m.h2 != null and m.h2.act != null and str(m.h2.acts()[m.h2.act["i"]]["id"]) == "cantor:chord" else 0.0)
 			var short: float = m.position.y - high - (c - H / 2.0 + TOP / cam.zoom.y)
 			var room: float = c + H / 2.0 - FOOT / cam.zoom.y - hero.position.y
 			to = clampf(short, -minf(LEAN, maxf(0.0, room)), 0.0)
