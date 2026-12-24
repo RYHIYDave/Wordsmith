@@ -1053,7 +1053,7 @@ static func _run(c: CanvasItem, f, s: Dictionary) -> void:
 		var p := at + e * j
 		if p.x < 0.1 or p.x > 16.9 or p.y < 0.1 or p.y > 10.9 or not f.holds(p, 0.0):
 			continue
-		var back := 1.5 + 1.5 * h(i, 6.0)
+		var back := minf(1.5 + 1.5 * h(i, 6.0), j * 0.7)
 		var A := uv(p.x, p.y)
 		var B := uv(at.x + e2.x * j, at.y + e2.y * j)
 		var C := uv(at.x + e2.x * (j - back), at.y + e2.y * (j - back))

@@ -68,6 +68,11 @@ func _ready() -> void:
 		landing = Vector2(float(map.landing["x"]), float(map.landing["y"]))
 
 
+## (BOSS INTROS) Whether his entrance is to be played: the one there is has his old body, and is not for HE EATS THE FLOOR (act1/eye_feast.gd).
+func _scene(b) -> bool:
+	return BossCine.takes(b) and not Feast.on(main)
+
+
 func _boss():
 	for m in monsters.list:
 		if is_instance_valid(m) and m.boss and not m.dead:
@@ -238,7 +243,7 @@ func _meet() -> void:
 	if main != null:
 		main.boss_fight_begun(wake_spot(), {}, true)
 	# (BOSS INTROS, his own switch on, boss_cines/eye.gd: he sleeps on, and his line and his name are kept for his entrance, on the stone)
-	if BossCine.takes(b):
+	if _scene(b):
 		load("res://scripts/boss_cines/eye.gd").ahead()
 		return
 	if b.state == "sleep":
@@ -312,12 +317,12 @@ func _carry(inward: bool) -> void:
 		var b = _boss()
 		if b != null and b.state == "sleep":
 			# (his entrance to come: awake without his roar)
-			if BossCine.takes(b):
+			if _scene(b):
 				b.wake_up()
 			else:
 				monsters.wake(b)
 		# (and its scene made ready now, while nothing is seen)
-		if b != null and BossCine.takes(b):
+		if b != null and _scene(b):
 			load("res://scripts/boss_cines/eye.gd").ready_up(b, stone)
 			for i in 4:
 				await get_tree().process_frame

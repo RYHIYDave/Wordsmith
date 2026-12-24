@@ -25,18 +25,18 @@ const CLOSES := 0.3
 const MOST_BITES := 3
 const HERO_R := 0.3
 
-const ARM := {"up": 0.6, "hit": 0.88, "lie": 1.25, "pull": 0.6, "wide": 0.8, "long": 13.5, "sweep": 0.95, "turn": 0.62}
-const BITE := {"warn": 1.1, "hit": 0.2, "gone": 0.24, "surge": 0.98, "long": 1.16, "run": 8.4, "fast": 10.0}
+const ARM := {"up": 0.6, "hit": 0.88, "lie": 1.45, "pull": 0.6, "wide": 0.8, "long": 13.5, "sweep": 0.95, "turn": 0.62}
+const BITE := {"pull": 3.3, "warn": 0.9, "hit": 0.2, "gone": 0.24, "surge": 0.98, "long": 1.16, "run": 8.4, "fast": 10.0}
 const JAM := {"come": 0.25, "stay": 5.0, "cracks": 0.95, "long": 0.35}
-const SPIT := {"rise": 0.5, "chew": 0.85, "split": 0.45, "throw": 0.42, "fly": 0.72, "r": 1.75, "end": 0.5}
+const SPIT := {"rise": 0.5, "chew": 0.85, "split": 0.45, "throw": 0.42, "fly": 0.64, "r": 1.75, "end": 0.5}
 const EYE := {"rise": 0.5, "split": 0.45, "climb": 0.45, "sway": 0.85, "aim": 0.38, "strike": 0.13, "r": 1.35, "stuck": 1.7, "back": 0.4}
 const RAKE := {"rise": 0.5, "reach": 0.75, "sweep": 1.55, "lag": 0.42, "shut": 0.36, "rest": 1.1, "deep": 2.7, "drag": 4.2}
-const DRINK := {"split": 0.9, "sink": 2.3, "lie": 5.2, "back": 6.3, "cross": 1.35, "long": 8.6, "pull": 1.5}
+const DRINK := {"split": 0.9, "sink": 2.3, "lie": 5.2, "back": 6.3, "cross": 1.6, "long": 8.6, "pull": 1.5}
 const CLOSE := {"shake": 1.35, "fall": 0.7, "rise": 0.55, "shut": 1.55, "black": 0.35}
 const DIVE := 0.42
 const SWIM := 15.0
 ## How hard each strikes, times his own blow; and what is left of it for one it has struck a moment ago (eye_feast_boss.gd).
-const HURTS := {"arm": 1.0, "sweep": 0.85, "bite": 2.1, "surge": 0.75, "wreck": 1.3, "eye": 1.35, "rake": 0.9, "jaws": 1.9, "wave": 1.5, "beam": 1.5}
+const HURTS := {"arm": 1.0, "sweep": 0.85, "bite": 2.1, "surge": 0.6, "wreck": 1.3, "eye": 1.35, "rake": 0.9, "jaws": 1.9, "wave": 1.5, "beam": 1.5}
 const LEAST_LIFE := {"front": -3.27, "side": 3.05, "sv": 5.4}
 ## What he does, one after another, in each act; at its end from `again` on. (A move that cannot be made now is passed over.)
 const DECK := {1: ["arm", "arm", "spit", "arm", "bite", "arm", "eye", "arm", "spit", "arm", "bite", "arm", "eye", "arm"],
@@ -429,14 +429,14 @@ func _arm(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		# (it does not lie still: it drags on, to the side he went)
 		if not mv.has("turn"):
 			var a := Vector2.from_angle(float(mv["way"])).orthogonal()
-			mv["turn"] = signf(a.dot(p - (mv["root"] as Vector2)) + 0.001)
+			mv["turn"] = -signf(a.dot(p - (mv["root"] as Vector2)) + 0.001)
 			mv["swept_hit"] = false
 			ev.append({"t": "armSweeps"})
 		var k := clampf((t - float(ARM["hit"]) - 0.55) / float(ARM["sweep"]), 0.0, 1.0)
 		mv["swept"] = float(mv["turn"]) * float(ARM["turn"]) * smoothstep(0.0, 1.0, k)
 		if k < 1.0 and k > 0.06 and not mv["swept_hit"] and not dodging and _under(p):
 			mv["swept_hit"] = true
-			_hurt(ev, "sweep", Vector2.from_angle(float(mv["way"])).orthogonal() * float(mv["turn"]) * 1.8, 0.3)
+			_hurt(ev, "sweep", Vector2.from_angle(float(mv["way"])).orthogonal() * -float(mv["turn"]) * 1.8, 0.3)
 		if k < 1.0:
 			_breaks(ev)
 	if t >= float(mv["end"]) + float(ARM["pull"]):
@@ -468,6 +468,11 @@ func _bite(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 	light = light.lerp(c, minf(1.0, dt * 5.0))
 	var T: float = BITE["warn"]
 	if t < T:
+		# (the stone gives under him who is near: it tips toward the mouth that comes; one runs up it)
+		var off := out_of(b, p.x, p.y) * minf(float(b["ru"]), float(b["rv"]))
+		if t > 0.3 and off < 5.0 and off > -1.6:
+			var pull := (c - p).normalized() * float(BITE["pull"]) * dt * (1.0 - 0.5 * clampf(off / 5.0, 0.0, 1.0))
+			ev.append({"t": "pull", "du": pull.x, "dv": pull.y})
 		return
 	if int(mv["jam"]) >= 0:
 		var w: Dictionary = wrecks[mv["jam"]]
@@ -697,11 +702,14 @@ func _drink(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		mv["rolls"] = true
 		ev.append({"t": "waveRolls"})
 	if t > float(DRINK["back"]) and not mv.get("hit", false) and wave_v() > p.y - 0.2:
-		mv["hit"] = true
+		# (it is as deep as it looks: a leap begun too soon comes down in it)
 		var over := false
 		for w in wrecks:
 			over = over or _off_wreck(w, p) < 0.5
-		if not dodging and not over:
+		if over or wave_v() > p.y + 3.6:
+			mv["hit"] = true
+		elif not dodging:
+			mv["hit"] = true
 			_hurt(ev, "wave", Vector2(0.0, 3.0), 0.4)
 	if t >= DRINK["long"]:
 		ph = 2

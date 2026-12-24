@@ -16,7 +16,7 @@ const EACH := 0.16
 const LEAST := 0.55
 const MOST := 0.29
 ## (so much of the floor file's life: his three acts take about two minutes)
-const LIFE_K := 1.4
+const LIFE_K := 1.45
 
 ## What is changed of the floor: {map, fence, tiles, walk, nav}.
 static var floor_was := {}
@@ -168,10 +168,6 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	if f.mode == "idle":
 		if not F.on_stone(p):
 			return true
-		if BossCine.takes(m) and not a1.has("cined"):
-			a1["cined"] = true
-			if load("res://scripts/boss_cines/eye.gd").begin(m, S):
-				return true
 		_handle(m, S, f.begin())
 	# THE CULT'S OBELISKS (act1/pillars.gd): they burn from his second act on; while one does he is warded but in his own mouth
 	var P = _quest_pillars(m)

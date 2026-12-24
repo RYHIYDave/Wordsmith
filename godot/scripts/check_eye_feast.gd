@@ -11,6 +11,8 @@ const Show := preload("res://scripts/act1/eye_feast_draw.gd")
 
 var b
 var S: Vector2
+## (where the hand waits; in a film, told move by move: `--plan=spit@4@8.6,...`: from the end of the move before it)
+var _rest := Vector2(8.5, 6.4)
 
 
 func run(main, hero, d: String) -> void:
@@ -231,7 +233,7 @@ func _target(boss) -> Dictionary:
 				return {"at": Vector2(q["x"], q["y"]), "r": 0.5, "real": true}
 	if not bs.is_empty():
 		return {"at": boss.world, "r": float(boss.r), "real": true}
-	var rest: Vector2 = f.whole(Vector2(8.5, 6.4), 0.8)
+	var rest: Vector2 = f.whole(_rest, 0.8)
 	return {"at": CF.stone_to_world(St, rest.x, rest.y), "r": -1.2, "real": false}
 
 
@@ -293,7 +295,12 @@ func _film() -> void:
 	_go(Vector2.ZERO)
 	while M.stone._going:
 		await tree.process_frame
-	Feast.plan = Array(M._arg("plan").split(",", false))
+	Feast.plan = []
+	var spots: Array = []
+	for q in M._arg("plan").split(",", false):
+		var w: PackedStringArray = q.split("@")
+		Feast.plan.append(w[0])
+		spots.append(Vector2(float(w[1]), float(w[2])) if w.size() > 2 else Vector2(8.5, 6.4))
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 30.0
 	if M._arg("life") != "":
 		b.life = b.max_life * float(M._arg("life"))
@@ -333,6 +340,18 @@ func _film() -> void:
 		t += dt
 		if quick > 1.0 and b.life < life_was:
 			b.life = maxf(1.0, b.life - (life_was - b.life) * (quick - 1.0))
+		# (his acts end where the plan says so: "drink", "close"; till then his life stands over their marks)
+		if not spots.is_empty() and f.mode == "fight":
+			var next: String = Feast.plan.front() if not Feast.plan.is_empty() else ""
+			if f.mv.is_empty() or f.mv["k"] in ["drink", "close"]:
+				_rest = spots[spots.size() - Feast.plan.size()] if not Feast.plan.is_empty() else Vector2(8.5, 6.4)
+			if next in ["drink", "close"] and f.mv.is_empty() and f.ph_t > 4.0:
+				Feast.plan.pop_front()
+				b.life = b.max_life * (Feast.DRINKS if next == "drink" else Feast.CLOSES)
+			elif Feast.plan.has("drink") and f.ph == 1:
+				b.life = maxf(b.life, b.max_life * (Feast.DRINKS + 0.04))
+			elif Feast.plan.has("close") and f.ph == 2:
+				b.life = maxf(b.life, b.max_life * (Feast.CLOSES + 0.04))
 		life_was = b.life
 		most = maxi(most, Show.bytes())
 		h.life = maxf(h.life, h.max_life * 0.3)
@@ -401,5 +420,87 @@ func _go(way: Vector2) -> void:
 		T.stick = {"active": true, "id": 77, "ox": 64.0, "oy": V.y - 64.0, "dx": d.x * 0.9, "dy": d.y * 0.9, "t0": T.stick.get("t0", 0), "moved": 1.0}
 
 
+## The stone taken and put back: FEASTRULES lines, "N checks, M wrong" at the end.
+var _n := 0
+var _wrong := 0
+func _is(ok: bool, what: String) -> void:
+	_n += 1
+	_wrong += 0 if ok else 1
+	print("FEASTRULES %s: %s" % ["ok" if ok else "WRONG", what])
+
+
 func _rules() -> void:
-	pass
+	await _set_up()
+	var map = M.map
+	var was := {"tiles": map.tiles.duplicate(), "walk": map.walk.duplicate(), "nav": map.nav.duplicate(), "fence": map.fence}
+	h.max_life = 1e6
+	h.life = 1e6
+	await _to_stone()
+	var f = fight()
+	while f == null or f.mode == "idle":
+		await M.get_tree().process_frame
+		f = fight()
+	var fits := func(u: float, v: float) -> bool:
+		var w: Vector2 = CF.stone_to_world(S, u, v)
+		return map.fits(w.x, w.y, 0.3)
+	_is(fits.call(3.0, 1.6) and fits.call(8.5, 6.0) and fits.call(3.0, 9.0), "the whole stone walked before a bite")
+	# (three bites, the hero under each)
+	for i in [0, 3, 4]:
+		var q: Dictionary = Feast.bite_at(i)
+		f.mv = {}
+		h.world = CF.stone_to_world(S, clampf(float(q["u"]), 0.8, 16.2), clampf(float(q["v"]), 0.8, 10.2))
+		h._invuln = 0.0
+		f.last_great = {}
+		Feast.plan = ["bite"]
+		f.rest = 0.0
+		var t := 0
+		while f.bites.size() < [0, 3, 4].find(i) + 1 and t < 200:
+			await M.get_tree().process_frame
+			t += 1
+		for k in 30:
+			await M.get_tree().process_frame
+		_is(f.bites.has(i) and not fits.call(clampf(float(q["u"]), 0.5, 16.5), clampf(float(q["v"]), 0.5, 10.5)), "bite %d taken where he stood, nothing stands in the hole" % i)
+		_is(f.holds(at(), 0.3) and M.map.fits(h.world.x, h.world.y, 0.25), "he is on whole stone after it (%s)" % at())
+		var w: Vector2 = CF.stone_to_world(S, float(q["u"]), float(q["v"]))
+		_is(map.walk[floori(w.y) * map.w + floori(w.x)] == 0, "the tile in its middle is water")
+	# (what is left is one piece)
+	var seen := {}
+	var open_: Array = [Vector2i(17, 12)]
+	var all := 0
+	for i in 34:
+		for j in 22:
+			if f.holds(Vector2(i * 0.5 + 0.25, j * 0.5 + 0.25), 0.3):
+				all += 1
+	while not open_.is_empty():
+		var c: Vector2i = open_.pop_back()
+		if seen.has(c) or c.x < 0 or c.y < 0 or c.x > 33 or c.y > 21 or not f.holds(Vector2(c.x * 0.5 + 0.25, c.y * 0.5 + 0.25), 0.3):
+			continue
+		seen[c] = true
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			open_.append(c + d)
+	_is(seen.size() == all, "what is left hangs together: %d of %d places reached" % [seen.size(), all])
+	var worst := 9
+	for a in 5:
+		for c in range(a + 1, 5):
+			for e in range(c + 1, 5):
+				var g = Feast.new()
+				g.bites = [a, c, e]
+				var row := 0
+				for i in 30:
+					if g.holds(Vector2(1.0 + i * 0.517, 6.0), 0.3):
+						row += 1
+				worst = mini(worst, row - 30)
+	_is(worst == 0, "whichever three he takes, the way along the middle stays")
+	f.mv = {}
+	f._choose(at(), [])
+	_is(f.mv.get("k", "") != "bite" and f._site(at()) == -1, "no fourth bite")
+	f.mv = {}
+	# (he is met again: the fight as it was, the floor whole)
+	b.h2.a1.erase("fight")
+	for i in 6:
+		await M.get_tree().process_frame
+	load("res://scripts/act1/eye_feast_boss.gd").put_back()
+	Show.close()
+	_is(map.tiles == was["tiles"] and map.walk == was["walk"] and map.nav == was["nav"] and map.fence == was["fence"], "the floor put back: its tiles, its walk, its monsters' ways, its fence")
+	_is(Show.held.is_empty(), "his pictures let go")
+	print("FEASTRULES %d checks, %d wrong" % [_n, _wrong])
