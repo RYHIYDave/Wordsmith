@@ -101,10 +101,16 @@ func _hold(from: Vector2, way: Vector2, to: Vector2, frac: float, n: int, _first
 	var at := _reach_point(to, float(_def(1)["range"])) if near != null or to.distance_to(from) > 0.3 and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) else from
 	# (THE BARREL, his own pictures: it stands where his arms set it down; aimed further off, his slap sends it skidding there over the floor: cannoneer_look.gd)
 	var hand := set_down()
-	if at == from and hand != Vector2.INF and h._clear(hand.x, hand.y):
-		at = hand
+	if at == from and hand != Vector2.INF:
+		# (a wall or a pillar before him: as far towards it as there is room for a barrel)
+		for k in [1.0, 0.85, 0.7, 0.55]:
+			var p := from.lerp(hand, k)
+			if h.map.fits(p.x, p.y, 0.22):
+				at = p
+				break
+	var there := at
 	at += Vector2(-way.y, way.x) * 0.8 * n
-	lay(at if h._clear(at.x, at.y) else from, frac)
+	lay(at if h._clear(at.x, at.y) or n == 0 and at == there and hand != Vector2.INF else from, frac)
 	if hand != Vector2.INF and not kegs.is_empty():
 		kegs[-1]["hand"] = hand
 		kegs[-1]["held"] = _first and n == 0
