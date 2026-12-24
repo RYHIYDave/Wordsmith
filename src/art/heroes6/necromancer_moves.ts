@@ -36,27 +36,28 @@ const STEP0: K = { az: -22, el: 171, roll: 90, gx: -3, gy: -13, gz: 33, hr: 24, 
 const STEP1: K = { ...STEP0, pz: -4, px: 2, pitch: 9, bend: 2, grow: 1 };
 const STEP2: K = { ...STEP0, pz: -7, px: 4, pitch: 14, bend: 5, el: 168, grow: 2, gz: 34 };
 const STEP3: K = { ...STEP0, pz: -9, px: 6, pitch: 19, bend: 8, el: 165, grow: 3, gz: 35, hp: -6 };
-const FLUNG: K = { thrown: 1, grow: 0, px: 13, pz: -8, yaw: 26, twist: 34, pitch: 24, bend: 16, hy: 0, hp: -14, side: -4, gx: 19, gy: 0, gz: 27, on: 0, lx: -9, ly: 16, lz: 34, az: 0, el: 20, roll: 90, hr: 24, hl: 10 };
+const FLUNG: K = { thrown: 1, grow: 0, px: 21, pz: -10, yaw: 28, twist: 36, pitch: 35, bend: 20, hy: 0, hp: -18, side: -4, gx: 19, gy: 0, gz: 27, on: 0, lx: -9, ly: 16, lz: 34, az: 0, el: 20, roll: 90, hr: 24, hl: 10 };
 const AWAITS: K = { ...FLUNG, px: 4, pz: -4, yaw: -8, twist: -10, pitch: 5, bend: 2, hp: 0, gx: 18, gy: -8, gz: 36, lx: 4, ly: 13, lz: 26, side: 0 };
 
 const hold = (step: K, wob: number, n = 16): Move => ({ n, loop: true, hung: true, keys: [0, 4, 8, 12, 16].map((f, i) => [f * n / 16, { ...step, sx: -3, flare: 1.1 + wob * 0.05, pz: (step.pz ?? 0) - [0, 0.7, 1.2, 0.7, 0][i] * (0.6 + wob), el: (step.el ?? 0) + [0, 1.2, 0.2, -1.2, 0][i] * wob, side: [0, 1.4, 0, -1.4, 0][i] * wob, sy: [0, 1.6, 0, -1.6, 0][i] }] as const) });
 const go = (step: K): Move => ({
-  n: 14, hit: 4, keys: [
+  n: 18, hit: 8, keys: [
     [0, step],
-    [2, { ...step, pz: (step.pz ?? 0) - 2.5, px: (step.px ?? 0) - 7, pitch: -4, bend: -8, yaw: -46, twist: -34, el: (step.el ?? 0) + 5, gz: 34 }],
-    [3.2, { ...step, px: 1, pz: -5, pitch: 6, bend: -6, yaw: -30, twist: -34, el: 128, az: -14, gx: 0, gz: 42 }],
-    [3.9, { ...step, px: 7, pz: -4, pitch: 14, bend: 6, yaw: -4, twist: 0, el: 100, az: 0, gx: 10, gy: -8, gz: 46 }],
-    [4, { ...FLUNG, px: 7, pz: -4, pitch: 14, bend: 6, yaw: -2, twist: 2, gx: 12, gy: -7, gz: 45 }],
-    [5, { ...FLUNG, px: 11, pz: -6, pitch: 21, bend: 12, yaw: 16, twist: 20, gx: 19, gz: 37 }],
-    [7, FLUNG],
-    [9, { ...FLUNG, pz: -9, px: 13 }],
-    [14, AWAITS],
+    [4, { ...step, pz: (step.pz ?? 0) - 2.5, px: (step.px ?? 0) - 15, pitch: -13, bend: -13, yaw: -50, twist: -36, el: (step.el ?? 0) + 5, gz: 34, hr: 22, hl: 10 }],
+    [6, { ...step, pz: (step.pz ?? 0) - 4, px: (step.px ?? 0) - 18, pitch: -13, bend: -13, yaw: -50, twist: -36, el: (step.el ?? 0) + 8, gz: 33, gx: 2.5, gy: -12.5, hr: 22, hl: 11 }],
+    [7, { ...step, px: 1, pz: -5, pitch: 6, bend: -6, yaw: -30, twist: -34, el: 128, az: -14, gx: 0, gz: 42 }],
+    [7.9, { ...step, px: 7, pz: -4, pitch: 14, bend: 6, yaw: -4, twist: 0, el: 100, az: 0, gx: 10, gy: -8, gz: 46 }],
+    [8, { ...FLUNG, px: 7, pz: -4, pitch: 14, bend: 6, yaw: -2, twist: 2, gx: 12, gy: -7, gz: 45 }],
+    [9, { ...FLUNG, px: 16, pz: -8, pitch: 27, bend: 15, yaw: 18, twist: 22, gx: 20, gz: 38 }],
+    [11, FLUNG],
+    [13, { ...FLUNG, pz: -11.5, px: 22 }],
+    [18, AWAITS],
   ],
 });
-const SEAT: K = { sit: 1, pz: -7, px: -3, pitch: -2, bend: -3, side: 0, yaw: 0, twist: 0, hy: 0, hp: 0, gx: 13, gy: -17, gz: 36, az: -60, el: 86, roll: 98, on: 0, lx: 12, ly: 9, lz: 29 };
-const GLIDE: K = { pitch: 13, bend: -4, px: 0, pz: 0.5, sx: -11, sz: 1.5, flare: 1.06, hp: -4, gx: 7, gy: -18, gz: 33, az: -20, el: 104, roll: 178, hr: 25, lx: 2, ly: 13, lz: 25 };
-/** (in a town the blade is no threat: the haft laid over her right shoulder, the blade hanging behind) */
-const TOWN: K = { gx: 14, gy: -9.5, gz: 26.5, az: 0, el: 139, roll: -90, hr: 14, lx: 11, ly: 3, lz: 27 };
+const SEAT: K = { sit: 1, pz: -8, px: -5, pitch: -4, bend: -3, side: 0, yaw: 0, twist: 0, hy: 0, hp: -2, gx: 12, gy: -18, gz: 38, az: -60, el: 86, roll: 98, on: 0, lx: 15, ly: 9, lz: 27 };
+const GLIDE: K = { pitch: 13, bend: -4, px: 0, pz: 0.5, sx: -11, sz: 1.5, flare: 1.06, hp: -4, gx: 7, gy: -18, gz: 33, az: -20, el: 100, roll: 138, hr: 25, lx: -11, ly: 14, lz: 29 };
+/** (in a town the blade is no threat: the scythe stands close at her side, its blade turned from her, her free hand on her breast) */
+const TOWN: K = { gx: 9, gy: -19, gz: 34, az: -60, el: 87, roll: 98, hr: 29, lx: 8.5, ly: -1, lz: 34 };
 
 export const MOVES: Record<string, Move> = {
   stand: { n: 60, loop: true, hung: true, keys: [
@@ -133,10 +134,10 @@ export const MOVES: Record<string, Move> = {
   ] },
   roll: { n: 14, hung: true, keys: [
     [0, {}],
-    [1, { shut: 0.7, tumble: 18, axis: 16, pz: -5, pitch: 26, bend: 20, gx: 12, gy: -15, gz: 26, az: -8, el: 24, roll: 40, hr: 26, hl: 14, on: 1 }],
-    [2, { shut: 1, tumble: 58, axis: 15, pz: -10, pitch: 45, bend: 40, gx: 11, gy: -14, gz: 25, az: 0, el: 4, roll: 0, hr: 26, hl: 14, on: 1 }],
-    [7, { shut: 1, tumble: 300, axis: 15, pz: -10, pitch: 45, bend: 40, gx: 11, gy: -14, gz: 25, az: 0, el: 4, roll: 0, hr: 26, hl: 14, on: 1 }],
-    [9, { shut: 0.7, tumble: 360, axis: 15, pz: -9, pitch: 26, bend: 16, gx: 11, gy: -15, gz: 28, az: -14, el: 26, roll: 30, hr: 26, hl: 14, on: 0.6 }],
+    [1, { shut: 0.7, tumble: 18, axis: 16, pz: -5, pitch: 26, bend: 20, gx: 11, gy: -14, gz: 28, az: -8, el: 24, roll: 40, hr: 26, hl: 14, on: 0, lx: 9, ly: 6, lz: 24 }],
+    [2, { shut: 1, tumble: 58, axis: 15, pz: -10, pitch: 45, bend: 40, gx: 9, gy: -13.5, gz: 26, az: 0, el: 4, roll: 0, hr: 26, hl: 14, on: 0, lx: 9, ly: 6, lz: 24 }],
+    [7, { shut: 1, tumble: 300, axis: 15, pz: -10, pitch: 45, bend: 40, gx: 9, gy: -13.5, gz: 26, az: 0, el: 4, roll: 0, hr: 26, hl: 14, on: 0, lx: 9, ly: 6, lz: 24 }],
+    [9, { shut: 0.7, tumble: 360, axis: 15, pz: -9, pitch: 26, bend: 16, gx: 11, gy: -15, gz: 28, az: -14, el: 26, roll: 30, hr: 26, hl: 14, on: 0, lx: 9, ly: 6, lz: 28 }],
     [11, { shut: 0.15, tumble: 360, axis: 15, pz: -4, pitch: 10, bend: 4, az: -50, el: 66, roll: 86, flare: 1.35 }],
     [14, { tumble: 360, axis: 15 }],
   ] },

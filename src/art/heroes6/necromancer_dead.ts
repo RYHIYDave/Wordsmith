@@ -37,13 +37,13 @@ export const DEAD_MOVES: Record<string, DeadMove> = {
     [10.5, { pitch: 20, bend: 14, lx: -1, lz: 6, rx: 1, rz: 0, pz: 0.6, hlx: 6, hlz: 25, hrx: 6, hrz: 27, az: -30, el: 62 }],
     [14, { pitch: 20, bend: 14, lx: 11, lz: 1, rx: -10, rz: 3, pz: -1.4, hlx: -2, hlz: 24, hrx: 9, hrz: 28, az: -30, el: 58 }],
   ] },
-  // (it strikes in the same picture as she does)
-  dead_strike: { n: 16, hit: 6, keys: [
-    [0, {}], [4, { px: -4, pitch: -8, bend: -10, twist: -40, hrx: -7, hry: -9, hrz: 38, az: -10, el: 118, hlx: 12, hly: 6, hlz: 27, lx: 4, rx: -7 }],
-    [5, { px: 2, pitch: 4, bend: 2, twist: -16, hrx: 8, hry: -8, hrz: 42, az: -6, el: 78, hlx: 9, hlz: 24, lx: 10, lz: 3, rx: -8 }],
-    [6, { px: 11, pz: -4, pitch: 30, bend: 24, twist: 26, hrx: 25, hry: -2, hrz: 27, az: 8, el: -4, hlx: 3, hly: 11, hlz: 22, lx: 18, rx: -8, rz: 2, hp: -8 }],
-    [8, { px: 12, pz: -5, pitch: 31, bend: 26, twist: 34, hrx: 22, hry: 6, hrz: 24, az: 40, el: -10, hlx: 1, hly: 12, hlz: 22, lx: 18, rx: -8, rz: 2, hp: -8 }],
-    [16, {}],
+  // (it strikes in the picture in which she does: hers land at 8, 9 and 9)
+  dead_strike: { n: 18, hit: 8, keys: [
+    [0, {}], [6, { px: -4, pitch: -8, bend: -10, twist: -40, hrx: -7, hry: -9, hrz: 38, az: -10, el: 118, hlx: 12, hly: 6, hlz: 27, lx: 4, rx: -7 }],
+    [7, { px: 2, pitch: 4, bend: 2, twist: -16, hrx: 8, hry: -8, hrz: 42, az: -6, el: 78, hlx: 9, hlz: 24, lx: 10, lz: 3, rx: -8 }],
+    [8, { px: 11, pz: -4, pitch: 30, bend: 24, twist: 26, hrx: 25, hry: -2, hrz: 27, az: 8, el: -4, hlx: 3, hly: 11, hlz: 22, lx: 18, rx: -8, rz: 2, hp: -8 }],
+    [10, { px: 12, pz: -5, pitch: 31, bend: 26, twist: 34, hrx: 22, hry: 6, hrz: 24, az: 40, el: -10, hlx: 1, hly: 12, hlz: 22, lx: 18, rx: -8, rz: 2, hp: -8 }],
+    [18, {}],
   ] },
   // (it throws itself at the spot: a crouch, and off the floor head first; where it lands it bursts)
   dead_leap: { n: 12, hit: 11, keys: [

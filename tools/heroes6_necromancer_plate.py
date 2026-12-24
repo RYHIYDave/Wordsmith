@@ -17,3 +17,6 @@ m=mask([(602,202),(664,202),(664,226),(602,226)]); sh=np.roll(c,(-32,-0),(0,1));
 c=a.copy()
 m=mask([(598,250),(640,240),(690,262),(742,310),(738,336),(620,334),(596,318)]); sh=np.roll(c,(96,64),(0,1)); a[m]=sh[m]
 Image.fromarray(a).save(f'{S}/plate.png')
+# (the films' hall: without the bag's button and the line under it, the floor below turned over them)
+a[92:162, 0:170] = o[581 - np.arange(92, 162)][:, 0:170]
+Image.fromarray(a).save(f'{S}/plate_clean.png')

@@ -246,7 +246,7 @@ export function lay(p: Pose, side: WuSide, a: Around = {}): { b: Solid7; bones: 
       const x: V3 = [mix(waist[0], hem[0], k), mix(waist[1], hem[1], k), hang[2]];
       if (!seat) return x;
       // (sitting: forward along the thighs, then down)
-      const s: V3 = u < 0.45 ? add(waist, sum(mul(hips[0], (u / 0.45) * 13), [0, 0, -5 * Math.min(1, u / 0.2)])) : sum(waist, mul(hips[0], 13 + 2 * (u - 0.45)), [0, 0, -5 - ((u - 0.45) / 0.55) * (waist[2] - 5 - hem[2])]);
+      const s: V3 = u < 0.45 ? add(waist, sum(mul(hips[0], (u / 0.45) * 18 - 2), [0, 0, -6 * Math.min(1, u / 0.12) + 2.5 * (u / 0.45)])) : sum(waist, mul(hips[0], 16 + 3 * (u - 0.45)), [0, 0, -3.5 - ((u - 0.45) / 0.55) * (waist[2] - 3.5 - hem[2])]);
       return lerp3(x, s, seat);
     };
     const R = (u: number): number => RAD[Math.min(4, Math.floor(u * 5))] + (RAD[Math.min(5, Math.floor(u * 5) + 1)] - RAD[Math.min(4, Math.floor(u * 5))]) * (u * 5 - Math.min(4, Math.floor(u * 5)));
@@ -280,10 +280,10 @@ export function lay(p: Pose, side: WuSide, a: Around = {}): { b: Solid7; bones: 
         const zz = (A[2] + B[2]) / 2 + (v - 0.5) * 12;
         if (!here(zz)) {
           // (blown away from under her: each lets go in its turn, turns over as it flies, and is gone)
-          const k = (p.gone - 0.12 - zz / 70) / 0.24;
+          const k = (p.gone - 0.12 - zz / 70) / 0.36;
           if (k > 1 || k < 0 || i === 1) continue;
           const g = v * 360 + k * 300, w: V3 = [cos(g), sin(g), 0.7 * sin(g * 1.7)];
-          feather(b, `f${i}_${j}`, m.feather, sum(lerp3(A, B, 0.4), [-k * (22 + 20 * v), (rnd(j, i) - 0.4) * 34 * k, k * 13 * (v - 0.25) + 5 * Math.sin(k * 5 + v * 6)]), w, [0.2, 0.3, 1], 7.5 - 3.5 * k, 3.4 - 1.4 * k, 1);
+          feather(b, `f${i}_${j}`, m.feather, sum(lerp3(A, B, 0.4), [-k * (22 + 20 * v), (rnd(j, i) - 0.4) * 34 * k, k * 13 * (v - 0.25) + 5 * Math.sin(k * 5 + v * 6)]), w, [0.2, 0.3, 1], 9 - 4 * k, 4.2 - 1.6 * k, 1);
           continue;
         }
         const face1 = norm(sub(mid1, lerp3(mid((r.u0 + r.u1) / 2), ball, shut)), hips[0]);
@@ -392,8 +392,8 @@ function haloOf(b: Solid7, m: Stuffs, h: Her, side: WuSide, a: Around, p: Pose):
   let off = ((Math.atan2(ff[1], ff[0]) / D - eyeYaw + 540) % 360) - 180, flip = 0;
   if (Math.abs(off) > 90) { flip = 180; off = off > 0 ? off - 180 : off + 180; }
   const yaw = eyeYaw + flip + clamp(off, -14, 14), n: V3 = [cos(yaw), sin(yaw), 0], up0 = sq(fu, n, [0, 0, 1]), l0 = cross(up0, n);
-  const up = norm(lerp3(up0, mul(n, 1), lie * 0.45)), L = l0, N = cross(L, up);
-  const c0 = sum(h.head, mul(ff, -3.8), mul(fu, 0.6)), c: V3 = [mix(c0[0], h.pelvis[0], lie * 0.6), mix(c0[1], h.pelvis[1], lie * 0.6), mix(c0[2] - 0, 3.4, lie)];
+  const up = norm(lerp3(up0, mul(n, 1), lie * 0.22)), L = l0, N = cross(L, up);
+  const c0 = sum(h.head, mul(ff, -3.8), mul(fu, 0.6)), c: V3 = [mix(c0[0], h.pelvis[0], lie * 0.6), mix(c0[1], h.pelvis[1], lie * 0.6), mix(c0[2] - 0, 1.5, lie)];
   const dead = a.dead ?? 0, ORDER = [2, 1, 3, 0, 4], q = (r: number, deg: number): V3 => sum(c, mul(up, r * cos(deg)), mul(L, r * sin(deg)));
   for (let i = 0; i < 5; i++) {
     const s = i - 2, deg = s * 22, lit = ORDER.indexOf(i) < dead, long = [15, 14.4, 13][2 - Math.abs(s)] * (1 - 0.42 * smooth(p.shut));
