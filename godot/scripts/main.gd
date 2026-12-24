@@ -1653,6 +1653,8 @@ func _ready() -> void:
 		PlacesAnew.ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(n): return int(n))
 	# (THE PRISON ANEW, floors 1 to 5 with their dead, their cult and their bosses, off till his yes: prison_whole.gd, `--prisonanew=1` for a run)
 	PrisonWhole.turn_on(self)
+	# (THE NEW FIGHTS, all of them by one switch, off: `--newfights=1`, or a list of names: anew.gd FIGHTS)
+	preload("res://scripts/anew.gd").fights_flag(_arg)
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx

@@ -4,7 +4,7 @@
 ## As a figure it is asked as any monster's is (baked_figure.gd): FOUR TRUE SIDES, none mirrored.
 extends "res://scripts/baked_figure.gd"
 
-const Ink := preload("res://scripts/amalgam_ink.gd")
+const Inks := preload("res://scripts/amalgam_ink.gd")
 const HERE := "res://assets/amalgam_giant/"
 static var data := {}
 static var _held := {}    # sheet's name -> Texture2D, or {"img", "task"} while it is read
@@ -20,7 +20,7 @@ static func ask(name_: String) -> void:
 	_know()
 	if not _held.has(name_):
 		var e := {"img": null}
-		e["task"] = WorkerThreadPool.add_task(func() -> void: e["img"] = Ink._read(name_))
+		e["task"] = WorkerThreadPool.add_task(func() -> void: e["img"] = Inks._read(name_))
 		_held[name_] = e
 
 

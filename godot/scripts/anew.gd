@@ -63,6 +63,57 @@ static func flags(arg: Callable) -> void:
 		_flag(arg, w[0], w[1], w[2])
 
 
+## THE NEW FIGHTS, ONE SWITCH, OFF: `--newfights=1` all of them, `--newfights=stag,king` some; on, each fight's own switches below go on together, and the
+## floor painted anew that it was made in, where it needs one. Each stays its own: its flag said (`--stagintro=0`, `--placesanew=`) is kept as said.
+## For a switch turned in the running game: `new_fights([...])`, before his floor is made. (LEFT AND RIGHT, facings.gd TRUE_HAND, is on for all.)
+static var NEW_FIGHTS := false
+## A fight more is a line here: [its flag, its script, its switch] each, and `hall`: the floor painted anew it stands in.
+const FIGHTS := {
+	"warden": {"on": [["wardenanew", "act1/warden_anew", "WARDEN_ANEW"]], "hall": 1},
+	"turnkey": {"on": [["turnkeyanew", "turnkey_anew", "TURNKEY_ANEW"]]},
+	"stoker": {"on": [["stokeranew", "stoker_anew", "STOKER_ANEW"], ["stokerarrives", "boss_cines/stoker", "STOKER_ARRIVES"]]},
+	"amalgam": {"on": [["amalgamgiant", "amalgam", "AMALGAM_GIANT"], ["amalgamintro", "boss_cines/amalgam", "AMALGAM_INTRO"]], "hall": 4},
+	"queen": {"on": [["queenanew", "act1/queen_anew", "QUEEN_ANEW"], ["queenintro", "boss_cines/queen", "QUEEN_INTRO"]]},
+	"stag": {"on": [["staganew", "stag_anew", "STAG_ANEW"], ["stagintro", "boss_cines/stag", "ON"]]},
+	"pair": {"on": [["pairanew", "pair_anew", "PAIR_ANEW"], ["pairintro", "boss_cines/scraper", "PAIR_INTRO"]]},
+	"censor": {"on": [["censoranew", "censor_anew", "CENSOR_ANEW"], ["censorintro", "boss_cines/censor", "CENSOR_INTRO"]]},
+	"prince": {"on": [["princeanew", "prince_anew", "PRINCE_ANEW"], ["princefight", "prince_anew", "PRINCE_FIGHT"], ["princeintro", "boss_cines/prince", "PRINCE_INTRO"]], "hall": 17},
+	"king": {"on": [["gkinganew", "gking_anew", "GKING_ANEW"], ["gkingintro", "boss_cines/gking", "GKING_INTRO"]]},
+	"moth": {"on": [["mothanew", "act3/moth_anew", "MOTH_ANEW"], ["mothintro", "boss_cines/moth", "MOTH_INTRO"]], "hall": 20},
+}
+
+
+## (main.gd, once every other switch is read)
+static func fights_flag(arg: Callable) -> void:
+	var said: String = arg.call("newfights")
+	if said != "" and said != "0" and said != "1":
+		new_fights(Array(said.split(",", false)), true, arg)
+	elif said == "1" or (NEW_FIGHTS and said != "0"):
+		NEW_FIGHTS = true
+		new_fights(FIGHTS.keys(), true, arg)
+
+
+## The fights `names` turned on (or off) with all that is theirs. `arg`: main.gd's reader, for what a run's own flags say of one of the switches.
+static func new_fights(names: Array, to := true, arg := Callable()) -> void:
+	for n in names:
+		if not FIGHTS.has(str(n)):
+			push_error("newfights: no fight is called %s (%s)" % [n, ", ".join(FIGHTS.keys())])
+			continue
+		var F: Dictionary = FIGHTS[str(n)]
+		for w in F["on"]:
+			if not arg.is_valid() or arg.call(w[0]) == "":
+				_script(w[1]).set(w[2], to)
+		if not F.has("hall"):
+			continue
+		var hall: int = F["hall"]
+		if hall <= 5:
+			if not arg.is_valid() or arg.call("floor%danew" % hall) != "0":
+				_script("prison_whole").for_fight("floor%d" % hall, to)
+		elif not arg.is_valid() or arg.call("placesanew") == "":
+			var on_: Array = _script("places_anew").ON.filter(func(q): return int(q) != hall)
+			_script("places_anew").ON = on_ + [hall] if to else on_
+
+
 static func _flag(arg: Callable, name: String, path: String, on: String, alone := false) -> void:
 	var said: String = arg.call(name)
 	if said != "":
