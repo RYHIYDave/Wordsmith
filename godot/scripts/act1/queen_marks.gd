@@ -87,7 +87,10 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 				if struck and A1.open_to(hero):
 					# (her flock out of the dark, again and again while it lasts: BOSSES HIT HARDER, as today)
 					P._hurt(p, p["dmg"], to, "", true)
-				P.sfx.play("swing", linear_to_db(0.6))
+				if preload("res://scripts/act1/queen_anew.gd").QUEEN_ANEW:
+					P.sfx.play("cq_birddive", 0.0)
+				else:
+					P.sfx.play("swing", linear_to_db(0.6))
 	return float(p["t"]) < float(p["dur"])
 
 

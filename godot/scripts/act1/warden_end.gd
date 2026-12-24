@@ -58,7 +58,7 @@ func _let_go() -> void:
 	var side := Vector2(-out.y, out.x)
 	gate.lie(boss.world + out * 0.9 + side * 0.8, "hammer", false)
 	gate.dust(boss.world + out * 0.9 + side * 0.8, 6, 0.8)
-	mgr.sfx.play("atkStone", -4.0)
+	mgr.sfx.play("warden_stoneA", -0.9)
 	door.open = 0.0
 	door.again()
 
@@ -95,7 +95,7 @@ func _process(dt: float) -> void:
 			if t >= FLED:
 				phase = "haul"
 				t = 0.0
-				mgr.sfx.play("f3_chains", -4.0)
+				preload("res://scripts/fight_mix.gd").often(self, mgr.sfx, "warden_haul", [[0.0, 0.0], [1.05, -1.4], [2.1, -3.1]])
 		"haul":
 			pace = minf(13.0, pace + 30.0 * dt)
 			var to: Vector2 = foot - boss.world
@@ -111,7 +111,7 @@ func _process(dt: float) -> void:
 				phase = "end"
 				t = 0.0
 				mgr.hero.kick(5.0)
-				mgr.sfx.play("boss_roar", -2.0)
+				mgr.sfx.play("warden_death", 0.0)
 				gate.dust(foot, 8, 1.0)
 			else:
 				boss.world += to.normalized() * step
@@ -135,7 +135,7 @@ func _process(dt: float) -> void:
 				phase = "still"
 				t = 0.0
 				mgr.hero.kick(6.0)
-				mgr.sfx.play("gate_fall", -2.0)
+				mgr.sfx.play("warden_gate", -4.2)
 				gate.dust(foot - out * 0.4, 8, 0.9)
 				_key = gate._pic("key")
 				# (in the lock at the leaf's free edge)
@@ -155,7 +155,7 @@ func _process(dt: float) -> void:
 				_key.scale.x = 1.5 * [1.0, 0.6, 0.2, -0.2, -0.6, -1.0, -0.6, -0.2, 0.2, 0.6, 1.0][int(k * 10.0)]
 				if k >= 1.0 and not _turned:
 					_turned = true
-					mgr.sfx.play("chain_snap", -10.0)
+					mgr.sfx.play("warden_lastkey", 0.0)
 					boss.h2._tell("the key turns")
 	_links.queue_redraw()
 	_camera(dt, phase != "lies" and (phase != "still" or t < 2.8))

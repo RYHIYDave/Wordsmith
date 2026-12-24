@@ -905,8 +905,13 @@ func wake(m: Monster) -> void:
 		m.h2.own_voice(m, "wake")
 	elif voice != "":
 		sfx.play(voice + "_aggro", -4.0)
+	elif m.boss and Anew.new_fight(m):
+		# (no stock roar for any of the new fights: his line, his gate and the music begin it)
+		pass
 	elif m.boss:
 		sfx.play("boss_roar")
+	if Anew.new_fight(m, m.art != null and str(m.art.name).begins_with("turnkey")):
+		preload("res://scripts/fight_mix.gd").lay(m)
 	m.wake_up()
 	if m.pack_id < 0:
 		return

@@ -30,6 +30,8 @@ const EASE := 2.6
 static var _data := {}
 static var _tex: Texture2D = null
 
+const FightMix := preload("res://scripts/fight_mix.gd")
+var _cried := false
 var rules
 var boss
 var mgr
@@ -374,7 +376,7 @@ func _land() -> void:
 	_door_flow = PackedInt32Array()
 	_hang(0.0)
 	h.kick(9.0)
-	mgr.sfx.play("gate_fall", 2.0)
+	mgr.sfx.play("warden_gate", 0.0)
 	for x in range(int(room.position.x), int(room.end.x)):
 		dust(Vector2(x + 0.5, row + 0.5), 5, 0.8)
 	_points = []
@@ -402,7 +404,11 @@ func _strike() -> void:
 	times += 1
 	var h = mgr.hero
 	h.kick(12.0)
-	mgr.sfx.play("colossus_tentacle_slam", 3.0)
+	mgr.sfx.play("warden_spikes", 0.0)
+	# (he himself under it cries out, once in earnest; after that a grunt)
+	if boss != null and is_instance_valid(boss) and not boss.dead and red.has_point(boss.world):
+		mgr.sfx.play("warden_grunt" if _cried else "warden_pain", 0.0)
+		_cried = true
 	for p in _points:
 		if p["up"] != null:
 			p["up"].visible = false
@@ -448,7 +454,9 @@ func _process(dt: float) -> void:
 		"falls":
 			if _snd == 0:
 				_snd = 1
-				mgr.sfx.play("f3_chains", -6.0)
+				mgr.sfx.play("warden_chains", 0.0)
+				if times == 0:
+					mgr.sfx.play("warden_roar", 0.0)
 			var k := clampf((t - (FALLS - DROP)) / DROP, 0.0, 1.0)
 			_hang(maxf(1.0, HIGH * (1.0 - k * k)))
 			_lamp.k = k
@@ -471,7 +479,7 @@ func _process(dt: float) -> void:
 			if t >= DOWN:
 				phase = "rise"
 				t = 0.0
-				mgr.sfx.play("f5_winch", -8.0)
+				FightMix.often(self, mgr.sfx, "warden_haul", [[0.0, 0.0], [1.35, -4.4]])
 				for h in _holes[side]:
 					h.visible = true
 					if not h.get_meta("stays"):

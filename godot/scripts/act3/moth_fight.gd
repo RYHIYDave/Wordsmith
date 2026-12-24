@@ -201,8 +201,10 @@ const SAID := {
 	"ledge_crumble": ["ledge_crumble", 0.75, 0.55, false], "slam": ["explode", 0.8, 0.4, false], "fire": ["fire", 0.8, 0.7, false], "explode": ["explode", 0.8, 0.8, false],
 	"tongue": ["swing", 0.8, 1.0, false], "bite": ["heavyKick", 0.75, 0.5, false], "shaken": ["smoke_cloud", 0.8, 0.45, false], "spark": ["fire", 1.2, 0.3, true],
 	"claw": ["step_stone", 1.15, 0.5, true], "furnace_out": ["furnace_out", 1.0, 0.5, false], "eyes": ["portal", 0.7, 0.6, false], "inside": ["step_carpet", 0.6, 1.0, true],
-	"moth_fall": ["moth_fall", 0.9, 0.9, false],
+	"moth_fall": ["moth_fall", 0.9, 0.9, false], "burst": ["explode", 0.8, 0.4, false],
 }
+## HER OWN, made for her: as loud as they are and at their own height; till a file of that name is there, what SAID says (docs/audit/2026-12-24/sounds/moth).
+const OWN := {"gust": "moth_wing", "foot": "moth_leg", "step_stone": "moth_leg", "claw": "moth_leg", "slam": "moth_land", "burst": "moth_burst", "tongue": "moth_tongue", "shaken": "moth_shaken", "eyes": "moth_eyes"}
 ## (at most two of hers in any second; a small one only half a second after the last)
 static var _said_at: Array = [-9.0, -9.0]
 static var _said_clock := 0.0
@@ -218,6 +220,9 @@ static func sound(m, name: String, vol: float) -> void:
 		return
 	_said_at = [_said_at[1], now]
 	var sfx = m.mgr.sfx
+	if OWN.has(name) and not sfx._takes_of(OWN[name]).is_empty():
+		sfx.play(OWN[name], 0.0)
+		return
 	sfx.play(how[0], linear_to_db(maxf(0.01, vol * float(how[2]))))
 	if sfx.last_player != null:
 		sfx.last_player.pitch_scale = float(how[1])
@@ -1230,7 +1235,7 @@ func _cocoon(m, _dt: float, hero) -> void:
 		scars = Vector4(scars.x, scars.y, maxf(0.0, scars.z - 0.12), scars.w * 0.5)
 		m.face = Vector2(sqrt(0.5), sqrt(0.5))
 		fx.silk_burst(pos)
-		sound(m, "gust", 1.0)
+		sound(m, "burst", 1.0)
 		hero.kick(9.0)
 		go(m, "burst")
 

@@ -106,6 +106,9 @@ func say(m, name: String, vol: float, light_ := false) -> void:
 	if _said.size() >= (1 if light_ else 2):
 		return
 	_said.append(clock)
+	# (made for him, each as loud as it is: docs/audit/2026-12-24/sounds/censor; the two called "2" have a namesake in today's fight)
+	if not m.mgr.sfx._takes_of(name).is_empty() and name.begins_with("censor"):
+		vol = 1.0
 	heard.append([snappedf(clock, 0.01), name, snappedf(linear_to_db(vol), 0.1), "Censor"])
 	sound(m, name, vol)
 
@@ -308,7 +311,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				m.face = _toward(m, hero, 0.3)
 				bar(m, m.world + m.face * float(STROKE["from"]), m.face, maxf(float(STROKE["long"]), minf(10.0, m.world.distance_to(hero.world) + 1.2)), float(STROKE["warn"]), float(a["dmg"]))
 			if crossed(t0, t1, 0.74):
-				say(m, "swing", 0.9, true)
+				say(m, "censor_brush", 0.9, true)
 			if crossed(t0, t1, a["hit"]):
 				_cut(m, hero, 2.5)
 		"cens:cross":
@@ -317,12 +320,12 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			if crossed(t0, t1, a["hit"]):
 				var tip: Vector2 = Anew.brush(m)
 				peril(m, "cens:thread", m.world + m.face * minf(1.2, 0.4 * m.world.distance_to(hero.world)), {"dur": 1.4, "z": -tip.y * 0.5, "sx": tip.x, "sy": tip.y})
-				say(m, "censor_line", 0.8)
+				say(m, "censor2_line", 0.8)
 				hero.kick(1.5)
 		"cens:hush":
 			if crossed(t0, t1, a["hit"]):
 				peril(m, "cens:hush", m.world, {"dur": 9.0, "a": hush_reach(m, m.world) + 1.0})
-				say(m, "gust", 0.6)
+				say(m, "censor_hush", 0.6)
 				hero.kick(1.0)
 		"cens:light":
 			_striking_light(m, a, dt, hero)
@@ -340,7 +343,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 						p["soak"] = float(p["t"]) + 0.5
 			if crossed(t0, t1, a["hit"]):
 				peril(m, "cens:flood", m.world, {"dur": 5.2, "dmg": m._roll() * HARM * float(a["dmg"]), "tick": m._roll() * HARM * float(STROKE["tickDmg"]), "a": hush_reach(m, m.world) + 1.5})
-				say(m, "wave", 1.0)
+				say(m, "censor_flood", 1.0)
 				hero.kick(6.0)
 
 
@@ -354,7 +357,7 @@ func _toward(m, hero, lead: float) -> Vector2:
 ## The blow of it: heard, and felt.
 func _cut(m, hero, kick: float) -> void:
 	hero.kick(kick)
-	say(m, "atkInk", 0.9)
+	say(m, "censor_ink_great" if act != null and str(acts()[act["i"]]["id"]).ends_with("cross") else "censor_ink", 0.9)
 	if held != null:
 		held["glow"] = GLOWS
 
@@ -395,7 +398,7 @@ func _crossing(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 	if t1 > float(G[1]) and act.has("f2"):
 		m.face = act["f2"]
 	if crossed(t0, t1, 1.42):
-		say(m, "swing", 1.0, true)
+		say(m, "censor_brush", 1.0, true)
 	if crossed(t0, t1, CROSS["second"]):
 		_cut(m, hero, 4.0)
 
@@ -437,7 +440,7 @@ func caught(m, hero) -> bool:
 	hits["cens:take"] = int(hits.get("cens:take", 0)) + 1
 	m.mgr.used["censor_word"] = int(m.mgr.used.get("censor_word", 0)) + 1
 	peril(m, "cens:sign", hero.world, {"dur": 0.62, "word": q["w"], "to": "brush"})
-	say(m, "censor_stamp", 0.9)
+	say(m, "censor2_stamp", 0.9)
 	if not m.mgr.perils.list.any(func(p): return p.get("a1") == "cens:held" and p.get("src") == m):
 		peril(m, "cens:held", m.world, {"dur": 1e18})
 	held = {"w": q["w"], "el": Word.element(q["w"]), "n": 0, "glow": 0.0, "in": 0.62}
@@ -521,7 +524,7 @@ func died(m) -> void:
 	light.grey = {}
 	light.flood = {}
 	peril(m, "cens:end", m.world, {"dur": 30.0})
-	say(m, "beam", 0.8)
+	say(m, "censor_eyes", 0.8)
 	Anew.struck_at = Callable()
 	super(m)
 
@@ -584,7 +587,7 @@ func _open(m, g: int, toward: Vector2) -> void:
 	if light.open_at(g) != null:
 		return
 	light.wake(g, toward)
-	say(m, "beam", 0.55)
+	say(m, "censor_eyes", 0.55)
 
 
 ## EVERY BLOW OF THE HERO'S, WHEREVER IT FALLS (hero.gd _break_props, bells_at_wall; by censor_anew.gd struck_at): a bust opens its eyes; one who is not
@@ -607,7 +610,7 @@ func _struck_at(at: Vector2, rad: float) -> void:
 ## Found, or caught in a beam, while he is gone: he is there, and reels.
 func _found(m) -> void:
 	peril(m, "cens:burst", m.world, {"dur": 0.6})
-	say(m, "atkInk", 0.8)
+	say(m, "censor_ink", 0.8)
 	var a: Dictionary = acts()[act["i"]] if act != null else {}
 	act = null
 	m.state = "chase"
@@ -674,7 +677,7 @@ func _lights(m, dt: float, hero) -> void:
 		m.state = "chase"
 		broken(m, a, hero)
 	start_act(m, acts(), I_BLIND, hero)
-	say(m, "blinded", 0.7)
+	say(m, "censor_blind", 0.7)
 	# (thrown back from it: he looks into the light)
 	var by: Vector2 = Vector2.ZERO
 	for b in light.beams:
@@ -753,7 +756,7 @@ func _striking_light(m, a: Dictionary, dt: float, hero) -> void:
 				# (as broad as the shaft was)
 				act["bar"]["w"] = Light.BROAD / 2.0
 			if was < float(ROWS["cut"]) - 0.06 and s >= float(ROWS["cut"]) - 0.06:
-				say(m, "swing", 0.7, true)
+				say(m, "censor_brush_up", 0.7, true)
 			if was < float(ROWS["cut"]) and s >= float(ROWS["cut"]):
 				if act["spared"]:
 					act["saved"] = int(act.get("saved", 0)) + 1
@@ -762,7 +765,7 @@ func _striking_light(m, a: Dictionary, dt: float, hero) -> void:
 				else:
 					light.shafts[i] = 0.0
 					peril(m, "cens:shaft", m.world, {"dur": 1.6, "a": i, "z": high * 2.0, "sx": S.x, "sy": S.y})
-					say(m, "censor_line", 0.9)
+					say(m, "censor_dark", 0.9)
 					hero.kick(2.5)
 			if s >= float(ROWS["each"]):
 				act["n"] += 1
@@ -791,7 +794,7 @@ func _going_out(m, a: Dictionary, dt: float, hero) -> void:
 		0:
 			_pic(m, "self", s)
 			if was < 0.62 and s >= 0.62:
-				say(m, "censor_line", 0.7)
+				say(m, "censor_line_short", 0.7)
 				peril(m, "cens:bar", m.world, {"dur": 0.75})
 			if s >= float(OUT["gone"]):
 				hid = true
@@ -831,7 +834,7 @@ func _going_out(m, a: Dictionary, dt: float, hero) -> void:
 				m.unseen = false
 				peril(m, "cens:burst", m.world, {"dur": 0.6})
 			if was < blow - 0.06 and s >= blow - 0.06:
-				say(m, "swing", 0.9, true)
+				say(m, "censor_brush", 0.9, true)
 			if was < blow and s >= blow:
 				_cut(m, hero, 3.5)
 			if s >= blow + 0.7:
@@ -871,7 +874,7 @@ func _painting(m, a: Dictionary, dt: float) -> void:
 	_pic(m, "paint", s)
 	if s - dt < float(PAINT["shuts"]) and s >= float(PAINT["shuts"]) and float(act["b"]["shut"]) < 0.0:
 		act["b"]["shut"] = 0.0
-		say(m, "atkInk", 0.6)
+		say(m, "censor2_stamp", 0.6)
 	if s >= float(PAINT["long"]):
 		act["t"] = a["long"]
 

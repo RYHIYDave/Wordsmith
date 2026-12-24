@@ -15,7 +15,7 @@ const CLOCK_AT := Vector2(114.7, 33.5)
 const LOOKS := ["guest_0", "guest_1", "guest_2", "guest_3"]
 const GUESTS := 5
 ## The names his fight's sounds go by, and the game's own files they borrow till they have their own: [file, how loud against what is asked, dB].
-const SOUNDS := {"prince_cut": ["swing", -4.0], "prince_turn": ["gust", -3.0], "prince_lunge": ["foe_lunge", 3.0], "prince_ring": ["gust", -1.0], "prince_take": ["lunge", -3.0], "prince_beat": ["step_wood", 1.0],
+const SOUNDS := {"prince_cut": ["swing", -4.0], "prince_turn": ["gust", -3.0], "prince_lunge": ["foe_lunge", 3.0], "prince_ring": ["gust", -1.0], "prince_take": ["prince_turn", 0.0], "prince_beat": ["step_wood", 1.0],
 	"prince_guests": ["atkSpear", -1.0], "prince_stuck": ["stagger_hit", 0.0], "prince_parry": ["atkSteel", -7.0], "prince_climb": ["crank_gear", -3.0], "prince_clock": ["clock_chime", 0.0], "prince_hand": ["slam", -1.0], "prince_down": ["heavyKick", -4.0],
 	"prince_mask_off": ["equip", -3.0], "prince_mask_on": ["hex_on", -2.0], "prince_mask_back": ["equip", -5.0], "prince_puff": ["smoke_puff", -2.0], "prince_crack": ["break_pottery", 0.0], "prince_fog": ["gust", 0.0]}
 

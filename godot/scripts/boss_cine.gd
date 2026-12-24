@@ -536,7 +536,11 @@ func _beat(b: Dictionary) -> void:
 		"idle":
 			m._set_list("idle", true)
 		"sound":
-			m.mgr.sfx.play(str(b["name"]), float(b.get("db", 0.0)))
+			# (`own`: the sound made for him with his new fight, as loud as it is: anew.gd FIGHTS)
+			if b.has("own") and preload("res://scripts/anew.gd").new_fight(m):
+				m.mgr.sfx.play(str(b["own"]), 0.0)
+			else:
+				m.mgr.sfx.play(str(b["name"]), float(b.get("db", 0.0)))
 		"kick":
 			hero.kick(float(b["n"]))
 			# (`down`: true: it throws the picture down only, the ground toward us, never up: hero.gd kick_down)

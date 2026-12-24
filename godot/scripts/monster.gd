@@ -1861,7 +1861,7 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		var gone := clampi(int((1.0 - life / maxf(1.0, max_life)) * 4.0), 0, 3)
 		if gone > int(h2.a1.get("pains", 0)):
 			h2.a1["pains"] = gone
-			mgr.voice("cqueen_hurt", 2.5, -1.0)
+			mgr.voice("cq_pain", 2.5, 0.0)
 	elif boss and (kind == "scraper" or kind == "quill") and Anew.on(kind):
 		# (floor 13's pair painted anew: struck, it rings; it seldom cries: pair_anew.gd)
 		Anew.script_of(kind).struck(self)
@@ -2832,6 +2832,8 @@ func say(text: String, secs: float, lift := SAY_LIFT, fallen := false) -> void:
 
 func _die() -> void:
 	dead = true
+	if boss or (art != null and str(art.name).begins_with("turnkey")):
+		preload("res://scripts/fight_mix.gd").lift(self)
 	state = "dead"
 	_bar = 0.0
 	# (a body is not flashed: the game draws the fallen apart from the living, and its flash runs down only while it lives; here
@@ -2932,6 +2934,8 @@ func _die() -> void:
 		# (a boss who roars: his own death)
 		if kind == "stag" and Stags.STAG_ANEW:
 			Stags.dies(self)
+		elif kind == "queen" and Anew.on(kind):
+			mgr.sfx.play("cq_death", 0.0)
 		else:
 			mgr.sfx.play(BOSS_VOICE[kind] + "_death")
 	elif h2 != null and h2.has_method("dies_aloud"):

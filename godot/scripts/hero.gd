@@ -3352,6 +3352,8 @@ func cool_by(secs: float) -> void:
 
 
 func fresh_place() -> void:
+	# (what a fight laid lower or in another's place goes with its floor: fight_mix.gd)
+	sfx.mix = {}
 	last.fresh_place()
 	if cw != null:
 		cw.fresh_place()

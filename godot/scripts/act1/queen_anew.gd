@@ -228,7 +228,7 @@ static func _going(r, m, dt: float) -> void:
 		var v: float = float(GLIDE["pace"]) * clampf((t - float(GLIDE["beat"])) / (off - float(GLIDE["beat"])), 0.0, 1.0) * clampf(1.0 - (t - off - float(g["on"])) / float(GLIDE["brake"]), 0.0, 1.0)
 		r.slide(m, m.face * v * dt)
 		if t0 < float(GLIDE["beat"]) and t >= float(GLIDE["beat"]):
-			r.sound(m, "gust", 0.5)
+			r.sound(m, "cq_beat", 1.0)
 			r.peril(m, "queen:puff", m.world, {"dur": 0.6})
 		over = t >= off + float(g["on"]) + float(GLIDE["land"])
 	else:
@@ -274,7 +274,7 @@ static func dropping(r, m, a: Dictionary, t0: float, t1: float, dt: float, hero)
 	var hit: float = a["hit"]
 	var home: bool = a["id"] == "queen:home"
 	if r.crossed(t0, t1, BEAT):
-		r.sound(m, "gust", 1.0)
+		r.sound(m, "cq_greatbeat", 1.0)
 		hero.kick(3.0)
 		# (the beat's air: who stands close is shoved half a tile)
 		if hero.world.distance_to(m.world) < 1.9 and r.open_to(hero):
@@ -296,7 +296,7 @@ static func dropping(r, m, a: Dictionary, t0: float, t1: float, dt: float, hero)
 		act["mid"] = at
 		act["turn"] = atan2(m.face.y, m.face.x)
 		m.world = at
-		m.mgr.sfx.play("vulture_aggro", -15.0)
+		m.mgr.sfx.play("cq_farcry", 0.0)
 	if t1 >= SHADE_AT and t1 < hit - STILL and act.has("mid"):
 		var s := t1 - SHADE_AT
 		var round_ := 0.62
@@ -338,8 +338,8 @@ static func dropping(r, m, a: Dictionary, t0: float, t1: float, dt: float, hero)
 				r.a1["crushed"] = int(r.a1.get("crushed", 0)) + 1
 		r.peril(m, "queen:burst", m.world, {"dur": CRATER + 0.1, "b": atan2(m.face.y, m.face.x)})
 		hero.kick(9.0)
-		r.sound(m, "slam", 1.0)
-		r.sound(m, "ledge_crumble", 0.8)
+		r.sound(m, "cq_slam", 1.0)
+		r.sound(m, "ledge_crumble", 0.56)
 
 
 static var _lists = null

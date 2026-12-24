@@ -314,7 +314,7 @@ func _acting(m, dt: float, hero, g) -> void:
 				_turn(m, _whom(m, hero) - m.world, dt * TURN_UP)
 			if t0 < SIDE["from"] and t >= SIDE["from"]:
 				last_blow = clock
-				m.mgr.sfx.play("swing", 0.0)
+				m.mgr.sfx.play("warden_sweep", 0.0)
 			if t >= SIDE["from"] and t0 < SIDE["to"]:
 				_sweep(m, hero, t0, t)
 			if t >= SIDE["n"] / FPS:
@@ -322,7 +322,7 @@ func _acting(m, dt: float, hero, g) -> void:
 				wait = SIDE["after"]
 		"gate":
 			if t0 < GATE["hit"] and t >= GATE["hit"]:
-				m.mgr.sfx.play("heavyKick", -3.0)
+				m.mgr.sfx.play("warden_stoneB", 0.0)
 				hero.kick(4.0)
 				var foot: Vector2 = m.world + seen() * 1.33 + Vector2(-seen().y, seen().x) * 0.5
 				g.dent(foot)
@@ -408,7 +408,7 @@ func _slam(m, hero, g) -> void:
 	last_blow = clock
 	var way := seen()
 	var at: Vector2 = m.world + way * 3.2
-	m.mgr.sfx.play("heavyKick", 0.0)
+	m.mgr.sfx.play("warden_stoneA" if slams % 2 == 1 else "warden_stoneB", 0.0)
 	g.dent(at)
 	g.dust(at, 12, 1.25)
 	hero.kick(5.0)
@@ -453,7 +453,9 @@ func _sweep(m, hero, t0: float, t: float) -> void:
 
 ## THE CELLS SPRING OPEN: four of those that are really there, the nearest.
 func _let_out(m, hero, g) -> void:
-	m.mgr.sfx.play("portcullis", -1.0)
+	# (his great key goes round, and the cells spring open)
+	m.mgr.sfx.play("warden_key", 0.0)
+	m.mgr.sfx.play("portcullis", -5.0)
 	hero.kick(3.0)
 	var laid: Dictionary = Hall.lay(m.mgr)
 	var doors: Array = laid.get("doors", []).duplicate()
@@ -530,7 +532,7 @@ func _fling(m, hero, g) -> void:
 	c.way = look.rotated(clampf(look.angle_to(to), -0.3, 0.3))
 	chain = c
 	m.mgr.stands.add_child(c)
-	m.mgr.sfx.play("swing", -2.0)
+	m.mgr.sfx.play("warden_sweep", -4.4)
 
 
 func caught(_c) -> void:
@@ -546,7 +548,7 @@ func caught(_c) -> void:
 func _irons(m, hero) -> void:
 	var to: Vector2 = _ahead(m, hero, IRONS["speed"]) - m.world
 	var way := look.rotated(clampf(look.angle_to(to), -0.3, 0.3))
-	m.mgr.sfx.play("swing", -2.0)
+	m.mgr.sfx.play("warden_sweep", -4.4)
 	m.fear_move = "bolts"
 	for i in int(IRONS["count"]):
 		m.mgr.shoot(m, way.rotated((i - (IRONS["count"] - 1) / 2.0) * IRONS["apart"]), IRONS["speed"], IRONS["far"], m._roll() * IRONS["dmg"], "iron", 0.28)

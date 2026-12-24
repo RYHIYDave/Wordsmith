@@ -91,7 +91,7 @@ func own_voice(m, what: String) -> void:
 		"hurt":
 			if not halfway and m.life <= m.max_life * HALF:
 				halfway = true
-				_say(m.mgr.sfx, "hushed_hurt", 0.0, 0.7, 2)
+				New.say_new(m.mgr.sfx, "turnkey_hurt", 0.0, "hushed_hurt", 0.0, 0.7, 2)
 		"death":
 			New.say_new(m.mgr.sfx, "turnkey_end", 0.0, "hushed_death", 1.0, 0.8, 3)
 
@@ -401,7 +401,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 
 ## The key comes round before him: heard, and felt by whoever stands there.
 func _sweep(m, hero, share: float, pitch: float) -> void:
-	_say(m.mgr.sfx, "foe_lunge", 1.0, pitch, 1)
+	New.say_new(m.mgr.sfx, "turnkey_lunge", 0.0, "foe_lunge", 1.0, pitch, 1)
 	if _before(m, hero, KEY_REACH, -0.1):
 		tell("tk_key" if int(act["i"]) == KEY else "tk_twice")
 		_blow(m, hero, share)
@@ -435,7 +435,7 @@ func _haul(m, t0: float, t1: float, hero, to: Vector2) -> void:
 		r.mark["k"] = 1.0
 	# (all his whirling one sound)
 	if KB.Kit.at(t0, t1, 0.4):
-		_say(m.mgr.sfx, "whirl", -6.0, 0.7, 1)
+		New.say_new(m.mgr.sfx, "turnkey_swing", 0.0, "whirl", -6.0, 0.7, 1)
 	if KB.Kit.at(t0, t1, float(H["throw"])) and r != null:
 		r.mark = {}
 		irons = Irons.new()
@@ -453,7 +453,7 @@ func _haul(m, t0: float, t1: float, hero, to: Vector2) -> void:
 		var at: Vector2 = m.world + New.axis(m) * 1.6
 		if r != null:
 			r.thuds.append({"at": at, "t": 0.0})
-		_say(m.mgr.sfx, "golem_hammer", 1.0, 0.85, 2)
+		New.say_new(m.mgr.sfx, "turnkey_keyblow", 0.0, "golem_hammer", 1.0, 0.85, 2)
 		hero.kick(5.0)
 		if _before(m, hero, DOWN_REACH, 0.0) and absf(to.cross(m.face)) < 0.8:
 			_blow(m, hero, 1.0)
@@ -486,7 +486,7 @@ func _turn_lock(m, t0: float, t1: float, hero, to: Vector2) -> void:
 		var hole: Vector2 = m.world + New.axis(m) * 0.5
 		var c := Lock.spot(m.mgr.map, hero.world, m.world)
 		hero.kick(6.0)
-		_say(m.mgr.sfx, "explode", 0.0, 0.85, 2)
+		New.say_new(m.mgr.sfx, "turnkey_deepturn", 0.0, "explode", 0.0, 0.85, 2)
 		if r != null:
 			r.thuds.append({"at": hole, "t": 0.0})
 			if c != Vector2.INF:

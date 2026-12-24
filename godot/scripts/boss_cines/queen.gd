@@ -71,7 +71,7 @@ const ENTRANCE := {
 		{"t": DROP + T.FOLD, "do": "clip", "clip": "fold", "from": 0.004},
 		{"t": CRY + 0.05, "do": "name", "secs": 3.0, "at": 0.8},
 		{"t": CRY, "do": "clip", "clip": "scream", "from": 0.004},
-		{"t": CRY, "do": "sound", "name": "cqueen_roar", "db": 5.0},
+		{"t": CRY, "do": "sound", "name": "cqueen_roar", "db": 5.0, "own": "cq_cry"},
 		{"t": CRY + 0.03, "do": "own", "fn": "her_line", "secs": T.SETTLE - T.SCREAM, "says": true},
 		{"t": CRY + 0.05, "do": "kick", "n": 6.0},
 		{"t": CRY + 0.4, "do": "kick", "n": 3.0},

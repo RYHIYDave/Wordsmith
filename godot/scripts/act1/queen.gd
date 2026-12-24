@@ -286,10 +286,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				blow(m, hero, a["dmg"])
 				knock(hero, m.world, 0.5)
 			hero.kick(3.0)
-			sound(m, "swing", 0.8)
+			sound(m, "cq_rake" if Anew2.QUEEN_ANEW else "swing", 1.0 if Anew2.QUEEN_ANEW else 0.8)
 		"queen:gust":
 			if crossed(t0, t1, a["hit"]):
-				sound(m, "gust", 1.0)
+				sound(m, "cq_gust" if Anew2.QUEEN_ANEW else "gust", 1.0)
 				hero.kick(3.0)
 				var r := rel(m, hero)
 				if gust_strikes(r.x, r.y):
@@ -344,16 +344,16 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					sound(m, "boss_roar", 0.9)
 				elif int(a1.get("cried", 0)) == 0:
 					a1["cried"] = 1
-					sound(m, "cqueen_roar", 1.0)
+					sound(m, "cq_eclipse", 1.0)
 				else:
-					sound(m, "gust", 0.8)
+					sound(m, "cq_beat", 1.0)
 				hero.kick(3.0)
 		"queen:call":
 			var C: Dictionary = QN["call"]
 			if crossed(t0, t1, C["screech"]):
 				# (painted anew it is her flock that answers, not she)
 				if Anew2.QUEEN_ANEW:
-					sound(m, "vulture_aggro", 0.6)
+					sound(m, "cq_flock", 0.38)
 				else:
 					sound(m, "boss_roar", 0.8)
 				if m.mgr.loot != null:

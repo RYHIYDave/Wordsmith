@@ -102,6 +102,13 @@ var _fast := 0.0
 var _was := Vector2.ZERO
 
 
+## Each of his sounds is as loud as it was made (docs/audit/2026-12-24/sounds/prince); one still borrowed (prince_fight_hall.gd SOUNDS), as loud as asked.
+static func sound(m, name: String, vol: float) -> void:
+	var takes: Array = m.mgr.sfx._takes_of(name)
+	var his: bool = not takes.is_empty() and str(takes[0].resource_path).get_file().begins_with("prince_")
+	m.mgr.sfx.play(name, 0.0 if his else linear_to_db(vol))
+
+
 func gait() -> Dictionary:
 	return GAIT
 
