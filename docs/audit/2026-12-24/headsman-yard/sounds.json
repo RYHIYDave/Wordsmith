@@ -2,8 +2,8 @@
 {
 "t": 0.03,
 "name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 0.982,
+"file": "step_stone_4.mp3",
+"pitch": 0.97,
 "db": -8.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
@@ -11,32 +11,14 @@
 {
 "t": 0.3,
 "name": "step_stone",
-"file": "step_stone_1.mp3",
-"pitch": 0.984,
+"file": "step_stone_3.mp3",
+"pitch": 1.031,
 "db": -8.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
 "t": 0.57,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 0.989,
-"db": -8.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 0.67,
-"name": "headsman_hone",
-"file": "headsman_hone_1.mp3",
-"pitch": 1.015,
-"db": -5.27993631362915,
-"who": "he",
-"by": "boss_cine.gd:_work_heard:660"
-},
-{
-"t": 0.83,
 "name": "step_stone",
 "file": "step_stone_4.mp3",
 "pitch": 1.037,
@@ -45,10 +27,28 @@
 "by": "hero.gd:_process:2330"
 },
 {
+"t": 0.67,
+"name": "headsman_hone",
+"file": "headsman_hone_1.mp3",
+"pitch": 0.967,
+"db": -5.27993631362915,
+"who": "he",
+"by": "boss_cine.gd:_work_heard:660"
+},
+{
+"t": 0.83,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.037,
+"db": -8.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
 "t": 1.0,
 "name": "gate_fall",
-"file": "gate_fall_2.mp3",
-"pitch": 0.998,
+"file": "gate_fall_1.mp3",
+"pitch": 0.993,
 "db": 0.0,
 "who": "the hero or the place",
 "by": "doors.gd:_drop:499"
@@ -57,7 +57,7 @@
 "t": 2.63,
 "name": "headsman_hone",
 "file": "headsman_hone_1.mp3",
-"pitch": 1.015,
+"pitch": 0.99,
 "db": -4.0,
 "who": "he",
 "by": "boss_cine.gd:_work_heard:660"
@@ -65,8 +65,8 @@
 {
 "t": 4.73,
 "name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 0.971,
+"file": "step_stone_4.mp3",
+"pitch": 1.032,
 "db": 1.5,
 "who": "his entrance",
 "by": "boss_cine.gd:_beat:562"
@@ -74,8 +74,8 @@
 {
 "t": 4.87,
 "name": "step_stone",
-"file": "step_stone_4.mp3",
-"pitch": 0.984,
+"file": "step_stone_3.mp3",
+"pitch": 1.039,
 "db": -7.0,
 "who": "his entrance",
 "by": "boss_cine.gd:_beat:562"
@@ -93,7 +93,7 @@
 "t": 7.43,
 "name": "headsman_cry",
 "file": "headsman_cry_1.mp3",
-"pitch": 1.035,
+"pitch": 1.038,
 "db": -1.89999997615814,
 "who": "he",
 "by": "headsman.gd:roar:110"
@@ -102,7 +102,7 @@
 "t": 8.67,
 "name": "swing",
 "file": "swing_2.mp3",
-"pitch": 0.982,
+"pitch": 1.035,
 "db": -4.0,
 "who": "his entrance",
 "by": "boss_cine.gd:_beat:562"
@@ -111,7 +111,7 @@
 "t": 8.87,
 "name": "slam",
 "file": "slam_2.mp3",
-"pitch": 0.964,
+"pitch": 1.024,
 "db": 0.0,
 "who": "his entrance",
 "by": "boss_cine.gd:_beat:562"
@@ -119,8 +119,8 @@
 {
 "t": 8.87,
 "name": "explode",
-"file": "explode_1.mp3",
-"pitch": 1.028,
+"file": "explode_2.mp3",
+"pitch": 1.027,
 "db": -4.0,
 "who": "his entrance",
 "by": "boss_cine.gd:_beat:562"
@@ -128,8 +128,8 @@
 {
 "t": 9.4,
 "name": "slam",
-"file": "slam_2.mp3",
-"pitch": 1.04,
+"file": "slam_1.mp3",
+"pitch": 1.027,
 "db": -9.0,
 "who": "his entrance",
 "by": "boss_cine.gd:_landed_dust:1024"
@@ -137,8 +137,8 @@
 {
 "t": 9.97,
 "name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.995,
+"file": "swing_2.mp3",
+"pitch": 1.027,
 "db": -2.0,
 "who": "his entrance",
 "by": "boss_cine.gd:_beat:562"
@@ -146,8 +146,8 @@
 {
 "t": 12.13,
 "name": "step_stone",
-"file": "step_stone_1.mp3",
-"pitch": 0.979,
+"file": "step_stone_4.mp3",
+"pitch": 1.007,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
@@ -155,8 +155,8 @@
 {
 "t": 12.4,
 "name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 0.962,
+"file": "step_stone_2.mp3",
+"pitch": 0.991,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
@@ -165,40 +165,13 @@
 "t": 12.67,
 "name": "step_stone",
 "file": "step_stone_4.mp3",
-"pitch": 1.021,
+"pitch": 1.022,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 13.03,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 1.033,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 13.03,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.001,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 13.3,
-"name": "headsman_0_1",
-"file": "headsman_0_1.ogg",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he",
-"by": "monsters.gd:speak:839"
-},
-{
-"t": 13.57,
+"t": 12.93,
 "name": "step_stone",
 "file": "step_stone_2.mp3",
 "pitch": 0.97,
@@ -207,118 +180,100 @@
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 13.83,
+"t": 13.2,
 "name": "step_stone",
 "file": "step_stone_4.mp3",
-"pitch": 1.032,
+"pitch": 1.008,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 13.27,
+"name": "headsman_0_2",
+"file": "headsman_0_2.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he",
+"by": "monsters.gd:speak:839"
+},
+{
+"t": 13.47,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.961,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 13.73,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.035,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
 "t": 13.9,
-"name": "dodge",
-"file": "dodge_2.mp3",
-"pitch": 0.999,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_begin_lunge:2643"
-},
-{
-"t": 13.9,
-"name": "lunge",
-"file": "lunge_2.mp3",
-"pitch": 1.036,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_begin_lunge:2650"
-},
-{
-"t": 13.93,
 "name": "headsman_swing",
-"file": "headsman_swing_1.mp3",
-"pitch": 0.983,
+"file": "headsman_swing_2.mp3",
+"pitch": 1.04,
 "db": 0.0,
 "who": "he",
-"by": "headsman_fight.gd:snd:361"
+"by": "headsman_fight.gd:snd:362"
 },
 {
-"t": 14.2,
-"name": "slam",
-"file": "slam_2.mp3",
-"pitch": 1.037,
-"db": -7.0,
+"t": 14.0,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.027,
+"db": -13.0,
 "who": "the hero or the place",
-"by": "hero.gd:_fly:2665"
+"by": "hero.gd:_process:2330"
 },
 {
-"t": 14.2,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.001,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_blast:1937"
-},
-{
-"t": 14.7,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.004,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 14.7,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.038,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 14.87,
-"name": "headsman_up",
-"file": "headsman_up_1.mp3",
-"pitch": 0.979,
-"db": -11.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 15.1,
+"t": 14.27,
 "name": "step_stone",
 "file": "step_stone_3.mp3",
+"pitch": 1.018,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 14.53,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
 "pitch": 0.985,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 15.37,
+"t": 14.8,
 "name": "step_stone",
-"file": "step_stone_4.mp3",
-"pitch": 1.021,
+"file": "step_stone_3.mp3",
+"pitch": 1.001,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 15.63,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 0.986,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
+"t": 15.1,
+"name": "headsman_up",
+"file": "headsman_up_1.mp3",
+"pitch": 0.974,
+"db": -11.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
 },
 {
 "t": 15.9,
 "name": "step_stone",
 "file": "step_stone_4.mp3",
-"pitch": 1.025,
+"pitch": 1.037,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
@@ -327,7 +282,7 @@
 "t": 16.17,
 "name": "step_stone",
 "file": "step_stone_1.mp3",
-"pitch": 0.978,
+"pitch": 1.031,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
@@ -336,7 +291,7 @@
 "t": 16.43,
 "name": "step_stone",
 "file": "step_stone_3.mp3",
-"pitch": 1.031,
+"pitch": 1.023,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
@@ -344,32 +299,428 @@
 {
 "t": 16.7,
 "name": "step_stone",
-"file": "step_stone_1.mp3",
-"pitch": 0.965,
+"file": "step_stone_2.mp3",
+"pitch": 0.987,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 16.8,
+"t": 16.77,
 "name": "headsman_gust",
 "file": "headsman_gust_2.mp3",
-"pitch": 0.979,
+"pitch": 1.002,
 "db": -8.0,
 "who": "he",
-"by": "headsman_fight.gd:snd:361"
+"by": "headsman_fight.gd:snd:362"
 },
 {
-"t": 16.97,
+"t": 16.87,
 "name": "step_stone",
-"file": "step_stone_3.mp3",
+"file": "step_stone_1.mp3",
 "pitch": 0.962,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 17.23,
+"t": 17.3,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.976,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 17.43,
+"name": "headsman_stone",
+"file": "headsman_stone_1.mp3",
+"pitch": 0.988,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 17.7,
+"name": "headsman_chip",
+"file": "headsman_chip_1.mp3",
+"pitch": 1.005,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 17.73,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.032,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 18.0,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.997,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 18.27,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.037,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 18.67,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.986,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 18.67,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.988,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 19.17,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.983,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 19.3,
+"name": "dodge",
+"file": "dodge_2.mp3",
+"pitch": 1.025,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_begin_lunge:2643"
+},
+{
+"t": 19.3,
+"name": "lunge",
+"file": "lunge_1.mp3",
+"pitch": 1.025,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_begin_lunge:2650"
+},
+{
+"t": 19.33,
+"name": "headsman_swing",
+"file": "headsman_swing_2.mp3",
+"pitch": 1.002,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 19.6,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 0.965,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_fly:2665"
+},
+{
+"t": 19.6,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.979,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_blast:1937"
+},
+{
+"t": 20.0,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.029,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 20.0,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.032,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 20.3,
+"name": "headsman_up",
+"file": "headsman_up_2.mp3",
+"pitch": 1.02,
+"db": -14.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 20.53,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.972,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 20.97,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.982,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 21.4,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.032,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 21.6,
+"name": "headsman_swing",
+"file": "headsman_swing_2.mp3",
+"pitch": 1.029,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 21.63,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.987,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 21.73,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.969,
+"db": -10.1186389923096,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:2948"
+},
+{
+"t": 21.9,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.022,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 22.23,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.987,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 22.23,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.973,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 22.53,
+"name": "headsman_up",
+"file": "headsman_up_1.mp3",
+"pitch": 1.016,
+"db": -11.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 22.8,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.974,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 22.93,
+"name": "amb_f2",
+"file": "amb_f2_1.mp3",
+"pitch": 0.976,
+"db": 0.0,
+"who": "the hero or the place",
+"by": ""
+},
+{
+"t": 23.07,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.98,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 23.33,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.01,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 23.6,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.031,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 23.87,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.03,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 24.13,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.0,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 24.13,
+"name": "headsman_whet",
+"file": "headsman_whet_1.mp3",
+"pitch": 0.994,
+"db": -11.5,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 24.4,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.965,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 24.67,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.009,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 25.07,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.035,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 25.07,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.995,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 25.13,
+"name": "headsman_whet",
+"file": "headsman_whet_1.mp3",
+"pitch": 0.97,
+"db": -11.5,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 25.93,
+"name": "headsman_white",
+"file": "headsman_white_1.mp3",
+"pitch": 0.983,
+"db": -9.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 26.03,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.964,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 26.03,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.013,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 26.33,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.014,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 26.6,
 "name": "step_stone",
 "file": "step_stone_1.mp3",
 "pitch": 1.005,
@@ -378,862 +729,34 @@
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 17.47,
-"name": "hurt",
-"file": "hurt_1.mp3",
-"pitch": 1.01,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_hurt_by:3117"
-},
-{
-"t": 17.47,
-"name": "warrior_grunt",
-"file": "warrior_hurt_c_1.mp3",
-"pitch": 1.0,
-"db": -0.915149807929993,
-"who": "the hero or the place",
-"by": "hero.gd:_hurt_by:3118"
-},
-{
-"t": 17.47,
-"name": "headsman_stone",
-"file": "headsman_stone_1.mp3",
-"pitch": 0.987,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 17.5,
+"t": 26.87,
 "name": "step_stone",
 "file": "step_stone_4.mp3",
-"pitch": 0.975,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 17.73,
-"name": "headsman_chip",
-"file": "headsman_chip_1.mp3",
-"pitch": 1.024,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 17.77,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 0.99,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 18.27,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.985,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 18.27,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.972,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 18.67,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"pitch": 0.962,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 18.73,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"pitch": 1.035,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 19.0,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
 "pitch": 0.986,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
-},
-{
-"t": 19.17,
-"name": "headsman_swing",
-"file": "headsman_swing_1.mp3",
-"pitch": 0.974,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 19.2,
-"name": "dodge",
-"file": "dodge_2.mp3",
-"pitch": 0.967,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_begin_lunge:2643"
-},
-{
-"t": 19.2,
-"name": "lunge",
-"file": "lunge_1.mp3",
-"pitch": 0.972,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_begin_lunge:2650"
-},
-{
-"t": 19.5,
-"name": "slam",
-"file": "slam_2.mp3",
-"pitch": 0.985,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_fly:2665"
-},
-{
-"t": 19.5,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.975,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_blast:1937"
-},
-{
-"t": 19.93,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.999,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 19.93,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.962,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 20.17,
-"name": "headsman_up",
-"file": "headsman_up_1.mp3",
-"pitch": 1.007,
-"db": -14.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 20.43,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 0.981,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 20.9,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.985,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 21.3,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"pitch": 0.961,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 21.47,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 1.019,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 21.47,
-"name": "headsman_swing",
-"file": "headsman_swing_2.mp3",
-"pitch": 1.001,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 21.6,
-"name": "hurt",
-"file": "hurt_1.mp3",
-"pitch": 0.969,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_hurt_by:3117"
-},
-{
-"t": 21.73,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"pitch": 1.006,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 22.13,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.006,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 22.13,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.995,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 22.4,
-"name": "headsman_up",
-"file": "headsman_up_2.mp3",
-"pitch": 0.992,
-"db": -11.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 22.63,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 1.006,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 22.9,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"pitch": 0.98,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 23.17,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 1.023,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 23.43,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 0.962,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 23.7,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"pitch": 1.034,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 23.97,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"pitch": 0.99,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 24.0,
-"name": "headsman_whet",
-"file": "headsman_whet_1.mp3",
-"pitch": 0.971,
-"db": -11.5,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 24.23,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 1.034,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 24.73,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 1.003,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 24.73,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.001,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 25.0,
-"name": "headsman_whet",
-"file": "headsman_whet_1.mp3",
-"pitch": 0.994,
-"db": -11.5,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 25.7,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.0,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 25.7,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 1.008,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 26.03,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 0.961,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 26.03,
-"name": "headsman_whet",
-"file": "headsman_whet_1.mp3",
-"pitch": 1.027,
-"db": -11.5,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 26.23,
-"name": "amb_f2",
-"file": "amb_f2_1.mp3",
-"pitch": 1.019,
-"db": 0.0,
-"who": "the hero or the place",
-"by": ""
-},
-{
-"t": 26.67,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 1.01,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 26.67,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 0.982,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
 },
 {
 "t": 27.0,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"pitch": 0.986,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 27.07,
-"name": "headsman_whet",
-"file": "headsman_whet_1.mp3",
-"pitch": 1.016,
-"db": -11.5,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 27.63,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 1.018,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 27.63,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 0.973,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 27.97,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 0.989,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 28.1,
-"name": "headsman_whet",
-"file": "headsman_whet_1.mp3",
-"pitch": 0.962,
-"db": -11.5,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 28.6,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.961,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 28.6,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.021,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 28.93,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 0.961,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 29.13,
-"name": "headsman_whet",
-"file": "headsman_whet_1.mp3",
-"pitch": 1.009,
-"db": -11.5,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 29.57,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 1.011,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 29.57,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 0.997,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 29.9,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"pitch": 1.022,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 30.17,
-"name": "headsman_whet",
-"file": "headsman_whet_1.mp3",
-"pitch": 0.976,
-"db": -11.5,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 30.53,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.977,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 30.53,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 0.99,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 30.87,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"pitch": 1.014,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 31.2,
-"name": "headsman_whet",
-"file": "headsman_whet_1.mp3",
-"pitch": 1.033,
-"db": -11.5,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 31.2,
-"name": "headsman_white",
-"file": "headsman_white_1.mp3",
-"pitch": 0.961,
-"db": -9.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 31.5,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.031,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 31.5,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 1.002,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 31.8,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 1.008,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 32.07,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 1.036,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 32.27,
 "name": "headsman_swing",
-"file": "headsman_swing_2.mp3",
-"pitch": 0.982,
+"file": "headsman_swing_1.mp3",
+"pitch": 0.99,
 "db": 0.0,
 "who": "he",
-"by": "headsman_fight.gd:snd:361"
+"by": "headsman_fight.gd:snd:362"
 },
 {
-"t": 32.33,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"pitch": 1.003,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 32.37,
+"t": 27.1,
 "name": "hurt",
 "file": "hurt_2.mp3",
-"pitch": 0.976,
+"pitch": 1.026,
 "db": -7.0,
 "who": "the hero or the place",
 "by": "hero.gd:_hurt_by:3117"
 },
 {
-"t": 32.6,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 1.031,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 32.87,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 0.975,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 33.13,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"pitch": 0.968,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 33.47,
-"name": "headsman_0_1",
-"file": "headsman_0_1.ogg",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he",
-"by": "monsters.gd:speak:839"
-},
-{
-"t": 33.57,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.991,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 33.57,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.004,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 33.9,
-"name": "headsman_cry",
-"file": "headsman_cry_1.mp3",
-"pitch": 0.961,
-"db": -1.89999997615814,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 34.03,
-"name": "headsman_neck",
-"file": "headsman_neck_1.mp3",
-"pitch": 0.989,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 34.53,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.978,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 34.53,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 0.967,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 34.57,
-"name": "dodge",
-"file": "dodge_1.mp3",
-"pitch": 1.037,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_begin_lunge:2643"
-},
-{
-"t": 34.57,
-"name": "lunge",
-"file": "lunge_2.mp3",
-"pitch": 1.028,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_begin_lunge:2650"
-},
-{
-"t": 34.9,
-"name": "slam",
-"file": "slam_2.mp3",
-"pitch": 0.967,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_fly:2665"
-},
-{
-"t": 34.9,
-"name": "crit",
-"file": "crit_1.mp3",
-"pitch": 0.974,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:hit_monster:1368"
-},
-{
-"t": 34.9,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 1.03,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_blast:1937"
-},
-{
-"t": 34.93,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 1.008,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 35.2,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"pitch": 0.98,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 35.57,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.969,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 35.57,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.031,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 35.97,
-"name": "headsman_swing",
-"file": "headsman_swing_2.mp3",
-"pitch": 1.021,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 36.0,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 1.014,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 36.07,
-"name": "hurt",
-"file": "hurt_1.mp3",
-"pitch": 1.029,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_hurt_by:3117"
-},
-{
-"t": 36.07,
+"t": 27.1,
 "name": "warrior_grunt",
 "file": "warrior_hurt_a_2.mp3",
 "pitch": 1.0,
@@ -1242,1285 +765,547 @@
 "by": "hero.gd:_hurt_by:3118"
 },
 {
-"t": 36.27,
+"t": 27.13,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.98,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 27.4,
 "name": "step_stone",
 "file": "step_stone_4.mp3",
-"pitch": 1.01,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 36.67,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.0,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 36.67,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.032,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 36.87,
-"name": "headsman_up",
-"file": "headsman_up_1.mp3",
-"pitch": 1.038,
-"db": -14.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 37.17,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 1.032,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 37.63,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.003,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 38.03,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"pitch": 0.982,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 38.1,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 0.971,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 38.1,
-"name": "headsman_swing",
-"file": "headsman_swing_2.mp3",
-"pitch": 0.975,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 38.2,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.994,
-"db": -10.1186389923096,
-"who": "the hero or the place",
-"by": "hero.gd:_hurt_by:2948"
-},
-{
-"t": 38.37,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"pitch": 0.982,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 38.7,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.991,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 38.7,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.024,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 39.27,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"pitch": 0.987,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 39.5,
-"name": "headsman_round",
-"file": "headsman_round_1.mp3",
-"pitch": 0.974,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 39.67,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.989,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 39.67,
-"name": "crit",
-"file": "crit_1.mp3",
-"pitch": 0.988,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:hit_monster:1368"
-},
-{
-"t": 39.67,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.974,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 40.0,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
 "pitch": 1.034,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 40.47,
-"name": "headsman_fist",
-"file": "headsman_fist_2.mp3",
-"pitch": 0.981,
-"db": -9.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 40.53,
-"name": "hurt",
-"file": "hurt_1.mp3",
-"pitch": 0.962,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_hurt_by:3117"
-},
-{
-"t": 40.53,
-"name": "warrior_grunt",
-"file": "warrior_hurt_c_1.mp3",
-"pitch": 1.0,
-"db": -0.915149807929993,
-"who": "the hero or the place",
-"by": "hero.gd:_hurt_by:3118"
-},
-{
-"t": 40.63,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.014,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 40.63,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.038,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 40.97,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"pitch": 1.039,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 41.23,
+"t": 27.67,
 "name": "step_stone",
 "file": "step_stone_2.mp3",
-"pitch": 0.981,
+"pitch": 1.011,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 41.5,
-"name": "hurt",
-"file": "hurt_2.mp3",
-"pitch": 1.017,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_hurt_by:3117"
-},
-{
-"t": 41.6,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.01,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 41.6,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.988,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 41.6,
-"name": "headsman_fist",
-"file": "headsman_fist_2.mp3",
-"pitch": 1.011,
-"db": -7.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 41.9,
-"name": "headsman_beam",
-"file": "headsman_beam_1.mp3",
-"pitch": 0.988,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 42.0,
-"name": "headsman_spit",
-"file": "headsman_spit_1.mp3",
-"pitch": 1.028,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 42.57,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.011,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 42.57,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.976,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 42.9,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 1.037,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 43.17,
+"t": 27.93,
 "name": "step_stone",
 "file": "step_stone_1.mp3",
-"pitch": 1.036,
+"pitch": 1.003,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 43.3,
-"name": "headsman_tear",
-"file": "headsman_tear_1.mp3",
-"pitch": 1.021,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 43.43,
+"t": 28.2,
 "name": "step_stone",
 "file": "step_stone_2.mp3",
-"pitch": 0.991,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 43.7,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
 "pitch": 0.969,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 43.97,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"pitch": 1.01,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 44.23,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 0.982,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 44.5,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"pitch": 1.021,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 44.7,
-"name": "dodge",
-"file": "dodge_1.mp3",
-"pitch": 1.039,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_begin_lunge:2643"
-},
-{
-"t": 44.7,
-"name": "lunge",
-"file": "lunge_1.mp3",
-"pitch": 0.979,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_begin_lunge:2650"
-},
-{
-"t": 44.7,
-"name": "headsman_swing",
-"file": "headsman_swing_2.mp3",
-"pitch": 1.004,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 45.0,
-"name": "slam",
-"file": "slam_2.mp3",
-"pitch": 0.989,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_fly:2665"
-},
-{
-"t": 45.0,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.989,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_blast:1937"
-},
-{
-"t": 45.4,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.981,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 45.4,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.033,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 45.77,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 0.981,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 46.03,
-"name": "headsman_1_2",
-"file": "headsman_1_2.ogg",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he",
-"by": "monsters.gd:speak:839"
-},
-{
-"t": 46.33,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 1.033,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 46.33,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 1.012,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 46.47,
-"name": "headsman_basket",
-"file": "headsman_basket_1.mp3",
-"pitch": 0.981,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 46.67,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 1.03,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 47.13,
-"name": "hurt",
-"file": "hurt_2.mp3",
-"pitch": 1.008,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_hurt_by:3117"
-},
-{
-"t": 47.13,
-"name": "warrior_grunt",
-"file": "warrior_hurt_a_1.mp3",
-"pitch": 1.0,
-"db": -0.915149807929993,
-"who": "the hero or the place",
-"by": "hero.gd:_hurt_by:3118"
-},
-{
-"t": 47.13,
-"name": "headsman_teeth",
-"file": "headsman_teeth_1.mp3",
-"pitch": 1.029,
-"db": 0.0,
-"who": "a head of his",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 47.3,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.998,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 47.3,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 0.966,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 47.5,
-"name": "hurt",
-"file": "hurt_2.mp3",
-"pitch": 1.006,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_hurt_by:3117"
-},
-{
-"t": 47.5,
-"name": "headsman_teeth",
-"file": "headsman_teeth_1.mp3",
-"pitch": 0.97,
-"db": 0.0,
-"who": "a head of his",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 47.6,
-"name": "headsman_swing",
-"file": "headsman_swing_1.mp3",
-"pitch": 1.026,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 47.67,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 0.982,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 47.67,
-"name": "hurt",
-"file": "hurt_1.mp3",
-"pitch": 1.034,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_hurt_by:3117"
-},
-{
-"t": 47.8,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 1.035,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 47.93,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"pitch": 0.978,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 48.27,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.961,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 48.27,
-"name": "crit",
-"file": "crit_2.mp3",
-"pitch": 1.027,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:hit_monster:1368"
-},
-{
-"t": 48.27,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.96,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 48.27,
-"name": "break_bone",
-"file": "break_bone_2.mp3",
-"pitch": 0.971,
-"db": -8.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 48.93,
-"name": "hurt",
-"file": "hurt_1.mp3",
-"pitch": 0.973,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_hurt_by:3117"
-},
-{
-"t": 48.93,
-"name": "headsman_teeth",
-"file": "headsman_teeth_1.mp3",
-"pitch": 1.04,
-"db": 0.0,
-"who": "a head of his",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 49.23,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.98,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 49.23,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.976,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 49.73,
-"name": "hurt",
-"file": "hurt_2.mp3",
-"pitch": 1.03,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_hurt_by:3117"
-},
-{
-"t": 49.73,
-"name": "warrior_line",
-"file": "warrior_hurt_b_1.mp3",
-"pitch": 1.0,
-"db": -0.915149807929993,
-"who": "the hero or the place",
-"by": "hero.gd:_hurt_by:3118"
-},
-{
-"t": 49.73,
-"name": "headsman_teeth",
-"file": "headsman_teeth_1.mp3",
-"pitch": 1.011,
-"db": 0.0,
-"who": "a head of his",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 50.2,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 1.037,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 50.2,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 0.99,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 50.4,
-"name": "headsman_cry",
-"file": "headsman_cry_1.mp3",
-"pitch": 0.975,
-"db": -1.89999997615814,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 50.53,
-"name": "headsman_neck",
-"file": "headsman_neck_1.mp3",
-"pitch": 1.005,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 51.0,
-"name": "dodge",
-"file": "dodge_1.mp3",
-"pitch": 1.018,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_begin_lunge:2643"
-},
-{
-"t": 51.0,
-"name": "lunge",
-"file": "lunge_2.mp3",
-"pitch": 0.976,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_begin_lunge:2650"
-},
-{
-"t": 51.2,
-"name": "headsman_gallows",
-"file": "headsman_gallows_1.mp3",
-"pitch": 0.966,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 51.3,
-"name": "slam",
-"file": "slam_1.mp3",
-"pitch": 1.029,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_fly:2665"
-},
-{
-"t": 51.3,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 0.995,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_blast:1937"
-},
-{
-"t": 51.73,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 1.006,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 51.73,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.011,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 52.03,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"pitch": 0.976,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 52.1,
-"name": "headsman_pain",
-"file": "headsman_pain_1.mp3",
-"pitch": 0.973,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 52.67,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 1.002,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 52.67,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.024,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 53.0,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 1.029,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 53.27,
-"name": "amb_f2",
-"file": "amb_f2_1.mp3",
-"pitch": 1.018,
-"db": 0.0,
-"who": "the hero or the place",
-"by": ""
-},
-{
-"t": 53.63,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 0.978,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 53.63,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 0.98,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 53.97,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"pitch": 1.025,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 54.3,
-"name": "headsman_catch",
-"file": "headsman_catch_2.mp3",
-"pitch": 1.036,
-"db": -14.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 54.6,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.984,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 54.6,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.001,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 54.93,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 1.005,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 55.13,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"pitch": 1.023,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 55.4,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 1.003,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 55.47,
-"name": "dodge",
-"file": "dodge_1.mp3",
-"pitch": 0.995,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_begin_lunge:2643"
-},
-{
-"t": 55.47,
-"name": "lunge",
-"file": "lunge_2.mp3",
-"pitch": 1.016,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_begin_lunge:2650"
-},
-{
-"t": 55.5,
-"name": "headsman_swing",
-"file": "headsman_swing_2.mp3",
-"pitch": 1.027,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 55.77,
-"name": "slam",
-"file": "slam_1.mp3",
-"pitch": 1.006,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_fly:2665"
-},
-{
-"t": 55.77,
-"name": "crit",
-"file": "crit_1.mp3",
-"pitch": 1.02,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:hit_monster:1368"
-},
-{
-"t": 55.77,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.974,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_blast:1937"
-},
-{
-"t": 56.3,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 1.015,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 56.3,
-"name": "hit",
-"file": "hit_1.mp3",
-"pitch": 1.008,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 56.47,
+"t": 28.2,
 "name": "headsman_up",
 "file": "headsman_up_1.mp3",
-"pitch": 0.965,
-"db": -11.0,
+"pitch": 0.996,
+"db": -14.0,
 "who": "he",
-"by": "headsman_fight.gd:snd:361"
+"by": "headsman_fight.gd:snd:362"
 },
 {
-"t": 56.7,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 1.025,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 56.97,
+"t": 28.47,
 "name": "step_stone",
 "file": "step_stone_1.mp3",
-"pitch": 0.983,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 57.23,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
 "pitch": 0.988,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 57.5,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 0.996,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 57.77,
+"t": 28.73,
 "name": "step_stone",
 "file": "step_stone_3.mp3",
-"pitch": 1.034,
+"pitch": 1.02,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 58.0,
-"name": "headsman_2_2",
-"file": "headsman_2_2.ogg",
-"pitch": 1.0,
-"db": 0.0,
-"who": "he",
-"by": "monsters.gd:speak:839"
-},
-{
-"t": 58.0,
-"name": "headsman_gust",
-"file": "headsman_gust_2.mp3",
-"pitch": 1.039,
-"db": -8.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 58.03,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"pitch": 0.999,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 58.1,
+"t": 29.0,
 "name": "step_stone",
 "file": "step_stone_2.mp3",
-"pitch": 1.039,
+"pitch": 1.015,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 58.37,
+"t": 29.83,
 "name": "step_stone",
-"file": "step_stone_4.mp3",
+"file": "step_stone_3.mp3",
 "pitch": 0.964,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 58.67,
-"name": "headsman_stone",
-"file": "headsman_stone_1.mp3",
-"pitch": 0.97,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 58.7,
+"t": 30.33,
 "name": "swing",
 "file": "swing_2.mp3",
-"pitch": 1.021,
+"pitch": 1.027,
 "db": -7.0,
 "who": "the hero or the place",
 "by": "hero.gd:_land_strike:2374"
 },
 {
-"t": 58.93,
-"name": "headsman_chip",
-"file": "headsman_chip_1.mp3",
-"pitch": 1.038,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 59.23,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"pitch": 1.018,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 59.8,
-"name": "swing",
-"file": "swing_1.mp3",
-"pitch": 1.014,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 59.8,
+"t": 30.33,
 "name": "hit",
 "file": "hit_1.mp3",
-"pitch": 1.003,
+"pitch": 1.032,
 "db": -5.0,
 "who": "the hero or the place",
 "by": "hero.gd:_strike:1894"
 },
 {
-"t": 60.13,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 0.988,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
+"t": 30.63,
+"name": "headsman_swing",
+"file": "headsman_swing_2.mp3",
+"pitch": 1.026,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
 },
 {
-"t": 60.33,
+"t": 30.67,
 "name": "dodge",
 "file": "dodge_1.mp3",
-"pitch": 1.0,
+"pitch": 1.032,
 "db": -5.0,
 "who": "the hero or the place",
 "by": "hero.gd:_begin_lunge:2643"
 },
 {
-"t": 60.33,
+"t": 30.67,
 "name": "lunge",
-"file": "lunge_1.mp3",
-"pitch": 0.981,
+"file": "lunge_2.mp3",
+"pitch": 1.022,
 "db": -7.0,
 "who": "the hero or the place",
 "by": "hero.gd:_begin_lunge:2650"
 },
 {
-"t": 60.37,
-"name": "headsman_swing",
-"file": "headsman_swing_1.mp3",
-"pitch": 1.002,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 60.63,
+"t": 30.97,
 "name": "slam",
-"file": "slam_2.mp3",
-"pitch": 0.977,
+"file": "slam_1.mp3",
+"pitch": 0.991,
 "db": -7.0,
 "who": "the hero or the place",
 "by": "hero.gd:_fly:2665"
 },
 {
-"t": 60.63,
+"t": 30.97,
 "name": "hit",
-"file": "hit_2.mp3",
-"pitch": 0.96,
+"file": "hit_1.mp3",
+"pitch": 1.016,
 "db": -5.0,
 "who": "the hero or the place",
 "by": "hero.gd:_blast:1937"
 },
 {
-"t": 60.8,
+"t": 31.1,
 "name": "step_stone",
-"file": "step_stone_4.mp3",
-"pitch": 0.966,
+"file": "step_stone_1.mp3",
+"pitch": 1.002,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 61.2,
+"t": 31.57,
 "name": "swing",
 "file": "swing_1.mp3",
-"pitch": 0.977,
+"pitch": 0.975,
 "db": -7.0,
 "who": "the hero or the place",
 "by": "hero.gd:_land_strike:2374"
 },
 {
-"t": 61.2,
+"t": 31.57,
 "name": "hit",
-"file": "hit_2.mp3",
-"pitch": 1.024,
+"file": "hit_1.mp3",
+"pitch": 1.036,
 "db": -5.0,
 "who": "the hero or the place",
 "by": "hero.gd:_strike:1894"
 },
 {
-"t": 61.37,
-"name": "headsman_up",
-"file": "headsman_up_2.mp3",
-"pitch": 1.001,
-"db": -14.0,
+"t": 31.57,
+"name": "headsman_0_1",
+"file": "headsman_0_1.ogg",
+"pitch": 1.0,
+"db": 0.0,
 "who": "he",
-"by": "headsman_fight.gd:snd:361"
+"by": "monsters.gd:speak:839"
 },
 {
-"t": 61.7,
+"t": 32.0,
 "name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 1.003,
+"file": "step_stone_3.mp3",
+"pitch": 1.012,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 61.97,
+"t": 32.0,
+"name": "headsman_cry",
+"file": "headsman_cry_1.mp3",
+"pitch": 1.001,
+"db": -1.89999997615814,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 32.13,
+"name": "headsman_neck",
+"file": "headsman_neck_1.mp3",
+"pitch": 1.005,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 32.53,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.985,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 32.53,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.008,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 32.73,
+"name": "hurt",
+"file": "hurt_1.mp3",
+"pitch": 0.965,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:3117"
+},
+{
+"t": 32.83,
+"name": "headsman_gallows",
+"file": "headsman_gallows_1.mp3",
+"pitch": 1.032,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 32.97,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.001,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 33.53,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.967,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 33.53,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.007,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 33.67,
+"name": "headsman_pain",
+"file": "headsman_pain_1.mp3",
+"pitch": 0.976,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 33.83,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.028,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 34.5,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.982,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 34.5,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.036,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 34.83,
 "name": "step_stone",
 "file": "step_stone_1.mp3",
-"pitch": 0.997,
+"pitch": 1.038,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 62.23,
+"t": 35.47,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.001,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 35.47,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.033,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 35.8,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.032,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 35.87,
+"name": "headsman_catch",
+"file": "headsman_catch_1.mp3",
+"pitch": 1.0,
+"db": -14.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 36.43,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.989,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 36.43,
+"name": "crit",
+"file": "crit_1.mp3",
+"pitch": 0.968,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:hit_monster:1368"
+},
+{
+"t": 36.43,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.974,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 36.77,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.984,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 37.03,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.02,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 37.07,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 0.99,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_begin_lunge:2643"
+},
+{
+"t": 37.07,
+"name": "lunge",
+"file": "lunge_1.mp3",
+"pitch": 0.992,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_begin_lunge:2650"
+},
+{
+"t": 37.1,
+"name": "headsman_swing",
+"file": "headsman_swing_2.mp3",
+"pitch": 0.997,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 37.37,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 1.038,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_fly:2665"
+},
+{
+"t": 37.37,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.962,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_blast:1937"
+},
+{
+"t": 37.87,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.02,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 37.87,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.032,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 38.03,
+"name": "headsman_up",
+"file": "headsman_up_1.mp3",
+"pitch": 0.987,
+"db": -14.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 38.3,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.989,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 38.57,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.995,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 38.83,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.008,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 39.1,
 "name": "step_stone",
 "file": "step_stone_2.mp3",
-"pitch": 0.969,
+"pitch": 1.028,
 "db": -13.0,
 "who": "the hero or the place",
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 62.73,
+"t": 39.37,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.984,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 39.63,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.025,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 39.9,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.021,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 40.3,
 "name": "step_stone",
 "file": "step_stone_4.mp3",
 "pitch": 0.992,
@@ -2529,174 +1314,1407 @@
 "by": "hero.gd:_process:2330"
 },
 {
-"t": 63.07,
+"t": 40.57,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.003,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 40.67,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.976,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 40.67,
+"name": "headsman_swing",
+"file": "headsman_swing_2.mp3",
+"pitch": 0.974,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 40.77,
+"name": "hurt",
+"file": "hurt_1.mp3",
+"pitch": 0.971,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:3117"
+},
+{
+"t": 40.77,
+"name": "warrior_grunt",
+"file": "warrior_hurt_c_1.mp3",
+"pitch": 1.0,
+"db": -0.915149807929993,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:3118"
+},
+{
+"t": 41.03,
 "name": "swing",
-"file": "swing_2.mp3",
-"pitch": 1.035,
+"file": "swing_1.mp3",
+"pitch": 0.979,
 "db": -7.0,
 "who": "the hero or the place",
 "by": "hero.gd:_land_strike:2374"
 },
 {
-"t": 63.07,
+"t": 41.03,
 "name": "hit",
 "file": "hit_1.mp3",
+"pitch": 1.027,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 41.57,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.033,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 42.0,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.029,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 42.0,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.983,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 42.13,
+"name": "headsman_round",
+"file": "headsman_round_1.mp3",
+"pitch": 1.027,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 42.5,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.986,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 42.97,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.981,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 42.97,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.033,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 43.1,
+"name": "headsman_fist",
+"file": "headsman_fist_1.mp3",
+"pitch": 0.998,
+"db": -9.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 43.17,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.0,
+"db": -10.1186389923096,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:2948"
+},
+{
+"t": 43.4,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.988,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 43.7,
+"name": "amb_f2",
+"file": "amb_f2_2.mp3",
+"pitch": 0.988,
+"db": 0.0,
+"who": "the hero or the place",
+"by": ""
+},
+{
+"t": 43.93,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.966,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 43.93,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.014,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 44.17,
+"name": "hurt",
+"file": "hurt_2.mp3",
+"pitch": 0.99,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:3117"
+},
+{
+"t": 44.17,
+"name": "warrior_grunt",
+"file": "warrior_hurt_a_2.mp3",
+"pitch": 1.0,
+"db": -0.915149807929993,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:3118"
+},
+{
+"t": 44.3,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.989,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 44.63,
+"name": "headsman_catch",
+"file": "headsman_catch_1.mp3",
+"pitch": 1.032,
+"db": -14.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 44.9,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.979,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 44.9,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.986,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 45.23,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.008,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 45.47,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.034,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 45.73,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.029,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 45.8,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 0.999,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_begin_lunge:2643"
+},
+{
+"t": 45.8,
+"name": "lunge",
+"file": "lunge_1.mp3",
+"pitch": 0.98,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_begin_lunge:2650"
+},
+{
+"t": 45.83,
+"name": "headsman_swing",
+"file": "headsman_swing_1.mp3",
+"pitch": 0.993,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 46.1,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 0.999,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_fly:2665"
+},
+{
+"t": 46.1,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.968,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_blast:1937"
+},
+{
+"t": 46.63,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.962,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 46.63,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.027,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 46.8,
+"name": "headsman_up",
+"file": "headsman_up_2.mp3",
+"pitch": 0.969,
+"db": -14.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 47.1,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.968,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 47.37,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.983,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 47.63,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.017,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 47.9,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.971,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 48.17,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.009,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 48.43,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.008,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 48.77,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.973,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 48.77,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.022,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 48.97,
+"name": "headsman_swing",
+"file": "headsman_swing_1.mp3",
+"pitch": 0.969,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 49.07,
+"name": "hurt",
+"file": "hurt_2.mp3",
+"pitch": 0.988,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:3117"
+},
+{
+"t": 49.07,
+"name": "warrior_grunt",
+"file": "warrior_hurt_c_2.mp3",
+"pitch": 1.0,
+"db": -0.915149807929993,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:3118"
+},
+{
+"t": 49.33,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.003,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 49.73,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.025,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 49.73,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.02,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 50.07,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.003,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 50.33,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.998,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 50.4,
+"name": "headsman_1_1",
+"file": "headsman_1_1.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he",
+"by": "monsters.gd:speak:839"
+},
+{
+"t": 50.6,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.012,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 50.83,
+"name": "headsman_basket",
+"file": "headsman_basket_1.mp3",
+"pitch": 1.007,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 50.87,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.961,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 51.13,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.968,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 51.5,
+"name": "hurt",
+"file": "hurt_1.mp3",
+"pitch": 0.998,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:3117"
+},
+{
+"t": 51.5,
+"name": "headsman_teeth",
+"file": "headsman_teeth_1.mp3",
+"pitch": 1.019,
+"db": 0.0,
+"who": "a head of his",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 51.7,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.009,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 51.7,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.004,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 51.87,
+"name": "hurt",
+"file": "hurt_1.mp3",
+"pitch": 1.013,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:3117"
+},
+{
+"t": 51.87,
+"name": "headsman_teeth",
+"file": "headsman_teeth_1.mp3",
+"pitch": 0.988,
+"db": 0.0,
+"who": "a head of his",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 51.9,
+"name": "headsman_up",
+"file": "headsman_up_1.mp3",
+"pitch": 0.995,
+"db": -14.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 51.97,
+"name": "hurt",
+"file": "hurt_1.mp3",
+"pitch": 1.039,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:3117"
+},
+{
+"t": 52.67,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.029,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 52.67,
+"name": "crit",
+"file": "crit_1.mp3",
+"pitch": 0.999,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:hit_monster:1368"
+},
+{
+"t": 52.67,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.997,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 53.0,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.028,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 53.17,
+"name": "headsman_swing",
+"file": "headsman_swing_2.mp3",
+"pitch": 1.025,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 53.2,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 1.027,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_begin_lunge:2643"
+},
+{
+"t": 53.2,
+"name": "lunge",
+"file": "lunge_1.mp3",
+"pitch": 1.033,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_begin_lunge:2650"
+},
+{
+"t": 53.5,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 1.027,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_fly:2665"
+},
+{
+"t": 53.5,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.981,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_blast:1937"
+},
+{
+"t": 53.67,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.011,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 53.93,
+"name": "hurt",
+"file": "hurt_1.mp3",
+"pitch": 0.99,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:3117"
+},
+{
+"t": 53.93,
+"name": "warrior_grunt",
+"file": "warrior_hurt_a_1.mp3",
+"pitch": 1.0,
+"db": -0.915149807929993,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:3118"
+},
+{
+"t": 53.93,
+"name": "headsman_teeth",
+"file": "headsman_teeth_1.mp3",
+"pitch": 0.962,
+"db": 0.0,
+"who": "a head of his",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 54.13,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.987,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 54.13,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.022,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 54.13,
+"name": "headsman_up",
+"file": "headsman_up_1.mp3",
+"pitch": 0.964,
+"db": -11.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 54.23,
+"name": "hurt",
+"file": "hurt_2.mp3",
+"pitch": 1.034,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:3117"
+},
+{
+"t": 54.8,
+"name": "hurt",
+"file": "hurt_1.mp3",
+"pitch": 0.989,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:3117"
+},
+{
+"t": 54.8,
+"name": "headsman_teeth",
+"file": "headsman_teeth_1.mp3",
+"pitch": 1.033,
+"db": 0.0,
+"who": "a head of his",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 55.1,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.992,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 55.1,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.964,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 55.43,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.021,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 55.77,
+"name": "hurt",
+"file": "hurt_2.mp3",
+"pitch": 1.005,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:3117"
+},
+{
+"t": 55.77,
+"name": "headsman_teeth",
+"file": "headsman_teeth_1.mp3",
+"pitch": 0.995,
+"db": 0.0,
+"who": "a head of his",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 56.03,
+"name": "headsman_2_2",
+"file": "headsman_2_2.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he",
+"by": "monsters.gd:speak:839"
+},
+{
+"t": 56.03,
+"name": "headsman_gust",
+"file": "headsman_gust_1.mp3",
+"pitch": 0.977,
+"db": -8.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 56.07,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.005,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 56.07,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.024,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 56.4,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.023,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 56.67,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.977,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 56.73,
+"name": "hurt",
+"file": "hurt_2.mp3",
+"pitch": 1.001,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_hurt_by:3117"
+},
+{
+"t": 56.73,
+"name": "headsman_stone",
+"file": "headsman_stone_1.mp3",
+"pitch": 1.031,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 57.0,
+"name": "headsman_chip",
+"file": "headsman_chip_1.mp3",
+"pitch": 1.015,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 57.07,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.98,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 57.07,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.989,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 57.57,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.962,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 58.03,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.033,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 58.03,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.02,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 58.37,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.019,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 58.63,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.0,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 58.67,
+"name": "headsman_swing",
+"file": "headsman_swing_1.mp3",
+"pitch": 0.98,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 58.8,
+"name": "dodge",
+"file": "dodge_1.mp3",
+"pitch": 1.031,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_begin_lunge:2643"
+},
+{
+"t": 58.8,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 0.99,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_begin_lunge:2650"
+},
+{
+"t": 59.1,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 1.01,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_fly:2665"
+},
+{
+"t": 59.1,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.008,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_blast:1937"
+},
+{
+"t": 59.3,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.011,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 59.63,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.995,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 59.63,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.035,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 59.63,
+"name": "headsman_up",
+"file": "headsman_up_2.mp3",
+"pitch": 0.992,
+"db": -14.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 60.07,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.022,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 60.33,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.004,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 60.6,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.992,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 61.1,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.965,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 61.1,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.006,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 61.2,
+"name": "headsman_up",
+"file": "headsman_up_1.mp3",
+"pitch": 0.992,
+"db": -11.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 61.5,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.992,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 61.77,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.004,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 62.03,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.011,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 62.3,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.028,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 62.57,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.987,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 62.8,
+"name": "headsman_whet",
+"file": "headsman_whet_1.mp3",
+"pitch": 1.028,
+"db": -11.5,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 62.83,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.983,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 63.1,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.04,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 63.5,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.971,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 63.5,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.019,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 63.8,
+"name": "headsman_whet",
+"file": "headsman_whet_1.mp3",
+"pitch": 0.967,
+"db": -11.5,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 64.47,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.979,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 64.47,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.028,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 64.63,
+"name": "headsman_white",
+"file": "headsman_white_2.mp3",
+"pitch": 1.0,
+"db": -9.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 64.8,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.022,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 65.07,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.964,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 65.43,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.023,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 65.43,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.999,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_strike:1894"
+},
+{
+"t": 65.73,
+"name": "headsman_swing",
+"file": "headsman_swing_1.mp3",
+"pitch": 0.985,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 65.83,
+"name": "dodge",
+"file": "dodge_2.mp3",
+"pitch": 0.974,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_begin_lunge:2643"
+},
+{
+"t": 65.83,
+"name": "lunge",
+"file": "lunge_1.mp3",
+"pitch": 0.969,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_begin_lunge:2650"
+},
+{
+"t": 66.13,
+"name": "slam",
+"file": "slam_1.mp3",
+"pitch": 1.022,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_fly:2665"
+},
+{
+"t": 66.13,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.026,
+"db": -5.0,
+"who": "the hero or the place",
+"by": "hero.gd:_blast:1937"
+},
+{
+"t": 66.37,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.989,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 66.63,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.001,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 66.9,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.027,
+"db": -13.0,
+"who": "the hero or the place",
+"by": "hero.gd:_process:2330"
+},
+{
+"t": 67.0,
+"name": "headsman_0_2",
+"file": "headsman_0_2.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he",
+"by": "monsters.gd:speak:839"
+},
+{
+"t": 67.37,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.009,
+"db": -7.0,
+"who": "the hero or the place",
+"by": "hero.gd:_land_strike:2374"
+},
+{
+"t": 67.37,
+"name": "headsman_death",
+"file": "headsman_death_1.mp3",
+"pitch": 0.983,
+"db": 0.0,
+"who": "he",
+"by": "headsman_fight.gd:snd:362"
+},
+{
+"t": 67.37,
+"name": "hit",
+"file": "hit_2.mp3",
 "pitch": 0.984,
 "db": -5.0,
 "who": "the hero or the place",
 "by": "hero.gd:_strike:1894"
 },
 {
-"t": 63.17,
-"name": "headsman_up",
-"file": "headsman_up_1.mp3",
-"pitch": 0.964,
-"db": -11.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 63.63,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 1.016,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 63.9,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 1.036,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 64.17,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 0.981,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 64.43,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"pitch": 0.994,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 64.7,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 1.032,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 64.77,
-"name": "headsman_whet",
-"file": "headsman_whet_1.mp3",
-"pitch": 0.965,
-"db": -11.5,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 64.97,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"pitch": 0.979,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 65.23,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"pitch": 0.974,
-"db": -13.0,
-"who": "the hero or the place",
-"by": "hero.gd:_process:2330"
-},
-{
-"t": 65.73,
-"name": "swing",
-"file": "swing_2.mp3",
-"pitch": 0.981,
-"db": -7.0,
-"who": "the hero or the place",
-"by": "hero.gd:_land_strike:2374"
-},
-{
-"t": 65.73,
-"name": "headsman_death",
-"file": "headsman_death_1.mp3",
-"pitch": 1.027,
-"db": 0.0,
-"who": "he",
-"by": "headsman_fight.gd:snd:361"
-},
-{
-"t": 65.73,
-"name": "hit",
-"file": "hit_2.mp3",
-"pitch": 1.0,
-"db": -5.0,
-"who": "the hero or the place",
-"by": "hero.gd:_strike:1894"
-},
-{
-"t": 65.73,
+"t": 67.37,
 "name": "headsman_gate",
 "file": "headsman_gate_2.mp3",
-"pitch": 0.99,
+"pitch": 1.033,
 "db": -7.9382004737854,
 "who": "he",
 "by": "doors.gd:_raise:509"
 },
 {
-"t": 66.13,
+"t": 67.77,
 "name": "headsman_step",
-"file": "headsman_step_1.mp3",
-"pitch": 0.996,
+"file": "headsman_step_2.mp3",
+"pitch": 0.98,
 "db": -16.0,
 "who": "he",
 "by": "solid_place.gd:_step_stair:1072"
 },
 {
-"t": 66.13,
+"t": 67.77,
 "name": "pickup",
 "file": "pickup_2.mp3",
-"pitch": 1.006,
+"pitch": 0.996,
 "db": -6.0,
 "who": "the hero or the place",
 "by": "loot.gd:_process:1863"
 },
 {
-"t": 66.33,
+"t": 67.93,
 "name": "gold",
 "file": "gold_2.mp3",
-"pitch": 0.991,
+"pitch": 0.994,
 "db": -6.0,
 "who": "the hero or the place",
 "by": "loot.gd:_process:1851"
 },
 {
-"t": 66.9,
+"t": 68.53,
 "name": "headsman_coat",
 "file": "headsman_coat_1.mp3",
-"pitch": 0.995,
+"pitch": 1.026,
 "db": 0.0,
 "who": "he",
-"by": "headsman_fight.gd:snd:361"
+"by": "headsman_fight.gd:snd:362"
 }
 ]

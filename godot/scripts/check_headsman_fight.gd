@@ -5,6 +5,7 @@
 ##   `--what=film`   (his entrance, and then) one fight played for a film, every frame kept (`--film=1`), `--secs=`
 ##   `--what=whole`  THE FILM FOR THE OWNER, one run uncut: in at the gate, his entrance, the fight, his end; nothing of the HUD's but the lives (`--life=0.8`)
 ##   `--what=ways`   whether he can be led before his great gallows, and all he needs is there
+##   `--what=honing` how long he hones with nobody at him, and that the third blow brings him down with a stroke at the one who struck
 ##   `--what=out`    he falls: the stairs down open in his yard (a picture of them)
 ##   `--what=ailing` burning, poisoned, chilled
 extends "res://scripts/check_headsman_anew.gd"
@@ -42,6 +43,8 @@ func run(main, hero, d: String) -> void:
 			await _ways()
 		"out":
 			await _out()
+		"honing":
+			await _honing()
 		"ailing":
 			await _ails()
 		"speed":
@@ -432,6 +435,34 @@ func _ways() -> void:
 			if M.map.walkable(x, y) and boss.h2._by_gallows(Vector2(x + 0.5, y + 0.5)):
 				n += 1
 	print("HFIGHT WAYS %s: the yard %s, scaffold %s, baskets %s, post %s, stand %s, gallows %s at %.1f, %d tiles before it; its pieces %d" % [M.look.place if M.look != null else "", rm, F.scaffold, F.baskets.map(func(b): return [b["at"], b["stand"]]), F.post, F.post_stand, F.has_gallows, F.gallows_y, n, F._depths.reduce(func(a, d): return a + F.place.pieces_at(d).size(), 0) if F.place != null else -1])
+
+
+func _honing() -> void:
+	Cine.BOSS_INTROS = false
+	await _wake_him()
+	var H = boss.h2
+	for blows in [0, 3]:
+		_calm()
+		H.dark = true
+		H.shine = 0.0
+		H.great = "hone"
+		H._start(boss, 2, h)
+		var sat := 0.0
+		var given := 0
+		var after := ""
+		var t := 0.0
+		while t < 7.0 and after == "":
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			var a: String = H.act["id"] if H.act != null else "-"
+			if a == "sit":
+				sat += M.get_process_delta_time()
+				if given < blows and sat > 0.4 * (given + 1):
+					boss.hurt(1.0)
+					given += 1
+			elif sat > 0.0 and a != "spring":
+				after = a
+		print("HFIGHT HONING with %d blows: he sat %.2f s, then: %s; his edge %.0f of 8, dark %s" % [given, sat, after, H.shine, H.dark])
 
 
 func _out() -> void:
