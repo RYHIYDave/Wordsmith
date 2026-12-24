@@ -109,11 +109,69 @@ func _shafts(c: CanvasItem) -> void:
 					c.draw_colored_polygon(PackedVector2Array([foot + Vector2(-w, 0), foot + Vector2(lean, -tall * (1.0 - 0.2 * step)), foot + Vector2(w, 0), foot + Vector2(0, w * 0.6)]), CYAN[1 - step] if step == 1 else Color(CYAN[1], 0.8))
 
 
+## THE SHIELD'S OWN WAKE, as his page shows it: torn cyan light along the way it came, and a burst of it where it turns off somebody. [{q: the shield, pts, u}], [{p, u, t}]
+var _ways: Array = []
+var _turns: Array = []
+
+
+func _wakes(c: CanvasItem) -> void:
+	var dt := get_process_delta_time()
+	for q in kit.discs:
+		var o := at(Vector2(q["x"], q["y"]), 34.0)
+		var w = null
+		for x in _ways:
+			if is_same(x["q"], q):
+				w = x
+		if w == null:
+			w = {"q": q, "pts": PackedVector2Array(), "u": Vector2.ZERO}
+			_ways.append(w)
+		var pts: PackedVector2Array = w["pts"]
+		if pts.is_empty() or pts[-1].distance_to(o) > 2.0:
+			if not pts.is_empty():
+				var u := (o - pts[-1]).normalized()
+				if w["u"] != Vector2.ZERO and u.dot(w["u"]) < 0.8 and _turns.size() < 8:
+					_turns.append({"p": pts[-1], "u": w["u"], "t": 0.0})
+				w["u"] = u
+			pts.append(o)
+			while pts.size() > 9:
+				pts.remove_at(0)
+			w["pts"] = pts
+	_ways = _ways.filter(func(x): return kit.discs.any(func(q): return is_same(q, x["q"])))
+	for w in _ways:
+		var pts: PackedVector2Array = w["pts"]
+		for lay in 3:
+			for i in range(1, pts.size()):
+				# (torn: streaks side by side, each its own length, narrowing to its tail)
+				for s in 3:
+					var from := (i * 7 + s * 5 + lay * 3) % 4
+					if i < 2 + lay + from / 2:
+						continue
+					var o := (pts[i] - pts[i - 1]).orthogonal().normalized()
+					var k := float(i) / pts.size()
+					var side := (s - 1) * (6.5 - lay * 2.0) * k
+					var wide := (3.4 - lay * 0.7) * k
+					var a: Vector2 = pts[i - 1] - (pts[i] - pts[i - 1]) * 0.9 + o * side * 0.7
+					var b: Vector2 = pts[i] + o * side
+					if a.distance_to(b) > 1.0 and wide > 0.4:
+						c.draw_primitive(PackedVector2Array([a, b + o * wide, b - o * wide]), PackedColorArray([CYAN[2 - lay], CYAN[2 - lay], CYAN[2 - lay]]), PackedVector2Array())
+	for q in _turns:
+		q["t"] = float(q["t"]) + dt
+		var k: float = float(q["t"]) / 0.2
+		for i in 9:
+			var u: Vector2 = (q["u"] as Vector2).rotated((i - 4) * 0.27 + 0.1 * sin(i * 5.0))
+			var a: Vector2 = q["p"] + u * (4.0 + 26.0 * k * (0.6 + 0.4 * absf(sin(i * 2.4))))
+			var long := (24.0 - 18.0 * k) * (0.5 + 0.5 * absf(sin(i * 3.1)))
+			var n := u.orthogonal() * (3.2 - 2.2 * k)
+			c.draw_primitive(PackedVector2Array([a - n, a + n, a + u * long]), PackedColorArray([CYAN[i % 2], CYAN[i % 2], CYAN[i % 2]]), PackedVector2Array())
+	_turns = _turns.filter(func(q): return float(q["t"]) < 0.2)
+
+
 func air_things(c: CanvasItem) -> void:
 	if mine():
 		_shafts(c)
 		var T: Dictionary = kit.h.art.more["things"]
 		_sweep(c)
+		_wakes(c)
 		for q in kit.discs:
 			thing(c, T["disc"]["at"][int(_t * 30.0) % 12], at(Vector2(q["x"], q["y"]), 34.0), T["disc"]["middle"])
 		if k >= 0.999:

@@ -5,6 +5,8 @@ extends "res://scripts/film_twelve.gd"
 
 var _mv := ""
 var _fn := 0
+## (what the attack kit's script took, a frame, in microseconds)
+var _cost: Array = []
 
 
 func _shoots(secs: float, each := Callable()) -> void:
@@ -12,6 +14,7 @@ func _shoots(secs: float, each := Callable()) -> void:
 		if each.is_valid():
 			each.call(i / 30.0)
 		await M.get_tree().process_frame
+		_cost.append(h.fx.kit.spent)
 		if i % 2 == 0:
 			await RenderingServer.frame_post_draw
 			var img: Image = M.get_viewport().get_texture().get_image()
@@ -90,7 +93,14 @@ func run(main, hero, d: String) -> void:
 					for m in foes_:
 						m.life = 1e6
 						m.max_life = 1e6
+			# (whom his ring burns lives till he tears it out of them)
+			if c == "demon" and w == "hold":
+				for m in foes_:
+					m.life = 1e6
 			await M._wait(1.2)
+			if c == "demon" and w == "hold":
+				for m in foes_:
+					m.life = 1.0
 			h._turn(side)
 			_from(w)
 			if w == "tap":
@@ -118,6 +128,12 @@ func run(main, hero, d: String) -> void:
 				_from("big")
 				await _shoots(2.6)
 				h.aim_hold.clear()
+			var all := 0.0
+			for q in _cost:
+				all += float(q)
+			_cost.sort()
+			print("COST %s %s mean %.2f ms, worst %.2f, 95 in 100 under %.2f" % [c, w, all / _cost.size() / 1000.0, float(_cost[-1]) / 1000.0, float(_cost[int(_cost.size() * 0.95)]) / 1000.0])
+			_cost = []
 			await M._wait(0.6)
 	M.get_tree().process_frame.disconnect(_still)
 	print("PAGES DONE")

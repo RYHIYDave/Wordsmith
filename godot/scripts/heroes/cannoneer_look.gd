@@ -91,7 +91,15 @@ func told(e: Dictionary, fx) -> void:
 				var side: int = kit.h._side
 				var way = kit.h.art.lists.get(kit._shown[0], {}).get("way")
 				var under: bool = way is Array and int(way[side][clampi(kit._shown[1], 0, way[side].size() - 1)][2]) == 0
-				play(things(), ("flash_big_" if e.get("big", false) else "flash_") + SIDES[side], p, 0, {"floor": under})
+				# (the taps' fire is painted about the mouth itself, the big one's about his foot: laid where the mouth is in the picture the shot goes off in)
+				var up := 0.0
+				var L: Dictionary = kit.h.art.lists.get(kit._shown[0], {})
+				if not e.get("big", false) and str(kit._shown[0]).begins_with("tap") and L.get("hit") != null:
+					var m: Vector2 = kit.h.art.tip(kit._shown[0], side, roundi(float(L["hit"]) * float(L["fps"])))
+					if m != Vector2.INF:
+						p = kit.h.world + Iso.to_world(Vector2(m.x * 2.0, 0.0))
+						up = -m.y * 2.0
+				play(things(), ("flash_big_" if e.get("big", false) else "flash_") + SIDES[side], p, 0, {"floor": under, "up": up})
 		return
 	match str(e["t"]):
 		"cnBoom", "cnBig":

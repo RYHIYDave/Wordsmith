@@ -315,6 +315,12 @@ func _warm_up() -> void:
 	if h == null or not is_instance_valid(h) or h.get("loadout") == null:
 		return
 	_put_away(h)
+	# (THE LIGHT OF THE PAGES: what their great moves lay besides, the floor's own stone, and her rockets' fire)
+	if h.Painted.ON and str(h.cls) in ["ranger", "brawler", "tinkerer"]:
+		for el in ["stone", "page_tinkerer"] if str(h.cls) == "tinkerer" else ["stone"]:
+			if not piles.has(el):
+				pile(el)._ready_up()
+			(piles[el] as Pile).idle = 0.0
 	for i in 3:
 		var r: Dictionary = h.loadout.r(i)
 		# (of a meld's two each by itself as well, where the meld has no thing of its own for whoever it holds: he may be in one of the two alone)
