@@ -276,7 +276,15 @@ export const BOILERS: Record<string, BoilerPose> = {
 };
 
 export const GOLEM_CANVAS = { w: 360, h: 300, ax: 180, ay: 220 };
-export function golemOf(who: string, pose: string, over: object = {}): Kit { return who === 'bull' ? bull({ ...BULLS[pose], ...over }) : who === 'ape' ? ape({ ...APES[pose], ...over }) : boiler({ ...BOILERS[pose], ...over }); }
+/** How large each stands beside her: the bull 1.35 of her at the shoulder and 2.5 long; the ape 1.6 stood up; the boiler 1.8 to his chimney's torn end. */
+export const SIZE: Record<string, number> = { bull: 0.86, ape: 0.85, boiler: 0.82 };
+export function golemOf(who: string, pose: string, over: object = {}): Kit {
+  const k = who === 'bull' ? bull({ ...BULLS[pose], ...over }) : who === 'ape' ? ape({ ...APES[pose], ...over }) : boiler({ ...BOILERS[pose], ...over }), g = SIZE[who];
+  for (const t of k.b.tris) (t as { p: readonly [V3, V3, V3] }).p = [mul(t.p[0], g), mul(t.p[1], g), mul(t.p[2], g)];
+  for (const d of k.b.dots) d.p = mul(d.p, g);
+  for (const l of k.b.glows) { l.a = mul(l.a, g); l.b = mul(l.b, g); l.r *= g; }
+  return k;
+}
 export function paintGolem(who: string, pose: string, turn: number, over: object = {}): Drawn7 {
   const { b } = golemOf(who, pose, over), size = GOLEM_CANVAS, raw = stage('front', size.ax, size.ay, size), sheets: Sheet[] = [], part0 = raw.part;
   raw.part = (where) => { const p = part0(where); sheets.push(p); return p; };
