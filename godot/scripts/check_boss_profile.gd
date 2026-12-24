@@ -431,7 +431,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	var m_words := ", ".join(mate.words.map(func(w): return str(w))) if mate != null else ""
 	var good := player == "good"
 	var whole: float = h.max_barrier + h.max_life
-	var melee: bool = cls in ["warrior", "brawler"]
+	var melee: bool = cls in ["warrior", "brawler", "necromancer", "assassin", "gladiator", "cleric"]
 	var reach := 1.5 if melee else 4.5
 	if KEEP > 0.0:
 		reach = KEEP

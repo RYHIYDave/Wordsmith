@@ -61,7 +61,7 @@ func one(cls: String, hand: String, n: int, cap: float) -> void:
 	if M._arg("sides") != "":
 		await _sides(boss, boss.h2, top)
 		return
-	P.reach = 2.0 if cls in ["warrior", "brawler"] else 4.0
+	P.reach = 2.0 if cls in ["warrior", "brawler", "necromancer", "assassin", "gladiator", "cleric"] else 4.0
 	P.far = float(M._arg("far")) if M._arg("far") != "" else 0.0
 	var whole: float = h.max_life + h.max_barrier
 	var last: float = h.life + h.barrier

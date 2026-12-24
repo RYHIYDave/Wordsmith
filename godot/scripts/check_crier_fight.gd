@@ -70,7 +70,7 @@ func _begin(cls: String, intro := false) -> void:
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	F = boss.h2
-	reach = 1.9 if cls in ["warrior", "brawler"] else 4.6
+	reach = 1.9 if cls in ["warrior", "brawler", "necromancer", "assassin", "gladiator", "cleric"] else 4.6
 	if intro:
 		# (at the edge of his square: he walks in from there)
 		for r in M.map.rooms:

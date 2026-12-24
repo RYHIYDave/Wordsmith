@@ -524,7 +524,7 @@ func _hand(hand: String, dt: float) -> void:
 	var to: Vector2 = boss.world - p
 	var far := to.length()
 	h._turn(to.normalized())
-	var ranged: bool = not h.cls in ["warrior", "brawler"]
+	var ranged: bool = not h.cls in ["warrior", "brawler", "necromancer", "assassin", "gladiator", "cleric"]
 	if hand in ["knows", "good", "shy"]:
 		for d in _warn:
 			if hand == "knows" and d["act"] != null and str(d["act"]["id"]) == "sweep":
