@@ -68,7 +68,7 @@ func _nova() -> void:
 		return
 	var rad: float = nova_r() * float(h.loadout.r(0)["size"])
 	novas += 1
-	h.sfx.play("nova", linear_to_db(0.7))
+	snd("ss_ring", "nova", linear_to_db(0.7))
 	_say({"t": "ssNova", "x": h.world.x, "y": h.world.y, "r": rad})
 	h._blast(0, h.world, rad, 1.6 if h.has("ssfull") else float(N["nova"]), "shock", true, -4.0)
 	if h.has("ssstorm"):
@@ -127,7 +127,7 @@ func _shot_hit(p: Dictionary, m) -> void:
 func _empty() -> void:
 	loaded = 0
 	reload_t = reload_secs()
-	h.sfx.play("equip", linear_to_db(0.8))
+	snd("ss_reload", "equip", linear_to_db(0.8))
 	_say({"t": "ssReload", "x": h.world.x, "y": h.world.y})
 
 
@@ -201,12 +201,12 @@ func _hold(from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first
 		_after(float(N["beat"]) * k + 0.0001, func() -> void:
 			if h.alive:
 				bullet(1, h.world, led(h.world, u, 1), float(_def(1)["range"]), frac, 0, true)
-				h.sfx.play("shot", linear_to_db(0.8))
+				snd("ss_fan_shot", "shot", linear_to_db(0.8))
 				h.kick(0.5))
 	fan_n = many
 	if first and n == 0 and not attack.is_empty():
 		attack["t"] = maxf(float(attack["t"]), float(N["beat"]) * many + 0.2)
-	h.sfx.play("volley", linear_to_db(0.5))
+	snd("ss_fan", "volley", linear_to_db(0.5))
 	_say({"t": "ssFan", "x": from.x, "y": from.y, "way": way})
 	if first and n == 0:
 		_empty()
@@ -308,7 +308,7 @@ func _hang(dt: float) -> void:
 		hung[m] = t
 	if down:
 		down = false
-		h.sfx.play("slam", linear_to_db(0.7))
+		snd("ss_all_down", "slam", linear_to_db(0.7))
 		h.kick(3.0)
 
 
@@ -345,7 +345,7 @@ func dances(dt: float, way: Vector2, lead: Vector2) -> void:
 			for k in 8:
 				bullet(2, h.world, Vector2.from_angle(k * TAU / 8.0 + float(h.big.t)), float(N["reach"]), 0.6 / float(_def(2)["dmg"]) * float(r["count_dmg"]) * int(r["count"]), 1, false)
 				danced += 1
-			h.sfx.play("shot", linear_to_db(0.7))
+			snd("ss_dance_shot", "shot", linear_to_db(0.7))
 		return
 	while _next_shot <= 0.0:
 		_next_shot += float(N["every"]) / maxf(0.5, h.play_pace(2))
@@ -362,13 +362,13 @@ func dances(dt: float, way: Vector2, lead: Vector2) -> void:
 			bullet(2, h.world, u.rotated(0.12 * k), float(N["reach"]) + 1.5, float(r["count_dmg"]), k, false)
 		danced += 1
 		if danced % 2 == 1:
-			h.sfx.play("shot", linear_to_db(0.45))
+			snd("ss_dance_shot", "shot", linear_to_db(0.45))
 
 
 func danced_out() -> void:
 	loaded = most()
 	reload_t = 0.0
-	h.sfx.play("equip", linear_to_db(0.8))
+	snd("ss_dance_out", "equip", linear_to_db(0.8))
 	last_big["shots"] = danced
 	_say({"t": "ssStop", "x": h.world.x, "y": h.world.y})
 

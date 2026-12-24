@@ -25,11 +25,11 @@ const OF := {
 		"lines": {"arrival": ["So many dead. How generous.", "Lie still. I will call you.", "Nobody here is wasted."],
 			"quips": ["Up.", "You will do.", "Again.", "Better dead than idle."]},
 		"skills": [
-			{"id": "ncreap", "name": "Reap", "kind": "melee", "icon": "strike", "dmg": 0.9, "even": 1.35, "range": 2.4, "verb": "REAP", "windup": 0.3, "follow": 0.32, "arc": true, "arcCos": 0.1,
+			{"id": "ncreap", "name": "Reap", "kind": "melee", "icon": "reap", "dmg": 0.9, "even": 1.35, "range": 2.4, "verb": "REAP", "windup": 0.3, "follow": 0.32, "arc": true, "arcCos": 0.1,
 				"desc": "Reap every enemy in a wide arc in front of you for 90% damage. What you kill rises as your skeleton for 6 seconds, up to 5. Each skeleton strikes when you strike, for 50% of your damage."},
-			{"id": "ncburst", "name": "Bone Burst", "kind": "sixspot", "icon": "curse", "dmg": 0.9, "even": 1.35, "cooldown": 5, "mana": 14, "range": 6.5, "radius": 1.6, "speed": 12, "verb": "SEND YOUR DEAD", "windup": 0.3, "follow": 0.4,
+			{"id": "ncburst", "name": "Bone Burst", "kind": "sixspot", "icon": "boneburst", "dmg": 0.9, "even": 1.35, "cooldown": 5, "mana": 14, "range": 6.5, "radius": 1.6, "speed": 12, "verb": "SEND YOUR DEAD", "windup": 0.3, "follow": 0.4,
 				"desc": "Your skeletons charge to a spot up to 6.5 tiles away and burst, each for 90% damage within 1.6 tiles. With no skeletons, one rises beside you instead."},
-			{"id": "ncharvest", "name": "The Harvest", "kind": "sixbig", "icon": "slam", "dmg": 1, "even": 1.35, "cooldown": 15, "mana": 14, "range": 9, "radius": 2, "verb": "THROW THE SCYTHE",
+			{"id": "ncharvest", "name": "The Harvest", "kind": "sixbig", "icon": "harvest", "dmg": 1, "even": 1.35, "cooldown": 15, "mana": 14, "range": 9, "radius": 2, "verb": "THROW THE SCYTHE",
 				"desc": "Hold to charge, 3 steps. Your skeletons climb the blade. Let go: the scythe flies 5, 7 or 9 tiles and back, for 150%, 250% or 400% damage on the way out and half on the way back. Each skeleton on the blade adds 10%."}]},
 	"assassin": {
 		"class": {"name": "Assassin", "blurb": "Mark them with quick cuts. Then cash in.", "primary": "dex", "two": null, "attrs": {"str": 8, "dex": 14, "int": 6}, "starts": "wraps"},
@@ -37,11 +37,11 @@ const OF := {
 		"lines": {"arrival": ["Shh. They have not seen me.", "Who wants to go first?", "I count better than they do."],
 			"quips": ["Behind you.", "Eight.", "Smile.", "Too slow."]},
 		"skills": [
-			{"id": "asstab", "name": "Stab", "kind": "melee", "icon": "rake", "dmg": 1, "even": 1.2, "range": 2.5, "verb": "STAB", "windup": 0.1, "follow": 0.24,
+			{"id": "asstab", "name": "Stab", "kind": "melee", "icon": "stab", "dmg": 1, "even": 1.2, "range": 2.5, "verb": "STAB", "windup": 0.1, "follow": 0.24,
 				"desc": "Stab one enemy in front of you for 100% damage. Each hit leaves a mark for 4 seconds, up to 8 marks."},
-			{"id": "aslast", "name": "The Last One", "kind": "sixfoe", "icon": "smokestep", "dmg": 0.6, "even": 1.2, "range": 5, "verb": "FINISH", "windup": 0.1, "follow": 0.3,
+			{"id": "aslast", "name": "The Last One", "kind": "sixfoe", "icon": "lastone", "dmg": 0.6, "even": 1.2, "range": 5, "verb": "FINISH", "windup": 0.1, "follow": 0.3,
 				"desc": "Step behind a marked enemy up to 5 tiles away and use up its marks, for 60% damage each. With no marks, step behind the nearest enemy and stab for 100% damage."},
-			{"id": "asjuggle", "name": "Juggling", "kind": "sixbig", "icon": "volley", "dmg": 1, "even": 1.2, "cooldown": 15, "mana": 14, "range": 8, "radius": 0.3, "verb": "THROW THE KNIVES",
+			{"id": "asjuggle", "name": "Juggling", "kind": "sixbig", "icon": "juggle", "dmg": 1, "even": 1.2, "cooldown": 15, "mana": 14, "range": 8, "radius": 0.3, "verb": "THROW THE KNIVES",
 				"desc": "Hold to charge, 3 steps. Let go: 3, 6 or 9 knives fly 8 tiles in a fan, for 60% damage and a mark each. Then they tear loose and fly back to you, for 60% damage to everything between."}]},
 	"cannoneer": {
 		"class": {"name": "Cannoneer", "blurb": "A ship's gun and too much gunpowder.", "primary": "str", "two": null, "attrs": {"str": 14, "dex": 8, "int": 6}, "starts": "greatsword"},
@@ -49,11 +49,11 @@ const OF := {
 		"lines": {"arrival": ["Mind your ears!", "Who left all this standing?", "Smells like work."],
 			"quips": ["Fire in the hole!", "That one was a warning.", "Stand closer together!", "Ha!"]},
 		"skills": [
-			{"id": "cnshot", "name": "Cannon Shot", "kind": "projectile", "icon": "ball", "dmg": 0.9, "even": 1.75, "range": 8, "radius": 0.35, "speed": 12, "verb": "FIRE", "windup": 0.33, "follow": 0.4,
+			{"id": "cnshot", "name": "Cannon Shot", "kind": "projectile", "icon": "cshot", "dmg": 0.9, "even": 1.75, "range": 8, "radius": 0.35, "speed": 12, "verb": "FIRE", "windup": 0.33, "follow": 0.4,
 				"desc": "Fire a cannonball for 90% damage. It bursts where it hits, for 54% damage to enemies within 1.6 tiles."},
-			{"id": "cnkeg", "name": "Powder Keg", "kind": "sixspot", "icon": "trap", "dmg": 1, "even": 1.75, "cooldown": 4, "mana": 16, "range": 3, "radius": 1.6, "verb": "PUT DOWN A KEG", "windup": 0.24, "follow": 0.36,
+			{"id": "cnkeg", "name": "Powder Keg", "kind": "sixspot", "icon": "keg", "dmg": 1, "even": 1.75, "cooldown": 4, "mana": 16, "range": 3, "radius": 1.6, "verb": "PUT DOWN A KEG", "windup": 0.24, "follow": 0.36,
 				"desc": "Put a powder keg down, up to 3 tiles away. It explodes after 3 seconds, or when your cannonball hits it, for 100% damage within 1.6 tiles. Holds 3 charges."},
-			{"id": "cnbig", "name": "The Big One", "kind": "sixbig", "icon": "slam", "dmg": 1, "even": 1.75, "cooldown": 15, "mana": 14, "range": 9, "radius": 4, "verb": "FIRE THE BIG ONE",
+			{"id": "cnbig", "name": "The Big One", "kind": "sixbig", "icon": "cbig", "dmg": 1, "even": 1.75, "cooldown": 15, "mana": 14, "range": 9, "radius": 4, "verb": "FIRE THE BIG ONE",
 				"desc": "Hold to charge, 3 steps, and aim a ring up to 9 tiles away. Let go: 200%, 330% or 520% damage within 2, 3 or 4 tiles. Kegs in the ring explode too. The shot throws you back."}]},
 	"gladiator": {
 		"class": {"name": "Gladiator", "blurb": "Fight in style. The crowd pays you back.", "primary": "str", "two": ["str", "dex"], "attrs": {"str": 11, "dex": 11, "int": 6}, "starts": "greatsword"},
@@ -61,11 +61,11 @@ const OF := {
 		"lines": {"arrival": ["Are you watching?", "A small arena. It will do.", "Make some noise!"],
 			"quips": ["For you!", "Did you see that?", "Louder!", "Next!"]},
 		"skills": [
-			{"id": "glthrust", "name": "Thrust", "kind": "melee", "icon": "strike", "dmg": 1, "even": 1.35, "range": 2.1, "verb": "STRIKE", "windup": 0.2, "follow": 0.3, "arc": true, "arcCos": 0.707,
+			{"id": "glthrust", "name": "Thrust", "kind": "melee", "icon": "thrust", "dmg": 1, "even": 1.35, "range": 2.1, "verb": "STRIKE", "windup": 0.2, "follow": 0.3, "arc": true, "arcCos": 0.707,
 				"desc": "Hit every enemy straight in front of you for 100% damage. Each hit wins favour. Stylish hits win three times as much: right after a roll, on an enemy about to strike, on two or more at once, or a kill."},
-			{"id": "glfinish", "name": "The Finish", "kind": "sixround", "icon": "slam", "dmg": 1, "even": 1.35, "range": 0, "radius": 2.2, "verb": "FINISH", "windup": 0.3, "follow": 0.45,
+			{"id": "glfinish", "name": "The Finish", "kind": "sixround", "icon": "finish", "dmg": 1, "even": 1.35, "range": 0, "radius": 2.2, "verb": "FINISH", "windup": 0.3, "follow": 0.45,
 				"desc": "Use your favour to throw every enemy near you into the air: 90% damage from a third of it, 150% from two thirds, 240% when full. With less, you salute, and your next hit is stylish."},
-			{"id": "gldiscus", "name": "The Discus", "kind": "sixbig", "icon": "whirl", "dmg": 1, "even": 1.35, "cooldown": 15, "mana": 14, "range": 10, "radius": 0.5, "verb": "THROW THE DISCUS",
+			{"id": "gldiscus", "name": "The Discus", "kind": "sixbig", "icon": "discus", "dmg": 1, "even": 1.35, "cooldown": 15, "mana": 14, "range": 10, "radius": 0.5, "verb": "THROW THE DISCUS",
 				"desc": "Hold to charge, 3 steps. Let go: your shield leaps between enemies, 3, 5 or 8 hits for 120%, 170% or 240% damage each, and comes back with 5 favour."}]},
 	"cleric": {
 		"class": {"name": "Cleric", "blurb": "Iron on a chain and a wall of light.", "primary": "str", "two": ["str", "int"], "attrs": {"str": 11, "dex": 6, "int": 11}, "starts": "greatsword"},
@@ -73,11 +73,11 @@ const OF := {
 		"lines": {"arrival": ["I am here now. You may start praying.", "Stand behind me.", "There is work here."],
 			"quips": ["Kneel.", "Not one step.", "Enough.", "Be judged."]},
 		"skills": [
-			{"id": "clswing", "name": "Flail", "kind": "melee", "icon": "slam", "dmg": 1, "even": 1.6, "range": 2.6, "verb": "FLAIL", "windup": 0.36, "follow": 0.34, "arc": true, "arcCos": -0.2,
+			{"id": "clswing", "name": "Flail", "kind": "melee", "icon": "flail", "dmg": 1, "even": 1.6, "range": 2.6, "verb": "FLAIL", "windup": 0.36, "follow": 0.34, "arc": true, "arcCos": -0.2,
 				"desc": "Three swings in turn: 110% damage in a wide arc, 90% damage low that slows enemies by 30%, then 170% damage straight ahead up to 3.4 tiles. Nothing can push you out of a swing."},
-			{"id": "clward", "name": "Ward", "kind": "sixward", "icon": "orb", "dmg": 0.6, "even": 1.6, "cooldown": 5, "mana": 16, "range": 3, "radius": 3, "channel": 4.0, "tick": 0.25, "verb": "RAISE THE WARD", "windup": 0.1, "follow": 0.35,
+			{"id": "clward", "name": "Ward", "kind": "sixward", "icon": "ward", "dmg": 0.6, "even": 1.6, "cooldown": 5, "mana": 16, "range": 3, "radius": 3, "channel": 4.0, "tick": 0.25, "verb": "RAISE THE WARD", "windup": 0.1, "follow": 0.35,
 				"desc": "Hold up to 4 seconds: a wall of light stops every blow from the front. Let go: it bursts up to 3 tiles ahead for 60% damage plus half of what it stopped. It breaks after taking a third of your life."},
-			{"id": "cljudge", "name": "Judgement", "kind": "sixbig", "icon": "beam", "dmg": 1, "even": 1.6, "cooldown": 15, "mana": 14, "range": 6, "radius": 1.8, "verb": "BRING IT DOWN",
+			{"id": "cljudge", "name": "Judgement", "kind": "sixbig", "icon": "judge", "dmg": 1, "even": 1.6, "cooldown": 15, "mana": 14, "range": 6, "radius": 1.8, "verb": "BRING IT DOWN",
 				"desc": "Hold to charge, 3 steps: the flail circles 1.5, 2.5 or 3.5 tiles around you for 25% damage 4 times a second. Let go: it comes down 3, 4.5 or 6 tiles ahead for 200%, 320% or 500% damage, and a wave rolls on for 4 tiles for 60%."}]},
 	"spellslinger": {
 		"class": {"name": "Gunslinger", "blurb": "Six spells, two wands, one dance.", "primary": "dex", "two": ["dex", "int"], "attrs": {"str": 6, "dex": 11, "int": 11}, "starts": "bow"},
@@ -85,11 +85,11 @@ const OF := {
 		"lines": {"arrival": ["Evening, folks.", "Let us keep this short.", "Hold my hat. No, do not."],
 			"quips": ["Six.", "Easy now.", "You dance?", "Reloading."]},
 		"skills": [
-			{"id": "ssshot", "name": "Shot", "kind": "projectile", "icon": "shot", "dmg": 1, "even": 1.65, "range": 11, "radius": 0.25, "speed": 22, "verb": "SHOOT", "windup": 0.16, "follow": 0.3,
+			{"id": "ssshot", "name": "Shot", "kind": "projectile", "icon": "wandshot", "dmg": 1, "even": 1.65, "range": 11, "radius": 0.25, "speed": 22, "verb": "SHOOT", "windup": 0.16, "follow": 0.3,
 				"desc": "Shoot one enemy for 100% damage. After 6 shots you reload for 1.5 seconds, then a ring bursts within 2.5 tiles for 90% damage."},
-			{"id": "ssfan", "name": "The Fan", "kind": "sixfan", "icon": "volley", "dmg": 0.7, "even": 1.65, "cooldown": 5, "mana": 14, "range": 8, "radius": 0.25, "speed": 22, "verb": "FAN THE WAND", "windup": 0.2, "follow": 0.4,
+			{"id": "ssfan", "name": "The Fan", "kind": "sixfan", "icon": "wandfan", "dmg": 0.7, "even": 1.65, "cooldown": 5, "mana": 14, "range": 8, "radius": 0.25, "speed": 22, "verb": "FAN THE WAND", "windup": 0.2, "follow": 0.4,
 				"desc": "Fire every shot you have left, one after another, for 70% damage each. Then you reload."},
-			{"id": "ssdance", "name": "The Gunslinger's Dance", "kind": "sixbig", "icon": "whirl", "dmg": 0.45, "even": 1.65, "cooldown": 15, "mana": 14, "range": 6, "radius": 0.25, "speed": 16, "verb": "DANCE",
+			{"id": "ssdance", "name": "The Gunslinger's Dance", "kind": "sixbig", "icon": "dance", "dmg": 0.45, "even": 1.65, "cooldown": 15, "mana": 14, "range": 6, "radius": 0.25, "speed": 16, "verb": "DANCE",
 				"desc": "Hold up to 3 seconds: you spin where your thumb leads and fire 8 shots a second at enemies within 6 tiles, for 45% damage each. Whoever you hit hangs in the air until you stop. Nothing can grab or push you. You end reloaded."}]},
 }
 ## (what every move has unless it says otherwise)
@@ -120,13 +120,8 @@ static func install() -> void:
 		for s in OF[c]["skills"]:
 			var d := PLAIN.duplicate()
 			d.merge(s.duplicate(true), true)
-			if not ICONS.has(d["icon"]):
-				d["icon"] = "volley"
 			D["skills"][d["id"]] = d
 		D["firstOf"][c] = OF[c]["word"].duplicate()
-
-
-const ICONS := ["strike", "whirl", "leap", "shot", "volley", "trap", "wave", "orb", "warp", "hellbolt", "curse", "smokestep", "slam", "ball", "spear", "beam", "snare", "snipe", "rally", "rake"]
 
 
 ## His three moves as the bar and the cards show them (hud.json skillsOf).

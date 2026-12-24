@@ -165,7 +165,7 @@ func _pays(best, k: int, fr: float, frac: float, from: Vector2) -> void:
 		h._blast(1, at, 2.5, 1.5 / float(_def(1)["dmg"]), "blast", false, -4.0, 0, false, [best])
 	if h.has("asagain") and k > 0:
 		mark(best, 3)
-	h.sfx.play("power" if k > 3 else "hit", linear_to_db(0.8))
+	snd("as_paid_all" if k > 3 else "as_paid", "power" if k > 3 else "hit", linear_to_db(0.8))
 	h.kick(0.5 + 0.35 * k)
 	_say({"t": "asPaid", "x": at.x, "y": at.y, "n": k, "fx": from.x, "fy": from.y})
 
@@ -190,8 +190,8 @@ func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _f
 	var fan := deg_to_rad(float(N["fan"][i]))
 	for k in n:
 		var a: float = way.angle() + ((k / float(maxi(1, n - 1)) - 0.5) * fan if not h.has("asround") else k * TAU / n)
-		knives.append({"x": from.x, "y": from.y, "dir": Vector2.from_angle(a), "left": float(N["far"]), "st": "out", "t": 0.0, "m": null, "frac": frac * float(N["dmg"]), "had": []})
-	h.sfx.play("volley", linear_to_db(0.9))
+		knives.append({"x": from.x, "y": from.y, "dir": Vector2.from_angle(a), "left": float(N["far"]) + [0.0, 0.8, 0.3, 1.1, 0.5][k % 5], "st": "out", "t": 0.0, "m": null, "late": 0.045 * k, "frac": frac * float(N["dmg"]), "had": []})
+	snd("as_knives_go", "volley", linear_to_db(0.9))
 	h.kick(1.0 + step)
 
 
@@ -222,6 +222,7 @@ func _knives_go(dt: float) -> void:
 					n = m.world
 				if m != null or float(q["left"]) <= 0.0 or not h.shot_clear(n.x, n.y):
 					q.merge({"st": "in", "t": 0.0, "m": m}, true)
+					snd("as_knife_in", "", linear_to_db(0.7))
 					if m == null and not h.shot_clear(n.x, n.y):
 						h.bells_at_wall(n, 0.3)
 						n = at
@@ -231,8 +232,9 @@ func _knives_go(dt: float) -> void:
 				if q["m"] != null and is_instance_valid(q["m"]):
 					q["x"] = q["m"].world.x
 					q["y"] = q["m"].world.y
-				if float(q["t"]) >= float(N["stick"]):
+				if float(q["t"]) >= float(N["stick"]) + float(q.get("late", 0.0)):
 					q["st"] = "home"
+					snd("as_knife_out", "", linear_to_db(0.6))
 			"home":
 				var n: Vector2 = at.move_toward(h.world, go * 1.2)
 				sweep(2, at, n, float(N["wide"]), float(q["frac"]), q["had"], func(o) -> void: _home_hit(o))
@@ -240,6 +242,7 @@ func _knives_go(dt: float) -> void:
 				q["y"] = n.y
 				if n.distance_to(h.world) < 0.4:
 					knives.remove_at(k)
+					snd("as_knife_back", "", linear_to_db(0.6))
 
 
 func _home_hit(m) -> void:

@@ -999,6 +999,9 @@ func _tell(e: Dictionary) -> void:
 	if sfx != null and HEX_SOUND.has(str(e.get("t", ""))):
 		var hs: Array = HEX_SOUND[str(e["t"])]
 		sfx.play_new_gap(hs[0], hs[1], hs[2])
+	# (THE SIX NEW HEROES' blows are painted: the common arc and the common ring are not drawn over them: heroes/six_kit.gd quiet)
+	if kit != null and kit.has_method("quiet") and kit.quiet(e):
+		return
 	if fx != null:
 		fx.event(e)
 

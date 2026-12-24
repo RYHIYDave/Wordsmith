@@ -151,6 +151,7 @@ func run(main, hero, d: String) -> void:
 		name_.visible = true
 		name_.queue_redraw()
 		black.visible = false
+		h.sfx.told = []
 		print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, c])
 		# (three taps, each at the nearest)
 		await _play(1.95, func(t: float) -> void:
@@ -188,6 +189,13 @@ func run(main, hero, d: String) -> void:
 					h.aim_hold.aim(mid - h.world, -1.0, clampf(mid.distance_to(h.world), 1.5, 4.0)))
 		h.aim_hold.let_go()
 		await _play(1.45)
+		# (what was heard, for the sound's own measure: each file, how often, how loud)
+		var heard_ := {}
+		for q in h.sfx.told:
+			var a: Array = heard_.get(q[2], [0, 0.0])
+			heard_[q[2]] = [a[0] + 1, a[1] + db_to_linear(q[3]) ** 2]
+		h.sfx.told = null
+		print("SOUNDS %s %s" % [c, JSON.stringify(heard_)])
 		h.aim_hold.clear()
 	black.visible = true
 	name_.visible = false

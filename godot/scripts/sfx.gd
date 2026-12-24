@@ -213,6 +213,21 @@ var struck_out := 0
 ## heroes' films (docs/audit/2026-12-24/heroes-join/sounds.json): heard through a filter that takes the top off, nothing else of the mix touched.
 const DULL := ["frost", "bowDraw", "rake"]
 const DULL_AT := 2200.0
+## THE CROWD'S OWN VOICES (one woken, hurt, fallen: bones and bats are eight parts in ten above 3 kHz, and seventeen of them made a hiss of it): with the same switch one in
+## VOICE_GAP seconds at most, VOICE_LESS dB lower, through the same filter. A boss's, and a hero's, are left alone.
+const VOICE_GAP := 0.11
+const VOICE_LESS := 4.0
+const STRIKE_GAP := 0.16
+var _voice_at := -1e9
+var _strike_at := -1e9
+
+
+const VOICED := ["bat", "bones", "book", "bug", "cult", "deer", "devil", "flesh", "hound", "hshape", "hushed", "ink", "leech", "moth", "order", "rat", "rshade", "spirit", "stone", "swan",
+	"vulture", "watch", "wolf"]
+
+
+static func _voice(name: String) -> bool:
+	return name.get_slice("_", 1) in ["hurt", "aggro", "death"] and name.get_slice("_", 0) in VOICED
 
 
 static func _dull_bus() -> StringName:
@@ -285,6 +300,19 @@ func play(name: String, volume_db := 0.0) -> void:
 		return
 	if _clock - float(_same_last.get(name, -1e9)) < SAME_GAP:
 		return
+	# (and their strikes, bones on bones and bats: as bright, and more often)
+	if CROWD_BLOWS and name.begins_with("atk"):
+		if _clock - _strike_at < STRIKE_GAP:
+			struck_out += 1
+			return
+		_strike_at = _clock
+		volume_db -= VOICE_LESS
+	if CROWD_BLOWS and _voice(name):
+		if _clock - _voice_at < VOICE_GAP:
+			struck_out += 1
+			return
+		_voice_at = _clock
+		volume_db -= VOICE_LESS
 	if CROWD_BLOWS:
 		var less := _of_crowd(name)
 		if less == INF:
@@ -298,7 +326,7 @@ func play(name: String, volume_db := 0.0) -> void:
 	p.volume_db = volume_db
 	last_pitch = 1.0 + randf_range(-PITCH_SPREAD, PITCH_SPREAD) if spread_on() else 1.0
 	p.pitch_scale = last_pitch
-	p.bus = _dull_bus() if CROWD_BLOWS and name in DULL else &"Effects"
+	p.bus = _dull_bus() if CROWD_BLOWS and (name in DULL or _voice(name) or name.begins_with("atk")) else &"Effects"
 	if dull > 0:
 		p.bus = _dull(dull)
 	p.play()

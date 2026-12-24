@@ -94,10 +94,12 @@ func on_event(e: Dictionary, fx) -> void:
 	elif str(e.get("t", "")) == "sixBig":
 		match str(e["what"]):
 			"step":
-				fx.ring(e["x"], e["y"], 0.5 + 0.25 * int(e["n"]), 0.25, cols(), false)
+				if not kit.own():
+					fx.ring(e["x"], e["y"], 0.5 + 0.25 * int(e["n"]), 0.25, cols(), false)
 				fx.spray(e["x"], e["y"], 4 + 3 * int(e["n"]), cols(), 1.4, 60.0, 20.0)
 			"go":
-				fx.ring(e["x"], e["y"], 0.8 + 0.3 * int(e["n"]), 0.25, cols(), false, {"heavy": true})
+				if not kit.own():
+					fx.ring(e["x"], e["y"], 0.8 + 0.3 * int(e["n"]), 0.25, cols(), false, {"heavy": true})
 	else:
 		told(e, fx)
 

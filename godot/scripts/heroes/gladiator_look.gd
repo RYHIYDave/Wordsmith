@@ -5,6 +5,34 @@ extends "res://scripts/heroes/six_look.gd"
 ## his shield's edge leave on the air is the sheet they really sweep (`sweep` in his bake, every 1/240 s).
 
 
+var _dust: Array = []
+
+
+func _process(dt: float) -> void:
+	super(dt)
+	for q in _dust:
+		q["t"] = float(q["t"]) + dt
+	_dust = _dust.filter(func(q): return float(q["t"]) < 0.45)
+
+
+## The floor cracked in rays out from where he struck, and slabs of it thrown up: torn pieces, each its own.
+func floor_things() -> void:
+	for q in _dust:
+		var u: float = float(q["t"]) / 0.45
+		var many := 9 + int(6.0 * float(q["k"]))
+		for i in many:
+			var a := i * 2.39996 + float(q["r"]) * 3.0
+			var far: float = float(q["r"]) * (0.45 + 0.55 * fposmod(i * 0.618, 1.0))
+			var d := Vector2.from_angle(a)
+			var from := at((q["at"] as Vector2) + d * 0.35)
+			var to := at((q["at"] as Vector2) + d * far * minf(1.0, u * 4.0))
+			var side := (to - from).normalized().orthogonal() * (4.0 + 3.0 * fposmod(i * 0.37, 1.0)) * (1.0 - u)
+			if from.distance_to(to) > 6.0:
+				draw_colored_polygon(PackedVector2Array([from + side, to, from - side]), Color(0.07, 0.05, 0.12, 0.85 * (1.0 - u * u)))
+			var s_ := 5.0 + 5.0 * fposmod(i * 0.77, 1.0)
+			piece(self, to - Vector2(0, sin(minf(1.0, u * 1.6) * PI) * (22.0 + 26.0 * fposmod(i * 0.51, 1.0))), [[-s_, 1], [-s_ * 0.3, -s_ * 0.8], [s_, -2], [s_ * 0.4, s_ * 0.6]], [Color("#c8bca4"), Color("#8e8274"), Color("#544a54")][i % 3], u * 4.0 + i)
+
+
 func mine() -> bool:
 	return kit.own() and kit.h.art.more.has("things")
 
@@ -36,6 +64,18 @@ func _sweep(c: CanvasItem) -> void:
 
 
 func told(e: Dictionary, fx) -> void:
+	if mine():
+		var p := Vector2(e.get("x", 0.0), e.get("y", 0.0))
+		match str(e["t"]):
+			"glStylish", "glFull", "glCaught":
+				fx.spray(p.x, p.y, 5, cols(), 1.6, 70.0, 40.0)
+			"glFinish":
+				# (the ground gives under his heel, and the dust of it goes up under them: no hoop)
+				_dust.append({"at": p, "r": float(e["r"]), "t": 0.0, "k": float(e["k"])})
+				fx.spray(p.x, p.y, 10 + int(12.0 * float(e["k"])), PackedColorArray([Color("#d8ccb0"), Color("#a89a84"), Color("#6e6258")]), 3.2, 90.0, 4.0)
+			"glClang":
+				fx.spray(p.x, p.y, 6, cols(), 2.2, 40.0, 16.0)
+		return
 	match str(e["t"]):
 		"glStylish":
 			fx.spray(e["x"], e["y"], 5, cols(), 1.6, 70.0, 40.0)

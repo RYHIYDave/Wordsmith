@@ -27,6 +27,7 @@ extends Control
 
 ## (SWIPE+HOLD: swipe_hold.gd, its switch)
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const SixPics := preload("res://scripts/heroes/six_pics.gd")
 const Six := preload("res://scripts/heroes/six.gd")
 ## (SWIPE AND HOLD FOR EVERY HERO: aimed.gd, its switch)
 const Aimed := preload("res://scripts/aimed.gd")
@@ -326,14 +327,20 @@ func _box(x: float, y: float, w: float, h: float, fill: Color, edge: Color) -> v
 ## A picture from the HUD's sheet, its top left at (x, y), at its size in game pixels (or stretched to w by h).
 func _pic(key: String, x: float, y: float, w := -1.0, h := -1.0, mod := Color.WHITE) -> void:
 	var p: Array = _data["pics"].get(key, [])
+	# (HEROES6: the six's own buttons, on a sheet of their own: heroes/six_pics.gd)
+	var six := p.is_empty()
+	if six:
+		p = SixPics.at(key)
 	if p.is_empty():
 		return
 	var src := Rect2(p[0], p[1], p[2], p[3])
-	_ci.draw_texture_rect_region(_tex, Rect2(x, y, w if w > 0 else p[2] / 2.0, h if h > 0 else p[3] / 2.0), src, mod)
+	_ci.draw_texture_rect_region(SixPics.tex() if six else _tex, Rect2(x, y, w if w > 0 else p[2] / 2.0, h if h > 0 else p[3] / 2.0), src, mod)
 
 
 func _pic_size(key: String) -> Vector2:
-	var p: Array = _data["pics"].get(key, [0, 0, 0, 0, 0, 0])
+	var p: Array = _data["pics"].get(key, SixPics.at(key))
+	if p.is_empty():
+		return Vector2.ZERO
 	return Vector2(p[2], p[3]) / 2.0
 
 

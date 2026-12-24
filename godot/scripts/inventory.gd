@@ -39,6 +39,7 @@
 extends Control
 
 const Ink := preload("res://scripts/ink.gd")
+const SixPics := preload("res://scripts/heroes/six_pics.gd")
 ## (THE BRAWLER'S BUILDS: The Last Round's card)
 const BRAWLER3 := preload("res://scripts/heroes/brawler3.gd")
 const BRAWLER4 := preload("res://scripts/heroes/brawler4.gd")
@@ -2917,12 +2918,15 @@ func _icon(key: String, r: Rect2, alpha := 1.0) -> void:
 ## A picture of the HUD's sheet (a move's, the coin), fitted into `r`.
 func _hud_pic(key: String, r: Rect2) -> void:
 	var p: Array = _hud["pics"].get(key, [])
+	var six := p.is_empty()
+	if six:
+		p = SixPics.at(key)
 	if p.is_empty():
 		return
 	var src := Rect2(p[0], p[1], p[2], p[3])
 	var k := minf(r.size.x / src.size.x, r.size.y / src.size.y)
 	var d := src.size * k
-	draw_texture_rect_region(_hud_tex, Rect2(r.position + ((r.size - d) / 2.0).floor(), d), src)
+	draw_texture_rect_region(SixPics.tex() if six else _hud_tex, Rect2(r.position + ((r.size - d) / 2.0).floor(), d), src)
 
 
 ## (the game's letters, engine/font.ts) The font and its scale for one of the sizes the screen was laid out with: the small

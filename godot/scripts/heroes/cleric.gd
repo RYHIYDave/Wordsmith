@@ -103,7 +103,7 @@ func _begin_channel(i: int, at: Vector2) -> void:
 	stored = 0.0
 	taken = 0.0
 	h._boons(i)
-	h.sfx.play("nova", linear_to_db(0.5))
+	snd("cl_ward_up", "nova", linear_to_db(0.5))
 	h._cast(i, "sixward", h.world, h.face)
 	let_go_t = -1.0
 	_say({"t": "clWard", "what": "up"})
@@ -187,7 +187,7 @@ func _release_ward(from: Vector2, way: Vector2, frac: float, _echo: bool) -> voi
 	h._break_props(1, from + way * reach * 0.6, reach * 0.5)
 	if hits > 0:
 		h._landed_on(1)
-		h.sfx.play("power", linear_to_db(0.7))
+		snd("cl_ward_go", "power", linear_to_db(0.7))
 	h._wake(1, from + way * reach * 0.6, 1.2, frac)
 	h.kick(1.5)
 	released.append({"hits": hits, "stored": stored, "add": add})
@@ -247,7 +247,12 @@ func singes(dt: float) -> void:
 			h.hit_monster(m, 2, (0.4 if h.has("clcircle") else float(N["singe"])) * float(h.loadout.r(2)["count_dmg"]), true)
 			hits += 1
 	if hits > 0:
-		h.sfx.play("hit", linear_to_db(0.3))
+		snd("cl_round_hit", "hit", linear_to_db(0.3))
+
+
+## (heard as she swings it up, not as it is down)
+func big_let_go() -> void:
+	snd("cl_judge_go", "whirl", linear_to_db(0.8))
 
 
 func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _first: bool) -> void:
@@ -256,13 +261,12 @@ func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _f
 	for q in many:
 		var far: float = float(N["far"][i]) * (q + 1) / many
 		falls.append({"to": _reach_point(from + way * far, far, from), "t": (0.0 if h.big.lands() > 0.0 else 0.16) + 0.2 * q, "step": step, "frac": frac * float(N["dmg"][i]) * (0.5 if many > 1 else 1.0), "way": way, "base": frac, "last": q == many - 1})
-	h.sfx.play("whirl", linear_to_db(0.8))
 
 
 func _comes_down(f: Dictionary) -> void:
 	var at: Vector2 = f["to"]
 	var rad: float = float(N["r"]) * float(h.loadout.r(2)["size"])
-	h.sfx.play("slam", 0.0)
+	snd("cl_judge_down", "slam", 0.0)
 	h.kick(3.0 + int(f["step"]))
 	_say({"t": "clDown", "x": at.x, "y": at.y, "r": rad, "n": f["step"]})
 	last_big["hits"] = int(last_big.get("hits", 0)) + h._blast(2, at, rad, float(f["frac"]), "slam", true, -2.0)
