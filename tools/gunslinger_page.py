@@ -39,6 +39,12 @@ y += 48
 title('ALL THE WAY ROUND')
 for k, s in enumerate([0, 2, 3, 4, 5, 6, 1, 7]): page.paste(big(head(B1, s, 0, 73, 58, 0), 4), (12 + k * 298, y))
 y += 248
+title('HE POINTS WHERE HE LOOKS', 'Standing, running, shooting: both wands go the way he faces.')
+for l, i in (('stand', 0), ('run', 3), ('tap1', 4)):
+    for k, q in enumerate([0, 2, 3, 4, 5, 6, 1, 7]):
+        c = Image.new('RGBA', (147, 96), G); im, ax, ay = B1.pic(l, q, i); c.alpha_composite(im, (73 - ax, 74 - ay)); page.paste(big(c, 2), (12 + k * 298, y))
+    y += 196
+y += 12
 # the cylinder
 title('SIX SHOTS OVER HIS HEAD', 'A lit chamber is a shot you still have.')
 TIPS = [11, 22, 34, 45, 54]
