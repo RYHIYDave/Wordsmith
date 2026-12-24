@@ -1,0 +1,154 @@
+## A NEW HERO'S OWN PICTURES (six.gd), seen in the game as soon as `assets/heroes/<id>_anew.json` is there; till then his stand-in's. No code is
+## asked for by a bake that is laid out so:
+##   sheets, frames, parts, keys, packs   as every hero's (baked_hero.gd); keys' `place`: "dungeon", "town", and "card" (his card) if he has one
+##   lists   the lists by their NAME (below), each {"at": its place among the key's lists, "n": pictures, "fps", "hit": seconds to the blow, "loop":
+##           seconds from where a held one goes round, "tip": [[side], [x, y] a picture] the weapon's point or muzzle from his foot}. Or only the
+##           names, in the order of the key's lists (then thirty a second, and the blow where the rules have it).
+##   inks    if a dot is one byte, a place in a list: that list, "#rrggbb" each (or a picture beside it, <id>_anew-inks.png)
+## THE NAMES: stand (stand2, stand3 now and then), run, town_stand, town_walk, tap1, tap2, tap3, hold, hold_on, hold_end, roll, big_in, big_1, big_2,
+## big_3, big_on, big_go, big_end, big_walk, struck_f, struck_b, fall, card. One that is missing is played by its nearest (NEAR).
+extends "res://scripts/baked_hero.gd"
+
+const NAMES := ["stand", "stand2", "stand3", "run", "town_stand", "town_walk", "tap1", "tap2", "tap3", "hold", "hold_on", "hold_end", "roll",
+	"big_in", "big_1", "big_2", "big_3", "big_on", "big_go", "big_end", "big_walk", "struck_f", "struck_b", "fall", "card"]
+## The lists the rest of the game asks for by number (baked_hero.gd IDLE, WALK, ...; a throw's in an entrance 46 and 47): every other from 200 on.
+const PLACES := {"stand": 0, "run": 2, "tap1": 14, "tap2": 19, "hold": 20, "roll": 40, "struck_f": 46, "struck_b": 47}
+const NEAR := {"stand2": "stand", "stand3": "stand", "town_stand": "stand", "town_walk": "run", "tap2": "tap1", "tap3": "tap2", "hold_on": "hold",
+	"hold_end": "hold", "big_1": "big_in", "big_2": "big_1", "big_3": "big_2", "big_on": "big_3", "big_go": "tap3", "big_end": "big_go",
+	"big_walk": "", "big_in": "hold", "roll": "run", "struck_b": "struck_f", "struck_f": "stand", "fall": "", "card": "", "hold": "tap1"}
+const ROOM := 240
+
+## (where they are read from: a check lays its own elsewhere)
+static var DIR := "res://assets/heroes"
+static var _here := {}
+
+## name -> {"n", "fps", "hit", "loop", "tip"}; only what is there
+var lists := {}
+
+
+static func file(c: String) -> String:
+	return "%s/%s_anew.json" % [DIR, c]
+
+
+static func is_here(c: String) -> bool:
+	if not _here.has(DIR + c):
+		_here[DIR + c] = FileAccess.file_exists(file(c))
+	return bool(_here[DIR + c])
+
+
+static func of(c: String, at_place: String):
+	return new(DIR, c + "_anew", at_place)
+
+
+static func number(n: String) -> int:
+	return int(PLACES[n]) if PLACES.has(n) else 200 + NAMES.find(n)
+
+
+func _init(dir: String, group_: String, at_place := "dungeon", _cls := "") -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, group_]))
+	# (a place he has no pictures of his own for is his dungeon's)
+	var there: bool = (data["keys"] as Array).any(func(k): return k["place"] == at_place)
+	super(dir, group_, at_place if there else str(data["keys"][0]["place"]))
+	_inks(data, dir, group_)
+	_named(data.get("lists"), at_place)
+
+
+## The names laid on: the lists put where the rest of the game looks for them.
+func _named(L, at_place: String) -> void:
+	var by := {}
+	if L is Array:
+		for i in L.size():
+			if L[i] is Dictionary:
+				by[str(L[i]["name"])] = (L[i] as Dictionary).merged({"at": i})
+			else:
+				by[str(L[i])] = {"at": i}
+	elif L is Dictionary:
+		var i := 0
+		for k in L:
+			by[str(k)] = (L[k] as Dictionary).merged({"at": i}) if L[k] is Dictionary else {"at": int(L[k])}
+			i += 1
+	# (in town he stands and walks as he does there)
+	if at_place == "town":
+		for p in [["town_stand", "stand"], ["town_walk", "run"]]:
+			if by.has(p[0]) and _some(int(by[p[0]]["at"])):
+				by[p[1]] = by[p[0]]
+	var was := _lists
+	_lists = []
+	for side in was.size():
+		var per: Array = []
+		per.resize(ROOM)
+		for k in ROOM:
+			per[k] = PackedInt32Array()
+		_lists.append(per)
+	var packed := _packed
+	_packed = {}
+	for n in by:
+		if not NAMES.has(n):
+			continue
+		var a: int = int(by[n].get("at", by[n].get("list", 0)))
+		var to := number(n)
+		var most := 0
+		for side in was.size():
+			if a >= was[side].size():
+				continue
+			_lists[side][to] = was[side][a]
+			most = maxi(most, was[side][a].size())
+			for fr in was[side][a].size():
+				if was[side][a][fr] < 0:
+					_packed[_key(side, to, fr)] = packed[_key(side, a, fr)]
+		if most > 0:
+			var d: Dictionary = by[n]
+			var fps := float(d.get("fps", most / float(d["secs"]) if float(d.get("secs", 0.0)) > 0.0 else 30.0))
+			lists[n] = {"n": most, "fps": fps, "hit": d.get("hit"), "loop": d.get("loop"), "tip": d.get("tip")}
+
+	# (the lists are found again under their numbers: nothing kept of the old ones)
+	_cache.clear()
+
+
+func _some(a: int) -> bool:
+	return _lists.any(func(s): return a < s.size() and s[a].size() > 0)
+
+
+## One byte a dot: every sheet told of its list of colours (ink.gd).
+func _inks(data: Dictionary, dir: String, group_: String) -> void:
+	var list: Texture2D = null
+	if data.get("inks") is Array and not (data["inks"] as Array).is_empty() and data["inks"][0] is String:
+		var cols := PackedByteArray()
+		for c in data["inks"]:
+			var k := Color.html(str(c))
+			cols.append_array(PackedByteArray([k.r8, k.g8, k.b8, 255 if k.a > 0.0 else 0]))
+		list = Ink.Loader.list_of(group_ + str(hash(data["inks"])), cols)
+	else:
+		list = Ink.list_beside("%s/%s-inks.png" % [dir, group_])
+	if list == null:
+		return
+	for t in sheets:
+		Ink.told(t, list)
+	_ink_list = list
+
+
+var _ink_list: Texture2D = null
+
+
+func _pack_frame(at: Vector2i) -> Dictionary:
+	var out := super(at)
+	if _ink_list != null:
+		Ink.told(_ptex[at.x], _ink_list)
+	return out
+
+
+## The list to play for `n`: itself, else its nearest that is there; "" none.
+func nearest_to(n: String) -> String:
+	while n != "" and not lists.has(n):
+		n = str(NEAR.get(n, ""))
+	return n
+
+
+## Where the weapon's point (or muzzle) is in picture `i` of list `n` from side `side`: game pixels from his foot; Vector2.INF where the bake says
+## nothing.
+func tip(n: String, side: int, i: int) -> Vector2:
+	var t = lists.get(n, {}).get("tip")
+	if not t is Array or side >= t.size() or not t[side] is Array or (t[side] as Array).is_empty():
+		return Vector2.INF
+	var p = t[side][clampi(i, 0, t[side].size() - 1)]
+	return Vector2(p[0], p[1]) if p is Array else Vector2.INF

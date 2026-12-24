@@ -408,6 +408,7 @@ static func _own_words() -> void:
 
 
 const DT := preload("res://scripts/heroes/demon_tree.gd")
+const SixT := preload("res://scripts/heroes/six_tree.gd")
 
 
 static func tree(cls: String) -> Dictionary:
@@ -415,6 +416,9 @@ static func tree(cls: String) -> Dictionary:
 	if cls == "brawler" and B2.on:
 		return _brawler2()
 	# (THE DEMON: his twenty: heroes/demon_tree.gd)
+	# (THE SIX NEW HEROES: heroes/six_tree.gd)
+	if SixT.TREES.has(cls) and not D["trees"].has(cls):
+		D["trees"][cls] = SixT.make(cls, D["trees"]["warlock"])
 	if cls == "demon" and not D["trees"].has(cls):
 		D["trees"][cls] = DT.make(D["trees"]["warlock"])
 	return D["trees"].get(cls, D["trees"]["warrior"])
@@ -535,7 +539,7 @@ static func ported(cls: String, id: String) -> bool:
 	if SwipeHold.on and ROLL_TWIGS.has(cls) and ROLL_TWIGS[cls]["id"] == id:
 		return true
 	return (PORTED.get(cls, []) as Array).has(id) or (cls == "brawler" and B2.on and (B2.FORK.has(id) or (B3.on and B3.NODES.has(id)) or (B5.on() and B5.NODES.has(id)))) \
-		or (cls == "demon" and DT.NODES.has(id)) or (cls == "warlock" and WB.on and WB.NODES.has(id)) or (cls == "tinkerer" and TB.on and TB.NODES.has(id)) \
+		or (cls == "demon" and DT.NODES.has(id)) or SixT.has_node(cls, id) or (cls == "warlock" and WB.on and WB.NODES.has(id)) or (cls == "tinkerer" and TB.on and TB.NODES.has(id)) \
 		or (cls == "tinkerer" and TK.TINK_TURRETS and TK.IDS.has(id))
 
 

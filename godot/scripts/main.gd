@@ -166,6 +166,7 @@ var next_mode := "normal"
 ## (A NEW HERO OVER A SAVED ONE: the game begun again from its save, the saved run dropped, with this hero, {cls, mode}; once. A TEST
 ## HERO, the level select's: {cls, trial: the floor})
 const DemonHero := preload("res://scripts/heroes/demon.gd")
+const SixHeroes := preload("res://scripts/heroes/six.gd")
 static var new_hero := {}
 ## (A SAVE EACH, save.gd SAVE_EACH: another hero's own save made the one in play, the game begun again to bring him back as a save is
 ## brought back at the start: his class, carried over the begin-again; "" none)
@@ -1487,6 +1488,11 @@ func _ready() -> void:
 		DemonHero.DEMON_HERO = _arg("demonhero") == "1"
 	if _arg("demonanew") != "":
 		DemonHero.ANEW = _arg("demonanew") == "1"
+	# (THE SIX NEW HEROES, off: `--heroes6=1` on for a run, then `--cls=<id>`; `--heroes6open=1` none of them for sale: heroes/six.gd)
+	if _arg("heroes6") != "":
+		SixHeroes.HEROES6 = _arg("heroes6") == "1"
+	SixHeroes.OPEN = _arg("heroes6open") == "1"
+	SixHeroes.install()
 	# (THE WARLOCK'S BUILDS, heroes/warlock_builds.gd: `--wbuilds=1` on for a run, the trees made again)
 	if _arg("wbuilds") != "":
 		preload("res://scripts/heroes/warlock_builds.gd").on = _arg("wbuilds") == "1"
@@ -2361,6 +2367,9 @@ func flip_limit() -> void:
 ## he put it. No point is ever lost.
 func flip_swipehold() -> void:
 	var SH := preload("res://scripts/swipe_hold.gd")
+	# (THE SIX NEW HEROES are played with it, always: heroes/six.gd frame_for)
+	if SixHeroes.is_six(hero.cls):
+		return
 	set_swipehold(not SH.on)
 	SH.keep(SH.on)
 	sfx.play("click")
@@ -2504,6 +2513,8 @@ func set_class(c: String, fresh: bool) -> void:
 	# (THE DEMON, a hero of his own: heroes/demon.gd DEMON_HERO, off)
 	if DemonHero.on():
 		DemonHero.install(loot)
+	SixHeroes.install()
+	SixHeroes.frame_for(c)
 	if not Words.data()["classes"].has(c):
 		c = "warrior"
 	if fresh:
@@ -2518,6 +2529,8 @@ func set_class(c: String, fresh: bool) -> void:
 		# (his pictures the Warlock's demon's, the same in a town)
 		var dm = DemonHero.pictures()
 		hero.arts = {"dungeon": dm, "town": dm}
+	elif SixHeroes.is_six(c):
+		hero.arts = SixHeroes.arts(c)
 	else:
 		hero.arts = {"dungeon": BakedHero.new(HERO_DIR, Hero.group_of(c)), "town": BakedHero.new(HERO_DIR, Hero.group_of(c), "town")}
 	# (THE WARLOCK: his arm blazing while his pact is full, the bake's `blaze` key; and the demon, a group of its own since 25.3.22)
@@ -5643,6 +5656,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE TINKERER'S BUILDS: --only=tbuilds --tbuilds=1, check_tbuilds.gd)
 	if _arg("only") == "tbuilds":
 		await preload("res://scripts/check_tbuilds.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE SIX NEW HEROES: --only=heroes6 --heroes6=1 --cls=<id> --part=<...>, check_heroes6.gd)
+	if _arg("only") == "heroes6":
+		await load("res://scripts/check_heroes6.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE DEMON: --only=demonhero --demonhero=1, check_demon_hero.gd)

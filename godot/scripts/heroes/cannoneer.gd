@@ -1,0 +1,179 @@
+## THE CANNONEER (six.gd; the frame he shares, six_kit.gd). One way of playing: he lays powder and sets it off with a ship's gun.
+##   TAP, CANNON SHOT     90%, slow, bursts 1.6 tiles round where it strikes for six tenths of that (kit.gd _ball_burst). It sets off a keg it meets.
+##   HOLD, POWDER KEG     put down where he aims, 3 tiles at most (nobody about: at his feet); it goes up after 3 s or as a ball meets it, 100%, 1.6
+##                        tiles. Three charges: the kegs on his back.
+##   BIG, THE BIG ONE     a charge. A ring up to 9 tiles off, 2, 3, 4 tiles round: 200, 330, 520%, and every keg in it with it; the shot throws him
+##                        back 1, 2, 3 tiles, and nothing touches him while he flies.
+##   THE ROLL TURNED      (cnkick) a shot into the floor throws him four tiles, and burns who stood there.
+extends "res://scripts/heroes/six_kit.gd"
+
+static var N := {"fuse": 3.0, "kegs": 3, "touch": 0.55, "round": [2.0, 3.0, 4.0], "dmg": [2.0, 3.3, 5.2], "back": [1.0, 2.0, 3.0], "fly": 0.45, "kick": 4.0, "kickDmg": 0.8, "kickR": 1.6}
+
+## {x, y, t: seconds left, frac, age}
+var kegs: Array = []
+## the big ball in the air: {from, to, t, dur, step, frac}
+var balls: Array = []
+var fired := 0
+var laid := 0
+var blown := 0
+
+
+## (worn: the kegs on his back)
+func worn() -> Dictionary:
+	return {"k": charges[1] / float(maxi(1, max_charges[1])), "n": charges[1], "of": max_charges[1]}
+
+
+func more_charges() -> Dictionary:
+	return {1: int(N["kegs"])}
+
+
+func tap_k() -> float:
+	return 0.85
+
+
+func _release_sound(_def_: Dictionary) -> void:
+	h.sfx.play("explode", linear_to_db(0.45))
+	h.sfx.play("shot", linear_to_db(0.9))
+
+
+func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
+	shoot(0, from, way.rotated(0.16 * n * (1 if n % 2 == 1 else -1)), float(_def(0)["range"]), frac, [], n, false, {"look": "ball", "cannon": true})
+	fired += 1
+	if first and n == 0:
+		h.kick(1.2)
+		# (the kick of it: half a step back)
+		h._slide(-way * 0.22)
+		_say({"t": "cnShot", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y})
+
+
+func _hold(from: Vector2, way: Vector2, to: Vector2, frac: float, n: int, _first: bool) -> void:
+	var near = near_to(to, 1.5, [], false)
+	var at := _reach_point(to, float(_def(1)["range"])) if near != null or to.distance_to(from) > 0.3 and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) else from
+	at += Vector2(-way.y, way.x) * 0.8 * n
+	lay(at if h._clear(at.x, at.y) else from, frac)
+
+
+func lay(at: Vector2, frac: float) -> void:
+	kegs.append({"x": at.x, "y": at.y, "t": float(N["fuse"]), "frac": frac, "age": 0.0})
+	while kegs.size() > int(N["kegs"]) * int(h.loadout.r(1)["count"]):
+		_boom(kegs.pop_front())
+	laid += 1
+	h.sfx.play("trapSet")
+	_say({"t": "cnKeg", "x": at.x, "y": at.y})
+
+
+func _goes_on(dt: float) -> void:
+	for k in range(kegs.size() - 1, -1, -1):
+		if k >= kegs.size():
+			continue
+		var g: Dictionary = kegs[k]
+		g["t"] = float(g["t"]) - dt
+		g["age"] = float(g["age"]) + dt
+		var at := Vector2(g["x"], g["y"])
+		var hit: bool = shots.any(func(p): return p.get("cannon", false) and Vector2(p["x"], p["y"]).distance_to(at) <= float(N["touch"]) + float(p["r"]))
+		if hit or float(g["t"]) <= 0.0:
+			if hit:
+				for p in shots:
+					if p.get("cannon", false) and Vector2(p["x"], p["y"]).distance_to(at) <= float(N["touch"]) + float(p["r"]):
+						p["dist"] = 0.0
+			kegs.remove_at(k)
+			_boom(g)
+	for k in range(balls.size() - 1, -1, -1):
+		var b: Dictionary = balls[k]
+		b["t"] = float(b["t"]) + dt
+		if float(b["t"]) >= float(b["dur"]):
+			balls.remove_at(k)
+			_lands(b)
+
+
+## (a keg blown sets off those its burst reaches, a moment after)
+func _boom(g: Dictionary, k := 1.0) -> void:
+	var at := Vector2(g["x"], g["y"])
+	var rad: float = keg_r() * float(h.loadout.r(1)["size"])
+	blown += 1
+	h.sfx.play("trapBoom")
+	h.kick(2.0)
+	_say({"t": "cnBoom", "x": at.x, "y": at.y, "r": rad})
+	h._blast(1, at, rad, float(g["frac"]) * k, "blast", true, -4.0)
+	for o in kegs:
+		if Vector2(o["x"], o["y"]).distance_to(at) <= rad:
+			o["t"] = minf(float(o["t"]), 0.12)
+
+
+func keg_r() -> float:
+	return float(_def(1)["radius"])
+
+
+# --- THE BIG ONE ---
+
+func BIG() -> Dictionary:
+	return super().merged({"aim": "ring"}, true)
+
+
+func ring_r(step: int) -> float:
+	return float(N["round"][clampi(step, 1, 3) - 1]) * float(h.loadout.r(2)["size"])
+
+
+func go_secs() -> float:
+	return 0.55
+
+
+func _go(step: int, from: Vector2, way: Vector2, spot: Vector2, frac: float, first: bool) -> void:
+	balls.append({"from": from, "to": spot, "t": 0.0, "dur": float(N["fly"]), "step": step, "frac": frac})
+	h.sfx.play("explode", linear_to_db(0.9))
+	h.sfx.play("slam", linear_to_db(0.7))
+	h.kick(2.0 + step)
+	_say({"t": "cnShot", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "big": true})
+	if first:
+		thrown(-way, float(N["back"][clampi(step, 1, 3) - 1]))
+
+
+## Thrown `far` tiles the way `u`, nothing touching him till he lands (the big move's "go").
+func thrown(u: Vector2, far: float) -> void:
+	big = {"st": "go", "t": 0.0, "step": 0, "dir": h.face, "far": 0.0, "let": true, "u": u, "left": far, "secs": 0.12 + 0.09 * far, "all": far}
+
+
+func _going(dt: float) -> bool:
+	h._invuln = maxf(h._invuln, 0.08)
+	var go: float = minf(float(big["left"]), float(big["all"]) / float(big["secs"]) * dt)
+	h._slide((big["u"] as Vector2) * go)
+	big["left"] = float(big["left"]) - go
+	if float(big["left"]) <= 0.001:
+		big = {}
+		return false
+	return true
+
+
+func _lands(b: Dictionary) -> void:
+	var step := clampi(int(b["step"]), 1, 3)
+	var at: Vector2 = b["to"]
+	var rad := ring_r(step)
+	h.sfx.play("trapBoom", 0.0)
+	h.sfx.play("explode", linear_to_db(1.0))
+	h.kick(3.0 + step)
+	_say({"t": "cnBig", "x": at.x, "y": at.y, "r": rad, "n": step})
+	last_big["hits"] = int(last_big.get("hits", 0)) + h._blast(2, at, rad, float(b["frac"]) * float(N["dmg"][step - 1]), "blast", true, -2.0)
+	for g in kegs:
+		if Vector2(g["x"], g["y"]).distance_to(at) <= rad + 0.3:
+			g["t"] = minf(float(g["t"]), 0.1)
+
+
+# --- the roll turned ---
+
+func roll_kind() -> String:
+	return "cnkick" if h.has("cnkick") else ""
+
+
+func roll_begins(mv: Dictionary) -> void:
+	if mv["kind"] != "cnkick":
+		return
+	mv["to"] = h.roll._end_of(mv["from"], mv["dir"], float(N["kick"]))
+	mv["safe"] = float(mv["dur"])
+	h.sfx.play("explode", linear_to_db(0.6))
+	_say({"t": "cnBoom", "x": mv["from"].x, "y": mv["from"].y, "r": float(N["kickR"])})
+	h._blast(0, mv["from"], float(N["kickR"]), float(N["kickDmg"]) / float(_def(0)["dmg"]), "land", false, -4.0)
+
+
+func _gone() -> void:
+	kegs.clear()
+	balls.clear()

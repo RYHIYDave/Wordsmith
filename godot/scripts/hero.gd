@@ -437,6 +437,7 @@ var auto_lunge := Vector2.INF
 ## SWIPE+HOLD AND THE PLAIN ROLL (swipe_hold.gd, its switch; roll.gd): a roll asked for, toward here (a swipe, A or Space let go
 ## quickly); his roll, made the first time it is wanted; Space told apart by how long it is held.
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const Six := preload("res://scripts/heroes/six.gd")
 const Roll := preload("res://scripts/roll.gd")
 var auto_roll := Vector2.INF
 var roll = null
@@ -2078,6 +2079,9 @@ func _process(dt: float) -> void:
 				auto_roll = world + (way.normalized() if way != Vector2.ZERO else (_pointer(way, Roll.ROLL["range"]) - world).normalized()) * Roll.ROLL["range"]
 			"move":
 				auto_lunge = _pointer(way, float(Words.skill(loadout.id(2)).get("range", LUNGE["range"])))
+				# (THE SIX NEW HEROES: held by the key, aimed by the mouse: heroes/six_kit.gd)
+				if Six.is_six(cls):
+					kit.hand = "keys"
 		if roll.step(dt, way, hooked):
 			if kit != null:
 				kit._tick(dt)
@@ -2588,6 +2592,9 @@ func knock(way: Vector2, dist: float) -> void:
 	# (UNIQUE ITEMS: The Standing Stone, nothing shoves him while he stands still)
 	if _act == "lunge" or has("resolute") or (uniques != null and uniques.rooted()) or m52.planted():
 		return
+	# (THE SIX NEW HEROES: the Cleric in a swing, the Spellslinger dancing: heroes/six_kit.gd)
+	if kit != null and kit.has_method("firm") and kit.firm():
+		return
 	# (DEFENCE IN EVERY TREE: Hellhide, nothing knocks the demon back: heroes/warlock.gd)
 	if kit != null and kit.has_method("hellhide") and kit.hellhide():
 		return
@@ -2768,6 +2775,12 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		melds.blocked(src)
 		_tell({"t": "blocked", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
 		_tell({"t": "text", "x": world.x, "y": world.y, "text": "Blocked", "color": "#9ff6ff"})
+		sfx.play("hit", linear_to_db(0.5))
+		last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
+		return
+	# (THE SIX NEW HEROES: the Gladiator's shield, the Cleric's ward: heroes/six_kit.gd)
+	if kit != null and not bare and kit.has_method("catches") and kit.catches(by, raw):
+		_tell({"t": "blocked", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
 		sfx.play("hit", linear_to_db(0.5))
 		last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
 		return
@@ -4095,6 +4108,11 @@ func _lay_arts(s: Dictionary) -> void:
 		group = "warrior-" + arms()
 		places = {"dungeon": arms(), "town": arms() + "Town"}
 	skin = str(s.get("group", ""))
+	# (THE SIX NEW HEROES: heroes/six.gd)
+	if Six.is_six(cls):
+		arts = Six.arts(cls)
+		art = arts["town" if in_town else "dungeon"]
+		return
 	# (THE DEMON is drawn the same whatever he holds: heroes/demon.gd)
 	if cls == "demon":
 		return

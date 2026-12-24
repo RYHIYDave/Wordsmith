@@ -27,6 +27,7 @@ extends Control
 
 ## (SWIPE+HOLD: swipe_hold.gd, its switch)
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const Six := preload("res://scripts/heroes/six.gd")
 const PF := preload("res://scripts/pixel_font.gd")
 ## (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR: the numbers of a move's card that grow with an attribute in its colour)
 const AttrTint := preload("res://scripts/attr_tint.gd")
@@ -2065,6 +2066,9 @@ func _skills() -> Array:
 	# (THE DEMON, a hero of his own: heroes/demon.gd; the same three signs)
 	if hero != null and hero.cls == "demon" and of.has("warlock:demon"):
 		return of["warlock:demon"]
+	# (THE SIX NEW HEROES: heroes/six.gd)
+	if hero != null and Six.is_six(hero.cls):
+		return Six.hud_skills(hero.cls)
 	# (THE WARRIOR'S BATTLE AXE AND WARHAMMER: their three on his buttons once his tree picks one: hero.gd arm)
 	if hero != null and hero.cls == "warrior" and of.has("warrior:" + str(hero.weapon)):
 		return of["warrior:" + str(hero.weapon)]

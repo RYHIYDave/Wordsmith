@@ -1,0 +1,262 @@
+## THE CLERIC (six.gd; the frame she shares, six_kit.gd). One way of playing: she stands where she stands, takes it on her ward, and gives it back.
+##   TAP, CENSER SWING    three swings that never stop the iron: a wide arc at 2.6 tiles, 110%; low at the knees, 90% and slowed; straight out to 3.4
+##                        tiles, 170%. Slow to begin; nothing knocks her out of one.
+##   HOLD, THE WARD       a pane before her (120 degrees) for as long as it is held, 4 s at most: what comes from there is stopped and stored. Let go:
+##                        out over them, 3 tiles, 60% and half of what it stored. It breaks when it has taken a third of her life.
+##   BIG, JUDGEMENT       a charge: the censer round over her head, 1.5, 2.5, 3.5 tiles, 25% four times a second to all under it. Let go: down along the
+##                        aim, 3, 4.5, 6 tiles off, 200, 320, 500% within 1.8 tiles, and a wave of her element walks on 4 tiles, 60%.
+##   THE ROLL TURNED      (clpush) behind her ward and through them: thrown aside, 60%.
+extends "res://scripts/heroes/six_kit.gd"
+
+static var N := {"swings": [[1.1, 2.6, -0.2], [0.9, 2.6, 0.0], [1.7, 3.4, 0.93]], "slow": 0.3, "slowSecs": 2.0,
+	"width": 0.5, "store": 0.5, "holds": 0.3333, "walk": 0.5,
+	"round": [1.5, 2.5, 3.5], "singe": 0.25, "every": 0.25, "far": [3.0, 4.5, 6.0], "dmg": [2.0, 3.2, 5.0], "r": 1.8, "wave": [4.0, 0.6, 9.0, 1.2],
+	"heat": [0.04, 6.0], "push": [1.2, 0.6]}
+
+## (the coals: 0 to 1, brighter the longer she fights)
+var heat := 0.0
+var stored := 0.0
+var taken := 0.0
+var _singe_t := 0.0
+## the waves walking: {x, y, dir, left, frac, had}
+var waves: Array = []
+## the censer coming down: {to, t, step, frac, way}
+var falls: Array = []
+var blocked := 0
+var released: Array = []
+
+
+func worn() -> Dictionary:
+	return {"k": heat, "n": roundi(heat * 5.0), "of": 5, "el": str(h.loadout.r(0)["element"])}
+
+
+func warding() -> bool:
+	return not channel.is_empty()
+
+
+func firm() -> bool:
+	return not attack.is_empty() and int(attack["skill"]) == 0
+
+
+func tap_k() -> float:
+	return 0.9
+
+
+func on_hit(_m, _i: int, _dmg: float) -> void:
+	heat = minf(1.0, heat + float(N["heat"][0]))
+
+
+func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
+	var S: Array = N["swings"][b]
+	var size: float = float(h.loadout.r(0)["size"])
+	var before := {}
+	if b == 1:
+		for m in foes():
+			before[m] = m.life
+	swing(0, from, way, frac * float(S[0]), n, not first, float(S[1]), float(S[2]))
+	if b == 1:
+		for m in before:
+			if is_instance_valid(m) and not m.dead and m.life < float(before[m]):
+				slowed(m)
+	_say({"t": "clSwing", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "n": b, "r": float(S[1]) * size})
+
+
+func slowed(m) -> void:
+	m.still_k = maxf(m.still_k if m.still_t > 0.0 else 0.0, float(N["slow"]))
+	m.still_t = maxf(m.still_t, float(N["slowSecs"]))
+
+
+# --- THE WARD (kit.gd's channel, her own way) ---
+
+func _begin_channel(i: int, at: Vector2) -> void:
+	h.uses[i] += 1
+	h._time_word_sound(i)
+	channel = {"skill": i, "t": 0.0, "next": 0.0, "bites": 1, "tx": at.x, "ty": at.y, "wake": 0.0}
+	stored = 0.0
+	taken = 0.0
+	h._boons(i)
+	h.sfx.play("nova", linear_to_db(0.5))
+	h._cast(i, "sixward", h.world, h.face)
+	let_go_t = -1.0
+	_say({"t": "clWard", "what": "up"})
+
+
+func _update_channel(dt: float) -> void:
+	var ch := channel
+	var def := _def(1)
+	var r: Dictionary = h.loadout.r(1)
+	var length: float = float(def["channel"]) * float(r["last"])
+	var hold := _holding()
+	if hold:
+		var at := _aim(6.0, "", 1)
+		if at.distance_to(h.world) > 0.05:
+			_face(at)
+	ch["t"] = float(ch["t"]) + dt
+	if float(r["mana"]) > 0.0:
+		h.mana = maxf(0.0, h.mana - h.mana_of(1) / length * dt)
+	_hold_pose(1, def)
+	if (not hold and float(ch["t"]) >= 0.2) or float(ch["t"]) >= length or (float(r["mana"]) > 0.0 and h.mana <= 0.0):
+		_ward_goes()
+
+
+func holds_most() -> float:
+	return h.max_life * float(N["holds"])
+
+
+## (hero.gd _hurt_by) What comes from before her while the pane stands: stopped and stored.
+func catches(by: Vector2, raw: float) -> bool:
+	if channel.is_empty() or (by - h.world).normalized().dot(h.face) < 0.5:
+		return false
+	blocked += 1
+	stored += raw
+	taken += raw
+	_say({"t": "clWard", "what": "hit", "k": clampf(taken / holds_most(), 0.0, 1.0)})
+	if taken >= holds_most():
+		_after(0.0, func() -> void:
+			if not channel.is_empty():
+				_ward_goes(true))
+	return true
+
+
+func _ward_goes(broken := false) -> void:
+	channel = {}
+	var r: Dictionary = h.loadout.r(1)
+	charges[1] = maxi(0, charges[1] - 1)
+	cd[1] = float(r["cooldown"])
+	full[1] = maxf(0.01, cd[1])
+	attack["t"] = float(_def(1)["follow"])
+	let_go_t = 0.0
+	var pay := func(frac: float, echo: bool) -> void: _release_ward(h.world, h.face, frac, echo)
+	pay.call(float(r["count_dmg"]), false)
+	for k in range(1, int(r["count"])):
+		_after(0.16 * k, func() -> void: pay.call(float(r["count_dmg"]), false))
+	if float(r["echo"]) > 0.0:
+		h._echo_of(1, "sixward", h.world, h.face, func() -> void: pay.call(float(h.loadout.r(1)["echo"]), true))
+	_used(1, h.world, h.face, 1.0, false)
+	_say({"t": "clWard", "what": "broken" if broken else "go", "x": h.world.x, "y": h.world.y, "dx": h.face.x, "dy": h.face.y})
+
+
+func _hold(from: Vector2, way: Vector2, _to: Vector2, frac: float, _n: int, first: bool) -> void:
+	_release_ward(from, way, frac, not first)
+
+
+func _release_ward(from: Vector2, way: Vector2, frac: float, _echo: bool) -> void:
+	var reach: float = float(_def(1)["radius"]) * float(h.loadout.r(1)["size"])
+	var add: float = back_share() * stored / maxf(1.0, h.avg_hit(1, 1.0))
+	var hits := 0
+	for m in foes():
+		var to: Vector2 = m.world - from
+		if to.length() > reach + m.r or (to.length() > 0.6 + m.r and to.normalized().dot(way) < 0.5):
+			continue
+		h.hit_monster(m, 1, frac * (1.0 + add), hits >= 3)
+		hits += 1
+	h._break_props(1, from + way * reach * 0.6, reach * 0.5)
+	if hits > 0:
+		h._landed_on(1)
+		h.sfx.play("power", linear_to_db(0.7))
+	h._wake(1, from + way * reach * 0.6, 1.2, frac)
+	h.kick(1.5)
+	released.append({"hits": hits, "stored": stored, "add": add})
+
+
+func back_share() -> float:
+	return float(N["store"])
+
+
+func walk_slow() -> float:
+	return float(N["walk"]) if warding() else super()
+
+
+# --- JUDGEMENT ---
+
+func _goes_on(dt: float) -> void:
+	heat = maxf(0.0, heat - dt / float(N["heat"][1]) * (0.25 if near_to(h.world, 6.0) != null else 1.0))
+	for k in range(falls.size() - 1, -1, -1):
+		var f: Dictionary = falls[k]
+		f["t"] = float(f["t"]) - dt
+		if float(f["t"]) <= 0.0:
+			falls.remove_at(k)
+			_comes_down(f)
+	for k in range(waves.size() - 1, -1, -1):
+		var w: Dictionary = waves[k]
+		var at := Vector2(w["x"], w["y"])
+		var go: float = float(N["wave"][2]) * dt
+		var n: Vector2 = at + (w["dir"] as Vector2) * go
+		w["left"] = float(w["left"]) - go
+		if float(w["left"]) <= 0.0 or not h.shot_clear(n.x, n.y):
+			waves.remove_at(k)
+			continue
+		sweep(2, at, n, float(N["wave"][3]), float(w["frac"]), w["had"])
+		w["x"] = n.x
+		w["y"] = n.y
+
+
+func round_r() -> float:
+	var s := int(big.get("step", 0))
+	return float(N["round"][maxi(0, s - 1)]) * float(h.loadout.r(2)["size"])
+
+
+func _big_begins() -> void:
+	_singe_t = 0.0
+
+
+func _charging(dt: float) -> void:
+	_singe_t += dt
+	if _singe_t < float(N["every"]):
+		return
+	_singe_t -= float(N["every"])
+	var hits := 0
+	for m in foes():
+		if m.world.distance_to(h.world) <= round_r() + m.r:
+			h.hit_monster(m, 2, float(N["singe"]) * float(h.loadout.r(2)["count_dmg"]), true)
+			hits += 1
+	if hits > 0:
+		h.sfx.play("hit", linear_to_db(0.3))
+
+
+func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _first: bool) -> void:
+	var i := clampi(step, 1, 3) - 1
+	var to := _reach_point(from + way * float(N["far"][i]), float(N["far"][i]), from)
+	falls.append({"to": to, "t": 0.16, "step": step, "frac": frac * float(N["dmg"][i]), "way": way, "base": frac})
+	h.sfx.play("whirl", linear_to_db(0.8))
+
+
+func _comes_down(f: Dictionary) -> void:
+	var at: Vector2 = f["to"]
+	var rad: float = float(N["r"]) * float(h.loadout.r(2)["size"])
+	h.sfx.play("slam", 0.0)
+	h.kick(3.0 + int(f["step"]))
+	_say({"t": "clDown", "x": at.x, "y": at.y, "r": rad, "n": f["step"]})
+	last_big["hits"] = int(last_big.get("hits", 0)) + h._blast(2, at, rad, float(f["frac"]), "slam", true, -2.0)
+	for u in wave_ways(f["way"]):
+		waves.append({"x": at.x, "y": at.y, "dir": u, "left": float(N["wave"][0]), "frac": float(f["base"]) * float(N["wave"][1]), "had": []})
+
+
+func wave_ways(way: Vector2) -> Array:
+	return [way]
+
+
+# --- the roll turned ---
+
+func roll_kind() -> String:
+	return "clpush" if h.has("clpush") else ""
+
+
+func roll_goes(mv: Dictionary, _dt: float) -> void:
+	if mv["kind"] != "clpush":
+		return
+	for m in foes():
+		if (mv["hit"] as Array).has(m) or m.world.distance_to(h.world) > 0.9 + m.r:
+			continue
+		(mv["hit"] as Array).append(m)
+		h.hit_monster(m, 1, float(N["push"][1]) / float(_def(1)["dmg"]), true)
+		if not m.dead and not m.boss:
+			var side := Vector2(-mv["dir"].y, mv["dir"].x)
+			m.throw_from(m.world - (side if (m.world - h.world).dot(side) >= 0.0 else -side), float(N["push"][0]))
+
+
+func _gone() -> void:
+	waves.clear()
+	falls.clear()
+	stored = 0.0
+	heat = 0.0

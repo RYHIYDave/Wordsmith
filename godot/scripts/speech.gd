@@ -97,6 +97,7 @@ func _ready() -> void:
 			for k in ["arrival", "cavein", "eyrie", "holdFalls"]:
 				V[k]["demon"] = DH.LINES[k]
 			V["quips"]["cls"]["demon"] = DH.LINES["quips"]
+		preload("res://scripts/heroes/six.gd").lines_in(V)
 
 
 func _hero():

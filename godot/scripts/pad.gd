@@ -20,6 +20,7 @@ extends CanvasLayer
 const Iso := preload("res://scripts/iso.gd")
 ## SWIPE+HOLD (swipe_hold.gd): with it on, A let go quickly is the plain roll, held the swipe move
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const Six := preload("res://scripts/heroes/six.gd")
 var _a := SwipeHold.Press.new()
 
 ## (gamepad.ts DEAD, TRIGGER, POINTER_SPEED)
@@ -226,6 +227,14 @@ func _controls(h, dt: float) -> void:
 				h.auto_roll = h.world + way.normalized() * 3.0
 			"move":
 				h.auto_lunge = h.world + way.normalized() * 6.0
+				if Six.is_six(h.cls):
+					h.kit.hand = "pad"
+		# (THE SIX NEW HEROES' big move: A kept down holds it, the right stick aims it: heroes/six_kit.gd)
+		if Six.is_six(h.cls) and h.kit.hand == "pad" and h.kit.holding():
+			if right["m"] > 0.0:
+				h.kit.big_aim(Iso.screen_dir_to_world(Vector2(right["x"], right["y"]).normalized()), clampf(float(right["m"]), 0.15, 1.0))
+			if not down("A"):
+				h.kit.big_let_go()
 	elif pressed("A"):
 		var way: Vector2 = Iso.screen_dir_to_world(h.auto_dir.normalized()) if h.auto_dir.length() > 0.01 else h.face
 		h.auto_lunge = h.world + way.normalized() * 6.0

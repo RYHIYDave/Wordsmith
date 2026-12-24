@@ -351,6 +351,10 @@ static func read() -> Dictionary:
 		if d.get("run") is Dictionary and str(d["run"].get("cls", "")) == "demon" and not load("res://scripts/heroes/demon.gd").on():
 			others["demon"] = d["run"]
 			d["run"] = null
+		# (THE SIX NEW HEROES' the same, heroes/six.gd)
+		if d.get("run") is Dictionary and load("res://scripts/heroes/six.gd").not_here(str(d["run"].get("cls", ""))):
+			others[str(d["run"]["cls"])] = d["run"]
+			d["run"] = null
 		return d
 	others = {}
 	return {}
@@ -396,6 +400,9 @@ static func restore_meta(main, m: Dictionary) -> void:
 	if m.get("stash") is Array:
 		for i in mini(loot.stash.size(), m["stash"].size()):
 			loot.stash[i] = m["stash"][i] if m["stash"][i] is Dictionary else null
+			# (one of THE SIX NEW HEROES' weapons, their switch off: what it was made of again: heroes/six_arms.gd)
+			if loot.stash[i] != null and loot.stash[i].has("six") and not load("res://scripts/heroes/six.gd").on():
+				load("res://scripts/heroes/six_arms.gd").home(loot.stash[i])
 	loot.taught = m.get("taught", false) == true
 	main.deaths = maxi(0, int(_num(m.get("deaths"), 0)))
 	main.best_endless = maxi(0, int(_num(m.get("bestEndless"), 0)))

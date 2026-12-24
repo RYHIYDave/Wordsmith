@@ -24,6 +24,7 @@ const Iso := preload("res://scripts/iso.gd")
 ## SWIPE+HOLD (swipe_hold.gd, its switch and its thresholds): with it on a swipe is the plain roll, a swipe kept down and still the
 ## swipe move; off, as below.
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const Six := preload("res://scripts/heroes/six.gd")
 const TouchGrow := preload("res://scripts/touch_grow.gd")
 const Thumbs := preload("res://scripts/thumbs.gd")
 
@@ -464,6 +465,8 @@ func _begin() -> void:
 			elif now - int(aim["rest"]) >= SwipeHold.REST_MS:
 				aim["sh"] = true
 				_swipehold = Vector2(float(aim["x"]) - float(aim["sx"]), float(aim["y"]) - float(aim["sy"]))
+				aim["rx"] = aim["x"]
+				aim["ry"] = aim["y"]
 		return
 	if aim["active"] and not aim["held"]:
 		var ms := _now() - int(aim["t0"])
@@ -776,6 +779,10 @@ func _process(dt: float) -> void:
 		h.auto_lunge = h.world + v * 6.0
 		asked = ["swipehold", h.auto_lunge]
 		errand = {}
+		if Six.is_six(h.cls):
+			_six_begins(h)
+	if Six.is_six(h.cls):
+		_six_held(h)
 	h.touch_aim = aims
 	# THE ERRAND: walked to, used once there; steering, or anything else, calls it off
 	if not errand.is_empty():
@@ -808,6 +815,27 @@ func _process(dt: float) -> void:
 	_flick = null
 	_swipehold = null
 	queue_redraw()
+
+
+## THE SIX NEW HEROES' BIG MOVE UNDER THE THUMB (heroes/six_kit.gd): begun the way it was swiped, or with AUTO AIM at the one locked onto; the thumb
+## kept down and slid from where it came to rest turns the aim (and puts the ring further out the further it is slid); lifted, it goes.
+func _six_begins(h) -> void:
+	h.kit.hand = "touch" if aim["active"] and aim.get("sh", false) else "onehand"
+	if mode == "auto" and lock != null and is_instance_valid(lock) and not lock.dead:
+		h.auto_lunge = lock.world
+
+
+func _six_held(h) -> void:
+	if h.kit.hand != "touch" or not h.kit.holding():
+		if h.kit.hand == "touch" and not (aim["active"] and aim.get("sh", false)) and h.auto_lunge == Vector2.INF:
+			h.kit.hand = ""
+		return
+	if not (aim["active"] and aim.get("sh", false)):
+		h.kit.big_let_go()
+		return
+	var d := Vector2(float(aim["x"]) - float(aim.get("rx", aim["x"])), float(aim["y"]) - float(aim.get("ry", aim["y"])))
+	if d.length() > h.kit.AIM_DEAD:
+		h.kit.big_aim(Iso.screen_dir_to_world(d.normalized()), clampf(d.length() / h.kit.AIM_FULL, 0.15, 1.0))
 
 
 var _one_tap := false
