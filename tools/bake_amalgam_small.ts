@@ -1,17 +1,19 @@
 // WHAT GOES WITH THE GIANT AMALGAMATION, BAKED FOR GODOT AT ONE BYTE A DOT (src/art/amalgam_small.ts; read by godot/scripts/amalgam_small.gd, behind
-// AMALGAM_GIANT).      npx tsx tools/bake_amalgam_small.ts      (after tools/bake_amalgam_giant.ts: it takes that one's colours, assets/amalgam_giant/fight.json)
+// AMALGAM_GIANT).      npx tsx tools/bake_amalgam_small.ts      (after tools/bake_amalgam_giant.ts: it takes that one's colours, assets/amalgam_giant/fight.json, and adds to them what it lacks, 255 at most)
 // Makes in godot/assets/amalgam_giant/: `few.bin` (its mites, its beasts, their splinters: held in the fight), `loose.bin` (the heaps, the flood, the loose
 // bones, the skull at the hero's feet: held while its entrance plays), as side0.bin is made; `small.json` where each picture is. The same bytes every time.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { brotliCompressSync, brotliDecompressSync, constants } from 'node:zlib';
 import * as S from '../src/art/amalgam_small';
+import { browAt } from '../src/art/amalgam_giant';
+import { agAt } from '../src/art/amalgam_giant_moves';
+import { written } from './lay_close';
 const DIR = "godot/assets/amalgam_giant", ROUND = ['front', 'side', 'back', 'away', 'backL', 'sideL', 'frontL', 'toward'] as const;
-const fight = JSON.parse(readFileSync(`${DIR}/fight.json`, 'utf8')) as { inks: string[]; shared: Record<string, number[]> };
+const fight = JSON.parse(readFileSync(`${DIR}/fight.json`, 'utf8')) as { inks: string[] };
 const inks = fight.inks.map((c) => parseInt(c, 16)), near = new Map<number, number>();
 let worst = 0;
 const inkOf = (c: number): number => {
   let n = near.get(c);
-  if (n === undefined) { let best = 1e9; n = 0; inks.forEach((m, i) => { const d = 2 * ((c >> 16) - (m >> 16)) ** 2 + 4 * (((c >> 8) & 255) - ((m >> 8) & 255)) ** 2 + 3 * ((c & 255) - (m & 255)) ** 2; if (d < best) { best = d; n = i + 1; } }); near.set(c, n); worst = Math.max(worst, Math.sqrt(best / 9)); }
+  if (n === undefined) { let best = 1e9; n = 0; inks.forEach((m, i) => { const d = 2 * ((c >> 16) - (m >> 16)) ** 2 + 4 * (((c >> 8) & 255) - ((m >> 8) & 255)) ** 2 + 3 * ((c & 255) - (m & 255)) ** 2; if (d < best) { best = d; n = i + 1; } }); if (best > 9 * 5 * 5 && inks.length < 255) { inks.push(c); fight.inks.push(c.toString(16).padStart(6, '0')); n = inks.length; best = 0; } near.set(c, n); worst = Math.max(worst, Math.sqrt(best / 9)); }
   return n;
 };
 type Pic = { keys: string[]; w: number; h: number; ax: number; ay: number; d: Uint8Array };
@@ -30,29 +32,10 @@ class Sheet {
     const p = { keys: [key], w, h, ax: ax - x0, ay: ay - y0, d };
     this.pics.push(p); this.seen.set(id, p);
   }
-  /** Laid each where it comes to lie highest, on the width that leaves least empty. */
-  write(name: string): Record<string, number[]> {
-    const at: Record<string, number[]> = {};
-    let W = 0, high = 0, put: [Pic, number, number][] = [];
-    for (const sort of [(a: Pic, b: Pic): number => b.h - a.h || b.w - a.w, (a: Pic, b: Pic): number => b.w * b.h - a.w * a.h]) for (let w1 = Math.max(512, ...this.pics.map((p) => p.w + 1)); w1 <= 4096; w1 += 64) {
-      const sky = new Int32Array(w1), laid: [Pic, number, number][] = [];
-      let h1 = 0;
-      for (const p of [...this.pics].sort(sort)) {
-        const w = p.w + 1, dq: number[] = [];
-        let bx = 0, by = 1e9;
-        for (let x = 0; x < w1; x++) { while (dq.length && sky[dq[dq.length - 1]] <= sky[x]) dq.pop(); dq.push(x); if (dq[0] <= x - w) dq.shift(); if (x >= w - 1 && sky[dq[0]] < by) { by = sky[dq[0]]; bx = x - w + 1; } }
-        laid.push([p, bx, by]); sky.fill(by + p.h + 1, bx, bx + w); h1 = Math.max(h1, by + p.h + 1);
-      }
-      if (h1 <= 4096 && (!W || w1 * h1 < W * high)) (W = w1), (high = h1), (put = laid);
-    }
-    for (const [p, x, y] of put) for (const k of p.keys) at[k] = [x, y, p.w, p.h, p.ax, p.ay];
-    const s = Buffer.alloc(W * high), pre = Buffer.alloc(8);
-    for (const [p, x, y] of put) for (let j = 0; j < p.h; j++) s.set(p.d.subarray(j * p.w, (j + 1) * p.w), (y + j) * W + x);
-    pre.writeUInt32LE(W, 0); pre.writeUInt32LE(high, 4);
-    const z = brotliCompressSync(s, { params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_LGWIN]: 24, [constants.BROTLI_PARAM_SIZE_HINT]: s.length } });
-    writeFileSync(`${DIR}/${name}.bin`, Buffer.concat([pre, z]));
-    console.log(`${name}: ${this.pics.length} pictures, ${W} x ${high}, ${(s.length / 1e6).toFixed(2)} MB held, ${(z.length / 1e6).toFixed(2)} MB on disk`);
-    return at;
+  async write(name: string): Promise<Record<string, number[]>> {
+    const r = await written(`${DIR}/${name}.bin`, this.pics.map((p) => ({ keys: p.keys, w: p.w, h: p.h, more: [p.ax, p.ay], d: p.d })));
+    console.log(`${name}: ${this.pics.length} pictures, ${r.W} x ${r.H}, ${(r.held / 1e6).toFixed(2)} MB held, ${(r.disk / 1e6).toFixed(2)} MB on disk`);
+    return r.at;
   }
 }
 const few = new Sheet(), loose = new Sheet(), lists: Record<string, Record<string, { fps: number; frames: number[] }>> = {};
@@ -67,7 +50,12 @@ for (const [who, paint] of [['mite', S.mitePainted], ['beast', S.beastPainted]] 
 for (let k = 0; k < S.CHIPS; k++) for (let i = 0; i < S.CHIP_TURNS; i++) few.add(`chip${k}:${i}`, S.chipPainted(k, i));
 for (let i = 0; i <= S.DROPS; i++) few.add(`drop:${i}`, S.dropMark(i));
 for (let i = 0; i <= S.SPLITS; i++) few.add(`split:${i}`, S.splitMark(i));
+for (let e = 0; e < 8; e++) { few.add(`slam:${e}`, S.slamSlabs(e, true)); few.add(`slamcold:${e}`, S.slamSlabs(e, false)); }
+ROUND.forEach((v, e) => S.GRASP_AT.forEach((t, i) => few.add(`grasp${e}:${i}`, S.graspArm(t, v))));
+for (let i = 0; i < S.RUBBLES; i++) few.add(`rubble:${i}`, S.rubble(i));
 few.add('skullshade:0', S.skullShade());
+// (the skulls of its brow as it falls: rolling, and the fire going out in the last)
+for (const [n, v] of [['a', 'front'], ['b', 'frontL']] as const) { for (let i = 0; i < 16; i++) few.add(`${n}roll:${i}`, S.skullPainted(v, i * 22.5, 0, 0)); [0.35, 0.7, 1].forEach((e, i) => few.add(`${n}light:${i}`, S.skullPainted(v, 0, 0, e))); }
 S.HEAP_FULL.forEach((f, i) => { for (const k of [0, 1] as const) { loose.add(`heap${k}:${i}`, S.heapPainted(k, f)); loose.add(`shade${k}:${i}`, S.heapShade(k, f)); } });
 for (let k = 0; k < S.FLOODS; k++) for (let i = 0; i < S.FLOOD_TURNS; i++) loose.add(`flood${k}:${i}`, S.floodPainted(k, i));
 S.LOOSE.forEach((k, n) => { for (let i = 0; i < S.LOOSE_TURNS; i++) loose.add(`${k}:${i}`, S.looseOne(k, i, n % 2)); });
@@ -81,12 +69,7 @@ for (const v of ['front', 'frontL'] as const) {
   for (let i = 0; i < 9; i++) { const u = i / 8; loose.add(`${n}turn:${i}`, S.skullPainted(v, 0, u * u * (3 - 2 * u), 1)); }
   for (let i = 0; i < 8; i++) loose.add(`${n}back:${i}`, S.skullPainted(v, -45 * i, 1, 1));
 }
-// (and the giant's own sheet of loose things, the same pictures laid closer in the same way: his fight has 110 MB and no more)
-{
-  const b = readFileSync(`${DIR}/shared.bin`), w0 = b.readUInt32LE(0), a = brotliDecompressSync(b.subarray(8)), shared = new Sheet();
-  for (const [key, [x, y, w, h, ax, ay]] of Object.entries(fight.shared)) { const d = new Uint8Array(w * h); for (let j = 0; j < h; j++) d.set(a.subarray((y + j) * w0 + x, (y + j) * w0 + x + w), j * w); shared.pics.push({ keys: [key], w, h, ax, ay, d }); }
-  fight.shared = shared.write('shared');
-  writeFileSync(`${DIR}/fight.json`, JSON.stringify(fight));
-}
-writeFileSync(`${DIR}/small.json`, JSON.stringify({ lists, few: few.write('few'), loose: loose.write('loose') }));
+// (its colours with those these add at their end: the giant's own keep their places)
+writeFileSync(`${DIR}/fight.json`, JSON.stringify(fight));
+writeFileSync(`${DIR}/small.json`, JSON.stringify({ lists, grasp: S.GRASP_AT, brow: browAt(agAt('die', 38)), few: await few.write('few'), loose: await loose.write('loose') }));
 console.log(`furthest colour from its own ${worst.toFixed(0)} of 255`);

@@ -1901,6 +1901,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 			# (THE HOLLOW STAG DRAWN ANEW: struck he does not cry out, the blow rings on wood: stag_anew.gd)
 			if kind == "stag" and Stags.STAG_ANEW:
 				Stags.struck(self)
+			elif h2 != null and h2.get("giant") != null:
+				# (the giant Amalgamation cries out seldom)
+				mgr.voice(BOSS_VOICE[kind] + "_hurt", 11.0, -3.0)
 			else:
 				mgr.voice(BOSS_VOICE[kind] + "_hurt", 2.5, -1.0)
 	elif h2 != null and h2.has_method("rings"):
@@ -1916,7 +1919,10 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	elif not boss and VOICE.has(kind):
 		mgr.hurt_tick = (mgr.hurt_tick + 1) % 6
 		if crit or dmg >= max_life * 0.25 or mgr.hurt_tick == 0:
-			mgr.voice(VOICE[kind] + "_hurt", 0.7, -4.4, 1 if champion else mgr.ENEMY_KEEP["hurt"])
+			if art != null and art.get("who") != null:
+				mgr.voice("amg_tap", 0.7, -8.4, mgr.ENEMY_KEEP["hurt"])
+			else:
+				mgr.voice(VOICE[kind] + "_hurt", 0.7, -4.4, 1 if champion else mgr.ENEMY_KEEP["hurt"])
 
 
 ## STILLING (game.ts timeOf): how fast its time runs now: slowed by a Stilling hit, and in a bubble (a boss half as much).
@@ -2979,10 +2985,15 @@ func _die() -> void:
 	elif h2 != null and h2.has_method("own_voice"):
 		h2.own_voice(self, "death")
 	elif VOICE.has(kind) and (champion or mgr.kept_cry(VOICE[kind] + "_death", mgr.ENEMY_KEEP["death"])):
-		mgr.sfx.play(VOICE[kind] + "_death", -1.0 if champion else -4.0)
+		if art != null and art.get("who") != null:
+			mgr.sfx.play("amg_chip", -8.0)
+		else:
+			mgr.sfx.play(VOICE[kind] + "_death", -1.0 if champion else -4.0)
 	elif VOICE.has(kind):
 		# (THE FOURTEENTH BATCH: the others of a family die with the plain sound of one with no voice, ENEMY_KEEP)
-		mgr.sfx.play("monster_die", -3.1)
+		if art == null or art.get("who") == null:
+			# (the giant Amalgamation's small ones only by their bones)
+			mgr.sfx.play("monster_die", -3.1)
 	elif boss:
 		# (one whose end has been heard already does not roar once he is gone: act3/wsboss.gd anew)
 		if not (h2 != null and h2.has_method("unwritten") and h2.unwritten()):

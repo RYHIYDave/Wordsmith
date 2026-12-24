@@ -93,7 +93,7 @@ func _hurt(p: Dictionary, dmg: float, at := Vector2.INF, el := "", tick := false
 	if fm != null and is_instance_valid(fm):
 		fm.fear_move = str(p["fear_move"])
 	if p.has("of"):
-		hero.peril_by = {"of": p["of"], "roll_k": float(p.get("roll_k", 1.0))}
+		hero.peril_by = {"of": p["of"], "roll_k": float(p.get("roll_k", 1.0)), "mark": str(p["kind"])}
 	hero.hurt_by(dmg, e, by.get("words", []), by.get("half", {}), null, from)
 	hero.peril_by = {}
 	if fm != null and is_instance_valid(fm):
@@ -1128,7 +1128,7 @@ func _process(dt: float) -> void:
 						_hurt(p, p["dmg"])
 				if p["t"] >= MM.LOCKDOWN["stand"] + MM.LOCKDOWN["rise"]:
 					stays = false
-			"am_lines", "am_ring", "am_drop", "am_arm":
+			"am_lines", "am_ring", "am_drop", "am_arm", "am_grasp", "am_rubble":
 				# (the Ossuary Amalgamation's, floor 4's boss: at the foot of this file)
 				stays = _am_step(p)
 			"st_coals", "st_rake", "st_ring", "st_blast":
@@ -1686,7 +1686,7 @@ func _draw() -> void:
 				# (THE GAME'S OWN, rimePainted: spreading, lying, melting in)
 				if not _floor_of(p):
 					_draw_rime(p)
-			"am_lines", "am_ring", "am_drop", "am_arm":
+			"am_lines", "am_ring", "am_drop", "am_arm", "am_grasp", "am_rubble":
 				# (the Ossuary Amalgamation's, floor 4's boss: at the foot of this file)
 				_am_draw(p)
 			"st_coals", "st_rake", "st_ring", "st_blast":
@@ -1952,6 +1952,7 @@ const AM_BONE_DEEP := Color(0.69, 0.64, 0.88)
 const AM_RAG := [0.12, 0.83, 0.41, 0.66, 0.27, 0.95]
 
 var _am_heard := 0.0
+var _am_struck := -9.0
 
 
 ## Lines marked on the floor before monster `src`, each [from, to] as (tiles before it, tiles to the left it is drawn with,
@@ -1995,19 +1996,61 @@ func _am_step(p: Dictionary) -> bool:
 				# (it bursts where it lands)
 				p["done"] = 1
 				if hero.alive and hero.world.distance_to(at) <= n["r"]:
-					_hurt(p, p["dmg"])
+					if not n.has("rubble"):
+						_hurt(p, p["dmg"])
+					elif _clock - _am_struck >= 0.7:
+						# (a band closes on one spot: struck by one of them, the next is not a blow more)
+						_am_struck = _clock
+						_hurt(p, p["dmg"])
 				hero.kick(0.6)
 				# (heard, but not every skull of a wave at once: they would take every voice there is)
 				var now := Time.get_ticks_msec() / 1000.0
-				if now - _am_heard >= 0.04:
+				if now - _am_heard >= (0.4 if n.has("own") else 0.04):
 					_am_heard = now
-					sfx.play("hit", -12.0)
+					if n.has("own"):
+						sfx.play("amg_burst")
+					else:
+						sfx.play("hit", -12.0)
 			if p["done"] == 1 and p["t"] >= n["mite_at"]:
 				p["done"] = 2
 				var form: Callable = p["form"]
 				if form.is_valid():
 					form.call(at)
+				if n.has("rubble"):
+					# (what has fallen lies there a while, and is waded through)
+					list.append({"kind": "am_rubble", "x": p["x"], "y": p["y"], "t": 0.0, "n": n["rubble"], "own": true, "which": p["which"]})
 			return p["t"] < n["scuff"]
+		"am_rubble":
+			if hero.alive and hero.world.distance_to(at) <= float(p["n"]["r"]):
+				hero.chill(0.12, float(p["n"]["slow"]))
+			return p["t"] < p["n"]["lies"]
+		"am_grasp":
+			# (amalgam.gd GRASP: a ring of arms that closes like a hand: one blow in all)
+			var n: Dictionary = p["n"]
+			var u: float = p["t"] - float(n["warn"])
+			if not is_instance_valid(p["of"]) or p["of"].dead:
+				# (it has fallen: its hands strike nobody any more)
+				p["done"] = 2
+			if u >= 0.0 and not p.has("up"):
+				p["up"] = true
+				hero.kick(3.0)
+				sfx.play("amg_arms")
+			if p["done"] < 2 and u >= float(n["up"]) and u < float(n["shut"]) and hero.alive:
+				for q in p["spots"]:
+					if hero.world.distance_to(q) <= float(n["arm"]):
+						p["done"] = 2
+						_hurt(p, p["dmg"])
+						break
+			if p["done"] < 2 and u >= float(n["shut"]):
+				p["done"] = 2
+				hero.kick(2.0)
+				sfx.play("amg_shut")
+				if hero.alive and hero.world.distance_to(at) <= float(n["r"]) - 0.2:
+					var before = hero.last_blow
+					_hurt(p, p["dmg"])
+					if hero.alive and not is_same(before, hero.last_blow) and not hero.last_blow.get("dodged", false) and not hero.last_blow.get("blocked", false):
+						hero.held = maxf(hero.held, float(n["held"]))
+			return u < float(n["time"]) + float(n["after"])
 		"am_arm":
 			var n: Dictionary = p["n"]
 			if p["done"] == 0 and p["t"] >= p["hit"] + n["up"]:

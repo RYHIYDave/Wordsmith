@@ -38,7 +38,11 @@ var look
 var hero
 var zoom := 1.0
 var lean := 0.0
-var fighting := false
+var fighting := false:
+	set(on):
+		if on != fighting:
+			fighting = on
+			_softer(on)
 var _bits: Array = []
 var _spare: Array = []
 var _thin := 0.0
@@ -86,7 +90,7 @@ func _bit(move: Callable, dur: float, kind := -1, group := "bone") -> Dictionary
 		look.stands.add_child(s)
 	else:
 		s = _spare.pop_back()
-	s.texture = art._sheet(Ink.SHARED)
+	s.texture = Small.sheet("few") if group in ["grasp", "skull"] else art._sheet(Ink.SHARED)
 	s.visible = false
 	s.modulate = Color.WHITE
 	var b := {"s": s, "group": group, "kind": randi() % KINDS if kind < 0 else kind, "move": move, "t": 0.0, "dur": dur}
@@ -111,16 +115,18 @@ func _put(b: Dictionary, dt: float) -> bool:
 			key = "heave%d:%d" % [int(b["kind"]) % 3, int(p["i"])]
 		"arms":
 			key = "arms%d:%d" % [b["kind"], int(p["i"])]
+		"grasp":
+			key = ""
 		_:
-			key = "bone%d:%d" % [b["kind"], posmod(int(p.get("turn", 0.0)), 8)]
-	var q: Array = Ink._data["shared"][key]
+			key = "bone%d:%d" % [b["kind"], posmod(int(p.get("turn", 0.0)), 8)] if b["group"] != "skull" else ""
+	var q: Array = Small.data["few"][p["key"]] if b["group"] == "skull" else Small.data["few"]["grasp%d:%d" % [b["kind"], int(p["i"])]] if b["group"] == "grasp" else Ink._data["shared"][key]
 	s.region_rect = Rect2(q[0], q[1], q[2], q[3])
 	s.offset = -Vector2(q[4], q[5] + float(p.get("up", 0.0)))
 	s.position = Iso.to_screen(at.x, at.y)
 	var a: float = p.get("a", 1.0)
 	# (HE IS NEVER LOST: whatever of it stands before him goes thin; what stands where he does, behind him)
 	var d: Vector2 = s.position - hero.position
-	if d.y > -3.0 and d.y < 8.0 and b["group"] == "arms" and absf(d.x) < 40.0:
+	if d.y > -3.0 and d.y < 8.0 and b["group"] in ["arms", "grasp"] and absf(d.x) < 40.0:
 		s.position.y = hero.position.y - 3.0
 		s.offset.y += d.y + 3.0
 	elif d.y >= -3.0 and Rect2(s.offset, s.region_rect.size).has_point(-d - Vector2(0, 24)):
@@ -217,8 +223,8 @@ func drags(near: float, far: float, half: float) -> void:
 ## SOMETHING KICKS IT FROM WITHIN: heard, felt, a few bones knocked loose there.
 func kicked(hard: float) -> void:
 	hero.kick(1.2 + 1.8 * hard)
-	m.mgr.sfx.play("slam", -12.0 + 5.0 * hard)
-	m.mgr.sfx.play("hit", -9.0)
+	if hard > 0.9:
+		m.mgr.sfx.play("amg_kick", -11.0)
 	leap(_hole(), int(3 + 4 * hard), 0.3, 1.2, 34.0)
 
 
@@ -261,21 +267,23 @@ func slams(at: Vector2, bones := 38) -> void:
 	s.region_enabled = true
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	s.material = Ink.paint()
-	s.texture = art._sheet(Ink.SHARED)
-	var q: Array = Ink._data["shared"]["crack:%d" % Ink.eighth(m.face.x, m.face.y)]
-	s.region_rect = Rect2(q[0], q[1], q[2], q[3])
-	s.offset = -Vector2(q[4], q[5])
+	# (four slabs of the floor stood up before it, its fire under them, then cold: src/art/amalgam_small.ts slamSlabs)
+	var e8: int = Ink.eighth(m.face.x, m.face.y)
+	Small.on(s, "few", "slam:%d" % e8)
 	s.position = Iso.to_screen(m.world.x, m.world.y)
 	look.flat_layer.add_child(s)
 	look.flat_layer.move_child(s, get_index())
-	_cracks.append({"s": s, "t": 0.0})
+	_cracks.append({"s": s, "t": 0.0, "e": e8, "cold": false})
 
 
-## ITS FOUR GREAT ARMS DRIVEN IN: the floor broken round them, its stones up, and the floor heaving in a line from there to him, as they run on under it.
+## ITS FOUR GREAT ARMS DRIVEN IN: the floor broken round them, its stones up;
 func drives(at: Vector2) -> void:
 	slams(at, 9)
 	leap(at, 20, 0.9, 2.6, 90.0, false, true)
-	var to: Vector2 = hero.world
+
+
+## and the floor heaving in a line from there to where they will come up, as they run on under it.
+func runs_to(to: Vector2) -> void:
 	var way: Vector2 = (to - m.world).normalized()
 	var d0 := 2.3
 	var d1: float = m.world.distance_to(to) - 0.5
@@ -297,8 +305,6 @@ func wrenches(f: float, l: float, n := 11) -> void:
 	var at: Vector2 = m.world + w * f + Vector2(w.y, -w.x) * l
 	leap(at, n, 0.3, 1.7, 84.0, false, true)
 	hero.kick(1.6)
-	m.mgr.sfx.play("hit", -7.0)
-	m.mgr.sfx.play("slam", -9.0)
 
 
 func lands() -> void:
@@ -319,6 +325,10 @@ func _perils() -> void:
 		elif p.get("kind") == "am_arm" and (p["n"] as Dictionary).has("own") and not p.has("bone"):
 			p["bone"] = true
 			_arms(p)
+		elif p.get("kind") == "am_grasp" and not p.has("bone"):
+			p["bone"] = true
+			for q in p["spots"]:
+				_grasps(p, q)
 		elif p.get("kind") == "am_lines" and p.has("own") and not p.has("laid"):
 			p["laid"] = true
 			_lines.append({"p": p, "after": 0.0, "seed": randi() % 1000, "at": m.world, "face": m.face})
@@ -363,7 +373,7 @@ func _crack(a: Vector2, b: Vector2, w: float, hot: float, seed_: int, al: float)
 
 
 ## WHERE ITS FAN'S ARMS WILL COME DOWN, AND THE EDGE OF WHAT ITS MOUTH WILL RAKE IN (perils.gd am_lines, the rule's own places and times): the floor cracks
-## open there, out from under it, hotter till the blow; a hand's five fingers at a fan's end; then it cools and closes.
+## open there, out from under it, hotter till the blow; then it cools and closes. Plain rifts, no forks at their ends (cold, they looked like claws).
 func _line(e: Dictionary) -> void:
 	var p: Dictionary = e["p"]
 	var grow: float = p["grow"]
@@ -390,10 +400,6 @@ func _line(e: Dictionary) -> void:
 			var near := Vector2(a0.x, a0.y * side)
 			near = far.lerp(near, clampf(on * 1.7 + 0.25, 0.0, 1.0))
 			_on_floor(at + f * near.x + l * near.y, at + f * far.x + l * far.y, w * (1.25 if j == 0 or j == 4 else 0.8), hot, n + j, al)
-			for q in [-0.2, 0.22]:
-				# (the torn end of each, two fingers' marks)
-				var out: Vector2 = far + Vector2(0.16, q + 0.1 * side)
-				_on_floor(at + f * far.x + l * far.y, at + f * out.x + l * out.y, w * 0.5, hot, n + 9 * j, al)
 		return
 	for s in p["segs"]:
 		n += 1
@@ -401,11 +407,7 @@ func _line(e: Dictionary) -> void:
 		var b: Vector2 = a.lerp(s[1], k) if grow > 0.0 else s[1]
 		var wa: Vector2 = at + f * a.x + l * a.y
 		var wb: Vector2 = at + f * b.x + l * b.y
-		if _on_floor(wa, wb, w, hot, n, al) and k > 0.95:
-			var way: Vector2 = (wb - wa).normalized()
-			for j in 4:
-				var tip: Vector2 = wb + way.rotated((j - 1.5) * 0.42) * (0.5 if j == 1 or j == 2 else 0.4)
-				_on_floor(wb, tip, w * 0.55, hot, n * 5 + j, al)
+		_on_floor(wa, wb, w, hot, n, al)
 
 
 ## (a crack from `a` to `b`, tiles, as far as there is floor to crack: whether it got there)
@@ -442,6 +444,21 @@ func _skull(p: Dictionary) -> void:
 			return {}
 		var q := (k - 0.25) / 0.75
 		return {"at": from.lerp(to, 0.4 + 0.6 * q), "up": 640.0 * (1.0 - q) * (1.0 + 0.4 * q), "turn": t0 + 12.0 * t}, wait + fly, 0)
+
+
+## (ONE ARM OF THE RING THAT CLOSES, at `q`, leaning in over the middle of it as it shuts: amalgam_small.gd `grasp`)
+func _grasps(p: Dictionary, q: Vector2) -> void:
+	var warn: float = p["n"]["warn"]
+	var ats: Array = Small.data["grasp"]
+	var e := Ink.eighth(float(p["x"]) - q.x, float(p["y"]) - q.y)
+	_bit(func(t: float) -> Dictionary:
+		if t < warn:
+			return {}
+		var i := 0
+		for j in ats.size():
+			if float(ats[j]) <= t - warn + 0.001:
+				i = j
+		return {"at": q, "i": i}, warn + float(p["n"]["time"]), e, "grasp")
 
 
 ## (ITS OWN HANDS, up from under where it drove them in; its left, its right)
@@ -516,6 +533,12 @@ func _draw() -> void:
 			var col: Color = s[1]
 			col.a = float(s[2]) * minf(1.4, _hot)
 			draw_colored_polygon(_pool(c, r * float(s[0]), int(float(s[0]) * 10.0)), col)
+	if float(_ember[1]) > 0.02:
+		var c0: Vector2 = Iso.to_screen(_ember[0].x, _ember[0].y) + Vector2(0, -2)
+		for s in [[1.0, Color("#a8482c"), 0.2], [0.66, Color("#e07a3c"), 0.24], [0.36, Color("#ffc878"), 0.3]]:
+			var col: Color = s[1]
+			col.a = float(s[2]) * float(_ember[1])
+			draw_colored_polygon(_pool(c0, 40.0 * float(s[0]) * (0.6 + 0.4 * float(_ember[1])), int(float(s[0]) * 10.0) + 3), col)
 	if m.dead or not _aimed():
 		return
 	# (touch.gd _lock_ring, line for line, but under it)
@@ -534,10 +557,97 @@ func _draw() -> void:
 			draw_rect(Rect2((c / 2.0 + Vector2(roundf((cos(a) - sin(a)) * 16.0 * rr), roundf((cos(a) + sin(a)) * 8.0 * rr))).floor() * 2.0, Vector2(2, 2)), Touch.RING[int(w[1])])
 
 
+## THE SEVEN SKULLS OF HIS BROW, last of all (painted till BROW_GOES of src/art/amalgam_giant.ts, 1.4 s into his fall): tossed as he gives way under them, they come
+## down one after another, knock on the heap and roll off it; the last to the hero's boot, as the first of him came, and there his fire goes out.
+const SKULLS := {"go": 1.4, "first": 1.95, "each": 0.21, "heap": 30.0, "roll": 1.44, "lie": 27.0, "r": 10.2}
+var _down := false
+var _tells: Array = []
+## (the last of his fire, in the skull at the hero's boot: where, and how much is left)
+var _ember := [Vector2.ZERO, 0.0]
+
+## The furthest open floor on the way from `a` to `b`.
+func _open_floor(a: Vector2, b: Vector2) -> Vector2:
+	for k in 12:
+		var p := b.lerp(a, k / 12.0)
+		if m.mgr.map.walkable(floori(p.x), floori(p.y)):
+			return p
+	return a
+
+
+func skulls_down() -> void:
+	_down = true
+	var f := Vector2.from_angle(roundf(m.face.angle() / (PI / 4.0)) * PI / 4.0)
+	var l := Vector2(f.y, -f.x)
+	var mid: Vector2 = m.world + f * 0.4
+	var to: Vector2 = hero.world - mid
+	var brow: Array = Small.data["brow"]
+	var t_in: float = m._anim_t
+	_tells = [[1.62, "amg_fall", 0.0], [1.95, "amg_rain", 2.3]]
+	for n in 7:
+		var b: Array = brow[[0, 6, 1, 5, 3, 2, 4][n]]
+		var last := n == 6
+		var way: Vector2 = to.normalized() if last and to.length() > 0.5 else Vector2.from_angle(PI / 4.0 + [-1.5, 1.45, -0.95, 0.9, -0.42, 0.36, 0.0][n])
+		# (out from under the heap, down the screen from it, where they are seen to lie)
+		var end := {"p": _open_floor(mid, mid + way * (3.0 + 0.4 * (n % 3)))}
+		var p0: Vector2 = m.world + f * float(b[0]) + l * float(b[1])
+		var z0: float = float(b[2]) - float(SKULLS["r"])
+		var p1 := mid + way * 0.45
+		var land: float = float(SKULLS["first"]) + float(SKULLS["each"]) * n
+		var air := land - float(SKULLS["go"])
+		var v := (float(SKULLS["heap"]) - z0 + 320.0 * air * air) / air
+		var rolls: float = float(SKULLS["roll"]) if last else 1.1
+		var ab := "a" if way.x - way.y > 0.0 else "b"
+		_tells.append([land, "amg_burst", -7.0])
+		if last:
+			_tells.append([land + 0.18, "amg_skull", 0.0])
+		var where := func(t0: float) -> Dictionary:
+			var t := t0 + t_in
+			if t < float(SKULLS["go"]):
+				return {}
+			if t < land:
+				if last and hero.alive:
+					# (to where his boot is as it comes off the heap)
+					var h_to: Vector2 = hero.world - mid
+					end["p"] = _open_floor(mid, mid + h_to.normalized() * clampf(h_to.length() - 0.6, 1.0, 8.0))
+				var q := t - float(SKULLS["go"])
+				return {"at": p0.lerp(p1, q / air), "up": maxf(0.0, z0 + v * q - 320.0 * q * q), "key": "%sroll:%d" % [ab, posmod(int(q * (15.0 + n)), 16)]}
+			if t < land + 0.18:
+				return {"at": p1, "up": float(SKULLS["heap"]) + 9.0 * sin(PI * (t - land) / 0.18), "key": "%sroll:%d" % [ab, posmod(int((t - land) * 30.0), 16)]}
+			var x := minf(1.0, (t - land - 0.18) / rolls)
+			var gone := 1.0 - (1.0 - x) * (1.0 - x)
+			var all := p1.distance_to(end["p"])
+			var off := all * (1.0 - gone)
+			var e := {"at": p1.lerp(end["p"], gone), "up": float(SKULLS["heap"]) * (1.0 - smoothstep(0.0, minf(1.6, all), all * gone)),
+				"key": "%sroll:%d" % [ab, posmod(int(roundf(-off * 39.19 / float(SKULLS["r"]) / deg_to_rad(22.5))), 16)], "a": clampf((float(SKULLS["lie"]) - t) / 1.5, 0.0, 1.0)}
+			if last and x >= 1.0:
+				# (it lies; the last of his fire in its eyes, and that goes out)
+				var s := t - land - 0.18 - rolls
+				var lit := 2 if s < 0.7 else (1 if s < 1.15 else (0 if s < 1.6 else -1))
+				_ember = [e["at"], clampf(1.0 - s / 1.6, 0.0, 1.0)]
+				if lit >= 0:
+					e["key"] = "%slight:%d" % [ab, maxi(0, lit - (1 if int(s * 11.0) % 4 == 3 else 0))]
+			return e
+		_bit(func(t: float) -> Dictionary:
+			var e: Dictionary = where.call(t)
+			if e.is_empty():
+				return e
+			var high: float = e["up"]
+			return {"at": (e["at"] as Vector2) - Vector2(0.02, 0.02), "up": 0.0, "key": "skullshade:0", "a": 0.5 * float(e.get("a", 1.0)) * clampf(1.0 - high / 60.0, 0.0, 1.0)}, float(SKULLS["lie"]), 0, "skull")
+		_bit(where, float(SKULLS["lie"]), 0, "skull")
+
+
 # --- each frame ---
 
 func _process(dt: float) -> void:
 	_clock += dt
+	if m != null and is_instance_valid(m) and m.dead and m._list == "die":
+		if not _down:
+			skulls_down()
+			_softer(false)
+		for i in range(_tells.size() - 1, -1, -1):
+			if m._anim_t >= float(_tells[i][0]):
+				m.mgr.sfx.play(_tells[i][1], _tells[i][2])
+				_tells.remove_at(i)
 	for i in range(_bits.size() - 1, -1, -1):
 		if not _put(_bits[i], dt):
 			_drop(_bits[i])
@@ -545,6 +655,9 @@ func _process(dt: float) -> void:
 	for i in range(_cracks.size() - 1, -1, -1):
 		var e: Dictionary = _cracks[i]
 		e["t"] += dt
+		if not e["cold"] and float(e["t"]) > 1.3:
+			e["cold"] = true
+			Small.on(e["s"], "few", "slamcold:%d" % int(e["e"]))
 		(e["s"] as Sprite2D).modulate.a = clampf((3.2 - float(e["t"])) / 0.8, 0.0, 1.0)
 		if float(e["t"]) > 3.2:
 			e["s"].queue_free()
@@ -654,8 +767,8 @@ func _walks() -> void:
 	var q := floori(m._anim_t / 1.6 * 4.0 - 0.22 * 4.0)
 	if q != _steps:
 		if _steps >= 0 and m.world.distance_to(hero.world) < 11.0:
-			m.mgr.sfx.play("slam", -15.0 if q % 2 else -12.0)
-			m.mgr.sfx.play("hit", -17.0)
+			if q % 2 == 0:
+				m.mgr.sfx.play("amg_hand")
 			hero.kick(0.7)
 			var f: Vector2 = m.face.normalized()
 			var l := Vector2(f.y, -f.x)
@@ -694,7 +807,16 @@ func _camera(dt: float) -> void:
 	cam.offset.y += roundf(lean)
 
 
+## What is not his is heard a little softer while he is fought (docs/audit/2026-12-24/sounds/bones/HOW.md; the Ranger's bow, which hisses, by the measure of his film).
+func _softer(on: bool) -> void:
+	if m == null or not is_instance_valid(m) or m.mgr == null or m.mgr.sfx == null:
+		return
+	m.mgr.sfx.mix = {"step_stone": ["", -2.0], "whirl": ["", -4.0], "power": ["", -7.0, false, 0, false, 0.45], "hit": ["", -1.0], "crit": ["", -3.0], "swing": ["", -3.0], "dodge": ["", -2.0],
+		"lunge": ["", -2.0], "slam": ["", -5.0], "bowDraw": ["", -12.0], "arrowHit": ["", -7.0], "shot": ["", -1.0]} if on else {}
+
+
 func _exit_tree() -> void:
+	_softer(false)
 	for b in _bits:
 		if is_instance_valid(b["s"]):
 			b["s"].queue_free()
@@ -712,11 +834,24 @@ func _exit_tree() -> void:
 
 
 ## ITS MARKS ON THE FLOOR, each where the rule has it (perils.gd am_drop, am_arm): the paving breaks and tips up round the place, its fire showing in the cracks,
-## and the skull's own shadow closes on it; then it lies cold and is gone. (src/art/amalgam_small.ts brokenPaving.)
+## and the skull's own shadow closes on it; then it lies cold and is gone. (src/art/amalgam_small.ts slabs.)
 static func mark(c: CanvasItem, p: Dictionary, over := false) -> void:
 	var n: Dictionary = p["n"]
 	var at := Iso.to_screen(p["x"], p["y"])
-	if p["kind"] == "am_drop":
+	if p["kind"] == "am_rubble":
+		var t: float = p["t"]
+		var k := clampf((float(n["lies"]) - t) / 0.6, 0.0, 1.0)
+		if not over:
+			Small.draw_on(c, "rubble:%d" % posmod(int(p["which"]), 3), at, Color(1, 1, 1, k))
+	elif p["kind"] == "am_grasp":
+		var u: float = float(p["t"]) - float(n["warn"])
+		for q in p["spots"]:
+			var s := Iso.to_screen(q.x, q.y)
+			if u < 0.0:
+				Small.draw_on(c, "split:%d" % mini(4, int((1.0 + u / float(n["warn"])) * 5.0)), s, Color(1, 1, 1, 0.8 if over else 1.0))
+			elif not over and u > float(n["time"]) - 0.1:
+				Small.draw_on(c, "split:5", s, Color(1, 1, 1, 0.8 * clampf(1.0 - (u - float(n["time"])) / float(n["after"]), 0.0, 1.0)))
+	elif p["kind"] == "am_drop":
 		var t: float = p["t"]
 		if t < -float(n["fly"]):
 			return
@@ -744,7 +879,7 @@ class Marks extends Node2D:
 		if g == null or not is_instance_valid(g.m):
 			return
 		for p in g.m.mgr.perils.list:
-			if (p.get("kind") == "am_drop" or p.get("kind") == "am_arm") and (p["n"] as Dictionary).has("own"):
+			if p.get("kind") in ["am_grasp", "am_rubble"] or ((p.get("kind") == "am_drop" or p.get("kind") == "am_arm") and (p["n"] as Dictionary).has("own")):
 				g.mark(self, p)
 
 
@@ -758,7 +893,7 @@ class Over extends Node2D:
 		var at: Vector2 = g.m.position + g.m._sprite.position
 		var box := Rect2(at + g.m._sprite.offset * g.m._sprite.scale, g.m._sprite.texture.get_size() * g.m._sprite.scale)
 		for p in g.m.mgr.perils.list:
-			if (p.get("kind") == "am_drop" or p.get("kind") == "am_arm") and (p["n"] as Dictionary).has("own"):
+			if p.get("kind") == "am_grasp" or ((p.get("kind") == "am_drop" or p.get("kind") == "am_arm") and (p["n"] as Dictionary).has("own")):
 				var c := Iso.to_screen(p["x"], p["y"])
 				if c.y < at.y and box.has_point(c):
 					g.mark(self, p, true)

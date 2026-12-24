@@ -216,6 +216,8 @@ function skinOf(P: AgPose): (u: number, v: number, lift?: number) => { p: V3; n:
   };
 }
 
+/** As it comes apart (`apart`, seconds of its fall): when its brow's skulls leave the painted body, and by when all the rest lies. */
+export const BROW_GOES = 0.3, ALL_DOWN = 1.42;
 /** THE LIE OF ITS BONES, the same in every pose: big things first. */
 const BLADES = [[0.3, -34, 21, 15, 12], [0.5, 6, 24, 17, -14], [0.44, 58, 22, 16, 8], [0.72, -44, 22, 16, 10], [0.18, 22, 20, 14, -10], [0.74, 34, 20, 15, -8], [0.56, -98, 19, 14, 0], [0.5, 112, 19, 14, 0], [0.24, 96, 20, 14, 6], [0.2, -92, 20, 14, -6]] as const;
 const CAGES = [[0.62, -8, 26, 1], [0.34, 26, 30, -1], [0.4, -66, 28, 1], [0.7, 78, 26, -1], [0.56, 180, 34, 1], [0.27, 158, 30, 1]] as const;
@@ -438,6 +440,8 @@ export function solidOf(P: AgPose, still?: boolean): Solid7 {
     for (const [n, l] of by) {
       g++;
       if (/^(core|hole)/.test(n)) continue;
+      // (THE SEVEN SKULLS OF ITS BROW fall last and by themselves, in the game: amalgam_giant.gd `skulls_down`; painted only till then)
+      if (T >= BROW_GOES && /^s\d/.test(n)) continue;
       // (THE FIRE goes down with the mouth, shrinks, and is out before the last skull lies)
       if (/^(gorge|fire)/.test(n)) {
         const q = clamp((T - 0.45) / 0.75), z0 = P.mouth.p[2], down = Math.max(20, z0 - 380 * Math.max(0, T - 0.45) ** 2) - z0, s = (1 - q) ** 0.7;
@@ -446,9 +450,12 @@ export function solidOf(P: AgPose, still?: boolean): Solid7 {
         continue;
       }
       const h = (k: number): number => hash(g, k, 811), c = mul(l.reduce((a, t) => add(a, add(t.p[0], add(t.p[1], t.p[2]))), [0, 0, 0] as V3), 1 / (l.length * 3)), out = norm(sub(c, mid));
-      const vel: V3 = [out[0] * (34 + 92 * h(1)) + 30 * (h(2) - 0.5), out[1] * (34 + 92 * h(1)) + 30 * (h(3) - 0.5), 60 + 170 * h(4) + 40 * out[2]];
+      const vel: [number, number, number] = [out[0] * (34 + 92 * h(1)) + 30 * (h(2) - 0.5), out[1] * (34 + 92 * h(1)) + 30 * (h(3) - 0.5), 60 + 170 * h(4) + 40 * out[2]];
       // (from the hands down: hands, forearms, upper arms; the trunk; the mouth; the skulls last)
-      const arm = /^(?:front|hind|reach|top|back)[LR](.)/.exec(n)?.[1], late = arm ? { h: 0, f: 0.08, e: 0.12, u: 0.16, s: 0.24 }[arm]! + 0.09 * h(5) : /^[st]\d/.test(n) ? 0.78 + 0.3 * h(5) : /^(j|tu|tl)\d/.test(n) ? 0.5 + 0.16 * h(5) : /^[dl]\d/.test(n) ? 0 : 0.28 + 0.26 * h(5), tt = Math.max(0, T - late), low = 3 + 3 * h(6), land = (vel[2] + Math.sqrt(vel[2] ** 2 + 2 * G * Math.max(0, c[2] - low))) / G, f = Math.min(tt, land), d: V3 = [c[0] + vel[0] * f, c[1] + vel[1] * f, Math.max(low, c[2] + vel[2] * f - (G / 2) * f * f)];
+      const arm = /^(?:front|hind|reach|top|back)[LR](.)/.exec(n)?.[1], late = arm ? { h: 0, f: 0.08, e: 0.12, u: 0.16, s: 0.24 }[arm]! + 0.09 * h(5) : /^s\d/.test(n) ? 9 : /^t\d/.test(n) ? 0.5 + 0.3 * h(5) : /^(j|tu|tl)\d/.test(n) ? 0.5 + 0.16 * h(5) : /^[dl]\d/.test(n) ? 0 : 0.28 + 0.26 * h(5), low = 3 + 3 * h(6), tt = Math.max(0, T - late), whole1 = Math.max(0.1, ALL_DOWN - late);
+      // (thrown no higher than lets it lie when the last picture of it is painted)
+      vel[2] = Math.min(vel[2], (low - c[2]) / whole1 + (G / 2) * whole1);
+      const land = (vel[2] + Math.sqrt(vel[2] ** 2 + 2 * G * Math.max(0, c[2] - low))) / G, f = Math.min(tt, land), d: V3 = [c[0] + vel[0] * f, c[1] + vel[1] * f, Math.max(low, c[2] + vel[2] * f - (G / 2) * f * f)];
       const ax = norm([h(7) - 0.5, h(8) - 0.5, 0.6 * (h(9) - 0.5)]), an = (200 + 420 * h(10)) * f, go = (p: V3): V3 => { const q2 = add(d, turn(sub(p, c), ax, an)); return [q2[0], q2[1], Math.max(0.4, q2[2])]; };
       for (const t of l) { t.p = [go(t.p[0]), go(t.p[1]), go(t.p[2])]; t.n = turn(t.n, ax, an); b.tris.push(t); }
     }
@@ -461,6 +468,12 @@ export function solidOf(P: AgPose, still?: boolean): Solid7 {
   for (const t of b.tris) t.p = [z(t.p[0]), z(t.p[1]), z(t.p[2])];
   b.glows.forEach((l, i) => { b.glows[i] = { a: z(l.a), b: z(l.b), r: l.r * SIZE, k: l.k }; });
   return b;
+}
+
+/** Its brow's seven skulls as it comes apart: [tiles ahead, tiles to its left, dots up]. */
+export function browAt(P: AgPose): V3[] {
+  const b = solidOf(P), names = b.partNames();
+  return Array.from({ length: 7 }, (_, i) => { const l = b.tris.filter((t) => new RegExp(`^s${i}(?!\\d)`).test(names[t.g])); const c = mul(l.reduce((a, t) => add(a, add(t.p[0], add(t.p[1], t.p[2]))), [0, 0, 0] as V3), 1 / Math.max(1, l.length * 3)); return [+(c[0] / 39.19).toFixed(3), +(c[1] / 39.19).toFixed(3), Math.round(c[2])] as V3; });
 }
 
 export function paintAg(P: AgPose, view: PaintView, flat = false): Drawn7 {

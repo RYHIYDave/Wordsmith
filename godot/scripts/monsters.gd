@@ -893,7 +893,8 @@ func wake(m: Monster) -> void:
 			# (THE HOLLOW STAG DRAWN ANEW bellows once as he comes: in his entrance, waiting in his tree for it; without one, here)
 			if not m.has_meta("came") and not m.has_meta("branches"):
 				Monster.Stags.bellow(self)
-		else:
+		elif not (m.kind == "amalgam" and m.h2 != null and m.h2.get("giant") != null and load("res://scripts/boss_cines/amalgam.gd").AMALGAM_INTRO):
+			# (the giant Amalgamation has roared as his entrance ends: not again at once)
 			sfx.play(str(Monster.BOSS_VOICE[m.kind]) + "_roar")
 	elif m.kind == "stoker" and m.has_meta("roars_in_scene"):
 		# (painted anew: he roars in his arrival, once: boss_cines/stoker.gd)

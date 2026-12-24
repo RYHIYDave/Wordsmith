@@ -562,6 +562,13 @@ class Hall extends Node:
 
 	## (its rolling heard: bone on stone at every flag's edge it goes over, near or far, slower and slower)
 	func _knocks(off: float, _p: Vector2) -> void:
+		if giant:
+			# (one roll, from afar to his boot, its knock and its rocking in it; then the pour, from the snatch to the last drag inward)
+			if _once("roll", BUMP - 1.44):
+				_hear("amg_skull", 0.0)
+			if _once("snatch", SNATCH):
+				_hear("amg_pour", 0.0)
+			return
 		if t < BUMP and absf(off - last_knock) >= 0.42 and t - knock_t > 0.075:
 			last_knock = off
 			knock_t = t
@@ -589,6 +596,9 @@ class Hall extends Node:
 
 	## THE RATTLE, from everywhere, and building; cut off as it stands up. (And nothing under its line but its breath.)
 	func _noise() -> void:
+		if giant:
+			_his_noise()
+			return
 		if _once("rattle", POURS - 0.12):
 			_hear("f4_bones", -7.0)
 			_hold("bones")
@@ -635,6 +645,32 @@ class Hall extends Node:
 				else:
 					P[0].volume_db = float(P[2]) - 40.0 * q
 
+	## (the giant's own sounds, one to each thing he does: docs/audit/2026-12-24/sounds/bones/HOW.md)
+	func _his_noise() -> void:
+		for i in 9:
+			if _once("pour%d" % i, POURS + 2.0 * (1.0 - pow(1.0 - i / 9.0, 1.7))):
+				m.mgr.hero.kick(0.35 + 0.18 * i)
+		for a in [["arm0", 0.95], ["arm1", 1.18], ["arm2", 1.4], ["arm3", 1.62]]:
+			if _once(a[0], HEAP + float(a[1])):
+				if a[0] != "arm1":
+					_hear("amg_hand", -2.5)
+				m.mgr.hero.kick(1.2)
+		if _once("rears", HEAP + Times.REARS - 0.05):
+			_hear("amg_rise", 0.0)
+		if _once("up", HEAP + Times.UP - 0.08):
+			m.mgr.hero.kick(3.0)
+		if _once("us", HEAP + Times.US):
+			m.mgr.hero.kick(2.0)
+		if _once("back", HEAP + Times.BACK):
+			_hear("amalgam_roar", -3.0, 0.85)
+		for i in 6:
+			if _once("plant%d" % i, SETTLED + 0.12 + 0.067 * i):
+				if i == 0 or i == 4:
+					_hear("amg_hand", 0.0)
+				m.mgr.hero.kick(0.9 + 0.25 * i)
+		if _once("heave", SETTLED + Times.HEAVES):
+			m.mgr.hero.kick(3.0)
+
 	func _hold(k: String) -> void:
 		var p = m.mgr.sfx.last_player
 		if p != null:
@@ -674,9 +710,12 @@ class Hall extends Node:
 		for q in ([] if giant else [[here + f * 2.6, 3.2], [here + f * 3.9 + l * 0.95, 1.5], [here + f * 3.9 - l * 0.95, 1.5]]):
 			P.am_ring(q[0].x, q[0].y, q[1], A.SLAM_RING)
 			c.hand(P.list.back())
-		_hear("slam", 2.0)
-		_hear("explode", -1.0, 0.85)
-		_hear("boss_roar", -5.0)
+		if giant:
+			_hear("amg_fall", 0.0)
+		else:
+			_hear("slam", 2.0)
+			_hear("explode", -1.0, 0.85)
+			_hear("boss_roar", -5.0)
 		if giant and m.h2.giant != null:
 			# (the hall's own broken paving leaps, no dust)
 			m.h2.giant.leap(here + f * 2.7, 26, 0.9, 3.0, 96.0, false, true)
@@ -701,9 +740,11 @@ class Hall extends Node:
 	func _rain() -> void:
 		if hit_t < 0.0:
 			return
-		if _once("drag", SETTLED - 0.3):
+		if _once("drag", SETTLED - 0.3) and not giant:
 			_hear("bones_aggro", -9.0, 0.8)
-		for i in 5:
+		if giant and _once("rains", hit_t + 0.4):
+			_hear("amg_rain", 0.0)
+		for i in (0 if giant else 5):
 			if _once("rain%d" % i, hit_t + 0.36 + 0.09 * i):
 				_hear("bones_death" if i % 2 else "atkBones", -10.0 - 1.5 * i, 1.0 + 0.07 * i)
 		var hero_w: Vector2 = m.mgr.hero.world

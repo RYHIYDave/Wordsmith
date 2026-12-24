@@ -220,6 +220,16 @@ func run(main, hero, d: String) -> void:
 		_stand(HOME, HOME + Vector2(-D, -D) * 2.4)
 		await _for(0.2)
 		await _move(2, Vector2.ZERO, 0.0, 0.8)
+	if does.call("turns"):
+		# (turned right round and round again, a new side's moves read each time: not a frame of it without its picture)
+		var gone := 0
+		_stand(HOME, HOME + Vector2(1, 0) * 4.0)
+		for i in 160:
+			boss.face = Vector2.from_angle(i / 40.0 * TAU)
+			boss.h2.giant.art.turn(boss.face, 0.1)
+			await _frame()
+			gone += 1 if boss._sprite.texture == null or not boss._sprite.visible else 0
+		_line(gone == 0, "turned round and round, it is there in every frame (%d without it)" % gone)
 	if does.call("struck"):
 		_stand(HOME, HOME + Vector2(1, 0) * 2.5)
 		await _for(0.3)
@@ -239,7 +249,7 @@ func run(main, hero, d: String) -> void:
 	_line(im.get_pixel(0, 0).a == 0.0 and im.get_used_rect().size.x > 100, "a copy of its picture has its colours, and nothing round it")
 	boss.burn_t = 0.0
 	_line(crown >= 40.0, "its hands at their highest %.0f dots down the screen (its name and its life take 40)" % crown)
-	_line(most > 0 and most < 110000000, "its pictures hold %.1f MB" % (most / 1e6))
+	_line(most > 0 and most < 90000000, "its pictures hold %.1f MB" % (most / 1e6))
 	if does.call("die"):
 		_stand(HOME, HOME + Vector2(1, 0) * 3.6)
 		await _for(0.5)

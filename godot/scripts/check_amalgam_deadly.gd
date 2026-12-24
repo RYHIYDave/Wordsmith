@@ -51,6 +51,10 @@ func _watch() -> void:
 		_last = null
 		_since = -1.0
 		return
+	if OS.has_environment("WS_AM_ONLY") and _boss.h2 != null and not _boss.h2.cds.is_empty():
+		# (one move and no other, to measure it by itself: its place in ACTS)
+		for k in _boss.h2.cds.size():
+			_boss.h2.cds[k] = minf(_boss.h2.cds[k], 2.5) if k == int(OS.get_environment("WS_AM_ONLY")) else 9.0
 	var a = _act(_boss)
 	if a != null and not is_same(a, _last):
 		_used[_id_of(_boss, a)] = int(_used.get(_id_of(_boss, a), 0)) + 1
@@ -97,5 +101,5 @@ func run(main, hero, d: String) -> void:
 				for o in _opens:
 					gaps[o[0]] = snappedf(minf(float(gaps.get(o[0], 99.0)), float(o[1])), 0.01)
 				print("AMDEADLY " + JSON.stringify({"cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "used": _used.duplicate(), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
-					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix("ratking:"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)]), "warned": least, "stood": gaps}))
+					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix("ratking:"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001), snappedf(float(b["t"]), 0.1)]), "warned": least, "stood": gaps}))
 	print("AMDEADLY done")

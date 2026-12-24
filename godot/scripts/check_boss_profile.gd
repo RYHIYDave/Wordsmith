@@ -617,6 +617,9 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				# (his fight's own name for what struck: colossus.gd _handle keeps it)
 				mv = str(boss.h2.a1.get("lastBy", ""))
 				idx = 1
+			if kind == "amalgam" and str(lb.get("mark", "")) != "":
+				# (a skull of its rain, an arm out of the floor: named for what it is, whatever it is doing by then)
+				mv = {"am_drop": "rain", "am_arm": "floorArms", "am_grasp": "floorArms"}.get(str(lb["mark"]), mv)
 			var fell: bool = float(lb.get("dmg", 0.0)) >= pl - 0.01
 			var top: float = took * float(lb.get("roll_k", 1.0))
 			blows.append({"t": t, "mv": mv, "idx": idx, "share": took / whole, "top": top / whole, "hard": float(lb.get("hard", 1.0)), "fell": fell})
@@ -664,7 +667,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			if not b_on:
 				continue
 			# (the Ossuary Amalgamation's skulls and floor arms carry its blow, not itself: read as its own)
-			if p.get("src") == boss or p.get("of") == boss or (kind == "amalgam" and str(p["kind"]) in ["am_drop", "am_arm"]):
+			if p.get("src") == boss or p.get("of") == boss or (kind == "amalgam" and str(p["kind"]) in ["am_drop", "am_arm", "am_grasp"]):
 				_mark_danger(boss, p, t, dangers, warned)
 				if str(p["kind"]) == "warn":
 					mark_t = t
@@ -1398,7 +1401,12 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 		"am_drop":
 			# (a skull of its rain: where it lands, from its shadow)
 			var left := -float(p["t"])
-			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p["n"]["r"]) + PAD * 0.5, "len": left, "until": t + left + 0.1, "label": "rain"}
+			var seen_for := minf(left, float(p["n"]["fly"]))
+			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p["n"]["r"]) + PAD * 0.5, "show": left - seen_for, "len": seen_for, "until": t + left + 0.1, "label": "rain"}
+		"am_grasp":
+			# (its arms in a ring that closes: inside it, and on it, until it has closed)
+			var left := float(p["n"]["warn"]) + float(p["n"]["shut"])
+			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p["n"]["r"]) + float(p["n"]["arm"]) + PAD * 0.5, "len": left, "until": t + left + 0.1, "label": "floorArms"}
 		"am_arm":
 			# (a hole of arms of the dead: where they burst up)
 			var left := float(p["hit"]) + float(p["n"]["up"]) - float(p["t"])

@@ -199,6 +199,35 @@ export function chipPainted(kind: number, i: number): Drawn {
   return finish(b, 'toward', 34, 34, 17, 17, null, 1);
 }
 
+// --- ITS ARMS ROUND HIM, AND WHAT ITS RAIN LEAVES ---
+/** Seconds since they burst up: the pictures of one arm of the ring that closes like a hand (amalgam.gd GRASP: shut at 0.5, up till 1.0). */
+export const GRASP_AT = [0, 0.04, 0.1, 0.2, 0.32, 0.4, 0.46, 0.5, 0.98, 1.1, 1.22, 1.34] as const;
+/** ONE ARM OF THE RING, seen as it leans in along `view`: straight up with its hand wide open, then over at the wrist and the elbow, its fingers in over whoever stands in the middle; and dragged down again. */
+export function graspArm(t: number, view: View): Drawn {
+  const q = begin(), { b, ivory, honey, old, black } = q, up = t < 0.1 ? mixn(0.32, 1, (t / 0.1) ** 0.6) : t < 1 ? 1 : Math.max(0.04, 1 - ((t - 1) / 0.36) ** 1.3), shut = clamp((t - 0.2) / 0.3) ** 1.6, k = 9.4, lift = 82 * up;
+  const foot: V3 = [-7 - 5 * shut, 0, -60], el: V3 = [-9 + 5 * shut, 0, lift * mixn(0.42, 0.5, shut) - 6], wr: V3 = [mixn(-8, 25, shut), 0, lift - mixn(18, 14, shut)], d = norm([mixn(-0.12, 0.92, shut), 0, mixn(1, -0.28, shut)]), sd: V3 = [0, 1, 0];
+  longBone(b, 'e', honey, foot, el, k * 0.7, [1, 0, 0], 2.5, 1.45);
+  longBone(b, 'u', ivory, at3(el, sd, k * 0.5), at3(wr, sd, k * 0.55), k * 0.56, sd, 2, 1.45);
+  longBone(b, 'v', honey, at3(el, sd, -k * 0.5), at3(wr, sd, -k * 0.55, d, -2), k * 0.48, mul(sd, -1), 2, 1.45);
+  deadHand(b, 'h', ivory, wr, d, sq([-1, 0, 0.5 * shut], d), 1, mixn(0.02, 0.42, shut), 6.1, 1.25);
+  for (let i = 0; i < 9; i++) { const e = (j: number): V3 => { const a = (j / 9) * 2 * Math.PI, w = 20 * (0.8 + 0.4 * hash(j % 9, 7, 3)); return [Math.cos(a) * w - 6, Math.sin(a) * w, 0.5]; }; b.tri('o', black, [-6, 0, 0.5], e(i), e(i + 1), 0, 0); }
+  for (let i = 0; i < 6; i++) {
+    const h = (z: number): number => hash(i, z, 917), a = (i + 0.5 * h(1)) * 1.05, r = 20 + 8 * h(2) + 5 * clamp(t / 0.1), o: V3 = [Math.cos(a), Math.sin(a), 0], s = norm(cross(UP, o)), n = norm(at3(UP, o, -0.7 - 0.5 * h(3)));
+    b.block(`p${i}`, old, [o[0] * r - 6, o[1] * r, 3.5], mul(s, 7 + 4 * h(4)), mul(cross(n, s), 5 + 3 * h(5)), mul(n, 1.8), -0.1);
+  }
+  floored(b);
+  return finish(b, view, 200, 190, 100, 140, ENEMY_RIM);
+}
+/** WHAT A SKULL OF ITS RAIN LEAVES LYING: broken paving and bones on it, knee-high, in the way. */
+export const RUBBLES = 3;
+export function rubble(i: number): Drawn {
+  const q = begin(), { b, old } = q, h = (j: number, z: number): number => hash(j + i * 20, z, 1801);
+  for (let j = 0; j < 7; j++) { const a = (j + 0.6 * h(j, 1)) * 0.9, r = 9 + 15 * h(j, 2), n = norm([0.7 * (h(j, 3) - 0.5), 0.7 * (h(j, 4) - 0.5), 1]), x = sq([Math.cos(a * 2), Math.sin(a * 2), 0], n); b.block(`p${j}`, old, [Math.cos(a) * r, Math.sin(a) * r, 3 + 5 * h(j, 5) * (1 - r / 26)], mul(x, 7 + 4 * h(j, 6)), mul(cross(n, x), 5 + 3 * h(j, 7)), mul(n, 2.2), -0.1); }
+  for (let j = 0; j < 6; j++) { const a = h(j, 8) * 6.28, r = 4 + 17 * h(j, 9), w = h(j, 10) * 6.28; one(q, `b${j}`, (['long', 'rib', 'shin', 'blade', 'jaw', 'thigh'] as const)[(j + i) % 6], [Math.cos(a) * r, Math.sin(a) * r, 9 - 0.2 * r], norm([Math.cos(w), Math.sin(w), 0.35 * (h(j, 11) - 0.4)]), UP, 0.8, j % 3); }
+  floored(b);
+  return finish(b, 'front', 120, 90, 60, 55, null);
+}
+
 // --- ITS TWO SMALL KINDS ---
 export const SMALL_VIEWS = ['front', 'back', 'frontL', 'backL'] as const;
 const SMALL_C = { w: 150, h: 130, ax: 75, ay: 85 };
@@ -275,41 +304,60 @@ export function beastPainted(list: string, t: number, view: View, flat = false):
 // --- ITS MARKS ON THE FLOOR: the paving breaks where it will strike, and the fire under it shows ---
 type P2 = [number, number];
 const HOT: readonly (readonly number[])[] = [[94, 16, 64], [184, 44, 60], [255, 122, 60], [255, 204, 144]];
-/** THE PAVING BROKEN ROUND A SPOT, `r` tiles round: `rays` cracks out from the middle, run so far out (`far`, 0 to 1), forked, joined by broken arcs at its reach; slabs tilt between them; `hot` how much fire shows in it (0: cold). */
-export function brokenPaving(r: number, rays: number, far: number, hot: number, seed: number): Drawn {
-  const W = Math.ceil(r * 100) + 40, H = Math.ceil(r * 50) + 40, px = new Px(W, H), cx = W >> 1, cy = (H >> 1) + 4, h = (i: number, k: number): number => hash(i, k, seed);
-  const on = (a: number, d: number): P2 => [cx + (Math.cos(a) - Math.sin(a)) * d * r * 32, cy + (Math.cos(a) + Math.sin(a)) * d * r * 16];
+const SLAB_FIRE: readonly (readonly number[])[] = [[168, 40, 40], [224, 86, 44], [255, 122, 60], [255, 204, 144]];
+/** THE PAVING BROKEN: three or four great slabs pushed up out of the floor on their edges, each cut straight, highest where they part; between them, and nowhere else, his fire. Nothing runs out past them.
+ * `rim`: the piece of floor that is broken (tiles from its middle, corner to corner); `cuts`: straight lines through it ([a point, the way it runs, which piece it parts]: -1 all of it); `open` 0 to 1 how far they have parted; `up` dots the highest edge stands; `hot` how much fire (0: cold); `gap` how much smaller than its place each slab is. */
+type Cut = { at: P2; way: number; of: number };
+export function slabs(rim: readonly P2[], cuts: readonly Cut[], open: number, up: number, hot: number, seed: number, gap = 0.1): Drawn {
+  const R = Math.max(...rim.map(([x, y]) => Math.hypot(x, y))), W = Math.ceil(R * 100) + 60, H = Math.ceil(R * 52) + 70, px = new Px(W, H), cx = W >> 1, cy = (H >> 1) + 12, h = (i: number, k: number): number => hash(i, k, seed);
+  const on = ([x, y]: P2): P2 => [cx + (x - y) * 32, cy + (x + y) * 16];
   const poly = (P: readonly P2[], c: readonly number[]): void => {
     const y0 = Math.max(0, Math.floor(Math.min(...P.map((p) => p[1])))), y1 = Math.min(H - 1, Math.ceil(Math.max(...P.map((p) => p[1]))));
     for (let y = y0; y <= y1; y++) { const xs: number[] = []; P.forEach((a, i) => { const b = P[(i + 1) % P.length]; if ((a[1] <= y + 0.5) !== (b[1] <= y + 0.5)) xs.push(a[0] + ((y + 0.5 - a[1]) / (b[1] - a[1])) * (b[0] - a[0])); }); xs.sort((a, b) => a - b); for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.max(0, Math.round(xs[i])); x < Math.min(W, Math.round(xs[i + 1])); x++) px.d.set([...c, 255], (y * W + x) * 4); }
   };
-  const cracks: { p: P2[]; w: number }[] = [];
-  for (let i = 0; i < rays; i++) {
-    const a = ((i + 0.95 * h(i, 1)) / rays) * 2 * Math.PI, pts: P2[] = [on(a, 0.02 + 0.3 * h(i, 30))], end = far * [1, 0.62, 0.9, 0.48, 0.96, 0.7, 0.55][i % 7];
-    for (let j = 1; j <= 4; j++) pts.push(on(a + (j % 2 ? 0.34 : -0.3) * (0.3 + h(i, 2 + j)), 0.3 * h(i, 30) + 0.02 + (end - 0.3 * h(i, 30)) * (j / 4)));
-    cracks.push({ p: pts, w: 1.5 + 3.4 * far });
-    if (far > 0.7) { const g = h(i, 9) < 0.5 ? 1 : -1; cracks.push({ p: [pts[2], on(a + g * 0.42, end * 0.72), on(a + g * 0.5, end * 0.95)], w: 1.6 + 1.2 * far }); }
-    // (its reach: the outer edge of the slabs, torn, an arc from this ray some way toward the next)
-    if (far > 0.3) { const L = (2 * Math.PI / rays) * (0.35 + 0.55 * far) * (0.75 + 0.4 * h(i, 10)), n = 4; cracks.push({ p: Array.from({ length: n + 1 }, (_, k) => on(a + (L * k) / n, 0.97 + 0.07 * (h(i, 11 + k) - 0.5))), w: 1.8 + 1.9 * far }); }
-  }
-  const band = (c: { p: P2[]; w: number }, k: number, dy: number): P2[] => {
-    const side = (g: number): P2[] => c.p.map((q, i) => { const a = c.p[Math.max(0, i - 1)], b = c.p[Math.min(c.p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = c.w * k * (1 - 0.75 * (i / (c.p.length - 1))) * (0.75 + 0.5 * h(i, 40 + g)); return [q[0] - ((b[1] - a[1]) / l) * w * g, q[1] + ((b[0] - a[0]) / l) * w * g * 0.75 + dy]; });
-    return [...side(1), ...side(-1).reverse()];
+  const mid = (P: readonly P2[]): P2 => [P.reduce((a, p) => a + p[0], 0) / P.length, P.reduce((a, p) => a + p[1], 0) / P.length];
+  const part = (P: readonly P2[], c: Cut, g: number): P2[] => {
+    const nx = -Math.sin(c.way) * g, ny = Math.cos(c.way) * g, d = (p: P2): number => (p[0] - c.at[0]) * nx + (p[1] - c.at[1]) * ny, out: P2[] = [];
+    P.forEach((a, i) => { const b = P[(i + 1) % P.length], u = d(a), v = d(b); if (u >= 0) out.push(a); if ((u >= 0) !== (v >= 0)) { const k = u / (u - v); out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); } });
+    return out;
   };
-  for (const c of cracks) poly(band(c, 1.15, 2), [172, 128, 108]);
-  for (const c of cracks) poly(band(c, 1.1, 0), [0x13, 0x0d, 0x2e]);
-  if (hot > 0.05) { const t = hot * 3; for (const c of cracks) { poly(band(c, 0.8, 0.5), HOT[Math.max(0, Math.min(3, Math.round(t - 1)))]); if (hot > 0.4) poly(band(c, 0.42, 0.5), HOT[Math.min(3, Math.round(t))]); } }
-  // (slabs between the cracks tip up, their far edge caught by the light)
-  if (far > 0.55) for (let i = 0; i < rays; i++) {
-    const a = ((i + 0.55 + 0.3 * h(i, 20)) / rays) * 2 * Math.PI, d = 0.62 + 0.2 * h(i, 21), z = 0.13 + 0.07 * h(i, 22), up = (far - 0.4) * (5 + 6 * h(i, 23)), q: P2[] = [on(a - z / d, d - z), on(a + z / d, d - z * 0.8), on(a + z / d * 0.8, d + z), on(a - z / d * 0.8, d + z * 0.9)], top = q.map(([x, y], k): P2 => [x, y - up * [0.3, 0.9, 1.2, 0.5][k]]);
-    q.forEach((p, k) => poly([p, q[(k + 1) % 4], top[(k + 1) % 4], top[k]], k > 1 ? [40, 28, 46] : [92, 58, 56]));
-    poly(top, h(i, 24) < 0.5 ? [128, 112, 118] : [158, 138, 130]);
-  }
+  let pieces: P2[][] = [[...rim]];
+  for (const c of cuts) pieces = pieces.flatMap((P, i) => (c.of < 0 || c.of === i ? [part(P, c, 1), part(P, c, -1)].filter((q) => q.length > 2) : [P]));
+  const about = (P: readonly P2[], m: P2, k: number): P2[] => P.map((p) => [m[0] + (p[0] - m[0]) * k, m[1] + (p[1] - m[1]) * k]), O = mid(rim);
+  // the hole under them, and the fire in it: brightest in the middle
+  poly(about(rim, O, 0.99).map((p) => { const q = on(p); return [q[0], q[1] + 2]; }), [172, 128, 108]);
+  poly(about(rim, O, 0.98).map(on), [0x13, 0x0d, 0x2e]);
+  if (hot > 0.05) { const n = Math.max(1, Math.round(hot * 3)); for (let k = 0; k <= n; k++) poly(about(rim, O, 0.96 - 0.15 * k * (1.3 - 0.45 * hot)).map(on), SLAB_FIRE[k]); }
+  // the slabs, the furthest first: each lies on its outer edge and stands up toward where they part
+  pieces.map((P, i) => ({ P, i, m: mid(P) })).sort((a, b) => a.m[0] + a.m[1] - b.m[0] - b.m[1]).forEach(({ P, i, m }) => {
+    const Q = about(P, [m[0] + (m[0] - O[0]) * 0.25 * open, m[1] + (m[1] - O[1]) * 0.25 * open], 1 - (gap + 0.05 * h(i, 1)) * open), l = Math.hypot(m[0] - O[0], m[1] - O[1]) || 1, turn1 = (h(i, 2) - 0.5) * 0.9, dx = (O[0] - m[0]) / l, dy = (O[1] - m[1]) / l, wx = dx * Math.cos(turn1) - dy * Math.sin(turn1), wy = dx * Math.sin(turn1) + dy * Math.cos(turn1);
+    const go = Q.map((p) => p[0] * wx + p[1] * wy), lo = Math.min(...go), hi = Math.max(...go), z = up * (0.6 + 0.4 * h(i, 3)), T = 3 + 2.5 * R, face = Q.map((p, k): P2 => { const q = on(p); return [q[0], q[1] - 1 - z * ((go[k] - lo) / (hi - lo || 1))]; });
+    // (its thickness, seen on the edges that look down the screen; where they look on the fire they are red with it)
+    const c = on(m), area = face.reduce((a, p, k) => { const q = face[(k + 1) % face.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0);
+    face.forEach((p, k) => {
+      const q = face[(k + 1) % face.length], down = (q[0] - p[0]) * (area > 0 ? -1 : 1) > 0, inner = (go[k] + go[(k + 1) % face.length]) / 2 > (lo + hi) / 2;
+      const d: P2[] = [on(Q[k]), on(Q[(k + 1) % Q.length])];
+      if (down) poly([p, q, [q[0], Math.min(q[1] + T, d[1][1] + 3)], [p[0], Math.min(p[1] + T, d[0][1] + 3)]], inner && hot > 0.3 ? [168, 72, 44] : p[0] + q[0] < 2 * c[0] ? [92, 58, 56] : [40, 28, 46]);
+    });
+    poly(face, [66, 52, 66]);
+    const fm = mid(face); poly(about(face, [fm[0], fm[1] + 0.6], 1 - 2.2 / (R * 26)), [[128, 112, 118], [158, 138, 130], [143, 124, 122]][i % 3]);
+    // (worn: a few flecks on its face)
+    for (let k = 0; k < 5 * R; k++) { const a = face[k % face.length], u = 0.25 + 0.5 * h(i * 7 + k, 5), x = Math.round(fm[0] + (a[0] - fm[0]) * u), y = Math.round(fm[1] + (a[1] - fm[1]) * u); for (let w = 0; w < 3 + 3 * h(k, 6); w++) px.d.set([92, 78, 88, 255], (y * W + x + w) * 4); }
+  });
   return { px, ax: cx, ay: cy };
+}
+const rimOf = (r: number, n: number, seed: number, long = 1): P2[] => Array.from({ length: n }, (_, i) => { const a = ((i + 0.5 * (hash(i, 1, seed) - 0.5)) / n) * 2 * Math.PI, d = r * (0.9 + 0.16 * hash(i, 2, seed)); return [Math.cos(a) * d * long, Math.sin(a) * d]; });
+const small3 = (seed: number): readonly [P2[], Cut[]] => [rimOf(0.93, 6, seed), [{ at: [0.06, -0.05], way: 0.35 + seed * 1.3, of: -1 }, { at: [-0.05, 0.08], way: 1.75 + seed * 1.3, of: 0 }]];
+const DROP3 = small3(1), SPLIT3 = small3(2);
+/** WHERE IT SLAMS, seen from one of the eight ways (eighths from the screen's right-down): four slabs before it as long as a man, the fire under them; cold (`hot` false) as they lie. */
+export function slamSlabs(eighth: number, hot: boolean): Drawn {
+  const a = (-eighth * Math.PI) / 4, turned = ([f, l]: P2): P2 => [f * Math.cos(a) + l * Math.sin(a), f * Math.sin(a) - l * Math.cos(a)], F = 2.5, rim = rimOf(1.45, 7, 5, 1.25);
+  const q = slabs(rim.map(turned), [{ at: turned([0.1, 0.05]), way: a + 0.25, of: -1 }, { at: turned([0.45, 0]), way: a + 1.75, of: 0 }, { at: turned([-0.4, 0]), way: a + 1.35, of: 2 }], 1, hot ? 21 : 15, hot ? 1 : 0, 31 + eighth), m = turned([F, 0]);
+  return { px: q.px, ax: q.ax - (m[0] - m[1]) * 32, ay: q.ay - (m[0] + m[1]) * 16 };
 }
 /** Where a skull of its rain will burst: six pictures as it nears, then the place it struck, cold. */
 export const DROPS = 6;
-export const dropMark = (i: number): Drawn => (i < DROPS ? brokenPaving(0.9, 7, 0.52 + (0.48 * i) / (DROPS - 1), 0.3 + (0.7 * i) / (DROPS - 1), 1601) : brokenPaving(0.9, 7, 0.75, 0, 1601));
+export const dropMark = (i: number): Drawn => { const k = Math.min(1, i / (DROPS - 1)); return i < DROPS ? slabs(...DROP3, 0.5 + 0.5 * k, 3 + 7 * k, 0.55 + 0.45 * k, 1601, 0.24) : slabs(...DROP3, 0.8, 5, 0, 1601, 0.24); };
 /** Where a hand of its will come up: five pictures as it nears, then cold. */
 export const SPLITS = 5;
-export const splitMark = (i: number): Drawn => (i < SPLITS ? brokenPaving(0.9, 7, 0.52 + (0.48 * i) / (SPLITS - 1), 0.35 + (0.65 * i) / (SPLITS - 1), 1711) : brokenPaving(0.9, 7, 0.85, 0, 1711));
+export const splitMark = (i: number): Drawn => { const k = Math.min(1, i / (SPLITS - 1)); return i < SPLITS ? slabs(...SPLIT3, 0.5 + 0.5 * k, 3 + 8 * k, 0.55 + 0.45 * k, 1711, 0.24) : slabs(...SPLIT3, 1, 8, 0, 1711, 0.24); };

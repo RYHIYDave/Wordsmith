@@ -2,11 +2,14 @@
 ## a place in a list of 256 colours (a quarter of the memory), as the giant Rat King's are (act2/ratking_ink.gd). Asked as any monster's figure
 ## is (baked_figure.gd). EIGHT TRUE SIDES, none mirrored; it turns through them, TURN seconds each.
 ## Read beside the game as he comes near (`fetch`), let go of when none is near (monsters.gd NEAR_FETCH, NEAR_DROP).
+## A SIDE AND A MOVE AT A TIME (tools/split_amalgam.ts): what it stands and walks in for all eight sides, `s<side>_base`; its moves, a sheet each, only for the
+## side it is seen from and the REACH to each hand of that (once a move is begun it turns no more). All of them would be 114 MB; so it is at most about 80.
 extends "res://scripts/baked_figure.gd"
 
 const FIGHT := "res://assets/amalgam_giant/"
 const TURN := 0.07
-const SHEETS := ["side0", "side1", "side2", "side3", "side4", "side5", "side6", "side7", "shared"]
+const MOVES := ["attack", "floorArms", "rain", "devour", "burst", "die"]
+const REACH := 2
 const SHARED := 8
 ## (its small ones, its splinters and its marks: a sheet of their own, held with these)
 const SMALL := "res://scripts/amalgam_small.gd"
@@ -24,6 +27,13 @@ var _turned := 0.0
 var _wanted := -1
 var _meant := 0.0
 var _reading := {}
+## (its sheets in hand, by name)
+var _have := {}
+## (the side for which all it needs is in hand: nothing is looked for till it turns)
+var _all_for := -9
+## (once all it needs has been in hand it is never hidden again while it is near: turned to a new side it stands and walks in what is held of all eight, and a
+## move not yet read is read there and then)
+var _shown := false
 
 
 func _init() -> void:
@@ -33,8 +43,6 @@ func _init() -> void:
 		_data = JSON.parse_string(FileAccess.get_file_as_string(FIGHT + "fight.json"))
 	sides = 8
 	near = true
-	for i in SHEETS.size():
-		sheets.append(null)
 
 
 # --- its colours (`pal`, by which name the halls lit anew know that a picture is numbers, and throw its true shadow: solid_place.gd _cast_mat) ---
@@ -153,6 +161,7 @@ func turn(face: Vector2, dt: float) -> int:
 	var want_ := eighth(face.x, face.y)
 	if seen < 0:
 		seen = want_
+	collect()
 	var d := posmod(want_ - seen + 4, 8) - 4
 	_turned += dt
 	# (an eighth to one side is turned only once it has meant it a while: it does not flick to and fro on the line between two)
@@ -182,7 +191,7 @@ func pic(s: int, key: String) -> Dictionary:
 		return _cache[id]
 	var r: Array = _data["shared"][key] if s == SHARED else (_data["enter"][s - 9][key] if s > SHARED else _data["sides"][s][key])
 	var tex := AtlasTexture.new()
-	tex.atlas = _sheet(s)
+	tex.atlas = _named("s%d_%s" % [s, "base" if key.begins_with("idle") or key.begins_with("walk") else key.get_slice(":", 0)]) if s < SHARED else _sheet(s)
 	tex.region = Rect2(r[0], r[1], r[2], r[3])
 	# (its dots are places in its colours, not colours; whose, for whoever copies it or lays a colour over it: fx_figures.gd, fx_words7.gd)
 	tex.set_meta("inked", "res://scripts/amalgam_ink.gd")
@@ -203,28 +212,68 @@ static func _read(name_: String) -> Image:
 func fetch() -> void:
 	if not fetched:
 		fetched = true
-		_ask()
 		load(SMALL).ask("few")
+		_ask()
 
 
-## (one sheet read at a time: nine asked for together hold up the floor's own pictures)
+## What it needs now, the most needed first: its loose things, itself standing and walking from where it is seen and round from there; its moves from there, then to each hand.
+func _needs() -> Array:
+	var out: Array = ["shared"]
+	var at := maxi(seen, 0)
+	for d in [0, 1, -1, 2, -2, 3, -3, 4]:
+		out.append("s%d_base" % posmod(at + d, 8))
+	for d in [0, 1, -1, 2, -2]:
+		if absi(d) <= REACH:
+			for mv in MOVES:
+				out.append("s%d_%s" % [posmod(at + d, 8), mv])
+	return out
+
+
+## (one sheet read at a time: many asked for together hold up the floor's own pictures)
 func _ask() -> void:
-	if not _reading.is_empty():
+	if not _reading.is_empty() or _all_for == maxi(seen, 0):
 		return
-	for i in SHEETS.size():
-		if sheets[i] == null:
+	for n in _needs():
+		if not _have.has(n):
 			var e := {"img": null}
-			var name_: String = SHEETS[i]
-			e["task"] = WorkerThreadPool.add_task(func() -> void: e["img"] = _read(name_))
-			_reading[i] = e
+			e["task"] = WorkerThreadPool.add_task(func() -> void: e["img"] = _read(n))
+			_reading[n] = e
 			return
+	_all_for = maxi(seen, 0)
 
 
-func _take(i: int) -> void:
-	var e: Dictionary = _reading[i]
+func _take(n: String) -> void:
+	var e: Dictionary = _reading[n]
 	WorkerThreadPool.wait_for_task_completion(e["task"])
-	_reading.erase(i)
-	sheets[i] = ImageTexture.create_from_image(e["img"])
+	_reading.erase(n)
+	_have[n] = ImageTexture.create_from_image(e["img"])
+
+
+## The moves of the sides it has turned from let go of.
+func _tidy() -> void:
+	if seen < 0 or _all_for == seen:
+		return
+	for n in _have.keys():
+		if str(n).begins_with("s") and n != "shared" and not str(n).ends_with("_base"):
+			var side := int(str(n).substr(1, 1))
+			if absi(posmod(side - seen + 4, 8) - 4) > REACH:
+				_have.erase(n)
+				var mv := str(n).substr(3)
+				for k in _cache.keys():
+					if str(k).begins_with("%d %s:" % [side, mv]):
+						_cache.erase(k)
+
+
+## A sheet by its name, now, whatever it takes.
+func _named(n: String) -> Texture2D:
+	if not _have.has(n):
+		if _reading.has(n):
+			_take(n)
+		else:
+			var t0 := Time.get_ticks_usec()
+			_have[n] = ImageTexture.create_from_image(_read(n))
+			_count_at_once(t0)
+	return _have[n]
 
 
 ## The entrance's sheet for the eighth it is seen from (0 or 6), asked for beside the game; whether it is in.
@@ -255,21 +304,17 @@ func _sheet(i: int) -> Texture2D:
 			WorkerThreadPool.wait_for_task_completion(_enter[i]["task"])
 			_enter[i] = ImageTexture.create_from_image(_enter[i]["img"])
 		return _enter[i]
-	if sheets[i] == null:
-		if _reading.has(i):
-			_take(i)
-		else:
-			sheets[i] = ImageTexture.create_from_image(_read(SHEETS[i]))
-	return sheets[i]
+	return _named("shared")
 
 
 func collect() -> void:
 	if not fetched:
 		return
-	for i in _reading.keys():
-		if WorkerThreadPool.is_task_completed(_reading[i]["task"]):
-			_take(i)
+	for n in _reading.keys():
+		if WorkerThreadPool.is_task_completed(_reading[n]["task"]):
+			_take(n)
 			break
+	_tidy()
 	_ask()
 
 
@@ -277,29 +322,34 @@ func whole() -> bool:
 	if not fetched:
 		return false
 	collect()
-	return _reading.is_empty() and not sheets.has(null)
+	if _shown:
+		return true
+	_shown = _all_for == maxi(seen, 0) or _reading.is_empty() and _needs().all(func(n): return _have.has(n))
+	return _shown
 
 
-## All of them, now, whatever it takes.
+## All of what it needs, now, whatever it takes.
 func finish() -> void:
 	fetch()
-	for i in SHEETS.size():
-		_sheet(i)
+	for n in _needs():
+		_named(n)
+	_all_for = maxi(seen, 0)
 
 
 func let_go() -> void:
-	for i in _reading.keys():
-		WorkerThreadPool.wait_for_task_completion(_reading[i]["task"])
+	for n in _reading.keys():
+		WorkerThreadPool.wait_for_task_completion(_reading[n]["task"])
 	_reading.clear()
-	for i in sheets.size():
-		sheets[i] = null
+	_have.clear()
+	_all_for = -9
+	_shown = false
 	_cache.clear()
 	fetched = false
 	load(SMALL).gone("few")
 
 
 func held() -> int:
-	return sheets.size() - sheets.count(null)
+	return _have.size()
 
 
 func want(_list: String, _side := -1) -> void:
@@ -320,10 +370,10 @@ func _notification(what: int) -> void:
 				WorkerThreadPool.wait_for_task_completion(_enter[i]["task"])
 
 
-## What its pictures take of memory now, its small ones' with them, bytes: a byte a dot.
+## What its pictures take of memory now, its small ones' and its entrance's with them, bytes: a byte a dot.
 func bytes() -> int:
 	var n: int = load(SMALL).bytes()
-	for t in sheets:
-		if t != null:
+	for t in _have.values() + _enter.values():
+		if t is Texture2D:
 			n += t.get_width() * t.get_height()
 	return n
