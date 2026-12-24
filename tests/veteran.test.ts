@@ -68,9 +68,6 @@ const GAME_DOOR: Record<string, readonly string[]> = {
   'art/reflections_up.ts': ['sculpt_veteran', 'veteran_moves'],
   // (him painted anew, behind BRAWLER_ANEW: his poses, his moves and his wraps read, his own painter)
   'art/brawler_anew.ts': ['sculpt_veteran', 'veteran_moves'],
-  // (his own new moves, brawler_moves_bake.ts paints them: his figure and today's motions read)
-  'art/brawler_moves_anew.ts': ['sculpt_veteran', 'veteran_moves'],
-  'art/brawler_moves_anew_look.ts': ['sculpt_veteran', 'veteran_moves'],
   // (his unique wraps, skins of his own laid on his fists by his own sculptor: the skins chat, 14 Nov 2026, art/wrap_skins.ts, read
   // only by art/heroes3.ts, tests/wrap_skins.test.ts)
   'art/wrap_skins.ts': ['sculpt_veteran'],

@@ -140,8 +140,6 @@ func names() -> Array:
 			return [["demon_moves", ""], ["demon_moves_big", ""], ["demon_moves_walk", ""]]
 		"warlock":
 			return [["demon_moves_warlock" + ("-" + g.get_slice("-", 1) if g != "" else ""), ""]]
-		"brawler":
-			return [["brawler_moves", ("brawler_moves-" + g.get_slice("-", 1)) if g != "" else ""]]
 	return []
 
 
@@ -236,8 +234,6 @@ func picture() -> Array:
 			return []
 		var n: int = f.count(h._side, f.named("fall"))
 		return _pic(f, "fall", int(h._down_for * maxf(fps(f, "fall"), n / FALL_IN)))
-	if str(h.cls) == "brawler":
-		return _brawler(dt)
 	if h.in_town or h.kit == null:
 		return []
 	var K = h.kit
@@ -304,29 +300,6 @@ func picture() -> Array:
 			return _pic(a, "hat", int(_hat * 30.0))
 		_hat = -1.0
 	return []
-
-
-## THE BRAWLER: his file has today's lists at today's numbers (BAKED.md), so whatever picture the rules name is the same picture of his new body; what his file
-## has not (his thrown pieces, a move learnt from another) stays his own pictures.
-func _brawler(dt: float) -> Array:
-	var a = arts()[0]
-	var K = h.kit
-	var own: Array = K.picture(h._side) if K != null and not h.in_town else []
-	if own.is_empty():
-		if _struck != "":
-			_struck_t += dt
-			var l: int = a.named(_struck)
-			var i := int(_struck_t * fps(a, _struck))
-			if l >= 0 and i < a.count(h._side, l):
-				return [a, l, i, _struck]
-			_struck = ""
-		var n: int = a.count(h._side, h._list)
-		if n == 0:
-			return []
-		return [a, h._list, int(h._t * (h.idle_fps() if h._list == Baked.IDLE else h.RUN_FPS)) % n, ""]
-	_struck = ""
-	var n: int = a.count(h._side, int(own[0]))
-	return [a, int(own[0]), clampi(int(own[1]), 0, n - 1), ""] if n > 0 else []
 
 
 ## (roll.gd) Come up out of a roll.
