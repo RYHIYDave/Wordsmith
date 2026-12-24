@@ -3335,6 +3335,8 @@ func _show() -> void:
 		ChainAnew.dress(_sprite, art)
 	if kind == "fleshmancer" or FleshAnew.anew(art):
 		FleshAnew.dress(_sprite, art, _list)
+	if kind == "unfinished" and art.name == "unfinished_fight":
+		h2.dress(self, _sprite)
 	if kind == "headsman":
 		if art.name == HeadsmanFight.DRAWN:
 			h2.dress(self, _sprite)

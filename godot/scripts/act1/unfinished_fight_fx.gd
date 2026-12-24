@@ -18,7 +18,10 @@ const STONE := [Color("#3c4264"), Color("#5b5a7c"), Color("#80798d"), Color("#a4
 ## How long a block lies, seconds; how many may; how near a rock breaks on it, tiles; after so many rocks it is worn away.
 const LIES := 60.0
 const MOST := 3
-const HALF := 0.72
+## How long what a blow threw up stands, seconds, before it sinks back; how many rows of it at once.
+const STANDS := 2.0
+const ROWS := 2
+const HALF := 0.82
 const WEAR := 9
 const ROCK_R := [0.42, 0.62, 0.95]
 
@@ -70,7 +73,7 @@ func _sun(at: Vector2) -> float:
 
 ## (his own stone's: pale in the sun, blue in his hall's shade)
 func _tint(at: Vector2) -> Color:
-	return Color(0.74, 0.76, 0.93).lerp(Color(1.06, 1.01, 0.93), _sun(at))
+	return Color(0.86, 0.95, 1.14).lerp(Color(1.12, 1.07, 0.98), _sun(at))
 
 
 ## (the floor's)
@@ -79,6 +82,29 @@ func _floor_tint(at: Vector2) -> Color:
 
 
 ## (a broken place in the floor: each of its slabs with the light where it lies)
+## One slab of a row: up for STANDS seconds, then down into the floor (cut off where it goes in); every fourth leaves a flat piece lying.
+func _heave(i: int, name: int, p: Vector2, q: Dictionary, tint: Color, born := 0.0) -> void:
+	var at := Iso.to_screen(p.x, p.y).round()
+	var t: float = float(q["t"]) - born - STANDS - 0.025 * (i % 7)
+	var k := clampf(t / 0.35, 0.0, 1.0)
+	if i % 4 == 0 and t > 0.1:
+		_pic(self, "flat%d" % (name % 6), at, tint)
+	if k >= 1.0:
+		return
+	var h: Array = _pics["heave%d" % name]
+	var down := roundf(k * float(h[3]))
+	draw_texture_rect_region(_tex, Rect2(at - Vector2(h[4], float(h[5]) - down), Vector2(h[2], float(h[3]) - down)), Rect2(h[0], h[1], h[2], float(h[3]) - down), tint)
+
+
+## A new row: the oldest of those standing sinks at once when there are more than ROWS.
+func _row(q: Dictionary) -> void:
+	var up := marks.filter(func(o): return o.has("heave") and not o["heave"].is_empty() and float(o["t"]) < STANDS and o["kind"] != "furrow")
+	while up.size() >= ROWS:
+		var o: Dictionary = up.pop_front()
+		o["t"] = maxf(float(o["t"]), STANDS)
+	marks.append(q)
+
+
 func _heaves(q: Dictionary) -> void:
 	for h in q["heave"]:
 		if h[0] is Vector2 and h.size() == 2:
@@ -199,7 +225,7 @@ func pushed(b: Dictionary, way: Vector2) -> void:
 			P.append(b["at"])
 			_way["w"].append(randf_range(0.8, 1.15))
 			for s in [-1.0, 1.0] if randf() < 0.45 else [1.0 if randf() < 0.5 else -1.0]:
-				_way["heave"].append([b["at"] + Vector2(-way.y, way.x) * s * randf_range(0.78, 1.0), randi() % 10])
+				_way["heave"].append([b["at"] + Vector2(-way.y, way.x) * s * randf_range(0.78, 1.0), randi() % 10, _floor_tint(b["at"]), float(_way["t"])])
 			_dust(b["at"] + Vector2(-way.y, way.x) * randf_range(-0.8, 0.8) + way * 0.4, 1, 0.3)
 			queue_redraw()
 
@@ -475,6 +501,7 @@ func wedge_up(_m, _W: Dictionary) -> void:
 	var mid: Vector2 = slab["at"] + slab["f"] * (float(slab["line"]) + float(slab["len"]) * 0.5)
 	var n := _among(mid)
 	slab["node"] = n
+	n.set_meta("at", mid)
 	n.draw.connect(func() -> void: _draw_slab(n))
 	for i in 8:
 		burst(slab["at"] + slab["f"] * float(slab["line"]) + slab["s"] * randf_range(-1.0, 1.0) * float(slab["w"]), 2, 0.4)
@@ -528,8 +555,11 @@ func _draw_slab(n: Node2D) -> void:
 	var o: Vector2 = n.position
 	var P := func(u: float, v: float, dn: float) -> Vector2: return _on_slab(u, v, dn, o).round()
 	var thick := 30.0
+	# (paving of the place it was torn from: sun on it there, sun on it here)
+	var on := _sun(n.get_meta("at"))
+	var C := func(shade: String, lit: String) -> Color: return Color(shade).lerp(Color(lit), on)
 	# (its sides, whichever are turned to the eye, then its top: the paving, joints and all)
-	for q in [[[0, -1], [0, 1], Color("#8d8596")], [[0, -1], [1, -1], Color("#4a4c70")], [[0, 1], [1, 1], Color("#6d6884")]]:
+	for q in [[[0, -1], [0, 1], C.call("#8d8596", "#fff0cc")], [[0, -1], [1, -1], C.call("#4a4c70", "#8c7566")], [[0, 1], [1, 1], C.call("#6d6884", "#b59c80")]]:
 		var A: Vector2 = P.call(q[0][0], q[0][1], 0.0)
 		var B: Vector2 = P.call(q[1][0], q[1][1], 0.0)
 		n.draw_colored_polygon(PackedVector2Array([A, B, P.call(q[1][0], q[1][1], thick), P.call(q[0][0], q[0][1], thick)]), q[2])
@@ -537,18 +567,18 @@ func _draw_slab(n: Node2D) -> void:
 	var top := PackedVector2Array([P.call(0.0, -1.0, 0.0), P.call(0.0, 1.0, 0.0), P.call(1.0, 1.0, 0.0), P.call(1.0, -1.0, 0.0)])
 	var area := (top[1] - top[0]).cross(top[3] - top[0])
 	if absf(area) > 40.0 and (area > 0.0) == _top_seen():
-		n.draw_colored_polygon(top, Color("#5a6a90") if up else Color("#54638a"))
+		n.draw_colored_polygon(top, C.call("#5a6a90", "#e2cd9f") if up else C.call("#54638a", "#d8c298"))
 		for r in 3:
 			var u0 := r / 3.0
 			if r > 0:
-				n.draw_line(P.call(u0, -1.0, 0.0), P.call(u0, 1.0, 0.0), Color("#34406a"), 2.0)
+				n.draw_line(P.call(u0, -1.0, 0.0), P.call(u0, 1.0, 0.0), C.call("#34406a", "#a68e70"), 2.0)
 			for c in 2:
 				var v: float = [-0.3, 0.42][c] + 0.18 * (r % 2)
-				n.draw_line(P.call(u0, v, 0.0), P.call(u0 + 1.0 / 3.0, v, 0.0), Color("#34406a"), 2.0)
-				n.draw_colored_polygon(PackedVector2Array([P.call(u0 + 0.02, v + 0.03, 0.0), P.call(u0 + 0.02, v + 0.3, 0.0), P.call(u0 + 0.31, v + 0.3, 0.0), P.call(u0 + 0.31, v + 0.03, 0.0)]), Color("#64749a", 0.55))
+				n.draw_line(P.call(u0, v, 0.0), P.call(u0 + 1.0 / 3.0, v, 0.0), C.call("#34406a", "#a68e70"), 2.0)
+				n.draw_colored_polygon(PackedVector2Array([P.call(u0 + 0.02, v + 0.03, 0.0), P.call(u0 + 0.02, v + 0.3, 0.0), P.call(u0 + 0.31, v + 0.3, 0.0), P.call(u0 + 0.31, v + 0.03, 0.0)]), Color(C.call("#64749a", "#efdcb0"), 0.55))
 	else:
-		n.draw_colored_polygon(PackedVector2Array([P.call(0.0, -1.0, thick), P.call(0.0, 1.0, thick), P.call(1.0, 1.0, thick), P.call(1.0, -1.0, thick)]), Color("#33365a"))
-	n.draw_line(top[0], top[1], Color("#c9c0bd"), 2.0)
+		n.draw_colored_polygon(PackedVector2Array([P.call(0.0, -1.0, thick), P.call(0.0, 1.0, thick), P.call(1.0, 1.0, thick), P.call(1.0, -1.0, thick)]), C.call("#33365a", "#5c4a46"))
+	n.draw_line(top[0], top[1], C.call("#c9c0bd", "#fff6dc"), 2.0)
 
 
 ## Whether the eye sees the slab's top as it is tipped now.
@@ -578,26 +608,26 @@ func crater(at: Vector2, k: float) -> void:
 	for i in int(3 + 5 * k):
 		var a := randf() * TAU
 		L.append([at + Vector2.from_angle(a) * 0.5 * k, at + Vector2.from_angle(a + randf_range(-0.2, 0.2)) * (1.4 + 2.2 * k) * randf_range(0.7, 1.2)])
-	marks.append({"kind": "crater", "at": at, "k": k, "heave": H, "cracks": L, "t": 0.0, "life": 7.0})
+	_row({"kind": "crater", "at": at, "k": k, "heave": H, "cracks": L, "t": 0.0, "life": 7.0})
 	burst(at, int(6 + 14 * k), 0.8 + k)
 	_dust(at, int(4 + 7 * k), 0.8 + 1.2 * k)
 
 
 func pit(at: Vector2) -> void:
-	marks.append({"kind": "pit", "at": at, "r": 0.72, "deep": 26.0, "t": 0.0, "life": 14.0, "heave": range(8).map(func(i): return [at + Vector2.from_angle(TAU * i / 8.0 + 0.3) * randf_range(1.05, 1.3), randi() % 10])})
+	_row({"kind": "pit", "at": at, "r": 0.72, "deep": 26.0, "t": 0.0, "life": 14.0, "heave": range(8).map(func(i): return [at + Vector2.from_angle(TAU * i / 8.0 + 0.3) * randf_range(1.05, 1.3), randi() % 10])})
 	burst(at, 10, 0.7)
 	_dust(at, 4, 0.8)
 
 
 func hole(at: Vector2, deep: bool) -> void:
-	marks.append({"kind": "pit", "at": at, "r": 0.3, "deep": 20.0, "t": 0.0, "life": 12.0, "heave": range(6).map(func(i): return [at + Vector2.from_angle(TAU * i / 6.0) * randf_range(0.5, 0.65), randi() % 10]) if deep else []})
+	_row({"kind": "pit", "at": at, "r": 0.3, "deep": 20.0, "t": 0.0, "life": 12.0, "heave": range(6).map(func(i): return [at + Vector2.from_angle(TAU * i / 6.0) * randf_range(0.5, 0.65), randi() % 10]) if deep else []})
 	burst(at, 7 if deep else 4, 0.4)
 	_dust(at, 3 if deep else 2, 0.4)
 
 
 ## His knuckles' furrow, opened as they go; the chips fly along with the hand.
 func plough(m, B: Dictionary) -> void:
-	marks.append({"kind": "arc", "at": m.world, "a": m.face.angle(), "from": -float(B["from"]), "to": -float(B["to"]), "r": 132.0 * U, "t": 0.0, "life": 4.5, "open": float(B["t1"]) - float(B["t0"]),
+	_row({"kind": "arc", "at": m.world, "a": m.face.angle(), "from": -float(B["from"]), "to": -float(B["to"]), "r": 132.0 * U, "t": 0.0, "life": 6.0, "open": float(B["t1"]) - float(B["t0"]),
 		"heave": range(17).map(func(i): return [i / 17.0, randf_range(0.6, 0.76) * (1.0 if i % 3 else -1.0), randi() % 10]), "thrown": 0})
 
 
@@ -669,8 +699,10 @@ func _draw() -> void:
 				draw_colored_polygon(PackedVector2Array([b[0], b[1], b[1] + d * 0.62, b[0] + d]), Color("#454a70", left))
 				draw_colored_polygon(PackedVector2Array([b[3], b[0], b[0] + d, b[3] + d * 0.62]), Color("#33375c", left))
 				draw_polyline(PackedVector2Array([b[3], b[0], b[1]]), Color(LIP, left), 2.0)
+				var n := 0
 				for h in q["heave"]:
-					_pic(self, "heave%d" % h[1], Iso.to_screen(h[0].x, h[0].y), (h[2] if h.size() > 2 else Color.WHITE) * tint)
+					n += 1
+					_heave(n, h[1], h[0], q, (h[2] if h.size() > 2 else Color.WHITE) * tint)
 			"crater":
 				var c := Iso.to_screen(q["at"].x, q["at"].y)
 				var k: float = q["k"]
@@ -686,8 +718,10 @@ func _draw() -> void:
 				for p in poly:
 					low.append(c + (p - c) * 0.72 + Vector2(0, 4))
 				draw_colored_polygon(low, Color(DEEP, left))
+				var n := 0
 				for h in q["heave"]:
-					_pic(self, "heave%d" % h[1], Iso.to_screen(h[0].x, h[0].y), (h[2] if h.size() > 2 else Color.WHITE) * tint)
+					n += 1
+					_heave(n, h[1], h[0], q, (h[2] if h.size() > 2 else Color.WHITE) * tint)
 			"arc":
 				_draw_arc(q, left, tint, DEEP, PIT, LIP)
 			"furrow":
@@ -704,8 +738,10 @@ func _draw() -> void:
 					if absf((quad[1] - quad[0]).cross(quad[3] - quad[0])) > 4.0:
 						draw_colored_polygon(quad, Color(PIT if i % 2 else DEEP.lerp(PIT, 0.5), left))
 					draw_line(quad[0], quad[1], Color(LIP, 0.8 * left), 2.0)
+				var n := 0
 				for h in q["heave"]:
-					_pic(self, "heave%d" % h[1], Iso.to_screen(h[0].x, h[0].y), (h[2] if h.size() > 2 else Color.WHITE) * tint)
+					n += 1
+					_heave(n, h[1], h[0], q, (h[2] if h.size() > 2 else Color.WHITE) * tint, float(h[3]) if h.size() > 3 else 0.0)
 			"slab":
 				_draw_seam(q, left)
 	if not slab.is_empty():
@@ -801,13 +837,15 @@ func _draw_arc(q: Dictionary, left: float, tint: Color, DEEP: Color, PIT: Color,
 			draw_colored_polygon(PackedVector2Array([last_[0], E[0], E[1], last_[1]]), Color(DEEP if i % 3 else PIT, left))
 			draw_line(last_[1], E[1], Color(LIP, 0.8 * left), 2.0)
 		last_ = E
+	var c := 0
 	for h in q["heave"]:
+		c += 1
 		if float(h[0]) <= k:
 			var a2: float = float(q["a"]) + lerpf(float(q["from"]), float(q["to"]), float(h[0]))
 			var p: Vector2 = q["at"] + Vector2.from_angle(a2) * (float(q["r"]) + float(h[1]))
 			if h.size() < 4:
 				h.append(_floor_tint(p))
-			_pic(self, "heave%d" % h[2], Iso.to_screen(p.x, p.y), h[3] * tint)
+			_heave(c, h[2], p, q, h[3] * tint)
 
 
 # --- what flies --------------------------------------------------------------------------------------------------------------------------------------------------

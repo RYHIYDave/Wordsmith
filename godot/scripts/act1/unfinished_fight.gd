@@ -159,6 +159,64 @@ func hold(m) -> void:
 		m.art.want(_l(q), here)
 
 
+# --- his stone in the sun, and in his hall's shade ---
+
+## In the shade he was lost: grey violet on a grey violet floor. So his colours are kept twice, for the sun as painted, and for the shade: what looks up has
+## a clear cold light from the sky, two steps over the floor there, his far side is one deep dark, and the lines of what holds him together burn stronger.
+const SKY := Color("#cfe0f4")
+const SKY_2 := Color("#a3b9dc")
+const SIDE := Color("#5f74a4")
+const FAR := Color("#1c1d42")
+const LOOK := """
+uniform sampler2D ink : filter_nearest, repeat_disable;
+uniform sampler2D ink2 : filter_nearest, repeat_disable;
+uniform float sun = 1.0;
+void fragment() {
+	if (cut_off(world)) {
+		discard;
+	}
+	ivec2 q = ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0);
+	vec4 c = mix(texelFetch(ink2, q, 0), texelFetch(ink, q, 0), sun) * tint;
+	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
+}
+"""
+static var _look: ShaderMaterial = null
+var _sunny := -1.0
+
+
+static func in_shade(c: Color) -> Color:
+	# (how much of the red gold is in it)
+	var hot := clampf((c.r - c.g - 0.06) / 0.2, 0.0, 1.0) if c.r - c.b > 0.1 else 0.0
+	var l := c.r * 0.3 + c.g * 0.55 + c.b * 0.15
+	var cold: Color = SKY if l > 0.7 else SKY_2 if l > 0.56 else SIDE if l > 0.42 else SIDE.lerp(FAR, 0.6) if l > 0.33 else FAR
+	var fire := Color(minf(1.0, c.r * 1.5), c.g * 1.02, c.b * 0.62) if l < 0.52 else Color(1.0, minf(1.0, c.g * 1.12), c.b)
+	var o := cold.lerp(fire, hot)
+	# (what the hall's own shade takes of it, given beforehand: quarry_anew.gd in_shade)
+	return Color(minf(1.0, o.r / 0.8), minf(1.0, o.g / 0.86), minf(1.0, o.b / 1.02), c.a)
+
+
+static func look() -> ShaderMaterial:
+	if _look == null:
+		var img: Image = (load(DIR + DRAWN + "_ink.png") as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		var two: Image = img.duplicate()
+		for x in img.get_width():
+			two.set_pixel(x, 0, in_shade(img.get_pixel(x, 0)))
+		_look = preload("res://scripts/anew.gd").ink(ImageTexture.create_from_image(img), LOOK)
+		_look.set_shader_parameter("ink2", ImageTexture.create_from_image(two))
+	return _look
+
+
+## (monster.gd _show) The look-up put on what shows him, by how much of the sun is on him now.
+func dress(m, sprite: CanvasItem) -> void:
+	sprite.material = look()
+	var k: float = fx._sun(m.world) if fx != null else 0.0
+	_sunny = k if _sunny < 0.0 else move_toward(_sunny, k, m.get_process_delta_time() * 3.0)
+	_look.set_shader_parameter("sun", _sunny)
+
+
 func shown(m) -> Dictionary:
 	if m.art == null or m.art.name != DRAWN:
 		return super.shown(m)

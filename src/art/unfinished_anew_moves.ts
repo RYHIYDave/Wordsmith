@@ -202,11 +202,11 @@ export const HAS: Record<Body, string[]> = {
   h: ['idle', 'walk', 'back', 'hurl', 'both', 'wedge', 'stomp', 'skim', 'breakD'],
   d: ['idle', 'walk', 'hurl', 'skim', 'hand', 'take', 'niche'],
 };
-export const HALF_BLOCK: V = [31, 27, 31];
+export const HALF_BLOCK: V = [36, 31, 36];
 /** A picture of a move: him, turned `yaw`, and what is in his hand. */
 export function figure(s: Solid, name: string, b: Body, i: number, yaw: number, o: { bare?: boolean } = {}): { pose: Full; bones: Bones } {
   const M = MOVES[name], p = M.at(M.when[i], b), bones = him(s, { ...p, yaw: p.yaw + yaw });
-  if (p.block && !o.bare) { const H = bones.handR, near = p.R.g === 'dig' || (p.R.f ?? DOWN)[1] < -0.55; if (near) s.block(add(H.o, [0, -52, 0]), HALF_BLOCK, Mat.Break, 0, 11, { r: rotY(yaw + Math.PI / 4), chip: 0.45, jit: 0.05 }); else s.block(add(H.o, app(H.m, [0, -26, -28])), mul(HALF_BLOCK, 0.96), Mat.Break, 0, 11, { r: mm(H.m, rotY(0.3)), chip: 0.45, jit: 0.05 }); }
+  if (p.block && !o.bare) { const H = bones.handR, near = p.R.g === 'dig' || (p.R.f ?? DOWN)[1] < -0.55; if (near) s.block(add(H.o, [0, -56, 0]), HALF_BLOCK, Mat.Break, 0, 11, { r: rotY(yaw + Math.PI / 4), chip: 0.45, jit: 0.05 }); else s.block(add(H.o, app(H.m, [0, -30, -32])), mul(HALF_BLOCK, 0.96), Mat.Break, 0, 11, { r: mm(H.m, rotY(0.3)), chip: 0.45, jit: 0.05 }); }
   if (p.slab && !o.bare) { const H = bones.handL; s.block(add(H.o, app(H.m, [0, -38, -10])), [36, 28, 6.5], Mat.Break, 0, 9, { r: H.m, chip: 0.6 }); }
   return { pose: p, bones };
 }
