@@ -504,6 +504,9 @@ var _cd := 0.0
 var _list := "idle"
 var _anim_t := 0.0
 var _flash := 0.0
+## (struck since he was last shown: struck_side.gd, with the attack kit on)
+var side_lit := false
+const StruckSide := preload("res://scripts/struck_side.gd")
 var _bar := 0.0
 var _dead_for := 0.0
 var _weave := randf() * TAU
@@ -1915,6 +1918,7 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		last_skill = skill
 	if not poison and not dot:
 		_flash = 0.2 if heavy else 0.12
+		side_lit = true
 		struck_t = 0.0
 	_bar = BAR_FOR
 	if state == "sleep":
@@ -3260,8 +3264,11 @@ func _show() -> void:
 	_sprite.scale = Vector2.ONE * float(f["scale"]) * look
 	# (a body as big as the Moth's flashes fainter: render.ts, its kind's own Act1Fx.flash)
 	var fk: float = h2.flash_k(self) if h2 != null and h2.has_method("flash_k") else 1.0
-	_sprite.self_modulate = Color.WHITE.lerp(Color(2.4, 2.4, 2.4), fk) if _flash > 0.0 else Color.WHITE
+	var sided: bool = mgr != null and mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.fx != null and mgr.hero.fx.Kit.ON
+	_sprite.self_modulate = Color.WHITE.lerp(Color(2.4, 2.4, 2.4), fk) if _flash > 0.0 and not sided else Color.WHITE
 	_sprite.region_enabled = false
+	if sided:
+		StruckSide.show(self, _sprite, mgr.hero.world)
 	# (FLOOR 2'S WALL CLIMBER coming up the outside of the castle's wall: what of it is still below the wall's top edge not drawn, its
 	# lights with it; `cut`, how far down from where it stands that edge is on the screen: climber.gd shown)
 	if own.has("cut"):

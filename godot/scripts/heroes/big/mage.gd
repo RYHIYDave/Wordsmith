@@ -99,6 +99,11 @@ func element() -> String:
 	return str(h.loadout.r(0)["element"])
 
 
+## (the Beam says itself where it goes: no thin line beside it once it is out)
+func marked() -> bool:
+	return not (h.fx.kit.ON and st == "hold")
+
+
 ## How far it reaches `t` seconds after it began.
 func reach() -> float:
 	return lerpf(float(N["near"]), float(D["reach"]), clampf(t / float(N["grow"]), 0.0, 1.0))

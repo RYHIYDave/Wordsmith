@@ -278,6 +278,9 @@ func _draw_ground(q: Dictionary) -> void:
 	var spot := func(i: int, far: float) -> Vector2:
 		var a := TAU * (i * 0.381966 + _hash(id, 3))
 		return p + Vector2(cos(a), sin(a) * 0.5) * R * k * far
+	if name == "fire+lightning" and not fx.kit.bare():
+		_scorched(q["at"], r, smoothstep(0.0, 0.22, q["t"]), smoothstep(0.0, 0.8, left), id)
+		return
 	# (painted, whole and as it goes: materials_paint.py lies)
 	var f := clampi(int((1.0 - smoothstep(0.0, 0.8, left)) * 4.0), 0, 3)
 	if str(T["shot"]) != "drop" or fx.kit.bare():
@@ -594,8 +597,7 @@ func _draw_ray(q: Dictionary) -> void:
 	if half < 0.6 or a.distance_to(b) < 4.0:
 		return
 	if str(T["shot"]) == "jag":
-		for i in 2:
-			_fork(a, b, int(clock * 24.0) * 13 + i * 5, clampf(half / 7.0, 0.5, 1.3) * (1.0 - 0.4 * i), 0.0, half * 1.2)
+		_draw_torn(a, b, half)
 		return
 	var n := maxi(3, int(a.distance_to(b) / 24.0))
 	for side in 2:
@@ -611,6 +613,98 @@ func _draw_ray(q: Dictionary) -> void:
 		_strip(at, out, ages, -clock * 2.6 + side * 0.4)
 	# (its white middle, from its beginning on, never behind it)
 	_splinter(a.lerp(b, 0.32), u, a.distance_to(b) * 0.6, maxf(1.2, half * 0.22), 0 if str(T["shot"]) != "drop" else 1)
+
+
+## A BEAM OF LIGHTNING: one torn bolt that runs along it, through whoever stands in it, foe to foe; never two that close into links. Broad and thin by turns, a new one
+## fourteen times a second, and short forks off it that go nowhere.
+func _draw_torn(a: Vector2, b: Vector2, half: float) -> void:
+	var u := (b - a).normalized()
+	var long := a.distance_to(b)
+	var by: Array = []
+	if fx.monsters != null and is_instance_valid(fx.monsters):
+		for m in fx.monsters.list:
+			if not is_instance_valid(m) or m.dead:
+				continue
+			var p: Vector2 = screen(m.world.x, m.world.y) + Vector2(0.0, -26.0)
+			var x := (p - a).dot(u)
+			if x > 24.0 and x < long - 10.0 and p.distance_to(a + u * x) < half + 26.0:
+				by.append([x, p])
+	by.sort_custom(func(p, q): return p[0] < q[0])
+	var knots: Array = [a]
+	var was := 0.0
+	for q in by:
+		if float(q[0]) - was > 26.0:
+			knots.append(q[1])
+			was = q[0]
+	knots.append(b)
+	var beat := int(clock * 14.0)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = beat * 31 + 7
+	var pts := PackedVector2Array([a])
+	var wide := PackedFloat32Array([0.7])
+	for i in knots.size() - 1:
+		var from: Vector2 = knots[i]
+		var to: Vector2 = knots[i + 1]
+		var o := (to - from).orthogonal().normalized()
+		var d := from.distance_to(to)
+		var x := 0.0
+		while true:
+			x += dice.randf_range(9.0, 30.0)
+			if x > d - 8.0:
+				break
+			pts.append((from.lerp(to, x / d) + o * dice.randf_range(-1.0, 1.0) * minf(half * 0.9, 9.0)).round())
+			wide.append(dice.randf_range(0.45, 1.35))
+		pts.append(to)
+		wide.append(1.5 if i < knots.size() - 2 else 0.4)
+	var k := clampf(half / 7.0, 0.5, 1.3) * 1.25
+	for step in 3:
+		var w: float = [4.6, 2.9, 1.3][step] * k
+		for i in pts.size() - 1:
+			var s := (pts[i + 1] - pts[i]).orthogonal().normalized()
+			var on := (pts[i + 1] - pts[i]).normalized() * w * 0.4
+			_flat(PackedVector2Array([pts[i] + s * w * wide[i] - on, pts[i + 1] + s * w * wide[i + 1] + on, pts[i + 1] - s * w * wide[i + 1] + on, pts[i] - s * w * wide[i] - on]), [5, 2, 0][step], row_pics)
+	# (forks off it, forward, each to a point)
+	for i in mini(5, int(long / 60.0)):
+		var at: Vector2 = pts[dice.randi_range(1, pts.size() - 1)]
+		var way := u.rotated((1.0 if dice.randf() < 0.5 else -1.0) * dice.randf_range(0.45, 1.0))
+		var far := dice.randf_range(10.0, 24.0)
+		var knee := at + way * far * 0.6
+		_splinter(knee, way, far * 0.6, 1.5 * k, 2)
+		_splinter(knee + way * far * 0.6, way.rotated(dice.randf_range(-0.7, 0.7)), far * 0.5, 1.0 * k, 3)
+
+
+## FIRE AND LIGHTNING ON A PAVED FLOOR: the joints between the stones burnt black outwards from `at` (tiles), here and there still aglow; no picture laid over the paving.
+func _scorched(at: Vector2, r: float, k: float, left: float, id: int) -> void:
+	var from := Vector2(roundf(at.x * 2.0), roundf(at.y * 2.0)) * 0.5
+	var row := Materials.row("scorch")
+	var ember_row := Materials.row("stone")
+	for w in (3 if r < 1.0 else 4):
+		var on := from
+		var out := Vector2(1.0 if w % 2 == 0 else -1.0, 1.0 if w < 2 else -1.0)
+		var gone := 0.0
+		var far := 0.6 + r * (0.7 + 0.8 * _hash(id, w))
+		for s in 6:
+			var along := Vector2(out.x, 0.0) if _hash(s / 2 + w, id) < 0.5 else Vector2(0.0, out.y)
+			var to := on + along * 0.5
+			if gone + 0.5 > far * k + 0.25:
+				break
+			var a := screen(on.x, on.y)
+			var b := screen(to.x, to.y)
+			var o := (b - a).orthogonal().normalized()
+			o.y *= 0.8
+			# (broad where it began, thin at its end; eaten uneven along its edge)
+			var w0 := (2.3 - 1.9 * gone / maxf(0.5, far)) * left
+			var w1 := maxf(0.35, (2.3 - 1.9 * (gone + 0.5) / maxf(0.5, far)) * left)
+			var mid := a.lerp(b, 0.35 + 0.3 * _hash(id + s, w))
+			var wm := (w0 + w1) * (0.35 + 0.5 * _hash(id + w, s))
+			_flat(PackedVector2Array([a + o * w0, mid + o * wm, b + o * w1, b - o * w1, mid - o * wm * 0.7, a - o * w0]), 5, row)
+			var hot := _hash(int(clock * 5.0) + s * 3 + w, id)
+			if left > 0.55 and hot > 0.45:
+				var c := a.lerp(b, _hash(s, id + w))
+				var e := (b - a).normalized() * (3.0 + 5.0 * hot)
+				_flat(PackedVector2Array([c - e, c + o * 1.1, c + e, c - o * 1.1]), 1 if hot > 0.75 else 2, ember_row)
+			on = to
+			gone += 0.5
 
 
 func _draw_orb(q: Dictionary) -> void:
@@ -1348,6 +1442,9 @@ func _draw() -> void:
 		var r: float = q["r"] * 45.0 * (0.7 + 0.3 * smoothstep(0.0, 0.12, t))
 		if T.has("mark"):
 			# (lightning burns its veins into the floor: the picture of its ground, small)
+			if T["mark"] == "ground" and name == "fire+lightning" and not fx.kit.bare():
+				_scorched(q["at"], clampf(r / 45.0, 0.5, 1.5), 1.0, 1.0 - smoothstep(0.55, 1.0, k), int(q["seed"]))
+				continue
 			if T["mark"] == "ground":
 				_pic("ground", clampi(int(k * 4.0), 0, 3), screen(q["at"].x, q["at"].y), clampf(r / 88.0, 0.3, 0.8), 0.0, int(q["seed"]) % 2 == 0)
 				continue

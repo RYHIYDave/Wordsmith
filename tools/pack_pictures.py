@@ -49,8 +49,8 @@ def figures():
         for f in sorted(glob.glob(os.path.join(ASSETS, d, "*.json"))):
             with open(f, encoding="utf-8") as h:
                 j = json.load(h)
-            if os.path.exists(f[:-5] + "_ink.png"):
-                # (painted one byte a dot, its list beside it: nothing to pack; ink.gd list_beside)
+            if os.path.exists(f[:-5] + "_ink.png") or os.path.exists(f[:-5] + "-inks.png"):
+                # (painted one byte a dot, its list beside it: nothing to pack; ink.gd list_beside, heroes/six_art.gd)
                 continue
             if "inks" in j or os.path.basename(f) in OWN_SHADER:
                 # (the Demon painted anew: his pictures are places in a list of his own already, demon_inks.gd)
