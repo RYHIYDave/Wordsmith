@@ -131,3 +131,21 @@ P = []
 for i in range(4): t, (x, y) = TF.trail([(260 - k * 8, 60 + 3 * math.sin(k * 0.5 + i)) for k in range(24)], 11 + i, 6.0, 400, 120); P.append((FIRE[t], (x - 260, y - 60)))
 P, ax, ay = room(P); b.add('trail', P, ax, ay)
 b.save('page_tinkerer')
+
+# --- THE DEMON'S GATE (demon_moves_things: demon/BAKED.md), as it is, in one byte a dot in place of four: its colours by number (heroes/big/demon.gd) ---
+import glob
+D = json.load(open(f'{ROOT}/godot/assets/heroes/demon_moves_things.json')); PALS, cells, out = [(0, 0, 0, 0)], [], {}
+for q in D['packs']:
+    im = np.asarray(Image.open(f"{ROOT}/godot/assets/heroes/{q['sheet']}").convert('RGBA')).copy(); im[im[..., 3] == 0] = 0; n = np.zeros(im.shape[:2], np.uint8)
+    for c in {tuple(int(v) for v in c) for c in np.unique(im.reshape(-1, 4), axis=0)}:
+        if c not in PALS: PALS.append(c)
+        n[(im == c).all(2)] = PALS.index(c)
+    for x, y, w, h, part in q['frames']: P = D['parts'][part]; d = P['density']; cells.append((q['name'].split(':')[0], n[y:y + h, x:x + w], P['ax'] * d, P['ay'] * d, 2.0 / d))
+x = y = row = 0; sheet = np.zeros((2048, 1024), np.uint8)
+for name, a, ax, ay, k in sorted(cells, key=lambda c: -c[1].shape[0]):   # (stable: a list's pictures stay in their order)
+    h, w = a.shape
+    if x + w > 1024: x, y, row = 0, y + row, 0
+    sheet[y:y + h, x:x + w] = a; out.setdefault(name, []).append([x, y, w, h, ax, ay, k]); x += w; row = max(row, h)
+sheet = sheet[:y + row]; Image.fromarray(sheet * 10).save(f'{ROOT}/godot/assets/attacks/demon_gate.png', optimize=True)
+json.dump({'colours': ['%02x%02x%02x%02x' % c for c in PALS], 'pics': out}, open(f'{ROOT}/godot/assets/attacks/demon_gate.json', 'w'), separators=(',', ':'))
+print('demon_gate', sheet.shape, len(PALS), 'colours', round(sheet.size / 1e6, 2), 'MB held')

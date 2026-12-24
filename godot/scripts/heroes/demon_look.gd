@@ -145,6 +145,11 @@ func on_event(e: Dictionary, fx) -> void:
 	match str(e.get("t", "")):
 		"rip":
 			for a in e["at"]:
+				# (his page's: a tall fire of its own out of each of them: the kit's column, attack_pile.gd)
+				if fx != null and is_instance_valid(fx) and fx.kit.clean():
+					if e["at"].size() <= 10:
+						fx.kit.pile("hell").once("column", Vector2(a["x"], a["y"]), 0.62 + 0.08 * (hash(a["id"]) % 3), 0.0, 0.03 * (hash(a["id"]) % 3), hash(a["id"]) % 2 == 0)
+						continue
 				_rips.append({"x": a["x"], "y": a["y"], "t": -0.04 * (hash(a["id"]) % 3)})
 				if _rips.size() <= 14:
 					erupts.append({"x": a["x"], "y": a["y"], "t": 0.0})

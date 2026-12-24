@@ -1808,6 +1808,8 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	var told := {"t": "hit", "x": world.x, "y": world.y, "amount": dmg, "crit": crit, "el": Words.look_el(el), "onHero": false, "heavy": heavy}
 	if not front.is_empty():
 		told["words"] = front
+	if dot:
+		told["dot"] = true
 	if poison:
 		told["poison"] = true
 	# (THE DAMAGE WORDS REWORKED, words.gd POISON_KIND: a hit of poison is told so, for its own look: fx.gd _hit, fx_shock.gd)

@@ -361,6 +361,8 @@ func _arrow_hit(x: float, y: float) -> bool:
 
 ## A trap's whirlwind catches something: a white puff and a hoop of wind round it, lines of wind tearing past it (wild.ts gustHit).
 func _gust_hit(x: float, y: float, a: float) -> bool:
+	if fx.kit.clean():
+		return true
 	var P: Dictionary = L.P
 	fx.flash(x, y, 12.0, 0.38, 0.08, PackedColorArray([P["white"], L.AIR[1], L.AIR[2]]))
 	fx.ring(x, y, 0.5, 0.16, _air(3), false, {"swirl": true})

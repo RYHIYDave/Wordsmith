@@ -32,27 +32,54 @@ func forget() -> void:
 
 
 ## THE GATE AS HIS PAGE SHOWS IT (demon_moves_things: demon/BAKED.md): the floor gone soft under him, the pool where he will rise, the same broken open. Painted moves only.
-var _things = null
+## One byte a dot (tools/page_light_bake.py): [its places, its sheet, what colours it].
+static var _things: Array = []
+const COLOURS := """shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D colours : filter_nearest, repeat_disable;
+varying float seen;
+void vertex() { seen = COLOR.a; }
+void fragment() {
+	COLOR = texture(colours, vec2((floor(texture(TEXTURE, UV).r * 25.5 + 0.5) + 0.5) / 32.0, 0.5));
+	COLOR.a *= seen;
+}"""
+
+
+static func _read() -> void:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/attacks/demon_gate.json"))
+	var img := Image.create(32, 1, false, Image.FORMAT_RGBA8)
+	for i in d["colours"].size():
+		img.set_pixel(i, 0, Color(str(d["colours"][i])))
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = COLOURS
+	mat.set_shader_parameter("colours", ImageTexture.create_from_image(img))
+	_things = [d["pics"], load("res://assets/attacks/demon_gate.png"), mat]
+
+
 var _pools := {}
 
 
 func _pool(key: String, what: String, at: Vector2, i: int, size := 1.0, seen := 1.0) -> void:
 	if not h.Painted.ON or h.fx == null or not is_instance_valid(h.fx):
 		return
-	if _things == null:
-		_things = h.Painted.Art.new(h.Painted.DIR, "demon_moves_things", "dungeon", "demon")
+	if _things.is_empty():
+		_read()
 	var sp = _pools.get(key)
 	if sp == null or not is_instance_valid(sp):
 		sp = Sprite2D.new()
 		sp.centered = false
+		sp.texture = _things[1]
+		sp.material = _things[2]
+		sp.region_enabled = true
 		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		h.fx.add_child(sp)
 		h.fx.move_child(sp, 0)
 		_pools[key] = sp
-	var f: Dictionary = _things.frame(0, _things.named(what), i)
-	h.Painted.Ink.wear(sp, f["tex"])
-	sp.offset = f["offset"]
-	sp.scale = Vector2.ONE * float(f["scale"]) * size
+	var f: Array = _things[0][what][i]
+	sp.region_rect = Rect2(f[0], f[1], f[2], f[3])
+	sp.offset = -Vector2(f[4], f[5])
+	sp.scale = Vector2.ONE * float(f[6]) * size
 	sp.position = Iso.to_screen(at.x, at.y)
 	sp.modulate.a = seen
 	sp.visible = true

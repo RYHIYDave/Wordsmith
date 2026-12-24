@@ -455,7 +455,7 @@ func hit(x: float, y: float) -> bool:
 
 ## Her power crackles over what it hit (wild.ts waveHit).
 func _wave_hit(x: float, y: float) -> bool:
-	if fx.kit.of_slot(0) != "":
+	if fx.kit.of_slot(0) != "" or fx.kit.clean():
 		fx.glow(x, y, 44.0, 0.12, 40)
 		return true
 	var P: Dictionary = L.P

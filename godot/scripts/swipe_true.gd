@@ -134,6 +134,9 @@ class Stroke:
 	var big := 1.0
 	var sense := 0.0
 	var less := 1.0
+	## (THE PAGES: `band`: only along the blade's outer part, the Warrior's whirl; `claw`: one broad torn sheet for a whole hand, the Demon's)
+	var band := false
+	var claw := false
 	## (which strip of the burn map; laid along its own way, so many dots to either side; a ring along the floor)
 	var kind := 0
 	var half := 0.0
@@ -329,6 +332,11 @@ func _stroke(clip, side: int, row: int, reach: float, of := "") -> Stroke:
 		s.T = Materials.TABLE[s.of]
 		s.row = row_named(s.T["rows"]["sheet"])
 		s.life = s.T["hang"]
+	if s.of == "" and _paged():
+		if str(h.cls) == "demon" and clip.kind == 2:
+			s.claw = true
+			s.kind = 0
+			s.half = 15.0
 	# (how much longer than the painted blade the blow is: measured where it is furthest out)
 	var far := 0.0
 	for k in clip.places():
@@ -535,6 +543,9 @@ func shown(list: int, side: int, i: int, dt: float) -> void:
 		h.fx.kit.pile(Kit.page_of(h)).limb(h, n, i, side, made)
 		list = -1 if made == Kit.page_of(h) else n
 	var clips: Array = Path.of(group_of(h)).get(list, [])
+	# (his three claws are one hand: the middle one's way, as broad as all three)
+	if str(h.cls) == "demon" and list >= 1000 and clips.size() % 3 == 0 and not clips.is_empty() and _paged() and Kit.made_of(h, _move(list, clips[0])) == "":
+		clips = range(1, clips.size(), 3).map(func(i_): return clips[i_])
 	for n in maxi(_nows.size(), clips.size()):
 		if n >= _nows.size():
 			_nows.append(null)
@@ -573,7 +584,8 @@ func _go(clip, list: int, side: int, i: int, dt: float) -> void:
 					_now.big *= {"broader": 1.22, "narrower": 0.62, "goes off": 1.08}.get(w, 1.0)
 					_now.life *= {"quicker": 0.62, "hangs longer": 1.6}.get(w, 1.0)
 			if _now.of == "":
-				_now.life = WAKE_LIFE if lunging else LIFE
+				_now.band = m == 1 and not lunging and str(h.cls) == "warrior" and h.arms() == "" and _paged()
+				_now.life = WAKE_LIFE if lunging else (0.32 if _now.band else (0.26 if _now.claw else LIFE))
 			_now.last = maxi(i - 1, clip.from - 1) if clip.loop >= 0 or lunging else clip.from - 1
 			strokes.append(_now)
 			_now.feet = _feet()
@@ -585,6 +597,10 @@ func _go(clip, list: int, side: int, i: int, dt: float) -> void:
 		# (what it throws on past the fist is laid: it goes no further with the arm)
 		if _now.sent and str(clip.force["shape"]) == "cone":
 			return
+		# (his page's: the floor lit blue along his line, gone in a third of a second)
+		if lunging and _now.of == "" and str(h.cls) == "warrior" and _paged() and h.world.distance_to(_lit) > 0.55:
+			_lit = h.world
+			h.fx.kit.pile("page_own").glow_on(h.world, 1.7, 0.33)
 		if lunging and i == _now.last:
 			# (the point goes on with him between two pictures)
 			_put(_now, clip.place(i), _feet(), clock)
@@ -610,6 +626,14 @@ func _go(clip, list: int, side: int, i: int, dt: float) -> void:
 			_now.last = i
 		if not _now.sent and i >= clip.hit and not clip.force.is_empty():
 			_throw(_now, _feet())
+
+
+var _lit := Vector2.INF
+
+
+## Whether the pages' light is on (attack_kit.gd clean).
+func _paged() -> bool:
+	return h.fx != null and is_instance_valid(h.fx) and h.fx.kit.clean()
 
 
 ## The cut has ended: what it is made of breaks off its end and flies on.
@@ -771,7 +795,7 @@ func _lay(s: Stroke, m: Array) -> void:
 			var age := (clock - s.born[i]) / s.life
 			var g := smoothstep(0.0, FLY, clock - s.born[i])
 			var tip := s.t[i] + s.out[i] * g
-			var inner := 0.06 + 0.56 * clampf(age, 0.0, 1.0)
+			var inner := (lerpf(0.52, 0.86, clampf(age, 0.0, 1.0)) if s.band else 0.06 + 0.56 * clampf(age, 0.0, 1.0))
 			var line := tip - s.r[i]
 			var root := s.r[i]
 			var top := 1.03
@@ -831,8 +855,15 @@ func _lay(s: Stroke, m: Array) -> void:
 							w = maxf(w * 0.85, 6.0) * (0.95 + 0.42 * sin(s.u[i] * 41.0 + s.seed_u * 9.0) * sin(s.u[i] * 23.0))
 						_:
 							w = maxf(w * 1.4, 6.0)
-				root = s.t[i] - go.orthogonal() * w
-				line = go.orthogonal() * w * 2.0
+				var side := go.orthogonal()
+				if s.claw:
+					# (white outward, away from him; rounded off at the claws)
+					if side.dot(s.t[i] - s.at[i] + Vector2(0.0, 60.0)) < 0.0:
+						side = -side
+					var front := clampf((s.u[n - 1] - s.u[i]) * LONG / 40.0, 0.0, 1.0)
+					w = s.half * lerpf(1.0, 0.4, age) * lerpf(0.2, 1.0, sqrt(front * (2.0 - front)))
+				root = s.t[i] - side * w
+				line = side * w * 2.0
 				inner = 0.0
 				top = 1.0
 			# (the same of a material: its own map across the band or the ring, and it goes as it goes)

@@ -11,6 +11,8 @@ var brief: Array = []
 var _seen := {}
 var _dance := 0.0
 var _hand := 0
+## (THE DANCE'S STAR, as his page shows it: the shots of one beat of four are seen to leave together, at those whom the rule takes next; how many of them are drawn already, and at whom)
+var _star: Array = []
 
 
 func _ready() -> void:
@@ -97,11 +99,32 @@ func _process(dt: float) -> void:
 			if foe != null:
 				u2 = (at(foe.world, HIGH + foe.pop * 2.0) - tip).normalized()
 				cut = Rect2(Vector2.ZERO, Vector2.ZERO).expand(at(foe.world, HIGH + foe.pop * 2.0) - tip).grow(12.0)
-			_put("streak_%d" % Pieces.angle(u2, 15), 3, tip, str(p["element"]), 15.0, {"cut": cut})
+			var paged: bool = kit.h.fx != null and is_instance_valid(kit.h.fx) and kit.h.fx.kit.clean()
+			if paged and foe != null and _star.has(foe.get_instance_id()):
+				_star.erase(foe.get_instance_id())
+				continue
+			_put("streak_%d" % Pieces.angle(u2, 15), 3, tip, str(p["element"]), 11.0 if paged else 15.0, {"cut": cut})
+			_star = []
+			if paged and kit.holding() and not kit.h.has("ssring"):
+				_beat(tip, str(p["element"]), foe)
 		else:
 			_put("flash_%d" % Pieces.angle(u, 15), 3, tip, str(p["element"]), 20.0)
 			if int(p["skill"]) == 0:
 				_put("smoke_1", 8, tip, "", 16.0)
+
+
+func _beat(tip: Vector2, el: String, first) -> void:
+	var had: Array = kit._aimed.duplicate()
+	if first != null and not had.has(first):
+		had.append(first)
+	for i in 3:
+		var m = kit.near_to(kit.h.world, float(kit.N["reach"]), had)
+		if m == null:
+			return
+		had.append(m)
+		_star.append(m.get_instance_id())
+		var to: Vector2 = at(m.world, HIGH + m.pop * 2.0) - tip
+		_put("streak_%d" % Pieces.angle(to.normalized(), 15), 3, tip, el, 11.0, {"cut": Rect2(Vector2.ZERO, Vector2.ZERO).expand(to).grow(12.0)})
 
 
 func floor_things() -> void:

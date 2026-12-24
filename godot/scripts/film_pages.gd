@@ -85,7 +85,9 @@ func run(main, hero, d: String) -> void:
 			h.unhurt = true
 			h._turn(side)
 			var far: bool = c in FAR
-			if w == "big":
+			if w == "big" and c == "spellslinger":
+				_wave([[2.8, 0.0], [3.0, 1.9], [2.2, -2.0], [0.4, 2.8], [4.6, 0.6], [4.2, -1.6]], 0.0)
+			elif w == "big":
 				_wave([[2.6, 0.0], [3.7, 0.1], [4.8, -0.1], [5.9, 0.1], [7.0, 0.0]] if far or c in ["necromancer", "warrior", "demon", "gladiator"] else [[1.6, 0.0], [2.2, 0.4], [2.8, -0.4]], 0.0)
 			else:
 				_wave([[3.4, 0.0], [4.0, 0.6], [4.4, -0.5]] if far else [[1.35, 0.0], [1.9, 0.5], [2.0, -0.5]], 0.0)
