@@ -525,8 +525,10 @@ export const BUTTONS: Record<string, Thing> = {
   whirl: { rim: BUTTON, size: 32, build: (s) => { const m = s.told(LIGHT, true); sheet(s, m, 0, 0, 14.4, 205, 48, 6.4, 0); sheet(s, m, 0, 0, 14.4, 25, -132, 6.4, 0); blade(s, frame(45, -4.2, -4.2), 17, 4); } },
 };
 
-const Q = (build: (s: Smith, q: number) => void, k = 1, at: P2 = [0, 0]) => (q: number): Thing => ({ k, at, rim: RIMS[q], build: (s) => build(s, q) });
-const U = (build: (s: Smith) => void, k = 1, at: P2 = [0, 0]): Thing => ({ k, at, rim: RIMS[3], build });
+/** (so that the largest of them, rim and all, stands clear of its slot's frame: 37 dots in the 40 of a slot) */
+const FIT = 0.925;
+const Q = (build: (s: Smith, q: number) => void, k = 1, at: P2 = [0, 0]) => (q: number): Thing => ({ k: k * FIT, at, rim: RIMS[q], build: (s) => build(s, q) });
+const U = (build: (s: Smith) => void, k = 1, at: P2 = [0, 0]): Thing => ({ k: k * FIT, at, rim: RIMS[3], build });
 /** The things there are till now, by the names the game has for their pictures (icons.json; six_arms.png by its rows). */
 export const KINDS: Record<string, (q: number) => Thing> = {
   greatsword: Q(greatsword, 0.97), battleaxe: Q(battleaxe), warhammer: Q(warhammer, 0.9), bow: Q(bow), staff: Q(staff, 0.95), wrench: Q(wrench, 0.97), wraps: Q(wraps, 0.95),
@@ -534,6 +536,6 @@ export const KINDS: Record<string, (q: number) => Thing> = {
   helm: Q(helm, 0.97), hood: Q(hood), armor: Q(armour, 0.94), gloves: Q(gloves, 0.95), boots: Q(boots), belt: Q(belt), ring: Q(ringOf), amulet: Q(amulet),
 };
 export const UNIQUES: Record<string, Thing> = { windcutter: U(windcutter, 0.86, [0.6, 0.4]), deathknell: U(deathknell), rimecrown: U(rimecrown, 0.92), vaultdoor: U(vaultdoor, 0.95), wardenskeys: U(wardenskeys, 0.95), drownedarm: U(drownedarm, 0.95), thickskull: U(thickskull) };
-export const FLASK: Thing = { rim: '#0e0a22', build: flask };
+export const FLASK: Thing = { k: FIT, rim: '#0e0a22', build: flask };
 export type { Frame };
 export { paintThing };

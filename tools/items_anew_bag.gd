@@ -54,6 +54,11 @@ func run(M, h, dir: String) -> void:
 	L.bag.clear()
 	for k in BAG:
 		var it = _find(data["uniques"]["pieces"], k) if k.begins_with("u:") else _find(data, k)
+		# (axes and mauls are made of a great sword's own numbers as they are found: loot.gd `warriorArms`)
+		if it == null and (k.begins_with("battleaxe") or k.begins_with("warhammer")):
+			it = (_find(data, "greatsword:" + k.get_slice(":", 1)) as Dictionary).duplicate(true)
+			it["icon"] = k
+			it["kind"] = "Battle Axe" if k.begins_with("b") else "Warhammer"
 		if it == null:
 			print("NONE ", k)
 			continue
@@ -65,12 +70,12 @@ func run(M, h, dir: String) -> void:
 	for w in ["power", "fire", "frost", "eruption", "lightning", "poison", "swift", "heavy"]:
 		L.words[w] = 3
 	h.unhurt = true
+	L.taught = true
 	await M._wait(0.6)
 	M._inv.toggle()
 	await M._wait(0.8)
-	await RenderingServer.frame_post_draw
-	M.get_viewport().get_texture().get_image().save_png(dir + "/bag_%s.png" % ("new" if from != "" else "today"))
-	M._inv._press("tab", "bag")
-	await M._wait(0.5)
-	await RenderingServer.frame_post_draw
-	M.get_viewport().get_texture().get_image().save_png(dir + "/bag2_%s.png" % ("new" if from != "" else "today"))
+	for pg in ["gear", "attacks"]:
+		M._inv._press("tab", pg)
+		await M._wait(0.6)
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png(dir + "/%s_%s.png" % [pg, "new" if from != "" else "today"])

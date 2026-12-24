@@ -79,13 +79,13 @@ def page(pdir, a, b, out):
     font = lambda s: ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", s)
     W, K, cols = 2400, 3, 10
     A1, B1 = Image.open(a).convert("RGB"), Image.open(b).convert("RGB")
-    half = (W - 60) // 2; bh = A1.height * half // A1.width
-    A1, B1 = (i if i.width == half else i.resize((half, bh), Image.LANCZOS) for i in (A1, B1))
+    # (the phone's own dots, one for one: only the empty dark at its left edge is left off, 72 of 1266)
+    A1, B1 = (i.crop((72, 0, 1266, i.height)) for i in (A1, B1)); half, bh = A1.size
     cw, slot = (W - 40) // cols, 40 * K + 12
     rowh = slot * 2 + 62; rows = (len(ROW) - 1) // cols + 1
     top = 70 + bh + 80
     im = Image.new("RGB", (W, top + rows * rowh + 20), BG); d = ImageDraw.Draw(im)
-    for x, t, p in ((20, "TODAY", A1), (40 + half, "NEW", B1)):
+    for x, t, p in ((4, "TODAY", A1), (W - 4 - half, "NEW", B1)):
         d.text((x, 18), t, font=font(34), fill=TEXT); im.paste(p, (x, 66))
     d.text((20, top - 58), "Three times as large: today above, new below", font=font(30), fill=TEXT)
     for i, (key, name) in enumerate(ROW):
