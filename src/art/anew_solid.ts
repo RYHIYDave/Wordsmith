@@ -51,6 +51,9 @@ export interface Stuff {
   least?: number;
   /** What the glow of others does to it (1 as cloth; 0 nothing). */
   takes?: number;
+  /** THE CARRION QUEEN ADDED: its seven tones where the lamp from below (`Solid7.below`) is what lights it; how much of that lamp it takes (1). */
+  low?: readonly RGB[];
+  lows?: number;
   /** Seen in more of a dot's 16 places than it is (thin things that must not break up). */
   bold?: number;
   /** For each of the seven tones the one it is painted in (a plate's lit, middle and dark plane and nothing between). */
@@ -95,6 +98,9 @@ export class Solid7 {
   fire: readonly RGB[] | null = null;
   /** THE STOKER ADDED: a lamp of his own: the colour of a dot at `p`, facing `n`, of stuff `m` in tone `t`, as it lights it; null: it does not. */
   lamp: ((p: V3, n: V3, m: number, t: number) => RGB | null) | null = null;
+  /** THE CARRION QUEEN ADDED: a second light, from under her: where it comes from (by the picture: right, toward the eye, up), how strong; it throws
+   * shadows as the first does, and what it lights more than the first is painted in its stuff's `low` tones. None: one light, as ever. */
+  below: { from: V3; k: number } | null = null;
   readonly skins: SkinDot[] = [];
   /** Solids only the light sees. */
   readonly ghosts: (readonly [V3, V3, V3])[] = [];
@@ -244,11 +250,26 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   const lw = Math.ceil((u1 - u0) * LS) + 4, lh = Math.ceil((v1 - v0) * LS) + 4;
   const LZ = new Float32Array(lw * lh).fill(-Infinity);
   for (const t of casts) fill(t.map((p) => [(dot(p, lx) - u0) * LS + 2, (dot(p, ly) - v0) * LS + 2, dot(p, L)] as V3), lw, lh, (i, z) => { if (z > LZ[i]) LZ[i] = z; });
+  // (and what the lamp from below sees, if there is one: how much of it falls on a point)
+  let lamp: ((P: V3, n: V3) => number) | null = null;
+  if (b.below && casts.length) {
+    const F = b.below.from, B = norm(add(mul(rx, F[0]), add(mul(tw, F[1]), [0, 0, F[2]]))), bx = norm(cross([0, 0, 1], B)), by = cross(B, bx), k = b.below.k, Q = 2;
+    let a0 = 1e9, c0 = 1e9, a1 = -1e9, c1 = -1e9;
+    for (const t of casts) for (const p of t) { const u = dot(p, bx), v = dot(p, by); a0 = Math.min(a0, u); a1 = Math.max(a1, u); c0 = Math.min(c0, v); c1 = Math.max(c1, v); }
+    const w0 = Math.ceil((a1 - a0) * Q) + 4, h0 = Math.ceil((c1 - c0) * Q) + 4, BZ = new Float32Array(w0 * h0).fill(-Infinity);
+    for (const t of casts) fill(t.map((p) => [(dot(p, bx) - a0) * Q + 2, (dot(p, by) - c0) * Q + 2, dot(p, B)] as V3), w0, h0, (i, z) => { if (z > BZ[i]) BZ[i] = z; });
+    lamp = (P, n) => {
+      const nl = dot(n, B);
+      if (nl < 0.03) return 0;
+      const i = Math.floor((dot(P, by) - c0) * Q + 2) * w0 + Math.floor((dot(P, bx) - a0) * Q + 2);
+      return BZ[i] > dot(P, B) + 1.1 + (1 - nl) ? 0.12 * k * nl : k * nl;
+    };
+  }
   // ---- each dot: whose it is, and how much light the middle one of its places has ----
   const N = W * H;
   const zb = new Float32Array(N).fill(-Infinity), stuff = new Int32Array(N).fill(-1), piece = new Int32Array(N).fill(-1);
   const K = new Float32Array(N), tone = new Int8Array(N), who = new Int32Array(N).fill(-1);
-  const lit = new Uint8Array(N), glint = new Uint8Array(N);
+  const lit = new Uint8Array(N), glint = new Uint8Array(N), low = new Uint8Array(N);
   const at3 = (t: Tri, u: number, v: number): V3 => add(add(mul(t.p[0], 1 - u - v), mul(t.p[1], u)), mul(t.p[2], v));
   const facing = (t: Tri): V3 => (dot(t.n, eye) < 0 ? mul(t.n, -1) : t.n);
   const mat = (t: Tri): number => (t.back >= 0 && dot(t.n, eye) < 0 ? t.back : t.m);
@@ -294,6 +315,12 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     const s = b.stuffs[mat(t)];
     zb[k] = Z[q]; stuff[k] = mat(t); piece[k] = t.g; K[k] = 0.42 + (ks[ks.length >> 1][0] - 0.42) * (s.gain ?? 1) + (s.lift ?? 0); who[k] = q; lit[k] = sun ? 1 : 0;
     if (sun && s.gloss !== undefined && dot(n, half) > s.gloss) glint[k] = 1;
+    if (lamp && s.low) {
+      const e = lamp(at3(l, U[q], V[q]), n) * (s.lows ?? 1);
+      K[k] += e;
+      if (e > 0.1 && (!sun || e > 0.5 * dot(n, L))) low[k] = 1;
+      if (e > 0.1) lit[k] = 1;
+    }
   }
   // (a skin found another way, nearer than the pieces at its dot, wins it)
   const skin = new Map<number, SkinDot>();
@@ -467,7 +494,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     const lc = lamped.get(k);
     if (lc) { colour[k] = ((Math.round(lc[0]) << 16) | (Math.round(lc[1]) << 8) | Math.round(lc[2])) >>> 0; continue; }
     const up = b.fire ? Math.min(6, tone[k] + step[k]) : tone[k];
-    const c = b.stuffs[who[k]].ramp[up];
+    const c = ((low[k] ? b.stuffs[who[k]].low : null) ?? b.stuffs[who[k]].ramp)[up];
     const f = b.fire ? (step[k] === 2 ? 0.62 : step[k] === 1 ? 0.36 : 0) : step[k] === 2 ? 0.78 : step[k] === 1 ? 0.5 : 0;
     const e = b.fire ? b.fire[up] : glow[Math.min(5, tone[k])];
     colour[k] = ((Math.round(c[0] + (e[0] - c[0]) * f) << 16) | (Math.round(c[1] + (e[1] - c[1]) * f) << 8) | Math.round(c[2] + (e[2] - c[2]) * f)) >>> 0;

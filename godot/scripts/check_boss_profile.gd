@@ -984,6 +984,11 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 				d = {"shape": "fn", "fn": _qn_gust.bind(at, f), "len": hit / rate, "until": t + (hit + 0.05) / rate}
 			"queen:dive":
 				d = {"shape": "fn", "fn": _qn_dive.bind(at, f), "len": hit / rate, "until": t + (hit + 0.05) / rate}
+			"queen:drop", "queen:home":
+				# (PAINTED ANEW, her switch: her drop, read from the moment her shadow stands still: all round it)
+				if not QN.Anew2.QUEEN_ANEW:
+					return
+				d = {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(boss.world) <= QN.Anew2.R + PAD, "show": (hit - QN.Anew2.STILL) / rate, "len": QN.Anew2.STILL / rate, "until": t + (hit + 0.05) / rate}
 			_:
 				return
 	elif kind == "crier":

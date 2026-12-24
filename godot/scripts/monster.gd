@@ -1793,6 +1793,12 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	elif boss and h2 != null and h2.has_method("hurt_voice"):
 		# (a boss with a hurt of his own: the Swamp Colossus's eye struck)
 		h2.hurt_voice(self, dmg, crit)
+	elif kind == "queen" and Anew.on(kind):
+		# (THE CARRION QUEEN PAINTED ANEW, her switch: struck she does not cry, but as each quarter of her life goes, three times in a fight)
+		var gone := clampi(int((1.0 - life / maxf(1.0, max_life)) * 4.0), 0, 3)
+		if gone > int(h2.a1.get("pains", 0)):
+			h2.a1["pains"] = gone
+			mgr.voice("cqueen_hurt", 2.5, -1.0)
 	elif boss and BOSS_VOICE.has(kind):
 		# (ITS VOICE AS IT IS HURT, game.ts damageMonster: a boss who roars, on a critical hit or a blow of a twenty-fifth of his
 		# life or more, no oftener than every 2.5 s; another, on a big blow only, a critical hit, a quarter of its life or more,
@@ -2819,6 +2825,9 @@ func _die() -> void:
 		# (BOSS_DEATHS: what a boss drops held back till his death has played, or laid clear of his body)
 		if boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
 			mgr.loot.boss_drops(drops0, world, art.length("die") if art != null and art.has("die") else 0.0, BOSS_DEATHS)
+			# (THE CARRION QUEEN PAINTED ANEW, her switch: all of it, her gold too, waits till she is gone over the edge)
+			if kind == "queen" and Anew.on(kind):
+				mgr.loot.wait_all(drops0, Anew.script_of(kind).DROPS_WAIT)
 		# (GREED in front of the move that killed it: its drops made with the better magic find; done. PLUNDER_PULL: its gold flying)
 		mgr.loot.kill_mf = 0.0
 		mgr.loot.kill_fly = false

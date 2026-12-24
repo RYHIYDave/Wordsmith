@@ -14,6 +14,7 @@ const ROWS := {
 	"stag": {"arg": "staganew", "of": "stag_anew", "on": "STAG_ANEW", "scene": "stag", "intro": ["ON", "stagintro"], "names": ["stag_anew"], "quiet": 3.2},
 	"cantor": {"arg": "cantoranew", "of": "act1/cantor_anew", "on": "CANTOR_ANEW", "scene": "cantor", "intro": ["CANTOR_INTRO", "cantorintro"], "names": ["cantor_anew"], "quiet": 2.6},
 	"stoker": {"arg": "stokeranew", "of": "stoker_anew", "on": "STOKER_ANEW", "scene": "stoker", "intro": ["STOKER_ARRIVES", "stokerarrives"], "names": ["stoker_anew"], "quiet": 2.8},
+	"queen": {"arg": "queenanew", "of": "act1/queen_anew", "on": "QUEEN_ANEW", "scene": "queen", "intro": ["QUEEN_INTRO", "queenintro"], "names": ["queen_anew", "queen_anew_entrance_front", "queen_anew_entrance_frontL"], "quiet": 3.4},
 	"crier": {"arg": "crieranew", "of": "crier_anew", "on": "CRIER_ANEW", "scene": "crier", "intro": ["CRIER_INTRO", "crierintro"], "names": ["crier_anew", "crier_anew_entrance"], "quiet": 2.9},
 	"ratking": {"arg": "ratkinggiant", "of": "act2/ratking", "on": "RATKING_GIANT", "scene": "ratking", "intro": ["RATKING_INTRO", "ratkingintro"], "names": [], "quiet": 2.4},
 	"physician": {"arg": "physiciananew", "of": "physician_anew", "on": "PHYSICIAN_ANEW", "scene": "physician", "intro": ["PHYSICIAN_INTRO", "physicianintro"], "names": ["physician_anew", "physician_anew_next"], "quiet": 3.3},
@@ -23,7 +24,7 @@ const ROWS := {
 	"gking": {"arg": "gkinganew", "of": "gking_anew", "on": "GKING_ANEW", "scene": "gking", "intro": ["GKING_INTRO", "gkingintro"], "names": ["gking_anew", "gking_anew_1", "gking_anew_2"], "quiet": 3.6},
 }
 ## The old figures drawn anew, and whose they are.
-const OLD := {"stoker": "stoker", "stag": "stag", "cantor": "cantor", "crier": "crier", "physician": "physician", "princess": "princess", "prince": "prince", "gqueen": "gqueen",
+const OLD := {"stoker": "stoker", "stag": "stag", "cantor": "cantor", "queen": "queen", "crier": "crier", "physician": "physician", "princess": "princess", "prince": "prince", "gqueen": "gqueen",
 	"gking": "gking", "gking_1": "gking", "gking_2": "gking"}
 ## What else BOSSES_ANEW turns on: [its flag, its script, its switch].
 const WITH := [["keysarrive", "boss_cines/keyblade", "KEYS_ARRIVE"],

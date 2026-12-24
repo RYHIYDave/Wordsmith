@@ -22,6 +22,8 @@ const BG := preload("res://scripts/act1/boss_ground.gd")
 const T := preload("res://scripts/queen_entrance_times.gd")
 const DIR := "res://assets/monsters"
 const LINE := "SKRAAAAA!"
+## (SHE PAINTED ANEW, off: the same scene and times, her new figure: act1/queen_anew.gd)
+const Anew := preload("res://scripts/act1/queen_anew.gd")
 
 ## (her shadow's passing; the feather's fall; when she comes in at the top of the picture)
 const SHADE := [0.1, 1.55]
@@ -40,6 +42,8 @@ const ENTRANCE := {
 	"long": OVER,
 	"breath": 1.4,
 	"no_ring": true,
+	## (no roar as she wakes: her own cry once, as she screams)
+	"no_roar": true,
 	"alone": true,
 	"hero_seen": "hero_seen",
 	"zoom": 1.0, "ease": 7.0, "line_beside": 14.0,
@@ -119,7 +123,7 @@ static func gone(m) -> Dictionary:
 	if p == null:
 		return {}
 	var view := "front" if float(p["fx"]) > float(p["fy"]) else "frontL"
-	var name := "queen_entrance_" + view
+	var name := ("queen_anew_entrance_" if Anew.QUEEN_ANEW else "queen_entrance_") + view
 	if not FileAccess.file_exists("%s/%s.json" % [DIR, name]):
 		return {}
 	var sc := Scene.new()
@@ -167,12 +171,14 @@ static func cam(c, V: Vector2) -> Dictionary:
 	at = at.lerp(him + Vector2(-s * 26.0, -44.0), b)
 	z = lerpf(z, 1.75, b)
 	b = _e(DROP - 0.36, DROP - 0.04, t)
-	at = at.lerp(sc.at + Vector2(0, -105), b)
-	z = lerpf(z, 1.78, b)
+	# (painted anew her feet are as big as he is, and her fingers reach higher: a hair further off, and lower)
+	var feet := 7.0 if Anew.QUEEN_ANEW else 0.0
+	at = at.lerp(sc.at + Vector2(0, -105 + feet), b)
+	z = lerpf(z, 1.68 if Anew.QUEEN_ANEW else 1.78, b)
 	# (back as her wings go up, so that the whole of them is in it)
 	b = _e(DROP + T.BEATS - 0.12, DROP + T.BEATS + T.BEAT * 0.3, t)
 	at = at.lerp(sc.at + Vector2(0, -135), b)
-	z = lerpf(z, 1.42, b)
+	z = lerpf(z, 1.385 if Anew.QUEEN_ANEW else 1.42, b)
 	# (her head and her neck, her wings behind her, and him under her, whole, at the picture's edge)
 	b = _e(DROP + T.FOLD + 0.1, CRY - 0.08, t)
 	if b > 0.0:
@@ -350,7 +356,10 @@ void fragment() {
 			return
 		var was = m.art
 		m.art = own_art
-		m.mgr._hold_queen(m)
+		if own_art.name == Anew.DRAWN:
+			Anew.hold(m)
+		else:
+			m.mgr._hold_queen(m)
 		m.art = was
 		own_art.collect()
 
@@ -619,6 +628,10 @@ void fragment() {
 	# --- her voice: the rings of the cult's fire her fight's call sends out over the rock ---
 
 	func _draw_rings() -> void:
+		if Anew.QUEEN_ANEW:
+			for i in 4:
+				Anew.cry(_rings, (_t - CRY - 0.04 - 0.2 * i) / 0.55, 300.0, 300 + i)
+			return
 		for i in 4:
 			var k: float = (_t - CRY - 0.04 - 0.2 * i) / 0.55
 			if k <= 0.0 or k >= 1.0:

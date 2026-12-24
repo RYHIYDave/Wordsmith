@@ -1176,6 +1176,16 @@ func _scatter(at: Vector2) -> Vector2:
 const RING := 1.7
 
 
+## (all that has fallen since `from` held back, unseen, `wait` seconds from now: a boss painted again whose fall is long)
+func wait_all(from: int, wait: float) -> void:
+	for i in range(from, _drops.size()):
+		var d: Dictionary = _drops[i]
+		if str(d["kind"]) != "stone":
+			d["held"] = true
+			d["age"] = minf(float(d["age"]), 0.0) - wait
+			d["node"].visible = false
+
+
 func boss_drops(from: int, at: Vector2, wait: float, how: int) -> void:
 	var mine: Array = []
 	for i in range(from, _drops.size()):
