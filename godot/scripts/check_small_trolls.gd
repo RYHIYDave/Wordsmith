@@ -321,7 +321,16 @@ func _keep() -> void:
 
 
 ## [how many, asleep so long, they come till, he fights till, how far off the first of them is, and the rest]
-const ACTS := {"brute": [7, 1.4, 6.0, 11.5, 3.2, 5.4], "chief": [3, 1.0, 5.0, 9.0, 3.2, 5.0], "guard": [2, 1.0, 6.6, 11.0, 3.4, 5.6], "firepot": [6, 1.0, 5.6, 9.6, 5.4, 6.4], "chanter": [6, 1.0, 5.6, 9.6, 5.0, 6.0]}
+const ACTS := {"brute": [6, 1.2, 5.0, 11.5, 3.0, 5.2], "chief": [3, 1.0, 4.6, 9.0, 3.0, 5.0], "guard": [2, 1.0, 5.6, 11.0, 3.2, 5.4], "firepot": [7, 1.0, 5.4, 10.4, 4.8, 5.6], "chanter": [7, 1.0, 5.4, 10.4, 4.6, 5.4]}
+
+
+func _sweep() -> void:
+	if M.loot._body != null:
+		M.loot._body["searched"] = true
+	for d in M.loot._drops:
+		if d.get("node") != null and is_instance_valid(d["node"]):
+			d["node"].queue_free()
+	M.loot._drops.clear()
 
 
 ## (asleep where it was laid, whatever its rules made of it this frame, and drawn so)
@@ -348,12 +357,13 @@ func _film(who: PackedStringArray) -> void:
 		var all := []
 		for i in int(A[0]):
 			# (in an arc before him: the first of them alone and near, the rest behind it)
-			var at := c + Vector2.from_angle(0.8 + PI + (0.0 if i == 0 else (float(i) / float(A[0]) - 0.5) * 3.6)) * (float(A[4]) if i == 0 else float(A[5]) + 0.7 * (i % 3))
+			var at := c + Vector2.from_angle(-0.35 if i == 0 else -0.8 - PI * 0.5 * 0.9 + (float(i) - 0.5) / float(A[0]) * 4.4) * (float(A[4]) if i == 0 else float(A[5]) + 1.1 * (i % 2))
 			if not M.map.fits(at.x, at.y, 0.35):
 				at = M._free_near(at)
 			var m = _call(k, at, i, c - at if i % 3 else Vector2.from_angle(i * 1.7))
 			m.set_meta("at", at)
-			m.max_life = 60.0 if i % 3 else 90.0
+			m.xp = 0
+			m.max_life = (60.0 if i % 3 else 90.0) * float({"guard": 3.6, "chief": 1.8}.get(k, 1.0))
 			m.life = m.max_life
 			m.dmg_min = 1.0
 			m.dmg_max = 2.0
@@ -361,6 +371,7 @@ func _film(who: PackedStringArray) -> void:
 			all.append(m)
 		# (their pictures come in, and what the floor says as it is entered goes by)
 		for i in 240:
+			_sweep()
 			for m in all:
 				_sleeps(m, m.get_meta("at"), i / 30.0)
 			await M.get_tree().process_frame
@@ -371,6 +382,10 @@ func _film(who: PackedStringArray) -> void:
 		while t < float(A[3]):
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
+			# (nothing lies about for him, and no word of the guide's stands over it)
+			_sweep()
+			if not all.any(func(o): return is_instance_valid(o) and not o.dead):
+				break
 			for i in all.size():
 				var m = all[i]
 				if not is_instance_valid(m) or m.dead:
@@ -381,6 +396,12 @@ func _film(who: PackedStringArray) -> void:
 					m.state = "chase"
 			if t > float(A[2]):
 				_fight()
+			else:
+				# (he does not stand and wait: a step aside, a step back, out of the first one's blow)
+				var step := Vector2.ZERO
+				if fmod(t, 1.7) < 0.55 and t > 1.0:
+					step = [Vector2(-1, 0.4), Vector2(-0.3, -1), Vector2(1, 0.6)][int(t / 1.7) % 3]
+				_go(step)
 			# (one great blow of his, that throws three of them and is the end of two)
 			if not threw and t > float(A[2]) + 1.0:
 				threw = true
@@ -399,6 +420,9 @@ func _film(who: PackedStringArray) -> void:
 				m.life = 1.0
 				m.hurt(12.0)
 				await M._wait(0.1)
-		await M._wait(1.4)
+				_sweep()
+		for i in 36:
+			await M.get_tree().process_frame
+			_sweep()
 		RenderingServer.frame_post_draw.disconnect(_keep)
 		print("CUT %s %d %d" % [k, from, Engine.get_frames_drawn()])

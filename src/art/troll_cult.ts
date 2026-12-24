@@ -4,7 +4,7 @@
 //     his fist, whirled round over his head and let go (godot/scripts/act1/firepot.gd: it leaves his sling at FROM).
 //   THE CHANTER: a flat drum of skin on a ring of bone, beaten with the heel of his hand while he chants: the beats come faster, the skin begins to
 //     burn, and at the last beat the lightning goes out of it (act1/chanter.gd CAST_FROM). No book: books are out of the game.
-import { hash, seg, jointsOf, D, TAU, clamp01, dot3, keyed, lerp, lerp3, mix, stride, easeIn, easeOut, linear, smooth, TILE3 } from './desert_kit';
+import { hash, seg, jointsOf, D, TAU, clamp01, dot3, keyed, lerp, lerp3, mix, mod, stride, easeIn, easeOut, linear, smooth, TILE3 } from './desert_kit';
 import type { Canvas, Frame, Key, ManPose } from './desert_kit';
 import { add, cross, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
@@ -329,3 +329,33 @@ export function paintLoose(k: number, lie = -1): Px {
   return light(g.sc, stuff, LOOSE.ax, LOOSE.ay, LOOSE.w, LOOSE.h, null, { rim: false }).px;
 }
 export const manKin = MAN;
+
+/** WHERE HIS POT BURSTS: torn sheets of the cult's fire flung out from it over the floor (`burst`, 9 pictures), then the floor burning (`burn`, 8 round) and dying down (`low`, 8 round):
+ *  low tongues, thickest along the edge of what burns (1.4 tiles: the rules' own reach), few in the middle, so that a hero in it is seen. Two halves: what lies behind one who
+ *  stands in it, with the scorched floor, and what stands before him. */
+export const FIRE: Canvas = { w: 160, h: 136, ax: 80, ay: 88 };
+export const FIRE_ROW = [['burst', 9], ['burn', 8], ['low', 8]] as const;
+export function paintFire(what: 'burst' | 'burn' | 'low', i: number, front: boolean): Px {
+  const { fig: g, stuff } = begin(45), L = light(g.sc, stuff, FIRE.ax, FIRE.ay, FIRE.w, FIRE.h, null, { rim: false }), px = L.px, RX = 1.4 * 45.25, RY = RX / 2, k = what === 'burst' ? (i + 0.6) / 9 : 1, go = 1 - (1 - k) ** 2.4;
+  const dot = (x: number, y: number, c: readonly [number, number, number]): void => { const X = Math.round(x), Y = Math.round(y); if (X >= 0 && Y >= 0 && X < px.w && Y < px.h) px.d.set([c[0], c[1], c[2], 255], (Y * px.w + X) * 4); };
+  if (!front) for (let y = -RY - 3; y <= RY + 3; y++) for (let x = -RX - 5; x <= RX + 5; x++) {
+    // (the scorched floor: broken at its edge, seams of ember in it; its dots stand apart, the floor seen between them)
+    const a = Math.atan2(y / RY, x / RX), r = Math.hypot(x / RX, y / RY) / (Math.max(0.12, go) * (0.94 + 0.09 * Math.sin(a * 7 + 1) + 0.06 * Math.sin(a * 13))), n = hash(Math.floor((x + 2 * Math.sin(y * 1.7)) / 2), Math.floor(y / 2), 41);
+    if (r > 1) continue;
+    const X = Math.round(x) + FIRE.ax, Y = Math.round(y) + FIRE.ay;
+    if (n > 0.95 - (what === 'low' ? 0 : 0.03)) dot(X, Y, hash(i, Math.floor(x / 3) + 9 * Math.floor(y / 2), 43) > 0.5 ? [232, 100, 66] : [150, 40, 70]);
+    else if (r < 0.8 + 0.4 * n && (X + Y) % 2 === 0) dot(X, Y, n > 0.5 ? [46, 26, 50] : [30, 18, 42]);
+  }
+  const T: { x: number; y: number; s: number; w: readonly [number, number]; n: number }[] = [];
+  if (what === 'burst') {
+    for (let n = 0; n < 24; n++) { const a = (n / 24) * TAU + 0.25 * hash(n, 1, 51), r = go * (0.72 + 0.3 * hash(n, 2, 51)), s = (1.55 + 0.9 * hash(n, 3, 51)) * (1 - 0.68 * k); T.push({ x: Math.cos(a) * r * RX, y: Math.sin(a) * r * RY, s, w: [Math.cos(a) * 1.5 * (1 - k), -0.65 - 0.5 * k + 0.35 * Math.sin(a) * (1 - k)], n }); }
+    if (i < 4) for (let n = 0; n < 5; n++) T.push({ x: (n - 2) * 9, y: 3 - 3 * (n % 2), s: [2.4, 3.1, 2.3, 1.2][i] * (1 - 0.14 * Math.abs(n - 2)), w: [(n - 2) * 0.34, -1.05], n: n + 40 });
+  } else {
+    const z = what === 'low' ? 0.42 : 1;
+    for (let n = 0; n < 24; n++) { const a = (n / 24) * TAU + 0.3 * hash(n, 1, 53), r = 0.8 + 0.16 * hash(n, 2, 53); T.push({ x: Math.cos(a) * r * RX, y: Math.sin(a) * r * RY, s: (0.62 + 0.7 * hash(n, 3, 53)) * z, w: [0.25 * (hash(n, 4, 53) - 0.5), -1], n }); }
+    for (let n = 0; n < 9; n++) { const a = hash(n, 1, 55) * TAU, r = 0.62 * Math.sqrt(hash(n, 2, 55)); T.push({ x: Math.cos(a) * r * RX, y: Math.sin(a) * r * RY, s: (0.3 + 0.25 * hash(n, 3, 55)) * z, w: [0, -1], n: n + 60 }); }
+  }
+  T.sort((a, b) => a.y - b.y);
+  for (const t of T) if (t.y > 4 === front) blaze(L, FIRE.ax + t.x, FIRE.ay + t.y, 1, t.s, t.w, mod((what === 'burst' ? i / 6 : i / 8) + hash(t.n, 5, 57), 1), t.n);
+  return px;
+}

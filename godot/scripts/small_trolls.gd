@@ -104,7 +104,10 @@ static func ink(S: Sprite2D, colours: String) -> void:
 
 # --------------------------------------------------------------------------------------------------- THE POT IN THE AIR, AND WHAT IS LEFT OF IT (act1/marks.gd)
 const LOOSE := Vector2(96, 72)
+const FIRE := Vector2(160, 136)
+const FIRE_AT := Vector2(80, 88)
 static var _loose: Texture2D = null
+static var _fire: Texture2D = null
 
 
 ## The pot `p` in flight at `w` (tiles, and how high): turning over, its fuse streaming behind it (flying to the left, turned over).
@@ -113,21 +116,35 @@ static func pot_flies(P, p: Dictionary, w: Vector3, spin: float) -> void:
 	_put(P, p, "fx_tpot", posmod(floori(float(p["t"]) * 8.0 * spin), 8), Vector2(w.x, w.y), 0.0, w.z, left)
 
 
-## Down: its shards burst out of the fire and lie there while it burns (`k`: how much of the fire is left).
+## Down: a burst of torn fire, then the floor burning, low where the hero stands and higher round its edge, and dying down (`k`: how much of it is left, by the rules' own
+## clock); its shards lie there while it burns.
 static func pot_lies(P, p: Dictionary, since: float, k: float) -> void:
 	var s = p.get("fx_tpot")
 	if s != null and is_instance_valid(s):
 		s.visible = false
+	var i := floori(since * 22.0)
+	if i >= 9:
+		i = (9 if k > 1.0 else 17) + posmod(floori(since * 12.0), 8)
+	for row in 2:
+		var f = _put(P, p, ["fx_tfire0", "fx_tfire1"][row], 0, Vector2(p["x"], p["y"]), [-1.3, 0.9][row], 0.0, false)
+		if f != null:
+			f.texture = _fire
+			if f.material == null:
+				f.material = Ink.ink(DIR, "fire")
+			f.region_rect = Rect2(i * FIRE.x, row * FIRE.y, FIRE.x, FIRE.y)
+			f.offset += Vector2(48.0, 44.0) - FIRE_AT
+			f.visible = k > 0.35
 	_put(P, p, "fx_tshard", 8 + mini(6, floori(since * 24.0)), Vector2(p["x"], p["y"]), 0.03, 0.0, false)
 	if p.has("fx_tshard"):
 		p["fx_tshard"].modulate.a = clampf(k, 0.0, 1.0)
 
 
-static func _put(P, p: Dictionary, key: String, i: int, at: Vector2, before: float, high: float, flip: bool) -> void:
+static func _put(P, p: Dictionary, key: String, i: int, at: Vector2, before: float, high: float, flip: bool):
 	if P.stands == null:
-		return
+		return null
 	if _loose == null:
 		_loose = load(DIR + "/loose.png")
+		_fire = load(DIR + "/fire.png")
 	var s = p.get(key)
 	if s == null or not is_instance_valid(s):
 		s = P._film_sprite()
@@ -140,3 +157,4 @@ static func _put(P, p: Dictionary, key: String, i: int, at: Vector2, before: flo
 	s.flip_h = flip
 	s.position = Vector2(scr.x, depth * 16.0)
 	s.offset = Vector2(-48.0, -44.0 + scr.y - depth * 16.0 - 2.0 * high)
+	return s

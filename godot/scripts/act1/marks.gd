@@ -243,8 +243,6 @@ static func stands(P, p: Dictionary) -> void:
 				SmallTrolls.pot_flies(P, p, FP.pot_at(p), FP.SPIN)
 			elif anew:
 				SmallTrolls.pot_lies(P, p, t - float(p["hit"]), (float(p["dur"]) - t) / float(FP.FIRE["fade"]))
-				if P.has_film("fp_blaze"):
-					P._film_stands(p, "fp_blaze", t - float(p["hit"]), at)
 			elif t < float(p["hit"]):
 				if P.has_film("fp_pot_front"):
 					# (in flight, tumbling; from behind when it flies away up the screen, turned over when it flies to the left)
@@ -332,7 +330,7 @@ static func draw(P, p: Dictionary) -> void:
 					P._film_pic(P, "fp_mark", "floor", floori(k * 24.0), Iso.to_screen(at.x, at.y))
 					var w := FP.pot_at(p)
 					P._film_pic(P, "fp_shadow", "floor", roundi(k * 24.0), Iso.to_screen(w.x, w.y))
-			elif P.has_film("fp_blaze"):
+			elif P.has_film("fp_blaze") and not SmallTrolls.SMALL_TROLLS_ANEW:
 				P._film_floor("fp_blaze", t - float(p["hit"]), at)
 		"chanter:chain":
 			if t <= 0.6 and P.has_film("ch_ring"):

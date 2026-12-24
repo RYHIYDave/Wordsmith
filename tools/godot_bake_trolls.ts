@@ -7,7 +7,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { TROLL_ALL, TURN4, TURN8, drawTurned, isTroll, listsOf } from '../src/art/troll_small';
 import { TROLL_COLOURS, TT } from '../src/art/troll_folk';
-import { KIN_COLOURS, KT, LOOSE, paintLoose } from '../src/art/troll_cult';
+import { KIN_COLOURS, KT, FIRE, FIRE_ROW, LOOSE, paintFire, paintLoose } from '../src/art/troll_cult';
 import type { Kin } from '../src/art/troll_cult';
 import { rgb, word3 } from '../src/art/cult_light';
 import type { RGB } from '../src/art/cult_light';
@@ -29,6 +29,15 @@ if (who === 'loose') {
   const all = [...Array.from({ length: 8 }, (_, i) => paintLoose(i / 8)), ...Array.from({ length: 7 }, (_, i) => paintLoose(0, i / 6))], W = LOOSE.w * all.length, d = Buffer.alloc(W * LOOSE.h * 4);
   all.forEach((p, i) => { for (let y = 0; y < LOOSE.h; y++) Buffer.from(p.d.buffer, p.d.byteOffset, p.d.byteLength).copy(d, (y * W + i * LOOSE.w) * 4, y * LOOSE.w * 4, (y + 1) * LOOSE.w * 4); });
   fs.writeFileSync(`${dir}/loose.png`, encodePng(W, LOOSE.h, d));
+  // (THE FIRE where it bursts: one byte a dot; its back half in the upper row, its front half in the lower: burst 9, burning 8, dying down 8)
+  const F = FIRE_ROW.flatMap(([n, c]) => Array.from({ length: c }, (_, i) => [n, i] as const)), fw = FIRE.w * F.length, fh = FIRE.h * 2, raw = Buffer.alloc((fw + 1) * fh), list = new Map<number, number>([[0, 0]]);
+  F.forEach(([n, i], x) => [false, true].forEach((front, r) => { const p = paintFire(n, i, front); for (let k = 0; k < p.w * p.h; k++) { const c = p.d[k * 4 + 3] ? ((p.d[k * 4] << 16) | (p.d[k * 4 + 1] << 8) | p.d[k * 4 + 2]) + 1 : 0; if (!list.has(c)) list.set(c, list.size); raw[(r * FIRE.h + Math.floor(k / p.w)) * (fw + 1) + 1 + x * FIRE.w + (k % p.w)] = list.get(c) as number; } }));
+  const chunk0 = (t: string, b: Buffer): Buffer => { const o = Buffer.alloc(12 + b.length); o.writeUInt32BE(b.length, 0); o.write(t, 4, 'latin1'); b.copy(o, 8); o.writeUInt32BE(zlib.crc32(o.subarray(4, 8 + b.length)), 8 + b.length); return o; };
+  const head = Buffer.alloc(13); head.writeUInt32BE(fw, 0); head.writeUInt32BE(fh, 4); head[8] = 8;
+  fs.writeFileSync(`${dir}/fire.png`, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk0('IHDR', head), chunk0('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk0('IEND', Buffer.alloc(0))]));
+  const pal = Buffer.alloc(1024); for (const [c, i] of list) if (i) pal.set([((c - 1) >> 16) & 255, ((c - 1) >> 8) & 255, (c - 1) & 255, 255], i * 4);
+  fs.writeFileSync(`${dir}/fire-pal.png`, encodePng(256, 1, pal));
+  console.log(`fire: ${fw} x ${fh}, ${list.size - 1} colours, ${((fw * fh) / 1048576).toFixed(2)} MB`);
   process.exit(0);
 }
 const LISTS = Object.entries(listsOf(who));
