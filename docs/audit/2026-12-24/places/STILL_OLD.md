@@ -89,7 +89,7 @@ floor20 | 14.5,37.5 |  |
 The rest: 2, 3 the cult's gates are placed by chance at the edge of each endless level (`--only=altarrooms` shows two of them). 5, 6 wherever something dies or a chest is
 opened. 9 floor2v3, the cells along the hall from 31,19 to 101,19 (`cellRow` in each laying's layout.json). 10 floor19v2 14.5,72.5. 15 floor3v4, behind the
 Chained One at 120.5,220.5. 16 floor7v3, wherever the cloud is torn, from the road's edge and from the eyrie. 17 floor10v3, in front of the way on, by the
-Unblinking Eye's stone at 339.5,31.5: assets/f10gate has its place. 18, 19 the picture was taken from the walk; the quest sets them. 20 floor11, the square,
+Unblinking Eye's stone at 339.5,31.5: assets/f10gate has its place. 19 floor19v2 55.5,23.5, before the throne. 18 seen on the walk; the quest sets it. 20 floor11, the square,
 round 101.5,60.5, only while his entrance runs. 7 and 8 are on the screen, not in the world.
 
 NOT LOOKED AT: the muffled bell where endless play sets it on floors other than 12 (assets/bells: it is today's picture there); the traps that throw darts
