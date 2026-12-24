@@ -36,6 +36,8 @@ Pictures count from 0. The last picture of a list is one before the first of wha
 THE HOLD lands twice: the shield throws them up at 0.233 (7), the blade goes through them at 0.567 (17). `big_go` lets the shield go at 0.233 (7); from picture 8 it is no longer in his hand. `big_end` catches it at 0.133 (4).
 `run` takes him 2.453 tiles a round, `town_walk` 3.067 (`stride`). `big_1` to `big_3`: a round in 0.533, 0.533 and 0.267 s; let him end the round he is in before the next begins.
 
+`names` beside `keys`: every list by its name and its number in the key's `lens` (`roll` 14, `big_in` 15, `big_1` 16, `big_2` 17, `big_3` 18, `big_go` 19, `big_end` 20). `big_on` and `big_walk` are not drawn: he turns where he stands.
+
 ## In every list, by side and by picture, GAME pixels from his foot (two dots each)
 
 - `tip`: the point of what strikes (of `tap2` and of `big_in` to `big_go` the edge of the shield, else of the sword); in town his hand. `root`: its other end. `crest`: the top of the crest.
@@ -44,7 +46,7 @@ THE HOLD lands twice: the shield throws them up at 0.233 (7), the blade goes thr
 ## What changes its colour: places in the list, no pictures
 
 - `worn.inks[0 to 8]`: number `floor(kit.worn().k * 8)`: put these colours at these places. At 8 also the tongues of `things.flame`, their foot on `crest`.
-- `looks`: `plain` (steel, red shield, bone rays); `ivory` (a blade of ivory, blue shield); `night` (black iron, dark shield, its rays in his own light); `verdigris` (green bronze, bone shield, red rays). The same way. The four have one shape and four sets of colours.
+- `looks`: `plain` (steel, red shield); `ivory` (a blade of ivory, blue shield); `night` (black iron, dark shield, its rays in his own light); `verdigris` (green bronze, green shield). The same way. The four have one shape and four sets of colours.
 
 ## Beside what the loader knows today
 
