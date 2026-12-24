@@ -31,6 +31,8 @@ const SixPics := preload("res://scripts/heroes/six_pics.gd")
 const Six := preload("res://scripts/heroes/six.gd")
 ## (SWIPE AND HOLD FOR EVERY HERO: aimed.gd, its switch)
 const Aimed := preload("res://scripts/aimed.gd")
+const Slate := preload("res://scripts/slate.gd")
+var _anew = null  # hud_anew.gd
 const PF := preload("res://scripts/pixel_font.gd")
 ## (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR: the numbers of a move's card that grow with an attribute in its colour)
 const AttrTint := preload("res://scripts/attr_tint.gd")
@@ -597,6 +599,12 @@ func _draw() -> void:
 	if card_only:
 		if not card.is_empty():
 			_boss_card(W, H)
+		return
+	# (THE MENUS PAINTED ANEW, slate.gd ON: the same things in the new look: hud_anew.gd)
+	if Slate.ON:
+		if _anew == null:
+			_anew = preload("res://scripts/hud_anew.gd").new(self)
+		_anew.draw()
 		return
 	var pulse := int(floorf(_t * 3.0)) % 2 == 0
 	var ink: Color = P["ink"]

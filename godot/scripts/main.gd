@@ -1811,6 +1811,9 @@ func _ready() -> void:
 	if _arg("talkclear") != "":
 		preload("res://scripts/hud.gd").TALK_CLEAR = _arg("talkclear") == "1"
 	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: off till his yes)
+	# (THE MENUS PAINTED ANEW, off till they are all there: slate.gd)
+	if _arg("menusanew") != "":
+		preload("res://scripts/slate.gd").ON = _arg("menusanew") == "1"
 	if _arg("warrioranew") != "":
 		preload("res://scripts/warrior_anew.gd").ON = _arg("warrioranew") == "1"
 	# (THE WARRIOR MOVES ANEW, warrior_moves.gd: off till his yes)
@@ -7311,6 +7314,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE SONGBIRD MADE PLAIN, its switch on for the check: check_songbird_signs.gd)
 	if _arg("only") == "songbirdsigns":
 		await preload("res://scripts/check_songbird_signs.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE MENUS PAINTED ANEW, used by touch: --only=menusanew --menusanew=1: check_menus_anew.gd)
+	if _arg("only") == "menusanew":
+		await load("res://scripts/check_menus_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE SKILL TREES: --only=talents: check_talents.gd)

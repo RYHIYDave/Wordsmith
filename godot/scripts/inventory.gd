@@ -49,6 +49,12 @@ const TINKERER_B := preload("res://scripts/heroes/tinkerer_builds.gd")
 const UNIQUE_TEXTS := preload("res://scripts/unique_texts.gd")
 
 const RuneBag := preload("res://scripts/rune_bag.gd")
+## THE MENUS PAINTED ANEW (slate.gd ON, off): this screen laid and drawn anew by inventory_anew.gd; `_sl`, while on: what is written goes in the
+## new letters (_font_of's sizes turned to theirs: _sn), what is boxed in the new pieces
+const Slate := preload("res://scripts/slate.gd")
+var _nu = null  # inventory_anew.gd
+var _sl := false
+var _sl_n := 3
 ## (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR: which of a move's numbers grow with which attribute)
 const AttrTint := preload("res://scripts/attr_tint.gd")
 const MeldStone := preload("res://scripts/meld_stone.gd")
@@ -1209,6 +1215,11 @@ func _ring_read(x: float, y: float, w: float, end: float) -> void:
 # --- where things are (ui/inventory.ts, the same sums at twice the size) ---
 
 func _lay() -> void:
+	if Slate.ON:
+		if _nu == null:
+			_nu = preload("res://scripts/inventory_anew.gd").new(self)
+		_nu.lay()
+		return
 	var W := _hw()
 	var H := _vh()
 	var body_w := W - 2.0 * M
@@ -1408,7 +1419,10 @@ func _draw() -> void:
 	var gt := 0.0 if _tall() else offset_top
 	var gr := -offset_right
 	var gb := -offset_bottom
-	draw_rect(Rect2(-gl, -gt, W + gl + gr, _vh() + gt + gb), PANEL)
+	if Slate.ON:
+		_nu.ground(gl, gt, gr, gb)
+	else:
+		draw_rect(Rect2(-gl, -gt, W + gl + gr, _vh() + gt + gb), PANEL)
 	var first: bool = loot.first_word_waits()
 	_rb_on = ""
 	# (THE FIRST MELD: the step his half is on this frame, for the bag's pointer and the stone's line)
@@ -1425,6 +1439,28 @@ func _draw() -> void:
 		# (a rune newly pointed at, out of view: the bag shown on ALL and scrolled to it, once)
 		if fm_tile != "" and fm_tile != fm_was and not _rb.tile_shown(fm_tile):
 			_rb.show_word(fm_tile)
+	elif Slate.ON:
+		_nu.head(first, blink)
+		_tal_buttons = []
+		if _page == "attacks":
+			_nu.attacks(blink, first)
+		elif _page == "talents":
+			_tal.lay_out(hero.cls, Rect2(M / K, _page_y / K, (W - 2.0 * M) / K, _page_h / K))
+			_tal.draw(hero, loot.talent_level(), _t, _dt)
+		elif _page == "stats":
+			_nu.stats()
+		else:
+			_nu.gear()
+		if _page != "talents":
+			_nu.bag(first)
+			_nu.words(first)
+		if _note_t > 0.0:
+			var ls: Array = Slate.wrap(_note, W - 60.0)
+			var nr := Rect2(12.0, minf(_strip_y, _vh() - 20.0) - ls.size() * 27.0 - 24.0, W - 24.0, ls.size() * 27.0 + 20.0)
+			Slate.panel(self, nr, false, Slate.INK)
+			for i in ls.size():
+				Slate.text(self, Vector2(W / 2.0, nr.position.y + 12.0 + i * 27.0), ls[i], Slate.BAD, Slate.LINE, "c")
+		_tal_ask_buttons = _tal.draw_ask(hero, loot.gold, W / K, _vh() / K, loot.level) if _page == "talents" else []
 	else:
 		# (the bottom that never changes stands on a ground of its own; not on THE SKILL TREES' page)
 		if _page != "talents":
@@ -1490,6 +1526,8 @@ func _draw() -> void:
 	if _rb_on == "" or not _pending.is_empty() or not _result.is_empty():
 		_draw_reading(blink, first)
 	# (THE SKILL TREES: the card of the talent being read, over the game's half)
+	if Slate.ON:
+		_nu.beside()
 	if _page == "talents":
 		_tal_buttons = _tal.draw_card(hero, loot.talent_level(), loot.gold, main.is_home(main.place), W / K, _vh() / K, loot.level)
 	_half(0)
@@ -1667,7 +1705,7 @@ func _sentences_in(s: String, w: float, room: float) -> Array:
 	var k := s.find(". ")
 	while k >= 0:
 		var parts := _wrap(s.substr(0, k + 1), w, SMALL)
-		if parts.size() * 6.0 * K > room:
+		if parts.size() * (26.0 if _sl else 6.0 * K) > room:
 			break
 		best = parts
 		k = s.find(". ", k + 2)
@@ -1799,10 +1837,10 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	var w := float(p["w"])
 	var h := float(p["h"])
 	# (a game pixel of the figure is four of the screen's here: two of the panel's game pixels)
-	var u := 2.0 * K
+	var u := (3.0 if Slate.ON else 2.0) * K
 	# (THE DEMON, twice another hero's height, at half that, so that he is whole in the box: heroes/demon.gd)
 	if hero.cls == "demon":
-		u = K
+		u = 1.5 * K if Slate.ON else K
 	if _doll_tails == null:
 		_doll_tails = Tails.new(preload("res://scripts/baked_hero.gd").tails_of(JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))["tails"]))
 	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: the paint his pictures ask for)
@@ -2456,7 +2494,7 @@ func _name_lines(parts: Array, max_w: float, px: int) -> Array:
 func _draw_name(parts: Array, x: float, y: float, px: int) -> void:
 	for p in parts:
 		if p["small"]:
-			_top(Vector2(x, y + px * 0.3), p["text"], SMALL, p["color"])
+			_top(Vector2(x, y + (0.0 if _sl else px * 0.3)), p["text"], SMALL, p["color"])
 			x += _width(p["text"], SMALL) + px / 3.0 * K
 		else:
 			_top(Vector2(x, y), p["text"], px, p["color"])
@@ -2494,8 +2532,9 @@ func _draw_reading(blink: bool, first: bool) -> void:
 	if what == "":
 		return
 	var W := _hw()
-	var card_w := 190.0 * K
-	var inner := card_w - 10.0 * K
+	_sl = Slate.ON
+	var card_w := 190.0 * K if not _sl else minf(560.0, _nu.g1 - _nu.g0)
+	var inner := card_w - (10.0 * K if not _sl else 36.0)
 	var rows: Array = []  # {t, c, px} a line of letters; {parts, px} a move's name; {gap} air
 	var about = null
 	var buttons: Array = []
@@ -2581,6 +2620,11 @@ func _draw_reading(blink: bool, first: bool) -> void:
 						nth += AttrTint.pieces(p, tint, nth)[1]
 			_lines(rows, _tap("Drag it out, or right-click it, to take it back.", "Drag it out to take it back."), DIM, SMALL, inner)
 	if rows.is_empty():
+		_sl = false
+		return
+	if _sl:
+		_nu.card(rows, buttons, about, card_w, inner, blink)
+		_sl = false
 		return
 	var tall := 0.0
 	for r in rows:
@@ -2653,6 +2697,8 @@ func _row_h(r: Dictionary) -> float:
 	if r.has("gap"):
 		return float(r["gap"])
 	var px := int(r["px"])
+	if _sl:
+		return 9.0 * _sn(px) + (3.0 if r.has("parts") else 0.0)
 	return (6.0 * K if px <= SMALL else 9.0 * K * (px / float(NORMAL))) + (K if r.has("parts") else 0.0)
 
 
@@ -2742,6 +2788,9 @@ func _piece_rows(rows: Array, w: String, where, asking: bool, inner: float) -> v
 ## A word has just been set: the move's new name, large, across the screen over its line (ui/inventory.ts `flash`).
 func _draw_flash() -> void:
 	if _flash.is_empty() or _flash["t"] >= 1.1 or _page != "attacks":
+		return
+	if Slate.ON:
+		_nu.flash()
 		return
 	var s: int = _flash["skill"]
 	var parts := _name_parts(s, hero.loadout.front[s], hero.loadout.behind[s])
@@ -2841,6 +2890,8 @@ func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = n
 	if shop != "" and not fixed:
 		rows.append(["Sells for %d gold" % loot.sell_value(it), GOLD, true])
 	# (as the game's card: lines wrapped to its width, the small ones 7 apart and the normal ones 9)
+	if Slate.ON:
+		return _nu.piece_card(it, rows, at, fixed, measure, vs)
 	var w := 150.0 * K
 	var inner := w - 10.0 * K
 	var lines: Array = []
@@ -2955,6 +3006,9 @@ func _text(at: Vector2, s: String, px: int, c: Color) -> void:
 ## Letters with their tops at `at.y` (as the game places its own), in the game's letters, two of the screen's pixels to one of
 ## the game's.
 func _top(at: Vector2, s: String, px: int, c: Color) -> void:
+	if _sl:
+		Slate.text(self, at, s, c, _sn(px))
+		return
 	var f := _font_of(px)
 	draw_set_transform(_xf, 0.0, Vector2(K, K))
 	PF.draw(self, s, at.x / K, at.y / K, c, {"font": f[0], "scale": int(f[1])})
@@ -2969,7 +3023,7 @@ func _top_tinted(at: Vector2, s: String, px: int, c: Color, tint: Array, from :=
 	if not tint.any(func(a): return str(a) != ""):
 		_top(at, s, px, c)
 		return int(got[1])
-	var gap: float = float(int(_font_of(px)[1])) * K
+	var gap: float = float(_sn(px)) if _sl else float(int(_font_of(px)[1])) * K
 	var x := at.x
 	for piece in got[0]:
 		var t: String = piece[0]
@@ -2987,18 +3041,31 @@ func _small(at: Vector2, s: String, c: Color, right := false) -> void:
 
 ## Letters in the middle of a box (ui.ts drawButton: the normal letters 8 high, the small 5).
 func _mid(r: Rect2, s: String, px: int, c: Color) -> void:
+	if _sl:
+		var n := Slate.fit(s, r.size.x - 8.0, [Slate.LINE, Slate.LOW])
+		Slate.text(self, Vector2(r.get_center().x, r.position.y + (r.size.y - 7.0 * n) / 2.0), s, c, n, "c")
+		return
 	var f := _font_of(px)
 	var th := (5.0 if f[0] == "small" else 8.0) * int(f[1]) * K
 	_top(Vector2(r.position.x + floorf((r.size.x - _width(s, px)) / (2.0 * K)) * K, r.position.y + floorf((r.size.y - th) / (2.0 * K)) * K + (0.0 if f[0] == "small" else K)), s, px, c)
 
 
+## (slate.gd: the new letters for one of the sizes the screen was written in)
+func _sn(px: int) -> int:
+	return Slate.BIG if px >= NORMAL * 3 else (Slate.HEAD if px >= NORMAL * 2 else _sl_n)
+
+
 func _width(s: String, px: int) -> float:
+	if _sl:
+		return Slate.width(s, _sn(px))
 	var f := _font_of(px)
 	return PF.width(s, f[0], int(f[1])) * K
 
 
 ## A sentence broken into lines no wider than `w` (engine/font.ts wrapText).
 func _wrap(s: String, w: float, px: int) -> Array:
+	if _sl:
+		return Slate.wrap(s, w, _sn(px))
 	var f := _font_of(px)
 	if int(f[1]) == 1:
 		return PF.wrap(s, w / K, f[0])
@@ -3018,6 +3085,10 @@ func _wrap(s: String, w: float, px: int) -> Array:
 
 ## (ui.ts box) A box with its corners cut: a rim of `edge` half a game pixel wide (a pixel of the screen's), `fill` within.
 func _gbox(r: Rect2, fill: Color, edge: Color) -> void:
+	if Slate.ON and r.size.x >= 12.0 and r.size.y >= 12.0:
+		Slate.cut(self, r, edge, 4.0)
+		Slate.cut(self, r.grow(-2.0), fill, 3.0)
+		return
 	var x := r.position.x
 	var y := r.position.y
 	var w := r.size.x
@@ -3035,6 +3106,9 @@ func _gbox(r: Rect2, fill: Color, edge: Color) -> void:
 
 ## (ui.ts drawButton) A button: pink for the one thing to press (lit: brighter, its rim white), else a plain one.
 func _gbutton(r: Rect2, label: String, primary := false, lit := false, small := false) -> void:
+	if Slate.ON:
+		Slate.button(self, r, label, lit and not primary, "pink" if primary else "slate", lit)
+		return
 	if primary:
 		_gbox(r, PRESS_HI if lit else PRESS, Color.WHITE if lit else PRESS_HI)
 	else:
@@ -3235,7 +3309,10 @@ func _draw_picked() -> void:
 	_frame_line(r.grow(K), PICK)
 	# (GEAR'S BUTTONS, a look behind its switch: the card with EQUIP, COMPARE and DROP, or the view one of them opened)
 	if GEAR_BUTTONS_LOOK:
-		_gb_picked(it, r)
+		if Slate.ON:
+			_nu.picked(it, r)
+		else:
+			_gb_picked(it, r)
 		return
 	var w := 150.0 * K
 	var bh := 15.0 * K

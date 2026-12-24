@@ -1,0 +1,824 @@
+## THE GEAR SCREEN, PAINTED ANEW (slate.gd ON: MENUS_ANEW; the page he said yes to: docs/audit/2026-12-24/menus/one_page.png): where everything
+## stands on inventory.gd's panel and how it looks. What a press does, what may go where and what is read is inventory.gd's own: the same rects
+## (_tabs, _cells, _pouch, _slots, _plates, _hits) are laid here, so every press, drag and check finds its thing.
+##   GEAR: the hero large in his light on a piece of ground, his things in two columns each side, his level and his gold beside them; one
+##   line of words and RUNES (every word he holds, over the game's half: pressed again, away); the bag. ATTACKS: a row for each move, what it
+##   does under them, the line of words. STATS: his numbers. His level's +5 is chosen on a card over the game's half.
+extends RefCounted
+
+const S := preload("res://scripts/slate.gd")
+const HudAnew := preload("res://scripts/hud_anew.gd")
+const Words := preload("res://scripts/words.gd")
+
+const TOP := 10.0
+const TAB_H := 62.0
+## where each thing he wears stands: its column of the eight, its row
+const DOLL := {"mainhand": [0, 0], "ring1": [0, 1], "helm": [1, 0], "chest": [1, 1], "gloves": [1, 2],
+	"amulet": [6, 0], "belt": [6, 1], "boots": [6, 2], "offhand": [7, 0], "ring2": [7, 1]}
+
+var I  # inventory.gd
+## (the panel's own room, from its left edge; one of the eight columns; a cell of the bag, one he wears)
+var x0 := 18.0
+var x1 := 600.0
+var col := 72.0
+var cell := 60.0
+var worn := 66.0
+var row := 74.0
+## the game's half: from, to (in the lay's own measure, from W)
+var g0 := 0.0
+var g1 := 0.0
+
+
+func _init(inv) -> void:
+	I = inv
+
+
+func _ix(offset: float) -> float:
+	return maxf(10.0, 40.0 - offset)
+
+
+## Everything's place, for inventory.gd `_lay`.
+func lay() -> void:
+	var W: float = I._hw()
+	var H: float = I._vh()
+	var tall: bool = I._tall()
+	x0 = _ix(I.offset_left) if tall else 18.0
+	x1 = W - _ix(-I.offset_right)
+	g0 = W + _ix(I.offset_left)
+	g1 = 2.0 * W - 8.0 if not tall else 2.0 * W - _ix(-I.offset_right)
+	col = floorf((x1 - x0 + 6.0) / 8.0)
+	I._page_y = TOP + TAB_H + 6.0
+	var page: String = I._page
+	var service: bool = I.shop != "" or I.altar >= 0 or I.wsmith != "" or I.svc != ""
+	if not service:
+		I._all = false
+	# (three rows of what he wears, his words' line, three rows of the bag: as large as the height allows)
+	var free: float = H - I._page_y - 8.0
+	var k := clampf((free - 40.0) / (3.0 * 74.0 + 66.0 + 3.0 * 63.0), 0.6, 1.0)
+	cell = minf(floorf(60.0 * k), col - 6.0)
+	worn = minf(floorf(66.0 * k), col - 6.0)
+	row = floorf(74.0 * k)
+	var bag_rows := ceili(float(I.loot.BAG) / 8.0)
+	var pitch := cell + 3.0
+	var bag_h := bag_rows * pitch - 3.0
+	var bag: bool = page == "gear" or service
+	I._bag_y = H - 9.0 - bag_h if bag else H
+	I._pouch_y = I._bag_y - 7.0 - cell if bag else H - 12.0 - cell
+	I._strip_y = I._pouch_y - 6.0
+	if page == "talents" or (page == "stats" and not service):
+		I._strip_y = H
+		I._pouch_y = H
+		I._bag_y = H
+	I._page_h = I._strip_y - 4.0 - I._page_y
+	# the four pages' names and DONE
+	I._tabs = []
+	var n := S.LINE
+	var names := S.width("DONE", n)
+	for pg in I.PAGES:
+		names += S.width(I.PAGE_LABEL[pg], n)
+	if names + 5.0 * 10.0 + 16.0 > x1 - x0:
+		n = S.LOW
+		names = S.width("DONE", n)
+		for pg in I.PAGES:
+			names += S.width(I.PAGE_LABEL[pg], n)
+	var pad := floorf((x1 - x0 - 16.0 - names) / 5.0)
+	var x := x0
+	for pg in I.PAGES:
+		var w: float = roundf(S.width(I.PAGE_LABEL[pg], n) + pad)
+		I._tabs.append({"r": Rect2(x, TOP, w, TAB_H), "page": pg})
+		x += w + 4.0
+	I._done = Rect2(x, TOP, x1 - x, TAB_H)
+	# his words: one line of them, and the button that opens them all (RUNES; at a service, the bag turned into words and back)
+	I._swap_r = Rect2()
+	I._lex_r = Rect2()
+	I._lex_panel = Rect2()
+	I._pouch = []
+	if I._strip_y < H:
+		var br := Rect2(x0 + 6.0 * col, I._pouch_y, x1 - x0 - 6.0 * col, cell)
+		if service:
+			I._swap_r = br
+		else:
+			I._lex_r = br
+		var held: Array = I.loot.held()
+		# (a word in hand that is not among the first six is shown first)
+		if I._word != "" and held.find(I._word) >= 6:
+			held = held.duplicate()
+			held.erase(I._word)
+			held.push_front(I._word)
+		var most: int = 6 + (bag_rows * 8 if I._all else 0)
+		for i in mini(held.size(), most):
+			var r := Rect2(x0 + i * col, I._pouch_y, cell, cell) if i < 6 else Rect2(x0 + ((i - 6) % 8) * col, I._bag_y + floorf((i - 6) / 8.0) * pitch, cell, cell)
+			I._pouch.append({"r": Rect2(r.position + Vector2(floorf((col - 6.0 - cell) / 2.0), 0), r.size), "w": held[i], "bare": false, "stone": true, "line": 0 if i < 6 else 1})
+	_lay_attacks(page)
+	I._cells = []
+	if page == "gear":
+		for slot in I.loot.EQUIP:
+			var at: Array = DOLL[slot]
+			I._cells.append({"r": Rect2(x0 + int(at[0]) * col, I._page_y + int(at[1]) * row, worn, worn), "where": slot, "item": I.loot.gear[slot], "worn": true})
+	if bag and not I._all:
+		for i in I.loot.BAG:
+			I._cells.append({"r": Rect2(x0 + (i % 8) * col + floorf((col - 6.0 - cell) / 2.0), I._bag_y + floorf(i / 8.0) * pitch, cell, cell), "where": i,
+				"item": I.loot.bag[i] if i < I.loot.bag.size() else null, "worn": false})
+	I._over = I._target_at(I._mouse) if I._word != "" and I._pending.is_empty() else {}
+
+
+func _lay_attacks(page: String) -> void:
+	I._slots = []
+	I._plates = [null, null, null]
+	I._nums = []
+	I._caps = []
+	I._ring = {}
+	I._rows_end = I._page_y
+	if page != "attacks":
+		return
+	var L = I.hero.loadout
+	var most: Array = Words.socket_count(999)
+	var mf := int(most[0])
+	var mb := int(most[1])
+	for i in 3:
+		mf = maxi(mf, L.front[i].size())
+		mb = maxi(mb, L.behind[i].size())
+	var rg = I._hold_ring()
+	var rows := 4 if rg != null else 3
+	var step := minf(76.0, floorf((I._page_h - 28.0 - 60.0) / rows))
+	var h := step - 6.0
+	var nums := 104.0
+	var plate_w := 236.0
+	var sq := minf(57.0, floorf((x1 - x0 - nums - plate_w) / (mf + mb)))
+	if sq < 46.0:
+		sq = 46.0
+		plate_w = maxf(150.0, x1 - x0 - nums - (mf + mb) * sq)
+	var z := sq - 3.0
+	var px := x0 + mf * sq + 2.0
+	for s in 3:
+		var y: float = I._page_y + 28.0 + s * step
+		if Words.move_open(s, I.loot.level):
+			var nf: int = L.front[s].size()
+			for j in nf:
+				I._slots.append({"r": Rect2(x0 + (mf - nf + j) * sq, y + floorf((h - z) / 2.0), z, z), "i": s, "side": "front", "k": j, "word": L.front[s][j]})
+			for j in L.behind[s].size():
+				I._slots.append({"r": Rect2(px + plate_w + 5.0 + j * sq, y + floorf((h - z) / 2.0), z, z), "i": s, "side": "behind", "k": j, "word": L.behind[s][j]})
+			I._plates[s] = Rect2(px, y, plate_w - 2.0, h)
+			I._nums.append(Vector2(x1, y))
+		else:
+			I._nums.append(null)
+		I._rows_end = y + h
+	I._caps = [["IN FRONT", x0, false], ["BEHIND", px + plate_w + 5.0, false], ["HIT", x1, true]]
+	if rg != null:
+		var y4: float = I._page_y + 28.0 + 3.0 * step
+		var bx := px + plate_w + 5.0
+		var bw := floorf((x1 - bx - 8.0) / 3.0)
+		var bts: Array = []
+		for b in [["ring_one", "+1"], ["ring_all", "ALL"], ["ring_empty", "EMPTY"]]:
+			bts.append([Rect2(bx, y4, bw, h), b[0], b[1]])
+			bx += bw + 4.0
+		I._ring = {"it": rg, "slot": Rect2(px - sq, y4 + floorf((h - z) / 2.0), z, z), "plate": Rect2(px, y4, plate_w - 2.0, h), "buttons": bts}
+		I._rows_end = y4 + h
+
+
+# --- the panel ---
+
+## The panel's ground, the pages' names and DONE.
+func head(first: bool, blink: bool) -> void:
+	for tb in I._tabs:
+		var on: bool = tb["page"] == I._page
+		var off: bool = first and tb["page"] != "attacks"
+		S.button(I, tb["r"], I.PAGE_LABEL[tb["page"]], on, "dead" if off else "slate", not off and not on and tb["r"].has_point(I._mouse))
+	S.button(I, I._done, "DONE", false, "pink", (I._coached and blink) or I._done.has_point(I._mouse))
+
+
+func ground(gl: float, gt: float, gr: float, gb: float) -> void:
+	var W: float = I._hw()
+	var H: float = I._vh()
+	I.draw_rect(Rect2(-gl, -gt, W + gl + gr, H + gt + gb), S.NIGHT)
+	I.draw_rect(Rect2(0, -gt, 2, H + gt + gb), S.EDGE)
+	I.draw_rect(Rect2(2, -gt, 1, H + gt + gb), S.INK)
+
+
+## A thing in its slot: as large as its picture goes in whole dots.
+func thing(key: String, r: Rect2, alpha := 1.0) -> void:
+	var p: Dictionary = I.loot.pics.get(key, {})
+	if p.is_empty():
+		return
+	var src: Rect2 = p["rect"]
+	var room := minf(r.size.x, r.size.y) - 6.0
+	var k := maxf(1.0, floorf(room / maxf(src.size.x, src.size.y) * 2.0) / 2.0)
+	if maxf(src.size.x, src.size.y) > room:
+		k = room / maxf(src.size.x, src.size.y)
+	var d := src.size * k
+	I.draw_texture_rect_region(I.loot.sheet, Rect2((r.position + (r.size - d) / 2.0).round(), d), src, Color(1, 1, 1, alpha))
+
+
+func _cell(c: Dictionary, dim := 1.0) -> void:
+	var r: Rect2 = c["r"]
+	var it = c["item"]
+	var edge: Color = I._cell_edge(c)
+	if it != null and edge == I.EDGE:
+		edge = S.RARITY[clampi(int(it["rarity"]), 0, 3)]
+	S.slot(I, r, S.RIM if it == null and edge == I.EDGE else edge, Color("#1a1c4c") if r.has_point(I._mouse) and it != null else S.INK)
+	if it != null:
+		thing(it["icon"], r, dim)
+		pips(it, r)
+
+
+## The words burned into a thing and the room left for more: small lights along its slot's foot, only of a piece that has any words in it.
+func pips(it: Dictionary, r: Rect2) -> void:
+	var ims: Array = it.get("imbues", [])
+	for i in ims.size():
+		var x := r.position.x + 7.0 + i * 12.0
+		I.draw_rect(Rect2(x - 1, r.end.y - 12, 11, 8), S.INK)
+		I.draw_rect(Rect2(x, r.end.y - 11, 9, 6), I.loot.word_color(ims[i]["word"]))
+
+
+func gear() -> void:
+	var mid := x0 + 4.0 * col - 3.0
+	var foot: float = I._page_y + 3.0 * row - 16.0
+	_light(mid, foot)
+	var box := Rect2(x0 + 2.0 * col - 4.0, I._page_y - 6.0, 4.0 * col + 2.0, 3.0 * row + 6.0)
+	I._draw_doll(box, Vector2(mid, foot + 2.0))
+	for c in I._cells:
+		if not c["worn"]:
+			continue
+		_cell(c)
+		if c["item"] == null:
+			thing(I.GHOST[c["where"]], c["r"], 0.22)
+		I._hits.append([c["r"], "worn", c["where"], c["item"]])
+	# his level, and what he has
+	var y: float = I._page_y + 2.0 * row
+	var lx := x0 + worn / 2.0
+	S.text(I, Vector2(lx, y + 8.0), "LV", S.DIM, S.LINE, "c")
+	S.text(I, Vector2(lx, y + 36.0), "%d" % I.loot.level, S.CYAN, S.LINE, "c")
+	var rx := x0 + 7.0 * col + worn / 2.0
+	I._hud_pic("gold", Rect2(rx - 13.0, y + 6.0, 27, 21))
+	var g := "%d" % I.loot.gold
+	S.text(I, Vector2(rx + 2.0, y + 36.0), g, S.GOLD, S.fit(g, col - 2.0, [S.LINE, S.LOW]), "c")
+	var q6 = I.main.quest610 if I.main != null else null
+	if q6 != null and (q6.dust > 0 or I.loot.meld != ""):
+		I._film_pic("rd_icon", Vector2(rx - 26.0, y + 60.0))
+		S.text(I, Vector2(rx, y + 60.0), "%d" % q6.dust, Color(str(q6.Q["dust"]["color"])), S.LOW)
+
+
+## HIS OWN LIGHT, from the upper left, in two flat steps, on a piece of ground broken out of a floor.
+func _light(mid: float, foot: float) -> void:
+	var half := 1.72 * col
+	var top: float = I._page_y - 4.0
+	for k in [1.0, 0.55]:
+		var c := Color("#7ac8ff", 0.07) if k == 1.0 else Color("#7adcff", 0.09)
+		I.draw_colored_polygon(PackedVector2Array([Vector2(mid - half * k * 0.85 - 60.0, top), Vector2(mid + half * k * 0.3 - 60.0, top), Vector2(mid + half * k * 0.86, foot), Vector2(mid - half * k * 0.86, foot)]), c)
+	S.pic(I, "ground", Vector2(mid, foot + 8.0), 1.0)
+
+
+# --- his words' line, and the bag ---
+
+func words(first: bool) -> void:
+	if I._strip_y >= I._vh():
+		return
+	var held: int = I.loot.held().size()
+	if I._pouch.is_empty():
+		var why := "No words yet."
+		if not I.loot.ring_lit:
+			why = "Slots open at the wordsmith: bring him the MASTER RUNE-STONE." if I.loot.quest != "" else preload("res://scripts/phone_words.gd").t("No word slots until his ring is lit.")
+		var ls: Array = S.wrap(why, 6.0 * col - 10.0, S.LOW)
+		for i in ls.size():
+			S.text(I, Vector2(x0, I._pouch_y + (cell - ls.size() * 20.0) / 2.0 + i * 20.0), ls[i], S.DIM, S.LOW)
+	for r in [[I._lex_r, "lex"], [I._swap_r, "swap"]]:
+		if not (r[0] as Rect2).has_area():
+			continue
+		var down: bool = I._lex if r[1] == "lex" else false
+		var label := "RUNES" if r[1] == "lex" or not I._all else "BAG"
+		var d := S.slab(I, r[0], down, "slate", r[0].has_point(I._mouse))
+		var more: bool = held > 6 or r[1] == "swap"
+		S.text(I, Vector2(r[0].get_center().x, r[0].position.y + (9.0 if more else (r[0].size.y - 21.0) / 2.0) + d), label, S.CYAN if down else S.TEXT, S.LINE, "c")
+		if more:
+			S.text(I, Vector2(r[0].get_center().x, r[0].position.y + 34.0 + d), ("%d" % held) if label == "RUNES" else "%d/%d" % [I.loot.bag.size(), I.loot.BAG], S.DIM, S.LOW, "c")
+		I._hits.append([r[0], r[1], null, null])
+	for c in I._pouch:
+		word_cell(c["r"], c["w"], int(I.loot.words[c["w"]]))
+		if first and c["w"] == I.loot.first_spare() and I._word == "":
+			I._arrow(Vector2(c["r"].end.x + 2.0, c["r"].get_center().y))
+	var at: Dictionary = I.altar_teach()
+	if at.get("point", "") == "word":
+		for c in I._pouch:
+			if c["w"] == at["word"]:
+				var r: Rect2 = c["r"]
+				I.draw_set_transform(I._xf, 0.0, Vector2(2, 2))
+				I.Guide.point_edge(I, Rect2(r.position / 2.0, r.size / 2.0), I._t)
+				I.Guide.point_arrow(I, roundf(r.get_center().x / 2.0), r.end.y / 2.0 + 1.0, I._t, true)
+				I.draw_set_transform(I._xf)
+				break
+
+
+## One of his words, its stone in a slot, how many; in hand, its rim cyan; carried off, gone from here.
+func word_cell(r: Rect2, w: String, n: int) -> void:
+	var sel: bool = I._word == w or (not I._pending.is_empty() and I._pending["word"] == w)
+	var gone: bool = sel and n <= 1 and ((not I._drag.is_empty() and I._drag["moving"]) or not I._pending.is_empty())
+	S.slot(I, r, S.CYAN if sel else (S.LIT2 if r.has_point(I._mouse) else S.RIM))
+	if gone:
+		return
+	stone(w, r.get_center() - Vector2(0, 3.0 if n > 1 else 0.0), 48.0 if r.size.x >= 54.0 else 36.0)
+	if n > 1:
+		S.text(I, r.end - Vector2(4, 25), "%d" % n, Color.WHITE, S.LINE, "r", true)
+
+
+func stone(w: String, mid: Vector2, z := 48.0, mod := Color.WHITE) -> void:
+	# (the HUD's own sheet has every word's stone, the later ones' too)
+	var hud = I.main._hud if I.main != null else null
+	if hud != null:
+		S.stone(I, mid, w, hud._data["pics"], hud._tex, z, mod, Words.is_meld(w))
+
+
+func bag(first: bool) -> void:
+	if I._bag_y >= I._vh() or I._all:
+		return
+	for c in I._cells:
+		if c["worn"]:
+			continue
+		_cell(c, 0.3 if first else 1.0)
+		if c["item"] != null:
+			if I._hand_problem(c["item"]) != "":
+				I.draw_rect(c["r"].grow(-3.0), Color(S.INK, 0.55))
+				I._no_sign(Vector2(c["r"].end.x - 22.0, c["r"].position.y + 4.0))
+			I._hits.append([c["r"], "bag", c["where"], c["item"]])
+
+
+# --- ATTACKS ---
+
+func attacks(blink: bool, first: bool) -> void:
+	var hero = I.hero
+	for c in I._caps:
+		S.text(I, Vector2(c[1], I._page_y + 2.0), c[0], S.DIM, S.LINE, "r" if c[2] else "l")
+	var touch: bool = I.main != null and I.main._touch != null and I.main._touch.on
+	var big: bool = I.TalentsPage != null and preload("res://scripts/swipe_hold.gd").on
+	var how := ["TAP", "HOLD", "SWIPE+HOLD" if big else "SWIPE"]
+	if I.main != null and I.main.pad_live:
+		how = ["RT", "LT", "HOLD A" if big else "A"]
+	elif not touch:
+		how = ["LEFT", "RIGHT", "HOLD SPACE" if big else "SPACE"]
+	for s in 3:
+		if I._plates[s] == null:
+			continue
+		var a: Rect2 = I._plates[s]
+		var on: bool = I._focus == s
+		var def: Dictionary = I._skill(s)
+		var d := S.slab(I, a, on, "slate", a.has_point(I._mouse))
+		HudAnew.ability(I, str(def["icon"]), Vector2(a.position.x + 31.0, a.get_center().y + (1.0 if on else -3.0)), I._hud["pics"], I._hud_tex, true)
+		var room := a.size.x - 64.0
+		var nm: String = str(def["name"]).to_upper()
+		var y0 := a.position.y + (a.size.y - 52.0) / 2.0 + d + 2.0
+		S.text(I, Vector2(a.position.x + 60.0, y0), nm, S.CYAN if on else S.TEXT, S.fit(nm, room, [S.LINE, S.LOW]))
+		S.text(I, Vector2(a.position.x + 60.0, y0 + 25.0), how[s], S.DIM, S.fit(how[s], room, [S.LINE, S.LOW]))
+		if I._nums[s] != null:
+			var hit: Array = I.hit_range(s)
+			var el = hero.loadout.r(s)["element"]
+			var ramp = I._hud["element_ramp"].get(el) if el != "phys" else null
+			var t := ("%d" % hit[0]) if hit[0] == hit[1] else ("%d-%d" % hit)
+			var at: Vector2 = I._nums[s]
+			S.text(I, at + Vector2(0, a.size.y / 2.0 - 22.0), t, Color(ramp[3]) if ramp != null else Color.WHITE, S.fit(t, 102.0, [S.LINE, S.LOW]), "r")
+			S.text(I, at + Vector2(0, a.size.y / 2.0 + 6.0), str(I._pace(s)[0]), S.DIM, S.LOW, "r")
+	for c in I._slots:
+		_socket(c, blink, first)
+	if not I._ring.is_empty():
+		_ring(blink)
+	_reading_line(first)
+
+
+func _socket(c: Dictionary, blink: bool, first: bool) -> void:
+	var r: Rect2 = c["r"]
+	var ok: bool = I._word != "" and I.place_problem(c["i"], c["side"], c["k"], I._word) == ""
+	var hot: bool = r.has_point(I._mouse)
+	var o: Dictionary = I._over
+	var over: bool = not o.is_empty() and o["kind"] == "slot" and o["i"] == c["i"] and o["side"] == c["side"] and o["k"] == c["k"]
+	var z := 48.0 if r.size.x >= 50.0 else 36.0
+	var lit: Color = S.CYAN if blink else Color("#22a8c0")
+	if ok and over:
+		S.slot(I, r, Color.WHITE)
+		stone(I._word, r.get_center(), z)
+	elif c["word"] != null:
+		var looked: bool = I._look != null and I._look == [c["i"], c["side"], c["k"]]
+		S.slot(I, r, lit if ok else (S.CYAN if looked or I._focus == c["i"] else (S.LIT2 if hot else S.RIM)))
+		stone(c["word"], r.get_center(), z)
+	else:
+		var wanted: bool = first and c["i"] == 0 and c["side"] == "front" and c["k"] == 0
+		var fresh: bool = Words.SLOT_MOMENT_LOOK and I.main != null and I.main.slot_fresh.has("%d:%s:%d" % [c["i"], c["side"], c["k"]])
+		if fresh:
+			I._fresh_glow(r)
+		S.slot(I, r, lit if ok else (I._fresh_edge() if fresh else (S.DIM if wanted or hot else S.RIM)), (Color("#12506a") if blink else Color("#0f3654")) if ok or fresh else S.INK)
+		S.plus(I, r.get_center() + (Vector2(0, 8) if fresh else Vector2.ZERO), S.CYAN if ok or fresh else S.LIT2)
+		if fresh:
+			S.text(I, Vector2(r.get_center().x, r.position.y + 6.0), "NEW", S.CYAN, S.LOW, "c")
+
+
+func _ring(blink: bool) -> void:
+	var it = I._ring["it"]
+	var hd: Dictionary = it["hold"]
+	var r: Rect2 = I._ring["slot"]
+	var ok: bool = I._word != "" and I.hero.rings.load_problem(it, I._word) == ""
+	S.slot(I, r, (S.CYAN if blink else Color("#22a8c0")) if ok else S.RIM)
+	if int(hd["n"]) > 0:
+		stone(str(hd["w"]), r.get_center(), 48.0 if r.size.x >= 50.0 else 36.0)
+		S.text(I, r.end - Vector2(3, 18), "x%d" % int(hd["n"]), Color.WHITE, S.LOW, "r", true)
+	else:
+		S.plus(I, r.get_center(), S.CYAN if ok else S.LIT2)
+	var a: Rect2 = I._ring["plate"]
+	var on: bool = I._focus == 3
+	var d := S.slab(I, a, on, "slate", a.has_point(I._mouse))
+	thing(str(it["icon"]), Rect2(a.position + Vector2(6, 2), Vector2(50, a.size.y - 8)))
+	var nm := str(I.HoldRings.move_of(it)["verb"])
+	S.text(I, a.position + Vector2(60, 10.0 + d), nm, S.CYAN, S.fit(nm, a.size.x - 64.0, [S.LINE, S.LOW]))
+	S.text(I, a.position + Vector2(60, 36.0 + d), "RING  %s" % str(I.HoldRings.ATTR_NAME[I.HoldRings.RINGS[str(it["unique"])]["attr"]]).to_upper(), S.DIM, S.LOW)
+	for b in I._ring["buttons"]:
+		S.button(I, b[0], b[2], false, "slate", b[0].has_point(I._mouse))
+
+
+## Under the rows: the coach's line; else the move last touched, its whole name in its words' colours and what it does.
+func _reading_line(first: bool) -> void:
+	var y: float = I._rows_end + 16.0
+	var end: float = I._strip_y - 2.0
+	var w := x1 - x0
+	var coach: String = I._coach()
+	if coach != "":
+		for ln in S.wrap(coach, w).slice(0, 3):
+			S.text(I, Vector2(x0 + w / 2.0, y), ln, S.CYAN, S.LINE, "c")
+			y += 28.0
+		y += 4.0
+	if first or I._reading() != "":
+		return
+	if I._focus == 3 and not I._ring.is_empty():
+		I._sl = true
+		I._ring_read(x0, y, w, end)
+		I._sl = false
+		return
+	var s := clampi(I._focus, 0, 2)
+	if not Words.move_open(s, I.loot.level):
+		return
+	var hero = I.hero
+	var move: Dictionary = hero.loadout.r(s)
+	I._sl = true
+	for ln in I._name_lines(I._name_parts(s, hero.loadout.front[s], hero.loadout.behind[s]), w, I.NORMAL):
+		if y + 21.0 <= end:
+			I._draw_name(ln, x0, y, I.NORMAL)
+		y += 30.0
+	var hits: Array = I.hit_range(s)
+	var el: String = "" if move["element"] == "phys" else str(move["element"]) + " "
+	var pace: String = I._pace(s)[1]
+	var tt: Dictionary = I.AttrTint.of(hero, I.loot, s)
+	var tint: Array = [tt["hit"]] if hits[0] == hits[1] else [tt["hit"], tt["hit"]]
+	if pace != "":
+		tint.append(tt["pace"])
+	var rows: Array = [["%s %sdamage a hit%s." % [("%d" % hits[0]) if hits[0] == hits[1] else ("%d to %d" % hits), el, (", " + pace) if pace != "" else ""], Color.WHITE, tint]]
+	for i in move["lines"].size():
+		rows.append([move["lines"][i], S.DIM if i == 0 else S.TEXT, tt["lines"][i] if i < tt["lines"].size() else []])
+	var choices: Array = hero.move_choices(s)
+	if choices.size() > 1:
+		var nxt: String = choices[(choices.find(hero.loadout.id(s)) + 1) % choices.size()]
+		var label := "CHANGE TO %s" % str(Words.skill(nxt)["name"]).to_upper()
+		var br := Rect2(x1 - S.width(label) - 30.0, end - 58.0, S.width(label) + 30.0, 56.0)
+		S.button(I, br, label, false, "slate", br.has_point(I._mouse))
+		I._hits.append([br, "change", s, null])
+		end = br.position.y - 4.0
+	for r in rows:
+		var parts: Array = I._wrap(r[0], w, I.SMALL)
+		var cut := false
+		if y + parts.size() * 26.0 > end:
+			parts = I._sentences_in(str(r[0]), w, end - y)
+			cut = true
+		var nth := 0
+		for p in parts:
+			nth += I._top_tinted(Vector2(x0, y), p, I.SMALL, r[1], r[2], nth)
+			y += 26.0
+		if cut:
+			break
+	I._sl = false
+
+
+# --- STATS ---
+
+func stats() -> void:
+	var s: Dictionary = I.hero.stats
+	var y: float = I._page_y + 4.0
+	var end: float = I._strip_y - 6.0
+	var w := x1 - x0
+	# his three attributes and his level, how far to the next under them
+	var cw := floorf(w / 4.0)
+	var i := 0
+	for a in ["str", "dex", "int", ""]:
+		var x := x0 + cw * i + cw / 2.0
+		var nm: String = I.ATTR_NAME[a] if a != "" else "LEVEL"
+		S.text(I, Vector2(x, y), nm, I.ATTR_COLOR[a] if a != "" else S.DIM, S.fit(nm, cw - 6.0, [S.LINE, S.LOW]), "c")
+		S.text(I, Vector2(x, y + 27.0), "%d" % (roundi(s[a]) if a != "" else I.loot.level), Color.WHITE, S.HEAD, "c")
+		i += 1
+	y += 72.0
+	S.slot(I, Rect2(x0, y, w, 12.0))
+	I.draw_rect(Rect2(x0 + 3, y + 3, roundf((w - 6.0) * clampf(I.loot.xp / maxf(1.0, I.loot.xp_to_next(I.loot.level)), 0.0, 1.0)), 6), S.CYAN)
+	y += 24.0
+	# what the elements do to him, a sign each
+	var res := [["fire", "res_fire"], ["frost", "res_frost"], ["lightning", "res_light"], ["poison", "res_poison"]]
+	var ry := end - 56.0
+	var stop: int = roundi(I.hero.armour_cut() * 100.0) if I.hero.has_method("armour_cut") else 0
+	var armor := float(s.get("armor", 0.0))
+	var hero = I.hero
+	var left := [["LIFE", "%d / %d" % [ceili(hero.life), roundi(hero.max_life)]], ["LIFE A SECOND", "%.1f" % s.get("life_regen", 0.0)],
+		["ARMOUR", ("%d (%d%%)" % [roundi(armor), stop]) if armor > 0.0 else "0"]]
+	if I.loot.DEFENCE_LAYERS:
+		left.append(["DODGE", ("%d (%d%%)" % [roundi(s.get("dodge", 0.0)), roundi(hero.dodge_chance() * 100.0)]) if s.get("dodge", 0.0) > 0.0 else "0"])
+		left.append(["BARRIER", "%d / %d" % [ceili(hero.barrier), roundi(hero.max_barrier)]])
+	left.append(["FLASKS", "%d" % I.loot.potions])
+	var mana: bool = hero.loadout.limit == "mana"
+	var right := [["WEAPON DAMAGE", "%d-%d" % [roundi(s["dmg_min"]), roundi(s["dmg_max"])]], ["ATTACKS A SECOND", "%.2f" % s["aps"]],
+		["CRITICAL CHANCE", "%.1f%%" % s["crit_chance"]], ["CRITICAL DAMAGE", "+%d%%" % roundi(s.get("crit_mult", 0.0))]]
+	if mana:
+		right.append(["MANA", "%d / %d" % [floori(hero.mana), roundi(hero.max_mana)]])
+		right.append(["MANA A SECOND", "%.1f" % hero.mana_regen])
+	if float(s.get("cdr", 0.0)) > 0.0:
+		right.append(["MANA COST" if mana else "COOLDOWNS", "-%d%%" % roundi(float(s["cdr"]) * 100.0)])
+	if float(s.get("area", 1.0)) != 1.0:
+		right.append(["AREA", "+%d%%" % roundi((float(s["area"]) - 1.0) * 100.0)])
+	if float(s.get("move_speed", 0.0)) != 0.0:
+		right.append(["MOVE SPEED", "+%d%%" % roundi(float(s["move_speed"]))])
+	var bw := floorf((w - 20.0) / 2.0)
+	var pitch := clampf(floorf((ry - 10.0 - y - 32.0) / maxi(left.size(), right.size())), 20.0, 40.0)
+	for b in [[x0, "DEFENCE", left], [x0 + bw + 20.0, "ATTACK", right]]:
+		S.text(I, Vector2(b[0], y), b[1], S.CYAN)
+		I.draw_rect(Rect2(b[0], y + 26.0, bw, 2), S.EDGE)
+		var yy := y + 36.0
+		for q in b[2]:
+			if yy + 21.0 > ry - 6.0:
+				break
+			var vw := S.text(I, Vector2(b[0] + bw, yy), q[1], Color.WHITE, S.fit(q[1], bw * 0.6, [S.LINE, S.LOW]), "r")
+			S.text(I, Vector2(b[0], yy), q[0], S.DIM, S.fit(q[0], bw - vw - 8.0, [S.LINE, S.LOW]))
+			yy += pitch
+	for k in 4:
+		var x := x0 + cw * k
+		stone(res[k][0], Vector2(x + 28.0, ry + 26.0))
+		S.text(I, Vector2(x + 58.0, ry + 16.0), "%d%%" % roundi(s.get(res[k][1], 0.0)), I.loot.word_color(res[k][0]))
+
+
+# --- over the game's half ---
+
+## What stands over the game's half on the GEAR page when nothing is read there: a level's +5 to place, his numbers as they change, the Pack
+## Collar's companions.
+func beside() -> void:
+	if I._page != "gear" or I.shop != "" or I.altar >= 0 or I.wsmith != "" or I.svc != "" or I._rb_on != "" or not I._picked.is_empty() or I._reading() != "":
+		return
+	var w := minf(500.0, g1 - g0)
+	var x := g1 - w
+	if I.loot.points > 0 and I._lv_tick.is_empty():
+		_levelup(x, w)
+	elif not I._lv_tick.is_empty():
+		_ticking(x, w)
+	var pets: Array = I._collar_kinds()
+	if not pets.is_empty() and I.loot.points <= 0:
+		var h := 46.0 + ceilf(pets.size() / 2.0) * 68.0
+		var r := Rect2(x, I._vh() - h - 12.0, w, h)
+		S.panel(I, r)
+		S.text(I, r.position + Vector2(16, 14), "PACK COLLAR", S.DIM)
+		var now: String = I.main._companions.collar_pick()
+		var bw := floorf((w - 34.0) / 2.0)
+		for i in pets.size():
+			var br := Rect2(x + 14.0 + (i % 2) * (bw + 6.0), r.position.y + 42.0 + floorf(i / 2.0) * 68.0, bw, 62.0)
+			S.button(I, br, str(I.main._companions.D["info"][pets[i]]["name"]).to_upper(), pets[i] == now, "slate", br.has_point(I._mouse))
+			I._hits.append([br, "collar", pets[i], null])
+
+
+func _levelup(x: float, w: float) -> void:
+	var by: Dictionary = I._lv_changes()
+	I._sl = true
+	var blocks: Array = []
+	var h := 54.0
+	for a in ["str", "dex", "int"]:
+		var ls: Array = I._lv_lines(a, by[a], w - 56.0)
+		blocks.append([a, ls])
+		h += 52.0 + ls.size() * 26.0
+	h += 14.0
+	var r := Rect2(x, maxf(8.0, (I._vh() - h) / 2.0), w, h)
+	S.panel(I, r)
+	S.text(I, r.position + Vector2(18, 18), "LEVEL UP: CHOOSE ONE", S.CYAN)
+	if I.loot.points > 1:
+		S.text(I, Vector2(r.end.x - 40.0, r.position.y + 18.0), "x%d" % I.loot.points, S.TEXT, S.LINE, "r")
+	var y := r.position.y + 50.0
+	for b in blocks:
+		var br := Rect2(x + 14.0, y, w - 28.0, 46.0 + b[1].size() * 26.0)
+		S.slab(I, br, false, "slate", br.has_point(I._mouse))
+		S.text(I, br.position + Vector2(14, 11), "+5 " + I.ATTR_NAME[b[0]], I.ATTR_COLOR[b[0]])
+		var ly := br.position.y + 37.0
+		for l in b[1]:
+			if l[0] == "text":
+				S.text(I, Vector2(br.position.x + 14.0, ly), l[1], l[2])
+			else:
+				var ix := br.position.x + 14.0
+				for c in l[1]:
+					ix = I._lv_item(c, ix, ly) + 12.0
+			ly += 26.0
+		I._hits.append([br, "attr", b[0], null])
+		y = br.end.y + 6.0
+	I._sl = false
+
+
+func _ticking(x: float, w: float) -> void:
+	var t: Dictionary = I._lv_tick
+	var rows: Array = []
+	for k in t["before"]:
+		if k == "hit" or not t["after"].has(k) or t["before"][k] is Array:
+			continue
+		var b := float(t["before"][k])
+		var f := float(t["after"][k])
+		if absf(f - b) > 0.0001:
+			rows.append([I.LV_NAME.get(k, str(k).to_upper()), k, b, f])
+	if rows.is_empty():
+		return
+	var h := 24.0 + rows.size() * 34.0
+	var r := Rect2(x, (I._vh() - h) / 2.0, w, h)
+	S.panel(I, r)
+	var e := 1.0 - pow(1.0 - clampf(float(t["t"]) / I.LV_COUNT, 0.0, 1.0), 2.0)
+	for i in rows.size():
+		var q: Array = rows[i]
+		var fine: bool = I._lv_fmt(q[1], q[2]) == I._lv_fmt(q[1], q[3])
+		var y := r.position.y + 18.0 + i * 34.0
+		S.text(I, Vector2(x + 18.0, y), q[0], S.DIM)
+		var vw := S.text(I, Vector2(r.end.x - 40.0, y), I._lv_fmt(q[1], lerpf(q[2], q[3], e), fine), S.CYAN, S.LINE, "r")
+		S.text(I, Vector2(r.end.x - 52.0 - vw, y), "+" + str(I._lv_fmt(q[1], q[3] - q[2], fine)), S.CYAN, S.LOW, "r")
+
+
+## What is being read (inventory.gd _draw_reading's rows), on a card over the game's half, its buttons a thumb high at its foot.
+func card(rows: Array, buttons: Array, about, w: float, inner: float, blink: bool) -> void:
+	var foot := S.THUMB + 12.0 if not buttons.is_empty() else 0.0
+	var room: float = I._vh() - 24.0
+	var tall := 0.0
+	for r in rows:
+		tall += I._row_h(r)
+	var h := 22.0 + tall + foot + 14.0
+	# (more than the height takes: its rows closer, the last left off whole)
+	while h > room and rows.size() > 1:
+		h -= I._row_h(rows.pop_back())
+	var x := g1 - w
+	var mid: float = about.get_center().y if about != null else I._vh() / 2.0
+	var y := clampf(roundf(mid - h / 2.0), 10.0, maxf(10.0, I._vh() - h - 12.0))
+	if I._tall():
+		y = maxf(8.0, I.size.y - I._ph() - h - 10.0)
+	var box := Rect2(x, y, w, h)
+	S.panel(I, box)
+	I._bt_card = box
+	var ty := y + 20.0
+	for r in rows:
+		if r.has("parts"):
+			I._draw_name(r["parts"], x + 18.0, ty, r["px"])
+		elif r.has("tint"):
+			I._top_tinted(Vector2(x + 18.0, ty), r["t"], r["px"], r["c"], r["tint"], int(r["nth"]))
+		elif r.has("t"):
+			I._top(Vector2(x + 18.0, ty), r["t"], r["px"], r["c"])
+		if r.get("could", false):
+			var rr := Rect2(x + 18.0, ty, inner, I._row_h(r))
+			I._bt_could = rr if not I._bt_could.has_area() else I._bt_could.merge(rr)
+		ty += I._row_h(r)
+	var bw := floorf((inner - 8.0 * (buttons.size() - 1)) / maxf(1.0, buttons.size()))
+	for i in buttons.size():
+		var b: Array = buttons[i]
+		var br := Rect2(x + 18.0 + i * (bw + 8.0), box.end.y - 12.0 - S.THUMB, bw, S.THUMB)
+		var pink: bool = b[1] == "yes" or (b[1] == "ws_to_meld" and I._ws_problem(I._word) == "")
+		S.button(I, br, b[0], false, "pink" if pink else "slate", pink and blink)
+		I._card_buttons.append([br, b[1]])
+
+
+# --- a thing's card ---
+
+const CARD_W := 430.0
+const CARD_TWO := 296.0
+## (set while two cards stand side by side: both narrower, in the smaller letters)
+var _two := false
+
+
+## `rows` as inventory.gd `_card` makes them: [text, colour, small, the line its numbers are read from]. Returns its height.
+func piece_card(it: Dictionary, rows: Array, at: Vector2, fixed: bool, measure: bool, vs) -> float:
+	var w := CARD_TWO if _two else CARD_W
+	var n := S.LOW if _two else S.LINE
+	var room: float = I.size.y - 24.0 - (156.0 if fixed else 0.0)
+	var lines: Array = []
+	var h := 0.0
+	for pass_n in 2:
+		lines = []
+		h = 20.0
+		for i in rows.size():
+			var r: Array = rows[i]
+			var first := true
+			for part in S.wrap(str(r[0]), w - 34.0 - (14.0 if vs != null else 0.0), n):
+				lines.append([part, r[1], str(r[3]) if first and r.size() > 3 else "", i == 0])
+				first = false
+			if i == 1:
+				h += 8.0
+		h += lines.size() * 9.0 * n + 10.0
+		if h <= room or n == S.LOW:
+			break
+		n = S.LOW
+	if measure:
+		return h
+	var p := at
+	if not fixed:
+		p = at + Vector2(16, 0) if at.x < I.size.x / 2.0 else at - Vector2(w + 16.0, 0)
+		p.x = clampf(p.x, 8.0, I.size.x - w - 8.0)
+		p.y = clampf(p.y, 8.0, maxf(8.0, I.size.y - h - 8.0))
+	var c: Color = S.RARITY[clampi(int(it["rarity"]), 0, 3)]
+	S.cut(I, Rect2(p, Vector2(w, h)), c, 10.0)
+	S.cut(I, Rect2(p + Vector2(2, 2), Vector2(w - 4.0, h - 4.0)), S.NIGHT, 9.0)
+	var mine := {}
+	var his := {}
+	if vs != null:
+		mine = I._gb_sums([it])
+		his = I._gb_sums(vs)
+	var y := p.y + 16.0
+	var line := 0
+	for l in lines:
+		if not l[3] and line == 0:
+			line = 1
+		S.text(I, Vector2(p.x + 17.0, y), l[0], l[1], n)
+		if vs != null and l[2] != "":
+			var lk: String = I._gb_line(l[2])[0]
+			var d: float = float(mine.get(lk, 0.0)) - float(his.get(lk, 0.0))
+			if lk != "" and absf(d) > 0.005:
+				I._gb_arrow(Vector2(p.x + w - 24.0, y + 2.0), d > 0.0, S.CYAN if d > 0.0 else S.DIM)
+		y += 9.0 * n
+	return h
+
+
+## The thing picked with a finger: its card over the game's half beside its slot, under it what may be done, each a thumb high.
+func picked(it: Dictionary, r: Rect2) -> void:
+	if not is_same(I._gb_for, it):
+		I._gb_for = it
+		I._gb_view = ""
+		I._gb_ring = ""
+	var cmp: bool = I._gb_view == "compare"
+	_two = cmp
+	var w := CARD_TWO if cmp else CARD_W
+	var rows: Array = I._gb_rows()
+	var foot := rows.size() * (S.THUMB + 6.0)
+	var h: float = I._card(it, Vector2.ZERO, true, true)
+	var gx1: float = I._to_screen(Vector2(g1, 0)).x if not I._tall() else I.size.x - 10.0
+	var gx0: float = I._to_screen(Vector2(g0, 0)).x if not I._tall() else 10.0
+	# (over the game's half, against the panel; at a vendor's, over his half too)
+	var p := Vector2(maxf(gx0, gx1 - w), clampf(r.position.y - 40.0, 8.0, maxf(8.0, I.size.y - h - foot - 8.0)))
+	var worn := {}
+	if cmp:
+		worn = I._gb_worn(it)
+		var top := 74.0 if worn.get("tabs", false) else 30.0
+		p.y = clampf(p.y, 8.0 + top, maxf(8.0 + top, I.size.y - h - foot - 8.0))
+		_beside_card(Vector2(maxf(4.0, p.x - w - 8.0), p.y), w, worn, top)
+	I._card(it, p, true, false, worn.get("pieces") if cmp else null)
+	var y := p.y + h + 6.0
+	for q in rows:
+		for b in q:
+			var half := floorf((w - 6.0) / 2.0)
+			var br := Rect2(p.x if int(b[3]) <= 0 else p.x + w - half, y, w if int(b[3]) < 0 else half, S.THUMB)
+			var no: bool = b[1] == "pick_do" and I._pick_blocked()
+			S.button(I, br, b[0], false, "dead" if no else ("pink" if b[2] else "slate"), not no and br.has_point(I._to_screen(I._mouse)))
+			I._gb_hit(br, b[1])
+		y += S.THUMB + 6.0
+	_two = false
+
+
+## What he has on there, beside it: EQUIPPED over it, or a ring's two tabs.
+func _beside_card(q: Vector2, w: float, worn: Dictionary, top: float) -> void:
+	var ps: Array = worn["pieces"]
+	if worn.get("tabs", false):
+		var tw := floorf((w - 6.0) / 2.0)
+		for k in 2:
+			var tr := Rect2(q.x + k * (tw + 6.0), q.y - top + 2.0, tw, S.THUMB)
+			S.button(I, tr, ["LEFT RING", "RIGHT RING"][k], I._gb_ring == "ring%d" % (k + 1))
+			I._gb_hit(tr, "gb_ring%d" % (k + 1))
+	elif not ps.is_empty():
+		S.text(I, q - Vector2(-4, 26), "EQUIPPED" if ps.size() == 1 else "BOTH COME OFF", S.TEXT, S.LINE, "l", true)
+	if ps.is_empty():
+		var box := Rect2(q, Vector2(w, 86))
+		S.panel(I, box, false)
+		var c := Rect2(q + Vector2(10, 10), Vector2(66, 66))
+		S.slot(I, c)
+		thing(I.GHOST.get(worn["slot"], ""), c, 0.3)
+		S.text(I, Vector2(c.end.x + 14.0, q.y + 32.0), "Nothing on", S.DIM)
+		if worn.get("note", "") != "":
+			var ls: Array = S.wrap(worn["note"], w, S.LINE)
+			for i in ls.size():
+				S.text(I, Vector2(q.x + 4.0, box.end.y + 10.0 + i * 27.0), ls[i], S.BAD, S.LINE, "l", true)
+		return
+	var y := q.y
+	for g in ps:
+		y += I._card(g, Vector2(q.x, minf(y, maxf(8.0, I.size.y - I._card(g, Vector2.ZERO, true, true) - 8.0))), true) + 6.0
+
+
+## A word has just been set: the move's new name, large, across the screen over its line.
+func flash() -> void:
+	var s: int = I._flash["skill"]
+	var parts: Array = I._name_parts(s, I.hero.loadout.front[s], I.hero.loadout.behind[s]).map(func(p): return [str(p["text"]).to_upper(), p["color"]])
+	var n := S.LOW
+	for q in [S.BIG, S.HEAD, 4, S.LINE]:
+		if S.pieces(null, Vector2.ZERO, parts, q) <= I.size.x - 60.0:
+			n = q
+			break
+	var k: float = I._flash["t"]
+	var band := 7.0 * n + 40.0
+	var y0: float = I._plates[s].position.y if I._plates[s] != null else I._page_y
+	var by := clampf(I._to_screen(Vector2(0, y0)).y + 35.0 - band / 2.0, 8.0, I.size.y - band - 8.0)
+	var a := 0.94 if k < 0.8 else maxf(0.0, 0.94 * (1.0 - (k - 0.8) / 0.3))
+	I.draw_rect(Rect2(0, by, I.size.x, band), Color(Color.WHITE if k < 0.12 else S.INK, a))
+	var c: Color = I.loot.word_color(I._flash["word"])
+	for y in [by, by + band - 4.0]:
+		I.draw_rect(Rect2(0, y, I.size.x, 4), Color(c, a))
+	if k >= 0.12:
+		S.pieces(I, Vector2(I.size.x / 2.0, by + 20.0 + roundf(maxf(0.0, 0.25 - k) * 40.0)), parts.map(func(p): return [p[0], Color(p[1], a)]), n, "c")

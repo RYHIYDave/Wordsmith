@@ -1,0 +1,351 @@
+## THE MENUS PAINTED ANEW, USED BY TOUCH (slate.gd; `--only=menusanew --menusanew=1 --shots=<dir> --phone=1266x585 --touch=1`, `--cls=`,
+## `--part=play|gear|attacks|stats|talents|all`; `--film=1`: the same, slowly, a ring where the finger is, for a film): the finger goes to each
+## button where it stands on the screen and nothing is called behind its back; a line a step, OK or WRONG.
+extends RefCounted
+
+const BAG := ["greatsword:0", "greatsword:1", "greatsword:2", "u:windcutter", "battleaxe:0", "warhammer:1", "helm:2", "hood:0", "armor:0", "gloves:2", "boots:0", "belt:2", "ring:1", "amulet:2",
+	"bow:1", "staff:2", "wrench:0", "wraps:1", "u:deathknell", "u:rimecrown", "u:vaultdoor", "u:wardenskeys", "u:drownedarm", "u:thickskull"]
+const WORN := {"mainhand": "greatsword:1", "helm": "helm:1", "chest": "armor:1", "gloves": "gloves:1", "boots": "boots:1", "belt": "belt:0", "ring1": "ring:2", "ring2": "ring:0", "amulet": "amulet:1"}
+const T := preload("res://scripts/talents.gd")
+const Slate := preload("res://scripts/slate.gd")
+
+var M
+var h
+var L
+var inv
+var dir := ""
+var n := 0
+var bad: Array = []
+var film := false
+var _finger: Control = null
+var _at := Vector2(-100, -100)
+var _down := false
+
+
+func _line(ok: bool, what: String) -> void:
+	n += 1
+	if not ok:
+		bad.append(n)
+	print("MENUSANEW %02d %s: %s" % [n, "OK" if ok else "WRONG", what])
+
+
+func _find(d, icon: String):
+	if d is Dictionary:
+		if str(d.get("icon", "")) == icon and d.has("name") and d.has("slot"):
+			return d
+		for k in d:
+			var r = _find(d[k], icon)
+			if r != null:
+				return r
+	elif d is Array:
+		for x in d:
+			var r = _find(x, icon)
+			if r != null:
+				return r
+	return null
+
+
+func _shot(name: String) -> void:
+	if film:
+		return
+	await M.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
+
+
+func _wait(s: float) -> void:
+	await M.get_tree().create_timer(s if film else minf(s, 0.35), true).timeout
+
+
+func _touch(at: Vector2, down: bool, drag := false) -> void:
+	var win: Transform2D = M.get_viewport().get_final_transform()
+	var p: Vector2 = win * at
+	var e: InputEvent
+	if drag:
+		e = InputEventScreenDrag.new()
+		e.position = p
+		e.relative = p - win * _at
+	else:
+		e = InputEventScreenTouch.new()
+		e.position = p
+		e.pressed = down
+	_at = at
+	_down = down
+	Input.parse_input_event(e)
+
+
+## A tap at `at`, a place on the screen (the view's dots).
+func tap(at: Vector2, hold := 0.08) -> void:
+	if film:
+		var from := _at if _at.x >= 0.0 else at + Vector2(120, 80)
+		for i in 9:
+			_at = from.lerp(at, smoothstep(0.0, 1.0, (i + 1) / 9.0))
+			await M.get_tree().process_frame
+	_touch(at, true)
+	await M.get_tree().create_timer(hold, true).timeout
+	_touch(at, false)
+	await _wait(0.75)
+
+
+func drag(a: Vector2, b: Vector2) -> void:
+	_touch(a, true)
+	await M.get_tree().create_timer(0.1, true).timeout
+	for i in 14:
+		_touch(a.lerp(b, (i + 1) / 14.0), true, true)
+		await M.get_tree().process_frame
+	await M.get_tree().create_timer(0.1, true).timeout
+	_touch(b, false)
+	await _wait(0.8)
+
+
+## (a place of the gear screen's own lay, on the view)
+func on(r: Rect2) -> Vector2:
+	return inv._to_screen(r.get_center()) + inv.position
+
+
+## (a place of the HUD's, in its game pixels, on the view)
+func hud(r: Rect2) -> Vector2:
+	return r.get_center() * 2.0 + M._hud.position
+
+
+func tab(pg: String) -> void:
+	for t in inv._tabs:
+		if t["page"] == pg:
+			await tap(on(t["r"]))
+			return
+
+
+func dress() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/items.json"))
+	L.bag.clear()
+	for k in BAG.slice(0, 23):
+		var it = _find(data["uniques"]["pieces"], k) if k.begins_with("u:") else _find(data, k)
+		if it == null and (k.begins_with("battleaxe") or k.begins_with("warhammer")):
+			it = (_find(data, "greatsword:" + k.get_slice(":", 1)) as Dictionary).duplicate(true)
+			it["icon"] = k
+			it["kind"] = "Battle Axe" if k.begins_with("b") else "Warhammer"
+		if it != null:
+			L.bag.append((it as Dictionary).duplicate(true))
+	for s in WORN:
+		var it = _find(data, WORN[s])
+		if L.gear.has(s) and it != null:
+			L.gear[s] = (it as Dictionary).duplicate(true)
+	h.unhurt = true
+	h.walked = 9999.0
+	L.word_tried = true
+	L.taught = true
+	L.level = 20
+	L.gold = 1240
+	L.ring_lit = true
+	L.derive()
+	h.life = h.max_life
+	for w in ["power", "fire", "frost", "eruption", "lightning", "poison", "swift", "heavy"]:
+		L.words[w] = 3
+	M._w_put(h, 0, "front", [])
+	h.loadout.put(0, "front", "frost")
+	h.loadout.put(0, "behind", "fire")
+	h.loadout.put(1, "front", "power")
+	for k in ["met", "low", "quick", "slow", "evade", "flask"]:
+		M.guide.set(k, true)
+	if h.cls == "warrior":
+		h.talents = ["greatsword", "sweepingcut", "drilledleap", "giantslayer", "footwork"]
+		h.talents_changed()
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	L = M.loot
+	inv = M._inv
+	dir = d
+	film = M._arg("film") == "1"
+	var part: String = M._arg("part") if M._arg("part") != "" else "all"
+	var layer := CanvasLayer.new()
+	layer.layer = 200
+	M.add_child(layer)
+	_finger = Control.new()
+	_finger.process_mode = Node.PROCESS_MODE_ALWAYS
+	_finger.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_finger.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_finger)
+	if film:
+		_finger.draw.connect(func():
+			if _at.x >= 0.0:
+				_finger.draw_circle(_at, 17.0 if _down else 24.0, Color(1, 1, 1, 0.5 if _down else 0.22))
+				_finger.draw_arc(_at, 24.0, 0.0, TAU, 32, Color(0, 0, 0, 0.5), 3.0))
+		M.get_tree().process_frame.connect(func(): _finger.queue_redraw())
+	dress()
+	await M.get_tree().create_timer(5.0 if part != "gearonly" else 0.5).timeout
+	print("SCREEN ", M.get_viewport().get_visible_rect().size, " hud ", M._hud.position, M._hud.size, " inv ", inv.position, inv.size)
+	if part in ["play", "all"]:
+		await _play()
+	if part in ["gear", "all"]:
+		await _gear()
+	if part in ["attacks", "all"]:
+		await _attacks()
+	if part in ["stats", "all"]:
+		await _stats()
+	print("MENUSANEW: %d checks, WRONG: %s" % [n, str(bad)])
+
+
+func _clear_of_edges(rs: Array, name: String) -> void:
+	var view: Rect2 = M.get_viewport().get_visible_rect()
+	var small: Array = []
+	var out: Array = []
+	for q in rs:
+		var r: Rect2 = q[1]
+		if minf(r.size.x, r.size.y) < 65.5:
+			small.append("%s %.0fx%.0f" % [q[0], r.size.x, r.size.y])
+		if r.position.x < 39.0 or r.end.x > view.size.x - 39.0 or r.position.y < 0.0 or r.end.y > view.size.y:
+			out.append("%s %s" % [q[0], r])
+	_line(out.is_empty(), "%s: everything one presses within the safe edges %s" % [name, str(out)])
+	print("  under a thumb's 66 dots: ", small)
+
+
+func _play() -> void:
+	var kind: String = M._arg("kind") if M._arg("kind") != "" else "skeleton"
+	var m = M._nearest_kind(h.world, kind, 90.0)
+	if m != null:
+		h.world = M._free_near(m.world - Vector2(1, 1).normalized() * 5.0)
+	await M.get_tree().create_timer(0.4).timeout
+	await _shot("play")
+	var H = M._hud
+	var rs: Array = [["flask", H._flask], ["pack", H._inv_button], ["lunge", H._lunge]]
+	for i in H._plates.size():
+		rs.append(["attack%d" % i, H._plates[i]])
+	rs = rs.map(func(q): return [q[0], Rect2(q[1].position * 2.0 + H.position, q[1].size * 2.0)])
+	var W := floorf(M._mini.size.x / 2.0)
+	for q in [["map", M._mini._map_r(W)], ["pause", M._mini._pause_r(W)]]:
+		rs.append([q[0], Rect2(q[1].position * 2.0 + M._mini.position, q[1].size * 2.0)])
+	_clear_of_edges(rs, "in play")
+	if film:
+		await _wait(1.6)
+	# the pause button, and out again
+	await tap(hud(M._mini._pause_r(W)))
+	_line(M._mini.open == "pause", "the pause button tapped: the pause panel")
+	await _shot("pause")
+	M._mini.show_panel("")
+	await _wait(0.3)
+	var p0: int = L.potions
+	h.life = h.max_life * 0.4
+	await tap(hud(H._flask))
+	_line(L.potions == p0 - 1, "the flask tapped: drunk (%d, %d left)" % [p0, L.potions])
+	await _shot("play_drunk")
+
+
+func _gear() -> void:
+	if not inv.visible:
+		await tap(hud(M._hud._inv_button))
+	_line(inv.visible and inv._page == "gear", "the pack tapped: the gear screen, on GEAR")
+	if not inv.visible:
+		inv.toggle()
+		await _wait(0.4)
+	await _wait(0.8)
+	await _shot("gear")
+	var rs: Array = [["DONE", inv._done], ["RUNES", inv._lex_r]]
+	for t in inv._tabs:
+		rs.append([t["page"], t["r"]])
+	for c in inv._cells:
+		rs.append(["cell " + str(c["where"]), c["r"]])
+	_clear_of_edges(rs.map(func(q): return [q[0], Rect2(inv._to_screen(q[1].position) + inv.position, q[1].size)]), "gear")
+	# a sword of the bag: its card, side by side with his own, put on
+	var cell := {}
+	for c in inv._cells:
+		if not c["worn"] and c["item"] != null and str(c["item"]["icon"]) == "greatsword:2":
+			cell = c
+	await tap(on(cell["r"]))
+	_line(not inv._picked.is_empty() and inv._picked["item"] == cell["item"], "a sword of the bag tapped: its card")
+	await _wait(0.6)
+	await _shot("gear_card")
+	await _press_card("gb_compare")
+	_line(inv._gb_view == "compare", "COMPARE: his own beside it")
+	await _wait(0.9)
+	await _shot("gear_compare")
+	var was = L.gear["mainhand"]
+	await _press_card("pick_do")
+	_line(L.gear["mainhand"] != was and str(L.gear["mainhand"]["icon"]) == "greatsword:2", "EQUIP: on him")
+	await _wait(0.5)
+	# the runes over the game's half, and away
+	await tap(on(inv._lex_r))
+	_line(inv._lex and inv._rb_on == "game", "RUNES: all his words over the game's half")
+	await _wait(0.8)
+	await _shot("gear_runes")
+	await tap(on(inv._lex_r))
+	_line(not inv._lex, "RUNES again: away")
+	# a unique's long card
+	for c in inv._cells:
+		if not c["worn"] and c["item"] != null and str(c["item"]["icon"]) == "u:vaultdoor":
+			await tap(on(c["r"]))
+	await _shot("gear_unique")
+	await tap(inv._to_screen(Vector2(inv._hw() - 4.0, inv._strip_y - 2.0)) + inv.position)
+	# a word in hand
+	if not inv._pouch.is_empty():
+		await tap(on(inv._pouch[0]["r"]))
+		_line(inv._word != "", "a word tapped: in hand, its card (%s)" % inv._word)
+		await _shot("gear_word")
+		await tap(on(inv._pouch[0]["r"]))
+	if not film:
+		L.points = 2
+		await _wait(0.3)
+		await _shot("gear_levelup")
+		var hit := Rect2()
+		for q in inv._hits:
+			if q[1] == "attr" and q[2] == "str":
+				hit = q[0]
+		await tap(on(hit))
+		_line(L.points == 1, "+5 STRENGTH tapped: placed")
+		await _shot("gear_levelup_after")
+		L.points = 0
+		inv._lv_tick = {}
+
+
+func _press_card(id: String) -> void:
+	for b in inv._card_buttons:
+		if b[1] == id:
+			await tap(inv._to_screen(b[0].get_center()) + inv.position)
+			return
+	print("  no button ", id)
+
+
+func _attacks() -> void:
+	if not inv.visible:
+		inv.toggle()
+	await tab("attacks")
+	_line(inv._page == "attacks", "ATTACKS tapped")
+	await _wait(0.6)
+	await _shot("attacks")
+	for i in [1, 2, 0]:
+		if inv._plates[i] != null:
+			await tap(on(inv._plates[i]))
+			_line(inv._focus == i, "move %d tapped: read out" % (i + 1))
+			await _shot("attacks_move%d" % (i + 1))
+	# a word dragged into the second place in front of his tap
+	var to := {}
+	for c in inv._slots:
+		if c["i"] == 0 and c["side"] == "front" and c["word"] == null:
+			to = c
+	var from := Rect2()
+	for c in inv._pouch:
+		if c["w"] == "power":
+			from = c["r"]
+	if not to.is_empty() and from.has_area():
+		await drag(on(from), on(to["r"]))
+		_line(h.loadout.front[0].has("power"), "POWER dragged onto the tap: %s" % str(h.loadout.front[0]))
+		await _shot("attacks_set")
+		await _wait(1.0)
+	for c in inv._slots:
+		if c["i"] == 0 and c["word"] == "frost":
+			await tap(on(c["r"]))
+			await _shot("attacks_look")
+			break
+
+
+func _stats() -> void:
+	if not inv.visible:
+		inv.toggle()
+	await tab("stats")
+	_line(inv._page == "stats", "STATS tapped")
+	await _wait(0.8)
+	await _shot("stats")
+	await tap(on(inv._done))
+	_line(not inv.visible, "DONE: back in the game")

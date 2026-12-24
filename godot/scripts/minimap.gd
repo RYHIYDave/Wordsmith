@@ -63,6 +63,24 @@ const ICON_NAMES := {"chest": "chest", "way": "waypoint", "down": "way down", "h
 ## (hud.ts minimap: how far round him the small map looks, in tiles; its height)
 const R := 36
 const MH := 46.0
+const Slate := preload("res://scripts/slate.gd")
+
+
+## Where the small map and the pause button stand (THE MENUS PAINTED ANEW, slate.gd ON: side by side, the button a thumb's size, both clear of the
+## screen's round corner).
+func _pause_r(W: float) -> Rect2:
+	if not Slate.ON:
+		return Rect2(W - 14 - 4, MH + 7, 14, 12)
+	return Rect2(W - maxf(4.0, 20.0 - (get_viewport_rect().size.x - position.x - size.x) / 2.0) - 33.0, 6, 33, 33)
+
+
+func _map_r(W: float) -> Rect2:
+	var mw := minf(66.0, floorf(W * 0.2))
+	if not Slate.ON:
+		return Rect2(W - mw - 4, 4, mw, MH)
+	mw = minf(60.0, mw)
+	return Rect2(_pause_r(W).position.x - 7.0 - mw, 9, mw, 40)
+
 ## (what the port's keys do: panels.ts drawPause's table, for the keys this version has)
 const HELP := [["MOVE", "WASD"], ["ATTACK", "left button"], ["SLOW ATTACK", "right button"], ["EVADE", "Space"], ["FLASK", "Q"], ["INTERACT", "E"], ["INVENTORY", "Tab"], ["MAP", "M"]]
 ## (with a finger: ui/panels.ts drawPause, its table for a phone)
@@ -199,10 +217,9 @@ func claims(p: Vector2) -> bool:
 	# (in its own game pixels: it stands within the phone's safe area, main.gd place_safe)
 	p -= position / 2.0
 	var W := floorf(size.x / 2.0)
-	var mw := minf(66.0, floorf(W * 0.2))
-	if main != null and not main.is_home(main.place) and Rect2(W - mw - 4, 4, mw, MH).has_point(p):
+	if main != null and not main.is_home(main.place) and _map_r(W).has_point(p):
 		return true
-	return Rect2(W - 14 - 4, MH + 7, 14, 12).has_point(p)
+	return _pause_r(W).has_point(p)
 
 
 func _input(e: InputEvent) -> void:
@@ -257,11 +274,10 @@ func _input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	var W := floorf(size.x / 2.0)
-	var mw := minf(66.0, floorf(W * 0.2))
-	if not main.is_home(main.place) and Rect2(W - mw - 4, 4, mw, MH).has_point(p):
+	if not main.is_home(main.place) and _map_r(W).has_point(p):
 		show_panel("map")
 		get_viewport().set_input_as_handled()
-	elif Rect2(W - 14 - 4, MH + 7, 14, 12).has_point(p):
+	elif _pause_r(W).has_point(p):
 		show_panel("pause")
 		get_viewport().set_input_as_handled()
 
@@ -429,11 +445,25 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := floorf(size.x / 2.0)
 	var H := floorf(size.y / 2.0)
-	var mw := minf(66.0, floorf(W * 0.2))
-	_small(W - mw - 4, 4, mw, MH)
+	var mr := _map_r(W)
+	if Slate.ON:
+		draw_set_transform(Vector2.ZERO)
+		Slate.cut(self, Rect2(mr.position * 2.0, mr.size * 2.0).grow(6.0), Slate.EDGE, 8.0)
+		Slate.cut(self, Rect2(mr.position * 2.0, mr.size * 2.0).grow(4.0), Slate.INK, 7.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+	_small(mr.position.x, mr.position.y, mr.size.x, mr.size.y)
 	if not main.is_home(main.place) and not (preload("res://scripts/phone_words.gd").on() and main._touch != null and main._touch.on):
-		_text("M", W - mw - 2, 6, T["dim"], {"font": "small", "shadow": P["ink"]})
-	_button(W - 14 - 4, MH + 7, 14, 12, "II", true)
+		_text("M", mr.position.x + 2, mr.position.y + 2, T["dim"], {"font": "small", "shadow": P["ink"]})
+	var pr := _pause_r(W)
+	if Slate.ON:
+		draw_set_transform(Vector2.ZERO)
+		var pd := Rect2(pr.position * 2.0, pr.size * 2.0)
+		Slate.slab(self, pd)
+		for k in 2:
+			draw_rect(Rect2(pd.position + Vector2(21 + k * 16, 16), Vector2(8, 28)), Slate.TEXT)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+	else:
+		_button(pr.position.x, pr.position.y, pr.size.x, pr.size.y, "II", true)
 	_keys()
 	if open == "map":
 		_large(W, H)
@@ -647,6 +677,8 @@ func _small(x: float, y: float, w: float, h: float) -> void:
 			continue
 		_rect(px, py, s, s, m[2])
 	var edge: Color = T["edge"]
+	if Slate.ON:
+		return
 	_rect(x, y, w, 1, edge)
 	_rect(x, y + h - 1, w, 1, edge)
 	_rect(x, y, 1, h, edge)

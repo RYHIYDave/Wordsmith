@@ -10,3 +10,6 @@ const up=(t:any,m:number,n:number)=>paintThing({...t,k:(t.k??1)*m,size:n,at:[(t.
 
 for (const [k,t] of Object.entries(STONES)) { put('st2_'+k,up(t,2,48)); put('st6_'+k,up(t,6,144)); }
 for (const [k,t] of Object.entries(BUTTONS)) put('ab_'+k,up(t,1.75,56));
+for (const [k,t] of Object.entries(BUTTONS)) put('ab40_'+k,up(t,1.25,42));
+put('potion40',up(FLASK,1.15,60));
+for (const [k,t] of Object.entries(STONES)) put('st15_'+k,up(t,1.5,36));
