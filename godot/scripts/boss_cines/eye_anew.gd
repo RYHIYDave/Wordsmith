@@ -95,7 +95,7 @@ static func ready_up(m, S: Vector2) -> void:
 
 
 static func _make(m, S: Vector2):
-	if m.mgr.main == null or m.mgr.main.look == null or m.h2 == null or not Feast.data()["groups"].has("wakes"):
+	if m.mgr.main == null or m.mgr.main.look == null or m.h2 == null or not Feast.data()["groups"].has("looms"):
 		return null
 	var sc := Scene.new()
 	sc.m = m
@@ -212,13 +212,13 @@ void fragment() {
 		float l = clamp(1.0 - r, 0.0, 1.0) * strong;
 		// (the slit: tall, thin, torn by the water)
 		float s = abs(q.x) / (16.0 * (1.0 - pow(min(1.0, abs(q.y) / 84.0), 1.8)) + 0.01);
-		// (the joints: the darkest of the paving; of a broad dark place only its upper edge, a line and no more)
-		float joint = 1.0, over = 1.0;
-		for (int i = -1; i <= 1; i++) for (int j = -3; j <= 0; j++) {
-			if (j == -1) continue;
+		// (the joints: the darkest of the paving, a dot or two wide; and the edges of the slabs beside them)
+		float joint = 1.0, side = 1.0;
+		for (int i = -3; i <= 3; i++) for (int j = -2; j <= 2; j++) {
 			vec3 n = texture(under, SCREEN_UV + vec2(float(i), float(j)) * zoom * SCREEN_PIXEL_SIZE).rgb;
 			float m = max(n.r, max(n.g, n.b));
-			if (j == 0) joint = min(joint, m); else over = min(over, m);
+			side = min(side, m);
+			if (abs(float(i)) <= 1.0 && abs(float(j)) <= 1.0) joint = min(joint, m);
 		}
 		float v = l * (0.8 + 0.45 * h1(floor(p / 14.0)));
 		if (s < 1.0) { a = max(a, 0.86 * smoothstep(0.02, 0.2, l)); }
@@ -226,7 +226,8 @@ void fragment() {
 			float step_ = floor(l * 5.0 + 0.5 * h1(p)) / 5.0;
 			a = max(a, 0.5 * step_);
 			c = mix(c, vec3(0.05, 0.10, 0.07), step_);
-			if (joint < 0.25 && over >= 0.25) { c = v > 0.60 ? vec3(1.0, 0.99, 0.86) : v > 0.38 ? vec3(0.89, 0.89, 0.66) : v > 0.2 ? vec3(0.62, 0.66, 0.48) : vec3(0.30, 0.38, 0.31); a = min(1.0, 0.4 + 1.6 * l); }
+			if (joint < 0.25) { c = v > 0.60 ? vec3(0.98, 0.97, 0.72) : v > 0.38 ? vec3(0.86, 0.82, 0.44) : v > 0.2 ? vec3(0.55, 0.56, 0.30) : vec3(0.22, 0.31, 0.22); a = min(1.0, 0.5 + 2.0 * l); }
+			else if (side < 0.25 && v > 0.3) { c = v > 0.5 ? vec3(0.38, 0.39, 0.22) : vec3(0.19, 0.24, 0.17); a = 0.72; }
 		}
 	}
 	COLOR = vec4(c, a);
@@ -393,7 +394,7 @@ void fragment() {
 				L["power"] = maxf(0.62 * minf(1.0, o * 1.6), 0.95 * up)
 				L["reach"] = lerpf(lerpf(300.0, 560.0, up), 326.0, home)
 				L["wide"] = 0.0 if up > 0.0 and home <= 0.0 else 86.0
-				L["open"] = o if t < LIFT else 0.0
+				L["open"] = o * (1.0 - e(LIFT - 0.13, LIFT - 0.02, t))
 				L["slit"] = lerpf(0.2, 0.055, e(SLIT[0], SLIT[1], t))
 				L["look"] = gaze()
 			L["at"] = Show.G["mid"] + Show.uv(w.x, w.y)
@@ -420,7 +421,7 @@ void fragment() {
 
 	## (act1/eye_feast_draw.gd: which of his pictures it wants held)
 	func wants() -> Array:
-		return ["wakes", "looms", "gape", "split", "rise"] if t < SHUT + 0.4 else ["split", "rise", "chew", "spit", "gape"]
+		return ["looms", "gape", "split", "rise"] if t < SHUT + 0.4 else ["split", "rise", "chew", "spit", "gape"]
 
 	## ALL OF HIM NOW, in his fight's own pictures (act1/eye_feast_draw.gd _body).
 	func draw_him(dt: float) -> void:
@@ -449,7 +450,8 @@ void fragment() {
 			# (out slowly, then higher and higher)
 			var k := pow(e(LIFT, LIFTED, t), 0.9)
 			var eye := from.lerp(high, k) + Vector3(sin(k * PI) * 34.0, 0, 0)
-			var how := ""
+			# (it blinks as it comes out of the water: shut under it, and opens in the air)
+			var how := "shut" if t < LIFT + 0.07 else ("half" if t < LIFT + 0.16 else "")
 			var within := t > HOME + 0.14
 			if t > HOME:
 				# (back between the jaws, which shut over it)
@@ -459,11 +461,7 @@ void fragment() {
 			var grown := e(LIFT, LIFTED, t)
 			_neck(eye, root.lerp(from + Vector3(0, -70, -30), 1.0 - grown), grown, -260.0 if within else 26.0)
 			# (held level, so that all of it is seen: its look goes down over the stone to him)
-			if t < LIFT + 0.77:
-				# (THE SAME EYE: gold to its corners as in the water; the lids of bark close in round it as it breaks the surface, the water running off them)
-				Show.put("great", "wakes", int((t - LIFT) / 0.11), eye, eye.z + 74.0)
-			else:
-				Show._great(eye, eye + Vector3(clampf(hero.x - eye.x, -60.0, 60.0), 6.0, 100.0), how, "great", at.z - 90.0 if within else INF)
+			Show._great(eye, eye + Vector3(clampf(hero.x - eye.x, -60.0, 60.0), 6.0, 100.0), how, "great", at.z - 90.0 if within else INF)
 			if t > LIFT + 0.1 and t < HOME and Show.G["drips"].size() < 60 and randf() < (0.8 if t < LIFTED + 0.4 else 0.25):
 				var T: PackedVector3Array = Show.G["tongue"]
 				var i := randi_range(8, 32)

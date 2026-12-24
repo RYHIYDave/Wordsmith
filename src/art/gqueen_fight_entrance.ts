@@ -127,3 +127,5 @@ export function framePainted(t: number): Frame {
 }
 /** (how far her glass has given where she leans on it: for the picture's rings) */
 export const gives = (t: number): number => sm(FACE - 0.16, FACE + 0.1, t);
+/** Her bones at a moment (for the measure of her crown against her fight's). */
+export const bonesAt = (t: number): Stood['s'] => stoodHere(t).s;

@@ -27,6 +27,8 @@ const LINE := "Look behind you."
 ## (her voice for it, when there is one: assets/sound/<this>.mp3)
 const VOICE := "gqueen_comes"
 const RUN := 0.095
+## (her train has filled the frame: `_cloth`)
+const FULL := T.GREAT + 0.42
 
 const ENTRANCE := {
 	"switch": "GQUEEN_ANEW_INTRO",
@@ -42,13 +44,15 @@ const ENTRANCE := {
 	"flips": 2,
 	"line_gap": 150,
 	"beats": [
+		{"t": T.COMES, "do": "own", "fn": "hers", "name": "gqueen_train_1", "db": -8.0},
 		{"t": T.HAND - 0.02, "do": "own", "fn": "hand_down"},
 		{"t": T.SAY, "do": "own", "fn": "her_line", "secs": T.SAY_LONG, "says": true},
 		{"t": T.FROM, "do": "clip", "clip": "scene", "from": 0.004},
-		{"t": T.FACE - 0.12, "do": "own", "fn": "water"},
-		{"t": T.BURST, "do": "own", "fn": "burst"},
+		{"t": T.FACE - 0.14, "do": "own", "fn": "hers", "name": "gqueen_freeze_1", "db": -4.0},
+		{"t": T.BURST, "do": "own", "fn": "hers", "name": "gqueen_shatter_1", "db": 0.0},
+		{"t": T.BURST, "do": "own", "fn": "hers", "name": "gqueen_fall_1", "db": -3.0},
 		{"t": T.BURST, "do": "kick", "n": 5.0},
-		{"t": T.GREAT - 0.25, "do": "own", "fn": "train_comes"},
+		{"t": FULL - 0.34, "do": "own", "fn": "hers", "name": "gqueen_lash_1", "db": -2.0},
 		{"t": T.CRACK - 0.9, "do": "name", "secs": 2.9, "at": 0.8},
 		{"t": T.CRACK, "do": "sound", "name": "slam", "db": 2.0},
 		{"t": T.CRACK, "do": "kick", "n": 9.0},
@@ -58,7 +62,6 @@ const ENTRANCE := {
 		{"t": T.CRACK + RUN * 4, "do": "own", "fn": "crack", "i": 4},
 		{"t": T.CRACK + RUN * 5, "do": "own", "fn": "crack", "i": 5},
 		{"t": T.CRACK + RUN * 6, "do": "own", "fn": "crack", "i": 6},
-		{"t": T.CRACK + 0.3, "do": "own", "fn": "train_falls"},
 	],
 }
 
@@ -81,24 +84,14 @@ static func her_line(c, b) -> void:
 		c.m.mgr.sfx.play_file(VOICE, 0.0)
 
 
-static func water(c, _b) -> void:
-	_low(c, "step_water", 0.0, 0.55)
+## A sound of her fight's own (assets/sound/<name>.mp3).
+static func hers(c, b) -> void:
+	c.m.mgr.sfx.play_file(str(b["name"]), float(b["db"]))
 
 
-static func burst(c, _b) -> void:
-	_low(c, "mirror_break", -7.0, 0.62)
-
-
-static func train_comes(c, _b) -> void:
-	_low(c, "break_glass", -13.0, 0.55)
-
-
-static func train_falls(c, _b) -> void:
-	load("res://scripts/act3/gqueen_fight.gd").hear(c.m.mgr.sfx, "gqueen_train", 0.8)
-
-
+## The next glass down the row: her fight's three furrows in turn, each a little further off.
 static func crack(c, b) -> void:
-	_low(c, "mirror_crack", -6.0 - 1.2 * int(b["i"]), 0.84 - 0.06 * int(b["i"]))
+	c.m.mgr.sfx.play_file("gqueen_furrow_%d" % ((int(b["i"]) - 1) % 3 + 1), -3.0 - float(b["i"]))
 
 
 static func scene_of(m):
@@ -395,8 +388,8 @@ class Scene extends Node:
 		inside("under", int(pics["under"][i]) if i >= 0 else -1, minf(1.0, near * 5.0), tint)
 		inside("over", int(pics["over"][i]) if i >= 0 else -1, 1.0, tint)
 		inside("edge", int(pics["edge"][i]) if i >= 0 else -1)
-		# (from the moment she turns to us there is no hero in the glass any more)
-		_himself(1.0 - _e(T.TURN, T.TURN + 0.3, t), t)
+		# (as her hand leaves his shoulder his image goes, like breath off a pane: she comes through an empty glass)
+		_himself(1.0 - _e(T.ROUND - 0.02, T.ROUND + 0.28, t), t)
 		var since := t - T.CRACK
 		inside("cracked", int(pics["cracked"][0]) if since >= 0.75 else -1, _e(0.75, 1.0, since))
 		var white := 0.9 * (1.0 - _e(T.BURST, T.BURST + 0.16, t)) if t >= T.BURST and since < 0.0 else 0.0
