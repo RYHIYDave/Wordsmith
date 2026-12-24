@@ -164,6 +164,10 @@ var slashes: Array = []
 var whirls: Array = []
 ## Cracks a Power hit leaves in the floor (Crack): {pts, t, dur, hot}.
 var cracks: Array = []
+## A FLOOR LEFT CLEAN (his wide yard: headsman_fight.gd): a plain blow of the hero's lays no filled oval on the stones and no cracks with legs; what
+## it knocks up is of the floor's own colours, `stones`. False: everywhere else as it was. Off again as a floor is left.
+var clean_floor := false
+var stones := PackedColorArray()
 ## Marks left on the floor, fire's scorch and frost's rime (Decal): {x, y, r, t, dur, kind, seed}.
 var decals: Array = []
 ## ARRIVALS (render/arrivals.ts Rift): the rifts in the floor that the enemies coming in come up out of: {x, y, t, out, dur, r, seed}.
@@ -588,6 +592,7 @@ func clear() -> void:
 	sky_bolts = []
 	whirls = []
 	cracks = []
+	clean_floor = false
 	decals = []
 	spikes = []
 	flashes = []
@@ -1037,7 +1042,7 @@ func power_impact(x: float, y: float, r: float, big: bool) -> void:
 		kick(5.5 if big else 3.2)
 		hold(0.07 if big else 0.045)
 		return
-	var n := 7 if big else 4
+	var n := 0 if clean_floor else (7 if big else 4)
 	var a0 := randf() * TAU
 	for k in n:
 		var a := a0 + float(k) / n * TAU + L.rnd(-0.25, 0.25)
@@ -1064,9 +1069,10 @@ func power_impact(x: float, y: float, r: float, big: bool) -> void:
 		var a := randf() * TAU
 		var d := L.rnd(0.1, 0.6) * r
 		var sp := L.rnd(1.5, 5.0 if big else 3.5)
-		add(x + cos(a) * d, y + sin(a) * d, 1.0, cos(a) * sp, sin(a) * sp, L.rnd(70, 190 if big else 130), L.rnd(0.45, 0.85), L.pick(L.STONE), 3.0 if randf() < 0.45 else 2.0, 430.0)
+		add(x + cos(a) * d, y + sin(a) * d, 1.0, cos(a) * sp, sin(a) * sp, L.rnd(70, 190 if big else 130), L.rnd(0.45, 0.85), L.pick(stones if clean_floor else L.STONE), (2.0 if clean_floor else 3.0) if randf() < 0.45 else (1.0 if clean_floor else 2.0), 430.0)
 	spray(x, y, 16 if big else 9, L.POWER_HOT, 5.5 if big else 4.0, 100.0, 6.0)
-	flash(x, y, 3.0 if big else 10.0, minf(1.6, r * 0.5) if big else 0.55, 0.11, L.POWER_HOT)
+	if not (big and clean_floor):
+		flash(x, y, 3.0 if big else 10.0, minf(1.6, r * 0.5) if big else 0.55, 0.11, L.POWER_HOT)
 	kick(5.5 if big else 3.2)
 	hold(0.07 if big else 0.045)
 
@@ -1692,16 +1698,20 @@ func _burst(e: Dictionary) -> void:
 		colors = L.MIRROR
 	elif second and el == "phys":
 		colors = L.MIRROR
+	var clean := clean_floor and el == "phys" and (style == "slam" or style == "land")
+	if clean and not (echo or second):
+		colors = stones
 	# (the one-turn Whirl's ring is his blade's own sheet: swipe_true.gd)
 	var turn: bool = style == "slam" and Swipe.covers(hero()) and str(hero().cls) == "warrior" and str(hero().arms()) == ""
 	if turn and (echo or second):
 		hero().swipe.ghost(44, Vector2(x, y), hero().face, 1, second)
-	if area and not turn and made == "" and not (style == "land" and Swipe.covers(hero())):
+	if area and not clean and not turn and made == "" and not (style == "land" and Swipe.covers(hero())):
 		ring(x, y, r, 0.14 if fast else (0.32 if style == "nova" else 0.26), colors, style != "warp" and not echo, {"heavy": power, "jag": el == "lightning", "double": second or echo})
 	if power:
 		# Power's own mark, on top of whatever the ability does
 		power_impact(x, y, r, area)
-		ring(x, y, r * (1.12 if area else 1.0), 0.34 if area else 0.22, L.POWER_HOT if el == "phys" else ramp, false, {"heavy": area, "delay": 0.07 if area else 0.0})
+		if not clean:
+			ring(x, y, r * (1.12 if area else 1.0), 0.34 if area else 0.22, L.POWER_HOT if el == "phys" else ramp, false, {"heavy": area, "delay": 0.07 if area else 0.0})
 	if not area:
 		return
 	if style == "warp" and made != "":

@@ -128,7 +128,7 @@ func _debris(x: float, y: float, a: float, force: float) -> void:
 			var q := a + L.rnd(-1.3, 1.3)
 			var v := L.rnd(0.3, 1.1)
 			_spark(x, y, L.rnd(9, 19), cos(q) * v, sin(q) * v, L.rnd(-4, 10), L.rnd(0.45, 0.8), soft, 14.0, 0.0, 2.0)
-		var grey := PackedColorArray([P["st6"], P["st5"], P["st4"]])
+		var grey: PackedColorArray = fx.stones if fx.clean_floor else PackedColorArray([P["st6"], P["st5"], P["st4"]])
 		for i in fx._round(6.0 * force):
 			var q := randf() * TAU
 			var v := L.rnd(0.3, 1.0)
@@ -201,7 +201,7 @@ func _ongoing(dt: float) -> void:
 		var v := L.rnd(4, 8)
 		# (round the way he turns, and outward)
 		_spark(h.x + cos(q) * rr, h.y + sin(q) * rr, L.rnd(5, 16), -sin(q) * v + cos(q) * L.rnd(1, 3), cos(q) * v + sin(q) * L.rnd(1, 3), 0.0, L.rnd(0.08, 0.14), wind, 0.0, L.rnd(6, 10))
-	var grey := PackedColorArray([P["st6"], P["st5"], P["st4"]])
+	var grey: PackedColorArray = fx.stones if fx.clean_floor else PackedColorArray([P["st6"], P["st5"], P["st4"]])
 	for i in _rate(dt, 70.0):
 		var q := randf() * TAU
 		var v := L.rnd(1.2, 3.0)
@@ -212,6 +212,9 @@ func _ongoing(dt: float) -> void:
 ## Cracks torn in the floor out from a place: `n` of them, about `long` tiles, lasting `dur` seconds; cold (the warrior's: no
 ## glow in them) (wild.ts cracksAt).
 func _cracks_at(x: float, y: float, long: float, n: int, dur: float) -> void:
+	# (a floor left clean, the Headsman's yard: only his axe breaks its stones: fx.gd clean_floor)
+	if fx.clean_floor:
+		return
 	# (they read as a spider on every floor: a small plate of it broken instead)
 	if fx.Kit.ON:
 		fx.kit.pile("stone").broken(Vector2(x, y), long, false, true)
@@ -264,7 +267,7 @@ func landing(x: float, y: float, r: float) -> void:
 	var fx0 := x + ux * 0.4
 	var fy0 := y + uy * 0.4
 	_cracks_at(fx0, fy0, 0.6, 4, 1.6)
-	var stone := PackedColorArray([P["st7"], P["st6"], P["st5"], P["st4"]])
+	var stone: PackedColorArray = fx.stones if fx.clean_floor else PackedColorArray([P["st7"], P["st6"], P["st5"], P["st4"]])
 	for i in 22:
 		var q := a + L.rnd(-1.1, 1.1)
 		var v := L.rnd(1.2, 3.6)
@@ -279,7 +282,7 @@ func landing(x: float, y: float, r: float) -> void:
 func whirl_start(x: float, y: float) -> void:
 	var P: Dictionary = L.P
 	whirling = {"since": clock, "r": whirling.get("r", 2.0), "x": x, "y": y, "turned": clock}
-	var grey := PackedColorArray([P["st6"], P["st5"], P["st4"]])
+	var grey: PackedColorArray = fx.stones if fx.clean_floor else PackedColorArray([P["st6"], P["st5"], P["st4"]])
 	if not fx.Swipe.covers(fx.hero()):
 		fx.ring(x, y, 1.0, 0.22, grey, false, {"heavy": true})
 	for i in 22:
@@ -359,7 +362,7 @@ func swing(x: float, y: float, dx: float, dy: float, reach: float, plain: bool, 
 		var v := L.rnd(5, 9)
 		_spark(x + cos(at) * rr, y + sin(at) * rr, 10.0 + L.rnd(-2, 3), cos(q) * v, sin(q) * v, 0.0, L.rnd(0.08, 0.14), wind, 0.0, L.rnd(5, 9))
 	# (dust and grit kicked up where his feet bite the floor, and a ring of it)
-	var grey := PackedColorArray([P["st6"], P["st5"], P["st4"]])
+	var grey: PackedColorArray = fx.stones if fx.clean_floor else PackedColorArray([P["st6"], P["st5"], P["st4"]])
 	for i in (4 if echo else 12):
 		var q := randf() * TAU
 		var v := L.rnd(0.6, 1.8)

@@ -55,11 +55,14 @@ export function gateThings(): void {
     yat(11.2, 22.5, UP)(T((a, b, z) => mx(ab(a - 0.02 - (0.03 + 0.05 * t) * Math.sin(b * 9 + z * 4 + o * 9)) - 0.03, ab(b) - W, ab(z - 2.5) - 0.8 + 0.07 * ab(Math.sin(b * 13))) * 0.75), EARTH, 0.16, 3.5, { ry: 1.6, z0: -0.7, v: T((_a, b, z) => { const q = Math.hypot(b, (z - 2.62) * 1.5); return ab(ab(b) - W + 0.05) < 0.02 ? ((S.m = PALE), -1.2) : ab(q - 0.24) < 0.035 || (ab(z - 2.62) < 0.022 && ab(b) < 0.27) || (ab(z - 2.62) < 0.09 && ab((((b + 0.5) / 0.11) % 1) - 0.5) < 0.16 && ab(b) < 0.2) ? ((S.m = PALE), 0.6) : z < 1.9 && noise(b * 6, z * 5, 160) > 0.55 ? -2.6 : -3.4; }) });
   } else if (o < 2) yat(11.75, 22.5, 0)((a, b, z) => (z - 0.17 * mx(0, 1 - Math.hypot(a / 0.42, b / 0.62)) - 0.07 * noise(a * 7, b * 5, 161) * (Math.hypot(a / 0.45, b / 0.68) < 1 ? 1 : 0) + (Math.hypot(a / 0.45, b / 0.68) < 1 ? 0 : 0.2)) * 0.5, EARTH, 0.5, 0.3, { ry: 0.72, z0: 0, v: (a, b) => (ab(((a * 4 + b * 2.2 + 9) % 1) - 0.5) < 0.1 ? -1.2 : ab(((a * 1.7 - b * 2.6 + 9) % 1) - 0.5) < 0.06 && Math.hypot(a, b) < 0.4 ? ((S.m = PALE), 0) : -3) });
   // THE CITY'S: slate blue, its open book, from a rod
+  // (the rod is always there, on two hooks in the wall: the one hangs from it, then the other)
+  yat(11.16, 22.5, UP)((a, b, z) => mn(mx(Math.hypot(a, z - 3.3) - 0.03, ab(b) - 0.56), mx(ab(ab(b) - 0.5) - 0.025, ab(a + 0.05) - 0.09, ab(z - 3.3) - 0.05)), (_a, b) => (ab(ab(b) - 0.5) < 0.03 ? YIRON : YWOOD), 0.16, 3.45, { ry: 0.6, z0: 3.1, v: () => 0.8 });
   if (c >= 0) {
     yat(11.16, 22.5, UP)((a, b, z) => mx(Math.hypot(a, z - 3.3) - 0.035 - 0.06 * (1 - c), ab(b) - 0.5), YWOOD, 0.14, 3.45, { ry: 0.55, z0: 3.1, v: () => 0.8 });
     if (c > 0) { const L = 1.5 * c, m = 3.3 - L / 2; yat(11.14, 22.5, UP)((a, b, z) => mx(ab(a - 0.02 - 0.03 * Math.sin(b * 9 + z * 4)) - 0.025, ab(b) - 0.42, ab(z - m) - L / 2 + (z < m ? mx(0, 0.42 - ab(b)) * 0.4 * c : 0)) * 0.8, SLATE_ROOF, 0.12, 3.5, { ry: 0.5, z0: 1.7, v: (_a, b, z) => (ab(ab(b) - 0.34) < 0.03 ? ((S.m = PALE), 1) : mx(ab(b) - 0.2, ab(z - 2.62) - 0.15) < 0 ? ((S.m = PALE), ab(b) < 0.02 ? -1.6 : ab(z - 2.62) > 0.12 ? 0 : 1.4) : 0.8) }); }
   }
   // THE SHARD of the broken dome, bound to the tower; or its pieces at the tower's foot
+  if (!CITY_NOW.shard) for (const z0 of [3.08, 3.62]) yat(11.46, 25, 0)((a, b, z) => mx(mx(ab(a) - 0.17, ab(b) - 0.21), -mx(ab(a + 0.02) - 0.13, ab(b) - 0.15), ab(z - z0) - 0.03), YIRON, 0.2, z0 + 0.06, { ry: 0.24, z0: z0 - 0.06, v: () => 1 });
   if (!CITY_NOW.shard) yat(11.52, 25.0, 0)((a, b, z) => mx(ab(a) + ab(b * 0.8 + (z - 3.3) * 0.12) - 0.17 * (1 - ab(z - 3.35) / 0.62), ab(z - 3.35) - 0.6) * 0.7, SLATE_ROOF, 0.2, 4.1, { ry: 0.3, z0: 2.6, v: (a, b) => (b > a ? 1.8 : 0.4) });
   else if (CITY_NOW.shard === 1) for (let i = 0; i < 6; i++) { const u = 11.6 + 0.7 * h2(i, 1, 162), w = 24.9 + 0.8 * h2(i, 2, 162), k = 0.05 + 0.05 * h2(i, 3, 162), r = h2(i, 4, 162) * 3; yat(u, w, 0)((a, b, z) => mx(ab(a * Math.cos(r) + b * Math.sin(r)) - k * 1.7, ab(b * Math.cos(r) - a * Math.sin(r)) - k * 0.7, z - k), SLATE_ROOF, 0.18, 0.12, { z0: 0, v: () => 0.6 }); }
 }
@@ -89,6 +92,19 @@ export function water(k: number): void {
   const put = at(SPOUT.x, SPOUT.y), clear = k > 4, r = k === 1 ? 0.018 : 0.042, full = clear ? 0.33 : [0, 0.13, 0.16, 0.22, 0.27][k], n = (k - 1) % 4;
   put((a, b, z) => mx(Math.hypot(a - 0.33 - mx(0, 0.72 - z) * 0.09, b + 0.008 * Math.sin(z * 26 + n * 1.57)) - r, z - 0.72, full - z), clear ? TEAL : WOOD, 0.5, 0.74, { ry: 0.1, d: 0.04, z0: full, clear: true, safe: true, v: (_a, b, z) => (clear ? (((z * 7 + n * 0.25) % 1) < 0.4 ? 3.4 : b < 0 ? 2.2 : 0.9) : ((z * 7 + n * 0.25) % 1) < 0.35 ? 0.8 : -0.8) });
   put((a, b, z) => mx(ab(a - 0.36) - 0.185, ab(b) - 0.385, ab(z - full + 0.02) - 0.02), clear ? TEAL : WOOD, 0.6, full + 0.01, { ry: 0.4, d: 0.03, z0: full - 0.04, clear: true, safe: true, v: (a, b) => { const q = Math.hypot(a - 0.36, b) * 9 - n * 0.25; return clear ? (q - Math.floor(q) < 0.24 ? 3 : 0.4) : q - Math.floor(q) < 0.2 ? -0.3 : -1.6; } });
+}
+/** THE CAMP'S BELL, once its clapper is found: a pier of stone under a little roof of tiles, an arm of iron through it, the bell from the arm; `swing`: how far it hangs aside (its clapper late). */
+export const BELL = { x: 31.5, y: 19.5 };
+export function bell(swing: number): void {
+  // (told from the arm's end: u the way it swings, w along the arm, v under the ring)
+  const put = at(BELL.x, BELL.y), c = Math.cos(swing), s = Math.sin(swing), E = 0.42, TOP = 1.62, T = (f: F3): F3 => (a, b, z) => { const v = z - TOP; return f(a * c - v * s, b - E, a * s + v * c); };
+  put((a, b, z) => mn(mx(ab(a) - 0.17, ab(b + 0.14) - 0.17, z - 1.86), mx(ab(a) - 0.24, ab(b + 0.14) - 0.24, z - 0.2), mx(ab(a) - 0.21, ab(b + 0.14) - 0.21, ab(z - 1.82) - 0.04)), STONE, 0.3, 1.9, { ry: 0.42 });
+  put((a, b, z) => mx(ab(a) - 0.29, ab(b + 0.14) - 0.31, ab(z - 2.14 + ab(a) * 0.85) - 0.045), EMBER, 0.34, 2.22, { ry: 0.5, z0: 1.84, d: 0.01, v: (a, b) => (((ab(a) / 0.1) % 1) < 0.2 ? -3.4 : -2.4 + (h2(Math.floor(b * 9), Math.floor(a * 10), 236) - 0.5)) });
+  put((a, b, z) => mx(ab(b + 0.14) - 0.15, ab(a) - 0.24 + (z - 1.86) * 0.85, 1.84 - z, z - 2.12), WOOD, 0.3, 2.14, { ry: 0.32, z0: 1.84 });
+  // (the arm, a stay under it, the ring the bell hangs by)
+  put((a, b, z) => mn(mx(ab(b - 0.24) - 0.26, ab(a) - 0.035, ab(z - TOP - 0.02) - 0.035), capsule(a, b, z, [0, 0.03, 1.24], [0, 0.36, 1.6], 0.025, 0.025)), IRON, 0.08, 1.7, { ry: 0.55, z0: 1.2, d: 0.2, clear: true, v: () => 0.8 });
+  put(T((a, b, v) => { const q = Math.hypot(a, b), z = v + 0.68; return mn(mx(q - 0.14 - (z < 0.15 ? (0.15 - z) * 0.6 : 0) - 0.03 * mx(0, 0.4 - z), z - 0.52 + q * q * 2.4, -z, -(mx(q - 0.11 - (z < 0.15 ? (0.15 - z) * 0.55 : 0), z - 0.4))), mx(Math.hypot(b, z - 0.57) - 0.06, ab(a) - 0.03)); }), WOOD, 0.62, 1.68, { ry: 0.75, z0: 0.8, d: 0.4, clear: true, v: T((a, b, v) => { const z = v + 0.68, l = a * 0.7 - b * 0.7; return ab(z - 0.13) < 0.018 || ab(z - 0.4) < 0.016 ? -2.4 : z < 0.035 ? 2.6 : l > 0.075 ? 2.2 : l > 0.02 ? -0.6 : -2; }) });
+  const late = Math.sin(swing * 0.4) * 0.6; put((a, b, z) => mn(capsule(a, b - E, z, [0, 0, 1.3], [-late, 0, 0.9], 0.016, 0.016), Math.hypot(a + late, b - E, z - 0.89) - 0.055), IRON, 0.4, 1.35, { ry: 0.6, z0: 0.82, d: 0.39, clear: true, v: () => -0.6 });
 }
 /** THE BREAD OVEN: a dome of clay on a plinth, its flue up the front, a board beside it for the loaves. */
 export function oven(): void {

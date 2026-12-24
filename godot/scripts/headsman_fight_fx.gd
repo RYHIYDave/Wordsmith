@@ -6,6 +6,8 @@ extends Node2D
 const Iso := preload("res://scripts/iso.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const THINGS := "res://assets/fx/headsman_things"
+## (the floor his axe breaks, of the yard's own cobbles: src/art/headsman_cobbles.ts, with the slam of his vault: headsman_anew.gd `_pic`)
+const Floor := preload("res://scripts/headsman_anew.gd")
 const WHITE := Color("#fffdf6")
 const PINK := Color("#ff4f8a")
 const DEEP := Color("#0a0a20")
@@ -34,6 +36,17 @@ var post_stand := Vector2.ZERO
 var has_gallows := false
 var gallows_x := 0.0
 var gallows_y := 0.0
+## (its half length; how high it is cut through; how long what falls is above the cut; how far it slides out as it lands. In today's yard as they were)
+var g_half := 3.4
+var g_cut := 2.75
+var g_long := 3.45
+var g_slide := 1.85
+var g_foot := 1.7
+var g_ropes := [-2.1, 0.0, 2.1]
+var _depths: Array = []
+## WHAT HAS FALLEN LIES AT MOST FOUR SECONDS: from LIES on it breaks up from its ends inward, piece after piece, and is dust by GONE.
+const LIES := 3.0
+const GONE := 0.9
 ## His axe when it is not in his hands: {} or {how: "round", "past", "stuck", "lies", at, t}.
 var axe := {}
 
@@ -47,14 +60,17 @@ var _pulse := 0.0
 var _shut := 0.0
 var _posts: Array = []    # what stands in the yard, for the thread of light: [x, y, z, half breadth]
 var _own: Array = []      # nodes of mine among the figures
-var _pool: Node2D
 var _air: Node2D
 var _shine: Node2D
 var _deck: Node2D
 var _axe_node: Node2D
 var _timbers: Array = []
 var _hidden: Array = []
+## (a rent in the clouds: {at, t, secs}; {} none)
+var _rent := {}
 var _over := false
+## (dead up high: his way down, {from, to, up, t}; {} he is down)
+var falls := {}
 
 
 # --- laid --------------------------------------------------------------------------------------------------------------------------------------------------
@@ -68,6 +84,7 @@ func lay(r: Rect2) -> void:
 	if _pics == null:
 		_pics = JSON.parse_string(FileAccess.get_file_as_string(THINGS + ".json"))
 	_tex = load(THINGS + ".png")
+	Floor.keeper = weakref(self)
 	var M = boss.mgr.main
 	place = M.prison_anew if M != null else null
 	if place != null and not place.has_method("yard_things"):
@@ -75,28 +92,28 @@ func lay(r: Rect2) -> void:
 	var T: Dictionary = place.yard_things() if place != null else {}
 	scaffold = T.get("scaffold", _look_at("the scaffold", room.position + Vector2(6.5, 5.4)))
 	var lg: Vector2 = T.get("long gallows", _look_at("the long gallows", room.position + Vector2(10.5, 1.0)))
+	var Y = T.get("yard")
 	block_at = scaffold + Vector2(0.3, 0.85)
 	woods = [Rect2(scaffold - Vector2(1.7, 1.6), Vector2(3.4, 3.2)), Rect2(lg - Vector2(1.9, 0.8), Vector2(3.8, 1.6))]
 	post = lg + (Vector2(-1.55, 0.0) if lg.x > room.get_center().x else Vector2(1.55, 0.0))
-	post_stand = h2._floor_near(boss, post + Vector2(0.0, 2.0))
-	_set_baskets()
 	has_gallows = place != null and T.get("hung", 0) > 0
 	gallows_x = room.position.x - 1.5
 	gallows_y = room.position.y + 8.8
+	if Y != null:
+		_lay_wide(T, Y)
+	else:
+		post_stand = h2._floor_near(boss, post + Vector2(0.0, 2.0))
+		_set_baskets()
 	# (the rail between the yard and the west, a post of stone every other tile; his scaffold's, the long gallows', the great one's)
-	for i in 7:
+	for i in 0 if Y != null else 7:
 		_posts.append([room.position.x - 0.4, room.position.y + 0.5 + 2.0 * i + (1.0 if i < 6 else 0.0), 1.15, 9.0])
-	for s in [Vector2(-1.63, -1.53), Vector2(1.63, -1.53), Vector2(-1.63, 1.53), Vector2(1.63, 1.53)]:
+	for s in [] if Y != null else [Vector2(-1.63, -1.53), Vector2(1.63, -1.53), Vector2(-1.63, 1.53), Vector2(1.63, 1.53)]:
 		_posts.append([scaffold.x + s.x, scaffold.y + s.y, 1.12, 4.0])
-	for s in [-1.55, 1.55]:
+	for s in [] if Y != null else [-1.55, 1.55]:
 		_posts.append([lg.x + s, lg.y, 1.5, 5.0])
-	if has_gallows:
+	if has_gallows and Y == null:
 		for s in [-3.4, 3.4]:
 			_posts.append([gallows_x, gallows_y + s, 2.72, 12.0])
-	_pool = Node2D.new()
-	_pool.material = Glow.added()
-	_pool.draw.connect(_draw_pool)
-	add_child(_pool)
 	_shine = _among(func() -> void: _draw_shine(), 51, Glow.added())
 	_air = _among(func() -> void: _draw_air(), 50)
 	_deck = _among(func() -> void: _draw_deck())
@@ -112,6 +129,35 @@ func lay(r: Rect2) -> void:
 			n.draw.connect(_draw_timber.bind(n, i))
 			n.visible = false
 			_timbers.append(n)
+
+
+## THE WIDE YARD (headsman_yard.gd): the wood in it is his scaffold in the far corner and the two posts of his great gallows, all by the far wall; his
+## baskets stand in a row under the ropes.
+func _lay_wide(T: Dictionary, Y: Dictionary) -> void:
+	var o := room.position
+	var g: Array = T["gallows"]
+	_depths = T["depths"]
+	gallows_x = float(g[0])
+	gallows_y = float(g[1])
+	g_half = float(g[2])
+	g_cut = 1.15
+	g_long = float(g[3]) - g_cut
+	g_slide = 0.55
+	g_foot = 0.0
+	g_ropes = Y["ropes"]
+	block_at = scaffold + Vector2(0.5, 0.55)
+	post = Vector2(gallows_x, gallows_y - g_half)
+	post_stand = post + Vector2(1.55, 0.9)
+	woods = [Rect2(o, Vector2(2.0, 4.9)), Rect2(post - Vector2(0.32, 0.32), Vector2(0.64, 0.64)), Rect2(Vector2(gallows_x - 0.32, gallows_y + g_half - 0.32), Vector2(0.64, 0.64))]
+	baskets = []
+	for y in Y["baskets"]:
+		baskets.append({"at": o + Vector2(0.62, float(y)), "stand": o + Vector2(2.35, float(y)), "tip": 0, "t": -9.0})
+	for s in [-g_half, g_half]:
+		_posts.append([gallows_x, gallows_y + s, g_cut, 9.0])
+	for s in [Vector2(0.92, -0.1), Vector2(0.92, 1.92)]:
+		_posts.append([scaffold.x + s.x, scaffold.y + s.y, 1.2, 4.0])
+	for s in [-0.62, 0.62]:
+		_posts.append([o.x + float(Y["bell"][0]) + s, o.y + float(Y["bell"][1]), 1.15, 5.0])
 
 
 ## (today's yard, not made solid: where its look has a thing)
@@ -151,6 +197,8 @@ func _exit_tree() -> void:
 			s.visible = true
 	if place != null and is_instance_valid(place):
 		place.closed_over = 0.0
+		if place.has_method("rent"):
+			place.rent(Vector2.ZERO, 0.0)
 
 
 ## Two baskets by his scaffold, each with floor to stand on to kick it.
@@ -185,6 +233,26 @@ func basket_by(at: Vector2) -> Dictionary:
 
 # --- wood -----------------------------------------------------------------------------------------------------------------------------------------------------
 
+## THE CLOUDS TEAR over a place for so many seconds (yard_anew.gd `rent`): a hard, ragged patch of moon on the stones, the yard round it under the cloud.
+func tear(at: Vector2, secs: float) -> void:
+	if place == null or not h2.wide or not place.has_method("rent"):
+		return
+	_rent = {"at": (at + Vector2(0.9, -0.5)).clamp(room.position + Vector2(4.4, 3.2), room.end - Vector2(4.0, 3.4)), "t": 0.0, "secs": secs}
+
+
+func _tear(dt: float) -> bool:
+	if _rent.is_empty() or not is_instance_valid(place):
+		return false
+	_rent["t"] = float(_rent["t"]) + dt
+	var t: float = _rent["t"]
+	var k := clampf((t - 0.08) / 0.2, 0.0, 1.0) * clampf((float(_rent["secs"]) + 0.3 - t) / 0.3, 0.0, 1.0)
+	place.rent(_rent["at"], k)
+	if t > float(_rent["secs"]) + 0.3 or _over:
+		place.rent(Vector2.ZERO, 0.0)
+		_rent = {}
+	return t < float(_rent.get("secs", 0.0))
+
+
 ## Whether there is wood within `by` tiles of `p`: his scaffold, the long gallows' boards, the great gallows where it lies.
 func wood_at(p: Vector2, by: float) -> bool:
 	return wood_near(p, by) != null
@@ -215,7 +283,6 @@ func cut(at: Vector2, way: Vector2, white: float, big := 1.0) -> void:
 func slam(at: Vector2, way: Vector2, white: bool, stone: bool) -> void:
 	if stone:
 		cut(at, way, 1.0 if white else 0.0, 1.7)
-		_throw(at, 16, STONES, 3.6, 5.0)
 	_pulse = 0.5 if white else 0.0
 
 
@@ -230,6 +297,15 @@ func whitened() -> void:
 
 func splinters(at: Vector2, k := 1.0) -> void:
 	_throw(at, int(14 * k), WOODS, 2.6, 5.0, 0.5)
+
+
+## The dust his boots tear up as he darts, back along the way he goes.
+func dust(at: Vector2, way: Vector2) -> void:
+	for i in 9:
+		if _bits.size() > 70:
+			return
+		var v := (-way.normalized()).rotated(randf_range(-0.7, 0.7)) * randf_range(0.6, 2.6)
+		_bits.append({"p": at, "v": v, "z": 0.05, "vz": randf_range(0.8, 2.6), "t": 0.0, "life": randf_range(0.25, 0.45), "c": Color(STONES[randi() % 3]), "s": randi_range(2, 4)})
 
 
 func shaken(at: Vector2) -> void:
@@ -270,14 +346,32 @@ func hit_at(m, from: Vector2) -> void:
 	_hits.append({"off": Vector2(d.x * 15.0, -54.0 + d.y * 8.0) + Vector2(randf_range(-6, 6), randf_range(-10, 10)), "t": clock})
 
 
-func throw_axe(at: Vector2, r: Rect2, dur: float) -> void:
+func throw_axe(at: Vector2, r: Rect2, dur: float, face := Vector2.ZERO) -> void:
 	var c := r.get_center()
+	if h2.wide:
+		# (right across to the far side, in one long loop, and home)
+		var q := r.grow(-1.3)
+		var far := 3.0
+		while far < 15.0 and q.has_point(at + face * (far + 0.25)):
+			far += 0.25
+		var side := Vector2(-face.y, face.x)
+		if (at + side * 3.0).distance_to(c) > (at - side * 3.0).distance_to(c):
+			side = -side
+		axe = {"how": "round", "t": 0.0, "at": at, "from": at, "home": at, "dur": dur, "f": face, "s": side, "far": far, "in": q, "was": []}
+		return
 	axe = {"how": "round", "t": 0.0, "at": at, "from": at, "home": at, "dur": dur, "c": c, "rx": r.size.x / 2.0 - 1.7, "ry": r.size.y / 2.0 - 1.7, "a": (at - c).angle(), "was": []}
 
 
 ## Where the thrown axe is `t` seconds on: out of his hand to the yard's edge, once round, and home to where his hand is now.
 func _round(t: float) -> Vector2:
 	var u := clampf(t / float(axe["dur"]), 0.0, 1.0)
+	if axe.has("f"):
+		var o: Rect2 = axe["in"]
+		var g: Vector2 = (axe["from"] as Vector2) + (axe["f"] as Vector2) * float(axe["far"]) * sin(PI * u) + (axe["s"] as Vector2) * 3.0 * sin(TAU * u)
+		g = g.clamp(o.position, o.end)
+		var j := smoothstep(0.7, 1.0, u)
+		g = g.lerp(axe["home"], j)
+		return g.lerp(axe["by"], minf(1.0, 4.4 * j * (1.0 - j))) if axe.has("by") else g
 	var a: float = float(axe["a"]) + TAU * u
 	# (a yard is square: its round is a little so too)
 	var d := Vector2(cos(a), sin(a))
@@ -299,7 +393,10 @@ func fell_gallows() -> void:
 	var X := gallows_x - 0.1
 	# (the yard's own picture of it goes: its pieces stand at its own depth)
 	if place != null:
-		_hidden = place.pieces_at(X + gallows_y - 2.0)
+		if _depths.is_empty():
+			_hidden = place.pieces_at(X + gallows_y - 2.0)
+		for d in _depths:
+			_hidden.append_array(place.pieces_at(d))
 		for s in _hidden:
 			s.visible = false
 		place.no_ropes = true
@@ -311,12 +408,12 @@ func fell_gallows() -> void:
 
 
 func gallows_down() -> void:
-	var x0 := room.position.x + 0.35
-	var y0 := gallows_y - 3.4
-	var y1 := gallows_y + 3.4 - NEARER
-	beams = [[Vector2(x0, y0), Vector2(x0 + 3.4, y0)], [Vector2(x0, y1), Vector2(x0 + 3.4, y1)], [Vector2(x0 + 3.4, y0 - 0.6), Vector2(x0 + 3.4, y1 + 0.6)]]
+	var x0 := gallows_x + g_slide
+	var y0 := gallows_y - g_half
+	var y1 := gallows_y + g_half - (NEARER if _depths.is_empty() else 0.0)
+	beams = [[Vector2(x0, y0), Vector2(x0 + g_long, y0)], [Vector2(x0, y1), Vector2(x0 + g_long, y1)], [Vector2(x0 + g_long, y0 - 0.6), Vector2(x0 + g_long, y1 + 0.6)]]
 	for i in 7:
-		_throw(Vector2(x0 + 3.4, lerpf(y0, y1, i / 6.0)), 3, WOODS + STONES, 2.4, 3.6)
+		_throw(Vector2(x0 + g_long, lerpf(y0, y1, i / 6.0)), 3, WOODS + STONES, 2.4, 3.6)
 
 
 ## He is dead: what flies comes down, the cloud goes.
@@ -340,14 +437,27 @@ func _process(dt: float) -> void:
 	if boss == null or not is_instance_valid(boss):
 		return
 	clock += dt
+	if not falls.is_empty():
+		falls["t"] = float(falls["t"]) + dt
+		var k := clampf(float(falls["t"]) / 0.4, 0.0, 1.0)
+		boss.world = (falls["from"] as Vector2).lerp(falls["to"], k)
+		h2.up = float(falls["up"]) * (1.0 - k * k) + 14.0 * 4.0 * k * (1.0 - k)
+		if k >= 1.0:
+			h2.up = 0.0
+			falls = {}
+			dust(boss.world, Vector2(1, 0))
+			dust(boss.world, Vector2(-1, 0))
+		# (one who is dead is not set down again by monster.gd)
+		boss._place()
 	# (the picture stays on his end)
 	if _over and boss._dead_for > 6.0 and not boss.mgr.sfx.mix.is_empty():
 		boss.mgr.sfx.mix = {}
-	if _over and boss._dead_for < 3.6 and boss.mgr != null and boss.mgr.hero != null and is_instance_valid(boss.mgr.hero):
+	if _over and boss._dead_for < (6.5 if h2.wide else 3.6) and boss.mgr != null and boss.mgr.hero != null and is_instance_valid(boss.mgr.hero):
 		h2._look_on(boss, boss.mgr.hero, dt)
 	_pulse = maxf(0.0, _pulse - dt * 1.8)
 	# (the cloud over a yard without his light)
-	_shut = move_toward(_shut, 1.0 if h2.dark and not _over else 0.0, dt * (1.6 if h2.dark else 1.1))
+	var torn := _tear(dt)
+	_shut = move_toward(_shut, 1.0 if (h2.dark and not _over) or torn else 0.0, dt * (4.5 if torn else 1.6 if h2.dark else 1.1))
 	if place != null and is_instance_valid(place):
 		place.closed_over = _shut
 	for b in _bits:
@@ -383,10 +493,13 @@ func _process(dt: float) -> void:
 					splinters(post, 1.0)
 					h2.snd(boss, "wood")
 	if _fell >= 0.0:
+		var before := _crumbled()
 		_fell += dt
-		if _fell < 0.75:
+		if _fell < 0.75 or before < 1.0 and _crumbled() > 0.0:
 			for n in _timbers:
 				n.queue_redraw()
+		if before < 1.0 and _crumbled() >= 1.0:
+			beams.clear()
 	var at := Iso.to_screen(axe["at"].x, axe["at"].y) if not axe.is_empty() else Vector2.ZERO
 	_axe_node.visible = not axe.is_empty()
 	_axe_node.position = at + (Vector2(0, 5) if not axe.is_empty() and axe["how"] == "stuck" else Vector2.ZERO)
@@ -394,7 +507,6 @@ func _process(dt: float) -> void:
 	if not _line.is_empty():
 		_deck.position = Vector2(0, (scaffold.x + scaffold.y + 3.6) * Iso.HH)
 	_deck.queue_redraw()
-	_pool.queue_redraw()
 	_shine.queue_redraw()
 	_air.queue_redraw()
 	queue_redraw()
@@ -447,68 +559,31 @@ func _draw_line_at(c: CanvasItem, z: float, o: Vector2) -> void:
 		c.draw_colored_polygon(pts, Color(q[1], q[2] * k * beat))
 
 
-## A cut of his in the stones: a split that goes down, broken along its lips, and light lies in it for a while.
+## WHERE HIS AXE HAS BEEN IN THE STONES: a stroke's is one straight gouge across three or four of them; a leap's a trench of them, torn up and lying about; his
+## vault's, in his entrance, the whole burst floor. It lies nine seconds, and goes in the last of them.
 func _draw_cut(q: Dictionary) -> void:
 	var t: float = clock - q["t"]
-	var a := clampf((9.0 - t) / 2.0, 0.0, 1.0)
-	var L: float = 1.15 * float(q["big"])
-	var w: Vector2 = q["way"]
-	var side := Vector2(-w.y, w.x)
-	var hi := PackedVector2Array()
-	var lo := PackedVector2Array()
-	var mid := PackedVector2Array()
-	var n := 11
-	for i in n:
-		var u := i / float(n - 1)
-		var j := (_rand(i, q["seed"]) - 0.5) * 0.16
-		var h := (0.03 + 0.09 * sin(PI * (0.1 + 0.85 * u))) * (0.6 + 0.8 * _rand(i, q["seed"] + 7)) * float(q["big"])
-		var p: Vector2 = _in(q["at"] + w * (u * 2.0 - 1.15) * L * 0.6 + side * j)
-		hi.append(_px(p + side * h))
-		lo.append(_px(p - side * h))
-		mid.append(_px(p))
-	# (piece by piece: held inside his yard's walls its outline may cross itself, and such a one is not drawn at all)
-	var deep := Color(DEEP, 0.92 * a)
-	for i in n - 1:
-		draw_primitive(PackedVector2Array([hi[i], hi[i + 1], lo[i + 1], lo[i]]), PackedColorArray([deep, deep, deep, deep]), PackedVector2Array())
-	lo.reverse()
-	for i in range(1, n - 1, 2):
-		var s := 1.0 if _rand(i, q["seed"] + 3) > 0.5 else -1.0
-		draw_line(mid[i], mid[i] + Vector2((_rand(i, q["seed"] + 5) - 0.5) * 30.0, s * (5.0 + 9.0 * _rand(i, q["seed"] + 6))), Color(DEEP, 0.8 * a), 2.0)
-	for i in range(0, n - 1, 2):
-		draw_line(hi[i], hi[i + 1], Color(0.62, 0.7, 0.76, 0.7 * a), 1.0)
-	var lit: float = float(q["white"]) * clampf(1.0 - (t - 1.2) / 2.6, 0.0, 1.0)
-	if lit > 0.0:
-		draw_polyline(mid, Color(PINK, 0.45 * lit), 5.0)
-		draw_polyline(mid, Color(WHITE, lit), 2.0)
+	var a := clampf((9.0 - t) / 1.2, 0.0, 1.0)
+	var at := _px(_in(q["at"]))
+	var d := posmod(roundi((q["way"] as Vector2).angle() / (PI / 8.0)), 8)
+	var shade: Color = place.under(at) if place != null and place.has_method("under") else Color.WHITE
+	if q.has("vault"):
+		Floor._pic(self, at / 2.0, "floor", int(t * 20.0), a, shade)
+	elif float(q["big"]) > 1.2:
+		var i := 0
+		while i < 5 and t >= [0.04, 0.085, 0.155, 0.35, 0.7][i]:
+			i += 1
+		Floor._pic(self, at / 2.0, "leap%d" % d, i, a, shade)
+		if t < 0.5:
+			Floor._pic(_air, at / 2.0 - _air.global_position / 2.0, "up%d" % d, int(t * 20.0), 1.0, shade)
+	else:
+		Floor._pic(self, at / 2.0, "cut%d" % d, 0, a, shade)
 
 
-## The light of his edge on the floor round him, as much as is white of it.
-func _draw_pool() -> void:
-	if h2.up > 60.0 or (boss.dead and _over and boss._dead_for > 0.9):
-		return
-	var k: float = h2.shine / 8.0
-	var e = _edge_at()
-	# (up on the wall or in the air it does not lie on the floor below him)
-	k *= clampf(1.0 - (h2.up - 22.0) / 18.0, 0.0, 1.0) * h2.dawn()
-	if e != null and k > 0.05:
-		var foot := Iso.to_screen(boss.world.x, boss.world.y)
-		var at := Vector2(e.x, maxf(foot.y - 6.0, minf(foot.y + 24.0, e.y + 40.0)))
-		_oval(_pool, at, 250.0 * (0.45 + 0.55 * k), Color(0.60, 0.74, 1.0, 0.34 * k + 0.3 * _pulse * k))
-		_oval(_pool, at, 120.0 * (0.5 + 0.5 * k), Color(0.78, 0.86, 1.0, 0.42 * k))
-	if _pulse > 0.0:
-		_oval(_pool, Iso.to_screen(boss.world.x, boss.world.y), 330.0, Color(0.72, 0.76, 1.0, 0.26 * _pulse))
-	if not axe.is_empty() and axe["how"] in ["round", "past"]:
-		_oval(_pool, _px(axe["at"]), 130.0, Color(0.72, 0.76, 1.0, 0.4))
-	for q in _cuts:
-		var lit: float = float(q["white"]) * clampf(1.0 - (clock - float(q["t"]) - 1.0) / 2.6, 0.0, 1.0)
-		if lit > 0.0:
-			_oval(_pool, _px(q["at"]), 78.0, Color(0.72, 0.76, 1.0, 0.24 * lit))
-	if not _line.is_empty():
-		_oval(_pool, _px(_line["at"]), 84.0, Color(1.0, 0.6, 0.78, 0.3))
-
-
-func _oval(c: CanvasItem, at: Vector2, r: float, col: Color) -> void:
-	c.draw_texture_rect(Glow.tex(), Rect2(at.x - r, at.y - r * 0.5, r * 2.0, r), false, col)
+## (headsman_anew.gd slam) His vault has come down there: the floor is his fight's to keep from now on.
+func vaulted(x: float, y: float) -> void:
+	_cuts.append({"at": Vector2(x, y), "way": Vector2(1, 0), "white": 0.0, "big": 2.0, "t": clock, "vault": true})
+	queue_redraw()
 
 
 ## Where the middle of his edge is on the place now; null: he has no axe in his hands.
@@ -531,7 +606,13 @@ func _draw_shine() -> void:
 	var e = _edge_at()
 	if e != null and k > 0.1 and not boss.dead:
 		var r := 26.0 + 14.0 * _pulse
-		_shine.draw_texture_rect(Glow.tex(), Rect2(e - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.86, 0.88, 1.0, (0.26 + 0.4 * _pulse) * k))
+		# (a glint on it, of whole dots)
+		var g: Vector2 = (e / 2.0).round() * 2.0
+		var l := roundf(r * (0.3 + 0.1 * sin(clock * 9.0)) / 2.0) * 2.0
+		var c := Color(0.86, 0.9, 1.0, (0.5 + 0.4 * _pulse) * k)
+		_shine.draw_rect(Rect2(g - Vector2(l, 1), Vector2(l * 2.0, 2)), c)
+		_shine.draw_rect(Rect2(g - Vector2(1, l), Vector2(2, l * 2.0)), c)
+		_shine.draw_rect(Rect2(g - Vector2(2, 2), Vector2(4, 4)), c)
 	for q in _hits:
 		var u: float = (clock - q["t"]) / 0.11
 		var at: Vector2 = boss.position + Vector2(0, -boss._lift) + q["off"]
@@ -578,7 +659,7 @@ func _neck(at: Vector2, half: float, k: float) -> void:
 ## (the white line where it lies on boards)
 func _draw_deck() -> void:
 	if not _line.is_empty() and wood_at(_line["at"], 0.0):
-		_draw_line_at(_deck, 1.03 if (woods[0] as Rect2).has_point(_line["at"]) or (woods[1] as Rect2).has_point(_line["at"]) else 0.3, _deck.position)
+		_draw_line_at(_deck, 1.03 if (woods[0] as Rect2).has_point(_line["at"]) or (not h2.wide and (woods[1] as Rect2).has_point(_line["at"])) else 0.3, _deck.position)
 
 
 func _thing(c: CanvasItem, name: String, at: Vector2, a := 1.0, tint := Color.WHITE) -> void:
@@ -608,6 +689,34 @@ func _draw_basket(n: Node2D, b: Dictionary) -> void:
 
 # --- the great gallows, cut through at the height of a neck -------------------------------------------------------------------------------------------------------------------
 
+## How far what lies has broken up, 0 to 1.
+func _crumbled() -> float:
+	return clampf((_fell - 0.52 - LIES) / GONE, 0.0, 1.0)
+
+
+## A fallen timber breaking up: in pieces, the outermost first, each tilting and sinking into its own dust and splinters.
+func _broken(n: Node2D, a: Vector3, b: Vector3, t: float, along: Vector3) -> void:
+	var c := _crumbled()
+	if c >= 1.0:
+		return
+	var many := maxi(3, int((b - a).length() * 1.6))
+	for i in many:
+		var out := 1.0 - absf((i + 0.5) / many * 2.0 - 1.0)
+		var k := clampf((c - out * 0.5 - 0.12 * _rand(i, 31)) * 2.7, 0.0, 1.0)
+		if k >= 1.0:
+			continue
+		var p := a.lerp(b, (i + 0.02 + 0.16 * k) / many)
+		var q := a.lerp(b, (i + 0.98 - 0.16 * k) / many)
+		var s := (_rand(i, 32) - 0.5) * 0.5 * k
+		p += Vector3(s, -s, 0)
+		q += Vector3(-s, s, 0)
+		p.z = maxf(0.03, p.z * (1.0 - k))
+		q.z = maxf(0.03, q.z * (1.0 - k))
+		_timber(n, p, q, maxf(0.02, t * (1.0 - 0.85 * k)), along)
+		if k > 0.0 and k < 0.5 and randf() < 0.5:
+			_throw(Vector2(lerpf(p.x, q.x, randf()), lerpf(p.y, q.y, randf())), 1, WOODS + ["#6e5c48"], 1.2, 2.2, 0.15)
+
+
 ## Its frame gone over by so many degrees about where it was cut, in tiles: `y` along it, `h` up it.
 func _frame_at(y: float, h: float) -> Vector3:
 	var u := clampf(_fell / 0.52, 0.0, 1.0)
@@ -616,31 +725,41 @@ func _frame_at(y: float, h: float) -> Vector3:
 	var c := cos(deg_to_rad(deg))
 	var k := smoothstep(0.55, 1.0, u)
 	# (its south end clear of the wall's foot, where it lies)
-	if y > gallows_y:
+	if y > gallows_y and _depths.is_empty():
 		y -= k * NEARER
-	return Vector3(gallows_x + h * s + k * 1.85, y, maxf(0.24, lerpf(2.75, 0.24, k) + h * c))
+	return Vector3(gallows_x + h * s + k * g_slide, y, maxf(0.24, lerpf(g_cut, 0.24, k) + h * c))
 
 
 func _draw_timber(n: Node2D, i: int) -> void:
-	var y0 := gallows_y - 3.4
-	var y1 := gallows_y + 3.4
+	var y0 := gallows_y - g_half
+	var y1 := gallows_y + g_half
+	var going := _crumbled() > 0.0
 	var s := sin(PI / 2.0 * clampf(_fell / 0.52, 0.0, 1.0))
 	match i:
 		0, 1:
 			var y := y0 if i == 0 else y1
 			var a := _frame_at(y, 0.0)
-			var b := _frame_at(y, 3.4)
+			var b := _frame_at(y, g_long - 0.05)
 			n.position.y = (minf(a.x, b.x) + y + 0.4) * Iso.HH
-			_timber(n, a, b, 0.2, Vector3(0, 1, 0))
 			var g := 0.95 if i == 0 else -0.95
-			_timber(n, _frame_at(y + g, 3.35), _frame_at(y, 2.4), 0.11, Vector3(0, 1, 0))
+			if going:
+				_broken(n, a, b, 0.2, Vector3(0, 1, 0))
+				_broken(n, _frame_at(y + g, g_long - 0.1), _frame_at(y, g_long - 1.05), 0.11, Vector3(0, 1, 0))
+				return
+			_timber(n, a, b, 0.2, Vector3(0, 1, 0))
+			_timber(n, _frame_at(y + g, g_long - 0.1), _frame_at(y, g_long - 1.05), 0.11, Vector3(0, 1, 0))
 		2:
-			var a := _frame_at(y0 - 0.7, 3.45)
-			var b := _frame_at(y1 + 0.7, 3.45)
+			var a := _frame_at(y0 - 0.7, g_long)
+			var b := _frame_at(y1 + 0.7, g_long)
 			n.position.y = (a.x + gallows_y + 0.4) * Iso.HH if _fell < 0.52 else (a.x + y0 + 1.2) * Iso.HH
-			_timber(n, a, b, 0.21, Vector3(s, 0, 1.0 - s))
-			for k in [-2.1, 0.0, 2.1]:
-				var p := _frame_at(gallows_y + k, 3.4)
+			if going:
+				_broken(n, a, b, 0.21, Vector3(s, 0, 1.0 - s))
+				if _crumbled() > 0.35:
+					return
+			else:
+				_timber(n, a, b, 0.21, Vector3(s, 0, 1.0 - s))
+			for k in g_ropes:
+				var p := _frame_at(gallows_y + k, g_long - 0.05)
 				var e := Vector3(p.x + 0.55 * s, p.y + 0.12, maxf(0.06, p.z - 0.95))
 				var q := _s3(n, p)
 				var r := _s3(n, e)
@@ -649,10 +768,10 @@ func _draw_timber(n: Node2D, i: int) -> void:
 				n.draw_arc(r + Vector2(0, 5), 7.0, 0.0, TAU, 14, Color("#6e5c48"), 3.0)
 		3:
 			# (what is left of its posts)
-			n.position.y = (gallows_x - 0.1 + gallows_y - 2.0) * Iso.HH
+			n.position.y = (gallows_x - 0.1 + gallows_y - 2.0) * Iso.HH if _depths.is_empty() else (gallows_x + y0) * Iso.HH
 			for y in [y0, y1]:
-				_timber(n, Vector3(gallows_x, y, 1.7), Vector3(gallows_x, y, 2.68), 0.22, Vector3(0, 1, 0))
-				var top := _s3(n, Vector3(gallows_x, y, 2.68))
+				_timber(n, Vector3(gallows_x, y, g_foot), Vector3(gallows_x, y, g_cut - 0.07), 0.22, Vector3(0, 1, 0))
+				var top := _s3(n, Vector3(gallows_x, y, g_cut - 0.07))
 				n.draw_colored_polygon(PackedVector2Array([top + Vector2(-14, 0), top + Vector2(0, -7), top + Vector2(14, 0), top + Vector2(0, 7)]), Color("#b48a68"))
 
 

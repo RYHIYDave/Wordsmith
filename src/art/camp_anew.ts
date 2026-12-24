@@ -7,9 +7,10 @@ import type { Layout, Skin } from './solid/world';
 import type { Laid, Mover } from './town_anew';
 import { box, capsule, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
+import { leanFloor } from './lean';
 import { CYAN, SKIN as TOWN, STUFFS, TORCH, day, sign, straw } from './town_anew';
 import { HOUSES } from './camp_grounds';
-import { loaf, OVEN, oven, ovenFire, spout, water } from './camp_moments';
+import { BELL, bell, loaf, OVEN, oven, ovenFire, spout, water } from './camp_moments';
 import { CANVAS, EMBER, FIRES, FLAG, IRON, LEAF, PURPLE, SNOW, STONE, TEAL, WOOD, at, bedroll, coals, crate, flames, lantern, light, sack, setRing, thing, wagon, waypoint, flame, hotIron, take, table } from './town_things';
 
 const { S } = A;
@@ -26,7 +27,8 @@ function floorSkin(px: number, py: number): void {
   const [v, joint] = flags(px, py), dx = px - RING.x, dy = py - RING.y, q = Math.hypot(dx, dy);
   // (the chest's own small light burns no single stone right beside it: that read as a plank)
   { const a = S.cx - 30.5, b = S.cy - 27.5, r = Math.hypot(a, b); if (r < 1.5) (S.cx = 30.5 + (a / (r || 1)) * 1.5), (S.cy = 27.5 + (b / (r || 1)) * 1.5); }
-  S.m = FLAG; S.v = v; S.lit = 3.5 + v * 0.8; // (the moon is only a sheen on them: the fires are what one sees by)
+  S.v = 0; const lean = leanFloor(px - 16, py - 19.5);
+  S.m = FLAG; S.v = v + lean; S.lit = 3.5 + v * 0.8; // (the moon is only a sheen on them: the fires are what one sees by)
   if (q < 2.8) {
     const e = mn(ab(q - RING.r0), ab(q - RING.r1));
     if (e < 0.045) { S.m = STONE; S.row = 4; S.glow = e < 0.022 ? 8 : 7; return; }
@@ -89,7 +91,7 @@ function street(X: number, Y: number): void {
 /** The middle of the flag that a place is on: the moon's light goes stone by stone. */
 function flagAt(x: number, y: number): [number, number] { const a = S.cx, b = S.cy; flags(x, y); const q: [number, number] = [S.cx, S.cy]; S.cx = a; S.cy = b; return q; }
 /** The two carts across the street's mouth: where each stands, what it has on it. */
-export const CARTS: [number, number, number][] = [[36.75, 25.6, 5], [36.75, 27.3, 3]];
+export const CARTS: [number, number, number][] = [[36.75, 25.6, 5], [36.75, 26.85, 3]];
 /** (where the houses' own fronts close the square, and the two streets run on into the town: tools/check_corners.ts) */
 const HOUSE_SIDES = [[15, 13, 37, 14], [36, 13, 37, 24], [15, 14, 16, 21], [10, 20, 16, 21], [10, 21, 11, 24]];
 export type CampLaid = Pick<Laid, 'movers' | 'more'>;
@@ -104,7 +106,7 @@ export function layCamp(layout: Layout, step = 0): CampLaid {
   A.begin(L, SKIN, LOW, undefined, () => [LOW, true]);
   // THE MOON comes through torn cloud: broad fields of it, none on the rest
   // (and none where a fire is the light one sees by, nor on the two waypoints, which burn by themselves)
-  const FIRE = [[25.6, 24.6, 5.2], [20.1, 25.1, 2.6], [29.9, 19.9, 3], [34.5, 27.5, 2.6], [17.5, 22.5, 1.5], [33.5, 23, 1.5], [31.8, 16.5, 5], [26.4, 17, 4]];
+  const FIRE = [[25.6, 24.6, 5.2], [20.1, 25.1, 2.6], [29.9, 19.9, 3], [34.5, 27.5, 2.6], [17.5, 22.5, 2], [33.5, 23, 2], [21.5, 28.5, 3.4], [31.8, 16.5, 5], [26.4, 17, 4], [16.4, 19.6, 2.1]];
   A.open({ x0: 0, y0: 0, x1: A.W, y1: A.H, f: (x0, y0) => { const [x, y] = flagAt(x0, y0); if (noise(x * 0.13 + 1.7, y * 0.13, 215) + 0.22 * noise(x * 0.5, y * 0.5, 216) <= 0.62) return false; const e = (noise(x * 0.9, y * 0.9, 217) - 0.5) * 1.6; for (const [u, v, q] of FIRE) if (Math.hypot(x - u, y - v) + e < q) return false; return true; }, hull: () => false });
   for (const [x0, y0, x1, y1, h] of HOUSES) A.add({ f: (x, y, z) => box(x, y, z, (x0 + x1) / 2, (y0 + y1) / 2, h / 2, (x1 - x0) / 2, (y1 - y0) / 2, h / 2), m: STONE, ghost: true, box: [x0, y0, 0, x1, y1, h] });
   // WHAT ONE USES
@@ -134,18 +136,23 @@ export function layCamp(layout: Layout, step = 0): CampLaid {
   // GOODS and what they came on
   for (const [x, y, k] of [[23.9, 15.2, 0.8], [23.8, 15.8, 0.95], [24.1, 16.3, 0.7]]) sack(x, y, 0, k);
   crate(31.4, 30.8, 0, 0.26); crate(31.95, 30.9, 0, 0.22); crate(31.6, 30.85, 0.52, 0.2, 0.05); thing('barrel', 30.4, 31.2); sack(30.45, 30.55, 0, 0.95); crate(35.2, 24.3, 0, 0.26); crate(35.25, 24.75, 0, 0.2); sack(34.55, 24.45, 0, 0.9);
-  hay(34.9, 29.4, 0, false); hay(34.9, 29.95, 0, false); hay(34.85, 29.65, 0.46, false); handcart(33, 30.7, 2.6, 2);
+  hay(34.9, 29.4, 0, false); hay(34.9, 29.95, 0, false); hay(34.85, 29.65, 0.46, false); handcart(33.2, 30.7, 0.35, 2);
   crate(26.5, 30.9, 0, 0.24); crate(25.9, 30.7, 0, 0.2); sack(26.1, 31.2, 0, 0.8);
-  street(16.6, 20.6); street(18.6, 31.4);
+  street(18.6, 31.4);
+  // (at the corner of his front, where a lamp would light him: empty casks and a crate, dark; the lamp of that corner hangs in the passage, camp_grounds.ts)
+  thing('barrel', 16.32, 20.42); thing('barrel', 16.72, 20.72); crate(16.3, 20.8, 0, 0.17, 0.2);
   void light;
   // WHAT CHANGES HERE AS THE STORY GOES (camp_moments.ts): the spout, the oven
   spout(); oven();
+  // (what runs over goes away: a grating at the trough's foot)
+  at(16.8, 18.1)((a, b, z) => mx(ab(a) - 0.19, ab(b) - 0.19, z - 0.02), IRON, 0.2, 0.03, { lies: true, v: (a, b) => (mx(ab(a), ab(b)) > 0.155 ? 0.9 : ((a * 11 + 9) % 1) < 0.45 ? -3.4 : 0.3) });
   if (step === 2) A.lamp(OVEN.x - 0.3, OVEN.y + 0.75, 0.62, 2.7, 0.62, { fall: 2.2, dark: true });
   const movers: Mover[] = [], put = (kind: string, i: number, x: number, y: number, steps: (() => void)[]): void => { movers.push({ kind, i, x, y, steps: steps.map((f) => take(f)) }); };
   FIRES.forEach((f, i) => put('fire', i, f.x, f.y, Array.from({ length: 8 }, (_, n) => () => flame(f, n))));
   put('water', 0, 16.4, 17.5, Array.from({ length: 8 }, (_, n) => () => water(n + 1)));
   put('heat', 0, OVEN.x, OVEN.y, Array.from({ length: 5 }, (_, n) => () => ovenFire(n)));
   for (let i = 0; i < 4; i++) put('loaf', i, OVEN.x, OVEN.y, [() => loaf(i)]);
+  put('bell', 0, BELL.x, BELL.y, [0, 0.16, 0.32, -0.16, -0.32].map((a) => () => bell(a)));
   put('iron', 0, 32.1, 17.5, [() => hotIron(32.1, 17.5)]);
   // (the carts, across the street's mouth: three turns of their wheels; Godot rolls them)
   CARTS.forEach(([x, y, load], i) => put('cart', i, x, y, [0, 1, 2].map((n) => () => handcart(x, y, 0, load, (n * Math.PI) / 3))));

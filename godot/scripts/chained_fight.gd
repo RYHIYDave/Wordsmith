@@ -258,7 +258,11 @@ func step(m, dt: float, hero) -> void:
 	# (come from his entrance, farther off than his chain is long: he goes back into his circle on his own feet, drawn, and does nothing else)
 	var back: Vector2 = post - m.world
 	if form < 2 and back.length() > leash() + 0.7:
+		var stood: Vector2 = m.world
 		_walk(m, dt, back, 3.4, back)
+		# (caught on a thing or a corner on that way he would stand there for good, and be brought no lower than three quarters of his life: nothing holds him on it)
+		if m.world.distance_to(stood) < 3.4 * dt * 0.5:
+			m.world = stood + back.normalized() * 3.4 * dt
 		return
 	var want := _choose(m, hero)
 	if want != "":

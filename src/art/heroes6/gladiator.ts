@@ -61,6 +61,12 @@ export interface GBones extends Bones {
   finger: number;
   /** What he has laid on the floor (his fall): the sword, and with `helm` 0 his helm; the shield on the floor behind him, for his head. */
   laidSword: number; laidShield: number;
+  /** HIS OTHER TWO WAYS (gladiator_ways.ts; a pose of the shield's names none of these). One long sword: the left hand on its haft under the right, 0 to 1. */
+  two?: number;
+  /** The left hand open, not a fist. */
+  open?: number;
+  /** Two swords: the way the left one points (as `heading` has it); and gone from his hand (thrown up). */
+  lAz?: number; lEl?: number; lGone?: number;
 }
 export type Arms = 'shield' | 'one' | 'two';
 export interface GLook { arms?: Arms; blade?: number }
@@ -74,18 +80,33 @@ const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, e = 0): V3 => {
   return z ? add(p, mul(z, e)) : p;
 };
 const floor = (p: V3, least = 0): V3 => (p[2] < least ? [p[0], p[1], least] : p);
+const heading2 = (az: number, spin: number): V3 => about(heading(az, 0), [0, 0, 1], spin);
 const heading = (az: number, el: number): V3 => [Math.cos(el * D) * Math.cos(az * D), Math.cos(el * D) * Math.sin(az * D), Math.sin(el * D)];
 
 /** Where everything of him is: his skeleton turned, tumbled and moved, his shield and his blades. */
-export interface GPosed { helmDown?: { H: V3; ff: V3; fl: V3; fu: V3 }; s: Skeleton; q: GBones; shield: { c: V3; n: V3; up: V3; r: number } | null; blades: { hilt: V3; way: V3; edge: V3; long: number; hand: 'L' | 'R' }[] }
+export interface GPosed { helmDown?: { H: V3; ff: V3; fl: V3; fu: V3 }; s: Skeleton; q: GBones; shield: { c: V3; n: V3; up: V3; r: number } | null; blades: { hilt: V3; way: V3; edge: V3; long: number; hand: 'L' | 'R' | 'BL' | 'BR' }[]; /** the way the haft lies that the left hand holds too */ haftL?: V3 }
 export const SHIELD_R = 10.6;
-export const BLADE_LONG: Record<Arms, number> = { shield: 20, one: 31, two: 19 };
+export const BLADE_LONG: Record<Arms, number> = { shield: 20, one: 43, two: 21 };
+/** How far down the haft of the long sword the left hand holds, from the right. */
+export const HAFT = 6.0;
 
 const POINTS = ['pelvis', 'waist', 'ribs', 'back', 'neck', 'skull', 'head', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'handL', 'handR', 'hipL', 'hipR', 'kneeL', 'kneeR', 'ankleL', 'ankleR', 'heelL', 'heelR', 'toeL', 'toeR'] as const;
 const ROTS = ['hips', 'belly', 'chest', 'upper', 'face'] as const;
 
 export function posed(q: GBones, look: GLook = {}): GPosed {
-  const s0 = solve(G_BUILD, q as Posed);
+  let s0 = solve(G_BUILD, q as Posed);
+  if (look.arms === 'one' && (q.two ?? 0) > 0) {
+    const on = lerp3(s0.handL, add(s0.handR, mul(s0.point, -HAFT)), clamp(q.two as number));
+    let grip = s0.handR, l = on;
+    // (both arms have to reach it: what the left cannot, the right gives way by, the sword with it)
+    for (let i = 0; ; i++) {
+      s0 = solve(G_BUILD, { ...q, rhIn: 2, rhx: grip[0], rhy: grip[1], rhz: grip[2], lhIn: 2, lhx: l[0], lhy: l[1], lhz: l[2] } as Posed);
+      const off = sub(s0.handL, add(s0.handR, mul(s0.point, -HAFT)));
+      if (i >= 14 || (q.two as number) < 1 || len(off) < 0.25) break;
+      grip = add(s0.handR, mul(off, 0.6));
+      l = add(grip, mul(s0.point, -HAFT));
+    }
+  }
   const turn = (v: V3): V3 => about(about(v, [0, 1, 0], q.tumble), [0, 0, 1], q.spin);
   const c: V3 = [0, 0, q.tz];
   // (going over: the lowest of him is on the floor, whatever is under him just then)
@@ -114,17 +135,21 @@ export function posed(q: GBones, look: GLook = {}): GPosed {
     // (in town: the shield on his back, the sword laid by)
     const [cf, , cu] = s.chest;
     if (arms === 'shield') shield = { c: at3(lerp3(s.ribs, s.neck, 0.62), cf, -G_BUILD.ribDeep - 3.4), n: mul(cf, -1), up: cu, r: SHIELD_R };
-    return { s, q, shield, blades: [] };
+    // (his two swords crossed on his back, the hilts over his shoulders)
+    const back = (sg: number): GPosed['blades'][number] => { const cl = s.chest[1], hilt = at3(at3(s.neck, cf, -G_BUILD.ribDeep - 2.6, cu, 2.6), cl, sg * 7.2), way = norm(add(mul(cu, -0.86), mul(cl, -sg * 0.52))); return { hilt, way, edge: sq(cl, way), long: BLADE_LONG.two, hand: sg > 0 ? 'BL' : 'BR' }; };
+    return { s, q, shield, blades: arms === 'two' ? [back(1), back(-1)] : [] };
   }
   const long = look.blade ?? BLADE_LONG[arms];
   const blades: GPosed['blades'] = [{ hilt: s.handR, way: s.point, edge: s.across, long, hand: 'R' }];
   if (q.laidSword > 0.5) blades[0] = { hilt: down(10, -10, 1.3), way: way(-14, 0), edge: way(76, 0), long, hand: 'R' };
-  if (arms === 'two') {
+  if (arms === 'two' && q.lEl !== undefined) {
+    if (!((q.lGone ?? 0) > 0.5)) { const fd = norm(sub(s.handL, s.elbowL)), way = turn(heading(q.lAz ?? 0, q.lEl)); blades.push(q.laidSword > 0.5 ? { hilt: down(12, 9, 1.3), way: heading2(22, q.spin), edge: heading2(112, q.spin), long, hand: 'L' } : { hilt: s.handL, way, edge: sq(fd, way), long, hand: 'L' }); }
+  } else if (arms === 'two') {
     // (the second sword lies in his left fist, held as a fist holds: square to the forearm, thrown forward)
     const fd = norm(sub(s.handL, s.elbowL)), way = norm(add(add(mul(sq(turn(heading(q.sAz, q.sEl)), fd), 0.5), mul(fd, 0.5)), turn([0, 0, 0.95])));
     blades.push({ hilt: s.handL, way, edge: sq(fd, way), long, hand: 'L' });
   }
-  return { s, q, shield, blades, ...(q.helm > 0.5 ? {} : { helmDown: { H: down(5, -21, G_BUILD.headR[2] * 1.45), ff: way(-30, 0), fl: way(60, 0), fu: [0, 0, 1] as V3 } }) };
+  return { s, q, shield, blades, ...(arms === 'one' && (q.two ?? 0) > 0.9 ? { haftL: s.point } : {}), ...(q.helm > 0.5 ? {} : { helmDown: { H: down(5, -21, G_BUILD.headR[2] * 1.45), ff: way(-30, 0), fl: way(60, 0), fu: [0, 0, 1] as V3 } }) };
 }
 
 export interface GAround {
@@ -294,9 +319,18 @@ export function build(p: GPosed, st: Stage, around: GAround): Solid7 {
       b.quad('guard', bronze, G(2.8, 0, 2.2), G(8.9, 0, 2.5), G(8.2, 3.0, 1.7), G(2.6, 4.2, 0.6), 0.08);
     }
     // THE FIST, closed round what it holds (its haft, or the shield's grip), the thumb across it
-    const held = q.laidSword > 0.5 && !left ? undefined : p.blades.find((w) => w.hand === S);
-    const g: V3 = held ? held.way : p.shield ? norm(cross(fd, p.shield.n)) : norm(cross(fd, bend), cl);
+    const held = q.laidSword > 0.5 ? undefined : p.blades.find((w) => w.hand === S);
+    const g: V3 = held ? held.way : left && p.haftL ? p.haftL : p.shield ? norm(cross(fd, p.shield.n)) : norm(cross(fd, bend), cl);
     const reach = sq(fd, g), over = norm(cross(g, reach)), bh = dot(over, sub(hand, ribs.c)) >= 0 ? over : mul(over, -1);
+    if (left && (q.open ?? 0) > 0.5 && !p.haftL) {
+      // (open: a flat palm, four fingers together, the thumb off it)
+      // (the palm looks the way his chest does, or away from it)
+      const pn = sq(cf, fd), side = norm(cross(fd, pn)), H = (x: number, y: number, o: number): V3 => at3(at3(hand, fd, x), side, y, pn, o);
+      b.loft('palm', skin, ([[-1.6, 1.7, 1.2], [0.6, 2.5, 1.4], [2.9, 2.6, 1.1]] as const).map(([x, w, o]) => [H(x, -w, 0), H(x, -w * 0.6, o), H(x, w * 0.6, o), H(x, w, 0), H(x, w * 0.6, -o), H(x, -w * 0.6, -o)]), { cap: [true, true] });
+      for (const [i, y] of [-1.9, 0, 1.9].entries()) b.loft(`finger${i}`, skin, ([[2.4, 1, 1.0], [5.2 - Math.abs(y) * 0.3, 1.45, 0.85]] as const).map(([x, f, w]) => [H(x, y * f - w, 0), H(x, y * f, w), H(x, y * f + w, 0), H(x, y * f, -w)]), { cap: [true, true], dk: () => (i - 1) * 0.07 });
+      b.loft('thumbL', skin, ([[-0.4, 1.8, 0.9], [1.8, 4.0, 0.8]] as const).map(([x, y, w]) => [H(x - w, y, 0), H(x, y, w), H(x + w, y, 0), H(x, y, -w)]), { cap: [true, true], dk: () => 0.08 });
+      continue;
+    }
     const F = [[-2.6, 1.1, 2.0], [-0.4, 2.3, 2.4], [1.4, 2.3, 2.5], [2.6, 0.8, 2.5], [2.3, -1.6, 2.4], [0.2, -2.1, 2.3]] as const;
     const edge = ([x, o, w]: readonly [number, number, number], t: number): V3 => at3(hand, reach, x, bh, o, g, t * w);
     for (let i = 0; i < 6; i++) b.quad(`fist${S}`, skin, edge(F[i], -1), edge(F[(i + 1) % 6], -1), edge(F[(i + 1) % 6], 1), edge(F[i], 1), i === 1 ? 0.12 : i === 2 ? 0 : -0.12);
@@ -450,16 +484,16 @@ export function sword(b: Solid7, w: { hilt: V3; way: V3; edge: V3; long: number;
   const core = b.stuff({ ramp: MARKS.on ? seven7(3, 0) : FIRE, takes: 0, glows: true, bold: 1.6, lift: 0.2, least: 3 });
   const g = w.way, e = sq(w.edge, g), n = norm(cross(g, e)), nm = `sword${w.hand}`;
   const P = (u: number, x: number, z = 0): V3 => at3(w.hilt, g, u, e, x, n, z);
-  const L = w.long, big = L > 25 ? 1.15 : 1;
-  const prof: readonly (readonly [number, number])[] = [[3.6, 2.3], [L * 0.45, 1.75], [L * 0.76, 2.35], [L + 3.2, 0.1]].map(([u, x]) => [u, x * big] as const);
+  const L = w.long, long2 = L > 35, big = long2 ? 1.45 : L > 25 ? 1.15 : 1;
+  const prof: readonly (readonly [number, number])[] = (long2 ? [[3.6, 2.2], [L * 0.5, 1.85], [L * 0.84, 2.1], [L + 3.2, 0.1]] : [[3.6, 2.3], [L * 0.45, 1.75], [L * 0.76, 2.35], [L + 3.2, 0.1]]).map(([u, x]) => [u, x * big] as const);
   for (const z of [1, -1]) for (let i = 0; i < 3; i++) {
     const [u0, x0] = prof[i], [u1, x1] = prof[i + 1];
     for (const sg of [1, -1]) b.quad(nm + (sg > 0 ? 'a' : 'b'), steel, P(u0, 0, 0.75 * z), P(u1, 0, i === 2 ? 0 : 0.75 * z), P(u1, x1 * sg), P(u0, x0 * sg), sg > 0 ? 0.14 : -0.06);
     if (i < 2) b.quad(nm + 'c', core, P(u0, 0.55, 0.8 * z), P(u1, 0.55, 0.8 * z), P(u1, -0.55, 0.8 * z), P(u0, -0.55, 0.8 * z));
   }
   b.block(nm + 'guard', m.bronze, P(2.9, 0), mul(e, 3.5 * big), mul(g, 0.9), mul(n, 1.2), 0.05);
-  b.loft(nm + 'grip', m.leather, [ring(P(-3.0, 0), mul(e, 0.9), mul(n, 0.9), 5), ring(P(2.2, 0), mul(e, 0.9), mul(n, 0.9), 5)]);
-  b.ball(nm + 'pommel', m.bronze, P(-4.2, 0), mul(e, 1.8), mul(n, 1.8), mul(g, 1.6), 3, 6, 0.05);
+  b.loft(nm + 'grip', m.leather, [ring(P(long2 ? -9.4 : -3.0, 0), mul(e, 0.9), mul(n, 0.9), 5), ring(P(2.2, 0), mul(e, 0.9), mul(n, 0.9), 5)]);
+  b.ball(nm + 'pommel', m.bronze, P(long2 ? -10.6 : -4.2, 0), mul(e, 1.8), mul(n, 1.8), mul(g, 1.6), 3, 6, 0.05);
   b.glows.push({ a: P(4, 0), b: P(L, 0), r: 4, k: 0.55 });
 }
 

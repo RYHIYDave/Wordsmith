@@ -84,15 +84,29 @@ func _job(c: String, f: int, sd: int, name: String) -> void:
 	M.set_class(c, false)
 	if f == 1 and Six.OF.has(c):
 		M.loot.gear["mainhand"] = M.loot._starters[c].duplicate(true)
+	# (THE GLADIATOR'S OTHER WAY: `--arm=two`; his talents down his own weapon's path first)
+	var ways: Array = Tal.tree(c)["talents"].duplicate()
+	if c == "gladiator":
+		Arms._as(M.loot.gear["mainhand"], "Twin Swords" if M._arg("arm") == "two" else "Sword and Shield")
+		h.dress(M.loot.gear["mainhand"])
+		var last_: String = "shield" if M._arg("arm") == "two" else "twin"
+		ways = ways.filter(func(t): return t["path"] != last_) + ways.filter(func(t): return t["path"] == last_)
 	h.talents = []
-	for p in 12:
-		for t in Tal.tree(c)["talents"]:
+	# (`--bare=1`: none of his talents, his weapon and his moves alone)
+	for p in (12 if M._arg("bare") != "1" else 0):
+		for t in ways:
 			# (the Warrior keeps his greatsword: his axe's and his hammer's big moves are not on this branch yet)
 			if t["id"] in ["battleaxe", "warhammer"]:
 				continue
 			if Tal.take_problem(c, M.loot.level, h.talents, t["id"]) == "":
 				h.talents.append(t["id"])
+	# (`--talents=glside,glduel`: these and no others; `--cuts=0.4`: what Many Cuts does, tried)
+	if M._arg("talents") != "":
+		h.talents = Array(M._arg("talents").split(","))
+	if c == "gladiator" and M._arg("cuts") != "":
+		h.kit.N["cuts"] = float(M._arg("cuts"))
 	h.talents_changed()
+	print("TALENTS %s %s" % [M._arg("arm"), h.talents])
 	M.loot.taught = true
 	h.walked = 1000.0
 	M.loot.derive()

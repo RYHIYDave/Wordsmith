@@ -65,6 +65,9 @@ class Hold:
 static func key_of(h) -> String:
 	if h.cls == "warrior":
 		return {"battleaxe": "warrior_axe", "warhammer": "warrior_hammer"}.get(h.weapon, "warrior")
+	# (the Gladiator's by what he holds)
+	if h.cls == "gladiator" and h.kit != null and h.kit.has_method("arms") and h.kit.arms() == "two":
+		return "gladiator_two"
 	return h.cls
 
 

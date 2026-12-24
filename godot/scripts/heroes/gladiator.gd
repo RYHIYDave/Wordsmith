@@ -4,13 +4,20 @@
 ##   HOLD, THE FINISH     takes the favour he has: from a third 90% within 1.4 tiles, from two thirds 150% within 1.8, full 240% within 2.2, all of
 ##                        them thrown up. With less he lifts his sword to them, and his next hit is stylish.
 ##   BIG, THE DISCUS      a charge: his shield leaps 3, 5, 8 times from one to the next, 120, 170, 240% each, and comes back: 5 favour.
-##   HIS THREE ARMS (six_arms.gd), by the weapon he holds: SWORD AND SHIELD, a blow from before him caught one time in three, and that is stylish;
-##   ONE SWORD, reach and harm a fifth more; TWO SWORDS, twice as quick at 60% each.
+##   HIS TWO WAYS (six_arms.gd), by the weapon he holds: SWORD AND SHIELD, a blow from before him caught one time in three, and that is stylish;
+##   TWO SWORDS, twice as quick at 70% each, and nothing to catch a blow with. With two:
+##     THE FINISH         one sword goes up; he turns three times under it, a fifth of the blow each time round; he catches it and tears both open, the
+##                        rest of it, and that throws them up. A roll breaks it off.
+##     BIG, OVER THEIR HEADS (big/gladiator_two.gd)   he leaps from shoulder to shoulder, 3, 5, 8 of them, for what the Discus does, and home.
 ##   THE ROLL TURNED      (glside) a sidestep that keeps him facing them; the next hit wins threefold again.
 extends "res://scripts/heroes/six_kit.gd"
 
+const Arms := preload("res://scripts/heroes/six_arms.gd")
+
 static var N := {"full": 30.0, "hit": 1.0, "style": 3.0, "after": 1.0, "cost": 3.0, "tiers": [[1.0, 2.4, 2.2], [0.6666, 1.5, 1.8], [0.3333, 0.9, 1.4]],
-	"leaps": [3, 5, 8], "dmg": [1.2, 1.7, 2.4], "again": 0.5, "speed": 17.0, "leap": 6.0, "first": 10.0, "back": 5.0, "catch": 0.3333, "one": 0.2, "two": [2.0, 0.6], "up": 0.6}
+	"leaps": [3, 5, 8], "dmg": [1.2, 1.7, 2.4], "again": 0.5, "speed": 17.0, "leap": 6.0, "first": 10.0, "back": 5.0, "catch": 0.3333, "two": [2.0, 0.7], "up": 0.6,
+	# (two swords: the Finish's blows, [seconds after its first, its share]; how far off the first he leaps at may be, how fast he goes over them, how long he stands on one)
+	"turns": [[0.0, 0.2], [0.23, 0.2], [0.46, 0.2]], "tear": [0.86, 0.4], "cuts": 0.4, "up_to": 6.0, "over": 15.0, "stand": 0.1}
 
 var favour := 0.0
 ## (his next hit stylish: a salute, a sidestep; and how much a stylish hit is then)
@@ -40,7 +47,7 @@ func guard() -> float:
 
 func more_to(m) -> float:
 	var k := 1.0
-	if h.has("glduel") and arms() == "one":
+	if h.has("glduel"):
 		var n := 0
 		for o in foes():
 			if o.state != "sleep" and o.world.distance_to(h.world) <= 4.0 + o.r:
@@ -65,19 +72,13 @@ func on_kill(_m) -> void:
 
 func on_hit(m, i: int, _dmg: float) -> void:
 	if i == 0 and arms() == "two" and h.has("glcuts"):
-		cut(m, 0.4)
+		cut(m, float(N["cuts"]))
 
 
-## "shield", "one" or "two", by what he holds.
+## "shield" or "two", by what he holds.
 func arms() -> String:
 	var L = h.monsters.loot if h.monsters != null else null
-	var it = L.gear.get("mainhand") if L != null else null
-	match str(it.get("kind", "")) if it is Dictionary else "":
-		"Arena Sword":
-			return "one"
-		"Twin Swords":
-			return "two"
-	return "shield"
+	return Arms.way_of(L.gear.get("mainhand") if L != null else null)
 
 
 func tap_k() -> float:
@@ -104,11 +105,9 @@ func cost() -> float:
 
 func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
 	var a := arms()
-	var reach: float = float(_def(0)["range"]) * (1.0 + (float(N["one"]) if a == "one" else 0.0))
-	var k: float = 1.0 + float(N["one"]) if a == "one" else (float(N["two"][1]) if a == "two" else 1.0)
-	if a == "one" and h.has("gllong"):
-		reach += 0.6
-	if a == "one" and h.has("glthird") and _blow == 2:
+	var reach: float = float(_def(0)["range"])
+	var k: float = float(N["two"][1]) if a == "two" else 1.0
+	if h.has("glthird") and _blow == 2:
 		k *= 1.8
 	if a == "shield" and _answer:
 		k *= 1.8
@@ -117,7 +116,7 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 	for m in foes():
 		if m.world.distance_to(from) <= reach * float(h.loadout.r(0)["size"]) + m.r + 0.2:
 			before[m] = [m.life, about_to_strike(m)]
-	if a == "one" and h.has("glshow") and (owed > 0.0 or since_roll <= float(N["after"]) or before.values().any(func(b): return b[1]) or before.size() >= 2):
+	if h.has("glshow") and (owed > 0.0 or since_roll <= float(N["after"]) or before.values().any(func(b): return b[1]) or before.size() >= 2):
 		k *= 1.25
 	if a == "two" and h.has("glboth") and _blow == 2:
 		h._tell({"t": "swing", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "reach": reach, "el": h.loadout.r(0)["element"], "words": h.loadout.wfronts(0), "n": n, "echo": not first})
@@ -167,6 +166,9 @@ func _hold(from: Vector2, _way: Vector2, _to: Vector2, frac: float, n: int, firs
 			continue
 		if n == 0 and first:
 			favour = 0.0
+			if arms() == "two":
+				_turns(share, float(t[1]) * frac, float(t[2]) * float(h.loadout.r(1)["size"]))
+				return
 		var rad: float = float(t[2]) * float(h.loadout.r(1)["size"])
 		var near: Array = foes().filter(func(m): return m.world.distance_to(from) <= rad + m.r)
 		snd("gl_finish", "power", linear_to_db(0.9))
@@ -182,10 +184,51 @@ func _hold(from: Vector2, _way: Vector2, _to: Vector2, frac: float, n: int, firs
 			_finished(share, near)
 		return
 	if first and n == 0:
+		# (two swords: he only shows them off: no turns)
+		if arms() == "two" and not attack.is_empty():
+			attack["t"] = minf(float(attack["t"]), 0.35)
 		owed = style_n()
 		snd("gl_salute", "equip", linear_to_db(0.8))
 		_say({"t": "glSalute", "x": from.x, "y": from.y})
 		tell("Watch this")
+
+
+## TWO SWORDS: his turns under the one he has thrown up, then both torn open. `all`: the whole of it, as a share.
+var _turning := 0
+var _turned_at := -99.0
+func _turns(share: float, all: float, rad: float) -> void:
+	_turning += 1
+	_turned_at = _clock
+	var me := _turning
+	# (as quick as his hands are: his pictures go by the same pace)
+	var pace := maxf(0.2, float(attack.get("pace", 1.0)))
+	var row := {"share": share, "hits": 0, "r": rad}
+	finishes.append(row)
+	snd("gl_finish", "power", linear_to_db(0.8))
+	for q in N["turns"]:
+		var turn := func() -> void:
+			if me != _turning or attack.is_empty() or not h.alive:
+				return
+			h.kick(1.0 + share)
+			_say({"t": "glTurn", "x": h.world.x, "y": h.world.y, "r": rad, "k": share})
+			row["hits"] = maxi(row["hits"], h._blast(1, h.world, rad, all * float(q[1]), "whirl", true, -5.0))
+		if float(q[0]) <= 0.0:
+			turn.call()
+		else:
+			_after(float(q[0]) / pace, turn)
+	_after(float(N["tear"][0]) / pace, func() -> void:
+		if me != _turning or attack.is_empty() or not h.alive:
+			return
+		var near: Array = foes().filter(func(m): return m.world.distance_to(h.world) <= rad + m.r)
+		snd("gl_finish", "power", linear_to_db(0.9))
+		h.kick(2.0 + 2.0 * share)
+		_say({"t": "glFinish", "x": h.world.x, "y": h.world.y, "r": rad, "k": share})
+		row["hits"] = maxi(row["hits"], h._blast(1, h.world, rad, all * float(N["tear"][1]), "slam", true, -2.0))
+		for m in near:
+			if is_instance_valid(m) and not m.dead and not m.boss:
+				m.stun_for(float(N["up"]) * (0.5 if m.elite else 1.0), "", true)
+				m.throw_from(h.world, 0.6)
+		_finished(share, near))
 
 
 func _finished(share: float, near: Array) -> void:
@@ -193,7 +236,7 @@ func _finished(share: float, near: Array) -> void:
 		heal(0.02 * near.size())
 	if h.has("glencore") and share >= 0.999:
 		favour = full_at() / 3.0
-	if h.has("glthumb") and arms() == "one":
+	if h.has("glthumb"):
 		for m in near:
 			if is_instance_valid(m):
 				finish_off(m, 0.2, 1)
@@ -225,6 +268,9 @@ func catch_k() -> float:
 
 func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _first: bool) -> void:
 	var i := clampi(step, 1, 3) - 1
+	if arms() == "two":
+		_leap(i, from, way, frac * float(N["dmg"][i]), _first)
+		return
 	if h.has("glring"):
 		discs.append({"x": from.x, "y": from.y, "st": "round", "t": 0.0, "frac": frac * 0.6, "had": {}, "left": 0, "to": null, "dir": way, "far": [2.0, 3.0, 4.0][i]})
 		snd("gl_disc_go", "whirl", linear_to_db(0.8))
@@ -238,7 +284,183 @@ func leaps(i: int) -> int:
 	return int(N["leaps"][i])
 
 
+# --- OVER THEIR HEADS ---
+
+## Himself on his way over them: {st: "up" to the first, "on" to the next, "cut" on its shoulders, "home"; t, dur; a, b: from where to where; za, zb: how high; to: whom; left; had;
+## frac; more: Twin's and Echo's, each a share of its own that follows a moment after; from: where he began}; {} on the ground.
+var heads := {}
+
+
+func _leap(i: int, from: Vector2, way: Vector2, frac: float, first: bool) -> void:
+	if not first:
+		# (he is one man: the second time and the echo are cuts that come after his own)
+		if not heads.is_empty():
+			heads["more"].append(frac)
+		return
+	heads = {"left": leaps(i), "had": [], "frac": frac, "more": [], "from": from, "dir": way, "at": from, "z": 0.0}
+	snd("gl_leap", "whirl", linear_to_db(0.7))
+	h.kick(1.0 + i)
+	# (the first: the nearest he can see that is before him)
+	var to = null
+	var best := float(N["up_to"])
+	for m in foes():
+		var d: Vector2 = m.world - from
+		if m.state != "sleep" and h.monsters.friend_hurts(m) and d.length() - m.r < best and (d.normalized().dot(way) > 0.6 or d.length() < 1.2) and h.monsters.friend_sees(from, m):
+			best = d.length() - m.r
+			to = m
+	if to != null:
+		_off_to(to, "up")
+	else:
+		# (nobody there: one leap with its turn, as far as the ground is clear)
+		var at := from
+		for k in 10:
+			var n: Vector2 = from + way * 0.3 * (k + 1)
+			if not h._clear(n.x, n.y):
+				break
+			at = n
+		_down_at(at)
+
+
+func _top_of(m) -> float:
+	return clampf(float(m._head()) * 2.0 - 16.0, 34.0, 120.0) * (1.0 - m.pressed())
+
+
+## (he has one of them under his foot: hero.gd hit_monster)
+func treads() -> bool:
+	return not heads.is_empty()
+
+
+## On one hop of his, `s` of the way (0 to 1): [where over the floor, how high].
+func on_the_way(q: Dictionary, s: float) -> Array:
+	var a: Vector2 = q["a"]
+	var b: Vector2 = q["b"]
+	return [a.lerp(b, s), lerpf(float(q["za"]), float(q["zb"]), s) + (26.0 + 5.0 * a.distance_to(b)) * 4.0 * s * (1.0 - s) * (0.7 if q["st"] == "up" else 1.0)]
+
+
+func _off_to(m, st: String) -> void:
+	var a: Vector2 = heads["at"]
+	heads.merge({"st": st, "to": m, "t": 0.0, "a": a, "za": float(heads["z"]), "dur": clampf(a.distance_to(m.world) / float(N["over"]), 0.2, 0.34)}, true)
+
+
+func _down_at(at: Vector2) -> void:
+	var a: Vector2 = heads["at"]
+	heads.merge({"st": "home", "to": null, "t": 0.0, "a": a, "b": at, "za": float(heads["z"]), "zb": 0.0, "dur": clampf(a.distance_to(at) / float(N["over"]), 0.24, 0.42)}, true)
+
+
+## Where he comes down: where he began, if he can see it from here and it is not far; else clear ground beside the last of them, on that side.
+func _home() -> Vector2:
+	var at: Vector2 = heads["at"]
+	var from: Vector2 = heads["from"]
+	if at.distance_to(from) <= 7.0 and h.monsters.sees(at, from) and h._clear(from.x, from.y):
+		return from
+	var u := (from - at).normalized() if at.distance_to(from) > 0.1 else -(heads["dir"] as Vector2)
+	for far in [2.0, 1.5, 2.6, 1.1]:
+		for turn in [0.0, 0.6, -0.6, 1.2, -1.2, 2.0, -2.0, PI]:
+			var p: Vector2 = at + u.rotated(turn) * float(far)
+			if h._clear(p.x, p.y) and h.monsters.sees(at, p):
+				return p
+	return from
+
+
+func _heads(dt: float) -> void:
+	if heads.is_empty():
+		return
+	if not h.alive or h.big == null or not h.big.active():
+		come_down()
+		return
+	var q := heads
+	q["t"] = float(q["t"]) + dt
+	var u := clampf(float(q["t"]) / float(q["dur"]), 0.0, 1.0)
+	var m = q["to"]
+	var gone: bool = q["st"] != "home" and (not is_instance_valid(m) or m.dead)
+	var b: Vector2 = q["b"] if q["st"] == "home" or gone else m.world
+	var zb: float = float(q.get("zb", 0.0)) if q["st"] == "home" or gone else _top_of(m)
+	q["b"] = b
+	q["zb"] = zb
+	if q["st"] == "cut":
+		q["at"] = b
+		# (one that has died under him goes down, and he with it)
+		q["z"] = zb * (1.0 - 0.3 * u if gone else 1.0)
+	else:
+		var a: Vector2 = q["a"]
+		var on_: Array = on_the_way(q, u)
+		q["at"] = on_[0]
+		q["z"] = on_[1]
+		if a.distance_to(b) > 0.15:
+			h._turn((b - a).normalized())
+	# (a hair nearer to us than whom he stands on: drawn over him)
+	h.world = (q["at"] as Vector2) + (Vector2(0.03, 0.03) if q["st"] != "home" else Vector2.ZERO)
+	h.fling_lift = float(q["z"])
+	h._place()
+	if u < 1.0:
+		return
+	match str(q["st"]):
+		"home":
+			come_down()
+			win(float(N["back"]))
+			snd("gl_landed", "equip", linear_to_db(0.9))
+			_say({"t": "glHome", "x": h.world.x, "y": h.world.y})
+		"cut":
+			_next()
+		_:
+			if gone:
+				_next()
+				return
+			var again: bool = (q["had"] as Array).has(m)
+			m.trod = m.TROD
+			q["came"] = {"a": q["a"], "b": b, "za": q["za"], "zb": zb, "st": q["st"], "dur": q["dur"]}
+			var k := float(q["frac"]) * (float(N["again"]) if again else 1.0)
+			h.hit_monster(m, 2, k, (q["had"] as Array).size() > 2)
+			for i in (q["more"] as Array).size():
+				var more: float = float(q["more"][i]) * (float(N["again"]) if again else 1.0)
+				_after(0.1 * (i + 1), func() -> void:
+					if is_instance_valid(m) and not m.dead:
+						h.hit_monster(m, 2, more, true))
+			h._landed_on(2)
+			h._break_props(2, m.world, 0.6)
+			if not again:
+				(q["had"] as Array).append(m)
+			last_big["hits"] = int(last_big.get("hits", 0)) + 1
+			q["left"] = int(q["left"]) - 1
+			_say({"t": "glClang", "x": b.x, "y": b.y, "z": zb})
+			snd("gl_shoulder", "hit", linear_to_db(0.7))
+			q["st"] = "cut"
+			q["t"] = 0.0
+			q["dur"] = float(N["stand"])
+
+
+## On to the nearest he has not cut yet; with none, to one he has (half as hard); one alone is gone up and off again and again.
+func _next() -> void:
+	var q := heads
+	if int(q["left"]) > 0:
+		var at: Vector2 = q["at"]
+		var last_ = q["to"] if is_instance_valid(q["to"]) and not q["to"].dead else null
+		var to = near_to(at, float(N["leap"]), q["had"])
+		if to == null:
+			to = near_to(at, float(N["leap"]), [last_] if last_ != null else [])
+		if to == null:
+			to = last_
+		if to != null:
+			_off_to(to, "on")
+			snd("gl_hop", "", linear_to_db(0.7))
+			return
+	_down_at(_home())
+
+
+## On his feet again, wherever that finds him: never inside a wall.
+func come_down() -> void:
+	if heads.is_empty():
+		return
+	var at: Vector2 = heads["b"] if heads.get("st", "") == "home" else heads["at"]
+	var from: Vector2 = heads["from"]
+	heads = {}
+	h.fling_lift = 0.0
+	h.world = at if h._clear(at.x, at.y) else from
+	h._place()
+
+
 func _goes_on(dt: float) -> void:
+	_heads(dt)
 	if blood > 0:
 		_blood_t -= dt
 		if _blood_t <= 0.0:
@@ -354,6 +576,8 @@ func roll_ends(mv: Dictionary) -> void:
 
 
 func _gone() -> void:
+	come_down()
+	_turning += 1
 	discs.clear()
 	owed = 0.0
 
@@ -367,6 +591,11 @@ func colours() -> void:
 
 ## While his shield flies his arm is bare.
 func own_picture(moving: bool) -> Array:
+	# (two swords, too little favour: he only turns them in his fingers for the crowd)
+	if arms() == "two":
+		if not attack.is_empty() and int(attack["skill"]) == 1 and (favour / full_at() < 0.3333 if not windup.is_empty() else owed > 0.0) and (finishes.is_empty() or _clock - float(attack["age"]) > _turned_at):
+			return named("stand2", float(attack["age"]))
+		return []
 	if discs.is_empty() or not attack.is_empty() or not h.art.lists.has("stand_bare"):
 		return []
 	if moving:

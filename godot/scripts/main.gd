@@ -2790,6 +2790,7 @@ func _armed() -> void:
 const PrisonWhole := preload("res://scripts/prison_whole.gd")
 const TownAnew := preload("res://scripts/town_anew.gd")
 const CampAnew := preload("res://scripts/camp_anew.gd")
+const RimAnew := preload("res://scripts/rim_anew.gd")
 var prison_anew = null
 
 
@@ -2876,6 +2877,9 @@ func _build(where: String, arrive: String) -> void:
 	map = FloorMap.new(dir + "/layout.json")
 	# (ROOM TO FIGHT, floors painted anew: what stood in the way of a boss's fight stands by the wall: room_to_fight.gd)
 	preload("res://scripts/room_to_fight.gd").lay(map, where, files_of(where))
+	# (THE HEADSMAN'S YARD, ROOM TO FIGHT: floor 2 painted anew, his room laid wider: headsman_yard.gd)
+	if where == "floor2":
+		preload("res://scripts/headsman_yard.gd").lay(map, files_of(where))
 	# (STRONGHOLDS ON ANY ENDLESS LEVEL, THE CULT'S GATES AT THE MAP'S EDGE: rows past its south edge for the halls beyond them,
 	# before anything sizes itself by the floor: act1/altar_rooms.gd)
 	var gates: int = AltarRooms.gates_for(self, where)
@@ -2983,6 +2987,8 @@ func _build(where: String, arrive: String) -> void:
 			prison_anew = TownAnew.new()
 		if CampAnew.here(where, look.place):
 			prison_anew = CampAnew.new()
+		if RimAnew.here(where, look.place):
+			prison_anew = RimAnew.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero
@@ -3125,6 +3131,8 @@ func _build(where: String, arrive: String) -> void:
 			# (Plundering burned in is carried by none of them: its gold is the level's instead, loot.gd DOOR_GOLD_WORDS)
 			monsters.strength["laid"] = FoeWords.foe_words_of(dungeon_words.filter(func(w): return not loot.DOOR_WORDS.has(str(w))))
 		var mdata: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json"))
+		if where == "floor2":
+			preload("res://scripts/headsman_yard.gd").his_place(mdata, files_of(where))
 		# (the kinds of which the floor's file itself lays a plain one, before this visit's rolls: monsters.gd CRIER_CALLS)
 		monsters.file_plain = Monsters.plain_kinds(mdata)
 		# (A FLOOR'S PACKS LAID ANEW EACH VISIT: its ordinary packs dealt out afresh by the visit's number, before any grows: shuffle_visit.gd)
@@ -5971,6 +5979,14 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "queenfilm":
 		await load("res://scripts/film_queen.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") in ["gladtwo", "gladfilm"]:
+		await load("res://scripts/check_gladiator_two.gd" if _arg("only") == "gladtwo" else "res://scripts/film_gladiator_two.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "gladways":
+		await load("res://scripts/film_gladiator_ways.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "twelvefilm":

@@ -403,7 +403,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 		# (A CHAINED RARE, held: nothing reaches him till his chains are broken, E within 2.4 tiles; a player after his word goes up
 		# to him and breaks them)
 		var chain = _held_chain(target)
-		see = see and _open_to(target) and (target is Spot or not M._monsters.shut_in(target))
+		see = see and _open_to(target) and (target is Spot or chain != null or not M._monsters.shut_in(target))
 		if chain != null and dlen <= 2.2 and see and t - e_at > 1.5:
 			e_at = t
 			chains += 1
@@ -412,7 +412,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 		if stepping > 0.0 and t - step_at > stepping and see and dlen > 2.6 and dlen < 6.5 and not (target is Spot):
 			step_at = t
 			h.auto_lunge = target.world
-		if dlen <= (0.1 if target is Spot and not target.strike else (1.0 if target is Spot else (minf(reach, 2.0) if chain != null or (hurts and not (target is Spot) and target.boss and (target.waits or target.state == "sleep")) else reach) + float(target.r))) and see:
+		if dlen <= (0.1 if target is Spot and not target.strike else (1.0 if target is Spot else (minf(reach, 2.0) if chain != null or (not (target is Spot) and target.boss and (target.waits or target.state == "sleep")) else reach) + float(target.r))) and see:
 			h.auto_dir = Vector2.ZERO
 			if to.length() > 0.01:
 				h._turn(to.normalized())

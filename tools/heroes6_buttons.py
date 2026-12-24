@@ -223,6 +223,28 @@ def discus(p):
     return p.oval(18.8, 13.6, 4.1, 3.1, G3, -32).oval(18.4, 13, 3.3, 2.4, G1, -32).oval(17.6, 12.4, 1.3, .9, W)
 
 
+# (with two swords)
+def twincut(p):
+    p.sweep(16, 17, 15, 200, 300, 3.4, C3).sweep(16, 17, 14.6, 212, 292, 1.4, C1)
+    gladius(p, 14.4, 17.6, -45, 1.05); gladius(p, 17.6, 17.6, -135, 1.05)
+    return p.spark(16, 14.6, 4.6, W)
+
+def twinfinish(p):
+    p.sweep(16, 23, 14.6, -20, 200, 3.8, C3).sweep(16, 23, 14.4, 0, 180, 1.7, C1)
+    p.streak((13, 27), (15, 14), 2.6, C2).streak((19.6, 26), (17.6, 13), 1.8, C3)
+    gladius(p, 16.4, 9.6, -58, 1.0)
+    return p.spark(24.4, 4.4, 4.4, W)
+
+def heads(p):
+    # (two hoods, and the leap over them, sword first)
+    for x in (8.5, 23.5):
+        p.poly([(x - 6.4, 31), (x - 5.6, 24.4), (x, 18.6), (x + 5.6, 24.4), (x + 6.4, 31)], K2).poly([(x - 5, 31), (x - 4.4, 25), (x - .4, 20.6), (x - 1, 31)], K1)
+        p.poly([(x - 2.8, 27.4), (x, 24.6), (x + 2.8, 27.4), (x + 2, 31), (x - 2, 31)], RIM)
+    p.sweep(15, 19, 13.4, 180, 318, 4.2, C3).sweep(15, 19, 13, 192, 314, 2, C1)
+    gladius(p, 22.6, 12.4, 50, 1.0)
+    return p.spark(5, 14.6, 3.6, W)
+
+
 # ---- the cleric
 def flail(p):
     p.sweep(13, 18, 16.5, 40, -92, 3.6, C3).sweep(13, 18, 16.5, 30, -80, 1.8, C1)
@@ -268,11 +290,11 @@ def dance(p):
 
 
 ALL = [["reap", reap], ["boneburst", boneburst], ["harvest", harvest], ["stab", stab], ["lastone", lastone], ["juggle", juggle], ["cshot", cshot], ["keg", keg], ["cbig", cbig],
-       ["thrust", thrust], ["finish", finish], ["discus", discus], ["flail", flail], ["ward", ward], ["judge", judge], ["wandshot", shot], ["wandfan", fan], ["dance", dance]]
+       ["thrust", thrust], ["finish", finish], ["discus", discus], ["flail", flail], ["ward", ward], ["judge", judge], ["wandshot", shot], ["wandfan", fan], ["dance", dance], ["twincut", twincut], ["twinfinish", twinfinish], ["heads", heads]]
 
 if __name__ == '__main__':
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    sheet = Image.new('RGBA', (3 * (N + 1), 6 * (N + 1)), (0, 0, 0, 0))
+    sheet = Image.new('RGBA', (3 * (N + 1), 7 * (N + 1)), (0, 0, 0, 0))
     for i, (n, f) in enumerate(ALL):
         sheet.paste(f(P()).done(), ((i % 3) * (N + 1), (i // 3) * (N + 1)))
     sheet.save(os.path.join(here, 'godot/assets/hud/six.png'))

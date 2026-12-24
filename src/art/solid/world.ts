@@ -67,8 +67,9 @@ export let DAY: RGB[] = [];
 /** An open place: the same dots while a cloud is before the light (what was lit falls back, a torch's warmth stays), by night and by day. */
 export let CLOUD: RGB[] = [], CLOUD_DAY: RGB[] = [];
 /** The place's colours: its stuffs, a torch's own ramp, and what the day makes of a tone. */
+/** (`cloud`: how a stuff's tones fall while a cloud is before the light, in place of the common rule, which draws the lit ones together into one.) */
 /** (`below`: a fire under the place, its ramp and how much of each light is laid over a stuff's three rows; `second`: the second light's ramp) */
-export function colours(stuffs: Stuff[], torch: RGB[], day: (c: RGB, tone: number, stuff: number) => RGB, more: { below?: { ramp: RGB[]; mix: number[] }; second?: RGB[]; secondMix?: number[] } = {}): void {
+export function colours(stuffs: Stuff[], torch: RGB[], day: (c: RGB, tone: number, stuff: number) => RGB, more: { below?: { ramp: RGB[]; mix: number[] }; second?: RGB[]; secondMix?: number[]; cloud?: { low: number; from: number; step: number } } = {}): void {
   ROW = []; NIGHT = [[0, 0, 0]]; DAY = [[0, 0, 0]]; CLOUD = [[0, 0, 0]]; CLOUD_DAY = [[0, 0, 0]];
   const below = more.below, second = more.second ?? torch;
   stuffs.forEach((s, m) => {
@@ -81,7 +82,8 @@ export function colours(stuffs: Stuff[], torch: RGB[], day: (c: RGB, tone: numbe
       s.tones.forEach((c, i) => { NIGHT.push(mix(c, i)); DAY.push(mix(day(c, i, m), i)); });
       const keep = s.warm ? [0.26, 0.5, 0.8, 0.5, 0.8][w] : 0.26, at = ROW[m][w];
       for (const [from, to] of [[NIGHT, CLOUD], [DAY, CLOUD_DAY]]) s.tones.forEach((_, i) => {
-        const t = i < 4 || s.steady ? i : 4 + (i - 4) * keep, a = Math.floor(t), b = mn(8, a + 1);
+        // (`cloud`: darker as a whole, each tone still a step from the next, so that a floor under it keeps its stones; the torch's rows as ever)
+        const q = w ? undefined : more.cloud, t = s.steady ? i : q ? (i < 4 ? i * q.low : q.from + (i - 4) * q.step) : i < 4 ? i : 4 + (i - 4) * keep, a = Math.floor(t), b = mn(8, a + 1);
         to.push([0, 1, 2].map((q) => Math.round(from[at + a][q] * (1 - t + a) + from[at + b][q] * (t - a))) as RGB);
       });
     }
@@ -164,6 +166,8 @@ export type Skin = {
   /** What the great light falls on lies in this row of its stuff (0 to 2; the lamps then in row 1 alone), and is lit so strongly (1 if not told): so that godot
    *  knows it from all else, and may lay something moving in it (rain on the panes). */
   litRow?: number; litBy?: number;
+  /** Where its floor is cut away, whatever the tiles say (a round place on a square map): nothing of it is drawn there, what lies under it shows. */
+  hole?: (x: number, y: number) => boolean;
   /** How a stairwell goes down into the dark (its tone so far, how deep, how flat); the tomb's way if not told. */
   well?: (v: number, z: number, nz: number) => number;
   /** THE GROUND'S OWN SUN (scale/CUT_WALLS.md, "Shade on the ground"): on what is walked on, and on what stands on it, a shade needs a thrower one sees. Land throws
@@ -668,6 +672,7 @@ export function look(sx: number, sy: number, ground: boolean): Dot {
   if (skin.sea && pz < skin.sea.z) { if (!only) out.c = sea(x, y, true, ground, sx, sy); return out; }
   const what = hitWhat, o = hit, tile = hitTile;
   if (only && !(what === 3 && only.has(o!.id))) return out;
+  if (skin.hole && what < 3 && skin.hole(px, py)) return out;
   if (well && !(what === 1 && px > well.x0 - 0.02 && px < well.x1 + 0.02 && py > well.y0 - 0.02 && py < well.y1 + 0.02 && pz < -0.01)) return out;
   out.stand = what === 3 ? o!.stand : what === 2 ? !tall[tile] && !alone[tile] && !(skin.footLies && pz < 0) : false;
   out.id = what === 3 ? o!.id : tile + 1;

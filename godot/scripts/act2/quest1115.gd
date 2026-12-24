@@ -280,8 +280,9 @@ func _hang_bell(rung: bool) -> void:
 			return
 		bell = {"at": best, "rung": -99.0}
 		M.walk[floori(best.y) * M.w + floori(best.x)] = 0
-		_bell_pic = Loot._FilmPic.new()
-		main.hero.get_parent().add_child(_bell_pic)
+		if not _bell_anew():
+			_bell_pic = Loot._FilmPic.new()
+			main.hero.get_parent().add_child(_bell_pic)
 	if rung:
 		bell["rung"] = _clock
 		main.fx.event({"t": "bells", "what": "ring", "x": bell["at"].x, "y": bell["at"].y, "k": 0, "n": 0})
@@ -296,7 +297,15 @@ func ring_by_itself() -> bool:
 	return true
 
 
+## (THE CAMP PAINTED ANEW, camp_anew.gd: its bell is its own)
+func _bell_anew() -> bool:
+	return main.prison_anew != null and main.prison_anew.has_method("show_bell")
+
+
 func _show_bell() -> void:
+	if not bell.is_empty() and _bell_anew():
+		main.prison_anew.show_bell(bell["at"], _clock - float(bell["rung"]), SWING)
+		return
 	if bell.is_empty() or _bell_pic == null or not is_instance_valid(_bell_pic):
 		return
 	var since: float = _clock - float(bell["rung"])
