@@ -11,8 +11,8 @@ const HOLD := 0.28
 const N := 18
 const CAUGHT := 1.6
 ## When (his act's clock) the bars beside the gap come up, and the last two, which shut it.
-const NARROW := 1.9
-const SHUT := 2.1
+const NARROW := 1.55
+const SHUT := 1.7
 const FADE := 0.55
 const BLOWS := 3
 ## (the one that stands, for the hero's blows: perils.gd floor_blow)
@@ -139,10 +139,12 @@ func _process(dt: float) -> void:
 		return
 	var s = m.mgr.sfx
 	if was < float(K["bars"]) and t >= float(K["bars"]):
-		New.say(s, "portcullis", -6.0, 0.6, 2)
+		New.say_new(s, "turnkey_bars", 0.0, "portcullis", -6.0, 0.6, 2)
 		hero.kick(4.0)
 	if was < SHUT and t >= SHUT:
 		caught = bool(_inside.get(hero.get_instance_id(), false)) and hero.alive
+		if caught and m.h2 != null and m.h2.has_method("caged"):
+			m.h2.caged()
 		if not caught:
 			open()
 	if down < 0.0 and ((caught and t >= SHUT + CAUGHT) or not hero.alive or m.dead):

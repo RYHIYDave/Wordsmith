@@ -4,11 +4,14 @@
 ##   HIS EVERYDAY BLOW, about half of all he does: the key once across, from his right and from his left by turns: his blow at 0.75 s, within 1.9 tiles before him.
 ##   HIS GREAT ONES, each no sooner than 14 s after itself, and an everyday blow or more between two of them:
 ##   THE KEY AND BACK AGAIN: 0.80 s, and 0.7 of it at 1.14.
-##   THE IRONS: whirled, his line of throw a chain run out on the floor (still for its last 0.2 s), flung at 1.05 s; they shut on the first ankle they meet, the
+##   THE IRONS: whirled, his line of throw a chain run out on the floor (ahead of the hero as he runs, still only as they leave his hand), flung at 1.05 s; they shut on the first ankle they meet, the
 ##     hero's or one of his own warders', half his blow, and from 1.36 to 1.86 s he hauls whom he has in to 1.45 tiles; the key comes down at 2.46: his whole blow, and
 ##     STUCK in the floor: he heaves at it till 3.2 s. A roll or a dodge as they shut frees the hero; thrown short he snatches them back.
 ##   THE LOCK (turnkey_lock.gd): he leaps, drives the key into the floor (0.92) and turns it: the stones turn under the hero and a cage shoots up round him, a gap
-##     left toward the Turnkey, bent over his key, till 2.1 s. Caught in it he stands there 1.6 s, and the Turnkey comes round it and swings through the bars.
+##     left toward the Turnkey, bent over his key, till 1.7 s. Caught in it he stands there 1.6 s, and the Turnkey comes round it and swings through the bars.
+##   THE PADLOCK: he holds one key up and turns it in the air: at 0.9 s a padlock on a chain snaps shut over one of the hero's three buttons (hero.gd button_shut: a mask,
+##     never a loss) for 5 s. A blow on him before that stops it. The key hangs in his mantle and glows; one blow on him while it does and the lock falls open.
+##     No sooner than 16 s after the last, never the same button twice running, his tap at the earliest the second time.
 ##   After every second thing he does he is off to another place in the room.
 extends "res://scripts/turnkey.gd"
 
@@ -24,14 +27,24 @@ const IRONS := 1
 const LOCK := 2
 const WAKE := 3
 const TWICE := 4
+const PADLOCK := 5
+const PADLOCK_FOR := 5.0
+const PADLOCK_EVERY := 16.0
+## (he does it when the hero is a run off: he has time for it then)
+const PADLOCK_NEAR := 2.9
 ## A great one again no sooner than so long after it began.
 const GREAT := 14.2
 const KEY_REACH := 1.9
 const KEY_BACK := 0.7
 const HAUL_NEAR := 2.2
-const HAUL_FAR := 4.7
-const HAUL_REACH := 5.2
+const HAUL_FAR := 7.4
+const HAUL_REACH := 8.0
 const HAUL_FLY := 22.0
+## (the pair of them opens out as it flies, a chain between: so far to either side of their line, `d` tiles from his hand)
+static func wide(d: float) -> float:
+	return 0.4 + 0.15 * d
+
+
 const HAUL_TO := 1.45
 const HAUL_SHARE := 0.5
 const DOWN_REACH := 2.1
@@ -61,6 +74,7 @@ func begun(m) -> void:
 		{"id": "tk_lock", "clip": "lock", "long": m.art.length("lock"), "hit": float(l["in"]), "dmg": 0.0, "cooldown": GREAT - m.art.length("lock"), "first": 7.0, "after": 0.0, "near": 0.0, "far": 5.5},
 		{"id": "tk_wake", "clip": "wake", "long": m.art.length("wake"), "hit": 0.5, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 99.0, "far": 99.0},
 		{"id": "tk_twice", "clip": "cut", "long": m.art.length("cut"), "hit": float(c["first"]), "dmg": 1.0, "cooldown": GREAT - m.art.length("cut"), "first": 3.0, "after": 0.12, "near": 0.0, "far": 1.75},
+		{"id": "tk_padlock", "clip": "hold", "long": m.art.length("hold"), "hit": float(tm["padlock"]["snap"]), "dmg": 0.0, "cooldown": PADLOCK_EVERY, "first": 3.5, "after": 0.1, "near": 0.0, "far": 7.0},
 	]
 
 
@@ -70,13 +84,15 @@ func _gait() -> Dictionary:
 
 ## (his own three cries in place of the skeletons', a dried throat's: as he comes, at half his life, as he falls: monster.gd, monsters.gd)
 func own_voice(m, what: String) -> void:
+	if what == "hurt":
+		_struck_open(m)
 	match what:
 		"hurt":
 			if not halfway and m.life <= m.max_life * HALF:
 				halfway = true
 				_say(m.mgr.sfx, "hushed_hurt", 0.0, 0.7, 2)
 		"death":
-			_say(m.mgr.sfx, "hushed_death", 1.0, 0.8, 3)
+			New.say_new(m.mgr.sfx, "turnkey_end", 0.0, "hushed_death", 1.0, 0.8, 3)
 
 
 static func _say(s, name: String, db: float, pitch := 1.0, take := 0) -> void:
@@ -92,6 +108,12 @@ func step(m, dt: float, hero) -> void:
 		lock = null
 	if act == null:
 		_free(m, dt)
+	if lit_t > 0.0:
+		lit_t -= dt
+		if hero.shut_i != shut_last:
+			lit_t = 0.0
+	if act != null and act.get("stopped", false):
+		_end(m, acts[act["i"]])
 	if cds.is_empty():
 		for a in acts:
 			cds.append(float(a["first"]))
@@ -126,6 +148,8 @@ func _pick(all: Array, dist: float, los: bool) -> int:
 	# (after a great one an everyday blow; and of the great ones that are ready the one that suits how far off the hero is)
 	var last: int = made[-1] if not made.is_empty() else KEY
 	if last == KEY:
+		if cds[PADLOCK] <= 0.0 and lit_t <= 0.0 and lock == null and dist >= PADLOCK_NEAR and dist <= float(all[PADLOCK]["far"]):
+			return PADLOCK
 		if cds[IRONS] <= 0.0 and dist >= HAUL_NEAR and dist <= HAUL_FAR:
 			return IRONS
 		if cds[LOCK] <= 0.0 and lock == null and made.size() >= 2 and dist <= float(all[LOCK]["far"]) and Lock.spot(_map, _hero_at, Vector2.INF).distance_to(_hero_at) < 0.95:
@@ -187,10 +211,70 @@ func _go_off(m, dt: float, hero) -> void:
 ## His moves he may make soon, for his pictures of them to be in hand (turnkey_anew.gd shows).
 func soon() -> Array:
 	var out := []
-	for q in [[IRONS, "haul"], [LOCK, "lock"], [TWICE, "cut"]]:
+	for q in [[IRONS, "haul"], [LOCK, "lock"], [TWICE, "cut"], [PADLOCK, "hold"]]:
 		if cds.size() > q[0] and cds[q[0]] < 1.0:
 			out.append(q[1])
 	return out
+
+
+## THE PADLOCK. Which button: of those he can see and use, never the last one again; his tap not the first time.
+var lit_t := 0.0
+var shut_last := -1
+var shuts := 0
+var _lit: Node2D = null
+## (for a film: this one, next)
+var choose := -1
+func _which(hero) -> int:
+	if choose >= 0 and hero.answers(choose):
+		return choose
+	var can := []
+	for i in 3:
+		if i != shut_last and hero.answers(i) and (i != 0 or shuts > 0):
+			can.append(i)
+	return int(can.pick_random()) if not can.is_empty() else -1
+
+
+func _snap(m, hero) -> void:
+	var i := _which(hero)
+	if hero.untouched() or i < 0 or not hero.button_shut(i, PADLOCK_FOR):
+		return
+	shuts += 1
+	shut_last = i
+	lit_t = PADLOCK_FOR
+	tell("tk_padlock")
+	New.say_new(m.mgr.sfx, "turnkey_snap", 0.0, "hook", -1.0, 0.7, 2)
+	hero.kick(3.0)
+	if _lit == null:
+		_lit = load("res://scripts/turnkey_lit.gd").new()
+		_lit.m = m
+		m.add_child(_lit)
+
+
+## A blow on him while the key glows: the lock falls open. While he still holds it up: nothing is locked.
+func _struck_open(m) -> void:
+	if lit_t > 0.0:
+		_dark(m)
+		New.say_new(m.mgr.sfx, "turnkey_open", 0.0, "ledge_crumble", -5.0, 1.0, 1)
+	elif act != null and int(act["i"]) == PADLOCK and float(act["t"]) < float(tm["padlock"]["snap"]):
+		act["stopped"] = true
+
+
+func _dark(m) -> void:
+	lit_t = 0.0
+	if m.mgr.hero != null and is_instance_valid(m.mgr.hero) and m.mgr.hero.shut_i == shut_last:
+		m.mgr.hero.button_home()
+
+
+## HOW OFTEN EACH OF HIS MOVES IS USED AND HOW OFTEN IT TAKES THE HERO (docs: HELPERS 16): for a check to read. {id: [used, hit]}
+var tally := {}
+func tell(id: String) -> void:
+	if act != null and not act.get("told", false):
+		act["told"] = true
+		tally[id] = [int(tally.get(id, [0, 0])[0]), int(tally.get(id, [0, 0])[1]) + 1]
+
+
+func caged() -> void:
+	tally["tk_lock"] = [int(tally.get("tk_lock", [0, 0])[0]), int(tally.get("tk_lock", [0, 0])[1]) + 1]
 
 
 ## What he drops lies unseen till he is gone, and then round the heap he leaves; and the hero holds his tongue as long (monster.gd _die).
@@ -233,11 +317,14 @@ var _hero_at := Vector2.ZERO
 var _map = null
 
 
+## (how long the move he is making has gone on: a great one again so long after it BEGAN, however soon it was over)
+var _took := 0.0
 func _step_act(m, all: Array, dt: float, hero) -> void:
+	_took += dt
 	super._step_act(m, all, dt, hero)
 	# (thrown short, the haul is over sooner)
 	if act != null and act.get("short", false):
-		m._anim_t = float(act["t"]) - float(tm["haul"]["on"])
+		m._anim_t = float(act["t"]) - float(act["short_at"])
 		if m._anim_t >= m.art.length("miss"):
 			_end(m, all[act["i"]])
 
@@ -247,6 +334,8 @@ func _start(m, all: Array, i: int, hero) -> void:
 	if i == KEY:
 		all[KEY]["clip"] = ["right", "left"][_side]
 	super._start(m, all, i, hero)
+	tally[all[i]["id"]] = [int(tally.get(all[i]["id"], [0, 0])[0]) + 1, int(tally.get(all[i]["id"], [0, 0])[1])]
+	_took = 0.0
 	if i != WAKE:
 		made.append(i)
 		_side = 1 - _side if i == KEY else _side
@@ -255,6 +344,8 @@ func _start(m, all: Array, i: int, hero) -> void:
 
 func _begin(m, a: Dictionary, _dist: float) -> void:
 	if a["id"] == "tk_haul":
+		_hero_was = _hero_at
+		_runs = Vector2.ZERO
 		var r = _row(m)
 		if r != null:
 			r.mark = {"from": m.world, "to": m.world + m.face * HAUL_REACH, "k": 0.0}
@@ -267,7 +358,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 			if to.length() > 0.01:
 				m.face = to.normalized()
 			if KB.Kit.at(t0, t1, float(tm["wake"]["cry"])):
-				_say(m.mgr.sfx, "hushed_aggro", 0.0, 0.7, 4)
+				New.say_new(m.mgr.sfx, "turnkey_cry", 0.0, "hushed_aggro", 0.0, 0.7, 4)
 			if KB.Kit.at(t0, t1, float(tm["wake"]["up"])):
 				_say(m.mgr.sfx, "f3_ball", -8.0, 0.65, 1)
 		"tk_key":
@@ -286,6 +377,11 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 			for k in 2:
 				if KB.Kit.at(t0, t1, float(tm["cut"]["first" if k == 0 else "second"])):
 					_sweep(m, hero, 1.0 if k == 0 else KEY_BACK, 0.8 if k == 0 else 0.95)
+		"tk_padlock":
+			if to.length() > 0.01 and t1 < float(tm["padlock"]["snap"]):
+				m.face = to.normalized()
+			if KB.Kit.at(t0, t1, float(tm["padlock"]["snap"])):
+				_snap(m, hero)
 		"tk_haul":
 			_haul(m, t0, t1, hero, to)
 		"tk_lock":
@@ -296,6 +392,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 func _sweep(m, hero, share: float, pitch: float) -> void:
 	_say(m.mgr.sfx, "foe_lunge", 1.0, pitch, 1)
 	if _before(m, hero, KEY_REACH, -0.1):
+		tell("tk_key" if int(act["i"]) == KEY else "tk_twice")
 		_blow(m, hero, share)
 		hero.kick(3.0)
 
@@ -307,11 +404,18 @@ func _before(m, hero, reach: float, least: float) -> bool:
 	return l <= reach and (l < 0.3 or d.dot(m.face) / l > least) and KB.Kit.can_strike(hero)
 
 
+var _hero_was := Vector2.ZERO
+var _runs := Vector2.ZERO
 func _haul(m, t0: float, t1: float, hero, to: Vector2) -> void:
 	var H: Dictionary = tm["haul"]
 	var r = _row(m)
-	var hold := float(H["throw"]) - 0.2
+	# (flung where the hero will be, not where he stood: ahead of him the way he runs, by as long as they fly)
+	var hold := float(H["throw"]) - 0.05
+	var runs: Vector2 = (hero.world - _hero_was) / maxf(0.001, t1 - t0)
+	_hero_was = hero.world
+	_runs = _runs.lerp(runs if runs.length() < 7.0 else Vector2.ZERO, 0.35)
 	if t1 < hold:
+		to += _runs * (to.length() / HAUL_FLY + float(H["throw"]) - t1) * smoothstep(0.6, 0.9, t1)
 		if to.length() > 0.01:
 			m.face = to.normalized()
 		if r != null:
@@ -353,6 +457,7 @@ func _haul(m, t0: float, t1: float, hero, to: Vector2) -> void:
 ## (they closed on nothing, or the hero is out of them: he snatches them back)
 func _short(m) -> void:
 	act["short"] = true
+	act["short_at"] = act["t"]
 	m._set_list("miss", true)
 
 
@@ -377,7 +482,7 @@ func _turn_lock(m, t0: float, t1: float, hero, to: Vector2) -> void:
 				lock = Lock.new()
 				lock.begun(m, r, hero, c, hole, K)
 	if KB.Kit.at(t0, t1, float(K["turn0"])):
-		_say(m.mgr.sfx, "sealed_door", 1.0, 0.95, 1)
+		New.say_new(m.mgr.sfx, "turnkey_lockturn", 0.0, "sealed_door", 1.0, 0.95, 1)
 
 
 ## THE HERO LOCKED IN: he lopes round the cage to the bars nearest him, and swings through them.
@@ -414,6 +519,8 @@ func _round(m, dt: float, hero) -> void:
 
 
 func _ended(m, _a: Dictionary) -> void:
+	if float(_a.get("cooldown", 0.0)) > 0.0:
+		cds[acts.find(_a)] = (PADLOCK_EVERY + 0.2 if _a["id"] == "tk_padlock" else GREAT) - _took
 	if _a.has("id") and _a["id"] != "tk_wake" and made.size() % 2 == 0 and lock == null and m.mgr.hero.alive:
 		_pick_off(m, m.mgr.hero)
 	var r = _row(m)
@@ -425,6 +532,7 @@ func _ended(m, _a: Dictionary) -> void:
 
 
 func died(m) -> void:
+	_dark(m)
 	if irons != null and is_instance_valid(irons):
 		irons.gone()
 	if lock != null and is_instance_valid(lock):

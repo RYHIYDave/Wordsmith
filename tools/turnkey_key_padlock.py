@@ -31,6 +31,9 @@ def chained(im, box, k):
         for i in range(n):
             cx, cy = ax + (bx - ax) * (i + 0.5) / n, ay + (by - ay) * (i + 0.5) / n; r = 2 * k
             t.ellipse((cx - r, cy - r * 0.8, cx + r, cy + r * 0.8), outline=P['o'], width=k + 1); t.ellipse((cx - r + 1, cy - r * 0.8 + 1, cx + r - 1, cy + r * 0.8 - 1), outline=P['l'] if i % 2 else P['m'], width=max(1, k // 2))
+if len(sys.argv) > 5:
+    # (its two pictures for the game, dot for dot: python3 ... <the four as above> godot/assets/hud/padlock_anew.png)
+    o = Image.new('RGBA', (28, 17)); o.paste(lock(SHUT, 1), (0, 0)); o.paste(lock(OPEN, 1), (14, 0)); o.save(sys.argv[5]); sys.exit()
 HOLD = (657, 532, 835, 576)
 W, H = 950, 520
 A = plate('haul_1', 'a').crop((330, 150, 710, 358)).resize((W, H), 0)

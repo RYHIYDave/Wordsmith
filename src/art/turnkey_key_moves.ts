@@ -202,6 +202,26 @@ const lock: TkMove = {
   ]),
 };
 
+// --- 4 THE PADLOCK ---------------------------------------------------------------------------------------------------------------------------------------------------------
+/** One key off his mantle, held up over his head and turned in the air as in a lock: at `snap` it bites. Then it goes back among the others. */
+export const PADLOCK = { up: 0.3, snap: 0.9, back: 1.2 } as const;
+const UPHELD: Partial<Pose> = { ...POST, px: 2, pz: -2, yaw: -8, twist: -14, pitch: -6, bend: -8, hunch: 8, fu: -8, ft: 6, fr: 0, nx: 10, nz: 12, lhx: 15, lhy: 7, lhz: 31, jaw: 0.7, eyes: 2, lfx: 8, rfx: -8 };
+const hold: TkMove = {
+  long: 1.35, fps: 20, n: 27,
+  pose: beats(1.35, [
+    [0.12, { ...POST, lhx: -4, lhy: 6, lhz: -6, twist: 10, px: -4 }], [PADLOCK.up, UPHELD, 'out'], [PADLOCK.snap - 0.1, { ...UPHELD, lhz: 32, pz: 0, bend: -10 }, 'lin'],
+    [PADLOCK.snap, { ...UPHELD, lhx: 21, lhz: 24, pz: -9, pitch: 10, bend: 8, jaw: 1 }, 'lin'], [1.0, { ...UPHELD, lhx: 20, lhz: 22, pz: -9, pitch: 10, bend: 8 }, 'lin'],
+    [PADLOCK.back, { ...POST, lhx: -4, lhy: 8, lhz: -4, twist: 12, pz: -6 }], [1.35, BRACE],
+  ], BRACE),
+};
+/** The key in his fingers at `t`: turned a quarter as he holds it up, and round at a stroke as it bites. */
+const hotOf = (t: number, s: Skeleton): TkFrame['hot'] => {
+  if (t < 0.12 || t > PADLOCK.back) return undefined;
+  const up = sm((t - 0.12) / 0.16) * (1 - sm((t - 1.02) / 0.16)), g = (40 + 70 * sm((t - PADLOCK.up) / 0.5) + 150 * sm((t - PADLOCK.snap + 0.1) / 0.1)) * D, d = norm(lerp3([0, 0, 1], [0.35, 0, -1], up < 0.5 ? 1 : 0)), w: V3 = d[2] > 0 ? [0.14, 0, 1] : [0, 0, -1];
+  // (held by its bow, the bit in the air)
+  return { c: s.handL, d: norm(w), n: norm([Math.cos(g), Math.sin(g), 0]), L: 35, tip: true, seed: 1, k: t < PADLOCK.snap ? 0.35 + 0.35 * sm((t - PADLOCK.up) / 0.5) : 1 };
+};
+
 // --- HE FALLS: like a bunch of keys -------------------------------------------------------------------------------------------------------------------------------------
 /** He drives the key upright into the floor, hangs from its ring by both hands and swings round it; then there is nobody in the coat: it drops, and the mantle, caught on
  * the key, slides off it key by key. The key stands. */
@@ -218,8 +238,8 @@ const die: TkMove = {
     [FALL.empty, { px: 24, py: 21, pz: -31, yaw: -100, pitch: -10, bend: -4, twist: -10, roll: 0, lfx: 22, lfy: 30, rfx: 14, rfy: 34, lfp: 60, rfp: 60, fu: 26, ft: -96, fr: 20, jaw: 0.2, eyes: 0.4 }],
   ], BRACE),
 };
-export const TK_MOVES: Readonly<Record<string, TkMove>> = { idle, walk, reel, die, wake, right, left, cut, haul, miss, lock };
-export const TK_LISTS = ['idle', 'walk', 'reel', 'die', 'wake', 'right', 'left', 'cut', 'haul', 'miss', 'lock'] as const;
+export const TK_MOVES: Readonly<Record<string, TkMove>> = { idle, walk, reel, die, wake, right, left, cut, haul, miss, lock, hold };
+export const TK_LISTS = ['idle', 'walk', 'reel', 'die', 'wake', 'right', 'left', 'cut', 'haul', 'miss', 'lock', 'hold'] as const;
 void FOOT;
 
 // --- A POSE MADE A SKELETON ----------------------------------------------------------------------------------------------------------------------------------------------
@@ -389,5 +409,5 @@ const burns = (m: TkMove, t: number): number => m === die ? 0.75 * (1 - sm((t - 
 const glintOf = (m: TkMove, i: number): number => (m.loop ? Math.floor((i / m.n) * (m === walk ? 4 : 9)) * (m === walk ? 2 : 1) : Math.floor(i / 4)) % LOW;
 export function frameOf(m: TkMove, i: number): TkFrame {
   const t = i / m.fps, g = stoodAt(m, t), h = hungOf(m)[Math.min(i, m.n - 1)];
-  return { lamp: { ...lampOf(m)[Math.min(i, m.n - 1)], k: clamp(burns(m, t)) }, glint: glintOf(m, i), s: g.s, head: g.head, key: g.key, handL: g.pose.two > 0.6, coat: h.coat, mantle: h.mantle, jaw: g.pose.jaw, eyes: g.pose.eyes, irons: m.irons?.(t, g.s) ?? null, sheet: sheetOf(m, t), ...(m.empties !== undefined && t > m.empties + 1e-6 ? fallen(m, t) : {}) };
+  return { hot: m === hold ? hotOf(t, g.s) : undefined, lamp: { ...lampOf(m)[Math.min(i, m.n - 1)], k: clamp(burns(m, t)) }, glint: glintOf(m, i), s: g.s, head: g.head, key: g.key, handL: g.pose.two > 0.6, coat: h.coat, mantle: h.mantle, jaw: g.pose.jaw, eyes: g.pose.eyes, irons: m.irons?.(t, g.s) ?? null, sheet: sheetOf(m, t), ...(m.empties !== undefined && t > m.empties + 1e-6 ? fallen(m, t) : {}) };
 }

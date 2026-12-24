@@ -149,7 +149,7 @@ func _act(dt: float, way: Vector2, hooked: bool) -> bool:
 	# (SWIPE+HOLD, swipe_hold.gd, on: Space is told apart by how long it is held, hero.gd; never the move as it goes down)
 	if Input.is_action_just_pressed("lunge") and not SwipeHold.on:
 		dodge = h._pointer(way, float(_def(2)["range"]))
-	if dodge != Vector2.INF and not hooked and h.move_open(2):
+	if dodge != Vector2.INF and not hooked and h.answers(2):
 		_use_evasive(dodge, way)
 		if not move.is_empty():
 			return true
@@ -174,7 +174,7 @@ func _act(dt: float, way: Vector2, hooked: bool) -> bool:
 			var q := queued
 			queued = {}
 			_use_skill(1, Vector2(q["tx"], q["ty"]))
-	var fire: bool = Input.is_action_pressed("attack") or h.auto_attack
+	var fire: bool = (Input.is_action_pressed("attack") or h.auto_attack) and h.shut_i != 0
 	h.auto_attack = false
 	if fire:
 		# (not in another attack's wind-up, nor on top of a slow attack only just landed: its follow-through seen out, all but the
@@ -284,7 +284,7 @@ func _use_basic(at: Vector2) -> void:
 
 func _use_skill(i: int, at: Vector2) -> void:
 	# (THE FIRST LEVELS: not before its level)
-	if not h.move_open(i):
+	if not h.answers(i):
 		return
 	# (one that is being held is already being made: the button held down does not ask for another)
 	if not channel.is_empty() or charges[i] < 1:

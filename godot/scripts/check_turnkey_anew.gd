@@ -19,6 +19,7 @@ const POSES := [
 	["key_a", 0, [0.4, 0.7, 0.75, 0.784, 0.9, 1.1], Vector2(1.3, 0.1)], ["key_b", 0, [0.7, 0.75, 0.784, 0.9], Vector2(0.2, 1.3)], ["key_c", 4, [0.8, 0.9, 1.14, 1.3], Vector2(1.3, 0.1)],
 	["haul_a", 1, [0.5, 0.8, 1.04, 1.12, 1.24, 1.4, 1.55, 1.7, 1.9, 2.3, 2.46, 2.8, 3.1, 3.3], Vector2(4.1, 0.3)], ["haul_b", 1, [0.8, 1.14, 1.55, 1.75, 2.46], Vector2(-0.6, 3.4)],
 	["lock_a", 2, [0.3, 0.7, 0.9, 0.95, 1.2, 1.36, 1.45, 1.7, 1.95, 2.2], Vector2(2.6, -0.4)], ["lock_b", 2, [0.7, 0.95, 1.4, 1.7, 2.2], Vector2(-0.3, 1.2)],
+	["lockout", 5, [0.2, 0.5, 0.85, 0.95, 1.1, 1.3, 1.7, 2.4], Vector2(2.6, 0.2)],
 	["wake", 3, [0.2, 0.55, 0.9, 1.2, 1.5], Vector2(3.4, 0.6)],
 ]
 ## (`--pose=side`: the blows from six facings, thirty pictures a second round the blow: body and what it sends out side by side)
@@ -37,7 +38,7 @@ func run(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
-	if not M._arg("what") == "hands":
+	if not M._arg("what") in ["hands", "mask"]:
 		await _arrive("warrior")
 		if tk == null:
 			print("TKANEW WRONG: no turnkey on the floor")
@@ -53,6 +54,10 @@ func run(main, hero, d: String) -> void:
 			await _rules()
 		"hands":
 			await _hands()
+		"mask":
+			await _mask()
+		"padlock":
+			await _padlock_film()
 		"fight":
 			await _fight()
 		_:
@@ -114,7 +119,7 @@ func _alone() -> void:
 ## Till his own rules have begun to run (the floor's first moments hold everybody).
 func _runs() -> void:
 	tk.wake_up()
-	tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0]
+	tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0, 99.0]
 	tk.h2.woken = true
 	var t := 0.0
 	while t < 20.0 and float(tk.h2.cds[0]) > 98.9:
@@ -134,7 +139,7 @@ func _calm() -> void:
 		tk.h2._off = Vector2.INF
 	tk.h2.act = null
 	tk.state = "chase"
-	tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0]
+	tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0, 99.0]
 	tk.life = tk.max_life
 	h.life = h.max_life
 
@@ -203,7 +208,7 @@ func _look() -> void:
 		_calm()
 		_put(rel)
 		for i in 40:
-			tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0]
+			tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0, 99.0]
 			tk.world = h.world - rel
 			tk.face = rel.normalized()
 			await _frame()
@@ -229,7 +234,7 @@ func _poses() -> void:
 		_calm()
 		_put(P[3])
 		for i in 12:
-			tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0]
+			tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0, 99.0]
 			tk.face = P[3].normalized()
 			await _frame()
 		_put(P[3])
@@ -249,7 +254,7 @@ func _poses() -> void:
 		while tk.h2.act != null:
 			await _frame()
 		for i in 30:
-			tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0]
+			tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0, 99.0]
 			await _frame()
 	if M._arg("pose") == "" or M._arg("pose") == "fall":
 		_calm()
@@ -396,7 +401,7 @@ func _rules() -> void:
 ## One of his moves made at the hero standing `rel` from him: what it takes, and when.
 func _one(home: Vector2, i: int, rel: Vector2, how := "", when := 0.0) -> void:
 	for k in 200:
-		tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0]
+		tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0, 99.0]
 		if tk.h2.act == null and tk.h2.lock == null:
 			break
 		await _frame()
@@ -418,7 +423,7 @@ func _one(home: Vector2, i: int, rel: Vector2, how := "", when := 0.0) -> void:
 	var began := false
 	while t < 7.0 and (tk.h2.act != null or tk.h2.lock != null):
 		if i != 2:
-			tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0]
+			tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0, 99.0]
 		var L = tk.h2.lock
 		if how == "roll" and tk.h2.irons != null and is_instance_valid(tk.h2.irons) and tk.h2.irons.on and not began:
 			began = true
@@ -484,7 +489,7 @@ func _hot(p: Vector2, soon: float) -> bool:
 				if w - at > -0.03 and w - at < soon and d.length() < 2.1 and d.dot(tk.face) > -0.25 * d.length():
 					return true
 		if a["id"] == "tk_haul" and not tk.h2.act.get("short", false):
-			if at < 1.26 and not _takes(1) and 1.05 - at < soon and d.dot(tk.face) > 0.0 and absf(d.cross(tk.face)) < 0.75:
+			if at < 1.26 and not _takes(1) and 1.05 - at < soon and d.dot(tk.face) > 0.0 and absf(d.cross(tk.face)) < 0.6 + 0.15 * d.length():
 				return true
 			if at > 1.86 and at < 2.5 and 2.46 - at < soon and d.length() < 2.3 and d.dot(tk.face) > 0.0 and absf(d.cross(tk.face)) < 0.95:
 				return true
@@ -547,6 +552,25 @@ func _play() -> void:
 	h.auto_attack = false
 	_n += 1
 	var p: Vector2 = h.world
+	if M._arg("hand") == "far" and not tk.dead:
+		# (six tiles off, whatever comes, shooting; cornered, along the wall to where there is most room)
+		var d: float = p.distance_to(tk.world)
+		if d < 5.6:
+			var best := Vector2.ZERO
+			var most := -INF
+			for i in 16:
+				var w := Vector2.from_angle(i * TAU / 16.0)
+				var q := p + w * 1.2
+				if not _open(q) or not _open(p + w * 0.6):
+					continue
+				var v: float = q.distance_to(tk.world) + 0.25 * w.dot((Vector2(CR.rooms["turnkey"].position) + Vector2(5.5, 4.5) - p).normalized())
+				if v > most:
+					most = v
+					best = w
+			_go(best)
+		h._turn((tk.world - p).normalized())
+		h.auto_attack = d > 4.4
+		return
 	if _locked(p):
 		return
 	if fair and _hot(p, 0.5 if posmod(_n / 75, 2) == 0 else (0.05 if film else 0.16)):
@@ -609,6 +633,10 @@ func _play() -> void:
 	h.auto_attack = p.distance_to(foe.world) < 1.7
 
 
+## How often each of his moves was used, and how often it took the hero, over all the fights of this run.
+var _all_told := {}
+
+
 ## One fight, from his room's way in to the end of one of them: [won, seconds, his life left].
 func _bout(most: float, tell := false) -> Array:
 	var r: Rect2i = CR.rooms["turnkey"]
@@ -619,6 +647,11 @@ func _bout(most: float, tell := false) -> Array:
 	var t := 0.0
 	var was := ""
 	var saw := 0
+	# (`--stats=1`: how often his moves take the hero: he six times as hard to kill, the hero never down; not how deadly he is)
+	var stats: bool = M._arg("stats") == "1"
+	if stats:
+		tk.max_life *= 6.0
+		tk.life = tk.max_life
 	while t < most and is_instance_valid(tk) and not tk.dead and h.alive:
 		await _frame()
 		t += M.get_process_delta_time()
@@ -627,6 +660,13 @@ func _bout(most: float, tell := false) -> Array:
 			if s != null:
 				now += s.get_width() * s.get_height()
 		saw = maxi(saw, now)
+		if stats:
+			h.life = h.max_life
+		# (`--dies=<seconds>`: he falls then, and not before)
+		if M._arg("dies") != "":
+			tk.life = maxf(tk.life, 50.0)
+			if t >= float(M._arg("dies")):
+				tk.damage(1e7)
 		if h.life < h.max_life * 0.4 and M.loot.potions > 0:
 			M.loot.drink()
 		var doing: String = tk.h2.acts[tk.h2.act["i"]]["id"] if tk.h2.act != null else ""
@@ -634,6 +674,9 @@ func _bout(most: float, tell := false) -> Array:
 			print("TKFIGHT %.1f s, picture %d: %s; his life %d, the hero's %d" % [t, Engine.get_process_frames(), doing, tk.life, h.life])
 		was = doing
 		_play()
+	for k in tk.h2.tally if New.TURNKEY_ANEW else {}:
+		var q: Array = _all_told.get(k, [0, 0])
+		_all_told[k] = [q[0] + tk.h2.tally[k][0], q[1] + tk.h2.tally[k][1]]
 	h.auto_attack = false
 	_go(Vector2.ZERO)
 	if tell:
@@ -644,13 +687,247 @@ func _bout(most: float, tell := false) -> Array:
 
 
 
+## THE PADLOCK'S FILM: on his HOLD, opened by a blow; on his SWIPE, waited out. (`--frames=<dir>`)
+func _padlock_film() -> void:
+	const SwipeHold := preload("res://scripts/swipe_hold.gd")
+	SwipeHold.on = false
+	_alone()
+	var home: Vector2 = tk.world + Vector2(0.6, 0.4)
+	tk.world = home
+	tk.wake_up()
+	tk.h2.woken = true
+	tk.set_meta("own_ring", true)
+	tk.max_life = 2000.0
+	tk.life = 2000.0
+	h.unhurt = false
+	film = true
+	fair = true
+	var side := Vector2(0.74, -0.67)
+	h.world = home + side * 3.0
+	h._place()
+	for i in 24:
+		tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0, 99.0]
+		tk.h2._off = Vector2.INF
+		tk.world = home
+		h.world = home + side * 3.0
+		await _frame()
+	_snd_from = Engine.get_process_frames()
+	print("TKFIGHT FROM %d: the padlock" % _snd_from)
+	# (each: which button; how long the hero holds back from striking him after it snaps; how long it goes on)
+	for round_ in [[1, 1.7, 9.5], [2, 99.0, 11.0]]:
+		tk.h2.choose = round_[0]
+		tk.h2._off = Vector2.INF
+		while tk.h2.act != null:
+			tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0, 99.0]
+			await _frame()
+		tk.h2._start(tk, tk.h2.acts, 5, h)
+		print("TKFIGHT %.1f s, picture %d: tk_padlock; %d" % [(Engine.get_process_frames() - _snd_from) / 30.0, Engine.get_process_frames(), round_[0]])
+		var t := 0.0
+		var on := -1.0
+		var off := -1.0
+		var tried := 0
+		while t < float(round_[2]):
+			await _frame()
+			t += M.get_process_delta_time()
+			# (his everyday blow alone between)
+			tk.h2.cds = [0.0, 99.0, 99.0, 99.0, 99.0, 99.0]
+			_go(Vector2.ZERO)
+			h.auto_attack = false
+			h.auto_whirl = false
+			var o: Vector2 = h.world - tk.world
+			var hand := side if o.dot(side) >= 0.0 else -side
+			if h.shut_i >= 0 and on < 0.0:
+				on = t
+				print("TKFIGHT %.1f s, picture %d: locked" % [(Engine.get_process_frames() - _snd_from) / 30.0, Engine.get_process_frames()])
+			if on >= 0.0 and h.shut_i < 0 and off < 0.0:
+				off = t
+				print("TKFIGHT %.1f s, picture %d: open" % [(Engine.get_process_frames() - _snd_from) / 30.0, Engine.get_process_frames()])
+			# (he presses the locked one, twice, and it does not answer)
+			if on >= 0.0 and off < 0.0 and tried < 2 and t > on + 0.45 + 0.7 * tried:
+				tried += 1
+				if round_[0] == 1:
+					h.auto_whirl = true
+					Input.action_press("whirl")
+					await _frame()
+					Input.action_release("whirl")
+				else:
+					h.auto_lunge = h.world + hand * 3.0
+				continue
+			if on < 0.0:
+				h._turn(-o.normalized())
+				continue
+			if off < 0.0 and t < on + float(round_[1]):
+				# (out of his reach, waiting)
+				if o.length() < 2.6:
+					_go(o.normalized() if _open(h.world + o.normalized() * 0.8) else o.orthogonal().normalized())
+				else:
+					h._turn(-o.normalized())
+				continue
+			if off >= 0.0 and t > off + 0.25 and t < off + 1.7:
+				# (and now it answers)
+				if round_[0] == 1:
+					var to: Vector2 = tk.world + hand * 1.2 - h.world
+					if to.length() > 0.4:
+						_go(to)
+					h.auto_whirl = o.length() < 1.9
+				elif t < off + 0.35:
+					h.auto_lunge = tk.world
+				continue
+			_play()
+	_go(Vector2.ZERO)
+	h.auto_whirl = false
+	for i in 20:
+		await _frame()
+	print("TKFIGHT TO %d" % Engine.get_process_frames())
+	var f := FileAccess.open(dir + "/sounds.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(_snd))
+	f.close()
+
+
+## THE MASKS ON THE HERO'S BUTTONS, both of them, without a boss: a button locked (the Turnkey, hero.gd button_shut) and a word struck out (the Censor, hero.gd word_struck).
+## Nothing of his is written, and both are off when their time is up, when he falls, when the floor is left, and in the game begun again.
+var _bad := 0
+func _is(ok: bool, what: String) -> void:
+	if not ok:
+		_bad += 1
+	print("TKMASK %s  %s" % ["ok   " if ok else "WRONG", what])
+
+
+func _secs(t: float) -> void:
+	var s := 0.0
+	while s < t:
+		await _frame()
+		s += M.get_process_delta_time()
+
+
+func _mask() -> void:
+	const SwipeHold := preload("res://scripts/swipe_hold.gd")
+	for cls in ["warrior", "ranger", "brawler"]:
+		await _arrive(cls)
+		_alone()
+		tk.set_process(false)
+		tk.world += Vector2(0, 0)
+		h.unhurt = true
+		h.practice = false
+		var L = h.loadout
+		if L.front[0].size() > 0 and L.front[0][0] == null:
+			L.put(0, "front", "fire")
+		# (as a run saved and read again has him, to be measured against)
+		Save.restore_run(M, JSON.parse_string(JSON.stringify(Save.run_of(M))))
+		L = h.loadout
+		var strip := func(s: String) -> String: return JSON.stringify([h.loadout.front, h.loadout.behind, h.loadout.id(0), h.loadout.id(1), h.loadout.id(2), Save.run_of(M)["front"], Save.run_of(M)["behind"], M.loot.words])
+		var whole: String = strip.call("")
+		# (what each button does: a count that goes up when it is used)
+		var did := func(i: int) -> bool:
+			h.world = tk.world + Vector2(1.6, 0.4)
+			h.mana = h.max_mana
+			if h.roll != null:
+				h.roll.cd = 0.0
+			var c0: int = h.casts_of(i) if h.has_method("casts_of") else 0
+			var r0: int = h.roll.rolls if h.roll != null else 0
+			var u0: Array = h.uses.duplicate() if h.get("uses") != null else [0, 0, 0]
+			var used := false
+			for k in 34:
+				if i == 0:
+					h.auto_attack = true
+				elif i == 1:
+					h.auto_whirl = true
+				elif k == 2:
+					h.auto_roll = h.world + Vector2(2, 0)
+				await _frame()
+				used = used or h._act != "" or (h.kit != null and (not h.kit.windup.is_empty() or not h.kit.channel.is_empty() or not h.kit.attack.is_empty() or (h.kit.get("mv") != null and not h.kit.mv.is_empty()))) \
+						or (h.roll != null and h.roll.rolls > r0)
+			h.auto_attack = false
+			h.auto_whirl = false
+			# (what the Brawler has waiting its turn played out first)
+			var w := 0.0
+			while w < 9.0 and (w < 1.4 or (h.kit != null and (not h.kit.attack.is_empty() or (h.kit.get("queue") != null and (not h.kit.queue.is_empty() or not h.kit._waiting.is_empty() or not h.kit.mv.is_empty()))))):
+				await _frame()
+				w += M.get_process_delta_time()
+			return used
+		SwipeHold.on = true
+		await _secs(0.4)
+		for i in 3:
+			_is(await did.call(i), "%s: button %d answers before" % [cls, i])
+			_is(h.button_shut(i, 9.0) and h.shut_i == i, "%s: button %d is locked" % [cls, i])
+			await _secs(0.1)
+			_is(not await did.call(i), "%s: locked, it does nothing" % cls)
+			var other: int = (i + 1) % 3
+			_is(await did.call(other), "%s: another one still answers" % cls)
+			_is(strip.call("") == whole, "%s: nothing of his is written" % cls)
+			h.button_home()
+			await _secs(0.8)
+			_is(await did.call(i), "%s: open again, it answers" % cls)
+		if cls != "warrior":
+			continue
+		var t := 0.0
+		h.button_shut(1, 5.0)
+		while h.shut_i >= 0 and t < 9.0:
+			await _frame()
+			t += M.get_process_delta_time()
+		_is(absf(t - 5.0) < 0.2, "off by itself after 5 s (%.2f)" % t)
+		_is(L.strike_out(0, "front", 0), "a word struck out beside it")
+		h.word_struck(0, "front", 0, 9.0)
+		h.button_shut(1, 9.0)
+		_is(strip.call("") == whole, "both on: his slots as they were")
+		h.fresh_place()
+		_is(h.shut_i < 0 and L.struck == null and strip.call("") == whole, "both off when the floor is left")
+		h.word_struck(0, "front", 0, 9.0)
+		h.button_shut(1, 9.0)
+		var saved: String = JSON.stringify(Save.run_of(M))
+		_is(not saved.contains("shut") and not saved.contains("struck"), "the save made while they are on knows of neither")
+		Save.restore_run(M, JSON.parse_string(saved))
+		if strip.call("") != whole:
+			print("TKMASK was %s\nTKMASK now %s" % [whole.left(900), strip.call("").left(900)])
+		_is(strip.call("") == whole, "the game closed and begun again from it: all as it was")
+		h.button_home()
+		h.word_home()
+		h.button_shut(0, 9.0)
+		h.word_struck(0, "front", 0, 9.0)
+		h.unhurt = false
+		h._fall()
+		_is(h.shut_i < 0 and h.loadout.struck == null and not h.alive, "both off when the hero falls")
+		await _secs(0.5)
+		await _arrive(cls)
+		_alone()
+		# (his own rules: a blow opens it; not while it is not yet shut; never the same twice, his tap not first; off at his fall)
+		tk.set_process(true)
+		await _runs()
+		h.unhurt = true
+		await _secs(1.5)
+		print("TKMASK his state: untouched %s, alive %s, answers %s" % [h.untouched(), h.alive, [h.answers(0), h.answers(1), h.answers(2)]])
+		var seq := []
+		for k in 7:
+			tk.h2.lit_t = 0.0
+			h.button_home()
+			tk.h2._snap(tk, h)
+			seq.append(h.shut_i)
+		var twice := false
+		for k in 6:
+			twice = twice or seq[k] == seq[k + 1]
+		_is(not twice and seq[0] != 0 and not seq.has(-1), "never the same twice running, his tap not the first: %s" % [seq])
+		tk.damage(1.0)
+		_is(h.shut_i < 0 and tk.h2.lit_t <= 0.0, "one blow on him while the key glows opens it")
+		_calm()
+		tk.h2._start(tk, tk.h2.acts, 5, h)
+		await _secs(0.4)
+		tk.damage(1.0)
+		await _secs(1.0)
+		_is(h.shut_i < 0, "a blow on him as he holds it up stops it")
+		tk.h2._snap(tk, h)
+		tk.damage(1e6)
+		await _frame()
+		_is(tk.dead and h.shut_i < 0, "off at his fall")
+	print("TKMASK done: %d wrong" % _bad)
+
+
 func _hands() -> void:
 	fair = M._arg("hand") != "never"
 	var fell := 0
 	var fights := 0
 	for cls in (M._arg("heroes").split(",") if M._arg("heroes") != "" else ["warrior", "ranger", "mage", "warlock", "tinkerer", "brawler"]):
-		for k in 2:
-			seed(100 + k * 17)
+		for k in (1 if M._arg("stats") == "1" else 2):
+			seed(100 + k * 17 + 1000 * int(M._arg("seed")))
 			await _arrive(cls)
 			if tk == null:
 				print("TKHANDS WRONG: no turnkey")
@@ -665,7 +942,8 @@ func _hands() -> void:
 			if not h.alive:
 				h.life = h.max_life
 				h.alive = true
-	print("TKHANDS %s: fell in %d of %d" % ["fair" if fair else "never", fell, fights])
+	print("TKHANDS %s: fell in %d of %d" % [M._arg("hand"), fell, fights])
+	print("TKTALLY %s %s" % [M._arg("hand"), JSON.stringify(_all_told)])
 
 
 ## The rest of the floor gone but his warders; the hero at his room's way in.
@@ -680,6 +958,11 @@ func _stage() -> void:
 
 
 func _fight() -> void:
+	# (`--music=1`: the same fight with its music alone: what else is heard silent)
+	if M._arg("music") == "1":
+		for b in ["Effects", "Voices"]:
+			if AudioServer.get_bus_index(b) >= 0:
+				AudioServer.set_bus_mute(AudioServer.get_bus_index(b), true)
 	_stage()
 	var r: Rect2i = CR.rooms["turnkey"]
 	# (down hall B's own middle, by its door into his room)

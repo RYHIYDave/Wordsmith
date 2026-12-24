@@ -43,6 +43,8 @@ export interface TkFrame {
   sheet?: { a: V3[]; b: V3[]; hot: number[] }[];
   /** The lantern that hangs at his key's bow: where it is hung, where it hangs, how bright it burns. */
   lamp?: { at: V3; c: V3; k: number };
+  /** The key he holds up, that locks: burning. */
+  hot?: MantleKey & { k: number };
   /** Which key of his mantle catches the light now. */
   glint?: number;
   /** He falls: his coat's rows where the cloth has got to, his sleeves, nobody in them any more. */
@@ -140,6 +142,11 @@ export function solidOf(fr: TkFrame, more?: (b: Solid7) => void): Solid7 {
   const spark = b.stuff({ ramp: TIP, gain: 1.6, lift: 0.5, least: 5, bold: 3, takes: 0 });
   fr.mantle.forEach((k, i) => plume(b, `plume${i}`, iron, i === fr.glint ? spark : tip, i === fr.glint ? { ...k, tip: true } : k));
   greatKey(b, great, fr.key);
+  if (fr.hot) {
+    const { k } = fr.hot, burn = b.stuff({ ramp: COAL, takes: 0, glows: true, bold: 1.6, paint: (_u, _v, tn) => Math.round(3 + 2.6 * k) - tn });
+    plume(b, 'sheethot', burn, burn, { ...fr.hot, tip: true });
+    b.glows.push({ a: fr.hot.c, b: at3(fr.hot.c, fr.hot.d, fr.hot.L), r: 16 + 22 * k, k: 0.4 + 0.5 * k });
+  }
   if (fr.sheet) {
     const heat = b.stuff({ ramp: COAL, takes: 0, glows: true, bold: 1.2, paint: (u, _v, tn) => Math.round(u) - tn });
     fr.sheet.forEach((q, k) => { for (let i = 0; i + 1 < q.a.length; i++) if (q.hot[i + 1] > 0.05) b.quad(`sheet${k}`, heat, q.a[i], q.a[i + 1], q.b[i + 1], q.b[i], 0, -1, [6 * q.hot[i], 0, 6 * q.hot[i + 1], 1]); });
@@ -191,12 +198,12 @@ export function solidOf(fr: TkFrame, more?: (b: Solid7) => void): Solid7 {
 }
 export function shrunk(w: ReturnType<typeof stage>): ReturnType<typeof stage> { return Object.assign(Object.create(w) as typeof w, { at: (p: V3) => w.at(mul(p, TK_K)), near: (p: V3) => w.near(mul(p, TK_K)) }); }
 /** HIM from one side. */
-export function paintTk(fr: TkFrame, view: PaintView, more?: (b: Solid7) => void, rim: string | null = ENEMY_RIM, can = TK_CANVAS): { px: Px; ax: number; ay: number; at: (p: V3) => [number, number] } {
+export function paintTk(fr: TkFrame, view: PaintView, more?: (b: Solid7) => void, rim: string | null = ENEMY_RIM, can = TK_CANVAS): { px: Px; ax: number; ay: number; at: (p: V3) => [number, number]; seen: (q: number) => number } {
   const { w, h, ax, ay } = can, st = shrunk(stage(view, ax, ay, can)), dr = paint7(solidOf(fr, more), st, [], w, h, null);
   twoLights(dr, w, h);
   if (fr.glint !== undefined) star(dr, w, h, `plume${fr.glint}t`);
   if (rim) edge(dr.px, rim);
-  return { px: dr.px, ax, ay, at: (p) => st.at(p) as [number, number] };
+  return { px: dr.px, ax, ay, at: (p) => st.at(p) as [number, number], seen: (q) => { const n = dr.names.indexOf(`plume${q}`); let c = 0; for (let k = 0; k < dr.piece.length; k++) if (dr.piece[k] === n && dr.stuff[k] >= 0) c++; return c; } };
 }
 /** HIS TWO EDGES OF LIGHT: the cold of the moon down the left of the picture, the warm of the torches down the right: a hard line where he ends, a dimmer one inside it;
  * and the same, dimmer, where his hat, his sleeve or his key stands before the rest of him. */

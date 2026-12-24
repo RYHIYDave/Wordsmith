@@ -74,8 +74,11 @@ func step(t0: float, t1: float, H: Dictionary) -> void:
 					tk._say(m.mgr.sfx, "gate_fall", -5.0, 1.15, 1)
 			if on:
 				break
-			if q.distance_to(hero.world) < 0.45 and hero.alive and hero._invuln <= 0.0:
+			# (as wide as they have opened by then)
+			var o2: Vector2 = hero.world - m.world
+			if absf(o2.dot(dir) - g) < 0.4 and absf(o2.cross(dir)) < tk.wide(g) and hero.alive and hero._invuln <= 0.0:
 				on = true
+				tk.tell("tk_haul")
 				_shut()
 				break
 			if g > most or not row.map.open_at(floori(q.x), floori(q.y)):
@@ -251,6 +254,12 @@ func _draw() -> void:
 		last = c
 
 
+## The pair opened out as it flies, `k` -1 or 1: how far each is from the middle, screen dots.
+func _open(k: float) -> Vector2:
+	var v: Vector2 = dir.orthogonal() * tk.wide(gone_by) * 0.86 * k * (1.0 - _back)
+	return Iso.to_screen(v.x, v.y)
+
+
 func _draw_cuff() -> void:
 	if _back >= 1.0:
 		return
@@ -265,4 +274,15 @@ func _draw_cuff() -> void:
 	else:
 		var n := int(New._fx["spin_frames"])
 		var f := posmod(int(gone_by * 2.6 + _back * 9.0), n)
-		_cuff.draw_texture_rect_region(New._pic("irons_anew_fly"), Rect2((p - anchor).round(), size), Rect2(f * size.x, 0, size.x, size.y))
+		# (a cuff at either end of the chain between them)
+		var a := p + _open(-1.0)
+		var b := p + _open(1.0)
+		var n2 := maxi(3, int(a.distance_to(b) / 6.0))
+		for i in n2:
+			var c0 := a.lerp(b, float(i) / n2).round()
+			var c1 := a.lerp(b, float(i + 1) / n2).round()
+			_cuff.draw_line(c0, c1, DARK, 5.0 if i % 2 == 0 else 4.0)
+			_cuff.draw_line(c0, c1, IRON[2] if i % 2 == 0 else IRON[1], 2.0)
+		for e in [a, b]:
+			for z in [[7.0, 5.0, DARK], [6.0, 3.0, IRON[2]]]:
+				_cuff.draw_arc(e, z[0], 0.6 + f, 5.6 + f, 10, z[2], z[1])

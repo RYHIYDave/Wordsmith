@@ -93,9 +93,17 @@ static func say(s, name: String, db: float, pitch := 1.0, take := 0) -> void:
 	said.append([name, p.stream.resource_path.get_file(), pitch, db])
 
 
+## A sound made for him, once the game has it; till then one borrowed for it.
+static func say_new(s, name: String, db: float, old: String, old_db: float, old_pitch := 1.0, old_take := 0) -> void:
+	if s != null and ResourceLoader.exists("res://assets/sound/%s_1.mp3" % name):
+		say(s, name, db)
+	else:
+		say(s, old, old_db, old_pitch, old_take)
+
+
 ## His fall, heard: the key driven in; his keys, once for all of them; the great key humming when it stands alone.
 ## [list, seconds, sound, how loud (dB), how high, which take] (his other sounds: turnkey_key.gd)
-const SOUNDS := [["die", 0.2, "golem_hammer", -3.0, 0.85, 2], ["die", 1.05, "f3_ball", -6.0, 0.62, 1], ["die", 2.3, "bell_muffled", -8.0, 0.6, 2]]
+const SOUNDS := [["die", 0.2, "golem_hammer", -3.0, 0.85, 2], ["die", 1.05, "f3_ball", -6.0, 0.62, 1, "turnkey_keysdown"], ["die", 2.3, "bell_muffled", -8.0, 0.6, 2]]
 
 
 static func _sounds(m) -> void:
@@ -107,7 +115,10 @@ static func _sounds(m) -> void:
 		return
 	for q in SOUNDS:
 		if q[0] == m._list and from < q[1] and t >= q[1] and t < float(q[1]) + 0.2:
-			say(m.mgr.sfx, q[2], q[3], q[4], q[5])
+			if q.size() > 6:
+				say_new(m.mgr.sfx, q[6], 0.0, q[2], q[3], q[4], q[5])
+			else:
+				say(m.mgr.sfx, q[2], q[3], q[4], q[5])
 
 
 ## THE VAULT'S KEY is one of those that slid off him: it lies before the heap his coat makes, and is not seen till the last of them is down. (When it may be taken
@@ -153,7 +164,15 @@ static func _h(i: int, k: int) -> float:
 
 ## HIS LINE OF THROW: a chain run out over the floor from him, link by link, slack; it pulls taut as he whirls, and burns from pink to gold; an open
 ## shackle at its end. `a`, `b` tiles; `k` how far along the warning is (1: it holds still).
+## Two of them, from his hand to either side of where the pair will have opened to (turnkey_key.gd wide).
 static func line(air: CanvasItem, a: Vector2, b: Vector2, k: float) -> void:
+	var v := (b - a).normalized().orthogonal()
+	var d := a.distance_to(b)
+	for s in [-1.0, 1.0]:
+		_line(air, a + v * 0.4 * s, b + v * (0.4 + 0.15 * d) * s, k)
+
+
+static func _line(air: CanvasItem, a: Vector2, b: Vector2, k: float) -> void:
 	var A := Iso.to_screen(a.x, a.y)
 	var B := Iso.to_screen(b.x, b.y)
 	var full := A.distance_to(B)

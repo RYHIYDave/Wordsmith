@@ -46,6 +46,46 @@ var hold_ring = null
 var _hold_ring_r = null
 
 
+## A WORD STRUCK OUT (the Censor painted anew, act2/censor_word.gd): {skill, side, idx, w}, or null. IT IS A MASK AND NEVER A LOSS: `front`
+## and `behind` are not written, and so neither is the save; the word is only left out of what the fight reads (r, wfronts, wbehinds) while it is
+## out. hero.gd keeps its time and brings it home (word_home).
+var struck = null
+
+
+## Strikes out the word in slot `idx` of a side of move `i`; false: there is none.
+func strike_out(i: int, side: String, idx: int) -> bool:
+	var g := slots(i, side)
+	if idx < 0 or idx >= g.size() or g[idx] == null:
+		return false
+	struck = {"skill": i, "side": side, "idx": idx, "w": g[idx]}
+	_r = [null, null, null]
+	return true
+
+
+func give_back() -> void:
+	if struck != null:
+		struck = null
+		_r = [null, null, null]
+
+
+## Whether the word struck out is the one in that slot. (Taken out of its slot, or another set there: nothing is struck out any more.)
+func is_struck(i: int, side: String, idx: int) -> bool:
+	if struck == null or int(struck["skill"]) != i or struck["side"] != side or int(struck["idx"]) != idx:
+		return false
+	var g := slots(i, side)
+	return idx < g.size() and g[idx] == struck["w"]
+
+
+## A side of all his moves as the fight reads it: his own slots, the word struck out left empty (a copy; his own are never written).
+func _unstruck(all: Array, side: String) -> Array:
+	if struck == null or not is_struck(int(struck["skill"]), side, int(struck["idx"])):
+		return all
+	var out := all.duplicate()
+	out[int(struck["skill"])] = (all[int(struck["skill"])] as Array).duplicate()
+	out[int(struck["skill"])][int(struck["idx"])] = null
+	return out
+
+
 ## His level, and whether the ring is lit: the slots there are now. A slot that opens is empty; none is ever taken away.
 func set_level(lv: int, lit: bool) -> void:
 	level = lv
@@ -173,6 +213,9 @@ func take(i: int, side: String, k: int) -> String:
 	var g := slots(i, side)
 	if k < 0 or k >= g.size() or g[k] == null:
 		return ""
+	# (the word struck out, taken out of its slot: in his hand it is his own, and nothing is struck out any more)
+	if is_struck(i, side, k):
+		give_back()
 	var w: String = g[k]
 	g[k] = null
 	_r[i] = null
@@ -199,7 +242,7 @@ func wfronts(i: int) -> Array:
 	if i == 1 and hold_ring != null:
 		return Words.with_parts([hold_ring["w"]])
 	r(i)
-	return Words.with_parts(eff[i]["front"] if eff[i] != null else front[i])
+	return Words.with_parts(eff[i]["front"] if eff[i] != null else _unstruck(front, "front")[i])
 
 
 ## The same of the words behind move `i`.
@@ -207,7 +250,7 @@ func wbehinds(i: int) -> Array:
 	if i == 1 and hold_ring != null:
 		return Words.with_parts([hold_ring["w"]])
 	r(i)
-	return Words.with_parts(eff[i]["behind"] if eff[i] != null else behind[i])
+	return Words.with_parts(eff[i]["behind"] if eff[i] != null else _unstruck(behind, "behind")[i])
 
 
 ## Whether move `i` carries word `w` on either side.
@@ -258,12 +301,14 @@ func r(i: int) -> Dictionary:
 		var none := func(_w): return null
 		var by: String = cls if str(grows[i]) == "" else str(grows[i])
 		# (UNIQUE ITEMS: what the uniques worn make of its words: uniques.gd bend; its slots' own with none worn)
-		var f: Array = front[i]
-		var b: Array = behind[i]
+		var fs := _unstruck(front, "front")
+		var bs := _unstruck(behind, "behind")
+		var f: Array = fs[i]
+		var b: Array = bs[i]
 		var bent := {}
 		eff[i] = null
 		if uq != null and not uq.worn.is_empty():
-			bent = uq.bend(i, front, behind)
+			bent = uq.bend(i, fs, bs)
 			f = bent["front"]
 			b = bent["behind"]
 			eff[i] = {"front": f, "behind": b}
@@ -278,11 +323,13 @@ func r(i: int) -> Dictionary:
 func r_with(i: int, d: Dictionary) -> Dictionary:
 	var none := func(_w): return null
 	var by: String = cls if str(grows[i]) == "" else str(grows[i])
-	var f: Array = front[i]
-	var b: Array = behind[i]
+	var fs := _unstruck(front, "front")
+	var bs := _unstruck(behind, "behind")
+	var f: Array = fs[i]
+	var b: Array = bs[i]
 	var bent := {}
 	if uq != null and not uq.worn.is_empty():
-		bent = uq.bend(i, front, behind)
+		bent = uq.bend(i, fs, bs)
 		f = bent["front"]
 		b = bent["behind"]
 	var out: Dictionary = Words.resolve(id(i), f.map(none) if hushed else f, b.map(none) if hushed else b, d, by, limit, {} if hushed else bent)
