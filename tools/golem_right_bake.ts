@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { LOOKS, show } from '../src/art/golem_right';
+import { LOOKS, UNLIT, show } from '../src/art/golem_right';
 import { GOLEM, M_GOLEM } from '../src/art/golem_right_poses';
 import type { Clip } from '../src/art/golem_right_poses';
 import type { Shown } from '../src/art/mountain_solid';
@@ -36,6 +36,8 @@ if (mode === 'side') {
   fs.writeFileSync(path.join(dir, 'lists.json'), JSON.stringify(Object.fromEntries(Object.entries(SETS).map(([k, c]) => [`two_${k}`, { sides: 4, lists: Object.keys(c).map((m) => ({ name: m, fps: c[m].fps })) }]))));
   LOOKS.forEach((P, i) => fs.writeFileSync(path.join(dir, `pal_rgolem_${i}.png`), encodePng(P.length, 1, Buffer.from(P.flatMap((c) => [...c])))));
   fs.writeFileSync(path.join(dir, 'pal_m_rgolem_0.png'), encodePng(LOOKS[0].length, 1, Buffer.from(LOOKS[0].flatMap((c) => [...c]))));
+  // (what he leaves lying in the shade: its list without the shade it throws)
+  fs.writeFileSync(path.join(dir, 'pal_m_rgolem_1.png'), encodePng(UNLIT.length, 1, Buffer.from(UNLIT.flatMap((c) => [...c]))));
   console.log(`${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }
 function grey(w: number, h: number, d: Uint8Array): Buffer {

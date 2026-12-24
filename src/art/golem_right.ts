@@ -208,7 +208,7 @@ const strands = (p: V3): number => 1.3 * noise([p[0], p[1], p[2] * 0.3], 2.6, 45
 const drilled = (a: number, u: number, gap: number, deep: number, half: number, seed: number): number | null => { const i = Math.floor(a / gap), t = (a - (i + 0.5) * gap) / half, l = deep * (0.7 + 0.5 * hash(i, seed)); return Math.abs(t) < 1 && u < l - 1.5 * t * t ? t : null; };
 const shaded = (o: Shape): Drawn => (pc, f, fi, p) => {
   const h = lie(p), eyes = o.eyes ?? 0, burn = o.glow ?? 0;
-  if (pc.bone === 'loose') return pc.m === X.dust ? { m: X.dust, k: 0.24 * (noise(p, 5, pc.seed) - 0.5) + pc.k } : pc.m === X.void ? { m: X.void, k: 0.2 } : { m: pc.m, k: 0.1 * (hash(fi, pc.seed) - 0.5), b: f.tag === BROKE ? leans(split, p, 0.7) : leans(pitted, p, 0.5) };
+  if (pc.bone === 'loose') return pc.m === X.dust ? { m: X.dust, k: 0.24 * (noise(p, 5, pc.seed) - 0.5) + pc.k } : pc.m === X.void ? { m: X.void, k: 0.2 } : pc.m === X.cast ? { m: X.cast, k: 0 } : { m: f.tag === BROKE ? X.fresh : pc.m, k: pc.lay === -2 ? pc.k : 0.1 * (hash(fi, pc.seed) - 0.5), b: f.tag === BROKE || pc.lay === -2 ? leans(split, p, 0.8) : leans(pitted, p, pc.m === X.pave ? 1.3 : 0.5) };
   if (pc.m === X.eye) {
     // (white-hot in the middle, torn at its rim)
     const c: V3 = pc.seed === 87 ? [40, 8, 49.8] : [40, -6.8, 49.4], l = Math.hypot((p[1] - c[1]) * 0.8, p[2] - c[2]) + (noise(p, 1.5, 47) - 0.5) * 1.3;
@@ -312,5 +312,5 @@ export function golem(P: Pose, loose: Loose[] = []): Shape {
   return { pieces: loose.length ? [...own, ...loose.map((e) => e.piece)] : own, go: (p, i) => (i >= n ? loose[i - n].go : B && p.bone === 'stone' ? B : at(p.m === X.turf && p.bone === 'chest' ? 'sod' : p.bone)), at, dots, shines, size: SIZE, eyes: P.eyes, glow: P.glow };
 }
 export const show = (o: Shape, v: number): Shown => paintStone(o, v, shaded(o));
-export { LOOKS } from './golem_right_stone';
+export { LOOKS, UNLIT } from './golem_right_stone';
 export { PALETTE, X, BEDS, lerp, CUT };

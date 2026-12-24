@@ -207,7 +207,8 @@ static func _put(P, p: Dictionary, key: String, kind: String, list: String, i: i
 	var f: Dictionary = fig.frame(way.x, way.y, list, i)
 	s.visible = true
 	s.texture = f["tex"]
-	ink(s, _now(LOOSE[kind]), 0)
+	# (what lies in the shade throws none of its own: his stones have a list without it)
+	ink(s, _now(LOOSE[kind]), 1 if GOLEM_RIGHT and kind == "qgolem" and p.get("two_light", Color.WHITE).r < 0.95 else 0)
 	var scr := Iso.to_screen(at.x, at.y)
 	s.position = Vector2(scr.x, scr.y + 16.0 * deeper)
 	s.offset = f["offset"] - Vector2(0, 16.0 * deeper)
@@ -248,7 +249,7 @@ static func _stands(P, p: Dictionary) -> bool:
 			if s != null and is_instance_valid(s):
 				s.visible = false
 			var since: float = t - float(p["hit"])
-			_put(P, p, "fx_two", "qgolem", "smash", floori(since * 30.0), Vector2(p["b"], p["c"]), Vector2(1, 0), FLAT if since > 0.35 else 0.0)
+			_put(P, p, "fx_two", "qgolem", "smash", floori(since * 30.0), Vector2(p["b"], p["c"]), Vector2(1, 0), FLAT if since > 0.35 and not GOLEM_RIGHT else 0.0)
 			return true
 		"scorpion:glob":
 			var since: float = t - float(p["hit"])

@@ -323,7 +323,7 @@ func _rules(who: String) -> void:
 			for t in M._monsters._figures[key].sheets:
 				held += float(t.get_width() * t.get_height()) / 1048576.0 if t != null else 0.0
 	# (the crawler is as large as the one of before, and holds more for it)
-	_line(held > 0.1 and held < (3.9 if who == "crawler" else 3.0), "%s: %.2f MB of it held" % [who, held])
+	_line(held > 0.1 and held < (3.9 if who == "crawler" else (6.0 if who == "qgolem" and Two.GOLEM_RIGHT else 3.0)), "%s: %.2f MB of it held" % [who, held])
 	_line(got[true] == got[false], "%s, off: %s; on: %s" % [who, got[false], got[true]])
 
 

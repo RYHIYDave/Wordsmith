@@ -25,6 +25,10 @@ const S: Record<string, Stuff> = {
   // (his eyes and the rune: the enemy's pink burning to gold, the quarry's own fire)
   eye: { r: Q.fire, own: 0, bare: true }, ember: { r: Q.fire, own: 0 },
   pave: { r: Q.dust, soak: 0.02 },
+  // (the shade a thing throws on the quarry's floor: one tone, hard)
+  cast: { r: Q.dust, own: 0.39, bare: true },
+  // (the blue shade in a hollow of torn stone: it stays in the shade too)
+  hollow: { r: Q.dust, own: 0.36, bare: true },
   dust: { r: Q.dust, own: 0.76, bare: true, a: 170 },
 };
 const NAMES = Object.keys(S);
@@ -41,6 +45,8 @@ if (PALETTE.length > 256) throw new Error('more colours than a byte holds');
 const blend = (a: readonly Rgb[], b: readonly Rgb[], k: number): Rgb[] => a.map((c, i) => [0, 1, 2].map((q) => Math.round(c[q] + (b[i][q] - c[q]) * k)) as unknown as Rgb);
 const look = (o: Record<string, readonly Rgb[]>): Entry[] => PALETTE.map((e, i) => { const m = Math.floor((i - FIRST) / TONES), r = i >= FIRST ? o[NAMES[m]] : undefined; return r ? [...r[(i - FIRST) % TONES], e[3]] : e; });
 export const LOOKS: Entry[][] = [look({}), look({ rock: blend(Q.lime, Q.hard, 0.45), dressed: blend(Q.lime, Q.hard, 0.3) }), look({ turf: blend(TURF, Q.rope, 0.4), lichen: blend(TURF, Q.rope, 0.4) })];
+/** What lies on the floor in the shade throws no shade of its own. */
+export const UNLIT: Entry[] = PALETTE.map((e, i) => (i >= FIRST && NAMES[Math.floor((i - FIRST) / TONES)] === 'cast' ? [0, 0, 0, 0] : e));
 
 // --- NOISE, asked of a place in the rock ---
 const sm = (t: number): number => t * t * (3 - 2 * t);
@@ -196,7 +202,7 @@ export interface Dot { p: V3; bone: string; m: number; tone: number; w: number; 
 export interface Shine { p: V3; r: number; color: string; a: number }
 /** A loose thing beside him: a crumb, a slab of the floor, a rag of dust. */
 export interface Loose { piece: Piece; go: Go }
-export interface Shape { pieces: Piece[]; go: (p: Piece, i: number) => Go; at: (bone: string) => Go; dots: Dot[]; shines: Shine[]; rimless?: boolean; size?: number; eyes?: number; glow?: number; aloft?: boolean }
+export interface Shape { pieces: Piece[]; go: (p: Piece, i: number) => Go; at: (bone: string) => Go; dots: Dot[]; shines: Shine[]; rimless?: boolean; size?: number; eyes?: number; glow?: number; aloft?: boolean; sunk?: boolean }
 /** What is drawn on a place: another stuff there, lighter or darker; `b` how its face leans there (its relief), in the rock's own ways. */
 export type Drawn = (piece: Piece, f: Face, fi: number, p: V3) => { m: number; k: number; b?: V3 };
 
@@ -207,7 +213,7 @@ export function paintStone(o: Shape, v: number, drawn: Drawn): Shown {
   const go = o.pieces.map((p, i) => o.go(p, i)), inRock = (q: number, P: V3): V3 => { const g = go[q], d = sub(mul(back(P), 1 / SZ), g.o); return [dot(g.x, d), dot(g.y, d), dot(g.z, d)]; };
   const tris: T[] = [];
   let fc = 0;
-  o.pieces.forEach((pc, q) => pc.faces.forEach((f) => { const w = f.v.map((p) => { const a = took(go[q], p); return E(E0([a[0], a[1], Math.max(0, a[2])])); }), n = E(turnedBy(go[q], f.n)); fc++; for (let i = 1; i + 1 < w.length; i++) tris.push({ p: [w[0], w[i], w[i + 1]], q, f, fi: fc, n }); }));
+  o.pieces.forEach((pc, q) => pc.faces.forEach((f) => { const w = f.v.map((p) => { const a = took(go[q], p); return E(E0([a[0], a[1], o.sunk ? a[2] : Math.max(0, a[2])])); }), n = E(turnedBy(go[q], f.n)); fc++; for (let i = 1; i + 1 < w.length; i++) tris.push({ p: [w[0], w[i], w[i + 1]], q, f, fi: fc, n }); }));
   if (!tris.length) return { w: 1, h: 1, x: 0, y: 0, d: new Uint8Array(1), shines: [] };
   const pr = (p: V3): V3 => [p[0] * ACROSS, p[1] * NEAR - p[2], dot(p, EYE)];
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -224,7 +230,7 @@ export function paintStone(o: Shape, v: number, drawn: Drawn): Shown {
         const px = x + 0.5 - c[0], py = y + 0.5 - c[1], u = ((b[1] - c[1]) * px + (c[0] - b[0]) * py) / den, r = ((c[1] - a[1]) * px + (a[0] - c[0]) * py) / den;
         if (u < -1e-6 || r < -1e-6 || u + r > 1 + 1e-6) continue;
         const d = u * a[2] + r * b[2] + (1 - u - r) * c[2], i = y * W + x;
-        if (d <= z[i] || (sk && sk(inRock(tris[n].q, place(x, y, d))) <= 0)) continue;
+        if (d <= z[i] || (o.sunk && place(x, y, d)[2] < -0.05) || (sk && sk(inRock(tris[n].q, place(x, y, d))) <= 0)) continue;
         z[i] = d; t[i] = n;
       }
     }

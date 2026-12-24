@@ -2,12 +2,12 @@
 // thirtieths; the boulder torn out at 0.42 s, bowled at 1.6 s; his lists as long and as fast as they were. A HILL THAT WALKS: a fist comes down and the whole
 // of him sinks onto it; the turf goes after him late, the pine later; grit runs out of him where a fist lands.
 import { turned, WORLD } from './dead_solid';
-import { TILE, add, clamp, hash, keyed, lerp, mix3, mul, norm, smooth, sub } from './mountain_solid';
+import { TILE, add, clamp, cross, dot, hash, keyed, lerp, mix3, mul, norm, smooth, sub } from './mountain_solid';
 import type { Pose, V3 } from './mountain_solid';
-import { BOULDER, PIECES, REST, SIZE, STONE, X, flat, goes, golem, lump, moved, round, solid } from './golem_right';
+import { BOULDER, PIECES, REST, SIZE, STONE, X, flat, goes, golem, lump, moved, round, solid, took } from './golem_right';
 import { heap, sliding } from './golem_right_heap';
 import { BROKE, STILL, noise } from './golem_right_stone';
-import type { Go, Loose, Piece, Shape } from './golem_right_stone';
+import type { Face, Go, Loose, Piece, Shape } from './golem_right_stone';
 
 export interface Clip { frames: number; fps: number; draw: (f: number) => Shape; hold?: (f: number) => number; one?: boolean }
 /** Which picture each frame of a list shows: from a frame on, each held so long: [from, held], ... */
@@ -35,7 +35,7 @@ function dust(at: V3, r: number, t: number, n: number, seed: number, high = 0.32
     const a = ((i + 0.7 * hash(i, seed)) / n) * TAU, l = r * (0.3 + 0.7 * (1 - (1 - t) ** 2)) * (0.6 + 0.5 * hash(i, seed, 1)), s = r * 0.16 * (0.5 + 1.1 * hash(i, seed, 2) ** 2) * Math.min(1, t * 5) * (1 - t) ** 0.7 * 1.5, k = 7;
     // (a rag has a body: it is the same from every side)
     const c: V3 = add(at, [Math.cos(a) * l, Math.sin(a) * l, r * high * hash(i, seed, 3) * Math.sin(Math.PI * Math.min(1, t * 1.05)) + s * 0.4]), P = Array.from({ length: 10 }, (_, j): V3 => { const b = (j / 10) * TAU, h = (hash(i, j, seed + 1) - 0.5) * 1.5, q = s * (0.55 + 0.6 * hash(i, j, seed)); return [Math.cos(b) * q * 1.15, Math.sin(b) * q * 1.15, h * s * 0.62]; });
-    return { piece: { ...lump('loose', P, X.dust, seed + i, 0, 0), k: 0.2 * (hash(i, seed, 4) - 0.5) - 0.1 * t, skin: (p) => 1.05 - Math.hypot(p[0], p[1], p[2] * 1.6) / (s * 1.1) + 1.7 * (noise(add(p, [i * 9, 0, 0]), 2.8, seed) - 0.5) }, go: { ...STILL, o: c } };
+    return { piece: { ...lump('loose', P, X.dust, seed + i, 0, 0), k: 0.2 * (hash(i, seed, 4) - 0.5) - 0.1 * t, skin: (p) => 0.86 - Math.hypot(p[0], p[1], p[2] * 1.6) / (s * 1.1) + 1.7 * (noise(add(p, [i * 9, 0, 0]), 2.8, seed) - 0.5) }, go: { ...STILL, o: c } };
   });
 }
 /** A slab of the paving, its point toward the middle, tipped up `k` (degrees) about its outer edge. */
@@ -44,24 +44,32 @@ function slab(a: number, r: number, k: number, seed: number, lift = 0): Loose {
   const f = solid(round(P)).map((q) => (Math.abs(q.n[2]) > 0.9 ? q : { ...q, tag: BROKE })), piece: Piece = { faces: f, m: hash(seed, 4) > 0.75 ? X.rock : X.pave, bone: 'loose', rock: 950 + seed, lay: -1, k: 0.06 * (hash(seed, 3) - 0.5), seed: 400 + seed };
   return { piece, go: turned(turned(WORLD, [0, 0, 0], 0, 0, (a * 360) / TAU), [r, 0, 0.4 + lift + Math.abs(Math.sin((k * Math.PI) / 180)) * l * 0.5], -k, 0, 0) };
 }
-/** Cracks in the floor from a point outward: few and broad where they begin, a lip of each in the light, paler as they run out. */
-function cracks(r: number, n: number, seed: number, open: number): Loose[] {
-  if (open < 0.05) return [];
-  const deep: V3[][] = [], thin: V3[][] = [], lip: V3[][] = [];
-  const run = (p0: V3, a0: number, l: number, w0: number, s: number, fork: boolean): void => {
-    let p = p0, a = a0; const K = 4;
-    for (let j = 0; j < K; j++) {
-      a += (hash(j, s) - 0.5) * 0.8;
-      const q = add(p, [Math.cos(a) * (l / K), Math.sin(a) * (l / K), 0]), w = w0 * (1 - j / K) ** 1.3 * open + 0.3, w1 = w0 * (1 - (j + 1) / K) ** 1.3 * open + 0.2, u: V3 = [-Math.sin(a), Math.cos(a), 0];
-      (j < 2 ? deep : thin).push([add(p, u, -w), add(p, u, w), add(q, u, w1)], [add(p, u, -w), add(q, u, w1), add(q, u, -w1)]);
-      lip.push([add(p, u, w), add(p, u, w + 1.2), add(q, u, w1 + 0.9)], [add(p, u, w), add(q, u, w1 + 0.9), add(q, u, w1)]);
-      if (fork && j === 1) run(q, a + (hash(s, 6) > 0.5 ? 0.8 : -0.8), l * 0.36, w0 * 0.4, s + 50, false);
-      p = q;
-    }
-  };
-  for (let i = 0; i < n; i++) run([0, 0, 0.3], (i / n) * TAU + 0.7 * hash(i, seed), r * (0.55 + 0.5 * hash(i, seed, 1)), 3.6, seed * 10 + i, i % 2 === 0);
-  return [{ piece: flat('loose', deep, X.void, 0, seed), go: STILL }, { piece: flat('loose', thin, X.pave, -0.42, seed + 2), go: STILL }, { piece: flat('loose', lip, X.pave, 0.18, seed + 1), go: STILL }];
+// --- what lies on the floor, and its shade ---
+const posed = (e: Loose): V3[] => e.piece.faces.flatMap((f) => f.v).map((p) => took(e.go, p));
+/** Set down on its lowest corner, `deep` into the dust, never lower than `z`. */
+const laid = (e: Loose, z = -1e9, deep = 0.8): Loose => { const low = Math.min(...posed(e).map((p) => p[2])), up = Math.max(z - low, -deep - low); return { ...e, go: { ...e.go, o: add(e.go.o, [0, 0, up]) } }; };
+/** THE SHADE these throw, along the quarry's own light (solid_place.gd FALL: a thing a tile high throws it 1.25 tiles one way, 0.52 the other). */
+const shades = (L: Loose[]): Loose[] => L.flatMap((e) => {
+  if (e.piece.lay === -2 || e.piece.m === X.dust) return [];
+  const up = e.piece.faces.flatMap((q) => { const v = q.v.map((p) => took(e.go, p)); return v.flatMap((p, i): V3[] => { const w = v[(i + 1) % v.length], cut = p[2] > 0 !== w[2] > 0 ? [mix3(p, w, p[2] / (p[2] - w[2]))] : []; return p[2] > 0 ? [p, ...cut] : cut; }); });
+  if (up.length < 3) return [];
+  const P = up.map((p): [number, number] => { const u = Math.max(0, p[2]); return [p[0] + 1.25 * u, p[1] + 0.52 * u]; }).sort((p, q) => p[0] - q[0] || p[1] - q[1]), side = (Q: [number, number][]): [number, number][] => { const h: [number, number][] = []; for (const p of Q) { while (h.length > 1 && (h[h.length - 1][0] - h[h.length - 2][0]) * (p[1] - h[h.length - 2][1]) - (h[h.length - 1][1] - h[h.length - 2][1]) * (p[0] - h[h.length - 2][0]) <= 0) h.pop(); h.push(p); } return h.slice(0, -1); }, H = [...side(P), ...side([...P].reverse())];
+  return H.length < 3 ? [] : [{ piece: flat('loose', H.slice(2).map((p, i) => [[H[0][0], H[0][1], 0.15] as V3, [H[i + 1][0], H[i + 1][1], 0.15] as V3, [p[0], p[1], 0.15] as V3]), X.cast, 0, 1), go: STILL }];
+});
+/** A ragged patch of the floor: `m`, its rim torn. */
+const patch = (r: number, m: number, k: number, seed: number, z: number, long = 1): Loose => { const n = 15, q = (j: number): V3 => [Math.cos((j / n) * TAU) * r * long * (0.68 + 0.6 * hash(j % n, seed)), Math.sin((j / n) * TAU) * r * (0.68 + 0.6 * hash(j % n, seed)), z]; return { piece: flat('loose', Array.from({ length: n }, (_, i) => [[0, 0, z] as V3, q(i), q(i + 1)]), m, k, seed), go: STILL }; };
+/** WHERE THE FLOOR IS TORN OPEN: honey stone with the blue shade in its hollows; no black. */
+const torn = (r: number, seed: number): Loose[] => [patch(r, X.fresh, 0.02, seed, 0.3), patch(r * 0.6, X.hollow, 0, seed + 1, 0.45), ...[0, 1, 2, 3].map((i): Loose => ({ ...patch(r * 0.2, X.fresh, -0.06, seed + 2 + i, 0.6, 1.5), go: { ...STILL, o: [Math.cos(i * 1.7 + seed) * r * 0.36, Math.sin(i * 1.7 + seed) * r * 0.34, 0] } }))];
+/** A great slab of the paving, its near edge in the hole, its far one prised up `tilt` degrees; under that the rubble it lies on. */
+function prised(a: number, r: number, tilt: number, seed: number, up: number, size = 1): Loose[] {
+  const l = (12.5 + 3 * hash(seed, 1)) * size, w = (9.5 + 3 * hash(seed, 2)) * size, t = 2.6 * size, o: [number, number][] = [[-l, -w * (0.5 + 0.4 * hash(seed, 3))], [l * 0.55, -w], [l, -w * 0.25 * hash(seed, 4)], [l * (0.7 + 0.25 * hash(seed, 5)), w], [-l * 0.75, w * (0.6 + 0.4 * hash(seed, 6))]];
+  const f = solid(round([-t, t].flatMap((z) => o.map(([x, y]): V3 => [x * (z > 0 ? 1 : 0.94), y * (z > 0 ? 1 : 0.92), z])))).map((q) => (Math.abs(q.n[2]) > 0.9 ? q : { ...q, tag: BROKE }));
+  const F = turned(turned(WORLD, [0, 0, 0], 0, 0, (a * 360) / TAU), [r, 0, 0], -tilt * up, 16 * (hash(seed, 7) - 0.5) * up, 50 * (hash(seed, 8) - 0.5)), S = laid({ piece: { faces: f, m: X.pave, bone: 'loose', rock: 960 + seed, lay: -1, k: 0.05 * (hash(seed, 9) - 0.5), seed: 430 + seed }, go: F }, -1e9, 1.4);
+  const under = [0, 1, 2].map((i): Loose => { const h = l * Math.sin((tilt * up * Math.PI) / 180) * (0.5 + 0.22 * i); return laid({ piece: scaled(CRUMB[(seed * 2 + i) % 9], Math.max(1.2, h * 0.62)), go: turned(WORLD, [Math.cos(a) * (r + l * 0.42) + 6 * (i - 1) * -Math.sin(a), Math.sin(a) * (r + l * 0.42) + 6 * (i - 1) * Math.cos(a), 0], 40 * i, 20, 70 * i + seed * 31) }); });
+  return [S, ...under];
 }
+/** Pale dust that stays in the joints. */
+const settled = (r: number, n: number, seed: number, k: number): Loose[] => (k < 0.05 ? [] : Array.from({ length: n }, (_, i): Loose => { const a = (i / n) * TAU + hash(i, seed), d = r * (0.4 + 0.7 * hash(i, seed, 1)), e = patch((3.4 + 4 * hash(i, seed, 2)) * k, X.pave, 0.16, seed + 5 + i, 0.25, 1.7); return { ...e, go: turned(WORLD, [Math.cos(a) * d, Math.sin(a) * d, 0], 0, 0, 180 * hash(i, seed, 3)) }; }));
 
 // --- standing and walking ---
 /** HE STANDS: his weight on his left arm, the head a little to one side. */
@@ -129,7 +137,7 @@ const roll = keyed(R0, [
 const thrown = (f: number): Shape => {
   const P = roll(f), t = f / 30, L: Loose[] = [];
   // (the floor over it breaks up while he heaves; where it was a hole is left, till the throw is over)
-  if (f >= 4 && f < 62) { const k = f < 12 ? 6 + 9 * Math.abs(Math.sin(f * 0.9)) : f < 16 ? 30 : 22, gone = clamp((f - 52) / 10); for (let i = 0; i < 9; i++) if (i !== 2 && i !== 6) L.push(slab((i / 9) * TAU + 0.5 * hash(i, 81), 16 + 8 * hash(i, 82), k * (0.4 + 1.1 * hash(i, 83)) * (1 - gone), 20 + i, -3.4 * gone)); L.forEach((e) => { e.go = { ...e.go, o: add(e.go.o, PIT) }; }); if (f >= 14 && gone < 0.8) L.push({ piece: flat('loose', Array.from({ length: 11 }, (_, i) => { const q = (j: number): V3 => [Math.cos((j / 11) * TAU) * 15 * (0.8 + 0.35 * hash(j % 11, 84)) * (1 - gone), Math.sin((j / 11) * TAU) * 15 * (0.8 + 0.35 * hash(j % 11, 84)) * (1 - gone), 0.4]; return [[0, 0, 0.4] as V3, q(i), q(i + 1)]; }), X.void, 0, 84), go: { ...STILL, o: PIT } }); }
+  if (f >= 4 && f < 62) { const k = f < 12 ? 6 + 9 * Math.abs(Math.sin(f * 0.9)) : f < 16 ? 30 : 22, gone = clamp((f - 52) / 10); for (let i = 0; i < 9; i++) if (i !== 2 && i !== 6) L.push(slab((i / 9) * TAU + 0.5 * hash(i, 81), 16 + 8 * hash(i, 82), k * (0.4 + 1.1 * hash(i, 83)) * (1 - gone), 20 + i, -3.4 * gone)); L.forEach((e) => { e.go = { ...e.go, o: add(e.go.o, PIT) }; }); if (f >= 14 && gone < 0.8) L.push(...torn(17 * (1 - gone), 84).map((e) => ({ ...e, go: { ...STILL, o: PIT } })), ...Array.from({ length: 5 }, (_, i) => { const e = laid({ piece: scaled(CRUMB[(i * 2) % 9], 2 + 2 * hash(i, 85)), go: turned(WORLD, [0, 0, 0], 30 * i, 20, 67 * i) }); return { ...e, go: { ...e.go, o: add(e.go.o, add(PIT, [Math.cos(i * 1.9) * 7, Math.sin(i * 1.9) * 6, 0])) } }; })); }
   // (stones and grit run off it as it goes up)
   const at: V3 = [P.bx + P.x, 0, Math.max(8, P.bz - 16)];
   L.push(...chips(PIT, t - 3.6 / 30, 7, 91, 60, 90, 1.6), ...chips(PIT, t - 8.6 / 30, 7, 97, 50, 80, 1.6), ...chips([50, 0, 8], t - 11.6 / 30, 16, 101, 50, 130, 2.3, 0, TAU, 0.45), ...dust(PIT, 27, (t - 11.4 / 30) / 0.55, 11, 107));
@@ -157,13 +165,34 @@ const fly = (f: number): Shape => { if (f <= 8) return golem(flies(f), chips([22
 // --- what he throws and leaves ---
 const bare = (pieces: Loose[], size = SIZE, more: Partial<Shape> = {}): Shape => ({ pieces: pieces.map((e) => e.piece), go: (_, i) => pieces[i].go, at: () => STILL, dots: [], shines: [], size, eyes: 0, glow: 0, rimless: true, ...more });
 const rolling = (f: number): Shape => { const g = goes({ ...WORLD, o: [0, 0, 47] }, turned(WORLD, [0, 0, BOULDER], f * 30, 0, 0)); return bare(STONE.map((piece) => ({ piece, go: g })), SIZE, { rimless: false }); };
-/** Where his fists have come down: the paving stands up in slabs, cracks run out, all of it settles and closes. */
-const quake = (f: number): Shape => { const t = f / 30, gone = smooth((t - 1.1) / 0.5), up = f === 0 ? 0.8 : f < 4 ? 1 : Math.max(0.34, 1 - (t - 0.12) * 3.2); return bare([...cracks(54, 6, 3, 1 - gone), ...Array.from({ length: 11 }, (_, i) => slab((i / 11) * TAU + 0.25 * hash(i, 2), 19 + 9 * hash(i, 4), 62 * up * (0.5 + 0.7 * hash(i, 5)) * (1 - gone), i, (f < 6 ? 5 * Math.sin((f / 6) * Math.PI) * hash(i, 6) : 0) - 3.4 * gone)), ...chips([0, 0, 4], t, 20, 171, 150, 200, 2.6, 0, TAU, 0.8), ...dust([0, 0, 0], 52, (t + 0.03) / 0.5, 15, 173)]); };
-/** The boulder broken: its own pieces fly apart, lie, sink into the dust of the floor. */
+/** A piece turned, by `k`, onto the broad face that is nearest the floor: stone lies, it does not stand on a corner. */
+const lying = (g: Go, faces: Face[], k: number): Go => {
+  let best = 0, n: V3 = [0, 0, -1];
+  for (const f of faces) { const q = norm(sub(took(g, f.n), g.o)), a = f.v.slice(2).reduce((w, v, i) => w + Math.hypot(...cross(sub(f.v[i + 1], f.v[0]), sub(v, f.v[0]))), 0) * Math.max(0, 0.25 - q[2]); if (a > best) { best = a; n = q; } }
+  const ax = cross(n, [0, 0, -1]), sn = Math.hypot(...ax), w = Math.atan2(sn, -n[2]) * k, u = sn > 1e-6 ? mul(ax, 1 / sn) : ([1, 0, 0] as V3), rot = (v: V3): V3 => add(add(mul(v, Math.cos(w)), mul(cross(u, v), Math.sin(w))), mul(u, dot(u, v) * (1 - Math.cos(w))));
+  return { ...g, x: rot(g.x), y: rot(g.y), z: rot(g.z) };
+};
+/** What goes back into the floor sinks as it stands. */
+const sinks = (L: Loose[], gone: number, d = 26): Loose[] => (gone <= 0 ? L : L.map((e) => ({ ...e, go: { ...e.go, o: add(e.go.o, [0, 0, -d * gone]) } })));
+const ring = (N: readonly (readonly [number, number, number])[], up: number, size = 1): Loose[] => N.flatMap(([a, r, tilt], i) => prised(a, r, tilt, i + Math.round(size * 10), up, size));
+/** Bits of `n` thrown out low over the floor: they come down on a corner, skid a little, stay. */
+const skids = (n: number, t: number, seed: number, from: number, v: number, size: number): Loose[] => Array.from({ length: n }, (_, i): Loose => { const a = (i / n) * TAU + 0.8 * hash(i, seed), w = 25 + 60 * hash(i, seed, 1), land = w / 230, u = Math.min(t, land), q = u + 0.09 * (1 - Math.exp(-Math.max(0, t - land) * 12)), s = v * (0.45 + 0.8 * hash(i, seed, 2)), k = size * (0.6 + 0.9 * hash(i, seed, 3) ** 2); return laid({ piece: scaled(CRUMB[(i * 4 + seed) % 9], k), go: turned(WORLD, [Math.cos(a) * (from + s * q), Math.sin(a) * (from + s * q), 0], u * 900 * (hash(i, seed, 4) - 0.4), u * 300, i * 53) }, w * u - 230 * u * u); });
+/** WHERE HIS FISTS HAVE COME DOWN: the paving is prised up round them in great slabs that lie on their own rubble; torn stone between; all of it sinks back. */
+const quake = (f: number): Shape => {
+  const t = f / 30, gone = smooth((t - 1.12) / 0.45), up = f === 0 ? 0.7 : f === 1 ? 1.15 : f === 2 ? 1.1 : 1, L = sinks([...ring([[0.35, 25, 34], [1.5, 24, 21], [2.55, 26, 29], [3.75, 24, 24], [4.75, 26, 36], [5.65, 22, 15]], up), ...skids(11, t, 171, 26, 190, 2.6)], gone);
+  return bare([...torn(17 * (1 - gone), 3), ...settled(34, 9, 177, Math.min(1, t * 6) * (1 - gone)), ...shades(L), ...L, ...dust([0, 0, 0], 50, (t + 0.03) / 0.5, 13, 173)], SIZE, { sunk: true });
+};
+/** THE BOULDER BURST: it breaks on the floor in its own beds; the great pieces fall over where they are, the small ones skid on; three slabs of the paving stand up round it. */
 const smash = (f: number): Shape => {
-  const t = f / 30, gone = smooth((t - 1.2) / 0.4), base = goes({ ...WORLD, o: [0, 0, 47] }, turned(WORLD, [0, 0, BOULDER], 60, 0, 0));
-  const bits = STONE.map((piece, i): Loose => { const v = piece.faces.flatMap((q) => q.v), c = mul(v.reduce((a, b) => add(a, b)), 1 / v.length), c0: V3 = add(add(add(base.o, base.x, c[0]), base.y, c[1]), base.z, c[2]), a = Math.atan2(c0[1], c0[0]) + (hash(i, 181) - 0.5), s = 120 + 110 * hash(i, 182), w = 20 + 75 * hash(i, 183), low = 4 + 3 * hash(i, 184), land = (w + Math.sqrt(w * w + 840 * Math.max(0, c0[2] - low))) / 420, u = Math.min(t, land), q = u + Math.min(0.08, Math.max(0, t - land)) * 0.7, z = Math.max(low, c0[2] + w * u - 210 * u * u) - gone * 16, F = turned(base, c, u * 260 * (hash(i, 185) - 0.3), u * 200 * (hash(i, 186) - 0.5), u * 160), o: V3 = [c0[0] + Math.cos(a) * s * q, c0[1] + Math.sin(a) * s * q, z]; return { piece, go: { ...F, o: sub(o, add(add(mul(F.x, c[0]), F.y, c[1]), F.z, c[2])) } }; });
-  return bare([...cracks(44, 5, 7, 1 - gone), ...bits, ...chips([0, 0, 18], t, 22, 187, 140, 150, 2.6, 0, TAU, 1.2), ...dust([0, 0, 4], 50, (t + 0.03) / 0.55, 15, 191, 0.45)]);
+  const t = f / 30, gone = smooth((t - 1.2) / 0.4), base = goes({ ...WORLD, o: [0, 0, 47] }, turned(WORLD, [0, 0, BOULDER * 0.9], 60, 0, 0));
+  const bits = STONE.map((p0, i): Loose => {
+    const piece: Piece = { ...p0, bone: 'loose', faces: p0.faces.map((q) => (hash(i, Math.round(q.n[0] * 9), Math.round(q.n[1] * 9)) > 0.45 ? { ...q, tag: BROKE } : q)) }, v = piece.faces.flatMap((q) => q.v), c = mul(v.reduce((a, b) => add(a, b)), 1 / v.length), c0 = took(base, c), big = Math.min(1, Math.hypot(...[0, 1, 2].map((a) => Math.max(...v.map((p) => p[a])) - Math.min(...v.map((p) => p[a])))) / 34);
+    const a = (i / STONE.length) * TAU * 2.6 + 0.9 * hash(i, 181), s = (150 - 105 * big) * (0.7 + 0.6 * hash(i, 182)), w = 10 + 45 * hash(i, 183) * (1.2 - big), land = (w + Math.sqrt(w * w + 1000 * c0[2])) / 500, u = Math.min(t, land), q = u + 0.1 * (1 - big * 0.8) * (1 - Math.exp(-Math.max(0, t - land) * 12)), turn = Math.min(1, t / land), F = lying(turned(base, c, 80 * (hash(i, 185) - 0.3) * turn, 70 * (hash(i, 186) - 0.5) * turn, 50 * turn), piece.faces, turn * turn), o: V3 = [c0[0] * (1 + 0.5 * turn) + Math.cos(a) * s * q, c0[1] * (1 + 0.5 * turn) + Math.sin(a) * s * q, 0];
+    const e: Loose = { piece, go: { ...F, o: sub(o, add(add(mul(F.x, c[0]), F.y, c[1]), F.z, c[2])) } }, low = Math.min(...posed(e).map((p) => p[2])), was = Math.min(...v.map((p) => took(base, p)[2]));
+    return laid(e, Math.max(0, was) + w * u - 250 * u * u - (t >= land ? 1e9 : 0) + 0 * low);
+  });
+  const L = sinks([...ring([[0.75, 23, 33], [2.7, 24, 27], [4.6, 22, 38]], f === 0 ? 0.6 : f === 1 ? 1.12 : 1, 0.85), ...bits, ...skids(12, t, 187, 14, 210, 2.7)], gone, 30);
+  return bare([...torn(13 * (1 - gone), 7), ...settled(30, 8, 197, Math.min(1, t * 6) * (1 - gone)), ...shades(L), ...L, ...dust([0, 0, 2], 46, (t + 0.03) / 0.5, 13, 191, 0.42)], SIZE, { sunk: true });
 };
 export { mix3, norm };
 
