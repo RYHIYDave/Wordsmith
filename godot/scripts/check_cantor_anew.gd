@@ -25,6 +25,9 @@ func run(main, hero, d: String, _w := "") -> void:
 	if M._arg("film") == "1":
 		await _film()
 		return
+	if M._arg("what") == "hall":
+		await _hall()
+		return
 	Shapes.CANTOR = false
 	M.loot.taught = true
 	await _setup(8)
@@ -87,6 +90,38 @@ func run(main, hero, d: String, _w := "") -> void:
 			boss.h2.a1.erase("life")
 			boss.life = boss.max_life
 	print("CANTORANEW DONE: him %.1f MB in memory" % (_held() / 1e6))
+
+
+## THE EMPTY GORGE, for his fight drawn (`--what=hall [--zoom=<times>]`, tools/cantor_fight_drawn.py): his ground with nobody in it, from its
+## middle, hall_0.png; where the middle is in it.
+func _hall() -> void:
+	# (`--lay=<name>`: the floor laid so, floor8v3 and its _n1 to _n3; the drawings are made over floor8v3_n2)
+	lay = M._arg("lay")
+	await _setup(8)
+	var c: Vector2 = boss.world
+	var a = M.map.area("boss") if M.map.has_method("area") else null
+	if a is Dictionary and a.has("blob"):
+		c = Vector2(float(a["blob"]["x"]), float(a["blob"]["y"]))
+	boss.set_process(false)
+	M._monsters.set_process(false)
+	M._monsters.perils.list.clear()
+	# (gone with his ring and his shadow)
+	boss.world = Vector2(-90, -90)
+	boss.position = Vector2(-9000, -9000)
+	boss.visible = false
+	h.visible = false
+	for o in M.get_children():
+		if o is CanvasLayer:
+			o.visible = false
+	var cam: Camera2D = M.get_viewport().get_camera_2d()
+	if M._arg("zoom") != "":
+		cam.zoom *= float(M._arg("zoom"))
+	h.world = M._free_near(c)
+	h._place()
+	await M._wait(1.6)
+	h.visible = false
+	await M._snap(dir + "/hall_0.png")
+	print("CANTORANEW HALL laid %s, the middle at %s, zoom %s" % [load("res://scripts/new_floor.gd").pick,M.get_viewport().get_canvas_transform() * h.get_parent().to_global(Iso.to_screen(c.x, c.y)), cam.zoom])
 
 
 func _hush() -> void:

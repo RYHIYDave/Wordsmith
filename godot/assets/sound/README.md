@@ -657,3 +657,6 @@ high-pass; brought to about the other families' mean loudness (-17 dB the big im
   `ph_redarm_a/_b` (in turn), `ph_fills`, `ph_pushed`, `ph_lens`, `ph_bedwheels`, `ph_bedruns`, `ph_operation`, `ph_fallsin`, each at its own level (0 dB). Of the
   game's own, darker (tools/physician_low_sounds.sh says from what): `ph_found`, `ph_strap`, `ph_hiss`, `ph_crit`, `ph_wrong`, `ph_wake`, `ph_dark`, `ph_scream`,
   `ph_gone`, `ph_jar`, `ph_latch`, `ph_fed`, `ph_tread`, `ph_held`, `ph_sheet`, `ph_out`.
+- THE CANTOR'S OWN, only while his fight done over is on (act1/cantor_fight.gd OWN, CANTOR_FIGHT, off), at 0 dB, each one take: `cantor_bell`,
+  `cantor_echo`, `cantor_song`, `cantor_bursts`, `cantor_breath`, `cantor_shout`, `cantor_shout_back`, `cantor_fall`, `cantor_singer` (played at four
+  pitches), `cantor_chord_1` to `_4` (one to each singer still up, together), `cantor_end` (for `boss_roar`).

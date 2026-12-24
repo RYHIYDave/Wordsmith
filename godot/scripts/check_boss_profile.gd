@@ -173,6 +173,11 @@ const TARGETS := {
 
 ## (the good player's reaction, real seconds; his pace; his evade, one every so many seconds at most)
 var REACT := 0.25
+## (more than nothing: he keeps so many tiles off, and goes back from him who comes nearer)
+var KEEP := 0.0
+## (the Cantor's fight done over, for his film: so many of his singers struck down before himself; and the laying he is fought in)
+var SINGERS_FIRST := 0
+var lay := ""
 const PACE := 4.6
 ## (WS_PROFILE_EVADE: seconds between his evades at most; "0", he never evades, and walks out of all, as the Brawler: part y2)
 var EVADE_EVERY := 4.0
@@ -216,6 +221,8 @@ func _trial(cls: String, f: int) -> void:
 		M.go_final()
 		await M._wait(2.0)
 	else:
+		if lay != "":
+			M.visit_keep = {"place": "floor%d" % f, "layout": lay}
 		await M.go_to("floor%d" % f, "down")
 		await M._wait(1.5)
 	M.loot.derive()
@@ -425,6 +432,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	var whole: float = h.max_barrier + h.max_life
 	var melee: bool = cls in ["warrior", "brawler"]
 	var reach := 1.5 if melee else 4.5
+	if KEEP > 0.0:
+		reach = KEEP
 	# (THE DROWNED EYE: his tentacles stand where they are and never come to him: a hero whose first move is short (the Warlock's
 	# rake, 2.6) stands within its own reach of them, not 4.5 off)
 	if kind == "eye" and h.kit != null:
@@ -661,7 +670,12 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 					mark_t = t
 		if kind == "warden" and boss.h2 == null:
 			_warden_bolts(boss, t, dangers, warned)
-		if kind == "cantor":
+		if b_on and boss.h2 != null and "told" in boss.h2:
+			for d in boss.h2.told:
+				d["until"] = t + float(d["lasts"])
+				_born(boss, d, t, dangers, warned)
+			boss.h2.told.clear()
+		elif kind == "cantor":
 			_cantor_copies(boss, t, dangers, warned)
 		if kind == "ratking":
 			_ratking_words(boss, t, dangers, warned)
@@ -743,6 +757,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		if go and not held_off:
 			var wd := to.normalized()
 			h.auto_dir = Iso.to_screen(wd.x, wd.y).normalized()
+		elif KEEP > 0.0 and dl < KEEP - 1.0 and boss.mgr.clear(h.world.x - to.normalized().x * 0.6, h.world.y - to.normalized().y * 0.6, 0.3):
+			h.auto_dir = -Iso.to_screen(to.normalized().x, to.normalized().y).normalized()
 		else:
 			h.auto_dir = Vector2.ZERO
 		# (the good player swings only with the boss in his reach, and not on the edge of what is coming)
@@ -822,6 +838,9 @@ static func _basic_id(boss) -> String:
 
 ## A move of his begun: what it will strike, as a player reads it from his start.
 func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
+	# (one that tells his dangers himself: `told`)
+	if boss.h2 != null and "told" in boss.h2:
+		return
 	var A := _acts(boss)
 	var i := int(act.get("i", -1))
 	if i < 0 or i >= A.size():
@@ -2815,6 +2834,11 @@ func _escape(boss, dangers: Array, t: float) -> Dictionary:
 ## body in phase 3 where it is reached; none (between his phases): the stone's back edge, his middle, and no swing.
 func _target(boss) -> Dictionary:
 	# (THE CANTOR'S CHOIR, boss_shapes.gd: while it sings, the good player of its film goes for its nearest singer first)
+	if SINGERS_FIRST > 0 and boss.h2 != null and "singers" in boss.h2:
+		var up: Array = boss.h2.singers.filter(func(o): return is_instance_valid(o) and not o.dead)
+		if not up.is_empty() and boss.h2.singers.size() - up.size() < SINGERS_FIRST:
+			up.sort_custom(func(x, y): return h.world.distance_to(x.world) < h.world.distance_to(y.world))
+			return {"at": up[0].world, "r": float(up[0].r), "real": true}
 	var ft := Shapes.film_target(boss, h)
 	if not ft.is_empty():
 		return ft

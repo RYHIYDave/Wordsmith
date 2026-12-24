@@ -12,7 +12,7 @@ static var BOSSES_ANEW := false
 ## hero's word on it waits, seconds; `alone`: not among those BOSSES_ANEW turns on (the Moth, till her own yes). His script has: figure_of(figure), lists_of(name), shows(m, list, i), top(sprite, name), hold(m); all static.
 const ROWS := {
 	"stag": {"arg": "staganew", "of": "stag_anew", "on": "STAG_ANEW", "scene": "stag", "intro": ["ON", "stagintro"], "names": ["stag_anew"], "quiet": 3.2},
-	"cantor": {"arg": "cantoranew", "of": "act1/cantor_anew", "on": "CANTOR_ANEW", "scene": "cantor", "intro": ["CANTOR_INTRO", "cantorintro"], "names": ["cantor_anew"], "quiet": 2.6},
+	"cantor": {"arg": "cantoranew", "of": "act1/cantor_anew", "on": "CANTOR_ANEW", "scene": "cantor", "intro": ["CANTOR_INTRO", "cantorintro"], "names": ["cantor_anew", "cantor_fight", "cantor_singer0", "cantor_singer1", "cantor_singer2", "cantor_singer3"], "quiet": 2.6},
 	"stoker": {"arg": "stokeranew", "of": "stoker_anew", "on": "STOKER_ANEW", "scene": "stoker", "intro": ["STOKER_ARRIVES", "stokerarrives"], "names": ["stoker_anew"], "quiet": 2.8},
 	"queen": {"arg": "queenanew", "of": "act1/queen_anew", "on": "QUEEN_ANEW", "scene": "queen", "intro": ["QUEEN_INTRO", "queenintro"], "names": ["queen_anew", "queen_anew_entrance_front", "queen_anew_entrance_frontL"], "quiet": 3.4},
 	"crier": {"arg": "crieranew", "of": "crier_anew", "on": "CRIER_ANEW", "scene": "crier", "intro": ["CRIER_INTRO", "crierintro"], "names": ["crier_anew", "crier_anew_entrance", "crier_fight"], "quiet": 2.9},
@@ -61,6 +61,9 @@ static func flags(arg: Callable) -> void:
 		_flag(arg, R["intro"][1], "boss_cines/" + R["scene"], R["intro"][0], R.has("alone") or R.has("apart"))
 	for w in WITH:
 		_flag(arg, w[0], w[1], w[2])
+	# (the Cantor's fight done over, off till his yes to it: never by BOSSES_ANEW)
+	if arg.call("cantorfight") != "":
+		_script("act1/cantor_anew").set("CANTOR_FIGHT", arg.call("cantorfight") == "1")
 
 
 ## THE NEW FIGHTS, ONE SWITCH, OFF: `--newfights=1` all of them, `--newfights=stag,king` some; on, each fight's own switches below go on together, and the
@@ -78,6 +81,7 @@ const FIGHTS := {
 	"queen": {"on": [["queenanew", "act1/queen_anew", "QUEEN_ANEW"], ["queenintro", "boss_cines/queen", "QUEEN_INTRO"]]},
 	"stag": {"on": [["staganew", "stag_anew", "STAG_ANEW"], ["stagintro", "boss_cines/stag", "ON"]]},
 	"pair": {"on": [["pairanew", "pair_anew", "PAIR_ANEW"], ["pairintro", "boss_cines/scraper", "PAIR_INTRO"]]},
+	"cantor": {"on": [["cantoranew", "act1/cantor_anew", "CANTOR_ANEW"], ["cantorfight", "act1/cantor_anew", "CANTOR_FIGHT"], ["cantorintro", "boss_cines/cantor", "CANTOR_INTRO"]]},
 	"crier": {"on": [["crieranew", "crier_anew", "CRIER_ANEW"], ["crierfight", "act2/crier_fight", "CRIER_FIGHT"], ["crierintro", "boss_cines/crier", "CRIER_INTRO"]]},
 	"physician": {"on": [["physiciananew", "physician_anew", "PHYSICIAN_ANEW"], ["physicianfight", "physician_fight", "PHYSICIAN_FIGHT"], ["physicianintro", "boss_cines/physician", "PHYSICIAN_INTRO"]], "hall": 14},
 	"censor": {"on": [["censoranew", "censor_anew", "CENSOR_ANEW"], ["censorintro", "boss_cines/censor", "CENSOR_INTRO"]]},

@@ -148,6 +148,10 @@ func run(main, hero, d: String) -> void:
 				REACT = 0.6
 				_good_now = hand != "never"
 				_far_now = hand == "far"
+				# ("far": the middling hand of one who keeps six tiles off and shoots)
+				KEEP = 6.0 if hand == "far" else 0.0
+				var Tally = load("res://scripts/act1/cantor_fight.gd")
+				Tally.tally = {}
 				_opens = []
 				var r: Dictionary = await _fight(cls, floor_n, "careless" if hand == "never" else "good", 260.0 if kind == "censor" else 150.0)
 				var least := {}
@@ -159,7 +163,7 @@ func run(main, hero, d: String) -> void:
 				var made := {}
 				for b in r["begun_ids"]:
 					made[str(b)] = int(made.get(str(b), 0)) + 1
-				print("RKDEADLY " + JSON.stringify({"made": made, "hit": _hits, "cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
+				print("RKDEADLY " + JSON.stringify({"made": made, "hit": Tally.tally if kind == "cantor" else _hits, "cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
 					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix(kind + ":"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)]), "warned": least, "stood": gaps,
 					"mate": (r["mate"]["blows"] if r.has("mate") and r["mate"].has("blows") else []).map(func(b): return [str(b["mv"]), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)])}))
 	print("RKDEADLY done")

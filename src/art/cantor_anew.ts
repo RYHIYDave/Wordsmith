@@ -82,7 +82,22 @@ export interface Look {
   staff: { foot: V3; up: V3 };
   /** Whether his left hand is on the staff. */
   leftOn: boolean;
+  // (HIS FIGHT DRAWN ANEW, tools/cantor_fight_drawn.ts; none of it said, he is as he was)
+  /** His bell, so many times as great (1). */
+  bellK?: number;
+  /** His bell's mouth turned so far toward one who looks on (`to`: the way to the eye), and driven so deep into the ground (dots). */
+  bellTo?: { to: V3; k: number; deep: number };
+  /** His pipes drawn out of one another, 0 to 1: at 1 nearly twice as tall. */
+  rise?: number;
+  /** Pipes whose voice is gone (0 to 8): dark, whatever he sings. */
+  mute?: readonly number[];
+  /** Each pair of pipes in a bone of its own, a step of one colour off the bone (`VOICE_BONE`), so that the game's list of colours can put out one pair alone. */
+  coded?: boolean;
 }
+/** The bone of each voice's two pipes (0 the deepest voice: the two beside the middle one; the middle one is his own), and what it becomes once that voice is gone. */
+const OFFS = [[1, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 1]] as const;
+export const VOICE_BONE: readonly (readonly RGB[])[] = OFFS.map((o) => RAMPS.bone.map(([a, e, g]) => [a ^ o[0], e ^ o[1], g ^ o[2]] as const));
+export const DEAD_BONE = ramp7('#0c0618', '#120a22', '#1a1030', '#261a40', '#32244e', '#40305c', '#52406c');
 export const LOOK0: Look = { t: 0, come: [0, 0, 0], jaw: 0, sing: 0.4, open: 0, shake: 0, swing: 0, fling: 0, clap: 0, wind: [0, 0, 0], flutter: 0, torn: 0, staff: { foot: [0, 0, 0], up: [0, 0, 1] }, leftOn: false };
 
 /** His canvas, his floor point on it. */
@@ -99,7 +114,7 @@ const STEP = 4.35;
 const P_R = [2.35, 2.4, 2.45, 2.5, 2.75, 2.5, 2.45, 2.4, 2.35];
 export interface Pipe { pts: V3[]; r: number; dir: V3; top: V3; long: number; drop: number }
 /** The nine, and then the eight behind them. */
-export function pipesAnew(s: Skeleton, L: Pick<Look, 't' | 'open' | 'shake' | 'nod' | 'lag' | 'peek'>): Pipe[] {
+export function pipesAnew(s: Skeleton, L: Pick<Look, 't' | 'open' | 'shake' | 'nod' | 'lag' | 'peek' | 'rise'>): Pipe[] {
   const [cf, cl, cu] = s.chest;
   const back = mul(cf, -1);
   const at = add(add(s.ribs, mul(back, B.ribDeep + 1.5)), mul(cu, B.chest * 0.2));
@@ -110,9 +125,9 @@ export function pipesAnew(s: Skeleton, L: Pick<Look, 't' | 'open' | 'shake' | 'n
     const drop = DROP(i), foot = add(add(at, mul(cl, i * STEP)), add(mul(back, (behind ? 10.5 : 6.2) - 0.42 * i * i), mul(cu, -drop)));
     const j1 = L.shake * 0.022 * Math.sin(L.t * 67 + n * 2.3), j2 = L.shake * 0.03 * Math.cos(L.t * 53 + n * 1.7);
     // (so great a weight stands more upright than his back does)
-    const dir = norm(add(add(norm(lerp3(cu, [0, 0, 1], 0.42)), mul(cl, i * 0.006 + j1 + nod[0])), mul(back, 0.075 + j2 + nod[1])));
+    const dir = norm(add(add(norm(lerp3(cu, [0, 0, 1], 0.42)), mul(cl, i * (0.006 + 0.011 * (L.rise ?? 0)) + j1 + nod[0])), mul(back, 0.075 + j2 + nod[1])));
     // (as he draws breath they rise in the chest, the middle ones most)
-    const long = top + drop + L.open * (7 - 0.8 * Math.abs(i)), N = 5, pts = Array.from({ length: N + 1 }, (_, q) => add(foot, mul(dir, (long * q) / N)));
+    const long = top + drop + L.open * (7 - 0.8 * Math.abs(i)) + (L.rise ?? 0) * top * 0.8, N = 5, pts = Array.from({ length: N + 1 }, (_, q) => add(foot, mul(dir, (long * q) / N)));
     return { pts, r, dir, top: pts[N], long, drop };
   };
   const front = P_TOP.map((top, n) => one(n - 4, top, P_R[n], false, n));
@@ -356,12 +371,13 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
     if (burst >= 1) return;
     const { r } = pp;
     const name = `pipe${n}`;
-    const { long } = pp, sounds = sing > 0.62 && n < 9;
+    const { long } = pp, sounds = sing > 0.62 && n < 9 && !L.mute?.includes(n);
     // (AN ORGAN PIPE'S MOUTH, low on it, before and behind: the dark slit, the lit lip over it, the flat below)
     const m0 = pp.drop + 25;
-    const BONE = st(RAMPS.bone, { gain: 1.28, lift: n < 9 ? 0.02 : -0.16, whole: 4, paint: (u, v, tone) => {
+    const voice = Math.round(n < 9 ? Math.abs(n - 4) - 1 : Math.abs(n - 12.5) - 0.5);
+    const BONE = st(L.coded && voice >= 0 ? VOICE_BONE[voice] : RAMPS.bone, { gain: 1.28, lift: n < 9 ? 0.02 : -0.16, whole: 4, paint: (u, v, tone) => {
       const d = u * long, face = Math.min(Math.abs(v - 0.5), v, 1 - v);
-      if (n === 5 && d > 24 && Math.abs(((v * 3 + 0.5) % 1) / 3 - 1 / 6 - 0.035 * Math.sin(u * 27)) < 0.05 + 0.05 * u) return [CRACK, tone];
+      if (!L.coded && n === 5 && d > 24 && Math.abs(((v * 3 + 0.5) % 1) / 3 - 1 / 6 - 0.035 * Math.sin(u * 27)) < 0.05 + 0.05 * u) return [CRACK, tone];
       if (face < 0.14) {
         if (d > m0 && d < m0 + 3) return sounds && face < 0.1 ? [FIRE2, 3] : [HOLLOW, 1];
         if (d >= m0 + 3 && d < m0 + 5) return [BONE, Math.min(5, tone + 1)];
@@ -406,7 +422,7 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
     const m = add(add(headAt(s), mul(ff, 8.5)), mul(fu, -3.5 - 4 * L.jaw));
     b.glows.push({ a: m, b: add(m, mul(ff, 3)), r: 6 + 6 * L.jaw, k: 0.5 + 0.5 * L.jaw });
   }
-  if (sing > 0.62) for (const pp of pipes.slice(0, 9)) b.glows.push({ a: add(pp.top, mul(pp.dir, 1)), b: add(pp.top, mul(pp.dir, 4)), r: 5 * sing, k: 0.8 * sing });
+  if (sing > 0.62) for (const pp of pipes.slice(0, 9).filter((_, n) => !L.mute?.includes(n))) b.glows.push({ a: add(pp.top, mul(pp.dir, 1)), b: add(pp.top, mul(pp.dir, 4)), r: 5 * sing, k: 0.8 * sing });
   return b;
 }
 /** (a paint that gives back the tone it was told: no change) */
@@ -434,46 +450,47 @@ function ribbons(b: Solid7, rings: V3[][], m: number, lining: number, L: Look): 
 type Tube = (name: string, m: number, ps: readonly (readonly [V3, number])[], n: number, ref: V3, cap?: readonly [boolean, boolean]) => void;
 export const BELL_LONG = 11;
 /** Where the bell hangs from, and the ways its crook goes. */
-export function bellAt(L: Pick<Look, 'staff' | 'swing' | 'fling'>, cl: V3): { hook: V3[]; hang: V3; down: V3; out: V3 } {
+export function bellAt(L: Pick<Look, 'staff' | 'swing' | 'fling' | 'bellK' | 'bellTo'>, cl: V3): { hook: V3[]; hang: V3; down: V3; out: V3 } {
   const { foot, up } = L.staff;
   const head = add(foot, mul(up, STAFF_LONG));
   const side = norm(sub(cl, mul(up, dot(cl, up))), [0, 1, 0]);
-  const out = mul(side, -1);
-  const hook: V3[] = ([[-3, 0], [2.4, 0.3], [6.4, 1.8], [8.8, 5.0], [8.6, 8.6], [6.2, 10.6], [3.6, 10.0]] as const).map(([u, o]) => add(head, add(mul(up, u), mul(out, o))));
+  const out = mul(side, -1), hk = 1 + ((L.bellK ?? 1) - 1) * 0.62;
+  const hook: V3[] = ([[-3, 0], [2.4, 0.3], [6.4, 1.8], [8.8, 5.0], [8.6, 8.6], [6.2, 10.6], [3.6, 10.0]] as const).map(([u, o]) => add(head, add(mul(up, u * hk), mul(out, o * hk))));
   const hang = hook[hook.length - 1];
   const hd = norm(add([0, 0, -1], mul(out, L.swing)), [0, 0, -1]);
-  const down = norm(lerp3(hd, up, L.fling), [0, 0, -1]);
+  let down = norm(lerp3(hd, up, L.fling), [0, 0, -1]);
+  if (L.bellTo && L.bellTo.k > 0) down = norm(lerp3(down, L.bellTo.to, L.bellTo.k), down);
   return { hook, hang, down, out };
 }
 function staffSolid(b: Solid7, L: Look, cl: V3, m: { WOOD: number; IRON: number; BRONZE: number; HOLLOW: number }, tube: Tube): void {
   const { foot, up } = L.staff;
   const { hook, hang, down } = bellAt(L, cl);
-  const at = (z: number): V3 => add(foot, mul(up, z));
-  tube('staff', m.WOOD, [[at(1), 1.15], [at(STAFF_LONG * 0.3), 1.35], [at(STAFF_LONG * 0.62), 1.2], [at(STAFF_LONG - 2), 1.3]], 6, cl);
+  const at = (z: number): V3 => add(foot, mul(up, z)), K = L.bellK ?? 1, th = 1 + (K - 1) * 0.3;
+  tube('staff', m.WOOD, [[at(1), 1.15 * th], [at(STAFF_LONG * 0.3), 1.35 * th], [at(STAFF_LONG * 0.62), 1.2 * th], [at(STAFF_LONG - 2), 1.3 * th]], 6, cl);
   tube('ferrule', m.IRON, [[at(-0.4), 0.9], [at(1.2), 1.75], [at(5), 1.7]], 6, cl);
   tube('collar1', m.IRON, [[at(STAFF_LONG - 5), 2.0], [at(STAFF_LONG - 1), 2.2]], 6, cl);
   tube('knot', m.WOOD, [[at(STAFF_LONG * 0.8), 1.2], [at(STAFF_LONG * 0.82), 2.0], [at(STAFF_LONG * 0.85), 1.2]], 6, cl);
-  tube('crook', m.WOOD, hook.map((p, i) => [p, [1.5, 1.6, 1.5, 1.45, 1.35, 1.2, 0.9][i]] as const), 6, norm(cross(up, cl)));
-  const H = BELL_LONG;
-  if (L.loose) { bellSolid(b, add(L.loose.at, mul(L.loose.down, -H / 2)), L.loose.down, L.loose.roll, L.clap, m, tube); return; }
+  tube('crook', m.WOOD, hook.map((p, i) => [p, [1.5, 1.6, 1.5, 1.45, 1.35, 1.2, 0.9][i] * th] as const), 6, norm(cross(up, cl)));
+  const H = BELL_LONG * K;
+  if (L.loose) { bellSolid(b, add(L.loose.at, mul(L.loose.down, -H / 2)), L.loose.down, L.loose.roll, L.clap, m, tube, K); return; }
   let low = 1e9;
-  for (const [h, r] of [[H, 6.3], [H * 0.5, 4]] as const) low = Math.min(low, hang[2] + down[2] * h - r * Math.sqrt(Math.max(0, 1 - down[2] * down[2])));
-  bellSolid(b, add(hang, [0, 0, Math.max(0, 0.4 - low)]), down, 0, L.clap, m, tube);
+  for (const [h, r] of [[H, 6.3 * K], [H * 0.5, 4 * K]] as const) low = Math.min(low, hang[2] + down[2] * h - r * Math.sqrt(Math.max(0, 1 - down[2] * down[2])));
+  bellSolid(b, add(hang, [0, 0, Math.max(0, 0.4 - low - (L.bellTo?.deep ?? 0))]), down, 0, L.clap, m, tube, K);
 }
 /** THE BELL, as big as his head: old bronze, a dent in its side; its clapper. */
-export function bellSolid(b: Solid7, top: V3, down: V3, roll: number, clap: number, m: { IRON: number; BRONZE: number; HOLLOW: number }, tube: Tube): void {
+export function bellSolid(b: Solid7, top: V3, down: V3, roll: number, clap: number, m: { IRON: number; BRONZE: number; HOLLOW: number }, tube: Tube, K = 1): void {
   const H = BELL_LONG;
   const x1 = norm(cross(down, Math.abs(down[0]) < 0.8 ? [1, 0, 0] : [0, 1, 0])), x2 = cross(down, x1);
   const e1 = add(mul(x1, Math.cos(roll)), mul(x2, Math.sin(roll))), e2 = cross(down, e1);
   const prof: [number, number][] = [[0.4, 1.0], [1.2, 2.5], [2.4, 3.5], [5.4, 4.0], [8.2, 4.7], [9.9, 6.0], [H, 6.2]];
-  const rr = (h: number, r: number, k = 1): V3[] => ring(add(top, mul(down, h)), mul(e1, r * k), mul(e2, r * k), 12, (_d, j) => (j === 4 && h > 3 && h < 9 ? 0.82 : 1), 15);
+  const rr = (h: number, r: number, k = 1): V3[] => ring(add(top, mul(down, h * K)), mul(e1, r * k * K), mul(e2, r * k * K), 12, (_d, j) => (j === 4 && h > 3 && h < 9 ? 0.82 : 1), 15);
   b.loft('bell', m.BRONZE, prof.map(([h, r]) => rr(h, r)), { cap: [true, false], dk: (i, j) => (i === 3 ? -0.05 : 0) - (j === 3 || j === 4 ? 0.12 : 0) });
   b.loft('belllip', m.BRONZE, [rr(H, 6.2), rr(H + 0.1, 5.3)], { dk: () => 0.05 });
   b.loft('bellin', m.HOLLOW, [rr(H, 5.3), rr(3, 3.2)]);
   b.loft('bellband', m.BRONZE, [rr(4.0, 4.15), rr(5.0, 4.3)], { dk: () => 0.1 });
-  tube('eye', m.IRON, [[add(top, mul(down, -1.4)), 1.3], [add(top, mul(down, 0.8)), 1.3]], 6, e1);
+  tube('eye', m.IRON, [[add(top, mul(down, -1.4 * K)), 1.3 * K], [add(top, mul(down, 0.8 * K)), 1.3 * K]], 6, e1);
   const cd = norm(add(down, mul(e2, clap * 0.42)));
-  tube('clapper', m.IRON, [[add(top, mul(down, 4)), 0.6], [add(top, mul(cd, H - 0.6)), 0.7], [add(top, mul(cd, H + 0.8)), 1.7], [add(top, mul(cd, H + 2.8)), 1.5]], 6, e1);
+  tube('clapper', m.IRON, [[add(top, mul(down, 4 * K)), 0.6 * K], [add(top, mul(cd, (H - 0.6) * K)), 0.7 * K], [add(top, mul(cd, (H + 0.8) * K)), 1.7 * K], [add(top, mul(cd, (H + 2.8) * K)), 1.5 * K]], 6, e1);
 }
 
 /** A HAND: long, bony; open, or closed round the staff. */
@@ -514,6 +531,7 @@ function handSolid(b: Solid7, m: number, side: 'L' | 'R', hand: V3, fore: V3, L:
 
 const HEAD_K = 1.55;
 /** The middle of it: a third bigger than his bones have it, it stands so much higher and further forward. */
+export const headAtOf = (s: Skeleton): V3 => headAt(s);
 const headAt = (s: Skeleton): V3 => add(s.head, add(mul(s.face[2], 2.6), mul(s.face[0], 2.2)));
 /** HIS HEAD: long, gaunt, hairless: a high forehead, hollow cheeks, a heavy brow, a jaw that drops too far. */
 function headSolid(b: Solid7, s: Skeleton, L: Look, m: { SKIN: number; HOLLOW: number; FIRE2: number; FIRE3: number; EYE: number; TOOTH: number }): void {

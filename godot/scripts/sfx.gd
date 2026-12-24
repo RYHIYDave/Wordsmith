@@ -200,12 +200,13 @@ var asked := 0
 
 
 ## A FIGHT'S OWN MIX, one table for whichever new fight is on: laid by its boss as he begins and taken away after him (headsman_fight.gd MIX, act2/crier_fight.gd
-## UNDER, act2/ph_hall.gd OTHERS): a sound's name -> [another's in its place, or "" its own; decibels more; heard once only], or null: not heard. A name that
+## UNDER, act2/ph_hall.gd OTHERS): a sound's name -> [another's in its place, or "" its own; decibels more; heard once only; nothing of it above so many Hz], or null: not heard. A name that
 ## ends in "_" is all whose names begin so. Empty, everything as ever. (The hero's steps under the Stag and the Chained One: fight_mix.gd.)
 var mix := {}
 
 
 func play(name: String, volume_db := 0.0) -> void:
+	var dull := 0
 	if not mix.is_empty():
 		var key := name if mix.has(name) else name.get_slice("_", 0) + "_"
 		if mix.has(key):
@@ -215,6 +216,7 @@ func play(name: String, volume_db := 0.0) -> void:
 			if q.size() > 2 and q[2]:
 				mix[key] = null
 			volume_db += float(q[1])
+			dull = int(q[3]) if q.size() > 3 else 0
 			if q[0] != "" and not _takes_of(q[0]).is_empty():
 				name = q[0]
 	asked += 1
@@ -232,11 +234,29 @@ func play(name: String, volume_db := 0.0) -> void:
 	last_pitch = 1.0 + randf_range(-PITCH_SPREAD, PITCH_SPREAD) if spread_on() else 1.0
 	p.pitch_scale = last_pitch
 	p.bus = &"Effects"
+	if dull > 0:
+		p.bus = _dull(dull)
 	p.play()
 	heard.append([name, p.stream.resource_path.get_file()])
 	if heard.size() > 80:
 		heard.pop_front()
 	played[name] = int(played.get(name, 0)) + 1
+
+
+## (a bus that lets nothing above `hz` through, on to the Effects; made when first asked for)
+static func _dull(hz: int) -> StringName:
+	if hz <= 0:
+		return &"Effects"
+	var name := StringName("Dull%d" % hz)
+	if AudioServer.get_bus_index(name) < 0:
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, name)
+		AudioServer.set_bus_send(i, &"Effects")
+		var f := AudioEffectLowPassFilter.new()
+		f.cutoff_hz = float(hz)
+		AudioServer.add_bus_effect(i, f)
+	return name
 
 
 ## One of its takes; where it has three or more, not the one `key` played last (engine/audio.ts playTake).
