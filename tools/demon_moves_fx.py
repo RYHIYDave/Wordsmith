@@ -30,24 +30,25 @@ def crumbs(a, least=9):
 def grid(W, H, org): X, Y = np.meshgrid(np.arange(W) - org[0] + .5, np.arange(H) - org[1] + .5); return X, Y
 def gate(R, wall, t=0.0, seed=3, cracks=7, hot=0.5, sag=0.0):
     """A hole in the floor `R` dots to each side with the fire in it: its broken edge (`wall` dots of it seen on the far side), cracks that run out from it. `hot`: how bright it burns. Its middle on the floor."""
-    rnd = np.random.default_rng(seed); W, H = int(R * 3.4), int(R * 1.8); org = (W // 2, H // 2); X, Yp = grid(W, H, org); a = np.zeros((H, W), np.uint8)
+    rnd = np.random.default_rng(seed); W, H = int(R * 5.4), int(R * 2.9); org = (W // 2, H // 2); X, Yp = grid(W, H, org); a = np.zeros((H, W), np.uint8)
     n = 17; an = np.sort((np.arange(n) + rnd.uniform(-.3, .3, n)) / n * 2 * np.pi); rr = R * rnd.uniform(.82, 1.06, n)
     pts = [(org[0] + math.cos(q) * r, org[1] + math.sin(q) * r * .5) for q, r in zip(an, rr)]
     im = Image.new('L', (W, H)); ImageDraw.Draw(im).polygon(pts, fill=1); hole = np.asarray(im) > 0
     if sag > 0:
         D = np.hypot(X, Yp * 2); k = np.hypot(X, Yp * 2) / R + (noise(X / 15 + 9, Yp / 8 + 9, seed) - .5) * .16
         for b0, b1 in ((1.0, 1.1), (1.24, 1.31), (1.5, 1.545)): a[(k > b0) & (k < b0 + (b1 - b0) * sag * 1.5) & ~hole] = 18
-    # (its cracks: forked, each its own length, thinner to its end)
-    d = Image.new('L', (W, H)); g = ImageDraw.Draw(d)
-    def crack(x, y, q, long, wide, deep=0):
-        steps = max(3, int(long / 9))
-        for i in range(steps):
-            q2 = q + rnd.uniform(-.55, .55); l = long / steps; x2, y2 = x + math.cos(q2) * l, y + math.sin(q2) * l * .5; w = max(1, round(wide * (1 - i / steps)))
-            g.line([(x, y), (x2, y2)], fill=7, width=w + 2); g.line([(x, y), (x2, y2)], fill=3 if i < steps * .35 else 4 if i < steps * .7 else 5, width=w)
-            if deep < 1 and rnd.random() < .3: crack(x2, y2, q + rnd.choice([-1, 1]) * rnd.uniform(.5, .9), long * .4, wide * .6, deep + 1)
-            x, y = x2, y2
-    for i in range(cracks):
-        q = (i + rnd.uniform(-.3, .3)) / cracks * 2 * np.pi; crack(org[0] + math.cos(q) * R * .9, org[1] + math.sin(q) * R * .45, q, R * rnd.uniform(.3, .75), 3 if R > 60 else 2)
+    # (its cracks: few, long, none as long as the next, at uneven distances: torn open wide at the hole, narrowing in jerks to one point. The two longest let one long splinter go near their root)
+    d = Image.new('L', (W, H)); g = ImageDraw.Draw(d); rc = np.random.default_rng(seed * 31 + 7)
+    def crack(x, y, q, long, wide, split):
+        n = max(4, int(long / max(7, R * .13))); P = [(x, y)]; turn = q
+        for k in range(n): turn = q + (turn - q) * .4 + rc.uniform(.25, .8) * (1 if k % 2 else -1); l = long / n * rc.uniform(.55, 1.5); P.append((P[-1][0] + math.cos(turn) * l, P[-1][1] + math.sin(turn) * l * .5))
+        half = [wide * (1 - k / n) ** 1.25 * (1 if k == 0 else rc.uniform(.55, 1.3)) for k in range(n + 1)]; ox, oy = -math.sin(q), math.cos(q) * .5
+        def body(more, upto): return [(px + ox * (h + more), py + oy * (h + more) - (more > 0) * .5) for (px, py), h in list(zip(P, half))[:upto + 1]] + [(px - ox * (h + more) * .8, py - oy * (h + more) * .8 + (more > 0) * .5) for (px, py), h in list(zip(P, half))[:upto + 1]][::-1]
+        if split: m = 1 + n // 5; crack(*P[m], q + rc.choice([-1, 1]) * rc.uniform(.45, .7), long * rc.uniform(.4, .6), wide * .6, False)
+        g.polygon(body(1.3, n), fill=7); g.line(P, fill=7, width=1)
+        for upto, tone in ((n, 5), (max(1, n * 2 // 3), 4), (max(1, n // 3), 3)): g.polygon(body(0, upto), fill=tone); g.line(P[:upto + 1], fill=tone, width=1)
+    k = max(3, round(cracks * .6)) if cracks else 0; far_ = np.array([1.25, .3, .85, .45, 1.05, .22, .6])[:k] * (1 if R > 30 else .8); rc.shuffle(far_); qs = np.cumsum(rc.uniform(.55, 1.6, max(1, k))); qs = qs / (qs[-1] + rc.uniform(.6, 1.3)) * 2 * np.pi + rc.uniform(0, 6)
+    for q, f in zip(qs[:k], far_[:k]): crack(org[0] + math.cos(q) * R * .88, org[1] + math.sin(q) * R * .44, q, R * f, max(1.2, min(5, R * .045)) * (.7 + f * .5), f > 1 and R > 30)
     c = np.asarray(d); a = np.where(c > 0, c, a)
     # (what burns in it: long slow swirls, dark between, white only in its heart)
     u, v = X / R, Yp * 2 / R; w = two(u * 2 + 20, v * 2 + 20 - t, seed + 2) - .5; f = two(u * 2.6 + w * 2.2 + 40, v * 3.4 - w * 1.6 + 40 + t, seed + 5); f = 1 - np.abs(f - .5) * 2.6

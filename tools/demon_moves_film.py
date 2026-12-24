@@ -15,7 +15,7 @@ def pic(side, m, i):
     return p
 ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', OUT], stdin=subprocess.PIPE)
 def put(img, t, org, x, y): p = rgba(t); img.paste(p, (int(x - org[0]), int(y - org[1])), p)
-SOFT = {r: gate(r, 3, 0, 5, 4, .35, 1) for r in range(10, 57, 4)}; FAR = {r: gate(r, 4, .4, 4, 7, .5, .7) for r in (30, 46, 62)}; OPEN = [gate(136, 14, .3 + k * .1, 3, 11, .7 - k * .08) for k in range(4)]; TH = {}
+SOFT = {r: gate(r, 3, 0, 5, 4 if r > 48 else 0, .35, 1) for r in range(10, 57, 4)}; FAR = {r: gate(r, 4, .4, 4, 7, .5, .7) for r in (30, 46, 62)}; OPEN = [gate(136, 14, .3 + k * .1, 3, 11, .7 - k * .08) for k in range(4)]; TH = {}
 def show(side, m, i, x, y, words, under=None, over=None, wet=None):
     img = plate.copy()
     if under: img = under(img) or img

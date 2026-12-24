@@ -73,7 +73,7 @@ def things():
     """What the gate does to the floor: one side. (a tile is 45.25 dots across: a gate `r` tiles round is r * 45.25 to each side)"""
     TILE = 45.2548; G = []; cnt = {}
     def thing(n, i, g): a, o = g; ys, xs = np.nonzero(a); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; G.append({'list': n, 'i': i, 'w': a.shape[1], 'h': a.shape[0], 'ax': o[0] - int(xs.min()), 'ay': o[1] - int(ys.min()), 'd': base64.b64encode(np.asarray(rgba(a)).tobytes())}); cnt[n] = cnt.get(n, 0) + 1
-    for i in range(8): thing('soft_in', i, gate(8 + i * 5.5, 3, i * .12, 5, 4, .35, min(1, i / 4)))
+    for i in range(8): thing('soft_in', i, gate(8 + i * 5.5, 3, i * .12, 5, 0, .35, min(1, i / 4)))
     for i in range(6): thing('soft', i, gate(50, 3, i * .16, 5, 4, .35, 1))
     for k, r in enumerate((.75, 1.25, 1.75)):
         for i in range(6): thing(f'gate_{k + 1}', i, gate(r * TILE, 2 if k == 0 else 4, i * .16, 4, 7, .35 + k * .1, .7))
