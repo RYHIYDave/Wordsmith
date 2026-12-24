@@ -51,3 +51,11 @@ The Ranger's and the Mage's older sheets are still held with the new moves on: t
 | 18 | 1.32 | 1.34 |
 | 20 | 1.18 | 1.28 |
 The longest still in the two seconds after: 49 to 92 ms on, 50 to 153 off.
+
+## The Headsman in his wide yard, and the Gladiator in his new body (24 December, the middling hand, seconds)
+The yard changed how long he lasts (44 s on average as merged, all seven won), so his life is 1.05 where it was 0.83, and seven heroes have their own row against him (who_comes.gd). Then, two or three fights each,
+the last ones with the rows as they are now: Warrior 53 (eight fights, none lost), Brawler 48 (eight, one lost), Gladiator 56, Tinkerer 57, Mage 48, Warlock 57, Ranger 56.
+The Gladiator, one fight each: Warden 83, Headsman 56, Turnkey 54, Chained One 59, Stoker 70, Amalgamation 48, Unfinished 41, Queen 55, Cantor 70, Stag 72, Wolf 51, Chieftain 63, Pair 71 (he fell), Physician 57, Queen of Glass 81,
+Rat King 97, Wordsmith 86. Fleshmancer 83, Crier 85, Eye 76, Prince 68, Princess 69, Moth 156 (long: one fight only). Two swords do 97 to 99 in 100 of what sword and shield do, against a boss 115.
+THE CENSOR takes him 112 to 248 s (six fights; he fell once in one of them), and the Assassin 56 and 131: not his strength. Beside him he takes a tenth of the Censor's life in five seconds; the test's careful hand stands off from the ink for
+up to half a minute at a time. Less life would make him nothing for a player who stays at him: left as it is, to be felt on the phone.

@@ -495,7 +495,7 @@ func _heroes() -> void:
 				wrong.append(cc.K["order"][i])
 			if cc.chosen in ["demon", "cleric", "warrior", "tinkerer"]:
 				await _shot("hero_%s_%s" % [way, cc.chosen])
-		_line(wrong.is_empty() and cc.K["order"].size() >= 12, "%s: each of the %d heroes tapped is the one chosen %s" % [way, cc.K["order"].size(), str(wrong)])
+		_line(wrong.is_empty() and cc.K["order"].size() >= 12 - load("res://scripts/heroes/six.gd").SHUT.size(), "%s: each of the %d heroes tapped is the one chosen %s" % [way, cc.K["order"].size(), str(wrong)])
 		var Ly: Dictionary = cc._layout()
 		_clear_of_edges(["back", "confirm", "over"].filter(func(k): return Ly.has(k)).map(func(k): return [k, Rect2(Ly[k].position * 2.0, Ly[k].size * 2.0)]), "heroes, " + way)
 		await tap(Ly["cards"][0].get_center() * 2.0)
