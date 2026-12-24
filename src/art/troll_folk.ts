@@ -50,7 +50,8 @@ export const TT: Record<string, readonly string[]> = {
   cloth: ['#260f28', '#421830', '#662434', '#8a383c', '#ae5a4e', '#ce8a70', '#ecc4a0'],
   maw: ['#0c0614', '#180c1e', '#2a1228', '#46182e', '#662838', '#8c4448', '#b46e64'],
   eye: ['#6a2410', '#b0501a', '#ea8a1c', '#ffb428', '#ffd24a', '#ffec90', '#fffce4'],
-  dust: ['#2a1c34', '#46343e', '#66504c', '#8a7060', '#ae947c', '#d0ba9c', '#f0e2c4'],
+  // (the prison's own floor, thrown up: cold grey stone)
+  dust: ['#1c182c', '#302c40', '#4a4656', '#66626e', '#868288', '#a8a4a2', '#ccc8be'],
 };
 export const TROLL_COLOURS: Record<Troll, readonly Record<string, string>[]> = {
   brute: [{ slate: 'slate' }, { slate: 'moss', mane: 'hair2' }, { slate: 'clay' }],
@@ -64,6 +65,8 @@ export interface TrollFrame {
   q: BrPose;
   /** Where his club was, these last moments: its head's near end and its tip, oldest first. */
   smear?: readonly (readonly [V3, V3])[];
+  /** How far that sheet is gone, 0 to 1. */
+  gone?: number;
   /** What his club has struck out of the floor: where, and how long ago (0 to 1). */
   burst?: { at: V3; k: number };
   /** His seat: asleep on the floor, his head on his breast. */
@@ -247,26 +250,32 @@ export function solidTroll(who: Troll, fr: TrollFrame): Solid7 {
   const F1 = b.tris.length;
   if (fr.smear && fr.smear.length > 1) {
     const s = fr.smear, n = s.length - 1, P = (q: number, z: number): V3 => { const c = clamp(q, 0, n - 0.001), i = Math.floor(c); return lerp3(lerp3(s[i][0], s[i][1], z), lerp3(s[i + 1][0], s[i + 1][1], z), c - i); };
-    // (torn: near the club broad pieces of it, behind them shards, then crumbs; no two alike)
-    for (let k = 0; k < 26; k++) {
-      const q = n * (0.12 + 0.88 * hash(k, 1, 71) ** 0.55), age = q / n, z = 0.04 + 0.92 * hash(k, 2, 71) ** 0.75, L = n * (0.08 + 0.24 * hash(k, 3, 71)) * (0.3 + age), wd = (0.03 + 0.12 * hash(k, 4, 71)) * (0.15 + age), e = Math.min(n - 0.01, q + L * 0.6), o = 0.1 * (hash(k, 6, 71) - 0.5);
-      const tn = clamp(Math.round(1 + age * 2.6 + 1.8 * (hash(k, 5, 71) - 0.4)), 0, 6), A = P(q - L, z + o), B = P(q, z + wd), c = P(e, z - o * 0.5), d = P(q + L * 0.1, z - wd);
-      b.tri(`sw${k}`, M.dust, A, B, d, 0, -1, [tn, 0, tn, 0, tn, 0]); b.tri(`sw${k}`, M.dust, B, c, d, 0, -1, [tn, 0, tn, 0, tn, 0]);
+    // (ONE TORN SHEET of air and grit: three broad pieces of it edge to edge along the club's own path, hard and dark where the wood runs, tattered behind; it goes from its tail)
+    const gone = fr.gone ?? 0;
+    const NQ = 16, NZ = 8, V = (i: number, j: number): V3 => P(n * clamp((i + (i < NQ ? 0.7 * (hash(i, j, 71) - 0.5) : 0)) / NQ), 0.02 + ((j + (j > 0 && j < NZ ? 0.6 * (hash(i, j, 72) - 0.5) : 0)) / NZ));
+    for (let i = 0; i < NQ; i++) for (let j = 0; j < NZ; j++) {
+      // (each of the three has its own tail; toward it bits of two or three together are gone out of the sheet)
+      const k = (i + 0.5) / NQ, third = Math.min(2, Math.floor(j / 2.7)), tail = [0.44, 0.24, 0.32][third] + 0.16 * hash(j, 1, 75) + 0.7 * gone, age = clamp((k - tail) / (1 - tail));
+      if (k < tail || hash(i >> 1, (j >> 1) + third * 5, 74) > 0.3 + age * 0.95 || hash(i, j, 76) > 0.62 + age * 0.75) continue;
+      // (dark along the wood's own edge, all its length; paler inside; darker again as it thins)
+      const tn = j === NZ - 1 ? 1 : j === NZ - 2 ? 2 : hash(i >> 1, j, 77) > 1 - 0.75 * age ? 4 : 3, uv = [tn, 0, tn, 0, tn, 0] as const, A = V(i, j), B = V(i, j + 1), c = V(i + 1, j + 1), d = V(i + 1, j);
+      b.tri('sheet', M.dust, A, B, c, 0, -1, uv); b.tri('sheet', M.dust, A, c, d, 0, -1, uv);
     }
+    for (let k = 0; k < 7; k++) { const c = add(P(n * (0.1 + 0.6 * hash(k, 1, 73)), 0.1 + hash(k, 2, 73)), [0, 0, 5 * (hash(k, 3, 73) - 0.3)]), z = 0.8 + 0.7 * hash(k, 4, 73); b.block('grit', M.dust, [c[0], c[1], Math.max(0.8, c[2])], [z, 0, 0], [0, z, 0], [0, 0, z]); for (const t of b.tris.slice(-12) as unknown as { uv: number[] }[]) t.uv = [k % 3 + 2, 0, k % 3 + 2, 0, k % 3 + 2, 0]; }
   }
   if (fr.burst) {
     const { at, k } = fr.burst, go = 1 - (1 - k) ** 2;
-    for (let i = 0; i < 15; i++) {
-      const a = (i / 15) * 360 + 14 * hash(i, 1, 81), w: V3 = [Math.cos(a * D), Math.sin(a * D), 0], sd = cross([0, 0, 1], w), r = 7 + (9 + 8 * hash(i, 2, 81)) * go, h = (5 + 9 * hash(i, 3, 81)) * Math.sin(Math.PI * clamp(0.25 + 0.75 * k)), wd = 3 + 2.4 * hash(i, 4, 81), c = at3([at[0], at[1], 0], w, r);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * 360 + 14 * hash(i, 1, 81), w: V3 = [Math.cos(a * D), Math.sin(a * D), 0], sd = cross([0, 0, 1], w), r = 7 + (9 + 8 * hash(i, 2, 81)) * go, h = (3 + 5 * hash(i, 3, 81)) * Math.sin(Math.PI * clamp(0.25 + 0.75 * k)), wd = 5 + 3 * hash(i, 4, 81), c = at3([at[0], at[1], 0], w, r);
       if (hash(i, 5, 81) < k * 1.1 - 0.25) continue;
-      const tn = clamp(Math.round(4.6 - 3 * k + hash(i, 6, 81)), 0, 6);
+      const tn = clamp(Math.round(3.4 - 1.6 * k + hash(i, 6, 81)), 0, 6);
       b.tri(`du${i}`, M.dust, at3(c, sd, -wd, [0, 0, 1], 0.4), at3(c, sd, wd, [0, 0, 1], 0.4), at3(c, w, 4 * go, sd, wd * (hash(i, 7, 81) - 0.5), [0, 0, 1], h), 0, -1, [tn, 0, tn, 0, tn, 0]);
       b.tri(`du${i}`, M.dust, at3(c, sd, -wd * 0.2, [0, 0, 1], 0.4), at3(c, sd, wd * 1.5, [0, 0, 1], 0.4), at3(c, w, 5 * go, sd, wd * 0.9, [0, 0, 1], h * 0.55), 0, -1, [tn - 1, 0, tn - 1, 0, tn - 1, 0]);
     }
-    for (let i = 0; i < 7; i++) {
-      const a = hash(i, 1, 83) * 360, w: V3 = [Math.cos(a * D), Math.sin(a * D), 0], r = 6 + 20 * k * (0.5 + hash(i, 2, 83)), h = 20 * hash(i, 3, 83) * 4 * k * (1 - k) + 1, z = (1.2 + 1.3 * hash(i, 4, 83)), c = at3([at[0], at[1], 0], w, r, [0, 0, 1], h);
-      b.block(`st${i}`, M.dust, c, turned([z, 0, 0], [0.3, 0.5, 0.8], a + k * 300), turned([0, z * 0.8, 0], [0.3, 0.5, 0.8], a + k * 300), turned([0, 0, z * 0.7], [0.3, 0.5, 0.8], a + k * 300));
-      for (const t of b.tris.slice(-12) as unknown as { uv: number[] }[]) t.uv = [1 + (i % 3), 0, 1 + (i % 3), 0, 1 + (i % 3), 0];
+    for (let i = 0; i < 12; i++) {
+      const a = hash(i, 1, 83) * 360, w: V3 = [Math.cos(a * D), Math.sin(a * D), 0], r = 6 + 20 * k * (0.5 + hash(i, 2, 83)), h = 20 * hash(i, 3, 83) * 4 * k * (1 - k) + 1, z = (1.3 + 1.9 * hash(i, 4, 83)), c = at3([at[0], at[1], 0], w, r, [0, 0, 1], h);
+      b.block(`st${i}`, M.dust, c, turned([z, 0, 0], [0.3, 0.5, 0.8], a + k * 300), turned([0, z * 0.8, 0], [0.3, 0.5, 0.8], a + k * 300), turned([0, 0, z * 0.45], [0.3, 0.5, 0.8], a + k * 300));
+      for (const t of b.tris.slice(-12) as unknown as { uv: number[] }[]) t.uv = [2 + (i % 4), 0, 2 + (i % 4), 0, 2 + (i % 4), 0];
     }
   }
   void over; void F1;

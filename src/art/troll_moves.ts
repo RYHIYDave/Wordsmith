@@ -77,7 +77,8 @@ export function trollLists(who: Troll): Record<string, TrollClip> {
       const t = time(f), q = poseAt(c, t), fr: TrollFrame = { q };
       const w = tears?.find(([a, b]) => t > a && t < b + 0.001);
       if (w) {
-        const n = 7, from = Math.max(w[0], t - 0.085), back = c.carry ? c.carry : (): number => 0;
+        const n = 9, from = Math.max(w[0], t - 0.1), back = c.carry ? c.carry : (): number => 0;
+        fr.gone = Math.max(0, (t - w[0]) / (w[1] - w[0]) - 0.45) / 0.55;
         fr.smear = Array.from({ length: n + 1 }, (_, i) => { const s = from + ((t - from) * i) / n, by = back(s) - back(t); return blade(poseAt(c, s)).map((p) => [p[0] + by, p[1], Math.max(0.6, p[2])] as V3) as unknown as readonly [V3, V3]; });
       }
       if (slam !== undefined && t >= slam - 0.001 && t < slam + 0.24) { const at = poseAt(c, slam), b = blade(at), by = c.carry ? c.carry(slam) - c.carry(t) : 0; fr.burst = { at: [(b[0][0] + b[1][0]) / 2 + by, (b[0][1] + b[1][1]) / 2, 0], k: (t - slam) / 0.24 }; }
