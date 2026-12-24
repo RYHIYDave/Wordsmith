@@ -174,14 +174,22 @@ func _who(e: Dictionary):
 	return null
 
 
-## HIS SHIELD while it holds (fx_words610.gd guard): short bars that stand round him, one after the other brighter as they go round; where a blow was turned they are close together.
-func fence(at: Vector2, k: float, struck: Vector2) -> void:
+## HIS SHIELD while it holds (fx_words610.gd guard): three short curved plates of his light on the side the blow came from; before any has, on the side of whoever stands nearest. `struck` 0 to 1: how lately
+## one was turned: the middle one lights up.
+func fence(at: Vector2, from: Vector2, struck: float) -> void:
 	var P = kit.pile("light")
-	for i in 9:
-		var a: float = TAU * i / 9.0 + kit.clock * 0.8
-		if struck != Vector2.ZERO:
-			a = lerp_angle(a, struck.angle(), 0.5)
-		P.stood.append({"at": at + Vector2.from_angle(a) * 0.62, "k": k, "f": 2 + (1 if (int(kit.clock * 9.0) + i) % 9 == 0 else 0), "kind": i % 3})
+	if from == Vector2.ZERO:
+		var m = _next(at, null)
+		from = (m.world - at) if m != null else kit.fx.hero().face
+	var s := Iso.to_screen(from.x, from.y)
+	var to := atan2(s.y * 2.0, s.x)
+	_side = to if _side > 90.0 else lerp_angle(_side, to, 0.22)
+	for i in 3:
+		var n := posmod(roundi(_side / TAU * 16.0) + (i - 1) * 2, 16)
+		P.stood.append({"at": at, "k": 1.0, "f": 1 if i == 1 and struck > 0.0 else 0, "pic": "shield%02d" % n, "before": n > 0 and n < 8})
+
+
+var _side := 99.0
 
 
 func _round(P, at: Vector2, n: int, least: float, most: float) -> void:

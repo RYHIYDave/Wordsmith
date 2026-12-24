@@ -4,7 +4,7 @@
 #   wind    a few long thin lines, parted, all bent one way, dust between them        glass   panes: one bright edge, hardly a face; they crack and fall
 #   steel   one hard straight line and a hair beside it, and it is gone                blood   a flat spray, long thin dashes, a stain
 #   shadow  black rags with one dull edge, torn upward, closing                         smoke   a few dark flat lumps that roll over and thin out
-#   light   short bars that stand round him; chips of the blade's own light where a word has no material
+#   light   short curved plates that stand round him; chips of the blade's own light where a word has no material
 #   python3 tools/words_paint.py [stone,...] [preview dir]
 import sys
 import numpy as np
@@ -280,7 +280,7 @@ def smoke():
 
 def light():
     P = {}
-    for name, w, h, ax, ay, X, slant in (('burst0', 92, 50, 46, 40, (-34, -17, 0, 17, 34), 0.05), ('burst1', 92, 50, 46, 40, (-30, -13, 5, 21, 36), 0.05), ('chips0', 92, 60, 46, 46, (-26, -14, 2, 15, 28), 0.9), ('chips1', 92, 60, 46, 46, (-30, -10, 7, 18, 25), 0.9)):
+    for name, w, h, ax, ay, X, slant in (('chips0', 92, 60, 46, 46, (-26, -14, 2, 15, 28), 0.9), ('chips1', 92, 60, 46, 46, (-30, -10, 7, 18, 25), 0.9)):
         r = np.random.default_rng(len(P) + 210); out = []; Q = [(x, r.uniform(15, 25), r.uniform(1.3, 2.1), abs(x) / 34 * 6) for x in X]
         for i in range(9):
             c = Can(w, h, ax, ay); a, b = ((0, 0.6), (0, 1.05), (0, 1), (0, 1), (0.15, 1), (0.35, 1), (0.55, 1), (0.72, 1), (0.86, 1))[i]
@@ -288,10 +288,19 @@ def light():
                 s = slant * x / 26; go = i * 2.2 * (slant > 0.5); f = lambda v: (x + s * (tall * v + go), y0 * (slant < 0.5) + 6 * (slant > 0.5) + tall * v + go * 0.7); hw = wide * (1 - 0.06 * i); m = [f(v) for v in np.linspace(a, b, 4)]; c.taper(m, np.array([0.7, 1, 0.8, 0.3]) * hw + 0.6, 4); c.taper(m, np.array([0.5, 1, 0.7, 0.2]) * hw * 0.6, 1)
             out.append(c.out(2))
         P[name] = (out, ax, ay, 22)
+    # HIS SHIELD: one short curved plate of his light, standing where it stands round him (his feet are the picture's anchor), sixteen ways; whole, and struck. Its face is see-through, its edges are not
+    for k in range(16):
+        w, h, ax, ay = 76, 66, 38, 44; a = 2 * np.pi * k / 16; n = np.linspace(a - 0.3, a + 0.3, 7); foot = [(np.cos(v) * 31, -np.sin(v) * 15.5) for v in n]; top = [(x * 1.05, y + 21 - 2.5 * (abs(j - 3) / 3) ** 3) for j, (x, y) in enumerate(foot)]; out = []
+        for lit in (0, 1):
+            c = Can(w, h, ax, ay); f = [(x, y + 3) for x, y in foot]; c.poly(f + top[::-1], 8 if not lit else 3); c.line(f, 5); c.line([f[0], top[0]], 4 if not lit else 2); c.line([f[-1], top[-1]], 4 if not lit else 2); c.line(top, 1); c.line([(x, y - 1) for x, y in top], 2)
+            out.append(c.out(1))
+        P[f'shield{k:02d}'] = (out, ax, ay, 0)
+    # (and what stands where such a blow lands: one small plate, curved, that goes from its foot)
     for k in range(3):
-        w, h, ax, ay = 14, 34, 7, 29; tall = (18, 24, 21)[k]; out = []
-        for i in range(10): c = Can(w, h, ax, ay); a, b = ((0, 0.6), (0, 1.05), (0, 1), (0, 1), (0, 1), (0, 1), (0.2, 1), (0.45, 1), (0.68, 1), (0.86, 1))[i]; m = [(0, tall * v) for v in np.linspace(a, b, 4)]; c.taper(m, [1.8, 2.3, 1.9, 0.7], 4); c.taper(m, [0.8, 1.2, 0.9, 0.2], 1); out.append(c.out())
-        P[f'bar{k}'] = (out, ax, ay, 0)
+        w, h, ax, ay = 30, 28, 15, 22; a = np.pi * (1.5, 1.24, 1.76)[k]; n = np.linspace(a - 0.5, a + 0.5, 6); out = []; foot = [(np.cos(v) * 16 - np.cos(a) * 16, (np.sin(v) - np.sin(a)) * 8) for v in n]
+        for i in range(10):
+            up, lo = ((9, 0), (17, 0), (16, 0), (16, 0), (16, 0), (16, 0), (16, 4), (16, 8), (16, 12), (16, 14))[i]; c = Can(w, h, ax, ay); f = [(x, y + lo) for x, y in foot]; t = [(x, y + up) for x, y in foot]; c.poly(f + t[::-1], 2 if i == 0 else 8); c.line(f, 5); c.line([f[0], t[0]], 4); c.line([f[-1], t[-1]], 4); c.line(t, 1); out.append(c.out(1))
+        P[f'ward{k}'] = (out, ax, ay, 0)
     # (his own light: a nick cut into the floor, that closes from its ends)
     for k in range(3):
         w, h, ax, ay = 44, 26, 22, 13; out = []; b = (0.5, -0.5, 0.12)[k]

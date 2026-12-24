@@ -145,7 +145,7 @@ const WORDS := {
 	},
 	"glass": {
 		"atlas": "glass", "map": "panes.png", "rows": {"sheet": "pane", "pics": "pane", "floor": "pane", "stone": "gritstone"}, "hang": 0.24,
-		"sheet": {"band": [18.0, 4.0]}, "breaks": [8, 160.0, 380.0], "bursts_at": 0.9,
+		"sheet": {"band": [13.0, 4.0]}, "breaks": [6, 160.0, 380.0], "bursts_at": 0.6, "ring": 3, "trails": 0.24,
 		"spark": {"tones": [0, 1, 0, 3], "drag": 1.2, "grav": 620.0, "up": [-120.0, -20.0], "dur": [0.24, 0.4], "broad": [1.4, 2.4], "long": 0.02, "least": 7.0, "most": 11.0},
 		"stands": {"pic": "pane", "kinds": 4, "frames": 10, "rate": 0.0, "whole": true, "secs": 0.5},
 	},
@@ -177,7 +177,8 @@ const WORDS := {
 		"atlas": "light", "map": "dashes.png", "rows": {"sheet": "ward", "pics": "ward", "floor": "ward", "stone": "gritstone"}, "hang": 0.2,
 		"sheet": {"band": [12.0, 5.0]}, "breaks": [5, 180.0, 380.0],
 		"spark": {"tones": [0, 1, 2, 3], "drag": 3.2, "grav": 0.0, "up": [-60.0, -10.0], "dur": [0.16, 0.28], "broad": [0.9, 1.5], "long": 0.045, "least": 6.0, "most": 16.0},
-		"stands": {"pic": "bar", "kinds": 3, "frames": 10, "rate": 0.0, "whole": true, "secs": 0.5},
+		"bursts": ["chips0", "chips1"], "column": "chips0",
+		"stands": {"pic": "ward", "kinds": 3, "frames": 10, "rate": 0.0, "whole": true, "secs": 0.55},
 	},
 	# (a word that says only how: his blade's own light, in chips)
 	"own": {

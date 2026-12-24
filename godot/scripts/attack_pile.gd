@@ -1347,8 +1347,8 @@ func _draw() -> void:
 	var before := []
 	for q in stood:
 		var p := screen(q["at"].x, q["at"].y)
-		if p.y < feet:
-			_pic(str(T["stands"]["pic"]) + str(q["kind"]), q["f"], p, q["k"], 0.0, false)
+		if not q["before"]:
+			_pic(q["pic"], q["f"], p, q["k"], 0.0, false)
 	for q in stands:
 		var p := screen(q["at"].x, q["at"].y)
 		if p.y < feet:
@@ -1365,8 +1365,8 @@ func _draw() -> void:
 		_draw_stand(s[0], s[1])
 	for q in stood:
 		var p := screen(q["at"].x, q["at"].y)
-		if p.y >= feet:
-			_pic(str(T["stands"]["pic"]) + str(q["kind"]), q["f"], p, q["k"], 0.0, false)
+		if q["before"]:
+			_pic(q["pic"], q["f"], p, q["k"], 0.0, false)
 	var many := bodies.size()
 	for i in many:
 		_draw_body(bodies[i], many)
