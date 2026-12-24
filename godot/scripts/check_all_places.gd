@@ -1,11 +1,14 @@
 ## ALL TWENTY FLOORS AND THE LAST HALL, LOOKED AT AS ONE GAME (`--only=allplaces --floor=1..20,21 --placesanew=all --shots=<dir> --phone=1266x585 --touch=1`;
 ## without --placesanew the same as they are today). `--laying=<name>`: another laying than LOOK's.
-##   `--part=still`: three spots of the way, nobody about and no HUD: held against another build's, with the switch off dot for dot (tools/places_all.py).
+##   `--part=still`: three spots of the way, nobody about and no HUD: held against another build's, with the switch off dot for dot.
 ##   `--part=show`:  the floor's own spot at the phone's size, those who live there about him (docs' all_floors.png).
 ##   `--part=walk`:  every screen of the way, one line at the end: the most draw calls, what the place holds.
+##   `--part=old`:   WHAT IS STILL OLD: the way gone along with the place itself, everybody and the HUD unseen: whatever is then left in the picture
+##                   is not the place's own paint. A picture wherever there is any, and each thing told once: what draws it, where it was seen first.
 ##   `--part=film`:  three seconds and a half of him going on from that spot; with --write-movie (tools/places_all.sh).
 extends "res://scripts/check_prison.gd"
 
+const Iso := preload("res://scripts/iso.gd")
 const Places := preload("res://scripts/places_anew.gd")
 ## Each floor's laying, and the spot that shows it best.
 const LOOK := {
@@ -48,6 +51,7 @@ func run(M, hero, dir: String) -> void:
 	match str(M._arg("part")):
 		"still": await _stills(f, lay, tag)
 		"walk": await _walk_all(f, lay, tag)
+		"old": await _what_is_old(f, lay)
 		"film": await _some_steps(f, at)
 		_: await _show_it(f, at, tag)
 
@@ -67,6 +71,15 @@ func _mid_way() -> Vector2:
 	return way[way.size() * 2 / 5]
 
 
+## Whoever lives here gone, their pictures with them.
+func _nobody() -> void:
+	_m._monsters.process_mode = Node.PROCESS_MODE_DISABLED
+	for m in _m._monsters.list.duplicate():
+		if is_instance_valid(m):
+			m.queue_free()
+	_m._monsters.list.clear()
+
+
 func _bare() -> void:
 	for n in _m.get_tree().root.find_children("*", "CanvasLayer", true, false):
 		n.visible = false
@@ -74,10 +87,7 @@ func _bare() -> void:
 
 func _stills(f: int, lay: String, tag: String) -> void:
 	var way := _road()
-	for m in _m._monsters.list.duplicate():
-		if is_instance_valid(m):
-			m.visible = false
-			m.process_mode = Node.PROCESS_MODE_DISABLED
+	_nobody()
 	_bare()
 	for k in 3:
 		_h.world = way[(way.size() - 1) * k * 2 / 5]
@@ -149,3 +159,86 @@ func _some_steps(f: int, at: Vector2) -> void:
 		await _to(_m._free_near(_h.world + Vector2(4.0, -3.0)), true, 3.6)
 	_mark("end")
 	print("ALLPLACES FILM DONE floor %d" % f)
+
+
+# --- what is still old ---
+
+## Whose a thing is: the nearest script above it, and its own.
+func _whose(n: Node) -> String:
+	var out := ""
+	var q := n
+	while q != null and q != _m:
+		var c = q.get_script()
+		if c != null and c.resource_path != "":
+			return out + c.resource_path.trim_prefix("res://scripts/")
+		if out == "":
+			out = q.name.rstrip("0123456789@") + " < " if not str(q.name).begins_with("@") else q.get_class() + " < "
+		q = q.get_parent()
+	return out + "main.gd"
+
+
+func _what_is_old(f: int, lay: String) -> void:
+	for d in _m.map.doors:
+		for t in d["way"]:
+			_m.map.walk[int(t)] = 1
+	var A = _m.prison_anew
+	var way := _road()
+	var known := {}
+	var k := 0
+	# (nobody: what lives here is no part of the place)
+	_nobody()
+	_h.world = way[0]
+	_h._place()
+	await _m._wait(1.0)
+	for i in range(0, way.size(), 10):
+		_h.world = way[i]
+		_h._place()
+		await _m._wait(0.3)
+		_bare()
+		await _keep("old_%02d_%s_%02d_all" % [f, lay, k])
+		# (one picture without the place: all it has made is on a layer nobody looks at)
+		var was: int = A._flat.visibility_layer
+		A.on_layer(0)
+		_h.visible = false
+		var eye := Rect2(Iso.to_screen(_h.world.x, _h.world.y) - Vector2(640, 300), Vector2(1280, 600))
+		for n in _m.find_children("*", "CanvasItem", true, false):
+			if not n.is_visible_in_tree() or n.visibility_layer == 0 or n == _h or n is Control or _within(n, _h) or n.modulate.a < 0.05:
+				continue
+			var at: Vector2 = n.get_global_transform().origin
+			var seen: bool = n is Sprite2D and n.texture != null and n.get_global_transform() * n.get_rect() != Rect2() and (n.get_global_transform() * n.get_rect()).intersects(eye)
+			if not seen:
+				continue
+			var who := _whose(n)
+			if not known.has(who):
+				known[who] = [k, at, 0, str(n.texture.resource_path).get_file()]
+			known[who][2] += 1
+		await _keep("old_%02d_%s_%02d_left" % [f, lay, k])
+		A.on_layer(was)
+		_h.visible = true
+		k += 1
+	for who in known:
+		print("OLD floor %d %s | %s | first on screen %02d at %s, %d times | %s" % [f, lay, who, known[who][0], Iso.to_world(known[who][1]).round(), known[who][2], known[who][3]])
+	# (what falls on the floor: gold of three sizes, the red orb)
+	var at: Vector2 = _m._free_near(LOOK[f][1] if lay == LOOK[f][0] else way[way.size() / 3])
+	_h.world = at
+	_h._place()
+	await _m._wait(0.6)
+	for q in [[Vector2(2.2, -1.0), 3], [Vector2(2.6, 0.4), 15], [Vector2(2.0, 1.8), 60]]:
+		_m.loot.spill_gold(at + q[0], q[1])
+	_m.loot._orb(at + Vector2(0.4, 2.8))
+	await _m._wait(0.5)
+	_bare()
+	await _keep("old_%02d_%s_drops" % [f, lay])
+	# (within its strongholds)
+	var H = _m.get("holds")
+	if H != null:
+		for n in mini(1, H.st.size()):
+			await H.through(n, true)
+			await _m._wait(1.0)
+			_bare()
+			await _keep("old_%02d_%s_hold%d" % [f, lay, n])
+	print("ALLPLACES OLD DONE floor %d %s: %d screens" % [f, lay, k])
+
+
+func _within(n: Node, of: Node) -> bool:
+	return of.is_ancestor_of(n)
