@@ -63,7 +63,7 @@ export type GTone = keyof typeof GT;
 export const SOL_COLOURS: Record<Soldier, readonly Partial<Record<GTone, GTone>>[]> = (() => {
   const g = [{}, { wine: 'plumc', leather: 'wood' }, { wine: 'slate' }] as const;
   const k = [{}, { royal: 'slate' }, { royal: 'plumc', gold: 'jack' }] as const;
-  return { partisan: g, sworder: g, drawn: g, bare: g, footman: [{}, { coat: 'bottle' }, { coat: 'plumc', wine: 'slate' }], mirror: [{}, { violet: 'coat' }, { violet: 'wine' }], bowman: [{}, { royal: 'slate', jack: 'hose' }, { royal: 'plumc', leather: 'wood' }], knight: k, knightless: k };
+  return { partisan: g, sworder: g, drawn: g, bare: g, footman: [{}, { coat: 'bottle' }, { coat: 'plumc', wine: 'slate' }], mirror: [{}, { violet: 'coat' }, { violet: 'royal' }], bowman: [{}, { royal: 'slate', jack: 'hose' }, { royal: 'plumc', leather: 'wood' }], knight: k, knightless: k };
 })();
 
 /** What a pose of theirs has more than the city's. */
@@ -892,9 +892,9 @@ export function paintThing(t: Thing, side: number, f: number): Px {
       for (let i = 0; i < 13; i++) { const a = hash(i, 1, 71) * TAU, v = 14 + 30 * hash(i, 2, 71), vz = 70 + 60 * hash(i, 3, 71); const T = q * 0.9; const z = 2 + vz * T - 150 * T * T; if (z < 0.4) continue; const c: V3 = [Math.cos(a) * v * T * 1.6, Math.sin(a) * v * T * 1.6, z], r = (3.4 - 1.6 * q) * (0.6 + hash(i, 4, 71)); const p = (k: number): V3 => add(c, [r * Math.sin(i + k * 2.1 + f), r * Math.cos(i * 2 + k * 2.4 + f * 0.8), r * Math.sin(k * 1.9 + i)]); g.tri(e[i % 2], 'c' + i, p(0), p(1), p(2), 0.7, 0.2); }
     } else {
       // (six broken edges of the floor, each thrown up in three pictures: up, over, lying askew)
-      const v = f % 6, k = Math.floor(f / 6), s0 = st('old', { hollow: 0.24, least: 0.12 }), s1 = st('coat', { hollow: 0.2 });
-      const lean = -[14, 40, 56][k] * (0.8 + 0.4 * hash(v, 1, 81)) * D, a = (v % 2 ? 1 : -1) * 0.5 + hash(v, 2, 81) * 0.6;
-      const L = 19 + 9 * hash(v, 3, 81), w = 11 + 6 * hash(v, 4, 81), hi = [0.7, 1, 0.92][k];
+      const v = f % 6, k = Math.floor(f / 6), s0 = st('old', { hollow: 0.24, at: (p) => ({ d: -0.9 - (hash(Math.floor(p[0] * 0.5), Math.floor(p[2] * 0.6), 79) < 0.14 ? 1 : 0) }) }), s1 = st('old', { hollow: 0.3, at: () => ({ d: -1.6 }) });
+      const lean = -[20, 52, 70][k] * (0.8 + 0.4 * hash(v, 1, 81)) * D, a = (v % 2 ? 1 : -1) * 0.5 + hash(v, 2, 81) * 0.6;
+      const L = 11 + 15 * hash(v, 3, 81), w = 7 + 9 * hash(v, 4, 81), hi = [0.7, 1, 0.92][k];
       const out: V3 = [Math.cos(a), Math.sin(a), 0], ac: V3 = [-Math.sin(a), Math.cos(a), 0], u = add(mul(out, Math.sin(lean)), [0, 0, Math.cos(lean)]);
       const P = (x: number, y: number, d: number): V3 => { const q = add(add(mul(ac, x * w), mul(u, y * L * hi)), mul(out, -d * Math.cos(lean))); return [q[0], q[1], Math.max(0.2, q[2] + d * Math.sin(lean) * 0.4)]; };
       const top: readonly (readonly [number, number])[] = [[-1, 0.1], [-0.9, 0.7], [-0.3, 1], [0.4, 0.8], [1, 0.95], [1, 0]]; const T = (i: number, d: number): V3 => P(top[i][0], top[i][1], d);

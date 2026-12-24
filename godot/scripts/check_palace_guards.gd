@@ -69,6 +69,8 @@ func _call(kind: String, at: Vector2, i: int, face: Vector2):
 	# (a squad of guards, partisans and swords by turns; the keep: a knight and his crossbowmen)
 	var name: String = {"guards": ["pguard", "pguard_1"][i % 2], "keep": "kknight" if i in [0, 5] else "xbow"}.get(kind, kind)
 	var form := int(name.get_slice("_", 1)) if name.contains("_") else 0
+	if name == "pguard_2" and _arg("part", "rules") == "rules":
+		form = 0
 	var k := name.get_slice("_", 0)
 	if not G._plain.has(k):
 		G._plain[k] = G.fresh_plain(k)
@@ -212,7 +214,7 @@ func _fought(kind: String) -> Array:
 		await M.get_tree().process_frame
 	seed(77)
 	var way := Vector2(1, 0)
-	var m = _call(kind, c + way * float({"footman": 4.5, "qguard": 5.0, "xbow": 6.0, "kknight": 4.5, "kknight_1": 4.5}.get(kind, 2.6)), 0, -way)
+	var m = _call(kind, c + way * float({"pguard_2": 5.0, "footman": 4.5, "qguard": 5.0, "xbow": 6.0, "kknight": 4.5, "kknight_1": 4.5}.get(kind, 2.6)), 0, -way)
 	m.max_life = 100000.0
 	m.life = 100000.0
 	m._cd = 0.5
@@ -221,9 +223,11 @@ func _fought(kind: String) -> Array:
 	var out := []
 	var none := 0
 	var lists := {}
-	for i in 200:
+	# (the guard whose partisan is thrown: from throwing it to wrenching it out again)
+	var long := 460 if kind == "pguard_2" else 200
+	for i in long:
 		seed(1000 + i)
-		if i % 41 == 12 and i < 170:
+		if i % 41 == 12 and i < 170 and long == 200:
 			m.damage(5.0)
 		if i == 172:
 			m.stagger_from(h.world)
@@ -387,6 +391,9 @@ func _film(who: PackedStringArray) -> void:
 					m.state = "chase"
 			if t > float(A[2]):
 				_fight()
+			elif t > float(A[1]) + 1.0:
+				# (he does not stand and wait: a run round, half a turn a second, a halt now and then)
+				_go(Vector2.from_angle(t * 2.3) if fmod(t, 1.7) < 1.25 else Vector2.ZERO)
 			# (one great blow of his, that throws three of them and is the end of two)
 			if not threw and t > float(A[2]) + 1.0:
 				threw = true
