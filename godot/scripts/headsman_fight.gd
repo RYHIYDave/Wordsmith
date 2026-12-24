@@ -334,10 +334,16 @@ func slack() -> float:
 
 
 func died(m) -> void:
+	var was := up
 	up = 0.0
 	if fx == null:
 		return
-	if not _walkable(m, m.world):
+	if wide and (was > 4.0 or not _walkable(m, m.world)):
+		# (struck dead up on his scaffold or in the air: he comes down off it into the open, and dies there, where one sees it)
+		var to := _floor_near(m, m.world + (_middle() - m.world).limit_length(3.6))
+		up = was
+		fx.falls = {"from": m.world, "to": to, "up": was, "t": 0.0}
+	elif not _walkable(m, m.world):
 		m.world = _floor_near(m, m.world)
 	for q in heads:
 		if is_instance_valid(q):

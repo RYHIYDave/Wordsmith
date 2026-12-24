@@ -66,6 +66,8 @@ var _axe_node: Node2D
 var _timbers: Array = []
 var _hidden: Array = []
 var _over := false
+## (dead up high: his way down, {from, to, up, t}; {} he is down)
+var falls := {}
 
 
 # --- laid --------------------------------------------------------------------------------------------------------------------------------------------------
@@ -414,6 +416,18 @@ func _process(dt: float) -> void:
 	if boss == null or not is_instance_valid(boss):
 		return
 	clock += dt
+	if not falls.is_empty():
+		falls["t"] = float(falls["t"]) + dt
+		var k := clampf(float(falls["t"]) / 0.4, 0.0, 1.0)
+		boss.world = (falls["from"] as Vector2).lerp(falls["to"], k)
+		h2.up = float(falls["up"]) * (1.0 - k * k) + 14.0 * 4.0 * k * (1.0 - k)
+		if k >= 1.0:
+			h2.up = 0.0
+			falls = {}
+			dust(boss.world, Vector2(1, 0))
+			dust(boss.world, Vector2(-1, 0))
+		# (one who is dead is not set down again by monster.gd)
+		boss._place()
 	# (the picture stays on his end)
 	if _over and boss._dead_for > 6.0 and not boss.mgr.sfx.mix.is_empty():
 		boss.mgr.sfx.mix = {}

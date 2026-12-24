@@ -13,7 +13,7 @@ const HF := preload("res://scripts/headsman_fight.gd")
 ## [name, where the hero stands from him, seconds of the act, how it is begun]
 const SHOTS := {"stroke": [Vector2(2.9, 0.4), [0.3, 0.68, 0.74, 0.78, 0.84, 0.92, 1.05]], "strokeD": [Vector2(1.6, 0.3), [0.5, 0.74, 0.82]], "leap": [Vector2(1.0, -4.0), [0.3, 0.75, 1.3, 1.7, 1.95, 2.13, 2.22, 2.5, 3.0]],
 	"heads": [Vector2(4.0, 1.5), [0.3, 0.7, 1.2, 1.7, 2.2, 3.0, 4.0]], "hone": [Vector2(2.0, 2.5), [0.35, 0.8, 1.8, 3.5, 5.3, 5.9]], "axe": [Vector2(3.0, 1.0), [0.3, 0.5, 0.62, 1.0, 1.5, 2.1, 2.6, 2.9, 3.1]],
-	"neck": [Vector2(2.9, 0.3), [0.4, 0.9, 1.03, 1.09, 1.15, 1.22, 1.5, 1.66, 2.0, 3.0]], "wood": [Vector2(0, 0), [1.6, 2.2, 2.6, 3.4]], "bitten": [Vector2(2.4, 0.6), [0.2, 0.6]], "die": [Vector2(2.4, 1.0), [0.3, 0.7, 1.2, 1.7, 2.6]], "walk": [Vector2(5.5, 1.5), [0.4, 0.6, 0.8]]}
+	"neck": [Vector2(2.9, 0.3), [0.4, 0.9, 1.03, 1.09, 1.15, 1.22, 1.5, 1.66, 2.0, 3.0]], "wood": [Vector2(0, 0), [1.6, 2.2, 2.6, 3.4]], "bitten": [Vector2(2.4, 0.6), [0.2, 0.6]], "diehigh": [Vector2(3.4, 1.0), [0.05, 0.15, 0.25, 0.35, 0.45, 0.8, 1.2, 2.2]], "die": [Vector2(2.4, 1.0), [0.3, 0.7, 1.2, 1.7, 2.6]], "walk": [Vector2(5.5, 1.5), [0.4, 0.6, 0.8]]}
 
 var rm := Rect2()
 
@@ -146,6 +146,13 @@ func _shots() -> void:
 				H.great = "leap"
 				H._start(boss, 2, h)
 			"die":
+				boss.hurt(1e9)
+			"diehigh":
+				H.dark = true
+				H.shine = 0.0
+				H.great = "hone"
+				H._start(boss, 2, h)
+				await M._wait(1.4)
 				boss.hurt(1e9)
 			"bitten":
 				H.bitten(boss)
