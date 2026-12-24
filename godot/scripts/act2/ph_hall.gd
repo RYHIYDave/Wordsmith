@@ -70,6 +70,7 @@ var _glow_at := Vector2.ZERO
 var _hand_t := -1.0
 var _dealt := 0
 var theatre := false
+var _high := 186.0
 var _bed_edge: ShaderMaterial
 var _tracks: Array = []
 var _puffs: Array = []
@@ -133,6 +134,7 @@ func begin(of, by, at: Vector2) -> void:
 	# (his theatre, floor 14 painted anew: the fight's middle is the open floor before the benches, his table at its edge)
 	theatre = m.mgr.main != null and m.mgr.main.look != null and m.mgr.main.look.anew != null
 	if theatre:
+		_high = 226.0
 		home = Vector2(46.0, 171.6)
 	name = "PhysicianHall"
 	m.mgr.stands.get_parent().add_child(self)
@@ -146,6 +148,7 @@ func begin(of, by, at: Vector2) -> void:
 	_dark_node = _make_dark()
 	add_child(_dark_node)
 	lamp = Lamp.new()
+	lamp.up = _high
 	lamp.z_index = 47
 	add_child(lamp)
 	lamp.position = to(home + Vector2(0.4, 0.4))
@@ -699,6 +702,8 @@ func _process(dt: float) -> void:
 		_all_gone()
 		return
 	_t += dt
+	# (his entrance draws him at his own size over himself: a tenth taller only once it lets go of him)
+	m.look = 1.0 if m.get("cine") != null else Fight.BIG
 	_lamp_hung()
 	dark = move_toward(dark, _dark_to, dt / (0.9 if _dark_to > dark else 0.6))
 	_dark_seen()
@@ -890,9 +895,20 @@ func _make_dark() -> ColorRect:
 
 func _dark_seen() -> void:
 	lamp.dark = dark
+	var box: Rect2 = lamp.shade()
+	lamp.behind = false
+	for q in [[m, 128.0 if m.h2 != null and rules.dose != "green" else 60.0], [_hero, 78.0]]:
+		if is_instance_valid(q[0]) and box.intersects(Rect2(q[0].position - Vector2(26, q[1]), Vector2(52, q[1]))):
+			lamp.behind = true
 	if theatre:
 		for i in 3:
 			beds[i]["s"].modulate = Color(0.86, 0.83, 0.97).lerp(Color(0.56, 0.55, 0.8), dark)
+		# (in the dark of his entrance they are only guessed at)
+		if m.get("cine") != null:
+			for i in 4:
+				beds[i]["s"].modulate = Color(0.2, 0.2, 0.32)
+		elif beds[3]["s"].modulate.r < 0.5:
+			beds[3]["s"].modulate = Color.WHITE
 	# (the house painted anew goes dark by itself, and all its glass burns on: house_anew.gd)
 	var house = m.mgr.main.look.anew if m.mgr.main != null and m.mgr.main.look != null else null
 	if house != null and house.has_method("ward_dark"):
@@ -917,7 +933,11 @@ func _dark_seen() -> void:
 
 ## THE OIL LAMP OF HIS ENTRANCE on its chain: a dented tin shade with a brass rim, its light straight down out of its mouth; it swings, slowly.
 class Lamp extends Node2D:
-	const UP := 186.0
+	## (how high its mouth hangs over its place on the floor)
+	var up := 186.0
+	## (it thins as soon as somebody is behind it: nothing hides a blow)
+	var behind := false
+	var _thin := 1.0
 	const TIN: Array[Color] = [Color("#16282c"), Color("#24423e"), Color("#3e6450"), Color("#6e9468"), Color("#b0c88c")]
 	const RIM: Array[Color] = [Color("#784a2c"), Color("#b07634"), Color("#e2aa50"), Color("#fad682")]
 	var lit := true
@@ -930,18 +950,24 @@ class Lamp extends Node2D:
 
 	func _process(dt: float) -> void:
 		_t += dt
+		_thin = move_toward(_thin, 0.3 if behind else 1.0, dt / 0.2)
+		self_modulate.a = _thin
 		glow = move_toward(glow, 1.0 if lit else 0.0, dt * (1.6 if lit else 7.0))
 		_amp = move_toward(_amp, 0.34 if swings else 0.012, dt * 0.3)
 		_sw = _amp * sin(_t * 1.45) if lit else lerpf(_sw, -0.12, minf(1.0, dt * 1.5))
 		queue_redraw()
+
+	## (the box of its shade, on the screen of the place)
+	func shade() -> Rect2:
+		return Rect2(position + Vector2(sin(_sw) * 190.0 - 54.0, -up - 40.0), Vector2(108, 78))
 
 	## (where its light falls on the floor: it goes further than the lamp does)
 	func foot() -> Vector2:
 		return position + Vector2(sin(_sw) * 330.0, sin(_sw * 0.5) * 26.0)
 
 	func _draw() -> void:
-		var top := Vector2(0, -UP - 260.0)
-		var at := Vector2(sin(_sw) * 190.0, -UP + 26.0 * (1.0 - cos(_sw * 2.0)))
+		var top := Vector2(0, -up - 260.0)
+		var at := Vector2(sin(_sw) * 190.0, -up + 26.0 * (1.0 - cos(_sw * 2.0)))
 		var c := cos(-_sw * 0.8)
 		var s := sin(-_sw * 0.8)
 		var P := func(u: float, v: float) -> Vector2: return at + Vector2(u * c - v * s, u * s + v * c)
