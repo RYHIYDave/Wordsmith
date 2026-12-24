@@ -5713,6 +5713,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/film_pages.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "gunslingerfilm":
+		await load("res://scripts/film_gunslinger.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "twelvefilm":
 		await load("res://scripts/film_twelve.gd").new().run(self, hero, dir)
 		get_tree().quit()

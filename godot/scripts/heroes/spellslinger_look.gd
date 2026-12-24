@@ -14,6 +14,8 @@ var _hand := 0
 ## (the light of the whirl: how much of it there is, 0 to 1, and where his right wand pointed last, on the floor)
 var _wheel := 0.0
 var _wheel_at := 0.0
+## (his stop: how long till both wands smoke, once his arms are crossed)
+var _smoke_in := -1.0
 
 # --- the cylinder ---
 const HOLES := [11.0, 22.0, 34.0, 45.0, 54.0]
@@ -77,19 +79,14 @@ func told(e: Dictionary, fx) -> void:
 			"ssNova":
 				_put("sparks", 9, o, _el(0), 24.0, {"k": float(e["r"]) / 2.2, "floor": true})
 			"ssHit":
-				_put("strike_%d" % Pieces.angle(scr(Vector2(e["dx"], e["dy"])), 30), 5, o - Vector2(0, HIGH + float(e["pop"]) * 2.0), str(e["el"]), 24.0)
-			"ssDown":
-				fx.spray(e["x"], e["y"], 5, PackedColorArray([IRON[2], IRON[1], CYAN[2]]), 1.6, 30.0, 4.0)
+				_put("strike_%d" % Pieces.angle(scr(Vector2(e["dx"], e["dy"])), 30), 5, o - Vector2(0, HIGH + float(e["pop"]) * 2.0), str(e["el"]), 24.0, {"k": 0.6 if e["big"] else 1.0})
 			"ssReload":
 				_put("smoke_0", 8, o + _tip(), "", 14.0)
 			"ssFan":
 				_fan = lit
 				_fan_t = 0.0
 			"ssStop":
-				# (smoke from both wands as he stands)
-				for w in [Vector2(8, -40), Vector2(-4, -46)]:
-					_put("smoke_0", 8, o + w, "", 11.0)
-					_put("smoke_1", 8, o + w + Vector2(3, -4), "", 7.0)
+				_smoke_in = 0.16
 		return
 	match str(e["t"]):
 		"ssNova":
@@ -190,6 +187,9 @@ func floor_things() -> void:
 ## The light his wands tear round him: what lies behind him under everybody, what lies before him over them.
 func _wheel_light(c: CanvasItem, half: String) -> void:
 	if _wheel > 0.0:
+		# (from the very picture he is shown in)
+		if kit.holding() and str(kit._shown[0]) == "big_on":
+			_wheel_at = kit.SIDE_WAY[kit.h._side] * TAU / 8.0 - int(kit._shown[1]) * TAU / 24.0 + PI / 2.0
 		var deg := posmod(roundi(-rad_to_deg(_wheel_at) / 15.0) * 15 - 45, 360)
 		art.put(c, "%s_%d" % [half, deg], at(kit.h.world, kit.h._lift + BOWL_UP), _el(2), _wheel, 0.5)
 
@@ -202,9 +202,9 @@ func _one(c: CanvasItem, b: Dictionary) -> void:
 	# (a streak: painted every 15 degrees, and turned the little that is left, so that it lies on its line; shortened to where it struck, its bright end kept)
 	var way: Vector2 = b["way"]
 	var painted := Vector2.from_angle(-deg_to_rad(float(str(b["n"]).get_slice("_", 1))))
-	c.draw_set_transform(b["o"], painted.angle_to(way), Vector2.ONE)
 	var q: float = minf(1.0, float(b["far"]) / 300.0)
-	art.put(c, n, Vector2.ZERO, b["el"], 1.0, q)
+	c.draw_set_transform_matrix(Transform2D(way.angle(), b["o"]) * Transform2D(0.0, Vector2(q, 0.65), 0.0, Vector2.ZERO) * Transform2D(-painted.angle(), Vector2.ZERO))
+	art.put(c, n, Vector2.ZERO, b["el"])
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -213,7 +213,7 @@ func air_things(c: CanvasItem) -> void:
 		return
 	_wheel_light(c, "wheelf")
 	for b in brief:
-		if not b["floor"]:
+		if not b["floor"] and float(b["t"]) >= 0.0:
 			_one(c, b)
 
 
@@ -236,6 +236,13 @@ func _turns(dt: float) -> void:
 	if kit == null or not is_instance_valid(kit.h):
 		return
 	var on: bool = mine() and kit.holding() and kit.h.big.t > kit._secs("big_in") and not kit.h.has("ssring")
+	if _smoke_in > 0.0:
+		_smoke_in -= dt
+		if _smoke_in <= 0.0 and kit.tip() != Vector2.INF:
+			# (thin, the one a little after the other, or they would be two horns over his hat)
+			_put("smoke_0", 8, foot_now() + kit.tip() - Vector2(0, 3), "", 9.0, {"k": 0.5})
+			if kit.tip2() != Vector2.INF:
+				_put("smoke_1", 8, foot_now() + kit.tip2() - Vector2(0, 3), "", 9.0, {"k": 0.5, "t": -0.3})
 	_wheel = minf(1.0, _wheel + dt * 9.0) if on else maxf(0.0, _wheel - dt * 9.0)
 	_wheel_at = kit.whirling + PI / 2.0 if on else _wheel_at - TAU * 2.5 * dt
 	var most: int = kit.most()
@@ -296,6 +303,10 @@ func _turns(dt: float) -> void:
 	var over := OVER.lerp(Vector2(BESIDE.x * _c_hand(foot), BESIDE.y), smoothstep(0.0, 1.0, _c_side))
 	var to := foot + over
 	_c_at = to if _c_at == Vector2.INF or _c_at.distance_to(to) > 160.0 else _c_at.lerp(to, 1.0 - exp(-dt * 16.0))
+
+
+func foot_now() -> Vector2:
+	return at(kit.h.world, kit.h._lift)
 
 
 func _out() -> void:

@@ -2118,14 +2118,17 @@ func _hold_now(c: String) -> void:
 ## `--part=whirl`: what the whirl does to one, five and ten round him in its three seconds, how many shots, and whether each left where a wand pointed.
 func _whirl() -> void:
 	await _at("spellslinger")
-	for many in [1, 5, 10]:
+	for many in ([1, 5, 10] if str(M._arg("round")) == "" else Array(str(M._arg("round")).split(",")).map(func(x): return int(x))):
 		await _fresh()
 		K.hold_for = 9.0
 		var ring: Array = []
 		for i in many:
 			ring.append(_foe(Vector2.from_angle(i * TAU / many + 0.3) * (2.6 if i % 2 == 0 else 3.8)))
+		var paces: Array = []
+		var worth := _one(2)
 		await _press(2, home + Vector2(5, 0))
-		await _go(3.8)
+		await _go(3.8, func() -> void: paces.append([snappedf(K.h_pace(), 0.01), K._round_him().size(), snappedf(_one(2) / worth, 0.01)]))
+		print("HEROES6    pace, whom he can reach, what 100% is: ", paces[12], paces[40], paces[80])
 		var sum := 0.0
 		var least := INF
 		var most := 0.0

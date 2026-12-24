@@ -196,7 +196,7 @@ export function loaded(tip: number): FxPicture {
   for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
     const q = Math.hypot(x, y / c), t = q < 1.5 ? 5 : q < 2.3 ? 4 : q < 3.5 ? 3 : q < 4.2 ? 1 : -1;
     if (t < 0) continue;
-    const [r, g, b] = rgba(FXC[t]);
+    const [r, g, b] = rgba(FXC[t as 1]);
     f.px.d.set([r, g, b, 255], ((y + 6) * 13 + x + 6) * 4);
   }
   return f;

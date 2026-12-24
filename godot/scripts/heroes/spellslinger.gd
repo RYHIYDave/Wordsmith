@@ -9,7 +9,7 @@
 ##   THE ROLL TURNED      (ssload) he reloads as he rolls.
 extends "res://scripts/heroes/six_kit.gd"
 
-static var N := {"shots": 6, "reload": 1.5, "novaR": 2.5, "nova": 0.9, "fan": 0.02, "beat": 0.1, "walk": 0.8, "every": 0.125, "reach": 6.0, "turns": 2.5, "both": 5, "jerk": 0.16, "off": 0.9}
+static var N := {"shots": 6, "reload": 1.5, "novaR": 2.5, "nova": 0.9, "fan": 0.02, "beat": 0.1, "walk": 0.8, "every": 0.125, "reach": 6.0, "turns": 2.5, "both": 8, "jerk": 0.16, "off": 0.9}
 
 var loaded: int = N["shots"]
 var reload_t := 0.0
@@ -99,8 +99,19 @@ func on_kill(_m) -> void:
 func _shot_hit(p: Dictionary, m) -> void:
 	if h.has("ssfar") and int(p["skill"]) == 0 and float(p["flown"]) > 6.0:
 		p["dmg"] = float(p["dmg"]) * 1.4
-	super(p, m)
-	_say({"t": "ssHit", "x": m.world.x, "y": m.world.y, "dx": p["vx"], "dy": p["vy"], "el": p["element"], "pop": m.pop if is_instance_valid(m) else 0.0})
+	if int(p["skill"]) == 2 and not h.has("ssring"):
+		# (a hit is a whole number: what is left over of a small one goes into the next at the same enemy, or many small ones would be worth less than a few great ones)
+		var was: float = p["dmg"]
+		var one: float = maxf(0.001, h.avg_hit(2, 1.0) * more_to(m))
+		var owed: float = was * one + float(_left_over.get(m, 0.0))
+		var gives := maxf(1.0, roundf(owed))
+		_left_over[m] = clampf(owed - gives, -1.0, 1.0)
+		p["dmg"] = gives / one
+		super(p, m)
+		p["dmg"] = was
+	else:
+		super(p, m)
+	_say({"t": "ssHit", "big": int(p["skill"]) == 2, "x": m.world.x, "y": m.world.y, "dx": p["vx"], "dy": p["vy"], "el": p["element"], "pop": m.pop if is_instance_valid(m) else 0.0})
 	if int(p["skill"]) == 2:
 		_jerk(m, Vector2(p["vx"], p["vy"]).normalized())
 	if int(p["skill"]) != 0:
@@ -294,6 +305,7 @@ func begins_big() -> void:
 	danced = 0
 	_swept = 0.0
 	_drum = 0.0
+	_left_over = {}
 	reload_t = 0.0
 	bigs += 1
 
@@ -306,24 +318,25 @@ func whirl_at(t: float) -> float:
 ## (baked_hero.gd SIDES: how many eighths of the floor's round each looks from the front's)
 const SIDE_WAY := [0, 6, 1, 2, 3, 4, 5, 7]
 var _swept := 0.0
+var _left_over := {}
 ## the way he faces in the whirl now (kept as it ends)
 var whirling := 0.0
 var _drum := 0.0
 
 
-## Whom a wand can find now: awake, seen, near enough; the nearest twelve.
+## Whom a wand can find now: awake, seen, near enough; the nearest sixteen.
 func _round_him() -> Array:
 	var out: Array = []
 	for m in foes():
 		if m.state != "sleep" and h.monsters.friend_hurts(m) and m.world.distance_to(h.world) - m.r <= float(N["reach"]) and h.monsters.friend_sees(h.world, m):
 			out.append(m)
-	if out.size() > 12:
+	if out.size() > 16:
 		out.sort_custom(func(a, b): return a.world.distance_squared_to(h.world) < b.world.distance_squared_to(h.world))
-		out.resize(12)
+		out.resize(16)
 	return out
 
 
-## What one shot is worth, of one of the eight a second there used to be: with `many` round him, each swept twice a turn, or once where they are more than five.
+## What one shot is worth, of one of the eight a second there used to be: with `many` round him, each swept twice a turn, or once where they are more than eight.
 func _worth(many: int) -> float:
 	return h_pace() / float(N["every"]) / (float(N["turns"]) * many * (2 if many <= int(N["both"]) else 1))
 
