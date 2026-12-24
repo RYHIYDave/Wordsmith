@@ -22,6 +22,10 @@ var bigs := 0
 ## (the seconds played, the game's own: a blow's slow moment counts as the little it is)
 var clock := 0.0
 var alone := false
+## (p: PACKS of eight of the floor's own, one after another, his life whole before each)
+var packs := false
+const PACKS := 10
+const PACK := 8
 
 
 func run(main, hero, d: String) -> void:
@@ -36,7 +40,8 @@ func run(main, hero, d: String) -> void:
 	var c := str(M._arg("cls"))
 	for j in str(M._arg("jobs")).split(",", false):
 		alone = j.begins_with("b")
-		await _job(c, int(j.trim_prefix("b")), int(M._arg("seed")) if M._arg("seed") != "" else 1, j)
+		packs = j.begins_with("p")
+		await _job(c, int(j.trim_prefix("b").trim_prefix("p")), int(M._arg("seed")) if M._arg("seed") != "" else 1, j)
 
 
 ## The hero for floor `f`.
@@ -82,6 +87,9 @@ func _job(c: String, f: int, sd: int, name: String) -> void:
 	h.talents = []
 	for p in 12:
 		for t in Tal.tree(c)["talents"]:
+			# (the Warrior keeps his greatsword: his axe's and his hammer's big moves are not on this branch yet)
+			if t["id"] in ["battleaxe", "warhammer"]:
+				continue
 			if Tal.take_problem(c, M.loot.level, h.talents, t["id"]) == "":
 				h.talents.append(t["id"])
 	h.talents_changed()
@@ -106,6 +114,9 @@ func _job(c: String, f: int, sd: int, name: String) -> void:
 			if is_instance_valid(m) and not m.boss and not m.has_meta("piece"):
 				M._monsters.take_off(m)
 	_bosses = M._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss)
+	if packs:
+		await _packs(c, f, sd, name)
+		return
 	if alone and M.stone != null and M.stone.landing != Vector2.INF:
 		# (over to the Colossus's stone as the causeway's end carries him: its own _carry; the player here does not know the causeway)
 		M.stone.met = true
@@ -129,6 +140,63 @@ func _job(c: String, f: int, sd: int, name: String) -> void:
 	print("STRENGTH " + JSON.stringify({"cls": c, "job": name, "seed": sd, "s": snappedf(clock, 0.1), "won": _boss_down(), "falls": falls, "flasks": flasks,
 		"fight": snappedf(fight, 0.1), "harm": roundi(harm), "hps": snappedf(harm / maxf(0.1, fight), 0.1), "hit": roundi(h.avg_hit(0, 1.0)),
 		"life": roundi(h.max_life), "level": M.loot.level, "talents": h.talents.size(), "uses": range(3).map(func(i): return h.uses[i] - u[i]), "bigs": bigs, "stalls": r["stalls"], "met": met.size(), "wall": (Time.get_ticks_msec() - wall) / 1000}))
+
+
+## PACKS of the floor's own monsters, in its largest room: every hero meets the same ones (the seed's), awake, six to eight tiles off.
+func _packs(c: String, f: int, sd: int, name: String) -> void:
+	var pool: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.boss and not m.elite and not m.has_meta("piece") and m.state != "rise" and m.speed > 0.0 and m.chained != 1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = f * 1000 + sd
+	pool.sort_custom(func(a, b): return a.kind < b.kind if a.kind != b.kind else (a.world.x < b.world.x if a.world.x != b.world.x else a.world.y < b.world.y))
+	for i in range(pool.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var x = pool[i]
+		pool[i] = pool[j]
+		pool[j] = x
+	M._monsters.list.clear()
+	var best = null
+	for r in M.map.rooms:
+		if str(r["kind"]) != "boss" and (best == null or float(r["w"]) * float(r["h"]) > float(best["w"]) * float(best["h"])):
+			best = r
+	var mid: Vector2 = M._free_near(Vector2(float(best["x"]) + float(best["w"]) / 2.0, float(best["y"]) + float(best["h"]) / 2.0))
+	var secs: Array = []
+	var fell := 0
+	var harm_ := 0.0
+	var fight_ := 0.0
+	var u: Array = h.uses.duplicate()
+	for p in PACKS:
+		var pack: Array = pool.slice(p * PACK, (p + 1) * PACK)
+		if pack.size() < PACK:
+			break
+		h.world = mid
+		h._place()
+		for i in PACK:
+			var m = pack[i]
+			M._monsters.list.append(m)
+			m.world = M._free_near(mid + Vector2.from_angle(TAU * rng.randf()) * rng.randf_range(4.0, 7.0))
+			M._monsters.wake(m)
+		h.life = h.max_life
+		h.barrier = h.max_barrier
+		h.mana = h.max_mana
+		M.loot.potions = M.loot.POTIONS
+		falls = 0
+		over = -1.0
+		clock = 0.0
+		harm = 0.0
+		fight = 0.0
+		_had = {}
+		_bosses = pack
+		var r: Dictionary = await _play(f, 1.0)
+		secs.append(snappedf(clock, 0.1))
+		fell += falls
+		harm_ += harm
+		fight_ += fight
+		for m in M._monsters.list.duplicate():
+			if is_instance_valid(m) and not m.dead:
+				M._monsters.take_off(m)
+		M._monsters.list.clear()
+	print("STRENGTH " + JSON.stringify({"cls": c, "job": name, "seed": sd, "s": snappedf(secs.reduce(func(a, b): return a + b, 0.0) / maxi(1, secs.size()), 0.1), "each": secs, "won": secs.size() > 0 and secs.max() < CAP, "falls": fell,
+		"flasks": flasks, "hps": snappedf(harm_ / maxf(0.1, fight_), 0.1), "level": M.loot.level, "talents": h.talents.size(), "life": roundi(h.max_life), "uses": range(3).map(func(i): return h.uses[i] - u[i])}))
 
 
 var _bosses: Array = []
@@ -209,7 +277,7 @@ func _holds() -> bool:
 		"assassin":
 			return _awake(5.0).any(func(m): return K.marks_on(m) >= mini(6, K.most()))
 		"gladiator":
-			return K.is_full()
+			return K.is_full() or K.favour >= K.full_at() * 0.667 and _awake(2.2).size() >= 3
 		"spellslinger":
 			return K.loaded >= K.most() - 1 and K.reload_t <= 0.0
 		"cleric":
