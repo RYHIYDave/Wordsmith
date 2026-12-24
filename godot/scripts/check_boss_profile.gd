@@ -2770,6 +2770,9 @@ func _ws_wild_left(p: Dictionary) -> float:
 
 
 func _born(boss, d: Dictionary, t: float, dangers: Array, warned: Array) -> void:
+	if not d.has("len"):
+		# (a move of a new fight it has no measure for)
+		return
 	# (a mark that shows a moment after it is laid: `show` seconds on)
 	d["born"] = t + float(d.get("show", 0.0))
 	# (whose it is: floor 13's pair each his own)
