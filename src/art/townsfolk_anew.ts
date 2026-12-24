@@ -32,6 +32,7 @@ const GOLD = ramp7('#301434', '#54243a', '#844238', '#b86c38', '#e29c48', '#ffcc
 const SAND = ramp7('#24163c', '#40284e', '#6a4658', '#966a5c', '#c49268', '#eabc82', '#ffe8b4');
 const BLUE = ramp7('#0e0e34', '#14184e', '#1c286c', '#26408c', '#365eaa', '#5c8cc8', '#a8d0e8');
 const CLOAK = ramp7('#0e0c28', '#171438', '#231f4c', '#322d60', '#464276', '#6c6e9c', '#a8b4d0');
+const MOONED = ramp7('#0e0c28', '#181438', '#26204c', '#382f62', '#544c80', '#8c90b8', '#dce8f0');
 const COAT = ramp7('#120a26', '#201236', '#321c48', '#48295a', '#643e6e', '#8c6a90', '#bca8c0');
 const STEEL = ramp7('#15143a', '#262852', '#40446e', '#666a8e', '#9a96a4', '#d8c4ac', '#fff4d8');
 const LIGHT = ramp7('#0a4a66', '#0f7f9c', '#1ca6c4', '#3cdce8', '#8af4f4', '#d8fffa', '#ffffff');
@@ -124,7 +125,7 @@ function armourer(M: Man): void {
   void hot;
 }
 function mystic(M: Man): void {
-  const b = M.b, robe = b.stuff(cloth(VIOLET)), gold = b.stuff(cloth(GOLD, { seam: 0.5, spark: 8 })), skin = b.stuff(cloth(BROWN, { least: 2 })), dusk = b.stuff({ ramp: DUSK, gain: 0.8, lift: -0.16, takes: 0.25 }), wrap = b.stuff(cloth(SAND, { seam: 0.9 })), beard = b.stuff({ ramp: DUSK, gain: 1.7, lift: 0.0, takes: 0, seam: 0.8 }), light = b.stuff({ ramp: LIGHT, glows: true, takes: 0 }), teal = b.stuff(cloth(TEALS)), red = b.stuff({ ramp: ramp7('#3a0a2a', '#6a1030', '#a01c38', '#d03844', '#f06a5a', '#ffaa90', '#ffe0d0'), takes: 0 });
+  const b = M.b, robe = b.stuff(cloth(VIOLET)), gold = b.stuff(cloth(GOLD, { seam: 0.5, spark: 8 })), skin = b.stuff(cloth(BROWN, { least: 2 })), dusk = b.stuff({ ramp: DUSK, gain: 0.8, lift: -0.16, takes: 0.25 }), wrap = b.stuff(cloth(SAND, { seam: 0.9 })), beard = b.stuff({ ramp: DUSK, gain: 1.7, lift: 0.0, takes: 0, seam: 0.8 }), light = b.stuff({ ramp: LIGHT, glows: true, takes: 0 }), caught = b.stuff(cloth(BROWN, { lift: 0.2, least: 4, takes: 0 })), red = b.stuff({ ramp: ramp7('#3a0a2a', '#6a1030', '#a01c38', '#d03844', '#f06a5a', '#ffaa90', '#ffe0d0'), takes: 0 });
   // the robe to the floor, five great folds; an over-robe open before, its edges gold
   M.tube('robe', robe, [[[0, 0, 0.5], 12, 13, 0.1], [[0, 0, 16], 9.8, 11, 0.09], [[0, 0, 32], 7.6, 8.8, 0.05], [[0.3, 0, 38], 7, 8.4, 0.02], [[0.3, 0, 47], 7.8, 10, 0.02], [[-0.3, 0, 53], 6.4, 10.4], [[-0.6, 0, 56.4], 3.8, 5.4]], 12);
   const O = (z: number, r: number, h: number, open: number): V3[] => Array.from({ length: 9 }, (_, j) => { const a = open + ((Math.PI * 2 - open * 2) * j) / 8; return [Math.cos(a) * r - 0.4, Math.sin(a) * h, z + (z < 6 ? (j % 2) * 1.6 : 0)] as V3; });
@@ -148,8 +149,8 @@ function mystic(M: Man): void {
   M.limb('neck', skin, [[[-0.4, 0, 54], 3.8], [[0.2, 0, 59], 3.5]]);
   const P = M.head(dusk, [1.4, 0, 62.4], 6, 0.98, 0.1);
   M.limb('nose', dusk, [[P(5.3, 0, 1.6), 0.7], [P(7.5, 0, -1.6), 1.25], [P(5.6, 0, -2.2), 1]], Y, 5);
-  M.limb('bridge', skin, [[P(6.4, -0.3, 1.2), 1.2], [P(8.6, -0.3, -1.4), 1.6]], Y, 4);
-  M.limb('cheek', skin, [[P(5.4, -3, -1.9), 1, 1.1], [P(4.4, -4.6, -1.2), 0.9, 1]], [0, 0, 1], 4);
+  M.limb('bridge', caught, [[P(6.4, -0.3, 1.2), 1.2], [P(8.6, -0.3, -1.4), 1.6]], Y, 4);
+  M.limb('cheek', caught, [[P(5.4, -3, -1.9), 1, 1.1], [P(4.4, -4.6, -1.2), 0.9, 1]], [0, 0, 1], 4);
   const B = (z: number, a: number, y: number): V3[] => [[1, 0], [0.7, 0.7], [0, 1], [-0.1, 0], [0, -1], [0.7, -0.7]].map(([p, q]) => P(p * a, q * y, z));
   b.loft('beard', beard, [B(-2.8, 5.9, 5), B(-5.6, 7, 4.7), B(-9, 7.2, 3.3), B(-12, 6.8, 0.7)], { cap: [false, true] });
   for (const s of [-1, 1]) b.dot(P(5.6, s * 2.3, 0.6), light, 4, 'head', 0, 0, 3);
@@ -161,9 +162,8 @@ function mystic(M: Man): void {
   // (the fold over his brow: it stands out before his face and throws the shadow)
   const F = (o: number, z: number, w: number): V3[] => [-1, -0.5, 0, 0.5, 1].map((t) => P(o - Math.abs(t) * 4, t * w, z - Math.abs(t) * 1.6));
   b.loft('fold', wrap, [F(6.2, 7.4, 6.6), F(8.6, 6.2, 7), F(8.6, 4.4, 6.9), F(6, 4, 6)], { open: true, back: dusk });
-  M.limb('drape', wrap, [[P(-3.4, 5.6, 2), 1.8, 1], [P(-3, 6.2, -4), 2.2, 1.1], [P(-0.6, 6.2, -9.4), 2.2, 1.3], [P(4.4, 0, -12.6), 2.1, 1.4], [P(0.6, -6.2, -10), 2.1, 1.4], [P(-4.6, -5.4, -8), 2.2, 1.3]], [0, 0, 1], 6);
+  M.limb('drape', wrap, [[P(-3.4, 5.6, 2), 1.8, 1], [P(-3, 6.2, -4), 2.2, 1.1], [P(-1.4, 6.6, -10.4), 2, 1.2], [P(3, 0, -16), 1.7, 1.2], [P(-0.6, -6.6, -11), 1.9, 1.2], [P(-4.6, -5.4, -8), 2.2, 1.3]], [0, 0, 1], 6);
   M.limb('tail', wrap, [[P(-6, 2, 3), 1.4, 3], [P(-9, 2.6, -8), 1.3, 3.6], [P(-9.6, 3, -22), 1, 3.8], [P(-10, 3.4, -27), 0.8, 3]], X, 6);
-  void teal;
 }
 function wordsmith(M: Man): void {
   const b = M.b, coat = b.stuff(cloth(BLUE, { takes: 0.75 })), cowl = b.stuff(cloth(COLDTEAL, { takes: 0.6 })), beard = b.stuff(cloth(SNOWY, { lift: 0.05, takes: 0.3 })), skin = b.stuff(cloth(HIDE, { least: 1, lift: -0.02, takes: 0.45 })), shade = b.stuff({ ramp: DUSK, gain: 0.8, lift: -0.1, takes: 0.5 }), light = b.stuff({ ramp: LIGHT, glows: true, takes: 0 }), belt = b.stuff(cloth(BOOT)), boot = b.stuff(cloth(BOOT));
@@ -201,12 +201,14 @@ function wordsmith(M: Man): void {
   M.limb('peak', cowl, [[P(-7.4, 0, 1), 4.2], [P(-11, 0, -5), 3.2], [P(-12, 0, -12), 1.6]], Y, 6);
 }
 function stranger(M: Man): void {
-  const b = M.b, coat = b.stuff(cloth(COAT)), cape = b.stuff(cloth(CLOAK, { seam: 1 })), skin = b.stuff(cloth(ramp7('#1c1440', '#2a2154', '#40346a', '#5c4c80', '#80709c', '#a89cbc', '#d8d4e0'), { least: 1 })), shade = b.stuff({ ramp: ramp7('#120e2c', '#181336', '#1f1942', '#282050', '#322a5e', '#443c74', '#5c568c'), gain: 0.7, lift: -0.16, takes: 0 }), leather = b.stuff(cloth(BOOT, { lift: -0.02 })), scarf = b.stuff(cloth(ramp7('#160a2c', '#220e36', '#341442', '#4a1c4c', '#642c58', '#844468', '#b07888'))), gold = b.stuff(cloth(GOLD, { lift: 0.05 })), hose = b.stuff(cloth(HOSE)), silver = b.stuff({ ramp: SNOWY, takes: 0 }), boot = b.stuff(cloth(BOOT, { lift: 0.02, edge: true }));
+  const b = M.b, coat = b.stuff(cloth(COAT)), cape = b.stuff(cloth(CLOAK, { seam: 1 })), skin = b.stuff(cloth(ramp7('#1c1440', '#2a2154', '#40346a', '#5c4c80', '#80709c', '#a89cbc', '#d8d4e0'), { least: 1 })), shade = b.stuff({ ramp: ramp7('#120e2c', '#181336', '#1f1942', '#282050', '#322a5e', '#443c74', '#5c568c'), gain: 0.7, lift: -0.16, takes: 0 }), leather = b.stuff(cloth(CLOAK, { lift: 0.01 })), scarf = b.stuff(cloth(ramp7('#160a2c', '#220e36', '#341442', '#4a1c4c', '#642c58', '#844468', '#b07888'))), gold = b.stuff(cloth(GOLD, { lift: 0.05 })), hose = b.stuff(cloth(CLOAK, { lift: -0.07, edge: true })), silver = b.stuff({ ramp: SNOWY, takes: 0 }), boot = b.stuff(cloth(MOONED, { lift: -0.05, edge: true, paint: (_u, _v, k, q) => (q[0] > 15.5 && q[2] < 6 ? Math.min(6, k + 3) - k : 0) })), cold = b.stuff({ ramp: SNOWY, takes: 0, paint: (_u, _v, k) => 4 - k });
   // HE LEANS: his shoulders on the wall behind him (22 back), his feet well out from it, one crossed over the other at the ankle, both on the floor
   const at = (z: number): number => 7 - (z / 56) * 21; // (how far forward his middle line is)
   M.boot('L', boot, [7, 3, 0], 6, 11, 9, 3.6); M.boot('R', boot, [12.5, 4.8, 0], 24, 11, 9, 3.6);
   M.limb('legL', hose, [[[at(20) + 2, 4.6, 20], 4.8], [[at(35), 4.4, 34], 6]]); M.limb('legR', hose, [[[at(20) + 6.5, 0.6, 20], 4.8], [[at(35) + 1, -4, 34], 6]]);
   M.limb('shaftL', boot, [[[7, 3, 5], 3.6], [[at(12) + 2.2, 4, 13], 4.2], [[at(20) + 2, 4.6, 20], 5.2]]); M.limb('shaftR', boot, [[[12.5, 4.6, 5], 3.6], [[at(12) + 7.4, 3, 13], 4.2], [[at(20) + 6.5, 0.6, 20], 5.2]]);
+  // (one cold edge of the moon down the shin that is nearer to it)
+  M.limb('shine', cold, [[[at(20) + 11.6, 0.2, 20], 0.5], [[at(12) + 11.8, 2.4, 13], 0.55], [[16, 4.4, 6.4], 0.5]], X, 4);
   // a long coat, belted; its skirts hang straight down from him, open over his knees
   const S = (z: number, x: number, r: number, h: number, open: number): V3[] => Array.from({ length: 9 }, (_, j) => { const a = open + ((Math.PI * 2 - open * 2) * j) / 8; return [Math.cos(a) * r + x, Math.sin(a) * h, z + (z < 14 ? (j % 2) * 2 : 0)] as V3; });
   b.loft('skirt', coat, [S(38, at(38), 7, 9, 0.12), S(27, at(29) - 1, 8.6, 11, 0.5), S(10, at(20) - 4, 9.4, 13.6, 0.85)], { open: true, back: shade, dk: (_i, j) => (j % 2 ? -0.1 : 0.04) });

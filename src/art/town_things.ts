@@ -106,7 +106,8 @@ function anvil(X: number, Y: number): void {
   put((a, b, z) => mn(mx(ab(a) - 0.13, ab(b) - 0.09, ab(z - 0.47) - 0.1), mx(ab(a - 0.05) - 0.26 - mx(0, -a) * 0.2, ab(b) - 0.11 + mx(0, -a - 0.1) * 0.42, ab(z - 0.6) - 0.06)), IRON, 0.42, 0.68, { d: 0.01, safe: true, v: (_a, _b, z) => (z > 0.64 ? -1.6 : -3) });
   put((a, b, z) => mx(ab(a + 0.02) - 0.24, ab(b - 0.01) - 0.035, ab(z - 0.685) - 0.03), EMBER, 0.3, 0.74, { d: 0.02, z0: 0.62, safe: true, v: (a) => light(EMBER, a < 0.08 ? 8 : a < 0.16 ? 6 : 4) });
   // (his shadow falls from here on the wall between his wagon and the forge)
-  A.lamp(X + 0.5, Y + 0.85, 0.5, 5.4, 1.8, { fall: 6, dark: true });
+  A.lamp(X + 0.78, Y + 1.4, 0.5, 6, 1.9, { fall: 8, dark: true });
+  A.add({ f: (x, y, z) => mx(ab(x - 21.7) - 0.05, ab(y - 9.5) - 2.6, ab(z - 0.6) - 0.6), m: IRON, ghost: true, clear: true, box: [21.6, 6.8, 0, 21.8, 12.2, 1.2] }); // (kept off the snow on the near wall)
   A.lamp(X + 0.1, Y - 0.1, 0.95, 2.2, 0.8, { fall: 1, dark: true });
 }
 function rack(X: number, Y: number): void {
@@ -120,28 +121,30 @@ function rack(X: number, Y: number): void {
   }, IRON, 0.55, 1.4, { ry: 0.45, d: 0.03 });
   put((u, w, z) => mx(Math.hypot(u - 0.3, z - 0.66) - 0.24, ab(w + 0.06) - 0.025 - mx(0, 0.06 - Math.hypot(u - 0.3, z - 0.66)) * 0.8), TEAL, 0.6, 0.95, { ry: 0.45, d: 0.04, v: (u, _w, z) => { const q = Math.hypot(u - 0.3, z - 0.66); return q > 0.2 || q < 0.06 ? ((S.m = IRON), 1) : 0.5; } });
 }
-/** THE GREAT GATE: two leaves of planks in an arch of stone, a wagon's beam across them, and on the beam a child has drawn the way they came. */
-function gate(): void {
-  const X = 14.5, r = 1.5, hole = (u: number, z: number): number => mx(ab(u) - r, z > 1.5 ? (Math.hypot(ab(u) + 0.7, (z - 1.5) * 1.55) - 2.2) * 0.8 : -1);
-  A.carve((x, y, z) => mx(hole(x - X, z), 5.5 - y, -z), [X - 1.6, 5.4, 0, X + 1.6, 6.2, 2.8]);
-  const put = (f: F3, m: number | F3, b: number[], d: number, v?: F3): void => { A.add({ f, m, stand: false, d, box: b, v }); };
-  put((x, y, z) => mx(ab(hole(x - X, z) - 0.13) - 0.13, ab(y - 6.02) - 0.1, -z), STONE, [X - 1.8, 5.9, 0, X + 1.8, 6.14, 2.95], 20, (x, _y, z) => { const u = ab(x - X), a = z > 1.5 ? Math.atan2(z - 1.5, u) * 4.4 : z / 0.3; return ab(a - Math.floor(a) - 0.5) > 0.42 ? -1 : 0.4 + (h2(Math.floor(a), u > 0 ? 1 : 0) - 0.5) * 0.6; });
-  put((x, y, z) => mx(hole(x - X, z), ab(y - 5.62) - 0.06 - (ab(z - 0.42) < 0.06 || ab(z - 1.72) < 0.06 ? 0.03 : 0), 0.03 - z), (x, _y, z) => (ab(z - 0.42) < 0.06 || ab(z - 1.72) < 0.06 ? IRON : WOOD), [X - 1.55, 5.5, 0, X + 1.55, 5.75, 2.7], 19.9, (x, _y, z) => { const q = (x - X) / 0.25 + 40, i = Math.floor(q); return ab(x - X) < 0.022 || q - i < 0.1 ? -1.6 : z > 1.66 || z < 0.5 ? 0.2 : (h2(i, 7) - 0.5) * 0.9 + 0.2; });
-  // (THE BAR: the pole of a wagon, iron at its ends, in two hooks)
-  const BZ = 1.06, HH = 0.17;
-  put((x, y, z) => mn(mx(ab(x - X) - 1.86, ab(y - 5.98) - 0.1, ab(z - BZ) - HH), mx(ab(ab(x - X) - 1.72) - 0.06, ab(y - 6.0) - 0.14, ab(z - BZ) - HH - 0.05)), (x) => (ab(x - X) > 1.64 ? IRON : WOOD), [X - 1.9, 5.84, BZ - 0.26, X + 1.9, 6.18, BZ + 0.26], 20.1, (x, y, z) => {
-    if (y < 6.05 || ab(x - X) > 1.6) return 0.6;
-    const u = x - X, v = z - BZ, W = 0.017;
+/** THE CHILD'S CHALK, over the bar: a wagon and its horse, five hand in hand, the last one small, snow. How far from a stroke (0.017 thick) at half its size. */
+function chalk(u: number, v: number): number {
     let q = 9;
-    // chalk: a wagon and its horse, five hand in hand, the last one small, snow
     q = mn(q, seg(u, v, -1.34, -0.05, -0.86, -0.05), seg(u, v, -1.34, -0.05, -1.34, 0.02), seg(u, v, -0.86, -0.05, -0.86, 0.02), ab(Math.hypot((u + 1.1) * 0.62, v - 0.0) - 0.125) + (v < 0 ? 1 : 0), ab(Math.hypot(u + 1.24, v + 0.09) - 0.045), ab(Math.hypot(u + 0.96, v + 0.09) - 0.045));
     q = mn(q, seg(u, v, -0.7, 0.0, -0.46, 0.0), seg(u, v, -0.7, 0, -0.72, -0.13), seg(u, v, -0.64, 0, -0.63, -0.13), seg(u, v, -0.5, 0, -0.5, -0.13), seg(u, v, -0.46, 0, -0.43, -0.13), seg(u, v, -0.46, 0, -0.38, 0.1), seg(u, v, -0.38, 0.1, -0.28, 0.06));
     for (let i = 0; i < 5; i++) {
       const c = -0.06 + i * 0.22, k = i === 4 ? 0.65 : i === 1 ? 0.85 : 1, f = -0.13;
       q = mn(q, ab(Math.hypot(u - c, v - f - 0.22 * k) - 0.032), seg(u, v, c, f + 0.18 * k, c, f + 0.08 * k), seg(u, v, c, f + 0.08 * k, c - 0.04, f), seg(u, v, c, f + 0.08 * k, c + 0.04, f), i < 4 ? seg(u, v, c, f + 0.15 * k, c + 0.22, f + 0.12) : 9);
     }
-    for (const [a, b] of [[1.08, 0.08], [1.24, -0.04], [1.42, 0.07], [-0.2, 0.09], [1.5, -0.08]]) q = mn(q, seg(u, v, a - 0.03, b, a + 0.03, b), seg(u, v, a, b - 0.03, a, b + 0.03));
-    return q < W ? ((S.m = CANVAS), 2.6) : -0.5 + (ab(v) > HH - 0.03 ? 0.5 : 0);
+    for (const [a, b] of [[1.08, 0.08], [1.24, -0.04], [1.42, 0.07], [1.5, -0.08]]) q = mn(q, seg(u, v, a - 0.03, b, a + 0.03, b), seg(u, v, a, b - 0.03, a, b + 0.03));
+    return q;
+}
+/** THE GREAT GATE: two leaves of planks in an arch of stone, a wagon's beam across them, and over the beam a child has drawn the way they came. */
+function gate(): void {
+  const X = 14.5, r = 1.5, hole = (u: number, z: number): number => mx(ab(u) - r, z > 1.5 ? (Math.hypot(ab(u) + 0.7, (z - 1.5) * 1.55) - 2.2) * 0.8 : -1);
+  A.carve((x, y, z) => mx(hole(x - X, z), 5.5 - y, -z), [X - 1.6, 5.4, 0, X + 1.6, 6.2, 2.8]);
+  const put = (f: F3, m: number | F3, b: number[], d: number, v?: F3): void => { A.add({ f, m, stand: false, d, box: b, v }); };
+  put((x, y, z) => mx(ab(hole(x - X, z) - 0.13) - 0.13, ab(y - 6.02) - 0.1, -z), STONE, [X - 1.8, 5.9, 0, X + 1.8, 6.14, 2.95], 20, (x, _y, z) => { const u = ab(x - X), a = z > 1.5 ? Math.atan2(z - 1.5, u) * 4.4 : z / 0.3; return ab(a - Math.floor(a) - 0.5) > 0.42 ? -1 : 0.4 + (h2(Math.floor(a), u > 0 ? 1 : 0) - 0.5) * 0.6; });
+  put((x, y, z) => mx(hole(x - X, z), ab(y - 5.62) - 0.06 - (ab(z - 0.42) < 0.06 || ab(z - 0.76) < 0.05 ? 0.03 : 0), 0.03 - z), (x, _y, z) => (ab(z - 0.42) < 0.06 || ab(z - 0.76) < 0.05 ? IRON : WOOD), [X - 1.55, 5.5, 0, X + 1.55, 5.75, 2.7], 19.9, (x, _y, z) => { const q = (x - X) / 0.25 + 40, i = Math.floor(q); if (z > 1.24 && z < 2.35 && (z > 1.8 ? chalk((x - X + 0.36) / 1.55 - 0.82, (z - 2.02) / 1.55) : chalk((x - X + 0.12) / 1.95 + 0.4, (z - 1.52) / 1.95)) < 0.012) return (S.m = CANVAS), 2.6; return ab(x - X) < 0.022 || q - i < 0.1 ? -1.6 : z < 0.85 && (ab(z - 0.42) < 0.06 || ab(z - 0.76) < 0.05) ? 0.2 : (h2(i, 7) - 0.5) * 0.9 + 0.2; });
+  // (THE BAR: the pole of a wagon, iron at its ends, in two hooks)
+  const BZ = 1.06, HH = 0.17;
+  put((x, y, z) => mn(mx(ab(x - X) - 1.86, ab(y - 5.98) - 0.1, ab(z - BZ) - HH), mx(ab(ab(x - X) - 1.72) - 0.06, ab(y - 6.0) - 0.14, ab(z - BZ) - HH - 0.05)), (x) => (ab(x - X) > 1.64 ? IRON : WOOD), [X - 1.9, 5.84, BZ - 0.26, X + 1.9, 6.18, BZ + 0.26], 20.1, (x, y, z) => {
+    if (y < 6.05 || ab(x - X) > 1.6) return 0.6;
+    return -0.3 + (ab(z - BZ) > HH - 0.03 ? 0.5 : 0);
   });
 }
 
@@ -160,7 +163,7 @@ export function thing(kind: string, X: number, Y: number): void {
     put((a, b, z) => mn(mx(ab(a) - 0.42, ab(b) - 0.27, z - 0.36), mx(ab(a) - 0.44, ab(b) - 0.29, 0.36 - z, z - 0.58 + b * b * 1.6)), (a, b, z) => (ab(ab(a) - 0.33) < 0.045 || ab(z - 0.36) < 0.03 || (ab(a) < 0.07 && ab(z - 0.34) < 0.09 && b > 0) ? IRON : WOOD), 0.48, 0.62, { v: (a, b, z) => (ab(a) < 0.03 && ab(z - 0.33) < 0.035 && b > 0.2 ? light(TEAL, 8) : 0.3) });
     lantern(X - 0.12, Y - 0.05, 0.57, 0.03);
     A.lamp(X - 0.12, Y - 0.02, 0.98, 2.9, 0.85, { fall: 2, dark: true });
-  } else if (kind === 'armourer') shade(X, Y, 1.56, false, [[[0.1, -0.24, 1.2], [-0.05, -0.36, 1.45], 0.09], [[-0.05, -0.36, 1.45], [0.02, -0.28, 1.78], 0.08], [[0.02, -0.45, 1.86], [0.02, -0.1, 1.86], 0.1], [[-0.22, 0.1, 1.15], [-0.28, 0.3, 0.86], 0.09], [[0, 0, 0.85], [0, 0, 1.1], 0.27]]);
+  } else if (kind === 'armourer') shade(X, Y, 1.56, false, [[[-0.2, 0, 1.18], [-0.46, -0.04, 1.3], 0.07], [[-0.46, -0.04, 1.3], [-0.44, 0, 1.66], 0.055], [[-0.44, 0, 1.6], [-0.36, 0, 1.94], 0.025], [[-0.5, 0, 1.97], [-0.2, 0, 1.92], 0.075], [[0.22, 0.05, 1.15], [0.26, 0.25, 0.86], 0.08], [[0, 0, 0.85], [0, 0, 1.1], 0.27]]);
   else if (kind === 'anvil') anvil(X, Y);
   else if (kind === 'forge') forge(X, Y);
   else if (kind === 'rack') rack(X, Y);

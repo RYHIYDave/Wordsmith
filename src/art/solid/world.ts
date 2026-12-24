@@ -102,6 +102,8 @@ export type Skin = {
   rough?: (i: number, j: number, x: number, y: number, z: number, top: boolean) => number;
   /** ONE FAR LAMP: what its light falls on lies in a stuff's third row (as `below` colours it), a torch's warmth in its second alone: the colours by themselves can put it out. */
   gold?: boolean;
+  /** How a lamp's pool goes stone by stone (S.cx), if not in the common two steps: [from this much warmth on, so much], the strongest first. */
+  pool?: [number, number][];
   /** Rings on the water. */
   ripple: (x: number, y: number) => number;
   /** An open place: the light falls everywhere nothing stands in its way (no openings, no shafts in the air); the sky's tone in its water. */
@@ -563,7 +565,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     if (l.hot) hot += k; else if (l.cold) cold += k; else warm += k;
   }
   if (unders.length) warm = mn(warm, 2.4);
-  if (flat && !Number.isNaN(S.cx)) (warm = warm > 1.25 ? 1.45 : warm > 0.42 ? 0.5 : 0), (hot = hot > 1.2 ? 1.6 : hot > 0.5 ? 0.7 : 0);
+  if (flat && !Number.isNaN(S.cx)) (warm = skin.pool ? (skin.pool.find((q) => warm > q[0])?.[1] ?? 0) : warm > 1.25 ? 1.45 : warm > 0.42 ? 0.5 : 0), (hot = hot > 1.2 ? 1.6 : hot > 0.5 ? 0.7 : 0);
   // THE SECOND LIGHT, out of the floor's cracks
   let glow = 0;
   if (veins.length) {

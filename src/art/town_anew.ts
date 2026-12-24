@@ -42,7 +42,7 @@ const BAYS = [
 const bay = (i: number, j: number): boolean => BAYS.some((b) => i >= b.i0 && i < b.i1 && j >= b.j0 && j < b.j1);
 /** The ring: its middle, its two circles cut in the floor. */
 const RING = { x: 9.5, y: 14.5, r0: 1.92, r1: 2.62 };
-const WINDOW = { p: 6, c: 8.75, r: 0.9, z0: 1.22, z1: 2.7 };
+const WINDOW = { p: 6, c: 8.6, r: 0.9, z0: 1.06, z1: 2.55 };
 
 /** A sign of light in a box of 1 by 1, no letter of any script: a lozenge, an eye, a stair, two peaks, a bow. */
 export function sign(n: number, u: number, v: number, w = 0.09): boolean {
@@ -59,6 +59,7 @@ const tone = (s: number): number => (s < 0.0625 ? -0.6 : s > 0.9375 ? 0.6 : (s -
 function paving(x: number, y: number): [number, number] {
   const j = Math.floor(y), two = h2(j, 7, 3) < 0.36, half = two && y - j >= 0.5 ? 1 : 0, y0 = j + half * 0.5, h = two ? 0.5 : 1, o = h2(j, half, 5) < 0.5 ? 0.25 : 0.75;
   const c = Math.floor(x + o), cut = h2(c, j * 2 + half, 6) < 0.42 ? 0.5 : 0, fx0 = x + o - c, part = cut && fx0 >= 0.5 ? 1 : 0, w = cut ? 0.5 : 1, fx = fx0 - part * 0.5, fy = y - y0;
+  S.cx = c - o + part * 0.5 + w / 2; S.cy = y0 + h / 2; // (a lamp's pool goes stone by stone)
   const s = h2(c * 2 + part, j * 2 + half, 8), ed = mn(fx, fy, w - fx, h - fy), chip = 0.022 + 0.05 * mx(0, noise(x * 5, y * 5, 7) - 0.66);
   if (ed < chip) return [tone(s) - 1.0, 1];
   return [tone(s) + (noise(x * 0.4, y * 0.4, 2) - 0.5) * 0.5 + (fy > h - chip - 0.03 || fx < chip + 0.03 ? 0.3 : 0) + (fy < chip + 0.03 || w - fx < chip + 0.03 ? 0.35 : 0), 0];
@@ -110,7 +111,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, _nx: number, n
   if (pz < 0) { const k = noise(px * 1.3 + py * 1.3, pz * 2, 23); if (k > 0.8) (S.m = SNOW), (S.v = 0.5); }
 }
 const SKIN: Skin = {
-  water: SNOW, mist: MIST, worked: [STONE, FLAG], crisp: true, fineRim: true, floor: (x, y) => floorSkin(x, y), stone: stoneSkin, kerb: true, footLies: true,
+  water: SNOW, mist: MIST, worked: [STONE, FLAG], crisp: true, fineRim: true, pool: [[2.7, 3.4], [1.9, 2.5], [1.1, 1.6], [0.42, 0.6]], floor: (x, y) => floorSkin(x, y), stone: stoneSkin, kerb: true, footLies: true,
   other: (m, x, y, z, nz) => {
     if (m === WOOD) S.v = (noise((x - y) * 13 + noise(z * 2, x, 27) * 2, z * 2.4 + (x + y) * 2, 23) - 0.5) * 1.1;
     else if (m === IRON) (S.gloss = 0.4), (S.v = -0.3);
