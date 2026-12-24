@@ -1,16 +1,17 @@
 # The Demon's new moves, as baked
 
-Made by `tools/demon_moves_bake.py`; this page by `tools/demon_moves_table.py`. Read back by the game's own `baked_hero.gd`: `READ BACK 7288 pictures, 0 wrong`.
+Made by `tools/demon_moves_bake.py`; this page by `tools/demon_moves_table.py`. Read back by the game's own `baked_hero.gd`: `READ BACK 14392 pictures, 0 wrong`.
 
 ## The files
 
 | file | what | MB on disk | MB if all of it were held |
 |---|---|---|---|
 | `demon_moves.json` | taps, hold, dodge, struck, fall. Places `dungeon`, `demon`; `town` has the dodge | 5.46 | 72.98 |
-| `demon_moves_big.json` | HELLGATE: the `group` of his big move, let go of after it | 1.86 | 27.44 |
-| `demon_moves_walk.json` | the three taps made walking. IN PLACE OF today's `demon-anew-walkL-*`, `walkR-*` (7.5 MB) | 7.26 | 98.82 |
+| `demon_moves_big.json` | HELLGATE: the `group` of his big move, let go of after it | 2.05 | 29.49 |
+| `demon_moves_walk.json` | the three taps made walking. IT COMES IN. Today's `demon-anew-walkL-*`, `walkR-*` (7.5 MB) stay beside it ONLY UNTIL IT GOES LIVE; THEN THEY GO | 7.26 | 98.82 |
 | `demon_moves_warlock.json` | the Warlock's roll and his Hellgate, in colours | 1.04 | 28.00 |
 | `demon_moves_things.json` | the floor gone soft, the gate, in colours; one side | 0.09 | 4.57 |
+| `demon_moves_warlock-<book>.json`, six: ledgerofdebts, restlesstome, burningverse, hornbook, pennydreadful, bloodstainedprimer | the same lists with each of his other books at his hip, by the names of today's `warlock-<book>` | 6.31 together | 28.00 each |
 | `demon_moves_swings.json` | the way of his talons, for the attack kit | 0.07 | |
 
 Every list from every side is a sheet of its own (a pack), taken in when it is first seen and let go of after six seconds, as his others are. `names` beside `keys` gives each list its number.
@@ -37,6 +38,8 @@ Pictures count from 0. "Painted" is how many of them are pictures of their own; 
 | `big_3` | 73 | 16 | 4 | 30 | 0.53 round |  |  | Hellgate, the third step: only his eyes |
 | `big_go` | 74 | 16 | 13 | 30 | 0.53 | 8 (0.27 s) |  | Hellgate: gone, and there he rises |
 | `big_end` | 75 | 28 | 10 | 30 | 0.93 |  |  | Hellgate: he climbs out of it |
+| `big_drop_1` | 76 | 3 | 3 | 30 | 0.10 |  |  | Hellgate, let go at the knee: he drops |
+| `big_drop_2` | 77 | 3 | 3 | 30 | 0.10 |  |  | Hellgate, let go at the chest: he drops |
 | `tap1_walk0` | 80 | 32 | 12 | 30 | 1.07 | 14 (0.47 s) | 22 (0.73 s) | Tap, the first: his left, down across, ahead |
 | `tap1_walk1` | 81 | 32 | 12 | 30 | 1.07 | 14 (0.47 s) | 22 (0.73 s) | Tap, the first: his left, down across, to his left |
 | `tap1_walk2` | 82 | 32 | 12 | 30 | 1.07 | 14 (0.47 s) | 22 (0.73 s) | Tap, the first: his left, down across, backing away |
@@ -58,7 +61,7 @@ Pictures count from 0. "Painted" is how many of them are pictures of their own; 
 ## HELLGATE: three things to know
 
 1. **HE IS PAINTED IN THE FLOOR. `sunk()` MUST NOT BE LAID ON TOP OF IT: IN `big/demon.gd` IT MUST GIVE 0, OR HE SINKS TWICE.** What is under the floor is cut away already, and he is let down in the picture. The same for his `fall`.
-2. **The steps fit the clock.** `big_in` is 0.8 s and ends at the knee (step one). `big_1` is 0.8 s and goes from the knee to the chest (step two), `big_2` from the chest to the eyes (step three). `big_3` is round and round. Let go early, `big_go` begins at the eyes: a jump of a picture or two.
+2. **The steps fit the clock.** `big_in` is 0.8 s and ends at the knee (step one). `big_1` is 0.8 s and goes from the knee to the chest (step two), `big_2` from the chest to the eyes (step three). `big_3` is round and round. LET GO EARLY: `big_drop_1` (from the knee) or `big_drop_2` (from the chest), three pictures, 0.1 s, IN PLACE OF pictures 0 to 2 of `big_go`; then `big_go` from picture 3. Nothing gets longer. While he is on his way down in the second half of `big_1` take `big_drop_2`; in the second half of `big_2`, `big_go` as it is.
 3. **`big_go` is one stretch over its seconds.** Pictures 0 to 3 he goes, 4 to 7 there is nobody, on 8 the gate goes off (half way, as `burst` 0.5 says) and he must stand there. 9: horns. 11: both arms on the rim. 15: to the waist, arms flung up. `big_end` climbs out: `"end_walks": true` is worth a thought.
 
 ## The gate (`demon_moves_things.json`, one side, their middle on the floor, under everybody)
@@ -98,9 +101,9 @@ The middle of the four talon points, in picture dots from the point under his fo
 | `big_end` | 66 | 20 | 0.67 |
 | `big_walk` | 67 | 24 | 0.80 round |
 
-`big_walk`: `"stride": 0.8`. With his plain book only: the five others show at his hip in his old lists and not here (each is about 1 MB more). `big_1` to `big_3` are true rounds; the steps change with a jump of a picture.
+`big_walk`: `"stride": 0.8`. Every book of his has a file of its own with the same lists and numbers. `big_1` to `big_3` are true rounds; the steps change with a jump of a picture.
 
 ## Memory
 
-The largest sheet of each list, in MB held: tap1 1.53, tap2 1.59, tap3 1.42, hold 1.95, roll 0.84, struck_f 0.73, struck_b 0.69, fall 1.57, big_in 1.02, big_1 0.68, big_2 0.50, big_3 0.11, big_go 0.86, big_end 0.98; a walking tap 1.20.
-All of Hellgate from one side: 4.15 MB. The three taps, the hold and the dodge from one side: 7.33 MB. He turned within six seconds through three sides, striking: 21.99 MB, TODAY's slashes, Damning and step the same way: 8.11 MB from one side, 24.33 through three; and today's walking slashes 13.10 MB from one side, where three walking taps one way are about 3.6. So once the old lists are no longer asked for, he holds less than he does now. Worked out from the sheets, not measured in the running game.
+The largest sheet of each list, in MB held: tap1 1.53, tap2 1.59, tap3 1.42, hold 1.95, roll 0.84, struck_f 0.73, struck_b 0.69, fall 1.57, big_in 1.02, big_1 0.68, big_2 0.50, big_3 0.11, big_go 0.86, big_end 0.98, big_drop_1 0.17, big_drop_2 0.14; a walking tap 1.20.
+All of Hellgate from one side: 4.46 MB. The three taps, the hold and the dodge from one side: 7.33 MB. He turned within six seconds through three sides, striking: 21.99 MB, TODAY's slashes, Damning and step the same way: 8.11 MB from one side, 24.33 through three; and today's walking slashes 13.10 MB from one side, where three walking taps one way are about 3.6. So once the old lists are no longer asked for, he holds less than he does now. Worked out from the sheets, not measured in the running game.
