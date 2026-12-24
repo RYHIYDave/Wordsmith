@@ -677,7 +677,10 @@ class Hall extends Node:
 		_hear("slam", 2.0)
 		_hear("explode", -1.0, 0.85)
 		_hear("boss_roar", -5.0)
-		if m.mgr.fx != null:
+		if giant and m.h2.giant != null:
+			# (the hall's own broken paving leaps, no dust)
+			m.h2.giant.leap(here + f * 2.7, 26, 0.9, 3.0, 96.0, false, true)
+		elif m.mgr.fx != null:
 			var FL = load("res://scripts/fx_looks.gd")
 			var dust := PackedColorArray([FL.P["st6"], FL.P["st5"], FL.P["st4"]])
 			for q in [here + f * 1.4, here + f * 3.0 + l * 1.2, here + f * 3.0 - l * 1.2, here + f * 4.0]:
@@ -888,7 +891,7 @@ class Hall extends Node:
 		# (over the hall's dark while it is lit by its own fire; and as its fight begins, as the hall has it)
 		if t >= HEAP:
 			m.z_index = 51
-			var b := lerpf(0.62, 1.0, clampf((t - HEAP) / 1.8, 0.0, 1.0)) - 0.17 * ease_io((t - OVER + 0.6) / 0.6)
+			var b := lerpf(0.88 if giant else 0.62, 1.0, clampf((t - HEAP) / 1.8, 0.0, 1.0)) - 0.17 * ease_io((t - OVER + 0.6) / 0.6)
 			m._sprite.modulate = Color(b, b, b)
 		glow.queue_redraw()
 		pool.queue_redraw()

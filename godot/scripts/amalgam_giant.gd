@@ -373,22 +373,60 @@ func _line(e: Dictionary) -> void:
 	var cold := clampf(float(e["after"]) / 0.25, 0.0, 1.0)
 	var al := 1.0 - clampf((float(e["after"]) - 0.35) / 0.45, 0.0, 1.0)
 	var hot := (0.35 + 0.65 * on) * (1.0 - cold)
-	var w := (3.0 + 4.5 * on) * (1.0 if grow > 0.0 else 0.8)
+	var w := 3.6 + 5.4 * on
 	var f: Vector2 = e["face"]
+	var at: Vector2 = e["at"]
 	var l := Vector2(f.y, -f.x) * float(p["hand"])
-	var i := 0
+	var n := int(e["seed"])
+	if not p["claws"]:
+		# (HIS DEVOUR: the floor raked up in furrows from the far end of his reach in to his mouth, the two outmost along its edges, deepest at the last)
+		var S: Array = p["segs"]
+		var a0: Vector2 = S[0][0]
+		var a1: Vector2 = S[1][0]
+		var tip: Vector2 = S[2][0]
+		for j in 5:
+			var side := 1.0 - 0.5 * j
+			var far := Vector2(lerpf(tip.x, a1.x, absf(side)), a1.y * side)
+			var near := Vector2(a0.x, a0.y * side)
+			near = far.lerp(near, clampf(on * 1.7 + 0.25, 0.0, 1.0))
+			_on_floor(at + f * near.x + l * near.y, at + f * far.x + l * far.y, w * (1.25 if j == 0 or j == 4 else 0.8), hot, n + j, al)
+			for q in [-0.2, 0.22]:
+				# (the torn end of each, two fingers' marks)
+				var out: Vector2 = far + Vector2(0.16, q + 0.1 * side)
+				_on_floor(at + f * far.x + l * far.y, at + f * out.x + l * out.y, w * 0.5, hot, n + 9 * j, al)
+		return
 	for s in p["segs"]:
-		i += 1
+		n += 1
 		var a: Vector2 = s[0]
 		var b: Vector2 = a.lerp(s[1], k) if grow > 0.0 else s[1]
-		var wa: Vector2 = e["at"] + f * a.x + l * a.y
-		var wb: Vector2 = e["at"] + f * b.x + l * b.y
-		_crack(Iso.to_screen(wa.x, wa.y), Iso.to_screen(wb.x, wb.y), w, hot, int(e["seed"]) + i, al)
-		if p["claws"] and k > 0.95:
+		var wa: Vector2 = at + f * a.x + l * a.y
+		var wb: Vector2 = at + f * b.x + l * b.y
+		if _on_floor(wa, wb, w, hot, n, al) and k > 0.95:
 			var way: Vector2 = (wb - wa).normalized()
 			for j in 4:
 				var tip: Vector2 = wb + way.rotated((j - 1.5) * 0.42) * (0.5 if j == 1 or j == 2 else 0.4)
-				_crack(Iso.to_screen(wb.x, wb.y), Iso.to_screen(tip.x, tip.y), w * 0.55, hot, int(e["seed"]) + i * 5 + j, al)
+				_on_floor(wb, tip, w * 0.55, hot, n * 5 + j, al)
+
+
+## (a crack from `a` to `b`, tiles, as far as there is floor to crack: whether it got there)
+func _on_floor(a: Vector2, b: Vector2, w: float, hot: float, seed_: int, al: float) -> bool:
+	var map = m.mgr.map
+	var steps := maxi(1, ceili(a.distance_to(b) / 0.25))
+	var from := -1
+	var to := -1
+	for i in steps + 1:
+		var q := a.lerp(b, float(i) / steps)
+		if map.walkable(floori(q.x), floori(q.y)):
+			if from < 0:
+				from = i
+			to = i
+		elif from >= 0:
+			break
+	if from >= 0 and to > from:
+		var p := a.lerp(b, float(from) / steps)
+		var q := a.lerp(b, float(to) / steps)
+		_crack(Iso.to_screen(p.x, p.y), Iso.to_screen(q.x, q.y), w, hot, seed_, al)
+	return to == steps
 
 
 func _skull(p: Dictionary) -> void:

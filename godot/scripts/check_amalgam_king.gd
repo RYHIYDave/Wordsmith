@@ -9,6 +9,7 @@ var HOME := Vector2.ZERO
 const Intro := preload("res://scripts/check_boss_intro.gd")
 const Talents := preload("res://scripts/talents.gd")
 var B
+var _fell := false
 
 
 ## (last of all each frame, before anything is drawn)
@@ -41,6 +42,13 @@ func run(main, hero, d: String) -> void:
 					h.talents.append(id)
 					break
 	M.get_tree().process_frame.connect(tidy)
+	# (what he leaves is held back: nothing lies over his end, in the film alone)
+	M.get_tree().process_frame.connect(func() -> void:
+		if _fell:
+			for left in M.loot._drops:
+				if is_instance_valid(left.get("node")):
+					left["node"].queue_free()
+			M.loot._drops = [])
 	# (WS_AM_STILLS=<n>: a picture every nth frame, to look at)
 	var every := int(OS.get_environment("WS_AM_STILLS")) if OS.has_environment("WS_AM_STILLS") else 0
 	if every > 0:
@@ -95,11 +103,12 @@ func run(main, hero, d: String) -> void:
 	if OS.has_environment("WS_AM_ENTRANCE"):
 		return
 	await _fights(boss)
+	_fell = true
 	print("AMKING he falls at frame %d" % Engine.get_frames_drawn())
 	B._stick(Vector2.ZERO)
 	h.auto_attack = false
 	h.auto_whirl = false
-	await B._secs(5.9)
+	await B._secs(5.2)
 	print("AMKING FILM TO %d" % Engine.get_frames_drawn())
 	if heard != null:
 		heard.write(M._arg("soundlog"))
