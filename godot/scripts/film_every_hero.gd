@@ -97,6 +97,94 @@ func run(check) -> void:
 	print("FILM done")
 
 
+## FOR THE OWNER (--film=owner --words=<a,b> --floor=<floor>): three who stand apart and do nothing; no numbers, no life bars, no rings under him; each word --secs (4.3) seconds: one tap, one hold, one swipe. SEG as above (tools/owner_film.sh).
+func owner(check) -> void:
+	C = check
+	M = C.M
+	h = C.h
+	var near: bool = h.cls in ["warrior", "brawler", "demon"]
+	await C._place_him(3.4 if near else 2.8, 3)
+	Swipe.ON = true
+	Kit.ON = true
+	h.talents = []
+	h.arm()
+	var way: Vector2 = Iso.screen_dir_to_world(Vector2(1, 0.12).normalized()).normalized()
+	var ranged: bool = h.cls == "ranger"
+	var at := []
+	for a in [[0.0, 1.45], [1.15, 1.7], [-1.15, 1.7]] if near else [[0.0, 3.0], [0.5, 3.9], [-0.5, 3.9]]:
+		at.append((way as Vector2).rotated(a[0]) * a[1])
+	var still := func() -> void:
+		h.fx.floaters.clear()
+		h.fx._text.visible = false
+		h.bar_off = true
+		# (nor the sign over a cursed head)
+		h.fx.city3.marks.clear()
+		for m in C.pack:
+			if is_instance_valid(m) and not m.dead:
+				m._over.visible = false
+				m.state = "recover"
+				m._t = 1e9
+				m._cd = 1e9
+				m.speed = 0.0
+				m.life = m.max_life
+	M.get_tree().process_frame.connect(still)
+	for word in M._arg("words").split(","):
+		M._w_put(h, 0, "front", [word])
+		for i in [1, 2]:
+			h.loadout.put(i, "front", word)
+		C.back(way)
+		C.bare()
+		if h.cls != "warrior":
+			while h.kit.get("roar_t") != null and h.kit.roar_t >= 0.0:
+				await C.frames(1)
+			h.kit._clear_own()
+			for q in ["shots", "orbs", "traps"]:
+				if h.kit.get(q) != null:
+					h.kit.get(q).clear()
+			if h.kit.get("charges") != null:
+				for i in 3:
+					h.kit.charges[i] = maxi(int(h.kit.charges[i]), 1)
+		for m in C.pack:
+			m.max_life = 99999.0
+		await C.frames(6)
+		if h.wakes != null and is_instance_valid(h.wakes):
+			h.wakes.list.clear()
+		h.fx.kit.clear()
+		h.fx.clear()
+		var from := Engine.get_process_frames()
+		var t := 0.0
+		var back := -1
+		var flown := false
+		var secs := float(M._arg("secs")) if M._arg("secs") != "" else 4.3
+		while t < secs:
+			var half := 0 if t < (1.4 if ranged else 1.25) else (1 if t < (3.3 if ranged else 2.75) else 2)
+			if half != back:
+				# (each stands in his place again, and well)
+				back = half
+				C.back(way)
+				_well()
+				# (a swipe goes to where they stand: they stand at its end, the Ranger leaps away from among them, into whose midst his traps fall)
+				for k in C.pack.size():
+					var to: Vector2 = at[k] * (1.35 if near and half == 2 else 1.0)
+					if half == 2 and ranged:
+						to = way.rotated([0.0, 1.3, -1.3][k]) * [1.0, 1.1, 1.1][k]
+					elif half == 2 and h.cls == "brawler":
+						to = way.rotated([0.0, 0.38, -0.38][k]) * [3.4, 3.7, 3.7][k]
+					C.pack[k].world = h.world + to
+					C.pack[k].face = -way
+					C.pack[k]._place()
+			h.auto_attack = t > 0.15 and t < 0.3
+			h.auto_whirl = t > (1.5 if ranged else 1.35) and t < (1.95 if ranged else 1.8)
+			if half == 2 and t > (3.45 if ranged else 2.9) and not flown:
+				flown = true
+				h.auto_lunge = h.world + (way if h.cls != "ranger" else -way) * 2.4
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		print("SEG 1 %s %d %d" % [word, from, Engine.get_process_frames()])
+	M.get_tree().process_frame.disconnect(still)
+	print("FILM done")
+
+
 ## HOW MUCH OF THE PICTURE EACH HERO'S MOVES TAKE (--film=cover): one stands before him; each picture is drawn twice at the same moment, with what the kit and the sheets lay and without, and the
 ## dots that differ are counted, in hundredths of a square twice as wide as the Warrior is high (136 dots). COVER <hero> <word> tap <most> hold <most> swipe <most>.
 func cover(check) -> void:

@@ -217,7 +217,7 @@ func _draw() -> void:
 			var behind: Array = kit.h.loadout.behind[int(tr["skill"])]
 			var k := 0
 			for w in front:
-				if w == null or (fx_made(tr) and w in ["fire", "frost", "lightning", "poison"]):
+				if w == null or fx_made(tr):
 					continue
 				var beat := sin(_t * 6.0 - k * 1.3)
 				_ring_dots(c, 0.4 + k * 0.17 + beat * 0.04, L.WORD.get(w, P["white"]), 1 if beat > 0.0 else 2)

@@ -3,8 +3,8 @@
 #   stone   ONE BROAD BROKEN PLATE of the floor's own stone, its slabs tipped (its tones 5 to 7 are light and shade laid over the floor: so it is of whatever he stands on); dust; no legs
 #   wind    a few long thin lines, parted, all bent one way, dust between them        glass   panes: one bright edge, hardly a face; they crack and fall
 #   steel   one hard straight line and a hair beside it, and it is gone                blood   a flat spray, long thin dashes, a stain
-#   shadow  black rags with one dull edge, torn upward, closing                         smoke   a few dark flat lumps that roll over and thin out
-#   light   short curved plates that stand round him; chips of the blade's own light where a word has no material
+#   shadow  ONE long torn rag, thin, holes in it, one cold edge                         smoke   flat torn banks, holes in them, one lit rim; with poison a fog that lies
+#   light   short curved plates that stand round him, open strokes; chips of the blade's own light where a word has no material
 #   python3 tools/words_paint.py [stone,...] [preview dir]
 import sys
 import numpy as np
@@ -49,7 +49,8 @@ def stone():
         # (few and broad: two in the middle, five round them, none like another)
         seeds = [np.array([r.uniform(-9, 9), r.uniform(-8, 8)])] + [np.array([np.cos(a), np.sin(a)]) * r.uniform(27, 34) for a in (2 * np.pi * i / 5 + r.uniform(-0.25, 0.25) + k for i in range(5))]
         C = sorted(cells(rim, seeds), key=lambda q: -q[:, 1].mean()); T = [r.uniform(5, 11) for _ in C]; D = [r.uniform(-0.5, 0.5) for _ in C]; out = []
-        for lift, small in ((1.9, 1), (1.45, 1), (1.0, 1), (1.0, 1), (1.0, 1), (1.0, 1), (1.0, 1), (1.0, 1), (0.7, 0.97), (0.4, 0.93), (0.2, 0.84)):
+        # (its joints: tone 8 for its first two pictures, what lights them for a moment; then 7)
+        for nth, (lift, small) in enumerate(((1.9, 1), (1.45, 1), (1.0, 1), (1.0, 1), (1.0, 1), (1.0, 1), (1.0, 1), (1.0, 1), (0.7, 0.97), (0.4, 0.93), (0.2, 0.84))):
             c = Can(w, h, ax, ay)
             for q, tip, off in zip(C, T, D):
                 m = q.mean(0); far = np.hypot(*m); a = np.arctan2(m[1], m[0]) + off; u = np.array([np.cos(a), np.sin(a)]); q = m + (q - m) * (1 - 2.6 / max(8, np.abs(q - m).max())) * small
@@ -58,7 +59,7 @@ def stone():
                 s = (q - m) @ u; up = np.clip((s - s.min()) / max(1e-6, s.max() - s.min()), 0, 1) * tip * lift
                 low = [(x, y * 0.5) for x, y in q]; top = [(x, y * 0.5 + z) for (x, y), z in zip(q, up)]; n = len(q)
                 # (the gap round it, its broken side, its face: lit where it leans to the light, which stands up and to the left)
-                c.poly([(x, y - 1.5) for x, y in low], 7)
+                c.poly([(x, y - 1.5) for x, y in low], 8 if nth < 2 else 7)
                 for i in range(n):
                     j = (i + 1) % n
                     if up[i] + up[j] > 1.5: c.poly([low[i], low[j], top[j], top[i]], 4 if (q[i] + q[j])[0] / 2 < m[0] else 3)
@@ -76,6 +77,11 @@ def stone():
             for x0, v, R, ph in L: lump(c, x0 + v * t ** 0.6, 3 + R * 0.5 + 5 * t, R * (0.7 + 0.5 * t) * (1 - max(0, t - 0.55) * 1.5), 0.62, ph + t * 1.5, (1, 1, 2), max(0, t - 0.4))
             out.append(c.out(5))
         P[f'burst{k}'] = (out, ax, ay, 18)
+    # and torn flat, not in lumps (Thunder's)
+    for k in range(2):
+        w, h, ax, ay = 128, 40, 64, 32; out = []
+        for i in range(9): t = i / 8; c = Can(w, h, ax, ay); bank(c, 0, 5 + 5 * t, 38 * min(1, 0.5 + t) + 16 * t, 9, 1000 + 20 * k, 12 * t, max(0, t - 0.15) * 1.1, 3); q = c.out(5); out.append(np.array([0, 1, 1, 1, 3, 0, 0, 0, 0], np.uint8)[q])
+        P[f'dust{k}'] = (out, ax, ay, 18)
     # what stands on the floor: one slab on its edge
     for k in range(4):
         r = np.random.default_rng(30 + k); w, h, ax, ay = 34, 26, 17, 20; out = []; W, H, b = r.uniform(8, 13), r.uniform(8, 14), r.uniform(-5, 5)
@@ -96,6 +102,14 @@ def lump(c, x, y, R, flat, ph, tones, torn=0.0):
         for bx, by, br in B: q = np.hypot(X - x - bx - dx * br, (Y - y - by - dy * br) / flat) < br * k; p[q] = np.maximum(p[q] * 0, tone)
     if torn > 0: p[N + (Y - y) / R * 0.16 < torn * 1.15] = 0
     q = np.array(c.im, np.uint8); q[p > 0] = p[p > 0]; c.im = Image.fromarray(q); c.d = ImageDraw.Draw(c.im)
+
+def stroke(life, on, x0, long, y0, y1, thick, last, n):
+    """One open stroke in a burn map: thin at both ends, torn along itself, its dull side inward."""
+    h, w = life.shape
+    for i in range(long):
+        v = i / (long - 1); y = y0 + (y1 - y0) * v ** 0.75; t = thick * np.sin(np.pi * min(1, 0.06 + 0.94 * v)) ** 0.6; x = (x0 + i) % w
+        for q in range(int(np.floor(y - t)) - 1, int(np.ceil(y + t)) + 1):
+            if 0 <= q < h and abs(q - y) <= t and n[q, x] < 0.72: life[q, x] = last * (0.55 + 0.45 * v); on[q, x] = -0.4 if q - y > -t * 0.35 else 0.35
 
 def wind():
     P = {}
@@ -121,13 +135,9 @@ def wind():
                 c.taper([(x, y - 1.4) for x, y in pts], half, 5); c.taper(pts, half, 2 - j)
             out.append(c.out(2))
         P[f'eddy{k}'] = (out, ax, ay, 0)
-    # THE SHEET: three lines, parted, each its own length
-    w, h = 256, 30; life = np.zeros((h, w)); on = np.zeros((h, w)); x = np.arange(w)
-    for y0, thick, last, seed in ((26, 2, 1.0, 1), (18, 1, 0.8, 2), (9, 1, 0.6, 3)):
-        n = noise(w, 1, 9, 1, 60 + seed, 1)[0]; m = noise(w, 1, 4, 1, 70 + seed, 1)[0]
-        for i in x:
-            if n[i] < 0.46: continue
-            y = int(round(y0 + (m[i] - 0.5) * 7)); t = thick + (1 if n[i] > 0.62 else 0); y = min(y, h - t - 1); life[y:y + t, i] = last * min(1, 0.45 + n[i]); on[y:y + t, i] = -0.4; life[y + t, i] = last * 0.8; on[y + t, i] = 0.35
+    # THE SHEET: a few torn strokes, each drawn from inside outward across the band and none like another, bare air between them: whole turns of it never close to a ring
+    w, h = 256, 30; life = np.zeros((h, w)); on = np.zeros((h, w)); n = noise(w, h, 40, 6, 61, 1)
+    for x0, long, y0, y1, thick, last in ((4, 78, 13, 28, 2.2, 1.0), (20, 50, 5, 16, 1.2, 0.7), (96, 34, 20, 27, 1.1, 0.6), (112, 66, 8, 25, 2.0, 0.95), (134, 30, 3, 11, 1.0, 0.6), (196, 40, 15, 27, 1.7, 0.85), (206, 22, 9, 15, 1.0, 0.55)): stroke(life, on, x0, long, y0, y1, thick, last, n)
     burn_map(life, on, 'gust'); return P
 
 def pane(c, pts, tone=6, lit=1, dull=4):
@@ -224,59 +234,99 @@ def blood():
         for j in range(l): xx = (x2 + j // 2) % w; life[16 - j, xx] = 0.7 - 0.4 * j / l; on[16 - j, xx] = 0.15
     burn_map(life, on, 'gore'); return P
 
-def ribbon(c, pts, wide, ph, dark=6, edge=3):
-    """A strip of black cloth in the wind: broad in front, torn in three at its end; one dull edge along its upper side."""
-    pts = np.array(pts, float); n = len(pts); d = np.gradient(pts, axis=0); d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-6)[:, None]; o = np.stack([-d[:, 1], d[:, 0]], 1); o[o[:, 1] < 0] *= -1; v = np.linspace(0, 1, n); half = wide * np.minimum(1, 0.25 + v * 3) * (1 - 0.25 * v)
-    for lo, hi, end in ((-1, -0.25, 0.78), (-0.35, 0.4, 1.0), (0.3, 1, 0.66)):
-        m = max(3, int(round(n * end))); A = [pts[i] + o[i] * half[i] * (hi + (0 if v[i] < 0.5 else (lo - hi) * 0.5 * (i / (m - 1) - 0.5))) for i in range(m)]; B = [pts[i] + o[i] * half[i] * (lo + (0 if v[i] < 0.5 else (hi - lo) * 0.5 * (i / (m - 1) - 0.5))) for i in range(m)]; tip = pts[m - 1] + d[m - 1] * wide * 1.2 + o[m - 1] * half[m - 1] * (lo + hi) / 2; c.poly(A + [tip] + B[::-1], dark)
-        if hi == 1: c.line(A[1:], edge)
+def rag(c, pts, wide, seed, thin=0.0, tail=0.35):
+    """ONE LONG TORN RAG along `pts` (its head first): whole along its upper side, where a cold edge catches the light; frayed along the lower one, in threads that run the way it runs, never in teeth;
+    long holes in it. `thin` 0 to 1: how far it has worn away; `tail` how much of its length runs out thin."""
+    pts = np.array(pts, float); d = np.hypot(*np.diff(pts, axis=0).T); S = np.concatenate([[0], np.cumsum(d)]); L = S[-1]
+    if L < 6 or wide < 0.8: return
+    n = int(L * 2); s = np.linspace(0, L, n); x, y = np.interp(s, S, pts[:, 0]), np.interp(s, S, pts[:, 1]); gx, gy = np.gradient(x), np.gradient(y); g = np.maximum(np.hypot(gx, gy), 1e-6); ox, oy = -gy / g, gx / g; up = oy < 0; ox[up] *= -1; oy[up] *= -1
+    v = s / L; env = np.minimum(1, 0.35 + v * 6) * np.clip((1 - v) / tail, 0, 1) ** 0.7; m = max(64, n)
+    slow, quick = noise(m, 1, max(2, int(L / 15)), 1, seed, 1)[0][:n], noise(m, 1, max(3, int(L / 4)), 1, seed + 1, 1)[0][:n]; holes = noise(m, 24, max(2, int(L / 11)), 9, seed + 2, 1)[:, :n]; edge = noise(m, 1, max(2, int(L / 12)), 1, seed + 3, 1)[0][:n]
+    a = np.array(c.im, np.uint8); h, w = a.shape
+    for i in range(n):
+        out = wide * env[i] * (0.45 + 0.6 * slow[i]) * (1 - 0.5 * thin) + (quick[i] - 0.5) * 1.4
+        for q in np.arange(0, wide * 1.35, 0.5):
+            on = q < out or (0.8 < q - out < 1.7 and slow[i] > 0.42 and quick[i] > 0.3)
+            if q >= 1 and holes[min(23, int(q * 1.6)), i] > 0.74 - 0.4 * thin: on = False
+            if not on: continue
+            X, Y = int(round(x[i] - ox[i] * (q - wide * 0.4) + c.ax)), int(round(c.ay - (y[i] - oy[i] * (q - wide * 0.4))))
+            if 0 <= X < w and 0 <= Y < h: a[Y, X] = (2 if edge[i] > 0.42 else 3) if q < 0.9 else (4 if q < 1.9 and edge[i] > 0.42 else (5 if holes[(int(q * 1.6) + 12) % 24, i] > 0.6 else 6))
+    c.im = Image.fromarray(a); c.d = ImageDraw.Draw(c.im)
 def shadow():
     P = {}
     for k in range(2):
-        r = np.random.default_rng(150 + k); w, h, ax, ay = 124, 72, 56, 58; T = [(y0, r.uniform(-0.35, 0.35), r.uniform(5, 7.5), r.uniform(0, 6), r.uniform(0, 0.12)) for y0 in (8, 24, 40)]; out = []
-        for i in range(10):
-            c = Can(w, h, ax, ay); t = i / 9
-            for j, (y0, b, wide, ph, late) in enumerate(T):
-                u = np.clip((t - late) / 0.85, 0, 1)
-                if u <= 0: continue
-                # (it comes from in front, wraps over him, and is drawn thin)
-                a, e = 44 - 88 * min(1, u * 1.7), 44 - 88 * max(0, u * 1.35 - 0.42); xs = np.linspace(a, e, 10); ribbon(c, [(x, y0 + b * x + np.sin(x * 0.075 + ph) * 5 * (1 if j != 1 else -1) - 6 * u) for x in xs], wide * np.sin(np.pi * min(1, 0.2 + u * 0.82)) + 0.4, ph)
-            out.append(c.out(5))
-        P[f'burst{k}'] = (out, ax, ay, 24)
-    # what stands on the floor: a flap of it, low, blown one way
+        r = np.random.default_rng(150 + k); w, h, ax, ay = 124, 72, 56, 58; out = []; s = 1 if k else -1; ph = r.uniform(0, 6)
+        # (one rag, that whips past him who is struck and is gone; he is seen all the while)
+        way = [(-46 + 100 * v, 26 + s * 13 * np.sin(v * 4.4 + 0.5) + 9 * (v - 0.5)) for v in np.linspace(0, 1, 26)][::-1]
+        for i in range(8):
+            c = Can(w, h, ax, ay); u = i / 7; lo, hi = int(25 * max(0, u * 1.25 - 0.45)), int(25 * min(1, 0.4 + u * 1.5)); rag(c, [(x, y + np.sin(x * 0.09 + ph + u * 3) * 2) for x, y in way[lo:hi + 1][::-1]], 8.0 * (1 - 0.45 * u), 700 + 9 * k, max(0, u * 1.2 - 0.3)); out.append(c.out(4))
+        P[f'burst{k}'] = (out, ax, ay, 30)
+    # what stands on the floor: a strip of it, low, blown one way
     for k in range(4):
         r = np.random.default_rng(160 + k); w, h, ax, ay = 46, 32, 20, 25; out = []; ph, s = r.uniform(0, 6), 1 if k % 2 else -1
-        for i in range(10): u = i / 9; g = (0.4, 0.8, 1, 1, 1, 0.95, 0.85, 0.7, 0.5, 0.25)[i]; c = Can(w, h, ax, ay); xs = np.linspace(0, 1, 8); ribbon(c, [(s * (-9 + 26 * v * g), 1 + 13 * v ** 0.8 * g + np.sin(v * 5 + ph + u * 5) * 2.4 * v) for v in xs], 4.6 * g, ph); c.poly([(-10 * g, -1), (0, 0), (9 * g, -1), (0, -3)], 7); out.append(c.out(3))
+        for i in range(10): u = i / 9; g = (0.4, 0.8, 1, 1, 1, 0.95, 0.85, 0.7, 0.5, 0.3)[i]; c = Can(w, h, ax, ay); rag(c, [(s * (-11 + 32 * v * g), 2 + 9 * v ** 0.8 * g + np.sin(v * 5 + ph + u * 5) * 2.2 * v) for v in np.linspace(0, 1, 12)], 5.0 * g, 740 + k * 7, u * 0.7); out.append(c.out(3))
         P[f'rag{k}'] = (out, ax, ay, 0)
-    # THE SHEET: rags torn inward off one dull edge
-    w, h = 256, 30; life = np.zeros((h, w)); on = np.zeros((h, w)); r = np.random.default_rng(170); x = 0
-    while x < w - 6:
-        l = int(min(w - x, r.integers(12, 30))); deep = int(r.integers(8, 25)); last = r.uniform(0.6, 1)
-        for i in range(l - 2):
-            v = i / l; d = int(deep * (1 - abs(v * 2 - 0.7) ** 1.5 * 0.75)) + int(r.integers(-1, 2)); y0 = max(1, 27 - max(3, d)); life[y0:27, x + i] = np.linspace(last * 0.6, last, 27 - y0); on[y0:27, x + i] = 0.38
-        x += l
-    n = noise(w, 1, 7, 1, 171, 1)[0]; life[26] = np.where(n > 0.3, 1, 0.5); on[26] = np.where(n > 0.45, -0.25, 0.1); burn_map(life, on, 'rags'); return P
+    # what trails behind a thing that flies: from its head (the anchor) upward, blowing
+    for k in range(2):
+        w, h, ax, ay = 24, 66, 12, 62; out = []
+        for i in range(6): c = Can(w, h, ax, ay); rag(c, [(np.sin(v * 6 + i * 1.047 + k * 2) * 4 * v, 58 * v) for v in np.linspace(0, 1, 20)], 7.0, 780 + k * 7, 0.15, 0.6); out.append(c.out(3))
+        P[f'tail{k}'] = (out, ax, ay, 0)
+    # THE SHEET: that one rag along the blade's way (its whole edge inward, toward the light; frayed outward), and once in its length it runs out thin and begins again
+    w, h = 256, 30; life = np.zeros((h, w)); on = np.zeros((h, w)); slow, quick, last, lit = (noise(w, 1, n, 1, 171 + n, 1)[0] for n in (9, 60, 14, 17)); hole = noise(w, h, 17, 9, 175, 1); thr = noise(w, 1, 23, 1, 176, 1)[0]
+    for x in range(w):
+        v = ((x + 40) % w) / w; env = min(1, v / 0.12) ** 0.7 * min(1, max(0, (0.84 - v) / 0.3)) ** 0.7
+        if env <= 0.03: continue
+        y0 = 11 + 6 * np.sin(v * 9.4) + 3 * (slow[x] - 0.5); wide = env * (5 + 6.5 * slow[x]) + (quick[x] - 0.5) * 1.6
+        for y in range(h):
+            q = y - y0
+            if not (0 <= q < wide or (0.9 < q - wide < 2.1 and thr[x] > 0.5)): continue
+            if q >= 1.2 and hole[y, x] > 0.76: continue
+            life[y, x] = min(1, 0.5 + 0.5 * last[x] - 0.02 * q); on[y, x] = (-0.3 if lit[x] > 0.4 else -0.16) if q < 1.1 else (0.02 if q < 2.2 and lit[x] > 0.4 else (0.12 if hole[(y + 11) % h, x] > 0.6 else 0.26))
+    burn_map(life, on, 'rags'); return P
 
+def veils(w, h, X, Y, L, seed, wrap=0):
+    """FLAT TORN BANKS OF SMOKE: long low veils one over the other (`L`: middle x, y, half its length, its thickness), each flat below, uneven above and torn at its ends; where two do not quite close
+    there is a gap. Out: the tones: 2 a lit rim along the upper side, 3 and 4 the greys, 8 a gap with smoke over and under it (nothing in smoke by itself; what glows where something burns in it)."""
+    a = np.zeros((h, w), np.uint8)
+    for j, (x, y, R, T) in enumerate(L):
+        if R < 3 or T < 0.7: continue
+        k = X[0] - x; k = (k + wrap / 2) % wrap - wrap / 2 if wrap else k; v = k / R; r = noise(w, 1, max(3, w // 9), 1, seed + 3 * j, 1)[0]; q = noise(w, 1, max(5, w // 3), 1, seed + 3 * j + 1, 1)[0]; r, q = (np.roll(z, int(x)) for z in (r, q)); prof = np.clip(1 - np.abs(v) ** 1.7, 0, 1) ** 0.75
+        top = y + T * prof * (0.35 + 0.95 * r) + (q - 0.5) * 1.3; low = y - T * 0.32 * prof - (q > 0.7) * 1.0; on = (np.abs(v) < 1) & (Y <= top) & (Y >= low); a[on] = 4 if j % 2 else 3; a[on & (Y < low + T * 0.3)] = 4; a[on & (Y > top - 1) & (r > 0.25)] = 2
+    p = a > 0; over = np.zeros_like(p); under = np.zeros_like(p)
+    for d in range(1, 4): over[d:] |= p[:-d]; under[:-d] |= p[d:]
+    # (its ends run out in a point, not in a wall)
+    g = ~p & over & under & (noise(w, h, max(4, w // 7), max(3, h // 3), seed + 50, 1) > 0.36); a[g & (np.roll(g, 1, 1) | np.roll(g, -1, 1))] = 8; return a
+def bank(c, x, y, W, H, seed, go=0.0, thin=0.0, many=4):
+    """One bank of them, W to either side of (x, y) and about H high: it drifts (`go`) and is drawn out thin (`thin` 0 to 1)."""
+    h, w = np.array(c.im).shape; X, Y = np.meshgrid(np.arange(w) - c.ax + 0.5, c.ay - np.arange(h) - 0.5); r = np.random.default_rng(seed); L = []
+    for j in range(many):
+        z = j / max(1, many - 1); q = (0.12, -0.42, 0.4, -0.12, 0.3)[(j + seed // 20) % 5] + r.uniform(-0.1, 0.1), r.uniform(0.42, 0.74), r.uniform(0.6, 1.25), r.uniform(0.6, 1.5)
+        L.append((x + W * q[0] + go * (0.4 + z) * q[3], y + H * (z * 1.35 - 0.5), W * (1 - 0.2 * z) * q[1] * (1 - 0.35 * thin), H * 0.5 * q[2] * (1 - 0.8 * thin) - 0.6 * thin))
+    a = veils(w, h, X, Y, L, seed, 0); a[(a == 8) & (thin > 0.4)] = 0; b = np.array(c.im, np.uint8); b[a > 0] = a[a > 0]; c.im = Image.fromarray(b); c.d = ImageDraw.Draw(c.im)
 def smoke():
     P = {}
     for k in range(2):
-        r = np.random.default_rng(180 + k); w, h, ax, ay = 120, 76, 60, 64; out = []; L = [(x + r.uniform(-4, 4), r.uniform(4, 16), r.uniform(9, 13), r.uniform(0, 6), r.uniform(-0.05, 0.12)) for x in (-26, -8, 12, 28)]
+        w, h, ax, ay = 120, 76, 60, 64; out = []
         for i in range(14):
-            t = i / 13; c = Can(w, h, ax, ay)
-            for x, y, R, ph, late in L:
-                q = np.clip(t - late, 0, 1); lump(c, x * (1 + 0.45 * q), y + 26 * q ** 0.8, R * min(1, 0.45 + q * 3) * (1 + 0.25 * q), 0.75, ph + q * 1.6, (2, 3, 4), max(0, q - 0.42) * 1.1)
-            out.append(c.out(6))
+            t = i / 13; c = Can(w, h, ax, ay); g = min(1, 0.5 + t * 3); bank(c, (-6, 6)[k], 14 + 14 * t, 40 * g + 9 * t, 13 * g + 3 * t, 800 + 20 * k, 9 * t * (1, -1)[k], 0.12 + max(0, t - 0.2) * 1.2, 4); out.append(c.out(7))
         P[f'burst{k}'] = (out, ax, ay, 18)
     for k in range(4):
-        r = np.random.default_rng(190 + k); w, h, ax, ay = 44, 50, 22, 42; out = []; R, ph = r.uniform(8, 11), r.uniform(0, 6)
-        for i in range(13): t = i / 12; c = Can(w, h, ax, ay); lump(c, 5 * t * (1 if k % 2 else -1), 7 + 22 * t, R * min(1, 0.45 + 3 * t) * (1 + 0.15 * t), 0.78, ph + 1.8 * t, (2, 3, 4), max(0, t - 0.42) * 1.15); out.append(c.out(6))
+        w, h, ax, ay = 56, 50, 28, 42; out = []; s = 1 if k % 2 else -1
+        for i in range(13): t = i / 12; c = Can(w, h, ax, ay); g = min(1, 0.45 + 3 * t); bank(c, 5 * t * s, 7 + 19 * t, 20 * g + 5 * t, 9 * g + 2 * t, 850 + 6 * k, 7 * t * s, max(0, t - 0.3) * 1.3, 3); out.append(c.out(5))
         P[f'puff{k}'] = (out, ax, ay, 0)
-    # THE SHEET: lumps along the blade's end
-    w, h = 256, 28; U, V = np.meshgrid(np.arange(w) + 0.5, np.arange(h) + 0.5); life = np.zeros((h, w)); on = np.zeros((h, w)); r = np.random.default_rng(200)
-    # (two or three heads together, then none: no string of beads)
-    for x, g in [(x + r.uniform(-9, 9), g) for x in np.arange(12, 256, 41) for g in range(3)]:
-        x0, y0, R, last = x + g * r.uniform(3, 6), r.uniform(9, 20), r.uniform(4, 10.5) * (1, 0.8, 0.6)[g], r.uniform(0.45, 1); dx, dy = (U - x0 + w / 2) % w - w / 2, V - y0; a = np.arctan2(dy, dx); d = np.hypot(dx * 0.72, dy) / (R * (1 + 0.16 * np.sin(np.round(a * 1.6) * 2.1 + x))); q = d < 1; life[q] = last * (1 - 0.35 * d[q]); on[q] = 0.3; q = np.hypot(dx * 0.72 + R * 0.2, dy - R * 0.25) < R * 0.66; on[q] = 0.05; q = np.hypot(dx * 0.72 + R * 0.35, dy - R * 0.42) < R * 0.3; on[q] = -0.16
-    burn_map(life, on, 'reek'); return P
+    # A FOG THAT LIES (what smoke is with poison in it): the same, thin, along the floor
+    for k in range(2):
+        w, h, ax, ay = 148, 40, 74, 26; out = []
+        for i in range(14): t = i / 13; c = Can(w, h, ax, ay); g = min(1, 0.4 + t * 2.2); bank(c, (-9, 7)[k], 3, 66 * g + 8 * t, 7, 880 + 20 * k, 12 * t, max(0, t - 0.4) * 1.3, 4); out.append(c.out(6))
+        P[f'fog{k}'] = (out, ax, ay, 15)
+    for k in range(4):
+        w, h, ax, ay = 64, 26, 32, 17; out = []; s = 1 if k % 2 else -1
+        for i in range(13): t = i / 12; c = Can(w, h, ax, ay); bank(c, 5 * t * s, 3, 26 * min(1, 0.45 + 2 * t) + 5 * t, 5, 920 + 6 * k, 8 * t * s, max(0, t - 0.4) * 1.3, 3); out.append(c.out(5))
+        P[f'mist{k}'] = (out, ax, ay, 0)
+    # THE SHEET: long torn veils of it one over the other along the blade's end, and bare air once in its length; and the fog's: thin, few
+    for name, seed, L in (('reek', 940, ((40, 21, 40, 6), (28, 14, 34, 7), (70, 8, 38, 5), (96, 16, 26, 6), (150, 20, 34, 6), (140, 12, 30, 6), (172, 7, 26, 4), (214, 17, 24, 5), (222, 10, 18, 4))), ('fog', 960, ((36, 19, 44, 4), (60, 13, 34, 4), (128, 17, 36, 4), (150, 11, 28, 3), (206, 18, 30, 3.5)))):
+        w, h = 256, 28; X, Y = np.meshgrid(np.arange(w) + 0.5, np.arange(h) + 0.5); a = veils(w, h, X, Y, L, seed, w); last = noise(w, h, 11, 3, seed + 2, 1); life = np.where(a > 0, 0.4 + 0.6 * last, 0); on = np.select([a == 2, a == 3, a == 8], [-0.27, -0.1, 0.5], 0.05); burn_map(life, on, name)
+    return P
 
 def light():
     P = {}
@@ -306,12 +356,9 @@ def light():
         w, h, ax, ay = 44, 26, 22, 13; out = []; b = (0.5, -0.5, 0.12)[k]
         for i in range(8): c = Can(w, h, ax, ay); z = 19 * (0.6, 1, 1, 0.9, 0.75, 0.55, 0.35, 0.18)[i]; m = [(z * v, z * v * b) for v in np.linspace(-1, 1, 6)]; c.taper([(x, y - 1) for x, y in m], [0, 0.9, 1.4, 1.4, 0.9, 0], 6); c.taper(m, [0, 0.5, 1, 1, 0.5, 0], 1 if i < 3 else 3); out.append(c.out(1))
         P[f'nick{k}'] = (out, ax, ay, 0)
-    # THE SHEET: dashes one behind the other along the blade's end
-    w, h = 256, 18; life = np.zeros((h, w)); on = np.zeros((h, w)); r = np.random.default_rng(220); x = 2
-    while x < w - 10:
-        l = int(r.integers(9, 20)); last = r.uniform(0.6, 1); y = int(r.integers(8, 13))
-        for i in range(min(l, w - x)): t = 1 if min(i, l - 1 - i) < 2 else 2; life[y - t:y + t, x + i] = last; on[y - t:y + t, x + i] = -0.4; life[y + t, x + i] = last * 0.8; on[y + t, x + i] = 0.15
-        x += l + int(r.integers(3, 8))
+    # THE SHEET: short strokes of it, each across the band, in twos and threes, and bare air between: open, never a ring
+    w, h = 256, 18; life = np.zeros((h, w)); on = np.zeros((h, w)); n = noise(w, h, 50, 5, 221, 1)
+    for x0, long, y0, y1, thick, last in ((2, 40, 7, 15, 1.8, 1.0), (14, 24, 3, 8, 1.1, 0.7), (72, 30, 9, 15, 1.5, 0.85), (112, 44, 5, 14, 1.9, 0.95), (128, 20, 2, 6, 1.0, 0.6), (184, 34, 8, 15, 1.6, 0.9), (194, 18, 4, 8, 1.0, 0.6)): stroke(life, on, x0, long, y0, y1, thick, last, n)
     burn_map(life, on, 'dashes'); return P
 
 def ground(kind, R=88):
@@ -330,7 +377,7 @@ def ground(kind, R=88):
             elif kind == 'steel':
                 m = long(20 * s); c.taper([(u, v - 1) for u, v in m], 0.6, 7); c.taper(m, 0.4, 5)
                 for u, v in m[1::4]: c.poly([(u - 1, v), (u + 1, v), (u + 1, v + 2), (u - 1, v + 2)], 3)
-            elif kind == 'shadow': ribbon(c, long(15 * s), 3.4 * s, off * 9)
+            elif kind == 'shadow': rag(c, long(17 * s), 5 * s, 640 + int(a * 10))
             elif kind == 'blood': n = 9; c.poly([(x + np.cos(6.283 * j / n) * 7 * s * (1 + 0.45 * np.sin(j * (2.2 + off * 3) + a * 3)), y + np.sin(6.283 * j / n) * 3 * s * (1 + 0.45 * np.sin(j * (2.2 + off * 3) + a * 3))) for j in range(n)], 6 if off > 0 else 5); g = a * 5.3; c.poly([(x + np.cos(g) * 12 * s + d, y + np.sin(g) * 6 * s + e) for d, e in ((-1.5, 0), (0, 1), (1.5, 0), (0, -1))], 5)
             else: q = [(x - 7 * s, y - 1), (x + 4 * s, y - 3 * s), (x + 8 * s, y + 2), (x - 3 * s, y + 4 * s)]; pane(c, q, 7, 1 if off > 0 else 2, 4)
         out.append(c.out(2))
