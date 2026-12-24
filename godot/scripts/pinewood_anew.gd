@@ -399,9 +399,13 @@ func _draw_eye(e: Dictionary) -> void:
 
 # --- the herd ---
 
+## (true: another moves them for a while: the Troll Chieftain's end, act1/chief_anew_end.gd)
+var herd_led := false
+
+
 func _herd() -> void:
 	var h: Array = head["more"]["herd"]
-	if float(h[0]) == 0.0:
+	if float(h[0]) == 0.0 or herd_led:
 		return
 	_show("herd0", 1 if Vector2(h[0], h[1]).distance_to(hero.world) < 13.0 else 0)
 

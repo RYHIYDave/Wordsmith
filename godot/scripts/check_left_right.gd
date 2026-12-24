@@ -283,10 +283,20 @@ func _bare() -> void:
 
 func _sweep() -> void:
 	P.clear()
-	for m in mgr.list.duplicate():
+	# (his pictures still on their way are waited for while he is whole: the game may be drawn meanwhile; then out of the list, then let go of)
+	var gone: Array = mgr.list.duplicate()
+	for m in gone:
+		if is_instance_valid(m):
+			for fig in [m.art, m.h2.get("_next") if m.h2 != null else null]:
+				if fig is BakedFigure:
+					for k in fig._asked.keys():
+						ResourceLoader.load_threaded_get(fig._paths[int(k)])
+					fig._asked.clear()
+	mgr.list.clear()
+	for m in gone:
 		if is_instance_valid(m):
 			m.free()
-	mgr.list.clear()
+	gone.clear()
 	# (what a boss's rules stand beside him: the Warden's great door)
 	for c in mgr.stands.get_children():
 		if is_instance_valid(c) and c is Warden.Gate:
@@ -314,6 +324,14 @@ func _make(rec: Dictionary, f: Vector2):
 	if rec["kind"] == "patient" and not m.h2.a1.has("bfx"):
 		# (a bed to rise from)
 		m.h2.a1.merge({"bfx": f.x, "bfy": f.y})
+	if rec["kind"] == "chained" and m.h2.get("post") != null:
+		# (his post in the middle of the bare floor, where he stands, and no column by it: his chain pulls to no side)
+		m.h2.lay(m)
+		for c in m.h2.columns:
+			m.h2._stand(M.map, c["at"], false)
+		m.h2.columns.clear()
+		m.h2.mid = C
+		m.h2.post = C
 	return m
 
 
@@ -517,6 +535,10 @@ func run(main, hero, _dir: String) -> void:
 	preload("res://scripts/fm_paint.gd").threads = false
 	_sweep()
 	_bare()
+	# (nor the bars and the map in the corner, which ask the floor that is no longer there)
+	for c in M.get_children():
+		if c is CanvasLayer:
+			c.visible = false
 	for c in mgr.stands.get_children():
 		if c is CanvasItem:
 			c.visible = false
