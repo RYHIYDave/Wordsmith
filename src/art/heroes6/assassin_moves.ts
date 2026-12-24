@@ -128,36 +128,39 @@ export const STAND = move('stand', 24, [at(0, {}), at(30, { pz: -2.0, bend: 4.6 
 // ONE, FROM ABOVE: the right arm goes up behind his ear, all of him tips after it, and it comes down in front of a full stride.
 const tap1 = move('tap1', 15, [
   at(0, {}),
-  at(1.2, { ...L(9, -1.4, 3.5, 0, 4, 6), ...R(-7, 1.2, 0, 14, -46, -28), px: -3, pz: -4, yaw: -58, twist: -26, pitch: -8, bend: -8, faceTilt: 4 }, rf(-7, -5, 12, 30, 40, 0), lf(12, 3, -3, 20, -60, 10)),
-  at(2.1, { ...L(17, -1.2, 4, -6, 2, 6), ...R(-8, 1.2, 0, 34, -30, -18), px: 5, pz: -4, yaw: -40, twist: -36, pitch: 6, bend: -6, faceTilt: 0 }, rf(0, -4, 19, 10, 28, 0), lf(9, 5, -6, 60, -50, 10)),
+  at(2, { ...L(10, -1.4, 5, -4, 4, 6), ...R(-8, 1.2, 0, 20, -46, -28), px: -5, pz: -5, yaw: -62, twist: -32, pitch: -9, bend: -10, faceTilt: 4 }, rf(-9, -6, 12, 40, 52, 0), lf(12, 3, -3, 20, -60, 10)),
+  at(3, { ...L(13, -1.3, 5, -6, 3, 6), ...R(-8, 1.2, 0, 28, -40, -24), px: -4, pz: -5, yaw: -64, twist: -35, pitch: -8, bend: -11, faceTilt: 2 }, rf(-9, -6, 13, 40, 56, 0), lf(12, 4, -4, 30, -56, 10)),
+  // (over his head, not through it)
+  at(3.5, { ...L(19, -1.2, 4, -4, 2, 6), ...R(-9, 1.1, 0, 44, -24, -14), px: 6, pz: -7, yaw: -22, twist: -10, pitch: 8, bend: 4, faceTilt: 0 }, rf(4, -5, 19, 14, 26, 0), lf(0, 8, -5, 90, -48, 0)),
   // THE BLOW
-  at(3, { ...L(25, -1, 0, 0, 2, 6), ...R(-10, 1, 0, 56, -10, -6), px: 15, pz: -10, yaw: 34, twist: 26, pitch: 24, bend: 22, faceTilt: 0, faceUp: 4 }, rf(19, 4, -5, 4, -30, 0), lf(-13, 8, -4, 160, -30, 0)),
-  at(5, { ...L(25, -1, 0, 0, 2, 6), ...R(-10, 1, 0, 58, -8, -6), px: 16.5, pz: -12, yaw: 42, twist: 30, pitch: 26, bend: 25, faceTilt: 0, faceUp: 4 }, rf(18, 6, -8, 8, -40, 0), lf(-14, 7, -2, 165, -24, 0)),
-  at(8, { ...L(20, -1.2, 2, 0, 3, 6), ...R(-8, 1.1, 0, 26, -32, -18), px: 6, pz: -5, yaw: -4, twist: 4, pitch: 8, bend: 10, faceTilt: 6 }, rf(10, -3, -9, -10, -76, 10), lf(4, 8, -9, 60, -70, 10)),
-  at(11, {}), at(14, {}),
-], { hit: 3, home: true, swept: [['r', 3, 4]] });
+  at(4, { ...L(25, -1, 0, 0, 2, 6), ...R(-10, 1, 0, 56, -10, -6), px: 15, pz: -10, yaw: 34, twist: 26, pitch: 24, bend: 22, faceTilt: 0, faceUp: 4 }, rf(19, 4, -5, 4, -30, 0), lf(-13, 8, -4, 160, -30, 0)),
+  at(6, { ...L(25, -1, 0, 0, 2, 6), ...R(-10, 1, 0, 58, -8, -6), px: 16.5, pz: -12, yaw: 42, twist: 30, pitch: 26, bend: 25, faceTilt: 0, faceUp: 4 }, rf(18, 6, -8, 8, -40, 0), lf(-14, 7, -2, 165, -24, 0)),
+  at(9, { ...L(20, -1.2, 2, 0, 3, 6), ...R(-8, 1.1, 0, 26, -32, -18), px: 6, pz: -5, yaw: -4, twist: 4, pitch: 8, bend: 10, faceTilt: 6 }, rf(10, -3, -9, -10, -76, 10), lf(4, 8, -9, 60, -70, 10)),
+  at(12, {}), at(14, {}),
+], { hit: 4, home: true, swept: [['r', 4, 5]] });
 // TWO, ACROSS: he drops under it and comes round out of the hips, the left blade flat, from his right shoulder out to his left; the right foot passes.
 const tap2 = move('tap2', 15, [
   at(0, {}),
-  at(1.2, { ...L(6, -1.5, 0, 0, -10, -8), ...R(2, 0.5, 4, 0, -30, -16), px: 1, pz: -9, yaw: -66, twist: -30, pitch: 8, bend: 14, side: 8, faceTilt: 0 }, lf(5, -13, 2, -110, 4, -40), rf(-6, -8, -10, -150, -50, 0)),
-  at(2.1, { ...L(6, -1.5, 0, 0, 6, 0), ...R(14, 0, 4, 0, -14, -8), px: 9, pz: -11, yaw: -40, twist: -36, pitch: 14, bend: 14, side: 6, faceTilt: 0 }, lf(12, -12, 0, -70, 6, -40), rf(-6, -9, -9, -150, -44, 0)),
-  at(3, { ...L(0, -1.5, 0, 50, 20, 10), ...R(23, 0.5, 0, 0, 8, 2), px: 15, pz: -12, yaw: 26, twist: 28, pitch: 14, bend: 12, side: -6, faceTilt: 0 }, lf(18, 3, 0, 8, 2, -30), rf(-12, -9, -4, -160, -30, 0)),
-  at(4, { ...L(0, -1.5, 0, 52, 26, 14), ...R(23, 0.5, 0, 0, 10, 2), px: 16, pz: -12.5, yaw: 54, twist: 36, pitch: 10, bend: 10, side: -8, faceTilt: 0 }, lf(6, 18, 2, 84, 4, -20), rf(-9, -11, -4, -140, -30, 0)),
-  at(5.4, { ...L(0, -1.5, 0, 52, 28, 14), ...R(23, 0.5, 0, 0, 10, 2), px: 16, pz: -12, yaw: 60, twist: 38, pitch: 8, bend: 9, side: -8, faceTilt: 4 }, lf(0, 19, 3, 104, 0, -10), rf(-8, -11, -5, -140, -34, 0)),
-  at(8.4, { ...L(4, -1.5, 3, 0, 8, 8), ...R(9, 0.8, 0, 0, -20, -12), px: 5, pz: -5, yaw: 6, twist: 8, pitch: 3, bend: 8, faceTilt: 10 }, lf(7, 10, -8, 40, -70, 10), rf(5, -7, -10, -40, -74, 10)),
-  at(11, {}), at(14, {}),
-], { hit: 3, home: true, swept: [['l', 3, 5]] });
+  at(2, { ...L(6, -1.5, 0, 0, -10, -8), ...R(2, 0.5, 5, 0, -30, -16), px: 0, pz: -10, yaw: -70, twist: -36, pitch: 8, bend: 14, side: 8, faceTilt: 0 }, lf(2, -13, 4, -142, 16, -40), rf(-6, -8, -10, -150, -50, 0)),
+  at(3, { ...L(6, -1.5, 0, 0, -4, -4), ...R(7, 0.4, 5, 0, -24, -12), px: 2, pz: -11, yaw: -72, twist: -38, pitch: 9, bend: 14, side: 8, faceTilt: 0 }, lf(1, -13, 4, -146, 18, -40), rf(-6, -9, -9, -150, -46, 0)),
+  // THE BLOW
+  at(4, { ...L(0, -1.5, 0, 50, 20, 10), ...R(23, 0.5, 0, 0, 8, 2), px: 15, pz: -12, yaw: 28, twist: 30, pitch: 14, bend: 12, side: -6, faceTilt: 0 }, lf(18, 4, 0, 12, 2, -30), rf(-12, -9, -4, -160, -30, 0)),
+  at(5.6, { ...L(0, -1.5, 0, 52, 26, 14), ...R(23, 0.5, 0, 0, 10, 2), px: 16, pz: -12.5, yaw: 52, twist: 36, pitch: 10, bend: 10, side: -8, faceTilt: 0 }, lf(8, 17, 2, 72, 4, -20), rf(-9, -11, -4, -140, -30, 0)),
+  at(7, { ...L(0, -1.5, 0, 52, 28, 14), ...R(23, 0.5, 0, 0, 10, 2), px: 15, pz: -12, yaw: 58, twist: 38, pitch: 8, bend: 9, side: -8, faceTilt: 4 }, lf(2, 19, 3, 96, 0, -10), rf(-8, -11, -5, -140, -34, 0)),
+  at(9.4, { ...L(4, -1.5, 3, 0, 8, 8), ...R(9, 0.8, 0, 0, -20, -12), px: 5, pz: -5, yaw: 6, twist: 8, pitch: 3, bend: 8, faceTilt: 10 }, lf(7, 10, -8, 40, -70, 10), rf(5, -7, -10, -40, -74, 10)),
+  at(12, {}), at(14, {}),
+], { hit: 4, home: true, swept: [['l', 4, 6]] });
 // THREE, BOTH: off the floor with both arms flung back, the cloak wide open behind him, and down on both points, crossed.
 const tap3 = move('tap3', 18, [
   at(0, {}),
-  at(1.6, { ...L(5, -1.5, 0, 0, 4, 8), ...R(-6, 1.2, 0, 30, -30, -18), px: -1, pz: -13, yaw: -6, twist: 0, pitch: 18, bend: 20, faceTilt: 0, faceUp: 6 }, rf(-9, -7, -8, -160, -34, 0), lf(-9, 7, -8, 160, -34, 0)),
-  at(3.2, { ...L(9, -1, 14, 30, 4, 12), ...R(-9, 0.8, 9, 60, -10, -8), px: 9, pz: 9, yaw: 0, twist: 0, pitch: 4, bend: -20, faceTilt: 0, faceUp: 0 }, rf(-3, -11, 15, -50, 46, 0), lf(-3, 11, 15, 50, 46, 0)),
-  at(4.2, { ...L(19, -1, 9, 0, 4, 12), ...R(-8, 0.8, 10, 66, -8, -6), px: 15, pz: 4, yaw: 2, twist: 0, pitch: 16, bend: -4, faceTilt: 0, faceUp: 0 }, rf(8, -7, 15, -14, 20, 0), lf(8, 7, 14, 14, 20, 0)),
-  at(5, { ...L(27, -1, 0, 0, 4, 10), ...R(-8, 1, 0, 60, -8, -6), px: 19, pz: -13, yaw: 0, twist: 0, pitch: 24, bend: 26, faceTilt: 0, faceUp: 8 }, rf(16, 7, -4, 22, -22, 0), lf(17, -7, -2, -22, -20, 0)),
-  at(7, { ...L(27, -1, 0, 0, 4, 10), ...R(-8, 1, 0, 62, -8, -6), px: 20, pz: -15.5, yaw: 0, twist: 0, pitch: 25, bend: 29, faceTilt: 0, faceUp: 8 }, rf(14, 9, -6, 26, -28, 0), lf(15, -9, -4, -26, -26, 0)),
-  at(11, { ...L(17, -1.2, 2.4, 0, 4, 8), ...R(-7, 1.1, 0, 26, -34, -20), px: 6, pz: -6, yaw: -14, twist: -2, pitch: 6, bend: 10, faceTilt: 8 }, rf(8, -5, -9, -40, -72, 10), lf(9, 5, -9, 40, -72, 10)),
-  at(14, {}), at(17, {}),
-], { hit: 5, home: true, swept: [['r', 5, 6], ['l', 5, 6]] });
+  at(2, { ...L(5, -1.5, 0.8, 0, 4, 8), ...R(-6, 1.2, 0.8, 30, -30, -18), px: -1, pz: -13, yaw: -6, twist: 0, pitch: 18, bend: 20, faceTilt: 0, faceUp: 6 }, rf(-9, -7, -8, -160, -34, 0), lf(-9, 7, -8, 160, -34, 0)),
+  at(4, { ...L(9, -1, 14, 30, 4, 12), ...R(-9, 0.8, 9, 60, -10, -8), px: 9, pz: 9, yaw: 0, twist: 0, pitch: 4, bend: -20, faceTilt: 0, faceUp: 0 }, rf(-3, -11, 15, -50, 46, 0), lf(-3, 11, 15, 50, 46, 0)),
+  at(5, { ...L(19, -1, 9, 0, 4, 12), ...R(-8, 0.8, 10, 66, -8, -6), px: 15, pz: 4, yaw: 2, twist: 0, pitch: 16, bend: -18, faceTilt: 0, faceUp: 0 }, rf(-2, -10, 16, -40, 50, 0), lf(-2, 10, 16, 40, 50, 0)),
+  at(6, { ...L(27, -1, 0, 0, 4, 10), ...R(-8, 1, 0, 60, -8, -6), px: 19, pz: -13, yaw: 0, twist: 0, pitch: 24, bend: 26, faceTilt: 0, faceUp: 8 }, rf(16, 7, -4, 22, -22, 0), lf(17, -7, -2, -22, -20, 0)),
+  at(8, { ...L(27, -1, 0, 0, 4, 10), ...R(-8, 1, 0, 62, -8, -6), px: 20, pz: -15.5, yaw: 0, twist: 0, pitch: 25, bend: 29, faceTilt: 0, faceUp: 8 }, rf(14, 9, -6, 26, -28, 0), lf(15, -9, -4, -26, -26, 0)),
+  at(12, { ...L(17, -1.2, 2.4, 0, 4, 8), ...R(-7, 1.1, 0, 26, -34, -20), px: 6, pz: -6, yaw: -14, twist: -2, pitch: 6, bend: 10, faceTilt: 8 }, rf(8, -5, -9, -40, -72, 10), lf(9, 5, -9, 40, -72, 10)),
+  at(15, {}), at(17, {}),
+], { hit: 6, home: true, swept: [['r', 6, 7], ['l', 6, 7]] });
 
 
 // ---------------------------------------------------------------------------------------------
@@ -210,12 +213,12 @@ const hold = move('hold', 7, [
   at(1.5, { ...L(6, -1.4, 0, 20, 30, 24), ...R(-5, 1, 0, 24, -10, -4), yaw: 40, twist: 34, pz: -9, pitch: 10, bend: 16, faceTilt: 0 }, rh(9, 9, -3, 60, -60, 0), lh(8, -9, -4, -80, -50, 0)),
   at(4, { ...L(4, -1.4, 0, 30, 150, 150), ...R(-4, 1, 0, 30, 130, 130), yaw: 190, twist: 40, pz: -15, pitch: 6, bend: 24, faceTurn: 190, faceTilt: 0, faceUp: -20 }, rh(7, 9, -5, 230, -60, 0), lh(7, -9, -5, 110, -60, 0)),
   at(6, { ...L(3, -1.4, 0, 30, 330, 330), ...R(-3, 1, 0, 30, 310, 310), yaw: 350, twist: 20, pz: -20, pitch: 10, bend: 34, faceTurn: 350, faceTilt: 0, faceUp: -30 }, rh(6, 9, -7, 380, -70, 0), lh(6, -9, -7, 280, -70, 0)),
-], { with: (t) => ({ gone: Math.max(0, (t / FR - 1.6) / 4.2) }) });
+], { with: (t) => ({ gone: Math.max(0, (t / FR - 1.6) / 4.2), ...(t > 2.5 * FR ? { empty: [true, true] as const, within: true } : {}) }) });
 /** (his left hand on the shoulder of one as tall as he, an arm's length before him) */
 const SHOULDER: P = { lhIn: 2, lhx: 29, lhy: 5, lhz: 40, pAz: 100, pEl: -50, le: -10 };
 const holdEnd = move('hold_end', 22, [
   at(0, { ...L(7, -1, 0, 0, 4, 4), ...R(-7, 1, 0, 24, -40, -24), px: -3, pz: -10, yaw: -50, twist: -34, pitch: 6, bend: 10, faceTilt: 0 }, SHOULDER, rf(-12, -7, -2, -170, -10, 0)),
-  at(2.4, { ...L(8, -1, 0, 0, 4, 4), ...R(-8, 1, 0, 30, -40, -24), px: -1, pz: -4, yaw: -62, twist: -40, pitch: -4, bend: -6, faceTilt: 0, faceUp: 0 }, SHOULDER, rf(-14, -9, 3, 178, -4, 0)),
+  at(3, { ...L(8, -1, 0, 0, 4, 4), ...R(-8, 1, 0, 30, -40, -24), px: -1, pz: -4, yaw: -62, twist: -40, pitch: -4, bend: -6, faceTilt: 0, faceUp: 0 }, SHOULDER, rf(-14, -9, 3, 178, -4, 0)),
   // THE BLOW: under the ribs from behind, the whole hip in it, up on the back toes
   at(4, { ...L(9, -1, 0, 0, 4, 4), ...R(-8, 1, 0, 54, -8, -4), px: 6, pz: -3, yaw: 30, twist: 26, pitch: 10, bend: 8, faceTilt: 0, faceUp: 0 }, SHOULDER, rf(13, 3, -14, 4, 14, 0)),
   // (and there he stays, and puts his head round their shoulder)
@@ -235,7 +238,7 @@ function rollKeys(): Key3[] {
   for (let i = 0; i <= N; i++) {
     const f = (i / N) * END;
     const th = lerp(f, [0, 0], [1.6, 82], [3, 132], [5, 215], [7, 300], [8.6, 366], [10, 374], [12, 360]);
-    const z = lerp(f, [0, hipH - 1.6], [1.6, 21], [3, 22], [4.4, 19], [6, 8.5], [7.2, 9], [8.6, 13], [10, 21], [12, hipH - 1.6]);
+    const z = lerp(f, [0, hipH - 1.6], [1.6, 21], [3, 26.5], [4.4, 20.5], [6, 8.5], [7.2, 9], [8.6, 13], [10, 21], [12, hipH - 1.6]);
     const bend = lerp(f, [0, 4], [1.6, -8], [3, 44], [5, 66], [7, 58], [8.6, 34], [12, 4]);
     const px = lerp(f, [0, -1], [1.6, 4], [5, 2], [8.6, -2], [12, -1]);
     // (his feet from his hips, as his hips are turned: forward and down; and as he has them on the floor at both ends)
@@ -253,8 +256,25 @@ function rollKeys(): Key3[] {
       px, pz: z - hipH, pitch: th, bend, yaw: -16 * end, twist: -6 * end + 26 * (1 - end), side: 10 * (1 - end), faceTurn: 0, faceUp: -(th + 30 * (1 - end) + 3), faceTilt: 16 * end,
       lfx: lft[0], lfy: -1.6, lfz: lft[1], rfx: rgt[0], rfy: 1.2, rfz: rgt[1], lfp: air * (th + 50 * (1 - fold)) - (f > 7 ? air * 360 : 0) * 1, rfp: air * (th + 50 * (1 - fold)) - (f > 7 ? air * 360 : 0) * 1, lft: 4, rft: -8 - 40 * end,
       lk: 4, rk: -8 - 22 * end, lkUp: -Math.min(200, th) * air, rkUp: -Math.min(200, th) * air,
-      ...rh(r[0], r[1], r[2], -20 * end, end > 0.5 ? -80 : Math.max(-150, blade % 360), 0), ...lh(l[0], l[1], l[2], 20 * end, end > 0.5 ? -80 : Math.max(-150, blade % 360), 0),
+...rh(r[0], r[1], r[2], -92, -4, 0), ...lh(l[0], l[1], l[2], 92, -4, 0),
     } as P });
+  }
+  // (from the ninth picture on he comes up into his stance, whatever is left of the turn)
+  const nine = keys.find((k) => k.at >= 8.99 * FR)!.pose as Record<string, number>, stood = { ...REST, pitch: 360 + REST.pitch, faceUp: REST.faceUp - 360 } as Bones & Record<string, number>;
+  const first = keys.find((k) => k.at >= 0.99 * FR)!.pose as Record<string, number>, out0 = { ...REST } as Bones & Record<string, number>;
+  for (const k of keys) {
+    const u = k.at / FR;
+    if (u > 0.99) continue;
+    const out: Record<string, number> = {};
+    for (const [f, v] of Object.entries(out0)) out[f] = f.endsWith('In') ? v : v + ((first[f] ?? 0) - v) * u * u;
+    (k as { pose: P }).pose = out as P;
+  }
+  for (const k of keys) {
+    const u = (k.at / FR - 9) / 3;
+    if (u <= 0) continue;
+    const e = u * u * (3 - 2 * u), out: Record<string, number> = {};
+    for (const [f, v] of Object.entries(stood)) out[f] = f.endsWith('In') ? v : (nine[f] ?? 0) + (v - (nine[f] ?? 0)) * e;
+    (k as { pose: P }).pose = out as P;
   }
   return keys;
 }
@@ -268,7 +288,7 @@ const LAP = 12;
 interface Ring { n: number; r: number; z: number; m: number }
 const RINGS: Ring[] = [{ n: 3, r: 14, z: 78, m: 1 }, { n: 6, r: 18, z: 84, m: 3 }, { n: 9, r: 23, z: 89, m: 6 }];
 /** (the ring stands across him, turned a little, so that from no side it is a line) */
-const RING_YAW = -24;
+const RING_YAW = -22.5;
 /** Blade `i` of a ring at `u` laps. */
 function inRing(g: Ring, i: number, u: number, px = 0): Blade {
   const a = 2 * Math.PI * ((i + g.m * u) / g.n), w = a + Math.PI * 0.36, c = Math.cos(RING_YAW * D), n = Math.sin(RING_YAW * D);
@@ -345,7 +365,8 @@ function goMove(step: number): AsMove {
     hit: 4, after: { move: [big1, big2, big3][step], t: 0 }, air: (t) => (t < 0.1 ? [-60 * step * 0.5, 0, 75 * step] : [0, 0, 0]),
     with: (t) => {
       const f = t / FR;
-      if (f >= 6) return EMPTY;
+      // (from the fifth picture on they are the game's own)
+      if (f >= 5) return EMPTY;
       return { ...EMPTY, loose: Array.from({ length: g.n }, (_, i) => {
         const now = inRing(g, i, f / LAP * 2), a = (g.n > 1 ? (i / (g.n - 1) - 0.5) : 0) * -76 * D, gone = Math.max(0, f - 3.4) * 24;
         const to: Blade = { at: [16 + Math.cos(a) * (14 + gone), Math.sin(a) * (20 + gone), 38], way: [Math.cos(a), Math.sin(a), 0] };
@@ -398,13 +419,13 @@ const fall: AsMove = move('fall', 54, [
   // (he stands up straight, opens one arm ...)
   at(12, { ...L(9, -1.2, 0, 0, 4, 5), px: -3, pz: -1, yaw: -20, pitch: -4, bend: -4, faceUp: 4, faceTilt: 18 }, rf(3, -18, 3, -96, 14, 0), lf(9, -5, -4, -60, -40, 0)),
   // (... and bows)
-  at(19, BOW, rf(-4, -19, 8, -120, 30, 0), lf(5, -7, -11, -70, -60, 0)),
-  at(27, { ...BOW, pz: -8.4, pitch: 48, bend: 42 }, rf(-5, -19, 9, -122, 32, 0), lf(5, -7, -11, -70, -60, 0)),
+  at(19, BOW, rf(-4, -19, 8, -120, 30, 0), lf(6, -7, -7, -100, -14, 0)),
+  at(27, { ...BOW, pz: -8.4, pitch: 48, bend: 42 }, rf(-5, -19, 9, -122, 32, 0), lf(6, -7, -7, -100, -14, 0)),
   // (it goes on: he sinks into himself over both feet, the arm comes down last)
-  at(33, { ...BOW, ...L(12, -0.8, 0, 0, 10, 14), ...R(-8, 1, 0, 26, -30, -24), px: -4, pz: -15, pitch: 50, bend: 48, lkUp: 14, rkUp: 10, faceUp: -74 }, rf(0, -18, 0, -110, 4, 0), lf(6, -5, -9, -70, -30, 0)),
-  at(39, { ...BOW, ...L(6, -0.4, 0, 14, 14, 20), ...R(-3, 0.6, 0, 40, -30, -30), px: -5, pz: -21, pitch: 56, bend: 54, side: 4, lkUp: 26, rkUp: 20, faceUp: -86 }, rf(5, -7, -9, -100, 0, 0), lf(5, -5, -6, -70, 0, 0)),
-  at(45, { ...BOW, ...L(5, -0.4, 0, 20, 16, 24), ...R(-2, 0.6, 0, 46, -30, -34), px: -5, pz: -22.4, pitch: 64, bend: 52, side: 8, lkUp: 26, rkUp: 20, faceUp: -90 }, rf(5, 1, -7, -96, 0, 0), lf(4, -5, -5, -70, 0, 0)),
-  at(53, { ...BOW, ...L(5, -0.4, 0, 20, 16, 24), ...R(-2, 0.6, 0, 46, -30, -34), px: -5, pz: -22.8, pitch: 66, bend: 52, side: 9, lkUp: 26, rkUp: 20, faceUp: -90 }, rf(5, 1, -7, -96, 0, 0), lf(4, -5, -5, -70, 0, 0)),
+  at(33, { ...BOW, ...L(12, -0.8, 0, 0, 10, 14), ...R(-8, 1, 0, 26, -30, -24), px: -4, pz: -15, pitch: 50, bend: 48, lkUp: 14, rkUp: 10, faceUp: -74 }, rf(0, -18, 0, -110, 4, 0), lf(6, -5, -6, -100, -8, 0)),
+  at(39, { ...BOW, ...L(6, -0.4, 0, 14, 14, 10), ...R(-3, 0.6, 0, 40, -10, -10), px: -4, pz: -20.5, pitch: 60, bend: 50, side: 4, faceUp: -86 }, rf(6, -4, -5, -100, 0, 0), lf(5, 0, -3, -70, 0, 0)),
+  at(45, { ...BOW, ...L(5, -0.4, 0, 20, 16, 10), ...R(-2, 0.6, 0, 46, -10, -10), px: -4, pz: -22.6, pitch: 70, bend: 40, side: 10, faceUp: -90 }, rf(6, 2, -3, -96, 0, 0), lf(5, -5, -1, -70, 0, 0)),
+  at(53, { ...BOW, ...L(5, -0.4, 0, 20, 16, 10), ...R(-2, 0.6, 0, 46, -10, -10), px: -4, pz: -23.4, pitch: 74, bend: 36, side: 12, faceUp: -90 }, rf(6, 2, -3, -96, 0, 0), lf(5, -5, -1, -70, 0, 0)),
 ], {
   free: (t) => Math.min(1, Math.max(0, (t / FR - 26) / 6)),
   with: (t, s, q) => {
@@ -414,6 +435,7 @@ const fall: AsMove = move('fall', 54, [
     const down = f < 32 ? {} : { empty: [true, true] as const, open: [true, true] as const, loose: [
       mixBlade({ at: hand.s.handR, way: heading(hand.q.wAz, hand.q.wEl) }, { at: [2, -25, 1.2], way: heading(-118, 0) }, lies * lies),
       mixBlade({ at: hand.s.handL, way: heading(hand.q.pAz, hand.q.pEl) }, { at: [17, 9, 1.2], way: heading(24, 0) }, lies * lies)] };
+    if (f >= 37) Object.assign(down, { within: true, under: true });
     void q;
     if (f < from) return down;
     // (off his face, once on its edge, and round and round in a bow of its own to where it lies)

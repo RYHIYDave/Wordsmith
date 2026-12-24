@@ -34,9 +34,18 @@ const BOOT = ramp7('#0d0a20', '#19163a', '#282850', '#3b4068', '#545e84', '#7886
 const LINEN = ramp7('#1d1738', '#3b3158', '#625676', '#918696', '#bdb2b0', '#e2d9ca', '#fdf8ea');
 const MASK = ramp7('#322a5c', '#62579a', '#9a90c6', '#ccc6e6', '#f0edfa', '#ffffff', '#ffffff');
 const LACQUER = ramp7('#0a0818', '#120f28', '#1a1738', '#26244c', '#343462', '#4c5080', '#8088b0');
-/** The blades' seven tones: the last eight entries of the game's list for him are these, so that another pair of daggers is another list. */
-export const STEEL = ramp7('#0c2836', '#17505c', '#2c8288', '#5cbab4', '#a4e6d8', '#e4fff6', '#ffffff');
-const HILT = ramp7('#120c26', '#251a3c', '#3f2c50', '#614564', '#8a6a7c', '#b8989c', '#e4ccc0');
+/** HIS DAGGERS, BY THEIR COLOURS (blade, hilt): one outline for all of them, so that what he holds, throws and juggles is what lies in the bag.
+ * 0 the plain ones; 1 black glass; 2 bone; 3 copper. */
+export const ARMS: readonly { name: string; blade: readonly RGB[]; hilt: readonly RGB[] }[] = [
+  { name: 'plain', blade: ramp7('#0c2836', '#17505c', '#2c8288', '#5cbab4', '#a4e6d8', '#e4fff6', '#ffffff'), hilt: ramp7('#120c26', '#251a3c', '#3f2c50', '#614564', '#8a6a7c', '#b8989c', '#e4ccc0') },
+  { name: 'black glass', blade: ramp7('#07061a', '#131236', '#242658', '#38447e', '#4f74a4', '#a4f0fa', '#ffffff'), hilt: ramp7('#1d1738', '#3b3158', '#625676', '#918696', '#bdb2b0', '#e2d9ca', '#fdf8ea') },
+  { name: 'bone', blade: ramp7('#2a1f3c', '#54455e', '#8a7780', '#bca99a', '#e2d6ba', '#fbf5de', '#ffffff'), hilt: ramp7('#062430', '#0a3f4a', '#0f665f', '#1a9577', '#36c08e', '#78e0ac', '#c4fbd6') },
+  { name: 'copper', blade: ramp7('#24101e', '#4e2230', '#843e36', '#b8684a', '#dc9c70', '#f8d8b0', '#fff8ea'), hilt: ramp7('#0c1a2c', '#142e42', '#20505c', '#347a7a', '#5ca89c', '#96d0bc', '#d4f4e0') },
+];
+/** Painted in colours that only say which tone of which (as the smile is), told by `seen`. */
+const STEEL = ramp7(...Array.from({ length: 7 }, (_, k) => `#fd0${k}01`)), HILT = ramp7(...Array.from({ length: 7 }, (_, k) => `#fd1${k}01`));
+/** Which tone of blade or hilt a painted colour stands for. */
+export const armOf = (r: number, g: number, b: number): { hilt: boolean; tone: number } | null => (r === 0xfd && b === 1 && g < 0x20 ? { hilt: g >= 0x10, tone: g & 15 } : null);
 /** THE SMILE'S OWN COLOURS, one to a mark: never seen as they are (`smiled`). On the mask and on the back of the cloak. */
 export const GRIN = { mask: ramp7(...Array.from({ length: 7 }, (_, k) => `#fe0${k}01`)), mask2: ramp7(...Array.from({ length: 7 }, (_, k) => `#fe1${k}01`)), back: ramp7(...Array.from({ length: 7 }, (_, k) => `#fe2${k}01`)), back2: ramp7(...Array.from({ length: 7 }, (_, k) => `#fe3${k}01`)) };
 /** What a dot of the smile looks like with so many marks: lit or not. */
@@ -45,11 +54,13 @@ export const GRIN_ON: RGB = [255, 255, 246], GRIN_OFF_MASK: RGB = [26, 23, 56], 
 export function grinOf(r: number, g: number, b: number): { from: number; back: boolean } | null {
   return r === 0xfe && b === 1 && g < 0x40 ? { from: (g & 15) + ((g >> 4) & 1) * 7, back: g >= 0x20 } : null;
 }
-/** The picture with its smile set. */
-export function smiled(px: Px, marks: number): Px {
+/** The picture as it is seen: with so many marks, and with these daggers. */
+export function smiled(px: Px, marks: number, arms = 0): Px {
   const d = px.d;
   for (let i = 0; i < d.length; i += 4) {
     if (!d[i + 3]) continue;
+    const w = armOf(d[i], d[i + 1], d[i + 2]);
+    if (w) { d.set(ARMS[arms][w.hilt ? 'hilt' : 'blade'][w.tone], i); continue; }
     const s = grinOf(d[i], d[i + 1], d[i + 2]);
     if (!s) continue;
     const c = s.from <= marks ? (s.back ? GRIN_ON_BACK : GRIN_ON) : s.back ? GRIN_OFF_BACK : GRIN_OFF_MASK;
@@ -200,10 +211,10 @@ export interface Around {
   mask?: { at: V3; f: V3; l: V3; u: V3; flat?: number; turn?: number };
   /** The sheets his blades have just swept: root and point, the newest first (one list to a blade). */
   swept?: readonly (readonly (readonly [V3, V3])[])[];
-  /** Which daggers he has. */
-  arms?: number;
   /** How much of him is gone (0 to 1): torn away in pieces of cloth, from the feet up. */
   gone?: number;
+  /** His legs too are under the cloak that has come down over him (his fall's end). */
+  under?: boolean;
   /** His arms are inside the shut cloak (town). */
   within?: boolean;
   /** The open hand (the juggler's palms, the bow): left, right. */
@@ -211,14 +222,11 @@ export interface Around {
 }
 export interface AsFrame { px: Px; drawn: Drawn7; point: { r: V3; l: V3 }; s: Skeleton }
 
-/** A blade: a long leaf with a ridge, a short grip, a ring at its end. `c`: the middle of the fist; `w`: the point's way. `kind`: 0 the plain ones. */
-export function dagger(b: Solid7, name: string, steel: number, hilt: number, c: V3, w: V3, side: V3, kind = 0, k = 1, stuck = 0): void {
+/** A blade: a long leaf with a ridge, a short grip, a ring at its end. `c`: the middle of the fist; `w`: the point's way. `k`: how large; `stuck`: how much of it is in somebody. */
+export function dagger(b: Solid7, name: string, steel: number, hilt: number, c: V3, w: V3, side: V3, k = 1, stuck = 0): void {
   const x = sq(side, w), y = cross(w, x), P = (u: number, o: number, z: number): V3 => at3(c, w, u * k, x, o * k, y, z * k);
   const leaf = (rows: readonly (readonly [number, number, number])[]): void => b.loft(name, steel, rows.map(([u, o, m]) => [P(u, m + o, 0), P(u, m, 0.95), P(u, m - o, 0), P(u, m, -0.95)]), { cap: [true, true] });
   if (stuck > 0) leaf([[2.0, 1.4, 0], [8, 2.3, 0], [20 - 18 * stuck, 2.2, 0]]);
-  else if (kind === 1) leaf([[2.0, 1.2, 0], [6, 1.9, 0.8], [11, 2.1, 1.0], [16, 1.6, -0.2], [20.5, 0.2, -2.6]]);
-  else if (kind === 2) leaf([[2.0, 2.3, 0], [4.5, 1.3, 0], [8, 2.2, 0], [11, 1.4, 0], [14.5, 2.0, 0], [20.5, 0.15, 0]]);
-  else if (kind === 3) leaf([[2.0, 2.4, 0], [15.5, 2.6, 0], [20, 0.4, 1.8]]);
   else leaf([[2.0, 1.3, 0], [8, 2.3, 0], [12, 2.2, 0], [20.5, 0.15, 0]]);
   b.loft(`${name}h`, hilt, [2.6, -3.2].map((u) => ring(P(u, 0, 0), mul(x, 1.0 * k), mul(y, 1.0 * k), 4)), { cap: [true, true] });
   b.block(`${name}g`, hilt, P(2.3, 0, 0), mul(x, 2.5 * k), mul(y, 1.1 * k), mul(w, 0.6 * k), 0.12);
@@ -268,7 +276,7 @@ function assemble(s: Skeleton, q: Bones, side: AsSide, around: Around): { b: Sol
 
   // --- LEGS: long and narrow, bound in linen from the ankle up, a soft shoe with a point
   const [lH, lK, lA] = B.legR;
-  for (const S of ['L', 'R'] as const) {
+  for (const S of around.under ? [] : (['L', 'R'] as const)) {
     const left = S === 'L', hip = left ? s.hipL : s.hipR, knee = left ? s.kneeL : s.kneeR, ankle = left ? s.ankleL : s.ankleR, heel = left ? s.heelL : s.heelR, toe = left ? s.toeL : s.toeR;
     const foot = norm(sub(toe, heel)), td = norm(sub(knee, hip)), sd = norm(sub(ankle, knee)), tf = sq(foot, td), ts = norm(cross(td, tf)), sf = sq(foot, sd), ss = norm(cross(sd, sf));
     b.loft(`thigh${S}`, suit, [[-0.05, lH + 0.5], [0.4, lH + 0.6], [0.98, lK + 0.6]].map(([t, r]) => ring(lerp3(hip, knee, t), mul(tf, r), mul(ts, r), 6)), { cap: [true, true] });
@@ -313,11 +321,11 @@ function assemble(s: Skeleton, q: Bones, side: AsSide, around: Around): { b: Sol
       b.loft(`fist${S}`, linen, [-2.1, 2.1].map((w) => F.map(([x, o]) => at3(hand, reach, x, bh, o, g, w))), { cap: [true, true], dk: (_, j) => (j === 1 ? 0.16 : j === 2 ? 0 : -0.1) });
     }
     if (!empty) {
-      dagger(b, `dag${S}`, steel, hilt, hand, g, Math.abs(g[2]) > 0.96 ? bend : [0, 0, 1], around.arms ?? 0);
+      dagger(b, `dag${S}`, steel, hilt, hand, g, Math.abs(g[2]) > 0.96 ? bend : [0, 0, 1]);
       point[left ? 'l' : 'r'] = at3(hand, g, 20.5);
     }
   }
-  around.loose?.forEach((d, i) => dagger(b, `air${i}`, steel, hilt, d.at, d.way, st.eye[2] > 0.99 ? [1, 0, 0] : cross(d.way, st.eye), around.arms ?? 0, d.long ?? 1, d.stuck ?? 0));
+  around.loose?.forEach((d, i) => dagger(b, `air${i}`, steel, hilt, d.at, d.way, st.eye[2] > 0.99 ? [1, 0, 0] : cross(d.way, st.eye), d.long ?? 1, d.stuck ?? 0));
 
   // --- THE CLOAK
   const C = around.cloth;
@@ -376,11 +384,24 @@ function assemble(s: Skeleton, q: Bones, side: AsSide, around: Around): { b: Sol
 /** ONE DAGGER ALONE, for the game to throw: `way` by the floor's own ways (x: down the picture to the right, y: down it to the left, z: up). The middle of its grip
  * is the middle of the picture. */
 export const LONE = { w: 56, h: 56, ax: 28, ay: 28 };
-export function paintDagger(way: V3, arms = 0, stuck = 0, rim: string | null = AS_RIM): Px {
+export function paintDagger(way: V3, stuck = 0, rim: string | null = AS_RIM): Px {
   const st = stage('front', LONE.ax, LONE.ay, LONE), b = new Solid7();
   const steel = b.stuff({ ramp: STEEL, gain: 1.7, lift: 0.14, steps: [2, 2, 3, 3, 5, 5, 6], bold: 1.5, takes: 0 }), hilt = b.stuff({ ramp: HILT, gain: 1.2, lift: 0.04, steps: [1, 1, 2, 3, 4, 5, 5], takes: 0 });
   const w = norm([way[0], -way[1], way[2]]);
-  dagger(b, 'air0', steel, hilt, [0, 0, 0], w, cross(w, st.eye), arms, 1, stuck);
+  dagger(b, 'air0', steel, hilt, [0, 0, 0], w, cross(w, st.eye), 1, stuck);
   return paint7(b, st, [], LONE.w, LONE.h, rim).px;
+}
+/** HIS PAIR for the bag and the ground: crossed, points down, larger than in his hands. */
+export const PAIR = { w: 72, h: 72, ax: 36, ay: 24 };
+export function paintPair(rim: string | null = AS_RIM): Px {
+  const st = stage('front', PAIR.ax, PAIR.ay, PAIR), b = new Solid7();
+  const steel = b.stuff({ ramp: STEEL, gain: 1.7, lift: 0.14, steps: [2, 2, 3, 3, 5, 5, 6], takes: 0, whole: 5 }), hilt = b.stuff({ ramp: HILT, gain: 1.2, lift: 0.04, steps: [1, 1, 2, 3, 4, 5, 5], takes: 0 });
+  // (across the picture: to its right on the floor is this way)
+  const over = norm([1, 1, 0]), toward = norm([st.eye[0], st.eye[1], 0]);
+  for (const [i, s] of [1, -1].entries()) {
+    const right: V3 = Math.abs(dot(over, toward)) > 0.5 ? norm([1, -1, 0]) : over, w = norm(add(mul(right, -s * 0.62), [0, 0, -1]));
+    dagger(b, `air${i}`, steel, hilt, add(mul(right, s * 13), mul(toward, i * 5)), w, right, 2, 0);
+  }
+  return paint7(b, st, [], PAIR.w, PAIR.h, rim).px;
 }
 export { solve };
