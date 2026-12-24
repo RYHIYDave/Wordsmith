@@ -1,8 +1,8 @@
 # ICE, LIGHTNING, VENOM, and STEAM (where fire and ice meet), PAINTED (attack_materials.gd): one byte a dot, which tone of eight, as fire_paint.py. The SHAPE says what it is:
-#   ice        straight splinters, each with a lit face and a dark one; they are there at once, stand, crack and break
+#   ice        hoarfrost: feathers of rime with air between them, one bright edge; slim splinters, each with a lit face and a dark one
 #   lightning  a fork, never the same twice, whole and white for a picture, broken in the next, gone; it comes once more, thinner
-#   venom      thick: round lumps and the threads between them; holes open round in it, it hangs and drips
-#   steam      splinters that crack, and white vapour rolling off them
+#   venom      a rope of it, dark with one bright line: it sags, necks and breaks into drops; where they land a small spot hisses
+#   steam      a few tongues that rise, lean, roll over and thin out
 #   python3 tools/materials_paint.py [ice,lightning,venom,steam] [preview dir]
 import os, sys
 import numpy as np
@@ -59,39 +59,48 @@ def splinters(w, h, ax, ay, S, times, seed, floor=True):
     return out
 
 def ice():
-    P = {}
-    r = np.random.default_rng(4)
-    life = [('grow', 0.55), ('grow', 1.12), ('stand',), ('stand',), ('stand',), ('stand',), ('stand',), ('stand',), ('crack', 0), ('crack', 1), ('break', 0.3), ('break', 0.62), ('break', 0.95)]
-    for k in range(5):
-        S = [[(0, 0, 1.45, 46, 8)], [(-3, 0, 1.75, 40, 7), (6, -1, 1.1, 25, 6)], [(2, 0, 1.5, 34, 9), (-7, -1, 2.15, 24, 5), (9, -2, 0.8, 17, 5)], [(0, 1, 1.25, 52, 7), (-5, -1, 1.95, 28, 6)], [(-2, 0, 1.62, 28, 8), (6, -1, 1.0, 34, 6), (-9, -1, 2.4, 15, 4)]][k]
-        P[f'spike{k}'] = (splinters(64, 64, 32, 58, S, life, 20 + k), 32, 58, 0)
+    """HOARFROST: little of it, with much air in it (the owner, 23 Dec: "The ice and the poison are too much")."""
+    P = {}; r = np.random.default_rng(4)
+    life = [('grow', 0.55), ('grow', 1.1), ('stand',), ('stand',), ('stand',), ('stand',), ('crack', 0), ('crack', 1), ('break', 0.35), ('break', 0.8)]
+    # what stands for a breath where he passed: one slim crystal, or two
+    for k in range(4):
+        S = [[(0, 0, 1.45, 24, 3.4)], [(-3, 0, 1.8, 20, 3), (4, -1, 1.1, 13, 2.6)], [(1, 0, 1.6, 17, 3.6), (-5, -1, 2.3, 11, 2.4)], [(0, 0, 1.2, 27, 3)]][k]
+        P[f'spike{k}'] = (splinters(34, 36, 17, 31, S, life, 20 + k), 17, 31, 0)
+    # at the feet of whoever is struck: three small ones, apart, and he is seen between them
     for k in range(2):
-        S = []
-        for i, q in enumerate(np.linspace(0.12, np.pi - 0.12, 11)):
-            q2 = q + r.uniform(-0.12, 0.12); up = np.sin(q2); S.append((np.cos(q2) * 9, 3 - abs(np.cos(q2)) * 3 + r.uniform(-3, 3), q2, (30 + 30 * up) * r.uniform(0.75, 1.15), r.uniform(5, 8.5)))
-        S += [(np.cos(q) * 13, -5 + r.uniform(-2, 1), q, r.uniform(20, 28), r.uniform(5, 7)) for q in (0.35, 1.0, 1.9, 2.75)]
-        t = [('grow', 0.5), ('grow', 1.18), ('grow', 1.05), ('stand',), ('stand',), ('stand',), ('stand',), ('crack', 0), ('crack', 1), ('break', 0.16), ('break', 0.36), ('break', 0.6), ('break', 0.86)]
-        P[f'burst{k}'] = (splinters(156, 104, 78, 84, S, t, 40 + k), 78, 84, 20)
-    S = [(r.uniform(-20, 20) * abs(a), 4 - 8 * abs(a) + r.uniform(-3, 3), np.pi / 2 - a * 0.95, 122 * (1 - 0.62 * abs(a)) * r.uniform(0.85, 1.1), 15 - 7 * abs(a)) for a in (-1, -0.72, -0.5, -0.28, -0.1, 0.14, 0.33, 0.55, 0.78, 1)]
-    P['column'] = (splinters(150, 150, 75, 132, S, [('grow', 0.35), ('grow', 0.85), ('grow', 1.12), ('stand',), ('stand',), ('stand',), ('stand',), ('stand',), ('crack', 0), ('crack', 1), ('crack', 2), ('break', 0.14), ('break', 0.32), ('break', 0.55), ('break', 0.8)], 60), 75, 132, 18)
-    # what clings to whoever is chilled: a crust of short splinters at one side of him, still
-    for k in range(3):
-        S = [(r.uniform(-7, 7), 4 + 7 * i, (0.45 if (i + k) % 2 else np.pi - 0.45) + r.uniform(-0.3, 0.5), r.uniform(11, 18), r.uniform(3.5, 5)) for i in range(4)]
-        f = splinters(48, 48, 24, 40, S, [('stand',)], 70 + k, False); P[f'crust{k}'] = (f, 24, 40, 0)
-    # THE SHEET: splinters side by side, each one flat tone or two, each with its own point past the blade's tip; they go one by one, whole
-    w, h = 256, 72; u, v = np.meshgrid(np.arange(w) / w, (np.arange(h) + 0.5) / h * 1.4); lifes = np.zeros((h, w)); on = np.zeros((h, w)); at0 = 0.0; r = np.random.default_rng(12); prev = 0
-    while at0 < 1:
-        wide = r.choice([0.07, 0.11, 0.15, 0.2]) * r.uniform(0.9, 1.15); lean = r.uniform(0.1, 0.22); top = r.uniform(0.92, 1.38); foot = r.uniform(0.02, 0.34); last = r.uniform(0.6, 1.0)
-        for off in (-1, 0, 1):
-            c = u - at0 - off - (v - 0.6) * lean; x = c / wide
-            half = np.where(v > top - 0.64, np.clip((top - v) / 0.64, 0, 1) ** 0.85, 1) * np.where(v < foot + 0.2, np.clip((v - foot) / 0.2, 0, 1), 1) * 0.62
-            q = np.abs(x) < half; ridge = 0.1 - 0.2 * (v - 0.5); face = np.where(x < ridge, -0.3, 0.16); face = np.where(np.abs(x - ridge) < 0.012 / wide, -0.46, face); face = np.where((half - np.abs(x)) * wide < 0.0045, 0.34, face); face = np.where((v < 0.5) & (x > ridge), 0.24, face)
-            face = np.where((v > top - 0.3) & (x < ridge), -0.44, face)
-            # (cracked across: its two ends do not go at the same moment)
-            cut = 0.45 + 0.3 * np.sin(at0 * 40); part = last - 0.14 * (v < cut + x * 0.1)
-            lifes = np.where(q, part, lifes); on = np.where(q, face, on)
-        at0 += wide * r.uniform(0.72, 1.0)
-    burn_map(lifes, on, 'splinters')
+        S = [[(-19, 1, 1.86, 23, 3.8), (4, -3, 1.42, 15, 3.4), (20, 0, 1.2, 27, 3.8)], [(-22, 0, 1.75, 18, 3.4), (-5, -4, 1.95, 13, 3), (17, 1, 1.12, 25, 4)]][k]
+        P[f'burst{k}'] = (splinters(76, 42, 38, 34, S, life[:1] + life[1:2] + life, 40 + k), 38, 34, 27)
+    # on the floor: a thin star of rime, each ray feathered; it goes from its points inward
+    for k in range(2):
+        w, h, ax, ay = 104, 54, 52, 27; X, Y = room(w, h, ax, ay); Y2 = Y * 2; q = np.random.default_rng(60 + k); D = np.zeros((h, w)); out = []; rays = []
+        for a in np.linspace(0, 2 * np.pi, 7, endpoint=False):
+            a += q.uniform(-0.25, 0.25); long = q.uniform(24, 46); rays.append((0, 0, a, long, 1.7))
+            for u in (0.36, 0.58, 0.78):
+                for s in (-1, 1):
+                    if q.random() < 0.8: rays.append((np.cos(a) * long * u, np.sin(a) * long * u, a + s * 0.95, long * (0.36 - 0.28 * u), 1.2))
+        for far in (1.0, 0.82, 0.6, 0.38):
+            p = np.zeros((h, w), np.uint8)
+            for x0, y0, a, long, thick in rays:
+                dx, dy = X - x0, Y2 - y0; v = dx * np.cos(a) + dy * np.sin(a); c = np.abs(-dx * np.sin(a) + dy * np.cos(a))
+                q2 = (v >= 0) & (v <= long) & (np.hypot(X, Y2) < 47 * far) & (c < thick * (1.15 - 0.7 * v / long)); p[q2] = np.where(thick > 1.5, 2, 3) if far > 0.7 else 3
+            out.append(clean(p, 3))
+        P[f'star{k}'] = (out, ax, ay, 0)
+    # THE SHEET, a band along the blade's end (attack_materials.gd `band`): feathers of frost grown inward from one cold bright edge, and air between them
+    w, h = 256, 24; life_, on = np.zeros((h, w)), np.full((h, w), -0.2); U, V = np.meshgrid(np.arange(w) + 0.5, np.arange(h) + 0.5); q = np.random.default_rng(12); at = 0.0
+    while at < w - 3:
+        long = q.choice([6, 10, 15, 19]) * q.uniform(0.85, 1.1); lean = q.uniform(0.7, 1.5); last = q.uniform(0.55, 0.95); lit = q.random() < 0.35
+        stem = [(at, 20.0, -lean, long, 1.0)] + [(at - lean * j, 20.0 - j, s * 1.6 - lean * 0.4, 3.6 * (1 - j / long), 0.6) for j in np.arange(3, long - 2, 3.2) for s in (-1, 1)]
+        for x0, y0, sl, l, thick in stem:
+            for off in (-w, 0, w):
+                d = y0 - V; c = np.abs(U - (x0 + off) - sl * d) / np.hypot(1, sl); put = (d >= -0.5) & (d <= l) & (c < thick * (1.1 - 0.5 * d / max(l, 1)))
+                life_[put] = np.maximum(life_[put], (last - 0.3 * (20 - V) / 20)[put]); on[put] = -0.3 if lit else -0.14
+        at += q.uniform(5.5, 12)
+    N = noise(w, 1, 21, 1, 77, 1)[0]; M = noise(w, 1, 9, 1, 78, 1)[0]
+    for x in range(w):
+        y = 20 + int(round((M[x] - 0.5) * 3))
+        if N[x] > 0.3: life_[y:y + 2, x] = 0.62 + 0.38 * N[x]; on[y:y + 2, x] = -0.44
+        if N[x] > 0.72: life_[y + 2:y + 4, x] = 0.6; on[y + 2:y + 4, x] = -0.3
+    burn_map(life_, on, 'hoar')
     return P
 
 def bolt(r, a, b, rough, branch, deep=0):
@@ -167,132 +176,107 @@ def lightning():
     burn_map(life, on, 'forks')
     return P
 
-def lump(d, round_=6.5):
-    """Something thick and wet, by how deep each dot lies in it (dots): round at its edge, lit from up left, dark where it is deep, one hard glint, a lit rim below where light comes through."""
-    k = np.clip(d / round_, 0, 1); H = np.sqrt(np.clip(1 - (1 - k) ** 2, 0, 1)) * round_; H = np.pad(H, 1); H = (H[1:-1, 1:-1] * 2 + H[:-2, 1:-1] + H[2:, 1:-1] + H[1:-1, :-2] + H[1:-1, 2:]) / 6
-    gy, gx = np.gradient(H); n = np.sqrt(gx * gx + gy * gy + 1); L = (gx * 0.5 + gy * 0.62 + 0.6) / n; p = np.zeros(d.shape, np.uint8); q = d > 0
-    p[q] = 4; p[q & (L > 0.7)] = 3; p[q & (L > 0.86)] = 2; p[q & (L < 0.42)] = 5; p[q & (L < 0.1)] = 6; p[q & (d > round_)] = 4; p[q & (d > round_ * 1.7)] = 5
-    p[q & (d < 1.1)] = 6; p[q & (L < 0.12) & (d > 1.1) & (d < 2.3)] = 3; p[q & (L > 0.975) & (d < round_ * 0.75)] = 1; return p
-def field(X, Y, balls, threads):
-    """Round lumps that run together, and threads between them: how deep each dot lies (dots, about)."""
-    f = np.zeros(X.shape)
-    for x, y, r in balls:
-        if r > 0.4: f += np.exp(-((X - x) ** 2 + (Y - y) ** 2) / (r * r) * 1.1) * 1.65
-    d = np.where(f > 1e-9, (f - 0.55) * 7, -9)
-    for (x0, y0), (x1, y1), r, sag in threads:
-        if r < 0.35: continue
-        n = 14; t = np.linspace(0, 1, n); xs = x0 + (x1 - x0) * t; ys = y0 + (y1 - y0) * t - sag * 4 * t * (1 - t)
-        for i in range(n - 1):
-            ax, ay, bx, by = xs[i], ys[i], xs[i + 1], ys[i + 1]; L = max(1e-6, (bx - ax) ** 2 + (by - ay) ** 2); u = np.clip(((X - ax) * (bx - ax) + (Y - ay) * (by - ay)) / L, 0, 1)
-            # (thin in its middle, as what is drawn out is)
-            thin = r * (0.55 + 0.9 * abs((i + 0.5) / (n - 1) - 0.5) * 2); d = np.maximum(d, thin - np.hypot(X - ax - (bx - ax) * u, Y - ay - (by - ay) * u))
-    return d
-def thick(X, Y, balls, threads):
-    return clean(lump(field(X, Y, balls, threads)), 4)
+def rope(X, Y, line, tones=(2, 5, 6)):
+    """A thread of venom through `line` [(x, y, half as thick)]: dark, one bright line along its upper side."""
+    p = np.zeros(X.shape, np.uint8); D = np.full(X.shape, 9.0); S = np.zeros(X.shape)
+    for (ax, ay, r0), (bx, by, r1) in zip(line, line[1:]):
+        L = max(1e-6, (bx - ax) ** 2 + (by - ay) ** 2); u = np.clip(((X - ax) * (bx - ax) + (Y - ay) * (by - ay)) / L, 0, 1); r = np.maximum(r0 + (r1 - r0) * u, 0.05)
+        ox, oy = X - ax - (bx - ax) * u, Y - ay - (by - ay) * u; d = np.hypot(ox, oy) / r; q = d < D; D[q] = d[q]; S[q] = ((oy * 0.8 - ox * 0.6) / r)[q]
+    p[D < 1] = tones[1]; p[(D < 1) & (S < -0.45)] = tones[2]; p[(D < 1) & (S > 0.42) & (S < 0.9)] = tones[0]; return p
 def venom():
-    P = {}; r = np.random.default_rng(3)
-    # what stands on the floor: a puddle, a bubble that swells in it, stretches, bursts and leaves its rim
-    for k in range(5):
-        w, h, ax, ay = 56, 52, 28, 42; X, Y = room(w, h, ax, ay); q = np.random.default_rng(50 + k); B = [(q.uniform(-14, 14), q.uniform(-3, 3), q.uniform(4, 7)) for _ in range(5)]; out = []
-        bx, size = q.uniform(-5, 5), q.uniform(8, 12)
-        for i in range(14):
-            t = i / 13; g = min(1, i / 2) * (1 if i < 11 else 1 - (i - 10) / 4); balls = [(x, y * 0.6, s * g) for x, y, s in B]; Yp = Y * 1.7
-            d = field(X, Yp, balls, []); p = thick(X, Yp, balls, [])
-            for t0, x, s in ((0.12, bx, size), (0.5, bx - 11, size * 0.6)):
-                u = (t - t0) / 0.36
+    """A WHIP: threads and drops, never a sheet or a heap."""
+    P = {}
+    # where a drop has landed: a small dark spot that hisses: two thin threads of vapour, then it dries from its rim
+    for k in range(4):
+        w, h, ax, ay = 26, 28, 13, 22; X, Y = room(w, h, ax, ay); q = np.random.default_rng(50 + k); N = noise(w, h, 5, 5, 50 + k, 1); out = []; wide = q.uniform(6, 9)
+        for i in range(10):
+            t = i / 9; R = wide * min(1, 0.6 + i * 0.3) * (1 - 0.55 * max(0, t - 0.55)); d = np.hypot(X, Y * 2.2) + (N - 0.5) * 6; p = np.zeros(X.shape, np.uint8)
+            p[d < R] = 6; p[(d < R) & (d > R - 1.8) & (Y > 0)] = 4
+            if 1 <= i <= 7: p[(np.hypot(X - (-5, 4, 0, 5, -3, 2, -5, 3)[i], (Y - (0, 1, -1, 0, 1, -1, 0, 1)[i])) < 1.3) & (d < R)] = 3
+            for j, x0 in enumerate((-3, 4)):
+                u = (t - 0.1 - 0.12 * j) / 0.6
                 if 0 < u < 1:
-                    R = s * min(1, u * 1.5) ** 0.6; c = np.hypot(X - x, (Y - R * 0.75) * (1 - 0.25 * max(0, u - 0.7)))
-                    skin = (c < R) & (Y > -1); p[skin] = np.where(c[skin] > R - 1.4, 3, 5); p[skin & (c < R - 1.4) & (X - x < 0) & (Y > R * 0.9)] = 3; p[skin & (np.hypot(X - x + R * 0.4, Y - R * 1.15) < 1.6)] = 1
-                elif 1 <= u < 1.5:
-                    c = np.hypot(X - x, (Y - s * 0.3) * 1.6); p[(np.abs(c - s * (0.8 + (u - 1))) < 1.1) & (noise(w, h, 9, 9, 60 + k, 1) > 0.45)] = 2
+                    top = 4 + 17 * u; c = np.abs(X - x0 - 2.2 * np.sin(Y * 0.55 + i * 0.9 + j)); p[(c < 0.8) & (Y > top - 9 * (1 - u * 0.6)) & (Y < top) & (Y > 1)] = 3
             out.append(p)
-        P[f'puddle{k}'] = (out, ax, ay, 0)
-    # it lands: a crown of lumps thrown up, each drawing a thread after it; they fall in bows, the threads part, drops lie
+        P[f'spot{k}'] = (out, ax, ay, 0)
+    # a drop in the air, three sizes
+    for k, r0 in enumerate((1.7, 2.4, 3.2)):
+        X, Y = room(9, 9, 4.5, 4.5); d = np.hypot(X, Y); p = np.zeros(X.shape, np.uint8); p[d < r0] = 5; p[(d < r0) & (Y - X < -r0 * 0.5)] = 6; p[(np.hypot(X + r0 * 0.35, Y - r0 * 0.35) < r0 * 0.42)] = 1; P[f'drop{k}'] = ([p], 4, 4, 0)
+    # it lands: five or six drops thrown on, each drawing a thread that necks and parts
     for k in range(2):
-        w, h, ax, ay = 156, 112, 78, 90; X, Y = room(w, h, ax, ay); q = np.random.default_rng(70 + k); out = []
-        T = [(q.uniform(-0.12, 0.12) + a, q.uniform(0.6, 1.2), q.uniform(3.4, 6)) for a in np.linspace(-1, 1, 11)]
-        for i in range(14):
-            t = i / 13 * 1.0; balls, th = [], []; core = 6.5 * max(0, 1 - t * 1.3)
-            balls += [(0, 3, core), (-15, 0, core * 0.8), (16, 0, core * 0.75), (-30, -1, core * 0.6), (32, -1, core * 0.6)]
-            for a, f, s in T:
-                t2 = t + 0.05; x = a * 72 * f * t2 ** 0.5; y = 3 + (235 * f * (1 - 0.4 * abs(a))) * t2 - 290 * t2 * t2; land = y < 0
-                R = s * (1 if not land else max(0, 1.4 - (t - 0.5) * 1.6)); balls.append((x, max(y, -2 + 3 * a), R * min(1, 0.6 + i * 0.3)))
-                if not land: th.append(((a * 36, 0), (x, y), max(0, 4.4 - t * 8), 6 * t))
-            out.append(thick(X, Y, balls, th))
-        P[f'burst{k}'] = (out, ax, ay, 22)
-    w, h, ax, ay = 130, 170, 65, 150; X, Y = room(w, h, ax, ay); q = np.random.default_rng(90); out = []; T = [(a, q.uniform(0.7, 1.1), q.uniform(6, 11), q.uniform(0, 0.12)) for a in np.linspace(-1, 1, 13)]
-    for i in range(17):
-        t = i / 16; balls, th = [(0, 4, 13 * min(1, 0.5 + i * 0.3) * max(0, 1 - t)), (-17, 0, 11 * max(0, 1 - t)), (18, 0, 10 * max(0, 1 - t))], []
-        for a, f, s, wait in T:
-            u = max(0, t - wait); x = a * 58 * f * u ** 0.9; y = 3 + 430 * f * (1 - 0.5 * abs(a)) * u - 520 * u * u
-            if y > 0: balls += [(x, y, s * 0.8 * min(1, 0.4 + i * 0.3))]; th.append(((a * 26, 3), (x, y), max(0, 6 - u * 10.5), 10 * u))
-            elif u < 0.95: balls.append((x, 2 * a, s * max(0, 1.2 - u)))
-        out.append(thick(X, Y, balls, th))
-    P['column'] = (out, ax, ay, 20)
-    # on whoever has it in him: a lump that sits on him and lets threads down
+        w, h, ax, ay = 112, 74, 44, 62; X, Y = room(w, h, ax, ay); q = np.random.default_rng(70 + k); out = []
+        T = [(vx * q.uniform(0.85, 1.15), q.uniform(120, 200), q.uniform(1.7, 3.0), q.uniform(8, 24)) for vx in (-52, -14, 26, 62, 96, 124)]
+        for i in range(11):
+            t = i / 26 + 0.02; p = np.zeros(X.shape, np.uint8)
+            for vx, vy, s, y0 in T:
+                pt = lambda u: (vx * u, y0 + vy * u - 520 * u * u)
+                x, y = pt(t)
+                if y < 0: continue
+                far = min(t, 0.16) * (1 if t < 0.2 else 0.45); m = [pt(t - far * b) for b in (1, 0.75, 0.5, 0.25, 0)]
+                over(p, rope(X, Y, [(*m[j], max(0.5, r)) for j, r in enumerate((s * 0.45, 1.1 - t * 2, 0.8 - t, s * 0.55, s))]))
+            out.append(clean(p, 3))
+        P[f'burst{k}'] = (out, ax, ay, 26)
+    # on whoever has it in him: two or three threads that hang from him, neck and let go
     for k in range(5):
-        w, h, ax, ay = 34, 56, 17, 14; X, Y = room(w, h, ax, ay); q = np.random.default_rng(110 + k); out = []; L = [(x + q.uniform(-1.5, 1.5), q.uniform(0, 1), q.uniform(18, 36), q.uniform(1.5, 2.3)) for x in (-9, -3, 3, 9)]
+        w, h, ax, ay = 30, 44, 15, 8; X, Y = room(w, h, ax, ay); q = np.random.default_rng(110 + k); out = []
+        L = [(x + q.uniform(-1.5, 1.5), q.uniform(-2, 3), (j * 0.37 + q.uniform(0, 0.15)) % 1, q.uniform(15, 27), q.uniform(1.3, 1.9)) for j, x in enumerate((-8, 1, 9)[:2 + k % 2 + (k == 4)])]
         for i in range(12):
-            t = i / 12; balls = [(-9, 3, 3.6), (-3, 5, 3.8), (3, 4, 3.6), (9, 2, 3.4)]; th = [((-10, 3), (10, 3), 2.6, 0)]
-            for x, at, long, s in L:
-                u = (t + at) % 1; y = -long * u ** 1.6; balls.append((x, y - 1, s * 1.7)); th.append(((x, 1), (x, y), s * (1.25 - u) if u < 0.8 else 0, 0))
-            out.append(thick(X, Y, balls, th))
+            p = np.zeros(X.shape, np.uint8)
+            for x, y0, at, long, s in L:
+                u = (i / 12 + at) % 1; end = y0 - long * min(1, u / 0.62) ** 1.7;
+                if u < 0.62: over(p, rope(X, Y, [(x, y0, s), (x, (y0 + end) / 2, max(0.55, s * (1 - u * 1.1))), (x, end, s * (0.8 + u))]))
+                else:
+                    fall = end - 60 * (u - 0.62) ** 2 * 2.4; back = y0 - (y0 - end) * max(0, 0.45 - (u - 0.62) * 1.6)
+                    if y0 - back > 2: over(p, rope(X, Y, [(x, y0, s * 0.9), (x, back, 0.6)]))
+                    over(p, rope(X, Y, [(x, fall + 1.4, 0.7), (x, fall, s * 1.35)]))
+            out.append(p)
         P[f'drip{k}'] = (out, ax, ay, 0)
-    # THE SHEET: one thick skin; round holes open in it and grow, until there are only threads between them, and lumps where the threads meet
-    w, h = 256, 72; u, v = np.meshgrid(np.arange(w) + 0.5, (np.arange(h) + 0.5)); q = np.random.default_rng(21); pts = [(q.uniform(0, w), q.uniform(2, h + 6), q.uniform(-5, 6)) for _ in range(44)]
-    d = np.sort(np.stack([np.hypot(((u - x + w / 2) % w) - w / 2, (v - y) * 1.15) + s for x, y, s in pts]), 0); seam = d[1] - d[0]; joint = d[2] - d[0]
-    life = 0.3 + d[0] / 44 + 0.5 * np.exp(-seam / 2.6) + 0.35 * np.exp(-joint / 4.5); V = v / h * 1.4
-    fringe = 1.0 + 0.3 * np.clip(noise(w, h, 13, 1, 31, 1) - 0.35, 0, 1) + 0.08 * np.sin(u / w * 2 * np.pi * 9); life = np.where(V > 1, np.minimum(life, 0.95) * np.clip((fringe - V) * 14, 0, 1), life); life = np.where(V < 0.22, life * (0.3 + V * 3), life)
-    gy, gx = np.gradient(np.clip(d[0], 0, 20)); on = 0.02 - 0.26 * np.exp(-((V - 0.86 - 0.05 * np.sin(u / w * 2 * np.pi * 5)) / 0.05) ** 2) + 0.2 * (V < 0.5) + np.where(gy + gx * 0.4 < -0.55, -0.16, np.where(gy > 0.5, 0.12, 0))
-    burn_map(life, on, 'skin')
+    # THE SHEET, a band: one rope along the outermost path, beads and necks; the necks go first
+    w, h = 256, 16; U, V = np.meshgrid(np.arange(w) + 0.5, np.arange(h) + 0.5); q = np.random.default_rng(21); xs = []; at = 0
+    while at < w - 9: xs.append((at + q.uniform(0, 4), q.uniform(2.6, 4.3), q.uniform(0.72, 1.0))); at += q.choice([10, 17, 30]) * q.uniform(0.85, 1.2)
+    thick = np.full(w, 0.0); last = 0.34 + 0.34 * noise(w, 1, 6, 1, 33, 2)[0]
+    for x0, s, l in xs:
+        d = np.abs((np.arange(w) - x0 + w / 2) % w - w / 2); b = np.exp(-(d / (s * 1.7)) ** 2); thick = np.maximum(thick, 1.7 + (s - 1.7) * b); last = np.maximum(last, 0.4 + (l - 0.4) * np.clip(1.9 - d / (s * 1.25), 0, 1))
+    mid = 8 + 1.6 * np.sin(np.arange(w) / w * 2 * np.pi * 3) + (noise(w, 1, 13, 1, 31, 1)[0] - 0.5) * 2.4; d = (V - mid) / thick; on_ = np.abs(d) < 1
+    life = np.where(on_, last, 0); on = np.where(d > 0.62, -0.32, np.where(d < -0.35, 0.33, 0.16)); on = np.where((d > 0.2) & (d <= 0.62), 0.06, on); burn_map(life, on, 'whip')
     return P
 
-def puffs(X, Y, balls, N, eat):
-    """Vapour: round billows one before the other, each of many small ones, lit from above; it is eaten away from its edges in."""
-    p = np.zeros(X.shape, np.uint8)
-    for x, y, R in balls:
-        k = int(abs(x) * 7 + R * 3) % 7
-        for j in range(6):
-            a = j * 1.9 + k; far = 0.0 if j == 5 else 0.62; x1, y1, R1 = x + np.cos(a) * R * far, y + np.sin(a) * R * far * 0.8, R * (0.72 if j == 5 else 0.42 + 0.06 * ((j + k) % 3))
-            c = np.hypot(X - x1, Y - y1) / max(R1, 0.5) + (N - 0.5) * 0.55 + eat * 1.1; q = c < 1; s = (Y - y1) / max(R1, 1) * 0.8 - (X - x1) / max(R1, 1) * 0.5
-            p[q] = 3; p[q & (s > 0.05)] = 2; p[q & (s > 0.5)] = 1; p[q & (s < -0.4)] = 4; p[q & (s < -0.75)] = 5
+def wisp(X, Y, x0, y0, tall, wide, lean, t, k, N):
+    """One tongue of steam: it winds up from (x0, y0), leans, rolls outward as it rises and is torn and thinned from its foot up; lighter at its top. `t` 0..1."""
+    p = np.zeros(X.shape, np.uint8); n = 9
+    for j in range(n):
+        v = j / (n - 1); gone = max(0, t - 0.22) * 1.35
+        if v < gone * 0.8 - 0.05: continue
+        side = np.sin(v * 5.2 + k * 2.1 - t * 4); x = x0 + lean * v ** 1.5 * tall + side * 5.5 * v; y = y0 + v * tall; R = wide * (0.42 + 0.95 * v ** 1.3) * (1 - 0.8 * max(0, v - 0.86) / 0.14)
+        # (each a curl open on one side, not a ball)
+        d = np.hypot((X - x), (Y - y) * 0.8) / max(R, 0.6); hollow = np.hypot(X - x + side * R * 0.7, (Y - y + R * 0.35)) / max(R, 0.6); q = (d + (N - 0.5) * 1.15 + gone * (0.55 + N * 0.7) < 0.92) & ((hollow > 0.5) | (v < 0.3))
+        s = (Y - y) / max(R, 1) * 0.75 - (X - x) / max(R, 1) * 0.6 + v * 0.5; p[q] = 3; p[q & (s > 0.12)] = 2; p[q & (s > 0.72)] = 1; p[q & (s < -0.35)] = 4
     return p
 def steam():
-    P = {}; r = np.random.default_rng(6)
-    for k in range(5):
-        w, h, ax, ay = 60, 76, 30, 68; X, Y = room(w, h, ax, ay); q = np.random.default_rng(130 + k); T = [(q.uniform(-9, 9), q.uniform(-0.25, 0.2), q.uniform(7, 11), q.uniform(-0.2, 0.2)) for _ in range(5)]; out = []
-        for i in range(14):
-            t = i / 13; N = noise(w, h, 6, 7, 140 + k, 2); N = np.roll(N, -int(i * 3), 0); balls = []
-            for x, at, R, way in T:
-                u = t - at
-                if 0 < u < 1: balls.append((x + way * 60 * u, 4 + 58 * u ** 0.8, R * (0.5 + 0.9 * u)))
-            out.append(clean(puffs(X, Y, sorted(balls, key=lambda b: -b[1]), N, max(0, t - 0.35) * 1.5), 8))
+    """Where fire and ice meet: three to five tongues that rise, lean and thin out; hero and foe are seen between them."""
+    P = {}
+    for k in range(4):
+        w, h, ax, ay = 40, 62, 16, 58; X, Y = room(w, h, ax, ay); out = []; N = noise(w, 64, 8, 11, 140 + k, 2)
+        for i in range(13):
+            t = i / 12; out.append(clean(wisp(X, Y, 0, 26 * t ** 1.6, 14 + 34 * t ** 0.6, 6.2, 0.16 + 0.1 * (k % 2), t, k, np.roll(N, i * 3, 0)[:h, :w]), 7))
         P[f'puff{k}'] = (out, ax, ay, 0)
     for k in range(2):
-        w, h, ax, ay = 160, 124, 80, 100; X, Y = room(w, h, ax, ay); q = np.random.default_rng(150 + k); out = []
-        S = [(np.cos(a) * 9, 2 + q.uniform(-3, 3), a, (28 + 24 * np.sin(a)) * q.uniform(0.8, 1.1), q.uniform(5, 8)) for a in np.linspace(0.2, np.pi - 0.2, 9)]
-        ic = splinters(w, h, ax, ay, S, [('grow', 0.7), ('grow', 1.1), ('crack', 1), ('crack', 2), ('break', 0.14), ('break', 0.3), ('break', 0.5), ('break', 0.72), ('break', 0.95)], 160 + k)
-        T = [(a, q.uniform(0.7, 1.1), q.uniform(11, 18), q.uniform(0.06, 0.22)) for a in np.linspace(-1, 1, 15)]
-        for i in range(17):
-            t = i / 16; N = np.roll(noise(w, h, 9, 7, 170 + k, 2), -int(i * 3), 0); p = np.zeros(X.shape, np.uint8); balls = []
-            for a, f, R, at in T:
-                u = t - at
-                if u > 0: balls.append((a * 56 * f * u ** 0.55, 3 + 78 * f * (1 - 0.55 * abs(a)) * u ** 0.75, R * (0.45 + 0.8 * u)))
-            back = sorted(balls, key=lambda b: -b[1]); over(p, puffs(X, Y, back[::2], N, max(0, t - 0.4) * 1.45))
-            if i < len(ic):
-                q2 = ic[i].copy(); q2[q2 == 8] = 7; over(p, q2)
-            over(p, puffs(X, Y, back[1::2], N, max(0, t - 0.36) * 1.5)); out.append(clean(p, 9))
-        P[f'burst{k}'] = (out, ax, ay, 22)
-    P['column'] = P['burst0']
-    # THE SHEET: ice's splinters, glowing in their cracks, gone early; vapour in the rents
-    im = np.asarray(Image.open(os.path.join(HERE, 'splinters.png'))).astype(float) / 255; w, h = 256, 72; X, Y = np.meshgrid(np.arange(w) + 0.5, h - np.arange(h) - 0.5); q = np.random.default_rng(190)
-    gy, gx = np.gradient(im[..., 1]); crack = (np.abs(gx) + np.abs(gy)) > 0.07; shard_ = im[..., 0] > 0; life = np.where(shard_, 0.26 + 0.2 * im[..., 0], 0); on = np.where(crack & shard_, 0.4, im[..., 1] - 0.62)
-    p = np.zeros((h, w), np.uint8); N = noise(w, h, 12, 4, 191, 2); last = np.zeros((h, w))
-    for x, y, R in sorted([(q.uniform(0, w), q.uniform(14, 62), q.uniform(9, 17)) for _ in range(26)], key=lambda b: -b[1]):
-        for off in (-w, 0, w):
-            one = puffs(X, Y, [(x + off, y, R)], N, 0); over(p, one); last[one > 0] = q.uniform(0.62, 1.0)
-    # (the billows lie between the splinters first, and are all that is left of them)
-    first = (p > 0) & (N > 0.52); keep = (p > 0); tone = (p.astype(float) - 3) * 0.13; on = np.where(first | ~shard_, tone - 0.08, on); life = np.where(keep & (first | ~shard_), last, life); burn_map(life, on, 'vapour')
+        w, h, ax, ay = 104, 92, 48, 86; X, Y = room(w, h, ax, ay); q = np.random.default_rng(150 + k); out = []; N = noise(w, 96, 20, 16, 170 + k, 2)
+        T = [(x + q.uniform(-3, 3), q.uniform(0.8, 1.12) * (1 - 0.3 * abs(x) / 30), q.uniform(5.6, 7.4), q.uniform(0.1, 0.34) + x * 0.004, j * 0.06 % 0.17) for j, x in enumerate((-24, 3, 25))]
+        for i in range(15):
+            p = np.zeros(X.shape, np.uint8)
+            for j, (x, f, wide, lean, at) in enumerate(T):
+                t = i / 14 - at
+                if 0 <= t: over(p, wisp(X, Y, x, 34 * t ** 1.6, 74 * f * min(1, 0.22 + t ** 0.6), wide, lean, t, j * 1.7 + k, np.roll(N, i * 3 + j * 11, 0)[:h, :w]))
+            # (what is hot under it shows for three pictures: short cracks at his feet)
+            if i < 4:
+                for x, s in ((-16, 1), (2, -1), (18, 1)): p[(np.abs(Y - 1 - s * (X - x) * 0.4 - np.sin(X * 0.9)) < 1.0) & (np.abs(X - x) < 8 - i * 1.6)] = 7
+            out.append(clean(p, 6))
+        P[f'burst{k}'] = (out, ax, ay, 24)
+    # THE SHEET, a band: torn streaks of vapour along the blade's end, a few cracks aglow in them at first
+    w, h = 256, 20; A, B = noise(w, h, 9, 4, 191, 2), noise(w, h, 22, 5, 192, 1); V = np.repeat((np.arange(h) + 0.5)[:, None] / h, w, 1); mid = 0.5 + 0.22 * np.sin(np.arange(w) / w * 2 * np.pi * 4)
+    f = A - 0.42 - 1.1 * np.abs(V - mid) ** 1.3 + (B - 0.5) * 0.25; life = np.where(f > 0, np.clip(0.4 + f * 2.6, 0, 1), 0); on = np.where(V > mid, -0.36, -0.14) + np.where(f < 0.06, 0.1, 0)
+    hot = (np.abs(V - mid - (B - 0.5) * 0.4) < 0.05) & (A > 0.62); on = np.where(hot, 0.4, on); life = np.where(hot, 0.34, life); burn_map(life, on, 'vapour')
     return P
 
 PAL = {'ice': ('#ffffff', '#dff6ff', '#a6dcf8', '#64b0ea', '#3a78cc', '#264c9c', '#172c62', '#f4ffff'),

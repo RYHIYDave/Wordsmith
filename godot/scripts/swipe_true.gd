@@ -100,6 +100,9 @@ class Stroke:
 	var of := ""
 	var T := {}
 	var life := LIFE
+	## (how large this one is among his: attack_materials.gd `combo`; and which side of its way is out, told by all its places together)
+	var big := 1.0
+	var sense := 0.0
 	## (which strip of the burn map; laid along its own way, so many dots to either side; a ring along the floor)
 	var kind := 0
 	var half := 0.0
@@ -313,6 +316,7 @@ func _put(s: Stroke, k: int, feet: Vector2, when: float) -> void:
 		var on := (t - s.t[n - 1]).normalized()
 		var thick := line.cross(on)
 		# (a blade of fire throws it wider: a cut seen edge on is as big a fire as any)
+		s.sense += thick
 		var thin: float = s.T["thin"] if s.of != "" else (6.0 if s.kind == 3 else THIN)
 		if absf(thick) < thin:
 			# (to the side it leans to already, or up)
@@ -474,16 +478,18 @@ func _go(clip, list: int, side: int, i: int, dt: float) -> void:
 	var same := _now != null and not _now.over and _now.side == side and (list == _list or (lunging and _list == 39)) and _now.thrust == lunging
 	if clip == null or i < clip.from or i > clip.to:
 		if _now != null:
-			_now.over = true
+			_ended(_now)
 	else:
 		var turned: bool = same and i < _now.last and clip.loop >= 0
 		if not same or (i < _now.last and not turned):
 			if _now != null:
-				_now.over = true
+				_ended(_now)
 			var m := _move(list, clip)
 			# (one turn given over to the whirlwind: the same blade goes on, it does not begin again)
 			_now = _stroke(clip, side, row_of(m), _reach(m), Materials.of_move(h.loadout.r(m)))
 			_now.thrust = lunging
+			if _now.of != "":
+				_now.big = float(_now.T.get("combo", {}).get(list, 1.0))
 			if _now.of == "":
 				_now.life = WAKE_LIFE if lunging else LIFE
 			_now.last = maxi(i - 1, clip.from - 1) if clip.loop >= 0 or lunging else clip.from - 1
@@ -522,6 +528,23 @@ func _go(clip, list: int, side: int, i: int, dt: float) -> void:
 			_now.last = i
 		if not _now.sent and i >= clip.hit and not clip.force.is_empty():
 			_throw(_now, _feet())
+
+
+## The cut has ended: what it is made of breaks off its end and flies on.
+func _ended(s: Stroke) -> void:
+	if s.over:
+		return
+	s.over = true
+	if s.of == "" or s.thrust or s.t.size() < 6 or h.fx == null or not is_instance_valid(h.fx):
+		return
+	var at := PackedVector2Array()
+	var on := PackedVector2Array()
+	for i in range(1, s.t.size() - 1):
+		var way := s.t[i + 1] - s.t[i - 1]
+		if way.length() > 2.0:
+			at.append(s.t[i] + s.out[i])
+			on.append(way.normalized())
+	h.fx.kit.pile(s.of).breaks(at, on, s.big)
 
 
 func _feet() -> Vector2:
@@ -671,6 +694,13 @@ func _lay(s: Stroke, m: Array) -> void:
 				# (and each piece curls its own way)
 				var curl := sin(s.u[i] * TAU * 4.0 + 0.8) * a2
 				root += on * W["on"] * a2 + Vector2(0.0, -W["rise"] * a2) - on * curl * W["curl"]
+				if W.has("band") and s.wide[i] <= 0.0:
+					# (only along its outermost path: thin where it began, broadest past the middle, thin again at its end once the blade is gone)
+					var x := (s.u[i] - s.u[first]) / maxf(s.u[n - 1] - s.u[first], 0.001)
+					var horn := pow(clampf(x / 0.4, 0.0, 1.0), 0.7) * (pow(clampf((1.0 - x) / 0.22, 0.0, 1.0), 0.6) if s.over else 1.0)
+					var out := on.orthogonal() * (-1.0 if s.sense < 0.0 else 1.0) * lerpf(0.35, 1.0, horn) * s.big
+					root = tip - out * float(W["band"][0]) + on * W["on"] * a2 + Vector2(0.0, -W["rise"] * a2) - on * curl * W["curl"]
+					line = out * (float(W["band"][0]) + float(W["band"][1]))
 				line = line.rotated(curl * W["turn"]) + on * -W["back"] * a2 + Vector2(0.0, -W["lift"] * a2)
 				if lay == 0 and age > 0.4 and age < 0.95 and randf() < W["sheds"][0] and h.fx != null and is_instance_valid(h.fx):
 					h.fx.kit.pile(s.of).ember(root + line * randf_range(0.6, 1.1), Vector2.from_angle(randf_range(W["sheds"][3], W["sheds"][4])), randf_range(W["sheds"][1], W["sheds"][2]))

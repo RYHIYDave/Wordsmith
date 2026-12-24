@@ -193,6 +193,42 @@ func fire_fight(check) -> void:
 const OF := ["frost", "lightning", "poison", "scald"]
 
 
+## (--words=frost,poison: only these)
+func _of() -> Array:
+	return OF if M._arg("words") == "" else Array(M._arg("words").split(","))
+
+
+## FOUR MATERIALS, ONE AFTER THE OTHER, at one size, the new alone: his three cuts of each. SEG 3 <word> <from> <from> <to>.
+func in_a_row(check) -> void:
+	C = check
+	M = C.M
+	h = C.h
+	await C._place_him(2.0, 2)
+	h.fx.holds = false
+	var way: Vector2 = Iso.screen_dir_to_world(Vector2(1, 0.12).normalized()).normalized()
+	Swipe.ON = true
+	Kit.ON = true
+	for word: String in ["fire", "frost", "lightning", "poison"]:
+		h.fx.kit.clear()
+		h.talents = []
+		h.arm()
+		M._w_put(h, 0, "front", [word])
+		C.targets(1, way)
+		C.back(way)
+		await C.frames(75)
+		C.bare()
+		seed(4)
+		C.targets(1, way)
+		C.back(way)
+		var from := Engine.get_process_frames()
+		await _for(0.08, func(_t): pass)
+		await _for(1.45, func(_t): h.auto_attack = true)
+		h.auto_attack = false
+		await _for(0.6, func(_t): pass)
+		print("SEG 3 %s %d %d %d" % [word, from, from, Engine.get_process_frames()])
+	print("FILM done")
+
+
 ## ICE, LIGHTNING, VENOM, and FIRE AND ICE MET (tools/materials_film.sh): each word on his Strike, today and new by one clock: two cuts at full speed, then one slowed.
 ## SEG <0 today, 1 new> <word> <from> <slowed from> <to>.
 func materials(check) -> void:
@@ -204,7 +240,7 @@ func materials(check) -> void:
 	await C._place_him(2.5, 2)
 	h.fx.holds = false
 	var way: Vector2 = Iso.screen_dir_to_world(Vector2(1, 0.12).normalized()).normalized()
-	for word: String in OF:
+	for word: String in _of():
 		for on in [false, true]:
 			Swipe.ON = on
 			Kit.ON = on
@@ -254,7 +290,7 @@ func material_pack(check) -> void:
 	F.P.M = M
 	F.P.h = h
 	F.life = 90.0
-	for word: String in OF:
+	for word: String in _of():
 		h.world = C.spot
 		h._place()
 		M._w_put(h, 0, "front", [word])

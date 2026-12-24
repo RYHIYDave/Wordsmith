@@ -234,8 +234,11 @@ func _state_tint(q: Array, m: Object) -> Color:
 			return ts
 	if q[1]:
 		# frozen solid: a block of pale ice
-		return Color(L.P["bu5"], 0.78)
+		# (the kit's: rime over his own picture says it, and he is still seen: attack_pile.gd _rime)
+		return Color(L.P["bu5"], 0.4 if fx.Kit.draws("frost") else 0.78)
 	if q[2]:
+		if fx.Kit.draws("frost"):
+			return Color(L.P["bu4"], 0.16)
 		return Color(L.P["bu4"], 0.34)
 	if q[3]:
 		# on fire: it flickers orange under the flames
@@ -386,7 +389,7 @@ func draw_over(c: CanvasItem) -> void:
 	for id in _touched:
 		var q: Array = _touched[id]
 		var m = q[0]
-		if not q[1] or not is_instance_valid(m) or m.dead or not m.visible:
+		if not q[1] or not is_instance_valid(m) or m.dead or not m.visible or fx.Kit.draws("frost"):
 			continue
 		var at: Vector2 = m.world
 		var mx: float = floorf(fx.gx(at.x, at.y) + 0.5)

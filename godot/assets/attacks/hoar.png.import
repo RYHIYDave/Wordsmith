@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://de57idngpchfb"
-path="res://.godot/imported/splinters.png-7b6d7647a85bea41caa3e7e49a49c38f.ctex"
+uid="uid://dcgoifi3gfapp"
+path="res://.godot/imported/hoar.png-fdb7df4a6339ab5dc29683fd57ec30a1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/attacks/splinters.png"
-dest_files=["res://.godot/imported/splinters.png-7b6d7647a85bea41caa3e7e49a49c38f.ctex"]
+source_file="res://assets/attacks/hoar.png"
+dest_files=["res://.godot/imported/hoar.png-fdb7df4a6339ab5dc29683fd57ec30a1.ctex"]
 
 [params]
 

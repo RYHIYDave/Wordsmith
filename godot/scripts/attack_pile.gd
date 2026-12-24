@@ -37,6 +37,10 @@ var pools: Array = []
 var melts: Array = []
 ## (flames thrown off the blade's end, flying: {p, v, k, t, dur, size})
 var licks: Array = []
+## (drops thrown, falling: {p, v, floor, k})
+var drops: Array = []
+## (whom the rime creeps up: {m, on, t: since when, told: whether this frame, all})
+var rimed: Array = []
 ## (from body to body: {a, b, t, dur, seed})
 var leaps: Array = []
 const POOL := 1.5
@@ -111,6 +115,9 @@ func once(name: String, at: Vector2, size := 1.0, shear := 0.0, wait := 0.0, fli
 func stand(at: Vector2, size: float, dur: float, wait := 0.0) -> void:
 	if stands.size() >= MOST["stand"]:
 		return
+	if T["stands"].has("secs"):
+		dur = float(T["stands"]["secs"]) * randf_range(0.85, 1.15)
+		size = 1.0
 	stands.append({"at": at, "size": size, "dur": dur, "t": -wait, "k": randi() % int(T["stands"]["kinds"]), "off": randf() * 12.0, "flip": randf() < 0.5, "lean": randf_range(-0.12, 0.12)})
 
 
@@ -130,7 +137,30 @@ func ember(p: Vector2, way: Vector2, fast: float) -> void:
 	if embers.size() >= MOST["ember"]:
 		return
 	var K: Dictionary = T["spark"]
+	if T.has("drops"):
+		drop(p, way * fast * 0.8 + Vector2(0.0, randf_range(K["up"][0], K["up"][1])))
+		return
 	embers.append({"p": p, "v": way * fast + Vector2(0.0, randf_range(K["up"][0], K["up"][1])), "t": 0.0, "dur": randf_range(K["dur"][0], K["dur"][1]), "broad": randf_range(K["broad"][0], K["broad"][1])})
+
+
+## A drop of it thrown from `p` (the screen's dots) at `v` dots a second: it falls in an arc, and where it lands a spot stands for a moment.
+func drop(p: Vector2, v: Vector2) -> void:
+	if drops.size() >= 16:
+		return
+	var h = fx.hero()
+	var floor_y: float = (h.position.y if h != null else p.y) + randf_range(-22.0, 26.0)
+	drops.append({"p": p, "v": v, "floor": maxf(floor_y, p.y + 8.0), "k": randi() % 3, "t": 0.0, "dur": 1.2})
+
+
+## Where the cut ends (swipe_true.gd): what breaks off its last third flies on along the blow. `at` its places on the screen, `on` which way it went at each.
+func breaks(at: PackedVector2Array, on: PackedVector2Array, big: float) -> void:
+	if not T.has("breaks") or at.is_empty():
+		return
+	var B: Array = T["breaks"]
+	var n := roundi(float(B[0]) * big)
+	for i in n:
+		var k := clampi(roundi((at.size() - 1) * lerpf(0.5, 1.0, (i + randf()) / n)), 0, at.size() - 1)
+		ember(at[k] + Vector2(randf_range(-3.0, 3.0), randf_range(-3.0, 3.0)), on[k].rotated(randf_range(-0.2, 0.2)), randf_range(B[1], B[2]))
 
 
 ## (`soot`: what is left when it has gone out, black and torn)
@@ -239,9 +269,57 @@ func light(m, from: Vector2, secs: float) -> void:
 
 
 ## It burns: told afresh each frame (fx.gd ambient).
-func body(m) -> void:
+func body(m, all := false) -> void:
+	if T.has("rime"):
+		_rime(m, all)
+		return
 	if bodies.size() < MOST["body"]:
 		bodies.append(m)
+
+
+## Rime creeps up him, over his own picture: from his feet to his hips and shoulders in half a second; `all`, frozen, over the whole of him.
+func _rime(m, all: bool) -> void:
+	for q in rimed:
+		if is_same(q["m"], m):
+			q["told"] = true
+			q["all"] = all
+			return
+	if rimed.size() >= 14 or not is_instance_valid(m) or not (m.get("_sprite") is Sprite2D) or m._sprite.material != null:
+		return
+	var o := Sprite2D.new()
+	o.centered = false
+	o.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var mt := ShaderMaterial.new()
+	mt.shader = load("res://scripts/rime.gdshader")
+	mt.set_shader_parameter("seed", float(m.get_instance_id() % 97))
+	o.material = mt
+	m._sprite.add_child(o)
+	rimed.append({"m": m, "on": o, "t": 0.0, "told": true, "all": all, "up": 0.0})
+
+
+func _tick_rime(dt: float) -> void:
+	for i in range(rimed.size() - 1, -1, -1):
+		var q: Dictionary = rimed[i]
+		var there: bool = is_instance_valid(q["m"]) and is_instance_valid(q["on"])
+		# (told no more, it goes back down him)
+		q["up"] = move_toward(float(q["up"]), (1.15 if q["all"] else 0.62) if q["told"] else 0.0, dt * (2.2 if q["told"] else 3.5))
+		if not there or (not q["told"] and q["up"] <= 0.0):
+			if is_instance_valid(q["on"]):
+				q["on"].queue_free()
+			rimed.remove_at(i)
+			continue
+		q["told"] = false
+		_over(q["on"], q["m"]._sprite)
+		q["on"].material.set_shader_parameter("up", q["up"])
+
+
+## One picture laid exactly over another.
+func _over(o: Sprite2D, sp: Sprite2D) -> void:
+	o.texture = sp.texture
+	o.offset = sp.offset
+	o.flip_h = sp.flip_h
+	o.region_enabled = sp.region_enabled
+	o.region_rect = sp.region_rect
 
 
 ## A molten pool of the rules', told afresh each frame: `k` 0 to 1 through its life.
@@ -255,7 +333,8 @@ func pool(at: Vector2, r: float, k: float) -> void:
 
 ## Off a blade of fire at `p` (the screen), going the way `way`; `under` the place of the floor below it.
 func swept(p: Vector2, way: Vector2, under: Vector2) -> void:
-	ember(p, way.rotated(randf_range(-0.22, 0.22)), randf_range(160.0, 420.0))
+	if not T.has("flies") or randf() < float(T["flies"]):
+		ember(p, way.rotated(randf_range(-0.22, 0.22)), randf_range(160.0, 420.0))
 	_way = way
 	if glows.is_empty() or glows[-1]["at"].distance_to(under) > 0.9:
 		glow_on(under, 0.8, 0.36)
@@ -286,16 +365,23 @@ func blast(x: float, y: float, r: float, big: bool) -> void:
 	var way: Vector2 = (screen(x, y) - h.position) if h != null else Vector2.UP
 	# (a blow's own is no taller than whoever is struck: he is still seen over it)
 	var size := clampf(r * (0.72 if big else 0.46), 0.5, 1.3) * (1.0 if _bursts <= 3 else 0.65)
+	if T.has("bursts_at"):
+		# (small in itself: it stays in the game's own dots, and no more than three of one blow)
+		size = float(T["bursts_at"]) * (1.15 if big else 1.0)
+		if _bursts > 3:
+			return
 	once(_burst(), at, size, clampf(way.x / 300.0, -0.25, 0.25), 0.0, way.x < 0.0)
-	glow_on(at, r * 0.62, 1.7, 0.0, true)
+	if T.get("mark", "none") != "":
+		glow_on(at, r * 0.62, float(T.get("marked", 1.7)), 0.0, true)
 	if _bursts <= 3:
 		glow_on(at, r * 1.15, 0.42)
 		_lamp(x, y, 40.0 + r * 24.0, 0.32)
-		for i in (12 if big else 6):
+		for i in roundi((12 if big else 6) * float(T.get("shed", 1.0))):
 			ember(screen(x, y) + Vector2(randf_range(-10, 10), randf_range(-26, -4)), Vector2.from_angle(way.angle() + randf_range(-1.0, 1.0)), randf_range(120, 360))
 	if big and _bursts == 1:
-		for i in 7:
-			var a := TAU * (i + randf_range(-0.3, 0.3)) / 7.0
+		var many := 4 if T.has("ring") else 7
+		for i in many:
+			var a := TAU * (i + randf_range(-0.3, 0.3)) / many
 			stand(at + Vector2.from_angle(a) * r * randf_range(0.55, 0.85), randf_range(0.4, 0.62), randf_range(0.45, 0.85), 0.05 + randf() * 0.08)
 
 
@@ -304,17 +390,18 @@ func struck(x: float, y: float, m) -> void:
 	var h = fx.hero()
 	var p := screen(x, y) + Vector2(0.0, -26.0)
 	var way: Vector2 = (screen(x, y) - h.position).normalized() if h != null else Vector2.RIGHT
-	for i in 4:
+	for i in ceili(4 * float(T.get("shed", 1.0))):
 		ember(p, way.rotated(randf_range(-0.6, 0.6)), randf_range(150, 380))
 	light(m, -way + Vector2(0.0, -0.3), 0.3)
 	if float(T["lands"]) > 0.0 and m != null:
 		once(_burst(), m.world, float(T["lands"]), clampf(way.x * 0.12, -0.12, 0.12), 0.0, way.x < 0.0)
-		glow_on(m.world, 0.55, 1.6, 0.1, true)
+		if T.get("mark", "none") != "":
+			glow_on(m.world, 0.55, 1.6, 0.1, true)
 
 
 ## The Whirl's: a ring of flames left standing where the blade went round, lit one after the other as it passed; `side` his side, `few` one turn of many.
 func ring(x: float, y: float, r: float, few: bool) -> void:
-	var n := 7 if few else 15
+	var n: int = int(T.get("ring", 15)) if not few else mini(7, ceili(int(T.get("ring", 14)) * 0.5))
 	var a0 := randf() * TAU
 	for i in n:
 		var a := a0 - TAU * i / n + randf_range(-0.12, 0.12)
@@ -326,7 +413,7 @@ func ring(x: float, y: float, r: float, few: bool) -> void:
 
 ## Behind him as he flies (told each frame of his lunge): flames where he passed.
 func trail(at: Vector2) -> void:
-	if clock - _trail > 0.045:
+	if clock - _trail > float(T.get("trails", 0.045)):
 		_trail = clock
 		stand(at + Vector2(randf_range(-0.16, 0.16), randf_range(-0.16, 0.16)), randf_range(0.4, 0.66), randf_range(0.35, 0.6), 0.05)
 
@@ -374,7 +461,7 @@ func tick(dt: float) -> void:
 	_ready_up()
 	var t0 := Time.get_ticks_usec()
 	clock += dt
-	for l in [onces, stands, cracked, glows, embers, slabbed, melts, licks, leaps]:
+	for l in [onces, stands, cracked, glows, embers, slabbed, melts, licks, leaps, drops]:
 		for q in l:
 			q["t"] += dt
 	onces = onces.filter(func(q): return q["t"] < _pics[q["name"]]["at"].size() / 2 / float(_pics[q["name"]]["fps"]))
@@ -387,6 +474,15 @@ func tick(dt: float) -> void:
 	for q in licks:
 		q["v"] *= maxf(0.0, 1.0 - 4.5 * dt)
 		q["p"] += q["v"] * dt
+	for q in drops:
+		q["v"] = q["v"] * maxf(0.0, 1.0 - float(T["spark"]["drag"]) * dt) + Vector2(0.0, float(T["spark"]["grav"]) * dt)
+		q["p"] += q["v"] * dt
+		if q["p"].y >= q["floor"] and q["v"].y > 0.0:
+			q["t"] = 9.0
+			# (where many fall not each leaves its own)
+			if stands.size() < 9:
+				stand(Iso.to_world(Vector2(q["p"].x, q["floor"])), 1.0, 0.6)
+	drops = drops.filter(func(q): return q["t"] < q["dur"])
 	for q in embers:
 		q["v"] = q["v"] * maxf(0.0, 1.0 - float(T["spark"]["drag"]) * dt) + Vector2(0.0, float(T["spark"]["grav"]) * dt)
 		q["p"] += q["v"] * dt
@@ -418,6 +514,8 @@ func tick(dt: float) -> void:
 			q["down"] = 0.0
 	slabbed = slabbed.filter(func(q): return q["down"] < 0.35)
 	_tick_lights(dt)
+	if not rimed.is_empty():
+		_tick_rime(dt)
 	_draw()
 	bodies = []
 	pools = []
@@ -436,11 +534,7 @@ func _tick_lights(dt: float) -> void:
 			continue
 		var sp: Sprite2D = q["m"]._sprite
 		var o: Sprite2D = q["on"]
-		o.texture = sp.texture
-		o.offset = sp.offset
-		o.flip_h = sp.flip_h
-		o.region_enabled = sp.region_enabled
-		o.region_rect = sp.region_rect
+		_over(o, sp)
 		var k: float = q["t"] / q["dur"]
 		o.material.set_shader_parameter("deep", 5.0 if k < 0.45 else (3.0 if k < 0.75 else 1.0))
 
@@ -599,6 +693,11 @@ func _draw() -> void:
 			continue
 		var k: float = t / q["dur"]
 		var r: float = q["r"] * 45.0 * (0.7 + 0.3 * smoothstep(0.0, 0.12, t))
+		if T.has("mark"):
+			var mark: String = str(T["mark"]) + str(int(q["seed"]) % 2)
+			var frames: int = _pics[mark]["at"].size() / 2
+			_pic(mark, clampi(int(k * k * frames), 0, frames - 1), screen(q["at"].x, q["at"].y), clampf(r / 40.0, 0.6, 1.2) if r > 34.0 else 0.8, 0.0, false)
+			continue
 		for step in 2:
 			var rr := r * (1.0 if step == 0 else 0.62) * (1.0 - (0.45 if not q["soot"] else 0.1) * k)
 			var pts := PackedVector2Array()
@@ -647,11 +746,16 @@ func _draw() -> void:
 		_pic(T["stands"]["pic"] + str(q["k"]), int(clock * float(T["stands"]["rate"]) + q["k"] * 3) % int(T["stands"]["frames"]), q["p"], q["size"] * (1.0 - 0.35 * k), clampf(-q["v"].x / 260.0, -0.7, 0.7), q["v"].x < 0.0, 1.0 - k * k)
 	for q in leaps:
 		_draw_leap(q)
+	for q in drops:
+		var v: Vector2 = q["v"]
+		if v.length() > 60.0:
+			_splinter(q["p"] - v.normalized() * 3.0, v.normalized(), clampf(v.length() * 0.045, 6.0, 17.0), 1.5, 4)
+		_pic("drop" + str(q["k"]), 0, q["p"], 1.0, 0.0, false)
 	var K: Dictionary = T["spark"]
 	for q in embers:
 		var k: float = q["t"] / q["dur"]
 		var v: Vector2 = q["v"]
-		_splinter(q["p"], v.normalized(), clampf(v.length() * float(K["long"]), K["least"], K["most"]) * (1.0 - 0.5 * k), q["broad"], K["tones"][0 if k < 0.2 else (1 if k < 0.45 else (2 if k < 0.7 else 3))])
+		_splinter(q["p"], v.normalized(), clampf(v.length() * float(K["long"]), K["least"], K["most"]) * (1.0 - 0.5 * k), q["broad"], K["tones"][0 if k < 0.2 else (1 if k < 0.45 else (2 if k < 0.7 else 3))] if K["tones"].size() == 4 else K["tones"][mini(int(k * 5.0), 4)])
 	_end(2)
 
 
@@ -677,7 +781,7 @@ func _draw_body(m, many: int) -> void:
 		tall = clampf(-m._sprite.offset.y * m._sprite.scale.y, 26.0, 150.0)
 	var size := clampf(tall / 66.0 * float(T["body"]["size"]), 0.3, 1.1) * (1.0 if many <= 6 else 0.8)
 	var half := tall * 0.17
-	for k in (2 if many <= 6 else 1):
+	for k in (2 if many <= 6 and not T["body"].has("one") else 1):
 		var side := -1.0 if (id + k) % 2 == 0 else 1.0
 		var at := p + Vector2(side * half * (0.7 + 0.5 * k), -tall * (0.12 + 0.22 * k))
 		_pic(T["body"]["pic"] + str((id + k * 2) % int(T["body"].get("kinds", T["stands"]["kinds"]))), int(clock * float(T["body"]["rate"]) + id + k * 5) % int(T["body"].get("frames", T["stands"]["frames"])), at, size * (1.0 - 0.25 * k), -side * 0.12, side < 0.0)
@@ -729,8 +833,12 @@ func _draw_slab(q: Dictionary) -> void:
 
 
 func clear() -> void:
-	for name in ["onces", "stands", "embers", "slabbed", "cracked", "glows", "pools", "melts", "licks", "leaps", "bodies"]:
+	for name in ["onces", "stands", "embers", "slabbed", "cracked", "glows", "pools", "melts", "licks", "leaps", "bodies", "drops"]:
 		set(name, [])
+	for q in rimed:
+		if is_instance_valid(q["on"]):
+			q["on"].queue_free()
+	rimed = []
 	for q in lights:
 		if is_instance_valid(q["on"]):
 			q["on"].queue_free()

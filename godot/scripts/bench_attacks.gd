@@ -1,6 +1,7 @@
 ## THE BENCH OF THE ATTACKS: the sheet (swipe_true.gd) and the kit (attack_kit.gd) alone, on a floor of tiles, pale to the left and dark to the right, with a blow's own
 ## clock and dice: the same dots every run. For looking at a material in seconds, and for holding before against after.
 ##   xvfb-run -a godot --path godot --rendering-driver opengl3 --resolution 1200x520 --script res://scripts/bench_attacks.gd -- --shots=<dir> [--of=fire] [--cases=cut,hit,ring,trail,small,great,ground] [--step=2]
+##   --bare=1   nothing but what the attack is made of, on one flat ground (tools/bench_measure.py counts it): cases first,cut,third,whirl (his three cuts and the Whirl)
 ## Written: <dir>/<case>_<nnn>.png (tools/bench_sheet.py lays them out)
 extends SceneTree
 
@@ -120,7 +121,8 @@ func _run() -> void:
 	for c in cases:
 		for n in cam.get_children():
 			n.free()
-		cam.add_child(Ground.new())
+		if _arg("bare") != "1":
+			cam.add_child(Ground.new())
 		fx = Fx.new()
 		cam.add_child(fx)
 		var kit = Kit.new()
@@ -140,24 +142,32 @@ func _run() -> void:
 			f.id = 9 if x0 < 0.0 else 34
 			foes.append(f)
 			cam.add_child(f)
+			if _arg("bare") == "1":
+				h._sprite.self_modulate.a = 0.0
+				f._sprite.self_modulate.a = 0.0
 		fx.him = men[0]
 		var pile = kit.pile(of) if kit.has_method("pile") else kit
 		seed(17)
-		for k in {"cut": 40, "hit": 40, "ring": 40, "trail": 36, "small": 50, "great": 80, "ground": 60}[c]:
+		for k in {"cut": 40, "second": 40, "third": 44, "whirl": 44, "hit": 40, "ring": 40, "trail": 36, "small": 50, "great": 80, "ground": 60}[c]:
 			for j in 2:
 				var h = men[j]
 				var t: Vector2 = foes[j].world
 				fx.him = h
 				match c:
-					"cut":
-						if k < 16:
-							Swipe.of(h).shown(14, 0, k, 1.0 / 30.0)
+					"cut", "second", "third", "whirl":
+						var list: int = {"cut": 14, "second": 19, "third": 20, "whirl": 44}[c]
+						var on: int = {"cut": 9, "second": 9, "third": 11, "whirl": 8}[c]
+						if k < on + 7:
+							Swipe.of(h).shown(list, 0, k, 1.0 / 30.0)
 						else:
 							Swipe.of(h).shown(-1, 0, 0, 1.0 / 30.0)
-						if k == 9:
+						if k == on:
 							pile.struck(t.x, t.y, foes[j])
-							pile.blast(t.x, t.y, 1.0, false)
-						if k > 9:
+							if c == "whirl":
+								pile.ring(h.world.x, h.world.y, 2.0, false)
+							else:
+								pile.blast(t.x, t.y, 1.0, false)
+						if k > on and _arg("bare") != "1":
 							pile.body(foes[j])
 					"hit":
 						if k == 2:
@@ -181,6 +191,11 @@ func _run() -> void:
 						pile.pool(t, 1.4, k / 60.0)
 			fx.him = men[0]
 			kit.tick(1.0 / 30.0)
+			if _arg("bare") == "1":
+				for q in kit.piles.values():
+					for n in [q._warm, q._dim]:
+						if n != null:
+							n.visible = false
 			await process_frame
 			await RenderingServer.frame_post_draw
 			if k % step == 0:

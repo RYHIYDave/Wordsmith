@@ -47,6 +47,8 @@ func run(main, hero, to: String) -> void:
 			await preload("res://scripts/film_swipe_true.gd").new().materials(self)
 		"materialpack":
 			await preload("res://scripts/film_swipe_true.gd").new().material_pack(self)
+		"inarow":
+			await preload("res://scripts/film_swipe_true.gd").new().in_a_row(self)
 		"firefight":
 			await preload("res://scripts/film_swipe_true.gd").new().fire_fight(self)
 		"two":

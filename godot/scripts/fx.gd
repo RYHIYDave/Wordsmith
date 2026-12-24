@@ -1764,8 +1764,8 @@ func ambient(list: Array, dt: float) -> void:
 			if lit:
 				look.spot(Vector2(gx(at.x, at.y), gy(at.x, at.y) - 12.0), 56.0 if m.boss else (44.0 if m.champion else 26.0), 0.7)
 		# chilled: motes of frost about it (not one frozen solid)
-		if chilled and not frozen and Kit.draws("frost") and not burning:
-			kit.pile("frost").body(m)
+		if (chilled or frozen) and Kit.draws("frost") and not burning:
+			kit.pile("frost").body(m, frozen)
 		elif chilled and not frozen and randf() < 0.12 * amb:
 			mote(at.x + (randf() - 0.5) * 0.5, at.y + (randf() - 0.5) * 0.5, PackedColorArray([L.P["white"], L.P["bu5"]]))
 		# poisoned: it bubbles, the more the more doses it carries (m3: not one rotting with Blight: the rot is its sickness)

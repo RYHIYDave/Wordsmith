@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dnfwe8tm7tpcd"
-path="res://.godot/imported/skin.png-828bf80d3633f3a025be19e0641e4288.ctex"
+uid="uid://byxvtog6caygl"
+path="res://.godot/imported/whip.png-87d78b7ced9760e79430239da066976f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/attacks/skin.png"
-dest_files=["res://.godot/imported/skin.png-828bf80d3633f3a025be19e0641e4288.ctex"]
+source_file="res://assets/attacks/whip.png"
+dest_files=["res://.godot/imported/whip.png-87d78b7ced9760e79430239da066976f.ctex"]
 
 [params]
 
