@@ -52,6 +52,8 @@ func _h(a: int, b: int, c := 0) -> float:
 
 ## Where turret `c`'s foot is drawn over its place on the floor, in screen pixels.
 func off(c: Dictionary) -> Vector2:
+	if look.ro != null:
+		return look.ro.off(c)
 	if kit == null or kit.rigs == null:
 		return Vector2.ZERO
 	var S: float = TK.SEEN
@@ -123,6 +125,8 @@ func lean(g: Dictionary) -> float:
 
 ## Its mouth over its place on the floor, in screen pixels.
 func mouth(c: Dictionary) -> Vector2:
+	if look.ro != null:
+		return look.ro.mouth(c)
 	var up: float = look._tall_of(c)
 	if not Rigs.grounded(c):
 		up = 0.0

@@ -2846,6 +2846,8 @@ static func does_of(it: Dictionary) -> Array:
 	if it.get("unique") == "lastround" and BRAWLER3.on:
 		return [BRAWLER3.LAST_ROUND]
 	# (THE TINKERER A TURRET HERO: heroes/tinkerer_turrets.gd)
+	if load("res://scripts/heroes/tinkerer_roller.gd").now() and str(it.get("unique", "")) == "companyscrip":
+		return load("res://scripts/heroes/tinkerer_roller.gd").DOES["companyscrip"]
 	if TINKERER_T.TINK_TURRETS and TINKERER_T.DOES.has(str(it.get("unique", ""))):
 		return TINKERER_T.DOES[str(it["unique"])]
 	# (THE TINKERER'S BUILDS: her uniques' words, her vials her bombs: heroes/tinkerer_builds.gd)

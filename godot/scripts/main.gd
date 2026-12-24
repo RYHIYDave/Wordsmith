@@ -1845,6 +1845,9 @@ func _ready() -> void:
 	# (THE TINKERER PAINTED ANEW, heroes/tinkerer_anew.gd: off till his yes)
 	if _arg("tinkereranew") != "":
 		preload("res://scripts/heroes/tinkerer_anew.gd").ON = _arg("tinkereranew") == "1"
+	# (THE ROLLER, her Golem with her new look, moves and turrets, heroes/tinkerer_roller.gd: `--roller=0` today's in his place, to measure him against)
+	if _arg("roller") != "":
+		load("res://scripts/heroes/tinkerer_roller.gd").ON = _arg("roller") == "1"
 	# (THE RAT KING FIGHTS AS THE GIANT HE IS, off till his yes: `--ratkinggiant=1`: act2/ratking.gd RATKING_GIANT)
 	if _arg("ratkinggiant") != "":
 		load("res://scripts/act2/ratking.gd").RATKING_GIANT = _arg("ratkinggiant") == "1"
@@ -6016,6 +6019,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# tinkselect, the class cards: check_tinktalents.gd)
 	if _arg("only") in ["tinktalents", "tinkflav", "tinkfilm4", "tinkselect"]:
 		await load("res://scripts/check_tinktalents.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE ROLLER and her new turrets: --only=roller, rollerdmg, rollerlook, rollerfilm: check_roller.gd)
+	if _arg("only") in ["roller", "rollerdmg", "rollerlook", "rollerfilm"]:
+		await load("res://scripts/check_roller.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE TINKERER A TURRET HERO: --only=tinkturrets, the rules; tinkdmg, both ways measured; tinkfilm, the film: check_tinkturrets.gd)
