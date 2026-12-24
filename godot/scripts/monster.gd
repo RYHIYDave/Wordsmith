@@ -1685,6 +1685,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	if h2 != null and h2.has_method("invulnerable") and h2.invulnerable(self):
 		_told_word("Invulnerable", 0.7)
 		return
+	# (dazed, he takes more from everybody: THE CHAINED ONE'S NEW FIGHT, off: chained_fight.gd more)
+	if h2 != null and h2.has_method("more"):
+		dmg *= h2.more(self)
 	if h2 != null and h2.has_method("absorbs") and h2.absorbs(self):
 		# (the Drowned Eye's ward while an obelisk burns: in the siege's pink, game.ts damageMonster)
 		if kind == "eye":

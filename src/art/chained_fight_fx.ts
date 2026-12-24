@@ -69,16 +69,35 @@ export const paintStone = (size: number, az: number, el: number): Pic => {
   const a = (az / 8) * TAU, e = (STONE_EL[el] * Math.PI) / 180, u: V3 = [Math.cos(a) * Math.cos(e), -Math.sin(a) * Math.cos(e), Math.sin(e)], q = [[0, 0], [0, 18], [0.42, 32], [0.7, 42], [0.95, POST_H]][size];
   return solid(size ? 84 : 26, big((b, m) => post(b, m, mul(u, size ? -q[1] * 0.35 : 4), u, [0, 0, 1], q[0], q[1])));
 };
-/** A column of the pit: 0 whole, 1 cracked, 2 broken off. */
+/** A column of the pit: 0 whole, 1 cracked, 2 broken off. The hall's own dark drums (as the two he pulls down as he comes: chained_scene.ts), squat, chipped, each with
+ * two bands of black iron, their rust run down the stone, and a groove worn round it where chains have gone. */
+const DRUM7 = ramp7('#0d0a1a', '#1b1628', '#2c2540', '#423a57', '#5d5470', '#80768f', '#aaa0b2');
 export const paintColumn = (kind: number): Pic => solid(112, (b, m) => {
-  const h = 92, R = (z: number, r: number, k = 0): V3[] => Array.from({ length: 8 }, (_, i) => { const a = ((i + 0.5) / 8) * TAU; return [Math.cos(a) * r, Math.sin(a) * r, z + k * (hash(i, 7, 3) - 0.3)]; }), Q = (z: number, r: number): V3[] => [45, 135, 225, 315].map((d) => [Math.cos((d * Math.PI) / 180) * r, Math.sin((d * Math.PI) / 180) * r, z]);
-  b.loft('cobase', m.stone, [Q(0, 21), Q(5, 21), Q(7, 16)], { cap: [true, true], dk: () => 0.02 });
-  if (kind === 2) { b.loft('coshaft', m.stone, [R(7, 11), R(16, 10.4), R(22, 10, 26)], { cap: [false, true], dk: (_i, j) => (j % 2 ? -0.05 : 0.05) }); return; }
-  b.loft('coshaft', m.stone, [R(7, 11), R(h - 12, 9.2), R(h - 6, 12)], { dk: (_i, j) => (j % 2 ? -0.05 : 0.05) });
-  b.loft('cocap', m.stone, [Q(h - 7, 15), Q(h - 3, 20), Q(h, 20)], { cap: [true, true], dk: () => 0.04 });
-  for (const z of [22, h - 24]) b.loft(`coband${z}`, m.rust, [R(z - 2.5, 11), R(z - 2.5, 12.6), R(z + 2.5, 12.6), R(z + 2.5, 11)], {});
-  // (cracked: wedges out of the shaft, a dark way between them)
-  if (kind === 1) for (let i = 0; i < 7; i++) { const a = -0.5 + i * 0.32, z = 30 + i * 5.4 + 3 * (i % 2), o: V3 = [Math.cos(a), -Math.sin(a) * 0.8, 0], p = at3([0, 0, z], o, 10.6); b.block(`gap${i}`, b.stuffs.length ? m.iron : m.stone, p, mul(o, 0.9), mul(cross([0, 0, 1], o), 2.8), [0, 0, 1.6], -0.5); }
+  const stone = b.stuff({ ramp: DRUM7, gain: 1.4, lift: 0.04, edge: true }), dark = b.stuff({ ramp: DRUM7, gain: 0.35, lift: 0 }), N = 12, h = 92;
+  const R = (z: number, r: number, k: number, sd: number, tip = 0): V3[] => Array.from({ length: N }, (_, i) => { const a = ((i + 0.5) / N) * TAU, q = r * (1 - k * hash(i, sd, 13) ** 2); return [Math.cos(a) * q, Math.sin(a) * q, z + tip * (hash(i, sd, 29) - 0.35)]; });
+  const Q = (z: number, r: number, sd: number): V3[] => Array.from({ length: 8 }, (_, i) => { const a = (((i >> 1) + (i % 2 ? 0.1 : -0.1)) * TAU) / 4 + TAU / 8, q = r * (1 - 0.14 * hash(i, sd, 5)); return [Math.cos(a) * q, Math.sin(a) * q, z]; });
+  b.loft('cobase', stone, [Q(0, 25, 1), Q(6, 25, 1), Q(8, 21, 2), Q(12, 20, 2)], { cap: [true, true], dk: (_i, j) => (j % 2 ? -0.05 : 0.04) });
+  // (drum on drum, a dark joint between, none quite the size of the last)
+  const drums = kind === 2 ? [[12, 27, 14.6]] : [[12, 29, 14.8], [30, 47, 14.2], [48, 64, 14.6], [65, h - 12, 14]];
+  drums.forEach(([z0, z1, r], i) => b.loft(`codrum${i}`, stone, [R(z0, r - 1.8, 0.05, i), R(z0 + 1.6, r, 0.1, i), R((z0 + z1) / 2, r + 0.3, 0.05, i + 9), R(z1 - 1.6, r, 0.16, i + 20), R(z1, r - 1.8, 0.1, i + 20)], { cap: [true, true], dk: (k, j) => 0.09 * (hash(j, i, 3) - 0.5) + (k === 0 ? -0.08 : 0) }));
+  if (kind === 2) {
+    b.loft('cotorn', stone, [R(27, 13, 0.1, 31), R(34, 12, 0.3, 32, 22), R(35, 4, 0.3, 33, 10)], { cap: [false, true], dk: (k, j) => (k ? 0.16 : 0) + (j % 2 ? -0.06 : 0.04) });
+    for (let i = 0; i < 6; i++) { const a = i * 1.1 + 0.3, r = 23 + 9 * hash(i, 4, 4), k = 3 + 4 * hash(i, 6, 1); b.block(`cobit${i}`, stone, [Math.cos(a) * r, Math.sin(a) * r, k * 0.7], [k, k * 0.4, 0.6], [-k * 0.4, k * 0.9, 0.4], [0.5, -0.4, k * 0.7], 0.1 * hash(i, 2, 2)); }
+    b.loft('coband0', m.iron, [R(18, 14.6, 0, 1), R(18, 16.4, 0, 1), R(23, 16.4, 0, 1), R(23, 14.6, 0, 1)], { dk: () => -0.1 });
+    return;
+  }
+  b.loft('cocap', stone, [Q(h - 12, 17, 3), Q(h - 7, 20, 3), Q(h - 6, 24, 4), Q(h, 24, 4)], { cap: [true, true], dk: (_i, j) => (j % 2 ? -0.05 : 0.05) });
+  for (const [i, z] of [21, 72].entries()) {
+    b.loft(`coband${i}`, m.iron, [R(z - 3, 14.8, 0, 1), R(z - 3, 16.8, 0, 1), R(z + 3, 16.8, 0, 1), R(z + 3, 14.8, 0, 1)], { dk: () => -0.08 });
+    for (let j = 0; j < 4; j++) { const a = -1.2 + j * 0.75, o: V3 = [Math.cos(a), Math.sin(a) - 0.3, 0], e = norm(o); b.block(`corust${i}${j}`, m.rust, at3([0, 0, z - 6 - 3 * hash(i, j, 8)], e, 14.3), mul(e, 0.7), mul(cross([0, 0, 1], e), 0.8), [0, 0, 3 + 3 * hash(i, j, 8)], -0.32); }
+  }
+  // (worn round by chains)
+  b.loft('cowear', dark, [R(43, 13.4, 0, 2), R(43.6, 14.9, 0, 2), R(45.4, 14.9, 0, 2), R(46, 13.4, 0, 2)], {});
+  // (cracked: a black way up through the drums, a bite out of the shoulder)
+  if (kind === 1) {
+    for (let i = 0; i < 9; i++) { const a = -1.75 + i * 0.13 + 0.2 * (i % 2), z = 25 + i * 5.6, e: V3 = [Math.cos(a), Math.sin(a), 0]; b.block(`cogap${i}`, dark, at3([0, 0, z], e, 14.5), mul(e, 1.3), add(mul(cross([0, 0, 1], e), 2.3 + 1.6 * hash(i, 1, 1)), [0, 0, i % 2 ? 1.6 : -1.6]), [0, 0, 3.4], -0.4); }
+    for (let i = 0; i < 4; i++) { const a = 0.2 + i * 1.4, k = 2.4 + 2 * hash(i, 9, 9); b.block(`cobit${i}`, stone, [Math.cos(a) * 28, Math.sin(a) * 28, k * 0.6], [k, 1, 0.4], [-1, k * 0.8, 0.3], [0.4, 0, k * 0.6], 0.05); }
+  }
 });
 /** A fire basket on three legs. */
 export const paintBasket = (): Pic => solid(48, (b, m) => {

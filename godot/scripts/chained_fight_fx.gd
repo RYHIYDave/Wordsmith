@@ -386,7 +386,8 @@ func _laden(neck: Vector3, dt: float) -> void:
 		var g: float = act["a"]
 		if act["clip"] == "towed":
 			var way := Vector2.from_angle(g)
-			at = Vector3(m.world.x + way.x * 4.0, m.world.y + way.y * 4.0, 34.0 + 16.0 * sin(g * 2.0))
+			var out: float = float(act.get("r", 4.0))
+			at = Vector3(m.world.x + way.x * out, m.world.y + way.y * out, 34.0 + 16.0 * sin(g * 2.0))
 			u = Vector3(-way.x, -way.y, 0.1)
 		else:
 			var k := smoothstep(0.1, 0.7, float(act["t"]))

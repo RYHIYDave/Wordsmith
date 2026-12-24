@@ -35,8 +35,8 @@ const ACTS := [
 	{"id": "lash", "clip": "lash", "near": 0.0, "far": 3.9, "first": 0.0}, {"id": "sweep", "clip": "wind", "near": 0.0, "far": 16.0, "first": 1.0},
 	{"id": "charge", "clip": "charge", "near": 0.0, "far": 14.0, "first": 3.0}, {"id": "round", "clip": "gather", "near": 0.0, "far": 6.0, "first": 9.0},
 	{"id": "maul", "clip": "maul", "near": 0.0, "far": 1.7, "first": 0.0}, {"id": "cage", "clip": "cage", "forced": true, "near": 0.0, "far": 0.0, "first": 0.0},
-	{"id": "tear", "clip": "tear", "forced": true, "near": 0.0, "far": 0.0, "first": 0.0}, {"id": "slam", "clip": "slam", "near": 0.0, "far": 7.0, "first": 1.0},
-	{"id": "towed", "clip": "heave", "near": 0.0, "far": 7.0, "first": 6.0}, {"id": "caught", "clip": "caught", "near": 0.0, "far": 0.0, "first": 0.0},
+	{"id": "tear", "clip": "tear", "forced": true, "near": 0.0, "far": 0.0, "first": 0.0}, {"id": "slam", "clip": "slam", "near": 0.0, "far": 9.0, "first": 1.0},
+	{"id": "towed", "clip": "heave", "near": 0.0, "far": 9.0, "first": 6.0}, {"id": "caught", "clip": "caught", "near": 0.0, "far": 0.0, "first": 0.0},
 	{"id": "yank", "clip": "yank", "near": 0.0, "far": 0.0, "first": 0.0}, {"id": "bound", "clip": "bound", "near": 0.0, "far": 0.0, "first": 0.0},
 	{"id": "sat", "clip": "sat", "near": 0.0, "far": 0.0, "first": 0.0},
 ]
@@ -70,8 +70,9 @@ const BOUND_FOR := 2.2
 const MAUL := {"hit": 0.46, "long": 1.0, "ahead": 1.35, "r": 1.35}
 const CAGE := {"burst": 1.5, "dark": 1.95, "long": 3.0, "r": 2.4}
 const TEAR := {"out": 1.5, "long": 2.6}
-const SLAM := {"hit": 0.98, "long": 2.4, "at": 4.6, "least": 4.0, "r": 2.2, "lock": 0.4, "under": 0.95}
-const TOWED := {"heave": 0.8, "turn": 1.15, "turns": 1.5, "r": 4.0, "band": 1.35, "pace": 3.4}
+## (loose, there is no staying out of his reach: the chain runs out through his hands, `out` tiles of it, for whoever keeps off)
+const SLAM := {"hit": 0.98, "long": 2.4, "at": 4.6, "out": 8.0, "least": 4.0, "r": 2.2, "lock": 0.4, "under": 0.95}
+const TOWED := {"heave": 0.8, "turn": 1.15, "turns": 1.5, "r": 4.0, "out": 6.9, "band": 1.35, "pace": 3.4}
 const SAT_FOR := 2.2
 
 var act = null
@@ -731,7 +732,7 @@ func _slam(m, t0: float, t: float, hero) -> void:
 	var hit: float = SLAM["hit"]
 	if t < hit - float(SLAM["lock"]):
 		_turn(m, hero)
-		act["at"] = m.world + m.face * clampf(hero.world.distance_to(m.world) + _hero_v.dot(m.face) * 0.45, float(SLAM["least"]), float(SLAM["at"]) + 0.9)
+		act["at"] = m.world + m.face * clampf(hero.world.distance_to(m.world) + _hero_v.dot(m.face) * 0.45, float(SLAM["least"]), float(SLAM["out"]))
 	if _at(t0, t, hit):
 		var at: Vector2 = act["at"]
 		if hero.alive and slammed(m, hero.world, 0.1) and _swiped <= 0.0:
@@ -781,13 +782,15 @@ func _towed(m, t0: float, t: float, dt: float, hero) -> void:
 	var a0: float = act["a"]
 	act["a"] = a0 + s * TAU * dt / float(TOWED["turn"])
 	act["done"] = float(act.get("done", 0.0)) + TAU * dt / float(TOWED["turn"])
+	# (the chain let out for whoever keeps off, taken in again as he is dragged nearer)
+	act["r"] = move_toward(float(act.get("r", TOWED["r"])), clampf(hero.world.distance_to(m.world), float(TOWED["r"]), float(TOWED["out"])), 6.0 * dt)
 	_spin(m, "towed", act["a"])
 	var to: Vector2 = hero.world - m.world
 	# (the stone goes for the hero, not he: he is dragged to where it reaches him, away from one at his feet as well)
 	if absf(to.length() - 3.4) > 0.3 and to.length() > 0.05:
 		_co._carry(m, to.normalized() * signf(to.length() - 3.4) * float(TOWED["pace"]) * dt)
 	var at := stone_at(m)
-	if hero.alive and not act["hit"] and _swiped <= 0.0 and to.length() > 1.3 and to.length() < float(TOWED["r"]) + float(TOWED["band"]) and s * wrapf(to.angle() - a0, -PI, PI) >= -0.2 and s * wrapf(to.angle() - float(act["a"]), -PI, PI) <= 0.2:
+	if hero.alive and not act["hit"] and _swiped <= 0.0 and to.length() > 1.3 and to.length() < float(act["r"]) + float(TOWED["band"]) and s * wrapf(to.angle() - a0, -PI, PI) >= -0.2 and s * wrapf(to.angle() - float(act["a"]), -PI, PI) <= 0.2:
 		act["hit"] = true
 		_blow(m, hero, "towed")
 		_co._knock(m.world, hero, 1.6)
@@ -804,7 +807,7 @@ func _towed(m, t0: float, t: float, dt: float, hero) -> void:
 ## Where the stone is, on the floor under it.
 func stone_at(m) -> Vector2:
 	if act != null and str(act["id"]) == "towed" and act["clip"] == "towed":
-		return m.world + Vector2.from_angle(act["a"]) * float(TOWED["r"])
+		return m.world + Vector2.from_angle(act["a"]) * float(act.get("r", TOWED["r"]))
 	return m.world
 
 
@@ -939,6 +942,12 @@ func _tether(m) -> void:
 			m.world = m.world.move_toward(p, 0.16)
 
 
+## DAZED (monster.gd _take asks): the chain of his arm fast round a column, or his great chain snapped tight: he takes half as much again, from everybody.
+const DAZED := {"caught": 1.5, "yank": 1.5}
+func more(_m) -> float:
+	return float(DAZED.get(str(act["id"]), 1.0)) if act != null else 1.0
+
+
 # --- WHAT HE DOES TO THE HERO, HIS VOICE, HIS FIGURES ---------------------------------------------------------------------------------------------------------
 
 func _blow(m, hero, id: String) -> void:
@@ -966,7 +975,24 @@ const SOUND := {
 }
 
 
+## HIS OWN SET: each heard as soon as `<name>_1.mp3` lies in assets/sound, as loud as it was made; till then the borrowed one. ("" with the one before it: that one
+## is both, the grinding and the break.)
+const OWN := {
+	"cf_swing": "chained_swing", "cf_wind": "chained_wind", "cf_sweep": "chained_sweep", "cf_wrap": "chained_round", "cf_yank": "chained_taut",
+	"cf_grunt": "chained_breath", "cf_cage": "chained_cage", "cf_tear": "chained_post", "cf_post_out": "", "cf_slam": "chained_stone", "cf_tow": "chained_whirl",
+}
+
+
 func _sound(m, name: String, db := 0.0) -> void:
+	if OWN.has(name):
+		var own: String = OWN[name]
+		if own == "" and not m.mgr.sfx._takes_of("chained_post").is_empty():
+			return
+		if own != "" and not m.mgr.sfx._takes_of(own).is_empty():
+			m.mgr.sfx.play(own, 0.0)
+			if heard != null:
+				heard.append([_clock, name, own, 0.0, 1.0])
+			return
 	if not SOUND.has(name):
 		return
 	var q: Array = SOUND[name]
@@ -1196,5 +1222,5 @@ func dangers(m) -> Array:
 				var left: float = maxf(0.2, float(TOWED["heave"]) - t + 0.3)
 				return [{"shape": "fn", "fn": func(p: Vector2) -> bool:
 					var d := p.distance_to(m.world)
-					return d > 1.1 and d < float(TOWED["r"]) + float(TOWED["band"]) + pad, "len": left, "until_in": left + float(TOWED["turn"]) * float(TOWED["turns"])}]
+					return d > 1.1 and d < float(TOWED["out"]) + float(TOWED["band"]) + pad, "len": left, "until_in": left + float(TOWED["turn"]) * float(TOWED["turns"])}]
 	return []
