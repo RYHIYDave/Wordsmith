@@ -1,8 +1,10 @@
 // THE RANGER'S NEW MOVES, pictures of them raw, each a PNG on his own canvas, and what they throw.
 //   node --import tsx tools/ranger_moves_pics.ts <dir> <move:side:picture | was.<name>:side:picture | fx:shot:deg:i | fx:snap:deg:i | fx:strike:deg:i[:big] | fx:lane:deg:far:i[:k]> ...
+//   (<move>:<side>:<picture>:<bow>: with that bow, and no feather)
 //   -> <dir>/<n>.png and told.json (his foot, his bow hand, the arrow's head)
 // @ts-ignore - node typings are not part of this project
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { BOW_SKIN_OF } from '../src/art/bow_skins';
 import * as FX from '../src/art/ranger_moves_anew_fx';
 import { paintRm } from '../src/art/ranger_moves_anew';
 import { RANGER_ANEW } from '../src/art/ranger_anew';
@@ -45,7 +47,7 @@ what.forEach((w, n) => {
     told.push({ w, ax: p.ax, ay: p.ay });
     return;
   }
-  const p = feathered(key, a as RuSide, Number(r[0]));
+  const p = r[1] ? paintRm(key, Number(r[0]) / 30, a as RuSide, r[1] === 'plain' ? undefined : BOW_SKIN_OF[r[1] as keyof typeof BOW_SKIN_OF]) : feathered(key, a as RuSide, Number(r[0]));
   writeFileSync(file, encodePng(p.px.w, p.px.h, new Uint8Array(p.px.d)));
   const st = turnedStage(p.drawn.st, p.spin), at = (q: readonly [number, number, number]): number[] => { const [x, y] = st.at(q); return [Math.round(x - p.ax), Math.round(y - p.ay)]; };
   told.push({ w, ax: p.ax, ay: p.ay, bow: at(p.s.handL), tip: at(add(p.s.handR, mul(p.s.point, ARROW_LONG * RU_BODY.tall))), string: at(p.s.handR) });

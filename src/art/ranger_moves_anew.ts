@@ -13,7 +13,9 @@ import { ARROW_LONG, BOW_BRACE, BOW_HALF, MOVES3 } from './moves3';
 import type { Move3 } from './moves3';
 import { about, add, aimFor, bonesAt, dot, elbowFor, heading, len, lerp3, mul, norm, solve, sub } from './skeleton';
 import type { Bones, Key3, Motion, Posed, Skeleton, V3 } from './skeleton';
-import { RU_BATTLE, RU_BODY } from './ranger_up_moves';
+import { TUNE } from '../game/defs';
+import { GRIP_SPEED } from './moves3';
+import { RU_BATTLE, RU_BODY, RU_RUN3, ruRunWays } from './ranger_up_moves';
 import { CYAN } from './kit';
 import { WILD } from './moves3';
 import { PLAIN_BOW } from './ranger_up';
@@ -443,6 +445,26 @@ function falling(): Motion {
 }
 
 // ---------------------------------------------------------------------------------------------
+// SHOOTING AS HE WALKS: the legs his run's own, under the new shots: ahead, to his left, back, to his right (moves3.ts WALKS), as far through their turn as the game
+// has carried him by then. Shot two takes up the turn where shot one leaves it at its twentieth picture, and shot three where shot two does.
+/** How far through the run's turn the game has carried him `t` seconds into a shot (slowed at its beginning). */
+const carriedBy = (t: number): number => (GRIP_SPEED * (TUNE.attackSlow * Math.min(t, TUNE.attackSlowTime) + Math.max(0, t - TUNE.attackSlowTime))) / (RU_RUN3.stride as number);
+const FEET = ['lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk', 'lkUp', 'rkUp'] as const;
+/** `m` as he makes it walking the way `way`, `n` pictures of it, the turn begun `from`. */
+function walked(m: Motion, way: number, n: number, from: number): Motion {
+  const run = way === 0 ? RU_RUN3 : ruRunWays()[way - 1], keys = run.motion.keys, span = keys[keys.length - 1].at;
+  return { ...m, keys: Array.from({ length: n }, (_, i) => {
+    const p = { ...(m.keys[i].pose as Record<string, number>) }, legs = bonesAt(keys, run.rest, span * ((from + carriedBy(i * FR)) % 1)) as unknown as Record<string, number>;
+    // (his hips ride as they do in the run, and give a third of what the shot has them do; whatever hangs on his shoulders goes with them)
+    const dip = Math.max(-5, Math.min(1, (p.pz - R.pz) * 0.33)), on = Math.max(-3, Math.min(3, (p.px - R.px) * 0.25));
+    for (const k of FEET) p[k] = legs[k];
+    p.px = legs.px + on; p.py = legs.py; p.pz = legs.pz + dip;
+    return { at: i * FR, pose: p as P, ease: 'lin' as const };
+  }) };
+}
+export const RM_WALK_LONG = RM_NEXT + 1, RM_WALK_VOLLEY = 25;
+
+// ---------------------------------------------------------------------------------------------
 // WHAT IS DRAWN WITH HIM that his painter does not know: the Volley's other two arrows, the Barrage's fan of them in his string hand, the light that fills the
 // arrow of the Power Draw. He is painted as ever (art/ranger_up_art.ts paintRuMove); the glint of the old shots, a white cross, is left out.
 type Extra = (st: Stage, at: BowAt, d: BowDraw) => void;
@@ -451,7 +473,7 @@ const EXTRA = new Map<string, Extra>();
 let busy = false;
 /** A picture of one of these moves, painted. */
 export function paintRm(name: string, t: number, side: RuSide, bow?: BowSkin): RuFrame {
-  const m = RM_MOVES[name], skin = bow ?? PLAIN_BOW, was0 = skin.extras, wild = WILD.on, x = EXTRA.get(name);
+  const m = RM_MOVES[name], skin = bow ?? PLAIN_BOW, was0 = skin.extras, wild = WILD.on, x = EXTRA.get(name.replace(/_walk\d$/, ''));
   if (busy) throw new Error('one at a time');
   busy = true;
   WILD.on = false;
@@ -506,5 +528,9 @@ export const RM_MOVES: Record<string, Move3> = {
   big_in: move('Ranger anew: power draw, begun', lit(bigIn(), 0, 0.2)), big_1: move('Ranger anew: power draw, one', lit(held(0), 0.34, 0.6)), big_2: move('Ranger anew: power draw, two', lit(held(1), 0.67, 0.95)), big_3: move('Ranger anew: power draw, three', lit(held(2), 1, 1)),
   big_go: move('Ranger anew: power draw, let go', GO), big_end: move('Ranger anew: power draw, over', bigEnd()),
   bar_in: move('Ranger anew: barrage, begun', barrageIn()), bar_on: move('Ranger anew: barrage', BON), bar_end: move('Ranger anew: barrage, over', barrageEnd()),
+  ...Object.fromEntries([0, 1, 2, 3].flatMap((w) => [
+    ...[ONE, TWO, THREE].map((m, k) => [`tap${k + 1}_walk${w}`, move(`Ranger anew: shot ${k + 1}, walking ${w}`, walked(m, w, RM_WALK_LONG, k * carriedBy(RM_NEXT * FR)))] as const),
+    [`hold_walk${w}`, move(`Ranger anew: volley, walking ${w}`, walked(volley(), w, RM_WALK_VOLLEY, 0))] as const,
+  ])),
   struck_f: move('Ranger anew: struck', struck(false)), struck_b: move('Ranger anew: struck from behind', struck(true)), fall: move('Ranger anew: fall', falling()),
 };

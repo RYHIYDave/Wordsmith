@@ -1,4 +1,4 @@
-# THE RANGER'S NEW MOVES: his baked sheets packed tighter, not a dot changed (pip install zopfli; without it nothing is done).   python3 tools/ranger_moves_squeeze.py <group> ...
+# THE RANGER'S NEW MOVES: his baked sheets packed tighter, not a dot changed (pip install zopfli; without it nothing is done).   python3 tools/ranger_moves_squeeze.py
 import glob, os, re, struct, sys, zlib
 from multiprocessing import Pool
 def one(f):
@@ -17,6 +17,6 @@ def one(f):
 if __name__ == '__main__':
     try: import zopfli.zlib
     except ImportError: print('no zopfli: left as they are'); sys.exit()
-    fs = [f for g in sys.argv[1:] for f in glob.glob(f'godot/assets/heroes/{g}-*.png') if re.fullmatch(re.escape(g) + r'-(\d+|(big|barrage|fall)-\d)\.png', os.path.basename(f))]
+    fs = [f for f in glob.glob('godot/assets/heroes/ranger_moves*.png') if re.fullmatch(r'ranger_moves(-[a-z]+)?(-(big|barrage|fall|walk\d))?-\d\.png', os.path.basename(f))]
     with Pool(4) as p: r = p.map(one, fs, 1)
     print(f'SQUEEZED {len(fs)} sheets: {sum(a for a, _ in r) / 1048576:.2f} MB to {sum(b for _, b in r) / 1048576:.2f} MB')

@@ -1,5 +1,5 @@
 // THE RANGER MOVES ANEW, checked on his bones, picture by picture: the bow through his head, trunk, legs or the other arm; the arrow or the string through his
-// head; the bow or a foot under the floor; a foot sliding while it stands; the string hand off the arrow's line; the bow hand further than its arm; a jump.
+// head; the bow or a foot under the floor; a foot sliding while it stands (not as he walks: there the game carries him); the string hand off the arrow's line; the bow hand further than its arm; a jump.
 //   node --import tsx tools/ranger_moves_check.ts [move ...]      (`was.<name>`: today's)       last line: MOVES CHECK: n moves, m pictures, k faults
 import { RM_MOVES, longOf } from '../src/art/ranger_moves_anew';
 import { ruPosed } from '../src/art/ranger_up_art';
@@ -45,7 +45,7 @@ for (const n of names) {
     if (q.lhIn === 1) { const want = add(s.shoulderL, [q.lhx, q.lhy, q.lhz]); if (len(sub(want, g)) > 1.2) bad('bow hand short', f, len(sub(want, g))); }
     if (q.rhIn === 1) { const want = add(s.shoulderR, [q.rhx, q.rhy, q.rhz]); if (len(sub(want, s.handR)) > 1.2) bad('string hand short', f, len(sub(want, s.handR))); }
     for (const [nm, h, t] of [['L', s.heelL, s.toeL], ['R', s.heelR, s.toeR]] as const) if (Math.min(h[2], t[2]) < -0.7) bad(`foot ${nm} under`, f, Math.min(h[2], t[2]));
-    if (was && !(n === 'roll' && f < 9)) for (const [nm, t0, t1, h0, h1] of [['L', was.toeL, s.toeL, was.heelL, s.heelL], ['R', was.toeR, s.toeR, was.heelR, s.heelR]] as const) {
+    if (was && !(n === 'roll' && f < 9) && !n.includes('_walk')) for (const [nm, t0, t1, h0, h1] of [['L', was.toeL, s.toeL, was.heelL, s.heelL], ['R', was.toeR, s.toeR, was.heelR, s.heelR]] as const) {
       const p: number[] = []; if (t0[2] < 0.6 && t1[2] < 0.6) p.push(Math.hypot(t1[0] - t0[0], t1[1] - t0[1])); if (h0[2] < 0.6 && h1[2] < 0.6) p.push(Math.hypot(h1[0] - h0[0], h1[1] - h0[1]));
       if (p.length && Math.min(...p) > 1.2) bad(`foot ${nm} slides`, f, Math.min(...p));
     }

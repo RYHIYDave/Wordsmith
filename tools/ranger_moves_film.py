@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 S, WHAT = sys.argv[1:3]; ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, 'docs/audit/2026-12-24/heroes6/ranger')
 F = lambda n: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', n)
-LONG = {'tap1': 29, 'tap2': 29, 'tap3': 29, 'hold': 33, 'roll': 13, 'big_in': 12, 'big_1': 16, 'big_2': 12, 'big_3': 12, 'big_go': 4, 'big_end': 22, 'bar_in': 9, 'bar_on': 12, 'bar_end': 16, 'struck_f': 10, 'struck_b': 10, 'fall': 49}
+LONG = {'tap1': 29, 'tap2': 29, 'tap3': 29, 'hold': 33, 'roll': 13, 'big_in': 12, 'big_1': 16, 'big_2': 12, 'big_3': 12, 'big_go': 4, 'big_end': 22, 'bar_in': 9, 'bar_on': 12, 'bar_end': 16, 'struck_f': 10, 'struck_b': 10, 'fall': 49, **{f'{m}_walk{w}': n for m, n in (('tap1', 20), ('tap2', 20), ('tap3', 20), ('hold', 25)) for w in range(4)}}
 def painted(want, tag):
     want = list(dict.fromkeys(want)); told = {}; parts = [want[i::4] for i in range(4)]
     for i, w in enumerate(parts): json.dump(w, open(f'{S}/{tag}{i}.json', 'w'))
@@ -36,7 +36,7 @@ if WHAT == 'sheets':
     sys.exit()
 def run(m, a=0, b=None): return [(m, i) for i in range(a, LONG[m] if b is None else b)]
 rest = [('tap1', 0)]
-SEQ = [('TAP', rest * 12 + (run('tap1', 0, 20) + run('tap2', 0, 20) + run('tap3', 0, 20)) * 2 + run('tap3', 20) + rest * 6), ('HOLD', run('hold') + rest * 10), ('SWIPE', run('roll') + rest * 14 + run('roll') + rest * 10),
+SEQ = [('TAP', rest * 12 + (run('tap1', 0, 20) + run('tap2', 0, 20) + run('tap3', 0, 20)) * 2 + run('tap3', 20) + rest * 6), ('HE SHOOTS AS HE WALKS: AHEAD', [q for m in ('tap1', 'tap2', 'tap3') for q in run(m + '_walk0')]), ('AND BACK', [q for m in ('tap1', 'tap2', 'tap3') for q in run(m + '_walk2')]), ('TO HIS LEFT', [q for m in ('tap1', 'tap2') for q in run(m + '_walk1')]), ('TO HIS RIGHT', [q for m in ('tap3', 'tap1') for q in run(m + '_walk3')] + rest * 8), ('HOLD', run('hold') + rest * 10), ('SWIPE', run('roll') + rest * 14 + run('roll') + rest * 10),
        ('SWIPE AND HOLD', run('big_in') + run('big_1') + run('big_2') * 2 + run('big_3') * 3 + run('big_go') + run('big_end', 1) + rest * 8), ('THE BARRAGE', run('bar_in') + run('bar_on') * 5 + run('bar_end') + rest * 6), ('STRUCK', run('struck_f') + rest * 10 + run('struck_b') + rest * 10), ('HIS FALL', run('fall') + [('fall', 48)] * 24)]
 VIEW = [('side', (150, 226), (45.25, 0), 0), ('front', (440, 170), (32, 16), -26.565)]
 want = [f'{m}:{v[0]}:{f}' for _, l in SEQ for m, f in l for v in VIEW]
@@ -47,14 +47,20 @@ os.makedirs(f'{S}/film', exist_ok=True); n = 0; base = np.asarray(bg).copy(); Y,
 off = [np.zeros(2), np.zeros(2)]; arrows = []
 OUTP = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '1266x584', '-r', '30', '-i', '-', '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', f'{OUT}/moves.mp4'], stdin=subprocess.PIPE)
 for title, l in SEQ:
-    start = [o.copy() for o in off]; went = 0
+    went = 0
+    if title == 'HE SHOOTS AS HE WALKS: AHEAD': off = [np.array((-60., -6.)), np.array((-210., -112.))]
+    if title == 'TO HIS LEFT': off = [np.array((-50., 20.)), np.array((-150., 70.))]
+    if title == 'HOLD': off = [np.zeros(2), np.zeros(2)]
     for m, f in l:
         im = Image.fromarray(base.copy()); lay = []
         for v, (side, home, step, deg) in enumerate(VIEW):
             if m == 'roll' and f < 9: off[v] += np.array(step) * 3 / 9 * (1 if went % 2 == 0 else -1)
+            if '_walk' in m:
+                # (as the game carries him: slowed for the shot's first moment)
+                fast = 4.6 / 30 * (.4 if f < .18 * 30 else 1); w = int(m[-1]); left = (0, -22.6) if side == 'side' else (32, -16); off[v] += np.array({0: step, 1: left, 2: (-step[0], -step[1]), 3: (-left[0], -left[1])}[w]) * fast
             x, y = home[0] + off[v][0], home[1] + off[v][1]; a = np.asarray(im).astype(float); k = ((X - x - 2) / 20) ** 2 + ((Y - y - 1) / 8) ** 2 < 1; a[k] *= .58; im = Image.fromarray(a.astype('uint8'))
             p, t = told[f'{m}:{side}:{f}']; lay.append((p, x - t['ax'], y - t['ay'])); D = -27 if v else 0; bx, by = x + t['bow'][0], y + t['bow'][1]
-            if (m in ('tap1', 'tap2', 'tap3') and f == 10) or (m == 'bar_on' and f % 3 == 0): arrows.append([bx, by, D, 0, 'shot', 24.1])
+            if (m[:4] in ('tap1', 'tap2', 'tap3') and f == 10) or (m == 'bar_on' and f % 3 == 0): arrows.append([bx, by, D, 0, 'shot', 24.1])
             if m == 'hold' and f == 12: arrows += [[bx + q * 5, by, 60 if v == 0 else 45, 0, 'shot', 30] for q in (-1, 0, 1)]
             if m == 'big_go' and f == 0: arrows.append([bx, by, D, 0, 'lane', 0])
         for q in arrows[:]:
