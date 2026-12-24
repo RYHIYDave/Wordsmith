@@ -55,9 +55,9 @@ const go = (step: K): Move => ({
   ],
 });
 const SEAT: K = { sit: 1, pz: -8, px: -5, pitch: -4, bend: -3, side: 0, yaw: 0, twist: 0, hy: 0, hp: -2, gx: 12, gy: -18, gz: 38, az: -60, el: 86, roll: 98, on: 0, lx: 15, ly: 9, lz: 27 };
-const GLIDE: K = { pitch: 13, bend: -4, px: 0, pz: 0.5, sx: -11, sz: 1.5, flare: 1.06, hp: -4, gx: 7, gy: -18, gz: 33, az: -20, el: 100, roll: 138, hr: 25, lx: -11, ly: 14, lz: 29 };
+const GLIDE: K = { pitch: 13, bend: -4, px: 0, pz: 0.5, sx: -11, sz: 1.5, flare: 1.06, hp: -4, gx: 12, gy: -20, gz: 34, az: -50, el: 91, roll: 108, hr: 26, lx: -11, ly: 14, lz: 29 };
 /** (in a town the blade is no threat: the scythe stands close at her side, its blade turned from her, her free hand on her breast) */
-const TOWN: K = { gx: 9, gy: -19, gz: 34, az: -60, el: 87, roll: 98, hr: 29, lx: 8.5, ly: -1, lz: 34 };
+const TOWN: K = { gx: 12, gy: -22, gz: 34, az: -60, el: 87, roll: 98, hr: 29, lx: 8.5, ly: -1, lz: 34 };
 
 export const MOVES: Record<string, Move> = {
   stand: { n: 60, loop: true, hung: true, keys: [
@@ -134,12 +134,12 @@ export const MOVES: Record<string, Move> = {
   ] },
   roll: { n: 14, hung: true, keys: [
     [0, {}],
-    [1, { shut: 0.7, tumble: 18, axis: 16, pz: -5, pitch: 26, bend: 20, gx: 11, gy: -14, gz: 28, az: -8, el: 24, roll: 40, hr: 26, hl: 14, on: 0, lx: 9, ly: 6, lz: 24 }],
-    [2, { shut: 1, tumble: 58, axis: 15, pz: -10, pitch: 45, bend: 40, gx: 9, gy: -13.5, gz: 26, az: 0, el: 4, roll: 0, hr: 26, hl: 14, on: 0, lx: 9, ly: 6, lz: 24 }],
-    [7, { shut: 1, tumble: 300, axis: 15, pz: -10, pitch: 45, bend: 40, gx: 9, gy: -13.5, gz: 26, az: 0, el: 4, roll: 0, hr: 26, hl: 14, on: 0, lx: 9, ly: 6, lz: 24 }],
-    [9, { shut: 0.7, tumble: 360, axis: 15, pz: -9, pitch: 26, bend: 16, gx: 11, gy: -15, gz: 28, az: -14, el: 26, roll: 30, hr: 26, hl: 14, on: 0, lx: 9, ly: 6, lz: 28 }],
-    [11, { shut: 0.15, tumble: 360, axis: 15, pz: -4, pitch: 10, bend: 4, az: -50, el: 66, roll: 86, flare: 1.35 }],
-    [14, { tumble: 360, axis: 15 }],
+    [1, { shut: 0.7, tumble: 18, axis: 18, pz: -5, pitch: 26, bend: 20, gx: 11, gy: -14, gz: 28, az: -8, el: 24, roll: 40, hr: 26, hl: 14, on: 0, lx: 9, ly: 6, lz: 24 }],
+    [2, { shut: 1, tumble: 58, axis: 19, pz: -10, pitch: 45, bend: 40, gx: 9, gy: -13.5, gz: 26, az: 0, el: 4, roll: 0, hr: 26, hl: 14, on: 0, lx: 9, ly: 6, lz: 24 }],
+    [7, { shut: 1, tumble: 300, axis: 19, pz: -10, pitch: 45, bend: 40, gx: 9, gy: -13.5, gz: 26, az: 0, el: 4, roll: 0, hr: 26, hl: 14, on: 0, lx: 9, ly: 6, lz: 24 }],
+    [9, { shut: 0.7, tumble: 360, axis: 19, pz: -9, pitch: 26, bend: 16, gx: 11, gy: -15, gz: 28, az: -14, el: 26, roll: 30, hr: 26, hl: 14, on: 0, lx: 9, ly: 6, lz: 28 }],
+    [11, { shut: 0.15, tumble: 360, axis: 19, pz: -4, pitch: 10, bend: 4, az: -50, el: 66, roll: 86, flare: 1.35 }],
+    [14, { tumble: 360, axis: 19 }],
   ] },
   big_in: { n: 12, keys: [[0, {}], [5, { az: -24, el: 124, roll: 92, gx: 2, gy: -16, gz: 38, hr: 24, hl: 11, on: 0.8, yaw: -26, twist: -20, pz: 1, pitch: -3 }], [10, { ...STEP0, pz: -4 }], [12, STEP0]] },
   big_0: hold(STEP0, 0), big_1: hold(STEP1, 0.15), big_2: hold(STEP2, 0.45), big_3: hold(STEP3, 1),
@@ -159,7 +159,7 @@ export const MOVES: Record<string, Move> = {
   struck_f: { n: 11, keys: [[0, {}], [1.5, { px: -8, pz: -2, pitch: -15, bend: -14, hp: 16, side: 5, yaw: 10, lx: 14, ly: 12, lz: 36, gx: 9, gy: -20 }], [3, { px: -10, pz: -4, pitch: -11, bend: -8, hp: -14, side: 4, yaw: 10, gx: 9, gy: -20 }], [7, { px: -2, pz: -2, pitch: 9, bend: 6, hp: -4, yaw: -12, twist: -8 }], [11, {}]] },
   struck_b: { n: 11, keys: [[0, {}], [1.5, { px: 8, pz: -3, pitch: 18, bend: 16, hp: -18, side: -4, yaw: -10, gx: 9 }], [3, { px: 10, pz: -5, pitch: 15, bend: 12, hp: 14, yaw: -10, gx: 9 }], [7, { px: 3, pz: -1, pitch: -6, bend: -5, hp: 0, yaw: 8 }], [11, {}]] },
   fall: { n: 60, hung: true, keys: [
-    [0, {}], [2, { px: -7, pz: 1, pitch: -14, bend: -12, hp: 14, sx: 6, flare: 1.15 }], [6, { px: -6, pz: -1, pitch: -4, bend: -3, hp: -6, sx: 3, sit: 0.25 }],
+    [0, {}], [2, { px: -7, pz: 1, pitch: -14, bend: -12, hp: 14, sx: 6, flare: 1.15, gx: 9, gy: -19 }], [6, { px: -6, pz: -1, pitch: -4, bend: -3, hp: -6, sx: 3, sit: 0.25 }],
     [15, SEAT], [18, { ...SEAT, pz: -6.4 }], [27, { ...SEAT, hp: 3, pz: -6.8 }],
     [30, { ...SEAT, hp: 4, gone: 0.05 }], [42, { ...SEAT, hp: 6, gone: 0.55, pz: -5.6 }], [52, { ...SEAT, hp: 8, gone: 0.96, pz: -5 }], [54, { ...SEAT, hp: 8, gone: 1, pz: -5 }], [60, { ...SEAT, hp: 8, gone: 1, pz: -5 }],
   ] },

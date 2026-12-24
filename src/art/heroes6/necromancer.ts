@@ -18,6 +18,8 @@ export const FEATHER = ramp7('#0f0a26', '#161238', '#201e4c', '#2b3268', '#3b528
 export const UNDER = ramp7('#0c081e', '#120d2c', '#19163c', '#222652', '#30406a', '#4c7088', '#80a8b4');
 export const BONE = ramp7('#2a1e46', '#4a3a68', '#7a6688', '#ac9a9e', '#d6cab4', '#f4ecd0', '#fffef0');
 export const SKIN = ramp7('#3a2c5c', '#5e4a7c', '#8a749c', '#b89cb8', '#dcc4cc', '#f4e2de', '#fff4ec');
+/** Her face: bone white, and never darker than a cold ivory: the lightest thing round her head. */
+export const FACE = ramp7('#8a7c9c', '#a898ac', '#c4b6c0', '#d8cccc', '#eae2da', '#f8f4ea', '#fffef8');
 export const STEEL = ramp7('#17153c', '#2a2c60', '#46508a', '#7086b4', '#a4bcd8', '#d8ecf4', '#ffffff');
 export const HAIR = ramp7('#0a071c', '#0f0a26', '#151032', '#1c1742', '#272456', '#3c4078', '#6c80a8');
 export const HAFT = ramp7('#1c1234', '#34244c', '#56405e', '#80646e', '#ae8e84', '#d8bea4', '#f4e6cc');
@@ -50,7 +52,7 @@ export interface Pose {
 }
 export const REST: Pose = {
   px: 0, py: 0, pz: 0, yaw: 0, twist: 0, pitch: 1, bend: -2, side: 0, hy: 0, hp: 0,
-  gx: 6, gy: -25, gz: 33, az: -60, el: 83, roll: 98, hr: 28, hl: 16, on: 0, lx: 10, ly: 6, lz: 36, pol: 0, gr: 18, off: 30,
+  gx: 11, gy: -24, gz: 33, az: -60, el: 84, roll: 98, hr: 28, hl: 16, on: 0, lx: 10, ly: 6, lz: 36, pol: 0, gr: 18, off: 30,
   sx: 0, sy: 0, sz: 0, flare: 1, wind: 0, sit: 0, shut: 0, tumble: 0, axis: 15, grow: 0, gone: 0, thrown: 0,
 };
 export interface Around {
@@ -137,14 +139,16 @@ export function longBone(b: Solid7, name: string, m: number, a: V3, c: V3, r: nu
 
 /** THE HALO'S OWN TONES: the bone's, each of the five one or two parts off in its blue, so that the bake can tell whose a dot is; and what each becomes when it is lit. */
 export const HALO = [0, 1, 2, 3, 4].map((i) => BONE.map(([r, g, b]) => [r, g, b > 128 ? b - 1 - i : b + 1 + i] as const));
-export const HALO_LIT = [1, 2, 3, 3, 4, 4, 5].map((t) => LIGHT[t]);
-export interface Stuffs { feather: number; under: number; bone: number; skin: number; steel: number; hair: number; haft: number; light: number; lip: number }
+export const HALO_LIT = [2, 2, 3, 3, 3, 4, 4].map((t) => LIGHT[t]);
+export interface Stuffs { feather: number; under: number; bone: number; skin: number; face: number; brow: number; steel: number; hair: number; haft: number; light: number; lip: number }
 export function stuffs(b: Solid7): Stuffs {
   return {
     feather: b.stuff({ ramp: FEATHER, gain: 1.35, lift: 0.0, steps: [1, 1, 2, 3, 4, 5, 5], whole: 4, takes: 0.7 }),
     under: b.stuff({ ramp: UNDER, gain: 1.2, lift: -0.04, steps: [1, 1, 2, 2, 3, 4, 4], whole: 4, takes: 0.5 }),
     bone: b.stuff({ ramp: BONE, gain: 1.3, lift: 0.09, steps: [1, 2, 3, 4, 5, 5, 6], whole: 3, takes: 0.5, bold: 1.2 }),
     skin: b.stuff({ ramp: SKIN, gain: 0.95, lift: 0.15, least: 3, whole: 3, takes: 0.3 }),
+    face: b.stuff({ ramp: FACE, gain: 0.8, lift: 0.24, least: 3, steps: [3, 3, 3, 3, 4, 5, 5], whole: 4, takes: 0 }),
+    brow: b.stuff({ ramp: ramp7('#1c1038', '#1c1038', '#5a4470', '#8c7492', '#5c1f4c', '#5c1f4c', '#5c1f4c'), takes: 0 }),
     steel: b.stuff({ ramp: STEEL, gain: 1.4, lift: 0.1, steps: [1, 2, 3, 4, 5, 5, 6], gloss: 0.9, shine: 1, whole: 3, takes: 0, bold: 1.4 }),
     hair: b.stuff({ ramp: HAIR, gain: 1.2, lift: 0, steps: [1, 1, 2, 3, 4, 5, 5], whole: 4, takes: 0.3 }),
     haft: b.stuff({ ramp: HAFT, gain: 1.2, lift: 0.1, steps: [1, 2, 3, 4, 5, 5, 5], takes: 0.3, bold: 1.9 }),
@@ -160,7 +164,7 @@ export function bladeLine(top: V3, way: V3, blade: V3, grow = 0, n = 8, look: Sc
   return Array.from({ length: n + 1 }, (_, i) => bladeAt(top, way, blade, g, i / n).c);
 }
 /** (how long and how broad the blade is, and how far round it bends, at a step of the harvest) */
-function growth(g: number, look: ScytheLook = 'plain'): { long: number; wide: number; round: number } {
+export function growth(g: number, look: ScytheLook = 'plain'): { long: number; wide: number; round: number } {
   const moon = look === 'moon', L = [moon ? 50 : 31, 58, 100, 168], W = [moon ? 8.6 : 7.4, 11, 15, 20], R = [moon ? 168 : 62, moon ? 150 : 92, 128, 165], i = Math.min(2, Math.floor(clamp(g, 0, 3))), k = clamp(g, 0, 3) - i;
   return { long: mix(L[i], L[i + 1], k), wide: mix(W[i], W[i + 1], k), round: mix(R[i], R[i + 1], k) };
 }
@@ -174,8 +178,8 @@ function bladeAt(top: V3, way: V3, blade: V3, g: { long: number; wide: number; r
 }
 
 /** THE SCYTHE: a long haft of pale old wood with a grip bound dark, a socket of bone, a broad crescent of cold steel with one line of cyan along its edge. */
-export function scytheOf(b: Solid7, m: Stuffs, h: { butt: V3; top: V3; way: V3; blade: V3 }, grow: number, look: ScytheLook = 'plain'): void {
-  const { butt, top, way, blade } = h, n = norm(cross(way, blade)), g = growth(grow, look), steel = look === 'spine' ? m.bone : m.steel;
+export function scytheOf(b: Solid7, m: Stuffs, h: { butt: V3; top: V3; way: V3; blade: V3 }, grow: number, look: ScytheLook = 'plain', as?: { long: number; wide: number; round: number }): void {
+  const { butt, top, way, blade } = h, n = norm(cross(way, blade)), g = as ?? growth(grow, look), steel = look === 'spine' ? m.bone : m.steel;
   if (look === 'spine') for (let i = 0; i < 11; i++) {
     const c = add(butt, mul(way, 3 + i * 5.6));
     b.loft(`vert${i}`, m.bone, along([{ p: add(c, mul(way, -2.4)), x: 0.9, y: 0.9 }, { p: c, x: 1.9, y: 1.5 }, { p: add(c, mul(way, 2.4)), x: 0.9, y: 0.9 }], blade, 5), { cap: [true, true] });
@@ -187,7 +191,7 @@ export function scytheOf(b: Solid7, m: Stuffs, h: { butt: V3; top: V3; way: V3; 
   // (the socket: a knuckle of bone that bites the haft's head, its spur standing out behind)
   b.block('socket', m.bone, sum(top, mul(way, -1.4)), mul(blade, 2.4), mul(way, 2.6), mul(n, 1.7));
   b.loft('spur', m.bone, along([{ p: sum(top, mul(blade, -1.5)), x: 1.6, y: 1.2 }, { p: sum(top, mul(blade, -4), mul(way, 1.4)), x: 1.1, y: 0.8 }, { p: sum(top, mul(blade, -6.4), mul(way, 3.6)), x: 0.2, y: 0.2 }], n, 4), { cap: [true, true] });
-  const N = grow > 0.05 || look === 'moon' ? 12 : 6, P = Array.from({ length: N + 1 }, (_, i) => bladeAt(top, way, blade, g, i / N));
+  const N = as ? 20 : grow > 0.05 || look === 'moon' ? 12 : 6, P = Array.from({ length: N + 1 }, (_, i) => bladeAt(top, way, blade, g, i / N));
   const th = 0.8 + 0.4 * grow, moon = 1;
   const from = b.tris.length;
   for (let i = 0; i < N; i++) {
@@ -205,7 +209,7 @@ export function scytheOf(b: Solid7, m: Stuffs, h: { butt: V3; top: V3; way: V3; 
   lightTone(b, from, m.light, 4);
   if (grow > 0.05) {
     // (the bones of her dead have climbed it: ribs and long bones laid over each other along its back, the biggest at the root, each its own)
-    const many = Math.round(5 + grow * 9), reach = 0.3 + 0.7 * clamp(grow);
+    const many = Math.round((5 + grow * 9) * (as ? 1.7 : 1)), reach = as ? 1.02 : 0.3 + 0.7 * clamp(grow);
     for (let i = 0; i < many; i++) {
       const t = ((i + 0.5) / many) * reach * 0.94, q = bladeAt(top, way, blade, g, t), s = i % 2 ? 1 : -1, r1 = rnd(i, 3), r2 = rnd(i, 7);
       const c = sum(q.c, mul(q.o, q.w * (0.5 + 0.12 * r1)), mul(n, s * (1.4 + r2)));
@@ -222,6 +226,28 @@ export function scytheOf(b: Solid7, m: Stuffs, h: { butt: V3; top: V3; way: V3; 
   b.glows.push({ a: mids[0], b: mids[1], r: 5 + 3 * grow, k: 0.42 + 0.1 * grow }, { a: mids[1], b: mids[2], r: 5 + 3 * grow, k: 0.42 + 0.1 * grow });
 }
 
+const ballAt = (pelvis: V3, hips: Frame): V3 => at3(pelvis, hips[0], 3, hips[2], 3);
+/** THE SCYTHE AS SHE ROLLS: it goes over with her: the haft bent along her spine, the blade curled on round before her, a hoop with her inside it, and
+ * her two hands on it over her shoulders. */
+function hoopOf(b: Solid7, m: Stuffs, c: V3, f: Frame, look: ScytheLook = 'plain'): void {
+  const [F, L, U] = f, R = 15.4, at = (deg: number, r = R, l = 0): V3 => sum(c, mul(F, r * sin(deg)), mul(U, r * cos(deg)), mul(L, l));
+  // (from low behind her, up her back, to over her head: the haft; from there forward and down before her, under her: the blade)
+  const H0 = -205, H1 = 6, bone = look === 'spine';
+  b.loft('haft', bone ? m.bone : m.haft, along(Array.from({ length: 12 }, (_, i) => ({ p: at(H0 + ((H1 - H0) * i) / 11), x: bone && i % 2 ? 1.7 : 1.2, y: bone && i % 2 ? 1.5 : 1.2 })), L, 5), { cap: [true, true] });
+  b.block('socket', m.bone, at(H1 + 3), mul(sub(at(H1 + 90, 1), c), 2.3), mul(sub(at(H1, 1), c), 2.4), mul(L, 1.7));
+  const N = 9, steel = bone ? m.bone : m.steel, w = (t: number): number => (look === 'moon' ? 8.6 : 7.6) * Math.pow(1 - t, 0.62) + 0.1, A = (t: number): number => H1 + 6 + 128 * t, from = b.tris.length;
+  for (let i = 0; i < N; i++) {
+    const t0 = i / N, t1 = (i + 1) / N;
+    for (const s of [-1, 1]) {
+      b.quad('blade', steel, at(A(t0), R + w(t0) * 0.75), at(A(t1), R + w(t1) * 0.75), at(A(t1), R + w(t1) * 0.35, s), at(A(t0), R + w(t0) * 0.35, s), -0.08);
+      b.quad('blade', steel, at(A(t0), R + w(t0) * 0.35, s), at(A(t1), R + w(t1) * 0.35, s), at(A(t1), R - w(t1) * 0.05), at(A(t0), R - w(t0) * 0.05), 0.05);
+    }
+    b.quad('edge', m.light, at(A(t0), R - w(t0) * 0.05), at(A(t1), R - w(t1) * 0.05), at(A(t1), R - w(t1) * 0.05 - 1.2), at(A(t0), R - w(t0) * 0.05 - 1.2));
+    if (look === 'thorn' && i % 2 === 0 && i) feather(b, `thorn${i}`, m.bone, at(A(t0), R + w(t0) * 0.7), sub(at(A(t0) - 40, 1), c), L, 5.5, 3);
+  }
+  lightTone(b, from, m.light, 4);
+  for (const s of [-1, 1]) b.ball(`fist${s}`, m.skin, at(-34 + s * 13, R, 0), mul(F, 1.9), mul(L, 2.2), mul(U, 1.9), 3, 6);
+}
 /** A SKULL in relief: a dome, cheekbones, dark holes with a spark in them, a jaw. `f`: the way it looks, its left, its up. */
 export function skullOf(b: Solid7, m: Stuffs, name: string, c: V3, f: Frame, r: number, spark: number): void {
   const [F, L, U] = f;
@@ -255,7 +281,7 @@ export function lay(p: Pose, side: WuSide, a: Around = {}): { b: Solid7; bones: 
       return lerp3(x, s, seat);
     };
     const R = (u: number): number => RAD[Math.min(4, Math.floor(u * 5))] + (RAD[Math.min(5, Math.floor(u * 5) + 1)] - RAD[Math.min(4, Math.floor(u * 5))]) * (u * 5 - Math.min(4, Math.floor(u * 5)));
-    const ball: V3 = at3(pelvis, hips[0], 3, hips[2], 3);
+    const ball: V3 = ballAt(pelvis, hips);
     /** A place on the gown: down it (0 waist, 1 hem) and round it (0 before her). */
     const G = (u: number, deg: number, out = 0): V3 => {
       const w = deg + p.yaw + p.wind * u * u, c = mid(u), train = Math.max(0, -cos(deg)) * u * u * u * 7 * (1 - seat);
@@ -327,7 +353,7 @@ export function lay(p: Pose, side: WuSide, a: Around = {}): { b: Solid7; bones: 
       feather(b, `m${row}_${j}`, m.feather, root, sum(mul(o, 0.8 + 0.3 * sideways), mul(cu, -0.72 + 0.16 * sideways)), add(cu, mul(o, 0.55)), L, row ? 4.4 : 5.2, 0.9, j % 2 ? 0.03 : -0.03, m.under);
     }
     // --- THE ARMS: the upper arm in feathers, the forearm bare and pale, long fingers closed round the haft
-    if (here(34)) for (const s of p.shut > 0.45 ? [-1] : [1, -1]) {
+    if (here(34) && p.shut <= 0.45) for (const s of [1, -1]) {
       const sh = s > 0 ? h.shL : h.shR, el = s > 0 ? h.elL : h.elR, hand = s > 0 ? h.haL : h.haR, N = s > 0 ? 'L' : 'R';
       const holds = (s < 0 || p.on > 0.8) && !p.thrown;
       const ud = norm(sub(el, sh)), fd = norm(sub(hand, el)), wrist = add(hand, mul(fd, -1.6));
@@ -350,31 +376,33 @@ export function lay(p: Pose, side: WuSide, a: Around = {}): { b: Solid7; bones: 
     // --- THE HEAD: black hair drawn back from a high brow and falling behind; a real woman's face, pale and still; eyes of cyan
     if (here(41)) {
       const [ff, fl, fu] = face;
-      const at = (x: number, y: number, z: number): V3 => sum(head, mul(ff, x), mul(fl, y), mul(fu, z));
-      const O = [[0, 1], [38, 0.99], [72, 0.93], [108, 0.95], [180, 0.9], [252, 0.95], [288, 0.93], [322, 0.99]] as const;
-      const oval = (z: number, x: number, y: number, o = 0): V3[] => O.map(([d, k]) => at(o + x * k * cos(d), y * sin(d), z));
-      b.loft('face', m.skin, [oval(-4.7, 1.0, 1.0, 2.0), oval(-3.6, 1.8, 2.1, 1.7), oval(-1.4, 3.4, 3.3, 0.6), oval(0.6, 3.5, 3.6, 0.5), oval(2.6, 3.5, 3.4, 0.4), oval(4.3, 2.4, 2.4, 0.2)], { cap: [true, true] });
-      b.tri('nose', m.skin, at(4.1, 0, 0.7), at(4.0, 0.75, -1.5), at(5.0, 0, -1.5), 0.04);
-      b.tri('nose', m.skin, at(4.1, 0, 0.7), at(4.0, -0.75, -1.5), at(5.0, 0, -1.5), -0.06);
+      const K = 1.16, at = (x: number, y: number, z: number): V3 => sum(head, mul(ff, x * K), mul(fl, y * K), mul(fu, z * K + 0.5));
+      // (a long oval, its front broad and nearly flat, so that both eyes are seen from three-quarters too)
+      const O = [[0, 1], [42, 1.06], [74, 0.98], [110, 0.92], [180, 0.86], [250, 0.92], [286, 0.98], [318, 1.06]] as const;
+      const oval = (z: number, x: number, y: number, o = 0): V3[] => O.map(([d, k]) => at(o + x * k * cos(d), y * k * sin(d), z));
+      b.loft('face', m.face, [oval(-5.0, 1.1, 1.1, 1.9), oval(-3.8, 2.0, 2.2, 1.5), oval(-1.6, 3.2, 3.4, 0.7), oval(0.8, 3.3, 3.7, 0.5), oval(2.8, 3.2, 3.5, 0.4), oval(4.4, 2.2, 2.4, 0.1)], { cap: [true, true] });
       for (const s of [-1, 1]) {
-        // (a cyan eye under a dark lid; the lid's outer corner a dot longer, and a brow of shade over it)
-        const eye = at(4.0, s * 1.75, 0.0);
-        b.dot(eye, m.light, 4, 'face', 0, 0, 2.2);
-        b.dot(eye, m.lip, 1, 'face', 0, -1, 2.2);
-        b.dot(at(3.6, s * 2.6, 0.0), m.lip, 1, 'face', 0, -1, 2.2);
+        // (each eye cyan, a dark brow and lid over it; the far one too, while it is this side of the nose)
+        const eye = at(3.5, s * 1.75, 0.4), out = at(3.2, s * 2.55, 0.4);
+        b.dot(eye, m.light, 3, 'face', 0, 0, 2.6);
+        b.dot(eye, m.brow, 1, 'face', 0, -1, 2.6);
+        b.dot(out, m.brow, 1, 'face', 0, -1, 2.6);
       }
-      b.quad('lips', m.lip, at(4.3, -1.05, -2.35), at(4.3, 1.05, -2.35), at(4.1, 0.8, -3.2), at(4.1, -0.8, -3.2), 0.1);
-      // the hair: a cap from the brow back, two locks before the ears, a long smooth fall down her back
+      // (the shade of the nose falls to the side away from the light; the lips two dots, dark)
+      b.dot(at(4.0, 0, -0.9), m.brow, 3, 'face', 1, 0, 3);
+      b.dot(at(3.9, 0.45, -2.5), m.brow, 5, 'face', 0, 0, 3);
+      b.dot(at(3.9, -0.45, -2.5), m.brow, 5, 'face', 0, 0, 3);
+      // the hair: from a high brow back over the skull, behind the cheeks and down her back; nothing of it before the ear
       const cap = (z: number, x: number, y: number, o: number, from: number): V3[] => Array.from({ length: 9 }, (_, j) => { const d = from + ((360 - 2 * from) * j) / 8; return at(o + x * cos(d), y * sin(d), z); });
-      b.loft('hair', m.hair, [cap(5.4, 1.6, 1.5, -0.6, 6), cap(4.3, 3.9, 3.6, -0.3, 10), cap(3.0, 4.3, 4.0, -0.3, 30), cap(1.9, 4.4, 4.2, -0.5, 62), cap(-0.6, 4.4, 4.3, -0.9, 88), cap(-3.6, 4.0, 3.9, -1.3, 100)], { open: true, cap: [true, false] });
-      const lag = clamp(-p.sx * 0.1, -2, 3), fall = (k: number, w: number): V3[] => [-1, -0.4, 0.4, 1].map((x) => sum(at(-3.6 - 0.8 * k - (1 - Math.abs(x)) * 1.5 + 0, x * w, -2.4 + 0), [-lag * k * k, 0, 0], mul(cu, -9.5 * k), mul(cf, -2.4 * Math.sin(Math.min(1, k) * 1.5))));
+      b.loft('hair', m.hair, [cap(5.4, 1.6, 1.5, -0.7, 6), cap(4.5, 3.6, 3.5, -0.6, 14), cap(3.3, 4.2, 4.1, -0.7, 52), cap(1.4, 4.4, 4.3, -0.9, 84), cap(-1.4, 4.3, 4.3, -1.1, 98), cap(-4.4, 3.9, 3.9, -1.5, 106)], { open: true, cap: [true, false] });
+      const lag = clamp(-p.sx * 0.1, -2, 3), fall = (k: number, w: number): V3[] => [-1, -0.4, 0.4, 1].map((x) => sum(at(-3.8 - 0.8 * k - (1 - Math.abs(x)) * 1.5, x * w, -2.4), [-lag * k * k, 0, 0], mul(cu, -9.5 * k), mul(cf, -2.4 * Math.sin(Math.min(1, k) * 1.5))));
       b.loft('fall', m.hair, [fall(0, 3.6), fall(0.35, 3.0), fall(0.8, 2.2), fall(1.3, 0.5)], { open: true });
-      for (const s of [-1, 1]) b.quad(`lock${s}`, m.hair, at(2.6, s * 3.0, 3.6), at(0.2, s * 4.5, 2.4), at(1.6, s * 4.6, -9.4), at(3.6, s * 3.2, -8.2), s > 0 ? 0 : -0.04);
     }
-    // --- THE HALO: five long ribs spread like a fan, standing free behind her head. It turns itself a little to whoever looks, so that all five are always told apart
+    // --- THE HALO: five long finger bones, end to end in a broken ring, standing free behind her head, air all round. It turns itself a little to whoever looks, so that all five are told apart
     haloOf(b, m, h, side, a, p);
   }
-  if (a.only !== 'her' && !p.thrown && p.gone < 0.9) {
+  if (solid && p.shut > 0.45) hoopOf(b, m, sum(ballAt(pelvis, hips)), hips, a.scythe);
+  else if (a.only !== 'her' && !p.thrown && p.gone < 0.9) {
     const from = b.tris.length;
     scytheOf(b, m, h, p.grow, a.scythe);
     // (as she goes it goes with her, piece by piece, from the butt up)
@@ -384,7 +412,7 @@ export function lay(p: Pose, side: WuSide, a: Around = {}): { b: Solid7; bones: 
   if (p.tumble) {
     const c: V3 = [p.px, p.py, p.axis], turn = (v: V3): V3 => { const q = sub(v, c); return [c[0] + q[0] * cos(p.tumble) + q[2] * sin(p.tumble), v[1], c[2] - q[0] * sin(p.tumble) + q[2] * cos(p.tumble)]; };
     const way = (n: V3): V3 => [n[0] * cos(p.tumble) + n[2] * sin(p.tumble), n[1], -n[0] * sin(p.tumble) + n[2] * cos(p.tumble)];
-    for (const x of b.tris) if (!/^(haft|butt|socket|spur|blade|edge|thorn|vert|upperR|cuffR|foreR|fistR|whirl)/.test(b.parts()[x.g])) { (x as { p: unknown }).p = x.p.map(turn); x.n = way(x.n); }
+    for (const x of b.tris) if (!/^whirl/.test(b.parts()[x.g])) { (x as { p: unknown }).p = x.p.map(turn); x.n = way(x.n); }
     b.dots.forEach((d) => { d.p = turn(d.p); });
   }
   return { b, bones: h };
@@ -398,22 +426,25 @@ function haloOf(b: Solid7, m: Stuffs, h: Her, side: WuSide, a: Around, p: Pose):
   if (Math.abs(off) > 90) { flip = 180; off = off > 0 ? off - 180 : off + 180; }
   const yaw = eyeYaw + flip + clamp(off, -14, 14), n: V3 = [cos(yaw), sin(yaw), 0], up0 = sq(fu, n, [0, 0, 1]), l0 = cross(up0, n);
   const up = norm(lerp3(up0, mul(n, 1), lie * 0.22)), L = l0, N = cross(L, up);
-  const c0 = sum(h.head, mul(ff, -3.8), mul(fu, 0.6)), c: V3 = [mix(c0[0], h.pelvis[0], lie * 0.6), mix(c0[1], h.pelvis[1], lie * 0.6), mix(c0[2] - 0, 1.5, lie)];
+  const c0 = sum(h.head, mul(ff, -5.2), mul(fu, 1.6)), c: V3 = [mix(c0[0], h.pelvis[0], lie * 0.6), mix(c0[1], h.pelvis[1], lie * 0.6), mix(c0[2] - 0, 1.5, lie)];
   const dead = a.dead ?? 0, ORDER = [2, 1, 3, 0, 4], q = (r: number, deg: number): V3 => sum(c, mul(up, r * cos(deg)), mul(L, r * sin(deg)));
+  const R = 13 * (1 - 0.5 * smooth(p.shut));
   for (let i = 0; i < 5; i++) {
-    const s = i - 2, deg = s * 22, lit = ORDER.indexOf(i) < dead, long = [15, 14.4, 13][2 - Math.abs(s)] * (1 - 0.42 * smooth(p.shut));
-    // (each a rib: out from behind the head, bent outward and back in at its point)
-    const P = [0.33, 0.52, 0.72, 0.9, 1.06].map((k, j) => ({ p: add(q(long * k, deg + (s ? Math.sign(s) * 3 * Math.sin((k - 0.33) * 4.4) : 0)), mul(N, -1.6 * Math.sin(k * 3))), x: [0.9, 1.15, 1.2, 0.8, 0.1][j], y: [0.9, 0.9, 0.9, 0.6, 0.1][j] }));
-    const from = b.tris.length;
-    const own = a.marked ? b.stuff({ ramp: HALO[i], gain: 1.3, lift: 0.09, steps: [1, 2, 3, 4, 5, 5, 6], whole: 3, takes: 0, bold: 1.2 }) : m.bone;
-    b.loft(`halo${i}`, lit ? m.light : own, along(P, N, 5), { cap: [true, true] });
-    if (lit) {
-      for (let j = from; j < b.tris.length; j++) (b.tris[j].uv as unknown as number[]).fill(dot(b.tris[j].n, N) > 0.25 || dot(b.tris[j].n, N) < -0.25 ? 4 : 3);
-      b.glows.push({ a: P[0].p, b: P[2].p, r: 3.4, k: 0.5 });
+    const s = i - 2, mid = s * 47, lit = ORDER.indexOf(i) < dead;
+    // (a finger bone along the ring: a knuckle at each end, thin between, a little flatter than the ring itself)
+    const at1 = (k: number, out = 0): V3 => add(q(R + out + 0.5 * Math.cos(k * Math.PI), mid + k * 17), [0, 0, 0]);
+    const P = [-1, -0.84, -0.6, 0, 0.6, 0.84, 1].map((k, j) => ({ p: at1(k), x: [0.8, 1.6, 1.15, 1.0, 1.15, 1.6, 0.8][j], y: [0.7, 1.2, 0.8, 0.7, 0.8, 1.2, 0.7][j] }));
+    b.loft(`halo${i}`, m.bone, along(P, N, 5), { cap: [true, true] });
+    // (its marrow, a thread down the shaft and out at the upper tip: that is what burns)
+    const own = a.marked ? b.stuff({ ramp: HALO[i], gain: 1.3, lift: 0.09, steps: [3, 3, 4, 4, 5, 5, 5], takes: 0, bold: 1.8 }) : lit ? m.light : -1, from = b.tris.length;
+    if (own >= 0) for (const f of [1, -1]) {
+      const w = (k: number, o: number): V3 => add(at1(k, o), mul(N, f * 1.25));
+      for (const [k0, k1, h] of [[-0.62, 0, 0.42], [0, 0.62, 0.42]] as const) b.quad(`marrow${i}`, own, w(k0, -h), w(k1, -h), w(k1, h), w(k0, h));
+      const e = s < 0 ? 1 : -1, t0 = s === 0 ? 1 : e; // (the tip that points up the ring)
+      b.quad(`marrow${i}`, own, add(w(t0 * 0.8, -0.9), mul(N, f * 0.5)), add(w(t0 * 1.02, -0.9), mul(N, f * 0.5)), add(w(t0 * 1.02, 0.9), mul(N, f * 0.5)), add(w(t0 * 0.8, 0.9), mul(N, f * 0.5)));
     }
+    if (lit && !a.marked) { for (let j = from; j < b.tris.length; j++) (b.tris[j].uv as unknown as number[]).fill(3); b.glows.push({ a: P[1].p, b: P[5].p, r: 2.2, k: 0.4 }); }
   }
-  // (what they stand in: one bent bone round the back of her head)
-  if (!lie || lie < 0.95) b.loft('brow', m.bone, along([-70, -35, 0, 35, 70].map((d) => ({ p: add(q(4.7, d), mul(N, -0.4)), x: 0.9, y: 0.9 })), N, 4), { cap: [true, true], dk: () => -0.1 });
 }
 
 export const SPIN: Readonly<Record<WuSide, number>> = { front: 0, toward: -45, frontL: -90, sideL: -135, backL: 180, away: 135, back: 90, side: 45 };
@@ -423,9 +454,11 @@ export const CANVAS: Canvas = { w: 240, h: 200, ax: 120, ay: 142 };
 export interface Painted { px: Px; drawn: Drawn7; bones: Her; at: (p: V3) => readonly [number, number]; edge: V3[] }
 
 /** THE FRIEND'S EDGE round what is large enough to wear one: a feather adrift or a splinter with a ring round it would be a bubble. */
-export function rimmed(d: Drawn7, rim: string | null, least = 60): Drawn7 {
+export function rimmed(d: Drawn7, rim: string | null, least = 60, bare?: RegExp): Drawn7 {
   if (!rim) return d;
   const { w, h } = d.px, o = d.px.d, seen = new Uint8Array(w * h), small: number[] = [];
+  // (what wears none whatever its size: her halo, so that a bone unlit is bone and nothing else)
+  if (bare) for (let k = 0; k < w * h; k++) if (d.piece[k] >= 0 && bare.test(d.names[d.piece[k]] ?? '')) { small.push(k); seen[k] = 1; }
   for (let k0 = 0; k0 < w * h; k0++) {
     if (seen[k0] || !o[k0 * 4 + 3]) continue;
     const own = [k0];
@@ -443,7 +476,7 @@ export function rimmed(d: Drawn7, rim: string | null, least = 60): Drawn7 {
 export function paintNecromancer(p: Pose, side: WuSide, a: Around = {}, c: Canvas = CANVAS, rim: string | null = WU_RIM, still?: { p: Pose; a: Around }): Painted {
   const st = turnedStage(stage('front', c.ax, c.ay, c), SPIN[side]);
   const { b, bones } = lay(p, side, a), s = still ? lay(still.p, side, still.a).b : null;
-  const drawn = rimmed(paint7(b, st, [], c.w, c.h, null, s), rim);
+  const drawn = rimmed(paint7(b, st, [], c.w, c.h, null, s), rim, 60, /^(halo|marrow)/);
   return { px: drawn.px, drawn, bones, at: (v) => st.at(v) as readonly [number, number], edge: bladeLine(bones.top, bones.way, bones.blade, p.grow, 8, a.scythe) };
 }
 export { spun };

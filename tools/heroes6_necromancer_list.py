@@ -18,12 +18,12 @@ for s in ('front','side','toward','frontL','sideL','back','away'):
 for f in (0,9,14): dead(f'rise_{f}','dead_rise',f,'front',1)
 for f in (3,8,11): dead(f'crum_{f}','dead_crumble',f,'side',2)
 for f in (1,3,7): dead(f'burst_{f}','dead_burst',f,'front',3)
-for i,t in enumerate((0,40,100,160,220)):
-    for s in ('side','front'): L.append([f'wheel{i}_{s}','wheel',t,s,3])
+for i,t in enumerate((20,60,130,200,290)):
+    for s in ('side','front'): L.append([f'wheel{i}_{s}','wheel',t,s,3,1])
 for i in range(12): L.append([f'bone{i}','bone',i%3,i*31])
 for f in (20,38,46,58): her(f'fall_{f}','fall',f,'front')
 for i in range(8):
     L.append([f'small{i}','dead',['dead_run','dead_strike','dead_stand','dead_run'][i%4],[2,8,4,9][i%4],['front','side','front','side'][i%4],i,0.66])
-L.append(['giant','dead','dead_strike',10,'front',1,2.5]); L.append(['giantw','dead','dead_strike',6,'side',1,2.5])
+L.append(['giantw','giant','toward'])
 her('souls','big_1',4,'front',dead=0); her('fallen','fall',58,'front')
 json.dump(L,open(sys.argv[1],'w'))

@@ -1,5 +1,5 @@
 // THE NECROMANCER'S PAGES AND FILMS, HER FIGURES CUT OUT: npx tsx tools/heroes6_necromancer_actors.ts <out dir> <list.json>
-//   list: [name, 'her', move, picture, side, {dead, scythe, fx, only}] | [name, 'dead', move, picture, side, who] | [name, 'wheel', turn, side, step, scythe] | [name, 'bone', kind, turn] ; writes <name>.png and actors.json (ax, ay)
+//   list: [name, 'her', move, picture, side, {dead, scythe, fx, only}] | [name, 'dead', move, picture, side, who] | [name, 'wheel', turn, side, step, curl] | [name, 'giant', side] | [name, 'bone', kind, turn] ; writes <name>.png and actors.json (ax, ay)
 // @ts-ignore
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 // @ts-ignore
@@ -7,7 +7,7 @@ import { encodePng } from './png.mjs';
 import type { Px } from '../src/engine/px';
 import { paintMove, poseOf } from '../src/art/heroes6/necromancer_moves';
 import { sweepInto } from '../src/art/heroes6/necromancer_sweep';
-import { DEAD_CANVAS, WHEEL_CANVAS, deadPose, paintBone, paintDead, paintWheel } from '../src/art/heroes6/necromancer_dead';
+import { DEAD_CANVAS, WHEEL_CANVAS, deadPose, paintBone, paintDead, paintGiant, paintWheel } from '../src/art/heroes6/necromancer_dead';
 import { paintWithoutCanvas } from '../tests/helpers';
 declare const process: { argv: string[] };
 declare const Buffer: { from(b: unknown): Uint8Array };
@@ -30,8 +30,9 @@ for (const [name, kind, ...a] of list as [string, string, ...never[]][]) {
     const c = big ? { w: 520, h: 400, ax: 260, ay: 300 } : { w: 280, h: 240, ax: 140, ay: 165 }, p = paintMove(mv, f / 30, side, { dead: o.dead ?? 0, scythe: o.scythe, only: o.only }, c);
     if (o.fx) sweepInto(p, mv, f, c.w, c.h);
     put(name, p.px, c.ax, c.ay);
-  } else if (kind === 'dead') { const [mv, f, side, who, size] = a as unknown as [string, number, 'front', number, number], c = (size ?? 1) > 1.5 ? { w: 320, h: 300, ax: 160, ay: 210 } : DEAD_CANVAS; put(name, paintDead(deadPose(mv, f), side, who ?? 0, c, undefined, size ?? 1), c.ax, c.ay); }
-  else if (kind === 'wheel') { const [turn, side, step, look] = a as unknown as [number, 'front', number, 'plain']; put(name, paintWheel(turn, side, step ?? 3, look ?? 'plain'), WHEEL_CANVAS.ax, WHEEL_CANVAS.ay); }
+  } else if (kind === 'dead') { const [mv, f, side, who, size] = a as unknown as [string, number, 'front', number, number], c = DEAD_CANVAS; put(name, paintDead(deadPose(mv, f), side, who ?? 0, c, undefined, size ?? 1), c.ax, c.ay); }
+  else if (kind === 'wheel') { const [turn, side, step, curl] = a as unknown as [number, 'front', number, number]; put(name, paintWheel(turn, side, step ?? 3, curl ?? 1), WHEEL_CANVAS.ax, WHEEL_CANVAS.ay); }
+  else if (kind === 'giant') put(name, paintGiant(a[0] as unknown as 'front'), 150, 190);
   else { const [k, turn] = a as unknown as [number, number]; put(name, paintBone(k, turn), 20, 20); }
 }
 writeFileSync(`${dir}/actors.json`, JSON.stringify(out));

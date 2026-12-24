@@ -27,7 +27,7 @@ sheet([(n, [P.pic(n, s, i, 3) for s in range(8)]) for n, i in (('stand', 0), ('r
 sheet([(f'{n} dead', [P.pic('stand', s, 0, n) for s in range(8)]) for n in range(6)], 120, 100, 80, 'baked_halo', 2)
 sheet([(g or 'plain', [Baked('necromancer_anew' + g).pic(n, s, i, 3) for n, i in (('stand', 0), ('tap1', 8)) for s in (0, 1, 6, 7)]) for g in ('', '-thorn', '-moon', '-spine')], 150, 118, 88, 'baked_scythes', 2)
 W, B = Baked('necromancer_anew_wheel'), Baked('necromancer_anew_dead')
-sheet([(f'big_{k}', [P.pic(f'big_{k}', s, 10) for s in range(8)]) for k in (1, 2, 3)] + [(f'wheel_{k}', [W.pic(f'wheel_{k}', s, s) for s in range(8)]) for k in (1, 2, 3)], 240, 180, 150, 'baked_harvest')
+sheet([(f'big_{k}', [P.pic(f'big_{k}', s, 4) for s in range(8)]) for k in (1, 2, 3)] + [(f'wheel_{k}', [W.pic(f'wheel_{k}', s, s) for s in range(8)]) for k in (1, 2, 3)], 240, 180, 150, 'baked_harvest')
 sheet([(n, [B.pic(n, s, i) for s in range(8)]) for n, i in (('dead_stand', 0), ('dead_strike', 8), ('dead_run', 2), ('dead_leap', 8), ('dead_burst', 4))], 100, 80, 62, 'baked_dead', 2)
 t = ['| file | list | pictures | seconds | lands: picture, second | goes round from | next tap from | tip at the blow, from the right side |', '|---|---|---|---|---|---|---|---|']
 for g in ('necromancer_anew', 'necromancer_anew_dead', 'necromancer_anew_wheel'):

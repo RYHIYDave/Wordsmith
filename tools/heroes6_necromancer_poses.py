@@ -21,4 +21,4 @@ def sheet(rows, cw, ch, foot, name, k=2):
                 if hit and f == hit: d.rectangle((x + 10, y + 4, x + cw * k - 10, y + 8), fill=(60, 220, 232))
                 d.text((x + 6, y + ch * k - 26), str(f), font=F, fill=(130, 128, 160))
     o.save(f'{sys.argv[3]}/{name}.png', optimize=True); print(name, o.size)
-sheet(R, 120, 112, 88, 'poses'); sheet(B, 220, 170, 140, 'poses_harvest', 1); sheet(DD, 90, 76, 56, 'poses_dead')
+sheet(R, 124, 116, 90, 'poses'); sheet(B, 220, 170, 140, 'poses_harvest', 1); sheet(DD, 104, 92, 68, 'poses_dead')

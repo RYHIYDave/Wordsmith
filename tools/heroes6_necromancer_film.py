@@ -25,7 +25,7 @@ def wheel(t):
     a, b = FLY
     if not a <= t < b: return None
     k = (t - a) / (b - a); far = math.sin(k * math.pi); far = 1 - (1 - min(1, far * 1.02)) ** 1.25
-    return 1.5 + 5.7 * far, ((t - a) * 47) % 360, k
+    n = t - a; return (0.7, 1.3, 2.0)[n] if n < 3 else max(2.0, 1.2 + 6.0 * far) if k < 0.5 else 1.0 + 6.2 * far, (-10 + n * 40) % 360, k, (0.3, 0.6, 0.85)[n] if n < 3 else 1
 DEAD = [(-1.3, -46, 0, 24), (1.2, 50, 1, 25), (-0.9, 52, 2, 48), (1.6, -48, 3, 49), (-2.0, 6, 4, 72)]      # her dead: tiles ahead of her, dots aside, which, when it crumbles
 CROWD = [(2.3, -8, 'skeleton'), (3.1, 12, 'dagger'), (3.8, -14, 'cultist'), (4.5, 6, 'skeleton'), (5.2, -4, 'dagger'), (5.9, 14, 'skeleton'), (4.2, 60, 'cultist'), (3.0, -62, 'skeleton')]
 def names():
@@ -36,7 +36,7 @@ def names():
             for f in range(30): L[f'st_{f}_{side}_{w}'] = ['dead', 'dead_stand', f, side, w]
             for f in range(13): L[f'cr_{f}_{side}_{w}'] = ['dead', 'dead_crumble', f, side, w]
         for a in range(0, 360, 1):
-            if any(wheel(t) and round(wheel(t)[1]) == a for t in range(END)): L[f'wh_{a}_{side}'] = ['wheel', a, side, 3]
+            for u in {wheel(t)[3] for t in range(END) if wheel(t) and wheel(t)[1] == a}: L[f'wh_{a}_{side}_{u}'] = ['wheel', a, side, 3, u]
         for f in range(14): L[f'roll_{f}_{side}'] = ['her', 'roll', f, side, {'dead': 3}]
         for f in range(60): L[f'stand_{f}_{side}_3'] = ['her', 'stand', f, side, {'dead': 3}]
         for f in range(20): L[f'run_{f}_{side}'] = ['her', 'run', f, side, {'dead': 3}]
@@ -49,13 +49,15 @@ from PIL import ImageDraw
 P.A = json.load(open(f'{S}/act2/actors.json')); from PIL import Image
 def act(n): a = P.A[n]; return Image.open(f'{S}/act2/{n}.png').convert('RGBA'), a['ax'], a['ay']
 P.act = act; P.PLATE = Image.open(f'{S}/plate_clean.png').convert('RGB')
-AT = {'side': (0, 176), 'front': (0, 120)}; HER = {'side': (190, 118), 'front': (178, 112)}
+AT = {'side': (0, 112), 'front': (0, 94)}; HER = {'side': (170, 178), 'front': (150, 146)}
 def harvest(a):
     side, t = a; (m, f), d = pose(t); s = P.Scene(1266, 584, 2, AT[side]); hx, hy = HER[side]; ux, uy = WAY[side]; T = TILE[side]
     # (from the front the way runs down the picture: the crowd stands along it)
     at = lambda far, off: (hx + ux * far * T - uy * off, hy + uy * far * T + ux * off * 0.55)
     w = wheel(t); reach = max([wheel(q)[0] for q in range(FLY[0], t + 1) if wheel(q)] or [0])
-    if reach > 1: s.furrow(*at(0.9, 0), *at(reach, 0), 10, hot=150 if w and w[2] < 0.55 else 1)
+    if reach > 1.2:
+        # (each place of the gash is torn open as the wheel goes out over it, and is closed again within a second)
+        when = lambda d: next((q for q in range(FLY[0], FLY[1]) if wheel(q)[0] >= 0.9 + d / T), FLY[1]); s.furrow(*at(0.9, 0), *at(reach, 0), hot=110 if w and w[2] < 0.5 else 1, left=lambda d: max(0.0, min(1.0, 1.35 - (t - when(d)) / 24)))
     lit = 1 + (t - 36) / 60 if 36 < t < GO + 12 else 1
     s.her(f'{m}_{f}_{side}_{d}', hx, hy, glow=lit)
     for x, y, k, when in DEAD:
@@ -74,7 +76,7 @@ def harvest(a):
         if n < 14:
             R = random.Random(i)
             for j in range(7): v = n / 14; g = R.random() * 6.28; s.put(act(f'bone{(j * 3 + n // 2) % 12}'), X + math.cos(g) * v * 50 + ux * v * 40, Y + math.sin(g) * v * 24, lift=90 * v * (1 - v) * R.uniform(0.6, 1.4))
-    if w: X, Y = at(w[0], 0); s.put(act(f'wh_{round(w[1])}_{side}'), X, Y, z=6); s.light(X, Y, 120, 0.75); s.dust(X - ux * 20, Y, 70, 34, 16, t)
+    if w: X, Y = at(w[0], 0); s.put(act(f'wh_{w[1]}_{side}_{w[3]}'), X, Y, z=6); s.light(X, Y, 120, 0.75); s.dust(X - ux * 20, Y, 40, 34, 12, t)
     im = s.done()
     if GO + 12 + 8 <= t < GO + 12 + 11: k = (3, -2, 1)[t - GO - 20]; c = im.copy(); c.paste(im, (k, k)); im = c
     return cap(im, 'THE HARVEST' if side == 'side' else 'THE HARVEST, FROM THE FRONT')

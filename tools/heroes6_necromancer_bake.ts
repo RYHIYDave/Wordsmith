@@ -10,7 +10,7 @@ import { crc32, deflateSync, gunzipSync, gzipSync } from 'node:zlib';
 import { HALO, HALO_LIT, SIDES } from '../src/art/heroes6/necromancer';
 import type { ScytheLook } from '../src/art/heroes6/necromancer';
 import { MOVES, paintMove, poseOf } from '../src/art/heroes6/necromancer_moves';
-import { DEAD_CANVAS, DEAD_MOVES, WHEEL_CANVAS, deadPose, paintBone, paintDead, paintWheel } from '../src/art/heroes6/necromancer_dead';
+import { CURL, DEAD_CANVAS, DEAD_MOVES, WHEEL_CANVAS, deadPose, paintBone, paintDead, paintWheel } from '../src/art/heroes6/necromancer_dead';
 import type { Px } from '../src/engine/px';
 import { paintWithoutCanvas } from '../tests/helpers';
 declare const process: { argv: string[] };
@@ -29,13 +29,15 @@ export const LISTS: List[] = [
   { name: 'town_stand', pack: 'town', at: every(3, 0, run('town_stand')), loop: 0 }, { name: 'town_walk', pack: 'town', at: every(2, 0, run('town_walk')), loop: 0 },
   tap('tap1'), tap('tap2'), tap('tap3'),
   { name: 'hold', pack: 'reap', at: every(2, 8, run('hold')), hit: MOVES.hold.hit },
-  { name: 'roll', pack: 'go', at: run('roll') },
+  { name: 'roll', pack: 'go', at: run('roll', 13) },
   // (0.8 s to the first step: she takes hold, and waits with the bare blade)
   { name: 'big_in', pack: 'big', at: [...run('big_in'), ...every(2, 0, run('big_0', 12))] },
-  ...[1, 2, 3].map((k): List => ({ name: `big_${k}`, pack: 'big', at: [...run(`big_up${k}`), ...every(2, 0, run(`big_${k}`))], loop: MOVES[`big_up${k}`].n })),
-  // (let go of: the wheel leaves her hand at `hit`; then she waits, hand out, round and round from `loop` on, till it is back)
-  { name: 'big_go', pack: 'big', at: [...every(2, 11, run('big_go3')), ...every(4, 0, run('big_wait'))], hit: MOVES.big_go3.hit, loop: MOVES.big_go3.n },
-  ...[1, 2].map((k): List => ({ name: `big_go${k}`, pack: 'big', at: [...run(`big_go${k}`, 8), ...every(2, 3, run('big_go3', 10, 8)), ...every(4, 0, run('big_wait'))], hit: 8, loop: 18 })),
+  // (round and round; `big_up1` to `3`, six pictures each: the bones climbing from one step to the next, played once before it)
+  ...[1, 2, 3].flatMap((k): List[] => [{ name: `big_${k}`, pack: 'big', at: every(2, 0, run(`big_${k}`)), loop: 0 }, { name: `big_up${k}`, pack: 'big', at: run(`big_up${k}`) }]),
+  // (let go of: the wheel leaves her hand at `hit`; then `big_wait`, hand out, round and round till it is back, and `big_end`)
+  { name: 'big_go', pack: 'big', at: every(2, 11, run('big_go3')), hit: MOVES.big_go3.hit },
+  { name: 'big_wait', pack: 'big', at: every(4, 0, run('big_wait')), loop: 0 },
+  ...[1, 2].map((k): List => ({ name: `big_go${k}`, pack: 'big', at: [...run(`big_go${k}`, 8), ...every(2, 3, run('big_go3', 10, 8))], hit: 8 })),
   { name: 'big_end', pack: 'big', at: every(2, 5, run('big_end')), hit: 1 },
   { name: 'struck_f', pack: 'go', at: run('struck_f') }, { name: 'struck_b', pack: 'go', at: run('struck_b') },
   { name: 'fall', pack: 'fall', at: every(2, 4, run('fall')) },
@@ -97,9 +99,12 @@ if (mode === 'paint') {
   } else if (what === 'wheel') {
     for (const step of [1, 2, 3]) {
       info({ name: `wheel_${step}`, pack: `wheel${step}`, at: Array.from({ length: TURNS }, (_, i) => ['w', i]), loop: 0 });
-      for (let i = 0; i < TURNS; i++) keep(`wheel_${step}`, i, paintWheel((i * 360) / TURNS, side, step), WHEEL_CANVAS.ax, WHEEL_CANVAS.ay);
+      for (let i = 0; i < TURNS; i++) keep(`wheel_${step}`, i, paintWheel(80 + (i * 360) / TURNS, side, step), WHEEL_CANVAS.ax, WHEEL_CANVAS.ay);
+      // (the three pictures from the blade she lifted to the wheel; wheel_N goes on from them)
+      info({ name: `wheel_from_${step}`, pack: `wheel${step}`, at: [0, 1, 2].map((i) => ['f', i]) });
+      for (let i = 0; i < 3; i++) keep(`wheel_from_${step}`, i, paintWheel(-10 + i * 30, side, step, CURL[i]), WHEEL_CANVAS.ax, WHEEL_CANVAS.ay);
     }
-    if (Number(sideN) === 0) ['bone_long', 'bone_rib', 'bone_skull'].forEach((name, k) => { info({ name, pack: 'bones', at: Array.from({ length: TURNS }, (_, i) => ['b', i]), loop: 0 }); for (let i = 0; i < TURNS; i++) keep(name, i, paintBone(k, (i * 360) / TURNS), 20, 20); });
+    if (Number(sideN) === 0) ['bone_long', 'bone_rib', 'bone_splinter'].forEach((name, k) => { info({ name, pack: 'bones', at: Array.from({ length: TURNS }, (_, i) => ['b', i]), loop: 0 }); for (let i = 0; i < TURNS; i++) keep(name, i, paintBone(k, (i * 360) / TURNS), 20, 20); });
   }
   writeFileSync(`${dir}/${what}-${sideN}.gz`, gzipSync(JSON.stringify({ lists, colours, pics } as Part), { level: 1 }));
   console.log(`${what} ${sideN}: ${pics.length} pictures, ${colours.length} colours`);
@@ -170,7 +175,7 @@ function join(whats: string, group: string, from: string): string {
   for (const l of sides[0].lists) lists[l.name] = { at: names.indexOf(l.name), n: l.n, fps: 30, ...(l.hit !== undefined ? { hit: Math.round((l.hit / 30) * 1000) / 1000, hit_picture: l.hit } : {}), ...(l.loop !== undefined ? { loop: Math.round((l.loop / 30) * 1000) / 1000 } : {}), ...(l.next !== undefined ? { next: Math.round((l.next / 30) * 1000) / 1000 } : {}), ...(tips[l.name].tip[0]?.length ? tips[l.name] : {}) };
   // THE HALO: for none to five of her dead, the list of colours with so many of its bones alight (the middle one first, then outward)
   const halo = LOOKS.includes(whats) ? { inks_by_dead: [0, 1, 2, 3, 4, 5].map((k) => { const o = [...slots]; for (const i of [2, 1, 3, 0, 4].slice(0, k)) HALO[i].forEach(([r, g, b], t) => { const v = n.get((r << 16) | (g << 8) | b); if (v !== undefined) o[v] = hex((HALO_LIT[t][0] << 16) | (HALO_LIT[t][1] << 8) | HALO_LIT[t][2]); }); return o; }) } : {};
-  const json = JSON.stringify({ group, sheets: [], frames: [], parts, keys: [{ cls: 'necromancer', place: 'dungeon', vet: false, lens, at: [] }], packs, lists, inks: slots, ...halo });
+  const json = JSON.stringify({ group, sheets: [], frames: [], parts, keys: [{ cls: 'necromancer', place: 'dungeon', vet: false, lens, at: [] }], packs, lists, names: Object.fromEntries(names.map((m, i) => [m, i])), inks: slots, ...halo });
   writeFileSync(`${DIR}${group}.json`, json);
   const mb = (v: number): string => (v / 1048576).toFixed(2);
   return `${group}: ${parts.length} pictures, ${packs.length} sheets, ${all.length} colours; ${mb(bytes)} MB of pictures and ${mb(json.length)} MB of numbers on disk; ${mb(dots)} MB if every sheet were in memory, ${mb(fight)} for her fight from all eight sides, the biggest sheet ${mb(most)}`;

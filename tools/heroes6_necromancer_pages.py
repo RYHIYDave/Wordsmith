@@ -7,10 +7,19 @@ S, OUT = sys.argv[1:3]
 A = json.load(open(f'{S}/act/actors.json')); PLATE = Image.open(f'{S}/plate.png').convert('RGB')
 FN = lambda n, b=True: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans' + ('-Bold' if b else '') + '.ttf', n)
 INK, RED, SOFT, PAPER = (28, 24, 40), (12, 110, 130), (84, 80, 98), (236, 234, 240)
-MON = {k: (json.load(open(f'{S}/mon/{k}.json')), Image.open(f'{S}/mon/{k}-0.png').convert('RGBA')) for k in ('skeleton', 'cultist', 'guardian', 'dagger')}
+# the enemies: the prison's dead and cult as painted anew (feat/prison-whole godot/assets/dead, cult: sheets of numbers, a list of colours beside them); each: its lists standing, walking, striking, struck, dying
+FOES = {'skeleton': ('dead_skeleton_0', 'pal', 0, 1, 3, 2, 5, 40), 'archer': ('dead_archer_0', 'pal', 0, 1, 3, 2, 5, 40), 'guardian': ('dead_champion_0', 'pal', 0, 1, 2, 5, 4, 40), 'cultist': ('cult_cultist0', 'cult_cultist0-pal', 0, 1, 2, 4, 3, 24), 'dagger': ('cult_dagger0', 'cult_dagger0-pal', 0, 1, 2, 4, 3, 30), 'priest': ('cult_priest0', 'cult_priest0-pal', 0, 1, 2, 5, 3, 34)}
+MON = {}
+def sheets(k):
+    if k not in MON:
+        n, pal = FOES[k][:2]; j = json.load(open(f'{S}/mon2/{n}.json')); c = np.asarray(Image.open(f'{S}/mon2/{pal}.png').convert('RGBA')).reshape(-1, 4); at = j['at']
+        MON[k] = (j, [Image.fromarray(c[np.minimum(np.asarray(Image.open(f'{S}/mon2/{f}')), len(c) - 1)]) for f in j['sheets']], {(at[i], at[i + 1], at[i + 2]): at[i + 3] for i in range(0, len(at), 4)})
+    return MON[k]
 def mon(k, side, li, fr):
-    j, sh = MON[k]; at = j['at']; i = next(at[i + 3] for i in range(0, len(at), 4) if (at[i], at[i + 1], at[i + 2]) == (side, li, fr)); f = j['frames'][i]; p = j['parts'][f[5]]
-    return sh.crop((f[1], f[2], f[1] + f[3], f[2] + f[4])), round(p['ax'] * p['density']), round(p['ay'] * p['density'])
+    """`li`: 0 standing, 1 walking, 2 at the height of its blow, 3 struck (its first four pictures), then dying (to the sixteenth)."""
+    j, sh, at = sheets(k); _, _, st, wa, bl, hu, di, dn = FOES[k]; L = {0: st, 1: wa, 2: bl}.get(li, hu if fr < 5 else di); n = j['lens'][side][L]
+    i = fr % n if li < 2 else int(n * 0.45) if li == 2 else min(n - 1, 2 + fr) if fr < 5 else min(n - 1, int((fr - 4) / 12 * dn)); f = j['frames'][at[(side, L, i)]]; p = j['parts'][f[5]]
+    return sh[f[0]].crop((f[1], f[2], f[1] + f[3], f[2] + f[4])), round(p['ax'] * p['density']), round(p['ay'] * p['density'])
 def act(n): a = A[n]; return Image.open(f'{S}/act/{n}.png').convert('RGBA'), a['ax'], a['ay']
 def nz(x, y, s=0): v = np.sin(np.floor(x) * 12.9898 + np.floor(y) * 78.233 + s * 37.7) * 43758.5453; return v - np.floor(v)
 def white(im, k=0.26): q = np.asarray(im).astype(np.float32).copy(); q[..., :3] = q[..., :3] * (1 - k) + np.array([225, 250, 255]) * k; return Image.fromarray(q.astype(np.uint8))
@@ -30,19 +39,31 @@ class Scene:
         d = np.hypot(p.xx - x, (p.yy - y) * 2); a = np.arctan2((p.yy - y) * 2, p.xx - x); t = nz(a * 14, 0, seed)
         for rr, c, kk in ((r, (130, 240, 244), 0.85), (r * 0.72, (40, 170, 196), 0.6), (r * 0.42, (26, 120, 150), 0.5)):
             m = (np.abs(d - rr - 5 * (t - 0.5)) < wide * (0.3 + 0.5 * nz(a * 23, 1, seed))) & (nz(a * 9, rr, seed) > 0.22); p.bg[m] = p.bg[m] * (1 - kk) + np.array(c) * kk
-    def furrow(p, x0, y0, x1, y1, w=9, seed=2, hot=170):
-        """What the wheel leaves in the floor: slabs broken along its lane, their edges up, cyan going out in the crack."""
-        L = math.hypot(x1 - x0, y1 - y0); ux, uy = (x1 - x0) / L, (y1 - y0) / L; s = (p.xx - x0) * ux + (p.yy - y0) * uy; n = -(p.xx - x0) * uy + (p.yy - y0) * ux; on = (s > 0) & (s < L); e = w * (0.55 + 0.7 * nz(s / 9, 0, seed)); wob = 3 * (nz(s / 17, 3, seed) - 0.5); q = n - wob
-        m = on & (np.abs(q) < e); p.bg[m] = p.bg[m] * 0.42 + np.array([20, 14, 40]) * 0.58
-        m = on & (q < -e * 0.55) & (q > -e * 1.15); p.bg[m] = p.bg[m] * 0.4 + np.array([226, 204, 160]) * 0.5
-        jag = 4 * (nz(s / 7, 5, seed) - 0.5); m = on & (np.abs(q - jag) < 0.5 + 1.3 * nz(s / 4, 9, seed)); f = np.clip((s - L + hot) / hot, 0, 1); f = (np.floor(f * 4) / 4)[m][:, None]; p.bg[m] = p.bg[m] * (1 - f) + np.array([70, 220, 232]) * f
-        m = on & (np.abs(n) < w * 3.2) & (nz(p.xx / 3, p.yy / 2, seed) > 0.955); p.bg[m] = np.array([206, 182, 138])
+    def furrow(p, x0, y0, x1, y1, w=9, seed=2, hot=170, left=None):
+        """What the wheel leaves in the floor: a thin ragged gash, the slabs along it tipped up on both sides; `left(s)`: how much of it is still there so many dots along (1 to 0)."""
+        im = Image.fromarray(np.clip(p.bg, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im); R = random.Random(seed); L = math.hypot(x1 - x0, y1 - y0); ux, uy = (x1 - x0) / L, (y1 - y0) / L; s = 0.0; jag = 0.0; pts = []
+        while s < L:
+            k = 1.0 if left is None else left(s); jag = max(-4, min(4, jag + R.uniform(-3, 3))); pts.append((s, jag, k)); step = R.uniform(5, 13)
+            for side in (-1, 1):
+                a, b, z, y = R.uniform(4, 11), R.uniform(3, 7), R.uniform(2, 6), R.random()
+                if k < 0.12 or y < 0.22: continue
+                z *= k; cx, cy = x0 + ux * s - uy * (jag + side * 2.2), y0 + uy * s + ux * (jag + side * 2.2) * 0.6; ox, oy = -uy * side * b, ux * side * b * 0.55
+                g = np.asarray(im.getpixel((int(max(0, min(p.W - 1, cx + ox * 1.6))), int(max(0, min(p.H - 1, cy + oy * 1.6))))), np.float32); lo, hi = tuple((g * 0.42 + np.array([10, 4, 26])).astype(int)), tuple(np.minimum(255, g * 1.22 + 14).astype(int))
+                Q = [(cx - ux * a / 2, cy - uy * a / 2 - z), (cx + ux * a / 2, cy + uy * a / 2 - z * 0.8), (cx + ux * a * 0.4 + ox, cy + uy * a * 0.4 + oy), (cx - ux * a * 0.55 + ox, cy - uy * a * 0.55 + oy)]
+                d.polygon([Q[0], Q[1], (Q[1][0], Q[1][1] + z + 1), (Q[0][0], Q[0][1] + z + 1)], fill=lo); d.polygon(Q, fill=hi)
+            s += step
+        for (s0, j0, k0), (s1, j1, k1) in zip(pts, pts[1:]):
+            if k0 < 0.06: continue
+            A, B = (x0 + ux * s0 - uy * j0, y0 + uy * s0 + ux * j0 * 0.6), (x0 + ux * s1 - uy * j1, y0 + uy * s1 + ux * j1 * 0.6); d.line((A, B), fill=(24, 14, 38), width=3 if k0 > 0.6 and R.random() < 0.6 else 2 if k0 > 0.3 else 1)
+            h = 1 - (L - s0) / hot
+            if h > 0.1 and k0 > 0.5: d.line((A, B), fill=(58, 206, 222) if h > 0.6 else (28, 120, 150), width=1)
+        p.bg = np.asarray(im).astype(np.float32)
     def bones(p, x, y, n, rx, ry, up=0, seed=1):
         R = random.Random(seed)
         for i in range(n): im, ax, ay = act(f'bone{R.randrange(12)}'); g = R.random() * 6.28; r = R.random() ** 0.5; fx, fy = x + math.cos(g) * r * rx, y + math.sin(g) * r * ry; p.put((im, ax, ay), fx, fy, lift=R.random() * up, shade=True)
     def dust(p, x, y, n, rx, ry, seed=1):
         R = random.Random(seed); d = ImageDraw.Draw(p.over)
-        for i in range(n): a, b = x + R.gauss(0, rx), y - abs(R.gauss(0, ry)); s = R.choice((1, 1, 2, 3)); d.rectangle((a, b, a + s, b + s - (s > 1)), fill=R.choice(((214, 194, 152, 255), (160, 140, 118, 255), (120, 106, 104, 255))))
+        for i in range(n): a, b = x + R.gauss(0, rx), y - abs(R.gauss(0, ry)); s = R.choice((1, 1, 2, 3)); d.line((a, b, a + s * R.choice((-1, 1)), b - s // 2), fill=R.choice(((150, 128, 104, 255), (108, 92, 92, 255), (72, 60, 78, 255))))
     def wisp(p, x0, y0, x1, y1, seed=1):
         """What leaves the bones: torn strands of light on their way to the blade."""
         d = ImageDraw.Draw(p.over)
@@ -77,7 +98,7 @@ class Page:
 def phone():
     s = Scene(1266, 584, 1, (0, 0))
     s.her('tap1_9_front', 420, 318); s.dead('dhit_front', 508, 268); s.dead('dhit_frontL', 300, 372); s.dead('drun_side', 332, 250)
-    s.foe('skeleton', 0, 3, 8, 520, 372, hit=True, lift=8); s.foe('cultist', 2, 0, 0, 640, 262); s.foe('dagger', 2, 3, 8, 470, 402, hit=True, lift=6); s.foe('skeleton', 2, 2, 8, 566, 226); s.foe('dagger', 0, 1, 2, 206, 356); s.foe('guardian', 0, 2, 8, 196, 262)
+    s.foe('skeleton', 0, 3, 8, 520, 372, hit=True, lift=8); s.foe('cultist', 2, 0, 0, 640, 262); s.foe('dagger', 2, 3, 8, 470, 402, hit=True, lift=6); s.foe('archer', 2, 2, 8, 566, 226); s.foe('dagger', 0, 1, 2, 206, 356); s.foe('guardian', 0, 1, 8, 196, 262)
     s.bones(470, 392, 9, 60, 16, up=18, seed=4)
     im = s.done(); real = Image.open(f'{S}/plate.png').convert('RGB')
     for b in ((0, 0, 222, 160), (1120, 0, 1266, 134), (518, 516, 812, 584), (1200, 510, 1266, 584)): im.paste(real.crop(b), b[:2])
@@ -106,9 +127,9 @@ def page1():
     p.bar('IN A FIGHT', 'the whole phone, on the new floor 4, at its true size')
     y = p.y; p.im.paste(phone(), (20, y)); x = 1306
     p.text(x, y, 'WHAT SHE WEARS THAT COUNTS', 34, RED)
-    p.text(x, y + 48, 'Each of her dead who stands lights one bone behind her head.', 30, INK, False)
+    p.text(x, y + 48, 'Each of her dead who stands lights one bone of the ring.', 30, INK, False)
     for i, (n, w) in enumerate((('stand0', 'none'), ('stand', 'three'), ('stand5', 'five: all'))):
-        s = Scene(350, 440, 7, (260 + i * 90, 320)); s.her(n, 26, 78); im = s.done(); p.im.paste(im, (x + i * 362, y + 100)); p.text(x + i * 362 + 4, y + 546, w, 29, INK, False)
+        s = Scene(350, 440, 7, (260 + i * 90, 320)); s.her(n, 26, 80); im = s.done(); p.im.paste(im, (x + i * 362, y + 100)); p.text(x + i * 362 + 4, y + 546, w, 29, INK, False)
     p.y += 584 + 34
     lineup(); line = Image.open(f'{OUT}/line_up.png').crop((0, 0, 2360, 600)); p.bar('BESIDE THE OTHERS', 'the heroes painted anew, and she'); p.im.paste(line.crop((0, 0, 2360, line.size[1])), (20, p.y)); p.y += line.size[1] + 24
     p.save('page_1.png')
@@ -124,7 +145,7 @@ def page2():
     p.bar('HER DEAD', 'Whoever dies by her gets up again, out of his own bones. Five at most.')
     for_ = []
     for n, foe in (('rise_0', 0), ('rise_9', 0), ('rise_14', 0), ('d_front0', 0)): s = Scene(579, 330, 4, (330, 330)); s.dead(n, 72, 62); for_.append(s.done())
-    p.row(for_, ['The bones of a fallen enemy.', 'They slide together.', 'The skull looks up.', 'Hers: thorn crown, cyan spark.'])
+    p.row(for_, ['The bones of a fallen enemy.', 'They slide together.', 'The skull looks up.', 'Hers: a cyan spark in both eyes.'])
     p.bar('HOLD: THE DEAD COME DOWN', 'The haft rings once on the floor, and all her dead throw themselves at the spot.')
     a = Scene(W3, H, 3, (60, 200)); a.ring(74, 116, 46); a.her('hold_6_side', 70, 112); a.dead('dleap1_side', 118, 70); a.dead('dleap1_front', 134, 130); a.foe('skeleton', 2, 0, 0, 216, 98); a.foe('dagger', 2, 0, 0, 232, 126)
     b = Scene(W3, H, 3, (120, 200)); b.foe('skeleton', 2, 0, 0, 168, 98); b.foe('dagger', 2, 0, 0, 198, 122); b.foe('cultist', 2, 0, 0, 218, 88); b.dead('dleap_side', 92, 92, lift=20); b.dead('dleap_front', 128, 66, lift=26); b.dead('dleap_side', 112, 134, lift=14); b.light(180, 104, 70, 0.3)
@@ -144,9 +165,9 @@ def page2():
     s = Scene(2360, 1000, 3, (0, 162)); HX, HY = 70, 172; WX, WY = 392, 178; s.furrow(HX + 46, HY + 2, WX + 6, WY - 4, 13); s.her('go_side', HX, HY, glow=1.7)
     for x, y, k, sd, li, fr, lf, tu in ((206, 118, 'skeleton', 0, 3, 8, 22, 16), (262, 238, 'dagger', 2, 3, 8, 30, -44), (330, 128, 'cultist', 2, 3, 3, 40, 28), (338, 246, 'skeleton', 2, 3, 8, 34, 10), (462, 132, 'dagger', 0, 3, 16, 58, 30), (474, 226, 'guardian', 0, 3, 8, 26, -18)): s.foe(k, sd, li, fr, x, y, hit=True, lift=lf, turn=tu)
     for x, y, k, sd in ((552, 176, 'skeleton', 2), (590, 148, 'dagger', 2), (606, 196, 'cultist', 2), (536, 120, 'skeleton', 2), (170, 244, 'dagger', 1), (120, 84, 'skeleton', 0)): s.foe(k, sd, 0, 0, x, y)
-    s.put(act('wheel1_side'), WX, WY, z=20); s.light(WX, WY, 150, 0.8); s.bones(WX - 40, WY + 6, 44, 150, 62, up=80, seed=11); s.dust(WX - 56, WY + 4, 260, 80, 24, 5)
-    p.row([s.done()], ['She throws it: a wheel of bone as high as a door mows a lane through the crowd.'])
-    a = Scene(1173, 480, 3, (180, 200)); a.furrow(130, 76, 391, 205, 10); a.her('wait_front', 90, 84); a.put(act('wheel3_front'), 236, 146, z=30); a.light(236, 146, 100, 0.6); a.foe('skeleton', 2, 3, 16, 300, 110, hit=True, lift=30); a.foe('dagger', 2, 3, 8, 176, 150, hit=True, lift=26); a.bones(230, 140, 16, 90, 40, up=40, seed=8); a.dust(236, 150, 60, 50, 18)
+    s.put(act('wheel1_side'), WX, WY, z=16); s.light(WX, WY, 150, 0.8); s.bones(WX - 40, WY + 6, 44, 150, 62, up=80, seed=11); s.dust(WX - 56, WY + 4, 260, 80, 24, 5)
+    p.row([s.done()], ['She throws all of it: a saw of bone mows a lane through the crowd.'])
+    a = Scene(1173, 480, 3, (180, 200)); a.furrow(120, 74, 391, 205, 10); a.her('wait_front', 70, 72); a.put(act('wheel3_front'), 226, 146, z=30); a.light(236, 146, 100, 0.6); a.foe('skeleton', 2, 3, 16, 300, 110, hit=True, lift=30); a.foe('dagger', 2, 3, 8, 176, 150, hit=True, lift=26); a.bones(230, 140, 16, 90, 40, up=40, seed=8); a.dust(236, 150, 60, 50, 18)
     b = Scene(1173, 480, 3, (180, 200)); b.furrow(130, 76, 391, 205, 10); b.her('catch_front', 110, 100, glow=1.6); b.bones(170, 116, 14, 80, 24, up=36, seed=9)
     p.row([a.done(), b.done()], ['It turns, and cuts everything a second time.', 'And it comes back into her open hand.'])
     p.bar('LATER: THREE WAYS TO PLAY HER', '')
