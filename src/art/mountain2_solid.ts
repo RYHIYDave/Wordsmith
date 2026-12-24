@@ -14,14 +14,14 @@ const S: Record<string, Stuff> = {
   eye: { r: ['#a01850', '#ff3a78', '#ff7a5c', '#ffb84c', '#ffe08a', '#fff6cc', '#ffffff'], own: 0.5, bare: true },
   dust: { r: ['#4c4668', '#6a637e', '#8a8290', '#aca094', '#cbbda0', '#e4d8b8', '#f8f2dc'], own: 0.45, bare: true, a: 150 },
   // THE GOLEM: the new quarry's stone, blue in its shade; a warmer bed of it; slate; the masons' iron
-  stone: { r: ['#1a1836', '#33335c', '#545a84', '#858598', '#b9ab98', '#dccaa4', '#f6ebc8'], soak: -0.03 },
+  stone: { r: ['#18163a', '#2e2e58', '#4a4b76', '#686a8c', '#8c8a9a', '#b0a8a2', '#d8ceb4'], soak: -0.06 },
   ochre: { r: ['#20163a', '#403058', '#6a4e62', '#947062', '#b89264', '#d8b684', '#f2dcae'], soak: -0.03 },
   slate: { r: ['#120f28', '#22203f', '#36365a', '#505270', '#71768c', '#9ba0a8', '#d2d4d0'], soak: -0.06 },
   iron: { r: ['#0b0c1c', '#181a30', '#2a2e44', '#43495a', '#646a74', '#93968f', '#cfccba'], wet: 0.25, soak: 0 },
   // THE CRAWLER: dusky plum plates, their hind edge pale; a belly and legs of old rust; horn
   shell: { r: ['#140a30', '#25124c', '#3b1e6e', '#562f90', '#6c44a2', '#8a66ba', '#b89ad8'], wet: 0.12, soak: -0.17, hard: 14 },
   lip: { r: ['#1a1240', '#32226a', '#503a92', '#7459b4', '#9a80d0', '#c0aae6', '#ece2fa'], soak: -0.02 },
-  leg: { r: ['#0e0c26', '#1a183c', '#2a2856', '#3f3c72', '#5a568e', '#8480ac', '#c0bcd4'], soak: -0.03 },
+  leg: { r: ['#0e0c26', '#1a183c', '#2a2856', '#3a3768', '#4e4a80', '#6c6898', '#9a96ba'], soak: -0.03 },
   horn: { r: ['#241834', '#4a3240', '#7a5a48', '#ac8856', '#d4b478', '#f0dca8', '#fffae0'], wet: 0.25 },
   // THE SCORPION: plates of the canyon's red rock, sanded pale where the wind took them; what glows in its sting; its acid
   plate: { r: ['#0a0a1e', '#141632', '#23264c', '#383c68', '#565a86', '#7c80a2', '#bcc0d4'], wet: 0.14, soak: -0.2 },

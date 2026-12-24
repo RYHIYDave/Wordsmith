@@ -35,10 +35,35 @@ static func lot(m, n: int, salt := 0) -> int:
 static func ink(S: Sprite2D, who: String, n: int) -> void:
 	var key := "two_%s_%d" % [who, n]
 	var own: ShaderMaterial = Ink.ink(DIR, key, "pal_%s_%d" % [who, n])
-	if S.material == null or not S.material.has_meta("figure") or S.material.get_meta("figure") != key or (S.material != own and not S.material.has_meta("cut")):
+	if S.material == null or not S.material.has_meta("figure") or S.material.get_meta("figure") != key or S.material.has_meta("two_lit") or (S.material != own and not S.material.has_meta("cut")):
 		S.material = own
 	elif S.material.has_meta("cut"):
 		S.material.set_shader_parameter("tint", Color(0, 0, 0, 0))
+
+
+## STRUCK, IT IS NOT WHITE FROM HEAD TO FOOT: the light lies on the side the blow came from and goes with its planes, each dot three tones up in its own
+## stuff (seven tones a stuff in its list, from the fourth place on), and is gone a little past its middle. On a copy of its colours, till the next picture.
+static var _lit: Shader = null
+const LIT := "if (int(t.r * 255.0 + 0.5) > 2) {\n\t\tint q = int(t.r * 255.0 + 0.5) - 3;\n\t\tint k = q % 7;\n\t\tfloat on = dot(world - lit_mid, lit_way) / lit_r;\n\t\tint up = on > 0.25 ? 3 : (on > -0.2 ? 1 : 0);\n\t\tc = mix(texelFetch(pal, ivec2(3 + q - k + min(6, k + up), 0), 0).rgb, vec3(1.0, 0.96, 0.88), on > 0.25 ? 0.4 : 0.0);\n\t}\n\t"
+
+
+static func struck(m) -> void:
+	var S: Sprite2D = m._sprite
+	if S.material == null or not S.material.has_meta("figure") or m.mgr == null or m.mgr.hero == null:
+		return
+	if _lit == null:
+		_lit = Shader.new()
+		_lit.code = Ink.COLOURS.replace("varying vec2 world;", "uniform vec2 lit_mid;\nuniform vec2 lit_way;\nuniform float lit_r = 20.0;\nvarying vec2 world;").replace("COLOR = vec4(mix(c, tint", LIT + "COLOR = vec4(mix(c, tint")
+	var way: Vector2 = Iso.to_screen(m.mgr.hero.world.x, m.mgr.hero.world.y) - Iso.to_screen(m.world.x, m.world.y)
+	var size: Vector2 = S.texture.get_size() * S.scale
+	var M: ShaderMaterial = S.material.duplicate()
+	M.shader = _lit
+	M.set_meta("two_lit", true)
+	M.set_shader_parameter("lit_way", way.normalized() if way.length() > 1.0 else Vector2(-0.7, -0.7))
+	M.set_shader_parameter("lit_mid", S.to_global(S.offset + S.texture.get_size() * 0.5))
+	M.set_shader_parameter("lit_r", maxf(8.0, minf(size.x, size.y) * 0.5))
+	S.material = M
+	S.self_modulate = Color.WHITE
 
 
 static func figure(mgr, baked: Script, name: String, who: String):
@@ -196,7 +221,7 @@ static func stands(P, p: Dictionary) -> bool:
 				# (its rise of 4, its standing of 12, its withering of 6: three pictures each)
 				var q := -1 if i < 0 else (mini(2, i) if i < 4 else (3 + (i - 4) / 4 if i < 16 else 6 + (i - 16) / 2))
 				if q >= 0 or p.has("fx_two_%d" % j):
-					_put(P, p, "fx_two_%d" % j, "deer", "clump", (j % 4) * 9 + q if q >= 0 else -1, at + f * float(_deer.hedge_at()[j]))
+					_put(P, p, "fx_two_%d" % j, "deer", "clump", clump_of(j, n) * 9 + q if q >= 0 else -1, at + f * float(_deer.hedge_at()[j]))
 			return true
 		"drowned:slick":
 			if _drowned == null:
@@ -215,6 +240,12 @@ static func stands(P, p: Dictionary) -> bool:
 				_put(P, p, "fx_two_f", "drowned", "iceF", i, Vector2(p["b"], p["c"]), Vector2(1, 0), 0.05)
 			return true
 	return false
+
+
+## Which of the hedge's four clumps stands `j`th of `n`: never one twice running, the last third the low ones and at its very end the sprouts.
+static func clump_of(j: int, n: int) -> int:
+	var left := n - 1 - j
+	return 3 if left < 2 else ([1, 3][left % 2] if left < n / 3 else [0, 1, 2, 0, 2, 1][j % 6])
 
 
 ## Which picture of what lies there: `grow` pictures as it spreads (over `g` seconds), `lie` going round, `go` as it shrinks over its last `s` seconds.

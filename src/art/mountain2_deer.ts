@@ -106,13 +106,16 @@ const over = (g: (f: number) => Pose) => (f: number): Body => { const q = g(f); 
 const SLEEP: Pose = { ...R0, h: 15, pitch: 0, neck: -16, bend: -26, head: 12, turn: -34, tilt: 20, fl: 8, fr: -8, hl: 10, hr: 12, eyes: 0, burr: -0.8 };
 const wake = keyed(SLEEP, [[0, {}], [3, { eyes: 1.5, neck: 10, turn: 0 }], [8, { h: 34, pitch: -8, neck: 30, turn: 16, burr: 1, fl: 6, fr: 0, hl: 4, hr: 6 }, 'out'], [12, { ...R0 }]]);
 const of = (g: (f: number) => Pose) => (f: number): Body => build(g(f));
-/** A clump of the hedge its charge leaves: `k` 0 to 1 how far it has burst up, `w` its writhing, `gone` 0 to 1 how far it has withered, `s` which. */
+/** A clump of the hedge its charge leaves: `k` 0 to 1 how far it has burst up, `w` its writhing, `gone` 0 to 1 how far it has withered, `s` which of four:
+ *  1 a briar arching high, 2 a low broad tangle, 3 canes that stand up in a fan, 4 a few sprouts for the end of the row. */
+const CLUMPS = [{ n: 7, hi: 15, more: 6, out: 1, arch: 1, thick: 2.4 }, { n: 8, hi: 6, more: 4, out: 1.35, arch: 1, thick: 2 }, { n: 6, hi: 13, more: 8, out: 0.55, arch: 0, thick: 1.9 }, { n: 4, hi: 5, more: 5, out: 0.6, arch: 0.4, thick: 1.5 }];
 export function clump(o: Body, s: number, k: number, w: number, gone: number): void {
-  for (let i = 0; i < 7; i++) {
-    const a = i * 0.9 + s * 1.7, r = 5 + 7 * hash(i, s), hi = (16 + 12 * hash(i, s, 2)) * k * (1 - 0.75 * gone), out = r + 9 * (0.5 + hash(i, s, 3)), sw = 2 * Math.sin(w + i * 1.3) * k;
-    const p0: V3 = [Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, 0], p1: V3 = [Math.cos(a) * r + sw, Math.sin(a) * r, hi * 0.75], p2: V3 = [Math.cos(a + 0.5) * out * 0.9 + sw, Math.sin(a + 0.5) * out * 0.9, hi], p3: V3 = [Math.cos(a + 0.8) * out * 1.25, Math.sin(a + 0.8) * out * 1.25, hi * 0.5], Q = curved([p0, [p1[0], p1[1], p1[2] * 1.5], [p2[0], p2[1], p2[2] * 1.3], p3], 7);
-    o.next(i % 2 ? -0.06 : 0.05); o.rod(Q, Q.map((_, j) => (2.4 * (1 - j / 7.4) + 0.2) * (1 - 0.5 * gone)), X.thorn, 4);
-    for (let j = 1; j < 7; j++) { const c = Q[j], g = j * 2.4 + i; o.next(0.14); o.blade(c, add(c, [4.2 * Math.cos(g) * (1 - gone), 4.2 * Math.sin(g) * (1 - gone), 1.8]), [0, 0, 1], 2.2, j % 3 ? X.thorn : X.bone); }
+  const C = CLUMPS[(s - 1) % 4];
+  for (let i = 0; i < C.n; i++) {
+    const a = (i * 6.283) / C.n + s * 1.7 + 0.5 * hash(i, s, 5), r = (4 + 7 * hash(i, s)) * C.out, hi = (C.hi + C.more * hash(i, s, 2)) * k * (1 - 0.75 * gone), out = r + 9 * (0.5 + hash(i, s, 3)) * C.out, sw = 2 * Math.sin(w + i * 1.3) * k;
+    const p0: V3 = [Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, 0], p1: V3 = [Math.cos(a) * r + sw * 0.6, Math.sin(a) * r, hi * 0.95], p2: V3 = [Math.cos(a + 0.5) * out * 0.9 + sw, Math.sin(a + 0.5) * out * 0.9, hi * 1.25], p3: V3 = [Math.cos(a + 0.8) * out * 1.25 + sw, Math.sin(a + 0.8) * out * 1.25, hi * lerp(1.6, 0.5, C.arch)], Q = curved([p0, p1, p2, p3], 7);
+    o.next(i % 2 ? -0.06 : 0.05); o.rod(Q, Q.map((_, j) => (C.thick * (1 - j / 7.4) + 0.2) * (1 - 0.5 * gone)), X.thorn, 4);
+    for (let j = 1; j < 7; j++) { const c = Q[j], g = j * 2.4 + i; o.next(0.14); o.blade(c, add(c, [4.2 * Math.cos(g) * (1 - gone), 4.2 * Math.sin(g) * (1 - gone), 1.8]), [0, 0, 1], 2.2, (i + j) % 4 ? X.thorn : X.bone); }
   }
 }
 export const DEER_POSES = { idle, gore, charge };

@@ -1,7 +1,7 @@
 // THE QUARRY GOLEM PAINTED AGAIN (floor 6; behind MOUNTAIN_TWO_ANEW, off). WHAT IT IS stays (qgolem2_sculpt.ts, qgolem2_moves.ts; act1/qgolem.gd): rock
 // that walks, its rune burning in its breast, two attacks: both fists down before it at 29 thirtieths; a boulder torn out of the ground at 0.42 s,
 // held over its head, bowled at 1.6 s.
-// NOW: WHAT THE MASONS LEFT, STOOD UP. Its outline is a gate of cut stones: one long lintel for its shoulders, with the row of wedge holes it was split
+// NOW: WHAT THE MASONS LEFT, STOOD UP. Its outline is a gate of cut stones: one long lintel for its shoulders, with three of the wedge holes it was split
 // along, a second block lying crooked on it; two arms that hang from the lintel's ends and grow downward into square blocks for fists; a small head
 // thrust out under the lintel; short thick legs. Black joints between, the rune's fire in them.
 import { Body, chiselled, settled, steps, TILE, WORLD, X, add, along, at, bent, chips, hash, hewn, keyed, lerp, limb, mix3, plate, puff, sized, smooth, sub, tipped, turned } from './mountain2_solid';
@@ -68,7 +68,7 @@ function build(P: Pose): Body {
   }
   // THE LINTEL, the wedge holes along its edge, what lies crooked on it
   const L = put(turned(T, [-1, 0, 51], -P.lean * 0.25, 0, 0), [0, 0, 0], [14, 33, 8.4], X.stone, 2, 1, 0.04, 9);
-  const holes = (H: Fr): void => { o.next(-0.3); for (let i = 0; i < 6; i++) { const y = -25 + i * 10, a = (x: number, w: number, z: number): V3 => at(H, [x, y + w, z]); o.quad(a(14.15, -1.6, 7), a(14.15, 1.6, 7), a(14.15, 1.6, -0.6), a(14.15, -1.6, -0.6), X.void); o.quad(a(14.1, -1.6, 8.6), a(14.1, 1.6, 8.6), a(10.6, 1.6, 8.6), a(10.6, -1.6, 8.6), X.void); } };
+  const holes = (H: Fr): void => { o.next(-0.3); for (let i = 0; i < 3; i++) { const y = -25 + i * 8.5, a = (x: number, w: number, z: number): V3 => at(H, [x, y + w, z]); o.quad(a(14.15, -1.6, 7), a(14.15, 1.6, 7), a(14.15, 1.6, -0.6), a(14.15, -1.6, -0.6), X.void); o.quad(a(14.1, -1.6, 8.6), a(14.1, 1.6, 8.6), a(10.6, 1.6, 8.6), a(10.6, -1.6, 8.6), X.void); } };
   holes(L);
   put(turned(T, [-4, 12, 64], -P.lean * 0.3, 7, 18), [0, 0, 0], [10, 14, 5.6], X.ochre, 1.6, 0.94, 0.02, 11);
   // (the masons' wedges, still in it)

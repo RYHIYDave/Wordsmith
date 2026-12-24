@@ -3061,6 +3061,8 @@ func _show() -> void:
 	# (a body as big as the Moth's flashes fainter: render.ts, its kind's own Act1Fx.flash)
 	var fk: float = h2.flash_k(self) if h2 != null and h2.has_method("flash_k") else 1.0
 	_sprite.self_modulate = Color.WHITE.lerp(Color(2.4, 2.4, 2.4), fk) if _flash > 0.0 else Color.WHITE
+	if _flash > 0.0 and has_meta("two") and art.has_meta("two"):
+		MountainTwo.struck(self)
 	_sprite.region_enabled = false
 	# (FLOOR 2'S WALL CLIMBER coming up the outside of the castle's wall: what of it is still below the wall's top edge not drawn, its
 	# lights with it; `cut`, how far down from where it stands that edge is on the screen: climber.gd shown)
