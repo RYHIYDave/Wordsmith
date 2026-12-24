@@ -1360,7 +1360,8 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 			var by := face.cross(goes)
 			goes = (goes + face.orthogonal() * -(signf(by) if absf(by) > 0.08 else (1.0 if m.id % 2 == 0 else -1.0)) * 0.7).normalized()
 		# (whoever his rain comes down on is struck down where he stands, not thrown)
-		if str(cls) == "ranger" and i == 1:
+		# (nor whoever he stands on: heroes/gladiator.gd, over their heads)
+		if (str(cls) == "ranger" and i == 1) or (i == 2 and kit != null and kit.has_method("treads") and kit.treads()):
 			m.flung_by(goes, 0.25, 5.0)
 		m.flung_by(goes, 1.9 if i == 2 else 0.9, 62.0 if i == 2 else 24.0)
 	# (THE NEW SOUND BATCH, sfx.gd NEW_SOUNDS: a critical hit heard as one, its own recorded sound over the blow's)

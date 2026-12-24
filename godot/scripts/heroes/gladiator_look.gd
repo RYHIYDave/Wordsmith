@@ -45,7 +45,75 @@ func _torn() -> void:
 			if L.get("sweep2") is Dictionary:
 				_lay(L, L["sweep2"], i, foot)
 	_was = [kit._shown[0], int(kit._shown[1])]
+	_hop()
 	_sheet.end()
+
+
+## OVER THEIR HEADS, what his two blades leave on the air: the one hop he is on, one ribbon curved as he goes, as wide behind him as a blade is long, nothing where it began, a quarter of a second old at
+## most. It ends short of him: he is what is seen. Landed, it is gone before he is off again: two hops are never one line.
+const HOP_LIFE := 0.25
+func _hop() -> void:
+	var q: Dictionary = kit.heads
+	if q.is_empty() or not q.has("b"):
+		return
+	var t := float(q["t"])
+	var old := 0.0
+	if q["st"] == "cut":
+		if not q.has("came"):
+			return
+		old = clampf(t / 0.09, 0.0, 1.0)
+		q = q["came"]
+		t = float(q["dur"])
+		if old >= 1.0:
+			return
+	var dur := float(q["dur"])
+	var s1 := clampf(t / dur, 0.0, 1.0)
+	var s0 := lerpf(maxf(0.0, s1 - HOP_LIFE / dur), s1, old)
+	var ground: float = kit.h._lift - kit.h.fling_lift
+	var tips := PackedVector2Array()
+	var ages := PackedFloat32Array()
+	var him: Array = kit.on_the_way(q, s1)
+	var here := at(him[0], ground + float(him[1]) + 26.0)
+	for i in 19:
+		var u := i / 18.0
+		var w: Array = kit.on_the_way(q, lerpf(s0, s1, u))
+		var p := at(w[0], ground + float(w[1]) + 26.0)
+		if p.distance_to(here) < 16.0:
+			break
+		tips.append(p)
+		ages.append(clampf(0.92 - 0.88 * u + 0.4 * old, 0.0, 1.0))
+	if tips.size() > 3:
+		# (straight up or down it would stand on his helmet like a quill: the steeper, the narrower)
+		var on := here - tips[0]
+		var flat := clampf(absf(on.x) / maxf(1.0, on.length()) * 1.7 - 0.25, 0.0, 1.0)
+		if flat > 0.2:
+			_sheet.lay(tips, ages, (tips[0] + here) * 0.5 + Vector2(0.0, 400.0), 14.0 * flat, 20.0 * flat, "cyan", 0.0)
+
+
+## The blow on a shoulder: a short burst out of where each blade goes in.
+var _stabs: Array = []
+var _left := -1
+func _stab(c: CanvasItem) -> void:
+	var q: Dictionary = kit.heads
+	if q.is_empty():
+		_left = -1
+	elif q["st"] == "cut" and str(kit._shown[0]) == "over_cut" and _left != int(q["left"]):
+		_left = int(q["left"])
+		for which in ["tip", "tip2"]:
+			var p: Vector2 = kit.h.art.tip("over_cut", kit.h._side, kit._shown[1], which)
+			if p != Vector2.INF:
+				_stabs.append({"p": at(kit.h.world, kit.h._lift) + p * 2.0, "t": 0.0, "n": _left})
+	for x in _stabs:
+		x["t"] = float(x["t"]) + get_process_delta_time()
+		var k: float = float(x["t"]) / 0.12
+		for i in 6:
+			var u := Vector2.from_angle(-PI * 0.5 + (i - 2.5) * 0.62 + 0.25 * sin(i * 5.0 + int(x["n"])))
+			var from: Vector2 = x["p"] + u * (2.0 + 13.0 * k)
+			var long := 15.0 * (1.0 - k) * (0.55 + 0.45 * absf(sin(i * 2.9 + int(x["n"]))))
+			var w := u.orthogonal() * 2.1 * (1.0 - k)
+			if long > 1.0:
+				c.draw_primitive(PackedVector2Array([from - w, from + w, from + u * long]), PackedColorArray([CYAN[0], CYAN[0], CYAN[1]]), PackedVector2Array())
+	_stabs = _stabs.filter(func(x): return float(x["t"]) < 0.12)
 
 
 func _lay(L: Dictionary, S: Dictionary, i: int, foot: Vector2) -> void:
@@ -79,17 +147,25 @@ func _thrown(c: CanvasItem, T: Dictionary) -> void:
 	var u := (i - UP[0]) / float(UP[1] - UP[0])
 	var o := at(kit.h.world, kit.h._lift) + a.lerp(b, u) * 2.0 - Vector2(0.0, float(UP[2]) * 4.0 * u * (1.0 - u))
 	var n := int(i * 0.8) % 12
-	# (going up it leaves a thin torn light under it)
-	if u < 0.45:
-		for k_ in 4:
-			var w := 2.6 - 0.5 * k_
-			var x := (k_ - 1.5) * 2.2
-			c.draw_primitive(PackedVector2Array([o + Vector2(x - w, 9), o + Vector2(x + w, 9), o + Vector2(x * 0.4, 9 + (46.0 - 8.0 * k_) * (1.0 - u))]), PackedColorArray([CYAN[k_ % 3], CYAN[k_ % 3], CYAN[2]]), PackedVector2Array())
+	# (nothing but the sword, seen whole, and behind its point the thin arc it draws)
+	var far := 17.0 * float(kit.h.art.last_scale)
+	var was := PackedVector2Array()
+	for q in 13:
+		var j := maxf(float(UP[0]), i - 3.4 * (1.0 - q / 12.0))
+		var v := (j - UP[0]) / float(UP[1] - UP[0])
+		var turn := -TAU / 12.0 * (j * 0.8 - (i * 0.8 - int(i * 0.8)))
+		was.append(at(kit.h.world, kit.h._lift) + a.lerp(b, v) * 2.0 - Vector2(0.0, float(UP[2]) * 4.0 * v * (1.0 - v)) + Vector2.from_angle(turn) * far)
+	for q in range(1, was.size()):
+		var on := was[q] - was[q - 1]
+		if on.length() < 0.5:
+			continue
+		var side := on.normalized().orthogonal()
+		var w0 := 1.7 * (q - 1) / 12.0
+		var w1 := 1.7 * q / 12.0
+		c.draw_primitive(PackedVector2Array([was[q - 1] - side * w0, was[q] - side * w1, was[q] + side * w1]), PackedColorArray([CYAN[2], CYAN[1], CYAN[1]]), PackedVector2Array())
+		c.draw_primitive(PackedVector2Array([was[q - 1] - side * w0, was[q] + side * w1, was[q - 1] + side * w0]), PackedColorArray([CYAN[2], CYAN[1], CYAN[2]]), PackedVector2Array())
 	# (as large and as fine as the one still in his hand: a dot of his figure is a dot of it)
 	thing(c, T["thrown"]["at"][n], o, T["thrown"]["middle"], Color.WHITE, kit.h.art.last_scale)
-	if n % 6 == 0:
-		piece(c, o, [[-9, 0], [0, -1.8], [9, 0], [0, 1.8]], CYAN[0])
-		piece(c, o, [[0, -9], [1.8, 0], [0, 9], [-1.8, 0]], CYAN[0])
 
 
 func _process(dt: float) -> void:
@@ -203,10 +279,8 @@ var _turns: Array = []
 
 func _wakes(c: CanvasItem) -> void:
 	var dt := get_process_delta_time()
-	# (the shield in flight; or himself, over their heads)
+	# (the shield in flight)
 	var goes: Array = kit.discs.map(func(q): return [q, at(Vector2(q["x"], q["y"]), 34.0)])
-	if not kit.heads.is_empty():
-		goes.append([kit.heads, at(kit.h.world, kit.h._lift + 26.0)])
 	for g in goes:
 		var q: Dictionary = g[0]
 		var o: Vector2 = g[1]
@@ -225,7 +299,7 @@ func _wakes(c: CanvasItem) -> void:
 					_turns.append({"p": pts[-1], "u": w["u"], "t": 0.0})
 				w["u"] = u
 			pts.append(o)
-			while pts.size() > (13 if is_same(q, kit.heads) else 9):
+			while pts.size() > 9:
 				pts.remove_at(0)
 			w["pts"] = pts
 	_ways = _ways.filter(func(x): return goes.any(func(g): return is_same(g[0], x["q"])))
@@ -266,14 +340,18 @@ func air_things(c: CanvasItem) -> void:
 			_torn()
 		else:
 			_sweep(c)
+			_sheet.begin()
+			_hop()
+			_sheet.end()
 		_wakes(c)
+		_stab(c)
 		_thrown(c, T)
 		for q in kit.discs:
 			thing(c, T["disc"]["at"][int(_t * 30.0) % 12], at(Vector2(q["x"], q["y"]), 34.0), T["disc"]["middle"])
 		if k >= 0.999:
 			var p: Vector2 = kit.h.art.tip(kit._shown[0], kit.h._side, kit._shown[1], "crest")
 			if p != Vector2.INF:
-				thing(c, T["flame"]["at"][int(_t * 12.0) % 6], at(kit.h.world, kit.h._lift) + p * 2.0, T["flame"]["foot"])
+				thing(c, T["flame"]["at"][int(_t * 12.0) % 6], at(kit.h.world, kit.h._lift) + p * 2.0, T["flame"]["foot"], Color.WHITE, 1.35 * float(kit.h.art.last_scale))
 		return
 	for q in kit.discs:
 		var o := at(Vector2(q["x"], q["y"]), 34.0)

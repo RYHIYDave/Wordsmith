@@ -100,7 +100,13 @@ func _job(c: String, f: int, sd: int, name: String) -> void:
 				continue
 			if Tal.take_problem(c, M.loot.level, h.talents, t["id"]) == "":
 				h.talents.append(t["id"])
+	# (`--talents=glside,glduel`: these and no others; `--cuts=0.4`: what Many Cuts does, tried)
+	if M._arg("talents") != "":
+		h.talents = Array(M._arg("talents").split(","))
+	if c == "gladiator" and M._arg("cuts") != "":
+		h.kit.N["cuts"] = float(M._arg("cuts"))
 	h.talents_changed()
+	print("TALENTS %s %s" % [M._arg("arm"), h.talents])
 	M.loot.taught = true
 	h.walked = 1000.0
 	M.loot.derive()

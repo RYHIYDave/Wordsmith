@@ -1,9 +1,59 @@
-## THE GLADIATOR'S TWO WAYS, FILMED (`--only=gladfilm --shots=<dir>`, with --write-movie; tools/gladiator_two_film.sh): for each, the pack comes at him: three taps, the Finish, the big move held
-## to its last step; then one big enemy: taps, the Finish. FILM <second> <what> on the log; `--every=<n>`: pictures as well; `--way=two`: only that.
+## THE GLADIATOR'S TWO WAYS, FILMED (`--only=gladfilm --shots=<dir>`, with --write-movie; tools/gladiator_two_film.sh), both the same: six come at him one after another, taps; seven round him,
+## the Finish; eight who stand apart, the big move held to its last step. FILM <second> <what> on the log; `--every=<n>`: pictures as well; `--way=two`: only that.
 extends "res://scripts/film_twelve.gd"
 
 const Arms := preload("res://scripts/heroes/six_arms.gd")
-const PACK := [[4.0, -1.6], [4.6, -0.8], [4.9, 0.1], [4.6, 1.0], [4.0, 1.7], [5.8, -0.5], [5.9, 0.7], [3.4, 0.3]]
+## How they stand, each [how far, how far round from the way they come, degrees, how near he comes at last]: spread out, with floor between them.
+const FIRST := [[2.4, -8.0, 1.3], [3.6, 38.0, 1.35], [4.4, -44.0, 1.35], [5.4, 12.0, 1.35], [6.2, 50.0, 1.4], [6.6, -22.0, 1.4]]
+const RING := [[2.8, 4.0, 1.6], [3.2, 48.0, 1.75], [3.2, -42.0, 1.75], [3.6, 98.0, 1.75], [3.8, 146.0, 1.8], [4.0, -128.0, 1.8], [4.4, 24.0, 2.3]]
+const WIDE := [[4.6, -50.0, 3.5], [5.0, -20.0, 3.9], [5.2, 8.0, 4.1], [5.2, 36.0, 4.1], [5.0, 64.0, 3.9], [7.2, 50.0, 6.0], [7.4, 24.0, 6.2], [7.4, -6.0, 6.2]]
+var _ends := {}
+
+
+func _spread(how: Array, pace: float, life: float) -> void:
+	_pace = pace
+	for q in how:
+		var n := foes_.size()
+		_call(h.world + side.rotated(deg_to_rad(float(q[1]))) * float(q[0]), pace)
+		if foes_.size() > n:
+			var m = foes_[-1]
+			_ends[m] = float(q[2])
+			m.max_life = maxf(1.0, _one() * life)
+			m.life = m.max_life
+
+
+## A whole tap's harm with his sword and shield.
+func _one() -> float:
+	return h.avg_hit(0, 1.0) / float(h.kit._def(0)["dmg"])
+
+
+## (each stops at his own distance and stands there, so that they never run into one heap)
+func _keep_apart() -> void:
+	var near := 0
+	for m in _ends.keys():
+		if not is_instance_valid(m) or m.dead:
+			_ends.erase(m)
+			continue
+		var far: float = m.world.distance_to(h.world)
+		if one_by_one and near >= 2 and far > 2.4:
+			# (two at him at a time: the others wait their turn, a stride off)
+			m.speed = 0.0 if far < 3.4 else _pace
+		elif m.speed > 0.0 or one_by_one:
+			m.speed = 0.0 if far <= float(_ends[m]) else _pace
+		near += 1
+
+
+var one_by_one := false
+var _pace := 1.7
+
+
+## The floor swept between two scenes: a cut of a tenth of a second.
+func _sweep(black: ColorRect) -> void:
+	black.visible = true
+	_all_off()
+	await M._wait(0.1)
+	h._turn(side)
+	black.visible = false
 
 
 func _wide(way: String) -> void:
@@ -21,6 +71,8 @@ func _all_off() -> void:
 
 func run(main, hero, d: String) -> void:
 	await start(main, hero, d)
+	if M._arg("laying") != "":
+		M.visit_keep = {"place": M._arg("floor"), "seed": 4242, "layout": M._arg("laying")}
 	M.go_to(M._arg("floor") if M._arg("floor") != "" else "floor2", "start")
 	await M._wait(1.4)
 	if M.sight != null:
@@ -34,6 +86,9 @@ func run(main, hero, d: String) -> void:
 	_kinds = Array(M._arg("kinds").split(",")) if M._arg("kinds") != "" else ["cultist"]
 	_all_off()
 	var room := _place()
+	print("FILM who lives here ", M._monsters.file_plain.keys() if M._monsters.file_plain is Dictionary else "any")
+	if M._arg("side") != "":
+		side = Vector2.from_angle(deg_to_rad(float(M._arg("side"))))
 	var layer := CanvasLayer.new()
 	layer.layer = 120
 	M.add_child(layer)
@@ -53,7 +108,22 @@ func run(main, hero, d: String) -> void:
 				h.loadout.take(i, s_, j)
 	await M._wait(3.0)
 	M.get_tree().process_frame.connect(_still)
+	# (nothing on the floor breaks open: no loot, no names of it in the picture)
+	if h.props != null:
+		h.props.set_process(false)
+	h.props = null
+	M.get_tree().process_frame.connect(_keep_apart)
 	var f0 := Engine.get_process_frames()
+	var was := {"st": "", "left": -1}
+	# (the moments that want a sound of their own: MOMENT <second> <name>)
+	M.get_tree().process_frame.connect(func() -> void:
+		var q: Dictionary = h.kit.heads if h.cls == "gladiator" else {}
+		var st := str(q.get("st", ""))
+		if st != was["st"]:
+			var n: String = {"up": "gl_leap", "on": "gl_hop", "cut": "gl_shoulder", "": "gl_landed"}.get(st, "")
+			if n != "":
+				print("MOMENT %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, n])
+			was["st"] = st)
 	var told := func(s: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, s])
 	for way in (["shield", "two"] if M._arg("way") == "" else [M._arg("way")]):
 		black.visible = true
@@ -74,42 +144,37 @@ func run(main, hero, d: String) -> void:
 		M._touch.set_process(false)
 		h.unhurt = true
 		h._turn(side)
-		_wave([[2.0, -0.3], [2.7, 0.5], [3.5, -0.4], [4.1, 0.4], [5.0, -0.2], [5.6, 0.5]], 1.9)
-		await M._wait(0.3)
+		h.kit.favour = 0.0
+		one_by_one = true
+		_spread(FIRST, 2.2, 1.3)
+		await M._wait(0.2)
 		_wide(way)
 		name_.visible = true
 		name_.queue_redraw()
 		black.visible = false
 		told.call(way + " taps")
-		await _strikes(2.5, 1.9, func() -> void: _wave([[4.4, 0.0], [4.9, 0.9], [4.9, -0.9], [5.5, 0.4], [5.7, -0.6], [6.1, 1.0], [6.3, 0.0]], 3.4))
+		await _strikes(3.6, 9.0, Callable())
+		_clear_waits()
+		one_by_one = false
+		await _sweep(black)
+		_spread(RING, 2.6, 1.7)
+		await _play(0.8)
 		await _finish(told, way)
 		_clear_waits()
-		_only_dead()
-		h._turn(side)
-		_wave(PACK, 0.75)
+		await _sweep(black)
+		_spread(WIDE, 1.2, 1.0)
 		told.call(way + " big")
 		h.aim_hold.start(side, "test")
-		await _play(2.6, func(_t: float) -> void:
+		await _play(2.55, func(_t: float) -> void:
 			var mid := _middle()
 			if h.big.held() and mid.distance_to(h.world) > 0.3:
 				h.aim_hold.aim(mid - h.world, -1.0, mid.distance_to(h.world)))
 		h.aim_hold.let_go()
-		await _play(1.9 if way == "shield" else 3.1)
-		# ONE BIG ENEMY
-		_only_dead()
-		_clear_waits()
-		# (whoever fell at his feet is off the stones, so that he is seen whole)
-		for m in foes_.duplicate():
-			if is_instance_valid(m) and m.world.distance_to(h.world) < 2.6:
-				foes_.erase(m)
-				M._monsters.list.erase(m)
-				m.queue_free()
-		_one_big(1.75)
-		told.call(way + " one")
-		await _strikes(1.7, 9.0, Callable())
-		await _finish(told, way)
+		told.call(way + " let go")
+		await _play(2.6 if way == "shield" else 3.9)
 		told.call(way + " ends")
 	black.visible = true
+	M.get_tree().process_frame.disconnect(_keep_apart)
 	M.get_tree().process_frame.disconnect(_still)
 
 
@@ -120,23 +185,6 @@ func _only_dead() -> void:
 			M._monsters.list.erase(m)
 			m.queue_free()
 	foes_ = foes_.filter(func(m): return is_instance_valid(m) and m.dead)
-
-
-func _one_big(far: float) -> void:
-	var was := _kinds
-	_kinds = [M._arg("big") if M._arg("big") != "" else "brute"]
-	# (a big one, whether this floor keeps one or not)
-	var kept = M._monsters.file_plain
-	M._monsters.file_plain = null
-	# (up the picture from him, so that he is before it and never behind; it stands)
-	_call(h.world + Vector2(-0.92, 0.38) * far, 0.0)
-	M._monsters.file_plain = kept
-	_kinds = was
-	var m = foes_[-1] if not foes_.is_empty() else null
-	print("FILM the big one: ", m.kind if m != null else "nobody")
-	if m != null and not m.dead:
-		m.max_life = 1.0e6
-		m.life = m.max_life
 
 
 ## Taps for `secs`; at `at` seconds `more` comes on.
@@ -154,12 +202,6 @@ func _strikes(secs: float, at: float, more: Callable) -> void:
 
 func _finish(told: Callable, way: String) -> void:
 	h.kit.favour = h.kit.full_at()
-	# (with two they last till he tears both open: the last of the four blows fells them)
-	if way == "two":
-		for m in foes_:
-			if is_instance_valid(m) and not m.dead and m.max_life < 100.0:
-				m.max_life = h.avg_hit(1, 1.0) / float(h.kit._def(1)["dmg"]) * 2.4 * 0.7
-				m.life = m.max_life
 	told.call(way + " finish")
 	await _play(1.25 if way == "shield" else 1.75, func(t: float) -> void:
 		if t < 0.05:

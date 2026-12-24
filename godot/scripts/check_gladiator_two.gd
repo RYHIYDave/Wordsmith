@@ -16,6 +16,9 @@ func run(main, hero, d: String) -> void:
 		M._touch.set_process(false)
 	await _at("gladiator", 6)
 	K = h.kit
+	if M._arg("part") == "eight":
+		await _eight()
+		return
 	var rounds := int(M._arg("rounds")) if M._arg("rounds") != "" else 3
 	var all := {}
 	for w in [["shield", "Sword and Shield"], ["two", "Twin Swords"]]:
@@ -76,3 +79,31 @@ func run(main, hero, d: String) -> void:
 			await _go(1.0)
 	for s in SCENES if all.size() == 8 else {}:
 		print("TWO WAYS %s: two swords %.0f%% of sword and shield" % [s, all["two" + s] / all["shield" + s] * 100.0])
+
+
+## DOES HE FACE WHERE HE GOES (`--part=eight`; tools/gladiator_eight.py lays the pictures out): both ways, he runs in the eight directions, told by where he really got to on the screen, not by the name of
+## his side: EIGHT <way> <n> <dx> <dy, screen dots> <side> <how far his sword's point goes the same way, 1 right along it>, and a picture <way>_<n>.png of him as he runs.
+func _eight() -> void:
+	const Iso := preload("res://scripts/iso.gd")
+	for w in [["shield", "Sword and Shield"], ["two", "Twin Swords"]]:
+		_arm(w[1])
+		for i in 8:
+			await _fresh()
+			h.world = home
+			h._place()
+			h.auto_dir = Vector2.from_angle(i * PI / 4.0)
+			await _go(0.35)
+			var from: Vector2 = Iso.to_screen(h.world.x, h.world.y)
+			await _go(0.2)
+			await RenderingServer.frame_post_draw
+			var img: Image = M.get_viewport().get_texture().get_image()
+			var at_: Vector2 = h.get_viewport_transform() * h.position
+			img = img.get_region(Rect2i(int(at_.x) - 80, int(at_.y) - 110, 160, 150))
+			img.save_png("%s/%s_%d.png" % [dir, w[0], i])
+			var to: Vector2 = Iso.to_screen(h.world.x, h.world.y) - from
+			var name_: String = K._shown[0]
+			var tip: Vector2 = h.art.tip(name_, h._side, K._shown[1], "tip")
+			var root: Vector2 = h.art.tip(name_, h._side, K._shown[1], "root")
+			print("EIGHT %s %d %.0f %.0f %s %.2f %s" % [w[0], i, to.x, to.y, preload("res://scripts/baked_hero.gd").SIDES[h._side], (tip - root).normalized().dot(to.normalized()) if tip != Vector2.INF and root != Vector2.INF else -9.0, name_])
+			h.auto_dir = Vector2.ZERO
+			await _go(0.1)

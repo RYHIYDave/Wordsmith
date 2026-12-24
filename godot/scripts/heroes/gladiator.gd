@@ -17,7 +17,7 @@ const Arms := preload("res://scripts/heroes/six_arms.gd")
 static var N := {"full": 30.0, "hit": 1.0, "style": 3.0, "after": 1.0, "cost": 3.0, "tiers": [[1.0, 2.4, 2.2], [0.6666, 1.5, 1.8], [0.3333, 0.9, 1.4]],
 	"leaps": [3, 5, 8], "dmg": [1.2, 1.7, 2.4], "again": 0.5, "speed": 17.0, "leap": 6.0, "first": 10.0, "back": 5.0, "catch": 0.3333, "two": [2.0, 0.7], "up": 0.6,
 	# (two swords: the Finish's blows, [seconds after its first, its share]; how far off the first he leaps at may be, how fast he goes over them, how long he stands on one)
-	"turns": [[0.0, 0.2], [0.23, 0.2], [0.46, 0.2]], "tear": [0.86, 0.4], "up_to": 6.0, "over": 15.0, "stand": 0.1}
+	"turns": [[0.0, 0.2], [0.23, 0.2], [0.46, 0.2]], "tear": [0.86, 0.4], "cuts": 0.4, "up_to": 6.0, "over": 15.0, "stand": 0.1}
 
 var favour := 0.0
 ## (his next hit stylish: a salute, a sidestep; and how much a stylish hit is then)
@@ -72,7 +72,7 @@ func on_kill(_m) -> void:
 
 func on_hit(m, i: int, _dmg: float) -> void:
 	if i == 0 and arms() == "two" and h.has("glcuts"):
-		cut(m, 0.4)
+		cut(m, float(N["cuts"]))
 
 
 ## "shield" or "two", by what he holds.
@@ -322,7 +322,19 @@ func _leap(i: int, from: Vector2, way: Vector2, frac: float, first: bool) -> voi
 
 
 func _top_of(m) -> float:
-	return clampf(float(m._head()) * 2.0 - 16.0, 34.0, 120.0)
+	return clampf(float(m._head()) * 2.0 - 16.0, 34.0, 120.0) * (1.0 - m.pressed())
+
+
+## (he has one of them under his foot: hero.gd hit_monster)
+func treads() -> bool:
+	return not heads.is_empty()
+
+
+## On one hop of his, `s` of the way (0 to 1): [where over the floor, how high].
+func on_the_way(q: Dictionary, s: float) -> Array:
+	var a: Vector2 = q["a"]
+	var b: Vector2 = q["b"]
+	return [a.lerp(b, s), lerpf(float(q["za"]), float(q["zb"]), s) + (26.0 + 5.0 * a.distance_to(b)) * 4.0 * s * (1.0 - s) * (0.7 if q["st"] == "up" else 1.0)]
 
 
 func _off_to(m, st: String) -> void:
@@ -367,11 +379,13 @@ func _heads(dt: float) -> void:
 	q["zb"] = zb
 	if q["st"] == "cut":
 		q["at"] = b
-		q["z"] = zb
+		# (one that has died under him goes down, and he with it)
+		q["z"] = zb * (1.0 - 0.3 * u if gone else 1.0)
 	else:
 		var a: Vector2 = q["a"]
-		q["at"] = a.lerp(b, u)
-		q["z"] = lerpf(float(q["za"]), zb, u) + (26.0 + 5.0 * a.distance_to(b)) * 4.0 * u * (1.0 - u) * (0.7 if q["st"] == "up" else 1.0)
+		var on_: Array = on_the_way(q, u)
+		q["at"] = on_[0]
+		q["z"] = on_[1]
 		if a.distance_to(b) > 0.15:
 			h._turn((b - a).normalized())
 	# (a hair nearer to us than whom he stands on: drawn over him)
@@ -393,6 +407,8 @@ func _heads(dt: float) -> void:
 				_next()
 				return
 			var again: bool = (q["had"] as Array).has(m)
+			m.trod = m.TROD
+			q["came"] = {"a": q["a"], "b": b, "za": q["za"], "zb": zb, "st": q["st"], "dur": q["dur"]}
 			var k := float(q["frac"]) * (float(N["again"]) if again else 1.0)
 			h.hit_monster(m, 2, k, (q["had"] as Array).size() > 2)
 			for i in (q["more"] as Array).size():
@@ -407,7 +423,7 @@ func _heads(dt: float) -> void:
 			last_big["hits"] = int(last_big.get("hits", 0)) + 1
 			q["left"] = int(q["left"]) - 1
 			_say({"t": "glClang", "x": b.x, "y": b.y, "z": zb})
-			snd("gl_disc_hit", "hit", linear_to_db(0.7))
+			snd("gl_shoulder", "hit", linear_to_db(0.7))
 			q["st"] = "cut"
 			q["t"] = 0.0
 			q["dur"] = float(N["stand"])
@@ -426,6 +442,7 @@ func _next() -> void:
 			to = last_
 		if to != null:
 			_off_to(to, "on")
+			snd("gl_hop", "", linear_to_db(0.7))
 			return
 	_down_at(_home())
 
