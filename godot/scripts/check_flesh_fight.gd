@@ -463,7 +463,7 @@ func _hot(p: Vector2, soon: float) -> bool:
 		var t: float = A["t"]
 		match A["id"]:
 			"arm":
-				if t > 0.85 - soon * 1.4 and t < 0.9 and ai._along(boss.world, ai.way(boss), d, -0.2, 3.0, 1.05):
+				if t > 0.85 - soon * 1.4 and t < 0.9 and ai._along(boss.world, ai.way(boss), d, -0.2, 3.6, 1.05):
 					return true
 			"rib":
 				if t > 1.0 - soon and t < 1.05 and A.has("aim") and d.dot(A["aim"]) > 0.0 and absf(d.cross(A["aim"])) < 0.8:
@@ -605,7 +605,7 @@ func _play(hands: String) -> void:
 		# (in a film he stands beside him as he is seen, left or right of him, never before him nor in him)
 		var off: Vector2 = p - boss.world
 		var sd: float = signf(off.x - off.y) if absf(off.x - off.y) > 0.1 else 1.0
-		var spot: Vector2 = boss.world + Vector2(0.78 * sd + 0.12, -0.78 * sd + 0.12) * (1.3 if boss.h2.phase != 2 else 1.75)
+		var spot: Vector2 = boss.world + (Vector2(0.95, -0.32) if sd > 0.0 else Vector2(-0.32, 0.95)) * (1.9 if boss.h2.phase != 2 else 2.4)
 		if p.distance_to(spot) > (0.75 if _stood else 0.3):
 			_stood = false
 			if M._monsters.clear(spot.x, spot.y, 0.3):

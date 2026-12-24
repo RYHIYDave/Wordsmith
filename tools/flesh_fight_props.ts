@@ -57,11 +57,11 @@ films.rag = [prop('front', robe(3.5))];
 
 // --- the hand that walks, from its eight sides
 SIDES.forEach((side, si) => {
-  films[`run${si}`] = Array.from({ length: 8 }, (_, k) => prop(side, (b, m) => walkingHand(b, m, 25, (k / 8) * Math.PI * 2)));
+  films[`run${si}`] = Array.from({ length: 8 }, (_, k) => prop(side, (b, m) => walkingHand(b, m, 29, (k / 8) * Math.PI * 2)));
   // (it rears, and comes down with its two foremost fingers)
-  films[`claw${si}`] = [0.15, 0.5, 0.85, 1.0, 1.02, 0.0, 0.0, 0.12].map((up, k) => prop(side, (b, m) => walkingHand(b, m, 25, 1.2 + k * 0.1, up)));
+  films[`claw${si}`] = [0.15, 0.5, 0.85, 1.0, 1.02, 0.0, 0.0, 0.12].map((up, k) => prop(side, (b, m) => walkingHand(b, m, 29, 1.2 + k * 0.1, up)));
 });
-films.crushed = [0, 1, 2].map((k) => prop('front', (b, m) => { greatHand(b, 'h', { wax: m.wax, bone: m.bone }, { w: [-16, -6, 5 - k], d: [1, 0.3, 0], n: [0, 0, 1], big: 24, curl: [0.1, 0.3, 0.0, 0.5], spread: 1.9, thumb: 0, side: 1 }); limb(b, 'w', m.wax, [[-34, -12, 5], [-24, -8, 5], [-15, -6, 5]], [8, 8, 7], [0, 0, 1], 2, 6); for (let i = 0; i < 3 - k; i++) limb(b, `q${i}`, m.wax, [[-20 + i * 16, 18 - i * 14, 6 + 14 * (2 - k)], [-16 + i * 16, 20 - i * 14, 8 + 14 * (2 - k)], [-11 + i * 16, 19 - i * 14, 6 + 14 * (2 - k)]], [1.5, 4, 1.5], [0, 0, 1], i, 5); }));
+films.crushed = [0, 1, 2].map((k) => prop('front', (b, m) => { greatHand(b, 'h', { wax: m.wax, bone: m.bone }, { w: [-16, -6, 5 - k], d: [1, 0.3, 0], n: [0, 0, 1], big: 28, curl: [0.1, 0.3, 0.0, 0.5], spread: 1.9, thumb: 0, side: 1 }); limb(b, 'w', m.wax, [[-34, -12, 5], [-24, -8, 5], [-15, -6, 5]], [8, 8, 7], [0, 0, 1], 2, 6); for (let i = 0; i < 3 - k; i++) limb(b, `q${i}`, m.wax, [[-20 + i * 16, 18 - i * 14, 6 + 14 * (2 - k)], [-16 + i * 16, 20 - i * 14, 8 + 14 * (2 - k)], [-11 + i * 16, 19 - i * 14, 6 + 14 * (2 - k)]], [1.5, 4, 1.5], [0, 0, 1], i, 5); }));
 
 // --- the dead of his ring, their arms out to either side, at a tread; and one lying
 const dead = (P: Partial<Pose>, deg: number, n: 0 | 1 | 2): Pic => {

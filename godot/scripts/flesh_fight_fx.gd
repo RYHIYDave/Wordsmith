@@ -503,8 +503,8 @@ const GLOW := """
 shader_type canvas_item;
 render_mode blend_add;
 varying vec2 px;
-uniform vec4 at[6];
-uniform vec4 col[6];
+uniform vec4 at[16];
+uniform vec4 col[16];
 uniform int n = 0;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void vertex() { px = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
@@ -534,12 +534,12 @@ func _light_up() -> void:
 		add_child(glow)
 	var A: Array = []
 	var C: Array = []
-	for l in lights.slice(0, 6):
+	for l in lights.slice(0, 16):
 		var p := Iso.to_screen(l["at"].x, l["at"].y)
 		A.append(Vector4(p.x, p.y, l["r"], l["k"]))
 		C.append(Vector4(l["col"].r, l["col"].g, l["col"].b, 1.0))
 	var n := A.size()
-	while A.size() < 6:
+	while A.size() < 16:
 		A.append(Vector4(0, 0, 1, 0))
 		C.append(Vector4.ZERO)
 	glow.material.set_shader_parameter("at", A)

@@ -307,6 +307,9 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	# (warm by a lantern, pink over a crack, else the dark of the place)
 	# (his own stand dark on dark stone: in the temple they have more light on them than the floor)
 	var want: Color = in_shade.lerp(Color(1.2, 1.13, 1.24), 1.0 if part_at(m.world) == 2 else 0.0) + (Color(0.34, -0.02, 0.2, 0.0) if pink else Color(0.36, 0.2, -0.16, 0.0)) * here.g
+	# (one who says himself how the place lies on him: his own colours stand, flesh_fight_rules.gd)
+	if "h2" in m and m.h2 != null and m.h2.has_method("own_light"):
+		want = m.h2.own_light(want)
 	var now: Color = _lit.get(id, want)
 	now = now.lerp(want, minf(1.0, dt * 10.0))
 	_lit[id] = now

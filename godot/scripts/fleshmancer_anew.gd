@@ -92,6 +92,7 @@ uniform bool near = false;
 uniform sampler2D him : filter_nearest, repeat_disable;
 uniform vec4 him_at;
 uniform vec4 him_in;
+uniform vec4 hit = vec4(0.0);
 varying vec2 world;
 varying vec4 tint;
 void vertex() {
@@ -124,6 +125,14 @@ void fragment() {
 		}
 	}
 	COLOR = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
+	// (struck, in his new fight: a patch round where the blade lands, and no more of him: flesh_fight_rules.gd)
+	if (hit.w > 0.0) {
+		vec2 g = floor(world / 2.0) * 2.0;
+		float d = length(g - hit.xy) / hit.z + 0.3 * fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453);
+		if (d < 1.0) {
+			COLOR.rgb = mix(COLOR.rgb, vec3(1.0, 0.9, 0.84), hit.w * (d < 0.6 ? 1.0 : 0.5));
+		}
+	}
 	// (where the hero stands before him: one dot of deep indigo round the hero's own edge of light, so that the two part)
 	if (near && COLOR.a > 0.5 && max(max(max(hero(world + vec2(1.0, 0.0)), hero(world - vec2(1.0, 0.0))), max(hero(world + vec2(0.0, 1.0)), hero(world - vec2(0.0, 1.0)))),
 			max(max(hero(world + vec2(1.0, 1.0)), hero(world - vec2(1.0, 1.0))), max(hero(world + vec2(1.0, -1.0)), hero(world - vec2(1.0, -1.0))))) > 0.12) {

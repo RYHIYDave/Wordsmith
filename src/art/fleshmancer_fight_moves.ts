@@ -34,16 +34,16 @@ export function armTrack(first: Arm, keys: readonly ArmKey[], more?: (t: number,
 }
 
 type Mats = Record<string, number>;
-const UP1 = 27, FORE1 = 33;
+const UP1 = 31, FORE1 = 38;
 /** THE BORROWED ARM: `w` from his left shoulder, on his own ground. */
 function arm1(b: Solid7, m: Mats, s: Skeleton, q: Arm): void {
-  const wax = waxStuff(b), S = s.shoulderL, P = (v: V3): V3 => add(S, v), root = P([-3, 4, -3.5]), f = q.fat, R = 7.6 * f + 2.1, k = 0.82 + 0.18 * f;
+  const wax = waxStuff(b), S = s.shoulderL, P = (v: V3): V3 => add(S, v), root = P([-3, 4, -3.5]), f = q.fat, R = 8.9 * f + 2.1, k = 0.82 + 0.18 * f;
   const r = reach(root, P(q.w), UP1 * k, FORE1 * k, q.p), e = r.mid, w = r.end;
   const L = limb(b, 'great', wax, [P([-5, -4, -6]), root, add(lerp3(root, e, 0.5), [0, 1, 1.5]), e, add(lerp3(e, w, 0.45), [0, 0, 0.5]), w], [R * 0.8, R * 1.1, R * 1.0, R * 0.84, R * 1.05, R * 0.66], [0, 0, 1], 2, 14);
   wrap(b, 'gw1', m.trim, L, 6, R * 1.12, [0, 0, 1], 1.5);
   wrap(b, 'gw2', m.wool, L, 12, R * 0.98, [0, 0, 1], 2.4);
   wrap(b, 'gw3', m.wool, L, 9, R * 1.14, [0, 0, 1], 1.3);
-  greatHand(b, 'ghand', { wax, bone: m.bone }, { w, d: q.d, n: q.n, curl: q.c, big: 20 * (0.52 + 0.48 * f), side: 1, spread: 1.15 });
+  greatHand(b, 'ghand', { wax, bone: m.bone }, { w, d: q.d, n: q.n, curl: q.c, big: 24 * (0.52 + 0.48 * f), side: 1, spread: 1.15 });
 }
 const UP2 = 42, FORE2 = 77;
 /** THE TWO THAT CARRY HIM: `w` on his own ground, from the point under him. `off`: 1, it is not there. */
@@ -69,6 +69,8 @@ function arms2(b: Solid7, m: Mats, s: Skeleton, l: Arm, r: Arm): void {
   }
 }
 
+/** How large he is drawn: a sixth over what he was (1.12). */
+export const BIG = 1.31;
 /** A list of his fight. */
 export interface FightMove extends FaMove { arm?: (t: number) => Arm | null; two?: (t: number) => readonly [Arm, Arm] | null; gone?: readonly number[]; back?: boolean | ((t: number) => boolean); only?: readonly string[] }
 const NO_RIBS = [0, 1, 2, 3, 4, 5], BARE = [0, 2, 4];
@@ -81,7 +83,7 @@ export function fightFrame(m: FightMove, i: number): { fr: FaFrame; o: FaMore } 
     const mid: V3 = [0, 1, 2].map((d) => N[d] - cf[d] * 10 + cu[d] * -4 + cl[d] * 2) as unknown as V3;
     fr.x = { ...fr.x, onStaff: null, staff: { foot: add(mid, mul(way, -43)), way } };
   }
-  const o: FaMore = { k: 1.12, gone: m.gone };
+  const o: FaMore = { k: BIG, gone: m.gone, again: true };
   const a = m.arm?.(t), q = m.two?.(t);
   if (a) { o.noLeft = true; o.add = (b, x, s) => arm1(b, x, s, a); }
   if (q) o.add = (b, x, s) => arms2(b, x, s, q[0], q[1]);
@@ -89,12 +91,14 @@ export function fightFrame(m: FightMove, i: number): { fr: FaFrame; o: FaMore } 
 }
 
 // --- ACT 1 ------------------------------------------------------------------------------------------------------------------------------------
-/** The arm as he stands: bent, the great hand up beside his hood, open. */
-export const HELD: Arm = { w: [9, 30, 9], d: [0.12, 0.1, 1], n: [-0.8, 0.55, 0.05], c: 0.2, fat: 1, p: [-0.2, 0.7, -1] };
-const thin = (a: Arm): Arm => ({ ...a, fat: 0.36, w: [a.w[0] * 0.9, a.w[1] * 0.8, a.w[2] - 5], c: Math.min(1, a.c + 0.25) });
+/** The arm as he stands: it hangs before him, as long as he is tall, its knuckles near the floor. */
+export const HELD: Arm = { w: [15, 25, -29], d: [0.35, -0.25, -1], n: [0.85, 0.45, 0.25], c: 0.3, fat: 1, p: [-0.35, 1, 0.02] };
+const thin = (a: Arm): Arm => ({ ...a, fat: 0.36, w: [a.w[0] * 0.8, a.w[1] * 0.8, a.w[2] + 3], c: Math.min(1, a.c + 0.25) });
 const LOOP = Math.PI * 2;
-const idleArm = (h: Arm) => (t: number): Arm => { const a = (t / 2.4) * LOOP; return { ...h, w: [h.w[0] + 0.8 * Math.sin(a + 1), h.w[1], h.w[2] + 1.6 * Math.sin(a)], c: h.c + 0.1 * Math.sin(a + 0.6) }; };
-const idlePose = (t: number): Pose => { const a = (t / 2.4) * LOOP; return { ...REST, pz: REST.pz + 2.2 * Math.sin(a), roll: 1.2 * Math.sin(a + 1.2), twist: REST.twist + 3 * Math.sin(a + 0.4), bend: REST.bend + Math.sin(a), faceTurn: REST.faceTurn + 9 * Math.sin(a - 0.5), rhz: REST.rhz + 0.7 * Math.sin(a + 0.8), phi: REST.phi + Math.sin(a + 0.5), heat: 0.9 + 0.1 * Math.sin(2 * a), palm: 0 }; };
+const idleArm = (h: Arm) => (t: number): Arm => { const a = (t / 2.4) * LOOP; return { ...h, w: [h.w[0] + 1.2 * Math.sin(a + 1), h.w[1], h.w[2] + 1.0 * Math.sin(a)], c: h.c + 0.1 * Math.sin(a + 0.6) }; };
+/** (its weight pulls that shoulder down) */
+const SAG = 8;
+const idlePose = (t: number): Pose => { const a = (t / 2.4) * LOOP; return { ...REST, pz: REST.pz + 2.2 * Math.sin(a), roll: SAG + 1.2 * Math.sin(a + 1.2), side: 3, twist: REST.twist + 3 * Math.sin(a + 0.4), bend: REST.bend + Math.sin(a), faceTurn: REST.faceTurn + 9 * Math.sin(a - 0.5), rhz: REST.rhz + 0.7 * Math.sin(a + 0.8), phi: REST.phi + Math.sin(a + 0.5), heat: 0.9 + 0.1 * Math.sin(2 * a), palm: 0 }; };
 const GLIDES = FA_MOVES.walk.pose;
 const CAST: Partial<Pose> = { px: -8, pz: 9, pitch: -12, bend: -16, twist: 22, side: -4, faceTurn: -12, heat: 1.7, jaw: 0.8, eyes: 2, rhx: 6, rhy: -13, rhz: -4, phi: 66, lean: -0.5, palm: 0 };
 const FLUNG: Partial<Pose> = { px: 13, pz: -5, pitch: 24, bend: 27, twist: -26, side: 3, faceUp: 10, faceTurn: 8, heat: 2, jaw: 1, eyes: 2, rhx: -4, rhy: -15, rhz: 2, phi: 58, lean: -0.55, palm: 0 };
@@ -116,7 +120,7 @@ const blow1 = (h: Arm, gone?: readonly number[]): FightMove => {
   };
 };
 const stand1 = (h: Arm, gone?: readonly number[]): FightMove => ({ long: 2.4, fps: 8, n: 19, loop: true, gone, pose: idlePose, arm: idleArm(h) });
-const walk1 = (h: Arm, gone?: readonly number[]): FightMove => ({ long: 1, fps: 14, n: 14, loop: true, gone, go: FA_MOVES.walk.go, pose: (t) => ({ ...GLIDES(t), palm: 0 }), arm: (t) => { const a = t * LOOP; return { ...h, w: [h.w[0] - 9, h.w[1] - 2, h.w[2] - 9 + 1.5 * Math.sin(a)], d: norm([-0.5, 0.2, 0.7]), c: h.c + 0.25 }; } });
+const walk1 = (h: Arm, gone?: readonly number[]): FightMove => ({ long: 1, fps: 14, n: 14, loop: true, gone, go: FA_MOVES.walk.go, pose: (t) => { const g = GLIDES(t); return { ...g, roll: g.roll + SAG, side: 3, palm: 0 }; }, arm: (t) => { const a = t * LOOP; return { ...h, w: [h.w[0] + 2 + 5 * Math.sin(a), h.w[1] + 1, h.w[2] + 1.5 * Math.cos(a)] }; } });
 
 /** THE RIB: the great hand closes on one of them over his hood, breaks it off, and flings it. It leaves his hand here: */
 export const RIB_GOES = 1.0;
@@ -172,7 +176,7 @@ const two = (l: Arm, r: Arm) => (): readonly [Arm, Arm] => [l, r];
 const OFF: Arm = { ...CARRY(1), off: 1 };
 const idle2P = (t: number): Pose => { const a = (t / 2) * LOOP; return { ...HIGH, pz: HIGH.pz + 2 * Math.sin(a), roll: 1.4 * Math.sin(a + 1), faceTurn: 7 * Math.sin(a - 0.5) }; };
 /** He walks: one hand carries him past it while the other swings forward; heavy, his body level. */
-const STEP2 = 57, CYC2 = 1.1;
+const STEP2 = 57, CYC2 = 1.28;
 const stepOf = (S: 1 | -1, u: number): Arm => { const k = ((u % 1) + 1) % 1, C = CARRY(S), on = 0.62; if (k < on) return { ...C, w: [8 + STEP2 * (0.5 - k / on), S * 46, 15] }; const v = (k - on) / (1 - on), up = Math.sin(v * Math.PI); return { ...C, w: [8 + STEP2 * (-0.5 + smooth(v)), S * (46 + 5 * up), 15 + 20 * up], d: norm([0.8, S * 0.2, -0.2 - 0.6 * up]), c: 0.14 + 0.3 * up }; };
 const walk2P = (one: boolean) => (t: number): Pose => { const a = (t / CYC2) * LOOP; return one ? { ...HIGH, pz: HIGH.pz + 5 * Math.sin(a), roll: 7, px: HIGH.px + 4 * Math.sin(a + 1) } : { ...HIGH, pz: HIGH.pz + 1.6 * Math.sin(2 * a), roll: 3.5 * Math.sin(a), twist: 5 * Math.sin(a + 0.6) }; };
 /** THE TWO HANDS: `S` strikes, the other carries. */

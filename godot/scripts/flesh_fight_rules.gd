@@ -8,6 +8,7 @@
 ## In each act its plain blow is about half of all he does; no great move comes twice within GREAT seconds; after every second attack he is somewhere else.
 extends "res://scripts/fleshmancer.gd"
 
+const Iso := preload("res://scripts/iso.gd")
 const FF := preload("res://scripts/flesh_fight.gd")
 const Things := preload("res://scripts/flesh_fight_things.gd")
 const Fx := preload("res://scripts/flesh_fight_fx.gd")
@@ -16,7 +17,7 @@ const BODIES := 6
 const GREAT := 14.0
 ## (tiles a second: gliding; on his two hands, the pace they are painted for: src/art/fleshmancer_fight_moves.ts STEP2, CYC2)
 const PACE1 := 2.5
-const PACE2 := 2.39
+const PACE2 := 2.4
 ## (his acts' lengths and moments are their pictures' own: src/art/fleshmancer_fight_moves.ts)
 const LONG := {"arm": 2.0, "rib": 1.7, "call": 1.3, "takes": 2.6, "reel": 1.8, "sink": 0.9, "burst": 1.1, "onback": 2.5, "puts": 3.0, "slap": 1.8, "falls": 2.7, "calls": 1.4, "shakes": 1.5,
 	"gives": 3.2, "swims": 1.7, "stuck": 2.5, "doubled": 2.9, "bids": 1.8}
@@ -166,9 +167,25 @@ func takes(m, dmg: float, _skill: int, over_time: bool) -> float:
 	return dmg * THROUGH["act3"]
 
 
-func flash_k(_m) -> float:
-	# (struck, he is lit where the blade lands and no more: a little, all over, and the lumps that fly from there)
-	return 0.16
+func flash_k(m) -> float:
+	# (struck, he is lit only in a patch where the blade lands, never more than a sixth of him: the ink's `hit`, fleshmancer_anew.gd)
+	var mat = m._sprite.material
+	if mat is ShaderMaterial and mat.has_meta("clips"):
+		var k := 0.0
+		var p := Vector2.ZERO
+		if m._flash > 0.0 and hero_ != null and is_instance_valid(hero_):
+			var h: Vector2 = Iso.to_screen(hero_.world.x, hero_.world.y)
+			var b: Vector2 = Iso.to_screen(m.world.x, m.world.y)
+			p = b + (h - b).limit_length(30.0 if phase != 2 else 58.0) + Vector2(0, -34.0)
+			k = 0.8
+		mat.set_shader_parameter("hit", Vector4(p.x, p.y, 13.0, k))
+	return 0.0
+
+
+## The place lies on him a little, and no more: its lamps and the pink of its cracks would bleach robe, arm and hood to one tone.
+func own_light(want: Color) -> Color:
+	var c := Color(1.12, 1.06, 1.14).lerp(want, 0.18)
+	return Color(minf(c.r, 1.2), minf(c.g, 1.12), minf(c.b, 1.2))
 
 
 func hurt_voice(m, dmg: float, _crit: bool) -> void:
@@ -281,12 +298,32 @@ func step(m, dt: float, hero) -> void:
 	if phase >= 3:
 		_hall(m, dt, hero)
 	_draw_things(m, hero)
-	if phase == 2 and not str(m._list).begins_with("walk"):
+	if phase == 2 and not str(m._list).begins_with("walk") or phase == 1 and (str(m._list).begins_with("idle") or m._list in ["reel", "onback", "sink", "burst"]):
 		_quarter(m)
 	if not under:
-		fx.lights.append({"at": m.world, "r": 190.0 if phase == 2 else 160.0, "col": Color("ff6a5a"), "k": 0.9})
+		fx.lights.append({"at": m.world, "r": 270.0 if phase == 2 else 225.0, "col": Color("ff3038"), "k": 1.55 + 0.12 * sin(_clock * 5.3) + 0.08 * sin(_clock * 11.0)})
+	_candles(m)
 	fx.end(dt)
 	m.modulate.a = 0.0 if under else 1.0
+
+
+## THE CANDLES in the pits along the walls reach in over the wet stone; as he gives the hall his heart they go down.
+var _pits = null
+func _candles(m) -> void:
+	if _pits == null:
+		_pits = []
+		var place = m.mgr.main.prison_anew if m.mgr.main != null else null
+		if place != null and "head" in place and place.head.has("lamps"):
+			for l in place.head["lamps"]:
+				var p := Vector2(l[0], l[1])
+				var d := p.distance_to(hall)
+				if d < 15.0 and d > 4.0 and not _pits.any(func(q): return q.distance_to(p) < 3.2):
+					_pits.append(p)
+			_pits.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(hall) < b.distance_to(hall))
+	var k: float = 1.0 - 0.75 * clampf(fx.dark / 0.6, 0.0, 1.0)
+	for i in mini(9, _pits.size()):
+		var p: Vector2 = _pits[i]
+		fx.lights.append({"at": p + (hall - p).normalized() * minf(4.2, p.distance_to(hall) * 0.45), "r": 260.0, "col": Color("ff9a3c"), "k": k * (0.85 + 0.06 * sin(_clock * (3.1 + i) + i * 2.0))})
 
 
 ## THE SIX BODIES, as far apart as his hall allows, none where he stands nor against a wall.
@@ -358,7 +395,7 @@ func way(m) -> Vector2:
 	return Vector2.from_angle(roundf(m.face.angle() / (PI / 4.0)) * PI / 4.0)
 
 
-## ON TWO HANDS he stands and strikes turned a quarter toward us, never quite sideways: there the nearer arm would hide his hood.
+## HE STANDS (and on two hands he strikes too) turned a quarter toward us, never quite sideways: there his staff, or the nearer arm, would hide his hood.
 func _quarter(m) -> void:
 	var k := posmod(roundi(m.face.angle() / (PI / 4.0)), 8)
 	if k == 7:
@@ -374,7 +411,7 @@ static func left(f: Vector2) -> Vector2:
 ## Where one of the two hands is on the floor: the one he stands on, or where the other comes down.
 func _hand_at(m, s: int, stands: bool) -> Vector2:
 	var f := way(m)
-	return m.world + f * (0.35 if stands else 2.55) + left(f) * s * (1.2 if stands else 0.7)
+	return m.world + f * (0.41 if stands else 2.98) + left(f) * s * (1.4 if stands else 0.82)
 
 
 # --- GOING ABOUT (acts 1 and 2) -----------------------------------------------------------------------------------------------------------------------
@@ -410,7 +447,7 @@ func _about(m, dt: float, hero) -> void:
 		return
 	if m._cd <= 0.0 and sees and _choose(m, hero, to, d):
 		return
-	var near := (2.0 if fat >= 0.55 else 1.5) if phase == 1 else 2.3
+	var near := (2.4 if fat >= 0.55 else 1.8) if phase == 1 else 2.7
 	if d > near + 0.3 or not sees:
 		_go(m, hero.world, dt, not sees)
 	else:
@@ -449,7 +486,7 @@ func _reaches(m, hero, to: Vector2) -> bool:
 
 ## What he does now: true if he has begun it.
 func _choose(m, hero, to: Vector2, d: float) -> bool:
-	var plain := d < (2.9 if fat >= 0.55 else 2.1) if phase == 1 else d < 3.4
+	var plain := d < (3.4 if fat >= 0.55 else 2.5) if phase == 1 else d < 3.9
 	var big := ""
 	if row >= 1:
 		if phase == 1:
@@ -647,7 +684,7 @@ func _run(m, dt: float, hero) -> void:
 		"arm":
 			if t1 < 0.52:
 				_face(m, to + hv * 0.3 if (to + hv * 0.3).length() > 0.5 else to)
-			var L := 2.75 * (0.62 + 0.38 * clampf(fat, 0.36, 1.0))
+			var L := 3.35 * (0.62 + 0.38 * clampf(fat, 0.36, 1.0))
 			if at.call(0.52):
 				fx.shade(m.world + way(m) * 0.7, m.world + way(m) * (L - 0.5), 0.8, 0.28, 0.36)
 			if at.call(ARM_HIT):
@@ -897,7 +934,7 @@ func _drinks(m, A: Dictionary, t0: float, t1: float) -> void:
 	if not bodies.has(b):
 		fat = maxf(fat, clampf((t1 - 0.6) / 1.5, 0.0, 1.0))
 		return
-	var hand: Vector2 = m.world + way(m) * 1.62 + left(way(m)) * 0.34
+	var hand: Vector2 = m.world + way(m) * 1.9 + left(way(m)) * 0.4
 	if t0 < 0.45 and t1 >= 0.45:
 		snd("drink")
 		if _clock - _last_call > CALL_GAP:
@@ -910,7 +947,7 @@ func _drinks(m, A: Dictionary, t0: float, t1: float) -> void:
 	if t1 > 0.45 and t1 < 2.1:
 		for k in 3:
 			var o: Vector2 = f.orthogonal() * (k - 1) * 0.16
-			fx.cord("drink%d" % k, Vector3(b["at"].x + o.x, b["at"].y + o.y, 8.0), Vector3(hand.x + o.x * 0.5, hand.y + o.y * 0.5, 60.0), fposmod(t1 * 1.4 + k * 0.33, 1.0), [4.2, 3.2, 2.8][k])
+			fx.cord("drink%d" % k, Vector3(b["at"].x + o.x, b["at"].y + o.y, 8.0), Vector3(hand.x + o.x * 0.5, hand.y + o.y * 0.5, 70.0), fposmod(t1 * 1.4 + k * 0.33, 1.0), [4.2, 3.2, 2.8][k])
 	if t0 < 2.1 and t1 >= 2.1:
 		_end_cords()
 		bodies.erase(b)
@@ -1505,7 +1542,7 @@ class End extends Node:
 			var spots: Array = [[ai.hero_.world, 30.0, 140.0, 1.0]] if is_instance_valid(ai.hero_) else []
 			if is_instance_valid(ai.m_):
 				spots.append([ai.m_.world, 40.0, 210.0, 1.0])
-				fx.lights.append({"at": ai.m_.world, "r": 140.0, "col": Color("ff6a5a"), "k": 1.2 * clampf((3.0 - t) / 0.8, 0.0, 1.0)})
+				fx.lights.append({"at": ai.m_.world, "r": 160.0, "col": Color("ff6a5a"), "k": 1.2 * clampf((3.0 - t) / 0.8, 0.0, 1.0)})
 			fx.shut_out(spots)
 		fx.end(dt)
 		if t > 5.4:

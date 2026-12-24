@@ -13,7 +13,7 @@ import { encodeGrey } from './png_grey';
 
 const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
-const LISTS: readonly string[] = FF_LISTS, MOVES = FF_MOVES, CANVAS = { w: 480, h: 420, ax: 240, ay: 300 };
+const LISTS: readonly string[] = FF_LISTS, MOVES = FF_MOVES, CANVAS = { w: 640, h: 600, ax: 320, ay: 420 };
 const lists = arg('lists')?.split(',') ?? [...LISTS];
 const sides = arg('sides')?.split(',') ?? [...ORDER];
 
@@ -42,8 +42,8 @@ if (arg('worker')) {
       const L: unknown[] = [];
       const [sx, sy] = p.marks.skull, [hx, hy] = p.marks.hand, r2 = (v: number): number => Math.round(v * 50) / 100;
       if (p.heat > 0.05 && sy < p.ay + 30) {
-        L.push({ x: r2(sx - x0), y: r2(sy - y0 - 6), r: Math.round((9 + 8 * Math.min(2, p.heat)) * 10) / 10, color: '#ff5a86', a: Math.round((0.12 + 0.09 * p.heat) * 100) / 100 });
-        L.push({ x: r2(sx - x0), y: r2(sy - y0 - 8), r: Math.round((4 + 3 * p.heat) * 10) / 10, color: '#ffc070', a: 0.1 });
+        L.push({ x: r2(sx - x0), y: r2(sy - y0 - 6), r: Math.round((8 + 6 * Math.min(2, p.heat)) * 10) / 10, color: "#ff5a86", a: Math.round((0.05 + 0.04 * p.heat) * 100) / 100 });
+        L.push({ x: r2(sx - x0), y: r2(sy - y0 - 8), r: Math.round((4 + 3 * p.heat) * 10) / 10, color: "#ffc070", a: 0.06 });
       }
       if (p.palm > 0.2) L.push({ x: r2(hx - x0), y: r2(hy - y0), r: Math.round((4 + 2.4 * p.palm) * 10) / 10, color: '#ff6a8a', a: Math.round(0.13 * Math.min(2, p.palm + 0.4) * 100) / 100 });
       metas.push({ list, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: L });
