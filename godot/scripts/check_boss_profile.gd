@@ -1074,6 +1074,9 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
 		var hand := int(act.get("hand", 0))
+		if not boss.h2.has_method("size_of"):
+			# (his new fight has moves of its own, ph_fight.gd: not told here)
+			return
 		match id:
 			"physician:rap":
 				var show: float = (float(PH.RAP9_HOLD[0]) - 0.15) / rate
