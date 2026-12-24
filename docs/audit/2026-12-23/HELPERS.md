@@ -412,3 +412,11 @@ So, for everything painted from now on:
 3. **Measured** (strength of colour of a pixel = its largest minus its smallest part, 0 to 1): on the five with his yes the mean is 0.08 to 0.18 and at most 4 pixels in a hundred are stronger than 0.45 (the Stoker inside his own fire: 11). The turned-down pages: 0.33 and 29 in a hundred.
 4. A smooth, marched painter (distance fields with soft shading) is fine to FIND a form; what is handed in is drawn in pieces.
 
+
+## 21 A heavy thing is heavy; a chain is iron; no hall is barren (the owner, 23 December, of the Chained One's whole new fight)
+
+His words: "The chain looks really bad.  I think that's the same problem with the sunken eye.  Also he pulls it out of the ground and it has no weight, it just floats near him.  And his area is so barren."
+- EVERYTHING HE HOLDS IS PART OF HIM: chain, stone, lantern, bell, key are painted by the same hand as his body (section 20) and stand in the line-up with him. A chain is dark iron in flat pieces with edges, links by turns broadside and edge-on, never fat even rings with a shine; it sags, coils on the floor, drags, scrapes, and goes taut with a jerk. The Warden's chains passed (art/warden-redraw 205a5dd13).
+- WEIGHT IS SEEN IN THE BODY, before and after the blow: the chain goes taut first, then arms, back and knees go down; he leans away from what he swings; it scrapes and throws dust before it leaves the floor; slow up, quick down; it lands and STAYS lying where it fell till he hauls it again. A heavy thing that hangs in the air beside its bearer is a fault, in every picture. Go through your film one frame at a time and ask of each: what holds this up?
+- THE HALL TELLS WHO LIVES THERE. Before a film of a fight goes to the owner, look at the hall without anybody in it: could one tell whose it is? Things of his along the walls, behind columns, overhead, on the floor where nobody fights; one great thing in the middle or none; nothing that hides a blow. An empty floor with four bare walls goes back.
+- THE LOOK THAT CAME BACK RIGHT: the Drowned Eye painted again out of flat slabs of peat, bark and mud (art/eye-fight a095aaad3, docs/audit/2026-12-23/eye-fight/his_paint.png and line_up.png): the same creature, one hand with the others.
