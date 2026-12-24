@@ -113,7 +113,7 @@ func _open_to(_target) -> bool:
 
 ## (check_heroes6_strength.gd: how near he goes to strike; whether his hold is worth pressing now)
 func _reach_of(was: float) -> float:
-	return was
+	return float({"necromancer": 1.8, "assassin": 1.8, "gladiator": 1.6, "cleric": 1.9}.get(h.cls, was))
 
 
 func _holds() -> bool:
