@@ -84,6 +84,9 @@ var no_mode := false
 ## (ONE LIFE, one_life.gd: the line that says so shown; no mode)
 var one_life := false
 const OneLife := preload("res://scripts/one_life.gd")
+## (THE MENUS PAINTED ANEW, slate.gd ON: where things are and how they look: cards_anew.gd)
+const Anew := preload("res://scripts/cards_anew.gd")
+var _nu = null
 ## (A SAVE EACH, its switch on: the heroes who have a save, <cls> -> his line in the start screen's words ("level 7, dungeon 3"); a
 ## saved hero chosen, CONFIRM reads CONTINUE and START OVER stands beside it, through `over_gate` (title.gd: pressed twice))
 var saves := {}
@@ -147,6 +150,9 @@ func _ready() -> void:
 			root.add_child(n)
 			L[part] = n
 		_layers[c] = L
+	if Anew.S.ON:
+		_nu = Anew.new(self)
+		_nu.layers()
 	_front = Control.new()
 	_front.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -388,7 +394,13 @@ func _safe() -> Dictionary:
 	return {"l": 0.0, "t": 0.0, "r": 0.0, "b": 0.0}
 
 
+func _anew() -> bool:
+	return _nu != null and Anew.on(size)
+
+
 func _layout() -> Dictionary:
+	if _anew():
+		return _nu.lay()
 	var W := _W()
 	var Hh := _H()
 	var S := _safe()
@@ -525,7 +537,8 @@ func _process(dt: float) -> void:
 	# (the cards just come on screen: none chosen yet, each hero's figure from the start)
 	var fresh := t - _seen > 0.5 or t < _seen
 	if fresh:
-		chosen = ""
+		# (MENUS_ANEW: the first of them, or the one with a save, stands in the light from the start; CONFIRM is still asked)
+		chosen = "" if not _anew() else (str(ids[0]) if saves.is_empty() else str(ids.filter(func(c): return saves.has(c)).front()) if ids.any(func(c): return saves.has(c)) else str(ids[0]))
 		for i in ids.size():
 			_reset(_fig[ids[i]], 1.5 + i * 2.6, i, 4.2)
 	var fdt := 0.0 if fresh else t - _seen
@@ -622,8 +635,15 @@ func _process(dt: float) -> void:
 		Ly["clip"].size = (r.size - Vector2(2, 2)) * 2.0
 		Ly["root"].position = (Vector2(fx, fy) - r.position - Vector2(1, 1)) * 2.0
 		Ly["root"].scale = Vector2(1, 1)
+		if _anew():
+			_nu.place(r, c, Ly)
 		for part_ in ["aura", "body", "lights"]:
 			Ly[part_].queue_redraw()
+	if _nu != null:
+		if _anew():
+			_nu.step(L)
+		else:
+			_nu.big["clip"].visible = false
 	_back.queue_redraw()
 	_front.queue_redraw()
 
@@ -663,6 +683,9 @@ func _button(ci: CanvasItem, r: Rect2, label: String, opts := {}) -> void:
 
 func _draw_back() -> void:
 	var ci := _back
+	if _anew():
+		_nu.back_of(ci, _layout())
+		return
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := _W()
 	var Hh := _H()
@@ -702,6 +725,9 @@ func _draw_back() -> void:
 
 func _draw_front() -> void:
 	var ci := _front
+	if _anew():
+		_nu.front_of(ci, _layout())
+		return
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := _W()
 	var Hh := _H()

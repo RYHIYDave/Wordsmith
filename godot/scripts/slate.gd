@@ -122,6 +122,10 @@ static func pieces(ci: CanvasItem, at: Vector2, ps: Array, n := LINE, align := "
 
 
 static func wrap(s: String, w: float, n := LINE) -> Array:
+	return lines_of(s, w, n)
+
+
+static func lines_of(s: String, w: float, n := LINE) -> Array:
 	var out: Array = []
 	for para in s.split("\n"):
 		var ln := ""
@@ -134,6 +138,19 @@ static func wrap(s: String, w: float, n := LINE) -> Array:
 				ln = t
 		out.append(ln)
 	return out
+
+
+## The same, its lines about as long as each other: no word left alone on the last.
+static func wrap_even(s: String, w: float, n := LINE) -> Array:
+	var best: Array = lines_of(s, w, n)
+	var many := best.size()
+	while many > 1 and w > 60.0:
+		w -= 12.0
+		var t: Array = lines_of(s, w, n)
+		if t.size() > many or t.any(func(l): return width(l, n) > w):
+			break
+		best = t
+	return best
 
 
 ## The largest of the sizes `ns` at which `s` is no wider than `w` (the last if none is).

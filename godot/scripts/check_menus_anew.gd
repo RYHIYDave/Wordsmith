@@ -192,6 +192,8 @@ func run(main, hero, d: String) -> void:
 		await _talents()
 	if part in ["stats", "all"]:
 		await _stats()
+	if part in ["heroes", "all"]:
+		await _heroes()
 	print("MENUSANEW: %d checks, WRONG: %s" % [n, str(bad)])
 
 
@@ -449,3 +451,44 @@ func _dump() -> void:
 	var f := FileAccess.open(dir + "/trees.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(out))
 	f.close()
+
+
+## CHOOSE YOUR HERO: every tile tapped, its hero in the light; with a shop, saves and one life, and without them.
+func _heroes() -> void:
+	for way in (["plain", "shop"] if M._arg("way") == "" else [M._arg("way")]):
+		if way == "shop":
+			M.shop.on = true
+			M.shop.owned = {"warlock": 1, "gladiator": 1}
+		var ts = M.title_up(M.place)
+		await _wait(0.4)
+		ts.open_cards()
+		var cc = ts.cards
+		cc.no_mode = true
+		cc.one_life = true
+		cc.saves = {"warrior": "level 7, dungeon 3", "mage": "level 12, dungeon 5"} if way == "shop" else {}
+		# (what is picked is only written down here: the game goes on as it is)
+		for sg in [cc.picked, cc.carried]:
+			for q in sg.get_connections():
+				sg.disconnect(q["callable"])
+		var got: Array = []
+		cc.picked.connect(func(c, _m): got.append(c))
+		cc.carried.connect(func(c): got.append("on:" + c))
+		await _wait(0.6)
+		await _shot("heroes_" + way)
+		var wrong: Array = []
+		for i in cc.K["order"].size():
+			await tap(cc._layout()["cards"][i].get_center() * 2.0)
+			if cc.chosen != cc.K["order"][i]:
+				wrong.append(cc.K["order"][i])
+			if cc.chosen in ["demon", "cleric", "warrior", "tinkerer"]:
+				await _shot("hero_%s_%s" % [way, cc.chosen])
+		_line(wrong.is_empty() and cc.K["order"].size() >= 12, "%s: each of the %d heroes tapped is the one chosen %s" % [way, cc.K["order"].size(), str(wrong)])
+		var Ly: Dictionary = cc._layout()
+		_clear_of_edges(["back", "confirm", "over"].filter(func(k): return Ly.has(k)).map(func(k): return [k, Rect2(Ly[k].position * 2.0, Ly[k].size * 2.0)]), "heroes, " + way)
+		await tap(Ly["cards"][0].get_center() * 2.0)
+		await tap(Ly["confirm"].get_center() * 2.0)
+		await M.get_tree().create_timer(3.0, true).timeout
+		_line(got == (["warrior"] if way == "plain" else ["on:warrior"]), "%s: the Warrior chosen and CONFIRM (or CONTINUE) tapped: %s" % [way, str(got)])
+		M._title_down()
+		M.get_tree().paused = false
+		await _wait(0.2)
