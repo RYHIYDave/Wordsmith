@@ -251,14 +251,15 @@ function wordsmith(M: Man, p: Pose, cold: boolean): void {
   M.limb('peak', cowl, [[P(-7.4, 0, 1), 4.2], [P(-11, 0, -5), 3.2], [P(-12, 0, -12), 1.6]], Y, 6);
 }
 function stranger(M: Man, p: Pose): void {
-  const b = M.b, coat = b.stuff(cloth(COAT)), cape = b.stuff(cloth(CLOAK, { seam: 1 })), skin = b.stuff(cloth(ramp7('#1c1440', '#2a2154', '#40346a', '#5c4c80', '#80709c', '#a89cbc', '#d8d4e0'), { least: 1 })), shade = b.stuff({ ramp: ramp7('#120e2c', '#181336', '#1f1942', '#282050', '#322a5e', '#443c74', '#5c568c'), gain: 0.7, lift: -0.16, takes: 0 }), leather = b.stuff(cloth(CLOAK, { lift: 0.01 })), scarf = b.stuff(cloth(ramp7('#160a2c', '#220e36', '#341442', '#4a1c4c', '#642c58', '#844468', '#b07888'))), gold = b.stuff(cloth(GOLD, { lift: 0.05 })), hose = b.stuff(cloth(CLOAK, { lift: -0.07, edge: true })), silver = b.stuff({ ramp: SNOWY, takes: 0 }), boot = b.stuff(cloth(MOONED, { lift: -0.05, edge: true, paint: (_u, _v, k, q) => (q[0] > 15.5 && q[2] < 6 ? Math.min(6, k + 3) - k : 0) })), cold = b.stuff({ ramp: SNOWY, takes: 0, paint: (_u, _v, k) => 4 - k });
-  // HE LEANS: his shoulders on the wall behind him (22 back), his feet well out from it, one crossed over the other at the ankle, both on the floor
+  const b = M.b, coat = b.stuff(cloth(COAT)), cape = b.stuff(cloth(CLOAK, { seam: 1 })), skin = b.stuff(cloth(ramp7('#1c1440', '#2a2154', '#40346a', '#5c4c80', '#80709c', '#a89cbc', '#d8d4e0'), { least: 1 })), shade = b.stuff({ ramp: ramp7('#120e2c', '#181336', '#1f1942', '#282050', '#322a5e', '#443c74', '#5c568c'), gain: 0.7, lift: -0.16, takes: 0 }), leather = b.stuff(cloth(CLOAK, { lift: 0.01 })), scarf = b.stuff(cloth(ramp7('#160a2c', '#220e36', '#341442', '#4a1c4c', '#642c58', '#844468', '#b07888'))), gold = b.stuff(cloth(GOLD, { lift: 0.05 })), hose = b.stuff(cloth(CLOAK, { lift: -0.07, edge: true })), silver = b.stuff({ ramp: SNOWY, takes: 0 }), hide = ramp7('#120a22', '#20122e', '#301b3a', '#412846', '#563854', '#7c5c74', '#c4b8cc'), boot = b.stuff(cloth(hide, { lift: -0.22, edge: true, paint: (_u, _v, k, q) => (q[0] > 18.6 && q[2] > 3 && q[2] < 6 ? 6 - k : 0) })), cuff = b.stuff(cloth(hide, { lift: -0.03, edge: true }));
+  // HE LEANS: his shoulders on the wall behind him, his weight on the back leg under him, the other a step out, its knee softly bent, both feet flat on the floor
   const br = p.br ?? 0, at = (z: number): number => 7 - (z / 56) * 21; // (how far forward his middle line is)
-  M.boot('L', boot, [7, 3, 0], 6, 11, 9, 3.6); M.boot('R', boot, [12.5, 4.8, 0], 24, 11, 9, 3.6);
-  M.limb('legL', hose, [[[at(20) + 2, 4.6, 20], 4.8], [[at(35), 4.4, 34], 6]]); M.limb('legR', hose, [[[at(20) + 6.5, 0.6, 20], 4.8], [[at(35) + 1, -4, 34], 6]]);
-  M.limb('shaftL', boot, [[[7, 3, 5], 3.6], [[at(12) + 2.2, 4, 13], 4.2], [[at(20) + 2, 4.6, 20], 5.2]]); M.limb('shaftR', boot, [[[12.5, 4.6, 5], 3.6], [[at(12) + 7.4, 3, 13], 4.2], [[at(20) + 6.5, 0.6, 20], 5.2]]);
-  // (one cold edge of the moon down the shin that is nearer to it)
-  M.limb('shine', cold, [[[at(20) + 11.6, 0.2, 20], 0.5], [[at(12) + 11.8, 2.4, 13], 0.55], [[16, 4.4, 6.4], 0.5]], X, 4);
+  M.boot('R', boot, [0.5, -5.4, 0], -26, 11.5, 8, 3.9); M.boot('L', boot, [11, 4.2, 0], 10, 12, 8, 3.9);
+  M.limb('legR', hose, [[[0, -5.2, 17], 4.5], [[-1.4, -5, 24], 5], [[at(35), -4.4, 35], 6.3]]);
+  M.limb('legL', hose, [[[8.2, 4.4, 17], 4.5], [[7, 4.4, 23.5], 5.1], [[at(35) + 1, 4.2, 35], 6.3]]);
+  // (each boot as broad down to its ankle as a leg is: ankle, calf, the shaft's top folded over)
+  const shaft = (n: string, foot: V3, knee: V3): void => { const q = (z: number): V3 => lerp3(foot, knee, z / 20); M.limb(`shaft${n}`, boot, [[q(3), 4.1], [q(7), 4.2], [q(13), 5.2], [q(18), 5]], X, 8); M.limb(`fold${n}`, cuff, [[q(15.2), 5.5], [q(19.2), 5.8]], X, 8); };
+  shaft('R', [0.6, -5.4, 0], [-0.2, -5.2, 20]); shaft('L', [11.4, 4.2, 0], [7.8, 4.4, 20]);
   // a long coat, belted; its skirts hang straight down from him, open over his knees
   const S = (z: number, x: number, r: number, h: number, open: number): V3[] => Array.from({ length: 9 }, (_, j) => { const a = open + ((Math.PI * 2 - open * 2) * j) / 8; return [Math.cos(a) * r + x, Math.sin(a) * h, z + (z < 14 ? (j % 2) * 2 : 0)] as V3; });
   b.loft('skirt', coat, [S(38, at(38), 7, 9, 0.12), S(27, at(29) - 1, 8.6, 11, 0.5), S(10, at(20) - 4, 9.4, 13.6, 0.85)], { open: true, back: shade, dk: (_i, j) => (j % 2 ? -0.1 : 0.04) });
