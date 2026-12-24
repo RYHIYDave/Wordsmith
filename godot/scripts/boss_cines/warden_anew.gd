@@ -20,7 +20,7 @@ const Glow := preload("res://scripts/figure_glow.gd")
 const DIR := "res://assets/monsters/warden_comes"
 static var plays: bool:
 	get:
-		return WARDEN_ANEW_INTRO and Anew.WARDEN_ANEW and Whole.PRISON_ANEW and FileAccess.file_exists(DIR + ".json")
+		return WARDEN_ANEW_INTRO and Anew.WARDEN_ANEW and Whole.is_on("floor1") and FileAccess.file_exists(DIR + ".json")
 
 ## WHERE HE SITS, in each laying of his hall: how far down its left wall (tiles from its top corner), how high his window hangs there (its middle, dots
 ## over the wall's foot), and where the hero comes to (tiles from the top corner), beside him on the screen and never before him.
