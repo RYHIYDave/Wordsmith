@@ -10,6 +10,7 @@ import { WU_RIM, turnedStage } from '../warrior_up';
 import type { WuSide } from '../warrior_up';
 import { HAFT_LONG, SPIN, growth, longBone, rimmed, rnd, scytheOf, skullOf, stuffs } from './necromancer';
 import type { Canvas, Painted, ScytheLook } from './necromancer';
+import { queenStuffs } from './necromancer_queen';
 
 const D = Math.PI / 180, cos = (a: number): number => Math.cos(a * D), sin = (a: number): number => Math.sin(a * D);
 const sum = (...v: V3[]): V3 => v.reduce((a, b) => add(a, b));
@@ -23,20 +24,20 @@ export interface DeadPose {
   /** How far it lies in pieces (1: a heap on the floor), and how far those are flung (splinters). */
   heap: number; fling: number;
 }
-export const DEAD_REST: DeadPose = { px: 0, py: 0, pz: 0, yaw: 0, twist: 0, pitch: 12, bend: 16, hy: 0, hp: 0, lx: 3.9, ly: 4.2, lz: 0, rx: -5.2, ry: -4.2, rz: 0, hlx: 10.8, hly: 10.8, hlz: 37.2, hrx: 4.8, hry: -14.4, hrz: 32.2, az: -50, el: 76, heap: 0, fling: 0 };
+export const DEAD_REST: DeadPose = { px: 0, py: 0, pz: 0, yaw: 0, twist: 0, pitch: 12, bend: 16, hy: 0, hp: 0, lx: 3.9, ly: 4.2, lz: 0, rx: -5.2, ry: -4.2, rz: 0, hlx: 13, hly: 6.5, hlz: 31, hrx: 13.5, hry: -7, hrz: 30, az: 0, el: 48, heap: 0, fling: 0 };
 type DK = Partial<DeadPose>;
 export interface DeadMove { keys: readonly (readonly [number, DK])[]; n: number; loop?: boolean; hit?: number }
 const HEAP: DK = { heap: 1, pz: -7.8 };
 export const DEAD_MOVES: Record<string, DeadMove> = {
   // (out of the heap: the bones slide together, the skull last, and it looks up)
   dead_rise: { n: 24, keys: [[0, HEAP], [4, { ...HEAP, heap: 0.96 }], [14, { heap: 0.06, pz: -9.1, pitch: 38, bend: 34, hp: 30, hlx: 15.6, hlz: 9.9, hrx: 12, hry: -15, hrz: 9.9, el: -10 }], [18, { heap: 0, pz: -5.2, pitch: 20, bend: 20, hp: 14, hlz: 17.4, hrz: 17.4 }], [24, {}]] },
-  dead_stand: { n: 30, loop: true, keys: [[0, {}], [15, { pz: -1.2, hlz: 36, hrz: 30.8, hy: 10, el: 73 }], [30, {}]] },
+  dead_stand: { n: 30, loop: true, keys: [[0, {}], [15, { pz: -1.2, hlz: 29.8, hrz: 28.8, hy: 6, el: 45 }], [30, {}]] },
   dead_run: { n: 14, loop: true, keys: [
-    [0, { pitch: 20, bend: 14, lx: 14.3, lz: 1.2, rx: -13, rz: 3.6, pz: -1.8, hlx: -2.4, hlz: 29.8, hrx: 10.8, hrz: 34.7, az: -30, el: 58 }],
-    [3.5, { pitch: 20, bend: 14, lx: 1.3, lz: 0, rx: -1.3, rz: 7.2, pz: 0.8, hlx: 6, hlz: 29.8, hrx: 7.2, hrz: 33.5, az: -30, el: 62 }],
-    [7, { pitch: 20, bend: 14, lx: -13, lz: 3.6, rx: 14.3, rz: 1.2, pz: -1.8, hlx: 15.6, hlz: 32.2, hrx: 3.6, hrz: 32.2, az: -30, el: 66 }],
-    [10.5, { pitch: 20, bend: 14, lx: -1.3, lz: 7.2, rx: 1.3, rz: 0, pz: 0.8, hlx: 7.2, hlz: 31, hrx: 7.2, hrz: 33.5, az: -30, el: 62 }],
-    [14, { pitch: 20, bend: 14, lx: 14.3, lz: 1.2, rx: -13, rz: 3.6, pz: -1.8, hlx: -2.4, hlz: 29.8, hrx: 10.8, hrz: 34.7, az: -30, el: 58 }],
+    [0, { pitch: 20, bend: 14, lx: 14.3, lz: 1.2, rx: -13, rz: 3.6, pz: -1.8, hlx: 5, hlz: 29.8, hrx: 14, hrz: 31, az: -4, el: 58 }],
+    [3.5, { pitch: 20, bend: 14, lx: 1.3, lz: 0, rx: -1.3, rz: 7.2, pz: 0.8, hlx: 6, hlz: 29.8, hrx: 12, hrz: 31, az: -4, el: 62 }],
+    [7, { pitch: 20, bend: 14, lx: -13, lz: 3.6, rx: 14.3, rz: 1.2, pz: -1.8, hlx: 15.6, hlz: 32.2, hrx: 9, hrz: 30.5, az: -4, el: 66 }],
+    [10.5, { pitch: 20, bend: 14, lx: -1.3, lz: 7.2, rx: 1.3, rz: 0, pz: 0.8, hlx: 7.2, hlz: 31, hrx: 12, hrz: 31, az: -4, el: 62 }],
+    [14, { pitch: 20, bend: 14, lx: 14.3, lz: 1.2, rx: -13, rz: 3.6, pz: -1.8, hlx: 5, hlz: 29.8, hrx: 14, hrz: 31, az: -4, el: 58 }],
   ] },
   // (it strikes in the picture in which she does: hers land at 8, 9 and 9)
   dead_strike: { n: 18, hit: 8, keys: [
@@ -83,6 +84,13 @@ export function deadPose(name: string, f: number): DeadPose {
   const [ta, a] = m.keys[i], [tb, b] = m.keys[i + 1], u = (x - ta) / (tb - ta), quick = m.hit !== undefined && tb === m.hit, k = quick ? u * u : m.loop && name.endsWith('_run') ? u : u * u * (3 - 2 * u);
   for (const q of FIELDS) { const v = a[q] ?? REST[q], w = b[q] ?? REST[q]; out[q] = v + (w - v) * k; }
   return out;
+}
+/** ONE HAND WITH THE QUEEN: her bone in her few tones, the black of her gown for what is hollow, her light in the sockets. */
+function hers(b: Solid7): ReturnType<typeof stuffs> {
+  const old = stuffs(b), q = queenStuffs(b);
+  b.stuffs[old.bone] = { ...b.stuffs[q.bone], whole: 3, bold: 1.3 };
+  b.stuffs[old.lip] = { ramp: b.stuffs[q.gown].ramp, takes: 0, steps: [1, 1, 1, 2, 2, 2, 2] };
+  return old;
 }
 export const DEAD_CANVAS: Canvas = { w: 190, h: 160, ax: 95, ay: 108 };
 type Frame3 = [V3, V3, V3];
@@ -143,7 +151,7 @@ function layDead(b: Solid7, m: ReturnType<typeof stuffs>, p: DeadPose, who: numb
 }
 /** ONE OF HER DEAD at a pose. `who`: each lies in its own heap. */
 export function paintDead(p: DeadPose, side: WuSide, who = 0, c: Canvas = DEAD_CANVAS, rim: string | null = WU_RIM, size = 1): Painted['px'] {
-  const b = new Solid7(), m = stuffs(b);
+  const b = new Solid7(), m = hers(b);
   layDead(b, m, p, who, '', size === 1 ? {} : { thick: 0.9, put: (v) => mul(v, size) });
   const st = turnedStage(stage('front', c.ax, c.ay, c), SPIN[side]);
   return rimmed(paint7(b, st, [], c.w, c.h, null), rim, 90).px;
@@ -152,7 +160,7 @@ export const GIANT_CANVAS: Canvas = { w: 420, h: 340, ax: 210, ay: 230 };
 /** THE GIANT (the way of flesh): many bodies grown together: one great one whose ribs stand round another's; two more out of its shoulder and its flank, each with
  * its own skull; one arm far too long. */
 export function paintGiant(side: WuSide, P: DeadPose = GIANT_REST, c: Canvas = GIANT_CANVAS, rim: string | null = WU_RIM): Painted['px'] {
-  const b = new Solid7(), m = stuffs(b), h = clamp(P.heap), K = 1.95, still = { ...P, px: 0, py: 0, lx: 9, rx: -7, lz: 0, rz: 0 };
+  const b = new Solid7(), m = hers(b), h = clamp(P.heap), K = 1.95, still = { ...P, px: 0, py: 0, lx: 9, rx: -7, lz: 0, rz: 0 };
   // (those grown out of it go where its trunk goes: round with its twist, forward and down with its hips; in the heap all lie on the floor)
   const tw = P.twist + 12, lean0 = (P.pitch - 20) * 0.6, go = (o: V3, k: number): V3 => { const x = o[0] + lean0 * 0.5 * (o[2] - 45) / 20, r: V3 = [x * cos(tw * 0.8) - o[1] * sin(tw * 0.8), x * sin(tw * 0.8) + o[1] * cos(tw * 0.8), o[2] + (P.pz + 2.6) * K - Math.abs(lean0) * 0.12]; return lerp3([r[0] + P.px * K, r[1], r[2]], [o[0], o[1] * 1.6, HIPS * k], h); };
   const at = (o: V3, k: number, yaw: number, lean: number, pitch: number): ((v: V3) => V3) => { const f = fr((yaw + tw * 0.8) * (1 - h), (pitch + lean0) * (1 - h)), L = lean * (1 - h), l = add(mul(f[1], cos(L)), mul(f[2], sin(L))), u = add(mul(f[2], cos(L)), mul(f[1], -sin(L))), O = go(o, k); return (v) => sum(O, mul(f[0], v[0] * k), mul(l, v[1] * k), mul(u, (v[2] - HIPS) * k)); };
@@ -192,7 +200,7 @@ export function paintWheel(turn: number, side: WuSide, step = 3, curl = 1, look:
 }
 /** ONE BONE that flies (to the blade, out of a burst): its kind (0 long and thin, 1 a rib, 2 a splinter: sharp, flat, split at one end), turned over. Nothing round. */
 export function paintBone(kind: number, turn: number, c: Canvas = { w: 40, h: 40, ax: 20, ay: 20 }, rim: string | null = null): Painted['px'] {
-  const b = new Solid7(), m = stuffs(b), a: V3 = [cos(turn), sin(turn) * 0.6, sin(turn)], w = norm(a), u = sq([0.2, -0.4, 1], w), n = cross(w, u);
+  const b = new Solid7(), m = hers(b), a: V3 = [cos(turn), sin(turn) * 0.6, sin(turn)], w = norm(a), u = sq([0.2, -0.4, 1], w), n = cross(w, u);
   if (kind === 0) longBone(b, 'bone', m.bone, mul(w, -7), mul(w, 7), 0.85);
   else if (kind === 1) b.loft('rib', m.bone, along([-1, -0.4, 0.2, 0.7, 1].map((t) => ({ p: add(mul(w, t * 7), mul(u, 3 * (1 - t * t))), x: 0.95 * (1.15 - 0.6 * Math.abs(t)), y: 0.7 })), cross(w, u), 4), { cap: [true, true] });
   else {

@@ -124,7 +124,9 @@ export function queenPose(name: string, f: number): Pose {
 }
 export function paintQueenMove(name: string, t: number, side: WuSide, a: QueenAround = {}, c?: Canvas, rim?: string | null): Painted {
   const f = t * 30, still = QUEEN_MOVES[name].loop && name !== 'run' && name !== 'town_walk' ? { p: queenPose(name, 0), a: { t: 0, ...a } } : undefined;
-  return paintQueen(queenPose(name, f), side, { t: clock(name, f), ...a }, c, rim, still);
+  // (as she sends for her dead the soul leaps up in her hand)
+  const flame = name === 'hold' ? 1 + 0.75 * Math.max(0, Math.min(1, (f - 4) / 2)) * Math.max(0, Math.min(1, (20 - f) / 8)) : 1;
+  return paintQueen(queenPose(name, f), side, { t: clock(name, f), flame, ...a }, c, rim, still);
 }
 /** Where her blade's edge is at a moment of a move, root to tip (what it sweeps is made of it: necromancer_sweep.ts). */
 export const queenEdge = (name: string, f: number): V3[] => bladeLineOf(queenPose(name, f));
