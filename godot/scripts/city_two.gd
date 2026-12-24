@@ -183,9 +183,16 @@ static func oil(P, p: Dictionary, t: float, at: Vector2, burn: float, fade: floa
 		gone.visible = false
 	if _oil == null:
 		_oil = load(DIR + "/city2_oil.png")
+	# (where a pool burns already, one more burns low, turned over and out of its step: the ground is on fire, not carpeted with flames)
+	if not p.has("two_low"):
+		p["two_low"] = false
+		for o in P.list:
+			if o != p and str(o.get("a1", "")) == "watch:lantern" and o.has("two_low") and Vector2(o["x"], o["y"]).distance_to(at) < 1.5:
+				p["two_low"] = true
+	var seed_at := absi(hash(Vector2(p["x"], p["y"])))
 	var i := floori(t * 24.0)
 	if i >= 9:
-		i = (17 if t > burn - fade else 9) + posmod(floori(t * 12.0), 8)
+		i = (17 if t > burn - fade or p["two_low"] else 9) + posmod(floori(t * 12.0) + seed_at, 8)
 	var scr := (Iso.to_screen(at.x, at.y) / 2.0).round() * 2.0
 	for row in 2:
 		var key := "fx_oil%d" % row
@@ -198,6 +205,7 @@ static func oil(P, p: Dictionary, t: float, at: Vector2, burn: float, fade: floa
 		var depth: float = at.x + at.y + [-1.7, 1.1][row]
 		s.visible = true
 		s.modulate.a = clampf((burn - t) / 0.35, 0.0, 1.0)
+		s.flip_h = seed_at % 2 == 1
 		s.region_rect = Rect2((i % 13) * OIL.x, (floori(i / 13.0) * 2 + row) * OIL.y, OIL.x, OIL.y)
 		s.position = Vector2(scr.x, depth * 16.0)
 		s.offset = Vector2(-OIL_AT.x, scr.y - depth * 16.0 - OIL_AT.y)

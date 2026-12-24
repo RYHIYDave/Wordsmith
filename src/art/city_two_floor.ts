@@ -102,7 +102,7 @@ function heave(g: G, tones: readonly number[], reach: number, lift: (x: number, 
 }
 const paves = (kind: 'slam' | 'dint'): Strip => ({ C: FLOORC, n: 10, draw: (i) => {
   const { fig: g, stuff, of } = begin(45), st = (t: CTone, least: number): number => of({ tones: CT[t], hollow: 0.2, least });
-  const A = st('dark', 0.1), B = st('grey', 0.02), m = st('marble', 0.3), pit = st('black', 0);
+  const A = st('pave', 0.1), B = st('pavel', 0.02), m = st('marble', 0.3), pit = st('black', 0);
   const up = [0.5, 1.25, 1.1, 1][Math.min(3, i)], big = kind === 'slam' ? 1.15 : 1;
   // (the hole, and round it the paving's own slabs, each tipped down toward the blow, the nearest the most)
   const R = 33 * big;
@@ -122,7 +122,7 @@ const yawOf = (k: number): number => 45 - (45 + 22.5 * k);
 /** THE SPLIT: from the bite on along the way the blade fell, two tiles, slabs heaved up on either side of a gap, each tipped down into it. Two pictures a way. */
 const SPLIT: Strip = { C: { w: 214, h: 124, ax: 107, ay: 64 }, n: WAYS9 * 2, draw: (j) => {
   const { fig: g, stuff, of } = begin(45), st = (t: CTone, least: number): number => of({ tones: CT[t], hollow: 0.2, least });
-  const A = st('dark', 0.1), B = st('grey', 0.02), pit = st('black', 0), a = -(45 + 22.5 * Math.floor(j / 2)) * (Math.PI / 180), dx = Math.cos(a), dy = Math.sin(a), long = j % 2 ? 76 : 34;
+  const A = st('pave', 0.1), B = st('pavel', 0.02), pit = st('black', 0), a = -(45 + 22.5 * Math.floor(j / 2)) * (Math.PI / 180), dx = Math.cos(a), dy = Math.sin(a), long = j % 2 ? 76 : 34;
   const mid = (u: number): number => 2.4 * Math.sin(u * 0.13 + 0.6) + 1.3 * Math.sin(u * 0.31), at = (u: number, v: number): V3 => [dx * u - dy * v, dy * u + dx * v, 0.3];
   for (let u = -6; u < long; u += 5) { const w = (u0: number): number => Math.max(0.3, 3.4 * (1 - (u0 + 6) / (long + 10))); g.tri(pit, 'gap', at(u, mid(u) - w(u)), at(u, mid(u) + w(u)), at(u + 5.4, mid(u + 5) + w(u + 5)), 0.4, 0); g.tri(pit, 'gap', at(u, mid(u) - w(u)), at(u + 5.4, mid(u + 5) + w(u + 5)), at(u + 5.4, mid(u + 5) - w(u + 5)), 0.4, 0); }
   heave(g, [A, A, B], 84, (x, y) => {
