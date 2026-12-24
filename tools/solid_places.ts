@@ -15,6 +15,8 @@ import { MIST as CHAPEL_MIST, chandelierShade, chandelierThings, layChapel, layF
 import { CHAPEL_DEEP } from '../src/art/bone_chapel_deep';
 import * as LAIR from '../src/art/lair_mine';
 import type { Mover as LairMover } from '../src/art/lair_mine';
+import { layPinewood } from '../src/art/pinewood_things';
+import { CH as PCH, CW as PCW, coins } from '../src/art/pinewood_anew';
 import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
@@ -92,6 +94,13 @@ export const PLACES: Record<string, Place> = {
   lair: {
     out: 'godot/assets/lair_anew', layings: ['floor5v4', 'floor5v4_n1', 'floor5v4_n2', 'floor5v4_n3'], deep: PIT_DEEP, mist: LAIR.MIST, deep2: TEMPLE_DEEP, mist2: LAIR.MIST2, widest: 2048,
     lay: (name) => LAIR.layLair(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor5_things/${name}.json`)),
+  },
+  // (floor 9, the pinewood and its two lairs: ground on every side; what stands there by name, tools/floor9_things.ts)
+  pinewood: {
+    out: 'godot/assets/pinewood_anew', layings: ['floor9', 'floor9_n1', 'floor9_n2', 'floor9_n3'], mist: 0, widest: 2048,
+    lay: (name) => layPinewood(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor9_things.json')[name]),
+    // (no sky is ever seen: its cloud picture is the coins of light the roof of needles lets through)
+    sky: { pictures: [['far', 8, 8, () => 1], ['clouds', PCW, PCH, coins]], tones: () => ({ night: [[0, 0, 0], [40, 60, 60]], day: [[0, 0, 0], [40, 60, 60]] }), more: { moon: [0, 0], skies: 0 } },
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */
