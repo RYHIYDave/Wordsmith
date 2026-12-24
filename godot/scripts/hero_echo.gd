@@ -10,7 +10,6 @@ const Ink := preload("res://scripts/ink.gd")
 const Iso := preload("res://scripts/iso.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
 const Tails := preload("res://scripts/tails.gd")
-const Ink := preload("res://scripts/ink.gd")
 
 const CODE := """
 shader_type canvas_item;

@@ -57,7 +57,7 @@ const REACH_HALL := 760.0
 var at := Vector2.ZERO
 var goes := Vector2.ZERO
 var mode := "with"
-var shut := 0.0
+var blink := 0.0
 var _blink_at := 7.0
 var _side := Vector2(4.5, 3.0)
 var _side_in := 0.0
@@ -374,21 +374,21 @@ func _swim(dt: float) -> void:
 	if fight or mode != "with":
 		_blink_at = maxf(_blink_at, _t + 3.0)
 	var b := _t - _blink_at
-	shut = clampf(smoothstep(0.0, 0.16, b) - smoothstep(0.42, 0.95, b), 0.0, 1.0)
+	blink = clampf(smoothstep(0.0, 0.16, b) - smoothstep(0.42, 0.95, b), 0.0, 1.0)
 	if b > 1.0:
 		_blink_at = _t + 9.0 + 6.0 * _rand(int(_t), 3)
-	power *= 1.0 - 0.94 * shut
+	power *= 1.0 - 0.94 * blink
 	# (its own light: when he is dead it goes out of the fen for good, slowly, and what is left is the evening)
 	_dead = move_toward(_dead, 1.0 if _he_is_dead() else 0.0, dt / 5.0)
 	power *= 1.0 - _dead
 	var s := Iso.to_screen(at.x, at.y) + Vector2(0, 26.0 + 5.0 * sin(_t * 1.1))
 	var k2 := minf(1.0, dt * 2.2)
-	glow = Vector4(s.x, s.y, lerpf(glow.z, reach + 14.0 * sin(_t * 1.7), k2), lerpf(glow.w, power, minf(1.0, dt * (30.0 if shut > 0.0 else 5.0))))
+	glow = Vector4(s.x, s.y, lerpf(glow.z, reach + 14.0 * sin(_t * 1.7), k2), lerpf(glow.w, power, minf(1.0, dt * (30.0 if blink > 0.0 else 5.0))))
 	if goes.length() > 0.25:
 		var v := Vector2(goes.x - goes.y, (goes.x + goes.y) * 0.5 * 1.75).normalized()
 		eye_way = eye_way.slerp(v, minf(1.0, dt * 1.8)).normalized() if eye_way.dot(v) > -0.95 else eye_way.rotated(dt)
 	_show_his()
-	eye = Vector4(lerpf(eye.x, wide, k2), (1.0 - shut) * lids, pupil, clampf((Iso.to_screen(hero.world.x, hero.world.y).x - s.x) / 260.0, -1.0, 1.0))
+	eye = Vector4(lerpf(eye.x, wide, k2), (1.0 - blink) * lids, pupil, clampf((Iso.to_screen(hero.world.x, hero.world.y).x - s.x) / 260.0, -1.0, 1.0))
 
 
 ## His eye at the gateway, by its clock: which of its pictures (eye.json: its lids, then its looks, then its pupil closing), how gold, how far down.
