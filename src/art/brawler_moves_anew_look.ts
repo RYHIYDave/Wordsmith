@@ -47,7 +47,7 @@ const partOf = (piece: string): string => (/^(wrap|fist|strap|thumb|end)[LR]$/.t
 /** (his tones held against the pictures beside: art/anew_solid.ts steady) */
 export const CALM = true;
 /** His canvas and the floor point on it: larger than today's, for he falls his whole length toward us, and leaps with the great arm up. */
-export const CANVAS = { w: 260, h: 220, ax: 130, ay: 160 };
+export const CANVAS = { w: 260, h: 240, ax: 130, ay: 160 };
 const D = Math.PI / 180;
 const clamp = (v: number, a = 0, b = 1): number => (v < a ? a : v > b ? b : v);
 const sum = (...v: V3[]): V3 => v.reduce((a, b) => add(a, b));
@@ -377,7 +377,7 @@ function sculptNew(p: Hung, wrap: WrapSkin, m: Stuffs): Built {
     const w = at2[h.prim.piece.endsWith('L') ? 0 : 1], v = sub(h.p, w.ha), F = w.F, k = dot(v, w.top) / F;
     // (a dark line between each two fingers)
     // (and across the back of the great fist where the knuckles end; its fingers told from every side)
-    const far = dot(v, w.d) / F, big = plain && w.side === 'R';
+    const far = dot(v, w.d) / F, big = w.side === 'R';
     if (big && h.prim.tag !== 'thumb' && h.prim.tag !== 'wrist' && Math.abs(far - 2.45) < 0.17) LINED.add(d.p);
     if (h.prim.tag !== 'thumb' && far > (big ? 2.0 : 2.3) && [1.25, -0.05, -1.35].some((c) => Math.abs(k - c) < (big ? 0.2 : 0.33))) LINED.add(d.p);
     if (big && h.prim.tag === 'thumb') d.lift = 1;
@@ -421,7 +421,8 @@ function sculptNew(p: Hung, wrap: WrapSkin, m: Stuffs): Built {
       sc.ell(great, 'foreR', add(lerp3(el, ha, 0.34), mul(fo, 1.0)), [mul(d, 5.0), mul(fo, 3.7), mul(fu, 3.8)], 0.7, { tag: 'foreBulge' });
       sc.ell(great, 'foreR', add(lerp3(el, ha, 0.3), mul(fo, -1.0)), [mul(d, 4.5), mul(fo, 3.2), mul(fu, 3.5)], 0.7, { tag: 'foreBulge' });
     }
-    const bare = plain && w.side === 'R', bound = plain && !bare ? linen : hand, lin = `${plain ? 'wrap' : 'fist'}${w.side}`, g = plain && !bare ? 0.2 : 0;
+    // (the fists are the same under every unique's wraps, so that what those change can be laid over him)
+    const bare = w.side === 'R', bound = bare ? hand : linen, lin = `wrap${w.side}`, g = bare ? 0 : 0.2;
     sc.cone(bound, lin, lerp3(el, ha, bare ? 0.9 : 0.8), add(ha, mul(d, (bare ? 0.35 : 0.6) * F)), bare ? 2.7 : 1.95 + g, bare ? 1.45 * F : 2.2 * F, 0.8, { tag: 'wrist' });
     sc.box(bound, lin, add(ha, mul(d, (bare ? 1.35 : 1.45) * F)), [mul(d, (bare ? 1.7 : 1.95) * F), mul(top, (bare ? 2.45 : 2.65) * F + g), mul(inw, (bare ? 1.8 : 2.05) * F + g)], 1.2 * F, 0.8, { tag: 'fist' });
     const A = sum(ha, mul(d, 2.7 * F), mul(inw, 0.75 * F), mul(top, 1.9 * F)), C = sum(ha, mul(d, 2.7 * F), mul(inw, 0.75 * F), mul(top, -2.0 * F));
@@ -429,7 +430,7 @@ function sculptNew(p: Hung, wrap: WrapSkin, m: Stuffs): Built {
     for (let i = 0; i < 4; i++) sc.ell(hand, piece, sum(ha, mul(d, 3.3 * F), mul(inw, -0.55 * F), mul(top, (1.9 - i * 1.3) * F)), [mul(d, (bare ? 0.95 : 0.7) * F), mul(top, (bare ? 0.68 : 0.72) * F), mul(inw, (bare ? 1.3 : 0.85) * F)], bare ? 0.15 : 0.3, { tag: 'knuckle' });
     sc.cone(hand, `thumb${w.side}`, sum(ha, mul(d, 0.9 * F), mul(top, 2.4 * F), mul(inw, 0.6 * F)), sum(ha, mul(d, 2.9 * F), mul(top, 1.5 * F), mul(inw, 1.75 * F)), 0.95 * F, 0.85 * F, 0.3, { tag: 'thumb' });
     // (his great fist is bare: knuckles, fingers and the thumb over them)
-    if (!bare) {
+    if (!bare || !plain) {
     // the straps, exactly where they always were: round the knuckles, across the back of the hand, round the wrist
     const sn = `strap${w.side}`;
     sc.box(strap, sn, sum(ha, mul(d, 1.95 * F), mul(inw, -0.1 * F)), [mul(d, 0.42 * F), mul(top, 2.78 * F + g), mul(inw, 2.22 * F + g)], 0.4 * F, 0.15, { tag: 'strap' });

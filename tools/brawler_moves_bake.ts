@@ -40,6 +40,8 @@ for (const [name, m, frames] of names) {
   for (const f of frames) {
     const own = brawlerWhole(m, f, turn, PLAIN_WRAPS).d, cuts = [cut(own, (i) => own[i * 4 + 3] > 0)];
     for (const wr of wraps.slice(1)) {
+      // (a blow's half pictures are after-images, gone in a blink: a unique has none of its own for them)
+      if (name.endsWith('_half')) { cuts.push(null); continue; }
       const d = brawlerWhole(m, f, turn, wr).d;
       cuts.push(cut(d, (i) => { const k = i * 4; if (!d[k + 3]) { if (own[k + 3]) lost++; return false; } return d[k] !== own[k] || d[k + 1] !== own[k + 1] || d[k + 2] !== own[k + 2] || d[k + 3] !== own[k + 3]; }));
     }

@@ -59,7 +59,7 @@ for wi, wrap in enumerate(WRAPS):
     def part(w, h, x, y):
         k = (w, h, x, y)
         # (the pool of light behind him, where it always was: a friend's cyan)
-        if k not in pat: pat[k] = len(parts); parts.append({'w': w / 2, 'h': h / 2, 'ax': -x / 2, 'ay': -y / 2, 'density': 2, **({} if wi else {'aura': {'x': -x / 2 - 2, 'y': -y / 2 - 15, 'r': 23, 'color': '#28dcf0', 'a': 0.2}})})
+        if k not in pat: pat[k] = len(parts); parts.append({**({} if wi else {'w': w / 2, 'h': h / 2}), 'ax': -x / 2, 'ay': -y / 2, 'density': 2, **({} if wi else {'aura': {'x': -x / 2 - 2, 'y': -y / 2 - 15, 'r': 23, 'color': '#28dcf0', 'a': 0.2}})})
         return pat[k]
     for (n, si, fi), (q, i, x, y, a) in pic.items():
         X, Y, w, h = sheets[q].where[i]; pt = part(w, h, x, y)
@@ -84,7 +84,7 @@ for wi, wrap in enumerate(WRAPS):
         if n == 'run': e['stride'] = round(4.6 * e['n'] / 30, 3)
         if not wi and j['frames'][0].get('tip'): e['tip'] = [[f['tip'] for f in J[n, s]['frames']] for s in SIDES]; e['root'] = [[f['root'] for f in J[n, s]['frames']] for s in SIDES]
         lists[n] = e
-    json.dump({'mark': 'moves', 'group': group, 'sheets': [group + '-held.png'], 'frames': frames, 'parts': parts, 'keys': [{'cls': 'brawler', 'place': pl, 'vet': False, 'lens': lens, 'at': at} for pl in ('dungeon', 'town')], 'packs': list(packs.values()), 'names': {n: NUM[n][0] for n in NUM}, 'lists': lists, 'inks': cols}, open(f'{OUT}/{group}.json', 'w'), separators=(',', ':'))
+    json.dump({**({'over': 'brawler_moves'} if wi else {}), 'mark': 'moves', 'group': group, 'sheets': [group + '-held.png'], 'frames': frames, 'parts': parts, 'keys': [{'cls': 'brawler', 'place': pl, 'vet': False, 'lens': lens, 'at': at} for pl in ('dungeon', 'town')], 'packs': list(packs.values()), 'names': {n: NUM[n][0] for n in NUM}, 'lists': lists, 'inks': cols}, open(f'{OUT}/{group}.json', 'w'), separators=(',', ':'))
     hold = {}
     for q, sh in sheets.items(): k = q[len(group) + 1:].split('-')[0]; hold.setdefault(k, []).append(sh.size / 1e6)
     disk = sum(os.path.getsize(f) for f in glob.glob(f'{OUT}/{group}[-.]*') if not f.endswith('.import') and (wi or not any(f'-{w}' in f for w in WRAPS[1:]))); report[wrap] = (hold, disk / 1e6, len(cols))
