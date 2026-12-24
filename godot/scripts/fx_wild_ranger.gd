@@ -337,6 +337,10 @@ func _arrow_hit(x: float, y: float) -> bool:
 			near = d
 			ux = q["ux"]
 			uy = q["uy"]
+	if fx.kit.page_of(fx.hero()) != "":
+		fx.kick(1.5)
+		fx.hold_for(0.03)
+		return true
 	if fx.kit.his():
 		fx.wild._debris(x, y, atan2(uy, ux), 0.9)
 		fx.kick(1.5)

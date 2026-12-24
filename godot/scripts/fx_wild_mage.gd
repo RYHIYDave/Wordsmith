@@ -150,6 +150,9 @@ func update(dt: float) -> void:
 	if h.is_empty() or float(h["age"]) > 0.12 or dt <= 0.0:
 		return
 	h["age"] = float(h["age"]) + dt
+	# (as her page shows her, the stone burns in her own pictures: no arcs crawl round it)
+	if fx.kit.page_of(fx.hero()) != "":
+		return
 	# THE CRYSTAL CRACKLES, by how hot it burns: a few little arcs in her guard, a storm of them as a spell gathers, and from the
 	# hottest, bolts that jump to the floor round her
 	var heat: float = h["heat"]

@@ -104,9 +104,13 @@ const TONES := {
 	"venomstone": ["#f6ffc4", "#b2da34", "#6ea01c", "#4e5a34", "#364024", "#242c1a", "#141a10", "#0a0e08"],
 	"steam": ["#ffffff", "#e6f0f4", "#c0d2dc", "#90a6b6", "#64788c", "#3e4e64", "#ff9430", "#ffe0a0"],
 	"wet": ["#ffffff", "#e6f0f4", "#c0d2dc", "#90a6b6", "#18203488", "#18203468", "#18203440", "#00000000"],
+	# (THE LIGHT OF THE PAGES, tools/page_light_bake.py: hers, the dark of the floor's cracks and one more; his, and the wood of his arrow)
+	"page_mage": ["#ffffff", "#d0fffa", "#68eaf0", "#22bcd6", "#147a9c", "#0e4a68", "#0c0c28", "#68eaf060"],
+	"page_ranger": ["#ffffff", "#c6fffa", "#62e8ee", "#24bcd2", "#1688a4", "#0f5a74", "#e2b06c", "#b67c4a"],
+	"page_brawler": ["#f2fffe", "#b4faf6", "#58e2ea", "#20aecb", "#156c9c", "#123a66", "#141c3c", "#2f9cc0"],
 	"volatile": ["#ffffff", "#f8e8ff", "#dcb4ff", "#b47cf4", "#8a4cd8", "#6434a8", "#442474", "#281644"],
 }
-const NAMES := ["cyan", "echo", "power", "wind", "fire", "frost", "lightning", "poison", "leech", "volatile", "sail", "blaze", "light", "stone", "ice", "rime", "icestone", "volt", "scorch", "voltstone", "venom", "venomskin", "slick", "venomstone", "steam", "wet", "hellsail", "hellblaze", "helllight", "hellstone", "shade", "grit", "gravel", "gritstone", "gust", "pane", "keen", "gore", "gloom", "reek", "ward", "emberfork", "greenfire", "ringice", "sickice", "spitfork"]
+const NAMES := ["cyan", "echo", "power", "wind", "fire", "frost", "lightning", "poison", "leech", "volatile", "sail", "blaze", "light", "stone", "ice", "rime", "icestone", "volt", "scorch", "voltstone", "venom", "venomskin", "slick", "venomstone", "steam", "wet", "hellsail", "hellblaze", "helllight", "hellstone", "shade", "grit", "gravel", "gritstone", "gust", "pane", "keen", "gore", "gloom", "reek", "ward", "emberfork", "greenfire", "ringice", "sickice", "spitfork", "page_mage", "page_ranger", "page_brawler"]
 
 static var _tones: ImageTexture
 static var _mat: ShaderMaterial
@@ -288,7 +292,7 @@ func row_of(i: int, second := false, echo := false) -> int:
 	var el := str(h.loadout.r(i)["element"])
 	if el in ["fire", "frost", "lightning", "poison"]:
 		return NAMES.find(el)
-	if Kit.ON and Kit.made_of(h, i) == "own":
+	if Kit.ON and (Kit.made_of(h, i) == "own" or Kit.made_of(h, i).begins_with("page_")):
 		return 0
 	var w: Array = h.loadout.wfronts(i)
 	for pair in [["power", "power"], ["swift", "wind"], ["leech", "leech"], ["volatile", "volatile"], ["poison", "poison"]]:
@@ -513,10 +517,22 @@ func _dust(s: Stroke, t3: Vector3, was: Vector3, feet: Vector2) -> void:
 		h.fx.add(at.x + randf_range(-0.15, 0.15), at.y + randf_range(-0.15, 0.15), 1.0, v.x, v.y, randf_range(12.0, 60.0), randf_range(0.25, 0.5), P[["st6", "st5", "st4"][randi() % 3]], 3.0 if randf() < 0.3 else 2.0, 260.0)
 
 
+## (the Brawler's: which of his moves a list belongs to; his punches 0, his kicks 1, his big move 2)
+func _move_of(list: int) -> int:
+	return 2 if list in [140, 141, 142, 143, 144] else (1 if list in [61, 63, 66, 67, 68, 70] else 0)
+
+
 ## Which picture he is shown in now (list -1: none that is known).
 func shown(list: int, side: int, i: int, dt: float) -> void:
 	clock += dt
 	at_now = [list, i, side]
+	# (THE LIGHT OF THE PAGES: the Brawler's own sheets, painted for his new pictures: page_light.gd)
+	if str(h.cls) == "brawler" and Kit.page_of(h) != "" and h.fx != null and is_instance_valid(h.fx):
+		# (his painted lists are told as a thousand and their number: hero.gd)
+		var n := list - 1000 if list >= 1000 else list
+		var made := Kit.made_of(h, _move_of(n))
+		h.fx.kit.pile(Kit.page_of(h)).limb(h, n, i, side, made)
+		list = -1 if made == Kit.page_of(h) else n
 	var clips: Array = Path.of(group_of(h)).get(list, [])
 	for n in maxi(_nows.size(), clips.size()):
 		if n >= _nows.size():

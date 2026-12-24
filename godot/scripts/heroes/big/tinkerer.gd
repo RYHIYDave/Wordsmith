@@ -164,7 +164,10 @@ func draw_more(c: CanvasItem, here: Vector2) -> void:
 
 ## (a rocket is fire; with a word on the move, of that word's stuff)
 func _stuff() -> String:
-	return "" if h.fx != null and h.fx.kit.ON and not h.fx.kit.of_slot(2) in ["", "own"] else "fire"
+	if h.fx != null and h.fx.kit.ON and not h.fx.kit.of_slot(2) in ["", "own"]:
+		return ""
+	# (as her page shows them: page_light.gd)
+	return "page_tinkerer" if h.fx != null and h.fx.kit.ON and h.Painted.ON else "fire"
 
 
 var _bank := 0

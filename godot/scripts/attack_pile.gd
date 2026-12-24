@@ -1485,6 +1485,7 @@ func _draw() -> void:
 	for q in slabbed:
 		if q["down"] >= 0.0:
 			_draw_slab(q)
+	_floor_more()
 	var before := []
 	for q in stood:
 		var p := screen(q["at"].x, q["at"].y)
@@ -1538,11 +1539,21 @@ func _draw() -> void:
 			_splinter(q["p"] - v.normalized() * 3.0, v.normalized(), clampf(v.length() * 0.045, 6.0, 17.0), 1.5, 4)
 		_pic("drop" + str(q["k"]), 0, q["p"], 1.0, 0.0, false)
 	var K: Dictionary = T["spark"]
+	_air_more()
 	for q in embers:
 		var k: float = q["t"] / q["dur"]
 		var v: Vector2 = q["v"]
 		_splinter(q["p"], v.normalized(), clampf(v.length() * float(K["long"]), K["least"], K["most"]) * (1.0 - 0.5 * k) * q["s"], q["broad"] * (0.5 + 0.5 * q["s"]), K["tones"][0 if k < 0.2 else (1 if k < 0.45 else (2 if k < 0.7 else 3))] if K["tones"].size() == 4 else K["tones"][mini(int(k * 5.0), 4)])
 	_end(2)
+
+
+## (what a kind of its own lays beside all these, on the floor and in the air: page_light.gd)
+func _floor_more() -> void:
+	pass
+
+
+func _air_more() -> void:
+	pass
 
 
 func _draw_stand(q: Dictionary, p: Vector2) -> void:

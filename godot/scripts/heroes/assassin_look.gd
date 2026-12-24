@@ -91,7 +91,8 @@ func _painted(c: CanvasItem) -> void:
 
 func told(e: Dictionary, fx) -> void:
 	if mine():
-		if str(e["t"]) == "asPaid":
+		# (one star of slashes at a time: two at once hid him and everybody round him)
+		if str(e["t"]) == "asPaid" and _paid.is_empty():
 			_paid.append({"at": Vector2(e["x"], e["y"]), "t": 0.0})
 			fx.spray(e["x"], e["y"], 4 + 2 * int(e["n"]), cols(), 2.6, 60.0, 14.0)
 		return
