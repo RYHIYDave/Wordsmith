@@ -246,6 +246,9 @@ func _state_tint(q: Array, m: Object) -> Color:
 		return Color(Color("#22d0e0") if fx.demon_fire() else L.P["fr4"], 0.16 + 0.14 * absf(sin(t * 17.0 + id)))
 	if q[4]:
 		# poisoned: it goes a sick green, the sicker the more doses it carries
+		# (the kit's: threads of it hang from him, and his own colours are still seen)
+		if fx.Kit.draws("poison"):
+			return Color("#4f9a1c", minf(0.26, 0.12 + state(m, "poison_n") * 0.02))
 		return Color(L.P["vn4"], minf(0.5, 0.2 + state(m, "poison_n") * 0.04) + 0.06 * sin(t * 6.0 + id))
 	return Color(0, 0, 0, 0)
 

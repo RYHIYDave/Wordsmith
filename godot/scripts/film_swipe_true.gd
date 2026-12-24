@@ -198,6 +198,15 @@ func _of() -> Array:
 	return OF if M._arg("words") == "" else Array(M._arg("words").split(","))
 
 
+## Nothing of the word before is left on them.
+func _well() -> void:
+	for m in C.pack:
+		if is_instance_valid(m):
+			for q in ["chill_t", "chill", "frozen_t", "poison_t", "burn_t", "shock_dmg", "stun_t"]:
+				if m.get(q) != null:
+					m.set(q, 0.0)
+
+
 ## FOUR MATERIALS, ONE AFTER THE OTHER, at one size, the new alone: his three cuts of each. SEG 3 <word> <from> <from> <to>.
 func in_a_row(check) -> void:
 	C = check
@@ -218,6 +227,7 @@ func in_a_row(check) -> void:
 		await C.frames(75)
 		C.bare()
 		seed(4)
+		_well()
 		C.targets(1, way)
 		C.back(way)
 		var from := Engine.get_process_frames()
@@ -252,6 +262,7 @@ func materials(check) -> void:
 			C.back(way)
 			await C.frames(75)
 			C.bare()
+			_well()
 			seed(4)
 			var from := Engine.get_process_frames()
 			var half := from
@@ -304,6 +315,7 @@ func material_pack(check) -> void:
 		h.fx.kit.clear()
 		seed(11)
 		await C.frames(45)
+		_well()
 		var a := Engine.get_process_frames()
 		await F._play(4.6)
 		print("SEG 2 %s %d %d %d" % [word, a, a, Engine.get_process_frames()])

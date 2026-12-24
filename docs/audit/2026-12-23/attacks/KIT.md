@@ -44,6 +44,11 @@ melds is made of: `MATERIALS.md`. The rest are made with the same parts. Picture
 | `leap(a, b)` | a fork from one body to another, another every picture | (lightning's arcs) |
 | `light(m, from, secs)` | two flat steps of light on the side that looks at the fire; by day his shadow falls the other way | hero and struck |
 
+**With less** (ice, venom, steam; the owner of their first look: “The ice and the poison are too much”). Not from root to tip but a `band` along the outermost path; `breaks`, what flies on where
+the cut ends; `drops`, which fall in an arc and leave a `spot`; `mark`, a flat picture on the floor in place of a patch; `rime`, laid over the figure's own picture (`rime.gdshader`); `combo`, how
+large each of his cuts is. `python3 tools/bench_measure.py <dir> cut,third,whirl` counts what a bench run with `--bare=1 --step=1` covers. THE MEASURE for every new material: no more than lightning
+covers, filled no more than fire (24 and 79 in the first cut), and the foe seen all through.
+
 ## 4. The next word, step by step
 
 1. Paint its parts (a function of its own in `tools/materials_paint.py`): what stands, two bursts, a column, what is seen on a body, and its own burn map. The SHAPE says what it is, not the colour: ice is
@@ -59,8 +64,8 @@ melds is made of: `MATERIALS.md`. The rest are made with the same parts. Picture
 **Two that meet** are a row like any other, and a line in `MEET` (`fire+frost`: `steam`): a move whose word is a meld of the two is then made of that. What the meld drew before goes out
 where it is drawn (`fx_melds3.gd`: Scald's hit and crack ask `fx.kit.draws`).
 
-What told the three apart, for the next: ICE does not change colour with age (`cools` 0.12) and goes splinter by splinter, whole. LIGHTNING is bare air with lines in it, is gone for a
-picture and seen once more (`flick`). VENOM sinks (`rise` below 0) and round holes open in it till threads are left; it gives no light at all (`light` {}).
+What told the three apart, for the next: ICE is feathers of rime with air between them and one bright edge, then slim splinters. LIGHTNING is bare air with lines in it, is gone for a
+picture and seen once more (`flick`). VENOM is one dark rope with one bright line: it sags, breaks at its necks, and its drops fly on; it gives no light at all (`light` {}). STEAM rolls upward, soft-edged.
 
 ## 5. The rules it keeps
 
@@ -74,14 +79,14 @@ picture and seen once more (`flick`). VENOM sinks (`rise` below 0) and round hol
 | material | pictures in memory | script a frame, one struck: middle, worst |
 |---|---|---|
 | fire | 1.68 MB | 0.5 ms, 0.9; Eruption 1.4, 3.9 |
-| ice | 1.39 MB | 0.6 ms, 4.6; twelve struck 0.7, 2.3 |
+| ice | 0.34 MB | 0.4 ms, 2.7; twelve struck 0.6, 2.7 |
 | lightning | 1.27 MB | 0.5 ms, 3.0; twelve 0.6, 3.1 |
-| venom | 1.57 MB | 0.6 ms, 7.2; twelve 0.8, 1.5 |
-| steam | 1.67 MB | 0.8 ms, 2.2; twelve 0.9, 3.1 |
+| venom | 0.42 MB | 0.4 ms, 5.5; twelve 0.4, 1.0 |
+| steam | 0.53 MB | not measured since it was made smaller |
 
 - The worst frames are the ones in which a material is taken into memory, not blows.
-- A material is taken into memory when a move of his is first made of it, before the first blow. All five and the plain blade's map: 7.8 MB; a hero has three moves, so his words can
-  bring all of them in at once: above the 6 MB that were allowed. Not mended: the pictures' sheets have room in them, and packing them tighter comes first.
+- A material is taken into memory when a move of his is first made of it, before the first blow. All five and the plain blade's map: 4.5 MB
+  of the 6 that are allowed.
 - **The light on the floor copies the whole picture once a frame** for as long as a fire is burning (a copy of a piece of it reads the wrong place in this renderer).
   Not measured on a phone: the first thing to look at if a phone slows down (leave `_draw_light` out and everything else stands).
 - Draw calls: the kit four at most a frame, the sheets four, and one for each figure lit (eight at most), however many are struck.

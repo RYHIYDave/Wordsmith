@@ -1277,7 +1277,8 @@ func _hit(e: Dictionary) -> void:
 	if e.get("poison", false):
 		# poison working: its own colour, a bubble, and no more than that (it ticks all the time)
 		float_text(x, y, "-" + amount if on_hero else amount, L.P["vn4"] if on_hero else L.P["vn5"], false, 30.0 if on_hero else 22.0)
-		if randf() < 0.6:
+		# (the kit's: threads hang from whoever has it in him: attack_pile.gd)
+		if randf() < 0.6 and (on_hero or not Kit.draws("poison")):
 			bubbles(x, y, 0.2, 1)
 		return
 	var el: String = e.get("el", "phys")
@@ -1301,7 +1302,7 @@ func _hit(e: Dictionary) -> void:
 		float_text(x, y, amount + "!" if crit else amount, L.P["gd4"] if crit else (L.P["vn4"] if of_poison else (L.P["white"] if el == "phys" else ramp[ramp.size() - 2])), crit or heavy,
 			# (over THE DEMON's fire where it stands taller than the enemy, not in it: heroes/demon.gd lone)
 			56.0 if el == "fire" and demon_fire() and hero().kit != null and hero().kit.lone() > 0.0 else 26.0)
-		if of_poison:
+		if of_poison and not Kit.draws("poison"):
 			streaks(x, y, 4, L.rest(L.VENOM), 2.6, 2.0, {"up": 70.0, "grav": 300.0, "life": 0.4, "z": 12.0})
 	if on_hero or not Kit.draws(el) or not kit.his():
 		spray(x, y, 5 if on_hero else 3, PackedColorArray([L.P["bl4"], L.P["bl3"]]) if on_hero else ramp, 2.2, 50.0, 12.0)

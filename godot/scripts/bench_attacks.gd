@@ -156,6 +156,8 @@ func _run() -> void:
 				match c:
 					"cut", "second", "third", "whirl":
 						var list: int = {"cut": 14, "second": 19, "third": 20, "whirl": 44}[c]
+						# (by the bench's own clock alone)
+						Swipe.of(h).set_process(false)
 						var on: int = {"cut": 9, "second": 9, "third": 11, "whirl": 8}[c]
 						if k < on + 7:
 							Swipe.of(h).shown(list, 0, k, 1.0 / 30.0)

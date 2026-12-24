@@ -69,7 +69,7 @@ def ice():
     # at the feet of whoever is struck: three small ones, apart, and he is seen between them
     for k in range(2):
         S = [[(-19, 1, 1.86, 23, 3.8), (4, -3, 1.42, 15, 3.4), (20, 0, 1.2, 27, 3.8)], [(-22, 0, 1.75, 18, 3.4), (-5, -4, 1.95, 13, 3), (17, 1, 1.12, 25, 4)]][k]
-        P[f'burst{k}'] = (splinters(76, 42, 38, 34, S, life[:1] + life[1:2] + life, 40 + k), 38, 34, 27)
+        P[f'burst{k}'] = (splinters(76, 42, 38, 34, S, life[:1] + life[1:2] + life, 40 + k), 38, 34, 33)
     # on the floor: a thin star of rime, each ray feathered; it goes from its points inward
     for k in range(2):
         w, h, ax, ay = 104, 54, 52, 27; X, Y = room(w, h, ax, ay); Y2 = Y * 2; q = np.random.default_rng(60 + k); D = np.zeros((h, w)); out = []; rays = []
@@ -207,7 +207,7 @@ def venom():
         w, h, ax, ay = 112, 74, 44, 62; X, Y = room(w, h, ax, ay); q = np.random.default_rng(70 + k); out = []
         T = [(vx * q.uniform(0.85, 1.15), q.uniform(120, 200), q.uniform(1.7, 3.0), q.uniform(8, 24)) for vx in (-52, -14, 26, 62, 96, 124)]
         for i in range(11):
-            t = i / 26 + 0.02; p = np.zeros(X.shape, np.uint8)
+            t = i / 28 + 0.02; p = np.zeros(X.shape, np.uint8)
             for vx, vy, s, y0 in T:
                 pt = lambda u: (vx * u, y0 + vy * u - 520 * u * u)
                 x, y = pt(t)
@@ -215,7 +215,7 @@ def venom():
                 far = min(t, 0.16) * (1 if t < 0.2 else 0.45); m = [pt(t - far * b) for b in (1, 0.75, 0.5, 0.25, 0)]
                 over(p, rope(X, Y, [(*m[j], max(0.5, r)) for j, r in enumerate((s * 0.45, 1.1 - t * 2, 0.8 - t, s * 0.55, s))]))
             out.append(clean(p, 3))
-        P[f'burst{k}'] = (out, ax, ay, 26)
+        P[f'burst{k}'] = (out, ax, ay, 30)
     # on whoever has it in him: two or three threads that hang from him, neck and let go
     for k in range(5):
         w, h, ax, ay = 30, 44, 15, 8; X, Y = room(w, h, ax, ay); q = np.random.default_rng(110 + k); out = []
@@ -258,11 +258,11 @@ def steam():
     for k in range(4):
         w, h, ax, ay = 40, 62, 16, 58; X, Y = room(w, h, ax, ay); out = []; N = noise(w, 64, 8, 11, 140 + k, 2)
         for i in range(13):
-            t = i / 12; out.append(clean(wisp(X, Y, 0, 26 * t ** 1.6, 14 + 34 * t ** 0.6, 6.2, 0.16 + 0.1 * (k % 2), t, k, np.roll(N, i * 3, 0)[:h, :w]), 7))
+            t = i / 12; out.append(clean(wisp(X, Y, 0, 26 * t ** 1.6, 14 + 34 * t ** 0.6, 5.2, 0.16 + 0.1 * (k % 2), t, k, np.roll(N, i * 3, 0)[:h, :w]), 7))
         P[f'puff{k}'] = (out, ax, ay, 0)
     for k in range(2):
         w, h, ax, ay = 104, 92, 48, 86; X, Y = room(w, h, ax, ay); q = np.random.default_rng(150 + k); out = []; N = noise(w, 96, 20, 16, 170 + k, 2)
-        T = [(x + q.uniform(-3, 3), q.uniform(0.8, 1.12) * (1 - 0.3 * abs(x) / 30), q.uniform(5.6, 7.4), q.uniform(0.1, 0.34) + x * 0.004, j * 0.06 % 0.17) for j, x in enumerate((-24, 3, 25))]
+        T = [(x + q.uniform(-3, 3), q.uniform(0.8, 1.12) * (1 - 0.3 * abs(x) / 30), q.uniform(4.3, 5.6), q.uniform(0.1, 0.34) + x * 0.004, j * 0.06 % 0.17) for j, x in enumerate((-24, 3, 25))]
         for i in range(15):
             p = np.zeros(X.shape, np.uint8)
             for j, (x, f, wide, lean, at) in enumerate(T):
@@ -272,7 +272,7 @@ def steam():
             if i < 4:
                 for x, s in ((-16, 1), (2, -1), (18, 1)): p[(np.abs(Y - 1 - s * (X - x) * 0.4 - np.sin(X * 0.9)) < 1.0) & (np.abs(X - x) < 8 - i * 1.6)] = 7
             out.append(clean(p, 6))
-        P[f'burst{k}'] = (out, ax, ay, 24)
+        P[f'burst{k}'] = (out, ax, ay, 28)
     # THE SHEET, a band: torn streaks of vapour along the blade's end, a few cracks aglow in them at first
     w, h = 256, 20; A, B = noise(w, h, 9, 4, 191, 2), noise(w, h, 22, 5, 192, 1); V = np.repeat((np.arange(h) + 0.5)[:, None] / h, w, 1); mid = 0.5 + 0.22 * np.sin(np.arange(w) / w * 2 * np.pi * 4)
     f = A - 0.42 - 1.1 * np.abs(V - mid) ** 1.3 + (B - 0.5) * 0.25; life = np.where(f > 0, np.clip(0.4 + f * 2.6, 0, 1), 0); on = np.where(V > mid, -0.36, -0.14) + np.where(f < 0.06, 0.1, 0)
