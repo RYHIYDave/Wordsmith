@@ -26,7 +26,7 @@ export function wayShot(way: Way, mv: string, f: number, side: GSide, o: { sweep
   let m = (way === 'one' ? ONE : TWO)[mv];
   if (o.fire !== undefined) m = { ...m, keys: m.keys.map((k) => ({ ...k, p: { ...k.p, fire: o.fire } })) };
   const p = edged(m, f, way), prev = poseAt(m, Math.max(0, f - 1), { arms: way }), past = poseAt(m, Math.max(0, f - 3), { arms: way });
-  const trails = (o.sweeps ?? []).map(([w, n]) => { const out = []; for (let u = 0; u <= n + 1e-6 && f - u >= 0; u += 0.125) { const e = edgeOf(poseAt(m, f - u, { arms: way }), w); if (e) out.push(e); } return out; });
+  const trails = (o.sweeps ?? []).map(([w, n]) => { const out = []; for (let u = 0; u <= n + 1e-6 && f - u >= 0; u += 1 / 24) { const e = edgeOf(poseAt(m, f - u, { arms: way }), w); if (e) out.push(e); } return out; });
   const d = paintGladiator(p, side, { prev, past, wind: 0, beat: Math.round(f), trails }, '#22d0e0', WC);
   return { w: d.px.w, h: d.px.h, d: d.px.d, p };
 }
