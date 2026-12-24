@@ -52,7 +52,7 @@ func lay() -> void:
 	_tex = load(THINGS + ".png")
 	# (the pile at his bed's foot)
 	var at: Vector2 = h2.a1.get("bed", boss.world)
-	var n := _among(at + Vector2(-2.48, -2.3) + Vector2(0.9, 0.9))
+	var n := _among(at + Vector2(0.0, -2.95) + Vector2(0.9, 0.9))
 	n.draw.connect(func() -> void: _pic(n, "pile", Iso.to_screen(-0.9, -0.9)))
 
 
@@ -132,6 +132,12 @@ func _pic(c: CanvasItem, name: String, at: Vector2, tint := Color.WHITE) -> void
 		return
 	var p: Array = _pics[name]
 	c.draw_texture_rect_region(_tex, Rect2(at.round() - Vector2(p[4], p[5]), Vector2(p[2], p[3])), Rect2(p[0], p[1], p[2], p[3]), tint)
+
+
+## (a slab seen just from its edge has no face to paint)
+func _poly(c: CanvasItem, p: PackedVector2Array, col: Color) -> void:
+	if not Geometry2D.triangulate_polygon(p).is_empty():
+		c.draw_colored_polygon(p, col)
 
 
 # --- the blocks -----------------------------------------------------------------------------------------------------------------------------------------
@@ -562,12 +568,12 @@ func _draw_slab(n: Node2D) -> void:
 	for q in [[[0, -1], [0, 1], C.call("#8d8596", "#fff0cc")], [[0, -1], [1, -1], C.call("#4a4c70", "#8c7566")], [[0, 1], [1, 1], C.call("#6d6884", "#b59c80")]]:
 		var A: Vector2 = P.call(q[0][0], q[0][1], 0.0)
 		var B: Vector2 = P.call(q[1][0], q[1][1], 0.0)
-		n.draw_colored_polygon(PackedVector2Array([A, B, P.call(q[1][0], q[1][1], thick), P.call(q[0][0], q[0][1], thick)]), q[2])
+		_poly(n, PackedVector2Array([A, B, P.call(q[1][0], q[1][1], thick), P.call(q[0][0], q[0][1], thick)]), q[2])
 	var up: bool = slab["f"].x + slab["f"].y > 0.0
 	var top := PackedVector2Array([P.call(0.0, -1.0, 0.0), P.call(0.0, 1.0, 0.0), P.call(1.0, 1.0, 0.0), P.call(1.0, -1.0, 0.0)])
 	var area := (top[1] - top[0]).cross(top[3] - top[0])
 	if absf(area) > 40.0 and (area > 0.0) == _top_seen():
-		n.draw_colored_polygon(top, C.call("#5a6a90", "#e2cd9f") if up else C.call("#54638a", "#d8c298"))
+		_poly(n, top, C.call("#5a6a90", "#e2cd9f") if up else C.call("#54638a", "#d8c298"))
 		for r in 3:
 			var u0 := r / 3.0
 			if r > 0:
@@ -575,9 +581,9 @@ func _draw_slab(n: Node2D) -> void:
 			for c in 2:
 				var v: float = [-0.3, 0.42][c] + 0.18 * (r % 2)
 				n.draw_line(P.call(u0, v, 0.0), P.call(u0 + 1.0 / 3.0, v, 0.0), C.call("#34406a", "#a68e70"), 2.0)
-				n.draw_colored_polygon(PackedVector2Array([P.call(u0 + 0.02, v + 0.03, 0.0), P.call(u0 + 0.02, v + 0.3, 0.0), P.call(u0 + 0.31, v + 0.3, 0.0), P.call(u0 + 0.31, v + 0.03, 0.0)]), Color(C.call("#64749a", "#efdcb0"), 0.55))
+				_poly(n, PackedVector2Array([P.call(u0 + 0.02, v + 0.03, 0.0), P.call(u0 + 0.02, v + 0.3, 0.0), P.call(u0 + 0.31, v + 0.3, 0.0), P.call(u0 + 0.31, v + 0.03, 0.0)]), Color(C.call("#64749a", "#efdcb0"), 0.55))
 	else:
-		n.draw_colored_polygon(PackedVector2Array([P.call(0.0, -1.0, thick), P.call(0.0, 1.0, thick), P.call(1.0, 1.0, thick), P.call(1.0, -1.0, thick)]), C.call("#33365a", "#5c4a46"))
+		_poly(n, PackedVector2Array([P.call(0.0, -1.0, thick), P.call(0.0, 1.0, thick), P.call(1.0, 1.0, thick), P.call(1.0, -1.0, thick)]), C.call("#33365a", "#5c4a46"))
 	n.draw_line(top[0], top[1], C.call("#c9c0bd", "#fff6dc"), 2.0)
 
 
@@ -691,13 +697,13 @@ func _draw() -> void:
 		var LIP := LIP_.lerp(Color("#fff2cf"), q["sun"])
 		match q["kind"]:
 			"print":
-				draw_colored_polygon(_iso_box(q["at"], 0.66), Color(0.1, 0.12, 0.25, 0.3 * left))
+				_poly(self, _iso_box(q["at"], 0.66), Color(0.1, 0.12, 0.25, 0.3 * left))
 			"pit":
 				var b := _iso_box(q["at"], q["r"])
-				draw_colored_polygon(b, Color(DEEP, left))
+				_poly(self, b, Color(DEEP, left))
 				var d := Vector2(0, float(q["deep"]) * 0.8 * minf(1.0, float(q["r"]) * 1.6))
-				draw_colored_polygon(PackedVector2Array([b[0], b[1], b[1] + d * 0.62, b[0] + d]), Color("#454a70", left))
-				draw_colored_polygon(PackedVector2Array([b[3], b[0], b[0] + d, b[3] + d * 0.62]), Color("#33375c", left))
+				_poly(self, PackedVector2Array([b[0], b[1], b[1] + d * 0.62, b[0] + d]), Color("#454a70", left))
+				_poly(self, PackedVector2Array([b[3], b[0], b[0] + d, b[3] + d * 0.62]), Color("#33375c", left))
 				draw_polyline(PackedVector2Array([b[3], b[0], b[1]]), Color(LIP, left), 2.0)
 				var n := 0
 				for h in q["heave"]:
@@ -713,11 +719,11 @@ func _draw() -> void:
 				for i in 14:
 					var r: float = (0.5 + 0.75 * k) * (0.82 + 0.3 * _h(i, int(q["at"].x * 7.0)))
 					poly.append(c + Vector2(cos(TAU * i / 14.0) * 45.0, sin(TAU * i / 14.0) * 22.6) * r)
-				draw_colored_polygon(poly, Color(PIT, left))
+				_poly(self, poly, Color(PIT, left))
 				var low := PackedVector2Array()
 				for p in poly:
 					low.append(c + (p - c) * 0.72 + Vector2(0, 4))
-				draw_colored_polygon(low, Color(DEEP, left))
+				_poly(self, low, Color(DEEP, left))
 				var n := 0
 				for h in q["heave"]:
 					n += 1
@@ -736,7 +742,7 @@ func _draw() -> void:
 					for p in [a + s * w0, b + s * w1, b - s * w1, a - s * w0]:
 						quad.append(Iso.to_screen(p.x, p.y))
 					if absf((quad[1] - quad[0]).cross(quad[3] - quad[0])) > 4.0:
-						draw_colored_polygon(quad, Color(PIT if i % 2 else DEEP.lerp(PIT, 0.5), left))
+						_poly(self, quad, Color(PIT if i % 2 else DEEP.lerp(PIT, 0.5), left))
 					draw_line(quad[0], quad[1], Color(LIP, 0.8 * left), 2.0)
 				var n := 0
 				for h in q["heave"]:
@@ -754,7 +760,7 @@ func _draw() -> void:
 			var P := PackedVector2Array()
 			for p in [a - s * w, a + s * w, a + s * w + f * L, a - s * w + f * L]:
 				P.append(Iso.to_screen(p.x, p.y))
-			draw_colored_polygon(P, DEEP_)
+			_poly(self, P, DEEP_)
 			draw_line(P[0], P[1], LIP_, 2.5)
 		elif not slab["up"]:
 			var k: float = slab["k"]
@@ -770,7 +776,7 @@ func _draw() -> void:
 		if b["fly"] != null:
 			var f2: Dictionary = b["fly"]
 			var k2 := clampf(float(f2["t"]) / float(f2["secs"]), 0.0, 1.0)
-			draw_colored_polygon(_iso_box(f2["to"], lerpf(0.4, 0.95, k2)), Color(0.05, 0.05, 0.14, 0.25 + 0.4 * k2))
+			_poly(self, _iso_box(f2["to"], lerpf(0.4, 0.95, k2)), Color(0.05, 0.05, 0.14, 0.25 + 0.4 * k2))
 			var B2 := _iso_box(f2["to"], 0.95)
 			for i in 4:
 				draw_line(B2[i], B2[(i + 1) % 4], Color(HOT, 0.9), 2.6)
@@ -809,7 +815,7 @@ func _shade(at: Vector2, r: float, a: float) -> void:
 	var P := PackedVector2Array()
 	for i in 12:
 		P.append(c + Vector2(cos(TAU * i / 12.0) * 45.0, sin(TAU * i / 12.0) * 22.6) * r)
-	draw_colored_polygon(P, Color(0.04, 0.05, 0.14, a))
+	_poly(self, P, Color(0.04, 0.05, 0.14, a))
 
 
 func _draw_seam(q: Dictionary, left: float) -> void:
@@ -834,7 +840,7 @@ func _draw_arc(q: Dictionary, left: float, tint: Color, DEEP: Color, PIT: Color,
 		var B: Vector2 = q["at"] + d * (float(q["r"]) - w)
 		var E := PackedVector2Array([Iso.to_screen(A.x, A.y), Iso.to_screen(B.x, B.y)])
 		if last_.size() == 2 and absf((E[0] - last_[0]).cross(last_[1] - last_[0])) > 3.0:
-			draw_colored_polygon(PackedVector2Array([last_[0], E[0], E[1], last_[1]]), Color(DEEP if i % 3 else PIT, left))
+			_poly(self, PackedVector2Array([last_[0], E[0], E[1], last_[1]]), Color(DEEP if i % 3 else PIT, left))
 			draw_line(last_[1], E[1], Color(LIP, 0.8 * left), 2.0)
 		last_ = E
 	var c := 0
@@ -890,7 +896,7 @@ func pieces(m, n: int) -> void:
 
 
 func tearing(m, t: float) -> void:
-	var at: Vector2 = m.world + Vector2(-2.48, -2.3)
+	var at: Vector2 = m.world + Vector2(0.0, -2.95)
 	if t < 2.4:
 		for i in int(3 + t * 3.0):
 			_throw("chip%d" % (randi() % 12), at + Vector2(randf_range(-1.0, 1.6), 0.9), Vector2(randf_range(-0.6, 0.6), randf_range(0.3, 1.2)), randf_range(0.0, 1.5), randf_range(60.0, 220.0))
@@ -1014,17 +1020,18 @@ func over(m) -> void:
 	for b in lying():
 		b["t"] = maxf(float(b["t"]), LIES - randf_range(0.4, 1.6))
 	var bed: Vector2 = h2.a1.get("bed", m.world)
-	ending = {"how": "stands", "t": 0.0, "bed": bed, "to": bed + Vector2(-2.48, -2.3), "front": bed + Vector2(-1.4, 0.6)}
+	ending = {"how": "stands", "t": 0.0, "bed": bed, "to": bed + Vector2(0.0, -2.95), "front": bed + Vector2(0.0, 0.4)}
 
 
 ## Seconds from his last blow till he is a statue.
 func ends_in() -> float:
 	var bed: Vector2 = h2.a1.get("bed", boss.world)
-	return 0.9 + clampf(boss.world.distance_to(bed) / 2.8, 0.6, 5.0) + 3.2
+	return 0.9 + clampf(boss.world.distance_to(bed) / 2.8, 0.6, 5.0) + 4.6
 
 
 func _ending(dt: float) -> void:
 	var m = boss
+	_see_him(m)
 	ending["t"] = float(ending["t"]) + dt
 	var t: float = ending["t"]
 	match ending["how"]:
@@ -1060,6 +1067,27 @@ func _ending(dt: float) -> void:
 				ending["out"] = true
 				h2.snd(m, "eyes_out")
 				_dust(m.world + Vector2(0.6, 0.6), 6, 1.0)
+			# (a body is cleared away in the end; the statue stays as long as the floor does)
+			if t > 8.0 and not ending.has("stone"):
+				ending["stone"] = true
+				var n := _among(m.world)
+				var s := Sprite2D.new()
+				for k in ["texture", "offset", "centered", "scale", "material", "modulate", "self_modulate", "position"]:
+					s.set(k, m._sprite.get(k))
+				n.add_child(s)
+
+
+## The picture goes with him to his hole, his crown in it, and stays there till he is a statue.
+func _see_him(m) -> void:
+	var hero = m.mgr.hero
+	if hero == null or not hero.alive or not hero.is_inside_tree() or ending.has("seen"):
+		return
+	if ending["how"] == "turned" and float(ending["t"]) > 4.0:
+		ending["seen"] = true
+	var to: Vector2 = Iso.to_screen(m.world.x, m.world.y) - hero.position
+	if to.length() < 1100.0:
+		hero.look_want = to + Vector2(0, -92)
+		hero.look_pace = 3.0
 
 
 func ending_shows(_m) -> Dictionary:

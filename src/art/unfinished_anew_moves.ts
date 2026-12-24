@@ -205,7 +205,7 @@ export const HAS: Record<Body, string[]> = {
 export const HALF_BLOCK: V = [36, 31, 36];
 /** A picture of a move: him, turned `yaw`, and what is in his hand. */
 export function figure(s: Solid, name: string, b: Body, i: number, yaw: number, o: { bare?: boolean } = {}): { pose: Full; bones: Bones } {
-  const M = MOVES[name], p = M.at(M.when[i], b), bones = him(s, { ...p, yaw: p.yaw + yaw });
+  const M = MOVES[name], p = M.at(M.when[i], b), bones = him(s, { ...p, pos: app(rotY(yaw), p.pos), yaw: p.yaw + yaw });
   if (p.block && !o.bare) { const H = bones.handR, near = p.R.g === 'dig' || (p.R.f ?? DOWN)[1] < -0.55; if (near) s.block(add(H.o, [0, -56, 0]), HALF_BLOCK, Mat.Break, 0, 11, { r: rotY(yaw + Math.PI / 4), chip: 0.45, jit: 0.05 }); else s.block(add(H.o, app(H.m, [0, -30, -32])), mul(HALF_BLOCK, 0.96), Mat.Break, 0, 11, { r: mm(H.m, rotY(0.3)), chip: 0.45, jit: 0.05 }); }
   if (p.slab && !o.bare) { const H = bones.handL; s.block(add(H.o, app(H.m, [0, -38, -10])), [36, 28, 6.5], Mat.Break, 0, 9, { r: H.m, chip: 0.6 }); }
   return { pose: p, bones };
@@ -213,8 +213,8 @@ export function figure(s: Solid, name: string, b: Body, i: number, yaw: number, 
 void rotX; void rotZ; void hash;
 
 // --- HE COMES OUT OF THE CLIFF (seen from one side only: the way he was carved facing) ---
-/** Where he lies in the wall, seen from where he stands once he is out: behind it and to his right. */
-export const BED: V = [-90, 0, -84];
+/** Where he lies in the wall, seen from where he stands once he is out: straight behind it (quarry_anew.ts `hole`). */
+export const BED: V = [0, 0, -107];
 export const TEAR = { burst: 2.42, lands: 3.86, roar: 4.7, long: 5.7 };
 const IN_WALL: Part = { hip: 88, hipX: 0, hipZ: 0, lean: 0.3, twist: 0.08, side: 0, nod: 0.42, look: -0.42, R: hand([-36, 109, 60], 'open', [0.86, -0.12, 0.42], [0, 1, 0.1], [-0.9, -0.5, 0.2]), L: hand([30, 84, -46], 'fist'), fr: { p: [-24, 0, -20] }, fl: { p: [26, 0, -24] }, eyes: false };
 const wallBase = (b: Body): Full => ({ ...base(b), ...IN_WALL, pos: add(BED, [0, 0, -34]), gone: ['chest', 'fist', 'arm', 'hump', 'hips', 'legL', 'legR'] }) as Full;

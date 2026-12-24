@@ -83,6 +83,8 @@ if (!process.argv.includes('--things')) {
       at.push(q.s, li, m.i, frames.length); frames.push([n, X, Y, m.w, m.h, partOf.get(key)!]);
     });
     lens[q.s][li] = q.m.length; const png = encodeGrey(best.w, best.h, d); sheets.push(`${NAME}-${n}.png`); writeFileSync(path.join(dir, `${NAME}-${n}.png`), png);
+    // (a move drawn from one side only is that side's from everywhere)
+    if (g.s.length === 1) for (let o = 0; o < 8; o++) if (o !== q.s) { const first = frames.length - q.m.length; ms.forEach((m, k) => at.push(o, li, m.i, first + k)); lens[o][li] = q.m.length; groups[`${o}:${li}`] = [n]; }
     groups[`${q.s}:${li}`] = [n]; mem += best.w * best.h; disk += png.length; if (q.s === 3) weigh[g.L.name] = Math.round((best.w * best.h) / 1e4) / 100;
   } });
   writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'fight', figure: NAME, sheets, frames, parts, lens, at, groups }));

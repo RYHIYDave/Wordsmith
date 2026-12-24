@@ -77,6 +77,11 @@ func _to_him(cls: String) -> void:
 	# (his plain name; as a player that far on, no talent waiting)
 	boss.title = "The Unfinished"
 	M.loot.points = 0
+	if M._arg("what") in ["film", "opening", "end"]:
+		# (the plain one, no words of his own)
+		boss.words = []
+		boss.half = []
+		boss.carries = []
 	print("UFIGHT him: %s, %d sides, rules %s, at %s, life %d" % [boss.art.name, boss.art.sides, boss.h2.get_script().resource_path.get_file(), boss.world, boss.max_life])
 
 
@@ -165,9 +170,18 @@ func _shots() -> void:
 
 func _opening(pics: bool) -> void:
 	h.unhurt = true
-	h.world = M._free_near(perch + Vector2(0.6, 13.0))
+	# (his arrival on the floor over: till then nobody is shown)
+	var w := 0.0
+	while not boss.visible or w < 1.0:
+		await M.get_tree().process_frame
+		w += M.get_process_delta_time()
+		if w > 15.0:
+			print("UFIGHT THE FLOOR STILL HIDES HIM")
+			break
+	h.world = M._free_near(perch + Vector2(0.6, 15.0))
 	h._place()
-	await M._wait(1.0)
+	print("UFIGHT OPENS AT FRAME %d" % Engine.get_process_frames())
+	await M._wait(0.4)
 	var t := 0.0
 	while boss.h2.act == null and t < 14.0:
 		_go(perch + Vector2(0.3, 4.0) - h.world)
@@ -176,6 +190,10 @@ func _opening(pics: bool) -> void:
 		if pics and fposmod(t, 0.8) < M.get_process_delta_time():
 			await _snap("come_%02d" % int(t / 0.8))
 	h.auto_dir = Vector2.ZERO
+	# (`--nohim=1`: the wall alone)
+	if M._arg("nohim") != "":
+		boss.modulate.a = 0.0
+		boss.h2.fx.visible = false
 	print("UFIGHT the opening begun after %.1f s: act %s, wall %s" % [t, boss.h2.act != null, boss.h2.in_wall()])
 	t = 0.0
 	var i := 0
@@ -184,6 +202,9 @@ func _opening(pics: bool) -> void:
 		t += M.get_process_delta_time()
 		if pics and fposmod(t, 0.25) < M.get_process_delta_time():
 			await _snap("open_%02d" % i)
+			if M._arg("tell") != "":
+				var S = boss._sprite
+				print("UFIGHT OPEN %.2f vis %s %s tex %s mod %s self %s pos %s off %s scale %s z %d sun %s shown %s world %s node %s" % [t, boss.visible, S.visible, S.texture, S.modulate, S.self_modulate, S.position, S.offset, S.scale, boss.z_index, boss.h2._sunny, boss.h2.shown(boss), boss.world, boss.position])
 			i += 1
 	print("UFIGHT the opening over at %.1f s" % t)
 
@@ -195,6 +216,7 @@ func _end() -> void:
 	h.world = M._free_near(boss.world + Vector2(1.6, 2.2))
 	h._place()
 	await M._wait(0.4)
+	boss.h2.body = "d"
 	boss.hurt(1e9)
 	var t := 0.0
 	var i := 0
@@ -205,7 +227,11 @@ func _end() -> void:
 			await _snap("end_%02d" % i)
 			i += 1
 		if t > 2.0:
-			_go(M._free_near(perch + Vector2(0.8, 4.2)) - h.world) if h.world.distance_to(perch + Vector2(0.8, 4.2)) > 0.5 else h.set("auto_dir", Vector2.ZERO)
+			var there: Vector2 = M._free_near(perch + Vector2(0.8, 5.2))
+			if h.world.distance_to(there) > 0.5:
+				_go(there - h.world)
+			else:
+				h.auto_dir = Vector2.ZERO
 	print("UFIGHT END %s; loot after %.1f s" % [boss.h2.fx.ending, boss.h2.fx.ends_in()])
 
 
@@ -325,6 +351,12 @@ func _play_as(who: String) -> void:
 
 ## (a film: he fights where he is seen: before the giant or beside him, on the side of the one who looks, out in the open hall) Whether he is on his way there.
 func _by_him(p: Vector2) -> bool:
+	# (out of the corner by the cliff, into the open hall: he draws him after him)
+	var home: Vector2 = perch + Vector2(-4.5, 7.5)
+	if boss.world.distance_to(home) > 3.2 and p.distance_to(home) > 0.8 and (boss.h2.act == null or boss.h2.act["id"] in ["back", "goto", "hand"]) and p.distance_to(boss.world) < 5.0:
+		var goal: Vector2 = M._free_near(home + (home - boss.world).normalized() * 1.5)
+		_go(M._monsters.flow_dir(p, M._monsters.flow_to(boss.h2._floor_near(boss, goal))))
+		return true
 	var best := Vector2.INF
 	var least := INF
 	for a in [0.785, 0.1, 1.47, -0.5, 2.07]:
@@ -480,6 +512,20 @@ func _until(fn: Callable, most: float, who := "good") -> void:
 
 
 func _film() -> void:
+	load("res://scripts/hud.gd").no_bag = true
+	load("res://scripts/hud.gd").filmed = true
+	var log = null
+	if M._arg("soundlog") != "":
+		log = preload("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_process_frames())
+		log.boss = boss
+	await _play_film()
+	if log != null:
+		var its: Array = boss.h2.heard if is_instance_valid(boss) else []
+		FileAccess.open(M._arg("soundlog") + ".his", FileAccess.WRITE).store_string(JSON.stringify(its))
+		log.write(M._arg("soundlog"))
+
+
+func _play_film() -> void:
 	if M._arg("script") == "first":
 		await _wake_him(Vector2(1.6, 4.6))
 	else:
@@ -500,8 +546,19 @@ func _film() -> void:
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	if boss.dead:
-		await _until(func(): return false, boss.h2.fx.ends_in() + 1.5, "")
-	print("UFIGHT FILM ENDS AT FRAME %d; used %s hit %s; life %d%%; hero %d%%; heard %s" % [Engine.get_process_frames() - _from, boss.h2.used, boss.h2.landed, roundi(100.0 * boss.life / boss.max_life), roundi(100.0 * h.life / h.max_life), JSON.stringify(boss.h2.heard)])
+		# (he steps out of the picture's middle and watches)
+		var t := 0.0
+		while t < boss.h2.fx.ends_in() + 2.0:
+			var there: Vector2 = M._free_near(perch + Vector2(-1.6, 6.4))
+			h.auto_dir = Vector2.ZERO
+			if t > 1.6 and h.world.distance_to(there) > 0.6:
+				_go(M._monsters.flow_dir(h.world, M._monsters.flow_to(there)) if h.world.distance_to(there) > 2.0 else there - h.world)
+			elif t > 1.6:
+				h._turn((boss.world - h.world).normalized())
+			await _frame()
+			t += M.get_process_delta_time()
+		h.auto_dir = Vector2.ZERO
+	print("UFIGHT FILM ENDS AT FRAME %d; most held %d MB; waited %d, longest %.0f ms; used %s hit %s; life %d%%; hero %d%%" % [Engine.get_process_frames(), _most, BakedFigure.at_once, BakedFigure.at_once_ms, boss.h2.used, boss.h2.landed, roundi(100.0 * boss.life / boss.max_life), roundi(100.0 * h.life / h.max_life)])
 
 
 ## THE FIRST STEP'S FILM, one run, half a minute: raw, his backhand and his block; the rock gone from his back, the shove, the crash; half done. His life is

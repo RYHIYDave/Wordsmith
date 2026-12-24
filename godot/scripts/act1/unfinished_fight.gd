@@ -26,14 +26,14 @@ const U := 1.247 / 45.255
 
 ## Shares of his roll, seconds, tiles. The times are his pictures' (unfinished_anew_moves.ts BACK, HURL, BOTH ...).
 ## (all of it times this: what one blow takes is a share of a whole hero of his floor, about a third of the numbers below: measured, check_unfinished_fight.gd)
-const HARM := 3.3
+const HARM := 3.6
 const BACK_ := {"long": 1.45, "lock": 0.5, "t0": 0.72, "t1": 0.94, "from": -1.05, "to": 1.5, "far": 4.4, "near": 0.9, "half": 0.34, "dmg": 0.25}
 const HURL_ := {"long": 2.05, "rip": 0.55, "lock": 1.3, "off": 1.44, "from": [96.0, 20.0, 196.0], "pit": [118.0, 30.0], "least": 2.3, "most": 11.0, "r": 1.35, "dmg": 0.27, "every": 9.0}
-const BOTH_ := {"long": 2.45, "hit": 1.4, "at": [132.0, -6.0], "r": 2.55, "dmg": 0.3, "every": 19.0, "waves": [0.05, 1.0], "speed": 5.4, "apart": 0.95, "lines": 11, "rock": 0.24}
+const BOTH_ := {"long": 2.45, "hit": 1.4, "at": [132.0, -6.0], "r": 2.55, "dmg": 0.27, "every": 19.0, "waves": [0.05, 1.0], "speed": 5.4, "apart": 0.95, "lines": 11, "rock": 0.24}
 const SHOVE_ := {"every": 15.0, "stand": 146.0, "side": -18.0, "set": 0.62, "pace": 5.6, "turn": 0.55, "far": 18.0, "r": 1.15, "dmg": 0.3, "sit": 0.5, "up": 2.3, "long": 2.8, "share": 0.05}
 const WEDGE_ := {"every": 16.0, "line": 104.0, "len": 184.0, "wide": 168.0, "dig": 0.42, "heave": 1.12, "top": 1.36, "drop": 1.86, "down": 1.98, "free": 2.7, "long": 3.2, "dmg": 0.28, "fall": 0.22}
 const STOMP_ := {"every": 14.0, "hit": 0.92, "long": 1.75, "at": [68.0, -28.0], "r": 2.7, "dmg": 0.29, "land": 0.2, "air": 0.78}
-const SKIM_ := {"every": 7.0, "grab": 0.36, "off": 1.04, "long": 1.65, "from": [104.0, 58.0], "speed": 12.5, "step": 2.7, "r": 1.0, "dmg": 0.22, "touches": 3}
+const SKIM_ := {"every": 7.0, "grab": 0.36, "off": 1.04, "long": 1.65, "from": [104.0, 58.0], "speed": 13.5, "step": 2.7, "r": 1.15, "dmg": 0.22, "touches": 3}
 const HAND_ := {"hits": [0.5, 1.12, 1.74], "at": 166.0, "free": 2.95, "long": 3.35, "r": 0.95, "dmg": 0.17, "back": 1.5, "on": 1.9}
 const TAKE_ := {"every": 13.0, "grab": 0.42, "up": 1.0, "lock": 1.6, "down": 1.84, "long": 2.5, "at": [146.0, -32.0], "r": 1.3, "dmg": 0.3}
 ## Rock breaks off him at these shares of his life; how long each takes.
@@ -70,7 +70,7 @@ var hidden_t := 0.0
 var walked := 0.0
 var walking := false
 var great := ""
-var heard: Array = []      # [seconds, name] of every moment of his (for the checks: sounds.json)
+var heard: Array = []      # [picture, name, the file that stands in for it, or ""] of every moment of his (for the checks: sounds.json)
 var used := {}
 var landed := {}
 var _v := Vector2.ZERO     # how the hero runs
@@ -112,7 +112,7 @@ func _l(name: String) -> String:
 
 
 func snd(m, name: String, more := 0.0) -> void:
-	heard.append([_clock, name])
+	heard.append([Engine.get_process_frames(), name, "" if SOUNDS.get(name, [""])[0] == "" else SOUNDS[name][0]])
 	var s: Array = SOUNDS.get(name, ["", 0.0])
 	if s[0] != "" and m.mgr != null and m.mgr.sfx != null:
 		m.mgr.sfx.play(s[0], float(s[1]) + more)
@@ -171,15 +171,25 @@ const LOOK := """
 uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform sampler2D ink2 : filter_nearest, repeat_disable;
 uniform float sun = 1.0;
+uniform vec4 face = vec4(0.0); // (his end: where his face is, how much of the rest of him has gone into the shade)
 void fragment() {
 	if (cut_off(world)) {
 		discard;
 	}
 	ivec2 q = ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0);
 	vec4 c = mix(texelFetch(ink2, q, 0), texelFetch(ink, q, 0), sun) * tint;
+	if (face.w > 0.0) {
+		// (one slant of sun through the broken wall, over his face)
+		vec2 d = floor(world - face.xy);
+		if (abs(d.x * 0.86 + d.y * 0.5) > face.z || abs(d.y) > face.z * 1.5) {
+			c.rgb *= mix(vec3(1.0), vec3(0.5, 0.54, 0.74), face.w);
+		}
+	}
 	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
 }
 """
+## (his face as he stands in his hole again, dots from where he stands)
+const FACE := Vector2(-26.0, -206.0)
 static var _look: ShaderMaterial = null
 var _sunny := -1.0
 
@@ -213,8 +223,16 @@ static func look() -> ShaderMaterial:
 func dress(m, sprite: CanvasItem) -> void:
 	sprite.material = look()
 	var k: float = fx._sun(m.world) if fx != null else 0.0
+	# (asleep in the wall he is the wall: its own colours, no light of his. He has his own from the moment he is out)
+	if in_wall() and (act == null or act["t"] < 2.42):
+		k = 1.0
 	_sunny = k if _sunny < 0.0 else move_toward(_sunny, k, m.get_process_delta_time() * 3.0)
 	_look.set_shader_parameter("sun", _sunny)
+	var still := Vector4.ZERO
+	if fx != null and fx.ending.get("how", "") == "turned":
+		var at: Vector2 = m.position + FACE
+		still = Vector4(at.x, at.y, 19.0, smoothstep(0.9, 2.4, float(fx.ending["t"])))
+	_look.set_shader_parameter("face", still)
 
 
 func shown(m) -> Dictionary:
@@ -271,12 +289,22 @@ func life_floor(m) -> float:
 
 ## (hero.gd) No blow of his takes more than this of a whole hero.
 func most_k() -> float:
-	return 0.29
+	return 0.25
 
 
 ## What he drops waits till he stands in his hole again.
 func death_secs() -> float:
 	return fx.ends_in() if fx != null else 3.0
+
+
+## (shadows.gd) While he is the wall, and once he stands in it again, he throws no shade of his own on the floor before it, and has no ring there.
+func shadowless(_m) -> bool:
+	return in_wall() or (fx != null and fx.ending.get("how", "") in ["in", "turned"])
+
+
+## (sight.gd) A giant is seen from wherever one stands in his hall: the wall one walks up to is he.
+func seen_by(m) -> bool:
+	return m.mgr.hero != null and m.mgr.hero.world.distance_to(m.world) < 30.0
 
 
 func quiet() -> float:
@@ -1016,7 +1044,7 @@ func _on_take(m, dt: float, t0: float, t: float, hero) -> void:
 # --- the picture is held between them, and his head in it ---
 
 func _look_on(m, hero) -> void:
-	if hero.scene_on or not hero.alive or not hero.is_inside_tree():
+	if hero.scene_on or not hero.alive or not hero.is_inside_tree() or (CINE._on != null and is_instance_valid(CINE._on)):
 		return
 	var see: Vector2 = hero.get_viewport_rect().size
 	var d: Vector2 = Iso.to_screen(m.world.x, m.world.y) - hero.position
