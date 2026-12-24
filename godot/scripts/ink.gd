@@ -93,7 +93,14 @@ class Loader extends ResourceFormatLoader:
 			if img.load_webp_from_buffer(b.slice(at)) != OK or img.get_width() != w or img.get_height() != h:
 				return ERR_FILE_CORRUPT
 			return ImageTexture.create_from_image(img)
-		var dots := b.slice(at).decompress(w * h * each, FileAccess.COMPRESSION_ZSTD)
+		var dots: PackedByteArray
+		if each > 256:
+			# (ONE BODY, SEVEN WEAPONS: its dots lie in a file with those of the other weapons' sheets of its name: pack_pictures.py `sets`)
+			each -= 256
+			var off := b.decode_u64(at + 16)
+			dots = FileAccess.get_file_as_bytes(p.get_base_dir().path_join(b.slice(at + 32).get_string_from_utf8())).decompress(b.decode_u64(at + 24), FileAccess.COMPRESSION_ZSTD).slice(off, off + w * h * each)
+		else:
+			dots = b.slice(at).decompress(w * h * each, FileAccess.COMPRESSION_ZSTD)
 		if dots.size() != w * h * each:
 			return ERR_FILE_CORRUPT
 		var tex := ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_LA8 if each == 2 else Image.FORMAT_L8, dots))
