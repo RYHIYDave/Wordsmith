@@ -34,6 +34,7 @@ const SLIT := [5.35, 5.6]
 ## (his line; a take of up to SAY_LONG can be laid in: all that comes after it is counted from its end)
 const SAY := 5.35
 const SAY_LONG := 1.4
+const LOOK_END := SAY + SAY_LONG
 const LIFT := SAY + SAY_LONG - 0.25
 const LIFTED := LIFT + 1.5
 const LOOM := LIFT + 0.35
@@ -193,6 +194,7 @@ uniform vec2 stone;
 uniform float strong = 0.0;
 uniform float gloom = 0.0;
 uniform float clock = 0.0;
+uniform float zoom = 1.0;
 varying vec2 at;
 void vertex() { at = VERTEX; }
 float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -205,22 +207,26 @@ void fragment() {
 		vec2 q = p - light;
 		q.x += 5.0 * sin(p.y * 0.09 + clock * 2.1) + 3.0 * sin(p.y * 0.23 - clock * 3.0);
 		q.y += 3.0 * sin(p.x * 0.06 + clock * 1.7);
-		float r = length(q / vec2(168.0, 92.0));
+		float r = length(q / vec2(212.0, 118.0));
 		float l = clamp(1.0 - r, 0.0, 1.0) * strong;
 		// (the slit: tall, thin, torn by the water)
-		float s = abs(q.x) / (17.0 * (1.0 - pow(min(1.0, abs(q.y) / 62.0), 1.8)) + 0.01);
-		if (s < 1.0) l *= 0.12;
-		float dark = 1.0 - smoothstep(0.13, 0.235, max(u.r, max(u.g, u.b)));
-		float near = 0.0;
-		for (int i = -2; i <= 2; i++) for (int j = -1; j <= 1; j++) {
-			vec3 n = texture(under, SCREEN_UV + vec2(float(i), float(j)) * 2.0 * SCREEN_PIXEL_SIZE).rgb;
-			near = max(near, 1.0 - smoothstep(0.12, 0.2, max(n.r, max(n.g, n.b))));
+		float s = abs(q.x) / (16.0 * (1.0 - pow(min(1.0, abs(q.y) / 84.0), 1.8)) + 0.01);
+		// (the joints: the darkest of the paving, a dot or two wide; and the edges of the slabs beside them)
+		float joint = 1.0, side = 1.0;
+		for (int i = -3; i <= 3; i++) for (int j = -2; j <= 2; j++) {
+			vec3 n = texture(under, SCREEN_UV + vec2(float(i), float(j)) * zoom * SCREEN_PIXEL_SIZE).rgb;
+			float m = max(n.r, max(n.g, n.b));
+			side = min(side, m);
+			if (abs(float(i)) <= 1.0 && abs(float(j)) <= 1.0) joint = min(joint, m);
 		}
-		a = max(a, 0.62 * smoothstep(0.0, 0.35, l));
-		if (l > 0.04) {
-			float v = l * (0.75 + 0.5 * h1(floor(p / 16.0)));
-			if (dark > 0.45) { c = v > 0.62 ? vec3(0.97, 0.95, 0.68) : v > 0.40 ? vec3(0.80, 0.78, 0.33) : v > 0.2 ? vec3(0.44, 0.53, 0.24) : vec3(0.15, 0.27, 0.20); a = min(1.0, 0.45 + 2.0 * l); }
-			else if (near > 0.5 && v > 0.3) { c = vec3(0.24, 0.31, 0.17); a = 0.75; }
+		float v = l * (0.8 + 0.45 * h1(floor(p / 14.0)));
+		if (s < 1.0) { a = max(a, 0.86 * smoothstep(0.02, 0.2, l)); }
+		else if (v > 0.05) {
+			float step_ = floor(l * 5.0 + 0.5 * h1(p)) / 5.0;
+			a = max(a, 0.5 * step_);
+			c = mix(c, vec3(0.05, 0.10, 0.07), step_);
+			if (joint < 0.25) { c = v > 0.60 ? vec3(0.98, 0.97, 0.72) : v > 0.38 ? vec3(0.86, 0.82, 0.44) : v > 0.2 ? vec3(0.55, 0.56, 0.30) : vec3(0.22, 0.31, 0.22); a = min(1.0, 0.5 + 2.0 * l); }
+			else if (side < 0.25 && v > 0.3) { c = v > 0.5 ? vec3(0.38, 0.39, 0.22) : vec3(0.19, 0.24, 0.17); a = 0.72; }
 		}
 	}
 	COLOR = vec4(c, a);
@@ -257,6 +263,15 @@ void fragment() {
 	var _back := 0.0
 	var _seen_from := [Vector2.INF, 1.0]
 	var _wet := {}
+	## (for the check: no pictures of its own; no tentacle while his line is up)
+	var tex := {}
+
+	func arms_k() -> int:
+		return -1
+
+	func eye_box() -> Rect2:
+		return Rect2(base + Show.uv(EYE_AT.x, EYE_AT.y) - Vector2(90, 48), Vector2(180, 96))
+
 	var _was := 0.0
 
 	func _ready() -> void:
@@ -378,7 +393,7 @@ void fragment() {
 				L["power"] = maxf(0.62 * minf(1.0, o * 1.6), 0.95 * up)
 				L["reach"] = lerpf(lerpf(300.0, 560.0, up), 326.0, home)
 				L["wide"] = 0.0 if up > 0.0 and home <= 0.0 else 86.0
-				L["open"] = o * (1.0 - up)
+				L["open"] = o * (1.0 - e(LIFT - 0.1, LIFT + 0.08, t))
 				L["slit"] = lerpf(0.2, 0.055, e(SLIT[0], SLIT[1], t))
 				L["look"] = gaze()
 			L["at"] = Show.G["mid"] + Show.uv(w.x, w.y)
@@ -387,6 +402,7 @@ void fragment() {
 		deep_mat.set_shader_parameter("light", lit.round())
 		deep_mat.set_shader_parameter("strong", s * on_stone)
 		deep_mat.set_shader_parameter("clock", t)
+		deep_mat.set_shader_parameter("zoom", m.mgr.hero._cam.zoom.x if m.mgr.hero._cam != null else 1.0)
 		deep_mat.set_shader_parameter("gloom", lerpf(0.34 * e(0.1, 0.8, t), 0.66, e(OUT[0], OUT[1], t)) * (1.0 - 0.45 * e(OPEN[0], OPEN[1], t)) * (1.0 - e(LIFT, ARMS + 0.8, t)))
 		var hero = m.mgr.hero
 		var off: Vector2 = Show.G["mid"] + Show.uv(w.x, w.y) - hero.position if not Show.G.is_empty() else Vector2(999, 0)
@@ -428,19 +444,20 @@ void fragment() {
 		var root := at + Vector3(0, -40.0, 4.0)
 		var hero := Show.W(Show.G["hero"].x, Show.G["hero"].y, 34.0)
 		var from := Show.W(EYE_AT.x, EYE_AT.y, Show.SEA - 6.0)
-		var high := at + Vector3(sin(t * 1.7) * 20.0, 232.0 + sin(t * 2.3) * 7.0, 104.0)
+		var high := at + Vector3(sin(t * 1.7) * 20.0, 222.0 + sin(t * 2.3) * 7.0, 104.0)
 		if t < HOME + 0.42:
 			# (out slowly, then higher and higher)
 			var k := pow(e(LIFT, LIFTED, t), 0.9)
 			var eye := from.lerp(high, k) + Vector3(sin(k * PI) * 34.0, 0, 0)
-			var how := "thin" if t < LIFT + 0.5 else ("narrow" if t < LIFTED else "")
+			var how := ""
 			if t > HOME:
 				eye = high.lerp(root, e(HOME, HOME + 0.42, t))
 				how = "half" if t < HOME + 0.2 else "shut"
 			Show.G["eye"] = eye
 			var grown := e(LIFT, LIFTED, t)
-			Show._tongue(eye, root.lerp(from + Vector3(0, -60, -30), 1.0 - grown), 0.25 + 0.75 * grown, t, 0.15 + 0.85 * grown)
-			Show._great(eye, hero, how)
+			_neck(eye, root.lerp(from + Vector3(0, -70, -30), 1.0 - grown), grown)
+			# (held level, so that all of it is seen: its look goes down over the stone to him)
+			Show._great(eye, eye + Vector3(clampf(hero.x - eye.x, -60.0, 60.0), 6.0, 100.0), how)
 			if t > LIFT + 0.1 and t < HOME and Show.G["drips"].size() < 60 and randf() < (0.8 if t < LIFTED + 0.4 else 0.25):
 				var T: PackedVector3Array = Show.G["tongue"]
 				var i := randi_range(8, 32)
@@ -450,6 +467,24 @@ void fragment() {
 		if t >= ARMS and t < SHUT + 0.5:
 			for n in 2:
 				_arm(n, dt)
+
+	## Its tongue: out of the water under it, up in one slow S; never a heap of it.
+	func _neck(eye: Vector3, root: Vector3, grown: float) -> void:
+		var L = Show.limb("tongue", "tongue")
+		var h := maxf(1.0, eye.y - root.y)
+		var Q := [root, root + Vector3(-34.0 * grown + 7.0 * sin(t * 1.9), h * 0.30, 6.0), root.lerp(eye, 0.5) + Vector3(-52.0 * grown + 12.0 * sin(t * 1.9), h * 0.10, 4.0),
+			root.lerp(eye, 0.78) + Vector3(34.0 * grown + 9.0 * sin(t * 1.9 + 1.4), h * 0.10 * grown, -8.0), eye]
+		var P := PackedVector3Array()
+		var R := PackedFloat32Array()
+		var U := PackedVector3Array()
+		for i in 33:
+			var g := i / 32.0 * 4.0
+			var k := mini(3, int(g))
+			P.append((Q[k] as Vector3).cubic_interpolate(Q[k + 1], Q[maxi(0, k - 1)], Q[mini(4, k + 2)], g - k))
+			R.append(lerpf(42.0, 21.0, pow(i / 32.0, 0.7)))
+			U.append(Vector3(0, -0.4, 1))
+		Show.lay(L, P, R, U, 26.0)
+		Show.G["tongue"] = P
 
 	func _splash(k: String, now: bool, at: Vector3, big: bool) -> void:
 		if now and not _wet.has(k):
@@ -494,6 +529,10 @@ void fragment() {
 					m.h2._handle(m, stone, f.begin())
 				m.waits = false
 			_let_go()
+		# (shut as his fight begins: it opens as he sets off)
+		var P = Show.G.get("place")
+		if P != null and is_instance_valid(P) and not P.feast_light.is_empty() and _back < 0.6:
+			P.feast_light["open"] = float(P.feast_light.get("open", 1.0)) * e(0.12, 0.42, _back)
 		_back += dt
 		if _back > 1.2:
 			if is_instance_valid(m):
@@ -525,8 +564,8 @@ void fragment() {
 		z = lerpf(z, 1.6, a)
 		# (up and back with the eye: to where his fight looks from when all of him is up)
 		a = e(LIFT, LOOMED - 0.3, t)
-		at = at.lerp(Vector2(0, -176), a)
-		z = lerpf(z, 0.75, a)
+		at = at.lerp(Vector2(0, -192), a)
+		z = lerpf(z, 0.715, a)
 		a = e(DIVE, OVER, t)
 		at = at.lerp(Vector2(0, -44), a)
 		z = lerpf(z, 0.9, a)

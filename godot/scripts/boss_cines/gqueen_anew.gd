@@ -153,18 +153,18 @@ static func cam(c, V: Vector2) -> Dictionary:
 		return {"at": him, "zoom": k}
 	var t: float = c.t
 	var b := _e(0.1, 1.5, t)
-	var at := him.lerp(sc.foot + Vector2(24, -66), b)
-	var z := lerpf(1.0, 2.2, b)
+	var at := him.lerp(sc.foot + Vector2(26, -74), b)
+	var z := lerpf(1.0, 2.1, b)
 	b = _e(T.COMES - 0.1, T.HAND + 0.6, t)
-	at = at.lerp(sc.foot + Vector2(18, -72), b)
-	z = lerpf(z, 2.75, b)
+	at = at.lerp(sc.foot + Vector2(26, -77), b)
+	z = lerpf(z, 2.32, b)
 	b = _e(T.ROUND + 0.1, T.FACE + 0.4, t)
-	at = at.lerp(sc.foot + Vector2(30, -74), b)
-	z = lerpf(z, 2.5, b)
+	at = at.lerp(sc.foot + Vector2(30, -78), b)
+	z = lerpf(z, 2.36, b)
 	b = _e(T.BURST - 0.05, T.GREAT + 0.1, t)
-	at = at.lerp(sc.foot + Vector2(34, -70), b)
-	z = lerpf(z, 2.2, b)
-	z += 0.12 * _e(T.GREAT, T.CRACK - 0.1, t)
+	at = at.lerp(sc.foot + Vector2(34, -80), b)
+	z = lerpf(z, 2.14, b)
+	z += 0.1 * _e(T.GREAT, T.CRACK - 0.1, t)
 	b = _e(T.CRACK + 0.04, T.CRACK + 0.55, t)
 	at = at.lerp(sc.foot + Vector2(300, 26), b)
 	z = lerpf(z, 1.1, b)
@@ -388,10 +388,10 @@ class Scene extends Node:
 		# (it gives where she leans on it: paler; and is black when it is out)
 		_made["lit"].modulate = Color(0.55, 0.62, 1.0, 0.3 * _e(T.FACE - 0.5, T.FACE, t) * (1.0 - _e(T.BURST - 0.02, T.BURST, t)))
 		_made["dark"].modulate = Color(0.02, 0.022, 0.075, 1.0 if t >= T.BURST else 0.0)
-		_made["sheen"].modulate.a = 1.0 if t < T.BURST else 0.0
+		_made["sheen"].modulate.a = lerpf(1.0, 0.36, _e(T.COMES, T.HAND, t)) if t < T.BURST else 0.0
 		var i := _which(ts)
 		var near := _e(T.COMES, T.HAND, t)
-		var tint := Color(0.42, 0.46, 0.8).lerp(Color(1.0, 1.0, 1.06), near)
+		var tint := Color(0.42, 0.46, 0.8).lerp(Color(1.14, 1.14, 1.2), near)
 		inside("under", int(pics["under"][i]) if i >= 0 else -1, minf(1.0, near * 5.0), tint)
 		inside("over", int(pics["over"][i]) if i >= 0 else -1, 1.0, tint)
 		inside("edge", int(pics["edge"][i]) if i >= 0 else -1)
@@ -468,6 +468,21 @@ class Scene extends Node:
 			return hems[maxi(0, _which(t))]
 		return shems[clampi(roundi((t - T.FROM) * 30.0), 0, shems.size() - 1)]
 
+	## HOW IT LIES WHEN ALL IS DONE: from her back round and down along the foot of her glass, broad to the eye, each link bent no more than her
+	## fight's own rules let it (act3/gqueen_train.gd `_most`, `_room`): so that it goes on lying so as they take it over.
+	func _lies(root: Vector2) -> void:
+		if not rest._laid:
+			rest._lay(root, -into)
+		var a: float = Train._most(1) * 0.97
+		rest.P[0] = root
+		rest.W[0] = -into
+		for i in range(1, Train.LINKS + 1):
+			if i > 1:
+				a += clampf(deg_to_rad(104.0) - a, 0.0, Train._most(i) * 0.8)
+			rest.W[i] = (-into).rotated(-a)
+			rest.P[i] = rest.P[i - 1] + rest.W[i] * Train.LINK
+		rest._room(1.0)
+
 	func _cloth(t: float, dt: float) -> void:
 		var on := t >= T.COMES and _made.has("back")
 		inner.visible = on
@@ -484,9 +499,6 @@ class Scene extends Node:
 			rest.map = m.mgr.map
 			rest.visible = false
 			outer.add_child(rest)
-			# (her fight's own, laid as it would lie: down along her glass, broad to the eye)
-			rest._at = (-into * 0.35 + along).normalized().angle()
-			rest._lay(glass + into * 0.75, (-into * 0.1 + along).normalized())
 		var h := _hem(t)
 		var root := at_floor(float(h[0]), float(h[1]))
 		var back := (-into).rotated(-deg_to_rad(float(h[3])))
@@ -494,7 +506,7 @@ class Scene extends Node:
 			# (in the glass: it goes after her as in her fight, in a hall of its own; laid broad to the eye as she comes)
 			if not inner._laid:
 				inner._at = back.angle()
-				inner._lay(root, (-into + along * 1.15).normalized())
+				inner._lay(root, (-into * 0.12 + along).normalized())
 			inner.go(dt, root, back, float(h[2]) * Train.HIGH)
 			outer.visible = false
 			return
@@ -503,15 +515,12 @@ class Scene extends Node:
 		outer.through = [glass, -into]
 		var N: int = Train.LINKS
 		if t > T.CRACK - 0.1:
-			rest.go(dt, at_floor(maxf(float(h[0]), 14.0), float(h[1])), back if t > T.CRACK + 0.5 else (-into * 0.35 + along).normalized(), 0.0)
+			_lies(at_floor(maxf(float(h[0]), 14.0), float(h[1])))
 		for i in N + 1:
 			var u := float(i) / N
 			var up := _e(T.BURST - 0.1 + 0.3 * u, T.GREAT + 0.12 + 0.3 * u, t)
 			var hang_w := glass - into * (0.04 + 0.1 * sin(u * 5.0 + t * 2.0) * u)
-			var hang_z := 3.0 + 150.0 * u + 3.0 * sin(t * 7.0 - u * 6.0) * u
-			if i == 0:
-				hang_w = glass + (root - glass) * 0.5
-				hang_z = float(h[2]) * 0.4
+			var hang_z := 1.0 + 158.0 * maxf(0.0, u - 1.0 / N) + 3.0 * sin(t * 7.0 - u * 6.0) * u
 			var from_p: Vector2 = inner.P[i]
 			var from_z: float = inner.Z[i]
 			if not inner.has_meta("was"):
@@ -521,7 +530,7 @@ class Scene extends Node:
 			from_z = was[1][i]
 			var p := from_p.lerp(hang_w, up)
 			var z := lerpf(from_z, hang_z, up)
-			var wide := lerpf(was[2][i], lerpf(0.62, 1.62, minf(1.0, u * 1.8)), up)
+			var wide := lerpf(was[2][i], 0.5 if i == 0 else 1.66, up)
 			var w: Vector2 = (was[3][i] as Vector2).slerp(-into, up).normalized()
 			# (over the sill, the foot of it first)
 			var down := _e(T.CRACK - 0.02 + 0.42 * u, T.CRACK + 0.42 + 0.5 * u, t)
@@ -588,7 +597,7 @@ class Scene extends Node:
 					tr.set(k, outer.get(k).duplicate())
 				tr.W = outer.W.duplicate()
 				tr._laid = true
-				tr._at = rest._at
+				tr._at = (-into).angle()
 				tr.visible = true
 		for c in [inner, outer]:
 			if c != null and is_instance_valid(c):

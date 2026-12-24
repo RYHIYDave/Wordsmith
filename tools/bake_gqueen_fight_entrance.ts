@@ -4,9 +4,7 @@
 // Makes godot/assets/monsters/gqueen_fight_entrance.json and its sheets, and godot/scripts/gqueen_fight_entrance_times.gd. HER GLASSES are the fight's own
 // (tools/gqueen_things.py: `g` the great one, `p` those along the wall): here only what is seen in them, and how they break: in SLABS, large, uneven,
 // each tipped its own way and each with its own piece of the hall in it. No rays, no rings.
-//   tools/gqueen_hall_floor.png: her hall's own floor, before her glass, laid out flat (out from it, along it; 32 dots to a tile), as the game shows it.
 import { existsSync, unlinkSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { Px } from '../src/engine/px';
 import { hash } from '../src/art/kit';
 import * as E from '../src/art/gqueen_fight_entrance';
@@ -57,11 +55,8 @@ function write(): { frames: number[][]; sheets: string[]; raw: number } {
 }
 
 // --- the hall, as her glass has it ----------------------------------------------------------------------------------------------------------------------
-const PATCH = 'tools/gqueen_hall_floor.png';
-const patch = existsSync(PATCH) ? (() => { const o = execFileSync('python3', ['-c', `import sys;from PIL import Image;i=Image.open('${PATCH}').convert('RGB');sys.stdout.buffer.write(i.width.to_bytes(4,'little')+i.height.to_bytes(4,'little')+i.tobytes())`], { maxBuffer: 1 << 26 }); return { w: o.readUInt32LE(0), h: o.readUInt32LE(4), d: o.subarray(8) }; })() : null;
 /** The hall's floor `r` tiles out from her glass, `s` along it. */
 function floor(r: number, s: number): RGB {
-  if (patch) { const x = Math.floor(r * 32), y = Math.floor(s * 32 + patch.h / 2); if (x >= 0 && y >= 0 && x < patch.w && y < patch.h) { const i = (y * patch.w + x) * 3; return [patch.d[i], patch.d[i + 1], patch.d[i + 2]]; } }
   const dark = (Math.floor(r) + Math.floor(s + 20)) % 2 === 0;
   return Math.abs(s) < 1.6 ? [62, 38, 108] : dark ? [78, 78, 112] : [104, 104, 142];
 }
@@ -126,7 +121,7 @@ function broken(W: number, H: number, n: number, seed: number, slope: number, se
   });
 }
 // --- the great glass out with her: its slabs, turning as they go, and lying ------------------------------------------------------------------------------
-const GW = 98, GH = 146, FLY = 27;
+const GW = 98, GH = 146, FLY = 31;
 const GREAT = slabs(GW, GH, 11, 7213), BC = { w: 520, h: 420, ax: 230, ay: 270 };
 type M3 = [number, number, number][];
 const mul = (a: M3, b: M3): M3 => a.map((r) => [0, 1, 2].map((j) => r[0] * b[0][j] + r[1] * b[1][j] + r[2] * b[2][j]) as [number, number, number]);
@@ -134,12 +129,12 @@ const rot = (ax: number, a: number): M3 => { const c = Math.cos(a), s = Math.sin
 function burst(t: number): Px {
   const px = new Px(BC.w, BC.h);
   const list = GREAT.map((s) => {
-    const r = (k: number): number => hash(s.i, k, 611), cy = s.c[0] / GRID, cz = s.c[1], g = 420, vx = 46 + 90 * r(1), vy = cy * (1.5 + 1.6 * r(2)) + (cy < 0 ? -34 : 34), vz = 70 + 130 * r(3) + cz * 0.35;
+    const r = (k: number): number => hash(s.i, k, 611), cy = s.c[0] / GRID, cz = s.c[1], g = 640, vx = 50 + 100 * r(1), vy = cy * (1.5 + 1.6 * r(2)) + (cy < 0 ? -34 : 34), vz = 60 + 120 * r(3) + cz * 0.2;
     const land = (vz + Math.sqrt(vz * vz + 2 * g * Math.max(1, cz - 1.5))) / g, q = Math.min(t, land), z = Math.max(1.5, cz + vz * q - (g * q * q) / 2), k = Math.min(1, t / land), over = Math.PI / 2 * (r(4) > 0.5 ? 1 : 3) * k ** 1.15;
     // (flat on the floor as it comes down)
     const R = mul(rot(2, (r(5) - 0.5) * 2.4 * k), mul(rot(1, over), rot(0, (r(6) - 0.5) * 2.2 * Math.sin(Math.PI * k) + (r(7) - 0.5) * 0.5 * k)));
-    return { s, R, at: [vx * q, cy + vy * q * 0.62, z] as RGB, lies: t >= land };
-  }).sort((a, b) => (a.lies === b.lies ? a.at[0] - a.at[1] - (b.at[0] - b.at[1]) : a.lies ? -1 : 1));
+    const o = { s, R, at: [vx * q, cy + vy * q * 0.62, z] as RGB, lies: t >= land };
+ if (t >= 30 / E.FPS && t < land) console.log('NOT DOWN', s.i, land); return o; }).sort((a, b) => (a.lies === b.lies ? a.at[0] - a.at[1] - (b.at[0] - b.at[1]) : a.lies ? -1 : 1));
   for (const { s, R, at, lies } of list) {
     // (its own plane: across is y, up is z)
     const U = [R[0][1], R[1][1], R[2][1]].map((v) => v / GRID), V = [R[0][2], R[1][2], R[2][2]], n = [R[0][0], R[1][0], R[2][0]];
@@ -167,7 +162,7 @@ const NONE = put(blank, 0, 0), HX = 32, HY = 16, { ax, ay } = QA_CANVAS;
 const lay = (p: Px): number => put(p, ...anchor(p));
 const out: Record<string, number[]> = { clear: [lay(pane(GW, GH, -0.5, hall))], cracked: [lay(broken(GW, GH, 9, 7213, -0.5, hall, 0.9, 0.2))], hall: [], under: [], over: [], edge: [], burst: [] };
 // (those along the wall look the other way over the floor)
-for (let k = 0; k < 4; k++) out.hall.push(lay(broken(62, 106, 5, 90 + k * 7, 0.5, (u, v) => hall(-u, v), 0.62, 0.26)));
+for (let k = 0; k < 4; k++) out.hall.push(lay(broken(62, 106, 5, 90 + k * 7, 0.5, (u, v) => hall(-u, v), 0.85, 0.12)));
 const times: number[] = [], hems: number[][] = [];
 for (let t = E.COMES; t < E.CRACK + 0.5; ) { times.push(t); t += t < E.HAND + 0.2 || t > E.TURN - 0.05 ? 1 / E.FPS : 0.15; }
 for (const t of times) {

@@ -23,7 +23,7 @@ export const TURN = SAY + SAY_LONG - 0.15, ROUND = TURN + 0.5, FACE = ROUND + 0.
 export const BURST = FACE + 0.55, GREAT = BURST + 0.4, CRACK = GREAT + 1.0, LONG = CRACK + 1.3;
 export const FROM = FACE - 0.25, FPS = 30;
 /** Where he stands before it, tiles: out from it, and along it (up the screen). */
-export const HIM = { out: 1.05, along: 1.12 } as const;
+export const HIM = { out: 1.05, along: 1.32 } as const;
 const IMAGE: V3 = [-HIM.out * TILE3, HIM.along * TILE3, 0], SPOT = TILE3;
 
 const K = 1 / SCALE;
