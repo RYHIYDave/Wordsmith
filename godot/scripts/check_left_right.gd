@@ -515,6 +515,10 @@ func run(main, hero, _dir: String) -> void:
 	preload("res://scripts/fm_paint.gd").threads = false
 	_sweep()
 	_bare()
+	# (nor the bars and the map in the corner, which ask the floor that is no longer there)
+	for c in M.get_children():
+		if c is CanvasLayer:
+			c.visible = false
 	for c in mgr.stands.get_children():
 		if c is CanvasItem:
 			c.visible = false
