@@ -356,11 +356,11 @@ function from(m: Move3, arm: Arm, name: string, n: number, more: Partial<BigMove
     const d = (i: 0 | 1 | 2): number => s.handR[i] + (([r.rhx, r.rhy, r.rhz][i] as number) - rs[i]) * (1 - w) - (i === 2 ? low * w : 0);
     Object.assign(p, { rhIn: 2, rhx: d(0) - (low ? 3 * w : 0), rhy: d(1), rhz: d(2), wAz: q.wAz + (r.wAz - m.rest.wAz) * (1 - w), wEl: q.wEl + (r.wEl - m.rest.wEl) * (1 - w) });
     if (q.lhIn !== 3) Object.assign(p, { lhIn: 2, lhx: s.handL[0] - (stuck && f < 38 ? 3 : 0), lhy: s.handL[1], lhz: s.handL[2] - (stuck ? low * 0.5 : 0) }); else for (const x of ['lhIn', 'lhx', 'lhy', 'lhz']) delete p[x];
-    keys.push(held({ f, pose: p as P }, 0, stuck || f > 9 ? [0, 1, 0] : DOWN));
+    keys.push(held({ f, pose: p as P }, 0, stuck || f > 9 ? [0.6, 0.8, 0] : DOWN));
   }
   return { arm, name, n, keys, rest: r, ...more };
 }
-const fallen = (arm: Arm): BigMove => from(WM_FALL, arm, `his fall: ${arm}`, 74, { stuck: { from: 15, grip: [-28.5, 0, 31.6], point: [0, 0, -1], edge: [0, 1, 0] } }, 4.6);
+const fallen = (arm: Arm): BigMove => from(WM_FALL, arm, `his fall: ${arm}`, 74, { stuck: { from: 15, grip: [-28.5, 0, 31.6], point: [0, 0, -1], edge: [0.6, 0.8, 0] } }, 4.6);
 
 export const BIG: Readonly<Record<Arm, Readonly<Record<string, BigMove>>>> = {
   sword: { roll: rolling('sword'), town_roll: rolling('sword', true), big_in: S_IN, big_1: S_1, big_2: S_2, big_3: S_3, big_go: S_GO, big_end: S_END, big_slam: S_SLAM },

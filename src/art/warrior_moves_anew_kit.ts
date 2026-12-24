@@ -6,6 +6,7 @@
 import { TUNE } from '../game/defs';
 import { GREAT_BLADE, KNIGHT_BODY, UNITS_PER_TILE } from './moves3';
 import { onBack } from './carried';
+import { lightsOut } from './kit';
 import { bonesAt, add, cross, dot, heading, len, mul, norm, solve, sub, trunkOf } from './skeleton';
 import type { Bones, Key3, Posed, Skeleton, V3 } from './skeleton';
 import { CANVAS3 } from './skin';
@@ -237,6 +238,10 @@ const shifted = (s: Skeleton, by: number): Skeleton => {
   return out as unknown as Skeleton;
 };
 export function paintBig(m: BigMove, f: number, side: WuSide, skin?: Skin, smear = true, calm = true): WuFrame {
+  const out = posed(m, f).q.out, p = painted(m, f, side, skin, smear, calm);
+  return out > 0.01 ? { ...p, ...lightsOut(p, out) } : p;
+}
+function painted(m: BigMove, f: number, side: WuSide, skin: Skin | undefined, smear: boolean, calm: boolean): WuFrame {
   return calm && m.round && !m.carried ? calmed(m, `${side}|${skin?.id ?? ''}|${smear}`, f * FR, m.n * FR, 0, (u) => posed(m, u / FR).s, (u) => frame(m, u / FR, side, skin, smear)) : frame(m, f, side, skin, smear);
 }
 function frame(m: BigMove, f: number, side: WuSide, skin: Skin | undefined, smear: boolean): WuFrame {
