@@ -1682,6 +1682,9 @@ func _ready() -> void:
 		PlacesAnew.ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(n): return int(n))
 	# (THE PRISON ANEW, floors 1 to 5 with their dead, their cult and their bosses, off till his yes: prison_whole.gd, `--prisonanew=1` for a run)
 	PrisonWhole.turn_on(self)
+	# (THE QUEEN OF GLASS'S NEW FIGHT, off: `--gqueenfight=1`: act3/gqueen_fight.gd)
+	if _arg("gqueenfight") == "1":
+		preload("res://scripts/gqueen_anew.gd").fight_on()
 	# (THE NEW FIGHTS, all of them by one switch, off: `--newfights=1`, or a list of names: anew.gd FIGHTS)
 	preload("res://scripts/anew.gd").fights_flag(_arg)
 	# (their life by which hero comes: `--whocomes=0` without: who_comes.gd)
@@ -2545,6 +2548,7 @@ const MasqueAnew := preload("res://scripts/masque_anew.gd")
 const HouseAnew := preload("res://scripts/house_anew.gd")
 const GardenAnew := preload("res://scripts/garden_anew.gd")
 const PinewoodAnew := preload("res://scripts/pinewood_anew.gd")
+const GalleryAnew := preload("res://scripts/gallery_anew.gd")
 var prison_anew = null
 
 
@@ -2736,6 +2740,9 @@ func _build(where: String, arrive: String) -> void:
 		# (and floor 9, the Pinewood, pinewood_anew.gd, by places_anew.gd)
 		if prison_anew == null and PinewoodAnew.here(PlacesAnew.ON, where, look.place):
 			prison_anew = PinewoodAnew.new()
+		if prison_anew == null and GalleryAnew.here(where, look.place):
+			# (floor 18, the Glass Gallery, gallery_anew.gd)
+			prison_anew = GalleryAnew.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero
@@ -5053,7 +5060,7 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 const ANEW_CHECKS := {"bosslife": "check_boss_life", "wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingking": "check_ratking_king",
 	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew", "physicianfight": "check_physician_fight",
 	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "queenanew": "check_queen_anew",
-	"stokeranew": "check_stoker_anew", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small",
+	"stokeranew": "check_stoker_anew", "gqueenfight": "check_gqueen_fight", "gqueendeadly": "check_gqueen_deadly", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small",
 	"palacesmall": "check_palace_small", "smallanew": "check_small_anew", "turnkeyanew": "check_turnkey_anew", "sameoff": "check_same_off", "anew": "check_anew",
 	"pairpainted": "check_pair_anew"}
 
@@ -6487,6 +6494,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (FLOOR 14 ANEW, its pictures, its film, its checks: check_house_anew.gd)
 	if _arg("only") == "houseanew":
 		await load("res://scripts/check_house_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE GLASS GALLERY ANEW, floor 18: --only=gallery, check_gallery.gd)
+	if _arg("only") == "gallery":
+		await load("res://scripts/check_gallery.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "cutaway":

@@ -221,6 +221,7 @@ class Ending extends Node:
 			m.mgr.stands.add_child(view)
 		# (the eye goes up to it, and comes down again)
 		if t > 0.5 and t < 6.2 and hero.alive:
+			hero.look_pace = 2.4
 			hero.look_want = Vector2(0, clampf(ground.mid.y - 185.0 - hero.position.y, -195.0, -90.0))
 		if is_instance_valid(m) and m._sprite != null:
 			var thin := lerpf(0.94, 0.5, smoothstep(0.6, 3.0, t)) * (1.0 - smoothstep(3.7, GONE, t))

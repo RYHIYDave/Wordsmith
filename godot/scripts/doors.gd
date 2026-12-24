@@ -67,6 +67,15 @@ const LINES := {
 	# (floor 17's Prince, as his fight begins: the owner's pick of 20 Dec 2026, “No mask? Then wear mine. (Recommended)”)
 	"prince": ["No mask? Then wear mine."],
 }
+## What `kind` says as he comes. (The Queen of Glass in her new fight, off: the old tale's line is gone; one new one has its place there, still empty:
+## act3/gqueen_fight.gd LINE_AS_SHE_COMES.)
+static func lines_of(kind: String) -> Array:
+	if kind == "gqueen" and preload("res://scripts/gqueen_anew.gd").DRAWN == "gqueen_fight":
+		var one: String = load("res://scripts/act3/gqueen_fight.gd").LINE_AS_SHE_COMES
+		return [] if one == "" else [one]
+	return LINES.get(kind, [])
+
+
 ## (ACT 1, game.ts meetOutdoorBoss: out on the open ground there is no gate to fall behind the hero: the boss waits until he
 ## comes into his ground, well inside its area (blobDist under 0.8) or within 6 tiles of him; then he is woken and says his
 ## line as a boss whose gate has fallen does)
@@ -539,7 +548,7 @@ func _intro(boss) -> void:
 		intro_t = BossCine.begin(boss, hero, main)
 		return
 	intro_t = INTRO
-	var lines: Array = LINES.get(boss.kind, [])
+	var lines: Array = lines_of(boss.kind)
 	if not lines.is_empty():
 		# (said aloud too, in his own voice: the real voices' takes, tools/godot_boss_voices.sh)
 		boss.call_line(lines.pick_random(), SAY_FOR)

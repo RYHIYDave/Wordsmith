@@ -907,6 +907,7 @@ func _away(m, dt: float, hero) -> void:
 	ground.hump(m.world, 1.25, 0.7, 22.0, m.face)
 	if pt > lasts * 0.4:
 		var up: float = Iso.to_screen(at_him.x, at_him.y).y - 240.0 - (hero.position.y - 24.0)
+		hero.look_pace = 2.4
 		hero.look_want = Vector2(0, clampf(up + 292.0, -235.0, 0.0))
 	if pt >= lasts:
 		var d := Iso.to_screen(hero.world.x - m.world.x, hero.world.y - m.world.y)
@@ -917,6 +918,7 @@ func _away(m, dt: float, hero) -> void:
 ## The eye goes up to it as it stands on its rock (hero.gd look_want).
 func _look_up(m, hero) -> void:
 	var up: float = Iso.to_screen(m.world.x, m.world.y).y - 240.0 - (hero.position.y - 24.0)
+	hero.look_pace = 2.4
 	hero.look_want = Vector2(0, clampf(up + 292.0, -235.0, 0.0))
 
 

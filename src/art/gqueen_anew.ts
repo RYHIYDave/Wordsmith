@@ -34,6 +34,9 @@ export function qaStage(view: PaintView): Stage {
 // --- WHAT SHE IS MADE OF: seven tones each, darkest first ----------------------------------------------------------------------------------
 /** Satin, nearly black: it gives back the light only in hard strips. */
 const GOWN = ramp7('#07051a', '#0f0a2c', '#1c1244', '#321f66', '#543790', '#8b68c4', '#d8c2f4');
+/** The same in her new fight: closed, darker than anything in her hall. */
+const NIGHT = ramp7('#05040f', '#090719', '#0f0b2a', '#18113d', '#1f174a', '#2c2266', '#4a3f92');
+const DEEP = ramp7('#14103a', '#1d1a56', '#2b2b7c', '#4a3c9c', '#5a6cc8', '#cfdcff', '#ffffff');
 const SILVER = ramp7('#14122e', '#2c2a50', '#4e4e7a', '#7d80a8', '#adb3d2', '#dde2f4', '#ffffff');
 const BLACKSILVER = ramp7('#06061a', '#0c0d26', '#171a3a', '#272d54', '#3e4876', '#7684b4', '#c4d0f0');
 const TORTOISE = ramp7('#150a20', '#2a1228', '#46202e', '#6a3636', '#96604a', '#d8bca0', '#fff2dc');
@@ -85,8 +88,9 @@ export const turnV = (v: V3, k: V3, deg: number): V3 => {
 
 // --- GLASS -----------------------------------------------------------------------------------------------------------------------------------
 /** `clear`: seen through whole, only a tone colder; no sheen in it. */
-export interface Splinter { a: V3; b: V3; tip: V3; k: number; clear?: boolean }
-const BLAZE = rgba('#ffffff'), BLAZE2 = rgba('#b9c8ff'), DARKS = rgba('#231c58'), BODY = rgba('#7f86d8'), FACET = rgba('#d3dcff'), COLDER = rgba('#5a6ad0');
+/** `solid`: not seen through: mirror on a silver back, cold blue in its thickness. */
+export interface Splinter { a: V3; b: V3; tip: V3; k: number; clear?: boolean; solid?: boolean }
+const BLAZE = rgba('#ffffff'), BLAZE2 = rgba('#b9c8ff'), DARKS = rgba('#231c58'), BODY = rgba('#7f86d8'), FACET = rgba('#d3dcff'), COLDER = rgba('#5a6ad0'), THICK = rgba('#2c3a8c'), MIRR = rgba('#93a6e6');
 /** Things of glass laid on a picture, each hidden by what stands before it: one edge blazing, one dark, and what is behind them seen between. */
 export function layGlass(out: Px, zs: Float32Array | null, st: Stage, list: readonly Splinter[]): void {
   const W = out.w, H = out.h, d = out.d;
@@ -121,7 +125,8 @@ export function layGlass(out: Px, zs: Float32Array | null, st: Stage, list: read
       const z = mixn((L[2] + R[2]) / 2, T[2], u), k = y * W + x;
       if (zs && zs[k] > z + 0.6) continue;
       if (zs && zs[k] < -1e8) zs[k] = z;
-      if (bl < 0.72) mix(k, s.k > 0.35 || u > 0.55 ? BLAZE : BLAZE2, 1);
+      if (s.solid) mix(k, thin ? (Math.round(s.k * 100) & 1 ? BLAZE : MIRR) : bl < 0.9 ? BLAZE : dk < 0.8 ? DARKS : bl < dk * 0.8 ? MIRR : THICK, 1);
+      else if (bl < 0.72) mix(k, s.k > 0.35 || u > 0.55 ? BLAZE : BLAZE2, 1);
       else if (thin) continue;
       else if (dk < 0.72) mix(k, DARKS, 0.94);
       else if (s.clear) mix(k, COLDER, 0.2);
@@ -174,15 +179,21 @@ function hand(b: Solid7, name: string, m: number, w: V3, d: V3, n: V3, side: num
 
 /** HER, one moment, from one side, before the light goes round her edge. */
 export interface QaDrawn { px: Px; ax: number; ay: number; z: Float32Array; st: Stage; dr: Drawn7; tip: [number, number]; head: [number, number]; hot: number }
-export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass?: number; glassAt?: number; noComb?: boolean; onlyComb?: boolean } = {}): QaDrawn {
+export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass?: number; glassAt?: number; noComb?: boolean; onlyComb?: boolean; cells?: number; bright?: number; train?: boolean; under?: number; mirrorComb?: boolean; onlyCrown?: boolean; closed?: boolean } = {}): QaDrawn {
+  // (`under`: her skirts so much darker, where they are thrown open to the light)
+  // (`closed`: her body one dark shape, no mirrors down her front, the pieces on her back deep blue and violet: what is light on her is her face, her
+  //  hands and her glass; one cold edge from above goes round her: `coldEdge`)
+  // (`mirrorComb`: her comb of the same stuff as her crown: straight splinters of mirror in a silver back; `onlyCrown`: that alone)
+  // (`cells`, `bright`: the great train of her drawn fight, tools/gqueen_fight_drawn.ts: larger pieces, more of them blazing, its hem broken;
+  //  `train` false: none on the floor: in her new fight it is a cloth of its own, laid by the game: godot/scripts/act3/gqueen_train.gd)
   const { w: W, h: H, ax, ay } = QA_CANVAS;
   const st = qaStage(view);
   const { s, x, cloth } = fr;
   const b = new Solid7();
   b.fire = PINK;
-  const gown = b.stuff({ ramp: GOWN, gain: 1.55, lift: -0.03, gloss: 0.86, shine: 2, edge: true, whole: 5 });
-  const lining = b.stuff({ ramp: LINING, gain: 1.1, lift: -0.1, whole: 4 });
-  const under = b.stuff({ ramp: UNDER, gain: 1.4, lift: -0.02, whole: 4 });
+  const gown = b.stuff({ ramp: o.closed ? NIGHT : GOWN, gain: o.closed ? 1.35 : 1.55, lift: -0.03 - 0.6 * (o.under ?? 0), gloss: 0.86, shine: 2, edge: true, whole: 5 });
+  const lining = b.stuff({ ramp: o.closed ? NIGHT : LINING, gain: 1.1, lift: -0.1, whole: 4 });
+  const under = b.stuff({ ramp: o.closed ? NIGHT : UNDER, gain: 1.4, lift: -0.02 - (o.under ?? 0), whole: 4 });
   const silver = b.stuff({ ramp: SILVER, gain: 1.6, lift: 0.04, gloss: 0.8, shine: 1, edge: true });
   const band = b.stuff({ ramp: BLACKSILVER, gain: 1.5, lift: -0.04, edge: true, gloss: 0.93, shine: 1 });
   const skin = b.stuff({ ramp: SKIN, gain: 1.25, lift: 0.2, least: 2, whole: 3, takes: 0.5 });
@@ -197,7 +208,7 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
   // --- THE MIRRORS: cells of broken pieces, by how far down her and how far across (dots) ---
   const cell = (down: number, over: number, k: number, u: number, seed: number): readonly [number, number] => {
     // (which piece this is: the nearest of a scatter of middles, no two pieces of one shape)
-    const S = 5.0, r0 = Math.floor(down / S), c0 = Math.floor(over / S);
+    const S = o.cells ?? 5.0, r0 = Math.floor(down / S), c0 = Math.floor(over / S);
     let d1 = 1e9, d2 = 1e9, id = 0, mx = 0;
     for (let r = r0 - 1; r <= r0 + 1; r++) for (let c = c0 - 1; c <= c0 + 1; c++) {
       const q = hash(r, c, seed), w = hash(c, r, seed + 40), dy = down - (r + 0.12 + 0.76 * q) * S, dx = over - (c + 0.12 + 0.76 * w) * S, d = Math.hypot(dx, dy * 0.9);
@@ -207,10 +218,11 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
     if (d2 - d1 < 0.85) return [gown, 0];
     const off = Math.abs(u - x.flash);
     if (off < 0.05 + 0.09 * id) return [mirror, off < 0.05 && mx < 0 ? 6 : 5];
-    if (id > 0.87) return [mirror, mx < 0 ? 6 : 5];
+    if (id > (o.bright ?? 0.87)) return [mirror, mx < 0 ? 6 : 5];
+    if (o.cells && id > 0.42) return [mirror, id > 0.6 && mx < 0 ? 4 : 3];
     return [mirror, id < 0.4 ? 0 : mx < -1 ? 2 : 1];
   };
-  const mirror = b.stuff({ ramp: MIRROR });
+  const mirror = b.stuff({ ramp: o.closed ? DEEP : MIRROR });
 
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips;
   const N = 20;
@@ -229,7 +241,7 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
     const fx = sq([Math.cos(a), Math.sin(a), 0], up), fy = cross(up, fx), r = cloth.flare[i], k = (i + 1) / n;
     rows.push(ring(c, mul(fx, r * 0.92), mul(fy, r), N, (_d, j) => 1 + (0.05 + 0.13 * k) * FOLD[j % 4], 0).map((p, j) => (i === n - 1 ? [p[0], p[1], Math.max(0.4, p[2] + [0, 0.6, 1.4, 0.4][j % 4])] as V3 : p)));
   });
-  b.loft('gown', gown, rows, { back: lining, dk: (i, j) => (j % 4 === 1 || j % 4 === 2 ? -0.1 : 0.05) - (i < 2 ? 0.0 : 0) });
+  b.loft('gown', gown, rows, { back: lining, dk: (i, j) => (j % 4 === 1 || j % 4 === 2 ? -0.1 : 0.05) * (o.under ? 3.2 : 1) - (o.under ? 0.07 * ((i * 3 + j) % 3) : 0) });
   /** A point on the gown: how many rows down, which way round (degrees from her front, to her left), how far off it. */
   const on = (i: number, deg: number, off: number): V3 => {
     const i0 = Math.min(rows.length - 1, Math.floor(i)), i1 = Math.min(rows.length - 1, i0 + 1), a = (((deg / 360) * N) % N + N) % N, j = Math.floor(a);
@@ -241,9 +253,9 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
   // THE UNDERSKIRT where the gown opens, silver, and a line of mirrors down either side of the opening
   {
     const A: V3[][] = [];
-    for (let i = TOP - 1; i <= last; i += 0.5) { const w = mixn(7, 25, ((i - TOP + 1) / (last - TOP + 1)) ** 0.8); A.push([-1, -0.4, 0.25, 1].map((q) => on(i, q * w, 0.75))); }
-    b.loft('under', under, A, { open: true, dk: (_i, j) => [0.06, -0.12, 0.02][j] });
-    for (const S of [1, -1]) {
+    for (let i = TOP - 1; i <= last; i += 0.5) { const w = mixn(7, 25, ((i - TOP + 1) / (last - TOP + 1)) ** 0.8); A.push((o.under ? [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1] : [-1, -0.4, 0.25, 1]).map((q, j) => on(i, q * w, o.under && j % 2 ? 2.2 : 0.75))); }
+    b.loft('under', under, A, { open: true, dk: (i, j) => (o.under ? (j % 2 ? -0.26 : 0.1) - 0.05 * (i % 3) : [0.06, -0.12, 0.02][j]) });
+    if (!o.closed) for (const S of [1, -1]) {
       const B: V3[][] = [], T: number[] = [];
       for (let i = TOP - 1.6; i <= last; i += 0.5) { const k = clamp((i - TOP + 1) / (last - TOP + 1)), w = mixn(7, 25, k ** 0.8), wd = mixn(26, 20, k); B.push([on(i, S * (w - 1), 1.1), on(i, S * (w + wd), 1.3)]); T.push(k); }
       const m = b.stuff({ ramp: MIRROR, paint: (u, v) => cell(u * 62, v * 7.2, 1, u * 0.55 + 0.1, 11 + S) });
@@ -252,9 +264,9 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
   }
   // THE STOMACHER, silver, broad at the neckline and narrow at the waist, laced across
   {
-    const lace = b.stuff({ ramp: SILVER, gain: 1.4, lift: 0.0, paint: (u, v, tn) => { const q = u * 6.5, k = q - Math.floor(q); return Math.abs(k - Math.abs(v - 0.5) * 1.5) < 0.17 ? [gown, 0] as const : tn > 5 ? -1 : 0; } });
+    const lace = b.stuff({ ramp: o.closed ? BLACKSILVER : SILVER, gain: 1.4, lift: 0.0, paint: (u, v, tn) => { const q = u * 6.5, k = q - Math.floor(q); return Math.abs(k - Math.abs(v - 0.5) * 1.5) < 0.17 ? [gown, 0] as const : tn > 5 ? -1 : 0; } });
     b.loft('lace', lace, [[on(0.75, 27, 0.8), on(0.75, 0, 1.0), on(0.75, -27, 0.8)], [on(1.6, 24, 0.8), on(1.6, 0, 1), on(1.6, -24, 0.8)], [on(3, 17, 0.7), on(3, 0, 0.9), on(3, -17, 0.7)], [on(3.7, 3, 0.8), on(3.7, 0, 0.9), on(3.7, -3, 0.8)]], { open: true });
-    b.loft('girdle', silver, [[...Array(N).keys()].map((j) => on(3.05, j * 18, 0.7)), [...Array(N).keys()].map((j) => on(3.45, j * 18, 0.7))]);
+    b.loft('girdle', o.closed ? band : silver, [[...Array(N).keys()].map((j) => on(3.05, j * 18, 0.7)), [...Array(N).keys()].map((j) => on(3.45, j * 18, 0.7))]);
     // her throat and what the square neckline leaves bare
     b.loft('breast', skin, [[at3(s.neck, cl, 5.6, cf, 1.2, cu, -1.2), at3(s.neck, cf, 3.6, cu, -1.4), at3(s.neck, cl, -5.6, cf, 1.2, cu, -1.2)], [on(0.1, 46, 0.7), on(0.1, 0, 0.9), on(0.1, -46, 0.7)], [on(0.75, 34, 0.75), on(0.75, 0, 0.95), on(0.75, -34, 0.75)]], { open: true });
   }
@@ -271,27 +283,28 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
     for (let i = TOP; i <= last - 1; i++) down(i, cloth.flare[i - TOP] * 0.98, 2.4);
     let L = 0;
     const dn: number[] = [0];
-    cloth.train.forEach((p, i) => {
+    const TRAIN = o.train === false ? [] : cloth.train;
+    TRAIN.forEach((p, i) => {
       const q = i ? cloth.train[i - 1] : R[R.length - 1].m, w = sub(p, q);
       // (it bends with its neighbours, never folds over itself)
       const l0 = R[R.length - 1].l, l1 = norm(cross([0, 0, 1], norm([-w[0], -w[1], 0], [1, 0, 0])));
       R.push({ m: p, l: norm(add(mul(l0, 0.9), mul(l1, dot(l0, l1) < 0 ? -1 : 1)), l0), w: cloth.wide[i], n: [0, 0, 1] });
     });
     for (let i = 1; i < R.length; i++) dn.push((L += len(sub(R[i].m, R[i - 1].m))));
-    const COLS = 6;
+    const COLS = o.cells ? 10 : 6;
     const sheet = R.map((r, i) => Array.from({ length: COLS + 1 }, (_, j): V3 => {
-      const k = 1 - (j / COLS) * 2, wrap = i < R.length - cloth.train.length ? (1 - k * k) : 0.35 + 0.65 * (j & 1);
-      const end = i === R.length - 1 ? (j & 1 ? 4 : 0.5) * (0.7 + 0.6 * hash(j, 4, 4)) : 0;
+      const k = 1 - (j / COLS) * 2, wrap = i < R.length - TRAIN.length ? (1 - k * k) : 0.35 + 0.65 * (j & 1);
+      const end = i === R.length - 1 && TRAIN.length ? (j & 1 ? 4 : 0.5) * (0.7 + 0.6 * hash(j, 4, 4)) * (o.cells ? 4.2 : 1) : 0;
       const back = i ? norm(sub(r.m, R[i - 1].m)) : r.n;
-      const p = at3(at3(r.m, r.l, k * r.w, r.n, (wrap - 0.6) * (i < R.length - cloth.train.length ? 3.2 : 2.2)), back, end);
+      const p = at3(at3(r.m, r.l, k * r.w, r.n, (wrap - 0.6) * (i < R.length - TRAIN.length ? 3.2 : 2.2)), back, end);
       return [p[0], p[1], Math.max(0.5, p[2])];
     }));
-    const m = b.stuff({ ramp: MIRROR, paint: (u, v) => {
+    const m = b.stuff({ ramp: o.closed ? DEEP : MIRROR, paint: (u, v) => {
       const i = Math.min(R.length - 2, Math.floor(u * (R.length - 1))), k = u * (R.length - 1) - i, far = mixn(dn[i], dn[i + 1], k), w = mixn(R[i].w, R[i + 1].w, k), over = (v - 0.5) * 2 * w;
-      if (Math.abs(v - 0.5) * 2 * w > w - 1.2) return [silver, 4] as const;
+      if (Math.abs(v - 0.5) * 2 * w > w - 1.2) return [o.closed ? band : silver, 4] as const;
       return cell(far, over + 100, 0, far / L, 5);
     } });
-    b.loft('mantle', m, sheet, { open: true, back: lining });
+    b.loft('mantle', m, sheet, { open: true, back: o.cells ? m : lining });
   }
 
   // --- HER ARMS: tight sleeves of the gown, open from the elbow into long hanging points; a band of silver at the shoulder ---------------------------
@@ -309,7 +322,7 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
       const A = tail.map((p, i): V3[] => { const k = i / (tail.length - 1), w = 1 - k ** 1.3, c = p, half = mul(sub(e1, e0), 0.5 * w); return [sub(c, half), at3(c, out, sg * 2.4 * w), add(c, half)]; });
       b.loft(`sleeve${S}`, gown, [[e0, at3(lerp3(e0, e1, 0.5), out, sg * 2.6), e1], ...A], { open: true, back: lining, dk: (_i, j) => (j ? 0.07 : -0.06) });
       const E = [e1, ...A.map((r) => r[2])];
-      b.loft(`hemS${S}`, silver, E.map((p, i) => { const q = E[Math.min(E.length - 1, i + 1)], w = i < E.length - 1 ? norm(sub(q, p)) : [0, 0, -1] as V3, n = sq(sub(e0, e1), w); return [p, at3(p, n, 1.3)]; }), { open: true });
+      b.loft(`hemS${S}`, o.closed ? band : silver, E.map((p, i) => { const q = E[Math.min(E.length - 1, i + 1)], w = i < E.length - 1 ? norm(sub(q, p)) : [0, 0, -1] as V3, n = sq(sub(e0, e1), w); return [p, at3(p, n, 1.3)]; }), { open: true });
     }
     if (left) {
       const n0 = sq(add([0, 0, 1], mul(hf, -0.3)), fd), n1 = turnV(n0, fd, x.roll), axis = cross(n1, fd);
@@ -322,10 +335,10 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
   const cm = x.comb ? combOf(x.comb.at, x.comb.way, x.comb.across) : combIn(s);
   if (!o.noComb) {
     const { back: c, way: w, across: a } = cm, n = cross(a, w);
-    const P = (k: number, h: number): V3 => at3(c, a, k * COMB.half * 1.3, w, h - 1.2 - 1.2 * k * k);
+    const P = (k: number, h: number): V3 => at3(c, a, k * COMB.half * (o.mirrorComb ? 2.0 : 1.3), w, h - 1.2 - (o.mirrorComb ? -0.4 : 1.2) * k * k);
     // (its back a bar of black silver, in her fist)
-    b.loft('combback', band, along([-1, -0.6, 0, 0.6, 1].map((k) => ({ p: P(k, Math.abs(k) > 1 ? -2.2 : 0), x: Math.abs(k) > 1 ? 0.7 : 1.2 - 0.3 * Math.abs(k), y: Math.abs(k) > 1 ? 0.7 : 1.2 })), w, 5), { cap: [true, true] });
-    for (let i = 0; i < COMB.teeth; i++) {
+    b.loft('combback', o.mirrorComb ? silver : band, along([-1, -0.6, 0, 0.6, 1].map((k) => ({ p: P(k, Math.abs(k) > 1 ? -2.2 : 0), x: Math.abs(k) > 1 ? 0.7 : 1.2 - 0.3 * Math.abs(k), y: Math.abs(k) > 1 ? 0.7 : 1.2 })), w, 5), { cap: [true, true] });
+    if (!o.mirrorComb) for (let i = 0; i < COMB.teeth; i++) {
       const k = (i / (COMB.teeth - 1)) * 2 - 1, L = COMB.long * (1 - 0.16 * k * k), r = at3(c, a, k * COMB.half, w, 1 - 1.5 * k * k);
       b.loft(`tooth${i}`, tooth, along([{ p: r, x: 1.1, y: 1.4 }, { p: at3(r, w, L * 0.34, n, -3.0, a, k * 6.6), x: 1.35, y: 1.5 }, { p: at3(r, w, L * 0.7, n, -2.4, a, k * 9.6), x: 1.1, y: 1.1 }, { p: cm.tips[i], x: 0.35, y: 0.35 }], n, 4, 45), { cap: [true, true] });
     }
@@ -336,7 +349,7 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
       for (let i = 0; i < 4; i++) b.loft(`knuckle${i}`, skin, along([{ p: at3(c, a, (i - 1.5) * 2.3, k, 3.0, w, 0.8), x: 0.95, y: 0.95 }, { p: at3(c, a, (i - 1.5) * 2.3, k, 0.8, w, 2.6), x: 0.9, y: 0.9 }, { p: at3(c, a, (i - 1.5) * 2.3, k, -2.0, w, 1.4), x: 0.7, y: 0.7 }], a, 4, 45), { cap: [true, true] });
     }
     // (one drop, now and then, off the lowest of them)
-    if (!x.comb) {
+    if (!x.comb && !o.mirrorComb) {
       const u = ((fr.t % 1.4) / 1.4 - 0.45) / 0.55, low = cm.tips.reduce((q, p) => (p[2] < q[2] ? p : q));
       if (u > 0 && low[2] - 60 * u * u > 1) { const d: V3 = [low[0], low[1], low[2] - 60 * u * u], q = 1.1; b.quad('drop', drop, at3(d, hl, q), at3(d, [0, 0, 1], 1.9), at3(d, hl, -q), at3(d, [0, 0, 1], -1.3)); }
     }
@@ -386,12 +399,21 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
   const flipped = (p: V3): V3 => [p[0] * gc + p[1] * gs, p[0] * gs - p[1] * gc, p[2]];
   const over = (p: V3): V3 => add(flipped(p), mul(gn, 2 * (o.glass as number)));
   let crown = o.crown === false ? [] : crownOf(s, x.crown);
+  if (o.mirrorComb && !o.noComb && !o.onlyCrown) {
+    // (five long ones and one short beside its end, no two of a length: straight, tapering, each its own width)
+    const { back: c, way: w, across: a } = cm;
+    [[-1, 0.86, 1.7], [-0.6, 1.1, 1.9], [-0.2, 1.24, 2.0], [0.2, 1.06, 1.9], [0.6, 1.2, 1.9], [1, 0.8, 1.6]].forEach(([k, l, wd], i) => {
+      const m = at3(c, a, k * COMB.half * 1.62, w, 0.2);
+      crown.push({ a: at3(m, a, -wd), b: at3(m, a, wd), tip: at3(m, w, COMB.long * l, a, k * 0.8), k: 0.9 + i * 0.01, solid: true });
+    });
+  }
   if (o.glass !== undefined) {
     b.tris.forEach((t, i) => { b.tris[i] = { ...t, p: [over(t.p[0]), over(t.p[1]), over(t.p[2])], n: flipped(t.n) }; });
     b.glows.length = 0;
     crown = crown.map((c) => ({ ...c, a: over(c.a), b: over(c.b), tip: over(c.tip) }));
   }
-  if (o.onlyComb) { const g = new Set([0, 1, 2, 3, 4, 5].map((i) => b.named(`tooth${i}`)).concat(b.named('combback'))); b.tris.splice(0, b.tris.length, ...b.tris.filter((t) => g.has(t.g))); crown = []; }
+  if (o.onlyComb) { const g = new Set([0, 1, 2, 3, 4, 5].map((i) => b.named(`tooth${i}`)).concat(b.named('combback'))); b.tris.splice(0, b.tris.length, ...b.tris.filter((t) => g.has(t.g))); crown = crown.filter((q) => q.solid); }
+  if (o.onlyCrown) { const g = new Set([b.named('circlet'), b.named('gem')]); b.tris.splice(0, b.tris.length, ...b.tris.filter((t) => g.has(t.g))); crown = crownOf(s, 0); }
   const dr = paint7(b, st, [], W, H, null);
   const out = dr.px;
   layGlass(out, dr.z, st, crown);
@@ -418,6 +440,16 @@ export function tornLights(d: QaDrawn, fr: QaFrame): void {
       if (!ok || x < 1 || y < 1 || x >= W - 1 || y >= px.h - 1 || px.d[k + 3]) continue;
       px.d[k] = c[0]; px.d[k + 1] = c[1]; px.d[k + 2] = c[2]; px.d[k + 3] = i % 3 ? 70 : 120;
     }
+  }
+}
+/** ONE COLD EDGE OF LIGHT, from above: along every upper edge of her dark shape, against what is behind her and where one dark part of her stands before another. */
+export function coldEdge(px: Px): void {
+  const { w: W, h: H, d } = px, src = d.slice(), at = (x: number, y: number): number => (y * W + x) * 4, dark = (k: number): boolean => src[k + 3] > 200 && src[k] * 0.3 + src[k + 1] * 0.55 + src[k + 2] * 0.15 < 92;
+  for (let y = 2; y < H - 1; y++) for (let x = 2; x < W - 1; x++) {
+    const k = at(x, y);
+    if (!dark(k)) continue;
+    const up = src[at(x, y - 1) + 3] < 100, left = src[at(x - 1, y) + 3] < 100 && src[at(x - 1, y - 1) + 3] < 100;
+    if (up || left) { d[k] = 176; d[k + 1] = 204; d[k + 2] = 255; } else if (src[at(x, y - 2) + 3] < 100 || src[at(x - 2, y) + 3] < 100) { d[k] = 74; d[k + 1] = 84; d[k + 2] = 164; }
   }
 }
 /** HER, one moment, from one side, as the game shows her. */
