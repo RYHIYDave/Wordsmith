@@ -7323,6 +7323,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_songbird_signs.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "menusoff":
+		await load("res://scripts/check_menus_off.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE MENUS PAINTED ANEW, used by touch: --only=menusanew --menusanew=1: check_menus_anew.gd)
 	if _arg("only") == "menusanew":
 		await load("res://scripts/check_menus_anew.gd").new().run(self, hero, dir)

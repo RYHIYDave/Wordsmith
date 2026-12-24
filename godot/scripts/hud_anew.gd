@@ -559,14 +559,21 @@ func _said(y: float, W: float) -> void:
 		y = maxf(y, H._notice_end * 2.0 + 8.0)
 	var place: String = H._place_name()
 	var room: float = H.size.y - 190.0
+	# (the same thing said again is said once, with how many times)
+	var again := {}
+	for i in range(loot.msgs.size() - 1, maxi(-1, loot.msgs.size() - 5), -1):
+		if float(loot.msgs[i]["t"]) < float(loot.msgs[i]["life"]):
+			again[str(loot.msgs[i]["text"])] = int(again.get(str(loot.msgs[i]["text"]), 0)) + 1
 	for i in range(loot.msgs.size() - 1, maxi(-1, loot.msgs.size() - 5), -1):
 		var m: Dictionary = loot.msgs[i]
-		if str(m["text"]) == place:
+		var many: int = again.get(str(m["text"]), 0)
+		if str(m["text"]) == place or many <= 0:
 			continue
+		again[str(m["text"])] = 0
 		var a := clampf(float(m["life"]) - float(m["t"]), 0.0, 1.0)
 		if a <= 0.0:
 			continue
-		for ln in S.wrap(str(m["text"]), minf(440.0, H.size.x * 0.36), S.LINE):
+		for ln in S.wrap(str(m["text"]) + ("  x%d" % many if many > 1 else ""), minf(440.0, H.size.x * 0.36), S.LINE):
 			if y > room:
 				return
 			S.text(H._ci, Vector2(left(), y), ln, Color(m["color"], a), S.LINE, "l", true)

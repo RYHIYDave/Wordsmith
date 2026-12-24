@@ -118,7 +118,7 @@ func tab(pg: String) -> void:
 func dress() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/items.json"))
 	L.bag.clear()
-	for k in BAG.slice(0, 23):
+	for k in (BAG.slice(0, 5) + BAG.slice(6, 12) + BAG.slice(18, 24) if film else BAG.slice(0, 23)):
 		var it = _find(data["uniques"]["pieces"], k) if k.begins_with("u:") else _find(data, k)
 		if it == null and (k.begins_with("battleaxe") or k.begins_with("warhammer")):
 			it = (_find(data, "greatsword:" + k.get_slice(":", 1)) as Dictionary).duplicate(true)
@@ -180,9 +180,9 @@ func run(main, hero, d: String) -> void:
 	if part == "dump":
 		_dump()
 		return
-	if part in ["play", "all"]:
+	if part in ["play", "playgear", "all"]:
 		await _play()
-	if part in ["gear", "all"]:
+	if part in ["gear", "playgear", "all"]:
 		await _gear()
 	if part in ["attacks", "all"]:
 		await _attacks()
@@ -231,11 +231,12 @@ func _play() -> void:
 			await tap(Vector2(820, 330) + Vector2(20 * (i % 2), -14 * i), 0.06)
 		await _wait(0.5)
 	# the pause button, and out again
-	await tap(hud(M._mini._pause_r(W)))
-	_line(M._mini.open == "pause", "the pause button tapped: the pause panel")
-	await _shot("pause")
-	M._mini.show_panel("")
-	await _wait(0.3)
+	if not film:
+		await tap(hud(M._mini._pause_r(W)))
+		_line(M._mini.open == "pause", "the pause button tapped: the pause panel")
+		await _shot("pause")
+		M._mini.show_panel("")
+		await _wait(0.3)
 	var p0: int = L.potions
 	h.life = h.max_life * 0.4
 	await tap(hud(H._flask))
@@ -294,6 +295,9 @@ func _gear() -> void:
 		_line(inv._word != "", "a word tapped: in hand, its card (%s)" % inv._word)
 		await _shot("gear_word")
 		await tap(on(inv._pouch[0]["r"]))
+	if film and M._arg("part") == "playgear":
+		await tap(on(inv._done))
+		await _wait(1.0)
 	if not film:
 		L.points = 2
 		await _wait(0.3)
