@@ -41,6 +41,8 @@ float round_it(vec2 p) {
 }
 """
 
+const Grounds := preload("res://scripts/grounds.gd")
+var grounds: Grounds = null  # the castle round the hall, its smoke and its lanterns
 var _today: Dictionary = {}
 var _tagged := {}          # what the ring's stones and its slab are drawn with, by their mark
 var _snow: Node2D
@@ -81,6 +83,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	# (no long shadows: the ring's light comes from all round him; the game's own small one is under him)
 	_cast.visible = false
 	_lift = head["more"]["lift"]
+	grounds = Grounds.laid(self, place, HERE)
 	_snow = Node2D.new()
 	_snow.draw.connect(_draw_snow)
 	floor_layer.add_child(_snow)
@@ -253,11 +256,13 @@ func _process(dt: float) -> void:
 		return
 	_lives(dt)
 	_snow.queue_redraw()
+	if grounds != null:
+		grounds.step(_t, _mid())
 	_live_node.queue_redraw()
 
 
 func _lives(dt: float) -> void:
-	for i in 5:
+	for i in 6:
 		# (none in step with another: each its own pace, and that one uneven)
 		_show("fire%d" % i, int(_t * (8.2 + 0.7 * i) + 1.3 * sin(_t * (0.7 + 0.13 * i) + i) + i * 3) % 8)
 	# THE WASHING: hangs almost still; the draught of the gate takes it, and it swings itself out
@@ -332,13 +337,6 @@ func _draw_snow() -> void:
 		var p := Vector2(_rand(i, 2) * 1400.0, _rand(i, 3) * 700.0) + v * _t + Vector2(sin(_t * (0.6 + near) + i) * 9.0, 0) - mid * (0.4 + 0.5 * near)
 		p = Vector2(fposmod(p.x, 1400.0) - 700.0, fposmod(p.y, 700.0) - 350.0) + mid
 		_snow.draw_rect(Rect2(p.round(), Vector2(2, 2) if near > 0.72 else Vector2(1, 1)), Color(0.84, 0.9, 0.97, 0.55 + 0.4 * near) if not by_day else Color(1, 1, 1, 0.7))
-	# (the one window lit out there)
-	var w := Iso.to_screen(8.25, 16.1) - Vector2(0, 2.2 * ZPX) - Vector2(652, 580) + mid * 0.26
-	for k in [Vector2.ZERO, Vector2(1536, 0), Vector2(0, 768), Vector2(1536, 768), Vector2(-1536, 0), Vector2(0, -768)]:
-		var at: Vector2 = (w + k).round()
-		if not by_day and absf(at.x - mid.x) < 700.0 and absf(at.y - mid.y) < 360.0:
-			for x in 4:
-				_snow.draw_rect(Rect2(at + Vector2(x - 2, -4 - x / 2), Vector2(1, 8)), Color(1.0, 0.8 + 0.03 * sin(_t * 5.0), 0.44))
 
 
 func _draw_live() -> void:

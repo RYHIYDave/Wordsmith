@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import * as A from '../src/art/solid/world';
 import * as D from '../src/art/solid/deep';
 import { MIST, layTown } from '../src/art/town_anew';
-import { DEEP_AT, LIT_WINDOW, TOWN_DEEP } from '../src/art/town_deep';
+import { DEEP_AT, TOWN_DEEP } from '../src/art/town_deep';
 import { encodePng } from './png.mjs';
 
 const TMP = process.env.WS_TMP ?? 'node_modules/.cache/solid', HANDS = 4, args = process.argv.slice(2), opt = (n: string): string | undefined => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
@@ -39,7 +39,6 @@ const T = JSON.parse(fs.readFileSync(`${TMP}/town_tones.json`, 'utf8')) as numbe
 for (let k = 0; k < HANDS; k++) { const b = fs.readFileSync(`${TMP}/town_${k}.bin`), e = new Float32Array(b.buffer.slice(b.byteOffset + w * h, b.byteOffset + w * h * 5)); for (let j = 0; j < h; j++) if ((j >> 2) % HANDS === k) for (let n = j * w; n < j * w + w; n++) (c[n] = b[n]), (d[n] = e[n]); }
 for (let n = 0; n < w * h; n++) rgba.set([...T[c[n]], 255], n * 4);
 // (the one window lit out there: godot lays it; its place in the near deep's own dots)
-for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) { const q = LIT_WINDOW, a = D.wrap(X0 + i + DEEP_AT[0] - (q.x - q.y) * 32 + 8, D.PW) - 8, b = D.wrap(Y0 + j + DEEP_AT[1] - (q.x + q.y) * 16 + q.z * A.ZPX + 12, D.PH) - 12; if (d[j * w + i] === -2 && a >= -2 && a < 2 && b >= -4 - a / 2 && b < 4 - a / 2) rgba.set([255, 206, 112, 255], (j * w + i) * 4); }
 if (!args.includes('--bare') && fs.existsSync('src/art/townsfolk_anew.ts')) (await import('./town_people')).people(rgba, d, w, h, X0, Y0);
 fs.writeFileSync(`${TMP}/town.png`, encodePng(w, h, rgba));
 // (the three numbers of a place)
