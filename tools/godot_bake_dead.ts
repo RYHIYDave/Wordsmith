@@ -99,7 +99,7 @@ async function bake(K: { who: Any; n: number }): Promise<number> {
     if (!row) row = p.h;
     for (let j = 0; j < p.h; j++) sheet.set(p.d.subarray(j * p.w, (j + 1) * p.w), (y + j) * SHEET + x);
     // (the points of light in his sockets, over the place's dark: as today's skeleton has them)
-    const lights = (p.eyes ?? []).map(([ex, ey, r]) => ({ x: Math.round((ex - p.x) * 2) / 4, y: Math.round((ey - p.y) * 2) / 4, r, color: '#ff4f8a', a: r > 2 ? 0.3 : 0.42 }));
+    const lights = (p.eyes ?? []).map(([ex, ey, r]) => ({ x: Math.round((ex - p.x) * 2) / 4, y: Math.round((ey - p.y) * 2) / 4, r, color: '#ff4f8a', a: r > 3 ? 0.3 : r > 2 ? 0.67 : 0.42 }));
     // (a fire in him: today's golem's own light, as wide, on the floor before him too)
     for (const [ex, ey, r, a] of p.hearths ?? []) lights.push({ x: Math.round((ex - p.x) * 2) / 4, y: Math.round((ey - p.y) * 2) / 4, r: r / 2, color: '#ff8a4a', a: Math.round(a * 20) / 20 });
     const pk = JSON.stringify([p.x, p.y, lights]);

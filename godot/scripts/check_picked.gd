@@ -8,7 +8,7 @@ const Dead2 := preload("res://scripts/act1/dead2.gd")
 const SHOWN := {
 	"champion": [["idle", 0.0, Vector2(1, 0)], ["idle", 0.0, Vector2(0, -1)], ["idle", 0.0, Vector2(0, 1)], ["idle", 0.0, Vector2(-1, 0)], ["attack", 0.6, Vector2(1, 0)], ["attack", 0.8, Vector2(1, 0)], ["attack", 0.8, Vector2(0, 1)]],
 }
-const AT := [Vector2(-3.4, 2.4), Vector2(-1.7, 0.7), Vector2(-4.6, 0.2), Vector2(-2.9, -1.5), Vector2(1.9, 1.7), Vector2(3.1, -1.1), Vector2(0.9, -3.3)]
+const AT := [Vector2(-3.4, 2.4), Vector2(-1.7, 0.7), Vector2(-4.6, 0.2), Vector2(-2.9, -1.5), Vector2(3.4, 3.0), Vector2(3.1, -1.1), Vector2(-0.4, 3.9)]
 
 
 func _show_it(f: int, at: Vector2, _tag: String) -> void:

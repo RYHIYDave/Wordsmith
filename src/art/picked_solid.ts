@@ -44,7 +44,7 @@ export interface Piece {
   air?: boolean;
 }
 interface Tri { p: [V3, V3, V3]; n: [V3, V3, V3]; u: [number, number, number, number, number, number]; s: number }
-export interface Mark { p: V3; n?: V3; m: number; tone: number; w: number; h: number; s: number; eye?: boolean; through: number; on?: number }
+export interface Mark { p: V3; n?: V3; m: number; tone: number; w: number; h: number; s: number; eye?: number; through: number; on?: number }
 
 export class Figure {
   tris: Tri[] = [];
@@ -119,7 +119,7 @@ export class Figure {
     if (caps) for (const i of [0, rows.length - 1]) { const mid = add(from, mul(way, at[i][0])); for (let j = 0; j + 1 < C.length; j++) this.tri(s, [mid, rows[i][j], rows[i][j + 1]], [at[i][0], 0, at[i][0], 0, at[i][0], 0]); }
   }
   /** One dot or a few on a skin already painted; seen only where that skin (`n`) faces the eye and nothing stands before it. */
-  mark(s: number, p: V3, m: number, tone: number, o: { n?: V3; w?: number; h?: number; eye?: boolean; through?: number; on?: number } = {}): void {
+  mark(s: number, p: V3, m: number, tone: number, o: { n?: V3; w?: number; h?: number; eye?: number; through?: number; on?: number } = {}): void {
     this.marks.push({ p, on: o.on, n: o.n, m, tone, w: o.w ?? 1, h: o.h ?? 1, s, eye: o.eye, through: o.through ?? 1.6 });
   }
 }
@@ -255,7 +255,7 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
       d[q] = e.tone < 0 ? K.index(mat[q], clamp(t7[q] + e.tone, 0, 6)) : K.index(e.m, e.tone);
       shown = true;
     }
-    if (shown && e.eye) eyes.push([X + ox + e.w / 2, Y + oy + e.h / 2, 2]);
+    if (shown && e.eye) eyes.push([X + ox + e.w / 2, Y + oy + e.h / 2, e.eye]);
   }
   const flat = new Uint8Array(w * h);
   for (let q = 0; q < w * h; q++) flat[q] = d[q] && !(own[q] >= 0 && o.pieces[own[q]].air) ? 1 : 0;

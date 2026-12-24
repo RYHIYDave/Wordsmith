@@ -308,7 +308,7 @@ function helm(o: Figure, m: Moment, glare: number, eye: V3): { top: V3; F: F3; H
   // the two sparks in the slit: a hot middle, the pink beside it
   if (glare > 0.05) for (const y of [-1, 1]) {
     const a = y * 17, big = glare > 1.25;
-    o.mark(h, skin(a, SL, 0), P.Pink, glare > 0.5 ? 3 : 1, { n: norm(add(ff, mul(fl, y * 0.25))), w: big ? 3 : 2, h: 2, eye: glare > 0.4, through: 2.4, on: P.Void });
+    o.mark(h, skin(a, SL, 0), P.Pink, glare > 0.5 ? 3 : 1, { n: norm(add(ff, mul(fl, y * 0.25))), w: big ? 3 : 2, h: 2, eye: glare <= 0.4 ? 0 : big ? 2.7 : 2, through: 2.4, on: P.Void });
     if (glare > 0.5) o.mark(h, skin(a, SL, 0.1), P.Pink, 6, { n: norm(add(ff, mul(fl, y * 0.25))), w: big ? 2 : 1, h: 1, through: 2.6, on: P.Void });
   }
   return { top, F, HD };
