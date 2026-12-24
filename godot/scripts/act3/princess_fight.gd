@@ -313,6 +313,11 @@ static func by_day() -> bool:
 	return load("res://scripts/places_anew.gd").ON.has(16)
 
 
+## How far it is night round her now, 0 to 1 (garden_anew.gd asks it).
+func night() -> float:
+	return fx._k * (1.0 - fx._day) if fx != null and is_instance_valid(fx) else 0.0
+
+
 ## (there she keeps to the side by the water, so many tiles from the middle: the lake and the falling pavilion stand behind her)
 const BY_WATER := Vector2(-3.5, -5.5)
 

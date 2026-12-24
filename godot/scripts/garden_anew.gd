@@ -17,10 +17,11 @@ const HOUR := [0.0, 1.0, 1.7, 2.35, 3.0]
 const HUE := """
 uniform vec4 walls = vec4(100.0, 81.0, 65.0, 45.0);
 uniform float up = 0.0;
+uniform float dusk = 0.0;
 float hour_at(vec2 w) {
 	float y = (w.y / 16.0 - w.x / 32.0) * 0.5;
 	vec4 k = smoothstep(vec4(-2.4), vec4(2.4), walls + 0.5 - y);
-	return max(k.x * 1.0 + k.y * 0.7 + k.z * 0.65 + k.w * 0.65, up * 3.0);
+	return max(mix(k.x * 1.0 + k.y * 0.7 + k.z * 0.65 + k.w * 0.65, 0.12, dusk), up * 3.0);
 }
 vec3 hue(int n, vec2 w) {
 	float h = hour_at(w);
@@ -99,6 +100,8 @@ void fragment() {
 """
 
 var sun_up := 0.0
+## (THE PRINCESS'S HUSH: her finger on her lips, and the morning goes back to the blue before it, till she falls: princess_flock_fx.gd night)
+var dusk := 0.0
 var _hued: Array = []
 var _walls := Vector4(100, 81, 65, 45)
 var _cloth_tex: Texture2D
@@ -262,7 +265,7 @@ func hour_at(y: float) -> float:
 	var h: float = HOUR[0]
 	for i in 4:
 		h += (float(HOUR[i + 1]) - float(HOUR[i])) * smoothstep(-2.4, 2.4, float(_walls[i]) + 0.5 - y)
-	return maxf(h, sun_up * 3.0)
+	return maxf(lerpf(h, 0.12, dusk), sun_up * 3.0)
 
 
 static func _of(h: float, L: Array) -> Color:
@@ -300,6 +303,11 @@ func _process(dt: float) -> void:
 		sun_up = minf(1.0, sun_up + dt / 9.0)
 		for m in _hued:
 			m.set_shader_parameter("up", sun_up)
+	var n: float = b.h2.night() if b != null and b.h2 != null and b.h2.has_method("night") else 0.0
+	if absf(n - dusk) > 0.004 or (n == 0.0 and dusk != 0.0):
+		dusk = n
+		for m in _hued:
+			m.set_shader_parameter("dusk", dusk)
 	_glitter()
 	for i in _mists.size():
 		var p: Polygon2D = _mists[i]
