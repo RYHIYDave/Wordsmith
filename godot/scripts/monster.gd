@@ -604,6 +604,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	if str(m.get("row", "")) == "turnkey":
 		h2 = TurnkeyNew.rules() if TurnkeyNew.TURNKEY_ANEW else Turnkey.new()
 		h2.begun(self)
+	# (THE NEW FIGHTS: his life by which hero comes, one table for all: who_comes.gd)
+	if Anew.new_fight(self, str(m.get("row", "")) == "turnkey"):
+		preload("res://scripts/who_comes.gd").lay_on(self)
 	if CitySmall.CITY_SMALL_ANEW:
 		CitySmall.dress(self)
 	if PalaceSmall.PALACE_SMALL_ANEW:

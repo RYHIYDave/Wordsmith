@@ -83,6 +83,14 @@ const FIGHTS := {
 }
 
 
+## Whether `m` is the boss of one of the new fights, its switch on.
+static func new_fight(m, turnkey := false) -> bool:
+	var n: String = "turnkey" if turnkey else str({"gking": "king", "scraper": "pair", "quill": "pair"}.get(m.kind, m.kind))
+	if not FIGHTS.has(n) or (n == "turnkey" and not turnkey):
+		return false
+	return FIGHTS[n]["on"].all(func(w): return "intro" in w[0] or "arrives" in w[0] or _script(w[1]).get(w[2]) == true)
+
+
 ## (main.gd, once every other switch is read)
 static func fights_flag(arg: Callable) -> void:
 	var said: String = arg.call("newfights")

@@ -1655,6 +1655,9 @@ func _ready() -> void:
 	PrisonWhole.turn_on(self)
 	# (THE NEW FIGHTS, all of them by one switch, off: `--newfights=1`, or a list of names: anew.gd FIGHTS)
 	preload("res://scripts/anew.gd").fights_flag(_arg)
+	# (their life by which hero comes: `--whocomes=0` without: who_comes.gd)
+	if _arg("whocomes") != "":
+		preload("res://scripts/who_comes.gd").ON = _arg("whocomes") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
