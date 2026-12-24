@@ -131,7 +131,7 @@ class Scene extends Node:
 
 	func _ready() -> void:
 		process_priority = 50
-		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, FIG]))
+		var info: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, FIG]))
 		var lists: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s_lists.json" % [DIR, FIG]))[FIG]
 		data = info
 		for i in range(0, (info["at"] as Array).size(), 4):

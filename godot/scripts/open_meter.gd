@@ -9,7 +9,7 @@ var _of := {}
 
 func _process(dt: float) -> void:
 	for m in mgr.list:
-		if not is_instance_valid(m) or not (m.boss or m.kind == "mistwolf" or m.champion):
+		if not is_instance_valid(m) or not (m.boss or m.kind in ["mistwolf", "warchief", "stoker"] or m.champion):
 			continue
 		var name := Anew.fight_name(m, m.art != null and str(m.art.name).begins_with("turnkey"))
 		if not Anew.new_fight(m, name == "turnkey"):

@@ -45,7 +45,6 @@ const ROWS := [
 	["floors", "The new floors", "All twenty floors and the last hall painted anew.", ["placesanew=all"], ["places_anew.gd", "ON"]],
 	["town", "The new town", "The first town and its people painted anew.", ["townanew=1"], ["town_anew.gd", "TOWN_ANEW"]],
 	["fights", "The new boss fights", "New bodies, new moves, new entrances, new sounds.", ["newfights=1"], ["anew.gd", "NEW_FIGHTS"]],
-	["long", "Longer boss fights", "The new bosses last longer. Their blows are fitted to it.", ["bosslife=1"], ["who_comes.gd", "LIFE_FOR_LENGTH"], ["fights"]],
 	["monsters", "The new monsters", "The small ones of the prison, mountain, city and palace.",
 		["deadanew=1", "cultanew=1", "mountainsmall=1", "mountaintwo=1", "dancersanew=1", "citysmall=1", "citytwo=1", "palacesmall=1", "palaceguards=1", "smalltrolls=1"], ["city_small.gd", "CITY_SMALL_ANEW"]],
 ]

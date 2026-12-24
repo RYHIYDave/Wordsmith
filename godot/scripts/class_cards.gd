@@ -96,7 +96,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	D = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))
+	D = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))
 	K = D["cards"]
 	# (THE TINKERER A TURRET HERO: her words, and what she does on her card: heroes/tinkerer_card.gd)
 	if TinkCard.TK.TINK_TURRETS:
@@ -951,7 +951,7 @@ func _demon_ring(part: String, n: Node2D, gone: float) -> void:
 		return
 	if _dfire == null:
 		_dfire = load("res://assets/heroes/demon_fire.png")
-		_dpics = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/demon_fire.json"))["pics"]
+		_dpics = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/demon_fire.json"))["pics"]
 	var mine: bool = not entering.is_empty() and entering["cls"] == "demon"
 	var k := smoothstep(0.3, 0.55, float(entering["t"])) if mine else 0.0
 	if k <= 0.0:

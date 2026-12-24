@@ -16,14 +16,16 @@ const WHO := {
 const HIS_OWN := {"eye": {"ranger": 0.8, "brawler": 1.05, "warlock": 0.5}}
 
 
-## HOW LONG THEY LAST, A SWITCH OF ITS OWN, OFF (`--bosslife=1`; the owner's to say: the gameplay rulebook has a boss's life set by what he is, never raised to make a
-## fight last): one number of life a fight (anew.gd FIGHTS' names), laid on with the row above, so that he lasts as long as THE MEASURE says; and where a fight made for half a
+## HOW LONG THEY LAST, ON WITH THE NEW FIGHTS (main.gd; `--bosslife=0` without), his word of 24 Dec 2026: about a minute, the four big ones up to two: one number of life a fight (anew.gd FIGHTS' names), laid on with the row above, so that he lasts as long as THE MEASURE says; and where a fight made for half a
 ## minute would then fell a middling hand, the strength of his blows, only downwards, never under 0.6. Nothing else of a fight is touched. Off: the life its maker gave it.
 ## [life, blows]. For a run, to try others: WS_LIFE="queen:2.5:0.7,stag:2".
 static var LIFE_FOR_LENGTH := false
 const FIGHT := {
 	"turnkey": [9.0, 1.0], "stoker": [1.3, 1.0], "amalgam": [1.7, 1.0], "queen": [3.0, 0.65], "stag": [2.2, 0.65], "king": [1.5, 1.0], "wolf": [3.0, 1.0],
 }
+## THE STRENGTH OF HIS BLOWS ALONE, whatever --bosslife says: of a fight in which the middling hand fell in more than 1 of 12 (the six heroes, twice each).
+## Only downwards, a tenth at a time; never his life, never fewer moves.
+const BLOWS := {"prince": 0.9}
 static var _tried = null
 
 
@@ -32,7 +34,7 @@ static func fight_k(name: String) -> Array:
 		_tried = {}
 		for q in OS.get_environment("WS_LIFE").split(",", false):
 			_tried[q.get_slice(":", 0)] = [float(q.get_slice(":", 1)), float(q.get_slice(":", 2)) if q.get_slice_count(":") > 2 else 1.0]
-	return _tried.get(name, FIGHT.get(name, [1.0, 1.0]) if LIFE_FOR_LENGTH else [1.0, 1.0])
+	return _tried.get(name, FIGHT.get(name, [1.0, BLOWS.get(name, 1.0)]) if LIFE_FOR_LENGTH else [1.0, BLOWS.get(name, 1.0)])
 
 
 static func of(hero, name := "") -> float:

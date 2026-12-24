@@ -13,8 +13,8 @@ func run(M, h, dir: String) -> void:
 	h.walked = 50.0
 	# (where the nine stand, round from her left: nobody between her and the eye)
 	var ring := [Vector2(2.6, -0.9), Vector2(3.4, -2.6), Vector2(1.2, -3.0), Vector2(-0.8, -2.7), Vector2(-2.6, -2.4), Vector2(-3.0, -0.6), Vector2(-2.7, 1.3), Vector2(-1.2, 3.1), Vector2(4.6, 1.0)]
-	var clips: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))["tails"]
-	var anew: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BakedHero.ANEW_DIR + "/tails.json"))
+	var clips: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))["tails"]
+	var anew: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(BakedHero.ANEW_DIR + "/tails.json"))
 	var sets := {}
 	M.set_class("mage", true)
 	for on in [false, true]:

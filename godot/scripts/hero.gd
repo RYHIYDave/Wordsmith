@@ -89,6 +89,7 @@ const Ink := preload("res://scripts/ink.gd")
 const TalentsTrue := preload("res://scripts/talents_true.gd")
 
 const CensorAnew := preload("res://scripts/censor_anew.gd")
+const ChiefAnew := preload("res://scripts/chief_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const WolfGround := preload("res://scripts/act1/wolf_ground.gd")
@@ -625,7 +626,7 @@ var stays_down := false
 
 
 func _ready() -> void:
-	var clips_all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))
+	var clips_all: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))
 	tails = Tails.new(BakedHero.tails_of(clips_all["tails"]))
 	# (ATTACK SPEED: the greatsword's pictures' own times, his Strike's blow picture among them, to clock them by his pace: _show)
 	_clips_gs = clips_all["warrior"]["lists"]
@@ -2028,6 +2029,8 @@ func _process(dt: float) -> void:
 			_cam.zoom = Vector2.ONE * look_zoom
 		look_zoom_want = 1.0
 	_cam.offset = Vector2(0, -24 - look_rise - (_lift - ride_lift - fling_lift)) + lean + look_up.round() + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
+	# (the Troll Chieftain's jump: the picture goes up with him: chief_anew.gd, 0 with his switch off)
+	_cam.offset.y -= ChiefAnew.look_up(self, dt)
 	if _kick > 0.3:
 		var kv := Vector2(roundf(randf_range(-_kick, _kick)), roundf(randf_range(-_kick, _kick) * 0.6)) * 2.0
 		# (KICKED ONE WAY, a boss's entrance (boss_cine.gd `kick`, `down`): the picture thrown down only, the ground toward us; what would have

@@ -980,6 +980,17 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# smash the ring where his club lands and the line under it; his slam the crack's lane; his rush the lane he runs; his war cry
 		# the ring round him. The Wolf's bite its ring and the line under its jaws; its claw's arc (three rakes); its lunge the lane
 		# it goes through; its cloud the round of its claws. The howl strikes nothing (its wolves are its own))
+		# (THE CHIEFTAIN PAINTED ANEW, his new fight: act1/chief_anew_fight.gd; each read as it is seen, from where he is now)
+		if kind == "warchief" and boss.h2.fight != null and not id in ["warchief:slam", "warchief:rush"]:
+			var F = boss.h2.fight
+			match id:
+				"warchief:swipe":
+					_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return F.reaches(q, PAD), "len": 0.5, "until": t + 0.64, "act": act, "label": id}, t, dangers, warned)
+				"warchief:hill", "warchief:fury":
+					_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return F.rolls_over(q, PAD), "len": 0.7, "until": t + 3.0, "act": act, "label": id}, t, dangers, warned)
+				"warchief:uproot":
+					_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return F.lands_on(q, PAD), "len": 1.2, "until": t + 9.0, "act": act, "label": id}, t, dangers, warned)
+			return
 		var p: Dictionary = boss.h2.act_peril()
 		if p.is_empty():
 			return

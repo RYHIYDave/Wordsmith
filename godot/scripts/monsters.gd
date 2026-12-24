@@ -1440,7 +1440,7 @@ func fresh_plain(kind: String) -> Dictionary:
 ## A baked figure by its name (loaded the first time it is wanted), or null: the King's Hush at his side, drawn by its mark.
 func figure_of(figure: String):
 	if not _figures.has(figure):
-		if not FileAccess.file_exists("%s/%s.json" % [_figures_dir, figure]):
+		if not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [_figures_dir, figure]):
 			return null
 		if Anew.whose(figure) != "":
 			_info[figure] = Anew.lists_of(figure)
@@ -1452,7 +1452,7 @@ func figure_of(figure: String):
 ## name (the palace guard's partisan thrown, his sword drawn: pguard_2).
 func look_to(m: Monster, figure: String) -> void:
 	if not _figures.has(figure):
-		if not FileAccess.file_exists("%s/%s.json" % [_figures_dir, figure]):
+		if not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [_figures_dir, figure]):
 			return
 		if Anew.whose(figure) != "":
 			_info[figure] = Anew.lists_of(figure)

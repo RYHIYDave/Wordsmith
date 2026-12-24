@@ -41,7 +41,7 @@ static func lists_of(name := "") -> Variant:
 	if name == FIGHT:
 		return JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/crier_fight_lists.json"))[FIGHT]
 	if _lists == null:
-		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))[DRAWN]
+		_lists = JSON.parse_string(preload("res://scripts/ink.gd").words(LISTS))[DRAWN]
 	return _lists
 
 

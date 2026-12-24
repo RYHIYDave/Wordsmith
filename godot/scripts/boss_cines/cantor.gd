@@ -295,12 +295,12 @@ static func work_at(m) -> Dictionary:
 	if m.mgr == null or m.mgr.map == null or m.mgr.main == null or m.has_meta("choir_scene"):
 		return {}
 	var look = m.mgr.main.look
-	if look == null or look.stands == null or look.flat_layer == null or not FileAccess.file_exists("%s/%s.json" % [DIR, figure()]):
+	if look == null or look.stands == null or look.flat_layer == null or not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [DIR, figure()]):
 		return {}
 	var G := ground(m)
 	if G.is_empty():
 		return {}
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, figure()]))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, figure()]))
 	var K := Choir.new()
 	K.m = m
 	K.look = look

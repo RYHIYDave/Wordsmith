@@ -69,7 +69,7 @@ func _ready() -> void:
 	row = int(room.position.y) + int(room.size.y) / 2
 	door = Vector2(room.position.x + floorf(room.size.x / 2.0), row + 0.5)
 	if _data.is_empty():
-		_data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/warden_gate.json"))
+		_data = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/warden_gate.json"))
 		_tex = load("res://assets/monsters/warden_gate.png")
 
 

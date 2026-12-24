@@ -252,7 +252,8 @@ func _meet() -> void:
 		if r.get("kind", "") == "boss":
 			var pad := 1.5
 			inside = hero.world.x >= float(r["x"]) + pad and hero.world.y >= float(r["y"]) + pad and hero.world.x <= float(r["x"]) + float(r["w"]) - pad and hero.world.y <= float(r["y"]) + float(r["h"]) - pad
-	if not inside and b.world.distance_to(hero.world) > 6.0:
+	# (set down on his stone at once, from the list of bosses: met, though he never came by the shore)
+	if not inside and b.world.distance_to(hero.world) > 6.0 and not on_stone():
 		return
 	met = true
 	# (THE BOSS FOUGHT AGAIN, main.gd BOSS_RETRY: his fight begun; he would wake where the way over begins: the causeway's near end by
@@ -262,6 +263,9 @@ func _meet() -> void:
 	# (BOSS INTROS, his own switch on, boss_cines/eye.gd: he sleeps on, and his line and his name are kept for his entrance, on the stone)
 	if _scene(b):
 		_cine().ahead()
+		# (set down on his stone already, from the list of bosses, boss_fight.gd: nothing carries him over, which would wake him: _carry)
+		if on_stone() and b.state == "sleep":
+			b.wake_up()
 		return
 	if b.state == "sleep":
 		monsters.wake(b)

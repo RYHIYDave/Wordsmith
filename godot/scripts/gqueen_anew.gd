@@ -45,7 +45,7 @@ static func figure_of(figure: String) -> String:
 
 static func lists_of(_name := "") -> Variant:
 	if _lists == null:
-		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS % DRAWN))[DRAWN]
+		_lists = JSON.parse_string(preload("res://scripts/ink.gd").words(LISTS % DRAWN))[DRAWN]
 	return _lists
 
 

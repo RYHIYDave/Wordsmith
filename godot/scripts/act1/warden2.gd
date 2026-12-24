@@ -19,8 +19,8 @@ static var _lists = null
 ## His lists as baked (warden2_lists.json): {sides, lists: [{name, fps}]}; null if he has not been baked.
 static func lists_of() -> Variant:
 	var path := "res://assets/monsters/%s_lists.json" % DRAWN
-	if _lists == null and FileAccess.file_exists(path):
-		_lists = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if _lists == null and preload("res://scripts/ink.gd").words_here(path):
+		_lists = JSON.parse_string(preload("res://scripts/ink.gd").words(path))
 	return _lists
 
 
@@ -35,7 +35,7 @@ static func missing() -> Array:
 
 
 static func ready() -> bool:
-	return lists_of() is Dictionary and FileAccess.file_exists("res://assets/monsters/%s.json" % DRAWN) and missing().is_empty()
+	return lists_of() is Dictionary and preload("res://scripts/ink.gd").words_here("res://assets/monsters/%s.json" % DRAWN) and missing().is_empty()
 
 
 ## The figure a monster is drawn from, the switch as it is (monsters.gd redrawn).
@@ -109,7 +109,7 @@ static func cells(m, lift: float, woke: bool) -> int:
 		return 0
 	if _cells == null:
 		var path := "res://assets/monsters/warden_cells.json"
-		_cells = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else {}
+		_cells = JSON.parse_string(preload("res://scripts/ink.gd").words(path)) if preload("res://scripts/ink.gd").words_here(path) else {}
 	var n := 0
 	var first := 1e9
 	var here := str(preload("res://scripts/new_floor.gd").pick.get("floor1", "floor1v4"))

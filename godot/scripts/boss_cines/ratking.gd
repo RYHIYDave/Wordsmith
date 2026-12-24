@@ -142,10 +142,10 @@ static func gone(m) -> Dictionary:
 		return {}
 	var map = m.mgr.map
 	# (the wall as it was drawn for: the one laying of his floor; another, and he opens as he does today)
-	if map.walkable(103, 90) or not map.walkable(104, 90) or map.walkable(103, 92) or not FileAccess.file_exists("%s/%s.json" % [DIR, NAME]):
+	if map.walkable(103, 90) or not map.walkable(104, 90) or map.walkable(103, 92) or not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [DIR, NAME]):
 		return {}
 	var sc := Scene.new()
-	sc.data = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, NAME]))
+	sc.data = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, NAME]))
 	sc.m = m
 	sc.look = m.mgr.main.look
 	var st: Array = sc.data["stand"]

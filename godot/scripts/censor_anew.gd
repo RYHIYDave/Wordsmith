@@ -39,7 +39,7 @@ static func figure_of(figure: String) -> String:
 
 static func lists_of(_name := "") -> Variant:
 	if _lists == null:
-		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))[DRAWN]
+		_lists = JSON.parse_string(preload("res://scripts/ink.gd").words(LISTS))[DRAWN]
 	return _lists
 
 
@@ -65,7 +65,7 @@ static var _brush = null
 
 static func brush(m) -> Vector2:
 	if _brush == null:
-		_brush = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/censor_anew_brush.json"))
+		_brush = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/censor_anew_brush.json"))
 	var all = _brush.get(m._list)
 	if all == null or m.art == null or m.art.name != DRAWN:
 		return Vector2(0, -110)

@@ -20,7 +20,7 @@ static var _add: CanvasItemMaterial = null
 static func _ready_up() -> void:
 	if _tex == null:
 		_tex = load(SHEET)
-		_at = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/stoker_anew_fx.json"))
+		_at = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/stoker_anew_fx.json"))
 
 
 ## (a number of its own for a thing, 0 to 1)

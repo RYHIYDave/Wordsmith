@@ -68,10 +68,10 @@ const scene = beats(COMES.end, [
   [COMES.on, { px: 14, pz: -16, pitch: 22, bend: 14, twist: -14, yaw: -6, lhx: 28, lhy: 0, lhz: -2, rhx: 22, rhy: 1, rhz: -10, jaw: 0.3, rfz: 0, rfp: 16 }],
   // (hand over hand: the front hand takes hold, and his back goes)
   [COMES.reach1, { px: 15, lhx: 32, lhy: -3, lhz: -5, rhx: 20, rhy: 4, rhz: -12 }],
-  [COMES.haul1, { px: -18, pz: -21, pitch: -22, bend: -14, hunch: 2, twist: 36, yaw: 18, lhx: 6, lhy: 2, lhz: -12, rhx: 25, rhy: 6, rhz: -8, lfx: 20, lfp: -14, rfx: -18, rfp: 0, jaw: 0.9, fu: -6 }, 'out'],
+  [COMES.haul1, { px: -20, pz: -21, pitch: -30, bend: -18, hunch: 2, twist: 36, yaw: 18, lhx: 6, lhy: 2, lhz: -12, rhx: 25, rhy: 6, rhz: -8, lfx: 20, lfp: -14, rfx: -18, rfp: 0, jaw: 0.9, fu: -6 }, 'out'],
   [COMES.reach2, { px: -8, pz: -17, pitch: -4, bend: 0, twist: -16, yaw: -2, rhx: 33, rhy: 5, rhz: -4, lhx: 16, lhy: -2, lhz: -12, lfp: 0 }],
-  [COMES.haul2, { px: -24, pz: -24, pitch: -28, bend: -16, twist: -38, yaw: -16, rhx: 5, rhy: 0, rhz: -10, lhx: 25, lhy: -6, lhz: -8, lfx: 18, lfp: -18, rfx: -22, jaw: 1 }, 'out'],
-  [COMES.drop, { px: -16, pz: -16, pitch: -4, bend: 0, twist: -30, yaw: -12, rhx: 10, rhy: -12, rhz: -14, lhx: 14, lhy: 6, lhz: -18, lfx: 14, lfp: 0, rfx: -14, jaw: 0.4 }],
+  [COMES.haul2, { px: -28, pz: -17, pitch: -40, bend: -22, twist: -38, yaw: -16, rhx: 5, rhy: 0, rhz: -10, lhx: 25, lhy: -6, lhz: -8, lfx: 14, lfz: 3, lfp: 30, rfx: -18, rfz: 3, rfp: 32, jaw: 1 }, 'out'],
+  [COMES.drop, { px: -16, pz: -16, pitch: -4, bend: 0, twist: -30, yaw: -12, rhx: 10, rhy: -12, rhz: -14, lhx: 14, lhy: 6, lhz: -18, lfx: 14, lfz: 0, lfp: 0, rfx: -14, rfz: 0, rfp: 0, jaw: 0.4 }],
   [COMES.grip, { off: 0, px: -7, py: -7, pz: -13, twist: -34, yaw: -16, pitch: 12, bend: 10, hunch: 14, hr: -4, hl: -20, two: 1, lfx: 10, rfx: -10 }],
   [COMES.up, { ...CARRY, fix: 0, off: 0, py: 0, pz: -13, gx: 10, gy: -12, gz: 0, ka: 178, ke: 20, ba: 100, yaw: -4, twist: 0, lfx: 14, rfx: -10, jaw: 0.8, eyes: 2 }, 'io'],
   [3.56, { ...CARRY, ba: 138, fix: 0, pz: -10, ke: 60, pitch: 24, fu: 16, eyes: 1.8 }, 'out'],

@@ -326,9 +326,9 @@ static func at_px(at: Array, name: String) -> Vector2:
 static func hang_up(m, at: Vector2, view: String) -> bool:
 	var look = m.mgr.main.look if m.mgr.main != null else null
 	var name := (Anew.ENTRANCE_FIGHT + "_" if Anew.CHAINED_ANEW and Anew.CHAINED_FIGHT else "chained_anew_entrance_" if Anew.CHAINED_ANEW else "chained_entrance_") + view
-	if look == null or look.flat_layer == null or not FileAccess.file_exists("%s/%s.json" % [DIR, name]):
+	if look == null or look.flat_layer == null or not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [DIR, name]):
 		return false
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, name]))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, name]))
 	var p := Pillars.new()
 	p.m = m
 	p.look = look
