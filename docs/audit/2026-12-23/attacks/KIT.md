@@ -1,7 +1,7 @@
 # THE KIT: how the attacks anew are made
 
-Fire is the first (`--swipetrue=1 --fireanew=1`, both off; pictures: `fire.png` and `swipe.png` here). Ice, lightning, venom, blood, stone, steel and smoke are
-made with the same parts. Pictures only: what a word does, when, how hard and how far, stays the rules'.
+Made: fire, ice, lightning, venom, and steam, where fire and ice meet (`--swipetrue=1 --fireanew=1`, both off; `fire.mp4`, `materials.mp4` here). What each of the 31 words and 378
+melds is made of: `MATERIALS.md`. The rest are made with the same parts. Pictures only: what a word does, when, how hard and how far, stays the rules'.
 
 ## 1. The idea
 
@@ -15,7 +15,7 @@ made with the same parts. Pictures only: what a word does, when, how hard and ho
 
 | file | what |
 |---|---|
-| `tools/fire_paint.py` | paints `fire.png` + `fire.json` and `sail.png` (one second). Copy it for the next word |
+| `tools/fire_paint.py`, `tools/materials_paint.py` | paint each material's pictures (`<name>.png`, `.json`) and its sheet's burn map (a minute); `tools/paint_kit.py`: what they share |
 | `tools/attack_sheets.ts` | paints `swipe.png`, the plain blade's burn map |
 | `godot/scripts/swipe_true.gd` | the sheet; `TONES` and `NAMES`: the rows of colours (64 at most) |
 | `godot/scripts/attack_materials.gd` | THE TABLE: one row to a material, all that is its own (its head says what each entry is) |
@@ -41,11 +41,12 @@ made with the same parts. Pictures only: what a word does, when, how hard and ho
 | `ember(p, way, fast)` | what flies off, along the way the blade goes | embers |
 | `lick(p, way, now)` | a flame thrown off the blade's end, where the blade rises | the rising cut |
 | `glow_on(at, r, dur, wait, soot)` | light on the floor: the stones there warmed in three flat steps, their edges that look at the fire lit (`fire_floor.gdshader`); `soot`: what is left | everywhere |
+| `leap(a, b)` | a fork from one body to another, another every picture | (lightning's arcs) |
 | `light(m, from, secs)` | two flat steps of light on the side that looks at the fire; by day his shadow falls the other way | hero and struck |
 
 ## 4. The next word, step by step
 
-1. Paint its parts: the same names (a loop that stands, a burst, a column) in a sheet of its own, and its own burn map. The SHAPE says what it is, not the colour: ice is
+1. Paint its parts (a function of its own in `tools/materials_paint.py`): what stands, two bursts, a column, what is seen on a body, and its own burn map. The SHAPE says what it is, not the colour: ice is
    straight splinters that stay and break; lightning forks and is gone in two pictures; venom hangs in threads and drips; blood is thrown and falls; stone heaves and lies;
    steel is thin and bright; smoke rolls, soft-edged, lighter at its top.
 2. Give it rows in `TONES`/`NAMES`: one for its sheet, one for its pictures. The blade's own cyan edge is laid over by itself (`_edge`).
@@ -54,6 +55,12 @@ made with the same parts. Pictures only: what a word does, when, how hard and ho
    `Kit.draws(<kind of damage>)` is asked.
 4. Look at it on the bench first (`bench_attacks.gd --of=<kind>`), then in the game: `check_swipe_true.gd --film=fire --cases=cuts,whirl,lunge,erupt,crowd`.
 5. Whatever is changed in the parts all share: fire on the bench before and after must be the same to the dot (`--step=1`, 346 pictures).
+
+**Two that meet** are a row like any other, and a line in `MEET` (`fire+frost`: `steam`): a move whose word is a meld of the two is then made of that. What the meld drew before goes out
+where it is drawn (`fx_melds3.gd`: Scald's hit and crack ask `fx.kit.draws`).
+
+What told the three apart, for the next: ICE does not change colour with age (`cools` 0.12) and goes splinter by splinter, whole. LIGHTNING is bare air with lines in it, is gone for a
+picture and seen once more (`flick`). VENOM sinks (`rise` below 0) and round holes open in it till threads are left; it gives no light at all (`light` {}).
 
 ## 5. The rules it keeps
 
@@ -64,7 +71,17 @@ made with the same parts. Pictures only: what a word does, when, how hard and ho
 
 ## 6. What it costs (this machine, a software renderer; not a phone)
 
-- Pictures in memory: `fire.png` 1.61 MB, `sail.png` 0.07 MB, `swipe.png` 0.07 MB: 1.75 MB (the most allowed: 6).
+| material | pictures in memory | script a frame, one struck: middle, worst |
+|---|---|---|
+| fire | 1.68 MB | 0.5 ms, 0.9; Eruption 1.4, 3.9 |
+| ice | 1.39 MB | 0.6 ms, 4.6; twelve struck 0.7, 2.3 |
+| lightning | 1.27 MB | 0.5 ms, 3.0; twelve 0.6, 3.1 |
+| venom | 1.57 MB | 0.6 ms, 7.2; twelve 0.8, 1.5 |
+| steam | 1.67 MB | 0.8 ms, 2.2; twelve 0.9, 3.1 |
+
+- The worst frames are the ones in which a material is taken into memory, not blows.
+- A material is taken into memory when a move of his is first made of it, before the first blow. All five and the plain blade's map: 7.8 MB; a hero has three moves, so his words can
+  bring all of them in at once: above the 6 MB that were allowed. Not mended: the pictures' sheets have room in them, and packing them tighter comes first.
 - **The light on the floor copies the whole picture once a frame** for as long as a fire is burning (a copy of a piece of it reads the wrong place in this renderer).
   Not measured on a phone: the first thing to look at if a phone slows down (leave `_draw_light` out and everything else stands).
 - Draw calls: the kit four at most a frame, the sheets four, and one for each figure lit (eight at most), however many are struck.
@@ -81,12 +98,14 @@ dots), the pictures in which it strikes, and how far each painted side turns it.
 |---|---|---|---|---|
 | **Axe** | works, measured | 0.45 of the haft, the edge's furthest point | `axePosed(m, t).placed` and `onTake` | nothing. The thrown axe turns by itself (`AXE_THROW`): its sheet is a ring round its own middle, not made |
 | **Hammer** | works, measured | the same, the head's far corner | the same, `MAUL` | nothing. It strikes flat: a wider last tone and dust at the blow would suit it better than a blade's strips |
-| **Brawler** | not begun | elbow and fist; knee and foot | `veteran_moves.ts` `vetAt(m, f).s` (a `Skeleton`); each move's `strikes[]` names its `joint`, `from` and `at` | 1. The turn: `vetPoseAt` gives `turn`, he spins inside a move; turn the points by it before they are written. 2. Two or three strikes in one move: a list needs a path for each strike, not one. 3. `carryAt`: he is carried inside his pictures; add it. 4. His painted lines (`vetFx`: ground, behind, front) go out where the sheet comes in, or there are two swipes again |
-| **Demon** | not begun | wrist and claw tips | `demonPose(m, t)`, then `solve`; `clawHand` in `sculpt_demon_rig.ts` gives back the tips of the claws | Three or four paths side by side, one to a claw, thin sheets with bare air between them. He is painted from two sides and mirrored: `spin` has two entries, and a mirrored picture mirrors its path. His fire is cyan: a row of colours of its own |
-| **Tinkerer** | not begun | fist and the wrench's head | `tinkerPose(m, t)`, then `solve(TINK_B, ...)`: `handR`; the wrench's way and length are worked out inside `sculpt_tinkerer.ts` (`wrenchIn`) | `wrenchIn` must hand out where the head is, as the great sword's painter hands out `blade`. Her tap throws a vial: only what she really swings needs a sheet |
-| **Mage** | not begun | her hand and the staff's upper tip | `muPosed(m, t).s`; in `mage_up.ts`: tip = `handR` + `point` x `STAFF_UP`, foot = `handR` - `point` x `STAFF_DOWN` | Nothing to be handed out: both can be worked out from the skeleton. Eight sides as the Warrior's (`WU_SPIN`). She waves more than she strikes: a sheet only where the staff is quick, thin, in her word's colours |
+| **Brawler** | works, measured | the fist, elbow, knee or foot itself, laid along its own way | `veteran_moves.ts` | nothing |
+| **Demon** | works, measured | three claws, side by side | `slashTips` in `shadow_fx.ts` | Damning has no sheet of its own |
+| **Mage** | works, measured | her hand and the staff's tip | `mage_up_art.ts` | nothing |
+| **Tinkerer** | none | | | she strikes nobody with her wrench |
 
-Not looked at line by line: the clips' numbers in the bake for these four, and which of their pictures strike. `tools/swing_paths.ts --speeds` prints how fast the tip goes in
+Only the Warrior's sheet is made of a material so far; the others' takes the word's colours.
+
+`tools/swing_paths.ts --speeds` prints how fast the tip goes in
 every picture: the blow is where it leaps, and `at` begins there, never in the wind-up.
 
 A thrust (a lunge, a straight punch, a stab) sweeps nothing: give the clip `thrust`, the picture from which it goes along its own length, and it leaves a wake that opens
