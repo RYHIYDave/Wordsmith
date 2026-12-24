@@ -15,6 +15,9 @@ const [cx, cy] = (opt('at') ?? '12.9,11.8').split(',').map(Number), [bx, by, w, 
 const X0 = Math.round((cx - cy) * 32) - 633 + bx, Y0 = Math.round((cx + cy) * 16) - 315 + by; // (the phone's camera looks a little over the hero's head: he stands 23 dots under the middle)
 if (args[0] === 'hand') {
   const k = Number(args[1]), laid = layTown(JSON.parse(fs.readFileSync('godot/assets/town/layout.json', 'utf8')));
+  // (what moves, at its first step; a new hero's town: a hatch, no cage)
+  const at = Object.fromEntries((opt('steps') ?? '').split(',').filter(Boolean).map((q) => q.split(':'))) as Record<string, string>;
+  for (const m of laid.movers) { const q = m.steps[Number(at[m.kind] ?? (m.kind === 'cage' ? 99 : 0))]; if (q) A.stood(q); }
   D.layDeep(TOWN_DEEP, false, A.rowOf(MIST));
   const c = new Uint8Array(w * h), d = new Float32Array(w * h), q = laid.stair, near: [number, number][] = [];
   for (let j = 0; j < h; j++) if ((j >> 2) % HANDS === k) for (let i = 0; i < w; i++) {

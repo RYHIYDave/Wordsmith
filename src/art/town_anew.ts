@@ -9,7 +9,8 @@ import type { Layout, Opening, RGB, Skin, Stuff } from './solid/world';
 import { box, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
 import { gate } from './solid/openings';
-import { CANVAS, EMBER, FLAG, IRON, LEAF, PURPLE, SNOW, STONE, TEAL, WOOD, caravan, thing } from './town_things';
+import { CANVAS, EMBER, FIRES, FLAG, IRON, KERB as UP, LEAF, PURPLE, SLEEPERS, SNOW, STONE, TEAL, WOOD, bedroll, cage, caravan, fallen, flame, gateBar, gateLeaves, hatch, horse, take, thing, washing } from './town_things';
+import type { Rest, Step } from './town_things';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
@@ -27,6 +28,15 @@ STUFFS[EMBER] = { tones: [[52, 16, 36], [92, 28, 38], [142, 44, 38], [194, 70, 3
 STUFFS[LEAF] = { tones: [[14, 24, 44], [18, 38, 54], [26, 56, 60], [38, 76, 62], [58, 100, 66], [90, 130, 76], [130, 160, 100], [178, 196, 140], [222, 230, 192]] };
 const TORCH: RGB[] = [[40, 18, 40], [68, 28, 44], [102, 42, 44], [140, 62, 46], [178, 90, 52], [212, 124, 64], [236, 164, 88], [250, 204, 128], [255, 238, 184]];
 const CYAN: RGB[] = [[10, 24, 56], [12, 42, 80], [14, 64, 104], [18, 92, 130], [24, 126, 158], [40, 168, 190], [90, 212, 222], [168, 242, 240], [234, 255, 252]];
+
+/** The morning, after the ride up from floor 5: the dark lifts and warms, what was moonlight is a low sun on the snow. */
+function day(c: RGB, i: number, m: number): RGB {
+  if (m === EMBER || m === TEAL && i > 5) return c;
+  const g = c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2, sun = mn(1, mx(0, (i - 4) / 2)), k = m === STONE || m === FLAG || m === SNOW ? 1 : 0.55;
+  const shade: RGB = m === SNOW ? [c[0] * 0.95 + 62, c[1] * 0.92 + 60, c[2] * 0.7 + 78] : [c[0] * 0.85 + 40, c[1] * 0.85 + 34, c[2] * 0.68 + 40];
+  const gold: RGB = [g * 1.06 * k + c[0] * 1.02 * (1 - k) + 24, g * 0.97 * k + c[1] * 0.96 * (1 - k) + 14, g * 0.78 * k + c[2] * 0.8 * (1 - k)];
+  return [0, 1, 2].map((q) => mn(255, shade[q] * (1 - sun) + gold[q] * sun)) as RGB;
+}
 
 // --- the hall ---
 /** Its floor, x0 y0 to x1 y1 (the map's own). */
@@ -72,13 +82,13 @@ function floorSkin(px: number, py: number): void {
   if (q < 2.8) {
     // (the light lies in the two circles and in the joints between them)
     const e = mn(ab(q - RING.r0), ab(q - RING.r1));
-    if (e < 0.045) { S.m = TEAL; S.glow = e < 0.022 ? 8 : 7; return; }
+    if (e < 0.045) { S.m = STONE; S.row = 4; S.glow = e < 0.022 ? 8 : 7; return; }
     if (e < 0.085) S.v -= 0.9;
-    if (joint && q < RING.r1) { S.m = TEAL; S.glow = q > 1.35 ? 6 : q > 0.75 ? 5 : 4; return; }
+    if (joint && q < RING.r1) { S.m = STONE; S.row = 4; S.glow = q > 1.35 ? 6 : q > 0.75 ? 5 : 4; return; }
     // (a sign to each twelfth of the band between the circles)
     if (q > RING.r0 && q < RING.r1) {
       const a = (Math.atan2(dy, dx) / 6.2832) * 14 + 14, n = Math.floor(a), u = ((a - n - 0.5) * 6.2832 * 2.27) / 14;
-      if (sign(n * 3, u / 0.16, (q - 2.27) / 0.17, 0.2)) { S.m = TEAL; S.glow = 7; }
+      if (sign(n * 3, u / 0.16, (q - 2.27) / 0.17, 0.2)) { S.m = STONE; S.row = 4; S.glow = 7; }
     }
   }
   // (trodden straw before the stall and the wagon, thin)
@@ -111,7 +121,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, _nx: number, n
   if (pz < 0) { const k = noise(px * 1.3 + py * 1.3, pz * 2, 23); if (k > 0.8) (S.m = SNOW), (S.v = 0.5); }
 }
 const SKIN: Skin = {
-  water: SNOW, mist: MIST, worked: [STONE, FLAG], crisp: true, fineRim: true, pool: [[2.7, 3.4], [1.9, 2.5], [1.1, 1.6], [0.42, 0.6]], floor: (x, y) => floorSkin(x, y), stone: stoneSkin, kerb: true, footLies: true,
+  water: SNOW, mist: MIST, worked: [STONE, FLAG], crisp: true, fineRim: true, oneGlow: true, pool: [[2.7, 3.4], [1.9, 2.5], [1.1, 1.6], [0.42, 0.6]], floor: (x, y) => floorSkin(x, y), stone: stoneSkin, kerb: true, footLies: true,
   other: (m, x, y, z, nz) => {
     if (m === WOOD) S.v = (noise((x - y) * 13 + noise(z * 2, x, 27) * 2, z * 2.4 + (x + y) * 2, 23) - 0.5) * 1.1;
     else if (m === IRON) (S.gloss = 0.4), (S.v = -0.3);
@@ -131,7 +141,7 @@ const lancets: (u: number, z: number) => boolean = (u, z) => {
 /** THE MOON: outside everywhere; within by the one window. */
 function moon(): Opening {
   const g = gate('y', WINDOW.p, WINDOW.c - WINDOW.r, WINDOW.c + WINDOW.r, WINDOW.z0, WINDOW.z1, lancets);
-  const out = (x: number, y: number, z: number): boolean => x > HALL.x1 + 0.02 || y > HALL.y1 + 0.02 || z > 2.95 || ((x > HALL.x1 - 0.02 || y > HALL.y1 - 0.02) && z < 0);
+  const out = (x: number, y: number, z: number): boolean => y < 4.98 || x > HALL.x1 + 0.02 || y > HALL.y1 + 0.02 || z > 2.95 || ((x > HALL.x1 - 0.02 || y > HALL.y1 - 0.02) && z < 0);
   return { x0: 0, y0: 0, x1: A.W, y1: A.H, f: () => true, hull: () => false, to: (x, y, z) => (out(x, y, z) ? 30 : g.f(x + A.AX * z, y + A.AY * z) ? g.to!(x, y, z) : -1) };
 }
 
@@ -149,11 +159,13 @@ function mouths(): void {
     put((u, w, z) => mx(g(u, z), ab(w - 0.13) - 0.025, ab(u - s - (d * W) / 2) - W / 2 - 0.02, ab(z - 1.0) - 0.88), IRON, mn(s, s + d * W) - 0.03, 0.08, 0.1, mx(s, s + d * W) + 0.03, 0.18, 1.9);
   }
 }
-export type Laid = { movers: never[]; more: Record<string, unknown>; stair: NonNullable<Parameters<typeof A.withWell>[0]> };
+export type Mover = { kind: string; i: number; x: number; y: number; steps: (Step[] | null)[]; well?: Parameters<typeof A.withWell>[0] };
+export type Laid = { movers: Mover[]; more: Record<string, unknown>; stair: NonNullable<Parameters<typeof A.withWell>[0]> };
 /** The town whole: stood, lit and sealed. */
 export function layTown(layout: Layout): Laid {
   A.setLight(-0.62, 1.15, 5.3, -5.2, 4.7);
-  A.colours(STUFFS, TORCH, (c) => c, { second: CYAN });
+  A.colours(STUFFS, TORCH, day, { second: CYAN, secondMix: [0.6, 0.88] });
+  FIRES.length = 0;
   const n = layout.w * layout.h, L = { ...layout, tiles: layout.tiles.slice(), cut: new Array(n).fill(0), height: new Array(n).fill(0), stair: new Array(n).fill(0) } as Layout;
   // (the gate's own three tiles are wall behind its leaves; behind the bays the wall stands back)
   for (let j = 1; j < L.h - 1; j++) for (let i = 1; i < L.w - 1; i++) {
@@ -179,9 +191,26 @@ export function layTown(layout: Layout): Laid {
   const M = 28;
   for (let q = 0; q < M; q++) { const a = (q / M) * 6.2832, b = ((q + 1) / M) * 6.2832; A.vein({ ax: RING.x + Math.cos(a) * 2.3, ay: RING.y + Math.sin(a) * 2.3, bx: RING.x + Math.cos(b) * 2.3, by: RING.y + Math.sin(b) * 2.3, wa: 0.05, wb: 0.05, r: 1.5, k: 0.62, z: 0.05 }); }
   A.vein({ ax: 9.4, ay: 15.5, bx: 9.6, by: 15.5, wa: 0.05, wb: 0.05, r: 1.4, k: 0.8, z: 0.8 });
+  // THE WAYPOINT burns in a row of its own too (thing `waypoint`, in caravan)
+  // --- what moves (godot/scripts/town_anew.gd tells which step is seen)
+  const movers: Mover[] = [], put = (kind: string, i: number, x: number, y: number, steps: (() => void)[]): void => { movers.push({ kind, i, x, y, steps: steps.map((f) => take(f)) }); };
+  FIRES.forEach((f, i) => put('fire', i, f.x, f.y, Array.from({ length: 8 }, (_, n) => () => flame(f, n))));
+  put('leaves', 0, 14.5, 5.6, Array.from({ length: 12 }, (_, n) => () => gateLeaves((n / 11) * 2.5)));
+  put('bar', 0, 14.5, 6, Array.from({ length: 12 }, (_, n) => () => gateBar(n / 11)));
+  const POSE: Rest[] = [{}, { ear: 0.6 }, { ear: 1 }, { lean: 0.35 }, { lean: 0.7 }, { lean: 1 }, { head: 0.35 }, { head: 0.7 }, { head: 1 }, { head: 1, ear: 1 }, { tail: 0.5 }, { tail: 1 }, { tail: -0.6 }, { lean: 1, tail: 0.6 }];
+  put('horse', 0, 5.42, 17.3, POSE.map((q) => () => horse(5.42, 17.3, UP, q)));
+  SLEEPERS.forEach(([x, y, along, m], i) => put('sleeper', i, x, y, [[0, 0], [0.5, 0], [1, 0], [0, 0.25], [0, 0.5], [0, 0.75], [0, 1], [0.5, 1], [1, 1]].map(([b, t]) => () => bedroll(x, y, UP, along, m, true, b, t))));
+  put('washing', 0, 6.2, 14, Array.from({ length: 11 }, (_, n) => () => washing(6.2, 12.1, 15.9, 2.32, (n - 5) / 5)));
+  put('hatch', 0, 20.5, 18.5, Array.from({ length: 6 }, (_, n) => () => hatch(n / 5)));
+  const LIFT = [-1.95, -1.7, -1.45, -1.2, -0.95, -0.72, -0.5, -0.3, -0.14, 0, 0.06, 0.13];
+  put('cage', 0, 20.5, 18.5, [...LIFT.map((z) => () => cage(z, 0)), ...[0.33, 0.66, 1].map((o) => () => cage(0, o))]);
+  const s = (layout as any).stair, stair = { x0: s.x, y0: s.y, x1: s.x + s.long, y1: s.y + s.wide, down: 'x' as const, deep: 0.2 };
+  movers.push({ kind: 'well', i: 0, x: 15.5, y: 18, steps: [null], well: stair });
+  movers.push({ kind: 'fallen', i: 0, x: 15.5, y: 18, steps: [null, take(fallen)] });
+  // (what moves throws its shadow from here, once: the horse; the cage does not)
+  for (const q of take(() => horse(5.42, 17.3, UP))) A.add({ ...q, ghost: true });
   A.seal();
-  const s = (layout as any).stair;
-  return { movers: [], more: {}, stair: { x0: s.x, y0: s.y, x1: s.x + s.long, y1: s.y + s.wide, down: 'x', deep: 0.2 } };
+  return { movers, more: { rows: A.rowsNow(), lift: LIFT }, stair };
 }
 const box3 = (cx: number, cy: number, cz: number, rx: number, ry: number, rz: number): F3 => (x, y, z) => box(x, y, z, cx, cy, cz, rx, ry, rz);
 void oct;
