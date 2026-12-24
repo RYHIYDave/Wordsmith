@@ -17,6 +17,7 @@ His words of today, newest first. Of a golem I had ordered with violet rock, a g
 6. **NEVER FLATTER.** Large forms turn from light into a real dark through as many steps as they need, in clean patches, crisp, no soft gradient, no smooth computer-render shine.
 7. **BOLD FIRST** (rulebook, Pillar 2): half shut eyes see one clear figure in three or four patches. Then the drawing goes on top. Both.
 8. **THE TESTS:** (a) set him into a picture of his own floor, in its light and in its shade: does he look as if he had always been there? (b) cut six places of 40 by 40 dots out of him, eight times enlarged: does each one still tell what it is?
+9. **TWO THAT CAME OUT RIGHT TODAY, look at them:** the Drowned Eye in the inks and the two lights of his own swamp, with the owner's yes (docs/audit/2026-12-24/eye-look/approved.jpg on this branch); the quarry golem, a hill of the quarry's own stone, turf and pine (art/golem-right 458f6010b, docs/audit/2026-12-24/golem-right/moves.jpg; its shape has the owner's yes).
 
 ## 1. The game
 
@@ -321,9 +322,9 @@ git show ebc159a8e3cf629fadf71bf2e1f5f6258ba0dda8:docs/audit/2026-12-23/stoker-a
 git show ebc159a8e3cf629fadf71bf2e1f5f6258ba0dda8:docs/audit/2026-12-23/stoker-anew/look.png > <your scratch>/stoker_look.png      (his painter: src/art/stoker_anew*.ts at the same commit)
 
 What we see in him besides, to be found again in your boss's own way (never his fire, his shovel or his stove):
-1. A light of his own that lights the hall, the floor and the hero, and changes with what he does.
+1. WHERE HIS OWN STORY GIVES HIM A LIGHT (a stoker his fire, a gaoler his lantern, the Drowned Eye his eye) it lights hall, floor and hero and changes with what he does. Who has none gets none: the hall's own light falls on him.
 2. He pays for his great blows: stuck, winded, bent over himself for a second: a piece of acting, and the hero's chance.
-3. The warning is his own stuff where it will fall: cracks that begin to glow, two rails of light. No dots, no dashes, no flat pink field.
+3. The warning is his own stuff where it will fall: his shadow that grows, stone that cracks open, dust that jumps, a line he scratches. No dots, no dashes, no flat pink field, no glow that is not his.
 4. He is quick: 2.8 tiles a second at a walk, a rush faster than the hero, 0.2 to 0.4 s between two moves.
 5. His voice is rare and made for him. His end is a scene.
 
@@ -434,7 +435,7 @@ His words: "The chain looks really bad.  I think that's the same problem with th
 - EVERYTHING HE HOLDS IS PART OF HIM: chain, stone, lantern, bell, key are painted by the same hand as his body (section 20) and stand in the line-up with him. A chain is dark iron in flat pieces with edges, links by turns broadside and edge-on, never fat even rings with a shine; it sags, coils on the floor, drags, scrapes, and goes taut with a jerk. The Warden's chains passed (art/warden-redraw 205a5dd13).
 - WEIGHT IS SEEN IN THE BODY, before and after the blow: the chain goes taut first, then arms, back and knees go down; he leans away from what he swings; it scrapes and throws dust before it leaves the floor; slow up, quick down; it lands and STAYS lying where it fell till he hauls it again. A heavy thing that hangs in the air beside its bearer is a fault, in every picture. Go through your film one frame at a time and ask of each: what holds this up?
 - THE HALL TELLS WHO LIVES THERE. Before a film of a fight goes to the owner, look at the hall without anybody in it: could one tell whose it is? Things of his along the walls, behind columns, overhead, on the floor where nobody fights; one great thing in the middle or none; nothing that hides a blow. An empty floor with four bare walls goes back.
-- THE LOOK THAT CAME BACK RIGHT: the Drowned Eye painted again out of flat slabs of peat, bark and mud (art/eye-fight a095aaad3, docs/audit/2026-12-23/eye-fight/his_paint.png and line_up.png): the same creature, one hand with the others.
+- THE LOOK THAT GOT HIS YES (24 December): the Drowned Eye in the inks and the two lights of his own swamp: docs/audit/2026-12-24/eye-look/approved.jpg on this branch; the tools that painted it: tools/eye3d.
 
 
 ## 22 HIS RULEBOOK ON BOSSES: a fight is long from what one dodges, never from more life (found again 24 December)
@@ -499,13 +500,14 @@ His words, of everything of the last night: "I feel like the stuff coming out is
   6. THREE OR FOUR MATERIALS that differ in colour AND in lightness; the strongest contrast at head and hands. Not everything of one brown.
   7. IT LEANS: weight on one leg, a bent back, a cocked head. Nobody stands like a pin.
 - HOW: the solid (src/art/anew_solid.ts and its kin) gives form and light, and that is only HALF the work. On top comes what is DRAWN: eyes, brow, mouth, seams, straps, buckles, folds, chips, trims, laid on the body in the body's own places so that they turn and move with it. A mark is two dots at least, or a line of three; what cannot be kept steady from picture to picture is left out.
-- This does not undo section 26: large shapes first. Half shut the eyes: three or four patches. Open them: somebody made this. "At most three tones" there meant the PATCHES one sees with half shut eyes; a material has five to seven tones, turning to violet in the dark.
+- This does not undo section 26: large shapes first. Half shut the eyes: three or four patches. Open them: somebody made this. "At most three tones" there meant the PATCHES one sees with half shut eyes; a material has as many tones as it needs, in the inks of its own place, in light and in shade.
 - THE SHEET FOR ME, before anything moves: (a) eight sides, four times enlarged; (b) the outline alone; (c) at one time on two floors of the game beside the hero; (d) old, now and new beside three of the good ones above and beside the Stoker (his bar); (e) the head eight times enlarged from three sides. Write under it which is the weakest part. If you would not bet on "that is as good as the Queen's Guard", do it once more before you send it.
 
 ## 30. ONE MUST SEE THE BOSS (24 December, late morning: thirteen new boss fights laid beside the Stoker)
 Four are as good as he is (Fleshmancer, Warped Wordsmith, Princess, Scraper and Quill), five nearly, four go back, and three of those four for ONE reason: at the phone's size one does not find the boss. The Stoker is a fire in a black hall. The Mist Wolf is grey-blue in grey-blue fog, the Queen of glass is violet in a violet hall, the Turnkey is black in a dark room. Good drawing that nobody sees is not good.
-- A boss is the BRIGHTEST or the DARKEST large thing in his hall, and his main colour is nowhere else in it. Test: a still at one time, made four times smaller and grey: cover the name and the bar; is he found in half a second? Measure: his body's middle lightness and the floor's round him are at least 50 of 255 apart, in every act and after every change of the light.
-- He brings his light with him: a lantern, a glowing seam, a lit edge from the window; it moves when he moves.
+- A boss is the BRIGHTEST or the DARKEST large thing in his hall. He is found by LIGHT and by his outline, never by a colour that does not belong there (section 0: his colours are his place's; the quarry golem is the quarry's own stone and one finds him at once). Test: a still at one time, made four times smaller and grey: cover the name and the bar; is he found in half a second? Measure: his body's middle lightness and the floor's round him are at least 50 of 255 apart, in every act and after every change of the light.
+- The hall's light finds him: he stands where it falls (a window, a torn cloud, the sun over a wall), his lit side full, his shade side drawn too and never one black hole. Only where his own story gives him a lamp or a fire does he carry one; then it moves when he moves.
+- THE FLOOR KEEPS ITS STONES: joints, marks and dust are seen in light and in shade; never one flat sheet of colour when a cloud or a light passes over it. A shadow shows WHAT THROWS IT: no ruler-straight dark band, frame or L, no white sheet of sun with four straight edges.
 - NOT TOO MUCH ON HIM (the Troll Chieftain from behind is a haystack): one large thing on his head or back, one material that rules (his skin, his iron, his cloth: at least half of what one sees), the face free and lit. What does not help one to say who he is comes off.
 - The near wall of his hall is cut low: no blank band of wall over a third of the picture.
 
