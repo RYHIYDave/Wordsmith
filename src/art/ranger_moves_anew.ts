@@ -19,6 +19,7 @@ import { WILD } from './moves3';
 import { PLAIN_BOW } from './ranger_up';
 import type { BowAt, BowDraw, BowSkin, RuFrame, RuSide } from './ranger_up';
 import { paintRuMove } from './ranger_up_art';
+import { turnedStage } from './warrior_up';
 import type { Stage } from './skin';
 
 const FR = 1 / 30, B = RU_BODY, R = RU_BATTLE, D = Math.PI / 180;
@@ -455,7 +456,11 @@ export function paintRm(name: string, t: number, side: RuSide, bow?: BowSkin): R
   busy = true;
   WILD.on = false;
   if (x) skin.extras = (st, at, lights, d) => { was0?.(st, at, lights, d); x(st, at, d); };
-  try { return paintRuMove(m, t, side, undefined, bow ?? PLAIN_BOW); } finally { skin.extras = was0; WILD.on = wild; busy = false; }
+  try {
+    const f = paintRuMove(m, t, side, undefined, bow ?? PLAIN_BOW), n = ['big_1', 'big_2', 'big_3'].indexOf(name);
+    if (n >= 0) { const [x, y] = turnedStage(f.drawn.st, f.spin).at(add(f.s.handR, mul(f.s.point, ARROW_LONG * B.tall))); f.lights.push({ x, y, r: 9 + n * 7, color: CYAN[3], a: 0.25 + 0.15 * n }); }
+    return f;
+  } finally { skin.extras = was0; WILD.on = wild; busy = false; }
 }
 export const RM_FPS = 30;
 export const longOf = (name: string): number => Math.round(RM_MOVES[name].motion.keys[RM_MOVES[name].motion.keys.length - 1].at * 30) + (RM_MOVES[name].motion.loop !== undefined ? 0 : 1);
