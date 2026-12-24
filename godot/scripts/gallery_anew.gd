@@ -53,7 +53,8 @@ int flake(vec2 f) {
 	}
 	return d;
 }
-int shaded(int n) { int t = (n - 1) % 9; return t < 5 ? n : n - t + 3; }
+// (out of the light a square is again as dark as its own kind: the light squares and the dark ones)
+int shaded(int n) { int t = (n - 1) % 9; return t < 5 ? n : n - t + (t > 6 ? 3 : 1); }
 int lit_dot(int n, vec2 f) {
 	int t = (n - 1) % 9;
 	if (t < 5) return n;

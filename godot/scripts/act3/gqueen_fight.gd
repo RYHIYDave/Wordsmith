@@ -33,7 +33,7 @@ const PT := {"long": 1.15, "at": 0.5, "off": [-1, 1, 3], "ahead": 2}
 const IN := {"long": 0.95, "go": 0.4, "step": 1.0}
 const SN := {"long": 4.0, "up": 0.75, "throws": 1.75, "down": 3.4}
 const FACTS := [
-	{"id": "gqueen:rake", "clip": "rake", "long": 1.2, "hit": 0.74, "dmg": 0.52, "cooldown": 0.0, "first": 0.0, "after": 0.36, "near": 0.0, "far": 3.1},
+	{"id": "gqueen:rake", "clip": "rake", "long": 1.2, "hit": 0.74, "dmg": 0.42, "cooldown": 0.0, "first": 0.0, "after": 0.36, "near": 0.0, "far": 3.1},
 	{"id": "gqueen:line", "clip": "line", "long": 0.95, "hit": 0.86, "dmg": 0.92, "cooldown": 14.0, "first": 2.0, "after": 0.0, "near": 0.6, "far": 9.5},
 	{"id": "gqueen:fly", "clip": "fly", "long": 0.6, "hit": 0.0, "dmg": 0.92, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 999.0, "forced": true},
 	{"id": "gqueen:land", "clip": "land", "long": 0.8, "hit": 0.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 999.0, "forced": true},
@@ -141,7 +141,7 @@ func _eye_on(m, hero) -> void:
 		return
 	var mid := Iso.to_screen(F["x"], F["y"]) + Vector2(0, -46)
 	var off: Vector2 = mid - Iso.to_screen(hero.world.x, hero.world.y)
-	hero.look_want = Vector2(clampf(off.x * 0.34 + 40.0, -120.0, 140.0), clampf(off.y * 0.62 - 44.0, -128.0, 20.0))
+	hero.look_want = Vector2(clampf(off.x * 0.34 + 40.0, -120.0, 140.0), clampf(off.y * 0.75 - 44.0, -172.0, 20.0))
 
 
 ## How many of her hall's glasses are broken (each that breaks in her moves is one of them, and is not put back).
@@ -249,7 +249,8 @@ func can(m, a: Dictionary, _dist: float, _los: bool) -> bool:
 		return false
 	match id:
 		"gqueen:line":
-			return not line_to(m.world, m.mgr.hero.world).is_empty()
+			var got := line_to(m.world, m.mgr.hero.world)
+			return not got.is_empty() and _lay_line(m, got[0], got[1]).size() > 2
 		"gqueen:point":
 			return FM.rows(m, m.mgr.hero.world).size() >= 2 and not FM.any(m, "gqueen:f_pawn")
 		"gqueen:into", "gqueen:sail":
@@ -293,7 +294,7 @@ func start(m, a: Dictionary, hero) -> void:
 		a1["plain"] = 0
 		a1["since"] = 0.0
 	if not a.get("forced", false):
-		# (whenever she moves, her pieces do)
+		# (how many moves she has begun)
 		a1["beats"] = int(a1.get("beats", 0)) + 1
 	match id:
 		"gqueen:rake":
@@ -349,8 +350,8 @@ func start(m, a: Dictionary, hero) -> void:
 			m.hex_t = 2.2
 			m.hex_more = TG["more"]
 			m.face = (hero.world - m.world).normalized() if hero.world.distance_to(m.world) > 0.05 else m.face
-			a1["glass_at"] = [m.world, -side_way(m.face)]
-			train.lay_through(m.world, -side_way(m.face))
+			a1.erase("glass_at")
+			train.burst_out(m.world, -side_way(m.face))
 			heard(m, "gqueen_fall")
 		"gqueen:sail":
 			# (she turns to the eye with it: the whole sail is seen)
@@ -392,6 +393,9 @@ func found_out(m, hero) -> void:
 func _aim(m, hero) -> void:
 	var v: Vector2 = a1.get("hv", Vector2.ZERO)
 	var got := line_to(m.world, hero.world + v * float(LN["ahead"]))
+	if not got.is_empty() and _lay_line(m, got[0], got[1]).size() < 3:
+		# (a wall before her that way)
+		got = []
 	if got.is_empty():
 		# (he has stepped off them all: she goes by him)
 		got = line_to(m.world, hero.world, true)
@@ -437,8 +441,6 @@ func end(m, a: Dictionary, hero) -> void:
 				a1["glass_at"] = [m.world, -way]
 				train.lay_through(m.world, -way)
 				start_act(m, FACTS, FLY_I, hero)
-		"gqueen:falls":
-			a1.erase("glass_at")
 	if int(a1.get("tug", 0)) == 1:
 		start_act(m, FACTS, TUG_I, hero)
 
@@ -473,7 +475,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, PT["at"]):
 				for q in _marks().rows(m, hero.world):
 					peril(m, "gqueen:f_pawn", Vector2(q[0]) + Vector2(0.5, 0.5), hers(m, "pawn", {"dur": 1e9, "dmg": m._roll() * float(a["dmg"]), "sq": q[0], "way": q[1], "st": "rise", "s": 0.0, "life": 3, "steps": 0,
-						"struck": -9.0, "beat": int(a1.get("beats", 0)), "cracks": [], "side": 0}))
+						"struck": -9.0, "cracks": [], "side": 0}))
 				heard(m, "gqueen_glass_in", 0.7)
 		"gqueen:line":
 			if crossed(t0, t1, LN["turn"]):
@@ -505,8 +507,6 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			_carry(m, 0.9 * (smooth(t1 / 0.34) - smooth(t0 / 0.34)))
 			if crossed(t0, t1, 0.34):
 				hero.kick(4.0)
-			if t1 > 1.0:
-				a1.erase("glass_at")
 		"gqueen:tug":
 			var k := smooth(t1 / 0.5) - smooth(t0 / 0.5)
 			_carry(m, -float(TG["back"]) * k)

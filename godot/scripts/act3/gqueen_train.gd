@@ -173,6 +173,18 @@ func lay_through(at: Vector2, way: Vector2) -> void:
 	through = [at, way]
 
 
+## Out with her, all of it, as the glass flies to pieces: laid the way `way` behind her, or as near it as there is floor for it.
+func burst_out(at: Vector2, way: Vector2) -> void:
+	through = []
+	for k in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6]:
+		var w := way.rotated(k)
+		if range(1, left + 1).all(func(i): return _open(at + w * (0.2 + i * LINK))):
+			way = w
+			break
+	_at = way.angle()
+	_lay(at + way * 0.2, way)
+
+
 ## Whether none of it is behind the glass any more.
 func clear_of() -> bool:
 	for i in left + 1:

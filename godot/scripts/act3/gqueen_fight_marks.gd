@@ -23,12 +23,12 @@ const RAKE_LONG := 2.3
 const RAKE_HALF := 0.5
 const STAYS := 3.6
 const MELT := 0.7
-const BITE := {"every": 0.5, "half": 0.55}
+const BITE := {"every": 0.8, "half": 0.55}
 const Things := preload("res://scripts/act3/gqueen_things.gd")
-const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.55, "fall": 0.17, "r": 1.0, "steps": 7, "most": 17.0, "gap": 0.22}
+const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.55, "fall": 0.17, "r": 1.0, "steps": 7, "most": 17.0, "gap": 0.45}
 const SECOND := {"rise": 0.55, "hit": 1.29, "long": 1.85, "reach": 2.3}
 const RING := {"r": 3.3, "n": 6, "rise": 0.4, "long": 6.4, "shake": 1.3, "aim": 0.55, "life": 2, "hit": 0.8, "wrong": 0.5, "flies": 0.3}
-const SUN := {"rise": 0.45, "from": 0.45, "throws": 1.75, "leg": 0.25, "over": 3.4, "half": 0.5, "every": 0.8, "hit": 0.3, "gone": 0.5}
+const SUN := {"rise": 0.45, "from": 0.45, "throws": 1.75, "leg": 0.25, "over": 3.4, "half": 0.5, "every": 1.2, "hit": 0.3, "gone": 0.5}
 const GOLD: Array[Color] = [Color("#46283c"), Color("#966046"), Color("#ecb254"), Color("#ffe8a0"), Color("#fffffa")]
 
 
@@ -268,7 +268,6 @@ static func _pawn(P, p: Dictionary, dt: float) -> bool:
 				if off.dot(Vector2(f)) < 0.4:
 					p["way"] = Vector2i(int(signf(off.x)), 0) if absf(off.x) >= absf(off.y) else Vector2i(0, int(signf(off.y)))
 					f = p["way"]
-				p["beat"] = int(src.h2.a1.get("beats", 0))
 				p["s"] = 0.0
 				var to := s + f
 				if hero.world.distance_to(_mid(to)) < 0.8:

@@ -102,6 +102,9 @@ func _moves() -> void:
 	var F := QN.hall_frame(M)
 	var mid := Vector2(F["x"], F["y"])
 	var right := Vector2(1, -1).normalized()
+	if M._arg("life") != "":
+		boss.life = boss.max_life * float(M._arg("life"))
+		await _for(1.0)
 	_shot = 0
 	print("GQFILM FROM %d" % Engine.get_process_frames())
 	for q in (M._arg("pose") if M._arg("pose") != "" else "comb,point,late,found,sail,sent,die").split(","):
@@ -317,7 +320,7 @@ func _whole() -> void:
 	var walked := [0.0, 0.0]
 	var was: Vector2 = boss.world
 	var most := float(M._arg("secs")) if M._arg("secs") != "" else 130.0
-	while _now < most and after < 5.4:
+	while _now < most and after < 4.3:
 		await _frame()
 		var dt: float = M.get_process_delta_time()
 		_now += dt
@@ -425,11 +428,11 @@ func _play() -> void:
 		h.auto_attack = false
 		var d: Vector2 = h.world - boss.world
 		var F := QN.hall_frame(M)
-		var mid := Vector2(F["x"], F["y"]) + Vector2(0.6, -0.6)
+		var mid := Vector2(F["x"], F["y"]) + Vector2(-0.8, -1.6)
 		var side := Vector2(-d.y, d.x).normalized()
 		if side.dot(mid - h.world) < 0.0:
 			side = -side
-		var way: Vector2 = side * 0.8 + d.normalized() * clampf(3.1 - d.length(), -1.0, 1.0) * 1.2 + (mid - h.world) * 0.12
+		var way: Vector2 = side * 0.8 + d.normalized() * clampf(3.1 - d.length(), -1.0, 1.0) * 1.2 + (mid - h.world) * 0.3
 		h._turn(-d.normalized())
 		_go(way if not _hot(h.world + way.normalized() * 0.5, 0.3) else Vector2.ZERO)
 		return

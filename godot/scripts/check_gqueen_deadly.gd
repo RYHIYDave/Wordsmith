@@ -1,7 +1,7 @@
 ## HOW DEADLY THE QUEEN OF GLASS'S NEW FIGHT IS (act3/gqueen_fight.gd), as check_ratking_deadly.gd measures the others and in its own lines
 ## (`RKDEADLY {...}`): `--only=gqueendeadly --boss=gqueen --gqueenfight=1 --placesanew=18 --shots=<dir>`; WS_PROFILE_CLS the heroes,
 ## WS_RK_FIGHTS fights each of each hand. What the middling hand reads of her new moves, and what he goes for in the ring of mirrors, is here.
-## With `--far=1` whoever plays keeps six tiles from her, walking off as she comes. Then a line `GQHITS`: each move, how often begun, how often it hit.
+## With `--far=1` whoever plays keeps five to six tiles from her, walking off as she comes. Then a line `GQHITS`: each move, how often begun, how often it hit.
 extends "res://scripts/check_ratking_deadly.gd"
 
 const FF := preload("res://scripts/act3/gqueen_fight.gd")
@@ -100,7 +100,10 @@ func _escape(boss, dangers: Array, t: float) -> Dictionary:
 func _target(boss) -> Dictionary:
 	if M._arg("far") == "1" and FF_id(boss) != "gqueen:inring":
 		var off: Vector2 = h.world - boss.world
-		if off.length() < 5.6:
+		if off.length() >= 4.9:
+			# (far enough: he stands and shoots from there)
+			return {"at": boss.world, "r": 1.7, "real": true}
+		if off.length() < 4.9:
 			# (away from her along whatever way there is most room)
 			var best: Vector2 = h.world
 			var far := -1.0
