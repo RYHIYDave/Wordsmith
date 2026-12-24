@@ -9,9 +9,12 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync, inflateSync } from 'node:zlib';
 import { Px } from '../src/engine/px';
-import { ARMS, AS_CANVAS, AS_SIDES, AS_SPIN, LONE, PAIR, armOf, grinOf, paintAssassin, paintDagger, paintPair, smiled } from '../src/art/heroes6/assassin';
+import { ARMS, AS_CANVAS, AS_SIDES, AS_SPIN, LONE, PAIR, TOLD, paintAssassin, paintDagger, paintPair, smiled, toldOf } from '../src/art/heroes6/assassin';
+import type { RGB } from '../src/art/anew_solid';
 import { MARK, PAID, paintMarks, paintPaid } from '../src/art/heroes6/assassin_fx';
 import { MOVES, frameOf } from '../src/art/heroes6/assassin_moves';
+import { heading } from '../src/art/skeleton';
+import type { V3 } from '../src/art/skeleton';
 import { stage } from '../src/art/skin';
 import { turnedStage } from '../src/art/warrior_up';
 
@@ -41,7 +44,8 @@ if (what === 'paint') {
   const st = turnedStage(stage('front', AS_CANVAS.ax, AS_CANVAS.ay, AS_CANVAS), AS_SPIN[side]);
   for (const [name, m] of Object.entries(MOVES)) for (let i = 0; i < m.frames; i++) {
     const { s, q, around } = frameOf(m, i), f = paintAssassin(s, q, side, around);
-    const pt = [f.point.r, f.point.l].flatMap((p) => { const [x, y] = st.at(p); return [Math.round(x - AS_CANVAS.ax), Math.round(y - AS_CANVAS.ay)]; });
+    const root = (h: V3, az: number, el: number): V3 => { const g = heading(az, el); return [h[0] + g[0] * 3, h[1] + g[1] * 3, h[2] + g[2] * 3]; };
+    const pt = [f.point.r, f.point.l, root(s.handR, q.wAz, q.wEl), root(s.handL, q.pAz, q.pEl)].flatMap((p) => { const [x, y] = st.at(p); return [Math.round(x - AS_CANVAS.ax), Math.round(y - AS_CANVAS.ay)]; });
     put(name, v, i, f.px, AS_CANVAS.ax, AS_CANVAS.ay, pt);
   }
   if (v === 0) {
@@ -52,7 +56,7 @@ if (what === 'paint') {
       put('dagger_stuck', 0, i, paintDagger([Math.cos(w), Math.sin(w), -0.14], 0.45), LONE.ax, LONE.ay);
     }
     for (let i = 0; i < 8; i++) put('marks', 0, i, paintMarks(i + 1), MARK.ax, MARK.ay);
-    for (let i = 0; i < PAID.frames; i++) put('paid', 0, i, paintPaid(i), PAID.ax, PAID.ay);
+    for (let i = 0; i < PAID.frames; i++) { put('paid_behind', 0, i, paintPaid(i, false), PAID.ax, PAID.ay); put('paid_before', 0, i, paintPaid(i, true), PAID.ax, PAID.ay); }
     put('pair', 0, 0, paintPair(), PAIR.ax, PAIR.h / 2);
   }
   mkdirSync(b, { recursive: true });
@@ -83,16 +87,21 @@ if (what === 'paint') {
     for (const p of JSON.parse(readFileSync(`${a}/${v}.json`, 'utf8')) as Pic[]) got.push({ ...p, d: u.subarray(p.at, p.at + p.w * p.h) });
   }
   for (const p of got) for (const c of p.d) if (c) count.set(c, (count.get(c) ?? 0) + 1);
-  // (the few least seen, should there be more than 255, take their nearest; the colours that stand for a count or a blade are never among them)
-  const bytes = (c: number): [number, number, number, number] => [c & 255, (c >>> 8) & 255, (c >>> 16) & 255, c >>> 24], code = (c: number): boolean => { const [r, g, bl] = bytes(c); return !!grinOf(r, g, bl) || !!armOf(r, g, bl); };
-  const by = [...count].sort((p, q) => Number(code(q[0])) - Number(code(p[0])) || q[1] - p[1]), keep = by.slice(0, 255).map((p) => p[0]), no = new Map(keep.map((c, i) => [c, i + 1]));
-  let lost = 0;
+  // (every colour of his own and of his blades is kept. The dots that change with the count come in hundreds of ways, most of them a handful of dots: the ways
+  // most seen are kept, and each of the others takes the one that looks most like it at all nine counts; how far that is off is measured)
+  const bytes = (c: number): [number, number, number, number] => [c & 255, (c >>> 8) & 255, (c >>> 16) & 255, c >>> 24], tells = (c: number): boolean => c >>> 24 === TOLD;
+  const by = [...count].sort((p, q) => Number(tells(p[0])) - Number(tells(q[0])) || q[1] - p[1]), keep = by.slice(0, 255).map((p) => p[0]), no = new Map(keep.map((c, i) => [c, i + 1]));
+  if (tells(by[0][0]) || by.slice(255).some(([c]) => !tells(c))) throw new Error('more colours than there is room for');
+  const nine = (c: number): RGB[] => { const [r, g, bl] = bytes(c); return Array.from({ length: 9 }, (_, k) => toldOf(r, g, bl, k)); }, ways = keep.filter(tells).map((c) => ({ c, n: nine(c) }));
+  let lost = 0, off = 0, all = 0;
+  for (const [c, n] of by) if (tells(c)) all += n * 9;
   for (const [c, n] of by.slice(255)) {
-    const p = bytes(c);
-    let best = 0, most = Infinity;
-    keep.forEach((k, i) => { if (code(k)) return; const q = bytes(k), e = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2 + 9 * (p[3] - q[3]) ** 2; if (e < most) { most = e; best = i + 1; } });
-    no.set(c, best);
+    const mine = nine(c);
+    let best = ways[0], most = Infinity;
+    for (const w of ways) { const e = w.n.reduce((t, q, k) => t + Math.sqrt((q[0] - mine[k][0]) ** 2 + (q[1] - mine[k][1]) ** 2 + (q[2] - mine[k][2]) ** 2), 0); if (e < most) { most = e; best = w; } }
+    no.set(c, no.get(best.c) as number);
     lost += n;
+    off += n * best.n.filter((q, k) => q.some((v, i) => v !== mine[k][i])).length;
   }
   // --- laid on sheets, the tallest first, the same picture once
   const frames: number[][] = [], known = new Map<string, number>(), order = got.map((_, i) => i).sort((p, q) => got[q].h - got[p].h || got[q].w - got[p].w), of = new Array<number>(got.length);
@@ -135,14 +144,15 @@ if (what === 'paint') {
   const lists: Record<string, Record<string, unknown>> = {};
   got.forEach((p, i) => {
     const m = MOVES[p.list];
-    const l = (lists[p.list] ??= m ? { n: m.frames, fps: m.fps, seconds: Math.round((m.frames / m.fps) * 1000) / 1000, sides: 8, loop: p.list === 'big_3' ? 12 : m.loop ? 0 : -1, ...(m.hit !== undefined ? { hit: m.hit, hit_seconds: Math.round((m.hit / m.fps) * 1000) / 1000 } : {}), frames: [], points: [] } : { n: 0, sides: 1, frames: [] });
+    const l = (lists[p.list] ??= m ? { n: m.frames, fps: m.fps, seconds: Math.round((m.frames / m.fps) * 1000) / 1000, sides: 8, loop: p.list === 'big_3' ? 12 : m.loop ? 0 : -1, ...(m.hit !== undefined ? { hit: m.hit, hit_seconds: Math.round((m.hit / m.fps) * 1000) / 1000 } : {}), frames: [], points: [], roots: [] } : { n: 0, sides: 1, frames: [] });
     const fr = l.frames as number[][];
     (fr[p.row] ??= [])[p.i] = of[i];
-    if (p.point) ((l.points as number[][][])[p.row] ??= [])[p.i] = p.point;
+    if (p.point) ((l.points as number[][][])[p.row] ??= [])[p.i] = p.point.slice(0, 4);
+    if (p.point) ((l.roots as number[][][])[p.row] ??= [])[p.i] = p.point.slice(4);
     if (!m) l.n = Math.max(l.n as number, p.i + 1);
   });
   Object.assign(lists.dagger, { note: 'picture i: flying i/32 of a round from the floor\'s x toward its y' });
-  Object.assign(lists.paid, { fps: 30 });
+  for (const l of [lists.paid_behind, lists.paid_before]) Object.assign(l, { fps: 30 });
   const file = { what: 'the Assassin, one byte a dot: tools/heroes6_assassin_bake.ts', density: 2, sides: AS_SIDES, arms: ARMS.map((k) => k.name), marks: 8, colours: `${NAME}-colours.png`, sheets: files, card: { list: 'big_1', side: 1 }, bag: { list: 'stand', side: 0 }, lists, frames };
   writeFileSync(`${OUT}/${NAME}.json`, JSON.stringify(file));
   disk += JSON.stringify(file).length;
@@ -151,6 +161,6 @@ if (what === 'paint') {
   const read = files.map((f, n) => back(`${OUT}/${f}`, SHEET, tall[n]));
   got.forEach((p, i) => { const [s, X, Y] = frames[of[i]]; for (let r = 0; r < p.h; r++) for (let c = 0; c < p.w; c++) { const v = p.d[r * p.w + c]; if (read[s][(Y + r) * SHEET + X + c] !== (v ? no.get(v) : 0)) wrong++; } });
   if (wrong || !existsSync(`${OUT}/${NAME}.json`)) throw new Error(`${wrong} dots are not as painted`);
-  console.log(`ASSASSIN BAKED: ${got.length} places, ${frames.length} pictures, ${files.length} sheets, ${count.size} colours (${lost} dots took their nearest), ${(disk / 1e6).toFixed(2)} MB on disk, ${(held / 1048576).toFixed(1)} MB held; read back, 0 dots wrong`);
+  console.log(`ASSASSIN BAKED: ${got.length} places, ${frames.length} pictures, ${files.length} sheets, ${count.size - by.slice(255).length} colours of ${count.size} (of the dots that change with the count ${((100 * off) / all).toFixed(1)} in a hundred show a tone beside their own), ${(disk / 1e6).toFixed(2)} MB on disk, ${(held / 1048576).toFixed(1)} MB held; read back, 0 dots wrong`);
   for (const [n, l] of Object.entries(lists)) console.log([n, l.n, l.fps ?? '', l.seconds ?? '', l.loop ?? '', l.hit ?? '', l.hit_seconds ?? ''].join(' | '));
 }
