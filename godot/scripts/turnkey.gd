@@ -15,6 +15,8 @@
 extends "res://scripts/keybearers.gd".Bearer
 
 const KB := preload("res://scripts/keybearers.gd")
+## (PAINTED ANEW, behind its switch, off: with it on turnkey_key.gd is his, over this)
+const New := preload("res://scripts/turnkey_anew.gd")
 
 ## (his walk: the pace his pictures are painted for; he comes as near as 1.2 tiles, and sets off again past 1.6)
 const GAIT := {"pace": 1.6, "cycle": 1.0, "setOff": 0.0, "halt": 0.0, "stopAt": 1.2, "slack": 0.4}
@@ -31,6 +33,7 @@ var tm: Dictionary = {}
 
 
 func begun(m) -> void:
+	New.dress(m)
 	tm = _times()
 	var walk: float = m.art.length("walk") if m.art.has("walk") else 1.0
 	GAIT_NOW["cycle"] = walk if walk > 0.0 else 1.0
@@ -40,6 +43,13 @@ func begun(m) -> void:
 		{"id": "tk_irons", "clip": "irons", "long": maxf(1.2, m.art.length("irons")), "hit": float(tm.get("throw", 1.05)), "dmg": IRONS_SHARE,
 			"cooldown": IRONS_EVERY, "first": 1.0, "after": 0.5, "near": IRONS_NEAR, "far": IRONS_FAR},
 	]
+
+
+## What is shown of him (monster.gd _show): his own lists as ever.
+func shown(m) -> Dictionary:
+	if New.mine(m):
+		New.shows(m)
+	return {}
 
 
 var GAIT_NOW := GAIT.duplicate()
@@ -54,7 +64,7 @@ func _acts() -> Array:
 
 
 static func _times() -> Dictionary:
-	var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/turnkey8.json"))
+	var d = JSON.parse_string(FileAccess.get_file_as_string(New.moments()))
 	return d.get("cell_row", {}) if d is Dictionary else {}
 
 
@@ -112,15 +122,19 @@ func _ended(m, a: Dictionary) -> void:
 func died(m) -> void:
 	var hand: int = act["hand"] if act != null else 1
 	var at := KB.Kit.beside(m.world, m.face, hand, 0.15, 0.75)
+	if New.mine(m):
+		at = New.key_at(m)
 	if not m.mgr.map.walkable(floori(at.x), floori(at.y)):
 		at = m.world
-	var key := KB.TempleKey.new()
+	var key = New.vault_key() if New.mine(m) else KB.TempleKey.new()
 	key.mgr = m.mgr
 	key.at = at
 	key.from = m.world
 	key.what = "vaultkey"
 	key.label_text = KEY_NAME
 	m.mgr.stands.add_child(key)
+	if New.mine(m):
+		New.key_hid(key)
 	var r = _row(m)
 	if r != null:
 		r.key_node = key

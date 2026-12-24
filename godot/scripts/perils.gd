@@ -14,6 +14,7 @@ const Anew := preload("res://scripts/anew.gd")
 const Ink := preload("res://scripts/ink.gd")
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Iso := preload("res://scripts/iso.gd")
+const TurnkeyLock := preload("res://scripts/turnkey_lock.gd")
 const Facings := preload("res://scripts/facings.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const MM := preload("res://scripts/monster_moves.gd")
@@ -292,6 +293,8 @@ func clear() -> void:
 ## A blow of the hero's that reaches `rad` round `at` (game.ts breakProps, bosses.floorBlow): what a kind of its own has lying on the
 ## floor there takes it too (the Princess's snare: act3/pr_marks.gd).
 func floor_blow(at: Vector2, rad: float) -> void:
+	# (the Turnkey's cage: turnkey_lock.gd)
+	TurnkeyLock.struck(at, rad)
 	for p in list:
 		if p["kind"] == "a1" and str(p.get("a1", "")).begins_with("princess:"):
 			PRM.floor_blow(self, p, at, rad)

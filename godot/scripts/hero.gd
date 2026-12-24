@@ -1996,6 +1996,15 @@ func _process(dt: float) -> void:
 		hush_t = maxf(0.0, hush_t - on)
 		if hush_t == 0.0:
 			loadout.set_hushed(false)
+	# (a button of his locked: its time, and no longer; and what is asked of it goes for nothing)
+	_shut_step(dt, on)
+	# (a word of his struck out: its time, and no longer)
+	word_back += on
+	if loadout.struck != null:
+		word_t -= on
+		word_age += on
+		if word_t <= 0.0:
+			word_home()
 	if shock_t > 0.0:
 		shock_t -= on
 	if burn_t > 0.0:
@@ -2042,7 +2051,7 @@ func _process(dt: float) -> void:
 		if roll == null:
 			roll = Roll.new(self)
 			roll.make_fx()
-		match _space.step(Input.is_action_pressed("lunge") and scene_pace <= 0.0, dt):
+		match _space.step(Input.is_action_pressed("lunge") and scene_pace <= 0.0 and shut_i != 2, dt):
 			"roll":
 				auto_roll = world + (way.normalized() if way != Vector2.ZERO else (_pointer(way, Roll.ROLL["range"]) - world).normalized()) * Roll.ROLL["range"]
 			"move":
@@ -2071,7 +2080,7 @@ func _process(dt: float) -> void:
 		auto_lunge = Vector2.INF
 		if Input.is_action_just_pressed("lunge") and scene_pace <= 0.0 and not SwipeHold.on:
 			lunge_at = _pointer(way, LUNGE["range"])
-		if lunge_at != Vector2.INF and _lunge_cd <= 0.0 and _act != "lunge" and not hooked and move_open(2):
+		if lunge_at != Vector2.INF and _lunge_cd <= 0.0 and _act != "lunge" and not hooked and answers(2):
 			if mana < mana_of(2):
 				no_mana()
 			else:
@@ -2096,10 +2105,10 @@ func _process(dt: float) -> void:
 		can_walk = not hooked
 		slow = kit.walk_slow()
 	else:
-		var strike_asked := (Input.is_action_just_pressed("attack") and scene_pace <= 0.0 and Engine.get_process_frames() != click_dropped_frame) or auto_attack
+		var strike_asked := shut_i != 0 and ((Input.is_action_just_pressed("attack") and scene_pace <= 0.0 and Engine.get_process_frames() != click_dropped_frame) or auto_attack)
 		whirl_held = (Input.is_action_pressed("whirl") and scene_pace <= 0.0) or auto_whirl
 		auto_attack = false
-		if not move_open(1) or ring_lock:
+		if not answers(1) or ring_lock:
 			whirl_held = false
 		if whirl_held and _whirl_cd <= 0.0 and (_act == "" or (_act == "strike" and _landed)) and mana < mana_to_begin(1):
 			if Input.is_action_just_pressed("whirl") or auto_whirl:
@@ -3199,6 +3208,8 @@ func _fall() -> void:
 	if kit != null and kit.has_method("turn_man"):
 		kit.turn_man()
 	alive = false
+	button_home()
+	word_home()
 	sfx.voice(cls, "death")
 	# (the hero falls, its own recorded sound under his cry: the new sound batch, sfx.gd NEW_SOUNDS)
 	sfx.play_new("death", -2.0)
@@ -3235,6 +3246,92 @@ func hush(secs := HUSH_FOR) -> void:
 		return
 	hush_t = maxf(hush_t, secs)
 	loadout.set_hushed(true)
+
+
+## A BUTTON OF HIS LOCKED for `secs` at the most (the Turnkey painted anew, turnkey_key.gd): 0 his tap, 1 his hold, 2 his swipe (the roll and the swipe's move). A MASK, as a word
+## struck out is (below): it is kept here alone, never in his loadout nor in the save, and it is off when its time is up, when he falls, when he leaves the floor, or when
+## it is struck open (button_home). `shut_age`: how long it has been on; `shut_back`: how long since it came off; `shut_try`: since he last pressed it.
+var shut_i := -1
+var shut_t := 0.0
+var shut_age := 0.0
+var shut_back := 9.0
+var shut_was := -1
+var shut_try := 9.0
+
+
+func button_shut(i: int, secs: float) -> bool:
+	if not alive or i < 0 or i > 2 or (i > 0 and not move_open(i)):
+		return false
+	shut_i = i
+	shut_t = secs
+	shut_age = 0.0
+	shut_try = 9.0
+	return true
+
+
+func button_home() -> void:
+	shut_t = 0.0
+	if shut_i >= 0:
+		shut_was = shut_i
+		shut_back = 0.0
+		shut_i = -1
+
+
+## Whether move `i` answers him now: open to him by his level, and its button not locked.
+func answers(i: int) -> bool:
+	return shut_i != i and (i == 0 or move_open(i))
+
+
+## A press on the locked one: a dull sound and the padlock jolts, not again for a moment.
+func _shut_step(dt: float, on: float) -> void:
+	shut_back += dt
+	shut_try += dt
+	if shut_i < 0:
+		return
+	shut_t -= on
+	shut_age += dt
+	if shut_t <= 0.0:
+		button_home()
+		return
+	var asked := false
+	match shut_i:
+		0:
+			asked = auto_attack or Input.is_action_just_pressed("attack")
+			auto_attack = false
+		1:
+			asked = Input.is_action_just_pressed("whirl")
+			auto_whirl = false
+		2:
+			asked = auto_roll != Vector2.INF or auto_lunge != Vector2.INF or Input.is_action_just_pressed("lunge")
+			auto_roll = Vector2.INF
+			auto_lunge = Vector2.INF
+	if asked and shut_try > 0.5 and scene_pace <= 0.0:
+		shut_try = 0.0
+		sfx.play("deny")
+
+
+## A WORD OF HIS STRUCK OUT for `secs` at the most (the Censor painted anew; loadout.gd `struck`: a mask, nothing of his is written). It comes home
+## when its time is up, when he falls, when he leaves the floor, or when he has struck it loose (word_home). `word_back`: how long since it came.
+var word_t := 0.0
+var word_age := 0.0
+var word_back := 9.0
+var word_was = null
+
+
+func word_struck(i: int, side: String, idx: int, secs: float) -> bool:
+	if not alive or not loadout.strike_out(i, side, idx):
+		return false
+	word_t = secs
+	word_age = 0.0
+	return true
+
+
+func word_home() -> void:
+	word_t = 0.0
+	if loadout.struck != null:
+		word_was = loadout.struck
+		word_back = 0.0
+		loadout.give_back()
 
 
 ## (game.ts lastWordsKill, REAPING in front) Every wait of his moves that is running shortened by `secs`.
@@ -3283,6 +3380,8 @@ func fresh_place() -> void:
 	for k in ["bleed_by", "bleed_src", "bleed_from"]:
 		foe_hi.erase(k)
 	_worse = {}
+	button_home()
+	word_home()
 	# (ACT 2, THE HUSH: none carries off the place; his words are his again: game.ts clearLevel)
 	hush_t = 0.0
 	loadout.set_hushed(false)
