@@ -5,8 +5,9 @@
 //   HELM: an old great helm, straight-sided, flat on top, riveted of plates, one slit with two pink sparks in it, breathing holes on the right cheek.
 //   CREST and CAPE: one torn wine red cloth. SHOULDERS: two rusted caps of two lames each. All the rest of him is BARE BONE.
 import { CHAMPION, momentOf } from './new_mobs3';
-import type { Moment } from './new_mobs3';
+import type { MobMove, Moment } from './new_mobs3';
 import { RAMPS, SIDES } from './dead_solid';
+import { P } from './picked_colours';
 import type { Picture } from './dead_solid';
 import { Figure, add, clamp, cross, dot, hash, len, lerp3, mul, noise, norm, paintPicked, plus, step, sub } from './picked_solid';
 import type { Look, Touch, V3 } from './picked_solid';
@@ -15,26 +16,8 @@ const TAU = Math.PI * 2, D = Math.PI / 180;
 const K = 1.18 * 1.05, B = CHAMPION.build;
 type F3 = readonly [V3, V3, V3];
 
-// --- WHAT HE IS MADE OF: seven tones each, the dark first. The darks are the prison's and the yard's own (yard_anew.ts: stone, iron, cloth, bone). ---
-export const enum P { Bone, Iron, Rust, Wine, Cord, Steel, Void, Pink, Air }
-const rgb = (s: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) as [number, number, number];
-const ramp = (...s: string[]): [number, number, number][] => s.map(rgb);
-export const PICKED_RAMPS = [
-  /* bone  */ ramp('#2a1e4c', '#4a3a6a', '#75628a', '#a894a2', '#d6c4ae', '#f2e5c4', '#fffbea'),
-  /* iron  */ ramp('#16143a', '#262654', '#3a3c70', '#53588c', '#7178a6', '#9ba6c4', '#dfe8ee'),
-  /* rust  */ ramp('#241232', '#40203e', '#643246', '#8c4a48', '#b26a4c', '#d49460', '#f2c890'),
-  /* wine  */ ramp('#220a28', '#3a1034', '#58183f', '#7c264e', '#a03a5e', '#c25a70', '#e68c90'),
-  /* cord  */ ramp('#160f2a', '#281a3a', '#40294a', '#5e3e54', '#80585c', '#a67c6a', '#d2ae8c'),
-  /* steel */ ramp('#1a1a40', '#30325e', '#4a5080', '#6c76a0', '#98a4c2', '#c8d4e2', '#fbfdf8'),
-  /* void  */ ramp('#0e0a22', '#0e0a22', '#120d2a', '#171132', '#1c1539', '#211a40', '#261e47'),
-  /* pink  */ ramp('#7a1058', '#c0206a', '#ff4f8a', '#ff4f8a', '#ff86aa', '#ffc4d2', '#fff4ea'),
-  /* air   */ ramp('#3a3560', '#565078', '#787090', '#9c92a6', '#c2b6ba', '#e2d8cc', '#fff8ea'),
-];
-/** The seam: October's own deep indigo. */
-export const SEAM = rgb('#130f30');
+/** Where these stuffs begin in the one list of colours (dead_solid.ts PALETTE): after the seam and the edge of light. */
 const FIRST = 2 + RAMPS.length * 7 + 2;
-/** What is added to the dead's one list of colours (dead_solid.ts PALETTE): the seam, the edge of light as strong as the rulebook has it, then these stuffs. */
-export const PICKED_COLOURS = [[...SEAM, 255], [255, 79, 138, 110], ...PICKED_RAMPS.flatMap((r) => r.map((c) => [...c, 255]))] as [number, number, number, number][];
 export const CHAMPION_LOOK: Look = {
   stuffs: [
     /* bone  */ { base: 0.35, gain: 0.66 },
@@ -133,11 +116,11 @@ function trunk(o: Figure, m: Moment, eye: V3): void {
       for (let k = 0; k < n; k++) L += len(sub(pts[k + 1], pts[k]));
       // (one rib of his is broken: the third on his left, short of the breastbone)
       const cut = i === 2 && y > 0 ? 3 : 0;
-      const piece = o.piece(P.Bone, 'ribs', { dk: 0.06, paint: (u) => (far[clamp(Math.round((u / L) * n) + cut, 0, n)] ? { dk: -0.42 } : u < L * 0.14 && !cut ? { dk: -0.13 } : Math.abs(u - L * (0.3 + 0.09 * i)) < 0.5 && (i + y) % 3 === 0 ? { dk: -0.2 } : null) });
+      const piece = o.piece(P.Bone, 'ribs', { dk: -0.07, paint: (u) => (far[clamp(Math.round((u / L) * n) + cut, 0, n)] ? { dk: -0.42 } : u < L * 0.14 && !cut ? { dk: -0.13 } : Math.abs(u - L * (0.3 + 0.09 * i)) < 0.5 && (i + y) % 3 === 0 ? { dk: -0.2 } : null) });
       o.tube(piece, pts.slice(cut), r.slice(cut), { n: 8 });
     }
   });
-  const br = o.piece(P.Bone, 'breast', { paint: (u) => (Math.abs((u % 2.4) - 1.2) < 0.34 ? { dk: -0.16 } : null) });
+  const br = o.piece(P.Bone, 'breast', { dk: -0.04, paint: (u) => (Math.abs((u % 2.4) - 1.2) < 0.34 ? { dk: -0.16 } : null) });
   o.tube(br, [plus(s.neck, C, 4.0 * K, 0, -1.0 * K), plus(s.neck, C, 4.5 * K, 0, -3.6 * K), plus(s.neck, C, 4.9 * K, 0, -7.0 * K), plus(s.neck, C, 4.8 * K, 0, -8.6 * K)], [1.5, 1.15, 1.1, 0.6], { flat: [cf, 0.7] });
   // --- the collar bones and the shoulder blades ---
   for (const y of [1, -1]) {
@@ -210,7 +193,7 @@ function sword(o: Figure, m: Moment): void {
   // the guard: a bar, broader to its ends, an old clout at its middle
   const g = o.piece(P.Steel, 'guard', { bold: 1.1, dk: -0.06, paint: (u, v) => (Math.abs(u - 4.6) < 1 && v > 0.3 ? { m: P.Rust, dk: 0 } : Math.abs(u + 6.1) < 0.8 ? { m: P.Rust, dk: 0 } : null) });
   const gc = add(h, mul(p, GUARD - 0.2));
-  o.bar(g, gc, w, mul(p, 1), mul(t, 1), [[-8, 1.15, 1.15], [-6.9, 1.5, 1.4], [-5.4, 0.95, 1.0], [-1.6, 1.0, 1.1], [0, 1.35, 1.5], [1.6, 1.0, 1.1], [5.4, 0.95, 1.0], [6.9, 1.5, 1.4], [8, 1.15, 1.15]], [[1, 0.55], [0.55, 1], [-0.55, 1], [-1, 0.55], [-1, -0.55], [-0.55, -1], [0.55, -1], [1, -0.55]]);
+  o.bar(g, gc, w, mul(p, 1), mul(t, 1), [[-7.3, 1.15, 1.15], [-6.3, 1.5, 1.4], [-5.0, 0.95, 1.0], [-1.6, 1.0, 1.1], [0, 1.35, 1.5], [1.6, 1.0, 1.1], [5.0, 0.95, 1.0], [6.3, 1.5, 1.4], [7.3, 1.15, 1.15]], [[1, 0.55], [0.55, 1], [-0.55, 1], [-1, 0.55], [-1, -0.55], [-0.55, -1], [0.55, -1], [1, -0.55]]);
   // the grip, bound in cord that runs round it; the wheel of its pommel
   const gr = o.piece(P.Cord, 'hilt', { paint: (u, v) => { const k = (((u * 0.62 + v) % 1) + 1) % 1; return { dk: k < 0.34 ? -0.2 : 0.06 }; } });
   o.tube(gr, [add(h, mul(p, 1.2)), add(h, mul(p, -3)), add(h, mul(p, -HILT))], [1.1, 1.2, 1.0]);
@@ -257,11 +240,13 @@ function arm(o: Figure, m: Moment, y: number, holds: boolean): void {
   }
 }
 
+/** How much of the roundness of the helm's flat top is seen (1: as the camera truly would; October: none). */
+const TOP_SEEN = 0.3;
 /** HIS GREAT HELM, and the jaw under it. Heights on it: 0 its lower edge, 1 its flat top. */
-function helm(o: Figure, m: Moment, glare: number): { top: V3; F: F3; HD: number } {
+function helm(o: Figure, m: Moment, glare: number, eye: V3): { top: V3; F: F3; HD: number } {
   const { s, q } = m, F = s.face as F3, [ff, fl, fu] = F;
-  const HD = 5.3 * K + 0.7, HW = 5.1 * K + 0.9, cran = plus(s.head, F, -0.4 * K, 0, 1.2 * K);
-  const bot = plus(cran, F, 0.2, 0, -4.7 * K * 0.62), top = plus(cran, F, -0.2, 0, 4.7 * K + 3.0), tall = len(sub(top, bot));
+  const HD = 5.3 * K + 0.4, HW = 5.1 * K + 0.6, cran = plus(s.head, F, -0.4 * K, 0, 1.2 * K);
+  const bot = plus(cran, F, 0.2, 0, -4.7 * K * 0.62), top = plus(cran, F, -0.2, 0, 4.7 * K + 4.2), tall = len(sub(top, bot));
   // the neck's joints, the jaw
   o.part = 'neck';
   for (const k of [0.05, 0.4, 0.75]) { const v = o.piece(P.Bone, 'neck', { dk: -0.08 }); const c = lerp3(s.neck, s.skull, k); o.tube(v, [add(c, mul(fu, -0.6)), c, add(c, mul(fu, 0.6))], [1.5, 1.15, 1.5]); }
@@ -270,30 +255,33 @@ function helm(o: Figure, m: Moment, glare: number): { top: V3; F: F3; HD: number
   const jaw = o.piece(P.Bone, 'jaw', { dk: -0.04 });
   const J = (a: number): V3 => add(add(hinge, mul(jf, 3.3 * K + Math.cos(a) * 2.6 * K)), add(mul(fl, Math.sin(a) * 3.3 * K), mul(fu, -1.6 * K)));
   o.tube(jaw, Array.from({ length: 11 }, (_, i) => J((i / 10 - 0.5) * 3.3)), Array.from({ length: 11 }, (_, i) => 1.35 - 0.2 * Math.abs(i / 10 - 0.5)));
-  // the helm
+  // the helm (seen, as October drew it, more from the side than the rest of him: straight-sided, flat on top, a box with a slit)
+  const flatEye = norm([eye[0], eye[1], 0]);
   o.part = 'helm';
   const wide = (k: number): number => (k < 0.06 ? 1.05 : k < 0.6 ? 1 + 0.02 * (k / 0.6) : 1.02 - (k - 0.6) * 0.1);
   /** Round it, `a` degrees from straight ahead to his left: a keel before, the sides nearly straight. */
   const skin = (a: number, k: number, more = 0): V3 => {
     const c = Math.cos(a * D), z = Math.sin(a * D), keel = Math.max(0, 1 - Math.abs(a) / 40) * 0.75, e = 1 + 0.035 * (1 - Math.cos(4 * a * D)) / 2;
-    return add(lerp3(bot, top, k), add(mul(ff, c * (HD * wide(k) * e + keel + more)), mul(fl, z * (HW * wide(k) * e + more))));
+    const d = add(mul(ff, c * (HD * wide(k) * e + keel + more)), mul(fl, z * (HW * wide(k) * e + more)));
+    return add(add(lerp3(bot, top, k), d), [0, 0, (1 - TOP_SEEN) * 0.577 * dot(d, flatEye)]);
   };
   const out = (a: number): V3 => norm(add(mul(ff, Math.cos(a * D) / HD), mul(fl, Math.sin(a * D) / HW)));
   const RIVETS: readonly (readonly [number, number])[] = [[-135, 0.89], [-90, 0.89], [-45, 0.89], [0, 0.89], [45, 0.89], [90, 0.89], [135, 0.89], [180, 0.89], [-104, 0.62], [-104, 0.36], [-104, 0.13], [104, 0.62], [104, 0.36], [104, 0.13]];
-  const SL = 0.52, HALF_SLIT = 0.066;
+  const SL = 0.5, HALF_SLIT = 0.074;
   const iron = (u: number, k: number): Touch | null => {
     const a = u, A = Math.abs(a), l = (a * D) * HD, z = k * tall;
     // (its lower edge is eaten away in two places)
     if (k < 0.05 + 0.1 * step(9, 0, Math.abs(a - 62)) + 0.13 * step(8, 0, Math.abs(a + 158))) return { gone: true };
-    if (A < 60 && Math.abs(k - SL) < HALF_SLIT) return { m: P.Void, tone: 0 };
-    if (A < 66 && k > SL && k < SL + HALF_SLIT + 0.085) return { dk: 0.2 };
-    if (A < 66 && k < SL && k > SL - HALF_SLIT - 0.07) return { dk: 0.06 };
+    if (A < 68 && Math.abs(k - SL) < HALF_SLIT) return { m: P.Void, tone: 0 };
+    if (A < 74 && k > SL && k < SL + HALF_SLIT + 0.085) return { dk: 0.2 };
+    if (A < 74 && k < SL && k > SL - HALF_SLIT - 0.07) return { dk: 0.06 };
     if (k < 0.1) return { dk: 0.14 };
     if (k < 0.8 && k > 0.735) return { dk: -0.26 };
     // (rust: out of every rivet, in runs down from the band, up from the wet lower edge)
     let r = noise(l * 0.34 + 40, z * 0.3, 31) * 0.86 + noise(l * 1.1, z * 0.9 + 9, 7) * 0.14;
     for (const [ra, rk] of RIVETS) { const da = Math.abs(((a - ra + 540) % 360) - 180) * D * HD, dz = (rk - k) * tall; if (da < 1.3 && dz > -0.8 && dz < 2 + 3 * hash(ra, rk * 10)) r += 0.12 * (1 - da / 1.3); }
     r += 0.16 * step(0.26, 0.06, k);
+    if (a > -58 && a < -8 && k < 0.42) r -= 0.3;
     if (r > 0.7) return { m: P.Rust, dk: r > 0.78 ? -0.14 : -0.02 };
     // (the seam of its two plates at each side; the ridge down its face)
     if (Math.abs(A - 96) < 5) return { dk: -0.18 };
@@ -302,21 +290,21 @@ function helm(o: Figure, m: Moment, glare: number): { top: V3; F: F3; HD: number
     const dx = (a - 38) / 15, dy = (k - 0.67) / 0.08;
     if (dx * dx + dy * dy < 1) return { dk: dx + dy * 0.8 > 0.2 ? -0.16 : 0.14 };
     if (Math.abs(a + 74 - k * 26) < 3 && k > 0.12 && k < 0.42) return { dk: 0.2 };
-    return k > 0.8 ? { dk: 0.1 } : null;
+    return k > 0.94 ? { dk: 0.2 } : k > 0.8 ? { dk: 0.06 } : null;
   };
   const h = o.piece(P.Iron, 'helm', { paint: (u, k) => iron(u, k) });
   const N = 40, KS = [0, 0.06, 0.12, 0.3, 0.45, 0.6, 0.735, 0.8, 0.92, 1];
   o.net(h, KS.map((k) => Array.from({ length: N + 1 }, (_, j) => skin(-180 + (360 * j) / N, k, k > 0.79 ? 0.3 : 0))), (i, j) => [-180 + (360 * j) / N, KS[i]], { closed: true });
   // its flat top: a plate let in, its rim turned up, a dent and a stain on it
-  const lid = o.piece(P.Iron, 'helm', { dk: 0.02, paint: (r, a) => (r > 0.86 ? { dk: 0.12 } : r > 0.45 && Math.abs(a) < 2.2 ? null : noise(r * 3 * Math.cos(a) + 5, r * 3 * Math.sin(a) + 5, 13) > 0.68 ? { m: P.Rust, dk: -0.05 } : null) });
+  const lid = o.piece(P.Iron, 'helm', { dk: 0.06, dull: true });
   const LR = [0.02, 0.4, 0.74, 0.88, 1];
   o.net(lid, LR.map((r) => Array.from({ length: 25 }, (_, j) => { const a = (j / 24) * 360 - 180, e = skin(a, 1); return add(lerp3(top, e, r), mul(fu, 0.35 * (1 - r))); })), (i, j) => [LR[i], ((j / 24) * 360 - 180) * D], { closed: true });
   for (const [a, k] of RIVETS) o.mark(h, skin(a, k, 0.5), P.Iron, k > 0.8 ? 6 : 5, { n: out(a) });
   // breathing holes on his right cheek
-  for (const [a, k] of [[-25, 0.32], [-43, 0.32], [-25, 0.17], [-43, 0.17], [-34, 0.245]] as const) o.mark(h, skin(a, k, 0.1), P.Void, 0, { n: out(a) });
+  for (const [a, k] of [[-24, 0.29], [-43, 0.29], [-24, 0.13], [-43, 0.13], [-33.5, 0.21]] as const) o.mark(h, skin(a, k, 0.1), P.Void, 0, { n: out(a) });
   // the two sparks in the slit: a hot middle, the pink beside it
   if (glare > 0.05) for (const y of [-1, 1]) {
-    const a = y * 18, big = glare > 1.25;
+    const a = y * 17, big = glare > 1.25;
     o.mark(h, skin(a, SL, 0), P.Pink, glare > 0.5 ? 3 : 1, { n: norm(add(ff, mul(fl, y * 0.25))), w: big ? 3 : 2, h: 2, eye: glare > 0.4, through: 2.4, on: P.Void });
     if (glare > 0.5) o.mark(h, skin(a, SL, 0.1), P.Pink, 6, { n: norm(add(ff, mul(fl, y * 0.25))), w: big ? 2 : 1, h: 1, through: 2.6, on: P.Void });
   }
@@ -324,28 +312,36 @@ function helm(o: Figure, m: Moment, glare: number): { top: V3; F: F3; HD: number
 }
 
 /** The crest: the cape's own cloth torn into tongues along his crown, streaming back, and what is left of it down the back of the helm. */
-function crest(o: Figure, m: Moment, at: { top: V3; F: F3; HD: number }): void {
+function crest(o: Figure, m: Moment, at: { top: V3; F: F3; HD: number }, eye: V3): void {
   const { top, F, HD } = at, [ff, fl, fu] = F, wave = m.wind * TAU, flare = clamp(m.q.gale), lag = lagOf(m);
   o.part = 'helm';
+  // (OCTOBER'S OWN WAY WITH IT: the rags stand behind the flat top's far edge, a hand high along all of it, from whichever side one looks: so the
+  // helm stays the box it is; `down` and `side`: where a point of the top is on the picture, below its middle and beside it)
+  const flatEye = norm([eye[0], eye[1], 0]), down = (p: V3): number => dot(sub(p, top), flatEye) * 0.577 - (p[2] - top[2]), side = (p: V3): number => Math.abs(dot(sub(p, top), cross(flatEye, [0, 0, 1]))) * 1.1547;
+  // (broad rags, each split at its end; the light on the fold of each, its foot dark where it comes out of the iron)
   const T = 6;
   for (let j = 0; j < T; j++) {
-    const k = j / (T - 1), base = plus(top, F, (0.6 - 1.42 * k) * HD, (hash(j, 3) - 0.5) * 0.8, 0.2);
-    const tall = [7.6, 6.6, 7.6, 6.4, 6.8, 4.6][j], sway = Math.sin(wave + j * 1.1) * (0.35 + 1.2 * flare) * (0.4 + k);
-    const tip = add(base, add(add(mul(fu, tall - 0.6 * k), mul(ff, -0.8 - 4.2 * k)), add(mul(fl, sway), mul(lag, 0.5 * (0.4 + k)))));
-    const mid = add(lerp3(base, tip, 0.5), add(mul(ff, 0.75), mul(fl, -sway * 0.3)));
-    const c = o.piece(P.Wine, 'crest', { dk: j % 2 ? 0.02 : 0.14, paint: (u) => ({ dk: u < 1.4 ? -0.22 : u > 4 ? 0.1 : 0 }) });
-    o.tube(c, [base, lerp3(base, mid, 0.55), mid, lerp3(mid, tip, 0.6), tip], [1.05, 1.2, 1.0, 0.8, 0.3], { flat: [fl, 0.62] });
+    const k = j / (T - 1), base = plus(top, F, (0.66 - 1.5 * k) * HD, (hash(j, 3) - 0.5) * 0.6, 0.2);
+    const lean = -2.0 - 4.4 * k, rim = 4.4 * TOP_SEEN * Math.sqrt(Math.max(0, 1 - (side(add(base, mul(ff, lean * 0.6))) / 9.4) ** 2));
+    const tall = Math.max(3, [4.2, 5.2, 3.4, 4.8, 3.2, 3.9][j] + rim + down(add(base, mul(ff, lean)))), sway = Math.sin(wave + j * 1.1) * (0.35 + 1.2 * flare) * (0.4 + k);
+    const tip = add(base, add(add(mul(fu, tall), mul(ff, lean)), add(mul(fl, sway), mul(lag, 0.5 * (0.4 + k)))));
+    const mid = add(lerp3(base, tip, 0.5), add(mul(ff, 0.7), mul(fl, -sway * 0.3)));
+    const c = o.piece(P.Wine, 'crest', { behind: 11, noShade: true, paint: (u) => ({ dk: u > tall * 0.72 ? 0.1 : -0.08 }) });
+    o.tube(c, [base, lerp3(base, mid, 0.55), mid, lerp3(mid, tip, 0.6), tip], [1.4, 1.65, 1.45, 0.95, 0.35], { flat: [fl, 0.5] });
+    const fray = o.piece(P.Wine, 'crest', { dk: -0.12, behind: 11, noShade: true }), q = add(tip, add(mul(ff, 1.5), mul(fu, -1.5)));
+    o.tube(fray, [mid, lerp3(mid, q, 0.6), q], [1.1, 0.85, 0.35], { flat: [fl, 0.6] });
   }
+  // (and the long rag down the back of the helm, a shorter one beside it)
   const root = plus(top, F, -HD * 0.92, 0, 0.4);
-  for (const y of [-1, 1, 0]) {
-    const L = y ? 6.2 + y * 0.9 : 8.4, pts: V3[] = [], r: number[] = [];
+  for (const y of [-1, 1]) {
+    const L = y > 0 ? 5.0 : 8.4, pts: V3[] = [], r: number[] = [];
     for (let i = 0; i <= 5; i++) {
       const k = i / 5, sway = Math.sin(wave + k * 3 + y) * (0.6 + 1.4 * flare) * k;
-      pts.push(add(root, add(add(mul(ff, -3.0 * Math.sin(k * 1.9)), mul(fl, y * (0.8 + 0.9 * k) + sway)), add(mul(fu, 0.9 * Math.sin(k * 3) - L * k * k), mul(lag, 0.9 * k)))));
-      r.push([1.2, 1.35, 1.25, 1.1, 0.8, 0.3][i]);
+      pts.push(add(root, add(add(mul(ff, -2.6 * Math.sin(k * 1.9)), mul(fl, y * (0.7 + 0.5 * k) + sway)), add(mul(fu, 0.9 * Math.sin(k * 3) - L * k * k), mul(lag, 0.9 * k)))));
+      r.push([1.2, 1.5, 1.6, 1.45, 1.1, 0.4][i]);
     }
-    const c = o.piece(P.Wine, 'crest', { dk: y ? -0.04 : 0.08, paint: (u) => ({ dk: u < 1.2 ? -0.18 : 0 }) });
-    o.tube(c, pts, r, { flat: [ff, 0.55] });
+    const c = o.piece(P.Wine, 'crest', { dk: y > 0 ? -0.1 : -0.02, paint: (u) => ({ dk: u < 1.2 ? -0.14 : 0 }) });
+    o.tube(c, pts, r, { flat: [ff, 0.5] });
   }
 }
 
@@ -359,7 +355,7 @@ function cape(o: Figure, m: Moment): void {
   const hz = Math.max(1.5, s.pelvis[2] - B.thigh * 0.9 - 2) + 2.2 * flare;
   const R0 = { c: plus(s.neck, s.chest as F3, -0.6, 0, 0.1), u: mul(cf, B.ribDeep + 0.8), v: mul(cl, B.shoulderHalf + 1.2) };
   const R1 = { c: add(add(lerp3(s.waist, s.ribs, 0.4), mul(lag, 0.35)), mul(f, -0.8)), u: mul(f, B.ribDeep + 2.2), v: mul(l, B.ribHalf + 2.6) };
-  const R2 = { c: [s.pelvis[0] - 1.2 * f[0] + lag[0] * 1.6, s.pelvis[1] - 1.2 * f[1] + lag[1] * 1.6, hz] as V3, u: mul(f, (B.ribDeep + 1.9) * (1 + 0.35 * flare)), v: mul(l, (B.ribHalf + 3.7) * (1 + 0.3 * flare)) };
+  const R2 = { c: [s.pelvis[0] - 1.2 * f[0] + lag[0] * 1.6, s.pelvis[1] - 1.2 * f[1] + lag[1] * 1.6, hz] as V3, u: mul(f, (B.ribDeep + 1.9) * (1 + 0.35 * flare)), v: mul(l, (B.ribHalf + 4.2) * (1 + 0.3 * flare)) };
   const C = 60, RW = 20, A0 = 98, A1 = 262, LONG = 34;
   /** The folds: deep and few, none two alike; they begin where it is held and open downward. */
   const fold = (a: number): number => 0.7 * Math.cos((a - 180) * 0.112 + 0.5) + 0.3 * Math.cos((a - 180) * 0.19 - 0.9);
@@ -384,7 +380,7 @@ function cape(o: Figure, m: Moment): void {
     }));
   }
   /** How much of its length is there at `x` across (0 to 1): tongues and slits, a long rip left of the middle. */
-  const HEM = [0.95, 0.86, 1, 0.9, 0.77, 0.97, 0.99, 0.82, 0.93, 0.74, 0.96, 1, 0.86, 0.98, 0.8, 0.92, 1, 0.85, 0.97, 0.78, 0.93, 0.86];
+  const HEM = [1, 0.94, 1, 0.9, 0.77, 0.97, 0.99, 0.82, 0.93, 0.74, 0.96, 1, 0.86, 0.98, 0.8, 0.92, 1, 0.85, 0.97, 0.88, 1, 0.97];
   const left = (x: number): number => { const y = x * (HEM.length - 1), i = Math.floor(y), t = y - i; return HEM[i] + ((HEM[i + 1] ?? HEM[i]) - HEM[i]) * (t < 0.25 ? 0 : t > 0.75 ? 1 : (t - 0.25) * 2); };
   const HOLES = [[0.3, 0.6, 1.5, 2.2], [0.76, 0.74, 1.4, 1.8], [0.16, 0.8, 1.0, 1.7]] as const;
   const outer = o.piece(P.Wine, 'cape', {
@@ -405,7 +401,7 @@ function cape(o: Figure, m: Moment): void {
   }
   // the roll of cloth at his neck, from cap to cap
   const roll = o.piece(P.Wine, 'collar', { dk: 0.06, paint: (u) => ({ dk: Math.sin(u * 1.25) > 0.45 ? -0.17 : 0 }) });
-  o.tube(roll, Array.from({ length: 13 }, (_, i) => { const a = (104 + (152 * i) / 12) * D; return add(R0.c, add(add(mul(R0.u, Math.cos(a) * 1.05), mul(R0.v, Math.sin(a) * 0.9)), mul(cu, 0.6 - 0.35 * Math.abs(Math.sin(a))))); }), Array.from({ length: 13 }, (_, i) => 1.15 + 0.35 * Math.sin((i / 12) * Math.PI)));
+  o.tube(roll, Array.from({ length: 13 }, (_, i) => { const a = (112 + (136 * i) / 12) * D; return add(R0.c, add(add(mul(R0.u, Math.cos(a) * 1.05), mul(R0.v, Math.sin(a) * 0.9)), mul(cu, 0.6 - 0.35 * Math.abs(Math.sin(a))))); }), Array.from({ length: 13 }, (_, i) => 1.15 + 0.35 * Math.sin((i / 12) * Math.PI)));
 }
 
 /** THE BLOW'S OWN AIR: the sheet his blade itself swept in the last moment, from its middle to its point, torn behind; and the floor's dust about his foot. */
@@ -450,10 +446,101 @@ export function champion(m: Moment, v: number, which = ''): Figure {
   sword(o, m);
   shoulder(o, m, 1);
   shoulder(o, m, -1);
-  crest(o, m, helm(o, m, glare));
+  crest(o, m, helm(o, m, glare, eye), eye);
   cape(o, m);
   blow(o, m, which);
   return o;
 }
-export const championMoment = (which: string, t: number): Moment => momentOf(CHAMPION, (which === 'dying' ? CHAMPION.dying : (CHAMPION as unknown as Record<string, Parameters<typeof momentOf>[1]>)[which] ?? CHAMPION.more![which])!, t);
-export function paintChampion(which: string, t: number, v: number, how: { rim?: boolean } = {}): Picture & { flat: Uint8Array } { return paintPicked(champion(championMoment(which, t), v, which), v, CHAMPION_LOOK, how); }
+// --- HIS MOVES: October's own keys, times and blow. Two things are not: ---
+/** WALKING, he carries his sword on his right shoulder, its flat on the iron cap, his fist before his breast. (October trailed its point on the floor behind him; the
+ * owner since: “let's just put to bed the dragging club trope so we don't have to worry about wrists anymore”, 23 Dec.) His steps are October's to the dot. */
+const WALK: MobMove = {
+  ...CHAMPION.walk,
+  motion: { ...CHAMPION.walk.motion, keys: CHAMPION.walk.motion.keys.map((k, i) => {
+    const a = ((i % 8) / 8) * TAU;
+    return { ...k, pose: { ...k.pose, rhIn: 1, rhx: 8.4 + 0.3 * Math.cos(a), rhy: -1.4, rhz: -5.6 + 0.35 * Math.cos(2 * a), re: -30, wAz: -174, wEl: 52 + 1.2 * Math.cos(2 * a), wRoll: 90 } };
+  }) },
+};
+const DYING_KNEELS = 0.6, CRUMBLES = 1.1;
+/** Put down on his knees and up again (the game's own move for one held: act1/dead2.gd): the way he goes down as he dies, his eyes still burning. */
+const downAt = (f: number): number => (f < 7 ? (f / 7) * DYING_KNEELS : f < 9 ? DYING_KNEELS : ((15 - f) / 7) * DYING_KNEELS);
+export function championMoment(which: string, t: number): Moment {
+  const move = which === 'dying' ? CHAMPION.dying : which === 'walk' ? WALK : (CHAMPION as unknown as Record<string, MobMove>)[which] ?? CHAMPION.more![which];
+  return momentOf(CHAMPION, move, t);
+}
+
+/** HE CRUMBLES (his pick: “To his knees on his sword”): how each piece of him goes: when, where to, how far it turns as it falls, how high it hops, what it comes to lie on. */
+const FALLS: Record<string, { at: number; to: readonly [number, number]; turn: number; hop: number; on?: number; roll?: number }> = {
+  helm: { at: 0, to: [15, -9], turn: 60, hop: 2.4, roll: 250 }, jaw: { at: 0.05, to: [8, 3], turn: 50, hop: 1.4 }, neck: { at: 0.13, to: [3, -4], turn: 70, hop: 0.4 },
+  plateL: { at: 0.06, to: [-3, 7], turn: 40, hop: 1.6 }, plateR: { at: 0.06, to: [-2, -8], turn: -30, hop: 1.6 },
+  armR: { at: 0.09, to: [2, -6], turn: -50, hop: 1.2 }, foreR: { at: 0.11, to: [-2, -8], turn: 40, hop: 1 }, armL: { at: 0.09, to: [1, 6], turn: 45, hop: 1.2, on: 0.8 }, foreL: { at: 0.12, to: [-2, 9], turn: -35, hop: 1, on: 0.8 },
+  cage: { at: 0.15, to: [1, 1], turn: 18, hop: 0.8 }, pelvis: { at: 0.19, to: [-3, 0], turn: 0, hop: 0 },
+  legL: { at: 0.17, to: [2, 3], turn: 20, hop: 0 }, legR: { at: 0.17, to: [2, -3], turn: -20, hop: 0 }, shinL: { at: 0.2, to: [0, 1], turn: 12, hop: 0 }, shinR: { at: 0.2, to: [0, -1], turn: -12, hop: 0 },
+};
+const about = (v: V3, ax: V3, a: number): V3 => { const c = Math.cos(a), n = Math.sin(a), d = dot(v, ax); return add(add(mul(v, c), mul(cross(ax, v), n)), mul(ax, d * (1 - c))); };
+function crumble(o: Figure, t: number, at: V3): void {
+  const parts = new Map<string, number[]>();
+  o.tris.forEach((r, i) => { const n = o.pieces[r.s].part; (parts.get(n) ?? parts.set(n, []).get(n)!).push(i); });
+  for (const [name, list] of parts) {
+    if (name === 'cape') {
+      // (his cape sinks where he knelt, in folds over what lies under it)
+      const k = step(0.05, 0.5, t);
+      for (const i of list) {
+        const r = o.tris[i], lay = (p: V3): V3 => { const low: V3 = [at[0] + (p[0] - at[0]) * 1.25 - 2.5, at[1] + (p[1] - at[1]) * 1.2, 0.7 + 2.6 * noise(p[0] * 0.33 + 9, p[1] * 0.33 + p[2] * 0.12, 3) + p[2] * 0.055]; return lerp3(p, low, k); };
+        r.p = r.p.map(lay) as [V3, V3, V3];
+        const f = norm(cross(sub(r.p[1], r.p[0]), sub(r.p[2], r.p[0])), r.n[0]);
+        r.n = r.n.map((n) => norm(lerp3(n, dot(f, n) < 0 ? mul(f, -1) : f, k), f)) as [V3, V3, V3];
+      }
+      continue;
+    }
+    const F = FALLS[name];
+    if (!F) continue;
+    const late = t - F.at, k = clamp(late / 0.42);
+    if (k <= 0) continue;
+    // its middle, and the way it is longest: that way comes to lie along the floor
+    let mid: V3 = [0, 0, 0], n = 0, far = 0, long: V3 = [1, 0, 0];
+    for (const i of list) for (const p of o.tris[i].p) { mid = add(mid, p); n++; }
+    mid = mul(mid, 1 / n);
+    for (const i of list) for (const p of o.tris[i].p) { const d = sub(p, mid), l = len(d); if (l > far) { far = l; long = mul(d, 1 / l); } }
+    const flat = norm([long[0], long[1], 0], [1, 0, 0]), tip = name === 'helm' ? 0 : Math.asin(clamp(long[2], -1, 1)), ax = norm(cross(flat, [0, 0, 1])), e = step(0, 1, k);
+    const go = norm([F.to[0], F.to[1], 0], [1, 0, 0]), over = cross([0, 0, 1], go);
+    const spin = (v: V3): V3 => { let q = about(v, ax, -tip * e * (dot(cross(flat, long), ax) > 0 ? 1 : -1)); if (F.roll) q = about(q, over, F.roll * D * (1 - (1 - clamp(late / 0.75)) ** 2)); return about(q, [0, 0, 1], F.turn * D * e); };
+    const turned = list.map((i) => o.tris[i].p.map((p) => spin(sub(p, mid))) as [V3, V3, V3]);
+    let low = 1e9;
+    for (const r of turned) for (const p of r) low = Math.min(low, p[2]);
+    const rest = -low + (F.on ?? 0), fall = Math.max(rest, mid[2] - 210 * late * late), done = Math.sqrt(Math.max(0, (mid[2] - rest) / 210)), hop = late > done ? F.hop * Math.max(0, Math.sin(Math.min(1, (late - done) / 0.2) * Math.PI)) : 0;
+    const roll = F.roll ? 1 - (1 - clamp(late / 0.75)) ** 2 : e, c: V3 = [mid[0] + F.to[0] * roll, mid[1] + F.to[1] * roll, fall + hop];
+    list.forEach((i, j) => { o.tris[i].p = turned[j].map((p) => add(p, c)) as [V3, V3, V3]; o.tris[i].n = o.tris[i].n.map(spin) as [V3, V3, V3]; });
+    for (const m of o.marks) if (o.pieces[m.s].part === name) { m.p = add(spin(sub(m.p, mid)), c); if (m.n) m.n = spin(m.n); }
+  }
+  // the dust it makes, low and soon gone
+  o.part = 'air';
+  const k = clamp((t - 0.2) / 0.4);
+  if (k > 0 && k < 1) for (let i = 0; i < 12; i++) {
+    if (hash(i, 5, 61) < k) continue;
+    const a = (i / 12) * TAU + hash(i, 1, 61), far = 6 + 9 * Math.sqrt(k) * (0.6 + 0.6 * hash(i, 2, 61)), r = (0.9 + hash(i, 4, 61)) * (1 - 0.6 * k), d = o.piece(P.Air, 'dust', { air: true, paint: (_, v) => ({ tone: v > 0.2 ? 3 : 1 }) });
+    o.lump(d, [at[0] + Math.cos(a) * far, at[1] + Math.sin(a) * far, 0.6 + 2 * hash(i, 3, 61) * Math.sin(k * Math.PI)], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [r * 1.5, r * 1.2, r * 0.8], { nu: 7, nv: 4 });
+  }
+}
+interface PClip { frames: number; fps: number; hit?: number; hold?: (f: number) => number; of: string; at: (f: number) => number }
+const secs = (fps: number) => (f: number): number => f / fps;
+/** As the game asks for them (its lists' names, act1/dead2.gd). */
+export const CHAMPION_CLIPS: Record<string, PClip> = {
+  idle: { frames: 24, fps: 10, of: 'stand', at: secs(10) },
+  // (October's eight steps, shown for the pace the game walks him at, 1.6 tiles a second to the 1.2 they were made for, and twice as many pictures)
+  walk: { frames: 16, fps: 80 / 3, of: 'walk', at: secs(20) },
+  attack: { frames: 44, fps: 30, hit: 24, of: 'attack', at: secs(30), hold: (f) => (f > 20 && f < 29 ? 1 : 2) },
+  rally: { frames: 55, fps: 30, hit: 26, of: 'rally', at: secs(30), hold: (f) => (f > 23 && f < 35 ? 1 : 2) },
+  die: { frames: 72, fps: 30, of: 'dying', at: secs(30), hold: () => 2 },
+  reel: { frames: 10, fps: 30, of: 'reel', at: secs(30) },
+  down: { frames: 16, fps: 30, of: 'down', at: downAt },
+};
+export function paintChampion(which: string, t: number, v: number, how: { rim?: boolean } = {}): Picture & { flat: Uint8Array } {
+  if (which === 'down') { const m = championMoment('dying', t); m.q = { ...m.q, out: 0 }; return paintPicked(champion(m, v), v, CHAMPION_LOOK, how); }
+  if (which !== 'dying') return paintPicked(champion(championMoment(which, t), v, which), v, CHAMPION_LOOK, how);
+  const m = championMoment('dying', Math.min(t, CRUMBLES)), o = champion(m, v);
+  if (t > CRUMBLES) crumble(o, t - CRUMBLES, m.s.pelvis);
+  // (the light gone out of him: the enemy's edge goes with it)
+  return paintPicked(o, v, CHAMPION_LOOK, { rim: t < 1.05, ...how });
+}
+export const championFrame = (move: string, f: number, v: number): Picture => { const c = CHAMPION_CLIPS[move]; return paintChampion(c.of, c.at(f), v); };

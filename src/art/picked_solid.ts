@@ -36,6 +36,10 @@ export interface Piece {
   inside?: number; insideDk?: number;
   /** It throws no shadow. */
   noShade?: boolean;
+  /** Drawn as if this much further off: what October drew behind a thing it stands on (a crest behind the flat top of its helm). */
+  behind?: number;
+  /** Its edge is not caught by the light (a plane that ends level with the next). */
+  dull?: boolean;
   /** Not of his body: the air a blade tore, dust. No seam, no edge of light, no part of his outline. */
   air?: boolean;
 }
@@ -143,14 +147,14 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
       if (skip && skip(n)) continue;
       const [a, b, c] = P[n], den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
       if (Math.abs(den) < 1e-9) continue;
-      const g = o.pieces[T[n].s], U = T[n].u, wz = W[n];
+      const g = o.pieces[T[n].s], U = T[n].u, wz = W[n], far = P === scene ? g.behind ?? 0 : 0;
       const X0 = Math.max(0, Math.ceil(Math.min(a[0], b[0], c[0]) - 0.5)), X1 = Math.min(bw - 1, Math.floor(Math.max(a[0], b[0], c[0]) - 0.5));
       const Y0 = Math.max(0, Math.ceil(Math.min(a[1], b[1], c[1]) - 0.5)), Y1 = Math.min(bh - 1, Math.floor(Math.max(a[1], b[1], c[1]) - 0.5));
       for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
         const px = x + 0.5 - c[0], py = y + 0.5 - c[1];
         const i = ((b[1] - c[1]) * px + (c[0] - b[0]) * py) / den, j = ((c[1] - a[1]) * px + (a[0] - c[0]) * py) / den, k = 1 - i - j;
         if (i < -1e-6 || j < -1e-6 || k < -1e-6) continue;
-        const d = i * a[2] + j * b[2] + k * c[2], q = y * bw + x;
+        const d = i * a[2] + j * b[2] + k * c[2] - far, q = y * bw + x;
         if (d <= z[q]) continue;
         if (o.floorCut && i * wz[0][2] + j * wz[1][2] + k * wz[2][2] < 0) continue;
         if (g.paint) { const m = g.paint(U[0] * i + U[2] * j + U[4] * k, U[1] * i + U[3] * j + U[5] * k, false); if (m && m.gone) continue; }
@@ -159,7 +163,8 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
     }
     return { z, t: tt, b: bb };
   };
-  const B = raster(Q.map((t) => t.map((p) => [(p[0] - ox) * SS, (p[1] - oy) * SS, p[2]] as V3) as [V3, V3, V3]), w * SS, h * SS);
+  const scene = Q.map((t) => t.map((p) => [(p[0] - ox) * SS, (p[1] - oy) * SS, p[2]] as V3) as [V3, V3, V3]);
+  const B = raster(scene, w * SS, h * SS);
   const lx = norm(cross([0, 0, 1], LIGHT)), ly = cross(LIGHT, lx);
   let u0 = 1e9, v0 = 1e9, u1 = -1e9, v1 = -1e9;
   const LQ = W.map((t) => t.map((p) => { const q: V3 = [dot(p, lx), dot(p, ly), dot(p, LIGHT)]; u0 = Math.min(u0, q[0]); u1 = Math.max(u1, q[0]); v0 = Math.min(v0, q[1]); v1 = Math.max(v1, q[1]); return q; }) as [V3, V3, V3]);
@@ -214,7 +219,7 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
     let k = tone[q];
     const st = K.stuffs[mat[q]];
     if (o.pieces[own[q]].air) { t7[q] = Math.floor(clamp(k, 0, 0.999) * 7); fixed[q] = 1; continue; }
-    if (st.edge && k > 0.3) { const nb = nbs(x, y); if ([nb[0], nb[1]].some((e) => e < 0 || own[e] < 0 || (own[e] !== own[q] && deep[e] < deep[q] - 1))) k += st.edge; }
+    if (st.edge && k > 0.3 && !o.pieces[own[q]].dull) { const nb = nbs(x, y); if ([nb[0], nb[1]].some((e) => e < 0 || own[e] < 0 || (own[e] !== own[q] && deep[e] < deep[q] - 1))) k += st.edge; }
     t7[q] = Math.floor(clamp(k, 0, 0.999) * 7);
   }
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
@@ -235,7 +240,7 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
       if (e < 0 || own[e] < 0 || own[e] === own[q] || o.pieces[own[e]].air || (own[q] >= 0 && o.pieces[own[q]].air) || deep[e] <= deep[q] + 0.9) continue;
       if (own[q] >= 0 && o.pieces[own[e]].group === o.pieces[own[q]].group) soft = true; else hard = true;
     }
-    if (own[q] < 0) { if (hard) d[q] = K.ink; } else if (hard) d[q] = K.ink; else if (soft) d[q] = K.index(mat[q], clamp(t7[q] - 3, 0, 1));
+    if (own[q] < 0) { if (hard) d[q] = K.ink; } else if (hard) d[q] = K.ink; else if (soft) d[q] = K.index(mat[q], t7[q] > 3 ? 1 : clamp(t7[q] - 2, 0, 1));
   }
   // --- the small marks, on whole dots ---
   const eyes: [number, number, number][] = [];
