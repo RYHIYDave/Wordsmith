@@ -441,3 +441,10 @@ Twelve pale skeletons stood on top of each hero all the time: the thrown shield,
 And in the drawing of blows:
 - a light on a struck body follows the BODY's outline inside its own frame, never the frame's border (white right-angled bars stood over every foe);
 - a trail is ONE torn sheet, broad at the weapon, tattered behind: no bundle of strokes (reads as straw, a broom, a comb), no straight cut at its end, no square corners in a round swing, no thin dashed arcs, no clean white hoops round a blast.
+
+## 25. FACES AND HOODS; WHAT A PAGE SHOWS, THE GAME SHOWS (24 Dec)
+
+- Before any figure is called done, enlarge its HEAD four to ten times, from every side, AND look at it at one times. Never: a dark face with a red or a white mouth (a dark face over a red scarf counts); a white pointed head from any side (a swept white wig, a cone, a cap), still less with a white mask or two slits under it; a white grin in a black face; a turban on any of these. Two flat black sockets joined by the brow are sunglasses. If your own order makes such a thing, say so and do the other way.
+- A round pool of pink light on a floor reads as a warning. Light on a floor is violet or the lamp's own colour, and torn.
+- THE PAGE IS THE PROMISE. The owner says yes to a hero or a boss by his drawn page. Whatever the page shows (the beam, the wake of the great arrow, the floor that breaks, the foes that are thrown) must be in the game, not only the body. A bake is finished when page and game stand side by side and the game is not the lesser one.
+- A held picture must never be one from BEFORE a blow shown again after it: run tools/city_two_order.py over what you bake.
