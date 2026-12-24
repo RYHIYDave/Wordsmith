@@ -311,13 +311,16 @@ func _plain_gap() -> void:
 
 
 ## (his new fight, act1/unfinished_fight.gd: a giant is not in the sun or out of it by where one foot stands)
+var _on_him := false
 func _light_at(w: Vector2) -> float:
 	if _boss == null or not is_instance_valid(_boss) or w != _boss.world or _boss.art == null or _boss.art.name != "unfinished_fight":
 		return super(w)
 	var k := 0.0
 	for q in [Vector2.ZERO, Vector2(1.3, 0), Vector2(-1.3, 0), Vector2(0, 1.3), Vector2(0, -1.3)]:
 		k += super(w + q) / 5.0
-	return k
+	# (one or the other, as his own colours are: half of both is mud)
+	_on_him = k > (0.4 if _on_him else 0.6)
+	return 1.0 if _on_him else 0.0
 
 
 func _step_boss(dt: float) -> void:

@@ -502,6 +502,13 @@ func wedge_line(m, W: Dictionary) -> void:
 	burst(m.world + f * float(slab["line"]), 6, 0.9)
 
 
+## Gone, and what showed it with it: at the end of the move, or broken off in the middle of it.
+func drop_slab() -> void:
+	if not slab.is_empty() and slab.get("node") != null:
+		_free(slab["node"])
+	slab = {}
+
+
 func wedge_up(_m, _W: Dictionary) -> void:
 	slab["up"] = true
 	var mid: Vector2 = slab["at"] + slab["f"] * (float(slab["line"]) + float(slab["len"]) * 0.5)
@@ -999,9 +1006,7 @@ func _process(dt: float) -> void:
 		_last_act = h2.act
 		hot = []
 		if h2.act == null or h2.act.get("id", "") != "wedge":
-			if not slab.is_empty() and slab["node"] != null:
-				_free(slab["node"])
-			slab = {}
+			drop_slab()
 	if not ending.is_empty():
 		_ending(dt)
 	queue_redraw()
@@ -1016,7 +1021,7 @@ var _last_act = null
 func over(m) -> void:
 	_over = true
 	hot = []
-	slab = {}
+	drop_slab()
 	for b in lying():
 		b["t"] = maxf(float(b["t"]), LIES - randf_range(0.4, 1.6))
 	var bed: Vector2 = h2.a1.get("bed", m.world)
@@ -1026,7 +1031,7 @@ func over(m) -> void:
 ## Seconds from his last blow till he is a statue.
 func ends_in() -> float:
 	var bed: Vector2 = h2.a1.get("bed", boss.world)
-	return 0.9 + clampf(boss.world.distance_to(bed) / 2.8, 0.6, 5.0) + 4.6
+	return 0.9 + clampf(boss.world.distance_to(bed) / 2.8, 0.6, 5.0) + 5.4
 
 
 func _ending(dt: float) -> void:
@@ -1082,7 +1087,7 @@ func _see_him(m) -> void:
 	var hero = m.mgr.hero
 	if hero == null or not hero.alive or not hero.is_inside_tree() or ending.has("seen"):
 		return
-	if ending["how"] == "turned" and float(ending["t"]) > 4.0:
+	if ending["how"] == "turned" and float(ending["t"]) > 5.6:
 		ending["seen"] = true
 	var to: Vector2 = Iso.to_screen(m.world.x, m.world.y) - hero.position
 	if to.length() < 1100.0:

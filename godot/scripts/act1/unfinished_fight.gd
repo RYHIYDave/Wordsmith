@@ -147,6 +147,13 @@ func hold(m) -> void:
 		if body != "d":
 			m.art.want(_l(BREAKS[body]), here)
 	if act != null:
+		# (what he does now, from the sides he may turn to in it)
+		var now: String = {"goto": "walk", "set": "shoveSet"}.get(act["id"], act["id"])
+		for turn in [0.0, deg_to_rad(45.0), deg_to_rad(-45.0)]:
+			var g: Vector2 = m.face.rotated(turn)
+			var sd: int = m.art.side_of(g.x, g.y, true)[0]
+			m.art.want(_l(now), sd)
+			m.art.want(_l("idle"), sd)
 		for l in {"goto": ["shoveSet"], "set": ["shove"], "shove": ["crash"]}.get(act["id"], []):
 			m.art.want(_l(l), here)
 		return
@@ -155,6 +162,8 @@ func hold(m) -> void:
 	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
 		var f: Vector2 = m.face.rotated(turn)
 		m.art.want(_l("idle"), m.art.side_of(f.x, f.y, true)[0])
+		m.art.want(_l("walk"), m.art.side_of(f.x, f.y, true)[0])
+		m.art.want(_l("hand" if body == "d" else "back"), m.art.side_of(f.x, f.y, true)[0])
 	for q in {"hurl": ["hurl"], "both": ["both"], "shove": ["shoveSet"], "wedge": ["wedge"], "stomp": ["stomp"], "skim": ["skim"], "take": ["take"]}.get(great, []):
 		m.art.want(_l(q), here)
 
@@ -183,6 +192,8 @@ void fragment() {
 		vec2 d = floor(world - face.xy);
 		if (abs(d.x * 0.86 + d.y * 0.5) > face.z || abs(d.y) > face.z * 1.5) {
 			c.rgb *= mix(vec3(1.0), vec3(0.5, 0.54, 0.74), face.w);
+		} else {
+			c.rgb = mix(c.rgb, texelFetch(ink, q, 0).rgb * vec3(1.16, 1.08, 0.94), face.w);
 		}
 	}
 	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
@@ -191,7 +202,10 @@ void fragment() {
 ## (his face as he stands in his hole again, dots from where he stands)
 const FACE := Vector2(-26.0, -206.0)
 static var _look: ShaderMaterial = null
+static var _as_wall: Texture2D = null
+static var _in_sun: Texture2D = null
 var _sunny := -1.0
+var _lit_now := false
 
 
 static func in_shade(c: Color) -> Color:
@@ -205,6 +219,15 @@ static func in_shade(c: Color) -> Color:
 	return Color(minf(1.0, o.r / 0.8), minf(1.0, o.g / 0.86), minf(1.0, o.b / 1.02), c.a)
 
 
+## (in the sun: a warm light on what looks up, one middling side, the far side deep)
+static func in_sun(c: Color) -> Color:
+	var hot := clampf((c.r - c.g - 0.06) / 0.2, 0.0, 1.0) if c.r - c.b > 0.1 else 0.0
+	var l := c.r * 0.3 + c.g * 0.55 + c.b * 0.15
+	var warm: Color = Color("#fff3d8") if l > 0.7 else Color("#dcc7a8") if l > 0.56 else Color("#957f80") if l > 0.42 else Color("#5a4a62") if l > 0.33 else Color("#2a2145")
+	var o := warm.lerp(c, hot)
+	return Color(minf(1.0, o.r / 1.1), minf(1.0, o.g / 1.06), minf(1.0, o.b / 0.97), c.a)
+
+
 static func look() -> ShaderMaterial:
 	if _look == null:
 		var img: Image = (load(DIR + DRAWN + "_ink.png") as Texture2D).get_image()
@@ -212,8 +235,12 @@ static func look() -> ShaderMaterial:
 			img.decompress()
 		img.convert(Image.FORMAT_RGBA8)
 		var two: Image = img.duplicate()
+		var sunny: Image = img.duplicate()
 		for x in img.get_width():
 			two.set_pixel(x, 0, in_shade(img.get_pixel(x, 0)))
+			sunny.set_pixel(x, 0, in_sun(img.get_pixel(x, 0)))
+		_as_wall = ImageTexture.create_from_image(img)
+		_in_sun = ImageTexture.create_from_image(sunny)
 		_look = preload("res://scripts/anew.gd").ink(ImageTexture.create_from_image(img), LOOK)
 		_look.set_shader_parameter("ink2", ImageTexture.create_from_image(two))
 	return _look
@@ -226,8 +253,12 @@ func dress(m, sprite: CanvasItem) -> void:
 	# (asleep in the wall he is the wall: its own colours, no light of his. He has his own from the moment he is out)
 	if in_wall() and (act == null or act["t"] < 2.42):
 		k = 1.0
+	# (one light or the other, never half of both: that is mud)
+	_lit_now = k > (0.4 if _lit_now else 0.6)
+	k = 1.0 if _lit_now else 0.0
 	_sunny = k if _sunny < 0.0 else move_toward(_sunny, k, m.get_process_delta_time() * 3.0)
 	_look.set_shader_parameter("sun", _sunny)
+	_look.set_shader_parameter("ink", _as_wall if in_wall() else _in_sun)
 	var still := Vector4.ZERO
 	if fx != null and fx.ending.get("how", "") == "turned":
 		var at: Vector2 = m.position + FACE
@@ -412,7 +443,8 @@ func step(m, dt: float, hero) -> void:
 	m._cd -= dt * m.rage()
 	var to: Vector2 = hero.world - m.world
 	var dist := to.length()
-	var los: bool = hero.alive and dist < 18.0 and m.sees_hero(hero)
+	# (he looks over his own blocks: one between them does not hide the hero from him)
+	var los: bool = hero.alive and dist < 18.0 and (m.sees_hero(hero) or _over_a_block(m, hero))
 	far_t = far_t + dt if dist > 5.2 else 0.0
 	hidden_t = hidden_t + dt if fx.shelter(hero.world, m.world) != null else maxf(0.0, hidden_t - dt * 0.5)
 	great = _great(m, hero, dist)
@@ -431,8 +463,37 @@ func step(m, dt: float, hero) -> void:
 		if way != Vector2.ZERO:
 			_go(m, way, float(PACE[body]) * m.slow() * m.rage(), dt)
 			_rolled = 0.2
+			_get_on(m, dt)
 			return
 	_rolled = 0.0
+	_still = 0.0
+	_stood = m.world
+
+
+## A second and a half on the way and no further: whatever block is in his way he treads down.
+var _still := 0.0
+var _stood := Vector2.INF
+func _get_on(m, dt: float) -> void:
+	if _stood == Vector2.INF or m.world.distance_to(_stood) > 0.5:
+		_stood = m.world
+		_still = 0.0
+		return
+	_still += dt
+	if _still > 1.4:
+		_still = 0.0
+		var b = fx.block_near(m.world, 4.5)
+		if b != null:
+			fx.crumble(b)
+		else:
+			# (nor any block: he is put back on the floor)
+			m.world = _floor_near(m, m.world)
+
+
+func _over_a_block(m, hero) -> bool:
+	for b in fx.lying():
+		if Geometry2D.get_closest_point_to_segment(b["at"], m.world, hero.world).distance_to(b["at"]) < 1.3:
+			return true
+	return false
 
 
 func _turn(m, to: Vector2, dt: float, k := 1.0) -> void:
@@ -541,7 +602,7 @@ func _let_go(m) -> void:
 	if act.has("block") and act["block"] is Dictionary and act["block"].get("held", false):
 		act["block"]["held"] = false
 		fx.settle(act["block"], _floor_near(m, act["block"]["at"]))
-	fx.slab = {}
+	fx.drop_slab()
 	fx.hot = []
 	act = null
 	walking = false
@@ -920,7 +981,7 @@ func _on_wedge(m, dt: float, t0: float, t: float, hero) -> void:
 	if crossed(t0, t, W["free"]):
 		snd(m, "free")
 	if t >= float(W["long"]):
-		fx.slab = {}
+		fx.drop_slab()
 		_stand(m)
 
 
