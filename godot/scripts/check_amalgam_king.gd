@@ -24,7 +24,8 @@ func run(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	kind = "amalgam"
-	REACT = 0.2
+	# (the middling hand of check_amalgam_deadly.gd: what he does is to be seen landing, too)
+	REACT = 0.6
 	seed(int(OS.get_environment("WS_AM_SEED")) if OS.has_environment("WS_AM_SEED") else 5)
 	B = Intro.new()
 	B.M = M

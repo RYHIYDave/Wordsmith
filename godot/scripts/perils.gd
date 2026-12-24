@@ -1816,7 +1816,7 @@ func _am_step(p: Dictionary) -> bool:
 				hero.kick(0.6)
 				# (heard, but not every skull of a wave at once: they would take every voice there is)
 				var now := Time.get_ticks_msec() / 1000.0
-				if now - _am_heard >= (0.3 if n.has("own") else 0.04):
+				if now - _am_heard >= (0.4 if n.has("own") else 0.04):
 					_am_heard = now
 					sfx.play("hit", -12.0)
 			if p["done"] == 1 and p["t"] >= n["mite_at"]:

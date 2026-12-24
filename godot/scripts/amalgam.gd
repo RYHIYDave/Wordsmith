@@ -685,8 +685,6 @@ func _giant_acting(m, a: Dictionary, t0: float, t1: float) -> void:
 			for f in [18.0, 22.0, 26.0]:
 				if at.call(f):
 					giant.rips()
-					if f == 22.0:
-						m.mgr.sfx.play("hit", -8.0)
 			if at.call(31.0):
 				giant.flings()
 				m.mgr.sfx.play("boss_roar", -7.0)
