@@ -57,13 +57,17 @@ A long list shows some pictures twice or three times where he hardly moves; the 
 ## For who builds him in
 
 - **Three taps in turn, each begun where the last ended**, held to picture 28 or 29 till his pace lets the next begin; after a pause the first again, as `warrior_moves.gd strike` does it. THE RULES' STEP of a tap (0.33 tile at once) is given back in the first four pictures of each: the camera wants `step_left` as with the sword's cuts.
-- **`hold`**: axe: the throw; the axe is out of his hand from picture 12, and `hold_on` and `hold_end` are what `runEmpty`'s neighbours 120 to 122 were (throw, waiting, catch). Hammer: Earthquake.
+- **`hold`**: axe: the throw; the axe is out of his hand from picture 12, and `hold_on` and `hold_end` take the places of today's lists 20, 41 and 43 (throw, waiting, catch). Hammer: Earthquake.
 - **`big_go` of the axe holds his leap in itself** (49 game dots at the top): do not lift him besides. His shadow stays on the floor.
 - **`big_slam`** (sword): in place of `big_end` when SKEWER has someone on the blade; he is slammed down at picture 15 (0.5 s), while the rules do it as he stops.
 - **`big_on_l`, `big_on_r`** (hammer): as `big_on`, leaning, for a turn to his left and to his right; the same picture number goes on.
 - `fall`: 75 pictures; at 40 a second it is over in 1.9 s, as the sword's.
 - The scarf's wind while he couches the sword is the game's to blow (`tails.gd`): 0.35, 0.65 and 1 by the step in the pictures' own skirt.
 - **No sweep is painted behind the blade.** `warrior_moves_paths.json` has the weapon's way eight times a picture, by weapon and list name, in the form of `tools/swing_paths.ts` (art/attacks-anew-2), for `swipe_true.gd`. The uniques' ends are the plain weapon's.
+
+## Still old
+
+These keep the old poses, in today's `warrior-axe-anew` lists: TWIN AXES' throw, waiting and catch (120, 121, 122), running empty-handed (116), the catch on the run (117) and Twin Axes' catch on the run (118), and the axe appearing in his hands for a tap while the thrown one is out (119).
 
 ## Sizes
 
