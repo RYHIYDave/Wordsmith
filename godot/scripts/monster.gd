@@ -39,6 +39,7 @@ extends Node2D
 const Ink := preload("res://scripts/ink.gd")
 
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
+const WolfFight := preload("res://scripts/act1/wolf_fight.gd")
 const _Warden2F := preload("res://scripts/act1/warden2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
@@ -620,6 +621,11 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		elif kind == "princess" and PrincessAnew.PRINCESS_FIGHT and PrincessAnew.PRINCESS_ANEW:
 			# (THE PRINCESS'S FIGHT ANEW, off: she fights with her swans: act3/princess_fight.gd)
 			h2 = load("res://scripts/act3/princess_fight.gd").new()
+		elif kind == "mistwolf" and WolfFight.WOLF_FIGHT and WolfFight.WolfAnew.WOLF_ANEW:
+			# (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: act1/wolf_fight.gd)
+			h2 = WolfFight.new()
+			max_life = maxf(1.0, roundf(max_life * WolfFight.LIFE))
+			life = max_life
 		else:
 			h2 = BOSS_AI[kind].new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
@@ -635,7 +641,7 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		h2.begun(self)
 	# (THE NEW FIGHTS: his life by which hero comes, one table for all: who_comes.gd)
 	if Anew.new_fight(self, str(m.get("row", "")) == "turnkey"):
-		preload("res://scripts/who_comes.gd").lay_on(self)
+		preload("res://scripts/who_comes.gd").lay_on(self, Anew.fight_name(self, str(m.get("row", "")) == "turnkey"))
 	# (the Physician's patients painted anew with his new fight: physician_fight.gd)
 	if CitySmall.CITY_SMALL_ANEW or (kind == "patient" and preload("res://scripts/physician_fight.gd").on()):
 		CitySmall.dress(self)
@@ -1881,6 +1887,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		_die()
 	elif poison or dot:
 		pass
+	elif h2 != null and h2.has_method("own_voice") and h2.own_voice(self):
+		# (the Mist Wolf painted anew: act1/mistwolf_anew.gd struck)
+		h2.struck_voice(self)
 	elif boss and h2 != null and h2.has_method("hurt_voice"):
 		# (a boss with a hurt of his own: the Swamp Colossus's eye struck)
 		h2.hurt_voice(self, dmg, crit)

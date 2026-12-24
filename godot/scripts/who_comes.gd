@@ -13,12 +13,31 @@ const WHO := {
 }
 
 
+## AND HOW MUCH MORE LIFE EACH NEW FIGHT HAS THAN IT WAS MADE WITH, so that it lasts as long as THE MEASURE says: one number a fight (anew.gd FIGHTS' names), laid
+## on with the row above. Nothing else of a fight is touched by it. 1.0: as it was made. For a run, to try others: WS_LIFE="queen:2.5,stag:2".
+const FIGHT := {
+	"warden": 1.0, "headsman": 1.0, "turnkey": 9.0, "chained": 1.0, "stoker": 1.45, "amalgam": 1.8, "fleshmancer": 1.0, "queen": 3.0, "cantor": 1.0, "stag": 2.4,
+	"crier": 1.0, "pair": 0.9, "physician": 1.0, "censor": 0.85, "princess": 1.0, "prince": 0.9, "king": 1.9, "moth": 0.85, "wolf": 1.0, "wordsmith": 1.0,
+}
+static var _tried = null
+
+
+static func fight_k(name: String) -> float:
+	if _tried == null:
+		_tried = {}
+		for q in OS.get_environment("WS_LIFE").split(",", false):
+			_tried[q.get_slice(":", 0)] = float(q.get_slice(":", 1))
+	return float(_tried.get(name, FIGHT.get(name, 1.0)))
+
+
 static func of(hero) -> float:
 	return float(WHO.get(str(hero.cls), 1.0)) if ON and hero != null and is_instance_valid(hero) else 1.0
 
 
-static func lay_on(m) -> void:
-	var k := of(m.mgr.hero if m.mgr != null else null)
+static func lay_on(m, name: String) -> void:
+	if not ON:
+		return
+	var k := of(m.mgr.hero if m.mgr != null else null) * fight_k(name)
 	if k != 1.0:
 		m.max_life = maxf(1.0, roundf(m.max_life * k))
 		m.life = m.max_life

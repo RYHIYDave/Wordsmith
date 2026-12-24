@@ -6,6 +6,8 @@ extends RefCounted
 
 static var WOLF_ARRIVES := false
 
+## (painted anew, off: the same scene with it: act1/mistwolf_anew.gd; its pictures, `arrive`, are its fight's own figure's)
+const WolfAnew := preload("res://scripts/act1/mistwolf_anew.gd")
 const Arrival := preload("res://scripts/arrival.gd")
 const ENTRANCE := {
 	"switch": "WOLF_ARRIVES", "near": 7.0,
@@ -41,6 +43,11 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var close: float = s.e(UP - 0.04, UP + 0.24, c.t)
 	var d: float = s.e(3.0, 3.6, c.t)
 	var p: Vector2 = (h + Vector2(120 * f, -84)).lerp(h + Vector2(62 * f, -56), a).lerp(h + Vector2(66 * f, -96), b).lerp(h + Vector2(76 * f, -80), close)
+	# (painted anew it rears higher out of it: the eye goes up and off with it)
+	if WolfAnew.mine(c.m.art):
+		var up: float = b * (1.0 - close)
+		p.y -= 16.0 * up
+		k *= 1.0 - 0.1 * up
 	return {"at": p, "zoom": lerpf(lerpf(lerpf(lerpf(1.5, 2.1, a), 2.05, b), 2.62, close), 2.1, d) * k}
 
 
@@ -51,15 +58,18 @@ class Scene:
 uniform float line = 1e9;
 uniform float wet = 0.0;
 uniform float clock = 0.0;
+uniform bool listed = false;
+uniform sampler2D ink : filter_nearest, repeat_disable;
 varying vec2 w;
+varying vec4 tint;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n(float x, float s) { float i = floor(x); return mix(h(vec2(i, s)), h(vec2(i + 1.0, s)), smoothstep(0.0, 1.0, fract(x))); }
-void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; tint = COLOR; }
 void fragment() {
 	vec2 p = floor(w);
 	float edge = line + (n(p.x / 13.0 + clock * 1.5, 1.0) - 0.5) * 12.0 + (n(p.x / 4.0, 2.0) - 0.5) * 5.0;
 	if (p.y > edge) discard;
-	vec4 c = texture(TEXTURE, UV) * COLOR;
+	vec4 c = listed ? texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint : texture(TEXTURE, UV) * COLOR;
 	if (c.a > 0.5) {
 		float run = h(vec2(floor(p.x / 3.0), 7.0));
 		float y = fract((p.y / 46.0) - clock * (1.6 + run * 1.8) + run * 9.0);
@@ -76,6 +86,7 @@ void fragment() {
 	var clock := 0.0
 	var thick := 0.0
 	var from := Vector2.ZERO
+	var G = null
 	var den := Vector2.ZERO
 
 	func laid() -> bool:
@@ -103,6 +114,9 @@ void fragment() {
 					if not _free(w, 0.9):
 						continue
 					var sc := -Vector2(dx, dy).length() * 1.2
+					# (no further than he walks before it comes: else it stands up before him and hides him)
+					if Vector2(dx, dy).length() > 4.3:
+						sc -= 14.0
 					for i in range(1, 9):
 						if not _free(w + (q[1] as Vector2).normalized() * i):
 							break
@@ -115,7 +129,29 @@ void fragment() {
 		return best
 
 	func files() -> Array:
-		return ["wolf_a", "wolf_b"]
+		return [] if WolfAnew.mine(m.art) else ["wolf_a", "wolf_b"]
+
+	## Its picture `when` seconds into its scene: of today's wolf's own sheets, or painted anew its figure's.
+	func wolf_shown(act: String, when: float, where: Vector2) -> void:
+		if not WolfAnew.mine(m.art):
+			show(him, act, "him", when, where)
+			return
+		var f: Dictionary = m.art.frame(m.face.x, m.face.y, "arrive", clampi(floori(when * 30.0 + 1e-4), 0, m.art.count(0, "arrive") - 1), true)
+		var a: AtlasTexture = f["tex"]
+		him.texture = a.atlas
+		him.region_rect = a.region
+		him.position = where
+		him.offset = f["offset"]
+		him.visible = true
+		# (what it holds while it plays, for the check: arrival.gd let_go drops it)
+		if not acts.has("anew"):
+			acts["anew"] = {"paths": [], "tex": []}
+		if not (acts["anew"]["tex"] as Array).has(a.atlas):
+			acts["anew"]["tex"].append(a.atlas)
+
+	## (its fight thought anew, off: the fog it fights in lies here already: act1/wolf_ground.gd; no mist but that)
+	func _fog():
+		return m.h2._fog(m) if m.h2 != null and m.h2.has_method("fog_at") else null
 
 	func _lay_mist(p: Vector2) -> void:
 		under = Pics.mist(look.flat_layer, p, p.y, Rect2(p - Vector2(1000, 700), Vector2(2000, 1400)))
@@ -135,6 +171,10 @@ void fragment() {
 
 	func _mist(dt: float) -> void:
 		clock += dt
+		if G != null:
+			G.fresh()
+			G.amount = minf(1.0, thick)
+			return
 		for g in [under, over, fore]:
 			g.material.set_shader_parameter("clock", clock)
 			g.material.set_shader_parameter("thick", thick)
@@ -144,6 +184,13 @@ void fragment() {
 		# (it gathers as they come, over its own glade)
 		var d: float = hero.world.distance_to(den)
 		thick = 1.0 - e(meet + 0.5, meet + 6.0, d)
+		if WolfAnew.mine(m.art) and d < meet + 7.0:
+			for f in [Vector2(0, 1), Vector2(1, 0)]:
+				m.art.want("arrive", m.art.side_of(f.x, f.y, true)[0])
+		G = _fog()
+		if G != null:
+			_mist(dt)
+			return
 		if thick > 0.01 and under == null:
 			_lay_mist(at)
 			fore.visible = false
@@ -153,7 +200,8 @@ void fragment() {
 			_mist(dt)
 
 	func began_now() -> void:
-		if under == null:
+		G = _fog()
+		if under == null and G == null:
 			_lay_mist(at)
 		var q := _place_for(hero.world)
 		side = q["side"]
@@ -163,17 +211,47 @@ void fragment() {
 		m._place()
 		at = screen(m.world)
 		from = screen(m.world + (m.world - mark).normalized() * 8.5)
+		if G != null:
+			# (from where the fog begins)
+			var far := 8.5
+			while far > 3.0 and G.at(m.world + (m.world - mark).normalized() * far) < 0.6:
+				far -= 0.25
+			from = screen(m.world + (m.world - mark).normalized() * far)
 		him = sprite(look.stands)
 		mt = ShaderMaterial.new()
 		var sh := Shader.new()
 		sh.code = WET
 		mt.shader = sh
 		him.material = mt
+		if WolfAnew.mine(m.art):
+			mt.set_shader_parameter("listed", true)
+			mt.set_shader_parameter("ink", load(WolfAnew.INK))
 		thick = maxf(thick, 0.6)
+
+	## (its wake, in the fog it will fight in: the furrow behind it, its two lips; and what it throws up as it comes out of it)
+	func _in_its_fog(foot: Vector2, gone: float) -> void:
+		var w := Iso.to_world(foot)
+		var way: Vector2 = (m.world - mark).normalized()
+		G.before = [["arrives", w, 150.0]]
+		if gone > 0.01:
+			for i in 14:
+				var u := i / 13.0
+				var q := w + way * 5.0 * u
+				var side_ := way.orthogonal() * (0.45 + 0.7 * u)
+				G.part(q + way * 0.4, 0.45 + 0.3 * u, 0.95 * gone * (1.0 - u))
+				G.hump(q + side_, 0.62, 0.36, 12.0 * gone * (1.0 - u), way)
+				G.hump(q - side_, 0.62, 0.36, 12.0 * gone * (1.0 - u), way)
+			G.hump(w - way * 0.3, 1.0, 0.6, 16.0 * gone, way)
+		var up := (t - RISE) / 0.7
+		if up > 0.0 and up < 1.0:
+			for i in 12:
+				var a := Vector2.from_angle(i * TAU / 12.0)
+				G.hump(w + a * (0.7 + 2.0 * up), 0.6, 0.45, 40.0 * (1.0 - up) * (1.0 - 0.5 * maxf(0.0, (a.x + a.y) / 1.41)), a.orthogonal())
+			G.part(w, 0.8 + 1.0 * up, 0.7 * (1.0 - up))
 
 	func play(dt: float) -> void:
 		var act := "wolf_" + side
-		thick = move_toward(thick, 1.0, dt * 2.0) if t < 2.7 else 1.0 - e(2.75, 3.65, t)
+		thick = move_toward(thick, 1.0, dt * 2.0) if t < 2.7 or G != null else 1.0 - e(2.75, 3.65, t)
 		_mist(dt)
 		# THE WAKE, straight at them, quicker as it comes; its head sinks at the end of it
 		var k := pow(clampf(t / SINKS, 0.0, 1.0), 1.5)
@@ -187,22 +265,25 @@ void fragment() {
 		var foot := p if t < SINKS + 0.12 else at
 		var deep := 0.0
 		if t < RISE:
-			show(him, act, "him", 0.0, foot)
-			deep = 50.0 + 70.0 * dive + 3.0 * sin(t * 15.0)
+			wolf_shown(act, 0.0, foot)
+			deep = (76.0 if WolfAnew.mine(m.art) else 50.0) + 70.0 * dive + 3.0 * sin(t * 15.0)
 			him.visible = dive < 1.0 and t > 0.08
 		else:
-			show(him, act, "him", t, foot)
+			wolf_shown(act, t, foot)
 			deep = 150.0 * (1.0 - rise)
 		him.offset.y += roundf(deep)
-		him.modulate = Color(1.24, 1.23, 1.2)
+		him.modulate = Color.WHITE if WolfAnew.mine(m.art) else Color(1.24, 1.23, 1.2)
 		spot(at + Vector2(0, -50), 90.0, 0.9 * e(1.5, 2.0, t))
 		mt.set_shader_parameter("line", foot.y - 20.0 * minf(1.0, thick * 1.4) + 60.0 * (1.0 - minf(1.0, thick * 1.4)))
 		mt.set_shader_parameter("clock", clock)
 		mt.set_shader_parameter("wet", 0.0 if t < RISE else 1.0 - e(1.95, 3.3, t))
-		fore.visible = true
-		_before(fore, foot, 150.0)
 		var gone: float = 1.0 - e(SINKS + 0.05, SINKS + 0.5, t)
-		for g in [under, over, fore]:
+		if G != null:
+			_in_its_fog(foot, gone)
+		else:
+			fore.visible = true
+			_before(fore, foot, 150.0)
+		for g in [under, over, fore] if G == null else []:
 			g.material.set_shader_parameter("trail", Vector4(from.x, from.y, p.x, p.y))
 			g.material.set_shader_parameter("lift", gone)
 			g.material.set_shader_parameter("burst", Vector3(at.x, at.y, (t - RISE) if t >= RISE else -1.0))
@@ -215,7 +296,9 @@ void fragment() {
 			sound("smoke_puff", -2.0, 0.6)
 		if due("up", RISE):
 			sound("surge_wave", 1.0, 0.95)
-			sound("wolf_aggro", 5.0, 0.6)
+			# (painted anew it makes no roar of it: only the mist coming off it)
+			if not WolfAnew.mine(m.art):
+				sound("wolf_aggro", 5.0, 0.6)
 			hero.kick(5.0)
 			for i in 44:
 				var g := randf() * TAU

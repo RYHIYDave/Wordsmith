@@ -28,13 +28,14 @@ const ROWS := {
 	"scraper": {"arg": "pairanew", "of": "pair_anew", "on": "PAIR_ANEW", "scene": "scraper", "intro": ["PAIR_INTRO", "pairintro"], "names": ["scraper_anew"], "quiet": 3.2, "apart": true},
 	"quill": {"arg": "pairanew", "of": "pair_anew", "on": "PAIR_ANEW", "scene": "scraper", "intro": ["PAIR_INTRO", "pairintro"], "names": ["quill_anew"], "quiet": 3.4, "apart": true},
 	"wsboss": {"arg": "wsbossanew", "of": "act3/wsboss_anew", "on": "WSBOSS_ANEW", "scene": "wsboss", "intro": ["WS_INTRO", "wsintro"], "names": ["wsboss_anew", "wsboss_anew_shade"], "quiet": 0.0, "alone": true},
+	"mistwolf": {"arg": "wolfanew", "of": "act1/mistwolf_anew", "on": "WOLF_ANEW", "scene": "mistwolf", "intro": ["WOLF_ARRIVES", "wolfarrives"], "names": ["mistwolf_anew"], "quiet": 2.8},
 }
 ## The old figures drawn anew, and whose they are.
 const OLD := {"stoker": "stoker", "stag": "stag", "cantor": "cantor", "queen": "queen", "crier": "crier", "physician": "physician", "censor": "censor", "princess": "princess", "prince": "prince", "gqueen": "gqueen",
-	"gking": "gking", "gking_1": "gking", "gking_2": "gking", "moth": "moth", "scraper": "scraper", "quill": "quill", "wsboss": "wsboss"}
+	"gking": "gking", "gking_1": "gking", "gking_2": "gking", "moth": "moth", "scraper": "scraper", "quill": "quill", "wsboss": "wsboss", "mistwolf": "mistwolf"}
 ## What else BOSSES_ANEW turns on: [its flag, its script, its switch].
 const WITH := [["keysarrive", "boss_cines/keyblade", "KEYS_ARRIVE"],
-	["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"], ["citysmall", "city_small", "CITY_SMALL_ANEW"],
+	["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"], ["citysmall", "city_small", "CITY_SMALL_ANEW"],
 	["palacesmall", "palace_small", "PALACE_SMALL_ANEW"], ["mountainsmall", "act1/small_anew", "MOUNTAIN_SMALL_ANEW"],
 	["turnkeyanew", "turnkey_anew", "TURNKEY_ANEW"]]
 
@@ -68,6 +69,9 @@ static func flags(arg: Callable) -> void:
 	# (the Cantor's fight done over, off till his yes to it: never by BOSSES_ANEW)
 	if arg.call("cantorfight") != "":
 		_script("act1/cantor_anew").set("CANTOR_FIGHT", arg.call("cantorfight") == "1")
+	# (THE MIST WOLF'S FIGHT THOUGHT ANEW, by its own flag alone: it waits for a yes of its own)
+	if arg.call("wolffight") != "":
+		_script("act1/wolf_fight").WOLF_FIGHT = arg.call("wolffight") == "1"
 
 
 ## THE NEW FIGHTS, ONE SWITCH, OFF: `--newfights=1` all of them, `--newfights=stag,king` some; on, each fight's own switches below go on together, and the
@@ -92,6 +96,7 @@ const FIGHTS := {
 	"censor": {"on": [["censoranew", "censor_anew", "CENSOR_ANEW"], ["censorintro", "boss_cines/censor", "CENSOR_INTRO"]]},
 	"princess": {"on": [["princessanew", "princess_anew", "PRINCESS_ANEW"], ["princessfight", "princess_anew", "PRINCESS_FIGHT"], ["princessintro", "boss_cines/princess", "PRINCESS_INTRO"]], "hall": 16},
 	"prince": {"on": [["princeanew", "prince_anew", "PRINCE_ANEW"], ["princefight", "prince_anew", "PRINCE_FIGHT"], ["princeintro", "boss_cines/prince", "PRINCE_INTRO"]], "hall": 17},
+	"wolf": {"on": [["wolfanew", "act1/mistwolf_anew", "WOLF_ANEW"], ["wolffight", "act1/wolf_fight", "WOLF_FIGHT"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"]], "hall": 9},
 	"king": {"on": [["gkinganew", "gking_anew", "GKING_ANEW"], ["gkingintro", "boss_cines/gking", "GKING_INTRO"]]},
 	"moth": {"on": [["mothanew", "act3/moth_anew", "MOTH_ANEW"], ["mothintro", "boss_cines/moth", "MOTH_INTRO"], ["mothlight", "act3/moth_anew_rig", "LIGHT"]], "hall": 20},
 	"wordsmith": {"on": [["wsbossanew", "act3/wsboss_anew", "WSBOSS_ANEW"], ["wsintro", "boss_cines/wsboss", "WS_INTRO"], ["lastanew", "last_hall", "LAST_ANEW"]]},
@@ -99,8 +104,12 @@ const FIGHTS := {
 
 
 ## Whether `m` is the boss of one of the new fights, its switch on.
+static func fight_name(m, turnkey := false) -> String:
+	return "turnkey" if turnkey else str({"gking": "king", "scraper": "pair", "quill": "pair", "wsboss": "wordsmith", "mistwolf": "wolf"}.get(m.kind, m.kind))
+
+
 static func new_fight(m, turnkey := false) -> bool:
-	var n: String = "turnkey" if turnkey else str({"gking": "king", "scraper": "pair", "quill": "pair", "wsboss": "wordsmith"}.get(m.kind, m.kind))
+	var n := fight_name(m, turnkey)
 	if not FIGHTS.has(n) or (n == "turnkey" and not turnkey):
 		return false
 	return FIGHTS[n]["on"].all(func(w): return "intro" in w[0] or w[0] == "lastanew" or w[0] == "mothlight" or "arrives" in w[0] or _script(w[1]).get(w[2]) == true)
@@ -201,6 +210,9 @@ static func quiet(m) -> float:
 		return m.h2.quiet()
 	if m.h2 != null and m.h2.has_method("fall_secs"):
 		return m.h2.fall_secs() + 0.3
+	# (the Mist Wolf's fight thought anew: its end is longer, and looked at: act1/wolf_looks.gd Ending)
+	if m.kind == "mistwolf" and m.h2 != null and m.h2.has_method("fog_at"):
+		return 7.0
 	return float(ROWS[m.kind].get("quiet", 0.0)) if on(m.kind) else 0.0
 
 
