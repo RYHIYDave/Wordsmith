@@ -1,0 +1,2998 @@
+[
+{
+"t": 0.3,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 0.57,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 0.83,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 1.1,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 1.37,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 1.4,
+"who": "the gate falls",
+"was": "gate_fall",
+"now": [
+"(the same, low-pass 3000 Hz) -3.0 dB"
+]
+},
+{
+"t": 3.17,
+"who": "his entrance: the skull rolls and rocks",
+"was": "bones_hurt",
+"now": [
+"amg_skull_1 +0.0 dB"
+]
+},
+{
+"t": 3.27,
+"who": "his entrance: the skull rolls and rocks",
+"was": "bones_hurt",
+"now": []
+},
+{
+"t": 3.37,
+"who": "his entrance: the skull rolls and rocks",
+"was": "bones_hurt",
+"now": []
+},
+{
+"t": 3.47,
+"who": "his entrance: the skull rolls and rocks",
+"was": "bones_hurt",
+"now": []
+},
+{
+"t": 3.57,
+"who": "his entrance: the skull rolls and rocks",
+"was": "bones_hurt",
+"now": []
+},
+{
+"t": 3.67,
+"who": "his entrance: the skull rolls and rocks",
+"was": "bones_hurt",
+"now": []
+},
+{
+"t": 3.77,
+"who": "his entrance: the skull rolls and rocks",
+"was": "bones_hurt",
+"now": []
+},
+{
+"t": 3.87,
+"who": "his entrance: the skull rolls and rocks",
+"was": "bones_hurt",
+"now": []
+},
+{
+"t": 3.97,
+"who": "his entrance: the skull rolls and rocks",
+"was": "bones_hurt",
+"now": []
+},
+{
+"t": 4.07,
+"who": "his entrance: the skull rolls and rocks",
+"was": "bones_hurt",
+"now": []
+},
+{
+"t": 4.17,
+"who": "his entrance: the skull rolls and rocks",
+"was": "bones_hurt",
+"now": []
+},
+{
+"t": 4.3,
+"who": "his entrance: the skull rolls and rocks",
+"was": "bones_hurt",
+"now": []
+},
+{
+"t": 4.6,
+"who": "his entrance: the skull knocks on the hero's boot",
+"was": "atkBones",
+"now": []
+},
+{
+"t": 4.77,
+"who": "his entrance: the skull rolls and rocks",
+"was": "bones_hurt",
+"now": []
+},
+{
+"t": 6.17,
+"who": "his entrance: the skull is snatched back",
+"was": "bones_aggro",
+"now": [
+"amg_pour_1 +0.0 dB"
+]
+},
+{
+"t": 6.47,
+"who": "his entrance: the bones pour (long rattle)",
+"was": "f4_bones",
+"now": []
+},
+{
+"t": 6.6,
+"who": "his entrance: the bones pour (knocks)",
+"was": "bones_aggro",
+"now": []
+},
+{
+"t": 6.97,
+"who": "his entrance: the bones pour (knocks)",
+"was": "atkBones",
+"now": []
+},
+{
+"t": 7.07,
+"who": "his entrance: the bones pour (long rattle)",
+"was": "f4_bones",
+"now": []
+},
+{
+"t": 7.3,
+"who": "his entrance: the bones pour (knocks)",
+"was": "bones_aggro",
+"now": []
+},
+{
+"t": 7.37,
+"who": "his entrance: the heap grinds up",
+"was": "f4_wall",
+"now": []
+},
+{
+"t": 7.6,
+"who": "his entrance: the bones pour (knocks)",
+"was": "atkBones",
+"now": []
+},
+{
+"t": 7.77,
+"who": "his entrance: a hand set down",
+"was": "slam",
+"now": [
+"amg_hand_1 -2.5 dB"
+]
+},
+{
+"t": 7.87,
+"who": "his entrance: the bones pour (knocks)",
+"was": "bones_aggro",
+"now": []
+},
+{
+"t": 7.97,
+"who": "his entrance: a hand set down",
+"was": "slam",
+"now": []
+},
+{
+"t": 8.1,
+"who": "his entrance: the bones pour (knocks)",
+"was": "atkBones",
+"now": []
+},
+{
+"t": 8.2,
+"who": "his entrance: a hand set down",
+"was": "slam",
+"now": [
+"amg_hand_2 -2.5 dB"
+]
+},
+{
+"t": 8.3,
+"who": "his entrance: the bones pour (knocks)",
+"was": "bones_aggro",
+"now": []
+},
+{
+"t": 8.43,
+"who": "his entrance: the bones pour (knocks)",
+"was": "atkBones",
+"now": []
+},
+{
+"t": 8.43,
+"who": "his entrance: a hand set down",
+"was": "slam",
+"now": [
+"amg_hand_3 -2.5 dB"
+]
+},
+{
+"t": 8.57,
+"who": "his entrance: the bones pour (knocks)",
+"was": "bones_aggro",
+"now": []
+},
+{
+"t": 8.6,
+"who": "his entrance: he straightens, bones crack",
+"was": "break_bone",
+"now": [
+"amg_rise_1 at -0.05 s +0.0 dB"
+]
+},
+{
+"t": 8.6,
+"who": "his entrance: he straightens, stone gives",
+"was": "ledge_crumble",
+"now": []
+},
+{
+"t": 8.93,
+"who": "his entrance: his roar",
+"was": "amalgam_roar",
+"now": []
+},
+{
+"t": 9.07,
+"who": "he speaks",
+"was": "amalgam_m0_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 9.57,
+"who": "his entrance: he straightens, bones crack",
+"was": "break_bone",
+"now": []
+},
+{
+"t": 10.53,
+"who": "his entrance: his roar",
+"was": "amalgam_roar",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 10.97,
+"who": "his entrance: he throws himself down",
+"was": "slam",
+"now": [
+"amg_fall_1 +0.0 dB"
+]
+},
+{
+"t": 10.97,
+"who": "his entrance: he throws himself down",
+"was": "explode",
+"now": []
+},
+{
+"t": 10.97,
+"who": "his entrance: he throws himself down",
+"was": "boss_roar",
+"now": []
+},
+{
+"t": 11.37,
+"who": "his entrance: the bones rain back down",
+"was": "bones_aggro",
+"now": [
+"amg_rain_1 +0.0 dB"
+]
+},
+{
+"t": 11.37,
+"who": "his entrance: the bones rain back down",
+"was": "atkBones",
+"now": []
+},
+{
+"t": 11.47,
+"who": "his entrance: the bones rain back down",
+"was": "bones_death",
+"now": []
+},
+{
+"t": 11.57,
+"who": "his entrance: the bones rain back down",
+"was": "atkBones",
+"now": []
+},
+{
+"t": 11.63,
+"who": "his entrance: the bones rain back down",
+"was": "bones_death",
+"now": []
+},
+{
+"t": 11.73,
+"who": "his entrance: the bones rain back down",
+"was": "atkBones",
+"now": []
+},
+{
+"t": 11.8,
+"who": "his entrance: a hand set down",
+"was": "slam",
+"now": [
+"amg_hand_1 +0.0 dB"
+]
+},
+{
+"t": 11.87,
+"who": "his entrance: a hand set down",
+"was": "slam",
+"now": []
+},
+{
+"t": 11.93,
+"who": "his entrance: a hand set down",
+"was": "slam",
+"now": []
+},
+{
+"t": 12.0,
+"who": "his entrance: a hand set down",
+"was": "slam",
+"now": []
+},
+{
+"t": 12.07,
+"who": "his entrance: a hand set down",
+"was": "slam",
+"now": [
+"amg_hand_2 +0.0 dB"
+]
+},
+{
+"t": 12.13,
+"who": "his entrance: a hand set down",
+"was": "slam",
+"now": []
+},
+{
+"t": 12.13,
+"who": "his entrance: his roar",
+"was": "amalgam_roar",
+"now": []
+},
+{
+"t": 12.87,
+"who": "his roar",
+"was": "amalgam_roar",
+"now": []
+},
+{
+"t": 13.17,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 13.43,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 13.7,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 13.7,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 13.7,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 14.03,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 14.03,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": []
+},
+{
+"t": 14.03,
+"who": "he is struck: his voice",
+"was": "amalgam_hurt",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 14.03,
+"who": "the hero's great blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 14.03,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 14.17,
+"who": "his walk: a hand set down",
+"was": "slam",
+"now": [
+"amg_hand_3 +0.0 dB"
+]
+},
+{
+"t": 14.33,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 14.33,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 14.33,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 14.63,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 14.63,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": []
+},
+{
+"t": 14.63,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 15.3,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 15.3,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 15.63,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 16.2,
+"who": "his fan of arms: the blow",
+"was": "slam",
+"now": [
+"amg_fall_1 -4.2 dB"
+]
+},
+{
+"t": 16.3,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 16.3,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 17.27,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 17.27,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 17.43,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 17.43,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 17.43,
+"who": "he is struck: his voice",
+"was": "amalgam_hurt",
+"now": []
+},
+{
+"t": 17.43,
+"who": "the hero's great blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 17.43,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 17.8,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 17.8,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": []
+},
+{
+"t": 17.8,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 18.1,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 18.1,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 18.1,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 18.4,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 18.4,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": []
+},
+{
+"t": 18.4,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 18.73,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 18.73,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 18.73,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 19.03,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 19.03,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": []
+},
+{
+"t": 19.03,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 19.03,
+"who": "he speaks",
+"was": "amalgam_3_2",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 19.47,
+"who": "a beast kicks inside him",
+"was": "slam",
+"now": [
+"(the same, low-pass 800 Hz) -4.0 dB"
+]
+},
+{
+"t": 19.63,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 19.63,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 19.7,
+"who": "a mite's or a beast's bite",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 2400 Hz) -5.0 dB"
+]
+},
+{
+"t": 19.7,
+"who": "a beast breaks out of him: his ribs burst open",
+"was": "explode",
+"now": [
+"amg_ribs_1 +0.0 dB"
+]
+},
+{
+"t": 20.37,
+"who": "the place's own air",
+"was": "amb_f4",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 20.63,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 20.63,
+"who": "he is struck: his voice",
+"was": "amalgam_hurt",
+"now": []
+},
+{
+"t": 20.63,
+"who": "the hero's great blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 20.63,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 21.6,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 21.6,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 22.53,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 22.53,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 22.9,
+"who": "his floor arms: the blow",
+"was": "slam",
+"now": [
+"amg_fall_1 -4.2 dB"
+]
+},
+{
+"t": 23.5,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 23.5,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 23.57,
+"who": "the hero steps out",
+"was": "dodge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 23.57,
+"who": "the hero steps out",
+"was": "lunge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 23.77,
+"who": "his bone rain: a skull bursts",
+"was": "slam",
+"now": [
+"amg_arms_1 +0.0 dB"
+]
+},
+{
+"t": 23.9,
+"who": "the hero's blow lands",
+"was": "slam",
+"now": [
+"(the same, low-pass 1600 Hz) -5.0 dB"
+]
+},
+{
+"t": 23.9,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 24.3,
+"who": "his bone rain: a skull bursts",
+"was": "atkBones",
+"now": [
+"amg_shut_1 +0.0 dB"
+]
+},
+{
+"t": 24.37,
+"who": "a mite's or a beast's bite",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 2400 Hz) -5.0 dB"
+]
+},
+{
+"t": 24.47,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 24.47,
+"who": "bones_death (monster.gd:_die)",
+"was": "bones_death",
+"now": [
+"(the same, low-pass 2800 Hz) -4.0 dB"
+]
+},
+{
+"t": 24.47,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 24.67,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 24.67,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 24.67,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 24.97,
+"who": "the hero finds something (what lay there is held back in the film)",
+"was": "gold",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 25.0,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 25.0,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": []
+},
+{
+"t": 25.0,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 25.1,
+"who": "he speaks",
+"was": "amalgam_3_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 25.53,
+"who": "a beast kicks inside him",
+"was": "slam",
+"now": [
+"(the same, low-pass 800 Hz) -4.0 dB"
+]
+},
+{
+"t": 25.7,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 25.7,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 25.7,
+"who": "a mite's or a beast's bite",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 2400 Hz) -5.0 dB"
+]
+},
+{
+"t": 25.7,
+"who": "a beast breaks out of him: his ribs burst open",
+"was": "explode",
+"now": [
+"amg_ribs_1 +0.0 dB"
+]
+},
+{
+"t": 26.63,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 26.63,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 26.83,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 26.83,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 26.83,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 27.63,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 27.63,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 28.5,
+"who": "the hero steps out",
+"was": "dodge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 28.5,
+"who": "the hero steps out",
+"was": "lunge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 28.83,
+"who": "the hero's blow lands",
+"was": "slam",
+"now": [
+"(the same, low-pass 1600 Hz) -5.0 dB"
+]
+},
+{
+"t": 28.87,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.1,
+"who": "his devour: he rakes the floor in",
+"was": "swing",
+"now": [
+"amg_rake_1 at +0.55 s +0.0 dB"
+]
+},
+{
+"t": 29.47,
+"who": "a mite's or a beast's bite",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 2400 Hz) -5.0 dB"
+]
+},
+{
+"t": 30.57,
+"who": "his devour: the blow",
+"was": "slam",
+"now": [
+"amg_bite_1 +0.0 dB"
+]
+},
+{
+"t": 30.7,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 30.93,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 30.93,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 30.93,
+"who": "a mite or a beast is struck",
+"was": "bones_hurt",
+"now": [
+"(the same, low-pass 2800 Hz) -4.0 dB"
+]
+},
+{
+"t": 30.93,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 31.27,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 31.27,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": []
+},
+{
+"t": 31.27,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 31.57,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 31.57,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 31.57,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 31.73,
+"who": "the hero finds something (what lay there is held back in the film)",
+"was": "gold",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 31.87,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 31.87,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": []
+},
+{
+"t": 31.87,
+"who": "he is struck: his voice",
+"was": "amalgam_hurt",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 31.87,
+"who": "the hero's great blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 31.87,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 32.2,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 32.2,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 32.2,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 32.33,
+"who": "he speaks",
+"was": "amalgam_3_2",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 32.77,
+"who": "a beast kicks inside him",
+"was": "slam",
+"now": [
+"(the same, low-pass 800 Hz) -4.0 dB"
+]
+},
+{
+"t": 32.93,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 32.93,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 32.93,
+"who": "a mite's or a beast's bite",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 2400 Hz) -5.0 dB"
+]
+},
+{
+"t": 32.93,
+"who": "a beast breaks out of him: his ribs burst open",
+"was": "explode",
+"now": [
+"amg_ribs_1 +0.0 dB"
+]
+},
+{
+"t": 33.9,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 33.9,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 34.2,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 34.2,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 34.2,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 34.93,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 34.93,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 35.87,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 35.87,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 36.2,
+"who": "his floor arms: the blow",
+"was": "slam",
+"now": [
+"amg_fall_1 -4.2 dB"
+]
+},
+{
+"t": 36.83,
+"who": "the hero steps out",
+"was": "dodge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 36.83,
+"who": "the hero steps out",
+"was": "lunge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.03,
+"who": "his bone rain: a skull bursts",
+"was": "slam",
+"now": [
+"amg_arms_1 +0.0 dB"
+]
+},
+{
+"t": 37.17,
+"who": "the hero's blow lands",
+"was": "slam",
+"now": [
+"(the same, low-pass 1600 Hz) -5.0 dB"
+]
+},
+{
+"t": 37.2,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.57,
+"who": "his bone rain: a skull bursts",
+"was": "atkBones",
+"now": [
+"amg_shut_1 +0.0 dB"
+]
+},
+{
+"t": 37.67,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 37.93,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 38.2,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 38.2,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 38.2,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 38.53,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 38.53,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": []
+},
+{
+"t": 38.53,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 38.83,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 38.83,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 38.83,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 38.93,
+"who": "he speaks",
+"was": "amalgam_1_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 39.53,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 39.53,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 39.83,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 40.0,
+"who": "his bone rain: his roar as he flings them",
+"was": "boss_roar",
+"now": [
+"amg_roar_game -1.9 dB"
+]
+},
+{
+"t": 40.1,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 40.37,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 40.43,
+"who": "his bone rain: the blow",
+"was": "slam",
+"now": [
+"amg_fall_1 -1.9 dB"
+]
+},
+{
+"t": 40.67,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 40.93,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.47,
+"who": "his bone rain: a skull bursts",
+"was": "hit",
+"now": [
+"amg_burst_1 +0.0 dB"
+]
+},
+{
+"t": 41.67,
+"who": "his bone rain: a skull bursts",
+"was": "hit",
+"now": [
+"amg_burst_2 +0.0 dB"
+]
+},
+{
+"t": 41.73,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.87,
+"who": "his bone rain: a skull bursts",
+"was": "hit",
+"now": [
+"amg_burst_3 +0.0 dB"
+]
+},
+{
+"t": 41.93,
+"who": "the hero steps out",
+"was": "dodge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.93,
+"who": "the hero steps out",
+"was": "lunge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 42.07,
+"who": "his bone rain: a skull bursts",
+"was": "hit",
+"now": [
+"amg_burst_1 +0.0 dB"
+]
+},
+{
+"t": 42.2,
+"who": "his bone rain: a skull bursts",
+"was": "hit",
+"now": [
+"amg_burst_2 +0.0 dB"
+]
+},
+{
+"t": 42.27,
+"who": "the hero's blow lands",
+"was": "slam",
+"now": [
+"(the same, low-pass 1600 Hz) -5.0 dB"
+]
+},
+{
+"t": 42.27,
+"who": "bones_death (monster.gd:_die)",
+"was": "bones_death",
+"now": [
+"(the same, low-pass 2800 Hz) -4.0 dB"
+]
+},
+{
+"t": 42.27,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 42.47,
+"who": "a beast kicks inside him",
+"was": "slam",
+"now": [
+"(the same, low-pass 800 Hz) -4.0 dB"
+]
+},
+{
+"t": 42.67,
+"who": "a mite's or a beast's bite",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 2400 Hz) -5.0 dB"
+]
+},
+{
+"t": 42.67,
+"who": "a beast breaks out of him: his ribs burst open",
+"was": "explode",
+"now": [
+"amg_ribs_1 +0.0 dB"
+]
+},
+{
+"t": 42.73,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 42.73,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 42.73,
+"who": "bones_death (monster.gd:_die)",
+"was": "bones_death",
+"now": [
+"(the same, low-pass 2800 Hz) -4.0 dB"
+]
+},
+{
+"t": 42.73,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 43.0,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 43.13,
+"who": "his bone rain: a skull bursts",
+"was": "hit",
+"now": [
+"amg_burst_3 +0.0 dB"
+]
+},
+{
+"t": 43.27,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 43.57,
+"who": "a mite's or a beast's bite",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 2400 Hz) -5.0 dB"
+]
+},
+{
+"t": 43.7,
+"who": "a mite's or a beast's bite",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 2400 Hz) -5.0 dB"
+]
+},
+{
+"t": 43.8,
+"who": "a mite's or a beast's bite",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 2400 Hz) -5.0 dB"
+]
+},
+{
+"t": 43.87,
+"who": "a mite's or a beast's bite",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 2400 Hz) -5.0 dB"
+]
+},
+{
+"t": 43.97,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 43.97,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 43.97,
+"who": "bones_death (monster.gd:_die)",
+"was": "bones_death",
+"now": [
+"(the same, low-pass 2800 Hz) -4.0 dB"
+]
+},
+{
+"t": 43.97,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 44.0,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.27,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.53,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.8,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.9,
+"who": "his walk: a hand set down",
+"was": "slam",
+"now": [
+"amg_hand_1 +0.0 dB"
+]
+},
+{
+"t": 45.07,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.33,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.6,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.7,
+"who": "his walk: a hand set down",
+"was": "slam",
+"now": [
+"amg_hand_2 +0.0 dB"
+]
+},
+{
+"t": 45.87,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.13,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.4,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.5,
+"who": "his walk: a hand set down",
+"was": "slam",
+"now": [
+"amg_hand_3 +0.0 dB"
+]
+},
+{
+"t": 46.67,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.93,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.0,
+"who": "he speaks",
+"was": "amalgam_2_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 47.2,
+"who": "a mite's or a beast's bite",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 2400 Hz) -5.0 dB"
+]
+},
+{
+"t": 48.43,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 48.7,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 48.97,
+"who": "a mite's or a beast's bite",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 2400 Hz) -5.0 dB"
+]
+},
+{
+"t": 48.97,
+"who": "his devour: he rakes the floor in",
+"was": "swing",
+"now": [
+"amg_rake_1 at +0.55 s +0.0 dB"
+]
+},
+{
+"t": 49.0,
+"who": "the hero steps out",
+"was": "dodge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.0,
+"who": "the hero steps out",
+"was": "lunge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.33,
+"who": "the hero's blow lands",
+"was": "slam",
+"now": [
+"(the same, low-pass 1600 Hz) -5.0 dB"
+]
+},
+{
+"t": 49.37,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.63,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.47,
+"who": "his devour: the blow",
+"was": "slam",
+"now": [
+"amg_bite_1 +0.0 dB"
+]
+},
+{
+"t": 50.6,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.87,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.13,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.4,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.67,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.93,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 52.2,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 52.47,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 52.73,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 53.0,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 53.27,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 53.27,
+"who": "his walk: a hand set down",
+"was": "slam",
+"now": [
+"amg_hand_1 +0.0 dB"
+]
+},
+{
+"t": 53.6,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 53.6,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 53.6,
+"who": "he is struck: his voice",
+"was": "amalgam_hurt",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 53.6,
+"who": "the hero's great blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 53.6,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 53.8,
+"who": "he speaks",
+"was": "amalgam_0_2",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 54.4,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 54.4,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 54.7,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 54.97,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.23,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 55.63,
+"who": "his floor arms: the blow",
+"was": "slam",
+"now": [
+"amg_fall_1 -4.2 dB"
+]
+},
+{
+"t": 55.7,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 55.7,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 56.33,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.53,
+"who": "his bone rain: a skull bursts",
+"was": "slam",
+"now": [
+"amg_arms_1 +0.0 dB"
+]
+},
+{
+"t": 56.6,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.67,
+"who": "his floor arms: an arm wrenched out of the floor",
+"was": "slam",
+"now": []
+},
+{
+"t": 57.13,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 57.4,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 57.63,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 57.63,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 57.63,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 57.97,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 57.97,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": []
+},
+{
+"t": 57.97,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 58.13,
+"who": "the place's own air",
+"was": "amb_f4",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 58.27,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 58.27,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 58.27,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 58.97,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 58.97,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 59.47,
+"who": "his bone rain: his roar as he flings them",
+"was": "boss_roar",
+"now": [
+"amg_roar_game -1.9 dB"
+]
+},
+{
+"t": 59.9,
+"who": "his bone rain: the blow",
+"was": "slam",
+"now": [
+"amg_fall_1 -1.9 dB"
+]
+},
+{
+"t": 59.97,
+"who": "the hero's swing",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 59.97,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 60.3,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 60.57,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 61.0,
+"who": "his bone rain: a skull bursts",
+"was": "hit",
+"now": [
+"amg_burst_1 +0.0 dB"
+]
+},
+{
+"t": 61.2,
+"who": "his bone rain: a skull bursts",
+"was": "hit",
+"now": [
+"amg_burst_2 +0.0 dB"
+]
+},
+{
+"t": 61.4,
+"who": "his bone rain: a skull bursts",
+"was": "hit",
+"now": [
+"amg_burst_3 +0.0 dB"
+]
+},
+{
+"t": 61.47,
+"who": "the hero steps out",
+"was": "dodge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 61.47,
+"who": "the hero steps out",
+"was": "lunge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 61.6,
+"who": "his bone rain: a skull bursts",
+"was": "hit",
+"now": [
+"amg_burst_1 +0.0 dB"
+]
+},
+{
+"t": 61.73,
+"who": "his bone rain: a skull bursts",
+"was": "hit",
+"now": [
+"amg_burst_2 +0.0 dB"
+]
+},
+{
+"t": 61.8,
+"who": "the hero's blow lands",
+"was": "slam",
+"now": [
+"(the same, low-pass 1600 Hz) -5.0 dB"
+]
+},
+{
+"t": 61.83,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 62.0,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 62.0,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 62.3,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 62.3,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": []
+},
+{
+"t": 62.3,
+"who": "bones_death (monster.gd:_die)",
+"was": "bones_death",
+"now": [
+"(the same, low-pass 2800 Hz) -4.0 dB"
+]
+},
+{
+"t": 62.3,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 62.63,
+"who": "his bone rain: a skull bursts",
+"was": "hit",
+"now": [
+"amg_burst_3 +0.0 dB"
+]
+},
+{
+"t": 62.63,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 62.83,
+"who": "his walk: a hand set down",
+"was": "slam",
+"now": [
+"amg_hand_2 +0.0 dB"
+]
+},
+{
+"t": 63.03,
+"who": "a mite's or a beast's bite",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 2400 Hz) -5.0 dB"
+]
+},
+{
+"t": 63.33,
+"who": "he speaks",
+"was": "amalgam_2_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 63.33,
+"who": "a mite's or a beast's bite",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 2400 Hz) -5.0 dB"
+]
+},
+{
+"t": 63.47,
+"who": "a mite's or a beast's bite",
+"was": "atkBones",
+"now": [
+"(the same, low-pass 2400 Hz) -5.0 dB"
+]
+},
+{
+"t": 63.53,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 63.53,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 63.53,
+"who": "bones_death (monster.gd:_die)",
+"was": "bones_death",
+"now": [
+"(the same, low-pass 2800 Hz) -4.0 dB"
+]
+},
+{
+"t": 63.53,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 64.8,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 65.33,
+"who": "his devour: he rakes the floor in",
+"was": "swing",
+"now": [
+"amg_rake_1 at +0.55 s +0.0 dB"
+]
+},
+{
+"t": 65.37,
+"who": "the hero steps out",
+"was": "dodge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 65.37,
+"who": "the hero steps out",
+"was": "lunge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 65.7,
+"who": "the hero's blow lands",
+"was": "slam",
+"now": [
+"(the same, low-pass 1600 Hz) -5.0 dB"
+]
+},
+{
+"t": 65.73,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 66.0,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 66.83,
+"who": "his devour: the blow",
+"was": "slam",
+"now": [
+"amg_bite_1 +0.0 dB"
+]
+},
+{
+"t": 66.97,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.23,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.5,
+"who": "the hero's steps",
+"was": "step_stone",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.73,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 67.73,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 67.73,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 68.07,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 68.07,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": []
+},
+{
+"t": 68.07,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 68.37,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 68.37,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 68.37,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 68.67,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 68.67,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": []
+},
+{
+"t": 68.67,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 69.0,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 69.0,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 69.0,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 69.3,
+"who": "the hero's whirlwind",
+"was": "whirl",
+"now": [
+"(the same, low-pass 3500 Hz) -4.0 dB"
+]
+},
+{
+"t": 69.3,
+"who": "the hero's whirlwind: its Power burst",
+"was": "power",
+"now": []
+},
+{
+"t": 69.3,
+"who": "the hero finds something (what lay there is held back in the film)",
+"was": "rare",
+"now": [
+"(the same, low-pass 3000 Hz) -4.0 dB"
+]
+},
+{
+"t": 69.3,
+"who": "his death: his voice",
+"was": "amalgam_death",
+"now": [
+"(the same) +0.0 dB",
+"amg_fall_1 at +1.62 s +0.0 dB",
+"amg_rain_1 at +1.95 s +2.3 dB"
+]
+},
+{
+"t": 69.3,
+"who": "the hero's great blow",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 69.3,
+"who": "the hero's blow lands",
+"was": "hit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 69.3,
+"who": "the gate falls",
+"was": "gate_rise",
+"now": [
+"(the same, low-pass 2500 Hz) -5.0 dB"
+]
+},
+{
+"t": 69.3,
+"who": "the hero gets on: the cave opens",
+"was": "thunder",
+"now": [
+"(the same, low-pass 3000 Hz) -4.0 dB"
+]
+}
+]
