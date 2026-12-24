@@ -52,6 +52,8 @@ for (let v = 0; v < 4; v++) LISTS.forEach(([list, c], l) => {
   const had = new Map<number, number>();
   for (let f = 0; f < c.frames; f++) {
     let q = f - (f % c.step);
+    // (a picture held is never one from before the quick ones it comes after)
+    for (const [, b] of c.sharp ?? []) if (f > b && q < b) q = b;
     if (c.sharp?.some(([a, b]) => f >= a && f <= b) || (!c.loop && f === c.frames - 1)) q = f;
     let i = had.get(q);
     if (i === undefined) {
