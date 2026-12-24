@@ -26,15 +26,15 @@ def title(t, more=''):
 def under(x, t): d.text((x + 4, y), t, fill=INK, font=font(26, False))
 d.text((12, y), 'THE GUNSLINGER', fill=INK, font=font(60)); y += 84
 # faces, eight times
-title('HIS FACE', 'The old drawing, the one you had today, and the new one.')
+title('HIS FACE', 'The old drawing, the one you saw, and the new one.')
 w, h = 98, 46
 def head(B, side, i, w, h, up=0):
     im, ax, ay = B.pic('stand', side, i); c = Image.new('RGBA', (w, h), G); c.alpha_composite(im, (w // 2 - ax, max(0, h - 14 + 40 - ay + up))) if h - 14 + 40 - ay + up >= 0 else c.alpha_composite(im.crop((0, -(h - 14 + 40 - ay + up), im.width, im.height)), (w // 2 - ax, 0)); return c
 f = Image.open(face0).convert('RGB'); f = f.resize((f.width * 10 // 160, f.height * 10 // 160), 0)
 c = Image.new('RGBA', (w, h), f.getpixel((0, 0)) + (255,)); c.paste(f.crop((0, 3, 72, 3 + h)), (12, 0)); faces = [c, head(B0, 0, 0, w, h, 6), head(B1, 0, 0, w, h, 6)]
-for k, (c, t) in enumerate(zip(faces, ['The old drawing', "Today's", 'New'])): page.paste(big(c, 8), (12 + k * 798, y))
+for k, (c, t) in enumerate(zip(faces, ['The old drawing', 'The one you saw', 'New'])): page.paste(big(c, 8), (12 + k * 798, y))
 y += h * 8 + 4
-for k, t in enumerate(['The old drawing', "Today's", 'New']): under(12 + k * 798, t)
+for k, t in enumerate(['The old drawing', 'The one you saw', 'New']): under(12 + k * 798, t)
 y += 48
 title('ALL THE WAY ROUND')
 for k, s in enumerate([0, 2, 3, 4, 5, 6, 1, 7]): page.paste(big(head(B1, s, 0, 73, 58, 0), 4), (12 + k * 298, y))

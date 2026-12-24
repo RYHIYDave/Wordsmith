@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dfgfvpiu4cvnd"
-path="res://.godot/imported/spellslinger_anew-roll-7.png-dc338a1dbd6a16d33938d1356df82add.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://assets/heroes/spellslinger_anew-roll-7.png"
-dest_files=["res://.godot/imported/spellslinger_anew-roll-7.png-dc338a1dbd6a16d33938d1356df82add.ctex"]
 
 [params]
 

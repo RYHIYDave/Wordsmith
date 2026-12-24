@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://2lmkytefo5km"
-path="res://.godot/imported/spellslinger_anew-run-7.png-55af1f70f79f4acadb41dda3913625a0.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://assets/heroes/spellslinger_anew-run-7.png"
-dest_files=["res://.godot/imported/spellslinger_anew-run-7.png-55af1f70f79f4acadb41dda3913625a0.ctex"]
 
 [params]
 

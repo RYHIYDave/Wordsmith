@@ -190,7 +190,7 @@ function build(f: SlState, side: WuSide, size: typeof CANVAS3): { b: Solid7; st:
   const h3 = hung.hair, HW = [1.9, 1.8, 1.5, 0.3];
   h3.forEach((row, j) => { const side1 = norm(add(mul(fl, 1), mul(cl, 1))); b.loft(`hair${j}`, white, row.map((p, i) => [at3(p, side1, HW[i]), at3(p, side1, 0, sub(p, s.neck), 0.09), at3(p, side1, -HW[i])]), { open: true, back: white, dk: () => (j === 1 ? 0 : -0.06) }); });
   // THE MOUSTACHE: from under his nose out over the corners of his mouth, and down on both sides past his jaw, thin at its ends; his mouth and chin stay seen between
-  for (const e of [1, -1]) b.loft('tache', tache, ([[1.3, 0.1, -0.62, 0.17], [1.24, 0.48, -0.74, 0.27], [1.08, 0.92, -1.06, 0.23], [1.0, 1.1, -1.44, 0.15], [0.98, 1.16, -1.8, 0.03]] as const).map(([x0, y0, z0, r], i) => { const w = (f.blown ?? 0) * [0, 0.12, 0.45, 0.8, 1.1][i]; return [x0 - w * 0.55, y0 * e - w * 0.9, z0 + w * 1.05, r] as const; }).map(([x, y, z, r]) => [H(x + r * 0.6, y, z), H(x, y + r * e, z + r * 0.4), H(x - r, y, z), H(x, y - r * e, z - r * 0.5)]), { cap: [true, true], dk: () => (e > 0 ? 0.05 : -0.04) });
+  for (const e of [1, -1]) b.loft('tache', tache, ([[1.3, 0.1, -0.62, 0.17], [1.24, 0.48, -0.74, 0.27], [1.08, 0.94, -0.98, 0.22], [0.98, 1.2, -1.22, 0.14], [0.94, 1.32, -1.46, 0.03]] as const).map(([x0, y0, z0, r], i) => { const w = (f.blown ?? 0) * [0, 0.12, 0.45, 0.8, 1.1][i]; return [x0 - w * 0.55, y0 * e - w * 0.9, z0 + w * 1.05, r] as const; }).map(([x, y, z, r]) => [H(x + r * 0.6, y, z), H(x, y + r * e, z + r * 0.4), H(x - r, y, z), H(x, y - r * e, z - r * 0.5)]), { cap: [true, true], dk: () => (e > 0 ? 0.05 : -0.04) });
   // HIS EYES, narrowed at the shadow's edge: a dark dot and a paler one beside it, a grizzled brow over them in the shade; the line of his mouth
   const away = st.seen(fl)[0] >= 0 ? 1 : -1, facingUs = dot(norm([ff[0], ff[1], 0]), norm([st.eye[0], st.eye[1], 0]));
   for (const e of [1, -1]) {
@@ -204,7 +204,7 @@ function build(f: SlState, side: WuSide, size: typeof CANVAS3): { b: Solid7; st:
   // (his mouth, one dark line; under it his chin, two rows of skin with stubble in it, and the shadow of his jaw)
   if (facingUs > 0.35) {
     const mouth = H(1.06, 0, -1.12);
-    for (const dx of [-1, 0, 1]) { b.dot(mouth, facing, 3, 'face', dx, -1, 4); b.dot(mouth, facing, dx > -1 && dx < 1 ? 0 : 1, 'face', dx, 0, 4); }
+    for (const dx of [-1, 0, 1, 2]) b.dot(mouth, facing, 1, 'face', dx, 0, 4);
     for (const dx of [-2, -1, 0, 1, 2]) { b.dot(mouth, facing, dx < 0 ? 5 : 4, 'face', dx, 1, 4); b.dot(mouth, facing, dx % 2 ? 3 : 4, 'face', dx, 2, 4); b.dot(mouth, facing, 2, 'face', dx, 3, 4); b.dot(mouth, facing, 1, 'face', dx, 4, 4); }
   }
 

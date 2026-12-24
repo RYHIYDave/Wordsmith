@@ -270,11 +270,17 @@ func colours() -> void:
 
 ## {monster: how far it has been driven out by now, tiles}
 var hung := {}
+## (whose daze is his alone: no sparks over them till it is over: fx_words3.gd)
+var _whirled: Array = []
 func _jerk(m, way: Vector2) -> void:
 	if not is_instance_valid(m) or m.dead or m.boss or not h.big.held():
 		return
 	if not hung.has(m):
 		hung[m] = 0.0
+		# (one dazed before by something else keeps its sparks)
+		if m.stun_t <= 0.0:
+			m.set_meta(&"whirled", true)
+			_whirled.append(m)
 		m.break_off()
 	m.stun_t = maxf(m.stun_t, 0.5)
 	# (each time a little less: he never shoots them out of his own reach)
@@ -286,8 +292,17 @@ func _jerk(m, way: Vector2) -> void:
 
 func _hang(dt: float) -> void:
 	since_full += dt
+	for m in _whirled.duplicate():
+		if not is_instance_valid(m) or m.dead or (m.stun_t <= 0.0 and not hung.has(m)):
+			_unmark(m)
 	if not hung.is_empty() and (h.big == null or not h.big.held()):
 		hung.clear()
+
+
+func _unmark(m) -> void:
+	_whirled.erase(m)
+	if is_instance_valid(m) and m.has_meta(&"whirled"):
+		m.remove_meta(&"whirled")
 
 
 var since_full := 99.0
@@ -427,6 +442,8 @@ func roll_ends(mv: Dictionary) -> void:
 
 
 func _gone() -> void:
+	for m in _whirled.duplicate():
+		_unmark(m)
 	hung.clear()
 	hexed.clear()
 	reload_t = 0.0
