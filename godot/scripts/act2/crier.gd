@@ -228,7 +228,7 @@ func start(m, a: Dictionary, hero) -> void:
 	if a["id"] == "crier:shout":
 		# (down his square along the floor's way nearest the hero; its walls from here)
 		m.face = axis(hero.world - m.world)
-		act["hand"] = hand_of(true, m.face)
+		act["hand"] = hand_of(true, m.face, m.art)
 		var w := walls_here(m, m.world, m.face, act["hand"])
 		var T := echo_times(w)
 		_rated(peril(m, "crier:shout9", m.world, {"hit": SHOUT_HIT, "dur": SHOUT_HIT + maxf(float(T["far"][1]), maxf(float(T["left"][1]), float(T["right"][1]))) + float(WALLS["dark"]),
@@ -281,6 +281,9 @@ func died(m) -> void:
 	for p in m.mgr.perils.list:
 		if p.get("kind") == "a1" and str(p.get("a1", "")).begins_with("crier:") and p.get("src") == m:
 			p["dur"] = minf(float(p["dur"]), float(p["t"]))
+	# (HE PAINTED ANEW, off: the Hush going up out of him: crier_anew_marks.gd _pours)
+	if m.art != null and m.art.name == "crier_anew":
+		peril(m, "crier:pours", m.world, {"hit": 0.0, "dur": 3.6, "dmg": 0.0})
 
 
 ## render/act1_fx/crier.ts sprite: struck as he marches, he marches on (his flinch a standing one).

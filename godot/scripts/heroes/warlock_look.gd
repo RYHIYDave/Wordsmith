@@ -18,6 +18,8 @@
 ## dark as the game's do (render.ts spot: his bolt).
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const L := preload("res://scripts/fx_looks.gd")
 const Warlock := preload("res://scripts/heroes/warlock.gd")
 const Iso := preload("res://scripts/iso.gd")
@@ -59,7 +61,9 @@ class _Air extends Node2D:
 	var look
 
 	func _draw() -> void:
-		look.draw_air(self)
+		# (the look gone a frame before it: brawler_look.gd _Behind)
+		if is_instance_valid(look):
+			look.draw_air(self)
 
 
 static func _hash(i: float) -> float:
@@ -190,7 +194,7 @@ func _place_bound() -> void:
 	else:
 		i = floori(t * float(C["idleFps"])) % maxi(1, n)
 	var f: Dictionary = art.frame(side, list, clampi(i, 0, maxi(0, n - 1)))
-	_bound_node.texture = f["tex"]
+	Ink.wear(_bound_node, f["tex"])
 	_bound_node.offset = f["offset"]
 	_bound_node.scale = Vector2(-1.0 if flip else 1.0, 1.0) * float(f["scale"])
 	_bound_node.position = Iso.to_screen(float(b["x"]), float(b["y"])) + Vector2(0, 0.32)
@@ -355,7 +359,7 @@ func draw_air(c: CanvasItem) -> void:
 			c.draw_rect(Rect2(x * 2.0, y * 2.0, 2, 4), Color(HELL[2] if up < 20.0 else HELL[1], 1.0 - k))
 	# HIS BOLT in flight: his fire laid on its side, the way it flies on the screen
 	for p in kit.shots:
-		if p.get("look", "") != "hellbolt":
+		if p.get("look", "") != "hellbolt" or (h.fx != null and is_instance_valid(h.fx) and h.fx.kit.of_shot(p) != ""):
 			continue
 		var sdx := (float(p["vx"]) - float(p["vy"])) * 16.0
 		var sdy := (float(p["vx"]) + float(p["vy"])) * 8.0
@@ -396,19 +400,41 @@ uniform vec4 edge_col : source_color = vec4(0.133, 0.816, 0.878, 1.0);
 uniform vec4 hot_col : source_color = vec4(0.722, 1.0, 0.973, 1.0);
 uniform vec4 region = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float seed = 0.0;
+uniform bool inked = false;
+// (THE DEMON PAINTED ANEW: he goes in long slanted rags, dark at their torn edge, an ember of cyan only here and there: heroes/demon_look.gd)
+uniform bool rags = false;
+uniform sampler2D inks : filter_nearest, repeat_disable;
+varying vec4 tint;
+void vertex() {
+	tint = COLOR;
+}
 const float EDGE = 0.06;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + seed * 17.13) * 43758.5453); }
 void fragment() {
-	vec4 c = texture(TEXTURE, UV) * COLOR;
+	vec4 c = texture(TEXTURE, UV);
+	// (THE DEMON PAINTED ANEW: his dots say which colour of a list: heroes/demon_inks.gd)
+	if (inked) {
+		c = vec4(texelFetch(inks, ivec2(int(c.r * 255.0 + 0.5), 0), 0).rgb, c.a) * tint;
+	} else {
+		c *= COLOR;
+	}
 	vec2 loc = UV / TEXTURE_PIXEL_SIZE - region.xy;
 	vec2 g = floor(loc / 2.0);
 	float yk = clamp(loc.y / max(region.w, 1.0), 0.0, 1.0);
 	float n = hash(floor(g / 4.0)) * 0.3 + hash(floor(g / 2.0) + 7.0) * 0.16 + hash(g + 31.0) * 0.08 + yk * 0.46;
+	float ember = 1.0;
+	if (rags) {
+		float across = g.x + g.y * 0.42 + 3.0 * sin(g.y * 0.11 + seed);
+		float strip = floor(across / 7.0);
+		float in_it = abs(fract(across / 7.0) - 0.5) * 2.0;
+		n = hash(vec2(strip, 3.0)) * 0.42 + (1.0 - in_it) * 0.14 + yk * 0.44;
+		ember = step(0.86, hash(vec2(strip, floor(g.y / 5.0))));
+	}
 	float a = amount * (1.0 + EDGE);
 	if (n < a - EDGE) {
 		c.a = 0.0;
 	} else if (n < a) {
-		c.rgb = n < a - EDGE * 0.45 ? hot_col.rgb : edge_col.rgb;
+		c.rgb = ember < 0.5 ? smoke_col.rgb : (n < a - EDGE * 0.45 ? hot_col.rgb : edge_col.rgb);
 	} else {
 		c.rgb = mix(c.rgb, smoke_col.rgb + c.rgb * 0.3, dark);
 	}
@@ -456,14 +482,18 @@ class _StepRim extends Node2D:
 	var look
 
 	func _draw() -> void:
-		look.draw_step(self, true)
+		# (the look gone a frame before it: brawler_look.gd _Behind)
+		if is_instance_valid(look):
+			look.draw_step(self, true)
 
 
 class _StepAir extends Node2D:
 	var look
 
 	func _draw() -> void:
-		look.draw_step(self, false)
+		# (the look gone a frame before it: brawler_look.gd _Behind)
+		if is_instance_valid(look):
+			look.draw_step(self, false)
 
 
 ## (his shape on the way: it follows his picture after he has been moved and drawn, frame by frame)
@@ -471,7 +501,9 @@ class _Mover extends Sprite2D:
 	var look
 
 	func _process(_dt: float) -> void:
-		look._mover_follows(self)
+		# (his old look gone a frame before it: brawler_look.gd _Behind)
+		if is_instance_valid(look):
+			look._mover_follows(self)
 
 
 func _step_nodes() -> void:
@@ -517,7 +549,7 @@ func _dissolver(demon: bool) -> ShaderMaterial:
 
 ## His picture as it is now onto `sp`, and its frame's region into its shader.
 func _copy_picture(sp: Sprite2D, src: Sprite2D) -> void:
-	sp.texture = src.texture
+	Ink.wear(sp, src.texture)
 	sp.centered = src.centered
 	sp.offset = src.offset
 	sp.scale = src.scale

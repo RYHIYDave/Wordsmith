@@ -1,6 +1,6 @@
 // WHAT THE ONE LIGHT PASSES before it falls into a place: shapes on the floor's own plane, open or not (world.ts `light` draws them into its
 // mask). A grate, a fallen vault with roots in it, a vault whose ribs still hang, and chains that hang across any of them.
-import { AX, AY } from './world';
+import { AX, AY, LX, LY } from './world';
 import type { Opening } from './world';
 import { h2, noise } from './shapes';
 
@@ -77,4 +77,14 @@ export function opening(cx: number, cy: number, r: number, kind: Kind, s: number
     }
     return true;
   } };
+}
+
+/** AN OPENING IN A WALL, for a light that comes in low from the side (setLight first): in the plane y = p (face 'y') or x = p, from u0 to u1 along it
+ *  and z0 to z1 up; `f(u, z)` whether the light goes through it there. What it throws on the floor, and on whatever stands in its way, follows from that. */
+export function gate(face: 'x' | 'y', p: number, u0: number, u1: number, z0: number, z1: number, f: (u: number, z: number) => boolean = () => true): Opening {
+  const A = face === 'y' ? AY : AX, B = face === 'y' ? AX : AY, L = face === 'y' ? LY : LX, a = p + A * z0, b = p + A * z1, c0 = u0 + mn(B * z0, B * z1), c1 = u1 + mx(B * z0, B * z1);
+  const inn = (x: number, y: number): boolean => { const w = face === 'y' ? y : x, z = (w - p) / A, u = (face === 'y' ? x : y) - B * z; return z >= z0 && z <= z1 && u >= u0 && u <= u1 && f(u, z); };
+  const box = face === 'y' ? { x0: c0, x1: c1, y0: mn(a, b), y1: mx(a, b) } : { x0: mn(a, b), x1: mx(a, b), y0: c0, y1: c1 };
+  // (a hair past its plane: the stones of the opening itself are lit too)
+  return { ...box, f: inn, hull: () => false, to: (x, y) => { const t = (p - (face === 'y' ? y : x)) / L; return t > -0.5 ? mx(0.05, t - 0.12) : -1; } };
 }

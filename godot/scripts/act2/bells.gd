@@ -426,7 +426,7 @@ func _kind() -> String:
 	var sum := 0.0
 	for o in own:
 		sum += float(o["weight"])
-	var r := randf() * sum
+	var r: float = (randf() if main.daily == null else main.daily.die("the Hush", risen)) * sum
 	for o in own:
 		r -= float(o["weight"])
 		if r <= 0.0:
@@ -679,8 +679,41 @@ class _Rings extends Node2D:
 	func _process(_dt: float) -> void:
 		queue_redraw()
 
+	## (PAINTED ANEW, things_anew.gd THINGS_ANEW) The beat runs outward through the joints of the paving, in the friend's cyan, broken where a stone lies, and the
+	## dust jumps out of them where it passes. `r` tiles from the bell, `a` how strong.
+	func _joints(c: Vector2, r: float, a: float) -> void:
+		var m: Dictionary = b.D["plan"]["muffled"]
+		var at := Vector2(float(m["x"]), float(m["y"]))
+		var wide := 0.34
+		var seen := func(p: Vector2) -> Vector2: return c + Vector2((p.x - p.y) * 32.0, (p.x + p.y) * 16.0)
+		var far := ceili((r + wide) * 2.0) + 1
+		var o := Vector2(floorf(at.x * 2.0), floorf(at.y * 2.0)) / 2.0 - at
+		for i in range(-far, far + 1):
+			for j in range(-far, far + 1):
+				var p := o + Vector2(i, j) * 0.5
+				for d: Vector2 in [Vector2(0.5, 0), Vector2(0, 0.5)]:
+					for h in 2:
+						var p0 := p + d * (0.5 * h)
+						var p1 := p0 + d * 0.5
+						var off := absf((p0 + p1).length() * 0.5 - r)
+						if off > wide:
+							continue
+						var k := 1.0 - off / wide
+						var s0: Vector2 = seen.call(p0)
+						var s1: Vector2 = seen.call(p1)
+						draw_line(s0 + Vector2(0, 2), s1 + Vector2(0, 2), Color(0.02, 0.1, 0.2, a * 0.7 * k), 4.0)
+						draw_line(s0, s1, Color(b.MARK_CYAN, a * minf(1.0, 0.45 + k)), 6.0 if k > 0.5 else 3.0)
+						if k > 0.45:
+							draw_line(s0, s1, Color(b.MARK_HI, a), 2.0)
+							var one := fposmod(sin(float(i) * 12.9898 + float(j) * 78.233 + float(h) * 3.1) * 43758.5453, 1.0)
+							if one > 0.5:
+								draw_rect(Rect2((s0 - Vector2(0, 5.0 + 15.0 * one * k)).snapped(Vector2(2, 2)), Vector2(4, 2)), Color(0.94, 0.88, 0.74, a))
+
 	func _ring(c: Vector2, r: float, col: Color, a: float) -> void:
 		if a <= 0.01:
+			return
+		if preload("res://scripts/things_anew.gd").THINGS_ANEW:
+			_joints(c, r, a)
 			return
 		var n := 48
 		var pts := PackedVector2Array()

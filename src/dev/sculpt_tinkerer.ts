@@ -21,6 +21,8 @@ import { CANVAS3 } from '../art/skin';
 import type { GameView } from '../art/skin';
 import { add, buildOf, cross, elbowFor, lerp3, mul, norm, solve, standing, sub, trunkOf } from '../art/skeleton';
 import type { Bones, Build, Posed, V3 } from '../art/skeleton';
+import { TINKERER_ANEW, paintTinkererAnew } from '../art/tinkerer_anew';
+import type { Fist, Laid } from '../art/tinkerer_anew';
 import { Sculpt, draw, graft, onBall, onCone, primDist } from './sculpt';
 import type { Cone, Drawn, Ell } from './sculpt';
 import { BRASS, HIDE, farSide, limbFrame, onHead, shadeOf, tailorFor } from './sculpt_classes';
@@ -384,8 +386,13 @@ export function sculptTinkerer(view: GameView, pose?: Bones, turn = 0, kit: Tink
   /** A wrench in a fist, running `way` from it (a unit: which way its head is). */
   // (her tools BIG, as a gleeful tinkerer's are: a wrench as long as her leg)
   // (THE TINKERER'S UNIQUE WRENCHES, art/wrench_skins.ts: the wrench a skin laid on where it is, TINK_WRENCH; her own, PLAIN_WRENCH)
+  // (which of her solids are what, for her new painter: art/tinkerer_anew.ts)
+  const laid = { wrench: [0, 0] as [number, number], plain: null as Laid['plain'], held: [0, 0] as [number, number], pony: [0, 0] as [number, number], fistL: null as Fist | null, fistR: null as Fist | null };
   const wrenchIn = (hd: Hand, way: V3, len = 9, k = 1): void => {
+    laid.wrench[0] = sc.prims.length;
+    laid.plain = !TINK_WRENCH.skin || TINK_WRENCH.skin === PLAIN_WRENCH ? { c: hd.c, d: hd.d, way, len, k } : null;
     (TINK_WRENCH.skin ?? PLAIN_WRENCH).sculpt(sc, { c: hd.c, d: hd.d, way, len, k, u }, { steel });
+    laid.wrench[1] = sc.prims.length;
   };
   /** A hammer: a wooden haft, a steel head across its end, a claw behind. */
   const hammerIn = (hd: Hand, way: V3): void => {
@@ -446,6 +453,9 @@ export function sculptTinkerer(view: GameView, pose?: Bones, turn = 0, kit: Tink
     // (bigger: his word, 27 Oct, “let’s make the wrench bigger”)
     wrenchIn(r, way, 15, 1.55);
     const lh = handOf('L');
+    laid.fistR = { c: r.c, d: r.d, g: way };
+    laid.fistL = lh;
+    laid.held[0] = sc.prims.length;
     if (TINK_SWAY.held) {
       // (a Contraption, shut, gripped in her left by its bell as she throws it: the very one she throws (dev/contraption_fx.ts),
       // laid into her picture so that her fingers and it hide each other truly)
@@ -469,7 +479,9 @@ export function sculptTinkerer(view: GameView, pose?: Bones, turn = 0, kit: Tink
       // (as big as her fist is now, so it is seen at the game's size: its cyan standing up out of her fist)
       sc.cone(vialMats[0], 'armL', add(lh.c, mul(g, -1.4)), add(lh.c, mul(g, 4.6)), 1.6, 1.35, 0.3, { tag: 'vial' });
       sc.ell(t.bootMat(BRASS, null), 'armL', add(lh.c, mul(g, 5.0)), [mul(f, 1.0), mul(l, 1.0), mul(u, 0.65)], 0.1, { tag: 'cork' });
+      laid.fistL = { ...lh, g };
     }
+    laid.held[1] = sc.prims.length;
   } else if (kit === 'key') {
     // THE GOLEM'S KEY, held out before her by its bow: a great brass bow either side of her fist, its shaft out, its bit
     const k = handOf('L');
@@ -628,6 +640,7 @@ export function sculptTinkerer(view: GameView, pose?: Bones, turn = 0, kit: Tink
     if (c > PONY_TO_JAW) pony = add(pony, mul(toJaw, PONY_TO_JAW + PONY_SOFT * Math.tanh((c - PONY_TO_JAW) / PONY_SOFT) - c));
   }
   pony = add(pony, TINK_SWAY.droop);
+  laid.pony[0] = sc.prims.length;
   for (let i = 0; i < path.length; i++) {
     const dir = add(path[i], mul(pony, ((i + 1) / path.length) * 0.35));
     const b = offSteel(add(a, mul(norm(dir), 2.8)), r * 0.86 + 0.5);
@@ -635,6 +648,7 @@ export function sculptTinkerer(view: GameView, pose?: Bones, turn = 0, kit: Tink
     a = b;
     r *= 0.84;
   }
+  laid.pony[1] = sc.prims.length;
   // HER GOGGLES: pushed up on her brow, brass rims, teal lenses
   const rim = sc.mat({ ramp: BRASS });
   const lens = sc.mat({ ramp: GLASS, paint: (h) => (h.tone >= HER_FACE.glint ? '#e8ffff' : null) });
@@ -647,6 +661,7 @@ export function sculptTinkerer(view: GameView, pose?: Bones, turn = 0, kit: Tink
   void TEAL;
   // (a picture taller than a hero's, its floor point as far down it, when she is thrown that high: TINK_SWAY.tall)
   const tall = TINK_SWAY.tall;
+  if (TINKERER_ANEW.on && kit === 'shoulder') return paintTinkererAnew({ sc, s, B, turn, view, tall, pack: pack === 'rack', ...laid }, FRIEND_RIM);
   return draw(sc, view, CANVAS3.ax, CANVAS3.ay + tall, { w: CANVAS3.w, h: CANVAS3.h + tall }, undefined, FRIEND_RIM);
 }
 

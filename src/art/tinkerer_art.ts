@@ -55,6 +55,8 @@ import { UNITS_PER_TILE } from './moves3';
 /** Frames a second: a standing loop, a run (its feet gripping, as the heroes' runs), what is played once. Her stand at 30, as the
  * other heroes stand (it was 10: his yes, 22 Nov 2026, to “repaint his idle and his blast jump flight at 30 frames a second”). */
 const IDLE_FPS = 30;
+/** (THE GAME'S OWN FILES hold her stand at 10 a second and her flight in 12 pictures with most of her wrenches: her new bake paints as many, tools/tinkerer_anew_bake.ts) */
+export const TINK_RATE = { idle: IDLE_FPS, fly: 0 };
 const RUN_FPS = 60;
 const CLIP_FPS = 30;
 /** How many pictures the blast jump's flight is painted in, laid over the swipe's time: 18 over its 0.6 s, 30 a second (it was 12,
@@ -165,7 +167,7 @@ function standRun(view: MoreSide, skin?: WrenchSkin): { idle: Sprite[]; walk: Sp
   const stand = byName(moves, 'Standing');
   const run = byName(moves, 'Running');
   const at = (m: TinkMove) => (t: number): Sprite => withWrench(skin, () => asSprite(drawTinkerAt('front', m, t, TURN[view]), AURA, m.tall ?? 0));
-  const made = { idle: round(TSTAND_LONG, IDLE_FPS, at(stand)), walk: round(TRUN_ROUND, RUN_FPS, at(run)) };
+  const made = { idle: round(TSTAND_LONG, TINK_RATE.idle, at(stand)), walk: round(TRUN_ROUND, RUN_FPS, at(run)) };
   standRuns.set(key, made);
   return made;
 }
@@ -239,7 +241,7 @@ function herSet(view: MoreSide, skin?: WrenchSkin): AnimSet {
   const P = TINKER_TUNE.golem.pound;
   const heavy = clip(0, hold.long, CLIP_FPS, at(hold, drawTinkerHoldAt), (HOLD.blow - Math.round((P.lead + P.hit) * 30)) * FR, true);
   // (the blast jump: from the blast to her coming down, over the swipe; her crouch and rising after)
-  const leap = spread(BJ.boom * FR, BJ.land * FR, FLY_FRAMES, at(jump));
+  const leap = spread(BJ.boom * FR, BJ.land * FR, TINK_RATE.fly || FLY_FRAMES, at(jump));
   const land = clip(BJ.land * FR, jump.long, CLIP_FPS, at(jump));
   const struck = clip(0, reel.long, CLIP_FPS, at(reel));
   const struckBehind = clip(0, lurch.long, CLIP_FPS, at(lurch));

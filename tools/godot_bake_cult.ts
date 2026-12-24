@@ -75,7 +75,10 @@ for (let v = 0; v < YAWS.length; v++) LISTS.forEach(([list, c], l) => {
   for (let f = 0; f < c.frames; f++) {
     const st = HOLD[`${who}:${list}`] ?? c.step;
     let q = f - (f % st);
-    if ((SHARP[`${who}:${list}`] ?? SHARP[`x:${list}`])?.some(([a, b]) => f >= a && f <= b) || (!c.loop && f === c.frames - 1)) q = f;
+    const sharp = SHARP[`${who}:${list}`] ?? SHARP[`x:${list}`];
+    // (a picture held is never one from before the quick ones it comes after)
+    for (const [, b] of sharp ?? []) if (f > b && q < b) q = b;
+    if (sharp?.some(([a, b]) => f >= a && f <= b) || (!c.loop && f === c.frames - 1)) q = f;
     let i = had.get(q);
     if (i === undefined) {
       const pose = poseOf(who, look, list, q);

@@ -26,6 +26,8 @@
 ## Its two small kinds fight by rules of their own, below: THE BONE MITES (class Mite) and THE BONE BEASTS (class Beast).
 extends RefCounted
 
+const Facings := preload("res://scripts/facings.gd")
+
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Iso := preload("res://scripts/iso.gd")
 ## BY ITS PROFILE (boss_fear.gd, "amalgam"; docs/gameplay/bosses_and_barrier.md part m): each move's `rate` (its clock and its
@@ -35,11 +37,11 @@ const Fear := preload("res://scripts/boss_fear.gd")
 
 ## (bosses.ts GAITS.amalgam: the pace its crawl is painted for and its loop, setting off, stopping; how near the hero it stops, and
 ## how much further off he must be before it sets off again)
-const GAIT := {"pace": 0.8, "cycle": 0.8, "setOff": 0.7, "halt": 0.5, "stopAt": 1.9, "slack": 0.6}
+static var GAIT := {"pace": 0.8, "cycle": 0.8, "setOff": 0.7, "halt": 0.5, "stopAt": 1.9, "slack": 0.6}
 ## (bosses.ts AM2_ACTS, in their own order; their lengths and blows the pictures' own, art/amalgam_action.ts: FAN_LONG 78 frames,
 ## FAN_HIT 32, FAN.reach; RAIN_LONG 90, RAIN_HIT 44; ARMS_LONG 84, ARMS_HIT 40; DEVOUR_LONG 96, DEVOUR_HITS[0] 38; 30 frames a
 ## second. In the game the fan and the rain are 'am:fan' and 'am:rain'. `forced`: not chosen, the rules bring it)
-const ACTS := [
+static var ACTS := [
 	{"id": "fan", "clip": "attack", "long": 78.0 / 30.0, "hit": 32.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.5, "near": 0.0, "far": 4.75},
 	{"id": "rain", "clip": "rain", "long": 90.0 / 30.0, "hit": 44.0 / 30.0, "dmg": 0.45, "cooldown": 10.0, "first": 3.0, "after": 0.6, "near": 0.0, "far": 11.0},
 	{"id": "floorArms", "clip": "floorArms", "long": 84.0 / 30.0, "hit": 40.0 / 30.0, "dmg": 0.75, "cooldown": 9.0, "first": 5.0, "after": 0.6, "near": 0.0, "far": 11.0},
@@ -50,36 +52,36 @@ const BURST_I := 4
 ## THE GRASPING FAN (art/amalgam_action.ts FAN): `n` arms from `from` to `to` degrees (its right to its left), each reaching
 ## `reach` tiles from its middle, `vary` more or less; a hero within `r` of an arm's line, from `near` tiles out, is struck as
 ## they land; the lines marked from `mark` s, run out to their full length over `grow` s (render/act1_fx/amalgam.ts).
-const FAN := {"n": 12, "from": -60.0, "to": 60.0, "reach": 4.75, "vary": 0.45, "near": 1.0, "r": 0.6, "mark": 0.1, "grow": 0.35}
+static var FAN := {"n": 12, "from": -60.0, "to": 60.0, "reach": 4.75, "vary": 0.45, "near": 1.0, "r": 0.6, "mark": 0.1, "grow": 0.35}
 ## WHERE ITS WEIGHT LANDS (art/amalgam_action_fx.ts SLAM_RING): a ring round the middle of where its front hands come down,
 ## `ahead` tiles before it: the bone rain's, the floor arms'. It goes out to its edge over `wave`, breaks up over `fade` more,
 ## and its cracks are gone by `long` (art/chained_action_fx.ts RING). Drawn only: what strikes is the skulls and the arms.
-const SLAM_RING := {"ahead": 1.71, "rain": 3.2, "arms": 2.8, "long": 1.6, "wave": 0.2, "fade": 0.25}
+static var SLAM_RING := {"ahead": 1.71, "rain": 3.2, "arms": 2.8, "long": 1.6, "wave": 0.2, "fade": 0.25}
 ## THE BONE RAIN (art/amalgam_action_fx.ts RAIN; seconds from the slam, tiles): three waves, the first wave's skulls leaving
 ## their niches `first` after the slam, each wave `gap` after the one before (each skull up to `ripple` later); `fly` from its
 ## niche to the floor, its shadow there all that while; the skulls on a lattice of triangles `spacing` apart, each wave every
 ## third point of it; a hero within `r` of where one lands is struck; none nearer the wall than `edge`, nor nearer its middle
 ## than `clear`; a bone mite pulls itself together `mite_at` after it lands; its scuff lies `scuff`; it falls from `high` game
 ## pixels. `rx`, `ry`: the floor it rains over, an ellipse round it (bosses.ts AM2.rain).
-const RAIN := {"first": 0.15, "gap": 0.6, "ripple": 0.12, "fly": 1.0, "spacing": 2.1, "r": 0.9, "edge": 0.9, "clear": 1.8,
+static var RAIN := {"first": 0.15, "gap": 0.6, "ripple": 0.12, "fly": 1.0, "spacing": 2.1, "r": 0.9, "edge": 0.9, "clear": 1.8,
 	"mite_at": 0.05, "scuff": 1.2, "high": 150.0, "rx": 8.5, "ry": 8.5}
 ## THE FLOOR ARMS (art/amalgam_action_fx.ts ARMS; seconds from the slam, tiles): `n` holes, the first under the hero, the others
 ## round where he stood between `near` and `far`, no two nearer than `apart`, none within `gap` degrees of the way away from it
 ## (bosses.ts AM2.armGap); each bursting up `first` to `last` after the slam; a hero within `r` of one `up` after it begins is
 ## struck. The arms are up `time` (BIG_ARM_TIME) and their crack fades over `after` (bosses.ts AMALGAM.arms.after); the crack
 ## glows `warn` before (art/boss_shots.ts ARM_CRACK_WARN, as the game draws it).
-const ARMS := {"n": 8, "near": 1.4, "far": 3.2, "apart": 1.3, "gap": 35.0, "first": 0.5, "last": 1.1, "up": 0.12, "r": 0.9,
+static var ARMS := {"n": 8, "near": 1.4, "far": 3.2, "apart": 1.3, "gap": 35.0, "first": 0.5, "last": 1.1, "up": 0.12, "r": 0.9,
 	"time": 1.3, "after": 0.8, "warn": 0.5}
 ## DEVOUR (bosses.ts AM2.devour): its cone, from `near` tiles before it (`narrow` to either side) out to `reach` (`wide` to
 ## either side) and `end` on to its point, marked from `warn`; from its `rake` to its `bite` (DEVOUR_HITS, frames 38 and 66) what
 ## is in the cone is dragged to its maw, `maw` tiles before it, at `pull` tiles a second; the bite strikes within `r` of its maw.
 ## A bone beast eaten gives it back `heal` of its life (AMALGAM.devour.heal).
-const DEVOUR := {"warn": 0.5, "near": 1.0, "reach": 4.2, "end": 0.25, "narrow": 0.7, "wide": 2.0, "maw": 1.15, "pull": 3.6, "r": 1.3,
+static var DEVOUR := {"warn": 0.5, "near": 1.0, "reach": 4.2, "end": 0.25, "narrow": 0.7, "wide": 2.0, "maw": 1.15, "pull": 3.6, "r": 1.3,
 	"rake": 38.0 / 30.0, "bite": 66.0 / 30.0, "heal": 0.05}
 ## A BONE BEAST BURSTS OUT (bosses.ts AMALGAM.burstAt, burst): each time its life falls below one of these shares, where its
 ## picture throws it (tiles before it and to its left: behind its right flank), going that way, unless `most` already live.
 const BURST_AT := [0.8, 0.6, 0.4, 0.2]
-const BURST := {"spot": [-1.174, -1.378], "way": [-0.789, -0.614], "most": 4, "room": 0.36}
+static var BURST := {"spot": [-1.174, -1.378], "way": [-0.789, -0.614], "most": 4, "room": 0.36}
 ## (game/boss_calls.ts BOSS_CALL_LINES.amalgam, BOSS_CALLS: what it calls out as it begins each, a line at most every `gap` s)
 const CALLS := {"rain": "Fly, brothers.", "floorArms": "All our hands.", "devour": "Be one of us.", "burst": "We break. We mend."}
 const CALL_GAP := 5.0
@@ -114,8 +116,139 @@ static var MAW_LIGHT := false
 var _maw = null
 
 
+## THE GIANT IT ARRIVES AS (docs/audit/2026-12-23/amalgam-fight): the creature of its entrance, a crown of ten arms round a burning mouth, fights its
+## fight: the same moves, clocks, warnings, life and harm; its body, what it strikes and how near it comes fitted to one another (FIT). Its
+## pictures amalgam_ink.gd, what goes with it amalgam_giant.gd. OFF: `--amalgamgiant=1` (main.gd). Set before its floor is made.
+static var AMALGAM_GIANT := false:
+	set(on):
+		AMALGAM_GIANT = on
+		_fit(on)
+## (what the giant's body changes, tiles: today's kept in _was; `straight`: so near, in its sight, it goes straight at him, so that its eight
+## sides do not flick to and fro with the flow field's steps)
+const FIT := {"GAIT": {"straight": 12.0, "stopAt": 3.0, "cycle": 1.6, "setOff": 0.0, "halt": 0.0}, "FAN": {"n": 8, "near": 1.6}, "SLAM_RING": {"ahead": 2.6}, "RAIN": {"clear": 2.6, "own": true},
+	"ARMS": {"own": true}, "DEVOUR": {"near": 1.6, "narrow": 0.9, "reach": 4.8, "maw": 1.8}, "BURST": {"spot": [-1.9, -2.2]}}
+const GIANT_R := 1.6
+const GIANT_FAR := {"devour": 4.8}
+## (its blows, in shares of its own; today's 1.0, 0.45, 0.75, 1.8 took 26% of a hero on average: tools/amalgam_deadly.sh, NUMBERS.md)
+const GIANT_DMG := {"fan": 0.5, "rain": 0.35, "floorArms": 0.45, "devour": 1.0}
+## (the fan's eight arms as they are painted, degrees to its left and tiles: src/art/amalgam_giant.ts FAN `shot`, its fingers' ends)
+const GIANT_FAN := [[-60.0, 4.31], [-43.0, 4.85], [-25.0, 4.44], [-8.0, 4.94], [9.0, 4.48], [26.0, 4.9], [43.0, 4.35], [60.0, 4.73]]
+static var _was := {}
+
+
+static func _fit(on: bool) -> void:
+	var T := {"GAIT": GAIT, "FAN": FAN, "SLAM_RING": SLAM_RING, "RAIN": RAIN, "ARMS": ARMS, "DEVOUR": DEVOUR, "BURST": BURST}
+	if _was.is_empty():
+		for k in T:
+			_was[k] = (T[k] as Dictionary).duplicate()
+		for a in ACTS:
+			_was[a["id"]] = [a["far"], a["dmg"]]
+	for k in T:
+		for w in FIT[k]:
+			if on:
+				T[k][w] = FIT[k][w]
+			elif _was[k].has(w):
+				T[k][w] = _was[k][w]
+			else:
+				T[k].erase(w)
+	for a in ACTS:
+		a["far"] = GIANT_FAR[a["id"]] if on and GIANT_FAR.has(a["id"]) else _was[a["id"]][0]
+		a["dmg"] = GIANT_DMG[a["id"]] if on and GIANT_DMG.has(a["id"]) else _was[a["id"]][1]
+	_fan = []
+	_drops = []
+
+
+var giant = null
+## THE GIANT'S RAIN AND ITS ARMS GO WHERE HE GOES (HELPERS 16: a move must be able to hit; nothing aimed where he stood). Real seconds, tiles.
+## BAND: its skulls come down in a band across the way he runs, where he will be as the first land: `rows` along his way, `across` it; the outmost land
+## `first` after the slam, the middle `close` later, each seen `fly` before; and when that is laid, `last` more round where he would step out, twice, `late` after the
+## slam, by the way he runs THEN. Each leaves rubble `lies` long, `r` round: whoever wades in it is slowed by `slow`.
+const BAND := {"rows": [-0.72, 0.72], "across": [-3.9, -2.6, -1.3, 0.0, 1.3, 2.6, 3.9], "first": 1.0, "close": 0.6, "fly": 0.95, "last": [Vector2(1.35, 0), Vector2(0.68, 1.17), Vector2(-0.68, 1.17), Vector2(-1.35, 0), Vector2(-0.68, -1.17), Vector2(0.68, -1.17), Vector2.ZERO], "late": [0.8, 1.7], "last_fly": 0.85, "lead": 3.4, "again": 1.0,
+	"lies": 3.6, "r": 0.6, "slow": 0.45}
+## GRASP: arms out of the floor in a ring round where he will be `ahead` seconds on, `r` round, with ONE GAP; cracks glow `warn`; up, and `shut` after that they close over it
+## like a hand: whoever is in it is held `held` and struck once; so is whoever stands on one as it comes up, or runs into it.
+const GRASP := {"n": 8, "ahead": 0.6, "r": 1.5, "warn": 0.8, "up": 0.08, "shut": 0.5, "held": 0.6, "arm": 0.45, "time": 1.36, "after": 0.7, "lead": 2.6}
+## WHO KEEPS OFF, further than `far` tiles for `secs`, gets the arms under his feet, and the next time the rain where he stands.
+const KEEPS_OFF := {"far": 5.0, "secs": 5.0}
+var _late: Array = []
+var _way := Vector2.ZERO
+var _stood := Vector2.INF
+var _off := 0.0
+var _next_far := 2
+
+
+func _with(m) -> void:
+	if giant != null or not AMALGAM_GIANT or m.kind != "amalgam" or m.mgr == null or m.mgr.main == null or m.mgr.main.get("look") == null or m.mgr.main.look.flat_layer == null:
+		return
+	m.r = GIANT_R
+	giant = load("res://scripts/amalgam_giant.gd").new()
+	giant.m = m
+	giant.art = m.art
+	giant.look = m.mgr.main.look
+	giant.hero = m.mgr.hero
+	giant.look.flat_layer.add_child(giant)
+	m.tree_exiting.connect(giant.queue_free)
+
+
+## (touch.gd: the gold ring of whoever is aimed at is drawn by it, under it)
+func own_ring() -> bool:
+	return giant != null
+
+
+## (monster.gd _head: how high the top of it is now, game pixels; less than 0, as its figure's)
+func head_now() -> float:
+	return giant.head() if giant != null else -1.0
+
+
+## (a body as big as its own flashes fainter as it is struck: monster.gd)
+func flash_k(_m) -> float:
+	return 0.16 if giant != null else 1.0
+
+
+## (burning, chilled: the colour laid over it, in shares of what is laid over any as big: fx_figures.gd)
+func tint_k() -> float:
+	return 0.5 if giant != null else 1.0
+
+
+## No one blow of the giant's takes more than this share of the hero whole (hero.gd _hurt_by).
+func most_k() -> float:
+	return 0.29 if AMALGAM_GIANT else INF
+
+
+## (its own picture left behind it a moment, where it strikes)
+func fast_now() -> bool:
+	if act == null:
+		return false
+	var a: Dictionary = ACTS[act["i"]]
+	var t: float = act["t"] * 30.0
+	return a["id"] == "fan" and t >= 28.0 and t < 34.0 or a["id"] == "rain" and (t >= 28.0 and t < 33.0 or t >= 41.0 and t < 46.0) \
+		or a["id"] == "floorArms" and t >= 37.0 and t < 42.0 or a["id"] == "devour" and (t >= 35.0 and t < 40.0 or t >= 62.0 and t < 68.0)
+
+
+## (the picture leans up for the crown while it is up there, or on its way)
+func rears() -> bool:
+	if act == null:
+		return false
+	var id: String = ACTS[act["i"]]["id"]
+	# (the floor arms: till the last hand flung up is down again)
+	return id != "burst" and id != "fan" and act["t"] < (2.6 if id == "floorArms" else 1.6) or id == "devour"
+
+
+func gathers() -> bool:
+	return act != null and ACTS[act["i"]]["id"] == "fan" and act["t"] < 1.3
+
+
 ## (monster.gd _show asks each time it draws it: nothing of how it is drawn is changed here)
 func shown(m) -> Dictionary:
+	if AMALGAM_GIANT and m.kind == "amalgam":
+		_with(m)
+		# (its own pictures are looked up in its colours; those its entrance lends it are not)
+		if not m.art.has_method("pic"):
+			m._sprite.material = null
+		elif m._sprite.material == null or not m._sprite.material.has_meta("clips"):
+			m._sprite.material = m.art.body_paint()
+		# (not there yet: boss_cines/amalgam.gd, before it stands up)
+		return {"hide": true} if m.get_meta("cine_unseen", false) else {}
 	if MAW_LIGHT and _maw == null and m.mgr != null and m.mgr.main != null and m.mgr.main.look != null and m.mgr.main.look.flat_layer != null:
 		_maw = MawLight.new()
 		_maw.m = m
@@ -178,7 +311,13 @@ class MawLight extends Node2D:
 
 ## A step of it, awake (monster.gd step hands it here).
 func step(m, dt: float, hero) -> void:
+	if AMALGAM_GIANT:
+		_with(m)
+		if giant != null:
+			giant.fighting = true
 	_clock += dt
+	if giant != null:
+		_follows(m, dt, hero)
 	if cds.is_empty():
 		for a in ACTS:
 			cds.append(float(a["first"]) * randf_range(0.7, 1.2))
@@ -205,6 +344,12 @@ func step(m, dt: float, hero) -> void:
 	var want := forced
 	if forced < 0 and m._cd <= 0.0 and hero.alive:
 		want = _pick(dist, los)
+		if giant != null and _off >= float(KEEPS_OFF["secs"]):
+			# (he has stood off long enough)
+			want = _next_far
+			_next_far = 1 if _next_far == 2 else 2
+	if want == 1 or want == 2:
+		_off = 0.0
 	if mode == "stand":
 		# (standing, it turns to him; an act that is due is begun; else it sets off after a hero who is further off than it likes,
 		# or out of its sight and more than 1.2 tiles away)
@@ -258,10 +403,11 @@ func _start(m, i: int, hero) -> void:
 	if to.length() > 0.01:
 		m.face = to.normalized()
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": Kit.hand_of(m.face), "rate": float(Fear.move("amalgam", str(a["id"]), "rate", 1.0)) if Fear.has("amalgam") else 1.0}
+	act = {"i": i, "t": 0.0, "hand": 1 if AMALGAM_GIANT else Kit.hand_of(m.face, m.art), "rate": float(Fear.move("amalgam", str(a["id"]), "rate", 1.0)) if Fear.has("amalgam") else 1.0}
 	m._set_list(a["clip"], true)
 	m.mgr.used[a["id"]] = m.mgr.used.get(a["id"], 0) + 1
-	if a["id"] == "devour":
+	# (the giant is heard at most about once a second, one sound to one thing it does: docs/audit/2026-12-23/bone-monster/SOUNDS.md)
+	if a["id"] == "devour" and giant == null:
 		m.mgr.sfx.play("boss_roar", -6.0)
 	if CALLS.has(a["id"]) and _clock - _last_call >= CALL_GAP:
 		_last_call = _clock
@@ -285,6 +431,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 	var at := func(T: float) -> bool: return t0 < T and t1 >= T
 	var hand: int = act["hand"]
 	var perils = m.mgr.perils
+	_giant_acting(m, a, t0, t1)
 	match a["id"]:
 		"fan":
 			# (each arm's line marked on the floor, from where its reach begins out to its end)
@@ -296,6 +443,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				# (marked as long as its clock takes to its blow: its rate, as its pictures)
 				var rt: float = float(act.get("rate", 1.0))
 				perils.am_lines(m, hand, segs, (a["hit"] - FAN["mark"]) / rt, FAN["grow"] / rt, true)
+				_mine(perils)
 			if not at.call(a["hit"]):
 				return
 			# (its dozen arms land across the floor: a hero on an arm's line is struck, and not dragged)
@@ -303,32 +451,42 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			if fan_strikes(rel.x, rel.y):
 				_blow(m, hero, a["dmg"])
 			hero.kick(3.0)
-			m.mgr.sfx.play("slam", -3.0)
+			_heard_as(m, "slam", -3.0, "amg_fall", -4.2)
 		"rain":
 			if not at.call(a["hit"]):
 				return
 			var c := Kit.beside(m.world, m.face, hand, SLAM_RING["ahead"], 0.0)
-			perils.am_ring(c.x, c.y, SLAM_RING["rain"], SLAM_RING)
+			if giant == null:
+				perils.am_ring(c.x, c.y, SLAM_RING["rain"], SLAM_RING)
 			hero.kick(5.0)
-			m.mgr.sfx.play("slam")
-			m.mgr.sfx.play("boss_roar", -4.0)
+			_heard_as(m, "slam", 0.0, "amg_fall", -1.9)
+			if giant == null:
+				m.mgr.sfx.play("boss_roar", -4.0)
 			# (the skulls, out of the walls over the floor round it: each its shadow first, then down. One roll for them all)
 			var dmg: float = m._roll() * a["dmg"]
 			var form := _form_mite.bind(m.mgr, m.get_script(), m.pack_id, m)
+			if giant != null:
+				_band(m, hero, dmg, form)
+				return
 			for d in rain_drops():
 				var p: Vector2 = m.world + d["at"]
 				if Kit.free_at(m.mgr, p.x, p.y, RAIN["edge"]):
 					perils.am_drop(p.x, p.y, float(d["land"]) / float(act.get("rate", 1.0)), dmg, m.world + d["from"], d["seed"], RAIN, form, m)
+					_his(perils, m)
 		"floorArms":
 			if not at.call(a["hit"]):
 				return
 			var c := Kit.beside(m.world, m.face, hand, SLAM_RING["ahead"], 0.0)
-			perils.am_ring(c.x, c.y, SLAM_RING["arms"], SLAM_RING)
+			if giant == null:
+				perils.am_ring(c.x, c.y, SLAM_RING["arms"], SLAM_RING)
 			hero.kick(5.0)
-			m.mgr.sfx.play("slam")
+			_heard_as(m, "slam", 0.0, "amg_fall", -4.2)
 			# (the first where he stands, the others round him, a gap left the way away from it: the way out. One roll for them all.
 			# Sixty tries at placing them, as the game makes: fewer than eight where there is no room)
 			var dmg: float = m._roll() * a["dmg"]
+			if giant != null:
+				_grasp(m, hero, dmg)
+				return
 			var h: Vector2 = hero.world
 			var away := atan2(h.y - m.world.y, h.x - m.world.x)
 			var spots: Array[Vector2] = [h]
@@ -352,6 +510,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				# (`armsRate`, its own: the arms come up later, or sooner, after the slam, the slam as it is)
 				var ar: float = float(Fear.val("amalgam", "armsRate", 1.0)) if Fear.has("amalgam") else 1.0
 				perils.am_arm(spots[k].x, spots[k].y, hit / (float(act.get("rate", 1.0)) * ar), dmg, ARMS, m)
+				_his(perils, m)
 		"devour":
 			var maw := Kit.beside(m.world, m.face, hand, DEVOUR["maw"], 0.0)
 			# (its cone marked on the floor from its warning to its rake)
@@ -362,6 +521,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				for j in pts.size():
 					segs.append([pts[j], pts[(j + 1) % pts.size()]])
 				perils.am_lines(m, hand, segs, (DEVOUR["rake"] - DEVOUR["warn"]) / float(act.get("rate", 1.0)), 0.0, false)
+				_mine(perils)
 			if t1 > DEVOUR["rake"] and t0 < DEVOUR["bite"]:
 				# (raked in: what is in its cone is dragged to its maw, a bone beast of its own too, 0.3 round; not one still bursting
 				# out; one that is out of the cone again is let go)
@@ -376,12 +536,16 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 						o.h2.break_off(o)
 			if at.call(DEVOUR["rake"]):
 				hero.kick(2.0)
-				m.mgr.sfx.play("swing", -2.0)
+				if giant == null:
+					m.mgr.sfx.play("swing", -2.0)
+			if giant != null and at.call(DEVOUR["rake"] + 0.55):
+				# (his hands are on the floor only now: one long rake, till they reach his mouth)
+				m.mgr.sfx.play("amg_rake")
 			if at.call(DEVOUR["bite"]):
 				if hero.alive and hero.world.distance_to(maw) <= DEVOUR["r"]:
 					_blow(m, hero, a["dmg"])
 				hero.kick(4.0)
-				m.mgr.sfx.play("slam", -2.0)
+				_heard_as(m, "slam", -2.0, "amg_bite", 0.0)
 				# (any bone beast it has dragged in to within its bite's reach and half a tile is eaten back: gone, nobody's kill, and
 				# it mends; one not near enough is let go)
 				for o in m.mgr.list:
@@ -412,7 +576,154 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			o.h2.begin(o, "emerge")
 			put(m.mgr, o)
 			hero.kick(3.0)
-			m.mgr.sfx.play("explode", -6.0)
+			_heard_as(m, "explode", -6.0, "amg_ribs", 0.0)
+
+
+## The way he runs, tiles a second, smoothed (a leap of his counts as a run); how long he has kept off; and what of a move is still to come.
+func _follows(m, dt: float, hero) -> void:
+	if _stood != Vector2.INF and dt > 0.0:
+		_way = _way.lerp(((hero.world - _stood) / dt).limit_length(5.0), 1.0 - exp(-dt * 9.0))
+	_stood = hero.world
+	_off = _off + dt if hero.alive and hero.world.distance_to(m.world) > float(KEEPS_OFF["far"]) else maxf(0.0, _off - 2.0 * dt)
+	for q in _late.duplicate():
+		q["in"] -= dt
+		if float(q["in"]) <= 0.0:
+			_late.erase(q)
+			q["do"].call()
+
+
+## Where he will be `secs` on, no further than `most`, and no further than there is floor.
+func _ahead(m, hero, secs: float, most: float) -> Vector2:
+	var go: Vector2 = (_way * secs).limit_length(most) if _way.length() > 0.8 else Vector2.ZERO
+	for k in 8:
+		var p: Vector2 = hero.world + go * (1.0 - k / 8.0)
+		if Kit.free_at(m.mgr, p.x, p.y, 0.3):
+			return p
+	return hero.world
+
+
+## (one skull of it, coming down at `p` in `land` seconds)
+func _falls(m, p: Vector2, land: float, fly: float, dmg: float, form: Callable, which: int) -> void:
+	if not Kit.free_at(m.mgr, p.x, p.y, 0.3) or p.distance_to(m.world) < (0.8 if which > 20 else 1.2):
+		return
+	var n := RAIN.duplicate()
+	n["fly"] = fly
+	n["rubble"] = BAND
+	m.mgr.perils.am_drop(p.x, p.y, land, dmg, m.world, which, n, form, m)
+	_his(m.mgr.perils, m)
+
+
+## ITS BONE RAIN, across his way (BAND).
+func _band(m, hero, dmg: float, form: Callable) -> void:
+	var on: Vector2 = _way.normalized() if _way.length() > 0.8 else (hero.world - m.world).normalized()
+	var side: Vector2 = on.orthogonal()
+	var mid := _ahead(m, hero, float(BAND["first"]) + 0.5 * float(BAND["close"]), float(BAND["lead"]))
+	var i := 0
+	for a in BAND["across"]:
+		for r in BAND["rows"]:
+			i += 1
+			var p: Vector2 = mid + side * (float(a) + 0.25 * sin(i * 2.4)) + on * (float(r) + 0.2 * sin(i * 1.7))
+			_falls(m, p, float(BAND["first"]) + float(BAND["close"]) * (1.0 - absf(a) / 3.9), float(BAND["fly"]), dmg, form, i)
+	for late in BAND["late"]:
+		var lead := float(BAND["lead"] if late == BAND["late"][0] else BAND["again"])
+		_late.append({"in": float(late), "do": func() -> void: _shuts(m, hero, on, lead, dmg, form)})
+
+
+## The band shuts: six shoulder to shoulder round his next step and the last one on it (no slipping through between them: he must be off in time); then
+## once more, where he has stepped out to (`again`: he stops there, so it runs less far ahead of him).
+func _shuts(m, hero, on: Vector2, lead: float, dmg: float, form: Callable) -> void:
+	if not is_instance_valid(m) or m.dead or not hero.alive:
+		return
+	var go: Vector2 = _way.normalized() if _way.length() > 0.8 else on
+	var to := _ahead(m, hero, float(BAND["last_fly"]), lead)
+	var j := 0
+	for q in BAND["last"]:
+		j += 1
+		_falls(m, to + go * q.x + go.orthogonal() * q.y, float(BAND["last_fly"]) + (0.0 if j < 7 else 0.08), float(BAND["last_fly"]), dmg, form, 20 + j)
+
+
+## ITS ARMS OUT OF THE FLOOR, a hand that closes round him (GRASP): the gap never on the way he runs, and always with floor in it.
+func _grasp(m, hero, dmg: float) -> void:
+	var c := _ahead(m, hero, float(GRASP["ahead"]), float(GRASP["lead"]))
+	var on: float = _way.angle() if _way.length() > 0.8 else (hero.world - m.world).angle() + PI
+	var n: int = GRASP["n"]
+	var best := 0
+	var most := -9.0
+	for k in n:
+		var a: float = on + TAU * k / n
+		var p := c + Vector2.from_angle(a) * (float(GRASP["r"]) + 0.6)
+		# (to one side of his way, a little behind; rather away from it than under it)
+		var s: float = (1.0 if Kit.free_at(m.mgr, p.x, p.y, 0.3) else -5.0) - absf(absf(wrapf(a - on, -PI, PI)) - 1.9) + 0.25 * minf(3.0, p.distance_to(m.world)) + randf() * 0.5
+		if s > most:
+			most = s
+			best = k
+	var spots: Array = []
+	for k in n:
+		var p := c + Vector2.from_angle(on + TAU * k / n) * float(GRASP["r"])
+		if k != best and Kit.free_at(m.mgr, p.x, p.y, 0.05):
+			spots.append(p)
+	m.mgr.perils.list.append({"kind": "am_grasp", "x": c.x, "y": c.y, "t": 0.0, "dmg": dmg, "n": GRASP, "spots": spots, "own": true, "done": 0, "by": m.mgr.perils._by(m), "of": m})
+	giant.runs_to(c)
+
+
+## (whose mark it is, for the checks that count his blows: perils.gd _hurt, hero.gd blow_log. Without it a skull or an arm that strikes is nobody's)
+func _his(perils, m) -> void:
+	perils.list.back()["of"] = m
+
+
+## (what it has just marked on the floor is the giant's, to be drawn by itself: amalgam_giant.gd `_line`)
+func _mine(perils) -> void:
+	if giant != null:
+		perils.list.back()["own"] = true
+
+
+## What the giant's body does as it acts: its bones, its weight, its light (amalgam_giant.gd). Nothing here strikes anyone.
+func _giant_acting(m, a: Dictionary, t0: float, t1: float) -> void:
+	if giant == null:
+		return
+	var at := func(f: float) -> bool: return t0 < f / 30.0 and t1 >= f / 30.0
+	match a["id"]:
+		"fan":
+			if at.call(32.0):
+				giant.lands()
+				giant.leap(m.world + m.face * 3.4, 16, 0.4, 1.9, 46.0)
+		"rain":
+			for f in [18.0, 22.0, 26.0]:
+				if at.call(f):
+					giant.rips()
+			if at.call(31.0):
+				giant.flings()
+				# (his own voice)
+				m.mgr.sfx.play("amalgam_roar", -1.9)
+			if at.call(44.0):
+				giant.slams(m.world + m.face * 1.2)
+		"floorArms":
+			if at.call(40.0):
+				giant.drives(m.world + m.face * 1.7)
+			# (its left great arm, its right, then the two between: AG_MOVES.floorArms)
+			if at.call(61.0):
+				giant.wrenches(1.8, 1.9)
+			if at.call(67.0):
+				giant.wrenches(1.8, -1.9)
+			if at.call(73.0):
+				giant.wrenches(2.2, 1.2, 7)
+				giant.wrenches(2.2, -1.2, 7)
+		"devour":
+			if at.call(38.0):
+				giant.lands()
+				giant.leap(m.world + m.face * 1.6, 14, 0.8, 2.6, 50.0)
+			if t1 > 36.0 / 30.0 and t1 < 60.0 / 30.0:
+				if Engine.get_process_frames() % 3 != 0:
+					giant.drags(float(DEVOUR["near"]), float(DEVOUR["reach"]), float(DEVOUR["wide"]))
+			if at.call(66.0):
+				giant.lands()
+		"burst":
+			if at.call(3.0):
+				giant.kicked(0.4)
+			if at.call(12.0):
+				giant.kicked(1.0)
+			if at.call(a["hit"] * 30.0):
+				giant.holed(Kit.beside(Vector2.ZERO, m.face, 1, BURST["way"][0], BURST["way"][1]).normalized())
 
 
 ## endAct: it stands as its pictures leave it, and waits its moment; a beast burst out is counted.
@@ -440,6 +751,14 @@ static func _fear(a: Dictionary, key: String):
 func died(m) -> void:
 	for o in beasts_of(m):
 		o.hurt(1e9)
+
+
+## A sound of his: the giant's own (docs/audit/2026-12-24/sounds/bones/HOW.md), or today's.
+func _heard_as(m, old: String, old_db: float, own: String, own_db: float) -> void:
+	if giant != null:
+		m.mgr.sfx.play(own, own_db)
+	else:
+		m.mgr.sfx.play(old, old_db)
 
 
 func _blow(m, hero, mult: float) -> void:
@@ -506,6 +825,9 @@ static func hash01(x: int, y: int, k: int) -> float:
 ## fanLines (art/amalgam_action.ts fanArmWay): each of the fan's arms, [its way (radians to its left of the way it faces), its
 ## reach (tiles)].
 static func fan_lines() -> Array:
+	if _fan.is_empty() and AMALGAM_GIANT:
+		for l in GIANT_FAN:
+			_fan.append([deg_to_rad(l[0]), l[1]])
 	if _fan.is_empty():
 		var n: int = FAN["n"]
 		for i in n:
@@ -616,7 +938,10 @@ static func new_monster(mgr, script, def: Dictionary, at: Vector2, face: Vector2
 
 ## A kind's baked pictures, as the floor's monsters keep them (monsters.gd), brought in the first time they are wanted.
 static func figure_of(mgr, kind: String) -> BakedFigure:
-	if not mgr._figures.has(kind):
+	if AMALGAM_GIANT and (kind == "mite" or kind == "beast"):
+		if not mgr._figures.has(kind) or mgr._figures[kind].get("who") == null:
+			mgr._figures[kind] = load("res://scripts/amalgam_small.gd").new(kind)
+	elif not mgr._figures.has(kind):
 		mgr._figures[kind] = BakedFigure.new(mgr._figures_dir, kind, mgr._info)
 	return mgr._figures[kind]
 
@@ -630,10 +955,46 @@ static func put(mgr, o) -> void:
 ## WHAT ITS THREE KINDS SHARE (a class of their own, so that the mite's and the beast's rules below may use them too): how a
 ## figure that faces a way on the floor is drawn (game/facing.ts), the game's own slide, the gait, and an enemy sound's gap.
 class Kit:
+	## THE GIANT'S SMALL ONES ARE OF ITS OWN BONES, pictures of their own (amalgam_small.gd, whose dots are places in the giant's colours). monster.gd asks
+	## (`shown`) each time it draws one. A mite's skull burst, or a beast fallen apart, leaves a few splinters that lie a second and a half and sink.
+	static func ivory(m) -> Dictionary:
+		if m.art == null or not m.art.has_method("side_of") or m.art.get("who") == null:
+			return {}
+		if m._sprite.material == null:
+			m._sprite.material = load("res://scripts/amalgam_ink.gd").body_paint()
+		if not m.dead:
+			return {}
+		if m.has_meta("crumbs"):
+			return {"hide": true}
+		if m._list != "die":
+			return {}
+		var t: float = m._anim_t
+		if m.kind == "mite":
+			if t * m.art.fps("die") >= 5.0:
+				_crumble(m, 5, 1.5, 1.0)
+				return {"hide": true}
+			return {}
+		# (what is dead is duller than what lives; it lies, and goes down)
+		m._sprite.modulate = Color.WHITE.lerp(Color(0.74, 0.7, 0.78), clampf((t - 0.7) / 0.5, 0.0, 1.0))
+		if t >= 2.6:
+			_crumble(m, 6, 0.3, 0.55)
+			return {"hide": true}
+		return {}
+
+	static func _crumble(m, many: int, lie: float, wide: float) -> void:
+		m.set_meta("crumbs", true)
+		var c = load("res://scripts/amalgam_crumbs.gd").new()
+		c.at = m.world
+		c.many = many
+		c.lie = lie
+		c.wide = wide
+		m.get_parent().add_child(c)
+
 	## game/facing.ts handOf, for pictures from behind that are painted turned over (the amalgamation and its beast): 1 if its left in
 	## its picture is the world's left of the way it faces, -1 if its right is.
-	static func hand_of(f: Vector2) -> int:
-		return -1 if (f.x - f.y < 0.0) != (f.x + f.y < -0.2) else 1
+	## (LEFT AND RIGHT: which hand figure `art` is drawn with, facings.gd `hand`)
+	static func hand_of(f: Vector2, art = null) -> int:
+		return Facings.hand(art, f, false)
 
 	## A point `fwd` tiles before it and `left` tiles to the left it is drawn with (beside).
 	static func beside(at: Vector2, f: Vector2, hand: int, fwd: float, left: float) -> Vector2:
@@ -667,7 +1028,7 @@ class Kit:
 	static func carry(ai, G: Dictionary, m, dt: float, to: Vector2, dist: float, los: bool, stop: bool) -> void:
 		# (chilled, slower by the chill's share: bosses.ts step, `slow`; monster.gd slow)
 		var sp: float = m.speed * m.slow() * m.rage()
-		var v: Vector2 = to / dist if dist < 2.5 and los and dist > 0.01 else m.mgr.flow_dir(m.world)
+		var v: Vector2 = to / dist if dist < float(G.get("straight", 2.5)) and los and dist > 0.01 else m.mgr.flow_dir(m.world)
 		if ai.mode != "halt" and v != Vector2.ZERO:
 			m.face = v
 		var step: Vector2 = m.face * sp * dt
@@ -730,6 +1091,13 @@ class Beast extends RefCounted:
 	var t := 0.0
 	var hand := 1
 
+	func shown(m) -> Dictionary:
+		return Kit.ivory(m)
+
+	## (fx_figures.gd halves a burn's colour over a giant whose pictures are numbers: these are small)
+	func tint_k() -> float:
+		return 2.0
+
 	func step(m, dt: float, hero) -> void:
 		# (put back to sleep in the middle of an act: the act is broken off)
 		if act != "" and m.state != "act":
@@ -768,9 +1136,9 @@ class Beast extends RefCounted:
 		m.state = "act"
 		act = id
 		t = 0.0
-		hand = Kit.hand_of(m.face)
+		hand = Kit.hand_of(m.face, m.art)
 		m._set_list(CLIP[id], true)
-		Kit.family_sound(m.mgr, "atkBones", 0.25, -4.0)
+		Kit.family_sound(m.mgr, "atkBones" if m.art.get("who") == null else "amg_teeth", 0.25 if m.art.get("who") == null else 0.9, -4.0 if m.art.get("who") == null else -9.0)
 		if id == "bite":
 			m.mgr.used["beast_bite"] = m.mgr.used.get("beast_bite", 0) + 1
 
@@ -787,7 +1155,8 @@ class Beast extends RefCounted:
 			var rel := Kit.from_figure(m.world, m.face, hand, hero.world)
 			if hero.alive and hero.world.distance_to(m.world) <= BITE["reach"] + HERO_R * 0.5 and rel.x > -0.2:
 				m.harm_hero(hero, m._roll() * BITE["dmg"])
-			m.mgr.sfx.play("swing", -10.0)
+			if m.art.get("who") == null:
+				m.mgr.sfx.play("swing", -10.0)
 		if t >= LONG[act]:
 			# (endAct: it stands, and waits its moment)
 			m._cd = float(AFTER[act]) * randf_range(0.9, 1.15)
@@ -814,7 +1183,8 @@ class Beast extends RefCounted:
 			m.face = -to.normalized()
 
 	func died(m) -> void:
-		m.mgr.sfx.play("bones_death", -4.0)
+		if m.art.get("who") == null:
+			m.mgr.sfx.play("bones_death", -4.0)
 
 
 ## A BONE MITE, pulled together out of a skull of the bone rain where it burst: dead in one blow, quick, many; nothing to take
@@ -863,8 +1233,9 @@ class Mite extends RefCounted:
 					m.state = "recover"
 					t = RECOVER
 					m._cd = float(def["cooldown"]) * randf_range(0.9, 1.2)
-					Kit.family_sound(m.mgr, "atkBones", 0.25, -4.0)
-					m.mgr.sfx.play("swing", -10.0)
+					Kit.family_sound(m.mgr, "atkBones" if m.art.get("who") == null else "amg_teeth", 0.25 if m.art.get("who") == null else 0.9, -4.0 if m.art.get("who") == null else -9.0)
+					if m.art.get("who") == null:
+						m.mgr.sfx.play("swing", -10.0)
 					if hero.alive and dist <= reach + 0.45 + HERO_R:
 						m.harm_hero(hero, m._roll())
 				return
@@ -907,6 +1278,13 @@ class Mite extends RefCounted:
 		m.face = way
 		m._set_list("walk")
 
+	func shown(m) -> Dictionary:
+		return Kit.ivory(m)
+
+	## (fx_figures.gd halves a burn's colour over a giant whose pictures are numbers: these are small)
+	func tint_k() -> float:
+		return 2.0
+
 	func _maker_lives(m) -> bool:
 		if maker != null:
 			return is_instance_valid(maker) and not maker.dead
@@ -916,4 +1294,5 @@ class Mite extends RefCounted:
 		return false
 
 	func died(m) -> void:
-		m.mgr.sfx.play("bones_death", -4.0)
+		if m.art.get("who") == null:
+			m.mgr.sfx.play("bones_death", -4.0)

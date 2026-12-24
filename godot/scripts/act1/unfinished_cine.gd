@@ -94,7 +94,7 @@ func _process(dt: float) -> void:
 	var V: Vector2 = get_viewport().get_visible_rect().size
 	_bars_at(roundf(V.y * BARS * _k), V)
 	if load("res://scripts/boss_cine.gd").HERO_BAR_OFF and is_instance_valid(hero):
-		hero.bar_off = _k >= 0.05
+		hero.bar_off = hero.scene_on and _k >= 0.05
 	if main != null:
 		if main._hud != null:
 			# (MENDED, act1/unfinished.gd UNF_INTRO_MENDS: the screen's writing put away but for his name, hud.gd card_only)

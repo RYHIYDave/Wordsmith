@@ -182,7 +182,7 @@ func _start(m, i: int, hero) -> void:
 	if a["id"] in ["heapRaise", "slide"]:
 		m.face = breach.to_heap(m.world)
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": 1 if m.art.name == FleshAnew.APPRENTICE else FM.hand_of(m.face)}
+	act = {"i": i, "t": 0.0, "hand": 1 if m.art.name == FleshAnew.APPRENTICE else FM.hand_of(m.face, m.art)}
 	m._set_list(a["clip"], true)
 	m.mgr.used[a["id"]] = m.mgr.used.get(a["id"], 0) + 1
 	if a["id"] == "miniRaise" or a["id"] == "heapRaise":
@@ -252,11 +252,12 @@ func _end(m, a: Dictionary) -> void:
 	m._set_list("idle", true)
 
 
-## died: THE DEAD HE RAISED FALL WITH HIM: they were up by his will alone.
+## died: THE DEAD HE RAISED FALL WITH HIM: they were up by his will alone; and the fire he pours stops with him (perils.gd fm_cut).
 func died(m) -> void:
 	_coming.clear()
 	FleshAnew.fire_out(m)
 	FM.fall_with(m)
+	m.mgr.perils.fm_cut(m)
 
 
 ## How many of the dead he has raised still stand, or are coming (called).

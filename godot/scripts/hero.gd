@@ -85,8 +85,14 @@
 ##     on them.
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+const TalentsTrue := preload("res://scripts/talents_true.gd")
+
+const CensorAnew := preload("res://scripts/censor_anew.gd")
+const ChiefAnew := preload("res://scripts/chief_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
+const WolfGround := preload("res://scripts/act1/wolf_ground.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
@@ -112,6 +118,19 @@ const CLIP_FPS := 30.0
 ## class card in `cards`: art/ranger_up_moves.ts RANGER_RUN_REDRAW, on), so nothing here chooses it: this says only that it is in.
 ## (The films: check_ranger_run.gd, `--only=rangerrun --cls=ranger`.)
 const RANGER_RUN_REDRAW := true
+## THE RANGER PAINTED ANEW (src/art/ranger_anew.ts), OFF: with it on he is shown everywhere (in a fight, in town, on the inventory's doll,
+## on his class card, with each of his unique bows) from the groups `ranger_anew` and `ranger_anew-<bow>` (tools/ranger_anew_bake.sh), and the
+## feather in his cap is painted anew (tails.gd BARBS). `--rangeranew=1` on for a run (main.gd; check_ranger_anew.gd, --only=rangeranew).
+static var RANGER_ANEW := false:
+	set(on):
+		RANGER_ANEW = on
+		preload("res://scripts/tails.gd").BARBS = on
+
+
+## The group of a hero's pictures (assets/heroes): `g`, his class or a skin's of his.
+static func group_of(g: String) -> String:
+	return "ranger_anew" + g.substr(6) if RANGER_ANEW and (g == "ranger" or g.begins_with("ranger-")) else g
+
 ## (wuFacing: k = round(angle / 45 degrees), 0 down and to the right on the screen, then round)
 const FACING := ["front", "toward", "frontL", "sideL", "backL", "away", "back", "side"]
 const STEP_EVERY := 0.25
@@ -214,6 +233,16 @@ var scene_pace := 0.0
 ## (the frame the start screen let go of the click that began the game: that press is no blow; main.gd _drop_held_clicks)
 var click_dropped_frame := -1
 var lean := Vector2.ZERO
+## (how far the picture leans up in a fight, after a crown that would stand over its edge: stag_anew.gd _keep_in; `lean` is the scenes')
+var look_rise := 0.0
+## (and toward a boss far bigger than the picture: whoever wants it says `look_want` and `look_zoom_want` each frame)
+var look_up := Vector2.ZERO
+var look_want := Vector2.ZERO
+## (how quickly it goes there; 0: at once enough for a leap: whoever wants it slower says so with it)
+var look_pace := 0.0
+## (and how far off the picture stands for it, 1 as ever)
+var look_zoom := 1.0
+var look_zoom_want := 1.0
 var world := Vector2.ZERO
 var home := Vector2.ZERO
 ## (render.ts: his picture's side is read from fx, fy as he is drawn, so it follows his facing however it is set: on coming into
@@ -273,6 +302,7 @@ var shield_t := 0.0
 ## again when nothing has touched him for a while (BARRIER_WAIT, then BARRIER_FILL of it a second).
 var barrier := 0.0
 var max_barrier := 0.0
+var _gear_barrier := 0.0
 ## (DEFENCE IN EVERY TREE: Evasive, the seconds left after a roll; Counter Shot, a blow dodged, the next arrow ready: talents.gd)
 var evasive_t := 0.0
 var counter_ready := false
@@ -420,6 +450,12 @@ var auto_lunge := Vector2.INF
 ## SWIPE+HOLD AND THE PLAIN ROLL (swipe_hold.gd, its switch; roll.gd): a roll asked for, toward here (a swipe, A or Space let go
 ## quickly); his roll, made the first time it is wanted; Space told apart by how long it is held.
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const Six := preload("res://scripts/heroes/six.gd")
+## (SWIPE AND HOLD, his big move: aimed.gd, aimed_move.gd, heroes/big/<his>.gd: the hold as the hands give it (touch.gd, pad.gd, the Space key below); his move, made
+## when first wanted)
+const Aimed := preload("res://scripts/aimed.gd")
+var aim_hold = Aimed.Hold.new()
+var big = null
 const Roll := preload("res://scripts/roll.gd")
 var auto_roll := Vector2.INF
 var roll = null
@@ -446,6 +482,12 @@ var _tails_back: Node2D
 var _tails_front: Node2D
 ## (the lights his frame gives off, a lit crystal, and his feather's: added, over his picture: render/figure.ts lights)
 var _lights: Node2D
+## HIS LIGHT ON THE GROUND AND BEHIND HIM, NEVER OVER HIM: the pool behind him and what his frame gives off were added over a pale floor and
+## over his own picture, and washed him out. On: they lie flat on the floor round his feet and, fainter, as a halo behind the thing that
+## shines, drawn before his picture, and the weaker the brighter the ground is (figure_glow.gd under). All six heroes; the friend's cyan
+## as ever. OFF; `--heroglowbehind=1` on for a run (main.gd).
+static var HERO_GLOW_BEHIND := false
+var _pools: Array = []
 ## (the seconds since his tails were last moved on: they are moved once a frame, however often his picture is chosen)
 var _tails_dt := 0.0
 ## WARPED IN (main.ts enter; render.ts `coming`, ARRIVE_IN): a hero just come into the world, picked on a class card, comes together
@@ -480,6 +522,11 @@ var _riding := false
 ## floor (shadows.gd). And the picture he is drawn with through it: [list, how far through it, 0 to 1]; empty, his own.
 var fling_lift := 0.0
 var fling_pic: Array = []
+## (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: it has him by the leg: act1/wolf_fight.gd. `way`: from his feet to his head on the floor; `t` since when;
+## `off`: how far before him, tiles, his feet are; `up`: off the floor. Empty: nobody has.)
+var dragged := {}
+## (a picture of his with his arms flung up past his head and his weapon after them, turned onto his back: [list, frame, list, frame])
+const DRAGGED := {"warrior": [20, 4, 20, 8], "ranger": [130, 5, 130, 11], "mage": [20, 5, 20, 8], "warlock": [20, 40, 20, 53], "tinkerer": [39, 3, 39, 7], "brawler": [46, 4, 46, 6], "demon": [19, 25, 20, 5]}
 var scene_wind := 0.0
 ## (while he rides, the way he walks, the world's: none as he stands in the cage; out of its gate as its film has him step out,
 ## at scene_pace of his pace. No stick, key or pad moves him then)
@@ -490,6 +537,17 @@ var _t := 0.0
 ## (ATTACK SPEED, words.gd ATTACK_SPEED: the greatsword Warrior's pictures' times, clips.json; and the pace his Whirl or Whirlwind
 ## is played at, as it was begun)
 var _clips_gs := {}
+## THE WARRIOR MOVES ANEW (warrior_moves.gd, its switch off): which of his new pictures is shown. Only `_anew()` lets it be asked.
+const Moves := preload("res://scripts/warrior_moves.gd")
+var moves := Moves.new()
+## THE SWIPE IS THE SHEET THE BLADE SWEEPS (swipe_true.gd, its switch off): made when first wanted.
+const Swipe := preload("res://scripts/swipe_true.gd")
+var swipe = null
+
+
+func _anew() -> bool:
+	return Moves.ON and Moves.of(self)
+
 var _spin_k := 1.0
 ## the attack he is in: "", "strike", "whirl", "lunge", and how far into it
 var _act := ""
@@ -537,6 +595,17 @@ var blow_by = null
 ## the top of its roll, {of, roll_k}, where the mark carries no source of its own (the Fleshmancer's, his switch off): perils.gd
 ## _hurt; nothing in the game reads it)
 var peril_by := {}
+## (ONE LIFE, one_life.gd: whose blow last reached him, by name, and what of theirs he fell of, "fire", "poison", "cold", "wounds", ""
+## the blow itself)
+var struck_by := ""
+const OneLife := preload("res://scripts/one_life.gd")
+var fell_of := ""
+## (a trap says its name here while it strikes him: traps.gd, act3's nettles, mirrors and portcullis)
+var trap_by := ""
+const STRUCK_FOR := 6.0
+const BossFallen := preload("res://scripts/boss_fallen.gd")
+var _struck_at := -99.0
+var _fell_due := false
 var bleed_at := Vector2.INF
 ## (THE HIGH CITY, FLOOR 16: in the Swan Gardens' nettles, and a moment after, his pace times this: act3/garden.gd)
 var nettle_k := 1.0
@@ -558,7 +627,7 @@ var stays_down := false
 
 func _ready() -> void:
 	var clips_all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))
-	tails = Tails.new(clips_all["tails"])
+	tails = Tails.new(BakedHero.tails_of(clips_all["tails"]))
 	# (ATTACK SPEED: the greatsword's pictures' own times, his Strike's blow picture among them, to clock them by his pace: _show)
 	_clips_gs = clips_all["warrior"]["lists"]
 	_aura = Sprite2D.new()
@@ -566,6 +635,13 @@ func _ready() -> void:
 	_aura.material = Glow.added()
 	_aura.visible = false
 	add_child(_aura)
+	for under in [true, false]:
+		var pool := Node2D.new()
+		pool.material = Glow.under() if under else Glow.added()
+		pool.draw.connect(_draw_pool.bind(pool))
+		pool.visible = false
+		_pools.append(pool)
+		add_child(pool)
 	_tails_back = Node2D.new()
 	_tails_back.draw.connect(func(): tails.draw_on(_tails_back, 0.0, -_lift, false, 2.0, _tails_mod()))
 	add_child(_tails_back)
@@ -602,7 +678,8 @@ func _ready() -> void:
 ## His most life (loot.gd derive): what he had more of comes with it, as the game's derive does.
 func set_max_barrier(v: float) -> void:
 	var was := max_barrier
-	max_barrier = maxf(0.0, v) + _talent_barrier()
+	_gear_barrier = maxf(0.0, v)
+	max_barrier = _gear_barrier + _talent_barrier()
 	barrier = max_barrier if barrier >= was else minf(barrier, max_barrier)
 
 
@@ -654,7 +731,8 @@ func _talent_armour() -> float:
 				n += 1
 		var B: Dictionary = Talents.def("bulwark")
 		k *= minf(float(B["most"]), 1.0 + float(B["each"]) * n)
-	if kit != null and kit.has_method("hellhide") and kit.hellhide():
+	# (THE DEMON's Hellhide is no armour: heroes/demon.gd)
+	if cls != "demon" and kit != null and kit.has_method("hellhide") and kit.hellhide():
 		k *= float(Talents.def("hellhide"))
 	return k
 
@@ -663,6 +741,9 @@ func _talent_armour() -> float:
 func _talent_barrier() -> float:
 	if Talents.DEFENCE_TALENTS and has("iceshell"):
 		return roundf(max_life * float(Talents.def("iceshell")["life"]))
+	# (THE DEMON: Soul Ward, where his gear gives him no barrier: heroes/demon.gd)
+	if cls == "demon" and kit != null and _gear_barrier <= 0.0:
+		return kit.own_barrier()
 	return 0.0
 
 
@@ -904,7 +985,7 @@ func _strike_follow() -> float:
 ## (ATTACK SPEED) The picture of his Strike now (heroes/kit.gd attack_frame): its wind-up's pictures squeezed or stretched so that its
 ## blow's picture (clips.json `hit`) is shown as the blow lands, the pictures after it at his pace.
 func _strike_frame() -> int:
-	var c = _clips_gs.get(str(_list))
+	var c = Moves.CLIP if Moves.ON and _anew() else _clips_gs.get(str(_list))
 	if c == null:
 		return int(_t * CLIP_FPS)
 	return Kit.attack_frame(c, _act_t, _strike_windup(), tap_pace())
@@ -921,6 +1002,9 @@ func _tell(e: Dictionary) -> void:
 	if sfx != null and HEX_SOUND.has(str(e.get("t", ""))):
 		var hs: Array = HEX_SOUND[str(e["t"])]
 		sfx.play_new_gap(hs[0], hs[1], hs[2])
+	# (THE SIX NEW HEROES' blows are painted: the common arc and the common ring are not drawn over them: heroes/six_kit.gd quiet)
+	if kit != null and kit.has_method("quiet") and kit.quiet(e):
+		return
 	if fx != null:
 		fx.event(e)
 
@@ -1043,7 +1127,8 @@ func hit_span(i: int) -> Array:
 			var b2 := base_for(e2)
 			v = (float(b[top]) - w * 0.5) * (1.0 + (stats["dmg_pct"] + _el_pct(el)) / 100.0) \
 				+ (float(b2[top]) - w * 0.5) * (1.0 + (stats["dmg_pct"] + _el_pct(e2)) / 100.0) * _half_k(el, e2, float(r.get("power_k", 1.0)))
-		out.append(maxi(1, roundi(v * float(r["dmg_mult"]))))
+		# (THE CARDS TELL THE TRUTH, cards_true.gd, its switch off: a move whose blows are shares of its hit, the least and the most)
+		out.append(maxi(1, roundi(v * float(r["dmg_mult"]) * float(preload("res://scripts/cards_true.gd").span(self, i)[top]))))
 	return out
 
 
@@ -1267,6 +1352,17 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 			m.damage(half_b, el2, crit, false, [], false, false, i)
 	else:
 		m.damage(dmg, el, crit, not quiet and front.has("power"), front, false, false, i)
+	# (AS THE PAGES SHOW IT, his moves painted anew: whoever a blow of his kills is thrown the way it went; by the big move further, and off its line to both sides. Seen only: monster.gd flung_by)
+	if m.dead and Painted.ON:
+		var off: Vector2 = m.world - world
+		var goes := off.normalized() if off.length() > 0.05 else face
+		if i == 2:
+			var by := face.cross(goes)
+			goes = (goes + face.orthogonal() * -(signf(by) if absf(by) > 0.08 else (1.0 if m.id % 2 == 0 else -1.0)) * 0.7).normalized()
+		# (whoever his rain comes down on is struck down where he stands, not thrown)
+		if str(cls) == "ranger" and i == 1:
+			m.flung_by(goes, 0.25, 5.0)
+		m.flung_by(goes, 1.9 if i == 2 else 0.9, 62.0 if i == 2 else 24.0)
 	# (THE NEW SOUND BATCH, sfx.gd NEW_SOUNDS: a critical hit heard as one, its own recorded sound over the blow's)
 	if crit and not quiet and sfx != null:
 		sfx.play_new_gap("crit", 0.08, -4.0)
@@ -1304,7 +1400,7 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		var DF: Dictionary = Talents.D["tune"]["deepFreeze2"]
 		m.throw_from(world, float(DF["far"]), float(DF["secs"]), true)
 	if not quiet and kit != null and kit.has_method("release_charge"):
-		kit.release_charge(m, at)
+		kit.release_charge(m, at, i)
 	# (THE SKILL TREES REMADE: Giant Slayer, each hit on an elite or a boss cracks its guard: it takes more from everything)
 	if not m.dead and (m.elite or m.boss) and has("giantslayer"):
 		m.cracks = mini(int(Talents.D["tune"]["giantSlayer2"]["most"]), m.cracks + 1)
@@ -1508,7 +1604,10 @@ func killed(m) -> void:
 	if kit != null and kit.has_method("on_kill"):
 		kit.on_kill(m)
 	# (THE SKILL TREES REMADE: Footwork, every kill makes the Lunge ready again at once: game.ts talentKill, readyAgain('leap'))
-	if has("footwork") and cls == "warrior":
+	# (with SWIPE AND HOLD on, a second nearer: big_talents.gd)
+	if Aimed.ON:
+		Roll.BigTalents.killed(self)
+	elif has("footwork") and cls == "warrior":
 		_lunge_cd = 0.0
 	# (THE RANGER'S TREE: Venom, a poisoned enemy that dies bursts in a cloud that poisons those near it: game.ts venomCloud)
 	if has("venom") and m.poison_t > 0.0 and m.poison_dps > 0.0 and wakes != null:
@@ -1568,7 +1667,13 @@ func _explode(m, r: Dictionary, i: int) -> void:
 
 ## The words on move `i` told as it is made (game.ts deliver, beginChannel, useEvasive: `cast`), where it has any: from `at`,
 ## the way `way`; `kind` the game's name for what sort of move it is.
+## (how many uses of a move he has made, the last one's way: the Crier's great bell counts them from within, act2/crier_fight.gd)
+var casts := 1
+var cast_way := Vector2.ZERO
 func _cast(i: int, kind: String, at: Vector2, way: Vector2, echo := false) -> void:
+	if not echo:
+		casts += 1
+		cast_way = way
 	# (THE 52 DESIGNED MELDS: a use of the move, its own or its echo: Flurry, Quickdraw, Overcharge, Tailwind, Blink: melds52_rules.gd)
 	m52.used(i, echo, at)
 	# (THE TEN MELDS: what counts the uses by his hand, Eruption's and Thunder's in front, and Charnel's sweep: melds.gd used)
@@ -1611,6 +1716,11 @@ func _echo_of(i: int, kind: String, at: Vector2, way: Vector2, again: Callable) 
 ## What a blow of move `i` reaches of the things on the floor, within `rad` of `at` (game.ts breakProps): the barrels and urns
 ## are broken; a sealed door there opens if the move carries its word, in front or behind (unseal).
 func _break_props(i: int, at: Vector2, rad: float) -> void:
+	# (the Censor painted anew, off: the busts of his hall open their eyes: act2/censor_fight.gd)
+	CensorAnew.blow_at(at, rad)
+	# (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: the fog of its glade cut open by every blow: act1/wolf_ground.gd)
+	if WolfGround.live != null:
+		WolfGround.live.struck(i, at, rad)
 	if props != null and is_instance_valid(props):
 		props.strike(at, rad)
 	if pillars != null and is_instance_valid(pillars):
@@ -1635,6 +1745,7 @@ func _break_props(i: int, at: Vector2, rad: float) -> void:
 ## (0.6 + bells' own 0.55 reaches the tile's corner); barrels, pillars, doors and mirrors as before.
 const BELL_WALL := 0.6
 func bells_at_wall(at: Vector2, rad: float) -> void:
+	CensorAnew.blow_at(at, maxf(rad, BELL_WALL))
 	if bells != null and is_instance_valid(bells) and bells.on():
 		bells.struck(at, maxf(rad, BELL_WALL))
 	# (THE PILLARS TOO (the launch audit): two of floor 10's three obelisks stand where no shot may fly, so a thin shot (the Mage's
@@ -1801,7 +1912,7 @@ func _strike(i: int, from: Vector2, way: Vector2, frac: float, n := 0, echo := f
 ## of the Whirlwind; "land": the Lunge's landing). The first three struck are hit in full; the fourth and those after,
 ## quietly. `leaves`: whether it leaves what the words behind the move leave. `db`: how loud what it strikes sounds. How many
 ## it struck.
-func _blast(i: int, at: Vector2, rad: float, frac: float, style: String, leaves: bool, db: float, n := 0, echo := false) -> int:
+func _blast(i: int, at: Vector2, rad: float, frac: float, style: String, leaves: bool, db: float, n := 0, echo := false, but: Array = []) -> int:
 	var r: Dictionary = loadout.r(i)
 	var front: Array = loadout.wfronts(i)
 	_tell(_vast_edge(r, rad, {"t": "burst", "x": at.x, "y": at.y, "r": rad, "el": r["element"], "style": style, "words": front, "n": n, "echo": echo}))
@@ -1813,7 +1924,7 @@ func _blast(i: int, at: Vector2, rad: float, frac: float, style: String, leaves:
 	var hits := 0
 	if monsters != null:
 		for m in monsters.list:
-			if not is_instance_valid(m) or m.dead or m.state == "rise":
+			if not is_instance_valid(m) or m.dead or m.state == "rise" or but.has(m):
 				continue
 			if m.world.distance_to(at) <= rad + m.r and not monsters.shut_in(m):
 				hit_monster(m, i, frac, hits >= 3)
@@ -1905,7 +2016,21 @@ func _process(dt: float) -> void:
 	last.step(dt)
 	if cw != null:
 		cw.step(dt)
-	_cam.offset = Vector2(0, -24 - (_lift - ride_lift - fling_lift)) + lean + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
+	# (a boss far bigger than the picture draws the eye up toward him while he is fought: act3/moth_anew.gd asks for it each frame; asked no more, it goes back)
+	look_up = look_up.lerp(look_want, 1.0 - exp(-dt * (look_pace if look_pace > 0.0 else 8.0 + minf(10.0, look_up.distance_to(look_want) * 0.12)))) if look_want != Vector2.ZERO or look_up.length() > 0.5 else Vector2.ZERO
+	if look_want != Vector2.ZERO or look_up == Vector2.ZERO:
+		look_pace = 0.0 if look_want == Vector2.ZERO else look_pace
+	look_want = Vector2.ZERO
+	if look_zoom != 1.0 or look_zoom_want != 1.0:
+		look_zoom = lerpf(look_zoom, look_zoom_want, 1.0 - exp(-dt * 2.5))
+		if absf(look_zoom - look_zoom_want) < 0.004:
+			look_zoom = look_zoom_want
+		if not scene_on:
+			_cam.zoom = Vector2.ONE * look_zoom
+		look_zoom_want = 1.0
+	_cam.offset = Vector2(0, -24 - look_rise - (_lift - ride_lift - fling_lift)) + lean + look_up.round() + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
+	# (the Troll Chieftain's jump: the picture goes up with him: chief_anew.gd, 0 with his switch off)
+	_cam.offset.y -= ChiefAnew.look_up(self, dt)
 	if _kick > 0.3:
 		var kv := Vector2(roundf(randf_range(-_kick, _kick)), roundf(randf_range(-_kick, _kick) * 0.6)) * 2.0
 		# (KICKED ONE WAY, a boss's entrance (boss_cine.gd `kick`, `down`): the picture thrown down only, the ground toward us; what would have
@@ -1918,6 +2043,16 @@ func _process(dt: float) -> void:
 	if not alive:
 		_down_for += dt
 		_sprite.modulate.a = clampf(1.0 - _down_for, 0.0, 1.0)
+		# (one whose fall is drawn: the Demon's, heroes/demon.gd)
+		if Painted.ON and painted.falls():
+			_sprite.modulate.a = Painted.fall_alpha(_down_for, stays_down)
+			_show()
+		elif kit != null and kit.has_method("fall_alpha"):
+			_sprite.modulate.a = kit.fall_alpha(_down_for)
+			_show()
+		elif Moves.ON and _anew():
+			_sprite.modulate.a = Moves.fall_alpha(_down_for, stays_down)
+			_show()
 		if _down_for >= BACK_AFTER and not stays_down:
 			_back()
 		return
@@ -1928,7 +2063,8 @@ func _process(dt: float) -> void:
 	if max_barrier > 0.0:
 		_barrier_wait = maxf(0.0, _barrier_wait - dt)
 		if _barrier_wait <= 0.0 and barrier < max_barrier:
-			barrier = minf(max_barrier, barrier + max_barrier * BARRIER_FILL * dt)
+			# (THE DEMON's far slower: heroes/demon.gd)
+			barrier = minf(max_barrier, barrier + max_barrier * BARRIER_FILL * dt * (kit.barrier_fill_k() if cls == "demon" and kit != null else 1.0))
 	# (what the monsters' melded words left on him goes with what laid it: game.ts updateHero)
 	if poison_t <= 0.0:
 		siphon_less = 0.0
@@ -1975,6 +2111,15 @@ func _process(dt: float) -> void:
 		hush_t = maxf(0.0, hush_t - on)
 		if hush_t == 0.0:
 			loadout.set_hushed(false)
+	# (a button of his locked: its time, and no longer; and what is asked of it goes for nothing)
+	_shut_step(dt, on)
+	# (a word of his struck out: its time, and no longer)
+	word_back += on
+	if loadout.struck != null:
+		word_t -= on
+		word_age += on
+		if word_t <= 0.0:
+			word_home()
 	if shock_t > 0.0:
 		shock_t -= on
 	if burn_t > 0.0:
@@ -2021,11 +2166,43 @@ func _process(dt: float) -> void:
 		if roll == null:
 			roll = Roll.new(self)
 			roll.make_fx()
-		match _space.step(Input.is_action_pressed("lunge") and scene_pace <= 0.0, dt):
+		match _space.step(Input.is_action_pressed("lunge") and scene_pace <= 0.0 and shut_i != 2, dt):
 			"roll":
 				auto_roll = world + (way.normalized() if way != Vector2.ZERO else (_pointer(way, Roll.ROLL["range"]) - world).normalized()) * Roll.ROLL["range"]
 			"move":
-				auto_lunge = _pointer(way, float(Words.skill(loadout.id(2)).get("range", LUNGE["range"])))
+				if Aimed.ON:
+					aim_hold.start(_pointer(way, 6.0) - world, "keys", _pointer(way, 6.0).distance_to(world))
+				else:
+					auto_lunge = _pointer(way, float(Words.skill(loadout.id(2)).get("range", LUNGE["range"])))
+		# (HIS BIG MOVE: Space kept down, the mouse aims; let go, it lets go)
+		if aim_hold.held and aim_hold.src == "keys":
+			if Input.is_action_pressed("lunge") and scene_pace <= 0.0:
+				var to_mouse := _pointer(way, 6.0) - world
+				aim_hold.aim(to_mouse, -1.0, to_mouse.length())
+			else:
+				aim_hold.let_go()
+		# (A HOLD BEGUN, by any hand: his big move if he has one; else his old swipe move, the way it aims)
+		if aim_hold.began and not Aimed.has_move(self):
+			aim_hold.began = false
+			aim_hold.let_go()
+			auto_lunge = world + aim_hold.dir * float(Words.skill(loadout.id(2)).get("range", LUNGE["range"]))
+		if big != null or Aimed.ON:
+			big = Aimed.of(self, big)
+		if big != null and not roll.active():
+			var all_of_him: bool = big.step(dt, hooked, way)
+			if big.active():
+				auto_roll = Vector2.INF
+				auto_lunge = Vector2.INF
+			if all_of_him:
+				if _knock_t > 0.0 and big.held():
+					_slide(_knock * (minf(dt, _knock_t) / 0.12))
+					_knock_t -= dt
+				if kit != null:
+					kit._tick(dt)
+				_place()
+				_show()
+				queue_redraw()
+				return
 		if roll.step(dt, way, hooked):
 			if kit != null:
 				kit._tick(dt)
@@ -2039,7 +2216,10 @@ func _process(dt: float) -> void:
 
 	# ANY OTHER CLASS: his moves made by his kit; true while what he does is all he does (a roll, a warp)
 	if kit != null:
-		if kit.step(dt, way, hooked):
+		# (HIS BIG MOVE held while he walks: only the kit's waits run; its own moves are held off till it is over)
+		if big != null and big.active():
+			kit._tick(dt)
+		elif kit.step(dt, way, hooked):
 			_place()
 			_show()
 			queue_redraw()
@@ -2050,7 +2230,7 @@ func _process(dt: float) -> void:
 		auto_lunge = Vector2.INF
 		if Input.is_action_just_pressed("lunge") and scene_pace <= 0.0 and not SwipeHold.on:
 			lunge_at = _pointer(way, LUNGE["range"])
-		if lunge_at != Vector2.INF and _lunge_cd <= 0.0 and _act != "lunge" and not hooked and move_open(2):
+		if lunge_at != Vector2.INF and _lunge_cd <= 0.0 and _act != "lunge" and not hooked and answers(2):
 			if mana < mana_of(2):
 				no_mana()
 			else:
@@ -2074,11 +2254,13 @@ func _process(dt: float) -> void:
 		# (his kit's moves: he walks through them, slowed a moment as each begins, as the game has every hero: updateHero)
 		can_walk = not hooked
 		slow = kit.walk_slow()
+		if big != null and big.active():
+			slow *= big.walk()
 	else:
-		var strike_asked := (Input.is_action_just_pressed("attack") and scene_pace <= 0.0 and Engine.get_process_frames() != click_dropped_frame) or auto_attack
+		var strike_asked := shut_i != 0 and ((Input.is_action_just_pressed("attack") and scene_pace <= 0.0 and Engine.get_process_frames() != click_dropped_frame) or auto_attack)
 		whirl_held = (Input.is_action_pressed("whirl") and scene_pace <= 0.0) or auto_whirl
 		auto_attack = false
-		if not move_open(1) or ring_lock:
+		if not answers(1) or ring_lock:
 			whirl_held = false
 		if whirl_held and _whirl_cd <= 0.0 and (_act == "" or (_act == "strike" and _landed)) and mana < mana_to_begin(1):
 			if Input.is_action_just_pressed("whirl") or auto_whirl:
@@ -2099,8 +2281,13 @@ func _process(dt: float) -> void:
 		"strike":
 			if not _landed and _act_t >= _strike_windup():
 				_land_strike()
-			var done := (_strike_frame() if Words.ATTACK_SPEED else int(_t * CLIP_FPS)) >= art.count(_side, _list)
+			# (THE WARRIOR MOVES ANEW: a cut is over when today's swing in its place is; its way home is seen while he stands)
+			var cut_new := Moves.ON and _anew()
+			var done := (_strike_frame() if Words.ATTACK_SPEED else int(_t * CLIP_FPS)) >= (moves.ends if cut_new else art.count(_side, _list))
 			if done or (_landed and _act_t >= _strike_windup() + _strike_follow() and way != Vector2.ZERO):
+				if cut_new and way == Vector2.ZERO:
+					_t = float(_strike_frame()) / CLIP_FPS
+					_landing = true
 				_end_act()
 				can_walk = true
 		"whirl":
@@ -2115,11 +2302,15 @@ func _process(dt: float) -> void:
 			if _act_t >= (WHIRL1["hit"] + WHIRL1["follow"]) / _spin_k:
 				_end_act()
 				can_walk = true
+				# (THE WARRIOR MOVES ANEW: he catches himself, if he stands: any step or move cuts it)
+				if Moves.ON and _anew():
+					_t = _act_t * _spin_k
+					_landing = true
 
 	if kit != null:
 		kit.walked_way = way if can_walk else Vector2.ZERO
 	if can_walk and way != Vector2.ZERO:
-		if _act == "" and (kit == null or kit.turns_to_walk()):
+		if _act == "" and (kit == null or kit.turns_to_walk()) and not (big != null and big.active()):
 			_turn(way)
 		var was := world
 		var walk_was := world
@@ -2136,10 +2327,10 @@ func _process(dt: float) -> void:
 		if _step_in <= 0.0:
 			_step_in = STEP_EVERY
 			var stp := step_sound()
-			sfx.play(stp, -8.0 + float(STEP_DB.get(stp, 0.0)))
+			sfx.play(stp, -8.0 + float(STEP_DB.get(stp, 0.0)) + preload("res://scripts/fight_mix.gd").steps_db(monsters))
 	elif _act == "":
 		_step_in = 0.0
-		if _landing and int(_t * CLIP_FPS) < art.count(_side, LAND_LIST):
+		if _landing and int(_t * CLIP_FPS) < art.count(_side, _list if Moves.ON and _anew() else LAND_LIST):
 			pass
 		else:
 			_landing = false
@@ -2165,8 +2356,15 @@ func _begin_strike() -> void:
 	# (CHARGING in front: the lunge first: class_words.gd)
 	if cw != null:
 		cw.begin(0, world + face * 2.0)
+	var held_on := _act == "strike" or (_landing and _list in Moves.CUTS and int(_t * CLIP_FPS) < 32)
 	_start(BakedHero.ATTACK2 if combo and art.count(_side, BakedHero.ATTACK2) > 0 else BakedHero.ATTACK, "strike")
+	var stood := world
 	_slide(face * STRIKE["step"])
+	# (THE WARRIOR MOVES ANEW: which of the three cuts is seen; it changes nothing of what it does)
+	if Moves.ON and _anew():
+		moves.ends = Moves.TODAY[1 if _list == BakedHero.ATTACK2 else 0]
+		_list = moves.strike(held_on)
+		moves.step = Iso.to_screen(world.x, world.y) - Iso.to_screen(stood.x, stood.y)
 
 
 ## The blow lands (game.ts release, deliver): its words told, the hit made from where he has got to, the way he faces
@@ -2234,6 +2432,7 @@ func _begin_whirl1() -> void:
 	if cw != null:
 		cw.begin(1, world + face * 2.0)
 	_start(WHIRL_LIST, "whirl1")
+	moves.turn_begins(_side)
 
 
 ## Its cut (game.ts deliver, kind burst; blast): everything within its radius round him struck, as its words make it (TWIN: twice,
@@ -2283,6 +2482,7 @@ func _begin_whirl() -> void:
 	if cw != null:
 		cw.begin(1, world + face * 2.0)
 	_start(WHIRL_LIST, "whirl")
+	moves.turn_begins(_side)
 
 
 ## game.ts updateChannel: is it over (let go after its first cut, or run its length)? then its cut, if one is due; then
@@ -2320,6 +2520,9 @@ func _spin(dt: float, held: bool) -> void:
 		_spun += dt
 		if _spun >= _stopped_at + follow:
 			_end_act()
+			if Moves.ON and _anew():
+				_t = Moves.CATCH / CLIP_FPS
+				_landing = true
 		return
 	# (ABILITIES: MANA: it goes on while he has the mana for it, paid as it goes: game.ts updateChannel)
 	var by_m: bool = float(r1["mana"]) > 0.0
@@ -2466,9 +2669,13 @@ func _fly(dt: float) -> void:
 		var at: Vector2 = world + face * LUNGE["ahead"]
 		var rad: float = LUNGE["radius"] * float(r2["size"])
 		var each: float = r2["count_dmg"]
+		# (TALENTS_TRUE: with Drilled Lunge, whom he has struck on the way his landing does not strike again)
+		var met: Array = []
+		if TalentsTrue.TALENTS_TRUE and has("drilledleap"):
+			met = monsters.list.filter(func(m): return is_instance_valid(m) and (_lunge.get("hit", []) as Array).has(m.id))
 		for n in int(r2["count"]):
 			if n == 0:
-				_blast(2, at, rad, each, "land", true, -4.0)
+				_blast(2, at, rad, each, "land", true, -4.0, 0, false, met)
 			else:
 				_after(0.28 * n, func() -> void: _blast(2, at, rad * 1.15, each, "land", false, -4.0, n))
 		if float(r2["echo"]) > 0.0:
@@ -2531,6 +2738,12 @@ func knock(way: Vector2, dist: float) -> void:
 	# (THE SKILL TREES REMADE: Resolute, nothing knocks him back, nor drags him: game.ts knockHero, pullHero)
 	# (UNIQUE ITEMS: The Standing Stone, nothing shoves him while he stands still)
 	if _act == "lunge" or has("resolute") or (uniques != null and uniques.rooted()) or m52.planted():
+		return
+	# (THE SIX NEW HEROES: the Cleric in a swing, the Spellslinger dancing: heroes/six_kit.gd)
+	if kit != null and kit.has_method("firm") and kit.firm():
+		return
+	# (HIS BIG MOVE, one he braces himself for: nothing knocks him back: aimed_move.gd)
+	if big != null and big.braced():
 		return
 	# (DEFENCE IN EVERY TREE: Hellhide, nothing knocks the demon back: heroes/warlock.gd)
 	if kit != null and kit.has_method("hellhide") and kit.hellhide():
@@ -2643,8 +2856,26 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 	var was_off := harder_off
 	harder_off = true
 	var before := last_blow
+	# (ONE LIFE: whose blow it is, kept only if it reaches him)
+	# (one nobody owns, a word's work a while after its monster's blow: that monster's still, for a few seconds; else the dungeon's)
+	var struck_was := struck_by
+	var at_was := _struck_at
+	if OneLife.ONE_LIFE and alive:
+		var by := OneLife.striker(self, src)
+		if by != "":
+			struck_by = by
+			_struck_at = _clock
+		elif struck_by == "" or _clock - _struck_at > STRUCK_FOR:
+			struck_by = "the dungeon"
+	# (HORDES: in the midst of a crowd the floor's others strike softer, not its bosses: horde.gd others)
+	var whose = _blow_src(src)
+	if whose != null and whose.mgr != null and whose.mgr.horde != null:
+		raw *= whose.mgr.horde.others(whose)
 	_hurt_by(raw, el, words, half, src, from, bare, hard, own)
 	harder_off = was_off
+	if OneLife.ONE_LIFE and (is_same(before, last_blow) or last_blow.get("dodged", false) or last_blow.get("blocked", false)):
+		struck_by = struck_was
+		_struck_at = at_was
 	if not is_same(before, last_blow):
 		last_blow["bo"] = bo
 		if bm != null and hard != 1.0 and not last_blow.get("dodged", false) and not last_blow.get("blocked", false):
@@ -2665,12 +2896,19 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 				# (a boss's mark: his blow, and its roll as it was rolled when it was laid)
 				lb["bo"] = true
 				lb["roll_k"] = float(peril_by.get("roll_k", 1.0))
+				lb["mark"] = str(peril_by.get("mark", ""))
 			blow_log.append(lb)
 
 
 func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from: Vector2, bare: bool, hard: float, own: float) -> void:
 	if not alive or _invuln > 0.0:
 		return
+	# (A BOSS THAT HAS FALLEN HURTS NOBODY: boss_fallen.gd)
+	if BossFallen.BOSS_FALLEN:
+		var why := BossFallen.spared(self, src)
+		if why != "":
+			BossFallen.kept.append({"t": _clock, "why": why, "raw": raw})
+			return
 	# (THE PACKSTRAP: a blow reached him, shield or none: its shield comes back only so long after the last)
 	if uniques != null:
 		uniques.blow_came()
@@ -2692,6 +2930,12 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		melds.blocked(src)
 		_tell({"t": "blocked", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
 		_tell({"t": "text", "x": world.x, "y": world.y, "text": "Blocked", "color": "#9ff6ff"})
+		sfx.play("hit", linear_to_db(0.5))
+		last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
+		return
+	# (THE SIX NEW HEROES: the Gladiator's shield, the Cleric's ward: heroes/six_kit.gd)
+	if kit != null and not bare and kit.has_method("catches") and kit.catches(by, raw):
+		_tell({"t": "blocked", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
 		sfx.play("hit", linear_to_db(0.5))
 		last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
 		return
@@ -2806,6 +3050,9 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	var capped = _blow_src(src)
 	if capped != null and capped.get("h2") != null and capped.h2.has_method("most_k"):
 		dmg = minf(dmg, float(capped.h2.most_k()) * (max_barrier + max_life))
+	# (and no blow of any other of the eight painted again takes more than that, his switch on: anew.gd MOST)
+	elif capped != null and preload("res://scripts/anew.gd").on(str(capped.get("kind"))):
+		dmg = minf(dmg * float(preload("res://scripts/anew.gd").SHARE.get(str(capped.kind), 1.0)), preload("res://scripts/anew.gd").MOST * (max_barrier + max_life))
 	dmg = maxf(1.0, roundf(dmg))
 	var today_k: float = today / dmg if hard != 1.0 else 1.0
 	# (THE FIFTEEN OF THE THREE DEFENCES: the Unbowed, no blow more than a share of his life; the Burr and Workhardened, a blow that
@@ -2848,6 +3095,9 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	# (THE THREE DEFENCES: BARRIER, his second life, takes what is left first)
 	# (BOSSES HIT HARDER: what his barrier took, and how much harder the blow was, kept with it for the checks: check_boss_hit.gd)
 	var b_was := barrier
+	# (THE DEMON: Hellhide, each blow widens his ring: heroes/demon.gd)
+	if kit != null and kit.has_method("hit_taken"):
+		kit.hit_taken()
 	if not unhurt:
 		dmg = _through_barrier(dmg)
 	if dmg <= 0.0:
@@ -2858,6 +3108,10 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		# (A BUZZ WHEN HE IS HIT: the phone's, harder for a harder blow: hit_buzz.gd)
 		preload("res://scripts/hit_buzz.gd").hit(dmg, max_life, alive)
 	_flash = 0.15
+	if Moves.ON and _anew() and src != null and is_instance_valid(src):
+		moves.struck(self, world - src.world)
+	elif Painted.ON:
+		painted.struck(world - src.world if src != null and is_instance_valid(src) and "world" in src else Vector2.ZERO)
 	_tell({"t": "hit", "x": world.x, "y": world.y, "amount": dmg, "crit": false, "el": el, "onHero": true})
 	kick(minf(5.0, 1.0 + dmg / 8.0))
 	sfx.play("hurt", -6.0)
@@ -3034,7 +3288,7 @@ func dots() -> void:
 			life -= _through_barrier(b)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": b, "crit": false, "el": "fire", "onHero": true})
 		if life <= 0.0:
-			_fall()
+			_fall("fire")
 			return
 	if poison_t > 0.0:
 		var p := maxf(1.0, roundf(poison_dps * 0.5))
@@ -3042,7 +3296,7 @@ func dots() -> void:
 			life -= _through_barrier(p)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": p, "crit": false, "el": "phys", "onHero": true, "poison": true})
 		if life <= 0.0:
-			_fall()
+			_fall("poison")
 			return
 	# (EVERY WORD ON A DUNGEON: Frostbite, while he is chilled by it)
 	if chill_t > 0.0 and frostbite_dps > 0.0:
@@ -3051,7 +3305,7 @@ func dots() -> void:
 			life -= _through_barrier(f)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": f, "crit": false, "el": "frost", "onHero": true})
 		if life <= 0.0:
-			_fall()
+			_fall("cold")
 			return
 	# (THE LAST WORDS: a monster's Bleeding, more while he walks)
 	if bleed_t > 0.0 and bleed_dps > 0.0:
@@ -3066,7 +3320,7 @@ func dots() -> void:
 			life -= _through_barrier(b)
 		_tell({"t": "hit", "x": world.x, "y": world.y, "amount": b, "crit": false, "el": "phys", "onHero": true})
 		if life <= 0.0:
-			_fall()
+			_fall("wounds")
 
 
 ## (game.ts moveOpen) Is move `i` open to him: always in the practice room; by his level while THE FIRST LEVELS hold.
@@ -3164,22 +3418,31 @@ func no_mana() -> void:
 
 ## He falls. (In THE PRACTICE ROOM he does not: game.ts die, "The practice room only knocks the wind out of you": up again at
 ## once, his life full, a moment untouchable.)
-func _fall() -> void:
+func _fall(of := "") -> void:
+	fell_of = of
 	if practice:
 		life = max_life
 		_invuln = maxf(_invuln, 1.5)
 		_tell({"t": "text", "x": world.x, "y": world.y, "text": "UP AGAIN", "color": "#9ff6ff"})
 		return
 	life = 0.0
+	# (ONE LIFE: written down as it happens, before anything of it is shown: main.gd fell_now)
+	if OneLife.ONE_LIFE and stays_down and monsters != null and is_instance_valid(monsters) and monsters.main != null:
+		_fell_due = true
 	# (THE WARLOCK: the demon falls as the man it was, its pact gone: game.ts die)
 	if kit != null and kit.has_method("turn_man"):
 		kit.turn_man()
 	alive = false
+	button_home()
+	word_home()
 	sfx.voice(cls, "death")
 	# (the hero falls, its own recorded sound under his cry: the new sound batch, sfx.gd NEW_SOUNDS)
 	sfx.play_new("death", -2.0)
 	_down_for = 0.0
 	_end_act()
+	if _fell_due:
+		_fell_due = false
+		monsters.main.fell_now()
 
 
 ## THE AD REVIVE (ad_revive.gd): fallen, he gets back up where he fell, his life full, nothing of what was on him as he fell
@@ -3213,6 +3476,92 @@ func hush(secs := HUSH_FOR) -> void:
 	loadout.set_hushed(true)
 
 
+## A BUTTON OF HIS LOCKED for `secs` at the most (the Turnkey painted anew, turnkey_key.gd): 0 his tap, 1 his hold, 2 his swipe (the roll and the swipe's move). A MASK, as a word
+## struck out is (below): it is kept here alone, never in his loadout nor in the save, and it is off when its time is up, when he falls, when he leaves the floor, or when
+## it is struck open (button_home). `shut_age`: how long it has been on; `shut_back`: how long since it came off; `shut_try`: since he last pressed it.
+var shut_i := -1
+var shut_t := 0.0
+var shut_age := 0.0
+var shut_back := 9.0
+var shut_was := -1
+var shut_try := 9.0
+
+
+func button_shut(i: int, secs: float) -> bool:
+	if not alive or i < 0 or i > 2 or (i > 0 and not move_open(i)):
+		return false
+	shut_i = i
+	shut_t = secs
+	shut_age = 0.0
+	shut_try = 9.0
+	return true
+
+
+func button_home() -> void:
+	shut_t = 0.0
+	if shut_i >= 0:
+		shut_was = shut_i
+		shut_back = 0.0
+		shut_i = -1
+
+
+## Whether move `i` answers him now: open to him by his level, and its button not locked.
+func answers(i: int) -> bool:
+	return shut_i != i and (i == 0 or move_open(i))
+
+
+## A press on the locked one: a dull sound and the padlock jolts, not again for a moment.
+func _shut_step(dt: float, on: float) -> void:
+	shut_back += dt
+	shut_try += dt
+	if shut_i < 0:
+		return
+	shut_t -= on
+	shut_age += dt
+	if shut_t <= 0.0:
+		button_home()
+		return
+	var asked := false
+	match shut_i:
+		0:
+			asked = auto_attack or Input.is_action_just_pressed("attack")
+			auto_attack = false
+		1:
+			asked = Input.is_action_just_pressed("whirl")
+			auto_whirl = false
+		2:
+			asked = auto_roll != Vector2.INF or auto_lunge != Vector2.INF or Input.is_action_just_pressed("lunge")
+			auto_roll = Vector2.INF
+			auto_lunge = Vector2.INF
+	if asked and shut_try > 0.5 and scene_pace <= 0.0:
+		shut_try = 0.0
+		sfx.play("deny")
+
+
+## A WORD OF HIS STRUCK OUT for `secs` at the most (the Censor painted anew; loadout.gd `struck`: a mask, nothing of his is written). It comes home
+## when its time is up, when he falls, when he leaves the floor, or when he has struck it loose (word_home). `word_back`: how long since it came.
+var word_t := 0.0
+var word_age := 0.0
+var word_back := 9.0
+var word_was = null
+
+
+func word_struck(i: int, side: String, idx: int, secs: float) -> bool:
+	if not alive or not loadout.strike_out(i, side, idx):
+		return false
+	word_t = secs
+	word_age = 0.0
+	return true
+
+
+func word_home() -> void:
+	word_t = 0.0
+	if loadout.struck != null:
+		word_was = loadout.struck
+		word_back = 0.0
+		loadout.give_back()
+
+
 ## (game.ts lastWordsKill, REAPING in front) Every wait of his moves that is running shortened by `secs`.
 func cool_by(secs: float) -> void:
 	if _whirl_cd > 0.0:
@@ -3221,7 +3570,19 @@ func cool_by(secs: float) -> void:
 		_lunge_cd = maxf(0.01, _lunge_cd - secs)
 
 
+## (A BOSS FALLEN, the hero has won: what burns, poisons, bleeds or chills him is out: boss_fallen.gd)
+func let_go() -> void:
+	for k in ["burn_t", "burn_dps", "poison_t", "poison_dps", "bleed_t", "bleed_dps", "chill_t", "chill_k", "hex_t"]:
+		set(k, 0.0)
+
+
 func fresh_place() -> void:
+	BossFallen.forget()
+	if big != null:
+		big.stop()
+		aim_hold.clear()
+	# (what a fight laid lower or in another's place goes with its floor: fight_mix.gd)
+	sfx.mix = {}
 	last.fresh_place()
 	if cw != null:
 		cw.fresh_place()
@@ -3259,6 +3620,8 @@ func fresh_place() -> void:
 	for k in ["bleed_by", "bleed_src", "bleed_from"]:
 		foe_hi.erase(k)
 	_worse = {}
+	button_home()
+	word_home()
 	# (ACT 2, THE HUSH: none carries off the place; his words are his again: game.ts clearLevel)
 	hush_t = 0.0
 	loadout.set_hushed(false)
@@ -3424,7 +3787,7 @@ func ride(lift: float, hidden: PackedVector2Array) -> void:
 	for c in [_tails_back, _sprite, _phased, _tails_front]:
 		if c != null:
 			c.use_parent_material = true
-	HideClip.apply(self, hidden)
+	_clip_at(hidden)
 	_place()
 
 
@@ -3434,11 +3797,66 @@ func ride_end() -> void:
 	_riding = false
 	ride_lift = 0.0
 	ride_way = Vector2.ZERO
-	HideClip.apply(self, PackedVector2Array())
+	_clip_at(PackedVector2Array())
 	for c in [_tails_back, _sprite, _phased, _tails_front]:
 		if c != null:
 			c.use_parent_material = _relief
 	_place()
+
+
+## THE PAINTED MOVES (painted_moves.gd, its switch off): his new taps, hold, roll, falls and big move; and the second picture that lies over his own now ({}: none).
+const Painted := preload("res://scripts/painted_moves.gd")
+var painted := Painted.new(self)
+var layer := {}
+
+
+## He wears picture `i` of `list` in file `a`, and whatever lies over it.
+func _wear_painted(a, side: int, list: int, i: int) -> Dictionary:
+	var g: Dictionary = a.frame(side, list, i)
+	_wear(g["tex"])
+	layer = painted.layer(a, side, list, i)
+	if kit != null and cls == "demon":
+		kit.shown = [side, -1, 0]
+	return g
+
+
+func _show_painted() -> bool:
+	var p: Array = painted.picture()
+	if p.is_empty():
+		return false
+	var g := _wear_painted(p[0], _side, p[1], p[2])
+	_flip = false
+	_sprite.offset = g["offset"]
+	_sprite.scale = Vector2.ONE * float(g["scale"])
+	_sprite.self_modulate = _hit_tint()
+	if Swipe.ON:
+		Swipe.seen(self, 1000 + int(p[1]), _side, p[2])
+	_with(g, _side)
+	return true
+
+
+## What of him is hidden (`pts`, hide_clip.gd's blocks; none: he is whole). With his pictures packed (ink.gd) his own two nodes read
+## them through a material of their own each, cut the same: they cannot share his scarf's.
+func _clip_at(pts: PackedVector2Array) -> void:
+	_hid = pts
+	HideClip.apply(self, pts)
+	if not Ink.any or _sprite == null or not Ink.listed(_sprite.texture):
+		return
+	for c in [_sprite, _phased, _sprite.get_meta(&"layer") if _sprite.has_meta(&"layer") else null]:
+		if c != null:
+			c.use_parent_material = false
+			HideClip.apply(c, pts)
+
+
+## (`_hid`: what was hidden of him as he was last placed) His picture put on him: his first, a hero just made, has come since then.
+var _hid := PackedVector2Array()
+
+
+func _wear(tex: Texture2D) -> void:
+	layer = {}
+	Ink.wear(_sprite, tex)
+	if _sprite.use_parent_material and Ink.listed(tex):
+		_clip_at(_hid)
 
 
 func _place() -> void:
@@ -3455,7 +3873,7 @@ func _place() -> void:
 			if c != null:
 				c.use_parent_material = _relief
 	if _relief:
-		HideClip.apply(self, PackedVector2Array() if _act == "leap" or fling_lift > 0.0 else HideClip.blocks(map, world.x, world.y, _lift))
+		_clip_at(PackedVector2Array() if _act == "leap" or fling_lift > 0.0 else HideClip.blocks(map, world.x, world.y, _lift))
 
 
 ## How many of his standing pictures a second, in the look he wears now: his kit's own rate (clips.json idleFps: the Tinkerer's
@@ -3504,11 +3922,29 @@ func _show() -> void:
 	# (a whirlwind is seen from the front for as long as it goes round: the picture turns him itself, figure.ts `spins`)
 	var side := BakedHero.SIDES.find("front") if _act == "whirl" or _act == "whirl1" else _side
 	_flip = false
+	# (the looks he is not in now let go of what they held for the last of their moves: baked_hero.gd trim)
+	for k in arts:
+		if arts[k] != art:
+			arts[k].trim()
+	# (HIS BIG MOVE: aimed_move.gd picture)
+	if big != null and _show_big():
+		return
 	# (THE PLAIN ROLL, and what a talent turns it into: its own pictures, roll.gd look)
-	if roll != null and roll.active() and _show_roll(side):
+	if roll != null and roll.showing() and _show_roll(side):
 		return
 	# (flung in a boss's entrance: boss_cine.gd)
 	if not fling_pic.is_empty() and _show_fling(side):
+		return
+	if not dragged.is_empty():
+		if _show_dragged():
+			return
+	elif _sprite.rotation != 0.0:
+		_sprite.rotation = 0.0
+		_sprite.position.x = 0.0
+		for c in [_tails_back, _tails_front]:
+			if c != null:
+				c.visible = true
+	if Painted.ON and _show_painted():
 		return
 	# (any other class: his kit picks his look (the Warlock: his arm blazing, the demon) and the picture, as the game's figure.ts does)
 	if kit != null:
@@ -3528,15 +3964,19 @@ func _show() -> void:
 			own_art = _town_moves(side, own[0])
 		if not own.is_empty() and own_art.count(side, own[0]) > 0:
 			var g := own_art.frame(side, own[0], clampi(own[1], 0, own_art.count(side, own[0]) - 1))
-			_sprite.texture = g["tex"]
+			_wear(g["tex"])
 			_sprite.offset = g["offset"]
 			_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
-			_sprite.self_modulate = Color(2.0, 0.7, 0.7) if _flash > 0.0 else Color.WHITE
+			_sprite.self_modulate = _hit_tint()
+			if Swipe.ON:
+				Swipe.seen(self, own[0], side, clampi(own[1], 0, own_art.count(side, own[0]) - 1))
 			_with(g, side)
 			return
 	var shown: BakedHero = art
 	if shown.count(side, _list) == 0:
 		shown = _town_moves(side, _list)
+	if Moves.ON and shown == art and _anew() and _show_anew(side):
+		return
 	var n := shown.count(side, _list)
 	if n == 0:
 		return
@@ -3558,11 +3998,118 @@ func _show() -> void:
 	else:
 		i = int(_t * (idle_fps() if _list == BakedHero.IDLE else RUN_FPS)) % n
 	var f := shown.frame(side, _list, i)
-	_sprite.texture = f["tex"]
+	_wear(f["tex"])
 	_sprite.offset = f["offset"]
 	_sprite.scale = Vector2.ONE * float(f["scale"])
-	_sprite.self_modulate = Color(2.0, 0.7, 0.7) if _flash > 0.0 else Color.WHITE
+	_sprite.self_modulate = _hit_tint()
+	if Swipe.ON:
+		Swipe.seen(self, _list, side, i)
 	_with(f, side)
+
+
+var _anew_at := 0.0
+
+
+## THE WARRIOR MOVES ANEW (warrior_moves.gd): his picture where it is not simply the list's next; false: as below.
+func _show_anew(side: int) -> bool:
+	var dt := clampf(_clock - _anew_at, 0.0, 0.1)
+	_anew_at = _clock
+	var pic: Array = []
+	if not alive:
+		pic = [_side, Moves.FALL, int(_down_for * Moves.FALL_FPS)]
+	elif _act == "whirl" or _act == "whirl1":
+		var follow: float = WHIRL["follow"] / _spin_k
+		pic = moves.turn(_act_t * CLIP_FPS * _spin_k, _act == "whirl", _act == "whirl" and _landed, (_spun - _stopped_at) / follow, _side)
+	elif _act == "" and _list == BakedHero.IDLE:
+		var own: Array = moves.standing(self, dt)
+		if not own.is_empty():
+			pic = [side, own[0], own[1]]
+	else:
+		moves.moved()
+		if _act == "strike":
+			_cam.offset -= moves.step_left(_act_t / _strike_windup() * 10.0)
+	if pic.is_empty():
+		return false
+	var f := art.frame(pic[0], pic[1], clampi(pic[2], 0, art.count(pic[0], pic[1]) - 1))
+	_wear(f["tex"])
+	_sprite.offset = f["offset"]
+	_sprite.scale = Vector2.ONE * float(f["scale"])
+	_sprite.self_modulate = _hit_tint()
+	if Swipe.ON:
+		Swipe.seen(self, pic[1], pic[0], clampi(pic[2], 0, art.count(pic[0], pic[1]) - 1))
+	_with(f, pic[0])
+	return true
+
+
+## Struck, he is red for a moment. THE DEMON, whose place is in the middle of them, would be red all the time and nothing of him seen: only a short,
+## fainter one, and no more than two a second (heroes/demon.gd).
+var _red_at := -9.0
+func _hit_tint() -> Color:
+	if _flash <= 0.0:
+		return Color.WHITE
+	if cls != "demon":
+		return Color(2.0, 0.7, 0.7)
+	if _clock - _red_at > 0.5:
+		_red_at = _clock
+	return Color(1.7, 0.8, 0.85) if _clock - _red_at < 0.07 else Color.WHITE
+
+
+## (SWIPE AND HOLD) Him in his big move: the picture it picks (aimed_move.gd), and the glow of a charge over it. False: his own.
+func _show_big() -> bool:
+	var p: Array = big.picture(_side)
+	var side: int = big.side_in(p[2]) if not p.is_empty() else 0
+	if p.is_empty() or p[2].count(side, p[0]) == 0:
+		_show_glow({}, 0.0)
+		return false
+	_flip = p[2].sides() == 2 and face.x - face.y < 0.0
+	var g: Dictionary = p[2].frame(side, p[0], clampi(p[1], 0, p[2].count(side, p[0]) - 1))
+	# (gone down into the floor so far: his picture let down, and cut off where he stands)
+	var down: float = big.sunk()
+	if down > 0.0:
+		var whole: AtlasTexture = g["tex"]
+		var part := AtlasTexture.new()
+		part.atlas = whole.atlas
+		var tall: float = -float(g["offset"].y)
+		var left := maxf(1.0, roundf(tall * (1.0 - down)))
+		part.region = Rect2(whole.region.position, Vector2(whole.region.size.x, minf(left, whole.region.size.y)))
+		g = {"tex": part, "offset": Vector2(g["offset"].x, -left), "scale": g["scale"], "part": g["part"]}
+	_wear(g["tex"])
+	if Painted.ON:
+		layer = painted.layer(p[2], side, p[0], clampi(p[1], 0, p[2].count(side, p[0]) - 1))
+		if cls == "demon":
+			kit.shown = [side, -1, 0]
+		if Swipe.ON and p[2] is Painted.Art:
+			Swipe.seen(self, 1000 + int(p[0]), side, clampi(p[1], 0, p[2].count(side, p[0]) - 1))
+	_sprite.offset = g["offset"]
+	_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
+	_sprite.self_modulate = _hit_tint()
+	_show_glow(g, big.glow())
+	_with(g, side)
+	return true
+
+
+## (a charge's glow) His picture again over him, added in cyan, as bright as `k` (0: none).
+var _glow_sprite: Sprite2D = null
+func _show_glow(f: Dictionary, k: float) -> void:
+	if k <= 0.0 or f.is_empty():
+		if _glow_sprite != null:
+			_glow_sprite.visible = false
+		return
+	if _glow_sprite == null:
+		_glow_sprite = Sprite2D.new()
+		# (a shader, not a CanvasItemMaterial: it has to be taught to read his packed sheets, ink.gd)
+		var mat := ShaderMaterial.new()
+		mat.shader = Shader.new()
+		mat.shader.code = "shader_type canvas_item;\nrender_mode blend_add;\nvoid fragment() {\n\tCOLOR = COLOR;\n}\n"
+		_glow_sprite.material = mat
+		_glow_sprite.centered = _sprite.centered
+		_sprite.add_child(_glow_sprite)
+	_glow_sprite.visible = true
+	Ink.wear(_glow_sprite, f["tex"])
+	_glow_sprite.offset = f["offset"]
+	_glow_sprite.modulate = Color(Aimed.CYAN.r, Aimed.CYAN.g, Aimed.CYAN.b, clampf(k, 0.0, 1.0))
+	if Painted.ON:
+		Painted.Layer.on(_glow_sprite, self)
 
 
 ## (THE PLAIN ROLL: roll.gd look) Him as he rolls: the list and frame it picks, squashed low, faded in (Blink). False: his own.
@@ -3575,12 +4122,18 @@ func _show_roll(side: int) -> bool:
 	var lk: Array = roll.look(side)
 	if lk.is_empty():
 		return false
-	var shown: BakedHero = _town_moves(side, lk[0])
+	var own_roll = roll.painted() if Painted.ON else null
+	if own_roll != null and lk[0] == own_roll.named("roll") and lk.size() == 6:
+		side = _side
+		_flip = false
+	var shown: BakedHero = _town_moves(side, lk[0]) if lk.size() < 6 else own_roll
 	var n := shown.count(side, lk[0])
 	if n == 0:
 		return false
 	var g := shown.frame(side, lk[0], clampi(lk[1], 0, n - 1))
-	_sprite.texture = g["tex"]
+	_wear(g["tex"])
+	if lk.size() == 6:
+		layer = painted.layer(shown, side, lk[0], clampi(lk[1], 0, n - 1))
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2((-1.0 if _flip else 1.0) * float(lk[2]), float(lk[3])) * float(g["scale"])
 	_sprite.self_modulate = Color(1, 1, 1, float(lk[4]))
@@ -3594,16 +4147,50 @@ func _show_fling(side: int) -> bool:
 	if art.sides() == 2:
 		side = 1 if face.x + face.y < -0.2 else 0
 		_flip = face.x - face.y < 0.0
+	# (THE WARRIOR MOVES ANEW: his new fall ends sitting against his sword; thrown down in a scene he is caught low, as struck, and rises from that)
+	if Moves.ON and _anew() and int(fling_pic[0]) == Moves.FALL:
+		fling_pic = [Moves.REEL, clampf(float(fling_pic[1]) / 0.62, 0.0, 1.0) * 0.4]
 	var shown: BakedHero = _town_moves(side, int(fling_pic[0]))
 	var n := shown.count(side, int(fling_pic[0]))
 	if n == 0:
 		return false
 	var g := shown.frame(side, int(fling_pic[0]), clampi(int(float(fling_pic[1]) * n), 0, n - 1))
-	_sprite.texture = g["tex"]
+	_wear(g["tex"])
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
 	_sprite.self_modulate = Color.WHITE
 	_with(g, side)
+	return true
+
+
+## (dragged by the leg: on his back, feet first, his arms and what he holds trailing past his head, clawing now with the one and now with the other)
+func _show_dragged() -> bool:
+	var a: BakedHero = art
+	if kit != null and kit.has_method("look_key") and arts.has(kit.look_key()):
+		a = arts[kit.look_key()]
+	var q: Array = DRAGGED.get("demon" if a.sides() == 2 else cls, DRAGGED["warrior"])
+	var side := 0 if a.sides() == 2 else BakedHero.SIDES.find("front")
+	var k := 2 if fmod(float(dragged["t"]), 0.36) > 0.18 else 0
+	var list := int(q[k])
+	var i := int(q[k + 1])
+	if a.count(side, list) == 0:
+		list = 57 if a.count(side, 57) > 0 else BakedHero.IDLE
+		i = 14 if list == 57 else 0
+	var g := a.frame(side, list, mini(i, a.count(side, list) - 1))
+	var d := Iso.to_screen(dragged["way"].x, dragged["way"].y)
+	# (his length laid along the floor: as long as the floor is seen that way; seldom straight up or down it)
+	var turn := clampf(absf(rad_to_deg(Vector2.UP.angle_to(d))), 40.0, 128.0) * (1.0 if d.x >= 0.0 else -1.0) + 5.0 * sin(float(dragged["t"]) * 11.0)
+	_flip = false
+	_wear(g["tex"])
+	_sprite.offset = g["offset"]
+	_sprite.scale = Vector2.ONE * float(g["scale"]) * Vector2(0.9, clampf(d.normalized().length() * lerpf(0.72, 1.0, absf(d.normalized().x)), 0.6, 1.0))
+	_sprite.rotation = deg_to_rad(turn)
+	_sprite.position = (-d * float(dragged["off"])).round() + Vector2(0, -20.0 - float(dragged.get("up", 0.0)) - _lift)
+	_sprite.self_modulate = Color(2.0, 0.7, 0.7) if _flash > 0.0 else Color.WHITE
+	_aura.visible = false
+	for c in [_tails_back, _tails_front]:
+		if c != null:
+			c.visible = false
 	return true
 
 
@@ -3619,12 +4206,33 @@ func _town_moves(side: int, list: int) -> BakedHero:
 	return art
 
 
+var _tails_own := {}
+var _tails_for = null
+
+
 ## What is drawn with the frame shown (render.ts: drawAura, then the tails behind, the picture, the tails in front): the pool of
 ## light behind him, only while he is whole (`st.alpha === 1`); his tails moved on and painted, hung the way his side faces
 ## (warrior_up_art.ts wuTailsFacing: the three sides that face screen-left, -1), his feet where he stands on the screen.
+## (HE IS SEEN IN A CROWD, hero_edge.gd, its switch off)
+const HeroEdge := preload("res://scripts/hero_edge.gd")
+var _edge = null
+
+
 func _with(f: Dictionary, side: int) -> void:
+	if HeroEdge.ON:
+		if _edge == null:
+			_edge = HeroEdge.new()
+		_edge.show(self, _sprite, get_process_delta_time())
+	if Painted.ON:
+		Painted.Layer.on(_sprite, self)
 	if tails == null:
 		return
+	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his scarf's ends in the paint his pictures ask for; their own again with any others)
+	if art != _tails_for:
+		_tails_for = art
+		if _tails_own.is_empty():
+			_tails_own = tails.defs
+		tails.wear(art.tail_looks if not art.tail_looks.is_empty() else _tails_own)
 	_shown = f
 	_coming = 1.0 - _arrive_t / _arrive_for if _arrive_t >= 0.0 else 0.0
 	_sprite.visible = _coming <= 0.0
@@ -3633,7 +4241,10 @@ func _with(f: Dictionary, side: int) -> void:
 	var ax := float(p["ax"])
 	var ay := float(p["ay"])
 	var au = p.get("aura")
-	_aura.visible = au != null and _sprite.modulate.a >= 1.0 and visible and _coming <= 0.0 and ride_lift > -0.5
+	_aura.visible = au != null and _sprite.modulate.a >= 1.0 and visible and _coming <= 0.0 and ride_lift > -0.5 and not HERO_GLOW_BEHIND
+	for pool in _pools:
+		pool.visible = HERO_GLOW_BEHIND
+		pool.queue_redraw()
 	if _aura.visible:
 		_aura.position = Vector2((float(au["x"]) - ax) * 2.0 * (-1.0 if _flip else 1.0), (float(au["y"]) - ay) * 2.0 - _lift)
 		_aura.scale = Vector2.ONE * float(au["r"]) * 4.0 / 64.0
@@ -3656,10 +4267,39 @@ func _with(f: Dictionary, side: int) -> void:
 	_lights.queue_redraw()
 
 
+## His light behind him (HERO_GLOW_BEHIND): the pool round his feet, flat on the floor; and of each thing on him that shines, its own pool on
+## the floor below it and a halo behind him where it is.
+func _draw_pool(on: Node2D) -> void:
+	if _shown.is_empty() or not visible or _coming > 0.0 or ride_lift <= -0.5:
+		return
+	var whole := clampf(_sprite.modulate.a, 0.0, 1.0)
+	if whole <= 0.02:
+		return
+	var p: Dictionary = _shown["part"]
+	var way := -1.0 if _flip else 1.0
+	var au = p.get("aura")
+	if au != null and whole >= 1.0:
+		var r := float(au["r"]) * 2.0
+		var c := Glow.tint(au, 1.5)
+		on.draw_texture_rect(Glow.tex(), Rect2(-r, -r * 0.5, r * 2.0, r), false, c)
+	var all: Array = []
+	for l in p.get("lights", []):
+		all.append([l, Vector2((float(l["x"]) - float(p["ax"])) * 2.0 * way, (float(l["y"]) - float(p["ay"])) * 2.0)])
+	for l in tails.lights():
+		all.append([l, Vector2(float(l["x"]), float(l["y"])) * 2.0])
+	for one in all:
+		var r: float = float(one[0]["r"]) * 2.0
+		var at: Vector2 = one[1]
+		var c := Glow.tint(one[0])
+		c.a *= whole
+		on.draw_texture_rect(Glow.tex(), Rect2(at.x - r, -r * 0.5, r * 2.0, r), false, Color(c, c.a * 0.7))
+		on.draw_texture_rect(Glow.tex(), Rect2(at.x - r * 0.6, at.y - _lift - r * 0.6, r * 1.2, r * 1.2), false, Color(c, c.a * 0.8))
+
+
 ## (render/figure.ts lights; engine/px.ts drawLights, drawGlow) What his frame gives off (a lit crystal: the bake's part `lights`,
 ## {x, y, r, color, a}, game pixels) and the light his feather carries (tails.gd lights), added, over his picture; out as he falls.
 func _draw_lights() -> void:
-	if _shown.is_empty() or not visible or _coming > 0.0 or ride_lift <= -0.5:
+	if HERO_GLOW_BEHIND or _shown.is_empty() or not visible or _coming > 0.0 or ride_lift <= -0.5:
 		return
 	var lit := clampf(_sprite.modulate.a, 0.0, 1.0)
 	if lit <= 0.02:
@@ -3703,6 +4343,7 @@ func _draw_ghost() -> void:
 ## (0 whole, 1 wholly), `alpha` faint, its feet at `at` on `ci`.
 func _slices(ci: CanvasItem, f: Dictionary, at: Vector2, phase: float, alpha: float) -> void:
 	var tex: AtlasTexture = f["tex"]
+	Ink.dress(ci, tex)
 	var p: Dictionary = f["part"]
 	var d := float(p.get("density", 1))
 	var w := float(p["w"])
@@ -3856,7 +4497,7 @@ func arm() -> void:
 		if has("gunarm"):
 			grows[1] = "int"
 		if has("contraptions"):
-			grows[0] = "int" if str(picks.get("contraptions", "")) == "energy" else "dex"
+			grows[0] = "int" if preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS or str(picks.get("contraptions", "")) == "energy" else "dex"
 	if grows != loadout.grows:
 		loadout.grows = grows
 		loadout.refresh()
@@ -3923,7 +4564,16 @@ func _lay_arts(s: Dictionary) -> void:
 		group = "warrior-" + arms()
 		places = {"dungeon": arms(), "town": arms() + "Town"}
 	skin = str(s.get("group", ""))
+	# (THE SIX NEW HEROES: heroes/six.gd)
+	if Six.is_six(cls):
+		arts = Six.arts(cls)
+		art = arts["town" if in_town else "dungeon"]
+		return
+	# (THE DEMON is drawn the same whatever he holds: heroes/demon.gd)
+	if cls == "demon":
+		return
 	var demon = arts.get("demon")
+	group = group_of(group)
 	arts = {"dungeon": BakedHero.new(dir, group, places["dungeon"]), "town": BakedHero.new(dir, group, places["town"])}
 	if cls == "warlock":
 		arts["blaze"] = BakedHero.new(dir, group, places["blaze"])
@@ -3965,6 +4615,9 @@ func _talent_hit_mult(m) -> float:
 	# (THE WARLOCK'S DEMON MADE TERRIBLE: Dread, what is near the demon takes more from him: heroes/warlock.gd)
 	if kit != null and kit.has_method("dread_k"):
 		k *= kit.dread_k(m)
+	# (THE TINKERER'S TURRETS: Crossfire: heroes/tinkerer_rigs.gd)
+	if cls == "tinkerer" and kit != null and has("crossfire"):
+		k *= kit.rigs.cross_k(m)
 	return k
 
 
@@ -4076,7 +4729,7 @@ func _kindle(at: Vector2, i := -1) -> void:
 		if z.get("from", "") == "kindling" and Vector2(z["x"], z["y"]).distance_to(at) < float(K["apart"]):
 			return
 	var before: int = wakes.list.size()
-	wakes.add_patch(i, "burn", at, float(K["r"]), float(K["secs"]), talent_hit("fire", float(K["share"]), i), "fire")
+	wakes.add_patch(i, "burn", at, float(K["r"]), float(K["secs"]), TalentsTrue.mage_hit(self, "fire", float(K["share"]), i, i), "fire")
 	if wakes.list.size() > before:
 		wakes.list.back()["from"] = "kindling"
 
@@ -4125,7 +4778,8 @@ func swap() -> void:
 		want[1] = hold
 	elif cls == "tinkerer":
 		# (her tree's CONTRAPTION: in her Vial Toss's place)
-		if has("contraptions"):
+		# (HER TURRETS FROM HER FIRST LEVEL, heroes/tinkerer_turrets.gd: no talent needed)
+		if has("contraptions") or preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS:
 			want[0] = "contraption"
 	elif cls == "ranger":
 		if has("snare"):

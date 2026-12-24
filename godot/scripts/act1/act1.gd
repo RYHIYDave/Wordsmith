@@ -24,7 +24,9 @@ extends RefCounted
 
 const CWF := preload("res://scripts/class_words.gd")
 const Iso := preload("res://scripts/iso.gd")
+const Facings := preload("res://scripts/facings.gd")
 const Chained := preload("res://scripts/chained.gd")
+const Stags0 := preload("res://scripts/stag_anew.gd")
 ## (defs.ts TUNE.heroRadius; HEAVY.knock: tiles a heavy blow's step knocks him; TUNE.poisonTime)
 const HERO_R := 0.3
 const HEAVY_KNOCK := 0.6
@@ -33,7 +35,7 @@ const POISON_TIME := 4.0
 ## atkSound, enemyRec)
 const ATK := {"qgolem": "atkStone", "rubbling": "atkStone", "foreman": "atkStone", "firepot": "atkFirepot", "chanter": "atkHex", "vulture": "atkVulture", "crawler": "atkSting", "scorpion": "atkSting",
 	# (floors 9 and 10's, and floor 9's two side bosses: act1/wolf.gd, deer.gd, leech.gd, spawn.gd, drowned.gd, warchief.gd, mistwolf.gd)
-	"wolf": "atkBite", "mistwolf": "atkBite", "deer": "atkAntler", "leech": "atkLeech", "spawn": "atkLeech", "drowned": "atkSpirit", "warchief": "atkTroll",
+	"wolf": "atkBite", "mistwolf": "atkBite", "winterwolf": "atkBite", "deer": "atkAntler", "leech": "atkLeech", "spawn": "atkLeech", "drowned": "atkSpirit", "warchief": "atkTroll",
 	# (floor 9's boss; a boss's heard at 0.9; the Cantor has none)
 	"stag": "atkAntler",
 	# (the city's: sound_families.ts ATK)
@@ -67,6 +69,11 @@ var _struck := INF
 
 
 # --- what each kind gives (Act1Rules) ---
+
+## (an act that one sounds in a way of his own: he has done it)
+func own_sound(_m, _id: String) -> bool:
+	return false
+
 
 ## Its gait: {pace, cycle, setOff, halt, stopAt, slack, trueBack}.
 func gait() -> Dictionary:
@@ -281,14 +288,25 @@ func start_act(m, A: Array, i: int, hero) -> void:
 	if to.length() > 0.01:
 		m.face = to.normalized()
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": hand_of(gait()["trueBack"], m.face), "x": hero.world.x, "y": hero.world.y}
+	act = {"i": i, "t": 0.0, "hand": hand_of(gait()["trueBack"], m.face, m.art), "x": hero.world.x, "y": hero.world.y}
 	m._set_list(a["clip"], true)
 	var named: String = str(a["id"]).replace(":", "_")
 	m.mgr.used[named] = m.mgr.used.get(named, 0) + 1
 	# (a silent boss's act: the sound of what he does, sound_families.ts ACT_SOUND; else its attack, by its family: game.ts atkSound)
-	if ACT_SOUND.has(a["id"]):
+	if own_sound(m, a["id"]):
+		pass
+	elif ACT_SOUND.has(a["id"]):
 		m.mgr.voice(ACT_SOUND[a["id"]], 0.3, linear_to_db(0.9))
-	elif ATK.has(m.kind):
+	elif Stags0.his_wolf(m):
+		Stags0.bite(m)
+	# (one with a voice of its own for each moment of its moves: mistwolf.gd HEARD, painted anew)
+	elif has_method("struck_voice") and call("own_voice", m):
+		pass
+	elif has_method("hushed") and call("hushed", m):
+		# (one with sounds of his own: act1/chief_anew_fight.gd)
+		pass
+	elif ATK.has(m.kind) and not (m.kind == "stag" and Stags0.STAG_ANEW) and not (m.kind == "moth" and preload("res://scripts/anew.gd").on("moth")):
+		# (the Moth anew is silent but for her wings: the wind of each blow is its own sound, act3/moth.gd)
 		m.mgr.voice(ATK[m.kind], 0.25, linear_to_db(0.9 if m.boss else 0.6))
 	# (BY HIS PROFILE: his move's clock, and its pictures, run `rate` times as fast; his start may set a rate of its own over it)
 	var fr := float(fear_a(m, a, "rate"))
@@ -410,10 +428,9 @@ func _show(m) -> void:
 
 ## handOf: 1 if its left in its picture is the world's left of the way it faces, -1 if its right is. `true_back`: its pictures
 ## from behind are painted as the camera truly sees it; the others' are painted turned over.
-static func hand_of(true_back: bool, f: Vector2) -> int:
-	var flipped := f.x - f.y < 0.0
-	var back := f.x + f.y < -0.2
-	return -1 if flipped != (back and not true_back) else 1
+## (LEFT AND RIGHT: which hand figure `art` is drawn with, facings.gd `hand`)
+static func hand_of(true_back: bool, f: Vector2, art = null) -> int:
+	return Facings.hand(art, f, true_back)
 
 
 ## beside: a point `fwd` tiles before a figure at `at` facing `f` and `left` tiles to the left it is drawn with.

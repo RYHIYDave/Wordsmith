@@ -12,6 +12,8 @@
 ##                      blows cut it down (three).
 extends RefCounted
 
+## (THE PALACE'S SOLDIERS ANEW, off: theirs is asked first)
+const Guards := preload("res://scripts/palace_guards.gd")
 const Iso := preload("res://scripts/iso.gd")
 const GP := preload("res://scripts/act2/gp.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
@@ -86,6 +88,8 @@ static func floor_blow(P, p: Dictionary, at: Vector2, rad: float) -> void:
 
 
 static func stands(P, p: Dictionary) -> void:
+	if Guards.PALACE_GUARDS_ANEW and Guards.stands(P, p):
+		return
 	if str(p["a1"]) != "kknight:banner":
 		return
 	var t: float = p["t"]
@@ -119,6 +123,8 @@ static func stands(P, p: Dictionary) -> void:
 
 
 static func draw(P, p: Dictionary) -> void:
+	if Guards.PALACE_GUARDS_ANEW and Guards.draw(P, p):
+		return
 	var name := str(p["a1"])
 	if name.ends_with(":warn"):
 		M16.draw(P, p)
@@ -300,7 +306,9 @@ static func _rally(c: CanvasItem, p: Dictionary) -> void:
 			GP.dot(c, q.x, q.y + 0.5, RALLY_GOLD[0])
 
 
-static func air(_P, c: CanvasItem, p: Dictionary) -> void:
+static func air(P, c: CanvasItem, p: Dictionary) -> void:
+	if Guards.PALACE_GUARDS_ANEW and Guards.air(P, c, p):
+		return
 	if str(p["a1"]) != "xbow:show":
 		return
 	var src = p.get("src")

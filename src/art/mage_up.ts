@@ -317,6 +317,18 @@ export function crystalAt(st: Stage, { p3, tip3, burn, around }: StaffAt, lights
 }
 
 /**
+ * THE BEAM'S WIND, THROWING HER BACK (her new swipe+hold move, the Beam: src/art/mage_beam_walk.ts, tools/godot_bake_aimed.ts).
+ * His words of its films, 13 Dec 2026: “The old animation was awesome, it blew he hair and robe hem back.  Again, these are the
+ * kinds of things that I want in animations, actual movement and a feel of weight”; and “You say he coat is blown back but I
+ * don’t anything that resembles that”. Her old drawing (art/hero3_mage.ts) threw her cloak back and up in the beam's gale; her
+ * drawing brought up kept only a nudge of it. `blow` 1, while the gale is a beam's (from half up, all of it from 1): her coat's
+ * lower edge thrown back and lifted, its ragged points streaming; the back of her robe billowing out and up behind her and its
+ * front pressed back against her legs, rippling hard; her hat's tip laid back; her braids in a blast as hard again. 0 (as baked
+ * for everything else of hers): as she was.
+ */
+export const MU_WIND = { blow: 0 };
+
+/**
  * HER, SCULPTED, at a pose (`s` solved from `q` on her build), seen from one of her sides. Returns the painting, its lights,
  * where her braids are fixed (the game moves them) and where her crystal burns.
  */
@@ -337,6 +349,8 @@ export function paintMageUp(s: Skeleton, q: Posed, side: MuSide, B: Build, aroun
   const lag: V3 = lagFrom ? mul(sub(s.pelvis, lagFrom.pelvis), -0.6) : [0, 0, 0];
   const lagC: V3 = len(lag) > 6 ? mul(lag, 6 / len(lag)) : lag;
   const gale = Math.max(0, q.gale);
+  // (THE BEAM'S WIND, MU_WIND: how hard it throws her back, only in a beam's gale)
+  const blow = MU_WIND.blow * Math.max(0, Math.min(1, (gale - 0.5) / 0.5));
   const [aS, aE, aW] = B.armR;
   const [lH, lK, lA] = B.legR;
 
@@ -624,11 +638,15 @@ export function paintMageUp(s: Skeleton, q: Posed, side: MuSide, B: Build, aroun
       const ring = (r: { c: V3; u: V3; v: V3 }, more = 0): V3 => add(r.c, add(mul(norm(r.u), Math.cos(a) * (len(r.u) + more)), mul(norm(r.v), Math.sin(a) * (len(r.v) + more))));
       const outFlat = norm(add(mul(f, Math.cos(a)), mul(l, Math.sin(a))), f);
       const fold = FOLD[i];
-      const flutter = Math.sin((wind + i / COLS) * Math.PI * 2) * 0.35;
+      const flutter = Math.sin((wind + i / COLS) * Math.PI * 2) * 0.35 * (1 + blow * 1.8);
       const r = hemR[i] + fold * 0.75 + flutter;
       // (a ridge hangs a little lower than a hollow: the hem breaks where each fold ends)
       const drop = -Math.max(0, fold) * 0.55 + Math.max(0, -fold) * 0.35;
-      const hem: V3 = add([centre[0] + outFlat[0] * r, centre[1] + outFlat[1] * r, hemUp[i] + drop], add(lagC, mul(outFlat, gale * 0.4 * Math.max(0, -Math.cos(a)))));
+      // (THE BEAM'S WIND: the back of it billowing out behind her and up, each column in its own time; the front pressed back)
+      const behind = Math.max(0, -Math.cos(a));
+      const gust = 1 + 0.35 * Math.sin((wind * 2 + i / COLS * 1.5) * Math.PI * 2);
+      const blown: V3 = blow > 0 ? add(add(mul(outFlat, blow * 6.5 * behind * gust), mul(f, -blow * 1.4 * Math.max(0, Math.cos(a)))), [0, 0, blow * 5.0 * behind ** 1.5 * gust]) : [0, 0, 0];
+      const hem: V3 = add(add([centre[0] + outFlat[0] * r, centre[1] + outFlat[1] * r, hemUp[i] + drop], add(lagC, mul(outFlat, gale * 0.4 * Math.max(0, -Math.cos(a))))), blown);
       const band: V3 = add(hem, [0, 0, 0.85]);
       const top = lerp3(ring(hipRing, 0.4 + Math.max(0, fold) * 0.25), band, 0.18);
       grid[0].push(ring(waistRing, 0.2));
@@ -716,7 +734,7 @@ export function paintMageUp(s: Skeleton, q: Posed, side: MuSide, B: Build, aroun
     const RAG = [1.2, 2.6, 1.2, 3.2, 0.8, 2.4, 1.5, 3.4, 1.0, 2.9, 1.3, 2.5, 0.8, 3.0, 1.1, 1.6];
     const c0 = add(s.neck, mul(cu, 0.5));
     const c1 = add(s.neck, mul(cu, -0.9));
-    const sway = add(add(mul(lagC, 0.45), mul(cl, Math.sin((wind + 0.1) * Math.PI * 2) * 0.3)), mul(cf, -gale * 1.7));
+    const sway = add(add(add(mul(lagC, 0.45), mul(cl, Math.sin((wind + 0.1) * Math.PI * 2) * 0.3 * (1 + blow * 2))), mul(cf, -gale * 1.7)), add(mul(cf, -blow * (5.2 + 0.9 * Math.sin(wind * Math.PI * 4))), [0, 0, blow * 3.6] as V3));
     const c2 = add(add(s.neck, mul(cu, -MU_CAPE)), sway);
     const r0: [number, number] = [B.ribDeep * 0.8 + 0.5, 3.0];
     const r1: [number, number] = [B.ribDeep + 1.4, B.shoulderHalf + aS + 0.85];
@@ -767,7 +785,10 @@ export function paintMageUp(s: Skeleton, q: Posed, side: MuSide, B: Build, aroun
       const b = grid[2][ci + 1];
       const m = mid(a, b);
       const outward = norm(sub([m[0], m[1], 0], [s.neck[0], s.neck[1], 0]), cf);
-      const tip = clear(add(m, add([0, 0, -RAG[ci] - 0.4 * Math.sin((wind + ci / COLS) * Math.PI * 2)], mul(outward, 0.35 + RAG[ci] * 0.12))), 0.8);
+      // (THE BEAM'S WIND: its points streaming back and up off her, whipping)
+      const whip = Math.sin((wind * 2 + ci / COLS) * Math.PI * 2);
+      const stream: V3 = blow > 0 ? add(mul(cf, -blow * (3.0 + 0.9 * whip) * (0.6 + RAG[ci] * 0.25)), [0, 0, blow * RAG[ci] * 0.8]) : [0, 0, 0];
+      const tip = clear(add(add(m, add([0, 0, -RAG[ci] - 0.4 * Math.sin((wind + ci / COLS) * Math.PI * 2)], mul(outward, 0.35 + RAG[ci] * 0.12))), stream), 0.8);
       sc.tri(teal, 'cape', lerp3(a, m, 0.1), lerp3(b, m, 0.1), tip, 0.38, 0.6, { tag: 'rag' });
     }
     // the clasp at her throat that holds its two front corners: a cord of the cloth across, a boss of steel on it
@@ -879,7 +900,7 @@ export function paintMageUp(s: Skeleton, q: Posed, side: MuSide, B: Build, aroun
     }
     sc.ell(hatM, 'hat', C0, [mul(Fh, R[0] * 1.3), mul(Lh, R[1] * 1.45), mul(U, 0.7)], 0.6, { tag: 'brim' });
     // the cone: up from the brim, its tip fallen over backward and a little to her left; left behind and nodding
-    const nod = add(add(mul(lagC, 0.5), mul(Lh, Math.sin(wind * Math.PI * 2) * 0.4)), mul(Fh, -gale * 2.2));
+    const nod = add(add(add(mul(lagC, 0.5), mul(Lh, Math.sin(wind * Math.PI * 2) * 0.4 * (1 + blow * 1.5))), mul(Fh, -gale * 2.2)), mul(Fh, -blow * (4.6 + 0.8 * Math.sin(wind * Math.PI * 4))));
     const base = add(C0, mul(U, 0.5));
     const bendAt = add(add(C0, mul(U, MU_POINT * 0.66)), add(mul(Fh, -MU_BENT * 0.18), mul(nod, 0.4)));
     const tip = add(add(C0, add(mul(U, MU_POINT * 0.8), add(mul(Fh, -MU_BENT * 1.3), mul(Lh, 0.8)))), nod);
@@ -966,7 +987,7 @@ export function paintMageUp(s: Skeleton, q: Posed, side: MuSide, B: Build, aroun
     tails = tailsAt.map((t) => {
       const [x, y] = st.at(t.p);
       // (hung over her where its root is in front of her chest, as seen; behind her otherwise)
-      return { id: t.id, x, y, over: st.near(t.p) > st.near(s.ribs) + 0.8, blast: gale > 0.02 ? gale * 1.4 : 0 };
+      return { id: t.id, x, y, over: st.near(t.p) > st.near(s.ribs) + 0.8, blast: gale > 0.02 ? gale * 1.4 * (1 + blow) : 0 };
     });
   };
   const drawn = draw(sc, view, ax, CANVAS3.ay, CANVAS3, extras, rim);

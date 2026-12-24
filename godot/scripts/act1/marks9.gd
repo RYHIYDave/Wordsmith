@@ -20,11 +20,15 @@
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const MountainTwo := preload("res://scripts/act1/mountain_two.gd")
+const Facings := preload("res://scripts/facings.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const DE := preload("res://scripts/act1/deer.gd")
 const DR := preload("res://scripts/act1/drowned.gd")
 const F9 := preload("res://scripts/act1/f9_boss.gd")
 const WC := preload("res://scripts/act1/warchief.gd")
+const ChiefAnew := preload("res://scripts/chief_anew.gd")
+const ChiefMarks := preload("res://scripts/act1/chief_anew_marks.gd")
 const Fear := preload("res://scripts/boss_fear.gd")
 const Stoker := preload("res://scripts/stoker.gd")
 
@@ -37,6 +41,9 @@ const F9_AY := 450.0
 ## (art/mkit.ts FLAME)
 const FLAME := [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0")]
 ## (render/act1_fx/f9_bosses.ts: the flash of each one's heavy blows; the screen darkened; the rage's red)
+## (THE MIST WOLF PAINTED ANEW, off: what it does to the floor and the air: mistwolf_fog.gd)
+const WolfAnew := preload("res://scripts/act1/mistwolf_anew.gd")
+static var _fog = null
 const FLASH := {"warchief": Color("#fff6e8"), "mistwolf": Color("#f2f0ff")}
 const DARK := Color(14.0 / 255.0, 10.0 / 255.0, 30.0 / 255.0)
 const RAGE_RED := Color(200.0 / 255.0, 24.0 / 255.0, 70.0 / 255.0)
@@ -72,6 +79,14 @@ static func _film9(p: Dictionary) -> String:
 	return "%s_%s_%s" % ["wc" if _boss(p) == "warchief" else "mw", _move(p), "front" if k < 2 else "rear"]
 
 
+## (LEFT AND RIGHT, facings.gd TRUE_HAND) How far aside the film of the Chieftain's smash or slam is laid where it is turned over and he
+## is not: what it shows lies all round where his club lands, a little to his right; turned over, to his left: moved back over it.
+static func _aside9(p: Dictionary, flip: bool) -> Vector2:
+	if not flip or not Facings.TRUE_HAND or not Facings.FACINGS or _boss(p) != "warchief" or not WC.LANDS.has(_move(p)):
+		return Vector2.ZERO
+	return WC.spot(p, WC.CK, 0.0, 2.0 * float(WC.LANDS[_move(p)][1])) - Vector2(p["x"], p["y"])
+
+
 ## (game/facing.ts backView, flipped)
 static func _view(f: Vector2) -> String:
 	return "back" if f.x + f.y < -0.2 else "front"
@@ -99,6 +114,9 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 # --- among the figures ---
 
 static func stands(P, p: Dictionary) -> void:
+	if _anew(p):
+		_fog.lay(P, p, _move(p))
+		return
 	var t: float = p["t"]
 	var f := Vector2(p["fx"], p["fy"])
 	match str(p["a1"]):
@@ -159,6 +177,9 @@ static func draw(P, p: Dictionary) -> void:
 			var k := A1.clamp01((t - float(DE.CHARGE["aim"])) / 0.3)
 			var long: float = DE.CHARGE["lane"] if float(p["d"]) >= DE.carried_most() - 0.01 else float(p["d"]) + 0.6
 			_m6._dots(P, at, _m6._lane(f, k, minf(DE.carry(t), float(p["d"])), long, DE.CHARGE["half"]))
+		# (the hedge painted anew has its earth in its own pictures: mountain_two.gd)
+		if MountainTwo.MOUNTAIN_TWO_ANEW:
+			return
 		# (the torn earth at each clump's foot)
 		var view := _view(f)
 		for j in DE.hedge_to(p["d"]):
@@ -178,10 +199,16 @@ static func draw(P, p: Dictionary) -> void:
 		var name := _film9(p)
 		# (the Troll Chieftain by his profile, his switch on: his warnings as big as what his blows now strike, drawn here in the
 		# film's place while they show)
+		# (painted anew: the ground itself: chief_anew_marks.gd)
+		if _boss(p) == "warchief" and ChiefAnew.CHIEF_ANEW:
+			if _live9(p):
+				ChiefMarks.floor_(P, p, _move(p))
+			return
 		if _boss(p) == "warchief" and chief_warn(P, p):
 			return
-		if _live9(p) and P.has_film(name):
-			P._film_floor(name, t, at, bool(int(p["a"]) % 2 == 1))
+		if _live9(p) and P.has_film(name) and not _anew(p):
+			var as_he: Array = P.seen_as(name.get_slice("_", 0) + "_" + _move(p), name.get_slice("_", 2), int(p["a"]) % 2 == 1, "floor")
+			P._film_floor(as_he[0], t, at + _aside9(p, as_he[1]), as_he[1])
 
 
 ## THE TROLL CHIEFTAIN'S WARNINGS AS BIG AS HIS BLOWS (part t; his pick, 5 Dec 2026: “Blows cover more ground (Recommended)”):
@@ -269,6 +296,15 @@ static func _warn_lane(P, p: Dictionary, f0: float, f1: float, l: float, half: f
 	P.draw_line(_wpt(p, f1, l - half), _wpt(p, f1, l + half), FLAME[2], 3.0)
 
 
+## (the Mist Wolf's mark, its switch on)
+static func _anew(p: Dictionary) -> bool:
+	if not WolfAnew.WOLF_ANEW or _boss(p) != "mistwolf":
+		return false
+	if _fog == null:
+		_fog = load("res://scripts/act1/mistwolf_fog.gd")
+	return true
+
+
 ## Whether a side boss's move is still to be seen (render/act1_fx/f9_bosses.ts layerOf).
 static func _live9(p: Dictionary) -> bool:
 	return float(p["t"]) < float(p["dur"]) - 0.02
@@ -281,12 +317,24 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 	if str(p["a1"]) == "warchief:rage":
 		_rage_on(P, c, p)
 		return
+	if str(p["a1"]) == "warchief:step":
+		ChiefMarks.step(c, p)
+		return
 	if _boss(p) == "" or not _live9(p):
+		return
+	if _anew(p):
+		_fog.air(P, c, p, _move(p))
+		return
+	if _boss(p) == "warchief" and ChiefAnew.CHIEF_ANEW:
+		ChiefMarks.air(P, c, p, _move(p))
 		return
 	var name := _film9(p)
 	var flip := int(p["a"]) % 2 == 1
 	if P.has_film(name):
-		P._film_pic(c, name, "air", P._film_frame(name, t), Iso.to_screen(p["x"], p["y"]), flip)
+		var i: int = P._film_frame(name, t)
+		var as_he: Array = P.seen_as(name.get_slice("_", 0) + "_" + _move(p), name.get_slice("_", 2), flip, "air", i)
+		var at := Vector2(p["x"], p["y"]) + _aside9(p, as_he[1])
+		P._film_pic(c, as_he[0], "air", i, Iso.to_screen(at.x, at.y), as_he[1])
 	# (its claws flashing out of its cloud where the hero is, each of its blows that struck him)
 	if _boss(p) == "mistwolf" and _move(p) == "cloud":
 		var h: Vector2 = P.hero.world
@@ -300,6 +348,9 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 static func _rage_on(P, c: CanvasItem, p: Dictionary) -> void:
 	var m = p.get("src")
 	if m == null or not is_instance_valid(m) or m.dead:
+		return
+	if ChiefAnew.CHIEF_ANEW:
+		ChiefMarks.rage(P, c, m, minf(1.0, float(m.h2.a1.get("rage", 0.0)) / 1.5))
 		return
 	var s: Vector2 = Iso.to_screen(m.world.x, m.world.y) / 2.0 - Vector2(0.0, m._lift / 2.0)
 	var left := minf(1.0, float(m.h2.a1.get("rage", 0.0)) / 1.5)
@@ -325,16 +376,24 @@ static func glow(P, c: CanvasItem, p: Dictionary) -> void:
 		# (THE RAGE: the screen's edges red while it is on him, beating)
 		var m = p.get("src")
 		if m != null and is_instance_valid(m) and not m.dead:
+			if ChiefAnew.CHIEF_ANEW:
+				return
 			_wash(c, RAGE_RED, (0.14 + 0.06 * sin(float(P._clock) * 9.0)) * minf(1.0, float(m.h2.a1.get("rage", 0.0)) / 1.5), true, P._clock)
 		return
 	var g := _glow_of(P, p)
 	if g.is_empty():
+		return
+	if _anew(p):
+		_fog.glow(c, float(g[4]), float(g[5]))
 		return
 	# (the wolf's howl and its cloud: the screen darkened, the mist rolling in; a heavy blow: the screen flashed)
 	var dark: float = g[5]
 	if dark > 0.0:
 		_wash(c, DARK, dark * 0.45, true, P._clock)
 		_mist_in(c, dark, P._clock)
+	if _boss(p) == "warchief" and ChiefAnew.CHIEF_ANEW:
+		ChiefMarks.flash(c, float(g[4]) * 0.2)
+		return
 	_wash(c, FLASH[_boss(p)], g[4], false, P._clock)
 
 

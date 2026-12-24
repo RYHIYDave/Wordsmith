@@ -1,5 +1,5 @@
 ## THE CARRION QUEEN'S ENTRANCE (floor 7), for boss_cine.gd: HER SHADOW FIRST (its art: src/art/queen_scene.ts, carrion_queen2_entrance.ts
-## and queen_perch.ts, baked by tools/bake_queen_entrance.ts). Her switch QUEEN_INTRO: ON since 24 Dec 2026 (`--queenintro=0` off for a run).
+## and queen_perch.ts, baked by tools/bake_queen_entrance.ts). QUEEN_INTRO, on: `--queenintro=0` for a run without.
 ## HER PERCH IS EMPTY as you come (`wait`): from the moment the floor is laid she is not there to be seen, the place's nest and bones alone.
 ## No gate: it begins as the hero comes within `meet` tiles of her perch (doors.gd), and he walks the few steps to before it (`walk`).
 ##   HER SHADOW comes up from behind him, over him and all that stands, up the mountain's shelf and down its face, and off over the drop, one
@@ -12,6 +12,8 @@
 ## HER PICTURES HERE ARE FIGURES OF THEIR OWN (queen_entrance_front, _frontL, _props), as the Chained One's are: her fight's files not touched.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 static var QUEEN_INTRO := true
 
 const Iso := preload("res://scripts/iso.gd")
@@ -20,6 +22,8 @@ const BG := preload("res://scripts/act1/boss_ground.gd")
 const T := preload("res://scripts/queen_entrance_times.gd")
 const DIR := "res://assets/monsters"
 const LINE := "SKRAAAAA!"
+## (SHE PAINTED ANEW, off: the same scene and times, her new figure: act1/queen_anew.gd)
+const Anew := preload("res://scripts/act1/queen_anew.gd")
 
 ## (her shadow's passing; the feather's fall; when she comes in at the top of the picture)
 const SHADE := [0.1, 1.55]
@@ -38,6 +42,8 @@ const ENTRANCE := {
 	"long": OVER,
 	"breath": 1.4,
 	"no_ring": true,
+	## (no roar as she wakes: her own cry once, as she screams)
+	"no_roar": true,
 	"alone": true,
 	"hero_seen": "hero_seen",
 	"zoom": 1.0, "ease": 7.0, "line_beside": 14.0,
@@ -65,7 +71,7 @@ const ENTRANCE := {
 		{"t": DROP + T.FOLD, "do": "clip", "clip": "fold", "from": 0.004},
 		{"t": CRY + 0.05, "do": "name", "secs": 3.0, "at": 0.8},
 		{"t": CRY, "do": "clip", "clip": "scream", "from": 0.004},
-		{"t": CRY, "do": "sound", "name": "cqueen_roar", "db": 5.0},
+		{"t": CRY, "do": "sound", "name": "cqueen_roar", "db": 5.0, "own": "cq_cry"},
 		{"t": CRY + 0.03, "do": "own", "fn": "her_line", "secs": T.SETTLE - T.SCREAM, "says": true},
 		{"t": CRY + 0.05, "do": "kick", "n": 6.0},
 		{"t": CRY + 0.4, "do": "kick", "n": 3.0},
@@ -117,7 +123,7 @@ static func gone(m) -> Dictionary:
 	if p == null:
 		return {}
 	var view := "front" if float(p["fx"]) > float(p["fy"]) else "frontL"
-	var name := "queen_entrance_" + view
+	var name := ("queen_anew_entrance_" if Anew.QUEEN_ANEW else "queen_entrance_") + view
 	if not FileAccess.file_exists("%s/%s.json" % [DIR, name]):
 		return {}
 	var sc := Scene.new()
@@ -165,12 +171,14 @@ static func cam(c, V: Vector2) -> Dictionary:
 	at = at.lerp(him + Vector2(-s * 26.0, -44.0), b)
 	z = lerpf(z, 1.75, b)
 	b = _e(DROP - 0.36, DROP - 0.04, t)
-	at = at.lerp(sc.at + Vector2(0, -105), b)
-	z = lerpf(z, 1.78, b)
+	# (painted anew her feet are as big as he is, and her fingers reach higher: a hair further off, and lower)
+	var feet := 7.0 if Anew.QUEEN_ANEW else 0.0
+	at = at.lerp(sc.at + Vector2(0, -105 + feet), b)
+	z = lerpf(z, 1.68 if Anew.QUEEN_ANEW else 1.78, b)
 	# (back as her wings go up, so that the whole of them is in it)
 	b = _e(DROP + T.BEATS - 0.12, DROP + T.BEATS + T.BEAT * 0.3, t)
 	at = at.lerp(sc.at + Vector2(0, -135), b)
-	z = lerpf(z, 1.42, b)
+	z = lerpf(z, 1.385 if Anew.QUEEN_ANEW else 1.42, b)
 	# (her head and her neck, her wings behind her, and him under her, whole, at the picture's edge)
 	b = _e(DROP + T.FOLD + 0.1, CRY - 0.08, t)
 	if b > 0.0:
@@ -302,7 +310,7 @@ void fragment() {
 
 	func show_pic(s: Sprite2D, key: String, i: int) -> void:
 		var f := pic(key, i)
-		s.texture = f["tex"]
+		Ink.wear(s, f["tex"])
 		s.offset = f["offset"] - Vector2(0, float(s.get_meta("before")) / s.scale.y)
 
 	func _process(dt: float) -> void:
@@ -348,7 +356,10 @@ void fragment() {
 			return
 		var was = m.art
 		m.art = own_art
-		m.mgr._hold_queen(m)
+		if own_art.name == Anew.DRAWN:
+			Anew.hold(m)
+		else:
+			m.mgr._hold_queen(m)
 		m.art = was
 		own_art.collect()
 
@@ -361,7 +372,9 @@ void fragment() {
 		sh.code = SHADOW
 		var f := _folds()
 		var near := Rect2(at - Vector2(1000, 700), Vector2(2000, 1400))
-		for b in look._blocks:
+		# (a place made solid lays her shadow on itself, ledge_anew.gd `her_own`: only who moves is left to this)
+		var solid: bool = look.anew != null and look.anew.has_method("her_own")
+		for b in [] if solid else look._blocks:
 			if b["tex"] == null or not (b["rect"] as Rect2).intersects(near):
 				continue
 			var g := Sprite2D.new()
@@ -374,7 +387,7 @@ void fragment() {
 		var all: Array = []
 		_sprites(look.stands, all)
 		for s in all:
-			if s.global_position.distance_to(at) > 900.0 or s == m._sprite:
+			if s.global_position.distance_to(at) > 900.0 or s == m._sprite or (solid and s.has_meta("anew")):
 				continue
 			var o := Sprite2D.new()
 			s.add_child(o)
@@ -463,6 +476,8 @@ void fragment() {
 		var way: Vector2 = (world - mk).normalized()
 		var where: Vector2 = mk + way * lerpf(-16.0, 18.0, k)
 		var fr := float(clampi(int(k * 12.0), 0, 11))
+		if look.anew != null and look.anew.has_method("her_own"):
+			look.anew.her_own(where, way, k)
 		for e in _shade:
 			if not is_instance_valid(e[0]):
 				continue
@@ -478,7 +493,7 @@ void fragment() {
 
 	## (one thing's picture as it is this frame)
 	func _as(o: Sprite2D, s: Sprite2D) -> void:
-		o.texture = s.texture
+		Ink.wear(o, s.texture)
 		o.centered = s.centered
 		o.offset = s.offset
 		o.region_enabled = s.region_enabled
@@ -489,6 +504,8 @@ void fragment() {
 		o.flip_h = s.flip_h
 
 	func _shade_end() -> void:
+		if look != null and is_instance_valid(look) and look.anew != null and look.anew.has_method("her_own"):
+			look.anew.her_own(Vector2.ZERO, Vector2.ZERO, -1.0)
 		for e in _shade:
 			if is_instance_valid(e[0]):
 				e[0].queue_free()
@@ -560,7 +577,7 @@ void fragment() {
 	## (the cracks on the rock alone, never over the drop)
 	func _on_rock(s: Sprite2D) -> ImageTexture:
 		var tex: AtlasTexture = s.texture
-		var im: Image = tex.atlas.get_image().get_region(Rect2i(tex.region))
+		var im: Image = Ink.image(tex) if Ink.listed(tex) else tex.atlas.get_image().get_region(Rect2i(tex.region))
 		if im.is_compressed():
 			im.decompress()
 		for y in im.get_height():
@@ -617,6 +634,10 @@ void fragment() {
 	# --- her voice: the rings of the cult's fire her fight's call sends out over the rock ---
 
 	func _draw_rings() -> void:
+		if Anew.QUEEN_ANEW:
+			for i in 4:
+				Anew.cry(_rings, (_t - CRY - 0.04 - 0.2 * i) / 0.55, 300.0, 300 + i)
+			return
 		for i in 4:
 			var k: float = (_t - CRY - 0.04 - 0.2 * i) / 0.55
 			if k <= 0.0 or k >= 1.0:

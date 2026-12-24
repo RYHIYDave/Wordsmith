@@ -13,6 +13,8 @@
 ## he is seen in its middle standing as far along it as he is out from it: to its right on the screen, never before it.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 static var GQUEEN_INTRO := false
 
 const Iso := preload("res://scripts/iso.gd")
@@ -23,6 +25,8 @@ const BakedFigure := preload("res://scripts/baked_figure.gd")
 const T := preload("res://scripts/gqueen_entrance_times.gd")
 const DIR := "res://assets/monsters"
 const FIGURE := "gqueen_entrance"
+## (SHE PAINTED ANEW, off: the same scene with the new figure in it: gqueen_anew.gd, src/art/gqueen_anew_entrance.ts)
+const Anew := preload("res://scripts/gqueen_anew.gd")
 ## (her line as it is spoken: what of it is written, from when: her voice's own pauses)
 const SAID := [[0.0, "Looking-glass,"], [1.02, "Looking-glass,"], [2.2, "on the wall,"], [3.48, "who in this land"], [4.62, "is the fairest"], [5.45, "of all?"]]
 const LINE := "Looking-glass, Looking-glass, on the wall, who in this land is the fairest of all?"
@@ -108,9 +112,9 @@ static func gone(m) -> Dictionary:
 	if not GQUEEN_INTRO or m.mgr == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
 		return {}
 	var F := QN.hall_frame(m.mgr.main)
-	if F.is_empty() or not F["along_x"] or not FileAccess.file_exists("%s/%s.json" % [DIR, FIGURE]):
+	if F.is_empty() or not F["along_x"] or not FileAccess.file_exists("%s/%s.json" % [DIR, _figure()]):
 		return {}
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, FIGURE]))
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, _figure()]))
 	var sc := Scene.new()
 	sc.m = m
 	sc.F = F
@@ -118,13 +122,17 @@ static func gone(m) -> Dictionary:
 	sc.foot = Iso.to_screen(sc.glass.x, sc.glass.y)
 	sc.him_at = sc.glass + sc.into * T.OUT - sc.along * T.ALONG
 	sc.own_art = m.art
-	sc.art = BakedFigure.new(DIR, FIGURE, data["info"])
+	sc.art = BakedFigure.new(DIR, _figure(), data["info"])
 	sc.pics = data["pics"]
 	sc.times = data["times"]
 	m.art = sc.art
 	m.set_meta("gqueen_scene", sc)
 	m.mgr.add_child(sc)
 	return {"at": sc.glass + sc.into, "face": sc.into}
+
+
+static func _figure() -> String:
+	return Anew.SCENE if Anew.GQUEEN_ANEW else FIGURE
 
 
 static func _e(a: float, b: float, t: float) -> float:
@@ -211,7 +219,7 @@ class Scene extends Node:
 			return s
 		var scr := Iso.to_screen(w.x, w.y)
 		var f := part(i)
-		s.texture = f["tex"]
+		Ink.wear(s, f["tex"])
 		s.position = Vector2(scr.x, depth * 16.0)
 		s.offset = Vector2(0, scr.y - depth * 16.0) + f["offset"]
 		return s
@@ -223,7 +231,7 @@ class Scene extends Node:
 		if not s.visible:
 			return s
 		var f := part(i)
-		s.texture = f["tex"]
+		Ink.wear(s, f["tex"])
 		s.offset = f["offset"]
 		s.position = _foot()
 		s.modulate = Color(tint, a)
@@ -277,6 +285,8 @@ class Scene extends Node:
 	func _warm() -> void:
 		if own_art == null or m.mgr.hero == null or m.world.distance_to(m.mgr.hero.world) > 30.0:
 			return
+		if own_art.name == Anew.DRAWN:
+			Anew.warm(own_art)
 		if own_art.near or own_art.deferred:
 			own_art.fetch()
 			own_art.collect()
@@ -401,7 +411,7 @@ class Scene extends Node:
 		h.face = Vector2(face.y, -face.x)
 		h._show()
 		var from: Sprite2D = h._sprite
-		s.texture = from.texture
+		Ink.wear(s, from.texture)
 		s.offset = from.offset
 		s.scale = from.scale * Vector2(-1, 1)
 		s.position = at

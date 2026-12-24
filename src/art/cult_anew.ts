@@ -117,19 +117,19 @@ export const REST_OF: Record<Who, CuPose> = (() => {
   };
 })();
 
-interface Stuffs { fig: Fig; stuff: Stuff[]; of: (s: Stuff) => number }
-function begin(yaw: number): Stuffs {
+export interface Stuffs { fig: Fig; stuff: Stuff[]; of: (s: Stuff) => number }
+export function begin(yaw: number): Stuffs {
   const fig = new Fig(yaw);
   const stuff: Stuff[] = [];
   return { fig, stuff, of: (s) => { stuff.push(s); return fig.sc.mat({ ramp: ['#000', '#000', '#000', '#000', '#000'] }); } };
 }
 
 /** A SKIRT OF CLOTH, tied round `T` (a ring), hanging to a ring about `foot`: `n` folds; what is in `push` stands inside it and it goes round. */
-interface Skirt {
+export interface Skirt {
   top: V3; tx: V3; ty: V3; foot: V3; rx: number; ry: number; long: number; n: number; push: readonly { p: V3; r: number }[];
   fwd: V3; whip: number; ragged: number; seed: number; front?: number; flat?: number; thick?: number; bulge?: number; back?: number; skip?: (a: number) => boolean;
 }
-function skirt(g: Fig, m: number, piece: string, o: Skirt): V3[][] {
+export function skirt(g: Fig, m: number, piece: string, o: Skirt): V3[][] {
   const down: V3 = [0, 0, -1];
   const A = norm(sub(o.foot, o.top), down);
   const lie = clamp01((1 - dot3(A, down)) * 1.8);

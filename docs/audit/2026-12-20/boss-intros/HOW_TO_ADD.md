@@ -53,6 +53,10 @@ is gone: on the stage a mark is handed over with `c.hand(...)` (below).
    - **`line_at`:** `"beside"` tries his line beside him before over him (for a boss whose line would lie across his own picture).
    - **Light:** `light`, a hole cut in the dark round him, plus a pool under him in gold or pink (`pool_from`, `pool_in`).
    - **`long`:** seconds until the fight begins.
+   - **`gate_at`:** the second of the scene at which his gate falls behind the hero, for a scene whose own that blow is (the Warden's
+     last door). Without it the gate falls as the scene begins, as ever; cut short, the gate falls at once.
+   - **`walks`** (true): he may change his place in it, with his steps, or in the dark with nothing of him drawn (the meta `cine_unseen` on him). **`line_gap`:** how far
+     his line may stand from him, dots of the screen; 40 unless said. Both for the check, which asks for the gate at `gate_at`'s second.
    - **`wait`:** `{"at": fn, "clip": list, "out": s, "min_lead": s}`: with the switch on, he waits from the moment his floor is laid at a place
      his file's static `fn(boss)` works out from his ground's own pieces (`{"at": point, "face": way}`, or `{}` to wait as today),
      his list `clip` going round; the entrance goes on from it when his fight begins (its beats wait for his work to come round to
@@ -99,6 +103,10 @@ is gone: on the stage a mark is handed over with `c.hand(...)` (below).
   floor itself too: **"ON: nothing of his entrance left on the floor"**, and, for an entrance that handed marks over, **"CUT: the
   hero fallen ... into his entrance"**. The stage's own `slam` beat (the Headsman's) lays the game's vault slam, which ends by
   itself; it is not handed over.
+- **NOBODY TOUCHES HIM (`godot/scripts/scene_safe.gd`).** From the moment an entrance holds the hero till 0.6 s after it lets him go,
+  nothing hurts him; the other monsters give way and look on; his own friends hold their fire; what is on any of them stands still.
+  A boss's file says nothing for it. A blow of the entrance's own does no harm either: move him with `throw`. The check:
+  `--only=scenesafe --bosskind=<kind>`.
 - **Floor 3's fire.** The Chained One's gateway is barred by the furnace's fire until the Stoker falls and the crank is turned. The
   check puts it out the game's own way (`check_boss_intro.gd _fire_out`) before it walks through any gate. Anything else that walks
   into his hall must do the same.

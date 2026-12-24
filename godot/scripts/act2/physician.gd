@@ -89,8 +89,8 @@ func acts() -> Array:
 func spawned(m) -> void:
 	me = m
 	a1 = {"held": 0}
-	# (HIS AUDIENCE in the gallery, behind his entrance's switch, off: boss_cines/physician.gd; only to be looked at)
-	load("res://scripts/boss_cines/physician.gd").seat(m)
+	# (THE NEXT BED, behind his entrance's switch: the table made ready in his theatre; only to be looked at: boss_cines/physician.gd)
+	load("res://scripts/boss_cines/physician.gd").make_ready(m)
 
 
 # --- the art's own ---
@@ -399,6 +399,9 @@ func can(m, a: Dictionary, dist: float, los: bool) -> bool:
 
 
 func start(m, a: Dictionary, hero) -> void:
+	# (HE PAINTED ANEW, off: truly turned to each side, never a mirror: his left is his left: physician_anew.gd)
+	if load("res://scripts/physician_anew.gd").PHYSICIAN_ANEW:
+		act["hand"] = 1
 	match str(a["id"]):
 		"physician:rounds":
 			m.mgr.loot.say("%s makes his rounds" % m.title, FOE)
@@ -540,5 +543,8 @@ func life_floor(m) -> float:
 func died(m) -> void:
 	# (what he holds of the hero's flies home; his operation, not yet struck, is no more: the light comes back)
 	give_back(true)
+	# (HE PAINTED ANEW, off: the words he took stand up out of him: act2/ph_anew_marks.gd)
+	if load("res://scripts/physician_anew.gd").PHYSICIAN_ANEW:
+		peril(m, "physician:words", m.world, {"dur": 3.6, "c": floori(m.own_seed * 97.0)})
 	var P = m.mgr.perils
 	P.list = P.list.filter(func(p): return not (p.get("kind") == "a1" and p.get("a1") == "physician:op" and p.get("src") == m and float(p["t"]) < float(p["hit"])))

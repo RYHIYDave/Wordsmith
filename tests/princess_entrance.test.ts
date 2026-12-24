@@ -61,7 +61,8 @@ test('eleven swans; the nettles clear of them, of him and of her', () => {
   }
 });
 
-test('its sheets: none over 2,048 a side, at most 60 MB in memory',  () => {
+test('its sheets: none over 2,048 a side, at most 60 MB in memory; none in the game while the entrance is off',  () => {
+  const on = /^static var PRINCESS_INTRO := true/m.test(readFileSync('godot/scripts/boss_cines/princess.gd', 'utf8'));
   let raw = 0;
   for (const f of readdirSync('godot/assets/monsters').filter((n: string) => /^princess_entrance_.*\.png$/.test(n))) {
     const b = readFileSync(`godot/assets/monsters/${f}`);
@@ -70,5 +71,5 @@ test('its sheets: none over 2,048 a side, at most 60 MB in memory',  () => {
     assert.ok(w <= 2048 && h <= 2048, f);
     raw += w * h * 4;
   }
-  assert.ok(raw > 0 && raw <= 60e6, `${(raw / 1e6).toFixed(1)} MB`);
+  assert.ok(raw <= 60e6 && (raw > 0) === on, `entrance ${on ? 'on' : 'off'}, ${(raw / 1e6).toFixed(1)} MB`);
 });

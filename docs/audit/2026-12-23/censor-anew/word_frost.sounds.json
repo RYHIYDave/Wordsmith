@@ -1,0 +1,292 @@
+[
+{
+"t": 1.97,
+"name": "swing",
+"file": [
+"swing_1.mp3",
+"swing_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 2.0,
+"name": "atkInk",
+"file": [
+"atkInk_1.mp3",
+"atkInk_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 4.18,
+"name": "swing",
+"file": [
+"swing_1.mp3",
+"swing_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 4.21,
+"name": "atkInk",
+"file": [
+"atkInk_1.mp3",
+"atkInk_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 5.91,
+"name": "swing",
+"file": [
+"swing_1.mp3",
+"swing_2.mp3"
+],
+"db": -1.9,
+"who": "Censor"
+},
+{
+"t": 5.95,
+"name": "atkInk",
+"file": [
+"atkInk_1.mp3",
+"atkInk_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 6.78,
+"name": "swing",
+"file": [
+"swing_1.mp3",
+"swing_2.mp3"
+],
+"db": 0.0,
+"who": "Censor"
+},
+{
+"t": 6.85,
+"name": "atkInk",
+"file": [
+"atkInk_1.mp3",
+"atkInk_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 8.86,
+"name": "swing",
+"file": [
+"swing_1.mp3",
+"swing_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 8.89,
+"name": "atkInk",
+"file": [
+"atkInk_1.mp3",
+"atkInk_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 10.26,
+"name": "swing",
+"file": [
+"swing_1.mp3",
+"swing_2.mp3"
+],
+"db": -12.0,
+"who": "Censor"
+},
+{
+"t": 10.86,
+"name": "censor_line",
+"file": [
+"censor_line_1.mp3",
+"censor_line_2.mp3"
+],
+"db": -1.9,
+"who": "Censor"
+},
+{
+"t": 11.09,
+"name": "censor_stamp",
+"file": [
+"censor_stamp_1.mp3",
+"censor_stamp_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 13.72,
+"name": "swing",
+"file": [
+"swing_1.mp3",
+"swing_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 13.79,
+"name": "atkInk",
+"file": [
+"atkInk_1.mp3",
+"atkInk_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 15.69,
+"name": "swing",
+"file": [
+"swing_1.mp3",
+"swing_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 15.73,
+"name": "word",
+"file": [
+"word_1.mp3",
+"word_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 17.8,
+"name": "swing",
+"file": [
+"swing_1.mp3",
+"swing_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 17.83,
+"name": "atkInk",
+"file": [
+"atkInk_1.mp3",
+"atkInk_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 19.81,
+"name": "swing",
+"file": [
+"swing_1.mp3",
+"swing_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 19.84,
+"name": "atkInk",
+"file": [
+"atkInk_1.mp3",
+"atkInk_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 21.58,
+"name": "swing",
+"file": [
+"swing_1.mp3",
+"swing_2.mp3"
+],
+"db": -1.9,
+"who": "Censor"
+},
+{
+"t": 21.61,
+"name": "atkInk",
+"file": [
+"atkInk_1.mp3",
+"atkInk_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 22.45,
+"name": "swing",
+"file": [
+"swing_1.mp3",
+"swing_2.mp3"
+],
+"db": 0.0,
+"who": "Censor"
+},
+{
+"t": 22.51,
+"name": "atkInk",
+"file": [
+"atkInk_1.mp3",
+"atkInk_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 24.42,
+"name": "swing",
+"file": [
+"swing_1.mp3",
+"swing_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 24.45,
+"name": "atkInk",
+"file": [
+"atkInk_1.mp3",
+"atkInk_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 26.49,
+"name": "swing",
+"file": [
+"swing_1.mp3",
+"swing_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+},
+{
+"t": 26.52,
+"name": "atkInk",
+"file": [
+"atkInk_1.mp3",
+"atkInk_2.mp3"
+],
+"db": -0.9,
+"who": "Censor"
+}
+]

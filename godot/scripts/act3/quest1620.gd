@@ -22,12 +22,15 @@
 ## gives where there is none, a fully modded rare: tools/godot_loot.ts fullRares.)
 extends Node
 
+const Ink := preload("res://scripts/ink.gd")
+const Things := preload("res://scripts/things_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Loot := preload("res://scripts/loot.gd")
 const QuestLook := preload("res://scripts/quest_look.gd")
 const JarSeen := preload("res://scripts/jar_seen.gd")
 const Words := preload("res://scripts/words.gd")
 const RoyalCards := preload("res://scripts/act3/royal_cards.gd")
+const QOF := preload("res://scripts/quests_one_floor.gd")
 
 const MSG_QUEST := Color("#7af8f0")
 const PIECE := Color("#e8dcc0")
@@ -138,7 +141,7 @@ func enter(where: String) -> void:
 		# (in the side chamber nearest the Rat King's cistern; once taken, not there again: the look's state of its jar)
 		var cj: Dictionary = main.map.captain_jar
 		var k := _jar_variant(cj)
-		if captain_jar == "":
+		if captain_jar == "" and not QOF.on():
 			_jar = cj
 			_jar_name = JarSeen.name_jar(main, cj, _t("captainJarLabel"))
 			if k != "":
@@ -154,16 +157,43 @@ func enter(where: String) -> void:
 				_bird_at = Vector2(float(keep["bird"]["x"]), float(keep["bird"]["y"]))
 			elif main.look != null and main.look.data.get("variants", {}).has("bird"):
 				main.look.show_variant("bird", 1.0)
+		if QOF.on() and _bird_at != null and bird != "mended":
+			bird = "asked"
+			main.loot.say(QOF.t("birdHere"), MSG_QUEST)
 		# (the knight-captain, silent in the barracks, the knights' lair: at its middle, stood on no more)
 		if main.map.captain != null:
 			captain = Vector2(float(main.map.captain["x"]), float(main.map.captain["y"]))
 			_make_captain()
 			_clear_post()
+		# (QUESTS_ONE_FLOOR: his jar in a side room of this floor, the one furthest from his post)
+		if QOF.on() and captain_jar == "" and captain != null:
+			_lay_jar_here()
 		# (his voice given him: his knights stand down, every time after)
 		if captain_jar == "given":
 			_stand_down(false)
 		elif captain_jar == "got":
 			_speak_captain()
+
+
+## (QUESTS_ONE_FLOOR) The knight-captain's jar as a thing of its own, its picture under its name.
+func _lay_jar_here() -> void:
+	var rooms: Array = QOF.side_rooms(main, captain)
+	if rooms.is_empty():
+		return
+	var at: Vector2 = rooms[0]
+	_jar = {"x": at.x, "y": at.y, "tx": floori(at.x), "ty": floori(at.y)}
+	_jar_name = JarSeen.name_jar(main, _jar, _t("captainJarLabel"))
+	var pic: Sprite2D = QOF.picture("jar")
+	_jar_name.add_child(pic)
+	_jar_name.move_child(pic, 0)
+	main.loot.say(QOF.t("captainHere"), MSG_QUEST)
+
+
+## The songbird his to bring to the armourer: its three parts; QUESTS_ONE_FLOOR on, the bird itself is all of it.
+func bird_whole() -> bool:
+	if bird == "mended":
+		return false
+	return (bird_parts & int(Q["bits"]["body"])) != 0 if QOF.on() else bird_parts == int(Q["bits"]["all"])
 
 
 ## The look's state that is this jar's (`jar<i>`), or "".
@@ -183,9 +213,11 @@ func _jar_variant(cj: Dictionary) -> String:
 func bird_due() -> String:
 	if not on():
 		return ""
-	if bird != "mended" and bird_parts == int(Q["bits"]["all"]):
+	if bird_whole():
 		return "birdGive"
-	if bird == "" and int(main.loot.cleared) >= 16:
+	if QOF.on():
+		return "birdAsk" if bird == "" and QOF.ask(main, QOF.KEEP) else ""
+	if bird == "" and int(main.loot.cleared) >= 16 and not main.OneRun.lost(main, "bird"):
 		return "birdAsk"
 	return ""
 
@@ -232,12 +264,16 @@ func hand_in(due: String, at: Vector2) -> void:
 		else:
 			court = "asked"
 		main.sfx.play("power", linear_to_db(0.6))
-		main.giver_says("armourer" if due == "birdAsk" else "stranger", _t(due), MSG_QUEST)
+		main.giver_says("armourer" if due == "birdAsk" else "stranger", QOF.t("birdAsk") if QOF.on() and due == "birdAsk" else _t(due), MSG_QUEST)
 		return
 	if due == "birdGive":
 		# (mended: one of the deepest words for it; and, the King fallen, the camp's waypoint on up to the Quiet Tower)
 		bird = "mended"
-		var list: Array = Q["birdWords"]
+		if QOF.on() and not QOF.TOWER_LOCKED:
+			main.sfx.play("rare")
+			main.giver_says("armourer", QOF.t("birdMended", {"w": QOF.give_word(main, QOF.D()["birdWords"])}), MSG_QUEST)
+			return
+		var list: Array = QOF.D()["birdWords"] if QOF.on() else Q["birdWords"]
 		var w: String = list[randi() % list.size()]
 		loot._know(w)["found"] = true
 		loot.gain_word(w)
@@ -268,7 +304,7 @@ func hand_in(due: String, at: Vector2) -> void:
 ## kind is read from its name: the Warrior's battle axe and warhammer are his greatsword's kind (loot.gd for_him makes it his own as
 ## it is laid down). Till 4 Dec 2026 every hero was given a greatsword.
 const WEAPON_OF_KIND := {"Greatsword": "greatsword", "Battle Axe": "greatsword", "Warhammer": "greatsword", "Bow": "bow", "Wand": "wand",
-	"Staff": "staff", "Wrench": "wrench", "Demonic Tome": "tome", "Brawler's Wraps": "wraps"}
+	"Staff": "staff", "Wrench": "wrench", "Demonic Tome": "tome", "Brawler's Wraps": "wraps", "Talons": "wraps"}
 
 
 ## The captain's weapon for what the hero holds now: a fully modded rare of its kind (a greatsword where he holds none of a kind
@@ -296,14 +332,19 @@ func _reward(sl: String):
 
 ## From the Keep (19) the way on, the songbird not mended: the Quiet Tower's door shut (not for one who has been up it).
 func tower_shut() -> bool:
-	return on() and main.map != null and int(main.map.depth) == 19 and bird != "mended" and int(main.way_depth) < 20
+	return tower_locks() and main.map != null and int(main.map.depth) == 19 and int(main.way_depth) < 20 and not main.OneRun.lost(main, "bird")
+
+
+## Whether the tower's door wants the song still (QUESTS_ONE_FLOOR: it has no lock, TOWER_LOCKED).
+func tower_locks() -> bool:
+	return on() and bird != "mended" and (not QOF.on() or QOF.TOWER_LOCKED)
 
 
 # --- the songbird's parts (game.ts birdBossDown, dropBirdPart, birdPartTaken) ---
 
 ## (loot.gd on_kill) A boss fallen: the Prince's key, the Queen's spring (each once, asked for or not).
 func killed(m) -> void:
-	if not on() or not m.boss:
+	if not on() or not m.boss or QOF.on():
 		return
 	if m.kind == "prince":
 		_drop_part(int(Q["bits"]["key"]), "key", m.world)
@@ -329,6 +370,10 @@ func _part_taken(bit: int, what: String) -> void:
 	var h = main.hero
 	bird_parts |= bit
 	main.sfx.play("rare")
+	if QOF.on():
+		main.loot.say(QOF.t("birdGot"), MSG_QUEST)
+		main.fx.event({"t": "text", "x": h.world.x, "y": h.world.y, "text": QOF.t("birdFloat"), "color": "#" + QuestLook.name_color(PIECE).to_html(false)})
+		return
 	main.loot.say(_t("partGotBody" if what == "body" else ("partGotKey" if what == "key" else "partGotSpring"), parts_taken()), MSG_QUEST)
 	main.fx.event({"t": "text", "x": h.world.x, "y": h.world.y, "text": "SONGBIRD %d / 3" % parts_taken(), "color": "#" + QuestLook.name_color(PIECE).to_html(false)})
 
@@ -339,6 +384,11 @@ func _thing(what: String, at: Vector2) -> void:
 	var node := _Thing.new()
 	node.pic = main.loot.pics["quest:" + what]
 	node.sheet = main.loot.sheet
+	# (painted anew: things_anew.gd THINGS_ANEW)
+	if Things.THINGS_ANEW:
+		var got := Things.pic("bird:" + what)
+		node.pic = got[1]
+		node.sheet = got[0]
 	node.q = self
 	node.at = at
 	node.position = Iso.to_screen(at.x, at.y)
@@ -439,7 +489,7 @@ func captain_near() -> bool:
 func captain_used() -> void:
 	var loot = main.loot
 	if captain_jar != "got":
-		loot.say(_t("captainAgain") if captain_jar == "given" else _t("captainSilent"), MSG_QUEST)
+		loot.say(_t("captainAgain") if captain_jar == "given" else (QOF.t("captainSilent") if QOF.on() else _t("captainSilent")), MSG_QUEST)
 		return
 	captain_jar = "given"
 	_stand_down(true)
@@ -714,7 +764,7 @@ class _Captain extends Node2D:
 		if n <= 0:
 			return
 		var f: Dictionary = art.frame(d.x, d.y, "idle", int(_t * art.fps("idle")) % n)
-		_s.texture = f["tex"]
+		Ink.wear(_s, f["tex"])
 		_s.offset = f["offset"]
 		_s.flip_h = f["flip"]
 		_s.scale = Vector2.ONE * float(f["scale"])

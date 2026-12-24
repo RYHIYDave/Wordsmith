@@ -102,6 +102,10 @@ func run(main, h, dir: String) -> void:
 	h.world = main._free_near(c + Vector2(0.9, 0.4))
 	h.life = h.max_life
 	await main._wait(3.2)
+	# (the place made solid: its fire dies in a wave, and nothing is said before the last of it is out)
+	if main.prison_anew != null:
+		_line(F.step == "out" and not F.gone and F.floor_step() == "crank", "the wave of the dying fire not yet through: at the top '%s'" % _top())
+		await main._wait(2.6)
 	await main._snap(dir + "/f4_the_way_is_clear.png")
 	_line(F.step == "out" and F.gone and F.floor_step() == "open" and _top() == "The way is clear. / Go on into the hall." and _left() == ["THE FURNACE: The way is clear. Go on into the hall."] and loot.furnace == "out",
 		"the crank turned, the fire gone: at the top '%s'; on the left %s; the quest '%s'" % [_top(), _left(), loot.furnace])

@@ -18,6 +18,19 @@ const DOWN := 40
 const PW := HW * 2
 const PH := UP + DOWN
 
+## THE RANGER'S FEATHER PAINTED ANEW (hero.gd RANGER_ANEW sets it; engine/tails.ts FEATHER), off: the same feather, the same size, curve
+## and swing, with a quill, barbs either side of it, a few notches and the light along its upper edge.
+static var BARBS := false
+const BARB_ID := "r-feather"
+const BARB := [[12, 98, 124], [18, 136, 164], [34, 208, 224], [184, 255, 248], [26, 176, 200]]
+## (where along it a notch is cut, and in which of its two sides)
+const NOTCH := [[0.36, 1.0], [0.58, -1.0], [0.8, 1.0]]
+## (of each dot of the feather: how near the middle of it, how far along it, how far to which side of its quill, which side is upper)
+var _near := PackedFloat32Array()
+var _far := PackedFloat32Array()
+var _wide := PackedFloat32Array()
+var _sun := PackedFloat32Array()
+
 var defs: Dictionary = {}
 ## id -> {p, q (PackedFloat32Array, x, y pairs, world pixels: now and one step ago), over, def, rx, ry (where its fixed end was)}
 var chains: Dictionary = {}
@@ -29,6 +42,9 @@ var ox := 0.0
 var oy := 0.0
 var placed := false
 var mask := PackedByteArray()
+## (CLOTH PAINTED ANEW, a def's `cloth`, engine/tails.ts: five tones, no seam round it; how far down its tail each pixel is, 0 to 255)
+var along := PackedByteArray()
+var cross := PackedByteArray()
 ## (the two patches as last painted: their pictures, and the box of each that was painted, or an empty Rect2i)
 var tex := {false: null, true: null}
 var box := {false: Rect2i(), true: Rect2i()}
@@ -39,7 +55,17 @@ var work := PackedByteArray()
 func _init(d: Dictionary) -> void:
 	defs = d
 	mask.resize(PW * PH)
+	along.resize(PW * PH)
 	work.resize(PW * PH * 4)
+
+
+## Other looks for these tails (`more`: by id, engine/tails.ts TailDef), kept hanging as they are.
+func wear(more: Dictionary) -> void:
+	defs = defs.duplicate()
+	for id in more:
+		defs[id] = more[id]
+		if chains.has(id):
+			chains[id]["def"] = more[id]
 
 
 ## Forget where everything was (a new figure).
@@ -263,18 +289,40 @@ func paint(over: bool) -> Rect2i:
 	var y1 := -1
 	var tones: Array = []
 	var tips: Array = []
+	var cloths: Array = []
+	# (a braid of the Mage painted anew, src/engine/tails.ts `seam` and `weave`: its own seam, and its crossings)
+	var seams: Array = []
+	var weaves: Array = []
 	var k := 0
-	for c in chains.values():
+	var barb := 0
+	for id_ in chains:
+		var c: Dictionary = chains[id_]
 		if bool(c["over"]) != over:
 			continue
 		if k == 0:
 			mask.fill(0)
 		k += 1
+		var barbed: bool = BARBS and id_ == BARB_ID
+		if barbed:
+			barb = k
+			if _near.is_empty():
+				_near.resize(PW * PH)
+				_far.resize(PW * PH)
+				_wide.resize(PW * PH)
+				_sun.resize(PW * PH)
+			_near.fill(1e9)
 		var d: Dictionary = c["def"]
 		tones.append(_rgb(d["dark"]))
 		tones.append(_rgb(d["mid"]))
 		tones.append(_rgb(d["light"]))
 		tips.append(_rgb(d["tip"]) if d.has("tip") else null)
+		var cloth_on := d.has("cloth")
+		cloths.append(d["cloth"].map(_rgb) if cloth_on else null)
+		seams.append(_rgb(d["seam"]) if d.has("seam") else INK)
+		var weave := int(d.get("weave", 0))
+		weaves.append(weave)
+		if weave > 0 and cross.is_empty():
+			cross.resize(PW * PH)
 		var n := int(d["n"])
 		var w0 := float(d["w0"])
 		var w1 := float(d["w1"])
@@ -306,6 +354,20 @@ func paint(over: bool) -> Rect2i:
 							continue
 						# (the last stretch of a fringed tail marked apart: 100 + its number)
 						mask[py * PW + px] = tipped_k if t > 0.9 else k
+						if cloth_on:
+							along[py * PW + px] = int(t * 255.0)
+						if barbed:
+							var e2 := ex * ex + ey * ey
+							var m_ := py * PW + px
+							if e2 < _near[m_]:
+								_near[m_] = e2
+								_far[m_] = t
+								_wide[m_] = (ex * (by - ay) - ey * (bx - ax)) / maxf(0.0001, sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)))
+								_sun[m_] = 1.0 if (bx - ax) * 0.8 - (by - ay) * 0.6 > 0.0 else -1.0
+						if weave > 0:
+							var l := maxf(0.001, sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)))
+							var down := (i + u) * float(d["seg"]) * 2.0 + (ex * (bx - ax) + ey * (by - ay)) / l
+							cross[py * PW + px] = int(floorf(down + absf(ex * (by - ay) - ey * (bx - ax)) / l + 60.0)) % weave
 						if px < x0:
 							x0 = px
 						if px > x1:
@@ -316,6 +378,17 @@ func paint(over: bool) -> Rect2i:
 							y1 = py
 	if k == 0 or x1 < 0:
 		return Rect2i()
+	if barb > 0:
+		# (its notches: a bite out of its edge, slanting in toward the quill)
+		for py in range(y0, y1 + 1):
+			for px in range(x0, x1 + 1):
+				var i := py * PW + px
+				if mask[i] != barb:
+					continue
+				for nt in NOTCH:
+					var s: float = _wide[i] * float(nt[1])
+					if s > 0.75 and absf(_far[i] - float(nt[0]) - s * 0.012) < 0.03:
+						mask[i] = 0
 	x0 -= 1
 	y0 -= 1
 	x1 += 1
@@ -326,11 +399,20 @@ func paint(over: bool) -> Rect2i:
 			var o := i * 4
 			var m: int = mask[i]
 			if m == 0:
-				# the seam: an empty pixel beside a filled one
-				if mask[i - 1] != 0 or mask[i + 1] != 0 or mask[i - PW] != 0 or mask[i + PW] != 0:
-					work[o] = INK[0]
-					work[o + 1] = INK[1]
-					work[o + 2] = INK[2]
+				# the seam: an empty pixel beside a filled one, in that one's own seam colour (none round cloth painted anew)
+				var by: int = mask[i - 1]
+				if by == 0:
+					by = mask[i + 1]
+				if by == 0:
+					by = mask[i - PW]
+				if by == 0:
+					by = mask[i + PW]
+				by = by - 100 if by > 100 else by
+				if by != 0 and cloths[by - 1] == null:
+					var ink: Array = seams[by - 1]
+					work[o] = ink[0]
+					work[o + 1] = ink[1]
+					work[o + 2] = ink[2]
 					work[o + 3] = 255
 				else:
 					work[o + 3] = 0
@@ -344,11 +426,38 @@ func paint(over: bool) -> Rect2i:
 				work[o + 2] = tip[2]
 				work[o + 3] = 255
 				continue
+			if barb > 0 and m == barb:
+				# (its bare pale quill where it leaves the cap, a thin dark line on up the middle; the upper vane lit along its edge, the under
+				# one a tone down, parted between its barbs)
+				var s := _wide[i] * _sun[i]
+				var top: bool = mask[i - PW] == 0 or mask[i - 1] == 0
+				var band := fposmod(_far[i] * 34.0 - absf(s) * 1.1, 5.0) < 1.0
+				var tn := (3 if s > -0.4 else 1) if _far[i] < 0.14 else (3 if top and s > 0.0 else (1 if absf(s) < 0.42 and _far[i] < 0.86 else (2 if s > 0.0 else (0 if band else 4))))
+				var bc: Array = BARB[tn]
+				work[o] = bc[0]
+				work[o + 1] = bc[1]
+				work[o + 2] = bc[2]
+				work[o + 3] = 255
+				continue
 			# lit from the upper left as the kit lights cloth: how many diagonal steps to the edge on the lit side and on the shaded side
 			# decide the tone (two pixels of each, when it is thick enough)
 			var a := 1 if (mask[i - PW - 1] == 0 or (mask[i - 1] == 0 and mask[i - PW] == 0)) else (2 if (mask[i - 2 * PW - 2] == 0 or (mask[i - PW - 2] == 0 and mask[i - 2 * PW - 1] == 0)) else 3)
 			var b := 1 if (mask[i + PW + 1] == 0 or (mask[i + 1] == 0 and mask[i + PW] == 0)) else (2 if (mask[i + 2 * PW + 2] == 0 or (mask[i + PW + 2] == 0 and mask[i + 2 * PW + 1] == 0)) else 3)
+			var cloth = cloths[id - 1]
+			if cloth != null:
+				var t := along[i] / 255.0
+				var way := fmod(t * 2.6 + (a - b) * 0.09 + 0.1, 1.0)
+				var q := 4 if a <= 1 else (0 if b <= 1 else (3 if a == 2 and b > 2 else (1 if b == 2 else 2)))
+				q -= (1 if way < 0.3 else 0) + (1 if t < 0.1 else 0)
+				var e: Array = cloth[maxi(0, q)]
+				work[o] = e[0]
+				work[o + 1] = e[1]
+				work[o + 2] = e[2]
+				work[o + 3] = 255
+				continue
 			var tone := 0 if (b <= 1 and a > 1) else (2 if a <= 1 else (0 if (b <= 2 and a > 2) else (2 if (a <= 2 and b > 2) else 1)))
+			if int(weaves[id - 1]) > 0:
+				tone = 0 if cross[i] == 0 else (mini(2, tone + 1) if cross[i] == 1 else tone)
 			var col: Array = tones[(id - 1) * 3 + tone]
 			work[o] = col[0]
 			work[o + 1] = col[1]

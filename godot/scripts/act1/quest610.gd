@@ -54,6 +54,7 @@ const AltarRooms := preload("res://scripts/act1/altar_rooms.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
 const PF := preload("res://scripts/pixel_font.gd")
 const QuestLook := preload("res://scripts/quest_look.gd")
+const QOF := preload("res://scripts/quests_one_floor.gd")
 
 ## (the bug hunt's fourth round: a quest's rune over a townsman's head, but on his name, put over the name; on at his yes, 25 Nov 2026, "3. Marker clear (Recommended)")
 static var MARK_CLEAR := true
@@ -87,6 +88,11 @@ var dust := 0
 var roll := ""
 var roll_taught := false
 var roll_pick: Array = []
+## (THE QUESTS, ONE FLOOR EACH, quests_one_floor.gd: the ward-stone's hunt: "" / "asked" / "given"; its beasts on this floor, [each, its
+## name]; where the last of them to fall fell)
+var hunt_state := ""
+var _beasts: Array = []
+var fell_at := Vector2.INF
 ## (assets/act1/muster_quest.json)
 var R := {}
 ## (this visit's: the steps told at the top, the line at the top now and the one waiting behind it ({key, t}); seconds till his line
@@ -149,6 +155,8 @@ func enter(where: String) -> void:
 	_whirls = []
 	scene = {}
 	hunt = {}
+	_beasts = []
+	fell_at = Vector2.INF
 	_framed_for = Vector2.ZERO
 	eyrie_side = 0.0
 	framed = {}
@@ -209,6 +217,10 @@ func enter(where: String) -> void:
 	var story: bool = main.story_here()
 	if depth == 9 and story:
 		_pieces_made()
+	# (THE QUESTS, ONE FLOOR EACH: nobody asked him in town: told at the floor's first steps)
+	if QOF.on() and depth == QOF.FEATHER and story and on() and feather == "" and int(main.trial) <= 0:
+		feather = "asked"
+		main.loot.say(QOF.t("featherHere"), MSG_QUEST)
 	# (FLOOR 10, THE FEN: the cult's three obelisks, the pillars of the Swamp Colossus's third phase)
 	if depth == 10 and story and holds != null and holds.data.has("pillars"):
 		var p := Pillars.new()
@@ -230,6 +242,8 @@ func mystic_due() -> String:
 		return ""
 	if feather == "got":
 		return "featherGive"
+	if hunt_whole():
+		return "huntGive"
 	var r := roll_due()
 	if r == "rollGive":
 		return r
@@ -238,7 +252,11 @@ func mystic_due() -> String:
 		return ""
 	if r != "":
 		return r
-	if feather == "" and int(main.way_depth) >= 6:
+	if QOF.on():
+		if feather == "" and QOF.ask(main, QOF.FEATHER):
+			return "featherAsk"
+		return "huntAsk" if hunt_state == "" and taken() < 3 and QOF.ask(main, QOF.HUNT) else ""
+	if feather == "" and int(main.way_depth) >= 6 and not main.OneRun.lost(main, "feather"):
 		return "featherAsk"
 	return ""
 
@@ -248,15 +266,24 @@ func mystic_due() -> String:
 func roll_due() -> String:
 	if not MUSTER_QUEST or main == null or int(main.get("trial")) > 0 or main.get("practice") == true:
 		return ""
-	if roll != "given" and roll_pages >= int(Q["muster"]["pages"]):
+	if roll != "given" and roll_pages >= pages_need():
 		return "rollGive"
-	if (roll == "" or roll == "found") and int(main.way_depth) >= 6:
+	if QOF.on() and (QOF.floor_now(main) < 6 or QOF.floor_now(main) > 10):
+		return ""
+	if (roll == "" or roll == "found") and int(main.way_depth) >= 6 and not main.OneRun.lost(main, "roll"):
 		return "rollAsk"
 	return ""
 
 
+## How much of the muster roll he must bring: three pages; QUESTS_ONE_FLOOR on, the one roll the first stronghold leaves.
+func pages_need() -> int:
+	return 1 if QOF.on() else int(Q["muster"]["pages"])
+
+
 func mystic_prompt() -> String:
 	var due := mystic_due()
+	if due.begins_with("hunt"):
+		return str(T["featherAskPrompt"])
 	if due == "rollAsk" or due == "rollGive":
 		return str(R["text"][due + "Prompt"])
 	return str(T["featherAskPrompt"]) if due == "featherAsk" else (str(T["featherGivePrompt"]) if due == "featherGive" else "")
@@ -267,6 +294,8 @@ func mystic_hand_in() -> void:
 	if due == "rollAsk":
 		# (her ask: in its own words where he has already been at the cult's door)
 		var line: String = R["text"]["rollAskFound"] if roll == "found" else R["text"]["rollAsk"]
+		if QOF.on():
+			line = QOF.t("rollAskFound" if roll == "found" else "rollAsk")
 		roll = "asked"
 		main.sfx.play("power", linear_to_db(0.6))
 		main.giver_says("mystic", line, MSG_QUEST)
@@ -278,6 +307,9 @@ func mystic_hand_in() -> void:
 		if main.guide != null:
 			main.guide.spoken("mystic")
 		return
+	if QOF.on():
+		_one_floor_hand_in(due)
+		return
 	if due == "featherAsk":
 		feather = "asked"
 		main.sfx.play("power", linear_to_db(0.6))
@@ -286,6 +318,67 @@ func mystic_hand_in() -> void:
 		feather = "given"
 		main.sfx.play("rare")
 		main.giver_says("mystic", str(T["featherGivenBosses"]) if bool(Q["switches"]["f9Lairs"]) else str(T["featherGiven"]), MSG_QUEST)
+
+
+## (QUESTS_ONE_FLOOR) Her asks for the feather and for the ward-stone; each brought, paid at once: a word; a breastplate.
+func _one_floor_hand_in(due: String) -> void:
+	var line := ""
+	match due:
+		"featherAsk":
+			feather = "asked"
+			line = QOF.t("featherAsk")
+		"huntAsk":
+			hunt_state = "asked"
+			line = QOF.t("huntAsk")
+		"featherGive":
+			feather = "given"
+			if QOF.FEATHER_GIVES == "word":
+				line = QOF.t("featherWord", {"w": QOF.give_word(main, QOF.feather_words(main.loot))})
+			else:
+				line = QOF.t("featherGear")
+				var it = QOF.feather_piece(main)
+				if it != null:
+					QOF.give_piece(main, it)
+		"huntGive":
+			hunt_state = "given"
+			line = QOF.t("huntGive")
+			QOF.give_piece(main, QOF.breastplate(main))
+		_:
+			return
+	main.sfx.play("rare" if due.ends_with("Give") else "power", 0.0 if due.ends_with("Give") else linear_to_db(0.6))
+	main.giver_says("mystic", line, MSG_QUEST)
+	if main.guide != null:
+		main.guide.spoken("mystic")
+
+
+# --- THE WARD-STONE'S HUNT (QUESTS_ONE_FLOOR): floor 9's own task ---
+
+## The ward-stone whole in his hand, not yet brought.
+func hunt_whole() -> bool:
+	return QOF.on() and on() and hunt_state != "given" and taken() >= 3
+
+
+## The names of the beasts still to be felled on this floor.
+func hunt_left() -> Array:
+	return _beasts.filter(func(b): return is_instance_valid(b[0]) and not b[0].dead).map(func(b): return b[1])
+
+
+## Whether the floor is held open by it: its boss may be down, the way home does not rise yet (home_way.gd).
+func hunt_holds() -> bool:
+	return QOF.on() and not hunt_left().is_empty()
+
+
+## Whom the quest's rune stands over on a floor: the beasts of the hunt; the Queen, her feather asked for. (A boss, till his fight
+## begins: in it his name is at the top, and the rune would lie on him as he moves.)
+func marked() -> Array:
+	if not QOF.on() or main.is_home(main.place) or main.map == null:
+		return []
+	var out: Array = _beasts.map(func(b): return b[0]).filter(func(m): return is_instance_valid(m) and not m.dead and m.seen and (not m.boss or m.state == "sleep"))
+	if int(main.map.depth) == QOF.FEATHER and feather == "asked" and main.story_here() and main._monsters != null:
+		for m in main._monsters.list:
+			if is_instance_valid(m) and m.boss and m.kind == "queen" and not m.dead and m.seen and m.state == "sleep":
+				out.append(m)
+	return out
 
 
 # --- who has something for him (game.ts questGivers, turnInFor) ---
@@ -318,7 +411,7 @@ func turn_in_for() -> String:
 		return "wordsmith"
 	if loot.ring_lit and loot.furnace == "out":
 		return "armourer"
-	if on() and feather == "got":
+	if on() and (feather == "got" or hunt_whole()):
 		return "mystic"
 	# (THE MUSTER ROLL: three pages his, the roll not given)
 	if on() and roll_due() == "rollGive":
@@ -332,7 +425,7 @@ func turn_in_for() -> String:
 	# (QUESTS1620)
 	var q16 = main.get("quest1620")
 	if q16 != null and q16.on():
-		if q16.bird != "mended" and q16.bird_parts == int(q16.Q["bits"]["all"]):
+		if q16.bird_whole():
 			return "armourer"
 		if q16.court_due() == "courtGive":
 			return "stranger"
@@ -350,6 +443,11 @@ func killed(m) -> void:
 		for b in Q["pieces"]:
 			if b["kind"] == m.kind:
 				hunt = {"t": float(Q["hunt"]["fallen"]), "fallen": int(hunt["fallen"]) | (1 << int(b["piece"]))}
+	if _beasts.any(func(b): return is_instance_valid(b[0]) and b[0] == m):
+		fell_at = m.world
+		var left := hunt_left()
+		if m.boss and not left.is_empty():
+			main.loot.say(QOF.t("huntLeft" if left.size() == 1 else "huntLeft2", {"w": left[0], "v": left[-1]}), MSG_QUEST)
 	if m.boss and m.kind == "queen":
 		_queen_down(m)
 
@@ -373,7 +471,13 @@ func taken() -> int:
 	return (pieces & 1) + ((pieces >> 1) & 1) + ((pieces >> 2) & 1)
 
 
+## (those of floor 9 given a piece to carry, so that quest_guard.gd need not ask every monster of the floor)
+var bearers: Array = []
+
+
 func wants_piece(n: int) -> bool:
+	if QOF.on():
+		return on() and hunt_state != "given" and (pieces & (1 << n)) == 0
 	return on() and feather == "given" and (pieces & (1 << n)) == 0
 
 
@@ -390,7 +494,11 @@ func _drop_piece(n: int, at: Vector2) -> void:
 ## THE PINEWOOD come into after the ward-stone: the Mist Wolf carries the first piece, the Troll Chieftain the second, the Stag the
 ## third; where one of the first two is not on the floor, its area's piece lies there, or with its lair's guardian.
 func _pieces_made() -> void:
-	if not on() or feather != "given" or taken() >= 3:
+	if QOF.on():
+		if not on() or hunt_state == "given" or taken() >= 3 or int(main.trial) > 0 or main.practice:
+			return
+		hunt_state = "asked"
+	elif not on() or feather != "given" or taken() >= 3:
 		return
 	var wolf = null
 	var chief = null
@@ -406,8 +514,10 @@ func _pieces_made() -> void:
 			stag = m
 	if wolf != null and wants_piece(0):
 		wolf.set_meta("piece", 0)
+		bearers.append(wolf)
 	if chief != null and wants_piece(1):
 		chief.set_meta("piece", 1)
+		bearers.append(chief)
 	var land = main.map.land
 	if land != null:
 		for a in land.get("areas", []):
@@ -421,10 +531,19 @@ func _pieces_made() -> void:
 						guard = m
 				if guard != null and guard.world.distance_to(b) < maxf(float(a["blob"]["rx"]), float(a["blob"]["ry"])) + 2.0:
 					guard.set_meta("piece", 1)
+					bearers.append(guard)
 				else:
 					_thing("piece", b, 1)
 	if stag != null and wants_piece(2):
 		stag.set_meta("piece", 2)
+		bearers.append(stag)
+	if QOF.on():
+		for m in [wolf, chief, stag]:
+			if m != null and m.has_meta("piece"):
+				_beasts.append([m, str(Q["pieces"][int(m.get_meta("piece"))]["name"])])
+		main.loot.say(QOF.t("huntHere"), MSG_QUEST)
+		hunt = {"t": float(Q["hunt"]["enter"]), "fallen": 0}
+		return
 	if wolf != null or chief != null:
 		main.loot.say(str(T["piecesHereBosses"]), MSG_QUEST)
 		hunt = {"t": float(Q["hunt"]["enter"]), "fallen": 0}
@@ -445,7 +564,7 @@ func hunt_banner(seen: bool, dt: float) -> Dictionary:
 	var lines: Array = []
 	for b in Q["pieces"]:
 		lines.append({"id": "hunt%d" % int(b["piece"]), "how": "DEFEAT", "what": b["name"], "done": ((int(hunt["fallen"]) | pieces) & (1 << int(b["piece"]))) != 0})
-	return {"caption": "QUEST", "text": "", "sub": "", "lines": lines}
+	return {"caption": "QUEST", "text": "", "sub": QOF.t("huntBanner") if QOF.on() else "", "lines": lines}
 
 
 # --- the strongholds' reward (holds.gd): runedust, a page of the muster roll ---
@@ -453,6 +572,8 @@ func hunt_banner(seen: bool, dt: float) -> Dictionary:
 ## (`wait`: seconds it lies hidden under the floor first, its age counted up from -wait: the Fleshmancer's, loot.gd FLESH_DUST,
 ## DUST_WAIT; the strongholds' and the Bells' none)
 func drop_dust(at: Vector2, n: int, wait := 0.0) -> void:
+	if main.daily != null:
+		return
 	_thing("dust", main.loot._scatter(at), n, wait)
 
 
@@ -467,7 +588,7 @@ func roll_page_at(at: Vector2) -> void:
 	for t in _things:
 		if t["what"] == "roll":
 			lying += 1
-	if roll_pages + lying >= int(Q["muster"]["pages"]):
+	if roll_pages + lying >= pages_need() or (QOF.on() and roll == "given"):
 		return
 	_thing("roll", main.loot.floor_near(at), 0)
 
@@ -483,7 +604,7 @@ func _thing(what: String, at: Vector2, n: int, wait := 0.0) -> void:
 	var label = null
 	if what != "dust":
 		label = Loot._Tag.new()
-		label.text = str(T["pieceLabel"]) if what == "piece" else str(T["rollLabel"])
+		label.text = str(T["pieceLabel"]) if what == "piece" else (QOF.t("rollLabel") if QOF.on() else str(T["rollLabel"]))
 		label.color = PIECE
 		label.z_index = 60
 		node.add_child(label)
@@ -509,18 +630,18 @@ func _took(t: Dictionary) -> void:
 			var k := taken()
 			main.fx.float_text(h.world.x, h.world.y, "WARD-STONE %d / 3" % k, QuestLook.name_color(PIECE))
 			main.sfx.play("rare")
-			main.loot.say(str(T["pieceGot"][k - 1]), MSG_QUEST)
+			main.loot.say(QOF.t("huntPiece", {"k": k}) if QOF.on() else str(T["pieceGot"][k - 1]), MSG_QUEST)
 			if k >= 3:
-				main.loot.say(str(T["piecesWhole"]), MSG_QUEST)
+				main.loot.say(QOF.t("huntWhole") if QOF.on() else str(T["piecesWhole"]), MSG_QUEST)
 		"roll":
-			roll_pages = mini(int(Q["muster"]["pages"]), roll_pages + 1)
+			roll_pages = mini(pages_need(), roll_pages + 1)
 			main.sfx.play("rare")
-			main.loot.say(str(T["rollGot"][roll_pages - 1]), MSG_QUEST)
-			main.fx.float_text(h.world.x, h.world.y, "MUSTER ROLL %d / %d" % [roll_pages, int(Q["muster"]["pages"])], QuestLook.name_color(PIECE))
+			main.loot.say(QOF.t("rollGot") if QOF.on() else str(T["rollGot"][roll_pages - 1]), MSG_QUEST)
+			main.fx.float_text(h.world.x, h.world.y, QOF.t("rollFloat") if QOF.on() else "MUSTER ROLL %d / %d" % [roll_pages, int(Q["muster"]["pages"])], QuestLook.name_color(PIECE))
 			# (THE MUSTER ROLL: his first page taken, he is taught; once, at the top, how many he has)
 			if MUSTER_QUEST and not roll_taught:
 				roll_taught = true
-				if roll_on() and (roll == "found" or roll == "asked") and roll_pages < int(Q["muster"]["pages"]):
+				if roll_on() and (roll == "found" or roll == "asked") and roll_pages < pages_need():
 					_tell_top("more")
 
 
@@ -576,7 +697,7 @@ func hollow_line() -> String:
 func roll_step() -> String:
 	if not roll_on() or roll == "" or roll == "given":
 		return ""
-	if roll_pages >= int(Q["muster"]["pages"]):
+	if roll_pages >= pages_need():
 		return "back"
 	for t in _things:
 		if t["what"] == "roll":
@@ -732,7 +853,7 @@ func roll_banner(seen: bool, dt: float) -> Dictionary:
 		if _roll_top.is_empty():
 			return {}
 	var key: String = _roll_top["key"]
-	var top: Array = R["top"][key]
+	var top: Array = QOF.D()["text"]["rollTop"] if key == "page" and QOF.on() else R["top"][key]
 	var text: String = top[0]
 	var sub: String = top[1]
 	match key:
@@ -751,7 +872,7 @@ func hold_won(_n: int) -> void:
 	if not roll_on() or roll == "given" or roll_taught:
 		return
 	_roll_line = float(R["lineAfter"])
-	if roll_pages >= int(Q["muster"]["pages"]):
+	if roll_pages >= pages_need():
 		roll_taught = true
 
 
@@ -858,6 +979,9 @@ func pick_taken(by: String) -> void:
 
 ## What E would do here, of the quest line: [shown, what].
 func prompt() -> Array:
+	# (THE DAILY FLOOR: nothing drops in it, so no altar asks for his words)
+	if main.daily != null:
+		return ["", ""]
 	if holds != null and is_instance_valid(holds) and str(holds.prompt[0]) != "":
 		return [holds.prompt[0], "altar"]
 	if rooms != null and is_instance_valid(rooms) and str(rooms.prompt[0]) != "":
@@ -1077,6 +1201,9 @@ var _town_mask: Array[Vector2i] = []
 ## (for the checks) What of the town is seen on the screen now, as _frame_town counts it: its cells seen, of how many; where its
 ## picture is on the screen.
 func town_seen_now() -> Dictionary:
+	# (the Ledge Road anew tells it of its own town: ledge_anew.gd)
+	if main.look != null and main.look.anew != null and main.look.anew.has_method("town_seen"):
+		return main.look.anew.town_seen()
 	var sky = main.look.sky_town() if main.look != null else null
 	if sky == null or _town_mask.is_empty():
 		return {"seen": 0, "of": maxi(1, _town_mask.size()), "at": Vector2.ZERO}
@@ -1156,6 +1283,7 @@ class _Thing extends Node2D:
 	var n := 0
 	var age := 0.0
 	var _pic
+	var _own: Sprite2D
 
 	func _ready() -> void:
 		# (its picture stands among the figures by its own depth: loot.gd _FilmPic, beside this in the same layer)
@@ -1186,6 +1314,14 @@ class _Thing extends Node2D:
 				q.main.look.spot(position / 2.0 + Vector2(0, -3), 14.0, 0.35)
 			return
 		var pop := sin(age / 0.4 * PI) * 9.0 if age < 0.4 else 0.0
+		# (QUESTS_ONE_FLOOR: the muster roll its own picture)
+		if what == "roll" and QOF.on():
+			_pic.visible = false
+			if _own == null:
+				_own = QOF.picture("roll")
+				add_child(_own)
+			_own.position.y = -roundf(pop) * 2.0
+			return
 		_pic.put("q6_piece" if what == "piece" else "q6_roll", 0, position, d - 0.2, pop * 2.0)
 
 
@@ -1264,6 +1400,10 @@ class _Marks extends Node2D:
 				if q.MARK_CLEAR and foot.y + 2.5 > name.y - 1.0 and foot.y - 18.5 < name.y + 6.0:
 					foot = Vector2(name.x, name.y - 4.0)
 				at.append(foot)
+		# (ONE FLOOR IS ONE RUN: over the waypoint home at the floor's end, once it is there)
+		elif main.OneFloor.here(main):
+			if q.turn_in_for() != "" and main.home_way != null and main.home_way.open():
+				at.append(Iso.to_screen(main.home_way.at.x, main.home_way.at.y) / 2.0 - Vector2(0, WAY_MARK_LIFT + 30.0))
 		elif main.map != null and main.map.waypoint != null and q.turn_in_for() != "":
 			var w := Vector2(float(main.map.waypoint["x"]), float(main.map.waypoint["y"]))
 			if main.look != null and main.look.data.has("waypoint"):
@@ -1278,6 +1418,9 @@ class _Marks extends Node2D:
 					var head: float = m._head() + m._lift / 2.0
 					var stack := 15.0 + 13.0 + 11.0 + 6.0 if not m.carries.is_empty() else 30.0
 					at.append(m.position / 2.0 - Vector2(0, head + stack))
+		# (THE QUESTS, ONE FLOOR EACH: over each beast of the ward-stone's hunt, and the Queen, her feather asked for, once seen)
+		for m in q.marked():
+			at.append(m.position / 2.0 - Vector2(0, m._head() + m._lift / 2.0 + (45.0 if not m.carries.is_empty() else 30.0)))
 		# (THE SONGBIRD MADE PLAIN: over the broken bird's name before the throne, the King fallen: act3/quest1620.gd)
 		var q16 = main.get("quest1620")
 		if not main.is_home(main.place) and q16 != null:

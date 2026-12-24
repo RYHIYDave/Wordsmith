@@ -16,6 +16,12 @@ static var dry := false
 
 ## Back pressed: "quit" (the start screen's menu: saved, the app left) or "escape" (as Esc).
 static func pressed(main) -> String:
+	# (THE DAILY FLOOR's panel over everything: it closes; the end's is left by its own button: daily/daily_panel.gd)
+	if main.has_node("DailyPanel"):
+		var dp = main.get_node("DailyPanel").get_child(0)
+		if not dp.at_end:
+			dp.close()
+		return "daily"
 	if main._title != null:
 		var ts = main._title.get_child(0) if main._title.get_child_count() > 0 else null
 		if ts != null and ts.get("cards") == null and not bool(ts.get("lex_open")) and str(ts.get("page")) == "menu":

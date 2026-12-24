@@ -2,7 +2,7 @@
 ## with ratking_herald, _grate, _knot, _giant and _parts.ts, baked by tools/bake_ratking_entrance.ts). Behind RATKING_INTRO, off: `--ratkingintro=1`.
 ## NOBODY IS THERE as you come (`wait`): a grating stands low in the far wall, in the line of one of his sluices, black behind it.
 ## No gate: it begins as the hero comes into his ground, and he walks on to a mark (`walk`) while the camera is at the grating.
-##   ONE SMALL FAT RAT with a crown of glass squeezes out between the bars, marches, unrolls his paper: "Hear ye! Hear ye!"; one grand step
+##   ONE SMALL FAT RAT with a crown of glass squeezes out between the bars, marches, shakes out a strip of cloth: "Hear ye! Hear ye!"; one grand step
 ##   more, and his tail, tied to something, snaps taut: flat on his face on "...Squeak!". Silence. Up, the crown over one eye; he looks at the
 ##   tail, at you, takes it over his shoulder and hauls. Eyes open behind the bars. The iron bulges, BURSTS, and the rest of him comes out over
 ##   him: it rears into THE KING, one enormous rat made of rats, the small one on its brow. He sets his crown straight. The King comes down on
@@ -10,6 +10,8 @@
 ## IT TOUCHES NOBODY. The hole in the wall is left, a picture on the wall and no more: his ground is the ground it was.
 ## HIS PICTURES HERE ARE A FIGURE OF THEIR OWN (ratking_entrance), let go of as his fight begins: his fight's files not touched.
 extends RefCounted
+
+const Ink := preload("res://scripts/ink.gd")
 
 static var RATKING_INTRO := false
 
@@ -48,7 +50,7 @@ const ENTRANCE := {
 	"beats": [
 		{"t": 0.0, "do": "clip", "clip": "scene", "from": 0.004},
 		{"t": 0.05, "do": "own", "fn": "low", "name": "rat_aggro", "db": -19.0, "pitch": 1.5},
-		{"t": T.LINE - 0.06, "do": "sound", "name": "page_turn", "db": -5.0},
+		{"t": T.LINE - 0.06, "do": "sound", "name": "swing", "db": -9.0},
 		{"t": T.LINE, "do": "own", "fn": "his_line", "secs": T.FACE + 0.3 - T.LINE, "says": true},
 		{"t": T.SQUEAK - 0.02, "do": "own", "fn": "squeak"},
 		{"t": T.SQUEAK - 0.02, "do": "sound", "name": "chain_snap", "db": -12.0},
@@ -218,7 +220,7 @@ class Scene extends Node:
 	var _arch: Sprite2D
 	var _bars: Sprite2D
 	var _over: Array[Sprite2D] = []
-	var _paper: Sprite2D
+	var _strip: Sprite2D
 	var _shade: Sprite2D
 	var _fly: Array = []
 	var _run: Array = []
@@ -261,7 +263,7 @@ class Scene extends Node:
 		var tex := AtlasTexture.new()
 		tex.atlas = art.sheets[int(f[0])]
 		tex.region = Rect2(f[1], f[2], f[3], f[4])
-		s.texture = tex
+		Ink.wear(s, tex)
 		s.scale = Vector2.ONE * 2.0 / d
 		s.offset = -Vector2(p["ax"], p["ay"]) * d - Vector2(0, float(s.get_meta("before")) * d / 2.0)
 
@@ -290,7 +292,7 @@ class Scene extends Node:
 		m._sprite.offset = f["offset"]
 		m._sprite.scale = Vector2.ONE * float(f["scale"]) * m.look
 		m._sprite.region_enabled = false
-		m._sprite.material = own_art.paint()
+		m._sprite.material = own_art.own()
 		RK.Riders.on(m, own_art)
 		for s in _over:
 			s.visible = false
@@ -339,7 +341,7 @@ class Scene extends Node:
 			if i < now.size():
 				_show_on(_over[i], int(now[i]))
 		_giant(t)
-		_paper_step(t)
+		_strip_step(t)
 		_shadow(t)
 		_flies(dt)
 		_runs(dt)
@@ -386,28 +388,28 @@ class Scene extends Node:
 			s.position = e["p"]
 			s.z_index = 1
 
-	## His paper: out of his hand as he is jerked, over and over down through the air, and left lying.
-	func _paper_step(t: float) -> void:
+	## His strip of cloth: out of his hand as he is jerked, over and over down through the air, and left lying.
+	func _strip_step(t: float) -> void:
 		if t < T.SQUEAK or t > T.REAR:
-			if _paper != null:
-				_paper.queue_free()
-				_paper = null
+			if _strip != null:
+				_strip.queue_free()
+				_strip = null
 			return
 		var u := t - T.SQUEAK
-		var P: Array = data["pics"]["paper"]
-		if _paper == null:
-			_paper = _put(int(P[0]), at, 0.0)
+		var P: Array = data["pics"]["strip"]
+		if _strip == null:
+			_strip = _put(int(P[0]), at, 0.0)
 		var k := clampf(u / 1.25, 0.0, 1.0)
 		var a := pt(136, 18, 24)
 		var b := pt(158, 26, 0)
-		_paper.set_meta("i", -1)
-		_show_on(_paper, int(P[int(k * 11.0) % 4 if k < 1.0 else 0]))
-		_paper.position = a.lerp(b, k) + Vector2(16.0 * sin(k * 9.0) * (1.0 - k), -58.0 * 4.0 * k * (1.0 - k) * (1.0 - 0.45 * k))
-		_paper.rotation = (1.0 - k) * 1.1 * sin(k * 9.0) - 0.5 * k
+		_strip.set_meta("i", -1)
+		_show_on(_strip, int(P[int(k * 11.0) % 4 if k < 1.0 else 0]))
+		_strip.position = a.lerp(b, k) + Vector2(16.0 * sin(k * 9.0) * (1.0 - k), -58.0 * 4.0 * k * (1.0 - k) * (1.0 - 0.45 * k))
+		_strip.rotation = (1.0 - k) * 1.1 * sin(k * 9.0) - 0.5 * k
 		# (down, it lies flat along the floor)
 		if k >= 1.0:
-			_paper.rotation = 1.05
-			_paper.scale = Vector2(_paper.scale.y, _paper.scale.y) * Vector2(0.62, 1.0)
+			_strip.rotation = 1.05
+			_strip.scale = Vector2(_strip.scale.y, _strip.scale.y) * Vector2(0.62, 1.0)
 
 	func _shadow(t: float) -> void:
 		_shade.visible = t > 0.2
@@ -541,12 +543,12 @@ class Scene extends Node:
 		done = true
 		if RK.RATKING_GIANT and OS.has_environment("WS_RK_TRACE"):
 			print("RATKING ENTRANCE waited %.2f s for his pictures; frames of any other giant: %d" % [waited, _other])
-		for s in _over + [_paper, _shade] + _fly.map(func(e): return e["s"]):
+		for s in _over + [_strip, _shade] + _fly.map(func(e): return e["s"]):
 			if s != null and is_instance_valid(s):
 				s.queue_free()
 		_over = []
 		_fly = []
-		_paper = null
+		_strip = null
 		if not is_instance_valid(m):
 			return
 		m.art = own_art

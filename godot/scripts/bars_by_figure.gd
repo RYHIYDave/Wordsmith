@@ -12,10 +12,17 @@ static var BARS_BY_FIGURE := true
 ## (figure: its own top, game pixels; only those whose top differs from the one they took by 3 or more)
 const TOPS := {
 	"bat4": 35.0, "brute4": 34.0, "qgolem4": 43.5, "wolf4": 26.5, "spawn4": 28.0, "climber8": 21.0, "turnkey8": 29.5,
+	# (the Turnkey painted anew, his cap; behind turnkey_anew.gd TURNKEY_ANEW)
+	"turnkey_anew": 44.0,
+	# (the Warden drawn anew, his horns; behind act1/warden2.gd WARDEN_REDRAW)
+	"warden2": 69.0,
+	# (and wearing the prison, the points of his gate: act1/warden_anew.gd)
+	"warden_anew": 70.0,
 }
 
 static var _arg := -1
 
+const DancersAnew := preload("res://scripts/dancers_anew.gd")
 ## THE NEW GUARDIAN'S OWN TOP (the release of 19 Dec 2026: guardian4, act1/brute2.gd GUARDIAN_REDRAW, a third bigger than the old
 ## guardian). Not in TOPS, he took his kind's: FIGURE_SIZE "brute", 28 (monster.gd _head: his kind is "brute"), and his bar, name and
 ## lock sign sat across his head and shoulders. His own, measured as TOPS' are (the front's first frame, game pixels over his
@@ -39,7 +46,7 @@ const MORE := {"unfinished2": 114.5, "reflection_2": 35.5}
 ## THE FLESHMANCER AND HIS APPRENTICE PAINTED ANEW (fleshmancer_anew.gd FLESH_ANEW, off): shown only behind that switch, so no switch of their own.
 ## Counted to the tip of the fire on the staff, the highest of his standing pictures, for it is in the fire that the bar lay; what a move raises it by
 ## is fleshmancer_anew.gd HIGH.
-const FLESH := {"fleshmancer_anew": 67.0, "minifm_anew": 55.0}
+const FLESH := {"fleshmancer_anew": 67.0, "minifm_anew": 55.0, "flesh_fight": 80.0}
 
 
 static func on() -> bool:
@@ -53,6 +60,9 @@ static func on() -> bool:
 
 ## Its figure's own top with the switch on, else -1 (FIGURE_SIZE's, as today).
 static func top_of(figure: String) -> float:
+	# (THE DANCERS AND THE SHADES ANEW, off: over their masks' tips: dancers_anew.gd)
+	if DancersAnew.DANCERS_ANEW and DancersAnew.top_of(figure) > 0.0:
+		return DancersAnew.top_of(figure)
 	if FLESH.has(figure):
 		return float(FLESH[figure])
 	if GUARDIAN_TOP and GUARDIAN.has(figure):

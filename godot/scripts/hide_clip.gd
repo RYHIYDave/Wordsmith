@@ -7,6 +7,9 @@
 ## corners each, and a shader on what stands that leaves out what falls inside them.
 extends RefCounted
 
+const Anew := preload("res://scripts/anew.gd")
+const Ink := preload("res://scripts/ink.gd")
+
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Dead2 := preload("res://scripts/act1/dead2.gd")
 const MOST := 8
@@ -133,6 +136,9 @@ static func outline(map: FloorMap, i: int, floor_at: float) -> PackedVector2Arra
 
 ## What of `node` falls inside the blocks `pts` is not drawn (none: drawn whole). Its material made once and kept.
 static func apply(node: CanvasItem, pts: PackedVector2Array) -> void:
+	# (a picture whose dots are places in a list of colours leaves it out itself: anew.gd)
+	if Anew.clipped(node, pts):
+		return
 	# (one whose own shader leaves it out itself, by the same numbers: fleshmancer_anew.gd ink)
 	if node.material is ShaderMaterial and node.material.has_meta("clips"):
 		var most := pts.duplicate()
@@ -149,13 +155,15 @@ static func apply(node: CanvasItem, pts: PackedVector2Array) -> void:
 		DesertInk.clipped(node, pts)
 		return
 	if pts.is_empty():
-		if node.material is ShaderMaterial and node.material.shader == shader():
+		if Ink.is_shader(node.material, shader()):
 			node.material.set_shader_parameter("n", 0)
 		return
-	if not (node.material is ShaderMaterial and node.material.shader == shader()):
+	if not Ink.is_shader(node.material, shader()):
 		var m := ShaderMaterial.new()
 		m.shader = shader()
 		node.material = m
+		if node is Sprite2D:
+			Ink.dress(node, node.texture)
 	var full := pts.duplicate()
 	full.resize(48)
 	node.material.set_shader_parameter("pts", full)

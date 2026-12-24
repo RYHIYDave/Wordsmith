@@ -14,8 +14,12 @@
 ## (Painters that draw on the game's canvas lay game pixels: here each is two picture pixels square.)
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const CN := preload("res://scripts/act1/cantor.gd")
+const Anew := preload("res://scripts/act1/cantor_anew.gd")
+const Voice := preload("res://scripts/act1/cantor_voice.gd")
 
 ## (art/mkit.ts FLAME: the bosses' warning's fire; art/cantor.ts SOUND: FLAME[1], SOCKET, PINK[3]; art/palette.ts P.black)
 const FLAME: Array[Color] = [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0")]
@@ -31,6 +35,8 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 	var at := Vector2(p["x"], p["y"])
 	var src = p.get("src")
 	var here: bool = src != null and is_instance_valid(src) and not src.dead
+	if Anew.CANTOR_ANEW and str(p["a1"]) in ["cantor:voice", "cantor:end", "cantor:sing"]:
+		return Voice.step(P, p, dt) and float(p["t"]) < float(p["dur"]) + 2.0
 	match str(p["a1"]):
 		"cantor:sing":
 			# (drawn only, while he makes the move it warns of)
@@ -74,7 +80,7 @@ static func _copy_step(P, p: Dictionary, dt: float) -> void:
 		if to.length() > 0.01:
 			p["fx"] = to.normalized().x
 			p["fy"] = to.normalized().y
-		p["hand"] = CN.hand_of(true, Vector2(p["fx"], p["fy"]))
+		p["hand"] = CN.hand_of(true, Vector2(p["fx"], p["fy"]), p.get("fig"))
 		P.sfx.play("echo", linear_to_db(0.4))
 	var T0 := maxf(0.0, T1 - dt * float(p.get("cr", 1.0)))
 	if T0 >= float(move["long"]):
@@ -100,6 +106,9 @@ static func _copy_step(P, p: Dictionary, dt: float) -> void:
 
 ## One of his copies seen now: its picture, among his (the end of his move, a beat behind him; then his last move).
 static func stands(P, p: Dictionary) -> void:
+	if Anew.CANTOR_ANEW:
+		Voice.stands(P, p)
+		return
 	if p["a1"] != "cantor:copy" or P.stands == null:
 		return
 	var s = p.get("fx_stand")
@@ -122,7 +131,7 @@ static func stands(P, p: Dictionary) -> void:
 		p["fx_stand"] = s
 	var f: Dictionary = fig.frame(float(p["fx"]), float(p["fy"]), list, i)
 	s.visible = true
-	s.texture = f["tex"]
+	Ink.wear(s, f["tex"])
 	s.flip_h = f["flip"]
 	s.scale = Vector2.ONE * float(f["scale"])
 	s.position = Iso.to_screen(p["x"], p["y"])
@@ -132,6 +141,9 @@ static func stands(P, p: Dictionary) -> void:
 # --- on the floor (in perils.gd _draw) ---
 
 static func draw(P, p: Dictionary) -> void:
+	if Anew.CANTOR_ANEW:
+		Voice.floor_of(P, p)
+		return
 	var t: float = p["t"]
 	var at := Vector2(p["x"], p["y"])
 	match str(p["a1"]):
@@ -280,11 +292,13 @@ static func _still(P, name: String, i: int, scr: Vector2, alpha: float) -> void:
 	if i < 0 or i >= L.size() or int(L[i]) < 0:
 		return
 	var q: Array = P._fx["pics"][int(L[i])]
+	Ink.among(P, P._sheet(int(q[0])))
 	P.draw_texture_rect_region(P._sheet(int(q[0])), Rect2(scr + Vector2(q[5], q[6]), Vector2(q[3], q[4])), Rect2(q[1], q[2], q[3], q[4]), Color(1, 1, 1, alpha))
 
 
-static func air(_P, _c: CanvasItem, _p: Dictionary) -> void:
-	pass
+static func air(P, c: CanvasItem, p: Dictionary) -> void:
+	if Anew.CANTOR_ANEW:
+		Voice.air_of(P, c, p)
 
 
 static func spots(_P, _p: Dictionary) -> void:

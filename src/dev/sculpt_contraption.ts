@@ -18,8 +18,10 @@ import { CANVAS3 } from '../art/skin';
 import type { GameView } from '../art/skin';
 import { add, cross, lerp3, mul, norm, sub } from '../art/skeleton';
 import type { V3 } from '../art/skeleton';
-import { Sculpt, draw, onBall, onCone, primLow } from './sculpt';
+import { LAST, Sculpt, draw, onBall, onCone, primLow } from './sculpt';
 import type { Cone, Drawn, Ell } from './sculpt';
+import { paintMachineAnew } from '../art/machine_anew';
+import { TINKERER_ANEW } from '../art/tinkerer_anew';
 import { BRASS, HIDE, shadeOf } from './sculpt_classes';
 import { STEEL5 } from './sculpt_warlock';
 
@@ -663,6 +665,10 @@ export function sculptContraptionBuild(view: GameView, build: ContraptionBuild, 
   scaleBy(sc, CONTRAPTION_SCALE * grow);
   CONTRAPTION_MOUTH.p = mul(CONTRAPTION_MOUTH.p, CONTRAPTION_SCALE * grow);
   shotAtBy((q) => mul(q, CONTRAPTION_SCALE * grow));
+  if (TINKERER_ANEW.on) {
+    LAST.sc = sc;
+    return paintMachineAnew(sc, view, FRIEND_RIM, false, build === 'tripod' ? (ammo === 'energy' ? 'coil' : 'mortar') : undefined);
+  }
   return draw(sc, view, CANVAS3.ax, CANVAS3.ay, CANVAS3, undefined, FRIEND_RIM);
 }
 

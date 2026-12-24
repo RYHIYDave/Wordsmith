@@ -173,6 +173,11 @@ const TARGETS := {
 
 ## (the good player's reaction, real seconds; his pace; his evade, one every so many seconds at most)
 var REACT := 0.25
+## (more than nothing: he keeps so many tiles off, and goes back from him who comes nearer)
+var KEEP := 0.0
+## (the Cantor's fight done over, for his film: so many of his singers struck down before himself; and the laying he is fought in)
+var SINGERS_FIRST := 0
+var lay := ""
 const PACE := 4.6
 ## (WS_PROFILE_EVADE: seconds between his evades at most; "0", he never evades, and walks out of all, as the Brawler: part y2)
 var EVADE_EVERY := 4.0
@@ -216,6 +221,8 @@ func _trial(cls: String, f: int) -> void:
 		M.go_final()
 		await M._wait(2.0)
 	else:
+		if lay != "":
+			M.visit_keep = {"place": "floor%d" % f, "layout": lay}
 		await M.go_to("floor%d" % f, "down")
 		await M._wait(1.5)
 	M.loot.derive()
@@ -414,6 +421,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		boss.wake_up()
 		mate.wake_up()
 	h._place()
+	await M.scene_over()
 	# (what the record keeps of each, read now: the one who falls first is gone from the floor before the fight ends)
 	var b_life: float = boss.max_life
 	var b_basic := _basic_id(boss)
@@ -425,6 +433,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	var whole: float = h.max_barrier + h.max_life
 	var melee: bool = cls in ["warrior", "brawler"]
 	var reach := 1.5 if melee else 4.5
+	if KEEP > 0.0:
+		reach = KEEP
 	# (THE DROWNED EYE: his tentacles stand where they are and never come to him: a hero whose first move is short (the Warlock's
 	# rake, 2.6) stands within its own reach of them, not 4.5 off)
 	if kind == "eye" and h.kit != null:
@@ -608,6 +618,9 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				# (his fight's own name for what struck: colossus.gd _handle keeps it)
 				mv = str(boss.h2.a1.get("lastBy", ""))
 				idx = 1
+			if kind == "amalgam" and str(lb.get("mark", "")) != "":
+				# (a skull of its rain, an arm out of the floor: named for what it is, whatever it is doing by then)
+				mv = {"am_drop": "rain", "am_arm": "floorArms", "am_grasp": "floorArms"}.get(str(lb["mark"]), mv)
 			var fell: bool = float(lb.get("dmg", 0.0)) >= pl - 0.01
 			var top: float = took * float(lb.get("roll_k", 1.0))
 			blows.append({"t": t, "mv": mv, "idx": idx, "share": took / whole, "top": top / whole, "hard": float(lb.get("hard", 1.0)), "fell": fell})
@@ -655,13 +668,18 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			if not b_on:
 				continue
 			# (the Ossuary Amalgamation's skulls and floor arms carry its blow, not itself: read as its own)
-			if p.get("src") == boss or p.get("of") == boss or (kind == "amalgam" and str(p["kind"]) in ["am_drop", "am_arm"]):
+			if p.get("src") == boss or p.get("of") == boss or (kind == "amalgam" and str(p["kind"]) in ["am_drop", "am_arm", "am_grasp"]):
 				_mark_danger(boss, p, t, dangers, warned)
 				if str(p["kind"]) == "warn":
 					mark_t = t
-		if kind == "warden":
+		if kind == "warden" and boss.h2 == null:
 			_warden_bolts(boss, t, dangers, warned)
-		if kind == "cantor":
+		if kind == "cantor" and b_on and boss.h2 != null and "told" in boss.h2:
+			for d in boss.h2.told:
+				d["until"] = t + float(d["lasts"])
+				_born(boss, d, t, dangers, warned)
+			boss.h2.told.clear()
+		elif kind == "cantor":
 			_cantor_copies(boss, t, dangers, warned)
 		if kind == "ratking":
 			_ratking_words(boss, t, dangers, warned)
@@ -705,6 +723,14 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				print("BOSSPROFILE trace %.2f dodging: at %s way %s dist %.2f left %.2f; his act %s, held %.2f, pace %.2f slow_t %.2f knock_t %.2f kit %s move %s channel %s" % [t, h.world, way, esc["dist"], esc["left"], h._act, h.held, h.walk_pace(), h._slow_t, h._knock_t, h.kit, (h.kit.move if h.kit != null else {}).keys(), (h.kit.channel if h.kit != null else {}).keys()])
 			continue
 		dodging = 0.0
+		# (and says when he must get out of where he is, and which way: the Warden's gate)
+		if good and is_instance_valid(lead) and lead.h2 != null and lead.h2.has_method("way_out"):
+			var wo: Vector2 = lead.h2.way_out(h, REACT)
+			if wo != Vector2.ZERO:
+				h.auto_attack = false
+				h.auto_whirl = false
+				h.auto_dir = Iso.to_screen(wo.x, wo.y).normalized() if wo.length() > 0.01 else Vector2.ZERO
+				continue
 		if cls == "brawler":
 			h.auto_change = false
 		# (THE CARELESS PLAYER caught in a move of many blows, the whirl's chains: out after the fifth, as rule 3c counts it, and kept
@@ -735,12 +761,17 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		if go and not held_off:
 			var wd := to.normalized()
 			h.auto_dir = Iso.to_screen(wd.x, wd.y).normalized()
+		elif KEEP > 0.0 and dl < KEEP - 1.0 and boss.mgr.clear(h.world.x - to.normalized().x * 0.6, h.world.y - to.normalized().y * 0.6, 0.3):
+			h.auto_dir = -Iso.to_screen(to.normalized().x, to.normalized().y).normalized()
 		else:
 			h.auto_dir = Vector2.ZERO
 		# (the good player swings only with the boss in his reach, and not on the edge of what is coming)
 		var swing: bool = (not good or (dl <= reach + tr + 0.3 and not (held_off and melee))) and bool(tg.get("real", true))
 		h.auto_attack = swing
 		h.auto_whirl = swing
+		# (the Tinkerer's big shot held till it is full and let go, as she is played; let go at once it was three tenths of one)
+		if h.cls == "tinkerer" and h.kit != null and not h.kit.TK.TINK_TURRETS:
+			h.kit.hold_auto = swing and h.kit.golems.any(func(g): return g["act"] == "charge" and float(g["act_t"]) < 1.0)
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	h.auto_whirl = false
@@ -814,9 +845,18 @@ static func _basic_id(boss) -> String:
 
 ## A move of his begun: what it will strike, as a player reads it from his start.
 func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
+	# (one that tells his dangers himself: `told`)
+	if boss.h2 != null and "told" in boss.h2:
+		return
 	var A := _acts(boss)
 	var i := int(act.get("i", -1))
 	if i < 0 or i >= A.size():
+		return
+	# (one whose own rules say what is coming, each as a player reads it: the Warden wearing the prison, act1/warden_anew.gd)
+	if boss.h2 != null and boss.h2.has_method("danger"):
+		for x in boss.h2.danger(boss, act, h):
+			x["until"] = t + float(x["until"])
+			_born(boss, x, t, dangers, warned)
 		return
 	var a: Dictionary = A[i]
 	var id := str(a["id"])
@@ -833,6 +873,16 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		var e := SR.HERO_R * 0.5 + PAD
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
+		# (painted anew they fight otherwise: each move's reach and time read off their own rules: act2/pair/duet.gd danger)
+		if boss.h2.get("duet") != null:
+			d = boss.h2.duet.danger(boss, id, rate, PAD)
+			if not d.is_empty():
+				d["until"] = t + float(d["until"])
+				d["label"] = id
+				d["b"] = boss
+				d["act"] = act
+				_born(boss, d, t, dangers, warned)
+			return
 		match id:
 			"scraper:snap":
 				d = {"shape": "circle", "c": SR.ahead(at, f, SR.SNAP_AT.x, SR.SNAP_AT.y), "r": SR.SNAP_R + e, "len": SR.SNAP_HIT / rate,
@@ -860,7 +910,7 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 	if kind == "chained":
 		match id:
 			"lash":
-				d = {"shape": "lane", "at": boss.world, "face": boss.face, "hand": int(act["hand"]), "f0": -0.5, "f1": 4.5, "l0": -1.7, "l1": 0.9,
+				d = {"shape": "lane", "at": boss.world, "face": boss.face, "hand": int(act.get("hand", 0)), "f0": -0.5, "f1": 4.5, "l0": -1.7, "l1": 0.9,
 					"len": Chained.LASH_HITS[0] / rate, "until": t + (Chained.LASH_HITS[1] + 0.05) / rate}
 			"breakL", "breakBall":
 				d = {"shape": "circle", "c": boss.world, "r": Chained.SNAP["r"] + PAD, "len": Chained.SNAP["at"] / rate, "until": t + (Chained.SNAP["at"] + 0.1) / rate}
@@ -872,7 +922,7 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# known then: headsman.gd _acting)
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
-		var hand := int(act["hand"])
+		var hand := int(act.get("hand", 0))
 		match id:
 			"lunge":
 				# (the blade round low before him, at 3.7 tiles, from his right to his left)
@@ -900,7 +950,7 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# floor's arms read from their marks as they are laid; its bursting strikes nothing)
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
-		var hand := int(act["hand"])
+		var hand := int(act.get("hand", 0))
 		match id:
 			"fan":
 				d = {"shape": "fn", "fn": _am_fan.bind(at, f, hand), "show": float(Amalgam.FAN["mark"]) / rate,
@@ -930,6 +980,17 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# smash the ring where his club lands and the line under it; his slam the crack's lane; his rush the lane he runs; his war cry
 		# the ring round him. The Wolf's bite its ring and the line under its jaws; its claw's arc (three rakes); its lunge the lane
 		# it goes through; its cloud the round of its claws. The howl strikes nothing (its wolves are its own))
+		# (THE CHIEFTAIN PAINTED ANEW, his new fight: act1/chief_anew_fight.gd; each read as it is seen, from where he is now)
+		if kind == "warchief" and boss.h2.fight != null and not id in ["warchief:slam", "warchief:rush"]:
+			var F = boss.h2.fight
+			match id:
+				"warchief:swipe":
+					_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return F.reaches(q, PAD), "len": 0.5, "until": t + 0.64, "act": act, "label": id}, t, dangers, warned)
+				"warchief:hill", "warchief:fury":
+					_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return F.rolls_over(q, PAD), "len": 0.7, "until": t + 3.0, "act": act, "label": id}, t, dangers, warned)
+				"warchief:uproot":
+					_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return F.lands_on(q, PAD), "len": 1.2, "until": t + 9.0, "act": act, "label": id}, t, dangers, warned)
+			return
 		var p: Dictionary = boss.h2.act_peril()
 		if p.is_empty():
 			return
@@ -961,7 +1022,7 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# its echo round that spot, read as one from his start; his shout the wave out before him and back, from his start; his
 		# copies and his rockfall strike nothing themselves: their rocks and the copies' moves are read as they come, _mark_danger
 		# and _cantor_copies)
-		var s := CN.singer(boss.world, boss.face, int(act["hand"]))
+		var s := CN.singer(boss.world, boss.face, int(act.get("hand", 0)))
 		match id:
 			"cantor:strike":
 				d = {"shape": "fn", "fn": _cn_strike.bind(s), "len": 1.0 / rate, "until": t + (1.0 + float(CN.STRIKE["echo"]) + 0.05) / rate}
@@ -984,6 +1045,11 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 				d = {"shape": "fn", "fn": _qn_gust.bind(at, f), "len": hit / rate, "until": t + (hit + 0.05) / rate}
 			"queen:dive":
 				d = {"shape": "fn", "fn": _qn_dive.bind(at, f), "len": hit / rate, "until": t + (hit + 0.05) / rate}
+			"queen:drop", "queen:home":
+				# (PAINTED ANEW, her switch: her drop, read from the moment her shadow stands still: all round it)
+				if not QN.Anew2.QUEEN_ANEW:
+					return
+				d = {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(boss.world) <= QN.Anew2.R + PAD, "show": (hit - QN.Anew2.STILL) / rate, "len": QN.Anew2.STILL / rate, "until": t + (hit + 0.05) / rate}
 			_:
 				return
 	elif kind == "crier":
@@ -1018,7 +1084,10 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# patients he raises are his crowd, as today))
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
-		var hand := int(act["hand"])
+		var hand := int(act.get("hand", 0))
+		if not boss.h2.has_method("size_of"):
+			# (his new fight has moves of its own, ph_fight.gd: not told here)
+			return
 		match id:
 			"physician:rap":
 				var show: float = (float(PH.RAP9_HOLD[0]) - 0.15) / rate
@@ -1039,7 +1108,7 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# (_mark_danger); his Hush strikes nothing)
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
-		var hand := int(act["hand"])
+		var hand := int(act.get("hand", 0))
 		var e: float = CE.HERO_R * 0.5 + PAD
 		match id:
 			"censor:slash":
@@ -1065,7 +1134,7 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# their landing. Her snare and the Eleven are read from their marks (_mark_danger); her steed forming and fading strikes nothing)
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
-		var hand := int(act["hand"])
+		var hand := int(act.get("hand", 0))
 		var e: float = PR.HERO_R * 0.5 + PAD
 		match id:
 			"princess:lash":
@@ -1094,7 +1163,7 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# are read from their marks (_mark_danger); his darts and his waltz strike nothing)
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
-		var hand := int(act["hand"])
+		var hand := int(act.get("hand", 0))
 		match id:
 			"prince:thrust":
 				var hit := float(PC.THRUST["hit"])
@@ -1201,7 +1270,7 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# (_kg_hush); his climb strikes nothing)
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
-		var hand := int(act["hand"])
+		var hand := int(act.get("hand", 0))
 		match id:
 			"gking:charge":
 				var C: Dictionary = KG.CHARGE
@@ -1242,6 +1311,9 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		var a1: Dictionary = boss.h2.a1
 		var f := Vector2(float(a1.get("fx", boss.face.x)), float(a1.get("fy", boss.face.y)))
 		var TU: Dictionary = WSB.D()["tune"]
+		if WSB.AR.on() and id in ["wsboss:charge", "wsboss:gore", "wsboss:stomp", "wsboss:frost"]:
+			_ws_turning(boss, act, id, t, rate, dangers, warned)
+			return
 		match id:
 			"wsboss:charge":
 				var o := Vector2(float(a1.get("x0", boss.world.x)), float(a1.get("y0", boss.world.y)))
@@ -1347,7 +1419,12 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 		"am_drop":
 			# (a skull of its rain: where it lands, from its shadow)
 			var left := -float(p["t"])
-			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p["n"]["r"]) + PAD * 0.5, "len": left, "until": t + left + 0.1, "label": "rain"}
+			var seen_for := minf(left, float(p["n"]["fly"]))
+			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p["n"]["r"]) + PAD * 0.5, "show": left - seen_for, "len": seen_for, "until": t + left + 0.1, "label": "rain"}
+		"am_grasp":
+			# (its arms in a ring that closes: inside it, and on it, until it has closed)
+			var left := float(p["n"]["warn"]) + float(p["n"]["shut"])
+			d = {"shape": "circle", "c": Vector2(p["x"], p["y"]), "r": float(p["n"]["r"]) + float(p["n"]["arm"]) + PAD * 0.5, "len": left, "until": t + left + 0.1, "label": "floorArms"}
 		"am_arm":
 			# (a hole of arms of the dead: where they burst up)
 			var left := float(p["hit"]) + float(p["n"]["up"]) - float(p["t"])
@@ -2290,7 +2367,7 @@ func _ws_mark(boss, p: Dictionary, t: float, dangers: Array, warned: Array) -> v
 			# (a meteor onto its mark: the round of its reach, from its mark showing (ws_paint.gd, its warning before it lands) to its
 			# landing; then the floor burning where it fell, as far as its burning reaches, dodged but not counted)
 			var land := -tp
-			var warn := float(WSB.A("FIRE")["warn"]) + 0.15
+			var warn: float = float(WSB.A("FIRE")["warn"]) + 0.15 if not WSB.AR.on() or int(p.get("aim", 0)) == 0 else float(WSB.AR.STONES["lead"])
 			var show := maxf(0.0, land - warn)
 			var R: float = WSB.sz(boss, "flame", "reach", float(TU["flame"]["reach"]))
 			if int(p.get("aim", 0)) != 0:
@@ -2300,7 +2377,7 @@ func _ws_mark(boss, p: Dictionary, t: float, dangers: Array, warned: Array) -> v
 			else:
 				_born(boss, {"shape": "circle", "c": c, "r": R + PAD * 0.5, "show": show, "len": land - show, "until": t + land + 0.1, "label": "wsboss:flame"}, t, dangers, warned)
 			var B: Dictionary = TU["flame"]["burn"]
-			d = {"shape": "circle", "c": c, "r": float(B["r"]) + PAD * 0.5, "show": land + 0.3, "len": 30.0, "until": t + land + float(p["dur"]) - 0.6,
+			d = {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(Vector2(p["x"], p["y"])) <= float(B["r"]) + PAD * 0.5, "show": land + 0.3, "len": 30.0, "until": t + land + float(p["dur"]) - 0.6,
 				"quiet": true, "label": "burning", "left_fn": func() -> float: return 0.8}
 		"orb":
 			# (Lightning's orb: its burst, the round of its reach about it where it hangs swelling, from its swelling marked to its
@@ -2456,6 +2533,59 @@ static func _ws_slam(q: Vector2, p: Dictionary, L: Dictionary, O: Vector2, mk: f
 
 
 ## (the charge: real seconds till the boar's front, running down its lane, comes past where he stands)
+## THE WARPED WORDSMITH ANEW turns with the hero until his move is locked (ws_anew_rules.gd LOCK): his charge, gore, stomp and ice read where he points now, not where he began.
+func _ws_turning(boss, act, id: String, t: float, rate: float, dangers: Array, warned: Array) -> void:
+	var TU: Dictionary = WSB.D()["tune"]
+	var a1: Dictionary = boss.h2.a1
+	var face := func() -> Vector2: return Vector2(float(a1.get("fx", boss.face.x)), float(a1.get("fy", boss.face.y)))
+	var from := func() -> Vector2: return Vector2(float(a1.get("x0", boss.world.x)), float(a1.get("y0", boss.world.y)))
+	var o: Vector2 = from.call()
+	var d := {"shape": "fn", "act": act, "label": id}
+	match id:
+		"wsboss:charge":
+			var half: float = WSB.AR.WIDE + PAD
+			d["fn"] = func(q: Vector2) -> bool:
+				var u: Vector2 = (q - o).rotated(-(face.call() as Vector2).angle())
+				return absf(u.y) <= half and u.x >= -1.4 - PAD and u.x <= float(a1.get("lane", 6.0)) + 1.9 + PAD
+			d["len"] = float(WSB.A("CHARGE_STRIKE")[0]) / rate
+			d["until"] = t + (float(WSB.A("CHARGE_SKID")[1]) + 0.05) / rate
+			d["left_fn"] = func() -> float: return _ws_charge_left(boss, act, o, face.call())
+		"wsboss:gore":
+			var hit := float(WSB.A("GORE")["hit"])
+			d["fn"] = func(q: Vector2) -> bool: return _ws_gore(q, o, face.call(), float(TU["gore"]["reach"]) + PAD, WSB.AR.GORE_HALF + 0.1)
+			d["len"] = hit / rate
+			d["until"] = t + (hit + 0.05) / rate
+		"wsboss:stomp":
+			var S: Dictionary = WSB.A("STOMP")
+			var R := float(TU["stomp"]["reach"])
+			var band := float(TU["stomp"]["band"])
+			var hit := float(S["hit"])
+			var foot := func() -> Vector2: return o + (face.call() as Vector2) * float(TU["stomp"]["foot"])
+			d["fn"] = func(q: Vector2) -> bool: return q.distance_to(foot.call()) <= R + band + PAD
+			d["len"] = hit / rate
+			d["until"] = t + hit / rate + float(S["rings"][2]) + float(S["ringLong"]) + 0.1
+			d["left_fn"] = func() -> float: return _ws_rings_left(act, foot.call(), R, band, hit, rate)
+		"wsboss:frost":
+			var hit := float(WSB.A("FROST")["hit"])
+			var rr: float = float(TU["frost"]["reach"]) + 0.25 + PAD
+			var last := hit
+			for st in WSB.D()["ice"]["steps"]:
+				last = maxf(last, float(st["t"]))
+			var pts := func() -> Array:
+				var f: Vector2 = face.call()
+				if a1.get("_ice_at") != f:
+					a1["_ice_at"] = f
+					var s0: Vector2 = o + f * float(WSB.D()["ice"]["from"])
+					a1["_ice"] = (WSB.D()["ice"]["steps"] as Array).map(func(st): return [WSB.art_at(s0.x, s0.y, f.x, f.y, float(st["a"]), float(st["b"])), float(st["t"])])
+				return a1["_ice"]
+			d["fn"] = func(q: Vector2) -> bool: return _ws_ice(q, pts.call(), rr)
+			d["show"] = 0.2 / rate
+			d["len"] = (hit - 0.2) / rate
+			d["until"] = t + hit / rate + (last - hit) + 0.15
+			d["left_fn"] = func() -> float: return _ws_ice_left(act, pts.call(), rr, hit, rate)
+	_born(boss, d, t, dangers, warned)
+
+
 func _ws_charge_left(boss, act, o: Vector2, f: Vector2) -> float:
 	if not is_instance_valid(boss) or act == null:
 		return 0.0
@@ -2624,7 +2754,7 @@ static func _ws_wild(q: Vector2, p: Dictionary) -> bool:
 		return false
 	var spots: Array = p.get("lay", {}).get("spots", [])
 	for s in spots:
-		if q.distance_to(Vector2(s["x"], s["y"])) <= float(W["boom"]["reach"]) + PAD:
+		if q.distance_to(Vector2(s["x"], s["y"])) <= (float(WSB.AR.WILD["whole"]) if WSB.AR.on() else float(W["boom"]["reach"])) + PAD:
 			return true
 	for l in p.get("lay", {}).get("links", []):
 		var a: Dictionary = spots[int(l[0])]
@@ -2635,7 +2765,7 @@ static func _ws_wild(q: Vector2, p: Dictionary) -> bool:
 		var v := Vector2(b["x"], b["y"]) - A
 		var L := maxf(0.0001, v.length())
 		var u := (q - A).dot(v) / (L * L)
-		if u >= 0.0 and u <= 1.0 and absf((-(q.x - A.x) * v.y + (q.y - A.y) * v.x) / L) <= float(W["arc"]["half"]) + PAD:
+		if u >= 0.0 and u <= 1.0 and absf((-(q.x - A.x) * v.y + (q.y - A.y) * v.x) / L) <= (float(WSB.AR.WILD["way"]) if WSB.AR.on() else float(W["arc"]["half"])) + PAD:
 			return true
 	return false
 
@@ -2645,12 +2775,15 @@ func _ws_wild_left(p: Dictionary) -> float:
 	var tp := float(p["t"])
 	var best: float = WSM.wild_boom() - tp
 	for s in p.get("lay", {}).get("spots", []):
-		if float(s["t"]) > tp and h.world.distance_to(Vector2(s["x"], s["y"])) <= float(W["boom"]["reach"]) + PAD:
+		if float(s["t"]) > tp and h.world.distance_to(Vector2(s["x"], s["y"])) <= (float(WSB.AR.WILD["whole"]) if WSB.AR.on() else float(W["boom"]["reach"])) + PAD:
 			best = minf(best, float(s["t"]) - tp)
 	return maxf(0.02, best)
 
 
 func _born(boss, d: Dictionary, t: float, dangers: Array, warned: Array) -> void:
+	if not d.has("len"):
+		# (a move of a new fight it has no measure for)
+		return
 	# (a mark that shows a moment after it is laid: `show` seconds on)
 	d["born"] = t + float(d.get("show", 0.0))
 	# (whose it is: floor 13's pair each his own)
@@ -2786,6 +2919,11 @@ func _escape(boss, dangers: Array, t: float) -> Dictionary:
 ## body in phase 3 where it is reached; none (between his phases): the stone's back edge, his middle, and no swing.
 func _target(boss) -> Dictionary:
 	# (THE CANTOR'S CHOIR, boss_shapes.gd: while it sings, the good player of its film goes for its nearest singer first)
+	if SINGERS_FIRST > 0 and boss.h2 != null and "singers" in boss.h2:
+		var up: Array = boss.h2.singers.filter(func(o): return is_instance_valid(o) and not o.dead)
+		if not up.is_empty() and boss.h2.singers.size() - up.size() < SINGERS_FIRST:
+			up.sort_custom(func(x, y): return h.world.distance_to(x.world) < h.world.distance_to(y.world))
+			return {"at": up[0].world, "r": float(up[0].r), "real": true}
 	var ft := Shapes.film_target(boss, h)
 	if not ft.is_empty():
 		return ft
@@ -2793,7 +2931,7 @@ func _target(boss) -> Dictionary:
 		# (FLOOR 13'S PAIR: the nearer of the two standing; kept on him till the other is 2 tiles nearer, or he falls)
 		var stand: Array = [_boss, _partner].filter(func(x): return x != null and is_instance_valid(x) and not x.dead)
 		if stand.is_empty():
-			return {"at": boss.world, "r": float(boss.r), "real": false}
+			return {"at": boss.world if is_instance_valid(boss) else h.world, "r": float(boss.r) if is_instance_valid(boss) else 0.0, "real": false}
 		var near = stand[0]
 		for x in stand:
 			if h.world.distance_to(x.world) < h.world.distance_to(near.world):
@@ -2805,6 +2943,21 @@ func _target(boss) -> Dictionary:
 		return {"at": boss.world, "r": float(boss.r), "real": true}
 	var f = boss.h2.a1.get("fight")
 	var S: Vector2 = Colossus.stone_of(boss)
+	if f != null and f.mode == "belly":
+		# (in his belly: his eye where it sticks; while it looks, behind the cart from it, where its light does not reach; else the nearest of the drowned)
+		if f.belly.eye == "stuck":
+			return {"at": boss.world, "r": float(boss.r), "real": true}
+		if f.belly.eye in ["down", "look", "aim", "strike"]:
+			var by: Vector2 = CF.Belly.to_stone(CF.Belly.CART + (CF.Belly.CART - Vector2(f.belly.eye_at(f.belly.light).x, f.belly.eye_at(f.belly.light).z)).normalized() * 52.0)
+			return {"at": CF.stone_to_world(S, by.x, by.y), "r": -1.4, "real": false}
+		var man = null
+		for t in boss.h2.a1.get("men", {}).values():
+			if t != null and is_instance_valid(t) and not t.dead and t.h2.reachable(t) and (man == null or h.world.distance_to(t.world) < h.world.distance_to(man.world)):
+				man = t
+		if man != null:
+			return {"at": man.world, "r": float(man.r), "real": true}
+		var dry: Vector2 = CF.Belly.to_stone(Vector2(104, 80))
+		return {"at": CF.stone_to_world(S, dry.x, dry.y), "r": -1.0, "real": false}
 	if f != null and f.ph == 3 and f.mode == "fight" and boss.h2.reachable(boss):
 		return {"at": boss.world, "r": float(boss.r), "real": true}
 	var best = null
@@ -2820,11 +2973,15 @@ func _target(boss) -> Dictionary:
 
 ## His fight's threats this frame, each a danger kept by its key (born as first read; its strike, as it moves, read again every
 ## frame); the moves begun this frame, by name.
+var _eye_mode := ""
 func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
 	var f = boss.h2.a1.get("fight")
 	var begun: Array = []
 	if f == null or f.mode == "idle":
 		return begun
+	if OS.has_environment("WS_PROFILE_MODES") and _eye_mode != "%d %s" % [f.ph, f.mode]:
+		print("BOSSPROFILE at %.1f s: %d %s, his bar %.2f, the hero's life %.2f" % [t, f.ph, f.mode, boss.life / boss.max_life, h.life / h.max_life])
+		_eye_mode = "%d %s" % [f.ph, f.mode]
 	var S: Vector2 = Colossus.stone_of(boss)
 	var st := func(p: Vector2) -> Vector2: return CF.world_to_stone(S, p.x, p.y)
 	var hs: Vector2 = st.call(h.world)
@@ -2850,6 +3007,23 @@ func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
 			d["until"] = t + 0.15
 			if not dangers.any(func(x): return is_same(x, d)):
 				dangers.append(d)
+	# (IN HIS BELLY: his eye's strike where it has found him, the drowned men's blows, the bile he stands in)
+	if f.mode == "belly":
+		var Q = f.belly
+		if Q.eye == "aim" or Q.eye == "strike":
+			var sp: Vector2 = Q.spot
+			var bk0 := "eyebelly@%.1f" % (f.time - Q.eye_t - (float(CF.Belly.EYE["aim"]) if Q.eye == "strike" else 0.0))
+			put.call(bk0, "eye strike", float(CF.Belly.EYE["aim"]) + float(CF.Belly.EYE["strike"]) - Q.eye_t if Q.eye == "aim" else float(CF.Belly.EYE["strike"]) - Q.eye_t,
+				func(p): return CF.Belly.to_px(st.call(p)).distance_to(sp) < (float(CF.Belly.EYE["hit"]) + R) * CF.Belly.TILE, bk0)
+		for q in Q.men:
+			if q.state == "strike" and not q.hit:
+				var mp: Vector2 = q.p
+				put.call("man%d@%.1f" % [q.id, f.time - q.t], "soldier", float(CF.Belly.MEN["wind"]) - q.t, func(p): return CF.Belly.to_px(st.call(p)).distance_to(mp) < (float(CF.Belly.MEN["reach"]) + 0.1) * CF.Belly.TILE)
+		var lv: float = Q.level
+		if lv > -5.0:
+			put.call("bath", "bile bath", 0.4, func(p):
+				var pp: Vector2 = CF.Belly.to_px(st.call(p))
+				return CF.Belly.ground(pp) < lv - 1.0 and not CF.Belly.on_cart(pp))
 	# (his tentacles' slams: the line laid toward him, struck at its hit)
 	for a in f.arms:
 		if a.state == "slam" and a.line != null and not a.landed:

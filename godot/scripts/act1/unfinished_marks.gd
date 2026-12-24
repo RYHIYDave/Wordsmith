@@ -14,6 +14,8 @@
 ##                      down it (`d` how far), breaking at its end (`done` 2).
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const UFR := preload("res://scripts/act1/unfinished.gd")
@@ -49,6 +51,12 @@ const CHUNK_Z := 20.0
 const FLING_G := 1250.0
 static var _fx2 = null
 static var _tex2: Texture2D = null
+
+
+## (the place left: main.gd _leave_nothing)
+static func forget() -> void:
+	_fx2 = null
+	_tex2 = null
 
 
 static func fx2() -> Dictionary:
@@ -541,6 +549,7 @@ static func _pic(P, c: CanvasItem, name: String, layer: String, i: int, at: Vect
 		return
 	var q: Array = P._fx["pics"][int(L[i])]
 	var o := Iso.to_screen(at.x, at.y)
+	Ink.among(c, P._sheet(int(q[0])))
 	c.draw_texture_rect_region(P._sheet(int(q[0])), Rect2(o + Vector2(q[5], q[6]), Vector2(q[3], q[4])), Rect2(q[1], q[2], q[3], q[4]), Color(1, 1, 1, alpha))
 
 

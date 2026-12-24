@@ -30,6 +30,8 @@
 ## it. Laid out by `_ready2` and `_lighting2`, below.
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const DIR := "res://assets/looks/"
 const Glow := preload("res://scripts/figure_glow.gd")
 ## (NIGHT IN THE TOWN AND ON FLOOR 1: night.gd, its switch; its dark and moonlight laid over the look as it is laid out)
@@ -223,6 +225,11 @@ func _cage_out() -> void:
 func _ready() -> void:
 	if anew != null:
 		data = anew.look_data()
+		# (what the floor's traps are drawn with: traps.gd takes its pictures from here)
+		if anew.has_method("small_pics"):
+			var small: Array = anew.small_pics()
+			_sheet = small[0]
+			_pics = small[1]
 		_fogged = true
 		return
 	data = JSON.parse_string(Packed.text(DIR + place + ".json"))
@@ -276,6 +283,9 @@ func _ready() -> void:
 				_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5]), "block": -1 - int(p[6])}
 			else:
 				_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5]), "sheet": _sheets[int(p[6])]}
+		# (THE CANTOR'S FIGHT DONE OVER, off: what is his in his gorge painted anew with him: act1/cantor_anew.gd gorge)
+		if place.begins_with("floor8v3") and preload("res://scripts/act1/cantor_anew.gd").fights():
+			preload("res://scripts/act1/cantor_anew.gd").gorge(place, _pics)
 		# (THE CITY TOWN'S MOMENTS, the gatehouse's, city_gate.gd CITY_MOMENTS_GATE: the camp's gate laid in layers, its own picture
 		# of it swapped for their base)
 		# (FULL_WALLS: the faces of floors 3 to 5 made full in their sheets)
@@ -455,6 +465,9 @@ func _ready() -> void:
 
 ## THE WAYPOINT WAKES (game.ts: as he first comes near it): its dais awake, its loop at 10 a second, the motes rising over it.
 func wake_waypoint() -> void:
+	if anew != null:
+		anew.way_woken()
+		return
 	# (a look recorded from the game has its waypoint awake as it stands: he comes in beside it)
 	if _format == 2:
 		return
@@ -464,6 +477,30 @@ func wake_waypoint() -> void:
 	var w: Dictionary = data["waypoint"]
 	_anim.append({"node": _way_node, "frames": w["awake"], "fps": float(w["fps"]), "t0": 0.0, "secs": null, "dy": _way_node.offset.y + _pics[w["awake"][0]]["anchor"].y})
 	_motes.visible = true
+
+
+## (ONE FLOOR IS ONE RUN, one_floor.gd) No waypoint at the floor's start: its dais, its motes and its glow put away for good (off the
+## place, so that the fog lifting off its tile shows none of it again).
+func no_waypoint() -> void:
+	if not data.has("waypoint"):
+		return
+	var away: Array = [_way_node, _motes, _warp_node]
+	var w: Dictionary = data["waypoint"]
+	var at := Vector2((float(w["wx"]) - float(w["wy"])) * 16.0, (float(w["wx"]) + float(w["wy"])) * 8.0)
+	if _format == 2:
+		var gi := 0
+		for run in data["ground"]:
+			for e in run["list"]:
+				if e is Dictionary and (e["f"] as Array).size() == 12 and Vector2(float(e["x"]) + 26.0, float(e["y"]) + 17.5).distance_to(at) < 2.0:
+					away.append(_g_node[gi])
+				gi += 1
+		for i in mini(data["items"].size(), _s_node.size()):
+			var it: Dictionary = data["items"][i]
+			if it.has("f") and (it["f"] as Array).size() == 12 and Vector2(float(it["x"]), float(it["y"])).distance_to(at) < 2.0:
+				away.append(_s_node[i])
+	for n in away:
+		if n != null and is_instance_valid(n):
+			n.position = Vector2(-1e6, -1e6)
 
 
 ## A WARP on the waypoint (render.ts standWays): the column of light, its frames at 20 a second from `from` seconds in (0 as he
@@ -625,6 +662,9 @@ var _block_nodes: Array = []
 ## (`keep`: tiles of the block whose look stays drawn all the same: cell_row.gd ROW_MEND's walls at the back of the ground seen through
 ## its ways out)
 func hide_block(r: Rect2i, hidden: bool, keep := {}) -> void:
+	if anew != null:
+		anew.hide_marked(hidden)
+		return
 	if _block_nodes.is_empty():
 		for e in _stand1:
 			var it: Dictionary = e[1]
@@ -657,6 +697,27 @@ func hide_tiles(tiles: Dictionary) -> int:
 			p[0].visible = false
 			n += 1
 	return n
+
+
+## (THE RIFT, rift.gd) What the look stands on each of these tiles, tile -> [its sprites], less what is already hidden for good: for
+## hiding a while and showing again.
+func stands_on(tiles: Dictionary) -> Dictionary:
+	var pairs: Array = []
+	if _format == 2:
+		for i in mini(data["items"].size(), _s_node.size()):
+			if _s_node[i] is Sprite2D:
+				pairs.append([_s_node[i], data["items"][i]])
+	else:
+		pairs = _stand1
+	var out := {}
+	for p in pairs:
+		var it: Dictionary = p[1]
+		var t := int(it["wall"][3]) if it.has("wall") and (it["wall"] as Array).size() > 3 else _tile_at1(float(it["x"]), float(it["y"]))
+		if tiles.has(t) and is_instance_valid(p[0]) and not p[0].get_meta("hid", false):
+			if not out.has(t):
+				out[t] = []
+			out[t].append(p[0])
+	return out
 
 
 ## THE CELL ROW: the place's glows (its torches' and fires', the main building's, the yard gate's mark), every one of them outside
@@ -1208,6 +1269,8 @@ func _pic_on(s: Sprite2D, key: String) -> void:
 ## for this frame round a point of the screen (`at`, game pixels), `r` across its half and 0.62 of that up and down, as strong
 ## as `a`. Asked for afresh every frame by whatever shines (perils.gd); no more than SPOTS_MOST at once.
 func spot(at: Vector2, r: float, a: float) -> void:
+	if anew != null:
+		return
 	if _dark == null or a <= 0.0 or r <= 0.0 or _spots_at.size() >= SPOTS_MOST:
 		return
 	_spots_at.append(at * 2.0)
@@ -1236,6 +1299,8 @@ func _process(dt: float) -> void:
 		return
 	_t += dt
 	_send_spots()
+	if not _stills.is_empty():
+		_near_now.call_deferred()
 	if _format == 2:
 		_stream_blocks(dt)
 		_run2()
@@ -1979,6 +2044,7 @@ func _flush2(items: Array, added: bool, _first := 0) -> void:
 	if items.is_empty():
 		return
 	var drawer := _Still2.new()
+	_stills.append(drawer)
 	drawer.look = self
 	drawer.items = items
 	drawer.gone.resize(items.size())
@@ -2005,7 +2071,31 @@ func draw_still2(c: CanvasItem, items: Array, gone: PackedByteArray, fog: Packed
 		if tex == null:
 			continue
 		var size: Vector2 = it[3] if it[3] != Vector2.ZERO else r.size
+		if _near != Rect2() and not _near.intersects(Rect2(it[1], size)):
+			continue
 		c.draw_texture_rect_region(tex, Rect2(it[1], size), r, Color(1, 1, 1, it[2]))
+
+
+## THE FRAME MADE LIGHTER (docs/audit/2026-12-23/frame/NUMBERS.md): a stretch of the ground's still pictures is one drawing as wide
+## as the place, so all of it was sent to the screen every frame, wherever he was. Now only what lies within NEAR_ON of the screen is in
+## it, drawn again when the screen comes to the edge of that. Asked once a frame after all else has moved, the camera too
+## (deferred: a cut of the camera is seen in the frame it is made).
+const NEAR_ON := 384.0
+var _near := Rect2()
+var _stills: Array = []
+
+
+func _near_now() -> void:
+	if _stills.is_empty() or not is_instance_valid(_stills[0]) or not _stills[0].is_inside_tree():
+		return
+	var c: CanvasItem = _stills[0]
+	var view: Rect2 = c.get_global_transform_with_canvas().affine_inverse() * c.get_viewport_rect()
+	if _near.encloses(view.grow(8.0)):
+		return
+	_near = view.grow(NEAR_ON)
+	for s in _stills:
+		if is_instance_valid(s):
+			s.queue_redraw()
 
 
 ## The first of a run's pictures that is one.
@@ -2054,21 +2144,38 @@ func _place2(s: Sprite2D, key: String) -> void:
 
 
 ## The runs of pictures, each at its own pace (frame floor(t * fps) mod n; "" shows nothing).
+## (THE FRAME MADE LIGHTER, docs/audit/2026-12-23/frame/NUMBERS.md: those of one pace change together, so each pace is asked once a frame whether
+## it has come to its next picture, and only then each of its things)
+var _paces := {}
+var _paces_n := -1
+
+
 func _run2() -> void:
-	for a in _anim:
-		var frames: Array = a["frames"]
-		var key := str(frames[posmod(int(floorf(_t * a["fps"])), frames.size())])
-		if key == a["shown"]:
+	if _paces_n != _anim.size():
+		_paces_n = _anim.size()
+		_paces.clear()
+		for a in _anim:
+			(_paces.get_or_add(float(a["fps"]), [null, []])[1] as Array).append(a)
+	for fps in _paces:
+		var step := int(floorf(_t * fps))
+		var pace: Array = _paces[fps]
+		if pace[0] == step:
 			continue
-		a["shown"] = key
-		var s: Sprite2D = a["node"]
-		if key == "" or not _pics.has(key):
-			s.set_meta("blank", true)
-			s.visible = false
-			continue
-		s.set_meta("blank", false)
-		s.visible = not s.get_meta("hid", false) and not s.get_meta("fog", false)
-		_place2(s, key)
+		pace[0] = step
+		for a in pace[1]:
+			var frames: Array = a["frames"]
+			var key := str(frames[posmod(step, frames.size())])
+			if key == a["shown"]:
+				continue
+			a["shown"] = key
+			var s: Sprite2D = a["node"]
+			if key == "" or not _pics.has(key):
+				s.set_meta("blank", true)
+				s.visible = false
+				continue
+			s.set_meta("blank", false)
+			s.visible = not s.get_meta("hid", false) and not s.get_meta("fog", false)
+			_place2(s, key)
 
 
 ## The recorded dark: its veil with every hole cut (each an ellipse r by ry, its own strength), the hero's pool cut round him
@@ -2208,7 +2315,23 @@ func hide_stands_at(p: Vector2, tol := 0.75, for_good := false) -> int:
 	return n
 
 
+## (THE KING'S ENTRANCE, boss_cines/gking.gd) What stands or lies with its anchor at `p` (as hide_stands_at), its nodes, nothing done to them.
+func stands_at(p: Vector2, tol := 0.75) -> Array:
+	if anew != null and anew.has_method("stands_at"):
+		return anew.stands_at(p, tol)
+	var out: Array = []
+	var items: Array = data.get("items", [])
+	for si in mini(items.size(), _s_node.size()):
+		var it: Dictionary = items[si]
+		if it.has("g") or _s_node[si] == null:
+			continue
+		if Vector2(float(it["x"]), float(it["y"])).distance_to(p) <= tol:
+			out.append(_s_node[si])
+	return out
+
+
 func show_variant(name: String, k: float) -> void:
+	# (a place made solid shows its own: a way opening, a seal broken)
 	if anew != null:
 		anew.show_variant(name, k)
 		return
@@ -2264,7 +2387,7 @@ func _step_plays(dt: float) -> void:
 ## A state taken away again: what it put in is taken out, what it hid is shown.
 func clear_variant(name: String) -> void:
 	if anew != null:
-		anew.show_variant(name, 0.0)
+		anew.clear_variant(name)
 		return
 	var was: Dictionary = _shown.get(name, {})
 	if was.is_empty():
@@ -2908,6 +3031,9 @@ func _one_box(n) -> Rect2:
 		if n.texture == null:
 			return Rect2()
 		return n.get_transform() * (n as Sprite2D).get_rect()
+	# (a run of still things, which never moves: measured once)
+	if n.boxed:
+		return n.box
 	var b := Rect2()
 	for p in n.parts:
 		var pic: Dictionary = _pics.get(str(p[0]), {})
@@ -2915,6 +3041,8 @@ func _one_box(n) -> Rect2:
 			continue
 		var r := Rect2(Vector2(float(p[1]), float(p[2])) * 2.0 - pic["anchor"], (pic["rect"] as Rect2).size)
 		b = r if b.size == Vector2.ZERO else b.merge(r)
+	n.box = b
+	n.boxed = true
 	return b
 
 
@@ -2943,8 +3071,8 @@ func _one_scan(only: Array = []) -> void:
 		var id: int = n.get_instance_id()
 		if _ow.has(id) or not _one_ours(n):
 			continue
-		var m = n.material
-		if m != null and not (m is ShaderMaterial and (m as ShaderMaterial).shader == HideClip.shader()):
+		var m = Ink.base(n.material)
+		if m != null and not Ink.is_shader(m, HideClip.shader()):
 			continue
 		var box := _one_box(n)
 		var wi: int = wall_at.get(id, -1)
@@ -3071,7 +3199,7 @@ func _one_solid(n, imgs: Dictionary) -> float:
 	if _ow_solid.has(key):
 		return _ow_solid[key]
 	if not imgs.has(tex):
-		var img: Image = tex.get_image()
+		var img: Image = Ink.image(tex) if Ink.listed(tex) else tex.get_image()
 		if img != null and img.is_compressed():
 			img.decompress()
 		if img != null and img.get_format() != Image.FORMAT_RGBA8:
@@ -3249,10 +3377,12 @@ func _one_window(dt: float) -> void:
 		if float(e["a"]) <= 0.0 and float(e["a2"]) <= 0.0 and a3 <= 0.0:
 			if was:
 				n.material = e["clip"]
+				if n is Sprite2D:
+					Ink.dress(n, n.texture)
 				_ow_on.erase(id)
 			continue
 		var m: ShaderMaterial = n.material as ShaderMaterial
-		if not was or m == null or m.shader != one_shader():
+		if not was or m == null or not Ink.is_shader(m, one_shader()):
 			m = ShaderMaterial.new()
 			m.shader = one_shader()
 			m.set_shader_parameter("r", rr)
@@ -3265,6 +3395,8 @@ func _one_window(dt: float) -> void:
 				m.set_shader_parameter("n", clip.get_shader_parameter("n"))
 				m.set_shader_parameter("pts", clip.get_shader_parameter("pts"))
 			n.material = m
+			if n is Sprite2D:
+				Ink.dress(n, n.texture)
 			_ow_on[id] = true
 		m.set_shader_parameter("mid", to_g * mid)
 		m.set_shader_parameter("mid2", to_g * _ow_mid2)
@@ -3538,6 +3670,9 @@ func _see_alpha(e: Dictionary, a: float) -> void:
 class _Group extends Node2D:
 	var look
 	var parts: Array = []
+	## (what they cover together, once measured: _one_box)
+	var box := Rect2()
+	var boxed := false
 	## (how solid each is drawn: seen through while someone is behind it)
 	var alpha := PackedFloat32Array()
 
@@ -3793,6 +3928,8 @@ func set_cull(bit: int) -> void:
 	for c in stands.get_children():
 		if c.has_meta("look") and c.get_meta("look") == self:
 			c.visibility_layer = v
+	if anew != null:
+		anew.on_layer(v)
 
 
 static func _num(v, otherwise: float) -> float:

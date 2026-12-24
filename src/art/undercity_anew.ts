@@ -108,7 +108,7 @@ function crossing(x: number, y: number, i: number, j: number, iron: boolean): vo
   if (iron) {
     const a = mod(u, 0.25), b = mod(v, 0.5), rim = mod(u, 1) < 0.07 && zoneAt(i - 1, j) !== 2;
     S.m = IRON; S.v = 0.9; S.gloss = 0.5;
-    if (!(a < 0.09 || b < 0.09 || rim)) { S.m = WATER; S.raw = 1.4 + (noise(x * 2, y * 9, 31) > 0.62 ? 1.4 : 0); } else if (a < 0.03 || b < 0.03) S.v = 2;
+    if (!(a < 0.09 || b < 0.09 || rim)) { S.m = WATER; S.glow = 1.4 + (noise(x * 2, y * 9, 31) > 0.62 ? 1.4 : 0); } else if (a < 0.03 || b < 0.03) S.v = 2;
     return;
   }
   const n = fl(v / 0.17), f = v - n * 0.17;
@@ -150,10 +150,10 @@ function feet(u: number, z: number): void {
   if (r < 0.36) {
     // (a pipe, its lip of stone, its fall)
     const v = u - mid, q = Math.hypot(v, z + 1.35);
-    if (q < 0.23) { S.m = BRICK; S.raw = 0.2; if (z < -1.46 && ab(v) < 0.11) { S.m = WATER; S.raw = 5 + 2 * noise(u * 30, z * 6, 46); } return; }
-    if (q < 0.31) { S.m = PAVE; S.raw = z > -1.35 ? 4.4 : 2.6; return; }
+    if (q < 0.23) { S.m = BRICK; S.glow = 0.2; if (z < -1.46 && ab(v) < 0.11) { S.m = WATER; S.glow = 5 + 2 * noise(u * 30, z * 6, 46); } return; }
+    if (q < 0.31) { S.m = PAVE; S.glow = z > -1.35 ? 4.4 : 2.6; return; }
     const w = 0.065 + 0.025 * noise(z * 3, k, 47) + 0.02 * ab(z + 1.5);
-    if (z < -1.5 && ab(v + 0.03 * Math.sin(z * 4)) < w) { const n = noise(v * 40, z * 2.2, 48), low = mx(0, (-z - 2.6) * 0.9); S.m = WATER; S.raw = mx(1.6, (n > 0.62 ? 7.4 : n > 0.38 ? 5.6 : 4) - low); }
+    if (z < -1.5 && ab(v + 0.03 * Math.sin(z * 4)) < w) { const n = noise(v * 40, z * 2.2, 48), low = mx(0, (-z - 2.6) * 0.9); S.m = WATER; S.glow = mx(1.6, (n > 0.62 ? 7.4 : n > 0.38 ? 5.6 : 4) - low); }
     return;
   }
   const w = 0.46, h = 0.58, i = fl(u / w), j = fl((z + 0.8) / h), a = u - (i + 0.5) * w, b = (z + 0.8 - (j + 0.1) * h) * 1.27;
@@ -161,19 +161,19 @@ function feet(u: number, z: number): void {
   // (ragged: the nearer its middle the surer; no row whole)
   const far = Math.hypot((u - mid) * 0.75, (j + 2.1 + h2(k, 7, 43)) * 0.86);
   if (h2(i, j, 44) > 1.25 - far * 0.62 || mx(ab(a) - 0.18, b > 0.36 ? Math.hypot(a, (b - 0.36) / 1.27) - 0.18 : -b) > 0) return;
-  S.m = BRICK; S.raw = 0.4;
+  S.m = BRICK; S.glow = 0.4;
   // (the jar: its belly, its shoulder, its neck, its cork)
   const half = b < 0.3 ? 0.125 : b < 0.38 ? 0.125 - (b - 0.3) * 0.9 : 0.05, on = h2(i, j, 45) < 0.72, full = 0.12 + 0.24 * h2(j, i, 45);
   if (ab(a) > half || b < 0.02 || b > 0.5) return;
-  if (b > 0.42) { S.m = BONE; S.raw = 3.4; return; }
-  if (on && b < full) { S.m = HONEY; S.raw = 7 - ab(a) * 21 - (b < 0.05 ? 1.5 : 0); } else { S.m = GLASS; S.raw = ab(a + 0.055) < 0.02 ? 4 : 1.8; }
+  if (b > 0.42) { S.m = BONE; S.glow = 3.4; return; }
+  if (on && b < full) { S.m = HONEY; S.glow = 7 - ab(a) * 21 - (b < 0.05 ? 1.5 : 0); } else { S.m = GLASS; S.glow = ab(a + 0.055) < 0.02 ? 4 : 1.8; }
 }
 const SKIN: Skin = {
-  water: WATER, mist: MIST, worked: [BRICK, BRICK], floor: floorSkin, stone: stoneSkin, footLies: true, canal: SUNK, clean: true,
+  water: WATER, mist: MIST, worked: [BRICK, BRICK], floor: floorSkin, stone: stoneSkin, footLies: true, fineRim: true, well: (v) => v, canal: SUNK, clean: true,
   // (nothing here is behind these: as high as the scene of the King's coming wants its wall)
   high: (k) => (k >= 6 ? 3.9 : k === 5 ? 3.2 : k === 4 ? 2.86 : 0),
   other: (m, x, y, z, nz) => {
-    if (m === PIT) { S.m = BRICK; S.raw = 0.3; }
+    if (m === PIT) { S.m = BRICK; S.glow = 0.3; }
     else if (m === CORK) { S.m = BONE; S.v = 0.2; }
     else if (m === RAG) { S.m = BONE; S.v = -1.1 + (facet((x - y) * 3, z * 2, 50) - 0.5) * 1.2; }
     else if (m === TIMBER) S.v = (facet((x - y) * 7, z * 1.4 + (x + y), 51) - 0.5) * 1.3;
@@ -200,7 +200,7 @@ const HON = (t: number): number => HONEY + 0.1 + 0.1 * mx(0, mn(8, Math.round(t)
 const WHI = (t: number): number => WHISPER + 0.1 + 0.1 * mx(0, mn(8, Math.round(t)));
 const other0 = SKIN.other;
 SKIN.other = (m, x, y, z, nz) => {
-  if (m > HONEY && m < BONE && m !== WHISPER) { const w = m > WHISPER ? WHISPER : HONEY; S.m = w; S.raw = (m - w - 0.1) * 10; return; }
+  if (m > HONEY && m < BONE && m !== WHISPER) { const w = m > WHISPER ? WHISPER : HONEY; S.m = w; S.glow = (m - w - 0.1) * 10; return; }
   other0(m, x, y, z, nz);
 };
 const jarStuff = (a: number, z: number, r: number, h: number, on: boolean, full: number, whisper: boolean): number => {
@@ -298,7 +298,7 @@ function bays(face: 'x' | 'y', p: number, a: number, b: number): void {
     // (the arch over them: a ring of brick on edge, standing out a little)
     put((u, w, z) => { const g = u - c, r = z > 1.15 ? Math.hypot(g / (half + 0.05), (z - 1.15) / 0.9) : ab(g) / (half + 0.05); return mx(ab(r - 1.04) * half - 0.055, ab(w) - 0.07, -z + 0.18, z - 2.14); }, PAVE, c - half - 0.3, -0.1, 0.18, c + half + 0.3, 0.1, 2.14);
     if (kept === 'smashed' && !wet) put((u, w, z) => { let q = 9; for (let e = 0; e < 7; e++) { const g = u - c - (h2(e, s, 63) - 0.5) * half * 1.8, d = w - 0.25 - h2(e, s, 64) * 0.5; q = mn(q, mx(ab(g + d * 0.6) - 0.09, ab(d - g * 0.4) - 0.05, z - 0.05 - 0.1 * h2(e, s, 65) + g * 0.4, -z)); } return q * 0.8; }, GLASS, c - half, 0.1, 0, c + half, 0.9, 0.2);
-    if (kept === 'whisper') { for (let q = -1; q <= 1; q++) { const [lx, ly] = at(c + q * wide / 3, 0.5); A.lamp(lx, ly, 0.8, 5.5, 0.62, 3.2, 3); } flush(); continue; }
+    if (kept === 'whisper') { for (let q = -1; q <= 1; q++) { const [lx, ly] = at(c + q * wide / 3, 0.5); A.lamp(lx, ly, 0.8, 5.5, 0.62, { fall: 3.2, sort: 3 }); } flush(); continue; }
     if (share > 0.3) { if (from < 0) (from = u0), (k = 0.95 * (kept === 'half' ? 0.86 : 1.1)); to = u0 + cols * CW; } else flush();
   }
   flush();
@@ -572,8 +572,8 @@ function opened(L: Layout): { L: Layout; pillars: [number, number, number][] } {
   return { L: { ...L, tiles: out, height: new Array(W * H).fill(0), stair: new Array(W * H).fill(0) }, pillars };
 }
 export function layUndercity(L0: Layout, D: Dressed): Laid {
-  A.reach(5.3);
-  A.colours(STUFFS, HONEYED, day, HONEYED);
+  A.roof(5.3, undefined, 4.7);
+  A.colours(STUFFS, HONEYED, day, { second: HONEYED });
   jars = []; river = []; mouths = []; falls = []; whisper = []; things = D.things;
   LW = L0.w; LH = L0.h;
   zones = Uint8Array.from(D.zones, Number);

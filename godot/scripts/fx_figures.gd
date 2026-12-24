@@ -18,7 +18,11 @@
 ## Left out: the drained grey of the cursed and the slowed (Hexing, Stilling), Twin's and an echo's phantoms.
 extends RefCounted
 
+const Anew := preload("res://scripts/anew.gd")
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
+const Numbered := preload("res://scripts/numbered.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
 const Hero := preload("res://scripts/hero.gd")
@@ -109,7 +113,7 @@ static func _flat_material(inked := false) -> ShaderMaterial:
 			_flat_inked.shader.code = SILHOUETTE.replace("texture(TEXTURE, UV).a", "step(0.002, texture(TEXTURE, UV).r)")
 		return _flat_inked
 	if _flat == null:
-		_flat = ShaderMaterial.new()
+		_flat = Ink.shared(ShaderMaterial.new())
 		_flat.shader = Shader.new()
 		_flat.shader.code = SILHOUETTE
 	return _flat
@@ -210,7 +214,7 @@ func _tint(q: Array) -> Color:
 		return Color(0, 0, 0, 0)
 	# (struck: it flashes white, monster.gd's own)
 	var struck = m.get("_flash")
-	if struck != null and float(struck) > 0.0:
+	if struck != null and float(struck) > 0.0 and not fx.Kit.ON:
 		return Color(0, 0, 0, 0)
 	var base := _state_tint(q, m)
 	# (m3: a melded word's mark, where it is stronger than its state's own: render.ts tintM3, `tn[1] > overA`)
@@ -242,14 +246,21 @@ func _state_tint(q: Array, m: Object) -> Color:
 			return ts
 	if q[1]:
 		# frozen solid: a block of pale ice
-		return Color(L.P["bu5"], 0.78)
+		# (the kit's: rime over his own picture says it, and he is still seen: attack_pile.gd _rime)
+		return Color(L.P["bu5"], 0.4 if fx.Kit.draws("frost") else 0.78)
 	if q[2]:
+		if fx.Kit.draws("frost"):
+			return Color(L.P["bu4"], 0.16)
 		return Color(L.P["bu4"], 0.34)
 	if q[3]:
 		# on fire: it flickers orange under the flames
-		return Color(L.P["fr4"], 0.16 + 0.14 * absf(sin(t * 17.0 + id)))
+		# (THE DEMON's fire is cyan: heroes/demon.gd)
+		return Color(Color("#22d0e0") if fx.demon_fire() else L.P["fr4"], 0.16 + 0.14 * absf(sin(t * 17.0 + id)))
 	if q[4]:
 		# poisoned: it goes a sick green, the sicker the more doses it carries
+		# (the kit's: threads of it hang from him, and his own colours are still seen)
+		if fx.Kit.draws("poison"):
+			return Color("#4f9a1c", minf(0.26, 0.12 + state(m, "poison_n") * 0.02))
 		return Color(L.P["vn4"], minf(0.5, 0.2 + state(m, "poison_n") * 0.04) + 0.06 * sin(t * 6.0 + id))
 	return Color(0, 0, 0, 0)
 
@@ -314,14 +325,28 @@ func follow() -> void:
 			over.material = _flat_material()
 			m.add_child(over)
 			_tints[id] = over
-		over.visible = true
-		var inked: bool = sp.texture != null and sp.texture.has_meta("inked")
-		if inked:
-			# (the giant Rat King: gone while he is a swarm, and nothing of him left lying; so big that half of it says it)
-			over.visible = sp.visible
+		# (one whose dots are places in a list of colours by its own look-up: only where there is something of it, or a coloured box lies there; and not
+		# while it is hidden: anew.gd; and the prison's and the desert's, whose material holds the list: numbered.gd)
+		var listed: bool = Anew.listed(sp)
+		var colours: Texture2D = null if listed else Numbered.list(sp.material)
+		over.visible = sp.visible if listed else true
+		if listed and m.kind == "ratking":
+			# (the giant Rat King, so big that half of it says it)
 			tint.a *= 0.5
-		over.material = _flat_material(inked)
-		over.texture = sp.texture
+		elif listed and m.kind == "censor":
+			# (he is black and white, and stays it)
+			tint.a *= 0.3
+		# (the giant Amalgamation, bigger still, and all of it fine bones: amalgam.gd tint_k; gone while it is not to be seen)
+		if colours != null and sp.texture != null and sp.texture.has_meta("inked"):
+			over.visible = sp.visible
+			tint.a *= 0.5 * (m.h2.tint_k() if m.h2 != null and m.h2.has_method("tint_k") else 1.0)
+		if listed or colours != null:
+			over.material = Anew.flat(sp) if listed else Numbered.flat(colours)
+			over.texture = sp.texture
+		else:
+			if Ink.base(over.material) != _flat_material():
+				over.material = _flat_material()
+			Ink.wear_like(over, sp)
 		over.offset = sp.offset
 		over.flip_h = sp.flip_h
 		over.scale = sp.scale
@@ -354,6 +379,9 @@ func _hero_tint() -> void:
 			tint = Color(L.P["bu4"], 0.3)
 		elif float(h.get("poison_t")) > 0.0:
 			tint = Color(L.P["vn4"], 0.3)
+		# (THE DEMON is black all over: a tint made for coloured clothes would be all there is to see of him: heroes/demon.gd)
+		if str(h.cls) == "demon":
+			tint.a *= 0.4
 	var over = h.get_node_or_null("StateTint")
 	if tint.a <= 0.0:
 		if over != null:
@@ -366,12 +394,14 @@ func _hero_tint() -> void:
 		over.material = _flat_material()
 		h.add_child(over)
 	over.visible = true
-	over.texture = sp.texture
+	Ink.wear(over, sp.texture)
 	over.offset = sp.offset
 	over.flip_h = sp.flip_h
 	over.scale = sp.scale
 	over.position = sp.position
 	over.modulate = Color(tint, tint.a * sp.modulate.a)
+	if h.Painted.ON:
+		h.Painted.Layer.on(over, h)
 
 
 ## A monster's picture moved `by` (picture pixels) from where it stands. monster.gd puts its picture in its place afresh
@@ -396,7 +426,7 @@ func draw_over(c: CanvasItem) -> void:
 	for id in _touched:
 		var q: Array = _touched[id]
 		var m = q[0]
-		if not q[1] or not is_instance_valid(m) or m.dead or not m.visible:
+		if not q[1] or not is_instance_valid(m) or m.dead or not m.visible or fx.Kit.draws("frost"):
 			continue
 		var at: Vector2 = m.world
 		var mx: float = floorf(fx.gx(at.x, at.y) + 0.5)
@@ -423,6 +453,12 @@ func phantom(x: float, y: float, dx: float, dy: float, color: Color, dur: float,
 	if art == null:
 		return
 	var side: int = BakedHero.SIDES.find(Hero.FACING[posmod(roundi(rad_to_deg(atan2(dy, dx)) / 45.0), 8)])
+	if fx.Kit.ON:
+		# (his own picture as he is now, pale as glass, not a flat blot of him in another pose; wind leaves none)
+		var sp = h.get("_sprite")
+		if sp is Sprite2D and sp.texture != null and color != L.P["gn4"] and color != L.P["gn3"]:
+			_ghost(sp.texture, sp.offset, sp.scale.x, Vector2(x, y), Color("#92b4b8"), dur, delay, alpha * 0.6)
+		return
 	if art.count(side, BakedHero.ATTACK) == 0:
 		return
 	var f: Dictionary = art.frame(side, BakedHero.ATTACK, 0)
@@ -442,9 +478,9 @@ func _ghost(tex: Texture2D, offset: Vector2, scale: float, at: Vector2, color: C
 		return
 	var s := Sprite2D.new()
 	s.centered = false
-	s.texture = tex
 	s.scale = Vector2.ONE * scale
 	s.material = _flat_material()
+	Ink.wear(s, tex)
 	# (among what stands, just behind one standing there: render.ts `this.stand(gh.x + gh.y - 0.02, ...)`. A fiftieth of a
 	# tile is a third of a picture pixel, and what stands is put in order by whole pixels: one whole pixel behind, then)
 	var scr := Iso.to_screen(at.x, at.y)

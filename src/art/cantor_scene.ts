@@ -157,7 +157,7 @@ const mobMove = (k: string): MobMove => {
   return { name: nameOf(k), motion: { keys: byCurves(mv.long, 30, mv.at), ...(mv.loop ? { loop: 0 } : {}) }, rest: CANTOR_REST, jaw: JAW[k] ?? (() => 0), ...(k === 'march' ? { period: CS.round, ground: CS.pace * TILE3 } : {}) };
 };
 /** (his hem swings from side to side against his shoulders, a moment after them: cloth hangs back by how he has come) */
-const swung = (m: Moment): Moment => {
+export const swung = (m: Moment): Moment => {
   const k = m.move?.replace('entrance: ', '') ?? '';
   const mv = MOVES[k];
   if (!mv) return m;
@@ -215,15 +215,18 @@ const STONE = ['#4c3832', '#82504a', '#a46c54', '#c48a66', '#dcb08a'] as const;
  * AN ECHO, `t` seconds into a move of his, seen from a side: his fight's sound-copy (pink by how light he is, every other game pixel, its
  * seam whole), as much of it as is through the wall; and the stone still on it, solid, running down off it in tongues.
  */
-export function paintEcho(which: string, t: number, side: WuSide, e: Emerge = { stone: 0 }, seed = 1): { px: Px; ax: number; ay: number } {
-  const can = sideCanvas(CANTOR, side);
-  const st = sideStage(CANTOR, side);
+/** HIM AS ANOTHER PAINTER GIVES HIM (art/cantor_anew_scene.ts): his picture without an edge, its stage and floor point, and how far forward each dot of it is. */
+export interface EchoOf { px: Px; st: Stage; can: { ax: number; ay: number }; fwd(x: number, y: number): number }
+export function paintEcho(which: string, t: number, side: WuSide, e: Emerge = { stone: 0 }, seed = 1, given?: EchoOf): { px: Px; ax: number; ay: number } {
+  const can = given?.can ?? sideCanvas(CANTOR, side);
+  const st = given?.st ?? sideStage(CANTOR, side);
   const m = swung(momentOf(CANTOR_ENTRANCE, CANTOR_ENTRANCE.more![which], t));
   const sheets: Sheet[] = [];
   const st2: Stage = { ...st, part: (where) => { const sh = st.part(where); sheets.push(sh); return sh; } };
-  const bits = bodyBits(m, true);
-  rung(st, m);
-  paintBits(st2, bits, m.s.pelvis);
+  if (!given) {
+    rung(st, m);
+    paintBits(st2, bodyBits(m, true), m.s.pelvis);
+  }
   // (how far forward a painted pixel's own skin is, found again from how near the eye it is, then turned back to his own way:
   // frontL and backL are stages of their own, their axes already his; the rest are the front's, turned)
   const b = st.back;
@@ -241,7 +244,8 @@ export function paintEcho(which: string, t: number, side: WuSide, e: Emerge = { 
     sh.z[y * sh.w + x] = NaN;
   }
   let ids: Int16Array | null = null;
-  const px = st.whole(null, (w) => { ids = w.slice(); });
+  const px = given?.px ?? st.whole(null, (w) => { ids = w.slice(); });
+  if (given && e.wall !== undefined) for (let y = 0; y < px.h; y++) for (let x = 0; x < px.w; x++) if (px.d[(y * px.w + x) * 4 + 3] && given.fwd(x, y) < e.wall - RELIEF) px.d[(y * px.w + x) * 4 + 3] = 0;
   const won = ids as unknown as Int16Array;
   const d = px.d;
   const W = px.w;
@@ -249,6 +253,7 @@ export function paintEcho(which: string, t: number, side: WuSide, e: Emerge = { 
   /** Whether a pixel of him is still the wall's (a seam goes by what is beside it). */
   const inWall = (x: number, y: number): boolean => {
     if (e.wall === undefined) return false;
+    if (given) return given.fwd(x, y) < e.wall;
     for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const id = won[(y + dy) * W + x + dx];
       if (id >= 0 && sheets[id].has(x + dx, y + dy)) return fwd(sheets[id], x + dx, y + dy) < e.wall;
@@ -283,6 +288,12 @@ export function paintEcho(which: string, t: number, side: WuSide, e: Emerge = { 
     }
     if (seam) {
       set(x, y, FLAME[0]);
+      continue;
+    }
+    if (given) {
+      // (as his copies are in the fight he is painted again for, act1/cantor_anew.gd: see-through, in bands)
+      const c = lum < 41 ? [107, 15, 102] : lum < 82 ? [191, 33, 107] : lum < 148 ? [255, 79, 138] : [255, 184, 168];
+      d.set([c[0], c[1], c[2], Math.floor((y + 3 * Math.sin(t * 17 + seed)) / 9) & 1 ? 214 : 158], i);
       continue;
     }
     if (((gx + gy) & 1) !== 0) {

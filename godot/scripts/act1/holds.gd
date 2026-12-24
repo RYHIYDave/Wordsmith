@@ -26,6 +26,8 @@
 ## shown beside the bag on the gear screen) and lies and is taken as the game draws it (quest610.gd `Thing`).
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const Look := preload("res://scripts/look.gd")
 const Monster := preload("res://scripts/monster.gd")
@@ -35,6 +37,9 @@ const Monsters := preload("res://scripts/monsters.gd")
 const Words := preload("res://scripts/words.gd")
 const FoeWords := preload("res://scripts/foe_words.gd")
 const PF := preload("res://scripts/pixel_font.gd")
+## (THE HALL PAINTED ANEW: things_anew.gd THINGS_ANEW, off)
+const Things := preload("res://scripts/things_anew.gd")
+const CultHall := preload("res://scripts/cult_hall.gd")
 
 ## THE ALTAR'S WORDS IN ITS MONSTERS' NAMES (his question, 12 Dec 2026: “Shouldn't putting a word into the altar of a strong hold put
 ## that word on all the monsters that spawn from the altar?”, and asked what he wanted: “Add the words to the monsters name?”): every
@@ -333,11 +338,18 @@ func _in_hall(n: int) -> void:
 		return
 	inside = n
 	var place := _hall_place(n) if n >= 0 else ""
-	if n >= 0 and not _halls.has(n) and Look.has_look(place):
+	if Things.THINGS_ANEW:
+		if n >= 0 and not _halls.has(n):
+			var r: Dictionary = hold(n)["inside"]
+			_halls[n] = CultHall.make(main, Vector2i(int(r["x"]) - 2, int(r["y"]) - 2), _hall_bit(n))
+		# (the floor's own place sleeps while its hall is seen: he stands in one light, not in two)
+		if main.prison_anew != null and is_instance_valid(main.prison_anew):
+			main.prison_anew.set_process(n < 0)
+	elif n >= 0 and not _halls.has(n) and Look.has_look(place):
 		_halls[n] = _Hall.make(main, place, hero, _hall_bit(n), _hall_shift(n))
 	_mask()
 	if n >= 0 and _halls.has(n):
-		main._veil.material.set_shader_parameter("deep", 0.62)
+		main._veil.material.set_shader_parameter("deep", 0.2 if Things.THINGS_ANEW else 0.62)
 		main._veil.material.set_shader_parameter("veil_a", 0.0)
 	else:
 		main._veil.material.set_shader_parameter("deep", Look._num(look.data.get("vignette"), 0.62) if look != null else 0.82)
@@ -625,6 +637,7 @@ class _RiserPic extends Node2D:
 		else:
 			f = r["fig"].frame(to.x, to.y, "idle", int(age * r["fig"].fps("idle")) % maxi(1, r["fig"].count(0, "idle")))
 		var tex: Texture2D = f["tex"]
+		Ink.dress(self, tex)
 		var off: Vector2 = f["offset"]
 		var sc: float = f["scale"]
 		var above := roundf(-off.y * up)

@@ -1,199 +1,124 @@
-// THE PHYSICIAN'S ENTRANCE (floor 14), THE EXAMINATION: HIS AUDIENCE. The theatre's gallery (art/floor14.ts `gallery`: three tiers of standing
-// room, each with its rail, no seats) given a bench along each tier, and on the benches his patients: in the ward's linen, bandaged to the
-// eyes, their hands in their laps, quite still, their heads bowed; at the rap of his cane every head comes up and turns to you, and the eyes
-// open; at the end they clap, dull and not quite together; and in his fight their heads go after the hero. Each patient's every moment is a
-// small picture of its own (`paintSitter`), hung from where they sit (SEATS); each tier's bench goes behind its row, its rail before it.
-// Nothing of the game imports this file.
+// THE PHYSICIAN'S THEATRE (floor 14's great room, 21 by 20 tiles, its table at 46, 174.5): what stands along its two far walls,
+// so that one sees, with nobody in it, what is done here: he cuts, and people watch. Laid by quiet_house.ts, of the stuffs of quiet_house_kit.ts.
+//   JARS BEFORE THE RAIN: its windows are shelves; the street lamp's honey light comes through row upon row of glass. They glow whatever lamp goes out.
+//   BENCHES that rise in three steps round the corner.
+//   COATS AND SAWS on hooks; A SKELETON on its stand; curtains on rails over the row of beds; pails.
+//   Nothing is on the floor where they fight: the band of tiles it takes is told (`shut`), and house_anew.gd shuts it.
+import * as A from './solid/world';
+import { capsule, h2, noise, oct } from './solid/shapes';
+import type { F3 } from './solid/shapes';
+import * as K from './quiet_house_kit';
 
-import { Px } from '../engine/px';
-import { hash } from './kit';
-import type { Ramp } from './kit';
-import { FLAME } from './mkit';
-import { paintBits, sphere } from './new_mobs3';
-import type { Bit, Put } from './new_mobs3';
-import { stage } from './skin';
-import type { Ring } from './skin';
-import { add, cross, lerp3, mul, norm } from './skeleton';
-import type { V3 } from './skeleton';
-import { spun, turnedStage } from './warrior_up';
+const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot;
+const frac = (v: number): number => v - Math.floor(v);
+const X0 = 36, Y0 = 164, X1 = 57, Y1 = 184, DOOR = 47;
+/** How far a place is from the two far walls, their corner rounded. */
+const off = (x: number, y: number): number => { const R = 3.6, a = x - X0, b = y - Y0; return a > R || b > R ? mn(a, b) : R - hy(R - a, R - b); };
+/** So far along them (for boards and posts). */
+const run = (x: number, y: number): number => (x - X0 < 3.6 && y - Y0 < 3.6 ? Math.atan2(X0 + 3.6 - x, Y0 + 3.6 - y) * -2.6 : x - X0 > y - Y0 ? x - X0 - 3.6 : -(y - Y0 - 3.6) - 4.1);
+const BACK = 1.96, DEEP = 0.62, RISE = 0.42, WEST_END = 172.3, NORTH_END = 46.5;
 
-/** The gallery's canvas, higher by the heads of the last row (its point moved down with it). */
-export const AUD = { w: 440, h: 360, ax: 220, ay: 276 } as const;
-const D = Math.PI / 180;
-const cl = (v: number, a = 0, b = 1): number => (v < a ? a : v > b ? b : v);
-
-const LINEN: Ramp[] = [
-  ['#45423a', '#45423a', '#8e8a7a', '#b8b2a0', '#cdc7b4'],
-  ['#48443e', '#48443e', '#928c80', '#bcb6a8', '#d0cabc'],
-  ['#3c4038', '#3c4038', '#7c8272', '#a4aa96', '#bcc2ac'],
-];
-const GAUZE: Ramp = ['#4e4a42', '#4e4a42', '#a49e8c', '#d2ccb8', '#e8e2ce'];
-/** (their hands as they clap: the gauze in the lamps' light, so that they are seen across the room) */
-const PALM: Ramp = ['#8a8474', '#c8c2ae', '#efe9d6', '#fffdf2', '#fffdf2'];
-const SHAWL: Ramp = ['#1e2026', '#1e2026', '#40434e', '#5a5e6a', '#5a5e6a'];
-const SKIN: Ramp = ['#4e403c', '#4e403c', '#8e7c70', '#b09c8c', '#b09c8c'];
-const OAK: Ramp = ['#22161a', '#382621', '#53392d', '#6e4f3b', '#8a684d'];
-
-/** A patient at a moment. */
-export interface Sat {
-  /** 0 bowed over their hands, 1 the head up and the eyes wide; a little over 0 or under it: nodding. */
-  readonly up: number;
-  /** Which way the head is turned from the way they sit, degrees to their left (what is the right of the picture). */
-  readonly yaw: number;
-  /** Clapping: how far apart the hands are (0 together, 1 apart); none, the hands in the lap. */
-  readonly clap?: number;
-}
-/** One of them: where on the gallery (its own lengths, 40 to a tile, picture dots up), which way they face (degrees about), their number. */
-export interface Seat {
-  readonly at: V3;
-  readonly a: number;
-  readonly tier: number;
-  readonly i: number;
-}
-const K = 1.5;
-const P = (a: number, r: number, z: number): V3 => [(-Math.cos(a) * r + 40) * K, (-Math.sin(a) * r + 40) * K, z * K];
-const A0 = Math.PI * 0.02;
-const A1 = Math.PI * 0.48;
-/** Where a point of the gallery is on the canvas (floor4.ts Scene.at). */
-const on = (p: V3): [number, number] => [AUD.ax + (p[0] - p[1]) * 0.8, AUD.ay + (p[0] + p[1]) * 0.4 - p[2]];
-export const SEATS: readonly Seat[] = [5, 6, 7].flatMap((n, tier) =>
-  Array.from({ length: n }, (_, k) => {
-    const u = (k + 0.5) / n;
-    const a = A0 + (A1 - A0) * (0.03 + 0.94 * u);
-    return { at: P(a, 52 + tier * 14 + 6.2, tier * 14 + 14), a: a / D, tier, i: tier * 8 + k };
-  }),
-);
-
-/** THE LAMPS on the rails' ends, one at each end of each tier, from the lowest up: where each stands. */
-const lampAt = (i: number): V3 => {
-  const tier = i >> 1;
-  return P(i % 2 ? A0 : A1, 52 + tier * 14 + 1.5, tier * 14 + 14 + 12);
-};
-const LAMPLIT: Ramp = ['#7f8f55', '#a8b97a', '#cfdca0', '#ecf3cc', '#fffff0'];
-const LAMPDARK: Ramp = ['#1b2116', '#283120', '#38442c', '#4b5a3a', '#617248'];
-const BRASS: Ramp = ['#3a2a18', '#5c4224', '#86622e', '#b08a40', '#d6b466'];
-function lamp(put: Put, at: V3, lit: boolean): void {
-  const z = (k: number): V3 => add(at, [0, 0, k]);
-  put('lamp', 'stem', { k: 'rod', a: z(0), b: z(5), ra: 1.6, rb: 1.1, ramp: BRASS });
-  put('lamp', 'font', { k: 'ball', c: z(5.5), ax: [[3, 0, 0], [0, 3, 0], [0, 0, 1.4]], skin: BRASS });
-  put('glass', 'glass', { k: 'ball', c: z(11), ax: [[4.4, 0, 0], [0, 4.4, 0], [0, 0, 5]], skin: lit ? LAMPLIT : LAMPDARK });
-  put('cap', 'cap', { k: 'ball', c: z(16), ax: [[2.2, 0, 0], [0, 2.2, 0], [0, 0, 1.4]], skin: BRASS });
-}
-
-function sitter(put: Put, i: number, say: Sat, eye: V3): void {
-  const up = say.up;
-  const h = (k: number): number => hash(i, k, 991);
-  const big = 1.02 + 0.12 * h(1);
-  const gown = LINEN[Math.floor(h(2) * 3)];
-  const low = 10;
-  const bow = 1 - up;
-  // (sat well back, sunk a little over the hands; up, the back straightens)
-  const pel: V3 = [-3.5, 0, low + 3.5];
-  const neck: V3 = [-3 + 5 * bow, 0, low + 24.5 * big - 2.6 * bow];
-  const chest = lerp3(pel, neck, 0.62);
-  const spine = norm(add(neck, mul(pel, -1)));
-  const fwd = norm(cross([0, 1, 0], spine));
-  for (const s of [1, -1]) {
-    const S = s > 0 ? 'L' : 'R';
-    const hip = add(pel, [1, s * 3, -0.5]);
-    const knee: V3 = [9.5, s * 3.6, low + 2.4];
-    const foot: V3 = [9.8, s * 3.4, 1.8];
-    put(`shin${S}`, 'shin', { k: 'rod', a: knee, b: foot, ra: 1.9, rb: 1.4, ramp: SKIN });
-    put(`foot${S}`, 'foot', { k: 'ball', c: add(foot, [2.2, 0, -0.6]), ax: [[3.6, 0, 0], [0, 1.5, 0], [0, 0, 1.1]], skin: SKIN });
-    put('lap', 'thigh', { k: 'rod', a: hip, b: knee, ra: 3.7, rb: 3.1, ramp: gown });
-    const sh = add(add(neck, mul(spine, -3)), [0, s * 5.6 * big, 0]);
-    const el: V3 = say.clap === undefined ? [chest[0] + 0.6, s * 7.6 * big, low + 10.5] : [chest[0] + 2.4, s * (8 + say.clap) * big, low + 12];
-    const hand: V3 = say.clap === undefined ? [6.6, s * 1.3, low + 7.2] : [9.4 - say.clap, s * (1.5 + 6.2 * say.clap), low + 17 - 2 * say.clap];
-    put(`arm${S}`, 'arm', { k: 'ball', c: sh, ax: sphere(2.5), skin: gown });
-    put(`arm${S}`, 'arm', { k: 'rod', a: sh, b: el, ra: 2.4, rb: 2.1, ramp: gown });
-    put(`fore${S}`, 'fore', { k: 'rod', a: el, b: add(hand, [-1.4, s * 0.8, 0]), ra: 2.1, rb: 1.9, ramp: gown });
-    put('hands', 'hand', { k: 'ball', c: hand, ax: say.clap === undefined ? [[2.3, 0, 0], [0, 1.5, 0], [0, 0, 1.1]] : [[2.6, 0, 0], [0, 1.9, 0], [0, 0, 3.4]], skin: say.clap === undefined ? GAUZE : PALM });
+function benches(): void {
+  const b = [X0, Y0, 0, NORTH_END + 0.1, WEST_END + 0.1, 2], ends = (x: number, y: number): number => mx(x - NORTH_END, y - WEST_END);
+  for (let k = 0; k < 3; k++) {
+    const w1 = BACK - DEEP * k, z1 = RISE * (k + 1);
+    A.add({ f: (x, y, z) => mx(off(x, y) - w1, z - z1, z1 - RISE - 0.02 - z, ends(x, y)), m: K.OAK, box: b,
+      v: (x, y, z) => { const u = frac(run(x, y) / 0.62); return z > z1 - 0.03 ? 0.9 + (off(x, y) > w1 - 0.06 ? 0.9 : 0) - (ab(off(x, y) - w1 + 0.3) < 0.014 ? 0.8 : 0) : -0.35 - (u < 0.05 ? 0.9 : 0); } });
+    // (before each step a rail to lean on, worn bright, on turned posts)
+    A.add({ f: (x, y, z) => { const w = off(x, y) - w1 + 0.05, p = ab(frac(run(x, y) / 1.24) - 0.5) * 1.24; return mx(mn(mx(ab(w) - 0.04, ab(z - z1 - 0.36) - 0.03), mx(ab(w) - 0.026, p - 0.03, z - z1 - 0.36, z1 - z)), ends(x, y)); }, m: k ? K.OAK : K.BRASS, box: b, v: () => (k ? 1.5 : 0) });
   }
-  // the gown down over both knees
-  const across = (c: V3, u: V3, v: V3): Ring => ({ c, u, v });
-  put('gown', 'gown', { k: 'cloth', rings: [across([9.6, 0, low - 4], [3.2, 0, 0], [0, 6.6, 0]), across([8.6, 0, low + 2.6], [3.4, 0, 2.2], [0, 6.7, 0])], ramp: gown, look: { folds: [20, -25, 60], lift: 0.06 } });
-  put('body', 'body', { k: 'cloth', rings: [
-    across(pel, [4.6, 0, 0], [0, 5.8 * big, 0]), across(chest, mul(fwd, 4.2), [0, 6 * big, 0]), across(add(neck, mul(spine, -2.6)), mul(fwd, 3.4), [0, 5.8 * big, 0]), across(neck, mul(fwd, 2.4), [0, 2.6, 0]),
-  ], ramp: gown, look: { folds: [0, 35, -35], lift: 0.05 } });
-  if (h(3) < 0.35) put('shawl', 'shawl', { k: 'cloth', rings: [across(add(chest, mul(spine, -1)), mul(fwd, 5.2), [0, 8 * big, 0]), across(add(neck, mul(spine, -2)), mul(fwd, 4), [0, 6.6 * big, 0]), across(add(neck, mul(spine, 0.6)), mul(fwd, 2.8), [0, 3, 0])], ramp: SHAWL, look: { folds: [0, 40, -40], lift: 0.05 } });
-  // THE HEAD, wound round and round to the eyes: bowed, then up and round to you
-  const to = say.yaw + (h(4) - 0.5) * 10 * bow;
-  const nod = 40 * bow - 3 * up;
-  const dir = (v: V3): V3 => {
-    const c = Math.cos(nod * D);
-    const s = Math.sin(nod * D);
-    return spun([v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c], to);
-  };
-  const [f, l, u] = [dir([1, 0, 0]), dir([0, 1, 0]), dir([0, 0, 1])];
-  const hc = add(neck, add(mul([0, 0, 1], 4.4), mul(f, 1.4 + 1.6 * bow)));
-  const r: V3 = [6.1, 5.7, 6.9];
-  put('neck', 'neck', { k: 'rod', a: neck, b: hc, ra: 2.3, rb: 2.3, ramp: GAUZE });
-  put('head', 'head', {
-    k: 'ball', c: hc, ax: [mul(f, r[0]), mul(l, r[1]), mul(u, r[2])],
-    skin: (q, tone) => {
-      // (the slit left for the eyes, dark; the winds of the gauze, each its own way)
-      if (q[0] > 0.45 && q[2] > -0.2 && q[2] < 0.42 && Math.abs(q[1]) < 0.86) return '#1c1016';
-      const w = q[2] * 3.1 + q[1] * (i % 2 ? 0.7 : -0.7);
-      const e = w - Math.floor(w);
-      return GAUZE[Math.max(1, e < 0.26 ? tone - 2 : tone)];
-    },
-  });
-  const wide = cl((up - 0.45) / 0.4);
-  if (wide > 0)
-    for (const s of [-1, 1]) {
-      const out = add(mul(f, r[0] * 0.9), add(mul(l, s * r[1] * 0.4), mul(u, r[2] * 0.12)));
-      // (the far one, gone round the side of the head, is not seen)
-      const n = norm(out);
-      if (n[0] * eye[0] + n[1] * eye[1] + n[2] * eye[2] < 0.52) continue;
-      const e = add(hc, mul(out, 0.92));
-      // (big: they must be seen from across the room on a phone)
-      put('head', 'eyes', wide > 0.6 ? { k: 'mote', p: e, c: FLAME[2], size: 3 } : { k: 'dot', p: e, c: FLAME[1], facing: f });
-      if (wide > 0.6) put('head', 'eyes', { k: 'mote', p: e, c: FLAME[4], size: 1 });
-    }
 }
 
-/** One patient's own canvas, and where on it the floor between their feet is. */
-export const SIT = { w: 72, h: 92, ax: 36, ay: 72 } as const;
-export function paintSitter(seat: Seat, say: Sat): Px {
-  const st = turnedStage(stage('front', SIT.ax, SIT.ay, SIT), -seat.a);
-  const bits: Bit[] = [];
-  sitter((part, piece, shape) => bits.push({ part, piece, shape }), seat.i, say, st.eye);
-  paintBits(st, bits, [0, 0, 16]);
-  return st.whole(null);
+/** A window that is shelves: panes `w` wide from `z0` up, and before them rows of jars, no two alike. */
+function jars(c: number, w: number, z0: number, rows: number, s: number): void {
+  const top = mn(A.wallHeight(Math.floor(c - w / 2), Y0 - 1), A.wallHeight(Math.floor(c), Y0 - 1), A.wallHeight(Math.floor(c + w / 2), Y0 - 1)) - 0.24, h = top - z0, g = h / rows, T = A.onFace('y', Y0), B = (u0: number, w0: number, a: number, u1: number, w1: number, e: number): number[] => A.faceBox('y', Y0, u0, w0, a, u1, w1, e);
+  const q: K.Window = { face: 'y', p: Y0, c, z: z0, w, h };
+  K.window(q, false);
+  // (the case: its sides, its shelves)
+  A.add({ f: T((u, o, z) => { const a = ab(u - c); return mn(mx(ab(a - w / 2 - 0.05) - 0.05, o - 0.36, -o, z0 - 0.12 - z, z - top - 0.1), mx(a - w / 2 - 0.12, o - 0.4, -o, ab(z - top - 0.12) - 0.05), mx(a - w / 2, o - 0.34, -o, ab(frac((z - z0) / g + 0.5) - 0.5) * g - 0.026, z0 - 0.06 - z, z - top + 0.06)); }), m: K.OAK, box: B(c - w / 2 - 0.14, 0, z0 - 0.14, c + w / 2 + 0.14, 0.42, top + 0.18), v: () => 0.8, clear: true });
+  const step = 0.3, n = Math.floor(w / step), of = (u: number, z: number): [number, number, number] => { const i = Math.floor((u - c + (n * step) / 2) / step), k = Math.floor((z - z0) / g); return [i, k, c - (n * step) / 2 + (i + 0.5) * step]; };
+  const shape = (u: number, o: number, z: number, thin: number): number => {
+    const [i, k, m] = of(u, z);
+    if (i < 0 || i >= n || k < 0 || k >= rows) return 0.06;
+    const r = h2(i + s, k, 71);
+    if (r < 0.1) return 0.06;
+    const rad = 0.085 + 0.05 * h2(i, k + s, 72), high = g * (0.5 + 0.3 * r), zz = z - z0 - k * g - 0.03, e = hy(u - m, o - 0.19);
+    return mn(mx(e - rad + thin, -zz, zz - high), mx(e - rad * 0.62, zz - high - 0.05, high - zz)) * 0.8;
+  };
+  A.add({ f: T((u, o, z) => shape(u, o, z, 0)), box: B(c - w / 2, 0.02, z0, c + w / 2, 0.36, top), clear: true,
+    m: (x, _y, z) => { const [i, k, m] = of(x, z), zz = z - z0 - k * g - 0.03, r = h2(i + s, k, 71), high = g * (0.5 + 0.3 * r); if (zz > high - 0.012) return r < 0.5 ? K.BRASS : K.OAK; const kind = h2(i, k + s, 73), u = x - m;
+      // (what is kept in it: a dark thing that hangs, curled, or lies at its bottom; the spirit stands to three quarters)
+      const thing = kind < 0.3 ? hy(u, (zz - high * 0.42) * 0.7) < 0.05 : kind < 0.55 ? ab(u - 0.03 * Math.sin(zz * 40)) < 0.018 && zz < high * 0.7 : kind < 0.72 ? zz < 0.07 + 0.03 * Math.sin(u * 60) : false;
+      return thing ? K.OAK : kind > 0.9 ? K.LAMP : zz > high * 0.8 ? K.GLASS : K.PANE; },
+    v: (x, _y, z) => { const [i, k, m] = of(x, z), u = x - m; return (h2(i, k + s, 74) - 0.75) * 2.6 + (u < -0.05 ? 1.4 : u > 0.06 ? -1.2 : 0) + (z > 0 ? 0 : 0); } });
 }
-/** (the gallery's lengths as the heroes' stage has them: 39.19 to a tile, its left where the gallery has its right) */
-const own = (p: V3): V3 => [p[0] * 0.9798, -p[1] * 0.9798, p[2]];
-const RUNS = 14;
-const runs = <T>(f: (a: number, b: number, i: number) => T): T[] => Array.from({ length: RUNS }, (_, i) => f(A0 + ((A1 - A0) * i) / RUNS, A0 + ((A1 - A0) * (i + 1)) / RUNS, i));
-/** A tier's bench (behind its row) or its rail (before it, as the gallery has it), on the gallery's canvas. */
-export function paintTier(tier: number, what: 'bench' | 'rail'): Px {
-  const r = 52 + tier * 14;
-  const z = tier * 14 + 14;
-  const st = stage('front', AUD.ax, AUD.ay, AUD);
-  const bits: Bit[] = [];
-  const put: Put = (part, piece, shape) => bits.push({ part, piece, shape });
-  runs((a, b, i) => {
-    if (what === 'bench') {
-      put('bench', 'bench', { k: 'rod', a: own(add(P(a, r + 9, z), [0, 0, 8])), b: own(add(P(b, r + 9, z), [0, 0, 8])), ra: 2.6, rb: 2.6, ramp: OAK });
-      if (i % 3 === 0) put('legs', 'legs', { k: 'rod', a: own(P(a, r + 9, z)), b: own(add(P(a, r + 9, z), [0, 0, 7])), ra: 1.2, rb: 1.2, ramp: OAK });
-      return;
-    }
-    const end = i === RUNS - 1;
-    put('rail', 'rail', { k: 'rod', a: own(P(a, r + 1.5, z + 12)), b: own(P(b, r + 1.5, z + 12)), ra: 1.15, rb: 1.15, ramp: OAK });
-    if (i % 2 === 0 || end) put('post', 'post', { k: 'rod', a: own(P(end ? b : a, r + 1.5, z)), b: own(P(end ? b : a, r + 1.5, z + 12)), ra: 0.9, rb: 0.9, ramp: OAK });
-  });
-  paintBits(st, bits, [0, 0, 0]);
-  return st.whole(null);
+
+function hooks(): void {
+  const T = A.onFace('x', X0), z = 2.52, y0 = 167.0, y1 = 172.2, b = A.faceBox('x', X0, y0, 0, 1.3, y1, 0.36, 2.75);
+  A.add({ f: T((u, w, h) => mn(mx(ab(u - (y0 + y1) / 2) - (y1 - y0) / 2, w - 0.05, ab(h - z) - 0.075), mx(ab(frac((u - y0) / 0.52) - 0.5) * 0.52 - 0.018, ab(w - 0.1) - 0.07, ab(h - z + 0.02) - 0.02))), m: (x) => (x > X0 + 0.052 ? K.BRASS : K.OAK), box: b, v: () => 0.8 });
+  // (three coats of his, waxed, long, empty; a hat over one)
+  for (const [c, l, s] of [[167.52, 1.12, 1], [168.56, 1.2, 2], [171.68, 1.05, 3]] as const) A.add({ f: T((u, w, h) => { const d = z - 0.02 - h, r = 0.07 + mn(1, mx(0, d) / 0.22) * 0.13 + mx(0, d - 0.3) * 0.1, a = u - c - 0.02 * Math.sin(h * 7 + s); return mx(hy(a, (w - 0.1) * 1.7) - r - 0.018 * Math.sin(a * 38 + s), d - l - 0.05 * Math.sin(a * 30 + s), -d) * 0.7; }), m: K.IRON, box: b, v: (_x, y, h) => -0.9 + 1.3 * Math.sin((y - c) * 38 + s) * mn(1, mx(0, z - h) * 2) });
+  A.add({ f: T((u, w, h) => mn(mx(hy(u - 168.56, w - 0.15) - 0.24, ab(h - z - 0.06) - 0.022), mx(hy(u - 168.56, w - 0.15) - 0.13, ab(h - z - 0.14) - 0.09))), m: K.IRON, box: b, v: () => 0.2 });
+  // (what he works with: a great saw in its bow, a broad one, a pair of tongs, a long knife)
+  const saw: F3 = (u, h, w) => { const a = u - 169.6, d = z - 0.1 - h; return mx(mn(mx(ab(a) - 0.02, ab(d - 0.45) - 0.45), mx(ab(a + 0.2) - 0.028, ab(d - 0.45) - 0.45), mx(ab(a + 0.1) - 0.13, mn(ab(d - 0.02), ab(d - 0.88)) - 0.026), mx(hy(a + 0.1, d - 1.0) - 0.07, 0.036 - hy(a + 0.1, d - 1.0))), ab(w - 0.09) - 0.022); };
+  const flat: F3 = (u, h, w) => { const a = u - 170.12, d = z - 0.1 - h; return mx(mn(mx(ab(a - 0.0) - 0.05 - d * 0.1, ab(d - 0.55) - 0.36), mx(ab(a) - 0.05, ab(d - 0.1) - 0.1)), ab(w - 0.08) - 0.016); };
+  const tongs: F3 = (u, h, w) => { const a = u - 170.66, d = z - 0.1 - h; return mx(mn(ab(ab(a) - 0.02 - 0.09 * Math.sin(mn(1, mx(0, d) / 0.55) * 3.14)) - 0.02, mx(hy(a, d - 0.56) - 0.045, 0)), ab(d - 0.45) - 0.45, ab(w - 0.09) - 0.024); };
+  const knife: F3 = (u, h, w) => { const a = u - 171.14, d = z - 0.1 - h; return mx(mn(mx(ab(a) - 0.03, ab(d - 0.14) - 0.14), mx(ab(a + 0.01) - 0.052 + mx(0, d - 0.62) * 0.2, ab(d - 0.56) - 0.28)), ab(w - 0.08) - 0.016); };
+  A.add({ f: T((u, w, h) => mn(saw(u, h, w), flat(u, h, w), tongs(u, h, w), knife(u, h, w)) * 0.8), box: b, m: (_x, y, h) => { const d = z - 0.1 - h; return (y > 169.9 && y < 170.35 && d < 0.2) || (y > 171 && d < 0.29) || (y < 169.85 && d > 0.92) ? K.BRASS : K.IRON; }, v: (_x, y, h) => 3.4 + (frac((y + h) * 3) < 0.3 ? 1.3 : 0) });
 }
-/** A lamp of theirs, lit or not, on a small canvas of its own: its foot at (16, 30). */
-export const LAMP = { w: 32, h: 36, ax: 16, ay: 30 } as const;
-export function paintLamp(lit: boolean): Px {
-  const st = stage('front', LAMP.ax, LAMP.ay, LAMP);
-  const bits: Bit[] = [];
-  lamp((part, piece, shape) => bits.push({ part, piece, shape }), [0, 0, 0], lit);
-  paintBits(st, bits, [0, 0, 0]);
-  return st.whole(null);
+
+/** Between the beds that stand along the wall: brass rails on rods, and on them curtains of linen, drawn back to the wall. */
+function curtains(): void {
+  const z = 2.12, x1 = X0 + 1.9;
+  A.add({ f: (x, y, h) => mx(ab(y - 177.5) - 5.05, oct(x - x1, h - z, 0.026)), m: K.BRASS, box: [x1 - 0.05, 172.4, z - 0.05, x1 + 0.05, 182.6, z + 0.05], lampSafe: true });
+  for (let i = 0; i < 6; i++) {
+    const c = 172.5 + i * 2, b = [X0, c - 0.24, 0.2, x1 + 0.1, c + 0.24, 2.2];
+    A.add({ f: (x, y, h) => mx(oct(y - c, h - z, 0.022), x - x1, X0 - x), m: K.BRASS, box: b, lampSafe: true });
+    A.add({ f: (x, y, h) => { const a = x - X0 - 0.42, w = (0.3 - 0.1 * Math.exp(-(((h - 1.05) / 0.2) ** 2))) * (0.85 + 0.15 * h2(i, 3)); return mx(ab(a) - w, ab(y - c - 0.055 * Math.sin(a * 30 + i)) - 0.06, 0.32 + 0.05 * Math.sin(a * 14) - h, h - z + 0.03) * 0.7; }, m: K.LINEN, box: b, v: (x) => -0.8 + 1.1 * Math.sin((x - X0) * 30 + i) });
+  }
 }
-/** Where each of them sits, and each lamp's foot, from the gallery's own point on the picture. */
-export const SEAT_AT: readonly (readonly [number, number])[] = SEATS.map((s) => [Math.round(on(s.at)[0]) - AUD.ax, Math.round(on(s.at)[1]) - AUD.ay]);
-export const LAMP_AT: readonly (readonly [number, number])[] = Array.from({ length: 6 }, (_, i) => [Math.round(on(lampAt(i))[0]) - AUD.ax, Math.round(on(lampAt(i))[1]) - AUD.ay]);
+
+/** The one who has been here longest: a skeleton, hung by the crown on an iron stand, one hand up. */
+function skeleton(x: number, y: number): void {
+  const L = (g: F3): F3 => { const c = 0.94, s = 0.34; return (a, b, z) => g((a - x) * c - (b - y) * s, (a - x) * s + (b - y) * c, z); }, b = [x - 0.5, y - 0.45, 0, x + 0.5, y + 0.45, 2.15], d = x + y;
+  A.add({ f: L((u, v, z) => mn(mx(oct(u + 0.02, v + 0.17, 0.024), z - 2.08), mx(ab(v + 0.08) - 0.1, ab(u + 0.02) - 0.02, ab(z - 2.06) - 0.022), mx(oct(u, v, 0.26 - z * 0.8), z - 0.09))), m: K.IRON, stand: true, d, box: b });
+  const J: [number[], number[], number][] = [
+    [[0, 0, 0.98], [0, -0.03, 1.64], 0.03], [[-0.19, 0, 1.5], [0.19, 0, 1.5], 0.024],
+    [[-0.09, 0, 0.94], [-0.1, 0.03, 0.54], 0.03], [[-0.1, 0.03, 0.52], [-0.1, 0, 0.14], 0.026], [[-0.1, 0, 0.12], [-0.11, 0.13, 0.1], 0.026],
+    [[0.09, 0, 0.94], [0.11, 0.04, 0.54], 0.03], [[0.11, 0.04, 0.52], [0.11, 0, 0.14], 0.026], [[0.11, 0, 0.12], [0.13, 0.13, 0.1], 0.026],
+    [[-0.2, 0, 1.48], [-0.25, 0.01, 1.2], 0.023], [[-0.25, 0.01, 1.18], [-0.24, 0.08, 0.92], 0.02], [[-0.24, 0.08, 0.9], [-0.24, 0.1, 0.8], 0.03],
+    [[0.2, 0, 1.48], [0.34, 0.03, 1.28], 0.023], [[0.34, 0.03, 1.28], [0.38, 0.12, 1.56], 0.02], [[0.38, 0.12, 1.57], [0.39, 0.14, 1.68], 0.03],
+  ];
+  A.add({ f: L((u, v, z) => {
+    let e = 9;
+    for (const [p, q, r] of J) e = mn(e, capsule(u, v, z, p, q, r, r));
+    // (ribs, five flat hoops, open before; the hips; the skull with its holes)
+    if (z > 1.02 && z < 1.56) { const k = Math.round((z - 1.1) / 0.088), h = 1.1 + k * 0.088, r = 0.15 - ab(k - 2.4) * 0.012; if (k >= 0 && k < 5) e = mn(e, mx(ab(hy(u, v * 1.35) - r) - 0.018, ab(z - h + v * 0.12) - 0.02, v - 0.1 + ab(u) * 0.2)); }
+    e = mn(e, mx(hy(u, v * 1.4) - 0.14 - (z - 0.95) * 0.3, ab(z - 0.98) - 0.06, 0.07 - hy(u, v - 0.03)));
+    const s = mn(hy(u, v, (z - 1.82) * 0.94) - 0.125, mx(ab(u) - 0.062, ab(v - 0.045) - 0.06, ab(z - 1.69) - 0.04));
+    return mn(e, mx(s, 0.036 - hy(ab(u) - 0.047, v - 0.12, z - 1.81), 0.018 - hy(u, v - 0.125, z - 1.755))) * 0.85;
+  }), m: K.LINEN, stand: true, d: d + 0.01, box: b, v: () => 1.4 });
+}
+
+function pail(x: number, y: number, s: number, m = K.IRON): void {
+  A.add({ f: (a, b, z) => { const r = hy(a - x, b - y); return mn(mx(r - 0.15 - z * 0.14, z - 0.34, -z, 0.11 + z * 0.14 - r - mx(0, 0.08 - z) * 9), mx(ab(hy(a - x, z - 0.32) - 0.2) - 0.012, ab(b - y - (z - 0.32) * 0.5) - 0.014, 0.32 - z)); }, m, box: [x - 0.24, y - 0.24, 0, x + 0.24, y + 0.24, 0.56], stand: true, d: x + y, v: (_a, _b, z) => (ab(z - 0.26) < 0.02 || ab(z - 0.08) < 0.02 ? 1.6 : 0.5) });
+  void s;
+}
+
+/** All of it. `shut`: the tiles nobody walks on for it. */
+export function layTheatre(): { shut: number[][] } {
+  benches();
+  // (over the benches, four; beyond the door, two from the wainscot up)
+  for (const [c, s] of [[39.2, 1], [41.3, 2], [43.4, 3], [45.5, 4]]) jars(c, 1.8, 1.72, 3, s);
+  // (the wall there is lower by the door: as many shelves as go under its head)
+  for (const [c, s] of [[52.0, 5], [54.7, 6]]) jars(c, 2.4, 0.62, Math.round((mn(...[-1, 0, 1].map((e) => A.wallHeight(Math.floor(c + e), Y0 - 1))) - 0.86) / 0.42), s);
+  hooks();
+  curtains();
+  skeleton(50.35, 165.35);
+  pail(46.75, 165.7, 1); pail(38.35, 172.75, 2); pail(53.4, 164.75, 3); pail(56.4, 166.4, 4, K.TILE);
+  const shut: number[][] = [];
+  for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) if ((off(x + 0.5, y + 0.5) < BACK + 0.1 && x < DOOR && y < 173) || (y === Y0 && x > 49)) shut.push([x, y]);
+  shut.push([50, 165], [56, 166]);
+  return { shut };
+}
+void noise;

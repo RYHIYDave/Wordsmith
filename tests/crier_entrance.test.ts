@@ -70,7 +70,7 @@ test('through all of it nothing of him goes through him: his trumpet, his arms, 
   assert.deepEqual(found.map((f) => `${f.t.toFixed(2)} ${f.what} ${f.by.toFixed(1)}`), []);
 });
 
-test('nothing of the game reads his scene, and its switch is off', () => {
-  assert.match(readFileSync('godot/scripts/boss_cines/crier.gd', 'utf8'), /static var CRIER_INTRO := false/);
+test('nothing of the game reads his scene, and its switch is on', () => {
+  assert.match(readFileSync('godot/scripts/boss_cines/crier.gd', 'utf8'), /static var CRIER_INTRO := true/);
   assert.ok(!readFileSync('src/art/crier_action.ts', 'utf8').includes('crier_scene'));
 });

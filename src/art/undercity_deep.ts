@@ -27,26 +27,28 @@ function shape(x: number, y: number, z: number, far: boolean): number {
   }
   return d * 0.7;
 }
-export const CISTERN_DEEP: Deep = {
-  top: 7.4, moon: null, shafts: [], near, course: [0.32, 0.8],
-  glow: (x0, y0, z0) => {
-    const x = wrap(x0 * HALF), y = wrap(y0 * HALF), z = z0 * HALF;
-    for (const [a, b, r, , on] of P) {
-      if (!on) continue;
-      const u = about(x, a), w = about(y, b), q = Math.hypot(u, w);
-      if (z <= 0) {
-        // (it lies in the water before it, broken, straight down the screen)
-        const t = (u + w) / 2, v = (u - w) / 2;
-        if (t < r * 0.8 || t > 5 || ab(v) > r + 0.4) continue;
-        const k = Math.floor(v / 0.3), n = noise((x + y) * 3.1, k * 5, 7);
-        return ab(wrap(v, 0.3) - 0.15) < 0.12 - 0.02 * t && n > 0.3 + 0.12 * t ? 3.7 - 0.7 * t : 0;
-      }
-      if (q > 3.2) continue;
-      const side = ab(u) > ab(w) ? w : u, skin = mx(ab(u), ab(w)) < r + 0.08;
-      const i = Math.floor(side / 0.4 + 40), j = Math.floor((z - 0.8) / 0.95), h = wrap(z - 0.8, 0.95), v = ab(wrap(side, 0.4) - 0.2);
-      if (skin && z > 0.8 && z < 2.7 && ab(side) < r * 0.8 && h < 0.42 && v < 0.12 - mx(0, h - 0.24) * 0.5 && h2(i + (ab(u) > ab(w) ? 9 : 0), j, a * 3) < 0.36) return 4.9;
-      return skin && z < 2.9 ? 1.1 : z < 0.7 ? 1.1 : 0;
+/** How many tones brighter a place down there is by the lights in its pillars. */
+const lights = (x0: number, y0: number, z0: number): number => {
+  const x = wrap(x0 * HALF), y = wrap(y0 * HALF), z = z0 * HALF;
+  for (const [a, b, r, , on] of P) {
+    if (!on) continue;
+    const u = about(x, a), w = about(y, b), q = Math.hypot(u, w);
+    if (z <= 0) {
+      // (it lies in the water before it, broken, straight down the screen)
+      const t = (u + w) / 2, v = (u - w) / 2;
+      if (t < r * 0.8 || t > 5 || ab(v) > r + 0.4) continue;
+      const k = Math.floor(v / 0.3), n = noise((x + y) * 3.1, k * 5, 7);
+      return ab(wrap(v, 0.3) - 0.15) < 0.12 - 0.02 * t && n > 0.3 + 0.12 * t ? 3.7 - 0.7 * t : 0;
     }
-    return 0;
-  },
+    if (q > 3.2) continue;
+    const side = ab(u) > ab(w) ? w : u, skin = mx(ab(u), ab(w)) < r + 0.08;
+    const i = Math.floor(side / 0.4 + 40), j = Math.floor((z - 0.8) / 0.95), h = wrap(z - 0.8, 0.95), v = ab(wrap(side, 0.4) - 0.2);
+    if (skin && z > 0.8 && z < 2.7 && ab(side) < r * 0.8 && h < 0.42 && v < 0.12 - mx(0, h - 0.24) * 0.5 && h2(i + (ab(u) > ab(w) ? 9 : 0), j, a * 3) < 0.36) return 4.9;
+    return skin && z < 2.9 ? 1.1 : z < 0.7 ? 1.1 : 0;
+  }
+  return 0;
+};
+export const CISTERN_DEEP: Deep = {
+  top: 7.4, moon: null, shafts: [], near, course: [0.32, 0.8, 0.035],
+  own: (x, y, z, _nx, _ny, _nz, v, far) => (far ? null : v + lights(x, y, z)), pool: (x, y) => lights(x, y, 0),
 };

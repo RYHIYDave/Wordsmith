@@ -10,10 +10,9 @@
 extends "res://scripts/solid_place.gd"
 
 const HERE := "res://assets/lair_anew/"
-const Prison := preload("res://scripts/prison_anew.gd")
 const REACH := 6.5
 ## (how wide a lantern's pool is on the floor, tiles: lair_mine.ts POOL)
-const POOL := 4.3
+const POOL := 4.05
 const RIM := 48
 
 var _part := PackedByteArray()
@@ -37,16 +36,12 @@ var _warp := -9.0
 var _rims: Node2D
 var _rim_of := {}         # each lantern's rim, the points of it that lie open on the floor: worked out once
 var _hung: Array = []   # the lanterns: [place, height, node, own time]
-var _light_at := {}     # what gives light, by cells of eight tiles: [place, height, strength, sort, own time]
-
-
-static func here(where: String, name: String) -> bool:
-	return Prison.ON and where == "floor5" and made(HERE, name)
+var _lights_by := {}     # what gives light, by cells of eight tiles: [place, height, strength, sort, own time]
 
 
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	dir = HERE
-	in_shade = Color(0.8, 0.88, 1.16)
+	in_shade = Color(0.96, 1.04, 1.32)
 	day_shade = in_shade
 	deep_far = [0.5, Vector2(300, 40)]
 	deep_near = [0.24, Vector2(-289, -96)]
@@ -167,32 +162,12 @@ func _draw_rims() -> void:
 						b.reverse()
 						a.append_array(b)
 						if not Geometry2D.triangulate_polygon(a).is_empty():
-							_rims.draw_colored_polygon(a, Color(0.56, 0.37, 0.22, 0.85) if side > 0.0 else Color(0.125, 0.135, 0.235, 0.86))
+							_rims.draw_colored_polygon(a, Color(0.56, 0.37, 0.22, 0.85) if side > 0.0 else Color(0.115, 0.125, 0.215, 0.86))
 					a = PackedVector2Array()
 					b = PackedVector2Array()
 
 
 # --- the temple's door, the waypoint ---
-
-func look_data() -> Dictionary:
-	var d: Dictionary = super()
-	# (its traps are here, so the floor's traps are laid: traps.gd)
-	d["traps"] = {"steps": 6, "spots": [], "spikes": []}
-	# (and its waypoint: waypoint.gd)
-	if main != null and main.map != null and main.map.waypoint is Dictionary:
-		d["waypoint"] = {"wx": float(main.map.waypoint["x"]), "wy": float(main.map.waypoint["y"])}
-	return d
-
-
-## Spikes: as they are about to come their points show and tremble; then up through the grid. A plate: up, or trodden down.
-func show_trap(i: int, beat: String, k: float, pressed: bool) -> void:
-	if beat == "":
-		_show("trap%d" % i, 1 if pressed else 0)
-	elif beat == "up":
-		_show("trap%d" % i, clampi(ceili(k * 6.0), 0, 6))
-	else:
-		_show("trap%d" % i, (2 if int(_t * 14.0) % 2 == 0 else 1) if beat == "warn" else 0)
-
 
 ## Its unlocking (temple.gd): the first chain falls, the second, then the leaves slide apart into the front.
 func show_variant(name: String, k: float) -> void:
@@ -249,7 +224,7 @@ func _breathe(dt: float) -> void:
 	var held := false
 	if monsters != null and _in_temple > 0.0 and monsters.perils != null:
 		for p in monsters.perils.list:
-			if p is Dictionary and str(p.get("kind", "")) in ["warn", "lane", "fm_shards", "fm_rings", "fm_fire", "fm_circle", "fm_pit"]:
+			if p is Dictionary and str(p.get("kind", "")) in ["warn", "lane", "fm_shards", "fm_rings", "fm_fire", "fm_pit"]:
 				held = true
 				break
 	_hush = move_toward(_hush, 1.0 if held else 0.0, dt / 0.25)
@@ -311,14 +286,14 @@ func _come_through(dt: float) -> void:
 
 func _lights_near(w: Vector2) -> Array:
 	var c := Vector2i((w / 8.0).floor())
-	if not _light_at.has(c):
+	if not _lights_by.has(c):
 		var out: Array = []
 		for l in head["lamps"]:
 			var p := Vector2(l[0], l[1])
 			if p.distance_to((Vector2(c) + Vector2(0.5, 0.5)) * 8.0) < 16.0:
 				out.append([p, float(l[2]), float(l[3]), int(l[4]) if l.size() > 4 else 0, _rand(int(p.x * 7.0), int(p.y * 7.0))])
-		_light_at[c] = out
-	return _light_at[c]
+		_lights_by[c] = out
+	return _lights_by[c]
 
 
 func _light_one(m, dt: float, seen: Dictionary) -> void:
@@ -332,6 +307,9 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	# (warm by a lantern, pink over a crack, else the dark of the place)
 	# (his own stand dark on dark stone: in the temple they have more light on them than the floor)
 	var want: Color = in_shade.lerp(Color(1.2, 1.13, 1.24), 1.0 if part_at(m.world) == 2 else 0.0) + (Color(0.34, -0.02, 0.2, 0.0) if pink else Color(0.36, 0.2, -0.16, 0.0)) * here.g
+	# (one who says himself how the place lies on him: his own colours stand, flesh_fight_rules.gd)
+	if "h2" in m and m.h2 != null and m.h2.has_method("own_light"):
+		want = m.h2.own_light(want)
 	var now: Color = _lit.get(id, want)
 	now = now.lerp(want, minf(1.0, dt * 10.0))
 	_lit[id] = now
@@ -365,6 +343,8 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		var s: Sprite2D = _shades[id][i]
 		s.visible = spr.modulate.a > 0.5 and (here.b > 0.5 or at_floor(m.world + Vector2(1.2, 1.2)).b > 0.5 if i == 0 else best > 0.12)
 		if not s.visible:
+			# (its last picture let go of: a boss's scene must not lie in memory for a shadow nobody sees)
+			s.texture = null
 			continue
 		s.material = _cast_mat(spr, i == 0)
 		s.texture = spr.texture
@@ -377,8 +357,8 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		s.centered = spr.centered
 		s.flip_h = spr.flip_h
 		if i == 0:
-			s.self_modulate = Color(lift / 100.0, 1, 1)
-			s.transform = _laid(foot, true) * home
+			s.self_modulate = Color(0.5 + lift / 100.0, 1, 1)
+			s.transform = _laid(foot, true, m.world) * home
 			continue
 		# (away from the lamp: long where it hangs low or far)
 		var away: Vector2 = m.world - from
@@ -388,7 +368,7 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		var side := Iso.to_screen(-away.y / d, away.x / d).normalized() * 0.55
 		if side.x < 0.0:
 			side = -side
-		s.self_modulate = Color(lift / 100.0, clampf(best * 1.1, 0.0, 0.72), 1)
+		s.self_modulate = Color(0.5 + lift / 100.0, clampf(best * 1.1, 0.0, 0.72), 1)
 		s.transform = Transform2D(side, -to, foot) * home
 
 
@@ -425,16 +405,16 @@ func _make_flames() -> void:
 		if l.size() < 5 or int(l[4]) != 1:
 			continue
 		var at := Iso.to_screen(l[0], l[1]) - Vector2(0, float(l[2]) * ZPX)
-		# (it turns about its hook, 14 dots over its flame)
+		# (it turns about its hook, 11 dots over its flame)
 		var s := Sprite2D.new()
 		s.texture = _sheet
 		s.material = _stand_mat
 		s.self_modulate = Color(0, 1, 1)
 		s.region_enabled = true
-		s.region_rect = Rect2(_flame_at + Vector2i(170, 0), Vector2(16, 27))
+		s.region_rect = Rect2(_flame_at + Vector2i(170, 0), Vector2(12, 19))
 		s.centered = false
-		s.offset = Vector2(-8, 0)
-		var hook := (at - Vector2(0, 17)).round()
+		s.offset = Vector2(-6, 0)
+		var hook := (at - Vector2(0, 11)).round()
 		var y := (float(l[0]) + float(l[1]) + 0.2) * Iso.HH
 		var n := Node2D.new()
 		n.position = Vector2(hook.x, y)
@@ -445,10 +425,10 @@ func _make_flames() -> void:
 		_hung.append([Vector2(l[0], l[1]), float(l[2]), s, _rand(int(float(l[0]) * 7.0), int(float(l[1]) * 7.0)), hook])
 
 
-## A miner's lantern, sixteen dots by twenty-six: ring, cap, four wires, the flame behind them (its colours: solid_place.gd LIVE, from the fifth).
+## A miner's lantern, eleven dots by nineteen (today's size): ring, cap, four wires, the flame behind them (its colours: solid_place.gd LIVE, from the fifth).
 func _live(sheet: Image, at: Vector2i) -> void:
 	super(sheet, at)
-	for q in [[7, 0, 2, 5, 6], [5, 4, 6, 2, 5], [3, 6, 10, 3, 6], [2, 8, 12, 2, 5], [3, 10, 10, 11, 7], [4, 11, 8, 9, 8], [5, 13, 6, 6, 9], [6, 14, 4, 4, 10], [3, 10, 1, 11, 5], [12, 10, 1, 11, 5], [7, 10, 1, 3, 6], [7, 19, 1, 2, 6], [2, 21, 12, 2, 5], [3, 23, 10, 3, 6], [3, 25, 10, 1, 5]]:
+	for q in [[5, 0, 1, 4, 6], [4, 3, 3, 1, 5], [2, 4, 7, 2, 6], [1, 6, 9, 1, 5], [2, 7, 7, 8, 7], [3, 8, 5, 6, 8], [4, 9, 3, 4, 9], [4, 10, 3, 2, 10], [2, 7, 1, 8, 5], [8, 7, 1, 8, 5], [1, 15, 9, 1, 5], [2, 16, 7, 2, 6], [2, 18, 7, 1, 5]]:
 		sheet.fill_rect(Rect2i(at.x + 170 + q[0], at.y + q[1], q[2], q[3]), Color8(q[4], 0, 0))
 
 

@@ -52,6 +52,35 @@ static func ready_up() -> void:
 		_wbuilds()
 		_tbuilds()
 		_rolls()
+		_turrets()
+		for cls in ["warrior", "ranger", "mage", "warlock", "tinkerer"]:
+			BigTalents.lay(cls, D["trees"][cls])
+
+
+## THE TINKERER A TURRET HERO (heroes/tinkerer_turrets.gd, off): her tree's stones the same, by the same ids in the same places, their
+## names, cards and path its own; five of them gone and five new in their places (TK.NODES), a saved hero's points for those back (tree_change.gd).
+const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
+static func _turrets() -> void:
+	if not TK.TINK_TURRETS or not D["trees"].has("tinkerer"):
+		return
+	var tree: Dictionary = D["trees"]["tinkerer"]
+	for t in tree["talents"]:
+		t["name"] = TK.NAMES.get(t["id"], t["name"])
+		t["text"] = TK.TEXT.get(t["id"], t["text"])
+		if t["id"] == "contraptions":
+			t["pick"] = TK.PICK.duplicate(true)
+		# (five new ones in five old ones' places)
+		for k in ["from", "joined"]:
+			t[k] = (t[k] as Array).map(func(x): return TK.NODES[x]["id"] if TK.NODES.has(x) else x)
+		if TK.NODES.has(t["id"]):
+			t.merge(TK.NODES[t["id"]], true)
+	for f in tree["figures"]:
+		if f.has("ring"):
+			f["ring"] = (f["ring"] as Array).map(func(x): return TK.NODES[x]["id"] if TK.NODES.has(x) else x)
+		if f.has("hub") and TK.NODES.has(f["hub"]):
+			f["hub"] = TK.NODES[f["hub"]]["id"]
+	for p in tree["paths"]:
+		p["name"] = TK.PATH.get(p["id"], p["name"])
 
 
 ## DEFENCE IN EVERY TREE (his ask, 27 Nov 2026, 10:02: “Can you look at the classes we have, find the ones that don’t have any
@@ -218,6 +247,8 @@ static func _defence() -> void:
 ## so it can be taken with a tree's first point at level 5 or left. His words, 3 Dec 2026: “Taken point to turn the roll into lunge,
 ## that sort of thing.” Off with the switch: not in the trees.
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+## (SWIPE AND HOLD FOR EVERY HERO, aimed.gd ON: a stone more in each tree, and the talents that spoke of the old swipe moves: big_talents.gd)
+const BigTalents := preload("res://scripts/big_talents.gd")
 const ROLL_TWIGS := {
 	"warrior": {"id": "rollthrust", "name": "Running Thrust", "path": "iron", "from": "thickskin", "at": [6.8, 3.85],
 		"text": "Your roll becomes a lunge: spring 3.5 tiles blade first, and run the first enemy in your way through for 120% of your TAP's damage."},
@@ -238,7 +269,7 @@ const ROLL_TWIGS := {
 ## nothing (the roll it turns is gone with the switch), its point not counted, free to spend meanwhile; on again it is back if a point
 ## is free for it (clean, which takes it last), else it goes. No point is ever lost.
 static func asleep(cls: String, id: String) -> bool:
-	return not SwipeHold.on and ROLL_TWIGS.has(cls) and ROLL_TWIGS[cls]["id"] == id
+	return (not SwipeHold.on and ROLL_TWIGS.has(cls) and ROLL_TWIGS[cls]["id"] == id) or (not BigTalents.Aimed.ON and BigTalents.is_twig(cls, id))
 
 
 static func _rolls() -> void:
@@ -380,10 +411,21 @@ static func _own_words() -> void:
 					t["pick"] = null
 
 
+const DT := preload("res://scripts/heroes/demon_tree.gd")
+const SixT := preload("res://scripts/heroes/six_tree.gd")
+
+
 static func tree(cls: String) -> Dictionary:
 	ready_up()
 	if cls == "brawler" and B2.on:
 		return _brawler2()
+	# (THE DEMON: his twenty: heroes/demon_tree.gd)
+	# (THE SIX NEW HEROES: heroes/six_tree.gd)
+	if SixT.TREES.has(cls) and not D["trees"].has(cls):
+		D["trees"][cls] = SixT.make(cls, D["trees"]["warlock"])
+	if cls == "demon" and not D["trees"].has(cls):
+		D["trees"][cls] = DT.make(D["trees"]["warlock"])
+		BigTalents.lay(cls, D["trees"][cls])
 	return D["trees"].get(cls, D["trees"]["warrior"])
 
 
@@ -456,6 +498,7 @@ static func _brawler2() -> Dictionary:
 		for x in t["talents"]:
 			if B4.TEXT.has(x["id"]):
 				x["text"] = B4.TEXT[x["id"]]
+	BigTalents.lay("brawler", t)
 	_b2_tree = t
 	return t
 
@@ -471,7 +514,7 @@ const B5 := preload("res://scripts/heroes/brawler5.gd")
 ## (THE BRAWLER REMADE) Whether the other side of his fork is taken: only one of Quick Hands and Heavy Hands.
 static func _fork_other(cls: String, id: String, taken: Array) -> bool:
 	# (THE TINKERER'S BUILDS: Contraption or Coin Toss, her tap's, only one)
-	if cls == "tinkerer" and TB.on and TB.ONE_TAP.has(id):
+	if cls == "tinkerer" and TB.on and TB.ONE_TAP.has(id) and not TK.TINK_TURRETS:
 		for o in TB.ONE_TAP:
 			if o != id and taken.has(o):
 				return true
@@ -501,8 +544,11 @@ static func of(cls: String, id: String) -> Dictionary:
 static func ported(cls: String, id: String) -> bool:
 	if SwipeHold.on and ROLL_TWIGS.has(cls) and ROLL_TWIGS[cls]["id"] == id:
 		return true
+	if BigTalents.Aimed.ON and BigTalents.is_twig(cls, id):
+		return true
 	return (PORTED.get(cls, []) as Array).has(id) or (cls == "brawler" and B2.on and (B2.FORK.has(id) or (B3.on and B3.NODES.has(id)) or (B5.on() and B5.NODES.has(id)))) \
-		or (cls == "warlock" and WB.on and WB.NODES.has(id)) or (cls == "tinkerer" and TB.on and TB.NODES.has(id))
+		or (cls == "demon" and DT.NODES.has(id)) or SixT.has_node(cls, id) or (cls == "warlock" and WB.on and WB.NODES.has(id)) or (cls == "tinkerer" and TB.on and TB.NODES.has(id)) \
+		or (cls == "tinkerer" and TK.TINK_TURRETS and TK.IDS.has(id))
 
 
 ## How many points a hero of `level` has had in all (talentPoints).

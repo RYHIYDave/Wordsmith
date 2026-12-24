@@ -17,6 +17,8 @@
 extends "res://scripts/act1/act1.gd"
 
 ## (RULES.gait: its walk painted for 1.2 tiles a second, but a flier: the rules fly it at its own speed)
+## (the Carrion Queen painted anew, off: her birds with sounds of their own)
+const QA := preload("res://scripts/act1/queen_anew.gd")
 const GAIT := {"pace": 1.2, "cycle": 1.0, "setOff": 0.0, "halt": 0.0, "stopAt": 2.4, "slack": 0.6, "trueBack": true}
 ## (VULTURE)
 const V := {"high": 26.0, "ring": 2.4, "lead": 0.35, "chase": 2.5, "takeOff": 0.8, "fall": 70.0, "arrive": 0.9, "climb": 1.0,
@@ -143,9 +145,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var l := Vector2(act["x"], act["y"]) - s
 	var u := l / (l.length() if l.length() > 0.0 else 1.0)
 	if crossed(t0, t1, DIVE["warn"]):
-		sound(m, "gust", 0.35)
+		sound(m, "cq_birdup" if QA.QUEEN_ANEW else "gust", 1.0 if QA.QUEEN_ANEW else 0.35)
 	if crossed(t0, t1, DIVE["stoop"]):
-		sound(m, "swing", 0.6)
+		sound(m, "cq_birddive" if QA.QUEEN_ANEW else "swing", 1.0 if QA.QUEEN_ANEW else 0.6)
 	if t1 <= float(DIVE["stoop"]):
 		a1["lift"] = V["high"]
 	elif t0 < float(a["hit"]):
@@ -161,7 +163,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		if h.distance_to(tal) <= float(DIVE["r"]):
 			blow(m, hero, a["dmg"])
 			hero.kick(2.0)
-		sound(m, "hit", 0.4)
+		sound(m, "hit", 0.32 if QA.QUEEN_ANEW else 0.4)
 	if t1 > float(a["hit"]):
 		# THE PULL-OUT, low: its body comes back to its floor point in the picture, and the rules carry it on as much
 		var step := _back(t1) - _back(t0)

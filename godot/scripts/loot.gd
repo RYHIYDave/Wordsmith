@@ -46,6 +46,8 @@
 ##   as the game has them (EVERY WORD ON GEAR: a melded word's two properties in one place, `alsoRolls`; tools/godot_loot.ts).
 extends Node
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const Hero := preload("res://scripts/hero.gd")
 const Words := preload("res://scripts/words.gd")
@@ -53,6 +55,8 @@ const Melds52 := preload("res://scripts/melds52.gd")
 const ClassWords := preload("res://scripts/class_words.gd")
 ## (GOLD SINKS, gold_sinks.gd: the stranger dearer, gold at the meld; both ON, at his picks of 14 and 15 Dec 2026)
 const GoldSinks := preload("res://scripts/gold_sinks.gd")
+## (THE LAST OLD THINGS PAINTED ANEW: the fallen wordsmith, gold, the drop of life: things_anew.gd THINGS_ANEW, off)
+const Things := preload("res://scripts/things_anew.gd")
 const ClassMelds := preload("res://scripts/class_melds.gd")
 const FoeWords := preload("res://scripts/foe_words.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
@@ -433,6 +437,8 @@ var told_carrier := false
 var chained_beaten: Array = []
 ## (THE CHAINED FOE MADE PLAIN: whether this hero has been shown the banner the first time he met one: chained_rare.gd)
 var chained_told := false
+## (THE RIFT, rift_play.gd: whether this hero has been told the one line of it, the first time he comes near one)
+var rift_told := false
 ## (FLOOR 6 LONGER, THE CARVERS' FLOOR: the master mason's mallet has fallen for this hero, the first time the foreman fell: it falls
 ## once for each hero; kept in his save as `malletTaken`: act1/quarry_carvers.gd)
 var mallet_taken := false
@@ -627,6 +633,8 @@ func _show_body() -> void:
 	var key := "body:searched" if _body["searched"] else "body"
 	_body["node"].texture = _pic_tex(key)
 	_body["node"].offset = -pics[key]["anchor"]
+	if Things.THINGS_ANEW:
+		Things.lay_body(_body["node"], _body_floor, _body["searched"], main, _body["at"])
 
 
 # --- his stats ---
@@ -796,6 +804,12 @@ var cls := "warrior"
 
 func set_class(c: String, fresh: bool) -> void:
 	cls = c
+	# (THE DEMON's finds: talons where another finds wraps: heroes/demon_talons.gd)
+	if DemonHero.on():
+		DemonHero.Talons.install(self, c == "demon")
+	# (THE SIX NEW HEROES', the same: heroes/six_arms.gd)
+	if SixArms.Six.on():
+		SixArms.install(self, c)
 	var C: Dictionary = Words.data()["classes"][c]
 	if fresh:
 		for k in ["str", "dex", "int"]:
@@ -872,8 +886,16 @@ func give_word(w: String) -> void:
 
 # --- what falls ---
 
+## (HORDES, horde.gd: what the floor's crowds give is taken from its packs: a plain one's chances times this; 1.0 with the switch off)
+var thin := 1.0
+
+
 ## A monster has fallen (monster.gd _die): his experience, and what it leaves (game.ts dropLoot).
 func on_kill(m) -> void:
+	# (HORDES: one of the rabble gives a crumb; what a crowd is worth comes at its end: horde.gd)
+	if m.get("rabble") == true:
+		m.horde.pay(m)
+		return
 	# (THE PRACTICE ROOM: no experience, and nothing to collect but the odd life orb: game.ts gainXp, dropLoot)
 	var practising: bool = main != null and main.get("practice") == true
 	if not practising:
@@ -989,16 +1011,16 @@ func on_kill(m) -> void:
 	else:
 		# (THE TINKERER's tree: Alchemy, what her vials kill always drops gold: game.ts dropLoot, `brewing`)
 		var alchemy: bool = hero.kit != null and hero.kit.get("brewing") == true and hero.has("alchemy")
-		if randf() < 0.25 or alchemy:
+		if randf() < 0.25 * thin or alchemy:
 			_gold(at, randi_range(3, 8) * p)
 		# (the words burned into the dungeon at the Rim's gate: 30% likelier items and words for each, game.ts dropLoot `bonus`)
 		var bonus: float = 1.0 + 0.3 * (main.burned_weight() if main != null else 0.0)
-		if randf() < 0.04 * bonus:
+		if randf() < 0.04 * bonus * thin:
 			_item(at, 0)
-		if randf() < 0.06:
+		if randf() < 0.06 * thin:
 			_orb(at)
 		# (an ordinary monster holds a word very rarely: TUNE.dropWord, the likelier the deeper)
-		if randf() < float(_tune["dropWord"]) * bonus * _growth() and words_fall():
+		if randf() < float(_tune["dropWord"]) * bonus * _growth() * thin and words_fall():
 			_word(at, _found())
 
 
@@ -1027,6 +1049,9 @@ func from_breakable(at: Vector2) -> void:
 ## before it; and now and then a word (TUNE.chestWord; the first chest opened in a treasure vault, TUNE.vaultWord: the
 ## likeliest place on a floor to find one).
 func from_chest(at: Vector2, vault: bool) -> void:
+	if main != null and main.daily != null:
+		_orb(at + Vector2(0, 0.6))
+		return
 	var before := at + Vector2(0, 0.6)
 	var n: int = 1 + (1 if vault and randf() < 0.5 else 0) + (hero.uniques.chest_more() if hero.uniques != null else 0)
 	for i in n:
@@ -1172,6 +1197,16 @@ func _scatter(at: Vector2) -> Vector2:
 ## 3, both: laid round him, unseen till his death has played; his gold and orbs laid round him too but free at once, as today.
 ## (The Warped Wordsmith's death is a move played before he falls, his `wait` 0: for him 3 is 2.)
 const RING := 1.7
+
+
+## (all that has fallen since `from` held back, unseen, `wait` seconds from now: a boss painted again whose fall is long)
+func wait_all(from: int, wait: float) -> void:
+	for i in range(from, _drops.size()):
+		var d: Dictionary = _drops[i]
+		if str(d["kind"]) != "stone":
+			d["held"] = true
+			d["age"] = minf(float(d["age"]), 0.0) - wait
+			d["node"].visible = false
 
 
 func boss_drops(from: int, at: Vector2, wait: float, how: int) -> void:
@@ -1397,6 +1432,10 @@ func _lists_at(p: int) -> Array:
 	if _depths.has(key):
 		here = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/depth/" + key + ".json"))
 	var lists: Array = [[], [], []]
+	if cls == "demon" and here != _pools:
+		DemonHero.Talons.turn(here, true)
+	if SixArms.Six.is_six(cls) and here != _pools:
+		SixArms.turn(here, cls)
 	for q in here:
 		for it in here[q]:
 			var r := int(it["rarity"])
@@ -1439,7 +1478,11 @@ static var OWN_WEAPON_LEAN := 0.625
 
 
 ## His class's own kind of weapon, by its name ("Greatsword", "Bow", ...), or "".
+const DemonHero := preload("res://scripts/heroes/demon.gd")
+const SixArms := preload("res://scripts/heroes/six_arms.gd")
 func own_kind() -> String:
+	if SixArms.Six.is_six(cls):
+		return SixArms.own(cls)
 	return str(_starters.get(cls, {}).get("kind", ""))
 
 
@@ -1665,6 +1708,8 @@ func take_back(by: String) -> void:
 
 ## A WORD FALLS (game.ts addDrop 'word'; the event wordDrop): within 0.7 of where it fell, or just there; it is heard.
 func _word(at: Vector2, w: String, just_there := false) -> void:
+	if main != null and main.daily != null:
+		return
 	# (a word that is not one of floors 1 to 5's has no rune stone here yet)
 	if not pics.has("word:" + w):
 		return
@@ -1693,12 +1738,17 @@ func word_color(w: String) -> Color:
 
 
 func _drop(kind: String, at: Vector2, pic: String, extra: Dictionary) -> void:
+	# (THE DAILY FLOOR: nothing drops but the fight's life orbs)
+	if main != null and main.daily != null and kind != "orb":
+		return
 	var n := Node2D.new()
 	var s := Sprite2D.new()
 	s.texture = _pic_tex(pic)
 	s.centered = false
 	s.offset = -pics[pic]["anchor"]
 	n.add_child(s)
+	if Things.THINGS_ANEW:
+		Things.dress(s, pic)
 	if kind == "gear":
 		var tag := _Tag.new()
 		extra["tag"] = tag
@@ -1711,7 +1761,8 @@ func _drop(kind: String, at: Vector2, pic: String, extra: Dictionary) -> void:
 		n.add_child(tag)
 	n.position = Iso.to_screen(at.x, at.y)
 	stands.add_child(n)
-	var d := {"kind": kind, "at": at, "node": n, "age": 0.0}
+	# (`pic`: its picture, for a floor picked up again: floor_keep.gd)
+	var d := {"kind": kind, "at": at, "node": n, "age": 0.0, "pic": pic}
 	d.merge(extra)
 	_drops.append(d)
 
@@ -2074,6 +2125,9 @@ func xp_to_next(l: int) -> float:
 
 
 func gain_xp(n: float) -> void:
+	# (THE DAILY FLOOR: nothing is gained in it)
+	if main != null and main.daily != null:
+		return
 	# (10% more for each word burned into the dungeon at the Rim's gate: game.ts gainXp)
 	if main != null and main.burned_weight() > 0.0:
 		n = roundf(n * (1.0 + 0.1 * main.burned_weight()))
@@ -2914,7 +2968,7 @@ const TAKEN := {"leap": 0.22, "slam": 0.5, "burst": 0.3, "gone": 0.8, "top_z": 4
 ## Has the wordsmith his ask for the Meldstone (game.ts meldAskDue): the armourer has rewarded him, it is not asked, not his,
 ## and the gate down the mountain is still barred.
 func meld_ask_due() -> bool:
-	return furnace == "done" and not meld_ask and meld == "" and (main == null or int(main.way_depth) < 6)
+	return furnace == "done" and not meld_ask and meld == "" and (main == null or (int(main.way_depth) < 6 and not main.OneRun.lost(main, "meld")))
 
 
 ## The wordsmith asks for it (game.ts handIn 'meldAsk').
@@ -2945,6 +2999,8 @@ func _giver_says(who: String, line: String) -> void:
 ## THE FLESHMANCER DEAD (fleshmancer.gd died; game.ts dropLoot): until it has been brought to the wordsmith, and while none lies
 ## there yet, the Meldstone, under the floor just where he went down (STONE_RISE), to burst up out of it.
 func meldstone_rises(at: Vector2) -> void:
+	if main != null and main.daily != null:
+		return
 	if meld != "" or stands == null or map == null:
 		return
 	for d in _drops:
@@ -3629,7 +3685,7 @@ class _FilmPic extends Node2D:
 			return false
 		var q: Array = Perils._fx["pics"][int(L[i])]
 		position = Vector2(at.x, d * 16.0)
-		_s.texture = Perils._sheet(int(q[0]))
+		Ink.wear(_s, Perils._sheet(int(q[0])))
 		_s.region_rect = Rect2(q[1], q[2], q[3], q[4])
 		_s.offset = Vector2(q[5], q[6])
 		_s.position = Vector2(0.0, at.y - up - d * 16.0)
@@ -3824,6 +3880,8 @@ func royal_floor() -> bool:
 ## A royal's card lying face up where a touched one died (render.ts: the card, popping up as it lands; named in its royal's colour,
 ## render/royal_cards.ts royalLabelColor).
 func _card(at: Vector2, r: String) -> void:
+	if main != null and main.daily != null:
+		return
 	if not pics.has("card:" + r):
 		return
 	var p := _scatter(at)

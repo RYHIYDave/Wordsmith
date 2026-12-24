@@ -1,5 +1,5 @@
 ## THE PRINCE'S ENTRANCE (floor 17, the Black Room), for boss_cine.gd: HE OFFERS YOU HIS MASK (its art: src/art/prince_scene.ts,
-## prince_entrance.ts and prince_mask.ts, baked by tools/bake_prince_entrance.ts). Behind PRINCE_INTRO, off: `--princeintro=1`.
+## prince_entrance.ts and prince_mask.ts, baked by tools/bake_prince_entrance.ts). PRINCE_INTRO, on: `--princeintro=0` for a run without.
 ## HE WALTZES ALONE as you come (`wait`): from the moment the floor is laid, in a window's red light, a step to each tick of the ebony clock,
 ## his arms round nobody. But on the lit floor his shadow has a lady in its arms, turn for turn.
 ##   THE CLOCK STRIKES, once. He stops dead, his coat running on round him, and his mask comes round to you. He bows, and out of the bow a
@@ -13,11 +13,15 @@
 ## HIS PICTURES HERE ARE FIGURES OF THEIR OWN (prince_entrance, prince_entrance_props), let go of as his fight begins: his fight's not touched.
 extends RefCounted
 
-static var PRINCE_INTRO := false
+const Ink := preload("res://scripts/ink.gd")
+
+static var PRINCE_INTRO := true
 
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const T := preload("res://scripts/prince_entrance_times.gd")
+## (HE PAINTED ANEW, off: the same scene with the new figure in it: prince_anew.gd)
+const PrinceAnew := preload("res://scripts/prince_anew.gd")
 const DIR := "res://assets/monsters"
 
 ## The foot of the window whose light he dances in; where he waltzes; where the hero stands for it.
@@ -41,7 +45,7 @@ const ENTRANCE := {
 	"long": OVER,
 	"breath": 1.2,
 	"no_ring": true,
-	"zoom": 1.7, "ease": 7.0, "line_beside": 14.0,
+	"zoom": 1.7, "ease": 7.0, "line_beside": 14.0, "line_gap": 75.0,
 	"beats": [
 		{"t": 0.0, "do": "clip", "clip": "offer", "from": 0.004},
 		{"t": 0.0, "do": "sound", "name": "clock_chime", "db": 0.0},
@@ -69,6 +73,11 @@ static func figure(name: String):
 	return BakedFigure.new(DIR, name, data["info"])
 
 
+## (for boss_cine.gd wait: the list he waits in is of the figure this scene brings, whether his fight's own has one of that name or not)
+static func own_figure() -> void:
+	pass
+
+
 ## HE DANCES, as the floor is laid.
 static func alone(m) -> Dictionary:
 	if not PRINCE_INTRO or m.mgr == null or m.mgr.map == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
@@ -82,9 +91,15 @@ static func alone(m) -> Dictionary:
 	sc.masque = m.mgr.main.masque
 	sc.at = Iso.to_screen(SPOT.x, SPOT.y)
 	sc.own_art = m.art
-	sc.props = own.figure("prince_entrance_props")
-	sc.pics = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/prince_entrance_props.json"))["pics"]
-	m.art = own.figure("prince_entrance")
+	# (HIS NEW FIGHT, off: its body here too, a fifth larger, in the great cloak: src/art/prince_fight_entrance.ts)
+	var who := PrinceAnew.ENTRANCE_FIGHT if PrinceAnew.PRINCE_ANEW and PrinceAnew.PRINCE_FIGHT else "prince_anew_entrance" if PrinceAnew.PRINCE_ANEW else "prince_entrance"
+	sc.props = own.figure(who + "_props")
+	sc.pics = JSON.parse_string(FileAccess.get_file_as_string("%s/%s_props.json" % [DIR, who]))["pics"]
+	m.art = own.figure(who)
+	if PrinceAnew.PRINCE_ANEW:
+		sc.palms = []
+		for q in JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, who]))["palm"]:
+			sc.palms.append(Vector2(q[0], q[1]))
 	m.set_meta("prince_scene", sc)
 	m.mgr.add_child(sc)
 	return {"at": SPOT, "face": MARK - SPOT}
@@ -98,6 +113,24 @@ static func _e(a: float, b: float, t: float) -> float:
 ## THE CAMERA: the clock, the hero, him and the shadows on the floor, wide; in for the bow, her curtsey still in it; close as he lets the mask
 ## go; and, cut to behind the mask, the two of them and its halves.
 static func cam(c, V: Vector2) -> Dictionary:
+	var out := _cam(c, V)
+	# (HE PAINTED ANEW is a quarter taller, and his plume stands over him: the eye a little higher and further off)
+	if PrinceAnew.PRINCE_ANEW:
+		# (and as his fight's own begins, his blade up beside him, a little more)
+		var end: bool = c.t > OVER_US
+		out["zoom"] = float(out["zoom"]) * (0.8 if end else 0.95)
+		out["at"] = Vector2(out["at"]) + Vector2(0, -40 if end else -20)
+		# (his NEW FIGHT's figure, PRINCE_FIGHT, is a fifth larger again and has a cloak: further off for it)
+		if not end and PrinceAnew.PRINCE_FIGHT:
+			out["zoom"] = float(out["zoom"]) * 0.88
+			out["at"] = Vector2(out["at"]) + Vector2(16, -12)
+		if end and PrinceAnew.PRINCE_FIGHT:
+			out["zoom"] = float(out["zoom"]) * 0.85
+			out["at"] = Vector2(out["at"]) + Vector2(0, -8)
+	return out
+
+
+static func _cam(c, V: Vector2) -> Dictionary:
 	var t: float = c.t
 	var k := minf(V.x / 1266.0, V.y / 585.0)
 	var him: Vector2 = Iso.to_screen(SPOT.x, SPOT.y)
@@ -126,6 +159,7 @@ class Scene extends Node:
 	var own_art
 	var props
 	var pics: Dictionary
+	var palms: Array = T.PALM
 	var given := false
 	var _light: Sprite2D
 	var _shade: Sprite2D
@@ -162,7 +196,7 @@ class Scene extends Node:
 			return
 		s.set_meta("now", [key, i])
 		var f := pic(key, i)
-		s.texture = f["tex"]
+		Ink.wear(s, f["tex"])
 		s.offset = f["offset"]
 
 	func put(layer: Node, key: String, i: int, where: Vector2) -> Sprite2D:
@@ -204,6 +238,9 @@ class Scene extends Node:
 			own_art.fetch()
 			own_art.collect()
 		var t: float = c.t
+		if PrinceAnew.PRINCE_ANEW:
+			# (his line clear of his hands: he is broader)
+			m.say_beside = 24.0 if PrinceAnew.PRINCE_FIGHT else 22.0
 		if c.waiting or t < 0.0:
 			_waltz(c)
 			_read_ahead()
@@ -290,7 +327,7 @@ class Scene extends Node:
 	## (where it lies on his palm, from his feet; Vector2.INF when it does not)
 	func palm(t: float) -> Vector2:
 		var i := roundi((t - T.PALM_FROM) * 30.0)
-		return T.PALM[i] if i >= 0 and i < T.PALM.size() else Vector2.INF
+		return palms[i] if i >= 0 and i < palms.size() else Vector2.INF
 
 	func _offer(t: float) -> void:
 		var a := _e(T.PALM_FROM, T.HELD, t) * (1.0 - _e(T.LETGO - 0.06, T.LETGO, t))
@@ -377,7 +414,7 @@ class Scene extends Node:
 			var i := clampi(int((t - T.LETGO) * 30.0), 0, T.TALL.size() - 1)
 			var k := i / float(T.TALL.size() - 1)
 			show_pic(_fly, "flight", i)
-			var hand: Vector2 = get_viewport().get_canvas_transform() * (at + T.PALM.back())
+			var hand: Vector2 = get_viewport().get_canvas_transform() * (at + palms.back())
 			_fly.position = hand.lerp(V / 2.0, _e(0.0, 0.62, k)) + Vector2(0, -0.13 * V.y * sin(PI * minf(1.0, k / 0.62)))
 			# (its eyes brought down to where ours are)
 			_fly.position.y += 68.0 * d * _e(0.66, 1.0, k)

@@ -37,10 +37,14 @@
 ## while he melds, the bag stands on this panel's half and his half is the MELDING STONE (meld_stone.gd), the meld played out on
 ## it. docs/mockups/rune_bag is the picture he said yes to.
 extends Control
+
+const Ink := preload("res://scripts/ink.gd")
+const SixPics := preload("res://scripts/heroes/six_pics.gd")
 ## (THE BRAWLER'S BUILDS: The Last Round's card)
 const BRAWLER3 := preload("res://scripts/heroes/brawler3.gd")
 const BRAWLER4 := preload("res://scripts/heroes/brawler4.gd")
 const BRAWLER5 := preload("res://scripts/heroes/brawler5.gd")
+const TINKERER_T := preload("res://scripts/heroes/tinkerer_turrets.gd")
 const TINKERER_B := preload("res://scripts/heroes/tinkerer_builds.gd")
 const UNIQUE_TEXTS := preload("res://scripts/unique_texts.gd")
 
@@ -115,7 +119,8 @@ const ATTR_NAME := {"str": "STRENGTH", "dex": "DEXTERITY", "int": "INTELLIGENCE"
 const ATTR_COLOR := {"str": Color("#e03c44"), "dex": Color("#84c84c"), "int": Color("#58a8f0")}
 const Tails := preload("res://scripts/tails.gd")
 ## (defs.ts CLASSES: who he is, under his level beside the bag)
-const CLASS_NAME := {"warrior": "Warrior", "ranger": "Ranger", "mage": "Mage", "warlock": "Warlock", "tinkerer": "Tinkerer", "brawler": "Veteran"}
+const CLASS_NAME := {"warrior": "Warrior", "ranger": "Ranger", "mage": "Mage", "warlock": "Warlock", "tinkerer": "Tinkerer", "brawler": "Veteran", "demon": "Demon",
+	"necromancer": "Necromancer", "assassin": "Assassin", "cannoneer": "Cannoneer", "gladiator": "Gladiator", "cleric": "Cleric", "spellslinger": "Gunslinger"}
 const BakedHero := preload("res://scripts/baked_hero.gd")
 ## THE SKILL TREES' PAGE (ui/talents.ts: talents_page.gd), and its talents' rules (talents.gd)
 const TalentsPage := preload("res://scripts/talents_page.gd")
@@ -1774,7 +1779,13 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	var art = hero.art
 	if art == null:
 		return
-	var side := 0 if art.sides() == 2 else BakedHero.SIDES.find("toward")
+	# (the Demon from in front to his right: straight at him his wings are wider than the box)
+	if hero.cls == "demon" and hero.kit != null and hero.kit.ANEW:
+		# (a size smaller, painted so: tools/demon_anew_bake.ts)
+		if _doll_art == null:
+			_doll_art = hero.kit.pictures("doll")
+		art = _doll_art
+	var side := 0 if art.sides() == 2 or hero.cls == "demon" else BakedHero.SIDES.find("toward")
 	var n: int = art.count(side, BakedHero.IDLE)
 	if n == 0:
 		return
@@ -1789,14 +1800,23 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	var h := float(p["h"])
 	# (a game pixel of the figure is four of the screen's here: two of the panel's game pixels)
 	var u := 2.0 * K
+	# (THE DEMON, twice another hero's height, at half that, so that he is whole in the box: heroes/demon.gd)
+	if hero.cls == "demon":
+		u = K
 	if _doll_tails == null:
-		_doll_tails = Tails.new(JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))["tails"])
+		_doll_tails = Tails.new(preload("res://scripts/baked_hero.gd").tails_of(JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))["tails"]))
+	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: the paint his pictures ask for)
+	if not art.tail_looks.is_empty() and _doll_tails.defs.get("w-scarf-a") != art.tail_looks.get("w-scarf-a"):
+		_doll_tails.wear(art.tail_looks)
 	if _t - _doll_t > 0.5 or _t < _doll_t:
 		_doll_tails.reset()
 	_doll_t = _t
 	_doll_tails.step(_dt, p.get("tails", []), ax, ay, 1.0, 0.0, 0.0)
 	_doll_tails.refresh()
 	var at := feet
+	# (his far claw reaches further out than his wing: a little to the left, so that all of him is in the box)
+	if hero.cls == "demon":
+		at += Vector2(-6.0 * K, -10.0 * K)
 	for over in [false, true]:
 		var t = _doll_tails
 		var tr: Rect2i = t.box[over]
@@ -1804,7 +1824,37 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 			_clip_blit(t.tex[over], Rect2(at.x + (tr.position.x - t.HW) / 2.0 * u, at.y + (tr.position.y - t.UP) / 2.0 * u, tr.size.x / 2.0 * u, tr.size.y / 2.0 * u), Rect2(tr.position, tr.size), box)
 		if not over:
 			var tex: AtlasTexture = f["tex"]
-			_clip_blit(tex.atlas, Rect2(at.x - ax * u, at.y - ay * u, w * u, h * u), tex.region, box)
+			# (THE DEMON PAINTED ANEW: his dots coloured in a glass of its own, then drawn as any picture)
+			var glass = _doll_glass(f) if hero.cls == "demon" and hero.kit != null and hero.kit.ANEW else null
+			if glass != null:
+				_clip_blit(glass, Rect2(at.x - ax * u, at.y - ay * u, w * u, h * u), Rect2(Vector2.ZERO, tex.region.size), box)
+			else:
+				Ink.among(self, tex, &"bag")
+				_clip_blit(tex.atlas, Rect2(at.x - ax * u, at.y - ay * u, w * u, h * u), tex.region, box)
+
+
+## THE DEMON'S PICTURE COLOURED (heroes/demon_inks.gd), the talons he holds on his hands: a little view of its own, one frame of him in its corner.
+var _doll_art = null
+var _glass_view: SubViewport = null
+var _glass_him: Sprite2D = null
+var _glass_inks = null
+func _doll_glass(f: Dictionary) -> Texture2D:
+	if _glass_view == null:
+		_glass_view = SubViewport.new()
+		_glass_view.transparent_bg = true
+		_glass_view.disable_3d = true
+		_glass_view.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+		_glass_view.size = Vector2i(240, 260)
+		_glass_him = Sprite2D.new()
+		_glass_him.centered = false
+		_glass_inks = preload("res://scripts/heroes/demon_inks.gd").new()
+		_glass_him.material = _glass_inks.mat
+		_glass_view.add_child(_glass_him)
+		add_child(_glass_view)
+	_glass_him.texture = f["tex"]
+	_glass_inks.lay(0.35, hero.kit.talon_kind(loot))
+	_glass_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	return _glass_view.get_texture()
 
 
 ## A picture drawn into `dest`, only what of it lies within `clip` (the source cut to match).
@@ -2486,7 +2536,7 @@ func _draw_reading(blink: bool, first: bool) -> void:
 			_lines(rows, Words.word(_word)["about"], Color.WHITE, NORMAL, inner)
 			# (THE DOOR WORDS, door_words.gd: only the Rim's door takes one)
 			if DoorWords.is_door(_word):
-				_lines(rows, "Lay it in the Rim's door: it is burned into the next endless level. %s." % DoorWords.line(_word, true).trim_suffix("."), TEXT, SMALL, inner)
+				_lines(rows, "Lay it in the Rim's door: it is burned into the next %s. %s." % ["floor" if main.OneRun.on() else "endless level", DoorWords.line(_word, true).trim_suffix(".")], TEXT, SMALL, inner)
 			elif first:
 				_lines(rows, _tap("Drag it onto an attack, or click a slot.", "Drag it onto an attack, or tap a slot."), TEXT, SMALL, inner)
 			elif _page == "attacks":
@@ -2725,6 +2775,9 @@ static func does_of(it: Dictionary) -> Array:
 		return [BRAWLER4.CARDS[str(it["unique"])]]
 	if it.get("unique") == "lastround" and BRAWLER3.on:
 		return [BRAWLER3.LAST_ROUND]
+	# (THE TINKERER A TURRET HERO: heroes/tinkerer_turrets.gd)
+	if TINKERER_T.TINK_TURRETS and TINKERER_T.DOES.has(str(it.get("unique", ""))):
+		return TINKERER_T.DOES[str(it["unique"])]
 	# (THE TINKERER'S BUILDS: her uniques' words, her vials her bombs: heroes/tinkerer_builds.gd)
 	if TINKERER_B.on and TINKERER_B.DOES.has(str(it.get("unique", ""))):
 		return TINKERER_B.DOES[str(it["unique"])]
@@ -2865,12 +2918,15 @@ func _icon(key: String, r: Rect2, alpha := 1.0) -> void:
 ## A picture of the HUD's sheet (a move's, the coin), fitted into `r`.
 func _hud_pic(key: String, r: Rect2) -> void:
 	var p: Array = _hud["pics"].get(key, [])
+	var six := p.is_empty()
+	if six:
+		p = SixPics.at(key)
 	if p.is_empty():
 		return
 	var src := Rect2(p[0], p[1], p[2], p[3])
 	var k := minf(r.size.x / src.size.x, r.size.y / src.size.y)
 	var d := src.size * k
-	draw_texture_rect_region(_hud_tex, Rect2(r.position + ((r.size - d) / 2.0).floor(), d), src)
+	draw_texture_rect_region(SixPics.tex() if six else _hud_tex, Rect2(r.position + ((r.size - d) / 2.0).floor(), d), src)
 
 
 ## (the game's letters, engine/font.ts) The font and its scale for one of the sizes the screen was laid out with: the small
@@ -3627,6 +3683,7 @@ func _film_pic(name: String, at: Vector2) -> void:
 	if L.is_empty() or int(L[0]) < 0:
 		return
 	var q: Array = P._fx["pics"][int(L[0])]
+	Ink.among(self, P._sheet(int(q[0])), &"bag")
 	draw_texture_rect_region(P._sheet(int(q[0])), Rect2(at, Vector2(q[3], q[4])), Rect2(q[1], q[2], q[3], q[4]))
 
 
@@ -4507,7 +4564,7 @@ func _gate_side(blink: bool, x0: float, w: float) -> void:
 	# when you're putting in your words you can make the choice”)
 	if main.delve_on():
 		y = _gate_depth(blink, x0, w, y + 6.0)
-	_text(Vector2(x0, y), "Its boss waits at the end. %s." % main.ENDLESS_WARN, 10, BAD)
+	_text(Vector2(x0, y), "Its boss waits at the end." if main.OneRun.on() else "Its boss waits at the end. %s." % main.endless_warn(), 10, BAD)
 	_svc_button("ENTER %s" % where, x0, w, "gate_enter", true, blink)
 
 
@@ -4662,6 +4719,16 @@ func _rec_side(x0: float, w: float) -> void:
 	y += 12.0
 	var by: Dictionary = main.delve_best_by
 	var order: Array = REC_CLASSES.duplicate()
+	# (THE DEMON, heroes/demon.gd, in the Warlock's place as on the hero cards; under him, where a Warlock has cut a notch)
+	if preload("res://scripts/heroes/demon.gd").on():
+		if by.has("warlock"):
+			order.append("demon")
+		else:
+			order[order.find("warlock")] = "demon"
+	# (THE SIX NEW HEROES: those who have cut a notch, and the one in play: heroes/six.gd)
+	if preload("res://scripts/heroes/six.gd").on():
+		order.append_array(preload("res://scripts/heroes/six.gd").IDS.filter(func(c): return by.has(c) or (hero != null and hero.cls == c)))
+	var was := order.duplicate()
 	order.sort_custom(func(a, b):
 		var ra: Dictionary = by.get(a, {"depth": 0, "endless": 0})
 		var rb: Dictionary = by.get(b, {"depth": 0, "endless": 0})
@@ -4669,7 +4736,7 @@ func _rec_side(x0: float, w: float) -> void:
 			return int(ra["depth"]) > int(rb["depth"])
 		if int(ra["endless"]) != int(rb["endless"]):
 			return int(ra["endless"]) > int(rb["endless"])
-		return REC_CLASSES.find(a) < REC_CLASSES.find(b))
+		return was.find(a) < was.find(b))
 	var cx := [x0 + 8.0, x0 + 40.0, x0 + w * 0.56, x0 + w * 0.78]
 	_text(Vector2(cx[1], y), "HERO", 9, DIM)
 	_text(Vector2(cx[2], y), "DEPTH", 9, DIM)

@@ -47,6 +47,15 @@ func _ours() -> Array:
 	return out
 
 
+## (THE TOWN PAINTED ANEW, `--townanew=1`: the fall is a picture of the place's own, and none of these pictures is laid)
+func _anew(blocked: bool, what: String) -> bool:
+	if M.town.anew == null:
+		return false
+	var k: int = M.town.anew.shown("fallen")
+	_line(k == (1 if blocked else -1) and _stair_items() == 0 and _ours().is_empty(), "%s: the new town's own stairs, %s (%d); nothing of the old ones" % [what, "fallen in" if blocked else "free", k])
+	return true
+
+
 func _town(day: bool, blocked: bool) -> void:
 	M.loot.morning = day
 	TownStairs.blocked = blocked
@@ -58,6 +67,26 @@ func _town(day: bool, blocked: bool) -> void:
 	h.home = BESIDE
 	h.face = Vector2(1, 0)
 	await M._wait(0.9)
+
+
+func _look_far(dir: String, tag: String) -> void:
+	await M._snap("%s/%s_blocked.png" % [dir, tag])
+	# (seen from up the hall, his own light far from it)
+	await _far()
+	await M._snap("%s/%s_far_blocked.png" % [dir, tag])
+
+
+func _look_round(dir: String, tag: String, far: bool) -> void:
+	if far:
+		await _look_far(dir, tag)
+	for r in ROUND:
+		h.world = r[1]
+		h.home = r[1]
+		h.face = (Vector2(15.5, 18.0) - r[1]).normalized()
+		await M._wait(0.35)
+		await M._snap("%s/%s_round_%s.png" % [dir, tag, r[0]])
+	# (still in town: his standing round the well has not taken him down)
+	_line(M.place == "town", "%s, blocked: stood all round it, he is still in town (%s)" % [tag, M.place])
 
 
 func _far() -> void:
@@ -87,16 +116,21 @@ func run(main, hero, dir: String) -> void:
 	var corner: Vector2 = Iso.to_screen(float(st["x"]), float(st["y"]))
 
 	# OFF, as the game plays today
-	_line(not TownStairs.blocked and _stair_items() == 1 and _ours().is_empty(), "the switch off: the look's own stairs drawn (%d), nothing of ours (%d)" % [_stair_items(), _ours().size()])
+	if not _anew(false, "the switch off"):
+		_line(not TownStairs.blocked and _stair_items() == 1 and _ours().is_empty(), "the switch off: the look's own stairs drawn (%d), nothing of ours (%d)" % [_stair_items(), _ours().size()])
 
 	for day in [false, true]:
 		var tag := "day" if day else "night"
 		await _town(day, false)
-		_line(_stair_items() == 1 and _ours().is_empty() and preload("res://scripts/night.gd").now() == (not day), "%s, open: the look's own stairs, nothing of ours; night %s" % [tag, preload("res://scripts/night.gd").now()])
+		if not _anew(false, tag + ", open"):
+			_line(_stair_items() == 1 and _ours().is_empty() and preload("res://scripts/night.gd").now() == (not day), "%s, open: the look's own stairs, nothing of ours; night %s" % [tag, preload("res://scripts/night.gd").now()])
 		await M._snap("%s/%s_open.png" % [dir, tag])
 		await _far()
 		await M._snap("%s/%s_far_open.png" % [dir, tag])
 		await _town(day, true)
+		if _anew(true, tag + ", blocked"):
+			await _look_round(dir, tag, true)
+			continue
 		var ours := _ours()
 		var flat = M.look.flat_layer.get_node_or_null("stairs_blocked")
 		_line(_stair_items() == 0 and flat != null and ours.size() == 1 + (J["stands"] as Array).size(), "%s, blocked: the look's own stairs not drawn (%d); the flat picture and %d standing pieces laid (of %d)" % [tag, _stair_items(), ours.size() - 1, (J["stands"] as Array).size()])
@@ -112,10 +146,7 @@ func run(main, hero, dir: String) -> void:
 			if s != flat and (s.position.y < lo or s.position.y > hi):
 				out_of += 1
 		_line(out_of == 0, "%s, blocked: every standing piece's depth within the well's (%d outside)" % [tag, out_of])
-		await M._snap("%s/%s_blocked.png" % [dir, tag])
-		# (seen from up the hall, his own light far from it)
-		await _far()
-		await M._snap("%s/%s_far_blocked.png" % [dir, tag])
+		await _look_far(dir, tag)
 		# (he is drawn before or behind it rightly: stood all round it)
 		# (each piece that stands sorts at the depth of the point of the floor it stands on: the json's `d` tiles past the corner's,
 		# 16 picture pixels a tile; so he is drawn before a piece he stands behind and after one he stands before, as with
@@ -129,18 +160,12 @@ func run(main, hero, dir: String) -> void:
 				off_depth += 1
 			k += 1
 		_line(off_depth == 0, "%s, blocked: each standing piece sorts at its foot's depth on the floor (%d off)" % [tag, off_depth])
-		for r in ROUND:
-			h.world = r[1]
-			h.home = r[1]
-			h.face = (Vector2(15.5, 18.0) - r[1]).normalized()
-			await M._wait(0.35)
-			await M._snap("%s/%s_round_%s.png" % [dir, tag, r[0]])
-		# (still in town: his standing round the well has not taken him down)
-		_line(M.place == "town", "%s, blocked: stood all round it, he is still in town (%s)" % [tag, M.place])
+		await _look_round(dir, tag, false)
 	TownStairs.blocked = false
 	M.loot.morning = false
 	await M.go_to("town", "gate")
-	_line(_stair_items() == 1 and _ours().is_empty(), "the switch off again: the look's own stairs, nothing of ours")
+	if not _anew(false, "the switch off again"):
+		_line(_stair_items() == 1 and _ours().is_empty(), "the switch off again: the look's own stairs, nothing of ours")
 	# (to set beside it: floor 1's heap, the same fall seen from below; with `--cavein=1`, the cave-in being off in the checks' runs)
 	if M.cave_in_on():
 		for day in [false, true]:

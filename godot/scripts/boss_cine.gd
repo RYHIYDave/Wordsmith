@@ -14,17 +14,18 @@ extends Node
 static var BOSS_INTROS := true
 ## HIS BAR AND HIS THUMB'S MARK PUT AWAY, in every entrance (the Unfinished's opening too): the life bar over the hero's head (hero.gd
 ## bar_off) while the black bars are on, as the monsters' are; the mark of the thumb on the screen, and the guide's ghost of a gesture
-## (touch.gd _draw_screen), while the scene holds him; the thumb itself is read as ever. The one way it is done: no scene has a key of its own for it. OFF: `--herobaroff=1` for a run (main.gd).
-static var HERO_BAR_OFF := false
+## (touch.gd _draw_screen), while the scene holds him; the thumb itself is read as ever. The one way it is done: no scene has a key of its own for it. The bar is back in the fight's first frame. ON; `--herobaroff=0` for a run (main.gd).
+static var HERO_BAR_OFF := true
 
 ## ONE SIZE FOR THE SPOKEN LINE on the glass, in every entrance, whatever its camera does (monster.gd say_big): as big as the game's own
-## lines would be with the camera LINE_BIG times as close as in the fight (whole dots: 4 to one of the letters' own). `--lineonesize=0` for
-## a run without (main.gd): each as big as its camera makes it.
-static var LINE_ONE_SIZE := true
+## lines would be with the camera LINE_BIG times as close as in the fight (whole dots: 4 to one of the letters' own). OFF, each as
+## big as its camera makes it, till it has been seen: it changes scenes that are live. `--lineonesize=1` for a run with it (main.gd).
+static var LINE_ONE_SIZE := false
 const LINE_BIG := 2.0
 
 const Glow := preload("res://scripts/figure_glow.gd")
 const Iso := preload("res://scripts/iso.gd")
+const Facings := preload("res://scripts/facings.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
 
 ## (as unfinished_cine.gd: how long the framing takes to come in and to go; how much of the screen each bar takes; how close the
@@ -76,17 +77,25 @@ const TOWARD := 0.9
 ##   `no_line` true: he has no line and says none, whatever doors.gd LINES has for him (for the check, which else asks for it)
 ##   `way`     (the check's) the file's function (the boss) -> {from, to}: where the hero is set down, and walks to, to come in as the game has him come
 ##   `no_roar` true: a boss out on his ground wakes without his roar as it begins (doors.gd)
+##   `gate_at` the second at which his gate falls behind the hero (doors.gd), for a scene whose own that blow is; without it, as it begins
 ##   `open`    [[from, to]]: seconds in which his picture may reach past the bars (coming down out of the sky); `flips`: how often the hero
 ##             goes in or out of the picture by the scene's own cuts (both for the check)
 ##   `line_gap` how far from the nearest of his figure his line may stand, dots of the screen (for the check: 40 unless said)
+##   `line_one_size` true: LINE_ONE_SIZE for this scene alone, whatever the switch: one whose line was given its place at that size
 ##   `hero_seen` the file's function (this entrance) -> 0 to 1: how much of the hero is drawn: for a shot whose edge they stand on, or that they would
 ##             cover (the Warlock as the demon)
+##   `near`    (a side boss's, arrival.gd) his arrival begins as the hero comes within so many tiles of him and sees him; doors.gd knows nothing of him
 ##   `alone`   true: the Warlock's Bound Demon, as big as a boss, out of the picture: it fades as the framing comes in and is back as it goes.
 ##             Only its picture: where it is and what it does are as they were
 ##   `looks`   the file's function (this entrance): where the hero, held, looks, instead of at him
 ##   `at_once` true: his scene begins the moment his fight does, not as his work comes round (`wait`)
-##   `walks`   true: he himself walks in it, his place going on with his steps (for the check, which else asks that it change once at most)
+##   `walks`   true: he himself walks in it, his place going on with his steps, or in the dark with nothing of him drawn (meta `cine_unseen` on
+##             him) (for the check, which else asks that it change once at most)
 ##   `no_sound` {from, to}: every sound in the game cut dead between those seconds, and given back whole, whatever becomes of the scene (Silence)
+##   (`head_at`, a static function of his file, (this entrance) -> where the top of his head is drawn, if not over the place he stands on: the check's)
+##   `pair`    true: two bosses in the one scene (doors.gd _partner): the other (`other`) held and posed with him from his wait on, both
+##             names on the card, both let go as it ends. Without it a pair has its opening as today. `names`: what the card says instead
+##             of their names with the words they carry (80 dots clear either side); `breath_other`: so much longer than `breath` for the other
 ## TALLER THAN THE BAND (`tall`): where one of his pictures alone is taller than the band, "top" (as it is unless said) keeps his
 ## top inside it; "feet" his feet, and as much over them as there is room for.
 ## HIS LINE'S PLACE (`line_at`): "beside" to have it beside him before over him (SAFE FRAMING, below, chooses where there is room).
@@ -119,17 +128,36 @@ static var BOSS_INTROS_ON_RETRY := false
 static var again := {}
 
 
+## The name his entrance's file goes by: his kind; floor 2's Turnkey is a skeleton by kind, and himself by his figure.
+static func kind_of(boss) -> String:
+	return "turnkey" if boss.art != null and str(boss.art.name).begins_with("turnkey") else str(boss.kind)
+
+
 ## Whether this boss's fight now is the game's own retry of it, and the short opening is to play.
 static func short_now(boss) -> bool:
-	return not BOSS_INTROS_ON_RETRY and boss != null and again.has(str(boss.kind))
+	return not BOSS_INTROS_ON_RETRY and boss != null and again.has(kind_of(boss))
+
+
+## His own file; or the one it names to be played in its place (`instead`, a static function of his file: a path, "" for none). Null for a kind with none.
+static func file_of(kind: String):
+	# (one painted anew whose new entrance is on: boss_cines/<kind>_anew.gd, its `switch`)
+	var anew := "%s/%s_anew.gd" % [DIR, kind]
+	if ResourceLoader.exists(anew):
+		var sa = load(anew)
+		if sa != null and bool(sa.get(str(sa.get("ENTRANCE")["switch"]))):
+			return sa
+	var path := "%s/%s.gd" % [DIR, kind]
+	if not ResourceLoader.exists(path):
+		return null
+	var sc = load(path)
+	if sc != null and sc.has_method("instead") and str(sc.instead()) != "":
+		return load(str(sc.instead()))
+	return sc
 
 
 ## His entrance, from his own file; {} for a kind with none.
 static func spec_of(kind: String) -> Dictionary:
-	var path := "%s/%s.gd" % [DIR, kind]
-	if not ResourceLoader.exists(path):
-		return {}
-	var sc = load(path)
+	var sc = file_of(kind)
 	if sc == null:
 		return {}
 	var e = sc.get("ENTRANCE")
@@ -149,7 +177,7 @@ static func kinds() -> Array:
 	var out: Array = []
 	for f in DirAccess.get_files_at(DIR):
 		var n := f.trim_suffix(".remap")
-		if n.ends_with(".gd") and not out.has(n.trim_suffix(".gd")):
+		if n.ends_with(".gd") and not n.ends_with("_anew.gd") and not out.has(n.trim_suffix(".gd")):
 			out.append(n.trim_suffix(".gd"))
 	out.sort()
 	return out
@@ -292,8 +320,13 @@ static var frame_on := -1
 static var frame_off := -1
 
 static var _on: Node = null
+## (A SIDE BOSS'S ARRIVAL, arrival.gd, on a floor whose own boss waits at his work (`wait`): that one's entrance, put aside while it plays and
+## given back as its framing is gone)
+static var _aside: Node = null
 
 var m
+## (`pair`: the other of the two, null for one alone)
+var other = null
 var hero
 var main
 var spec: Dictionary = {}
@@ -323,7 +356,7 @@ var _line_w := 0.0
 
 ## Whether this boss has an entrance now: the switch on, a file of his kind's, and not the short opening of a retry.
 static func takes(boss) -> bool:
-	return BOSS_INTROS and boss != null and not boss.dead and not short_now(boss) and not spec_of(str(boss.kind)).is_empty()
+	return BOSS_INTROS and boss != null and not boss.dead and not short_now(boss) and not spec_of(kind_of(boss)).is_empty()
 
 
 ## HIS WAIT, AT HIS WORK (his file's `wait`: {"at": a static function of his file, "clip": a list of his}). With the switch on, from
@@ -363,18 +396,32 @@ var _list_changed := false
 static var last_lead := 0.0
 
 
+## (`pair`) The other of the two taken into the scene with him.
+func _take_other() -> void:
+	if spec.get("pair", false) and main != null:
+		other = main._doors._partner(m)
+		if other != null:
+			other.cine = self
+
+
+## (`pair`) And let go of with him.
+func _let_other() -> void:
+	if other != null and is_instance_valid(other) and other.cine == self:
+		other.cine = null
+
+
 static func wait(boss, h, mn) -> void:
 	if not BOSS_INTROS or boss == null or not is_instance_valid(boss) or boss.dead or boss.cine != null or short_now(boss):
 		return
 	if boss.has_meta("cine_wait"):
 		return
 	boss.set_meta("cine_wait", true)
-	var spec := spec_of(str(boss.kind))
+	var spec := spec_of(kind_of(boss))
 	if not spec.has("wait"):
 		return
 	var W: Dictionary = spec["wait"]
-	var sc = load("%s/%s.gd" % [DIR, str(boss.kind)])
-	if sc == null or not sc.has_method(str(W["at"])) or boss.art == null or not boss.art.has(str(W["clip"])):
+	var sc = file_of(kind_of(boss))
+	if sc == null or not sc.has_method(str(W["at"])) or boss.art == null or not (boss.art.has(str(W["clip"])) or sc.has_method("own_figure")):
 		return
 	var at: Dictionary = sc.call(str(W["at"]), boss)
 	if at.is_empty():
@@ -395,12 +442,31 @@ static func wait(boss, h, mn) -> void:
 	boss.loop_list = str(W["clip"])
 	boss._set_list(str(W["clip"]), true)
 	boss.cine = c
+	c._take_other()
 	boss.mgr.add_child(c)
 	_on = c
 
 
+## (doors.gd, `gate_at`) Whether his gate waits for his scene, as his fight begins; and whether its moment has come: so far into the scene, or
+## the scene over, cut short or not there.
+static func gate_waits(boss) -> bool:
+	return takes(boss) and spec_of(kind_of(boss)).has("gate_at")
+
+
+static func gate_now(boss) -> bool:
+	if _on == null or not is_instance_valid(_on) or boss == null or _on.m != boss or _on._out or not _on.spec.has("gate_at"):
+		return true
+	return _on.t >= float(_on.spec["gate_at"])
+
+
 ## His entrance begun as his fight begins (doors.gd _intro); how long till the fight begins, for his wait (doors.gd intro_t).
 static func begin(boss, h, mn) -> float:
+	# (put aside for a side boss's arrival whose framing is not gone yet: his own again)
+	if _aside != null and is_instance_valid(_aside) and _aside.m == boss:
+		if _on != null and is_instance_valid(_on):
+			_on.queue_free()
+		_on = _aside
+		_aside = null
 	# (at his work already (wait): the same entrance goes on, from when his work comes round to its start, or to its `out`)
 	if _on != null and is_instance_valid(_on) and _on.m == boss and _on.waiting:
 		var w = _on
@@ -429,18 +495,22 @@ static func begin(boss, h, mn) -> float:
 		return w.long + w.lead
 	last_lead = 0.0
 	if _on != null and is_instance_valid(_on):
-		_on.queue_free()
+		if _on.waiting and _on.m != boss:
+			_aside = _on
+		else:
+			_on.queue_free()
 	var c = load("res://scripts/boss_cine.gd").new()
 	c.m = boss
 	c.hero = h
 	c.main = mn
-	c.spec = spec_of(str(boss.kind))
-	c.own = load("%s/%s.gd" % [DIR, str(boss.kind)])
+	c.spec = spec_of(kind_of(boss))
+	c.own = file_of(kind_of(boss))
 	c.long = float(c.spec["long"])
 	frame_on = Engine.get_frames_drawn()
 	frame_off = -1
 	last_sweep = {}
 	boss.cine = c
+	c._take_other()
 	boss.mgr.add_child(c)
 	_on = c
 	# (NOBODY TOUCHES HIM while it holds him, and the others give way: scene_safe.gd)
@@ -459,7 +529,7 @@ func _ready() -> void:
 
 ## (monster.gd, while he waits) He is posed by his entrance: true while it has him (his pictures, his facing are its own).
 func pose(boss, _dt: float) -> bool:
-	if boss != m or _out or t >= long:
+	if (boss != m and (other == null or boss != other)) or _out or t >= long:
 		return false
 	return true
 
@@ -470,7 +540,7 @@ func _beat(b: Dictionary) -> void:
 	match str(b["do"]):
 		"line":
 			var D = load("res://scripts/doors.gd")
-			var lines: Array = D.LINES.get(str(m.kind), [])
+			var lines: Array = D.lines_of(str(m.kind))
 			if not lines.is_empty():
 				m.call_line(lines.pick_random(), float(b.get("secs", D.SAY_FOR)))
 		"face":
@@ -479,13 +549,17 @@ func _beat(b: Dictionary) -> void:
 		"clip":
 			if b.get("face", false):
 				_face_hero()
-			_hand = -1 if m.face.x - m.face.y < 0.0 else 1
+			_hand = Facings.hand(m.art, m.face)
 			m._set_list(str(b["clip"]), true)
 			m._anim_t = float(b.get("from", 0.0))
 		"idle":
 			m._set_list("idle", true)
 		"sound":
-			m.mgr.sfx.play(str(b["name"]), float(b.get("db", 0.0)))
+			# (`own`: the sound made for him with his new fight, as loud as it is: anew.gd FIGHTS)
+			if b.has("own") and preload("res://scripts/anew.gd").new_fight(m):
+				m.mgr.sfx.play(str(b["own"]), 0.0)
+			else:
+				m.mgr.sfx.play(str(b["name"]), float(b.get("db", 0.0)))
 		"kick":
 			hero.kick(float(b["n"]))
 			# (`down`: true: it throws the picture down only, the ground toward us, never up: hero.gd kick_down)
@@ -541,10 +615,12 @@ func _beat(b: Dictionary) -> void:
 			_shot["Z"] = _shot_fit(get_viewport().get_visible_rect().size) if str(_shot["zoom"]) == "fit" else float(_shot["zoom"])
 		"name":
 			if main != null:
-				main.boss_card(m.title, float(b["secs"]))
+				main.boss_card(str(spec.get("names", load("res://scripts/doors.gd").both_names(m, other))), float(b["secs"]))
 				# (low on the screen, just over the bottom bar, so that its band is clear of him: hud.gd `at`)
 				if main._hud != null:
 					main._hud.card["at"] = float(b.get("at", 0.8))
+					if spec.has("names"):
+						main._hud.card["free"] = 80
 		"move":
 			var to := _beside(float(b["fwd"]), float(b["left"]))
 			# (where his move leaves him brushing a thing by a little, the hero having come in at one side of the gate: the nearest
@@ -606,6 +682,7 @@ func _process(dt: float) -> void:
 			if is_instance_valid(m):
 				m.cine = null
 				m.loop_list = ""
+			_let_other()
 			queue_free()
 			return
 		_pool_at()
@@ -664,6 +741,7 @@ func _process(dt: float) -> void:
 			m.loop_list = ""
 		if not _out:
 			SceneSafe.let_go(self)
+			_let_other()
 			_fling_off()
 			if spec.has("walk") and is_instance_valid(hero):
 				hero.scene_pace = 0.0
@@ -676,7 +754,9 @@ func _process(dt: float) -> void:
 	# (once he is awake: waking sets his first wait itself, monster.gd wake_up)
 	if _breath_due and is_instance_valid(m) and m.state != "sleep":
 		_breath_due = false
-		m._cd = maxf(float(m._cd), float(spec["breath"]))
+		for b in [m, other]:
+			if b != null and is_instance_valid(b):
+				b._cd = maxf(float(b._cd), float(spec["breath"]) + (float(spec.get("breath_other", 0.0)) if b == other else 0.0))
 	var want := 0.0 if _out else 1.0
 	_k = lerpf(_k, want, 1.0 - exp(-dt * float(spec.get("ease", EASE))))
 	if _out and _k < 0.01:
@@ -751,7 +831,7 @@ func _process(dt: float) -> void:
 	var V: Vector2 = get_viewport().get_visible_rect().size
 	_bars_at(roundf(V.y * BARS * _k), V)
 	if HERO_BAR_OFF and is_instance_valid(hero):
-		hero.bar_off = _k >= 0.05
+		hero.bar_off = hero.scene_on and _k >= 0.05
 	if main != null:
 		# (the screen's writing put away while the framing holds, his name alone drawn: hud.gd card_only)
 		if main._hud != null:
@@ -779,7 +859,8 @@ func _process(dt: float) -> void:
 		frame_off = Engine.get_frames_drawn()
 		band = Rect2()
 		if _on == self:
-			_on = null
+			_on = _aside if _aside != null and is_instance_valid(_aside) else null
+			_aside = null
 		queue_free()
 
 
@@ -837,7 +918,7 @@ func _safe(aim: Vector2, V: Vector2, Z: float, hb: float) -> Vector2:
 			var near: float = float(spec.get("line_beside", m.SAY_BESIDE))
 			# (as monster.gd _say_place tries a line in an entrance: beside his head on the hero's side, the other side, over his head)
 			# (as big as it is drawn at this shot's zoom, from the end nearest him: monster.gd say_big, say_grown)
-			var big: float = LINE_BIG / Z if LINE_ONE_SIZE else 1.0
+			var big: float = LINE_BIG / Z if LINE_ONE_SIZE or spec.get("line_one_size", false) else 1.0
 			var box := func(from: Vector2, r: Rect2) -> Rect2:
 				return Rect2(m.position + 2.0 * (from + (r.position - from) * big), 2.0 * r.size * big)
 			var over_r: Rect2 = box.call(Vector2(0.0, -hd - 3.0), Rect2(-lw / 2.0, -(hd + 4.0 + 13.0) - 7.0 - 4.0, lw, 25.0))
@@ -1122,7 +1203,7 @@ func _plan(V: Vector2) -> void:
 	# (his line: the longest of his own, over him where the band has room; else beside him; else under him)
 	var D = load("res://scripts/doors.gd")
 	var PF = load("res://scripts/pixel_font.gd")
-	for l in D.LINES.get(str(m.kind), []):
+	for l in D.lines_of(str(m.kind)):
 		_line_w = maxf(_line_w, PF.width(str(l)) + 10.0)
 	if _line_w <= 0.0:
 		return
@@ -1151,7 +1232,7 @@ func _list_box(list: String) -> Rect2:
 	var art = m.art
 	if art == null or not art.has(list):
 		return Rect2()
-	var eight: bool = m.kind == "wsboss" or ((m.kind == "warchief" or m.kind == "foreman" or m.kind == "unfinished") and art.sides == 8) or (art.sides == 8 and (art.name in m.CELL_ROW_FIGURES or art.name in m.CLIMBER_FIGURES))
+	var eight: bool = m.kind == "wsboss" or ((m.kind == "warchief" or m.kind == "foreman" or m.kind == "unfinished" or m.kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in m.CELL_ROW_FIGURES or art.name in m.CLIMBER_FIGURES))
 	var n: int = art.count(0, list)
 	var sp: Vector2 = m._sprite.position if m._sprite != null else Vector2.ZERO
 	var out := Rect2()
@@ -1168,7 +1249,7 @@ func _list_box(list: String) -> Rect2:
 func _now_box() -> Rect2:
 	var art = m.art
 	if art != null and art.has(str(m._list)) and m._sprite != null:
-		var eight: bool = m.kind == "wsboss" or ((m.kind == "warchief" or m.kind == "foreman" or m.kind == "unfinished") and art.sides == 8) or (art.sides == 8 and (art.name in m.CELL_ROW_FIGURES or art.name in m.CLIMBER_FIGURES))
+		var eight: bool = m.kind == "wsboss" or ((m.kind == "warchief" or m.kind == "foreman" or m.kind == "unfinished" or m.kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in m.CELL_ROW_FIGURES or art.name in m.CLIMBER_FIGURES))
 		var n: int = art.count(0, str(m._list))
 		if n > 0:
 			var i := int(float(m._anim_t) * art.fps(str(m._list)))
@@ -1250,6 +1331,10 @@ func _lit() -> float:
 	return 1.0 if spec.has("wait") and not _out else _k
 
 
+func _pool_under() -> bool:
+	return m.kind == "headsman" and preload("res://scripts/headsman_anew.gd").HEADSMAN_ANEW
+
+
 ## The pool on the floor under him, in the enemy's colour, laid on ADDED over the dark (figure_glow.gd), as strong as the framing.
 func _pool_at() -> void:
 	if not spec.has("light") or not is_instance_valid(m):
@@ -1265,8 +1350,14 @@ func _pool_at() -> void:
 			var pin := clampf((t - float(L.get("pool_from", 0.0))) / maxf(0.01, float(L.get("pool_in", 0.01))), 0.0, 1.0)
 			c.a = float(L["pool_a"]) * _lit() * pin
 			_pool.draw_texture_rect(Glow.tex(), Rect2(-r, -r * 0.5, r * 2.0, r), false, c))
-		m.get_parent().add_child(_pool)
-	_pool.position = _drawn_at()
+		# (THE HEADSMAN PAINTED ANEW, off: on the floor under him, not over his boots)
+		if _pool_under():
+			_pool.z_index = 0
+			m.add_child(_pool)
+			m.move_child(_pool, 0)
+		else:
+			m.get_parent().add_child(_pool)
+	_pool.position = _drawn_at() - (m.position if _pool_under() else Vector2.ZERO)
 	_pool.queue_redraw()
 
 

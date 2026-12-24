@@ -32,6 +32,7 @@ extends "res://scripts/act1/act1.gd"
 
 const F := preload("res://scripts/act1/colossus_fight.gd")
 const BossCine := preload("res://scripts/boss_cine.gd")
+const Anew := preload("res://scripts/act1/eye_anew.gd")
 ## (defs.ts MSG.life: the line that says the flasks are refilled)
 const MSG_LIFE := Color("#ff9aa0")
 ## (defs.ts MONSTERS.eye.radius: his body's size at his place)
@@ -86,6 +87,10 @@ static func boss_at(S: Vector2) -> Vector2:
 
 ## (reachable) A tentacle as the fight says it can be struck now; his body in phase 3 only, where he is.
 func reachable(_m) -> bool:
+	if a1.has("man"):
+		var mf = a1.get("manOf")
+		var q = mf.belly.man_of(int(a1["man"])) if mf != null and mf.belly != null else null
+		return q != null and q.state != "fall" and not (q.state == "wake" and q.t < 0.35)
 	if a1.has("arm"):
 		var f = a1.get("armOf")
 		var a = f.arm_of(int(a1["arm"])) if f != null else null
@@ -107,7 +112,7 @@ func sighted(m, from: Vector2) -> bool:
 
 ## (monsters.gd friend_hurts) His body while his ward holds: a blow at it turned away, as `absorbs` (without its ping).
 func ward_up(_m) -> bool:
-	if a1.has("arm"):
+	if a1.has("arm") or a1.has("man"):
 		return false
 	var f = a1.get("fight")
 	return f != null and f.shielded
@@ -116,7 +121,7 @@ func ward_up(_m) -> bool:
 ## (absorbs; game.ts damageMonster) His body while one of the cult's obelisks burns: the blow turned away by his ward ("Shielded"),
 ## its ping (`wardHit`). His tentacles are not warded.
 func absorbs(_m) -> bool:
-	if a1.has("arm"):
+	if a1.has("arm") or a1.has("man"):
 		return false
 	var f = a1.get("fight")
 	if f == null or not f.shielded:
@@ -158,6 +163,23 @@ func _ward_sounds(m, f, dt: float) -> void:
 		sfx.play("colossus_ward_break", 0.0)
 
 
+## How much of its harm this blow of his has (his new body's; today's, all of it): the more of them have landed on the hero lately, the less, so that one who
+## stands still under him is beaten, not killed over and over.
+func _bite(now: float) -> float:
+	if not Anew.EYE_ANEW:
+		return 1.0
+	var late: Array = a1.get("landed", []).filter(func(t): return now - float(t) < Anew.LATELY)
+	var k: float = Anew.SOFTER * maxf(Anew.LEAST, 1.0 - Anew.EACH * late.size())
+	late.append(now)
+	a1["landed"] = late
+	return k
+
+
+## The most one blow of his takes of the hero, life and barrier together (hero.gd _hurt_by): his new body's, no single blow over 30%.
+func most_k() -> float:
+	return 0.29 if Anew.EYE_ANEW else 99.0
+
+
 ## (hittable) His bar comes up as his first tentacles stand, after his waking; and stays (game.ts bossShown).
 func hittable(_m) -> bool:
 	if a1.get("barUp", false):
@@ -174,8 +196,8 @@ func hittable(_m) -> bool:
 
 ## (tick) A step of him every frame he is awake: all he does.
 func tick(m, dt: float, _dist: float, hero) -> bool:
-	# (a tentacle: its fight's arm, kept where its root is; nothing of its own)
-	if a1.has("arm"):
+	# (a tentacle: its fight's arm, kept where its root is; nothing of its own; nor a drowned soldier in his belly)
+	if a1.has("arm") or a1.has("man"):
 		return true
 	var S := stone_of(m)
 	if S == Vector2.INF:
@@ -183,6 +205,8 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	if not a1.has("fight"):
 		a1["fight"] = F.new()
 	var f = a1["fight"]
+	F.ROUND_JAWS = Anew.EYE_ANEW
+	F.SWALLOWS = Anew.EYE_ANEW
 	# (BY HIS PROFILE, boss_fear.gd "eye", his switch on: his slams, his eye's slam and his gazes so many times as fast; else 1, today)
 	f.slam_rate = float(fear_k(m, "slamRate", 1.0))
 	f.eye_rate = float(fear_k(m, "eyeRate", 1.0))
@@ -228,12 +252,23 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	if f.ph == 3 and f.mode == "fight" and a1.has("life0") and m.life < float(a1["life0"]):
 		f.eye_hit()
 		a1["hitAt"] = f.time
+	if f.ph == 3 and f.mode == "belly" and a1.has("life0") and m.life < float(a1["life0"]):
+		# (from within he is raw: it takes that much more)
+		m.life = maxf(m.max_life * F.Belly.GIVES, m.life - (float(a1["life0"]) - m.life) * (F.Belly.RAW - 1.0))
+		a1["hitAt"] = f.time
 	a1["life0"] = m.life
+	if F.SWALLOWS and f.ph == 3 and hero.alive:
+		if f.mode == "fight" and not f.last and f.eye == null and m.life <= m.max_life * F.Belly.TAKES + 1.0:
+			_handle(m, S, f.begin_swallow(p))
+		elif f.mode == "belly" and m.life <= m.max_life * F.Belly.GIVES + 1.0 and f.belly.eye != "strike" and f.belly.fly.is_empty():
+			_handle(m, S, f.begin_retch())
 	# (what is drawn of his fight hangs on one mark kept by the hero, so that it is drawn wherever he is: colossus_draw.gd)
 	var fp := _fight_mark(m)
 	fp["x"] = hero.world.x
 	fp["y"] = hero.world.y
 	_handle(m, S, f.step(dt, p, hero._invuln > 0.0))
+	if F.SWALLOWS:
+		_inside(m, S, f, hero)
 	# (his tentacles' life together, his bar in phases 1 and 2)
 	if f.ph < 3 or f.mode != "fight":
 		var left := 0.0
@@ -252,6 +287,73 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	return true
 
 
+## (life_floor: monster.gd holds his life up to it) Until he has swallowed the hero, and until he has thrown him up again, he cannot be felled.
+func life_floor(m) -> float:
+	var f = a1.get("fight")
+	if f == null or not F.SWALLOWS or a1.has("arm") or a1.has("man") or f.last or f.mode == "won":
+		return 0.0
+	return m.max_life * (F.Belly.GIVES if f.mode in ["belly", "retch"] else F.Belly.TAKES)
+
+
+## HIS THIRD ACT, what it does to the game: the hero carried where it carries him, nothing hurting him the while; lifted by the folds he stands on; the drowned
+## soldiers' monsters where the fight has them.
+func _inside(m, S: Vector2, f, hero) -> void:
+	var up := 0.0
+	if not f.carry.is_empty() and hero.alive:
+		hero.world = F.stone_to_world(S, f.carry[0].x, f.carry[0].y)
+		hero._knock_t = 0.0
+		hero._invuln = maxf(hero._invuln, 0.12)
+		up = float(f.carry[1])
+		if f.mode == "belly" and f.belly.fly.is_empty():
+			f.carry = []
+	if f.mode == "belly" or (f.mode == "retch" and f.ph_t < F.Belly.RETCH["out"]):
+		var q := F.Belly.to_px(F.world_to_stone(S, hero.world.x, hero.world.y))
+		up += maxf(0.0, F.Belly.ground(q)) * 0.8660254 + (17.0 if F.Belly.on_cart(q) and f.belly.fly.is_empty() else 0.0)
+		a1["lifted"] = lerpf(float(a1.get("lifted", up)), up, 0.4) if f.belly.fly.is_empty() else up
+		up = a1["lifted"]
+	if up > 0.0 or a1.get("rode", false):
+		hero.ride_lift = up * 2.0
+		a1["rode"] = up > 0.0
+	var men: Dictionary = a1.get("men", {})
+	for id in men.keys():
+		var q = f.belly.man_of(id) if f.belly != null else null
+		var t = men[id]
+		if t == null or not is_instance_valid(t):
+			men.erase(id)
+			continue
+		if q == null:
+			if not t.dead:
+				t.dead = true
+			m.mgr.list.erase(t)
+			t.queue_free()
+			men.erase(id)
+			continue
+		var at := F.Belly.to_stone(q.p)
+		t.world = F.stone_to_world(S, at.x, at.y)
+
+
+## A drowned soldier waking: a monster of his kind, a small life of its own, struck and felled as any is.
+func _man_up(m, S: Vector2, f, id: int) -> void:
+	var q = f.belly.man_of(id)
+	var men: Dictionary = a1.get("men", {})
+	a1["men"] = men
+	var at := F.Belly.to_stone(q.p)
+	var p := F.stone_to_world(S, at.x, at.y)
+	var life: float = maxf(1.0, roundf(m.max_life * float(F.Belly.MEN["life"])))
+	var t = m.get_script().new()
+	t.mgr = m.mgr
+	t.setup({"kind": "eye", "id": 910000 + id, "name": "Drowned Soldier", "x": p.x, "y": p.y, "fx": -sqrt(0.5), "fy": -sqrt(0.5),
+		"r": 0.45, "life": life, "maxLife": life, "dmgMin": m.dmg_min, "dmgMax": m.dmg_max, "speed": 0.0, "packId": -1, "boss": false,
+		"champion": false, "elite": false, "xp": 0.0, "seed": randf()}, m.def, m.art)
+	t.h2.a1["man"] = id
+	t.h2.a1["manOf"] = f
+	t.summoned = true
+	t.state = "chase"
+	m.mgr.stands.add_child(t)
+	m.mgr.list.append(t)
+	men[id] = t
+
+
 ## The mark his fight is drawn by ("eye:fight"), kept by the hero; made when first wanted.
 func _fight_mark(m) -> Dictionary:
 	for q in m.mgr.perils.list:
@@ -267,6 +369,9 @@ func _fight_mark(m) -> Dictionary:
 ## (bodyWhere) Where his body is now: at his place; slid forward in phase 3 (his eye before him, or lying where it slammed down: where
 ## blows reach him); coming forward as he slides; at an end of the stone as he gapes there in his shovel.
 static func _body_where(S: Vector2, f) -> Vector2:
+	if f.ph == 3 and f.mode in ["belly", "retch"]:
+		var at: Vector2 = F.Belly.to_stone(f.belly.spot if f.belly.eye == "stuck" else Vector2(24, -900)) if f.belly != null else F.eye_home()
+		return F.stone_to_world(S, at.x, at.y)
 	if f.ph == 3 and f.mode == "fight":
 		var bs: Dictionary = f.body_struck()
 		var at: Vector2 = bs["at"] if not bs.is_empty() else F.eye_home()
@@ -307,11 +412,11 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 				m.mgr.used["colossus_hurt_" + str(e["by"])] = m.mgr.used.get("colossus_hurt_" + str(e["by"]), 0) + 1
 				# (BOSSES HIT HARDER, hero.gd: his bile pool and the siege's bolts, as today; the rest are his and harder)
 				var was_off: bool = hero.harder_off
-				hero.harder_off = hero.harder_off or str(e["by"]) in ["pool", "rain"]
+				hero.harder_off = hero.harder_off or str(e["by"]) in ["pool", "rain", "bath", "man"]
 				# (BY HIS PROFILE: which of his moves struck, for its own blow multiplier, `eye.<by>.hit`: hero.gd _boss_own; and for the checks)
 				m.fear_move = str(e["by"])
 				a1["lastBy"] = str(e["by"])
-				blow(m, hero, float(e["mult"]))
+				blow(m, hero, float(e["mult"]) * (_bite(f.time) if str(e["by"]) != "bath" else 1.0))
 				m.fear_move = ""
 				hero.harder_off = was_off
 				if (float(e["du"]) != 0.0 or float(e["dv"]) != 0.0) and hero.life > 0.0:
@@ -320,6 +425,18 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 					a1["shove"] = {"d": to - o, "t": maxf(0.05, float(e["secs"]))}
 			"armUp":
 				_arm_up(m, S, f, int(e["id"]))
+			"manUp":
+				_man_up(m, S, f, int(e["id"]))
+			"crushed":
+				var cr = a1.get("men", {}).get(int(e["id"]))
+				if cr != null and is_instance_valid(cr) and not cr.dead:
+					cr.hurt(cr.life + 1.0)
+			"gulp":
+				# (it is black: his belly is laid over the hall)
+				a1["lifted"] = 0.0
+				load("res://scripts/act1/eye_belly_draw.gd").open(m, S)
+			"out":
+				load("res://scripts/act1/eye_belly_draw.gd").close()
 			"flasks":
 				if m.mgr.loot != null:
 					m.mgr.loot.potions = m.mgr.loot.POTIONS
@@ -341,14 +458,14 @@ static func _named(e: Dictionary) -> String:
 			return "colossus_phase%d" % int(e["ph"])
 		"change":
 			return "colossus_change%d" % int(e["to"])
-		"armUp", "armDies", "warn", "slam", "smashWarn", "smash", "crash", "burst", "hook", "twitch", "snap", "gazeWarn", "bileWarn", "bile", "eyeWarn", "eyeSlam", "rainWarn", "grip", "flasks", "won", "drag", "sink":
+		"armUp", "armDies", "warn", "slam", "smashWarn", "smash", "crash", "burst", "hook", "twitch", "snap", "gazeWarn", "bileWarn", "bile", "eyeWarn", "eyeSlam", "rainWarn", "grip", "flasks", "won", "drag", "sink", "swallow", "gulp", "belly", "eyeHit", "rises", "slapHit", "thrown", "crushed", "manUp", "heave", "out", "lastStretch":
 			return "colossus_" + str(e["t"])
 	return ""
 
 
 ## (handle, the screen's shakes at the art's beats)
 static func _shake(hero, t: String) -> void:
-	var by := {"slam": 8.0, "smash": 6.0, "burst": 9.0, "snap": 10.0, "grip": 7.0, "eyeSlam": 9.0, "rain": 3.0, "crash": 7.0, "retch": 4.0, "bile": 8.0, "gaze": 9.0}
+	var by := {"slam": 8.0, "smash": 6.0, "burst": 9.0, "snap": 10.0, "grip": 7.0, "eyeSlam": 9.0, "rain": 3.0, "crash": 7.0, "retch": 4.0, "bile": 8.0, "gaze": 9.0, "gulp": 12.0, "eyeHit": 9.0, "slapHit": 12.0, "heave": 7.0, "out": 12.0, "swells": 3.0}
 	if by.has(t):
 		hero.kick(by[t])
 
@@ -366,7 +483,7 @@ func _arm_up(m, S: Vector2, f, id: int) -> void:
 	var p := F.stone_to_world(S, a.u, -F.ROOT_OUT)
 	# (its phase's share of a bar: raised as he changes, the next phase's)
 	var ph: int = f.ph + 1 if f.mode == "change" else f.ph
-	var life: float = maxf(1.0, roundf(m.max_life * float(F.LIFE[ph])))
+	var life: float = maxf(1.0, roundf(m.max_life * float(F.LIFE_NOW[ph] if F.SWALLOWS else F.LIFE[ph])))
 	var t = m.get_script().new()
 	t.mgr = m.mgr
 	t.setup({"kind": "eye", "id": 900000 + id, "name": str(m.def.get("name", "The Drowned Eye")), "x": p.x, "y": p.y, "fx": -sqrt(0.5), "fy": -sqrt(0.5),
@@ -380,8 +497,42 @@ func _arm_up(m, S: Vector2, f, id: int) -> void:
 	arms[id] = t
 
 
+## HIS NEW BODY'S SOUNDS: few, deep and wet, one to an act, and none where he only stirs. [the sound, how loud, and of its takes the only one deep enough, 0: any]
+const HEARD := {"slam": ["tentacle_slam", 1.0, 0], "smash": ["water_slam", 1.0, 0], "crash": ["lunge", 1.0, 1], "armDies": ["tentacle_death", 0.9, 0], "slide": ["slide", 1.0, 0],
+	"burst": ["burst", 1.0, 0], "twitch": ["growl", 0.8, 2], "snap": ["snap", 1.0, 1], "bileWarn": ["retch", 0.9, 0], "gazeWarn": ["gaze_charge", 1.0, 1], "gaze": ["glow", 1.0, 0],
+	"eyeSlam": ["tentacle_slam", 1.0, 0], "rain": ["bolt", 0.8, 0], "gulp": ["snap", 1.0, 1], "eyeDown": ["death_sink", 0.9, 0], "eyeHit": ["tentacle_slam", 1.0, 0], "swells": ["boil", 0.7, 0],
+	"slapHit": ["lunge", 1.0, 1], "heave": ["retch", 1.0, 0], "out": ["burst", 1.0, 0]}
+static func _sounds_anew(m, e: Dictionary) -> void:
+	var what := str(e["t"])
+	var q: Array = HEARD.get(what, [])
+	if what == "phase" and int(e["ph"]) == 1:
+		q = ["rise", 1.0, 0]
+	elif what == "change" and int(e["to"]) == 2:
+		q = ["entrance", 0.9, 0]
+	elif what == "scrape" and (m.h2.a1["fight"].shovel == null or m.h2.a1["fight"].shovel.t < 4.0):
+		# (his arms along the stone: one sound for all of their scraping)
+		q = ["slide", 0.9, 0]
+	if q.is_empty():
+		return
+	if int(q[2]) == 0:
+		m.mgr.sfx.play("colossus_" + str(q[0]), linear_to_db(q[1]))
+	else:
+		var name := "colossus_%s_only%d" % [q[0], q[2]]
+		if not m.mgr.sfx._takes.has(name):
+			m.mgr.sfx._takes[name] = [load("res://assets/sound/colossus_%s_%d.mp3" % [q[0], q[2]])]
+		m.mgr.sfx.play(name, linear_to_db(q[1]))
+
+
+## (shadows.gd) His new body lays its own shadows: no round one under where the fight says his middle is, no ring.
+func shadowless(_m) -> bool:
+	return Anew.EYE_ANEW
+
+
 ## (sounds) HIS SOUNDS, each at its beat, as the game plays it (its set moves whole from their frame 0).
 static func _sounds(m, f, e: Dictionary) -> void:
+	if Anew.EYE_ANEW:
+		_sounds_anew(m, e)
+		return
 	var rec := func(name: String, vol: float) -> void: m.mgr.sfx.play(name, linear_to_db(vol))
 	match str(e["t"]):
 		"phase":
@@ -431,13 +582,18 @@ static func _sounds(m, f, e: Dictionary) -> void:
 
 ## (game.ts damageMonster, his voice as he is hurt: his eye struck, `colossus_eye_hurt`, on a big blow, no oftener than every 2.5 s)
 func hurt_voice(m, dmg: float, crit: bool) -> void:
-	if not a1.has("arm") and (crit or dmg >= m.max_life * 0.04):
-		m.mgr.voice("colossus_eye_hurt", 2.5, linear_to_db(0.9))
+	if not a1.has("arm") and not a1.has("man") and (crit or dmg >= m.max_life * 0.04):
+		m.mgr.voice("colossus_eye_hurt", 2.5 if not Anew.EYE_ANEW else 7.0, linear_to_db(0.9 if not Anew.EYE_ANEW else 0.6))
 
 
 ## (died) A tentacle killed: the fight told. He killed: the fight won, his death's own sound whole from the killing blow, and his death
 ## played on his fight's mark from now.
 func died(m) -> void:
+	if a1.has("man"):
+		var mf = a1.get("manOf")
+		if mf != null and mf.belly != null:
+			mf.belly.fell(int(a1["man"]))
+		return
 	if a1.has("arm"):
 		var boss = boss_of(m.mgr)
 		var S := stone_of(m)
@@ -496,6 +652,7 @@ func to_the_end(m) -> void:
 	f.body2 = null
 	f.ph = 3
 	f.mode = "fight"
+	f.last = F.SWALLOWS
 	f.ph_t = 0.0
 	m.life = m.max_life
 	m.state = "chase"

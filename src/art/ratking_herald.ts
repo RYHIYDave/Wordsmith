@@ -43,8 +43,8 @@ export interface HeraldPose {
   /** His tail, from his rump: points in his own lengths; and how thick where it ends. */
   tail: V3[];
   tailEnd?: number;
-  /** The scrap of paper: its middle, its half-width and half-height ways, and how far it curls. */
-  paper?: { c: V3; u: V3; v: V3; curl: number };
+  /** The strip of cloth he reads from: its middle, its half-width and half-height ways, and how far it curls. */
+  strip?: { c: V3; u: V3; v: V3; curl: number };
 }
 
 const lid = (r: Ramp, k: number): Ramp => [r[Math.max(0, 0 + k)], r[Math.min(4, 1 + k)], r[Math.min(4, 2 + k)], r[Math.min(4, 3 + k)], r[4]];
@@ -52,7 +52,9 @@ const lid = (r: Ramp, k: number): Ramp => [r[Math.max(0, 0 + k)], r[Math.min(4, 
 const COAT: Ramp = ['#242026', '#37302f', '#4c433e', '#655a52', '#8a7c70'];
 const PALE: Ramp = ['#463e3c', '#605652', '#7a6e66', '#94877c', '#b8aa9c'];
 const PINKS: Ramp = ['#4a3638', '#664c4c', '#8c6a66', '#b08a82', '#cfaaa0'];
-const PAPER: Ramp = ['#6a5a42', '#94805c', '#bca67a', '#dcc89a', '#f2e4c0'];
+/** The strip: old blue cloth off some rich man's curtain, a gold band at each end of it. */
+const STRIP: Ramp = ['#141a34', '#22305a', '#345088', '#4c74ac', '#7aa0cc'];
+const BAND: Ramp = ['#4a3014', '#7c5420', '#b0822e', '#d8b04a', '#f0d88a'];
 const SHARD: Ramp = ['#16281c', '#28482f', '#3f7048', '#74a870', '#d2f0c0'];
 
 /** Two lengths of a limb from `a` to `b`, bending toward `way`. */
@@ -82,23 +84,24 @@ export function tailOf(T: V3[], r0: number, r1: number, many = 14 * (T.length - 
   return bits;
 }
 
-/** The scrap of paper. */
-export function paperBits(paper: NonNullable<HeraldPose['paper']>): Bit[] {
+/** The strip of cloth. */
+export function stripBits(strip: NonNullable<HeraldPose['strip']>): Bit[] {
   const bits: Bit[] = [];
   const put: Put = (part, piece, shape) => bits.push({ part, piece, shape });
-    const { c: pc, u, v, curl } = paper;
+    const { c: pc, u, v, curl } = strip;
     const n = norm(cross(u, v));
     const M = 9;
     for (let j = 0; j < M; j++) {
       const q = ((j + 0.5) / M) * 2 - 1;
       const bow = curl * (q * q) * (q < 0 ? 1.4 : 1);
-      put('paper', 'paper', { k: 'panel', c: add(add(pc, mul(v, q)), mul(n, bow)), u, v: mul(add(v, mul(n, 2 * curl * q * 0.9)), 1.25 / M), skin: ((ua: number, va: number) => {
+      put('strip', 'strip', { k: 'panel', c: add(add(pc, mul(v, q)), mul(n, bow)), u, v: mul(add(v, mul(n, 2 * curl * q * 0.9)), 1.25 / M), skin: ((ua: number, va: number) => {
         const uu = ua / len(u), vv = (va / len(v)) * (M / 1.25);
         const edge0 = 0.9 + 0.1 * hash(Math.floor((q + vv / M) * 9), uu > 0 ? 1 : 2, 93);
         if (Math.abs(uu) > edge0) return null;
-        // (the writing on it shows through, line under line)
-        if (j > 0 && j < M - 1 && j % 2 === 1 && Math.abs(vv) < 0.45 && Math.abs(uu) < 0.72 && hash(Math.floor(uu * 7), j, 94) > 0.25) return PAPER[1];
-        return PAPER[Math.max(0, Math.min(4, 3 + (q > 0.6 ? 1 : 0) - (hash(Math.floor(uu * 6), j, 95) < 0.15 ? 1 : 0)))];
+        // (its foot torn to two tails; a band of gold thread by each end)
+        if (j === 0 && Math.abs(uu) < 0.34 - 0.3 * (vv * 0.5 + 0.5)) return null;
+        const k = Math.max(0, Math.min(4, 2 + (q > 0.6 ? 1 : 0) + (Math.sin(uu * 5 + q * 3) > 0.55 ? 1 : 0) - (Math.sin(uu * 5 + q * 3) < -0.6 ? 1 : 0)));
+        return (j === 1 || j === M - 1) && Math.abs(vv) < 0.5 ? BAND[k] : STRIP[k];
       }) as never });
     }
   return bits;
@@ -241,7 +244,7 @@ export function heraldBits(P: HeraldPose): Bit[] {
       put(part, 'finger', { k: 'rod', a: add(to, mul(q, 0.6)), b: add(to, mul(q, 2.0 - Math.abs(k) * 0.3)), ra: 0.36, rb: 0.24, ramp: PINKS });
     }
   });
-  if (P.paper) bits.push(...paperBits(P.paper));
+  if (P.strip) bits.push(...stripBits(P.strip));
   if (P.tail.length > 1) bits.push(...tailOf(P.tail, 1.15, P.tailEnd ?? 0.6));
   void BELLY; void CORD;
   return bits;
@@ -254,7 +257,7 @@ export const READING: HeraldPose = {
   hands: [[6.9, 3.9, 12.8], [1.4, -10.4, 16.4]], elbows: [[0.1, 0.6, -1], [-0.2, -0.7, -1]], fists: [true, false],
   feet: [[0.2, 2.6, 0], [-0.6, -2.8, 0]], crown: { tilt: 11, up: 0 },
   tail: [[-3.4, 0, 3.4], [-6, 0.6, 1.4], [-10, 2.5, 0.8], [-15, 0.5, 0.8], [-21, -1.5, 0.8], [-34, 0, 1.6], [-60, 0, 4]], tailEnd: 0.9,
-  paper: { c: [5.9, 4.1, 9.2], u: [-0.5, 2.7, 0.25], v: [0.2, -0.25, 3.9], curl: 0.8 },
+  strip: { c: [5.9, 4.1, 9.2], u: [-0.5, 2.7, 0.25], v: [0.2, -0.25, 3.9], curl: 0.8 },
 };
 /** THE PULL: his back to the iron, his tail over his shoulder in both fists, leaning out against it like a man at a barge's rope. */
 export const pulling = (toGate: V3): HeraldPose => {
