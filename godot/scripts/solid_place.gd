@@ -1080,6 +1080,8 @@ func _cast_of(sort: int, pal, water: bool) -> ShaderMaterial:
 		if pal != null:
 			m.set_shader_parameter("pal", pal)
 		m.set_shader_parameter("shade", day_cast if by_day else night_cast)
+		# (it looks a sheet's list up itself: ink.gd looks_up)
+		m.set_meta(&"looks_up", true)
 		_cast_mats[key] = m
 	return _cast_mats[key]
 
