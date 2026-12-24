@@ -11,6 +11,10 @@ import type { Go, Piece, Shape } from './golem_right_stone';
 const HUMP = PIECES[0].rock;
 const mid = (p: Piece): V3 => { const v = p.faces.flatMap((f) => f.v); return mul(v.reduce((a, b) => add(a, b)), 1 / v.length); };
 const bundle = (p: Piece, i: number): string => {
+  // (the masons' block lies as one; what hangs on a stone goes with it)
+  if (p.m === X.dressed) return 'block';
+  if (p.bone === 'jaw') return 'jaw';
+  if (p.rock === 921) return mid(p)[1] > 25 ? 'left' : 'crown';
   if ((p.rock === HUMP && p.lay >= 6) || p.m === X.bark || p.m === X.needle) return 'crown';
   if (p.bone === 'head') return 'head';
   if (p.m === X.turf || p.m === X.iron) { const c = mid(p); return p.lay === -3 ? ['crown', 'crown', 'left', 'right', 'head'][p.seed] : p.m === X.iron || Math.abs(c[1]) < 17 ? 'crown' : c[1] > 0 ? 'left' : 'right'; }
@@ -32,7 +36,7 @@ export function lies(): Go[] {
   const last = (k: string): number => (k === 'crown' ? 3 : k === 'head' ? 2 : k === 'left' || k === 'right' ? 1 : 0);
   lots.sort((a, b) => last(a.k) - last(b.k) || b.big - a.big);
   lots.forEach((L, n) => {
-    const p0 = PIECES[L.ids[0]], cream = p0.m === X.fresh;
+    const p0 = PIECES[L.ids[0]], cream = L.k === 'block';
     // (a slab comes to lie on its bed, or nearly; the squared block on its side, the head on its jaw's place, looking out)
     const t = L.k === 'crown' ? 0.17 : L.k === 'head' ? 0.3 : 0.24 * (hash(n, 3) - 0.3), ta = L.k === 'head' ? 0.4 : hash(n, 4) * 6.28, z: V3 = norm([Math.sin(t) * Math.cos(ta), Math.sin(t) * Math.sin(ta), Math.cos(t)]);
     const turn = L.k === 'crown' ? 0.2 : L.k === 'head' ? 0.35 : cream ? 0.5 : hash(n, 5) * 6.28, x: V3 = [Math.cos(turn), Math.sin(turn), 0];
@@ -57,7 +61,7 @@ export function lies(): Go[] {
       for (const [, , , hi] of foot) m = Math.max(m, hi + up);
       // (as low as it can, and not far out)
       const l = Math.hypot(cx, cy), s = m + 0.2 * l + 1.2 * Math.max(0, l - (L.big > 6000 ? 26 : 40));
-      if (s < best.s) best = { s, x: cx, y: cy, z: Math.max(up - (L.k === 'crown' ? 9 : 2.6), Math.min(up, -low - 0.4)) };
+      if (s < best.s) best = { s, x: cx, y: cy, z: Math.max(up - (L.k === 'crown' ? 12 : 2.6), Math.min(up, -low - 0.4)) };
     }
     for (const [x1, y1, , hi] of foot) { const i = Math.round((best.x + x1 + HALF) / STEP), j = Math.round((best.y + y1 + HALF) / STEP); H[j * N + i] = Math.max(H[j * N + i], hi + best.z); }
     const g = goes(from, along([best.x, best.y, best.z], z, x));

@@ -94,42 +94,41 @@ def main():
     P.bar("a. THE NEW QUARRY GOLEM, standing, from eight sides (a dot is four)")
     P.row([(S("stand", v), names[v]) for v in (2, 0, 7, 1)], 4)
     P.row([(S("stand", v), names[v]) for v in (3, 4, 5, 6)], 4)
-    P.bar("REARED UP before both fists fall, from three sides; WITH THE BOULDER over his head")
+    P.bar("b. REARED UP before both fists fall; WITH THE BOULDER over his head")
     P.row([(S("rear", 2), ""), (S("rear", 0), "reared up"), (S("rear", 7), ""), (S("holds", 3), ""), (S("holds", 7), "the boulder")], 4)
-    P.bar("WHAT IS LEFT: his own slabs, let fall one on another; the pine stands on them")
-    P.row([(S("heap", v), "") for v in (0, 2, 4, 5)], 4)
-    P.bar("b. THE OUTLINE ALONE (twice)")
-    P.row([(flat(S("stand", v)), "") for v in (2, 0, 7, 1, 3, 4, 5, 6)], 2)
-    P.row([(flat(S("rear", 0)), "reared"), (flat(S("rear", 7)), ""), (flat(S("holds", 3)), "boulder"), (flat(S("holds", 7)), ""), (flat(S("heap", 0)), "heap"), (flat(S("heap", 2)), "")], 2)
     if shots != "-":
-        P.bar("c. IN THE RUNNING GAME, one time, the phone's picture (its middle 1190 of 1266); the hero, a cultist, a firepot thrower")
-        fs = sorted(f for f in os.listdir(shots) if f.startswith("game_") and f in SHOW)
-        for i in range(0, len(fs), 2):
+        P.bar("c. IN THE RUNNING GAME, one time (the middle 1190 of the phone's 1266): in the sun, in the shade; the hero, a cultist, a firepot thrower")
+        for i in range(0, len(SHOW), 2):
             r = Image.new("RGB", (W, 595), GROUND)
-            for k, f in enumerate(fs[i:i + 2]):
+            for k, f in enumerate(SHOW[i:i + 2]):
                 im = Image.open(f"{shots}/{f}").convert("RGB")
                 cx = (im.width - 1190) // 2
-                r.paste(im.crop((cx, 0, cx + 1190, im.height)).crop((0, 0, 1190, 585)), (5 + k * 1200, 5))
+                r.paste(im.crop((cx, 0, cx + 1190, 585)), (5 + k * 1200, 5))
             P.parts.append(r)
-    P.bar("d. THE PLAYERS' ONE, YESTERDAY'S (No. 19), THE NEW ONE (a dot is four)")
-    P.row([(baked("monsters", "qgolem4", 0), "the players'"), (baked("monsters", "qgolem4", 1), ""), (baked("mountain2", "two_golem", 0, "pal_golem_0.png"), "No. 19"), (baked("mountain2", "two_golem", 1, "pal_golem_0.png"), "")] , 4)
-    P.row([(S("stand", 0), "NEW"), (S("stand", 3), ""), (S("stand", 1), "")] + ([(stokers(stoker), "the Stoker")] if stoker != "-" else []), 4)
-    P.row([(baked("cult", "cult_priest0", 0, "cult_priest0-pal.png"), "No. 9"), (baked("cult", "cult_priest0", 1, "cult_priest0-pal.png"), ""), (baked("palace_small", "palace_gardener", 0, "palace_gardener-c0-pal.png"), "No. 44"), (baked("palace_small", "palace_gardener", 1, "palace_gardener-c0-pal.png"), ""), (S("stand", 0), "NEW"), (baked("palace_guards", GUARD, 0, GUARD + GPAL), "No. 51"), (baked("palace_guards", GUARD, 1, GUARD + GPAL), "")], 3)
+    st0 = stokers(stoker)
+    P.bar("d. THE PLAYERS' ONE | THE NEW ONE | THE STOKER (a dot is four)")
+    P.row([(baked("monsters", "qgolem4", 0), "the players'"), (S("stand", 0), "NEW"), (S("stand", 3), ""), (st0, "the Stoker")], 4)
     P.bar("e. HIS HEAD, eight times")
     hs = []
     for v, (cx, cy) in HEADS.items():
-        a = at[f"stand_{v}"]
-        x, y = cx - a["x"], cy - a["y"]
+        q = at[f"stand_{v}"]
+        x, y = cx - q["x"], cy - q["y"]
         hs.append((S("stand", v).crop((x - 40, y - 30, x + 40, y + 30)), ""))
     P.row(hs, 8)
+    P.bar("f. SIX PLACES OF 40 BY 40 DOTS OF HIM, eight times; under them six of the Stoker")
+    P.row([(S(w, v).crop((x - at[f"{w}_{v}"]["x"], y - at[f"{w}_{v}"]["y"], x - at[f"{w}_{v}"]["x"] + 40, y - at[f"{w}_{v}"]["y"] + 40)), t) for w, v, x, y, t in PLACES], 8)
+    P.row([(st0.crop((x, y, x + 40, y + 40)), "") for x, y in HIS], 8)
     if len(sys.argv) > 5:  # (what is written under it)
         P.words(open(sys.argv[5]).read())
     P.save(out)
 
 
-SHOW = {"game_open_stand_0.png", "game_open_stand_3.png", "game_open_rear_0.png", "game_open_holds_3.png", "game_open_heap_0.png", "game_shade_stand_0.png"}
+SHOW = ["game_open_stand_0.png", "game_open_stand_3.png", "game_open_rear_0.png", "game_open_holds_3.png", "game_shade_stand_0.png", "game_shade_stand_3.png"]
+# (whose picture, from which side, the place's corner from the floor's point under him)
+PLACES = [("stand", 0, 8, -50, "face"), ("stand", 0, -46, -28, "the masons' block"), ("stand", 0, -38, -80, "the cut, its iron"), ("stand", 3, -10, -98, "pine and roots"), ("stand", 3, -22, -10, "the hand that digs"), ("rear", 2, -28, -66, "the crack, open")]
+HIS = [(84, 30), (24, 66), (62, 70), (62, 104), (112, 70), (0, 176)]
 GUARD, GPAL = "guard_mirror", "-c0-pal.png"
-HEADS = {2: (0, -29), 0: (24, -30), 3: (-24, -30)}
+HEADS = {2: (0, -24), 0: (26, -28), 3: (-26, -24)}
 
 
 def stokers(f):
