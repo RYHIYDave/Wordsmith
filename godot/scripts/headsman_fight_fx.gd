@@ -338,6 +338,9 @@ func _process(dt: float) -> void:
 	if boss == null or not is_instance_valid(boss):
 		return
 	clock += dt
+	# (the picture stays on his end)
+	if _over and boss._dead_for < 3.6 and boss.mgr != null and boss.mgr.hero != null and is_instance_valid(boss.mgr.hero):
+		h2._look_on(boss, boss.mgr.hero, dt)
 	_pulse = maxf(0.0, _pulse - dt * 1.8)
 	# (the cloud over a yard without his light)
 	_shut = move_toward(_shut, 1.0 if h2.dark and not _over else 0.0, dt * (1.6 if h2.dark else 1.1))
@@ -479,7 +482,7 @@ func _draw_pool() -> void:
 	var k: float = h2.shine / 8.0
 	var e = _edge_at()
 	# (up on the wall or in the air it does not lie on the floor below him)
-	k *= clampf(1.0 - (h2.up - 22.0) / 18.0, 0.0, 1.0)
+	k *= clampf(1.0 - (h2.up - 22.0) / 18.0, 0.0, 1.0) * h2.dawn()
 	if e != null and k > 0.05:
 		var foot := Iso.to_screen(boss.world.x, boss.world.y)
 		var at := Vector2(e.x, maxf(foot.y - 6.0, minf(foot.y + 24.0, e.y + 40.0)))

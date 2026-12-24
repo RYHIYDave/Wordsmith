@@ -189,7 +189,7 @@ func dress(m, sprite: CanvasItem) -> void:
 	sprite.material = q
 	# (his axe out of his hands, its light goes with it)
 	var e = fx.edge_light() if fx != null else null
-	q.set_shader_parameter("lit", shine / 8.0 if e != null else 0.0)
+	q.set_shader_parameter("lit", shine / 8.0 * dawn() if e != null else 0.0)
 	if e != null:
 		q.set_shader_parameter("edge", e)
 	var t = sprite.get("texture")
@@ -198,6 +198,11 @@ func dress(m, sprite: CanvasItem) -> void:
 	# (his entrance's pictures are a tenth smaller: he comes up to his fight's size as it begins, and is not seen to jump)
 	if _clock < 0.7:
 		sprite.scale *= lerpf(0.909, 1.0, smoothstep(0.0, 0.7, _clock))
+
+
+## (his light comes up as his fight begins, not at one stroke)
+func dawn() -> float:
+	return smoothstep(0.0, 0.8, _clock)
 
 
 ## Where his edge (0) or his left hand (1) is in the picture shown now, screen dots from his floor point; null: he has no axe in it.
@@ -309,6 +314,15 @@ func reachable(_m) -> bool:
 	return act == null or not (act["id"] in ["spring", "run"] or (act["id"] == "leap" and act["t"] < LEAP["slam"]))
 
 
+## (dark, his reach is half: he comes nearer, or he would stand there with the hero just out of it)
+func stands_at() -> float:
+	return 1.4 if dark else super()
+
+
+func slack() -> float:
+	return 0.4 if dark else super()
+
+
 func died(m) -> void:
 	up = 0.0
 	if fx == null:
@@ -376,7 +390,7 @@ func step(m, dt: float, hero) -> void:
 const NEARER := 1.25
 const LOW := 86.0
 func _look_on(m, hero, dt: float) -> void:
-	if hero.scene_on or not hero.alive or m.dead or not room.grow(0.6).has_point(hero.world) or not hero.is_inside_tree():
+	if hero.scene_on or not hero.alive or not room.grow(0.6).has_point(hero.world) or not hero.is_inside_tree():
 		return
 	var mid := Iso.to_screen(room.get_center().x, room.get_center().y)
 	var see: Vector2 = hero.get_viewport_rect().size / NEARER

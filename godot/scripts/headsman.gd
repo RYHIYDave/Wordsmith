@@ -131,6 +131,15 @@ func shown(m) -> Dictionary:
 
 
 ## A step of him, awake (monster.gd step hands him here).
+## How near the hero he stands, and how far off the hero may get before he sets off (his new fight has its own: headsman_fight.gd).
+func stands_at() -> float:
+	return float(fear("stopAt", GAIT["stopAt"]))
+
+
+func slack() -> float:
+	return float(fear("slack", GAIT["slack"]))
+
+
 func step(m, dt: float, hero) -> void:
 	_clock += dt
 	if cds.is_empty():
@@ -150,8 +159,8 @@ func step(m, dt: float, hero) -> void:
 	var los: bool = hero.alive and dist < 16.0 and m.sees_hero(hero)
 	var want := _pick(m, dist, los, hero) if m._cd <= 0.0 and hero.alive else -1
 	var moving := mode == "setOff" or mode == "walk" or mode == "halt"
-	var stop_at: float = fear("stopAt", GAIT["stopAt"])
-	var go: bool = hero.alive and want < 0 and (dist > stop_at + float(fear("slack", GAIT["slack"])) or (not los and dist > 1.2))
+	var stop_at: float = stands_at()
+	var go: bool = hero.alive and want < 0 and (dist > stop_at + slack() or (not los and dist > 1.2))
 	if not moving:
 		m._set_list("idle")
 		gt += dt
