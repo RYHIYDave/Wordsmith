@@ -18,7 +18,7 @@ function page(side: number): Page {
 function slick(f: number, side: number): Page {
   const g = page(side), k = f < 3 ? [0.5, 0.85, 1][f] : f < 5 ? 1 : [0.84, 0.62, 0.4, 0.22][f - 5], L = FROM + (LONG - FROM) * k, turn = f === 4 ? 0.5 : 0, dry = f < 5 ? 0 : (f - 4) / 4;
   const deep = (x: number, y: number): number => {
-    const r = Math.hypot(x, y), a = Math.atan2(y, x), ragged = 7 * noise(x * 0.07 + 3, y * 0.07, 1) + 3 * noise(x * 0.2, y * 0.2 + 5, 2);
+    const r = Math.hypot(x, y), a = Math.atan2(y, x), ragged = 9 * noise(x * 0.07 + 3, y * 0.07, 1) + 4 * noise(x * 0.2, y * 0.2 + 5, 2);
     return Math.min((ANG - Math.abs(a)) * r + 3, L - r, (r - FROM) * 0.8) + ragged - 1 - 5 * dry * (0.5 + noise(x * 0.09, y * 0.09, 7));
   };
   for (let x = 0; x < LONG + 12; x += 0.45) for (let y = -LONG * 0.7; y < LONG * 0.7; y += 0.45) {
@@ -30,7 +30,7 @@ function slick(f: number, side: number): Page {
     if (n > 0.36) { g.put([x, y, 0], 'weed', 1.4 + 2.6 * noise(x * 0.5, y * 0.5, 2) + 0.7); continue; }
     // (the sky in it: short level glints, in flocks; mud stirred up in patches with torn edges)
     const flock = noise(X * 0.035 + 2, Y * 0.06, 21), glint = noise(X * 0.13 + turn, Y * 0.95, 22);
-    g.put([x, y, 0], scum > 0.24 ? 'mud' : 'bog', glint > 0.3 && flock > 0 ? (glint > 0.5 && flock > 0.2 ? 5 : 3.6) : scum > 0.24 ? (scum > 0.4 ? 2.6 : 1.7) : scum < -0.22 ? 0.9 : 1.9);
+    g.put([x, y, 0], scum > 0.24 ? 'mud' : 'bog', glint > 0.3 && flock > 0 ? (glint > 0.5 && flock > 0.2 ? 6 : 4.8) : scum > 0.24 ? (scum > 0.4 ? 3.2 : 2.4) : scum < -0.22 ? 1.9 : 2.9);
   }
   // (gouts of it that fell wide; bubbles)
   for (let i = 0; i < 11; i++) { const a = (h3(i, 41, 1) - 0.5) * 2.5 * ANG, r = L * (0.5 + 0.55 * h3(i, 42, 1)), s = (1.2 + 3 * h3(i, 43, 1)) * k, c: V3 = [Math.cos(a) * r, Math.sin(a) * r, 0]; if (deep(c[0], c[1]) > -s) continue; for (let u = -s; u <= s; u += 0.4) for (let v = -s; v <= s; v += 0.4) { const q = (u * u + v * v * 1.6) / (s * s); if (q < 1) g.put([c[0] + u, c[1] + v, 0], 'bog', q > 0.62 ? (u + v < 0 ? 3.6 : 0) : 1.8); } }

@@ -447,7 +447,7 @@ func _film(who: Array) -> void:
 		var all := []
 		for i in int(A[0]):
 			# (all from one side, his left hand and behind it on the screen: the first alone and near, the rest a wave after it; the right of the picture is his)
-			var at := c + Vector2.from_angle(TAU * 0.375 if i == 0 else TAU * 0.44 + (float(i) / float(int(A[0]) - 1) - 0.55) * (3.6 if k == "spawn" else 1.7)) * (float(A[4]) if i == 0 else float(A[5]) + 0.8 * (i % 3))
+			var at := c + Vector2.from_angle(TAU * (0.46 if k == "drowned" else 0.375) if i == 0 else TAU * 0.44 + (float(i) / float(int(A[0]) - 1) - 0.55) * (3.6 if k == "spawn" else 1.7)) * (float(A[4]) if i == 0 else float(A[5]) + 0.8 * (i % 3))
 			# (the Eyespawn's gaze goes along one of the floor's four ways only)
 			if k == "spawn" and i == 0:
 				at = c - Vector2(2.3, 0)
