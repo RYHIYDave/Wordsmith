@@ -275,7 +275,7 @@ func _hour() -> void:
 	var h := hour_at(hero.world.y)
 	# (they have their light from the sky over them: never a black shape against the sun)
 	in_shade = _of(h, [Color(0.80, 0.90, 1.16), Color(0.84, 0.86, 1.06), Color(0.92, 0.84, 1.0), Color(0.86, 0.88, 1.04)])
-	in_light = _of(h, [Color(0.86, 0.96, 1.2), Color(1.06, 1.04, 1.12), Color(1.18, 1.06, 1.04), Color(1.24, 1.15, 0.98)])
+	in_light = _of(h, [Color(0.86, 0.96, 1.2), Color(1.06, 1.04, 1.12), Color(1.18, 1.06, 1.04), Color(1.14, 1.08, 0.96)])
 	day_shade = in_shade
 	day_light = in_light
 

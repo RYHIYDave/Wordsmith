@@ -73,7 +73,7 @@ function stair(tx: number, y: number): void {
     const w = yy - y, k = Math.floor((2 - w) * N), top = w <= 1 ? RISE : (RISE * mn(N, mx(0, k) + 1)) / N;
     const run = mx(ab(x - tx - 1) - 1, ab(w - 0.95) - 1.05, z - top), side = mx(ab(x - tx + 0.5) - 0.52, ab(w - 0.5) - 0.5, z - RISE);
     return mn(run * 0.6, side);
-  }, MARBLE, [tx - 1.05, y - 0.1, 0, tx + 2, y + 2, RISE], false, tx + y, (x, yy, z) => { const w = yy - y; return w > 1.02 && fr((2 - w) * N + 0.06) < 0.26 ? 0.75 : z > RISE - 0.02 ? (fr(x * 2) < 0.07 || fr(yy * 2) < 0.08 ? -0.9 : -0.1) : 0; });
+  }, MARBLE, [tx - 1.05, y - 0.1, 0, tx + 2, y + 2, RISE], false, tx + y, (x, yy, z) => { const w = yy - y; return w > 1.02 && fr((2 - w) * N + 0.06) < 0.26 ? 0.75 : z > RISE - 0.02 ? (fr(yy * 2 + 0.3) < 0.08 || fr(x + 0.5 * (Math.floor(yy * 2 + 0.3) & 1)) < 0.05 ? -1.7 : -0.55) : 0; });
 }
 /** The parapet at the hill's edge: where the place ends and the city lies below. Its rail is gone here and there. */
 function edge(i: number, j: number, onX: boolean, s: number): void {
@@ -89,9 +89,9 @@ function lantern(X: number, Y: number, lit: boolean): void {
 }
 /** The gilt lamp post, taller, of iron and gold. */
 function lamppost(X: number, Y: number, lit: boolean): void {
-  put((x, y, z) => { const a = x - X, b = y - Y; return mn(mx(oct(a, b, 0.17 - z * 0.3), z - 0.3), mx(oct(a, b, 0.045), z - 1.75), mx(oct(a, b, 0.09), ab(z - 0.95) - 0.05), mx(oct(a, b, 0.11 + (z - 1.75) * 0.16), ab(z - 1.95) - 0.2), mx(oct(a, b, 0.18 - (z - 2.15) * 0.8), ab(z - 2.25) - 0.1)); },
-    (_x, _y, z) => (z > 1.78 && z < 2.12 ? (lit ? FIRE : WHITE) : z > 2.12 || ab(z - 0.95) < 0.06 || z < 0.1 ? GILT : IRON), [X - 0.25, Y - 0.25, 0, X + 0.25, Y + 0.25, 2.4], true, X + Y);
-  if (lit) A.lamp(X, Y, 1.95, 2.5, 1.7, { fall: -1, dark: true });
+  put((x, y, zz) => { const z = zz / 1.22, a = x - X, b = y - Y; return mn(mx(oct(a, b, 0.17 - z * 0.3), z - 0.3), mx(oct(a, b, 0.045), z - 1.75), mx(oct(a, b, 0.09), ab(z - 0.95) - 0.05), mx(oct(a, b, 0.11 + (z - 1.75) * 0.16), ab(z - 1.95) - 0.2), mx(oct(a, b, 0.18 - (z - 2.15) * 0.8), ab(z - 2.25) - 0.1)); },
+    (_x, _y, zz) => { const z = zz / 1.22; return (z > 1.78 && z < 2.12 ? (lit ? FIRE : WHITE) : z > 2.12 || ab(z - 0.95) < 0.06 || z < 0.1 ? GILT : IRON); }, [X - 0.25, Y - 0.25, 0, X + 0.25, Y + 0.25, 2.95], true, X + Y);
+  if (lit) A.lamp(X, Y, 2.35, 2.5, 1.7, { fall: -1, dark: true });
 }
 function bay(X: number, Y: number, s: number, wild: number): void {
   put((x, y, z) => { const a = x - X, b = y - Y; return mn(mx(ab(a) - 0.23 - z * 0.06, ab(b) - 0.23 - z * 0.06, z - 0.42), mx(ab(ab(a) - 0.23) - 0.035, ab(ab(b) - 0.23) - 0.035, z - 0.5), mx(oct(a, b, 0.035), z - 1.0)); }, (x, y, z) => (z > 0.42 || (ab(ab(x - X) - 0.23) < 0.04 && ab(ab(y - Y) - 0.23) < 0.04) ? WOOD : LEAD), [X - 0.33, Y - 0.33, 0, X + 0.33, Y + 0.33, 1.05], true, X + Y);
@@ -156,33 +156,41 @@ function nettle(i: number, j: number, h: number, stir: number, stand = true): vo
 }
 /** A swan of stone or of clipped yew: a body like a boat, a high neck in an S, folded wings that stand a little off. `bow`: how far something has bent its neck down. */
 function swanShape(X: number, Y: number, Z: number, k: number, bow: number): F3 {
-  const N: V3[] = bow > 0.5 ? [[0.3, 0, 0.3], [0.5, 0, 0.62], [0.66, 0.02, 0.78], [0.86, 0.05, 0.66], [0.9, 0.06, 0.4], [0.84, 0.05, 0.16]] : [[0.28, 0, 0.3], [0.46, 0, 0.56], [0.4, 0, 0.84], [0.32, 0, 1.06], [0.44, 0, 1.2]];
+  const N: V3[] = bow > 0.5 ? [[0.34, 0, 0.3], [0.5, 0, 0.72], [0.72, 0.02, 0.98], [0.98, 0.04, 0.9], [1.1, 0.05, 0.56], [1.08, 0.05, 0.16]] : [[0.34, 0, 0.28], [0.56, 0, 0.52], [0.52, 0, 0.82], [0.4, 0, 1.08], [0.5, 0, 1.27]];
   const H = N[N.length - 1], beak: V3 = bow > 0.5 ? [H[0] - 0.05, H[1], H[2] - 0.17] : [H[0] + 0.2, 0, H[2] - 0.07];
   return (x, y, z) => {
-    // (it looks to the lower left: along +y)
-    const u = (y - Y) / k, w = (x - X) / k, e = (z - Z) / k;
-    const body = (hy(u / 0.48, w / 0.25, (e - 0.24) / 0.24) - 1) * 0.22, tail = capsule(u, w, e, [-0.34, 0, 0.32], [-0.62, 0, 0.44], 0.13, 0.03);
+    // (seen from its side, looking to the left of the screen: a swan is its neck)
+    const u = ((y - Y - x + X) * F) / k, w = ((x - X + y - Y) * F) / k, e = (z - Z) / k;
+    const body = (hy((u + 0.04) / 0.56, w / 0.25, (e - 0.2) / 0.21) - 1) * 0.2, tail = capsule(u, w, e, [-0.4, 0, 0.26], [-0.74, 0, 0.4], 0.12, 0.02);
     let d = mn(body, tail);
-    for (const s of [-1, 1]) d = mn(d, mx((hy((u + 0.08) / 0.44, (e - 0.36) / 0.26) - 1) * 0.22, ab(w - s * (0.2 + 0.05 * e)) - 0.05, -(e - 0.16)));
+    for (const s of [-1, 1]) {
+      // (a wing half raised: broad at the shoulder, its quills going up and back to a point)
+      const a = (u - 0.12) * 0.86 - (e - 0.3) * 0.5, b = (u - 0.12) * 0.5 + (e - 0.3) * 0.86, t = mn(1, mx(0, -a / 0.72));
+      d = mn(d, mx(ab(b - 0.04) - 0.2 * (1 - t) - 0.05 * mx(0, Math.sin(-a * 26)) * t, -a - 0.72, a - 0.14, ab(w - s * (0.17 + 0.1 * t)) - 0.045) * 0.8);
+    }
     for (let i = 0; i < N.length - 1; i++) d = mn(d, capsule(u, w, e, N[i], N[i + 1], 0.1 - i * 0.012, 0.09 - i * 0.012));
     return mn(d, capsule(u, w, e, H, beak, 0.07, 0.022)) * k * 0.8;
   };
 }
 function stoneSwan(X: number, Y: number, bow: number, s: number): void {
-  put((x, y, z) => { const a = x - X, b = y - Y; return mn(mx(ab(a) - 0.3, ab(b) - 0.36, z - 0.62), mx(ab(a) - 0.36, ab(b) - 0.42, ab(z - 0.64) - 0.05), mx(ab(a) - 0.36, ab(b) - 0.42, z - 0.12)); }, MARBLE, [X - 0.42, Y - 0.48, 0, X + 0.42, Y + 0.48, 0.7], true, X + Y);
+  put((x, y, z) => { const a = x - X, b = y - Y; return mn(mx(ab(a) - 0.32, ab(b) - 0.32, z - 0.62), mx(ab(a) - 0.39, ab(b) - 0.39, ab(z - 0.64) - 0.05), mx(ab(a) - 0.39, ab(b) - 0.39, z - 0.12)); }, MARBLE, [X - 0.42, Y - 0.48, 0, X + 0.42, Y + 0.48, 0.7], true, X + Y);
   const f = swanShape(X, Y - 0.04, 0.68, 0.72, bow);
-  put(f, MARBLE, [X - 0.35, Y - 0.6, 0.62, X + 0.35, Y + 0.85, 1.75], true, X + Y + 0.02, () => 0.25);
-  if (bow > 0.5) vine([[X + 0.45, Y + 0.2, 0], [X + 0.4, Y + 0.36, 0.45], [X + 0.12, Y + 0.44, 0.86], [X - 0.12, Y + 0.3, 1.14], [X + 0.1, Y + 0.42, 1.3], [X + 0.16, Y + 0.6, 1.1], [X - 0.05, Y + 0.72, 0.8], [X + 0.05, Y + 0.7, 0.35], [X - 0.1, Y + 0.75, 0.02]], 0.055, s, 5, true, X + Y + 0.3);
+  put(f, MARBLE, [X - 0.85, Y - 0.85, 0.4, X + 0.85, Y + 0.85, 1.75], true, X + Y + 0.02, () => 0.25);
+  if (bow > 0.5) {
+    // (the vine has come up behind it, twice round the neck, and draws it down to the ground)
+    const at = (u: number, w: number, z: number): V3 => [X + (w - u) * F, Y + (w + u) * F, z];
+    vine([at(1.0, 0.5, 0), at(0.86, 0.36, 0.3), at(0.92, 0.2, 0.62), at(0.72, 0.16, 0.86), at(0.84, -0.06, 0.96), at(0.92, 0.14, 1.02), at(0.72, 0.16, 1.2), at(0.6, 0.12, 1.3)], 0.045, s, 3, true, X + Y + 0.3);
+  }
 }
 function topiary(X: number, Y: number, s: number): void {
   const f = swanShape(X, Y, 0.3, 1.02, 0);
-  put((x, y, z) => mn(f(x, y, z), mx(hy(x - X, y - Y) - 0.42 + z * 0.4, z - 0.42)) + 0.02 * noise(x * 7, y * 7 + z * 7, s), YEW, [X - 0.5, Y - 0.72, 0, X + 0.5, Y + 0.78, 1.72], true, X + Y, (x, y, z) => (h2(Math.floor((x - y) * 9), Math.floor(z * 10 + (x + y) * 4), s) - 0.5) * 0.9 + (z > 1.1 ? 0.6 : 0.1));
+  put((x, y, z) => mn(f(x, y, z), mx(hy(x - X, y - Y) - 0.42 + z * 0.4, z - 0.42)) + 0.02 * noise(x * 7, y * 7 + z * 7, s), YEW, [X - 0.95, Y - 0.95, 0, X + 0.95, Y + 0.95, 1.72], true, X + Y, (x, y, z) => (h2(Math.floor((x - y) * 9), Math.floor(z * 10 + (x + y) * 4), s) - 0.5) * 0.9 + (z > 1.1 ? 0.6 : 0.1));
 }
 /** A fountain that stands still: a round basin, a stem, a dish, a swan of stone on it (or the four royals, back to back). */
 function fountain(X: number, Y: number, R: number, royal: boolean, wild: number): void {
   put((x, y, z) => { const a = x - X, b = y - Y, q = mx(oct(a, b, R), hy(a, b) - R * 1.05); return mn(mx(q, z - 0.36, -mx(q + 0.16, 0.2 - z)), mx(ab(q + 0.06) - 0.13, ab(z - 0.38) - 0.045)); }, (x, y, z) => (z < 0.215 && z > 0.1 && mx(oct(x - X, y - Y, R), hy(x - X, y - Y) - R * 1.05) < -0.17 ? WATER : MARBLE), [X - R - 0.1, Y - R - 0.1, 0, X + R + 0.1, Y + R + 0.1, 0.44], true, X + Y - R * 0.7, (x, y, z) => (z < 0.215 && hy(x - X, y - Y) < R - 0.2 ? (noise(x * 1.2, y * 3, 5) > 0.6 ? -2.4 : -3.6) : 0));
   put((x, y, z) => { const a = x - X, b = y - Y, r = z < 0.3 ? 0.26 : z < 0.72 ? 0.12 : 0.12 + (z - 0.72) * 2.4; return mn(mx(oct(a, b, r), z - 0.95), mx(oct(a, b, 0.62), ab(z - 0.96) - 0.045)); }, MARBLE, [X - 0.68, Y - 0.68, 0.1, X + 0.68, Y + 0.68, 1.02], true, X + Y);
-  if (!royal) { const f = swanShape(X, Y, 0.98, 0.72, 0); put(f, MARBLE, [X - 0.35, Y - 0.6, 0.95, X + 0.35, Y + 0.7, 2.05], true, X + Y + 0.02, () => 0.3); }
+  if (!royal) { const f = swanShape(X, Y, 0.98, 0.72, 0); put(f, MARBLE, [X - 0.7, Y - 0.7, 0.95, X + 0.7, Y + 0.7, 2.05], true, X + Y + 0.02, () => 0.3); }
   else for (let k = 0; k < 4; k++) figure(X + [0.26, 0, -0.26, 0][k], Y + [0, 0.26, 0, -0.26][k], 0.98, 0.7, k, X + Y + [0.2, 0.2, -0.2, -0.2][k] * 0.1 + 0.02);
   if (wild > 0.4) vine([[X + R + 0.1, Y + 0.5, 0], [X + R - 0.1, Y + 0.35, 0.42], [X + 0.9, Y + 0.3, 0.34], [X + 0.45, Y + 0.25, 0.7], [X + 0.3, Y - 0.1, 1.05], [X - 0.05, Y + 0.3, 1.2], [X + 0.1, Y + 0.35, 1.6]], 0.06, 91, 5, true, X + Y + 0.5);
 }
