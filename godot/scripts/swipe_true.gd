@@ -72,15 +72,15 @@ const TONES := {
 	"helllight": ["#5eeef066", "#22d0e04c", "#12829a38", "#0c546828", "#060e1690", "#060e1660", "#060e1630", "#00000000"],
 	"hellstone": ["#b0fbf6", "#22d0e0", "#12829a", "#1c4458", "#1e2c3e", "#141e2c", "#0a1018", "#06080e"],
 	# (what the words are made of, attack_materials.gd WORDS: stone's pictures, 5 to 7 light and shade over the floor itself; its sheet; its pieces; wind; panes; steel; blood; shadow; smoke; his own light)
-	"grit": ["#d8d0c4", "#b8aea4", "#7a707a", "#4a424e", "#fff6e450", "#0a061c40", "#0a0612d8", "#00000000"],
+	"grit": ["#d8d0c4", "#b8aea4", "#7a707a", "#4a424e", "#fff6e450", "#0a061c40", "#0a0612d8", "#0a0612d8"],
 	"gravel": ["#d8d0c4", "#b8aea4", "#988e8c", "#7a707a", "#605762", "#4a424e", "#342c3a", "#221c28"],
 	"gritstone": ["#d8d0c4", "#4a424e", "#443c48", "#3c3440", "#b0a69e", "#847a80", "#5a525c", "#342c3a"],
 	"gust": ["#f2f4ea", "#d2d8cc", "#a2aa9e", "#7e867e", "#5a625e", "#444a4a", "#2c3234", "#1c2022"],
 	"pane": ["#f0fafa", "#c4dcdc", "#92b4b8", "#64888e", "#44646c", "#a8ccd070", "#64888e60", "#1c2c34"],
 	"keen": ["#ffffff", "#dfe5ec", "#a9b4c2", "#77839a", "#4b5670", "#262c40", "#141826", "#0c0e18"],
 	"gore": ["#f0b0a4", "#d2564e", "#a82e34", "#7e1c2a", "#581422", "#380e1a", "#20080f", "#14060a"],
-	"gloom": ["#c6bcd0", "#8e82a0", "#5e5472", "#3e364e", "#282236", "#16121f", "#0c0a14", "#06050c"],
-	"reek": ["#a8a4a8", "#837e86", "#5f5a66", "#444050", "#322e3e", "#221e2c", "#16121e", "#0e0c14"],
+	"gloom": ["#b8b4d8", "#7e78ac", "#565080", "#38324e", "#272238", "#16121f", "#0c0a14", "#06050c"],
+	"reek": ["#a8a4a8", "#837e86", "#5f5a66", "#444050", "#322e3e", "#221e2c", "#16121e", "#00000000"],
 	"ward": ["#ffffff", "#c8fbf6", "#74e6ea", "#2aa9c4", "#1a6f92", "#124a6c", "#0e2c48", "#2aa9c458"],
 	# (where two of the four meet)
 	"emberfork": ["#ffffff", "#fff6b8", "#ffd84a", "#ff9a28", "#d8501c", "#7e2018", "#2c1820", "#c8b8ff"],

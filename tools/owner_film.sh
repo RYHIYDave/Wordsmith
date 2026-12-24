@@ -1,5 +1,5 @@
 #!/bin/bash
-# MELDS FOR THE OWNER (godot/scripts/film_every_hero.gd owner): three foes who stand apart and do nothing, no numbers, one tap and one hold each, the name large at the lower edge.
+# MELDS FOR THE OWNER (godot/scripts/film_every_hero.gd owner): three foes who stand apart and do nothing, no numbers, no life bars, one tap, one hold and one swipe each, the name large at the lower edge.
 #   tools/owner_film.sh <scratch dir> <out.mp4> <rows file>      (a row: <name> <hero> <seconds a word> <words> <floor: 6 pale, 3 dark> [weapon]; NORUN=1, ONLY="a b", CRF=)
 set -e
 S=$1; ROWS=$(cat "$3")
@@ -10,7 +10,7 @@ if [ -z "$NORUN" ]; then
   n=0
   while read -r name cls secs words fl arm; do
     [ -n "$ONLY" ] && [[ " $ONLY " != *" $name "* ]] && continue
-    X="--floor=floor$fl"; [ "$fl" = 3 ] && X="$X --dark=1"; [ -n "$arm" ] && X="$X --arms=$arm"
+    X="--floor=floor$fl --secs=$secs"; [ "$fl" = 3 ] && X="$X --dark=1"; [ -n "$arm" ] && X="$X --arms=$arm"
     timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" godot --path godot --rendering-driver opengl3 --resolution 1266x585 --fixed-fps 30 --write-movie "$S/$name.avi" -- --only=swipetrue --film=owner --cls=$cls --demonhero=1 --warrioranew=1 --warriormoves=1 --bossintros=0 --place=floor6 --words=$words $X --shots="$S" --phone=1266x585 --touch=1 > "$S/$name.log" 2>&1 < /dev/null &
     n=$((n + 1)); [ $((n % 4)) = 0 ] && wait
   done <<< "$ROWS"

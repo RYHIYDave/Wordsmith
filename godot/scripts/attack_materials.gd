@@ -162,14 +162,14 @@ const WORDS := {
 		"stands": {"pic": "spot", "kinds": 4, "frames": 10, "rate": 0.0, "whole": true, "secs": 0.9},
 	},
 	"shadow": {
-		"atlas": "shadow", "map": "rags.png", "shot": "cloth", "rows": {"sheet": "gloom", "pics": "gloom", "floor": "gloom", "stone": "gritstone"}, "hang": 0.28,
-		"sheet": {"band": [24.0, 4.0], "curl": 5.0, "on": 6.0}, "breaks": [6, 180.0, 340.0], "bursts_at": 0.85,
-		"spark": {"tones": [5, 5, 5, 4], "drag": 2.4, "grav": -40.0, "up": [-30.0, 10.0], "dur": [0.24, 0.42], "broad": [1.6, 2.8], "long": 0.06, "least": 8.0, "most": 20.0},
+		"atlas": "shadow", "map": "rags.png", "shot": "cloth", "rows": {"sheet": "gloom", "pics": "gloom", "floor": "gloom", "stone": "gritstone"}, "hang": 0.25,
+		"sheet": {"band": [24.0, 4.0], "curl": 5.0, "on": 6.0}, "breaks": [3, 180.0, 340.0], "bursts_at": 0.9, "ring": 4, "trails": 0.16,
+		"spark": {"tones": [5, 5, 4, 2], "drag": 2.4, "grav": -40.0, "up": [-30.0, 10.0], "dur": [0.18, 0.3], "broad": [1.0, 1.7], "long": 0.06, "least": 8.0, "most": 20.0},
 		"stands": {"pic": "rag", "kinds": 4, "frames": 10, "rate": 0.0, "whole": true, "secs": 0.5},
 	},
 	"smoke": {
 		"atlas": "smoke", "map": "reek.png", "shot": "puff", "rows": {"sheet": "reek", "pics": "reek", "floor": "reek", "stone": "gritstone"}, "hang": 0.34,
-		"sheet": {"band": [21.0, 5.0], "rise": 18.0, "on": 6.0, "curl": 5.0}, "breaks": [], "bursts_at": 0.85, "flies": 0.0,
+		"sheet": {"band": [22.0, 5.0], "rise": 14.0, "on": 6.0, "curl": 5.0}, "breaks": [], "bursts_at": 0.85, "flies": 0.0,
 		"spark": {"tones": [2, 3, 4, 4], "drag": 3.0, "grav": -60.0, "up": [-40.0, -10.0], "dur": [0.2, 0.34], "broad": [1.5, 2.4], "long": 0.02, "least": 5.0, "most": 8.0},
 		"stands": {"pic": "puff", "kinds": 4, "frames": 13, "rate": 0.0, "whole": true, "secs": 0.75},
 	},
@@ -219,8 +219,8 @@ const PAIRS := {
 	"glass+stone": ["stone", "glass"], "glass+venom": ["venom", "venom"], "glass+wind": ["glass", "wind"],
 	"ice+light": ["ice", "light"], "ice+shadow": ["ice", "ice"], "ice+smoke": ["smoke", "smoke"], "ice+steel": ["steel", "ice"], "ice+stone": ["stone", "ice"], "ice+wind": ["ice", "wind"],
 	"light+lightning": ["light", "lightning"], "light+shadow": ["light", "shadow"], "light+smoke": ["smoke", "light"], "light+steel": ["light", "steel"], "light+stone": ["stone", "light"], "light+venom": ["light", "venom"], "light+wind": ["wind", "light"],
-	"lightning+shadow": ["shadow", "shadow"], "lightning+smoke": ["smoke", "smoke"], "lightning+steel": ["steel", "lightning"], "lightning+stone": ["stone", "lightning"], "lightning+wind": ["wind", "lightning"],
-	"shadow+smoke": ["smoke", "shadow"], "shadow+steel": ["steel", "shadow"], "shadow+stone": ["stone", "shadow"], "shadow+venom": ["shadow", "venom"], "shadow+wind": ["shadow", "wind"],
+	"lightning+shadow": ["shadow", "shadow"], "lightning+smoke": ["smoke", "smoke"], "lightning+steel": ["steel", "lightning"], "lightning+stone": ["stone", "stone"], "lightning+wind": ["wind", "lightning"],
+	"shadow+smoke": ["smoke", "shadow"], "shadow+steel": ["steel", "shadow"], "shadow+stone": ["stone", "shadow"], "shadow+venom": ["shadow", "shadow"], "shadow+wind": ["shadow", "wind"],
 	"smoke+steel": ["smoke", "steel"], "smoke+stone": ["smoke", "stone"], "smoke+venom": ["smoke", "smoke"], "smoke+wind": ["smoke", "wind"],
 	"steel+stone": ["stone", "steel"], "steel+venom": ["steel", "venom"], "steel+wind": ["steel", "wind"], "stone+venom": ["stone", "venom"], "stone+wind": ["stone", "wind"], "venom+wind": ["venom", "wind"],
 }
@@ -229,6 +229,15 @@ const RAMPS := {
 	"fire+shadow": ["#ffe98a", "#ffb04a", "#e8641e", "#7a2a1c", "#2c1a22", "#17111c", "#0c0a14", "#06050c"],
 	"blood+lightning": ["#f0b0a4", "#d2564e", "#a82e34", "#7e1c2a", "#581422", "#380e1a", "#20080f", "#d2564e"],
 	"lightning+shadow": ["#fffcd0", "#e4dcff", "#c0b2f4", "#6e62a8", "#282236", "#16121f", "#0c0a14", "#06050c"],
+}
+## (what one of them has otherwise. Smoke with poison in it is a fog that lies along the floor; Thunder is of the floor's own stone and nothing yellow is left of it)
+const MORE := {
+	"smoke+venom": {"map": "fog.png", "bursts": ["fog0", "fog1"], "column": "fog0", "stands": {"pic": "mist", "kinds": 4, "frames": 13, "rate": 0.0, "whole": true, "secs": 0.9}, "body": {"pic": "mist", "kinds": 4, "frames": 13, "size": 0.6, "rate": 9.0, "one": true}, "bursts_at": 1.0},
+	"lightning+stone": {"rows": {"sheet": "gravel", "pics": "lightning+stone", "floor": "grit", "stone": "gritstone"}, "cools": 0.0, "lamp": 0.6, "bursts": ["dust0", "dust1"], "column": "dust0"},
+	# (its dust lies flat and is dust: the yellow heads of it read as popcorn)
+	"fire+stone": {"bursts": ["dust0", "dust1"], "column": "dust0"},
+	# (Spearwall and its like: strokes across the way, open, not steel's one line drawn round him)
+	"light+steel": {"map": "dashes.png", "hang": 0.2},
 }
 ## (what of a row is its sheet's: it goes with whoever `moves`)
 const MOVES := ["map", "past", "rim", "cools", "flick", "hang", "thin", "sheet", "combo", "wake", "less", "breaks", "flies", "trails", "ring"]
@@ -250,6 +259,16 @@ static func mixed(both: String) -> Array:
 	var out := []
 	for i in 8:
 		var c := Color(own[i])
+		if both == "lightning+stone":
+			# (the floor's own stone, white where it broke; the lightning is in its joints while it breaks, tone 8, and no longer)
+			out.append(Color("#ece8e4") if i == 1 else (Color("#e6dcff") if i == 7 else (Color("#0a0612d8") if i == 6 else c)))
+			continue
+		if both == "fire+stone" and i in [0, 2]:
+			out.append(c.lerp(Color("#b06a3c"), 0.3))
+			continue
+		if body == "stone" and i == 7:
+			out.append(out[6])
+			continue
 		if body == "stone" and i in [1, 6]:
 			# (its joints aglow, wet, frosted, black; its lit edges with a breath of it)
 			var into := Color(its[{"shadow": 6, "blood": 3, "venom": 3, "steel": 0, "wind": 4, "smoke": 5}.get(other, 2)])
@@ -258,15 +277,13 @@ static func mixed(both: String) -> Array:
 		var l := c.get_luminance()
 		if body == "smoke":
 			# (it stays smoke: a breath of the other's hue, and only its lightest places are lit by what is in it)
-			var lit := {"fire": "#ff9a3c", "lightning": "#e8dcff", "light": "#8fdfe4", "ice": "#dff0f8", "venom": "#a9ab62", "blood": "#a05a56"}
-			var hue := {"fire": "#7a4a38", "lightning": "#5a5478", "light": "#4c7482", "ice": "#8ea6b8", "venom": "#5c6038", "blood": "#5e343c", "stone": "#a89c90"}
-			if other in lit and i == 0:
-				out.append(Color(lit[other]))
+			# (what burns in it shows only through its gaps: tone 8, tools/words_paint.py veils)
+			var gap := {"fire": "#d8712e", "lightning": "#cfc4f0", "light": "#5fc4cc"}
+			var hue := {"fire": "#5a3c38", "lightning": "#4e4a66", "light": "#4c7482", "ice": "#8ea6b8", "venom": "#74745c", "blood": "#5e343c", "stone": "#a89c90"}
+			if i == 7:
+				out.append(Color(gap.get(other, "#00000000")))
 			else:
 				out.append(c.lerp(Color(hue[other]) * (0.55 + 0.9 * c.get_luminance()), 0.45) if other in hue else (c.darkened(0.5) if other == "shadow" else c))
-				# (what glows shows through its second step as well)
-				if i == 1 and other in ["fire", "lightning", "light"]:
-					out[-1] = (out[-1] as Color).lerp(Color(lit[other]), 0.42)
 				out[-1].a = 1.0
 			continue
 		if other == "blood":
@@ -284,7 +301,7 @@ static func mixed(both: String) -> Array:
 			if (l <= la and l >= lb) or (k == 5 and l < lb):
 				best = a.lerp(b, clampf((la - l) / maxf(0.001, la - lb), 0.0, 1.0))
 				break
-		var k := 0.45 if other in ["wind", "steel", "glass", "smoke", "stone"] else (0.3 if other == "light" else 0.82)
+		var k := 0.45 if other in ["wind", "steel", "glass", "smoke", "stone"] or (body == "shadow" and other == "venom") else (0.3 if other == "light" else 0.82)
 		out.append(Color(c.lerp(best, k), c.a))
 	return out
 
@@ -348,6 +365,7 @@ static func _all() -> Dictionary:
 		row.erase("rime")
 		if (row["body"] as Dictionary).is_empty() and (row["stands"] as Dictionary)["pic"] in ["puff", "rag"]:
 			row["body"] = {"pic": row["stands"]["pic"], "kinds": 4, "frames": row["stands"]["frames"], "size": 0.6, "rate": 9.0, "one": true}
+		row.merge(MORE.get(k, {}), true)
 		out[k] = row
 	return out
 

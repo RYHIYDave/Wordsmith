@@ -115,7 +115,7 @@ The ranked words (Flame II and the like) are their word, stronger: the same line
 | fire + ice | 1 | steam and wet stone: the splinters crack, white steam rolls off them, the floor is left dark and shining |
 | fire + light | 1 | a clean, still flame round him: a hearth, no rents in it |
 | fire + lightning | 1 | the fork burns on: its line stays as a thread of flame and sparks run along it |
-| fire + smoke | 1 | embers inside rolling black: the smoke is lit from within, and closes over it |
+| fire + smoke | 1 | dark torn banks of smoke whose gaps glow: no embers, no lumps |
 | fire + venom | 1 | a green flame that creeps low along the floor, and bubbles |
 | ice + light | 1 | a wall of clear ice round him that the light stands in |
 | ice + lightning | 1 | a shard that rings and leaps on: the spark runs inside the ice, jumps from splinter to splinter |
@@ -126,7 +126,7 @@ The ranked words (Flame II and the like) are their word, stronger: the same line
 | light + venom | 1 | thorns with a wet point standing round him |
 | lightning + smoke | 1 | a thunderhead: the smoke is dark, the bolt lights it from inside, twice |
 | lightning + venom | 1 | the fork goes from drop to drop; each it touches spits |
-| smoke + venom | 1 | a heavy yellow-green cloud with threads falling out of it |
+| smoke + venom | 1 | a thin fog that lies along the floor, hardly green |
 
 ## 3. Of one material, or of none
 
@@ -538,3 +538,12 @@ Their line below still says what their blow is made of; only what is named here 
 | Witchsmoke | Smoking, Hexing | shadow + smoke | held |  |
 | Wraithspear | Piercing, Reaping | shadow + steel | longer |  |
 | Wraithstep | Reaping, Swift | shadow + wind | quicker |  |
+
+## Sent back once and made again (24 Dec 2026)
+
+- **Shadow** is ONE long torn rag along the blade's way: thin, long holes in it, frayed on its outer side in threads that run the way it runs (never teeth), a cold violet edge toward the light, gone in 0.25 s.
+- **Smoke** is flat torn banks, one veil over the other, two greys and one lit rim. What burns in it is seen only through the gaps between the veils (tone 8: nothing in plain smoke). With poison: a fog that lies.
+- **Lightning + stone** is the floor's own stone, white at the break; the lightning is in the joints for the first two pictures of the plate and in the thin bolt that goes on to the next; nothing yellow is left.
+- **Wind and light** along a blade are open strokes drawn from inside outward, bare air between: a whole turn never closes to a ring. Light + steel (Spearwall) the same.
+- **Fire + stone**: only its dust is new (flat, not yellow heads).
+- **Doom's thorns** (the V-shaped sticks over a cursed head, one to a stack: the meld's look of before the kit) are not drawn while the kit is on.

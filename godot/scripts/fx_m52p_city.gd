@@ -926,7 +926,8 @@ func paint_air_more() -> void:
 				continue
 			var cx := _wx(o.world.x, o.world.y)
 			var cy := _wy(o.world.x, o.world.y) - _mid(o)
-			if int(o.m52.get("doom_n", 0)) > 0 and o.hex_t > 0.0:
+			# (with the kit nothing hangs over his head: they were taken for antlers; its shadow lies where the blow struck him)
+			if int(o.m52.get("doom_n", 0)) > 0 and o.hex_t > 0.0 and not (fx.Kit.ON and fx.kit.his()):
 				_thorns(cx, cy - _mid(o) - 8.0, int(o.m52["doom_n"]), ramp("doom"), 0.8, o.id)
 			if o.m52.has("stasis") and o.still_t > 0.0:
 				_glow(cx, cy, _half(o) + 6.0, ramp("stasis")[3], 0.35)

@@ -357,12 +357,16 @@ func _fork(a: Vector2, b: Vector2, seed_: int, wide: float, bow := 0.0, rough :=
 	for i in range(1, n):
 		pts.append((a.lerp(b, float(i) / n) + side * dice.randf_range(-rough, rough) + Vector2(0.0, -bow * sin(PI * i / n))).round())
 	pts.append(b)
+	# (what has lightning in it and is no lightning itself sends the lightning on, thin: never a bar of its own stuff)
+	var bare := str(T["shot"]) != "jag" and "lightning" in name and Materials.PAIRS.has(name)
+	var tones: Array = [3, 2, 0] if bare else [5, 2, 0]
+	var row := Materials.row("volt") if bare else row_pics
 	for step in 3:
-		var w: float = [4.2, 2.8, 1.4][step] * wide * float(T.get("fork", 1.0))
+		var w: float = [4.2, 2.8, 1.4][step] * wide * (0.5 if bare else float(T.get("fork", 1.0)))
 		for i in n:
 			var s := (pts[i + 1] - pts[i]).orthogonal().normalized() * w
 			var on := (pts[i + 1] - pts[i]).normalized() * w * 0.6
-			_flat(PackedVector2Array([pts[i] + s - on, pts[i + 1] + s + on, pts[i + 1] - s + on, pts[i] - s - on]), [5, 2, 0][step], row_pics)
+			_flat(PackedVector2Array([pts[i] + s - on, pts[i + 1] + s + on, pts[i + 1] - s + on, pts[i] - s - on]), tones[step], row)
 
 
 # --- what is in flight, told each frame ---
@@ -517,9 +521,11 @@ func _draw_shot(q: Dictionary) -> void:
 			_pic("drop1", 0, at - u * long * 0.9 - wag, 1.0, 0.0, false)
 			_pic("drop0", 0, at - u * long * 1.2 + wag * 1.6, 1.0, 0.0, false)
 		"cloth":
-			for i in 3:
-				_splinter(at - u * long * (0.2 + 0.3 * i) + u.orthogonal() * sin(clock * 19.0 + i * 2.0 + q["id"]) * (2.0 + 2.5 * i), u.rotated(0.22 * sin(clock * 23.0 + i)), long * (0.95 - 0.12 * i), (5.2 - 1.1 * i) * big, 5)
-			_splinter(at - u * long * 0.2 - Vector2(0.0, 3.0 * big), u, long * 0.6, 0.8, 2)
+			# (one torn strip that blows behind it; a glint of its edge at its head)
+			_turned("tail" + str(int(q["id"]) % 2), f / 2 % 6, at + u * 5.0, -u, 0.9 * big, maxf(1.0, long / (40.0 * big)))
+			if not q["tail"]:
+				_splinter(at + u * 2.0, u, 15.0 * big, 1.9 * big, 5)
+				_splinter(at + u * 2.0 - Vector2(0.0, 1.4 * big), u, 11.0 * big, 0.7, 1)
 		"puff":
 			if not _pics.has("puff0"):
 				# (wind: thin lines one behind the other)
@@ -639,10 +645,11 @@ func _draw_orb(q: Dictionary) -> void:
 						_splinter(o + Vector2(-1.0, -2.6) * k, Vector2(0.9, -0.4), 7.0 * k, 0.9, 1)
 			_pic("drip" + str(int(q["id"]) % 5), int(clock * 11.0) % 12, p + Vector2(0.0, 9.0 * k), 0.9 * k, 0.0, false)
 		"cloth":
-			for i in 5:
-				var a: float = TAU * i / 5.0 + clock * 2.6 + q["id"]
-				_splinter(p + Vector2(cos(a) * 13.0, sin(a) * 10.0) * k, Vector2(-sin(a), cos(a) * 0.8).normalized(), 27.0 * k, 5.5 * k, 5)
-			_flat(_round(p, 8.0 * k, int(q["id"])), 6, row_pics)
+			# (three torn strips blown round one dark place)
+			for i in 3:
+				var a: float = TAU * i / 3.0 + clock * 2.6 + q["id"]
+				_turned("tail" + str(i % 2), (f / 2 + i * 2) % 6, p + Vector2(cos(a) * 11.0, sin(a) * 8.0) * k, Vector2(-sin(a), cos(a) * 0.8).normalized(), 0.72 * k)
+			_flat(_round(p, 5.0 * k, int(q["id"])), 6, row_pics)
 		"puff":
 			if not _pics.has("puff0"):
 				for i in 5:

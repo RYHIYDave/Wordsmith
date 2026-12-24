@@ -97,7 +97,7 @@ func run(check) -> void:
 	print("FILM done")
 
 
-## FOR THE OWNER (--film=owner --words=<a,b> --floor=<floor>): three who stand apart and do nothing, no numbers; each word four seconds: one tap, one hold. SEG as above (tools/owner_film.sh).
+## FOR THE OWNER (--film=owner --words=<a,b> --floor=<floor>): three who stand apart and do nothing; no numbers, no life bars, no rings under him; each word --secs (4.3) seconds: one tap, one hold, one swipe. SEG as above (tools/owner_film.sh).
 func owner(check) -> void:
 	C = check
 	M = C.M
@@ -109,13 +109,19 @@ func owner(check) -> void:
 	h.talents = []
 	h.arm()
 	var way: Vector2 = Iso.screen_dir_to_world(Vector2(1, 0.12).normalized()).normalized()
+	var ranged: bool = h.cls == "ranger"
 	var at := []
 	for a in [[0.0, 1.45], [1.15, 1.7], [-1.15, 1.7]] if near else [[0.0, 3.0], [0.5, 3.9], [-0.5, 3.9]]:
 		at.append((way as Vector2).rotated(a[0]) * a[1])
 	var still := func() -> void:
 		h.fx.floaters.clear()
+		h.fx._text.visible = false
+		h.bar_off = true
+		# (nor the sign over a cursed head)
+		h.fx.city3.marks.clear()
 		for m in C.pack:
 			if is_instance_valid(m) and not m.dead:
+				m._over.visible = false
 				m.state = "recover"
 				m._t = 1e9
 				m._cd = 1e9
@@ -148,19 +154,30 @@ func owner(check) -> void:
 		var from := Engine.get_process_frames()
 		var t := 0.0
 		var back := -1
-		while t < 4.0:
-			var half := 0 if t < 1.95 else 1
+		var flown := false
+		var secs := float(M._arg("secs")) if M._arg("secs") != "" else 4.3
+		while t < secs:
+			var half := 0 if t < (1.4 if ranged else 1.25) else (1 if t < (3.3 if ranged else 2.75) else 2)
 			if half != back:
 				# (each stands in his place again, and well)
 				back = half
 				C.back(way)
 				_well()
+				# (a swipe goes to where they stand: they stand at its end, the Ranger leaps away from among them, into whose midst his traps fall)
 				for k in C.pack.size():
-					C.pack[k].world = h.world + at[k]
+					var to: Vector2 = at[k] * (1.35 if near and half == 2 else 1.0)
+					if half == 2 and ranged:
+						to = way.rotated([0.0, 1.3, -1.3][k]) * [1.0, 1.1, 1.1][k]
+					elif half == 2 and h.cls == "brawler":
+						to = way.rotated([0.0, 0.38, -0.38][k]) * [3.4, 3.7, 3.7][k]
+					C.pack[k].world = h.world + to
 					C.pack[k].face = -way
 					C.pack[k]._place()
-			h.auto_attack = t > 0.35 and t < 0.5
-			h.auto_whirl = t > 2.1 and t < 2.55
+			h.auto_attack = t > 0.15 and t < 0.3
+			h.auto_whirl = t > (1.5 if ranged else 1.35) and t < (1.95 if ranged else 1.8)
+			if half == 2 and t > (3.45 if ranged else 2.9) and not flown:
+				flown = true
+				h.auto_lunge = h.world + (way if h.cls != "ranger" else -way) * 2.4
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
 		print("SEG 1 %s %d %d" % [word, from, Engine.get_process_frames()])
