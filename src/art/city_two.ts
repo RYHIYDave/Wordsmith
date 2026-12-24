@@ -36,7 +36,8 @@ export const CT = {
   hide: ['#1a0e2a', '#321c38', '#553444', '#80564e', '#aa7e62', '#cfaa84', '#f0dab4'],
   coat: ['#100a24', '#201638', '#38284c', '#574058', '#7c6068', '#a68a84', '#d8c4b0'],
   lacquer: ['#0a0a20', '#14153a', '#242856', '#3c4478', '#606c9c', '#96a4c4', '#dfe8f4'],
-  marble: ['#262148', '#4a4470', '#7a7698', '#aaa8bc', '#d2d0d6', '#eeebe6', '#ffffff'],
+  marble: ['#1e1a3c', '#3a3464', '#5e5888', '#88849f', '#aeaab6', '#cfcac6', '#ece6da'],
+  plate: ['#08081a', '#101132', '#1c1e4a', '#2e3364', '#4a5282', '#7682a6', '#b4c2d8'],
   wicker: ['#1c1030', '#382238', '#5e3c3e', '#8a6248', '#b48c5c', '#d8b884', '#f6e4b8'],
   jar: ['#2a2450', '#3e4470', '#5c6c92', '#8a9cb4', '#c08aa8', '#f0b4c4', '#ffffff'],
   fire: ['#8a3030', '#c05030', '#e88040', '#ffb050', '#ffd880', '#fff0b8', '#ffffff'],
@@ -278,7 +279,7 @@ export function paintTwo(who: Two, yaw: number, Q0: TwoPose, C: Canvas = TWO_CAN
   const inside = st('black', {}, 'in');
   const worn = (n: number, by: number) => (p: V3): { d: number } => ({ d: hash(Math.floor(p[0] * 0.5), Math.floor(p[2] * 0.5 + p[1] * 0.4), n) < 0.13 ? by : 0 });
   const main = watch ? st('slate', { hollow: 0.24 }, 'm') : who === 'dredger' ? st('oil', { shine: 0.42, hollow: 0.24, at: worn(5, -1) }, 'm') : who === 'carter' ? st('coat', { hollow: 0.26, at: worn(8, -0.8) }, 'm')
-    : who === 'orderly' ? st('linen', { hollow: 0.2 }, 'm') : st('lacquer', { shine: 0.5, least: 0.12 }, 'm');
+    : who === 'orderly' ? st('linen', { hollow: 0.2 }, 'm') : st('plate', { shine: 0.5, least: 0.12 }, 'm');
   const second = watch ? st('ochre', { hollow: 0.22 }, '2') : who === 'keeper' ? st('ochre', { hollow: 0.24 }, '2') : who === 'orderly' ? st('hide', { shine: 0.12, hollow: 0.22, at: (p) => ({ d: hash(Math.floor(p[1] / 3 + p[0] / 3), Math.floor(p[2] / 4), 3) < 0.16 ? -1.3 : 0 }) }, '2') : main;
   const hx = J.hips.way([1, 0, 0]), hy = J.hips.way([0, 1, 0]);
   const cx = J.chest.way([1, 0, 0]), cy = J.chest.way([0, 1, 0]);

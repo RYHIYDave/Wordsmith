@@ -52,7 +52,7 @@ if WHAT == 'outline':
         ps = [(s, 'idle', 0) for s in range(4)] + [(0, 'walk', 6), (2, 'attack', a), (0, 'attack', a), (0, 'attack', b), (3, 'attack', b)] + ([(0, *SECOND[w])] if SECOND[w] else []) + [(0, 'die', 12), (0, 'fly', 23)]
         for k, (s, l, f) in enumerate(ps): put(im, n.get(s, l, min(f, sum(1 for t in n.at if t[0] == 0 and t[1] == n.lists.index(l)) - 1)), 290 + k * 158, y, 1, True)
         t = ImageDraw.Draw(im); t.text((2, i * 190 + 4), name, font=f13, fill=(60, 40, 70)); t.text((20, y + 14), 'the hero', font=f13, fill=(90, 70, 100)); t.text((130, y + 14), 'today', font=f13, fill=(90, 70, 100)); t.text((270, y + 14), 'new', font=f13, fill=(90, 70, 100))
-    im.save(f'{OUT}/c2_outline.png', optimize=True)
+    im.save(f'{OUT}/c_outline.png', optimize=True)
 
 if WHAT == 'look':
     W4, H4 = 420, 520
@@ -68,14 +68,14 @@ if WHAT == 'look':
         words(im, (10, y + 8), name + ': TODAY'); words(im, (10, y + H4 + 8), 'NEW'); words(im, (W4 * 4 + 10, y + 8), 'NEW, nine times')
         for j, t in enumerate(['today', 'new']):
             im.paste(Image.open(f'{S}/shots/stand_{o}_{t}.png').convert('RGB'), (W4 * 4 + 900, y + j * 520)); words(im, (W4 * 4 + 910, y + j * 520 + 480), 'AS THE PHONE SHOWS IT, ' + t.upper())
-    im.save(f'{OUT}/c2_look.png', optimize=True)
+    im.save(f'{OUT}/c_look.png', optimize=True)
 
 if WHAT == 'crowd':
     ks = ['hound', 'watch', 'dredger', 'carter', 'orderly', 'bookwarden']
     im = Image.new('RGB', (1266 * 2, 590 * 6), (20, 17, 28))
     for i, k in enumerate(ks):
         for j, n in enumerate(['doze', 'crowd']): im.paste(Image.open(f'{S}/shots/{n}_{k}_new.png').convert('RGB'), (j * 1266, i * 590))
-    im.save(f'{OUT}/c2_crowd.png', optimize=True)
+    im.save(f'{OUT}/c_crowd.png', optimize=True)
 
 if WHAT == 'lineup':
     im = Image.new('RGB', (2600, 470), '#4a4658'); x = 20
@@ -86,5 +86,5 @@ if WHAT == 'lineup':
     x += 60
     for w, *_ in ALL: put(im, new(w).get(2 if w not in ('hound', 'orderly') else 0, 'idle', 0), x, 400, 2); x += 190 if w != 'keeper' else 200
     for d, k in [('city_small', 'city_porter'), ('city_small', 'city_reaper'), ('palace_small', 'palace_groom'), ('palace_small', 'palace_armed')]: put(im, small(d, k), x, 400, 2); x += 150
-    words(im, (14, 10), 'THE STOKER, THE WARDEN   |   THE SEVEN NEW ONES   |   FOUR OF THE PAINTED SMALL ONES (one ground, one size: small ones at two times)')
-    im.crop((0, 0, min(2600, x), 470)).save(f'{OUT}/c2_lineup.png', optimize=True)
+    words(im, (14, 10), 'THE STOKER, THE WARDEN   |   THE SEVEN NEW ONES   |   FOUR OF THE PAINTED SMALL ONES (small ones at two times their size, the two bosses at 1.4)')
+    im.crop((0, 0, min(2600, x), 470)).save(f'{OUT}/c_lineup.png', optimize=True)
