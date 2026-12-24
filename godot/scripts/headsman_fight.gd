@@ -316,8 +316,26 @@ func shadowless(m) -> bool:
 	return up > 4.0 and room.has_area() and not room.has_point(m.world)
 
 
+## (shadows.gd) In the wide yard the moon throws his own shadow, in the air too (yard_anew.gd): no round blot under him besides.
+func lit_by_place() -> bool:
+	return wide
+
+
+## HIS ENTRANCE IS PLAYED IN ITS OWN BODY (boss_cine.gd begin): if his fight had begun before it (woken from afar), he has his fight's, which knows none of the scene's
+## movements; he gets the scene's back, and his fight begins again after it.
+func for_scene(m) -> void:
+	if m.art == null or m.art.name != DRAWN or _art_was == null:
+		return
+	m.art = _art_was
+	_art_was = null
+	begun_here = false
+	act = null
+	up = 0.0
+	m._set_list("idle", true)
+
+
 func aloft(_m) -> bool:
-	return up > 4.0
+	return up > 4.0 and not wide
 
 
 ## (up in the air and on the wall no blade reaches him; an arrow does not either)

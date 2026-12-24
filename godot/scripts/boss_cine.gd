@@ -461,6 +461,9 @@ static func gate_now(boss) -> bool:
 
 ## His entrance begun as his fight begins (doors.gd _intro); how long till the fight begins, for his wait (doors.gd intro_t).
 static func begin(boss, h, mn) -> float:
+	# (one whose fight has a body of its own, and has it on already: the scene's again)
+	if boss.h2 != null and boss.h2.has_method("for_scene"):
+		boss.h2.for_scene(boss)
 	# (put aside for a side boss's arrival whose framing is not gone yet: his own again)
 	if _aside != null and is_instance_valid(_aside) and _aside.m == boss:
 		if _on != null and is_instance_valid(_on):

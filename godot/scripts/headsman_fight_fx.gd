@@ -6,6 +6,8 @@ extends Node2D
 const Iso := preload("res://scripts/iso.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const THINGS := "res://assets/fx/headsman_things"
+## (the floor his axe breaks, of the yard's own cobbles: src/art/headsman_cobbles.ts, with the slam of his vault: headsman_anew.gd `_pic`)
+const Floor := preload("res://scripts/headsman_anew.gd")
 const WHITE := Color("#fffdf6")
 const PINK := Color("#ff4f8a")
 const DEEP := Color("#0a0a20")
@@ -58,7 +60,6 @@ var _pulse := 0.0
 var _shut := 0.0
 var _posts: Array = []    # what stands in the yard, for the thread of light: [x, y, z, half breadth]
 var _own: Array = []      # nodes of mine among the figures
-var _pool: Node2D
 var _air: Node2D
 var _shine: Node2D
 var _deck: Node2D
@@ -83,6 +84,7 @@ func lay(r: Rect2) -> void:
 	if _pics == null:
 		_pics = JSON.parse_string(FileAccess.get_file_as_string(THINGS + ".json"))
 	_tex = load(THINGS + ".png")
+	Floor.keeper = weakref(self)
 	var M = boss.mgr.main
 	place = M.prison_anew if M != null else null
 	if place != null and not place.has_method("yard_things"):
@@ -112,10 +114,6 @@ func lay(r: Rect2) -> void:
 	if has_gallows and Y == null:
 		for s in [-3.4, 3.4]:
 			_posts.append([gallows_x, gallows_y + s, 2.72, 12.0])
-	_pool = Node2D.new()
-	_pool.material = Glow.added()
-	_pool.draw.connect(_draw_pool)
-	add_child(_pool)
 	_shine = _among(func() -> void: _draw_shine(), 51, Glow.added())
 	_air = _among(func() -> void: _draw_air(), 50)
 	_deck = _among(func() -> void: _draw_deck())
@@ -285,7 +283,6 @@ func cut(at: Vector2, way: Vector2, white: float, big := 1.0) -> void:
 func slam(at: Vector2, way: Vector2, white: bool, stone: bool) -> void:
 	if stone:
 		cut(at, way, 1.0 if white else 0.0, 1.7)
-		_throw(at, 16, STONES, 3.6, 5.0)
 	_pulse = 0.5 if white else 0.0
 
 
@@ -510,7 +507,6 @@ func _process(dt: float) -> void:
 	if not _line.is_empty():
 		_deck.position = Vector2(0, (scaffold.x + scaffold.y + 3.6) * Iso.HH)
 	_deck.queue_redraw()
-	_pool.queue_redraw()
 	_shine.queue_redraw()
 	_air.queue_redraw()
 	queue_redraw()
@@ -563,74 +559,31 @@ func _draw_line_at(c: CanvasItem, z: float, o: Vector2) -> void:
 		c.draw_colored_polygon(pts, Color(q[1], q[2] * k * beat))
 
 
-## A cut of his in the stones: a split that goes down, broken along its lips, and light lies in it for a while.
+## WHERE HIS AXE HAS BEEN IN THE STONES: a stroke's is one straight gouge across three or four of them; a leap's a trench of them, torn up and lying about; his
+## vault's, in his entrance, the whole burst floor. It lies nine seconds, and goes in the last of them.
 func _draw_cut(q: Dictionary) -> void:
 	var t: float = clock - q["t"]
-	var a := clampf((9.0 - t) / 2.0, 0.0, 1.0)
-	var L: float = 1.15 * float(q["big"])
-	var w: Vector2 = q["way"]
-	var side := Vector2(-w.y, w.x)
-	var hi := PackedVector2Array()
-	var lo := PackedVector2Array()
-	var mid := PackedVector2Array()
-	var n := 11
-	for i in n:
-		var u := i / float(n - 1)
-		var j := (_rand(i, q["seed"]) - 0.5) * 0.16
-		var h := (0.03 + 0.09 * sin(PI * (0.1 + 0.85 * u))) * (0.6 + 0.8 * _rand(i, q["seed"] + 7)) * float(q["big"])
-		var p: Vector2 = _in(q["at"] + w * (u * 2.0 - 1.15) * L * 0.6 + side * j)
-		hi.append(_px(p + side * h))
-		lo.append(_px(p - side * h))
-		mid.append(_px(p))
-	# (piece by piece: held inside his yard's walls its outline may cross itself, and such a one is not drawn at all)
-	var deep := Color(DEEP, 0.92 * a)
-	for i in n - 1:
-		draw_primitive(PackedVector2Array([hi[i], hi[i + 1], lo[i + 1], lo[i]]), PackedColorArray([deep, deep, deep, deep]), PackedVector2Array())
-	lo.reverse()
-	for i in range(1, n - 1, 2):
-		var s := 1.0 if _rand(i, q["seed"] + 3) > 0.5 else -1.0
-		draw_line(mid[i], mid[i] + Vector2((_rand(i, q["seed"] + 5) - 0.5) * 30.0, s * (5.0 + 9.0 * _rand(i, q["seed"] + 6))), Color(DEEP, 0.8 * a), 2.0)
-	for i in range(0, n - 1, 2):
-		draw_line(hi[i], hi[i + 1], Color(0.62, 0.7, 0.76, 0.7 * a), 1.0)
-	var lit: float = float(q["white"]) * clampf(1.0 - (t - 1.2) / 2.6, 0.0, 1.0)
-	if lit > 0.0:
-		draw_polyline(mid, Color(PINK, 0.45 * lit), 5.0)
-		draw_polyline(mid, Color(WHITE, lit), 2.0)
+	var a := clampf((9.0 - t) / 1.2, 0.0, 1.0)
+	var at := _px(_in(q["at"]))
+	var d := posmod(roundi((q["way"] as Vector2).angle() / (PI / 8.0)), 8)
+	var shade: Color = place.under(at) if place != null and place.has_method("under") else Color.WHITE
+	if q.has("vault"):
+		Floor._pic(self, at / 2.0, "floor", int(t * 20.0), a, shade)
+	elif float(q["big"]) > 1.2:
+		var i := 0
+		while i < 5 and t >= [0.04, 0.085, 0.155, 0.35, 0.7][i]:
+			i += 1
+		Floor._pic(self, at / 2.0, "leap%d" % d, i, a, shade)
+		if t < 0.5:
+			Floor._pic(_air, at / 2.0 - _air.global_position / 2.0, "up%d" % d, int(t * 20.0), 1.0, shade)
+	else:
+		Floor._pic(self, at / 2.0, "cut%d" % d, 0, a, shade)
 
 
-## The light of his edge on the floor round him, as much as is white of it.
-func _draw_pool() -> void:
-	if h2.up > 60.0 or (boss.dead and _over and boss._dead_for > 0.9):
-		return
-	var k: float = h2.shine / 8.0
-	var e = _edge_at()
-	# (up on the wall or in the air it does not lie on the floor below him)
-	k *= clampf(1.0 - (h2.up - 22.0) / 18.0, 0.0, 1.0) * h2.dawn()
-	# (where the moon itself falls on them, his edge's light is nothing)
-	if not _rent.is_empty():
-		k = 0.0
-	if e != null and k > 0.05:
-		var foot := Iso.to_screen(boss.world.x, boss.world.y)
-		var at := Vector2(e.x, maxf(foot.y - 6.0, minf(foot.y + 24.0, e.y + 40.0)))
-		_oval(_pool, at, 104.0 * (0.6 + 0.4 * k), Color(0.60, 0.74, 1.0, 0.09 * k + 0.08 * _pulse * k))
-	if _pulse > 0.0 and _rent.is_empty():
-		_oval(_pool, Iso.to_screen(boss.world.x, boss.world.y), 170.0, Color(0.72, 0.76, 1.0, 0.2 * _pulse))
-	if not axe.is_empty() and axe["how"] in ["round", "past"]:
-		_oval(_pool, _px(axe["at"]), 84.0, Color(0.72, 0.76, 1.0, 0.2))
-
-
-## Light on the floor: two flat steps with torn edges, in the game's own dots; no soft rim (the art rulebook, Pixels).
-func _oval(c: CanvasItem, at: Vector2, r: float, col: Color) -> void:
-	var o := (at / 2.0).round() * 2.0
-	for step in 2:
-		var R := r if step == 0 else r * 0.58
-		var h := int(R * 0.5 / 4.0)
-		for i in range(-h, h):
-			var y := i * 4.0
-			var w := sqrt(maxf(0.0, 1.0 - pow((y + 2.0) / (R * 0.5), 2.0))) * R
-			var a := roundf(w * (0.84 + 0.26 * _rand(i >> 1, 61 + step)) / 4.0) * 4.0
-			var b := roundf(w * (0.84 + 0.26 * _rand(i >> 1, 71 + step)) / 4.0) * 4.0
-			c.draw_rect(Rect2(o.x - a, o.y + y, a + b, 4.0), col)
+## (headsman_anew.gd slam) His vault has come down there: the floor is his fight's to keep from now on.
+func vaulted(x: float, y: float) -> void:
+	_cuts.append({"at": Vector2(x, y), "way": Vector2(1, 0), "white": 0.0, "big": 2.0, "t": clock, "vault": true})
+	queue_redraw()
 
 
 ## Where the middle of his edge is on the place now; null: he has no axe in his hands.

@@ -131,6 +131,9 @@ static func hold(m) -> void:
 # --- WHAT HIS VAULT DOES TO THE YARD (perils.gd vault_mark, vault_slam): in the place of vault_fx.gd's, the same spot, reach and times ------------------
 
 static var _slam := {}
+static var keeper: WeakRef = null
+static var _kept := Vector2.INF
+static var _kept_t := 0.0
 static var _tex: Texture2D = null
 
 
@@ -162,14 +165,14 @@ static func _slabs_of(c: CanvasItem) -> Slabs:
 	return n
 
 
-static func _pic(c: CanvasItem, at: Vector2, film: String, i: int, a := 1.0) -> void:
+static func _pic(c: CanvasItem, at: Vector2, film: String, i: int, a := 1.0, shade := Color.WHITE) -> void:
 	if _slam.is_empty():
 		_slam = JSON.parse_string(FileAccess.get_file_as_string("res://assets/fx/headsman_anew_slam.json"))
 	if _tex == null:
 		_tex = load("res://assets/fx/headsman_anew_slam.png")
 	var f: Array = _slam["films"][film]
 	var p: Array = _slam["pics"][int(f[0]) + clampi(i, 0, int(f[1]) - 1)]
-	_slabs_of(c).fed.append([_tex, Rect2((at * 2.0).round() + Vector2(p[4], p[5]), Vector2(p[2], p[3])), Rect2(p[0], p[1], p[2], p[3]), Color(1, 1, 1, a)])
+	_slabs_of(c).fed.append([_tex, Rect2((at * 2.0).round() + Vector2(p[4], p[5]), Vector2(p[2], p[3])), Rect2(p[0], p[1], p[2], p[3]), Color(shade, a)])
 
 
 ## The warning, `k` from 0 as he plants the haft to 1 as the blade comes down: the enemy's light come up in the joints of the floor he will strike.
@@ -180,6 +183,14 @@ static func mark(c: CanvasItem, at: Callable, x: float, y: float, k: float, t: f
 
 ## The floor after the blow, `t` seconds on (`whole`: as long as it lies).
 static func slam(c: CanvasItem, at: Callable, x: float, y: float, t: float, whole: float) -> void:
+	# (in his own yard his fight keeps it, longer than a vault's floor lies elsewhere: headsman_fight_fx.gd `vaulted`)
+	var K = keeper.get_ref() if keeper != null else null
+	if K != null and t >= 0.0:
+		if _kept != Vector2(x, y) or t < _kept_t:
+			K.vaulted(x, y)
+		_kept = Vector2(x, y)
+		_kept_t = t
+		return
 	if t >= 0.0 and t < whole:
 		_pic(c, at.call(x, y), "floor", int(t * 20.0), 1.0 if t < whole * 0.72 else 1.0 - (t - whole * 0.72) / (whole * 0.28))
 
@@ -196,4 +207,6 @@ static func over(c: CanvasItem, at: Callable, x: float, y: float, t: float) -> v
 
 ## (let go of as the floor is left)
 static func drop() -> void:
+	keeper = null
+	_kept = Vector2.INF
 	_tex = null

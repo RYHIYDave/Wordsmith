@@ -597,24 +597,29 @@ function hisGround(px: number, py: number): void {
   if (gap < 0.12) v -= (ci * 7) % 1 < 0.25 ? 0.75 : 1.3; else if (s > 0.7) v += 0.5; else if (s < -0.62) v -= 0.35;
   // (cracked ones, one in fourteen)
   if ((ci * 13) % 1 < 0.07 && gap >= 0.12) { const g = ab((px / CS - cx) * Math.cos(ci * 90) + (py / CS - cy) * Math.sin(ci * 90) + 0.12 * Math.sin((px + py) * 26)); if (g < 0.09) v -= 1.0; }
-  // (where puddles stood and dried: a pale rim round a darker bed)
+  // (where water stands longest: the stones a breath darker)
   for (const [x, y, rx, ry] of DRIED) {
     if (ab(u - x) > rx * 1.6 || ab(v0 - y) > ry * 1.6) continue;
     const q = Math.hypot((u - x) / rx, (v0 - y) / ry) + (noise(px * 1.2, py * 1.2, 36) - 0.5) * 0.55;
-    if (q < 0.88) v -= 0.5; else if (q < 0.97 && gap >= 0.12) v += 0.4;
+    if (q < 0.9) v -= 0.4;
   }
-  // (his axe has been here before: old cuts, a dark split with one lit lip)
+  // (his axe has been here before: old cuts, each one straight slit across three or four stones, its lips broken pale, dirt long since in it)
   for (const [x, y, a, l] of SCARS) {
-    const c = Math.cos(a), k = Math.sin(a), p = (u - x) * c + (v0 - y) * k, q = -(u - x) * k + (v0 - y) * c + 0.03 * Math.sin(p * 17 + x);
+    const c = Math.cos(a), k = Math.sin(a), p = (u - x) * c + (v0 - y) * k, q = -(u - x) * k + (v0 - y) * c;
     if (ab(p) > l) continue;
-    const w = 0.055 * (1 - (p / l) ** 2);
-    if (ab(q) < w) v -= 1.9; else if (q > 0 && q < w + 0.05) v += 0.7;
+    const e = q > 0 ? 1 : -1, bite = Math.floor(p / 0.08 + e * 0.3), w = 0.058 * Math.sqrt(1 - (p / l) ** 2) + (h2(bite, e + 3, 62) - 0.5) * 0.016;
+    if (ab(q) < w) { S.v = -4.1; return; }
+    if (ab(q) < w + 0.045 * h2(bite, e + 3, 63)) v += 0.9;
   }
   S.v = v;
-  const [dx, dy] = YARD.drain, ragged = (noise(px * 1.4, py * 1.4, 33) - 0.5) * 0.7 + (noise(px * 4, py * 4, 34) - 0.5) * 0.25;
-  for (const [x, y, rx, ry] of [[dx - 0.3, dy + 0.4, 1.9, 1.35], [1.9, 11.4, 0.8, 1.7], [11.6, 13.2, 1.2, 0.8]]) {
-    const q = Math.hypot((u - x) / rx, (v0 - y) / ry) + ragged;
-    if (q < 0.86) { S.m = WOOD; S.v = v - 2.7 - (q < 0.5 ? 0.6 : 0); return; }
+  // OLD BLOOD, gone to rust: it has stayed in the joints and round the stones' feet; their tops are worn clean. It thins out stone by stone; no edge of its own.
+  const [dx, dy] = YARD.drain;
+  for (const [x, y, rx, ry] of [[dx - 0.2, dy + 0.3, 1.45, 1.0], [2.0, 11.4, 0.6, 1.25], [11.6, 13.2, 0.85, 0.55]]) {
+    if (ab(u - x) > rx * 1.5 || ab(v0 - y) > ry * 1.5) continue;
+    const q = Math.hypot((cx * CS - x0 - x) / rx, (cy * CS - y0 - y) / ry) + (ci - 0.5) * 0.7 + (noise(px * 1.3, py * 1.3, 33) - 0.5) * 0.5;
+    if (q > 1) continue;
+    if (noise(px * 5, py * 5, 35) > 0.36 + 0.3 * q && gap < 0.13 + 0.2 * (1 - q)) { S.m = WOOD; S.v = v - 2.9 - (gap < 0.1 ? 0.6 : 0); return; }
+    if (q < 0.7) { S.v = v - 0.45; return; }
   }
 }
 function floorSkin(px: number, py: number, i: number, j: number): void {

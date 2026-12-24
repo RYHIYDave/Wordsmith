@@ -39,6 +39,7 @@ const RENT := Vector2(12.5, 11.0)
 var _rent := 0.0
 var _his := Rect2()
 var _rope_ink := [Color.BLACK, Color.BLACK]
+var _dim := Color.WHITE
 
 
 ## His entrance asks where his scaffold and his gate stand (boss_cines/headsman.gd `_piece`); the waypoint and the traps where they are.
@@ -111,6 +112,9 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var inks := _tones.get_image()
 	for i in 2:
 		_rope_ink[i] = inks.get_pixel(3, i)
+	var lit := inks.get_pixel(6, 0)
+	var dim := inks.get_pixel(6, 1)
+	_dim = Color(dim.r / lit.r, dim.g / lit.g, dim.b / lit.b)
 	_far = (_deep[0].texture as ImageTexture).get_image()
 	_lantern = Node2D.new()
 	_lantern.draw.connect(_draw_lantern)
@@ -198,6 +202,46 @@ func hide_marked(hidden: bool) -> void:
 		for d in loot._drops:
 			if d.get("node") != null and is_instance_valid(d["node"]) and d.get("at") is Vector2 and not row.dust_in.has_point(d["at"]):
 				d["node"].self_modulate.a = 0.0 if hidden else 1.0
+
+
+## THE CLOUDS OVER THE GROUNDS, as their shadows go over the floor: long torn banks, each reaching right across a yard. No small one by itself, no hole in one, at
+## whatever thickness it is asked (a sheet whose lines are only pushed along, never closed). The sky keeps its own.
+func _banks() -> Image:
+	var W := 768
+	var H := 384
+	var out := Image.create(W, H, false, Image.FORMAT_L8)
+	var push := func(v: float, seeds: int, rough: float) -> float:
+		var s := 0.0
+		for k in [1, 2, 3, 5, 8, 13, 21, 34, 55]:
+			s += sin(TAU * (v * k + _rand(k, seeds))) * pow(float(k), -rough)
+		return s
+	# (each push along one way is asked of the other alone: so the bank is torn, and never cut in two)
+	var by_y := PackedFloat32Array()
+	for i in 4096:
+		by_y.append(push.call(i / 4096.0, 3, 0.95) * 0.035)
+	var by_x := PackedFloat32Array()
+	for i in 4096:
+		by_x.append(push.call(i / 4096.0, 9, 0.9) * 0.05)
+	for y in H:
+		for x in W:
+			var u := x / float(W)
+			var v := y / float(H)
+			u += by_y[posmod(int(v * 4096.0), 4096)]
+			v += by_x[posmod(int(u * 4096.0), 4096)]
+			out.set_pixel(x, y, Color(0.5 + 0.5 * sin(TAU * (2.0 * u + v)), 0, 0))
+	return out
+
+
+func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
+	super(place, back, sh)
+	_clouds = _banks()
+	_clouds_tex = ImageTexture.create_from_image(_clouds)
+	cloudy = 0.72
+
+
+## What a cloud makes of a light thing that lies there: white where none is.
+func under(at: Vector2) -> Color:
+	return _dim if under_cloud(at) else Color.WHITE
 
 
 ## A rent in a cloud: one great torn hole, long rags of cloud reaching into it, two small ones beside it. Its edge is hard.

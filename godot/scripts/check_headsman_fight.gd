@@ -25,7 +25,7 @@ func run(main, hero, d: String) -> void:
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
 	var what: String = M._arg("what") if M._arg("what") != "" else "poses"
 	# (off before his floor is made, or his scene is there and waits)
-	Cine.BOSS_INTROS = what in ["entrance", "whole"] and M._arg("bossintros") != "0"
+	Cine.BOSS_INTROS = what in ["entrance", "whole", "woken"] and M._arg("bossintros") != "0"
 	if what == "fights":
 		await _fights()
 		return
@@ -45,6 +45,8 @@ func run(main, hero, d: String) -> void:
 			await _out()
 		"honing":
 			await _honing()
+		"woken":
+			await _woken()
 		"ailing":
 			await _ails()
 		"speed":
@@ -437,6 +439,27 @@ func _ways() -> void:
 	print("HFIGHT WAYS %s: the yard %s, scaffold %s, baskets %s, post %s, stand %s, gallows %s at %.1f, %d tiles before it; its pieces %d" % [M.look.place if M.look != null else "", rm, F.scaffold, F.baskets.map(func(b): return [b["at"], b["stand"]]), F.post, F.post_stand, F.has_gallows, F.gallows_y, n, F._depths.reduce(func(a, d): return a + F.place.pieces_at(d).size(), 0) if F.place != null else -1])
 
 
+## His fight begun before his entrance (struck from afar): the entrance must still find its own movements, and his fight begin again after it.
+func _woken() -> void:
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and o != boss:
+			M._monsters.take_off(o)
+	h.unhurt = true
+	boss.h2._begin(boss)
+	print("HFIGHT WOKEN: before his entrance he has %s" % boss.art.name)
+	var gate := Vector2(rm.position.x + 7.5, rm.position.y)
+	h.world = gate + Vector2(0, -2.4)
+	h._place()
+	var t := 0.0
+	var seen := {}
+	while t < 30.0 and not (boss.h2.begun_here and seen.size() > 3):
+		_go(((gate + Vector2(0, 3.0)) - h.world).normalized() if h.world.distance_to(gate + Vector2(0, 3.0)) > 0.3 and (boss.cine == null or not is_instance_valid(boss.cine) or boss.cine.waiting) else Vector2.ZERO)
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		seen["%s/%s" % [boss.art.name, boss._list]] = true
+	print("HFIGHT WOKEN: after %.1f s his fight is on: %s; seen %s" % [t, boss.h2.begun_here, seen.keys()])
+
+
 func _honing() -> void:
 	Cine.BOSS_INTROS = false
 	await _wake_him()
@@ -539,6 +562,11 @@ func _film() -> void:
 func _in_one() -> void:
 	const King := preload("res://scripts/check_amalgam_king.gd")
 	preload("res://scripts/hud.gd").no_bag = true
+	# (the film without the ring under him, and without the dark scraps a blow takes off his coat)
+	preload("res://scripts/shadows.gd").NO_RING = true
+	var Looks := preload("res://scripts/fx_looks.gd")
+	Looks.ready_up()
+	Looks.MATTER["headsman_fight"]["bits"] = PackedColorArray([Color(0, 0, 0, 0)])
 	var quiet := King.Quiet.new()
 	quiet.loot = M.loot
 	quiet.speech = M._speech
