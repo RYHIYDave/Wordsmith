@@ -126,3 +126,21 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
 - **What stands where**, for a floor of act 1: tools/floor8_things.ts makes the level again and holds it to the game's map tile for tile.
 - **Faster looks:** `npx esbuild tools/godot_solid.ts --bundle --platform=node --format=esm --outfile=<tmp>/gs.mjs`, then `node <tmp>/gs.mjs <place> ...`: its hands are the same bundle.
 - `has_variant` and `show_variant` of solid_place.gd put a 0 behind the name; a stronghold is asked for as `hold0`: canyon_anew.gd answers to both.
+
+## Added with floor 9 (the Pinewood: src/art/pinewood_anew.ts its light, ground and trees, pinewood_things.ts what stands there, godot/scripts/pinewood_anew.gd)
+
+(Taken from floor 13's branch, word for word: world.ts `thin`, `fine`, a mover's `own`, the packer's "twice is kept once", `check_places.gd`, `places_film.sh`, `places_sheet.py`.)
+
+- **A light that moves over a whole floor for nothing (`ROOF`):** bake the place in full sun and let Godot take the light away: a small picture that closes on itself (here coins
+  of light), held against a number for each tile, says which dots fall back to the shade's list of colours. Two layers of it sliding against each other swim. Leaves, water's
+  nets, a dome's shards go the same way. Figures ask the same two pictures (`under_cloud`), so the coins run over them too.
+- **Several hours in one map (`region`, `hours`):** one picture, a dot a tile, says how much night or evening there is; each hour is one more row in the table of colours, made from
+  the day's by a rule (`nightly`, `evening`). `SKIN.aim(x, y)` gives a part of the place its own way of the light, so its shadows are its own; Godot's `_fall_at` must say the same.
+- **A wood without draw calls:** a tree that hides no open ground is part of the ground's picture, however tall. `allowed(x, y, half)` says how high a thing may be there.
+  Toward the eye the trees grow with the distance from the edge; at the far edge they stand full, their trunks bare, and one sees in between them. Pines in one flat colour each side
+  of the light, in broad boughs: needles drawn one by one are noise.
+- **Fog on the ground must have trees standing out of it:** `inGrove` puts a dozen of them into one piece, sorted behind everybody.
+- **What a fight breaks** is a mover with two steps, its shadow Godot's (`_prop_shadow`), and the place tells the fight what stands where (`camp_pieces`, `camp_down`).
+- **One screen in eight seconds, with all that Godot adds:** `npx tsx tools/pinewood_look.ts <laying> x,y ...` (`WS_LAST=1`: what moves, at its last step).
+- What went wrong first: coins with ragged edges are camouflage (round them, and give each a half-lit rim); two grasses that meet in islands are a cloth of patches (tongues, a tone
+  apart, their shades near one another); a running water's rim must not be one of its beats, or it blinks; a deer of capsules is a sausage: chest, haunch, hock, ears, a white tail.
