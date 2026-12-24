@@ -270,6 +270,9 @@ func _deadly() -> void:
 				REACT = 9.0 if hand == "never" else 0.6
 				_far = hand == "far"
 				M._monsters.used.clear()
+				# (`--who=1`: his life by who comes, as who_comes.gd on feat/fights-join lays it on; `--life_k=` another number of his)
+				load("res://scripts/act1/eye_feast_boss.gd").tried = (float({"warrior": 1.32, "mage": 1.07, "warlock": 0.94, "ranger": 0.45, "tinkerer": 0.47, "brawler": 1.35}[cls]) if M._arg("who") == "1" else 1.0) \
+					* (float(M._arg("life_k")) / float(load("res://scripts/act1/eye_feast_boss.gd").LIFE_K) if M._arg("life_k") != "" else 1.0)
 				var r: Dictionary = await _fight(cls, 10, "careless" if hand == "never" else "good", cap)
 				var u: Dictionary = M._monsters.used
 				var got := {}

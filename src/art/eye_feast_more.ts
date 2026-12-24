@@ -67,23 +67,33 @@ export function army(H: Heap, k: (typeof ARMY)[number]): void {
 export const N_WAVE = 12;
 const wave = (big: number, sd: number) => (i: number): Shot => {
   const H = new Heap(), p = i / (N_WAVE - 1), W = 1780, up = sm(-0.1, 0.32, p) * (1 - 0.82 * sm(0.6, 1, p)), curl = sm(0.2, 0.56, p), flat = sm(0.56, 0.94, p);
-  const high = (x: number): number => { const u = x / W * 2.5; return big * up * (0.4 + 0.72 * Math.exp(-((u * 1.55) ** 2)) + 0.26 * (vn(u * 3.4 + 7, 1, sd) - 0.5) + 0.1 * (vn(u * 11, 5, sd + p * 2) - 0.5)); };
+  const high = (x: number): number => { const u = x / W * 2.5; return big * up * (0.4 + 0.72 * Math.exp(-((u * 1.55) ** 2)) + 0.26 * (vn(u * 3.4 + 7, 1, sd) - 0.5) + 0.2 * (vn(u * 13, 5, sd + p * 2) - 0.5) * (0.5 + curl)); };
   const front = (x: number): number => 46 * (vn(x * 0.0062, 3, sd) - 0.5) + 30 * (vn(x * 0.021, p * 1.5, sd + 2) - 0.5) + flat * 150 * Math.max(0, vn(x * 0.016, 8, sd + 5) - 0.34) - 60 * (x / W * 2) ** 2;
   /** Up its back, over, and down its face: `s` 0 the back's foot, 1 the crest's lip; and the lip thrown forward. */
   const prof = (x: number, s: number): V => { const h = high(x), z0 = front(x); if (s < 0.4) { const u = s / 0.4; return [x, SEA + (h + 24) * Math.sin(u * 1.45) ** 1.3, z0 - 150 + 104 * u]; } const u = Math.min(1, (s - 0.4) / 0.6), y = 1 - u; return [x, SEA + 24 * u + (h) * (y ** 0.72) + 4, z0 - 46 + (46 - 34 * Math.sin(u * Math.PI) * (0.4 + curl)) * u + 26 * curl * Math.sin(y * 2.6) * (y > 0.5 ? 1 : 0.6)]; };
-  const n = 76; for (let j = 0; j < n; j++) {
-    const r = (z: number): number => h3(j, z, sd + 11), x0 = -W / 2 + (j + 0.7 * r(1)) * W / n, w = W / n * (1.5 + 0.9 * r(2)), lean = (r(3) - 0.5) * 90, bot = 0.9 + 0.12 * r(4), dk = r(5) > 0.72 ? 1 : r(5) < 0.4 ? -1 : 0; if (high(x0) < 5) continue;
-    // (its face: long strips drawn up it, each bent once or twice, one tone to a piece)
-    const S = [0.4, 0.46 + 0.12 * r(60), 0.6 + 0.12 * r(61), 0.76 + 0.12 * r(62), bot]; for (let e = 0; e + 1 < S.length; e++) { const a = prof(x0 + lean * (1 - S[e]), S[e]), b = prof(x0 + w + lean * (1 - S[e]), S[e] + 0.02 * r(e + 8)), c = prof(x0 + w * (0.86 + 0.3 * r(e + 12)) + lean * (1 - S[e + 1]), S[e + 1]), d = prof(x0 + w * 0.1 * r(e + 16) + lean * (1 - S[e + 1]), S[e + 1] + 0.03 * r(e + 20)); H.slab([a, b, c, d], [(r(e + 24) - 0.5) * 0.7, 0.35 - 0.5 * curl * (e < 2 ? 1 : 0) + 0.12 * e, 1], 'water', { high: 2.4, thick: 4, dk: dk + (e === 0 ? 1 : e === 3 ? 0 : -1) }); }
-    for (let e = 0; e < 3; e++) { const s0 = 0.06 + e * 0.12, a = prof(x0, s0), b = prof(x0 + w * 1.1, s0), c = prof(x0 + w * 1.1, s0 + 0.16), d = prof(x0, s0 + 0.16); H.slab([a, b, c, d], [(r(e + 30) - 0.5) * 0.4, 1, -0.2], 'water', { high: 2, thick: 3, dk: (r(e + 33) > 0.6 ? 0 : -1) }); }
-    // (the crest: thrown over, torn into teeth, foam in flat shreds)
-    const h = high(x0), lip = curl * (1 - 0.8 * flat); if (h > 18) { const a = prof(x0, 0.4), b = prof(x0 + w * 1.2, 0.4), L = (12 + 34 * r(40)) * (0.35 + lip) * (0.4 + h / big), dn = L * (0.15 + 0.9 * lip * r(41)); H.slab([at(a, Z1, -6), at(b, Z1, -6), at(b, X1, -w * 0.1, Z1, L * (0.7 + 0.4 * r(44)), Y1, 6 - dn * 0.7), at(a, X1, w * (0.45 + 0.3 * r(42)), Z1, L * 1.1, Y1, 4 - dn * 0.95), at(a, X1, w * 0.12, Z1, L * (0.7 + 0.4 * r(45)), Y1, 7 - dn * 0.6)], [0, 0.8, 0.6], 'water', { high: 2, thick: 4, dk: r(43) > 0.8 ? 2 : r(43) > 0.3 ? 1 : 0 });
-      for (let e = 0; e < 2; e++) if (r(50 + e) < 0.35 + 0.6 * curl) { const s = 3.5 + 7 * r(52 + e), c = at(a, X1, w * r(54 + e), Y1, (4 + 34 * r(56 + e)) * (0.4 + lip), Z1, L * r(58 + e) * 1.6); H.slab([at(c, X1, -s, Y1, s * 0.2), at(c, Y1, s * 0.8, X1, s * 0.3), at(c, X1, s), at(c, Y1, -s * 0.5)], [0, 0.4, 0.9], 'water', { high: 1, thick: 1, dk: 2 }); } }
+  /** A piece of one flat tone, whatever its way: 0 the darkest of its stuff, 6 the lightest. */
+  const flatly = (P: V[], m: Stuff, tone: number): void => { const k = H.tris.length; H.slab(P, [0, 0.1, 1], m, { high: 0, thick: 0, dk: tone - 1 }); for (let q = k; q < H.tris.length; q++) { H.tris[q].n = [0.78, 0, 0.62]; H.tris[q].u = [0, 0, 0, 0, 0, 0]; } };
+  /** The water as it falls: from the crest, over, and down to the foot. `u` 0 the crest, 1 the stone. */
+  const fall = (x: number, u: number, out = 0): V => { const h = high(x), z0 = front(x); return [x, SEA + 26 + h * (1 - Math.max(0, u) ** (1.05 + 1.15 * curl)) + 4 * curl * Math.sin(Math.min(1, u * 5) * Math.PI), z0 - 46 + 46 * u + curl * (0.16 * h + 6) * Math.sin(Math.min(1, u * 1.5) * 1.57) * (1 - 0.35 * u) + out]; };
+  const n = 60, near = (x: number): number => Math.exp(-((x / 430) ** 2));
+  // (its back, dark, long)
+  for (let j = 0; j < n; j++) { const x0 = -W / 2 + j * W / n, w = W / n * 1.2; if (high(x0) < 4) continue; for (let e = 0; e < 2; e++) flatly([prof(x0, 0.08 + e * 0.17), prof(x0 + w, 0.08 + e * 0.17), prof(x0 + w, 0.25 + e * 0.17), prof(x0, 0.25 + e * 0.17)], 'deep', e ? 1 : 0); }
+  // (behind the sheets HIS LIGHT: he is behind it, and it comes through where the water is thin; to both sides it is only water)
+  for (let j = 0; j < n * 2; j++) { const x0 = -W / 2 + j * W / n / 2, w = W / n * 0.56; if (high(x0) < 5) continue; for (let e = 0; e < 6; e++) { const g = near(x0) * (0.55 + 0.75 * vn(x0 * 0.012, e * 0.5 + 3, sd + 30)) * (1 - 0.1 * e) * (1 - 0.75 * flat), u0 = 0.02 + e * 0.165; flatly([fall(x0, u0, -7), fall(x0 + w, u0, -7), fall(x0 + w, u0 + 0.18, -7), fall(x0, u0 + 0.18, -7)], g > 0.36 ? 'gold' : g > 0.2 ? 'glass' : 'deep', g > 0.72 ? 4 : g > 0.52 ? 3 : g > 0.36 ? 2 : g > 0.2 ? 4 : 1); } }
+  // (THE SHEETS: few, tall, each from the crest to the foot in one piece and in one tone, torn along their sides; between them it is thin)
+  const m = 46; for (let j = 0; j < m; j++) {
+    const r = (z: number): number => h3(j, z, sd + 11), c = -W / 2 + (j + 0.5 + 0.5 * (r(1) - 0.5)) * W / m, h = high(c), half = W / m * (0.3 + 0.42 * r(2) ** 1.4) * (1 + 0.25 * (1 - near(c))), sway = (r(3) - 0.5) * 86; if (h < 6) continue;
+    const green = r(4) < 0.42, tone = green ? (r(5) > 0.6 ? 3 : 2) : r(5) > 0.7 ? 4 : r(5) > 0.3 ? 3 : 2, k = 8, edge = (e: number, s: number): number => half * (0.62 + 0.62 * h3(j * 2 + (s > 0 ? 1 : 0), Math.floor(e * 0.6), sd + 13)) * (e === 0 ? 1.3 : 0.94 + 0.05 * e);
+    for (let e = 0; e < k; e++) { const u0 = e / k, u1 = Math.min(1, (e + 1.04) / k), x = (u: number): number => c + sway * u * u; flatly([fall(x(u0) - edge(e, -1), u0), fall(x(u0) + edge(e, 1), u0), fall(x(u1) + edge(e + 1, 1), u1), fall(x(u1) - edge(e + 1, -1), u1)], green ? 'glass' : 'deep', tone); }
+    // (one fold down it, a tone lighter, as long as it is)
+    if (r(6) > 0.35) { const f0 = (r(7) - 0.5) * half * 1.1, fw = half * (0.1 + 0.16 * r(8)); for (let e = 0; e < k - 1; e++) { const u0 = e / k, u1 = (e + 1.04) / k, x = (u: number): number => c + sway * u * u + f0 * (1 - 0.4 * u); flatly([fall(x(u0) - fw, u0, 2), fall(x(u0) + fw, u0, 2), fall(x(u1) + fw, u1, 2), fall(x(u1) - fw, u1, 2)], green ? 'glass' : 'deep', Math.min(4, tone + 1)); } }
   }
+  // (white only as a thin line, broken: along the crest, and where it strikes the stone)
+  for (let j = 0; j < 190; j++) { const r = (z: number): number => h3(j, z, sd + 50), x = -W / 2 + j * W / 190, w = W / 190 * 1.08; if (high(x) < 14) continue; const on = vn(x * 0.017, 2, sd + 51); if (on > 0.4 - 0.12 * curl) flatly([fall(x, 0, 3), fall(x + w, 0, 3), at(fall(x + w, 0, 3), Y1, -2.2 - 1.6 * r(1)), at(fall(x, 0, 3), Y1, -2.2 - 1.6 * r(1))], 'water', on > 0.62 ? 6 : 5); const down = vn(x * 0.02, 7, sd + 52); if (curl > 0.25 && down > 0.5) flatly([at(fall(x, 1, 3), Y1, 2 + 3 * r(2)), at(fall(x + w, 1, 3), Y1, 2 + 3 * r(2)), fall(x + w, 1, 4), fall(x, 1, 4)], 'water', down > 0.66 ? 6 : 5); }
   // (as it falls it runs out in tongues, thin on the stone, a lit edge to each)
-  if (flat > 0) for (let j = 0; j < 40; j++) { const r = (z: number): number => h3(j, z, sd + 70), x = -W * 0.46 + j * W * 0.92 / 40 + 14 * r(1), l = flat * (40 + 130 * r(2) ** 1.6), w = 9 + 15 * r(3), z0 = front(x) - 26, sw = (r(4) - 0.5) * 40, y = SEA + 27; let a: V = [x - w, y, z0], b: V = [x + w, y, z0]; for (let e = 1; e <= 3; e++) { const u = e / 3, ww = w * (e === 3 ? 0.35 : 1.1 - 0.22 * e), c: V = [x + sw * u + ww, y - 1, z0 + l * u + 6 * r(e + 5)], d: V = [x + sw * u - ww, y - 1, z0 + l * u]; H.slab([a, b, c, d], [0, 1, 0.25], 'water', { high: 1, thick: 3, dk: e === 3 ? 1 : r(e + 9) > 0.5 ? 0 : -1 }); a = d; b = c; } }
+  if (flat > 0) for (let j = 0; j < 26; j++) { const r = (z: number): number => h3(j, z, sd + 70), x = -W * 0.46 + j * W * 0.92 / 26 + 20 * r(1), l = flat * (30 + 120 * r(2) ** 1.5), w = 20 + 20 * r(3), z0 = front(x) - 6, sw = (r(4) - 0.5) * 34, y = SEA + 27, m = r(5) > 0.5 ? 'deep' as const : 'glass' as const, tone = r(6) > 0.5 ? 3 : 2, E = [-1, -0.55, 0, 0.55, 1], end = (u: number): number => l * (1 - 0.3 * Math.abs(u) ** 2.4) + 5 * h3(j, Math.round(u * 9), sd); for (let e = 0; e < 4; e++) { const a0 = E[e], a1 = E[e + 1]; flatly([[x + a0 * w, y, z0], [x + a1 * w, y, z0], [x + a1 * w * 0.94 + sw, y, z0 + end(a1)], [x + a0 * w * 0.94 + sw, y, z0 + end(a0)]], m, tone); flatly([[x + a0 * w * 0.94 + sw, y + 0.6, z0 + end(a0) - 4], [x + a1 * w * 0.94 + sw, y + 0.6, z0 + end(a1) - 4], [x + a1 * w * 0.94 + sw, y + 0.6, z0 + end(a1)], [x + a0 * w * 0.94 + sw, y + 0.6, z0 + end(a0)]], 'water', r(7 + e) > 0.4 ? 5 : 4); } }
   // (what it brings with it)
-  for (let e = 0; e < 17; e++) { const r = (z: number): number => h3(e, z, sd + 90), x = -W * 0.42 + e * W * 0.84 / 17 + 30 * r(1), s = 0.42 + 0.46 * ((r(2) + p * 0.7) % 1), c = at(prof(x, s), Z1, 5, Y1, 3), d = (r(3) - 0.5) * 2.6 + p * 2, l = 22 + 30 * r(4); if (high(x) < 26) continue; if (e % 5 === 0) wheel(H, c, 21, [Math.sin(d) * 0.4, 0.3, 1], e, 3); else if (e % 5 === 3) H.hang(c, 30, 12, e, 'weed'); else H.shaft([-1, -0.3, 0.4, 1].map((q): V => at(c, [Math.cos(d), Math.sin(d) * 0.8, 0.25], q * l)), [5, 3.4], 'wood', { seed: e, sides: 4 }); }
+  for (let e = 0; e < 17; e++) { if (e % 5 === 3) continue; const r = (z: number): number => h3(e, z, sd + 90), x = -W * 0.42 + e * W * 0.84 / 17 + 30 * r(1), s = 0.42 + 0.46 * ((r(2) + p * 0.7) % 1), c = fall(x, (s - 0.4) / 0.6 + 0.1, 5), d = (r(3) - 0.5) * 2.6 + p * 2, l = 22 + 30 * r(4); if (high(x) < 26) continue; if (e % 5 === 0) wheel(H, c, 21, [Math.sin(d) * 0.4, 0.3, 1], e, 3); else if (e % 5 === 3) H.hang(c, 30, 12, e, 'weed'); else H.shaft([-1, -0.3, 0.4, 1].map((q): V => at(c, [Math.cos(d), Math.sin(d) * 0.8, 0.25], q * l)), [5, 3.4], 'wood', { seed: e, sides: 4 }); }
   return { H, lamps: [lamp(0, 30, 260, 0.7)] };
 };
 
@@ -174,6 +184,29 @@ const jelly = (i: number): Shot => {
   return { H, lamps: [], sea: null };
 };
 
+/** BEFORE IT: his eye, straight at us, close. 0 to 2 the slit tears open from end to end, and light stands in it; 3 to 8 the skin of it peels back, in four
+ *  broad flaps, off what shines in it. Its place its middle. */
+const N_PEEL = 9;
+const peel = (i: number): Shot => {
+  const H = new Heap(), S = 1.5, g = (x: number, y: number, z: number): V => [x * S, y * S, z * S], k = i < 3 ? 0 : (i - 2) / 6;
+  // (its lids, pushed wide)
+  for (let e = 0; e < 18; e++) { const a = (e + 0.3 * h3(e, 1, 6)) / 18 * TAU, a1 = a + TAU / 18 * 1.16, R0 = 1 + 0.1 * k, P = (b: number, r: number, z: number): V => g(Math.cos(b) * 60 * r * R0, Math.sin(b) * 47 * r * R0, z); H.slab([P(a, 0.98, 22), P(a1, 0.98, 22), P(a1, 1.3 + 0.2 * h3(e, 2, 6), 2), P((a + a1) / 2, 1.42 + 0.22 * h3(e, 3, 6), -6), P(a, 1.3 + 0.2 * h3(e, 4, 6), 2)], [Math.cos(a) * 0.6, Math.sin(a) * 0.6 + 0.2, 0.7], h3(e, 5, 6) > 0.4 ? 'bark' : 'peat', { high: 5, thick: 8, dk: h3(e, 6, 6) > 0.6 ? 1 : 0 }); }
+  if (i < 3) {
+    const E = H.eyes.length, w = [3, 7, 11][i], h = [30, 47, 58][i]; H.eyes.push({ p: g(0, 0, 0), side: X1, up: Y1, look: Z1, r: 62 * S, ir: 40 * S, slit: 0.1 }); const N = 16, q = (a: number, b: number): V => { const x = Math.cos(a) * b * 60, y = Math.sin(a) * b * 47; return g(x, y, 34 * Math.sqrt(Math.max(0, 1 - b * b)) + 4); };
+    for (let a = 0; a < N; a++) for (let b = 0; b < 5; b++) H.quad(q(a / N * TAU, b / 5), q((a + 1) / N * TAU, b / 5), q((a + 1) / N * TAU, (b + 1) / 5), q(a / N * TAU, (b + 1) / 5), 'eye', 0, Z1, undefined, E);
+    // (the tear, its two lips dark, light in it)
+    const T = 9, x = (t: number, e: number): number => w * Math.sin(Math.PI * (t / T)) ** 0.7 * (0.8 + 0.35 * h3(t, e + 5, 8)); for (let t = 0; t < T; t++) { const y0 = lerp(-h, h, t / T), y1 = lerp(-h, h, (t + 1) / T); H.slab([g(-x(t, 0) - 3, y0, 43), g(x(t, 1) + 3, y0, 43), g(x(t + 1, 1) + 3, y1, 43), g(-x(t + 1, 0) - 3, y1, 43)], Z1, 'peat', { high: 0, thick: 0, dk: -3 }); H.slab([g(-x(t, 0), y0, 45), g(x(t, 1), y0, 45), g(x(t + 1, 1), y1, 45), g(-x(t + 1, 0), y1, 45)], Z1, 'gold', { high: 0, thick: 0, dk: 5 }); }
+  } else {
+    // (what shines in it: a deep cup, brightest in its middle)
+    for (let q = 0; q < 4; q++) for (let e = 0; e < 14; e++) { const a = e / 14 * TAU, a1 = a + TAU / 14 * 1.05, r0 = 1 - q * 0.24, r1 = r0 - 0.26, P = (b: number, r: number, z: number): V => g(Math.cos(b) * 62 * r, Math.sin(b) * 52 * r - 7, z); H.slab([P(a, r0, -4 - q * 4), P(a1, r0, -4 - q * 4), P(a1, Math.max(0, r1), -9 - q * 4), P(a, Math.max(0, r1), -9 - q * 4)], [0, 0.1, 1], q === 0 ? 'flesh' : q === 1 ? 'jelly' : 'gold', { high: 0, thick: 0, dk: q === 0 ? 1 : q === 1 ? 2 : q === 2 ? 2 : 5 }); }
+    // (the flaps: hinged at the rim, laid open past it, gold without, raw within)
+    for (const [sx, sy, sd] of [[-1, 1, 1], [1, 1, 2], [-1, -1, 3], [1, -1, 4]] as const) { const th = (0.35 + 2.35 * sm(0, 1, k * (0.86 + 0.07 * sd))) , m = 5, L = 58, hin = (v: number): V => [sx * lerp(56, 34, v), sy * lerp(3, 43, v), 8], along = (v: number, u: number): V => { const h0 = hin(v), l = L * u * (1 - 0.35 * v) * (0.92 + 0.12 * h3(Math.round(v * 3), Math.round(u * 5), sd)), t = th * (0.55 + 0.45 * u) , cx = Math.cos(t) * l, cz = Math.sin(t) * l; return g(h0[0] - sx * cx * 0.94, h0[1] - sy * cx * 0.3, h0[2] + cz * 0.8); };
+      for (let u = 0; u < m; u++) for (let v = 0; v < 3; v++) { const a = along(v / 3, u / m), b = along((v + 1) / 3, u / m), c = along((v + 1) / 3, (u + 1) / m), d = along(v / 3, (u + 1) / m), t = th * (0.55 + 0.45 * (u + 0.5) / m), raw = t > 1.57; H.slab([a, b, c, d], [raw ? sx * 0.4 : -sx * 0.3, 0.3, 1], raw ? 'flesh' : 'gold', { high: 2, thick: 4, dk: raw ? (h3(u, v, sd) > 0.5 ? 2 : 1) : (u > 2 ? 0 : -1) }); } }
+    for (let e = 0; e < 6; e++) { const a = -0.35 - e * 0.49, l = 18 + 40 * k * h3(e, 1, 9); H.hang(g(Math.cos(a) * 50, Math.sin(a) * 50 - 6, 26), l * S, 6, e + 80, 'jelly', 1); }
+  }
+  return { H, lamps: [], sea: null };
+};
+
 /** Eyes that open along his arms: where along it (0 to 1), how far round from its back, how large; for the shader that bends them. */
 export const ARM_EYES: [number, number, number][] = Array.from({ length: 15 }, (_, i): [number, number, number] => [0.24 + 0.58 * (i + 0.6 * h3(i, 1, 44)) / 15, (h3(i, 2, 44) - 0.5) * 1.7, (9 + 8 * h3(i, 3, 44) ** 2) * (1 - 0.45 * i / 15)]);
 
@@ -184,6 +217,7 @@ export const MORE: Record<string, Group> = {
   wavelow: { fps: 12, n: N_WAVE, shot: wave(104, 8) },
   gullet: { fps: 0, n: 5, shot: gullet },
   drowned: { fps: 0, n: 250, shot: (i) => { let q = i % 125; for (const [d, n] of DOING) { if (q < n * 5) return drowned(d, q % n, TURNS[Math.floor(q / n)], i >= 125); q -= n * 5; } throw new Error(`${i}`); } },
+  peel: { fps: 14, n: N_PEEL, shot: peel },
   jelly: { fps: 14, n: N_JELLY, shot: jelly },
 };
 void spline;

@@ -393,11 +393,11 @@ static func _step(f, dt: float) -> void:
 static func _wants(f) -> Array:
 	var k: String = f.mv.get("k", "")
 	if f.mode == "belly":
-		return ["room", "piece", "wreck", "melt", "drowned", "gullet", "jelly"]
+		return ["room", "piece", "wreck", "melt", "drowned", "gullet", "jelly", "peel"]
 	if f.mode == "swallow":
 		return ["swallow", "room", "piece", "wreck", "drowned", "gullet"]
 	if f.mode == "won":
-		return ["melt", "gape", "wreck", "bits"] + (["room", "piece", "jelly", "gullet", "drowned"] if not Inside.now.is_empty() else [])
+		return ["melt", "gape", "wreck", "bits"] + (["room", "piece", "peel", "jelly", "gullet", "drowned"] if not Inside.now.is_empty() else [])
 	if k == "close":
 		return ["wreck", "bits", "swallow"]
 	if k == "drink":
@@ -1383,12 +1383,12 @@ static func _tells(m: ShaderMaterial, b) -> void:
 	var won: bool = G["f"].mode == "won"
 	var q := fmod(b.t, float(B.CLENCH["beat"]))
 	var beat := maxf(exp(-q * 7.0), 0.8 * exp(-maxf(0.0, q - 0.3) * 6.0) * float(q > 0.3))
-	m.set_shader_parameter("beat", 0.12 + 0.88 * beat if not won else 0.3)
+	m.set_shader_parameter("beat", 0.12 + 0.88 * beat if not won else (0.0 if float(G["end"]) < TEARS else 0.45))
 	var x: float = b.clench_x()
 	var warn: float = clampf(b.clench / float(B.CLENCH["warn"]), 0.0, 1.0) if b.clench >= 0.0 and x == INF else 0.0
 	m.set_shader_parameter("clench", Vector4(x if x != INF else 0.0, 1.0 if x != INF else 0.0, b.clench_side, warn * (0.7 + 0.3 * sin(b.clench * 40.0))))
 	if won and G.has("burst"):
-		var s: float = maxf(0.0, float(G["end"]) - 0.42)
+		var s: float = maxf(0.0, float(G["end"]) - BURSTS)
 		var at: Vector3 = (G["burst"] as Vector3) / (UNIT / B.TILE)
 		m.set_shader_parameter("spilt", Vector4(at.x, at.z, 330.0 * (1.0 - pow(1.0 - minf(1.0, s / 0.85), 2.4)), 1.0 - 0.3 * s))
 	else:
@@ -1424,6 +1424,18 @@ static func _belly_air(c: CanvasItem) -> void:
 		return
 	c.material = Anew.material()
 	Inside.air({"c": c}, G["S"], G["f"])
+	var e: float = G["end"]
+	if e >= 0.06 and e < BURSTS + 0.1:
+		# (shafts of it, thin, out of the tear)
+		var o := near_at()
+		var k := sm(0.06, 0.24, e) * (1.0 - sm(BURSTS - 0.05, BURSTS + 0.1, e))
+		for i in 9:
+			var a := (i - 4) * 0.32 + (0.12 if i & 1 else -0.06)
+			for q in [1.0, -1.0]:
+				var d := Vector2(sin(a) * 0.9, q * cos(a))
+				var l := (120.0 + 130.0 * h(i, q)) * k
+				var n := d.orthogonal() * (3.0 + 7.0 * h(i, q + 4.0))
+				c.draw_colored_polygon(PackedVector2Array([o + d * 34.0 - n * 0.3, o + d * (34.0 + l) - n, o + d * (34.0 + l * 0.93) + n, o + d * 34.0 + n * 0.3]), Color(1.0, 0.88, 0.5, 0.2 * k))
 
 
 static func _black(f) -> float:
@@ -1451,7 +1463,9 @@ static func end(_m, _S: Vector2, _f, _was: String, _hero) -> void:
 
 ## HIS END. Within: the eye swells and bursts, the light of it over everything. Without: he hangs open before the island, what is left of his tongue falls, and
 ## he runs down into the water like wax; the light under it goes out; and the stone he held under comes up again, but for what he bit off.
-const OUT := 1.35
+const TEARS := 0.3
+const BURSTS := 0.76
+const OUT := 1.85
 static func ending(dt: float, hero) -> void:
 	var f = G["f"]
 	if f == null:
@@ -1464,8 +1478,14 @@ static func ending(dt: float, hero) -> void:
 			G["sfx"].play(q[1], 0.0)
 	if e < OUT + 0.4:
 		hero._invuln = maxf(hero._invuln, 0.3)
-	if was < 0.42 and e >= 0.42 and not Inside.now.is_empty():
-		var at: Vector3 = Inside.L.get("e", Vector3(0, 60, 0)) * (UNIT / B.TILE)
+	# (nothing stands before it: what flew is gone, and what the hero says of it is seen after)
+	var said = G["boss"].mgr.main.get("_speech") if is_instance_valid(G["boss"]) else null
+	if said != null and not load("res://scripts/hud.gd").filmed:
+		said.visible = e > OUT
+	if e < TEARS:
+		G["fly"] = []
+	if was < BURSTS and e >= BURSTS and not Inside.now.is_empty():
+		var at := _last_at()
 		burst(at, 26, 420.0, [1, 1, 3, 1], 0.9)
 		hero.kick(20.0)
 		G["burst"] = at
@@ -1488,28 +1508,47 @@ static func tells_end(sfx) -> void:
 	if G.is_empty():
 		return
 	var e: float = maxf(0.0, float(G["end"]))
-	for q in [[0.22, "eyf_burst"], [OUT + 0.75, "eyf_melt"], [OUT + 4.4, "eyf_stoneup"]]:
+	for q in [[BURSTS - 0.2, "eyf_burst"], [OUT + 0.75, "eyf_melt"], [OUT + 4.4, "eyf_stoneup"]]:
 		if q[0] >= e:
 			G["says"] = G.get("says", []) + [q]
 	G["sfx"] = sfx
+	# (his heart stands still)
+	for p in sfx._voices:
+		if p.playing and p.stream != null and ("eyf_stomach" in p.stream.resource_path or "eyf_clench" in p.stream.resource_path):
+			p.stop()
+
+
+## Where his eye ends: lifted a little from where it lay, clear of the floor; and how near the picture goes to it (act1/stone.gd), 0 to 1.
+static func _last_at() -> Vector3:
+	return (Inside.L.get("e", Vector3(0, 60, 0)) as Vector3) * (UNIT / B.TILE) + Vector3(0, 58.0 * sm(0.0, 0.12, float(G["end"])), 0)
+
+
+static func near() -> float:
+	if G.is_empty() or Inside.now.is_empty() or float(G["end"]) < 0.0:
+		return 0.0
+	# (and back again as it gushes, so that all of his floor is seen)
+	return sm(0.0, 0.22, float(G["end"])) * (1.0 - 0.85 * sm(BURSTS - 0.04, BURSTS + 0.4, float(G["end"])))
+
+
+static func near_at() -> Vector2:
+	return G["mid"] + on(_last_at())
 
 
 static func _bursts(_f) -> void:
 	var e: float = G["end"]
 	var K := UNIT / B.TILE
 	var root := (Inside.GULLET + Vector3(0, 0, -16)) * K
-	var at: Vector3 = Inside.L.get("e", Vector3(0, 60, 0)) * K
-	if e < 0.42:
-		# (it swells, trembling; its pupil gone wide)
-		at += Vector3(randf() - 0.5, randf() - 0.5, 0) * 16.0 * e / 0.42
-		_tongue(at, root, 0.5, G["t"])
-		_great(at, at + Vector3(0, 0, 100), "hurt" if int(e * 24.0) & 1 else "", "great", at.z + 24.0)
+	var at := _last_at()
+	if e < BURSTS:
+		# (its slit tears open from end to end; light stands in it, and nothing moves; then the skin of it peels back in broad flaps)
+		_tongue(at + Vector3(0, 6, -30), root, 0.5, 0.0, 1.0, -300.0)
+		put("great", "peel", mini(2, int(e / 0.06)) if e < TEARS else 3 + mini(5, int((e - TEARS) / (BURSTS - TEARS) * 6.0)), at, 2000.0)
 	else:
 		# (it is jelly and water: one great torn skin of it, strings, and it runs out over all of his floor; what is left of the tongue whips about, headless)
-		var s := e - 0.42
+		var s := e - BURSTS
 		var o: Vector3 = G.get("burst", at)
-		if s < 0.8:
-			put("jelly", "jelly", int(s * 13.5), Vector3(o.x, B.ground(Vector2(o.x, o.z) / K) * K + 26.0, o.z), o.z + 60.0, false, 0.93)
+		if s < 0.85:
+			put("jelly", "jelly", int(s * 12.5), Vector3(o.x, B.ground(Vector2(o.x, o.z) / K) * K + 26.0, o.z), 1990.0, false, 0.93)
 		var tip: Vector3 = (G.get("burst", at) as Vector3).lerp(root + Vector3(90.0, 60.0, 120.0), sm(0.0, 0.5, s)) + Vector3(sin(s * 26.0) * 90.0, 60.0 * cos(s * 21.0), 0.0) * exp(-s * 1.2)
 		_tongue(tip, root, 1.1, G["t"])
 

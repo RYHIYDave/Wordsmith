@@ -146,6 +146,11 @@ func _feast(dt: float) -> void:
 	if not Inside.now.is_empty():
 		zoom = SCREEN.y / 424.0
 		lean = mid + Vector2(0, -48.0) - o
+		# (his eye's end: near enough to be seen)
+		var near := FeastShow.near()
+		if near > 0.0:
+			zoom = lerpf(zoom, 1.75, near)
+			lean = (mid + Vector2(0, -48.0)).lerp(FeastShow.near_at() + Vector2(0, -8.0), near) - o
 		cam.zoom = Vector2(zoom, zoom)
 		RenderingServer.set_default_clear_color(Color("#0b0610"))
 		cam.offset += lean + Vector2(0, roundf(Giant.tip) * 2.0)

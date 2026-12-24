@@ -16,7 +16,9 @@ const EACH := 0.16
 const LEAST := 0.55
 const MOST := 0.29
 ## (so much of the floor file's life: his three acts take about two minutes)
-const LIFE_K := 1.3
+const LIFE_K := 0.9
+## (for the trials: the table of who comes, that the join lays on every boss)
+static var tried := 1.0
 
 ## What is changed of the floor: {map, fence, tiles, walk, nav}.
 static var floor_was := {}
@@ -76,7 +78,7 @@ func _tiles(S: Vector2, f) -> void:
 
 func begun(m) -> void:
 	super(m)
-	m.max_life = roundf(m.max_life * LIFE_K)
+	m.max_life = roundf(m.max_life * LIFE_K * tried)
 	m.life = m.max_life
 
 
@@ -405,7 +407,7 @@ func died(m) -> void:
 
 ## How long his end takes, from the killing blow till the stone is up again: what he drops is held back till then (monster.gd).
 func dies_for() -> float:
-	return 6.6
+	return 7.1
 
 
 ## (the checks strike him dead: his fight brought to where he can be)

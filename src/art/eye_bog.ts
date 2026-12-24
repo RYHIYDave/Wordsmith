@@ -36,6 +36,8 @@ export const RAMP = {
   water: seven('#0c0b1e #1b1836 #2f2b52 #474370 #6a6b98 #a3abc4 #eef2ec'),
   gold: seven('#241018 #54261a #93521a #cf8c22 #f2be3a #ffe07a #fff6c8'),
   jelly: seven('#1a1330 #382845 #61495f #977266 #cba16c #f0d49a #fff8e0'),
+  deep: seven('#0e0c20 #191633 #252148 #322d5a #45406f #a3abc4 #eef2ec'),
+  glass: seven('#0b1220 #11202c #182f39 #213f45 #305653 #a9c4a8 #eef2ec'),
   mud: seven('#0b0914 #151120 #201a2a #2f2734 #443a40 #60524e #8a7762'),
 } as const;
 export type Stuff = keyof typeof RAMP | 'eye';
