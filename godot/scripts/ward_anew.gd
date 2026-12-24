@@ -48,7 +48,7 @@ vec2 pane(vec2 sc, float z) {
 vec3 seen(sampler2D colours, int n, vec2 q) {
 	vec3 c = texelFetch(colours, ivec2(n, 1), 0).rgb;
 	c = mix(c, texelFetch(colours, ivec2(n, int(q.x)), 0).rgb, q.y * sun);
-	return c * mix(vec3(1.0), vec3(0.86, 0.95, 1.06), rainy);
+	return c * mix(vec3(1.0), vec3(0.94, 0.95, 0.92), rainy);
 }
 """
 
@@ -81,6 +81,8 @@ var _roost := []
 var _flown := -1.0
 ## (the Crier's own fight has a rain of its own that hangs and is blown away: his while it goes on)
 var _his_rain := 0.0
+var _falls := 1.0
+var _won := false
 
 
 static func here(on: Array, where: String, name: String) -> bool:
@@ -342,7 +344,14 @@ func _weather(dt: float) -> void:
 	_sun = move_toward(_sun, 1.0 - k, dt * 0.6)
 	_wet = move_toward(_wet, k, dt * 0.6)
 	var b = _boss()
-	var his: bool = b != null and b.get("fx") != null and not b.dead
+	var h2 = b.get("h2") if b != null else null
+	var his: bool = h2 != null and h2.get("fx") != null
+	# (he is dead: the rain stops, and every window on the square is lit)
+	if b != null and b.dead and not _won:
+		_won = true
+		light_windows(999, b.world)
+	if _won:
+		_falls = move_toward(_falls, 0.0, dt)
 	_his_rain = move_toward(_his_rain, 1.0 if his else 0.0, dt * 2.0)
 
 
@@ -418,6 +427,18 @@ func window_places() -> Array:
 	return _win.filter(func(w): return w["hall"]).map(func(w): return [w["at"], w["z"], w["face"], int(w["state"]) >= LIT])
 
 
+## A thing that stands (the market stall his entrance blows inside out: boss_cines/crier.gd) as a node of its own at `at`, its foot on the screen's own plane; null: none there.
+func thing_at(at: Vector2) -> Node2D:
+	for s in _own:
+		if s.get_parent() == stands and absf(s.position.y - at.y) < 8.0 and Rect2(s.position + s.offset, s.region_rect.size).has_point(at - Vector2(0, 24)):
+			var n := Node2D.new()
+			n.position = at
+			stands.add_child(n)
+			s.reparent(n)
+			return n
+	return null
+
+
 func put_out() -> void:
 	for w in _win:
 		if w["hall"]:
@@ -442,7 +463,7 @@ func _draw_glow() -> void:
 			continue
 		var on := Iso.to_screen(w["at"].x + out.x * 1.1, w["at"].y + out.y * 1.1)
 		_glow.draw_texture_rect(_spot, Rect2(at - Vector2(44, 40), Vector2(88, 80)), false, Color(1.0, 0.56, 0.2, 0.34 * k))
-		_glow.draw_texture_rect(_spot, Rect2(on - Vector2(64, 32), Vector2(128, 64)), false, Color(1.0, 0.6, 0.24, 0.22 * k))
+		_glow.draw_texture_rect(_spot, Rect2(on - Vector2(64, 32), Vector2(128, 64)), false, Color(1.0, 0.6, 0.24, (0.34 if w["hall"] else 0.22) * k))
 
 
 ## And on wet stones: each window long and broken under itself.
@@ -458,12 +479,17 @@ func _draw_shine() -> void:
 		if not _seen_by(mid, foot, 160.0):
 			continue
 		var z: float = float(w["z"]) * ZPX
-		for i in 9:
-			var y := z - 16.0 + i * 7.0
-			var b := _rand(i, int(w["at"].x * 7.0 + w["at"].y))
-			var x := sin(_t * 1.7 + i * 1.9 + w["at"].x) * 1.6
-			var wide := (13.0 - absf(i - 2.5) * 1.1) * (0.7 + 0.5 * b)
-			_shine.draw_rect(Rect2((foot + Vector2(x - wide * 0.5, y)).round(), Vector2(roundf(wide), 3 if b < 0.6 else 4)), Color(1.0, 0.66, 0.3, (0.62 - 0.05 * i) * k))
+		# (a soft long smear, and in it a few bright pieces where a stone lies flat: no two alike, fewer and wider the nearer to the eye)
+		var seed := int(w["at"].x * 7.0 + w["at"].y * 3.0 + z)
+		_shine.draw_texture_rect(_spot, Rect2(foot + Vector2(-15, z - 34.0), Vector2(30, 104)), false, Color(1.0, 0.6, 0.26, 0.42 * k))
+		for i in 6:
+			var b := _rand(i, seed)
+			if b < 0.22:
+				continue
+			var y := z - 15.0 + i * 9.0 + 7.0 * _rand(i, seed + 1)
+			var x := sin(_t * 1.3 + i * 1.9 + seed) * 1.5 + 5.0 * (_rand(i, seed + 2) - 0.5)
+			var wide := 5.0 + 9.0 * b
+			_shine.draw_rect(Rect2((foot + Vector2(x - wide * 0.5, y)).round(), Vector2(roundf(wide), 2 if b < 0.6 else 4)), Color(1.0, 0.7, 0.36, (0.5 - 0.06 * i) * k))
 
 
 # --- the houses one goes into ---
@@ -592,7 +618,7 @@ func _draw_shafts() -> void:
 # --- the rain ---
 
 func _draw_rain() -> void:
-	var k := _wet * (1.0 - _his_rain)
+	var k := _wet * (1.0 - _his_rain) * _falls
 	if k < 0.05:
 		return
 	var V := Rect2(_mid() - Vector2(660, 320), Vector2(1320, 640))

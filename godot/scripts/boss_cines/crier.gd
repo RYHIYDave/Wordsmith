@@ -290,6 +290,9 @@ class Scene extends Node:
 					_stall = n
 				elif n.region_rect.size == Vector2(40, 82) and LINEN.any(func(q): return n.position.distance_to(q) < 2.0):
 					_linen.append(n)
+		# (floor 11 painted anew: the same stall, the place's own)
+		if _stall == null and look.anew != null and look.anew.has_method("thing_at"):
+			_stall = look.anew.thing_at(STALL)
 		_scatter(mouth)
 		_ground = Node2D.new()
 		_ground.draw.connect(_draw_ground)

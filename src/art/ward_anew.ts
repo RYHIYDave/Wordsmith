@@ -133,7 +133,7 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
   }
   S.m = SETT;
   const hall = i >= HALL.x0 - 3 && i < HALL.x1 && j >= HALL.y0 && j < HALL.y1;
-  let v = (hall ? 1.2 : 1.0) + (noise(px * 0.22, py * 0.22, 33) - 0.5) * 0.5, wet = hall ? mn(1, mx(0, (px - 79) / 5)) : 0;
+  let v = 1.0 + (noise(px * 0.22, py * 0.22, 33) - 0.5) * 0.5, wet = hall ? mn(1, mx(0, (px - 79) / 5)) : 0;
   // (along every house's foot a row of flat slabs, damp)
   const near = mn(floorL(i, j - 1) ? 9 : py - j, floorL(i - 1, j) ? 9 : px - i, floorL(i, j + 1) ? 9 : j + 1 - py, floorL(i + 1, j) ? 9 : i + 1 - px);
   if (near < 0.34) {
@@ -147,20 +147,20 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
     const d = hy(px - q.x, py - q.y);
     if (d > q.r) continue;
     const ring = Math.floor((q.r - d) / 0.27), a = Math.atan2(py - q.y, px - q.x), n = mx(6, Math.round((d * 6.283) / 0.42)), s = (a / 6.283 + 1) * n + (ring & 1) * 0.5;
-    S.v = v + 0.15 + (h2(Math.floor(s), ring, 35) - 0.5) * 0.35 - (fr((q.r - d) / 0.27) < 0.16 || fr(s) < 0.1 ? (ring === 0 ? 0.9 : 0.6) : 0);
+    S.v = v + 0.15 + (h2(Math.floor(s), ring, 35) - 0.5) * 0.35 - (fr((q.r - d) / 0.27) < 0.16 || fr(s) < 0.1 ? (ring === 0 ? 1.5 : 1.25) : 0);
     S.mirror = wet * 0.45;
     return;
   }
   // (squares: flags half a tile deep; streets: smaller; the Crier's: the smallest and the calmest)
   const small = hall, [k, row, e] = small ? laid(px, py, 0.42, 1.1, 36) : zone === 1 ? laid(px, py, 0.5, 1.5, 37) : laid(px, py, 0.34, 0.95, 38), r = h2(k, row, 39);
   v += r > 0.92 ? -0.55 : r < 0.05 ? 0.45 : (r - 0.5) * (small ? 0.16 : 0.26);
-  if (e < 0.032) v -= small ? 0.5 : 0.75; else if (!small && e < 0.06 && h2(k, row, 40) < 0.3) v += 0.3;
+  if (e < 0.032) v -= small ? 1.25 : 1.4;
   S.v = v;
   if (wet > 0) {
     // (rain stands in the low places, no wider than a stone or two: it holds the fronts, upside down)
     const p = noise(px * 0.62 + 9, py * 0.62, 41) * 0.72 + noise(px * 1.9, py * 1.9, 42) * 0.28;
     S.mirror = wet * 0.42;
-    if (p > 0.735 && wet > 0.6) { S.v = 1.35 + (p < 0.75 ? 0.9 : -0.75); S.mirror = 0.92; }
+    if (p > 0.735 && wet > 0.6) { S.v = v - (p < 0.75 ? 0.25 : 0.7); S.mirror = 0.92; }
   }
 }
 /** A front, `u` along it: stone below, a beam, timber and plaster above. */
@@ -168,7 +168,7 @@ function frontSkin(q: Plot, u: number, z: number, i: number, j: number, face: Fa
   const f = fr(u), b = ab(f - 0.5), dim = face === 'x' ? 1.55 : 0.75;
   const stone = (): void => {
     const [k, row, e] = laid(u, z, 0.27, 1.35, 51 + q.n), r = h2(k, row, 52);
-    S.m = ASHLAR; S.v = dim + (r > 0.88 ? -0.5 : (r - 0.5) * 0.3) - (e < 0.026 ? 0.7 : 0);
+    S.m = ASHLAR; S.v = dim + (r > 0.88 ? -0.5 : (r - 0.5) * 0.3) - (e < 0.026 ? 1.15 : 0);
   };
   const timber = (v = 0): void => { S.m = OAK; S.v = dim + 0.15 + v; };
   if (z < 1.72 || q.wall === ASHLAR) stone();
@@ -181,8 +181,8 @@ function frontSkin(q: Plot, u: number, z: number, i: number, j: number, face: Fa
     return;
   }
   const win = (at: number): void => {
-    if (b > 0.29 || ab(z - at) > 0.37) return;
-    if (b > 0.23 || ab(z - at) > 0.31) { S.m = OAK; S.v = dim + 0.5; return; }
+    if (b > 0.24 || ab(z - at) > 0.32) return;
+    if (b > 0.19 || ab(z - at) > 0.27) { S.m = OAK; S.v = dim + 0.5; return; }
     S.m = GLASS; S.v = dim - 0.3 + (f - 0.5 + z - at > 0.12 ? 0.7 : 0);
     if (b < 0.02 || ab(z - at) < 0.02) { S.m = OAK; S.v = dim - 0.3; }
   };
@@ -233,13 +233,13 @@ export const SHUT = 0, HALF = 1, LIT = 2, FOLK = 3; // (3, 4, 5: somebody stands
 /** A window's own picture, `u` along the front: its shutters shut, half shut, open and a light in it, somebody there. */
 function windowPuts(face: Face, p: number, u: number, z: number, step: number, tint: number): Put[] {
   const out = 0.12 * (z > 1.8 ? 1 : 0), q = A.onFace(face, p + out);
-  const pane = (a: number, w: number, c: number): number => box(a, w, c, u, 0.01, z, 0.24, 0.02, 0.29);
-  const frame = (a: number, w: number, c: number): number => mx(box(a, w, c, u, 0.03, z, 0.29, 0.05, 0.37), -mx(ab(a - u) - 0.235, ab(c - z) - 0.31));
+  const pane = (a: number, w: number, c: number): number => box(a, w, c, u, 0.01, z, 0.19, 0.02, 0.26);
+  const frame = (a: number, w: number, c: number): number => mx(box(a, w, c, u, 0.03, z, 0.24, 0.05, 0.32), -mx(ab(a - u) - 0.187, ab(c - z) - 0.265));
   const leaf = (a: number, w: number, c: number): number => {
     const s = a - u;
-    if (step === SHUT) return box(ab(s), w, c, 0.125, 0.07, z, 0.118, 0.025, 0.31);
-    const open = box(ab(s), w, c, 0.4, 0.05, z, 0.105, 0.025, 0.33);
-    return step === HALF ? (s < 0 ? box(s, w, c, -0.125, 0.07, z, 0.118, 0.025, 0.31) : mx(ab(s - 0.27 + (w - 0.1) * 0.5) - 0.05, ab(w - 0.14) - 0.13, ab(c - z) - 0.32)) : open;
+    if (step === SHUT) return box(ab(s), w, c, 0.098, 0.07, z, 0.092, 0.025, 0.265);
+    const open = box(ab(s), w, c, 0.335, 0.05, z, 0.088, 0.025, 0.28);
+    return step === HALF ? (s < 0 ? box(s, w, c, -0.098, 0.07, z, 0.092, 0.025, 0.265) : mx(ab(s - 0.22 + (w - 0.1) * 0.5) - 0.045, ab(w - 0.12) - 0.1, ab(c - z) - 0.27)) : open;
   };
   const mat = (a: number, w: number, c: number): number => (pane(a, w, c) < mn(frame(a, w, c), leaf(a, w, c)) - 0.002 ? T.lampTone(LAMP, inside(a - u, c - z, step)) : leaf(a, w, c) < frame(a, w, c) ? tint : OAK);
   return [{ f: q((a, w, c) => mn(pane(a, w, c), frame(a, w, c), leaf(a, w, c))), m: q(mat), box: A.faceBox(face, p + out, u - 0.56, -0.03, z - 0.4, u + 0.56, 0.3, z + 0.4), v: q((a, w, c) => (face === 'x' ? 1.2 : 0.4) + (leaf(a, w, c) < frame(a, w, c) ? -(fr((c - z) / 0.1) < 0.3 ? 0.9 : 0) : 0.4)) }];
@@ -249,7 +249,7 @@ function inside(a: number, c: number, step: number): number {
   if (ab(a) < 0.02 || ab(c) < 0.018) return 0.4;
   const back = 5.2 + (c < -0.1 ? -0.8 : 0) - ab(a) * 2;
   if (step < FOLK) return back + 0.8;
-  const w = step - FOLK, x = a - [0.02, -0.05, 0.06][w], top = [0.12, 0.02, 0.17][w], hd = hy(x / 0.075, (c - top) / 0.095), sh = mx(ab(x) - (0.09 + mn(0.09, mx(0, top - 0.07 - c) * 0.9)), c - (top - 0.07));
+  const w = step - FOLK, x = a * 1.12 - [0.02, -0.05, 0.05][w], top = [0.12, 0.02, 0.17][w], hd = hy(x / 0.075, (c - top) / 0.095), sh = mx(ab(x) - (0.09 + mn(0.09, mx(0, top - 0.07 - c) * 0.9)), c - (top - 0.07));
   return hd < 1 || sh < 0 ? (x < -0.03 && hd < 1 ? 1 : 0) : back;
 }
 
