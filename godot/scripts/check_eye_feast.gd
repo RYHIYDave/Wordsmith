@@ -144,15 +144,25 @@ func _stills() -> void:
 				f.to = f.light
 		b.h2._handle(b, S, ev)
 		var t := 0.0
+		var took: Array = []
 		for w in q[1].split("/"):
 			while t < float(w):
+				var from := Time.get_ticks_usec()
 				await M.get_tree().process_frame
+				took.append(Time.get_ticks_usec() - from)
+				_cpu.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+				_draws = Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 				t += 1.0 / 30.0
 				h.world = F.stone_to_world(S, stand.x, stand.y) if M._arg("hold") == "1" else h.world
 				if q[0] == "none" and M._arg("light") != "":
 					f.light = Feast._from_round(float(M._arg("light")))
 			await _shot("%s_%s" % [q[0], w])
 			print("FEAST still %s %s, %.1f MB held, hero %s" % [q[0], w, Show.bytes() / 1048576.0, at()])
+		took.sort()
+		_cpu.sort()
+		print("FEAST cpu %s: %.1f ms, %d draws, %d objects" % [q[0], _cpu[_cpu.size() / 2], _draws, Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)])
+		_cpu.clear()
+		print("FEAST speed %s: %.1f ms a frame, the middle one of %d" % [q[0], took[took.size() / 2] / 1000.0, took.size()])
 		var n := 0
 		while not f.mv.is_empty() and n < 400 and f.mode == "fight":
 			await M.get_tree().process_frame
@@ -476,6 +486,8 @@ func _go(way: Vector2) -> void:
 
 
 ## The stone taken and put back: FEASTRULES lines, "N checks, M wrong" at the end.
+var _cpu: Array = []
+var _draws := 0.0
 var _n := 0
 var _wrong := 0
 func _is(ok: bool, what: String) -> void:

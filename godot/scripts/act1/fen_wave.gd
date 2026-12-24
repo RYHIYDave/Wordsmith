@@ -14,7 +14,7 @@ static func net() -> ArrayMesh:
 	# (what lies behind first: its back, its face, then the crest over both)
 	var V := PackedVector2Array()
 	var I := PackedInt32Array()
-	for part in [[0.0, 0.55, 10], [0.55, 1.0, 14], [2.0, 3.0, 14]]:
+	for part in [[0.0, 0.55, 10], [0.55, 1.0, 14], [2.0, 3.0, 14], [4.0, 5.0, 2]]:
 		var n: int = part[2]
 		var o := V.size()
 		for j in n + 1:

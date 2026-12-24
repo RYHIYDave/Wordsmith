@@ -27,11 +27,12 @@ def rested(o,v,extra={}):
     return o
 def moved(o,v): o.data.vertices.foreach_set('co',np.asarray(v,np.float32).ravel()); o.data.update()
 def co(o): v=np.empty(len(o.data.vertices)*3,np.float32); o.data.vertices.foreach_get('co',v); return v.reshape(-1,3).astype(float)
+CROSS=(21,22,23,55,56,57)      # (the teeth at the very back of his throat are stumps: whole, they stood across each other and read, the tongue away, as a grey star)
 class Him:
     """the whole of the head, once; pose() puts every point where it belongs"""
     def __init__(s,rig='rig.pkl'):
         D=pickle.load(open(rig,'rb')); s.D=D; b=D['body']; deep=(b['v'][b['t']][:,:,2]>-3.4).any(1); us,iv=np.unique(b['t'][deep],return_inverse=True); D['body']=b={k:(iv.reshape(-1,3) if k=='t' else b[k][us]) for k in b};     # (what never comes out of the water is left away)
-        s.b=rested(add_mesh('body',b['v'],b['t'],hide(),dict(flesh=b['flesh'],lip=b['lip'],pt=b['pt'],up=b['up'])),b['v']); t=D['teeth']; s.t=rested(add_mesh('teeth',t['v'],t['t'],ivory(),dict(along=t['along'],old=t['old'])),t['v']); q=D['slime']; s.s=rested(add_mesh('slime',q['v'],q['t'],simple('sl',20.,2.,.5)),q['v'])
+        s.b=rested(add_mesh('body',b['v'],b['t'],hide(),dict(flesh=b['flesh'],lip=b['lip'],pt=b['pt'],up=b['up'])),b['v']); t=D['teeth']; m=np.isin(t['i'],CROSS); t['v']=np.where(m[:,None],t['p'][t['i']]+(t['v']-t['p'][t['i']])*.36,t['v']).astype(t['v'].dtype); s.t=rested(add_mesh('teeth',t['v'],t['t'],ivory(),dict(along=t['along'],old=t['old'])),t['v']); q=D['slime']; s.s=rested(add_mesh('slime',q['v'],q['t'],simple('sl',20.,2.,.5)),q['v'])
         em=eyem(); s.balls=[]
         for L in D['lids']:
             bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=32,radius=1); o=bpy.context.object; bpy.ops.object.shade_smooth(); o.data.materials.append(em); v=co(o); rested(o,v,dict(smooth=np.ones(len(v)),slit=np.full(len(v),.125))); M=np.stack([np.asarray(L[k],float) for k in 'xyn'],1); s.balls.append((o,v@M.T*1.06*L['r']+(L['c']-L['n']*.52*L['r'])))

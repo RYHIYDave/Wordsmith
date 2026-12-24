@@ -4,9 +4,29 @@ import numpy as np
 from scipy import ndimage as ni
 from ink import RAMPS, nine
 DPU=52.888; g_=9.5
-def crown(k,rx,ry,up,sd,n=60000,clump=26,life=1.0,W=760,H=560,ramp=29):
-    r=np.random.default_rng(sd); a=r.uniform(0,2*np.pi,n); c=r.uniform(0,2*np.pi,clump); w=r.uniform(.35,1.,clump); amp=np.zeros(n); d=np.abs((a[:,None]-c+np.pi)%(2*np.pi)-np.pi); amp=(np.exp(-(d/(.10+.10*w))**2)*w).max(1); jet=r.random(n)**1.2; st=r.integers(0,900,n); a=a+.035*r.normal(size=900)[st]
-    vz=up*(.30+1.0*amp*(1-.55*jet)+.10*r.normal(size=900)[st]+.02*r.normal(size=n)); vo=(.35+.85*amp*(.35+.65*r.random(n)))*rx*1.05; t0=.34*r.random(n)**1.3; T=2*up*1.22/g_; t=k*T*life-t0; ok=t>0; a,vz,vo,t,amp=[q[ok] for q in (a,vz,vo,t,amp)]; a=a+.10*np.sin(a*7+sd)*t
-    R=rx+vo*t; x=np.cos(a)*R; y=np.sin(a)*(R/rx)*ry; z=vz*t-.5*g_*t*t; vzz=vz-g_*t; ok=z>-.02; x,y,z,vzz,a,vo,amp=[q[ok] for q in (x,y,z,vzz,a,vo,amp)]; px=x*DPU+W/2; py=-(y*.5+z*.8660254)*DPU+H*.72; vx=np.cos(a)*vo*DPU; vy=-(np.sin(a)*vo*.5*ry/rx+vzz*.8660254)*DPU; D=np.zeros((H,W)); hi=np.zeros((H,W)); s=r.random(len(px))
-    for q in np.linspace(0,.020,4): X=np.round(px-vx*q).astype(int); Y=np.round(py-vy*q).astype(int); m=(X>=0)&(X<W)&(Y>=0)&(Y<H); np.add.at(D,(Y[m],X[m]),1-q*22); np.add.at(hi,(Y[m],X[m]),(s[m]>.97)*(q<.01))
-    big=ni.gaussian_filter(D,(1.1,.8)); sheet=ni.gaussian_filter(D,(3.2,2.2)); th=.42; body=(big>th*.62)&(sheet>.16+.30*k); drop=(D>0)&(~body)&(ni.gaussian_filter(D,.8)>.30); edge=body&~ni.binary_erosion(body); up_=body&~np.roll(body,1,0); gx=ni.gaussian_filter(D,(3,3)); lit=gx-np.roll(np.roll(gx,3,1),3,0); tn=2.5+1.5*np.clip(sheet,0,1.4)+2.0*np.clip(lit*1.6,-.6,1)+.9*(big>1.4)+1.2*edge+1.6*up_; tn=ni.gaussian_filter(tn,.5)+.9*(hi>0); tone=np.clip(tn,0,8).astype(int); tone=np.where(drop,np.clip(5+2*(hi>0)+(D>2),0,8).astype(int),tone); m=body|drop; o=np.zeros((H,W,4),np.uint8); o[...,:3]=nine(RAMPS[ramp])[tone]; o[...,3]=m*255; return o,-W//2,-int(H*.72)
+def crown(k,rx,ry,up,sd,n=60000,clump=26,life=1.0,W=760,H=560,ramp=29,ring=True,half=0,wide=1.):
+    """water torn up: tongues of every size, each on its own way, thick at the foot, pinched along its length and torn into beads as it flies; dark air between
+    them; what falls again breaks white on the water. Each is laid down dot by dot: lit on its upper left, dark on its right"""
+    r=np.random.default_rng(sd); T=2*up*1.02/g_; t=k*T*life; I=np.zeros((H,W),int); Zb=np.full((H,W),-1e9); big=max(1.,rx/2.35)**.5*(.62 if rx<1.2 else 1.)
+    def disc(px,py,rad,dep,tone):
+        x0,x1,y0,y1=int(px-rad-1),int(px+rad+2),int(py-rad-1),int(py+rad+2)
+        if x0<0 or y0<0 or x1>=W or y1>=H: return
+        yy,xx=np.mgrid[y0:y1,x0:x1]; dx,dy=(xx+.5-px)/max(rad,.5),(yy+.5-py)/max(rad,.5); d=dx*dx+dy*dy; m=(d<=1)&(dep>=Zb[y0:y1,x0:x1]-.02); l=-.75*dx-.45*dy; v=tone+np.where(l>.42,2,np.where(l>-.05,1,np.where(l>-.55,0,-1))); I[y0:y1,x0:x1]=np.where(m,v,I[y0:y1,x0:x1]); Zb[y0:y1,x0:x1]=np.where(m,dep,Zb[y0:y1,x0:x1])
+    J=[]; m0=int(clump*6.4); c0=r.uniform(0,2*np.pi,7)
+    for j in range(m0): g=r.random()<.62; J.append((c0[r.integers(7)]+r.normal()*.22 if g else r.uniform(0,2*np.pi),r.uniform(.12,1.)**(1.0 if g else 2.0)))
+    for a0,w in sorted(J,key=lambda q:-np.sin(q[0])):
+        show=not half or (np.sin(a0)>0)==(half>0)
+        q=int(40+110*w); s=np.linspace(0,1,q); ph=r.uniform(0,6.3); f=r.uniform(9,17); lean=r.normal()*.16; vz=up*(.16+.92*w)*(.20+.80*s**.9)*r.uniform(.85,1.05); vo=wide*rx*(.16+.95*r.random())*(.25+.75*s)*(.5+.6*w); tt=t-.22*(1-s)*(.4+w)-.10*r.random(); a=a0+lean*s*tt*2+.02*np.sin(s*7+ph); R=rx*(1+.05*np.sin(a0*3+sd))+vo*tt; z=vz*tt-.5*g_*tt*tt; rad=big*(1.4+5.2*w)*(1-s)**.7*(1+.26*np.sin(s*f*1.3+ph))+.55; age=np.clip(k*1.5-.25,0,1); pin=np.sin(s*f*(1.4+w)+ph*2); rad=rad*(1-.35*age)*np.where(age>.05,np.clip((pin+1.05-1.45*age*(.35+.65*s))/.7,.25,1)**.6,1); keep=show&(tt>0)&(z>-.05)&(pin>-1.05+1.45*age*(.35+.65*s)); x,y=np.cos(a)*R,np.sin(a)*R/rx*ry
+        for i in np.nonzero(keep)[0]: disc(x[i]*DPU+W/2,-(y[i]*.5+z[i]*.8660254)*DPU+H*.72,rad[i],-y[i],3 if rad[i]>1.6 else 5)
+        for _ in range(int(3+9*w)):          # (beads thrown ahead of it and beside it)
+            b=r.random(); v=up*(.16+.92*w)*(.55+.62*b); tq=t-.04-.12*r.random(); zz=v*tq-.5*g_*tq*tq
+            e=(r.normal(),r.random(),r.choice([.6,.6,1.1,1.6]))
+            if show and tq>0 and zz>0: aa=a0+e[0]*.10+lean*tq; RR=rx+wide*rx*(.3+.9*e[1])*(.5+.6*w)*tq; disc(np.cos(aa)*RR*DPU+W/2,-(np.sin(aa)*RR/rx*ry*.5+zz*.8660254)*DPU+H*.72,e[2],9.,5)
+    o=np.zeros((H,W,4),np.uint8)
+    if ring:                                 # (at its foot: foam in torn bits, wider and thinner)
+        q=int(170*rx*(1-.55*k)); a=r.uniform(0,2*np.pi,q); den=np.sin(a*3+sd)+np.sin(a*7+1.3*sd)*.7+r.normal(size=q)*.5; a=a[den>-.5+1.3*k]; R=1+.10*r.normal(size=len(a))+.05*np.sin(a*5+sd)+k*.50
+        for i in range(len(a)): 
+            px,py=int(np.cos(a[i])*rx*R[i]*DPU+W/2),int(-np.sin(a[i])*ry*R[i]*.5*DPU+H*.72); L=r.integers(2,9); c_=r.choice([5,6,7,8],p=[.3,.3,.25,.15])
+            if half and (np.sin(a[i])>0)!=(half>0): continue
+            if 2<px<W-12 and 2<py<H-3: I[py,px:px+L]=c_; I[py+1,px+1:px+max(1,L-2)]=3
+    o[...,:3]=nine(RAMPS[ramp])[np.clip(I,1,8)]; o[...,3]=(I>0)*255; return o,-W//2,-int(H*.72)

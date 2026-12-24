@@ -77,7 +77,10 @@ def eyes(man,out,raw): ink.MERGE.pop(15,0); P=[dict(np.load(f'{raw}/eye{i:02d}.n
 def limbs(man,out,raw):
     parts=[]; at=0; m={}
     for k in ('arm','tongue'):
-        z=np.load(f'{raw}/limb_{k}.npz'); f=z['f'].astype(np.float32); f[:,:3]=np.round(f[:,:3]*1024)/1024; f[:,3:6]=np.round(f[:,3:6]*32)/32; f=np.concatenate([f,np.zeros((len(f),1),np.float32)],1); r=[[int(a)//28*32+at,int(n)] for a,n in z['runs']]; b=f.tobytes(); parts.append(b); at+=len(b); m[k]=dict(runs=r); t=z['tex']&np.array([255,240,224],np.uint8); m[k]['tex']=[at,t.shape[1],t.shape[0]]; parts.append(t.tobytes()); at+=t.nbytes
+        z=np.load(f'{raw}/limb_{k}.npz'); f=z['f'].astype(np.float32); f[:,:3]=np.round(f[:,:3]*1024)/1024; f[:,3:6]=np.round(f[:,3:6]*32)/32; f=np.concatenate([f,np.zeros((len(f),1),np.float32)],1); r=[]
+        for a_,n in z['runs']:          # (each point once, and the triangles in the order they are laid over each other)
+            q=f[int(a_)//28:int(a_)//28+int(n)]; u,ix=np.unique(q,axis=0,return_inverse=True); b=u.astype(np.float32).tobytes(); c=ix.astype(np.int32).ravel().tobytes(); r.append([at,len(u),at+len(b),int(n)]); parts+=[b,c]; at+=len(b)+len(c)
+        m[k]=dict(runs=r); t=z['tex']&np.array([255,240,224],np.uint8); m[k]['tex']=[at,t.shape[1],t.shape[0]]; parts.append(t.tobytes()); at+=t.nbytes
     raw_=b''.join(parts); open(f'{out}/limb.bin','wb').write(zstandard.ZstdCompressor(level=19).compress(raw_)); m['bytes']=len(raw_); m['chunks']=10; m['ink']=28; man['limbs']=m; man.pop('ramps',0)
 if __name__=='__main__':
     raw,out=sys.argv[1:3]; want=sys.argv[3:]; f=f'{out}/feast.json'; man=json.load(open(f)); T=np.concatenate([table(r) for _,r in TABLES]); open(f'{out}/inks.bin','wb').write(np.round(T.transpose(0,1,2,3).reshape(len(T),36,3)).clip(0,255).astype(np.uint8).tobytes()); man['inks']=dict(file='inks.bin',w=36,h=len(T)); man['depth']=[D0,D1]

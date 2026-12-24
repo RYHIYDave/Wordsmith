@@ -36,7 +36,7 @@ const CLOSE := {"shake": 1.35, "fall": 0.7, "rise": 0.55, "shut": 1.55, "black":
 const DIVE := 0.42
 const SWIM := 15.0
 ## How hard each strikes, times his own blow; and what is left of it for one it has struck a moment ago (eye_feast_boss.gd).
-const HURTS := {"arm": 1.0, "sweep": 0.85, "bite": 2.1, "surge": 0.6, "wreck": 1.3, "eye": 1.35, "rake": 0.9, "jaws": 1.9, "wave": 1.5, "wavelow": 0.8, "clench": 0.7, "beam": 1.5}
+const HURTS := {"arm": 1.0, "sweep": 0.85, "bite": 2.1, "surge": 0.6, "wreck": 1.3, "eye": 1.35, "rake": 0.9, "jaws": 1.9, "wave": 1.5, "wavelow": 0.8, "clench": 0.7, "beam": 1.5, "gulp": 0.9}
 const LEAST_LIFE := {"front": -3.27, "side": 3.05, "sv": 5.4}
 ## What he does, one after another, in each act; at its end from `again` on. (A move that cannot be made now is passed over.)
 const DECK := {1: ["arm", "arm", "spit", "arm", "bite", "arm", "eye", "arm", "spit", "arm", "bite", "arm", "eye", "arm"],
@@ -743,6 +743,28 @@ func turn_over(what: String, p: Vector2, ev: Array) -> void:
 		isle = {"u": clampf(p.x, 3.7, 13.3), "v": 6.0, "ru": 3.3, "rv": 2.7, "k": 0.0}
 
 
+## Which of his three gulps it is (0 to 2; 3: all of it is drunk) and how far on in it, 0 to 1.
+const GULPS := 3
+static func gulp_at(t: float) -> Vector2:
+	var a: float = DRINK["split"]
+	var x := (t - a) / (float(DRINK["sink"]) - a) * GULPS
+	if x <= 0.0:
+		return Vector2.ZERO
+	return Vector2(GULPS, 0.0) if x >= GULPS else Vector2(floorf(x), x - floorf(x))
+
+
+## How hard he draws now, 0 to 1: in with his breath, then his jaws go to and he swallows.
+static func draws(t: float) -> float:
+	var g := gulp_at(t)
+	return smoothstep(0.0, 0.16, g.y) * (1.0 - smoothstep(0.60, 0.70, g.y))
+
+
+## How much of the water is gone, 0 to 1: a step with every gulp.
+static func gone_down(t: float) -> float:
+	var g := gulp_at(t)
+	return minf(1.0, (g.x + smoothstep(0.12, 0.66, g.y)) / GULPS)
+
+
 ## (it comes twice: the first lower, the second DRINK gap later, as high as a house)
 func wave_v(n := 0) -> float:
 	return lerpf(-7.0, 15.0, (float(mv["t"]) - float(DRINK["back"]) - n * float(DRINK["gap"])) / float(DRINK["cross"]))
@@ -751,10 +773,17 @@ func wave_v(n := 0) -> float:
 func _drink(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 	var t: float = mv["t"]
 	light = light.lerp(Vector2(8.5, -4.6), minf(1.0, dt * 5.0))
-	if t > DRINK["split"] and t < DRINK["lie"]:
-		# (all of it runs to him, and pulls)
-		var k := smoothstep(float(DRINK["split"]), float(DRINK["sink"]), t) * (1.0 - smoothstep(float(DRINK["lie"]) - 0.6, float(DRINK["lie"]), t))
-		ev.append({"t": "pull", "du": (8.5 - p.x) * 0.05 * k * dt * DRINK["pull"], "dv": -float(DRINK["pull"]) * k * dt})
+	# THREE GULPS: with each all of it runs to him and drags the hero along: he must run against it; who is drawn to the edge is bitten and spat back
+	var g := gulp_at(t)
+	var k := draws(t)
+	if k > 0.0:
+		ev.append({"t": "pull", "du": (8.5 - p.x) * 0.16 * k * dt, "dv": -float(DRINK["pull"]) * k * dt})
+		if p.y < 0.62 and k > 0.5 and int(mv.get("bit", 0)) != int(g.x) + 1 and not dodging:
+			mv["bit"] = int(g.x) + 1
+			_hurt(ev, "gulp", Vector2(0.0, 3.4), 0.34)
+	if int(mv.get("gulps", 0)) < int(g.x) + 1 and g.y > 0.0:
+		mv["gulps"] = int(g.x) + 1
+		ev.append({"t": "gulps", "n": int(g.x)})
 	for q in [["first", "told", "waveComes"], ["second", "told2", "waveComes2"]]:
 		if t > float(DRINK[q[0]]) and not mv.get(q[1], false):
 			mv[q[1]] = true

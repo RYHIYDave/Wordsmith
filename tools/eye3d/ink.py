@@ -40,9 +40,11 @@ def paint(z,rows=HEAD,dpu=DPU,edge=True):
     out[al]=(1+row*9+tone)[al]; hi=(spd**60*(K>.25)>.55)&wet&al&(vis<.75); d=np.where(al,D,99.); ro=lambda a,dy,dx: np.roll(np.roll(a,dy,0),dx,1); far=np.zeros((H,W),bool); same=np.ones((H,W),bool); chg=np.zeros((H,W),bool); step=.42
     for dy,dx in ((0,1),(1,0),(0,-1),(-1,0)): q=(d-ro(d,dy,dx)>step); far|=q; same&=~(q&(ID!=ro(ID,dy,dx)))
     for dy,dx in ((0,1),(1,0)): chg|=(ID!=ro(ID,dy,dx))&np.isin(ID,(4,5,1,9,10))&np.isin(ro(ID,dy,dx),(6,7,8))
-    out[hi]=2*n+2; soft=far&same&~chg&al; hard=(far|chg)&al&~soft; m=soft&(out<=n); out[m]=(1+row*9+np.maximum(tone-2,0))[m]; m=hard&(out<=n); out[m]=(1+n+row*9+tone)[m]; out[(ID==14)&al]=2*n+1
+    skin=np.isin(ID,(4,5,9,10,11,16,17)); few=np.random.default_rng(4).random((H,W))>.86; wetq=hi&skin&few; out[hi&~skin]=2*n+2;     # (wet skin: a few single dots of its own lightest tone)
+    soft=far&same&~chg&al; hard=(far|chg)&al&~soft; m=soft&(out<=n); out[m]=(1+row*9+np.maximum(tone-2,0))[m]; m=hard&(out<=n); out[m]=(1+n+row*9+tone)[m]; out[(ID==14)&al]=2*n+1
     if edge: ed=ni.binary_dilation(al)&~al; out[ed]=2*n+3
-    return tidy(out,n).astype(np.uint8 if n<=126 else np.int32),dict(n=Ns,d=np.where(al,D,np.nan),vis=np.where(al,vis,0),ao=np.where(al,AO,0),al=al)
+    out=tidy(out,n); q=wetq&(out>0)&(out<=n); out[q]=(1+row*9+8)[q]
+    return out.astype(np.uint8 if n<=126 else np.int32),dict(n=Ns,d=np.where(al,D,np.nan),vis=np.where(al,vis,0),ao=np.where(al,AO,0),al=al)
 NL,VL,DL,D0,D1=11,7,160,-9.,15.
 def tidy(k,n):
     """no single dots of a tone of their own: what has no neighbour like itself takes the commonest one's"""

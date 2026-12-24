@@ -167,9 +167,11 @@ func _feast(dt: float) -> void:
 		if f2 != null:
 			var k: String = f2.mv.get("k", "")
 			if k in ["spit", "eye"]:
-				at = Vector2((float(f2.mv["u"]) - 8.5) * 22.0, -168.0)
-				want = 0.75
-				pull = 0.22
+				# (all of him under his bar, his lid clear of it, and the hero over the buttons)
+				at = Vector2((float(f2.mv["u"]) - 8.5) * 22.0, -234.0)
+				want = 0.70
+				pull = 0.12
+				fast = 5.0
 			elif k == "drink":
 				at = Vector2(0, -232.0)
 				want = 0.63
@@ -189,8 +191,8 @@ func _feast(dt: float) -> void:
 				want = 0.86 + 0.5 * smoothstep(1.2, 2.2, f2.ph_t if f2.mode == "swallow" else 0.0)
 				pull = 0.1
 			elif f2.mode == "won":
-				at = FeastShow.uv(f2.isle.get("u", 8.5), f2.isle.get("v", 6.0)) + Vector2(0, -120.0)
-				want = 0.86
+				at = FeastShow.uv(f2.isle.get("u", 8.5), f2.isle.get("v", 6.0)) + Vector2(0, -218.0)
+				want = 0.68
 				pull = 0.1
 		to = (mid + at).lerp(o + Vector2(0, -90.0), pull) - o
 	zoom += (want - zoom) * (1.0 - exp(-dt * fast))
@@ -393,11 +395,6 @@ func _camera(dt: float) -> void:
 			var at0 := F.stone_to_world(stone, F.HIS_PLACE.x, F.HIS_PLACE.y)
 			over = (hero.world.x + hero.world.y - at0.x - at0.y) * 8.0 + CLOSE_BY
 			want = minf(want, SCREEN.y / clampf(over + UNDER_HERO, VIEW["h"], 452.0))
-	# (HE EATS THE FLOOR: while he stands out of the water before the far side all of him is seen, his eye under his bar)
-	var up := FeastShow.tall() if here else 0.0
-	if up > 0.0:
-		over = (hero.world.x + hero.world.y - stone.x - stone.y) * 8.0 + up
-		want = minf(want, SCREEN.y / clampf(over + UNDER_HERO, VIEW["h"], 472.0))
 	zoom += (want - zoom) * (1.0 - exp(-dt * VIEW["ease"]))
 	if absf(want - zoom) < 0.004:
 		zoom = want

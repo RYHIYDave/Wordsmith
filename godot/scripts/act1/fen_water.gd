@@ -8,8 +8,8 @@ extends RefCounted
 
 static var ON := false
 const MOST := 14
-## HE DRINKS, the longer way of it: over four seconds from when his mouth is open till it is dry (eye_feast.gd DRINK has the names).
-const DRINK := {"split": 0.9, "sink": 5.2, "lie": 6.8, "back": 7.9, "cross": 1.6, "gap": 0.9, "first": 7.45, "second": 7.85, "long": 10.9, "pull": 1.5}
+## HE DRINKS in three great gulps: over four seconds from when his mouth is open till it is dry (eye_feast.gd DRINK has the names).
+const DRINK := {"split": 0.9, "sink": 5.2, "lie": 6.8, "back": 7.9, "cross": 1.6, "gap": 0.9, "first": 7.45, "second": 7.85, "long": 10.9, "pull": 3.1}
 ## (how far the water goes down along the stone's wall till it is gone, dots)
 const FALLS := 84.0
 
@@ -30,6 +30,7 @@ uniform float wall = 25.0;
 uniform float whole = 1.0;                       // 0: only an island of it is left
 uniform vec4 touch[14];                          // what stands in the water: where, half how wide, how hard it stirs it (over 1.5: he, and how much wider than deep)
 uniform int touched = 0;
+uniform float solid = 0.0;                       // 1: nothing is bitten out of the stone
 uniform float sunk = 0.0;                        // how far the water has gone down along the wall, in dots
 uniform vec4 drinks = vec4(0.0);                 // his mouth, how hard he draws (0 to 1), how far it has run
 const vec3 DUSK[9] = vec3[](vec3(0.094, 0.082, 0.184), vec3(0.114, 0.102, 0.216), vec3(0.145, 0.129, 0.259), vec3(0.180, 0.165, 0.306), vec3(0.227, 0.208, 0.361), vec3(0.282, 0.263, 0.420), vec3(0.353, 0.329, 0.494), vec3(0.447, 0.420, 0.580), vec3(0.541, 0.518, 0.651));
@@ -47,7 +48,8 @@ float shone(vec2 q, float high) {
 	if (lamp.w < 0.01) return 0.0;
 	vec2 d = (q - stone.xy) / 1.202;
 	vec3 v = (lamp.xyz - vec3(d.x, high, (d.y + high * 0.8660254) * 2.0)) / 44.0;
-	return max(0.0, v.y) * pow(max(0.6, dot(v, v)), -1.5) * 65.86 * lamp.w;
+	float d2 = max(0.6, dot(v, v));
+	return d2 > 900.0 ? 0.0 : max(0.0, v.y) * inversesqrt(d2) / d2 * 65.86 * lamp.w;
 }
 int lit(vec2 q, float n) {
 	// (from under the water only what stands beside him has some of his light; from over it: `gilt`)
@@ -71,7 +73,12 @@ vec3 gilt(vec3 c, vec2 q, float n) {
 	int k = clamp(int(dot(c, vec3(0.3, 0.59, 0.11)) * 14.5) + z + 1, 0, 8);
 	return mix(c * 1.12, HIS[z * 9 + k], z == 2 ? 0.70 : z == 1 ? 0.62 : 0.50);
 }
-vec3 open_water(vec2 q0, float n, int st) {
+/** (the ground's own water: never seen, it lies free over the one sheet) */
+vec3 open_water(vec2 q0, float n, int st) { return DUSK[3]; }
+/** THE WATER, all of it. */
+vec3 sheet(vec2 q0) {
+	// (under his whole stone nobody sees it)
+	if (solid > 0.5 && abs(q0.x - stone.x) < stone.z - 6.0 && abs(q0.y - stone.y) < stone.w - 6.0) return DUSK[1];
 	vec2 q = q0;
 	q.x += floor(2.4 * sin(q0.y * 1.75 + t * 0.9) + 1.7 * sin(q0.y * 0.61 + 1.0 - t * 0.6) + 0.5);
 	vec2 s0 = q + vec2(t * 5.0, 0.0);
@@ -92,9 +99,13 @@ vec3 open_water(vec2 q0, float n, int st) {
 	for (int i = 0; i < touched; i++) {
 		vec4 c = touch[i];
 		vec2 e = (q0 - c.xy) * vec2(1.0, c.w > 1.5 ? c.w : 1.9);
-		if (abs(e.x) > c.z + 330.0 || abs(e.y) > c.z + 330.0) continue;
-		float d = length(e) - c.z + 2.0 * sin(atan(e.y, e.x) * 5.0 + float(i));
-		if (d > -3.0 && d < 1.5 && hh(vec2(floor(atan(e.y, e.x) * 14.0 + 50.0), float(i))) > 0.12) line = 1.0;
+		if (abs(e.x) > c.z + 260.0 || abs(e.y) > c.z + 260.0) continue;
+		float d = length(e) - c.z;
+		if (abs(d) < 12.0) {
+			float a = atan(e.y, e.x);
+			d += 2.0 * sin(a * 5.0 + float(i));
+			if (d > -3.0 && d < 1.5 && hh(vec2(floor(a * 14.0 + 50.0), float(i))) > 0.12) line = 1.0;
+		}
 		if (d > 0.0) ripple += 0.42 * min(c.w, 1.0) * sin(d * 0.165 - t * 2.6) * exp(-d * 0.0125);
 	}
 	float o = T.r * 2.0 - 1.0 + ripple;
@@ -103,7 +114,7 @@ vec3 open_water(vec2 q0, float n, int st) {
 	vec3 c = DUSK[k];
 	if (sin(q0.y * 0.9 + 7.0 * sin(q0.x * 0.011 + q0.y * 0.05)) > 0.72) c *= 0.82;
 	// HIS GOLD on it: green at its rim, gold at its heart, torn by the strokes and the rings
-	float g = log2(1.0 + 30.0 * shone(q0, -24.0 - sunk * 0.9) * 0.40) / 4.6;
+	float g = lamp.w < 0.01 ? 0.0 : log2(1.0 + 12.0 * shone(q0, -24.0 - sunk * 0.9)) / 4.6;
 	vec2 e = q0 - glow.xy;
 	e.x += floor(sin(q0.y * 0.16 + t * 2.1) * 2.2);
 	float r = length(e / vec2(196.0, 104.0));

@@ -62,9 +62,26 @@ def ends(out):
     LM=None
     for i in range(9):
         if have(out,f'peel{i}'): continue
-        if LM is None: v0,t0,e0=EY.lids(1.15); LM=(v0,t0,e0,pointy(v0,t0)[0])
-        v0,t0,e0,pt0=LM; o=[.10,.22,.34,.5,.72,.95,1.2,1.45,1.7][i]; M=EY.facing(0,.2); u,w=np.meshgrid(np.linspace(-np.pi,np.pi,140),np.linspace(-1.5,1.5,90),indexing='ij'); ph=np.sign(u)*(np.abs(u)*(1-.30*min(o,1))+o*.62*np.exp(-(w/1.1)**2)*(1-np.abs(u)/np.pi)); jag=.12*o*fbm(np.stack([w*2.4,np.sign(u)*3,u*0],-1).astype(F),3); cu=1+.42*np.clip(o-.3,0,2)*np.exp(-np.abs(u)/.5)*np.exp(-(w/1.2)**2); X=np.stack([np.sin(ph+jag)*np.cos(w)*1.62*cu,np.sin(w)*1.0*cu,np.cos(ph+jag)*np.cos(w)*1.02*cu],-1); sw=1+.10*i/8; Q=Things().put([surf(X[70:]@M.T*sw,'white'),surf(X[:70]@M.T*sw,'white')]); sk=meat(); s=rested(add_mesh('lids',(v0*sw)@M.T,t0,sk,dict(lid=np.ones(len(v0)),edge=e0,pt=pt0)),v0+(0,1.2,8.7)); Q.o.append(s); g=block(.86*(.6+.4*min(1,o)),5); Q.put([('gold',(g[1]*(1.1,.72,.75))@np.eye(3)@M.T,g[2],dict(pt=np.full(len(g[1]),.5)))])
-        sv,st_=EY.stub(); q=rested(add_mesh('stub',sv,st_,sk,dict(lid=np.zeros(len(sv)),edge=np.zeros(len(sv)),pt=np.full(len(sv),.5))),sv+(3,0,0)); Q.o.append(q); (av,at_),(bv,bt)=EY.hung(lambda p:M@p,7); Q.put([('raw',av,at_,dict(pt=np.full(len(av),.5))),('slime',bv,bt,{})]); save(out,f'peel{i}',Q,M[:,2]*2.3+(0,0,-.35)); Q.away()
+        if LM is None: v0,t0,e0=EY.lids(1.22); LM=(v0,t0,e0,pointy(v0,t0)[0])
+        # (0 to 2: his slit gapes and tears on into the white, up and down; 3 to 8: the ball splits along it and three cracks more, and its skin rolls back in thick leaves
+        # from what is in it: red flesh, veins, the jelly that wells up)
+        v0,t0,e0,pt0=LM; o=[0,0,0,.16,.36,.60,.86,1.14,1.42][i]; tear=[.18,.30,.46,.5,.5,.5,.5,.5,.5][i]; M=EY.facing(0,.2); sw=1+.12*i/8; Q=Things(); sk=meat(); em=eyem(); R3=np.array([1.62,1.0,1.02])
+        cut=[np.pi/2,-np.pi/2,.42,np.pi-.30,-.55,np.pi+.62] if i>2 else [np.pi/2,-np.pi/2]; cut=np.sort(np.mod(cut,2*np.pi))
+        for q in range(len(cut)):
+            a0,a1=cut[q],cut[(q+1)%len(cut)]+(2*np.pi if q==len(cut)-1 else 0); W_,V_=np.meshgrid(np.linspace(0,1,44),np.linspace(0,1,46),indexing='ij'); th=V_*1.75+.004; nz=fbm(np.stack([th*3.1+q*0,np.where(W_<.5,a0,a1)*2.,0*th],-1).astype(F),3); g=(.035+.10*min(o,1))*(1+.8*np.exp(-(th/.25)**2)) if i>2 else .5*tear*np.exp(-(th/(.30+.42*tear))**2)/np.maximum(np.sin(th),.10)*.55; g=np.clip(g*(1+.5*nz),0,(a1-a0)*.42); A=a0+g+(a1-a0-2*g)*W_; S0=np.stack([np.sin(th)*np.cos(A),np.sin(th)*np.sin(A),np.cos(th)],-1)
+            rest=S0*R3; P0=rest.copy(); am=(a0+a1)/2; e=np.array([np.cos(am),np.sin(am)*.8,0]); e/=np.linalg.norm(e)
+            if o:                              # (each leaf bends back about its foot, its tip rolled out)
+                tf=np.arcsin(min(.93,1/np.hypot(np.cos(am)/.80,np.sin(am)/.60)))+.06; roll_=np.clip(1-th/tf,0,1)**.8*o*1.55*(1+.25*np.sin(am*5)); foot=np.stack([np.sin(tf)*np.cos(am)*R3[0],np.sin(tf)*np.sin(am)*R3[1],np.cos(tf)*R3[2]+.10*min(o,1)]); d=P0-foot; l=np.maximum(-(d@e),0); s_=np.cumsum(np.gradient(l,axis=1)*0+0,axis=1); ang=roll_; c,sn=np.cos(ang),np.sin(ang); out_=d@e; up=d[...,2]; P0=foot+(d-out_[...,None]*e-up[...,None]*np.array([0,0,1.]))+(out_*c+up*sn)[...,None]*e+(-out_*sn+up*c)[...,None]*np.array([0,0,1.])
+            k=np.arange(44*46).reshape(44,46); T_=np.array([f for a in range(43) for b_ in range(45) for f in ((k[a,b_],k[a+1,b_+1],k[a+1,b_]),(k[a,b_],k[a,b_+1],k[a+1,b_+1]))])
+            sh=rested(add_mesh('leaf_',(P0.reshape(-1,3)*sw)@M.T,T_,em,dict(slit=np.full(44*46,.10+.10*min(i,2)))),rest.reshape(-1,3)); Q.o.append(sh)
+            if o: N_=np.cross(np.gradient(P0,axis=0),np.gradient(P0,axis=1)); N_/=np.maximum(np.linalg.norm(N_,axis=2,keepdims=True),1e-9); N_*=np.sign((N_*S0).sum(2)).mean() or 1; inn=(P0-N_*.05).reshape(-1,3)*sw; Q.put([('raw',inn@M.T,T_,dict(pt=np.full(len(inn),.62)))])
+        A,B_=np.meshgrid(np.linspace(0,2*np.pi,90),np.linspace(0,np.pi*.62,50),indexing='ij'); S1=np.stack([np.sin(B_)*np.cos(A),np.sin(B_)*np.sin(A),np.cos(B_)],-1); lum=fbm((S1*2.6+3).astype(F),4); r1=(.80 if i<3 else .62)+.16*np.abs(lum)+.16*lum; Q.put([surf((S1*R3*(r1[...,None]))@M.T*sw,'raw')])
+        if i>2:                                # (the jelly: round heaps of it, wet, among threads)
+            rr_=np.random.default_rng(11); 
+            for z in range(9):
+                a=rr_.uniform(0,6.28); b=rr_.uniform(0,.55); c0=np.array([np.sin(b)*np.cos(a),np.sin(b)*np.sin(a),np.cos(b)])*R3*(.62+.16*o); rad=rr_.uniform(.10,.24)*(.8+.3*o); A2,B2=np.meshgrid(np.linspace(0,2*np.pi,28),np.linspace(0,np.pi,16),indexing='ij'); S2=np.stack([np.sin(B2)*np.cos(A2),np.sin(B2)*np.sin(A2),np.cos(B2)],-1); Q.put([surf((c0+S2*rad*(1+.25*fbm((S2*2+z).astype(F),2))[...,None])@M.T*sw,'slime' if z%3 else 'raw')])
+        s=rested(add_mesh('lids',(v0*sw)@M.T,t0,sk,dict(lid=np.ones(len(v0)),edge=e0,pt=pt0)),v0+(0,1.2,8.7)); Q.o.append(s)
+        sv,st_=EY.stub(); q=rested(add_mesh('stub',sv,st_,sk,dict(lid=np.zeros(len(sv)),edge=np.zeros(len(sv)),pt=np.full(len(sv),.5))),sv+(3,0,0)); Q.o.append(q); (av,at_),(bv,bt)=EY.hung(lambda p:M@p,7); Q.put([('raw',av,at_,dict(pt=np.full(len(av),.5))),('slime',bv,bt,{})]); save(out,f'peel{i}',Q,M[:,2]*(2.3 if i<3 else 1.9)+(0,0,-.35 if i<3 else .1)); Q.away()
     for i in range(11):
         if have(out,f'jelly{i:02d}'): continue
         k=(i+.6)/11; r=np.random.default_rng(12); P=[]

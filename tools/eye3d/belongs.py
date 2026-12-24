@@ -58,6 +58,29 @@ def wrecks(out):
             n=f'wreck{f*3+i:02d}'
             if have(out,n): continue
             P=getattr(T,k)(); M=[R(.12,-.10,.2),R(0,-.02,-.24),R(0,0,.2)][i] if f==0 else turn((.12,1,.2),(f-1)/6*2*np.pi)@R(.35,0,.3); o=(0,0,([.72,.30,.24][i] if f==0 else 0)+24*L_); Q=Things().put(turned(P,M,o),[p[1] for p in P]); save(out,n,Q,(0,-3.,5.)); Q.away()
+def drop(r,l,sd,kind='water'):
+    """a drop as it flies: a round head, a thin tail bent behind it"""
+    q=np.random.default_rng(sd); b=q.normal()*.10; t=np.linspace(0,1,9); k,v,tr,at=wood(np.stack([b*t*t,0*t,l*t],1),r*np.array([.55,1.,.95,.72,.5,.34,.22,.14,.05]),1.,sd,9,split=0.); return kind,v,tr,dict(pt=np.full(len(v),.5))
+def rag(kind,l,w,sd):
+    """a torn leaf of something, curled"""
+    q=np.random.default_rng(sd); U,V=np.meshgrid(np.linspace(-1,1,15),np.linspace(0,1,15),indexing='ij'); ed=np.sqrt(np.clip(np.sin(np.pi*np.clip(V,.02,.98)),0,1))*(1+.45*fbm(np.stack([V*4+sd,np.sign(U)*3,0*U],-1).astype(F),3)); X=np.stack([U*w*ed,.12*l*np.sin(V*5+sd)+.5*w*U*U,(V-.5)*l],-1); k=np.arange(225).reshape(15,15); T_=[f for i in range(14) for j in range(14) for f in ((k[i,j],k[i+1,j],k[i+1,j+1]),(k[i,j],k[i+1,j+1],k[i,j+1]))]; return kind,X.reshape(-1,3),np.array(T_),dict(pt=np.full(225,.5))
+def lily(R,sd):
+    """a leaf of the swamp's lilies: its notch, its rim turned up"""
+    q=np.random.default_rng(sd); a,r=np.meshgrid(np.linspace(.16,2*np.pi-.16,60),np.linspace(0,1,12),indexing='ij'); e=1+.05*np.sin(a*7+sd); X=np.stack([np.cos(a)*r*R*e,np.sin(a)*r*R*e,.10*R*r**6+.03*R*np.sin(a*5+sd)*r],-1); k=np.arange(720).reshape(60,12); T_=[f for i in range(59) for j in range(11) for f in ((k[i,j],k[i+1,j],k[i+1,j+1]),(k[i,j],k[i+1,j+1],k[i,j+1]))]; return 'leaf',X.reshape(-1,3),np.array(T_),dict(vein=(np.abs(np.sin(a*4.5))<.10).astype(F).ravel(),r=r.ravel().astype(F))
+def drift(out):
+    """what floats in his swamp, that he drinks and the wave throws back: lilies 0 to 3, planks 4 to 6, a chest 7, 8, a soldier's shield 9, 10, reeds 11, 12, a spear 13"""
+    KIND['leaf']=mats.leafm
+    for i in range(14):
+        n=f'drift{i:02d}'
+        if have(out,n): continue
+        if i<4: P=turned([lily([.50,.38,.46,.34][i],i)],turn((1,.3*(i-1),0),[.06,.10,.55,.8][i])@turn((0,0,1),i*1.9))
+        elif i<7: P=turned([plank((-.75+.1*i,0,0),(.55,0,0),(0,0,1),.13,.05,i)]+([plank((-.5,.22,.02),(.62,.20,0),(0,0,1),.12,.05,i+9)] if i==5 else []),turn((0,0,1),[.3,-.5,.9][i-4])@turn((0,1,0),[.0,.25,-.4][i-4]))
+        elif i<9: P=[wood([(-.42,0,0),(-.2,0,0),(0,0,0),(.2,0,0),(.42,0,0)],[.24,.31,.33,.31,.24],1.,i,16,split=0.)]+[('iron',)+wood([(x-.035,0,0),(x+.035,0,0)],[.335 if abs(x)<.2 else .31],1.,i,16)[1:] for x in (-.26,.26)]; P=turned(P,turn((0,0,1),.5+i)@turn((0,1,0),.9*(i-7)))
+        elif i<11:
+            g=np.linspace(0,2*np.pi,26,endpoint=False); v=np.vstack([(0,0,.10),np.stack([np.cos(g)*.25,np.sin(g)*.25,0*g+.06],1),np.stack([np.cos(g)*.5,np.sin(g)*.5,0*g],1)]); t=[(0,1+a,1+(a+1)%26) for a in range(26)]+[f for a in range(26) for f in ((1+a,27+a,27+(a+1)%26),(1+a,27+(a+1)%26,1+(a+1)%26))]; P=turned([('wood',v,np.array(t),{}),ring((0,0,0),(0,0,1),.5,.045,'iron'),('iron',)+wood([(0,0,.04),(0,0,.19)],[.13,.07],1.,3,10,split=0.)[1:]],turn((1,0,0),[.35,1.2][i-9])@turn((0,1,0),.4))
+        elif i<13: P=[(('weed',)+wood([(-.9,j*.05-.1,0),(-.2,j*.06-.1+.05*np.sin(j),.05),(.5,j*.09-.18,.08-.02*j),(.95+.1*(j%3),j*.13-.25,.02)],[.035,.03,.022,.006],.6,j+i,6,split=0.)[1:]) for j in range(5)]; P=turned(P,turn((0,0,1),.5*(i-11)-.2))
+        else: P=[wood([(-1.1,0,0),(.9,0,.03)],[.035],1.,4,8),('iron',)+wood([(.88,0,.03),(1.0,0,.03),(1.25,0,.03)],[.05,.085,.005],.5,5,8,split=0.)[1:]]
+        P=turned(P,np.eye(3),(0,0,24*L_)); Q=Things().put(P); save(out,n,Q); Q.away()
 def small(out):
     r=np.random.default_rng(6)
     for i in range(6):
@@ -69,9 +92,12 @@ def small(out):
     for i in range(24):
         n=f'fly{i:02d}'
         if have(out,n): continue
-        if i<8: P=turned(B,turn((.4,1,.3),i/8*2*np.pi)); 
-        else:
-            k='water' if i<12 else 'weed' if i<16 else 'flesh'; q=block([.16,.28,.27,.2][(i-8)//4],i+40); v=q[1]*np.array([.55,.5,1.7]) if i<12 else q[1]*np.array([1.2,.6,.9]); P=turned([(k,v,q[2],dict(pt=np.full(len(v),.5)))],turn((0,1,0),i*1.3))
+        if i<8: P=turned(B,turn((.4,1,.3),i/8*2*np.pi))
+        elif i<12: P=[drop(.05+.022*(i%4),.34-.05*(i%3),i)]                                  # water
+        elif i<16: P=[rag('weed',.42,.13,i)]+[weed((.05,0,.1),.22,i)]                       # moss and weed, torn
+        elif i<20: P=[rag('flesh',.40,.17,i)]                                               # of his own mouth
+        else: P=[drop(.07+.02*(i%4),.40-.05*(i%3),i,'slime')]                               # slime, his light in it
+        if 8<=i<20 or i>=20: P=turned(P,turn((0,1,0),(i%4)*1.1-.8)@turn((1,0,0),.5*(i%3)))
         P=turned(P,np.eye(3),(0,0,24*L_)); Q=Things().put(P); save(out,n,Q,(0,-2.,1.5) if i>=20 else None); Q.away()
     for i in range(5):
         if have(out,f'piece{i}'): continue
@@ -110,7 +136,7 @@ def silt(out):
     for i,(x,z,s,a) in enumerate(((-560,560,1.4,.3),(780,-330,1.3,-.5),(-1000,120,1.2,.9),(860,640,1.3,-.2))): P=[T.wagon,T.ram,T.mast,boat][i](); Q.put(turned(P,turn((0,0,1),a)@turn((0,1,0),.12),(x*L_,-z*L_,D+.35),s*(.6 if i==3 else 1)),[p[1] for p in P])
     H=Him(); H.pose(Pose(al=35,eye=(0,-3.4,8.4),at=(0,376*L_,0))); save(out,'bed',Q,(0,376*L_-3.4,8.4),-99.,(-1000,-785,1000,445),6,H.all); Q.away()
 if __name__=='__main__':
-    out=sys.argv[1]; W=dict(hulk=hulks,wreck=wrecks,small=small,rim=rims,bed=silt)
+    out=sys.argv[1]; W=dict(drift=drift,hulk=hulks,wreck=wrecks,small=small,rim=rims,bed=silt)
     try:
         import belly; W.update(belly.W)
     except ImportError: pass

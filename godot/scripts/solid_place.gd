@@ -580,10 +580,10 @@ func _mat(code: String) -> ShaderMaterial:
 		m.shader.code = (NUMBERS_SEA if code == NUMBERS else code).replace("//CLOUDED", "").replace("//SEA", FenWater.SEA if FenWater.ON else SEA)
 		if FenWater.ON:
 			# (its strokes dot by dot)
-			m.shader.code = m.shader.code.replace("floor(at / 2.0) * 2.0", "floor(at)")
+			m.shader.code = m.shader.code.replace("floor(at / 2.0) * 2.0", "floor(at)").replace("float n = threads(q);\n	COLOR = vec4(open_water(q, n, lit(q, n)), 1.0);", "COLOR = vec4(sheet(q), 1.0);")
 		if FenWater.ON and code == NUMBERS:
 			# (the ground gives its water free: all of it is the one sheet under it, with the mirrors on it; black under a bitten edge)
-			m.shader.code = m.shader.code.replace("		COLOR = vec4(c, a);", "		if (bitten > 0 && gone(floor(at))) { a = 0.0; if (!gone(floor(at) - vec2(0.0, 25.0))) { c = vec3(0.10, 0.10, 0.125); a = 1.0; if (!gone(floor(at) - vec2(0.0, 3.0))) c = vec3(0.36, 0.35, 0.36); else if (gone(floor(at) - vec2(0.0, 19.0))) c *= 0.55; } }\n		else if (n >= rows.x + 9 && n < rows.x + 18) { float r = floor(floor(at.y) / 4.0); a = hh(vec2(r, floor(t * 2.0 + r * 0.31))) > 0.30 && !drunk ? 1.0 : 0.0; c = vec3(0.030, 0.045, 0.052) * (1.0 + 0.42 * float(n - rows.x - 9)); }\n		else if (n >= rows.x && n < rows.x + 27) a = 0.0;\n		else c = gilt(c, q, w);\n		COLOR = vec4(c, a);")
+			m.shader.code = m.shader.code.replace("float w = threads(q);", "float w = 0.36;").replace("		COLOR = vec4(c, a);", "		if (bitten > 0 && gone(floor(at))) { a = 0.0; if (!gone(floor(at) - vec2(0.0, 25.0))) { c = vec3(0.10, 0.10, 0.125); a = 1.0; if (!gone(floor(at) - vec2(0.0, 3.0))) c = vec3(0.36, 0.35, 0.36); else if (gone(floor(at) - vec2(0.0, 19.0))) c *= 0.55; } }\n		else if (n >= rows.x + 9 && n < rows.x + 18) { float r = floor(floor(at.y) / 4.0); a = hh(vec2(r, floor(t * 2.0 + r * 0.31))) > 0.30 && !drunk ? 1.0 : 0.0; c = vec3(0.030, 0.045, 0.052) * (1.0 + 0.42 * float(n - rows.x - 9)); }\n		else if (n >= rows.x && n < rows.x + 27) a = 0.0;\n		else c = gilt(c, q, w);\n		COLOR = vec4(c, a);")
 		m.set_shader_parameter("tones", _tones)
 		m.set_shader_parameter("net", sea["net"])
 		m.set_shader_parameter("bed", sea["bed"])

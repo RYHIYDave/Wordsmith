@@ -17,12 +17,14 @@ uniform float hurt_at = 1.0;
 uniform float wet = 0.0;
 uniform float flip = 0.0;
 uniform float clock = 0.0;
+uniform float run = 0.0;       // how much water still runs off it, 1 to 0
 uniform float inside = 0.0;    // 1: in his stomach, where no evening is
 const float K = 1.202;
 const float C30 = 0.8660254;
 const float LEN = 44.0;
 const vec3 SUN = vec3(-0.6049, 0.6829, 0.4098);
 const vec3 CAM = vec3(0.0, 0.5, 0.8660254);
+const vec3 SUNCAM = vec3(-0.3284, 0.6422, 0.6926);
 varying vec3 way;
 varying vec3 nor;
 varying vec3 at;
@@ -55,20 +57,23 @@ bool on_stone(vec2 p) {
 	return !(isle.z > 0.0 && out_of(isle, q) > 0.0);
 }
 
-/** A joint between joints: rounded, so that no bend of his shows a corner. */
-vec4 joint(float u) {
+/** A joint between joints: rounded, so that no bend of his shows a corner; `go` the way it runs there. */
+vec4 joint(float u, out vec3 go) {
 	int i = clamp(int(u), 0, 31);
 	float f = u - float(i);
 	vec4 a = J[max(0, i - 1)], b = J[i], c = J[i + 1], d = J[min(32, i + 2)];
-	return 0.5 * (2.0 * b + (c - a) * f + (2.0 * a - 5.0 * b + 4.0 * c - d) * f * f + (3.0 * b - a - 3.0 * c + d) * f * f * f);
+	vec4 p = c - a, q = 2.0 * a - 5.0 * b + 4.0 * c - d, r = 3.0 * b - a - 3.0 * c + d;
+	go = (p + 2.0 * q * f + 3.0 * r * f * f).xyz;
+	return 0.5 * (2.0 * b + p * f + q * f * f + r * f * f * f);
 }
 
 void vertex() {
 	float u = clamp(VERTEX.x, 0.0, 1.0) * 32.0;
 	int i = min(31, int(u));
-	vec4 c = joint(u);
+	vec3 w;
+	vec4 c = joint(u, w);
+	w = normalize(w);
 	c.w = max(0.5, mix(J[i].w, J[i + 1].w, u - float(i)));
-	vec3 w = normalize(joint(min(32.0, u + 0.5)).xyz - joint(max(0.0, u - 0.5)).xyz);
 	vec3 d = mix(D[i], D[i + 1], u - float(i));
 	d = normalize(d - w * dot(d, w));
 	vec3 x = cross(w, d);
@@ -97,6 +102,7 @@ float h(vec2 p) {
 
 void fragment() {
 	float over = at.y - sea;
+	if (flip > 0.5 && (down > 250.0 || h(vec2(floor(down / 3.0), floor(clock * 2.0 + floor(down / 3.0) * 0.31))) > 1.16 - down / 250.0)) discard;
 	if (inside < 0.5 && over < 1.2 * (h(vec2(floor(at.x / 5.0), 3.0)) - 0.4)) discard;
 	vec3 N = normalize(nor);
 	float face = dot(N, CAM);
@@ -105,9 +111,11 @@ void fragment() {
 	int row = 0;
 	float off = 0.0, ao = 1.0;
 	if (what > 0.25) {
-		row = what > 0.75 ? 4 : 3;
-		off = (h(floor(vec2(along * 260.0, round_.y * 9.0))) - 0.5) * 0.30 + (what > 0.75 ? -0.35 : 0.22);
-		ao = what > 0.75 ? 0.45 : 0.9;
+		// (a sucker: its lit rim, a dark ring within it, its dish, a dark pit in the middle)
+		bool pit = what > 0.88, dish = what > 0.62;
+		row = dish ? 4 : 3;
+		off = (h(floor(vec2(along * 260.0, round_.y * 9.0))) - 0.5) * 0.24 + (pit ? -0.60 : dish ? 0.06 : 0.62);
+		ao = pit ? 0.35 : dish ? 0.80 : 0.95;
 	} else {
 		vec3 T = texelFetch(hide, ivec2(int(along * 1023.5), int(fract(atan(round_.y, round_.x) / 6.2831853 + 0.5) * 255.99)), 0).rgb;
 		row = int(T.r * 255.0) / 16;
@@ -115,25 +123,33 @@ void fragment() {
 		ao = T.b;
 	}
 	// (his under side lies in his own shade, and in that of the stone he lies on)
-	ao *= mix(0.55, 1.0, smoothstep(-0.9, 0.3, N.y)) * mix(0.7, 1.0, smoothstep(0.0, 14.0, over));
+	ao *= mix(what > 0.25 ? 0.85 : 0.55, 1.0, smoothstep(-0.9, 0.3, N.y)) * mix(0.7, 1.0, smoothstep(0.0, 14.0, over));
 	float k = max(0.0, dot(N, SUN)) * smoothstep(-0.1, 0.25, dot(normalize(way), SUN)) * (1.0 - inside), g = 0.0, shine = 0.0;
 	vec3 w = eye.xyz - at;
 	if (eye.w > 0.01) {
 		float d2 = max(0.4, dot(w, w) / (LEN * LEN));
 		w = normalize(w);
-		g = log2(1.0 + 9.0 * 65.86 * max(0.0, dot(N, w)) * smoothstep(-0.3, 0.2, dot(normalize(way), w)) / d2 * ao * eye.w) / 6.3;
-		shine = pow(max(0.0, dot(N, normalize(w + CAM))), 60.0) * g;
+		g = 65.86 * max(0.0, dot(N, w)) * smoothstep(-0.3, 0.2, dot(normalize(way), w)) / d2 * ao * eye.w;
+		shine = wet > 0.5 && g > 0.75 && dot(N, normalize(w + CAM)) > 0.9915 ? 1.0 : 0.0;
+		g = g > 0.02 ? log2(1.0 + 9.0 * g) / 6.3 : 0.0;
 	}
 	float v = 0.10 + 0.62 * k * (0.45 + 0.55 * ao) + 0.13 * ao + 0.44 * off * (0.5 + 0.5 * min(1.0, k + g)) + 0.16 * inside * (0.6 + 0.4 * N.y);
 	int zone = g > 0.70 ? 3 : g > 0.48 ? 2 : g > 0.16 ? 1 : 0;
 	int tone = clamp(int(v * 9.0) + zone, 0, 8);
 	vec3 c = texelFetch(inks, ivec2(zone * 9 + tone, ink + row), 0).rgb;
-	if (shine > 0.42 && what < 0.25) c = vec3(1.0, 0.91, 0.70);
-	else if (inside < 0.5 && zone < 2 && pow(max(0.0, dot(N, normalize(SUN + CAM))), 60.0) * step(0.25, k) > 0.70) c = vec3(0.667, 0.667, 0.745);
+	// (wet light: a few single dots of the skin's own lightest tone; the tongue is dull)
+	bool few = h(floor(vec2(along * 700.0, atan(round_.y, round_.x) * 38.0))) > 0.80;
+	if (few && what < 0.25 && wet > 0.5 && (shine > 0.42 || (inside < 0.5 && zone < 2 && k > 0.25 && dot(N, SUNCAM) > 0.9915))) c = texelFetch(inks, ivec2(zone * 9 + 8, ink + row), 0).rgb;
+	// WATER RUNS OFF IT as it comes up: along it, down from its end, in narrow torn threads
+	if (run > 0.0 && flip < 0.5 && inside < 0.5) {
+		float lane = (atan(round_.y, round_.x) / 6.2831853 + 0.5) * 15.0 + 0.55 * sin(along * 31.0) + 0.25 * sin(along * 83.0 + 1.0), id = floor(lane), a = h(vec2(id, 5.0));
+		float y = along * 520.0 + clock * (430.0 + 200.0 * a) + 300.0 * h(vec2(id, 6.0)), one = floor(y / 74.0), f = fract(y / 74.0), w = (0.10 + 0.16 * h(vec2(one, id))) * (1.0 - 0.7 * f);
+		if (h(vec2(id, one + 3.0)) < 0.62 * run && abs(fract(lane) - 0.4) < w && f < 0.30 + 0.45 * h(vec2(one, id + 8.0))) c = fract(lane) < 0.4 ? vec3(0.533, 0.604, 0.557) : vec3(0.267, 0.322, 0.396);
+		if (over < 4.0 + 8.0 * run * h(vec2(floor(at.x / 6.0), floor(clock * 7.0))) && h(vec2(floor(at.x / 3.0), floor(over / 2.0) + floor(clock * 11.0))) > 0.5) c = vec3(0.706, 0.741, 0.663);
+	}
 	// (a line of ink where a sucker ends on his skin)
 	if (what > 0.25 && face < 0.16) c = c * 0.45 + vec3(0.055, 0.031, 0.110) * 0.55;
 	if (flip > 0.5) {
-		if (h(vec2(floor(down / 3.0), floor(clock * 2.0 + floor(down / 3.0) * 0.31))) > 1.16 - down / 330.0) discard;
 		c = c * 0.46 + vec3(0.125, 0.112, 0.225) * 0.54;
 	} else {
 		if (over < 7.0 && inside < 0.5) c *= 0.72;
