@@ -227,7 +227,7 @@ export function walkingHand(b: Solid7, m: PropStuffs, B: number, ph: number, up 
 
 /** THE HEART: a cage of ribs closed round a lump of the same flesh, his fire inside it; `beat` 0 slack to 1 clenched. No ring and no dot in it, or it is an eye. */
 export function heartOf(b: Solid7, m: PropStuffs, c: V3, R: number, beat: number, hot: number): void {
-  const s = 1 - 0.1 * beat, S = sewn(b);
+  const s = 1 - 0.17 * beat, S = sewn(b);
   // (the lump: broad and lopsided above, a blunt point below, a deep furrow slantwise across it)
   const row = (z: number, rx: number, ry: number, ox: number, oy: number): V3[] => ring([c[0] + ox * R, c[1] + oy * R, c[2] + z * R], [rx * R * s, 0, 0], [0, ry * R * s, 0], 14, (deg) => 1 + 0.08 * Math.cos((deg * 3 * Math.PI) / 180 + z * 2) - 0.2 * Math.exp(-(((((deg - 20 - z * 60) % 360) + 540) % 360 - 180) ** 2) / 260));
   b.loft('lump', hot > 0.5 ? m.waxHot : S.groove, [row(-1.25, 0.1, 0.1, 0.12, -0.22), row(-0.95, 0.4, 0.4, 0.1, -0.16), row(-0.45, 0.72, 0.76, 0.03, -0.06), row(0.05, 0.86, 0.95, 0, 0.02), row(0.5, 0.8, 0.92, 0, 0.06), row(0.82, 0.5, 0.6, 0, 0.12), row(0.95, 0.12, 0.2, 0, 0.12)], { cap: [true, true] });
@@ -244,11 +244,9 @@ export function heartOf(b: Solid7, m: PropStuffs, c: V3, R: number, beat: number
   // (his fire, seen between the ribs, in slanting rents of the lump)
   if (hot > 0.2) {
     b.glows.push({ a: at3(c, [0, 0, 1], -R * 0.7), b: at3(c, [0, 0, 1], R * 0.7), r: R * 1.5, k: 1.3 * hot });
-    const T = hot > 0.8 ? 5 : 4;
-    for (const [y, z, l, w, sl] of [[0.28, 0.28, 0.5, 0.1, 0.5], [-0.34, 0.12, 0.42, 0.09, -0.5], [0.02, -0.42, 0.46, 0.09, 0.35]] as const) {
-      const p: V3 = [c[0] + R * 1.12 * s * Math.sqrt(Math.max(0.1, 1 - y * y - z * z * 0.6)), c[1] + y * R, c[2] + z * R];
-      b.quad('rent', m.fire, at3(p, [0, 1, 0], -w * R, [0, 0, 1], 0), at3(p, [0, 1, 0], -sl * l * R * 0.7, [0, 0, 1], -l * R * 0.6), at3(p, [0, 1, 0], w * R), at3(p, [0, 1, 0], sl * l * R * 0.7, [0, 0, 1], l * R * 0.6), 0, -1, [T, 0, T, 0]);
-    }
+    // (one crooked split down one side of it, broken twice, thin at both ends: never two slits beside each other, or it has a face)
+    const Q = [[0.5, 0.62, 0.02], [0.34, 0.34, 0.07], [0.46, 0.12, 0.09], [0.2, -0.14, 0.11], [0.3, -0.4, 0.08], [0.08, -0.72, 0.02]] as const, on_ = (y: number, z: number): V3 => [c[0] + R * 1.13 * s * Math.sqrt(Math.max(0.05, 1 - y * y - z * z * 0.6)), c[1] + y * R * s, c[2] + z * R];
+    for (let i = 0; i + 1 < Q.length; i++) { const [y0, z0, w0] = Q[i], [y1, z1, w1] = Q[i + 1], T = i === 0 || i === 4 ? 3 : 4; b.quad('rent', m.fire, on_(y0 - w0, z0), on_(y0 + w0, z0), on_(y1 + w1, z1), on_(y1 - w1, z1), 0, -1, [T, 0, T, 0]); }
   }
 }
 export { boneOf, len, dot };
