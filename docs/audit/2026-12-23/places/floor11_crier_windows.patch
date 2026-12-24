@@ -15,11 +15,11 @@ index ebdb0f139..da6a74b3d 100644
  			if _rug["off"] <= -0.45:
  				_rug = {}
 -	while _lit.size() < mini(F.windows, WINDOWS.size()):
-+	# (floor 11 painted anew: its own windows, ward_anew.gd: two of them to a clang, the nearest dark ones first; at his end all)
++	# (floor 11 painted anew: its own windows, ward_anew.gd: four of them to a clang, the nearest dark ones first; at his end all)
 +	var ward = m.mgr.main.prison_anew
 +	if ward != null and ward.has_method("light_windows"):
 +		if _told != int(F.windows):
-+			ward.light_windows(999 if F.windows >= 99 else (int(F.windows) - _told) * 2, m.world)
++			ward.light_windows(999 if F.windows >= 99 else (int(F.windows) - _told) * 4, m.world)
 +			_told = int(F.windows)
 +	while ward == null and _lit.size() < mini(F.windows, WINDOWS.size()):
  		# (it stands in its wall: whoever walks before the house is before it)
