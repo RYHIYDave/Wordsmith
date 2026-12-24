@@ -55,6 +55,8 @@ const Melds52 := preload("res://scripts/melds52.gd")
 const ClassWords := preload("res://scripts/class_words.gd")
 ## (GOLD SINKS, gold_sinks.gd: the stranger dearer, gold at the meld; both ON, at his picks of 14 and 15 Dec 2026)
 const GoldSinks := preload("res://scripts/gold_sinks.gd")
+## (THE LAST OLD THINGS PAINTED ANEW: the fallen wordsmith, gold, the drop of life: things_anew.gd THINGS_ANEW, off)
+const Things := preload("res://scripts/things_anew.gd")
 const ClassMelds := preload("res://scripts/class_melds.gd")
 const FoeWords := preload("res://scripts/foe_words.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
@@ -631,6 +633,8 @@ func _show_body() -> void:
 	var key := "body:searched" if _body["searched"] else "body"
 	_body["node"].texture = _pic_tex(key)
 	_body["node"].offset = -pics[key]["anchor"]
+	if Things.THINGS_ANEW:
+		Things.lay_body(_body["node"], _body_floor, _body["searched"], main, _body["at"])
 
 
 # --- his stats ---
@@ -1195,6 +1199,16 @@ func _scatter(at: Vector2) -> Vector2:
 const RING := 1.7
 
 
+## (all that has fallen since `from` held back, unseen, `wait` seconds from now: a boss painted again whose fall is long)
+func wait_all(from: int, wait: float) -> void:
+	for i in range(from, _drops.size()):
+		var d: Dictionary = _drops[i]
+		if str(d["kind"]) != "stone":
+			d["held"] = true
+			d["age"] = minf(float(d["age"]), 0.0) - wait
+			d["node"].visible = false
+
+
 func boss_drops(from: int, at: Vector2, wait: float, how: int) -> void:
 	var mine: Array = []
 	for i in range(from, _drops.size()):
@@ -1733,6 +1747,8 @@ func _drop(kind: String, at: Vector2, pic: String, extra: Dictionary) -> void:
 	s.centered = false
 	s.offset = -pics[pic]["anchor"]
 	n.add_child(s)
+	if Things.THINGS_ANEW:
+		Things.dress(s, pic)
 	if kind == "gear":
 		var tag := _Tag.new()
 		extra["tag"] = tag

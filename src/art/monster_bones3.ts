@@ -298,7 +298,7 @@ const TORN: readonly number[] = [7, 5, 3, 1, 1, 4, 1, 0, 0, 3, 1, 1, 5, 8];
  * the near side of the cage and where the sockets are drawn, as the heroes' eyes are: skin.ts,
  * `eyesToward`). `bits` is in the figure's own space.
  */
-function skeletonBits(st: Stage, m: Moment, kit: DeadKit = SWORDSMAN): { bits: Bit[]; lights: Light[] } {
+export function skeletonBits(st: Stage, m: Moment, kit: DeadKit = SWORDSMAN): { bits: Bit[]; lights: Light[] } {
   const { s, q } = m;
   const bowman = kit.carry === 'bow';
   /** The archer's string hand: 0 off the string, 1 on it, 2 just let go (see the head of this file). */
@@ -733,7 +733,7 @@ function farSide(st: Stage, ref: V3, ramp: Ramp, p: V3): Ramp {
  * Paint solids on a stage, a part (a sheet of skin.ts) for each part named, in the order they are
  * first named. `ref`: the middle of the body, against which a far bone is a step darker.
  */
-function paintBits(st: Stage, bits: ReadonlyArray<Bit>, ref: V3): void {
+export function paintBits(st: Stage, bits: ReadonlyArray<Bit>, ref: V3): void {
   const parts = new Map<string, Sheet>();
   const sheet = (b: Bit): Sheet => {
     let p = parts.get(b.part);

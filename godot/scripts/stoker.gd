@@ -311,6 +311,10 @@ func died(m) -> void:
 	var gear := Gear.new()
 	gear.mgr = m.mgr
 	gear.at = spot_of(k, m.world, GEAR_AT[0], GEAR_AT[1])
+	# (THE STOKER PAINTED ANEW: where his own picture of eight sides lays it)
+	if load("res://scripts/stoker_anew.gd").STOKER_ANEW:
+		var way := Vector2.from_angle(roundf(m.face.angle() / (PI / 4.0)) * PI / 4.0)
+		gear.at = m.world + way * GEAR_AT[0] + Vector2(way.y, -way.x) * GEAR_AT[1]
 	if not m.mgr.map.walkable(floori(gear.at.x), floori(gear.at.y)):
 		gear.at = m.world
 	# (on the floor, under everyone, over what his fire has left there)

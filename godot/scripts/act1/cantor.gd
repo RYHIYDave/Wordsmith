@@ -8,7 +8,7 @@
 ##     he stops as it comes round, from 2.3 tiles, and sets off again beyond 2.9. Struck as he walks, he walks on.
 ##   HIS STAFF STRIKE (his basic blow, within 3.1 tiles; list `attack`, 2.2 s): brought down at 1.0 s: a hero from 0.2 behind
 ##     him to 0.35 past where the bell comes down (2.73 tiles before him, 0.29 to his right) and within 0.6 of its line is
-##     struck, x1; the screen kicked 4. A beat later (0.45 s) its echo strikes the same spot again: within 0.8 of it, x0.5; the
+##     struck, x1; the screen kicked 4 (painted again 5, and so for his shout). A beat later (0.45 s) its echo strikes the same spot again: within 0.8 of it, x0.5; the
 ##     spot glows meanwhile (from 0.1 s after the blow).
 ##   HIS SHOUT (within 5 tiles, every 8 s, first 3 s in; list `shout`, 2.2 s, x0.8): its reach marked from 0.3 s; at 1.0 s the
 ##     wave rolls out from 0.18 before him, from 0.41 to 4.87 tiles in 0.5 s, 1.15 radians to either side: whoever its front
@@ -38,6 +38,8 @@ extends "res://scripts/act1/act1.gd"
 ## (art/new_mobs3.ts TILE3: so many of his own lengths to a tile)
 const T3 := 39.191835884530846
 const Shapes := preload("res://scripts/boss_shapes.gd")
+## (HIM PAINTED AGAIN, off till his yes: `--cantoranew=1`)
+const Anew := preload("res://scripts/act1/cantor_anew.gd")
 const GAIT := {"pace": 0.8, "cycle": 1.5, "setOff": 0.0, "halt": 0.0, "stopAt": 2.3, "slack": 0.6, "trueBack": true}
 const ACTS := [
 	{"id": "cantor:strike", "clip": "attack", "long": 2.2, "hit": 1.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.5, "near": 0.0, "far": 3.1},
@@ -80,7 +82,23 @@ func gait() -> Dictionary:
 func tick(m, dt: float, _dist: float, hero) -> bool:
 	if Shapes.CANTOR:
 		Shapes.of(m).step(m, dt, hero)
+	if Anew.CANTOR_ANEW and Anew.mine(m.art):
+		_anew_tick(m, dt)
 	return false
+
+
+## (painted again: what his voice does goes with him; a heavy blow, or half his life gone, cracks one of his pipes, and it stays so)
+func _anew_tick(m, dt: float) -> void:
+	load("res://scripts/act1/cantor_voice.gd").with_him(m)
+	var was: float = a1.get("life", m.life)
+	a1["life"] = m.life
+	if a1.has("split"):
+		a1["split"] = float(a1["split"]) + dt
+	elif was - m.life >= m.max_life * Anew.HEAVY or m.life < m.max_life * Anew.HALF:
+		a1["split"] = 0.0
+		m.mgr.sfx.play("break_bone", linear_to_db(0.9))
+	if m.life < was and m.struck_t < 0.2 and (a1.get("split", 9.0) == 0.0 or was - m.life >= m.max_life * Anew.HEAVY):
+		m.mgr.voice("choir_copy", 1.2, linear_to_db(0.5))
 
 
 func acts() -> Array:
@@ -165,6 +183,8 @@ func end(m, a: Dictionary, _hero) -> void:
 
 ## His last note: his copies ring out and fade; his own rocks still to fall round him fall no more.
 func died(m) -> void:
+	if Anew.CANTOR_ANEW and Anew.mine(m.art):
+		peril(m, "cantor:end", m.world, {"dur": 3.2})
 	for p in copies_of(m):
 		p["done"] = int(p["done"]) | FADING
 		p["dur"] = minf(float(p["dur"]), float(p["t"]) + float(COPIES["fade"]))
@@ -259,7 +279,7 @@ static func sing(mgr, hero, which: int, s: Dictionary, t0: float, t1: float, see
 			var r := from_figure(s["at"], s["f"], s["hand"], h)
 			if r.x > -0.2 and r.x <= float(STRIKE["spot"][0]) + float(STRIKE["beyond"]) and absf(r.y - float(STRIKE["spot"][1])) <= float(STRIKE["half"]):
 				hurt.call(1.0, s["at"])
-			hero.kick(2.0 if copy else 4.0)
+			hero.kick(2.0 if copy else (5.0 if Anew.CANTOR_ANEW else 4.0))
 			mgr.sfx.play("slam", linear_to_db(0.5 if copy else 0.8))
 		if crossed(t0, t1, 1.0 + float(STRIKE["echo"])):
 			# (its echo, on the same spot)
@@ -273,7 +293,7 @@ static func sing(mgr, hero, which: int, s: Dictionary, t0: float, t1: float, see
 		mgr.sfx.play("wave", linear_to_db(0.6 if copy else 1.0))
 		if not copy:
 			mgr.sfx.play("boss_roar", linear_to_db(0.5))
-		hero.kick(2.0 if copy else 4.0)
+		hero.kick(2.0 if copy else (5.0 if Anew.CANTOR_ANEW else 4.0))
 	if crossed(t0, t1, SHOUT["back"]):
 		mgr.sfx.play("echo", linear_to_db(0.5 if copy else 0.8))
 	if t1 <= 1.0:

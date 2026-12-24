@@ -90,7 +90,7 @@ func phone(dir: String) -> void:
 func wholly(dir: String) -> void:
 	var on: bool = Anew.ON
 	for g in GROUPS + ["cards"]:
-		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/%s.json" % g))
+		var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/%s.json" % g))
 		var places := {}
 		for k in data["keys"]:
 			if k["cls"] == "tinkerer":

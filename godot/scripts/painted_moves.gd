@@ -31,8 +31,8 @@ class Art extends "res://assets/heroes/warrior_moves_look.gd":
 	var _list: Texture2D = null
 
 	func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
-		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, of]))
-		var plain: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, d["of"]])) if d.has("of") else d
+		var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [dir, of]))
+		var plain: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [dir, d["of"]])) if d.has("of") else d
 		if plain.get("inks") is Array:
 			var cols := PackedByteArray()
 			for c in plain["inks"]:
@@ -149,10 +149,10 @@ func _file(n: String):
 	var place := "town" if h.in_town else "dungeon"
 	var k := n + ":" + place
 	if not _files.has(k):
-		var there := FileAccess.file_exists("%s/%s.json" % [DIR, n])
+		var there := preload("res://scripts/ink.gd").words_here("%s/%s.json" % [DIR, n])
 		var has := false
 		if there:
-			for q in JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, n]))["keys"]:
+			for q in JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, n]))["keys"]:
 				has = has or q["place"] == place
 		_files[k] = Art.new(DIR, n, place, str(h.cls)) if has else null
 	return _files[k]

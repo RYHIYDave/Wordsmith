@@ -354,7 +354,7 @@ export const CRASH = 0.44;
 const HOP = 0.24;
 const smooth = (u: number): number => { const k = Math.max(0, Math.min(1, u)); return k * k * (3 - 2 * k); };
 /** Where each lies, by its pillar: the one on the side away from the eye falls further on, behind him as he stands after his stride; the nearer one stays back, so that nothing of it crosses him. */
-const landOf = (view: SceneView, side: 'L' | 'R', i: number): readonly [number, number] => {
+export const landOf = (view: SceneView, side: 'L' | 'R', i: number): readonly [number, number] => {
   const [x, y] = LANDS[i].at;
   return (side === 'L') === (awayOf(view) === 1) ? [x + 14 + 15 * i, y + 6] : [x - 4, y];
 };

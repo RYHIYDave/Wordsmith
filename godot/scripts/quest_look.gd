@@ -16,6 +16,8 @@
 ## With the switch off nothing here is made and everything draws as before (`--only=questitems` proves it, picture by picture).
 extends RefCounted
 
+const Things := preload("res://scripts/things_anew.gd")
+
 ## (ON since his yes, 3 Dec 2026: “Yes, put them in (Recommended)”)
 static var QUEST_ITEM_LOOK := true
 
@@ -96,6 +98,20 @@ class _Shaft extends Node2D:
 	func _draw() -> void:
 		if not shown():
 			return
+		if Things.THINGS_ANEW:
+			# (painted anew: three thin blades with the dark between them, each going out dot by dot as it rises)
+			var up := minf(1.0, age / 0.3)
+			for b in [[-8.0, 2.0, 52.0, DEEP], [-2.0, 4.0, 96.0, GREEN], [6.0, 2.0, 66.0, DEEP]]:
+				var y := 0.0
+				var most: float = float(b[2]) * up * (0.92 + 0.08 * sin(age * 4.0 + float(b[0])))
+				while y < most:
+					var left := 1.0 - y / float(b[2])
+					if left > 0.45 or (int(y / 4.0) % 2 == 0 and left > 0.2) or int(y / 4.0) % 4 == 0:
+						draw_rect(Rect2(b[0], -10.0 - y, b[1], 4), Color(b[3], 0.8 if left > 0.45 else 0.55))
+						if float(b[1]) > 2.0 and left > 0.6:
+							draw_rect(Rect2(float(b[0]) + 1.0, -10.0 - y, 2, 4), Color("#eafff0"))
+					y += 4.0
+			return
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 		var grow := minf(1.0, age / 0.3)
 		var tall := TALL * grow
@@ -126,6 +142,20 @@ class _Pool extends Node2D:
 		if shaft == null or not is_instance_valid(shaft) or not shaft.shown():
 			return
 		var age: float = shaft.age
+		if Things.THINGS_ANEW:
+			# (its light on the stones: two flat tones, the outer broken up, and the ring that runs out as it lands)
+			for y in range(-14, 15, 2):
+				for x in range(-30, 32, 2):
+					var e := Vector2(x / 30.0, y / 14.0).length()
+					var h := fposmod(sin(x * 12.9898 + y * 78.233) * 43758.5453, 1.0)
+					if e < 0.42 or (e < 0.98 and h > e * 0.95 - 0.1 + 0.06 * sin(age * 3.0)):
+						draw_rect(Rect2(x, y, 2, 2), Color(GREEN if e < 0.42 else DEEP, 0.62 if e < 0.42 else 0.5))
+			var run: float = age / RING
+			if run < 1.0:
+				for j in 40:
+					if j % 3 != 0:
+						draw_rect(Rect2((Vector2.from_angle(j / 40.0 * TAU) * Vector2(1, 0.5) * (10.0 + 34.0 * sqrt(run))).snapped(Vector2(2, 2)), Vector2(4, 2)), Color(GREEN, 0.9 * (1.0 - run)))
+			return
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 		var beat := 0.85 + 0.15 * sin(age * 3.0)
 		var bands := [[16.0, DEEP, 0.45], [11.0, GREEN, 0.4], [5.0, Color("#c8ffd8"), 0.55]]

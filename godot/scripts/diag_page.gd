@@ -508,7 +508,7 @@ class Host extends Control:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		process_mode = Node.PROCESS_MODE_ALWAYS
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		K = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))["cards"]
+		K = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))["cards"]
 		tree_exiting.connect(func() -> void: DP.host = null)
 
 	func _process(_dt: float) -> void:

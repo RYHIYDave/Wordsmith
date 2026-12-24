@@ -2104,7 +2104,8 @@ func _gking() -> void:
 	await _run(1.6)
 	await _snap("gking_bird_sings")
 	var bird: Dictionary = _a1("gking:bird")
-	var gone_broken: bool = M.look != null and M.look._shown.has("bird")
+	# (a floor painted anew keeps it itself: solid_place.gd)
+	var gone_broken: bool = M.look != null and (M.look._shown.has("bird") or (M.look.anew != null and int(M.look.anew._movers.get("bird0", {"shown": 0})["shown"]) == 1))
 	_line(fell and unwinding and not bird.is_empty() and gone_broken and _a1("gking:fog").is_empty(), "the King dies: the Hush unwinds into nothing, the fog lifts; the broken songbird before his throne winds itself up and sings")
 
 
