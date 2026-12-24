@@ -403,7 +403,7 @@ function thickskull(s: Smith): void {
   s.plate(f, strap, [[-15.6, -7], [-12.6, -7.6], [-11.6, -17.4], [-14.4, -17]], 0.7, 12, 9);
 }
 /** THE FLASK: a round belly of thick glass, red to two thirds, a cork, a cord round its neck. */
-function flask(s: Smith): void {
+export function flask(s: Smith): void {
   const f = frame(8, 0, -5.4), glass = s.told(ramp7('#26204a', '#3e3a70', '#6462a0', '#9698c8', '#c4cce8', '#ecf4ff', '#ffffff')), red = s.told(ramp7('#2c0626', '#560a30', '#8c1434', '#c02434', '#e64a42', '#fc8a68', '#ffd0b0')), cork = s.mat(CORD), cord = s.mat(STRAP);
   // the neck, its lip
   s.tone(f, glass, [[-4, 9], [-3.6, 16], [0.4, 16], [0.4, 9]], 4, 1); s.tone(f, glass, [[0.4, 9], [0.4, 16], [3.6, 16], [4, 9]], 2, 1);
@@ -427,9 +427,10 @@ function flask(s: Smith): void {
 // --- THE STONES THE WORDS ARE CUT IN, AND THE BUTTONS
 /** A stone of 24 dots, chipped at its corners; `meld`: two stones run together, the seam still to be seen. The sign is laid on it as it is today (`cutIn`). */
 function runestone(s: Smith, meld: boolean): void {
-  const stone = s.mat(ramp7('#120e26', '#1e1838', '#2e274a', '#423a5e', '#5e5474', '#8a7f96', '#bcb2bc'), { gain: 1.7, lift: -0.2, whole: 3 }), f = frame(0);
-  if (!meld) s.plate(f, stone, [[-9.4, -10.6], [8, -10.6], [10.6, -8], [10.6, 9], [9, 10.6], [-7.6, 10.6], [-10.6, 8.4], [-10.6, -9]], 2, 3.4, 0);
-  else { s.plate(f, stone, [[-10.6, -10.6], [1.6, -10.6], [-0.6, -5], [1.4, 0], [-1, 5.4], [0.4, 10.6], [-8, 10.6], [-10.6, 8]], 2, 3.4, 0, 0.04); s.plate(f, stone, [[1.8, -10.6], [8.4, -10.6], [10.6, -8.4], [10.6, 10.6], [0.6, 10.6], [-0.8, 5.4], [1.6, 0], [-0.4, -5]], 2, 3.4, 0, -0.06); }
+  const R = ramp7('#120e26', '#1e1838', '#2e274a', '#423a5e', '#5e5474', '#8a7f96', '#bcb2bc'), stone = s.mat(R, { gain: 1.7, lift: -0.2, whole: 3 }), f = frame(0);
+  s.plate(f, stone, meld ? [[-9.4, -10.6], [8.4, -10.6], [10.6, -8.4], [10.6, 9], [9, 10.6], [1.4, 10.6], [0.4, 9], [-0.8, 10.6], [-8, 10.6], [-10.6, 8.4], [-10.6, -9]] : [[-9.4, -10.6], [8, -10.6], [10.6, -8], [10.6, 9], [9, 10.6], [-7.6, 10.6], [-10.6, 8.4], [-10.6, -9]], 2, 3.4, 0);
+  // (a meld's: its right half another stone, a tone darker and bluer, and only a nick in the upper edge where they met: no line of it runs through the sign)
+  if (meld) { const m = s.told(ramp7('#120e26', '#1c1a40', '#2a2a5a', '#3a3c72', '#525890', '#8088b4', '#bcc4dc')); s.tone(f, m, [[0.4, 8.6], [8.6, 8.6], [8.6, -8.6], [-1, -8.6], [1, -3], [-1, 2]], 3, 3.6); }
 }
 export const STONES: Record<string, Thing> = { stone: { rim: '#0e0a22', square: 24, build: (s) => runestone(s, false) }, meldstone: { rim: '#0e0a22', square: 24, build: (s) => runestone(s, true) } };
 

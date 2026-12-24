@@ -1,5 +1,6 @@
 // THE SMALL THINGS: gold, the drop of life, the Ranger's traps, the key and the watch's spring that a quest asks for, the four swans of the royal house.
 // They are drawn at the size they have today (`own`), most of them lying on the ground.
+import { flask } from './items_anew';
 import { frame, poly, ramp7, V } from './items_bench';
 import type { P2, Ramp7, Smith, Thing, V3 } from './items_bench';
 import { AMBER, BRASS, BRONZE, D, ICE, IRON, LIGHT, STEEL } from './items_inks';
@@ -95,5 +96,7 @@ export const REST: Record<string, Thing> = {
   ...Object.fromEntries(Object.entries(ELEMENTS).flatMap(([e, r]) => [0, 1].map((q) => [`trap:${e}:${q}`, { own: 31, rim: DARK, build: (s: Smith) => trap(s, q, r) }]))),
   ...Object.fromEntries(Object.keys(HOUSE).flatMap((w) => [[`card:${w}`, { own: 33, rim: DARK, build: (s: Smith) => card(s, w) }], [`crest:${w}`, { own: 36, rim: DARK, build: (s: Smith) => crest(s, w) }]])),
   'quest:key': { own: 41, rim: DARK, build: questkey }, 'quest:spring': { own: 31, rim: DARK, build: questspring },
+  // (the flask as the glass shows it, in 32 dots)
+  'hud:potion': { own: 30, rim: DARK, build: (s: Smith) => flask(s) },
   key: { own: 30, rim: DARK, build: hudkey },
 };
