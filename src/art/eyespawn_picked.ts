@@ -157,7 +157,7 @@ export function paintEyespawn(pose: Partial<EyPose> = {}, yaw = 0, size: { w: nu
     if (red + 0.7 * big > 0.55) { const fold = Math.sin(gap * 1.6 + 5 * big) * (0.25 + 1.1 * Math.exp(-Math.max(0, gap) / 3.4)); return keep(h, { s: 'lid', o: 1.9 * fine + fold + 0.1 }); }
     // (moss lies where it looks up; under it the hide hangs in folds)
     if (moss > 0.5) return keep(h, { s: 'moss', o: 1.9 * fine + 0.2 });
-    const ang = Math.atan2(n[1], n[0]), fold = Math.sin(ang * 9 + 3.2 * big + q[2] * 0.1);
+    const ang = Math.atan2(n[1], n[0]), fold = Math.sin(ang * 9 + 3.2 * big + q[2] * 0.1) * (1 - Q.slack) + Q.slack * 1.5 * Math.sin(q[2] * 1.5 + 4 * big + 1.6 * Math.sin(q[1] * 0.45)); // (emptied, it wrinkles)
     return keep(h, { s: 'skin', o: 1.5 * fine + 1.35 * fold + (tag === 'wart' ? 0.9 : 0) + 0.5 - 0.3 * nf });
   };
   const cupM = sc.mat({ ramp: G, paint: flesh }), browM = sc.mat({ ramp: G, meld: true, paint: flesh });

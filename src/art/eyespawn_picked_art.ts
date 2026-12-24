@@ -84,7 +84,7 @@ export function picture(which: string, i: number, side: number): Picture {
       const a = Math.atan2(l, f - 13), r = Math.hypot((f - 13) / (15 * k + 0.5), l / (13 * k + 0.5)), edge = 1 + 0.18 * Math.sin(a * 5 + 1.3) + 0.1 * Math.sin(a * 11);
       if (r > edge) continue;
       const run = Math.sin(f * 0.45 + 2.2 * Math.sin(l * 0.28)) + 0.5 * Math.sin(l * 0.7 + f * 0.2);
-      if (r > edge - 0.1) put([f, l, 0], 'white', 1.3, 1, 0); else if (run > 1.02) put([f, l, 0], 'gore', 1.6 + 1.2 * (run - 1), 1, 0); else put([f, l, 0], 'white', 3.1 + 0.9 * run - (l + f * 0.3 > 8 ? 1 : 0), 1, 0);
+      if (r > edge - 0.1) put([f, l, 0], 'white', 2.3, 1, 0); else if (run > 1.02) put([f, l, 0], 'gore', 1.6 + 1.2 * (run - 1), 1, 0); else put([f, l, 0], 'white', 4.2 + 0.9 * run - (l + f * 0.3 > 8 ? 1 : 0), 1, 0);
     }
   }
   for (let k = 0; k < P.d.length; k++) if (P.d[k]) out[k] = P.d[k];
@@ -147,9 +147,9 @@ export function picture(which: string, i: number, side: number): Picture {
     const a = t - at;
     if (a < 0 || a > 0.6) continue;
     for (let n = 0; n < (what === 'gush' ? 84 : 26); n++) {
-      const ang = hash(n, 2, at * 10) * TAU, sp = (what === 'gush' ? 20 : 12) + hash(n, 3, at * 10) * 24, up = 6 + hash(n, 4, at * 10) * 20, s: Stuff = what === 'slime' ? 'slime' : n % 3 === 0 ? 'gore' : what === 'gush' ? 'white' : 'vein';
+      const ang = hash(n, 2, at * 10) * TAU, sp = (what === 'gush' ? 20 : 12) + hash(n, 3, at * 10) * 24, up = 6 + hash(n, 4, at * 10) * 20, s: Stuff = what === 'slime' ? 'slime' : n % 5 === 0 ? 'gore' : what === 'gush' ? 'white' : 'vein';
       const p: V3 = [P.iris[0] + (Math.cos(ang) + (what === 'gush' ? 0.6 : 0)) * sp * a, P.iris[1] + Math.sin(ang) * sp * a, Math.max(0, P.iris[2] + up * a - 70 * a * a)];
-      put(p, s, 2.5 + 3.5 * hash(n, 5, 1), n % 3 === 0 ? 2 : 1);
+      put(p, s, 3.4 + 3.4 * hash(n, 5, 1), n % 3 === 0 ? 2 : 1);
     }
   }
   return { w, h, d: out, shines };
@@ -157,10 +157,10 @@ export function picture(which: string, i: number, side: number): Picture {
 
 /** As the bake takes it (tools/godot_bake_mountain2.ts): from its floor point. */
 const HOLD: Record<string, (f: number) => number> = {
-  idle: steps([0, 2]), attack: steps([0, 3], [12, 1], [20, 3]), die: steps([0, 2], [8, 1], [18, 4]), reel: steps([0, 1], [3, 2]), gaze: steps([0, 4], [28, 2], [34, 4], [50, 5]), hatch: steps([0, 3], [6, 2], [24, 4]), wake: steps([0, 2]), fly: steps([0, 2], [10, 1], [16, 3]),
+  idle: steps([0, 2]), attack: steps([0, 4], [12, 1], [19, 4]), die: steps([0, 2], [8, 1], [15, 3], [27, 9]), reel: steps([0, 1], [3, 2]), gaze: steps([0, 4], [28, 2], [34, 4], [50, 5]), hatch: steps([0, 3], [6, 3], [24, 5]), wake: steps([0, 3]), fly: steps([0, 3], [11, 1], [14, 3], [20, 4]),
 };
 export const SPAWN: Record<string, Clip> = Object.fromEntries(Object.entries(CLIPS).map(([l, c]) => [l, {
   frames: c.frames, fps: c.fps, hold: HOLD[l], draw: () => new Body(),
-  pic: (f: number, s: number) => { const p = picture(l, f, s); return { w: p.w, h: p.h, x: -EY_CANVAS.ax, y: -EY_CANVAS.ay, d: p.d, shines: p.shines.map((e) => ({ ...e, x: e.x - EY_CANVAS.ax, y: e.y - EY_CANVAS.ay })) }; },
+  pic: (f: number, s: number) => { const p = picture(l, f, s); return { w: p.w, h: p.h, x: -EY_CANVAS.ax, y: -EY_CANVAS.ay, d: p.d, shines: p.shines.map((e) => ({ ...e, x: Math.round(e.x - EY_CANVAS.ax), y: Math.round(e.y - EY_CANVAS.ay), r: Math.round(e.r) })) }; },
 }]));
 export const SPAWN_LOOKS = looks() as unknown as Entry[][];
