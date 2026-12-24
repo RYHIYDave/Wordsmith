@@ -28,7 +28,7 @@ const ramp = (s: string): RGB[] => s.split(' ').map(hex);
 export const LIGHT = norm([-0.66, 0.26, 0.72]);
 const EYE: V3 = [0, Math.sqrt(3) / 2, 0.5];
 
-export const enum M { Umber, Slate, Ash, Soot, Skin, Ivory, Crown, Pale, Hollow, Honey, Glass, Ink, Iron, Wine, Water, Brick }
+export const enum M { Umber, Slate, Ash, Soot, Skin, Ivory, Crown, Pale, Hollow, Honey, Glass, Ink, Iron, Wine, Water, Brick, Rust, Tar }
 const RAMPS: RGB[][] = [
   ramp('#120e1f #221b31 #373046 #524a5e #746c7c #9d959e #cbc4c2'),
   ramp('#0d0d1e #1a1a2f #2c2e44 #454a5f #656c80 #929aa8 #c6ccd2'),
@@ -46,6 +46,8 @@ const RAMPS: RGB[][] = [
   ramp('#1a0a1a #321025 #511a2c #762834 #99403f #b96452 #d99578'),
   ramp('#0a1b24 #0e292e #15393a #24544a #46786a #8fae95 #e0e6cb'),
   ramp('#160d1d #2b1a2a #442836 #63393a #8a5238 #b8783e #dfa656'),
+  ramp('#150c18 #2a1822 #46292c #684037 #8d5e46 #b48660 #dbb78d'),
+  ramp('#09060d #150d16 #261720 #3f272b #6b4742 #ad8274 #f0d3bd'),
 ];
 const HONEY = RAMPS[M.Honey];
 
@@ -162,12 +164,12 @@ export function limb(H: Heap, a: V3, b: V3, r0: number, r1: number, m: M, t = 0,
   for (let j = 0; j < 5; j++) { const g = (j + 0.5) / 5 * Math.PI * 2, d = add(mul(S, Math.cos(g)), N, Math.sin(g)), j2 = (j + 1) % 5; H.quad(A[j], B[j], B[j2], A[j2], m, t, n ? norm(add(d, n, k * 0.7)) : d, 0.4); }
   for (let j = 1; j < 4; j++) H.tri(B[0], B[j], B[j + 1], m, t, T, 0);
 }
-export function rope(H: Heap, P: readonly V3[], r0: number, r1: number, m: M, t = 0, n = 14, sd = 5, tw = 0): void {
+export function rope(H: Heap, P: readonly V3[], r0: number, r1: number, m: M, t = 0, n = 14, sd = 5, tw = 0, ringed = 0.35): void {
   let pr: V3[] | null = null, pd: V3[] = [];
   for (let i = 0; i <= n; i++) {
     const u = i / n, c = along(P, u), T = norm(sub(along(P, Math.min(1, u + 0.02)), along(P, Math.max(0, u - 0.02)))); let S = cross(T, [0.01, 0.02, 1]); S = norm(S); const N = cross(S, T), r = r0 + (r1 - r0) * u, q: V3[] = [], d: V3[] = [];
     for (let j = 0; j < sd; j++) { const g = (j / sd + tw * u) * Math.PI * 2, e = add(mul(S, Math.cos(g)), N, Math.sin(g)); d.push(e); q.push(add(c, e, r)); }
-    if (pr) for (let j = 0; j < sd; j++) { const j2 = (j + 1) % sd; H.quad(pr[j], q[j], q[j2], pr[j2], m, t + (i % 2 ? 0.35 : -0.35), norm(add(pd[j], d[j2])), 0.5); }
+    if (pr) for (let j = 0; j < sd; j++) { const j2 = (j + 1) % sd; H.quad(pr[j], q[j], q[j2], pr[j2], m, t + (i % 2 ? ringed : -ringed) + (ringed < 0.3 ? 0.45 * Math.sin(i * 1.7 + j * 2.3) * Math.sin(i * 0.43 + 1) : 0), norm(add(pd[j], d[j2])), 0.5); }
     pr = q; pd = d;
   }
 }

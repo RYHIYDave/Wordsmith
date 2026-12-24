@@ -8,7 +8,7 @@ import { bricks, dust, flood, puddle, sluice, trickle } from '../src/art/ratking
 
 type Hero = { at: V3; c?: string; dir: number; list: number; f: number; z?: number };
 type Glow = [number, number, number, number];
-type Shot = { w: number; h: number; z?: number; sc?: number; o: [number, number]; plate?: [number, number]; hero?: Hero; amb?: number; draw: (H: Heap, g: (p: V3, r: number, k: number) => void) => void };
+export type Shot = { w: number; h: number; z?: number; sc?: number; o: [number, number]; plate?: [number, number]; hero?: Hero; amb?: number; draw: (H: Heap, g: (p: V3, r: number, k: number) => void) => void };
 const LANE = norm([1, 1, 0]), SIDE: V3 = norm([1, -1, 0]);
 const W = 790, HH = 366, Z = 1.5, w5 = Math.round(W / Z), h5 = Math.round(HH / Z);
 const L = 1.42;
@@ -82,9 +82,10 @@ function ring(H: Heap, g: (p: V3, r: number, k: number) => void, down: number): 
   for (const [x, y, s] of [[-3.6, 0.6, 1], [2.0, -3.0, 2], [-1.6, 4.0, 3]] as const) { jar(H, [x, y, 0.14], [1, 0.4 * s - 0.8, 0.04], 0.62); g([x, y, 0], 80, 0.7); }
   g([0, 0.4, 0], 220, 0.45); void paw;
 }
-if (process.argv[1]?.endsWith('ratking_anew_page.ts')) {
-  const out = process.argv[2], only = process.argv[3]?.split(','); mkdirSync(out, { recursive: true });
-  for (const [name, s] of Object.entries(S)) {
+/** Every moment as layers: what stands behind the hero, what before him, the shadow, and where the light falls. */
+export function layers(all: Record<string, Shot>, out: string, only?: string[]): void {
+  mkdirSync(out, { recursive: true });
+  for (const [name, s] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     const H = new Heap(), glow: Glow[] = []; s.draw(H, (p, r, k) => { const q = s.sc ?? 1; glow.push([s.o[0] + p[0] * PXA * q, s.o[1] + (p[1] * PXB - p[2] * PXZ) * q, r * q, k]); });
     const P = paint(H, s.w, s.h, s.o[0], s.o[1], s.sc ?? 1), hb = s.hero ? s.hero.at[1] : 1e9, N = s.w * s.h, a = Buffer.alloc(N * 4), b = Buffer.alloc(N * 4);
@@ -93,4 +94,5 @@ if (process.argv[1]?.endsWith('ratking_anew_page.ts')) {
     const h = s.hero; writeFileSync(`${out}/${name}.json`, JSON.stringify({ w: s.w, h: s.h, z: s.z ?? 1, sc: s.sc ?? 1, o: s.o, plate: s.plate ?? [0, 0], amb: s.amb ?? 0.86, glow, hero: h ? { ...h, x: s.o[0] + h.at[0] * PXA, y: s.o[1] + h.at[1] * PXB, up: (h.z ?? 0) * PXZ } : null }));
   }
 }
+if (process.argv[1]?.endsWith('ratking_anew_page.ts')) layers(S, process.argv[2], process.argv[3]?.split(','));
 void along;
