@@ -641,6 +641,10 @@ func step(dt: float, hero) -> void:
 		if _said_t > 0.0 or _bar_drawn:
 			_said_t = maxf(0.0, _said_t - dt)
 			queue_redraw()
+		# (one whose end is a scene of its own, and who stays where he lies: the Troll Chieftain, act1/chief_anew_end.gd)
+		if h2 != null and h2.has_method("lying") and h2.lying(self, dt):
+			_show()
+			return
 		if _dead_for > BODY_LIES - BODY_FADES:
 			modulate.a = clampf((BODY_LIES - _dead_for) / BODY_FADES, 0.0, 1.0)
 		if _dead_for >= BODY_LIES:
@@ -2813,12 +2817,17 @@ func _die() -> void:
 		var drops0: int = mgr.loot._drops.size()
 		mgr.loot.on_kill(self)
 		# (BOSS_DEATHS: what a boss drops held back till his death has played, or laid clear of his body)
-		if boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
+		if h2 != null and h2.has_method("leaves_behind") and h2.leaves_behind(self, drops0):
+			pass
+		elif boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
 			mgr.loot.boss_drops(drops0, world, art.length("die") if art != null and art.has("die") else 0.0, BOSS_DEATHS)
 		# (GREED in front of the move that killed it: its drops made with the better magic find; done. PLUNDER_PULL: its gold flying)
 		mgr.loot.kill_mf = 0.0
 		mgr.loot.kill_fly = false
-	if boss and h2 != null and h2.has_method("hurt_voice"):
+	if h2 != null and h2.has_method("own_end") and h2.own_end():
+		# (his end has sounds of its own: act1/chief_anew_end.gd)
+		pass
+	elif boss and h2 != null and h2.has_method("hurt_voice"):
 		# (a boss whose death is his fight's own sound, begun as he is killed: the Swamp Colossus's, colossus.gd died)
 		pass
 	elif boss and BOSS_VOICE.has(kind):

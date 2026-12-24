@@ -285,8 +285,80 @@ const die: CaMove = {
   say: (t) => ({ stone: clamp((t - STONE_AT[0]) / (STONE_AT[1] - STONE_AT[0])), rimless: true, spit: t > 1.25 && t < 2.0 ? (t - 1.25) % 0.6 : undefined }),
 };
 
-export const CA_MOVES: Readonly<Record<string, CaMove>> = { idle, walk, attack: swipe, die, reel, slam, rush, swipe2, hill, roll, unroll, dazed, uproot, meal, fury };
-export const CA_LISTS = ['idle', 'walk', 'attack', 'die', 'reel', 'slam', 'rush', 'swipe2', 'hill', 'roll', 'unroll', 'dazed', 'uproot', 'meal', 'fury'] as const;
+// --- HIS END: A HILL LIES DOWN AGAIN ----------------------------------------------------------------------------------------------------------------------------
+/** Its moments (godot/scripts/act1/chief_anew_end.gd has the same): two heavy steps back; his left hand on a pine; it gives; it lies; he sits; his breath; he settles; he is still. */
+export const END = { step1: 0.15, step2: 0.65, pine: 0.9, gives: 1.52, lies: 2.2, sits: 2.3, breath: 3.1, settles: 4.1, still: 6.0 } as const;
+/** How far his two steps carry him back, his own lengths; where the pine he holds by stands from him then: before him (behind him, less than 0) and to his left. */
+export const END_BACK = 48, END_PINE = [-4, 72] as const;
+const endCarry = (t: number): number => -END_BACK * (0.42 * sm(t / 0.2) + 0.58 * sm((t - 0.28) / 0.4));
+const B = -END_BACK;
+/** Down on his fists: his back the hill, his brow and his antlers in the ground. */
+const LAIN: Partial<Pose> = { hip: [B - 4, 0, -27], lean: 82, twist: 0, roll: -3, hu: -42, ht: 8, hr: 26, hf: 5, jaw: 0, fistL: [44, 36, 33], open: 0, fistR: [40, -40, 33], dir: norm([0.52, -0.85, -0.06]), footL: [B + 22, 27, 5], footR: [B + 20, -27, 5], toeL: 34, toeR: -34, elL: [-0.5, 1, 0.1], elR: [-0.5, -1, 0.1] };
+const end: CaMove = {
+  name: 'end', long: END.still, fps: 30, n: 181, carry: endCarry, slow: [[0, 2.4, 2], [2.4, 3.2, 3], [3.2, 4.6, 5], [4.6, 6.0, 6]],
+  pose: beats(END.still, [
+    // (the last blow: his head thrown back, his foot goes back under him, and the ground feels it; the other after it)
+    [0.09, { lean: -20, twist: 14, roll: 3, hip: [-11, 0, 0], hu: 40, ht: -10, jaw: 1, fistL: [6, 58, 84], open: 1, footR: [-24, -23, 13], elL: [-0.4, 1, -0.2], fistR: [16, -48, 70], dir: norm([-0.62, -0.34, 0.7]) }, 'out'],
+    [END.step1, { hip: [-19, -3, -9], lean: -10, footR: [-33, -24, 5] }, 'in'],
+    [0.34, { hip: [-26, -5, -7], lean: -14, roll: 7, hu: 30, jaw: 0.7, footL: [-14, 24, 17], fistL: [10, 62, 74] }],
+    [0.56, { hip: [B + 9, 2, -4], roll: 0, footL: [B - 10, 26, 13], lean: -8, fistL: [4, 64, 82], ht: 26, hu: 20 }, 'lin'],
+    [END.step2, { hip: [B + 2, 4, -12], roll: -4, lean: 6, footL: [B - 12, 25, 5], footR: [B + 14, -24, 5], hu: 10 }, 'in'],
+    // (his hand flat to the pine's trunk; his whole weight goes over onto it; he breathes)
+    [END.pine, { hip: [B - 1, 8, -10], twist: 16, roll: -10, lean: 10, fistL: [-1, 52, 84], open: 0.85, ht: 34, hu: 4, jaw: 0.5, elL: [-0.6, 0.5, -0.9], fistR: [28, -36, 62], dir: norm([-0.7, -0.2, 0.68]) }],
+    [1.3, { hip: [B - 1, 11, -12], roll: -15, lean: 17, hu: -14, ht: 14, jaw: 0.35 }], [END.gives, { hip: [B - 1, 12, -13], roll: -16, lean: 18 }],
+    // (it gives: his arm goes after it into nothing, his knees go; and down he sits)
+    [1.74, { hip: [B - 2, 15, -13], roll: -24, lean: 6, twist: 22, fistL: [-10, 72, 66], open: 1, ht: 40, hu: 16, jaw: 0.9, elL: [-0.4, 0.8, -0.5] }, 'in'],
+    [2.02, { hip: [B - 3, 8, -10], roll: -6, lean: -12, twist: 8, hu: 30, ht: 6, fistL: [10, 62, 82], fistR: [26, -48, 66], dir: norm([0.1, -0.62, 0.78]), footL: [B + 8, 26, 8] }, 'out'],
+    [END.sits, { hip: [B - 5, 0, -28], roll: 0, lean: 12, twist: 0, hu: -6, ht: 0, jaw: 0.6, fistL: [16, 54, 40], open: 0.8, fistR: [26, -46, 35], dir: norm([0.5, -0.86, 0.02]), footL: [B + 24, 27, 5], footR: [B + 22, -27, 5], toeL: 34, toeR: -34 }, 'in'],
+    [2.42, { hip: [B - 5, 0, -30], lean: 28, hu: -26, jaw: 0.1 }, 'out'], [2.6, { hip: [B - 5, 0, -27], lean: 10, hu: 8, jaw: 0.5 }],
+    // (he looks up once, at the light; and lets his breath go, all of it, and sinks forward with it)
+    [END.breath, { lean: 6, hu: 16, ht: -6, jaw: 0.35, fistL: [22, 46, 40] }],
+    [3.55, { lean: 34, hu: -8, ht: 0, fistL: [40, 38, 34], fistR: [36, -40, 34], open: 0.2, dir: LAIN.dir, elL: LAIN.elL, elR: LAIN.elR }],
+    [4.7, { ...LAIN }], [END.still, { ...LAIN, lean: 84 }],
+  ], (t, p) => shaken(p, shiver(t, 1.2 * held(t, 0.95, END.gives) + 0.5 * held(t, 3.2, 4.3))), STAND, {}),
+  say: (t) => ({
+    rimless: true, sunk: sm((t - 3.7) / 0.8), shut: 0.35 * sm((t - 1.0) / 0.4) * (1 - sm((t - 1.5) / 0.1)) + sm((t - 3.1) / 0.5),
+    // (his back goes up on the last breath he takes, higher than ever; and down, slowly, a little under what it was)
+    swell: t < 2.5 ? 0 : t < 3.3 ? sm((t - 2.5) / 0.8) : 1 - sm((t - 3.3) / 2.4),
+  }),
+};
+// (WHERE NO PINE STANDS NEAR HIM it is his own tree he holds himself by: he stands it on its roots at his right hand and hangs on it with all his weight; it breaks under him, the
+// lower half goes over beside him and lies, the stub stays in his fist)
+const SNAP = 20, STOOD: V3 = [B + 33, -38, 0], AWAY: V3 = norm([0.3, -0.95, 0]);
+const endown: CaMove = {
+  ...end, name: 'endown',
+  pose: beats(END.still, [
+    [0.09, { lean: -20, twist: 14, roll: 3, hip: [-11, 0, 0], hu: 40, ht: -10, jaw: 1, fistL: [6, 58, 84], open: 1, footR: [-24, -23, 13], elL: [-0.4, 1, -0.2], fistR: [16, -48, 70], dir: norm([-0.62, -0.34, 0.7]) }, 'out'],
+    [END.step1, { hip: [-19, -3, -9], lean: -10, footR: [-33, -24, 5] }, 'in'],
+    [0.34, { hip: [-26, -5, -7], lean: -14, roll: 7, hu: 30, jaw: 0.7, footL: [-14, 24, 17], fistL: [10, 62, 74], fistR: [30, -48, 92], dir: norm([0.3, -0.62, 0.7]) }],
+    [0.56, { hip: [B + 9, 2, -4], roll: 0, footL: [B - 10, 26, 13], lean: -6, fistL: [16, 54, 84], ht: 10, hu: 16, fistR: [44, -34, 88], dir: norm([0.72, -0.4, -0.5]) }, 'lin'],
+    [END.step2, { hip: [B + 2, 0, -12], lean: 6, footL: [B - 12, 25, 5], footR: [B + 14, -24, 5], hu: 6, fistR: [33, -40, 80], dir: norm([0.06, 0.02, -1]), fistL: [26, 46, 56], open: 0.6 }, 'in'],
+    // (down on its roots; and he on it, his head hanging, his other hand on his knee)
+    [END.pine, { hip: [B - 1, -4, -11], lean: 16, roll: 6, twist: -8, fistR: [34, -34, 79], dir: norm([0, 0, -1]), hu: -10, ht: -16, jaw: 0.5, fistL: [25, 33, 42], open: 0.3, elL: [-0.1, 1, 0.2], elR: [-0.5, -1, -0.4] }],
+    [1.3, { hip: [B, -8, -15], lean: 24, roll: 11, hu: -24, jaw: 0.35, fistR: [33, -30, 83] }], [END.gives, { hip: [B + 1, -9, -16], lean: 26, roll: 13, fistR: [32, -29, 84] }],
+    // (it breaks: he goes after his hands, catches himself, and goes over backward onto his haunches)
+    [1.7, { hip: [B + 2, -10, -15], lean: 24, roll: 22, hu: 14, ht: -30, jaw: 0.95, fistR: [34, -58, 50], dir: norm([0.35, -0.75, -0.55]), fistL: [20, 58, 76], open: 1 }, 'in'],
+    [2.02, { hip: [B, -2, -11], lean: -10, roll: 0, twist: 0, hu: 30, ht: 0, fistL: [14, 60, 80], fistR: [24, -52, 72], dir: norm([0.4, -0.6, 0.7]), footL: [B + 8, 26, 8], elL: [-0.5, 1, 0.1], elR: [-0.5, -1, 0.1] }, 'out'],
+    [END.sits, { hip: [B - 5, 0, -28], roll: 0, lean: 12, twist: 0, hu: -6, ht: 0, jaw: 0.6, fistL: [16, 54, 40], open: 0.8, fistR: [18, -52, 36], dir: norm([0.5, -0.8, 0.3]), footL: [B + 24, 27, 5], footR: [B + 22, -27, 5], toeL: 34, toeR: -34 }, 'in'],
+    [2.42, { hip: [B - 5, 0, -30], lean: 28, hu: -26, jaw: 0.1 }, 'out'], [2.6, { hip: [B - 5, 0, -27], lean: 10, hu: 8, jaw: 0.5 }],
+    [END.breath, { lean: 6, hu: 16, ht: -6, jaw: 0.35, fistL: [22, 46, 40] }],
+    [3.55, { lean: 34, hu: -8, ht: 0, fistL: [40, 38, 34], fistR: [36, -40, 34], open: 0.2, dir: LAIN.dir, elL: LAIN.elL, elR: LAIN.elR }],
+    [4.7, { ...LAIN }], [END.still, { ...LAIN, lean: 84 }],
+  ], (t, p) => shaken(p, shiver(t, 1.0 * held(t, 0.95, END.gives) + 0.5 * held(t, 3.2, 4.3))), STAND, {}),
+  say: (t) => {
+    const o = end.say!(t);
+    if (t < END.gives) return o;
+    // (over, about its roots: slowly, then all at once; a last roll as it lies)
+    const k = clamp((t - END.gives) / 0.5) ** 1.9, a = k * 1.52 - 0.09 * Math.sin(clamp((t - END.gives - 0.5) / 0.22) * Math.PI), d: V3 = [-AWAY[0] * Math.sin(a), -AWAY[1] * Math.sin(a), -Math.cos(a)], root: V3 = [STOOD[0] - endCarry(t), STOOD[1], 2 + 8 * k];
+    return { ...o, broke: { at: SNAP, d, h: add(root, mul(d, -68)) } };
+  },
+};
+/** As he lies: one picture, for as long as he is there. */
+const still = (name: string, m: CaMove): CaMove => ({ name, long: 1 / 30, fps: 30, n: 1, carry: () => 0, pose: () => { const p = m.pose(END.still); return { ...p, hip: [p.hip[0] - B, p.hip[1], p.hip[2]], footL: [p.footL[0] - B, p.footL[1], p.footL[2]], footR: [p.footR[0] - B, p.footR[1], p.footR[2]] }; }, say: () => m.say!(END.still) });
+const lain = still('lain', end), lainown = still('lainown', endown);
+
+export const CA_MOVES: Readonly<Record<string, CaMove>> = { idle, walk, attack: swipe, die, reel, slam, rush, swipe2, hill, roll, unroll, dazed, uproot, meal, fury, end, lain, endown, lainown };
+export const CA_LISTS = ['idle', 'walk', 'attack', 'die', 'reel', 'slam', 'rush', 'swipe2', 'hill', 'roll', 'unroll', 'dazed', 'uproot', 'meal', 'fury', 'end', 'lain', 'endown', 'lainown'] as const;
 
 /** Frame `i` of a list is shown by the picture of this one. */
 export function shownAs(m: CaMove, i: number): number {
@@ -341,9 +413,10 @@ export function hangsOf(m: CaMove, key = m.name): Hang[] {
   return out;
 }
 
+const eased = (h: Hang, k: number): Hang => ({ belly: mul(h.belly, k), cheek: mul(h.cheek, k), hide: mul(h.hide, k), kilt: mul(h.kilt, k), fling: h.fling * k });
 /** Picture `i` of a list. */
 export function frameOf(m: CaMove, i: number): CaFrame {
-  const t = i / m.fps, p = poseOf(m, t), hang = m.name === 'die' && t > 1.4 ? STILL : hangsOf(m)[i], fr: CaFrame = { p, hang, t, ...m.say?.(t) };
+  const t = i / m.fps, p = poseOf(m, t), hang = (m.name === 'die' && t > 1.4) || m.name.startsWith('lain') ? STILL : m.name.startsWith('end') && t > 4.4 ? eased(hangsOf(m)[i], 1 - sm((t - 4.4) / 1.4)) : hangsOf(m)[i], fr: CaFrame = { p, hang, t, ...m.say?.(t) };
   const w = m.tears?.find(([a, b]) => t > a && t <= b + 0.05);
   if (w) {
     // (where the club was in the last hundredths, over the floor as it is now, turned as he was then)

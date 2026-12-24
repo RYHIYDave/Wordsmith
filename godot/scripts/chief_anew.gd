@@ -7,6 +7,10 @@ extends RefCounted
 const All := preload("res://scripts/anew.gd")
 
 static var CHIEF_ANEW := false
+## HIS END: he lies down again and is a hill, in his own colours, and stays (act1/chief_anew_end.gd). Only with CHIEF_ANEW; `--chiefend=0`: turned to stone on one knee, as he was.
+static var CHIEF_END := true
+## (the hero's word on it waits so long, seconds from the last blow)
+const END_QUIET := 8.0
 
 const DRAWN := "chief_anew"
 const LISTS := "res://assets/monsters/chief_anew_lists.json"
@@ -18,15 +22,22 @@ const HIGH := {"slam": 80.0, "rush": 4.0, "hill": -14.0, "roll": -14.0, "dazed":
 const KEEP_MS := 450
 ## NO LIGHT LIES ON HIM BUT HIS OWN COLOURS. A place's lights are added over all that stands in them, and his camp's fire made him pink: near him they are laid
 ## on the ground, under what stands (`_ground_fires`). By day a fire gives him a thin warm edge on the side that faces it (`fire`: where, world px; how far; how
-## strong). STRUCK, he lights up only where the blade lands (`hit`: where, how wide, how much; warchief.gd flash_k), a quarter of him, two pictures long.
+## strong). STRUCK on his bare hide, only the limb the blade reached is lit, one tone lighter, two pictures long (`limb`, `limb2`: its three points, world px; `thick`:
+## how far round them, 0 none; warchief.gd flash_k; where his limbs are on each picture: chief_anew_limbs.json).
 const OWN := """
 uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform vec4 fire = vec4(0.0);
-uniform vec4 hit = vec4(0.0);
+uniform vec4 limb = vec4(0.0);
+uniform vec2 limb2 = vec2(0.0);
+uniform float thick = 0.0;
 uniform vec4 bare = vec4(0.0);
 uniform float calm = 1.0;
 float there(vec2 uv, sampler2D pic) {
 	return texelFetch(ink, ivec2(int(texture(pic, uv).r * 255.0 + 0.5), 0), 0).a;
+}
+float off(vec2 p, vec2 a, vec2 b) {
+	vec2 d = b - a;
+	return length(p - a - d * clamp(dot(p - a, d) / max(dot(d, d), 1.0), 0.0, 1.0));
 }
 void fragment() {
 	if (cut_off(world)) {
@@ -43,20 +54,13 @@ void fragment() {
 			c.rgb = mix(c.rgb, vec3(1.0, 0.64, 0.26), 0.8 * fire.w * (1.0 - far / fire.z));
 		}
 	}
-	// (OPEN: his pale hide is lit, cream over blue-grey, a bright rim to it; his turf is not. `bare`: how much; which side, -1, 0 both, 1; his middle; a wince)
-	if (bare.x > 0.0 && c.a > 0.0 && own.b > own.r - 0.05 && own.g > 0.26 && (world.x - bare.z) * bare.y > -6.0) {
-		c.rgb = min(mix(c.rgb, vec3(0.80, 0.87, 0.97), 0.2 * bare.x + 0.4 * bare.w) * (1.0 + 0.1 * bare.x), vec3(1.0));
+	bool hide = c.a > 0.0 && own.b > own.r - 0.05 && own.g > 0.2;
+	// (OPEN: his pale hide is a little lighter, his turf is not. `bare`: how much; which side, -1, 0 both, 1; his middle)
+	if (bare.x > 0.0 && hide && own.g > 0.26 && (world.x - bare.z) * bare.y > -6.0) {
+		c.rgb = mix(c.rgb, vec3(0.80, 0.87, 0.97), 0.12 * bare.x);
 	}
-	if (hit.w > 0.0) {
-		// (a torn burst, no disc: long and short rays; his own colours lit up, white only at its heart)
-		vec2 q = (world - hit.xy) * vec2(1.0, 1.15);
-		float a = atan(q.y, q.x) + hit.x * 0.13;
-		float r = hit.z * (0.5 + 0.28 * abs(sin(a * 2.5)) + 0.22 * abs(sin(a * 4.0 + 1.3)));
-		float k = length(q) / r;
-		if (k < 1.0) {
-			c.rgb = min(c.rgb * 1.75 + 0.1, vec3(1.0));
-			c.rgb = mix(c.rgb, vec3(1.0, 0.97, 0.88), k < 0.42 ? hit.w : 0.0);
-		}
+	if (thick > 0.0 && hide && min(off(world, limb.xy, limb.zw), off(world, limb.zw, limb2)) < thick) {
+		c.rgb = min(c.rgb * 1.22 + 0.035, vec3(1.0));
 	}
 	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
 }
@@ -101,7 +105,7 @@ static func hold(m) -> void:
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
 	m.art.want("idle", here)
 	if m.life < m.max_life * 0.07:
-		m.art.want("die", here)
+		m.art.want("endown" if CHIEF_END else "die", here)
 	if m.h2 != null and m.h2.act != null:
 		return
 	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
@@ -164,20 +168,60 @@ static func _by_fires(m) -> void:
 	m._sprite.material.set_shader_parameter("calm", -0.15 if look.get("anew") != null and look.anew.has_method("camp_pieces") else 1.0)
 
 
-## Struck just now by a blow (warchief.gd flash_k): where the blade lands on him.
+const LIMBS := "res://assets/monsters/chief_anew_limbs.json"
+## (his parts in it, three points each: how far round them his hide reaches, dots)
+const THICK := [27.0, 27.0, 24.0, 24.0, 30.0, 44.0]
+static var _limbs: Array = []
+
+
+## Where on his picture shown now his part `k` is (its three points; 6: only the tip of his left antler), dots from the floor point under him.
+static func limb(m, k: int) -> PackedVector2Array:
+	if _limbs.is_empty():
+		_limbs = JSON.parse_string(FileAccess.get_file_as_string(LIMBS))
+	var side: int = m.art.side_of(m.face.x, m.face.y, true)[0]
+	var n: int = m.art.count(side, m._list)
+	if n == 0:
+		side = 0
+		n = m.art.count(0, m._list)
+	var i := int(m._anim_t * m.art.fps(m._list))
+	i = i % n if m._list in ["idle", "walk", "roll"] else mini(i, n - 1)
+	var q: Array = _limbs[int(m.art._lists[side][m.art._names[m._list]][i])]
+	var out := PackedVector2Array()
+	for j in (3 if k < 6 else 1):
+		out.append(Vector2(q[k * 6 + j * 2], q[k * 6 + j * 2 + 1]))
+	return out
+
+
+## Struck just now by a blow (warchief.gd flash_k): the limb of his nearest the blade is a tone lighter, while it lands. Nothing for one lost in his turf.
 static func struck(m) -> void:
 	if m._sprite.material == null or not m._sprite.material.has_meta("clips"):
 		return
-	var h := Vector4.ZERO
-	if m._flash > 0.0 and m.struck_t < 0.067 and m.mgr.hero != null and not (m.h2 != null and m.h2.has_method("turf_took") and m.h2.turf_took() == "turf"):
-		var to: Vector2 = m.mgr.hero.global_position - m.global_position
-		h = Vector4(m.global_position.x, m.global_position.y - 62.0, 44.0, 0.8)
-		h.x += clampf(to.x, -58.0, 58.0)
-		h.y += clampf(to.y, -46.0, 34.0)
-	m._sprite.material.set_shader_parameter("hit", h)
+	var on: bool = m._flash > 0.0 and m.struck_t < 0.067 and m.mgr.hero != null and not m.dead and not (m.h2 != null and m.h2.has_method("turf_took") and m.h2.turf_took() == "turf")
+	if not on:
+		m._sprite.material.set_shader_parameter("thick", 0.0)
+		m._sprite.remove_meta("limb")
+		return
+	var foot: Vector2 = m._sprite.global_position
+	if not m._sprite.has_meta("limb"):
+		# (where the blade is: over the hero, at the height of his breast)
+		var blade: Vector2 = m.mgr.hero.global_position + Vector2(0.0, -34.0) - foot
+		var best := INF
+		for k in 6:
+			var q := limb(m, k)
+			for s in 2:
+				# (his trunk only if no limb is near)
+				var d := Geometry2D.get_closest_point_to_segment(blade, q[s], q[s + 1]).distance_to(blade) + (26.0 if k == 5 else 0.0)
+				if d < best:
+					best = d
+					m._sprite.set_meta("limb", k)
+	var k: int = m._sprite.get_meta("limb")
+	var p := limb(m, k)
+	m._sprite.material.set_shader_parameter("limb", Vector4(p[0].x + foot.x, p[0].y + foot.y, p[1].x + foot.x, p[1].y + foot.y))
+	m._sprite.material.set_shader_parameter("limb2", p[2] + foot)
+	m._sprite.material.set_shader_parameter("thick", THICK[k])
 
 
-## He stands open: his hide lit (`side`: only that half of him, -1 left on the screen, 1 right, 0 all); struck so, he WINCES: a jolt away from the blow and back.
+## He stands open: his hide a little lighter (`side`: only that half of him, -1 left on the screen, 1 right, 0 all); struck so, he WINCES: a jolt away from the blow and back.
 static func bare(m, on: bool, side: float, since: float, from: Vector2) -> void:
 	if m._sprite == null or m._sprite.material == null or not m._sprite.material.has_meta("clips"):
 		return
@@ -186,8 +230,7 @@ static func bare(m, on: bool, side: float, since: float, from: Vector2) -> void:
 	m._sprite.set_meta("bare", now)
 	if on:
 		m._sprite.set_meta("bare_side", side)
-	var w: float = maxf(0.0, 1.0 - since / 0.2)
-	m._sprite.material.set_shader_parameter("bare", Vector4(now, m._sprite.get_meta("bare_side", 0.0), m._sprite.global_position.x, w))
+	m._sprite.material.set_shader_parameter("bare", Vector4(now, m._sprite.get_meta("bare_side", 0.0), m._sprite.global_position.x, 0.0))
 	var d := Vector2(from.x - from.y, (from.x + from.y) * 0.5).normalized()
 	m.tug = (d * 11.0 * sin(minf(1.0, since / 0.22) * PI)).round() if since < 0.22 else Vector2.ZERO
 

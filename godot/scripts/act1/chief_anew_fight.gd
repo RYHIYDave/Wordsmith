@@ -1,5 +1,5 @@
 ## THE TROLL CHIEFTAIN'S FIGHT, NEW (CHIEF_ANEW, chief_anew.gd; off): warchief.gd hands his acts here while the switch is on. As it was
-## drawn: docs/audit/2026-12-23/chieftain-anew/his_fight_drawn.png. His end in stone stays.
+## drawn: docs/audit/2026-12-23/chieftain-anew/his_fight_drawn.png. His end: chief_anew_end.gd.
 ##   THE SWIPE, his plain blow, about half of all he does: the tree flat across, right to left or back; whoever is before him within its length as it passes is
 ##     struck. Behind him, or gone round with it, nobody. Nothing hits the ground.
 ##   A GREAT MOVE between swipes, none twice within 14 s:
@@ -49,13 +49,16 @@ const TURF := {"through": 0.22, "hill": 0.1, "swipe": 0.8}
 const HERO_R := 0.3
 
 ## HIS SOUNDS, his own pieces (assets/sound/chief_*), each at the level it was made at and at its own pitch: [the piece, how loud beside that (dB)]. One act, one
-## sound. A blow lost in his turf has no piece of its own yet: the soft one of his tree driven into the ground, low (docs: chieftain-anew/SOUNDS.md).
+## sound (docs/audit/2026-12-23/chieftain-anew/SOUNDS.md).
 const SOUNDS := {
 	"chief_swipe": ["chief_swipe", 0.0], "chief_slam": ["chief_slam", 0.0], "chief_rush": ["chief_rush", 0.0], "chief_curls": ["chief_curls", 0.0],
 	"chief_rolls": ["chief_rolls", 0.0], "chief_crash": ["chief_crash", 0.0], "chief_wood_breaks": ["chief_wood_breaks", 0.0], "chief_plants": ["chief_plants", 0.0],
 	"chief_uproots": ["chief_uproots", 0.0], "chief_throws": ["chief_throws", 0.0], "chief_tree_lands": ["chief_tree_lands", 0.0], "chief_bites": ["chief_bites", 0.0],
 	"chief_meat_gone": ["chief_meat_gone", 0.0], "chief_roars": ["chief_roars", 0.0], "chief_furrow": ["chief_furrow", 0.0],
-	"chief_haunch_1": ["chief_meat_gone", -6.0], "chief_haunch_2": ["chief_meat_gone", -12.0], "chief_turf": ["chief_plants", -9.0],
+	"chief_haunch_1": ["chief_meat_gone", -6.0], "chief_haunch_2": ["chief_meat_gone", -12.0], "chief_turf": ["chief_turf", 0.0],
+	"chief_bare": ["chief_bare", 0.0], "chief_gives": ["chief_gives", 0.0], "chief_tree_rolls": ["chief_tree_rolls", 0.0],
+	"chief_end_step_1": ["chief_end_step_1", 0.0], "chief_end_step_2": ["chief_end_step_2", 0.0], "chief_end_pine": ["chief_end_pine", 0.0], "chief_end_sits": ["chief_end_sits", 0.0],
+	"chief_end_breath": ["chief_end_breath", 0.0], "chief_end_settles": ["chief_end_settles", 0.0],
 }
 ## (in the piece of the uprooting the earth lets go this long after it begins)
 const LETS_GO := 1.06
@@ -212,6 +215,9 @@ func through(over_time: bool) -> float:
 		took = ""
 	elif whole:
 		took = "open"
+		# (a heavy slap under the game's own blow; many blows at once are one)
+		if winced > 0.25:
+			say(m, "chief_bare")
 		winced = 0.0
 	else:
 		took = "turf"
@@ -902,6 +908,8 @@ func _uproot(dt: float, hero) -> void:
 		burst("dust", at)
 	if t0 < float(UP["out"]) - LETS_GO and t >= float(UP["out"]) - LETS_GO:
 		say(m, "chief_uproots")
+	if t0 < float(UP["out"]) - 0.6 and t >= float(UP["out"]) - 0.6:
+		say(m, "chief_gives")
 	# (the ground gives first, and the tree in it: clods jump, it shakes, harder and harder)
 	if t > 0.55 and t < float(UP["out"]) and is_instance_valid(s["node"]):
 		if not s.has("stood"):
@@ -1012,6 +1020,8 @@ func _rolls_on(dt: float, hero) -> void:
 	var at: Vector2 = rolling["at"]
 	var f: Vector2 = rolling["f"]
 	rolling["node"].position = Iso.to_screen(at.x, at.y) - Vector2(0.0, 5.0 * absf(sin(t * 16.0)) * (1.0 - t / float(UP["rolls"])))
+	if t - dt < 0.45 and t >= 0.45 and not m.dead:
+		say(m, "chief_tree_rolls")
 	if fmod(t, 0.12) < dt:
 		burst("clods", at + f * (randf() * 3.0 - 1.5))
 	if not rolling["hit"] and not m.dead and W.open_to(hero) and W.near_line(hero.world, at - f * float(UP["half"]), at + f * float(UP["half"])) < float(UP["wide"]) + HERO_R:

@@ -117,6 +117,14 @@ export interface CaFrame {
   bare?: boolean;
   /** Drawn in under his mantle: how far the hill has rolled, how far it is pressed down (chief_anew_things.ts). */
   ball?: { roll: number; squash: number };
+  /** HIS END: how far the turf on his back is up on his last breath, 0 to 1. */
+  swell?: number;
+  /** His eyes shut, 0 to 1. */
+  shut?: number;
+  /** Sunk into the ground: what of him is under it is not there; how far the earth has heaved up round what went in, 0 to 1. */
+  sunk?: number;
+  /** His own tree broken in two (his end): the stub in his fist; the rest of it from where his fist would be on it, along itself. `at`: how far from his fist it broke. */
+  broke?: { h: V3; d: V3; at: number };
   /** More than him, added in his own lengths before he is turned on the floor (a tree he has torn out). */
   more?: (b: Solid7, M: Mats, r: Rig) => void;
 }
@@ -390,7 +398,7 @@ function crownSolid(b: Solid7, M: Mats, H: (f: number, l: number, u: number) => 
 }
 
 /** HIS HEAD. */
-function headSolid(b: Solid7, M: Mats, r: Rig, p: Pose, cheek: V3): (f: number, l: number, u: number) => V3 {
+function headSolid(b: Solid7, M: Mats, r: Rig, p: Pose, cheek: V3, shut = 0): (f: number, l: number, u: number) => V3 {
   const h = r.head, HK = 1.42, H = (f: number, l: number, u: number): V3 => at3(h.c, h.f, f * HK, h.l, l * HK, h.u, u * HK), ck = (q: V3, k: number): V3 => add(q, mul(cheek, k));
   const jw = clamp(p.jaw, 0, 1.1), JP: V3 = [-3, 0, -2.5], J = (f: number, l: number, u: number): V3 => { const a = jw * 34 * D, x = f - JP[0], z = u - JP[2]; return H(JP[0] + x * Math.cos(a) + z * Math.sin(a) - jw * 1.2, l, JP[2] - x * Math.sin(a) + z * Math.cos(a) - jw * 1.6); };
   const face = (f: number, w: number, top: number, bot: number, n = 10): V3[] => Array.from({ length: n }, (_, j) => { const a = ((j + 0.5) / n) * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); return H(f, Math.sign(s) * Math.abs(s) ** 0.8 * w, c > 0 ? c ** 0.85 * top : -(Math.abs(c) ** 0.85) * bot); });
@@ -411,8 +419,12 @@ function headSolid(b: Solid7, M: Mats, r: Rig, p: Pose, cheek: V3): (f: number, 
   for (const S of [1, -1]) {
     // (the socket, black and deep under the ledge; the eye in it, gold, the brightest thing on him)
     b.quad(`sock${S}`, M.dark, H(8.4, S * 1.5, 4.0), H(6.6, S * 8.6, 4.4), H(7.4, S * 8.0, -1.4), H(9.0, S * 1.9, -1.2), 0, -1);
-    b.quad(`eye${S}`, M.eye, H(9.6, S * 2.2, -0.9), H(8.8, S * 6.7, 0.2), H(8.5, S * 7.5, 3.1), H(9.4, S * 2.8, 1.3), 0, -1, [3, 0, 3, 0]);
-    b.quad(`eyec${S}`, M.eye, H(9.9, S * 3.5, -0.2), H(9.6, S * 5.4, 0.3), H(9.5, S * 5.7, 2.1), H(9.8, S * 3.9, 1.4), 0, -1, [5, 0, 5, 0]);
+    // (dying, the lid comes down over it)
+    if (shut > 0.05) b.quad(`lid${S}`, smeared, H(9.0, S * 7.8, 3.6), H(9.9, S * 2.0, 1.8), H(10.0, S * 2.0, 1.8 - 2.9 * shut), H(9.0, S * 7.6, 3.6 - 3.7 * shut), 0, -1);
+    if (shut < 0.95) {
+      b.quad(`eye${S}`, M.eye, H(9.6, S * 2.2, -0.9), H(8.8, S * 6.7, 0.2), H(8.5, S * 7.5, 3.1), H(9.4, S * 2.8, 1.3), 0, -1, [3, 0, 3, 0]);
+      b.quad(`eyec${S}`, M.eye, H(9.9, S * 3.5, -0.2), H(9.6, S * 5.4, 0.3), H(9.5, S * 5.7, 2.1), H(9.8, S * 3.9, 1.4), 0, -1, [5, 0, 5, 0]);
+    }
     // (the cheek: a slab that hangs)
     b.loft(`cheek${S}`, smeared, along([row(H(6.4, S * 8.4, -1.0), 1.9, 1.8), row(ck(H(7.0, S * 8.6, -3.8), 0.5), 3.0, 3.2), row(ck(H(5.4, S * 8.8, -7.4), 1), 3.1, 3.6), row(ck(H(3.4, S * 8.2, -10.4), 1), 1.4, 1.6)], h.f, 7), { cap: [true, true] });
     b.loft(`ear${S}`, smeared, [[H(-2, S * 9, 3.6), H(-5, S * 9, 0)], [H(-4.5, S * 14, 5.0), H(-7, S * 13.4, 0)], [H(-8.5, S * 18.0, 3.0), H(-9.5, S * 16.6, 0)], [H(-11.5, S * 19.6, -0.6), H(-11.4, S * 19.2, -1.2)]], { open: true, back: M.lip });
@@ -441,7 +453,7 @@ function headSolid(b: Solid7, M: Mats, r: Rig, p: Pose, cheek: V3): (f: number, 
 
 /** HIM as a solid, CK times his own lengths. */
 export function solidOf(fr: CaFrame): Solid7 {
-  const { p, hang } = fr, b = new Solid7(), r = rigOf(p), M = mats(b, fr.stone ?? 0);
+  const { p, hang } = fr, swell = fr.swell ?? 0, b = new Solid7(), r = rigOf(p), M = mats(b, fr.stone ?? 0);
   b.fire = EYE;
   const { T } = r, F = r.R([1, 0, 0]), Lf = r.R([0, 1, 0]), Up = r.R([0, 0, 1]);
   const Tr = (u: number, deg: number, out: number): V3 => T(onTrunk(u, deg, out, hang.belly, p.breath));
@@ -539,7 +551,7 @@ export function solidOf(fr: CaFrame): Solid7 {
     const on = (deg: number, k: number, off: number): V3 => {
       const lo = lowest(deg) - 5 * (hash(Math.round(deg / 12), 1, 83) - 0.35) * k ** 4, u = mixn(97.4, lo, k), a = Math.abs(((deg + 540) % 360) - 180), arm = 12 * Math.max(0, Math.cos((a - 96) * D)) ** 2 * clamp(1 - Math.abs(u - 83) / 22);
       const q = Tr(Math.max(29, u), deg, (4.6 + lump(deg, u) + 5.5 * clamp(1 - a / 55)) * sm(k * 5) + off + arm + 3.6 * sm((k - 0.45) / 0.5)), w = clamp((k - 0.35) / 0.65);
-      const g = at3(add(q, mul(hang.hide, w * w * 0.62)), Up, (4.5 + off) * (1 - sm(k * 3)) + 0.5 * lump(deg, 97));
+      const g = at3(at3(add(q, mul(hang.hide, w * w * 0.62)), Up, (4.5 + off) * (1 - sm(k * 3)) + 0.5 * lump(deg, 97)), [0, 0, 1], 7.5 * swell * (1 - k) ** 0.6 * (0.75 + 0.25 * Math.sin(deg * 0.05 + k * 4)));
       return [g[0], g[1], Math.max(1.6, g[2])];
     };
     const ringOf = (k: number, off: number): V3[] => Array.from({ length: NV }, (_, j) => on((j / NV) * 360, k, off));
@@ -638,11 +650,22 @@ export function solidOf(fr: CaFrame): Solid7 {
   }
 
   // --- HIS HEAD, HIS CROWN, HIS CLUB -----------------------------------------------------------------------------------------------------------------
-  const H = headSolid(b, M, r, p, hang.cheek);
+  const H = headSolid(b, M, r, p, hang.cheek, fr.shut ?? 0);
   crownSolid(b, M, H, r.head, add(hang.cheek, mul(hang.hide, 0.35)));
-  if (!fr.bare) clubSolid(b, M, r.fistR, r.dir);
+  if (fr.broke) {
+    const { h, d, at } = fr.broke, T0 = b.tris as unknown as { p: V3[] }[];
+    // (each half: the whole tree, and of it only what is on its side of the break; the flesh in splinters at both)
+    for (const [q, w, low] of [[r.fistR, r.dir, true], [h, d, false]] as const) {
+      const n = T0.length;
+      clubSolid(b, M, q, w);
+      const own = T0.splice(n).filter((t) => { const a = dot(sub(mul(add(add(t.p[0], t.p[1]), t.p[2]), 1 / 3), q), w); return low ? a < at : a > at; });
+      for (const t of own) T0.push(t);
+      const x = sq([0.3, 0.8, 0.5], w), y = cross(w, x);
+      for (let i = 0; i < 8; i++) { const a = i * 45 * D, k = i % 2 ? 3.2 : 1.2, o = at3(at3(q, w, at + (low ? -4 : 4)), x, Math.cos(a) * k, y, Math.sin(a) * k); b.loft(`spl${low ? 0 : 1}${i}`, M.wood, along([row(o, 1.9), row(at3(o, w, (low ? 1 : -1) * (7 + 8 * hash(i, low ? 1 : 2, 203))), 0.25)], x, 4), { cap: [true, true] }); }
+    }
+  } else if (!fr.bare) clubSolid(b, M, r.fistR, r.dir);
   fr.more?.(b, M, r);
-  if (!(fr.stone && fr.stone > 0.6)) b.glows.push({ a: H(10.5, 4.8, 1.4), b: H(10.5, -4.8, 1.4), r: 4.6, k: 0.75 });
+  if (!(fr.stone && fr.stone > 0.6) && !((fr.shut ?? 0) > 0.6)) b.glows.push({ a: H(10.5, 4.8, 1.4), b: H(10.5, -4.8, 1.4), r: 4.6, k: 0.75 });
   // (its way through the air: torn sheets of dust and fire, two or three tones, gone in frames)
   if (fr.smear && fr.smear.length > 1) {
     // (shards, none like the next: long near the club, crumbs behind; brown dust, and hot only where the roots have just been)
@@ -671,6 +694,20 @@ export function solidOf(fr: CaFrame): Solid7 {
   // (all of him turned on the floor, and as big as he is)
   const tn = p.turn, over = flipped(p), G = (q: V3): V3 => mul(tn ? turned(over(q), [0, 0, 1], tn) : over(q), CK);
   for (const t of b.tris as unknown as { p: V3[]; n: V3 }[]) { t.p = t.p.map(G); if (p.flip % 360) t.n = turned(t.n, [0, 1, 0], p.flip); if (tn) t.n = turned(t.n, [0, 0, 1], tn); }
+  if (fr.sunk !== undefined) {
+    // (the earth heaved up where his antlers, his fists and his brow went in; and nothing of him drawn under the floor)
+    const T0 = b.tris as unknown as { p: V3[]; g: number }[], went = T0.filter((t) => { const z = t.p.map((q) => q[2]); return Math.min(...z) < -1 && Math.max(...z) > 0.5; });
+    const at: V3[] = [];
+    for (const t of went) { const c = mul(add(add(t.p[0], t.p[1]), t.p[2]), 1 / 3); if (at.every((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) > 9)) at.push([c[0], c[1], 0]); }
+    const keep = T0.filter((t) => Math.max(...t.p.map((q) => q[2])) > 0.05).map((t) => { t.p = t.p.map((q) => [q[0], q[1], Math.max(0.05, q[2])] as V3); return t; });
+    (b.tris as unknown as unknown[]).length = 0;
+    for (const t of keep) (b.tris as unknown as unknown[]).push(t);
+    if (fr.sunk > 0.05) at.slice(0, 16).forEach((c, i) => {
+      const k = fr.sunk! * (0.7 + 0.6 * hash(i, 1, 201)), a = hash(i, 2, 201) * 6.3, x: V3 = [Math.cos(a), Math.sin(a), 0], y: V3 = [-x[1], x[0], 0];
+      b.ball(`heave${i}`, M.earth, [c[0], c[1], 0.4], mul(x, 9.5 * k), mul(y, 7 * k), [0, 0, 5.6 * k], 4, 6);
+      for (let q = 0; q < 4; q++) { const o = a + q * 1.7, d: V3 = [Math.cos(o), Math.sin(o), 0], f = at3(c, d, 7 * k), s1 = cross(d, [0, 0, 1]); b.tri(`hgr${i}`, M.grass, at3(f, s1, -2.2), at3(f, s1, 2.2), at3(f, d, 5, [0, 0, 1], 6 * k + 3 * hash(i, q, 202)), 0.05); }
+    });
+  }
   for (const g of b.glows as unknown as { a: V3; b: V3; r: number }[]) { g.a = G(g.a); g.b = G(g.b); g.r *= CK; }
   return b;
 }

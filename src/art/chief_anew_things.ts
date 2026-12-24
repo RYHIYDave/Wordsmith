@@ -55,18 +55,24 @@ export function hillSolid(roll: number, squash = 0): Solid7 {
 
 /** A TREE of the wood's edge (pinewood_anew.ts pine: skirts of boughs one over another, each cut in points that hang lower at their tips), in that wood's evening
  *  colours: its root ball about `base`, its crown along `d`; `L` long; `shed` how much of its needles is gone. In whatever solid it is put. */
-export function pineInto(b: Solid7, M: Mats, base: V3, d0: V3, L = 118, shed = 0): void {
+export function pineInto(b: Solid7, M: Mats, base: V3, d0: V3, L = 118, shed = 0, snapped = false): void {
   const d = norm(d0), x = norm(cross(d, Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), y = cross(d, x), P = (a: number, r: number, k: number): V3 => at3(at3(at3(base, d, k), x, Math.cos(a) * r), y, Math.sin(a) * r);
   const bough = b.stuff({ ramp: ramp7('#1a1638', '#1f2042', '#263150', '#495f31', '#6d7933', '#979238', '#c4aa42'), gain: 1.5, lift: -0.02 });
   const bark = b.stuff({ ramp: ramp7('#271032', '#34163a', '#4a2242', '#6e3638', '#88482a', '#ad6132', '#d07c3c'), gain: 1.5, lift: 0.02, paint: (u, v) => (hash(Math.floor(v * 9), Math.floor(u * 14), 16) < 0.3 ? -1 : 0) });
   const soil = b.stuff({ ramp: ramp7('#1e0c30', '#2b1438', '#3c1e46', '#5d3050', '#74403e', '#885232', '#a76837'), gain: 1.5, paint: (u, v) => (hash(Math.floor(u * 9), Math.floor(v * 30), 81) > 0.76 ? 1 : 0) });
   b.loft('ptrunk', bark, along([row(at3(base, d, -4), 6.8), row(at3(base, d, 6), 5), row(at3(base, d, L * 0.5), 3.2), row(at3(base, d, L * 0.96), 0.5)], x, 7), { cap: [true, true] });
-  // (its root ball: earth, torn; roots out of it every way)
-  b.ball('pball', soil, at3(base, d, -5), mul(x, 13), mul(y, 12), mul(d, 9), 5, 9);
-  for (let i = 0; i < 13; i++) {
-    const a = (i / 13) * 360 * D + hash(i, 1, 192), r = 15 + 12 * hash(i, 2, 192), o = P(a, 7, -6), m = P(a + 0.15, r * 0.72, -8 - 5 * hash(i, 3, 192)), e = P(a + 0.4 * (hash(i, 4, 192) - 0.5), r, -11 - 12 * hash(i, 5, 192));
-    b.loft(`proot${i}`, bark, along([row(o, 2.4), row(m, 1.5), row(e, 0.3)], d, 5), { cap: [true, true] });
-    if (i % 3 === 0) b.ball(`pclod${i}`, soil, m, mul(x, 3.6), mul(y, 3.2), mul(d, 3), 3, 6);
+  if (snapped) {
+    // (broken off over the ground: its flesh in long splinters)
+    const flesh = b.stuff({ ramp: ramp7('#5a2a3a', '#8a4a3c', '#b87848', '#dca860', '#f2cc84', '#fce4ac', '#fff6d8'), gain: 1.4, lift: 0.08 });
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * 2 * Math.PI, r = i % 3 ? 4.2 : 1.6, o = P(a, r, 1); b.loft(`psp${i}`, flesh, along([row(o, 1.9), row(P(a, r * 1.05, -4 - 9 * hash(i, 1, 197)), 0.25)], x, 4), { cap: [true, true] }); }
+  } else {
+    // (its root ball: earth, torn; roots out of it every way)
+    b.ball('pball', soil, at3(base, d, -5), mul(x, 13), mul(y, 12), mul(d, 9), 5, 9);
+    for (let i = 0; i < 13; i++) {
+      const a = (i / 13) * 360 * D + hash(i, 1, 192), r = 15 + 12 * hash(i, 2, 192), o = P(a, 7, -6), m = P(a + 0.15, r * 0.72, -8 - 5 * hash(i, 3, 192)), e = P(a + 0.4 * (hash(i, 4, 192) - 0.5), r, -11 - 12 * hash(i, 5, 192));
+      b.loft(`proot${i}`, bark, along([row(o, 2.4), row(m, 1.5), row(e, 0.3)], d, 5), { cap: [true, true] });
+      if (i % 3 === 0) b.ball(`pclod${i}`, soil, m, mul(x, 3.6), mul(y, 3.2), mul(d, 3), 3, 6);
+    }
   }
   const N = 6, z0 = L * 0.27, c = L - z0, R = 25, col = (n0: V3): V3 => norm(at3(n0, d, 0.5));
   for (let t = 0; t < N; t++) {
@@ -83,6 +89,15 @@ export function pineInto(b: Solid7, M: Mats, base: V3, d0: V3, L = 118, shed = 0
   }
 }
 const big = (b: Solid7): Solid7 => { for (const t of b.tris as unknown as { p: V3[] }[]) t.p = t.p.map((q) => mul(q, CK)); return b; };
+/** A pine broken off a little over the ground, `d` the way its crown is (his end); and the stump it leaves. */
+export function snappedPine(base: V3, d: V3, shed = 0): Solid7 { const b = new Solid7(); pineInto(b, mats(b, 0), base, d, 118, shed, true); return big(b); }
+export function pineStump(): Solid7 {
+  const b = new Solid7(), bark = b.stuff({ ramp: ramp7('#271032', '#34163a', '#4a2242', '#6e3638', '#88482a', '#ad6132', '#d07c3c'), gain: 1.5, lift: 0.02 }), flesh = b.stuff({ ramp: ramp7('#5a2a3a', '#8a4a3c', '#b87848', '#dca860', '#f2cc84', '#fce4ac', '#fff6d8'), gain: 1.4, lift: 0.08 });
+  b.loft('stump', bark, along([row([0, 0, 0], 8.5), row([0, 0, 3], 6.4), row([0, 0, 13], 5.4)], [1, 0, 0], 8), { cap: [true, true] });
+  for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4; b.loft(`toe${i}`, bark, along([row([Math.cos(a) * 4, Math.sin(a) * 4, 3], 2.6), row([Math.cos(a) * 12, Math.sin(a) * 12, 0.4], 0.8)], [0, 0, 1], 5), { cap: [true, true] }); }
+  for (let i = 0; i < 9; i++) { const a = i * 0.7, r = i % 3 ? 4 : 1.5; b.loft(`sp${i}`, flesh, along([row([Math.cos(a) * r, Math.sin(a) * r, 11], 2), row([Math.cos(a) * r * 1.1, Math.sin(a) * r * 1.1, 15 + 11 * hash(i, 1, 198)], 0.25)], [1, 0, 0], 4), { cap: [true, true] }); }
+  return big(b);
+}
 /** The tree by itself in the air. */
 export function pineSolid(base: V3, d: V3, shed = 0): Solid7 { const b = new Solid7(); pineInto(b, mats(b, 0), base, d, 118, shed); return big(b); }
 /** His own tree by itself, standing where he drove it in: roots up. */

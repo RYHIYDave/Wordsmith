@@ -208,7 +208,9 @@ function rug(X: number, Y: number, t: number, s: number, k = 1): void {
   put(V((u, w, z) => mn(mx(out(u / k, w / k) * k, z - 0.15) * 0.8, mx(hy((u / k - 0.72) / 0.2, (w / k) / 0.13, (z - 0.1) / 0.14) * 0.13 - 0.13))), V((u, w) => (out(u / k, w / k) > -0.05 && u / k < 0.6 ? PALE : u / k > 0.62 ? BARKD : HIDE)), round(X, Y, 1.15 * k, 0.28), false, X + Y - 0.2, V((u, w) => (ab(w) < 0.05 ? -0.9 : fr(u * 5 + 0.4 * Math.sin(w * 13)) < 0.25 ? -0.6 : 0.2)));
 }
 /** What he has eaten, thrown on one heap: skulls, thighs, a jaw. */
+export const HEAPS: number[][] = [];
 function boneHeap(X: number, Y: number, s: number): void {
+  HEAPS.push([X, Y]);
   const Q = Array.from({ length: 16 }, (_, i) => { const a = i * 2.4, r = 0.62 * Math.sqrt(h2(i, s, 1)), h = mx(0.05, 0.42 * (1 - r / 0.62)); return [X + Math.cos(a) * r, Y + Math.sin(a) * r, h, h2(i, s, 3) * 3.1, 0.2 + 0.13 * h2(i, s, 4), (h2(i, s, 5) - 0.5) * 0.3]; });
   put((x, y, z) => { let e = mx(hy((x - X) / 0.6, (y - Y) / 0.6, z / 0.34) * 0.34 - 0.34); for (const q of Q) { const c = Math.cos(q[3]) * q[4], n = Math.sin(q[3]) * q[4], a = [q[0] - c, q[1] - n, q[2] - q[5] * 0.5], b = [q[0] + c, q[1] + n, q[2] + q[5]]; e = mn(e, capsule(x, y, z, a, b, 0.045, 0.038), hy(x - a[0], y - a[1], z - a[2]) - 0.08, hy(x - b[0], y - b[1], z - b[2]) - 0.07); } return e * 0.9; }, BONE, round(X, Y, 1.05, 0.85), true, X + Y, (x, y, z) => (z < 0.12 ? -0.9 : (noise(x * 7, y * 7 + z * 5, s) - 0.45) * 1.3));
   for (const [a, b, h, k] of [[0.12, 0.3, 0.38, 1.25], [-0.34, 0.34, 0.2, 1.0]]) put((x, y, z) => { const p = (x - X - a) / k, q = (y - Y - b) / k, r = (z - h) / k; return mn(mx(hy(p, q, r) - 0.15, -(hy(ab(p) - 0.06, q - 0.12, r) - 0.052)), box(p, q, r, 0, 0.04, -0.14, 0.08, 0.08, 0.06)) * k; }, BONE, [X + a - 0.26, Y + b - 0.26, h - 0.28, X + a + 0.26, Y + b + 0.26, h + 0.24], true, X + Y + 0.4, () => 0.7);

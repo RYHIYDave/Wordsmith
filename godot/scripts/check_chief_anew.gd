@@ -6,6 +6,8 @@
 ##     first; `--frail=0.6`: his whole life that much of what it is, so that a hero without a word on his moves can be filmed felling him; `--first=hill`: which great move is the first; `--words=1`: Power on both his moves, as a player that far on has a word on each (none that burns: it would tint him). `--frames=<dir>` keeps every picture as the phone shows it. CHIEFFIGHT lines, by the frame drawn.
 ##     `--keep=6` (a Ranger, a Mage): he stays that far off; `--plain=1`: no name of the place in the corner (for a film).
 ##     `--soundlog=<json>`: every sound of it written down (sfx_log.gd), its own music and the place's air recorded besides.
+##   `--what=end`    his end pictured (`--way=0..7`, the eighth he faces; `--spot=pine`, `mid`, `edge`: where he falls; `--times=0.15,0.9`), and what stands in the camp
+##     moved by it; first, for every place of his camp and all eight ways, where he would go: how often a pine is under his hand, how often he has room
 ##   `--what=cost`   30 s of him: his pictures held, the time a frame takes (`--chiefanew=0`: today's)
 extends RefCounted
 
@@ -63,6 +65,7 @@ func run(main, hero, d: String) -> void:
 		"ails": await _ails()
 		"fight": await _fight()
 		"cost": await _cost()
+		"end": await _end()
 		_: await _poses()
 
 
@@ -198,6 +201,67 @@ func _poses() -> void:
 			t += M.get_process_delta_time()
 		await _snap("die_%d" % roundi(T * 100))
 	print("CHIEFANEW POSES done")
+
+
+func _end() -> void:
+	await _still()
+	var F = boss.h2.fight
+	var End = preload("res://scripts/act1/chief_anew_end.gd")
+	var home: Vector2 = boss.world
+	var mid: Vector2 = F.fire["at"] if F.fire != null else home
+	var n := 0
+	var with := 0
+	var roomless := 0
+	var spots := {"pine": [], "mid": [], "edge": []}
+	var way := int(M._arg("way")) if M._arg("way") != "" else 0
+	h.world = mid
+	for dx in range(-14, 15):
+		for dy in range(-14, 15):
+			var p := Vector2(floorf(mid.x) + dx * 0.5, floorf(mid.y) + dy * 0.5)
+			if p.distance_to(mid) > 6.5 or not M._monsters.clear(p.x, p.y, 0.42):
+				continue
+			for k in 8:
+				var e = End.new()
+				e.m = boss
+				e.F = F
+				e.hero = h
+				boss.world = p
+				boss.face = Vector2.from_angle(k * PI / 4.0)
+				e.from = p
+				e._where()
+				n += 1
+				var ok: bool = not e.pine.is_empty()
+				with += 1 if ok else 0
+				if not ok and not e._room(e.to, e.turned):
+					roomless += 1
+				if k == way:
+					spots["pine" if ok else ("mid" if e._room(e.to, e.turned) else "edge")].append([p.distance_to(mid) + (6.0 * F._hidden(e.to)), p])
+	print("CHIEFEND WHERE %d places and ways: a pine under his hand in %d%%; no pine, but room, in %d%%; short of room in %d%%" % [n, roundi(100.0 * with / n), roundi(100.0 * (n - with - roomless) / n), roundi(100.0 * roomless / n)])
+	var of: Array = spots[M._arg("spot") if M._arg("spot") != "" else "pine"]
+	if of.is_empty():
+		print("CHIEFEND no such place this way")
+		return
+	of.sort_custom(func(a, b): return a[0] < b[0])
+	boss.world = of[0][1]
+	boss.face = Vector2.from_angle(way * PI / 4.0)
+	h.world = M._spot_near(boss.world + boss.face * 2.0, 0.6, boss.world)
+	h._place()
+	await _calm(0.6)
+	boss.world = of[0][1]
+	boss.face = Vector2.from_angle(way * PI / 4.0)
+	boss.hurt(1e9)
+	var t := 0.0
+	var ts: Array = Array((M._arg("times") if M._arg("times") != "" else "0.13,0.6,1.2,1.7,1.95,2.25,2.45,3.3,4.3,6.6,7.6").split(",")).map(func(q): return float(q))
+	for i in ts.size():
+		while t < ts[i]:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			var off: Vector2 = h.world - boss.world
+			_go(off.normalized() if off.length() < 3.0 and t < 1.6 else Vector2.ZERO)
+		await _snap("end_%s_w%d_%02d" % [M._arg("spot") if M._arg("spot") != "" else "pine", way, i])
+	var e = boss.h2._end_of
+	print("CHIEFEND the bird %s, seen %s, its place %s, his antler %s" % [e.bird, e.bird != null and e.bird.visible, e.bird.global_position - boss.global_position if e.bird != null else "-", preload("res://scripts/chief_anew.gd").limb(boss, 6)])
+	print("CHIEFEND way %d from %s to %s, a pine %s; swinging %d, skulls %d, the herd led %s; list %s, seen %s, %.2f of him" % [way, e.from, e.to, not e.pine.is_empty(), e.pots.size(), e.skulls.size(), e.look.anew.get("herd_led") if e.look.get("anew") != null else "-", boss._list, boss._sprite.visible, boss.modulate.a])
 
 
 func _held() -> float:
@@ -360,9 +424,11 @@ func _fight() -> void:
 	print("CHIEFFIGHT %d END %.1f s: %s; his life %d%%; the hero's %d%%, flasks %d; the most of his pictures held %.1f MB" % [Engine.get_process_frames(), t, "HE IS DEAD" if boss.dead else ("the hero fell" if not h.alive else "time"), roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), flasks, most])
 	var u := 0.0
 	var fell: Vector2 = boss.world
-	while u < 6.4:
-		# (what he dropped held back out of the picture: nothing over his death)
-		for d in M.loot._drops:
+	# (his end, and the quiet after it, whole)
+	var ends: bool = boss.h2._end_of != null
+	while u < (11.5 if ends else 6.4):
+		# (turned to stone: what he dropped held back out of the picture, nothing over his death)
+		for d in (M.loot._drops if not ends else []):
 			d["node"].visible = false
 		# (he steps back from him as he goes down)
 		var off: Vector2 = h.world - fell

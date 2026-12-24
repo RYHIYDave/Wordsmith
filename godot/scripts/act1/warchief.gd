@@ -41,7 +41,9 @@ const ChiefAnew := preload("res://scripts/chief_anew.gd")
 const Fight := preload("res://scripts/act1/chief_anew_fight.gd")
 const WALK_ANEW := {"pace": 2.6, "frames": 14, "fps": 14}
 const GAIT_ANEW := {"pace": 2.6, "cycle": 1.0, "setOff": 0.0, "halt": 0.0, "stopAt": 2.6, "slack": 0.6, "trueBack": true}
+const End := preload("res://scripts/act1/chief_anew_end.gd")
 var fight = null
+var _end_of = null
 
 
 ## The figure he is drawn from, the switch as it is (monsters.gd load_floor).
@@ -235,8 +237,31 @@ func broken(_m, _a: Dictionary, _hero) -> void:
 func died(m) -> void:
 	if fight != null:
 		fight.over_()
+		if ChiefAnew.CHIEF_END:
+			_end_of = End.new(m, fight)
+			return
 		# (he dies square to one of his four ways: so his death is painted)
 		m.face = Stoker.FRAMES[Stoker.nearest_frame(m.face)]["f"]
+
+
+## HIS END (CHIEF_ANEW and CHIEF_END, act1/chief_anew_end.gd): monster.gd asks these of one who is dead: true, he stays, and does not fade; what he drops is laid
+## by his end; his end has its own sounds.
+func lying(_m, dt: float) -> bool:
+	if _end_of == null:
+		return false
+	_end_of.tick(dt)
+	return true
+
+
+func leaves_behind(_m, from: int) -> bool:
+	if _end_of == null:
+		return false
+	_end_of.keeps(from)
+	return true
+
+
+func own_end() -> bool:
+	return _end_of != null
 
 
 func start(m, a: Dictionary, hero) -> void:
