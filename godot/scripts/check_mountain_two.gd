@@ -373,6 +373,8 @@ const ACTS := {"qgolem": [5, 1.2, 5.8, 10.0, 4.4, 6.0], "crawler": [7, 1.2, 5.4,
 func _sleeps(m, at: Vector2, t: float) -> void:
 	m.world = at
 	m.face = m.get_meta("way")
+	# (its own rules would wake it and turn it within the frame)
+	m.held_in = true
 	m.state = "sleep"
 	m._set_list("idle")
 	m._anim_t = t
@@ -439,6 +441,7 @@ func _film(who: Array) -> void:
 				if t < float(A[1]) + (0.0 if i == 0 else 1.1 + 0.16 * i):
 					_sleeps(m, m.get_meta("at"), 2.5 + t + 0.37 * i)
 				elif m.state == "sleep":
+					m.held_in = false
 					m.state = "chase"
 				# (its great move first, for the one that wakes first and every third)
 				if m.state == "act":
