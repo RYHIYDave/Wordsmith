@@ -119,7 +119,7 @@ const ATTR_COLOR := {"str": Color("#e03c44"), "dex": Color("#84c84c"), "int": Co
 const Tails := preload("res://scripts/tails.gd")
 ## (defs.ts CLASSES: who he is, under his level beside the bag)
 const CLASS_NAME := {"warrior": "Warrior", "ranger": "Ranger", "mage": "Mage", "warlock": "Warlock", "tinkerer": "Tinkerer", "brawler": "Veteran", "demon": "Demon",
-	"necromancer": "Necromancer", "assassin": "Assassin", "cannoneer": "Cannoneer", "gladiator": "Gladiator", "cleric": "Cleric", "spellslinger": "Spellslinger"}
+	"necromancer": "Necromancer", "assassin": "Assassin", "cannoneer": "Cannoneer", "gladiator": "Gladiator", "cleric": "Cleric", "spellslinger": "Gunslinger"}
 const BakedHero := preload("res://scripts/baked_hero.gd")
 ## THE SKILL TREES' PAGE (ui/talents.ts: talents_page.gd), and its talents' rules (talents.gd)
 const TalentsPage := preload("res://scripts/talents_page.gd")

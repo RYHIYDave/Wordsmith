@@ -36,6 +36,8 @@ const BASES := {
 }
 const STARTER := {"necromancer": "mage", "assassin": "warlock", "cannoneer": "warrior", "gladiator": "warrior", "cleric": "warrior", "spellslinger": "ranger"}
 
+const OWN := [["Bone Wands", "res://assets/heroes/spellslinger_anew_wands.png"]]
+
 static var _now := {}
 
 
@@ -132,6 +134,12 @@ static func _pictures(L) -> void:
 		return
 	var src: Image = _rgba(L.sheet)
 	var more: Image = _rgba(load("res://assets/loot/six_arms.png"))
+	# (a hero's own weapons painted with him, in place of the drawn ones: <id>_anew_wands.png, 33 apart)
+	for q in OWN:
+		if ResourceLoader.exists(q[1]):
+			var his: Image = _rgba(load(q[1]))
+			for i in 3:
+				more.blit_rect(his, Rect2i(i * 33, 0, 32, 32), Vector2i((int(KINDS[q[0]][0]) * 3 + i) * 33, 0))
 	var top := src.get_height() + 1
 	var img := Image.create(maxi(src.get_width(), more.get_width()), top + more.get_height(), false, Image.FORMAT_RGBA8)
 	img.blit_rect(src, Rect2i(0, 0, src.get_width(), src.get_height()), Vector2i.ZERO)

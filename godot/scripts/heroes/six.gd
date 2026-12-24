@@ -80,17 +80,17 @@ const OF := {
 			{"id": "cljudge", "name": "Judgement", "kind": "sixbig", "icon": "beam", "dmg": 1, "even": 1.5, "cooldown": 15, "mana": 14, "range": 6, "radius": 1.8, "verb": "BRING IT DOWN",
 				"desc": "Hold to charge, 3 steps: the flail circles 1.5, 2.5 or 3.5 tiles around you for 25% damage 4 times a second. Let go: it comes down 3, 4.5 or 6 tiles ahead for 200%, 320% or 500% damage, and a wave rolls on for 4 tiles for 60%."}]},
 	"spellslinger": {
-		"class": {"name": "Spellslinger", "blurb": "Six spells, two wands, one dance.", "primary": "dex", "two": ["dex", "int"], "attrs": {"str": 6, "dex": 11, "int": 11}, "starts": "bow"},
+		"class": {"name": "Gunslinger", "blurb": "Six spells, two wands, one dance.", "primary": "dex", "two": ["dex", "int"], "attrs": {"str": 6, "dex": 11, "int": 11}, "starts": "bow"},
 		"body": ["ranger", "dungeon", "town", "ranger", "ranger"], "word": {"word": "lightning", "skill": 0},
 		"lines": {"arrival": ["Evening, folks.", "Let us keep this short.", "Hold my hat. No, do not."],
 			"quips": ["Six.", "Easy now.", "You dance?", "Reloading."]},
 		"skills": [
-			{"id": "ssshot", "name": "Spell-Shot", "kind": "projectile", "icon": "shot", "dmg": 1, "even": 1.3, "range": 11, "radius": 0.25, "speed": 16, "verb": "SHOOT", "windup": 0.16, "follow": 0.3,
+			{"id": "ssshot", "name": "Shot", "kind": "projectile", "icon": "shot", "dmg": 1, "even": 1.3, "range": 11, "radius": 0.25, "speed": 16, "verb": "SHOOT", "windup": 0.16, "follow": 0.3,
 				"desc": "Shoot one enemy for 100% damage. After 6 shots you reload for 1.5 seconds, then a ring bursts within 2.2 tiles for 60% damage."},
-			{"id": "ssfan", "name": "Fan", "kind": "sixfan", "icon": "volley", "dmg": 0.7, "even": 1.3, "cooldown": 5, "mana": 14, "range": 8, "radius": 0.25, "speed": 16, "verb": "FAN THE WAND", "windup": 0.2, "follow": 0.4,
-				"desc": "Fire every shot you have left at once, for 70% damage each. Then you reload."},
-			{"id": "ssdance", "name": "The Dance", "kind": "sixbig", "icon": "repeat", "dmg": 0.45, "even": 1.3, "cooldown": 15, "mana": 14, "range": 6, "radius": 0.25, "speed": 16, "verb": "DANCE",
-				"desc": "Hold up to 3 seconds: you spin where your thumb leads and fire 8 shots a second at enemies within 6 tiles, for 45% damage each. Nothing can grab or push you. You end reloaded."}]},
+			{"id": "ssfan", "name": "The Fan", "kind": "sixfan", "icon": "volley", "dmg": 0.7, "even": 1.3, "cooldown": 5, "mana": 14, "range": 8, "radius": 0.25, "speed": 16, "verb": "FAN THE WAND", "windup": 0.2, "follow": 0.4,
+				"desc": "Fire every shot you have left, one after another, for 70% damage each. Then you reload."},
+			{"id": "ssdance", "name": "The Gunslinger's Dance", "kind": "sixbig", "icon": "repeat", "dmg": 0.45, "even": 1.3, "cooldown": 15, "mana": 14, "range": 6, "radius": 0.25, "speed": 16, "verb": "DANCE",
+				"desc": "Hold up to 3 seconds: you spin where your thumb leads and fire 8 shots a second at enemies within 6 tiles, for 45% damage each. Whoever you hit hangs in the air until you stop. Nothing can grab or push you. You end reloaded."}]},
 }
 ## (what every move has unless it says otherwise)
 const PLAIN := {"cooldown": 0, "mana": 0, "range": 0, "radius": 0, "speed": 0, "sockets": true, "windup": 0, "follow": 0}

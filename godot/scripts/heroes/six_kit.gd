@@ -397,7 +397,10 @@ func named(n: String, t: float, loop := false, wind := -1.0) -> Array:
 	if wind >= 0.0 and L["hit"] != null:
 		f = attack_frame({"fps": L["fps"], "hit": L["hit"]}, t, wind, float(attack.get("pace", 1.0)))
 	elif L["loop"] != null and loop:
-		f = held_frame({"fps": L["fps"], "n": count, "loop": L["loop"]}, t)
+		var from := clampi(roundi(float(L["loop"]) * float(L["fps"])), 0, count - 1)
+		f = floori(maxf(0.0, t) * float(L["fps"]) + 1e-6)
+		if f >= count:
+			f = from + (f - from) % (count - from)
 	else:
 		f = floori(maxf(0.0, t) * float(L["fps"]) + 1e-6)
 	_shown = [n, posmod(f, count) if loop and L["loop"] == null else clampi(f, 0, count - 1)]
@@ -416,6 +419,14 @@ func tip() -> Vector2:
 	return p * 2.0 if p != Vector2.INF else p
 
 
+## The other hand's (the bake's `tip2`), where both strike.
+func tip2() -> Vector2:
+	if not own():
+		return Vector2.INF
+	var p: Vector2 = h.art.tip(_shown[0], h._side, _shown[1], "tip2")
+	return p * 2.0 if p != Vector2.INF else p
+
+
 func picture(side: int) -> Array:
 	return _by_name() if own() else _stand_in(side)
 
@@ -425,13 +436,25 @@ func _by_name() -> Array:
 	if not h.alive:
 		var f := named("fall", h._down_for)
 		return f if not f.is_empty() else named("struck_f", h._down_for)
+	var mine := own_picture(moving)
+	if not mine.is_empty():
+		return mine
 	if not channel.is_empty():
 		return named("hold_on", float(channel["t"]), true)
 	if not attack.is_empty():
 		var s: int = attack["skill"]
 		if s == 1:
 			return named("hold_end", let_go_t) if let_go_t >= 0.0 else named("hold", float(attack["age"]), false, float(attack["wind"]))
-		return named("tap%d" % (maxi(0, int(attack.get("blow", 0))) + 1), float(attack["age"]), false, float(attack["wind"]))
+		var tap := "tap%d" % (maxi(0, int(attack.get("blow", 0))) + 1)
+		_tail = {"n": tap, "at": _clock - float(attack["age"]) + float(attack["wind"])}
+		return named(tap, float(attack["age"]), false, float(attack["wind"]))
+	# (the blow made and no other begun: seen out to its end, back into his stance)
+	if not _tail.is_empty():
+		var L0 = h.art.lists.get(_tail["n"])
+		var t0: float = _clock - float(_tail["at"]) + (float(L0["hit"]) if L0 != null and L0["hit"] != null else 0.0)
+		if not moving and L0 != null and t0 < _secs(_tail["n"]):
+			return named(_tail["n"], t0)
+		_tail = {}
 	if moving:
 		var n: int = h.art.lists.get("run", {"n": 1})["n"]
 		var stride: float = float(h.art.lists.get("run", {}).get("stride", 0.0))
@@ -448,6 +471,14 @@ func _by_name() -> Array:
 		if not k.is_empty():
 			_habit = {"t": _anim_t, "wait": 0.0, "n": k.pick_random()}
 	return named("stand", _anim_t, true)
+
+
+var _tail := {}
+
+
+## (his own) A picture of his own rules that comes before the common ones; [] none.
+func own_picture(_moving: bool) -> Array:
+	return []
 
 
 func _secs(n: String) -> float:

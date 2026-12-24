@@ -139,6 +139,9 @@ func _clear() -> void:
 		K.since_roll = 99.0
 		if K.get("favour") != null:
 			K.favour = 0.0
+		if K.get("loaded") != null:
+			K.reload_t = 0.0
+			K.loaded = K.most()
 		for i in 3:
 			K.charges[i] = K.max_charges[i]
 			K.cd[i] = 0.0
@@ -977,6 +980,12 @@ func _stills() -> void:
 	h.unhurt = true
 	var out: Array = []
 	var crowd := func(life: float) -> void:
+		# (all round him, for who fights all round; else a block before him)
+		if c in ["spellslinger", "cleric"]:
+			kind = str(M._arg("kind")) if M._arg("kind") != "" else "dagger"
+			for i in 9:
+				_foe(Vector2.from_angle(i * TAU / 9.0 + 0.2) * (2.6 + 1.1 * (i % 2)), life)
+			return
 		for i in 9:
 			_foe(Vector2(2.2 + (i % 3) * 1.1, -1.4 + 1.4 * (i / 3)), life)
 	var take := func() -> void:
@@ -987,7 +996,7 @@ func _stills() -> void:
 	for i in 3:
 		await _press(0, home + Vector2(3, 0))
 		h.auto_attack = false
-		await _go(0.45 if c == "cleric" else 0.34)
+		await _go(0.45 if c == "cleric" else (0.2 if c == "spellslinger" else 0.34))
 		await take.call()
 		await _go(0.4)
 	if c == "gladiator":
@@ -1012,7 +1021,11 @@ func _stills() -> void:
 	h.world = home
 	K.hold_for = 2.6
 	await _press(2, home + Vector2(5, 0))
-	await _go(2.45)
+	await _go(1.6)
+	for i in (4 if c == "spellslinger" else 0):
+		await take.call()
+		await _go(0.07)
+	await _go(0.8)
 	await take.call()
 	await _go(0.5)
 	await take.call()
@@ -1665,7 +1678,7 @@ func _tal_spellslinger() -> void:
 	await _press(1, home + Vector2(4, 0))
 	h.auto_whirl = false
 	await _go(0.3)
-	_t("ssboth", K.shots.size() == 8, "%d" % K.shots.size())
+	_t("ssboth", K.fan_n == 8, "%d" % K.fan_n)
 	await _with("ssring")
 	a = _foe(Vector2(1.5, 0))
 	a.r = 1.0

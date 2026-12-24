@@ -24,6 +24,9 @@ static var _here := {}
 
 ## name -> {"n", "fps", "hit", "loop", "tip"}; only what is there
 var lists := {}
+## (what else his file says of him: `lamps`, `wands`: six_art.gd relit)
+var more := {}
+var _cols := PackedByteArray()
 
 
 static func file(c: String) -> String:
@@ -61,7 +64,11 @@ func _init(dir: String, group_: String, at_place := "dungeon", _cls := "") -> vo
 	# (a place he has no pictures of his own for is his dungeon's)
 	var there: bool = (data["keys"] as Array).any(func(k): return k["place"] == at_place)
 	super(dir, group_, at_place if there else str(data["keys"][0]["place"]))
+	_group_of = group_
 	_inks(data, dir, group_)
+	for k in ["lamps", "wands"]:
+		if data.get(k) is Dictionary:
+			more[k] = data[k]
 	_named(data.get("lists"), at_place)
 
 
@@ -111,7 +118,7 @@ func _named(L, at_place: String) -> void:
 		if most > 0:
 			var d: Dictionary = by[n]
 			var fps := float(d.get("fps", most / float(d["secs"]) if float(d.get("secs", 0.0)) > 0.0 else 30.0))
-			lists[n] = {"n": most, "fps": fps, "hit": d.get("hit"), "loop": d.get("loop"), "tip": d.get("tip")}
+			lists[n] = {"n": most, "fps": fps, "hit": d.get("hit"), "loop": d.get("loop"), "tip": d.get("tip"), "tip2": d.get("tip2")}
 
 	# (the lists are found again under their numbers: nothing kept of the old ones)
 	_cache.clear()
@@ -134,6 +141,7 @@ func _inks(data: Dictionary, dir: String, group_: String) -> void:
 		list = Ink.list_beside("%s/%s-inks.png" % [dir, group_])
 	if list == null:
 		return
+	_cols = list.get_meta(&"ink_cols")
 	for t in sheets:
 		Ink.told(t, list)
 	_ink_list = list
@@ -149,6 +157,29 @@ func _pack_frame(at: Vector2i) -> Dictionary:
 	return out
 
 
+## His pictures shown in other colours: `turn` {place in the list: colour}, `key` its name (one list of colours is made for each and kept).
+var _lit := {}
+func relit(key: String, turn: Dictionary) -> void:
+	if _ink_list == null or key == _key_now:
+		return
+	_key_now = key
+	if not _lit.has(key):
+		var c := _cols.duplicate()
+		for i in turn:
+			var k := Color.html(str(turn[i]))
+			c[int(i) * 4] = k.r8
+			c[int(i) * 4 + 1] = k.g8
+			c[int(i) * 4 + 2] = k.b8
+		_lit[key] = Ink.Loader.list_of("%s %s" % [_group_of, key], c)
+	_ink_list = _lit[key]
+	for t in sheets + _ptex.values():
+		t.set_meta(&"ink_list", _ink_list)
+
+
+var _key_now := ""
+var _group_of := ""
+
+
 ## The list to play for `n`: itself, else its nearest that is there; "" none.
 func nearest_to(n: String) -> String:
 	while n != "" and not lists.has(n):
@@ -158,8 +189,8 @@ func nearest_to(n: String) -> String:
 
 ## Where the weapon's point (or muzzle) is in picture `i` of list `n` from side `side`: game pixels from his foot; Vector2.INF where the bake says
 ## nothing.
-func tip(n: String, side: int, i: int) -> Vector2:
-	var t = lists.get(n, {}).get("tip")
+func tip(n: String, side: int, i: int, which := "tip") -> Vector2:
+	var t = lists.get(n, {}).get(which)
 	if not t is Array or side >= t.size() or not t[side] is Array or (t[side] as Array).is_empty():
 		return Vector2.INF
 	var p = t[side][clampi(i, 0, t[side].size() - 1)]

@@ -7,7 +7,7 @@
 ##   THE ROLL TURNED      (ssload) he reloads as he rolls.
 extends "res://scripts/heroes/six_kit.gd"
 
-static var N := {"shots": 6, "reload": 1.5, "novaR": 2.2, "nova": 0.6, "fan": 0.12, "side": 0.18, "walk": 0.8, "every": 0.125, "reach": 6.0}
+static var N := {"shots": 6, "reload": 1.5, "novaR": 2.2, "nova": 0.6, "fan": 0.02, "side": 0.18, "beat": 0.1, "up": 24.0, "walk": 0.8, "every": 0.125, "reach": 6.0}
 
 var loaded: int = N["shots"]
 var reload_t := 0.0
@@ -33,6 +33,7 @@ func reload_secs() -> float:
 
 
 func _goes_on(dt: float) -> void:
+	_hang(dt)
 	_stood = 0.0 if h.world.distance_to(_was) > 0.01 else _stood + dt
 	_was = h.world
 	for m in hexed.keys():
@@ -47,6 +48,7 @@ func _goes_on(dt: float) -> void:
 
 func full_again() -> void:
 	reload_t = 0.0
+	since_full = 0.0
 	loaded = most()
 	reloads += 1
 	_nova()
@@ -87,6 +89,9 @@ func _shot_hit(p: Dictionary, m) -> void:
 	if h.has("ssfar") and int(p["skill"]) == 0 and float(p["flown"]) > 6.0:
 		p["dmg"] = float(p["dmg"]) * 1.4
 	super(p, m)
+	_say({"t": "ssHit", "x": m.world.x, "y": m.world.y, "dx": p["vx"], "dy": p["vy"], "el": p["element"], "pop": m.pop if is_instance_valid(m) else 0.0})
+	if int(p["skill"]) == 2:
+		_throw_up(m)
 	if int(p["skill"]) != 0:
 		return
 	if h.has("sscurse"):
@@ -146,7 +151,11 @@ func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int
 
 
 func bullet(i: int, from: Vector2, u: Vector2, reach: float, frac: float, k: int, volley: bool) -> void:
-	shoot(i, from, u, reach, frac, [], k, volley)
+	var p := shoot(i, from, u, reach, frac, [], k, volley)
+	# (the Dance's are long streaks, gone as they are seen)
+	if i == 2:
+		p["vx"] = float(p["vx"]) * 2.6
+		p["vy"] = float(p["vy"]) * 2.6
 
 
 func _hold(from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
@@ -156,18 +165,134 @@ func _hold(from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first
 	last_fan = many
 	if h.has("ssboth"):
 		many += 2
+	# (a shot on every beat: one wand drums on the other)
 	for k in many:
-		var side := Vector2(-way.y, way.x) * float(N["side"]) * (1.0 if k % 2 == 0 else -1.0)
-		bullet(1, from + side, way.rotated((k - (many - 1) / 2.0) * float(N["fan"])), float(_def(1)["range"]), frac, 0, true)
-	h.sfx.play("shot", linear_to_db(0.9))
+		var u := way.rotated((k - (many - 1) / 2.0) * float(N["fan"]))
+		_after(float(N["beat"]) * k + 0.0001, func() -> void:
+			if h.alive:
+				bullet(1, h.world, u, float(_def(1)["range"]), frac, 0, true)
+				h.sfx.play("shot", linear_to_db(0.8))
+				h.kick(0.5))
+	fan_n = many
+	if first and n == 0 and not attack.is_empty():
+		attack["t"] = maxf(float(attack["t"]), float(N["beat"]) * many + 0.2)
 	h.sfx.play("volley", linear_to_db(0.5))
-	h.kick(0.4 * many)
 	_say({"t": "ssFan", "x": from.x, "y": from.y, "way": way})
 	if first and n == 0:
 		_empty()
 
 
 var last_fan := 0
+var fan_n := 0
+
+
+# --- his own pictures ---
+
+const Bodies := ["Bleached Wands", "Horn Wands", "Hunting Wands"]
+
+## The Fan: drawn up, a beat of the drumming for each shot, and out of it. The reload: both wands snapped down as the ring goes out.
+func own_picture(moving: bool) -> Array:
+	if not attack.is_empty() and int(attack["skill"]) == 1:
+		var t: float = float(attack["age"]) - float(attack["wind"])
+		if t < 0.0:
+			return named("hold", float(attack["age"]) / maxf(0.01, float(attack["wind"])) * _secs("hold"))
+		var on: float = fan_n * float(N["beat"])
+		return named("hold_on", t, true) if t < on else named("hold_end", t - on)
+	var snap: float = float(h.art.lists.get("reload", {}).get("hit", 0.0)) if h.art.lists.has("reload") else -1.0
+	if snap > 0.0 and attack.is_empty():
+		if reload_t > 0.0 and reload_t <= snap:
+			return named("reload", snap - reload_t)
+		if reload_t <= 0.0 and since_full < _secs("reload") - snap and not moving:
+			return named("reload", snap + since_full)
+	return []
+
+
+## The lights on his hat, one for each shot; his wands in the colours of the pair he carries.
+func _colours() -> void:
+	if not own() or not h.art.more.has("lamps"):
+		return
+	var L: Dictionary = h.art.more["lamps"]
+	var lit := mini((L["inks"] as Array).size(), int(worn()["n"]))
+	var w := 0
+	var it = h.uniques.loot.gear.get("mainhand") if h.uniques != null and h.uniques.loot != null else null
+	if it is Dictionary:
+		w = maxi(0, Bodies.find(str(it.get("base", ""))))
+		if int(it.get("rarity", 0)) >= 3:
+			w = 3
+	var key := "%d %d" % [lit, w]
+	if key == h.art._key_now:
+		return
+	var turn := {}
+	for i in (L["inks"] as Array).size():
+		for q in 4:
+			turn[int(L["inks"][i][q])] = L["on" if i < lit else "out"][q]
+	var W: Dictionary = h.art.more.get("wands", {})
+	if not W.is_empty():
+		var look_: Dictionary = W["looks"][mini(w, (W["looks"] as Array).size() - 1)]
+		for q in ["bone", "light"]:
+			for i in (W[q] as Array).size():
+				turn[int(W[q][i])] = look_[q][i]
+	h.art.relit(key, turn)
+
+
+func picture(side: int) -> Array:
+	_colours()
+	return super(side)
+
+
+# --- whom the Dance hits hangs in the air till it is over ---
+
+## {monster: how long since it was thrown up, or, let go, less than 0: how long till it is down}
+var hung := {}
+var down := false
+func _throw_up(m) -> void:
+	if not is_instance_valid(m) or m.dead or m.boss or not h.big.held():
+		return
+	if not hung.has(m):
+		hung[m] = 0.0
+		m.break_off()
+	m.stun_t = maxf(m.stun_t, 0.4)
+
+
+const DROP := 0.13
+func _hang(dt: float) -> void:
+	since_full += dt
+	if hung.is_empty():
+		return
+	var over: bool = h.big == null or not h.big.held()
+	for m in hung.keys():
+		if not is_instance_valid(m):
+			hung.erase(m)
+			continue
+		if m.dead:
+			m.pop = 0.0
+			hung.erase(m)
+			continue
+		var t: float = hung[m]
+		if over and t >= 0.0:
+			# (picture 2 of his stop: his arms cross, and they all come down)
+			t = -DROP
+		t += dt
+		if t < 0.0:
+			m.pop = roundf(float(N["up"]) * clampf(-t / 0.066, 0.0, 1.0))
+			m.stun_t = maxf(m.stun_t, 0.3)
+		elif over:
+			m.pop = 0.0
+			hung.erase(m)
+			_say({"t": "ssDown", "x": m.world.x, "y": m.world.y})
+			down = true
+			continue
+		else:
+			m.pop = roundf(float(N["up"]) * (1.0 - pow(1.0 - minf(1.0, t / 0.18), 2.0)) + 2.0 * sin(t * 7.0))
+			m.stun_t = maxf(m.stun_t, 0.2)
+		hung[m] = t
+	if down:
+		down = false
+		h.sfx.play("slam", linear_to_db(0.7))
+		h.kick(3.0)
+
+
+var since_full := 99.0
 
 
 # --- THE DANCE ---
@@ -177,7 +302,7 @@ func firm() -> bool:
 
 
 func begins_big() -> void:
-	_next_shot = 0.0
+	_next_shot = _secs("big_in") if own() else 0.0
 	_aimed = []
 	danced = 0
 	reload_t = 0.0
@@ -246,6 +371,10 @@ func roll_ends(mv: Dictionary) -> void:
 
 
 func _gone() -> void:
+	for m in hung:
+		if is_instance_valid(m):
+			m.pop = 0.0
+	hung.clear()
 	hexed.clear()
 	reload_t = 0.0
 	loaded = most()

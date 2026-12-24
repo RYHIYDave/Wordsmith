@@ -4,8 +4,12 @@
 ##   when he began; his stand-in is turned round and round by the rules.
 extends "res://scripts/heroes/six_big.gd"
 
-const MOVE := {"name": "THE DANCE", "verb": "DANCE", "icon": "repeat", "kind": "channel", "longest": 3.0, "mark": "", "still": 0.1, "cast": "sixbig", "sound_in": ["equip", -3.0],
+const MOVE := {"name": "THE GUNSLINGER'S DANCE", "verb": "DANCE", "icon": "repeat", "kind": "channel", "longest": 3.0, "mark": "", "still": 0.1, "cast": "sixbig", "sound_in": ["equip", -3.0],
 	"pics": {"big_on": {"fps": 24.0}}}
+
+
+func shaped() -> void:
+	D["longest"] = float(MOVE["longest"]) + (h.kit._secs("big_in") if h.kit.own() else 0.0)
 
 
 func turn_to(want: Vector2, dt: float) -> void:

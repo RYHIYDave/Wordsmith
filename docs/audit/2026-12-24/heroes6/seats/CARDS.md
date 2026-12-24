@@ -126,27 +126,27 @@ Percents are of attack damage as the move cards say them (with "cards that tell 
 | storm | Three Waves | Judgement sends out 3 waves instead of 1. | 3 |
 | storm | The Long Circle | The circling flail deals 40% damage instead of 25%. | 1.3 s under it: 190% |
 
-## Spellslinger
+## Gunslinger
 
 | path | talent | card | measured |
 |---|---|---|---|
 | root | Load on the Roll | Your roll reloads all your shots. | 6 |
 | root | The Seventh | You have 1 more shot before you reload. | 7 |
-| rico | Ricochet | Spell-Shot leaps to another enemy within 4 tiles for 50% of its damage. | 46% to the next |
+| rico | Ricochet | Shot leaps to another enemy within 4 tiles for 50% of its damage. | 46% to the next |
 | rico | Twice | Ricochet leaps one more time. | 28% to the third |
-| rico | Off the Wall | Spell-Shot bounces off walls once. | the shot is told to come off a wall once |
+| rico | Off the Wall | Shot bounces off walls once. | the shot is told to come off a wall once |
 | rico | Bullet Storm | The ring after you reload also fires 8 shots for 60% damage each. | 8, one 4 off: 55% |
 | rico | Both Hands | Fan fires 2 more shots. | 8 |
 | rico | Dance of Rings | The Dance fires 8 shots in every direction twice a second instead, for 60% damage each. | 64 shots, 942% to one near |
-| dead | Take Aim | Stand still for 0.6 seconds: Spell-Shot deals 60% more damage. | 157% |
+| dead | Take Aim | Stand still for 0.6 seconds: Shot deals 60% more damage. | 157% |
 | dead | Save the Last | Your last shot before you reload deals 100% more damage. | 203% |
-| dead | Far and Fine | Spell-Shot deals 40% more damage beyond 6 tiles. | 7.5 off: 139% |
+| dead | Far and Fine | Shot deals 40% more damage beyond 6 tiles. | 7.5 off: 139% |
 | dead | Heartshot | Your last shot before you reload goes through every enemy in its path. | the one behind: 102% |
 | dead | Quick Fingers | You reload in 1 second instead of 1.5. | 1.0 s |
 | dead | Cold Blood | Killing with your last shot reloads you at once. | 6 at once |
 | hexes | Flame Hex | Your 1st and 4th shots set enemies on fire for 40% damage over 3 seconds. | the first: 40% over 3 s |
 | hexes | Frost Hex | Your 2nd and 5th shots make enemies 30% slower for 2 seconds. | the second: 30% slower |
 | hexes | Storm Hex | Your 3rd and 6th shots throw lightning at 2 more enemies for 30% damage. | the third: 28% to another |
-| hexes | Curse of Six | Each Spell-Shot that hits makes that enemy take 4% more damage from you for 4 seconds, up to 24%. | after six: 120% |
+| hexes | Curse of Six | Each Shot that hits makes that enemy take 4% more damage from you for 4 seconds, up to 24%. | after six: 120% |
 | hexes | Wide Ring | The ring after you reload reaches 3.2 tiles instead of 2.2. | 3.2 tiles |
 | hexes | Full Hat | The ring after you reload deals 120% damage instead of 60%. | 120% |
