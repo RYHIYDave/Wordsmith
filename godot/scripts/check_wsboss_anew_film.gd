@@ -495,6 +495,9 @@ func fight(main, hero, d: String) -> void:
 	if M._arg("film") == "casts":
 		await casts()
 		return
+	if M._arg("film") == "still":
+		await still()
+		return
 	before_fight = _here
 	var F: Array = FILMS[M._arg("film") if M._arg("film") != "" else "fight"]
 	SADDLE = F[0]
@@ -512,3 +515,57 @@ func fight(main, hero, d: String) -> void:
 	print("WSFIGHT %s in %.1f s; the hero fell %d times, %d flasks, %d dodges; struck: %s" % ["HE IS DEAD" if rec.get("won") else "NOT WON", rec.get("t", 0.0), rec.get("falls", 0), rec.get("flasks", 0),
 		rec.get("evades", 0), ", ".join(rec.get("blows", []).map(func(x): return "%.1f %s" % [x["t"], str(x["mv"]).trim_prefix("wsboss:")]))])
 	print("WSFIGHT the most of his pictures held %.1f MB; the longest frame %.0f ms" % [_most, _slow])
+
+
+## WHAT ONE WORD TAKES FROM A HERO WHO STANDS STILL IN ALL OF IT (`--film=still --class=<c> [--pose=<word>,...]`): each word and meld once, no other move between, his life put back every picture; lines WSSTILL.
+func still() -> void:
+	seed(5)
+	await _trial(M._arg("class") if M._arg("class") != "" else "warrior", 20)
+	M.get_tree().process_frame.disconnect(_direct)
+	h = M.hero
+	while _b.waits or _b.cine != null or _b.state == "sleep":
+		await M.get_tree().process_frame
+	h.auto_whirl = false
+	h.unhurt = false
+	h.practice = false
+	h.stats.erase("dodge")
+	var L: Array = ["power", "flame", "frost", "lightning", "poison"] + WX.D()["meldIds"].duplicate()
+	for w in L:
+		if M._arg("pose") != "" and not (w in M._arg("pose").split(",")):
+			continue
+		var meld: bool = w in WX.D()["meldIds"]
+		_b.world = Vector2(11.0, 11.0)
+		h.world = _b.world + Vector2(2.4, 1.0)
+		h._place()
+		_b.face = (h.world - _b.world).normalized()
+		_b.life = _b.max_life * (0.4 if meld else 0.9)
+		_b.h2.a1["foot"] = 1 if meld else 0
+		_b.h2.a1["spentNext"] = 0
+		_b.h2.a1["fx"] = _b.face.x
+		_b.h2.a1["fy"] = _b.face.y
+		if meld:
+			_b.h2.a1["meld"] = (WX.D()["meldIds"] as Array).find(w)
+		h.life = h.max_life
+		h.barrier = h.max_barrier
+		var whole: float = h.max_life + h.max_barrier
+		var lost := 0.0
+		var most := 0.0
+		var t := 0.0
+		_b.h2.start_act(_b, _b.h2.acts(), WX.ix("meld" if meld else w), h)
+		while t < 11.0:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			var d: float = h.max_life + h.max_barrier - h.life - h.barrier
+			lost += maxf(0.0, d)
+			most = maxf(most, d)
+			h.life = h.max_life
+			h.barrier = h.max_barrier
+			h.auto_attack = false
+			h.auto_dir = Vector2.ZERO
+			if _b.h2.act == null:
+				_b.h2.a1["wait"] = 9.0
+				_b.h2.a1["runs"] = 0
+				_b.h2.a1["windNext"] = 0
+				_b.h2.a1["fallDue"] = 0
+		print("WSSTILL %s: %d%% of him, the heaviest %d%% %s" % [w, roundi(100.0 * lost / whole), roundi(100.0 * most / whole), "ok" if lost <= 0.6 * whole else "WRONG"])
+	print("WSSTILL done")

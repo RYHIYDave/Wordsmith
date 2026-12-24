@@ -31,25 +31,29 @@ export function turn(v: V3, yaw: number, pitch: number, roll: number): V3 {
   const cp = Math.cos(pitch * D), sp = Math.sin(pitch * D), x2 = v[0] * cp - z1 * sp, z2 = v[0] * sp + z1 * cp, cy = Math.cos(yaw * D), sy = Math.sin(yaw * D);
   return [x2 * cy - y1 * sy, x2 * sy + y1 * cy, z2];
 }
+/** ITS BREADTH (24 Dec: seen from before, man and beast were one sack): half as broad again across as it was, its back lower, so that he stands up out of it. */
+export const BROAD = 1.24;
+/** And carried lower on its legs. */
+const LOWER = 5;
 const PIVOT: V3 = [0, 0, 24];
 /** How its back's wave lifts or lets down what is `x` along it. */
 const bent = (B: { wave: number }, x: number): number => B.wave * (5.2 * (1 - ((x + 1) / 17) ** 2));
 export function boarPt(B: Omit<BoarN, 'legs'>, p: V3, stiff = false): V3 {
   const q: V3 = stiff ? p : [p[0] * (1 - 0.05 * B.wave), p[1], p[2] + bent(B, p[0])];
-  return add(add(turn(mul(sub(q, PIVOT), BS), B.P.yaw, B.P.pitch, B.P.roll), mul(PIVOT, BS)), [B.x, B.y, B.z]);
+  return add(add(turn(mul([q[0] - PIVOT[0], (q[1] - PIVOT[1]) * BROAD, q[2] - PIVOT[2]], BS), B.P.yaw, B.P.pitch, B.P.roll), mul(PIVOT, BS)), [B.x, B.y, B.z]);
 }
 export const boarDir = (B: { P: BoarPose }, v: V3): V3 => turn(v, B.P.yaw, B.P.pitch, B.P.roll);
 const TOP: readonly V3[] = [[12.5, 7.4, 21.5], [12.5, -7.4, 21.5], [-14, 7.0, 22.5], [-14, -7.0, 22.5]];
 const LONG: readonly (readonly [number, number, number])[] = [[9.8, 7.6, 3.0], [9.8, 7.6, 3.0], [11.0, 8.3, 3.0], [11.0, 8.3, 3.0]];
 const SOLE = 1.8 * BS;
 const REST = [22, 22, 28, 28];
-const WIDE = 1.12;
+const WIDE = 1.12 * 1.2;
 export function boarOf(P: BoarPose, carried: boolean): BoarN {
   const feet = P.feet, wave = carried && feet && !(P.limp ?? 0) ? (() => {
     const f = feet.map((q, i) => (q ? q[0] : WS_SOLE0[i][0])), d = (f[0] + f[1] - f[2] - f[3]) / 2, r = (WS_SOLE0[0][0] + WS_SOLE0[1][0] - WS_SOLE0[2][0] - WS_SOLE0[3][0]) / 2;
     return clamp((r - d) / 20, -1, 1);
   })() : 0;
-  const base = { P, x: P.x * G, y: P.y * G, z: P.z * G, wave };
+  const base = { P, x: P.x * G, y: P.y * G, z: P.z * G - LOWER * (1 - (P.limp ?? 0)), wave };
   const legs = [0, 1, 2, 3].map((i) => {
     const [l1, l2, l3] = LONG[i], top = boarPt(base, TOP[i]), c = Math.cos(P.yaw * D), s = Math.sin(P.yaw * D), fh: V3 = [c, s, 0];
     const past = (fold: number): V3 => { const a = (REST[i] - fold) * D; return mul(add(mul(fh, Math.sin(a)), [0, 0, -Math.cos(a)]), l3 * BS); };
@@ -82,11 +86,11 @@ export function boarHead(B: BoarN): HeadAt {
   return { at: (x, y, z) => add(poll, add(mul(f, x * BS), add(mul(l, y * BS), mul(u, z * BS)))), f, l, u };
 }
 /** Where he sits. */
-export const seatAt = (B: BoarN): { at: V3; f: V3; l: V3; u: V3 } => ({ at: boarPt(B, [-3, 0, 37.0]), f: boarDir(B, [1, 0, 0]), l: boarDir(B, [0, 1, 0]), u: boarDir(B, [0, 0, 1]) });
+export const seatAt = (B: BoarN): { at: V3; f: V3; l: V3; u: V3 } => ({ at: boarPt(B, [-3, 0, 42.4]), f: boarDir(B, [1, 0, 0]), l: boarDir(B, [0, 1, 0]), u: boarDir(B, [0, 0, 1]) });
 
 // === HIM ==================================================================================================================================================
 /** Broad, old, heavy in the shoulder and the forearm; a head and more over the knight when he stands. */
-export const WN_BODY: Build = { ...buildOf(73, 1.16, { shoulders: 1.62, chest: 1.42, depth: 1.36, waist: 1.12, hips: 1.02, legs: 1.1, arms: 1.12, trunk: 1.0, limbs: 1.3 }), pad: 0.6, neck: 7.4 };
+export const WN_BODY: Build = { ...buildOf(73, 1.16, { shoulders: 1.55, chest: 1.42, depth: 1.36, waist: 1.12, hips: 1.02, legs: 1.1, arms: 1.12, trunk: 1.0, limbs: 1.3 }), pad: 0.6, neck: 11 };
 const B0 = WN_BODY;
 /** The tongs, from butt to the middle of the stone in their jaw. */
 export const TONGS = 84;
@@ -111,14 +115,14 @@ export interface Cast { raise: number; hammer: number; write: number; stroke: nu
 export function rider(B: BoarN, t: number, c: Cast): Pose {
   const q = seatAt(B), P = B.P, lean = P.ride?.lean ?? 0, brace = P.ride?.brace ?? 0, a = (t / WS_STAND_LONG) * TAU, r = c.raise * (1 - Math.min(1, c.hammer)), h = c.hammer, w = c.write, la = c.lance ?? 0, up = Math.max(r, Math.min(1, h)), rest = 1 - up;
   const at = add(q.at, add(mul(q.u, 3.4 + 7 * r - 1.5 * h), mul(q.f, 5 * h - 2.5 * r)));
-  const foot = (y: number): V3 => add(add(add(q.at, mul(q.f, 1.5)), mul(q.l, y * BS)), [0, 0, -12.6 * BS]);
-  const L = foot(12.6), R = foot(-12.6);
+  const foot = (y: number): V3 => add(add(add(q.at, mul(q.f, 1.5)), mul(q.l, y * BS)), [0, 0, -15.6 * BS]);
+  const L = foot(12.6 * 1.14), R = foot(-12.6 * 1.14);
   return {
     px: at[0] + 0.8 * Math.sin(a + 0.9), py: at[1], pz: at[2] - PELVIS0 + 0.7 * Math.sin(a * 3), yaw: P.yaw, roll: 0.5 * P.roll,
-    pitch: 11 * rest + 4 + 9 * la + 0.6 * lean - 0.55 * brace - 0.5 * P.pitch - 10 * r + 14 * h, twist: 4 + 2 * Math.sin(a + 0.5) - 26 * r + 22 * h + 8 * w, bend: 13 + 4 * rest + 0.8 * lean - 0.6 * brace - 26 * r + 24 * h - 5 * w,
-    hunch: 17 - 11 * rest + 2 * Math.sin(a * 3) + 0.35 * lean - 16 * r + 4 * h, faceTurn: 6 * Math.sin(a), faceUp: 17 * rest + 8 * la + 0.5 * lean + 0.3 * brace + 15 * r - 4 * h, faceTilt: 3 + 3 * Math.sin(a * 2),
+    pitch: 5 * rest + 4 + 9 * la + 0.6 * lean - 0.55 * brace - 0.5 * P.pitch - 10 * r + 14 * h, twist: 4 + 2 * Math.sin(a + 0.5) - 26 * r + 22 * h + 8 * w, bend: 13 + 4 * rest + 0.8 * lean - 0.6 * brace - 26 * r + 24 * h - 5 * w,
+    hunch: 14 - 13 * rest + 2 * Math.sin(a * 3) + 0.35 * lean - 16 * r + 4 * h, faceTurn: 6 * Math.sin(a), faceUp: 17 * rest + 8 * la + 0.5 * lean + 0.3 * brace + 15 * r - 4 * h, faceTilt: 3 + 3 * Math.sin(a * 2),
     rx: 15 - 19 * r + 6 * h + 0.2 * lean - 6 * la, ry: -9 + 3 * r + 5 * h + 3 * rest * (1 - la) - 3 * la, rz: -3 - 6 * rest - 6 * la + 0.6 * Math.sin(a * 3) + 25 * r - 6 * h, re: 22 + 20 * r,
-    lx: 13 + 2 * w + 3 * w * Math.sin(c.stroke), ly: -1 + 5 * w + 3 * w * Math.cos(c.stroke), lz: -13 + 17 * w + 3 * w * Math.sin(c.stroke * 2) + 0.5 * Math.sin(a * 3), le: 6,
+    lx: 13 - 3 * rest * (1 - la) + 2 * w + 3 * w * Math.sin(c.stroke), ly: -1 + 11 * rest * (1 - la) * (1 - w) + 5 * w + 3 * w * Math.cos(c.stroke), lz: -13 - 2 * rest * (1 - w) + 17 * w + 3 * w * Math.sin(c.stroke * 2) + 0.5 * Math.sin(a * 3), le: 6 + 34 * rest * (1 - la),
     both: clamp(1.6 * Math.max(r, Math.min(1, h)) - 0.3) * (1 - w), tilt: 5 - 71 * rest * (1 - la) + 82 * la + 0.35 * lean - 0.8 * brace - 42 * r + 94 * h, out: 9 + 14 * rest - 14 * la - 7 * up, low: 30 - 2 * rest * (1 - la), plant: 0, floor: 0,
     lfx: L[0], lfy: L[1], lfz: L[2], lfp: 6, lk: 50 + P.yaw, lft: 14 + P.yaw, rfx: R[0], rfy: R[1], rfz: R[2], rfp: 6, rk: -50 + P.yaw, rft: -14 + P.yaw,
   };
@@ -223,18 +227,19 @@ function meldAt(t: number, high: boolean): Pose {
   p = { ...p, rz: p.rz + 0.9 * j, tilt: p.tilt + 2.2 * Math.sin(t * 47) * w, bend: p.bend + 1.5 * Math.sin(t * 38) * w, px: p.px - 2 * w };
   return smithBlow(p, t, N.hold[1] - 0.12, N.meet, N.slam, N.long);
 }
-// --- HIS SHADE AT THE MELD: gestures of its own. It gets up as he calls, lifts the second word over them both, and brings it down with him ------------------------
-const BARE = { both: 0, tilt: 0, out: 0, low: 40, plant: 0, floor: 0 } as const;
-const SH_LOW: Pose = { ...TALL, pitch: 8, bend: 20, faceUp: -20, hunch: 13, rx: 12, ry: -25, rz: -10, re: 30, lx: 13, ly: 26, lz: -8, le: 30, ...BARE }, SH_HOLD: Pose = { ...TALL, pitch: 8, bend: 16, twist: 14, faceUp: -12, hunch: 10, rx: 14, ry: -22, rz: -8, re: 36, lx: 27, ly: 9, lz: -6, le: 14, lfx: 12, rfx: -12, ...BARE };
-const SH_MEET: Pose = { ...TALL, pitch: 24, bend: 34, hunch: 13, faceUp: -10, rx: 25, ry: -5, rz: -12, re: 4, lx: 25, ly: 6, lz: -12, le: 4, lfx: 15, rfx: -13, rfp: 18, ...BARE }, SH_DOWN: Pose = { ...TALL, pitch: 24, bend: 30, hunch: 10, faceUp: 4, pz: -10, rx: 21, ry: -10, rz: -20, re: 6, lx: 21, ly: 12, lz: -20, le: 6, lfx: 20, rfx: -13, rfp: 26, ...BARE };
-const SH_CUP: Partial<Pose> = { lx: 12, ly: 2, lz: -14, le: 30, twist: -20, bend: 14, pitch: 10, faceUp: -14 };
-/** Standing behind him: it leans, slowly, and breathes; its hands open and shut. */
-export const SHADE_STANDS: WnMove = { name: 'shadestands', fps: 5, n: 24, long: 4.8, loop: true, foot: true, moment: (t) => { const a = (t / 4.8) * TAU, p: Pose = { ...SH_LOW, bend: 20 + 4 * Math.sin(a), twist: 4 + 7 * Math.sin(a + 0.6), faceTurn: 8 * Math.sin(a - 0.5), hunch: 13 + 3 * Math.sin(2 * a), rz: -10 + 3 * Math.sin(2 * a), lz: -8 + 3 * Math.sin(2 * a + 0.7), re: 30 + 8 * Math.sin(a), le: 30 - 8 * Math.sin(a) }; return { ...boned(p, 0, false, 0), boar: null, yaw: p.yaw }; } };
+// --- HIS SHADE: IT DOES WHAT HE DOES HALF A HEARTBEAT LATER, bent over him, the anvil's hammer in its fist where he has his tongs; only its left hand is its own: it holds the second word up ----------------
+export const SHADE_LATE = 0.4;
+/** (how far the hammer's head is from its butt, as the tongs' stone is) */
+const LOOMS = (p: Pose, k = 1): Pose => ({ ...p, pitch: p.pitch + 7 * k, bend: p.bend + 13 * k, hunch: p.hunch + 8 * k, faceUp: p.faceUp - 15 * k, plant: 0, floor: 0 });
+const SH_WORD: Partial<Pose> = { lx: 25, ly: 13, lz: -4, le: 18 };
+const bentOver = (p: Pose): Moment7 => ({ ...boned(p, 0, false, 0), boar: null, yaw: p.yaw });
+export const SHADE_STANDS: WnMove = { name: 'shadestands', fps: 5, n: 24, long: 4.8, loop: true, foot: true, moment: (t) => bentOver({ ...LOOMS(footAt(t - SHADE_LATE)), tilt: -34, out: 30, rz: -22, rx: 8 }) };
 export const SHADE_MELD: WnMove = { name: 'shademeld', fps: 30, n: 100, long: MELD_N.long, foot: true, moment: (t) => {
-  const N = MELD_N; let p = mixP(SH_LOW, SH_CUP, sm((t - 0.14) / 0.3)); p = mixP(p, SH_HOLD, sm((t - N.its[0] - 0.06) / 0.42));
-  const w = sm((t - N.hold[0]) / 0.8) * (t < N.hold[1] ? 1 : 0); p = { ...p, lz: p.lz + 1.2 * Math.sin(t * 43) * w, bend: p.bend - 4 * w };
-  p = mixP(p, SH_MEET, sm((t - N.hold[1]) / 0.17)); p = mixP(p, SH_DOWN, clamp((t - N.meet - 0.02) / (N.slam - N.meet - 0.02)) ** 2); p = mixP(p, SH_LOW, sm((t - N.slam - 0.35) / 0.6));
-  return { ...boned(p, 0, false, 0), boar: null, yaw: p.yaw };
+  const N = MELD_N, u = Math.max(0, t - SHADE_LATE), rest: Pose = { ...LOOMS(footAt(t - SHADE_LATE)), tilt: -34, out: 30, rz: -22, rx: 8 }, his = LOOMS(meldAt(u, false), 1 - 0.55 * sm((u - N.hold[1]) / 0.2));
+  let p = mixP(rest, his, sm(u / 0.35));
+  p = mixP(p, SH_WORD, sm((t - N.its[0]) / 0.42) * (1 - sm((t - N.hold[1] - 0.05) / 0.3)));
+  if (u < N.hold[1]) p = { ...p, both: 0 };
+  return bentOver(mixP(p, rest, sm((t - 2.95) / 0.3)));
 } };
 function spentPose(t: number): Pose {
   const e = sm(t / 0.35) * (1 - sm((t - (SPENT.long - 0.45)) / 0.45)), br = Math.sin(t * TAU * 1.6), p = mixP(footAt(t), SAGGED, e);
@@ -267,7 +272,7 @@ export function lowest(B: BoarN): number {
   return 0.6 - lo;
 }
 /** Its trunk, ring by ring: how far along it, how high its middle, half its height, half its width. */
-export const TRUNK: readonly (readonly [number, number, number, number])[] = [[21.5, 27, 7.5, 6.4], [17, 26.6, 11.0, 9.2], [10.5, 26.2, 13.2, 11.0], [3, 25, 11.8, 10.6], [-4, 24, 10.6, 10.2], [-11, 23.8, 10.0, 10.4], [-17, 23.4, 9.0, 9.4], [-21.5, 23, 6.6, 6.8], [-24, 22.6, 3.2, 3.4]];
+export const TRUNK: readonly (readonly [number, number, number, number])[] = [[21.5, 26, 7.0, 6.6], [17, 25.4, 10.2, 9.6], [10.5, 24.8, 11.8, 11.4], [3, 24, 10.8, 10.8], [-4, 23.4, 10.0, 10.2], [-11, 23.2, 9.6, 10.4], [-17, 23.0, 8.8, 9.6], [-21.5, 22.8, 6.6, 7.0], [-24, 22.6, 3.2, 3.4]];
 function fallPose(t: number, B: BoarN): Pose {
   if (t <= FELL.off) return rider(B, t, NONE);
   const B1 = boarOf(boarPoseAt('fall', FELL.off), true), S0 = rider(B1, FELL.off, NONE), X = (u: number): number => fallCarry(u) * WS_TILE, end = X(FALL.long), here = X(t);

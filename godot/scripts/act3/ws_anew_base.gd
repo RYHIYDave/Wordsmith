@@ -24,10 +24,10 @@ varying float sd;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; sd = h(MODEL_MATRIX[3].xy) * 37.0; }
 """
 const CODE := {
-	# light on the stones: five torn steps, added; its colour the modulate's, its strength the alpha
+	# light on the stones: four steps, by whole slabs rather than dots (the last hall is lit: on its pale stone the old light was a cloud of noise), added; its colour the modulate's, its strength the alpha
 	"light": "render_mode blend_add;" + NOISE + """
-void fragment() { vec2 q = (UV - 0.5) * 2.0; float d = length(q) + 0.15 * (h(at / vec2(6.0, 3.0)) - 0.5) + 0.12 * (h(at / vec2(17.0, 7.0)) - 0.5); float e = floor((1.0 - d) * 5.4); if (e < 1.0) discard;
-	vec3 c = COLOR.rgb; COLOR = vec4(mix(c * c, c, e / 5.0) * (0.1 + 0.115 * e) * COLOR.a, 1.0); }""",
+void fragment() { vec2 q = (UV - 0.5) * 2.0; float d = length(q) + 0.1 * (n(at / vec2(46.0, 22.0)) - 0.5) + 0.1 * (h(at / vec2(34.0, 15.0) + vec2(0.0, 0.5 * mod(floor(at.x / 34.0), 2.0))) - 0.5); float e = floor((1.0 - d) * 4.2); if (e < 1.0) discard;
+	vec3 c = COLOR.rgb; COLOR = vec4(mix(c * c, c, e / 4.0) * (0.03 + 0.1 * e) * min(COLOR.a, 1.1), 1.0); }""",
 	# the floor's stones turned: three torn steps of one colour; the alpha says how far
 	"soak": NOISE + """
 void fragment() { float d = length((UV - 0.5) * 2.0); float f = (1.25 - d) * COLOR.a * 1.25 + 0.34 * (0.65 * h(at / vec2(6.0, 3.0)) + 0.35 * n(at / vec2(30.0, 14.0)) - 0.5); float g = clamp(floor(f * 3.6), 0.0, 3.0); if (g < 1.0 || d > 1.0) discard;
@@ -145,4 +145,67 @@ static func star(p: Dictionary, key: String, o: Vector2, n: int, r0: float, long
 				var m: PackedVector2Array = L[-1]
 				L.append(split(m[m.size() / 2], a + (0.8 if i % 4 == 0 else -0.8), long * 0.3, seed + i + 50.0))
 		K[key] = L
+	return K[key]
+
+
+## THE FLOOR BROKEN IN BROAD PLATES round `o` (canvas), `r` wide: [[its middle, its corners, how far out it lies (0 to 1)], ...], made once and kept with the mark. Cells round scattered points, none like its
+## neighbour, the outermost left out here and there: no ring, no star, nothing with legs.
+static func shards(p: Dictionary, key: String, o: Vector2, r: float, seed: float) -> Array:
+	var K: Dictionary = p.get_or_add("cuts", {})
+	if K.has(key):
+		return K[key]
+	var n := clampi(roundi(r / 9.0), 6, 22)
+	var at_: Array[Vector2] = []
+	for i in n:
+		var q := sqrt((i + 0.45) / n)
+		at_.append(Vector2.from_angle(i * 2.39996 + seed + 1.1 * (hh(i, seed) - 0.5)) * q * r * (0.72 + 0.5 * hh(i, seed + 1.0)))
+	var L: Array = []
+	for i in n:
+		var out := at_[i].length() / r
+		if out > 0.75 and hh(i, seed + 2.0) < 0.3:
+			continue
+		var c := PackedVector2Array()
+		for j in 5:
+			c.append(at_[i] + Vector2.from_angle(TAU * j / 5.0 + seed + i + 0.5 * hh(j, seed + i)) * r * (0.34 + 0.34 * hh(j, seed + i)))
+		for j in n:
+			if j != i:
+				c = _halved(c, (at_[i] + at_[j]) * 0.5, (at_[j] - at_[i]).normalized())
+		if c.size() < 3:
+			continue
+		# (the floor ends over a drop: no plate past its rim)
+		var far := (o + Vector2(at_[i].x, at_[i].y * 0.5) - at(Vector2(12, 12))) / Vector2(362.0, 181.0)
+		if far.length() > 0.93:
+			continue
+		var m := Vector2.ZERO
+		for q in c:
+			m += q / c.size()
+		for j in c.size():
+			c[j] = o + Vector2(c[j].x, c[j].y * 0.5)
+		L.append([o + Vector2(m.x, m.y * 0.5), c, minf(1.0, out)])
+	K[key] = L
+	return L
+
+
+## (what of `c` lies on this side of a line through `m`, the other side being `n`'s)
+static func _halved(c: PackedVector2Array, m: Vector2, n: Vector2) -> PackedVector2Array:
+	var q := PackedVector2Array()
+	for i in c.size():
+		var a := c[i]
+		var b := c[(i + 1) % c.size()]
+		var da := (a - m).dot(n)
+		var db := (b - m).dot(n)
+		if da <= 0.0:
+			q.append(a)
+		if (da < 0.0 and db > 0.0) or (da > 0.0 and db < 0.0):
+			q.append(a.lerp(b, da / (da - db)))
+	return q
+
+
+## WHAT A STROKE OF LIGHTNING LEAVES ON THE STONES: one long crooked line and one short arm off it.
+static func fork(p: Dictionary, key: String, o: Vector2, long: float, seed: float) -> Array:
+	var K: Dictionary = p.get_or_add("cuts", {})
+	if not K.has(key):
+		var a := TAU * hh(seed, 4.0)
+		var m := split(o - Vector2(cos(a), sin(a) * 0.5) * long * 0.4, a, long, seed, 0.75)
+		K[key] = [m, split(m[m.size() / 2], a + (0.9 if hh(seed, 5.0) > 0.5 else -0.9), long * 0.34, seed + 9.0)]
 	return K[key]

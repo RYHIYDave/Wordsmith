@@ -577,7 +577,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			var F: Dictionary = A("FALL")
 			var d := fall_carry(t1) * float(a1.get("scale", 1.0))
 			var n := Vector2(float(a1.get("x0", m.world.x)) + fx * d, float(a1.get("y0", m.world.y)) + fy * d)
-			if on_arena(n.x, n.y, 0.6):
+			# (it stops where he, thrown clear of it, still lands on the floor: past it the last hall falls away)
+			var end := fall_landing(n.x, n.y, fx, fy)
+			if on_arena(n.x, n.y, 0.6) and (not AR.on() or on_arena(end.x, end.y, 0.6)):
 				m.world = n
 			if at.call(float(F["kill"])):
 				sound(m, "slam", 1.0)
@@ -681,7 +683,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				peril(m, "wsboss:crater", c, {"dur": 1.6})
 				# (BY HIS PROFILE, his switch on: as far as his entry's "power.reach"; else today's)
 				if open_to(hero) and hero.world.distance_to(c) <= sz(m, "power", "reach", float(TU("power")["reach"])):
-					m.harm_hero(hero, roll * float(a["dmg"]))
+					AR.strike(m, hero, roll * float(a["dmg"]), "crater")
 					knock(hero, c, 1.0)
 				if OS.has_environment("WS_BLOWS"):
 					print("WSHAMMER %.2f, %.2f from him, the hero %.2f, he %.2f" % [float(s), c.distance_to(m.world), c.distance_to(hero.world), hero.world.distance_to(m.world)])

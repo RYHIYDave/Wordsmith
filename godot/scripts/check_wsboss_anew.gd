@@ -135,7 +135,7 @@ func _stand(foot: bool, off: Vector2) -> void:
 func _look() -> void:
 	for foot in [false, true]:
 		var k := 0
-		for off in [Vector2(2.4, 0.6), Vector2(0.4, 2.4), Vector2(1.7, 1.7)]:
+		for off in [Vector2(2.4, 0.6), Vector2(0.4, 2.4), Vector2(1.7, 1.7), Vector2(-2.6, 0.3), Vector2(-1.8, -1.8), Vector2(0.3, -2.6)]:
 			_stand(foot, off)
 			await _calm(0.9)
 			_stand(foot, off)

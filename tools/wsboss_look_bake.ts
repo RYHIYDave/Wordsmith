@@ -2,7 +2,7 @@
 // two dots to a game pixel, its anchor its floor point (or its middle, for what flies); moved, grown and thrown live (godot/scripts/act3/ws_anew_paint.gd), never in his own pictures.
 import { writeFileSync } from 'node:fs';
 import { FIRE1, HOT7, LAMP5, WORD7 } from '../src/art/wsboss_anew';
-import { HEAT7, ICE7, ROCK7, ROT7, SAC7, core, crystal, great, ice, lampOf, slab, stone, trap, tree } from '../src/art/wsboss_look';
+import { HEAT7, ICE7, ROCK7, ROT7, SAC7, core, crystal, great, lampOf, slab, stone, trap, tree } from '../src/art/wsboss_look';
 import { Solid7, along, paint7 } from '../src/art/anew_solid';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { hash } from '../src/art/kit';
@@ -18,7 +18,7 @@ T.hambolt = seq(3, (b, i) => great(b, [0, 0, 22], [0, 0, -1], norm([1, -0.25 + 0
 T.w_power = seq(1, (b) => great(b, [0, 0, 0], norm([-0.35, 0, 0.94]), [1, 0, 0.2], 0.8, 0.5, 56));
 const burnt = (b: Solid7): void => { b.lamp = { at: [-18, 6, 26], r: 34, k: 1.6, ramp: LAMP5 }; }, cold = (b: Solid7): void => { b.lamp = { at: [20, 24, 6], r: 40, k: 1.0, ramp: lampOf('frost') }; };
 for (let v = 0; v < 4; v++) { T[`met${v}`] = seq(5, (b, _i, u) => { stone(b, [0, 0, 0], [15, 19, 12, 22][v], v, ROCK7, 1, norm([-0.45, 0, 0.9]), HEAT7, u * TAU); burnt(b); }); T[`rock${v}`] = seq(5, (b, _i, u) => { stone(b, [0, 0, 0], [16, 22, 12, 28][v], v + 5, ROCK7, 0, [0, 0, 1], HEAT7, u * TAU); cold(b); }); }
-for (let v = 0; v < 6; v++) T[`ice${v}`] = [1, -1].map((s) => (b: Solid7) => ice(b, [5, 9, 13, 8, 16, 22][v], [9, 14, 19, 12, 24, 30][v], [18, 34, 54, 42, 70, 96][v], [0.34 * s, 0, 0], v));
+for (let v = 0; v < 6; v++) T[`ice${v}`] = [1, -1].map((s) => (b: Solid7) => slab(b, [20, 34, 54, 42, 70, 96][v], s, v + 6));
 for (let v = 0; v < 4; v++) T[`slab${v}`] = [1, -1].map((d) => (b: Solid7) => slab(b, [205, 150, 112, 78][v], d, v + 1));
 T.w_frost = seq(1, (b) => { const m = b.stuff({ ramp: ICE7, gain: 1.5, lift: 0.08, gloss: 0.86, shine: 2, edge: true, takes: 1 }); for (let i = 0; i < 15; i++) { const z = 1 - (2 * (i + 0.5)) / 15, a = i * 2.4, q = Math.sqrt(1 - z * z); crystal(b, m, `ice${i}`, [0, 0, 0], [Math.cos(a) * q, Math.sin(a) * q, z], 17 + 11 * hash(i, 1, 36), 4.4, i); } b.lamp = { at: [0, 0, 0], r: 30, k: 1.6, ramp: lampOf('frost'), skip: /^ice/ }; });
 T.hail = seq(6, (b, i) => { stone(b, [0, 0, 0], [6, 9, 13][i % 3], (i % 3) + 11, ICE7, 0, [0, 0, 1], HEAT7, i > 2 ? 2 : 0); b.lamp = { at: [-8, 8, 14], r: 24, k: 0.8, ramp: lampOf('frost') }; });

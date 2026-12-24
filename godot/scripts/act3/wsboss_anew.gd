@@ -12,9 +12,9 @@ const DIR := "res://assets/monsters/"
 const DRAWN := "wsboss_anew"
 const SHADE := "wsboss_anew_shade"
 ## The top of his head, game pixels from the floor: in the saddle, and on foot (his bar and his runes go over it); more in some moves.
-const SADDLE := 62.0
-const FOOT := 42.0
-const HIGH := {"stomp": 14.0, "power": 8.0, "flame": 6.0, "frost": 6.0, "lightning": 6.0, "poison": 6.0}
+const SADDLE := 74.0
+const FOOT := 48.0
+const HIGH := {"stomp": 14.0, "power": 28.0, "flame": 26.0, "frost": 26.0, "lightning": 30.0, "poison": 6.0}
 const ON_FOOT := ["foot", "hailstorm", "meldhigh", "spent", "death"]
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 700
@@ -161,7 +161,7 @@ const GATHERS := 3.4
 const Shade := preload("res://scripts/act3/ws_anew_shade.gd")
 
 
-## How it stands, and at a meld what it does there; the smoke is its shader's (ws_anew_shade.gd).
+## How it stands, and at a meld what it does there: his own moves, half a heartbeat late (src/art/wsboss_anew_moves.ts SHADE_LATE); how it flies apart and gathers: ws_anew_shade.gd.
 static func _his_shade(m, s: Sprite2D, list: String, i: int, L: Array) -> void:
 	var t: float = float(i) / 30.0
 	var a := 1.0
@@ -180,7 +180,7 @@ static func _his_shade(m, s: Sprite2D, list: String, i: int, L: Array) -> void:
 			a = 1.0 if t < GONE else 0.0
 		_:
 			a = 0.0
-	var foot := spun(Vector3(-52, -10, 24), m)
+	var foot := spun(Vector3(-52, -10, 4), m)
 	var back := -1.0 if spun(Vector3(1, 0, 0), m).x >= 0.0 else 1.0
 	if a <= 0.0 or gone > 0.985:
 		Shade.show(s, null, Vector2.ZERO, 1.0, foot, null, "", 0.0, 0.0, back)
@@ -190,7 +190,7 @@ static func _his_shade(m, s: Sprite2D, list: String, i: int, L: Array) -> void:
 		return
 	art.keep_ms = KEEP_MS
 	var meld := list == "hailstorm" or list == "meldhigh"
-	var f: Dictionary = art.frame(m.face.x, m.face.y, "hailstorm" if meld else "foot", i / 2 if meld else floori(float(A.get("clock", 0.0)) * 5.0) % art.count(0, "foot"), true)
+	var f: Dictionary = art.frame(m.face.x, m.face.y, "hailstorm" if meld else "foot", i / 2 if meld else (i / 3 if list == "foot" else floori(float(A.get("clock", 0.0)) * 5.0)) % art.count(0, "foot"), true)
 	Shade.show(s, f["tex"], f["offset"] - foot, 1.0, foot, ink_of(SHADE), "own", gone, a, back, L)
 
 

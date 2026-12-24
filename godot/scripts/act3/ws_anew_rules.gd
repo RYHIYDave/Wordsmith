@@ -41,6 +41,12 @@ const SICK := 0.78
 ## (what comes of a meld lasts so much longer than today's: the next waits for it)
 const MORE := {"eruption": 1.0}
 
+## ONE WORD, OR ONE MELD, TAKES NO MORE THAN THIS OF A HERO, though he stands still in all of it (Flame and Hailstorm took more than a whole life). Each blow takes at most two thirds of what is left of
+## it, what it sets burning in him counted with it; a word is over once nothing of it has struck him for `after` seconds. No single blow, no time and no reach is changed by it.
+const MOST := {"share": 0.58, "after": 4.0}
+const WORD_OF := {"meteor": "flame", "crater": "power", "ice": "frost", "orb": "lightning", "trap": "poison"}
+
+static var _took := {}
 static var _acts: Array = []
 
 
@@ -194,3 +200,72 @@ static func on_ice(m, q: Vector2) -> bool:
 		if r.x > 0.2 and r.x < 0.6 + (float(F["steps"]) - 1.0) * float(F["step"]) + 0.4 and absf(atan2(r.y, r.x)) <= deg_to_rad(float(F["fan"]) / 2.0 + 4.0):
 			return true
 	return false
+
+
+## How much of `mult` one more blow of this word may still have.
+static func room_left(hero, p: Dictionary, mult: float) -> float:
+	var word := _word(p)
+	var w: Dictionary = _took.get(word, {})
+	if word == "" or w.is_empty() or int(w["who"]) != hero.get_instance_id() or hero.unhurt:
+		return mult
+	if _now() - float(w["at"]) > float(MOST["after"]):
+		_took.erase(word)
+		return mult
+	# (what of it reaches him and takes nothing any more is still the same word)
+	w["at"] = _now()
+	var room: float = float(MOST["share"]) * (hero.max_life + hero.max_barrier) - float(w["sum"])
+	var each: float = maxf(float(w["per"]), 0.001)
+	# (never more than two thirds of what is left: so the last blow still tells, and none is for nothing)
+	var may := room * 0.67 / each
+	return mult if mult <= may else (may if may > mult * 0.03 else 0.0)
+
+
+## What still burns and rots in him: it is of the word that lit it, and counted as it is lit.
+static func pending(hero) -> float:
+	return maxf(0.0, hero.burn_t) * hero.burn_dps + maxf(0.0, hero.poison_t) * hero.poison_dps
+
+
+## What he has left once that is over: his life, and the shield over it.
+static func left_of(hero) -> float:
+	return hero.life + hero.barrier - pending(hero)
+
+
+## (what it took: `lost` for a blow of `mult`, what it set burning in him with it)
+static func took(hero, p: Dictionary, lost: float, mult: float) -> void:
+	var word := _word(p)
+	if word == "" or lost <= 0.0:
+		return
+	var w: Dictionary = _took.get(word, {"sum": 0.0, "per": 0.0})
+	w["sum"] = float(w["sum"]) + lost
+	w["per"] = maxf(float(w["per"]), lost / maxf(mult, 0.001))
+	w["at"] = _now()
+	w["who"] = hero.get_instance_id()
+	_took[word] = w
+	if OS.has_environment("WS_BLOWS"):
+		print("WSTOOK %s %.2f: %.1f, in all %.0f%%, burning %.1f" % [word, _now(), lost, 100.0 * float(w["sum"]) / (hero.max_life + hero.max_barrier), pending(hero)])
+
+
+static func _word(p: Dictionary) -> String:
+	var n := str(p["a1"]).substr(7)
+	# (the ring of the slam that makes a meld is of that meld)
+	if n == "slamring":
+		var m = p.get("src")
+		return str(m.h2.meld_of()) if m != null and is_instance_valid(m) and m.h2 != null else ""
+	return str(WORD_OF.get(n, n if n in ["eruption", "hailstorm", "thunder", "avalanche", "contagion", "scald", "blight", "fumes", "wildfire", "frostbite"] else ""))
+
+
+## (the game's own clock: it runs slower and faster with it)
+static func _now() -> float:
+	return Engine.get_physics_frames() / float(Engine.physics_ticks_per_second)
+
+
+## A blow of his own body's or the hammer's that is part of a word: struck through here it counts with the rest of that word.
+static func strike(m, hero, dmg: float, mark: String) -> void:
+	var p := {"a1": "wsboss:" + mark, "src": m}
+	var k := room_left(hero, p, 1.0) if on() else 1.0
+	if k <= 0.0:
+		return
+	var had := left_of(hero)
+	m.harm_hero(hero, dmg * k)
+	if on():
+		took(hero, p, had - left_of(hero), k)

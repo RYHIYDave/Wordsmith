@@ -17,7 +17,7 @@ import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
 import type { RGB } from './anew_solid';
 import { DEATH, SHADE, deathGrains, implodeAt, overwhelmAt, wsSmooth as sm } from './endless_boss';
 import { edge, hash } from './kit';
-import { ENEMY_RIM } from './mkit';
+
 import { stage } from './skin';
 import type { PaintView, Stage } from './skin';
 import { add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
@@ -25,16 +25,17 @@ import type { Skeleton, V3 } from './skeleton';
 import { APRON, TAU, TONGS, WN_BODY, boarHead, clamp, momentAt, wordIn } from './wsboss_anew_moves';
 import type { WnFrame, Word } from './wsboss_anew_moves';
 import { boarSolid } from './wsboss_anew_boar';
+import { great } from './wsboss_look';
 
 const B0 = WN_BODY, D = Math.PI / 180, TAU2 = Math.PI * 2;
 
 // --- seven tones each, darkest first ----------------------------------------------------------------------------------------------------------------------
 const FLESH7 = ramp7('#120a20', '#261430', '#44243c', '#6a3c48', '#966054', '#c08e6c', '#e6c69e');
 export const IRON7 = ramp7('#030309', '#070813', '#0c0f1f', '#141a30', '#27334f', '#6480a8', '#d4e8fa');
-export const RAG7 = ramp7('#08040f', '#10081a', '#1b0e2c', '#2a1742', '#3e245c', '#593878', '#80569c');
+export const RAG7 = ramp7('#140a24', '#22123a', '#361e54', '#4e3070', '#6a478c', '#8a66aa', '#b294cc');
 export const LEATHER7 = ramp7('#08050d', '#120a13', '#20111b', '#341c23', '#4e2c2b', '#6e4437', '#966a52');
-export const BOOT7 = ramp7('#040409', '#08080f', '#0e0e1a', '#171827', '#282c42', '#4e5a78', '#9caec8');
-const CLOTH7 = ramp7('#06060f', '#0c0b18', '#141226', '#1f1c36', '#2f2c4a', '#4a4866', '#76789a');
+export const BOOT7 = ramp7('#0e0c18', '#1a1626', '#2c2434', '#443644', '#665056', '#92766e', '#c4a890');
+const CLOTH7 = ramp7('#100c20', '#1c1632', '#2e2648', '#443a60', '#5e527a', '#7e7298', '#aaa0bc');
 const HAIR7 = ramp7('#241c46', '#3c3462', '#625a88', '#9a94b2', '#d0cad4', '#f2ece2', '#ffffff');
 const CHAR7 = ramp7('#120c22', '#221830', '#3a2a3a', '#584244', '#7a6058', '#9c8474', '#c4ae98');
 export const DEAD7 = ramp7('#0a0c1c', '#121830', '#1c2642', '#2c3c5c', '#465c7c', '#7894ae', '#bcd4e2');
@@ -151,7 +152,7 @@ export function build(fr: WnFrame, told: Told = {}): Built {
   };
   const flesh = { ramp: dye(FLESH7), gain: 1.45, lift: -0.09, edge: true, takes: 1, whole: 5 } as const;
   const chest = b.stuff({ ...flesh, paint: skinOf(CHEST, (B0.ribDeep + 1) * D * 1.25, 27, 1.15, 1) }), armS = b.stuff({ ...flesh, paint: (u, v, tone) => { if (told.veins) { const d = nearest(VEIN, v * 360, u, 4.6 * D, 15)[0]; if (d < 0.75 * told.veins) return [hot, d < 0.4 ? 5 : 3]; if (d < 1.5 * told.veins) return -1; } return (Math.floor(v * 10 + 0.8 * Math.sin(u * 5)) % 3 === 0 && tone > 1 ? -1 : 0); } }), plain = b.stuff({ ...flesh, whole: 3 });
-  const iron = b.stuff({ ramp: dye(IRON7), gain: 1.5, lift: -0.16, gloss: 0.95, shine: 1, edge: true, takes: 0.85, whole: 4 }), rag = b.stuff({ ramp: dye(RAG7), gain: 1.4, lift: -0.17, whole: 4, takes: 0.9 }), ragIn = b.stuff({ ramp: dye(RAG7), gain: 0.9, lift: -0.17 });
+  const iron = b.stuff({ ramp: dye(IRON7), gain: 1.5, lift: -0.16, gloss: 0.95, shine: 1, edge: true, takes: 0.85, whole: 4 }), rag = b.stuff({ ramp: dye(RAG7), gain: 1.45, lift: 0.0, edge: true, whole: 4, takes: 0.6 }), ragIn = b.stuff({ ramp: dye(RAG7), gain: 0.9, lift: -0.12, takes: 0.5 });
   const leather = b.stuff({ ramp: dye(LEATHER7), gain: 1.4, lift: 0.0, whole: 4, edge: true, paint: (u, v, tone) => (u > 0.82 && hash(Math.floor(v * 16), 1, 75) < 0.6 ? -1 : hash(Math.floor(u * 9), Math.floor(v * 7), 76) < 0.12 ? -1 : 0) }), leather2 = b.stuff({ ramp: dye(LEATHER7), gain: 1.3, lift: -0.12, edge: true, whole: 3, takes: 0.65 });
   const boot = b.stuff({ ramp: dye(BOOT7), gain: 1.5, lift: 0.02, edge: true, gloss: 0.94, whole: 3 }), cloth = b.stuff({ ramp: dye(CLOTH7), gain: 1.4, lift: 0.04, whole: 4, takes: 0.6 }), hair = b.stuff({ ramp: dye(HAIR7), gain: 1.35, lift: 0.2, edge: true, takes: 0.5, whole: 3 }), char = b.stuff({ ramp: dye(CHAR7), gain: 1.1, lift: 0 }), dead = b.stuff({ ramp: dye(DEAD7), gain: 1.5, lift: -0.27, gloss: 0.96, shine: 2, edge: true, takes: 0.6 }), pale = b.stuff({ ramp: dye(PALE7), gain: 1.2, lift: 0.08, takes: 0.4 }), slate = b.stuff({ ramp: main, gain: 0.8, lift: 0.0 + 0.09 * Math.min(1.2, burn), takes: 0, glows: true });
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips, [ff, fl, fu] = s.face, [uf, ul, uu] = s.upper;
@@ -246,11 +247,11 @@ export function build(fr: WnFrame, told: Told = {}): Built {
     b.loft('brow', browS, along([-66, -40, -14, 0, 14, 40, 66].map((d) => ({ p: P(d, 0.36 + 0.13 * Math.min(1, Math.abs(d) / 40), 0.9), x: 1.0 + 0.3 * Math.cos(d * D), y: 1.0 })), fu, 6), { cap: [true, true] });
     // --- his hair: thin over the crown, long and lank down his back
     const HR = (z: number, from: number, kk: number, bk: number): V3[] => Array.from({ length: 11 }, (_, j) => { const a = (from + ((360 - 2 * from) * j) / 10) * D; return at3(at3(c, fu, z * hz), ff, Math.cos(a) * hx * kk - bk, fl, Math.sin(a) * hy * kk * 1.06); });
-    b.loft('hair', hair, [HR(1.14, 0, 0.5, 0.4), HR(0.9, 38, 1.04, 0.2), HR(0.46, 92, 1.2, 0.5), HR(0.0, 98, 1.26, 0.8), HR(-0.6, 108, 1.24, 1.3)], { open: true, back: hair, dk: (_i, j) => (j % 3 === 1 ? -0.14 : 0.02) });
+    b.loft('hair', hair, [HR(1.2, 0, 0.55, 0.4), HR(0.95, 38, 1.16, 0.4), HR(0.46, 84, 1.42, 0.7), HR(0.0, 88, 1.62, 1.1), HR(-0.7, 96, 1.78, 1.8)], { open: true, back: hair, dk: (_i, j) => (j % 3 === 1 ? -0.14 : 0.02) });
     hung.locks.forEach((l, i) => { const n = l.length - 1, rows = l.map((p, r) => { const u = r / n, tn = norm(sub(l[Math.min(n, r + 1)], l[Math.max(0, r - 1)]), [0, 0, -1]), o = sq(sub(p, lerp3(s.neck, s.waist, 0.4)), tn), ac = cross(tn, o), w = 1.9 * (1 - 0.8 * u ** 1.6); return [at3(p, ac, -w), at3(p, o, 0.8), at3(p, ac, w)]; }); b.loft(`lock${i}`, hair, rows, { open: true, back: hair, dk: (_r, j) => (i % 2 ? -0.13 : 0.03) + (j ? -0.05 : 0.02) }); });
     // --- his beard: thick on his jaw, and the length of it THROWN TO ONE SIDE BY THE HEAT, away from the stone
     const BR = (z: number, wy: number, o: number): V3[] => Array.from({ length: 9 }, (_, j) => { const a = (-84 + j * 21) * D, r = 1 - 0.12 * (j % 2); return at3(at3(c, fu, z * hz), ff, Math.cos(a) * (hx * 0.94 + o) * r + 0.2, fl, Math.sin(a) * hy * wy); });
-    b.loft('beard', hair, [BR(-0.3, 1.04, 0.1), BR(-0.58, 1.1, 1.0), BR(-0.92, 1.0, 1.5), BR(-1.24, 0.66, 1.1)], { open: true, back: hair, cap: [false, true], dk: (_i, j) => (j % 2 ? -0.1 : 0.04) });
+    b.loft('beard', hair, [BR(-0.3, 1.1, 0.2), BR(-0.62, 1.26, 1.6), BR(-1.05, 1.2, 2.6), BR(-1.6, 0.9, 2.4), BR(-2.1, 0.45, 1.4)], { open: true, back: hair, cap: [false, true], dk: (_i, j) => (j % 2 ? -0.1 : 0.04) });
     const gt0 = (M.great ?? held).head, aw = sub(c, gt0), away = sq(add(norm([aw[0], aw[1], 0]), mul(fl, 0.9)), [0, 0, 1]), loopT = m.loop ? (t / m.long) * TAU2 * 5 : t * 8;
     for (let i = 0; i < 9; i++) {
       const g = i / 8, an = (-58 + 116 * g) * D, r0 = at3(at3(c, fu, -(0.62 + 0.42 * Math.cos(an)) * hz), ff, Math.cos(an) * hx * 1.02, fl, Math.sin(an) * hy * 0.94), L = 13 + 9 * hash(i, 5, 79) + 6 * Math.sin(Math.PI * g), sw = Math.sin(loopT + i * 0.9), n = 6;
@@ -330,8 +331,9 @@ const HOT_RIM = '#ffd8e6';
 /** So much greater than he: as tall as it was over the smaller man. */
 export const SHADE_SIZE = 2.9;
 export const SHADE7 = ramp7('#2a0618', '#4c0b2c', '#74163f', '#a41f5a', '#d2306e', '#f45690', '#ff9cc0');
-/** Painted anew, his shade is SMOKE with a light in it, his hair and beard the palest of it (or his face is lost). */
-export const SMOKE7 = ramp7('#0c0418', '#1a0828', '#300d38', '#52154a', '#86245e', '#cc4478', '#ff9cbc'), WISP7 = ramp7('#3a1450', '#64287a', '#9a4a9c', '#d080ba', '#f4b4d4', '#ffdcea', '#ffffff');
+/** HIS SHADE'S PLATES, dark plum to a dusty rose (its light is a small thing in its breast, not all of it), its hair paler; what is seen of its inside through the holes. */
+export const SMOKE7 = ramp7('#120a1c', '#1f1129', '#341a3a', '#4e2850', '#6e3c66', '#9a5c84', '#d49ab4'), WISP7 = ramp7('#2c2038', '#46324e', '#6a4e6c', '#94748c', '#bc9cae', '#dcc4cc', '#f6e8ea');
+const HOLLOW7 = ramp7('#0c0614', '#140a1e', '#200f2a', '#341636', '#542248', '#86385c', '#c05c7c'), RIBS7 = ramp7('#4a1236', '#8a2450', '#c8456c', '#ee7088', '#ffa090', '#ffd0a4', '#fff2d8');
 export interface Painted { px: Px; ax: number; ay: number }
 const fit = (pts: Iterable<V3>, view: PaintView, pad = 5): { w: number; h: number; ax: number; ay: number } => {
   const st = stage(view, 0, 0, { w: 8, h: 8 });
@@ -340,8 +342,10 @@ const fit = (pts: Iterable<V3>, view: PaintView, pad = 5): { w: number; h: numbe
   const on = (v: number): number => v + ((2 - (v % 4) + 4) % 4), ax = on(Math.ceil(-x0) + pad), ay = on(Math.ceil(-y0) + pad);
   return { w: ax + Math.ceil(x1) + pad, h: ay + Math.ceil(y1) + pad, ax, ay };
 };
+/** The enemy's edge round him, as dull as it is round the Stoker and the Warden: the bright one was the loudest thing on him. */
+const RIM = '#883d5f';
 /** Him (and his boar), as the phone shows them: a canvas no greater than what is in it. */
-export function paintWn(fr: WnFrame, view: PaintView, told: Told = {}, rim: string | null = ENEMY_RIM): Painted {
+export function paintWn(fr: WnFrame, view: PaintView, told: Told = {}, rim: string | null = RIM): Painted {
   const { m, t, M } = fr, gone = m.name === 'death' && implodeAt(t) <= 0.02, bl = gone ? null : build(fr, told);
   const boar = !m.foot && M.boar;
   const grains: [V3, string, number][] = m.name === 'death' && !told.shade ? deathGrains(t, bl?.heart ?? HEART()) : [];
@@ -390,19 +394,52 @@ function ashen(out: Px, d: { piece: Int32Array; names: readonly string[]; stuff:
     if (cr > 0 && 0.55 * hash(x >> 2, y >> 1, 9011) + 0.45 * clamp(1 - (ay - y) / 110) < cr * 1.3 - 0.05) out.d[k * 4 + 3] = 0;
   }
 }
-/** HIS SHADE: his own figure of a moment before, made great and made of his pink, bands of it rising through it; `grow` how far it is risen. Its anchor is his floor point. */
+/** HIS SHADE: he, three men high, MADE OF THE SAME FLAT PIECES WITH EDGES AS HE IS, AND SEEN THROUGH BECAUSE PIECES OF IT ARE MISSING: holes in its rags, plates that no longer meet, a cage
+ * of ribs with the light in it, and from the thighs down fewer and fewer of it. In its right fist THE ANVIL'S HAMMER (his word Power's own). `grow` how far it is risen. Its anchor is his floor point. */
 export function paintShadeN(fr: WnFrame, t: number, view: PaintView, grow = 1, lean = 0): Painted {
-  const { b } = build(fr, { shade: true, noBoar: true, noTongs: fr.m.name.startsWith('shade') }), s = fr.M.s, O: V3 = [s.pelvis[0], s.pelvis[1], 0], k = 1 + (SHADE_SIZE - 1) * grow, far = Math.hypot(SHADE.behind, SHADE.side) * grow, a = Math.atan2(SHADE.side, -SHADE.behind);
-  const off: V3 = [Math.cos(a) * far + lean, Math.sin(a) * far, SHADE.up * grow];
+  const s = fr.M.s, H = fr.M.held, { b } = build(fr, { shade: true, noBoar: true, noTongs: true }), O: V3 = [s.pelvis[0], s.pelvis[1], 0], k = 1 + (SHADE_SIZE - 1) * grow, far = Math.hypot(SHADE.behind, SHADE.side) * grow, a = Math.atan2(SHADE.side, -SHADE.behind);
+  const off: V3 = [Math.cos(a) * far + lean, Math.sin(a) * far, SHADE.up * grow], nm = (): string[] => b.partNames(), [cf, cl, cu] = s.chest;
+  for (const q of b.stuffs) {
+    if (q.glows) { q.ramp = RIBS7; q.lift = 0.1; continue; }
+    const pale = q.ramp === HAIR7;
+    q.ramp = pale ? WISP7 : SMOKE7; q.paint = undefined; q.gloss = undefined; q.least = undefined; q.edge = true; q.gain = 1.5; q.lift = pale ? 0.02 : -0.05; q.takes = 0.9; q.whole = 8;
+  }
+  const inside = b.stuff({ ramp: HOLLOW7, gain: 1.1, lift: -0.16, takes: 1.3, whole: 8 });
+  // --- the pieces that are gone (a quad's two halves share one way of facing)
+  const names = nm(), nth = new Map<number, number>(), keep: typeof b.tris = [];
+  let last: V3 | null = null, lost = false;
+  for (const q of b.tris) {
+    const n = names[q.g];
+    if (q.n !== last) {
+      last = q.n;
+      const i = nth.get(q.g) ?? 0; nth.set(q.g, i + 1);
+      const z = (q.p[0][2] + q.p[1][2] + q.p[2][2]) / 3, r = hash(i, q.g, 4711), chest = n === 'chest';
+      const gone = /^(horn|seam|cheekcrack|quiver|belt)/.test(n) ? 1 : /^(face|brow|eyes|nose|beard|lip|hand)/.test(n) ? 0 : n === 'hair' ? (z > s.head[2] + 2 ? 0 : 0.4) : /^(strand|lock)/.test(n) ? 0.1 : chest ? 0.56 : /^rag/.test(n) ? 0.34 : /^yoke/.test(n) ? 0.18 : /^(arm|fore|elbow|plate|wrist)/.test(n) ? 0.2 : 0.3;
+      lost = r < Math.max(gone, gone < 1 && z < 34 ? 1 - ((z + 4) / 38) ** 1.4 : 0);
+    }
+    if (lost) continue;
+    if (!b.stuffs[q.m].glows && !/^(hair|beard|strand|lock|lip)/.test(n)) q.back = inside;
+    keep.push(q);
+  }
+  // (each plate drawn in a little from its neighbours: its two halves together, about the middle of all four corners)
+  for (let i = 0; i < keep.length; i++) {
+    const q = keep[i], e = keep[i + 1], n = names[q.g];
+    if (/^(face|brow|eyes|nose|hand|hair|beard|lip|strand)/.test(n)) continue;
+    const pair = e && e.n === q.n && e.g === q.g, pts = pair ? [q.p[0], q.p[1], q.p[2], e.p[2]] : q.p, c = mul(pts.reduce((x, p) => add(x, p), [0, 0, 0] as V3), 1 / pts.length), g = (p: V3): V3 => lerp3(c, p, 0.9);
+    (q as { p: unknown }).p = q.p.map(g); if (pair) { (e as { p: unknown }).p = e.p.map(g); i++; }
+  }
+  b.tris.length = 0; b.tris.push(...keep);
+  // --- the cage of its ribs, and its back's bones, light in them
+  const glow = b.stuff({ ramp: RIBS7, gain: 0.5, lift: 0.06, takes: 0, glows: true, bold: 1.2 }), rd = B0.ribDeep, rh = B0.ribHalf;
+  for (let i = 0; i < 5; i++) { const u = i / 4, c = lerp3(at3(s.ribs, cu, -5), at3(s.neck, cu, -4), u), w = 0.72 + 0.2 * Math.sin(Math.PI * (0.25 + 0.6 * u)); for (const q of [1, -1]) b.loft(`rib${i}${q}`, glow, along([12, 48, 88, 128, 168].map((d, j) => ({ p: at3(at3(at3(c, cf, Math.cos(d * D) * (rd + 1) * w), cl, q * Math.sin(d * D) * (rh + 1) * w), cu, -2.4 * Math.cos(d * D)), x: 0.72 - 0.09 * j, y: 0.95 - 0.1 * j })), cu, 4), { cap: [true, true], dk: (_i, j) => (j % 2 ? -0.18 : 0.08) }); }
+  for (let i = 0; i < 6; i++) b.block(`spine${i}`, glow, at3(lerp3(s.waist, s.neck, i / 6), cf, -rd * 0.62), mul(cf, 1.3), mul(cl, 1.5), mul(cu, 1.35), -0.2);
   for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => add(add(mul(sub(p, O), k), O), off));
-  for (const q of b.stuffs) { if (q.glows) { q.ramp = ramp7('#ff5c90', '#ff7aa6', '#ff9cc0', '#ffbcd4', '#ffd8e6', '#fff0f6', '#ffffff'); q.lift = 0.3; continue; } q.ramp = q.ramp === HAIR7 ? WISP7 : SMOKE7; q.edge = false; q.gloss = undefined; q.lift = (q.lift ?? 0) - 0.1; if (q.whole) q.whole = 10; }
-  // (from the thighs down it is only smoke: not painted)
-  { const up = b.tris.filter((q) => (q.p as readonly V3[]).some((p) => p[2] > 96 * (k - 1) / 1.9)); b.tris.length = 0; b.tris.push(...up); }
-  b.glows.length = 0; b.lamp = { at: add(add(mul(sub(at3(lerp3(s.ribs, s.neck, 0.3), s.chest[0], 15), O), k), O), off), r: 40 * k, k: 1.3, ramp: [1, 2, 4, 5, 6].map((i) => SMOKE7[i]) };
-  // (a raised fist's anvil horn reads as a finger held up: his shade has none)
-  { const nm = b.partNames(); for (const q of b.tris) if (nm[q.g] === 'horn') (q as { p: unknown }).p = [off, off, off]; }
+  b.glows.length = 0;
+  // --- the hammer: as great and as heavy as when it falls (wsboss_look.ts `great`), its haft through the fist
+  { const P = (p: V3): V3 => add(add(mul(sub(p, O), k), O), off), up = H.up, from = b.stuffs.length, haft = 96, kk = 1.25; great(b, at3(P(H.grip), up, (haft - 46) * kk), up, sq([Math.cos(fr.M.yaw * D), Math.sin(fr.M.yaw * D), -0.2], up), 0.35, kk, haft); for (const q of b.stuffs.slice(from)) if (!q.glows) { q.lift = (q.lift ?? 0) - 0.2; q.shine = 0; q.takes = 0.5; } else if (q.gain) q.lift = -0.24; }
+  b.lamp = { at: add(add(mul(sub(lerp3(s.ribs, s.neck, 0.35), O), k), O), off), r: 17 * k, k: 1.25, ramp: [0, 1, 2, 3, 4].map((i) => RIBS7[i]), skip: /^(rib|spine|chest)/ };
   const can = fit(b.tris.flatMap((q) => q.p as readonly V3[]), view), st = stage(view, can.ax, can.ay, can), dr = paint7(b, st, [], can.w, can.h, null, null, HOT7), out = dr.px;
-  // (its edge, the smoke it is carried off in, and its feet that are only that, are its shader's: godot/scripts/act3/ws_anew_shade.gd)
+  // (how it comes apart and gathers is its shader's: godot/scripts/act3/ws_anew_shade.gd)
   void t;
   return { px: out, ax: can.ax, ay: can.ay };
 }

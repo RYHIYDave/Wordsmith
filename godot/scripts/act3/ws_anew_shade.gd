@@ -1,7 +1,6 @@
-## HIS SHADE ANEW (wsboss_anew.gd, its switch): a body of SMOKE with a light in it, twice his height, behind him from the boar's death to his own. Its own pictures
-## (assets/monsters/wsboss_anew_shade*): how it stands, and what it does at a meld. (His own drawn twice as large was tried: its dots are twice as large too, and it holds his tongs.)
-## The smoke is the shader's: it is thin where the smoke in it is thin, the hall seen through it; carried off back and up; below the knee it is only that. Blown apart when a meld
-## goes off in his hands (`gone` 1), and gathers again.
+## HIS SHADE ANEW (wsboss_anew.gd, its switch): he, three men high, behind him from the boar's death to his own, made of the same flat pieces with edges as he is and seen through because
+## pieces of it are missing (all of that is in its pictures: src/art/wsboss_anew.ts paintShadeN, assets/monsters/wsboss_anew_shade*). It does what he does half a heartbeat later.
+## Here: the light of the two words on it, and how it comes: `gone` 1, its plates fly apart, turn small and are not there; they come back one by one and it stands again.
 extends RefCounted
 
 const CODE := """
@@ -20,39 +19,27 @@ uniform vec4 keyb = vec4(0.0);
 varying vec2 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 float h(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
-float n(vec2 p) { vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(p), h(p + vec2(1.0, 0.0)), f.x), mix(h(p + vec2(0.0, 1.0)), h(p + vec2(1.0, 1.0)), f.x), f.y); }
 void fragment() {
-	vec2 t = UV / TEXTURE_PIXEL_SIZE;
-	vec2 p = floor(at) - foot;
-	float n1 = n((p + vec2(300.0, TIME * 26.0)) / vec2(26.0, 17.0)), n2 = n((p + vec2(700.0, TIME * 44.0)) / vec2(9.0, 7.0)), v = 0.62 * n1 + 0.38 * n2;
-	float low = clamp((p.y + 128.0) / 96.0, 0.0, 1.0);
-	vec2 torn = vec2((n1 - 0.5) * 110.0, (n2 - 0.7) * 80.0) * gone * gone;
-	vec4 o = vec4(0.0);
-	for (int j = 0; j < 8; j++) {
-		float u = float(j) / 7.0;
-		vec2 d = (vec2(back * 46.0 * u + (n1 - 0.5) * 40.0 * u, -20.0 * u + (n2 - 0.5) * 26.0 * u) + torn) / big;
-		vec2 q = t - d;
-		if (q.x < reg.x || q.y < reg.y || q.x >= reg.x + reg.z || q.y >= reg.y + reg.w) continue;
-		float i = texture(TEXTURE, q * TEXTURE_PIXEL_SIZE).r;
-		if (i < 0.002) continue;
-		if (j == 0) {
-			if (v < low * 0.98 - 0.02 + gone * 0.75) continue;
-			vec3 c = texelFetch(ink, ivec2(int(i * 255.0 + 0.5), 0), 0).rgb;
-			float k = floor(clamp(v * 1.5 - 0.25, 0.0, 0.999) * 4.0) / 3.0, heart = floor(clamp(1.15 - length((p + vec2(-8.0, 210.0)) / vec2(86.0, 100.0)), 0.0, 1.0) * 4.0) / 4.0;
-			c = c * vec3(1.0, 0.72, 1.18) * (0.5 + 0.4 * k) * (1.0 + 0.3 * heart) + vec3(1.0, 0.43, 0.63) * 0.06 * heart;
-			// (lit from below by the two words, and from him)
-			float lum = 0.2 + 1.3 * dot(c, vec3(0.34, 0.33, 0.33)), la = floor(clamp(1.25 - length(floor(at) - lampa) / 300.0, 0.0, 1.0) * 5.0) / 5.0, lb = floor(clamp(1.25 - length(floor(at) - lampb) / 240.0, 0.0, 1.0) * 5.0) / 5.0;
-			c += keya.rgb * keya.a * la * lum * 0.75 + keyb.rgb * keyb.a * lb * lum;
-			float up = q.y - 1.0 < reg.y ? 0.0 : texture(TEXTURE, (q - vec2(0.0, 1.0 / big)) * TEXTURE_PIXEL_SIZE).r;
-			if (up < 0.002 && low < 0.4 && gone < 0.08) c = mix(c, vec3(1.0, 0.43, 0.63), 0.55);
-			o = vec4(c, clamp(0.62 + 0.36 * k + 0.25 * heart, 0.0, 0.97)); break;
-		}
-		if (v > 0.36 + 0.34 * u + gone * 0.3) { o = vec4(u < 0.3 ? vec3(0.38, 0.12, 0.36) : u < 0.62 ? vec3(0.23, 0.07, 0.27) : vec3(0.13, 0.04, 0.18), 0.8 - 0.42 * u); break; }
+	vec2 t = UV / TEXTURE_PIXEL_SIZE, p = floor(at) - foot;
+	if (gone > 0.01) {
+		// (which plate this is: slanted cells of uneven size; each goes at its own time, outward and up, and is cut smaller as it goes)
+		vec2 s = vec2(p.x + p.y * 0.35, p.y - p.x * 0.28), c = floor(s / vec2(17.0, 13.0));
+		c = floor((s + 7.0 * vec2(h(c + 3.0), h(c + 9.0))) / vec2(17.0, 13.0));
+		float r = h(c + 41.0), g = clamp((gone * 1.35 - r * 0.6) / 0.75, 0.0, 1.0);
+		if (g >= 0.98) discard;
+		vec2 f = fract((s + 7.0 * vec2(h(c + 3.0), h(c + 9.0))) / vec2(17.0, 13.0)) - 0.5;
+		if (max(abs(f.x + 0.3 * f.y), abs(f.y)) > 0.56 - 0.5 * g) discard;
+		vec2 d = vec2((h(c + 17.0) - 0.5) * 150.0 + back * 34.0, -30.0 - 90.0 * h(c + 23.0)) * g * g;
+		t -= d / big;
 	}
-	float f = (1.1 - length((p + vec2(0.0, 14.0)) / vec2(150.0, 44.0))) + 1.2 * (v - 0.5), g = clamp(floor(f * 4.0), 0.0, 4.0);
-	if (g > 0.5 && (o.a < 0.05 || p.y > -40.0)) { vec4 s = vec4(g < 2.0 ? vec3(0.13, 0.04, 0.18) : g < 3.0 ? vec3(0.23, 0.07, 0.27) : vec3(0.3, 0.09, 0.32), 0.42 + 0.11 * g); o = vec4(mix(o.rgb, s.rgb, o.a > 0.05 ? 0.55 : 1.0), max(o.a, s.a)); }
-	if (o.a < 0.05) discard;
-	COLOR = vec4(o.rgb, o.a * all_);
+	if (t.x < reg.x || t.y < reg.y || t.x >= reg.x + reg.z || t.y >= reg.y + reg.w) discard;
+	float i = texture(TEXTURE, t * TEXTURE_PIXEL_SIZE).r;
+	if (i < 0.002) discard;
+	vec3 c = texelFetch(ink, ivec2(int(i * 255.0 + 0.5), 0), 0).rgb;
+	// (lit by the two words, in flat steps)
+	float lum = 0.1 + 1.1 * dot(c, vec3(0.34, 0.33, 0.33)), la = floor(clamp(1.25 - length(floor(at) - lampa) / 300.0, 0.0, 1.0) * 5.0) / 5.0, lb = floor(clamp(1.25 - length(floor(at) - lampb) / 240.0, 0.0, 1.0) * 5.0) / 5.0;
+	c += keya.rgb * keya.a * la * lum * 0.32 + keyb.rgb * keyb.a * lb * lum * 0.36;
+	COLOR = vec4(c, all_);
 }
 """
 const PAD := 96.0

@@ -7,6 +7,8 @@ const B := preload("res://scripts/act3/ws_anew_base.gd")
 const EMBER := Color(1.0, 0.56, 0.22)
 const COLD := Color(0.42, 0.52, 0.86)
 const NEAR := 1.25
+## (on foot a little further off and higher: his shade is three men high, and its face stays in the picture, under his name)
+const NEAR_FOOT := 1.1
 ## (his picture: ws' own part of anew.gd's shader; `lamp`, `lamp2` canvas; what of him looks at them, in five flat steps, and the edge that looks at them)
 const LIT := """
 uniform sampler2D ink : filter_nearest, repeat_disable;
@@ -26,15 +28,15 @@ void fragment() {
 		float lum = dot(c.rgb, vec3(0.3, 0.5, 0.2));
 		float side = lamp.x >= world.x ? -px.x : px.x;
 		if (texture(TEXTURE, UV + vec2(side, 0.0)).r < 0.002 || texture(TEXTURE, UV - vec2(0.0, px.y)).r < 0.002) c.rgb = mix(c.rgb, cold.rgb, cold.a);
-		c.rgb = c.rgb * 1.38 + vec3(0.025, 0.022, 0.05) * step(0.04, lum + 0.03);
+		c.rgb = c.rgb * 1.16 + vec3(0.025, 0.022, 0.05) * step(0.04, lum + 0.03);
 		for (int i = 0; i < 2; i++) {
 			vec4 k = i == 0 ? key : key2;
 			vec2 d = (i == 0 ? lamp : lamp2) - world;
 			float l = floor(clamp(1.2 - length(d) / far, 0.0, 1.0) * 5.0 + 0.5) / 5.0 * k.a;
 			if (l < 0.01) continue;
-			c.rgb += k.rgb * l * (0.09 + 1.0 * lum);
+			c.rgb += k.rgb * l * (0.05 + 0.62 * lum) * (1.0 - 0.45 * lum);
 			bool e = abs(d.x) > abs(d.y) * 0.6 && texture(TEXTURE, UV + vec2(sign(d.x) * px.x, 0.0)).r < 0.002 || abs(d.y) > abs(d.x) * 0.6 && texture(TEXTURE, UV + vec2(0.0, sign(d.y) * px.y)).r < 0.002;
-			if (e) c.rgb = mix(c.rgb, k.rgb * 1.05 + 0.1, min(0.92, l * 1.7));
+			if (e) c.rgb = mix(c.rgb, k.rgb * 0.95 + 0.05, min(0.8, l * 1.2));
 		}
 	}
 	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
@@ -91,10 +93,10 @@ static func eye(m, hero, dt: float) -> void:
 				hero.lean = Vector2.ZERO
 				hero._cam.zoom = Vector2.ONE)
 	var k := 1.0 - exp(-dt * 2.2)
-	var z := lerpf(cam.zoom.x, NEAR, k)
+	var z := lerpf(cam.zoom.x, NEAR if m.h2.in_saddle() else NEAR_FOOT, k)
 	cam.zoom = Vector2(z, z)
 	var d: Vector2 = m.global_position - hero.global_position
-	var to := Vector2(clampf(d.x * 0.36, -150.0, 150.0), clampf(d.y * 0.36 - (62.0 if not m.h2.in_saddle() else 16.0), -130.0, 60.0))
+	var to := Vector2(clampf(d.x * 0.36, -150.0, 150.0), clampf(d.y * 0.36 - 16.0, -130.0, 60.0) if m.h2.in_saddle() else clampf(d.y * 0.55 - 92.0, -170.0, 30.0))
 	hero.lean = hero.lean.lerp(to, k)
 
 
@@ -119,7 +121,8 @@ static var _shaft_of = null
 
 static func shaft(m, k: float) -> void:
 	var look = m.mgr.perils.look
-	if look == null:
+	# (the last hall painted anew cuts its own day off: last_hall.gd)
+	if look == null or look.anew != null:
 		return
 	if not is_same(_shaft_of, look):
 		_shaft_of = look

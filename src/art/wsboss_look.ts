@@ -15,7 +15,7 @@ export const flat = (b: Solid7, r: readonly RGB[], tone: number): number => b.st
 export const lampOf = (w: Word | 'fire'): readonly RGB[] => (w === 'fire' ? LAMP5 : [0, 1, 2, 3, 5].map((i) => WORD7[w][i]));
 export const HEAT7 = ramp7('#0c0610', '#2c0a14', '#6c1414', '#c43410', '#ff7a1c', '#ffc050', '#fff2c0');
 export const ROCK7 = ramp7('#0a0812', '#15111f', '#241e30', '#3a3244', '#564c60', '#7e7286', '#b8acb8');
-export const ICE7 = ramp7('#14265e', '#234a94', '#3d7ac4', '#68a8e4', '#9cd0f6', '#d0ecfe', '#ffffff');
+export const ICE7 = ramp7('#0c1630', '#182e54', '#2c527c', '#5484a8', '#8cb6ce', '#c6e0ea', '#f8feff');
 export const ROT7 = ramp7('#07070d', '#0f0e18', '#1a1722', '#2a2430', '#413a40', '#665c54', '#a89c80');
 export const SAC7 = ramp7('#16300a', '#2e5a10', '#5a8e18', '#94c626', '#c6e63e', '#e8f88a', '#fcffd8');
 
@@ -88,15 +88,26 @@ export function core(b: Solid7, r: number, turn = 0): void {
   b.lamp = { at: [r, r, r], r: r * 2, k: 1.4, ramp: lampOf('lightning') };
 }
 
-/** FROST'S SLAB: one great broken leaf of ice heaved up through the floor and leaning the way it came, `h` tall, blue in its heart, white along its broken edge; splinters about its foot. */
+/** The ice he breaks up out of the floor: grey blue, blue black in the shade, one pale edge. */
+export const SLAB7 = ramp7('#070a18', '#0d1730', '#18304e', '#2f5878', '#5e8fb0', '#a6cbdc', '#eef8fa');
+/** FROST'S SLAB: one great broken PLATE of ice, flat, thick at its edge, a few cracks through it, thrown up on its end at its own slant (`seed`), `h` tall; one or two smaller plates against its foot at quite other
+ * slants, and a few blocks. No leaf, no tooth, no row. `s`: the way it leans. */
 export function slab(b: Solid7, h: number, s: number, seed: number): void {
-  const deep = ramp7('#0c1a48', '#183474', '#2858a8', '#4484d0', '#7ab8ee', '#c0e6fe', '#ffffff'), S = deep.map((_, i) => flat(b, deep, i));
-  const m = b.stuff({ ramp: deep, gain: 1.7, lift: -0.02, gloss: 0.8, shine: 3, edge: true, takes: 1, whole: 4, paint: (u, v) => { const q = Math.abs(((u * 2.3 + v * 3.1 + seed * 0.37) % 1) - 0.5 + 0.12 * (noise(u * 9, v * 14 + seed, 71) - 0.5)); return q < 0.012 ? [S[4], 4] : q < 0.05 ? 1 : v > 0.2 && v < 0.62 && noise(u * 3, v * 4 + seed, 72) > 0.6 ? -1 : 0; } });
-  const leaf = (name: string, x: number, y: number, H: number, w: number, d: number, lean: number, turn: number): void => {
-    const c = Math.cos(turn), n = Math.sin(turn), ring = (u: number, k: number, off: number): V3[] => [[1, 0.1], [0.45, 1], [-0.55, 0.9], [-1, -0.05], [-0.4, -1], [0.6, -0.85]].map(([p, q], j) => { const X = (p * w * k * (0.86 + 0.28 * hash(j, seed + H, 73)) + off * w), Y = q * d * (0.6 + 0.4 * k); return [x + s * (X * c - Y * n + lean * H * u * u), y + X * n + Y * c, H * (u + (j === 0 || j === 5 ? 0.05 : 0) * (u > 0.8 ? 1 : 0))] as V3; });
-    b.loft(name, m, [ring(-0.02, 0.72, 0), ring(0.2, 0.94, 0.02), ring(0.5, 1, 0.05), ring(0.74, 0.8, 0.12), ring(0.9, 0.42, 0.3), ring(1, 0.05, 0.42)], { dk: (i, j) => 0.22 * (hash(j, seed, 74) - 0.5) + (i > 2 ? 0.1 : -0.06) });
+  const S = SLAB7.map((_, i) => flat(b, SLAB7, i));
+  const m = b.stuff({ ramp: SLAB7, gain: 1.6, lift: -0.17, gloss: 0.93, shine: 1, edge: true, takes: 0.7, whole: 5, paint: (u, v) => { const q = Math.abs(((u * 0.7 + v * 2 + seed * 0.37) % 1) - 0.5 + 0.1 * (noise(u * 7, v * 9 + seed, 71) - 0.5)); return q < 0.008 ? [S[5], 5] : 0; } });
+  const plate = (name: string, x: number, y: number, H: number, W: number, d: number, lean: number, turn: number, k: number): void => {
+    // (its corners, across and up: broad in the middle, its top broken off in two steps)
+    const j = (n: number): number => hash(n, k, 73) - 0.5, C: [number, number][] = [[-0.36 + 0.1 * j(1), -0.06], [0.4 + 0.1 * j(2), -0.06], [0.56 + 0.14 * j(3), 0.4 + 0.2 * j(4)], [0.4 + 0.12 * j(5), 0.78 + 0.1 * j(6)], [0.1 + 0.12 * j(7), 0.74 + 0.14 * j(8)], [-0.06 + 0.14 * j(9), 1.0], [-0.42 + 0.14 * j(10), 0.84 + 0.1 * j(11)], [-0.58 + 0.1 * j(12), 0.36 + 0.2 * j(13)]];
+    const c = Math.cos(turn), n = Math.sin(turn), up: V3 = norm([Math.sin(lean) * s, 0.12, Math.cos(lean)]), ax: V3 = norm(sq([c, n, 0], up)), nn = cross(ax, up), P = (a: number, z: number, o: number): V3 => at3(at3([x * s, y, 0], ax, a * s * W), up, z * H, nn, o);
+    const F = C.map(([a, z], i) => P(a, z, d * (0.42 + 0.16 * j(20 + i)))), B = C.map(([a, z], i) => P(a, z, -d * (0.42 + 0.16 * j(40 + i))));
+    b.loft(name, m, [B, F], { dk: (_i, q) => (q % 2 ? -0.12 : -0.02) });
+    // (each face three or four flat pieces round a point that stands out of it)
+    for (const [R, o, sd] of [[F, 1, 1], [B, -1, -1]] as const) { const q = P(-0.05 + 0.2 * j(60), 0.42 + 0.16 * j(61), o * d * 0.78); for (let i = 0; i < 8; i++) { const a = R[i], e = R[(i + 1) % 8]; b.tri(name, m, q, sd > 0 ? a : e, sd > 0 ? e : a, 0.16 * (hash(i >> 1, k + 5, 74) - 0.5) + (sd > 0 ? 0.05 : -0.1)); } }
   };
-  leaf('slabA', 0, 0, h, h * 0.2 + 6, h * 0.07 + 3, 0.34, 0.25); leaf('slabB', -s * h * 0.16, h * 0.1, h * 0.62, h * 0.13 + 4, h * 0.05 + 3, 0.2, -0.5); leaf('slabC', s * h * 0.1, -h * 0.15, h * 0.36, h * 0.13 + 4, h * 0.05 + 3, 0.42, 0.1);
-  for (let i = 0; i < 6; i++) { const a = i * 1.1 + seed, q = h * (0.18 + 0.12 * hash(i, seed, 75)); crystal(b, m, `chip${i}`, [Math.cos(a) * q, Math.sin(a) * q * 0.8, 0], norm([Math.cos(a) * 0.9 + 0.5 * s, Math.sin(a) * 0.7, 1]), h * (0.1 + 0.12 * hash(i, seed, 76)), 4 + h * 0.025, i + seed * 3); }
-  b.lamp = { at: [0, 6, h * 0.12], r: h * 0.7, k: 1.25, ramp: ['#1c3c88', '#3c78c8', '#7cc0f0', '#c4ecff', '#ffffff'].map((c) => ramp7(c)[0]) };
+  const L = [[0.42, 0.35], [-0.2, -0.55], [0.72, 0.15], [0.12, 0.8], [0.55, -0.25], [-0.35, 0.3]][seed % 6];
+  plate('slabA', 0, 0, h * 1.04, h * 0.46, h * 0.1 + 3, L[0], L[1], seed);
+  plate('slabB', -h * 0.24, h * 0.14, h * 0.5, h * 0.36, h * 0.08 + 3, L[0] > 0.3 ? -0.55 : 0.6, L[1] + 0.9, seed + 11);
+  if (h > 60) plate('slabC', h * 0.3, h * 0.2, h * 0.26, h * 0.34, h * 0.07 + 3, 1.05, L[1] - 0.6, seed + 23);
+  for (let i = 0; i < 4; i++) { const a = i * 1.7 + seed, q = h * (0.3 + 0.16 * hash(i, seed, 75)), z = h * (0.03 + 0.035 * hash(i, seed, 76)) + 2, t = i * 1.1; b.block(`lump${i}`, m, [Math.cos(a) * q, Math.sin(a) * q * 0.8 + h * 0.1, z * 0.6], [Math.cos(t) * z * 1.5, Math.sin(t) * z * 1.5, z * 0.3], [-Math.sin(t) * z, Math.cos(t) * z, 0], [-z * 0.2, 0, z], 0.1 * (i % 2)); }
+  b.lamp = { at: [0, h * 0.35, h * 0.04], r: h * 0.35, k: 0.8, ramp: ['#142a48', '#24506e', '#4a84a4', '#8cbcd0', '#d8eef2'].map((c) => ramp7(c)[0]) };
 }

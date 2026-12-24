@@ -195,6 +195,76 @@ class Geo:
 				sd = Vector2(sd.x, sd.y * 0.75)
 				quad(L[i] + sd * w0 * 0.5 + o, L[i + 1] + sd * w1 * 0.5 + o, L[i + 1] - sd * w1 * 0.5 + o, L[i] - sd * w0 * 0.5 + o, col)
 
+	func fan(m: Vector2, q: PackedVector2Array, col: Color, k := 1.0, off := Vector2.ZERO) -> void:
+		var n := v.size()
+		v.append(m + off)
+		c.append(col)
+		for i in q.size():
+			v.append(m + (q[i] - m) * k + off)
+			c.append(col)
+			ix.append(n); ix.append(n + 1 + i); ix.append(n + 1 + (i + 1) % q.size())
+
+	## THE FLOOR IN BROAD PLATES (ws_anew_base.gd shards): its own grey stone, broken, each piece tipped its own way with a thickness and a lit edge; between them what burns (or freezes) under them, wide here, a
+	## hair there. It breaks from the middle outward by `grow`; `hot` how much it still burns (0: dead black joints), `a` how much of it is left, `heave` how far the plates are thrown up. Fire chars its
+	## plates from the middle; frost whitens them.
+	func plates(L: Array, cols: Array, hot: float, grow: float, a := 1.0, heave := 0.0) -> void:
+		if grow <= 0.0 or a <= 0.02:
+			return
+		var ice: bool = cols[2] == B.FROST[2]
+		var bolt: bool = cols[2] == B.BOLT[2]
+		var K := PackedFloat32Array()
+		for s in L:
+			var k := clampf((grow * 1.25 - float(s[2])) * 5.0, 0.0, 1.0)
+			K.append(k)
+			if k <= 0.0:
+				continue
+			# (hotter in the middle, cold first at the edge)
+			var h := clampf(hot * 1.5 - float(s[2]) * 0.9, 0.0, 1.0)
+			var under := Color(0.03, 0.02, 0.045)
+			if ice:
+				under = Color("#0c1a34").lerp(Color("#24506e"), h * 0.7)
+			else:
+				under = under.lerp(cols[1], clampf(h * 2.2, 0.0, 1.0)).lerp(cols[2], clampf(h * 2.0 - 0.7, 0.0, 1.0)).lerp(cols[3], clampf(h * 2.4 - 1.6, 0.0, 1.0))
+			fan(s[0], s[1], Color(under, a * k), 1.0, Vector2(0, 1.0))
+		for n in L.size():
+			var s: Array = L[n]
+			var k := K[n]
+			if k <= 0.0:
+				continue
+			var m: Vector2 = s[0]
+			var q: PackedVector2Array = s[1]
+			var out := float(s[2])
+			var i0 := B.hh(roundf(m.x), n)
+			var i1 := B.hh(n, roundf(m.y))
+			# (tipped: slid a little aside, one side of it higher than the other)
+			var slid: Vector2 = Vector2(i1 - 0.5, 0.5 * (i0 - 0.5)) * 7.0 * k
+			var tip := Vector2.from_angle(TAU * i1) * (0.05 + 0.13 * i0 * (1.0 - 0.6 * out)) * k
+			var up := -(1.0 + 4.0 * i0 * (1.0 - 0.7 * out)) * k - heave * (0.3 + i0) * (1.0 - 0.6 * out)
+			var small := 1.0 - (0.05 + 0.13 * i1 * (1.0 - 0.5 * out)) * k
+			var t := PackedVector2Array()
+			var foot := PackedVector2Array()
+			for e in q:
+				var d := (e - m) * small
+				t.append(m + d + slid + Vector2(0, up - maxf(0.0, d.dot(tip)) * 0.9))
+				foot.append(m + d + slid + Vector2(0, 1.5 + minf(3.0, -up * 0.3)))
+			var lit := 0.86 + 0.3 * i0 + 0.5 * tip.x
+			var stone := Color(0.40 * lit, 0.43 * lit, 0.445 * lit)
+			if ice:
+				stone = stone.lerp(Color(0.62 * lit, 0.76 * lit, 0.82 * lit), 0.75 * (1.0 - 0.5 * out))
+			elif bolt:
+				stone = stone.darkened(0.12)
+			else:
+				stone = stone.lerp(Color("#1c1722"), clampf(1.05 - out * 0.95, 0.0, 0.88) * k)
+			for i in t.size():
+				var z := (i + 1) % t.size()
+				quad(t[i], t[z], foot[z], foot[i], Color(stone.darkened(0.62), a * k))
+			fan(m + slid + Vector2(0, up), t, Color(stone, a * k))
+			for i in t.size():
+				var e0 := t[i]
+				var e1 := t[(i + 1) % t.size()]
+				if ((e0 + e1) * 0.5 - m - slid).normalized().dot(Vector2(-0.62, -0.78)) > 0.35:
+					line(e0, e1, 2.0, 1.0, Color(stone.lightened(0.38), a * k))
+
 	## A bolt from `a` to `b`, forking: another every other picture (`tick`).
 	func bolt(a: Vector2, b: Vector2, w: float, tick: int, forks := 4, k := 1.0, cols := B.BOLT, jag := 0.17) -> void:
 		var L := a.distance_to(b)
@@ -264,7 +334,7 @@ class Geo:
 				# (its root thins first, its hem is torn, holes open as it ages)
 				if v < 0.62 * age * (0.6 + q) or (j == rows - 1 and q < 0.35 + 0.5 * age) or q < (age - 0.35) * 1.45:
 					continue
-				var heat := 1.12 - 1.0 * age - 0.55 * absf(v - 0.72) + 0.4 * (q - 0.5)
+				var heat := 0.9 - 0.95 * age - 0.55 * absf(v - 0.72) + 0.4 * (q - 0.5)
 				var u0 := float(j) / rows
 				var u1 := float(j + 1) / rows
 				quad(roots[i].lerp(tips[i], u0), roots[i].lerp(tips[i], u1), roots[i + 1].lerp(tips[i + 1], u1), roots[i + 1].lerp(tips[i + 1], u0), Color(cols[4 if heat > 0.78 else 3 if heat > 0.52 else 2 if heat > 0.28 else 1], k))

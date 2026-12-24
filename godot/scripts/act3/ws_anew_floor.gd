@@ -174,6 +174,9 @@ static func heave(c: CanvasItem, at: Vector2, r: float, s: float, spared := Call
 		var a0 := TAU * (i + 0.07) / n
 		var a1 := TAU * (i + 0.93) / n
 		var mid := at + Vector2.from_angle((a0 + a1) * 0.5) * r
+		# (no stone heaves where there is no floor: the last hall's floor ends over a drop)
+		if mid.distance_to(Vector2(12, 12)) > 8.0:
+			continue
 		if spared.is_valid() and spared.call(mid):
 			continue
 		var r0 := r - 0.3 - 0.1 * _h(i, 3.0)
@@ -190,15 +193,16 @@ static func heave(c: CanvasItem, at: Vector2, r: float, s: float, spared := Call
 				hot.append(B[3])
 				hot.append(B[3].lerp(B[0], 0.5))
 		var T := PackedVector2Array([B[0] - Vector2(0, up + tilt), B[1] - Vector2(0, up * 0.55 + tilt), B[2] - Vector2(0, up * 0.55 - tilt), B[3] - Vector2(0, up - tilt)])
-		var g := 0.3 + 0.16 * _h(i, 12.0)
-		var tone := Color(g, g * 0.93, g * 1.2, minf(1.0, s * 1.8))
+		# (the last hall's own grey stone)
+		var g := 0.34 + 0.14 * _h(i, 12.0)
+		var tone := Color(g, g * 1.06, g * 1.1, minf(1.0, s * 1.8))
 		# (its thickness: on whichever of its edges look down the screen)
 		for e in 4:
 			var p := T[e]
 			var q := T[(e + 1) % 4]
 			if (p.y + q.y) * 0.5 > (T[0].y + T[1].y + T[2].y + T[3].y) * 0.25:
-				_quad(c, PackedVector2Array([p, q, q + Vector2(0, 7), p + Vector2(0, 7)]), Color(tone.r * 0.42, tone.g * 0.38, tone.b * 0.5, tone.a))
+				_quad(c, PackedVector2Array([p, q, q + Vector2(0, 7), p + Vector2(0, 7)]), Color(tone.r * 0.4, tone.g * 0.4, tone.b * 0.42, tone.a))
 		_quad(c, T, tone)
-		c.draw_line(T[0], T[1] if T[1].x < T[3].x else T[3], Color(0.78, 0.72, 0.86, 0.6 * tone.a), 2.0)
+		c.draw_line(T[0], T[1] if T[1].x < T[3].x else T[3], Color(0.7, 0.75, 0.77, 0.6 * tone.a), 2.0)
 	if hot.size() > 1:
-		c.draw_multiline(hot, Color(HEAT[2].lerp(HEAT[4], 0.5 * s), minf(1.0, s * 1.5)), 4.0)
+		c.draw_multiline(hot, Color(Color("#9c2212").lerp(Color("#ff8a1e"), s), minf(1.0, s * 1.5)), 4.0)

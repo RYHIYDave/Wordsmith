@@ -6,6 +6,8 @@ const PATH := "res://assets/attacks/"
 ## name: [its painted parts, its sheet's burn map, whether a rent's edge glows, how much it cools with its age, its sheet's row of colours, its pictures' row]
 const OF := {
 	"fire": ["fire", "sail", true, 1.0, "sail", "blaze"], "foul": ["fire", "sail", true, 1.0, "foul", "foul"], "ice": ["ice", "splinters", false, 0.12, "ice", "ice"],
+	# (HIS fire: the same, at his size, walls as high as he is: tools/ws_great_fire.py)
+	"great": ["res://assets/act3/ws_great_fire", "sail", true, 1.0, "sail", "blaze"], "greatfoul": ["res://assets/act3/ws_great_fire", "sail", true, 1.0, "foul", "foul"],
 	"lightning": ["lightning", "forks", false, 0.55, "volt", "volt"], "venom": ["venom", "skin", false, 0.6, "skin", "venom"], "steam": ["steam", "vapour", false, 0.35, "steam", "steam"],
 }
 const TONES := {
@@ -60,6 +62,7 @@ static func mat(name: String) -> ShaderMaterial:
 static func pics(name: String) -> Dictionary:
 	var a: String = OF[name][0]
 	if not _pics.has(a):
-		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PATH + a + ".json"))
-		_pics[a] = {"pics": d["pics"], "size": Vector2(d["size"][0], d["size"][1]), "tex": load(PATH + a + ".png")}
+		var at: String = a if a.begins_with("res://") else PATH + a
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at + ".json"))
+		_pics[a] = {"pics": d["pics"], "size": Vector2(d["size"][0], d["size"][1]), "tex": load(at + ".png")}
 	return _pics[a]

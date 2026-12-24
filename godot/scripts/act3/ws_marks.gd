@@ -56,11 +56,21 @@ static func _hurt(P, p: Dictionary, mult: float, at := Vector2.INF, dodge := tru
 	var of = p.get("of") if tick else null
 	if of != null:
 		p.erase("of")
+	# (anew: ONE WORD TAKES NO MORE THAN AR.MOST of a hero, though he stands still in all of it)
+	var left := AR.room_left(hero, p, mult) if AR.on() else mult
+	if left <= 0.0:
+		if of != null:
+			p["of"] = of
+		return false
+	var had := AR.left_of(hero)
+	mult = left
 	if heard != null:
 		heard.append([str(p["a1"]).substr(7), mult])
 	P._hurt(p, float(p["dmg"]) * mult, at if at != Vector2.INF else Vector2(p["x"], p["y"]), str(p.get("el", "")), tick)
 	if of != null:
 		p["of"] = of
+	if AR.on():
+		AR.took(hero, p, had - AR.left_of(hero), mult)
 	return true
 
 
