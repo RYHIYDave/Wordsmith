@@ -49,6 +49,8 @@ var run_by := Vector2(58, 11)
 var gloom_every := 0.0
 var gloom_stays := 6.0
 var gloom := 0.0
+## (a cloud closed over the whole of it by somebody's doing, 0 to 1: the Headsman's dead edge, headsman_fight_fx.gd)
+var shut := 0.0
 ## (where the far picture stands to the glass: its dot at the middle of the screen, and how much of his way it slides)
 var sky_at := Vector2(820, 330)
 var sky_slides := Vector2(0.035, 0.03)
@@ -411,7 +413,7 @@ func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
 
 ## How thick a cloud must be just now to throw its shade.
 func cloud_at() -> float:
-	return cloudy * (1.0 - gloom) - 0.01 * gloom
+	return (cloudy * (1.0 - gloom) - 0.01 * gloom) * (1.0 - shut) - 0.01 * shut
 
 
 ## Whether a cloud is before the light at a place of the screen's own dots.

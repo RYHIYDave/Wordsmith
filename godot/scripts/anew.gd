@@ -71,6 +71,7 @@ static var NEW_FIGHTS := false
 const FIGHTS := {
 	"warden": {"on": [["wardenanew", "act1/warden_anew", "WARDEN_ANEW"]], "hall": 1},
 	"turnkey": {"on": [["turnkeyanew", "turnkey_anew", "TURNKEY_ANEW"]]},
+	"headsman": {"on": [["headsmananew", "headsman_anew", "HEADSMAN_ANEW"], ["headsmanfight", "headsman_fight", "HEADSMAN_FIGHT"]], "hall": 2},
 	"stoker": {"on": [["stokeranew", "stoker_anew", "STOKER_ANEW"], ["stokerarrives", "boss_cines/stoker", "STOKER_ARRIVES"]]},
 	"amalgam": {"on": [["amalgamgiant", "amalgam", "AMALGAM_GIANT"], ["amalgamintro", "boss_cines/amalgam", "AMALGAM_INTRO"]], "hall": 4},
 	"queen": {"on": [["queenanew", "act1/queen_anew", "QUEEN_ANEW"], ["queenintro", "boss_cines/queen", "QUEEN_INTRO"]]},
@@ -286,10 +287,20 @@ static func ink(inks: Texture2D, own := PLAIN) -> ShaderMaterial:
 
 
 ## Whether what `s` shows now are such numbers: the eight's, the desert's and the city's folk's (dunefolk/ink.gd).
-## (`only_clips`: one that leaves out what is behind raised ground itself but knows nothing of a word's tint: the Warden's and the Fleshmancer's,
-## fleshmancer_anew.gd ink, and the giant Amalgamation's, amalgam_ink.gd: those go by numbered.gd)
+## (One that only leaves out what is behind raised ground, `clips`, and has no `struck` in its shader, knows nothing of a word's tint: the Warden's, the
+## Headsman's and others' of the prison's line, the giant Amalgamation's: those go by numbered.gd. The shader itself says it: nobody need be marked.)
+static var _knows := {}
 static func listed(s) -> bool:
-	return s != null and s.material != null and (s.material.has_meta("clips") and not s.material.has_meta("only_clips") or s.material.has_meta("figure"))
+	if s == null or s.material == null:
+		return false
+	if s.material.has_meta("figure") or s.material.has_meta("listed"):
+		return true
+	if not s.material.has_meta("clips"):
+		return false
+	var sh: Shader = s.material.shader
+	if not _knows.has(sh):
+		_knows[sh] = sh != null and sh.code.contains("uniform vec4 struck")
+	return _knows[sh]
 
 
 ## One flat colour over the picture `s` shows (fx_figures.gd: burning, chilled, poisoned): on each dot as much as there is of it in its list of colours,

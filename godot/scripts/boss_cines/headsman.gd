@@ -76,7 +76,7 @@ const ENTRANCE := {
 		{"t": T_TURN + Times.WHIP, "do": "shot", "kind": "both", "zoom": "fit", "most": 2.0, "list": "vault", "secs": 0.45},
 		{"t": T_VAULT, "do": "own", "fn": "lay_stone"},
 		{"t": T_VAULT, "do": "clip", "clip": "vault", "from": FROM},
-		{"t": T_VAULT, "do": "sound", "name": "boss_roar", "db": -6.0},
+		{"t": T_VAULT, "do": "own", "fn": "roar"},
 		## (landed, the axe up over him: held, and a glint across its edge)
 		{"t": T_RAISED, "do": "still", "secs": RAISED},
 		{"t": T_RAISED, "do": "own", "fn": "glint", "secs": RAISED},
@@ -101,6 +101,14 @@ const ENTRANCE := {
 		{"t": OVER + 1.53, "do": "idle"},
 	],
 }
+
+## His cry as he leaps: in his new fight his own (headsman_fight.gd), else the bosses' roar.
+static func roar(c, _b) -> void:
+	if preload("res://scripts/headsman_fight.gd").on():
+		c.m.mgr.sfx.play("headsman_cry", -1.9)
+	else:
+		c.m.mgr.sfx.play("boss_roar", -6.0)
+
 
 ## His line, his own (LINE, voiced): said a breath after his hood has come round.
 static func his_line(c, b) -> void:

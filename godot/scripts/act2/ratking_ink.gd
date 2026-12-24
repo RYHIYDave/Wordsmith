@@ -40,6 +40,7 @@ static func own() -> ShaderMaterial:
 	if _own_ink == null:
 		_own_ink = paint().duplicate()
 		_own_ink.set_meta("clips", true)
+		_own_ink.set_meta("listed", true)
 	return _own_ink
 
 

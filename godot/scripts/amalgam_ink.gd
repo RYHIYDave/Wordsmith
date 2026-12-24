@@ -114,7 +114,6 @@ static func body_paint() -> ShaderMaterial:
 	m.shader.code = BODY
 	m.set_shader_parameter("pal", _colours())
 	m.set_meta("clips", true)
-	m.set_meta("only_clips", true)
 	return m
 
 

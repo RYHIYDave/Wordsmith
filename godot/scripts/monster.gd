@@ -69,6 +69,8 @@ const ClassWords := preload("res://scripts/class_words.gd")
 const ReapRules := preload("res://scripts/meldsreap_rules.gd")
 const PrizeCarry := preload("res://scripts/prize_carry.gd")
 const Headsman := preload("res://scripts/headsman.gd")
+const HeadsmanAnew := preload("res://scripts/headsman_anew.gd")
+const HeadsmanFight := preload("res://scripts/headsman_fight.gd")
 const Amalgam := preload("res://scripts/amalgam.gd")
 const Chained := preload("res://scripts/chained.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
@@ -578,7 +580,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			max_life = maxf(1.0, roundf(max_life * lk))
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
-		if (kind == "scraper" or kind == "quill") and Anew.on(kind):
+		if kind == "headsman" and HeadsmanFight.on():
+			h2 = HeadsmanFight.new()
+		elif (kind == "scraper" or kind == "quill") and Anew.on(kind):
 			h2 = Anew.script_of(kind).rules(kind)
 		elif kind == "moth" and Anew.on("moth"):
 			h2 = load("res://scripts/act3/moth_fight.gd").new()
@@ -1762,6 +1766,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		dmg = maxf(1.0, roundf(dmg * (1.0 + 0.03 * cracks)))
 	# (one of the cult near a chanter that lives and is awake takes less: its ward, act1.gd warded)
 	dmg = Act1.warded(mgr, self, dmg)
+	# (one whose own rules leave it open for a while takes more from everybody: headsman_fight.gd)
+	if h2 != null and h2.has_method("open_k"):
+		dmg = maxf(1.0, roundf(dmg * float(h2.open_k())))
 	# (WORDMELDING, BLIGHT behind: a poisoned enemy it has touched takes more from everything)
 	if blight_t > 0.0 and poison_t > 0.0:
 		dmg = maxf(1.0, roundf(dmg * (1.0 + float(Words.data()["melds"]["tune"]["blight"]["more"]))))
@@ -3037,6 +3044,11 @@ func _show() -> void:
 		_lights.queue_redraw()
 	if kind == "fleshmancer" or FleshAnew.anew(art):
 		FleshAnew.dress(_sprite, art, _list)
+	if kind == "headsman":
+		if art.name == HeadsmanFight.DRAWN:
+			h2.dress(self, _sprite)
+		else:
+			HeadsmanAnew.dress(_sprite, art)
 	Ink.wear(_sprite, f["tex"])
 	_sprite.offset = f["offset"]
 	if FleshAnew.anew(art):

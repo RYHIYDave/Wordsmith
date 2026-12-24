@@ -128,7 +128,6 @@ void fragment() {
 		_inks[list] = load(list)
 	m.set_shader_parameter("ink", _inks[list])
 	m.set_meta("clips", true)
-	m.set_meta("only_clips", true)
 	return m
 
 
