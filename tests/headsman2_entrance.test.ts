@@ -62,7 +62,9 @@ test('1. nothing of the game imports them', () => {
   const users: string[] = [];
   for (const f of fs.readdirSync('src', { recursive: true })) {
     if (!f.endsWith('.ts')) continue;
-    if (/from ['"][^'"]*headsman2_(whet|light|turn|scene|entrance)['"]/.test(fs.readFileSync(path.join('src', f), 'utf8')) && !/headsman2_(whet|light|turn|scene|entrance)\.ts$/.test(f)) users.push(f);
+    if (/from ['"][^'"]*headsman2_(whet|light|turn|scene|entrance)['"]/.test(fs.readFileSync(path.join('src', f), 'utf8')) && !/headsman2_(whet|light|turn|scene|entrance)\.ts$/.test(f)
+      // (his lists painted anew, for the same bake: that nothing of the game imports THEM is tests/headsman2.test.ts 1)
+      && !/headsman_anew_moves\.ts$/.test(f)) users.push(f);
   }
   assert.equal(users.join(' '), '', 'game files that import them');
   assert.equal(MOVES.join(','), 'whet,light,turn');

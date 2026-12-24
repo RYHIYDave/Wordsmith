@@ -68,6 +68,8 @@ const MOVES := {
 const PICTURE := {
 	"guardian": {"swing": "swing", "slam": "attack", "charge": "chargeWind"},
 	"warden": {"swing": "swing", "bolts": "attack", "lockdown": "lockdown", "summon": "summon"},
+	# (the Warden drawn anew, behind act1/warden2.gd WARDEN_REDRAW: his pictures named as the old one's)
+	"warden2": {"swing": "swing", "bolts": "attack", "lockdown": "lockdown", "summon": "summon"},
 	"archer": {"shoot": "attack", "rain": "rain"},
 	"marksman": {"shoot": "attack", "pierce": "pierce"},
 	"champion": {"swing": "attack", "rally": "rally"},

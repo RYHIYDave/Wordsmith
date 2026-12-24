@@ -2842,6 +2842,9 @@ func final(main, hero, dir: String) -> void:
 		return
 	_line(b.state == "sleep" and b.boss, "he waits on his boar across the floor, asleep (%s)" % b.state)
 	await M._snap(dir + "/fi_01_arrive.png")
+	# (his entrance, its switch on, plays first: boss_cines/wsboss.gd)
+	while b.waits:
+		await M._wait(0.1)
 	await M._wait(1.2)
 	_line(b.state != "sleep", "he wakes as the hero has come down (%s)" % b.state)
 	var A: Array = b.h2.acts()

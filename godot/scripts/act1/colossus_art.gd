@@ -9,7 +9,10 @@
 ## Drawn in game pixels, on a canvas scaled two to one (picture pixels): the bake's pixels are `perGamePx` to a game pixel (1).
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
 const DIR := "res://assets/colossus/"
+## (HIM PAINTED AGAIN: behind its switch his pictures come from there, one byte a dot)
+const Anew := preload("res://scripts/act1/eye_anew.gd")
 ## (ARM_BAKE: a burst begins on their stand's first frame; struck standing is baked from these frames of their stand; their slams on
 ## the stone every `turnEvery` degrees of turn; his entrance and his shovel in parts of `entrancePart` frames)
 const ARM_BAKE := {"burstAt": 0, "flinchFrom": [0, 15, 30], "turnEvery": 15, "entrancePart": 90, "bodyAt": 24}
@@ -34,7 +37,7 @@ static func ask() -> void:
 	if _asked:
 		return
 	_asked = true
-	var path := DIR + "colossus.json"
+	var path := (Anew.DIR if Anew.EYE_ANEW else DIR) + "colossus.json"
 	if FileAccess.file_exists(path):
 		man = JSON.parse_string(FileAccess.get_file_as_string(path))
 
@@ -58,8 +61,11 @@ static func _want(group: String) -> void:
 	if G == null:
 		return
 	var h := {"sheets": [], "paths": [], "used": _clock}
-	for n in G["sheets"]:
-		var path: String = DIR + str(n)
+	if Anew.EYE_ANEW:
+		h = Anew.fetch(group, G)
+		h["used"] = _clock
+	for n in ([] if Anew.EYE_ANEW else G["sheets"]):
+		var path: String = Ink.path(DIR + str(n))
 		h["sheets"].append(null)
 		h["paths"].append(path)
 		_dropping.erase(path)
@@ -75,7 +81,8 @@ static func _want(group: String) -> void:
 			if _family(g) == fam:
 				of.append(g)
 		of.sort_custom(func(a, b): return int(held[a]["used"]) > int(held[b]["used"]))
-		for i in range(int(KEPT[fam]), of.size()):
+		# (painted again: fewer, so that no phase holds over 45 MB: one is read back in a frame or two)
+		for i in range(int((Anew.KEPT if Anew.EYE_ANEW else KEPT)[fam]), of.size()):
 			_let_go(of[i])
 
 
@@ -83,6 +90,8 @@ static func _let_go(group: String) -> void:
 	var h = held.get(group)
 	if h == null:
 		return
+	if h.has("job"):
+		Anew.let_go(h)
 	for i in h["paths"].size():
 		if h["sheets"][i] == null:
 			_dropping.append(h["paths"][i])
@@ -95,6 +104,8 @@ static func want(moves: Array, keep: Array) -> void:
 	_take_dropped()
 	if man == null:
 		return
+	if Anew.EYE_ANEW:
+		Anew.step(held)
 	_clock += 1
 	var groups := {}
 	for mv in moves:
@@ -164,6 +175,8 @@ static func slam_turns(w: int) -> Array:
 
 ## A group's sheet `i`, once it is here (null while it comes).
 static func _sheet(h: Dictionary, i: int) -> Texture2D:
+	if h.has("job"):
+		return Anew.sheet(h, i)
 	if h["sheets"][i] == null:
 		var path: String = h["paths"][i]
 		var s := ResourceLoader.load_threaded_get_status(path)
@@ -194,7 +207,7 @@ static func _pic(move: String, k: int) -> Dictionary:
 	if m == null:
 		return {}
 	var img := _sheet(h, int(m["s"]))
-	return {"img": img, "m": m} if img != null else {}
+	return {"img": img, "m": m, "h": h} if img != null else {}
 
 
 ## Whether frame `k` of a move's picture is here to be drawn now.
@@ -226,6 +239,8 @@ static func at_end(move: String, k: int) -> bool:
 
 ## (the canvas's transform, scaled to picture pixels, with `t` after it in game pixels)
 static func _xf(c: CanvasItem, t: Transform2D) -> void:
+	if Anew.EYE_ANEW and c.material == null:
+		c.material = Anew.material()
 	c.draw_set_transform_matrix(Transform2D.IDENTITY.scaled(TWO) * t)
 
 
@@ -259,9 +274,30 @@ static func hooks(c: CanvasItem, move: String, k: int, sx: float, sy: float, mir
 		if m == null or img == null:
 			all = false
 			continue
-		c.draw_texture_rect_region(img, Rect2((float(q[1]) + float(m["ox"])) / per, float(m["oy"]) / per, float(m["w"]) / per, float(m["h"]) / per), Rect2(m["x"], m["y"], m["w"], m["h"]))
+		c.draw_texture_rect_region(img, Rect2((float(q[1]) + float(m["ox"])) / per, float(m["oy"]) / per, float(m["w"]) / per, float(m["h"]) / per), Rect2(m["x"], m["y"], m["w"], m["h"]), _tint(h, 1.0))
 	_xf(c, Transform2D.IDENTITY)
 	return all
+
+
+## (how a picture is told: painted again, by its tint, eye_anew.gd)
+static func _tint(h: Dictionary, alpha: float) -> Color:
+	return Anew.tint(h, alpha) if h.has("job") else Color(1, 1, 1, alpha)
+
+
+## (painted again) His eye on the hero: over frame `k` of `move`, the dots of it that differ with his eye turned to him.
+static func _look(c: CanvasItem, move: String, k: int, h: Dictionary, sx: float, alpha: float) -> void:
+	var looks = man["moves"][move].get("looks")
+	if looks == null:
+		return
+	var G: Dictionary = man["groups"][str(man["moves"][move]["group"])]
+	var near: Dictionary = G["pics"][int(looks[0][k])]
+	var j := Anew.look_from(sx + float(near["ox"]) + float(near["w"]) / 2.0)
+	if j < 0:
+		return
+	var m: Dictionary = G["pics"][int(looks[j][k])]
+	var img := _sheet(h, int(m["s"]))
+	if img != null:
+		c.draw_texture_rect_region(img, Rect2(m["ox"], m["oy"], m["w"], m["h"]), Rect2(m["x"], m["y"], m["w"], m["h"]), Anew.tint(h, alpha))
 
 
 ## His body: frame `k` of `move` with his middle at the water at (sx, sy), game pixels; `mirror`, turned over about his middle.
@@ -275,7 +311,9 @@ static func body(c: CanvasItem, move: String, k: int, sx: float, sy: float, mirr
 	if mirror:
 		t = t * Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2.ZERO)
 	_xf(c, t)
-	c.draw_texture_rect_region(p["img"], Rect2(float(m["ox"]) / per, float(m["oy"]) / per, float(m["w"]) / per, float(m["h"]) / per), Rect2(m["x"], m["y"], m["w"], m["h"]), Color(1, 1, 1, alpha))
+	c.draw_texture_rect_region(p["img"], Rect2(float(m["ox"]) / per, float(m["oy"]) / per, float(m["w"]) / per, float(m["h"]) / per), Rect2(m["x"], m["y"], m["w"], m["h"]), _tint(p["h"], alpha))
+	if Anew.EYE_ANEW and not mirror:
+		_look(c, move, k, p["h"], sx, alpha)
 	_xf(c, Transform2D.IDENTITY)
 	return true
 
@@ -297,6 +335,6 @@ static func arm(c: CanvasItem, w: int, move: String, k: int, sx: float, sy: floa
 		var s := sin(a)
 		t = t * Transform2D(0.0, r) * Transform2D(Vector2(co, -s / 2.0), Vector2(2.0 * s, co), Vector2.ZERO) * Transform2D(0.0, -r)
 	_xf(c, t)
-	c.draw_texture_rect_region(p["img"], Rect2(float(m["ox"]) / per, float(m["oy"]) / per, float(m["w"]) / per, float(m["h"]) / per), Rect2(m["x"], m["y"], m["w"], m["h"]))
+	c.draw_texture_rect_region(p["img"], Rect2(float(m["ox"]) / per, float(m["oy"]) / per, float(m["w"]) / per, float(m["h"]) / per), Rect2(m["x"], m["y"], m["w"], m["h"]), _tint(p["h"], 1.0))
 	_xf(c, Transform2D.IDENTITY)
 	return true

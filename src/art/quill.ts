@@ -230,7 +230,7 @@ export function nibOf(P: QlPose): V3 {
 }
 
 /** Its stand: still as a heron is; it breathes, its neck rising and settling a little; its head turns slowly, looking; a drop of ink gathers on its nib and falls. */
-function standPose(t: number): QlPose {
+export function standPose(t: number): QlPose {
   const a = (Math.PI * 2 * t) / QL_STAND.period;
   const rise = Math.sin(a);
   const neck = NECK_REST.map((p, i): V3 => [p[0] + 0.6 * rise * (i / 5), p[1], p[2] + 1.2 * rise * (i / 5)]);
@@ -288,7 +288,7 @@ function wadeFoot(k: number, u: number): V3 {
   return [r[0] + QW_HALF * (-1 + 2 * sm(v)), r[1], 14 * Math.sin(Math.PI * Math.min(1, v * 1.15))];
 }
 /** Its wade: each foot lifted high, the toes curled, carried forward and set down; its body rocking over them; its head held still and then jerked forward with each step, as a wading bird's. */
-function walkPose(t: number): QlPose {
+export function walkPose(t: number): QlPose {
   const ph = (t / QL_WALK.period) % 1;
   const a = Math.PI * 2 * ph;
   const P = fresh();
@@ -624,7 +624,7 @@ void unflat;
 // ---------------------------------------------------------------------------------------------
 // ITS PAINTER
 
-function worldOf(P: QlPose, p: V3): V3 {
+export function worldOf(P: QlPose, p: V3): V3 {
   const cy = Math.cos(P.yaw * D), sy = Math.sin(P.yaw * D);
   const cp = Math.cos(P.pitch * D), sp = Math.sin(P.pitch * D);
   const cr = Math.cos(P.roll * D), sr = Math.sin(P.roll * D);
@@ -663,7 +663,7 @@ function vellumSkin(seed: number): Skin {
 }
 
 /** THE QUILL AS SOLIDS: its body and its plumage, its wings and tail, its neck and head, its nib, its legs and feet, its eye. */
-function quillBits(P: QlPose, put: Put): void {
+export function quillBits(P: QlPose, put: Put): void {
   const W = (p: V3): V3 => worldOf(P, p);
   const T = (v: V3): V3 => turned(P, v);
   const fx = tilt([1, 0, 0], BODY_TILT);

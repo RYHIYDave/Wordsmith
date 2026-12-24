@@ -462,6 +462,11 @@ func _keys() -> void:
 		var spare0: int = main.loot.spare() if main.loot != null else 0
 		var kx0 := 4.0 + PF.width("INVENTORY (I)", "small") + 10.0 + 3.0 + (26.0 if spare0 > 0 else 0.0) + (16.0 if main.loot != null and main.loot.quest != "" else 0.0) + 7.0
 		var cy0 := 24.0 + 13.0 / 2.0
+		if preload("res://scripts/turnkey_anew.gd").TURNKEY_ANEW:
+			var nk: Texture2D = preload("res://scripts/turnkey_anew.gd").held_key()
+			# (beside the flask, never over it)
+			draw_texture_rect(nk, Rect2(roundf(maxf(kx0 - 9.0, hud._flask.end.x + 5.0)), roundf(cy0 - nk.get_height() / 4.0), nk.get_width() / 2.0, nk.get_height() / 2.0), false)
+			return
 		draw_texture_rect_region(hud._tex, Rect2(roundf(kx0 - kp[4] / 2.0), roundf(cy0 - kp[5] / 2.0), kp[2] / 2.0, kp[3] / 2.0), Rect2(kp[0], kp[1], kp[2], kp[3]))
 		return
 	if T == null or not is_instance_valid(T) or not (T.told or T.keys > 0) or T.open:

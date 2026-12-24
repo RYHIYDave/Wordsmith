@@ -1001,6 +1001,9 @@ func _draw() -> void:
 	# (BOSS INTROS, boss_cine.gd: not while his entrance holds the screen, its writing put away; none, as before)
 	if lock != null and is_instance_valid(lock) and not lock.dead and mode != "tap" and lock.get("cine") == null:
 		var c: Vector2 = Iso.to_screen(lock.world.x, lock.world.y)
+		# (one so big that it is drawn under his feet draws it himself: the giant Rat King, act2/ratking_rats.gd)
+		if lock.h2 != null and lock.h2.has_method("own_ring") and lock.h2.own_ring():
+			return
 		_lock_ring(c, maxf(0.62, float(lock.r) * 1.9), now)
 
 

@@ -1,0 +1,1 @@
+{"physician_anew":{"sides":8,"lists":[{"name":"idle","fps":10},{"name":"walk","fps":12},{"name":"attack","fps":30},{"name":"die","fps":20},{"name":"reel","fps":30},{"name":"draw","fps":30},{"name":"rounds","fps":30},{"name":"diagnose","fps":30},{"name":"operate","fps":30}]}}

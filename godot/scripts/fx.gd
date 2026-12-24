@@ -55,6 +55,7 @@
 extends Node2D
 
 const PF := preload("res://scripts/pixel_font.gd")
+const WolfGround := preload("res://scripts/act1/wolf_ground.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const Wild := preload("res://scripts/fx_wild.gd")
 const Swipe := preload("res://scripts/swipe_true.gd")
@@ -359,6 +360,9 @@ func event(e: Dictionary) -> void:
 	var t: String = e.get("t", "")
 	seen[t] = int(seen.get(t, 0)) + 1
 	last[t] = e
+	# (the Mist Wolf's fog, off: what goes through it cuts it: act1/wolf_ground.gd)
+	if WolfGround.live != null:
+		WolfGround.live.told(e)
 	# (THE WORDS THE PAID HEROES UNLOCK: their own tellings, their looks' alone: fx_class_words.gd)
 	if t.begins_with("cw"):
 		cwfx.on_event(e)
@@ -1395,6 +1399,16 @@ func _hit(e: Dictionary) -> void:
 	if not on_hero:
 		if not wild_mage.hit(x, y) and not wild_ranger.hit(x, y):
 			wild.hit(x, y)
+	var took: String = e.get("took", "")
+	if took == "turf" and not on_hero:
+		# (THE TROLL CHIEFTAIN ANEW: lost in his turf: a small dull number and no spark; what flies is his turf, act1/chief_anew_fight.gd)
+		float_text(x, y, amount, Color("#a89e90"), false, 14.0)
+		return
+	if took == "open" and not on_hero:
+		float_text(x, y, amount + "!" if crit else amount, L.P["gd4"] if crit else L.P["white"], true, 40.0)
+		floaters[-1]["huge"] = true
+		spray(x, y, 9, PackedColorArray([Color("#f4f6e6"), Color("#a9bac8"), Color("#ffd98a")]), 3.4, 80.0, 26.0)
+		return
 	if on_hero:
 		float_text(x, y, "-" + amount, L.P["bl4"], false, 30.0)
 	else:
@@ -2768,6 +2782,13 @@ func _paint_text(c: CanvasItem) -> void:
 			var half := PF.width(f["text"]) / 2.0 + 4.0
 			if view_w > 2.0 * half:
 				x = clampf(x, left + half, left + view_w - half)
+		if f.get("huge", false):
+			# (twice as large, a third over that as it lands)
+			var k := 2.0 if f["t"] > 0.1 else 2.7
+			c.draw_set_transform(Vector2(x, y) * 2.0, 0.0, Vector2(2.0 * k, 2.0 * k) * 0.75)
+			PF.draw(c, f["text"], 0, 0, f["color"], {"align": "center", "font": "normal", "shadow": ink})
+			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+			continue
 		# (THE DEMON's one number for a crowd, half as large again: heroes/demon.gd tell_burn)
 		var k: float = f.get("scale", 1.0)
 		if k != 1.0:

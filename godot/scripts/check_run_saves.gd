@@ -98,8 +98,13 @@ func _on(what: String, file: Dictionary) -> void:
 	if what == "bottom_again":
 		_line(M.place == "final" and M.in_endless and M.final_open and M.risen_on == "final", "opens in the landing at the bottom of the shaft, risen there already")
 		_line(M._mini.open == "" and M._mini.held_in() and not R.can_offer(), "no way out, no second rise")
-		await _go(4.0)
-		_line(M._monsters.list.any(func(m): return is_instance_valid(m) and m.kind == "wsboss" and not m.dead and m.state != "sleep"), "the boss awake before him")
+		# (with his new entrance he comes after a while)
+		var up := func(): return M._monsters.list.any(func(m): return is_instance_valid(m) and m.kind == "wsboss" and not m.dead and m.state != "sleep")
+		var secs := 0.0
+		while secs < 40.0 and not up.call():
+			await _go(1.0)
+			secs += 1.0
+		_line(up.call(), "the boss awake before him, after %.0f s" % secs)
 		await _close()
 		return
 	_line(M.is_home(M.place), "opens in %s" % M.place)
