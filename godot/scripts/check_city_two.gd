@@ -331,6 +331,40 @@ func _sleeps(m, at: Vector2, t: float) -> void:
 	m._show()
 
 
+## A place on this floor, open, that no great lamp burns white: looked for with the eye's own picture.
+func _dim(c: Vector2) -> Vector2:
+	var best := c
+	var bd := 1e9
+	for ty in range(8, M.map.h - 8, 5):
+		for tx in range(8, M.map.w - 8, 5):
+			var p := Vector2(tx + 0.5, ty + 0.5)
+			var ok := true
+			for o in [Vector2.ZERO, Vector2(4, 0), Vector2(-4, 0), Vector2(0, 4), Vector2(0, -4), Vector2(-4, -4), Vector2(3, 3)]:
+				ok = ok and M.map.fits(p.x + o.x, p.y + o.y, 0.4)
+			if not ok:
+				continue
+			h.world = p
+			for i in 25:
+				await M.get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var im: Image = M.get_viewport().get_texture().get_image()
+			var sum := 0.0
+			var white := 0
+			for y in range(120, 420, 12):
+				for x in range(380, 900, 12):
+					var l: float = im.get_pixel(x, y).get_luminance()
+					sum += l
+					white += 1 if l > 0.7 else 0
+			var v: float = absf(sum / 1100.0 - 0.24) + white * 0.004
+			print("PLACE %.0f %.0f: %.3f, white %d" % [p.x, p.y, sum / 1100.0, white])
+			if v < bd:
+				bd = v
+				best = p
+	h.world = best
+	await M._wait(0.5)
+	return best
+
+
 func _film(who: PackedStringArray) -> void:
 	CityTwo.CITY_TWO_ANEW = true
 	_dir = "%s/film_%s" % [_arg("shots", "/tmp"), _arg("who", "all").replace(",", "_")]
@@ -338,6 +372,9 @@ func _film(who: PackedStringArray) -> void:
 	for k in who:
 		var A: Array = ACTS[k]
 		var c := await _to(k)
+		if AT[k] == "floor15":
+			c = await _dim(c)
+		h.world = c + Vector2(2.2, 2.2) if M.map.fits(c.x + 2.2, c.y + 2.2, 0.4) else c
 		h.max_life = 9000.0
 		h.life = h.max_life
 		var all := []
@@ -348,7 +385,7 @@ func _film(who: PackedStringArray) -> void:
 				at = M._free_near(at)
 			var m = _call(k, at, i, c - at if i % 3 else Vector2.from_angle(i * 1.7))
 			m.set_meta("at", at)
-			m.max_life = 60.0 if i % 3 else 90.0
+			m.max_life = 45.0 if i % 3 else 70.0
 			m.life = m.max_life
 			m.dmg_min = 1.0
 			m.dmg_max = 2.0
@@ -367,6 +404,7 @@ func _film(who: PackedStringArray) -> void:
 		while t < float(A[3]):
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
+			M.loot.xp = 0
 			for i in all.size():
 				var m = all[i]
 				if not is_instance_valid(m) or m.dead:
@@ -375,8 +413,13 @@ func _film(who: PackedStringArray) -> void:
 					_sleeps(m, m.get_meta("at"), 2.5 + t + 0.37 * i)
 				elif m.state == "sleep":
 					m.state = "chase"
+			# (he is played: he comes in, and does not stand and wait for them, but crosses before them, back and forth)
 			if t > float(A[2]):
 				_fight()
+			elif t > 0.5:
+				var goal := c + Vector2(1, -1) * 1.1 * sin((t - 1.4) * 2.1) if t > 1.4 else c
+				var d: Vector2 = goal - h.world
+				_go(M.Iso.to_screen(d.x, d.y).normalized() if d.length() > 0.25 else Vector2.ZERO)
 			# (one great blow of his, that throws three of them and is the end of two)
 			if not threw and t > float(A[2]) + 1.0:
 				threw = true
