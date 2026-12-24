@@ -299,7 +299,8 @@ func _add(q: Dictionary) -> void:
 
 ## IT GOES: links thrown wide, turning over; sparks; the floor under him cracked.
 func _snap(p: Dictionary, t: float, o: Vector2) -> void:
-	for i in 13:
+	# (in his new fight they are of its own iron: chained_fight_fx.gd _dust)
+	for i in (0 if preload("res://scripts/chained_anew.gd").CHAINED_FIGHT else 13):
 		var a := (i + 0.7 * _hash(i, 1)) / 13.0 * TAU
 		var v := 2.2 + 3.2 * _hash(i, 2)
 		var up := 150.0 + 190.0 * _hash(i, 3)

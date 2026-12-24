@@ -12,9 +12,9 @@ const Glow := preload("res://scripts/figure_glow.gd")
 const Cine := preload("res://scripts/boss_cine.gd")
 const DIR := "res://assets/fx/"
 ## (links' own length along a chain, tiles: the great one's, the loose one's; dots to a tile's height)
-const GREAT := 0.46
-const LOOSE := 0.21
-const SWEEP := 0.28
+const GREAT := 0.35
+const LOOSE := 0.22
+const SWEEP := 0.29
 const UP := 39.19
 const N := 15
 
@@ -28,10 +28,14 @@ var perils
 var _spr := {}
 var _used := {}
 var _floor: Node2D
+## (what lies flat in his hall; the furrows of his stone, fresh)
+var _ground: Node2D
+var _marks: Node2D
 var _night: Node2D
 var _glow: Node2D
 var _t := 0.0
 var _jerk := -9.0
+var _tight := -9.0
 var _roar := -9.0
 var _dying := -1.0
 var _from := Vector2.ZERO
@@ -59,6 +63,14 @@ func begin(who, brain) -> void:
 	CoFx.data()
 	perils.add_child(self)
 	perils.co_fight = self
+	_ground = Node2D.new()
+	_ground.material = _ink
+	_ground.draw.connect(_draw_ground)
+	add_child(_ground)
+	_marks = Node2D.new()
+	_marks.draw.connect(_draw_marks)
+	add_child(_marks)
+	_furnish()
 	_floor = Node2D.new()
 	_floor.material = _worn()
 	_floor.draw.connect(_draw_floor)
@@ -133,7 +145,10 @@ func _links(key: String, pts: Array, great: bool, hot := 0, deeper := 0.0, neck 
 		var b: Array = ends[1]
 		var on := Iso.to_screen(b[0].x, b[0].y) - Iso.to_screen(a[0].x, a[0].y) + Vector2(0, -(float(b[1]) - float(a[1])))
 		var w := posmod(roundi(on.angle() / PI * 24.0), 24)
-		var film := ("ghot" if i < hot else "great") if great else ("sweep" if sweep else ("hot" if i < hot else "link"))
+		var film := ("ghot" if i < hot else "great") if great else ("sweep" if sweep else "loose")
+		# (none beaten like the next: five of each, by its place in the chain)
+		if not film.begins_with("ghot"):
+			w += 24 * ((i * 7 + i / 3) % 5)
 		var on_floor: Vector2 = (a[0] as Vector2).lerp(b[0], 0.5)
 		var dp := deeper
 		if neck and on_floor.distance_to(m.world) < 1.1:
@@ -141,7 +156,7 @@ func _links(key: String, pts: Array, great: bool, hot := 0, deeper := 0.0, neck 
 			var f: Vector2 = h.snap(m.face)
 			var lies: Vector2 = on_floor - m.world
 			dp += (-0.1 if f.x + f.y > -0.3 else 0.15) - (lies.x + lies.y) * (1.0 if f.x + f.y > -0.3 or lies.x + lies.y < 0.0 else 0.0)
-		_put("%s%d" % [key, i], film + ("a" if i % 2 == 0 else "b"), w, on_floor, (float(a[1]) + float(b[1])) * 0.5, dp, 1.0, not great and not sweep)
+		_put("%s%d" % [key, i], film + ("a" if i % 2 == 0 else "b"), w, on_floor, (float(a[1]) + float(b[1])) * 0.5, dp)
 
 
 # --- EACH FRAME --------------------------------------------------------------------------------------------------------------------------------------------
@@ -180,12 +195,14 @@ func _process(dt: float) -> void:
 		_end(dt)
 	_look(dt)
 	_stands(dt)
+	_dust()
 	if not _hidden():
 		_chain(dt)
 		_loose()
 	for k in _spr:
 		if not _used.has(k) and is_instance_valid(_spr[k]):
 			_spr[k].visible = false
+	_marks.queue_redraw()
 	_floor.queue_redraw()
 	_night.queue_redraw()
 	_glow.queue_redraw()
@@ -242,7 +259,25 @@ func _stands(dt: float) -> void:
 			_put("fla%d" % i, "flame", int(_t * 11.0 + i * 3) % 8, at, 0.0, 0.05)
 	if h.fell < 0.0:
 		var j := exp(-(_t - _jerk) * 7.0) if _t > _jerk else 0.0
-		_put("post", "post", 0, h.post + h.given_way * 0.3 * j * sin(_t * 50.0))
+		var up := 0.0
+		if h.act != null and str(h.act["id"]) == "tear":
+			# (three jerks: at each it comes up a hand's breadth out of the floor and half of it back)
+			var t: float = h.act["t"]
+			for q in [0.5, 0.9, 1.4]:
+				if t > q:
+					up += 4.0 + 7.0 * exp(-(t - q) * 9.0)
+				if t > q and t - q < 0.05 and _jerk < _t - 0.2:
+					_jerk = _t
+					m.mgr.hero.kick(3.0)
+					for i in 4:
+						_puffs.append({"at": h.post + Vector2.from_angle(i * 1.6 + q) * 0.8, "t": _t, "k": i % 2})
+					for i in 3:
+						_bits.append({"at": h.post + Vector2.from_angle(i * 2.1 + q * 5.0) * 0.7, "v": Vector2.from_angle(i * 2.1 + q * 5.0) * 1.2, "z": 4.0, "u": 90.0 + 40.0 * i, "k": i % 4, "t": 0.0})
+		_put("post", "post", 0, h.post + h.given_way * 0.3 * j * sin(_t * 50.0), up)
+	for i in _things.size():
+		_put("thing%d" % i, _things[i]["film"], 0, _things[i]["at"])
+	if not _wall.is_empty():
+		_put("wall", _wall["film"], 0, _wall["at"], 0.0, 0.1)
 	for b in _bits:
 		b["t"] = float(b["t"]) + dt
 		b["at"] = (b["at"] as Vector2) + (b["v"] as Vector2) * dt * (1.0 if float(b["z"]) > 0.0 else 0.0)
@@ -253,6 +288,105 @@ func _stands(dt: float) -> void:
 		_put("bit%d" % i, "slab%d" % int(b["k"]), 11, b["at"], b["z"], 0.0, clampf((2.4 - float(b["t"])) / 0.4, 0.0, 1.0), true)
 	_bits = _bits.filter(func(b): return float(b["t"]) < 2.4)
 
+
+# --- HIS HALL ----------------------------------------------------------------------------------------------------------------------------------------------
+
+## THE CELL OF SOMEBODY CHAINED UP FOR YEARS (src/art/chained_fight_hall.ts), all of it by the walls, behind the columns or overhead: [film, where from the pit's middle in
+## shares of its half, whether one walks round it].
+const THINGS := [
+	["dead0", Vector2(-0.9, -0.42), true], ["dead1", Vector2(0.46, -0.9), true], ["dead2", Vector2(-0.9, 0.8), true], ["derrick1", Vector2(-0.52, -0.88), true],
+	["derrick0", Vector2(-0.88, 0.3), true], ["heap0", Vector2(-0.78, -0.8), true], ["heap1", Vector2(0.88, -0.78), true], ["bones0", Vector2(0.18, -0.86), false],
+	["bones1", Vector2(-0.84, 0.02), false], ["heap1", Vector2(0.86, 0.5), true], ["bones1", Vector2(0.3, 0.88), false], ["dead2", Vector2(0.84, -0.4), true],
+]
+var _things: Array = []
+var _wall := {}
+
+
+func _furnish() -> void:
+	var map = m.mgr.map
+	var g: Vector2 = h.gate(m)
+	for q in THINGS:
+		var at: Vector2 = h.mid + Vector2(q[1].x * h.half.x, q[1].y * h.half.y)
+		# (not in the way in or out, not where a column or a fire is, not into a wall or what stands there already)
+		var free := at.distance_to(g) > 4.6
+		if map.ways != null and map.ways is Dictionary:
+			for w in map.ways.values():
+				if w is Dictionary and w.has("line"):
+					var p := Vector2(float(w["a"]) + 1.0, float(w["line"])) if w["alongX"] else Vector2(float(w["line"]), float(w["a"]) + 1.0)
+					free = free and at.distance_to(p) > 4.0
+		for d in map.doors if map.get("doors") != null else []:
+			if d is Dictionary and d.has("line"):
+				var p := Vector2(float(d["a"]) + 1.0, float(d["line"])) if d.get("alongX", false) else Vector2(float(d["line"]), float(d["a"]) + 1.0)
+				free = free and at.distance_to(p) > 3.0
+		for b in h.baskets:
+			free = free and at.distance_to(b["at"]) > 1.5
+		free = free and map.walkable(int(at.x), int(at.y))
+		if not free:
+			continue
+		_things.append({"film": q[0], "at": at})
+		if q[2]:
+			map.walk[int(at.y) * map.w + int(at.x)] = 0
+	# (the guards' balcony on whichever back wall has not the gate)
+	var nw: bool = absf(g.y - (h.mid.y - h.half.y)) < 1.5
+	_wall = {"film": "balcony0", "at": Vector2(h.mid.x - h.half.x, h.mid.y - 0.12 * h.half.y)} if nw else {"film": "balcony1", "at": Vector2(h.mid.x + 0.1 * h.half.x, h.mid.y - h.half.y)}
+	_ground.queue_redraw()
+
+
+## What lies flat, under all: THE ROUND HE HAS WORN, his straw, the drain.
+func _draw_ground() -> void:
+	_lay_flat("round", h.mid)
+	_lay_flat("drain", h.mid + Vector2(-2.9, 1.5))
+	_lay_flat("straw", h.mid + Vector2(-1.7, -2.3))
+
+
+func _lay_flat(film: String, at: Vector2) -> void:
+	var q: Array = _d["pics"][int(_d["films"][film][0])]
+	var o := Iso.to_screen(at.x, at.y)
+	_ground.draw_texture_rect_region(_sheets[int(q[0])], Rect2(o + Vector2(q[5], q[6]), Vector2(q[3], q[4])), Rect2(q[1], q[2], q[3], q[4]))
+
+
+## A FURROW where the stone has just been dragged: broken, deep in the middle, its near lip in the light, chips along it; it silts up in FRESH seconds.
+const FRESH := 11.0
+var _furrow: Array = []
+func _draw_marks() -> void:
+	_furrow = _furrow.filter(func(q): return _t - float(q["t"]) < FRESH)
+	for i in _furrow.size():
+		var q: Dictionary = _furrow[i]
+		var a := clampf((FRESH - (_t - float(q["t"]))) / 3.0, 0.0, 1.0)
+		var p := Iso.to_screen(q["a"].x, q["a"].y).round()
+		var e := Iso.to_screen(q["b"].x, q["b"].y).round()
+		var n := (e - p).orthogonal().normalized()
+		var w: float = 5.0 + 4.0 * CoFx._hash(int(q["k"]), 1)
+		if n.y < 0.0:
+			n = -n
+		_marks.draw_colored_polygon(PackedVector2Array([p - n * w, e - n * (w - 1.5), e + n * (w - 2.0), p + n * w * 0.8]), Color("#482434", a))
+		_marks.draw_colored_polygon(PackedVector2Array([p - n * w * 0.35, e - n * w * 0.2, e + n * w * 0.4, p + n * w * 0.3]), Color("#2c1628", a))
+		_marks.draw_line(p + n * w * 0.9, e + n * (w - 1.6), Color("#b08462", a), 2.0)
+		if int(q["k"]) % 2 == 0:
+			var c := (p + n * (w + 3.0 + 7.0 * CoFx._hash(int(q["k"]), 2)) * (1.0 if int(q["k"]) % 4 else -1.0)).round()
+			_marks.draw_rect(Rect2(c, Vector2(4, 3)), Color("#6f3d3b", a))
+			_marks.draw_rect(Rect2(c, Vector2(4, 1)), Color("#986a4d", a))
+
+
+var _puffs: Array = []
+func _dust() -> void:
+	_puffs = _puffs.filter(func(q): return _t - float(q["t"]) < 0.8)
+	for i in _puffs.size():
+		var q: Dictionary = _puffs[i]
+		_put("pf%d" % i, "dust%d" % int(q["k"]), int((_t - float(q["t"])) * 17.0), q["at"], 0.0, 0.05, float(q.get("a", 0.75)), true)
+	# (his chain gone tight at once: links of it thrown, of its own iron: perils.gd co_snap)
+	for p in perils.list:
+		if p["kind"] != "co_snap":
+			continue
+		var t: float = p["t"]
+		for i in 9:
+			var a := (i + 0.7 * CoFx._hash(i, 1)) / 9.0 * TAU
+			var up := 150.0 + 190.0 * CoFx._hash(i, 3)
+			var q := minf(t, 2.0 * up / 700.0 + 0.12)
+			_put("sn%d" % i, "loose" + ("a" if i % 2 else "b"), posmod(floori(q * (20.0 + 30.0 * CoFx._hash(i, 5))) + i * 5, 24) + 24 * (i % 5), Vector2(p["x"], p["y"]) + Vector2.from_angle(a) * (2.2 + 3.2 * CoFx._hash(i, 2)) * q, maxf(1.5, 58.0 + up * q - 350.0 * q * q) * 0.8, 0.0, clampf((1.5 - t) / 0.35, 0.0, 1.0))
+
+
+# --- THE CHAINS ----------------------------------------------------------------------------------------------------------------------------------------------
 
 ## THE GREAT CHAIN. Fast to the post, or to the stone he has.
 func _chain(dt: float) -> void:
@@ -271,7 +405,14 @@ func _chain(dt: float) -> void:
 	var w: Vector2 = (neck[0] - p)
 	w = w.normalized() if w.length() > 0.05 else Vector2(1, 0)
 	var z := Vector3(p.x + w.x * 0.42, p.y + w.y * 0.42, 66.0)
-	_hang(a, z, maxf(float(h.CHAIN[mini(h.form, 1)]) + 0.35, Vector2(a.x - z.x, a.y - z.y).length() + 0.1), dt)
+	var off := Vector2(a.x - z.x, a.y - z.y).length()
+	_hang(a, z, maxf(float(h.CHAIN[mini(h.form, 1)]) + 0.9, off + 0.05), dt)
+	if _jerk > _tight + 0.3 and not _p.is_empty():
+		# (gone straight at once: the dust of years jumps off it, all along)
+		_tight = _jerk
+		for i in 6:
+			var q := _p[2 + i * 2]
+			_puffs.append({"at": Vector2(q.x, q.y), "t": _t, "k": i % 2, "a": 0.6})
 	_links("g", _pts(), true, hot, 0.0, true)
 
 
@@ -337,92 +478,166 @@ func _wound(a: Vector3, p: Vector2, hot: int) -> void:
 	_p.resize(0)
 
 
-## THE STONE at the chain's end: over his shoulder and down his back; up over him, down before him; out at the end of it as he is towed; by him as he sits.
+## THE STONE. It lies on the floor and nowhere else, but while he has it in the air with all he is: the chain comes tight first; it scrapes, and leaves a furrow; it goes up slowly
+## and comes down fast; and where it falls it stays, till he pulls again. Between his blows it comes behind him over the floor, a jerk to each step.
+const REST := 13.0
+const ROPE := 2.7
+var _was_low := true
+var _step := 0.0
 func _laden(neck: Vector3, dt: float) -> void:
 	var fists: Array = h.held_at(m, 2)
 	var back: Array = h.held_at(m, 3)
 	var f: Vector2 = h.snap(m.face)
 	var fist := Vector3(fists[0].x, fists[0].y, float(fists[1]) * 2.0)
+	var over := Vector3(back[0].x + f.x * 0.25 + f.y * 0.28, back[0].y + f.y * 0.25 - f.x * 0.28, float(back[1]) * 2.0 + 16.0)
 	var act = h.act
 	var id := str(act["id"]) if act != null else ""
-	var at := Vector3(back[0].x - f.x * 0.42, back[0].y - f.y * 0.42, maxf(30.0, float(back[1]) * 2.0 - 34.0))
-	var u := Vector3(f.x * 0.2, f.y * 0.2, 1.0)
-	var quick := 14.0
-	var held := false
+	var me := m.world as Vector2
+	if _stone == Vector3.ZERO:
+		_stone = Vector3(h.post.x, h.post.y, REST)
+		_stone_u = Vector3(f.x, f.y, 0.5)
+	var was := _stone
+	var lies := Vector2(_stone.x, _stone.y)
+	var at := Vector3(lies.x, lies.y, REST)
+	# (0: slack; 1: tight; who holds it: his shoulder, or both his fists)
+	var tight := 0.0
+	var by := over
 	if id == "tear":
 		var t: float = act["t"]
-		var k := clampf((t - 1.5) / 0.35, 0.0, 1.0)
-		var way: Vector2 = Vector2(neck.x, neck.y) - h.post
-		at = Vector3(h.post.x, h.post.y, 8.0 + 40.0 * k * (1.0 - k) * 2.0).lerp(Vector3(m.world.x - f.x * 1.5, m.world.y - f.y * 1.5, 22.0), clampf((t - 1.6) / 0.5, 0.0, 1.0))
-		if t > 2.2:
-			at = at.lerp(Vector3(back[0].x - f.x * 0.42, back[0].y - f.y * 0.42, float(back[1]) * 2.0 - 34.0), clampf((t - 2.2) / 0.4, 0.0, 1.0))
-		u = Vector3(way.x, way.y, 0.6)
-		quick = 40.0
-		held = t < 2.2
+		at = Vector3(h.post.x, h.post.y, REST)
+		if t > 1.5:
+			# (it comes: out in one lurch, over the edge of its own hole, and lies)
+			var k := clampf((t - 1.5) / 0.42, 0.0, 1.0)
+			var to: Vector2 = h.post + ((me - h.post).normalized() if me.distance_to(h.post) > 0.1 else f) * 1.25
+			lies = h.post.lerp(to, 1.0 - (1.0 - k) * (1.0 - k))
+			at = Vector3(lies.x, lies.y, REST + 62.0 * k * (1.0 - k))
+		tight = 1.0 if t > 0.3 and t < 1.75 else 0.0
+		_stone = at
 	elif id == "slam":
 		var t: float = act["t"]
 		var to: Vector2 = act["at"]
-		held = true
-		quick = 60.0
-		if t < 0.86:
-			var k := smoothstep(0.1, 0.72, t)
-			at = at.lerp(Vector3(m.world.x - f.x * 1.9, m.world.y - f.y * 1.9, 196.0), k)
-			u = Vector3(f.x, f.y, 0.25)
+		by = fist
+		if t < 0.56:
+			# (tight at 0.2; then it grates up to his heels)
+			tight = clampf((t - 0.1) / 0.1, 0.0, 1.0)
+			var heel := me - f * 1.25
+			var k := smoothstep(0.26, 0.56, t)
+			if not act.has("lay"):
+				act["lay"] = lies
+			lies = (act["lay"] as Vector2).lerp(heel, k)
+			_stone = Vector3(lies.x, lies.y, REST)
+		elif t < 0.84:
+			# (off the floor, slowly, he coming up under it)
+			tight = 1.0
+			var k := (t - 0.56) / 0.28
+			var g := lerpf(PI, 1.95, k * k * (3.0 - 2.0 * k))
+			_stone = Vector3(me.x + f.x * cos(g) * lerpf(1.25, 0.9, k), me.y + f.y * cos(g) * lerpf(1.25, 0.9, k), REST + 200.0 * pow(k, 1.7))
 		elif t < 0.98:
-			var k := (t - 0.86) / 0.12
-			var ang := lerpf(2.7, 0.0, k * k)
-			var r := lerpf(2.4, m.world.distance_to(to), k)
-			at = Vector3(m.world.x + f.x * r * cos(ang), m.world.y + f.y * r * cos(ang), 20.0 + 250.0 * sin(ang) + 170.0 * (1.0 - k) * 0.4)
-			u = Vector3(-f.x * cos(ang), -f.y * cos(ang), -sin(ang) * 0.6 + 0.3)
-		elif t < 1.8:
-			at = Vector3(to.x, to.y, 20.0)
-			u = Vector3(-f.x, -f.y, 0.55)
+			tight = 1.0
+			var k := (t - 0.84) / 0.14
+			var g := lerpf(1.95, 0.0, k * k)
+			var r := lerpf(0.9, me.distance_to(to), k * k)
+			_stone = Vector3(me.x + f.x * r * absf(cos(g)) * (1.0 if g < PI / 2.0 else -1.0), me.y + f.y * r * absf(cos(g)) * (1.0 if g < PI / 2.0 else -1.0), REST + 200.0 * (1.0 - k * k * k) + 30.0 * sin(k * PI))
 		else:
-			at = Vector3(to.x, to.y, 20.0).lerp(at, smoothstep(1.8, 2.36, t)) + Vector3(0, 0, 60.0 * sin(PI * smoothstep(1.8, 2.36, t)))
-			held = t < 2.25
+			_stone = Vector3(to.x, to.y, REST)
+			tight = 1.0 if t < 1.7 else 0.0
 	elif id == "towed":
-		held = true
-		quick = 60.0
-		var g: float = act["a"]
+		by = fist
+		tight = 1.0 if float(act["t"]) > 0.16 else 0.0
+		var way := Vector2.from_angle(float(act["a"]))
 		if act["clip"] == "towed":
-			var way := Vector2.from_angle(g)
 			var out: float = float(act.get("r", 4.0))
-			at = Vector3(m.world.x + way.x * out, m.world.y + way.y * out, 34.0 + 16.0 * sin(g * 2.0))
-			u = Vector3(-way.x, -way.y, 0.1)
+			# (it grates round the first half turn, and is off the floor after it, never high)
+			var done: float = float(act.get("done", 0.0))
+			var up := smoothstep(PI * 0.5, PI * 1.6, done)
+			_stone = Vector3(me.x + way.x * out, me.y + way.y * out, REST + 26.0 * up + 9.0 * up * sin(done * 2.0))
 		else:
-			var k := smoothstep(0.1, 0.7, float(act["t"]))
-			at = at.lerp(Vector3(fist.x - f.x * 1.6, fist.y - f.y * 1.6, 26.0), k)
-			u = Vector3(f.x, f.y, 0.6)
-	elif id == "sat" or id == "die" or _dying >= 0.0:
-		quick = 9.0
-		held = true
-		at = Vector3(m.world.x + f.x * 2.1 - f.y * 0.5, m.world.y + f.y * 2.1 + f.x * 0.5, 16.0) if _dying < 0.0 else _stone
-		if _dying >= 0.0:
-			at.z = maxf(14.0, _stone.z - 260.0 * dt)
-		u = Vector3(-f.x, -f.y, 0.3)
-		if id == "sat" and float(act["t"]) > 1.75:
-			held = false
-			at = Vector3(back[0].x - f.x * 0.42, back[0].y - f.y * 0.42, float(back[1]) * 2.0 - 34.0)
-	if _stone == Vector3.ZERO:
-		_stone = at
-	_stone = _stone.lerp(at, 1.0 - exp(-quick * dt))
-	_stone_u = _stone_u.lerp(u, 1.0 - exp(-minf(quick, 30.0) * dt))
+			if not act.has("lay"):
+				act["lay"] = lies
+			var k := smoothstep(0.3, 0.8, float(act["t"]))
+			lies = (act["lay"] as Vector2).lerp(me + way * 4.0, k)
+			_stone = Vector3(lies.x, lies.y, REST)
+	else:
+		# (it lies; and comes after him when the chain is out, a jerk to each step)
+		var off := me - lies
+		if off.length() > ROPE and _dying < 0.0:
+			tight = 1.0
+			_step += dt
+			var pull := clampf((off.length() - ROPE) * 5.0, 0.0, 5.5) * (1.7 if fmod(_step, 0.42) < 0.2 else 0.25)
+			lies += off.normalized() * pull * dt
+		elif off.length() > ROPE - 0.35:
+			tight = 0.8
+		_stone = Vector3(lies.x, lies.y, maxf(REST, _stone.z - 420.0 * dt))
+	var low := _stone.z < REST + 3.0
+	var went := Vector2(_stone.x - was.x, _stone.y - was.y)
+	if low and went.length() > 0.004:
+		_scrape(Vector2(was.x, was.y), Vector2(_stone.x, _stone.y))
+	if low and not _was_low:
+		_landed()
+	_was_low = low
+	# (its ring to whoever pulls; lying slack, on its side, the ring where the chain left it)
+	var to_him := Vector3(by.x - _stone.x, by.y - _stone.y, 0.0)
+	var u := Vector3(to_him.x, to_him.y, 0.0).normalized() * (1.0 if tight > 0.5 else 0.0) + Vector3(0, 0, 0.25 if low else 0.7)
+	if tight > 0.5 or not low:
+		_stone_u = _stone_u.lerp(u, 1.0 - exp(-26.0 * dt))
+	else:
+		_stone_u.z = lerpf(_stone_u.z, 0.3, 1.0 - exp(-8.0 * dt))
 	var ang := Vector2(_stone_u.x, _stone_u.y)
 	var el := rad_to_deg(atan2(_stone_u.z, ang.length()))
 	var row := 2 if el > 62.0 else (1 if el > 25.0 else 0)
 	var az := posmod(roundi(ang.angle() / TAU * 8.0), 8)
-	var ground := Vector2(_stone.x, _stone.y)
-	var behind := -0.5 if (ground - m.world).dot(Vector2(1, 1)) < 0.0 else 0.35
-	_put("stone", "stone%d" % h.stone, az + (8 * row if h.stone > 0 else 0), ground, _stone.z, behind if not held else 0.0)
-	# (its shadow is the floor's: _draw_night's own hand; the chain from its ring to his fists, and from them to his neck)
+	var jolt := 1.0 if low and went.length() > 0.004 and int(_t * 30.0) % 2 else 0.0
+	_put("stone", "stone%d" % h.stone, az + (8 * row if h.stone > 0 else 0), Vector2(_stone.x, _stone.y), _stone.z + jolt * 2.0)
 	var ring := _stone + _stone_u.normalized() * Vector3(0.55, 0.55, 30.0) * (1.0 if h.stone > 0 else 0.3)
-	if held:
-		_links("g", [[Vector2(ring.x, ring.y), ring.z], [Vector2(fist.x, fist.y), fist.z]], true, 0, 0.05)
+	ring.z = maxf(ring.z, 7.0)
+	# (the chain: straight as he hauls; else it hangs from him, and what is over lies on the stones)
+	var gap := Vector2(ring.x - by.x, ring.y - by.y).length()
+	var long := sqrt(gap * gap + pow((ring.z - by.z) / UP, 2.0))
+	if tight > 0.5:
+		_p.resize(0)
+		_links("g", [[Vector2(ring.x, ring.y), ring.z], [Vector2(by.x, by.y), by.z]], true, 0, 0.05)
+		if tight > 0.5 and _slack:
+			for i in 5:
+				var q := ring.lerp(by, 0.15 + 0.17 * i)
+				_puffs.append({"at": Vector2(q.x, q.y), "t": _t, "k": i % 2, "a": 0.55})
+		_slack = false
+	else:
+		_hang(by, ring, maxf(ROPE + 1.3, long + 0.05), dt)
+		_links("g", _pts(), true, 0, 0.02)
+		_slack = true
+	if by == fist:
 		var mid := fist.lerp(neck, 0.5) - Vector3(0, 0, 26.0)
 		_links("n", [[Vector2(fist.x, fist.y), fist.z], [Vector2(mid.x, mid.y), maxf(6.0, mid.z)], [Vector2(neck.x, neck.y), neck.z]], true, 0, 0.05)
-	else:
-		var over := Vector3(back[0].x + f.x * 0.25 + f.y * 0.28, back[0].y + f.y * 0.25 - f.x * 0.28, float(back[1]) * 2.0 + 16.0)
-		_links("g", [[Vector2(ring.x, ring.y), ring.z], [Vector2(over.x, over.y), over.z]], true, 0, behind)
+
+
+var _slack := true
+var _since_mark := Vector2.INF
+var _nth := 0
+## Dragged over the floor: a furrow, dust off it, a chip now and then.
+func _scrape(from: Vector2, to: Vector2) -> void:
+	if _since_mark == Vector2.INF or _since_mark.distance_to(from) > 1.2:
+		_since_mark = from
+	if _since_mark.distance_to(to) < 0.28:
+		return
+	_nth += 1
+	_furrow.append({"a": _since_mark, "b": to, "t": _t, "k": _nth})
+	_since_mark = to
+	_puffs.append({"at": to, "t": _t, "k": _nth % 2, "a": 0.6})
+	if _nth % 3 == 0:
+		_bits.append({"at": to, "v": Vector2(randf_range(-1.6, 1.6), randf_range(-1.6, 1.6)), "z": 3.0, "u": randf_range(60, 120), "k": 2 + _nth % 2, "t": 0.0})
+	if _furrow.size() > 90:
+		_furrow.pop_front()
+
+
+## Come down: the floor's slabs hop round it, dust goes out along the ground.
+func _landed() -> void:
+	var at := Vector2(_stone.x, _stone.y)
+	_since_mark = Vector2.INF
+	for i in 9:
+		var a := i / 9.0 * TAU + 0.3 * CoFx._hash(i, 5)
+		_bits.append({"at": at + Vector2.from_angle(a) * 1.1, "v": Vector2.from_angle(a) * (0.7 + CoFx._hash(i, 6)), "z": 2.0, "u": 90.0 + 90.0 * CoFx._hash(i, 7), "k": i % 4, "t": 0.0})
+	for i in 8:
+		_puffs.append({"at": at + Vector2.from_angle(i / 8.0 * TAU) * 1.5, "t": _t, "k": i % 2, "a": 0.8})
 
 
 ## THE LOOSE CHAIN of his wrist where it is not in his pictures: over his head, out over the hall, round a column.
@@ -447,7 +662,7 @@ func _loose() -> void:
 			var u := i / 8.0
 			pts.append([o + Vector2.from_angle(g - s * u * 0.9) * r * u, up + 10.0 * u - 6.0 * u * u])
 		_links("l", pts, false, 0, 0.03, false, true)
-		_put("lh", "hook", posmod(roundi((g - s * 0.2) / TAU * 32.0), 32), pts[8][0], pts[8][1], 0.03, 1.0, true)
+		_put("lh", "hook", posmod(roundi((g - s * 0.2) / TAU * 32.0), 32), pts[8][0], pts[8][1], 0.03)
 		return
 	if id == "sweep" and act.has("now"):
 		var g: float = act["now"]
@@ -468,7 +683,7 @@ func _loose() -> void:
 			var z := lerpf(up, 14.0, minf(1.0, u * 3.2)) + (3.0 * sin(u * 30.0 - _t * 46.0) if not act.has("drag") else 0.0)
 			pts.append([o.lerp(m.world, minf(1.0, u * 2.0)) + Vector2.from_angle(g + b) * r * u, z])
 		_links("l", pts, false, 0, 0.0, false, true)
-		_put("lh", "hook", posmod(roundi((g - s * 0.4) / TAU * 32.0), 32), pts[n][0], pts[n][1], 0.03, 1.0, true)
+		_put("lh", "hook", posmod(roundi((g - s * 0.4) / TAU * 32.0), 32), pts[n][0], pts[n][1], 0.03)
 		if not act.has("drag"):
 			# (it strikes sparks all along where it runs over the stones, and they stay a moment behind it)
 			for i in 9:
@@ -543,7 +758,7 @@ void fragment() {
 	vec2 f = vec2(fract(w.x + 0.5 * mod(row, 2.0)), fract(w.y * 2.0));
 	b *= (step(0.03, f.x) * step(0.07, f.y)) * 0.8 + 0.2;
 	b *= 0.85 + 0.15 * hash(w * 32.0);
-	COLOR = vec4(vec3(0.225, 0.185, 0.135) * b * k, 1.0);
+	COLOR = vec4(vec3(0.12, 0.10, 0.075) * b * k, 1.0);
 }
 """
 	var q := ShaderMaterial.new()
@@ -640,6 +855,24 @@ func _draw_night() -> void:
 	_night.draw_rect((view * Rect2(Vector2.ZERO, size)).grow(60.0), Color.WHITE)
 
 
+## THE ONE SLIT OF LIGHT, from high in the wall behind to where he is chained: cold, in blades with dark between, wide where it lies. It is there in the dark as well.
+func _draw_slit() -> void:
+	var o := Iso.to_screen(h.mid.x, h.mid.y)
+	var from := o + Vector2(-330, -470)
+	for i in 4:
+		var u := (i - 1.5) * 46.0 + 4.0 * sin(i * 2.3)
+		var w: float = [15.0, 19.0, 17.0, 11.0][i]
+		var a := o + Vector2(u - 58.0, -30.0 + u * 0.26)
+		var b := o + Vector2(u + 74.0, 40.0 + u * 0.26)
+		var c := Color(0.42, 0.52, 0.78)
+		_glow.draw_colored_polygon(PackedVector2Array([a, a + Vector2(w, 3), b + Vector2(w * 1.5, 5), b]), Color(c, 0.2))
+		_glow.draw_colored_polygon(PackedVector2Array([from + Vector2(i * 5.0, 0), from + Vector2(i * 5.0 + 3.0, 0), b + Vector2(w * 1.2, 4), a + Vector2(2, 0)]), Color(c, 0.055))
+	for i in 14:
+		var k := fmod(CoFx._hash(i, 21) + _t * (0.012 + 0.012 * CoFx._hash(i, 22)), 1.0)
+		var p := from.lerp(o + Vector2(-60.0 + 130.0 * CoFx._hash(i, 23), 10.0), 0.35 + 0.6 * CoFx._hash(i, 24)) + Vector2(sin(_t * 0.4 + i) * 9.0, k * 40.0 - 20.0)
+		_glow.draw_rect(Rect2(p.round(), Vector2(2, 2)), Color(0.6, 0.7, 0.95, 0.4 * sin(k * PI)))
+
+
 ## What gives light: the baskets on the floor about them, the torn link on his wrist, the hero's prints in the dark.
 func _draw_glow() -> void:
 	for b in h.baskets:
@@ -647,6 +880,7 @@ func _draw_glow() -> void:
 			var o := Iso.to_screen(b["at"].x, b["at"].y)
 			var f := 0.94 + 0.06 * sin(_t * 9.0 + o.x)
 			_glow.draw_texture_rect(Glow.tex(), Rect2(o - Vector2(120, 62) * f, Vector2(240, 124) * f), false, Color(1.0, 0.6, 0.25, 0.26))
+	_draw_slit()
 	_glints = _glints.filter(func(q): return _t - float(q[1]) < 0.22)
 	for q in _glints:
 		var a := 1.0 - (_t - float(q[1])) / 0.22

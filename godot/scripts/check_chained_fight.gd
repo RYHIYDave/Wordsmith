@@ -60,7 +60,9 @@ func run(main, hero, d: String) -> void:
 	guide.M = M
 	guide.h = h
 	print("CHAINEDFIGHT pit: middle %s, half %s, %d columns, %d baskets" % [boss.h2.mid, boss.h2.half, boss.h2.columns.size(), boss.h2.baskets.size()])
-	if M._arg("what") == "play":
+	if M._arg("what") == "hall":
+		await _whole()
+	elif M._arg("what") == "play":
 		await _go_at_it()
 	else:
 		await _shots()
@@ -81,6 +83,31 @@ func _ready_him() -> void:
 		t += M.get_process_delta_time()
 	boss._cd = 0.5
 	boss.h2._away = 0.0
+
+
+## (`--what=hall`: the pit whole, the eye drawn back till it is all in, he in it; `--eye=0.62`, `--bare=1` without him)
+func _whole() -> void:
+	h.unhurt = true
+	await _ready_him()
+	var B = boss.h2
+	boss.world = B.post + Vector2(1.6, 0.4)
+	boss.face = Vector2(1, 0.2)
+	h.world = B.post + Vector2(4.4, 0.6)
+	h._place()
+	h._turn(Vector2(-1, 0))
+	await _hush(0.6)
+	for c in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
+		c.visible = false
+	var z := float(M._arg("eye")) if M._arg("eye") != "" else 0.62
+	var cam: Camera2D = h._cam
+	for i in 12:
+		boss._cd = 9.0
+		cam.zoom = Vector2(z, z)
+		h.lean = Iso.to_screen(B.mid.x, B.mid.y) - h.position + Vector2(0, -6)
+		await M.get_tree().process_frame
+	M._monsters.set_process(false)
+	print("HALL mid %s half %s gate %s boss from %s" % [B.mid, B.half, B.gate(boss), boss.world])
+	await _snap("hall")
 
 
 ## (`--entrance=1` with `--bossintros=1`: walked in by the gate on his own feet, his entrance met first; check_chained_anew.gd _fight)

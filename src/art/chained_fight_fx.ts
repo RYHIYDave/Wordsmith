@@ -5,7 +5,7 @@ import { Px } from '../engine/px';
 import { edge, hash } from './kit';
 import { Solid7, along, paint7, ring } from './anew_solid';
 import { stage } from './skin';
-import { HOT7, IRON7, STONE7, at3, link } from './chained_anew';
+import { BLACK7, HOT7, IRONWORK, RUST7B, STONE7, at3, flatLink, hookOnEnd } from './chained_anew';
 import { add, cross, lerp3, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { ramp7 } from './anew_solid';
@@ -13,38 +13,37 @@ import { ENEMY_RIM } from './mkit';
 const TAU = Math.PI * 2, BIG = 1.2;
 export interface Pic { px: Px; ax: number; ay: number }
 /** The hall's own stone: iron grey gone violet in the shade, warm where its fires reach. */
-const HALL7 = ramp7('#14102a', '#241d40', '#3a3154', '#5a4c68', '#83707f', '#b39c98', '#e2d2c0');
-const RUST7 = ramp7('#1a0c1c', '#341626', '#57262c', '#85402e', '#b4652f', '#d99550', '#f3cf94');
+const HALL7 = ramp7('#120e20', '#231a30', '#3a2c42', '#584656', '#7a6470', '#9a8482', '#bca89c');
+const RUST7 = ramp7('#1c0e1e', '#341a2a', '#502a34', '#6f3d3b', '#845041', '#986a4d', '#b08462');
 type M = { iron: number; hot: number; stone: number; rust: number };
 function solid(size: number, make: (b: Solid7, m: M) => void, rim = false): Pic {
   const W = size * 2 + 1, b = new Solid7(); b.fire = HOT7;
-  const m = { iron: b.stuff({ ramp: IRON7, gain: 1.35, lift: 0.02, edge: true, gloss: 0.955, shine: 2, takes: 0.9, bold: 1.2 }), hot: b.stuff({ ramp: HOT7, takes: 0, glows: true, gain: 0.9, lift: 0.2 }), stone: b.stuff({ ramp: rim ? STONE7 : HALL7, gain: 1.45, lift: 0.05, edge: true }), rust: b.stuff({ ramp: RUST7, gain: 1.3, lift: 0.05, edge: true }) };
+  const m = { iron: b.stuff({ ramp: BLACK7, gain: 1.45, lift: 0, edge: true, least: 1, takes: 0.8, bold: 1.3, steps: [0, 1, 2, 2, 3, 4, 5] }), hot: b.stuff({ ramp: HOT7, takes: 0, glows: true, gain: 0.9, lift: 0.2 }), stone: b.stuff({ ramp: rim ? STONE7 : HALL7, gain: 1.45, lift: 0.05, edge: true }), rust: b.stuff({ ramp: RUST7, gain: 1.3, lift: 0.05, edge: true }) };
   make(b, m);
   const st = stage('front', size, size, { w: W, h: W }), dr = paint7(b, st, [], W, W, null);
   edge(dr.px, rim ? ENEMY_RIM : '#1a1230');
   return { px: dr.px, ax: size, ay: size };
 }
 export const WAYS = 24;
-/** A link of the great chain by the way it lies on the SCREEN, its broad side or its edge to the eye. */
-export function paintGreat(w: number, broad: boolean, hot: boolean): Pic {
-  const bk = stage('front', 0, 0, { w: 8, h: 8 }).back, a = (w / WAYS) * Math.PI, ca = Math.cos(a), sa = Math.sin(a), of = (x: number, y: number): V3 => norm([bk[0][0] * x + bk[0][1] * y, bk[1][0] * x + bk[1][1] * y, bk[2][0] * x + bk[2][1] * y]), t = of(ca, sa), s = of(-sa, ca), eye = cross(t, s), size = 17, W = size * 2 + 1, b = new Solid7();
+/** A link by the way it lies on the SCREEN, its broad side or its edge to the eye; `v` of KINDS, none beaten like the next, one and a half of them eaten by rust (chained_anew.ts flatLink).
+ * `kind` 0 the great chain at his neck; 1 the loose one of his wrist; 2 the same in the sweep, a third thicker, its upper face in the light. */
+const EATEN7 = ramp7('#140a1a', '#241222', '#3a1e28', '#54302e', '#6a4038', '#8a6050', '#a88874');
+export const KINDS = 5;
+export function paintChain(kind: number, w: number, broad: boolean, v: number, hot = false): Pic {
+  const bk = stage('front', 0, 0, { w: 8, h: 8 }).back, a = (w / WAYS) * Math.PI, ca = Math.cos(a), sa = Math.sin(a), of = (x: number, y: number): V3 => norm([bk[0][0] * x + bk[0][1] * y, bk[1][0] * x + bk[1][1] * y, bk[2][0] * x + bk[2][1] * y]), t = of(ca, sa), s = of(-sa, ca), eye = cross(t, s), size = [22, 12, 14][kind], W = size * 2 + 1, b = new Solid7();
   b.fire = HOT7;
-  const m = hot ? b.stuff({ ramp: HOT7, takes: 0, glows: true, gain: 0.9, lift: 0.2 }) : b.stuff({ ramp: IRON7, gain: 1.35, lift: 0.02, edge: true, gloss: 0.955, shine: 2, takes: 0.9, bold: 1.2 });
-  link(b, 'g', m, [0, 0, 0], t, broad ? eye : norm(add(s, mul(eye, 0.35))), 21.5 * BIG, 14.5 * BIG, 2.7 * BIG);
+  const iron = b.stuff({ ramp: BLACK7, gain: 1.45, lift: [-0.03, -0.02, 0.12][kind], edge: true, least: 1, takes: 0.8, bold: 1.35, steps: kind === 2 ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 1, 2, 3, 3, 4] }), rust = b.stuff({ ramp: EATEN7, gain: 1.3, lift: -0.02, edge: true, steps: [0, 1, 2, 2, 3, 4, 5] }), glow = b.stuff({ ramp: HOT7, takes: 0, glows: true, gain: 0.9, lift: 0.2 });
+  const [long, wide, r] = [[20, 10.4, 1.15], [11.6, 6.6, 0.8], [15, 8.2, 1]][kind];
+  // (its place in the row of beaten links: one that is not of rust, and one that is)
+  IRONWORK.n = [2, 11, 23, 30, 17][v]; IRONWORK.rust = -1;
+  flatLink(b, 'l', hot ? glow : v === 2 || (v === 4 && !broad) ? rust : iron, [0, 0, 0], t, broad ? eye : norm(add(s, mul(eye, 0.3))), long * [1, 0.92, 1.07, 1.14, 0.86][v], wide * [1, 1.14, 0.9, 0.84, 1.06][v], r * [1, 1.1, 0.86, 0.95, 1.2][v]);
   const dr = paint7(b, stage('front', size, size, { w: W, h: W }), [], W, W, null);
-  edge(dr.px, '#0c0a1c');
+  edge(dr.px, '#0a081a');
   return { px: dr.px, ax: size, ay: size };
 }
-/** A link of THE SWEEP's chain, a third thicker than his loose chain's elsewhere, its upper edge lit: seen coming over the dark floor. */
-export function paintSweep(w: number, broad: boolean): Pic {
-  const bk = stage('front', 0, 0, { w: 8, h: 8 }).back, a = (w / WAYS) * Math.PI, ca = Math.cos(a), sa = Math.sin(a), of = (x: number, y: number): V3 => norm([bk[0][0] * x + bk[0][1] * y, bk[1][0] * x + bk[1][1] * y, bk[2][0] * x + bk[2][1] * y]), t = of(ca, sa), s = of(-sa, ca), eye = cross(t, s), size = 12, W = size * 2 + 1, b = new Solid7();
-  b.fire = HOT7;
-  link(b, 's', b.stuff({ ramp: IRON7, gain: 1.7, lift: 0.1, edge: true, gloss: 0.93, shine: 2.4, takes: 0.9, bold: 1.2 }), [0, 0, 0], t, broad ? eye : norm(add(s, mul(eye, 0.35))), 13.2, 8.8, 1.9);
-  const { px } = paint7(b, stage('front', size, size, { w: W, h: W }), [], W, W, null), d = px.d;
-  for (let x = 0; x < W; x++) for (let y = 0; y < W; y++) { const o = (y * W + x) * 4; if (!d[o + 3]) continue; for (const [k, c] of [[0, [255, 246, 226]], [1, [196, 206, 232]]] as const) { const q = o + k * W * 4; if (d[q + 3]) for (let i = 0; i < 3; i++) d[q + i] = c[i]; } break; }
-  edge(px, '#0c0a1c');
-  return { px, ax: size, ay: size };
-}
+/** His hook, of the same iron, flying point first (`lie`: on its side on the floor). */
+export const HOOKS = 32;
+export const paintHook2 = (w: number): Pic => { const a = (w / HOOKS) * TAU, t: V3 = [Math.cos(a), -Math.sin(a), -0.1], s = cross([0, 0, 1], t); return solid(40, (b, m) => { IRONWORK.flat = true; IRONWORK.rust = -1; IRONWORK.n = 4; hookOnEnd(b, 'h', m, [0, 0, 2.6], norm(t), s, 1.08); IRONWORK.flat = false; }); };
 const POST_R = 15, POST_H = 46;
 /** The post, `u` its way up; `cake` how much of the floor is still on it (0: standing in it), `half`: broken off short. */
 function post(b: Solid7, m: M, c: V3, u: V3, to: V3, cake: number, high = POST_H): void {
@@ -55,7 +54,9 @@ function post(b: Solid7, m: M, c: V3, u: V3, to: V3, cake: number, high = POST_H
   }
   if (cake > 0) {
     const g = 34 * cake, F = (z: number, r: number, k: number, sd: number): V3[] => Array.from({ length: 13 }, (_, i) => { const a = (i / 13) * TAU, q = r * (1 + k * (hash(i, sd, 43) - 0.5)); return at3(at3(c, x, Math.cos(a) * q), y, Math.sin(a) * q, u, z + 5 * k * (hash(i, sd, 47) - 0.5)); });
-    b.loft('cake', m.stone, [F(-26 * cake, g * 0.3, 0.8, 5), F(-17 * cake, g * 0.72, 0.6, 6), F(-8, g * 0.95, 0.45, 7), F(-2, g * 1.02, 0.4, 8), F(2, g, 0.4, 8)], { cap: [true, true], dk: (i, j) => [-0.12, -0.04, 0.03, 0.12][i] + (j % 3 ? -0.03 : 0.06) });
+    b.loft('cake', m.stone, [F(-24 * cake, g * 0.22, 0.8, 5), F(-15 * cake, g * 0.62, 0.7, 6), F(-7, g * 0.86, 0.5, 7), F(-2, g * 0.94, 0.4, 8), F(1.4, g * 0.9, 0.4, 8)], { cap: [true, true], dk: (i, j) => [-0.24, -0.16, -0.08, 0.02][i] + 0.16 * (hash(i, j, 61) - 0.5) });
+    // (what came up with it: blocks of the bed under the paving, each its own way, pressed into the lump)
+    for (let i = 0; i < 15; i++) { const a = i * 2.4 + hash(i, 1, 63), z = -2 - 20 * cake * (i / 15), q = g * (0.98 - 0.72 * (i / 15) ** 1.6), o = norm(add(add(mul(x, Math.cos(a)), mul(y, Math.sin(a))), mul(u, -0.5 - 0.6 * (i / 15)))), p = at3(at3(at3(c, x, Math.cos(a) * q), y, Math.sin(a) * q, u, z), o, -1.5), k = (5.4 + 4 * hash(i, 2, 63)) * cake ** 0.6, e = norm(cross(o, at3(u, x, hash(i, 3, 63) - 0.5))), w = cross(o, e); b.block(`bed${i}`, i % 5 === 3 ? m.rust : m.stone, p, mul(o, k * 0.55), mul(e, k * (0.8 + 0.5 * hash(i, 4, 63))), mul(w, k * 0.62), -0.1 + 0.18 * (hash(i, 5, 63) - 0.5)); }
     for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.4, p = at3(at3(c, x, Math.cos(a) * g * 0.72), y, Math.sin(a) * g * 0.72, u, 4 + 2.4 * hash(i, 3, 9)); b.block(`flag${i}`, m.rust, p, at3(mul(x, 7.4 * cake ** 0.5), y, 1.4), at3(mul(y, 5.6 * cake ** 0.5), x, -1), mul(u, 2.4), -0.1 + 0.1 * hash(i, 8, 2)); }
   }
   const top = at3(c, u, high > 0 ? high + 2 : -8), Q = Array.from({ length: 15 }, (_, i) => { const a = (i / 14) * TAU; return at3(at3(top, u, 5 + Math.sin(a) * 9), x, (cake || !high ? 0 : 4) + Math.cos(a) * 9); });
@@ -91,6 +92,9 @@ export const paintColumn = (kind: number): Pic => solid(112, (b, m) => {
     b.loft(`coband${i}`, m.iron, [R(z - 3, 14.8, 0, 1), R(z - 3, 16.8, 0, 1), R(z + 3, 16.8, 0, 1), R(z + 3, 14.8, 0, 1)], { dk: () => -0.08 });
     for (let j = 0; j < 4; j++) { const a = -1.2 + j * 0.75, o: V3 = [Math.cos(a), Math.sin(a) - 0.3, 0], e = norm(o); b.block(`corust${i}${j}`, m.rust, at3([0, 0, z - 6 - 3 * hash(i, j, 8)], e, 14.3), mul(e, 0.7), mul(cross([0, 0, 1], e), 0.8), [0, 0, 3 + 3 * hash(i, j, 8)], -0.32); }
   }
+  // (TALLIES, four and one across, row over row, as high up as his arm goes: the years)
+  const cutIn = b.stuff({ ramp: ramp7('#57506a', '#6c647e', '#80788e', '#948c9c', '#a8a0ac', '#bab4bc', '#ccc8cc'), gain: 0.3, takes: 0, lift: 0.1 });
+  for (let row = 0; row < 7; row++) for (let g = 0; g < 3; g++) { if (hash(row, g, 71) < 0.18) continue; const z = [15, 31, 37, 50, 56, 62, 79][row], a0 = -1.5 + g * 0.52 + 0.1 * hash(row, g, 72); if (row === 6 && g) continue; for (let i = 0; i < 5; i++) { const an = a0 + (i < 4 ? i * 0.085 : 0.13), e: V3 = [Math.cos(an), Math.sin(an), 0], w = cross([0, 0, 1], e), h2 = 1.9 + 0.5 * hash(i, row, 73); b.block(`tl${row}${g}${i}`, cutIn, at3([0, 0, z], e, 15), mul(e, 0.35), i < 4 ? mul(w, 0.3) : add(mul(w, 2.6), [0, 0, 1.3]), i < 4 ? [0, 0, h2] : [0, 0, 0.32]); } }
   // (worn round by chains)
   b.loft('cowear', dark, [R(43, 13.4, 0, 2), R(43.6, 14.9, 0, 2), R(45.4, 14.9, 0, 2), R(46, 13.4, 0, 2)], {});
   // (cracked: a black way up through the drums, a bite out of the shoulder)

@@ -85,6 +85,8 @@ export interface CoFrame {
   /** The ball, if it is his to show: its middle, the way to its staple. */
   ball: { c: V3; up: V3 } | null;
   t: number;
+  /** His new fight's iron: IRONWORK. */
+  flat?: boolean;
   /** What else is painted with him, in his own space (his fight drawn anew: the great chain, its post). */
   also?: (b: Solid7, m: Record<string, number>, eye: V3) => void;
   /** Only that, and not him. */
@@ -109,8 +111,30 @@ export function mixRot(a: Rot, b: Rot, k: number): Rot {
 }
 
 // --- CHAIN ------------------------------------------------------------------------------------------------------------------------------------
+/** HIS NEW FIGHT'S IRON (chained_fight_moves.ts sets it for each of its pictures; today's figure and his entrance never have it): beaten black iron in flat pieces, some
+ * of it rust, nothing polished; no link quite as the next. */
+export const IRONWORK = { flat: false, rust: -1, n: 0 };
+/** The Warden's own iron and rust (art/warden_prison.ts), so that one smith made both. */
+export const BLACK7 = ramp7('#07071a', '#11122a', '#1f2138', '#34374e', '#595d74', '#8d90a0', '#d2cfca');
+export const RUST7B = ramp7('#170a1c', '#2a1224', '#472028', '#66342e', '#824a38', '#a06c50', '#c4a084');
+/** A link beaten flat: four bars round a long gap, its ends blunt, bent a little out of true; every fifth or so eaten by rust. By where it is in its chain (IRONWORK.n), so
+ * that it stays itself from picture to picture. */
+export function flatLink(b: Solid7, name: string, m: number, c: V3, t: V3, n0: V3, long: number, wide: number, r: number, dk = 0): void {
+  const i = IRONWORK.n++, h = (k: number): number => hash(i % 41, k, 77), n = turnv(n0, t, (h(1) - 0.5) * 34), s = cross(n, t);
+  const L = (long / 2) * (0.92 + 0.2 * h(2)) - r, W = (wide / 2) * (0.88 + 0.22 * h(3)) - r, k = (h(4) - 0.5) * 0.24 * W, rusty = IRONWORK.rust >= 0 && h(5) < 0.17;
+  // (the ends broad and blunt, the sides straight: eight corners, not a ring)
+  const P: [number, number][] = [[L, W * 0.42], [L * 0.7, W + k], [-L * 0.66, W - k], [-L, W * 0.5], [-L, -W * 0.42], [-L * 0.7, -W + k], [L * 0.66, -W - k], [L, -W * 0.5]];
+  const rings = P.map(([a, d], j) => {
+    const q = at3(c, t, a, s, d), [a0, d0] = P[(j + 7) % 8], [a1, d1] = P[(j + 1) % 8], way = norm(add(mul(t, a1 - a0), mul(s, d1 - d0))), out = cross(way, n), f = r * (1.15 + 0.2 * (j % 2)), th = r * 0.62;
+    return [at3(q, out, f, n, th), at3(q, out, -f, n, th), at3(q, out, -f, n, -th), at3(q, out, f, n, -th)];
+  });
+  rings.push(rings[0]);
+  // (each bar one tone of its own: its broad face, its edges)
+  b.loft(name, rusty ? IRONWORK.rust : m, rings, { dk: (u, j) => dk + (j % 2 ? -0.1 : 0.05) + 0.12 * (hash(u + i * 3, 5, 78) - 0.5) });
+}
 /** One link: long along `t`, its broad side toward `n`. */
 export function link(b: Solid7, name: string, m: number, c: V3, t: V3, n: V3, long = 10.4, wide = 7.6, r = 1.2, dk = 0): void {
+  if (IRONWORK.flat) { flatLink(b, name, m, c, t, n, long * 1.12, wide * 0.86, r * 0.82, dk); return; }
   const s = cross(n, t), L = long / 2 - r, W = wide / 2 - r;
   const P: [number, number][] = [[L, W * 0.55], [L * 0.62, W], [-L * 0.62, W], [-L, W * 0.55], [-L, -W * 0.55], [-L * 0.62, -W], [L * 0.62, -W], [L, -W * 0.55]];
   const rings = P.map(([a, d], i) => {
@@ -284,8 +308,10 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
   const skin = b.stuff({ ramp: SKIN, gain: 1.4, lift: 0.0, edge: true, whole: 16 });
   const dim = b.stuff({ ramp: SKIN, gain: 1.4, lift: -0.02, edge: true, whole: 14, steps: [0, 1, 2, 3, 4, 4, 4] });
   const mark = b.stuff({ ramp: SKIN, gain: 1.4, lift: 0.0, edge: true, whole: 8, paint: print, steps: [0, 1, 2, 3, 4, 5, 5] });
-  const iron = b.stuff({ ramp: IRON7, gain: 1.35, lift: -0.03, edge: true, gloss: 0.94, shine: 2, whole: 4, takes: 0.9, bold: 1.15, steps: [1, 1, 2, 2, 3, 4, 4] });
-  const rust = b.stuff({ ramp: RUSTY, gain: 1.3, lift: 0.06, edge: true });
+  const flat = !!fr.flat;
+  const iron = flat ? b.stuff({ ramp: BLACK7, gain: 1.45, lift: -0.02, edge: true, least: 1, takes: 0.8, bold: 1.35, whole: 3, steps: [0, 1, 2, 2, 3, 4, 5] }) : b.stuff({ ramp: IRON7, gain: 1.35, lift: -0.03, edge: true, gloss: 0.94, shine: 2, whole: 4, takes: 0.9, bold: 1.15, steps: [1, 1, 2, 2, 3, 4, 4] });
+  const rust = b.stuff({ ramp: flat ? RUST7B : RUSTY, gain: 1.3, lift: flat ? -0.04 : 0.06, edge: true, ...(flat ? { steps: [0, 1, 1, 2, 3, 3, 4] } : {}) });
+  IRONWORK.flat = flat; IRONWORK.rust = flat ? rust : -1; IRONWORK.n = 0;
   const rag = b.stuff({ ramp: RAG, gain: 1.4, lift: 0.02, edge: true, whole: 9 });
   const ragIn = b.stuff({ ramp: RAG, gain: 1.1, lift: -0.16, whole: 4 });
   const hair = b.stuff({ ramp: HAIR, gain: 1.4, lift: 0.02, edge: true, whole: 6, steps: [0, 0, 2, 2, 4, 5, 5] });

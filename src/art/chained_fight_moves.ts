@@ -56,7 +56,11 @@ const down = (p: P): P => { const q = elbows({ ...p }, [0.35, 0.3, -0.9], [-0.6,
 const HIGH: P = { ...G0, px: -8, pz: -2, pitch: -14, bend: -26, faceUp: 20, lhIn: 1, lhx: -16, lhy: -8, lhz: 58, rhIn: 1, rhx: -20, rhy: 8, rhz: 58, ...feet(22, 0, 0, 0, -24, 0, 48, 0) };
 const DOWN: P = { ...G0, px: 34, pz: -34, pitch: 62, bend: 38, faceUp: 8, lhIn: 1, lhx: 40, lhy: -8, lhz: -40, rhIn: 1, rhx: 36, rhy: 8, rhz: -42, ...feet(52, 2, 0, 0, -30, 0, 64, 8) };
 const HEAVE: P = { ...G0, px: -12, pz: -14, pitch: 4, bend: 10, twist: -46, faceTurn: -30, faceUp: 4, lhIn: 1, lhx: -18, lhy: -50, lhz: -10, rhIn: 1, rhx: -26, rhy: -44, rhz: -16, ...feet(20, 8, 0, 0, -18, -4, 20, 0) };
-const TOWED: P = { ...G0, px: 0, pz: 10, pitch: 74, bend: -10, faceUp: 40, lhIn: 1, lhx: 62, lhy: -8, lhz: 10, rhIn: 1, rhx: 62, rhy: 8, rhz: 4, ...feet(-50, 8, 60, 44, -74, -6, 70, 26), lkUp: -60, rkUp: -60 };
+/** (loose: the chain over his shoulder in both his fists, the stone on the floor behind him: `k` how deep he goes into it) */
+const TUG = (k: number): P => ({ ...TEAR(0.3 + 0.7 * k), px: 6 + 22 * k, pz: -18 - 20 * k, pitch: 30 + 24 * k, bend: 22 + 16 * k });
+/** (the stone out before him, and he hung back from it on straight arms, his heels in the floor) */
+const LEAN = (k: number): P => ({ ...G0, px: -16 - 14 * k, pz: -18 - 14 * k, pitch: -16 - 24 * k, bend: -6 - 6 * k, twist: 0, faceUp: 10 + 16 * k, lhIn: 1, lhx: 58, lhy: -9, lhz: -2, rhIn: 1, rhx: 58, rhy: 9, rhz: 0, ...feet(32, 12, -16, 0, 4, -12, 0, 0), lkUp: 20, rkUp: 20 });
+export const TOWED: P = { ...G0, px: 0, pz: 10, pitch: 74, bend: -10, faceUp: 40, lhIn: 1, lhx: 62, lhy: -8, lhz: 10, rhIn: 1, rhx: 62, rhy: 8, rhz: 4, ...feet(-50, 8, 60, 44, -74, -6, 70, 26), lkUp: -60, rkUp: -60 };
 const SAT: P = { ...G0, px: -16, pz: -56, pitch: -14, bend: 26, hunch: 10, twist: 10, faceUp: -12, lhIn: 2, lhx: -40, lhy: 26, lhz: 4, rhIn: 1, rhx: 40, rhy: 6, rhz: -2, ...feet(48, 6, -20, 0, 34, -6, 0, 0), lkUp: 60, rkUp: 70 };
 const FREEP: P = { ...G0, px: 0, pz: -1, pitch: -2, bend: -8, faceUp: 14, lhIn: 1, lhx: 12, lhy: 20, lhz: -58, rhIn: 1, rhx: 12, rhy: -20, rhz: -58, ...feet(16, 0, 0, 0, -16, 0, 24, 0) };
 const STEP2: P = { ...FREEP, lhx: 2, rhx: 20, ...feet(-16, 0, 24, 0, 16, 0, 0, 0) };
@@ -87,7 +91,7 @@ function walkOf2(free: Free): CaMove {
     pose: (t) => {
       const w = walkAt(src, (t / long) * C), R = CA_REST[src];
       const still: P = free === 0 ? {} : { yaw: (w.yaw ?? 0) * 0.5, twist: (w.twist ?? 0) * 0.4, faceTilt: 0, faceTurn: 0, lhIn: 1, lhx: R.lhx * 0.5 + 8 * Math.cos((t / long) * 2 * Math.PI), lhy: 22, lhz: -48, rhIn: 1, rhx: -4 - 8 * Math.cos((t / long) * 2 * Math.PI) };
-      return (free === 2 ? down({ ...w, ...still, ...CARRY }) : { ...w, ...still }) as Posed;
+      return (free === 2 ? down({ ...w, ...still, ...CARRY, px: (w.px ?? 0) + 10, pz: (w.pz ?? 0) - 9, pitch: (w.pitch ?? 0) + 20, bend: (w.bend ?? 0) + 10, faceUp: 10 }) : { ...w, ...still }) as Posed;
     } });
 }
 /** The everyday blow: today's forehand and backhand, no finisher; he stands where he stood. */
@@ -107,18 +111,20 @@ const OUTS: Record<Free, () => CaMove[]> = {
   ]),
   1: () => common(1).concat([
     move(1, 'sniff', 0.8, [[0, SNIFF], [0.4, SNIFF2], [0.8, SNIFF]], { fps: 10, loop: true, x: () => ({ eyes: 1.6, curlL: 0.1, curlR: 0.1, roar: 0.2 }) }),
-    // THE POST TORN OUT: the great chain over his shoulder, three heaves; it comes, and he goes down on his hands with it
+    // THE POST TORN OUT: the great chain over his shoulder, three jerks, each deeper, the floor heaving with it; it comes, and he is thrown half a step and onto his hands
     move(1, 'tear', 2.6, [[0, null], [0.3, TEAR(0)], [0.5, TEAR(0.6), 'in'], [0.68, TEAR(0.2)], [0.9, TEAR(0.85), 'in'], [1.05, TEAR(0.45)], [1.48, TEAR(1), 'io'], [1.62, REEL2, 'out'], [1.9, { ...REEL2, bend: 34 }], [2.6, null]],
       { endFree: 2, x: (t) => ({ eyes: 2 - ramp(t, 2, 2.6), curlL: 1, curlR: 1, roar: ramp(t, 0.3, 0.6) - ramp(t, 1.7, 2.2) }), shake: (t) => 1.4 * ramp(t, 1.05, 1.4) * (t < SNAP_AT ? 1 : 0), as: every([25, 38, 2]) }),
   ]),
   2: () => common(2).concat([
     // THE STONE: up behind him, he on his toes under it; down; it is stuck, and he hangs on it
-    move(2, 'slam', 2.4, [[0, null], [0.4, { ...HIGH, pz: -14, bend: 4, pitch: 4, lhx: 10, rhx: 6, lhz: 20, rhz: 20 }], [0.72, HIGH], [0.86, { ...HIGH, bend: -29 }], [0.98, DOWN, 'in'], [1.1, { ...DOWN, pz: -37 }], [1.35, { ...DOWN, px: 26, pitch: 40, bend: 30, twist: 10 }], [1.55, DOWN], [1.75, { ...DOWN, px: 20, pitch: 34, bend: 22, twist: -10 }], [2.4, null]],
-      { x: (t) => ({ eyes: 1.5 + 0.5 * ramp(t, 0.3, 0.8) - ramp(t, 1.2, 2), curlL: 1, curlR: 1, roar: ramp(t, 0.5, 0.8) - ramp(t, 1.05, 1.4) }), as: every([18, 36, 2]) }),
-    move(2, 'heave', 0.8, [[0, null], [0.45, HEAVE], [0.62, { ...HEAVE, twist: -52 }], [0.8, { ...TOWED, pz: -6, pitch: 40, ...feet(-30, 4, 60, 6, 20, -4, 0, 0) }, 'in']], { open: true, x: () => ({ eyes: 2, curlL: 1, curlR: 1, roar: 0.8 }), as: every([4, 9, 2]) }),
-    move(2, 'towed', 0.2, [[0, TOWED], [0.2, TOWED]], { fps: 20, loop: true, x: () => ({ eyes: 2, curlL: 1, curlR: 1, roar: 1 }) }),
+    // (it lies where it fell: the chain comes tight, his back and his knees go down, it scrapes up to him; slow up, all of him under it; quick down)
+    move(2, 'slam', 2.4, [[0, null], [0.16, TUG(0)], [0.3, TUG(0.55), 'in'], [0.42, TUG(1)], [0.56, { ...TUG(1), px: 30, bend: 40, pitch: 58 }], [0.7, { ...HIGH, pz: -20, bend: -4, pitch: 6, px: 4, lhz: 44, rhz: 44 }], [0.83, HIGH], [0.88, { ...HIGH, bend: -30 }], [0.98, DOWN, 'in'], [1.1, { ...DOWN, pz: -38 }], [1.35, { ...DOWN, px: 26, pitch: 40, bend: 30, twist: 10 }], [1.55, DOWN], [1.75, { ...DOWN, px: 20, pitch: 34, bend: 22, twist: -10 }], [2.4, null]],
+      { x: (t) => ({ eyes: 1.5 + 0.5 * ramp(t, 0.3, 0.8) - ramp(t, 1.2, 2), curlL: 1, curlR: 1, roar: ramp(t, 0.5, 0.8) - ramp(t, 1.05, 1.4) }), shake: (t) => 1.3 * ramp(t, 0.26, 0.4) * (t < 0.6 ? 1 : 0), as: every([18, 36, 2]) }),
+    // THE THROW OF THE HAMMER: both hands in the chain, he sits back against it till it moves; then round and round, leant away from it as it is from him
+    move(2, 'heave', 0.8, [[0, null], [0.2, HAUL], [0.36, LEAN(0.6), 'in'], [0.5, LEAN(0.35)], [0.68, LEAN(1), 'in'], [0.8, LEAN(1)]], { open: true, x: () => ({ eyes: 2, curlL: 1, curlR: 1, roar: 0.8 }), shake: (t) => 1.4 * ramp(t, 0.2, 0.4), as: every([4, 9, 2]) }),
+    move(2, 'towed', 0.2, [[0, LEAN(1)], [0.2, LEAN(1)]], { fps: 20, loop: true, x: () => ({ eyes: 2, curlL: 1, curlR: 1, roar: 1 }) }),
     // HE SITS, and looks at what is left of it
-    move(2, 'sat', 2.2, [[0, { ...TOWED, pz: -20, pitch: 30 }], [0.16, SAT, 'in'], [0.5, { ...SAT, faceTurn: 22, side: 6 }], [0.85, { ...SAT, faceTurn: -20, side: -6 }], [1.2, { ...SAT, faceTurn: 14 }], [1.55, SAT], [1.85, { ...GETUP, twist: 10 }], [2.2, null]], { after: 'towed', x: (t) => ({ eyes: 0.8 + 0.6 * ramp(t, 1.5, 2.1), curlL: 0.4, curlR: 1, roar: 0.3 * (1 - ramp(t, 0.1, 0.5)) }), as: every([3, 23, 3]) }),
+    move(2, 'sat', 2.2, [[0, LEAN(1)], [0.16, SAT, 'in'], [0.5, { ...SAT, faceTurn: 22, side: 6 }], [0.85, { ...SAT, faceTurn: -20, side: -6 }], [1.2, { ...SAT, faceTurn: 14 }], [1.55, SAT], [1.85, { ...GETUP, twist: 10 }], [2.2, null]], { after: 'towed', x: (t) => ({ eyes: 0.8 + 0.6 * ramp(t, 1.5, 2.1), curlL: 0.4, curlR: 1, roar: 0.3 * (1 - ramp(t, 0.1, 0.5)) }), as: every([3, 23, 3]) }),
     dying(),
   ]),
 };
@@ -180,7 +186,7 @@ export function cfFrame(free: Free, m: CaMove, i: number): CoFrame {
   for (const n of Object.keys(g.ropes)) if (n.startsWith('ghost') && m.list === 'cage') delete ropes[n];
   if (free > 0 && g.ropes.stubL) g.ropes.stubL.hot = 1.0;
   const heat = m.list === 'cage' && t < SNAP_AT ? cageHot(t) : 0;
-  return { ...g, ball: null, x: { ...g.x, post: true, broken: g.free > 0 }, also: m.list === 'die' ? heldAlso(t, g) : heat > 0.1 ? (b, q) => { for (const [y, z] of [[6, 3], [-7, -2], [1, -9]] as const) { const p = at3(g.s.head, g.s.face[0], 12.4, g.s.face[1], y * 0.8, g.s.face[2], z * 0.8); if (heat > 0.5) b.glows.push({ a: p, b: p, r: 14 * heat, k: heat }); if (heat > 0.25) { const c = at3(p, g.s.face[0], 0.4); b.quad(`crk${y}`, q.hot, at3(c, g.s.face[1], 2 * heat, g.s.face[2], 1), at3(c, g.s.face[1], 0.6, g.s.face[2], 1.4), at3(c, g.s.face[1], -2 * heat, g.s.face[2], -1), at3(c, g.s.face[1], -0.6, g.s.face[2], -1.4)); } } } : undefined };
+  return { ...g, flat: true, ball: null, x: { ...g.x, post: true, broken: g.free > 0 }, also: m.list === 'die' ? heldAlso(t, g) : heat > 0.1 ? (b, q) => { for (const [y, z] of [[6, 3], [-7, -2], [1, -9]] as const) { const p = at3(g.s.head, g.s.face[0], 12.4, g.s.face[1], y * 0.8, g.s.face[2], z * 0.8); if (heat > 0.5) b.glows.push({ a: p, b: p, r: 14 * heat, k: heat }); if (heat > 0.25) { const c = at3(p, g.s.face[0], 0.4); b.quad(`crk${y}`, q.hot, at3(c, g.s.face[1], 2 * heat, g.s.face[2], 1), at3(c, g.s.face[1], 0.6, g.s.face[2], 1.4), at3(c, g.s.face[1], -2 * heat, g.s.face[2], -1), at3(c, g.s.face[1], -0.6, g.s.face[2], -1.4)); } } } : undefined };
 }
 /** Where the game's own iron is held in a picture: his collar's ring, his right cuff, his two fists' middle, his back: [tiles before him, tiles to his left, game pixels up] each. */
 export function marksOf(g: CoFrame): number[] {

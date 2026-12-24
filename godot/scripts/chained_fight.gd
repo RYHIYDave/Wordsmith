@@ -772,8 +772,9 @@ func _towed(m, t0: float, t: float, dt: float, hero) -> void:
 	var hv: float = TOWED["heave"]
 	if t < hv:
 		_clip(m, "heave", minf(t, 0.79))
-		_turn(m, hero)
-		act["a"] = m.face.angle() - float(act["s"]) * 2.2
+		# (he turns to where it shall set out from, and hauls it there)
+		act["a"] = (hero.world - m.world).angle() - float(act["s"]) * 2.2
+		m.face = Vector2.from_angle(act["a"])
 		return
 	if not act["seen"]:
 		act["seen"] = true
