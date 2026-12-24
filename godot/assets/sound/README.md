@@ -651,3 +651,5 @@ high-pass; brought to about the other families' mean loudness (-17 dB the big im
   what lies above 2,600 Hz taken down, for the wolves he calls.
 - THE CHAINED ONE'S NEW FIGHT (chained_fight.gd OWN, behind CHAINED_FIGHT, off): `chained_swing`, `_wind`, `_sweep`, `_round`, `_taut`, `_breath`, `_fall`,
   `_cage`, `_post`, `_stone`, `_whirl`, made for him; `chained_cry`, `_bellow`, `_last`, `_dark`, `_lit`, `_chip`, his and the floor's older ones made darker.
+- THE CRIER'S OWN, for his new fight (act2/crier_fight.gd `SOUNDS`, behind CRIER_FIGHT): `cf_*`. Each carries its level: played at 0 dB. `cf_crit` and
+  `cf_end_voice` are the game's own `crit` and `crier_death`, darker (low-pass 5000 and 3200 Hz).

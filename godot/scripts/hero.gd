@@ -1581,7 +1581,13 @@ func _explode(m, r: Dictionary, i: int) -> void:
 
 ## The words on move `i` told as it is made (game.ts deliver, beginChannel, useEvasive: `cast`), where it has any: from `at`,
 ## the way `way`; `kind` the game's name for what sort of move it is.
+## (how many uses of a move he has made, the last one's way: the Crier's great bell counts them from within, act2/crier_fight.gd)
+var casts := 1
+var cast_way := Vector2.ZERO
 func _cast(i: int, kind: String, at: Vector2, way: Vector2, echo := false) -> void:
+	if not echo:
+		casts += 1
+		cast_way = way
 	# (THE 52 DESIGNED MELDS: a use of the move, its own or its echo: Flurry, Quickdraw, Overcharge, Tailwind, Blink: melds52_rules.gd)
 	m52.used(i, echo, at)
 	# (THE TEN MELDS: what counts the uses by his hand, Eruption's and Thunder's in front, and Charnel's sweep: melds.gd used)

@@ -204,6 +204,10 @@ var asked := 0
 var mix := {}
 
 
+## (while a boss with sounds of his own fights, what lies a little lower under them: name: [dB more, another file for it, "" its own]; none: as ever)
+var under := {}
+
+
 func play(name: String, volume_db := 0.0) -> void:
 	if not mix.is_empty() and mix.has(name):
 		var q = mix[name]
@@ -214,6 +218,10 @@ func play(name: String, volume_db := 0.0) -> void:
 		volume_db += float(q[1])
 		name = q[0] if q[0] != "" else name
 	asked += 1
+	if not under.is_empty() and under.has(name):
+		volume_db += float(under[name][0])
+		if under[name][1] != "":
+			name = under[name][1]
 	var takes: Array = _takes_of(name)
 	if takes.is_empty():
 		return

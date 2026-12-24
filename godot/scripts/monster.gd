@@ -162,6 +162,7 @@ const BOSS_AI := {
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
+const CrierFight := preload("res://scripts/act2/crier_fight.gd")
 
 const AGGRO := 9.0
 const WAKE_PACK := 14.0
@@ -599,6 +600,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		elif kind == "prince" and Anew.on("prince") and Anew.script_of("prince").PRINCE_FIGHT:
 			# (THE PRINCE'S NEW FIGHT, off: prince_anew.gd PRINCE_FIGHT)
 			h2 = load("res://scripts/act3/prince_fight.gd").new()
+		elif kind == "crier" and CrierFight.on():
+			# (THE CRIER'S NEW FIGHT, off: act2/crier_fight.gd)
+			h2 = CrierFight.new()
 		else:
 			h2 = BOSS_AI[kind].new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
@@ -1746,6 +1750,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	# (THE PRINCE'S NEW FIGHT, act3/prince_fight.gd: a fencer; on his guard his blade turns most of a blow)
 	if h2 != null and h2.has_method("guarded"):
 		dmg = h2.guarded(self, dmg, dot or poison)
+	# (one whose own rules weigh each blow by where it lands: the Crier's great bell, act2/crier_fight.gd)
+	if h2 != null and h2.has_method("weighs"):
+		dmg = h2.weighs(self, dmg, skill, dot or poison)
 	# (WORDMELDING, SUNDER: stunned since a Sunder hit, it takes more from everything while the stun lasts; a blow on it while its
 	# crack shows is its look's "hit", not what burns or poisons it: melds.gd)
 	# (SUNDER_STAGGER, words.gd: “Sunder should work on staggered enemies too”: held still, stunned or staggered)

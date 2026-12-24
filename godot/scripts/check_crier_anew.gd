@@ -1,6 +1,7 @@
 ## THE CRIER PAINTED ANEW, IN THE RUNNING GAME (`--only=crieranew --crieranew=1 --shots=<dir> --phone=1266x585 --touch=1`): floor 11, his square.
 ##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, the hero before him; then his death (`--pose=<name>`: one of them)
 ##   `--what=look`   him and the hero side by side, standing (with `--crieranew=0` for today's)
+##   `--what=hall`   his square empty, for his drawn fight (tools/crier_fight_drawn.py); `--zoom=1.5` nearer, `--off=x,y` tiles from its middle
 ##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`. Prints CRFIGHT lines. For a film:
 ##     `--frames=<dir>` keeps every picture as the phone shows it from the frame CRFIGHT FROM says, the sound from --write-movie
 extends RefCounted
@@ -43,6 +44,8 @@ func run(main, hero, d: String) -> void:
 	match what:
 		"look":
 			await _look()
+		"hall":
+			await _hall()
 		"fight":
 			await _fight()
 		_:
@@ -109,6 +112,33 @@ func _look() -> void:
 		await _wait_calm(0.7)
 		await _snap("look%d" % k)
 	print("CRANEW LOOK done")
+
+
+func _hall() -> void:
+	await _still()
+	var o := Vector2.ZERO
+	if M._arg("off") != "":
+		var q: PackedStringArray = String(M._arg("off")).split(",")
+		o = Vector2(float(q[0]), float(q[1]))
+	h.world = boss.world + Vector2(3.2, -2.6) + o
+	h._place()
+	boss.set_process(false)
+	boss.world = Vector2(-90, -90)
+	boss.position = Vector2(-9000, -9000)
+	M._monsters.set_process(false)
+	M._monsters.perils.list.clear()
+	await M._wait(1.6)
+	h.visible = false
+	for c in M.get_children():
+		if c is CanvasLayer:
+			c.visible = false
+	var cam: Camera2D = M.get_viewport().get_camera_2d()
+	if M._arg("zoom") != "" and cam != null:
+		cam.zoom *= float(M._arg("zoom"))
+	for i in 3:
+		await M.get_tree().process_frame
+	await _snap("hall")
+	print("CRANEW HALL done; the picture is laid by %s" % M.get_viewport().get_canvas_transform())
 
 
 func _poses() -> void:
