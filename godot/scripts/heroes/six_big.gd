@@ -139,3 +139,14 @@ func picture(side: int) -> Array:
 	if not p.is_empty() and p[2] == h.art and h.kit.own():
 		h.kit._shown = [h.kit.Art.name_of(int(p[0])), int(p[1])]
 	return p
+
+
+## (six_kit.gd snd: his big move's three sounds by names of their own: nc_big_in as it is held, nc_big_step a step up, nc_big_go let go)
+func _sound(what: String, more := 0.0) -> void:
+	var s: Array = D[what]
+	if h.kit != null and h.kit.has_method("snd"):
+		var own_: String = "%s_big_%s" % [h.kit.SOUND_OF[h.cls], what.trim_prefix("sound_")]
+		if str(s[0]) != "" or not h.sfx._takes_of(own_).is_empty():
+			h.kit.snd(own_, str(s[0]), float(s[1]) + more)
+		return
+	super(what, more)

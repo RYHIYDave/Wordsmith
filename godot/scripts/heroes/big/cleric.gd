@@ -2,7 +2,7 @@
 ## 3, 4.5 or 6 tiles ahead and a wave rolls on (heroes/cleric.gd singes, _go, _comes_down).
 extends "res://scripts/heroes/six_big.gd"
 
-const MOVE := {"name": "JUDGEMENT", "verb": "BRING IT DOWN", "icon": "beam", "mark": "ring", "go": 0.3, "still": 0.2, "cast": "sixbig", "sound_in": ["equip", -3.0]}
+const MOVE := {"name": "JUDGEMENT", "verb": "BRING IT DOWN", "icon": "judge", "mark": "ring", "go": 0.3, "still": 0.2, "cast": "sixbig", "sound_in": ["equip", -3.0]}
 
 
 func shaped() -> void:

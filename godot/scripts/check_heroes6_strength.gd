@@ -218,6 +218,22 @@ func _reach_of(_was: float) -> float:
 	return float(REACH.get(h.cls, 5.0))
 
 
+## (ONE WHO SHOOTS stands where the shot gets there: a solid thing standing on the floor stops every hero's shot though he sees over it. Without
+## this the hand stood behind one and shot it: of 156 shots of the Gunslinger's on floor 13, 130 ended there, and of the Ranger's 181, 132)
+func _open_to(target) -> bool:
+	if _reach_of(5.0) <= 3.0 or not (target is Object and target.get("r") != null) or target is Spot:
+		return true
+	var u: Vector2 = target.world - h.world
+	var far := u.length() - float(target.r) - 0.2
+	var at := 0.25
+	while at < far:
+		var p: Vector2 = h.world + u.normalized() * at
+		if not h.shot_clear(p.x, p.y):
+			return false
+		at += 0.25
+	return true
+
+
 ## (one who shoots, shooting at something a pillar hides: after a second and a half of nothing hit he goes nearer, as a player does)
 var _dry := 0.0
 var _go_in := 0.0
@@ -226,7 +242,7 @@ func _mid(dt: float, t: float) -> bool:
 	var was := harm
 	_count(dt)
 	_dry = 0.0 if harm > was or not (h.kit != null and not h.kit.attack.is_empty()) else _dry + dt
-	if _reach_of(5.0) > 3.0 and _dry > 0.6:
+	if _reach_of(5.0) > 3.0 and _dry > 1.5:
 		_dry = 0.0
 		_go_in = 0.7
 	if _go_in > 0.0:

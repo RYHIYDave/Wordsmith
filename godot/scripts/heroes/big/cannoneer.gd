@@ -2,7 +2,7 @@
 ## tiles, nothing touching him till he lands (what the ball does: heroes/cannoneer.gd _go, _lands).
 extends "res://scripts/heroes/six_big.gd"
 
-const MOVE := {"name": "THE BIG ONE", "verb": "FIRE THE BIG ONE", "icon": "slam", "mark": "ring", "place": true, "reach": 9.0, "near": 1.0, "go": [0.21, 0.21, 0.3, 0.39], "still": 0.15,
+const MOVE := {"name": "THE BIG ONE", "verb": "FIRE THE BIG ONE", "icon": "cbig", "mark": "ring", "place": true, "reach": 9.0, "near": 1.0, "go": [0.21, 0.21, 0.3, 0.39], "still": 0.15,
 	"safe": true, "cast": "sixbig", "sound_in": ["equip", -3.0]}
 var _back := Vector2.ZERO
 var _left := 0.0

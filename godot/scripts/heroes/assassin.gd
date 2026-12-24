@@ -165,7 +165,7 @@ func _pays(best, k: int, fr: float, frac: float, from: Vector2) -> void:
 		h._blast(1, at, 2.5, 1.5 / float(_def(1)["dmg"]), "blast", false, -4.0, 0, false, [best])
 	if h.has("asagain") and k > 0:
 		mark(best, 3)
-	h.sfx.play("power" if k > 3 else "hit", linear_to_db(0.8))
+	snd("as_paid_all" if k > 3 else "as_paid", "power" if k > 3 else "hit", linear_to_db(0.8))
 	h.kick(0.5 + 0.35 * k)
 	_say({"t": "asPaid", "x": at.x, "y": at.y, "n": k, "fx": from.x, "fy": from.y})
 
@@ -191,7 +191,7 @@ func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _f
 	for k in n:
 		var a: float = way.angle() + ((k / float(maxi(1, n - 1)) - 0.5) * fan if not h.has("asround") else k * TAU / n)
 		knives.append({"x": from.x, "y": from.y, "dir": Vector2.from_angle(a), "left": float(N["far"]) + [0.0, 0.8, 0.3, 1.1, 0.5][k % 5], "st": "out", "t": 0.0, "m": null, "late": 0.045 * k, "frac": frac * float(N["dmg"]), "had": []})
-	h.sfx.play("volley", linear_to_db(0.9))
+	snd("as_knives_go", "volley", linear_to_db(0.9))
 	h.kick(1.0 + step)
 
 

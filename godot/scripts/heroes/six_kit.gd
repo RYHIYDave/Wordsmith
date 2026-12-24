@@ -360,6 +360,25 @@ func roll_kind() -> String:
 	return ""
 
 
+## (SOUNDS OF THEIR OWN: every moment of the six asks for a sound by a name of its own, `own`: assets/sound/<own>_1.mp3 and on. While there is no such file,
+## what it borrows from the game is heard, one sound or two at once. docs/audit/2026-12-24/heroes6/seats/SOUNDS.md is the list of the names)
+const SOUND_OF := {"necromancer": "nc", "assassin": "as", "cannoneer": "cn", "gladiator": "gl", "cleric": "cl", "spellslinger": "ss"}
+var sounds := []   # (for a check: [own name, what was borrowed or "" where its own was heard, db], the newest at the end)
+func snd(own_: String, borrowed: String, db: float, also := "", also_db := 0.0) -> void:
+	var has_own: bool = not h.sfx._takes_of(own_).is_empty()
+	h.sfx.play(own_ if has_own else borrowed, db)
+	if also != "" and not has_own:
+		h.sfx.play(also, also_db)
+	sounds.append([own_, "" if has_own else (borrowed if also == "" else borrowed + " + " + also), db])
+	if sounds.size() > 40:
+		sounds.pop_front()
+
+
+## (his tap as it goes, each of the row its own: nc_tap1, nc_tap2, nc_tap3)
+func _release_sound(def: Dictionary) -> void:
+	snd("%s_tap%d" % [SOUND_OF[h.cls], maxi(0, blow) % 3 + 1], "swing" if str(def["kind"]) == "melee" else "shot", linear_to_db(0.8))
+
+
 ## `mv`: roll.gd's own {from, to, t, dur, safe, dir, hit}
 func roll_begins(_mv: Dictionary) -> void:
 	pass
