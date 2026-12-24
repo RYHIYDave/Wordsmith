@@ -357,12 +357,12 @@ func _film(who: PackedStringArray) -> void:
 		var all := []
 		for i in int(A[0]):
 			# (in an arc before him: the first of them alone and near, the rest behind it)
-			var at := c + Vector2.from_angle(0.8 + PI + (0.0 if i == 0 else (float(i) / float(A[0]) - 0.5) * 3.6)) * (float(A[4]) if i == 0 else float(A[5]) + 0.7 * (i % 3))
+			var at := c + Vector2.from_angle(0.8 + PI + (0.0 if i == 0 else (float(i) / float(A[0]) - 0.5) * 1.9)) * (float(A[4]) if i == 0 else float(A[5]) + 1.1 * (i % 3))
 			if not M.map.fits(at.x, at.y, 0.35):
 				at = M._free_near(at)
 			var m = _call(k, at, i, c - at if i % 3 else Vector2.from_angle(i * 1.7))
 			m.set_meta("at", at)
-			m.max_life = 170.0 if m.kind == "kknight" else (60.0 if i % 3 else 90.0)
+			m.max_life = 110.0 if m.kind == "kknight" else (32.0 if i % 3 else 44.0)
 			m.life = m.max_life
 			m.dmg_min = 1.0
 			m.dmg_max = 2.0
@@ -385,10 +385,14 @@ func _film(who: PackedStringArray) -> void:
 				var m = all[i]
 				if not is_instance_valid(m) or m.dead:
 					continue
-				if t < float(A[1]) + (0.0 if i == 0 else 1.1 + 0.16 * i):
+				if t < float(A[1]) + (0.0 if i == 0 else 1.3 + 0.5 * i):
 					_sleeps(m, m.get_meta("at"), 2.5 + t + 0.37 * i)
 				elif m.state == "sleep":
 					m.state = "chase"
+				# (whom he strikes flies the way the blow went, so that each blow opens a gap: not the knights)
+				if m.life < float(m.get_meta("life", m.max_life)) - 3.0 and m.kind != "kknight" and m.thrown.is_empty():
+					m.throw_from(h.world, 1.9)
+				m.set_meta("life", m.life)
 			if t > float(A[2]):
 				_fight()
 			elif t > float(A[1]) + 1.0:

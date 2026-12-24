@@ -53,8 +53,11 @@ export const GT = {
   leather: PT.leather,
   boot: ['#0c0a22', '#151230', '#231f46', '#393460', '#5a5480', '#928cae', '#d8d4e4'],
   face: PT.face,
-  gag: PT.gag,
   black: PT.black,
+  /** (THE MASK of the Prince's people, and his gloves: white porcelain; its shade is pale violet, never dark) */
+  porcelain: ['#a79fc6', '#b6afd0', '#c7c1db', '#d8d4e6', '#e8e5ef', '#f5f3f5', '#fffefe'],
+  /** (the Crossbowman's face, bound in linen to the eyes) */
+  bound: ['#7d7694', '#948da6', '#aaa3b4', '#bfb9c0', '#d3cdca', '#e5dfd4', '#f6f1e4'],
   wax: ['#2e2248', '#5a4a66', '#8e7a84', '#c0ac9c', '#e4d4b8', '#f8eed4', '#fffff8'],
   fire: ['#a83018', '#d85a1c', '#f08a2c', '#fab448', '#ffd878', '#fff2b8', '#fffff0'],
 } as const;
@@ -114,7 +117,7 @@ export interface SolPose extends CityPose {
 }
 const MORE: Omit<SolPose, keyof CityPose> = {
   left: [0, 0, 1], lflat: [0, 1, 0], both: 0, apart: 9, loose: 0, at: [0, 0, 1], aw: [1, 0, 0], af: [0, 1, 0], loose2: 0, at2: [0, 0, 1], aw2: [1, 0, 0], af2: [0, 0, 1], none: 0,
-  shield: [0.8, 0.6, 0], tray: 0, trayC: [0, 0, 5.4], trayN: [0, 0, 1], burn: 1, gate: 0, into: 0, crack: 0, burst: 0, wall: 0, pav: [23, 1, 0], pavLean: 7, span: 0, bolt: 0, fore: 0, crank: 0, ban: 0, furl: 0,
+  shield: [0.8, 0.6, 0], tray: 0, trayC: [0, 0, 7.6], trayN: [0, 0, 1], burn: 1, gate: 0, into: 0, crack: 0, burst: 0, wall: 0, pav: [23, 1, 0], pavLean: 7, span: 0, bolt: 0, fore: 0, crank: 0, ban: 0, furl: 0,
 };
 
 interface Body { size: number; wide: number; deep: number; limb: number; head: number; hand: number }
@@ -153,7 +156,7 @@ const SREST: Record<Soldier, SolPose> = (() => {
     bare: { ...drawn, handL: [14, 12, 33], shield: norm([0.9, 0.42, 0]) },
     drawn,
     // (a line: heels together, the tray on the flat of a hand as high as it goes, the lights before him)
-    footman: { ...base, hip: [0, 0, 0], hips: [0, 0, 0], chest: [-3, 0, 0], head: [2, 0, 0], footR: [-1, -3, 2.2], footL: [1.4, 3, 2.2], handR: [14, -9, 36], handL: [1, 14, 66], elbowR: [-0.7, -0.9, -0.3], elbowL: [0.2, 1, 0], openL: 1, tool: norm([0.06, -0.06, 1]), flat: [0.2, 1, 0], tray: 1 },
+    footman: { ...base, hip: [0, 0, 0], hips: [0, 0, 0], chest: [-3, 0, 0], head: [2, 0, 0], footR: [-1, -3, 2.2], footL: [1.4, 3, 2.2], handR: [7, -21, 34], handL: [1, 14, 66], elbowR: [-0.7, -0.6, -0.5], elbowL: [0.2, 1, 0], openL: 1, tool: norm([0, -0.3, 1]), flat: [0.2, 1, 0], tray: 1 },
     // (on her guard: knees out, the blades low and wide, one to each side)
     mirror: { ...base, hip: [0, 0, -2.6], hips: [2, 0, -8], chest: [6, 0, -4], head: [-6, 0, 10], footR: [-6, -7, 2.2], footL: [7, 7, 2.2], handR: [9, -18, 37], handL: [12, 17, 38], elbowR: [-0.4, -1, 0.2], elbowL: [-0.4, 1, 0.2], tool: norm([0.55, -0.72, -0.44]), flat: [0, 0.4, 1], left: norm([0.55, 0.72, -0.44]), lflat: [0, -0.4, 1] },
     // (behind his wall, the bow held up beside his head, its arms spread over the wall like a stag's; a thumb in his belt)
@@ -169,9 +172,9 @@ export const restOfSoldier = (w: Soldier): SolPose => SREST[w];
   Z.partisan = { ...nod, hip: [2, 0, -2.4], hips: [6, 0, 0], chest: [22, -3, -6], head: [26, -4, -4], handR: [17, -6, 34], handL: [16, -1, 41], tool: norm([-0.06, 0.04, 1]) };
   Z.sworder = Z.bare = { ...nod, hip: [1, 0, -2.4], hips: [6, 0, 0], chest: [22, 0, 0], head: [28, 0, 0], handR: [15, -8, 32], handL: [15, 7, 30], tool: norm([0.1, -0.1, -1]), shield: [1, 0.1, 0] };
   Z.drawn = { ...nod, hip: [1, 0, -2.4], hips: [6, 0, 0], chest: [22, 0, 0], head: [28, 0, 0], handR: [15, -3, 33], handL: [14, 3, 32], tool: norm([0.1, 0, -1]) };
-  Z.footman = { ...nod, chest: [4, 0, 0], head: [30, 0, 8], handR: [12, -8, 32], handL: [6, 12, 60] };
+  Z.footman = { ...nod, chest: [4, 0, 0], head: [30, 0, 8], handR: [8, -20, 30], handL: [6, 12, 60] };
   Z.mirror = { ...nod, hip: [0, 0, -0.6], hips: [2, 0, 0], chest: [10, 0, 0], head: [24, 0, 0], footR: [-1, -4, 2.2], footL: [2, 4, 2.2], handR: [13, -8, 40], handL: [13.6, 8, 41], tool: norm([0.12, 0.16, -1]), flat: [1, 0, 0], left: norm([0.12, -0.16, -1]), lflat: [1, 0, 0] };
-  Z.bowman = { ...nod, hip: [4, 0, -4], hips: [14, 0, 0], chest: [24, 0, 0], head: [22, 0, 10], handR: [18, -11, 31], handL: [20, 8, 33] };
+  Z.bowman = { ...nod, hip: [2, 0, -2.4], hips: [6, 0, 0], chest: [10, 0, 0], head: [16, 0, 10], handR: [8, -15, 38], handL: [13, 9, 32] };
   Z.knight = Z.knightless = { ...nod, hip: [1, 0, -3], hips: [8, 0, 0], chest: [20, 0, 0], head: [22, 0, 0], handR: [21, -1.4, 30], handL: [17, 1.6, 36], tool: norm([0.62, 0, -0.62]), flat: [0, 1, 0], both: 1 };
 }
 
@@ -393,7 +396,6 @@ export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas =
   const main = M.cloth;
   const boot = st('boot', { shine: 0.5 });
   const face = st('face', { least: 0.6, hollow: 0.08 });
-  const gag = st('gag', { least: 0.5, hollow: 0.1 });
   const H = B.hipU, S = B.shoulder[2], Wz = B.waist[2];
   const hx = J.hips.way([1, 0, 0]), hy = J.hips.way([0, 1, 0]);
   const feet = lerp3(J.leg.R.ankle, J.leg.L.ankle, 0.5), knees = lerp3(J.leg.R.knee, J.leg.L.knee, 0.5);
@@ -569,7 +571,7 @@ export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas =
     if (foot) { g.cone(coat, 'cuff' + s, lerp3(elbow, wrist, 0.36), lerp3(elbow, wrist, 0.72), 2.6, 3.4, 0); g.ellOn(M.gold, 'cufft' + s, lerp3(elbow, wrist, 0.72), mul(fa, 0.8), mul(norm(cross(fa, [0.1, 0.3, 1])), 3.6), mul(norm(cross(fa, cross(fa, [0.1, 0.3, 1]))), 3.6), 0); }
     if (bow) for (const k of [0.3, 0.66]) g.ellOn(coat, 'roll' + s + k, lerp3(top, elbow, k), mul(norm(sub(elbow, top)), 1.9), mul(norm(cross(sub(elbow, top), [0.2, 0.3, 1])), 4.3), mul(norm(cross(sub(elbow, top), cross(sub(elbow, top), [0.2, 0.3, 1]))), 4.3), 0.3);
     if (knight) g.cone(steel, 'gaunt' + s, lerp3(elbow, wrist, 0.36), wrist, 4.0, 3.4, 0.1);
-    const hm = foot ? st('hose', { least: 0.72 }) : bow ? M.leather : guard ? M.leather : steel;
+    const hm = foot ? st('porcelain', { least: 0.3 }) : bow ? M.leather : guard ? M.leather : steel;
     const hk = K.hand;
     const hold: V3 | null = s === 'R'
       ? ((Q.none > 0.5 && !(who === 'drawn' && Q.fore > 0.5)) || Q.loose > 0.5 || (who === 'sworder' && Q.fore > 0.5 && Math.round(Q.bolt) !== 1) || (bow && Q.fore > 0.5 && Q.crank <= 0) ? null : Q.tool)
@@ -598,20 +600,27 @@ export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas =
   const X3 = (f: number, l: number, u: number): V3 => HD.to(h(f, l, u));
   const dark = st('black');
   let eyesAt: readonly V3[] = [];
-  g.cone(guard || knight ? steel : mir ? steel : face, 'neck', J.chest.to([0, 0, S]), HD.to(h(0, 0, 3)), 2.3 * (knight ? 2 : 1), 2.1 * (knight ? 2 : 1), 0.6);
+  g.cone(guard || knight ? steel : mir ? steel : st(foot ? 'porcelain' : 'bound', { least: 0.3 }), 'neck', J.chest.to([0, 0, S]), HD.to(h(0, 0, 3)), 2.3 * (knight ? 2 : 1), 2.1 * (knight ? 2 : 1), 0.6);
   if (foot || bow) {
-    El(face, 'face', [-0.4, 0, 7.0], [4.4, 3.8, 4.4], 1); El(face, 'face', [1.6, 0, 3.8], [3.0, 2.9, 3.2 + Q.jaw * 0.7], 1.4);
-    Co(face, 'face', [4.0, 0, 7.0], [5.5, 0, 4.9], 0.7, 1.0, 0.5);
-    for (const s of [1, -1]) { Co(face, 'face', [3.9, s * 0.9, 8.4], [3.0, s * 3.1, 8.4], 0.85, 0.75, 0.4); El(face, 'face', [2.9, s * 2.5, 5], [1.2, 1.1, 1.0], 0.7); El(face, 'ear' + s, [-0.4, s * 3.9, 5.8], [1.2, 0.7, 1.8], 0.2); }
-    if (Q.gag > 0.5) { El(gag, 'gag', [1.3, 0, 3.3], [4.1, 3.75, 2.5], 0.4); El(gag, 'gag', [-1.6, 0, 4], [3.6, 4.0, 1.5], 0.8); } else g.ell(gag, 'gag', [1, 0, S + 3.4], [4.4, 4.2, 1.8], 0.4, undefined, J.chest);
-    eyesAt = [X3(3.95, 1.85, 6.6), X3(3.95, -1.85, 6.6)];
+    if (foot) {
+      // THE MASK: smooth white porcelain over the whole of the face, brow to chin; no mouth to it; two narrow slits. (No red cloth
+      // on him at all: a spot of red under a white face is read as a mouth.)
+      const mk = st('porcelain', { least: 0.5, hollow: 0.05, shine: 0.3 });
+      El(mk, 'mask', [0.4, 0, 6.8], [4.6, 4.2, 5.0], 1); El(mk, 'mask', [1.5, 0, 3.0], [3.5, 3.1, 3.8], 1.8); Co(mk, 'mask', [4.7, 0, 7.4], [5.3, 0, 4.6], 0.8, 0.9, 0.9);
+    } else {
+      // (his face bound in linen from the chin to the eyes, turn on turn)
+      const bd = st('bound', { least: 0.45, hollow: 0.08, at: (p) => { const k = (p[2] * 0.62 + (p[0] + p[1]) * 0.12) % 1.5; return { d: (k < 0 ? k + 1.5 : k) < 0.36 ? -1 : 0 }; } });
+      El(bd, 'bound', [0, 0, 6.8], [4.5, 4.1, 4.7], 1); El(bd, 'bound', [1.5, 0, 3.6], [3.6, 3.4, 3.4], 1.4); g.ell(bd, 'boundn', [0.4, 0, S + 2.8], [4.4, 4.2, 1.8], 0.4, undefined, J.chest);
+    }
+    eyesAt = foot ? [X3(5.0, 1.9, 7.0), X3(5.0, -1.9, 7.0)] : [X3(4.4, 1.85, 7.2), X3(4.4, -1.85, 7.2)];
   }
   if (foot && Q.hatOff < 1) {
     // THE WIG: powdered hair combed back off the brow and up behind him in one long wedge, as the wind had it; a black bow at the nape
-    const w = st('hose', { hollow: 0.24, least: 0.2, at: (p) => ({ d: Math.abs(((p[0] - p[1]) * 0.55 + p[2] * 0.3) % 1.3) < 0.24 ? -1.3 : 0 }) });
+    const w = st('hose', { hollow: 0.14, least: 0.52, at: (p) => ({ d: Math.abs(((p[0] - p[1]) * 0.55 + p[2] * 0.3) % 1.3) < 0.24 ? -1.3 : 0 }) });
     El(w, 'wig', [-1.4, 0, 8.4], [4.8, 4.5, 3.8], 0.8); Co(w, 'wig', [1.0, 0, 10.4], [-8.6, 0, 15.4], 3.7, 2.3, 1.4); Co(w, 'wig', [-2.6, 0, 8.6], [-9.4, 0, 12.4], 4.2, 2.0, 1.2);
     for (const s of [1, -1]) { Co(w, 'wig', [0.8, s * 3.6, 8.4], [-6.6, s * 5.0, 9.8], 1.7, 1.0, 0.4); Co(w, 'wig', [0.2, s * 3.9, 6.2], [-6.2, s * 5.0, 6.4], 1.5, 0.8, 0.3); }
     const k = X3(-5.4, 0, 4);
+    g.ellOn(boot, 'bow', k, [2.0, 0, 0], [0, 2.0, 0], [0, 0, 1.9], 0.4);
     for (const s of [1, -1]) { g.tri(boot, 'bow', k, add(k, [-1.6, s * 5, 2.6]), add(k, [-1.4, s * 5, -2]), 0.6, 0.2); g.strip(boot, 'bowt' + s, [k, add(k, [-2 + Q.trail[0] * 0.3, s * 1.6, -5]), add(k, [-3 + Q.trail[0] * 0.9, s * 2.6 + Q.trail[1] * 0.6, -11])].map((v): V3 => [v[0], v[1], Math.max(0.8, v[2])]), [1.6, 1.8, 2.0], [0.2, 0.98, 0], 0.4, 1.4); }
   } else if (foot) El(st('hose'), 'crop', [-1.3, 0, 8.4], [4.5, 4.2, 3.6], 0.8);
   if (bow) {
@@ -705,22 +714,19 @@ export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas =
   }
   g.whole = turned;
   if (sweep && sweep.length > 1) {
-    // THE SHEET HIS BLADE ITSELF SWEEPS, from where it was a moment ago to where it is: torn at its edge, thin where it began
+    // THE SHEET HIS BLADE ITSELF SWEEPS, from where it was a moment ago to where it is: ONE sheet, whole and broad at the blade, its tail tattered
     const sh = of({ tones: foot ? GT.fire : mir ? GT.glass : GT.feather, own: true, at: (_p, _n, tag) => ({ d: Number(tag ?? 0) }) });
-    const n = sweep.length - 1;
-    for (let i = 0; i < n; i++) {
-      const k = i / n, k2 = (i + 1) / n;
-      const q = (j: number, u: number): V3 => { const v = lerp3(sweep[j][0], sweep[j][1], u); return [v[0], v[1], Math.max(0.8, v[2])]; };
-      for (let j = 0; j < 9; j++) {
-        // (long rags of it, not a ribbon: each begins somewhere else on the way and widens as it comes, some are missing, some end short)
-        const from = 0.08 + 0.62 * hash(j, seed, 61) * (j === 7 ? 0.2 : 1), till = 1 - 0.2 * hash(j, seed, 63) * (j % 3 ? 1 : 0);
-        if (hash(j, seed, 64) < 0.16 || k2 <= from || k >= till) continue;
-        const mid = 0.3 + j * 0.082, w = (x: number): number => 0.046 * clamp01((x - from) / (0.5 * (1 - from))) * (0.5 + 0.5 * clamp01((till - x) / 0.12)) * (0.6 + 0.8 * hash(j, seed, 65));
-        const tag = String(Math.round((k2 - 0.72) * 3.4 + (j > 5 ? 0.8 : 0) - (hash(i >> 1, j, 62) < 0.25 ? 1 : 0)));
-        const a = w(Math.max(k, from)), b = w(k2);
-        if (a > 0.004) g.tri(sh, `sw${i}${j}`, q(i, mid - a), q(i, mid + a), q(i + 1, mid + b), 0.3, 0, tag);
-        g.tri(sh, `sw${i}${j}`, q(i, mid - a), q(i + 1, mid + b), q(i + 1, mid - b), 0.3, 0, tag);
-      }
+    const n = sweep.length - 1, M2 = 9;
+    const q = (k: number, u: number): V3 => { const x = Math.max(0, Math.min(n, k * n)), i = Math.min(n - 1, Math.floor(x)); const v = lerp3(lerp3(sweep[i][0], sweep[i][1], u), lerp3(sweep[i + 1][0], sweep[i + 1][1], u), x - i); return [v[0], v[1], Math.max(0.8, v[2])]; };
+    // (where its tail begins across its breadth: far back at the blade's end, late by the hand, in teeth of unlike length)
+    const tail = (j: number): number => clamp01(0.1 + 0.6 * (1 - j / M2) ** 1.4 + (j % 2 ? 0.2 : -0.04) * (0.5 + hash(j, seed, 61)));
+    const U = (j: number): number => 0.26 + (0.74 * j) / M2;
+    for (let j = 0; j < M2; j++) for (let i = 0; i < n; i++) {
+      const k0 = i / n, k1 = (i + 1) / n, a = tail(j), c = tail(j + 1);
+      if (k1 <= Math.min(a, c)) continue;
+      const A = q(Math.max(k0, a), U(j)), B = q(Math.max(k0, c), U(j + 1)), C2 = q(Math.max(k1, c), U(j + 1)), D2 = q(Math.max(k1, a), U(j));
+      const tag = String(Math.round((k1 - 0.78) * 4.4 + (j >= M2 - 2 ? 0.9 : 0) - (j < 3 ? 0.7 : 0)));
+      for (const [x, y, z] of [[A, B, C2], [A, C2, D2]] as const) if (Math.hypot(...cross(sub(y, x), sub(z, x))) > 0.05) g.tri(sh, 'sweep', x, y, z, 0.32, 0, tag);
     }
   }
   const lit = light(g.sc, stuff, C.ax, C.ay, C.w, C.h, lamps, { rim: Q.dead < 0.5, size: K.size });
@@ -733,7 +739,10 @@ export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas =
     const right = lit.at(g.W(X3(5, 0, 6)))[0] >= lit.at(g.W(X3(0, 0, 6)))[0];
     for (const p0 of eyesAt) {
       const p = g.W(p0), q = lit.at(p);
-      if (foot || bow || Q.hatOff >= 1) {
+      if (foot || bow) {
+        // (slits, no whites: in each the pink of the Hush while he lives)
+        lay(lit, p, Q.eyes < 0.3 || lone ? ['kkk'] : foot ? (right ? ['kkpk'] : ['kpkk']) : ['kkk', 'kpk'], { k: lone ? '#6a6088' : '#2a2048', p: Q.eyes > 1.4 ? '#ff7aa4' : '#e8306c' }, 3);
+      } else if (Q.hatOff >= 1) {
         if (Q.eyes < 0.3) lay(lit, p, ['...', 'kkk'], { k: '#3a2348' }, 2.2);
         else lay(lit, p, right ? ['kkk', 'kwp', 'kww'] : ['kkk', 'pwk', 'wwk'], { k: lone ? '#4a3050' : '#1c1030', w: lone ? '#cbb8b4' : '#f6eee6', p: lone ? '#5a4460' : '#e8306c' }, 2.6);
       } else if (!lone && Q.eyes > 0.3 && Q.burst <= 0) lay(lit, p, knight ? ['ppp.', 'phhp', '.pp.'] : mir ? ['pp', 'hp', 'pp'] : ['pph', '.pp'], { p: '#d83c78', h: Q.eyes > 1.4 ? '#ffd0dc' : '#ff80a4' }, knight ? 4 : 3.2);

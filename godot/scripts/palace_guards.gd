@@ -296,7 +296,105 @@ static func draw(P, p: Dictionary) -> bool:
 				for i in a.size() - 1:
 					P.draw_primitive(PackedVector2Array([a[i], a[i + 1], b[i + 1], b[i]]), PackedColorArray([layer[1]]), PackedVector2Array())
 			return true
+		"xbow:show":
+			var m = p.get("src")
+			if m != null and is_instance_valid(m) and not m.dead and m.state == "act" and m.h2 != null and is_same(m.h2.act, p["act"]):
+				_lane(P, m, float(m.h2.act["t"]), float(m.h2.act.get("a", XB.LANE["tiles"])))
+			return true
+		"kknight:banner":
+			_rally(P, p, at, t)
+			return true
 	return false
+
+
+## A sliver on the floor: from `a` to `b` (tiles), `w` tiles broad at its middle, pointed at both its ends.
+static func _sliver(P, a: Vector2, b: Vector2, w: float, c: Color) -> void:
+	var d := (b - a).normalized()
+	var s := Vector2(-d.y, d.x) * w * 0.5
+	var m := a.lerp(b, 0.42)
+	var q := PackedVector2Array()
+	for v in [a, m + s, b, m - s]:
+		q.append(Iso.to_screen(v.x, v.y))
+	if (q[2] - q[0]).length() > 2.0 and (q[1] - q[3]).length() > 0.8:
+		P.draw_colored_polygon(q, c)
+
+
+## THE LANE HE AIMS DOWN: as long, as broad and as red as it was, drawn out from his wall; its edges scratched into the floor by long slivers, and
+## down its middle the shadows of the bolt to come, closer together as he steadies. Then it is held, brighter: the warning.
+static func _lane(P, m, T: float, long: float) -> void:
+	var g0: float = XB.SHOT["line"]
+	if T < g0 or T >= float(XB.SHOT["strike"]):
+		return
+	var from: float = XB.LANE["from"]
+	var half: float = float(XB.LANE["wide"]) / 2.0
+	var reach := from + (long - from) * clampf((T - g0) / 0.14, 0.0, 1.0)
+	var steady := T >= 1.22
+	var f: Vector2 = m.face
+	var l := Vector2(-f.y, f.x)
+	var A: Vector2 = m.world + f * from
+	var B: Vector2 = m.world + f * reach
+	if reach - from < 0.2:
+		return
+	var bed := PackedVector2Array()
+	for v in [A + l * half, B + l * half, B - l * half, A - l * half]:
+		bed.append(Iso.to_screen(v.x, v.y))
+	P.draw_colored_polygon(bed, Color(0.42, 0.03, 0.05, 0.42 if steady else 0.28))
+	var edge := Color("#ff6a4c") if steady else Color("#c8281e")
+	var d := from
+	var i := 0
+	while d < reach - 0.05:
+		var n := 0.75 + 0.5 * float(absi(hash(i * 13 + int(m.id))) % 100) / 100.0
+		for s in [half, -half]:
+			_sliver(P, m.world + f * d + l * s, m.world + f * minf(reach, d + n + 0.12) + l * s, 0.1 if steady else 0.075, edge)
+		d += n
+		i += 1
+	_sliver(P, B - l * (half + 0.05), B + l * (half + 0.05), 0.1, edge)
+	var gap := 1.5 if not steady else 1.0
+	var run := fposmod(T * 3.0, gap)
+	d = from + run
+	while d < reach - 0.5:
+		_sliver(P, m.world + f * d, m.world + f * (d + 0.55), 0.2, Color(0.75, 0.13, 0.1, 0.75))
+		d += gap
+
+
+## THE BANNER'S REACH. As it is driven in, the dust of the floor goes out from its foot in torn rags; the floor lies broken there; and at its edge, as
+## far as it reaches, long tongues of old gold lie in a ring, their points to the banner, drifting round it: within them they hit harder.
+static func _rally(P, p: Dictionary, at: Vector2, t: float) -> void:
+	var cut: float = t - float(p["d"]) if float(p["d"]) >= 0.0 else -1.0
+	if cut < 1.6:
+		_blot(P, at, 0.42, Color("#4a4e66"), 3)
+		_blot(P, at, 0.3, Color("#12101f"), 3)
+		for i in 5:
+			var h := float(absi(hash(i * 71 + 9)) % 100) / 100.0
+			var a := i / 5.0 * TAU + h * 0.9
+			_sliver(P, at, at + Vector2.from_angle(a) * (0.55 + 0.35 * h), 0.3, Color("#12101f"))
+	if t < 0.5:
+		var k := 1.0 - pow(1.0 - clampf(t / 0.26, 0.0, 1.0), 2.0)
+		var gone := clampf((t - 0.16) / 0.34, 0.0, 1.0)
+		var r := float(KN.BANNER["wave"]) * k
+		for i in 22:
+			var h := float(absi(hash(i * 37 + 3)) % 100) / 100.0
+			var a := i / 22.0 * TAU + h * 0.2
+			var u := Vector2.from_angle(a)
+			var v := Vector2(-u.y, u.x)
+			var w := (0.3 + 0.5 * h) * (1.0 - gone * 0.6)
+			var q := at + u * r * (0.86 + 0.14 * h)
+			_sliver(P, q - v * w - u * 0.3 * h, q + v * w, 0.34 * (1.0 - gone), Color("#8a6a78") if i % 3 else Color("#d8a0b0"))
+	var on := clampf((t - 0.15) / 0.35, 0.0, 1.0) * (1.0 if cut < 0.0 else 1.0 - clampf(cut / 0.5, 0.0, 1.0))
+	if on <= 0.0:
+		return
+	var R: float = KN.BANNER["reach"]
+	var turn := t * 0.05
+	for i in 40:
+		var h := float(absi(hash(i * 53 + 11)) % 100) / 100.0
+		var a := i / 40.0 * TAU + turn
+		var u := Vector2.from_angle(a)
+		var tail := Vector2.from_angle(a + 0.13 + 0.05 * h)
+		var big := i % 4 == 0
+		_sliver(P, at + u * R, at + tail * R * 0.985, 0.2 * on, Color("#6c4438"))
+		_sliver(P, at + u * R, at + Vector2.from_angle(a + 0.05) * (R - (1.15 if big else 0.4 + 0.3 * h) * on), (0.34 if big else 0.2) * on, Color("#c49a54") if big else Color("#9e7240"))
+		if big:
+			_sliver(P, at + u * (R - 0.08), at + Vector2.from_angle(a + 0.035) * (R - 0.75 * on), 0.12 * on, Color("#f8eab4"))
 
 
 static func _blot(P, at: Vector2, r: float, c: Color, salt: int) -> void:

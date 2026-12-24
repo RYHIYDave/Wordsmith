@@ -108,3 +108,13 @@ if WHAT == 'lineup':
     im.save(f'{OUT}/guards_lineup.png', optimize=True)
     for n, (p, _, _) in zip(['STOKER', 'guard', 'reaper', 'footman', 'gardener', 'knight', 'groom', "queen's guard", 'lady', 'crossbowman', 'WARDEN'], row):
         a = np.array(p).astype(float); c = a[a[..., 3] > 250][:, :3] / 255; s = c.max(1) - c.min(1); print(f'{n}: strength of colour {s.mean():.3f}, over 0.45 {100 * (s > .45).mean():.1f} in 100')
+
+if WHAT == 'face':
+    # (THE FOOTMAN'S MASK: his head large from his four sides; himself at one times; and in the Black Room as the phone shows it)
+    n = New(G, 'guard_footman'); im = Image.new('RGB', (1600, 1290), '#2a2630')
+    for s in range(4):
+        c = Image.new('RGB', (40, 40), '#2a2630'); put(c, n.get(s, 'idle', 0), 20, 82); im.paste(c.resize((400, 400), 0), (s * 400, 0))
+        for j, (l, f) in enumerate([('idle', 0), ('walk', 4), ('candelabrum', 15), ('attack', 15)]): put(im, n.get(s, l, f), 60 + s * 400 + j * 95, 535)
+    im.paste(Image.open(f'{S}/shots/stand_footman_new.png').convert('RGB'), (0, 600)); room = Image.open(f'{S}/shots/stand_footman_new.png').convert('RGB').crop((533, 140, 733, 440)); im.paste(room.resize((334, 501), 0), (1266, 640))
+    words(im, (10, 370), 'HIS HEAD, ten times, from his four sides'); words(im, (10, 568), 'AT ONE TIMES', 15); words(im, (10, 1160), 'IN THE BLACK ROOM, as the phone shows it')
+    im.save(f'{OUT}/guards_face.png', optimize=True)

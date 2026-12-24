@@ -56,7 +56,7 @@ const stands = (w: Soldier, frames: number, step: number, f2: (a: number, R: P) 
 const struck = (w: Soldier, more2: Partial<P> = {}): C => more(over(as(reel(F(w), 13)), (_f, p) => ({ hush: p.hush * 0.7, ...more2 })), { step: 4, sharp: [[1, 2]] });
 const PRONE: Partial<P> = { hip: [3, 0, -22.6], hips: [86, 0, 6], chest: [3, 0, -4], head: [-10, 6, 48], footR: [-23, -6, 2.4], footL: [-24, 5, 2.4], toeR: 64, toeL: 64, kneeR: [0.2, -0.3, -1], kneeL: [0.2, 0.3, -1], handR: [25, -17, 2.4], handL: [31, 12, 2.4], openR: 0.4, openL: 0.4, elbowR: [0, -1, 0.1], elbowL: [0, 1, 0.1] };
 const shared = (w: Soldier): Record<string, C> => ({ doze: more(over(as(doze(F(w))), () => ({ hush: 0 })), { step: 10 }), wake: more(as(wake(F(w))), { step: 3 }) });
-const thrown = (w: Soldier): C => settled(w, more(as(fly(F(w))), { step: 4, sharp: [[0, 1], [9, 11]] }));
+const thrown = (w: Soldier): C => settled(w, more(over(as(fly(F(w))), (_f, p) => (isGuard(w) ? { hatOff: 0 } : { hatOff: p.hatOff })), { step: 4, sharp: [[0, 1], [9, 11]] }));
 
 // ================================================================================================ THE PALACE GUARD
 /** THE LONG THRUST, 58 frames, on 20: down level and drawn right back behind him, all of him over his hind leg, held shaking; then hips, back,
@@ -169,7 +169,7 @@ const flings = (): C => {
     [54, { hip: [4, 0, -3], chest: [4, 0, 4], head: [-8, 0, 0], handL: [24, 13, 50] }],
     [55, { openL: 0.2, trayC: [4, -2, 7], trayN: N(0.8, 0.2, 0.3) }, linear],
     [58, { hip: [-3, 0, -3], hips: [-6, 0, 10], chest: [-8, 0, 16], handL: [8, 18, 50] }, easeOut],
-    [66, { ...R, trayC: [0, 0, 5.4], trayN: [0, 0, 1] }], [69, {}],
+    [66, { ...R, trayC: [0, 0, 7.6], trayN: [0, 0, 1] }], [69, {}],
   ]);
   return clip(70, 30, 5, (f) => ({ ...k(f), openL: f >= 26 && f < 55 ? 0.9 : f > 62 || f < 3 ? 1 : 0.2, footL: fl(f), footR: fr(f), tray: f >= 26 && f < 55 ? 0 : 1, flick: mod(f / 10, 1), hush: 0 }), { hit: 26, sharp: [[24, 27], [55, 55]] });
 };
@@ -398,4 +398,3 @@ export function soldierPose(w: Soldier, list: string, f: number): P {
   if (!c) { c = cloth(F(w), soldierLists(w)[list] as unknown as CityClip<CityPose>) as unknown as (f: number) => P; cloths.set(key, c); }
   return c(f);
 }
-void isGuard;
