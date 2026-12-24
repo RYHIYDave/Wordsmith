@@ -6127,6 +6127,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_new_floor.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (FLOORS WITH NOBODY ON THEM, to lay drawn pictures on: check_bare_floors.gd, --floors=2,4,18)
+	if _arg("only") == "barefloors":
+		await load("res://scripts/check_bare_floors.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE PRISON'S FLOORS OPENED UP: check_open_rooms.gd, with --openrooms=1 [--film=1])
 	if _arg("only") == "openrooms":
 		await load("res://scripts/check_open_rooms.gd").new().run(self, hero, dir)
