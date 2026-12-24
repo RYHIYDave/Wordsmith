@@ -9,9 +9,11 @@ import sys,glob,os
 from PIL import Image,ImageDraw
 D,O,K,N=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4]); names=[l.strip().split('=') for l in open(f'{D}/list')]
 im=[Image.open(glob.glob(f'{D}/j*/{n}.png')[0]).convert('RGBA') for n,_ in names]
-bb=[i.getbbox() for i in im]; x0=min(b[0] for b in bb);y0=min(b[1] for b in bb);x1=max(b[2] for b in bb);y1=max(b[3] for b in bb)
-w,h=(x1-x0+4),(y1-y0+4); R=(len(im)+N-1)//N; o=Image.new('RGB',(w*N*K,(h*K+12)*R),(86,84,104)); d=ImageDraw.Draw(o)
+bb=[i.getbbox() for i in im]; y0=min(b[1] for b in bb); y1=max(b[3] for b in bb); h=y1-y0+4; R=(len(im)+N-1)//N
+xs=[(min(bb[k][0] for k in range(c,len(im),N)),max(bb[k][2] for k in range(c,len(im),N))) for c in range(min(N,len(im)))]; at=[0]
+for a,b in xs: at.append(at[-1]+max(b-a+4,40//K)*K)
+o=Image.new('RGB',(at[-1],(h*K+12)*R),(86,84,104)); d=ImageDraw.Draw(o)
 for k,(i,(n,t)) in enumerate(zip(im,names)):
-    X,Y=(k%N)*w*K,(k//N)*(h*K+12); d.line([(X,Y+12+(160-y0)*K),(X+w*K,Y+12+(160-y0)*K)],fill=(70,68,88)); c=i.crop((x0,y0,x1,y1)).resize(((x1-x0)*K,(y1-y0)*K),0); o.paste(c,(X,Y+12),c); d.text((X+2,Y),t,fill=(255,255,255))
+    c=k%N; X,Y=at[c],(k//N)*(h*K+12); d.line([(X,Y+12+(160-y0)*K),(at[c+1],Y+12+(160-y0)*K)],fill=(70,68,88)); p=i.crop((xs[c][0],y0,xs[c][1],y1)); p=p.resize((p.width*K,p.height*K),0); o.paste(p,(X,Y+12),p); d.text((X+2,Y),t if K>2 else t.split(':')[0][:6]+' '+t.split(':')[2],fill=(255,255,255))
 o.save(O); print(o.size)
 P

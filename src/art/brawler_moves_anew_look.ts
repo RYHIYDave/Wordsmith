@@ -21,7 +21,7 @@ import type { Tip } from './brawler_moves_anew_tip';
 import type { NewMotion } from './brawler_moves_anew';
 import { Px as Px2 } from '../engine/px';
 import type { Px } from '../engine/px';
-import { PLAIN_WRAPS, VET_BUILD, VET_CANVAS, VET_FIST, sculptVeteran } from '../dev/sculpt_veteran';
+import { PLAIN_WRAPS, VET_BUILD, VET_FIST, sculptVeteran } from '../dev/sculpt_veteran';
 import type { VetPose, WrapAt, WrapSkin } from '../dev/sculpt_veteran';
 
 
@@ -46,6 +46,8 @@ const partOf = (piece: string): string => (/^(wrap|fist|strap|thumb|end)[LR]$/.t
 
 /** (his tones held against the pictures beside: art/anew_solid.ts steady) */
 export const CALM = true;
+/** His canvas and the floor point on it: larger than today's, for he falls his whole length toward us, and leaps with the great arm up. */
+export const CANVAS = { w: 260, h: 220, ax: 130, ay: 160 };
 const D = Math.PI / 180;
 const clamp = (v: number, a = 0, b = 1): number => (v < a ? a : v > b ? b : v);
 const sum = (...v: V3[]): V3 => v.reduce((a, b) => add(a, b));
@@ -513,7 +515,7 @@ export function paintBrawlerNew(p: Hung, turn = 0, wrap: WrapSkin = PLAIN_WRAPS,
   // (every part's number the same in every picture: `steady` holds one against another by them)
   for (const q of now.sc.prims) b.named(partOf(q.piece));
   for (const n of ['tailB', 'tailA']) b.named(n);
-  const st = stage(view as PaintView, VET_CANVAS.ax, VET_CANVAS.ay, VET_CANVAS);
+  const st = stage(view as PaintView, CANVAS.ax, CANVAS.ay, CANVAS);
   const owns = new Map<string, number>();
   const each = (d: SkinDot, hit: Hit, mat: number, own: string | null): void => {
     const i = number.get(hit.prim) ?? 0;
@@ -543,7 +545,7 @@ export function paintBrawlerNew(p: Hung, turn = 0, wrap: WrapSkin = PLAIN_WRAPS,
     const part = new Sculpt(), was0 = b.skins.length;
     part.mats.push(...turned.mats.map((q) => ({ ...q })));
     part.prims.push(...turned.prims.slice(from, to).filter((q) => !only || only.test(q.piece)));
-    marched(b, part, view as PaintView, st, VET_CANVAS.ax, VET_CANVAS.ay, VET_CANVAS, '', each);
+    marched(b, part, view as PaintView, st, CANVAS.ax, CANVAS.ay, CANVAS, '', each);
     return b.skins.slice(was0);
   };
   let body = key && !only ? BODY.get(key) : undefined;
@@ -556,7 +558,7 @@ export function paintBrawlerNew(p: Hung, turn = 0, wrap: WrapSkin = PLAIN_WRAPS,
   some(now.hands, turned.prims.length);
   ends(b, m, p, turn, put, go, body.tails);
   if (!only) eyes(b, m, now.s, put);
-  return { ...paint7(b, st, [], VET_CANVAS.w, VET_CANVAS.h, rim), s: now.s, sc: Object.assign(now.sc, { spin: turn }) };
+  return { ...paint7(b, st, [], CANVAS.w, CANVAS.h, rim), s: now.s, sc: Object.assign(now.sc, { spin: turn }) };
 }
 
 /** THE HEADBAND'S TWO ENDS: strips of cloth with a fold along them, their lines today's own; torn at the end in two tongues. */
@@ -688,7 +690,7 @@ const hash = (a: number, b: number): number => { const v = Math.sin(a * 127.1 + 
  * the last one nearly whole, each older one torn away further from the shoulder out along its own way, till only the fist's edge is left; behind his body where it is behind it.
  */
 export function brawlerWhole(m: NewMotion, f: number, side: number, wrap: WrapSkin): Px {
-  const own = brawlerDrawn(m, f, side, wrap), out = new Px2(VET_CANVAS.w, VET_CANVAS.h), W = VET_CANVAS.w, H = VET_CANVAS.h;
+  const own = brawlerDrawn(m, f, side, wrap), out = new Px2(CANVAS.w, CANVAS.h), W = CANVAS.w, H = CANVAS.h;
   out.d.set(own.px.d);
   const list = m.blur?.(f) ?? [], near = new Float32Array(W * H).fill(-1e9);
   for (let i = 0; i < W * H; i++) if (own.px.d[i * 4 + 3] > 200) near[i] = 1e9;
@@ -710,7 +712,6 @@ export function brawlerWhole(m: NewMotion, f: number, side: number, wrap: WrapSk
   return out;
 }
 /** His canvas and the floor point on it; his joints on it at a frame, seen from a side (dots). */
-export const CANVAS = VET_CANVAS;
 export function jointsAt(m: NewMotion, k: number, turn: number, from?: readonly [number, number]): Record<string, [number, number]> {
   const s = freeAt(m, k).s, tip = m.tip?.(k), st = stage('front', CANVAS.ax, CANVAS.ay, CANVAS), out: Record<string, [number, number]> = {}, [cx, cy] = carryAt(m, k), [dx, dy] = from ? [cx - from[0], cy - from[1]] : [0, 0];
   const round = (v: V3, deg: number): V3 => { const a = (deg * Math.PI) / 180; return [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a), v[2]]; };
