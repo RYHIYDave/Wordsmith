@@ -21,7 +21,7 @@ const ROWS := {
 	"censor": {"arg": "censoranew", "of": "censor_anew", "on": "CENSOR_ANEW", "scene": "censor", "intro": ["CENSOR_INTRO", "censorintro"], "names": ["censor_anew"], "quiet": 5.4},
 	"princess": {"arg": "princessanew", "of": "princess_anew", "on": "PRINCESS_ANEW", "scene": "princess", "intro": ["PRINCESS_INTRO", "princessintro"], "names": ["princess_anew", "princess_fight"], "quiet": 3.0},
 	"prince": {"arg": "princeanew", "of": "prince_anew", "on": "PRINCE_ANEW", "scene": "prince", "intro": ["PRINCE_INTRO", "princeintro"], "names": ["prince_anew", "prince_fight"], "quiet": 3.7},
-	"gqueen": {"arg": "gqueenanew", "of": "gqueen_anew", "on": "GQUEEN_ANEW", "scene": "gqueen", "intro": ["GQUEEN_INTRO", "gqueenintro"], "names": ["gqueen_anew", "gqueen_anew_entrance", "gqueen_fight"], "quiet": 3.5},
+	"gqueen": {"arg": "gqueenanew", "of": "gqueen_anew", "on": "GQUEEN_ANEW", "scene": "gqueen", "intro": ["GQUEEN_INTRO", "gqueenintro"], "names": ["gqueen_anew", "gqueen_anew_entrance", "gqueen_fight", "gqueen_fight_entrance"], "quiet": 3.5},
 	"gking": {"arg": "gkinganew", "of": "gking_anew", "on": "GKING_ANEW", "scene": "gking", "intro": ["GKING_INTRO", "gkingintro"], "names": ["gking_anew", "gking_anew_1", "gking_anew_2"], "quiet": 3.6},
 	"moth": {"arg": "mothanew", "of": "act3/moth_anew", "on": "MOTH_ANEW", "scene": "moth", "intro": ["MOTH_INTRO", "mothintro"], "names": ["moth_anew"], "quiet": 0.0, "alone": true},
 	## (floor 13's pair, two of one switch. `apart`: not turned on by BOSSES_ANEW, till they too have the owner's yes)
@@ -91,15 +91,15 @@ const FIGHTS := {
 	"stag": {"on": [["staganew", "stag_anew", "STAG_ANEW"], ["stagintro", "boss_cines/stag", "ON"]]},
 	"pair": {"on": [["pairanew", "pair_anew", "PAIR_ANEW"], ["pairintro", "boss_cines/scraper", "PAIR_INTRO"]]},
 	"cantor": {"on": [["cantoranew", "act1/cantor_anew", "CANTOR_ANEW"], ["cantorfight", "act1/cantor_anew", "CANTOR_FIGHT"], ["cantorintro", "boss_cines/cantor", "CANTOR_INTRO"]]},
-	## (his entrance, eyeintro, belongs to his old fight and is not begun in this one)
-	"eye": {"on": [["eyefight", "act1/eye_feast", "EYE_FIGHT"]], "hall": 10},
+	## (his entrance here: boss_cines/eye_anew.gd; eyeintro, boss_cines/eye.gd, belongs to his old fight)
+	"eye": {"on": [["eyefight", "act1/eye_feast", "EYE_FIGHT"], ["eyeanewintro", "boss_cines/eye_anew", "EYE_ANEW_INTRO"]], "hall": 10},
 	"crier": {"on": [["crieranew", "crier_anew", "CRIER_ANEW"], ["crierfight", "act2/crier_fight", "CRIER_FIGHT"], ["crierintro", "boss_cines/crier", "CRIER_INTRO"]]},
 	"physician": {"on": [["physiciananew", "physician_anew", "PHYSICIAN_ANEW"], ["physicianfight", "physician_fight", "PHYSICIAN_FIGHT"], ["physicianintro", "boss_cines/physician", "PHYSICIAN_INTRO"]], "hall": 14},
 	"censor": {"on": [["censoranew", "censor_anew", "CENSOR_ANEW"], ["censorintro", "boss_cines/censor", "CENSOR_INTRO"]]},
 	"princess": {"on": [["princessanew", "princess_anew", "PRINCESS_ANEW"], ["princessfight", "princess_anew", "PRINCESS_FIGHT"], ["princessintro", "boss_cines/princess", "PRINCESS_INTRO"]], "hall": 16},
 	"prince": {"on": [["princeanew", "prince_anew", "PRINCE_ANEW"], ["princefight", "prince_anew", "PRINCE_FIGHT"], ["princeintro", "boss_cines/prince", "PRINCE_INTRO"]], "hall": 17},
 	"wolf": {"on": [["wolfanew", "act1/mistwolf_anew", "WOLF_ANEW"], ["wolffight", "act1/wolf_fight", "WOLF_FIGHT"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"]], "hall": 9},
-	"gqueen": {"on": [["gqueenanew", "gqueen_anew", "GQUEEN_ANEW"], ["gqueenfight", "act3/gqueen_fight", "GQUEEN_FIGHT"], ["gqueenintro", "boss_cines/gqueen", "GQUEEN_INTRO"]], "hall": 18},
+	"gqueen": {"on": [["gqueenanew", "gqueen_anew", "GQUEEN_ANEW"], ["gqueenfight", "act3/gqueen_fight", "GQUEEN_FIGHT"], ["gqueenintro", "boss_cines/gqueen", "GQUEEN_INTRO"], ["gqueenanewintro", "boss_cines/gqueen_anew", "GQUEEN_ANEW_INTRO"]], "hall": 18},
 	"king": {"on": [["gkinganew", "gking_anew", "GKING_ANEW"], ["gkingintro", "boss_cines/gking", "GKING_INTRO"]]},
 	"moth": {"on": [["mothanew", "act3/moth_anew", "MOTH_ANEW"], ["mothintro", "boss_cines/moth", "MOTH_INTRO"], ["mothlight", "act3/moth_anew_rig", "LIGHT"]], "hall": 20},
 	"wordsmith": {"on": [["wsbossanew", "act3/wsboss_anew", "WSBOSS_ANEW"], ["wsintro", "boss_cines/wsboss", "WS_INTRO"], ["lastanew", "last_hall", "LAST_ANEW"]]},

@@ -69,9 +69,13 @@ func _ready() -> void:
 		landing = Vector2(float(map.landing["x"]), float(map.landing["y"]))
 
 
-## (BOSS INTROS) Whether his entrance is to be played: the one there is has his old body, and is not for HE EATS THE FLOOR (act1/eye_feast.gd).
+## (BOSS INTROS) Whether his entrance is to be played: for HE EATS THE FLOOR (act1/eye_feast.gd) the one with his new body.
 func _scene(b) -> bool:
-	return BossCine.takes(b) and not Feast.on(main)
+	return BossCine.takes(b) and (not Feast.on(main) or _cine().get("EYE_ANEW_INTRO") == true)
+
+
+func _cine():
+	return load("res://scripts/boss_cines/%s.gd" % ("eye_anew" if Feast.on(main) else "eye"))
 
 
 func _boss():
@@ -204,6 +208,11 @@ func _feast(dt: float) -> void:
 		lean = lean.lerp(Vector2.ZERO, 1.0 - exp(-dt * GLIDE))
 	cam.offset += lean
 	cam.offset.y += roundf(float(FeastShow.G.get("tip", 0.0)) * 0.35)
+	# (his entrance has the camera, and gives it back: boss_cines/eye_anew.gd framed)
+	if b != null and b.has_meta("eye_scene") and is_instance_valid(b.get_meta("eye_scene")):
+		var out: Array = b.get_meta("eye_scene").framed(cam.global_position + cam.offset, zoom, get_viewport().get_visible_rect().size, dt)
+		cam.zoom = Vector2.ONE * float(out[1])
+		cam.offset = (out[0] as Vector2) - cam.global_position
 
 
 var _looks := Vector2.INF
@@ -252,7 +261,7 @@ func _meet() -> void:
 		main.boss_fight_begun(wake_spot(), {}, true)
 	# (BOSS INTROS, his own switch on, boss_cines/eye.gd: he sleeps on, and his line and his name are kept for his entrance, on the stone)
 	if _scene(b):
-		load("res://scripts/boss_cines/eye.gd").ahead()
+		_cine().ahead()
 		return
 	if b.state == "sleep":
 		monsters.wake(b)
@@ -331,7 +340,7 @@ func _carry(inward: bool) -> void:
 				monsters.wake(b)
 		# (and its scene made ready now, while nothing is seen)
 		if b != null and _scene(b):
-			load("res://scripts/boss_cines/eye.gd").ready_up(b, stone)
+			_cine().ready_up(b, stone)
 			for i in 4:
 				await get_tree().process_frame
 	elif G != null:

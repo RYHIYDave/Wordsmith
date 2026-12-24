@@ -393,6 +393,8 @@ static func _step(f, dt: float) -> void:
 ## The pictures his next moves need (fetched behind the game, so that none is waited for).
 static func _wants(f) -> Array:
 	var k: String = f.mv.get("k", "")
+	if f.mode == "comes":
+		return f.mv["scene"].wants()
 	if f.mode == "belly":
 		return ["room", "piece", "wreck", "melt", "drowned", "gullet", "jelly", "peel"]
 	if f.mode == "swallow":
@@ -423,6 +425,10 @@ static func _bite_group(i: int) -> String:
 
 static func _body(f, dt: float) -> void:
 	var M: Dictionary = f.mv
+	# (his entrance, boss_cines/eye_anew.gd: what is seen of him is told there)
+	if f.mode == "comes":
+		M["scene"].draw_him(dt)
+		return
 	if f.mode == "swallow":
 		var k := int(maxf(0.0, f.ph_t - 0.1) * 12.0 / (float(Feast.CLOSE["rise"]) + float(Feast.CLOSE["shut"])))
 		var at := W(f.isle["u"], f.isle["v"])
