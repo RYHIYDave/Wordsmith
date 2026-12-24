@@ -431,13 +431,37 @@ func _rules_gladiator() -> void:
 	K.since_roll = 0.0
 	await _tap(a.world)
 	_line(_near(K.favour, 4.0) or _near(K.favour, 2.0) and K.since_roll > 1.0, "right after a roll: favour %d" % K.favour)
-	var f: float = K.favour
-	a.set_process(false)
-	a.state = "windup"
-	await _tap(a.world)
-	a.set_process(true)
+	# (a real one, awake, winding up a real blow of its own)
+	M._monsters.list.clear()
+	a.queue_free()
+	side.queue_free()
+	h.world = home
+	h.unhurt = true
+	K.since_roll = 99.0
+	var f := 0.0
+	var real = M._monsters.call_up(kind, home + Vector2(1.5, 0), 900, Vector2(-1, 0))
+	real.max_life = 1e6
+	real.life = 1e6
+	M._monsters.wake(real)
+	var seen := false
+	var tt := 0.0
+	while tt < 8.0:
+		await M.get_tree().process_frame
+		tt += M.get_process_delta_time()
+		if K.about_to_strike(real) and K.swing_t <= 0.0:
+			seen = true
+			f = K.favour
+			h._invuln = 9.0
+			await _tap(real.world, 0.35)
+			break
+	h._invuln = 0.0
+	h.unhurt = false
+	print("HEROES6    it wound up: %s, after %.1f s; a %s" % [seen, tt, kind])
 	_line(_near(K.favour, f + 3.0), "one about to strike: favour %d" % K.favour)
-	a.state = "recover"
+	M._monsters.list.clear()
+	real.queue_free()
+	h.world = home
+	a = _foe(Vector2(1.6, 0))
 	var two = _foe(Vector2(1.6, 0.6))
 	f = K.favour
 	await _tap(a.world)

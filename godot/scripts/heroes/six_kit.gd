@@ -484,6 +484,18 @@ func cut(m, share: float, secs := 3.0) -> void:
 		h.last.bleed_monster(m, of_attack(share) / secs, secs)
 
 
+## Whether `m` is winding up a blow, or charging: the plain ones by their state, those with moves of their own (state "act": act1/act1.gd) till the
+## moment theirs lands.
+func about_to_strike(m) -> bool:
+	if m.state in ["windup", "charge"]:
+		return true
+	if m.state != "act" or m.h2 == null or m.h2.get("act") == null or not m.h2.has_method("acts"):
+		return false
+	var a: Dictionary = m.h2.act
+	var hit = m.h2.acts()[int(a.get("i", 0))].get("hit")
+	return (hit is float or hit is int) and float(a.get("t", 0.0)) < float(hit)
+
+
 func slow(m, by: float, secs := 2.0) -> void:
 	if m.dead:
 		return

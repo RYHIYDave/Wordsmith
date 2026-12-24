@@ -116,7 +116,7 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 	var before := {}
 	for m in foes():
 		if m.world.distance_to(from) <= reach * float(h.loadout.r(0)["size"]) + m.r + 0.2:
-			before[m] = [m.life, m.state in ["windup", "charge"]]
+			before[m] = [m.life, about_to_strike(m)]
 	if a == "one" and h.has("glshow") and (owed > 0.0 or since_roll <= float(N["after"]) or before.values().any(func(b): return b[1]) or before.size() >= 2):
 		k *= 1.25
 	if a == "two" and h.has("glboth") and _blow == 2:
