@@ -85,6 +85,8 @@ export interface Look {
   // (HIS FIGHT DRAWN ANEW, tools/cantor_fight_drawn.ts; none of it said, he is as he was)
   /** His bell, so many times as great (1). */
   bellK?: number;
+  /** His bell's mouth turned so far toward one who looks on (`to`: the way to the eye), and driven so deep into the ground (dots). */
+  bellTo?: { to: V3; k: number; deep: number };
   /** His pipes drawn out of one another, 0 to 1: at 1 nearly twice as tall. */
   rise?: number;
   /** Pipes whose voice is gone (0 to 8): dark, whatever he sings. */
@@ -448,7 +450,7 @@ function ribbons(b: Solid7, rings: V3[][], m: number, lining: number, L: Look): 
 type Tube = (name: string, m: number, ps: readonly (readonly [V3, number])[], n: number, ref: V3, cap?: readonly [boolean, boolean]) => void;
 export const BELL_LONG = 11;
 /** Where the bell hangs from, and the ways its crook goes. */
-export function bellAt(L: Pick<Look, 'staff' | 'swing' | 'fling' | 'bellK'>, cl: V3): { hook: V3[]; hang: V3; down: V3; out: V3 } {
+export function bellAt(L: Pick<Look, 'staff' | 'swing' | 'fling' | 'bellK' | 'bellTo'>, cl: V3): { hook: V3[]; hang: V3; down: V3; out: V3 } {
   const { foot, up } = L.staff;
   const head = add(foot, mul(up, STAFF_LONG));
   const side = norm(sub(cl, mul(up, dot(cl, up))), [0, 1, 0]);
@@ -456,7 +458,8 @@ export function bellAt(L: Pick<Look, 'staff' | 'swing' | 'fling' | 'bellK'>, cl:
   const hook: V3[] = ([[-3, 0], [2.4, 0.3], [6.4, 1.8], [8.8, 5.0], [8.6, 8.6], [6.2, 10.6], [3.6, 10.0]] as const).map(([u, o]) => add(head, add(mul(up, u * hk), mul(out, o * hk))));
   const hang = hook[hook.length - 1];
   const hd = norm(add([0, 0, -1], mul(out, L.swing)), [0, 0, -1]);
-  const down = norm(lerp3(hd, up, L.fling), [0, 0, -1]);
+  let down = norm(lerp3(hd, up, L.fling), [0, 0, -1]);
+  if (L.bellTo && L.bellTo.k > 0) down = norm(lerp3(down, L.bellTo.to, L.bellTo.k), down);
   return { hook, hang, down, out };
 }
 function staffSolid(b: Solid7, L: Look, cl: V3, m: { WOOD: number; IRON: number; BRONZE: number; HOLLOW: number }, tube: Tube): void {
@@ -472,7 +475,7 @@ function staffSolid(b: Solid7, L: Look, cl: V3, m: { WOOD: number; IRON: number;
   if (L.loose) { bellSolid(b, add(L.loose.at, mul(L.loose.down, -H / 2)), L.loose.down, L.loose.roll, L.clap, m, tube, K); return; }
   let low = 1e9;
   for (const [h, r] of [[H, 6.3 * K], [H * 0.5, 4 * K]] as const) low = Math.min(low, hang[2] + down[2] * h - r * Math.sqrt(Math.max(0, 1 - down[2] * down[2])));
-  bellSolid(b, add(hang, [0, 0, Math.max(0, 0.4 - low)]), down, 0, L.clap, m, tube, K);
+  bellSolid(b, add(hang, [0, 0, Math.max(0, 0.4 - low - (L.bellTo?.deep ?? 0))]), down, 0, L.clap, m, tube, K);
 }
 /** THE BELL, as big as his head: old bronze, a dent in its side; its clapper. */
 export function bellSolid(b: Solid7, top: V3, down: V3, roll: number, clap: number, m: { IRON: number; BRONZE: number; HOLLOW: number }, tube: Tube, K = 1): void {

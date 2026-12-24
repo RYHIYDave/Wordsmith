@@ -67,9 +67,9 @@ test('he is in the game through art/act1_figs/cantor.ts alone, and his switch go
   const users: string[] = [];
   // (his entrance's drawing, art/cantor_scene.ts, is painted from by tools alone: it may read him, and nothing in src may read it)
   const sceneUsers: string[] = [];
-  // (HIM PAINTED AGAIN, art/cantor_anew*.ts, and his fight's moves, art/cantor_fight.ts, baked for Godot by tools alone: the four may read him, his entrance and each other, and nothing else in src them)
+  // (HIM PAINTED AGAIN, art/cantor_anew*.ts, his fight's moves, art/cantor_fight.ts, and what is his in his gorge, art/cantor_gorge.ts, baked for Godot by tools alone: the five may read him, his entrance and each other, and nothing else in src them)
   const anewUsers: string[] = [];
-  const ANEW = /^art\/cantor_(anew(_moves|_scene)?|fight)$/;
+  const ANEW = /^art\/cantor_(anew(_moves|_scene)?|fight|gorge)$/;
   for (const f0 of fs.readdirSync('src', { recursive: true })) {
     const f = f0.split('\\').join('/');
     if (!f.endsWith('.ts') || f.startsWith('dev') || f === 'art/cantor.ts') continue;

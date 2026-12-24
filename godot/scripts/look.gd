@@ -271,6 +271,9 @@ func _ready() -> void:
 				_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5]), "block": -1 - int(p[6])}
 			else:
 				_pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5]), "sheet": _sheets[int(p[6])]}
+		# (THE CANTOR'S FIGHT DONE OVER, off: what is his in his gorge painted anew with him: act1/cantor_anew.gd gorge)
+		if place.begins_with("floor8v3") and preload("res://scripts/act1/cantor_anew.gd").fights():
+			preload("res://scripts/act1/cantor_anew.gd").gorge(place, _pics)
 		# (THE CITY TOWN'S MOMENTS, the gatehouse's, city_gate.gd CITY_MOMENTS_GATE: the camp's gate laid in layers, its own picture
 		# of it swapped for their base)
 		# (FULL_WALLS: the faces of floors 3 to 5 made full in their sheets)

@@ -20,6 +20,8 @@ import type { WuSide } from './warrior_up';
 
 const B = CANTOR_BODY, R = CANTOR_REST;
 export const BELL_K = 2.5;
+/** The bell as it comes down on the rock: for a moment the largest thing in the picture; hauled out it is his own size again. */
+export function bellSwell(t: number): number { const k = (a: number, b: number): number => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); }; return 1 + 1.0 * k(0.72, 0.9) - 0.55 * k(1.06, 1.4) - 0.45 * k(1.6, 1.95); }
 /** A moment of a move: his bones, `H` where his right hand is off its shoulder, `U` the staff's way, `g` how far up it he holds it, `on` how much of it is
  *  planted (its foot at `F`), `l` how far his left hand is on it, `lg` how far under the right; and of his look what is said. */
 type Num = Partial<Record<Exclude<keyof Bones, 'lhIn' | 'rhIn' | 'rhx' | 'rhy' | 'rhz' | 'pt' | 'wAz' | 'wEl'>, number>>;
@@ -126,12 +128,16 @@ export function fightAt(list: string, t: number): Moment5 {
   const m = NEW[list], a = solved(m, t), b = solved(m, t - 1 / 30), q = (k: string): number => a.v[k] ?? BASE[k], k2 = (x: number): number => Math.max(-0.42, Math.min(0.42, x));
   const was = solved(m, t - 0.09).s.chest[2], [cf, cl] = a.s.chest, dot3 = (x: V3, y: V3): number => x[0] * y[0] + x[1] * y[1] + x[2] * y[2], hit = list === 'toll' ? t - T.hit : -1, fwd: V3 = [a.s.hips[0][0], a.s.hips[0][1], 0];
   const L: Look = { ...LOOK0, t, come: sub(a.s.pelvis, b.s.pelvis), lag: [k2(0.75 * dot3(was, cl)), k2(-0.75 * dot3(was, cf))], jaw: q('jaw'), sing: q('sing'), open: q('open'), shake: q('shake') + (hit > 0 ? 1.4 * Math.exp(-hit * 6) : 0), nod: [q('N0'), q('N1') + (hit > 0 ? 0.2 * ringing(hit, 1) : 0)], swing: q('swing') + (list === 'toll' && t > 1.8 ? ringing(t - 1.8, 0.4, 14) : 0), fling: q('fling'), clap: q('clap') + (hit > 0 ? ringing(hit, 0.8, 26) : 0),
-    wind: add(mul(fwd, q('W0')), [0, 0, q('W2')]), flutter: t, staff: { foot: a.foot, up: a.up }, leftOn: q('l') > 0.6, bellK: BELL_K, coded: true, rise: q('rise') };
+    wind: add(mul(fwd, q('W0')), [0, 0, q('W2')]), flutter: t, staff: { foot: a.foot, up: a.up }, leftOn: q('l') > 0.6, bellK: BELL_K * (list === 'toll' ? bellSwell(t) : 1), coded: true, rise: q('rise') };
   return { s: a.s, L };
 }
 export const CF_CANVAS = ANEW_CANVAS;
 export interface Pic { px: Px; ax: number; ay: number }
-export function fightPic(list: string, t: number, side: WuSide): Pic { const m = fightAt(list, t); return { px: paintAnew(m.s, m.L, anewStage(side)).px, ax: ANEW_CANVAS.ax, ay: ANEW_CANVAS.ay }; }
+export function fightPic(list: string, t: number, side: WuSide): Pic {
+  const m = fightAt(list, t), st = anewStage(side), big = list === 'toll' ? bellSwell(t) - 1 : 0;
+  // (down on the rock the bell is seen broad, its dark mouth toward us, its lip a hand deep in the sand)
+  if (big > 0) m.L = { ...m.L, bellTo: { to: norm([st.eye[0], st.eye[1], st.eye[2] * 0.25]), k: 0.62 * big, deep: 18 * big } };
+  return { px: paintAnew(m.s, m.L, st).px, ax: ANEW_CANVAS.ax, ay: ANEW_CANVAS.ay }; }
 /** Where his bell's lip, his mouth and his middle pipe's mouth are, in dots of his own frame (x the way he faces, y to his left, z up). */
 export function placesAt(list: string, t: number): { bell: V3; mouth: V3 } { const { s, L } = fightAt(list, t), b = bellAt(L, s.chest[1]); return { bell: add(b.hang, mul(b.down, 7 * BELL_K)), mouth: add(s.head, mul(s.face[0], 6)) }; }
 void CANTOR_STAND_LONG;

@@ -23,6 +23,7 @@ const ARCS := 4
 const DRAWN := 5
 const ROWS := 6
 const ALL := 7
+const WALL := 8
 const DARK := 0.86
 
 const GROUND := """
@@ -92,8 +93,14 @@ void vertex() { px = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	vec2 p = floor(px) + 0.5;
 	float on = floor_at(tile(p));
-	if (on < 0.05 || k <= 0.0) { discard; }
-	if (mode == 5) {
+	if (mode == 8) {
+		// (while he fights the rock round his ground stands a tone deeper: he and what glows are read before it)
+		vec2 far = (tile(p) - c) / a.x;
+		float deep = (1.0 - on) * k * clamp((1.0 - dot(far, far)) * 2.0, 0.0, 1.0);
+		if (deep < 0.02) { discard; }
+		COLOR = vec4(0.13, 0.04, 0.16, deep * 0.4);
+	} else if (on < 0.05 || k <= 0.0) { discard; }
+	else if (mode == 5) {
 		vec2 s = vec2(p.x - (c.x - c.y) * 32.0, (p.y - (c.x + c.y) * 16.0) / 0.5);
 		float r = length(s) + 1.0, u = (r - 40.0) / a.x;
 		// (it runs in: the whole of it wound on toward him)
@@ -149,6 +156,8 @@ var rules = null             # cantor_fight.gd
 var mid := Vector2.ZERO
 ## (the middle of the pattern that lies there, and of the next: he sings it where the hero is, so that no corner of the gorge is out of it)
 var heart := Vector2.ZERO
+## (how much deeper the rock round him stands, 0 to 1)
+var deeper := 0.0
 var _heart := Vector2.ZERO
 var clock := 0.0
 var things: Array = []
@@ -225,6 +234,9 @@ func begin(who, by) -> void:
 	for i in _n * _n:
 		_open[i] = 1 if im.get_pixel(i % _n, i / _n).r > 0.5 else 0
 	_box = Vector4(o.x, o.y, n, n)
+	var eye := Eye.new()
+	eye.f = self
+	add_child(eye)
 	_grains = Grains.new()
 	_grains.f = self
 	add_child(_grains)
@@ -376,9 +388,10 @@ func _runs(o: Vector2, way: Vector2, far: float) -> float:
 
 ## The bell on the rock: the rock's crust leaps round it, the sand runs out in rings.
 func bell(at: Vector2, _from: Vector2, r: float) -> void:
-	for i in 7:
-		var a := TAU * i / 7.0 + 0.3
-		burst(at + Vector2.from_angle(a) * r * 0.75, 0.0 if i % 2 else 0.03, 0.45 if sin(a + PI / 4.0) > -0.1 else 0.95)
+	# (a ring of it springs up a hand high, all round: the bell itself stays to be seen in the midst)
+	for i in 14:
+		var a := TAU * i / 14.0 + 0.2
+		burst(at + Vector2.from_angle(a) * r * (0.86 + 0.1 * (i % 2)), 0.02 * (i % 3), 0.24 if sin(a + PI / 4.0) > -0.2 else 0.42)
 	things.append({"kind": "rings", "at": at, "t": 0.0, "dur": 1.5, "r": r})
 	_chips(at, 9, 2.4)
 	_lights.append([at, 120.0, 0.8, 0.0, 0.4])
@@ -533,6 +546,9 @@ func _run(dt: float) -> bool:
 	if not is_instance_valid(m) or m.dead:
 		over = true
 		sunk = false
+	deeper = move_toward(deeper, 0.0 if over or m == null else 1.0, dt / 1.6)
+	if deeper > 0.0 and m != null:
+		_ask("wall", WALL, mid, 15.0, {"a": Vector4(14.0, 0, 0, 0), "k": deeper})
 	sun = move_toward(sun, 1.0 if sunk else 0.0, dt / (3.0 if sunk else 2.6))
 	if plate >= 0:
 		plate_t += dt
@@ -827,6 +843,37 @@ class Grains extends Node2D:
 			draw_rect(Rect2(s.x, s.y, q[3] + 1.0, 1.0), Color(0.2, 0.1, 0.16, 0.5))
 			draw_rect(Rect2(s.x, s.y - roundf(q[1]) - q[3], q[3], q[3]), q[2])
 		f._dots = []
+
+
+## THE PICTURE A LITTLE HIGHER while he fights, so that his pipes never leave it: as far up as his crown asks, no further than keeps the hero clear of the buttons.
+## (after the hero has set his camera, each frame: hero.gd _process)
+class Eye extends Node:
+	const TOP := 46.0
+	const FOOT := 104.0
+	const LEAN := 110.0
+	var f
+	var lean := 0.0
+
+	func _init() -> void:
+		process_priority = 100
+
+	func _process(dt: float) -> void:
+		var m = f.m
+		var hero = f.P.hero
+		var cam: Camera2D = hero._cam if hero != null else null
+		if cam == null:
+			return
+		var to := 0.0
+		if m != null and is_instance_valid(m) and not m.dead and m.get("cine") == null and hero.alive and hero.world.distance_to(m.world) < 12.0:
+			var H: float = f.get_viewport().get_visible_rect().size.y / cam.zoom.y
+			var c: float = cam.global_position.y + cam.offset.y
+			var high: float = 176.0 + (m.h2.lift(m) if m.h2 != null else 0.0) + (62.0 if m.h2 != null and m.h2.act != null and str(m.h2.acts()[m.h2.act["i"]]["id"]) == "cantor:chord" else 0.0)
+			var short: float = m.position.y - high - (c - H / 2.0 + TOP / cam.zoom.y)
+			var room: float = c + H / 2.0 - FOOT / cam.zoom.y - hero.position.y
+			to = clampf(short, -minf(LEAN, maxf(0.0, room)), 0.0)
+		lean += (to - lean) * (1.0 - exp(-dt * 3.2))
+		if absf(lean) > 0.5:
+			cam.offset.y += roundf(lean)
 
 
 func _lay() -> void:

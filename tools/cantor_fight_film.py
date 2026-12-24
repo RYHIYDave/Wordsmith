@@ -12,6 +12,6 @@ for i, (a, n) in enumerate(marks):
     z = marks[i + 1][0] if i + 1 < len(marks) else B
     s, e = (a - A) / 30, (min(z, a + 75) - A) / 30
     if e > 0: f.append(f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='{NAME[n]}':fontsize=17:fontcolor=white:box=1:boxcolor=0x140a1ecc:boxborderw=6:x=(w-tw)/2:y=52:enable='between(t,{max(0, s):.2f},{e:.2f})'")
-vf = ','.join(f) if f and '--nocaptions' not in sys.argv else 'null'
+vf = ','.join(f) if f and "--nocaptions" not in sys.argv else 'null'
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', '30', '-start_number', str(A), '-i', f'{D}/frames/%05d.jpg', '-ss', f'{A / 30:.3f}', '-i', f'{D}/m.avi', '-map', '0:v', '-map', '1:a', '-frames:v', str(B - A + 1), '-shortest', '-vf', vf, '-c:v', 'libx264', '-preset', 'slow', '-b:v', os.environ.get('RATE', '1150k'), '-maxrate', '2400k', '-bufsize', '4800k', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', OUT], check=True)
 print(OUT, f'{(B - A + 1) / 30:.1f} s, {os.path.getsize(OUT) / 1e6:.1f} MB')

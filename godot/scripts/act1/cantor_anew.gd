@@ -32,6 +32,7 @@ uniform vec4 blade = vec4(0.0);
 // (a copy: its picture's box on the sheet, and how near it is to its blow, 0 to 1: its edge burns)
 uniform vec4 box = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float strikes = 0.0;
+uniform float edge = 0.0;
 void fragment() {
 	if (cut_off(world)) {
 		discard;
@@ -50,6 +51,15 @@ void fragment() {
 			}
 			if (least < 0.5) c = vec4(mix(c.rgb, vec3(1.0, 0.31, 0.54), strikes), 1.0);
 		}
+	}
+	// (one lit edge along him, from up on the left: pipes, bell and shoulder stand out from the wall)
+	if (edge > 0.0 && c.a > 0.5) {
+		vec2 at = UV - TEXTURE_PIXEL_SIZE * vec2(2.0, 2.0);
+		bool in1 = at.x > box.x && at.y > box.y;
+		float a1 = in1 ? texelFetch(ink, ivec2(int(texture(TEXTURE, at).r * 255.0 + 0.5), 0), 0).a : 0.0;
+		vec2 nx = UV - TEXTURE_PIXEL_SIZE;
+		float a2 = nx.x > box.x && nx.y > box.y ? texelFetch(ink, ivec2(int(texture(TEXTURE, nx).r * 255.0 + 0.5), 0), 0).a : 0.0;
+		if (a1 < 0.5 && a2 > 0.5) c.rgb = mix(c.rgb, vec3(1.0, 0.86, 0.6), edge);
 	}
 	if (blade.w > 0.0) {
 		c.rgb = mix(c.rgb, vec3(1.0, 0.95, 0.86), blade.w * step(length(floor(world / 2.0) * 2.0 - blade.xy) + 9.0 * fract(sin(dot(floor(world / 4.0), vec2(12.9898, 78.233))) * 43758.5453), blade.z));
@@ -73,6 +83,16 @@ static func mine(art) -> bool:
 
 static func fights() -> bool:
 	return CANTOR_FIGHT and CANTOR_ANEW
+
+
+## His bells, his horn, the singing stones, his chant in the wall: the new picture of each in the stead of today's (tools/bake_cantor_gorge.ts).
+static func gorge(place: String, pics: Dictionary) -> void:
+	var G: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/act1/cantor_gorge.json"))
+	var tex: Texture2D = load("res://assets/act1/cantor_gorge.png")
+	var to: Dictionary = G["layings"].get(place, {})
+	for k in to:
+		var p: Array = G["pics"][to[k]]
+		pics[k] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5]), "sheet": tex}
 
 
 ## His rules as his fight begins (monster.gd setup): his own beside those of before; null, those.
@@ -148,6 +168,12 @@ static func shows(m, _list: String, _i: int) -> void:
 			var w = load("res://scripts/act1/cantor_fight_fx.gd").Sweep.new()
 			w.of = m
 			m.add_child(w)
+		var tex: Texture2D = m._sprite.texture
+		if tex is AtlasTexture and tex != M.get_meta("of", null):
+			M.set_meta("of", tex)
+			var all: Vector2 = tex.atlas.get_size()
+			M.set_shader_parameter("box", Vector4(tex.region.position.x / all.x, tex.region.position.y / all.y, tex.region.end.x / all.x, tex.region.end.y / all.y))
+			M.set_shader_parameter("edge", 0.0 if m.dead else 0.75)
 		M.set_shader_parameter("row", float(m.h2.gone_voices()) if m.h2 != null and m.h2.has_method("gone_voices") else 0.0)
 		# (struck, he is lit where the blade lands, no more)
 		var on: bool = m._flash > 0.0

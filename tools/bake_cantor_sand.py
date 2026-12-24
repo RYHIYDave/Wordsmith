@@ -39,7 +39,7 @@ for n, i, im, ax, ay in allp:
     place.append((im, x, y)); at.setdefault(n, {})[i] = [x, y, im.width, im.height, ax, ay]; x += im.width + 2; row = max(row, im.height)
 sheet = Image.new('RGBA', (SW, y + row)); [sheet.paste(im, (a, b)) for im, a, b in place]
 # ---- the plates: R, the sand's height; the middle of the picture the middle of his ground; `SPAN` tiles across ----
-N, SPAN, UNIT = 256, 21.0, 8.2
+N, SPAN, UNIT = 256, 21.0, 10.4
 yy, xx = np.mgrid[0:N, 0:N]; tx, ty = (xx + 0.5) / N * SPAN - SPAN / 2, (yy + 0.5) / N * SPAN - SPAN / 2
 # (on the screen: x across, y down, so that a pattern stands as it was drawn)
 SX, SY = (tx - ty) / math.sqrt(2) / UNIT, (tx + ty) / math.sqrt(2) / UNIT
@@ -48,7 +48,8 @@ def plate(k):
     a, b = (SX + SY) * 0.92, (SY - SX) * 0.92
     if k == 0: return c(2, a) * c(3, b) + c(3, a) * c(2, b) - 0.12
     if k == 1: r, t = np.hypot(SX, SY), np.arctan2(SY, SX); return np.cos(math.pi * 3.1 * r - 0.6) + 1.05 * np.cos(5 * t + math.pi / 2) * np.clip(r * 2.2, 0, 1)
-    return c(1, a) * c(4, b) - c(4, a) * c(1, b) + 0.1
+    # (a rose of seven about one ring. It was the plate that has a cross in a wheel at its middle: none of the patterns may hold one, nor a cross with bent arms)
+    r, t = np.hypot(SX, SY), np.arctan2(SY, SX); return np.cos(math.pi * 2.7 * r + 0.5) - 0.95 * np.cos(7 * t + 0.4) * np.clip((r - 0.12) * 2.4, 0, 1)
 out = []; cells = []
 for k in range(3):
     v = plate(k); st = SPAN / N; g = np.hypot(*np.gradient(v, st)); d = np.abs(v) / np.maximum(g, 0.16); h = np.clip(1.3 - d / 0.36, 0, 1) ** 0.8; out.append((h * 255).astype(np.uint8))
