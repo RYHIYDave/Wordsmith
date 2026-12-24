@@ -116,7 +116,8 @@ function tube(T: TubeAt): Tube {
       if (T.eyes && e < 14) e = Math.min(e, eyeNear(x, y, z, i)[0]);
       if (T.torn && s < 26) e += (vn(x * 0.16, y * 0.16, z * 0.16) - 0.35) * (26 - s) * 0.9;
     }
-    return e * 0.86;
+    if (T.m === M.flow && e < 14) e += (vn(x * 0.06, y * 0.06, z * 0.06 + sd) - 0.5) * 16;
+    return e * (T.m === M.flow ? 0.6 : 0.86);
   };
   return { c, R: R + 10, d, id: ids++, soft: T.m !== M.wood && T.m !== M.iron, P, rad, near, len, at: (x, y, z, h) => {
     const [, s, phi, r] = polar(x, y, z); h.m = T.m; h.s = s; h.phi = phi; h.tag = sd; h.q = [s, phi * r, r];
@@ -318,7 +319,7 @@ const settMid = (i: number, j: number): [number, number] => { const a = i + 0.5 
 const sett = (x: number, z: number): [number, number, number] => { const a = (x + z) / P0 - PA, b = (z - x) / P0 - PB, i = Math.floor(a), j = Math.floor(b), fa = a - i, fb = b - j; return [i, j, Math.min(fa, 1 - fa, fb, 1 - fb) * 22]; };
 /** How far a place is outside a bite (below 0: in it): scalloped as his teeth went in, one deeper, one less. */
 export function biteAt(b: Bite, x: number, z: number, sd = 0): number {
-  const u = (x - b.x) / b.rx, w = (z - b.z) / b.rz, a = Math.atan2(w, u), n = Math.round((b.rx + b.rz) / 12.5), f = (a / (Math.PI * 2)) * n + 50.5, i = Math.floor(f), t = f - i - 0.5, deep = 9 + 25 * h3(i, Math.round(b.x), 31 + sd) ** 1.3;
+  const u = (x - b.x) / b.rx, w = (z - b.z) / b.rz, a = Math.atan2(w, u), n = Math.round((b.rx + b.rz) / 15), f = (a / (Math.PI * 2)) * n + 50.5, i = Math.floor(f), t = f - i - 0.5, deep = (12 + 24 * h3(i, Math.round(b.x), 31 + sd)) * (0.75 + 0.75 * Math.abs(Math.sin(a)));
   return (Math.hypot(u, w) - 1) * Math.min(b.rx, b.rz) - deep * (1 - Math.min(1, Math.abs(t) * 2.05)) ** 0.8 + (vn(x * 0.09, z * 0.09, 4) - 0.5) * 6;
 }
 function stone(S: StoneAt): Solid {
@@ -364,7 +365,7 @@ export interface WaveAt { z: number; high: number; x0: number; x1: number }
 function wave(w: WaveAt): Solid {
   const B0 = FIELD.water, top = (x: number): number => w.high * (0.84 + 0.22 * vn(x * 0.005, 3, 1) + 0.05 * vn(x * 0.03, 5, 1)) * sm(w.x0 - 40, w.x0 + 160, x) * sm(w.x1 + 40, w.x1 - 160, x);
   const D = (x: number, y: number, z: number): number => { const h = Math.max(4, top(x)), k = (y - B0) / h, Z = z - w.z - (vn(x * 0.012, 1, 7) - 0.5) * 90, curl = 92 * Math.max(0, k) ** 3 - 40 * Math.sin(Math.min(1, Math.max(0, k)) * 3.1) + 30 * (1 - Math.min(1, Math.max(0, k))) ** 3, front = Z - curl - (vn(x * 0.035, y * 0.012, 3) - 0.5) * 16; return Math.max(smax(front, y - B0 - h + 9 * vn(x * 0.07, 1, z * 0.07) + h * 0.62 * (Math.max(0, 40 - Z) / 150) ** 1.7, 26), -Z - 150, B0 - 8 - y) * 0.5; };
-  return { c: [(w.x0 + w.x1) / 2, 40, w.z - 20], R: (w.x1 - w.x0) / 2 + 190, id: ids++, d: D, at: (x, y, z, h) => { h.m = M.wave; h.q = [x, y, z]; h.s = (y - B0) / Math.max(20, top(x)); h.tag = 0; h.phi = z - w.z - (vn(x * 0.012, 1, 7) - 0.5) * 90; } };
+  return { c: [(w.x0 + w.x1) / 2, 40, w.z - 20], R: (w.x1 - w.x0) / 2 + 190, id: ids++, d: D, at: (x, y, z, h) => { h.m = M.wave; h.q = [x, y, z]; h.s = (y - B0) / Math.max(20, top(x)); h.tag = 0; const k = cl(h.s); h.phi = z - w.z - (vn(x * 0.012, 1, 7) - 0.5) * 90 - 92 * k ** 3 + 40 * Math.sin(k * 3.1) - 30 * (1 - k) ** 3; } };
 }
 
 // --- the whole picture ---------------------------------------------------------------------------------------------------------------------------------------
@@ -388,6 +389,10 @@ export interface SceneAt {
   wave?: WaveAt; back?: BackAt; cut?: number;
   /** A shade on the stone before the thing itself: from, to, how wide. */
   shades?: [V, V, number][];
+  /** Where his eye has burst: what flies from it, how far. */
+  burst?: [V, number][];
+  /** Slime lying on the stone: where, how far it ran. */
+  splats?: [number, number, number][];
   /** Slime (or water) along a way through the air. */
   streams?: { pts: V[]; r: number; n: number; seed: number; water?: boolean }[];
 }
@@ -494,7 +499,7 @@ export function paint(sc: SceneAt, plate: Plate | null, step = 1): { w: number; 
         const near2 = hit.tag === 2 ? 0 : cl(1 + hit.s / 16), v = (0.5 + 0.34 * Math.max(0.0, sh) * (dusk0)) * (1 - occ * 0.5) * (night + 0.3) * (1 - 0.35 * near2 * h3(Math.floor(p[0] / 5), Math.floor(p[2] / 9), 6)), [, , ed] = sett(p[0], p[2]);
         const g = gold * 1.3, gb = g > 0.9 ? 5 : g > 0.64 ? 4 : g > 0.42 ? 3 : g > 0.22 ? 2 : g > 0.1 ? 1 : 0, G = GOLD[gb]; void ed;
         for (let i = 0; i < 3; i++) col[o * 3 + i] = Math.min(255, tx[i] * v * (i === 2 ? 1.06 : 1) + G[i] * (0.25 + (tx[i] / 255) * 0.75));
-        if (hit.tag === 0) for (const b of sc.stone?.bites ?? []) { const u = (p[0] - b.x) / b.rx, w = (p[2] - b.z) / b.rz, rr = (Math.hypot(u, w) - 1) * Math.min(b.rx, b.rz); if (rr > 62 || rr < 0) continue; const nn = Math.round((b.rx + b.rz) / 12.5), f = (Math.atan2(w, u) / 6.28319) * nn + 50.5, i2 = Math.floor(f), t = (f - i2 - 0.5) * (Math.hypot(u, w) * 6.28 * b.rx) / nn, dp = h3(i2, Math.round(b.x), 31), l = 22 + 38 * dp, wd = 2.6 * (1 - rr / l); if (rr < l && Math.abs(t + 1) < wd) for (let i = 0; i < 3; i++) col[o * 3 + i] *= 0.36; else if (rr < l && t > 0 && t < wd + 1.2) for (let i = 0; i < 3; i++) col[o * 3 + i] = Math.min(255, col[o * 3 + i] * 1.5 + 12); }
+        if (hit.tag === 0) for (const b of sc.stone?.bites ?? []) { const u = (p[0] - b.x) / b.rx, w = (p[2] - b.z) / b.rz, rr = (Math.hypot(u, w) - 1) * Math.min(b.rx, b.rz); if (rr > 62 || rr < 0) continue; const nn = Math.round((b.rx + b.rz) / 15), f = (Math.atan2(w, u) / 6.28319) * nn + 50.5, i2 = Math.floor(f), t = (f - i2 - 0.5) * (Math.hypot(u, w) * 6.28 * b.rx) / nn, dp = h3(i2, Math.round(b.x), 31), l = 22 + 38 * dp, wd = 2.6 * (1 - rr / l); if (rr < l && Math.abs(t + 1) < wd) for (let i = 0; i < 3; i++) col[o * 3 + i] *= 0.36; else if (rr < l && t > 0 && t < wd + 1.2) for (let i = 0; i < 3; i++) col[o * 3 + i] = Math.min(255, col[o * 3 + i] * 1.22 + 6); }
         // (wet where the water has gone over it: his light lies in it)
         if (sc.stone?.hop && hit.tag === 0) { const H0 = sc.stone.hop, rr2 = Math.hypot(p[0] - H0.x, p[2] - H0.z) / H0.r, [, , e3] = sett(p[0], p[2]); const br3 = vn(p[0] * 0.045, 4, p[2] * 0.045); if (rr2 < 1.3 && br3 > 0.36 + rr2 * 0.2 && e3 < 0.5 + 5 * (br3 - 0.4) * (1.5 - rr2)) { const f = 1.45 - rr2 + (vn(p[0] * 0.05, 1, p[2] * 0.05) - 0.5) * 0.7; if (f > 0.3) { const c = IRIS[f > 0.85 ? 5 : f > 0.55 ? 4 : 3]; for (let i = 0; i < 3; i++) col[o * 3 + i] = c[i]; gl[o] = 1; return; } } }
         const pool = vn(p[0] * 0.03, p[2] * 0.05, 17); if (pool > 0.62 && near > 0.16) for (let i = 0; i < 3; i++) col[o * 3 + i] = lerp(col[o * 3 + i], GOLD[4][i], cl(near * 0.7) * (vn(p[0] * 0.05, p[2] * 0.4, 5) > 0.55 ? 0.42 : 0.1));
@@ -509,7 +514,7 @@ export function paint(sc: SceneAt, plate: Plate | null, step = 1): { w: number; 
     else if (m === M.wood) { const g = vn(q[0] * 0.03, q[1] * 0.7, q[2] * 0.7 + hit.tag); lift = (g - 0.5) * 0.5 + 0.12; wet = 0.35; if (vn(q[0] * 0.07, q[1] * 0.1, q[2] * 0.1 + 3) > 0.7) R = MOSS; }
     else if (m === M.iron) { lift = 0.06 + (vn(q[0] * 0.2, q[1] * 0.2, q[2] * 0.2) - 0.5) * 0.3; wet = 0.5; } else if (m === M.rag) lift = (vn(q[0] * 0.2, q[1] * 0.05, q[2] * 0.2) - 0.5) * 0.4;
     else if (m === M.dead) { lift = 0.3; wet = 0.4; }
-    else if (m === M.flow) { lift = (vn(hit.phi * 1.6, hit.s * 0.012, hit.tag) - 0.5) * 1.1 - 0.16; wet = 0.7; }
+    else if (m === M.flow) { const st = vn(Math.cos(hit.phi) * 9, Math.sin(hit.phi) * 9 + hit.tag, hit.s * 0.011); lift = (st - 0.5) * 1.5 - 0.1 + (st > 0.66 && vn(hit.phi * 6, hit.s * 0.05, 3) > 0.55 ? 0.6 : 0); wet = 0.3; }
     else if (m === M.goo) { lift = (vn(hit.s * 0.05, hit.phi * 1.3, hit.tag) - 0.5) * 0.7 + 0.22; wet = 1; }
     else if (m === M.wave) {
       // (black glass, his light through its middle, water drawn up it in long lines; its crest torn over forward)
@@ -519,8 +524,8 @@ export function paint(sc: SceneAt, plate: Plate | null, step = 1): { w: number; 
       const f = vn(q[0] * 0.05, q[2] * 0.05, 3) * 0.55 + vn(q[0] * 0.17, q[1] * 0.05, 7) * 0.45, torn = vn(q[0] * 0.022, 1, 5) * 0.5 + vn(q[0] * 0.11 + q[1] * 0.02, q[1] * 0.03, 7) * 0.5, lip = n[1] < 0.55 && n[2] > 0.2; void f;
       // (its crest: broken foam, never a white band; long rags of it drawn down the face)
 const back = hit.phi, pat = vn(q[0] * 0.03, q[2] * 0.05, 5) * 0.5 + vn(q[0] * 0.1, q[1] * 0.05 + q[2] * 0.13, 7) * 0.5; void torn; void lip;
-      if (back < 24 && n[1] > 0.5) { c = WATERS[cl(Math.floor(1.2 + line * 1.6 + (fine > 0.62 ? 1 : 0)), 0, 3)]; if (pat > 0.6 + (24 - back) * 0.0022) c = WATERS[pat > 0.68 ? 5 : 4]; }
-      else if (k > 0.9 - Math.max(0, pat - 0.5) * 1.5 && pat > 0.4) c = WATERS[pat > 0.56 ? 6 : pat > 0.47 ? 5 : 4]; else if (k > 0.5 && fine > 0.86) c = WATERS[5];
+      if (back < -14 && n[1] > 0.4) { c = WATERS[cl(Math.floor(1.2 + line * 1.6 + (fine > 0.62 ? 1 : 0)), 0, 3)]; if (pat > 0.6 + (-14 - back) * 0.0022) c = WATERS[pat > 0.68 ? 5 : 4]; }
+      else if (k > Math.max(0.74, 0.92 - Math.max(0, pat - 0.5) * 1.2) && pat > 0.4) c = WATERS[pat > 0.56 ? 6 : pat > 0.47 ? 5 : 4]; else if (k > 0.5 && fine > 0.86) c = WATERS[5];
       for (let i = 0; i < 3; i++) col[o * 3 + i] = c[i]; return;
     } else if (m === M.arm) {
       const u = (Math.cos(hit.phi) + 1) / 2 + (vn(hit.s * 0.045, hit.phi, hit.tag) - 0.5) * 0.3; R = u > 0.62 ? R7.belly : u > 0.52 ? R7.drowned : R7.back; if (u > 0.52) lift = -0.08;
@@ -593,6 +598,10 @@ const back = hit.phi, pat = vn(q[0] * 0.03, q[2] * 0.05, 5) * 0.5 + vn(q[0] * 0.
       for (let i = 0; i < 3; i++) col[o * 3 + i] = c[i];
     }
   }
+  for (const [sx, sz, sr] of sc.splats ?? []) for (let o = 0; o < L0; o++) {
+    if (mt[o] !== M.stone) continue; const X = o % W, Y = Math.floor(o / W), ox = sc.mid[0] + (X + 0.5 - W / 2) / K, oy = dot(sc.mid, UP) - (Y + 0.5 - H / 2) / K, z = -oy * 0.5 - dep[o] * C30, x1 = ox - sx, z1 = z - sz, a = Math.atan2(z1, x1), e = Math.hypot(x1, z1) / sr, lim = 0.42 + 0.62 * vn(Math.cos(a) * 2.6 + sx, Math.sin(a) * 2.6 + 9, 4) + 0.25 * (vn(Math.cos(a) * 7 + 3, Math.sin(a) * 7, sx) - 0.4);
+    if (e > lim) continue; const q = lim - e, g = vn(ox * 0.05, z * 0.1, 8), c = q < 0.05 ? R7.slime[2] : q < 0.12 && z1 < 0 ? R7.spit[5] : g > 0.7 ? R7.slime[5] : g > 0.42 ? R7.slime[4] : R7.slime[3]; for (let i = 0; i < 3; i++) col[o * 3 + i] = g > 0.77 ? R7.spit[6][i] : c[i];
+  }
   for (const [a, b, w] of sc.shades ?? []) for (let o = 0; o < L0; o++) {
     if (mt[o] !== M.stone) continue; const X = o % W, Y = Math.floor(o / W), ox = sc.mid[0] + (X + 0.5 - W / 2) / K, oy = dot(sc.mid, UP) - (Y + 0.5 - H / 2) / K, z = -oy * 0.5 - dep[o] * C30, ux = b[0] - a[0], uz = b[2] - a[2], t = cl(((ox - a[0]) * ux + (z - a[2]) * uz) / (ux * ux + uz * uz)), d = Math.hypot(ox - a[0] - ux * t, z - a[2] - uz * t) + (vn(ox * 0.06, z * 0.09, 2) - 0.5) * 9;
     if (d < w * (1 - 0.35 * t)) for (let i = 0; i < 3; i++) col[o * 3 + i] *= i === 2 ? 0.42 : 0.3;
@@ -631,9 +640,25 @@ const back = hit.phi, pat = vn(q[0] * 0.03, q[2] * 0.05, 5) * 0.5 + vn(q[0] * 0.
   }
   for (const s of sc.streams ?? []) {
     const r = rnd(s.seed), P = spline(s.pts, 60);
+    if (!s.water) {
+      // (slime: a torn flood of gobs, thick where it leaves him, broken into rags and drops toward its end; darker where it is deep)
+      for (let i = 0; i < s.n; i++) {
+        const u = Math.min(0.995, (i / s.n) * 0.8 + 0.2 * r()), f = u * 60, k = Math.floor(f), a = P[k], b = P[Math.min(60, k + 1)], [X0, Y0, t0] = onPic(a), [X1, Y1] = onPic(b), w = Math.atan2(Y1 - Y0, X1 - X0), wide = s.r * K * (0.75 + 0.35 * Math.sin(u * 9) + 0.5 * u), off = (r() + r() - 1) * wide * 1.15, z = (2 + 11 * r() ** 2.2) * K * (1.2 - 0.75 * u), l = z * (1.3 + 2.4 * r()), cx = X0 - Math.sin(w) * off, cy = Y0 + Math.cos(w) * off + (r() < 0.25 ? r() * 26 * K : 0), ca = Math.cos(w), sa = Math.sin(w), deep = 1 - Math.abs(off) / (wide * 1.2), g = isGold(a);
+        for (let y = -l; y <= l; y++) for (let x = -l; x <= l; x++) { const q = x * ca + y * sa, v = -x * sa + y * ca, h = z * Math.sqrt(Math.max(0, 1 - (q / l) ** 2)) * (0.6 + 0.8 * vn(q * 0.16 + i * 3, i, 2)); if (Math.abs(v) > h) continue; const n = v / (h + 0.4); let c = (i % 5 < 2 ? R7.slime : i % 5 < 4 ? R7.spit : R7.melt)[cl(Math.floor(3.7 - n * 1.6 - deep * 1.1 + (h3(i, 1, 2) - 0.5) * 1.6), 1, 6)]; if (n < -0.55 && q > -l * 0.3 && q < l * 0.25) c = R7.spit[6]; if (g > 0.3) c = mix(c, GOLD[4], cl(g * 0.35)); plot(cx + x, cy + y, t0 - 8, c); }
+      }
+      continue;
+    }
     for (let i = 0; i < s.n; i++) {
       const u0 = r() * 0.86, l = 0.04 + 0.13 * r(), a = r() * 6.283, q = r() ** 0.8 * s.r * 1.25, w = (0.7 + 3.4 * r() ** 2.4) * K, n = Math.ceil(l * 60 * 14);
       for (let e = 0; e < n; e++) { const u = Math.min(1, u0 + (l * e) / n), f = u * 60, k = Math.min(59, Math.floor(f)), t = f - k, g0 = 0.35 + 0.95 * vn(u * 7, s.seed, 3) + 0.35 * u, p: V = [lerp(P[k][0], P[k + 1][0], t) + Math.cos(a) * q * g0, lerp(P[k][1], P[k + 1][1], t) + Math.sin(a) * q * g0, lerp(P[k][2], P[k + 1][2], t)], [X, Y, tt] = onPic(p), th = w * Math.sin(Math.PI * Math.min(1, (e / n) * 0.9 + 0.1)), g = isGold(p); for (let y = -th; y <= th; y++) { const c = (s.water ? WATERS : R7.spit)[cl(Math.floor(3.4 - (y / (th + 0.4)) * 1.6 + (i % 3) * 0.7), 1, 6)]; if (vn(u * 26 + i, i, 3) > 0.3 + u * 0.2) plot(X, Y + y, tt - 4, mix(c, GOLD[4], cl(g * 0.4)), 0.92); } }
+    }
+  }
+  for (const [b, far] of sc.burst ?? []) {
+    // (it goes in gobs, no two alike, torn out long; hot near the wound, raw and dark further off; never a ring of rays)
+    const r = rnd(77), [X, Y, t] = onPic(b);
+    for (let i = 0; i < 210; i++) {
+      const lump = Math.floor(r() * 9), a = lump * 0.71 + 0.4 + (r() - 0.5) * 1.1, q = r() ** 1.5, d = far * K * (0.12 + q * (0.5 + 0.6 * h3(lump, 5, 9))), z = (2.2 + 9 * r() ** 2.6) * K * (1.15 - q * 0.7), l = z * (1.2 + 2.2 * r()), cx = X + Math.cos(a) * d, cy = Y - Math.sin(a) * d * 0.86 + q * q * far * K * 0.34, ca = Math.cos(a), sa = -Math.sin(a) * 0.86 + q * 0.6, R = q < 0.24 ? IRIS : i % 5 < 2 ? R7.sclera : i % 5 < 4 ? R7.raw : R7.lid;
+      for (let y = -l; y <= l; y++) for (let x = -l; x <= l; x++) { const u = x * ca + y * sa, v = -x * sa + y * ca, w = z * (1 - Math.max(0, u / l) * 0.2) * Math.sqrt(Math.max(0, 1 - (u / l) ** 2)) * (0.7 + 0.6 * vn(u * 0.2 + i, i, 2)); if (Math.abs(v) > w) continue; plot(cx + x, cy + y, t - 60, R[cl(Math.floor(4.6 - (x * 0.5 + y) / z * 1.1 - q * 1.1), 1, 6)]); }
     }
   }
   for (const s of sc.drops ?? []) {
