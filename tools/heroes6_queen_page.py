@@ -1,7 +1,7 @@
 # THE NECROMANCER AS THE QUEEN: THE PAGE. python3 tools/heroes6_queen_page.py <scratch> <out.jpg>
 #   <scratch>/necromancer_pick.png  his pick (docs/mockups/heroes6_art of design/heroes6-necromancer-scythe)
 #   <scratch>/cuts/   her figures (tools/heroes6_queen_look.ts, CUTS=)       <scratch>/act/  her dead and the wheel (tools/heroes6_necromancer_actors.ts)
-#   <scratch>/plates/ the floors, empty and with the Brawler and the Mage (godot --only=queenplate)
+#   <scratch>/plates/ the floors, empty and with the Brawler and the Mage (godot --only=queenplate; f4w_empty.png: floor 4's new hall, art/floor4-anew, emptied by tools/heroes6_necromancer_plate.py)
 import json, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -32,7 +32,7 @@ def head(a, b=''):
     global y
     d.text((24, y), a, font=F(42), fill=TEAL); d.text((24 + d.textlength(a, font=F(42)) + 24, y + 10), b, font=F(29, False), fill=SOFT); y += 64
 # --- (a) his pick and she
-DK = (34, 32, 46); pick = Image.open(f'{S}/necromancer_pick.png').convert('RGB'); PH = 108
+DK = (34, 32, 46); pick = Image.open(f'{S}/necromancer_pick.png').convert('RGB'); PH = 122
 head('THE NECROMANCER, THE QUEEN', 'left your pick, right the new painting, the same size')
 def pane(im, x, k=6, wide=96): page.paste(up(im, k), (x, y))
 def picked(x0): p = pick.crop((x0, 96, x0 + 384, 480)).resize((96, 96), 0); o = Image.new('RGB', (96, PH), DK); o.paste(p, (0, PH - 96)); q = ImageDraw.Draw(o); q.rectangle((0, PH - 96, 34, PH - 90), fill=DK); return o
@@ -49,24 +49,26 @@ y += 138 * 3 + 26
 # --- (c) at one times, on three floors
 head('ON THE PHONE, TRUE SIZE', 'the Brawler, she, the Mage, on a dark, a warm and a pale floor')
 def hero(f, who):
-    a, b = np.asarray(plate(f, who)).astype(int), np.asarray(plate(f)).astype(int); H, Wd = a.shape[:2]; cx, cy = Wd // 2, H // 2; m = np.abs(a - b).max(-1) > 7; k = np.zeros_like(m); k[cy - 84:cy + 26, cx - 46:cx + 46] = 1; m &= k
-    im = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3)); return Image.merge('RGBA', (*plate(f, who).split(), im)), cx, FOOT
-FOOT = 0
+    """Cut out of the game's own picture: what is not there when nobody stands there (his feet: the middle of the screen, 316 down)."""
+    a, b = np.asarray(plate(f, who)).astype(int), np.asarray(plate(f)).astype(int); cx, cy = 633, 316; m = np.abs(a - b).max(-1) > 26; k = np.zeros_like(m); k[cy - 80:cy + 12, cx - 40:cx + 40] = 1; m &= k
+    im = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3)); q = np.asarray(im) > 0; keep = np.zeros_like(q); todo = [(cy - 30, x) for x in range(cx - 12, cx + 12) if q[cy - 30, x]]
+    while todo:
+        yy, xx = todo.pop()
+        if q[yy, xx] and not keep[yy, xx]: keep[yy, xx] = 1; todo += [(yy + 1, xx), (yy - 1, xx), (yy, xx + 1), (yy, xx - 1)]
+    im = Image.fromarray((keep * 255).astype(np.uint8)); return Image.merge('RGBA', (*plate(f, who).split(), im)), cx, cy
 def at_one():
-    global FOOT
-    for i, (f, w) in enumerate(((2, 'floor 2'), (4, 'floor 4'), (18, 'floor 18'))):
-        bg = plate(f); FOOT = json.load(open(f'{S}/plates/foot.json'))[str(f)]; cx = bg.width // 2; p = lay(bg, [(her('rest_front'), cx, FOOT)], [(cx + 12, FOOT, 44, 0.22)]).convert('RGBA')
-        for who, dx in (('brawler', -96), ('mage', 92)): im, ax, ay = hero(f, who); p.alpha_composite(Image.new('RGBA', p.size)); t = Image.new('RGBA', p.size); t.paste(im, (dx, 0)); p.alpha_composite(t)
-        c = p.convert('RGB').crop((cx - 389, FOOT - 210, cx + 389, FOOT + 110)); page.paste(c, (24 + i * 787, y)); d.text((32 + i * 787, y + 326), w, font=F(28), fill=INK)
+    for i, (f, w, cx, fy) in enumerate(((2, 'floor 2, dark', 610, 384), ('4w', 'floor 4, warm (its new hall)', 330, 378), (18, 'floor 18, pale', 590, 372))):
+        g = 2; bg = plate(f); p = lay(bg, [(hero(g, 'brawler'), cx - 92, fy), (her('rest_front'), cx + 8, fy), (hero(g, 'mage'), cx + 92, fy)], [(cx + 12, fy, 44, 0.2)])
+        x0 = max(0, min(bg.width - 778, cx - 389)); page.paste(p.crop((x0, fy - 196, x0 + 778, fy + 124)), (24 + i * 787, y)); d.text((32 + i * 787, y + 326), w, font=F(28), fill=INK)
 at_one(); y += 384
 # --- (d) what she does
 head('WHAT SHE DOES', 'her moves as they are, held as a queen holds herself')
-K = 4; w, h = 194, 146; BG = plate(4); fx = BG.width // 2; FY = json.load(open(f'{S}/plates/foot.json'))['4']
+K = 4; w, h = 194, 146; BG = plate('4w'); fx, FY = 400, 400
 def scene(things, lights, dx=0, dy=0, k=K): ww, hh = w * K // k, h * K // k; b = BG.crop((fx - ww // 2 + dx, FY - hh * 3 // 4 + dy, fx - ww // 2 + dx + ww, FY - hh * 3 // 4 + dy + hh)); return up(lay(b, things, lights), k)
 P = [
     ('She glides, upright, her gown drawn after her.', scene([(her('run_5_front'), 104, 116)], [(118, 116, 50, 0.3)])),
     ('The first reap.', scene([(her('tap1_8_front'), 80, 100)], [(112, 112, 60, 0.35)], 20)),
-    ('She flings out her hand, and her dead charge.', scene([(her('hold_7_front_3_1.6'), 52, 106), (act('dead1'), 124, 92), (act('dead2'), 168, 112), (act('dead3'), 116, 134)], [(74, 106, 50, 0.35), (124, 92, 26, 0.2), (168, 112, 26, 0.2), (116, 134, 26, 0.2)], -30, 10)),
+    ('She flings out her hand, and her dead charge.', scene([(her('hold_7_front_3_1.6'), 62, 106), (act('dead1'), 136, 84), (act('dead2'), 170, 116), (act('dead3'), 112, 136)], [(74, 106, 50, 0.35), (136, 84, 26, 0.2), (170, 116, 26, 0.2), (112, 136, 26, 0.2)], -30, 10)),
     ('The Harvest wound up, her dead on the blade.', scene([(her('big_3_0_side'), 90, 128)], [(90, 124, 80, 0.3)], 0, 14)),
     ('The wheel thrown.', scene([(her('big_go3_11_front'), 30, 112), (act('wheel'), 164, 152, {'z': 30})], [(166, 146, 80, 0.4)], 16, 4, 3)),
     ('Her fall: she sits down on nothing, as on a throne.', scene([(her('fall_27_front'), 92, 116)], [(104, 122, 44, 0.25)], -14)),
