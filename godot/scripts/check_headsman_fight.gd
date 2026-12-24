@@ -3,6 +3,7 @@
 ##   `--what=fights` fights to the end, nothing drawn needed: `--heroes=warrior,mage`, `--players=good,careless,far`, `--n=2`. HFIGHT lines: how long, his
 ##                   life, the hero's, and for each move how often he used it and how often it hit; the biggest blow, as a share of a full life
 ##   `--what=film`   (his entrance, and then) one fight played for a film, every frame kept (`--film=1`), `--secs=`
+##   `--what=whole`  THE FILM FOR THE OWNER, one run uncut: in at the gate, his entrance, the fight, his end; nothing of the HUD's but the lives (`--life=0.8`)
 ##   `--what=ways`   whether he can be led before his great gallows, and all he needs is there
 ##   `--what=ailing` burning, poisoned, chilled
 extends "res://scripts/check_headsman_anew.gd"
@@ -22,7 +23,7 @@ func run(main, hero, d: String) -> void:
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
 	var what: String = M._arg("what") if M._arg("what") != "" else "poses"
 	# (off before his floor is made, or his scene is there and waits)
-	Cine.BOSS_INTROS = what == "entrance" and M._arg("bossintros") != "0"
+	Cine.BOSS_INTROS = what in ["entrance", "whole"] and M._arg("bossintros") != "0"
 	if what == "fights":
 		await _fights()
 		return
@@ -34,6 +35,8 @@ func run(main, hero, d: String) -> void:
 	match what:
 		"film":
 			await _film()
+		"whole":
+			await _in_one()
 		"ways":
 			await _ways()
 		"ailing":
@@ -303,8 +306,8 @@ func _play_as(who: String) -> void:
 		_seen_t = 0.0
 	_seen_t += dt
 	# (a film: he knows the great gallows, and leads him before it)
-	if M._arg("what") == "film" and boss.life < boss.max_life * 0.54 and boss.life > boss.max_life * 0.12 and not H.fallen and H.fx.has_gallows and not H.dark and (H.act == null or a in ["stroke", "dashL", "dashR"]) and H._ready_for("neck", 0.0) and not H._by_gallows(boss.world):
-		var there := Vector2(rm.position.x + 1.2, H.fx.gallows_y)
+	if M._arg("what") in ["film", "whole"] and boss.life < boss.max_life * 0.54 and boss.life > boss.max_life * 0.12 and not H.fallen and H.fx.has_gallows and not H.dark and (H.act == null or a in ["stroke", "dashL", "dashR", "spring"]) and H._ready_for("neck", 0.0) and not H._by_gallows(boss.world):
+		var there := Vector2(rm.position.x + (2.2 if H.wide else 1.2), H.fx.gallows_y)
 		if p.distance_to(there) > 0.5:
 			_go(M._monsters.flow_dir(p, M._monsters.flow_to(H._floor_near(boss, there))))
 			return
@@ -327,9 +330,9 @@ func _play_as(who: String) -> void:
 		_away(p, -to.normalized())
 		if who == "far":
 			return
-	elif M._arg("what") == "film" and not ranged and to.length() < 5.0:
+	elif M._arg("what") in ["film", "whole"] and not ranged and to.length() < 5.0:
 		# (a film: he draws him back into the open yard, and fights beside him there, not between him and the one who looks)
-		var home := rm.position + Vector2(3.4, 6.6)
+		var home := rm.get_center() if H.get("wide") else rm.position + Vector2(3.4, 6.6)
 		var beside_him := Vector2(1, -1).normalized() * (want + 0.2)
 		var best := Vector2.INF
 		for q in [boss.world + beside_him, boss.world - beside_him]:
@@ -465,6 +468,59 @@ func _film() -> void:
 	h.auto_attack = false
 	if _heard != null:
 		_heard.write(M._arg("soundlog"))
+	print("HFIGHT FILM ENDS AT FRAME %d; %d pictures; used %s hit %s" % [Engine.get_process_frames(), _shot, boss.h2.used if is_instance_valid(boss) else {}, boss.h2.landed if is_instance_valid(boss) else {}])
+
+
+## His entrance, the fight and his end in one run: he has his plain name and no word, the hero none either; no bag's button, no lesson, no line.
+func _in_one() -> void:
+	const King := preload("res://scripts/check_amalgam_king.gd")
+	preload("res://scripts/hud.gd").no_bag = true
+	var quiet := King.Quiet.new()
+	quiet.loot = M.loot
+	quiet.speech = M._speech
+	if M._speech != null:
+		M._speech.V.erase("hero")
+	quiet.process_priority = 4000
+	M.add_child(quiet)
+	M._speech = null
+	M.loot.taught = true
+	for i in 3:
+		h.loadout.front[i] = []
+		h.loadout.behind[i] = []
+	M.loot.words = {}
+	M.loot.points = 0
+	M.loot.derive()
+	boss.words = []
+	boss.half = []
+	boss.carries = []
+	boss.title = str(boss.def.get("name", boss.title))
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and o != boss:
+			M._monsters.take_off(o)
+	var gate := Vector2(rm.position.x + 7.5, rm.position.y)
+	h.world = gate + Vector2(0, -2.4)
+	h._place()
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	h._turn(Vector2(0, 1))
+	await M._wait(0.6)
+	print("HFIGHT FILM BEGINS AT FRAME %d" % Engine.get_process_frames())
+	_heard = preload("res://scripts/sfx_log.gd").put_on(M, func(): return _shot)
+	_heard.boss = boss
+	var t := 0.0
+	while t < 40.0 and not boss.h2.begun_here:
+		var c = boss.cine
+		h.auto_dir = Vector2.ZERO
+		if c == null or not is_instance_valid(c) or c.waiting:
+			_go(((gate + Vector2(0, 3.0)) - h.world).normalized() if h.world.distance_to(gate + Vector2(0, 3.0)) > 0.3 else Vector2.ZERO)
+		await _frame()
+		t += M.get_process_delta_time()
+	h.auto_dir = Vector2.ZERO
+	print("HFIGHT WHOLE: his fight begins %.1f s into it" % t)
+	if M._arg("life") != "":
+		boss.life = boss.max_life * float(M._arg("life"))
+	await _whole()
+	_heard.write(M._arg("soundlog"))
 	print("HFIGHT FILM ENDS AT FRAME %d; %d pictures; used %s hit %s" % [Engine.get_process_frames(), _shot, boss.h2.used if is_instance_valid(boss) else {}, boss.h2.landed if is_instance_valid(boss) else {}])
 
 

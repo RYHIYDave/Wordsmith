@@ -373,7 +373,7 @@ function thing(t: Thing): void {
   if (what === 'torch') return torch(X, Y, 1.75, ab(Y - Math.round(Y)) < 0.05 ? 'y' : 'x');
   if (what === 'pillar') return pillar(X, Y, s);
   if (is(/puddle/)) { puddle(X, Y, 1.35, 0.95, s); return; }
-  if (is(/scaffold/)) return scaffold(X, Y, d);
+  if (is(/scaffold/)) return; // (his: `scaffold`)
   if (is(/long gallows/)) {
     const P = planks(0.2);
     put((x, y, z) => mn(mx(ab(x - X) - 1.9, ab(y - Y) - 0.8, ab(z - 0.8) - 0.055 + P(x - X)), mx(ab(ab(x - X) - 1.8) - 0.06, ab(ab(y - Y) - 0.7) - 0.06, z - 0.8), mx(ab(x - X) - 1.86, ab(y - Y - 0.74) - 0.03, ab(z - 0.42) - 0.09)), WOOD, [X - 1.95, Y - 0.85, 0, X + 1.95, Y + 0.85, 0.9], true, d);

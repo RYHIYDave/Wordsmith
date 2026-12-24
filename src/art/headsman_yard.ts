@@ -2,14 +2,14 @@
 // seventeen, free in the middle, all that is his along its two far walls. The map-maker's own layout is left as it is (today's yard is built on it);
 // this lays the wider room over it, the same as godot/scripts/headsman_yard.gd does in the game: both read godot/assets/yard_anew/yard.json.
 // What stands in it is painted by yard_anew.ts.
-import fs from 'node:fs';
+import yard from '../../godot/assets/yard_anew/yard.json';
 import type { Layout } from './solid/world';
 
 export type Yard = {
   rooms: Record<string, number[]>; blocked: number[][]; scaffold: number[]; gallows: number[]; ropes: number[]; baskets: number[]; grindstone: number[]; bell: number[];
   props: number[][]; torches: number[][]; banners: number[]; drain: number[]; stairs: number[][]; boss: number[];
 };
-export const YARD = JSON.parse(fs.readFileSync('godot/assets/yard_anew/yard.json', 'utf8')) as Yard;
+export const YARD = yard as unknown as Yard;
 
 /** The layout with his room widened: its floor and its walls, what may be broken in it, where the stairs down may open. */
 export function widened(L: Layout, name: string): Layout {
