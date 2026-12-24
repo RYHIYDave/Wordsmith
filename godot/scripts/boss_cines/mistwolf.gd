@@ -86,6 +86,7 @@ void fragment() {
 	var clock := 0.0
 	var thick := 0.0
 	var from := Vector2.ZERO
+	var G = null
 	var den := Vector2.ZERO
 
 	func laid() -> bool:
@@ -145,6 +146,10 @@ void fragment() {
 		if not (acts["anew"]["tex"] as Array).has(a.atlas):
 			acts["anew"]["tex"].append(a.atlas)
 
+	## (its fight thought anew, off: the fog it fights in lies here already: act1/wolf_ground.gd; no mist but that)
+	func _fog():
+		return m.h2._fog(m) if m.h2 != null and m.h2.has_method("fog_at") else null
+
 	func _lay_mist(p: Vector2) -> void:
 		under = Pics.mist(look.flat_layer, p, p.y, Rect2(p - Vector2(1000, 700), Vector2(2000, 1400)))
 		over = Pics.mist(look.stands, p, p.y, Rect2(p - Vector2(1, 1), Vector2(2, 2)))
@@ -163,6 +168,10 @@ void fragment() {
 
 	func _mist(dt: float) -> void:
 		clock += dt
+		if G != null:
+			G.fresh()
+			G.amount = minf(1.0, thick)
+			return
 		for g in [under, over, fore]:
 			g.material.set_shader_parameter("clock", clock)
 			g.material.set_shader_parameter("thick", thick)
@@ -175,6 +184,10 @@ void fragment() {
 		if WolfAnew.mine(m.art) and d < meet + 7.0:
 			for f in [Vector2(0, 1), Vector2(1, 0)]:
 				m.art.want("arrive", m.art.side_of(f.x, f.y, true)[0])
+		G = _fog()
+		if G != null:
+			_mist(dt)
+			return
 		if thick > 0.01 and under == null:
 			_lay_mist(at)
 			fore.visible = false
@@ -184,7 +197,8 @@ void fragment() {
 			_mist(dt)
 
 	func began_now() -> void:
-		if under == null:
+		G = _fog()
+		if under == null and G == null:
 			_lay_mist(at)
 		var q := _place_for(hero.world)
 		side = q["side"]
@@ -194,6 +208,12 @@ void fragment() {
 		m._place()
 		at = screen(m.world)
 		from = screen(m.world + (m.world - mark).normalized() * 8.5)
+		if G != null:
+			# (from where the fog begins)
+			var far := 8.5
+			while far > 3.0 and G.at(m.world + (m.world - mark).normalized() * far) < 0.6:
+				far -= 0.25
+			from = screen(m.world + (m.world - mark).normalized() * far)
 		him = sprite(look.stands)
 		mt = ShaderMaterial.new()
 		var sh := Shader.new()
@@ -205,9 +225,30 @@ void fragment() {
 			mt.set_shader_parameter("ink", load(WolfAnew.INK))
 		thick = maxf(thick, 0.6)
 
+	## (its wake, in the fog it will fight in: the furrow behind it, its two lips; and what it throws up as it comes out of it)
+	func _in_its_fog(foot: Vector2, gone: float) -> void:
+		var w := Iso.to_world(foot)
+		var way: Vector2 = (m.world - mark).normalized()
+		G.before = [["arrives", w, 150.0]]
+		if gone > 0.01:
+			for i in 14:
+				var u := i / 13.0
+				var q := w + way * 5.0 * u
+				var side_ := way.orthogonal() * (0.45 + 0.7 * u)
+				G.part(q + way * 0.4, 0.45 + 0.3 * u, 0.95 * gone * (1.0 - u))
+				G.hump(q + side_, 0.62, 0.36, 12.0 * gone * (1.0 - u), way)
+				G.hump(q - side_, 0.62, 0.36, 12.0 * gone * (1.0 - u), way)
+			G.hump(w - way * 0.3, 1.0, 0.6, 16.0 * gone, way)
+		var up := (t - RISE) / 0.7
+		if up > 0.0 and up < 1.0:
+			for i in 12:
+				var a := Vector2.from_angle(i * TAU / 12.0)
+				G.hump(w + a * (0.7 + 2.0 * up), 0.6, 0.45, 40.0 * (1.0 - up) * (1.0 - 0.5 * maxf(0.0, (a.x + a.y) / 1.41)), a.orthogonal())
+			G.part(w, 0.8 + 1.0 * up, 0.7 * (1.0 - up))
+
 	func play(dt: float) -> void:
 		var act := "wolf_" + side
-		thick = move_toward(thick, 1.0, dt * 2.0) if t < 2.7 else 1.0 - e(2.75, 3.65, t)
+		thick = move_toward(thick, 1.0, dt * 2.0) if t < 2.7 or G != null else 1.0 - e(2.75, 3.65, t)
 		_mist(dt)
 		# THE WAKE, straight at them, quicker as it comes; its head sinks at the end of it
 		var k := pow(clampf(t / SINKS, 0.0, 1.0), 1.5)
@@ -233,10 +274,13 @@ void fragment() {
 		mt.set_shader_parameter("line", foot.y - 20.0 * minf(1.0, thick * 1.4) + 60.0 * (1.0 - minf(1.0, thick * 1.4)))
 		mt.set_shader_parameter("clock", clock)
 		mt.set_shader_parameter("wet", 0.0 if t < RISE else 1.0 - e(1.95, 3.3, t))
-		fore.visible = true
-		_before(fore, foot, 150.0)
 		var gone: float = 1.0 - e(SINKS + 0.05, SINKS + 0.5, t)
-		for g in [under, over, fore]:
+		if G != null:
+			_in_its_fog(foot, gone)
+		else:
+			fore.visible = true
+			_before(fore, foot, 150.0)
+		for g in [under, over, fore] if G == null else []:
 			g.material.set_shader_parameter("trail", Vector4(from.x, from.y, p.x, p.y))
 			g.material.set_shader_parameter("lift", gone)
 			g.material.set_shader_parameter("burst", Vector3(at.x, at.y, (t - RISE) if t >= RISE else -1.0))

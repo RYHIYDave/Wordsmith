@@ -16,9 +16,9 @@ import { encodeGrey } from './png_grey';
 const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
 /** Those seen from all eight sides; the sides its moves are made from. */
-const ALL_ROUND = ['idle', 'walk', 'reel', 'die', 'nose', 'snap', 'sink'], GRID = ['front', 'back', 'frontL', 'backL'];
+const ALL_ROUND = ['idle', 'walk', 'reel', 'die', 'nose', 'snap', 'sink', 'leap', 'haul', 'cross'], GRID = ['front', 'back', 'frontL', 'backL'];
 /** (its arrival: the two ways round it plays) */
-const seen = (list: string, side: string): boolean => ALL_ROUND.includes(list) || (list === 'arrive' ? ['front', 'frontL'] : GRID).includes(side);
+const seen = (list: string, side: string): boolean => ALL_ROUND.includes(list) || (list === 'arrive' || list === 'cry' || list === 'last' ? ['front', 'frontL'] : list === 'rush' ? ['front', 'frontL', 'toward', 'side', 'sideL'] : GRID).includes(side);
 const lists = (arg('lists')?.split(',') ?? [...WA_LISTS]) as (typeof WA_LISTS)[number][];
 const sides = arg('sides')?.split(',') ?? [...ORDER];
 
@@ -86,7 +86,7 @@ for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q)
 // --- the sheets: a side's quiet lists together, each of its moves by itself
 const dir = 'godot/assets/monsters', NAME = 'mistwolf_anew';
 for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(f)) rmSync(path.join(dir, f));
-const QUIET = ['idle', 'walk', 'reel'], FOGGED = ['nose', 'sink'];
+const QUIET = ['idle', 'walk', 'reel'], FOGGED = ['nose', 'sink', 'cross', 'haul'];
 const frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {};
 const lens = sides.length === 8 ? ORDER.map((s) => WA_LISTS.map((l) => (lists.includes(l) && seen(l, s) ? WA_MOVES[l].n : 0))) : ORDER.map(() => WA_LISTS.map((l) => WA_MOVES[l].n));
 let mem = 0, disk = 0;

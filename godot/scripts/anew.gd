@@ -118,6 +118,9 @@ static func said(m, lift: float) -> float:
 
 
 static func quiet(m) -> float:
+	# (the Mist Wolf's fight thought anew: its end is longer, and looked at: act1/wolf_looks.gd Ending)
+	if m.kind == "mistwolf" and m.h2 != null and m.h2.has_method("fog_at"):
+		return 7.0
 	return float(ROWS[m.kind].get("quiet", 0.0)) if on(m.kind) else 0.0
 
 

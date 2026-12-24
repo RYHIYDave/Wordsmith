@@ -40,6 +40,7 @@ uniform int n = 4;
 uniform float gap = 6.0;
 uniform float foot = -1e9;
 uniform float full = 1.0;
+uniform float dusk = 0.0;
 varying vec2 w;
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 const vec3 R0 = vec3(0.172, 0.180, 0.345);
@@ -49,7 +50,7 @@ const vec3 R3 = vec3(0.475, 0.490, 0.682);
 const vec3 R4 = vec3(0.625, 0.648, 0.798);
 const vec3 R5 = vec3(0.790, 0.813, 0.900);
 const vec3 R6 = vec3(0.925, 0.940, 0.980);
-vec3 ramp(float i) { return i < 1.0 ? mix(R0, R1, i) : i < 2.0 ? mix(R1, R2, i - 1.0) : i < 3.0 ? mix(R2, R3, i - 2.0) : i < 4.0 ? mix(R3, R4, i - 3.0) : i < 5.0 ? mix(R4, R5, i - 4.0) : mix(R5, R6, min(1.0, i - 5.0)); }
+vec3 ramp(float i) { i = max(i, 0.0); return i < 1.0 ? mix(R0, R1, i) : i < 2.0 ? mix(R1, R2, i - 1.0) : i < 3.0 ? mix(R2, R3, i - 2.0) : i < 4.0 ? mix(R3, R4, i - 3.0) : i < 5.0 ? mix(R4, R5, i - 4.0) : mix(R5, R6, min(1.0, i - 5.0)); }
 // (how high the fog stands over a point of the floor)
 float H(vec2 q) {
 	vec2 m = texture(cuts, (q - org) / span).rg;
@@ -76,9 +77,12 @@ void fragment() {
 			float up = texture(cuts, (q - org) / span).g;
 			g = mix(g, 1.16, 0.8 * smoothstep(0.03, 0.12, up));
 			t += 0.8 * smoothstep(0.03, 0.12, up);
+			// (the wall it makes of it is dark)
+			g *= 1.0 - dusk * (0.34 + 0.16 * smoothstep(0.1, 0.5, up));
+			t -= dusk * 2.1 * smoothstep(0.05, 0.3, up);
 			vec3 a = ramp(t);
 			// (a rim along a crest, not along every step of a slope)
-			if (full > 0.5 && hh < z + gap * 1.7) {
+			if (full > 0.5 && hh < z + gap * 1.7 && (dusk < 0.5 || up < 0.12 || hh > up * 118.0)) {
 				if (H(q + vec2(-2.0, -1.0)) <= z) { a = mix(a, R6, 0.8); g = 0.35 + 0.65 * g; }
 				else if (H(q + vec2(-4.0, -3.0)) <= z) { a = mix(a, R5, 0.45); }
 			}
@@ -87,11 +91,12 @@ void fragment() {
 		}
 		if (full > 0.5 && k > 0 && (H(q - vec2(0.0, gap * 0.35)) > z || H(q - vec2(0.0, gap * 0.8)) > z)) {
 			float su = smoothstep(0.03, 0.12, texture(cuts, (q - org) / span).g);
-			c = vec4(mix(R0, ramp(t), 0.74 + 0.16 * su) * mix(g, 1.15, 0.8 * su), 1.0);
+			c = vec4(mix(R0, ramp(t), 0.74 + 0.16 * su + 0.10 * dusk) * mix(g, 1.15, 0.8 * su) * (1.0 - 0.42 * dusk), 1.0);
 			break;
 		}
 	}
 	if (c.a < 0.5) { discard; }
+	c.rgb = mix(c.rgb, c.rgb * vec3(0.84, 0.93, 1.08), dusk);
 	COLOR = c;
 }"""
 
@@ -108,11 +113,23 @@ var t := 0.0
 ## How much of it there is, 0 to 1 (it gathers as the hero comes, and goes with the wind); how deep it lies, times.
 var amount := 1.0
 var deep := 1.0
+## How dark it has grown (its ring of eyes).
+var dusk := 0.0
+## The place, if it is painted anew (pinewood_anew.gd): the hour over it is its own then, and what stands in the glade is known: [[x, y, stone or tree], ...].
+var place = null
+var stands_at: Array = []
+var runners: Array = []
+## (who else stands in it, said each frame: [name, world, half its width]: its arrival)
+var before: Array = []
+var rock := Vector2.INF
+var hole := Vector2.INF
 ## [from, to (floor lengths of the small picture), half its width there, seconds since, how long it stays, how much of it (0 to 1), whose]
 var cuts: Array = []
 ## What raises it this frame: [place on the screen, half its width, half its depth, how high (world px), which way it lies]; and what parts it: [place, radius, how much].
 var raised: Array = []
 var parted: Array = []
+## Whole banks of it, crest to crest: [[place, up its crest's one side, crest, down the other: small-picture points; height px], ...] along it.
+var banks: Array = []
 var _view: SubViewport
 var _paint: Node2D
 var _over: Node2D
@@ -211,7 +228,16 @@ func _lay(m, L) -> void:
 	_paint.material = CanvasItemMaterial.new()
 	_paint.material.blend_mode = CanvasItemMaterial.BLEND_MODE_SUB
 	_view.add_child(_paint)
-	_old_out()
+	place = mgr.main.prison_anew
+	if place != null and place.head.has("more") and (place.head["more"] as Dictionary).has("den"):
+		# (its own mist lies here now; its rock, its hollow and its stones are the den's: src/art/pinewood_things.ts)
+		var den: Dictionary = place.head["more"]["den"]
+		place.set("mist", false)
+		rock = Vector2(den["rock"][0], den["rock"][1])
+		hole = Vector2(den["hole"][0], den["hole"][1])
+		stands_at = den["stands"]
+	else:
+		_old_out()
 	if mgr.main.has_method("_arg") and mgr.main._arg("wolflow") == "1":
 		low = true
 	look.flat_layer.add_child(self)
@@ -381,11 +407,50 @@ func told(e: Dictionary) -> void:
 				lane(c, c, float(e["r"]) * float(ROUNDS[e["t"]]), OPEN * 1.3)
 
 
+## Is what cuts it cutting it at `p` now (his blow, this very moment), `r` tiles off at most?
+func cut_now(p: Vector2, r: float) -> bool:
+	var q := on(p)
+	for c in cuts:
+		if float(c[3]) > 0.12:
+			continue
+		var d: Vector2 = c[1] - c[0]
+		var u := clampf((q - (c[0] as Vector2)).dot(d) / d.length_squared(), 0.0, 1.0) if d.length_squared() > 0.01 else 0.0
+		if q.distance_to((c[0] as Vector2) + d * u) < float(c[2]) + r * 45.25 * PX:
+			return true
+	return false
+
+
+## All that is open closes now (its wave has gone over it): as if its time were up.
+func heal() -> void:
+	for c in cuts:
+		c[3] = maxf(float(c[3]), float(c[4]) + CLOSE * 0.4)
+
+
 # --- what raises it: said each frame it does ---
 
 ## A hump `up` world px high at `p`, `wide` tiles either way along `way`, `deep_` across it.
 func hump(p: Vector2, wide: float, deep_: float, up: float, way := Vector2(1, 0)) -> void:
 	raised.append([on(p), wide * 45.25 * PX, deep_ * 45.25 * PX, up, on(p + way) - on(p)])
+
+
+## A BANK of it: `line` its crest (world), `ups` how high at each point (world px), `out` which way it falls away at each (world, one tile), so far on the
+## side it comes from (`steep`) and so far behind (`slope`), tiles.
+func bank(line: PackedVector2Array, ups: PackedFloat32Array, out: PackedVector2Array, steep: float, slope: float) -> void:
+	var q: Array = []
+	for i in line.size():
+		q.append([on(line[i] - out[i] * steep), on(line[i]), on(line[i] + out[i] * slope * 0.4), on(line[i] + out[i] * slope), ups[i] / UP])
+	banks.append(q)
+
+
+## How far it is cut open at `p` (0: not at all), whether fog ever lay there or not.
+func opened(p: Vector2) -> float:
+	var q := on(p)
+	var k := 1.0
+	for c in cuts:
+		var d: Vector2 = c[1] - c[0]
+		var u := clampf((q - (c[0] as Vector2)).dot(d) / d.length_squared(), 0.0, 1.0) if d.length_squared() > 0.01 else 0.0
+		k *= 1.0 - _k(c) * clampf((float(c[2]) * _w(c) * 1.25 - q.distance_to((c[0] as Vector2) + d * u)) / (float(c[2]) * 0.4), 0.0, 1.0)
+	return 1.0 - k
 
 
 ## Pressed down at `p`, `r` tiles round, `k` of it.
@@ -403,6 +468,19 @@ class _Cuts extends Node2D:
 				var a: float = (q[4] as Vector2).angle()
 				draw_set_transform(q[0], a, Vector2(float(q[1]), float(q[2])) / 32.0)
 				draw_texture(g._heap, Vector2(-32, -32), Color(0, float(q[3]) / UP, 0))
+			draw_set_transform(Vector2.ZERO)
+			for b in g.banks:
+				for i in b.size() - 1:
+					var a: Array = b[i]
+					var c: Array = b[i + 1]
+					var ka: float = a[4]
+					var kc: float = c[4]
+					if ka < 0.01 and kc < 0.01:
+						continue
+					for j in 3:
+						var lo := [0.0, 1.0, 0.82][j] as float
+						var hi := [1.0, 0.82, 0.0][j] as float
+						draw_primitive(PackedVector2Array([a[j], a[j + 1], c[j + 1], c[j]]), PackedColorArray([Color(0, ka * lo, 0), Color(0, ka * hi, 0), Color(0, kc * hi, 0), Color(0, kc * lo, 0)]), PackedVector2Array())
 			return
 		if g.amount < 1.0:
 			draw_set_transform(Vector2.ZERO)
@@ -449,6 +527,9 @@ func _process(dt: float) -> void:
 	var top := 1.3 * DEEP * deep
 	for q in raised:
 		top = maxf(top, DEEP * deep + float(q[3]))
+	for b in banks:
+		for q in b:
+			top = maxf(top, DEEP * deep + float(q[4]) * UP)
 	_give(_sheet.material, -1e9, top)
 	_skirt("hero", hero.world, 64.0, top)
 	for m in mgr.list:
@@ -457,11 +538,27 @@ func _process(dt: float) -> void:
 	if hero.kit != null and hero.kit.get("golems") != null:
 		for g in hero.kit.golems:
 			_skirt("golem%s" % g["id"], Vector2(g["x"], g["y"]), 60.0, top)
+	if top > DEEP * 1.6:
+		# (it stands high: what stands in the glade stands in it)
+		for i in stands_at.size():
+			var p := Vector2(stands_at[i][0], stands_at[i][1])
+			if p.distance_to(hero.world) < 11.0:
+				_skirt("stand%d" % i, p, 74.0, top)
+		if rock != Vector2.INF:
+			_skirt("rock", rock + Vector2(0.9, 0.9), 96.0, top)
+	for q in before:
+		_skirt(q[0], q[1], q[2], top)
+	before = []
+	# (and the wolves that run in its wave: wolf_fight.gd)
+	for w in runners:
+		if is_instance_valid(w) and w.visible:
+			_skirt(w.get_instance_id(), Iso.to_world(w.position), 120.0, top)
 	for k in _skirts.keys():
 		if _skirts[k][1] != Engine.get_process_frames():
 			_skirts[k][0].queue_free()
 			_skirts.erase(k)
-	_moonlight(near)
+	if place == null:
+		_moonlight(near)
 	_over.queue_redraw()
 	_paint.queue_redraw()
 
@@ -470,6 +567,7 @@ func _process(dt: float) -> void:
 func fresh() -> void:
 	raised.clear()
 	parted.clear()
+	banks.clear()
 
 
 func _give(s: ShaderMaterial, foot: float, top: float) -> void:
@@ -486,6 +584,7 @@ func _give(s: ShaderMaterial, foot: float, top: float) -> void:
 	s.set_shader_parameter("clock", t)
 	s.set_shader_parameter("deep", DEEP * deep)
 	s.set_shader_parameter("foot", foot)
+	s.set_shader_parameter("dusk", dusk)
 	s.set_shader_parameter("full", 0.0 if low else 1.0)
 
 
@@ -516,6 +615,10 @@ func _keep(n: CanvasItem, own: Color) -> void:
 
 
 func _leave() -> void:
+	if place != null:
+		if is_instance_valid(place):
+			place.set("mist", true)
+		return
 	if look != null and is_instance_valid(look) and look.floor_layer != null:
 		look.floor_layer.modulate = Color.WHITE
 	if mgr != null and is_instance_valid(mgr) and is_instance_valid(mgr.stands):

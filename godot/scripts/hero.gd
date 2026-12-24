@@ -483,6 +483,11 @@ var _riding := false
 ## floor (shadows.gd). And the picture he is drawn with through it: [list, how far through it, 0 to 1]; empty, his own.
 var fling_lift := 0.0
 var fling_pic: Array = []
+## (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: it has him by the leg: act1/wolf_fight.gd. `way`: from his feet to his head on the floor; `t` since when;
+## `off`: how far before him, tiles, his feet are; `up`: off the floor. Empty: nobody has.)
+var dragged := {}
+## (a picture of his with his arms flung up past his head and his weapon after them, turned onto his back: [list, frame, list, frame])
+const DRAGGED := {"warrior": [20, 4, 20, 8], "ranger": [130, 5, 130, 11], "mage": [20, 5, 20, 8], "warlock": [20, 40, 20, 53], "tinkerer": [39, 3, 39, 7], "brawler": [46, 4, 46, 6], "demon": [19, 25, 20, 5]}
 var scene_wind := 0.0
 ## (while he rides, the way he walks, the world's: none as he stands in the cage; out of its gate as its film has him step out,
 ## at scene_pace of his pace. No stick, key or pad moves him then)
@@ -3522,6 +3527,15 @@ func _show() -> void:
 	# (flung in a boss's entrance: boss_cine.gd)
 	if not fling_pic.is_empty() and _show_fling(side):
 		return
+	if not dragged.is_empty():
+		if _show_dragged():
+			return
+	elif _sprite.rotation != 0.0:
+		_sprite.rotation = 0.0
+		_sprite.position.x = 0.0
+		for c in [_tails_back, _tails_front]:
+			if c != null:
+				c.visible = true
 	# (any other class: his kit picks his look (the Warlock: his arm blazing, the demon) and the picture, as the game's figure.ts does)
 	if kit != null:
 		if kit.has_method("look_key") and not in_town:
@@ -3616,6 +3630,37 @@ func _show_fling(side: int) -> bool:
 	_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
 	_sprite.self_modulate = Color.WHITE
 	_with(g, side)
+	return true
+
+
+## (dragged by the leg: on his back, feet first, his arms and what he holds trailing past his head, clawing now with the one and now with the other)
+func _show_dragged() -> bool:
+	var a: BakedHero = art
+	if kit != null and kit.has_method("look_key") and arts.has(kit.look_key()):
+		a = arts[kit.look_key()]
+	var q: Array = DRAGGED.get("demon" if a.sides() == 2 else cls, DRAGGED["warrior"])
+	var side := 0 if a.sides() == 2 else BakedHero.SIDES.find("front")
+	var k := 2 if fmod(float(dragged["t"]), 0.36) > 0.18 else 0
+	var list := int(q[k])
+	var i := int(q[k + 1])
+	if a.count(side, list) == 0:
+		list = 57 if a.count(side, 57) > 0 else BakedHero.IDLE
+		i = 14 if list == 57 else 0
+	var g := a.frame(side, list, mini(i, a.count(side, list) - 1))
+	var d := Iso.to_screen(dragged["way"].x, dragged["way"].y)
+	# (his length laid along the floor: as long as the floor is seen that way; seldom straight up or down it)
+	var turn := clampf(absf(rad_to_deg(Vector2.UP.angle_to(d))), 40.0, 128.0) * (1.0 if d.x >= 0.0 else -1.0) + 5.0 * sin(float(dragged["t"]) * 11.0)
+	_flip = false
+	_sprite.texture = g["tex"]
+	_sprite.offset = g["offset"]
+	_sprite.scale = Vector2.ONE * float(g["scale"]) * Vector2(0.9, clampf(d.normalized().length() * lerpf(0.72, 1.0, absf(d.normalized().x)), 0.6, 1.0))
+	_sprite.rotation = deg_to_rad(turn)
+	_sprite.position = (-d * float(dragged["off"])).round() + Vector2(0, -10.0 - float(dragged.get("up", 0.0)) - _lift)
+	_sprite.self_modulate = Color(2.0, 0.7, 0.7) if _flash > 0.0 else Color.WHITE
+	_aura.visible = false
+	for c in [_tails_back, _tails_front]:
+		if c != null:
+			c.visible = false
 	return true
 
 

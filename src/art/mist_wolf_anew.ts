@@ -61,6 +61,8 @@ export interface WaPose {
   tailUp: number;
   /** How far its hindquarters have come together out of the fog (1), or blown apart (0). */
   gather: number;
+  /** How far it is wolf and no fog, 0 to 1: its flanks, its haunches, its hind legs and its brush hide and hair like the rest of it (left out: 0). */
+  whole?: number;
   /** How far all of it is gone to mist, front too (its lunge, its cloud). */
   ghost: number;
   /** (its death) How far it has come apart into nothing, 0 to 1. */
@@ -175,8 +177,8 @@ export function solidOf(p: WaPose): WaSolid {
   const turns = (per: number, h = 0): number => { const n = p.loop ? Math.max(1, Math.round(per * p.loop)) / p.loop : per; return (((h + p.t * n) % 1) + 1) % 1; };
   const wave = (per: number, h = 0): number => Math.sin(turns(per, h) * Math.PI * 2);
   // (how solid it is at `x` of its own length: whole to its ribs, weather behind; the front too as it is gone to mist)
-  const g = clamp(p.gather);
-  const coat = (x: number, h: number): boolean => x + (h - 0.5) * 17 > 1 + 46 * p.ghost;
+  const g = clamp(p.gather), wh = clamp(p.whole ?? 0) * (1 - clamp(p.ghost)) * (p.gone > 0 ? 0 : 1);
+  const coat = (x: number, h: number): boolean => x + (h - 0.5) * 17 > 1 + 46 * p.ghost - 66 * wh;
   const eaten = (x: number, h: number): boolean => p.gone > 0 && h * 0.45 + 0.55 * clamp((x + 42) / 122) < p.gone * 1.06 - 0.03;
 
   // THE DARK OF THE FOG, its hindquarters' own shape as far as they have come together
@@ -203,7 +205,7 @@ export function solidOf(p: WaPose): WaSolid {
   }
   if (coat(40, 0.5) && !eaten(40, 0.4) && solid > 0.12) for (let j = 0; j < NC; j++) a.tri('trunk', under, B([41, 0, 64]), B(trunkAt(40, j)), B(trunkAt(40, j + 1)));
   // (wet locks lying along its flank, large and few)
-  for (let r = 0; r < 4; r++) for (let j = 0; j < NC; j++) {
+  for (let r = 0; r < 4 + Math.round(3 * wh); r++) for (let j = 0; j < NC; j++) {
     const x = 20 - r * 8.5 + (j % 2) * 4, h = hash(r, j, 41);
     if (j >= 5 && j <= 6) continue;
     if (!coat(x - 4, hash(r, j, 42)) || eaten(x - 4, h) || solid < 0.3) continue;
@@ -267,11 +269,11 @@ export function solidOf(p: WaPose): WaSolid {
     const fl = norm([fwd[0], fwd[1], 0], [1, 0, 0]);
     const hk0 = add(foot, add(mul(fl, (-8.5 - 2 * aloft) * K), [0, 0, (19 - 3 * aloft) * K]));
     const r = reach(hip, hk0, 26 * K, 27 * K, add(mul(fwd, 1), mul(side, s * 0.2))), hk = r.end, kn = r.mid, pf = add(foot, sub(r.end, hk0));
-    const m = fogd, z = mixn(0.72, 1, hold);
+    const fur = wh > 0.45, m = fur ? hide : fogd, z = mixn(0.72, 1, hold) * (fur ? 1.08 : 1);
     limb(`${nm}up`, m, [{ p: add(hip, [0, 0, 6 * K]), x: 11 * z, y: 6 * z }, { p: lerp3(hip, kn, 0.4), x: 12 * z, y: 7 * z, o: -1.5 }, { p: lerp3(hip, kn, 1), x: 6.4 * z, y: 5 * z }], fwd);
     limb(`${nm}lo`, m, [{ p: lerp3(kn, hk, -0.05), x: 6 * z, y: 4.8 * z }, { p: lerp3(kn, hk, 0.4), x: 4.8 * z, y: 3.8 * z }, { p: hk, x: 3.8 * z, y: 3.2 * z }], fwd);
     limb(`${nm}pa`, m, [{ p: add(hk, mul(norm(sub(hk, pf)), 2 * K)), x: 4 * z, y: 3.2 * z }, { p: lerp3(hk, pf, 0.75), x: 3.6 * z, y: 3.6 * z }], fwd);
-    if (g > 0.34) pawOf(nm, fogd, hk, pf, fl, 1.1 * z, 0);
+    if (g > 0.34) pawOf(nm, m, hk, pf, fl, 1.1 * z, fur ? p.claws * 0.5 : 0);
     // (its haunch and its hock clothed in fog, lock over lock)
     const n = mul(side, s);
     for (let i = 0; i < 9; i++) {
@@ -279,10 +281,12 @@ export function solidOf(p: WaPose): WaSolid {
       const u = [0.02, 0.05, 0.3, 0.34, 0.6, 0.66, 0.92, 1.05, 1.3][i], o = u <= 1 ? lerp3(hip, kn, u) : lerp3(kn, hk, u - 1), w = [11, 11, 12, 11, 9, 9, 8, 7, 6][i], fr = [6, -5, 5, -7, 3, -7, 1, -3, -2][i];
       const q = add(add(o, mul(n, (5.6 - u * 1.2) * z * K)), mul(fwd, fr * K));
       const h = hash(i, s + 3, 57);
-      if (h > hold * 0.8 + 0.42) continue;
+      if (h > hold * 0.8 + 0.42 || (fur && u > 0.7)) continue;
+      // (hide: its hair lies along the thigh)
+      if (fur) { lock(a, `${nm}h${i}`, thin ? slate : hide, q, norm(add(mul(fwd, -0.55), mul(norm(sub(kn, hip)), 0.8))), n, (12 + 5 * h) * K, w * 0.8 * K, 1, (h - 0.5) * 0.1 - 0.02); continue; }
       lock(a, `${nm}h${i}`, thin ? fog : fogd, add(q, mul(p.wind, (1 - hold) * h * 0.8)), norm(add(add(mul(norm(p.wind), 0.75 + (1 - hold)), [0, 0, -0.95]), mul(n, 0.05))), n, (19 + 8 * h) * K, w * 0.8 * K, 1.2, (h - 0.5) * 0.1 - 0.02);
     }
-    for (let i = 0; i < 4; i++) lock(a, `${nm}k${i}`, fogd, add(lerp3(kn, hk, 0.25 + i * 0.25), mul(n, 3 * K)), norm(add(mul(norm(p.wind), 1), [0, 0, -0.7])), n, (11 - i) * K, 6 * K, 0.8);
+    for (let i = 0; i < (fur ? 2 : 4); i++) lock(a, `${nm}k${i}`, fur ? slate : fogd, add(lerp3(kn, hk, 0.25 + i * 0.25), mul(n, 3 * K)), norm(add(mul(norm(p.wind), 1), [0, 0, -0.7])), n, (11 - i) * K, 6 * K, 0.8);
   };
   for (const s of [1, -1]) { leg(s, true); leg(s, false); }
 
@@ -362,11 +366,11 @@ export function solidOf(p: WaPose): WaSolid {
 
   // ITS TAIL: a brush of fog, long, its hairs run out into the air
   const ts = (p.tailSide ?? 0) * D, bk = J.dir(B, MID, [-Math.cos(ts), -Math.sin(ts), 0]), pts: V3[] = [B([-34, 0, 65])];
-  for (let i = 0; i < 5; i++) { const an = (-62 + p.tailUp + i * 13 + wave(0.5, -i * 0.14) * 6) * D; pts.push(add(add(pts[i], mul(norm(add(mul(bk, Math.cos(an)), add([0, 0, Math.sin(an)], mul(w1, 0.35 + (1 - g) * 0.9)))), 11.5 * K)), mul(p.tailLag, 0.05 * (i + 1)))); }
+  for (let i = 0; i < 5; i++) { const an = (-62 + p.tailUp + i * 13 + wave(0.5, -i * 0.14) * 6) * D; pts.push(add(add(pts[i], mul(norm(add(mul(bk, Math.cos(an)), add([0, 0, Math.sin(an)], mul(w1, (0.35 + (1 - g) * 0.9) * (1 - 0.8 * wh))))), 11.5 * K)), mul(p.tailLag, 0.05 * (i + 1)))); }
   if (p.gone < 0.4) for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
     const h = hash(i, j, 81), dirT = norm(sub(pts[i + 1], pts[i])), up = norm(cross(dirT, side)), ang = (j / 4) * Math.PI * 2 + i, n = add(mul(side, Math.cos(ang)), mul(up, Math.sin(ang)));
     if (g < 0.35 && h > 0.35 + g) continue;
-    lock(a, `tail${i}_${j}`, h > 0.45 ? fogd : fog, add(pts[i], mul(n, [2.4, 4, 4, 2.4][i] * K)), norm(add(dirT, mul(n, 0.1))), n, (22 + 8 * h) * K, [6, 8, 8, 6][i] * K, 1.2, (h - 0.5) * 0.12);
+    lock(a, `tail${i}_${j}`, wh > 0.45 ? (h > 0.5 ? slate : hide) : h > 0.45 ? fogd : fog, add(pts[i], mul(n, [2.4, 4, 4, 2.4][i] * K)), norm(add(dirT, mul(n, 0.1))), n, (22 + 8 * h) * K, [6, 8, 8, 6][i] * K, 1.2, (h - 0.5) * 0.12);
   }
 
   // THE WEATHER BEHIND IT: fog lying close over its haunches, pouring off its ribs, its back and its tail and drawn away along the wind
@@ -376,10 +380,10 @@ export function solidOf(p: WaPose): WaSolid {
   // (over the haunches and down the hind legs: it is thickest where its hide ends)
   for (let i = 0; i < 26; i++) {
     const h = hash(i, 1, 90), h2 = hash(i, 2, 90), x = mixn(6, -40, i / 25) + front * 34 * h, j = Math.floor(h2 * NC), q = B(trunkAt(clamp(x, -38, 38), j, 0.92 + 0.1 * h));
-    puff(add(q, mul(p.wind, (0.2 + 0.9 * loose) * (0.5 + h))), mul(w1, (13 + 7 * h) * (1 + loose) * K), (6.5 + 3 * h2) * K, (0.46 + 0.2 * wave(0.5, h)) * left);
+    puff(add(q, mul(p.wind, (0.2 + 0.9 * loose) * (0.5 + h))), mul(w1, (13 + 7 * h) * (1 + loose) * K), (6.5 + 3 * h2) * K, (0.46 + 0.2 * wave(0.5, h)) * left * (1 - wh));
   }
-  if (g > 0.15) for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const h = hash(i, s + 2, 94), q = J.paw(s > 0 ? p.pawHL : p.pawHR), top = B([-26, s * 9, 60]); puff(add(lerp3(top, mul(q, K), i / 4.4), mul(w1, (2 + 5 * h) * K)), add(mul(w1, 9 * K), [0, 0, -4 * K]), (5.5 - i * 0.3) * K, 0.46 * left * clamp(g * 1.6)); }
-  for (let i = 0; i < 5; i++) puff(add(pts[i], mul(p.wind, 0.15 * i)), mul(norm(sub(pts[i + 1], pts[i])), (12 + 2 * i) * K), [6, 8.5, 9, 8, 6][i] * K, [0.7, 0.75, 0.7, 0.55, 0.42][i] * left);
+  if (g > 0.15) for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const h = hash(i, s + 2, 94), q = J.paw(s > 0 ? p.pawHL : p.pawHR), top = B([-26, s * 9, 60]); puff(add(lerp3(top, mul(q, K), i / 4.4), mul(w1, (2 + 5 * h) * K)), add(mul(w1, 9 * K), [0, 0, -4 * K]), (5.5 - i * 0.3) * K, 0.46 * left * clamp(g * 1.6) * (1 - wh)); }
+  for (let i = 0; i < 5; i++) puff(add(pts[i], mul(p.wind, 0.15 * i)), mul(norm(sub(pts[i + 1], pts[i])), (12 + 2 * i) * K), [6, 8.5, 9, 8, 6][i] * K, [0.7, 0.75, 0.7, 0.55, 0.42][i] * left * (1 - 0.8 * wh));
   // (what is carried off: each rag its own way, thinner the further)
   for (let i = 0; i < 40; i++) {
     const h = hash(i, 1, 91), h2 = hash(i, 2, 91), h3 = hash(i, 3, 91), life = turns(0.5 + 0.4 * h3, h);
@@ -387,7 +391,7 @@ export function solidOf(p: WaPose): WaSolid {
     const x = mixn(2, -38, h3) + front * 66 * hash(i, 5, 91), j = Math.floor(h2 * NC * 3.7) % NC, fall = h2 > 0.35 && h < 0.45 ? -20 : 9 * (h - 0.2);
     const o = add(B(trunkAt(clamp(x, -38, 38), j, 1.0)), add(mul(p.wind, 0.3 + life * (1.5 + 2.4 * loose + 1.4 * front)), [0, wave(0.5, h) * 2.5 * K * life, life * fall * K]));
     const fade = Math.min(1, life / 0.15) * (1 - life) ** 0.8;
-    puff(o, mul(norm(add(p.wind, [0, (h - 0.5) * 8, (h3 - 0.5) * 9])), (12 + 12 * h2 + wl * 0.25 * loose) * K), (4.5 + 5 * h3) * (1 + 0.5 * life) * K, 0.85 * fade * left);
+    puff(o, mul(norm(add(p.wind, [0, (h - 0.5) * 8, (h3 - 0.5) * 9])), (12 + 12 * h2 + wl * 0.25 * loose) * K), (4.5 + 5 * h3) * (1 + 0.5 * life) * K, 0.85 * fade * left * (1 - 0.75 * wh));
   }
   // (and low on the floor round its feet, for it to be read against)
   const low = p.rimless && !p.gone ? 0 : 1 - clamp((p.gone - 0.75) / 0.25);

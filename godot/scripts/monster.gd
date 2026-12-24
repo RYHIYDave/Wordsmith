@@ -573,6 +573,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		# (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: act1/wolf_fight.gd)
 		if kind == "mistwolf" and WolfFight.WOLF_FIGHT and WolfFight.WolfAnew.WOLF_ANEW:
 			h2 = WolfFight.new()
+			max_life = maxf(1.0, roundf(max_life * WolfFight.LIFE))
+			life = max_life
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)

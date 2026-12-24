@@ -13,7 +13,7 @@ static var WOLF_ANEW := false
 
 ## The top of it as it stands, game pixels from the floor; how much higher it is in a move (reared up). Over it go its bar and its runes.
 const TOP := 58.0
-const HIGH := {"attack": 14.0, "claw": 32.0, "howl": 58.0, "cloud": 6.0, "arrive": 26.0, "nose": -12.0, "sink": -16.0, "tumble": -14.0}
+const HIGH := {"attack": 14.0, "claw": 32.0, "howl": 58.0, "cloud": 6.0, "arrive": 26.0, "nose": -12.0, "sink": -16.0, "tumble": -14.0, "cry": 58.0, "leap": 24.0, "haul": 4.0}
 ## How long its sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 1200
 ## Its moves' lists, as its rules number them (mistwolf.gd ACTS).
@@ -106,7 +106,9 @@ static func looked_up_to(m, hero, high: float) -> void:
 ## Each picture of it (monster.gd _show, by anew.gd): its colours looked up while it shows these.
 static func shows(m, list: String, _i: int) -> void:
 	var s: CanvasItem = m._sprite
-	s.set_meta("top", lerpf(top(s), TOP + float(HIGH.get(list, 0.0)), 0.18))
+	# (down in the deep fog of its fight thought anew its name stands clear of its ears)
+	var clear: float = 20.0 * m.h2.high() if m.h2 != null and m.h2.has_method("high") and list in ["nose", "sink", "walk"] else 0.0
+	s.set_meta("top", lerpf(top(s), TOP + float(HIGH.get(list, 0.0)) + clear, 0.18))
 	var has: bool = s.material != null and s.material.has_meta("clips")
 	if mine(m.art) and not has:
 		s.material = ink()

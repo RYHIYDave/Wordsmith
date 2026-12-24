@@ -177,21 +177,47 @@ const SNAPS: Key<WaPose>[] = [
 // STRUCK ON THE NOSE: its head flung up; over it goes on its side and its back, whole, its legs in the air; it kicks (`TUMBLE.kick` to `.up`, round and
 // round while it cannot get up); rolls onto its breast, shakes its head, stands.
 export const TUMBLE = { kick: 0.45, up: 1.25, long: 2.15 } as const;
-const OVER: Partial<WaPose> = { root: [0, 0, -34], roll: 112, pitch: 6, turn: 0, bend: 20, neckUp: 10, headUp: 14, headTurn: -20, headTilt: 10, jaw: 0.7, snarl: 0.6, ears: 1, gather: 1, bristle: 0.4, eyes: 0.8, claws: 0.8, stretch: 0, ghost: 0, pawFL: [34, -34, 58], pawFR: [46, -40, 34], pawHL: [-22, -38, 50], pawHR: [-34, -42, 28], tailUp: 20 };
+const OVER: Partial<WaPose> = { whole: 1, root: [0, 0, -34], roll: 112, pitch: 6, turn: 0, bend: 20, neckUp: 10, headUp: 14, headTurn: -20, headTilt: 10, jaw: 0.7, snarl: 0.6, ears: 1, gather: 1, bristle: 0.4, eyes: 0.8, claws: 0.8, stretch: 0, ghost: 0, pawFL: [40, -34, 64], pawFR: [60, -40, 24], pawHL: [-40, -38, 54], pawHR: [-58, -42, 20], tailUp: 20 };
 const TUMBLES: Key<WaPose>[] = [
-  [0, { root: [4, 0, 2], pitch: -8, neckUp: 10, headUp: 8, jaw: 1, snarl: 1, ears: 1, claws: 1, gather: 0.4, eyes: 1.6, bristle: 1, stretch: 0.4, pawFL: [46, 18, 14], pawFR: [50, -18, 8] }],
-  [0.09, { root: [-12, 0, 10], pitch: -34, roll: 16, neckUp: 30, headUp: 34, headTurn: 22, headTilt: 20, jaw: 0.9, gather: 0.85, stretch: 0, pawFL: [26, 18, 34], pawFR: [30, -18, 46] }, 'out'],
-  [0.26, { root: [-10, -2, -8], pitch: -16, roll: 66, bend: 10, neckUp: 14, headUp: 20, headTurn: 0, gather: 1, pawFL: [34, -8, 62], pawFR: [40, -34, 54], pawHL: [-18, -8, 34], pawHR: [-24, -30, 20] }, 'in'],
+  [0, { root: [4, 0, 2], pitch: -8, neckUp: 10, headUp: 8, jaw: 1, snarl: 1, ears: 1, claws: 1, gather: 1, whole: 0.5, eyes: 1.6, bristle: 1, stretch: 0.4, pawFL: [46, 18, 14], pawFR: [50, -18, 8] }],
+  [0.09, { root: [-12, 0, 10], pitch: -34, roll: 16, neckUp: 30, headUp: 34, headTurn: 22, headTilt: 20, jaw: 0.9, gather: 1, whole: 1, stretch: 0, pawFL: [26, 18, 34], pawFR: [30, -18, 46] }, 'out'],
+  [0.26, { root: [-10, -2, -8], pitch: -16, roll: 66, bend: 10, neckUp: 14, headUp: 20, headTurn: 0, gather: 1, pawFL: [34, -8, 62], pawFR: [54, -34, 44], pawHL: [-18, -8, 34], pawHR: [-48, -30, 12] }, 'in'],
   [0.36, { ...OVER, root: [-4, 0, -37], roll: 118 }, 'in'],
   [TUMBLE.kick, { ...OVER }, 'out'],
-  [0.65, { ...OVER, roll: 106, bend: 10, headTurn: -4, jaw: 0.5, pawFL: [44, -30, 46], pawFR: [36, -42, 48], pawHL: [-32, -40, 40], pawHR: [-22, -40, 42] }],
-  [0.85, { ...OVER, roll: 116, bend: 24, headTurn: -24, jaw: 0.8, pawFL: [28, -36, 60], pawFR: [48, -38, 30], pawHL: [-18, -36, 52], pawHR: [-38, -42, 24] }],
-  [1.05, { ...OVER, roll: 108, bend: 12, headTurn: -8, jaw: 0.5, pawFL: [42, -30, 48], pawFR: [38, -42, 46], pawHL: [-30, -40, 40], pawHR: [-24, -40, 40] }],
+  [0.65, { ...OVER, roll: 106, bend: 10, headTurn: -4, jaw: 0.5, pawFL: [50, -30, 52], pawFR: [50, -42, 38], pawHL: [-50, -40, 44], pawHR: [-46, -40, 34] }],
+  [0.85, { ...OVER, roll: 116, bend: 24, headTurn: -24, jaw: 0.8, pawFL: [34, -36, 66], pawFR: [62, -38, 20], pawHL: [-36, -36, 56], pawHR: [-62, -42, 16] }],
+  [1.05, { ...OVER, roll: 108, bend: 12, headTurn: -8, jaw: 0.5, pawFL: [48, -30, 54], pawFR: [52, -42, 36], pawHL: [-48, -40, 44], pawHR: [-48, -40, 32] }],
   [TUMBLE.up, { ...OVER }],
-  [1.5, { root: [0, 0, -34], pitch: 4, roll: 14, bend: 14, neckUp: -30, headUp: 0, headTurn: 18, headTilt: 24, jaw: 0.35, snarl: 0.2, eyes: 0.6, bristle: 0.1, claws: 0.3, pawFL: [40, 20, 0], pawFR: [30, -26, 0], pawHL: [-14, 24, 0], pawHR: [-6, -24, 0], tailUp: -10 }, 'in'],
+  [1.5, { root: [0, 0, -34], pitch: 4, roll: 14, bend: 14, neckUp: -30, headUp: 0, headTurn: 18, headTilt: 24, jaw: 0.35, snarl: 0.2, eyes: 0.6, bristle: 0.1, claws: 0.3, pawFL: [40, 20, 0], pawFR: [44, -26, -10], pawHL: [-14, 24, 0], pawHR: [-6, -24, 0], tailUp: -10 }, 'in'],
   [1.66, { headTurn: -22, headTilt: -26, bend: -8, roll: 6, root: [0, 0, -31] }],
   [1.8, { headTurn: 14, headTilt: 14, bend: 4, roll: 0, root: [0, 0, -20] }],
-  [TUMBLE.long, { ...S, eyes: 1.4, snarl: 1 }],
+  [TUMBLE.long, { ...S, whole: 1, gather: 1, eyes: 1.4, snarl: 1 }],
+];
+// THE LEAP out of the wall it had made of the fog, all of it: drawn together, flung out at full stretch, both paws and the jaws down on you, its hind legs
+// coming in under it; and on, low, into the fog behind you.
+export const LEAP = { off: 0.12, down: 0.44, gone: 0.95 } as const;
+const LEAPS: Key<WaPose>[] = [
+  [0, { whole: 1, gather: 1, root: [-14, 0, -22], pitch: -8, bend: 0, neckUp: -14, headUp: 2, jaw: 0.5, snarl: 1, ears: 1, bristle: 0.6, claws: 1, eyes: 2, ghost: 0.1, pawFL: [16, 17, 0], pawFR: [24, -17, 0], pawHL: [-26, 15, 0], pawHR: [-18, -15, 0], tailUp: -10 }],
+  [LEAP.off, { root: [4, 0, 12], pitch: -26, stretch: 0.5, neckUp: 14, headUp: 12, jaw: 0.8, ghost: 0, pawFL: [40, 17, 52], pawFR: [50, -17, 66], pawHL: [-40, 14, 2], pawHR: [-34, -14, 5], tailUp: 6 }, 'in'],
+  [0.24, { root: [6, 0, 34], pitch: -6, stretch: 1, neckUp: 12, headUp: 4, jaw: 1, pawFL: [66, 17, 60], pawFR: [74, -17, 46], pawHL: [-66, 13, 40], pawHR: [-58, -13, 28], tailUp: 34 }, 'out'],
+  [0.36, { root: [8, 0, 22], pitch: 14, stretch: 0.8, neckUp: 4, headUp: -4, pawFL: [66, 17, 22], pawFR: [72, -17, 12], pawHL: [-54, 13, 52], pawHR: [-48, -13, 42], tailUp: 44 }, 'lin'],
+  [LEAP.down, { root: [6, 0, -6], pitch: 20, stretch: 0.2, neckUp: -18, headUp: -8, jaw: 0, pawFL: [48, 18, 0], pawFR: [54, -18, 0], pawHL: [-20, 14, 30], pawHR: [-14, -14, 24], tailUp: 40 }, 'in'],
+  [0.58, { root: [2, 0, -16], pitch: 4, stretch: 0, neckUp: -10, headTurn: 14, jaw: 0.4, pawFL: [34, 20, 0], pawFR: [40, -20, 0], pawHL: [-8, 17, 0], pawHR: [-2, -17, 0], tailUp: 0 }, 'out'],
+  [0.75, { root: [4, 0, -24], headTurn: 0, whole: 0.4, gather: 0.6, ghost: 0.35, jaw: 0.2 }],
+  [LEAP.gone, { root: [10, 0, -46], whole: 0, gather: 0, ghost: 1, gone: 0.6, eyes: 0.8 }, 'lin'],
+];
+// THE CRY, on the rock: it stands there whole; its head sinks, all of its fog stands still; its head goes back and back, throat bare; and down, its eyes on you.
+export const CRY = { from: 0.75, to: 2.5, long: 3.1 } as const;
+const STAND1: Partial<WaPose> = { whole: 1, gather: 1, root: [0, 0, 0], pitch: 0, neckUp: 2, headUp: 0, jaw: 0, snarl: 0.4, ears: 0.1, bristle: 0.2, claws: 0.3, tailUp: -8, pawFL: [24, 13, 0], pawFR: [28, -13, 0], pawHL: [-24, 14, 0], pawHR: [-17, -14, 0] };
+const CRIES: Key<WaPose>[] = [
+  [0, { ...STAND1 }],
+  [0.4, { root: [-3, 0, -4], pitch: 5, neckUp: -26, headUp: -12, eyes: 0.8 }],
+  [CRY.from, { root: [-6, 0, -1], pitch: -24, neckUp: 40, headUp: 44, jaw: 0.6, snarl: 0.2, ears: 1, bristle: 0.8, eyes: 1.4, tailUp: -22, pawFL: [22, 13, 0], pawFR: [26, -13, 0] }, 'out'],
+  [1.2, { pitch: -26, headUp: 48, jaw: 0.75, headTurn: 5 }],
+  [1.8, { pitch: -25, headUp: 45, jaw: 0.7, headTurn: -5 }],
+  [CRY.to, { pitch: -24, headUp: 42, jaw: 0.6, headTurn: 0 }],
+  [2.8, { root: [2, 0, -7], pitch: 8, neckUp: -16, headUp: -8, jaw: 0.3, snarl: 1, bristle: 0.6, eyes: 1.8 }, 'in'],
+  [CRY.long, { root: [0, 0, -4], pitch: 4 }],
 ];
 // INTO THE FOG: it lies down in it as it goes, and is not there (and out of it, the other way round).
 const SINKS: Key<WaPose>[] = [
@@ -200,7 +226,7 @@ const SINKS: Key<WaPose>[] = [
   [0.4, { root: [16, 0, -46], ghost: 1, gone: 0.6, gather: 0, eyes: 0.8 }, 'lin'],
 ];
 
-export const WA_LISTS = ['idle', 'walk', 'attack', 'die', 'reel', 'claw', 'howl', 'lunge', 'cloud', 'breath', 'arrive', 'nose', 'snap', 'tumble', 'sink'] as const;
+export const WA_LISTS = ['idle', 'walk', 'attack', 'die', 'reel', 'claw', 'howl', 'lunge', 'cloud', 'breath', 'arrive', 'nose', 'snap', 'tumble', 'sink', 'leap', 'cry', 'haul', 'rush', 'cross', 'last'] as const;
 export type WaList = (typeof WA_LISTS)[number];
 /** Each list's pictures: how many, how many a second. */
 export const WA_MOVES: Readonly<Record<WaList, { n: number; fps: number }>> = {
@@ -208,12 +234,13 @@ export const WA_MOVES: Readonly<Record<WaList, { n: number; fps: number }>> = {
   claw: { n: 58, fps: 30 }, howl: { n: 94, fps: 30 }, lunge: { n: 55, fps: 30 }, cloud: { n: 97, fps: 30 },
   breath: { n: 10, fps: 20 }, arrive: { n: 112, fps: 30 },
   nose: { n: 20, fps: 20 }, snap: { n: 23, fps: 30 }, tumble: { n: 44, fps: 20 }, sink: { n: 9, fps: 20 },
+  leap: { n: 29, fps: 30 }, cry: { n: 63, fps: 20 }, haul: { n: 16, fps: 20 }, rush: { n: 10, fps: 20 }, cross: { n: 10, fps: 20 }, last: { n: 12, fps: 8 },
 };
-const KEYS: Partial<Record<WaList, Key<WaPose>[]>> = { attack: BITE, claw: CLAW, howl: HOWL, lunge: LUNGE, cloud: CLOUD, reel: REEL, die: DIE, arrive: ARRIVES, snap: SNAPS, tumble: TUMBLES, sink: SINKS };
+const KEYS: Partial<Record<WaList, Key<WaPose>[]>> = { attack: BITE, claw: CLAW, howl: HOWL, lunge: LUNGE, cloud: CLOUD, reel: REEL, die: DIE, arrive: ARRIVES, snap: SNAPS, tumble: TUMBLES, sink: SINKS, leap: LEAPS, cry: CRIES };
 const RULE: Partial<Record<WaList, WolfMove>> = { attack: 'bite', claw: 'claw', howl: 'howl', lunge: 'lunge', cloud: 'cloud' };
 /** How far the rules have carried it, its own lengths. */
 export const carryOf = (l: WaList, t: number): number => (RULE[l] ? wolfCarry(RULE[l] as WolfMove, t) * CU : 0);
-const held = (l: WaList, t: number): number => (l === 'attack' ? +(t > 0.34 && t < 0.56) : l === 'claw' ? +(t > 0.42 && t < 0.61) : l === 'lunge' ? +(t > 0.4 && t < 0.69) : l === 'howl' ? 1.7 * +(t > 0.88 && t < 2.32) : 0);
+const held = (l: WaList, t: number): number => (l === 'attack' ? +(t > 0.34 && t < 0.56) : l === 'claw' ? +(t > 0.42 && t < 0.61) : l === 'lunge' ? +(t > 0.4 && t < 0.69) : l === 'howl' ? 1.7 * +(t > 0.88 && t < 2.32) : l === 'cry' ? 1.2 * +(t > 0.72 && t < 2.5) : 0);
 
 function idle(t: number): WaPose {
   const a = (t / 2) * Math.PI * 2, br = Math.sin(a);
@@ -238,6 +265,25 @@ export const NOSE_ROUND = 1;
 function nose(t: number): WaPose {
   const a = t * Math.PI * 2, w = walk(t * ROUND);
   return { ...w, t, loop: NOSE_ROUND, root: [w.root[0], w.root[1], -10 + 1.2 * Math.cos(a * 2)], pitch: 7 + Math.sin(a * 2), roll: 2 * Math.sin(a), bend: 6 * Math.sin(a + 0.6), neckUp: -40 - 2 * Math.sin(a * 2), headUp: -8 + 2 * Math.sin(a * 2), headTurn: 9 * Math.sin(a + 1.4), jaw: 0.02, snarl: 0.12, ears: 0.15, bristle: 0.12, eyes: 1.1, gather: 0.95, tailUp: -10, claws: 0.1, wind: [-10, 0, 1], lag: [-3, -2 * Math.sin(a), Math.sin(a * 2)], tailLag: [-2, 5 * Math.sin(a - 0.8), 0] };
+}
+/** IT HAS YOU BY THE LEG and goes backwards, its jaws shut on it, its haunches down: a pull, and it sets its feet, and a pull. */
+function haul(t: number): WaPose {
+  const a = (t / 0.8) * Math.PI * 2, pull = Math.max(0, Math.sin(a)), st = (ph: number): V3 => { const u = (((t / 0.8 + ph) % 1) + 1) % 1; return u < 0.6 ? [9 - 30 * (u / 0.6), 0, 0] : [-21 + 30 * ((u - 0.6) / 0.4), 0, 9 * Math.sin(((u - 0.6) / 0.4) * Math.PI)]; };
+  const paw = (home: V3, ph: number): V3 => { const q = st(ph); return [home[0] - q[0] - 6, home[1], q[2]]; };
+  return { ...S, t, loop: 0.8, whole: 1, gather: 1, root: [-12 - 5 * pull, 0, -19 - 3 * pull], pitch: 10 + 3 * pull, neckUp: -32 + 6 * pull, headUp: 0, headTurn: 10 * Math.sin(a * 2), headTilt: 12 * Math.sin(a * 2 + 0.6), jaw: 0.16, snarl: 1, ears: 1, bristle: 0.7, claws: 1, eyes: 1.7, tailUp: 8, bend: 5 * Math.sin(a * 2),
+    pawFL: paw([32, 20, 0], 0), pawFR: paw([38, -20, 0], 0.5), pawHL: paw([-30, 17, 0], 0.55), pawHR: paw([-22, -17, 0], 0.05), wind: [14, 0, 2], lag: [5 + 4 * pull, 2 * Math.sin(a * 2), 0], tailLag: [4, 5 * Math.sin(a), 0] };
+}
+/** AT FULL RUN: gathered under itself, flung out. `fog`: one of those that run in the wave, all fog but its face and its forelegs; or it itself, whole, across bare ground. */
+function rush(t: number, fog: boolean): WaPose {
+  const a = (t / 0.5) * Math.PI * 2, c = Math.cos(a), q = Math.cos(a - 0.7), paw = (home: V3, k: number, lift: number): V3 => [home[0] + 32 * k, home[1] * 0.75, Math.max(0, lift)];
+  return { ...S, t, loop: 0.5, root: [0, 0, 2 + 6 * Math.sin(a)], pitch: 7 * Math.sin(a + 0.4), arch: -7 * c, stretch: 0.3 + 0.35 * c, neckUp: fog ? 2 : -14, headUp: 4, jaw: fog ? 0.8 : 0.3, snarl: 1, ears: 1, claws: 0.8, bristle: 0.4, tailUp: 36, eyes: fog ? 0 : 1.5,
+    ...(fog ? { ghost: 0.45, gather: 0.3, rimless: true } : { whole: 1, gather: 1 }),
+    pawFL: paw(S.pawFL, c, 14 - 14 * c), pawFR: paw(S.pawFR, q, 14 - 14 * q), pawHL: paw(S.pawHL, -c, 12 - 12 * c), pawHR: paw(S.pawHR, -q, 12 - 12 * q), wind: [fog ? -56 : -26, 0, 6], lag: [-14, 0, 3], tailLag: [-8, 0, 0] };
+}
+/** THE LAST OF IT: it stands in the open and looks. */
+function last(t: number): WaPose {
+  const a = (t / 1.5) * Math.PI * 2;
+  return { ...S, ...STAND1, t, loop: 1.5, root: [0, 0, 0.8 * Math.sin(a)], neckUp: 8, headUp: -8, snarl: 0, ears: 0, bristle: 0, eyes: 1, tailUp: -14 + 3 * Math.sin(a), wind: [-9, 0, 1] };
 }
 /** THE BREATH OF ITS HOWL: a wolf of nothing but fog, at full stretch: gathered under itself, flung out. */
 function breath(t: number): WaPose {
@@ -279,7 +325,8 @@ export function poseOf(list: string, t: number, side = 'front'): WaPose {
   const p = poseAt(list, t);
   // (its rakes are struck with the same paws whichever way it is seen, the right one first: only the last stroke, both paws, and the bite turn over)
   const over = !LEFT_NEAR.includes(side) ? 0 : list === 'attack' ? sm((t - 0.04) / 0.24) * (1 - sm((t - 1.2) / 0.36)) : list === 'claw' ? (t < 0.93 ? 0 : 1 - sm((t - 1.42) / 0.44)) : 0;
-  const q = over ? posed(p, [[0, {}], [1, other(p), 'lin']], over) : p;
+  // (over on its back, its legs are always toward the eye)
+  const q = list === 'tumble' && !LEFT_NEAR.includes(side) ? other(p) : over ? posed(p, [[0, {}], [1, other(p), 'lin']], over) : p;
   // (from straight behind and before: the fog and the tail blown to one side, never between its legs)
   if (side !== 'away' && side !== 'toward') return q;
   const a = 0.95, w = q.wind;
@@ -292,6 +339,9 @@ function poseAt(list: string, t: number): WaPose {
   if (l === 'idle') return idle(t);
   if (l === 'walk') return walk(t);
   if (l === 'nose') return nose(t);
+  if (l === 'haul') return haul(t);
+  if (l === 'rush' || l === 'cross') return rush(t, l === 'rush');
+  if (l === 'last') return last(t);
   let p = posed(S, KEYS[l] as Key<WaPose>[], t);
   if (l === 'cloud') p = strikes(p, t);
   const L1 = looseOf(l), q = L1[Math.min(L1.length - 1, Math.round(t * 120))], sh = held(l, t), c = carryOf(l, t);
@@ -303,6 +353,7 @@ export const frameOf = (l: WaList, i: number, side = 'front'): WaPose => poseOf(
 export function pictureOf(l: WaList, i: number): number {
   const t = i / WA_MOVES[l].fps, two = l === 'attack' ? (t > 0.35 && t < 0.53) || t > 1.14 : l === 'claw' ? (t > 0.44 && t < 0.58) || t > 1.12 : l === 'howl' ? t < 0.6 || t > 0.95 : l === 'lunge' ? t < 0.66 || t > 1.1 : l === 'cloud' ? t < 0.5 || (t > 0.8 && !HURTS.some((h) => t > h - 0.1 && t < h + 0.07)) : false;
   if (l === 'arrive') return t < 1.6 ? 0 : t < 2.4 ? i : t < 3.5 ? i - (i % 3) : WA_MOVES.arrive.n - 1;
+  if (l === 'cry') return t < 0.6 || t > 2.6 ? i : i - (i % 2);
   return two && i % 2 && i < WA_MOVES[l].n - 1 ? i - 1 : i;
 }
 void WOLF_MOVES;

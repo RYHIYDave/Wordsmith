@@ -906,6 +906,9 @@ func nearest(from: Vector2, reach: float) -> Monster:
 	var best_d := reach
 	for m in list:
 		if is_instance_valid(m) and not m.dead and m.state != "sleep" and m.state != "rise" and m.world.distance_to(from) <= best_d and not shut_in(m):
+			# (the Mist Wolf in its ring of eyes, its fight thought anew: act1/wolf_fight.gd)
+			if m.h2 != null and m.h2.has_method("unaimed") and m.h2.unaimed(m):
+				continue
 			best_d = m.world.distance_to(from)
 			best = m
 	return best
