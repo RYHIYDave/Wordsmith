@@ -10,6 +10,8 @@
 ## IT TOUCHES NOBODY, and nothing of it is left. She has no line; what the last chapter names is said once her fight is on (act3/tower.gd).
 ## THE GREY AND THE WINGS are one thing: two plates of her own wing, each turned on its root (the left the right's mirror), so lit that nothing
 ## of them shows but a soft grey; when they part the light is behind them. The tower stands before them (its shape cut out of them: `tower`).
+## FLOOR 20 ANEW (quiet_anew.gd `last_word`): what lies on the stand is a small flame under a bell of glass; it does what the book does, at the same
+## moments: it sinks as the lines went out, one after another, and the beat throws it. The grey is the fog's own white there, the tower the place's own.
 extends RefCounted
 
 static var MOTH_INTRO := false
@@ -178,6 +180,7 @@ uniform vec2 root_h;
 uniform vec2 turn;         // (how far each is turned from straight up, radians: fore, hind)
 uniform vec2 size;         // (each wing's length, game pixels)
 uniform float flat_f = 1.0;// (how much of their breadth is seen: 1 square to us)
+uniform float pale = 1.0;  // (how light the still grey is)
 uniform float grey = 1.0;  // (1: the still grey; 0: her wings, and the night behind them)
 uniform float back = 0.0;  // (the light behind her)
 uniform float ahead = 0.0; // (what light falls on the side of her that is to us)
@@ -289,8 +292,8 @@ void fragment() {
 		float f = fbm(vec2(p.x / 300.0 + 4.0, p.y / 150.0 + 0.05 * t));
 		float drape = 0.5 + 0.5 * sin(a * 7.0 + 3.0 * fbm(vec2(a * 2.0, r / 420.0)) + 0.4 * sin(t * 0.7));
 		float v = 0.30 + 0.26 * (f - 0.45) + 0.045 * drape * smoothstep(140.0, 420.0, r) - 0.10 * smoothstep(250.0, 700.0, r) + 0.03 * sin(t * 0.7);
-		v = floor(v * 96.0 + 0.5) / 96.0;
-		col = mix(col, vec3(0.97, 0.985, 1.05) * v, grey);
+		v = floor(v * 96.0 * pale + 0.5) / (96.0 * pale);
+		col = mix(col, mix(vec3(0.97, 0.985, 1.05), vec3(1.0, 1.0, 1.015), step(1.1, pale)) * v * pale, grey);
 	}
 	COLOR = vec4(mix(col, vec3(0.012, 0.014, 0.030), black), over);
 }"""
@@ -402,6 +405,10 @@ class Scene extends Node2D:
 	var _turned := false
 	var _was_dark := false
 	var _was_grain := -1
+	## (floor 20 anew: the place that keeps the last word as a flame, and the bell it is under here)
+	var _place = null
+	var _bell: Node2D
+	var _thrown_for := -1.0
 	var _done := false
 
 	static func _e(a: float, b: float, t: float) -> float:
@@ -409,6 +416,8 @@ class Scene extends Node2D:
 		return v * v * (3.0 - 2.0 * v)
 
 	func _tex(name: String) -> Texture2D:
+		if name == "tower" and _place != null:
+			return _place.top_shape()
 		if not _sheets.has(name):
 			_sheets[name] = load("%s/%s.png" % [DIR, name])
 		return _sheets[name]
@@ -447,6 +456,8 @@ class Scene extends Node2D:
 		# (after she and the stage have set their own pictures for the frame)
 		process_priority = 50
 		_d = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/scene.json"))
+		if main.prison_anew != null and main.prison_anew.has_method("last_word"):
+			_place = main.prison_anew
 		# (the near wall whole and the wall's top, which the floor leaves black; under the grey, over all that stands)
 		var cope := Sprite2D.new()
 		cope.centered = false
@@ -454,8 +465,10 @@ class Scene extends Node2D:
 		cope.position = Vector2(-275, -215)
 		cope.scale = Vector2(0.5, 0.5)
 		cope.z_index = 57
+		cope.visible = _place == null
 		add_child(cope)
 		_sky = _quad(SKY, 58)
+		_sky.material.set_shader_parameter("pale", 1.0 if _place == null else 2.5)
 		for k in ["fore", "hind"]:
 			var a: Array = _d["wings"][k]
 			_sky.material.set_shader_parameter(k, _tex("wing_" + k))
@@ -471,6 +484,11 @@ class Scene extends Node2D:
 		for i in 7:
 			_leaves.append(_pic("leaf%d" % (i % 5), 62))
 		_fly = _pic("flung0", 62)
+		if _place != null:
+			_bell = Node2D.new()
+			_bell.z_index = 62
+			_bell.draw.connect(_draw_bell)
+			add_child(_bell)
 		_soft = GradientTexture2D.new()
 		_soft.width = 128
 		_soft.height = 128
@@ -700,7 +718,7 @@ class Scene extends Node2D:
 			_u("close_by", 9.0 - 4.0 * sin(t * 6.0))
 		# --- the tower ---
 		var d: ShaderMaterial = _dark.material
-		var dk := lerpf(lerpf(0.46, 0.74, close), 0.985, night)
+		var dk := lerpf(lerpf(0.46 if _place == null else 0.12, 0.74 if _place == null else 0.6, close), 0.985, night)
 		dk = lerpf(dk, 0.95, _e(PART, PART + 0.6, t))
 		d.set_shader_parameter("dark", lerpf(dk, 0.56, wide))
 		d.set_shader_parameter("foot", 1.0 - night)
@@ -713,15 +731,19 @@ class Scene extends Node2D:
 		var v := lerpf(lerpf(0.16, 0.34, wide), 0.92, pow(lit, 0.7))
 		if night > 0.0 and wide <= 0.0:
 			v = lerpf(v, 0.07, night)
-		_open.visible = t < STRIKE + 0.03
+		_open.visible = t < STRIKE + 0.03 and _place == null
 		_open.modulate = Color(v, v * 0.97, v * lerpf(1.1, 0.86, lit))
 		# (it stirs before the beat takes it)
 		for i in LINES:
 			# (from the top; each flares a moment as it goes)
 			var on2 := clampf(_lit - float(LINES - 1 - i), 0.0, 1.0)
-			_lines[i].visible = on2 > 0.0
+			_lines[i].visible = on2 > 0.0 and _place == null
 			_lines[i].modulate = Color(1.0, lerpf(0.55, 0.86, on2), lerpf(0.2, 0.50, on2), on2)
 		_thrown(t - STRIKE - 0.03)
+		if _bell != null:
+			_thrown_for = t - STRIKE - 0.03
+			_bell.modulate = Color(v, v, v * 1.04)
+			_bell.queue_redraw()
 		# --- him: his scarf drawn toward her as she opens, flung back by the beat ---
 		if main.hero.tails != null:
 			var pull := Vector2.ZERO
@@ -740,20 +762,25 @@ class Scene extends Node2D:
 			sfx.last_player.pitch_scale = 1.55 - 0.07 * n
 
 	func _thrown(u: float) -> void:
-		_fly.visible = u >= 0.0
+		_fly.visible = u >= 0.0 and _place == null
 		if u >= 0.0:
 			_show(_fly, "flung%d" % clampi(int(u / 0.045), 0, 4))
 			_fly.position = Vector2(12.0 + 330.0 * u, -44.0 - 290.0 * u + 420.0 * u * u)
 			_fly.modulate = Color(0.86, 0.87, 0.94)
 		for i in _leaves.size():
 			var s: Sprite2D = _leaves[i]
-			s.visible = u >= 0.02
-			if u < 0.02:
+			s.visible = u >= 0.02 and _place == null
+			if u < 0.02 or _place != null:
 				continue
 			var a := -2.5 + 0.44 * i
 			var v := Vector2(cos(a) * (240.0 + 60.0 * (i % 3)) + 120.0, sin(a) * (170.0 + 50.0 * ((i * 2) % 3)) - 40.0)
 			s.position = Vector2(8, -44) + v * (u - 0.35 * u * u)
 			s.rotation = i * 1.3 + u * (7.0 - 2.0 * i)
+
+	## The bell of glass on its stand, its flame as high as there were lines left; thrown, it turns over as it flies.
+	func _draw_bell() -> void:
+		var u := maxf(0.0, _thrown_for)
+		_place.draw_bell(_bell, Vector2(0, -21) + (Vector2(12.0 + 330.0 * u, -290.0 * u + 420.0 * u * u) if u > 0.0 else Vector2.ZERO), u * 9.0, _lit / LINES, _t, 0.5)
 
 	func _sheets_of_dust(t: float) -> void:
 		_sheet.visible = t >= COVER and t < TEAR + 0.62
@@ -797,7 +824,7 @@ class Scene extends Node2D:
 				var p := Vector2(x * (0.55 + 0.45 * k) + 5.0 * sin(t * 1.3 + i), lerpf(-190.0, end, k))
 				var warm := clampf(1.0 - p.distance_to(Vector2(0, -38)) / 90.0, 0.0, 1.0) * lit
 				_speck(p, 0.5 if _r(i, 6) < 0.72 else 1.0, Color(0.66, 0.66, 0.74).lerp(CANDLE, warm) * Color(1, 1, 1, (0.42 + 0.5 * warm) * fade))
-			for i in 420:
+			for i in 420 if _place == null else 0:
 				var v := _r(i, 8)
 				if v > (1.0 - lit) * 1.02:
 					continue

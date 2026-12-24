@@ -19,6 +19,7 @@ const SCRIPTS := {
 	17: "res://scripts/masque_anew.gd",
 	18: "res://scripts/gallery_anew.gd",
 	19: "res://scripts/keep_anew.gd",
+	20: "res://scripts/quiet_anew.gd",
 	21: "res://scripts/last_hall.gd",
 }
 ## Each place's own check, by its word after `--only=`.
@@ -31,6 +32,7 @@ const CHECKS := {
 	"lasthall": "res://scripts/check_last_hall.gd",
 	"gallery": "res://scripts/check_gallery.gd",
 	"keepanew": "res://scripts/check_keep_anew.gd",
+	"quietanew": "res://scripts/check_quiet_anew.gd",
 }
 
 

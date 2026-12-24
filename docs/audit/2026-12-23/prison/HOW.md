@@ -224,3 +224,13 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
   Blue cloaks before blue walls are not seen: pale ones are.
 - `stands_at` (look.gd asks the place, if it has one): scenes that look for a thing of the old look by its place find it.
 - tools/place_sheet.py makes the look sheet; tools/solid_numbers.py the numbers.
+
+## Added with floor 20 (the Quiet Tower: src/art/quiet_anew.ts, quiet_deep.ts, godot/scripts/quiet_anew.gd)
+
+- **A place with no light at all:** put no `open`, no `source`, no lamp. What is left is the shape's own shade; raise or lower it with `S.v` till the ground is where you want it.
+- **A map that is solid between its rooms** (every tile not floor is wall): keep one tile of wall round the floor and make the rest nothing, before `begin`, or there is no distance.
+- **Stone that goes into the fog:** cut the wall's own shape by a slow noise (`shreds`), and pale it in two flat steps below the cut. The noise's fine part must not depend on the height, or needles and loose crumbs are left.
+- **A window one sees through** goes through the wall aslant, the way the eye looks (`lancet`); what goes by behind it is a node between the deep and the ground: the wall cuts it.
+- **Fog, a passing dimness, a warm pool** cost least in the place's own shaders: `_mat` of the place adds a few lines to the general ones (AIR, ON_GROUND, ON_STANDS, ON_DEEP).
+- **Colour that comes back:** `colours`' day list need not be the day: it is laid over the first list row by row.
+- **In a check, never put all monsters on one tile:** their names make room for one another, and the frame does not end.
