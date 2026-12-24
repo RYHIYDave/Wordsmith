@@ -26,12 +26,12 @@ const U := 1.247 / 45.255
 
 ## Shares of his roll, seconds, tiles. The times are his pictures' (unfinished_anew_moves.ts BACK, HURL, BOTH ...).
 ## (all of it times this: what one blow takes is a share of a whole hero of his floor, about a third of the numbers below: measured, check_unfinished_fight.gd)
-const HARM := 3.6
+const HARM := 3.4
 const BACK_ := {"long": 1.45, "lock": 0.5, "t0": 0.72, "t1": 0.94, "from": -1.05, "to": 1.5, "far": 4.4, "near": 0.9, "half": 0.34, "dmg": 0.25}
 const HURL_ := {"long": 2.05, "rip": 0.55, "lock": 1.3, "off": 1.44, "from": [96.0, 20.0, 196.0], "pit": [118.0, 30.0], "least": 2.3, "most": 11.0, "r": 1.35, "dmg": 0.27, "every": 9.0}
 const BOTH_ := {"long": 2.45, "hit": 1.4, "at": [132.0, -6.0], "r": 2.55, "dmg": 0.27, "every": 19.0, "waves": [0.05, 1.0], "speed": 5.4, "apart": 0.95, "lines": 11, "rock": 0.24}
 const SHOVE_ := {"every": 15.0, "stand": 146.0, "side": -18.0, "set": 0.62, "pace": 5.6, "turn": 0.55, "far": 18.0, "r": 1.15, "dmg": 0.3, "sit": 0.5, "up": 2.3, "long": 2.8, "share": 0.05}
-const WEDGE_ := {"every": 16.0, "line": 104.0, "len": 184.0, "wide": 168.0, "dig": 0.42, "heave": 1.12, "top": 1.36, "drop": 1.86, "down": 1.98, "free": 2.7, "long": 3.2, "dmg": 0.28, "fall": 0.22}
+const WEDGE_ := {"every": 16.0, "line": 104.0, "len": 184.0, "wide": 168.0, "dig": 0.42, "heave": 1.12, "top": 1.36, "drop": 1.86, "down": 1.98, "free": 2.7, "long": 3.2, "dmg": 0.28, "fall": 0.14}
 const STOMP_ := {"every": 14.0, "hit": 0.92, "long": 1.75, "at": [68.0, -28.0], "r": 2.7, "dmg": 0.29, "land": 0.2, "air": 0.78}
 const SKIM_ := {"every": 7.0, "grab": 0.36, "off": 1.04, "long": 1.65, "from": [104.0, 58.0], "speed": 13.5, "step": 2.7, "r": 1.15, "dmg": 0.22, "touches": 3}
 const HAND_ := {"hits": [0.5, 1.12, 1.74], "at": 166.0, "free": 2.95, "long": 3.35, "r": 0.95, "dmg": 0.17, "back": 1.5, "on": 1.9}

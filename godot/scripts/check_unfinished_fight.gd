@@ -553,7 +553,7 @@ func _play_film() -> void:
 	if boss.dead:
 		# (he steps out of the picture's middle and watches)
 		var t := 0.0
-		while t < boss.h2.fx.ends_in() + 0.4:
+		while t < 20.0 and not (boss.h2.fx.ending.get("how", "") == "turned" and float(boss.h2.fx.ending["t"]) > 5.0):
 			var there: Vector2 = M._free_near(perch + Vector2(-1.6, 6.4))
 			h.auto_dir = Vector2.ZERO
 			if t > 1.6 and h.world.distance_to(there) > 0.6:

@@ -1030,8 +1030,11 @@ func over(m) -> void:
 
 ## Seconds from his last blow till he is a statue.
 func ends_in() -> float:
+	# (he stands, walks to before his hole, steps in, and is still: `_ending`)
 	var bed: Vector2 = h2.a1.get("bed", boss.world)
-	return 0.9 + clampf(boss.world.distance_to(bed) / 2.8, 0.6, 5.0) + 5.4
+	var far: float = boss.world.distance_to(bed + Vector2(0.0, 0.4))
+	var sp := clampf(far / 4.4, 2.8, 6.5)
+	return 0.9 + (far + 3.35) / sp + 5.2
 
 
 func _ending(dt: float) -> void:

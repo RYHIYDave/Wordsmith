@@ -13,7 +13,7 @@ const WHO := {
 }
 
 ## (where the common row does not fit one fight, its own number for that hero)
-const HIS_OWN := {"unfinished": {"warrior": 1.0, "brawler": 1.25, "mage": 1.05, "warlock": 0.98, "ranger": 0.64, "tinkerer": 0.54}, "eye": {"ranger": 0.8, "brawler": 1.05, "warlock": 0.5}}
+const HIS_OWN := {"unfinished": {"warrior": 0.93, "brawler": 1.2, "mage": 0.98, "warlock": 0.98, "ranger": 0.58, "tinkerer": 0.54}, "eye": {"ranger": 0.8, "brawler": 1.05, "warlock": 0.5}}
 
 
 ## HOW LONG THEY LAST, ON WITH THE NEW FIGHTS (main.gd; `--bosslife=0` without), his word of 24 Dec 2026: about a minute, the four big ones up to two: one number of life a fight (anew.gd FIGHTS' names), laid on with the row above, so that he lasts as long as THE MEASURE says; and where a fight made for half a
