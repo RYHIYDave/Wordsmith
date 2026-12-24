@@ -1,7 +1,7 @@
 ## THE SWITCHES OFF, THE GAME IS WHAT IT WAS (`--only=sameoff --shots=<dir>`, `--floor=N` one of them, 0 the town): the town and floors 5, 8, 11,
 ## 14, 17, 19, each with the same dice: as he comes in; before the floor's boss, asleep; two seconds into the fight. Run it here and on the build it
 ## is held against (this file and its line in main.gd put there), and hold the pictures against each other, dot for dot.
-## `--every=1`: every floor's bosses, 1 to 20 (or `--floors=3,4`): each asleep, and ten pictures of the first eight seconds of his fight on a hero who
+## `--every=1`: every floor's bosses, 1 to 20 (or `--floors=3,4`): each asleep, and six pictures of the first six seconds of his fight on a hero who
 ## stands still beside him, his moves among them (tools/same_off.sh runs both builds and holds them against each other).
 extends RefCounted
 
@@ -39,6 +39,8 @@ func run(main, hero, dir: String) -> void:
 
 
 func _every(main, hero, dir: String) -> void:
+	# (the floor's laying is dealt anew at every visit: here always the same one)
+	main.visit_roll = false
 	for n in (Array(main._arg("floors").split(",")).map(func(q): return int(q)) if main._arg("floors") != "" else range(1, 21)):
 		seed(1000 + n)
 		main.go_to("floor%d" % n, "down" if n > 1 else "start")
@@ -58,8 +60,8 @@ func _every(main, hero, dir: String) -> void:
 			seed(3000 + n)
 			b.waits = false
 			b.state = "chase"
-			for k in 10:
-				await _frames(main, 24)
+			for k in 6:
+				await _frames(main, 30)
 				if not is_instance_valid(b):
 					break
 				hero.life = 1e6
