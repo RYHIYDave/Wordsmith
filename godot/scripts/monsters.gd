@@ -1432,7 +1432,7 @@ static func redrawn_lists(drawn: String) -> Variant:
 	if ChainAnew.is_his(drawn):
 		return ChainAnew.info().get(drawn)
 	# (the Fleshmancer painted anew, off: fleshmancer_anew.gd)
-	if drawn == FleshAnew.DRAWN or drawn == FleshAnew.APPRENTICE:
+	if drawn == FleshAnew.DRAWN or drawn == FleshAnew.APPRENTICE or drawn == "flesh_fight":
 		return FleshAnew.lists_of(drawn)
 	# (a boss painted again, null any other: anew.gd)
 	return Anew.lists_of(drawn)

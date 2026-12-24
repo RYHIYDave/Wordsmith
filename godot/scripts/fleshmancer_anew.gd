@@ -55,10 +55,19 @@ static var _inks := {}
 static func figure_of(figure: String) -> String:
 	if FLESH_ANEW and figure == "minifm":
 		return APPRENTICE
+	# (HIS NEW FIGHT, off: pictures of its own: flesh_fight.gd)
+	if FLESH_ANEW and figure == "fleshmancer" and _fight().FLESH_FIGHT:
+		return _fight().DRAWN
 	return DRAWN if FLESH_ANEW and figure == "fleshmancer" else figure
 
 
+static func _fight() -> GDScript:
+	return load("res://scripts/flesh_fight.gd")
+
+
 static func lists_of(drawn := DRAWN) -> Variant:
+	if drawn == "flesh_fight":
+		return _fight().lists_of()
 	if not _lists.has(drawn):
 		_lists[drawn] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/%s_lists.json" % drawn))[drawn]
 	return _lists[drawn]
@@ -66,7 +75,7 @@ static func lists_of(drawn := DRAWN) -> Variant:
 
 ## Whether this one is drawn anew, he or his apprentice.
 static func anew(art) -> bool:
-	return art != null and (art.name == DRAWN or art.name == APPRENTICE)
+	return art != null and (art.name == DRAWN or art.name == APPRENTICE or art.name == "flesh_fight")
 
 
 ## HIS PICTURES ARE ONE BYTE A DOT, each a place in a list of 256 colours: a quarter of the memory. This looks the colour up; and leaves out what
@@ -83,6 +92,7 @@ uniform bool near = false;
 uniform sampler2D him : filter_nearest, repeat_disable;
 uniform vec4 him_at;
 uniform vec4 him_in;
+uniform vec4 hit = vec4(0.0);
 varying vec2 world;
 varying vec4 tint;
 void vertex() {
@@ -115,6 +125,14 @@ void fragment() {
 		}
 	}
 	COLOR = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
+	// (struck, in his new fight: a patch round where the blade lands, and no more of him: flesh_fight_rules.gd)
+	if (hit.w > 0.0) {
+		vec2 g = floor(world / 2.0) * 2.0;
+		float d = length(g - hit.xy) / hit.z + 0.3 * fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453);
+		if (d < 1.0) {
+			COLOR.rgb = mix(COLOR.rgb, vec3(1.0, 0.9, 0.84), hit.w * (d < 0.6 ? 1.0 : 0.5));
+		}
+	}
 	// (where the hero stands before him: one dot of deep indigo round the hero's own edge of light, so that the two part)
 	if (near && COLOR.a > 0.5 && max(max(max(hero(world + vec2(1.0, 0.0)), hero(world - vec2(1.0, 0.0))), max(hero(world + vec2(0.0, 1.0)), hero(world - vec2(0.0, 1.0)))),
 			max(max(hero(world + vec2(1.0, 1.0)), hero(world - vec2(1.0, 1.0))), max(hero(world + vec2(1.0, -1.0)), hero(world - vec2(1.0, -1.0))))) > 0.12) {
@@ -135,7 +153,7 @@ void fragment() {
 static func dress(sprite: CanvasItem, art, list := "") -> void:
 	# (his runes ride up out of his way as he rises off the floor: `top`)
 	if anew(art):
-		var up: float = float(Bars.FLESH[art.name]) + float((APPRENTICE_HIGH if art.name == APPRENTICE else HIGH).get(list, 0.0))
+		var up: float = float(Bars.FLESH[art.name]) + float((APPRENTICE_HIGH if art.name == APPRENTICE else (_fight().HIGH if art.name == "flesh_fight" else HIGH)).get(list, 0.0))
 		var now := float(sprite.get_meta("top", up))
 		# (up at once with him, down after him)
 		sprite.set_meta("top", lerpf(now, up, 0.5 if up > now else 0.18))
@@ -227,6 +245,9 @@ static func fallen(m, t: float) -> void:
 ## What he may show next, held while he is near (monsters.gd): his stand, glide, being struck and his going under from the side he is seen from and the
 ## two beside it (he turns as the hero goes round him); his moves from the side he is seen from; his coming up from the four he may come up facing.
 static func hold(m) -> void:
+	if m.art.name == "flesh_fight":
+		_fight().hold(m)
+		return
 	m.art.keep_ms = KEEP_MS
 	if m.h2 != null and m.h2.act != null:
 		# (in a move he turns no more: only it, and what comes after it)

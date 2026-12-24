@@ -3,6 +3,7 @@
 ##   `--what=look`   him and the hero side by side, standing (with `--fleshanew=0` for today's)
 ##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`. Prints FLESHFIGHT lines. For a film:
 ##     `--frames=<dir>` keeps every picture as the phone shows it from the frame FLESHFIGHT FROM says, the sound from --write-movie
+##   `--what=hall`   his empty hall, for his drawn fight (tools/flesh_fight_drawn.py): nobody in it, no buttons, from the middle and four more places
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -45,6 +46,8 @@ func run(main, hero, d: String) -> void:
 			await _look()
 		"fight":
 			await _fight()
+		"hall":
+			await _hall()
 		_:
 			await _poses()
 
@@ -109,6 +112,29 @@ func _look() -> void:
 		await _wait_calm(0.7)
 		await _snap("look%d" % k)
 	print("FLESHANEW LOOK done")
+
+
+func _hall() -> void:
+	await _still()
+	var home: Vector2 = boss.world
+	boss.set_process(false)
+	M._monsters.set_process(false)
+	for m in M._monsters.list:
+		if is_instance_valid(m):
+			m.position = Vector2(-9000, -9000)
+			m.world = Vector2(-90, -90)
+	h.modulate.a = 0.0
+	h.visible = false
+	M._monsters.perils.list.clear()
+	for c in M.get_children():
+		if c is CanvasLayer:
+			c.visible = false
+	for k in 5:
+		h.world = home + [Vector2.ZERO, Vector2(-5, -5), Vector2(5, -5), Vector2(-5, 5), Vector2(5, 5)][k]
+		h._place()
+		await M._wait(1.2)
+		await _snap("hall%d" % k)
+	print("FLESHANEW HALL done, his place %s" % home)
 
 
 func _poses() -> void:

@@ -85,6 +85,7 @@ const Fleshmancer := preload("res://scripts/fleshmancer.gd")
 const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
 ## (THE WARDEN WEARS THE PRISON, off: act1/warden_anew.gd WARDEN_ANEW)
 const WardenAnew := preload("res://scripts/act1/warden_anew.gd")
+const FleshFight := preload("res://scripts/flesh_fight.gd")
 const MiniFm := preload("res://scripts/minifm.gd")
 const Keybearers := preload("res://scripts/keybearers.gd")
 ## (FLOOR 2 LONGER, THE CELL ROW: the turnkey, by his own rules: turnkey.gd; cell_row.gd)
@@ -610,6 +611,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		elif kind == "cantor" and CantorAnew.fights():
 			# (THE CANTOR'S FIGHT DONE OVER, off: act1/cantor_fight.gd)
 			h2 = CantorAnew.rules()
+		elif kind == "fleshmancer" and FleshFight.on():
+			# (THE FLESHMANCER'S NEW FIGHT, off: rules of its own beside today's: flesh_fight.gd)
+			h2 = FleshFight.rules()
 		else:
 			h2 = BOSS_AI[kind].new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
@@ -1228,8 +1232,12 @@ func _twice(hero, reaches: Callable, share: float) -> void:
 
 
 func _blow(hero, dist: float, reach: float, share: float) -> bool:
-	mgr.sfx.play(ATK.get(kind, "atkBones"), -4.0)
-	mgr.sfx.play("swing", -10.0)
+	if has_meta("raised_by") and is_instance_valid(get_meta("raised_by")):
+		# (one the Fleshmancer's new fight raised: one dull knock, no rattle: flesh_fight_rules.gd)
+		get_meta("raised_by").h2.snd("dead_blow")
+	else:
+		mgr.sfx.play(ATK.get(kind, "atkBones"), -4.0)
+		mgr.sfx.play("swing", -10.0)
 	var struck: bool = hero.alive and dist <= reach + 0.45 + HERO_R
 	if struck:
 		harm_hero(hero, _roll() * share)
@@ -1810,6 +1818,12 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 			# ton of lightning damage, it should come back at me as lightning damage”)
 			var back_el: String = {"fire": "fire", "frost": "frost", "lightning": "light", "poison": "poison"}.get(el, "phys")
 			mgr.hero.hurt_by(back, back_el, [], {}, null, world)
+	# (THE FLESHMANCER'S NEW FIGHT, off: how much of a blow reaches him through the flesh he has borrowed, and what it does to his things)
+	if h2 != null and h2.has_method("takes"):
+		dmg = h2.takes(self, dmg, skill, dot or poison)
+		if dmg <= 0.0:
+			_flash = 0.12 if not poison and not dot else _flash
+			return
 	# (the trace: the harm as it lands, and how much of it came of what made it more)
 	if tracing:
 		trace[key0] = float(trace.get(key0, 0.0)) + dmg
@@ -2531,6 +2545,9 @@ func _badges_hidden() -> bool:
 	# (BOSS INTROS, every boss's entrance (boss_cine.gd): not drawn while its black bars are on, till they are gone)
 	if boss and _in_entrance():
 		return true
+	# (no badge over a line of his, one way for every boss of the new fights: anew.gd FIGHTS)
+	if boss and _said_t > 0.0 and Anew.new_fight(self):
+		return true
 	# (the Moth painted anew: her words go with her, as the last of her is ash: moth_fight.gd _last)
 	if boss and kind == "moth" and h2 != null and "bare" in h2 and (dead or h2.bare > 0.9):
 		return true
@@ -2817,6 +2834,9 @@ func say(text: String, secs: float, lift := SAY_LIFT, fallen := false) -> void:
 	# (BOSS INTROS: every line a boss says in his entrance (boss_cine.gd) stands as the Unfinished's does: over his head in his badges'
 	# place, else beside his head, else under his feet (_say_place), drawn over the scenery; a line of his after it, as before)
 	var in_cine := boss and kind != "unfinished" and _in_entrance()
+	# (one whose rules know how high he stands says it over the runes he carries: flesh_fight_rules.gd)
+	if lift == SAY_LIFT and h2 != null and h2.has_method("line_lift"):
+		lift = h2.line_lift(self)
 	if in_cine:
 		_say_clear = true
 	if _say_clear:
@@ -2868,7 +2888,7 @@ func _die() -> void:
 			var hush := Anew.quiet(self)
 			if art != null and art.name == WardenAnew.DRAWN:
 				hush = h2.death_secs() + 0.7
-			elif art != null and art.name == FleshAnew.DRAWN:
+			elif art != null and art.name in [FleshAnew.DRAWN, FleshFight.DRAWN]:
 				# (till the pit has closed)
 				hush = FleshAnew.QUIET
 			if hush > 0.0:
@@ -3066,7 +3086,7 @@ func _show() -> void:
 	# (one painted truly from all eight sides, never mirrored: the endless boss; the Troll Chieftain redrawn, act1/warchief.gd)
 	# (THE CULT ANEW, behind cult_anew.gd CULT_ANEW: another picture of the same moment, the old figure's never asked for)
 	var anew: bool = CultAnew.CULT_ANEW and CultAnew.on(self)
-	if dead and art.name == FleshAnew.DRAWN:
+	if dead and art.name in [FleshAnew.DRAWN, FleshFight.DRAWN]:
 		FleshAnew.fallen(self, _dead_for)
 	var f: Dictionary = CultAnew.frame_of(self, "idle" if held else _list) if anew else art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished" or kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
 	if anew and f.is_empty():

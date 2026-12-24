@@ -79,6 +79,7 @@ const FIGHTS := {
 	"chained": {"on": [["chainedanew", "chained_anew", "CHAINED_ANEW"], ["chainedfight", "chained_anew", "CHAINED_FIGHT"]], "hall": 3},
 	"stoker": {"on": [["stokeranew", "stoker_anew", "STOKER_ANEW"], ["stokerarrives", "boss_cines/stoker", "STOKER_ARRIVES"]]},
 	"amalgam": {"on": [["amalgamgiant", "amalgam", "AMALGAM_GIANT"], ["amalgamintro", "boss_cines/amalgam", "AMALGAM_INTRO"]], "hall": 4},
+	"fleshmancer": {"on": [["fleshanew", "fleshmancer_anew", "FLESH_ANEW"], ["fleshfight", "flesh_fight", "FLESH_FIGHT"], ["fleshintro", "boss_cines/fleshmancer", "FLESH_INTRO"]], "hall": 5},
 	"queen": {"on": [["queenanew", "act1/queen_anew", "QUEEN_ANEW"], ["queenintro", "boss_cines/queen", "QUEEN_INTRO"]]},
 	"stag": {"on": [["staganew", "stag_anew", "STAG_ANEW"], ["stagintro", "boss_cines/stag", "ON"]]},
 	"pair": {"on": [["pairanew", "pair_anew", "PAIR_ANEW"], ["pairintro", "boss_cines/scraper", "PAIR_INTRO"]]},

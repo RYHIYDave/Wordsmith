@@ -1625,6 +1625,9 @@ func _ready() -> void:
 	# (THE FLESHMANCER PAINTED ANEW, off: `--fleshanew=1`: fleshmancer_anew.gd FLESH_ANEW)
 	if _arg("fleshanew") != "":
 		preload("res://scripts/fleshmancer_anew.gd").FLESH_ANEW = _arg("fleshanew") == "1"
+	# (HIS NEW FIGHT, off: `--fleshfight=1`, with him painted anew: flesh_fight.gd FLESH_FIGHT)
+	if _arg("fleshfight") != "":
+		preload("res://scripts/flesh_fight.gd").FLESH_FIGHT = _arg("fleshfight") == "1"
 	# (THE OSSUARY AMALGAMATION'S ENTRANCE, off: `--amalgamintro=1`: boss_cines/amalgam.gd)
 	if _arg("amalgamintro") != "":
 		load("res://scripts/boss_cines/amalgam.gd").AMALGAM_INTRO = _arg("amalgamintro") == "1"
@@ -5916,6 +5919,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (LEFT AND RIGHT: where a blow is drawn, where it counts and where it is warned: check_left_right.gd, facings.gd TRUE_HAND)
+	if _arg("only") == "fleshfight":
+		await load("res://scripts/check_flesh_fight.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "leftright":
 		await load("res://scripts/check_left_right.gd").new().run(self, hero, dir)
 		get_tree().quit()

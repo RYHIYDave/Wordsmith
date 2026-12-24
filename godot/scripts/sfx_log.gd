@@ -59,23 +59,26 @@ func _by() -> Array:
 
 func _note(name: String, p: AudioStreamPlayer, db: float) -> void:
 	var a = boss.h2.act if boss != null and is_instance_valid(boss) and boss.h2 != null else null
-	var e := {"at": clock.call(), "name": name, "file": p.stream.resource_path.get_file(), "db": db, "by": _by(), "act": (a["id"] if a.has("id") else (boss.h2.acts() if boss.h2.has_method("acts") else boss.h2.ACTS)[a["i"]]["id"]) if a != null else "", "act_t": a["t"] if a != null else 0.0}
+	var e := {"at": clock.call(), "name": name, "file": p.stream.resource_path.get_file(), "db": db, "by": _by(), "act": (str(a["id"]) if a.has("id") else (boss.h2.acts() if boss.h2.has_method("acts") else boss.h2.ACTS)[a["i"]]["id"]) if a != null else "", "act_t": a["t"] if a != null else 0.0}
 	log.append(e)
 	_open.append([e, p])
 
 
 func play(name: String, volume_db := 0.0) -> void:
-	var n := _next
+	var turn := _next
 	var next: AudioStreamPlayer = _voices[_next]
 	var left := next.stream.get_length() - next.get_playback_position() if next.playing and next.stream != null else 0.0
 	var was: String = next.stream.resource_path.get_file() if next.stream != null else ""
 	super(name, volume_db)
-	if _next == n:
+	if _next == turn:
 		unheard[name] = int(unheard.get(name, 0)) + 1
 		return
+	# (played by another name and as loud as a fight has it: sfx.gd `mix`)
+	name = heard[-1][0]
+	volume_db = last_player.volume_db
 	if AIR.has(name) or name.begins_with("amb_"):
 		last_player.bus = &"AirOut"
-	_note(last_player.stream.resource_path.get_file().get_basename().rstrip("0123456789").trim_suffix("_"), last_player, last_player.volume_db)
+	_note(name, last_player, volume_db)
 	if left > 0.05:
 		log[-1]["cuts"] = [was, snappedf(left, 0.01)]
 
