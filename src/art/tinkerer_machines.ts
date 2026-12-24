@@ -103,13 +103,13 @@ export class Shop {
     this.b.block(name + 'c', this.copper, at3(l[0], w, 1.4), mul(w, 2.6), mul(sq(side, w), wide / 2 + 0.9), mul(cross(w, sq(side, w)), 1.9));
   }
   /** THE EYE: at `c`, looking along `n`; `to`: the way to what it looks at, on which its iris turns. */
-  eye(name: string, c: V3, n: V3, r: number, to: V3): void {
+  eye(name: string, c: V3, n: V3, r: number, to: V3, dim = 0): void {
     const x = sq([0, 0, 1], n, [1, 0, 0]), y = cross(n, x), hood = (k: number, z: number): V3[] => ring(at3(c, n, z), mul(x, r * k), mul(y, r * k), 12, undefined, 15);
     this.b.loft(name + 'b', this.steel, [hood(1.0, -2.6), hood(1.22, -0.4), hood(1.16, 1.5), hood(0.94, 1.7)], { cap: [true, false] });
     const w = norm(to, n), ix = Math.max(-1, Math.min(1, dot(w, x) * 1.2)) * r * 0.36, iy = Math.max(-1, Math.min(1, dot(w, y) * 1.2)) * r * 0.36;
     const m = this.b.stuff({
       ramp: CYAN, takes: 0, glows: true, seam: 0.3,
-      paint: (_u, _v, t, p) => { const d = sub(p, c), a = dot(d, x), b = dot(d, y), e = Math.hypot(a - ix, b - iy) / r, o = Math.hypot(a, b) / r; return (e < 0.26 ? 6 : e < 0.52 ? 4 : e < 0.68 ? 0 : o > 0.84 ? 1 : a > 0 ? 3 : 2) - t; },
+      paint: (_u, _v, t, p) => { const d = sub(p, c), a = dot(d, x), b = dot(d, y), e = Math.hypot(a - ix, b - iy) / r, o = Math.hypot(a, b) / r; return Math.round((e < 0.26 ? 6 : e < 0.52 ? 4 : e < 0.68 ? 0 : o > 0.84 ? 1 : a > 0 ? 3 : 2) * (1 - dim)) - t; },
     });
     const dome = (k: number): V3[] => ring(at3(c, n, 1.2 + (1 - k * k) * 1.6), mul(x, r * k * 0.97), mul(y, r * k * 0.97), 12, undefined, 15);
     this.b.loft(name, m, [dome(0.02), dome(0.4), dome(0.75), dome(1)], {});
@@ -134,7 +134,8 @@ export class Shop {
 }
 
 /** A machine laid in its own size brought to the room's. */
-function sized(s: Shop, k: number, told: Told): [Shop, Told] {
+function sized(s: Shop, k: number, told: Told, turn = 0, mid = 12): [Shop, Told] {
+  if (turn) { const c = Math.cos(turn * D), w = Math.sin(turn * D), R = (p: V3): V3 => [p[0] * c + (p[2] - mid) * w, p[1], mid + (p[2] - mid) * c - p[0] * w]; for (const t of s.b.tris) { (t as { p: readonly [V3, V3, V3]; n: V3 }).p = [R(t.p[0]), R(t.p[1]), R(t.p[2])]; const n = t.n; (t as { n: V3 }).n = [n[0] * c + n[2] * w, n[1], n[2] * c - n[0] * w]; } }
   for (const t of s.b.tris) (t as { p: readonly [V3, V3, V3] }).p = [mul(t.p[0], k), mul(t.p[1], k), mul(t.p[2], k)];
   for (const f of s.b.stuffs) if (f.paint) { const g = f.paint; f.paint = (u, v, t, p) => g(u, v, t, mul(p, 1 / k)); }
   const o: Told = { ...told }; if (o.mouth) o.mouth = mul(o.mouth, k); if (o.eye) o.eye = mul(o.eye, k); if (o.horns) o.horns = [mul(o.horns[0], k), mul(o.horns[1], k)];
@@ -142,22 +143,24 @@ function sized(s: Shop, k: number, told: Told): [Shop, Told] {
 }
 // ------------------------------------------------------------------------------------------------ THE TURRETS
 /** `yaw`: the way it aims; `fire`: how far its blow has thrown it (0 at rest, 1 the picture of the shot, below 0 as it springs back); `lid`: how far the pot's lid is up; `load`: whether a shot lies ready. */
-export interface TurretPose { yaw: number; fire: number; lid?: number; load?: number; look?: V3; spark?: number }
+export interface TurretPose { yaw: number; fire: number; lid?: number; load?: number; look?: V3; spark?: number;
+  /** 0 standing, 1 folded up as it is thrown; `turn` how far it has turned over, end over end (degrees). */
+  fold?: number; turn?: number }
 /** What a turret tells of itself: where its shot leaves it, and which way. */
 export interface Told { mouth?: V3; way?: V3; eye?: V3; horns?: readonly [V3, V3] }
 
-function tripod(s: Shop, F: F3, r: number, z: number, out: number, long: number, turn = 0, slide = 0, wide = 5): void {
+function tripod(s: Shop, F: F3, r: number, z: number, out: number, long: number, turn = 0, slide = 0, wide = 5, fold = 0): void {
   // (its feet stay where they were put, whichever way its head turns)
   for (let i = 0; i < 3; i++) {
-    const a = (-62 + turn + i * 120) * D, d: V3 = [Math.cos(a), Math.sin(a), 0], h = at3(P(F, 0, 0, z), d, r), t0 = at3([0, 0, 0], d, out), t: V3 = [t0[0] + F.f[0] * slide, t0[1] + F.f[1] * slide, 0];
-    s.joint(`hip${i}`, h, 3.2); s.blade(`leg${i}`, h, t, d, long, wide);
+    const a = (-62 + turn + i * 120) * D, d: V3 = [Math.cos(a), Math.sin(a), 0], h = at3(P(F, 0, 0, z), d, r), t0 = at3([0, 0, 0], d, out), t1: V3 = [t0[0] + F.f[0] * slide, t0[1] + F.f[1] * slide, 0], in1 = at3(h, d, -1.5, [0, 0, 1], -6.5), t = fold ? lerp3(t1, in1, fold) : t1;
+    s.joint(`hip${i}`, h, 3.2); s.blade(`leg${i}`, h, t, d, long * (1 - 0.62 * fold), wide);
   }
 }
 const TK = 0.53;
 /** BOMBS: a fat open pot that leans back on its springs, a round bomb in its mouth, the lid resting on it like a cap. It squats as it fires, and the lid flaps up. */
 export function bombs(q: TurretPose): [Shop, Told] {
-  const s = new Shop(), k = q.fire, B = frame([0, 0, 0], q.yaw), c: V3 = at3([0, 0, 21.5 - 8 * k], B.f, -2 - 3 * k), F = frame(c, q.yaw, -50 - 7 * k), L = 9.5, R = 13.4;
-  tripod(s, { ...B, c }, 9.5, -5, 25, 28, 0, 0, 6.5);
+  const s = new Shop(), k = q.fire, fo = q.fold ?? 0, B = frame([0, 0, 0], q.yaw), c: V3 = at3([0, 0, 21.5 - 8 * k - 7 * fo], B.f, -2 - 3 * k), F = frame(c, q.yaw, -50 - 7 * k - 34 * fo), L = 9.5, R = 13.4;
+  tripod(s, { ...B, c }, 9.5, -5, 25, 28, 0, 0, 6.5, fo);
   s.b.loft('pot', s.guts, [ring(P(F, -L - 1, 0, 0), mul(F.l, 5), mul(F.u, 5), 10), ring(P(F, -L + 2, 0, 0), mul(F.l, R - 1.4), mul(F.u, R - 1.4), 10), ring(P(F, L - 1, 0, 0), mul(F.l, R - 1.6), mul(F.u, R - 1.6), 10)], { cap: [true, false] });
   const prof = (x: number): number => (x < 0.25 ? 6 + (R - 5) * Math.sin((x / 0.25) * 90 * D) : R + 1 - 1.6 * Math.max(0, x - 0.55)), wall = (n: string, a0: number, a1: number): void => s.plate(n, s.enamel(0.09, 0.09), (u, v) => { const a = (a0 + (a1 - a0) * v) * D, r = prof(u); return P(F, -L - 0.5 + u * (2 * L - 1.5), Math.sin(a) * r, Math.cos(a) * r); }, 4, 4);
   wall('sa', -57, 57); wall('sb', 63, 177); wall('sc', 183, 297);
@@ -171,24 +174,24 @@ export function bombs(q: TurretPose): [Shop, Told] {
     s.pipe('plug', s.steel, at3(o, w, 10.2), at3(o, w, 13), 3.6, 3.4, 6); s.pipe('wick', s.copper, at3(o, w, 13), at3(o, w, 17.5, X, 3.8), 1.6, 1.3, 5);
   }
   // (the lid: on a copper hinge at the back of the rim)
-  const hinge = P(F, L + 0.6, 0, R + 2.6), w = (62 + 92 * (q.lid ?? 0.03)) * D, lf = at3([0, 0, 0], F.u, -Math.cos(w), F.f, Math.sin(w)), lu = cross(lf, F.l), G: F3 = { c: at3(hinge, lf, 12.6), f: lf, l: F.l, u: lu };
+  const hinge = P(F, L + 0.6, 0, R + 2.6), w = (62 + 92 * (q.lid ?? 0.03)) * (1 - 0.5 * fo) * D, lf = at3([0, 0, 0], F.u, -Math.cos(w), F.f, Math.sin(w)), lu = cross(lf, F.l), G: F3 = { c: at3(hinge, lf, 12.6), f: lf, l: F.l, u: lu };
   s.pipe('hinge', s.copper, at3(hinge, F.l, -4), at3(hinge, F.l, 4), 2.4, 2.4, 7, F.u);
   s.b.loft('lidb', s.steel, [ring(at3(G.c, lu, 0.4), mul(lf, 13), mul(F.l, 13.6), 12), ring(at3(G.c, lu, -0.6), mul(lf, 12), mul(F.l, 12.6), 12)], { cap: [true, true] });
   s.plate('lid', s.enamel(0.16, 0.0001), (u, v) => { const a = v * 2 * Math.PI, r = 1 - u * 0.98; return at3(at3(G.c, lu, 0.6 + 3 * (1 - r * r)), lf, Math.cos(a) * 13.2 * r, F.l, Math.sin(a) * 13.8 * r); }, 3, 12);
   const e = P(F, 3.5, 0, -R - 2.6), n = mul(F.u, -1); s.eye('eye', at3(e, n, 0.8), norm(at3(n, F.f, 0.3)), 6.8, q.look ?? B.f);
   s.nut('nut', P(F, -2, R + 1, 1), F.l, 5.6, 10);
-  return sized(s, TK, { mouth: P(F, L + 9, 0, 0), way: F.f, eye: e });
+  return sized(s, TK, { mouth: P(F, L + 9, 0, 0), way: F.f, eye: e }, q.turn, 17);
 }
 /** BOLTS: a tall thin mast with a fork of two horns at its head. The mast whips forward as it fires. */
 export function bolts(q: TurretPose): [Shop, Told] {
-  const s = new Shop(), B = frame([0, 0, 0], q.yaw), k = q.fire, c: V3 = at3([0, 0, 13], B.f, 1.5 * k), F: F3 = { ...B, c };
-  tripod(s, F, 4.5, -1, 19, 21, 0, 0, 5.6);
+  const s = new Shop(), B = frame([0, 0, 0], q.yaw), k = q.fire, fo = q.fold ?? 0, c: V3 = at3([0, 0, 13 - 4 * fo], B.f, 1.5 * k), F: F3 = { ...B, c };
+  tripod(s, F, 4.5, -1, 19, 21, 0, 0, 5.6, fo);
   s.egg('base', s.guts, F, [5, 5, 5], 4, 8);
   s.shell('ba', F, [6.4, 6.4, 6.4], -86, 86, -46, 58, 3, 5); s.shell('bb', F, [6.4, 6.4, 6.4], 94, 266, -46, 58, 3, 5);
   // (the mast: bent as a rod is, the more the higher)
   const lean = 7 - 0, bend = 21 * k, pts: V3[] = [], n = 6; let p = P(F, 0, 0, 5);
   const dir = (i: number): V3 => { const a = (-lean + (bend * (i + 1)) / n * 1.6) * D; return at3([0, 0, 0], F.f, Math.sin(a), F.u, Math.cos(a)); };
-  pts.push(p); for (let i = 0; i < n; i++) { p = at3(p, dir(i), 5.0); pts.push(p); }
+  pts.push(p); for (let i = 0; i < n; i++) { p = at3(p, dir(i), 5.0 - 4.85 * fo); pts.push(p); }
   s.joint('mj', P(F, 0, 0, 6), 3.4);
   const along = (a: number, z: number, ra: number, rz: number, m: number, name: string): void => s.b.loft(name, m, pts.slice(a, z + 1).map((v, i, l) => { const w = norm(sub(pts[Math.min(n, a + i + 1)], pts[Math.max(0, a + i - 1)])), X = sq(F.l, w), r = ra + ((rz - ra) * i) / Math.max(1, l.length - 1); return ring(v, mul(X, r), mul(cross(w, X), r), 7); }), { cap: [true, true] });
   along(0, 6, 1.9, 1.6, s.steel, 'mast'); along(1, 3, 3.1, 2.7, s.enamel(0.14, 0.0001), 'm1');
@@ -196,33 +199,36 @@ export function bolts(q: TurretPose): [Shop, Told] {
   const T = pts[n], w = dir(n - 1), fw = cross(F.l, w), tip: V3[] = [];
   s.joint('fj', T, 3.3);
   for (const e of [1, -1]) {
-    const h = [[1.5, 1], [8.4, 1.2], [12.4, 5], [12.4, 10], [8.6, 14.5]].map(([y, z]) => at3(T, F.l, y * e, w, z)), R = [2.2, 2.3, 2.0, 1.6, 0.7];
+    const h = [[1.5, 1], [8.4, 1.2], [12.4, 5], [12.4, 10], [8.6, 14.5]].map(([y, z]) => at3(T, F.l, y * e * (1 - 0.12 * fo), w, z * (1 - 2 * fo) - 0.5 * fo)), R = [2.2, 2.3, 2.0, 1.6, 0.7];
     s.b.loft('horn' + e, s.spring, h.map((v, i) => { const d = norm(sub(h[Math.min(4, i + 1)], h[Math.max(0, i - 1)])), X = sq(fw, d); return ring(v, mul(X, R[i]), mul(cross(d, X), R[i]), 6); }), { cap: [true, true] });
     tip.push(h[4]);
   }
   s.eye('eye', P(F, 6, 0, 0.6), norm(at3(F.f, F.u, 0.12)), 5.8, q.look ?? B.f);
   s.nut('nut', P(F, -6, 0, 0), mul(F.f, -1), 4.6, 0);
-  return sized(s, TK, { mouth: at3(T, w, 11), way: B.f, eye: P(F, 8, 0, 0), horns: [tip[0], tip[1]] });
+  return sized(s, TK, { mouth: at3(T, w, 11), way: B.f, eye: P(F, 8, 0, 0), horns: [tip[0], tip[1]] }, q.turn, 14);
 }
-/** FLAMES: low and long, a flat wide mouth close over the floor, the tank behind it. It digs its blades in and slides back as it fires. */
+/** FLAMES: low and long, a round nozzle close over the floor with a pilot flame at its lip, the tank behind it. It digs its blades in and slides back as it fires. */
 export function flames(q: TurretPose): [Shop, Told] {
-  const s = new Shop(), k = q.fire, B = frame([0, 0, 0], q.yaw), c: V3 = at3([0, 0, 15 - 2.5 * k], B.f, -4 - 8 * k), F = frame(c, q.yaw, 3 - 9 * k);
-  tripod(s, { ...B, c: at3(c, B.f, -8) }, 9, -1, 22, 25, 0, -8 - 4 * k, 6.5);
+  const s = new Shop(), k = q.fire, fo = q.fold ?? 0, B = frame([0, 0, 0], q.yaw), c: V3 = at3([0, 0, 17 - 2.5 * k - 4 * fo], B.f, -4 - 8 * k), F = frame(c, q.yaw, 4 - 9 * k), x1 = 1 - 0.62 * fo;
+  tripod(s, { ...B, c: at3(c, B.f, -8) }, 9, -1, 22, 25, 0, -8 - 4 * k, 6.5, fo);
   // (the tank: an egg lying along its way)
   const T: F3 = { ...F, c: P(F, -10, 0, 3) };
-  s.egg('tank', s.guts, T, [13, 8.8, 8.8], 5, 9);
+  s.egg('tank', s.guts, T, [13, 9.6, 9.6], 5, 9);
   const G: F3 = { c: T.c, f: F.u, l: F.l, u: F.f };
-  for (const [n, a0, a1] of [['ta', -57, 57], ['tb', 63, 177], ['tc', 183, 297]] as const) s.shell(n, G, [10.2, 10.2, 14.6], a0, a1, -78, 40, 4, 4);
-  s.pipe('ring', s.steel, P(T, 9.4, 0, 0), P(T, 12, 0, 0), 8.6, 7.6, 10, F.u);
-  // (its throat, then the mouth: as a flat fish's, wider than it is long)
-  s.pipe('neck', s.copper, P(T, 11.5, 0, -1), P(F, 7.5, 0, -1), 6, 5, 9, F.u, 1);
-  const mo = (x: number, w: number, h: number, z: number, e = 0): V3[] => ([[1, -0.2], [0.86, 0.75], [0.4, 1], [-0.4, 1], [-0.86, 0.75], [-1, -0.2], [-0.9, -1], [0.9, -1]] as const).map(([a, b]) => P(F, x, a * (w - e), z + b * (h - e)));
-  s.b.loft('mouth', s.enamel(0.1, 0.0001), [mo(4.5, 6, 5, -1), mo(9, 15, 4.8, -4), mo(14, 20, 4.2, -7), mo(26, 21, 3.2, -9)], { cap: [true, false] });
-  s.b.loft('lips', s.steel, [mo(25.4, 21.9, 4.3, -8.8), mo(28.4, 22.4, 4.4, -9.4), mo(28.6, 20.4, 2.7, -9.4), mo(25, 19.6, 2.4, -8.8)], {});
-  s.b.loft('gorge', s.guts, [mo(26.4, 19.4, 2.7, -9), mo(25.8, 2, 0.6, -9)], { dk: () => -0.35 });
-  const e = P(T, 3, 0, 13.4), n = norm(at3(F.f, F.u, 0.34)); s.joint('ej', at3(e, n, -3.4, F.u, -2.6), 3.8); s.eye('eye', e, n, 6.4, q.look ?? B.f);
+  for (const [n, a0, a1] of [['ta', -57, 57], ['tb', 63, 177], ['tc', 183, 297]] as const) s.shell(n, G, [11.2, 11.2, 14.6], a0, a1, -78, 40, 4, 4);
+  s.pipe('ring', s.steel, P(T, 9.4, 0, 0), P(T, 12, 0, 0), 9, 8, 10, F.u);
+  // (its throat, then the nozzle: a round pipe with a jacket round it, its lip wide, its mouth a dark hole)
+  const N = (x: number, r: number, z = -1): V3[] => ring(P(F, x * x1, 0, z), mul(F.l, r), mul(F.u, r), 12, undefined, 15);
+  s.b.loft('neck', s.copper, [ring(P(T, 11.5, 0, -1), mul(F.l, 6), mul(F.u, 6), 12, undefined, 15), N(8, 4.6)], { cap: [true, true] });
+  s.b.loft('nozzle', s.enamel(0.12, 0.0001), [N(8, 5.4), N(11, 6.9), N(19, 6.9), N(21, 6.2)], { cap: [true, false] });
+  s.b.loft('lip', s.steel, [N(20.6, 6.2), N(23, 8.2), N(26, 9.4), N(27.4, 9.4), N(27.6, 7.2), N(22, 5.6)], {});
+  s.b.loft('gorge', s.guts, [N(24.4, 6.4), N(23.8, 0.3)], { dk: () => -0.4 });
+  // (the pilot flame: a small burner over the lip, a tongue of blue-white fire on it)
+  s.pipe('burner', s.copper, P(F, 21 * x1, 0, 8.6), P(F, 27 * x1, 0, 11), 2.2, 1.7, 6, F.u);
+  if (fo < 0.3) { const hot = s.b.stuff({ ramp: CYAN, takes: 0, glows: true, bold: 1.6, paint: (_u, _v, n) => 5 - n }), a = P(F, 27.5, 0, 11.4); s.b.loft('pilot', hot, [ring(a, mul(F.l, 1.6), mul(F.u, 1.6), 6), ring(at3(a, F.f, 1.8, F.u, 2.4), mul(F.l, 2.2), mul(F.f, 2), 6), ring(at3(a, F.f, 2.6 + (q.spark ?? 0), F.u, 7.5), mul(F.l, 0.3), mul(F.f, 0.3), 6)], { cap: [true, true] }); }
+  const e = P(T, 3, 0, 13.8), n = norm(at3(F.f, F.u, 0.34)); s.joint('ej', at3(e, n, -3.4, F.u, -2.6), 3.8); s.eye('eye', e, n, 6.4, q.look ?? B.f);
   s.nut('nut', P(T, -13.6, 0, 0), mul(F.f, -1), 5.4, 0);
-  return sized(s, TK, { mouth: P(F, 29, 0, -9), way: F.f, eye: e });
+  return sized(s, TK, { mouth: P(F, 28, 0, -1), way: F.f, eye: e }, q.turn, 15);
 }
 
 // ------------------------------------------------------------------------------------------------ THE GOLEMS
@@ -239,7 +245,9 @@ function runner(s: Shop, n: string, hip: V3, foot: Foot, yaw: number, thigh: num
 
 // ---- THE ROLLER
 /** `roll`: how far round he has rolled (degrees); `open`: 0 a wheel, 1 sprung open; `c` his hub; `tilt`: the wheel leans over to its left. */
-export interface RollerPose { c: V3; yaw: number; roll: number; open: number; dip?: number; tilt?: number; footL?: Foot; footR?: Foot; fistL?: V3; fistR?: V3; look?: V3; twist?: number }
+export interface RollerPose { c: V3; yaw: number; roll: number; open: number; dip?: number; tilt?: number; footL?: Foot; footR?: Foot; fistL?: V3; fistR?: V3; look?: V3; twist?: number;
+  /** His eye going out (0 lit, 1 dark). */
+  dim?: number }
 export const WHEEL_R = 28;
 export function roller(q: RollerPose): [Shop, Told] {
   const s = new Shop(), o = Math.max(0, Math.min(1, q.open)), W = frame(q.c, q.yaw, 0, q.tilt ?? 0), mixA = (a: number, b: number): number => a + (b - a) * o, sh = frame(q.c, q.yaw, (q.dip ?? 0) * o, (q.tilt ?? 0));
@@ -258,7 +266,7 @@ export function roller(q: RollerPose): [Shop, Told] {
   s.egg('ball', s.guts, B, [r - 1.4, r - 1.4, r - 1.2], 5, 9);
   const G: F3 = { c: B.c, f: B.u, l: B.l, u: B.f };
   for (const [n, a0, a1] of [['a', -57, 57], ['b', 63, 177], ['c', 183, 297]] as const) s.shell('body' + n, G, [r, r, r], a0, a1, -62, 54, 4, 4);
-  s.eye('eye', P(B, r - 1.4, 0, 0), B.f, 5.8, q.look ?? B.f); s.nut('nut', P(B, -r + 1.2, 0, 0), mul(B.f, -1), 5, q.roll);
+  s.eye('eye', P(B, r - 1.4, 0, 0), B.f, 5.8, q.look ?? B.f, q.dim ?? 0); s.nut('nut', P(B, -r + 1.2, 0, 0), mul(B.f, -1), 5, q.roll);
   // (fists and legs: folded inside the rim, or out)
   for (const e of [1, -1] as const) {
     const n = e > 0 ? 'L' : 'R', a = -q.roll + (e > 0 ? 0 : 180), fold = spin(a, 16.4, -e * 0.5), want = (e > 0 ? q.fistL : q.fistR) ?? P(sh, 18, e * 13, 0), c = lerp3(fold, want, o), S = P(B, 1 * o, e * (r - 1) * o, 1), d = norm(sub(c, S), W.f);

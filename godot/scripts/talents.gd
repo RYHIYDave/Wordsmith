@@ -74,6 +74,11 @@ static func _turrets() -> void:
 			t[k] = (t[k] as Array).map(func(x): return TK.NODES[x]["id"] if TK.NODES.has(x) else x)
 		if TK.NODES.has(t["id"]):
 			t.merge(TK.NODES[t["id"]], true)
+	# (THE ROLLER, her Golem made again: what the stones that name him say: heroes/tinkerer_roller.gd)
+	var Ro = load("res://scripts/heroes/tinkerer_roller.gd")
+	if Ro.now():
+		for t in tree["talents"]:
+			t["text"] = Ro.TEXT.get(t["id"], t["text"])
 	for f in tree["figures"]:
 		if f.has("ring"):
 			f["ring"] = (f["ring"] as Array).map(func(x): return TK.NODES[x]["id"] if TK.NODES.has(x) else x)
