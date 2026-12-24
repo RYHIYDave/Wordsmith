@@ -1,0 +1,2781 @@
+[
+{
+"t": 0.03,
+"who": "his entrance: anvil",
+"was": "anvil",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 0.63,
+"who": "his entrance: rune_drive",
+"was": "rune_drive",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 1.43,
+"who": "his entrance: swing",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 1.43,
+"who": "his entrance: rune_write",
+"was": "rune_write",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 2.67,
+"who": "his entrance: atkSteel",
+"was": "atkSteel",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 3.33,
+"who": "his entrance: anvil",
+"was": "anvil",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 4.43,
+"who": "his entrance: anvil",
+"was": "anvil",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 5.53,
+"who": "his entrance: anvil",
+"was": "anvil",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 5.57,
+"who": "his entrance: slam",
+"was": "slam",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 6.47,
+"who": "his entrance: seal_burn",
+"was": "seal_burn",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 6.87,
+"who": "his entrance: smoke_puff",
+"was": "smoke_puff",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 7.3,
+"who": "his entrance: smoke_puff",
+"was": "smoke_puff",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 7.43,
+"who": "his entrance: boss_roar",
+"was": "boss_roar",
+"now": [
+"wsn_boar_rush -0.9 dB"
+]
+},
+{
+"t": 8.23,
+"who": "his entrance: slam",
+"was": "slam",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 8.23,
+"who": "his entrance: explode",
+"was": "explode",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 8.4,
+"who": "his entrance: ledge_crumble",
+"was": "ledge_crumble",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 8.67,
+"who": "his entrance: word",
+"was": "word",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 9.23,
+"who": "the hero, or the game: boss_roar",
+"was": "boss_roar",
+"now": []
+},
+{
+"t": 9.27,
+"who": "the hall: the lid is drawn over the shaft",
+"was": "slam",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 9.4,
+"who": "the boar sets off",
+"was": "wsn_boar_rush",
+"now": [
+"wsn_boar_rush +0.0 dB"
+]
+},
+{
+"t": 9.5,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 9.77,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 10.03,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 10.3,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 10.5,
+"who": "the boar's gallop",
+"was": "wsn_boar_gallop",
+"now": [
+"wsn_boar_gallop +0.0 dB"
+]
+},
+{
+"t": 10.57,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 11.87,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 12.13,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 12.6,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 12.6,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 12.9,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 13.37,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 13.37,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 13.63,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 14.13,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 14.13,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 14.9,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 14.9,
+"who": "the hero: his sword",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 14.9,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 15.67,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 15.67,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 16.07,
+"who": "he speaks",
+"was": "power_2",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 16.07,
+"who": "he calls POWER",
+"was": "wsn_call_power",
+"now": [
+"wsn_call_power +0.0 dB"
+]
+},
+{
+"t": 16.43,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 16.43,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 17.2,
+"who": "the hero, or the game: dodge",
+"was": "dodge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 17.2,
+"who": "the hero, or the game: lunge",
+"was": "lunge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 17.2,
+"who": "the hero: his sword",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 17.47,
+"who": "the hero, or the game: slam",
+"was": "slam",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 17.47,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 17.47,
+"who": "his hammer falls",
+"was": "wsn_hammer",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 17.77,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 17.77,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 18.03,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 18.2,
+"who": "his hammer falls",
+"was": "wsn_hammer",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 18.5,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 18.5,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 18.77,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 18.87,
+"who": "his hammer's third blow",
+"was": "wsn_hammer_great",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 18.87,
+"who": "the hero, or the game: hurt",
+"was": "hurt",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 18.87,
+"who": "the hero, or the game: warrior_line",
+"was": "warrior_line",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 18.87,
+"who": "his own word has him: the boar cries",
+"was": "wsn_turned",
+"now": [
+"wsn_turned +0.0 dB"
+]
+},
+{
+"t": 19.3,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 19.3,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.07,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.07,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.83,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 20.83,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 21.43,
+"who": "the hero, or the game: dodge",
+"was": "dodge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 21.43,
+"who": "the hero, or the game: lunge",
+"was": "lunge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 21.43,
+"who": "the hero: his sword",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 21.77,
+"who": "the hero, or the game: slam",
+"was": "slam",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 21.8,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 21.9,
+"who": "the boar's tusks: the blow",
+"was": "wsn_boar_gore",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 21.9,
+"who": "the hero, or the game: hurt",
+"was": "hurt",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 21.9,
+"who": "the hero, or the game: warrior_grunt",
+"was": "warrior_grunt",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 22.07,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 22.33,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 22.6,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 23.03,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 23.03,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 23.47,
+"who": "he speaks",
+"was": "frost_2",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 23.47,
+"who": "he calls FROST",
+"was": "wsn_call_frost",
+"now": [
+"wsn_call_frost +0.0 dB"
+]
+},
+{
+"t": 23.8,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 23.8,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.13,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 24.4,
+"who": "the ice breaks out of the ground",
+"was": "wsn_ice",
+"now": [
+"wsn_ice +0.0 dB"
+]
+},
+{
+"t": 24.57,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 24.57,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 25.03,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 25.3,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 25.57,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 25.83,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 26.1,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 27.07,
+"who": "the boar sets off",
+"was": "wsn_boar_rush",
+"now": [
+"wsn_boar_rush +0.0 dB"
+]
+},
+{
+"t": 28.1,
+"who": "the hero, or the game: dodge",
+"was": "dodge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 28.1,
+"who": "the hero, or the game: lunge",
+"was": "lunge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 28.17,
+"who": "the boar's gallop",
+"was": "wsn_boar_gallop",
+"now": [
+"wsn_boar_gallop +0.0 dB"
+]
+},
+{
+"t": 28.43,
+"who": "the hero, or the game: slam",
+"was": "slam",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 28.43,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 28.47,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 28.73,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 28.97,
+"who": "his own word has him: the boar cries",
+"was": "wsn_turned",
+"now": [
+"wsn_turned +0.0 dB"
+]
+},
+{
+"t": 29.0,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 29.27,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 29.53,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 29.93,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.93,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 30.7,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 30.7,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 31.47,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 31.47,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 31.73,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 32.0,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 32.27,
+"who": "the hero, or the game: dodge",
+"was": "dodge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 32.27,
+"who": "the hero, or the game: lunge",
+"was": "lunge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 32.3,
+"who": "the boar's stomp",
+"was": "wsn_boar_stomp",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 32.67,
+"who": "the hero, or the game: slam",
+"was": "slam",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 32.73,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 33.3,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 33.43,
+"who": "he speaks",
+"was": "flame_2",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 33.43,
+"who": "he calls FLAME",
+"was": "wsn_call_flame",
+"now": [
+"wsn_call_flame +0.0 dB"
+]
+},
+{
+"t": 33.57,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 33.83,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 34.1,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 34.43,
+"who": "the fire goes up into the sky",
+"was": "wsn_fire_up",
+"now": [
+"(the same, low-pass 3500 Hz) +0.0 dB"
+]
+},
+{
+"t": 34.57,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.57,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.87,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 34.97,
+"who": "burning stones land",
+"was": "wsn_stone_lands",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 34.97,
+"who": "the hero, or the game: hurt",
+"was": "hurt",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 34.97,
+"who": "the hero, or the game: warrior_grunt",
+"was": "warrior_grunt",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 35.13,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 35.57,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 35.57,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 35.77,
+"who": "burning stones land",
+"was": "wsn_stone_lands",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 35.9,
+"who": "his own word has him: the boar cries",
+"was": "wsn_turned",
+"now": [
+"wsn_turned +0.0 dB"
+]
+},
+{
+"t": 35.9,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 35.9,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 36.27,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 36.37,
+"who": "the hero, or the game: hurt",
+"was": "hurt",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 36.53,
+"who": "the hero, or the game: hurt",
+"was": "hurt",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 36.53,
+"who": "burning stones land",
+"was": "wsn_stone_lands",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 36.53,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 36.83,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 38.07,
+"who": "he speaks",
+"was": "lightning_2",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 38.07,
+"who": "he calls LIGHTNING",
+"was": "wsn_call_lightning",
+"now": [
+"wsn_call_lightning +0.0 dB"
+]
+},
+{
+"t": 39.0,
+"who": "the storm's ball is let go",
+"was": "wsn_ball",
+"now": [
+"(the same, low-pass 3500 Hz) +0.0 dB"
+]
+},
+{
+"t": 39.47,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 39.67,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 39.73,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 39.73,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 39.93,
+"who": "the ball strikes",
+"was": "wsn_ball_strikes",
+"now": [
+"(the same, low-pass 3500 Hz) +0.0 dB"
+]
+},
+{
+"t": 40.0,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 40.27,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 40.53,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 40.8,
+"who": "the ball strikes",
+"was": "wsn_ball_strikes",
+"now": [
+"(the same, low-pass 3500 Hz) +0.0 dB"
+]
+},
+{
+"t": 40.8,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 41.07,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 41.1,
+"who": "the hero, or the game: dodge",
+"was": "dodge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.1,
+"who": "the hero, or the game: lunge",
+"was": "lunge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.4,
+"who": "the hero, or the game: slam",
+"was": "slam",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 41.4,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 41.7,
+"who": "the ball strikes",
+"was": "wsn_ball_strikes",
+"now": [
+"(the same, low-pass 3500 Hz) +0.0 dB"
+]
+},
+{
+"t": 41.7,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 41.97,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 42.13,
+"who": "the hero, or the game: hurt",
+"was": "hurt",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 42.23,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 42.5,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 42.57,
+"who": "the ball strikes",
+"was": "wsn_ball_strikes",
+"now": [
+"(the same, low-pass 3500 Hz) +0.0 dB"
+]
+},
+{
+"t": 42.7,
+"who": "the boar sets off",
+"was": "wsn_boar_rush",
+"now": [
+"wsn_boar_rush +0.0 dB"
+]
+},
+{
+"t": 42.77,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 43.0,
+"who": "the hero, or the game: hurt",
+"was": "hurt",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 43.03,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 43.3,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 43.43,
+"who": "the ball strikes",
+"was": "wsn_ball_strikes",
+"now": [
+"(the same, low-pass 3500 Hz) +0.0 dB"
+]
+},
+{
+"t": 43.57,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 43.8,
+"who": "the hero, or the game: hurt",
+"was": "hurt",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 43.83,
+"who": "the hero, or the game: potion",
+"was": "potion",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 43.83,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 43.83,
+"who": "the boar's gallop",
+"was": "wsn_boar_gallop",
+"now": [
+"wsn_boar_gallop +0.0 dB"
+]
+},
+{
+"t": 43.87,
+"who": "the hero, or the game: hurt",
+"was": "hurt",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.1,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 44.3,
+"who": "the ball strikes",
+"was": "wsn_ball_strikes",
+"now": [
+"(the same, low-pass 3500 Hz) +0.0 dB"
+]
+},
+{
+"t": 44.37,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 44.63,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 44.73,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 44.9,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 45.13,
+"who": "the hero, or the game: dodge",
+"was": "dodge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.13,
+"who": "the hero, or the game: lunge",
+"was": "lunge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.43,
+"who": "the ball bursts",
+"was": "wsn_ball_bursts",
+"now": [
+"(the same, low-pass 3500 Hz) +0.0 dB"
+]
+},
+{
+"t": 45.5,
+"who": "the hero, or the game: slam",
+"was": "slam",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 45.5,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 45.63,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 45.9,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 46.27,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.27,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 46.5,
+"who": "the boar sets off",
+"was": "wsn_boar_rush",
+"now": [
+"wsn_boar_rush +0.0 dB"
+]
+},
+{
+"t": 46.93,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 47.2,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 47.47,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 47.5,
+"who": "the boar's gallop",
+"was": "wsn_boar_gallop",
+"now": [
+"wsn_boar_gallop +0.0 dB"
+]
+},
+{
+"t": 47.5,
+"who": "the hero, or the game: hurt",
+"was": "hurt",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.53,
+"who": "the hero, or the game: potion",
+"was": "potion",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 47.73,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 48.0,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 48.27,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 48.53,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 48.8,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 49.07,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 49.2,
+"who": "he speaks",
+"was": "poison_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 49.2,
+"who": "he calls POISON",
+"was": "wsn_call_poison",
+"now": [
+"wsn_call_poison +0.0 dB"
+]
+},
+{
+"t": 49.57,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 49.57,
+"who": "the hero: his sword",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 49.57,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.17,
+"who": "the thorns are thrown",
+"was": "wsn_pods",
+"now": [
+"(the same, low-pass 3500 Hz) +0.0 dB"
+]
+},
+{
+"t": 50.33,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.33,
+"who": "the hero: his sword",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 50.33,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 50.77,
+"who": "a thorn shuts",
+"was": "wsn_thorns_shut",
+"now": [
+"(the same, low-pass 3500 Hz) +0.0 dB"
+]
+},
+{
+"t": 51.07,
+"who": "the hero, or the game: dodge",
+"was": "dodge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.07,
+"who": "the hero, or the game: lunge",
+"was": "lunge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.37,
+"who": "the hero, or the game: slam",
+"was": "slam",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 51.37,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.4,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 51.87,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 51.87,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 52.63,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 52.63,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 53.4,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 53.4,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 54.17,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 54.17,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 54.63,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 54.9,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 55.17,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 55.43,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 55.7,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 55.97,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 56.1,
+"who": "the boar sets off",
+"was": "wsn_boar_rush",
+"now": [
+"wsn_boar_rush +0.0 dB"
+]
+},
+{
+"t": 56.4,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.4,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.43,
+"who": "the hero, or the game: dodge",
+"was": "dodge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.43,
+"who": "the hero, or the game: lunge",
+"was": "lunge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 56.83,
+"who": "the hero, or the game: slam",
+"was": "slam",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 57.0,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 57.27,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 57.37,
+"who": "the boar's gallop",
+"was": "wsn_boar_gallop",
+"now": [
+"wsn_boar_gallop +0.0 dB"
+]
+},
+{
+"t": 57.4,
+"who": "the hero, or the game: hurt",
+"was": "hurt",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 57.53,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 57.67,
+"who": "the boar sets off",
+"was": "wsn_boar_rush",
+"now": [
+"wsn_boar_rush +0.0 dB"
+]
+},
+{
+"t": 57.8,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 57.97,
+"who": "the boar falls",
+"was": "wsn_boar_falls",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 57.97,
+"who": "he speaks",
+"was": "fall_1",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 58.07,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 58.33,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 58.6,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 58.87,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 59.13,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 59.4,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 60.77,
+"who": "he comes down on his feet, his staff into the ground",
+"was": "wsn_lands",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 61.33,
+"who": "he speaks",
+"was": "rise_2",
+"now": [
+"wsn_shade at +0.50 s +0.0 dB",
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 63.43,
+"who": "he speaks",
+"was": "blight_2",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 63.43,
+"who": "two words are called, his and his shade's",
+"was": "wsn_call_meld",
+"now": [
+"wsn_call_meld at +0.64 s +0.0 dB"
+]
+},
+{
+"t": 65.47,
+"who": "the two words meet",
+"was": "wsn_meet",
+"now": [
+"wsn_meet at -0.21 s +0.0 dB"
+]
+},
+{
+"t": 65.7,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 65.7,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 65.7,
+"who": "the meld is struck into the ground",
+"was": "wsn_meld_down",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 66.0,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 66.23,
+"who": "Blight: its own sound",
+"was": "wsn_blight",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 66.47,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 66.47,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.23,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.23,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.77,
+"who": "he speaks",
+"was": "hailstorm_2",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 67.77,
+"who": "two words are called, his and his shade's",
+"was": "wsn_call_meld",
+"now": [
+"wsn_call_meld at +0.42 s +0.0 dB"
+]
+},
+{
+"t": 68.0,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 68.0,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 68.27,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 68.83,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 68.83,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 69.6,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 69.6,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 69.6,
+"who": "the meld goes off in his own hands",
+"was": "wsn_break",
+"now": [
+"wsn_break +0.0 dB"
+]
+},
+{
+"t": 70.37,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 70.37,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.13,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.13,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.9,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 71.9,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 72.5,
+"who": "he speaks",
+"was": "avalanche_2",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 72.5,
+"who": "two words are called, his and his shade's",
+"was": "wsn_call_meld",
+"now": [
+"wsn_call_meld at +0.13 s +0.0 dB"
+]
+},
+{
+"t": 72.67,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 72.67,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 74.03,
+"who": "the two words meet",
+"was": "wsn_meet",
+"now": [
+"wsn_meet at -0.21 s +0.0 dB"
+]
+},
+{
+"t": 74.23,
+"who": "the meld is struck into the ground",
+"was": "wsn_meld_down",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 74.3,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 74.3,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 74.67,
+"who": "Avalanche: its own sound",
+"was": "wsn_avalanche",
+"now": [
+"wsn_avalanche +0.0 dB"
+]
+},
+{
+"t": 75.07,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 75.07,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 75.33,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 75.6,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 75.87,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 76.13,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 76.4,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 76.53,
+"who": "the hero, or the game: hurt",
+"was": "hurt",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 78.13,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 78.4,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 78.67,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 78.93,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 79.2,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 79.47,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 79.67,
+"who": "he speaks",
+"was": "frostbite_2",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 79.67,
+"who": "two words are called, his and his shade's",
+"was": "wsn_call_meld",
+"now": [
+"wsn_call_meld at +0.64 s +0.0 dB"
+]
+},
+{
+"t": 79.93,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 79.93,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 81.73,
+"who": "the two words meet",
+"was": "wsn_meet",
+"now": [
+"wsn_meet at -0.21 s +0.0 dB"
+]
+},
+{
+"t": 81.97,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 81.97,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 81.97,
+"who": "the meld is struck into the ground",
+"was": "wsn_meld_down",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 82.27,
+"who": "the hero, or the game: dodge",
+"was": "dodge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 82.27,
+"who": "the hero, or the game: lunge",
+"was": "lunge",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 82.27,
+"who": "the hero: his sword",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 82.5,
+"who": "Frostbite: its own sound",
+"was": "wsn_frostbite",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 82.6,
+"who": "the hero, or the game: slam",
+"was": "slam",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 82.6,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 82.9,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 82.9,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 86.83,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 86.97,
+"who": "his own word has him: the boar cries",
+"was": "wsn_turned",
+"now": []
+},
+{
+"t": 87.1,
+"who": "the hero: his sword",
+"was": "swing",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 87.1,
+"who": "the hero: his sword",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 87.1,
+"who": "he speaks",
+"was": "death_2",
+"now": [
+"(the same) +0.0 dB"
+]
+},
+{
+"t": 87.57,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 87.83,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 88.1,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 88.33,
+"who": "his end: he falls in on himself",
+"was": "wsn_falls_in",
+"now": [
+"wsn_falls_in at -1.60 s +0.0 dB"
+]
+},
+{
+"t": 88.37,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 88.4,
+"who": "his end: the last of him",
+"was": "wsn_gone",
+"now": []
+},
+{
+"t": 88.63,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 88.9,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 89.17,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 89.43,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 89.7,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 89.97,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 90.23,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+},
+{
+"t": 90.5,
+"who": "the hero: his steps",
+"was": "step_stone",
+"now": [
+"(the same) -4.0 dB"
+]
+}
+]
