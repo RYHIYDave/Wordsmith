@@ -328,10 +328,14 @@ func _film() -> void:
 	# (its pictures as the phone has them, each by its number; its sound is the recording's)
 	if M._arg("frames") != "":
 		DirAccess.make_dir_recursive_absolute(M._arg("frames"))
+		var jobs: Array = []
 		RenderingServer.frame_post_draw.connect(func() -> void:
 			var im: Image = M.get_viewport().get_texture().get_image()
 			var n := Engine.get_frames_drawn()
-			WorkerThreadPool.add_task(func(): im.save_jpg("%s/%05d.jpg" % [M._arg("frames"), n], 0.93)))
+			jobs.append(WorkerThreadPool.add_task(func(): im.save_jpg("%s/%05d.jpg" % [M._arg("frames"), n], 0.93)))
+			# (a job not waited for keeps its picture)
+			while not jobs.is_empty() and (jobs.size() > 8 or WorkerThreadPool.is_task_completed(jobs[0])):
+				WorkerThreadPool.wait_for_task_completion(jobs.pop_front()))
 	var heard = null
 	if M._arg("soundlog") != "":
 		heard = load("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_frames_drawn())

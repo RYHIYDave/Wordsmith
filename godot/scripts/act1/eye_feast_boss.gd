@@ -16,7 +16,7 @@ const EACH := 0.16
 const LEAST := 0.55
 const MOST := 0.29
 ## (so much of the floor file's life: his three acts take about two minutes)
-const LIFE_K := 1.45
+const LIFE_K := 1.3
 
 ## What is changed of the floor: {map, fence, tiles, walk, nav}.
 static var floor_was := {}
