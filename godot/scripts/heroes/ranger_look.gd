@@ -24,7 +24,9 @@ class _Air extends Node2D:
 	var look
 
 	func _draw() -> void:
-		look.draw_air(self)
+		# (the look gone a frame before it: brawler_look.gd _Behind)
+		if is_instance_valid(look):
+			look.draw_air(self)
 
 
 const SwapDraw := preload("res://scripts/heroes/swap_draw.gd")

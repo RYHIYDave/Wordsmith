@@ -275,6 +275,13 @@ static func shield(F, m, soaked: float) -> void:
 
 
 ## Its pace, of these.
+## (Lacerate on him: every one of them faster while his wound gapes: rage, alone)
+static func gaping(F) -> float:
+	if not M52.HIGH_ON or not (F.clock < float(F.main.hero.foe_hi.get("gape_t", -9.0))):
+		return 1.0
+	return _n("lacerate", "foeGape", 1.25)
+
+
 static func rage(F, m) -> float:
 	if not M52.HIGH_ON:
 		return 1.0

@@ -373,6 +373,10 @@ func taken() -> int:
 	return (pieces & 1) + ((pieces >> 1) & 1) + ((pieces >> 2) & 1)
 
 
+## (those of floor 9 given a piece to carry, so that quest_guard.gd need not ask every monster of the floor)
+var bearers: Array = []
+
+
 func wants_piece(n: int) -> bool:
 	return on() and feather == "given" and (pieces & (1 << n)) == 0
 
@@ -406,8 +410,10 @@ func _pieces_made() -> void:
 			stag = m
 	if wolf != null and wants_piece(0):
 		wolf.set_meta("piece", 0)
+		bearers.append(wolf)
 	if chief != null and wants_piece(1):
 		chief.set_meta("piece", 1)
+		bearers.append(chief)
 	var land = main.map.land
 	if land != null:
 		for a in land.get("areas", []):
@@ -421,10 +427,12 @@ func _pieces_made() -> void:
 						guard = m
 				if guard != null and guard.world.distance_to(b) < maxf(float(a["blob"]["rx"]), float(a["blob"]["ry"])) + 2.0:
 					guard.set_meta("piece", 1)
+					bearers.append(guard)
 				else:
 					_thing("piece", b, 1)
 	if stag != null and wants_piece(2):
 		stag.set_meta("piece", 2)
+		bearers.append(stag)
 	if wolf != null or chief != null:
 		main.loot.say(str(T["piecesHereBosses"]), MSG_QUEST)
 		hunt = {"t": float(Q["hunt"]["enter"]), "fallen": 0}

@@ -587,7 +587,7 @@ func step(dt: float) -> void:
 				tell("evileye", "stare", m.world, {"x1": q.world.x, "y1": q.world.y, "minor": true})
 	# (Eternity in front: as the slow it laid runs out, time stops for it a moment)
 	for m in H.list():
-		if not ok(m) or not m.m52.has("rd_etern"):
+		if not is_instance_valid(m) or not m.m52.has("rd_etern") or not ok(m):
 			continue
 		if m.still_t > 0.0:
 			m.m52["rd_slowed"] = true

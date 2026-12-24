@@ -12,6 +12,8 @@
 ## hundreds of megabytes).
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const SIDES := ["front", "back", "toward", "frontL", "sideL", "backL", "away", "side"]
 const IDLE := 0
 const WALK := 2
@@ -25,6 +27,9 @@ var _parts: Array = []
 var _lists: Array = []  # [side][list] -> PackedInt32Array of frame indices (-1: in a pack)
 var _cache := {}
 var _dir := ""
+## (what he was made of: the checks)
+var group := ""
+var place := ""
 ## (his packs: their sheets' files and frames; where each frame in a pack is, by side, list and frame; the sheets taken in, and when
 ## each was last wanted)
 var _packs: Array = []
@@ -39,10 +44,12 @@ const PACK_KEEP := 6000
 
 ## `cls`: of a group that holds several heroes (the class cards, `cards`), which. The Brawler is baked only as the veteran
 ## (game/veteran.ts VETERAN, on): a place with no other key takes its veteran's.
-func _init(dir: String, group: String, place := "dungeon", cls := "") -> void:
+func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
+	group = of
+	place = at_place
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, group]))
 	for s in data["sheets"]:
-		sheets.append(load("%s/%s" % [dir, s]))
+		sheets.append(load(Ink.path("%s/%s" % [dir, s])))
 	_frames = data["frames"]
 	_parts = data["parts"]
 	_dir = dir
@@ -114,22 +121,33 @@ func frame(side: int, list: int, i: int) -> Dictionary:
 	return out
 
 
+## The packs none of which has been wanted for PACK_KEEP let go of (once a second at most). Asked as a frame of a pack is, and of the looks he is
+## not in now (hero.gd _show): a look left, the Warlock's demon burnt out, asked for no more frames and held its last packs, tens of
+## megabytes, till the hero was made anew.
+func trim() -> void:
+	if _ptex.is_empty():
+		return
+	var now := Time.get_ticks_msec()
+	if now - _ptrim <= 1000:
+		return
+	_ptrim = now
+	for q in _ptex.keys():
+		if now - int(_pused.get(q, 0)) > PACK_KEEP:
+			_ptex.erase(q)
+			_pcache.erase(q)
+
+
 ## A frame from a pack (PACKS): its sheet taken in if it is not yet; packs not wanted for PACK_KEEP let go of.
 func _pack_frame(at: Vector2i) -> Dictionary:
 	var pi := at.x
 	var now := Time.get_ticks_msec()
 	_pused[pi] = now
-	if now - _ptrim > 1000:
-		_ptrim = now
-		for q in _ptex.keys():
-			if now - int(_pused.get(q, 0)) > PACK_KEEP:
-				_ptex.erase(q)
-				_pcache.erase(q)
+	trim()
 	var cache: Dictionary = _pcache.get(pi, {})
 	if cache.has(at.y):
 		return cache[at.y]
 	if not _ptex.has(pi):
-		_ptex[pi] = load("%s/%s" % [_dir, _packs[pi]["sheet"]])
+		_ptex[pi] = load(Ink.path("%s/%s" % [_dir, _packs[pi]["sheet"]]))
 	var f: Array = _packs[pi]["frames"][at.y]
 	var p: Dictionary = _parts[int(f[4])]
 	var d := float(p.get("density", 1))

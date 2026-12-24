@@ -36,6 +36,8 @@
 ##     it carries over an elite's or a boss's head, bobbing: what its death will leave (`_Over`).
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
@@ -621,6 +623,35 @@ func _ready() -> void:
 	_show()
 
 
+## (monsters.gd _shut_fast: whether it is shut in, for which set of rooms, standing where)
+var shut_no := -1
+var shut_at := Vector2.INF
+var shut_is := false
+
+
+## THE FRAME MADE LIGHTER (docs/audit/2026-12-23/frame/NUMBERS.md): its own drawing (_draw) made anew only while there is something in it, or was.
+func _redraw() -> void:
+	if _drew or boss or _said_t > 0.0 or _not_yet > 0.0 or _say_node != null:
+		queue_redraw()
+
+
+var _drew := false
+
+
+## (its picture not put right while it was out of sight, _show: put right the moment it is seen)
+var _show_due := false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and _show_due and visible:
+		# (where its own step last placed it: the others' jostling since, monsters.gd _part, shows from its next step, as for everyone)
+		var now := world
+		world = _placed
+		_place()
+		_show()
+		world = now
+
+
 func step(dt: float, hero) -> void:
 	# (a minion's leader's words whole since the champion's cry, for so long yet: game.ts updateMonsters)
 	if rally_t > 0.0:
@@ -631,7 +662,7 @@ func step(dt: float, hero) -> void:
 		# (a boss's bar over him, still drawn from before he fell (one put down by other rules than its own death): wiped)
 		if _said_t > 0.0 or _bar_drawn:
 			_said_t = maxf(0.0, _said_t - dt)
-			queue_redraw()
+			_redraw()
 		if _dead_for > BODY_LIES - BODY_FADES:
 			modulate.a = clampf((BODY_LIES - _dead_for) / BODY_FADES, 0.0, 1.0)
 		if _dead_for >= BODY_LIES:
@@ -671,7 +702,7 @@ func step(dt: float, hero) -> void:
 	if held_in:
 		_place()
 		_show()
-		queue_redraw()
+		_redraw()
 		return
 	# (THE CHAINED RARE: held by his chains he stands where he is and turns to the hero in his sight; nothing wakes him but his
 	# chains broken: chained_rare.gd)
@@ -683,7 +714,7 @@ func step(dt: float, hero) -> void:
 		_set_list("idle")
 		_place()
 		_show()
-		queue_redraw()
+		_redraw()
 		return
 	# (BOSS_INTRO: until his gate has fallen and his line is said, the boss stands and looks at the hero)
 	if waits:
@@ -691,7 +722,7 @@ func step(dt: float, hero) -> void:
 		if cine != null and is_instance_valid(cine) and cine.pose(self, dt):
 			_place()
 			_show()
-			queue_redraw()
+			_redraw()
 			return
 		var d0: float = hero.world.distance_to(world)
 		# (one held where it stands, its own rules say, is not turned to him: floor 6's Unfinished asleep in the wall, made again)
@@ -701,20 +732,20 @@ func step(dt: float, hero) -> void:
 		_set_list("idle")
 		_place()
 		_show()
-		queue_redraw()
+		_redraw()
 		return
 	# (a boss's entrance holds the hero: it gives way and looks on, what is on it standing still; frozen, stunned or staggered, it comes
 	# round first: scene_safe.gd)
 	if frozen_t <= 0.0 and stun_t <= 0.0 and stagger_t <= 0.0 and SceneSafe.stand_by(self, dt):
 		_place()
 		_show()
-		queue_redraw()
+		_redraw()
 		return
 	# (awake, what the hero's words have done to it runs down; frozen, stunned or staggered, it does nothing: _afflicted)
 	if state != "sleep" and state != "rise" and _afflicted(real):
 		_place()
 		_show()
-		queue_redraw()
+		_redraw()
 		return
 	# (SMOKE FAIR: how long it has been lost to his smoke, the breather's clock: lost_way)
 	cw_lost_t = cw_lost_t + dt if cw_lost else 0.0
@@ -723,12 +754,13 @@ func step(dt: float, hero) -> void:
 		h2.step(self, dt, hero)
 		_place()
 		_show()
-		queue_redraw()
+		_redraw()
 		return
 	# (FRENZIED, on it: the more it is hurt, the sooner it attacks again: rage)
-	_cd -= dt * rage()
+	var fast := dt * rage()
+	_cd -= fast
 	for i in _move_cd.size():
-		_move_cd[i] = maxf(0.0, _move_cd[i] - dt * rage())
+		_move_cd[i] = maxf(0.0, _move_cd[i] - fast)
 	var to: Vector2 = hero.world - world
 	var dist := to.length()
 	var sees: bool = hero.alive and dist <= 15.0 and mgr.sees(world, hero.world)
@@ -751,7 +783,7 @@ func step(dt: float, hero) -> void:
 	if (state == "chase" or _decoy_swing) and not mgr.decoys.is_empty() and _drawn_to_decoy(dt, reach):
 		_place()
 		_show()
-		queue_redraw()
+		_redraw()
 		return
 	if _decoy_swing and mgr.decoys.is_empty():
 		_decoy_swing = false
@@ -873,7 +905,7 @@ func step(dt: float, hero) -> void:
 			_set_list("walk" if moved else (sleep_list if state == "sleep" and sleep_list != "" else "idle"))
 	_place()
 	_show()
-	queue_redraw()
+	_redraw()
 
 
 # --- the moves ---
@@ -1787,6 +1819,11 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 
 ## STILLING (game.ts timeOf): how fast its time runs now: slowed by a Stilling hit, and in a bubble (a boss half as much).
 func time_of() -> float:
+	# (nothing slows it, and no ground lies that could: the common case, every frame for everyone)
+	if still_t <= 0.0:
+		var hr = mgr.hero if mgr != null else null
+		if hr == null or not is_instance_valid(hr) or hr.wakes == null or not is_instance_valid(hr.wakes) or hr.wakes.list.is_empty():
+			return 1.0
 	var S: Dictionary = Words.data().get("city", {}).get("still", {"boss": 0.5})
 	var b: float = float(S["boss"]) if boss else 1.0
 	var k := 1.0
@@ -2816,16 +2853,43 @@ var _relief_of = null
 var _relief := false
 
 
+var _ground := 0.0
+var _ground_at := Vector2.INF
+var _ground_of = null
+var _cut_at := Vector2.INF
+var _cut_mat: Material = null
+
+
+## (where it was when it was last placed)
+var _placed := Vector2.ZERO
+
+
 func _place() -> void:
+	_placed = world
 	position = Iso.to_screen(world.x, world.y)
-	_lift = mgr.map.lift_at(world.x, world.y) if mgr != null and mgr.map != null else 0.0
+	# (the ground's lift under it asked for again only when it has moved)
+	if mgr == null or mgr.map == null:
+		_lift = 0.0
+	elif _ground_at != world or _ground_of != mgr.map:
+		_ground_at = world
+		_ground_of = mgr.map
+		_ground = mgr.map.lift_at(world.x, world.y)
+		_lift = _ground
+	else:
+		_lift = _ground
 	# (WHAT STANDS BEHIND RAISED GROUND, CUT OFF BY IT: render.ts hide, at its place and its ground's lift: hide_clip.gd)
 	if mgr != null and mgr.map != null and _sprite != null:
 		if mgr.map != _relief_of:
 			_relief_of = mgr.map
+			_cut_at = Vector2.INF
 			_relief = HideClip.has_relief(mgr.map)
-		if _relief:
-			HideClip.apply(_sprite, HideClip.blocks(mgr.map, world.x, world.y, mgr.map.lift_at(world.x, world.y)))
+		# (nothing cut off one out of sight; and what cuts it off found again only when it has moved, or its picture's own
+		# material has been changed for another: fx_words7.gd look_on)
+		if _relief and (visible or boss or art.lazy) and (_cut_at != world or (_cut_mat != null and _sprite.material != _cut_mat)):
+			_cut_at = world
+			var cut := HideClip.blocks(mgr.map, world.x, world.y, _ground)
+			HideClip.apply(_sprite, cut)
+			_cut_mat = _sprite.material if not cut.is_empty() else null
 	# (one with rules of its own drawn up off the floor, or let down under its edge: a vulture overhead, a crawler under the lip)
 	if h2 != null and h2.has_method("lift"):
 		_lift += 2.0 * h2.lift(self)
@@ -2870,6 +2934,12 @@ func _show() -> void:
 				_lit_f = {}
 				_lights.queue_redraw()
 			return
+	# (out of his sight it is not drawn: its picture is put right as it comes into it, _notification. A boss's always, for his
+	# entrance's sake, and one whose pictures are taken in as they are asked for)
+	if not visible and not boss and not art.lazy:
+		_show_due = true
+		return
+	_show_due = false
 	var list := _list
 	# (FROZEN, it is its first standing picture, held: render.ts `m.frozenT > 0`; a Boneward whose spear is gone, its bare one)
 	var held := frozen_t > 0.0 and not dead
@@ -2895,7 +2965,7 @@ func _show() -> void:
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
 		_lights.queue_redraw()
-	_sprite.texture = f["tex"]
+	Ink.wear(_sprite, f["tex"])
 	_sprite.offset = f["offset"]
 	_sprite.flip_h = f["flip"]
 	_sprite.scale = Vector2.ONE * float(f["scale"]) * look
@@ -2979,6 +3049,7 @@ func _draw() -> void:
 	# (say_over: its node drawn again each time he is, so that his line goes when it is over)
 	if _say_node != null:
 		_say_node.queue_redraw()
+	_drew = _said_t > 0.0 or _not_yet > 0.0
 	var top := _sprite.offset.y * _sprite.scale.y - 10.0 - _lift
 	if (_said_t > 0.0 or _not_yet > 0.0) and (not dead or _said_fallen):
 		# (in the game's letters, in game pixels: render/fx.ts)

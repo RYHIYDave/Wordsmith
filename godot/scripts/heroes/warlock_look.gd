@@ -18,6 +18,8 @@
 ## dark as the game's do (render.ts spot: his bolt).
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const L := preload("res://scripts/fx_looks.gd")
 const Warlock := preload("res://scripts/heroes/warlock.gd")
 const Iso := preload("res://scripts/iso.gd")
@@ -59,7 +61,9 @@ class _Air extends Node2D:
 	var look
 
 	func _draw() -> void:
-		look.draw_air(self)
+		# (the look gone a frame before it: brawler_look.gd _Behind)
+		if is_instance_valid(look):
+			look.draw_air(self)
 
 
 static func _hash(i: float) -> float:
@@ -190,7 +194,7 @@ func _place_bound() -> void:
 	else:
 		i = floori(t * float(C["idleFps"])) % maxi(1, n)
 	var f: Dictionary = art.frame(side, list, clampi(i, 0, maxi(0, n - 1)))
-	_bound_node.texture = f["tex"]
+	Ink.wear(_bound_node, f["tex"])
 	_bound_node.offset = f["offset"]
 	_bound_node.scale = Vector2(-1.0 if flip else 1.0, 1.0) * float(f["scale"])
 	_bound_node.position = Iso.to_screen(float(b["x"]), float(b["y"])) + Vector2(0, 0.32)
@@ -456,14 +460,18 @@ class _StepRim extends Node2D:
 	var look
 
 	func _draw() -> void:
-		look.draw_step(self, true)
+		# (the look gone a frame before it: brawler_look.gd _Behind)
+		if is_instance_valid(look):
+			look.draw_step(self, true)
 
 
 class _StepAir extends Node2D:
 	var look
 
 	func _draw() -> void:
-		look.draw_step(self, false)
+		# (the look gone a frame before it: brawler_look.gd _Behind)
+		if is_instance_valid(look):
+			look.draw_step(self, false)
 
 
 ## (his shape on the way: it follows his picture after he has been moved and drawn, frame by frame)
@@ -471,7 +479,9 @@ class _Mover extends Sprite2D:
 	var look
 
 	func _process(_dt: float) -> void:
-		look._mover_follows(self)
+		# (his old look gone a frame before it: brawler_look.gd _Behind)
+		if is_instance_valid(look):
+			look._mover_follows(self)
 
 
 func _step_nodes() -> void:
@@ -517,7 +527,7 @@ func _dissolver(demon: bool) -> ShaderMaterial:
 
 ## His picture as it is now onto `sp`, and its frame's region into its shader.
 func _copy_picture(sp: Sprite2D, src: Sprite2D) -> void:
-	sp.texture = src.texture
+	Ink.wear(sp, src.texture)
 	sp.centered = src.centered
 	sp.offset = src.offset
 	sp.scale = src.scale

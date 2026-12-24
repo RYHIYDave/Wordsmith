@@ -30,6 +30,8 @@
 ## it. Laid out by `_ready2` and `_lighting2`, below.
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const DIR := "res://assets/looks/"
 const Glow := preload("res://scripts/figure_glow.gd")
 ## (NIGHT IN THE TOWN AND ON FLOOR 1: night.gd, its switch; its dark and moonlight laid over the look as it is laid out)
@@ -1212,6 +1214,8 @@ func _send_spots() -> void:
 func _process(dt: float) -> void:
 	_t += dt
 	_send_spots()
+	if not _stills.is_empty():
+		_near_now.call_deferred()
 	if _format == 2:
 		_stream_blocks(dt)
 		_run2()
@@ -1953,6 +1957,7 @@ func _flush2(items: Array, added: bool, _first := 0) -> void:
 	if items.is_empty():
 		return
 	var drawer := _Still2.new()
+	_stills.append(drawer)
 	drawer.look = self
 	drawer.items = items
 	drawer.gone.resize(items.size())
@@ -1979,7 +1984,31 @@ func draw_still2(c: CanvasItem, items: Array, gone: PackedByteArray, fog: Packed
 		if tex == null:
 			continue
 		var size: Vector2 = it[3] if it[3] != Vector2.ZERO else r.size
+		if _near != Rect2() and not _near.intersects(Rect2(it[1], size)):
+			continue
 		c.draw_texture_rect_region(tex, Rect2(it[1], size), r, Color(1, 1, 1, it[2]))
+
+
+## THE FRAME MADE LIGHTER (docs/audit/2026-12-23/frame/NUMBERS.md): a stretch of the ground's still pictures is one drawing as wide
+## as the place, so all of it was sent to the screen every frame, wherever he was. Now only what lies within NEAR_ON of the screen is in
+## it, drawn again when the screen comes to the edge of that. Asked once a frame after all else has moved, the camera too
+## (deferred: a cut of the camera is seen in the frame it is made).
+const NEAR_ON := 384.0
+var _near := Rect2()
+var _stills: Array = []
+
+
+func _near_now() -> void:
+	if _stills.is_empty() or not is_instance_valid(_stills[0]) or not _stills[0].is_inside_tree():
+		return
+	var c: CanvasItem = _stills[0]
+	var view: Rect2 = c.get_global_transform_with_canvas().affine_inverse() * c.get_viewport_rect()
+	if _near.encloses(view.grow(8.0)):
+		return
+	_near = view.grow(NEAR_ON)
+	for s in _stills:
+		if is_instance_valid(s):
+			s.queue_redraw()
 
 
 ## The first of a run's pictures that is one.
@@ -2028,21 +2057,38 @@ func _place2(s: Sprite2D, key: String) -> void:
 
 
 ## The runs of pictures, each at its own pace (frame floor(t * fps) mod n; "" shows nothing).
+## (THE FRAME MADE LIGHTER, docs/audit/2026-12-23/frame/NUMBERS.md: those of one pace change together, so each pace is asked once a frame whether
+## it has come to its next picture, and only then each of its things)
+var _paces := {}
+var _paces_n := -1
+
+
 func _run2() -> void:
-	for a in _anim:
-		var frames: Array = a["frames"]
-		var key := str(frames[posmod(int(floorf(_t * a["fps"])), frames.size())])
-		if key == a["shown"]:
+	if _paces_n != _anim.size():
+		_paces_n = _anim.size()
+		_paces.clear()
+		for a in _anim:
+			(_paces.get_or_add(float(a["fps"]), [null, []])[1] as Array).append(a)
+	for fps in _paces:
+		var step := int(floorf(_t * fps))
+		var pace: Array = _paces[fps]
+		if pace[0] == step:
 			continue
-		a["shown"] = key
-		var s: Sprite2D = a["node"]
-		if key == "" or not _pics.has(key):
-			s.set_meta("blank", true)
-			s.visible = false
-			continue
-		s.set_meta("blank", false)
-		s.visible = not s.get_meta("hid", false) and not s.get_meta("fog", false)
-		_place2(s, key)
+		pace[0] = step
+		for a in pace[1]:
+			var frames: Array = a["frames"]
+			var key := str(frames[posmod(step, frames.size())])
+			if key == a["shown"]:
+				continue
+			a["shown"] = key
+			var s: Sprite2D = a["node"]
+			if key == "" or not _pics.has(key):
+				s.set_meta("blank", true)
+				s.visible = false
+				continue
+			s.set_meta("blank", false)
+			s.visible = not s.get_meta("hid", false) and not s.get_meta("fog", false)
+			_place2(s, key)
 
 
 ## The recorded dark: its veil with every hole cut (each an ellipse r by ry, its own strength), the hero's pool cut round him
@@ -2871,6 +2917,9 @@ func _one_box(n) -> Rect2:
 		if n.texture == null:
 			return Rect2()
 		return n.get_transform() * (n as Sprite2D).get_rect()
+	# (a run of still things, which never moves: measured once)
+	if n.boxed:
+		return n.box
 	var b := Rect2()
 	for p in n.parts:
 		var pic: Dictionary = _pics.get(str(p[0]), {})
@@ -2878,6 +2927,8 @@ func _one_box(n) -> Rect2:
 			continue
 		var r := Rect2(Vector2(float(p[1]), float(p[2])) * 2.0 - pic["anchor"], (pic["rect"] as Rect2).size)
 		b = r if b.size == Vector2.ZERO else b.merge(r)
+	n.box = b
+	n.boxed = true
 	return b
 
 
@@ -2906,8 +2957,8 @@ func _one_scan(only: Array = []) -> void:
 		var id: int = n.get_instance_id()
 		if _ow.has(id) or not _one_ours(n):
 			continue
-		var m = n.material
-		if m != null and not (m is ShaderMaterial and (m as ShaderMaterial).shader == HideClip.shader()):
+		var m = Ink.base(n.material)
+		if m != null and not Ink.is_shader(m, HideClip.shader()):
 			continue
 		var box := _one_box(n)
 		var wi: int = wall_at.get(id, -1)
@@ -3034,7 +3085,7 @@ func _one_solid(n, imgs: Dictionary) -> float:
 	if _ow_solid.has(key):
 		return _ow_solid[key]
 	if not imgs.has(tex):
-		var img: Image = tex.get_image()
+		var img: Image = Ink.image(tex) if Ink.listed(tex) else tex.get_image()
 		if img != null and img.is_compressed():
 			img.decompress()
 		if img != null and img.get_format() != Image.FORMAT_RGBA8:
@@ -3212,10 +3263,12 @@ func _one_window(dt: float) -> void:
 		if float(e["a"]) <= 0.0 and float(e["a2"]) <= 0.0 and a3 <= 0.0:
 			if was:
 				n.material = e["clip"]
+				if n is Sprite2D:
+					Ink.dress(n, n.texture)
 				_ow_on.erase(id)
 			continue
 		var m: ShaderMaterial = n.material as ShaderMaterial
-		if not was or m == null or m.shader != one_shader():
+		if not was or m == null or not Ink.is_shader(m, one_shader()):
 			m = ShaderMaterial.new()
 			m.shader = one_shader()
 			m.set_shader_parameter("r", rr)
@@ -3228,6 +3281,8 @@ func _one_window(dt: float) -> void:
 				m.set_shader_parameter("n", clip.get_shader_parameter("n"))
 				m.set_shader_parameter("pts", clip.get_shader_parameter("pts"))
 			n.material = m
+			if n is Sprite2D:
+				Ink.dress(n, n.texture)
 			_ow_on[id] = true
 		m.set_shader_parameter("mid", to_g * mid)
 		m.set_shader_parameter("mid2", to_g * _ow_mid2)
@@ -3501,6 +3556,9 @@ func _see_alpha(e: Dictionary, a: float) -> void:
 class _Group extends Node2D:
 	var look
 	var parts: Array = []
+	## (what they cover together, once measured: _one_box)
+	var box := Rect2()
+	var boxed := false
 	## (how solid each is drawn: seen through while someone is behind it)
 	var alpha := PackedFloat32Array()
 

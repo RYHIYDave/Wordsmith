@@ -63,6 +63,7 @@ func open_now() -> void:
 	began = SWING_AT + SWING
 	_chain = [1.0, 1.0]
 	_door["want"] = 1
+	FloorMap.doors_set += 1
 	_door["open"] = 1.0
 	for t in _door["tiles"]:
 		map.walk[int(t)] = 1
@@ -102,6 +103,7 @@ func _process(dt: float) -> void:
 			sfx.play("gate_fall", linear_to_db(0.7))
 	if began >= SWING_AT and int(_door["want"]) == 0:
 		_door["want"] = 1
+		FloorMap.doors_set += 1
 		sfx.play("gate_rise")
 		hero.kick(3.0)
 	if int(_door["want"]) == 1:

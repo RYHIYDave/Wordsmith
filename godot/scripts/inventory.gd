@@ -37,6 +37,8 @@
 ## while he melds, the bag stands on this panel's half and his half is the MELDING STONE (meld_stone.gd), the meld played out on
 ## it. docs/mockups/rune_bag is the picture he said yes to.
 extends Control
+
+const Ink := preload("res://scripts/ink.gd")
 ## (THE BRAWLER'S BUILDS: The Last Round's card)
 const BRAWLER3 := preload("res://scripts/heroes/brawler3.gd")
 const BRAWLER4 := preload("res://scripts/heroes/brawler4.gd")
@@ -1804,6 +1806,7 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 			_clip_blit(t.tex[over], Rect2(at.x + (tr.position.x - t.HW) / 2.0 * u, at.y + (tr.position.y - t.UP) / 2.0 * u, tr.size.x / 2.0 * u, tr.size.y / 2.0 * u), Rect2(tr.position, tr.size), box)
 		if not over:
 			var tex: AtlasTexture = f["tex"]
+			Ink.among(self, tex, &"bag")
 			_clip_blit(tex.atlas, Rect2(at.x - ax * u, at.y - ay * u, w * u, h * u), tex.region, box)
 
 
@@ -3627,6 +3630,7 @@ func _film_pic(name: String, at: Vector2) -> void:
 	if L.is_empty() or int(L[0]) < 0:
 		return
 	var q: Array = P._fx["pics"][int(L[0])]
+	Ink.among(self, P._sheet(int(q[0])), &"bag")
 	draw_texture_rect_region(P._sheet(int(q[0])), Rect2(at, Vector2(q[3], q[4])), Rect2(q[1], q[2], q[3], q[4]))
 
 

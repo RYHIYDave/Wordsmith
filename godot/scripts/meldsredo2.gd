@@ -397,7 +397,7 @@ func step(_dt: float) -> void:
 			R.tell("windward", "whirl", h.world, {"r": 1.3})
 	# (Amber in front: the hold ended, the amber shatters)
 	for m in H.list():
-		if R.ok(m) and m.m52.has("rd_amber") and m.bind_t <= 0.0:
+		if is_instance_valid(m) and m.m52.has("rd_amber") and m.bind_t <= 0.0 and R.ok(m):
 			var ai: int = int(m.m52["rd_amber"])
 			m.m52.erase("rd_amber")
 			R.tell("amber", "shatter", m.world, {"r": 1.4})

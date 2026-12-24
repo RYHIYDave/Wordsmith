@@ -140,6 +140,25 @@ var _near_gone := 0.0
 var _far_for := {}
 
 
+## (LEFT AND RIGHT, perils.gd hold_true) Which of `kinds` have one near enough to want what they lay to their left and right: floor 9's
+## two side bosses once their lair is entered or they are awake; the others within TRUE_NEAR.
+const TRUE_NEAR := 18.0
+
+
+func _true_near(kinds: Dictionary) -> Dictionary:
+	var out := {}
+	for m in list:
+		if not is_instance_valid(m) or not kinds.has(m.kind) or out.has(m.kind) or m.dead:
+			continue
+		if FETCH_AT.has(m.kind):
+			var area = map.area(str(FETCH_AT[m.kind])) if map != null else null
+			if m.state != "sleep" or (area != null and FloorMap.blob_dist(area["blob"], hero.world) < FETCH_INTO):
+				out[m.kind] = true
+		elif m.world.distance_to(hero.world) <= TRUE_NEAR:
+			out[m.kind] = true
+	return out
+
+
 func _hold_near(dt: float) -> void:
 	_near_in -= dt
 	_near_gone += dt
@@ -148,6 +167,8 @@ func _hold_near(dt: float) -> void:
 	_near_in = NEAR_EVERY
 	var gone := _near_gone
 	_near_gone = 0.0
+	if perils != null and is_instance_valid(perils) and not perils._true_of.is_empty():
+		perils.hold_true(_true_near(perils._true_of), gone, NEAR_KEEP)
 	var nearest := {}
 	for m in list:
 		if is_instance_valid(m) and m.art != null and (m.art.near or m.art.lazy or m.art.deferred):
@@ -988,14 +1009,50 @@ static var shut_same_diff := 0
 static var shut_same_yes := 0
 
 
+## THE FRAME MADE LIGHTER (docs/audit/2026-12-23/frame/NUMBERS.md): the rooms that shut one in now (their door shut, he outside), worked out again
+## only when he has moved or a door has been set; and each monster's answer kept while it stands where it stood and those rooms are
+## the same. The melds' rules ask it of every monster of the floor five times a frame. (`--only=shutsame` asks both ways.)
 func _shut_fast(m) -> bool:
-	for e in _shut_doors():
-		if int(e[0]["want"]) != 0:
-			continue
-		var fr: Dictionary = e[1]
-		if FloorMap.in_room(fr, m.world) and not FloorMap.in_room(fr, hero.world):
+	var doors := _shut_doors()
+	if _in_doors != FloorMap.doors_set or _in_hero != hero.world or not is_same(_in_list, doors):
+		_in_doors = FloorMap.doors_set
+		_in_hero = hero.world
+		_in_list = doors
+		var now: Array = []
+		for e in doors:
+			if int(e[0]["want"]) == 0 and not (e[1] as Dictionary).is_empty() and not FloorMap.in_room(e[1], hero.world):
+				now.append(e[1])
+		var same := now.size() == _in_rooms.size()
+		for i in now.size():
+			same = same and is_same(now[i], _in_rooms[i])
+		if not same:
+			_in_rooms = now
+			_in_no += 1
+	if _in_rooms.is_empty():
+		return false
+	var it := m as Monster
+	if it == null:
+		return _in_any(m.world)
+	if it.shut_no != _in_no or it.shut_at != it.world:
+		it.shut_no = _in_no
+		it.shut_at = it.world
+		it.shut_is = _in_any(it.world)
+	return it.shut_is
+
+
+func _in_any(at: Vector2) -> bool:
+	for r in _in_rooms:
+		if FloorMap.in_room(r, at):
 			return true
 	return false
+
+
+var _in_doors := -1
+var _in_hero := Vector2.INF
+var _in_list: Array = []
+var _in_rooms: Array = []
+## (which set of rooms it is: every set of every floor its own number)
+static var _in_no := 0
 
 
 func _shut_slow(m) -> bool:

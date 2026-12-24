@@ -1325,6 +1325,9 @@ func _ready() -> void:
 		preload("res://scripts/facings.gd").FACINGS = true
 	elif _arg("facings") == "0":
 		preload("res://scripts/facings.gd").FACINGS = false
+	# (LEFT AND RIGHT: a blow counts on the side it is drawn on, facings.gd TRUE_HAND: `--truehand=1`)
+	if _arg("truehand") != "":
+		preload("res://scripts/facings.gd").TRUE_HAND = _arg("truehand") == "1"
 	# (THE ALTAR'S WORDS IN ITS MONSTERS' NAMES, act1/holds.gd ALTAR_NAMES: `--altarnames=1` for its check and films)
 	if _arg("altarnames") == "1":
 		preload("res://scripts/act1/holds.gd").ALTAR_NAMES = true
@@ -1548,6 +1551,11 @@ func _ready() -> void:
 	# (BOSS INTROS, on since 22 Dec 2026, his yes to the Headsman's film: `--bossintros=0` sets it off for a run: boss_cine.gd BOSS_INTROS)
 	if _arg("bossintros") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS = _arg("bossintros") == "1"
+	# (the figures' pictures at a byte a dot, on: `--picturelists=0` the PNGs: ink.gd PICTURE_LISTS)
+	if _arg("picturelists") != "":
+		preload("res://scripts/ink.gd").PICTURE_LISTS = _arg("picturelists") == "1"
+	if _arg("inkwatch") == "1":
+		load("res://scripts/check_ink.gd").watch(self)
 	# (one size on the glass for every line said in an entrance, off: `--lineonesize=1` for a run with it: boss_cine.gd LINE_ONE_SIZE)
 	if _arg("lineonesize") != "":
 		preload("res://scripts/boss_cine.gd").LINE_ONE_SIZE = _arg("lineonesize") == "1"
@@ -1838,7 +1846,7 @@ func _ready() -> void:
 		boss_fight.begin()
 	# (NORMAL OR HARDCORE: fallen, he stays down and the screen says what comes of it; in a check of something else he is up again
 	# where he came in. Woken in town from a fall, the line of what it cost: main.ts wake)
-	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live", "bossretry", "bossretry_live"]
+	hero.stays_down = saving or trial > 0 or _arg("only") in ["fall", "fall_live", "bossretry", "bossretry_live", "smallmends", "soak"]
 	if wake_note != "":
 		loot.say(wake_note, hud.T.get("text", Color.WHITE) if hud != null and hud.T is Dictionary else Color.WHITE)
 		wake_note = ""
@@ -3549,6 +3557,14 @@ func go_down() -> void:
 	go_to(next, "down")
 
 
+## THE FLOOR IS NEVER FREED FROM INSIDE ITS OWN CODE: what is asked for by something of the place itself and lays another place at once (the
+## waypoint's warp) is done a frame on, from here, nothing of the place running. (It freed the floor, and the waypoint with it, while the
+## waypoint's own code still ran: in the app's build that can close the game.) `go_to` waits for its curtain, and so is always free of it.
+func after_this(what: Callable) -> void:
+	await get_tree().process_frame
+	what.call()
+
+
 ## By the waypoint (waypoint.gd): no curtain, its column of light hides him; the place laid out, he comes out of its light.
 func go_warp(where: String) -> void:
 	if _going:
@@ -5150,6 +5166,23 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_memory.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE FIGURES' PICTURES AT A BYTE A DOT, HELD AGAINST THEIR PNGS: check_ink.gd)
+	if _arg("only") == "inksame":
+		await preload("res://scripts/check_ink.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "inkfigures":
+		await preload("res://scripts/check_ink.gd").new().figures(self, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "inkfights":
+		await preload("res://scripts/check_ink.gd").new().fights(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "inkcost":
+		await preload("res://scripts/check_ink.gd").new().cost(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "memleft":
 		await preload("res://scripts/check_memory.gd").new().left(self, hero, dir)
 		get_tree().quit()
@@ -5164,6 +5197,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "memformats":
 		await preload("res://scripts/check_memory.gd").new().formats(self, dir)
+		get_tree().quit()
+		return
+	# (WHAT THE FRAME IS SPENT ON, a fight, a boss, a walk: --only=framecost, check_frame_cost.gd)
+	if _arg("only") == "framecost":
+		await load("res://scripts/check_frame_cost.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (WHAT A FLOOR'S FRAME COSTS, PART BY PART: --only=floorcost, check_floor_cost.gd)
@@ -5716,6 +5754,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE MONSTERS' TRUE FACINGS, four sides and eight: check_facings.gd, facings.gd FACINGS)
 	if _arg("only") == "facings":
 		await preload("res://scripts/check_facings.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (LEFT AND RIGHT: where a blow is drawn, where it counts and where it is warned: check_left_right.gd, facings.gd TRUE_HAND)
+	if _arg("only") == "leftright":
+		await load("res://scripts/check_left_right.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (the facings on film, for the owner: check_facings_film.gd)
@@ -6479,6 +6522,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_captain_knight.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE SMALL FAULTS OF 23 DEC 2026, each made to happen: check_small_mends.gd; the machine that plays: check_soak.gd)
+	if _arg("only") == "smallmends":
+		await preload("res://scripts/check_small_mends.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "soak":
+		await preload("res://scripts/check_soak.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (PICTURES CUT OFF AT THEIR OWN EDGE, as the phone shows them: --only=cutpictures --bosskind=<kind>, check_cut_pictures.gd)
 	if _arg("only") == "cutpictures":
 		await preload("res://scripts/check_cut_pictures.gd").new().run(self, hero, dir)
@@ -6825,6 +6877,19 @@ func _click(at: Vector2) -> void:
 
 func _wait(s: float) -> void:
 	await get_tree().create_timer(s).timeout
+
+
+## (the checks that go in at a boss's door) His entrance, if he has one, played to its end (boss_cine.gd): begun within `soon` frames of the
+## hero's coming in, or there is none, and nothing is waited for.
+func scene_over(soon := 12, most := 60.0) -> void:
+	for i in soon:
+		if hero.scene_on:
+			break
+		await get_tree().process_frame
+	var t := 0.0
+	while hero.scene_on and t < most:
+		await get_tree().process_frame
+		t += get_process_delta_time()
 
 
 func _snap(path: String) -> void:
@@ -8407,6 +8472,7 @@ func _f2_move_shots(h: Hero, dir: String) -> void:
 	var Y: Dictionary = look.data["zones"]["yard"]
 	h.world = Vector2(float(Y["x"]) + 3.5, float(Y["y"]) + 10.5)
 	await _wait(3.6)
+	await scene_over()
 	var hs: Monster = null
 	for m in _monsters.list:
 		if m.boss:

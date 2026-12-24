@@ -11,6 +11,7 @@
 ## bytes a dot of its own format. What is made while the game runs (light maps, the fog, letters) is not in it.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
 const Profile := preload("res://scripts/check_boss_profile.gd")
 const BYTES := {Image.FORMAT_L8: 1, Image.FORMAT_LA8: 2, Image.FORMAT_R8: 1, Image.FORMAT_RG8: 2, Image.FORMAT_RGB8: 3, Image.FORMAT_RGBA8: 4}
 
@@ -31,6 +32,11 @@ func _list(at: String) -> void:
 	for f in DirAccess.get_files_at(at):
 		if f.ends_with(".import") and (f.get_basename().get_extension() in ["png", "webp"]):
 			files.append(at + "/" + f.get_basename())
+		elif f.ends_with(".ink"):
+			# (a packed sheet, told by its PNG's name, which a build may no longer have: ink.gd)
+			var png := at.replace("res://assets/ink", "res://assets") + "/" + f.get_basename() + ".png"
+			if not ResourceLoader.exists(png):
+				files.append(png)
 	for d in DirAccess.get_directories_at(at):
 		_list(at + "/" + d)
 
@@ -56,7 +62,11 @@ static func engine() -> float:
 ## {file: bytes} of all in hand.
 func held() -> Dictionary:
 	var by := {}
-	for p in files:
+	for png in files:
+		# (its packed file, where there is one and they are used: ink.gd)
+		var p := png
+		if not ResourceLoader.has_cached(p):
+			p = Ink.path(png)
 		if ResourceLoader.has_cached(p):
 			if not size_of.has(p):
 				var t = ResourceLoader.load(p)
@@ -77,7 +87,7 @@ static func sum(by: Dictionary) -> float:
 
 ## A file's figure or folder: monsters/<figure>, heroes/<look>, looks/<place>'s sheets or its ground, colossus, any other folder.
 static func family(p: String) -> String:
-	var rel := p.trim_prefix("res://assets/")
+	var rel := p.trim_prefix("res://assets/ink/").trim_prefix("res://assets/")
 	var top := rel.get_slice("/", 0)
 	var f := rel.get_file().get_basename()
 	if top == "monsters" or top == "heroes":
@@ -101,7 +111,16 @@ func row(label: String, by: Dictionary, eng: float) -> void:
 	_put("    " + ", ".join(PackedStringArray(keys.slice(0, 10).map(func(k): return "%s %.0f (%d)" % [k, fam[k] / 1048576.0, num[k]]))))
 
 
+var _unread := {}
+
+
 func _sample(best: Dictionary, label: String) -> void:
+	# (a packed sheet shown by something that does not read it: ink.gd unread)
+	if Ink.any:
+		for u in Ink.unread(M.get_tree().root):
+			if not _unread.has(u):
+				_unread[u] = true
+				print("HELD UNREAD %s: %s" % [label, u])
 	var by := held()
 	if sum(by) > float(best.get("mb", -1.0)):
 		best["mb"] = sum(by)

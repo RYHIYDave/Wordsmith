@@ -85,6 +85,8 @@
 ##     on them.
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
@@ -3420,7 +3422,7 @@ func ride(lift: float, hidden: PackedVector2Array) -> void:
 	for c in [_tails_back, _sprite, _phased, _tails_front]:
 		if c != null:
 			c.use_parent_material = true
-	HideClip.apply(self, hidden)
+	_clip_at(hidden)
 	_place()
 
 
@@ -3430,11 +3432,34 @@ func ride_end() -> void:
 	_riding = false
 	ride_lift = 0.0
 	ride_way = Vector2.ZERO
-	HideClip.apply(self, PackedVector2Array())
+	_clip_at(PackedVector2Array())
 	for c in [_tails_back, _sprite, _phased, _tails_front]:
 		if c != null:
 			c.use_parent_material = _relief
 	_place()
+
+
+## What of him is hidden (`pts`, hide_clip.gd's blocks; none: he is whole). With his pictures packed (ink.gd) his own two nodes read
+## them through a material of their own each, cut the same: they cannot share his scarf's.
+func _clip_at(pts: PackedVector2Array) -> void:
+	_hid = pts
+	HideClip.apply(self, pts)
+	if not Ink.any or _sprite == null or not Ink.listed(_sprite.texture):
+		return
+	for c in [_sprite, _phased]:
+		if c != null:
+			c.use_parent_material = false
+			HideClip.apply(c, pts)
+
+
+## (`_hid`: what was hidden of him as he was last placed) His picture put on him: his first, a hero just made, has come since then.
+var _hid := PackedVector2Array()
+
+
+func _wear(tex: Texture2D) -> void:
+	Ink.wear(_sprite, tex)
+	if _sprite.use_parent_material and Ink.listed(tex):
+		_clip_at(_hid)
 
 
 func _place() -> void:
@@ -3451,7 +3476,7 @@ func _place() -> void:
 			if c != null:
 				c.use_parent_material = _relief
 	if _relief:
-		HideClip.apply(self, PackedVector2Array() if _act == "leap" or fling_lift > 0.0 else HideClip.blocks(map, world.x, world.y, _lift))
+		_clip_at(PackedVector2Array() if _act == "leap" or fling_lift > 0.0 else HideClip.blocks(map, world.x, world.y, _lift))
 
 
 ## How many of his standing pictures a second, in the look he wears now: his kit's own rate (clips.json idleFps: the Tinkerer's
@@ -3500,6 +3525,10 @@ func _show() -> void:
 	# (a whirlwind is seen from the front for as long as it goes round: the picture turns him itself, figure.ts `spins`)
 	var side := BakedHero.SIDES.find("front") if _act == "whirl" or _act == "whirl1" else _side
 	_flip = false
+	# (the looks he is not in now let go of what they held for the last of their moves: baked_hero.gd trim)
+	for k in arts:
+		if arts[k] != art:
+			arts[k].trim()
 	# (THE PLAIN ROLL, and what a talent turns it into: its own pictures, roll.gd look)
 	if roll != null and roll.active() and _show_roll(side):
 		return
@@ -3524,7 +3553,7 @@ func _show() -> void:
 			own_art = _town_moves(side, own[0])
 		if not own.is_empty() and own_art.count(side, own[0]) > 0:
 			var g := own_art.frame(side, own[0], clampi(own[1], 0, own_art.count(side, own[0]) - 1))
-			_sprite.texture = g["tex"]
+			_wear(g["tex"])
 			_sprite.offset = g["offset"]
 			_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
 			_sprite.self_modulate = Color(2.0, 0.7, 0.7) if _flash > 0.0 else Color.WHITE
@@ -3554,7 +3583,7 @@ func _show() -> void:
 	else:
 		i = int(_t * (idle_fps() if _list == BakedHero.IDLE else RUN_FPS)) % n
 	var f := shown.frame(side, _list, i)
-	_sprite.texture = f["tex"]
+	_wear(f["tex"])
 	_sprite.offset = f["offset"]
 	_sprite.scale = Vector2.ONE * float(f["scale"])
 	_sprite.self_modulate = Color(2.0, 0.7, 0.7) if _flash > 0.0 else Color.WHITE
@@ -3576,7 +3605,7 @@ func _show_roll(side: int) -> bool:
 	if n == 0:
 		return false
 	var g := shown.frame(side, lk[0], clampi(lk[1], 0, n - 1))
-	_sprite.texture = g["tex"]
+	_wear(g["tex"])
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2((-1.0 if _flip else 1.0) * float(lk[2]), float(lk[3])) * float(g["scale"])
 	_sprite.self_modulate = Color(1, 1, 1, float(lk[4]))
@@ -3595,7 +3624,7 @@ func _show_fling(side: int) -> bool:
 	if n == 0:
 		return false
 	var g := shown.frame(side, int(fling_pic[0]), clampi(int(float(fling_pic[1]) * n), 0, n - 1))
-	_sprite.texture = g["tex"]
+	_wear(g["tex"])
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
 	_sprite.self_modulate = Color.WHITE
@@ -3699,6 +3728,7 @@ func _draw_ghost() -> void:
 ## (0 whole, 1 wholly), `alpha` faint, its feet at `at` on `ci`.
 func _slices(ci: CanvasItem, f: Dictionary, at: Vector2, phase: float, alpha: float) -> void:
 	var tex: AtlasTexture = f["tex"]
+	Ink.dress(ci, tex)
 	var p: Dictionary = f["part"]
 	var d := float(p.get("density", 1))
 	var w := float(p["w"])

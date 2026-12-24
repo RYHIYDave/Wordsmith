@@ -18,6 +18,8 @@
 ## Left out: the drained grey of the cursed and the slowed (Hexing, Stilling), Twin's and an echo's phantoms.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
@@ -101,7 +103,7 @@ func read(m: Object) -> int:
 
 static func _flat_material() -> ShaderMaterial:
 	if _flat == null:
-		_flat = ShaderMaterial.new()
+		_flat = Ink.shared(ShaderMaterial.new())
 		_flat.shader = Shader.new()
 		_flat.shader.code = SILHOUETTE
 	return _flat
@@ -307,7 +309,7 @@ func follow() -> void:
 			m.add_child(over)
 			_tints[id] = over
 		over.visible = true
-		over.texture = sp.texture
+		Ink.wear(over, sp.texture)
 		over.offset = sp.offset
 		over.flip_h = sp.flip_h
 		over.scale = sp.scale
@@ -352,7 +354,7 @@ func _hero_tint() -> void:
 		over.material = _flat_material()
 		h.add_child(over)
 	over.visible = true
-	over.texture = sp.texture
+	Ink.wear(over, sp.texture)
 	over.offset = sp.offset
 	over.flip_h = sp.flip_h
 	over.scale = sp.scale
@@ -428,9 +430,9 @@ func _ghost(tex: Texture2D, offset: Vector2, scale: float, at: Vector2, color: C
 		return
 	var s := Sprite2D.new()
 	s.centered = false
-	s.texture = tex
 	s.scale = Vector2.ONE * scale
 	s.material = _flat_material()
+	Ink.wear(s, tex)
 	# (among what stands, just behind one standing there: render.ts `this.stand(gh.x + gh.y - 0.02, ...)`. A fiftieth of a
 	# tile is a third of a picture pixel, and what stands is put in order by whole pixels: one whole pixel behind, then)
 	var scr := Iso.to_screen(at.x, at.y)

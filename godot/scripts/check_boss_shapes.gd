@@ -81,7 +81,8 @@ func _setup(f: int) -> void:
 	h._place()
 	# (his gate falls behind the hero and his line is said: doors.gd holds him, `waits`, until it is over)
 	var w0 := 0.0
-	while w0 < 12.0 and (boss.waits or w0 < 0.5):
+	# (his entrance, where he has one, however long: main.gd scene_over)
+	while (w0 < 12.0 or h.scene_on) and (boss.waits or w0 < 0.5):
 		await M.get_tree().process_frame
 		w0 += M.get_process_delta_time()
 		h.life = h.max_life

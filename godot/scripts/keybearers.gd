@@ -43,6 +43,8 @@
 ## and 'keyflame:ring'; here kb_stab, kb_throw, kb_leap, kb_sigil, kb_fan, kb_ring (monsters.gd `used` counts them).
 extends RefCounted
 
+const Facings := preload("res://scripts/facings.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const QuestLook := preload("res://scripts/quest_look.gd")
 
@@ -121,8 +123,9 @@ class Kit:
 	## game/facing.ts handOf, for pictures from behind painted as the camera truly sees them (theirs are): 1 if his left in
 	## his picture is the world's left of the way he faces, -1 if his right is (he is drawn turned over when he faces
 	## screen-left).
-	static func hand_of(f: Vector2) -> int:
-		return -1 if f.x - f.y < 0.0 else 1
+	## (LEFT AND RIGHT: which hand figure `art` is drawn with, facings.gd `hand`)
+	static func hand_of(f: Vector2, art = null) -> int:
+		return Facings.hand(art, f)
 
 	## A point `fwd` tiles before him and `left` tiles to the left he is drawn with (beside).
 	static func beside(at: Vector2, f: Vector2, hand: int, fwd: float, left: float) -> Vector2:
@@ -130,11 +133,8 @@ class Kit:
 
 	## The way his pictures face on the floor, for the way he truly faces (action_f4.ts pictureWays): one of the four corners
 	## he is painted from.
-	static func picture_ahead(f: Vector2) -> Vector2:
-		var ahead := Vector2(0, -1) if f.x + f.y < -0.2 else Vector2(1, 0)
-		if f.x - f.y < 0.0:
-			ahead = Vector2(ahead.y, ahead.x)
-		return ahead
+	static func picture_ahead(f: Vector2, art = null) -> Vector2:
+		return Facings.axis(art, f)
 
 	static func at(t0: float, t1: float, when: float) -> bool:
 		return t0 < when and t1 >= when
@@ -287,7 +287,7 @@ class Bearer extends RefCounted:
 		if dist > 0.01:
 			m.face = to / dist
 		m.state = "act"
-		act = {"i": i, "t": 0.0, "hand": Kit.hand_of(m.face), "a": 0.0}
+		act = {"i": i, "t": 0.0, "hand": Kit.hand_of(m.face, m.art), "a": 0.0}
 		m._set_list(a["clip"], true)
 		m.mgr.used[a["id"]] = m.mgr.used.get(a["id"], 0) + 1
 		_begin(m, a, dist)
@@ -377,7 +377,7 @@ class Knife extends Bearer:
 
 	func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 		var h: Vector2 = hero.world
-		var ahead := Kit.picture_ahead(m.face)
+		var ahead := Kit.picture_ahead(m.face, m.art)
 		match a["id"]:
 			"kb_stab":
 				var hits: Array = STAB["hits"]
@@ -412,7 +412,7 @@ class Knife extends Bearer:
 	## (his frenzy has carried him on, in his picture: he is where it left him)
 	func _ended(m, a: Dictionary) -> void:
 		if a["id"] == "kb_stab":
-			_carry(m, Kit.picture_ahead(m.face), STAB["travel"])
+			_carry(m, Kit.picture_ahead(m.face, m.art), STAB["travel"])
 
 
 ## THE KEYBEARER OF THE FLAME (RULES_FLAME).
@@ -474,6 +474,11 @@ class TempleKey extends Node2D:
 	## turnkey.gd)
 	var what := "key"
 	var label_text := "Temple key"
+	## (all of them that are on the floor, so that nobody need look through everything that stands on it: quest_guard.gd)
+	const GROUP := "temple_keys"
+
+	func _init() -> void:
+		add_to_group(GROUP)
 
 	func _ready() -> void:
 		position = Iso.to_screen(from.x, from.y)

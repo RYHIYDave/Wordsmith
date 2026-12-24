@@ -170,6 +170,4 @@ static func hash2(x: int, y: int, k := 0) -> float:
 
 
 static func imul(a: int, b: int) -> int:
-	a &= 0xffffffff
-	b &= 0xffffffff
-	return ((a & 0xffff) * b + ((((a >> 16) * b) & 0xffff) << 16)) & 0xffffffff
+	return (a * b) & 0xffffffff
