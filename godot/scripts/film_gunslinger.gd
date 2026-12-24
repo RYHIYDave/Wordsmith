@@ -91,7 +91,7 @@ func run(main, hero, d: String) -> void:
 	# SIX TAPS, and the reload
 	_wave([[3.4, 0.0], [4.6, 0.7], [5.8, -0.6], [7.0, 0.3], [8.0, -0.4]], 1.7)
 	tell.call("begin")
-	await _play(4.55, func(t: float) -> void:
+	await _play(5.75, func(t: float) -> void:
 		if t > 0.3 and h.kit.reload_t <= 0.0 and h.kit.reloads == 0:
 			_to_near()
 			h.auto_attack = true
@@ -112,6 +112,7 @@ func run(main, hero, d: String) -> void:
 			_to_near()
 		h.auto_whirl = t > 0.45 and t < 0.6)
 	h.auto_whirl = false
+	print("FILM fans sent: %d, the lights left %d" % [h.uses[1], h.kit.loaded])
 	_clear_waits()
 	# THE WHIRL THROUGH A PACK
 	_pack([[2.6, 0.5], [3.1, -0.9], [2.0, 2.1], [0.9, -2.7], [-0.7, 2.6], [-1.5, -2.2], [-2.6, 0.7], [3.6, 1.9], [4.5, -0.1], [4.4, -2.1], [5.3, 1.1], [5.9, -0.9], [2.9, 3.4], [6.6, 0.4], [-2.4, -1.0], [1.6, -3.7]], 0.5, 1.25)
