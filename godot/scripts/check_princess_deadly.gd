@@ -91,7 +91,7 @@ func _see(boss, dangers: Array, t: float) -> void:
 	if B.plan == "arrow" and not B._arrow.is_empty():
 		var o: Vector2 = B._arrow["o"]
 		var w: Vector2 = B._arrow["way"]
-		_add(dangers, "arrow%d" % int(B.made.get("arrow", 0)), t, 1.55, func(q: Vector2) -> bool:
+		_add(dangers, "arrow%d" % int(B.made.get("arrow", 0)), t, 1.4, func(q: Vector2) -> bool:
 			var v := absf((q - o).dot(w.orthogonal()))
 			return v > 1.1 and v < 7.8)
 	if B.plan == "carry" and B._carry.has("to"):
