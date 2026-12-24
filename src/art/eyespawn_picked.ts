@@ -6,7 +6,7 @@
 // with its shadows, thrown by each part on the next; seven tones a stuff; the seam of deep indigo where one part ends before another.
 import { add, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
-import { EY_CANVAS, EY_STAND, LEG_AT, armSpine, bodyOf, eyeOf, frameOf, legSpine } from './eyespawn2_sculpt';
+import { EY_CANVAS, EY_STAND, LEG_AT, armSpine as octoberArm, bodyOf, eyeOf, frameOf, legSpine } from './eyespawn2_sculpt';
 import type { EyPose } from './eyespawn2_sculpt';
 import { Field, Sculpt, draw, onBall, onCone } from '../dev/sculpt';
 import type { Cone, Ell, Hit } from '../dev/sculpt';
@@ -67,30 +67,39 @@ const VEINS: { a: V3; b: V3; w: number }[] = [];
   const r = (): number => h3(s++, 17, 5);
   const on = (away: number, ang: number): V3 => [Math.cos(away), Math.sin(away) * Math.cos(ang), Math.sin(away) * Math.sin(ang)];
   const run = (away: number, ang: number, w: number, bend: number, deep: number): void => {
+    const own = VEINS.length, start = on(away, ang);
     let end = 0.78 + 0.4 * r() + (1 - w) * 0.25;
     if (deep > 1) end = Math.max(end, away - 0.35 - 0.3 * r());
     let wob = bend * 1;
     while (away > end && w > 0.16) {
       const st = 0.13;
       const away1 = away - st * (0.75 + 0.5 * r());
-      wob = wob * 0.7 + (r() - 0.5) * 1.3;
-      const ang1 = ang + (wob * st) / Math.max(0.35, Math.sin(away));
+      wob = wob * 0.7 + (r() - 0.5) * 0.9;
+      const ang1 = ang + (wob * st) / Math.max(0.35, Math.sin(away)), p1 = on(away1, ang1);
+      // (no vein crosses another: one that comes up to another ends there; so they branch, and never make a net)
+      if (VEINS.some((v, i) => i < own && Math.hypot(...sub(v.b, start)) > 0.2 && Math.hypot(...sub(v.b, p1)) < 0.14)) return;
       VEINS.push({ a: on(away, ang), b: on(away1, ang1), w });
-      if (deep < 2 && r() < 0.24) { const sd = r() < 0.5 ? -1 : 1; run(away1, ang1, w * 0.62, sd * (1.7 + r()), deep + 1); wob -= sd * 0.6; }
+      if (deep < 2 && r() < 0.3) { const sd = r() < 0.5 ? -1 : 1; run(away1, ang1, w * 0.62, sd * (1.7 + r()), deep + 1); wob -= sd * 0.6; }
       away = away1; ang = ang1; w *= 0.955;
     }
   };
-  for (let i = 0; i < 6; i++) run(2.95, (i / 6) * TAU + 0.6 * r(), 0.85 + 0.3 * r(), (r() - 0.5) * 1.5, 0);
+  for (let i = 0; i < 7; i++) run(2.9, (i / 7) * TAU + 0.6 * r(), 0.85 + 0.3 * r(), (r() - 0.5) * 1.5, 0);
 }
 /** The nearest vein to a way out from the eye's middle: how far (less its half thickness), and how thick. */
 function veinAt(n: V3, thick: number): { d: number; w: number } {
   let d = 9, w = 0;
   for (const v of VEINS) {
     if (dot(n, v.a) < 0.93) continue;
-    const ab = sub(v.b, v.a), t = c01(dot(sub(n, v.a), ab) / dot(ab, ab)), q = sub(n, add(v.a, mul(ab, t))), e = Math.hypot(q[0], q[1], q[2]) - thick * v.w;
+    const ab = sub(v.b, v.a), t = c01(dot(sub(n, v.a), ab) / dot(ab, ab)), q = sub(n, add(v.a, mul(ab, t))), e = Math.hypot(q[0], q[1], q[2]) - thick * (0.62 + 0.38 * v.w);
     if (e < d) { d = e; w = v.w; }
   }
   return { d, w };
+}
+
+/** One of its arms as October has it, but never through its own eye: what of it lay inside the lids lies along them. */
+export function armSpine(Q: EyPose, s: 0 | 1): V3[] {
+  const sp = octoberArm(Q, s), { E, R } = eyeOf(Q), n = sp.length - 1;
+  return sp.map((p, k) => { const v = sub(p, E), m = Math.hypot(...v) || 1, need = R + (1.7 + 0.4 + 2.8 * (1 - k / n) ** 1.35) * Q.size - 0.6; return k < 2 || m >= need ? p : add(p, mul(v, ((need - m) / m) * c01((k - 1) / 4) * (1 - Q.burst))); });
 }
 
 /** What a dot is: its stuff, how much lighter or darker its own drawing makes it (in tones), how much of its own light it has. */
@@ -130,7 +139,7 @@ export function paintEyespawn(pose: Partial<EyPose> = {}, yaw = 0, size: { w: nu
       const collar = 0.8 * Math.exp(-(((k - 0.5) / 0.1) ** 2));
       return keep(h, { s: 'iris', o: 5.6 - 4.9 * k + fib * (0.35 + 0.4 * k) + collar + hot - (a < half + 0.045 ? 1.4 : 0), own: 1 });
     }
-    const away = Math.acos(Math.max(-1, Math.min(1, n[0]))), v = veinAt(n, 0.052), back = step(1.6, 2.9, away);
+    const away = Math.acos(Math.max(-1, Math.min(1, n[0]))), v = veinAt(n, 0.05), back = step(1.6, 2.9, away);
     if (v.d < 0 && away > 0.62) return keep(h, { s: 'vein', o: 1.2 - 1.9 * v.w });
     // (blood in it round its veins and at its back; the dark line round its iris)
     const o = 1.1 * fbm(n[0] * 2.2 + 5, n[1] * 2.2, n[2] * 2.2) - 0.5 * back - (n[0] > 0 && rr < IR + 0.07 ? 1.3 : n[0] > 0.3 ? -0.9 : 0) - (v.d < 0.035 ? 0.45 * v.w : 0);
@@ -145,14 +154,14 @@ export function paintEyespawn(pose: Partial<EyPose> = {}, yaw = 0, size: { w: nu
   const flesh = (h: Hit): null => {
     const w = sub(h.p, EW), r = Math.hypot(w[0], w[1], w[2]), q = own(h.p), n = norm([q[0], q[1], q[2]], [1, 0, 0]), nz = h.n[2], tag = h.prim.tag, grow = Math.max(0.6, z);
     const nf = dot(h.n, ef), lids = q[0] > 1.5 && r > R * 0.8 && tag !== 'mantle';
-    if (tag === 'cup' && lids && r < R + 1.2 * grow) return keep(h, { s: 'edge', o: 2.0 + 1.2 * noise(q[1] * 0.9, q[2] * 0.9, 2) });
+    // (how far from the opening's edge, above it and below: his lids' folds run along it; shut, the two meet in one wet seam)
+    const wide = Math.sqrt(Math.max(0, 1 - (q[1] / 13.4) ** 2)), gap = Math.abs(q[2] + (4.6 * wide - 3.2) * (1 - open)) - 9.8 * open * wide;
+    if (tag === 'cup' && lids && q[0] > 5 && gap < 3.2 && r < R + 1.2 * grow) return keep(h, { s: 'edge', o: 2.0 + 1.2 * noise(q[1] * 0.9, q[2] * 0.9, 2) });
     const big = fbm(q[0] * 0.13 + 4, q[1] * 0.13, q[2] * 0.1), fine = fbm(q[0] * 0.55, q[1] * 0.55 + 6, q[2] * 0.4);
     // (his lids: red flesh in folds that follow the opening, how far from its edge)
     const d = Math.hypot(q[1] / 1.05, q[2] * 1.12), red = q[0] > 0 ? (tag === 'brow' || tag === 'lid' || tag === 'wart') && q[0] > 5 ? 1 : step(17.5, 13.5, d) * step(1, 5, q[0]) : 0;
     const moss = nz * 0.75 + big * 1.5 + fine * 0.8, top = red > 0.5 && q[2] > 0 ? (dot(h.n, eu) - 0.55 * nf) * 0.9 + fine * 1.5 + big * 0.9 : -9;
     if (top > 0.46) return keep(h, { s: 'moss', o: 1.9 * fine + 0.1 });
-    // (how far from the opening's edge, above it and below: its folds run along it; shut, the two lids meet in one wet seam)
-    const wide = Math.sqrt(Math.max(0, 1 - (q[1] / 13.4) ** 2)), gap = Math.abs(q[2] + (4.6 * wide - 3.2) * (1 - open)) - 9.8 * open * wide;
     if (open < 0.3 && q[0] > 2 && tag === 'cup' && Math.abs(q[1]) < 11.2 && gap < 1.4) return gap < 0.6 ? keep(h, { s: 'slit', o: 0 }) : keep(h, { s: 'edge', o: 1.4 });
     if (red + 0.7 * big > 0.55) { const fold = Math.sin(gap * 1.6 + 5 * big) * (0.25 + 1.1 * Math.exp(-Math.max(0, gap) / 3.4)); return keep(h, { s: 'lid', o: 1.9 * fine + fold + 0.1 }); }
     // (moss lies where it looks up; under it the hide hangs in folds)

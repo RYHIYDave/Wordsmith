@@ -1,9 +1,9 @@
 // THE EYESPAWN AS PICKED: ITS PICTURES. Its paint (eyespawn_picked.ts) at the poses of its moves (eyespawn2_moves.ts, untouched), and what its moves throw, at the
 // moments they always had: the sheet of bog water its lash whips up along the very way it went; its gold gaze, the line that flickers on the floor where it will
 // burn, the beam from its iris, the scorched line and the flames on it; its eye's gush; ichor, slime, drops of the fen. A byte a dot (PAL).
-import { EY_CANVAS, TILE3, armSpine } from './eyespawn2_sculpt';
+import { EY_CANVAS, TILE3 } from './eyespawn2_sculpt';
 import { EY_CLIPS, GAZE, beamFar, poseAt } from './eyespawn2_moves';
-import { inkOf, paintEyespawn } from './eyespawn_picked';
+import { armSpine, inkOf, paintEyespawn } from './eyespawn_picked';
 import type { Painted, Stuff } from './eyespawn_picked';
 import type { V3 } from './skeleton';
 import { LEG_AT, LEG_OUT, EY_STAND } from './eyespawn2_sculpt';
@@ -39,7 +39,7 @@ const wake = (t: number): EyPose => (t < 0.17 ? mix(DOZE, START, smooth(t / 0.17
 const FLUNG: EyPose = { ...EY_STAND, body: [-3, 0, 17], pitch: -30, roll: 10, lid: 0, slit: 0.07, flare: 2, scowl: 0, swell: 1.1, legs: legs(17, 1.3, 13, 13), arms: arms({ yaw: 40, rise: 30, coil: 0.5 }) };
 const HIT = 0.36;
 const fly = (t: number): EyPose => (t < 0.08 ? mix(EY_STAND, FLUNG, smooth(t / 0.08)) : t < HIT ? { ...FLUNG, body: [-3, 0, 17 - 13 * ((t - 0.08) / (HIT - 0.08)) ** 2], roll: 10 + 14 * ((t - 0.08) / (HIT - 0.08)) } : mix({ ...FLUNG, body: [-3, 0, 1], roll: 20, burst: smooth((t - HIT) / 0.07) }, poseAt(EY_CLIPS.die, 1.8), smooth((t - HIT) / 0.34)));
-const CLIPS: Record<string, EyClip> = {
+export const CLIPS: Record<string, EyClip> = {
   ...EY_CLIPS,
   doze: { long: 1, frames: 1, fps: 1, fn: () => DOZE },
   wake: { long: 13 / 30, frames: 13, fps: 30, fn: wake },
@@ -64,7 +64,7 @@ export function picture(which: string, i: number, side: number): Picture {
     // THE WARNING: a crack of its light creeping along the floor where it will burn, pink to gold as it comes
     const k = (t - G.warn[0]) / (G.beam[0] - G.warn[0]), f = Math.floor(t * 20);
     for (let x = x0; x <= x1; x += 0.5) {
-      const gone = hash(Math.floor(x / 2.4), f, 916) > 0.5 + 0.5 * k, y = 1.1 * Math.sin(x * 0.31) + 0.7 * Math.sin(x * 0.83 + 1);
+      const gone = hash(Math.floor(x / 2.4), f, 916) > 0.5 + 0.5 * k, y = 0.9 * Math.sin(x * 0.11 + 0.4);
       if (gone) continue;
       put([x, y, 0], 'flame', 1.6 + 3.2 * k + hash(Math.floor(x / 3), f, 4), 1, 0);
       if (k > 0.4) for (const e of [-1.5, 1.5]) if (hash(Math.floor(x / 2), e, 21) > 0.45) put([x, y + e, 0], 'flame', 0.6 + 1.6 * k, 1, 0);
@@ -72,7 +72,7 @@ export function picture(which: string, i: number, side: number): Picture {
   }
   if (ran > x0) for (let x = x0; x <= ran; x += 0.5) for (let y = -4; y <= 4; y += 0.5) {
     // THE BURNT LINE: the floor scorched black, torn at its edge, its heart still glowing, then only embers
-    const mid = 1.1 * Math.sin(x * 0.31) + 0.7 * Math.sin(x * 0.83 + 1), e = Math.abs(y - mid * 0.5) / (2.3 + 1.2 * hash(Math.floor(x / 2), Math.floor(y > 0 ? 1 : 0), 917));
+    const mid = 1.8 * Math.sin(x * 0.11 + 0.4), e = Math.abs(y - mid * 0.5) / (2.3 + 1.2 * hash(Math.floor(x / 2), Math.floor(y > 0 ? 1 : 0), 917));
     if (e > 1 || (cool > 0.35 && hash(Math.floor(x / 1.5), Math.floor(y / 1.5), 5) < (cool - 0.35) * 1.6)) continue;
     const hot = x > ran - 12 && !cool, glow = hash(Math.floor(x / 1.7), Math.floor(t * 12) + Math.floor(y), 918);
     if (e < 0.55 && glow > 0.1 + 0.95 * cool) put([x, y, 0], 'flame', hot ? 6 - 2.4 * e : 4.4 - 3.2 * e - 2.6 * cool - glow, 1, 0); else put([x, y, 0], 'char', 0.4 + 2 * hash(Math.floor(x), Math.floor(y), 3), 1, 0);
@@ -88,34 +88,30 @@ export function picture(which: string, i: number, side: number): Picture {
     }
   }
   for (let k = 0; k < P.d.length; k++) if (P.d[k]) out[k] = P.d[k];
-  // --- its lash: a sheet of bog water torn along the way it went, thick and bright behind the arm, tattered at its tail ---
+  // --- its lash: water torn off a wet arm: strings of it, lightest at the arm, each ragged and at its old end only drops; gone in three pictures ---
   for (const [a, b] of c.strikes ?? []) {
-    if (t <= a + 0.01 || t > b + 0.1) continue;
-    const from = Math.max(a, t - 0.115), to = Math.min(t, b), fade = c01((t - b) / 0.1);
-    if (to <= from) continue;
-    const S = Array.from({ length: 17 }, (_, n) => armSpine(poseAt(c, from + ((to - from) * n) / 16), 0));
-    for (let u = 0; u <= 1; u += 0.0035) {
-      const q = u * 16, n = Math.min(15, Math.floor(q)), A = S[n], B = S[n + 1];
-      for (let v = 0.42; v <= 1.12; v += 0.012) {
-        // (strings of it, each let go at its own time: the outermost longest; between them the air)
-        const lane = Math.floor(v * 24 + 1.1 * Math.sin(u * 7)), torn = hash(lane, 7, 3), old = 1 - u, drop = hash(Math.floor(u * 26 + torn * 9), lane, 6);
-        if (old > 0.32 + 0.95 * v * (0.45 + 0.75 * torn) - fade * 0.8 || v < 0.44 + 0.3 * old || drop < 0.05 + 0.6 * old * (1.15 - v) + 0.3 * fade) continue;
-        const beyond = Math.max(0, v - 1), e0 = mix3(along(A, Math.min(1, v)), along(B, Math.min(1, v)), q - n), e1 = mix3(along(A, 0.8), along(B, 0.8), q - n), p: V3 = [e0[0] + (e0[0] - e1[0]) * beyond * 4, e0[1] + (e0[1] - e1[1]) * beyond * 4, e0[2]], xy = P.at(p), k = Math.round(xy[1]) * w + Math.round(xy[0]);
-        // (never over the arm that throws it)
-        if (u > 0.72 && P.d[k]) continue;
-        put(p, 'spray', (v > 0.98 ? 6.9 : v > 0.84 ? 5.6 : 1.9 + 2.6 * v) - 2 * old + (torn > 0.72 ? 1.6 : torn < 0.3 ? -0.9 : 0));
+    const long = 0.092;
+    if (t <= a + 0.01 || t > b + long) continue;
+    for (let n = 0; n < 9; n++) {
+      // (string `n` leaves the arm at `v` of its length, thrown outward as it ages; `tail` how long it holds together)
+      const v = n < 3 ? 1 - 0.035 * n : 0.5 + 0.42 * hash(n, 1, 61), tail = long * (n < 2 ? 0.8 : 0.22 + 0.5 * hash(n, 2, 61)), wob = hash(n, 3, 61) * 6;
+      for (let q = 0; q < long; q += 0.0004) {
+        const tg = t - q;
+        if (tg < a || tg > b) continue;
+        const bit = Math.floor(tg * 210 + n * 7.3), fine = Math.floor(tg * 900 + n * 7), gone = hash(bit, n, 62), drop = q > tail;
+        // (torn: more and more of it missing; past its tail one dot in many)
+        if (drop ? hash(fine, n, 64) > 0.16 * (1 - q / long) + 0.02 || (tg * 900 + n * 7) % 1 > 0.35 : gone < 0.05 + 0.6 * (q / tail) ** 1.4) continue;
+        const S = armSpine(poseAt(c, tg), 0), p = along(S, v), r = along(S, Math.max(0, v - 0.25)), L = Math.hypot(p[0] - r[0], p[1] - r[1]) || 1, out = q * (26 + 30 * hash(bit, n, 63) * (drop ? 1 : 0.2)) + (0.4 + 14 * q) * Math.sin(tg * 95 + wob);
+        const at: V3 = [p[0] + ((p[0] - r[0]) / L) * out, p[1] + ((p[1] - r[1]) / L) * out, Math.max(0, p[2] - 60 * q * q)], xy = P.at(at);
+        if (q < 0.02 && P.d[Math.round(xy[1]) * w + Math.round(xy[0])]) continue;
+        put(at, 'spray', Math.max(2.6, (v > 0.9 ? 6.6 : 5.4) - 3 * (q / long) - (hash(n, 4, 61) < 0.35 ? 1 : 0) + (drop ? 1.4 : 0)));
       }
-    }
-    for (let n = 0; n < 16; n++) {
-      const tg = from + (to - from) * hash(n, 1, 8), age = t - tg, tip = along(armSpine(poseAt(c, tg), 0), 0.85 + 0.15 * hash(n, 2, 8)), nx = along(armSpine(poseAt(c, tg + 0.01), 0), 1), was = along(armSpine(poseAt(c, tg - 0.01), 0), 1);
-      const go: V3 = [(nx[0] - was[0]) * 9, (nx[1] - was[1]) * 9, 10 + 26 * hash(n, 3, 8)];
-      put([tip[0] + go[0] * age, tip[1] + go[1] * age, Math.max(0, tip[2] + go[2] * age - 110 * age * age)], 'spray', 4 + 2.9 * hash(n, 4, 8), n % 4 ? 1 : 2);
     }
   }
   // --- the fen dripping off it ---
   if (Q.slack < 0.5) [Q.legs[0].tip, Q.legs[1].tip, Q.legs[3].tip, Q.legs[4].tip].forEach((tip, n) => {
     const ph = fr(t / 1.2 + n * 0.27), from: V3 = [tip[0] * 0.42, tip[1] * 0.42, 21 * Q.size], z = from[2] - ph * ph * 44;
-    if (z > 0) { put([from[0], from[1], z], 'slime', 5); put([from[0], from[1], z + 1.2], 'slime', 3); } else if (z > -9) for (const e of [-1.6, 1.6]) put([from[0] + e, from[1] + e * 0.6, 0.6], 'slime', 3, 1, 0);
+    if (z > 0) { put([from[0], from[1], z], 'slime', 5); } else if (z > -9) for (const e of [-1.6, 1.6]) put([from[0] + e, from[1] + e * 0.6, 0.6], 'slime', 3, 1, 0);
   });
   // --- its gaze ---
   if (c.gaze && t > G.warn[0] && t < G.beam[0]) for (let n = 0; n < 12; n++) {
@@ -125,7 +121,7 @@ export function picture(which: string, i: number, side: number): Picture {
   if (ran > x0 && cool < 0.75) for (let x = x0; x <= ran; x += 1.1) {
     if (hash(Math.floor(x), 1, 919) < 0.5) continue;
     const life = fr(t * 3 + hash(Math.floor(x), 2, 919)), top = (4 + 9 * hash(Math.floor(x), 4, 919)) * (1 - cool);
-    for (let u = 0; u < life * top; u += 0.8) put([x, (hash(Math.floor(x), 3, 919) - 0.5) * 3 + Math.sin(u * 0.8 + t * 9) * 0.6, u], 'flame', 6 - 4.4 * (u / top) - life, u < top * 0.3 ? 2 : 1);
+    for (let u = 0; u < life * top; u += 0.8) put([x, (hash(Math.floor(x), 3, 919) - 0.5) * 3 + Math.sin(u * 0.8 + t * 9) * 0.6, u], 'flame', 6 - 4.4 * (u / top) - life, 1);
   }
   if (far >= 0) {
     // ITS BEAM: white at its heart, gold about it, torn to pink at its edge; it widens to where it strikes; grit and sparks fly off the floor there
@@ -139,17 +135,17 @@ export function picture(which: string, i: number, side: number): Picture {
         out[m] = inkOf('flame', r < 0.36 ? 6 : r < 0.6 ? 5 : r < 0.8 ? 4 : r < 1 ? 3 : 2);
       }
     }
-    for (let n = 0; n < 18; n++) { const v = fr(t * 4 + n / 18), p: V3 = [hit[0] + (hash(n, 1, 923) - 0.5) * 24 * v, hit[1] + (hash(n, 2, 923) - 0.5) * 24 * v, 2 + 20 * v - 20 * v * v]; put(p, n % 3 ? 'flame' : 'char', n % 3 ? 6 - 4 * v : 3, n % 4 ? 1 : 2, 2); }
+    for (let n = 0; n < 18; n++) { const v = fr(t * 4 + n / 18), p: V3 = [hit[0] + (hash(n, 1, 923) - 0.5) * 24 * v, hit[1] + (hash(n, 2, 923) - 0.5) * 24 * v, 2 + 20 * v - 20 * v * v]; put(p, n % 3 ? 'flame' : 'char', n % 3 ? 6 - 4 * v : 3, 1, 2); }
     shines.push({ x: b[0], y: b[1], r: 14, color: '#ffb070', a: 0.5 }, { x: a[0], y: a[1], r: 9, color: '#ffe490', a: 0.5 });
   } else if (Q.dark < 0.6 && Q.lid < 0.9) { const p = P.at(P.iris); shines.push({ x: p[0], y: p[1], r: 5 + 2 * Q.flare, color: '#ffb070', a: Math.min(0.6, 0.22 * Q.flare) * (1 - Q.dark) }); }
   // --- what is flung off it ---
   for (const [at, what] of c.splash ?? []) {
     const a = t - at;
     if (a < 0 || a > 0.6) continue;
-    for (let n = 0; n < (what === 'gush' ? 84 : 26); n++) {
+    for (let n = 0; n < (what === 'gush' ? 130 : 34); n++) {
       const ang = hash(n, 2, at * 10) * TAU, sp = (what === 'gush' ? 20 : 12) + hash(n, 3, at * 10) * 24, up = 6 + hash(n, 4, at * 10) * 20, s: Stuff = what === 'slime' ? 'slime' : n % 5 === 0 ? 'gore' : what === 'gush' ? 'white' : 'vein';
       const p: V3 = [P.iris[0] + (Math.cos(ang) + (what === 'gush' ? 0.6 : 0)) * sp * a, P.iris[1] + Math.sin(ang) * sp * a, Math.max(0, P.iris[2] + up * a - 70 * a * a)];
-      put(p, s, 3.4 + 3.4 * hash(n, 5, 1), n % 3 === 0 ? 2 : 1);
+      put(p, s, 3.4 + 3.4 * hash(n, 5, 1));
     }
   }
   return { w, h, d: out, shines };
