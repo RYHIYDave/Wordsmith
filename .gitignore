@@ -10,3 +10,6 @@ node_modules
 # the unit suite run by tools/unit.mjs: its frozen copies, its results kept, its logs
 .unit/
 __pycache__/
+# the figures' sheets packed small as the game is built (tools/pack_pictures.py)
+godot/assets/ink/
+.ink-cache/

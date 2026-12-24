@@ -24,6 +24,8 @@
 ##     everything, cut round each light, the fires' glow added over it, the eyes' over that.
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
@@ -660,7 +662,7 @@ class Puppet extends Node2D:
 		var i := int(at * art.fps(list))
 		i = i % n if not once else mini(i, n - 1)
 		var f: Dictionary = art.frame(face.x, face.y, list, i, true)
-		spr.texture = f["tex"]
+		Ink.wear(spr, f["tex"])
 		spr.offset = f["offset"]
 		spr.flip_h = f["flip"]
 		spr.scale = Vector2.ONE * float(f["scale"])
