@@ -279,8 +279,6 @@ func start(m, a: Dictionary, _hero) -> void:
 	act["laid"] = []
 	act["ph"] = 0
 	act["s"] = 0.0
-	if str(a["id"]) == "cens:take":
-		say(m, "swing", 0.25, true)
 
 
 # --- what he lays ---

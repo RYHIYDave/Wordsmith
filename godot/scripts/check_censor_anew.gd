@@ -304,6 +304,7 @@ func _rests() -> void:
 	boss.h2._paint_cd = 99.0
 
 
+var _told := false
 func _acts() -> void:
 	await _still()
 	_calm()
@@ -312,6 +313,11 @@ func _acts() -> void:
 	var Li = load("res://scripts/act2/censor_light.gd")
 	h.max_life = 1e6
 	h.life = 1e6
+	# (he does nothing of his own between: what is measured is the move named, and no stroke after it; `_told`: but for a moment he is asked to choose himself)
+	_told = true
+	M.get_tree().process_frame.connect(func() -> void:
+		if _told and is_instance_valid(boss) and boss.h2 != null and boss.h2.act == null:
+			boss.h2.rest = 99.0)
 	boss.waits = false
 	boss.wake_up()
 	var full: float = boss.max_life
@@ -390,9 +396,11 @@ func _acts() -> void:
 	H._blind_cd = 99.0
 	H._paint_cd = 0.0
 	H.next = H.I_PAINT
+	_told = false
 	H.rest = 0.0
 	await _until(func(): return L.beams.is_empty(), 9.0)
 	_is(L.beams.is_empty(), "he paints it shut")
+	_told = true
 	await _until(func(): return H.act == null, 4.0)
 	_rests()
 	H._blind_cd = 99.0
