@@ -37,22 +37,22 @@ export function noise(x: number, y: number, s: number): number {
 }
 export const fbm = (x: number, y: number, s: number): number => noise(x, y, s) * 0.55 + noise(x * 2.1, y * 2.1, s + 3) * 0.3 + noise(x * 4.3, y * 4.3, s + 7) * 0.15;
 
-export const enum Mat { Raw, Hewn, Polish, Floor, Break, Eye, Dark, Wood, Iron }
+export const enum Mat { Raw, Hewn, Polish, Floor, Break, Eye, Dark, Wood, Iron, Rock }
 /** How much bigger he stands than his numbers here: raw, as tall as today's boss to a dot (266). */
 export const TALL = 1.247;
 const HARD: RGB[] = [[20, 20, 44], [32, 33, 62], [48, 51, 84], [66, 69, 104], [96, 92, 124], [128, 120, 140], [160, 150, 160], [196, 186, 184], [236, 226, 212]];
-/** The same stone polished: darker in its dark, white where it is struck. */
-const POL: RGB[] = [[14, 14, 36], [24, 25, 54], [40, 42, 78], [62, 65, 104], [98, 95, 130], [136, 129, 150], [176, 167, 174], [220, 212, 206], [255, 251, 240]];
+/** The same stone polished: the raw one's tones, turning to violet and indigo a little sooner. */
+const POL: RGB[] = [[18, 17, 42], [29, 28, 60], [44, 43, 82], [62, 60, 104], [90, 84, 124], [120, 111, 140], [152, 141, 158], [194, 183, 184], [240, 231, 216]];
 const DUST: RGB[] = [[28, 34, 66], [38, 47, 80], [44, 58, 94], [58, 76, 109], [80, 92, 120], [158, 142, 134], [200, 178, 145], [218, 197, 158], [236, 218, 182]];
 const BREAK: RGB[] = [[30, 32, 60], [44, 48, 80], [62, 68, 100], [84, 88, 118], [118, 112, 136], [156, 144, 150], [192, 178, 172], [222, 208, 194], [246, 236, 218]];
 const WOOD: RGB[] = [[32, 26, 56], [50, 38, 72], [74, 52, 80], [102, 70, 80], [132, 92, 84], [164, 118, 90], [194, 148, 106], [220, 180, 134], [240, 212, 170]];
 const IRON: RGB[] = [[22, 22, 46], [32, 34, 64], [46, 50, 84], [64, 70, 104], [88, 94, 124], [118, 122, 144], [154, 154, 166], [196, 194, 192], [238, 234, 222]];
 const EYE: RGB[] = [[255, 120, 70], [255, 176, 96], [255, 236, 190]];
-const RAMP: RGB[][] = [HARD, HARD, POL, DUST, BREAK, EYE, HARD, WOOD, IRON];
+const RAMP: RGB[][] = [HARD, HARD, POL, DUST, BREAK, EYE, HARD, WOOD, IRON, HARD];
 export const RAMPS = { HARD, POL, DUST, BREAK };
 
 /** One flat face: its corners, its piece's number, the bone it hangs on (its marks and lines are in the bone's measure). */
-interface Face { p: V[]; n: V; mat: Mat; piece: number; jit: number; frame: number; id: number }
+interface Face { p: V[]; n: V; mat: Mat; piece: number; jit: number; frame: number; id: number; trim?: [number, number] }
 /** A cut still to be made: the plane n.p = d in a frame's own measure, on that frame's raw rock. */
 export interface Cut { frame: number; n: V; d: number; w?: number; in?: [V, number] }
 
@@ -60,7 +60,9 @@ export class Solid {
   faces: Face[] = [];
   frames: Frame[] = [{ o: [0, 0, 0], m: ID }];
   cuts: Cut[] = [];
-  private n = 0;
+  /** (while pieces are laid: from where to where, in their frame's height, a border is worked into them) */
+  trim?: [number, number];
+  n = 0;
   frame(f: Frame): number { this.frames.push(f); return this.frames.length - 1; }
   /** All of it `k` times as big about the middle of the ground (his marks and lines go with it). */
   scale(k: number): void {
@@ -85,7 +87,7 @@ export class Solid {
       seen.add(key);
       const m = mul(on.reduce((a, q) => add(a, pts[q]), [0, 0, 0] as V), 1 / on.length), x = norm(sub(pts[on[0]], m)), y = cross(n, x);
       on.sort((a, b) => Math.atan2(dot(sub(pts[a], m), y), dot(sub(pts[a], m), x)) - Math.atan2(dot(sub(pts[b], m), y), dot(sub(pts[b], m), x)));
-      this.faces.push({ p: on.map((q) => at(f, pts[q])), n: norm(app(f.m, n)), mat, piece: id, jit: hash(id + Math.round(n[0] * 2.4) * 7, Math.round(n[1] * 2.4) * 3 + Math.round(n[2] * 2.4) * 11, 5) - 0.5, frame, id: this.faces.length + 1 });
+      this.faces.push({ p: on.map((q) => at(f, pts[q])), n: norm(app(f.m, n)), mat, piece: id, jit: hash(id + Math.round(n[0] * 2.4) * 7, Math.round(n[1] * 2.4) * 3 + Math.round(n[2] * 2.4) * 11, 5) - 0.5, frame, id: this.faces.length + 1, trim: this.trim });
     }
   }
   /** A block of the wall: `h` its halves; its corners not quite true, some broken off. */
@@ -108,6 +110,16 @@ export class Solid {
     });
     for (let i = 0; i + 1 < R.length; i++) this.hull([...R[i], ...R[i + 1]], mat, frame, seed + i);
   }
+  /** A lump of quarry rock: longer than it is wide, its corners broken, here and there a side the saw left flat; the grain runs through it. */
+  rock(c: V, size: number, seed: number, mat: Mat = Mat.Rock): void {
+    const f = this.frame({ o: c, m: mm(rotY(hash(seed, 1) * 6.28), mm(rotX((hash(seed, 2) - 0.5) * 2.4), rotZ((hash(seed, 3) - 0.5) * 2.4))) }), k: V = [1.1 + 0.25 * hash(seed, 4), 0.72 + 0.25 * hash(seed, 5), 0.85 + 0.25 * hash(seed, 6)], p: V[] = [], saw = hash(seed, 7) > 0.45 ? 0.52 + 0.2 * hash(seed, 8) : 9;
+    for (let i = 0; i < 17; i++) {
+      const a = hash(seed, i, 11) * 6.283, y = 2 * hash(seed, i, 12) - 1, q = Math.sqrt(1 - y * y), u: V = [Math.cos(a) * q, y, Math.sin(a) * q], e = 0.62 / Math.max(Math.abs(u[0]), Math.abs(u[1]), Math.abs(u[2])) + 0.42 + 0.12 * hash(seed, i, 13), v: V = [u[0] * e * k[0] * size, u[1] * e * k[1] * size, u[2] * e * k[2] * size];
+      if (v[0] > saw * size) v[0] = saw * size;
+      p.push(v);
+    }
+    this.hull(p, mat, f, seed);
+  }
   /** A broken stone. */
   stone(c: V, r: number, mat: Mat, seed: number, flat = 1, frame = 0): void {
     const p: V[] = [];
@@ -122,9 +134,18 @@ export interface Dust { p: V; r: number; seed: number; tall?: number; k?: number
 /** A sheet that a hand has just swept: from root to tip in each place it was. */
 export interface Sweep { a: V[]; b: V[]; seed: number; k?: number }
 export interface Sprite { w: number; h: number; ax: number; ay: number; d: Uint8Array }
-export interface Ground { tone(x: number, z: number, lit: boolean, sx: number, sy: number): RGB | null }
-export interface View { w: number; h: number; mid: V; sun?: V; ground?: Ground | null; lit?: (p: V) => boolean; dust?: Dust[]; sweeps?: Sweep[]; sprites?: { s: Sprite; p: V }[]; back?: (sx: number, sy: number) => RGB; black?: boolean; lines?: number; clear?: boolean; amb?: number; glow?: { p: V; r: number }[] }
+export interface Ground { tone(x: number, z: number, lit: boolean, sx: number, sy: number, under: number): RGB | null }
+export interface View { w: number; h: number; mid: V; sun?: V; ground?: Ground | null; lit?: (p: V) => boolean; dust?: Dust[]; sweeps?: Sweep[]; sprites?: { s: Sprite; p: V }[]; back?: (sx: number, sy: number) => RGB; black?: boolean; lines?: number; clear?: boolean; amb?: number;
+  /** pieces up to this number are lit whatever `lit` says; the light the ground's shades fall by; the raw rock painted as the wall that stands there */
+  own?: number; cast?: V; vein?: Frame; wall?: (sx: number, sy: number) => RGB; glow?: { p: V; r: number }[] }
 export const SUN: V = norm([-0.84, 0.5, 0.2]);
+
+/** Where the light lies broad on polished stone: half way between the sun and the eye. */
+const GL = norm([-0.62, 0.34, 0.71]);
+/** The border worked into crown, belt and hem: a mason's key, six to a turn. */
+const KEY = ['111110', '100010', '101110'];
+/** His veins, through body and mantle as one piece of rock: which way, how far off his middle, how thick. */
+const VEINS: [V, number, number][] = [[norm([0.62, 0.5, 0.18]), 108, 1.7], [norm([0.8, -0.42, -0.1]), -58, 1.4], [norm([-0.35, 0.86, 0.3]), 86, 1.2]];
 
 export function paint(s: Solid, v: View): Uint8Array {
   const { w, h } = v, L = v.sun ?? SUN, N = w * h, out = new Uint8Array(N * 4), z = new Float32Array(N).fill(-1e9), id = new Int32Array(N);
@@ -146,10 +167,13 @@ export function paint(s: Solid, v: View): Uint8Array {
       }
     }
   };
-  const EYEV: V = [0, 0.5, C30];
+  const EYEV: V = [0, 0.5, C30], K = v.cast ?? L, kx = norm(cross([0, 1, 0], K)), ky = cross(K, kx), cz = v.cast ? new Float32Array(SW * SW).fill(-1e9) : sz, ci = v.cast ? new Int32Array(SW * SW) : sid, foot = new Float32Array(SW * SW).fill(-1e9), fi = new Int32Array(SW * SW);
+  const castSees = (p0: V): V => { const p = sub(p0, m0); return [dot(p, kx) + SO, dot(p, ky) + SO, dot(p, K)]; };
   for (const f of s.faces) {
     if (dot(f.n, EYEV) > 0) fill(f.p.map(see), w, h, z, id, f.id);
     if (f.mat !== Mat.Eye) fill(f.p.map(sunSees), SW, SW, sz, sid, f.id);
+    if (v.cast) fill(f.p.map(castSees), SW, SW, cz, ci, f.id);
+    if (Math.min(...f.p.map((q) => q[1])) < 24) fill(f.p.map((q) => [q[0] - m0[0] + SO, q[2] - m0[2] + SO, 1] as V), SW, SW, foot, fi, 1);
   }
   const place = (x: number, y: number, d: number): V => { const up = cy - (y + 0.5); return [x + 0.5 - cx, up * C30 + d * 0.5, -up * 0.5 + d * C30]; };
   const dark = (p: V, n: V | null, piece: number): boolean => {
@@ -157,6 +181,14 @@ export function paint(s: Solid, v: View): Uint8Array {
     if (q[0] < 0 || q[1] < 0 || q[0] >= SW || q[1] >= SW) return false;
     return sz[i] > q[2] + (sid[i] && piece && s.faces[sid[i] - 1].piece === piece ? 5 : 1.6);
   };
+  /** (how much of something stands right over this dot of the ground, or beside it: 0, 1, 2) */
+  const under = (p: V): number => {
+    const x = Math.floor(p[0] - m0[0] + SO), y = Math.floor(p[2] - m0[2] + SO), g = (a: number, b: number): boolean => a >= 0 && b >= 0 && a < SW && b < SW && fi[b * SW + a] > 0;
+    if (g(x, y)) return 2;
+    for (const [d, k] of [[7, 2], [15, 1]]) for (let a = 0; a < 8; a++) if (g(x + Math.round(d * Math.cos(a * 0.785)), y + Math.round(d * 1.3 * Math.sin(a * 0.785)))) return k;
+    return 0;
+  };
+  const shaded = (p: V): boolean => { const q = castSees(p), i = Math.floor(q[1]) * SW + Math.floor(q[0]); return q[0] >= 0 && q[1] >= 0 && q[0] < SW && q[1] < SW && cz[i] > q[2] + 1.6; };
   const set = (i: number, c: RGB, a = 255): void => { out[i * 4] = c[0]; out[i * 4 + 1] = c[1]; out[i * 4 + 2] = c[2]; out[i * 4 + 3] = a; };
   const isLit = v.lit ?? (() => true), hot = new Uint8Array(N), pos: (V | null)[] = v.glow || (v.lines ?? 1) > 0 ? new Array(N).fill(null) : [];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -166,7 +198,7 @@ export function paint(s: Solid, v: View): Uint8Array {
     if (onG || !id[i]) {
       if (id[i] && z[i] < gd) id[i] = 0;
       if (v.black) { if (v.back) set(i, v.back(x, y)); continue; }
-      const p: V = [x + 0.5 - cx, 0, gz], c = v.ground?.tone(p[0], gz, isLit(p) && !dark(p, null, 0), x, y);
+      const p: V = [x + 0.5 - cx, 0, gz], c = v.ground?.tone(p[0], gz, isLit(p) && !shaded(p), x, y, under(p));
       if (c) { set(i, c); z[i] = gd; pos[i] = p; } else if (v.back) set(i, v.back(x, y));
       continue;
     }
@@ -174,9 +206,10 @@ export function paint(s: Solid, v: View): Uint8Array {
     const f = s.faces[id[i] - 1], p = place(x, y, z[i]);
     pos[i] = p;
     if (f.mat === Mat.Eye) { set(i, EYE[f.jit > 0.1 ? 2 : 1]); hot[i] = 2; continue; }
-    const nl = dot(f.n, L), lit = nl > 0.03 && isLit(p) && !dark(p, f.n, f.piece), F = s.frames[f.frame], r = sub(p, F.o), q: V = [dot(r, F.m[0]), dot(r, F.m[1]), dot(r, F.m[2])];
-    let t = lit ? 4.35 + (f.mat === Mat.Polish ? 4.15 : 3.75) * nl : 0.9 + 1.5 * Math.max(0, f.n[1]) + 1.05 * Math.max(0, f.n[2]) + 0.75 * Math.max(0, f.n[0]) + 0.4 * Math.max(0, -f.n[0]) + (v.amb ?? 0);
-    t += f.jit * (f.mat === Mat.Polish ? 0.35 : f.mat === Mat.Raw ? 1.0 : 0.75);
+    const nl = dot(f.n, L), lit = nl > 0.03 && (f.piece <= (v.own ?? 0) || isLit(p)) && !dark(p, f.n, f.piece), F = s.frames[f.frame], r = sub(p, F.o), q: V = [dot(r, F.m[0]), dot(r, F.m[1]), dot(r, F.m[2])];
+    if (v.wall && f.mat === Mat.Raw) { const c = v.wall(x, y), g = f.n[1] > 0.6 ? 1.2 : f.n[0] > 0.3 ? 0.72 : f.n[0] < -0.85 ? 1.1 : 1; let e = g * (1 + 0.1 * f.jit); if (f.frame === 0) e = 1; set(i, [Math.min(255, c[0] * e), Math.min(255, c[1] * e), Math.min(255, c[2] * e)]); hot[i] = 3; continue; }
+    let t = lit ? 4.35 + (f.mat === Mat.Polish ? 2.5 : 3.75) * nl : 0.9 + 1.5 * Math.max(0, f.n[1]) + 1.05 * Math.max(0, f.n[2]) + 0.75 * Math.max(0, f.n[0]) + 0.4 * Math.max(0, -f.n[0]) + (v.amb ?? 0);
+    t += f.jit * (f.mat === Mat.Polish ? 0.22 : f.mat === Mat.Raw ? 1.0 : 0.75);
     if (f.mat === Mat.Dark) t = lit ? 2.2 : 0.4;
     // the surface: which way across the face
     const an = f.n, U = Math.abs(dot(an, F.m[1])) > 0.58 ? q[0] : q[1], W2 = Math.abs(dot(an, F.m[0])) > 0.58 ? q[2] : Math.abs(dot(an, F.m[1])) > 0.58 ? q[2] : q[0];
@@ -193,10 +226,23 @@ export function paint(s: Solid, v: View): Uint8Array {
       const sl = f.piece % 2 ? 0.7 : -0.7, a = U + W2 * sl, b = W2 - U * sl, row = Math.floor(b / 9), k = Math.floor(a / 3.4 + hash(row, f.piece, 1) * 9);
       if (((a / 3.4 + hash(row, f.piece, 1) * 9) % 1 + 1) % 1 < 0.34 && hash(k, row, f.piece) > 0.62) t -= 0.95;
     }
+    let dim = 0;
+    if (f.mat === Mat.Rock) { const g = q[1] / 4.6 + 1.6 * fbm(q[0] / 17, q[2] / 17, f.piece % 9), e = g - Math.floor(g), b = Math.floor(g); if (e < 0.2 && hash(b, f.piece % 7) > 0.3) t -= 0.95; else t += (hash(b, f.piece, 3) - 0.5) * 0.9; }
+    if (f.mat === Mat.Polish) {
+      const ra = app(F.m, [q[0], 0, q[2]]), sm = norm(add(mul(f.n, 0.42), norm(ra), 0.58)), gl = dot(sm, GL);
+      if (lit) t += gl > 0.968 ? 2.7 : gl > 0.93 ? 1.6 : gl > 0.87 ? 0.7 : 0; else if (gl > 0.72) t += 0.6;
+      const sl = f.piece % 2 ? 0.7 : -0.7, a = U + W2 * sl, b = W2 - U * sl, row = Math.floor(b / 11);
+      if (((a / 4.5 + hash(row, f.piece, 1) * 9) % 1 + 1) % 1 < 0.26 && hash(Math.floor(a / 4.5 + hash(row, f.piece, 1) * 9), row, f.piece) > 0.84) t -= 0.55;
+      if (v.vein) { const e = sub(p, v.vein.o), P2: V = [dot(e, v.vein.m[0]), dot(e, v.vein.m[1]), dot(e, v.vein.m[2])]; for (const [n, d, w] of VEINS) { const s0 = dot(n, P2) - d + 15 * (fbm(P2[1] / 34, (P2[0] + P2[2]) / 34, 7) - 0.5) + 5 * (noise(P2[1] / 7, P2[0] / 7, 3) - 0.5); if (Math.abs(s0) < w) { t += lit ? 0 : 1.05; dim = lit ? 2 : 0; } else if (Math.abs(s0 - 2) < w * 0.6) t += 0.5; } }
+    }
+    if (f.trim && (f.mat === Mat.Polish || f.mat === Mat.Hewn) && Math.abs(dot(an, F.m[1])) < 0.6) {
+      const [y0, y1] = f.trim, e = (q[1] - y0) / (y1 - y0), u = Math.abs(dot(an, F.m[0])) > 0.7 ? q[2] : q[0];
+      if (e > 0 && e < 1) { if (e < 0.17 || e > 0.83) t -= 1.3; else if (KEY[Math.min(2, Math.floor((e - 0.17) / 0.22))][((Math.floor(u / 1.9) % 6) + 6) % 6] === '1') t -= f.mat === Mat.Polish ? 1.5 : 1; else t += 0.4; }
+    }
     const RR = RAMP[f.mat];
     let k = Math.floor(t);
     k = lit ? Math.max(4, Math.min(8, k)) : Math.max(0, Math.min(3 + Math.ceil(v.amb ?? 0), k));
-    let c = RR[k];
+    let c = RR[Math.max(1, k - dim)];
     if ((f.mat === Mat.Raw || f.mat === Mat.Break) && (v.lines ?? 1) > 0) for (const u of s.cuts) if (u.frame === f.frame && Math.abs(dot(u.n, q) - u.d) < (u.w ?? 0.85) * Math.sqrt(Math.max(0.08, 1 - dot(app(F.m, u.n), f.n) ** 2)) && (!u.in || dot(u.in[0], q) < u.in[1])) { c = lit ? [255, 116, 62] : [255, 146, 74]; hot[i] = 1; }
     set(i, c);
   }
@@ -211,7 +257,7 @@ export function paint(s: Solid, v: View): Uint8Array {
       if (k < 0 || f.mat === Mat.Dark) continue;
       const lf = i - 1, tp = i - w, rt = i + 1, bt = i + w;
       let d = 0;
-      for (const o of [lf, tp]) if (id[o] !== id[i] && z[o] < z[i] + 2.5 && !(same(o, i) && dot(s.faces[id[o] - 1].n, f.n) > 0.86)) { if (k >= 4 && (!same(o, i) || lum(o) <= lum(i))) d = f.mat === Mat.Polish ? (k >= 6 ? 3 : 1) : Math.max(d, 1); else if (k < 4 && z[o] < z[i] - 3) d = Math.max(d, 1); }
+      for (const o of [lf, tp]) if (id[o] !== id[i] && z[o] < z[i] + 2.5 && !(same(o, i) && dot(s.faces[id[o] - 1].n, f.n) > 0.86)) { if (k >= 4 && (!same(o, i) || lum(o) <= lum(i))) d = f.mat === Mat.Polish ? Math.max(d, hash(x >> 2, y >> 2, 3) > 0.45 ? 1 : 0) : Math.max(d, 1); else if (k < 4 && z[o] < z[i] - 3) d = Math.max(d, 1); }
       for (const o of [lf, tp, rt, bt]) if (id[o] !== id[i] && z[o] > z[i] + 2.5 && !same(o, i)) d = -1 - (k >= 5 ? 1 : 0);
       if (d) { const j = Math.max(0, Math.min(8, k + d)); set(i, R[k < 4 && d > 0 ? Math.min(3, j) : j]); }
     }
@@ -219,16 +265,16 @@ export function paint(s: Solid, v: View): Uint8Array {
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
       const i = y * w + x;
       if (id[i]) continue;
-      for (const o of [i - 1, i + 1, i - w, i + w]) if (id[o] && z[o] > z[i] + 9 && s.faces[id[o] - 1].mat !== Mat.Floor && s.faces[id[o] - 1].mat !== Mat.Break) { set(i, v.clear ? [70, 26, 62] : [40, 20, 50]); break; }
+      for (const o of [i - 1, i + 1, i - w, i + w]) if (id[o] && hot[o] !== 3 && z[o] > z[i] + 9 && s.faces[id[o] - 1].mat !== Mat.Floor && s.faces[id[o] - 1].mat !== Mat.Break) { set(i, v.clear ? [70, 26, 62] : [40, 20, 50]); break; }
     }
   }
   // the lines' own glow on the stone beside them (two dots, no more)
   if (!v.black) for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
     const i = y * w + x;
-    if (hot[i] || !id[i]) continue;
+    if ((hot[i] && hot[i] < 3) || !id[i]) continue;
     let b = 0;
-    for (const o of [i - 1, i + 1, i - w, i + w]) if (hot[o]) b = Math.max(b, hot[o] === 2 ? 0.55 : 0.4);
-    if (!b) for (const o of [i - 2, i + 2, i - 2 * w, i + 2 * w]) if (hot[o]) b = Math.max(b, 0.16);
+    for (const o of [i - 1, i + 1, i - w, i + w]) if (hot[o] && hot[o] < 3) b = Math.max(b, hot[o] === 2 ? 0.55 : 0.4);
+    if (!b) for (const o of [i - 2, i + 2, i - 2 * w, i + 2 * w]) if (hot[o] && hot[o] < 3) b = Math.max(b, 0.16);
     if (b) for (let c = 0; c < 3; c++) out[i * 4 + c] = Math.min(255, out[i * 4 + c] * (1 - b) + [196, 62, 52][c] * b);
   }
   // what stands on the ground besides him: the hero
@@ -277,7 +323,7 @@ export function paint(s: Solid, v: View): Uint8Array {
 
 // --- his body ---
 export type Grip = 'fist' | 'open' | 'chisel' | 'hold' | 'dig';
-export interface Hand { p: V; f?: V; b?: V; g?: Grip; pole?: V }
+export interface Hand { p: V; /** his wrist's place in the scene itself, in place of `p`; then `f` and `b` are the scene's too */ w?: V; f?: V; b?: V; g?: Grip; pole?: V }
 export interface Foot { p: V; yaw?: number; pitch?: number; pole?: V }
 export interface Pose {
   state: State; pos: V; yaw: number;
@@ -321,7 +367,7 @@ export function him(s: Solid, P: Pose): Bones {
   // THE TRUNK
   const fp = s.frame(pelvis), fc = s.frame(chest), fh = s.frame({ o: head.o, m: headM.map((q) => mul(q, HK)) as M3 });
   s.loft([[-12, 19, 14], [-2, 24, 17], [8, 23, 16]], mat, fp, 10);
-  s.loft([[7, 25, 18.5, 0, 0, 0.3], [14, 24, 18, 0, 0, 0.3]], mat, fp, 12);
+  s.trim = [7, 14]; s.loft([[7, 25, 18.5, 0, 0, 0.3], [14, 24, 18, 0, 0, 0.3]], mat, fp, 12); s.trim = undefined;
   s.block([0, 9, 19], [8, 7, 3], mat, fp, 13, { chip: 0, top: 0.7 });
   const mf = s.frame({ o: mid, m: chestM });
   s.loft([[-20, 20, 14, 0, 0, 0.5], [-6, 20, 14.5, 0, 1, 0.5], [6, 24, 17, 0, 1, 0.5]], mat, mf, 15);
@@ -333,17 +379,23 @@ export function him(s: Solid, P: Pose): Bones {
     s.hull([[q * 14, 34, 4], [q * 28, 31, 4], [q * 30, 28, -14], [0, 34, -17], [0, 26, -20], [q * 28, 22, -19]], mat, fc, 34 + q);
   }
   const back = norm(add(mul(chestM[1], -0.72), [0, -1.1, 0])), cz = mul(chestM[2], -1);
-  if (S !== 'raw') for (let i = 0; i < 7; i++) {
-    const x = -36 + 12 * i, a = at(chest, [x, 27 - Math.abs(i - 3) * 1.5, -17]), k = 1 + (i - 3) * 0.07, b = add(add(add(a, back, 62), cz, 9 + 3 * hash(i, 2)), chestM[0], (i - 3) * 4), b2 = add(add(b, norm(add(back, [0, -0.6, 0])), S === 'half' ? 24 + 22 * hash(i, 8) : 62), chestM[0], (i - 3) * 5);
-    const f1 = s.frame({ o: a, m: chestM }), w = 7.6, d = 4 + (i % 2) * 3.2, loc = (p: V): V => { const r = sub(p, a); return [dot(r, chestM[0]), dot(r, chestM[1]), dot(r, chestM[2])]; };
-    const B1 = loc(b), B2 = loc(b2);
-    s.hull([[-w, 0, 0], [w, 0, 0], [-w, 2, -d], [w, 2, -d], add(B1, [-w * 1.1, 0, 0]), add(B1, [w * 1.1, 0, 0]), add(B1, [-w * 0.6, 0, -d]), add(B1, [w * 0.6, 0, -d])], mat, f1, 40 + i);
-    s.hull([add(B1, [-w * 1.1, 0, 0]), add(B1, [w * 1.1, 0, 0]), add(B1, [-w * 0.6, 0, -d]), add(B1, [w * 0.6, 0, -d]), add(B2, [-w * 1.2, 2 * k, 0]), add(B2, [w * 1.2, -2 * k, 0]), add(B2, [-w * 0.6, 0, -d]), add(B2, [w * 0.6, 0, -d])], mat, f1, 46 + i);
+  if (S !== 'raw') {
+    const wide = [15, 9, 19, 7, 16, 12], deep = [7, 12, 5.5, 13, 6.5, 10], hem = S === 'half' ? [38, 30, 44, 26, 36, 22] : [62, 46, 63, 60, 41, 61], all = wide.reduce((a, b) => a + b, 0);
+    let run = 0;
+    for (let i = 0; i < 6; i++) {
+      const u0 = run / all - 0.5, u1 = (run += wide[i]) / all - 0.5, um = (u0 + u1) / 2, a = at(chest, [0, 27, -17]), f1 = s.frame({ o: a, m: chestM }), loc = (p: V): V => { const q = sub(p, a); return [dot(q, chestM[0]), dot(q, chestM[1]), dot(q, chestM[2])]; };
+      // (down his back at three heights: how wide the whole cloth is there, how far it stands off him)
+      const lvl = [[0, 80, 0], [62, 92, 9], [62 + hem[i], 92 + 0.3 * hem[i], 9 + 0.1 * hem[i]]].map(([d, w, off]) => { const c = loc(add(add(a, back, Math.min(d, 62)), add(mul(norm(add(back, [0, -0.7, 0])), Math.max(0, d - 62)), mul(cz, off)))); return { c, w }; });
+      const ringAt = (n: number, tilt = 0): V[] => { const { c, w } = lvl[n], dp = deep[i] * (0.55 + 0.3 * n), y = (x: number): number => (n === 0 ? -Math.abs(x) * 6 : 0); return [[u0, 0], [u1, 0], [u0 + (um - u0) * 0.35, -dp], [u1 - (u1 - um) * 0.5, -dp * 0.86], [u0, -2.5], [u1, -2.5]].map(([x, z]) => add(c, [x * w, y(x * 2) + tilt * (x - um) * w, z])); };
+      s.hull([...ringAt(0), ...ringAt(1)], mat, f1, 40 + i);
+      const yl = lvl[2].c[1]; s.trim = S === 'done' && hem[i] > 50 ? [yl + 1, yl + 10] : undefined;
+      s.hull([...ringAt(1), ...ringAt(2, hem[i] > 50 ? 0 : i === 1 ? 0.9 : -0.8)], mat, f1, 46 + i); s.trim = undefined;
+    }
   }
 
   if (!rock('hips', 'B')) {
     const dn2 = norm(add(mul(pelvis.m[1], -0.5), [0, -1, 0])), fb = s.frame({ o: at(pelvis, [0, 7, 20]), m: [app(Y, rotY(P.hipTwist ?? tw * 0.3)[0]), mul(dn2, -1), norm(cross(app(Y, rotY(P.hipTwist ?? tw * 0.3)[0]), mul(dn2, -1)))] });
-    s.hull([[-8, 0, 1], [8, 0, 1], [-8, 0, -2], [8, 0, -2], [-10, -56, 5], [10, -56, 5], [-10, -56, 2], [10, -56, 2], [0, -64, 5.5], [0, -10, 4]], mat, fb, 57);
+    s.trim = [-56, -47]; s.hull([[-8, 0, 1], [8, 0, 1], [-8, 0, -2], [8, 0, -2], [-10, -56, 5], [10, -56, 5], [-10, -56, 2], [10, -56, 2], [0, -64, 5.5], [0, -10, 4]], mat, fb, 57); s.trim = undefined;
     s.hull([[-4, -14, 4.2], [4, -14, 4.2], [0, -8, 5], [-5, -40, 6], [5, -40, 6], [0, -50, 7], [0, -30, 7.5]], mat, fb, 58);
   }
   // THE HEAD: brow, nose, cheeks, a beard cut square, the crown
@@ -364,7 +416,7 @@ export function him(s: Solid, P: Pose): Bones {
   s.hull([[-9, 3.6, 13], [9, 3.6, 13], [-10, 0.2, 13], [10, 0.2, 13], [-3, 4, 17.6], [3, 4, 17.6], [-4, 1.4, 18.4], [4, 1.4, 18.4]], mat, fh, 79);
   for (const q of [-1, 1]) s.hull([[q * 14, 16, -8], [q * 16.5, 16, 4], [q * 16, -10, 4], [q * 14, -12, -8], [q * 12, 14, 6], [q * 11, -10, 7], [q * 10, 14, -12], [q * 10, -12, -12]], mat, fh, 80 + q);
   // the crown: a band and seven tall blades of stone, no two alike, the middle one highest
-  s.loft([[20, 17, 17, 0, -1, 0.42], [27, 17.6, 17.6, 0, -1, 0.42]], mat, fh, 84);
+  s.trim = [20, 27.5]; s.loft([[20, 17, 17, 0, -1, 0.42], [27, 17.6, 17.6, 0, -1, 0.42]], mat, fh, 84); s.trim = undefined;
   const pts = 7;
   for (let i = 0; i < pts; i++) {
     const a = (i / pts) * Math.PI * 2 + Math.PI / 2, x = Math.cos(a), zz = Math.sin(a), l = [33, 22, 27, 21, 21, 27, 22][i];
@@ -379,7 +431,7 @@ export function him(s: Solid, P: Pose): Bones {
     // (q -1: his right, at the screen's left when he looks at you)
     const n = q < 0 ? 'R' : 'L', H = q < 0 ? P.R : P.L, Fo = q < 0 ? P.fr : P.fl;
     let sh = at(chest, [q * 39, 17, 0]);
-    const wr = W(H.p), far = Math.hypot(...sub(wr, sh)), most = LEN.upper + LEN.fore;
+    const wr = H.w ?? W(H.p), far = Math.hypot(...sub(wr, sh)), most = LEN.upper + LEN.fore;
     if (far > most * 0.96) sh = add(sh, norm(sub(wr, sh)), Math.min(12, far - most * 0.96));
     const reach = Math.hypot(...sub(wr, sh)) > most ? add(sh, norm(sub(wr, sh)), most * 0.995) : wr;
     const el = limb(sh, reach, LEN.upper, LEN.fore, app(Y, H.pole ?? [q * 0.7, -0.3, -0.8]));
@@ -395,7 +447,7 @@ export function him(s: Solid, P: Pose): Bones {
     s.loft([[-6, 11, 11, 0, 0, 0.35], [-20, 12.5, 12, 0, 0, 0.35], [-38, 9.5, 9, 0, 0, 0.35]], mat, fa, 114);
     s.loft([[-37, 11, 10.5, 0, 0, 0.35], [-43, 10.5, 10, 0, 0, 0.35]], mat, fa, 118);
     // the hand: y runs back up its fingers, z out of its back
-    const fd = H.f ? dir(H.f) : mul(A.m[1], -1), hb = H.b ? dir(H.b) : A.m[2], hz0 = sub(hb, mul(fd, dot(hb, fd))), hz = norm(Math.hypot(...hz0) < 0.05 ? cross(fd, [1, 0, 0]) : hz0), hy = mul(fd, -1);
+    const fd = H.f ? (H.w ? norm(H.f) : dir(H.f)) : mul(A.m[1], -1), hb = H.b ? (H.w ? norm(H.b) : dir(H.b)) : A.m[2], hz0 = sub(hb, mul(fd, dot(hb, fd))), hz = norm(Math.hypot(...hz0) < 0.05 ? cross(fd, [1, 0, 0]) : hz0), hy = mul(fd, -1);
     const HF: Frame = { o: reach, m: [cross(hy, hz), hy, hz] }, hf = s.frame(HF), g = H.g ?? 'fist';
     B['hand' + n] = HF;
     s.loft([[3, 7.5, 7.5], [-5, 9.5, 7]], mat, hf, 120);
@@ -432,7 +484,7 @@ export function him(s: Solid, P: Pose): Bones {
     for (let i = 0; i < 3; i++) {
       const a = [0.35, 1.2, 2.2][i], x = Math.sin(a) * 25 * q, zf = Math.cos(a) * 19, top = at(pelvis, [x, 6, zf]), o = norm(app(pelvis.m, [Math.sin(a) * q, 0, Math.cos(a)])), t = norm(cross([0, 1, 0], o)), dn = norm(add(lift, o, i === 0 ? 0.3 : 0.24)), l = [40, 36, 40][i], w = [10.5, 10, 11][i];
       const fk = s.frame({ o: top, m: [t, mul(dn, -1), norm(cross(t, mul(dn, -1)))] });
-      s.hull([[-w * 0.8, 0, 2], [w * 0.8, 0, 2], [-w * 0.8, 0, -3], [w * 0.8, 0, -3], [-w * 1.05, -l, 3], [w * 1.05, -l, 3], [-w * 1.05, -l, -2], [w * 1.05, -l, -2], [0, -l - 5, 3.5], [0, -8, 4.5]], mat, fk, 154 + i);
+      s.trim = [-l + 0.5, -l + 9]; s.hull([[-w * 0.8, 0, 2], [w * 0.8, 0, 2], [-w * 0.8, 0, -3], [w * 0.8, 0, -3], [-w * 1.05, -l, 3], [w * 1.05, -l, 3], [-w * 1.05, -l, -2], [w * 1.05, -l, -2], [0, -l - 5, 3.5], [0, -8, 4.5]], mat, fk, 154 + i); s.trim = undefined;
     }
 
     // --- THE WALL'S ROCK ON HIM ---

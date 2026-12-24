@@ -16,34 +16,39 @@ type Line = { a: [number, number]; b: [number, number]; w: number; hot?: boolean
 interface Scene {
   /** the plate's dot under him, the middle of the picture, and how far the sun's lane lies from him and how wide it is */
   org: [number, number]; mid: V; w?: number; h?: number; k?: number; plate?: 'sun' | 'dark' | 'shut'; lane?: [number, number] | null; allLit?: boolean; amb?: number; litAt?: (p: V) => boolean; furrow?: [number, number, number, number, number];
-  him?: Pose[]; more?: (s: Solid, b: Bones[]) => void; dust?: (b: Bones[]) => Dust[]; pits?: Pit[]; lines?: Line[]; hero?: [string, V][]; prints?: [number, number][][];
+  wall?: boolean; wallDark?: boolean; him?: Pose[]; more?: (s: Solid, b: Bones[]) => void; dust?: (b: Bones[]) => Dust[]; pits?: Pit[]; lines?: Line[]; hero?: [string, V][]; prints?: [number, number][][];
 }
 const ISO = rotY(Math.PI / 4), inPoly = (x: number, z: number, p: [number, number][]): boolean => { let o = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) o = !o; return o; };
 /** A square of the paving's own way, `a` and `b` its halves along the two ways of the map. */
 const sq = (x: number, z: number, a: number, b = a): [number, number][] => [[-a, -b], [a, -b], [a, b], [-a, b]].map(([u, v]) => { const q = app(ISO, [u, 0, v]); return [x + q[0], z + q[2]]; });
 const segD = (x: number, z: number, l: Line): number => { const dx = l.b[0] - l.a[0], dz = l.b[1] - l.a[1], t = Math.max(0, Math.min(1, ((x - l.a[0]) * dx + (z - l.a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - l.a[0] - dx * t, z - l.a[1] - dz * t); };
-const LG = norm([-SUN[0], 0, -SUN[2]]), across = (p: V): number => p[0] * -LG[2] + p[2] * LG[0], along = (p: V): number => p[0] * LG[0] + p[2] * LG[2];
+/** The one light on the floor: through his hole, from the right and a little from behind. He himself is lit from the left, as every figure is baked. */
+const CAST = norm([0.93, 0.84, -0.27]), LG = norm([-CAST[0], 0, -CAST[2]]), across = (p: V): number => p[0] * -LG[2] + p[2] * LG[0], along = (p: V): number => p[0] * LG[0] + p[2] * LG[2];
 
 const x2 = (p: [number, number]): [number, number] => [p[0] * TALL, p[1] * TALL];
 function draw(q0: Scene, blk: boolean): { d: Uint8Array; w: number; h: number } {
-  const w = q0.w ?? 790, h = q0.h ?? 420, s = new Solid(), bones = (q0.him ?? []).map((p) => him(s, p));
+  const w = q0.w ?? 790, h = q0.h ?? 420, s = new Solid(), bones = (q0.him ?? []).map((p) => him(s, p)), own = q0.wall || q0.wallDark ? 0 : s.n;
   if (!blk) q0.more?.(s, bones); else { const n = s.faces.length; q0.more?.(s, bones); s.faces = s.faces.filter((f, i) => i < n || f.mat !== Mat.Floor); s.faces.forEach((f, i) => (f.id = i + 1)); }
   // (the scenes are told in his own measure; the place and the hero keep theirs)
+  const ownAll = q0.plate === 'sun' ? s.n : own;
   s.scale(TALL);
   const dusts = q0.dust?.(bones).map((e) => ({ ...e, p: mul(e.p, TALL), r: e.r * TALL })), G = TALL;
   const q: Scene = { ...q0, mid: mul(q0.mid, G), lane: q0.lane ? [q0.lane[0] * G, q0.lane[1] * G] : q0.lane, pits: q0.pits?.map((e) => ({ ...e, p: e.p.map(x2), d: e.d * G })), prints: q0.prints?.map((e) => e.map(x2)), lines: q0.lines?.map((e) => ({ ...e, a: x2(e.a), b: x2(e.b) })), furrow: q0.furrow?.map((e) => e * G) as Scene['furrow'], hero: q0.hero?.map(([n, p]) => [n, mul(p, G)]), litAt: q0.litAt ? (p) => q0.litAt!(mul(p, 1 / G)) : undefined };
   const P = plate[q.plate ?? 'dark'], lane = q.lane === undefined ? [0, 128 * G] : q.lane;
-  const lit = (p: V): boolean => q.allLit || q.litAt?.(p) || (lane !== null && Math.abs(across(p) - lane[0] - 9 * Math.round(2 * (noise(along(p) / 70, 3, across(p) > lane[0] ? 1 : 2) - 0.5))) < lane[1]);
+  const isPool = (p: V): boolean => { if (P !== plate.sun) return false; const i = (Math.round(q.org[1] + p[2] * 0.5) * J.w + Math.round(q.org[0] + p[0])) * 3; return P[i] !== plate.dark[i] || P[i + 1] !== plate.dark[i + 1]; };
+  const lit = (p: V): boolean => q.allLit || q.litAt?.(p) || isPool([p[0], 0, p[2]]) || (lane !== null && Math.abs(across(p) - lane[0] - 9 * Math.round(2 * (noise(along(p) / 70, 3, across(p) > lane[0] ? 1 : 2) - 0.5))) < lane[1]);
   const heroes = (q.hero ?? []).map(([n, p]) => ({ s: hero(n), p }));
-  const ground = { tone(x: number, z: number, sunny: boolean): RGB | null {
+  const ground = { tone(x: number, z: number, sunny: boolean, _x: number, _y: number, under: number): RGB | null {
     const X = Math.round(q.org[0] + x), Y = Math.round(q.org[1] + z * 0.5);
     if (X < 0 || Y < 0 || X >= J.w || Y >= J.h) return [44, 58, 94];
     const i = Y * J.w + X, fl = plate.floor[i] > 0;
     let c: RGB = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
     if (!fl) return c;
+    const pool = P === plate.sun && P[i * 3] !== plate.dark[i * 3];
     let sun = sunny;
     // (the heroes' own shades, along the sun)
-    for (const e of heroes) { const v: V = [x - e.p[0], 0, z - e.p[2]], a = along(v), b = across(v); if (a > -3 && a < 60) { const px = Math.round(e.s.ax + b * 1.1), py = Math.round(e.s.ay - a * 1.25); if (px >= 0 && py >= 0 && px < e.s.w && py < e.s.h && e.s.d[(py * e.s.w + px) * 4 + 3] > 120) { sun = false; if (!sunny) return [c[0] * 0.62, c[1] * 0.62, c[2] * 0.72]; } } }
+    for (const e of heroes) { const v: V = [x - e.p[0], 0, z - e.p[2]], a = along(v), b = across(v); if (a > -3 && a < 100) { const px = Math.round(e.s.ax + b * 1.1), py = Math.round(e.s.ay - a * 0.78); if (px >= 0 && py >= 0 && px < e.s.w && py < e.s.h && e.s.d[(py * e.s.w + px) * 4 + 3] > 120) sun = false; }
+      if (Math.hypot(v[0], v[2]) < 17) under = 2; else if (Math.hypot(v[0], v[2]) < 26) under = Math.max(under, 1); }
     for (const u of q.pits ?? []) if (inPoly(x, z, u.p)) {
       let t = 0;
       while (t < u.d && inPoly(x, z - 1.732 * t, u.p)) t += 1;
@@ -52,14 +57,18 @@ function draw(q0: Scene, blk: boolean): { d: Uint8Array; w: number; h: number } 
       return t < u.d && n > 0.6 ? RAMPS.BREAK[1] : H;
     }
     const L = c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2;
-    if (sun) { const k = L < 52 ? 5 : L < 62 ? 6 : L < 88 ? 7 : 8, n = fbm(x / 26, z / 13, 8); const j = k === 7 && n > 0.64 ? 6 : k; c = L < 52 ? [176, 154, 136] : RAMPS.DUST[j]; if (k === 6) c = [214, 192, 154]; if (k === 7 && L > 76) c = [227, 208, 168]; }
+    // (his own shape in sunlight, where the plate has it: lit, or in his shade)
+    if (pool) { const e = plate.dark; if (!sun) c = [e[i * 3], e[i * 3 + 1], e[i * 3 + 2]]; }
+    else if (sun) { const k = L < 52 ? 5 : L < 62 ? 6 : L < 88 ? 7 : 8, n = fbm(x / 26, z / 13, 8); const j = k === 7 && n > 0.64 ? 6 : k; c = L < 52 ? [176, 154, 136] : RAMPS.DUST[j]; if (k === 6) c = [214, 192, 154]; if (k === 7 && L > 76) c = [227, 208, 168]; }
+    if (!sun && under) { const e = under === 2 ? 0.66 : 0.83; c = [c[0] * e, c[1] * e, c[2] * (e + 0.05)]; }
     for (const u of q.prints ?? []) if (inPoly(x, z, u)) c = [c[0] * 0.86 + 6, c[1] * 0.84 + 6, c[2] * 0.86 + 14];
     // (a furrow: from x to x, its middle at both ends, half as wide: torn, darker, its far lip in the light)
     if (q.furrow) { const [x0, x1, z0, z1, wd] = q.furrow, u = (x - x0) / (x1 - x0); if (u >= 0 && u <= 1) { const e = (z - z0 - (z1 - z0) * u) / (wd * (0.8 + 0.35 * noise(x / 17, z > z0 + (z1 - z0) * u ? 1 : 2, 4))); if (Math.abs(e) < 1) { const n = fbm(x / 22, z / 7, 6), g = sun ? RAMPS.BREAK[e < -0.72 ? 4 : n > 0.62 ? 5 : n < 0.36 ? 7 : 6] : RAMPS.BREAK[n > 0.6 ? 1 : 2]; return g; } } }
     for (const u of q.lines ?? []) { const e = segD(x, z, u); if (u.hot) { if (e < u.w) c = [255, 150, 84]; else if (e < u.w + 1.6) c = [214, 74, 56]; else if (e < u.w + 6) c = [c[0] * 0.8 + 46, c[1] * 0.82 + 8, c[2] * 0.8 + 8]; } else if (e < u.w) c = [30, 32, 60]; else if (e < u.w + 1 && z > u.a[1] - 999) c = sun ? [252, 240, 212] : [96, 104, 134]; }
     return c;
   } };
-  const v: View = { w, h, mid: q.mid, ground: blk ? null : ground, lit, amb: q.amb, black: blk, back: blk ? () => [226, 224, 232] : undefined, dust: dusts, sprites: heroes.map((e) => ({ s: e.s, p: e.p })) };
+  const cxp = q.org[0] - w / 2 + q.mid[0], cyp = q.org[1] - h / 2 - q.mid[1] * C30 + q.mid[2] * 0.5, wall = q.wall ? (x: number, y: number): RGB => { const i = (Math.max(0, Math.min(J.h - 1, Math.round(y + 0.5 + cyp))) * J.w + Math.round(x + 0.5 + cxp)) * 3; return [P[i], P[i + 1], P[i + 2]]; } : undefined;
+  const P0 = q.him?.[0], v: View = { own: ownAll, cast: CAST, wall, vein: P0 ? { o: mul(P0.pos, G), m: rotY(P0.yaw) } : undefined, w, h, mid: q.mid, ground: blk ? null : ground, lit, amb: q.amb, black: blk, back: blk ? () => [226, 224, 232] : undefined, dust: dusts, sprites: heroes.map((e) => ({ s: e.s, p: e.p })) };
   return { d: paint(s, v), w, h };
 }
 
@@ -76,7 +85,7 @@ const chips = (s: Solid, p: V, n: number, seed: number, o: { r?: number; up?: nu
 /** Slabs of the terrace, heaved up along a way: their edges lit, each its own tilt. */
 const heave = (s: Solid, pts: V[], seed: number, size = 15, tilt = 0.5): void => pts.forEach((p, i) => { const a = hash(seed, i, 1) * 6.28; s.block(add(p, [0, size * 0.28, 0]), [size * (0.7 + 0.6 * hash(seed, i, 2)), 5, size * (0.6 + 0.5 * hash(seed, i, 3))], Mat.Break, 0, seed * 13 + i, { r: mm(rotY(a), mm(rotX((hash(seed, i, 4) - 0.3) * tilt * 2), rotZ((hash(seed, i, 5) - 0.5) * tilt * 2))), chip: 0.5 }); });
 const ring = (c: V, r: number, n: number, seed: number, from = 0, to = 6.283): V[] => Array.from({ length: n }, (_, i) => { const a = from + ((to - from) * (i + hash(seed, i) * 0.6)) / n, k = r * (0.92 + 0.2 * hash(seed, i, 2)); return [c[0] + Math.cos(a) * k, 0, c[2] + Math.sin(a) * k]; });
-const boulder = (s: Solid, x: number, z: number, r: number, seed: number, up = 0): void => s.stone([x, r * 0.9 + up, z], r, Mat.Break, seed, 0.94);
+const boulder = (s: Solid, x: number, z: number, r: number, seed: number, up = 0): void => s.rock([x, r * 0.86 + up, z], r, seed);
 const puffs = (c: V, n: number, r: number, spread: number, seed: number, o: { up?: number; mat?: 0 | 1; k?: number; low?: boolean } = {}): Dust[] => Array.from({ length: n }, (_, i) => { const a = hash(seed, i, 1) * 6.283, d = spread * Math.sqrt(hash(seed, i, 2)); return { p: [c[0] + Math.cos(a) * d, c[1] + (o.up ?? 8) * hash(seed, i, 3), c[2] + Math.sin(a) * d] as V, r: r * (0.6 + 0.7 * hash(seed, i, 4)), seed: seed + i, tall: o.low ? 0.45 : 0.75, mat: o.mat, k: o.k }; });
 const arc = (c: V, r: number, a0: number, a1: number, n: number, wide: number): [number, number][] => { const o: [number, number][] = [], b: [number, number][] = []; for (let i = 0; i <= n; i++) { const a = a0 + ((a1 - a0) * i) / n, w = wide * Math.sin(Math.PI * (0.08 + 0.84 * (i / n))) * (0.8 + 0.4 * hash(i, 5)); o.push([c[0] + Math.sin(a) * (r + w), c[2] + Math.cos(a) * (r + w)]); b.unshift([c[0] + Math.sin(a) * (r - w), c[2] + Math.cos(a) * (r - w)]); } return [...o, ...b]; };
 const onArc = (c: V, r: number, a: number): V => [c[0] + Math.sin(a) * r, 0, c[2] + Math.cos(a) * r];
@@ -87,18 +96,21 @@ export const SC: Record<string, () => Scene> = {};
 const O: V = [0, 0, 0];
 
 // HE IN THE CLIFF, AND OUT OF IT
-const WALL = (s: Solid, k: number): void => {
-  // (his bed: the wall's own blocks round him, a pile that steps down to small ones)
-  const B: [V, V][] = [[[-6, 26, 22], [62, 28, 26]], [[46, 72, 2], [34, 24, 30]], [[-58, 66, -8], [26, 22, 26]], [[26, 122, -22], [40, 26, 24]], [[-46, 118, -34], [24, 22, 22]], [[66, 24, 14], [30, 25, 28]], [[-74, 20, 26], [24, 20, 24]], [[14, 166, -30], [26, 16, 22]], [[-88, 9, 58], [15, 9, 13]], [[-30, 13, 62], [22, 13, 16]], [[22, 10, 66], [15, 10, 13]], [[60, 9, 58], [14, 9, 14]], [[-58, 7, 78], [10, 7, 9]], [[-4, 6, 86], [9, 6, 8]], [[40, 5, 84], [7, 5, 7]], [[92, 8, 42], [12, 8, 12]]];
-  const f = s.frame({ o: O, m: rotY(-0.79) });
-  B.forEach(([c, h], i) => { if (hash(i, 4, 1) >= k) s.block(c, h, Mat.Raw, f, 300 + i, { chip: 0.3, jit: 0.05 }); });
-  s.cuts.push({ frame: f, n: norm([1, 0.1, 0.05]), d: 12 }, { frame: f, n: norm([-0.08, 1, 0.1]), d: 60 });
-};
-SC.wall1 = () => ({ org: [1236, 398], mid: [-86, 84, 0], plate: 'shut', lane: null, amb: 0.5, litAt: (p) => p[1] > 104 + 0.25 * p[0] && p[0] < 26, him: [P('raw', [-4, 0, -6], -0.72, { hip: 74, lean: 0.66, twist: -0.1, nod: 0.3, eyes: false, gone: ['hump'], R: hand([-34, 74, 66], 'fist', [0.7, -0.6, 0.4], [-0.2, 0.3, 1]), L: hand([86, 66, 10]) })], more: (s) => WALL(s, 0), hero: [['back', [-250, 0, 104]]] });
-SC.wall2 = () => ({ org: [1226, 408], mid: [-86, 96, 0], plate: 'sun', lane: [0, 150], him: [P('raw', [-30, 0, 20], -0.72, { hip: 78, hipZ: 6, lean: 0.52, twist: -0.42, side: -0.1, nod: -0.22, R: hand([-92, 60, 88], 'open', [-0.3, -0.5, 1], [-0.3, 1, 0.4]), L: hand([112, 150, -6], 'fist', [0.8, 0.5, 0.2]), fr: { p: [-38, 0, 58] }, fl: { p: [34, 0, -40], pitch: 0.5 } })],
+// (he sleeps in the end of his cliff: the wall's plane goes through him, and all of him that is raw is painted by the wall that stands there)
+const WY = -Math.PI / 4, WF = rotY(WY), onWall = (u: number, y: number, out: number): V => app(WF, [u, y, out]);
+const INWALL: Pose = P('raw', onWall(-4, 0, -34), WY, { hip: 88, hipZ: 0, lean: 0.3, twist: 0.08, nod: 0.26, look: -0.42, eyes: false, lines: true, gone: ['chest', 'fist', 'arm', 'hump', 'hips', 'legL', 'legR'], R: hand([-36, 109, 60], 'open', [0.86, -0.12, 0.42], [0, 1, 0.1], [-0.9, -0.5, 0.2]), L: hand([30, 84, -46], 'fist'), fr: { p: [-24, 0, -20] }, fl: { p: [26, 0, -24] } });
+SC.wall1 = () => ({ org: [1268, 330], mid: [-104, 88, 60], plate: 'shut', lane: null, wall: true, amb: 0.3, litAt: (p) => { const q: V = [p[0] * WF[0][0] + p[2] * WF[0][2], p[1], p[0] * WF[2][0] + p[2] * WF[2][2]]; return Math.hypot(q[0] - 6, (q[1] - 176) * 0.8) < 40 || (q[1] < 134 && q[1] > 92 && q[0] < 14 && q[2] > 4); }, him: [INWALL],
+  more: (s) => { const f = s.frame({ o: O, m: WF }), n = s.faces.length; s.hull([[-190, -2, 0], [82, -2, 0], [-190, 230, 0], [82, 230, 0], [-190, -2, -50], [82, -2, -50], [-190, 230, -50], [82, 230, -50]].map((q) => app(WF, q as V)), Mat.Raw, 0, 1); s.faces.slice(n).forEach((e) => (e.jit = 0));
+    // (the cuts that are still to be made round the half of him that is wall: three, straight)
+    for (const [u, y, w, h] of [[36, 122, 0.7, 40], [15, 62, 21.7, 0.7], [-7, 45, 0.7, 17]]) s.hull([[-1, -1], [1, -1], [-1, 1], [1, 1]].flatMap(([a, b]) => [[u + a * w, y + b * h, 0], [u + a * w, y + b * h, 0.8]] as V[]), Mat.Eye, f, 3);
+    // (a ledge for his hand; the cut blocks at his foot, big ones first, then crumbs)
+    s.block([-20, 97, 18], [36, 6, 28], Mat.Break, f, 5, { chip: 0.4, jit: 0.04 });
+    for (const [u, o, a, i] of [[-34, 18, 12, 1], [-4, 26, 15, 2], [26, 18, 13, 3], [-58, 15, 9, 4], [46, 24, 9, 5], [12, 44, 8, 6], [-24, 42, 7, 7], [-46, 34, 6, 8], [32, 42, 6, 9]]) s.block([u, a * 0.7, o], [a * 1.3, a * 0.72, a], Mat.Break, f, 40 + i, { r: rotY((hash(i, 3) - 0.5) * 0.9), chip: 0.4 });
+    for (let i = 0; i < 46; i++) { const a = hash(i, 1, 6), z = 2 + 4 * hash(i, 2, 6) ** 2; s.rock(app(WF, [-76 + 142 * a, z * 0.5, 8 + 74 * hash(i, 3, 6) * (0.5 + 0.5 * Math.sin(a * 3.1))]), z, 500 + i, Mat.Break); } }, hero: [['back', [-268, 0, 112]]] });
+SC.wall2 = () => ({ org: [1226, 408], mid: [-86, 96, 0], plate: 'sun', lane: [0, 96], him: [P('raw', [-30, 0, 20], -0.72, { hip: 78, hipZ: 6, lean: 0.52, twist: -0.42, side: -0.1, nod: -0.22, R: hand([-92, 60, 88], 'open', [-0.3, -0.5, 1], [-0.3, 1, 0.4]), L: hand([112, 150, -6], 'fist', [0.8, 0.5, 0.2]), fr: { p: [-38, 0, 58] }, fl: { p: [34, 0, -40], pitch: 0.5 } })],
   more: (s) => { const f: [V, number, number][] = [[[60, 150, -40], 26, 1], [[-120, 170, 10], 22, 2], [[126, 96, 40], 24, 3], [[-170, 92, 80], 18, 4], [[40, 226, -20], 17, 5], [[-60, 222, -60], 15, 6], [[-210, 140, 20], 13, 7], [[150, 30, 80], 26, 8], [[70, 22, 96], 22, 9], [[-118, 12, 110], 16, 10], [[-196, 14, 118], 15, 11], [[8, 14, 104], 15, 12]]; for (const [c, r, i] of f) s.block(c, [r * 1.15, r * 0.85, r], Mat.Raw, 0, 320 + i, { r: mm(rotY(i), mm(rotX(i * 1.7), rotZ(i * 0.9))), chip: 0.4 }); chips(s, [-20, 60, 60], 34, 5, { r: 180, up: 170, size: 9, mat: Mat.Raw }); },
   dust: () => [...puffs([40, 20, -40], 8, 46, 80, 3, { up: 90 }), ...puffs([-30, 6, 110], 7, 34, 110, 9, { up: 10 })], hero: [['backoff', [-262, 0, 96]]] });
-SC.wall3 = () => ({ org: [1090, 448], mid: [-60, 92, 0], plate: 'sun', lane: [0, 118], him: [P('raw', O, -0.5, { hip: 90, lean: 0.12, twist: 0.1, nod: -0.3, R: hand([-108, 122, 30], 'open', [-0.8, 0.5, 0.5], [-0.4, -0.2, -1]), L: hand([122, 124, 28], 'fist', [0.7, 0.35, 0.4]), fr: { p: [-42, 0, 14] }, fl: { p: [42, 0, -6] } })],
+SC.wall3 = () => ({ org: [1090, 448], mid: [-60, 92, 0], plate: 'sun', lane: null, him: [P('raw', O, -0.5, { hip: 90, lean: 0.12, twist: 0.1, nod: -0.3, R: hand([-108, 122, 30], 'open', [-0.8, 0.5, 0.5], [-0.4, -0.2, -1]), L: hand([122, 124, 28], 'fist', [0.7, 0.35, 0.4]), fr: { p: [-42, 0, 14] }, fl: { p: [42, 0, -6] } })],
   more: (s) => { block(s, lies(-250, -44), 7); chips(s, [60, 0, 40], 12, 8, { r: 130, size: 8, mat: Mat.Raw }); }, dust: () => puffs([20, 0, 26], 6, 30, 90, 4, { up: 4 }), hero: [['guard', [-196, 0, 78]]] });
 
 // 1 THE BACKHAND
@@ -127,10 +139,15 @@ SC.hurl3 = () => ({ org: T, mid: [-60, 100, 0], him: [P('raw', [96, 0, -20], -0.
 const K3: V = [70, 0, -34];
 SC.both1 = () => ({ org: T, w: 592, mid: [-30, 128, 0], him: [P('raw', K3, -1.0, { hip: 92, hipZ: 22, lean: -0.62, twist: 0, nod: -0.2, look: 0.1, R: hand([-16, 214, -86], 'fist', [0.2, -0.1, -1], [0, 1, -0.2], [-1, 0.8, 0.5]), L: hand([24, 212, -86], 'fist', [-0.2, -0.1, -1], [0, 1, -0.2], [1, 0.8, 0.5]), fr: { p: [-36, 0, 40] }, fl: { p: [38, 0, -22], pitch: 0.3 } })], more: (s) => block(s, lies(-216, 40), 11), hero: [['look', [-150, 0, 104]]] });
 SC.both2 = () => ({ org: T, w: 592, mid: [-60, 96, 0], him: [P('raw', K3, -0.66, { hip: 64, hipZ: 24, lean: 0.96, twist: 0, nod: -0.16, look: 0, R: hand([-12, 26, 128], 'fist', [0.2, -1, 0.3], [-0.5, 0, 1]), L: hand([26, 32, 124], 'fist', [-0.2, -1, 0.3], [0.5, 0, 1]), fr: { p: [-44, 0, 34] }, fl: { p: [44, 0, -30], pitch: 0.4 } })],
-  pits: [{ p: arc([-14, 0, 64], 22, 0, 6.28, 20, 24), d: 18 }], more: (s) => { block(s, [-224, 34, 30], 11, mm(ISO, rotZ(-0.1))); heave(s, ring([-14, 0, 66], 62, 15, 6), 3, 19, 0.95); heave(s, ring([-14, 0, 66], 100, 14, 8), 9, 13, 0.5); chips(s, [-14, 0, 70], 46, 7, { r: 130, up: 150, size: 9 }); for (let i = 0; i < 7; i++) boulder(s, -330 + i * 66, -200 + 10 * hash(i, 2), 22, 40 + i, 46 + 70 * hash(i, 3)); },
+  pits: [{ p: arc([-14, 0, 64], 22, 0, 6.28, 20, 24), d: 18 }], more: (s) => { block(s, [-224, 34, 30], 11, mm(ISO, rotZ(-0.1))); heave(s, ring([-14, 0, 66], 62, 15, 6), 3, 19, 0.95); heave(s, ring([-14, 0, 66], 100, 14, 8), 9, 13, 0.5); chips(s, [-14, 0, 70], 46, 7, { r: 130, up: 150, size: 9 }); for (let i = 0; i < 9; i++) boulder(s, -330 + i * 52, -206 + 10 * hash(i, 2), [24, 11, 18, 30, 9][i % 5], 40 + i, 46 + 80 * hash(i, 3)); },
   dust: () => [...puffs([-14, 0, 90], 6, 30, 90, 5, { up: 8 }), ...puffs([-160, 30, -230], 9, 34, 190, 8, { up: 40, mat: 1 })], lines: [[-150, 10], [-120, 160], [60, 170], [130, 60], [-60, -40]].map(([x, z]) => ({ a: [-14, 66], b: [x, z], w: 1.8 }) as Line), hero: [['hide', [-196, 0, 86]]] });
 SC.both3 = () => ({ org: [980, 434], w: 1192, mid: [-60, 88, 20], lane: [0, 150], him: [P('raw', [226, 0, -60], -0.8, { hip: 66, lean: 0.95, nod: 0.02, look: 0, R: hand([-14, 34, 112], 'fist', [0.2, -1, 0.3]), L: hand([30, 38, 108], 'fist', [-0.2, -1, 0.3]) })],
-  more: (s) => { block(s, lies(-110, 60), 11); for (let row = 0; row < 3; row++) for (let i = 0; i < 17; i++) { const u = -560 + i * 47 + 16 * hash(row, i), z = -176 + row * 118 + 46 * (hash(row, i, 3) - 0.5); if (u < [-262, -340, -400][row]) continue; if (Math.hypot(u + 110, z - 60) < 74 || Math.hypot(u - 226, z + 60) < 130 || u > 330 || (u > -170 && u < -50 && z > 60)) continue; boulder(s, u, z, 19 + 11 * hash(row, i, 4), 60 + row * 20 + i, hash(i, row, 9) > 0.6 ? 16 * hash(i, 9) : 0); } chips(s, [-110, 10, 22], 20, 7, { r: 44, up: 66, size: 8, mat: Mat.Raw }); },
+  more: (s) => { s.rock([0, -900, 0], 1, 1);
+    // (the block he hides behind: the corner the last one struck is gone)
+    const c = lies(-110, 60), g = (x: number, y: number, z: number): V => add(c, app(ISO, [x * HB[0], y * HB[1], z * HB[2]])); s.hull([g(-1, -1, -1), g(1, -1, -1), g(-1, -1, 1), g(1, -1, 1), g(-1, 0.94, 1), g(0.92, 1, 1), g(-0.8, 1, -0.94), g(1, 0.96, -0.1), g(0.96, 0.1, -1), g(0.1, 1, -0.9), g(-1, 0.7, -1)], Mat.Break, 0, 11);
+    // (three full lines; three sizes: to the knee, to the chest, higher than the hero)
+    for (let row = 0; row < 3; row++) { let u = [-262, -350, -402][row], i = 0, last = 0; while (u < 176) { const h1 = hash(row, i, 21), r = i % 4 === (row + 1) % 4 ? 30 + 6 * h1 : h1 > 0.36 ? 17 + 5 * h1 : 9 + 3 * h1; u += last * 0.86 + r * 0.92; last = r; i++; const z = -178 + row * 118 + 26 * (hash(row, i, 3) - 0.5), near = Math.hypot(u + 110, z - 60); if (near < 44 + r || Math.hypot(u - 226, z + 60) < 104 + r * 0.4 || (u > -160 && u < -40 && z > 60)) continue; boulder(s, u, z, r, 60 + row * 40 + i, hash(i, row, 9) > 0.66 ? 14 * hash(i, 9) : 0); if (r < 25) boulder(s, u + 8, z + 26 + 10 * h1, 6 + 4 * hash(i, 4), 300 + row * 40 + i); } }
+    boulder(s, -92, -2, 24, 911, 30); chips(s, [-96, 24, 16], 26, 7, { r: 44, up: 66, size: 8, mat: Mat.Raw }); },
   dust: () => [...puffs([-110, 20, 14], 4, 24, 30, 6, { up: 30, mat: 1 }), ...[0, 1, 2].flatMap((row) => Array.from({ length: 13 }, (_, i) => ({ p: [-250 - 70 * row + i * 44, 4, -206 + row * 118] as V, r: 17 + 8 * hash(i, row), seed: i + row * 9, tall: 0.5, mat: (row === 0 ? 1 : 0) as 0 | 1 })))], hero: [['hide', [-84, 0, 108]]] });
 
 // 4 THE SHOVE
@@ -150,13 +167,15 @@ const slabAt = (s: Solid, a: number, seed = 3): void => {
   s.block([92, -12, 0], [92, 12, 84], Mat.Break, f, seed, { chip: 0.25, jit: 0.02 });
   for (const [x, z, w, d] of [[45, -42, 43, 40], [45, 42, 43, 40], [138, -56, 45, 26], [138, 0, 45, 28], [138, 56, 45, 26]]) s.block([x, 1, z], [w, 1.6, d], Mat.Floor, f, seed + x + z, { chip: 0.1, jit: 0.02 });
 };
+/** Under the slab's edge, tipped so far: where his wrist is, `k` along the edge. */
+const underEdge = (a: number, k: number, out: number, dn: number): V => add([-222, 0, 20], app(mm(rotY(0.12), rotZ(a)), [184 + out, -24 - dn, k]));
 const ROW: Line[] = [{ a: [-40, -80], b: [-22, 114], w: 1.7, hot: true }];
 const H5: V = [70, 0, -6];
 SC.wedge1 = () => ({ org: T, mid: [-70, 84, 0], him: [P('half', H5, -1.2, { hip: 58, lean: 0.9, twist: 0.1, nod: -0.1, look: 0.3, R: hand([-42, 22, 104], 'dig', [0, -1, 0.35], [0, 0.4, 1]), L: hand([40, 24, 104], 'dig', [0, -1, 0.35], [0, 0.4, 1]), fr: { p: [-32, 0, 46], pole: [-0.5, 0.6, 1] }, fl: { p: [34, 0, -40], pitch: 0.7 } })],
   lines: [...ROW, { a: [-40, -80], b: [-222, -62], w: 1.1, hot: true }, { a: [-22, 114], b: [-206, 116], w: 1.1, hot: true }], more: (s) => chips(s, [-66, 0, 20], 16, 4, { r: 40, up: 24, size: 5 }), dust: () => puffs([-60, 0, 40], 3, 18, 40, 4, { low: true }), hero: [['runR', [-178, 0, 62]]] });
-SC.wedge2 = () => ({ org: T, mid: [-70, 104, 0], him: [P('half', H5, -1.2, { hip: 88, hipZ: 4, lean: 0.2, twist: 0, nod: -0.08, look: 0.35, R: hand([-44, 118, 106], 'dig', [0, 0.5, 1], [0, -0.8, 0.6]), L: hand([44, 116, 106], 'dig', [0, 0.5, 1], [0, -0.8, 0.6]), fr: { p: [-34, 0, 26] }, fl: { p: [36, 0, -34], pitch: 0.2 } })],
+SC.wedge2 = () => ({ org: T, mid: [-70, 104, 0], him: [P('half', [58, 0, -2], -1.3, { hip: 82, hipZ: -6, lean: 0.34, twist: 0, nod: -0.08, look: 0.35, R: { p: O, w: underEdge(0.72, -40, 14, 9), f: [-0.95, -0.25, 0], b: [0.3, -1, 0], g: 'open', pole: [-0.6, -0.8, -0.3] }, L: { p: O, w: underEdge(0.72, 44, 14, 9), f: [-0.95, -0.25, 0], b: [0.3, -1, 0], g: 'open', pole: [0.6, -0.8, -0.3] }, fr: { p: [-34, 0, 26] }, fl: { p: [36, 0, -34], pitch: 0.2 } })],
   pits: [{ p: [[-222, -64], [-36, -84], [-18, 112], [-206, 104]], d: 30 }], more: (s) => { slabAt(s, 0.72); chips(s, [-60, 0, 40], 26, 6, { r: 70, up: 110, size: 7 }); chips(s, [-236, 0, 60], 14, 8, { r: 40, up: 20, size: 8 }); }, dust: () => [...puffs([-250, 0, 60], 4, 26, 50, 4, { up: 6 })], hero: [['guardL', [26, 0, 112]]] });
-SC.wedge3 = () => ({ org: T, mid: [-70, 84, 0], him: [P('half', H5, -1.2, { hip: 70, lean: 0.72, twist: 0.1, nod: 0.1, look: 0.2, R: hand([-44, 66, 90], 'open', [0, -0.3, 1], [0, 1, 0.3]), L: hand([46, 66, 86], 'open', [0, -0.3, 1], [0, 1, 0.3]), fr: { p: [-34, 0, 34] }, fl: { p: [36, 0, -34], pitch: 0.4 } })],
+SC.wedge3 = () => ({ org: T, mid: [-70, 84, 0], him: [P('half', [66, 0, -2], -1.3, { hip: 60, hipZ: -6, lean: 0.86, twist: 0.05, nod: -0.16, look: 0.3, R: { p: O, w: underEdge(0.1, -40, 15, -14), f: [-1, -0.16, 0], b: [0.1, 1, 0], g: 'open', pole: [-0.6, 0.4, -0.6] }, L: { p: O, w: underEdge(0.1, 46, 15, -14), f: [-1, -0.16, 0], b: [0.1, 1, 0], g: 'open', pole: [0.6, 0.4, -0.6] }, fr: { p: [-34, 0, 34] }, fl: { p: [36, 0, -34], pitch: 0.4 } })],
   pits: [{ p: [[-222, -64], [-36, -84], [-18, 112], [-206, 104]], d: 30 }], more: (s) => { slabAt(s, 0.1); heave(s, Array.from({ length: 16 }, (_, i) => (i < 8 ? [-258 + i * 24, 0, 118 + 6 * hash(i, 1)] : [-262 + (i - 8) * 24, 0, -78 - 6 * hash(i, 1)]) as V), 6, 11, 0.7); chips(s, [-160, 0, 30], 30, 6, { r: 150, up: 70, size: 7 }); }, dust: () => [...puffs([-150, 0, 126], 8, 30, 90, 4, { up: 4 }), ...puffs([-262, 0, 20], 5, 28, 60, 9, { up: 8 })], hero: [['strikeR', [2, 0, 104]]] });
 
 // 6 THE STOMP
@@ -193,10 +212,10 @@ SC.take2 = () => ({ org: T, mid: [-60, 122, 0], him: [P('done', F9, -0.95, { hip
 SC.take3 = () => ({ org: T, mid: [-60, 104, 0], him: [P('done', F9, -0.95, { hip: 78, hipZ: 26, lean: 0.8, twist: 0.4, nod: 0.02, look: 0, R: hand([-36, 88, 150], 'hold', [0, -1, 0.1], [0, 0, 1], [-1, 0.5, 0]), L: hand([56, 104, -46], 'open', [0.4, -0.5, -0.8]), fr: { p: [-20, 0, 60] }, fl: { p: [26, 0, -44], pitch: 0.5 } })], more: (s, b) => { const c = held(s, b[0], 58); heave(s, ring([c[0], 0, c[2]], 50, 10, 4), 6, 8, 0.4); }, lines: [{ a: [-196, 76], b: [-250, 60], w: 1.1 }, { a: [-150, 110], b: [-150, 160], w: 1.1 }], dust: () => puffs([-146, 0, 96], 5, 18, 60, 3, { low: true }), hero: [['strikeR', [-34, 0, 72]]] });
 
 // HIS END
-SC.end1 = () => ({ org: [1196, 420], mid: [-40, 118, 0], plate: 'sun', lane: [0, 110], him: [P('done', [30, 0, -20], 2.0, { hip: 104, lean: 0.03, twist: 0.12, nod: 0.12, look: 0, R: hand([-48, 86, 26], 'open', [0, -1, 0.3]), L: hand([48, 88, -6], 'open', [0, -1, -0.1]), fr: { p: [-18, 0, -34], pitch: 0.6 }, fl: { p: [18, 0, 36] } })], hero: [['back', [-190, 0, 58]]], more: (s) => { chips(s, [40, 0, 60], 10, 4, { r: 170, size: 8 }); } });
+SC.end1 = () => ({ org: [1196, 420], mid: [-40, 118, 0], plate: 'sun', lane: null, him: [P('done', [30, 0, -20], 2.0, { hip: 104, lean: 0.03, twist: 0.12, nod: 0.12, look: 0, R: hand([-48, 86, 26], 'open', [0, -1, 0.3]), L: hand([48, 88, -6], 'open', [0, -1, -0.1]), fr: { p: [-18, 0, -34], pitch: 0.6 }, fl: { p: [18, 0, 36] } })], hero: [['back', [-190, 0, 58]]], more: (s) => { chips(s, [40, 0, 60], 10, 4, { r: 170, size: 8 }); } });
 const NICHE = (eyes: boolean): Pose => P('done', O, -0.62, { hip: 105, lean: 0, twist: 0, nod: 0.04, look: 0, eyes, R: hand([-14, 152, 34], 'fist', [1, 0.35, 0.15], [0, 0.1, 1], [-1, -0.7, 0.1]), L: hand([14, 136, 38], 'fist', [-1, 0.35, 0.15], [0, 0.1, 1], [1, -0.7, 0.1]), fr: { p: [-16, 0, 6] }, fl: { p: [16, 0, 4] }, mat: eyes ? undefined : Mat.Polish });
-SC.end2 = () => ({ org: [1331, 372], mid: [-64, 102, 0], plate: 'dark', lane: null, amb: 1.7, him: [NICHE(true)], more: (s) => { s.block([0, -4, 0], [40, 4, 30], Mat.Raw, 0, 4, { r: rotY(-0.62) }); }, hero: [['back', [-262, 0, 88]]] });
-SC.end3 = () => ({ org: [1331, 372], mid: [-64, 102, 0], plate: 'dark', lane: [0, 74], him: [NICHE(false)], more: (s) => { s.block([0, -4, 0], [40, 4, 30], Mat.Raw, 0, 4, { r: rotY(-0.62) }); }, hero: [['runL', [-290, 0, 108]]] });
+SC.end2 = () => ({ org: [1331, 372], mid: [-64, 102, 0], plate: 'dark', lane: null, amb: 1.2, wallDark: true, him: [NICHE(true)], more: (s) => { s.block([0, -4, 0], [40, 4, 30], Mat.Raw, 0, 4, { r: rotY(-0.62) }); }, hero: [['back', [-262, 0, 88]]] });
+SC.end3 = () => ({ org: [1331, 372], mid: [-64, 102, 0], plate: 'dark', lane: null, him: [NICHE(false)], more: (s) => { s.block([0, -4, 0], [40, 4, 30], Mat.Raw, 0, 4, { r: rotY(-0.62) }); }, hero: [['runL', [-290, 0, 108]]] });
 
 // HIS LOOK
 const LK = { w: 592, h: 420, mid: [6, 108, 0] as V };
@@ -207,7 +226,7 @@ SC.empty = () => ({ org: [840, 452], ...LK, lane: [0, 128], hero: [['guard', [-1
 mkdirSync(`${dir}/pan`, { recursive: true });
 if (!black) for (const q of ['raw', 'half', 'done'] as State[]) {
   // (alone, on nothing, eight ways round and his face close: for the line and the look)
-  for (const [n, yaw] of Array.from({ length: 8 }, (_, i) => [i ? `_${i}` : '', -0.42 + (i * Math.PI) / 4]) as [string, number][]) { const s = new Solid(); him(s, stand(q, O, yaw)); s.scale(TALL); writeFileSync(`${dir}/pan/cut_${q}${n}.png`, encodePng(360, 360, paint(s, { w: 360, h: 360, mid: [0, 130, 0], clear: true }))); }
+  for (const [n, yaw] of Array.from({ length: 8 }, (_, i) => [i ? `_${i}` : '', -0.42 + (i * Math.PI) / 4]) as [string, number][]) { const s = new Solid(); him(s, stand(q, O, yaw)); s.scale(TALL); writeFileSync(`${dir}/pan/cut_${q}${n}.png`, encodePng(360, 360, paint(s, { w: 360, h: 360, mid: [0, 130, 0], clear: true, vein: { o: O, m: rotY(yaw) } }))); }
 }
 for (const n of Object.keys(SC)) {
   if (only && !only.includes(n)) continue;

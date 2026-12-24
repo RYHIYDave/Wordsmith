@@ -67,6 +67,11 @@ def prep(D, PL, HR):
         for y in range(H - 2, -1, -1): e = (A[y].sum(1) == 0) & (y < 200); A[y][e] = A[y + 1][e]
     M.astype(np.uint8).tofile(f'{D}/prep/sun.rgb'); dark.astype(np.uint8).tofile(f'{D}/prep/dark.rgb'); F.tofile(f'{D}/prep/floor.a')
     shut = M.copy(); q = np.array(Image.open(f'{PL}/plate_in_0_0.png').convert('RGB')); shut[91:91 + 584, 640:640 + 1266] = q
+    # (the checker's own shade on the floor)
+    shut[380:432, 1232:1312] = dark[380:432, 1232:1312]
+    # (asleep he fills his hole: no sun comes through the chinks)
+    b = shut[100:380, 1262:1395]; w = (b[..., 0] > 130) & (b[..., 0] >= b[..., 2])
+    for x in range(1, b.shape[1]): e = w[:, x]; b[e, x] = b[e, x - 1]
     shut.astype(np.uint8).tofile(f'{D}/prep/shut.rgb')
     J = json.load(open(f'{HR}/warrior-anew.json')); HS = [Image.open(f'{HR}/{n}').convert('RGBA') for n in J['sheets']]; o = {'w': W, 'h': H, 'hero': {}}
     for n, i in {'guard': 2450, 'guardL': 2394, 'back': 2100, 'backoff': 2268, 'look': 2156, 'strike': 462, 'strikeR': 1050, 'tumble': 1092, 'dodge': 1078, 'dodge2': 1134, 'runback': 1106, 'runR': 2436, 'runL': 2408, 'hide': 1764, 'hide2': 1484, 'leap': 910}.items():
@@ -126,7 +131,7 @@ def look(D, out, P):
     e = np.asarray(P('empty')).copy(); t = today(D); X, Y = 300 - t.width // 2, 348 - t.height; al = np.asarray(t)[..., 3] > 128
     for q in range(0, t.height):
         for x in np.nonzero(al[t.height - 1 - q])[0]:
-            a, b = int(X + x + q * 1.5), int(342 - q * 0.17)
+            a, b = int(X + x - q * 1.13), int(343 + q * 0.16)
             if 0 <= a < e.shape[1] and e[b, a].astype(int).sum() > 420: e[b, a] = (58, 74, 108)
     e2 = Image.fromarray(e); e2.paste(t, (X, Y), t)
     big(e2, 0, y, 1184, 840, (0, 0, 592, 420), 2); big('look_raw', 1216, y, 1184, 840, (0, 0, 592, 420), 2); y += 844
@@ -134,7 +139,7 @@ def look(D, out, P):
     for i, (n, c) in enumerate([('look_raw', 'Raw. The straight glowing lines are the cuts still to be made.'), ('look_half', 'Half done. He has broken along those lines.'), ('look_done', 'Finished. The same stone, polished.')]): big(n, i * 804, y, 792, 800, (100, 10, 496, 410), 2); d.text((i * 804 + 5, y + 804), c, INK, FN(20))
     y += 842
     for i, n in enumerate(['raw', 'half', 'done']):
-        c = Image.open(f'{D}/pan/cut_{n}.png').convert('RGBA'); g = Image.new('RGBA', c.size, (58, 76, 109, 255)); g.alpha_composite(c); x0, y0 = {'raw': (88, 62), 'half': (108, 38), 'done': (112, 18)}[n]
+        c = Image.open(f'{D}/pan/cut_{n}.png').convert('RGBA'); g = Image.new('RGBA', c.size, (58, 76, 109, 255)); g.alpha_composite(c); x0, y0 = {'raw': (88, 62), 'half': (108, 26), 'done': (118, 5)}[n]
         q = g.crop((x0, y0, x0 + 132, y0 + 126)).resize((792, 756), 0).convert('RGB'); im.paste(q, (i * 804, y))
     d.text((5, y + 760), 'His face, close: raw, half done, finished. One carved cheek and one eye; then both; then the stone shines.', INK, FN(20)); y += 800
     im = im.crop((0, 0, PW, y)); im.save(f'{out}/look.png', optimize=True); print('look', im.size)
