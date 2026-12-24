@@ -12,6 +12,7 @@ extends RefCounted
 
 static var DANCERS_ANEW := false
 const Ink := preload("res://scripts/dunefolk/ink.gd")
+const Iso := preload("res://scripts/iso.gd")
 const DIR := "res://assets/dancers_small"
 const KINDS := ["dancer", "reflection", "hshape", "rshade"]
 ## (a dancer's form is his room twice, and one for the gentleman: every other room the other pair)
@@ -122,3 +123,35 @@ static func ink(S: Sprite2D, colours: String) -> void:
 		M.set_shader_parameter("tint", Color(0, 0, 0, 0))
 	elif M != Ink.ink(DIR, colours):
 		S.material = Ink.ink(DIR, colours)
+
+
+## THE SHAPE'S ARMS SHUT ROUND WHOEVER IT HAS, in its own slates (marks20.gd `hshape:grip`): the far half behind him, the near before.
+static var _coils = null
+
+
+static func coils(P, p: Dictionary, k: int, at: Vector2) -> void:
+	if P.stands == null:
+		return
+	if _coils == null:
+		_coils = preload("res://scripts/baked_figure.gd").new(DIR, "dance_coils", info())
+	for h in [["fx_far", "far", -0.04], ["fx_near", "near", 0.04]]:
+		var s = p.get(h[0])
+		if s == null or not is_instance_valid(s):
+			s = P._film_sprite()
+			s.region_enabled = false
+			p[h[0]] = s
+		var f: Dictionary = _coils.frame(1.0, 0.0, h[1], k)
+		var scr := Iso.to_screen(at.x, at.y)
+		var depth: float = at.x + at.y + float(h[2])
+		s.texture = f["tex"]
+		ink(s, "dance_coils-c0")
+		s.position = Vector2(scr.x, depth * 16.0)
+		s.offset = Vector2(f["offset"]) + Vector2(0.0, scr.y - depth * 16.0)
+
+
+## Over the tips of what they wear, game pixels from the floor under them (bars_by_figure.gd); -1: as it was.
+const TOPS := {"dance_hare": 43.0, "dance_heron": 41.0, "dance_moon": 40.0, "dance_bull": 40.0, "dance_shape": 38.0, "dance_rime": 40.0}
+
+
+static func top_of(of: String) -> float:
+	return float(TOPS.get(who(of)[0], -1.0))

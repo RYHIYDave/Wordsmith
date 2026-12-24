@@ -207,7 +207,7 @@ export function paintRime(yaw0: number, Q: RimePose, C0: Canvas = SHADE_CANVAS):
   };
   const hx = J.hips.way([1, 0, 0]), hy = J.hips.way([0, 1, 0]);
   const belt = J.hips.to([0, 0, 32]);
-  const body = tn < 0.72;
+  const body = tn < 0.99;
   // ------------------------------------------------------------------ ITS SHROUD: fog, going to nothing a hand over the floor; ice on its hem
   if (body) {
     const foot: V3 = [belt[0] - 3 + Q.trail[0] * 1.3, belt[1] + Q.trail[1] * 1.3, Math.max(5, belt[2] - 24 + Q.lift)];
@@ -262,7 +262,55 @@ export function paintRime(yaw0: number, Q: RimePose, C0: Canvas = SHADE_CANVAS):
   const m = lit.at(g.W(H.to([4.6, 0, 48.6])));
   if (body && see > 0.1 && Q.cold > 0.5) lay(lit, g.W(H.to([3.4, 0, 48.6])), Q.cold > 0.9 ? ['.aa.', 'abba', 'abba', '.aa.'] : ['aa', 'aa'], { a: ST2.frost[4], b: '#ffffff' }, 6);
   if (Q.hush > 0.05) hushOut(lit, m[0], m[1], m[2] + 6, Q.hush, Q.way, Q.flick, 6);
+  if (tn > 0.2) {
+    // (its fog goes out of it in rags, from the hem up and the edges in; its ice falls by itself)
+    const px = lit.px, y1 = C.ay, hot = new Set<number>([...ST2.ice.slice(3)].map((c) => { const v = rgb(c); return (v[0] << 16) | (v[1] << 8) | v[2]; }));
+    for (let y = 0; y < C.h; y++) for (let x = 0; x < C.w; x++) {
+      const k = (y * C.w + x) * 4;
+      if (!px.d[k + 3] || hot.has((px.d[k] << 16) | (px.d[k + 1] << 8) | px.d[k + 2])) continue;
+      const n = 0.7 * vnoise(x / 5, y / 9 + tn * 3, 11) + 0.3 * vnoise(x / 2.2, y / 3, 12) + 0.16 * clamp01((y1 - y) / 110);
+      if (n < tn * 1.16 - 0.2) px.d[k + 3] = 0; else if (n < tn * 1.16 - 0.12) { const c = rgb(ST2.fog[4]); px.d.set([c[0], c[1], c[2], 255], k); }
+    }
+  }
   mist(lit, C, Q.flick, 0.55 * (1 - tn), [belt[0] - 4 + Q.trail[0], belt[1] + Q.trail[1], 0], g, RIME_SIZE);
   void bend;
   return { px: lit.px, lit, eyes };
 }
+
+// ================================================================================================ THE GRIP, round whoever it has
+/** ITS ARMS SHUT ROUND HIM (act3/marks20.gd, `hshape:grip`): three turns of its slates, and over them its two hands of bone. `shut` 1 round him, 0 wide
+ *  open; `torn` coming apart; `half` which half is asked for: 'far' behind him, 'near' before him. His floor point is the anchor. */
+export const COIL_CANVAS: Canvas = { w: 200, h: 180, ax: 100, ay: 120 };
+export function paintCoils(o: { shut: number; torn: number; squeeze: number }, half: 'far' | 'near'): Px {
+  const C = COIL_CANVAS;
+  const { fig: g, stuff, of } = begin(45);
+  g.floor = true;
+  const fog = of({ tones: ST2.fog, hollow: 0.24 }), pale = of({ tones: ST2.pale, hollow: 0.2, least: 0.22 }), bone = of({ tones: ST2.bone, hollow: 0.2, least: 0.5 });
+  const R0 = lerp(40, 12.6, o.shut) - o.squeeze * 1.6;
+  const eye = (p: V3): number => { const w = g.W(p); return w[0] * Math.SQRT1_2 - w[1] * Math.SQRT1_2; };
+  const N = 23;
+  const P = (q: number): V3 => { const a = q * TAU * 1.75 + 0.9; const r = R0 + 1.8 * Math.sin(q * 9) + 1.4 * q; return [Math.cos(a) * r, Math.sin(a) * r, 7 + 31 * q + 5 * Math.sin(a + 0.4)]; };
+  for (let i = 0; i < N; i++) {
+    const q = i / N, a = P(q), b = P((i + 2.3) / N), c = lerp3(a, b, 0.5);
+    if ((eye(c) > 0) !== (half === 'near')) continue;
+    const when = clamp01(o.torn * 1.7 - 0.7 * hash(i, 1, 6));
+    if (when > 0.94) continue;
+    const go: V3 = [c[0] * when * 1.1, c[1] * when * 1.1, when * 14 * (hash(i, 2, 6) + 0.4)];
+    const k = 1 - 0.7 * when, w = (3.0 + 2.4 * hash(i, 3, 6)) * Math.sin(Math.min(1, 0.25 + 2.4 * Math.min(q, 1 - q)) * 1.5);
+    const at = (p: V3, u: number): V3 => { const v = add(c, mul(sub([p[0], p[1], p[2] + u], c), k)); return add(v, go); };
+    const m = hash(i, 4, 6) < 0.34 ? pale : fog;
+    const tipd = at(lerp3(a, b, 1.25), (hash(i, 5, 6) - 0.5) * 7), mid = lerp3(a, b, 0.45);
+    g.tri(m, 'coil' + (i % 9), at(a, w * 0.5), at(mid, w), tipd, 1.3, 0.2); g.tri(m, 'coil' + (i % 9), at(a, w * 0.5), tipd, at(mid, -w * 0.9), 1.3, 0.2); g.tri(m, 'coil' + (i % 9), at(a, w * 0.5), at(mid, -w * 0.9), at(a, -w * 0.5), 1.3, 0.2);
+  }
+  // (the two hands, one over the other, on the side to the eye)
+  if (half === 'near' && o.torn < 0.4) for (const s of [1, -1]) {
+    const f = -45 + s * 62, r = R0 + 3;
+    const at = (deg: number, z: number, out = 0): V3 => [Math.cos(deg * D) * (r + out), Math.sin(deg * D) * (r + out), z];
+    const z = 26 + s * 5;
+    g.ellOn(bone, 'grip' + s, at(f, z), [2.2, 0, 0], [0, 2.4, 0], [0, 0, 2.8], 0.5);
+    for (let i = 0; i < 4; i++) { const u = z + (i - 1.5) * 2.7; g.cone(bone, 'grip' + s, at(f, z + (i - 1.5) * 1.2), at(f - s * 20, u, 0.6), 1.1, 0.95, 0.2); g.cone(bone, 'grip' + s, at(f - s * 20, u, 0.6), at(f - s * 46, u - 1.4, -0.4), 0.95, 0.4, 0.1); }
+  }
+  return light(g.sc, stuff, C.ax, C.ay, C.w, C.h, null, { rim: o.torn < 0.2 }).px;
+}
+/** 24 pictures of it, 30 a second: shut in three, tight till 13, then to pieces. */
+export const coilsAt = (k: number): { shut: number; torn: number; squeeze: number } => ({ shut: k < 1 ? 0.45 : k < 2 ? 0.85 : 1, squeeze: k < 3 ? 1 : 0.5 + 0.5 * Math.sin(k * 1.4), torn: clamp01((k - 13) / 11) });

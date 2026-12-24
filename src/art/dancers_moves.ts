@@ -61,7 +61,7 @@ const chime = (w: Dancer): C => {
     [0, {}] as K, [2, { flare: 0.3, whip: -20 }], [4, { head: [4, 0, S.head[2]], flare: 0 }], [6, { head: [6, lady ? 9 : -9, look], eyes: 2, whip: 6 }, linear], [9, { whip: 0 }],
     [39, {}], [48, { ...R, turn: 0, eyes: 2, head: [6, 0, 0] }], [57, { ...R }],
   ]);
-  return clip(58, 30, 4, (f) => k(f), { sharp: [[4, 6], [40, 47]] }) as unknown as C;
+  return clip(58, 30, 5, (f) => k(f), { sharp: [[4, 6], [40, 47]] }) as unknown as C;
 };
 
 // ------------------------------------------------------------------------------------------------ THE PARTNER THROW
@@ -72,7 +72,7 @@ const REL = 1.1333333;
 const FAST = 0.6;
 const OMEGA = 360 / (0.15 + (REL - FAST));
 const sm = (a: number, b: number, t: number): number => smooth(clamp01((t - a) / (b - a)));
-const pairTurn = (t: number): number => (t <= 0.3 ? -90 * sm(0, 0.22, t) : t <= FAST ? -90 + (OMEGA * (t - 0.3) ** 2) / 0.6 : t <= REL ? -90 + OMEGA * 0.15 + OMEGA * (t - FAST) : t <= 1.2 ? 270 + (t > 1.18 ? 74 : 14 * ((t - REL) * 30)) : 344 + 16 * sm(1.3, 1.7, t));
+const pairTurn = (t: number): number => (t <= 0.3 ? -90 * sm(0, 0.22, t) : t <= FAST ? -90 + (OMEGA * (t - 0.3) ** 2) / 0.6 : t <= REL ? -90 + OMEGA * 0.15 + OMEGA * (t - FAST) : t <= 1.2 ? 270 + (t > 1.18 ? 90 : -12 * ((t - REL) * 30)) : 360 + 0 * sm(1.3, 1.7, t));
 /** HIS: he turns to her, takes both her hands, leans back against her weight and hauls her round, faster; plants his feet and flings his arms open
  *  after her, the whole of him thrown forward by it; stands up out of it. 70 frames, she is gone on 36. */
 const flings = (w: Dancer): C => {
@@ -84,8 +84,8 @@ const flings = (w: Dancer): C => {
     [18, { hip: [-3, 0, -5], hips: [-14, 0, 0], chest: [-12, 0, 0], flare: 0.5, whip: -20, eyes: 2 }],
     [33, { hip: [-5, 0, -7], hips: [-20, 0, 0], chest: [-16, 0, 0], head: [10, 0, 0], flare: 0.8, whip: -34 }],
     [34, { handR: [11, -13, 31], handL: [15, -3, 35] }, linear],
-    [35, { hip: [2, 0, -7], hips: [6, 0, 0], chest: [4, 0, 4], head: [-10, 0, 0], footL: [13, 6, 2.2], footR: [-9, -6, 2.4], toeR: 40 }, linear],
-    [36, { hip: [12, 0, -9], hips: [28, 0, 20], chest: [26, 0, 30], head: [-36, 0, -30], handR: [47, 5, 62], handL: [10, 31, 62], openR: 1, openL: 1, elbowR: [-0.2, -1, 0.3], elbowL: [-0.2, 1, 0.3], flare: 0.9, whip: 24 }, linear],
+    [35, { hip: [-3, 0, -8], hips: [-10, 0, -8], chest: [-10, 0, -14], head: [4, 0, 10], footL: [13, 6, 2.2], footR: [-9, -6, 2.4], toeR: 40 }, linear],
+    [36, { hip: [17, 0, -8], hips: [30, 0, 20], chest: [26, 0, 30], head: [-36, 0, -30], handR: [47, 5, 62], handL: [10, 31, 62], openR: 1, openL: 1, elbowR: [-0.2, -1, 0.3], elbowL: [-0.2, 1, 0.3], flare: 0.9, whip: 24 }, linear],
     [41, { hip: [14, 0, -11], chest: [34, 0, 38], handR: [37, 24, 28], handL: [-12, 28, 50], flare: 0.6, whip: 34 }, easeOut],
     [50, { hip: [4, 0, -4], hips: [10, 0, 6], chest: [12, 0, 10], head: [-10, 0, -6], flare: 0.1, whip: 0, eyes: 1, toeR: 0, footL: [6, 5, 2.2], footR: [-5, -5, 2.2] }],
     [66, { ...R }], [69, {}],
@@ -114,7 +114,7 @@ const flung = (w: Dancer): C => {
     // (while she is a top one picture serves wherever she has turned to it: sixteen of them, all her sides share)
     const round = f >= 36 && f <= 70;
     return { ...p, at: [0, 0, 0] as V3, turn: round ? Math.round(turn / 22.5) * 22.5 : lerp(turn, 1440, clamp01((f - 70) / 6)) };
-  }, { hit: 36, sharp: [[32, 70]] }) as unknown as C;
+  }, { hit: 36, sharp: [[33, 70]] }) as unknown as C;
 };
 
 // ------------------------------------------------------------------------------------------------ THE WHIRLING SPIN, one alone
@@ -134,7 +134,7 @@ const spin = (w: Dancer): C => {
     [45, { turn: 720, hip: [1, 0, -4], hips: [14, 0, 0], chest: [24, 0, 0], head: [6, 0, 0], flare: 0, whip: 34, handR: [18, -14, 28], handL: [-14, 18, 48], toeR: 0 }],
     [54, { ...R, turn: 720 }],
   ]);
-  return clip(55, 30, 3, (f) => k(f), { hit: 24, sharp: [[20, 30]] }) as unknown as C;
+  return clip(55, 30, 4, (f) => k(f), { hit: 24, sharp: [[20, 30]] }) as unknown as C;
 };
 
 // ------------------------------------------------------------------------------------------------ STRUCK; DOWN
@@ -159,13 +159,13 @@ const pirouette = (w: Dancer): C => {
     [8, { p: [6, 4, 58], r: [0, 40, 0] }], [12, { p: [16, 17, 50], r: [0, 160, 30] }, linear], [16, { p: [23, 24, 5.4], r: [0, 330, 60] }, easeIn], [19, { p: [27, 27, 12], r: [0, 450, 70] }, easeOut], [22, { p: [31, 29, 5.4], r: [0, 560, 80] }, easeIn],
     [32, { p: [38, 20, 5.4], r: [0, 760, 160] }, easeOut], [36, { p: [38, 18, 3.6], r: [-60, 780, 170] }, easeIn], [38, { p: [38, 18, 4.2], r: [-76, 780, 170] }], [40, { p: [38, 18, 3.4], r: [-88, 780, 170] }], [64, {}],
   ]);
-  return clip(65, 20, 3, (f) => { const p = k(f), q = m(f); const T = p.turn * D; const [x, y] = [q.p[0] - 0, q.p[1]];
+  return clip(65, 20, 4, (f) => { const p = k(f), q = m(f); const T = p.turn * D; const [x, y] = [q.p[0] - 0, q.p[1]];
     // (it goes its own way over the floor, whichever way he has turned by then)
     const inv: V3 = [x * Math.cos(-T) - y * Math.sin(-T), x * Math.sin(-T) + y * Math.cos(-T), q.p[2]];
     return { ...p, off: f >= 8 ? 1 : 0, looseAt: inv, loose: [q.r[0], q.r[1], q.r[2] - p.turn] as V3, dead: f >= 20 ? 1 : 0, flick: mod(f / 14, 1), way: [0.12, -1.1] as const };
-  }, { sharp: [[0, 1], [3, 12], [30, 34]] }) as unknown as C;
+  }, { sharp: [[0, 1], [4, 11], [31, 33]] }) as unknown as C;
 };
-const thrown = (w: Dancer): C => { const c = as(fly(F(w))); const m = keyed<{ p: V3; r: V3 }>({ p: [6, 2, 56], r: [0, 0, 0] }, [[2, {}], [8, { p: [14, 12, 62], r: [40, 160, 0] }, easeOut], [16, { p: [20, 20, 4], r: [-60, 420, 60] }, easeIn], [19, { p: [22, 22, 8], r: [-80, 460, 70] }, easeOut], [22, { p: [23, 23, 3.4], r: [-88, 470, 80] }, easeIn], [23, {}]]); return { ...c, step: 3, sharp: [[0, 1], [9, 11]], pose: (f) => ({ ...c.pose(f), off: f >= 2 ? 1 : 0, looseAt: m(f).p, loose: m(f).r, flare: 0.3 * clamp01(1 - f / 11) }) }; };
+const thrown = (w: Dancer): C => { const c = as(fly(F(w))); const m = keyed<{ p: V3; r: V3 }>({ p: [6, 2, 56], r: [0, 0, 0] }, [[2, {}], [8, { p: [14, 12, 62], r: [40, 160, 0] }, easeOut], [16, { p: [20, 20, 4], r: [-60, 420, 60] }, easeIn], [19, { p: [22, 22, 8], r: [-80, 460, 70] }, easeOut], [22, { p: [23, 23, 3.4], r: [-88, 470, 80] }, easeIn], [23, {}]]); return { ...c, step: 4, sharp: [[0, 1], [9, 11]], pose: (f) => ({ ...c.pose(f), off: f >= 2 ? 1 : 0, looseAt: m(f).p, loose: m(f).r, flare: 0.3 * clamp01(1 - f / 11) }) }; };
 /** Asleep with nobody to dance with: a bow that never ended. */
 const alone = (w: Dancer): C => { const c = as(doze(F(w))); const R = drest(w); return { ...c, step: 10, pose: (f) => ({ ...R, hip: [0, 0, -2.4 + 0.3 * Math.sin((f / 30) * TAU)] as V3, hips: [14, 0, 0] as V3, chest: [30 + 1.6 * Math.sin((f / 30) * TAU), 0, 0] as V3, head: [26, 0, 0] as V3, footL: [7, 4, 2.2] as V3, handR: [20, -10, 24] as V3, handL: [-13, 14, 40] as V3, openR: 0.6, openL: 0.4, eyes: 0 }) }; };
 

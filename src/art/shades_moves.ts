@@ -18,7 +18,7 @@ const waves = (p: S, a: number, k: number): S => ({ ...p,
   root: plus(p.root, [0, 1.4 * k * Math.sin(a), 0.8 * k * Math.sin(a)]), hump: plus(p.hump, [0.8 * k * Math.cos(a), 1.8 * k * Math.sin(a - 0.8), 1.4 * k * Math.sin(a)]), head: plus(p.head, [0.8 * k * Math.cos(a), 2.2 * k * Math.sin(a - 1.5), 1.6 * k * Math.sin(a - 0.4)]),
   elbowR: plus(p.elbowR, [0, 0, 2 * k * Math.sin(a - 0.6)]), elbowL: plus(p.elbowL, [0, 0, 2 * k * Math.sin(a - 1.6)]), handR: plus(p.handR, [1.6 * k * Math.sin(a - 1), 0, 2.6 * k * Math.sin(a - 1.4)]), handL: plus(p.handL, [1.6 * k * Math.sin(a - 2), 0, 2.6 * k * Math.sin(a - 2.4)]),
   tail: plus(p.tail, [1.6 * k * Math.cos(a - 1), 2.6 * k * Math.sin(a - 1.8), 0]), look: plus(p.look, [0, 5 * k * Math.sin(a), 0]) });
-const hovers: C = clip(24, 10, 3, (f) => { const a = (f / 24) * TAU; return { ...waves(R, a, 1), gape: 0.45 + 0.18 * Math.sin(a), flick: f / 24 }; }, { loop: true });
+const hovers: C = clip(24, 10, 4, (f) => { const a = (f / 24) * TAU; return { ...waves(R, a, 1), gape: 0.45 + 0.18 * Math.sin(a), flick: f / 24 }; }, { loop: true });
 /** It comes: stretched forward along the floor, its tail long after it, the arms laid back. 18 pictures at 15. */
 const DRIFT: S = { ...R, root: [-6, 0, 6], hump: [2, 0, 38], head: [18, 0, 39], tail: [-17, 0, 0], look: [-6, 0, 0], elbowR: [-3, -21, 52], elbowL: [-5, 20, 50], handR: [6, -23, 26], handL: [2, 24, 27], open: 0.2 };
 const drifts: C = clip(18, 15, 1, (f) => { const a = (f / 18) * TAU; return { ...waves(DRIFT, a, 1.3), gape: 0.4, flick: f / 18 }; }, { loop: true });
@@ -47,7 +47,7 @@ const grips = (s: number): C => {
     [40, { root: [6, 0, 6], hump: [6, 0, 46], head: [21, 0, 47], look: [-14, 0, 0], tail: [-16, 0, 0], elbowR: [18, -28, 56], elbowL: [16, 28, 54], handR: [36, -24, 34], handL: [34, 25, 36], open: 0.8, gape: 0.5, glow: 0.4 }],
     [51, { ...(s ? rounds(s, true).pose(0) : R) }],
   ]);
-  return clip(52, 30, 3, (f) => { const p = k(f), q = f > 11 && f < 20 ? (f % 6 < 3 ? 1 : -1) : f > 25 && f < 36 ? (f % 6 < 3 ? 0.7 : -0.7) : 0; return { ...p, handR: plus(p.handR, [0, q, q]), handL: plus(p.handL, [0, q, -q]), flick: mod(f / 26, 1) }; }, { hit: 22, sharp: [[20, 23]] });
+  return clip(52, 30, 4, (f) => { const p = k(f), q = f > 11 && f < 20 ? (f % 6 < 3 ? 1 : -1) : f > 25 && f < 36 ? (f % 6 < 3 ? 0.7 : -0.7) : 0; return { ...p, handR: plus(p.handR, [0, q, q]), handL: plus(p.handL, [0, q, -q]), flick: mod(f / 26, 1) }; }, { hit: 22, sharp: [[20, 23]] });
 };
 /** Struck: thrown back and bent round the blow, its slates half torn off it and falling to again. */
 const jolts: C = (() => { const k = keyed<S>(R, [[0, { ...by(R, [-3, 0, 0]), torn: 0.12 }] as Key<S>, [2, { hump: [-14, -3, 43], head: [-8, -6, 50], look: [-46, 14, 0], elbowR: [-6, -26, 58], elbowL: [-8, 26, 64], handR: [4, -36, 46], handL: [2, 38, 56], open: 1, gape: 1, torn: 0.3 }], [7, { torn: 0.1 }], [12, { ...R, torn: 0 }]]); return clip(13, 30, 4, k, { sharp: [[0, 2]] }); })();
@@ -57,7 +57,7 @@ const unravels: C = (() => {
   const k = keyed<S>(R, [[0, { hump: [-9, 0, 44], head: [-2, 0, 50], look: [-40, 0, 0], gape: 0.9, glow: 1 }] as Key<S>,
     [5, { root: [-3, 0, 7], hump: [-9, 0, 50], head: [-4, 0, 60], look: [-68, 0, 0], elbowR: [-8, -24, 52], elbowL: [-9, 24, 54], handR: [-2, -34, 36], handL: [-3, 35, 40], gape: 1, open: 1, tail: [-6, 0, 0] }, easeOut],
     [12, { torn: 0.16, word: 0.3 }], [20, { torn: 0.5, word: 0.62, glow: 0.2 }], [30, { torn: 0.9, word: 1.05 }, linear], [34, { torn: 1 }, linear], [40, {}]]);
-  return clip(41, 20, 2, (f) => { const p = k(f); return { ...p, word: f < 6 || f > 31 ? 0 : p.word, dead: 1, flick: f / 41 }; });
+  return clip(41, 20, 3, (f) => { const p = k(f); return { ...p, word: f < 6 || f > 31 ? 0 : p.word, dead: 1, flick: f / 41 }; });
 })();
 const torn: C = (() => { const k = keyed<S>(jolts.pose(1), [[0, {}] as Key<S>, [6, { ...by(jolts.pose(2), [-15, 0, 5]), torn: 0.42, dead: 1 }, linear], [14, { ...by(jolts.pose(2), [-24, 0, -3]), torn: 0.8 }], [20, { torn: 1 }, linear], [23, {}]]); return clip(24, 30, 3, (f) => ({ ...k(f), dead: 1 })); })();
 /** Not yet woken: it lies coiled on its own tail, its maw shut and sunk among its slates, the arms folded over it. */

@@ -1,17 +1,20 @@
 // THE DANCERS AND THE SHADES ANEW BAKED FOR THE GAME, as the palace's small ones are (tools/godot_bake_palace.ts): one byte a dot, lists of colours
 // beside it (godot/scripts/dunefolk/ink.gd gives them back), into godot/assets/dancers_small/: dance_<who>.json, its sheets, its colours.
-//   node --import tsx tools/godot_bake_dancers.ts <hare|heron|moon|bull|shape|rime> ; ... refl<0..7> <folder of reflection*_anew> ; ... lists
+//   node --import tsx tools/godot_bake_dancers.ts <hare|heron|moon|bull|shape|rime> ; ... refl<0..7> <folder of reflection*_anew> ; ... coils ; ... lists
 // The Reflections are made of the pictures of the heroes' new bodies (feat/heroes-join 967ec2982, godot/assets/monsters/reflection*_anew: copied
 // into a folder of their own, not into the game); the Warlock's of today's (godot/assets/monsters/reflection_3): src/art/reflections_broken.ts.
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { DANCE_ALL, YAWS, coloursOfDance, drawDance, listsOfDance } from '../src/art/dancers_small';
 import { BROKEN_CANVAS, BROKEN_COLOURS, RT, broken } from '../src/art/reflections_broken';
 import type { Break, Src } from '../src/art/reflections_broken';
+import { COIL_CANVAS, SHADE_COLOURS, ST2, coilsAt, paintCoils } from '../src/art/shades_anew';
 import { rgb, word3 } from '../src/art/cult_light';
 import type { RGB } from '../src/art/cult_light';
-import type { Px } from '../src/engine/px';
+import { Px } from '../src/engine/px';
 import { encodePng } from './png.mjs';
 
 const who = process.argv[2];
@@ -81,20 +84,39 @@ if (who === 'lists') {
   const o: Record<string, object> = {};
   for (const w of DANCE_ALL) o[`dance_${w}`] = { sides: 4, colours: coloursOfDance(w).swaps.length, lists: Object.entries(listsOfDance(w)).map(([name, c]) => ({ name, fps: c.fps })) };
   for (let n = 0; n < 8; n++) o[`dance_refl${n}`] = { sides: 8, colours: BROKEN_COLOURS.length, lists: reflLists(n).map(({ name, fps }) => ({ name, fps })) };
+  o.dance_coils = { sides: 1, colours: SHADE_COLOURS.length, lists: [{ name: 'far', fps: 30 }, { name: 'near', fps: 30 }] };
   fs.writeFileSync(`${dir}/lists.json`, JSON.stringify(o));
   process.exit(0);
 }
 const refl = who.startsWith('refl');
-const kept0 = refl ? reflections(Number(who.slice(4)), process.argv[3] ?? '') : null;
-const { ramps: RAMPS, swaps } = refl ? { ramps: RT as unknown as Record<string, readonly string[]>, swaps: BROKEN_COLOURS } : coloursOfDance(who);
+// (the Shape's arms round whoever it has: dancers_anew.gd coils)
+const coils = { lists: [{ name: 'far', fps: 30, frames: 24 }, { name: 'near', fps: 30, frames: 24 }], sides: 1, draw: (l: string, f: number) => { const q = f > 3 ? f - (f % 2) : f; return { q, make: (): Drawn => ({ px: paintCoils(coilsAt(q), l as 'far' | 'near'), C: COIL_CANVAS, eyes: [], dead: true }) }; } };
+const kept0 = refl ? reflections(Number(who.slice(4)), process.argv[3] ?? '') : who === 'coils' ? coils : null;
+const { ramps: RAMPS, swaps } = refl ? { ramps: RT as unknown as Record<string, readonly string[]>, swaps: BROKEN_COLOURS } : who === 'coils' ? { ramps: ST2 as unknown as Record<string, readonly string[]>, swaps: SHADE_COLOURS as readonly Record<string, string>[] } : coloursOfDance(who);
 const LISTS: L[] = kept0 ? kept0.lists : Object.entries(listsOfDance(who)).map(([name, c]) => ({ name, fps: c.fps, frames: c.frames }));
-const SIDES = kept0 ? 8 : YAWS.length;
+const SIDES = kept0 ? kept0.sides : YAWS.length;
 const pick = kept0 ? kept0.draw : (l: string, f: number, s: number): { q: number; make: () => Drawn } => {
   const c = listsOfDance(who)[l];
   let q = f - (f % c.step);
   if (c.sharp?.some(([a, b]) => f >= a && f <= b) || (!c.loop && f === c.frames - 1)) q = f;
-  return { q, make: () => drawDance(who, l, q, s) };
+  return { q, make: () => shared(l, q, s) };
 };
+// (its four sides painted at once, each by a process of its own, into a folder that is thrown away: DANCE_PART is which)
+const part = process.env.DANCE_PART;
+const shelf = process.env.DANCE_SHELF ?? fs.mkdtempSync(path.join(os.tmpdir(), 'dance-'));
+function shared(l: string, q: number, s: number): Drawn {
+  const f = path.join(shelf, `${l}-${q}-${s}`);
+  if (!part && fs.existsSync(f)) { const b = zlib.inflateRawSync(fs.readFileSync(f)), n = b.readUInt32LE(0), h = JSON.parse(b.toString('utf8', 4, 4 + n)) as Omit<Drawn, 'px'>; const px = new Px(h.C.w, h.C.h); px.d.set(b.subarray(4 + n)); return { ...h, px }; }
+  const p = drawDance(who, l, q, s);
+  if (part) { const h = Buffer.from(JSON.stringify({ C: p.C, eyes: p.eyes, dead: p.dead })), n = Buffer.alloc(4); n.writeUInt32LE(h.length, 0); fs.writeFileSync(f, zlib.deflateRawSync(Buffer.concat([n, h, Buffer.from(p.px.d.buffer, p.px.d.byteOffset, p.px.d.byteLength)]), { level: 1 })); }
+  return p;
+}
+if (!kept0 && part) {
+  const done = new Set<string>();
+  for (const c of LISTS) for (let f = 0; f < c.frames; f++) { const g = pick(c.name, f, Number(part)); if (!done.has(`${c.name}${g.q}`)) { done.add(`${c.name}${g.q}`); g.make(); } }
+  process.exit(0);
+}
+if (!kept0) await Promise.all(YAWS.map((_, v) => new Promise<void>((ok, no) => { spawn(process.execPath, [...process.execArgv, process.argv[1], who], { env: { ...process.env, DANCE_PART: String(v), DANCE_SHELF: shelf }, stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`side ${v}`)) : ok())); })));
 
 interface Pic { d: Buffer; x: number; y: number; w: number; h: number; ax: number; ay: number; lights: object[]; sheet: number; sx: number; sy: number }
 const pics: Pic[] = [];
@@ -196,3 +218,4 @@ const frames = pics.map((p) => {
 const js = JSON.stringify({ mark: 'godot', figure: file, frames, parts, lens, at, sheets });
 fs.writeFileSync(path.join(dir, `${file}.json`), js);
 console.log(`${file}: ${pics.length} pictures (${Object.entries(count).map(([k, v]) => `${k} ${v}`).join(', ')}), ${all.length} colours, ${sheets.length} sheets, IN MEMORY ${(mem / 1048576).toFixed(2)} MB, on disk ${((bytes + js.length) / 1048576).toFixed(2)} MB`);
+fs.rmSync(shelf, { recursive: true, force: true });
