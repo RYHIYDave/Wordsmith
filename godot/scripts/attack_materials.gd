@@ -73,7 +73,7 @@ const TABLE := {
 		"spark": {"tones": [0, 1, 3, 5], "drag": 5.0, "grav": 60.0, "up": [-40.0, 40.0], "dur": [0.1, 0.24], "broad": [0.8, 1.5], "long": 0.055, "least": 5.0, "most": 24.0},
 		"light": {"dark": Vector3(1.6, 1.55, 2.2), "pale": Vector3(1.1, 1.08, 1.25), "add": Vector3(0.03, 0.03, 0.06), "edge": Vector3(0.7, 0.68, 0.86), "day": Vector3(1.06, 1.05, 1.16)},
 		"figure": [Color(1.0, 1.0, 0.86, 1.0), Color(0.72, 0.66, 1.0, 0.85)],
-		"leaves": 5, "lands": 0.0, "torn": 1.0, "shines": true,
+		"leaves": 5, "lands": 0.0, "torn": 1.0, "shines": true, "mark": "ground", "marked": 1.5,
 		"stands": {"pic": "arc", "kinds": 5, "frames": 12, "rate": 26.0, "whole": false}, "licks": false,
 		"bursts": ["burst0", "burst1"], "column": "column",
 		"body": {"pic": "arc", "kinds": 5, "frames": 12, "size": 0.75, "rate": 22.0},

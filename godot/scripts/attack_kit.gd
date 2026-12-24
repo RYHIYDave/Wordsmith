@@ -56,6 +56,20 @@ func of_his() -> String:
 	return ""
 
 
+## Floors without paving: what runs has no joints to run in.
+const BARE := ["floor5", "floor7", "floor8", "floor9", "floor10", "floor13", "floor14", "floor15", "floor16", "floor17", "town", "camp"]
+var _bare := -1
+
+
+func bare() -> bool:
+	if _bare < 0:
+		var up = fx.monsters
+		while up != null and is_instance_valid(up) and not ("place" in up and up.get("place") is String):
+			up = up.get_parent()
+		_bare = 1 if up != null and str(up.place) in BARE else 0
+	return _bare == 1
+
+
 ## Whose fire is cyan.
 static func _damned(h) -> bool:
 	return h != null and is_instance_valid(h) and str(h.cls) in ["warlock", "demon"]
@@ -205,5 +219,6 @@ func _warm_up() -> void:
 func clear() -> void:
 	_flying = []
 	_went = []
+	_bare = -1
 	for p in piles.values():
 		p.clear()

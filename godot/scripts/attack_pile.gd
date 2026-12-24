@@ -225,7 +225,8 @@ func _draw_ground(q: Dictionary) -> void:
 		return p + Vector2(cos(a), sin(a) * 0.5) * R * k * far
 	# (painted, whole and as it goes: materials_paint.py lies)
 	var f := clampi(int((1.0 - smoothstep(0.0, 0.8, left)) * 4.0), 0, 3)
-	_pic("ground", f, p, R / (float(_pics["ground"]["w"]) * 0.5 - 2.0) * k, 0.0, id % 2 == 0)
+	if str(T["shot"]) != "drop" or fx.kit.bare():
+		_pic("ground", f, p, R / (float(_pics["ground"]["w"]) * 0.5 - 2.0) * k, 0.0, id % 2 == 0)
 	match str(T["shot"]):
 		"flame":
 			for i in (3 if small else mini(11, 4 + int(r * 3.4))):
@@ -248,17 +249,37 @@ func _draw_ground(q: Dictionary) -> void:
 				var b: Vector2 = spot.call(slot / 2 * 3 + i * 5 + id + (8 if i % 2 == 0 else 3), 0.3 if i % 2 == 0 else 0.9)
 				_fork(a, b, slot + i * 17, 0.34 if q["beat"] < 0.3 else 0.6, 0.0, 5.0)
 		"drop":
-			for i in (1 if small else mini(5, 2 + int(r * 1.4))):
+			for i in (1 if small else 2):
 				# (it hisses: a spot opens, breathes and closes, now here, now there)
 				var life := clock * 1.1 + i * 0.37 + id
-				var a: Vector2 = spot.call(i * 2 + int(life) * 3, 0.2 + 0.66 * _hash(i, int(life)))
-				_pic("spot" + str((i + int(life)) % 4), clampi(int(fmod(life, 1.0) * 10.0), 0, 9), a, 1.0, 0.0, i % 2 == 0)
+				var a: Vector2 = spot.call(i * 2 + int(life) * 3, 0.15 + 0.5 * _hash(i, int(life)))
+				if not fx.kit.bare():
+					# (where joints cross: the corners of the floor's tiles, as iso.gd lays them)
+					var tile: Vector2 = Iso.to_world(a).round()
+					a = Iso.to_screen(tile.x, tile.y)
+				else:
+					a = p + (a - p) * 0.35
+				# (no larger than a hand; flat and dark)
+				var wide := (7.0 + 5.0 * _hash(i, id)) * minf(1.0, minf(fmod(life, 1.0), 1.0 - fmod(life, 1.0)) * 4.0)
+				if wide > 2.5:
+					_puddle(a, wide)
 				# (and thin breath of it rises, lazily)
-				if i % 2 == 0 and left > 0.3:
-					var o: Vector2 = spot.call(i * 5 + id, 0.55)
-					for j in 5:
-						var h := fmod(clock * 9.0 + j * 7.0 + i * 5.0, 35.0)
-						_splinter(o + Vector2(sin(h * 0.22 + i * 2.0) * 4.0, -h), Vector2(cos(h * 0.22 + i * 2.0) * 0.6, -1.0).normalized(), 8.0 * (1.0 - h / 42.0), 0.9, 3)
+				if i == 0 and left > 0.3:
+					var o := a
+					# (one thread, broken here and there, bending as it goes)
+					for j in 9:
+						var h := j * 4.0 + fmod(clock * 9.0, 4.0)
+						if _hash(int(clock * 2.2) - j, id) > 0.3:
+							_splinter(o + Vector2(sin(h * 0.16 + clock * 1.3) * 3.5, -4.0 - h), Vector2(cos(h * 0.16 + clock * 1.3) * 0.5, -1.0).normalized(), 4.6, 0.8, 4)
+
+
+func _puddle(a: Vector2, wide: float) -> void:
+	for k in 2:
+		var pts := PackedVector2Array()
+		for j in 9:
+			var w: float = wide * (0.8 + 0.4 * _hash(int(a.x) + j, 5)) * [1.0, 0.7][k]
+			pts.append(a + Vector2(cos(TAU * j / 9.0) * w, sin(TAU * j / 9.0) * w * 0.48 + [0.0, 1.0][k]))
+		_flat(pts, [6, 5][k], row_pics)
 
 
 func _draw_leap(q: Dictionary) -> void:
@@ -615,7 +636,8 @@ func sky(at: Vector2, size := 0.9) -> void:
 			there += 1
 	var h = fx.hero()
 	if there < 2:
-		once(T["column"], at, size if h == null or str(h.cls) == "warrior" else minf(size, 0.66))
+		var his: bool = h == null or str(h.cls) == "warrior"
+		once(T["column"], at, size if his else minf(size, 0.66), 0.0, 0.0 if his else -0.045)
 	elif there < 5 and onces.size() < 6:
 		once(_burst(), at, 0.4)
 
@@ -786,7 +808,9 @@ func blast(x: float, y: float, r: float, big: bool) -> void:
 			return
 	if str(T["shot"]) == "jag" and h != null and str(h.cls) != "warrior":
 		size = minf(size, 0.72)
-	once(_burst(), at, size, clampf(way.x / 300.0, -0.25, 0.25), 0.0, way.x < 0.0)
+	# (its first picture is all white: over whoever stands close it is a cut-out, not a bolt)
+	var skip := -0.045 if str(T["shot"]) == "jag" and h != null and str(h.cls) != "warrior" else 0.0
+	once(_burst(), at, size, clampf(way.x / 300.0, -0.25, 0.25), skip, way.x < 0.0)
 	if T.get("mark", "none") != "":
 		glow_on(at, r * 0.62, float(T.get("marked", 1.7)), 0.0, true)
 	if _bursts <= 3:
@@ -809,6 +833,10 @@ func struck(x: float, y: float, m) -> void:
 	for i in ceili(4 * float(T.get("shed", 1.0))):
 		ember(p, way.rotated(randf_range(-0.6, 0.6)), randf_range(150, 380))
 	light(m, -way + Vector2(0.0, -0.3), 0.3)
+	# (out of a fist it goes into him: seen from hand to body)
+	if str(T["shot"]) == "jag" and h != null and str(h.cls) == "brawler":
+		for k in 2:
+			bolt(h.position + Vector2(way.x * 14.0, -44.0 - 8.0 * k), p + way * 30.0 + Vector2(randf_range(-8.0, 8.0), randf_range(-18.0, 10.0)), 0.62 - 0.2 * k, 0.2)
 	if float(T["lands"]) > 0.0 and m != null:
 		once(_burst(), m.world, float(T["lands"]), clampf(way.x * 0.12, -0.12, 0.12), 0.0, way.x < 0.0)
 		if T.get("mark", "none") != "":
@@ -1037,7 +1065,7 @@ static func _tall(t: float, dur: float) -> float:
 
 ## The floor lit: a square for each light, drawn over what lies there.
 func _draw_light() -> void:
-	if (T["light"] as Dictionary).is_empty() and lights.is_empty():
+	if (T["light"] as Dictionary).is_empty() and lights.is_empty() and not _draw_runs():
 		_copy.copy_mode = BackBufferCopy.COPY_MODE_DISABLED
 		RenderingServer.canvas_item_clear(_dim.get_canvas_item())
 		return
@@ -1060,7 +1088,7 @@ func _draw_light() -> void:
 		_c.append_array([c, c, c, c])
 		_i.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
 	RenderingServer.canvas_item_clear(_dim.get_canvas_item())
-	if _i.is_empty() and lights.is_empty():
+	if _i.is_empty() and lights.is_empty() and not _draw_runs():
 		_copy.copy_mode = BackBufferCopy.COPY_MODE_DISABLED
 		return
 	# (the whole picture: with a piece of it alone the shader here reads the wrong place)
@@ -1069,6 +1097,65 @@ func _draw_light() -> void:
 		RenderingServer.canvas_item_add_triangle_array(ci, _i, _p, _c, _u)
 	for q in lights:
 		_shadow(q)
+
+
+## Venom in the joints of a paved floor (venom_floor.gdshader), a square for each patch; whether there is any.
+func _draw_runs() -> bool:
+	if str(T["shot"]) != "drop":
+		return false
+	if _runs == null:
+		_runs = Node2D.new()
+		_runs.material = ShaderMaterial.new()
+		_runs.material.shader = load("res://scripts/venom_floor.gdshader")
+		_warm.add_child(_runs)
+	RenderingServer.canvas_item_clear(_runs.get_canvas_item())
+	if grounds.is_empty() or fx.kit.bare():
+		return false
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var cols := PackedColorArray()
+	var ids := PackedInt32Array()
+	for q in grounds:
+		var n: int = q["id"]
+		var far: float = q["r"] * 0.95
+		var goes := smoothstep(0.0, 0.5, q["t"])
+		var left := smoothstep(0.0, 1.1, q["dur"] - q["t"])
+		var from := Vector2(roundf(q["at"].x * 2.0), roundf(q["at"].y * 2.0)) * 0.5
+		for w in (4 if q["r"] > 1.0 else 2):
+			# (from joint to joint: a stretch along one row of stones, a stretch along the other, always outwards)
+			var on: Vector2 = from
+			var out := Vector2(1.0 if w % 2 == 0 else -1.0, 1.0 if w < 2 else -1.0)
+			var gone := 0.0
+			for s in 6:
+				var along := Vector2(out.x, 0.0) if (s + w + n) % 2 == 0 else Vector2(0.0, out.y)
+				var to := on + along * (0.5 if _hash(n + w * 7, s) < 0.6 else 1.0)
+				var long := on.distance_to(to)
+				if gone + long > far * 1.35:
+					break
+				var a := screen(on.x, on.y)
+				var e := screen(to.x, to.y)
+				var u0 := gone / (far * 1.35)
+				var u1 := (gone + long) / (far * 1.35)
+				var c := Color(goes, (0.25 if (e.y - a.y) * (e.x - a.x) > 0.0 else 0.0) + (0.5 if e.x < a.x else 0.0), left, u0)
+				var f := Color(c, u1)
+				var x := (e.x - a.x) * 0.5
+				var k := pts.size()
+				# (a little past both its ends: two stretches lie each in its own joint, and so they still meet)
+				var past := (e - a).normalized() * 18.0
+				var px := past.x * 0.5
+				pts.append_array([a - past + Vector2(0, -17), e + past + Vector2(0, -17), e + past + Vector2(0, 17), a - past + Vector2(0, 17)])
+				uvs.append_array([Vector2(-px, -8.5), Vector2(x + px, -8.5), Vector2(x + px, 8.5), Vector2(-px, 8.5)])
+				cols.append_array([c, f, f, c])
+				ids.append_array([k, k + 1, k + 2, k, k + 2, k + 3])
+				gone += long
+				on = to
+	if ids.is_empty():
+		return false
+	RenderingServer.canvas_item_add_triangle_array(_runs.get_canvas_item(), ids, pts, cols, uvs)
+	return true
+
+
+var _runs: Node2D
 
 
 ## The shadow of one the fire lights: his picture laid down on the floor, away from it: its height along that way, its breadth across it.
@@ -1118,6 +1205,10 @@ func _draw() -> void:
 		var k: float = t / q["dur"]
 		var r: float = q["r"] * 45.0 * (0.7 + 0.3 * smoothstep(0.0, 0.12, t))
 		if T.has("mark"):
+			# (lightning burns its veins into the floor: the picture of its ground, small)
+			if T["mark"] == "ground":
+				_pic("ground", clampi(int(k * 4.0), 0, 3), screen(q["at"].x, q["at"].y), clampf(r / 88.0, 0.3, 0.8), 0.0, int(q["seed"]) % 2 == 0)
+				continue
 			var mark: String = str(T["mark"]) + str(int(q["seed"]) % 2)
 			var frames: int = _pics[mark]["at"].size() / 2
 			_pic(mark, clampi(int(k * k * frames), 0, frames - 1), screen(q["at"].x, q["at"].y), clampf(r / 40.0, 0.6, 1.2) if r > 34.0 else 0.8, 0.0, false)

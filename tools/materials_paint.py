@@ -76,7 +76,7 @@ def lies(name, R=88):
         f = []
         for a in np.linspace(0, 2 * np.pi, 9, endpoint=False): a += q.uniform(-0.25, 0.25); l = q.uniform(66, 90); f += bolt(q, (np.cos(a) * 5, np.sin(a) * 5), (np.cos(a) * l, np.sin(a) * l), 0.17, 4)
         V = struck(X, Y2, f, 0.62, (4, 5, 6, 7))
-    for gone in ((0.38, 0.48, 0.62, 0.78) if name == 'fire' else (0.3, 0.42, 0.55, 0.7) if name == 'venom' else (0, 0.22, 0.45, 0.7)):
+    for gone in ((0.38, 0.48, 0.62, 0.78) if name == 'fire' else (0, 0.22, 0.45, 0.7)):
         p = np.zeros((h, w), np.uint8); eat = gone * 1.1
         if name == 'fire':
             on = (A * 0.6 + B * 0.4 - 0.36 + np.minimum(rim, 0.6) * 0.42 - eat * 0.75 > 0) & (rim > 0); p[on & (seam > 1.7)] = 7; p[on & (seam > 1.7) & (seam < 3.6) & (B > 0.52)] = 6
@@ -89,8 +89,13 @@ def lies(name, R=88):
         elif name == 'lightning':
             p = np.where((V > 0) & (D < 1.02) & (C > gone * 0.95 - 0.1), V, 0).astype(np.uint8)
         else:
-            f = A2 * 0.8 + B * 0.2 - 0.46 + np.minimum(rim, 0.7) * 0.36 - eat * 0.7; f = np.where(rim > 0, f, -1); p[f > 0] = 7; p[f > 0.1] = 6; up = np.roll(f, 1, 0) <= 0
-            p[(f > 0) & up] = 5; p[(f > 0.17) & (f < 0.2) & (B > 0.5)] = 5   # (dark, in flat pieces: a lit edge above, no white dots)
+            # (ground without paving: it runs away from the middle in three thin rivulets, each with a side arm; they dry from their ends. A hand's breadth of it stands where it began)
+            for ang, far, lean in ((0.35, 78, 0.5), (2.5, 66, -0.6), (4.45, 84, 0.35)):
+                for part, a0, l, w0, k0 in ((0, ang, far, 3.0, 0), (1, ang + lean * 1.5, far * 0.36, 1.9, 0.45)):
+                    v = np.linspace(0, 1, 60); wob = np.cumsum(np.sin(v * 9 + ang * 3) * 0.03 + np.sin(v * 23 + ang) * 0.02) * 0.35; ox, oy = (np.cos(ang + wob[int(k0 * 59)]) * far * k0, np.sin(ang + wob[int(k0 * 59)]) * far * k0) if part else (0, 0)
+                    xs, ys = ox + np.cos(a0 + wob) * l * v, oy + np.sin(a0 + wob) * l * v; most = 1 - gone * 1.15
+                    for i in range(int(59 * max(0.05, most))): p[np.hypot(X - xs[i], (Y2 - ys[i]) * 0.8) < w0 * (1.1 - 0.75 * v[i]) * (0.75 + 0.5 * abs(np.sin(i * 0.4 + ang)))] = 6
+            pool = np.hypot(X + 2, Y2) + (B - 0.5) * 7; p[pool < 11 * (1 - gone * 0.6)] = 6; q2 = np.roll(p, 1, 0) == 0; p[(p == 6) & q2] = 7; p[(p == 6) & (np.roll(p, -1, 0) == 0)] = 4
         out.append(clean(p, 5))
     return out, ax, ay, 0
 

@@ -1,4 +1,4 @@
-## WHAT A WORD LEAVES BEHIND (check_swipe_true.gd --film=left [--floor=floor3]): the ground of each of the four, laid by the rules' own node, with one standing in it and one struck
+## WHAT A WORD LEAVES BEHIND (check_swipe_true.gd --film=left [--floor=floor3] [--just=venom: only that one, only new]): the ground of each of the four, laid by the rules' own node, with one standing in it and one struck
 ## beside it; today and new, at the same moments: <dir>/<today|new>_<thing>_<nn>.png (tools/left_sheet.py).
 extends RefCounted
 
@@ -15,10 +15,12 @@ func run(C) -> void:
 		C.first_of = "skeleton"
 	await C._place_him(2.0, 3)
 	var way: Vector2 = Iso.screen_dir_to_world(Vector2(1, 0.12).normalized()).normalized()
-	for on in [false, true]:
+	for on in ([true] if M._arg("just") != "" else [false, true]):
 		Swipe.ON = on
 		Kit.ON = on
 		for q in [["burn", "fire", "burn"], ["ice", "frost", "chill"], ["storm", "lightning", "shock"], ["venom", "poison", "venom"]]:
+			if M._arg("just") != "" and M._arg("just") != q[0]:
+				continue
 			h.fx.kit.clear()
 			h.fx.clear()
 			M._w_put(h, 0, "front", [q[1]])
