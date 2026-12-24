@@ -125,6 +125,23 @@ static func list_beside(png: String) -> Texture2D:
 	return Loader.list_of(cols.hex_encode().md5_text(), cols)
 
 
+## THE LONG LISTS THAT GO WITH THE FIGURES (their .json: which picture of a sheet is which), packed as the game is built (tools/pack_pictures.py `lists`): a fifth
+## of the room on the disk, word for word the same. Whoever reads one asks here, by the .json's own name, and need not know which of the two is in the app.
+static func words(json: String) -> String:
+	if not FileAccess.file_exists(json) and FileAccess.file_exists(_packed_words(json)):
+		var b := FileAccess.get_file_as_bytes(_packed_words(json))
+		return b.slice(4).decompress(b.decode_u32(0), FileAccess.COMPRESSION_ZSTD).get_string_from_utf8()
+	return FileAccess.get_file_as_string(json)
+
+
+static func words_here(json: String) -> bool:
+	return FileAccess.file_exists(json) or FileAccess.file_exists(_packed_words(json))
+
+
+static func _packed_words(json: String) -> String:
+	return json.replace("res://assets/", "res://assets/ink/") + ".zst"
+
+
 ## Such a sheet told of its list.
 static func told(tex: Texture2D, list: Texture2D) -> Texture2D:
 	if tex != null and not tex.has_meta(&"ink_list"):

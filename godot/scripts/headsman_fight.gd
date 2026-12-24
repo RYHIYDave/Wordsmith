@@ -112,7 +112,7 @@ static var _points = null
 
 static func lists_of() -> Dictionary:
 	if _lists == null:
-		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))
+		_lists = JSON.parse_string(preload("res://scripts/ink.gd").words(LISTS))
 	return _lists
 
 
@@ -206,7 +206,7 @@ func dawn() -> float:
 ## Where his edge (0) or his left hand (1) is in the picture shown now, screen dots from his floor point; null: he has no axe in it.
 func point(m, which: int):
 	if _points == null:
-		_points = JSON.parse_string(FileAccess.get_file_as_string(DIR + "headsman_fight_points.json"))
+		_points = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + "headsman_fight_points.json"))
 	var s := shown(m)
 	var l: String = s.get("list", m._list)
 	if not _points.has(l):

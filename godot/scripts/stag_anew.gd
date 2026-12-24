@@ -49,7 +49,7 @@ void fragment() {
 
 static func _all() -> Dictionary:
 	if _data == null:
-		_data = JSON.parse_string(FileAccess.get_file_as_string(LISTS))
+		_data = JSON.parse_string(preload("res://scripts/ink.gd").words(LISTS))
 	return _data
 
 

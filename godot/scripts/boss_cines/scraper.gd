@@ -308,7 +308,7 @@ void fragment() {
 	## (read as the hero comes near: one hero's line, and what the scene shows)
 	func _load() -> void:
 		ready_up = true
-		J = JSON.parse_string(FileAccess.get_file_as_string((DIR_ANEW if Pair.PAIR_ANEW else DIR) + ".json"))
+		J = JSON.parse_string(preload("res://scripts/ink.gd").words((DIR_ANEW if Pair.PAIR_ANEW else DIR) + ".json"))
 		for f in J["sheets"]:
 			sheets.append(load("res://assets/monsters/" + str(f)))
 		var cls: String = m.mgr.hero.cls

@@ -48,7 +48,7 @@ static func lists_of(name := "") -> Variant:
 	if name == Fight.DRAWN:
 		return Fight.lists_of()
 	if _lists == null:
-		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))[DRAWN]
+		_lists = JSON.parse_string(preload("res://scripts/ink.gd").words(LISTS))[DRAWN]
 	return _lists
 
 

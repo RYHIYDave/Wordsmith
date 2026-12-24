@@ -626,7 +626,7 @@ var stays_down := false
 
 
 func _ready() -> void:
-	var clips_all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))
+	var clips_all: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))
 	tails = Tails.new(BakedHero.tails_of(clips_all["tails"]))
 	# (ATTACK SPEED: the greatsword's pictures' own times, his Strike's blow picture among them, to clock them by his pace: _show)
 	_clips_gs = clips_all["warrior"]["lists"]

@@ -112,9 +112,9 @@ static func gone(m) -> Dictionary:
 	if not GQUEEN_ANEW_INTRO or Anew.DRAWN != "gqueen_fight" or m.mgr == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
 		return {}
 	var F := QN.hall_frame(m.mgr.main)
-	if F.is_empty() or not F["along_x"] or not FileAccess.file_exists("%s/%s.json" % [DIR, FIGURE]):
+	if F.is_empty() or not F["along_x"] or not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [DIR, FIGURE]):
 		return {}
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, FIGURE]))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, FIGURE]))
 	var sc := Scene.new()
 	sc.m = m
 	sc.F = F

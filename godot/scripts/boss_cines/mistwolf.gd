@@ -226,6 +226,7 @@ void fragment() {
 		him.material = mt
 		if WolfAnew.mine(m.art):
 			mt.set_shader_parameter("listed", true)
+			mt.set_meta("looks_up", true)
 			mt.set_shader_parameter("ink", load(WolfAnew.INK))
 		thick = maxf(thick, 0.6)
 

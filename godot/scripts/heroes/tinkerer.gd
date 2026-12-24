@@ -105,7 +105,7 @@ var rigs
 
 func _init(hero) -> void:
 	super(hero, "tinkerer")
-	G = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/golem.json"))
+	G = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/golem.json"))
 	TT = G["tune"]
 	GT = TT["golem"]
 	RK = G["rocket"]

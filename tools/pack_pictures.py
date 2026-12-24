@@ -7,6 +7,7 @@ in git (godot/assets/ink/).
   python3 tools/pack_pictures.py                 pack every sheet not packed yet, or whose PNG or list has changed; packs without a PNG go
   python3 tools/pack_pictures.py moth warrior    only the figures so named
   python3 tools/pack_pictures.py --check         every pack opened and held against its PNG, dot by dot; says which sheet has none
+  (--build also packs the long lists beside the sheets: `lists`)
   python3 tools/pack_pictures.py --build         for the build machines (CI set): nothing while ink.gd's PICTURE_LISTS is off; else packs all,
                                                  and, last of all, takes the packed PNGs away, so that they are not in the app twice
 
@@ -41,6 +42,8 @@ FOLDERS = ["monsters", "heroes", "heroes_anew", "brawler_anew", "companions", "f
 # (shown only through a shader of its own that ink.gd does not teach: heroes/demon_look.gd _shape)
 # (and the Demon's painted moves: places in demon-anew.json's own list, demon_inks.gd)
 OWN_SHADER = ["demon-shapes.json", "demon_moves.json", "demon_moves_big.json", "demon_moves_walk.json"]
+LIST_FOLDERS = ["monsters", "heroes", "heroes_anew", "brawler_anew"]
+LIST_LEAST = 200000
 LEVEL = int(os.environ.get("INK_LEVEL", "19"))
 HEAD = struct.Struct("<4sIIII16s16s")
 # (the file's format, which ink.gd knows it by: another mark for any change to what a pack holds)
@@ -446,6 +449,34 @@ def set_files(todo):
     return sorted({"%s/%s" % (os.path.dirname(r), f) for r, (_, f) in set_marks(sorted(in_sets(todo))).items()})
 
 
+def list_packed(f):
+    """A figure's .json packed (its length, then zstd), read back and held against itself; the .json goes only then."""
+    with open(f, "rb") as h:
+        was = h.read()
+    out = os.path.join(INK, os.path.relpath(f, ASSETS)) + ".zst"
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    z = zstandard.ZstdCompressor(level=19).compress(was)
+    with open(out + ".new", "wb") as h:
+        h.write(struct.pack("<I", len(was)) + z)
+    with open(out + ".new", "rb") as h:
+        b = h.read()
+    if struct.unpack("<I", b[:4])[0] != len(was) or zstandard.ZstdDecompressor().decompress(b[4:], max_output_size=len(was)) != was:
+        os.remove(out + ".new")
+        return 0, 0
+    os.replace(out + ".new", out)
+    os.remove(f)
+    return len(was), len(b)
+
+
+def lists():
+    """THE LONG LISTS (which picture of a sheet is which; ink.gd `words` reads them): a fifth of the room. Only those of LIST_LEAST and more, in the figures' folders:
+    whoever reads one of them asks ink.gd for it, not FileAccess."""
+    fs = [f for d in LIST_FOLDERS for f in sorted(glob.glob(os.path.join(ASSETS, d, "*.json"))) if os.path.getsize(f) >= LIST_LEAST]
+    with Pool(os.cpu_count()) as pool:
+        got = pool.map(list_packed, fs, chunksize=1)
+    print("LISTS: %d of %d packed, %.1f MB now %.1f" % (sum(1 for a, _ in got if a), len(fs), sum(a for a, _ in got) / 1048576, sum(b for _, b in got) / 1048576))
+
+
 def main():
     args = sys.argv[1:]
     build, only_check = "--build" in args, "--check" in args
@@ -502,6 +533,7 @@ def main():
             if n == 1000:
                 stop_at("take")
         print("PICTURES: %.1f MB of packed PNGs taken out of this build" % (gone / 1048576))
+        lists()
     return 0
 
 

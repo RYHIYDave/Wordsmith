@@ -139,7 +139,7 @@ static func hold(m) -> void:
 
 static func fx() -> Dictionary:
 	if _fx.is_empty():
-		_fx = JSON.parse_string(FileAccess.get_file_as_string(DIR + "princess_anew_fx.json"))
+		_fx = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + "princess_anew_fx.json"))
 	return _fx
 
 

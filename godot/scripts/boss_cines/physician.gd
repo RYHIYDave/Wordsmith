@@ -85,7 +85,7 @@ static func low(c, b: Dictionary) -> void:
 
 static func is_on(m) -> bool:
 	return PHYSICIAN_INTRO and load("res://scripts/boss_cine.gd").BOSS_INTROS and m.mgr != null and m.mgr.map != null and int(m.mgr.map.depth) == 14 \
-		and FileAccess.file_exists(DIR + "/physician_bed.json")
+		and preload("res://scripts/ink.gd").words_here(DIR + "/physician_bed.json")
 
 
 ## (his theatre is laid: by its look, with a dark of its own; or painted anew, house_anew.gd, which has both the table and the dark: `scene_dark`)
@@ -96,7 +96,7 @@ static func ready_in(look) -> bool:
 ## THE TABLE MADE READY, as he is set down on his floor (act2/physician.gd spawned): one to a floor.
 static func make_ready(m) -> void:
 	# (HIS NEW FIGHT, off, has the same table and lamp, his entrance or none: physician_fight.gd)
-	if not is_on(m) and not (load("res://scripts/physician_fight.gd").on() and m.mgr != null and m.mgr.map != null and int(m.mgr.map.depth) == 14 and FileAccess.file_exists(DIR + "/physician_bed.json")):
+	if not is_on(m) and not (load("res://scripts/physician_fight.gd").on() and m.mgr != null and m.mgr.map != null and int(m.mgr.map.depth) == 14 and preload("res://scripts/ink.gd").words_here(DIR + "/physician_bed.json")):
 		return
 	# (the house painted anew has its own table, and his lamp hangs over it from the first: only his scene brings the other)
 	if not is_on(m) and m.mgr.main != null and m.mgr.main.look != null and m.mgr.main.look.anew != null:
@@ -108,7 +108,7 @@ static func make_ready(m) -> void:
 
 ## A figure of the scene's and its pictures' places.
 static func figure(name: String) -> Array:
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, name]))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, name]))
 	return [BakedFigure.new(DIR, name, data["info"], false, false), data["pics"]]
 
 

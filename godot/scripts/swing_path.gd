@@ -51,8 +51,8 @@ static func of(group: String) -> Dictionary:
 	if _groups.has(group):
 		return _groups[group]
 	var out := {}
-	if FileAccess.file_exists(DIR % group):
-		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR % group))
+	if preload("res://scripts/ink.gd").words_here(DIR % group):
+		var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR % group))
 		var cam := []
 		for r in d["cam"]:
 			cam.append(Vector3(r[0], r[1], r[2]))
@@ -73,17 +73,17 @@ const PAINTED := {"mage": ["mage_moves", "paths"], "demon": ["demon_moves_swings
 static func _painted(group: String, out: Dictionary) -> void:
 	if not PAINTED.has(group) or not preload("res://scripts/painted_moves.gd").ON or out.is_empty():
 		return
-	var f: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/%s.json" % PAINTED[group][0]))
+	var f: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/%s.json" % PAINTED[group][0]))
 	# (the painters' own room, one for all: the head of tools/swing_paths.ts)
-	var room: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/demon_moves_swings.json"))
+	var room: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/demon_moves_swings.json"))
 	var cam := []
 	for r in room["cam"]:
 		cam.append(Vector3(r[0], r[1], r[2]))
 	var of_: Dictionary = f["weapons"][PAINTED[group][1]] if f.has("weapons") else f[PAINTED[group][1]]
 	var names: Dictionary = f.get("names", {})
 	if group == "demon":
-		names = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/demon_moves.json"))["names"]
-		names.merge(JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/demon_moves_walk.json"))["names"])
+		names = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/demon_moves.json"))["names"]
+		names.merge(JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/demon_moves_walk.json"))["names"])
 	for key in of_:
 		for c: Dictionary in (of_[key] if of_[key] is Array else [of_[key]]):
 			var n: int = int(c["list"]) if c.has("list") else (int(names[key]) if names.has(key) else (int(key) if str(key).is_valid_int() else -1))

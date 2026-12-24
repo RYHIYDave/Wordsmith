@@ -57,7 +57,7 @@ var _anim_t := 0.0
 func _init(hero, c := "") -> void:
 	h = hero
 	cls = c if c != "" else str(hero.cls)
-	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))
+	var all: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))
 	clips = all
 	C = all[cls]
 	T = {"tune": all["tune"]}

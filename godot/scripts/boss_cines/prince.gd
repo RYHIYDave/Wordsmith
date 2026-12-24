@@ -69,7 +69,7 @@ static func scene_of(m):
 
 
 static func figure(name: String):
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, name]))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, name]))
 	return BakedFigure.new(DIR, name, data["info"])
 
 
@@ -82,7 +82,7 @@ static func own_figure() -> void:
 static func alone(m) -> Dictionary:
 	if not PRINCE_INTRO or m.mgr == null or m.mgr.map == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
 		return {}
-	if not m.mgr.map.walkable(floori(SPOT.x), floori(SPOT.y)) or not FileAccess.file_exists(DIR + "/prince_entrance.json"):
+	if not m.mgr.map.walkable(floori(SPOT.x), floori(SPOT.y)) or not preload("res://scripts/ink.gd").words_here(DIR + "/prince_entrance.json"):
 		return {}
 	var own = load("res://scripts/boss_cines/prince.gd")
 	var sc := Scene.new()
@@ -94,11 +94,11 @@ static func alone(m) -> Dictionary:
 	# (HIS NEW FIGHT, off: its body here too, a fifth larger, in the great cloak: src/art/prince_fight_entrance.ts)
 	var who := PrinceAnew.ENTRANCE_FIGHT if PrinceAnew.PRINCE_ANEW and PrinceAnew.PRINCE_FIGHT else "prince_anew_entrance" if PrinceAnew.PRINCE_ANEW else "prince_entrance"
 	sc.props = own.figure(who + "_props")
-	sc.pics = JSON.parse_string(FileAccess.get_file_as_string("%s/%s_props.json" % [DIR, who]))["pics"]
+	sc.pics = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s_props.json" % [DIR, who]))["pics"]
 	m.art = own.figure(who)
 	if PrinceAnew.PRINCE_ANEW:
 		sc.palms = []
-		for q in JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, who]))["palm"]:
+		for q in JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, who]))["palm"]:
 			sc.palms.append(Vector2(q[0], q[1]))
 	m.set_meta("prince_scene", sc)
 	m.mgr.add_child(sc)

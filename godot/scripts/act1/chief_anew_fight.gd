@@ -116,7 +116,7 @@ static func say(on, name: String) -> void:
 
 static func thing(name: String) -> Sprite2D:
 	if _things.is_empty():
-		_things = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/chief_anew_things.json"))
+		_things = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/chief_anew_things.json"))
 		_sheet = load("res://assets/monsters/chief_anew_things.png")
 	var n := Sprite2D.new()
 	n.texture = _sheet
