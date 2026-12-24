@@ -181,13 +181,13 @@ function lady(st: Stage, map: (p: V3) => V3, swing: number, low: number, lag: nu
   arm([X + lean, 5, sh], mix([X - 4, 15, sh + 2], [X + lean - 2, 15, sh - 9]), mix([13, 18, 67], [X + 1, 26, sh - 21]));
 }
 /** The two of them turned on the floor so that they are longest side by side and pass quickly one behind the other: how much further round than he is himself. */
-const apart = (yaw: number): number => -21 * Math.sin(2 * (TURN - 45 + yaw) * D);
+export const apart = (yaw: number): number => -21 * Math.sin(2 * (TURN - 45 + yaw) * D);
 
 /** How long a shadow lies (tiles to a hundred of his lengths), how much broader than he is, and where his feet are from the window's foot (tiles). They lie as the light does, straight down the screen, and across it: as a man's picture in a polished floor. */
 export const CAST = { long: 5.7, wide: 1.42, x: 4.4, y: 4.2 } as const;
 let light: Px | null = null;
 /** ONE PICTURE OF THE FLOOR'S SHADOWS: dark where they lie, and only in the light. */
-function cast(shapes: ReadonlyArray<{ px: Px; off: number; a: number }>): Px {
+export function cast(shapes: ReadonlyArray<{ px: Px; off: number; a: number }>): Px {
   light ??= windowLight();
   const out = new Px(POOL.w, POOL.h);
   for (let y = 0; y < POOL.h; y++)
@@ -213,7 +213,7 @@ function cast(shapes: ReadonlyArray<{ px: Px; off: number; a: number }>): Px {
 }
 /** (THE PRINCE PAINTED ANEW casts his own: tools/prince_anew_entrance_bake.ts) */
 export const HIS: { paint: ((t: number, offer: boolean, deg: number, bare: boolean) => Px) | null; t: number; offer: boolean } = { paint: null, t: 0, offer: false };
-function his(pose: P, say: Say, bare = false, more = 0): Px {
+export function his(pose: P, say: Say, bare = false, more = 0): Px {
   if (HIS.paint) return HIS.paint(HIS.t, HIS.offer, TURN - 45 + more, bare);
   const st = stage('side' as PaintView, SIDE.ax, SIDE.ay, SIDE);
   const v = spin(TURN - 45 + more);
@@ -222,7 +222,7 @@ function his(pose: P, say: Say, bare = false, more = 0): Px {
   if (say.fling > 0 && !bare) for (const g of tails(s, say)) weave(st.part(0), st, g.map((r) => r.map(v)), VELVET, VELVET, null);
   return st.whole(null);
 }
-function hers(yaw: number, swing: number, low: number, lag: number): Px {
+export function hers(yaw: number, swing: number, low: number, lag: number): Px {
   const st = stage('side' as PaintView, SIDE.ax, SIDE.ay, SIDE);
   const v = spin(TURN - 45 + yaw + apart(yaw));
   lady(st, v, swing, low, lag);

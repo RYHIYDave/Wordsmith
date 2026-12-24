@@ -133,7 +133,7 @@ static func lists_of(name := "") -> Variant:
 			_fight_lists = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/cantor_fight_lists.json"))
 		return _fight_lists[name]
 	if _lists == null:
-		_lists = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/cantor_anew.json"))["info"][FIGURE]
+		_lists = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/cantor_anew.json"))["info"][FIGURE]
 	return _lists
 
 

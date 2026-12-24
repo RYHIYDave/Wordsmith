@@ -1,0 +1,49 @@
+// THE TROLL CHIEFTAIN PAINTED ANEW, HIS ARRIVAL (godot/scripts/boss_cines/warchief.gd; the beats, their times and the way he turns as in
+// art/side_arrivals_acts.ts): he sits at his meat, his back to us; stops; lays the haunch down; and gets up, all at once, round, the tree over his head.
+import { Solid7, along, ramp7 } from './anew_solid';
+import { greatHaunch, STAND, paintCa, paintSolid } from './chief_anew';
+import type { Hang, Pose, Shown } from './chief_anew';
+import { beats, frameOf, CA_MOVES, onHisFeet } from './chief_anew_moves';
+import { CHIEFT, chiefTurn, mirrored } from './side_arrivals_acts';
+import { mul, norm } from './skeleton';
+import type { V3 } from './skeleton';
+
+export const SCENE_CANVAS = { w: 660, h: 660, ax: 330, ay: 500 };
+const SITS: Pose = { ...STAND, hip: [-4, 0, -27], lean: 24, twist: 6, hu: 0, ht: 8, jaw: 0.3, footL: [27, 22, 5], footR: [27, -22, 5], fistR: [18, -46, 41], dir: norm([0.62, -0.77, 0.1]), fistL: [35, 20, 75], elL: [-0.2, 1, -0.7] };
+const idle0 = frameOf(CA_MOVES.idle, 0);
+const act = beats(CHIEFT.long, [
+  [CHIEFT.act, SITS], [0.6, { hu: 18, jaw: 0, lean: 14 }], [0.78, { ht: -10 }],
+  [CHIEFT.drop, { fistL: [26, 50, 34], lean: 32, twist: 14, hu: 2, ht: 20 }], [1.14, { fistL: [36, 32, 32], twist: 0, ht: 0 }],
+  [CHIEFT.heave, { hip: [6, 0, -27], lean: 50, hu: -8, footL: [13, 24, 5], footR: [-5, -24, 5], fistR: [26, -44, 36], dir: norm([0.6, -0.78, -0.05]), fistL: [44, 30, 32], jaw: 0.1 }],
+  // (up: hips, back, and the tree last, torn round over his head)
+  [1.4, { hip: [4, 0, -8], lean: 28, twist: 22, hu: 0, fistR: [20, -50, 66], dir: norm([0.1, -0.98, 0.15]), fistL: [32, 44, 46], jaw: 0.5 }, 'in'],
+  [CHIEFT.up, { hip: [0, 0, 4], lean: -14, twist: -10, hu: 8, hf: 3, fistR: [6, -48, 112], dir: norm([-0.35, -0.42, 0.84]), fistL: [22, 58, 74], open: 1, elL: [-0.5, 0.6, -1], jaw: 0.3, footL: [16, 25, 5], footR: [-12, -24, 5] }, 'lin'],
+  // (no roar: he stands there over you, breathing, and looks)
+  [1.64, { hip: [5, 0, -8], lean: 16, hu: 2, jaw: 0.12 }], [1.95, { hip: [3, 0, -4], lean: 8, hu: 4, ht: -6, jaw: 0.2 }], [2.45, { hip: [3, 0, -5], lean: 11, hu: 3, ht: 6, jaw: 0.12 }],
+  [CHIEFT.down, { hip: [5, 0, -9], lean: 20, twist: 0, hu: 6, ht: 4, jaw: 0.2, open: 0.6, fistR: [32, -36, 64], dir: norm([-0.74, -0.14, 0.62]), fistL: [22, 46, 50], elL: STAND.elL }, 'in'],
+  [3.3, idle0.p],
+], undefined, SITS, idle0.p);
+
+/** `t` seconds of his scene; `mirror`: played the other way round (painted so); `sits`: before it, chewing (`chew` 0 to 1). */
+export function chiefAnewShot(t: number, mirror: boolean, sits = false, chew = 0): Shown {
+  let p = sits ? SITS : act(t);
+  const lag = (q: number): Pose => act(Math.max(CHIEFT.act, q));
+  if (sits) {
+    // (a pull at the meat with his whole back, and chewing)
+    const a = chew * 2 * Math.PI, pull = Math.max(0, Math.sin(a));
+    p = { ...p, breath: 0.5 + 0.5 * Math.sin(a), lean: 24 - 6 * pull, hu: 10 * pull, jaw: 0.3 + 0.3 * Math.sin(a * 2), fistL: [35 - 1.5 * Math.sin(a), 20, 75 - 6 * pull] };
+  }
+  const turn = chiefTurn(sits ? 0 : t);
+  p = { ...onHisFeet(p), turn: mirror ? mirrored(turn) : turn };
+  // (what hangs comes a tenth of a second after him)
+  const b = lag(t - 0.1), d = sits ? 0 : 1, dz = (b.hip[2] - p.hip[2]) * 0.5 * d, dl = (b.lean - p.lean) * 0.12 * d, spin = sits ? 0 : (chiefTurn(t) - chiefTurn(t - 0.07)) / 0.07 / 600, cl = (v: number, m: number): number => Math.max(-m, Math.min(m, v));
+  const last = t >= CHIEFT.long - 0.3, hang: Hang = last ? idle0.hang : { belly: [cl(dl, 3), 0, cl(dz, 5)], cheek: [0, 0, cl(dz * 0.4, 2.6)], hide: [cl(-dl * 2, 8), 0, cl(dz * 1.6, 12)], kilt: [0, 0, cl(dz, 8)], fling: cl(spin, 1) };
+  return paintCa({ p, hang, t, meat: sits || t < CHIEFT.drop }, 'front', SCENE_CANVAS);
+}
+/** The great haunch by itself, turning over as it flies out of his hand. */
+export function haunchAnew(deg: number): Shown {
+  const b = new Solid7(), a = (deg * Math.PI) / 180, m = b.stuff({ ramp: ramp7('#280c1c', '#4a1424', '#702430', '#98403a', '#bc664c', '#dc986c', '#f6d0a0'), gain: 1.5, lift: 0.02 }), w = b.stuff({ ramp: ramp7('#2c2440', '#51465c', '#827678', '#b0a698', '#d6ceb8', '#f0ead6', '#fffff4'), gain: 1.5, lift: 0.08 });
+  const X = norm([Math.cos(a) * 0.7, Math.cos(a) * 0.7, Math.sin(a)] as V3), q = norm([0.5, -0.5, 0.4] as V3), d = X[0] * q[0] + X[1] * q[1] + X[2] * q[2];
+  greatHaunch(b, m, w, [-X[0] * 28, -X[1] * 28, 20 - X[2] * 28], X, norm([q[0] - X[0] * d, q[1] - X[1] * d, q[2] - X[2] * d] as V3));
+  return paintSolid(b, 'front', { w: 300, h: 300, ax: 150, ay: 190 }, false);
+}

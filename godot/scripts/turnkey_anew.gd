@@ -151,7 +151,7 @@ static func held_key() -> Texture2D:
 ## How the pictures of what leaves him are laid out (tools/turnkey_key_things_bake.ts).
 static func fx() -> Dictionary:
 	if _fx == null:
-		_fx = JSON.parse_string(FileAccess.get_file_as_string(ROW + "irons_anew.json"))
+		_fx = JSON.parse_string(preload("res://scripts/ink.gd").words(ROW + "irons_anew.json"))
 	return _fx
 
 

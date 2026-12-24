@@ -79,7 +79,7 @@ var train = null
 
 static func hems() -> Dictionary:
 	if _hems.is_empty():
-		_hems = JSON.parse_string(FileAccess.get_file_as_string(DATA))["hems"]
+		_hems = JSON.parse_string(preload("res://scripts/ink.gd").words(DATA))["hems"]
 	return _hems
 
 

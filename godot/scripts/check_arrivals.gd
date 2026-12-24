@@ -8,8 +8,8 @@ extends RefCounted
 const Iso := preload("res://scripts/iso.gd")
 const Cine := preload("res://scripts/boss_cine.gd")
 const Arrival := preload("res://scripts/arrival.gd")
-const WHERE := {"stoker": ["floor3", "stoker", "STOKER_ARRIVES"], "keys": ["floor5", "keyblade", "KEYS_ARRIVE"], "chief": ["floor9", "warchief", "CHIEF_ARRIVES"], "wolf": ["floor9", "mistwolf", "WOLF_ARRIVES"]}
-const SNAPS := {"stoker": [0.45, 1.0, 1.42, 1.75, 2.1, 2.5, 3.0, 3.55], "keys": [0.55, 0.8, 1.1, 1.6, 2.0, 2.3, 2.95, 3.6], "chief": [0.4, 1.05, 1.36, 1.55, 1.8, 2.3, 2.8, 3.6], "wolf": [0.35, 0.9, 1.4, 1.85, 2.0, 2.3, 2.8, 3.6]}
+const WHERE := {"turnkey": ["floor2", "turnkey", "TURNKEY_COMES"], "stoker": ["floor3", "stoker", "STOKER_ARRIVES"], "keys": ["floor5", "keyblade", "KEYS_ARRIVE"], "chief": ["floor9", "warchief", "CHIEF_ARRIVES"], "wolf": ["floor9", "mistwolf", "WOLF_ARRIVES"]}
+const SNAPS := {"turnkey": [0.1, 0.72, 1.2, 1.7, 2.1, 2.4, 2.85, 3.6], "stoker": [0.45, 1.0, 1.42, 1.75, 2.1, 2.5, 3.0, 3.55], "keys": [0.55, 0.8, 1.1, 1.6, 2.0, 2.3, 2.95, 3.6], "chief": [0.4, 1.05, 1.36, 1.55, 1.8, 2.3, 2.8, 3.6], "wolf": [0.35, 0.9, 1.4, 1.85, 2.0, 2.3, 2.8, 3.6]}
 
 var M
 var h
@@ -26,7 +26,7 @@ func _line(ok: bool, what: String) -> void:
 
 func _of(kind: String):
 	for m in M._monsters.list:
-		if is_instance_valid(m) and m.kind == kind and not m.dead:
+		if is_instance_valid(m) and Cine.kind_of(m) == kind and not m.dead:
 			return m
 	return null
 

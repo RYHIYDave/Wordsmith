@@ -144,7 +144,7 @@ static func eyes(who: Sprite2D, at: Array) -> void:
 
 
 static func plan() -> Dictionary:
-	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/warden_cells.json"))
+	var all: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/warden_cells.json"))
 	return all["hall"].get(str(preload("res://scripts/new_floor.gd").pick.get("floor1", "floor1v4")), {})
 
 

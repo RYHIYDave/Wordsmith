@@ -189,7 +189,7 @@ class _Stand extends Node2D:
 
 func _ready() -> void:
 	var look_name := "golem_wheel" if WHEEL_LOOK or wheel_look_now else "golem"
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Anew.file(look_name + ".json")))
+	var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(Anew.file(look_name + ".json")))
 	GRUN_ROUND = int(d.get("runN", 16))
 	_gpics = d["pics"]
 	_clips = d["clips"]
@@ -209,7 +209,7 @@ func _ready() -> void:
 		_gsheets.append(null)
 	CH = d["charge"]
 	paint = Paint.new(CH)
-	var f: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Anew.file("tinkerer_fx.json")))
+	var f: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(Anew.file("tinkerer_fx.json")))
 	_fpics = f["pics"]
 	for c in f["brew"]:
 		BREW.append(Color(c))

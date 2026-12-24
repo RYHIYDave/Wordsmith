@@ -45,12 +45,12 @@ static func figure_of(figure: String) -> String:
 
 static func lists_of(_name := "") -> Variant:
 	if _lists == null:
-		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS % DRAWN))[DRAWN]
+		_lists = JSON.parse_string(preload("res://scripts/ink.gd").words(LISTS % DRAWN))[DRAWN]
 	return _lists
 
 
 static func mine(art) -> bool:
-	return art != null and (art.name == DRAWN or art.name == SCENE)
+	return art != null and (art.name == DRAWN or art.name == SCENE or art.name == "gqueen_fight_entrance")
 
 
 static func top(sprite: CanvasItem, _name := "") -> float:

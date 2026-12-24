@@ -242,7 +242,7 @@ func _look(dt: float) -> void:
 
 ## (while his entrance has him his iron is his entrance's)
 func _hidden() -> bool:
-	return m.cine != null and is_instance_valid(m.cine)
+	return not is_instance_valid(m) or m.cine != null and is_instance_valid(m.cine)
 
 
 func _stands(dt: float) -> void:

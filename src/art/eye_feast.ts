@@ -157,6 +157,7 @@ const swallow = (i: number): Shot => {
 };
 /** HIS END: the eye is gone; the two halves slide apart and down like wax. Its place as FRONT's. */
 const N_MELT = 16;
+const N_LOOM = 20;
 const melt = (i: number): Shot => {
   const k = i / (N_MELT - 1), s = him(front(0, 8, lerp(56, 84, sm(0.05, 0.8, k)), { p: [0, FRONT[1] - 95 * sm(0.55, 1, k), 0], lids: 1 - sm(0, 0.4, k) }), [lamp(0, 20, 150, 1 - k)]);
   // (what is high runs down, the more the longer; it widens as it comes to the water)
@@ -218,6 +219,10 @@ export const GROUPS: Record<string, Group> = {
   chew: { fps: 10, n: 8, shot: (i) => him(shut(i, 8, { open: [6 + 5 * Math.max(0, loopA(i, 8)), 6 + 5 * Math.max(0, loopA(i, 8, 2))], ax: lean(0.05 * loopA(i, 8, 0.6), 0.05), lids: 0.6 })) },
   // he splits: a tear, then all at once, past his measure and back
   split: { fps: 15, n: 8, shot: (i) => { const o = [7, 10, 19, 34, 52, 67, 66, 62][i]; return him({ ...front(0, 8, o), hill: 1 - sm(4, 34, o), face: lerp(40, 32, i / 7), p: [0, lerp(SHUT[1], FRONT[1], i / 7), lerp(SHUT[2], 0, i / 7)] }); } },
+  // (his entrance, boss_cines/eye_anew.gd) what one took for the far bank rises, slowly: a low hump of it, higher, and near its height it tears open; its
+  // last is `gape`'s first
+  looms: { fps: 10, n: N_LOOM, shot: (i) => { const k = i / (N_LOOM - 1), o = lerp(5, 58, sm(0.52, 1, k) ** 1.4), y = lerp(-236, 0, 1 - (1 - k) ** 1.35), q = sm(0.52, 1, k), w = Math.sin(i * 0.8) * (1 - k);
+    return him({ ...front(0, 8, o), hill: 1 - sm(4, 34, o), face: lerp(40, 32, q), p: [2 * w, lerp(SHUT[1], FRONT[1], q) + 5 * Math.sin(1) * q + y, lerp(SHUT[2], 0, q)], ax: lean(0.03 * w + 0.012 * Math.sin(2) * q, 0.06), lids: k < 0.6 ? 0.15 : 1 }); } },
   gape: { fps: 8, n: 8, shot: (i) => him(front(i, 8, 58 + 1.6 * loopA(i, 8, 0.7), { lids: i === 3 ? 0.2 : 1 })) },
   // he throws up what he does not like: drawn back and up, then thrown forward, both halves flat
   spit: { fps: 14, n: 11, shot: (i) => { const g = [0.2, 0.6, 0.95, 1, 0.4, 0, 0, 0, 0, 0, 0][i], o = [0, 0, 0, 0, 0.6, 1, 1, 0.8, 0.5, 0.25, 0][i]; return him(front(0, 8, 60 - 26 * g + 12 * o, { hill: 0.1 * g, ax: lean(0, 0.06 - 0.16 * g + 0.34 * o), p: [0, FRONT[1] + 26 * g - 34 * o, -20 * g + 26 * o] })); } },

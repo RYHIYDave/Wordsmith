@@ -48,7 +48,7 @@ var _kind := -1
 
 static func _read() -> void:
 	if D.is_empty():
-		var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/demon-anew.json"))["inks"]
+		var j: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/demon-anew.json"))["inks"]
 		var of := func(l: Array) -> PackedColorArray: return PackedColorArray(l.map(func(c): return Color.html(c)))
 		D = {"low": of.call(j["low"]), "hot": of.call(j["hot"]), "kinds": j["kinds"].map(func(k): return k.map(func(e): return [int(e[0]), Color.html(e[1]), Color.html(e[2])]))}
 

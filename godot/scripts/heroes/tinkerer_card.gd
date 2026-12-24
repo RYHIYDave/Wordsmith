@@ -32,7 +32,7 @@ var _was := -1
 
 func _init() -> void:
 	RL.irons()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Anew.file("tinkerer_fx.json")))
+	var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(Anew.file("tinkerer_fx.json")))
 	var tex: Texture2D = load(Ink.path(Anew.file("tinkerer_fx-0.png")))
 	var img: Image = Ink.image(tex) if Ink.listed(tex) else tex.get_image()
 	if img.is_compressed():

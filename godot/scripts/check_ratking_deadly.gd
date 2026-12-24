@@ -136,7 +136,7 @@ func run(main, hero, d: String) -> void:
 	if M._arg("censharm") != "":
 		load("res://scripts/act2/censor_fight.gd").HARM = float(M._arg("censharm"))
 	kind = M._arg("boss") if M._arg("boss") != "" else "ratking"
-	var floor_n: int = {"mistwolf": 9, "stag": 9, "queen": 7, "cantor": 8, "crier": 11, "ratking": 12, "scraper": 13, "physician": 14, "censor": 15, "princess": 16, "prince": 17, "gqueen": 18, "gking": 19, "moth": 20}[kind]
+	var floor_n: int = {"warchief": 9, "mistwolf": 9, "stag": 9, "queen": 7, "cantor": 8, "crier": 11, "ratking": 12, "scraper": 13, "physician": 14, "censor": 15, "princess": 16, "prince": 17, "gqueen": 18, "gking": 19, "moth": 20}[kind]
 	var classes: PackedStringArray = (OS.get_environment("WS_PROFILE_CLS") if OS.has_environment("WS_PROFILE_CLS") else "warrior brawler mage ranger warlock tinkerer").split(" ", false)
 	var fights := int(OS.get_environment("WS_RK_FIGHTS")) if OS.has_environment("WS_RK_FIGHTS") else 2
 	var all := ["warrior", "brawler", "mage", "ranger", "warlock", "tinkerer"]
@@ -160,10 +160,19 @@ func run(main, hero, d: String) -> void:
 				var gaps := {}
 				for o in _opens:
 					gaps[o[0]] = snappedf(minf(float(gaps.get(o[0], 99.0)), float(o[1])), 0.01)
+				# (each move of his: how often begun, and how many of those struck)
+				var used := {}
+				for id in r["begun_ids"]:
+					var k := str(id).trim_prefix(kind + ":")
+					used[k] = [int(used.get(k, [0, 0])[0]) + 1, 0]
+				for b in r["blows"]:
+					var k := str(b["mv"]).trim_prefix(kind + ":")
+					if int(b["idx"]) == 1 and used.has(k):
+						used[k][1] += 1
 				var made := {}
 				for b in r["begun_ids"]:
 					made[str(b)] = int(made.get(str(b), 0)) + 1
-				print("RKDEADLY " + JSON.stringify({"made": made, "hit": Tally.tally if kind == "cantor" else _hits, "cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
+				print("RKDEADLY " + JSON.stringify({"used": used, "made": made, "hit": Tally.tally if kind == "cantor" else _hits, "cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
 					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix(kind + ":"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)]), "warned": least, "stood": gaps,
 					"mate": (r["mate"]["blows"] if r.has("mate") and r["mate"].has("blows") else []).map(func(b): return [str(b["mv"]), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)])}))
 	print("RKDEADLY done")

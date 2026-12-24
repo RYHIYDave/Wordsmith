@@ -144,7 +144,7 @@ func _to(fl: int) -> void:
 ## The moment held: the screen as it is with her today and with her new, side by side.
 func _beside(sets: Dictionary) -> void:
 	Engine.time_scale = 0.0
-	var tails: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))["tails"]
+	var tails: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))["tails"]
 	var was: Dictionary = {}
 	for id in h.tails.chains:
 		was[id] = h.tails.chains[id]["def"]

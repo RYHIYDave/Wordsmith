@@ -80,7 +80,7 @@ static func scene_of(m):
 
 
 static func json(name: String) -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, name]))
+	return JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, name]))
 
 
 ## WHERE HE STANDS AT HIS PAGE: in the open middle of the room's near half, eight tiles from where his fight has him wait. There the lectern
@@ -90,7 +90,7 @@ const OFF := Vector2(-4.0, 7.0)
 static func place(m) -> Dictionary:
 	if not CENSOR_INTRO or m.mgr == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
 		return {}
-	if not FileAccess.file_exists("%s/%s.json" % [DIR, figure("censor_entrance")]):
+	if not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [DIR, figure("censor_entrance")]):
 		return {}
 	var sc := Scene.new()
 	sc.m = m

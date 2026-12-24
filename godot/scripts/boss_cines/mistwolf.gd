@@ -72,7 +72,8 @@ void fragment() {
 	vec4 c = listed ? texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint : texture(TEXTURE, UV) * COLOR;
 	if (c.a > 0.5) {
 		float run = h(vec2(floor(p.x / 3.0), 7.0));
-		float y = fract((p.y / 46.0) - clock * (1.6 + run * 1.8) + run * 9.0);
+		// (each thread's place its own: told by its speed alone, all of them stood in one row as he came up)
+		float y = fract((p.y / 46.0) - clock * (1.6 + run * 1.8) + h(vec2(floor(p.x / 3.0), 23.0)));
 		if (run < wet * 0.3 && y < 0.1 + wet * 0.2) c.rgb = mix(c.rgb, y < 0.08 ? vec3(0.96, 0.96, 1.0) : vec3(0.78, 0.77, 0.88), 0.85);
 		if (p.y > edge - 7.0) c.rgb = mix(c.rgb, vec3(0.88, 0.88, 0.95), 0.75);
 	}
@@ -225,6 +226,7 @@ void fragment() {
 		him.material = mt
 		if WolfAnew.mine(m.art):
 			mt.set_shader_parameter("listed", true)
+			mt.set_meta("looks_up", true)
 			mt.set_shader_parameter("ink", load(WolfAnew.INK))
 		thick = maxf(thick, 0.6)
 

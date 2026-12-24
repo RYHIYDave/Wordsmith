@@ -733,7 +733,7 @@ func _become(m, figure: String) -> void:
 func _want(m, figure: String) -> void:
 	var dir: String = m.mgr._figures_dir
 	var drawn: String = Anew.figure_of(figure)
-	if not FileAccess.file_exists("%s/%s.json" % [dir, drawn]) or not (drawn != figure or m.mgr._info.has(figure)):
+	if not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [dir, drawn]) or not (drawn != figure or m.mgr._info.has(figure)):
 		return
 	var info := {drawn: Anew.info()[drawn] if drawn != figure else m.mgr._info[figure]}
 	var made := {"fig": null}

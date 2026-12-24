@@ -1661,6 +1661,11 @@ func _ready() -> void:
 	# (and his new entrance, off: `--wardenanewintro=1`: boss_cines/warden_anew.gd)
 	if _arg("wardenanewintro") != "":
 		load("res://scripts/boss_cines/warden_anew.gd").WARDEN_ANEW_INTRO = _arg("wardenanewintro") == "1"
+	# (the Queen of glass and the Drowned Eye coming in with their new fights' bodies, off: boss_cines/gqueen_anew.gd, eye_anew.gd)
+	if _arg("gqueenanewintro") != "":
+		load("res://scripts/boss_cines/gqueen_anew.gd").GQUEEN_ANEW_INTRO = _arg("gqueenanewintro") == "1"
+	if _arg("eyeanewintro") != "":
+		load("res://scripts/boss_cines/eye_anew.gd").EYE_ANEW_INTRO = _arg("eyeanewintro") == "1"
 	# (his entrance, off, and only with him drawn anew: `--wardenintro=1`: boss_cines/warden.gd)
 	if _arg("wardenintro") != "":
 		load("res://scripts/boss_cines/warden.gd").WARDEN_INTRO = _arg("wardenintro") == "1"
@@ -1845,9 +1850,9 @@ func _ready() -> void:
 		if not PrisonWhole.Places.ON.has(10):
 			PrisonWhole.Places.ON = PrisonWhole.Places.ON + [10]
 	# (their life by which hero comes: `--whocomes=0` without: who_comes.gd)
-	# (and how long they last, his to say, off: `--bosslife=1`: who_comes.gd LIFE_FOR_LENGTH)
-	if _arg("bosslife") != "":
-		preload("res://scripts/who_comes.gd").LIFE_FOR_LENGTH = _arg("bosslife") == "1"
+	# (and how long they last: about a minute, the four big ones up to two, his word of 24 Dec 2026: with the new fights on, `--bosslife=0` without: who_comes.gd
+	# LIFE_FOR_LENGTH, which only the new fights read)
+	preload("res://scripts/who_comes.gd").LIFE_FOR_LENGTH = _arg("bosslife") == "1" or (_arg("bosslife") == "" and not _arg("newfights") in ["", "0"])
 	if _arg("whocomes") != "":
 		preload("res://scripts/who_comes.gd").ON = _arg("whocomes") == "1"
 	# (THE PRISON TOWN PAINTED ANEW, off till his yes: town_anew.gd, `--townanew=1` for a run)
@@ -2431,6 +2436,9 @@ func _screen_start() -> void:
 	_turn()
 	get_tree().root.size_changed.connect(fit_screen)
 	get_tree().process_frame.connect(_watch_window)
+	# (a check's: `--unread=1` names any packed picture shown through a material that does not read it: a black box)
+	if _arg("unread") == "1":
+		get_tree().process_frame.connect(_watch_unread)
 	fit_screen()
 
 
@@ -3772,6 +3780,18 @@ func _notification(what: int) -> void:
 ## (the window's size as last fitted to: fit_screen again whenever it changes, maximized, dragged or restored, as the root's own
 ## size_changed does not always say so; looked at every frame, the game held or not (the splash and the start screen hold it))
 var _win_seen := Vector2i.ZERO
+
+
+var _unread_said := {}
+
+
+func _watch_unread() -> void:
+	if Engine.get_process_frames() % 5 != 0 or not is_inside_tree():
+		return
+	for u in preload("res://scripts/ink.gd").unread(get_tree().root):
+		if not _unread_said.has(u):
+			_unread_said[u] = true
+			print("UNREAD ", u)
 
 
 func _watch_window() -> void:
@@ -5449,7 +5469,7 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 	print("FOEWORDS %s: %s %s" % [name, line, "OK" if ok else "WRONG"])
 
 
-const ANEW_CHECKS := {"eyeanew": "check_eye_anew", "eyefeast": "check_eye_feast", "bosslife": "check_boss_life", "wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingking": "check_ratking_king",
+const ANEW_CHECKS := {"chiefanew": "check_chief_anew", "eyeanew": "check_eye_anew", "eyefeast": "check_eye_feast", "bosslife": "check_boss_life", "wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingking": "check_ratking_king",
 	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew", "physicianfight": "check_physician_fight",
 	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "queenanew": "check_queen_anew",
 	"stokeranew": "check_stoker_anew", "gqueenfight": "check_gqueen_fight", "gqueendeadly": "check_gqueen_deadly", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small",

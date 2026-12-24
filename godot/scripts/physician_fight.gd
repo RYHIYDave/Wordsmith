@@ -32,14 +32,14 @@ static func flags(arg: Callable) -> void:
 
 static func lists_of() -> Variant:
 	if _lists == null:
-		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))[DRAWN]
+		_lists = JSON.parse_string(preload("res://scripts/ink.gd").words(LISTS))[DRAWN]
 	return _lists
 
 
 ## Where the middle of his glass, the needle's point and his lens are in a picture of his: [mid, tip, lens], dots from his floor point; [] if he has none.
 static func keys_of(list: String, side: int, i: int) -> Array:
 	if _keys == null:
-		_keys = JSON.parse_string(FileAccess.get_file_as_string(KEYS))
+		_keys = JSON.parse_string(preload("res://scripts/ink.gd").words(KEYS))
 	var L = _keys.get(list)
 	if L == null or side >= L.size() or L[side] == null or i >= L[side].size() or L[side][i] == null:
 		return []

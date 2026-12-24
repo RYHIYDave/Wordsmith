@@ -219,7 +219,7 @@ func run(main, hero, d: String) -> void:
 	print("FLOOR 2'S WALL CLIMBER (art/wall_cultist.ts, assets/monsters/climber8.*)")
 	var lists = JSON.parse_string(FileAccess.get_file_as_string("res://assets/climber/lists.json"))
 	art = BakedFigure.new("res://assets/monsters", "climber8", lists)
-	var data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/climber8.json"))
+	var data = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/climber8.json"))
 	T = data["climber"]
 	dust = JSON.parse_string(FileAccess.get_file_as_string("res://assets/climber/dust.json"))
 	dust_tex = load("res://assets/climber/dust.png")

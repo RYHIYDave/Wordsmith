@@ -8,7 +8,7 @@ static var _all := {}
 ## The set of that name, taken in once; null where it is not there.
 static func get_set(name: String):
 	if not _all.has(name):
-		_all[name] = new(DIR, name) if FileAccess.file_exists("%s/%s.json" % [DIR, name]) else null
+		_all[name] = new(DIR, name) if preload("res://scripts/ink.gd").words_here("%s/%s.json" % [DIR, name]) else null
 	return _all[name]
 
 

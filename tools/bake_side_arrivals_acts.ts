@@ -7,6 +7,8 @@ import * as S from '../src/art/side_arrivals_acts';
 import type { Shot } from '../src/art/side_arrivals_acts';
 import { stokerAnewShade, stokerAnewShot } from '../src/art/stoker_anew_scene';
 import * as A from '../src/art/side_arrivals';
+import { COMES, comesShot, handAt, lockShot } from '../src/art/turnkey_comes';
+import { chiefAnewShot, haunchAnew } from '../src/art/chief_anew_scene';
 import { encodePng } from './png.mjs';
 
 declare const process: { argv: string[]; env: Record<string, string | undefined> };
@@ -55,14 +57,32 @@ const chiefSits = (): Record<string, Clip> => ({
   sits: Array.from({ length: 12 }, (_, i) => [i, S.chiefShot(0, false, true, i / 12)] as [number, Shot]),
   haunch: Array.from({ length: 8 }, (_, i) => [i, S.haunchAlone(i * 45)] as [number, Shot]),
 });
+/** (THE TROLL CHIEFTAIN PAINTED ANEW: the same moments) */
+const chiefAnew = (m: boolean) => (): Record<string, Clip> => {
+  const T = S.CHIEFT, go = (a: number, b: number, fps: number): Clip => run(a, b, fps, (t) => chiefAnewShot(t, m));
+  return { him: [...go(T.act, 1.02, 12), ...go(1.02, 1.3, 15), ...go(1.3, 1.7, 30), ...go(1.7, 2.45, 10), ...go(2.45, 2.85, 24), ...go(2.85, 3.5, 12)] };
+};
+const chiefAnewSits = (): Record<string, Clip> => ({
+  sits: Array.from({ length: 12 }, (_, i) => [i, chiefAnewShot(0, false, true, i / 12)] as [number, Shot]),
+  haunch: Array.from({ length: 8 }, (_, i) => [i, haunchAnew(i * 45)] as [number, Shot]),
+});
 const wolf = (turn: number) => (): Record<string, Clip> => ({
   him: [[0, S.wolfShot(0, turn)], ...run(1.6, 2.34, 30, (t) => S.wolfShot(t, turn)), ...run(2.34, 3.5, 12, (t) => S.wolfShot(t, turn))],
+});
+/** (the Turnkey: he himself, his padlock at every slant, open and shut, the bow of it that goes round the bar; where his hand is: boss_cines/turnkey.gd) */
+const turnkey = (): Record<string, Clip> => ({
+  waits: run(0, 2.4, 10, (t) => comesShot(t, true)),
+  him: [...run(0, 0.75, 12, (t) => comesShot(t)), ...run(0.75, 1.5, 24, (t) => comesShot(t)), ...run(1.5, 2.08, 12, (t) => comesShot(t)), ...run(2.08333, COMES.end + 0.02, 16 / 1.3333, (t) => comesShot(t))],
+  open: Array.from({ length: 24 }, (_, i) => [i, lockShot(i * 15, 1)] as [number, Shot]),
+  shut: Array.from({ length: 24 }, (_, i) => [i, lockShot(i * 15, 0)] as [number, Shot]),
+  bow: Array.from({ length: 24 }, (_, i) => [i, lockShot(i * 15, 0, 'bow')] as [number, Shot]),
 });
 /** (the Stoker painted anew, in the same scene) */
 const ANEW = { stokerShot: stokerAnewShot, stokerShade: stokerAnewShade };
 const ACTS: Record<string, () => Record<string, Clip>> = {
   stoker_a: stoker(false), stoker_b: stoker(true), stoker_a_anew: stoker(false, ANEW), stoker_b_anew: stoker(true, ANEW), keys_a: keys(false), keys_b: keys(true), keys_air: air,
-  chief_sits_act: chiefSits, chief_a: chief(false), chief_b: chief(true), wolf_a: wolf(-90), wolf_b: wolf(0),
+  chief_anew_sits: chiefAnewSits, chief_anew_a: chiefAnew(false), chief_anew_b: chiefAnew(true),
+  turnkey_a: turnkey, chief_sits_act: chiefSits, chief_a: chief(false), chief_b: chief(true), wolf_a: wolf(-90), wolf_b: wolf(0),
 };
 const cut = (s: Shot): Shot => {
   const { px } = s;
@@ -121,6 +141,6 @@ if (process.argv.includes('--look')) {
     writeFileSync(`${DIR}/${act}-${i}.png`, Buffer.from(encodePng(W, H, d)));
     raw += W * H * 4;
   });
-  writeFileSync(`${DIR}/${act}.json`, JSON.stringify({ sheets: sheets.length, clips: said }));
+  writeFileSync(`${DIR}/${act}.json`, JSON.stringify({ sheets: sheets.length, clips: said, ...(act === 'turnkey_a' ? { hands: Array.from({ length: Math.round(COMES.end * 30) + 1 }, (_, i) => handAt(i / 30)) } : {}) }));
   console.log(act, sheets.length, 'sheets', (raw / 1048576).toFixed(1), 'MB raw');
 }

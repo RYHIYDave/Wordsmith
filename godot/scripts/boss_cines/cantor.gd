@@ -22,7 +22,8 @@ const NAME := "cantor_entrance"
 ## (HIM PAINTED AGAIN, act1/cantor_anew.gd, off till his yes: the same scene and times, his new figure; the bell seen as dust and stones that jump)
 const Anew := preload("res://scripts/act1/cantor_anew.gd")
 static func figure() -> String:
-	return "cantor_entrance_anew" if Anew.CANTOR_ANEW else NAME
+	# (HIS NEW FIGHT, off: the great bell on its chain on his staff here too)
+	return "cantor_fight_entrance" if Anew.CANTOR_ANEW and Anew.CANTOR_FIGHT else "cantor_entrance_anew" if Anew.CANTOR_ANEW else NAME
 
 ## ITS SWITCH, on: `--cantorintro=0` for a run without (main.gd).
 static var CANTOR_INTRO := true
@@ -108,6 +109,12 @@ static func choir(c):
 ## His bell struck: heard, and a ring of its sound run out over the ground to the walls.
 static func toll(c, b) -> void:
 	var K = choir(c)
+	if Anew.CANTOR_ANEW and Anew.CANTOR_FIGHT:
+		# (the great bell is heard as it is in his fight)
+		c.m.mgr.sfx.play("cantor_bell", float(b["db"]) - 1.0)
+		if K != null:
+			K.ring(c.m.world, float(b["reach"]), 1.0)
+		return
 	# (kept under the game's own limiter, sfx.gd ensure_limiter, which a stroke at full would only be pressed flat against)
 	c.m.mgr.sfx.play("bell_ring", float(b["db"]) - 4.0)
 	if K != null:
@@ -195,6 +202,9 @@ static func cam(c, V: Vector2) -> Dictionary:
 		# (painted again, his pipes stand 40 dots higher: the camera so much further off, never his crown cut)
 		var up := 182.0 if Anew.CANTOR_ANEW else 142.0
 		var U2: Rect2 = c._hero_box().merge(Rect2(E0 + Vector2(-36, -104), Vector2(72, 110))).merge(Rect2(him + Vector2(-46, -up), Vector2(92, up + 4.0))).grow(4.0)
+		# (his new fight, off: the great bell over him and beside him, whole)
+		if Anew.CANTOR_ANEW and Anew.CANTOR_FIGHT:
+			U2 = U2.merge(Rect2(him + Vector2(-84, -212), Vector2(150, 216)))
 		var z2: float = clampf(minf(V.x / U2.size.x, high / U2.size.y), 1.1 if Anew.CANTOR_ANEW else 1.3, 2.0)
 		out = _mix(out, {"at": U2.get_center(), "zoom": z2}, (c.t - YOURS + 0.2) / 0.7)
 	return _mix(out, end, (c.t - GONE - 0.35) / 0.5)
@@ -285,12 +295,12 @@ static func work_at(m) -> Dictionary:
 	if m.mgr == null or m.mgr.map == null or m.mgr.main == null or m.has_meta("choir_scene"):
 		return {}
 	var look = m.mgr.main.look
-	if look == null or look.stands == null or look.flat_layer == null or not FileAccess.file_exists("%s/%s.json" % [DIR, figure()]):
+	if look == null or look.stands == null or look.flat_layer == null or not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [DIR, figure()]):
 		return {}
 	var G := ground(m)
 	if G.is_empty():
 		return {}
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, figure()]))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, figure()]))
 	var K := Choir.new()
 	K.m = m
 	K.look = look

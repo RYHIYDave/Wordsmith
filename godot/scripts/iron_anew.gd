@@ -762,6 +762,8 @@ func _mat_for(spr: Sprite2D, code: String, all: Dictionary, own: String) -> Shad
 		m.set_shader_parameter("sort", 1 if pal != null else 3 if own_list != null else 0)
 		if own_list != null:
 			m.set_shader_parameter("pal", own_list)
+		# (it reads the places itself: ink.gd)
+		m.set_meta(&"looks_up", true)
 		all[key] = m
 	return all[key]
 

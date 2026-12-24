@@ -151,7 +151,7 @@ static func stand_at(m) -> Dictionary:
 			if not m.mgr.clear(on.x, on.y, 0.42):
 				continue
 			var name := "amalgam_entrance_" + view
-			if not FileAccess.file_exists("%s/%s.json" % [DIR, name]):
+			if not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [DIR, name]):
 				return {}
 			var H := Hall.new()
 			m.set_meta("cine_unseen", true)
@@ -302,14 +302,14 @@ class Hall extends Node:
 
 	func _todays() -> void:
 		var name := "amalgam_entrance_" + view
-		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, name]))
+		var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, name]))
 		art = BakedFigure.new(DIR, name, data["info"])
 		pics = data["pics"]
 		top = 0.0
 		for i in art.count(0, "rise"):
 			var pt: Dictionary = art._parts[int(art._frames[art._lists[0][art._names["rise"]][i]][5])]
 			top = maxf(top, float(pt["ay"]) * 2.0)
-		var bd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/amalgam_entrance_bones.json" % DIR))
+		var bd: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/amalgam_entrance_bones.json" % DIR))
 		bones = BakedFigure.new(DIR, "amalgam_entrance_bones", bd["info"])
 		loose = bd["pics"]
 		m.art = art
