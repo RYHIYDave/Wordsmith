@@ -2,7 +2,7 @@
 #   python3 tools/heroes6_cannoneer_film.py <scratch dir with floors/> <out.mp4> [stills: t,t,...]
 import subprocess, sys, json, math
 from heroes6_cannoneer_kit import *
-from heroes6_cannoneer_fx import blast, muzzle, rgba, warm, scorch, shade, stones, PAL
+from heroes6_cannoneer_fx import burst, muzzle, rgba, warm, scorch, shade
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 S, OUT = sys.argv[1], sys.argv[2]; STILL = [int(x) for x in sys.argv[3].split(',')] if len(sys.argv) > 3 and sys.argv[3][0].isdigit() else None
@@ -31,7 +31,7 @@ SHOTS = [SHOTS[ONE]]; INFO = json.load(open(f'{S}/f/pics.json')); C = {}
 def pic(n):
     if n not in C: C[n] = Image.open(f'{S}/f/{n}.png').convert('RGBA')
     return C[n]
-SMALL, SO = blast(50, seed=5, last=16); BIG, BO = blast(170, 1.2, seed=11, last=26, n=16, rocks=50, big=6) if any(m == 'big_go' for m, _, _ in SHOTS[0][4]) else (None, None); KEG, KO = blast(56, seed=8, last=16); MZ = {}
+SMALL, SO = burst(72, 5); BIG, BO = burst(181, 11, 26, 20, 13, 1.45, 1.3) if any(m == 'big_go' for m, _, _ in SHOTS[0][4]) else (None, None); KEG, KO = burst(72, 8, 22, 11, 7, 1.4, 1.2); MZ = {}
 def mz(d, k=1.0):
     q = (round(d[0], 1), round(d[1], 1), k)
     if q not in MZ: MZ[q] = muzzle(d[0], d[1], k, 3)
@@ -54,7 +54,8 @@ for floor, title, (x0, y0), sd, plan, foes in SHOTS:
             f = min(a + i, N[mv]) if mv != 'stand' else (a + i) % 60; nm = f'{mv}_{sd}_{f}'
             if kegs and mv == 'stand': nm = f'stand2_{sd}_{f}'
             if mv == 'roll' and i < 9: x += w[0] * tl * 3 / 9; y += w[1] * tl * 3 / 9
-            if mv == 'big_go' and 3 < f <= 13: x -= w[0] * tl * .3; y -= w[1] * tl * .3
+            if mv == 'big_go' and 11 < f <= 16: x -= w[0] * tl * .12; y -= w[1] * tl * .12
+            if mv == 'big_go' and 3 < f <= 13: back = .27 if f <= 11 else 0; x -= w[0] * tl * back; y -= w[1] * tl * back
             inf = INFO[nm]; mx, my = x - inf['ax'] + inf['mx'], y - inf['ay'] + inf['my']; hit = {'tap1': 7, 'tap2': 8, 'tap3': 8, 'big_go': 3}.get(mv)
             shake = (0, 0)
             if hit == f:
@@ -64,20 +65,23 @@ for floor, title, (x0, y0), sd, plan, foes in SHOTS:
             img = base.copy()
             for q in fx:
                 if q[5] == 'blast' and t >= q[0]:
-                    u = t - q[0]; r = 1.0 * q[2][0] / 1.65
-                    img = scorch(img, (q[3], q[4]), r * .8, .5)
-                    if u < 9: img = warm(img, (q[3], q[4]), r * 2.0, 1 - u / 9)
+                    u = t - q[0]; r = 181 if q[1] is BIG else 72
+                    img = scorch(img, (q[3], q[4]), r * .45, .5)
+                    if u < 9: img = warm(img, (q[3], q[4]), r * 1.3, 1 - u / 9)
                     if u == 0:
                         for g in F:
-                            if g['dead'] is None and math.hypot(g['x'] - q[3], (g['y'] - q[4]) * 2) < r * 1.15: g['dead'] = t; g['back'] = (g['x'] - q[3]) / r
+                            if g['dead'] is None and math.hypot(g['x'] - q[3], (g['y'] - q[4]) * 2) < r * 1.25: g['dead'] = t; e = math.hypot(g['x'] - q[3], (g['y'] - q[4]) * 2) + 8; g['back'] = ((g['x'] - q[3]) / e, (g['y'] - q[4]) * 2 / e); g['far'] = (r * (1.0 if r > 100 else .75) + 20 - e * .35) ; g['up'] = 74 + (int(g['x'] * 7) % 40) if r > 100 else 44
+                    if u < len(q[1]): put(img, rgba(q[1][u][1]), q[2], (q[3], q[4]))
                     if u < 5: k = (5 - u) * (2.2 if r > 80 else .8); shake = (round(k * math.sin(t * 2.4)), round(k * math.cos(t * 3.1)))
             if mv == 'stand' and i == 0 and t and plan[0][0] == 'stand' and False: pass
             things = []
             for g in F:
                 if g['dead'] is None: p, ft = foe(g['k'], 2, 1, (t // 4 + int(g['x'])) % 8); things.append((g['y'], p, ft, (g['x'] - t * .12 * w[0], g['y'] - t * .12 * w[1]), 1))
                 else:
-                    u = t - g['dead']; ln = 17 if g['k'] != 'cultist' else 20; ff = min(ln - 1, u * 2 // 3); p, ft = foe(g['k'], 2, 3, ff); h = max(0, 46 * (u / 13) * (1 - u / 13) * 4 / 2) if u < 13 else 0
-                    if u < 46: things.append((g['y'], p, ft, (g['x'] + g['back'] * min(u, 13) * 3.4 - 5, g['y'] - h), h < 2))
+                    u = t - g['dead']; ln = 17 if g['k'] != 'cultist' else 20; ff = min(ln - 1, u // 3 if u < 18 else 6 + (u - 18)); p, ft = foe(g['k'], 2, 3, ff); fk = min(1, u / 18); h = g['up'] * 4 * fk * (1 - fk); gx, gy = g['x'] + g['back'][0] * g['far'] * fk, g['y'] + g['back'][1] * g['far'] * fk * .5
+                    if u < 18:
+                        m = max(p.size) * 2; o = Image.new('RGBA', (m, m)); o.paste(p, (m // 2 - p.width // 2, m // 2 - p.height // 2)); p = o.rotate(-g['back'][0] * u * 22, Image.NEAREST); ft = (m // 2, m // 2 + 18); img = shade(img, (gx, gy), 10, 4)
+                    if u < 52: things.append((gy + 14 if u < 18 else gy, p, ft, (gx, gy - h), 0))
             things.append((y, pic(nm), (inf['ax'], inf['ay']), (x, y), 2))
             for t1, kx, ky in kegs:
                 u = t - t1
@@ -85,6 +89,8 @@ for floor, title, (x0, y0), sd, plan, foes in SHOTS:
                 if u == 74: fx.append((t, KEG, KO, kx, ky, 'blast'))
             for g in things:
                 if g[4]: img = shade(img, (g[3][0] + 3, g[3][1] if g[4] == 1 else y), 26 if g[4] == 2 else 14, 11 if g[4] == 2 else 6)
+            for q in fx:
+                if q[5] == 'blast' and 0 <= t - q[0] < len(q[1]): things.append((q[4], rgba(q[1][t - q[0]][0]), q[2], (q[3], q[4]), 0))
             for g in sorted(things, key=lambda g: g[0]): put(img, g[1], g[2], g[3])
             for q in fx:
                 u = t - q[0]
@@ -92,7 +98,7 @@ for floor, title, (x0, y0), sd, plan, foes in SHOTS:
                     ax, ay, bx, by, fly, big = q[2]; k = u / fly; px, py = ax + (bx - ax) * k, ay + (by - ay) * k - (260 * k * (1 - k) if big else 0); d = ImageDraw.Draw(img); r = 6 if big else 4
                     for z in range(1, 6): kk = max(0, k - z * .05); zx, zy = ax + (bx - ax) * kk, ay + (by - ay) * kk - (260 * kk * (1 - kk) if big else 0); d.rectangle([zx - 2, zy - 2, zx + 2, zy + 2], fill=((255, 226, 150), (255, 156, 44), (180, 60, 30), (90, 80, 104), (70, 62, 90))[z - 1])
                     d.ellipse([px - r, py - r, px + r, py + r], fill=(22, 20, 44)); d.ellipse([px - r + 1, py - r + 1, px + 1, py + 1], fill=(110, 118, 146))
-                elif q[5] in ('blast', 'over') and 0 <= u < len(q[1]): put(img, rgba(q[1][u]), q[2], (q[3], q[4]))
+                elif q[5] == 'over' and 0 <= u < len(q[1]): put(img, rgba(q[1][u]), q[2], (q[3], q[4]))
             if mv in ('big_in', 'big_1', 'big_2', 'big_3'):
                 r = {'big_in': 1.2 + i / 24 * .8, 'big_1': 2 + i / 24, 'big_2': 3 + i / 24, 'big_3': 4}[mv] * 45; A_ = np.asarray(img).copy(); Y, X = np.mgrid[0:584, 0:1266]; dd = np.hypot(X - hx, (Y - hy) * 2); m = np.abs(dd - r) < np.where(np.abs(Y - hy) * 2 > r * .8, 2.0, 1.1); A_[m] = (60, 220, 232); img = Image.fromarray(A_)
             if shake != (0, 0): j = img.copy(); j.paste(img, shake); img = j

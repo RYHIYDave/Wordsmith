@@ -7,7 +7,8 @@ import { CN_BUILD, GUN, ROD, buildCannoneer, gunAt } from './cannoneer';
 import type { CnState, Gun, Keg } from './cannoneer';
 
 /** What a hand is on: the gun, the keg he handles, the rammer, or nothing (its place from the middle of his chest, along the figure's own ways). */
-export type On = 'gun' | 'keg' | 'rod' | 'free' | 'floor';
+/** ('under': his left palm under the barrel, bearing it up) */
+export type On = 'gun' | 'under' | 'keg' | 'rod' | 'free' | 'floor';
 export interface Pose extends Partial<Bones> {
   /** The gun's tiller: from the middle of his chest along the figure's own ways, or (`gf`) where it stands on the floor's measure. */
   gx?: number; gy?: number; gz?: number; gaz?: number; gel?: number; grl?: number; gf?: 0 | 1;
@@ -76,6 +77,8 @@ function curve(xs: number[], ys: number[], x: number, loop: boolean): number {
   return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * m1;
 }
 
+/** How far along the gun that palm is. */
+const UNDER = 21;
 const B = CN_BUILD, BASE = standing(B);
 const chestC = (s: Skeleton): V3 => trunkOf(B, s)[0].c;
 const bonesOf = (n: Record<string, number>): Posed => ({ ...BASE, ...n, lhIn: 2, rhIn: 2 } as unknown as Posed);
@@ -93,6 +96,7 @@ const CACHE = new WeakMap<CnMove, Known[]>();
 
 function holdOf(on: On, left: boolean, n: Record<string, number>, g: Gun, keg: Keg | null, rod: { a: V3; b: V3 } | null): V3 | null {
   if (on === 'gun') return left ? gunAt(g, n.lu, n.lv, n.lw) : gunAt(g, n.ru, n.rv, n.rw);
+  if (on === 'under') { const c = gunAt(g, UNDER), h = norm([g.u[1], -g.u[0], 0], [0, -1, 0]), s = h[0] > 0 ? 1 : -1; return add(c, [h[0] * -3 * s, h[1] * -3 * s, -6.8]); }
   if (on === 'keg' && keg) return add(keg.p, [keg.u[0] * 6.2, keg.u[1] * 6.2, keg.u[2] * 6.2]);
   if (on === 'rod' && rod) { const u = norm(sub(rod.b, rod.a)), k = left ? n.rh - 5.6 : n.rh; return add(rod.a, [u[0] * k, u[1] * k, u[2] * k]); }
   return null;
@@ -114,7 +118,7 @@ function knownOf(m: CnMove, rest: Pose): Known[] {
     const keg: Keg = { p: kegAbs, u: heading(n.kaz, n.kel) }, rod = rodOf(gun, n.dd);
     gunAbs = gun.p;
     const free = (left: boolean): V3 => { const v: V3 = left ? [key.lx ?? 6, key.ly ?? 16, key.lz ?? -16] : [key.rx ?? 6, key.ry ?? -16, key.rz ?? -16]; return (left ? key.l : key.r) === 'floor' ? v : add(c, v); };
-    const lAbs = holdOf(key.l ?? 'gun', true, n, gun, keg, rod) ?? free(true), rAbs = holdOf(key.r ?? 'gun', false, n, gun, keg, rod) ?? free(false);
+    const lAbs = holdOf(key.l ?? 'under', true, n, gun, keg, rod) ?? free(true), rAbs = holdOf(key.r ?? 'gun', false, n, gun, keg, rod) ?? free(false);
     return { key, n, gunRel: sub(gunAbs, c), gunAbs, kegRel: sub(kegAbs, c), kegAbs, l: sub(lAbs, c), r: sub(rAbs, c), lAbs, rAbs, loc };
   });
   // (round by the short way from key to key)
@@ -171,6 +175,7 @@ export function poseCannoneer(m: CnMove, rest: Pose, f: number, blown = true): C
   const grip = (left: boolean): CnState['gripL'] => {
     const on = (left ? a.key.l : a.key.r) ?? 'gun', oz = (left ? z.key.l : z.key.r) ?? 'gun', palm = left ? a.key.lp : a.key.rp, pz = left ? z.key.lp : z.key.rp;
     if (on === 'gun' || (oz === 'gun' && f > (xs[i] + xs[Math.min(xs.length - 1, i + 1)]) / 2)) return left ? cross(gun.up, gun.u) : gun.u;
+    if (on === 'under' || oz === 'under') return { palm: [0, 0, 1] };
     if (on === 'keg') return { palm: [-keg.u[0], -keg.u[1], -keg.u[2]] };
     if (on === 'rod') return gun.u;
     if (palm) return { palm: pz ? lerp3(palm, pz, 0.5) : palm };

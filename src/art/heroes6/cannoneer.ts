@@ -37,14 +37,14 @@ export type CnSide = keyof typeof CN_SPIN;
 export const CN_SIDES = Object.keys(CN_SPIN) as CnSide[];
 
 export const CN_BUILD: Build = {
-  tall: 62, ankle: 2.8, shank: 12.4, thigh: 12.0, hipHalf: 6, stance: 8.4, waist: 5.4, ribs: 6.8, chest: 10.2, shoulderHalf: 13.2, shoulderDrop: 2.2,
-  neck: 3.6, headUp: 3.6, headFwd: 1.9, headR: [4.9, 4.4, 5.1], upperArm: 12.4, foreArm: 12.8, heel: 3, ball: 7.4,
+  tall: 62, ankle: 2.8, shank: 12.4, thigh: 12.0, hipHalf: 6, stance: 8.4, waist: 5.4, ribs: 6.8, chest: 10.2, shoulderHalf: 13.2, shoulderDrop: 3.8,
+  neck: 4.6, headUp: 3.6, headFwd: 1.9, headR: [4.9, 4.4, 5.1], upperArm: 12.8, foreArm: 13.2, heel: 3, ball: 7.4,
   ribHalf: 11.6, ribDeep: 8, waistHalf: 12, waistDeep: 9.8, pelvisHalf: 10, pelvisDeep: 7.2,
   armR: [4.8, 3.9, 3.0], legR: [6.3, 5.2, 4.2], pad: 1.2,
 };
 
 /** Where things are on the gun, along it from the middle of the tiller: breech, trunnions, the front band, the mouth; how thick it is. */
-export const GUN = { breech: 4.5, trunnion: 16.5, pin: 9.4, front: 24, mouth: 34, r: 5.6 };
+export const GUN = { breech: 4.5, trunnion: 16.5, pin: 8.6, front: 24, mouth: 34, r: 5.6 };
 export interface Gun { p: V3; u: V3; up: V3 }
 export const gunAt = (g: Gun, x: number, y = 0, z = 0): V3 => add(g.p, add(mul(g.u, x), add(mul(cross(g.up, g.u), y), mul(g.up, z))));
 
@@ -153,7 +153,7 @@ export function layGun(b: Solid7, m0: Stuffs, g: Gun, ember = 0.35, nm = 'gun', 
   b.loft(`${nm}bore`, m.bore, [R(34.1, 4.7), R(31.4, 4.3)], { cap: [false, false] });
   b.loft(`${nm}match`, m.glow, [R(31.6, 4.3), R(31.5, 0.1)]);
   const pin = (s: number, y: number, r: number): V3[] => ring(gunAt(g, GUN.trunnion, y * s), mul(g.u, r), mul(g.up, r), 8, undefined, 22.5);
-  b.loft(`${nm}pin1`, m.rope, [pin(1, 4.6, 2.2), pin(1, 12, 2.2), pin(1, 12.8, 1.5)], { cap: [false, true] });
+  b.loft(`${nm}pin1`, m.rope, [pin(1, 4.6, 2.2), pin(1, 9.2, 2.2), pin(1, 9.8, 1.5)], { cap: [false, true] });
   b.loft(`${nm}pin-1`, m.iron, [pin(-1, 4.6, 2.0), pin(-1, 7.4, 2.0)], { cap: [false, true] });
   if (lashed) layRod(b, m0, gunAt(g, 1.6, -4.6, -5.6), g.u, `${nm}rod`);
   // (the touch-hole on top: a breath of the same light)
@@ -291,7 +291,7 @@ export function buildCannoneer(st0: CnState): Solid7 {
     const flex = clamp(1 - (dot(ud, fd) + 1) / 2);
     const up = (t: number, back: number, front: number, w: number): V3[] => Array.from({ length: 8 }, (_, j) => { const a = ((j + 0.5) / 8) * 2 * Math.PI, c = Math.cos(a); return at3(lerp3(sh, el, t), uf, c * (c > 0 ? back : front), us, Math.sin(a) * w); });
     // (upper arm: the shoulder's cap, the biceps swelling as the elbow bends)
-    b.loft(`upper${S}`, m.skin, [up(-0.3, 2.4, 2.4, 2.6), up(-0.12, aS + 0.5, aS + 0.5, aS + 0.5), up(0.18, aS + 1.1, aS + 1.0, aS + 1.0), up(0.52, aS + 0.2, aS + 0.4 + flex * 1.4, aS), up(0.98, aE + 0.3, aE + 0.2, aE + 0.3), up(1.12, aE - 1.4, aE - 1.2, aE - 1.4)], { cap: [true, true] });
+    b.loft(`upper${S}`, m.skin, [up(-0.2, 2.2, 2.2, 2.4), up(-0.06, aS + 0.2, aS + 0.2, aS + 0.2), up(0.2, aS + 1.1, aS + 1.0, aS + 1.0), up(0.52, aS + 0.2, aS + 0.4 + flex * 1.4, aS), up(0.98, aE + 0.3, aE + 0.2, aE + 0.3), up(1.12, aE - 1.4, aE - 1.2, aE - 1.4)], { cap: [true, true] });
     // (forearm: like a ham, thickest below the elbow; a broad band of leather at the wrist)
     const vf = norm(add(mul(sq(bend, fd), 0.6), mul(sq(outS, fd), 0.8)), uf), vv = sq(vf, fd), vs = norm(cross(fd, vv));
     const fore = (t: number, r: number, o = 1): V3[] => Array.from({ length: 8 }, (_, j) => { const a = ((j + 0.5) / 8) * 2 * Math.PI, c = Math.cos(a); return at3(lerp3(el, hand, t), vv, c * r * (c > 0 ? 1.08 * o : 0.94), vs, Math.sin(a) * r); });

@@ -3,13 +3,13 @@ import sys, json, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from heroes6_cannoneer_kit import *
-from heroes6_cannoneer_fx import blast, muzzle, rgba, warm, scorch, shade, noise
+from heroes6_cannoneer_fx import burst, muzzle, slab, rgba, warm, scorch, shade, noise
 S = sys.argv[1]; OUT = os.path.join(ROOT, 'docs/audit/2026-12-24/heroes6/cannoneer'); os.makedirs(OUT, exist_ok=True)
 INFO = json.load(open(f'{S}/p/pics.json')); GROUND, INK, RED, SOFT = (236, 235, 240), (24, 20, 40), (160, 20, 76), (92, 86, 112)
 def F(n, bold=False): return ImageFont.truetype(f"/usr/share/fonts/truetype/dejavu/DejaVuSans{'-Bold' if bold else ''}.ttf", n)
 him = lambda n: Image.open(f'{S}/p/{n}.png').convert('RGBA')
 floor = lambda n: Image.open(f'{S}/floors/{n}.png').convert('RGB')
-BL, BLO = blast(50, seed=5, last=16); BIG, BIGO = blast(150, 1.25, seed=11, last=22, n=15, rocks=46, big=6); KB, KBO = blast(56, seed=8, last=16)
+BL, BLO = burst(62, 5); BIG, BIGO = burst(178, 11, 12, 20, 13, 1.45, 1.3); KB, KBO = burst(72, 8, 14, 11, 7, 1.4, 1.2)
 _z = {}
 def mouth(dx, dy, t, seed=2, k=1.0):
     key = (dx, dy, seed, k)
@@ -30,7 +30,10 @@ class Scene:
         if turn: 
             w = max(p.size) * 2; q = Image.new('RGBA', (w, w)); q.paste(p, (w // 2 - p.width // 2, w // 2 - p.height // 2)); p = q.rotate(turn, Image.NEAREST); ft = (w // 2, w // 2 + 20)
         put(s.img, p, ft, s.at(x, y - up)); return s
-    def fx(s, pics, org, t, x, y): put(s.img, rgba(pics[t]) if not isinstance(pics, Image.Image) else pics, org, s.at(x, y)); return s
+    def fx(s, pics, org, t, x, y, layer=None):
+        if isinstance(pics, Image.Image): put(s.img, pics, org, s.at(x, y)); return s
+        for k in ((1, 0) if layer is None else (layer,)): put(s.img, rgba(pics[t][k]), org, s.at(x, y))
+        return s
     def mouth(s, dx, dy, t, seed=2, k=1.0, off=(0, 0)): p, o = mouth(dx, dy, t, seed, k); put(s.img, p, o, s.at(s.m[0] + off[0], s.m[1] + off[1])); return s
     def ball(s, x, y, dx, dy, r=4):
         d = ImageDraw.Draw(s.img); a, b = s.at(x, y); n = math.hypot(dx, dy)
@@ -74,8 +77,7 @@ def page1():
     no = [(0, 0, 1266, 196), (0, 0, 470, 584), (500, 510, 820, 584), (740, 280, 960, 440), (790, 180, 930, 300), (960, 200, 1266, 584), (0, 390, 1266, 584), (452, 226, 540, 330), (736, 268, 766, 296)]; y = yard; left = [(x, v) for v in range(202, 378, 44) for x in range(560, 692, 44)]
     while left:
         (x, v) = left.pop(0) if len(left) % 2 else left.pop(); y = heal(y, (x, v, x + 44, v + 44), avoid=no + [(a, b, a + 44, b + 44) for a, b in left], step=2, b=4)
-    s = Scene(y, (0, 0, 1266, 584)); s.warm(690, 285, 92, .9).warm(815, 330, 90, .9).he('ph', 610, 300, sh=30).foe('skeleton', 0, 1, 2, 540, 395).foe('skeleton', 2, 3, 8, 846, 318, 26, 20)
-    s.fx(BL, BLO, 3, 806, 338).mouth(1, 0, 2, 2, .95)
+    s = Scene(y, (0, 0, 1266, 584)); s.warm(690, 285, 92, .9).warm(815, 330, 90, .9).he('ph', 610, 300, sh=30).foe('skeleton', 0, 1, 2, 540, 395).fx(BL, BLO, 4, 796, 338, 1).fx(BL, BLO, 4, 796, 338, 0).foe('skeleton', 2, 3, 6, 868, 330, 52, 34).foe('skeleton', 0, 3, 7, 728, 344, 46, -40).mouth(1, 0, 2, 2, .95)
     ph = buttons(s.img)
     c = Image.new('RGB', (1074, 584), GROUND)
     for i, (k, x0) in enumerate((('3', 700), ('2', 740), ('1', 790), ('0', 830))):
@@ -102,31 +104,30 @@ def page2():
     P.head('TAP: THE SHOT', 'three different ones, one after the other')
     def tap(n, x0, y, foe_x, seed, k=.8):
         s = Scene(pit, (x0, y - 88, x0 + 193, y + 22)); s.warm(x0 + 118, y - 2, 62, .9).foe('skeleton', 2, 1, seed, x0 + foe_x, y + 6).he(n, x0 + 48, y); s.mouth(1, 0, 2, seed, k); return s.big(3)
-    s = Scene(pit, (590, 212, 783, 322)); s.warm(724, 298, 76).foe('skeleton', 2, 3, 6, 764, 288, 30, -30).foe('skeleton', 0, 3, 8, 690, 284, 40, 40).he('t3k', 634, 300, lift=0).fx(BL, BLO, 3, 726, 300); s.mouth(.9, -.35, 6, 3, .6)
+    s = Scene(pit, (590, 212, 783, 322)); s.warm(716, 300, 70).fx(BL, BLO, 5, 716, 302).foe('skeleton', 2, 3, 6, 768, 300, 50, -34).he('t3k', 626, 300, lift=0); s.mouth(.9, -.3, 6, 3, .7)
     P.row([tap('t1', 400, 296, 182, 2), tap('t2', 700, 300, 182, 4), tap('t3', 350, 312, 184, 6), s.big(3)], ['One: from the right, hip behind it.', 'Two: right round on his heel.', 'Three: a leap, from the chest.', 'It bursts. The kick lifts him.'])
     P.head('HOLD: THE KEG', 'slapped down like a barrel of beer')
     a = Scene(square, (300, 384, 493, 486)).he('h1', 392, 470).big(3); b = Scene(square, (430, 238, 623, 340)).he('h2', 510, 322).big(3)
     s = Scene(square, (560, 236, 753, 338)); s.warm(640, 318, 36, .8).foe('skeleton', 0, 1, 2, 598, 312).foe('skeleton', 0, 1, 5, 626, 298).fx(him('keglit'), (116, 148), 0, 646, 322).he('h3', 716, 322); c = s.big(3)
-    s = Scene(square, (300, 350, 493, 452)); s.warm(396, 432, 84).foe('skeleton', 0, 3, 6, 334, 428, 30, 50).foe('skeleton', 2, 3, 8, 456, 424, 38, -40).fx(KB, KBO, 3, 396, 432); d = s.big(3)
+    s = Scene(square, (300, 350, 493, 452)); s.warm(396, 430, 84).fx(KB, KBO, 5, 396, 430).foe('skeleton', 0, 3, 6, 326, 432, 44, 50).foe('skeleton', 2, 3, 7, 464, 430, 54, -40); d = s.big(3)
     P.row([a, b, c, d], ['One off his back, over the shoulder.', 'Down. Its fuse spits three seconds.', 'He leaves it to them.', 'Three seconds, or one shot. Up!'])
     P.head('SWIPE: THE ROLL', 'a massive man over one shoulder; the floor jumps')
     s = Scene(square, (226, 296, 226 + 784, 296 + 84)); xs = [286, 430, 580, 724, 880]
     for x in xs[2:3]: s.scorch(x, 372, 30, .35)
-    from heroes6_cannoneer_fx import stones
     for n, x in zip(('r1', 'r2', 'r3', 'r4', 'r5'), xs): s.he(n, x, 364, sh=26)
     lay = np.zeros((84, 784), np.uint8)
-    for x, tt in ((566, 5), (604, 6), (530, 7)): stones(lay, (x - 226, 70), tt, 12, 36, 20, x, 14, 2)
+    for i, (x, y, z, q, tn) in enumerate(((524, 366, 14, 5, .4), (548, 374, 26, 6, 1.7), (622, 372, 24, 6, 2.6), (644, 362, 12, 5, .9), (604, 378, 9, 4, 3.3), (560, 380, 7, 4, 5.1))): slab(lay, None, (x - 226, y - 296), (0, 0, z), q, q * .24, tn, .5 + i * .8, i)
     p = rgba(lay); s.img.paste(p, (0, 0), p); P.row([s.big(3)], ['Over he goes, the gun hugged to his chest, and up on his feet again.'])
     P.head('SWIPE AND HOLD: THE BIG ONE', 'keep your thumb down and aim; three steps, then let go')
     def st(n, x0, y, glow, em): s = Scene(square, (x0, y - 84, x0 + 193, y + 18)); s.warm(x0 + 104, y - 2, glow, em) if glow else 0; return s.he(n, x0 + 84, y).big(3)
     P.row([st('b1', 300, 440, 0, 0), st('b3', 430, 322, 30, .6), st('b4', 560, 322, 40, .8), st('b6', 300, 440, 52, 1)], ['The butt stamped on the floor.', 'One: a ball rammed down.', 'Two, three: with his whole weight.', 'Full. He covers his ear.'])
-    s = Scene(square, (330, 172, 1114, 470)); X, Y = 856, 392
-    s.warm(X, Y, 300).warm(X, Y, 180, .8).scorch(X, Y, 120, .5); R = np.random.RandomState(4)
-    for x, y in ((640, 310), (668, 452), (1062, 310), (1078, 446), (626, 404)): s.foe('skeleton', 2 if x > X else 0, 1, R.randint(8), x, y)
-    for i, (x, y, u, tt) in enumerate(((700, 350, 84, 50), (1014, 350, 100, -60), (740, 440, 40, 80), (985, 440, 60, -30), (948, 320, 104, 120), (780, 320, 110, 200))): s.foe(('skeleton', 'cultist', 'skeleton', 'archer', 'skeleton', 'archer')[i], 2 if x > X else 0, 3, (6, 4, 8, 6, 9, 7)[i], x, y, u, tt)
-    s.fx(BIG, BIGO, 3, X, Y); s.fx(KB, KBO, 2, 1010, 420).fx(KB, KBO, 4, 712, 392)
-    for i, (x, y, u, tt) in enumerate(((800, 456, 30, 100), (905, 464, 40, -100))): s.foe('skeleton', 0, 3, 7 + i, x, y, u, tt)
-    s.scorch(470, 418, 20, .5).he('g2', 408, 420, lift=14, sh=24); s.m = (462, 352); s.mouth(.7, -.72, 3, 7, 1.15)
+    s = Scene(square, (330, 172, 1114, 470)); X, Y = 846, 376
+    s.warm(X, Y, 250).warm(X, Y, 150, .8).scorch(X, Y, 90, .5).fx(BIG, BIGO, 5, X, Y, 1); s.fx(KB, KBO, 4, 676, 424, 1).fx(KB, KBO, 3, 1010, 420, 1)
+    for x, y, u, tt, k, f in ((742, 330, 92, 60, 'skeleton', 6), (960, 330, 100, -70, 'archer', 6), (1016, 356, 58, -30, 'skeleton', 7), (700, 372, 60, 30, 'skeleton', 5)): s.foe(k, 2 if x > X else 0, 3, f, x, y, u, tt)
+    s.fx(BIG, BIGO, 5, X, Y, 0)
+    for x, y, u, tt, k, f in ((764, 436, 74, 100, 'cultist', 4), (930, 444, 64, -100, 'skeleton', 7), (850, 452, 40, 150, 'archer', 7)): s.foe(k, 2 if x > X else 0, 3, f, x, y, u, tt)
+    s.fx(KB, KBO, 4, 676, 424, 0).fx(KB, KBO, 3, 1010, 420, 0).foe('skeleton', 0, 3, 6, 612, 424, 40, 60).foe('skeleton', 2, 3, 6, 1078, 424, 46, -50).foe('skeleton', 2, 1, 3, 1090, 316).foe('archer', 0, 1, 5, 604, 316)
+    s.scorch(488, 418, 20, .5).he('g2', 408, 420, lift=14, sh=24); s.m = (486, 366); s.mouth(.7, -.72, 3, 7, 1.15)
     P.row([s.big(3)], ['Let go: it throws him backwards. A quarter of the screen goes up, and every keg in it.'])
     P.head('LATER, IN HIS TREE', 'three ways to be a Cannoneer')
     s1 = Scene(square, (300, 350, 558, 446)); s1.he('f1', 370, 430)
