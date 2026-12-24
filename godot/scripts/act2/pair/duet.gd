@@ -1605,7 +1605,18 @@ class _Marks extends Node2D:
 				var k := j / 24.0
 				pts.append(_px(from.lerp(to, k) + out * pow(maxf(0.0, sin(PI * k)), 0.6) * (1.0 + 0.06 * sin(k * 17.0))))
 			if k0 > 0.2 and grow > 0.2:
-				draw_colored_polygon(pts, Color(0.08, 0.05, 0.22, 0.30 * grow))
+				# (in strips from the row of stitches out to the thread: whichever way it lies, there is no outline to fold over itself)
+				var shade := Color(0.08, 0.05, 0.22, 0.30 * grow)
+				var strip := pts.duplicate()
+				var tris := PackedInt32Array()
+				var cols := PackedColorArray()
+				cols.resize(50)
+				cols.fill(shade)
+				for j in 25:
+					strip.append(_px(from.lerp(to, j / 24.0)))
+				for j in 24:
+					tris.append_array([j, j + 1, j + 25, j + 1, j + 26, j + 25])
+				RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), tris, strip, cols)
 			var hot: bool = H["state"] == "taut" or float(H["t"]) > 0.42
 			for j in 24:
 				_thread(pts[j], pts[j + 1], hot)
