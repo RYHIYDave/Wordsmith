@@ -5,6 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { Px } from '../src/engine/px';
 import * as S from '../src/art/side_arrivals_acts';
 import type { Shot } from '../src/art/side_arrivals_acts';
+import { stokerAnewShade, stokerAnewShot } from '../src/art/stoker_anew_scene';
 import * as A from '../src/art/side_arrivals';
 import { encodePng } from './png.mjs';
 
@@ -16,12 +17,12 @@ const run = (from: number, to: number, fps: number, make: (t: number) => Shot): 
   for (let i = 0; from + i / fps < to - 1e-6; i++) out.push([from + i / fps, make(from + i / fps)]);
   return out;
 };
-const stoker = (m: boolean) => (): Record<string, Clip> => ({
-  him: [...run(0, 0.3, 10, (t) => S.stokerShot(t, m)), ...run(0.3, 0.65, 20, (t) => S.stokerShot(t, m)), ...run(0.65, 1.3, 10, (t) => S.stokerShot(t, m)), ...run(1.3, 1.7, 30, (t) => S.stokerShot(t, m)),
-    ...run(1.7, 2.5, 15, (t) => S.stokerShot(t, m)), ...run(2.5, 3.0, 24, (t) => S.stokerShot(t, m)), ...run(3.0, 3.6, 12, (t) => S.stokerShot(t, m))],
+const stoker = (m: boolean, S1: { stokerShot: typeof S.stokerShot; stokerShade: typeof S.stokerShade } = S) => (): Record<string, Clip> => ({
+  him: [...run(0, 0.3, 10, (t) => S1.stokerShot(t, m)), ...run(0.3, 0.65, 20, (t) => S1.stokerShot(t, m)), ...run(0.65, 1.3, 10, (t) => S1.stokerShot(t, m)), ...run(1.3, 1.7, 30, (t) => S1.stokerShot(t, m)),
+    ...run(1.7, 2.5, 15, (t) => S1.stokerShot(t, m)), ...run(2.5, 3.0, 24, (t) => S1.stokerShot(t, m)), ...run(3.0, 3.6, 12, (t) => S1.stokerShot(t, m))],
   wall: [[0, S.litWall(m)]],
   blast: run(0, 0.45, 20, (t) => S.blast(t + 0.03, m)),
-  shade: [...run(1.3, 1.7, 15, (t) => S.stokerShade(t, m, 1.3)), ...run(1.7, 2.9, 10, (t) => S.stokerShade(t, m, 1.3))],
+  shade: [...run(1.3, 1.7, 15, (t) => S1.stokerShade(t, m, 1.3)), ...run(1.7, 2.9, 10, (t) => S1.stokerShade(t, m, 1.3))],
 });
 /** The two of them: the Knife goes to the screen's left (a) or right (b), the Flame the other way and round. */
 const keys = (b: boolean) => (): Record<string, Clip> => {
@@ -57,8 +58,10 @@ const chiefSits = (): Record<string, Clip> => ({
 const wolf = (turn: number) => (): Record<string, Clip> => ({
   him: [[0, S.wolfShot(0, turn)], ...run(1.6, 2.34, 30, (t) => S.wolfShot(t, turn)), ...run(2.34, 3.5, 12, (t) => S.wolfShot(t, turn))],
 });
+/** (the Stoker painted anew, in the same scene) */
+const ANEW = { stokerShot: stokerAnewShot, stokerShade: stokerAnewShade };
 const ACTS: Record<string, () => Record<string, Clip>> = {
-  stoker_a: stoker(false), stoker_b: stoker(true), keys_a: keys(false), keys_b: keys(true), keys_air: air,
+  stoker_a: stoker(false), stoker_b: stoker(true), stoker_a_anew: stoker(false, ANEW), stoker_b_anew: stoker(true, ANEW), keys_a: keys(false), keys_b: keys(true), keys_air: air,
   chief_sits_act: chiefSits, chief_a: chief(false), chief_b: chief(true), wolf_a: wolf(-90), wolf_b: wolf(0),
 };
 const cut = (s: Shot): Shot => {

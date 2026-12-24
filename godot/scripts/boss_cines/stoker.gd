@@ -17,6 +17,8 @@ const ENTRANCE := {
 	],
 }
 const BURST := 1.3
+## (THE STOKER PAINTED ANEW, off: the same scene with him in it)
+const STAnew := preload("res://scripts/stoker_anew.gd")
 
 
 static func mark(c) -> Vector2:
@@ -58,7 +60,7 @@ class Scene:
 		var F: Dictionary = A["furnace"]
 		# (the furnace in the right far wall, "a", or in the left one, "b": all of it the other way round)
 		way = "a" if bool(F.get("alongX", true)) else "b"
-		act = "stoker_" + way
+		act = "stoker_" + way + ("_anew" if STAnew.STOKER_ANEW else "")
 		corner = Vector2(float(R["x"]), float(R["y"]))
 		var along := float(F["a"]) + 2.0
 		mouth = Vector2(along, corner.y) if way == "a" else Vector2(corner.x, along)
@@ -73,6 +75,9 @@ class Scene:
 		if mark == Vector2.INF:
 			return false
 		him = sprite(look.stands)
+		# (and not at the door as well: monsters.gd wake)
+		if STAnew.STOKER_ANEW:
+			m.set_meta("roars_in_scene", true)
 		return true
 
 	func pick_side() -> String:
@@ -185,8 +190,12 @@ class Scene:
 			m.mgr.fx.hold_for(0.06)
 			for i in 46:
 				bits().throw(M + Vector2(-14 * f, 8), 30.0, Vector2(randf_range(-330, -30) * f, randf_range(10, 150)), randf_range(20, 330), [Color("#ffe2b8"), Color("#f8a878"), Color("#de6448")][i % 3], 2.0, randf_range(0.3, 1.0), 420.0)
-		if due("roar", 1.72):
-			sound("stoker_roar", 2.0)
+		# (painted anew he roars once, as he comes round with his own doors open)
+		if due("roar", 1.95 if STAnew.STOKER_ANEW else 1.72):
+			if STAnew.STOKER_ANEW:
+				m.mgr.sfx.play_path("res://assets/sound/stoker2_roar_1.mp3", 2.0)
+			else:
+				sound("stoker_roar", 2.0)
 		for i in 2:
 			if due("step%d" % i, 1.88 + 0.3 * i):
 				sound("step_stone", 5.0, 0.55)

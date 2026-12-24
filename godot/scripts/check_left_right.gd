@@ -37,12 +37,12 @@ const CLOSE := [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.5, -1.5, 1.8,
 ## (less than this to one side is no side; more than this apart is wrong)
 const NONE := 0.12
 const WRONG := 0.25
-const HALF := 14
+const HALF := 20
 ## (the roll of the dice a fight is played with; what falls elsewhere with another lies on no side by any rule)
 var dice := 7
 var _dots := 0
 ## (acts the same on both sides by where they strike, but with something thrown or laid to one side)
-const LOOK_ALSO := ["footman:tray", "stoker:rake", "chained:breakL", "chained:breakBall"]
+const LOOK_ALSO := ["footman:tray", "stoker:rake", "stoker:shovel", "chained:breakL", "chained:breakBall"]
 
 var M
 var h
@@ -274,6 +274,9 @@ func _bare() -> void:
 				if i < map.get(g).size():
 					map.get(g)[i] = 0
 	map.keep_off = null
+	# (and all of one height: a floor whose steps are written down has a ledge at the side of every tile that says nothing, and no body wider than a
+	# tile's middle could take a step on it)
+	map.step = PackedByteArray()
 
 
 func _sweep() -> void:

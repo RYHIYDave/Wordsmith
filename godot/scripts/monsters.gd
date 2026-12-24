@@ -840,6 +840,9 @@ func wake(m: Monster) -> void:
 	if m.boss and Monster.BOSS_VOICE.has(m.kind):
 		# (a boss who roars: his own roar as the fight begins: game.ts wakeUp)
 		sfx.play(str(Monster.BOSS_VOICE[m.kind]) + "_roar")
+	elif m.kind == "stoker" and m.has_meta("roars_in_scene"):
+		# (painted anew: he roars in his arrival, once: boss_cines/stoker.gd)
+		pass
 	elif m.kind == "stoker" and sfx.new_on():
 		# (THE STOKER's own roar as he wakes: the new sound batch, sfx.gd NEW_SOUNDS)
 		sfx.play("stoker_roar")

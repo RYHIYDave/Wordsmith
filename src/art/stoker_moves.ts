@@ -68,7 +68,7 @@ const f = (n: number): number => n / FPS;
 // frame: hanging free from his shoulder, or on the shovel's haft, or between (so that it never leaps from the one to the other).
 
 /** A monotone curve through keys: slow at each turn, its speed carried through each key that is not one. */
-function track(keys: ReadonlyArray<readonly [number, number]>): (t: number) => number {
+export function track(keys: ReadonlyArray<readonly [number, number]>): (t: number) => number {
   const n = keys.length;
   const ts = keys.map((k) => k[0]);
   const vs = keys.map((k) => k[1]);
@@ -120,10 +120,10 @@ const HANG_R: V3 = [-0.35, -0.9, -0.25];
 /** His rest as a key: the shovel's blade on the floor at his right, its grip in his right fist at his hip; his left fist hanging. */
 export const ST_KEY0: Required<StKey> = { body: {}, grip: [R.rhx, R.rhy, R.rhz], az: R.wAz, el: R.wEl, hold: SHOVEL.grip, face: [0, 0, 1], left: [-1.5, 7, -50], on: 0, al: 30, wl: HANG_L, wr: HANG_R };
 /** The same direction of the haft said the other way round (az + 180, 180 - el): for a swing over the top, so that its numbers go on smoothly. */
-const over = (az: number, el: number): [number, number] => [az + 180, 180 - el];
+export const over = (az: number, el: number): [number, number] => [az + 180, 180 - el];
 const REST_OVER = over(ST_KEY0.az, ST_KEY0.el);
 
-interface Plan {
+export interface Plan {
   long: number;
   keys: ReadonlyArray<readonly [number, StKey]>;
   /** The strike: from the last frame of its wind-up to the frame it lands on. */
@@ -149,7 +149,7 @@ function numbersOf(k: StKey): Record<string, number> {
   return out;
 }
 /** A move's numbers at any moment: through its keys, straight through its strike. */
-function numbersFn(plan: Plan): (t: number) => Record<string, number> {
+export function numbersFn(plan: Plan): (t: number) => Record<string, number> {
   const full = plan.keys.map(([t, k]) => [t, numbersOf(k)] as const);
   const names = Object.keys(full[0][1]);
   const tracks = new Map(names.map((n) => [n, track(full.map(([t, v]) => [t, v[n]] as const))]));
@@ -166,7 +166,7 @@ function numbersFn(plan: Plan): (t: number) => Record<string, number> {
   };
 }
 /** The bones' pose from a move's numbers at a moment: his right fist and the haft; his left fist worked out where it is; his elbows. */
-function poseOfNumbers(v: Record<string, number>): P {
+export function poseOfNumbers(v: Record<string, number>): P {
   const body: Record<string, number> = {};
   for (const n of BODY_FIELDS) body[n] = v[n];
   const base = { ...R, ...body, rhIn: 2, rhx: v.gx, rhy: v.gy, rhz: v.gz, wAz: v.az, wEl: v.el, wRoll: 0 } as unknown as Posed;
@@ -192,7 +192,7 @@ function motionOf(plan: Plan, loop = false, n = Math.round(plan.long * FPS), fps
   return { motion, numbers: nf };
 }
 /** A pose trembling: his fist and the haft shaken a little (a held wind-up). */
-const shaken = (k: StKey, i: number, by = 1): StKey => ({
+export const shaken = (k: StKey, i: number, by = 1): StKey => ({
   ...k,
   grip: add(k.grip ?? ST_KEY0.grip, [0.35 * by * (i % 2 ? 1 : -1), 0.25 * by * (i % 2 ? -1 : 1), 0.6 * by * (i % 2 ? 1 : -1)]),
   el: (k.el ?? ST_KEY0.el) + 1.2 * by * (i % 2 ? 1 : -1),
@@ -202,15 +202,15 @@ const shaken = (k: StKey, i: number, by = 1): StKey => ({
 // =============================================================================================
 // HIS FEET
 
-const L0: Plant = plantOf(B, 'L', {}, R);
-const R0: Plant = plantOf(B, 'R', {}, R);
+export const L0: Plant = plantOf(B, 'L', {}, R);
+export const R0: Plant = plantOf(B, 'R', {}, R);
 
 // =============================================================================================
 // HIS STAND: heavy, breathing
 
 export const ST_STAND_LONG = 2.4;
 export const ST_STAND = { frames: 24, fps: 10 } as const;
-function standKey(t: number): StKey {
+export function standKey(t: number): StKey {
   const a = (t / ST_STAND_LONG) * TAU;
   const inh = Math.sin(a);
   return {
@@ -242,7 +242,7 @@ function stepFoot(k: number, n: number, step: number, lift: number): [number, nu
   const g = u * u * (3 - 2 * u);
   return [-step * (half / 2) + step * half * g, lift * Math.sin(Math.PI * u) ** 0.8, 14 * Math.sin(Math.PI * u) * (1 - u) - 6 * Math.sin(Math.PI * u) * u];
 }
-function walkKey(t: number): StKey {
+export function walkKey(t: number): StKey {
   const n = ST_WALK.frames;
   const d = (ST_PACE * TILE3) / ST_WALK.fps;
   const k = (t / WALK_LONG) * n;
@@ -277,7 +277,7 @@ const walkPlan = (): Plan => ({ long: WALK_LONG, keys: Array.from({ length: 49 }
  * flung at `hit`; carried on down to the floor by `down`; at his stand again by `long`.
  */
 export const ST_COALS = { long: 3.1, open: [0.1, 0.28] as const, plunge: 0.38, out: 0.86, shut: [0.92, 1.02] as const, warn: [1.32, f(51)] as const, mark: 1.0, strike: [f(53), f(55)] as const, hit: f(55), down: 2.15 } as const;
-function coalsPlan(): Plan {
+export function coalsPlan(): Plan {
   const C = ST_COALS;
   const [s0, s1] = C.strike;
   const PLUNGE: StKey = {
@@ -327,7 +327,7 @@ function coalsPlan(): Plan {
     ],
   };
 }
-function coalsFeet(): (t: number) => P {
+export function coalsFeet(): (t: number) => P {
   const C = ST_COALS;
   return footwork(B, {
     L: { start: L0, moves: [{ t0: C.warn[1] - 0.14, t1: C.strike[1] - 0.01, to: plantBy(L0, 13, -1, -6), lift: 4.5 }, { t0: 2.55, t1: 2.95, to: L0, lift: 3.5 }] },
@@ -346,7 +346,7 @@ function coalsFeet(): (t: number) => P {
 export const ST_RAKE = { long: 3.0, warn: [0.42, f(27)] as const, mark: 0.3, strike: [f(29), f(31)] as const, hit: f(31), drag: [f(31), f(45)] as const } as const;
 /** The rake's arc, the ways of the blade on the floor (degrees off his forward, to his left), from its start to its end. */
 export const RAKE_ARC = [-75, 60] as const;
-function rakePlan(): Plan {
+export function rakePlan(): Plan {
   const K = ST_RAKE;
   const [s0, s1] = K.strike;
   const UP: StKey = {
@@ -390,7 +390,7 @@ function rakePlan(): Plan {
     ],
   };
 }
-function rakeFeet(): (t: number) => P {
+export function rakeFeet(): (t: number) => P {
   const K = ST_RAKE;
   return footwork(B, {
     R: { start: R0, moves: [{ t0: 0.08, t1: 0.36, to: plantBy(R0, -10, -4, -24), lift: 4 }, { t0: K.hit + 0.02, t1: K.drag[1] + 0.1, to: plantBy(R0, -10, -4, 10, { pitch: 24 }) }, { t0: 2.2, t1: 2.6, to: R0, lift: 3.5 }] },
@@ -440,7 +440,7 @@ function burstPlan(): Plan {
     ],
   };
 }
-function burstFeet(): (t: number) => P {
+export function burstFeet(): (t: number) => P {
   const K = ST_BURST;
   return footwork(B, {
     L: { start: L0, moves: [{ t0: 0.16, t1: 0.44, to: plantBy(L0, -2, 4, 6), lift: 3.5 }, { t0: K.hit - 0.1, t1: K.hit, to: plantBy(L0, 10, 3, -4), lift: 3.5 }, { t0: 2.75, t1: 3.15, to: L0, lift: 3 }] },
@@ -452,7 +452,7 @@ function burstFeet(): (t: number) => P {
 // STRUCK, AND HIS DEATH
 
 export const ST_REEL = 0.4;
-function reelPlan(): Plan {
+export function reelPlan(): Plan {
   const JOLT: StKey = { body: { pz: R.pz + 1, px: -5, pitch: -6, bend: -7, hunch: 6, faceUp: 18, faceTilt: -6 }, grip: [R.rhx - 3, R.rhy - 2, R.rhz + 4], el: R.wEl + 4, left: [-6, 12, -42] };
   return { long: ST_REEL, keys: [[0, {}], [0.1, JOLT], [0.24, { body: { pz: R.pz - 1, px: -2, pitch: 1, bend: 0, hunch: 10, faceUp: 6 }, grip: [R.rhx - 1, R.rhy - 1, R.rhz + 1.5], left: [-3, 9, -47] }], [ST_REEL, {}]] };
 }
@@ -467,7 +467,7 @@ export const ST_DIES = ST_DEATH;
 /** Where the gear lies when it is still, from his floor point (his own lengths: forward, to his left), flat on the floor. */
 export const GEAR_REST: readonly [number, number] = [88, 14];
 const KNEE_Z = B.legR[1] * 1.12;
-function diesPlan(): Plan {
+export function diesPlan(): Plan {
   const K = ST_DIES;
   const STIFF: StKey = { body: { pz: R.pz + 3.0, px: -1.5, pitch: -5, bend: -9, roll: 0, yaw: 0, twist: 0, hunch: 3, shrug: 0.85, faceUp: 26, faceTilt: 0, faceTurn: 0 }, grip: [6, -52, 60], az: -100, el: -8, hold: 10, face: [1, 0, 0.3], left: [0, 23, -27], wl: [-0.3, 0.8, -0.5], wr: [-0.3, -0.8, -0.5] };
   const SWELL: StKey = { body: { pz: R.pz + 3.6, px: -2, pitch: -6.5, bend: -12, roll: 0, yaw: 0, twist: 0, hunch: 1, shrug: 1.0, faceUp: 32, faceTilt: 0, faceTurn: 0 }, grip: [5, -56, 64], az: -100, el: -6, hold: 10, face: [1, 0, 0.3], left: [-1, 27, -24], wl: [-0.3, 0.8, -0.5], wr: [-0.3, -0.8, -0.5] };

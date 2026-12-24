@@ -74,6 +74,7 @@ const ChainedRare := preload("res://scripts/chained_rare.gd")
 const CHAIN_TEXT := Color("#f2eee6")
 const CHAIN_EDGE := Color("#9a98a8")
 const Stoker := preload("res://scripts/stoker.gd")
+const StokerAnew := preload("res://scripts/stoker_anew.gd")
 const Fleshmancer := preload("res://scripts/fleshmancer.gd")
 const MiniFm := preload("res://scripts/minifm.gd")
 const Keybearers := preload("res://scripts/keybearers.gd")
@@ -569,6 +570,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
 		h2 = BOSS_AI[kind].new()
+		# (THE STOKER PAINTED ANEW: his fight done over, by rules of its own beside these: stoker_anew_rules.gd)
+		if kind == "stoker" and StokerAnew.STOKER_ANEW:
+			h2 = StokerAnew.rules()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)
@@ -1794,6 +1798,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		# or every sixth blow, no oftener than every 0.7 s: sound_families.ts ENEMY_GAPS, HURT_BIG.)
 		if crit or dmg >= max_life * 0.04:
 			mgr.voice(BOSS_VOICE[kind] + "_hurt", 2.5, -1.0)
+	elif h2 != null and h2.has_method("rings"):
+		# (THE STOKER PAINTED ANEW: no moan: a blow on him rings on iron)
+		h2.rings(self, dmg, crit)
 	elif kind == "stoker" and mgr.sfx.new_on():
 		# (THE STOKER's own voice, made and never heard till the new sound batch: sfx.gd NEW_SOUNDS; as a roaring boss's)
 		if crit or dmg >= max_life * 0.04:
@@ -2816,6 +2823,8 @@ func _die() -> void:
 	elif boss and BOSS_VOICE.has(kind):
 		# (a boss who roars: his own death)
 		mgr.sfx.play(BOSS_VOICE[kind] + "_death")
+	elif h2 != null and h2.has_method("dies_aloud"):
+		h2.dies_aloud(self)
 	elif kind == "stoker" and mgr.sfx.new_on():
 		mgr.sfx.play("stoker_death")
 	elif VOICE.has(kind) and (champion or mgr.kept_cry(VOICE[kind] + "_death", mgr.ENEMY_KEEP["death"])):
