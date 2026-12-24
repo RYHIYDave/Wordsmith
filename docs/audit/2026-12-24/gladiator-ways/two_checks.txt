@@ -1,0 +1,79 @@
+FORCE CARD, THE BODY ALONE: the Gladiator: the Finish, his turns under the sword (to the catch; the tearing out after it is a blow of its own): HEAVY: PASS (16 of 16); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: right and left, crossed: QUICK: PASS (16 of 16); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: both torn open at once: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: a leap with one turn: QUICK: PASS (16 of 16); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: the Discus let go: NEW: PASS (9 of 9); at the line: 0; exceptions: 2
+FORCE CARD, THE BODY ALONE: the Gladiator: the Finish, his turn under them: HEAVY: PASS (16 of 16); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: the stab from behind the shield: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: the shield's edge across the face: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: the sword round his whole body: QUICK: PASS (16 of 16); at the line: 0; exceptions: 0
+two:rest (1): clean
+two:tap1 (14): clean
+two:tap2 (16): clean
+two:tap3 (22): kneeL jumps 8:13.7
+two:hold (54): foot L slides 17:4.7 40:4.3 | elbowL jumps 42:9.9
+two:big_1 (20): clean
+two:big_2 (16): clean
+two:big_3 (12): clean
+two:up (7): elbowR jumps 2:6.7
+two:cut (9): clean
+two:leap (9): clean
+two:home (12): kneeL jumps 1:6.7 2:6.7 3:6.7 4:6.6
+two:stand (48): clean
+two:stand2 (40): clean
+two:run (16): clean
+two:town_stand (60): clean
+two:town_walk (20): clean
+two:tap1_home (8): clean
+two:roll (13): foot L slides 1:7.0 | kneeL jumps 7:5.3 | kneeR jumps 7:6.7 | blade floor 8:-0.8 8:-0.8
+two:big_in (8): clean
+two:struck_f (9): clean
+two:struck_b (9): clean
+two:fall (72): foot R slides 7:2.0 8:2.3 9:2.1 53:2.0
+shield:stand (60): clean
+shield:cheer (54): elbowR jumps 47:6.0 48:6.0
+shield:beat (36): clean
+shield:run (16): clean
+shield:run_bare (16): clean
+shield:town_stand (60): clean
+shield:town_wave (42): clean
+shield:town_walk (20): clean
+shield:tap1 (15): blade trunk 3:0.8 | shield trunk 10:0.7 | elbowL jumps 12:5.4 13:5.9
+shield:tap2 (16): elbowL jumps 2:8.4 | foot L slides 5:1.9
+shield:tap3 (22): foot R slides 11:2.8
+shield:tap1_home (8): clean
+shield:tap2_home (8): clean
+shield:hold (28): shield head 7:5.0 8:5.4 9:6.0
+shield:hold_on (16): clean
+shield:hold_end (10): elbowR jumps 6:9.8 7:6.5
+shield:roll (13): foot L slides 1:6.3 | kneeR jumps 7:6.5 | blade shield 9:8.1
+shield:big_in (8): foot L slides 8:2.3
+shield:big_1 (16): clean
+shield:big_2 (16): clean
+shield:big_3 (8): clean
+shield:big_go (20): foot L slides 14:2.2 15:2.4 16:2.4 17:2.2
+shield:big_wait (24): clean
+shield:big_end (14): shield thighL 8:-1.2 | elbowL jumps 9:8.3
+shield:struck_f (9): clean
+shield:struck_b (9): clean
+shield:fall (72): shield thighL 6:-0.7 7:-1.5 | shield shinL 6:-0.4 7:-1.1 | shield trunk 23:0.9 | foot R slides 53:2.0
+shield:rest (1): clean
+GLADIATOR CHECK: 51 moves, 1183 pictures, 48 faults
+WRONG shield:tap1 15: elbow R 3.8 out
+WRONG shield:tap2 0: elbow R 3.8 out
+WRONG shield:tap2 5: R point -80
+WRONG shield:tap1_home 0: elbow R 3.8 out
+WRONG shield:hold 7: R point -140
+WRONG shield:hold_on 4: face -30
+WRONG shield:hold_on 8: face -34
+WRONG shield:hold_on 12: face -30
+WRONG shield:big_go 7: R point -160
+FORWARD: 105 pictures, 9 wrong
+TWO WAYS shield one: 1.84 a second over 45.7 s (taps 0.96, finishes 0.11, big 0.78; 2 finishes, 3 big)
+TWO WAYS shield five: 7.15 a second over 45.4 s (taps 5.05, finishes 1.06, big 1.03; 4 finishes, 3 big)
+TWO WAYS shield ten: 7.39 a second over 45.4 s (taps 4.71, finishes 1.06, big 1.61; 4 finishes, 3 big)
+TWO WAYS shield boss: 1.59 a second over 46.2 s (taps 0.97, finishes 0.10, big 0.51; 2 finishes, 3 big)
+TWO WAYS two one: 1.83 a second over 45.9 s (taps 1.06, finishes 0.06, big 0.71; 2 finishes, 3 big)
+TWO WAYS two five: 6.93 a second over 46.1 s (taps 5.00, finishes 0.90, big 1.02; 6 finishes, 3 big)
+TWO WAYS two ten: 7.16 a second over 46.1 s (taps 5.00, finishes 0.90, big 1.25; 6 finishes, 3 big)
+TWO WAYS two boss: 1.68 a second over 46.8 s (taps 1.16, finishes 0.06, big 0.46; 2 finishes, 3 big)
