@@ -1,6 +1,11 @@
 # The Drowned Eye, he eats the floor: the sounds that are missing
 
-He plays today (no roar among them) with what the old fight of floor 10 left (colossus_*). Each line: what it is made of; how long; how it begins and ends. All deep, wet, never metal.
+THEY ARE MADE AND IN THE GAME (31 pieces, godot/assets/sound/eyf_*.mp3; what plays when: SAYS and _goes in godot/scripts/act1/eye_feast_boss.gd). The list below is what was asked for.
+
+STILL MISSING OR LEFT AS IT WAS:
+- The swamp without its water (17): named eyf_dry_1 in the maker's notes, but no such file came. It is silent.
+- His ward (as it goes up, is struck, breaks): the old fight's colossus_ward_on, _ping, _break still play. It wants: a low glassy hum of three voices, 1 s; a dull knock on thick ice, 0.2 s; the same ice giving way, 0.8 s.
+- The hero's slam and hits and the drowned as they fall are softer, as the notes say, but not dulled (no low-pass).
 
 1. The light goes round the stone: something as large as a house gliding just under the water, no splash; a loop of 4 s; it swells in from nothing and thins out.
 2. An arm comes up: heavy water run off thick wet bark, a creak of roots in it; 0.6 s; starts with a gulp, ends in dripping.
