@@ -170,6 +170,8 @@ if __name__ == '__main__':
     say('- **Where two materials meet they make a third thing**, never one laid over the other. The blade\'s own edge stays cyan through all of it.')
     say('- The way is read out of what the meld says of itself, without the sentences that only say its two words over again; the script\'s `WAYS` are the words it looks for. A machine read them:')
     say('  before a meld is drawn, its line is held against its text.\n')
+    per = collections.Counter(two.values())
+    say('- How many melds a meeting covers: ' + '; '.join(f'{v}: {q} meeting' + ('s' if q > 1 else '') for v, q in sorted(per.items(), reverse=True)) + '.\\n')
     say('## Changed from the first proposal, because the lists say otherwise\n')
     say('- **Stilling is glass, not shadow**: it leaves a Time Bubble, a clear thing that stands still. So glass is what doubles (Mirroring, Twin) and what stops.')
     say('- **Volatile, Vast, Pulling, Splitting, Binding, Lasting, Fleeting and Finisher bring no material, only a way**: they say how, not what. So a Volatile Flame is fire that goes off.')

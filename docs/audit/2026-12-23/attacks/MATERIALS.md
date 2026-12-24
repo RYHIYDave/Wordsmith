@@ -10,6 +10,7 @@ its reach, its times) stays exactly as it is.** How a material is made: `KIT.md`
 - The way is read out of what the meld says of itself, without the sentences that only say its two words over again; the script's `WAYS` are the words it looks for. A machine read them:
   before a meld is drawn, its line is held against its text.
 
+- How many melds a meeting covers: 12: 1 meeting; 8: 4 meetings; 6: 4 meetings; 4: 12 meetings; 3: 6 meetings; 2: 24 meetings; 1: 15 meetings.\n
 ## Changed from the first proposal, because the lists say otherwise
 
 - **Stilling is glass, not shadow**: it leaves a Time Bubble, a clear thing that stands still. So glass is what doubles (Mirroring, Twin) and what stops.
