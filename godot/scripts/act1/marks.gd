@@ -23,6 +23,7 @@
 extends RefCounted
 
 const Ink := preload("res://scripts/ink.gd")
+const MountainTwo := preload("res://scripts/act1/mountain_two.gd")
 
 const Iso := preload("res://scripts/iso.gd")
 const SmallTrolls := preload("res://scripts/small_trolls.gd")
@@ -214,6 +215,8 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 static func stands(P, p: Dictionary) -> void:
 	if C10.mine(p):
 		return
+	if MountainTwo.MOUNTAIN_TWO_ANEW and MountainTwo.stands(P, p):
+		return
 	if M9.mine(p):
 		M9.stands(P, p)
 		return
@@ -285,6 +288,7 @@ static func _fig(P, p: Dictionary, key: String, fig, list: String, i: int, at: V
 	var f: Dictionary = fig.frame(way.x, way.y, list, i)
 	s.visible = true
 	Ink.wear(s, f["tex"])
+	MountainTwo.loose(s, fig)
 	s.flip_h = f["flip"]
 	s.scale = Vector2.ONE * float(f["scale"])
 	s.position = Iso.to_screen(at.x, at.y)
@@ -302,6 +306,8 @@ static func _hide(p: Dictionary, key: String) -> void:
 static func draw(P, p: Dictionary) -> void:
 	if C10.mine(p):
 		C10.draw(P, p)
+		return
+	if MountainTwo.MOUNTAIN_TWO_ANEW and MountainTwo.instead(p):
 		return
 	if M9.mine(p):
 		M9.draw(P, p)

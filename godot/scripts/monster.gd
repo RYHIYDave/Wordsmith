@@ -678,6 +678,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		PalaceGuards.dress(self)
 	if SmallAnew.MOUNTAIN_SMALL_ANEW:
 		SmallAnew.dress(self)
+	if MountainTwo.MOUNTAIN_TWO_ANEW:
+		MountainTwo.dress(self)
 	if Dead2.DEAD_ANEW:
 		Dead2.dress(self)
 
@@ -3234,6 +3236,8 @@ func _show() -> void:
 		own = PalaceGuards.shown(self, own)
 	if SmallAnew.MOUNTAIN_SMALL_ANEW:
 		own = SmallAnew.shown(self, own)
+	if MountainTwo.MOUNTAIN_TWO_ANEW:
+		own = MountainTwo.shown(self, own)
 	_sprite.visible = not own.has("hide")
 	if own.has("list") and art.has(own["list"]):
 		list = own["list"]
@@ -3284,6 +3288,8 @@ func _show() -> void:
 	var fk: float = h2.flash_k(self) if h2 != null and h2.has_method("flash_k") else 1.0
 	var sided: bool = mgr != null and mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.fx != null and mgr.hero.fx.Kit.ON
 	_sprite.self_modulate = Color.WHITE.lerp(Color(2.4, 2.4, 2.4), fk) if _flash > 0.0 and not sided else Color.WHITE
+	if _flash > 0.0 and not sided and has_meta("two") and art.has_meta("two"):
+		MountainTwo.struck(self)
 	_sprite.region_enabled = false
 	if sided:
 		StruckSide.show(self, _sprite, mgr.hero.world)
@@ -3435,6 +3441,8 @@ const PalaceGuards := preload("res://scripts/palace_guards.gd")
 var guards := {}
 ## (THE MOUNTAIN'S: act1/small_anew.gd)
 const SmallAnew := preload("res://scripts/act1/small_anew.gd")
+## (THE MOUNTAIN'S SECOND HALF: act1/mountain_two.gd)
+const MountainTwo := preload("res://scripts/act1/mountain_two.gd")
 const BarsByFigure := preload("res://scripts/bars_by_figure.gd")
 const BossFear := preload("res://scripts/boss_fear.gd")
 var _over: _Over
@@ -3467,6 +3475,8 @@ func _head() -> float:
 		return FleshAnew.top(_sprite)
 	if not trolls.is_empty():
 		return SmallTrolls.TOPS[str(trolls["key"]).trim_prefix("troll_")]
+	if MountainTwo.MOUNTAIN_TWO_ANEW and has_meta("two"):
+		return MountainTwo.TOPS[get_meta("two")["who"]]
 	var own: float = h2.top(self) if h2 != null and h2.has_method("top") else (BarsByFigure.top_of(art.name) if art != null else -1.0)
 	if own >= 0.0:
 		return own

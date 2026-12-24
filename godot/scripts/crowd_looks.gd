@@ -17,11 +17,12 @@ const SETS := [
 	[preload("res://scripts/palace_guards.gd"), &"PALACE_GUARDS_ANEW", "guards"],
 	[preload("res://scripts/small_trolls.gd"), &"SMALL_TROLLS_ANEW", "trolls"],
 ]
+const MountainTwo := preload("res://scripts/act1/mountain_two.gd")
 const Inks := preload("res://scripts/dunefolk/ink.gd")
 
 
 static func any() -> bool:
-	return Dead2.DEAD_ANEW or Cult.CULT_ANEW or Small.MOUNTAIN_SMALL_ANEW or SETS.any(func(q): return q[0].get(q[1]))
+	return Dead2.DEAD_ANEW or Cult.CULT_ANEW or Small.MOUNTAIN_SMALL_ANEW or MountainTwo.MOUNTAIN_TWO_ANEW or SETS.any(func(q): return q[0].get(q[1]))
 
 
 ## `m`, just made of the plain figure `plain`, in crowd number `n`: looks and colours dealt out by the crowd.
@@ -34,6 +35,8 @@ static func one_look(m, plain, n: int) -> void:
 	m.dead2 = {}
 	if m.has_meta("small"):
 		m.remove_meta("small")
+	if m.has_meta("two"):
+		m.remove_meta("two")
 	var own: int = m.id
 	m.id = 7001 + n
 	for q in SETS:
@@ -41,6 +44,8 @@ static func one_look(m, plain, n: int) -> void:
 			q[0].dress(m)
 	if Small.MOUNTAIN_SMALL_ANEW:
 		Small.dress(m)
+	if MountainTwo.MOUNTAIN_TWO_ANEW:
+		MountainTwo.dress(m)
 	if Dead2.DEAD_ANEW:
 		Dead2.dress(m)
 	m.set_meta("crowd_look", Cult.look_of(m) if Cult.on(m) else 0)
@@ -63,6 +68,9 @@ static func ink(m, S: Sprite2D) -> void:
 	if art.has_meta("small") and m.has_meta("small"):
 		var d: Dictionary = m.get_meta("small")
 		Small.ink(S, d["who"], d["look"])
+	elif art.has_meta("two") and m.has_meta("two"):
+		var d: Dictionary = m.get_meta("two")
+		MountainTwo.ink(S, d["who"], d["look"])
 	elif art.has_meta("dead2"):
 		if not Dead2.inked(S):
 			S.material = Dead2.own_ink(S)
