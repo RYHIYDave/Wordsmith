@@ -297,7 +297,7 @@ func _draw_chips() -> void:
 ## HE HIMSELF, IN HIS HALL: out of the wall, his hole is there and the sun falls through it;
 ## HIS NEW FIGHT'S SUN (act1/unfinished_fight.gd): it fills his hall, there from the first and the same to the last. The shade lies along the foot of the walls, and its edge is
 ## the quarry's rim that throws it: its steps, two or three pines, a crane's arm. A picture a laying (tools/unfinished_sun.ts), laid by tiles from his perch.
-const HALL := Rect2i(-16, -10, 34, 37)
+const HALL := Rect2i(-16, -14, 34, 41)
 ## (what each of the hall's nine tones, baked in the shade, is in the sun: which of the same stone's own nine; and how far each number of the picture is from that)
 const TO_SUN := [4.0, 4.7, 5.55, 6.15, 6.8, 6.6, 7.0, 7.5, 8.0]
 const BEDS := [0.0, -0.55, 0.6, -1.5, -1.9]
@@ -351,16 +351,21 @@ func _plain_field() -> void:
 
 
 ## (his new fight, act1/unfinished_fight.gd: a giant is not in the sun or out of it by where one foot stands)
+## (he stands higher than the wall whose shade lies at his feet: the sun is on him from the breast up, as it is on the floor so far on along its way)
+const RISE := Vector2(2.9, 0.9)
 var _on_him := false
 func _light_at(w: Vector2) -> float:
 	if _boss == null or not is_instance_valid(_boss) or w != _boss.world or _boss.art == null or _boss.art.name != "unfinished_fight":
 		return super(w)
-	# (asleep in the wall he is in its shade)
-	if _boss.h2 != null and _boss.h2.in_wall():
+	# (asleep in the wall he is in its shade, and home in his hole again)
+	if _boss.h2 != null and (_boss.h2.in_wall() or _boss.h2.home()):
 		return 0.0
-	var k := 0.0
+	var feet := 0.0
+	var high := 0.0
 	for q in [Vector2.ZERO, Vector2(1.3, 0), Vector2(-1.3, 0), Vector2(0, 1.3), Vector2(0, -1.3)]:
-		k += super(w + q) / 5.0
+		feet += super(w + q) / 5.0
+		high += super(w + q + RISE) / 5.0
+	var k := maxf(feet, high)
 	# (one or the other, as his own colours are: half of both is mud)
 	_on_him = k > (0.4 if _on_him else 0.6)
 	return 1.0 if _on_him else 0.0

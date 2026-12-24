@@ -227,6 +227,10 @@ static func look() -> ShaderMaterial:
 	return _look
 
 
+func home() -> bool:
+	return fx != null and fx.ending.get("how", "") in ["in", "turned"]
+
+
 ## (monster.gd _show) The look-up put on what shows him, by how much of the sun is on him now.
 func dress(m, sprite: CanvasItem) -> void:
 	sprite.material = look()
@@ -235,14 +239,18 @@ func dress(m, sprite: CanvasItem) -> void:
 	if in_wall() and (act == null or act["t"] < 2.42):
 		k = 1.0
 	# (home in his hole he is in its shade, wherever he was struck last)
-	if fx != null and fx.ending.get("how", "") == "turned" and float(fx.ending["t"]) > 0.9:
+	if home():
 		k = 0.0
 	# (one light or the other, never half of both: that is mud)
 	_lit_now = k > (0.4 if _lit_now else 0.6)
 	k = 1.0 if _lit_now else 0.0
 	_sunny = k if _sunny < 0.0 else move_toward(_sunny, k, m.get_process_delta_time() * 3.0)
 	_look.set_shader_parameter("sun", _sunny)
-	_look.set_shader_parameter("ink", _as_wall if in_wall() else _in_sun)
+	# (once he is beaten his hall no longer lights him, solid_place.gd: its light goes with his own colours, from here)
+	if fx != null and not fx.ending.is_empty():
+		var hall := Color(0.8, 0.86, 1.02).lerp(Color(1.14, 1.08, 0.96), _sunny)
+		sprite.modulate = Color(hall.r, hall.g, hall.b, sprite.modulate.a)
+	_look.set_shader_parameter("ink", _as_wall if in_wall() and not home() else _in_sun)
 	var still := Vector4.ZERO
 	if fx != null and fx.ending.get("how", "") == "turned":
 		var at: Vector2 = m.position + FACE

@@ -13,7 +13,7 @@ import { bedAt, sunny } from '../src/art/quarry_anew';
 import { PLACES } from './solid_places';
 import { encodeGrey } from './png_grey';
 
-const FINE = 44, SLOPE = 0.8, T = [1, 0.32].map((q) => q / Math.hypot(1, 0.32)), UP = A.ZPX / 32, X0 = -16, Y0 = -10, W = 34, H = 37, PAD = 8, at: Record<string, number[]> = {};
+const FINE = 44, SLOPE = 1.05, T = [1, 0.32].map((q) => q / Math.hypot(1, 0.32)), UP = A.ZPX / 32, X0 = -16, Y0 = -14, W = 34, H = 41, PAD = 8, at: Record<string, number[]> = {};
 const key = Object.keys(PLACES).find((k) => /quarry/.test(k)) as string;
 for (const name of PLACES[key].layings) {
   const p = PLACES[key].lay(name).more.perch as number[], ox = Math.floor(p[0]) + X0, oy = Math.floor(p[1]) + Y0, w = W * FINE, h = H * FINE, d = new Uint8Array(w * h);
@@ -50,7 +50,7 @@ for (const name of PLACES[key].layings) {
     // (the broken stone at the end of his hole, once he is out of it: 6, its courses 7; only what is full day there takes another colour, quarry_anew.gd)
     // (its end stands at y = perch - 2.85: from this place of the glass, how high up it the eye's way meets it)
     const up = (p[1] - 2.85 - y0) / UP, along = x0 + up * UP - p[0];
-    if (up > 0.05 && up < 8.6 && Math.abs(along) < 4.4) {
+    if (up > 0.05 && up < 12 && Math.abs(along) < 4.4) {
       const c = Math.floor(up / 0.62), f = up / 0.62 - c, wide = 0.9 + 0.7 * h2(c, 3, 311), q = along / wide + (c & 1) * 0.5, b = Math.floor(q), r = h2(b, c, 312);
       d[j * w + i] = f < 0.07 || q - b < 0.05 / wide ? 8 : (r > 0.62 && noise(along * 3, up * 2, 313) > 0.35) || along * 0.75 + up > 6.2 + 0.5 * h2(Math.floor(up * 2), 1, 314) ? 7 : 6;
       continue;
