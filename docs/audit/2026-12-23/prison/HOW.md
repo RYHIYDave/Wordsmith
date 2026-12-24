@@ -46,6 +46,24 @@ shapes.ts; openings.ts: what the light passes; deep.ts: what lies below), `tools
     `air` where its shafts hang. Walls toward the eye are cut low with dark heads. A wall something climbs over must not be `tall`: cut out piece by
     piece, its own stones hide who hangs behind it (climber.gd; `over` in the head says how high each wall and roof is, step by step).
 
+11. **An open place** (floor 2, `src/art/yard_anew.ts`, is the model): `setLight(ax, ay, top, foot)` first (a low moon: long shadows). A `Skin` with
+    `sky` has no openings and no shafts: the light falls wherever nothing stands in its way, so what stands between it and the ground IS the picture.
+    `head` shapes a wall's top (roofs), `foot` how it is lost below, `begin(..., high)` says each wall's height yourself. In `solid_places.ts` give
+    `sky` (one far picture, a cloud picture, their colours) in place of `deep`; Godot then runs clouds in the sky and their shadows over the ground.
+    `tag: 1` on a thing marks its piece: `hide_marked` puts all such out of sight (the cell row's house while he is inside).
+12. **A place inside a place** (floor 2's cell row, `src/art/row_anew.ts`): a file of its own beside the laying's (`<laying>_row`), in the same colours,
+    its own light. `bare` in solid_place.gd lays it with nothing beyond it, `rest(true)` puts one of the two to sleep while the other is seen. Its light:
+    windows as openings on the floor's plane (`slab`: a window in a wall the eye never sees whole); `within` says where that light may fall at all,
+    `air` where its shafts hang. Walls toward the eye are cut low with dark heads. A wall something climbs over must not be `tall`: cut out piece by
+    piece, its own stones hide who hangs behind it (climber.gd; `over` in the head says how high each wall and roof is, step by step).
+
+13. **A place without walls** (floor 10, `src/art/fen_anew.ts`, is the model): a `Skin` with `land(x, y)` has no tiles: how high the ground is anywhere is
+    yours to say (keep it at 0 wherever a body can stand; `toLand` there: how far it is to such ground; outside it the bank may tear, slope and go under).
+    `sea` is water one sees INTO: `dot` says what a dot of it is (a bank under it, a tree mirrored in it, a shadow on it); 0 is open water, which Godot
+    paints itself, out to the edge of the picture (solid_place.gd SEA). In `solid_places.ts` give `sea`: the bed's picture, the net's, and four rows of colours.
+    A LIGHT THAT MOVES is not baked: `takes` says how much a dot would take of it (0 to 2), Godot chooses the row by how far off `glow` is.
+    `--at=x,y --lit=0..3` looks at one screen in five seconds, without the net.
+
 What went wrong here first, so that you need not: light through a clean round window looks like a wheel laid on the floor; bars too fine turn a
 picture under them to noise; keys lying on the floor read as letters; a low noise over the floor becomes a map of clouds in the light; six slabs of
 one size are a pattern; loose dots at an edge are a cloud, not mist (give the distance a flat paler tone).

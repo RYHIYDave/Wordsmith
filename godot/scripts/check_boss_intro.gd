@@ -1361,7 +1361,7 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 	while b.cine != null and is_instance_valid(b.cine):
 		await M.get_tree().process_frame
 		watch.call(0.0)
-	var kept: Array = W["names"].filter(func(k): return ResourceLoader.has_cached(EyeC.DIR + str(k) + ".png"))
+	var kept: Array = W["names"].filter(func(k): return ResourceLoader.has_cached(EyeC.Anew.scene_dir() + str(k) + ".png"))
 	_line(mb <= 25.0 and kept.is_empty(), "ON: its pictures %.1f MB (25 at most), let go as his fight begins; still held: %s" % [mb, kept])
 	var by: Array = _ticks.duplicate()
 	by.sort()

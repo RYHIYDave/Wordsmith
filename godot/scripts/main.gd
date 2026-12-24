@@ -1588,6 +1588,9 @@ func _ready() -> void:
 	# (THE DROWNED EYE'S ENTRANCE, off till his yes: `--eyeintro=1`: boss_cines/eye.gd)
 	if _arg("eyeintro") != "":
 		load("res://scripts/boss_cines/eye.gd").EYE_INTRO = _arg("eyeintro") == "1"
+	# (HIM PAINTED AGAIN, off: `--eyeanew=1`: act1/eye_anew.gd)
+	if _arg("eyeanew") != "":
+		preload("res://scripts/act1/eye_anew.gd").EYE_ANEW = _arg("eyeanew") == "1"
 	# (its pictures read ahead; `--eyeahead=0` for a run without, to time it)
 	if _arg("eyeahead") != "":
 		load("res://scripts/boss_cines/eye.gd").READ_AHEAD = _arg("eyeahead") == "1"
@@ -1655,6 +1658,8 @@ func _ready() -> void:
 	if _arg("vialatlock") != "":
 		preload("res://scripts/touch.gd").VIAL_AT_LOCK = _arg("vialatlock") == "1"
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT, look.gd CUTAWAY_CLEAN, off till his yes to its pictures: `--cutawayclean=1` for a run)
+	if _arg("eyeatgate") != "":
+		PlacesAnew.EYE_AT_GATE = int(_arg("eyeatgate"))
 	if _arg("cutawayclean") != "":
 		preload("res://scripts/look.gd").CUTAWAY_CLEAN = _arg("cutawayclean") == "1"
 	# (THE TOWNS' EDGES, look.gd TOWN_EDGE, off till his yes to its pictures: `--townedge=1` for a run)
@@ -1680,6 +1685,11 @@ func _ready() -> void:
 	# (FLOORS 6 TO 20 PAINTED ANEW, places_anew.gd ON, none till his yes to each: `--placesanew=12`, `6,12` or `all` for a run)
 	if _arg("placesanew") != "":
 		PlacesAnew.ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(n): return int(n))
+	# (THE DROWNED EYE, HE EATS THE FLOOR, off: `--eyefight=1`, and floor 10 painted anew under it: act1/eye_feast.gd)
+	if _arg("eyefight") == "1":
+		preload("res://scripts/act1/eye_feast.gd").EYE_FIGHT = true
+		if not PlacesAnew.ON.has(10):
+			PlacesAnew.ON = PlacesAnew.ON + [10]
 	# (THE PRISON ANEW, floors 1 to 5 with their dead, their cult and their bosses, off till his yes: prison_whole.gd, `--prisonanew=1` for a run)
 	PrisonWhole.turn_on(self)
 	# (THE QUEEN OF GLASS'S NEW FIGHT, off: `--gqueenfight=1`: act3/gqueen_fight.gd)
@@ -2548,6 +2558,7 @@ const MasqueAnew := preload("res://scripts/masque_anew.gd")
 const HouseAnew := preload("res://scripts/house_anew.gd")
 const GardenAnew := preload("res://scripts/garden_anew.gd")
 const PinewoodAnew := preload("res://scripts/pinewood_anew.gd")
+const FenAnew := preload("res://scripts/fen_anew.gd")
 const GalleryAnew := preload("res://scripts/gallery_anew.gd")
 var prison_anew = null
 
@@ -2743,6 +2754,9 @@ func _build(where: String, arrive: String) -> void:
 		if prison_anew == null and GalleryAnew.here(where, look.place):
 			# (floor 18, the Glass Gallery, gallery_anew.gd)
 			prison_anew = GalleryAnew.new()
+		if prison_anew == null and FenAnew.here(PlacesAnew.ON, where, look.place):
+			# (floor 10, the Sunken Fen, fen_anew.gd)
+			prison_anew = FenAnew.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero
@@ -2756,7 +2770,8 @@ func _build(where: String, arrive: String) -> void:
 			look.lights_out = [Vector2(-1758.4, 1234.8) + _gate_shift(), Vector2(-1758.0, 1241.0) + _gate_shift()]
 		_place.add_child(look)
 		# (THE FEN'S WALKWAYS REMADE: their pictures under all that stands, the look's own things where they now are not drawn)
-		F10Walk.dress(self, look, look_flats, dir)
+		if not prison_anew is FenAnew:
+			F10Walk.dress(self, look, look_flats, dir)
 		# (FLOOR 10'S WAY IN TO ITS BOSS: the causeway under all that stands, the gate among it, the mist over: act1/f10_gate.gd)
 		f10gate = F10Gate.dress(self, look, look_flats, stands)
 
@@ -6152,6 +6167,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (FLOOR 10'S WALKWAY MOUTHS: check_f10_mouths.gd)
+	# (THE WAY STAYS OPEN: every floor, laying and kept state, to the boss and out again: --only=waysopen, check_ways_open.gd)
+	if _arg("only") == "waysopen":
+		await load("res://scripts/check_ways_open.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 10 ANEW, its pictures, its film, its checks: check_fen_anew.gd)
+	if _arg("only") == "fenanew":
+		await load("res://scripts/check_fen_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "f10mouths":
 		await load("res://scripts/check_f10_mouths.gd").new().run(self, hero, dir)
 		get_tree().quit()

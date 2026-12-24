@@ -20,7 +20,15 @@ var FALL := Vector2(1.25, -0.52)
 const ZPX := 39.2
 const BLOCK := 512.0
 ## (how many of the light picture's dots to a tile)
-const FINE := 8.0
+var FINE := 8.0
+## WATER ONE SEES INTO (shared.solid has `sea`; solid/world.ts Skin.sea): its bed is one picture under everything, a light swims over that bed, and
+## each dot of the place says how much of it it takes. Where the light is (dots), how far it reaches, how strong; the eye it comes from: half its
+## width, how far its lids are open, how wide its pupil (0: none to be seen), where it looks.
+var sea := {}
+var glow := Vector4(0, 0, 420, 1)
+var eye := Vector4(120, 1, 0, 0)
+var eye_way := Vector2(1, 0)
+var _seas: Array = []
 
 var main = null
 var hero = null
@@ -51,13 +59,26 @@ var gloom_every := 0.0
 var gloom_stays := 6.0
 var gloom := 0.0
 ## (a cloud closed over the whole of it by somebody's doing, 0 to 1: the Headsman's dead edge, headsman_fight_fx.gd)
-var shut := 0.0
+var closed_over := 0.0
 ## (where the far picture stands to the glass: its dot at the middle of the screen, and how much of his way it slides)
 var sky_at := Vector2(820, 330)
 var sky_slides := Vector2(0.035, 0.03)
 ## (how far the wind lays the flames over, in dots; 0 indoors)
 var wind := 0.0
 const CLOUDS_WIDE := Vector2(2300, 1150)
+## (how it is asked whether a cloud is before the light, `under`: a place may have its own: what throws a shade there may be no cloud)
+var clouded := ""
+## WIND IN THE LEAVES (the numbers from x up to y are leaves): waves of it go over the place, and what is of those numbers leans a dot with them.
+var sways := Vector2i.ZERO
+## DUST IN THE AIR: what colour the far picture goes, and how much, as the great cloud (`gloom`) is over everything.
+var dusty := Color(0, 0, 0, 0)
+## LIGHT OF A SHAPE OF ITS OWN: a picture (1: light) laid over so much of a floor that is baked in the shade: there a row of colours of its own
+## (shared.solid `beam`) is taken, and no cloud is felt. x, y its corner, then its size, tiles; how far of it has fallen in yet (0 to 1).
+var beam: Image = null
+var beam_at := Vector4.ZERO
+var beam_in := 1.0
+## (a flame's four tones, outermost first)
+var burns: Array = LIVE.slice(0, 4)
 var _clouds: Image
 var _clouds_tex: Texture2D
 var _clouded: Array = []
@@ -101,6 +122,7 @@ var _flame_at := Vector2i.ZERO # where on the sheet the flames' eight pictures l
 var _motes := {}
 var _blocks := {}      # Vector2i -> {rect, at, node, asked}
 var _ready_blocks: Array = []
+var _was_at := Vector2.INF
 var _lock := Mutex.new()
 var _movers := {}      # "door3" -> {steps: [[Sprite2D]], shown}
 var _bins := {}        # what stands, by cells of 256 dots: [rect, depth]
@@ -137,18 +159,40 @@ const CLOUDED := """
 uniform sampler2D clouds : filter_linear, repeat_enable;
 uniform float cloudy = 0.6;
 uniform vec2 run = vec2(0.0);
-bool under(vec2 w) { return texture(clouds, (floor(w / 2.0) * 2.0 - run) / vec2(2300.0, 1150.0)).r > cloudy; }
+uniform sampler2D beam : filter_nearest;
+uniform vec4 beam_at = vec4(0.0);
+uniform float beam_in = 1.0;
+bool beamed(vec2 w) {
+	if (beam_at.z <= 0.0) return false;
+	vec2 b = (vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5 - beam_at.xy) / beam_at.zw;
+	return b.x > 0.0 && b.y > 0.0 && b.x < 1.0 && b.y < beam_in && texture(beam, b).r > 0.001;
+}
+bool under(vec2 w) {
+	if (beamed(w)) return false;
+	return texture(clouds, (floor(w / 2.0) * 2.0 - run) / vec2(2300.0, 1150.0)).r > cloudy;
+}
 """
+## (which row of colours a dot of an open place is in)
+const OPEN_ROW := "beamed(at) ? 3 : under(at) ? 1 : 0"
 const NUMBERS_OPEN := """
 shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D tones : filter_nearest;
+uniform ivec2 sways = ivec2(0);
+uniform float clock = 0.0;
 varying vec2 at;
 //CLOUDED
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
-	COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, under(at) ? 1 : 0), 0).rgb, 1.0);
+	if (sways.y > 0) {
+		float g = sin(at.x * 0.011 + at.y * 0.017 - clock * 1.7) + 0.5 * sin(at.x * 0.043 - at.y * 0.021 - clock * 3.1);
+		if (g > 0.35) {
+			int m = int(texture(TEXTURE, UV - vec2((g > 1.05 ? 2.0 : 1.0) * TEXTURE_PIXEL_SIZE.x, 0.0)).r * 255.0 + 0.5);
+			if ((m >= sways.x && m < sways.y) || (n >= sways.x && n < sways.y)) n = m;
+		}
+	}
+	COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, OPEN_ROW), 0).rgb, 1.0);
 }
 """
 ## The far picture: it closes on itself from left to right and ends above and below. Its first numbers are the sky: there torn clouds run, dark
@@ -164,12 +208,13 @@ uniform int skies = 0;
 uniform float gone = 0.0;
 uniform float gloom = 0.0;
 uniform bool day = false;
+uniform vec4 dusty = vec4(0.0);
 varying vec2 at;
 void vertex() { at = VERTEX; }
 void fragment() {
 	ivec2 s = textureSize(TEXTURE, 0);
 	vec2 q = floor(at + slid);
-	ivec2 p = ivec2(((int(q.x) % s.x) + s.x) % s.x, clamp(int(q.y), 0, s.y - 1));
+	ivec2 p = ivec2((int(q.x) + s.x * 256) % s.x, clamp(int(q.y), 0, s.y - 1)); // (never the rest of a number below 0: a graphics card may make of it what it likes, and the picture had a seam there)
 	int n = int(texelFetch(TEXTURE, p, 0).r * 255.0 + 0.5);
 	vec3 c = texelFetch(tones, ivec2(n, 0), 0).rgb;
 	if (n <= skies) {
@@ -184,9 +229,155 @@ void fragment() {
 			c = d < thin + 0.035 || (up < thin && d < thin + 0.07) ? edge : d < thin + 0.1 ? mix(dark, edge, 0.3) : dark;
 		}
 	}
+	c = mix(c, dot(c, vec3(0.35, 0.45, 0.2)) * dusty.rgb, dusty.a * gloom);
 	COLOR = vec4(c, 1.0);
 }
 """
+## Water one sees into, and the light that swims in it. `lit`: which row of colours a dot takes by how far off the light is, its edge broken by the
+## net it throws; `open_water`: the water's own dot: streaks of the evening on black, or the bed with the net over it, and the eye itself.
+const SEA := """
+uniform sampler2D tones : filter_nearest;
+uniform sampler2D net : filter_linear, repeat_enable;
+uniform sampler2D bed : filter_nearest;
+uniform vec4 glow = vec4(0.0);
+uniform vec4 eye = vec4(0.0);
+uniform float t = 0.0;
+uniform vec2 way = vec2(1.0, 0.0);
+uniform ivec4 rows = ivec4(0);
+float threads(vec2 q) {
+	vec2 p = q * vec2(1.0, 1.9);
+	return min(texture(net, (p + vec2(t * 15.0, t * 7.0)) / 640.0).r, texture(net, (p * 0.86 + vec2(90.0 - t * 12.0, t * 10.0)) / 640.0).r);
+}
+int lit(vec2 q, float n) {
+	if (glow.w < 0.03) return 0;
+	float g = glow.w * 1.2 - length((q - glow.xy) / vec2(glow.z, glow.z * 0.54)) + (n - 0.42) * 0.34;
+	return g < 0.0 ? 0 : g < 0.32 ? 1 : g < 0.72 ? 2 : 3;
+}
+vec3 open_water(vec2 q, float n, int st) {
+	if (st == 0) {
+		// (the evening lying on it: broad still lengths, a little lighter, and here and there one bright thread of sky)
+		float far = texture(net, (q + vec2(t * 3.0, 0.0)) / vec2(3300.0, 1100.0)).r;
+		vec2 v = q + vec2(0.0, sin(q.x * 0.011 + t * 0.3) * 9.0);
+		float s = 0.5 * (texture(net, vec2(v.x / 1900.0 + t * 0.004, v.y / 170.0 - t * 0.006)).r + texture(net, vec2(v.x / 1300.0 - t * 0.003 + 0.37, v.y / 113.0 + 0.2)).r);
+		float a = far * 0.55 + s * 0.8;
+		return texelFetch(tones, ivec2(rows.z + (s > 0.74 && far > 0.4 ? 6 : a > 0.78 ? 3 : a > 0.44 ? 4 : 5), 0), 0).rgb;
+	}
+	vec2 e = q - glow.xy;
+	e.x += floor(sin(q.y * 0.07 + t * 1.5) * 2.0) * 2.0;
+	float R = eye.x, y = e.y * 1.75;
+	if (abs(e.x) < R * 1.3 && abs(y) < R * 1.15 && glow.w > 0.02) {
+		// (the eye: its lids two dark folds of hide, gold in torn streaks round a slit, water over all of it; with no pupil to be seen it is only a
+		// round light, deep down)
+		float lid = R * 0.8 * eye.y * (1.0 - pow(abs(e.x) / R, 2.3)), r = length(vec2(e.x, y)) / R;
+		int up = n > 0.78 ? 1 : 0;
+		if (eye.z <= 0.0) {
+			if (r + (n - 0.4) * 0.16 < 0.8 * eye.y) return texelFetch(tones, ivec2(rows.w + (r < 0.42 ? 8 : r < 0.62 ? 7 : 6), 3), 0).rgb;
+		} else if (abs(e.x) < R && abs(y) < lid) {
+			vec2 p = vec2(e.x - eye.w * R * 0.24, y);
+			float c = length(p) / (R * 0.8), a = atan(p.y, p.x);
+			if (abs(p.x) < R * eye.z * (1.0 - pow(min(1.0, abs(p.y) / (R * 0.74)), 1.6))) return vec3(0.10, 0.06, 0.12);
+			// (streaks of three lengths that run out from the slit, broken where they cross the rings)
+			float k = texture(net, vec2(a * 0.95, c * 0.16)).r * 0.6 + (sin(a * 17.0) * sin(a * 7.0 + 1.0)) * 0.3;
+			int v = c > 1.0 ? 1 : c > 0.93 ? 0 : c < 0.34 ? (k > 0.3 ? 8 : 7) : c < 0.62 ? (k > 0.45 ? 7 : k > 0.1 ? 6 : 4) : (k > 0.5 ? 6 : k > 0.15 ? 4 : 2);
+			// (the brow's shadow lies over the top of it)
+			if (y < -lid + R * 0.17) v -= 3;
+			else if (y < -lid + R * 0.3) v -= 1;
+			return texelFetch(tones, ivec2(rows.w + clamp(v + up, 0, 8), 3), 0).rgb;
+		} else if (abs(y) < lid + R * (0.1 + 0.16 * (1.0 - abs(e.x) / (R * 1.3))) && abs(e.x) < R * 1.25) {
+			float f = (abs(y) - lid) / R;
+			return texelFetch(tones, ivec2(rows.w + clamp((f < 0.045 ? 0 : f < 0.1 ? 3 : 1) + up, 0, 8), f < 0.045 ? 1 : 3), 0).rgb * (f < 0.045 ? 0.55 : 0.8);
+		}
+	}
+	// (what carries it: a great dark body behind it, arms that trail and wave, over the bed and under all else)
+	vec2 g = vec2(e.x, y), w = vec2(dot(g, way), dot(g, vec2(-way.y, way.x))) / max(R, 1.0);
+	float back = -w.x, dim = 0.0;
+	if (R > 20.0 && back > -1.5 && back < 5.2) {
+		float body = length(vec2(back - 0.5, w.y * 1.25)) - 1.45;
+		float u = w.y - sin(back * 1.7 - t * 2.6) * 0.085 * back;
+		float arm = abs(abs(u) - 0.5 * (0.7 + back * 0.12)) - 0.3 * (1.0 - back / 5.2);
+		dim = body < 0.0 || (back > 0.6 && (arm < 0.0 || abs(u) < 0.2 * (1.0 - back / 4.4))) ? 1.0 : 0.0;
+	}
+	vec2 p = floor(q + vec2(sin(q.y * 0.09 + t * 1.6) * 2.5, sin(q.x * 0.05 + t) * 1.5));
+	int k = int(floor(p.y / 768.0)), x = int(p.x) - (k % 2 == 0 ? 0 : 1536);
+	int b = int(texelFetch(bed, ivec2(((x % 3072) + 3072) % 3072, int(p.y) - k * 768), 0).r * 255.0 + 0.5) - 1;
+	b = clamp(b + 1 + (n > 0.78 ? (st == 3 ? 3 : 2) : n > 0.66 ? 1 : 0) - int(dim) * 3, 0, 8);
+	return texelFetch(tones, ivec2(rows.w + b, st), 0).rgb * (dim > 0.5 ? 0.8 : 1.0);
+}
+"""
+const SEA_ALL := """
+shader_type canvas_item;
+render_mode unshaded;
+varying vec2 at;
+//SEA
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec2 q = floor(at / 2.0) * 2.0;
+	float n = threads(q);
+	COLOR = vec4(open_water(q, n, lit(q, n)), 1.0);
+}
+"""
+const NUMBERS_SEA := """
+shader_type canvas_item;
+render_mode unshaded;
+varying vec2 at;
+//SEA
+// THE STONE BITTEN (act1/eye_feast_draw.gd; none: `bitten` 0): what is gone of it is water. Each bite its middle and half widths, in tiles of the stone;
+// `isle` all that is left of it; `mid` the stone's middle, in dots; `dry` how far the water is drunk, 0 to 1, from him outward.
+uniform int bitten = 0;
+uniform vec4 bites[4];
+uniform vec4 isle = vec4(0.0);
+uniform vec2 mid = vec2(0.0);
+uniform float dry = 0.0;
+float out_of(vec4 b, vec2 p) {
+	vec2 q = (p - b.xy) / b.zw;
+	float f = (atan(q.y, q.x) / 6.2831853 + 0.5) * 11.0;
+	return length(q) - 1.0 - 0.13 * (abs(fract(f) * 2.0 - 1.0) - 0.5);
+}
+bool gone(vec2 p0) {
+	vec2 p = (p0 - mid) / vec2(45.2548, 22.6274) + vec2(8.5, 5.5);
+	if (p.x < -0.5 || p.x > 17.5 || p.y < -1.0 || p.y > 13.6) return false;
+	// (its near face hangs from its near edge; the lines along its other edges go with them)
+	p = clamp(p, vec2(0.05), vec2(16.95, 10.95));
+	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], p) < 0.0) return true;
+	return isle.z > 0.0 && out_of(isle, p) > 0.0;
+}
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	if (n == 0) COLOR = vec4(0.0);
+	else {
+		vec2 q = floor(at / 2.0) * 2.0;
+		float w = threads(q);
+		int st = lit(q, w);
+		vec3 c = texelFetch(tones, ivec2(n, st), 0).rgb;
+		float a = 1.0;
+		bool drunk = dry > 0.0 && length((q - mid - vec2(0.0, -330.0)) * vec2(1.0, 1.7)) < dry * 1500.0;
+		if (bitten > 0 && gone(floor(at))) {
+			vec2 e = floor(at);
+			c = open_water(q, w, st);
+			// (black water where the stone was; the broken edge's shade on it, and a torn line of its light)
+			float under = (e.y - mid.y) / 22.6274 + 5.5;
+			if (st == 0 && isle.z <= 0.0) c *= mix(0.6, 1.0, smoothstep(10.6, 13.2, under));
+			if (!gone(e - vec2(0.0, 15.0))) c *= 0.45;
+			else if (!gone(e - vec2(0.0, 19.0)) && w > 0.4) c = vec3(0.86, 0.6, 0.2);
+			if (drunk) a = 0.0;
+		} else if (drunk && n >= rows.x && n < rows.x + 27) a = 0.0;
+		else if (n >= rows.x && n < rows.x + 27) {
+			// (in the water: a shadow on it; a bank under it, a thing mirrored in it, streaks and net over both)
+			int k = n - rows.x;
+			if (n == rows.z) c = st == 0 ? c : open_water(q, w, st) * 0.72;
+			else if (k < 4 && st == 3 && length((q - glow.xy) * vec2(1.0, 1.75)) < eye.x) c = open_water(q, w, st);
+			else if (k < 9 && st > 0) c = texelFetch(tones, ivec2(rows.x + min(8, k + (w > 0.8 ? 3 : w > 0.68 ? 1 : 0)), st), 0).rgb;
+			else if (k < 18) {
+				vec3 o = open_water(q, w, st);
+				c = st == 0 ? (o.r > 0.3 && k > 9 ? o : c) : o * 0.88;
+			}
+		}
+		COLOR = vec4(c, a);
+	}
+}
+"""
+
 ## (red 0 on a piece: it is coloured by the tones' third row, the live things' own colours: flames, and what a place adds)
 ## (a window: where, x and y; the depth of what is to be seen; its half width, half height, how far open)
 const STANDS := """
@@ -207,7 +398,13 @@ void fragment() {
 	for (int i = 0; i < 6; i++) {
 		if (wide[i].z > 0.0 && deep > win[i].z + 2.0) {
 			float q = length((at - win[i].xy) / wide[i].xy);
-			a = min(a, 1.0 - wide[i].z * (1.0 - wide[i].w) * (1.0 - smoothstep(0.55, 1.0, q)));
+			// (its rim is no haze: it breaks up in the picture's own dots, two by two, in three steps)
+			float rim = ceil(clamp((q - 0.55) / 0.45, 0.0, 1.0) * 3.0) / 4.0;
+			ivec2 c = ivec2(floor(at / 2.0));
+			int cx = c.x & 1;
+			int cy = c.y & 1;
+			float grain = (float((cx ^ cy) * 2 + cy) + 0.5) / 4.0;
+			if (q < 1.0 && grain > rim) a = min(a, 1.0 - wide[i].z * (1.0 - wide[i].w));
 		}
 	}
 	COLOR = vec4(texelFetch(tones, ivec2(n, ROWS), 0).rgb, a);
@@ -241,10 +438,13 @@ render_mode unshaded;
 uniform sampler2D ground : filter_nearest;
 uniform sampler2D pal : filter_nearest;
 uniform vec2 size = vec2(1.0);
+uniform float fine = 8.0;
 uniform vec3 shade = vec3(0.14, 0.17, 0.35);
 uniform float water = 0.0;
 uniform int sort = 0;
 uniform float every = 0.0;
+// (how far under the floor the water lies, dots: solid/world.ts Skin.canal)
+uniform float sunk = 0.0;
 uniform vec3 wet_by = vec3(0.42, 0.55, 0.85);
 uniform vec3 wet_and = vec3(0.02, 0.05, 0.12);
 varying vec2 at;
@@ -256,13 +456,87 @@ void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	if (sort == 3) c = texelFetch(pal, ivec2(int(c.r * 255.0 + 0.5), textureSize(pal, 0).y > 1 ? int(c.a * 255.0 + 0.5) : 0), 0);
 	else if (sort > 0) { int n = int(c.r * 255.0 + 0.5); c = n == 0 ? vec4(0.0) : vec4(texelFetch(pal, ivec2(n, 0), 0).rgb, 1.0); }
-	vec2 w = floor(at) + vec2(0.5, 0.5 + lift);
+	vec2 w = floor(at) + vec2(0.5, 0.5 + lift - sunk);
 	vec2 p = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5;
-	int g = int(texture(ground, p * 8.0 / size).r * 255.0 + 0.5);
-	float lit = max(every, g >= 128 ? 1.0 : 0.0);
+	int g = int(texture(ground, p * fine / size).r * 255.0 + 0.5);
+	float lit = max(every, g >= 128 || BEAMED ? 1.0 : 0.0);
 	float wet = (g % 128) >= 64 ? 1.0 : 0.0;
 	if (water > 0.5) COLOR = vec4(c.rgb * wet_by + wet_and, step(0.5, c.a) * 0.62 * wet);
 	else COLOR = vec4(shade, step(0.5, c.a) * lit * (1.0 - wet * (1.0 - every)) * 0.92 * strong * (DIM));
+}
+"""
+
+
+## The bitten stone (act1/eye_feast_draw.gd): the holes in it, what is left of it; his light, while his fight has it: {at, reach, power, wide}; empty: the place's own.
+var feast_light := {}
+var _holed := 0
+
+
+func holes(H: Array, isle: Vector4, mid: Vector2) -> void:
+	if _ground_mat == null or (H.is_empty() and isle.z <= 0.0 and _holed == 0):
+		return
+	_holed = H.size() + (1 if isle.z > 0.0 else 0)
+	var four := PackedVector4Array(H)
+	four.resize(4)
+	_ground_mat.set_shader_parameter("bitten", maxi(H.size(), 1 if isle.z > 0.0 else 0))
+	_ground_mat.set_shader_parameter("bites", four)
+	_ground_mat.set_shader_parameter("isle", isle)
+	_ground_mat.set_shader_parameter("mid", mid)
+
+
+var _drunk := 0.0
+## How far the water is drunk (0 to 1), from him outward: what lies under it is seen (feast_bed).
+func drunk(k: float) -> void:
+	if k != _drunk and _ground_mat != null:
+		_drunk = k
+		_ground_mat.set_shader_parameter("dry", k)
+
+
+## The swamp without its water, laid over the water and under the ground: `p` its picture [texture, its numbers, what is held of it].
+func feast_bed(p: Array, mid: Vector2, inks: Texture2D, row: float) -> Node2D:
+	var s := Sprite2D.new()
+	s.texture = p[0]
+	s.centered = false
+	s.region_enabled = true
+	s.region_rect = Rect2(p[1][1], p[1][2], p[1][3], p[1][4])
+	s.position = mid + Vector2(p[1][5], p[1][6])
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = BED
+	m.set_shader_parameter("ink", inks)
+	m.set_shader_parameter("row", int(row))
+	m.set_shader_parameter("mid", mid)
+	m.set_shader_parameter("net", sea["net"])
+	s.material = m
+	var all: Node2D = _deep[0]
+	all.get_parent().add_child(s)
+	all.get_parent().move_child(s, all.get_index() + 1)
+	return s
+
+
+const BED := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D ink : filter_nearest;
+uniform sampler2D net : filter_linear, repeat_enable;
+uniform int row = 0;
+uniform vec2 mid = vec2(0.0);
+uniform float dry = 0.0;
+uniform float t = 0.0;
+varying vec2 at;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	vec2 q = floor(at / 2.0) * 2.0;
+	float r = length((q - mid - vec2(0.0, -330.0)) * vec2(1.0, 1.7)), far = dry * 1500.0 + 90.0 * texture(net, q / vec2(640.0, 330.0)).r - 60.0;
+	if (n == 0 || r > far) discard;
+	vec3 c = texelFetch(ink, ivec2(n, row), 0).rgb;
+	// (what is left of the water runs down to him in torn threads; its edge, going)
+	float a = atan((q.y - mid.y + 330.0) * 1.7, q.x - mid.x), k = texture(net, vec2(a * 5.0, r / 5200.0 + t * 0.12)).r;
+	if (r > far - 16.0) c = vec3(0.81, 0.55, 0.13);
+	else if (k > 0.84 && r > far - 420.0 + 300.0 * k && dry < 0.995) c = mix(c, vec3(0.2, 0.19, 0.36), 0.8);
+	else if (r > far - 80.0) c *= 0.6;
+	COLOR = vec4(c, 1.0);
 }
 """
 
@@ -296,16 +570,33 @@ static func _numbers(path: String, base: int, at: Array) -> Image:
 func _mat(code: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
+	if not sea.is_empty() and (code == NUMBERS or code == STANDS or code == SEA_ALL):
+		if code == STANDS:
+			code = code.replace("uniform sampler2D tones : filter_nearest;", "//SEA").replace("ROWS", "live > 0 ? 4 : row").replace("	float a = 1.0;", "	vec2 q = floor(vec2(at.x, mix(at.y, deep, 0.75)) / 2.0) * 2.0;\n	int row = lit(q, threads(floor(at / 2.0) * 2.0));\n	float a = 1.0;")
+		m.shader.code = (NUMBERS_SEA if code == NUMBERS else code).replace("//CLOUDED", "").replace("//SEA", SEA)
+		m.set_shader_parameter("tones", _tones)
+		m.set_shader_parameter("net", sea["net"])
+		m.set_shader_parameter("bed", sea["bed"])
+		m.set_shader_parameter("rows", Vector4i(int(sea["at"]["sunk"]), int(sea["at"]["mirror"]), int(sea["at"]["sea"]), int(sea["at"]["bed"])))
+		_seas.append(m)
+		return m
 	var clouds := open_sky and (code == STANDS or code == NUMBERS or code == CAST)
 	if open_sky and code == NUMBERS:
 		code = NUMBERS_OPEN
-	m.shader.code = code.replace("//CLOUDED", CLOUDED if clouds else "").replace("ROWS", "live > 0 ? 2 : (under(at) ? 1 : 0)" if clouds else "live > 0 ? 2 : 0").replace("DIM", "under(at) ? 0.3 : 1.0" if clouds else "1.0")
+	# (a light of a shape of its own is asked after only where the place has one: the others' shaders are as they were, and as their scripts know them)
+	var shaped := clouds and clouded == "" and beam != null
+	m.shader.code = code.replace("//CLOUDED", (clouded if clouded != "" else CLOUDED) if clouds else "").replace("ROWS", "live > 0 ? 2 : (%s)" % (OPEN_ROW if shaped else "under(at) ? 1 : 0") if clouds else "live > 0 ? 2 : 0") \
+			.replace("OPEN_ROW", OPEN_ROW if shaped else "under(at) ? 1 : 0").replace("BEAMED", "beamed(at)" if shaped else "false").replace("DIM", "under(at) ? 0.3 : 1.0" if clouds else "1.0")
 	if not code.contains("uniform vec3 shade"):
 		m.set_shader_parameter("tones", _tones)
 	if clouds:
 		m.set_shader_parameter("clouds", _clouds_tex)
 		m.set_shader_parameter("cloudy", cloudy)
 		_clouded.append(m)
+		if beam != null:
+			m.set_shader_parameter("beam", ImageTexture.create_from_image(beam))
+		if sways != Vector2i.ZERO and code == NUMBERS_OPEN:
+			m.set_shader_parameter("sways", sways)
 	return m
 
 
@@ -327,16 +618,31 @@ func look_data() -> Dictionary:
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var sh: Array = _open(dir + "shared.solid")
 	open_sky = sh[0].has("sky") and not bare
-	# (three rows: its colours; under an open sky, a cloud's shade; the live things' own)
+	# (its rows: its colours; under an open sky, a cloud's shade; the live things' own; a light's of a shape of its own, where the place has one)
 	var first: Array = sh[0]["day" if by_day else "night"]
-	_tones = _colours([first, sh[0]["cloud_day" if by_day else "cloud"] if open_sky else first, [[0, 0, 0]] + LIVE.map(func(c): return [c.r8, c.g8, c.b8])])
+	var live_row: Array = [[0, 0, 0]] + (burns + LIVE.slice(4)).map(func(c): return [c.r8, c.g8, c.b8])
+	_tones = _colours([first, sh[0]["cloud_day" if by_day else "cloud"] if open_sky else first, live_row] + ([sh[0]["beam"]] if sh[0].has("beam") else []))
+	if sh[0].has("sea"):
+		# (four rows of its own, by how far off the light is; the live things' after them)
+		_tones = _colours(sh[0]["rows"].slice(0, 4) + [live_row])
+		sea = {"at": sh[0]["sea"]}
+		for f in ["net", "bed"]:
+			sea[f] = ImageTexture.create_from_image(_numbers(dir + "shared.solid", sh[1], sh[0][f]["at"]))
+		var all := Polygon2D.new()
+		# (wide enough for a picture drawn back and leaned, as on the boss's stone)
+		all.polygon = PackedVector2Array([Vector2(-1500, -1000), Vector2(1500, -1000), Vector2(1500, 1000), Vector2(-1500, 1000)])
+		all.material = _mat(SEA_ALL)
+		place.add_child(all)
+		place.move_child(all, back.get_index())
+		_deep.append(all)
 	_path = dir + laying + ".solid"
 	var own: Array = _open(_path)
 	head = own[0]
 	_base = own[1]
 	if open_sky:
 		_lay_sky(place, back, sh)
-	for f in [] if open_sky or bare else ["far", "near"]:
+	FINE = float(head["floor"].get("fine", 8))
+	for f in [] if open_sky or bare or not sea.is_empty() else ["far", "near"]:
 		var s := Polygon2D.new()
 		s.polygon = PackedVector2Array([Vector2(-900, -520), Vector2(900, -520), Vector2(900, 520), Vector2(-900, 520)])
 		s.texture = ImageTexture.create_from_image(_numbers(dir + "shared.solid", sh[1], sh[0][f]["at"]))
@@ -409,6 +715,7 @@ func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
 	s.material.set_shader_parameter("moon", Vector2(sh[0]["sky_more"]["moon"][0], sh[0]["sky_more"]["moon"][1]))
 	s.material.set_shader_parameter("skies", int(sh[0]["sky_more"]["skies"]))
 	s.material.set_shader_parameter("day", by_day)
+	s.material.set_shader_parameter("dusty", Vector4(dusty.r, dusty.g, dusty.b, dusty.a))
 	place.add_child(s)
 	place.move_child(s, back.get_index())
 	_deep.append(s)
@@ -417,12 +724,22 @@ func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
 
 ## How thick a cloud must be just now to throw its shade.
 func cloud_at() -> float:
-	return (cloudy * (1.0 - gloom) - 0.01 * gloom) * (1.0 - shut) - 0.01 * shut
+	return (cloudy * (1.0 - gloom) - 0.01 * gloom) * (1.0 - closed_over) - 0.01 * closed_over
+
+
+## Whether a light of its own shape falls on a place of the floor.
+func beamed(w: Vector2) -> bool:
+	if beam_at.z <= 0.0:
+		return false
+	var b := (w - Vector2(beam_at.x, beam_at.y)) / Vector2(beam_at.z, beam_at.w)
+	return b.x > 0.0 and b.y > 0.0 and b.x < 1.0 and b.y < minf(1.0, beam_in) and beam.get_pixel(int(b.x * beam.get_width()), int(b.y * beam.get_height())).r > 0.001
 
 
 ## Whether a cloud is before the light at a place of the screen's own dots.
 func under_cloud(at: Vector2) -> bool:
 	if _clouds == null:
+		return false
+	if beamed(Iso.to_world(at)):
 		return false
 	var q := (at - run) / CLOUDS_WIDE * Vector2(_clouds.get_size())
 	return _clouds.get_pixel(posmod(int(q.x), _clouds.get_width()), posmod(int(q.y), _clouds.get_height())).r > cloud_at()
@@ -536,7 +853,7 @@ func _stream(now := false) -> void:
 	for k in _blocks:
 		var b: Dictionary = _blocks[k]
 		var r := Rect2(Vector2(k) * BLOCK, Vector2(BLOCK, BLOCK))
-		if b["node"] == null and not b["asked"] and (r.intersects(ask) or r.intersects(also)):
+		if b["node"] == null and (now or not b["asked"]) and (r.intersects(see if now and b["asked"] else ask) or r.intersects(also)):
 			b["asked"] = true
 			if now:
 				_block_in(k, _numbers(_path, _base, b["at"]))
@@ -563,6 +880,9 @@ func _unpack(k: Vector2i, at: Array) -> void:
 
 
 func _block_in(k: Vector2i, i: Image) -> void:
+	# (asked for before he was set down here, and unpacked twice: once is enough)
+	if _blocks[k]["node"] != null:
+		return
 	var s := Sprite2D.new()
 	s.texture = ImageTexture.create_from_image(i)
 	s.centered = false
@@ -771,6 +1091,8 @@ func at_floor(w: Vector2) -> Color:
 	if _floor == null or x < 0 or y < 0 or x >= _floor.get_width() or y >= _floor.get_height():
 		return Color(0, 0, 0)
 	var n := int(_floor.get_pixel(x, y).r * 255.0 + 0.5)
+	if beamed(w):
+		return Color(1.0, 0.0, 0.0)
 	return Color((0.25 if open_sky and under_cloud(Iso.to_screen(w.x, w.y)) else 1.0) if n >= 128 else 0.0, (n % 64) / 63.0, 1.0 if n % 128 >= 64 else 0.0)
 
 
@@ -785,7 +1107,9 @@ func _process(dt: float) -> void:
 	if rests:
 		_step_stair(dt)
 		return
-	_stream()
+	# (set down far off all at once, waked elsewhere or carried over: the ground there waited for, or he stands over nothing till it is unpacked)
+	_stream(_was_at != Vector2.INF and hero.world.distance_squared_to(_was_at) > 64.0)
+	_was_at = hero.world
 	var mid := _mid()
 	if open_sky:
 		run += run_by * dt
@@ -795,11 +1119,21 @@ func _process(dt: float) -> void:
 		for m in _clouded:
 			m.set_shader_parameter("run", run.round())
 			m.set_shader_parameter("cloudy", cloud_at())
+			m.set_shader_parameter("beam_at", beam_at)
+			m.set_shader_parameter("beam_in", beam_in)
+			m.set_shader_parameter("clock", _t)
 		_deep[0].material.set_shader_parameter("gloom", gloom)
 		_deep[0].position = mid
 		_deep[0].material.set_shader_parameter("slid", (sky_at + mid * sky_slides).round())
 		_deep[0].material.set_shader_parameter("gone", _t * 9.0 + 300.0)
-	for i in 0 if open_sky or bare else 2:
+	if not sea.is_empty():
+		_deep[0].position = mid
+		for m in _seas:
+			m.set_shader_parameter("glow", glow)
+			m.set_shader_parameter("eye", eye)
+			m.set_shader_parameter("way", eye_way)
+			m.set_shader_parameter("t", fposmod(_t, 4300.0))
+	for i in 0 if open_sky or bare or not sea.is_empty() else 2:
 		var d: Array = deep_near if i == 1 else deep_far
 		_deep[i].position = mid
 		_deep[i].material.set_shader_parameter("slid", (mid * (1.0 - float(d[0])) + d[1]).round())
@@ -849,6 +1183,7 @@ func _cast_of(sort: int, pal, water: bool) -> ShaderMaterial:
 		m.set_shader_parameter("ground", _floor_tex)
 		m.set_shader_parameter("size", Vector2(_floor.get_size()))
 		m.set_shader_parameter("sort", sort)
+		m.set_shader_parameter("fine", FINE)
 		m.set_shader_parameter("water", 1.0 if water else 0.0)
 		if pal != null:
 			m.set_shader_parameter("pal", pal)
@@ -891,7 +1226,7 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	seen[id] = true
 	var k := _light_at(m.world)
 	var here := at_floor(m.world)
-	var want: Color = (day_shade if by_day else in_shade).lerp(day_light if by_day else in_light, k) + warm_tint * here.g
+	var want: Color = (day_shade if by_day else in_shade).lerp(day_light if by_day else in_light, k) + warm_tint * here.g + more_light(m)
 	var now: Color = _lit.get(id, want)
 	now = now.lerp(want, minf(1.0, dt * 12.0))
 	_lit[id] = now
@@ -928,6 +1263,11 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		s.flip_h = spr.flip_h
 		s.self_modulate = Color(0.5 + lift / 100.0, 1, 1)
 		s.transform = _laid(foot, i == 0, m.world) * home
+
+
+## What else lights a figure in this place.
+func more_light(_m) -> Color:
+	return Color(0, 0, 0, 0)
 
 
 ## A chest's, an urn's shadow: once, till it is broken.
@@ -1110,7 +1450,7 @@ func _motes_of(c: Vector2i) -> Array:
 func _draw_air() -> void:
 	var here := Vector2i((hero.world / 8.0).floor())
 	var mid := _mid()
-	for cy in range(here.y - 3, here.y + 4) if not open_sky else []:
+	for cy in range(here.y - 3, here.y + 4) if not open_sky and sea.is_empty() else []:
 		for cx in range(here.x - 3, here.x + 4):
 			for m in _motes_of(Vector2i(cx, cy)):
 				var r: float = m[2]
@@ -1156,3 +1496,14 @@ func _burst(at: Vector2, n: int, fast: float) -> void:
 		var q := _rand(int(at.y) + i * 13, i)
 		var dust := i % 3 != 0
 		_bits.append([at + Vector2((r - 0.5) * 30.0, (q - 0.5) * 14.0), Vector2((r - 0.5) * fast, -fast * (0.3 + 0.7 * q) * (0.5 if dust else 1.0)), _t, 0.5 + 0.5 * q, 6.0 if dust else 3.0, Color(thrown, 0.45) if dust else thrown.lightened(0.3)])
+
+
+## All of it drawn on this layer of the screen (look.gd set_cull: the hall of a stronghold drawn in its stead while he is in it).
+func on_layer(v: int) -> void:
+	for n in _own + _deep + [_under, _flat, _cast, _air, _dais] + _flames.map(func(f): return f[1]):
+		if n != null and is_instance_valid(n):
+			n.visibility_layer = v
+	for m in _movers.values():
+		for st in m["steps"]:
+			for s in st:
+				s.visibility_layer = v

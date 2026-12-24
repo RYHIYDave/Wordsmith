@@ -68,6 +68,11 @@ export function today(name: string): { layout: Layout; things: Thing[]; arches: 
   return { layout, things, arches, gate: read(`godot/assets/${name}/gate.json`) };
 }
 export const PLACES: Record<string, Place> = {
+  fen: {
+    out: 'godot/assets/fen_anew', layings: ['floor10v3', 'floor10v3_n1', 'floor10v3_n3', 'floor10v3_n4'], mist: FN.SEA,
+    lay: (name) => FN.layFen({ name, layout: read(`godot/assets/${name}/layout.json`) as Layout, walks: read(`godot/assets/${name}/walkways.json`), holds: read(`godot/assets/${name}/holds.json`), gate: read('godot/assets/f10gate/gate.json') }),
+    sea: { pictures: [['bed', FD.DW, FD.DH, FD.dot], ['net', 512, 512, FD.net]], rows: FN.palettes, more: () => ({ z: FN.WET, water: rowOf(FN.SUNK), sunk: rowOf(FN.SUNK), mirror: rowOf(FN.MIRROR), sea: rowOf(FN.SEA), bed: rowOf(FN.BED) }) },
+  },
   tomb: {
     out: 'godot/assets/prison_anew', layings: ['floor1v4', 'floor1v4_n1', 'floor1v4_n2', 'floor1v4_n3'], deep: TOMB_DEEP, mist: MIST,
     lay: (name) => {

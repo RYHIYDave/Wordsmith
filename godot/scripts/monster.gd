@@ -48,6 +48,8 @@ const CultAnew := preload("res://scripts/cult_anew.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 ## (THE BOSSES PAINTED AGAIN, and every picture whose dots are places in a list of colours: one table: anew.gd)
+const EyeAnew := preload("res://scripts/act1/eye_anew.gd")
+const EyeFeast := preload("res://scripts/act1/eye_feast.gd")
 const Anew := preload("res://scripts/anew.gd")
 const Voices := preload("res://scripts/boss_voices.gd")
 const Stags := preload("res://scripts/stag_anew.gd")
@@ -630,6 +632,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		elif kind == "gqueen" and Anew.on("gqueen") and Anew.script_of("gqueen").DRAWN == "gqueen_fight":
 			# (THE QUEEN OF GLASS'S NEW FIGHT, off: act3/gqueen_fight.gd)
 			h2 = load("res://scripts/act3/gqueen_fight.gd").new()
+		elif kind == "eye" and boss and EyeFeast.on(mgr.main if mgr != null else null):
+			# (THE DROWNED EYE, HE EATS THE FLOOR, act1/eye_feast.gd EYE_FIGHT, off: his new fight, on his floor painted anew)
+			h2 = load("res://scripts/act1/eye_feast_boss.gd").new()
 		else:
 			h2 = BOSS_AI[kind].new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
@@ -2590,6 +2595,9 @@ func _badges_hidden() -> bool:
 	# (THE CHAINED ONE PAINTED ANEW, off: where his call and his signs have not room for both)
 	if boss and art != null and ChainAnew.is_his(art.name) and ChainAnew.crowded(self):
 		return true
+	# (THE DROWNED EYE, HE EATS THE FLOOR: while he is under the water, act1/eye_feast_boss.gd)
+	if kind == "eye" and h2 != null and h2.has_method("own_ring") and h2.own_ring():
+		return true
 	if kind != "unfinished" or not boss:
 		return false
 	if not load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS:
@@ -2975,7 +2983,7 @@ func _die() -> void:
 			h2.holds_loot(self, drops0)
 		elif boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
 			# (floor 13's pair painted anew: all of it, its gold too, waits until the body has fallen: 1. `death_secs`: whose end is longer than his fall)
-			mgr.loot.boss_drops(drops0, world, h2.death_secs() if h2 != null and h2.has_method("death_secs") else h2.end_secs() if h2 != null and h2.has_method("end_secs") else h2.fall_secs() if h2 != null and h2.has_method("fall_secs") else (art.length("die") if art != null and art.has("die") else 0.0), 1 if ((kind == "scraper" or kind == "quill") and Anew.on(kind)) or (h2 != null and h2.has_method("fall_secs")) else BOSS_DEATHS)
+			mgr.loot.boss_drops(drops0, world, h2.death_secs() if h2 != null and h2.has_method("death_secs") else h2.end_secs() if h2 != null and h2.has_method("end_secs") else h2.fall_secs() if h2 != null and h2.has_method("fall_secs") else h2.dies_for() if h2 != null and h2.has_method("dies_for") else (art.length("die") if art != null and art.has("die") else 0.0), 1 if ((kind == "scraper" or kind == "quill") and Anew.on(kind)) or (h2 != null and h2.has_method("fall_secs")) else BOSS_DEATHS)
 			# (THE CARRION QUEEN PAINTED ANEW, her switch: all of it, her gold too, waits till she is gone over the edge)
 			if kind == "queen" and Anew.on(kind):
 				mgr.loot.wait_all(drops0, Anew.script_of(kind).DROPS_WAIT)
@@ -3321,6 +3329,9 @@ func _head() -> float:
 		if now >= 0.0:
 			return now
 	Looks.ready_up()
+	# (the Drowned Eye painted again: act1/eye_anew.gd)
+	if kind == "eye" and boss and EyeAnew.EYE_ANEW and h2 != null and h2.a1.get("fight") != null:
+		return EyeAnew.head(h2.a1["fight"])
 	if Anew.ROWS.has(kind):
 		var his := Anew.top(self)
 		if his >= 0.0:

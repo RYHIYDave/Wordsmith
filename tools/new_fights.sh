@@ -5,7 +5,7 @@
 #   sides    left and right (check_left_right.gd)
 # OFF=1: the switch off. A log a fight; at the end a line for each: script errors, and its check's own last word. JOBS at once (4).
 OUT=$(realpath -m "$1"); PH=$2; shift 2; cd "$(dirname "$0")/.."; mkdir -p "$OUT"
-ALL="warden headsman turnkey chained stoker amalgam fleshmancer queen cantor stag wolf crier pair physician censor princess prince gqueen king moth wordsmith"; N=${*:-$ALL}
+ALL="warden headsman turnkey chained stoker amalgam fleshmancer queen cantor stag wolf eye crier pair physician censor princess prince gqueen king moth wordsmith"; N=${*:-$ALL}
 export WS_OPEN=1 OUT PH CLS=${CLS:-warrior mage} HANDS=${HANDS:-middling} SW=$([ -n "$OFF" ] && echo "" || echo "--newfights=1") MORE
 one() {
   k=$1; L="$OUT/${PH}_$k.log"; C=${CLS// /,}; F="--shots=$OUT --phone=1266x585 --touch=1 $SW $MORE"

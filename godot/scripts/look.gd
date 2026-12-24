@@ -2228,6 +2228,8 @@ func hide_stands_at(p: Vector2, tol := 0.75, for_good := false) -> int:
 
 ## (THE KING'S ENTRANCE, boss_cines/gking.gd) What stands or lies with its anchor at `p` (as hide_stands_at), its nodes, nothing done to them.
 func stands_at(p: Vector2, tol := 0.75) -> Array:
+	if anew != null and anew.has_method("stands_at"):
+		return anew.stands_at(p, tol)
 	var out: Array = []
 	var items: Array = data.get("items", [])
 	for si in mini(items.size(), _s_node.size()):
@@ -2240,6 +2242,7 @@ func stands_at(p: Vector2, tol := 0.75) -> Array:
 
 
 func show_variant(name: String, k: float) -> void:
+	# (a place made solid shows its own: a way opening, a seal broken)
 	if anew != null:
 		anew.show_variant(name, k)
 		return
@@ -3828,6 +3831,8 @@ func set_cull(bit: int) -> void:
 	for c in stands.get_children():
 		if c.has_meta("look") and c.get_meta("look") == self:
 			c.visibility_layer = v
+	if anew != null:
+		anew.on_layer(v)
 
 
 static func _num(v, otherwise: float) -> float:
