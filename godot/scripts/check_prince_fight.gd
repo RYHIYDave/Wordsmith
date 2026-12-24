@@ -328,6 +328,10 @@ func _fight(cls: String, hand: String) -> Dictionary:
 		var dt: float = await _frame()
 		if boss.cine != null and boss.waits:
 			continue
+		# (for a film: what he drops and what is said of it held back, so that his end is seen)
+		if M._arg("film") == "1" and boss.life < boss.max_life * 0.05:
+			M._monsters.loot = null
+			M._speech = null
 		t += dt
 		var R = boss.h2
 		var d: String = R.doing()
@@ -369,6 +373,8 @@ func _fight(cls: String, hand: String) -> Dictionary:
 	var u := 0.0
 	while boss.dead and u < (7.5 if M._arg("film") == "1" else 0.3):
 		u += await _frame()
+		if M._arg("film") == "1":
+			_quiet()
 		if M._arg("film") == "1" and boss.world.distance_to(h.world) > 0.5:
 			h._turn((boss.world - h.world).normalized())
 	if _log != null:
@@ -415,10 +421,10 @@ func _play(dt: float) -> void:
 	if R.worn >= 0.0:
 		if good:
 			# (through him, the ball behind; then out of it)
-			if R.worn > 3.6:
+			if R.worn > 3.4:
 				_roll(-to)
 			else:
-				_go(to + to.normalized() * 2.0 if R.worn > 0.7 and int(R.a1.get("trod", 0)) >= 0 else Vector2(to.y, -to.x) + to * 0.2)
+				_go(Vector2(to.y, -to.x).normalized() + to.normalized() * clampf(to.length() - 1.5, -1.0, 1.0))
 			return
 	if d == "choose":
 		var aim = boss
@@ -448,6 +454,8 @@ func _play(dt: float) -> void:
 			# (half the time he takes the hand)
 			if R.made.get("dance", 0) % 2 == 0:
 				_go(-to)
+			return
+		if d == "all" and float(R.act["t"]) < 0.26:
 			return
 		if d == "all" and float(R.act["t"]) < 0.65:
 			_roll(Vector2.from_angle(R._turned + PI / 6.0))

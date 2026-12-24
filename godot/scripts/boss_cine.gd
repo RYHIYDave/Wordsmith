@@ -402,7 +402,7 @@ static func wait(boss, h, mn) -> void:
 		return
 	var W: Dictionary = spec["wait"]
 	var sc = load("%s/%s.gd" % [DIR, str(boss.kind)])
-	if sc == null or not sc.has_method(str(W["at"])) or boss.art == null or not boss.art.has(str(W["clip"])):
+	if sc == null or not sc.has_method(str(W["at"])) or boss.art == null or not (boss.art.has(str(W["clip"])) or sc.has_method("own_figure")):
 		return
 	var at: Dictionary = sc.call(str(W["at"]), boss)
 	if at.is_empty():

@@ -157,7 +157,10 @@ static func hold(m) -> void:
 			m.art.want("stuck", here)
 			m.art.want("fling", here)
 		"which", "choose":
-			for s in 8:
+			# (only the six sides they stand on)
+			for i in 6:
+				var g: Vector2 = m.h2.place_of(i)["face"]
+				var s: int = m.art.side_of(g.x, g.y)[0]
 				m.art.want("idle", s)
 				m.art.want("three", s)
 	if m.h2 != null and m.h2.get("clock") == 1:

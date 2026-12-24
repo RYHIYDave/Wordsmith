@@ -73,6 +73,11 @@ static func figure(name: String):
 	return BakedFigure.new(DIR, name, data["info"])
 
 
+## (for boss_cine.gd wait: the list he waits in is of the figure this scene brings, whether his fight's own has one of that name or not)
+static func own_figure() -> void:
+	pass
+
+
 ## HE DANCES, as the floor is laid.
 static func alone(m) -> Dictionary:
 	if not PRINCE_INTRO or m.mgr == null or m.mgr.map == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
@@ -114,6 +119,10 @@ static func cam(c, V: Vector2) -> Dictionary:
 		var end: bool = c.t > OVER_US
 		out["zoom"] = float(out["zoom"]) * (0.8 if end else 0.95)
 		out["at"] = Vector2(out["at"]) + Vector2(0, -40 if end else -20)
+		# (his NEW FIGHT's figure, PRINCE_FIGHT, is a fifth larger again and has a cloak: further off for it)
+		if end and PrinceAnew.PRINCE_FIGHT:
+			out["zoom"] = float(out["zoom"]) * 0.85
+			out["at"] = Vector2(out["at"]) + Vector2(0, -8)
 	return out
 
 

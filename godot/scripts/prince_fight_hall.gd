@@ -261,7 +261,6 @@ func cuts(at: Vector2) -> void:
 func goes_on() -> void:
 	_sweeps = -1.0
 	masque.strike(false)
-	put_out()
 
 
 func _angle() -> float:
