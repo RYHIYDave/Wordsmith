@@ -6,23 +6,23 @@ def own(man,out,raw,g,names,fps=0):
     """painted, their light left to the game"""
     pics=[]
     for n in names:
-        ink.MERGE.update({15:5,8:7}); z=load(raw,n); k,q=paint(z,STONE,edge=g!='rim' and g!='hulk'); h=half(q); lay=np.zeros((*h['a'].shape,4),np.uint8); b=lambda a,m: np.clip(np.round(np.nan_to_num(a)*m),0,m).astype(int); lay[...,0]=b(h['a']*.5+.5,15)*16+b(h['b']*.5+.5,15); lay[...,1]=b((h['d']-D0)/D1,255); lay[...,2]=b(h['vis'],15)*16+b(h['ao'],15); lay[...,3]=255; lay[~h['has']]=0; pics.append(crop(k,lay,z['box']))
+        ink.MERGE.update({15:5,8:7}); z=load(raw,n); k,q=paint(z,STONE,edge=g!='rim' and g!='hulk'); pics.append(crop(k,half(q),z['box']))
     S=sheets(pics); parts=[]; at=0; sh=[]; ly=[]
     for s in S:
-        k=np.zeros((s['h'],s['w']),np.uint8); l=np.zeros((s['h']//2,s['w']//2,4),np.uint8)
-        for i,x,y in s['it']: a=pics[i]; h,w=a['k'].shape; k[y:y+h,x:x+w]=a['k']; l[y//2:y//2+h//2,x//2:x//2+w//2]=a['lay']
-        for a,L in ((k,sh),(l,ly)): b=z_(a); parts.append(b); L.append([at,len(b),a.shape[1],a.shape[0]]); at+=len(b)
+        k=np.zeros((s['h'],s['w']),np.uint8); l=np.zeros((3,s['h']//2,s['w']//2),np.uint8)
+        for i,x,y in s['it']: a=pics[i]; h,w=a['k'].shape; k[y:y+h,x:x+w]=a['k']; l[:,y//2:y//2+h//2,x//2:x//2+w//2]=a['lay']
+        for a,L in ((k,sh),(l.reshape(-1,l.shape[2]),ly)): b=z_(a); parts.append(b); L.append([at,len(b),a.shape[1],a.shape[0]]); at+=len(b)
     open(f'{out}/{g}.bin','wb').write(b''.join(parts)); man['groups'][g]=dict(file=f'{g}.bin',sheets=sh,lays=ly,pics=[c['at']+[c['ox'],c['oy']+SHY,0,0] for c in pics],fps=fps,ink=14,n=126); print(f'  {g}: {len(pics)} painted, {at/1048576:.2f} MB',flush=True)
 def flat(man,out,raw,g,names,fps=0,lit=.8,shift=SHY,edge=True,own_light=True):
     P=[]
     for n in names:
-        ink.MERGE.pop(15,0); ink.MERGE.pop(8,0); z=load(raw,n); k,q=paint(z,ROW,edge=edge); E=z['eye'] if own_light and np.isfinite(z['eye']).all() else None; a=np.zeros((*k.shape,4),np.uint8); a[...,:3]=show(k,q,z['box'],E,table(ROW),lit,rows=ROW); a[...,3]=np.where(k>0,255,0); P.append((a,int(z['box'][0]),int(z['box'][1])+shift))
+        ink.MERGE.pop(15,0); ink.MERGE.pop(8,0); z=load(raw,n); k,q=paint(z,ROW,edge=edge); E=z['eye'] if own_light and np.isfinite(z['eye']).all() else None; a=np.zeros((*k.shape,4),np.uint8); a[...,:3]=show(k,q,z['box'],E,table(ROW),lit,rows=ROW,smooth=g=='bed'); a[...,3]=np.where(k>0,255,0); P.append((a,int(z['box'][0]),int(z['box'][1])+shift))
     plain(man,out,g,P,fps); return P
 def room(man,out,raw):
     z=load(raw,'room'); P=flat(man,out,raw,'room',['room'],0,1.,0,False); H,W=z['id'].shape; yy,xx=np.mgrid[:H,:W]; BK=(640/17)/22.627417; U=-(yy+.5-524)/1.202; D=z['dep'].astype(float)*44; Y=(C30*U-.5*D)/BK; Zt=-(.5*U+C30*D)/BK; X=(xx+.5-860)/1.202/BK; M=man['belly']; b=open(f'{out}/belly.bin','rb').read(); a,n=M['land']['at']; land=b[a:a+n]; L=np.frombuffer(zstandard.ZstdDecompressor().decompress(land,max_output_size=190*134),np.uint8).reshape(134,190)*.25-20; g=ni.map_coordinates(L,[(Zt+268)/4,(X+380)/4],order=1,mode='nearest'); e=np.hypot(X/372,Zt/262); al=z['al']; d=np.zeros((H,W,2),np.uint8); d[...,0]=np.where(Y<44,np.clip(np.round((Y+20)*3),0,191),np.clip(np.round(192+(Y-44)/3.4),0,255)); d[...,1]=np.where((np.abs(Y-g)<9)&(e<1),1,np.where((e>1.005)&(Zt>0),255,np.where(np.isin(z['id'],(4,5,15,1,20)),2,3))); d[~al]=0; dd=z_(d); open(f'{out}/belly.bin','wb').write(dd+land); M['data']=[0,len(dd)]; M['land']['at']=[len(dd),n]; print('  belly data',len(dd))
 def thrown(man,out,g,n,fps):
     import spray; P=[]
-    for i in range(n): a,x,y=spray.crown((i+.6)/n,2.35,1.75,9.4,4) if g=='splash' else spray.crown((i+.6)/n,.72,.52,5.6,9,15000,9); P.append((a,x,y+SHY))
+    for i in range(n): a,x,y=spray.crown((i+.6)/n,2.35,1.75,6.6,4,34000) if g=='splash' else spray.crown((i+.6)/n,.72,.52,4.6,9,11000,9); P.append((a,x,y+SHY))
     plain(man,out,g,P,fps)
 def burst(man,out):
     """his eye gone: slime, the white of it and its gold, flung open and falling"""

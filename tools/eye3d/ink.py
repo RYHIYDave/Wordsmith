@@ -26,7 +26,7 @@ def paint(z,rows=HEAD,dpu=DPU,edge=True):
         m=ID==i; w=m.astype(float); s=SMOOTHS.get(int(i),0)
         if i and s and m.sum()>30: ts[m]=(sm(t*w,s)/np.maximum(sm(w,s),1e-6))[m]
     t=ts+(ts-sm(ts,2.2))*.55; Ns=sm(N,(.9,.9,0)); Ns/=np.maximum(np.linalg.norm(Ns,axis=2,keepdims=True),1e-6); Ns=np.where(np.isin(ID,(12,13,14))[...,None],N,Ns)
-    h=SUN-V_; h/=np.linalg.norm(h); spd=np.clip((Ns*h).sum(-1),0,1); out=np.zeros((H,W),np.uint8); wet=~np.isin(ID,(0,21,22,23,26,27)); at={s:k for k,s in enumerate(rows)}; n=len(rows)*9; tone=np.zeros((H,W),int); row=np.zeros((H,W),int)
+    h=SUN-V_; h/=np.linalg.norm(h); spd=np.clip((Ns*h).sum(-1),0,1); out=np.zeros((H,W),np.int32); wet=~np.isin(ID,(0,21,22,23,26,27)); at={s:k for k,s in enumerate(rows)}; n=len(rows)*9; tone=np.zeros((H,W),int); row=np.zeros((H,W),int)
     for i in np.unique(ID):
         m=ID==i; j=MERGE.get(int(i),int(i))
         if not i or j not in at: continue
@@ -40,19 +40,27 @@ def paint(z,rows=HEAD,dpu=DPU,edge=True):
     out[al]=(1+row*9+tone)[al]; hi=(spd**60*(K>.25)>.55)&wet&al&(vis<.75); d=np.where(al,D,99.); ro=lambda a,dy,dx: np.roll(np.roll(a,dy,0),dx,1); far=np.zeros((H,W),bool); same=np.ones((H,W),bool); chg=np.zeros((H,W),bool); step=.42
     for dy,dx in ((0,1),(1,0),(0,-1),(-1,0)): q=(d-ro(d,dy,dx)>step); far|=q; same&=~(q&(ID!=ro(ID,dy,dx)))
     for dy,dx in ((0,1),(1,0)): chg|=(ID!=ro(ID,dy,dx))&np.isin(ID,(4,5,1,9,10))&np.isin(ro(ID,dy,dx),(6,7,8))
-    out[hi]=254; soft=far&same&~chg&al; hard=(far|chg)&al&~soft; m=soft&(out<=n); out[m]=(1+row*9+np.maximum(tone-2,0))[m]; m=hard&(out<=n); out[m]=(1+n+row*9+tone)[m]; out[(ID==14)&al]=253
-    if edge: ed=ni.binary_dilation(al)&~al; out[ed]=255
-    return out,dict(n=Ns,d=np.where(al,D,np.nan),vis=np.where(al,vis,0),ao=np.where(al,AO,0),al=al)
-def half(q):
-    """for every two by two dots: the normal as it is seen (across, up: 16 by 16), how far off (a byte), openness to his eye and to the sky (four bits each)"""
-    H,W=q['al'].shape; H2,W2=(H+1)//2,(W+1)//2; pad=lambda a,v: np.pad(a,((0,H2*2-H),(0,W2*2-W))+((0,0),)*(a.ndim-2),constant_values=v); al=pad(q['al'],False); w=al.astype(float); bl=lambda a: a.reshape(H2,2,W2,2,*a.shape[2:]).sum((1,3)); s=np.maximum(bl(w),1e-9); g=lambda a: bl(np.nan_to_num(pad(a,0))*w)/s
-    D=pad(np.nan_to_num(q['d'],nan=1e9),1e9).reshape(H2,2,W2,2).min((1,3)); D=np.where(bl(w)>0,D,np.nan); nn=np.stack([g(q['n'][...,k]) for k in range(3)],-1); nn/=np.maximum(np.linalg.norm(nn,axis=2,keepdims=True),1e-6); a=nn[...,0]; b=nn@np.array([0,.5,C30]); return dict(a=a,b=b,d=D,vis=g(q['vis']),ao=g(q['ao']),has=bl(w)>0)
-def show(ink,q,box,E,T,lit=1.,dpu=DPU,bg=(37,33,66),rows=HEAD):
+    out[hi]=2*n+2; soft=far&same&~chg&al; hard=(far|chg)&al&~soft; m=soft&(out<=n); out[m]=(1+row*9+np.maximum(tone-2,0))[m]; m=hard&(out<=n); out[m]=(1+n+row*9+tone)[m]; out[(ID==14)&al]=2*n+1
+    if edge: ed=ni.binary_dilation(al)&~al; out[ed]=2*n+3
+    return tidy(out,n).astype(np.uint8 if n<=126 else np.int32),dict(n=Ns,d=np.where(al,D,np.nan),vis=np.where(al,vis,0),ao=np.where(al,AO,0),al=al)
+NL,VL,DL,D0,D1=11,7,160,-9.,15.
+def tidy(k,n):
+    """no single dots of a tone of their own: what has no neighbour like itself takes the commonest one's"""
+    o=k.astype(np.int32)
+    for _ in range(2): nb=[np.roll(o,1,0),np.roll(o,-1,0),np.roll(o,1,1),np.roll(o,-1,1)]; m=(o>0)&(o<=n)&(sum(q==o for q in nb)==0); best=nb[0].copy(); cnt=np.zeros_like(o); 
+    for q in nb: c=sum(q==w for w in nb)*((q>0)&(q<=n)); best=np.where(c>cnt,q,best); cnt=np.maximum(cnt,c)
+    return np.where(m&(cnt>0),best,o).astype(k.dtype)
+def half(q,only=None):
+    """for every two by two dots, in three pictures one under the other: the way it looks as it is seen (across, up: 12 by 12), how far off, how open to his eye"""
+    al0=q['al']; w0=al0.astype(float); so=lambda a,s: sm(np.nan_to_num(a)*w0,s)/np.maximum(sm(w0,s),1e-6); q=dict(q,n=np.stack([so(q['n'][...,k],1.6) for k in range(3)],-1),vis=so(q['vis'],2.1)); al0=al0 if only is None else al0&only
+    H,W=al0.shape; H2,W2=(H+1)//2,(W+1)//2; pad=lambda a,v: np.pad(a,((0,H2*2-H),(0,W2*2-W))+((0,0),)*(a.ndim-2),constant_values=v); w=pad(al0,False).astype(float); bl=lambda a: a.reshape(H2,2,W2,2,*a.shape[2:]).sum((1,3)); s=np.maximum(bl(w),1e-9); g=lambda a: bl(np.nan_to_num(pad(a,0))*w)/s
+    D=np.where(w>0,pad(np.nan_to_num(q['d'],nan=1e9),1e9),1e9).reshape(H2,2,W2,2).min((1,3)); nn=np.stack([g(q['n'][...,k]) for k in range(3)],-1); nn/=np.maximum(np.linalg.norm(nn,axis=2,keepdims=True),1e-6); f=lambda a,m: np.clip(np.round(np.nan_to_num(a)*m),0,m).astype(np.uint8); has=bl(w)>0; o=np.stack([f(nn[...,0]*.5+.5,NL)*16+f(nn@np.array([0,.5,C30])*.5+.5,NL),1+f(np.where(has,(D-D0)/D1,0),DL),f(g(q['vis']),VL)],0); o[:,~has]=0; return o
+def show(ink,q,box,E,T,lit=1.,dpu=DPU,bg=(37,33,66),rows=HEAD,smooth=False):
     """as the game's shader lays the gold on (eye_painted.gdshader): to look at here"""
-    H,W=ink.shape; yy,xx=np.mgrid[:H,:W]; n=len(rows)*9; h=half(q); up=lambda a: np.repeat(np.repeat(a,2,0),2,1)[:H,:W]; na=np.round((up(h['a'])*.5+.5)*15)/15*2-1; nb=np.round((up(h['b'])*.5+.5)*15)/15*2-1; nc=np.sqrt(np.clip(1-na**2-nb**2,0,1)); D=np.nan_to_num(up(h['d'])); X=(box[0]+xx+.5)/dpu; U=-(box[1]+yy+.5)/dpu; k=ink.astype(int); base=np.where((k>0)&(k<=2*n),(k-1)%n,0); r=base//9; tone=base%9; zone=np.zeros((H,W),int); wet=np.zeros((H,W),bool)
+    H,W=ink.shape; yy,xx=np.mgrid[:H,:W]; n=len(rows)*9; h=half(q); up=lambda a: np.repeat(np.repeat(a,2,0),2,1)[:H,:W].astype(float); na=np.floor(up(h[0])/16)/NL*2-1; nb=up(h[0])%16/NL*2-1; nc=np.sqrt(np.clip(1-na**2-nb**2,0,1)); D=(up(h[1])-1)/DL*D1+D0; X=(box[0]+xx+.5)/dpu; U=-(box[1]+yy+.5)/dpu; k=ink.astype(int); base=np.where((k>0)&(k<=2*n),(k-1)%n,0); r=base//9; tone=base%9; zone=np.zeros((H,W),int); wet=np.zeros((H,W),bool)
     if E is not None:
-        E=np.asarray(E,float); eU=E@np.array([0,.5,C30]); eD=E@V_; L=np.stack([E[0]-X,eU-U,-(eD-D)],-1); d2=(L**2).sum(2); L/=np.sqrt(d2)[...,None]; c=np.clip(na*L[...,0]+nb*L[...,1]+nc*L[...,2],0,1); G=65.86*c/d2*np.round(up(h['vis'])*15)/15*lit; g=np.clip(np.log2(1+9*G)/6.3,0,1); zone=np.select([g>.70,g>.48,g>.30,g>.16],[4,3,2,1],0); hv=L+np.array([0,0,1.]); hv/=np.linalg.norm(hv,axis=2,keepdims=True); s=np.clip(na*hv[...,0]+nb*hv[...,1]+nc*hv[...,2],0,1); wet=(s**60*g>.45)&~np.isin(np.array(rows)[r],(12,13,21,22,23))
-    lift=np.array([0,1,1,2,3])[zone]; z3=np.array([0,1,1,2,3])[zone]; own=np.isin(np.array(rows)[r],(12,13)); kk=np.where(own,tone,np.minimum(tone+lift,8)); c=T[r,np.where(own,0,z3),kk]; c=np.where(wet[...,None],np.array([255,232,178]),c); ln=(k>n)&(k<=2*n); c=np.where(ln[...,None],c*.28+np.array([14,8,28])*.72,c); c=np.where((k==253)[...,None],np.array([10,6,20]),c); c=np.where((k==254)[...,None],np.where((zone>2)[...,None],np.array([255,240,200]),np.array([170,170,190])),c); bgc=np.array(bg,float); c=np.where((k==255)[...,None],bgc*(1-.47)+np.array([255,79,138])*.47,c); return np.where((k==0)[...,None],bgc,c).clip(0,255).astype(np.uint8)
+        E=np.asarray(E,float); eU=E@np.array([0,.5,C30]); eD=E@V_; L=np.stack([E[0]-X,eU-U,-(eD-D)],-1); d2=(L**2).sum(2); L/=np.sqrt(d2)[...,None]; c=np.clip(na*L[...,0]+nb*L[...,1]+nc*L[...,2],0,1); G=65.86*c/d2*up(h[2])/VL*lit; g=np.clip(np.log2(1+9*G)/6.3,0,1); zone=np.select([g>.70,g>.48,g>.30,g>.16],[4,3,2,1],0); zone=ni.median_filter(zone,5) if smooth else zone; hv=L+np.array([0,0,1.]); hv/=np.linalg.norm(hv,axis=2,keepdims=True); s=np.clip(na*hv[...,0]+nb*hv[...,1]+nc*hv[...,2],0,1); wet=(s**60*g>.45)&~np.isin(np.array(rows)[r],(12,13,21,22,23))
+    lift=np.array([0,1,1,2,3])[zone]; z3=np.array([0,1,1,2,3])[zone]; own=np.isin(np.array(rows)[r],(12,13)); kk=np.where(own,tone,np.minimum(tone+lift,8)); c=T[r,np.where(own,0,z3),kk]; c=np.where(wet[...,None],np.array([255,232,178]),c); ln=(k>n)&(k<=2*n); c=np.where(ln[...,None],c*.28+np.array([14,8,28])*.72,c); c=np.where((k==2*n+1)[...,None],np.array([10,6,20]),c); c=np.where((k==2*n+2)[...,None],np.where((zone>2)[...,None],np.array([255,240,200]),np.array([170,170,190])),c); bgc=np.array(bg,float); c=np.where((k==2*n+3)[...,None],bgc*(1-.47)+np.array([255,79,138])*.47,c); return np.where((k==0)[...,None],bgc,c).clip(0,255).astype(np.uint8)
 if __name__=='__main__':
     import sys; from PIL import Image
     T=table(HEAD); ims=[]

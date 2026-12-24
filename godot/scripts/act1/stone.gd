@@ -393,6 +393,11 @@ func _camera(dt: float) -> void:
 			var at0 := F.stone_to_world(stone, F.HIS_PLACE.x, F.HIS_PLACE.y)
 			over = (hero.world.x + hero.world.y - at0.x - at0.y) * 8.0 + CLOSE_BY
 			want = minf(want, SCREEN.y / clampf(over + UNDER_HERO, VIEW["h"], 452.0))
+	# (HE EATS THE FLOOR: while he stands out of the water before the far side all of him is seen, his eye under his bar)
+	var up := FeastShow.tall() if here else 0.0
+	if up > 0.0:
+		over = (hero.world.x + hero.world.y - stone.x - stone.y) * 8.0 + up
+		want = minf(want, SCREEN.y / clampf(over + UNDER_HERO, VIEW["h"], 472.0))
 	zoom += (want - zoom) * (1.0 - exp(-dt * VIEW["ease"]))
 	if absf(want - zoom) < 0.004:
 		zoom = want

@@ -335,7 +335,7 @@ float out_of(vec4 b, vec2 p) {
 }
 bool gone(vec2 p0) {
 	vec2 p = (p0 - mid) / vec2(45.2548, 22.6274) + vec2(8.5, 5.5);
-	if (p.x < -0.5 || p.x > 17.5 || p.y < -1.0 || p.y > 13.6) return false;
+	if (p.x < -0.5 || p.x > 17.5 || p.y < -2.4 || p.y > 13.6) return false;
 	// (its near face hangs from its near edge; the lines along its other edges go with them)
 	p = clamp(p, vec2(0.05), vec2(16.95, 10.95));
 	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], p) < 0.0) return true;
@@ -506,7 +506,7 @@ func feast_bed(p: Array, mid: Vector2, inks: Texture2D, row: float) -> Node2D:
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
 	m.shader.code = BED if not FenWater.ON else BED.replace("if (n == 0 || r > far) discard;", "far = 1700.0 * (1.0 - dry) + 60.0 * (texture(net, vec2(atan(q.y - mid.y + 200.0, q.x - mid.x) * 0.7, 0.3)).r - 0.5); r = length((q - mid - vec2(0.0, -200.0)) * vec2(1.0, 1.75)); if (n == 0 || (dry < 0.995 && r < far) || q.y < flood) discard;") \
-			.replace("	if (r > far - 16.0) c = vec3(0.81, 0.55, 0.13);\n	else if (k > 0.84 && r > far - 420.0 + 300.0 * k && dry < 0.995) c = mix(c, vec3(0.2, 0.19, 0.36), 0.8);\n	else if (r > far - 80.0) c *= 0.6;", "	if (dry < 0.995 && r < far + 5.0) c = vec3(0.250, 0.400, 0.400);\n	else if (dry < 0.995 && r < far + 70.0) c *= 0.55;").replace("uniform float t = 0.0;", "uniform float t = 0.0;\nuniform float flood = -1e6;")
+			.replace("	if (r > far - 16.0) c = vec3(0.81, 0.55, 0.13);\n	else if (k > 0.84 && r > far - 420.0 + 300.0 * k && dry < 0.995) c = mix(c, vec3(0.2, 0.19, 0.36), 0.8);\n	else if (r > far - 80.0) c *= 0.6;", "	if (dry < 0.995 && r < far + 5.0) c = vec3(0.440, 0.416, 0.573);\n	else if (dry < 0.995 && r < far + 70.0) c *= 0.55;").replace("uniform float t = 0.0;", "uniform float t = 0.0;\nuniform float flood = -1e6;")
 	m.set_shader_parameter("ink", inks)
 	m.set_shader_parameter("row", int(row))
 	m.set_shader_parameter("mid", mid)
@@ -578,12 +578,17 @@ func _mat(code: String) -> ShaderMaterial:
 		if code == STANDS:
 			code = code.replace("uniform sampler2D tones : filter_nearest;", "//SEA").replace("ROWS", "live > 0 ? 4 : row").replace("	float a = 1.0;", "	vec2 q = floor(vec2(at.x, mix(at.y, deep, 0.75)) / 2.0) * 2.0;\n	int row = lit(q, threads(floor(at / 2.0) * 2.0));\n	float a = 1.0;")
 		m.shader.code = (NUMBERS_SEA if code == NUMBERS else code).replace("//CLOUDED", "").replace("//SEA", FenWater.SEA if FenWater.ON else SEA)
+		if FenWater.ON:
+			# (its strokes dot by dot)
+			m.shader.code = m.shader.code.replace("floor(at / 2.0) * 2.0", "floor(at)")
 		if FenWater.ON and code == NUMBERS:
 			# (the ground gives its water free: all of it is the one sheet under it, with the mirrors on it; black under a bitten edge)
-			m.shader.code = m.shader.code.replace("		COLOR = vec4(c, a);", "		if (bitten > 0 && gone(floor(at))) { a = 0.0; if (!gone(floor(at) - vec2(0.0, 25.0))) { c = vec3(0.10, 0.10, 0.125); a = 1.0; if (!gone(floor(at) - vec2(0.0, 3.0))) c = vec3(0.36, 0.35, 0.36); else if (gone(floor(at) - vec2(0.0, 19.0))) c *= 0.55; } }\n		else if (n >= rows.x + 9 && n < rows.x + 18) { float r = floor(floor(at.y) / 4.0); a = hh(vec2(r, floor(t * 2.0 + r * 0.31))) > 0.30 && !drunk ? 1.0 : 0.0; c = vec3(0.030, 0.045, 0.052) * (1.0 + 0.42 * float(n - rows.x - 9)); }\n		else if (n >= rows.x && n < rows.x + 27) a = 0.0;\n		COLOR = vec4(c, a);")
+			m.shader.code = m.shader.code.replace("		COLOR = vec4(c, a);", "		if (bitten > 0 && gone(floor(at))) { a = 0.0; if (!gone(floor(at) - vec2(0.0, 25.0))) { c = vec3(0.10, 0.10, 0.125); a = 1.0; if (!gone(floor(at) - vec2(0.0, 3.0))) c = vec3(0.36, 0.35, 0.36); else if (gone(floor(at) - vec2(0.0, 19.0))) c *= 0.55; } }\n		else if (n >= rows.x + 9 && n < rows.x + 18) { float r = floor(floor(at.y) / 4.0); a = hh(vec2(r, floor(t * 2.0 + r * 0.31))) > 0.30 && !drunk ? 1.0 : 0.0; c = vec3(0.030, 0.045, 0.052) * (1.0 + 0.42 * float(n - rows.x - 9)); }\n		else if (n >= rows.x && n < rows.x + 27) a = 0.0;\n		else c = gilt(c, q, w);\n		COLOR = vec4(c, a);")
 		m.set_shader_parameter("tones", _tones)
 		m.set_shader_parameter("net", sea["net"])
 		m.set_shader_parameter("bed", sea["bed"])
+		if FenWater.ON:
+			m.set_shader_parameter("strokes", FenWater.strokes())
 		m.set_shader_parameter("rows", Vector4i(int(sea["at"]["sunk"]), int(sea["at"]["mirror"]), int(sea["at"]["sea"]), int(sea["at"]["bed"])))
 		_seas.append(m)
 		return m
@@ -631,7 +636,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_tones = _colours([first, sh[0]["cloud_day" if by_day else "cloud"] if open_sky else first, live_row] + ([sh[0]["beam"]] if sh[0].has("beam") else []))
 	if sh[0].has("sea"):
 		# (four rows of its own, by how far off the light is; the live things' after them)
-		_tones = _colours((FenWater.pale(sh[0]["rows"].slice(0, 4), int(sh[0]["sea"]["sunk"]), int(sh[0]["sea"]["sunk"]) + 36) if FenWater.ON else sh[0]["rows"].slice(0, 4)) + [live_row])
+		_tones = _colours(sh[0]["rows"].slice(0, 4) + [live_row])
 		sea = {"at": sh[0]["sea"]}
 		for f in ["net", "bed"]:
 			sea[f] = ImageTexture.create_from_image(_numbers(dir + "shared.solid", sh[1], sh[0][f]["at"]))

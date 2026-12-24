@@ -1,4 +1,4 @@
-// WHAT STANDS IN THE FEN'S WATER, UPSIDE DOWN IN IT (act1/fen_water.gd): a picture of one byte a dot turned over about its waterline, in few dark cold tones,
+// WHAT STANDS IN THE FEN'S WATER, UPSIDE DOWN IN IT (act1/fen_water.gd): a picture of one byte a dot turned over about its waterline, sunk in its dusk,
 // each few rows of it stepped sideways by the ripples, and gone more and more the further down.
 shader_type canvas_item;
 render_mode unshaded;
@@ -20,9 +20,6 @@ void fragment() {
 	int n = int(texelFetch(TEXTURE, ivec2(q), 0).r * 255.0 + 0.5);
 	if (n == 0) discard;
 	vec3 c = texelFetch(ink, ivec2(n, int(row)), 0).rgb;
-	float l = dot(c, vec3(0.3, 0.55, 0.15));
-	// (gold stays gold in it)
-	vec3 d = l < 0.13 ? vec3(0.008, 0.016, 0.022) : l < 0.30 ? vec3(0.050, 0.075, 0.085) : vec3(0.105, 0.135, 0.140);
-	if (c.r > 0.55 && c.r - c.b > 0.32) d = c * 0.72;
-	COLOR = vec4(d, 1.0);
+	// (sunk in the dusk of the water)
+	COLOR = vec4(c * 0.46 + vec3(0.125, 0.112, 0.225) * 0.54, 1.0);
 }

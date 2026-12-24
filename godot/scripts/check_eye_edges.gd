@@ -1,6 +1,6 @@
 ## (checks) NOTHING THROUGH AN EDGE: every arm and tongue of the Drowned Eye's fight, in every frame of every move, against his stone: `--only=eyeedges
 ## --eyefight=1`. His limbs' own points are bent as eye_feast_limb.gdshader bends them; a dot of him counts that lies IN the stone: under its top, inside its
-## four edges, where it has not been bitten away. (His painted pictures are asked the same by tools/bake_eye_feast.ts --edges.) Its last line is the number: 0.
+## four edges, where it has not been bitten away. (His body: act1/eye_painted.gdshader hides it behind the stone.) Its last line is the number: 0.
 extends RefCounted
 
 const Feast := preload("res://scripts/act1/eye_feast.gd")

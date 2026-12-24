@@ -4,10 +4,10 @@ from bake import *; import things as T, json, zstandard, geo, eyes as EY
 from things import turn, turned, wood, plank, weed, cloth, wheel, ring, block, h3
 LANDF='/home/user/Wordsmith/godot/assets/eye_feast/'; L_=1/LEN; BK=(640/17)/22.627417; B_=BK*L_
 def save(out,name,Q,eye=None,box=None,low=-99.,spp=4):
-    f=f'{out}/{name}.npz'; t=time.time(); box=box or bounds(Q.o,low); a=shoot(box,eye,spp=spp); np.savez_compressed(f+'.tmp.npz',eye=np.array(eye if eye is not None else (np.nan,)*3,float),box=np.array(box),low=low,**a); os.replace(f+'.tmp.npz',f); say(name,box,round(time.time()-t,1))
+    f=f'{out}/{name}.npz'; t=time.time(); box=box or bounds(Q.o,low); box=box if box[2]-box[0]<4000 and box[2]>box[0] else (-2,-2,2,2); a=shoot(box,eye,spp=spp); np.savez_compressed(f+'.tmp.npz',eye=np.array(eye if eye is not None else (np.nan,)*3,float),box=np.array(box),low=low,**a); os.replace(f+'.tmp.npz',f); say(name,box,round(time.time()-t,1))
 def have(out,n): return os.path.exists(f'{out}/{n}.npz')
 def rawm():
-    N,P=base('raw'); v=N.m2('LESS_THAN',N.voro(N.scale(P,(1,1,.55)),1.15,'DISTANCE_TO_EDGE'),.024); n1=N.noise(P,.9,5,.62); fine=N.noise(P,4.5,5,.62); i=pick(N,v,5.,15.); i=pick(N,st(N,N.m2('ADD',N.attr('pt'),N.m2('MULTIPLY',ce(N,n1),.10)),.575),i,4.); return fin(N,i,N.m2('ADD',N.m2('ADD',N.m2('MULTIPLY',ce(N,n1),1.2),N.m2('MULTIPLY',ce(N,fine),.8)),N.m2('MULTIPLY',pt(N),1.0)))
+    N,P=base('raw'); wp=N.n('ShaderNodeVectorMath',operation='ADD',i={0:P,1:N.n('ShaderNodeVectorMath',operation='SCALE',i={0:N.noise(P,.9,4,.6,col=True),'Scale':1.3}).outputs[0]}).outputs[0]; v=N.m2('MULTIPLY',N.m2('LESS_THAN',N.voro(N.scale(wp,(.8,.8,.45)),.62,'DISTANCE_TO_EDGE'),.026),st(N,N.noise(P,.45,3),.50)); n1=N.noise(P,.9,5,.62); fine=N.noise(P,4.5,5,.62); i=pick(N,v,5.,15.); i=pick(N,st(N,N.m2('ADD',N.attr('pt'),N.m2('MULTIPLY',ce(N,n1),.10)),.575),i,4.); return fin(N,i,N.m2('ADD',N.m2('ADD',N.m2('MULTIPLY',ce(N,n1),1.2),N.m2('MULTIPLY',ce(N,fine),.8)),N.m2('MULTIPLY',pt(N),1.0)))
 KIND.update(raw=rawm,gum=lambda:simple('gu',4.,2.2,1.),hide=lambda:simple('hi',1.,1.6,1.2),bone=lambda:simple('bo',7.,2.,.8),white=lambda:simple('wh',12.,2.,.8),gold=lambda:simple('go',13.,2.,.7),mail=lambda:simple('ma',22.,9.,1.1))
 def surf(X,kind,flip=False,**k):
     a,b=X.shape[:2]; i=np.arange(a*b).reshape(a,b); q=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4); t=np.vstack([q[:,[0,1,2]],q[:,[0,2,3]]]); t=t[:,::-1] if flip else t; v=X.reshape(-1,3); p_,u=pointy(v,t); return kind,v,t,dict(pt=p_,up=u,**k)

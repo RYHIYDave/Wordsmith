@@ -1845,11 +1845,12 @@ func _ready() -> void:
 	# (THE NEW FIGHTS, all of them by one switch, off: `--newfights=1`, or a list of names: anew.gd FIGHTS)
 	preload("res://scripts/anew.gd").fights_flag(_arg)
 	# (THE DROWNED EYE, HE EATS THE FLOOR, alone for a run: `--eyefight=1`, and floor 10 painted anew under it: act1/eye_feast.gd)
-	preload("res://scripts/act1/fen_water.gd").turn_on(_arg("eyewater") == "1")
 	if _arg("eyefight") == "1":
 		preload("res://scripts/act1/eye_feast.gd").EYE_FIGHT = true
 		if not PrisonWhole.Places.ON.has(10):
 			PrisonWhole.Places.ON = PrisonWhole.Places.ON + [10]
+	# (his water is his fight's, whichever flag turned it on)
+	preload("res://scripts/act1/fen_water.gd").turn_on(preload("res://scripts/act1/eye_feast.gd").EYE_FIGHT)
 	# (their life by which hero comes: `--whocomes=0` without: who_comes.gd)
 	# (and how long they last: about a minute, the four big ones up to two, his word of 24 Dec 2026: with the new fights on, `--bosslife=0` without: who_comes.gd
 	# LIFE_FOR_LENGTH, which only the new fights read)

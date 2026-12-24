@@ -30,7 +30,7 @@ def man(do,k,sp):
     G_,V_=np.meshgrid(np.linspace(0,TAU,33),np.linspace(0,1,18),indexing='ij'); th=V_*np.pi; jaw=np.where(V_>.55,1-.30*((V_-.55)/.45),1.); sk=np.stack([np.sin(G_)*7.2*np.sin(th)*jaw,66+7.8*np.cos(th),np.cos(G_)*8.0*np.sin(th)*jaw+3],-1); P.append(surf(b(sk),'bone',False))
     for e in (-1,1): B=block(1.9*S,1); P.append(('dark',B[1]+b((e*3.0,66.4,10.0)),B[2],f8(B[1]))); B=block(1.15*S,2); P.append(('gold',B[1]+b((e*3.0,66.4,11.7)),B[2],f8(B[1])))
     for j in range(5): rod(((j-2)*1.4,61.2,9.6-.25*(j-2)**2),((j-2)*1.35,58.8,9.4-.25*(j-2)**2),(.75,.55),'bone',j,5)
-    X=np.stack([np.sin(G_)*np.interp(V_,[0,.35,.55,.62,1.],[.2,6.8,8.4,9.,14.2]),np.interp(V_,[0,.35,.55,.62,1.],[81.,78.,72.,71.,68.6])+.5*np.sin(G_*3),np.cos(G_)*np.interp(V_,[0,.35,.55,.62,1.],[.2,6.8,8.4,9.,13.6])+3],-1); P.append(surf(b(X),'mail',False))
+    X=np.stack([np.sin(G_)*np.interp(V_,[0,.35,.55,.62,1.],[.2,6.8,8.2,8.8,12.6]),np.interp(V_,[0,.35,.55,.62,1.],[82.5,79.6,74.6,73.6,72.4])+.5*np.sin(G_*3)+np.cos(G_)*np.interp(V_,[0,.5,1],[0,.6,2.6]),np.cos(G_)*np.interp(V_,[0,.35,.55,.62,1.],[.2,6.8,8.2,8.8,12.0])+3],-1); P.append(surf(b(X),'mail',False))
     for j in range(8): a=1.75+j*.40; p0=b((np.sin(a)*8.4,68,np.cos(a)*8+2)); l=(16+14*h3(j,4,5))*S; P.append(('weed',)+wood(p0+np.linspace(0,1,6)[:,None]*np.array([np.sin(a)*.08,-np.cos(a)*.06,-l]),R0(1.5,1.7,1.1,.2),.6,j,6,split=0.)[1:])
     return P
 KIND['mail']=lambda:simple('ma',22.,5.,.45); KIND['dark']=lambda:simple('da',14.,2.,0.)

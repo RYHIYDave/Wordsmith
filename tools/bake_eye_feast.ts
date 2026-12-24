@@ -14,6 +14,8 @@ import { BK, CAST, ground, stomach } from '../src/art/eye_feast_more';
 import { LAND } from '../src/art/eye_belly_bits';
 import { encodePng } from './png.mjs';
 
+// HIS PICTURES ARE MADE BY tools/eye3d NOW (the look the owner picked, 24 Dec 2026): this one would lay the refused ones over them.
+if (process.env.WS_OLD_EYE !== '1') { console.error('the Drowned Eye is painted by tools/eye3d (its README); nothing done'); process.exit(1); }
 const OUT = 'godot/assets/eye_feast', TMP = process.env.WS_FEAST_CACHE ?? '/tmp/eye_feast';
 mkdirSync(OUT, { recursive: true }); mkdirSync(TMP, { recursive: true });
 /** The game's dots to a length: a tile of the stone is 45.25 of them. */

@@ -1,6 +1,6 @@
 // THE WATER THAT COMES BACK (floor 10; act1/fen_wave.gd): one swell, bent here from a plain net of points: its back, its hollow face, its crest that leans over and
 // breaks. VERTEX: how far across (-1 to 1) and how far along it (0 the back's foot, 1 the face's foot, 2 to 3 the crest and what falls from it).
-// Few flat tones: black green on its back, bottle green where the light comes through it under the crest, white only where it breaks.
+// The dusk's violet on its back, grey green where the light comes through it under the crest, pale only where it breaks.
 shader_type canvas_item;
 render_mode unshaded;
 uniform vec2 mid;
@@ -40,16 +40,16 @@ void fragment() {
 	if (q.y <= 0.55) {
 		// (its back: long bands along it)
 		float b = q.y * 9.0 + 0.9 * vn(q.x * 0.009, floor(q.y * 9.0)) ;
-		c = fract(b) < 0.22 && hh(vec2(floor(q.x / 90.0 + b), floor(b))) > 0.45 ? vec3(0.085, 0.170, 0.180) : q.y > 0.44 ? vec3(0.045, 0.105, 0.115) : vec3(0.020, 0.050, 0.062);
+		c = fract(b) < 0.22 && hh(vec2(floor(q.x / 90.0 + b), floor(b))) > 0.45 ? vec3(0.165, 0.165, 0.298) : q.y > 0.44 ? vec3(0.094, 0.082, 0.184) : vec3(0.094, 0.082, 0.184);
 	} else if (q.y <= 1.0) {
 		// (its face: hollow and dark below, drawn up in long streaks; green where the light comes through it)
 		float u = (q.y - 0.55) / 0.45, w = q.x / 23.0 + 3.4 * (vn(q.x * 0.007 + seed, 19.0) - 0.5) * u * u + 2.2 * vn(q.x * 0.013, 9.0), id = floor(w), k = hh(vec2(id, 2.0));
 		float g = u + 0.34 * (k - 0.5);
-		c = g < 0.20 ? vec3(0.180, 0.400, 0.370) : g < 0.40 ? vec3(0.092, 0.250, 0.245) : g < 0.68 ? vec3(0.040, 0.125, 0.135) : vec3(0.018, 0.058, 0.070);
-		if (k > 0.84 && fract(w) < 0.24 && u > 0.12) c = vec3(0.250, 0.450, 0.420) * (1.1 - u * 0.7);
+		c = g < 0.20 ? vec3(0.282, 0.337, 0.408) : g < 0.40 ? vec3(0.212, 0.235, 0.353) : g < 0.68 ? vec3(0.129, 0.118, 0.243) : vec3(0.094, 0.082, 0.184);
+		if (k > 0.84 && fract(w) < 0.24 && u > 0.12) c = vec3(0.384, 0.463, 0.471) * (1.1 - u * 0.7);
 		// (white where it strikes, in torn tongues thrown up off the ground, water between them)
 		float foam = 0.97 - 0.20 * vn(q.x * 0.020 + t * 1.5, 11.0) - 0.15 * vn(q.x * 0.057 - t * 1.1, 13.0) - 0.09 * vn(q.x * 0.16 - t * 3.0, 12.0);
-		if (u > foam) c = u > foam + 0.07 ? vec3(0.76, 0.85, 0.82) : vec3(0.36, 0.52, 0.51);
+		if (u > foam) c = u > foam + 0.07 ? vec3(0.871, 0.878, 0.769) : vec3(0.384, 0.463, 0.471);
 	} else {
 		float u = q.y - 2.0;
 		float tooth = 0.36 + 0.60 * pow(vn(q.x * 0.045 + seed, 14.0), 1.4) + 0.20 * (vn(q.x * 0.19 + t * 2.0, 15.0) - 0.4);
@@ -58,8 +58,8 @@ void fragment() {
 		float broke = vn(q.x * 0.016 + seed * 2.0, 16.0);
 		// (over the crest it is water still, and light comes through its lip; it breaks from there down, not everywhere at once)
 		float lip = 0.26 + 0.16 * vn(q.x * 0.03 + seed, 17.0) + 0.30 * smoothstep(0.50, 0.30, broke);
-		c = u < 0.09 ? vec3(0.030, 0.075, 0.086) : u < lip - 0.10 ? vec3(0.070, 0.170, 0.175) : u < lip ? vec3(0.180, 0.400, 0.370) : u > tooth - 0.10 ? vec3(0.42, 0.59, 0.57) : vec3(0.84, 0.92, 0.89);
-		if (u >= lip && fract(q.x / 26.0 + 0.7 * vn(q.x * 0.03, 18.0)) < 0.22) c = vec3(0.42, 0.59, 0.57);
+		c = u < 0.09 ? vec3(0.094, 0.082, 0.184) : u < lip - 0.10 ? vec3(0.165, 0.165, 0.298) : u < lip ? vec3(0.282, 0.337, 0.408) : u > tooth - 0.10 ? vec3(0.533, 0.604, 0.557) : vec3(0.980, 0.965, 0.886);
+		if (u >= lip && fract(q.x / 26.0 + 0.7 * vn(q.x * 0.03, 18.0)) < 0.22) c = vec3(0.533, 0.604, 0.557);
 	}
 	COLOR = vec4(c, a);
 }

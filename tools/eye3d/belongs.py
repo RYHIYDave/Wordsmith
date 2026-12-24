@@ -71,7 +71,7 @@ def small(out):
         if have(out,n): continue
         if i<8: P=turned(B,turn((.4,1,.3),i/8*2*np.pi)); 
         else:
-            k='slime' if i<12 else 'weed' if i<16 else 'flesh'; q=block([.16,.28,.27,.2][(i-8)//4],i+40); v=q[1]*np.array([1.,.5,1.6]) if i<12 else q[1]*np.array([1.2,.6,.9]); P=turned([(k,v,q[2],dict(pt=np.full(len(v),.5)))],turn((0,1,0),i*1.3))
+            k='water' if i<12 else 'weed' if i<16 else 'flesh'; q=block([.16,.28,.27,.2][(i-8)//4],i+40); v=q[1]*np.array([.55,.5,1.7]) if i<12 else q[1]*np.array([1.2,.6,.9]); P=turned([(k,v,q[2],dict(pt=np.full(len(v),.5)))],turn((0,1,0),i*1.3))
         P=turned(P,np.eye(3),(0,0,24*L_)); Q=Things().put(P); save(out,n,Q,(0,-2.,1.5) if i>=20 else None); Q.away()
     for i in range(5):
         if have(out,f'piece{i}'): continue
@@ -91,11 +91,11 @@ def rims(out):
                 q=np.maximum(np.maximum(d,out_),z-top); q=np.maximum(q,-(z+(.075 if near else 1.30))); q=np.maximum(q,-y if near else y); return np.maximum(q,np.maximum(np.abs(X)-8.5*U_,np.maximum(Y-5.5*U_,-5.5*U_-Y)))
             def sh(v): X,Y,iu,iv,e,U,V=cell(v); return np.where(v[:,2]>-.12,np.clip(1-e/.09,0,1),np.clip(1-np.abs((-v[:,2]/.30)%1-.5)*-2-1.86,0,.14)*7).astype(F),np.where(v[:,2]>-.12,h3(iu,iv,4),h3(np.floor(-v[:,2]/.30),np.floor(U*.7+V*.7),2)*.6).astype(F)
             mx,my=ru*U_*1.35,rv*U_*1.35; P=[T.stone(f,(-mx,-my,-1.4),(mx,my,.2),.05,sh)]; Q=Things().put(turned(P,np.eye(3),(0,0,24*L_)),[P[0][1]]); save(out,n,Q); Q.away()
-KIND['silt']=lambda:simple('si',19.,.8,1.15,(1,1.6,1)); KIND['pool']=lambda:simple('po',28.,.5,.7,(.35,1.6,1)); KIND['gum']=lambda:simple('gu',4.,2.2,1.); KIND['hide']=lambda:simple('hi',1.,1.6,1.2); KIND['bone']=lambda:simple('bo',7.,2.,.8)
+KIND['water']=lambda:simple('wt',29.,3.,1.2); KIND['silt']=lambda:simple('si',19.,.8,1.15,(1,1.6,1)); KIND['pool']=lambda:simple('po',28.,.5,.7,(.35,1.6,1)); KIND['gum']=lambda:simple('gu',4.,2.2,1.); KIND['hide']=lambda:simple('hi',1.,1.6,1.2); KIND['bone']=lambda:simple('bo',7.,2.,.8)
 def silt(out):
     """THE SWAMP DRUNK DRY: ribbed wet mud in banks, long mirrors left between them, the pillars under the stone; and all of him, wound round it"""
     if have(out,'bed'): return
-    D=-168*L_+24*L_; X,Y=np.meshgrid(np.arange(-19.5,19.6,.085),np.arange(-14,33,.085),indexing='ij'); p=np.stack([X*.13,Y*.30,X*0],-1).astype(F); bank=1.1*fbm(p+3,3)+.34*fbm(p*(3.1,3.4,1),3); rp=.045*np.sin(Y*6.4+4*fbm(p*2.2,2)+X*.4)*(bank>-.05); Zz=D-.15+bank+rp+.05*fbm(p*14,3); k=np.arange(X.size).reshape(X.shape); q=np.stack([k[:-1,:-1],k[1:,:-1],k[1:,1:],k[:-1,1:]],-1).reshape(-1,4); q=np.vstack([q[:,[0,1,2]],q[:,[0,2,3]]]); v=np.stack([X,Y,Zz],-1).reshape(-1,3); pt,up_=pointy(v,q); Q=Things().put([('silt',v,q,dict(pt=pt))]); w=v[[0,-1,X.shape[1]-1,-X.shape[1]]]; pl=np.array([[-20,-15,D-.33],[20,-15,D-.33],[20,34,D-.33],[-20,34,D-.33]],float); Q.put([('pool',pl,np.array([(0,1,2),(0,2,3)]),{})]); o=Q.o[-1]
+    D=-168*L_+24*L_; X,Y=np.meshgrid(np.arange(-19.5,19.6,.085),np.arange(-14,37,.085),indexing='ij'); p=np.stack([X*.13,Y*.30,X*0],-1).astype(F); bank=1.1*fbm(p+3,3)+.34*fbm(p*(3.1,3.4,1),3); rp=.045*np.sin(Y*6.4+4*fbm(p*2.2,2)+X*.4)*(bank>-.05); Zz=D-.15+bank+rp+.05*fbm(p*14,3); k=np.arange(X.size).reshape(X.shape); q=np.stack([k[:-1,:-1],k[1:,:-1],k[1:,1:],k[:-1,1:]],-1).reshape(-1,4); q=np.vstack([q[:,[0,1,2]],q[:,[0,2,3]]]); v=np.stack([X,Y,Zz],-1).reshape(-1,3); pt,up_=pointy(v,q); Q=Things().put([('silt',v,q,dict(pt=pt))]); w=v[[0,-1,X.shape[1]-1,-X.shape[1]]]; pl=np.array([[-20,-15,D-.33],[20,-15,D-.33],[20,34,D-.33],[-20,34,D-.33]],float); Q.put([('pool',pl,np.array([(0,1,2),(0,2,3)]),{})]); o=Q.o[-1]
     for i,(x,z) in enumerate(((-262,150),(-96,176),(92,176),(264,150),(-292,-90),(292,-90))):
         def f(p): a=np.arctan2(p[...,1],p[...,0]); c=np.floor((p[...,2]+9)/.55); j=np.abs(((p[...,2]+9)/.55)%1-.5)*2; return np.hypot(p[...,0],p[...,1])-(.78+.05*(h3(c,i,2)-.5)-.07*np.clip((j-.85)/.15,0,1)+.05*fbm(np.stack([np.cos(a)*2,np.sin(a)*2,p[...,2]*1.5+i],-1).astype(F),3))
         P=T.stone(lambda p: np.maximum(f(p),np.abs(p[...,2]+1.7)-1.7),(-1,-1,-3.5),(1,1,.15),.06,lambda v:(np.zeros(len(v),F),h3(np.floor((v[:,2]+9)/.55),i,2).astype(F))); Q.put(turned([P],np.eye(3),(x*L_,-z*L_,.0)),[P[1]])

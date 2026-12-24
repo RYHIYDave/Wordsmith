@@ -43,10 +43,20 @@ class Pose:
         if s.lean[1]: p=rot(p,o,[1,0,0],s.lean[1]*t)
         if s.yaw or s.twist: p=rot(p,np.zeros(3),[0,0,1],s.yaw+s.twist*t)
         return p+np.asarray(s.at,float)
-    def wax(s,p):
+    def wax(s,p,m=None):
         """he runs down like wax: what is high sinks most, spreads as it comes to the water"""
-        g=s.melt; w=.5+.5*np.sin(p[:,0]*1.9+1.3*np.sin(p[:,1]*1.3))*np.cos(p[:,1]*1.1+.6); z=np.maximum(p[:,2],0); d=np.clip(g*(.25+.85*w)+sst(.70,1.,g),0,1); p=p.copy(); p[:,2]=np.where(p[:,2]>0,z*(1-d)*(1-.35*g)-.55*sst(.8,1,g),p[:,2]); o=1+.30*g*(1-z/9); p[:,0]*=o; p[:,1]*=1+.12*g; return p
+        g=s.melt if m is None else m; w=.5+.5*np.sin(p[:,0]*1.9+1.3*np.sin(p[:,1]*1.3))*np.cos(p[:,1]*1.1+.6); z=np.maximum(p[:,2],0); d=np.clip(g*(.25+.85*w)+sst(.70,1.,g),0,1); p=p.copy(); p[:,2]=np.where(p[:,2]>0,z*(1-d)*(1-.35*g)-1.5*sst(.80,1.02,g),p[:,2]); o=1+.30*g*(1-z/9); p[:,0]*=o; p[:,1]*=1+.12*g; return p
     def go(s,p,side=None): return s.body(s.hinge(p,side))
+    STICKS=[((-3.3,1.0,4.0),(-6.1,1.3,8.0)),((-2.9,1.6,4.4),(-4.5,2.0,9.0)),((-3.6,.4,2.7),(-6.9,.9,5.0)),((3.2,1.2,4.1),(5.4,1.5,8.6)),((3.5,.8,3.2),(7.0,1.2,6.3)),((2.6,1.7,4.8),(3.6,2.2,9.2)),((3.4,1.9,2.6),(6.3,2.4,7.6)),((-1.9,2.1,5.0),(-2.5,2.6,10.3))]      # (props.py stuck)
+    def stiff(s,v,sd,part):
+        """what sticks in him stays straight, however he bends: spear and point, ladder and rungs, pole and flag go with the place they stick in, and as he melts they tip over"""
+        if not s.melt: return s.go(v,sd)
+        m=s.melt; s.melt=0.; hard=s.go(v,sd); out=hard.copy()
+        for i in range(part.max()+1):
+            k=np.nonzero(part==i)[0]; c=v[k].mean(0); far=[]
+            for a,b in s.STICKS: a,b=np.array(a),np.array(b); t=np.clip((c-a)@(b-a)/((b-a)@(b-a)),0,1.2); far.append(np.linalg.norm(c-a-(b-a)*t))
+            n=7 if len(part)==1020 else int(np.argmin(far)); a=np.array(s.STICKS[n][0]); sg=np.sign(a[0]); o=s.go(a[None],sg)[0]; g=s.wax(o[None],m)[0]; q=rot(out[k]-o,np.zeros(3),[0,1,0],np.full(len(k),sg*m*1.1*(.65+.6*((n*.37)%1)))); out[k]=o+q+(g-o)
+        s.melt=m; return out
     def teeth(s,T):
         """each goes with its place on the lip; shut, those before turn outward over the lip and none goes through the other half"""
         b=T['p'][T['i']]; d=T['d'][T['i']]; sg=np.where(b[:,0]<0,-1.,1.); al=np.where(sg<0,s.al[0],s.al[1]); k=1-sst(6,24,al); v=T['v'].astype(float)

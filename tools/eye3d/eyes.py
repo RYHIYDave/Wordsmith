@@ -1,7 +1,7 @@
 # THE EYE ON HIS TONGUE, all the ways it looks: seven sides in three heights, shut by steps, its pupil a thread, on its side in the stone (src/art/eye_feast.ts
 # EYES has the list). Its lids are the approved picture's; how far they stand open is told. Its own light lies on it. python eyes.py <out dir> <part> <of>
 from bake import *; import geo2
-YAW=[-.9,-.6,-.3,0,.3,.6,.9]; PITCH=[.12,-.28,-.75]; LIST=[(y,p,1.,5,0) for p in PITCH for y in YAW]+[(0,-.28,l,5,0) for l in (.7,.4,.08)]+[(y,-.42,1.12,s,0) for s in (2.6,1.1) for y in YAW]+[(q*.7,.2,l,9,q) for q in (-.5,.5) for l in (1.15,.5)]
+YAW=[-.9,-.6,-.3,0,.3,.6,.9]; PITCH=[.12,-.28,-.75]; LIST=[(y,p,1.14,5,0) for p in PITCH for y in YAW]+[(0,-.28,l,5,0) for l in (.7,.4,.08)]+[(y,-.42,1.2,s,0) for s in (2.6,1.1) for y in YAW]+[(q*.7,.2,l,9,q) for q in (-.5,.5) for l in (1.15,.5)]
 R0=np.array([2.05,1.12,1.18])
 def slit(X,Y,L): h=.64*L/.92; w=1.385; c=(w*w-h*h)/(2*h); r_=c+h; return np.maximum(np.hypot(X,Y/.92+c)-r_,np.hypot(X,Y/.92-c)-r_)
 def lids(L,h=.042):
@@ -32,7 +32,7 @@ if __name__=='__main__':
         t0=time.time()
         if L not in LM: v,t,e=lids(L); pt,_=pointy(v,t); LM[L]=(v,t,e,pt)
         v,t,e,pt=LM[L]; M=facing(y*.72,p*.62+.34,ro); G=facing(y,p*.9+.26,ro); O=[]; O.append(rested(add_mesh('lids',v@M.T,t,skinm,dict(lid=np.ones(len(v)),edge=e,pt=pt)),v+(0,1.2,8.7))); O.append(rested(add_mesh('stub',sv,st_,skinm,dict(lid=np.zeros(len(sv)),edge=np.zeros(len(sv)),pt=np.full(len(sv),.5))),sv+(3,0,0)))
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=96,ring_count=64,radius=1); o=bpy.context.object; bpy.ops.object.shade_smooth(); o.data.materials.append(em); q=co(o)*(1.62,1.0,1.02); rested(o,q,dict(smooth=np.ones(len(q)),slit=np.full(len(q),.125*s/5))); moved(o,(q+(0,0,.02))@(facing(y*.9,p*.80+.30,ro) if 1 else G).T); O.append(o)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=96,ring_count=64,radius=1); o=bpy.context.object; bpy.ops.object.shade_smooth(); o.data.materials.append(em); q=co(o)*(1.62,1.0,1.02); rested(o,q,dict(smooth=np.ones(len(q)),slit=np.full(len(q),.125*s/5))); moved(o,(q+(0,0,.02))@(facing(y*.9,p*.66+.335,ro) if 1 else G).T); O.append(o)
         (av,at_),(bv,bt)=hung(lambda q:M@q,7+i//21); O.append(rested(add_mesh('fringe',av,at_,fg,dict(pt=np.full(len(av),.5))),av)); O.append(rested(add_mesh('drips',bv,bt,sl),bv)); E=M[:,2]*2.3+(0,0,-.35); box=bounds(O,-99); a=shoot(box,E); np.savez_compressed(fn+'.tmp.npz',eye=E,box=np.array(box),low=-99,**a); os.replace(fn+'.tmp.npz',fn)
         for o in O: d=o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(d)
         say('eye',i,round(time.time()-t0,1))

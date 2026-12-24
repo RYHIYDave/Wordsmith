@@ -30,12 +30,12 @@ void fragment() {
 	// (the streams it runs off in)
 	float lane = vn(x * 0.055 + z * 0.012 + seed, 22.0) * 0.7 + vn(x * 0.16 + z * 0.02, 23.0) * 0.3;
 	bool here = lane < thick * 1.25 - 0.12;
-	if (!here) { if (wet <= 0.0) discard; COLOR = vec4(0.03, 0.05, 0.07, 0.50 * wet); }
-	else if (back < 7.0) COLOR = vec4(hh(vec2(floor(x / 8.0), 3.0)) > 0.25 ? vec3(0.82, 0.90, 0.87) : vec3(0.45, 0.6, 0.6), 1.0);
-	else if (back < 13.0) COLOR = vec4(0.30, 0.46, 0.46, 0.85);
+	if (!here) { if (wet <= 0.0) discard; COLOR = vec4(0.094, 0.082, 0.184, 0.50 * wet); }
+	else if (back < 7.0) COLOR = vec4(hh(vec2(floor(x / 8.0), 3.0)) > 0.25 ? vec3(0.871, 0.878, 0.769) : vec3(0.533, 0.604, 0.557), 1.0);
+	else if (back < 13.0) COLOR = vec4(0.384, 0.463, 0.471, 0.85);
 	else {
 		float s = vn(x * 0.011 + 0.7 * vn(z * 0.02, 24.0) + seed, 25.0 + floor((z - front) / 16.0));
 		bool streak = s > 0.70 && fract((z - front) / 16.0) < 0.22;
-		COLOR = streak ? vec4(0.42, 0.58, 0.58, 0.9) : vec4(0.045, 0.105, 0.120, 0.80);
+		COLOR = streak ? vec4(0.533, 0.604, 0.557, 0.9) : vec4(0.165, 0.165, 0.298, 0.80);
 	}
 }

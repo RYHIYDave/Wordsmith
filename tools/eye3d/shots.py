@@ -21,7 +21,7 @@ OP=[30,40,45,40,27,9,7,12,15,9,13,9,7,7,6,6,6]; Y=[-395,-292,-186,-88,-14,34,62,
 def bite(w):
     dx,dz=DOWN[w]; out=[]
     for j in range(33):
-        i=j/2; k=int(i); f=i-k; y=Y[k]*(1-f)+(Y[min(16,k+1)] if f else 0)*f; k=2 if k<2 else 14 if k>14 else k; v=V0[k]; g=np.clip((k-11)/5,0,1); g=g*g*(3-2*g); same=k<4
+        i=j/2; k=int(i); f=i-k; y=Y[k]*(1-f)+(Y[min(16,k+1)] if f else 0)*f; k=[2,2,2,3,4,5,6,7,8,8,10,10,12,12,14,14,14][k]; v=V0[k]; g=np.clip((k-11)/5,0,1); g=g*g*(3-2*g); same=k<4
         n=shot(f'b{"" if same else w}{k}',pose=dict(al=AL(OP[k]),swell=SW(OP[k])*.8,neck=1.,lean=(float(np.arctan(dx*v)) if not same else 0.,float(np.arctan(dz*v*.8)) if not same else 0.),at=(0,0,0) if same else (float(np.sign(dx)*34*v+dx*90*g)/LEN,-dz*60*v/LEN,0),eye=None),low=-2.6,bit=k,rows='stone'); out.append((n,y-47,.02*(1 if j&2 else -1) if 10<j<24 else 0.))
     return out
 for w in DOWN: GROUPS['bite_'+w]=(28,bite(w))
@@ -35,5 +35,5 @@ def side(s):
     return out
 GROUPS['left']=(12,side(1)); GROUPS['right']=(12,side(-1))
 GROUPS['swallow']=(10,[(shot(f's{o}',pose=dict(al=AL(o)+4*(o>20),swell=SW(o)*.8,wide=1.25,neck=.0,eye=None),low=-1,part=.15),y-29,0) for y,o in zip((-430,-330,-240,-178,-150,-146,-142,-140,-138,-134,-130,-128),(48,54,54,54,54,52,48,42,33,22,12,5))])
-GROUPS['melt']=(8,[(shot(f'm{i}',pose=dict(al=AL(56+26*min(1,i/11)),melt=round((i/15)**1.15,3),eye=None),melts=1),0,0) for i in range(16)])
+GROUPS['melt']=(8,[(shot(f'm{(i:=[0,0,2,2,4,4,6,7,8,9,10,11,12,13,14,14][j])}',pose=dict(al=AL(56+26*min(1,i/11)),melt=round((i/15)**1.15,3),eye=None),melts=1),-90 if j==15 else 0,0) for j in range(16)])
 if __name__=='__main__': print(len(SHOTS),'pictures of him,',{g:(len(v[1]),len({q[0] for q in v[1]})) for g,v in GROUPS.items()})

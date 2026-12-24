@@ -41,12 +41,17 @@ class Him:
             if o.name in ('wood','iron'):      # (the wheel that floats before the stone belongs to the water)
                 keep=v[:,1]>-3.5; idx=np.full(len(v),-1); idx[keep]=np.arange(keep.sum()); T=np.array([p.vertices[:] for p in o.data.polygons]); T=idx[T]; T=T[(T>=0).all(1)]; m=o.data.materials[0]; n=o.name; bpy.data.objects.remove(o); v=v[keep]; o=add_mesh(n+'_',v,T,m)
             rested(o,v); s.st.append((o,v,s.side(v)))
-        s.all=[s.b,s.t,s.s]+[o for o,_ in s.balls]+[o for o,_,_ in s.st]
+        s.pt={}; s.all=[s.b,s.t,s.s]+[o for o,_ in s.balls]+[o for o,_,_ in s.st]
     def side(s,v): return np.where(v[:,0]<0,-1.,1.)
+    def parts(s,o):
+        """which stick each point belongs to"""
+        if o.name not in s.pt:
+            from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; n=len(o.data.vertices); e=np.array([x.vertices[:] for x in o.data.edges]); s.pt[o.name]=connected_components(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(n,n)))[1] if 'flag' not in o.name else np.zeros(n,int)
+        return s.pt[o.name]
     def pose(s,P):
         D=s.D; moved(s.b,P.go(D['body']['v'])); moved(s.t,P.teeth(D['teeth'])); moved(s.s,P.strings(D['slime']['v']))
         for o,v in s.balls: moved(o,P.go(v))
-        for o,v,sd in s.st: moved(o,P.go(v,sd))
+        for o,v,sd in s.st: moved(o,P.stiff(v,sd,s.parts(o)))
 def frame(box,at=(0,0,0)):
     """the camera over a box of dots round the place `at`; a dot's middle lies half a dot in"""
     x0,y0,x1,y1=box; w,h=x1-x0,y1-y0; r.resolution_x=w; r.resolution_y=h; cam.ortho_scale=max(w,h)/DPU; cx,cy_=(x0+x1)/2/DPU,-(y0+y1)/2/DPU; R,U,V=np.array([1,0,0.]),np.array([0,.5,.8660254]),np.array([0,.8660254,-.5]); CAM.location=np.array(at,float)+R*cx+U*cy_-V*60; return w,h
@@ -76,6 +81,7 @@ def bounds(objs,low=-.25,margin=4,at=(0,0,0)):
     for o in objs:
         v=co(o)@np.array(o.matrix_world)[:3,:3].T-np.asarray(at,float); v=v[v[:,2]>low]
         if len(v): q=np.stack([v[:,0],-(v@UP2)],1)*DPU; lo=np.minimum(lo,q.min(0)); hi=np.maximum(hi,q.max(0))
+    if hi[0]<lo[0]: return (-2,-2,2,2)         # (nothing of it is out of the ground)
     return tuple(int(x) for x in np.r_[np.floor(lo)-margin,np.ceil(hi)+margin])
 def in_jaws(P,Q,S):
     """the stone he has bitten off, or the mast that jams him, where his jaws hold it"""
@@ -83,10 +89,10 @@ def in_jaws(P,Q,S):
     def at(up,x=0,y=-.35): c=P.body(np.array([[x,y,1.2+up]])); d=P.body(np.array([[x+.1,y,1.2+up],[x,y+.1,1.2+up],[x,y,1.3+up]])); M=((d-c)/.1); M/=np.linalg.norm(M,axis=1,keepdims=True); return c[0],M.T
     k=S.get('bit')
     if k is not None and 3<=k<13:
-        up=[0,0,0,2.9,3.4,4.3,4.5,4.5,4.4,4.3,4.1,3.9,3.7][k]; c,M=at(up,0,-1.15 if k<6 else -1.5); s=(10+3*(k-6))/LEN; tilt=T.turn((1,0,0),.42*min(1,(k-2)/3))
+        up=[0,0,0,3.7,4.3,4.7,4.8,4.8,4.7,4.6,4.4,4.2,4.0][k]; c,M=at(up,0,-1.7 if k<6 else -2.75); s=(10+3*(k-6))/LEN; tilt=T.turn((1,0,0),.42*min(1,(k-2)/3))
         if k<6: ps=[T.chunk()]; Q.put(T.turned(ps,M@tilt,c),[p[1] for p in ps])
         else:
-            for r,x,z,a,sd in ((1.32,-.68-s,-(k-6)*.07,.3,5),(1.09,.77+s*.6,.32-(k-6)*.09,-.45,7)): ps=[T.chunk(r,.85,sd,.5)]; Q.put(T.turned(ps,M@tilt@T.turn((0,1,0),a),c+M@np.array([x,0,z])),[p[1] for p in ps])
+            for r,x,z,a,sd in ((1.45,-.72-s,-(k-6)*.09,.34,5),(1.20,.86+s*.6,.42-(k-6)*.11,-.50,7)): ps=[T.chunk(r,.85,sd,.5)]; Q.put(T.turned(ps,M@tilt@T.turn((0,1,0),a),c+M@np.array([x,0,z])),[p[1] for p in ps])
     m=S.get('mast')
     if m==1: c,M=at(3.75,0,-1.5); ps=T.mast(); Q.put(T.turned(ps,M@T.turn((0,1,0),.07)@T.turn((0,0,1),.10),c),[p[1] for p in ps])
     elif m:

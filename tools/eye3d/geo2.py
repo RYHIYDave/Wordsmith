@@ -27,7 +27,7 @@ ARMS=[([(-5.5,.3,-.9),(-6.9,.1,.9),(-8.0,-.2,3.2),(-7.6,-.5,5.4),(-6.2,-.7,6.1),
       ([(-9.8,-1.6,-.8),(-10.3,-1.7,.9),(-10.0,-1.8,2.4),(-9.2,-1.9,2.7),(-8.95,-1.9,2.05),(-9.3,-1.9,1.75)],[.55,.48,.36,.25,.16,.06],1),
       ([(10.6,-2.0,-.8),(11.2,-2.0,.8),(10.9,-2.1,2.1),(11.5,-2.2,2.9),(12.2,-2.2,2.45),(12.0,-2.2,1.9)],[.52,.45,.34,.24,.15,.06],-1)]
 def arm(pts,rad,side,h=.05):
-    T=Tube(pts,rad,340); P=T.C; lo=(P.min(0)-1.3).astype(F); hi=P.max(0)+1.3; p=grid(lo,hi,h); d,l,a,r=T.at(p); b=d<.45; pb=p[b]; w=fbm(pb*1.3,3)
+    T=Tube(pts,rad,340); P=T.C; m_=max(1.3,max(rad)*1.25+.3); lo=(P.min(0)-m_).astype(F); hi=P.max(0)+m_; p=grid(lo,hi,h); d,l,a,r=T.at(p); b=d<max(.45,.30*max(rad)); pb=p[b]; w=fbm(pb*1.3,3)
     # the side the suckers sit on: the inside of the curl
     mid=P[int(len(P)*.62):].mean(0); Bdir=[]
     for i,c in enumerate(P):

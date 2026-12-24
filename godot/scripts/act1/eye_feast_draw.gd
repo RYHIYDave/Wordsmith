@@ -1,5 +1,6 @@
-## THE DROWNED EYE, HE EATS THE FLOOR, DRAWN (eye_feast.gd his rules). Every picture of him is painted in flat pieces (src/art/eye_feast.ts, tools/bake_eye_feast.ts:
-## assets/eye_feast, a byte a dot); his arms and his tongue are the same painter's pieces, bent here along 33 joints (eye_feast_limb.gdshader).
+## THE DROWNED EYE, HE EATS THE FLOOR, DRAWN (eye_feast.gd his rules), as the owner picked him (docs/audit/2026-12-24/eye-look/approved.jpg). Every picture of him
+## is built and painted by tools/eye3d (assets/eye_feast); his arms and his tongue are one whole skin each, bent here along 33 joints (eye_feast_limb.gdshader).
+##   HIS LIGHT IS HIS EYE (`_light`): where it is in this frame, there the gold comes from: on him (eye_painted.gdshader), his arms, the stone and the water.
 ##   Each thing of him is a node among what stands (y-sorted), so that hero, wreck, obelisk and arm lie before and behind each other as they stand.
 ##   WHAT IS GONE OF THE STONE is water in the place's own shader (solid_place.gd `holes`), its broken edge laid round it. HIS LIGHT is the place's light.
 ## THE SPACE: his stone's middle; X across, Y up, Z toward us, in the painter's lengths, UNIT of them a tile; DOT picture dots to one.
@@ -30,7 +31,9 @@ static var held := {}
 ## All of what is shown now: {boss, S, low, pics, limbs, ...}; empty: nothing.
 static var G := {}
 static var _mesh := {}
-static var _ramps: ImageTexture = null
+static var _hide := {}
+const PAINTED := "res://scripts/act1/eye_painted.gdshader"
+const LEN := 44.0
 
 
 # --- pictures ---
@@ -41,6 +44,8 @@ static func ask() -> void:
 		for g in man["groups"]:
 			man["groups"][g]["dir"] = DIR
 		Anew.material()
+		var q: Dictionary = man["inks"]
+		Anew.inks = ImageTexture.create_from_image(Image.create_from_data(int(q["w"]), int(q["h"]), false, Image.FORMAT_RGB8, FileAccess.get_file_as_bytes(DIR + str(q["file"]))))
 
 
 static func want(groups: Array) -> void:
@@ -48,20 +53,33 @@ static func want(groups: Array) -> void:
 	Anew.step(held)
 	for g in groups + ALWAYS:
 		if not held.has(g):
-			held[g] = Anew.fetch("feast." + g, man["groups"][g])
+			# (some have a file in common: it is held once)
+			for o in held:
+				if held[o]["man"]["file"] == man["groups"][g]["file"]:
+					held[g] = held[o]
+					break
+			if not held.has(g):
+				held[g] = Anew.fetch("feast." + g, man["groups"][g])
+				held[g]["man"] = man["groups"][g]
 	for g in held.keys():
 		if not groups.has(g) and not g in ALWAYS:
-			Anew.let_go(held[g])
+			var h_: Dictionary = held[g]
 			held.erase(g)
+			if not held.values().any(func(o): return is_same(o, h_)):
+				Anew.let_go(h_)
 
 
 ## Bytes held on the card now (for the checks).
 static func bytes() -> int:
 	var n := 0
+	var seen_: Array = []
 	for g in held:
+		if seen_.any(func(o): return is_same(o, held[g])):
+			continue
+		seen_.append(held[g])
 		for t in held[g]["sheets"]:
 			if t != null:
-				n += t.get_width() * t.get_height()
+				n += t.get_width() * t.get_height() * (7 if held[g].has("lays") else 4) / 4
 	return n
 
 
@@ -108,8 +126,29 @@ class Pic extends Node2D:
 	var tint := Color.WHITE
 	var used := 0
 	var turned := false
-	func put(p: Array, where: Vector2, deep: float, alpha := 1.0) -> void:
+	## (painted, its light laid on in the game: its material its own; how much its frame is wider than its picture)
+	var own: ShaderMaterial = null
+	const ROOM := 14.0
+	func put(p: Array, where: Vector2, deep: float, alpha := 1.0, place := Vector3.ZERO, sway := 0.0) -> void:
 		var m: Array = p[1]
+		if p[2].has("lays"):
+			if own == null:
+				own = ShaderMaterial.new()
+				own.shader = load(PAINTED)
+				own.set_shader_parameter("inks", Anew.inks)
+			material = own
+			own.set_shader_parameter("lay", p[2]["lays"][int(m[0])])
+			own.set_shader_parameter("ink", int(p[2]["man"]["ink"]))
+			own.set_shader_parameter("many", int(p[2]["man"]["n"]))
+			own.set_shader_parameter("white", 9 if int(p[2]["man"]["ink"]) == 0 else 7)
+			own.set_shader_parameter("part", Vector4(m[1], m[2], m[3], m[4]))
+			own.set_shader_parameter("corner", Vector2(m[5], m[6]))
+			own.set_shader_parameter("at", place)
+			own.set_shader_parameter("sway", sway)
+			own.set_shader_parameter("alpha", alpha)
+		elif own != null:
+			own = null
+			material = Anew.material()
 		var s := Rect2(m[1], m[2], m[3], m[4])
 		var c: Color = Anew.tint(p[2], alpha)
 		var to := Vector2(where.x, deep).round()
@@ -125,7 +164,11 @@ class Pic extends Node2D:
 			tint = c
 			queue_redraw()
 	func _draw() -> void:
-		if tex != null:
+		if tex != null and own != null:
+			var a := -Vector2(ROOM, 0.0)
+			var b := src.size + Vector2(ROOM, 0.0)
+			draw_polygon(PackedVector2Array([at + a, at + Vector2(b.x, a.y), at + b, at + Vector2(a.x, b.y)]), PackedColorArray([Color.WHITE]), PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]), tex)
+		elif tex != null:
 			draw_texture_rect_region(tex, Rect2(at, src.size), src, tint)
 
 
@@ -146,11 +189,33 @@ static func twin(n: Pic, line: float, row: float, deep: float, t: float, on_: No
 		return
 	m.scale = Vector2(n.scale.x, -n.scale.y)
 	m.rotation = -n.rotation
-	m.position = Vector2(n.position.x, 2.0 * line - n.position.y)
+	m.position = Vector2(n.position.x, 2.0 * line - n.position.y).round()
 	if m.tex != n.tex or m.src != n.src or m.at != n.at:
 		m.tex = n.tex
 		m.src = n.src
 		m.at = n.at
+		m.queue_redraw()
+	# (nothing is mirrored where he shines up through the water: he is seen)
+	var pool: Vector4 = G["place"].glow if not G.is_empty() and is_instance_valid(G["place"]) and n.get_meta("alone", false) else Vector4.ZERO
+	if n.own != null:
+		# (a painted one: itself, told that it is upside down)
+		if m.own == null or m.material != m.own:
+			m.own = ShaderMaterial.new()
+			m.own.shader = load(PAINTED)
+			m.material = m.own
+			m.queue_redraw()
+		for k in ["inks", "lay", "ink", "many", "white", "part", "corner", "at", "sway", "eye", "bitten", "bites", "isle"]:
+			m.own.set_shader_parameter(k, n.own.get_shader_parameter(k))
+		m.own.set_shader_parameter("flip", 1.0)
+		m.own.set_shader_parameter("pool", pool)
+		m.own.set_shader_parameter("line", line)
+		m.own.set_shader_parameter("t", t)
+		return
+	if m.own != null:
+		m.own = null
+		m.material = ShaderMaterial.new()
+		m.material.shader = load("res://scripts/act1/fen_mirror.gdshader")
+		m.material.set_shader_parameter("ink", Anew._lists_tex)
 		m.queue_redraw()
 	m.material.set_shader_parameter("part", Vector4(n.src.position.x, n.src.position.y, n.src.size.x, n.src.size.y))
 	m.material.set_shader_parameter("row", row)
@@ -171,6 +236,7 @@ static func water_told(P, touch: Array, mid: Vector2, drinks := Vector4.ZERO) ->
 		m.set_shader_parameter("touched", n)
 		m.set_shader_parameter("stone", Vector4(mid.x, mid.y, 8.5 * UNIT * DOT, 5.5 * UNIT * 0.5 * DOT))
 		m.set_shader_parameter("drinks", drinks)
+		m.set_shader_parameter("whole", 0.0 if (G.get("cut_isle", Vector4.ZERO) as Vector4).z > 0.0 and G["f"].mode != "fight" else 1.0)
 		m.set_shader_parameter("sunk", float(G.get("sunk", 0.0)))
 
 
@@ -212,7 +278,9 @@ static func _limb(kind: String, stands: Node2D, S: Vector2) -> Limb:
 	var L := Limb.new()
 	L.mat = ShaderMaterial.new()
 	L.mat.shader = load("res://scripts/act1/eye_feast_limb.gdshader")
-	L.mat.set_shader_parameter("ramps", _ramps)
+	L.mat.set_shader_parameter("inks", Anew.inks)
+	L.mat.set_shader_parameter("hide", _hide[kind])
+	L.mat.set_shader_parameter("ink", int(man["limbs"]["ink"]))
 	L.mat.set_shader_parameter("mid", S)
 	L.mat.set_shader_parameter("wet", 1.0 if kind == "arm" else 0.0)
 	for i in _mesh[kind].size() / 2:
@@ -239,12 +307,14 @@ static func _meshes() -> void:
 		return
 	var M: Dictionary = man["limbs"]
 	var f := FileAccess.open(DIR + "limb.bin", FileAccess.READ)
-	var raw := f.get_buffer(f.get_length()).decompress(int(M["bytes"]), FileAccess.COMPRESSION_ZSTD).to_float32_array()
+	var all := f.get_buffer(f.get_length()).decompress(int(M["bytes"]), FileAccess.COMPRESSION_ZSTD)
 	for kind in ["arm", "tongue"]:
 		_mesh[kind] = []
+		var T: Array = M[kind]["tex"]
+		_hide[kind] = ImageTexture.create_from_image(Image.create_from_data(int(T[1]), int(T[2]), false, Image.FORMAT_RGB8, all.slice(int(T[0]), int(T[0]) + int(T[1]) * int(T[2]) * 3)))
 		for q in M[kind]["runs"]:
 			var n := int(q[1])
-			var o := int(q[0]) / 4
+			var raw := all.slice(int(q[0]), int(q[0]) + n * 32).to_float32_array()
 			var V := PackedVector2Array()
 			var U := PackedVector2Array()
 			var C := PackedColorArray()
@@ -252,10 +322,10 @@ static func _meshes() -> void:
 			U.resize(n)
 			C.resize(n)
 			for i in n:
-				var k := o + i * 8
+				var k := i * 8
 				V[i] = Vector2(raw[k], raw[k + 1])
-				U[i] = Vector2(raw[k + 2], raw[k + 3])
-				C[i] = Color(raw[k + 4] * 0.5 + 0.5, raw[k + 5] * 0.5 + 0.5, raw[k + 6] * 0.5 + 0.5, raw[k + 7] / 255.0)
+				U[i] = Vector2(raw[k + 2], raw[k + 6])
+				C[i] = Color(raw[k + 3] * 0.5 + 0.5, raw[k + 4] * 0.5 + 0.5, raw[k + 5] * 0.5 + 0.5)
 			var A := []
 			A.resize(Mesh.ARRAY_MAX)
 			A[Mesh.ARRAY_VERTEX] = V
@@ -264,13 +334,6 @@ static func _meshes() -> void:
 			var m := ArrayMesh.new()
 			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
 			_mesh[kind].append(m)
-	var R: Array = man["ramps"]
-	var im := Image.create(7, R.size(), false, Image.FORMAT_RGB8)
-	for j in R.size():
-		var q: PackedStringArray = str(R[j]).split(" ")
-		for i in 7:
-			im.set_pixel(i, j, Color(q[i]))
-	_ramps = ImageTexture.create_from_image(im)
 
 
 static func open(m, S: Vector2, f) -> void:
@@ -330,16 +393,24 @@ static func close() -> void:
 		G["place"].feast_light = {}
 		G["place"].holes([], Vector4.ZERO, Vector2.ZERO)
 		G["place"].drunk(0.0)
+	var gone_: Array = []
 	for g in held.keys():
-		Anew.let_go(held[g])
+		if not gone_.any(func(o): return is_same(o, held[g])):
+			gone_.append(held[g])
+			Anew.let_go(held[g])
 	held = {}
 	G = {}
 	if not Inside.own.is_empty():
 		_out_of_him()
 
 
+## (round and round; and those that come up through the stone, by a hole so wide and so deep)
+const LOOPS := ["shut", "gape", "chew"]
+const HOLES := {"bite_far": Vector2(128, 118), "bite_left": Vector2(128, 118), "bite_right": Vector2(128, 118), "jam": Vector2(142, 128)}
+
 ## A picture shown this frame under a name of its own; where not named again it is hidden.
-static func put(name: String, group: String, k: int, at: Vector3, deep := INF, over := false, alpha := 1.0, turned := false) -> void:
+static func put(name: String, group: String, k_: float, at: Vector3, deep := INF, over := false, alpha := 1.0, turned := false) -> void:
+	var k := int(k_)
 	var p := pic(group, k, over)
 	var n: Pic = G["pics"].get(name)
 	if p.is_empty():
@@ -356,7 +427,21 @@ static func put(name: String, group: String, k: int, at: Vector3, deep := INF, o
 	n.used = G["frame"]
 	n.turned = turned
 	var mid: Vector2 = G["mid"] + Vector2(0, G["tip"])
-	n.put(p, mid + on(at), mid.y + (at.z * 0.5 * DOT if deep == INF else deep * 0.5 * DOT), alpha)
+	var low := at
+	var sway := 0.0
+	if p[2].has("lays"):
+		# (he rises, sinks and breathes from one of his pictures to the next without a step: `k_` may lie between two)
+		var P: Array = man["groups"][group]["pics"]
+		var here: Array = P[clampi(k, 0, P.size() - 1)]
+		var next: Array = P[(k + 1) % P.size() if group in LOOPS else clampi(k + 1, 0, P.size() - 1)]
+		low.y += lerpf(here[7], next[7], k_ - k)
+		sway = lerpf(here[8], next[8], k_ - k)
+		n.put(p, mid + on(low), mid.y + (at.z * 0.5 * DOT if deep == INF else deep * 0.5 * DOT), alpha, low, sway)
+		n.own.set_shader_parameter("hole", HOLES.get(group, Vector2.ZERO))
+		if name == "him" and man["groups"][group].has("over") and group != "swallow":
+			put("near", group, k_, at, at.z + 92.0, true, alpha)
+	else:
+		n.put(p, mid + on(at), mid.y + (at.z * 0.5 * DOT if deep == INF else deep * 0.5 * DOT), alpha)
 	if name == "him":
 		G["him_g"] = group
 		n.set_meta("foot", (mid + on(Vector3(at.x, 0.0, at.z))).y)
@@ -427,7 +512,6 @@ static func lay(L: Limb, P: PackedVector3Array, R: PackedFloat32Array, U: Packed
 	L.mat.set_shader_parameter("J", L.J)
 	L.mat.set_shader_parameter("D", U)
 	L.mat.set_shader_parameter("mid", G["mid"] + Vector2(0, G["tip"]))
-	L.mat.set_shader_parameter("gold", 0.0 if FenWater.ON else 1.0)
 	L.mat.set_shader_parameter("edges", 0.0 if G.get("inside", false) else 1.0)
 	L.mat.set_shader_parameter("bites", G.get("cuts", PackedVector4Array([Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.ONE])))
 	L.mat.set_shader_parameter("bitten", int(G.get("cut_n", 0)))
@@ -506,6 +590,7 @@ static func _step(f, dt: float) -> void:
 		if G["limbs"][k].used != G["frame"]:
 			G["limbs"][k].set_on(false)
 	_place(f, dt, inside)
+	_light(dt)
 	if FenWater.ON:
 		_waters(f, inside)
 	G["low"].visible = not inside
@@ -536,7 +621,7 @@ static func _wants(f) -> Array:
 	if k == "close":
 		return ["wreck", "bits", "swallow"]
 	if k == "drink":
-		return ["wreck", "bits", "bed", "wave", "wavelow", "rise", "split", "gape"]
+		return ["wreck", "bits", "bed", "rise", "split", "gape"]
 	var out := ["wreck", "bits", "rise", "split", "gape"]
 	if k in ["", "arm", "spit"]:
 		out += ["chew", "spit"]
@@ -591,15 +676,15 @@ static func _body(f, dt: float) -> void:
 			var c: float = b + float(S["split"])
 			var e: float = c + float(S["throw"]) + float(S["end"])
 			if t < a:
-				put("him", "rise", int(t / a * 8.0), at)
+				put("him", "rise", t / a * 8.0, at)
 			elif t < b:
-				put("him", "chew", int((t - a) * 14.0) % 8, at)
+				put("him", "chew", fmod((t - a) * 14.0, 8.0), at)
 			elif t < c:
 				put("him", "split", int((t - b) / float(S["split"]) * 8.0), at)
 			elif t < e:
 				put("him", "spit", mini(10, int((t - c) * 13.0)), at)
 			else:
-				put("him", "rise", 7 - int((t - e) / Feast.DIVE * 8.0), at)
+				put("him", "rise", maxf(0.0, 7.0 - (t - e) / Feast.DIVE * 8.0), at)
 			_drip(at, t > c and t < e, dt)
 		"eye":
 			_looks(f, M, t, dt)
@@ -634,7 +719,7 @@ static func _tongue(e: Vector3, root: Vector3, slack: float, t: float, arch := 1
 		var c: Vector3 = Q[k + 1]
 		var z: Vector3 = Q[mini(4, k + 2)]
 		P[i] = b.cubic_interpolate(c, a, z, x)
-		R[i] = lerpf(42.0, 21.0, pow(i / 32.0, 0.7))
+		R[i] = lerpf(46.0, 25.0, pow(i / 32.0, 0.7))
 		U[i] = Vector3(0, -0.4, 1)
 	lay(L, P, R, U, over)
 	G["tongue"] = P
@@ -643,7 +728,8 @@ static func _tongue(e: Vector3, root: Vector3, slack: float, t: float, arch := 1
 ## THE EYE on its end: which of its pictures looks that way.
 static func _great(e: Vector3, look_at: Vector3, how: String, name := "great", deep := INF) -> void:
 	var d := (look_at - e).normalized()
-	var yaw := atan2(d.x, maxf(0.15, d.z + 0.5))
+	# (he turns to him a little further than he must: one sees at once whom he looks at)
+	var yaw := atan2(d.x * 1.8, maxf(0.15, d.z + 0.5))
 	var L: Dictionary = man["looks"]
 	var best := 0
 	for i in L["yaw"].size():
@@ -667,6 +753,55 @@ static func _great(e: Vector3, look_at: Vector3, how: String, name := "great", d
 		"half":
 			k = 22
 	put(name, "eye", k, e, e.z + 74.0 if deep == INF else deep)
+	# (his light goes out from where he looks, a little before his eye; half shut it is half; shut it is out)
+	var f := Vector3(sin(yaw * 0.72), 0.55, cos(yaw * 0.72)).normalized()
+	G["lamp"] = Vector4(e.x + f.x * 100.0, e.y + f.y * 60.0 - 10.0, e.z + f.z * 100.0, {"shut": 0.0, "half": 0.75, "thin": 1.25, "hurt": 0.7}.get(how, 1.0) * EYE_LIT)
+	G["lamp_n"] = G["frame"]
+
+
+## HIS LIGHT, told to all it falls on, when all of him is where he is in this frame. No eye to be seen: it is down in his throat, and shines up out of his open mouth;
+## he is shut or under the water: there is none on him.
+const EYE_LIT := 0.75
+const THROAT := {"gape": 0.8, "split": 0.55, "spit": 0.8, "left": 0.7, "right": 0.7, "jam": 0.7}
+static func _light(dt: float) -> void:
+	var L: Vector4 = G.get("lamp", Vector4.ZERO)
+	if G.get("lamp_n", -1) != G["frame"]:
+		var him: Pic = G["pics"].get("him")
+		var w := 0.0
+		if G["f"].mv.get("k", "") == "arm" and not G.get("inside", false):
+			# (he is under the water at its root: his light comes up along it)
+			w = 0.2 * float(G["f"].lit)
+			var r_: Vector2 = G["f"].mv["root"]
+			L = Vector4(W(r_.x, r_.y).x, 26.0, W(r_.x, r_.y).z + 96.0, L.w)
+		if him != null and him.visible and him.own != null and not G.get("inside", false):
+			w = float(THROAT.get(G.get("him_g", ""), 0.0))
+			if w > 0.0:
+				var at: Vector3 = him.own.get_shader_parameter("at")
+				L = Vector4(at.x, maxf(at.y, -40.0) + 210.0, at.z + 20.0, L.w)
+		L.w = move_toward(L.w, w * EYE_LIT, dt * 4.0)
+	G["lamp"] = L
+	var cuts: PackedVector4Array = G.get("cuts", PackedVector4Array([Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.ONE]))
+	for k in G["pics"]:
+		var n: Pic = G["pics"][k]
+		if n.visible and n.own != null:
+			n.own.set_shader_parameter("eye", L)
+			n.own.set_shader_parameter("t", G["t"])
+			n.own.set_shader_parameter("hurt", G["f"].struck if k in ["him", "near"] else 0.0)
+			n.own.set_shader_parameter("bites", cuts)
+			n.own.set_shader_parameter("bitten", int(G.get("cut_n", 0)))
+			n.own.set_shader_parameter("isle", G.get("cut_isle", Vector4.ZERO))
+			n.own.set_shader_parameter("bare", 1.0 if G.get("inside", false) else 0.0)
+			n.own.set_shader_parameter("inside", 1.0 if G.get("inside", false) else 0.0)
+	for k in G["limbs"]:
+		var q: Limb = G["limbs"][k]
+		q.mat.set_shader_parameter("eye", L)
+		q.mat.set_shader_parameter("inside", 1.0 if G.get("inside", false) else 0.0)
+		if q.flip != null:
+			q.flip.set_shader_parameter("eye", L)
+	var P = G["place"]
+	if P != null and is_instance_valid(P):
+		for m in P._seas:
+			m.set_shader_parameter("lamp", Vector4(L.x, L.y, L.z, 0.0 if G.get("inside", false) else L.w))
 
 
 static func _spring(to: Vector3, dt: float, stiff := 120.0) -> void:
@@ -674,6 +809,18 @@ static func _spring(to: Vector3, dt: float, stiff := 120.0) -> void:
 	G["eye"] += G["eye_v"] * minf(dt, 0.04)
 
 
+## How far over the stone's middle he reaches now, game pixels, with room for his bar (act1/stone.gd draws the picture back so far); 0: he is not out at the far side.
+static func tall() -> float:
+	if G.is_empty() or G.get("inside", false) or not G["f"].mode in ["fight", "won"]:
+		return 0.0
+	var him: Pic = G["pics"].get("him")
+	if him == null or not him.visible or not G.get("him_g", "") in ["rise", "shut", "chew", "split", "gape", "spit", "melt"]:
+		return 0.0
+	return 394.0
+
+
+## How high over the stone he holds his eye, looking: over his open jaws, as in the approved picture.
+const OVER := 270.0
 static func _looks(f, M: Dictionary, t: float, dt: float) -> void:
 	var E: Dictionary = Feast.EYE
 	var at := W(M["u"], FRONT_V)
@@ -684,20 +831,20 @@ static func _looks(f, M: Dictionary, t: float, dt: float) -> void:
 	var free: float = hit + float(E["stuck"])
 	var back: float = free + float(E["back"])
 	if t < a:
-		put("him", "rise", int(t / a * 8.0), at)
+		put("him", "rise", t / a * 8.0, at)
 	elif t < b:
 		put("him", "split", int((t - a) / float(E["split"]) * 8.0), at)
 	elif t < back:
-		put("him", "gape", int(G["t"] * 8.0) % 8, at)
+		put("him", "gape", fmod(G["t"] * 8.0, 8.0), at)
 	else:
-		put("him", "rise", 7 - int((t - back) / Feast.DIVE * 8.0), at)
+		put("him", "rise", maxf(0.0, 7.0 - (t - back) / Feast.DIVE * 8.0), at)
 	_drip(at, t > b and t < back, dt)
 	if t < b or t > back:
 		return
 	var root := at + Vector3(0, -40.0, 4.0)
 	var hero := W(G["hero"].x, G["hero"].y, 34.0)
 	var spot := W(M["spot"].x, M["spot"].y, 26.0)
-	var over := at + Vector3(clampf(hero.x - at.x, -130.0, 130.0) * 0.55, 226.0, 100.0)
+	var over := at + Vector3(clampf(hero.x - at.x, -130.0, 130.0) * 0.55, OVER, 78.0)
 	var how := ""
 	var slack := 1.0
 	if t < c:
@@ -727,7 +874,8 @@ static func _looks(f, M: Dictionary, t: float, dt: float) -> void:
 		G["eye"] = spot.lerp(root, sm(0.0, 1.0, (t - free) / float(E["back"])))
 		how = "half"
 	_tongue(G["eye"], root, slack, G["t"])
-	_great(G["eye"], hero, how)
+	# (climbing out he is behind his near teeth till he is over them)
+	_great(G["eye"], hero, how, "great", at.z + 88.0 if (t < c or t > free) and G["eye"].z < at.z + 90.0 and G["eye"].y < 205.0 else INF)
 
 
 static func _jammed(f, M: Dictionary, t: float, dt: float) -> void:
@@ -928,7 +1076,8 @@ static func _the_arm(f, M: Dictionary, t: float) -> void:
 		R[i] = lerpf(THICK[mini(6, int(s * 7.0))], THICK[mini(7, int(s * 7.0) + 1)], fposmod(s * 7.0, 1.0))
 		var w := (P[mini(32, i + 1)] - P[maxi(0, i - 1)]).normalized()
 		var flat := Vector2(w.x, w.z).dot(way)
-		U[i] = Vector3(way.x * w.y, -flat, way.y * w.y)
+		# (standing, he shows his suckers half to us; lying, they are under him)
+		U[i] = Vector3(way.x * w.y, -flat, way.y * w.y + 1.9 * clampf(w.y, 0.0, 1.0))
 	lay(L, P, R, U)
 	G["arm"] = P
 	var age := t - float(Feast.ARM["hit"])
@@ -968,22 +1117,7 @@ static func _wrecks(f) -> void:
 static func _drinks(f, M: Dictionary, t: float, dt: float) -> void:
 	var K: Dictionary = Feast.DRINK
 	var at := W(8.5, FRONT_V)
-	if FenWater.ON:
-		_drinks_it(f, K, at, t)
-		return
-	var dry := sm(float(K["split"]), float(K["sink"]), t) * (1.0 - sm(0.0, 1.0, (f.wave_v() + 7.0) / 5.0) if t > K["back"] else 1.0)
-	G["dry"] = dry
-	if t < 0.5:
-		put("him", "rise", int(t / 0.5 * 8.0), at)
-	elif t < K["split"]:
-		put("him", "split", int((t - 0.5) / (float(K["split"]) - 0.5) * 8.0), at)
-	elif t < K["back"] and dry < 0.35:
-		put("him", "gape", int(G["t"] * 8.0) % 8, at)
-	for n in 2:
-		var p: float = (t - float(K["back"]) - n * float(K["gap"])) / float(K["cross"])
-		if p > 0.0 and p < 1.12:
-			var v: float = f.wave_v(n)
-			put("wave%d" % n, "wave" if n else "wavelow", mini(11, int(p * 10.8)), W(8.5, v), INF, false, 1.0 - sm(1.0, 1.12, p))
+	_drinks_it(f, K, at, t)
 
 
 ## HE DRINKS, in the water anew: over four seconds all of it leans to his mouth and runs in, faster and narrower; it goes down along the wall, the wrecks go with
@@ -1004,17 +1138,21 @@ static func _drinks_it(f, K: Dictionary, at: Vector3, t: float) -> void:
 	G["draws"] = Vector4(mid.x, mid.y - 196.0, pull, (t - a) * 2.0 + maxf(0.0, t - a) * (t - a) * 0.8)
 	G["takes"] = g
 	if t < 0.5:
-		put("him", "rise", int(t / 0.5 * 8.0), at)
+		put("him", "rise", t / 0.5 * 8.0, at)
 	elif t < a:
 		put("him", "split", int((t - 0.5) / (a - 0.5) * 8.0), at)
 	elif float(G["dry"]) < 1.0 and t < b + 0.1:
-		put("him", "gape", int(G["t"] * 8.0) % 8, at)
+		put("him", "gape", fmod(G["t"] * 8.0, 8.0), at)
 		# (his throat and his sides, fuller with every gulp)
 		var q := 1.0 + 0.10 * g + 0.018 * sin((t - a) * 9.0) * pull
 		if G["pics"].has("him"):
-			G["pics"]["him"].scale = Vector2(q, 1.0 + (q - 1.0) * 0.4)
+			for n in ["him", "near"]:
+				if G["pics"].has(n):
+					G["pics"][n].scale = Vector2(q, 1.0 + (q - 1.0) * 0.4)
 	if t > b + 0.1 and G["pics"].has("him"):
-		G["pics"]["him"].scale = Vector2.ONE
+		for n in ["him", "near"]:
+			if G["pics"].has(n):
+				G["pics"][n].scale = Vector2.ONE
 	if rolls:
 		_rolls(v, mid)
 
@@ -1083,7 +1221,7 @@ static func _drip(at: Vector3, on_: bool, dt: float) -> void:
 # --- the water anew: what is mirrored in it, what stirs it ---
 
 ## How wide he stands in the water, lengths to each side, by which of his pictures.
-const WIDE := {"rise": 150.0, "shut": 130.0, "split": 170.0, "gape": 190.0, "chew": 150.0, "spit": 180.0, "left": 120.0, "right": 120.0}
+const WIDE := {"rise": 186.0, "shut": 186.0, "split": 192.0, "gape": 194.0, "chew": 186.0, "spit": 194.0, "left": 168.0, "right": 168.0, "looms": 186.0, "melt": 200.0}
 
 static func _waters(f, inside: bool) -> void:
 	var mid: Vector2 = G["mid"] + Vector2(0, G["tip"])
@@ -1095,12 +1233,17 @@ static func _waters(f, inside: bool) -> void:
 		var h = held.get(G.get("him_g", ""))
 		if h != null:
 			var line: float = him.get_meta("foot", him.position.y) - SEA * C30 * DOT
-			twin(him, line, float(h["row"]), 210.0, G["t"], on_)
-			if WIDE.has(G["him_g"]) and him.visible and not inside:
-				T.append(Vector4(him.position.x, line, float(WIDE[G["him_g"]]) * DOT, 1.0))
-				him.get_meta("twin").visible = him.visible and on_ != null
-			elif him.has_meta("twin"):
-				him.get_meta("twin").visible = false
+			# (it is his near side one sees in the water before him)
+			twin(him, line + 80.0, float(h["row"]), 210.0, G["t"], on_)
+			if G["pics"].has("near"):
+				twin(G["pics"]["near"], line + 80.0, float(h["row"]), 210.0, G["t"], on_)
+			var there: bool = WIDE.has(G["him_g"]) and him.visible and not inside
+			if there:
+				T.append(Vector4(him.position.x, line, float(WIDE[G["him_g"]]) * DOT, 2.5))
+			var near_: Pic = G["pics"].get("near")
+			for n in [him, near_]:
+				if n != null and n.has_meta("twin"):
+					n.get_meta("twin").visible = there and n.visible and on_ != null
 	for k in G["limbs"]:
 		var L: Limb = G["limbs"][k]
 		if L.used != G["frame"] or inside:
@@ -1209,18 +1352,17 @@ static func _pic_on(c: CanvasItem, group: String, k: int, at: Vector2, alpha := 
 	c.draw_texture_rect_region(p[0], Rect2((at + Vector2(m[5], m[6])).round(), Vector2(m[3], m[4])), Rect2(m[1], m[2], m[3], m[4]), Anew.tint(p[2], alpha))
 
 
-const SHADE := Color(0.03, 0.02, 0.09)
-const GOLD := [Color("#93521a"), Color("#cf8c22"), Color("#f2be3a"), Color("#ffe07a")]
+const SHADE := Color(0.055, 0.035, 0.12)
+const GOLD := [Color("#72542c"), Color("#b27e36"), Color("#d49a3e"), Color("#fcd068")]
+## (his stone's own inks: tools/eye3d/paint.py STONE)
+const SETT := Color("#585772")
 
 static func _low(c: CanvasItem) -> void:
 	if G.is_empty():
 		return
 	var f = G["f"]
 	c.position = G["mid"] + Vector2(0, G["tip"])
-	for i in f.bites if f.isle.is_empty() or float(f.isle["k"]) < 0.4 else []:
-		var b: Dictionary = Feast.bite_at(i)
-		_pic_on(c, "rim", i * 2, uv(b["u"], b["v"]))
-		_pic_on(c, "rim", i * 2 + 1, uv(b["u"], b["v"]))
+	_rims(c, f)
 	var M: Dictionary = f.mv
 	var t: float = M.get("t", 0.0)
 	match M.get("k", ""):
@@ -1253,6 +1395,30 @@ static func _low(c: CanvasItem) -> void:
 			_pic_on(c, "bits", int(w["id"]) % 3, uv(w["at"].x, w["at"].y))
 	for s in f.surges:
 		_run(c, f, s)
+
+
+## The broken edges of what he bit off, under all that is drawn here: in his light like him.
+static func _rims(c: CanvasItem, f) -> void:
+	var have: Dictionary = G.get("rims", {})
+	G["rims"] = have
+	var shown: Array = f.bites if f.isle.is_empty() or float(f.isle["k"]) < 0.4 else []
+	for i in shown:
+		for q in 2:
+			var name := "rim%d%d" % [i, q]
+			var p := pic("rim", i * 2 + q)
+			if p.is_empty():
+				continue
+			if not have.has(name):
+				var n := Pic.new()
+				n.show_behind_parent = true
+				c.add_child(n)
+				have[name] = n
+			var b: Dictionary = Feast.bite_at(i)
+			have[name].put(p, uv(b["u"], b["v"]), uv(b["u"], b["v"]).y, 1.0, W(b["u"], b["v"]))
+			have[name].own.set_shader_parameter("bare", 1.0)
+			have[name].own.set_shader_parameter("eye", G.get("lamp", Vector4.ZERO))
+	for k in have:
+		have[k].visible = shown.any(func(i): return k.begins_with("rim%d" % i))
 
 
 ## A shade with a torn edge.
@@ -1334,8 +1500,8 @@ static func _sinks(c: CanvasItem, f, M: Dictionary, t: float) -> void:
 			var tip := Vector2(0, (r1 - 0.5) * 19.0 * k0)
 			c.draw_colored_polygon(PackedVector2Array([o - x, o - y, o + x, o + y]), Color("#100e20"))
 			var tone := (0.62 + 0.26 * r1) * (1.0 - 0.25 * k0)
-			c.draw_colored_polygon(PackedVector2Array([o - x * 0.93 + low - tip, o - y * 0.9 + low, o + x * 0.93 + low + tip, o + y * 0.93 + low * 0.6]), Color(0.43 * tone, 0.42 * tone, 0.40 * tone))
-			c.draw_line(o - x * 0.93 + low - tip, o - y * 0.9 + low, Color(0.55, 0.54, 0.51) * tone, 1.0)
+			c.draw_colored_polygon(PackedVector2Array([o - x * 0.93 + low - tip, o - y * 0.9 + low, o + x * 0.93 + low + tip, o + y * 0.93 + low * 0.6]), SETT * Color(tone, tone, tone, 1.0))
+			c.draw_line(o - x * 0.93 + low - tip, o - y * 0.9 + low, Color("#8d8b97") * Color(tone, tone, tone, 1.0), 1.0)
 	if M.has("turn"):
 		return
 	var g := sm(0.1, 0.75, age) * (1.0 - sm(0.0, 0.5, gone))
@@ -1387,17 +1553,17 @@ static func _sett(c: CanvasItem, p: Vector2, s: float, k: float, big: float) -> 
 	var x := Vector2(18.4, 0.0) * big
 	var y := Vector2(0.0, 9.2) * big
 	var lit := GOLD[clampi(int(k * 3.0 + s * 1.2), 0, 3)] as Color
-	c.draw_colored_polygon(PackedVector2Array([p - x, p - y, p + x, p + y]), Color("#1b0f16"))
+	c.draw_colored_polygon(PackedVector2Array([p - x, p - y, p + x, p + y]), Color("#181528"))
 	c.draw_colored_polygon(PackedVector2Array([p - x * 0.8 + y * 0.1, p - y * 0.6, p + x * 0.8, p + y * 0.75]), Color(lit, 0.9))
 	var lean := Vector2(0, (s - 0.5) * 11.0 * k)
 	var q := p - Vector2(0, up + 2.0)
 	var tone := 0.86 + 0.24 * h(s * 57.0, 9.0)
 	var top := PackedVector2Array([q - x * 0.95 - lean, q - y * 0.95, q + x * 0.95 + lean, q + y * 0.95])
 	var th := Vector2(0, 9)
-	c.draw_colored_polygon(PackedVector2Array([top[0], top[3], top[3] + th, top[0] + th]), Color("#2b2b30"))
-	c.draw_colored_polygon(PackedVector2Array([top[3], top[2], top[2] + th, top[3] + th]), Color("#202126"))
-	c.draw_colored_polygon(top, Color(0.43 * tone, 0.42 * tone, 0.40 * tone))
-	c.draw_line(top[0], top[1], Color(0.58, 0.57, 0.54), 1.0)
+	c.draw_colored_polygon(PackedVector2Array([top[0], top[3], top[3] + th, top[0] + th]), Color("#33325a"))
+	c.draw_colored_polygon(PackedVector2Array([top[3], top[2], top[2] + th, top[3] + th]), Color("#25233f"))
+	c.draw_colored_polygon(top, SETT * Color(tone, tone, tone, 1.0))
+	c.draw_line(top[0], top[1], Color("#8d8b97"), 1.0)
 
 
 ## All of the stone but an island breaking up: its setts hop and tilt over his light, from the water's edges inward.
@@ -1439,11 +1605,11 @@ static func _run(c: CanvasItem, f, s: Dictionary) -> void:
 		var C := uv(at.x + e2.x * (j - back), at.y + e2.y * (j - back))
 		var D := uv(at.x + e.x * (j - back * 1.2), at.y + e.y * (j - back * 1.2))
 		var up := Vector2(0, (13.0 + 12.0 * h(i, 7.0)) * (1.0 - gone))
-		c.draw_colored_polygon(PackedVector2Array([A, B, C, D]), Color(0.045, 0.105, 0.12, 0.72 * (1.0 - gone)))
+		c.draw_colored_polygon(PackedVector2Array([A, B, C, D]), Color(0.145, 0.129, 0.259, 0.72 * (1.0 - gone)))
 		if up.y > 3.0:
-			c.draw_colored_polygon(PackedVector2Array([A, B, B - up * 0.7, (A + B) * 0.5 - up, A - up * 0.6]), Color("#2b5054") if h(i, 8.0) > 0.4 else Color("#17303a"))
+			c.draw_colored_polygon(PackedVector2Array([A, B, B - up * 0.7, (A + B) * 0.5 - up, A - up * 0.6]), Color("#627678") if h(i, 8.0) > 0.4 else Color("#363c5a"))
 			if h(i, 9.0) > 0.45:
-				c.draw_colored_polygon(PackedVector2Array([A - up * 0.6, (A + B) * 0.5 - up, B - up * 0.7, (A + B) * 0.5 - up * 0.55]), Color("#a4c4bd"))
+				c.draw_colored_polygon(PackedVector2Array([A - up * 0.6, (A + B) * 0.5 - up, B - up * 0.7, (A + B) * 0.5 - up * 0.55]), Color("#dee0c4"))
 
 
 static func _air(c: CanvasItem) -> void:
@@ -1830,7 +1996,7 @@ static func _melts(f, dt: float) -> void:
 		return
 	var at := W(f.isle["u"], FRONT_V)
 	if e < 0.9:
-		put("him", "gape", int(G["t"] * 9.0) % 8, at)
+		put("him", "gape", fmod(G["t"] * 9.0, 8.0), at)
 	else:
 		put("him", "melt", int((e - 0.9) / 3.1 * 16.0), at)
 	_drip(at, e < 2.6, dt * 2.0)
