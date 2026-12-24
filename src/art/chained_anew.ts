@@ -124,7 +124,7 @@ export function link(b: Solid7, name: string, m: number, c: V3, t: V3, n: V3, lo
 }
 export const PITCH = 7.4;
 /** Links along a line of points; `hot`: how hot a link is by how far along it lies (0 to 1). */
-export function chainOn(b: Solid7, name: string, m: { iron: number; hot: number }, pts: readonly V3[], ref: V3, o: { hot?: (k: number) => number; pitch?: number; long?: number; wide?: number; r?: number; skip?: number; until?: number } = {}): V3[] {
+export function chainOn(b: Solid7, name: string, m: { iron: number; hot: number }, pts: readonly V3[], ref: V3, o: { hot?: (k: number) => number; pitch?: number; long?: number; wide?: number; r?: number; skip?: number; until?: number; dk?: number } = {}): V3[] {
   const pitch = o.pitch ?? PITCH, out: V3[] = [];
   let L = 0;
   const cum = [0];
@@ -136,7 +136,7 @@ export function chainOn(b: Solid7, name: string, m: { iron: number; hot: number 
     const p = at(((i) / n) * L), q = at(((i + 1) / n) * L), c = lerp3(p, q, 0.5), t = norm(sub(at(((i + 1.25) / n) * L), at(((i - 0.25) / n) * L)), norm(sub(q, p), [0, 0, 1]));
     N = sq(N, t);
     const h = o.hot?.((i + 0.5) / n) ?? 0;
-    link(b, `${name}${i % 4}`, h > 0.35 ? m.hot : m.iron, c, t, i % 2 ? cross(t, N) : N, o.long, o.wide, o.r, h > 0.35 ? (h - 0.75) * 0.5 : 0);
+    link(b, `${name}${i % 4}`, h > 0.35 ? m.hot : m.iron, c, t, i % 2 ? cross(t, N) : N, o.long, o.wide, o.r, h > 0.35 ? (h - 0.75) * 0.5 : o.dk ?? 0);
     out.push(c);
   }
   return out;

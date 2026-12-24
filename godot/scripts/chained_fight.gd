@@ -12,7 +12,7 @@
 ##     THE SWEEP (`sweep`): the hero outside his circle longer than AWAY: twice round over his head, then the loose chain at its whole length flat over the hall once
 ##       round, as far as the walls. Swiped over at the right moment, or a column stood behind: it holds HIM. Whom it catches is dragged in, and gets one plain blow.
 ##   THE CAGE BREAKS (at CAGE_AT of his life: form 1): it bursts, he roars, every fire goes out. THE DARK, DARK_FOR seconds at most, or till a blow lights a fire basket.
-##     BY HIS NOSE: he goes along the way the hero WALKED, and leaps where it ends (`maul`). A swipe leaves none. Struck, he knows where the hero is.
+##     BY HIS NOSE: he goes along the way the hero WALKED, and leaps where it ends (`maul`). A swipe leaves none; the way cold, he casts about. Struck, he knows where the hero is.
 ##   LOOSE (at LOOSE_AT: form 2): he tears the post out and it is his: THE SLAM and THE TOW, which drags him after it. Each column it strikes breaks stone off it, four
 ##     sizes; of the bare ring he has nothing: he sits and looks at it.
 ##   HIS END: he goes to the gate, and his chains drag him down.
@@ -53,6 +53,8 @@ const AWAY := 2.0
 ## (his pace by how free he is, tiles a second; by his nose; at a run)
 const PACE := [1.7, 2.1, 2.7]
 const NOSE := 3.1
+## (seconds without a trail before he casts about for the hero)
+const COLD := 1.2
 const RUN := 6.6
 const STOP := 1.55
 ## THE LASH, on its pictures' clock (30 a second; `rate` times as fast): its two blows; he turns with the hero till AIM_TILL before each.
@@ -100,6 +102,7 @@ var _swiped := 0.0
 var _hero_v := Vector2.ZERO
 var _away := 0.0
 var _knows := 0.0
+var _cold := 0.0
 var _clock := 0.0
 var _co := CO.new()
 var _life_was := -1.0
@@ -149,7 +152,7 @@ func lay(m) -> void:
 		if map.walkable(int(at.x), int(at.y)):
 			columns.append({"at": at, "hp": 2, "since": -9.0})
 			_stand(map, at, true)
-	for d in [Vector2(-9.0, -5.0), Vector2(5.0, -9.0), Vector2(9.0, 5.0), Vector2(-5.0, 9.0)]:
+	for d in [Vector2(-9.5, 2.0), Vector2(5.0, -9.0), Vector2(9.0, 5.0), Vector2(-5.0, 9.0)]:
 		var at: Vector2 = mid + d * Vector2(half.x, half.y) / 12.0
 		if map.walkable(int(at.x), int(at.y)):
 			baskets.append({"at": at, "lit": true})
@@ -242,6 +245,11 @@ func step(m, dt: float, hero) -> void:
 		return
 	m._cd -= dt * m.rage()
 	m.state = "chase"
+	# (come from his entrance, farther off than his chain is long: he goes back into his circle on his own feet, drawn, and does nothing else)
+	var back: Vector2 = post - m.world
+	if form < 2 and back.length() > leash() + 0.7:
+		_walk(m, dt, back, 3.4, back)
+		return
 	var want := _choose(m, hero)
 	if want != "":
 		_start(m, want, hero)
@@ -678,6 +686,7 @@ func _cage(m, t0: float, t: float, hero) -> void:
 		_sound(m, "cf_fire_out", -2.0)
 	if t >= float(CAGE["long"]):
 		form = 1
+		_away = 0.0
 		cds[index("charge")] = 6.0
 		cds[index("round")] = 9.0
 		wound = 0.0
@@ -840,15 +849,24 @@ func _nose(m, dt: float, hero) -> void:
 			if m.world.distance_to(seg[i][0]) < m.world.distance_to(seg[near][0]):
 				near = i
 		goal = seg[mini(near + 2, seg.size() - 1)][0]
+	var pace := NOSE
+	_cold = _cold + dt if goal == null else 0.0
 	if goal == null:
-		_walk(m, dt, Vector2.ZERO, 1.0, m.face, "sniff")
-		return
+		if _cold < COLD or not hero.alive:
+			_walk(m, dt, Vector2.ZERO, 1.0, m.face, "sniff")
+			return
+		# (the way gone cold: he casts about, slower, this side and that, and the hero who only stands there is what he finds)
+		var to: Vector2 = hero.world - m.world
+		goal = m.world + to.rotated(0.5 * sin(_clock * 2.6))
+		last = hero.world if _cold > COLD + 0.9 else m.world + to.normalized() * 9.0
+		pace *= 0.55
 	var far: float = m.world.distance_to(last)
 	if far < 2.3 and m._cd <= 0.0 and inside(last):
 		m.face = (last - m.world).normalized() if far > 0.05 else m.face
 		_start(m, "maul", hero)
 		m.face = (last - m.world).normalized() if far > 0.05 else m.face
 		act["leap"] = last
+		_cold = 0.0
 		trail.clear()
 		_sound(m, "cf_grunt", -4.0)
 		return
@@ -859,7 +877,7 @@ func _nose(m, dt: float, hero) -> void:
 		v = v - n * v.dot(n)
 		if v.length() < 0.25:
 			v = Vector2.ZERO
-	_walk(m, dt, v, NOSE * m.slow(), goal - m.world, "sniff")
+	_walk(m, dt, v, pace * m.slow(), goal - m.world, "sniff")
 
 
 ## Carried over the floor at his pace; his pictures by the ground he covers.
@@ -1015,7 +1033,7 @@ func hold(m) -> void:
 	var art = m.art
 	if art == null or not art.lazy:
 		return
-	art.keep_ms = Anew.KEEP_MS
+	art.keep_ms = 450
 	art.collect()
 	var side := func(v: Vector2) -> int: return art.side_of(v.x, v.y)[0]
 	var here: int = side.call(m.face)

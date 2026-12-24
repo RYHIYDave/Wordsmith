@@ -162,7 +162,7 @@ const heldAlso = (t: number, g: CoFrame): CoFrame['also'] => {
   const k = ramp(t, DIE.walk, DIE.walk + 0.12), off = 1 - ramp(t, DIE.held + 0.05, DIE.held + 0.3);
   if (k <= 0 || off <= 0) return undefined;
   const s = g.s, E: [V3, V3][] = [[collarRing(s), [-132, 4, 2]], [at3(s.handR, [0, 0, 1], -4), [-128, -52, 2]], [at3(s.pelvis, s.hips[0], -9), [-140, 48, 2]], [at3(lerp3(s.shoulderL, s.elbowL, 0.6), [-1, 0, 0], 4), [-104, 84, 2]], [s.heelR, [-138, -18, 2]]];
-  return (b, m, eye) => E.forEach(([a, z], i) => { const to = lerp3(z, a, k), pts = Array.from({ length: 16 }, (_, j) => { const q = lerp3(z, to, j / 15); return [q[0], q[1], Math.max(2, q[2])] as V3; }); chainOn(b, `hd${i}`, { iron: m.iron, hot: m.hot }, pts, eye, i ? { pitch: 9, long: 12.6, wide: 9, r: 1.7 } : { pitch: 15, long: 21.5, wide: 14.5, r: 2.7 }); });
+  return (b, m, eye) => E.forEach(([a, z], i) => { const to = lerp3(z, a, k), pts = Array.from({ length: 16 }, (_, j) => { const q = lerp3(z, to, j / 15); return [q[0], q[1], Math.max(2, q[2])] as V3; }); chainOn(b, `hd${i}`, { iron: m.iron, hot: m.hot }, pts, eye, i ? { dk: -0.3, pitch: 9, long: 12.6, wide: 9, r: 1.7 } : { dk: -0.3, pitch: 15, long: 21.5, wide: 14.5, r: 2.7 }); });
 };
 const MADE: Partial<Record<Free, CaMove[]>> = {};
 export function cfMoves(free: Free): CaMove[] {

@@ -83,11 +83,61 @@ func _ready_him() -> void:
 	boss.h2._away = 0.0
 
 
+## (`--entrance=1` with `--bossintros=1`: walked in by the gate on his own feet, his entrance met first; check_chained_anew.gd _fight)
+func _met() -> void:
+	guide._fire_out()
+	await M._wait(9.0)
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and not o.boss:
+			M._monsters.take_off(o)
+	if M.sight != null:
+		M.sight.see_all()
+	var way: Dictionary = guide._way_in(boss)
+	h.world = way["from"]
+	h._place()
+	_taught()
+	await M._wait(0.9)
+	var tries := 0
+	while not await guide._walk(way["to"], 12.0, func() -> bool: return guide._begun(way)) and tries < 6:
+		tries += 1
+	var w := 0.0
+	var i := 0
+	while (boss.waits or boss.state == "sleep") and w < 20.0:
+		await M.get_tree().process_frame
+		w += M.get_process_delta_time()
+		if w > i * 0.5:
+			i += 1
+			await _snap("met_%02d" % i)
+	print("CHAINEDFIGHT MET: his entrance over, %.1f s after the gate fell; %.1f tiles between them; he stands at %s, the post at %s; his picture %s" % [w, h.world.distance_to(boss.world), boss.world, boss.h2.post, boss.art.name])
+	for k in 8:
+		await _snap("after_%02d" % k)
+		await M._wait(0.25)
+
+
 func _shots() -> void:
 	h.unhurt = true
 	await _ready_him()
 	if M._touch != null:
 		M._touch.set_process(false)
+	if M._arg("ails") == "1":
+		for a in ["burning", "poisoned", "chilled"]:
+			h.world = boss.world + Vector2(2.6, 0.4)
+			h._place()
+			if a == "burning":
+				boss.set_alight(1.0, 3.0)
+			elif a == "poisoned":
+				boss.chill_t = 0.0
+				boss.poison_t = 3.0
+				boss.poison_n = 3
+			else:
+				boss.chill_by(0.4)
+			await _hush(0.6)
+			await _snap("ail_" + a)
+			boss.burn_t = 0.0
+			boss.poison_t = 0.0
+			boss.chill_t = 0.0
+			await _hush(0.3)
+		return
 	var only: Array = Array(M._arg("pose").split(",", false))
 	var B = boss.h2
 	var p0: Vector2 = B.post
@@ -158,7 +208,10 @@ func _go_at_it() -> void:
 	if M._arg("soundlog") != "":
 		ears = preload("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_process_frames())
 		ears.boss = boss
-	await _ready_him()
+	if M._arg("entrance") == "1":
+		await _met()
+	else:
+		await _ready_him()
 	_spend()
 	var hand: String = M._arg("hand") if M._arg("hand") != "" else "knows"
 	var B = boss.h2
@@ -169,8 +222,9 @@ func _go_at_it() -> void:
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	M.loot.potions = M.loot.POTIONS
-	h.world = M._free_near(B.post + Vector2(7.6, 1.0))
-	h._place()
+	if M._arg("entrance") != "1":
+		h.world = M._free_near(B.post + Vector2(7.6, 1.0))
+		h._place()
 	h.unhurt = false
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 60.0
 	var t := 0.0
@@ -226,7 +280,18 @@ func _go_at_it() -> void:
 	h.auto_whirl = false
 	print("CHAINEDFIGHT DONE %s %s: %.1f s, %s; his life %d of %d; the hero %s, worst blow %.0f%%, flasks %d; %.1f MB of his pictures held at most, %d waited for, %d frames without one; used %s; struck %s" % [h.cls, hand, t, "HE IS DEAD" if boss.dead else ("FELL" if not h.alive else "time"), boss.life, life0, "alive" if h.alive else "dead", worst * 100.0, flasks, most / 1e6, BF.at_once - late, blank, JSON.stringify(B.used), JSON.stringify(B.struck)])
 	if boss.dead:
-		await M._wait(7.4)
+		t = 0.0
+		while t < 7.4:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			# (what he leaves is held back, and the hero goes round behind him: his end is what is looked at)
+			for d in M.loot._drops:
+				d["node"].visible = false
+			var by: Vector2 = boss.world + Vector2(0.6, -2.8) - h.world
+			guide._stick(Iso.to_screen(by.x, by.y).normalized() if by.length() > 0.5 and t < 4.0 else Vector2.ZERO)
+			if M._arg("frames") != "":
+				M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.95)
+				_shot += 1
 	if ears != null:
 		ears.write(M._arg("soundlog"))
 		print("CHAINEDFIGHT SOUNDS %d written" % ears.log.size())
@@ -276,6 +341,8 @@ func _hand(hand: String, dt: float) -> void:
 	var ranged: bool = not h.cls in ["warrior", "brawler"]
 	if hand in ["knows", "good", "shy"]:
 		for d in _warn:
+			if hand == "knows" and d["act"] != null and str(d["act"]["id"]) == "sweep":
+				continue
 			if _clk < float(d["born"]) + float(d["react"]) or not _inside(d, p):
 				continue
 			var way := _out_of(d, p)
@@ -400,6 +467,32 @@ func _out_of(d: Dictionary, p: Vector2) -> Dictionary:
 ## ONE WHO KNOWS HIM (his film): baits the run from a step outside the circle, goes round the post now and then, stands off his nose, hits him while he is open.
 func _knowing(B, id: String, p: Vector2, to: Vector2, far: float, reach: float) -> void:
 	var open: bool = id in CF.OPEN or (id == "slam" and float(B.act["t"]) > 1.05) or (id == "maul" and float(B.act["t"]) > 0.5) or (id == "lash" and float(B.act["t"]) > 1.8)
+	if id == "sweep":
+		# (over it as it comes)
+		if B.act.has("now"):
+			var gap: float = float(B.act["s"]) * wrapf((p - boss.world).angle() - float(B.act["now"]), -PI, PI)
+			if gap > 0.0 and gap < 0.55 and _clk - _swipe_at > 2.0:
+				_swipe_at = _clk
+				h.auto_lunge = p - Vector2.from_angle(float(B.act["now"])).orthogonal() * float(B.act["s"]) * 3.0
+		return
+	if B.dark > 0.0 and B.dark < 11.0 and B.form == 1 and not open:
+		# (a blow on a dead basket, and there is light)
+		var b = null
+		for q in B.baskets:
+			if b == null or p.distance_to(q["at"]) < p.distance_to(b["at"]):
+				b = q
+		if p.distance_to(b["at"]) > 1.1:
+			_go(b["at"] - p)
+		else:
+			h._turn((b["at"] - p).normalized())
+			h.auto_attack = true
+		return
+	if B.form == 0 and id == "" and _clk > 7.0 and int(B.used.get("sweep", 0)) == 0 and int(B.used.get("charge", 0)) > 0:
+		# (too long outside, once)
+		var out: Vector2 = B.post + Vector2.from_angle(-0.42) * (B.reach() + 1.1)
+		if p.distance_to(out) > 0.35:
+			_go(out - p)
+		return
 	if B.dark > 0.0 and B.form == 1:
 		# (he leaps where the trail ends: beside him then, and at him; else off a little and still)
 		if open or far < 1.9:
@@ -412,6 +505,9 @@ func _knowing(B, id: String, p: Vector2, to: Vector2, far: float, reach: float) 
 			h.auto_lunge = p + to.orthogonal().normalized() * 4.0
 		elif far > 6.0:
 			_go(to)
+		elif far > 2.7 and int(_clk) % 5 < 3:
+			# (goes across before him: the way he then follows)
+			_go(to.orthogonal())
 		return
 	if id == "" and B.form < 2 and B.cds[CF.index("charge")] < 0.4 and not open:
 		# (a step outside the circle, before him)
