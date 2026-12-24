@@ -9,6 +9,7 @@ import { TROLL_ALL, TURN4, TURN8, drawTurned, isTroll, listsOf } from '../src/ar
 import { SLAM, SLAM_AT, STONES, paintSlam } from '../src/art/troll_slam';
 import { TROLL_COLOURS, TT } from '../src/art/troll_folk';
 import { KIN_COLOURS, KT, FIRE, FIRE_ROW, LOOSE, paintFire, paintLoose } from '../src/art/troll_cult';
+import { CULT_RAMPS } from '../src/art/cult_picked';
 import type { Kin } from '../src/art/troll_cult';
 import { rgb, word3 } from '../src/art/cult_light';
 import type { RGB } from '../src/art/cult_light';
@@ -18,7 +19,7 @@ import { encodePng } from './png.mjs';
 const who = process.argv[2];
 const dir = path.resolve('godot/assets/small_trolls');
 fs.mkdirSync(dir, { recursive: true });
-const swapsOf = (w: string): readonly Record<string, string>[] => (isTroll(w) ? TROLL_COLOURS[w] : KIN_COLOURS[w as Kin]);
+const swapsOf = (w: string): readonly Record<string, string>[] => (isTroll(w) ? TROLL_COLOURS[w] : w === 'firepot' ? [{ violet: 'violet' }] : KIN_COLOURS[w as Kin]);
 const turnsOf = (w: string): readonly number[] => (isTroll(w) ? TURN8 : TURN4);
 if (who === 'lists') {
   const o: Record<string, object> = {};
@@ -105,7 +106,7 @@ const file = `troll_${who}`;
 for (const f of fs.readdirSync(dir)) if (new RegExp(`^${file}-.*\\.png$`).test(f)) fs.rmSync(path.join(dir, f));
 // (what stuff each colour is a tone of, so that it can be another stuff's, or a tone darker and colder as one lies dead)
 const from = new Map<number, readonly [string, number]>();
-const RAMPS: Record<string, readonly string[]> = isTroll(who) ? TT : KT;
+const RAMPS: Record<string, readonly string[]> = isTroll(who) ? TT : who === 'firepot' ? CULT_RAMPS : KT;
 const swaps = swapsOf(who);
 const first = [...new Set([...swaps.flatMap((s) => Object.keys(s)), ...Object.keys(RAMPS)])];
 for (const n of first) RAMPS[n].forEach((c, i) => { const w = word3(rgb(c)); if (!from.has(w)) from.set(w, [n, i]); });
