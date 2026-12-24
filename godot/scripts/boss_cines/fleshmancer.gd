@@ -213,7 +213,7 @@ static func cam(c, _V: Vector2) -> Dictionary:
 	# (painted anew he stands higher, the fire on his staff higher still: the picture let up a little)
 	if fights():
 		# (let out as the great arm tears up and wide: all of it in the picture)
-		var w: float = c._ease(clampf((c.t - T.GRIP + 0.1) / 0.3, 0.0, 1.0)) * (1.0 - c._ease(clampf((c.t - T.QUIET) / 0.6, 0.0, 1.0)))
+		var w: float = c._ease(clampf((c.t - T.GRIP + 0.3) / 0.5, 0.0, 1.0)) * (1.0 - c._ease(clampf((c.t - T.QUIET) / 0.6, 0.0, 1.0)))
 		return {"at": home + Vector2(x + 8.0, lerpf(-57.5, -62.0, k) - 26.0 * w), "zoom": lerpf(2.45, 1.8, k) - 0.3 * w}
 	if Anew.FLESH_ANEW:
 		return {"at": home + Vector2(x, lerpf(-47.0, -50.0, k)), "zoom": lerpf(3.0, 2.0, k)}
