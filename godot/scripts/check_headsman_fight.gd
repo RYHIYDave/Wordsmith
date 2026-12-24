@@ -5,6 +5,7 @@
 ##   `--what=film`   (his entrance, and then) one fight played for a film, every frame kept (`--film=1`), `--secs=`
 ##   `--what=whole`  THE FILM FOR THE OWNER, one run uncut: in at the gate, his entrance, the fight, his end; nothing of the HUD's but the lives (`--life=0.8`)
 ##   `--what=ways`   whether he can be led before his great gallows, and all he needs is there
+##   `--what=out`    he falls: the stairs down open in his yard (a picture of them)
 ##   `--what=ailing` burning, poisoned, chilled
 extends "res://scripts/check_headsman_anew.gd"
 
@@ -39,6 +40,8 @@ func run(main, hero, d: String) -> void:
 			await _in_one()
 		"ways":
 			await _ways()
+		"out":
+			await _out()
 		"ailing":
 			await _ails()
 		"speed":
@@ -421,7 +424,30 @@ func _ways() -> void:
 		for x in range(int(rm.position.x), int(rm.end.x)):
 			if M.map.walkable(x, y) and boss.h2._by_gallows(Vector2(x + 0.5, y + 0.5)):
 				n += 1
-	print("HFIGHT WAYS %s: the yard %s, scaffold %s, baskets %s, post %s, stand %s, gallows %s at %.1f, %d tiles before it; its pieces %d" % [M.look.place if M.look != null else "", rm, F.scaffold, F.baskets.map(func(b): return [b["at"], b["stand"]]), F.post, F.post_stand, F.has_gallows, F.gallows_y, n, F.place.pieces_at(F.gallows_x - 0.1 + F.gallows_y - 2.0).size() if F.place != null else -1])
+	print("HFIGHT WAYS %s: the yard %s, scaffold %s, baskets %s, post %s, stand %s, gallows %s at %.1f, %d tiles before it; its pieces %d" % [M.look.place if M.look != null else "", rm, F.scaffold, F.baskets.map(func(b): return [b["at"], b["stand"]]), F.post, F.post_stand, F.has_gallows, F.gallows_y, n, F._depths.reduce(func(a, d): return a + F.place.pieces_at(d).size(), 0) if F.place != null else -1])
+
+
+func _out() -> void:
+	Cine.BOSS_INTROS = false
+	await _wake_him()
+	boss.hurt(1e9)
+	var t := 0.0
+	while t < 16.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	var wrong := 0
+	for s in M.map.stairs:
+		for q in [Vector2(0.2, 0.2), Vector2(2.2, 0.2), Vector2(0.2, 1.05), Vector2(2.2, 1.05)]:
+			if not rm.has_point(Vector2(s["x"], s["y"]) + q):
+				wrong += 1
+	for n in M.find_children("*", "", true, false):
+		if n.get_script() != null and str(n.get_script().resource_path).ends_with("/stairs.gd"):
+			print("HFIGHT OUT stairs.gd: open %s, at %s" % [n.get("opened"), n.get("t")])
+	print("HFIGHT OUT %s: %d places for the stairs, %d corners of them not in the yard: %s" % [M.look.place, M.map.stairs.size(), wrong, M.map.stairs.map(func(q): return Vector2(q["x"], q["y"]) - rm.position)])
+	h.world = M._free_near(rm.get_center() + Vector2(2.5, 2.5))
+	h._place()
+	await M._wait(1.0)
+	await _snap("out_%s" % M.look.place)
 
 
 func _ails() -> void:
