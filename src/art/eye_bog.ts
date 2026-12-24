@@ -31,7 +31,7 @@ export const RAMP = {
   pale: seven('#110e19 #221c28 #3a3136 #574a47 #7b6a5b #a08e74 #c6b592'),
   iron: seven('#090a12 #141620 #232633 #373b47 #52565e #777a7c #a4a5a0'),
   slime: seven('#0c0e14 #181d1f #272f2a #3b4536 #566046 #7a815a #a6a878'),
-  stone: seven('#16161c #25262c #37383d #505051 #6c6b68 #8a8780 #aeaa9f'),
+  stone: seven('#1b1a1f #2c2a2e #434042 #615c5c #817a77 #a09992 #c4bdb2'),
   moss: seven('#10122a #18203a #223340 #2c4a49 #3b5e55 #527263 #7d9479'),
   water: seven('#070f14 #0d1c22 #17303a #2b5054 #5c8683 #a4c4bd #e6f0ea'),
   gold: seven('#241018 #54261a #93521a #cf8c22 #f2be3a #ffe07a #fff6c8'),
