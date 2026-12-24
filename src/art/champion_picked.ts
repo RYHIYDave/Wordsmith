@@ -30,8 +30,10 @@ export const CHAMPION_LOOK: Look = {
     /* pink  */ { base: 0.5, gain: 0 },
     /* air   */ { base: 0.5, gain: 0 },
     /* flame */ { base: 0.5, gain: 0 },
+    /* old   */ { base: 0.31, gain: 0.62 },
+    /* ember */ { base: 0.3, gain: 0.3 },
   ],
-  ink: FIRST - 2, rim: FIRST - 1, voids: [P.Void],
+  ink: FIRST - 2, rim: FIRST - 1, voids: [P.Void], ember: P.Ember, unlit: [P.Void, P.Pink, P.Air, P.Flame],
   index: (m, t) => FIRST + m * 7 + t,
 };
 
@@ -50,7 +52,9 @@ function longBone(o: Figure, s: number, a: V3, b: V3, r: number, ka = 1.5, kb = 
   o.tube(s, [a, at(0.1), at(0.22), at(0.55), at(0.8), at(0.92), b], [r * ka, r * ka * 0.94, r * 1.05, r * 0.86, r * 1.02, r * kb * 0.95, r * kb]);
 }
 
-function leg(o: Figure, hip: V3, knee: V3, ankle: V3, heel: V3, toe: V3, side: number): void {
+function leg(o: Figure, hip: V3, knee: V3, ankle: V3, heelAt: V3, toeAt: V3, side: number): void {
+  // (kneeling, his foot lies back along the floor, never under it)
+  const up = (p: V3): V3 => [p[0], p[1], Math.max(0, p[2])], heel = up(heelAt), toe = up(toeAt);
   const n = side > 0 ? 'legL' : 'legR', out = norm(cross(sub(toe, heel), [0, 0, 1])), fwd = norm(sub(toe, heel));
   o.part = n;
   const th = o.piece(P.Bone, n, { paint: boned(side + 3, len(sub(knee, hip)), 0.6) });
@@ -168,7 +172,7 @@ export function swordWays(m: Moment): F3 {
   const a = (1 - up) * ROLL * clamp(p[2] / 0.55, -1, 1) * D, c = cross(p, w), wr = add(mul(w, Math.cos(a)), mul(c, Math.sin(a)));
   return [p, wr, cross(p, wr)];
 }
-const ROLL = 27, BLADE = 30, GUARD = 1.9, HILT = 9.4;
+const ROLL = 27, BLADE = 32.4, GUARD = 1.9, HILT = 9.4;
 
 function sword(o: Figure, m: Moment): void {
   const { s } = m, [p, w, t] = swordWays(m), h = s.handR;
@@ -351,14 +355,18 @@ function crest(o: Figure, m: Moment, at: { top: V3; F: F3; HD: number }, eye: V3
 function lagOf(m: Moment): V3 { const l = mul(m.come, -1.4), n = len(l); return n > 2.6 ? mul(l, 2.6 / n) : l; }
 
 /** HIS CAPE: held by its two corners under the caps of his shoulders, falling in folds from there; torn at the hem, eaten through in places. */
-function cape(o: Figure, m: Moment): void {
+function cape(o: Figure, m: Moment, was: readonly [Moment['s'], Moment['s']]): void {
   const { s, q } = m, [cf, cl, cu] = s.chest, lag = lagOf(m), flare = clamp(q.gale), wave = m.wind * TAU;
   o.part = 'cape';
-  const f = norm([s.hips[0][0], s.hips[0][1], 0], [1, 0, 0]), l: V3 = [-f[1], f[0], 0];
+  // ITS WEIGHT: its middle hangs where his back was a moment ago, its hem where he was a moment before that; so it stays behind as he goes, swings round after
+  // him as he turns, and comes to rest after he has.
+  const [w1, w2] = was, ago = (now: V3, then: V3, most: number): V3 => { const d = sub(then, now), n = len(d); return n > most ? mul(d, most / n) : d; };
+  const late1 = mul(ago(s.ribs, w1.ribs, 7), 0.55), late2 = mul(ago(s.pelvis, w2.pelvis, 9), 0.75);
+  const f = norm([w2.hips[0][0], w2.hips[0][1], 0], [1, 0, 0]), l: V3 = [-f[1], f[0], 0];
   const hz = Math.max(1.5, s.pelvis[2] - B.thigh * 0.9 - 2) + 2.2 * flare;
   const R0 = { c: plus(s.neck, s.chest as F3, -0.6, 0, 0.1), u: mul(cf, B.ribDeep + 0.8), v: mul(cl, B.shoulderHalf + 1.2) };
-  const R1 = { c: add(add(lerp3(s.waist, s.ribs, 0.4), mul(lag, 0.35)), mul(f, -0.8)), u: mul(f, B.ribDeep + 2.2), v: mul(l, B.ribHalf + 2.6) };
-  const R2 = { c: [s.pelvis[0] - 1.2 * f[0] + lag[0] * 1.6, s.pelvis[1] - 1.2 * f[1] + lag[1] * 1.6, hz] as V3, u: mul(f, (B.ribDeep + 1.9) * (1 + 0.35 * flare)), v: mul(l, (B.ribHalf + 4.2) * (1 + 0.3 * flare)) };
+  const R1 = { c: add(add(lerp3(s.waist, s.ribs, 0.4), add(mul(lag, 0.35), late1)), mul(f, -0.8)), u: mul(f, B.ribDeep + 2.2), v: mul(l, B.ribHalf + 2.6) };
+  const R2 = { c: [s.pelvis[0] - 1.2 * f[0] + lag[0] * 1.6 + late2[0], s.pelvis[1] - 1.2 * f[1] + lag[1] * 1.6 + late2[1], Math.max(1.5, hz + late2[2] * 0.7)] as V3, u: mul(f, (B.ribDeep + 1.9) * (1 + 0.35 * flare)), v: mul(l, (B.ribHalf + 4.2) * (1 + 0.3 * flare)) };
   const C = 60, RW = 20, A0 = 98, A1 = 262, LONG = 34;
   /** The folds: deep and few, none two alike; they begin where it is held and open downward. */
   const fold = (a: number): number => 0.7 * Math.cos((a - 180) * 0.112 + 0.5) + 0.3 * Math.cos((a - 180) * 0.19 - 0.9);
@@ -368,7 +376,14 @@ function cape(o: Figure, m: Moment): void {
     if (k < 0.04) return p;
     const t = clamp(dot(sub(p, spineLow), sub(spineTop, spineLow)) / long2), bend = Math.sin(Math.PI * t) * 0.25, axis = add(lerp3(spineLow, spineTop, t), mul(sub(s.ribs, lerp3(spineLow, spineTop, 0.5)), bend * 4));
     const d = sub(p, axis), a = dot(d, cf), b = dot(d, cl), e = Math.hypot(a / 6.6, b / 7.4);
-    return a < 0 && e < 1 ? add(p, mul(cf, -(Math.sqrt(Math.max(0, 1 - (b / 7.4) ** 2)) * 6.6 + a))) : p;
+    let q = a < 0 && e < 1 ? add(p, mul(cf, -(Math.sqrt(Math.max(0, 1 - (b / 7.4) ** 2)) * 6.6 + a))) : p;
+    // (nor through a leg: it lies behind the thigh and the shin, wherever they go)
+    const back = norm([s.hips[0][0], s.hips[0][1], 0], [1, 0, 0]);
+    for (const [u, v] of [[s.hipL, s.kneeL], [s.hipR, s.kneeR], [s.kneeL, s.ankleL], [s.kneeR, s.ankleR]] as const) {
+      const w = sub(v, u), t2 = clamp(dot(sub(q, u), w) / dot(w, w)), c = add(u, mul(w, t2)), away = sub(q, c), ahead = dot(away, back), beside = len(sub(away, mul(back, ahead)));
+      if (beside < 3.2 && ahead > -3.2 && ahead < 9) q = add(q, mul(back, -(ahead + Math.sqrt(Math.max(0, 10.24 - beside * beside)))));
+    }
+    return q;
   };
   const rows: V3[][] = [];
   for (let i = 0; i <= RW; i++) {
@@ -409,22 +424,25 @@ function cape(o: Figure, m: Moment): void {
 
 /** THE BLOW'S OWN AIR: the sheet his blade itself swept in the last moment, from its middle to its point, torn behind; and the floor's dust about his foot. */
 function blow(o: Figure, m: Moment, which: string): void {
-  if (which !== 'attack' || m.since === undefined || m.since < -0.02 || m.since > 0.3) return;
+  if ((which !== 'attack' && which !== 'cleave') || m.since === undefined || m.since < -0.02 || m.since > 0.3) return;
   o.part = 'air';
-  if (m.since < 0.05) {
-    const T = 22, late = Math.max(0, m.since), rows: V3[][] = [], from = CHAMPION.hit - 0.062 + late;
+  // THE TRAIL: the narrow sheet the blade's last hand's breadth swept, widest right behind the blade, its older end torn into four strands; the
+  // blade's own cold light, a darker inner edge; three pictures and it is gone, the oldest of it first.
+  if (m.since < 0.08) {
+    const T = 30, age = Math.round(Math.max(0, m.since) * 30), rows: V3[][] = [], from = CHAMPION.hit - 0.062;
     for (let i = 0; i <= T; i++) {
       const s = championMoment('attack', from + ((CHAMPION.hit - from) * i) / T).s;
-      rows.push([0, 1, 2, 3, 4].map((j) => add(s.handR, mul(s.point, GUARD + BLADE * (0.36 + 0.16 * j)))));
+      rows.push(Array.from({ length: 9 }, (_, j) => add(s.handR, mul(s.point, GUARD + BLADE * (0.7 + 0.0375 * j)))));
     }
-    const torn = o.piece(P.Air, 'air', { air: true, paint: (u, v) => {
-      const k = u / T, thin = 1 - k;
-      // (in strands that run the way it ran: whole at the edge, fewer and shorter inward and behind)
-      const strand = noise(Math.floor(v * 13) * 3.1 + 0.5, u * 0.16, 23), keep = 0.18 + 0.95 * v * v - 0.5 * thin - (late > 0 ? 0.35 : 0);
-      if (strand > keep || (v > 0.93 && thin > 0.72 && noise(u * 0.8, 4, 31) > 0.5)) return { gone: true };
-      return { tone: v > 0.9 && k > 0.3 ? 5 : strand > keep - 0.16 ? 2 : k > 0.55 ? 4 : 3 };
+    const begins = [0.06, 0.42, 0.22, 0.56], gone = [0, 0.34, 0.68][age], torn = o.piece(P.Steel, 'air', { air: true, bold: 1.8, paint: (u, v) => {
+      const k = u / T, wide = 0.42 + 0.58 * step(0.3, 1, k) * (1 - 0.3 * age), x = (1 - v) / wide;
+      if (x > 1 || k < gone) return { gone: true };
+      const lane = Math.min(3, Math.floor(x * 4)), split = begins[lane] + gone * 0.9;
+      if (k < split + 0.1 * noise(lane * 5, u * 0.5, 23)) return { gone: true };
+      if (k < split + 0.42 && k < 0.86 && Math.abs(x * 4 - lane - 0.88) < 0.34 && lane < 3) return { gone: true };
+      return { tone: (x > 0.72 ? 2 : x < 0.3 && k > 0.45 ? 5 : k > 0.7 ? 4 : 3) - (age ? 1 : 0) };
     } });
-    o.net(torn, rows, (i, j) => [i, j / 4]);
+    o.net(torn, rows, (i, j) => [i, j / 8]);
   }
   const k = clamp(m.since / 0.3), foot = lerp3(m.s.heelL, m.s.toeL, 0.7);
   if (k < 0.95) for (let i = 0; i < 11; i++) {
@@ -457,7 +475,7 @@ function cry(o: Figure, m: Moment): void {
 /** The way to the eye, in his own ways, from side `v`. */
 const eyeFrom = (v: number): V3 => { const S = SIDES[v], h = Math.sqrt(3) / 2; return [S.f[1] * h, S.l[1] * h, 0.5]; };
 /** HIM, at a moment of one of October's moves. */
-export function champion(m: Moment, v: number, which = ''): Figure {
+export function champion(m: Moment, v: number, which = '', was: readonly [Moment['s'], Moment['s']] = [m.s, m.s]): Figure {
   const o = new Figure(), { s, q } = m, eye = eyeFrom(v), glare = (1 - clamp(q.out)) * (1 + 0.6 * clamp(m.glint));
   leg(o, s.hipL, s.kneeL, s.ankleL, s.heelL, s.toeL, 1);
   leg(o, s.hipR, s.kneeR, s.ankleR, s.heelR, s.toeR, -1);
@@ -469,7 +487,7 @@ export function champion(m: Moment, v: number, which = ''): Figure {
   shoulder(o, m, 1);
   shoulder(o, m, -1);
   crest(o, m, helm(o, m, glare, eye), eye);
-  cape(o, m);
+  cape(o, m, was);
   blow(o, m, which);
   cry(o, m);
   return o;
@@ -484,11 +502,24 @@ const WALK: MobMove = {
     return { ...k, pose: { ...k.pose, rhIn: 1, rhx: 8.4 + 0.3 * Math.cos(a), rhy: -1.4, rhz: -5.6 + 0.35 * Math.cos(2 * a), re: -30, wAz: -174, wEl: 52 + 1.2 * Math.cos(2 * a), wRoll: 90 } };
   }) },
 };
+/** FROM ONE HOLD TO THE OTHER, seen: the planted sword drawn up out of the floor, swung forward and over onto his shoulder as he sets out (`lift`, on his first steps),
+ * and down again as he comes to stand (`set`); and his cleave begun from the shoulder, where it lies as he comes (`cleave`: from its top on the same as the other). */
+type Pose = (typeof WALK.motion.keys)[number]['pose'];
+const ARMS = (el: number): Pose[] => [
+  {}, { rhIn: 1, rhx: 11.5, rhy: 2.0, rhz: -2.0, re: -10, lhIn: 3, lhx: -4.2, lhy: 0, lhz: 0, wAz: 4, wEl: -12, wRoll: 30 },
+  { rhIn: 1, rhx: 11.0, rhy: 0.0, rhz: -1.0, re: -20, wAz: 6, wEl: 74, wRoll: 70 }, { rhIn: 1, rhx: 8.4, rhy: -1.4, rhz: -5.6, re: -30, wAz: 6, wEl: el, wRoll: 90 },
+];
+const steps = CHAMPION.walk.motion.keys.map((k) => k.pose), legsOf = (p: Pose): Pose => { const q = { ...p } as Record<string, unknown>; for (const k of Object.keys(q)) if (/^(rh|lh|w[A-Z]|re$|le$)/.test(k)) delete q[k]; return q as Pose; };
+const swing = (p: Pose): Pose => ({ lhIn: p.lhIn, lhx: p.lhx, lhy: p.lhy, lhz: p.lhz, le: p.le });
+const LIFT: MobMove = { ...CHAMPION.walk, name: 'lift', period: undefined, motion: { keys: ARMS(128).map((a, i) => ({ at: i / 10, pose: { ...legsOf(steps[i]), ...(i === 0 ? { rhIn: 2, rhx: 10.5, rhy: -0.5, rhz: 34.1, re: -20, lhIn: 3, lhx: -4.2, lhy: 0, lhz: 0, le: 20, wAz: 6, wEl: -88, wRoll: 0 } : {}), ...(i > 1 ? swing(steps[i]) : {}), ...a }, ease: 'lin' as const })) } };
+const SET: MobMove = { ...CHAMPION.reel, name: 'set', motion: { keys: ARMS(128).reverse().map((a, i) => ({ at: i / 10, pose: { ...(i === 3 ? { wAz: 6 } : {}), ...(i < 2 ? { lhIn: 0, lhx: 2, lhy: 1, lhz: -18 } : {}), ...a }, ease: 'io' as const })) } };
+const CLEAVE: MobMove = { ...CHAMPION.attack, name: 'cleave', motion: { ...CHAMPION.attack.motion, keys: [{ at: 0, pose: { ...ARMS(128)[3], wAz: -174, wEl: 52, lhIn: 0, lhx: 2, lhy: 1, lhz: -18 } }, ...CHAMPION.attack.motion.keys.filter((k) => k.at > 0.4)] } };
+const MORE: Record<string, MobMove> = { walk: WALK, lift: LIFT, set: SET, cleave: CLEAVE };
 const DYING_KNEELS = 0.6, CRUMBLES = 1.1;
 /** Put down on his knees and up again (the game's own move for one held: act1/dead2.gd): the way he goes down as he dies, his eyes still burning. */
 const downAt = (f: number): number => (f < 7 ? (f / 7) * DYING_KNEELS : f < 9 ? DYING_KNEELS : ((15 - f) / 7) * DYING_KNEELS);
 export function championMoment(which: string, t: number): Moment {
-  const move = which === 'dying' ? CHAMPION.dying : which === 'walk' ? WALK : (CHAMPION as unknown as Record<string, MobMove>)[which] ?? CHAMPION.more![which];
+  const move = which === 'dying' ? CHAMPION.dying : MORE[which] ?? (CHAMPION as unknown as Record<string, MobMove>)[which] ?? CHAMPION.more![which];
   return momentOf(CHAMPION, move, t);
 }
 
@@ -509,7 +540,7 @@ function crumble(o: Figure, t: number, at: V3): void {
       // (his cape sinks where he knelt, in folds over what lies under it)
       const k = step(0.05, 0.5, t);
       for (const i of list) {
-        const r = o.tris[i], lay = (p: V3): V3 => { const low: V3 = [at[0] + (p[0] - at[0]) * 1.25 - 2.5, at[1] + (p[1] - at[1]) * 1.2, 0.7 + 2.6 * noise(p[0] * 0.33 + 9, p[1] * 0.33 + p[2] * 0.12, 3) + p[2] * 0.055]; return lerp3(p, low, k); };
+        const r = o.tris[i], lay = (p: V3): V3 => { const low: V3 = [at[0] + (p[0] - at[0]) * 1.25 - 2.5, at[1] + (p[1] - at[1]) * 1.2, 0.25 + 3.6 * Math.max(0, noise(p[0] * 0.33 + 9, p[1] * 0.33 + p[2] * 0.12, 3) - 0.3) + Math.max(0, p[2] - 4) * 0.05]; return lerp3(p, low, k); };
         r.p = r.p.map(lay) as [V3, V3, V3];
         const f = norm(cross(sub(r.p[1], r.p[0]), sub(r.p[2], r.p[0])), r.n[0]);
         r.n = r.n.map((n) => norm(lerp3(n, dot(f, n) < 0 ? mul(f, -1) : f, k), f)) as [V3, V3, V3];
@@ -553,17 +584,32 @@ export const CHAMPION_CLIPS: Record<string, PClip> = {
   // (October's eight steps, shown for the pace the game walks him at, 1.6 tiles a second to the 1.2 they were made for, and twice as many pictures)
   walk: { frames: 16, fps: 80 / 3, of: 'walk', at: secs(20) },
   attack: { frames: 44, fps: 30, hit: 24, of: 'attack', at: secs(30), hold: (f) => (f > 20 && f < 29 ? 1 : 2) },
+  lift: { frames: 8, fps: 80 / 3, of: 'lift', at: secs(20) },
+  set: { frames: 9, fps: 30, of: 'set', at: secs(30) },
+  cleave: { frames: 44, fps: 30, hit: 24, of: 'cleave', at: secs(30), hold: (f) => (f > 20 && f < 29 ? 1 : 2) },
   rally: { frames: 55, fps: 30, hit: 26, of: 'rally', at: secs(30), hold: (f) => (f > 23 && f < 35 ? 1 : 2) },
   die: { frames: 72, fps: 30, of: 'dying', at: secs(30), hold: () => 2 },
   reel: { frames: 10, fps: 30, of: 'reel', at: secs(30) },
   down: { frames: 16, fps: 30, of: 'down', at: downAt },
 };
+/** Him at `t` of a move, his cape by where he was a twelfth and a fifth of a second before (a move played once begins from rest). */
+export function figureAt(which: string, t: number, v: number): Figure {
+  const loops = which === 'stand' || which === 'walk', then = (d: number): Moment['s'] => championMoment(which, loops ? t - d : Math.max(0, t - d)).s;
+  return champion(championMoment(which, t), v, which, [then(0.08), then(0.19)]);
+}
 export function paintChampion(which: string, t: number, v: number, how: { rim?: boolean } = {}): Picture & { flat: Uint8Array } {
   if (which === 'down') { const m = championMoment('dying', t); m.q = { ...m.q, out: 0 }; return paintPicked(champion(m, v), v, CHAMPION_LOOK, how); }
-  if (which !== 'dying') return paintPicked(champion(championMoment(which, t), v, which), v, CHAMPION_LOOK, how);
-  const m = championMoment('dying', Math.min(t, CRUMBLES)), o = champion(m, v);
+  if (which !== 'dying') return paintPicked(figureAt(which, t, v), v, CHAMPION_LOOK, how);
+  const m = championMoment('dying', Math.min(t, CRUMBLES)), o = figureAt('dying', Math.min(t, CRUMBLES), v);
   if (t > CRUMBLES) crumble(o, t - CRUMBLES, m.s.pelvis);
   // (the light gone out of him: the enemy's edge goes with it)
   return paintPicked(o, v, CHAMPION_LOOK, { rim: t < 1.05, ...how });
 }
+/** What is left of him at the very end: each piece, and how high over the floor its lowest place is (tools/picked_measure.ts). */
+paintChampion.lying = (): [string, number][] => {
+  const m = championMoment('dying', CRUMBLES), o = figureAt('dying', CRUMBLES, 0), low = new Map<string, number>();
+  crumble(o, CHAMPION_CLIPS.die.at(CHAMPION_CLIPS.die.frames - 1) - CRUMBLES, m.s.pelvis);
+  for (const t of o.tris) { const g = o.pieces[t.s]; if (!g.air) for (const p of t.p) low.set(g.part, Math.min(low.get(g.part) ?? 1e9, p[2])); }
+  return [...low];
+};
 export const championFrame = (move: string, f: number, v: number): Picture => { const c = CHAMPION_CLIPS[move]; return paintChampion(c.of, c.at(f), v); };

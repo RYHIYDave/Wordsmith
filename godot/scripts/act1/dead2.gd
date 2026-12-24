@@ -137,6 +137,10 @@ static func shown(m) -> Dictionary:
 		var up := 13 if d["down"] == "back" else 7
 		return {"list": d["down"], "i": n - 1 - int(left * FPS) if left * FPS < up else mini(int(float(d["held"]) * FPS), n - 1 - up)}
 	d["held"] = 0.0
+	if m.kind == "champion" and m.art.has("lift"):
+		var two := _two_holds(m, d, list, t)
+		if not two.is_empty() or d.get("high", false):
+			return two
 	if m.state == "recover" and not m.kind in BIG and m.struck_t * FPS < m.art.count(0, "reel"):
 		return {"list": "reel", "i": int(m.struck_t * FPS)}
 	# TWO BLOWS, now one, now the other, begun by its own number: two of them side by side do not move as one
@@ -161,6 +165,36 @@ static func shown(m) -> Dictionary:
 		else:
 			return {"list": "run", "i": int(t * FPS) % m.art.count(0, "run")}
 	return {}
+
+
+## THE CHAMPION HOLDS HIS SWORD TWO WAYS, planted before him as he stands, on his shoulder as he marches (src/art/champion_picked.ts): `lift` as he sets out,
+## `set` as he comes to stand, `cleave` for a blow begun from the shoulder. `high`: it is on his shoulder.
+static func _two_holds(m, d: Dictionary, list: String, t: float) -> Dictionary:
+	if d.get("hold_on", "") != list or t < float(d.get("hold_t", 0.0)) - 0.05:
+		# (one move ends and the next begins)
+		d["hold_as"] = ""
+		if list == "walk" and not d.get("high", false):
+			d["hold_as"] = "lift" if t < 0.2 else ""
+			d["high"] = true
+		elif list == "attack" and d.get("high", false):
+			d["hold_as"] = "cleave"
+			d["high"] = false
+		elif list == "idle" and d.get("high", false):
+			d["hold_as"] = "set"
+			d["high"] = false
+			d["set_at"] = t
+		elif list != "walk":
+			d["high"] = false
+	d["hold_on"] = list
+	d["hold_t"] = t if list != "walk" and list != "idle" else 0.0
+	var as_: String = d["hold_as"]
+	if as_ == "":
+		return {}
+	var i := int((t - (float(d["set_at"]) if as_ == "set" else 0.0)) * m.art.fps(as_))
+	if i < 0 or i >= m.art.count(0, as_):
+		d["hold_as"] = ""
+		return {}
+	return {"list": as_, "i": i}
 
 
 ## Called up (monster.gd rise): beside a wall it stands with its back to, it comes out of that; anywhere else out of the floor.

@@ -42,6 +42,8 @@ export interface Piece {
   dull?: boolean;
   /** Not of his body: the air a blade tore, dust. No seam, no edge of light, no part of his outline. */
   air?: boolean;
+  /** It gives light: no seam is drawn on it, and what stands before it has a burning edge. */
+  glow?: boolean;
 }
 interface Tri { p: [V3, V3, V3]; n: [V3, V3, V3]; u: [number, number, number, number, number, number]; s: number }
 export interface Mark { p: V3; n?: V3; m: number; tone: number; w: number; h: number; s: number; eye?: number; through: number; on?: number }
@@ -52,6 +54,10 @@ export class Figure {
   marks: Mark[] = [];
   /** What is under the floor is not drawn. */
   floorCut = true;
+  /** Fires in him: where, how far each lights what of him faces it, how strongly. */
+  fires: { p: V3; r: number; k: number }[] = [];
+  /** Their light on the place round him: where, how wide, how strong, what colour. */
+  hearths: { p: V3; r: number; a: number; c?: string }[] = [];
   part = '';
   piece(m: number, group: string, more: Partial<Piece> = {}): number {
     this.pieces.push({ part: this.part, group, m, dk: 0, bold: 1, ...more });
@@ -129,7 +135,7 @@ const BOUNCE = norm([0.75, 0.35, -0.35]);
 const EYE: V3 = [0, Math.sqrt(3) / 2, 0.5];
 const HALF = norm(add(LIGHT, EYE));
 const ACROSS = 1.1547, NEAR = 0.57735, SS = 4, LS = 3;
-export interface Look { stuffs: readonly Stuff[]; ink: number; rim: number; index: (m: number, tone: number) => number; voids: readonly number[] }
+export interface Look { stuffs: readonly Stuff[]; ink: number; rim: number; index: (m: number, tone: number) => number; voids: readonly number[]; ember?: number; unlit?: readonly number[] }
 
 /** `o` from side `v` (dead_solid.ts SIDES), (0, 0) the floor's point under him. */
 export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean; plain?: boolean } = {}): Picture & { flat: Uint8Array } {
@@ -172,7 +178,8 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
   const L = raster(LQ.map((t) => t.map((p) => [(p[0] - u0) * LS + 2, (p[1] - v0) * LS + 2, p[2]] as V3) as [V3, V3, V3]), lw, lh, (n) => !!o.pieces[T[n].s].noShade || !!o.pieces[T[n].s].air);
 
   const own = new Int32Array(w * h).fill(-1), mat = new Int16Array(w * h), tone = new Float32Array(w * h), deep = new Float32Array(w * h).fill(-1e9), fixed = new Uint8Array(w * h);
-  type Seen = { s: number; c: number; z: number; mk: Map<number, [number, number, number]> };
+  const warm = new Float32Array(w * h), fires = o.fires.map((e) => ({ ...e, p: E(e.p) }));
+  type Seen = { s: number; c: number; z: number; f: number; mk: Map<number, [number, number, number]> };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const seen: Seen[] = [];
     let all = 0;
@@ -197,7 +204,8 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
       k += g.dk + (inside ? g.insideDk ?? 0 : 0) + (touch?.dk ?? 0);
       if (touch?.tone !== undefined) k = (touch.tone + 0.5) / 7;
       let e = seen.find((r) => r.s === t.s);
-      if (!e) seen.push((e = { s: t.s, c: 0, z: -1e9, mk: new Map() }));
+      if (!e) seen.push((e = { s: t.s, c: 0, z: -1e9, f: 0, mk: new Map() }));
+      for (const q2 of fires) { const d2 = sub(q2.p, P), far = len(d2); if (far < q2.r) e.f += g.bold * q2.k * (0.12 + 0.88 * Math.max(0, dot(N, d2) / Math.max(0.1, far))) * (1 - far / q2.r) ** 1.2; }
       e.c += g.bold; e.z = Math.max(e.z, B.z[q]);
       const r = e.mk.get(m);
       if (r) { r[0]++; r[1] += k; if (touch?.tone !== undefined) r[2]++; } else e.mk.set(m, [1, k, touch?.tone !== undefined ? 1 : 0]);
@@ -208,7 +216,7 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
     const q = y * w + x;
     let bm = 0, bc: [number, number, number] = [0, 0, 0];
     for (const [m, r] of g.mk) if (r[0] > bc[0]) { bm = m; bc = r; }
-    own[q] = g.s; mat[q] = bm; tone[q] = bc[1] / bc[0]; deep[q] = g.z; fixed[q] = bc[2] * 2 > bc[0] ? 1 : 0;
+    own[q] = g.s; mat[q] = bm; tone[q] = bc[1] / bc[0]; deep[q] = g.z; warm[q] = g.f / g.c; fixed[q] = bc[2] * 2 > bc[0] ? 1 : 0;
   }
   // --- tones, then what the hand adds: lit edges, no lonely dots ---
   const nbs = (x: number, y: number): number[] => [x > 0 ? y * w + x - 1 : -1, y > 0 ? (y - 1) * w + x : -1, x < w - 1 ? y * w + x + 1 : -1, y < h - 1 ? (y + 1) * w + x : -1];
@@ -230,6 +238,14 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
     const lo = Math.min(...nb), hi = Math.max(...nb);
     if (t7[q] < lo) t7[q] = lo; else if (t7[q] > hi) t7[q] = hi;
   }
+  // --- what a fire of his own lights: its colours; and the edge of whatever stands before it ---
+  if (K.ember !== undefined) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const q = y * w + x;
+    if (own[q] < 0 || o.pieces[own[q]].glow || (K.unlit ?? []).includes(mat[q])) continue;
+    const by = nbs(x, y).some((e) => e >= 0 && own[e] >= 0 && o.pieces[own[e]].glow && deep[e] < deep[q]);
+    if (warm[q] > 0.2) { t7[q] = Math.floor(clamp(Math.max(warm[q], tone[q] * 0.5 + warm[q] * 0.55), 0, 0.999) * 7); mat[q] = K.ember; }
+    if (by) { mat[q] = K.ember; t7[q] = Math.max(t7[q], 3); }
+  }
   const d = new Uint8Array(w * h);
   for (let q = 0; q < w * h; q++) if (own[q] >= 0) d[q] = K.index(mat[q], t7[q]);
   // --- the seam ---
@@ -237,7 +253,7 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
     const q = y * w + x;
     let hard = false, soft = false;
     for (const e of nbs(x, y)) {
-      if (e < 0 || own[e] < 0 || own[e] === own[q] || o.pieces[own[e]].air || (own[q] >= 0 && o.pieces[own[q]].air) || deep[e] <= deep[q] + 0.9) continue;
+      if (e < 0 || own[e] < 0 || own[e] === own[q] || o.pieces[own[e]].air || (own[q] >= 0 && (o.pieces[own[q]].air || o.pieces[own[q]].glow)) || deep[e] <= deep[q] + 0.9) continue;
       if (own[q] >= 0 && o.pieces[own[e]].group === o.pieces[own[q]].group) soft = true; else hard = true;
     }
     if (own[q] < 0) { if (hard) d[q] = K.ink; } else if (hard) d[q] = K.ink; else if (soft) d[q] = K.index(mat[q], t7[q] > 3 ? 1 : clamp(t7[q] - 2, 0, 1));
@@ -266,7 +282,8 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
     while (st.length) { const q = st.pop()!; for (const e of nbs(q % w, (q / w) | 0)) if (e >= 0 && !out[e] && !d[e]) { out[e] = 1; st.push(e); } }
     for (let q = 0; q < w * h; q++) if (!d[q] && out[q] && nbs(q % w, (q / w) | 0).some((e) => e >= 0 && flat[e])) d[q] = K.rim;
   }
-  return { w, h, x: ox, y: oy, d, eyes, flat };
+  const hearths = o.hearths.map((e) => { const p = pr(E(e.p)); return [p[0], p[1], e.r, e.a, e.c] as unknown as [number, number, number, number]; });
+  return { w, h, x: ox, y: oy, d, eyes, flat, hearths };
 }
 export { add, cross, dot, len, lerp3, mul, norm, sub };
 export type { V3 };
