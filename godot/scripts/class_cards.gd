@@ -113,7 +113,7 @@ func _ready() -> void:
 		var v = H["palette"][k]
 		if v is String and v.begins_with("#"):
 			P[k] = Color(v)
-	_hud = load("res://assets/hud/hud.png")
+	_hud = load(preload("res://scripts/items_anew.gd").file("res://assets/hud/hud.png"))
 	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, its switch on: Smoking's and Charging's stones, for their lines on the cards)
 	if ClassWords.on():
 		var cp: Array = H["pics"].get("word:culling", [0, 0, 24, 24, 12, 20])

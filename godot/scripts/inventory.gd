@@ -241,7 +241,7 @@ func _ready() -> void:
 	# (THE CLASS MELDS, class_melds.gd, their switch on: their names and colours; without them a meld held made every tile drawn of it
 	# an error, as hud.gd has them)
 	preload("res://scripts/class_melds.gd").add_hud(_hud)
-	_hud_tex = load("res://assets/hud/hud.png")
+	_hud_tex = load(preload("res://scripts/items_anew.gd").file("res://assets/hud/hud.png"))
 	_tal = TalentsPage.new(self, _hud["theme"], _hud["palette"])
 	_rb = RuneBag.new(self)
 	_ms = MeldStone.new(self)
@@ -2964,7 +2964,7 @@ func _button(r: Rect2, label: String, action: String, arg, color: Color) -> void
 func _icon(key: String, r: Rect2, alpha := 1.0) -> void:
 	var p: Dictionary = loot.pics[key]
 	var src: Rect2 = p["rect"]
-	var k := minf(r.size.x / src.size.x, r.size.y / src.size.y)
+	var k: float = preload("res://scripts/items_anew.gd").fit(src.size, r.size)
 	var d := src.size * k
 	draw_texture_rect_region(loot.sheet, Rect2(r.position + (r.size - d) / 2.0, d), src, Color(1, 1, 1, alpha))
 
