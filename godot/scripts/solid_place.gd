@@ -55,6 +55,8 @@ var sky_slides := Vector2(0.035, 0.03)
 ## (how far the wind lays the flames over, in dots; 0 indoors)
 var wind := 0.0
 const CLOUDS_WIDE := Vector2(2300, 1150)
+## (how it is asked whether a cloud is before the light, `under`: a place may have its own: what throws a shade there may be no cloud)
+var clouded := ""
 var _clouds: Image
 var _clouds_tex: Texture2D
 var _clouded: Array = []
@@ -293,7 +295,7 @@ func _mat(code: String) -> ShaderMaterial:
 	var clouds := open_sky and (code == STANDS or code == NUMBERS or code == CAST)
 	if open_sky and code == NUMBERS:
 		code = NUMBERS_OPEN
-	m.shader.code = code.replace("//CLOUDED", CLOUDED if clouds else "").replace("ROWS", "live > 0 ? 2 : (under(at) ? 1 : 0)" if clouds else "live > 0 ? 2 : 0").replace("DIM", "under(at) ? 0.3 : 1.0" if clouds else "1.0")
+	m.shader.code = code.replace("//CLOUDED", (clouded if clouded != "" else CLOUDED) if clouds else "").replace("ROWS", "live > 0 ? 2 : (under(at) ? 1 : 0)" if clouds else "live > 0 ? 2 : 0").replace("DIM", "under(at) ? 0.3 : 1.0" if clouds else "1.0")
 	if not code.contains("uniform vec3 shade"):
 		m.set_shader_parameter("tones", _tones)
 	if clouds:
@@ -1142,3 +1144,14 @@ func _burst(at: Vector2, n: int, fast: float) -> void:
 		var q := _rand(int(at.y) + i * 13, i)
 		var dust := i % 3 != 0
 		_bits.append([at + Vector2((r - 0.5) * 30.0, (q - 0.5) * 14.0), Vector2((r - 0.5) * fast, -fast * (0.3 + 0.7 * q) * (0.5 if dust else 1.0)), _t, 0.5 + 0.5 * q, 6.0 if dust else 3.0, Color(thrown, 0.45) if dust else thrown.lightened(0.3)])
+
+
+## All of it drawn on this layer of the screen (look.gd set_cull: the hall of a stronghold drawn in its stead while he is in it).
+func on_layer(v: int) -> void:
+	for n in _own + _deep + [_under, _flat, _cast, _air, _dais] + _flames.map(func(f): return f[1]):
+		if n != null and is_instance_valid(n):
+			n.visibility_layer = v
+	for m in _movers.values():
+		for st in m["steps"]:
+			for s in st:
+				s.visibility_layer = v

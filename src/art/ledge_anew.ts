@@ -1,0 +1,230 @@
+// THE LEDGE ROAD ANEW: floor 7 over a lit sea of cloud (behind PLACES_ANEW 7), made with the prison's tool (art/solid/world.ts) and its mountain of
+// slate (art/solid/slate.ts). The map is the game's own; this file says how the mountain stands round it and how it is lit; what is set down on it:
+// ledge_kit.ts; what lies beyond: ledge_deep.ts. Baked by tools/godot_solid.ts, drawn by godot/scripts/solid_place.gd and ledge_anew.gd.
+//   THE LIGHT COMES FROM BELOW, and it is white: the sun is behind the mountain, but the clouds under the road are lit and shine up. What looks down or out
+//     over the edge is bright, the lower the brighter; what looks up is cool slate violet. The road itself looks up: a middle violet grey.
+//   THE MOUNTAIN stands behind the road (up the screen) in great tilted plates, and falls from its edge into the cloud. The further he comes the lower
+//     it stands behind him, till at the eyrie there is none and the sky is all round. NOTHING OF IT HIDES ANYBODY (slate.ts, `cap`).
+import * as A from './solid/world';
+import { isFloor } from './solid/world';
+import * as G from './solid/land';
+import * as SL from './solid/slate';
+import type { Layout, RGB, Skin, Stuff } from './solid/world';
+import { h2, noise } from './solid/shapes';
+import type { Laid, Thing } from './king_tomb';
+import * as K from './ledge_kit';
+import { BONE, BRONZE, CLAY, CLOTH, CYAN, FEATHER, FIRE, GOLD, HIDE, HOLE, IRON, MIST, PINE, ROAD, ROPE, SKULL, SLATE, SNOW, STONE, WOOD } from './ledge_kit';
+
+const { S } = A;
+const mx = Math.max, mn = Math.min, ab = Math.abs;
+/** Nine tones a stuff, violet in the dark, white as cloud in the light. */
+const RAMPS: RGB[][] = [];
+RAMPS[ROAD] = [[26, 24, 52], [38, 36, 68], [54, 53, 90], [75, 74, 110], [97, 95, 130], [117, 116, 148], [142, 142, 167], [180, 180, 194], [216, 220, 228]];
+RAMPS[SLATE] = [[21, 23, 50], [32, 36, 70], [47, 53, 91], [66, 74, 113], [93, 103, 139], [128, 141, 170], [168, 182, 203], [209, 219, 231], [243, 247, 249]];
+RAMPS[SNOW] = [[56, 70, 118], [76, 94, 142], [100, 120, 166], [126, 146, 187], [152, 171, 206], [179, 196, 222], [206, 219, 236], [230, 238, 246], [250, 252, 254]];
+RAMPS[STONE] = [[28, 27, 54], [42, 42, 74], [60, 61, 96], [82, 84, 118], [108, 111, 142], [138, 142, 166], [172, 177, 194], [208, 213, 222], [240, 244, 246]];
+RAMPS[WOOD] = [[28, 25, 50], [43, 38, 67], [63, 54, 80], [87, 73, 90], [113, 96, 102], [143, 124, 119], [176, 157, 144], [211, 196, 180], [240, 232, 220]];
+RAMPS[IRON] = [[20, 20, 46], [31, 33, 64], [46, 50, 86], [64, 71, 108], [90, 98, 132], [122, 132, 160], [160, 171, 190], [204, 212, 222], [244, 248, 250]];
+RAMPS[ROPE] = [[42, 36, 62], [62, 52, 78], [86, 72, 90], [112, 95, 102], [140, 121, 116], [168, 149, 134], [196, 180, 160], [222, 211, 194], [244, 239, 228]];
+RAMPS[CLOTH] = [[26, 16, 52], [40, 24, 74], [58, 34, 94], [78, 46, 112], [102, 62, 130], [130, 86, 150], [162, 120, 174], [196, 164, 200], [228, 210, 230]];
+RAMPS[BONE] = [[54, 50, 86], [78, 74, 112], [104, 100, 134], [132, 127, 152], [160, 154, 168], [188, 182, 186], [212, 208, 204], [234, 232, 224], [252, 251, 244]];
+RAMPS[BRONZE] = [[28, 32, 54], [40, 48, 70], [56, 66, 84], [78, 86, 92], [108, 108, 96], [146, 136, 100], [186, 170, 116], [222, 210, 158], [248, 242, 212]];
+RAMPS[FIRE] = [[84, 16, 62], [132, 22, 76], [186, 34, 90], [226, 62, 104], [246, 106, 112], [254, 156, 120], [255, 200, 140], [255, 232, 184], [255, 250, 228]];
+RAMPS[MIST] = [[112, 128, 176], [130, 146, 190], [148, 164, 203], [166, 181, 214], [184, 197, 223], [201, 212, 232], [217, 225, 239], [232, 237, 246], [246, 248, 251]];
+RAMPS[GOLD] = [[50, 28, 62], [80, 44, 70], [116, 68, 72], [154, 98, 68], [190, 132, 68], [218, 166, 80], [238, 198, 108], [250, 224, 154], [255, 246, 208]];
+RAMPS[SKULL] = [[96, 12, 66], [128, 18, 76], [164, 24, 86], [198, 34, 96], [222, 50, 108], [238, 78, 122], [246, 112, 138], [252, 156, 164], [255, 206, 200]];
+RAMPS[FEATHER] = [[16, 14, 38], [24, 21, 50], [34, 30, 64], [46, 42, 80], [62, 58, 98], [84, 82, 122], [116, 118, 152], [160, 166, 190], [212, 218, 228]];
+RAMPS[HIDE] = [[34, 26, 54], [50, 38, 68], [70, 53, 80], [92, 70, 90], [116, 91, 102], [142, 116, 120], [170, 147, 146], [202, 185, 180], [232, 222, 216]];
+RAMPS[PINE] = [[14, 26, 50], [19, 37, 62], [26, 51, 74], [36, 67, 84], [51, 86, 94], [74, 110, 108], [106, 138, 128], [150, 176, 160], [204, 220, 206]];
+RAMPS[CLAY] = [[44, 28, 58], [66, 40, 72], [92, 56, 82], [120, 74, 88], [146, 96, 96], [172, 124, 112], [198, 158, 140], [224, 196, 180], [246, 232, 220]];
+RAMPS[HOLE] = [[13, 13, 34], [18, 19, 44], [25, 27, 56], [34, 37, 70], [46, 51, 88], [62, 69, 108], [84, 93, 132], [112, 123, 158], [150, 162, 190]];
+RAMPS[CYAN] = [[10, 70, 96], [12, 98, 124], [16, 128, 152], [24, 160, 180], [44, 192, 206], [84, 220, 228], [134, 240, 242], [190, 252, 250], [240, 255, 255]];
+
+// --- the way ---
+/** How far along the way each tile is (0 where he comes in, 1 at her nest), and its nearest neighbours off it. */
+let far: Float32Array = new Float32Array(0), open3: Uint8Array = new Uint8Array(0);
+let start = [0, 0], nest = [0, 0], hall = [0, 0], looks: number[][] = [];
+let bare: number[][] = [];
+const near2 = (x: number, y: number, p: number[]): number => Math.hypot(x - p[0], y - p[1]);
+export const along = (x: number, y: number): number => { const i = Math.floor(x), j = Math.floor(y); return i < 0 || j < 0 || i >= A.W || j >= A.H ? 0 : mx(0, far[j * A.W + i]); };
+function measureWay(L: Layout & { start: any; boss: any }): void {
+  const n = A.W * A.H, d = new Int32Array(n).fill(-1), q: number[] = [Math.floor(L.start.y) * A.W + Math.floor(L.start.x)];
+  d[q[0]] = 0;
+  for (let h = 0; h < q.length; h++) for (const e of [1, -1, A.W, -A.W, A.W + 1, A.W - 1, 1 - A.W, -1 - A.W]) { const c = q[h] + e; if (d[c] < 0 && isFloor(c % A.W, Math.floor(c / A.W))) { d[c] = d[q[h]] + 1; q.push(c); } }
+  const most = d[Math.floor(L.boss.y) * A.W + Math.floor(L.boss.x)];
+  far = new Float32Array(n).fill(-1);
+  for (const c of q) far[c] = mn(1, d[c] / most);
+  // (and what lies round it, fourteen tiles out, as the nearest of it)
+  let edge = q.slice();
+  for (let k = 0; k < 15; k++) { const next: number[] = []; for (const c of edge) for (const e of [1, -1, A.W, -A.W]) { const p = c + e; if (p >= 0 && p < n && far[p] < 0) { far[p] = far[c]; next.push(p); } } edge = next; }
+}
+/** How high the mountain stands behind the road, by how far he has come. */
+const HIGHS = [[0, 8.6], [0.16, 8.0], [0.34, 6.6], [0.52, 5.2], [0.68, 3.9], [0.8, 2.6], [0.9, 1.3], [0.955, 0]];
+function high(f: number): number { for (let i = 1; i < HIGHS.length; i++) if (f < HIGHS[i][0]) { const [a, p] = HIGHS[i - 1], [b, q] = HIGHS[i]; return p + ((q - p) * (f - a)) / (b - a); } return 0; }
+const isOpen = (x: number, y: number): boolean => { const i = Math.floor(x), j = Math.floor(y); return i >= 0 && j >= 0 && i < A.W && j < A.H && open3[j * A.W + i] === 1; };
+/** Whether a spot off the road is on the side of the drop. */
+const overDrop = (x: number, y: number): boolean => isOpen(x, y) || along(x, y) > 0.945 || G.sight(x, y, 1, 14) >= 13.5;
+const H0 = (x: number, y: number): number => high(along(x, y));
+/** Whether the middle of a plate lies in the mountain. */
+function inside(x: number, y: number, z: number, r: number): boolean {
+  const D = G.fromFloor(x, y);
+  if (D > 12.5) return false;
+  if (D === 0) return z < -0.4;
+  if (overDrop(x, y)) return z < 0.1 && D < 0.25 + 1.0 * noise(x * 0.42 + 5, y * 0.42 + z * 0.5, 21) - z * 0.2 + (r - 0.5) * 0.9;
+  if (z < 0) return D < 7 - (H0(x, y) < 3 ? 2 : 0);
+  for (const b of bare) if (near2(x, y, b) < b[2]) return false;
+  const H = high(along(x, y)), rise = mn(1, (D + 0.9) / 2.3), back = D > 6 ? (D - 6) * 0.9 : 0;
+  return z < H * rise * (0.62 + 0.72 * noise(x * 0.17, y * 0.17, 22)) + (r - 0.5) * 1.3 - back - (H < 0.4 ? 1 : 0);
+}
+
+/** The road's edge over the drop: blocks of the rock, as high as the road at it, lower the further out. */
+function edge(x: number, y: number, i: number, j: number): number {
+  const l = G.floorLine(x, y), r = h2(i + 500, j + 500, 23);
+  if (l > 1.5 || l < -1.6 || (l > 0.1 && !overDrop(x, y))) return -99;
+  if (l < 0.12) return 0;
+  return l < 0.42 ? (r < 0.55 ? 0 : -0.35) : l < 0.85 ? (r < 0.3 ? -0.35 : r < 0.7 ? -0.9 : -1.6) : r < 0.35 ? -1.6 : r < 0.7 ? -2.5 : -99;
+}
+// --- how it is worked ---
+/** The flags of the road: rows half a tile deep, each flag a half, one or (seldom) one and a half long; joints that end in a T. */
+type Bed = { x0: number; x1: number; y0: number; y1: number; r: number };
+const flags = new Map<number, Bed>();
+function flagAt(x: number, y: number): Bed {
+  const DP = 0.5, RUN = 8, j = Math.floor(y / DP), o = (j & 1) * 0.25 + Math.floor(h2(j, 3, 41) * RUN) / 2, u = (x + o) * 2, c = Math.floor(u / RUN), s = Math.floor(u - c * RUN), key = (j * 512 + c) * RUN + s, was = flags.get(key);
+  if (was) return was;
+  let a = 0, n = 0;
+  for (;;) { const q = h2(c * RUN + a, j, 42), l = mn(RUN - a, q < 0.42 ? 1 : q < 0.94 ? 2 : 3); if (s < a + l) { n = l; break; } a += l; }
+  const x0 = (c * RUN + a) / 2 - o, B = { x0, x1: x0 + n / 2, y0: j * DP, y1: (j + 1) * DP, r: h2(c * RUN + a, j, 43) };
+  flags.set(key, B);
+  return B;
+}
+let paths: number[][][] = [];
+const FL = 3.95; // (the road's own tone)
+function roadSkin(x: number, y: number): void {
+  S.m = ROAD;
+  const out = -G.floorLine(x, y), b = flagAt(x, y), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+  let v = 0;
+  // where everybody walks the slate is worn bare and paler, flag by flag; beside it trodden earth, on which only here and there a flag shows
+  let d = 9;
+  for (const l of paths[Math.floor(cy) * A.W + Math.floor(cx)] ?? []) { const ux = l[2] - l[0], uy = l[3] - l[1], t = mn(1, mx(0, ((cx - l[0]) * ux + (cy - l[1]) * uy) / (ux * ux + uy * uy || 1))); d = mn(d, near2(cx, cy, [l[0] + ux * t, l[1] + uy * t])); }
+  const wide = noise(cx * 0.21, cy * 0.21, 46), worn = d + (b.r - 0.5) * 1.1 < 1.3 + wide * 1.2, flag = worn || wide + (b.r - 0.5) * 0.35 > 0.64;
+  if (flag) {
+    v = worn ? 0.55 : 0.1;
+    v += b.r < 0.09 ? -0.8 : b.r > 0.965 ? 0.7 : 0;
+    const fx = x - b.x0, fy = y - b.y0, gx = b.x1 - x, gy = b.y1 - y;
+    if (mn(fx, fy, gx, gy) < 0.022) v -= 0.75; else if (mn(gx, gy) < 0.05) v += 0.35;
+  } else {
+    // (earth and fine scree, in two broad tones; a chip in it now and then)
+    const c = h2(Math.floor(x * 10), Math.floor(y * 10), 48);
+    v = b.r > 0.9 ? 0.2 : -0.15;
+    if (c > 0.975) v += 1.0; else if (c < 0.02) v -= 0.8;
+  }
+  // old snow at the mountain's foot, in drifts with a clear edge, blue; a rag of it out on the road now and then
+  const wall = ab(out) < 3 ? noise(x * 0.55, y * 0.55, 49) : 0, foot = out < 0.9 && !overDrop(x - 1.1, y - 1.1) && G.fromFloor(x - 0.8, y - 0.8) > 0;
+  if ((foot && out < (wall - 0.5) * 1.5 + (noise(x * 3.2, y * 3.2, 51) - 0.5) * 0.14) || false) { S.m = SNOW; v = noise(x * 1.7, y * 1.7, 51) > 0.6 ? 0.1 : -0.35; }
+  S.v = v;
+}
+function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: number, nz: number, what: number): void {
+  if (what !== 4 && what !== 1) { S.v = (noise(x * 2.4 + z, y * 2.4, 52) - 0.5) * 0.7; return; }
+  S.m = SLATE;
+  if (nz > 0.7 && ab(z) < 0.06 && G.floorLine(x, y) < 0.5) return roadSkin(x, y);
+  const [a, b, c, k] = SL.inBeds(x, y, z), up = nx * SL.UP[0] + ny * SL.UP[1] + nz * SL.UP[2];
+  if (up > 0.8) {
+    // THE BACK OF A BED: smooth; snow lies on it where it is broad, thick at its upper side, with a clear edge
+    // (as the wind left it: from the plate's upper side down, its lower edge torn along the plate)
+    const deep = SL.HIT.r * 1.5 - 0.42 + (z > 0 ? 0 : -0.35), t = SL.HIT.back + (noise(a * 1.3, k * 7.7, 53) - 0.5) * 0.36 + (noise(a * 5, k * 7.7, 59) - 0.5) * 0.1;
+    if (SL.HIT.plate === 1 && t < deep) { S.m = SNOW; S.v = t > deep - 0.13 ? 0.35 : -0.2; return; }
+    S.v = (noise(a * 0.5, k * 5.3, 54) - 0.5) * 0.9 + (h2(Math.floor(a / 0.9 + 400), Math.floor(b / 0.55 + 400), k) > 0.86 ? 0.45 : 0);
+    return;
+  }
+  // ITS BROKEN FRONT: leaves lying on one another, six to nine dots each, a few of them darker; upright cracks where it will split next
+  const leaf = 0.2, q = Math.floor(c / leaf), f = c / leaf - q, r = h2(q, k, 56), face = ab(nx * SL.ALONG[0] + ny * SL.ALONG[1] + nz * SL.ALONG[2]) > 0.6 ? b : a, wide = 0.7 + r * 0.7, i = Math.floor(face / wide + r * 7 + 300), g = (face / wide + r * 7 + 300 - i) * wide, one = h2(i, q + k * 9, 57);
+  let v = one < 0.12 ? -0.75 : one > 0.9 ? 0.5 : (r - 0.5) * 0.5;
+  const calm = noise(face * 0.4, c * 0.5 + k, 58) > 0.56;
+  if (!calm) { if (f < 0.14) v -= 0.75; else if (f > 0.84) v += 0.35; if (g < 0.03 && one > 0.35) v -= 0.8; }
+  S.v = v;
+}
+function otherSkin(m: number, x: number, y: number, z: number, nz: number): void {
+  S.v = nz > 0.5 ? 0 : 0.2;
+  if (m === FIRE || m === SKULL || m === CYAN) { S.glow = 5; return; }
+  if (m === HOLE) { S.glow = K.holeTone(x, y, z); return; }
+  if (m === WOOD || m === HIDE) { S.v += (noise((x + y) * 2.4, z * 2.4, 72) - 0.5) * 0.9; return; }
+  if (m === ROPE) { S.v += (ab((((x + y + z) * 8 + 90) % 1) - 0.5) - 0.25) * 1.6; return; }
+  if (m === IRON || m === GOLD || m === BRONZE) { S.gloss = 0.8; return; }
+  if (m === CLOTH) { S.v += (noise((x + y) * 5, 2, 73) - 0.5) * 1.3; return; }
+  if (m === PINE || m === FEATHER) S.v += (noise(x * 6, y * 6 + z * 4, 74) - 0.5) * 1.2;
+}
+// --- the light ---
+const norm = (a: number[]): number[] => { const l = Math.hypot(...a); return a.map((q) => q / l); };
+/** Whence the clouds shine: how a side is turned to them (well below); and along what line they are seen, over the road's edge (nearly level: the sea goes out to the sky's foot). */
+const GLOW = norm([0.64, 0.4, -0.62]), LINE = norm([0.62, 0.46, -0.17]), SKYWARD = norm([0.5, 0.3, 0.95]);
+function light(_x: number, _y: number, z: number, nx: number, ny: number, nz: number, flat: boolean, what: number, free: (dx: number, dy: number, dz: number, far: number, things?: boolean) => boolean): [number, number] {
+  if (flat) return [FL + 0.25, free(SKYWARD[0], SKYWARD[1], SKYWARD[2], 1.5, true) ? 0 : -0.95];
+  const f = nx * GLOW[0] + ny * GLOW[1] + nz * GLOW[2], thing = what === 3;
+  if (nz > 0.72) return [(thing ? 3.6 : 2.45) + 0.5 * mx(0, f + 0.35), 0];
+  const amb = 1.75 + 0.55 * mx(0, ny) + 0.5 * mx(0, nz);
+  if (f < 0.05) return [amb + (thing ? 0.7 : 0), 0];
+  const fall = z < 0 ? 1.06 : mx(0.5, 1 - z * 0.055);
+  if (free(LINE[0], LINE[1], LINE[2], 11)) return [amb, (1.2 + 3.3 * f) * fall];
+  return [amb + (thing ? 0.7 + 1.5 * f : 0.95 * f), 0];
+}
+/** How far down the cliff is seen before the cloud takes it. */
+const deepAt = (x: number, y: number): number => { let d = near2(x, y, hall) - 3; for (const l of looks) d = mn(d, near2(x, y, l)); const f = mx(0, mn(1, (d - 7) / 5)); return 1.35 + 1.45 * f; };
+const SKIN: Skin = {
+  water: SNOW, mist: MIST, floor: roadSkin, stone: stoneSkin, worked: [SLATE, SLATE, STONE], other: otherSkin, ripple: () => 0, sky: () => 4, land: SL.near, landAt: SL.landAt, light, within: () => false, crisp: true,
+  // (it is lost in the cloud: torn banks, the lower the whiter; sooner where one is to look out over the edge)
+  foot: (_k, x, y, z, nx) => {
+    const u = x - y, n = (noise(u * 0.3 + 7, z * 0.9 + (x + y) * 0.2, 91) - 0.5) * 1.7 + (noise(u * 1.1, z * 2.6, 92) - 0.5) * 0.6, k = (-z + n) / deepAt(x, y);
+    return k > 1.5 ? -1 : k > 1.32 ? 7 : k > 1.13 ? (nx > 0.5 ? 6 : 5) : k > 1 ? (nx > 0.5 ? 5 : 4) : 9;
+  },
+};
+
+// --- a laying ---
+export const stuffs = (): Stuff[] => RAMPS.map((tones, m) => ({ tones, steady: m === FIRE || m === SKULL || m === CYAN }));
+const EMBER: RGB[] = Array.from({ length: 9 }, () => [255, 200, 160]);
+export function paint(): void {
+  A.setLight(1.62, -0.62, 10.5, -5.4);
+  A.colours(stuffs(), EMBER, (c) => c);
+  // HER SHADOW (the colours' second row): what lies in it goes two tones down and to a deep violet; what burns, burns
+  for (const T of [A.CLOUD, A.CLOUD_DAY]) for (let i = 1; i < T.length; i++) {
+    const m = Math.floor((i - 1) / 9), t = (i - 1) % 9;
+    if (m === FIRE || m === SKULL || m === CYAN) { T[i] = A.NIGHT[i]; continue; }
+    const c = A.NIGHT[1 + m * 9 + mx(0, Math.round(t * 0.5 - 0.3))];
+    T[i] = [c[0] * 0.86, c[1] * 0.82, c[2] * 0.98].map(Math.round) as RGB;
+  }
+}
+export type Q = { name: string; layout: Layout; things: Thing[]; holds: any; boss: any; way: number[][] };
+export function layLedge(q: Q): Laid {
+  paint();
+  const L0 = q.layout as any, L = { ...L0, tiles: L0.tiles.slice(), cut: L0.cut.slice(), height: L0.height ?? new Array(L0.w * L0.h).fill(0), stair: L0.stair ?? new Array(L0.w * L0.h).fill(0) };
+  const W0 = L.w;
+  // (a stronghold's own hall has its own look and is not of this place)
+  for (const h of q.holds.holds) for (let j = h.inside.y - 6; j <= h.way.y + h.way.h + 3; j++) for (let i = h.inside.x - 4; i <= h.inside.x + h.inside.w + 3; i++) if (i >= 0 && i < W0 && j >= 0 && j < L.h) (L.tiles[j * W0 + i] = 0), (L.cut[j * W0 + i] = 0);
+  // (a tile nobody can step on, where nothing stands: it is not road but rock: a kerb, a ledge, the mountain's foot)
+  for (let j = 0; j < L.h; j++) for (let i = 0; i < W0; i++) { const c = j * W0 + i; if (L.tiles[c] === 1 && !L0.walk[c] && !q.things.some((t) => ab(t.x - i - 0.5) < 1.6 && ab(t.y - j - 0.5) < 1.6) && !(L0.props as any[]).some((p) => p.tx === i && p.ty === j)) { L.tiles[c] = 0; L.cut[c] = 0; } }
+  const drop = L0.tiles as number[];
+  for (let c = 0; c < L.tiles.length; c++) if (L.tiles[c] !== 1) L.tiles[c] = 0;
+  A.begin(L as Layout, SKIN, 2, undefined, () => [0, false]);
+  open3 = new Uint8Array(A.W * A.H);
+  for (let j = 0; j < L.h; j++) for (let i = 0; i < W0; i++) if (drop[j * W0 + i] === 3) open3[j * A.W + i] = 1;
+  start = [L0.start.x, L0.start.y]; hall = [L0.boss.x, L0.boss.y]; nest = [q.boss.perch.x, q.boss.perch.y]; looks = L0.lookouts.map((l: any) => [l.x, l.y]);
+  void start; void hall; void nest; void looks;
+  measureWay(L0);
+  G.measure();
+  flags.clear(); SL.forget();
+  paths = [];
+  const main = q.way.filter((_, i) => i % 6 === 0 || i === q.way.length - 1);
+  for (let i = 1; i < main.length; i++) { const p = [...main[i - 1], ...main[i]]; for (let j = Math.floor(mn(p[1], p[3]) - 3); j <= mx(p[1], p[3]) + 3; j++) for (let k = Math.floor(mn(p[0], p[2]) - 3); k <= mx(p[0], p[2]) + 3; k++) (paths[j * A.W + k] ??= []).push(p); }
+  bare = [];
+  SL.slate({ lean: 0.34, roll: 0.24, yaw: -0.26, thick: 1.4, long: 3.5, deep: 1.3, inside });
+  SL.edged(edge);
+  // THE BRIDGE hangs at an open edge about the middle of the way, away from the lookouts and the strongholds; HER HOARD lies at the mountain's foot in the last third
+  const clear = (x: number, y: number, r: number): boolean => q.things.every((t) => near2(x, y, [t.x, t.y]) > r) && (L0.props as any[]).every((p) => near2(x, y, [p.x, p.y]) > r) && q.holds.holds.every((h: any) => near2(x, y, [h.gx, h.gy]) > 9);
+  let bridge: number[] | null = null, hoard: number[] | null = null;
+  for (let k = 0; k < q.way.length && !bridge; k++) { const i = Math.round(q.way.length * 0.47) + (k & 1 ? -1 : 1) * (k >> 1), [x, y] = q.way[Math.max(0, Math.min(q.way.length - 1, i))]; if (looks.some((l) => near2(x, y, l) < 16)) continue; const e = K.edgeNear(x, y, 6, (a, b) => isOpen(a, b)); if (e && clear(e[0], e[1], 1.6)) bridge = e; }
+  // (`q.way` goes from the eyrie to where he comes in)
+  for (let k = 0; k < q.way.length && !hoard; k++) { const i = Math.round(q.way.length * 0.27) + (k & 1 ? -1 : 1) * (k >> 1), [x, y] = q.way[Math.max(0, Math.min(q.way.length - 1, i))]; for (let r = 0; r < 9; r += 0.25) { const a = x - r * 0.7071, b = y - r * 0.7071; if (G.fromFloor(a, b) > 1.3) { if (!overDrop(a, b) && clear(a, b, 2.6) && !looks.some((l) => near2(a, b, l) < 9)) hoard = [a, b]; break; } } }
+  if (hoard) bare.push([hoard[0], hoard[1], 2.5]);
+  const more = K.stand(q, { bridge, hoard });
+  A.seal();
+  return { movers: more.movers, more: { ...more.more, bridge, hoard, looks, perch: nest, way: q.way.filter((_, i) => i % 4 === 0).reverse() } } as unknown as Laid;
+}

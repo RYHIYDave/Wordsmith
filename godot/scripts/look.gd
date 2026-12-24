@@ -3819,6 +3819,8 @@ func set_cull(bit: int) -> void:
 	for c in stands.get_children():
 		if c.has_meta("look") and c.get_meta("look") == self:
 			c.visibility_layer = v
+	if anew != null:
+		anew.on_layer(v)
 
 
 static func _num(v, otherwise: float) -> float:
