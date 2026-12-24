@@ -123,6 +123,9 @@ for (const g of got) {
 writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens, at, groups }));
 const ink = new Uint8Array(256 * 4);
 INK.forEach((c, i) => { ink[(i + 1) * 4] = c & 255; ink[(i + 1) * 4 + 1] = (c >> 8) & 255; ink[(i + 1) * 4 + 2] = (c >> 16) & 255; ink[(i + 1) * 4 + 3] = c >>> 24; });
+// (NO COLOUR OF HIS STRONGER THAN 0.43, largest less smallest part, but what is in the glass: his brass, the red arm: so he stands beside the other bosses
+// as one hand's work: tools/physician_line_up.py measures it)
+{ const glass = new Set(JUICE.pale.map((c) => c.join())); for (let i = 0; i < ink.length; i += 4) { const c = [ink[i], ink[i + 1], ink[i + 2]], s = (Math.max(...c) - Math.min(...c)) / 255; if (s <= 0.44 || glass.has(c.join())) continue; const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; c.forEach((v, n) => { ink[i + n] = Math.round(l + ((v - l) * 0.43) / s); }); } }
 writeFileSync(path.join(dir, `${NAME}_ink.png`), encodePng(256, 1, Buffer.from(ink)));
 // (the same list with what is in the glass, and its light on him, red, green or blue)
 const packed = (c: readonly number[]): number => (c[0] | (c[1] << 8) | (c[2] << 16) | (255 << 24)) >>> 0;

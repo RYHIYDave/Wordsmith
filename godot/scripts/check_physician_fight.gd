@@ -2,6 +2,8 @@
 ##   `--what=poses`  each move from a chosen side, a picture at its moments (`--pose=rap` one alone; `--face=1,0`)
 ##   `--what=fight`  a whole fight, the Warrior of floor 14's test hero, by a player who finds each clever answer once (`--secs=`, `--life=` his life's share as
 ##                 it begins, `--seed=`, `--soundlog=<json>`: sfx_log.gd); filmed with --write-movie (tools/physician_fight_film.sh)
+##   `--what=hall`   his theatre with nobody in it, by the lamp's light, in his dark, and once the lamp is out
+##   `--what=alone`  his own pictures by themselves, clear round them, in the colours of the game's list (tools/physician_line_up.py)
 ##   `--what=burn`   burning, poisoned, chilled
 extends RefCounted
 
@@ -56,6 +58,10 @@ func run(main, hero, d: String) -> void:
 			await _fight()
 		"burn":
 			await _burn()
+		"alone":
+			await _alone()
+		"hall":
+			await _empty()
 		_:
 			await _poses()
 	print("PHFIGHT done")
@@ -70,6 +76,48 @@ func _quiet() -> void:
 	boss._cd = 99.0
 	for k in boss.h2.cds.size():
 		boss.h2.cds[k] = 99.0
+
+
+func _alone() -> void:
+	const All := preload("res://scripts/anew.gd")
+	_quiet()
+	for q in [["idle", 0], ["rap", 14], ["clubhit", 15]]:
+		boss.h2.act = null
+		boss.waits = true
+		var f: Dictionary = {}
+		for i in 200:
+			f = boss.art.frame(1.0, 0.0, q[0], q[1], true)
+			if f.get("tex") != null and boss.art.whole():
+				break
+			boss.art.want(q[0], boss.art.side_of(1.0, 0.0)[0])
+			await M.get_tree().process_frame
+		var s := Sprite2D.new()
+		s.texture = f["tex"]
+		s.material = preload("res://scripts/physician_anew.gd").ink(preload("res://scripts/physician_fight.gd").ink("red" if q[0] == "clubhit" else ""))
+		All.picture(s).save_png("%s/alone_%s.png" % [dir, q[0]])
+		s.free()
+
+
+func _empty() -> void:
+	_quiet()
+	boss.world = boss.h2.hall.home
+	h.world = boss.world + Vector2(1.0, 0.6)
+	h._place()
+	boss.h2.hall.lamp.visible = true
+	await M._wait(0.6)
+	var hall = boss.h2.hall
+	for q in ["light", "dark", "out"]:
+		if q == "dark":
+			hall.darken()
+		if q == "out":
+			hall.lamp.lit = false
+			hall.lamp.swings = false
+		await M._wait(1.6)
+		boss.visible = false
+		h.visible = false
+		await _snap("hall_" + q)
+		boss.visible = true
+		h.visible = true
 
 
 ## Each ail on him, standing, in a move and on all fours: a picture of each, and that it shows on him and hurts him.
@@ -195,13 +243,14 @@ var _was_act = null
 var _heard = null
 var _side := 1.0
 var _roll_in := 0.0
+var _buttons := 0
 
 
 func _go(way: Vector2) -> void:
 	# (away from him, but not out to the wall)
 	if boss != null and boss.h2 != null and boss.h2.hall != null and way.length() > 0.02:
 		var back: Vector2 = boss.h2.hall.home - h.world
-		if back.length() > 4.0:
+		if back.length() > 3.2:
 			way = way.normalized() + back.normalized() * 0.9
 	h.auto_dir = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.02 else Vector2.ZERO
 
@@ -359,7 +408,7 @@ func _play(_dt: float) -> void:
 		_side = -_side
 	# (and never out to the wall: far from the middle of the ward, on the hand that is nearer it, so that he comes back in)
 	var mid: Vector2 = hall.home - boss.world
-	if mid.length() > 2.6 and absf(mid.dot(across)) > 1.0:
+	if mid.length() > 1.8 and absf(mid.dot(across)) > 0.8:
 		_side = signf(mid.dot(across))
 	var spot: Vector2 = boss.world + across * _side * 1.4 + Vector2(1, 1).normalized() * 0.15
 	if not boss.mgr.clear(spot.x, spot.y, 0.3):
@@ -373,6 +422,7 @@ func _play(_dt: float) -> void:
 
 
 func _fight() -> void:
+	boss.world = boss.h2.hall.home if boss.h2.hall != null else boss.world
 	h.world = M._free_near(boss.world + Vector2(1, -1).normalized() * 5.6)
 	h._place()
 	h.life = h.max_life
@@ -386,11 +436,13 @@ func _fight() -> void:
 	# (the thumb's stick, untouched, would hold him still: this player's hands are the check's; the buttons stay on the glass)
 	if M._touch != null:
 		M._touch.set_process(false)
-	# (nothing left to learn: no button for it over the picture)
+	# (nothing left to learn, no point left to spend: no button for it over the picture; the names stand for talents that do nothing)
 	M.loot.taught = true
 	M.loot.meld_taught = true
 	M.loot.points = 0
 	M.loot.words = {}
+	for i in 40:
+		h.talents.append("filmed%d" % i)
 	if M._arg("first") != "":
 		# (`--first=red`: which colour his first needle has)
 		boss.h2.last_colour = "green" if M._arg("first") == "red" else "red"
@@ -418,6 +470,8 @@ func _fight() -> void:
 		var dt: float = M.get_process_delta_time()
 		t += dt
 		_roll_in -= dt
+		if M._hud != null and (M._hud._talent_button.size.x > 0.0 or M._hud._level_button.size.x > 0.0):
+			_buttons += 1
 		M.loot.points = 0
 		var now := 0
 		for x in boss.art.sheets:
@@ -440,6 +494,7 @@ func _fight() -> void:
 		if M._arg("trace") != "" and int(t * 30.0) % 20 == 0:
 			print("PHFIGHT trace %.1f: %.2f off, act '%s', attack %s, dir %s, uses %s, his life %d, waits %s" % [t, h.world.distance_to(boss.world), h._act, h.auto_attack, h.auto_dir, h.uses, boss.life, boss.waits])
 	print("PHFIGHT T %6.1f END %s; tally %s; flasks %d; least %d%%; his pictures held at most %.1f MB; longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", JSON.stringify(boss.h2.tally), flasks, roundi(100 * low), held / 1e6, slow])
+	print("PHFIGHT FRAMES WITH A BUTTON FOR A POINT: %d" % _buttons)
 	print("PHFIGHT DEAD AT %d" % Engine.get_process_frames())
 	h.auto_attack = false
 	var u := 0.0

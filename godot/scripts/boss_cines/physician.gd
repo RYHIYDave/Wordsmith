@@ -88,10 +88,18 @@ static func is_on(m) -> bool:
 		and FileAccess.file_exists(DIR + "/physician_bed.json")
 
 
+## (his theatre is laid: by its look, with a dark of its own; or painted anew, house_anew.gd, which has both the table and the dark: `scene_dark`)
+static func ready_in(look) -> bool:
+	return look.anew.has_method("scene_dark") if look.anew != null else (look._dark != null and not look._s_node.is_empty())
+
+
 ## THE TABLE MADE READY, as he is set down on his floor (act2/physician.gd spawned): one to a floor.
 static func make_ready(m) -> void:
 	# (HIS NEW FIGHT, off, has the same table and lamp, his entrance or none: physician_fight.gd)
 	if not is_on(m) and not (load("res://scripts/physician_fight.gd").on() and m.mgr != null and m.mgr.map != null and int(m.mgr.map.depth) == 14 and FileAccess.file_exists(DIR + "/physician_bed.json")):
+		return
+	# (the house painted anew has its own table, and his lamp hangs over it from the first: only his scene brings the other)
+	if not is_on(m) and m.mgr.main != null and m.mgr.main.look != null and m.mgr.main.look.anew != null:
 		return
 	var b := Bed.new()
 	b.m = m
@@ -290,7 +298,7 @@ class Bed extends Node:
 	func _process(_dt: float) -> void:
 		var own = load("res://scripts/boss_cines/physician.gd")
 		if _table == null:
-			if not is_instance_valid(m) or m.mgr.main == null or m.mgr.main.look == null or m.mgr.main.look._s_node.is_empty() or m.mgr.main.look._dark == null:
+			if not is_instance_valid(m) or m.mgr.main == null or m.mgr.main.look == null or not own.ready_in(m.mgr.main.look):
 				return
 			look = m.mgr.main.look
 			if look.has_meta("physician_bed"):
@@ -304,7 +312,8 @@ class Bed extends Node:
 		# (seen as the floor's own would be: not under the fog. While the scene is there the lamp is the scene's)
 		var seen: bool = not _own.get_meta("fog", false)
 		var free: bool = seen and (not is_instance_valid(m) or own.scene_of(m) == null) and not taken
-		_own.visible = false
+		if look.anew == null:
+			_own.visible = false
 		_table.visible = seen
 		_lamp.visible = free
 		_chain.visible = free
@@ -312,6 +321,12 @@ class Bed extends Node:
 			_glow.visible = free
 
 	func _make(own) -> void:
+		if look.anew != null:
+			# (THE HOUSE PAINTED ANEW: its own table is marked, and put away)
+			look.anew.hide_marked(true)
+			_own = look.anew
+			_things(own)
+			return
 		var items: Array = look.data["items"]
 		for i in mini(items.size(), look._s_node.size()):
 			if look._s_node[i] != null and not items[i].has("g") and Vector2(items[i]["x"], items[i]["y"]).distance_to(TABLE) < 0.8:
@@ -324,6 +339,9 @@ class Bed extends Node:
 			queue_free()
 			return
 		_own.set_meta("hid", true)
+		_things(own)
+
+	func _things(own) -> void:
 		var f: Array = own.figure("physician_bed")
 		_table = Sprite2D.new()
 		_lamp = Sprite2D.new()
@@ -390,7 +408,7 @@ class Scene extends Node:
 		if hero == null or not is_instance_valid(hero):
 			return
 		if _root == null:
-			if look._dark == null or look._s_node.is_empty():
+			if not _own().ready_in(look):
 				return
 			_make()
 		var c = m.cine
@@ -484,6 +502,9 @@ class Scene extends Node:
 	# --- the place's own dark ---
 
 	func _dark(k: float) -> void:
+		if look.anew != null:
+			look.anew.scene_dark(k, lamp)
+			return
 		var q: ShaderMaterial = look._dark.material
 		if _pool_was == null:
 			_pool_was = q.get_shader_parameter("pool")
@@ -685,6 +706,8 @@ class Scene extends Node:
 	# --- all of it given back ---
 
 	func _end() -> void:
+		if is_instance_valid(look) and look.anew != null:
+			look.anew.scene_dark(0.0, lamp)
 		if is_instance_valid(look) and look._dark != null and _pool_was != null:
 			look._dark.material.set_shader_parameter("dark_a", 0.8)
 			look._dark.material.set_shader_parameter("pool", _pool_was)

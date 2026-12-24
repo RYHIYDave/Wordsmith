@@ -69,6 +69,8 @@ var _glow_a := 0.0
 var _glow_at := Vector2.ZERO
 var _hand_t := -1.0
 var _dealt := 0
+var theatre := false
+var _bed_edge: ShaderMaterial
 var _tracks: Array = []
 var _puffs: Array = []
 var _puffed := 0.0
@@ -128,6 +130,10 @@ func begin(of, by, at: Vector2) -> void:
 	rules = by
 	home = at
 	_hero = m.mgr.hero
+	# (his theatre, floor 14 painted anew: the fight's middle is the open floor before the benches, his table at its edge)
+	theatre = m.mgr.main != null and m.mgr.main.look != null and m.mgr.main.look.anew != null
+	if theatre:
+		home = Vector2(46.0, 171.6)
 	name = "PhysicianHall"
 	m.mgr.stands.get_parent().add_child(self)
 	_floor = _Paint.new()
@@ -163,7 +169,11 @@ class _Paint extends Node2D:
 func _place_beds() -> void:
 	var way := Vector2(1, -1).normalized()
 	var spots: Array = []
-	for r in [5.0, 5.6, 4.4, 6.4]:
+	# (his theatre, floor 14 painted anew: a second row before the beds along the wall; the one on wheels across from it)
+	if theatre:
+		way = Vector2(1, 0)
+		spots = [Vector2(40.2, 175.0), Vector2(40.2, 178.3), Vector2(40.2, 181.6), Vector2(53.2, 179.5)]
+	for r in [] if not spots.is_empty() else [5.0, 5.6, 4.4, 6.4]:
 		for k in 16:
 			var p: Vector2 = home + Vector2.from_angle(k * TAU / 16.0 + 0.3) * r
 			var ok := true
@@ -177,10 +187,25 @@ func _place_beds() -> void:
 		var n := Node2D.new()
 		var s := Sprite2D.new()
 		n.add_child(s)
-		n.scale = Vector2.ONE * Fight.BIG
+		n.scale = Vector2.ONE * (1.0 if theatre and i < 3 else Fight.BIG)
 		m.mgr.stands.add_child(n)
-		beds.append({"n": n, "s": s, "at": at, "f": way if i % 2 == 0 else -way, "who": i < 3, "pic": "bed_lies" if i < 3 else "bed_flat", "stuck": false})
+		beds.append({"n": n, "s": s, "at": at, "f": way if i % 2 == 0 or way.y == 0.0 else -way, "who": i < 3, "pic": "bed_lies" if i < 3 else "bed_flat", "stuck": false})
 		_bed_shown(beds[i])
+	_bed_edge = ShaderMaterial.new()
+	_bed_edge.shader = Shader.new()
+	_bed_edge.shader.code = EDGED
+	beds[3]["s"].material = _bed_edge
+
+
+## The one on wheels has the cold edge he has, so that it is seen wherever he runs with it.
+const EDGED := """shader_type canvas_item;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	vec2 d = TEXTURE_PIXEL_SIZE;
+	bool out_ = texture(TEXTURE, UV + vec2(-1.2, -0.6) * d).a < 0.5 || texture(TEXTURE, UV + vec2(0.0, -1.3) * d).a < 0.5;
+	c.rgb = out_ ? mix(c.rgb, vec3(0.62, 0.84, 0.98), 0.8) : c.rgb;
+	COLOR = c * COLOR;
+}"""
 
 
 func _bed_shown(b: Dictionary) -> void:
@@ -277,6 +302,10 @@ var _table_found := false
 func _lamp_hung() -> void:
 	var Cine = load("res://scripts/boss_cines/physician.gd")
 	var look = m.mgr.main.look if m.mgr.main != null else null
+	if not _table_found and look != null and is_instance_valid(look) and look.anew != null and not look.has_meta("physician_bed"):
+		_table_found = true
+		if _end < 0.0:
+			lamp.position = Cine.TABLE * 2.0 + Vector2(0, 2)
 	if not _table_found and look != null and is_instance_valid(look) and look.has_meta("physician_bed") and is_instance_valid(look.get_meta("physician_bed")):
 		var b = look.get_meta("physician_bed")
 		if b._table != null:
@@ -736,13 +765,16 @@ func _process(dt: float) -> void:
 
 ## THE PICTURE A QUARTER NEARER while he fights: eased in as he wakes, out again once he is gone.
 const NEAR := 1.25
+## In his theatre a little less near, and looking up a little: the benches and the jars are behind him, not the near walls' heads.
+const NEAR_ANEW := 1.14
+const UP_ANEW := 74.0
 
 func _camera(dt: float) -> void:
 	var cam: Camera2D = _hero._cam
 	if cam == null or m.get("cine") != null:
 		return
 	var on: bool = _hero.alive and _hero.world.distance_to(m.world) < 14.0 and _end < 5.6
-	var want: float = NEAR if on else 1.0
+	var want: float = (NEAR_ANEW if theatre else NEAR) if on else 1.0
 	if _zoom == want and want == 1.0:
 		return
 	_zoom += (want - _zoom) * (1.0 - exp(-dt * 2.2))
@@ -754,6 +786,8 @@ func _camera(dt: float) -> void:
 	var to_ := Vector2.ZERO
 	if on and d.length() > 130.0 and _end < 0.0:
 		to_ = (d * 0.6 * clampf((d.length() - 130.0) / 130.0, 0.0, 1.0)).clamp(Vector2(-230, -105), Vector2(230, 70))
+	if theatre and on:
+		to_.y -= UP_ANEW
 	_lean += (to_ - _lean) * (1.0 - exp(-dt * 3.4))
 	cam.offset += _lean.round()
 
@@ -855,8 +889,17 @@ func _make_dark() -> ColorRect:
 
 
 func _dark_seen() -> void:
-	_dark_node.visible = lamp.visible
 	lamp.dark = dark
+	if theatre:
+		for i in 3:
+			beds[i]["s"].modulate = Color(0.86, 0.83, 0.97).lerp(Color(0.56, 0.55, 0.8), dark)
+	# (the house painted anew goes dark by itself, and all its glass burns on: house_anew.gd)
+	var house = m.mgr.main.look.anew if m.mgr.main != null and m.mgr.main.look != null else null
+	if house != null and house.has_method("ward_dark"):
+		_dark_node.visible = false
+		house.ward_dark(dark * (0.55 + 0.45 * lamp.glow), lamp.foot(), 360.0 if lamp.glow > 0.3 else 1.0)
+		return
+	_dark_node.visible = lamp.visible
 	if not _dark_node.visible:
 		return
 	_dark_node.position = _hero.position - _dark_node.size / 2.0

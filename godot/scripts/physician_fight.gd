@@ -60,6 +60,7 @@ uniform vec2 way = vec2(0.7, -0.7);
 uniform float lamp = 0.0;
 uniform float foot = 0.0;
 uniform float high = 44.0;
+uniform float cold = 0.85;
 bool none(sampler2D t, vec2 at) { return texelFetch(ink, ivec2(int(texture(t, at).r * 255.0 + 0.5), 0), 0).a < 0.5; }
 void fragment() {
 	if (cut_off(world)) {
@@ -72,6 +73,13 @@ void fragment() {
 		float k = none(TEXTURE, UV + d * 1.2) ? 0.95 : (none(TEXTURE, UV + d * 2.4) ? 0.85 : (none(TEXTURE, UV + d * 3.6) ? 0.45 : 0.0));
 		c.rgb = mix(c.rgb, k > 0.9 ? vec3(1.0, 0.72, 0.34) : vec3(1.0, 0.86, 0.55), k * lamp);
 	}
+	// (and one cold edge of his own on the other side, wherever he stands: the light of the glass)
+	if (cold > 0.0 && c.a > 0.5) {
+		vec2 e = vec2(-sign(way.x + 0.001) * 0.92, -0.38) * TEXTURE_PIXEL_SIZE;
+		float k = none(TEXTURE, UV + e * 1.2) ? 1.0 : (none(TEXTURE, UV + e * 2.4) ? 0.6 : 0.0);
+		c.rgb = mix(c.rgb, vec3(0.56, 0.78, 0.94), k * cold);
+	}
+	c.rgb *= mix(vec3(1.0), 1.0 / max(tint.rgb, vec3(0.3)), 0.6);
 	c *= tint;
 	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
 }
