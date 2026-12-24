@@ -514,17 +514,10 @@ function tails(c: Ctx, mat: number, len: number, flare: number, gap: number, n =
       const flat = add(top, add(mul(way, Math.sqrt(Math.max(1, far * far - Math.min(far * 0.95, drop) ** 2))), [0, 0, -Math.min(far * 0.95, drop)]));
       foot = lerp3(foot, flat, LIES);
     }
-    // (ROLLING: it goes over with him, wrapped round his tucked legs, and never under the floor)
-    if (WRAP > 0) {
-      const [hf, hl, hu] = s.hips, own = add(mul(hf, Math.cos(a)), mul(hl, Math.sin(a))), t2 = add(beltC, add(mul(hf, Math.cos(a) * rx), mul(hl, Math.sin(a) * ry)));
-      const f2 = add(t2, add(mul(hu, -len * 0.56), mul(own, 5.5)));
-      top = lerp3(top, t2, WRAP);
-      foot = lerp3(foot, f2, WRAP);
-      if (foot[2] < 1) foot = [foot[0], foot[1], 1];
-    }
     panels.push({ i, top, foot, dir });
   }
   if (SPUN) { flung(c, mat, panels, SPUN); return; }
+  if (WRAP > 0) { wrapped(c, mat, panels, beltC, WRAP); return; }
   panels.forEach(({ i, top, foot, dir }, k) => {
     const tg = norm(cross([0, 0, 1], dir));
     const along = norm(sub(foot, top));
@@ -544,8 +537,7 @@ function tails(c: Ctx, mat: number, len: number, flare: number, gap: number, n =
 const TORN = [1.02, 0.84, 1.0, 0.76, 0.95, 0.9, 1.04, 0.78, 0.98, 0.82, 1.03, 0.88];
 const CLOTH = 6;
 function flung(c: Ctx, mat: number, panels: { i: number; top: V3; foot: V3; dir: V3 }[], q: Spun): void {
-  const DUSTER = rampOf(LOOK.duster), lining = c.sc.mat({ ramp: DUSTER, paint: (h) => shadeOf(DUSTER, Math.min(h.tone, 3) - 2 + ((h.x + Math.floor(h.y / 2)) % 5 === 0 ? 1 : 0)) });
-  const { s, B } = c.w, legs: [V3, V3, number][] = [[s.hipL, s.kneeL, B.legR[0]], [s.kneeL, s.ankleL, B.legR[1] + 0.8], [s.hipR, s.kneeR, B.legR[0]], [s.kneeR, s.ankleR, B.legR[1] + 0.8], [s.ankleL, s.toeL, 1.6], [s.ankleR, s.toeR, 1.6]];
+  const lining = liningOf(c);
   const mid0 = mul(panels.reduce<V3>((a, o) => add(a, o.top), [0, 0, 0]), 1 / panels.length), on = Math.min(1, q.k / 0.35), step = 1 / CLOTH;
   const parts: typeof panels[] = [panels.filter((o) => o.i < 6), panels.filter((o) => o.i >= 6)];
   if ((q.third ?? 0) > 0) parts.splice(1, 1, panels.filter((o) => o.i >= 6 && o.i < 8), panels.filter((o) => o.i >= 8));
@@ -572,26 +564,55 @@ function flung(c: Ctx, mat: number, panels: { i: number; top: V3; foot: V3; dir:
       const C = mul(lines.reduce<V3>((a, l) => add(a, l[n]), [0, 0, 0]), 1 / lines.length), B0 = mul(lines.reduce<V3>((a, l) => add(a, l[n - 1]), [0, 0, 0]), 1 / lines.length), ax = norm(sub(C, B0)), phi = over * Math.pow((n - 1) / (CLOTH - 1), 1.4) * (Math.PI / 180);
       for (const l of lines) { const r = sub(l[n], C); l[n] = add(C, add(add(mul(r, Math.cos(phi)), mul(cross(ax, r), Math.sin(phi))), mul(ax, dot3(ax, r) * (1 - Math.cos(phi))))); }
     }
-    for (const l of lines) for (let n = 1; n <= CLOTH; n++) {
-      for (const [a, b, r] of legs) {
-        const d = sub(b, a), t = Math.max(0, Math.min(1, dot3(sub(l[n], a), d) / Math.max(0.01, dot3(d, d)))), g = sub(l[n], lerp3(a, b, t)), need = r + 1.1, now = Math.hypot(...g);
-        if (now < need && t > 0.12) { const o = norm(add([g[0], g[1], 0], mul(norm([l[n][0] - mid0[0], l[n][1] - mid0[1], 0], [1, 0, 0]), 0.6)), [1, 0, 0]); l[n] = add(l[n], mul(o, need - now)); }
+    sheet(c, mat, lining, lines, tail, on, mid0);
+  });
+}
+/**
+ * THE ROLL: THE COAT GOES OVER WITH HIM, `k` of the way: every run of it lies on him from his belt over his seat and round his tucked legs, drawn close; as he comes up it falls open, the front of
+ * it first and its back after it. With `k` nothing it is December's coat again.
+ */
+function wrapped(c: Ctx, mat: number, panels: { i: number; top: V3; foot: V3; dir: V3 }[], beltC: V3, k: number): void {
+  const [hf, hl, hu] = c.w.s.hips, { B, s } = c.w, lining = liningOf(c), n12 = 12;
+  const knees = lerp3(s.kneeL, s.kneeR, 0.5), feet = lerp3(s.ankleL, s.ankleR, 0.5), core = lerp3(s.pelvis, lerp3(knees, feet, 0.4), 0.5);
+  for (const half of [panels.filter((o) => o.i < 6), panels.filter((o) => o.i >= 6)]) {
+    const lines = half.map((o) => {
+      const a = (o.i / n12) * Math.PI * 2 + Math.PI / n12, back = (1 - Math.cos(a)) / 2, own = add(mul(hf, Math.cos(a) * (B.pelvisDeep + 1.1)), mul(hl, Math.sin(a) * (B.pelvisHalf + 1.0))), t2 = add(beltC, own);
+      const kk = ease01(Math.max(0, Math.min(1, k * 1.35 - 0.35 * (1 - back)))), r0 = sub(t2, core), to = norm(add(mul(sub(feet, core), 1), mul(hl, Math.sin(a) * 5.5)), mul(hu, -1));
+      const out: V3[] = [];
+      for (let n = 0; n <= CLOTH; n++) {
+        const v = n / CLOTH, d = norm(add(mul(norm(r0), 1 - v * 0.82), mul(to, v * 0.82))), far = Math.hypot(...r0) * (1 - v) + 10.5 * v, on = add(core, mul(d, Math.max(far, 9)));
+        out.push(lerp3(lerp3(o.top, o.foot, v), n ? on : t2, kk));
       }
-      if (l[n][2] < 0.9) l[n] = [l[n][0], l[n][1], 0.9];
-    }
-    lines.forEach((l, k) => {
-      for (let n = 0; n < CLOTH; n++) {
-        const a = l[n], b = l[n + 1], long = Math.hypot(...sub(b, a)), along = norm(sub(b, a), DOWN);
-        const m0 = lerp3(a, b, 0.5), nb = (lines[k + 1] ?? null) && lerp3(lines[k + 1][n], lines[k + 1][n + 1], 0.5), pb = (lines[k - 1] ?? null) && lerp3(lines[k - 1][n], lines[k - 1][n + 1], 0.5);
-        const side = nb && pb ? sub(nb, pb) : nb ? sub(nb, m0) : pb ? sub(m0, pb) : cross([0, 0, 1], tail[k].dir), nn = norm(cross(along, side), tail[k].dir), tg = norm(cross(nn, along));
-        let wide = 1.5; for (const o of [nb, pb]) if (o) wide = Math.max(wide, Math.min(4.6, 0.6 * Math.hypot(...sub(o, m0))));
-        // (the last piece of a run narrows: the hem is torn, not cut)
-        if (n === CLOTH - 1) wide = Math.max(1.3, wide * (1 - 0.32 * on * (tail[k].i % 2)));
-        const piece = tail[k].i % 2 ? 'skirt' : 'skirt2', half3: V3[] = [mul(along, long * 0.5 + 0.35), mul(tg, wide), mul(nn, 0.4)];
-        c.sc.box(mat, piece, add(m0, mul(nn, 0.25)), half3 as [V3, V3, V3], 0.3, 0.8, { tag: n === CLOTH - 1 ? 'hem' : 'cloth' });
-        c.sc.box(lining, piece, add(m0, mul(nn, -0.45)), [half3[0], mul(tg, wide * 0.97), mul(nn, 0.35)], 0.25, 0.3, { tag: 'lining' });
-      }
+      return out;
     });
+    sheet(c, mat, lining, lines, half, 0, mul(lines.reduce<V3>((a, l) => add(a, l[0]), [0, 0, 0]), 1 / lines.length));
+  }
+}
+const ease01 = (k: number): number => k * k * (3 - 2 * k);
+/** The coat's lining: his duster's own colour from within, dark. */
+const liningOf = (c: Ctx): number => { const DUSTER = rampOf(LOOK.duster); return c.sc.mat({ ramp: DUSTER, paint: (h) => shadeOf(DUSTER, Math.min(h.tone, 3) - 2 + ((h.x + Math.floor(h.y / 2)) % 5 === 0 ? 1 : 0)) }); };
+/** One piece of cloth, told as runs from the belt to the hem side by side: kept off his legs and above the floor, each bit turned to lie between its neighbours, the lining behind it. */
+function sheet(c: Ctx, mat: number, lining: number, lines: V3[][], tail: { i: number; dir: V3 }[], on: number, mid0: V3): void {
+  const { s, B } = c.w, legs: [V3, V3, number][] = [[s.hipL, s.kneeL, B.legR[0]], [s.kneeL, s.ankleL, B.legR[1] + 0.8], [s.hipR, s.kneeR, B.legR[0]], [s.kneeR, s.ankleR, B.legR[1] + 0.8], [s.ankleL, s.toeL, 1.6], [s.ankleR, s.toeR, 1.6]];
+  for (const l of lines) for (let n = 1; n <= CLOTH; n++) {
+    for (const [a, b, r] of legs) {
+      const d = sub(b, a), t = Math.max(0, Math.min(1, dot3(sub(l[n], a), d) / Math.max(0.01, dot3(d, d)))), g = sub(l[n], lerp3(a, b, t)), need = r + 1.1, now = Math.hypot(...g);
+      if (now < need && t > 0.12) { const o = norm(add([g[0], g[1], 0], mul(norm([l[n][0] - mid0[0], l[n][1] - mid0[1], 0], [1, 0, 0]), 0.6)), [1, 0, 0]); l[n] = add(l[n], mul(o, need - now)); }
+    }
+    if (l[n][2] < 0.9) l[n] = [l[n][0], l[n][1], 0.9];
+  }
+  lines.forEach((l, k) => {
+    for (let n = 0; n < CLOTH; n++) {
+      const a = l[n], b = l[n + 1], long = Math.hypot(...sub(b, a)), along = norm(sub(b, a), DOWN);
+      const m0 = lerp3(a, b, 0.5), nb = (lines[k + 1] ?? null) && lerp3(lines[k + 1][n], lines[k + 1][n + 1], 0.5), pb = (lines[k - 1] ?? null) && lerp3(lines[k - 1][n], lines[k - 1][n + 1], 0.5);
+      const side = nb && pb ? sub(nb, pb) : nb ? sub(nb, m0) : pb ? sub(m0, pb) : cross([0, 0, 1], tail[k].dir), nn = norm(cross(along, side), tail[k].dir), tg = norm(cross(nn, along));
+      let wide = 1.5; for (const o of [nb, pb]) if (o) wide = Math.max(wide, Math.min(4.6, 0.6 * Math.hypot(...sub(o, m0))));
+      // (the last piece of a run narrows: the hem is torn, not cut)
+      if (n === CLOTH - 1) wide = Math.max(1.3, wide * (1 - 0.32 * on * (tail[k].i % 2)));
+      const piece = tail[k].i % 2 ? 'skirt' : 'skirt2', half3: V3[] = [mul(along, long * 0.5 + 0.35), mul(tg, wide), mul(nn, 0.4)];
+      c.sc.box(mat, piece, add(m0, mul(nn, 0.25)), half3 as [V3, V3, V3], 0.3, 0.8, { tag: n === CLOTH - 1 ? 'hem' : 'cloth' });
+      c.sc.box(lining, piece, add(m0, mul(nn, -0.45)), [half3[0], mul(tg, wide * 0.97), mul(nn, 0.35)], 0.25, 0.3, { tag: 'lining' });
+    }
   });
 }
 
@@ -1311,8 +1332,11 @@ export function duelist(m: Moment): Made {
   legsAndBoots(c, rampOf(LOOK.trousers), rampOf(LOOK.boots), true, 0.7);
   spurs(c, SILVER, true);
   gunBelt(c, LEATHER_D, null, SILVER, 0.85, 1.4);
-  holster(c, 1, LEATHER_D, false, LOOK.wand, true);
-  holster(c, -1, LEATHER_D, false, LOOK.wand, true);
+  // (rolling, his coat is wrapped round them)
+  if (WRAP < 0.15) {
+    holster(c, 1, LEATHER_D, false, LOOK.wand, true);
+    holster(c, -1, LEATHER_D, false, LOOK.wand, true);
+  }
   const duster = c.mat(DUSTER, both(sigils(['panel', 'coat', 'cloth', 'hem'], 0.5, 8), (h) => ((h.x + Math.floor(h.y / 2)) % 7 === 0 ? shadeOf(DUSTER, h.tone - 1) : null)));
   upperWear(c, duster, 1.0, 'full', 5.2, 0.85);
   tails(c, duster, 24 * (SS_TALL / 57), 4.6, 0.6, 12, m.sway);

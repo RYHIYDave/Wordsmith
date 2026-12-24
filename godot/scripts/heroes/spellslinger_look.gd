@@ -86,9 +86,33 @@ func _dust_goes(dt: float) -> void:
 			_dust_next += 0.042
 			var f: float = kit.whirling
 			_dust_at(_boot(SWEEPS, f), (Vector2.from_angle(f) + Vector2.from_angle(f + PI / 2.0) * 0.7).normalized(), 0.75 + 0.45 * fposmod(_dust_n * 0.618, 1.0))
+	_dust_of_roll()
 	dirt.visible = not _dusts.is_empty()
 	if had or dirt.visible:
 		dirt.queue_redraw()
+
+
+## The roll: dust where his shoulder meets the floor, and again where his boots come down (seconds into it; the way it rolls on is his own). One who is gone and there again throws none.
+const ROLL_DUST := [0.09, 0.23]
+var _rolled := 9.0
+
+
+func _dust_of_roll() -> void:
+	var roll = kit.h.roll
+	if roll == null or not roll.active() or str(roll.mv.get("kind", "")) == "rollblink":
+		_rolled = 9.0
+		return
+	var t: float = float(roll.mv["t"]) * 0.3 / maxf(0.01, float(roll.mv.get("dur", 0.3)))
+	if t < _rolled:
+		_rolled = 0.0
+	var way: Vector2 = Vector2(roll.mv.get("dir", Vector2.from_angle(kit.SIDE_WAY[kit.h._side] * TAU / 8.0)))
+	for i in 2:
+		if _rolled < ROLL_DUST[i] and t >= ROLL_DUST[i]:
+			for j in 5:
+				# (the shoulder's rolls after him; the boots' goes out to both sides from under them)
+				var a := way.angle() + ((j - 2) * 0.62 if i == 0 else (PI * 0.42 + (j / 2) * 0.5) * (1 if j % 2 else -1))
+				_dust_at(kit.h.world + Vector2.from_angle(a) * (0.1 if i == 0 else 0.34), Vector2.from_angle(a), 0.8 + 0.35 * fposmod(j * 0.618, 1.0))
+	_rolled = t
 
 
 ## One curl of it: three rounds, each smaller than the one before it, rolling the way they were thrown, the first up and over in front; their tops in the light, their feet in shade; they shrink

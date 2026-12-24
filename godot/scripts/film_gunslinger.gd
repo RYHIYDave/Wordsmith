@@ -270,9 +270,39 @@ func _whirls(secs: float, after: float, goes := Vector2.ZERO) -> void:
 	_clear_waits()
 
 
+## HOW MUCH OF HIM IS HELD, told each half second. A sheet is let go of 6 seconds after it was last wanted, by the clock; a film is made slower than it runs, so it is reckoned here in the
+## film's own seconds: every sheet wanted in the last 6, in bytes as the game holds them.
+var _weighed := {}
+var _was_used := {}
+var _wanted_at := {}
+
+
+func _weighs() -> void:
+	var f := Engine.get_process_frames()
+	if h.art == null:
+		return
+	for q in h.art._ptex:
+		if not _weighed.has(q):
+			_weighed[q] = (h.art._ptex[q] as Texture2D).get_image().get_data().size()
+		if int(h.art._pused.get(q, 0)) != int(_was_used.get(q, 0)):
+			_was_used[q] = int(h.art._pused.get(q, 0))
+			_wanted_at[q] = f
+	if f % 15 != 0:
+		return
+	var sum := 0
+	var of := {}
+	for q in _wanted_at:
+		if f - int(_wanted_at[q]) <= int(30.0 * h.art.PACK_KEEP / 1000.0) + 30:
+			sum += int(_weighed[q])
+			var l: String = str(h.art._packs[q]["sheet"]).get_slice("-", 1)
+			of[l] = int(of.get(l, 0)) + 1
+	print("HELD %d %.2f MB %s" % [f, sum / 1048576.0, of])
+
+
 ## ALL OF HIM, on the canyon's open ground: he stands, glides, shoots six and reloads, fans, rolls, whirls twice among those who come at him from all round, and falls.
 func _all(tell: Callable) -> void:
 	preload("res://scripts/hud.gd").FILM_CLEAR = true
+	M.get_tree().process_frame.connect(_weighs)
 	var walk := Vector2(0.3, 0.9).normalized() * 0.24
 	await _goes(-walk, 1.6)
 	h._turn(side)
@@ -337,4 +367,5 @@ func _all(tell: Callable) -> void:
 	print("SOUNDS ", JSON.stringify(h.sfx.told))
 	h.sfx.told = null
 	h.alive = true
+	M.get_tree().process_frame.disconnect(_weighs)
 	M.get_tree().process_frame.disconnect(_still)

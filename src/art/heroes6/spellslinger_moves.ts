@@ -1031,6 +1031,8 @@ export function reloadRunAt(t: number, quick: number): Moment {
   p.twist = (g.pose.twist as number) * 0.45 + ((r.pose.twist as number) ?? 0);
   return { ...r, pose: p, sway: g.sway, fx: (c, at) => reloadLights(c, at, t, (q) => reloadRunAt(q, quick), RUN_CARRY / quick) };
 }
+/** From one way a wand points to another, by way of straight up before him. */
+const rolledUp = (a: V3, b: V3, k: number): V3 => { const top = norm([0.3, 0, 1]), q = slerp(a, top, Math.min(1, k * 1.7)); return slerp(q, b, ease(Math.max(0, (k - 0.35) / 0.65))); };
 /** HOME: out of his shooting stance back into the coil he stands in, `u` 0 to 1: the wands rolled up before him, the far forearm laid first, the near one over it, each foot set by a small step. */
 export function homeAt(u: number): Moment {
   const a = { ...standing(SS_B), ...FIGHT } as Posed, z = idleAt(0), b = { ...standing(SS_B), ...z.pose } as Posed, k = ease(u), p: Record<string, number> = {};
@@ -1042,7 +1044,8 @@ export function homeAt(u: number): Moment {
   p.lfz += 1.3 * Math.sin(Math.PI * Math.min(1, u * 2)); p.rfz += 1.3 * Math.sin(Math.PI * Math.max(0, u * 2 - 1));
   return {
     pose: p as Partial<Bones>, orbit: 0, sway: lerp3([-1.2 * T, 0, 0.6 * T], z.sway, k),
-    aimL: (c, d) => slerp(aim3('ready', 1, c), z.aimL(c, d), kl), aimR: (c, d) => slerp(aim3('ready', -1, c), z.aimR(c, d), kr),
+    // (each wand goes UP before him and over into its place, never swung aside past what he looks at)
+    aimL: (c, d) => rolledUp(aim3('ready', 1, c), z.aimL(c, d), kl), aimR: (c, d) => rolledUp(aim3('ready', -1, c), z.aimR(c, d), kr),
   };
 }
 /** THE BULLET, alone: a streak along `dir`, its head at the canvas's own point; `i` one of three pictures of it. */

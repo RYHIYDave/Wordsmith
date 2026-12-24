@@ -313,15 +313,31 @@ export function hitAt(t: number): Moment {
   };
 }
 
-/** ON THE SPOT: his roll with its way forward taken out (the game carries him). `t` as rollAt's. */
+/**
+ * THE ROLL AS THE GAME HOLDS IT (it carries him on itself, so he stays over the picture's own point): his chin on his chest and his back round, both wands crossed before it from the moment he goes
+ * down till he is up, his coat round him. He goes over his shoulders ON the floor: never through it.
+ */
 export function rollHere(t: number): Moment {
-  const m = rollAt(t), p = { ...m.pose }, go = ROLL_FROM + ROLL_GO * (t < ROLL.over ? 0.85 * ease(t / ROLL.over) : 0.85 + 0.15 * rise(t, ROLL.rise, ROLL_LONG - 0.04));
-  for (const k of ['px', 'lfx', 'rfx'] as const) p[k] = (p[k] as number) - go;
-  // (no wand through the floor as he goes over: turned up along it)
-  const over = (left: boolean, aim: Moment['aimL']): Moment['aimL'] => (c, d) => { const a = norm(aim(c, d)), z = left ? c.w.s.handL[2] : c.w.s.handR[2], least = Math.min(0.9, (2.2 - z) / 12.5); return a[2] >= least ? a : norm([a[0], a[1], 0].map((v) => v * Math.sqrt(1 - least * least) / Math.max(0.05, Math.hypot(a[0], a[1]))).map((v, i) => (i === 2 ? least : v)) as unknown as V3); };
-  for (const k of ['aimL', 'aimR'] as const) m[k] = over(k === 'aimL', m[k]);
-  const cap = t > 0.1 && t < 0.3 ? 95 : 62;
-  return { ...m, capL: cap, capR: cap, pose: p, wrap: rise(t, 0.02, 0.16) * (1 - rise(t, 0.5, 0.98)) };
+  const m = rollAt(t), p = { ...m.pose } as Record<string, number>, go = ROLL_FROM + ROLL_GO * (t < ROLL.over ? 0.85 * ease(t / ROLL.over) : 0.85 + 0.15 * rise(t, ROLL.rise, ROLL_LONG - 0.04));
+  for (const k of ['px', 'lfx', 'rfx']) p[k] -= go;
+  const round = Math.sin(Math.PI * Math.max(0, Math.min(1, (t - 0.03) / 0.47)));
+  p.bend += 24 * round; p.hunch = (p.hunch ?? 0) + 16 * round; p.faceUp -= 34 * round;
+  // (his hands: at his hips, drawn in crossed over his chest, and home again as he comes up)
+  const held = rise(t, 0.02, 0.13) * (1 - rise(t, 0.42, 0.54)), put = (lh: V3, rh: V3, how: 0 | 1): Record<string, number> => ({ ...p, lhIn: how, lhx: lh[0], lhy: lh[1], lhz: lh[2], rhIn: how, rhx: rh[0], rhy: rh[1], rhz: rh[2] });
+  const from = (q: Record<string, number>): [V3, V3] => { const s = solve(SS_B, { ...standing(SS_B), ...q } as unknown as Posed); return [sub(s.handL, s.shoulderL), sub(s.handR, s.shoulderR)]; };
+  const a = from(put(readyH(1), readyH(-1), 1)), b = from(put([5.0 * T, -5.0 * T, -7.4 * T], [8.4 * T, 5.4 * T, -3.6 * T], 0));
+  const pose = put(lerp3(a[0], b[0], held), lerp3(a[1], b[1], held), 1);
+  const aimOf = (side: 1 | -1) => (c: Ctx): V3 => slerp(readyAim(side)(c), inChest(c, [0.25, -side * 0.9, 0.42]), held);
+  // (as low as he may be: the lowest of his hat, his head, his back, his arms and his wands lies on the floor)
+  const s = solve(SS_B, { ...standing(SS_B), ...pose } as unknown as Posed), [hf, hl, hu] = s.face, tips = [tipOf(pose, false, aimOf(1)), tipOf(pose, true, aimOf(-1))];
+  const low: [V3, number][] = [[add(s.head, mul(hu, 8.5)), 2.5], [add(s.head, mul(hf, 8.5)), 1], [add(s.head, mul(hf, -7)), 1], [add(s.head, mul(hl, 7.5)), 1], [add(s.head, mul(hl, -7.5)), 1], [s.neck, 3], [s.shoulderL, 3.4], [s.shoulderR, 3.4], [s.ribs, 6], [s.waist, 5.5], [s.pelvis, 5.5], [s.elbowL, 2.2], [s.elbowR, 2.2], [s.handL, 2.2], [s.handR, 2.2], [tips[0], 1.6], [tips[1], 1.6]];
+  const up = Math.max(0, ...low.map(([q, r]) => r - q[2]));
+  if (up > 0) for (const k of t > 0.12 && t < 0.47 ? ['pz', 'lfz', 'rfz'] : ['pz']) pose[k] += up;
+  return {
+    ...m, pose: pose as Partial<Bones>, aimL: aimOf(1), aimR: aimOf(-1), capL: 62, capR: 62, sway: mul(m.sway as V3, 1 - held), wrap: rise(t, 0.02, 0.13) * (1 - rise(t, 0.4, 0.96)), spun: t > 0.9 ? { k: 0.36 * (1 - rise(t, 0.94, 1.11)), lag: 0, apart: 14 } : undefined,
+    // (what light his wands leave behind them as they go over with him, never under the floor)
+    fx: (c, at) => { if (t > ROLL.dive && t < ROLL.over) for (const [n, q] of [at.tipL, at.tipR].entries()) for (let i = 1; i < 4; i++) spark(c, [q[0] - i * 2.4, q[1] + rnd(i, 61 + n) * 1.2, Math.max(1.2, q[2] + i * 0.7)], 0.62 - 0.1 * i, i === 1 ? 2 : 0, 0.25); },
+  };
 }
 
 /** STRUCK FROM BEHIND: his chest is thrown forward and his head back, both wands flung wide and low; he catches himself over his front knee and comes up again. His feet do not move. */
