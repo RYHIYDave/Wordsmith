@@ -966,7 +966,20 @@ func _open_checks(f: int, nm: String, L: Dictionary, got: PackedInt32Array, w: i
 			fixed.append("the carvers' floor and the Foreman in it, the spoil pit, the quarry's lookout")
 	if f == 7:
 		var sky = M.look._sky_node if M.look != null else null
-		if sky == null or (sky.views as Array).size() != 3 or (sky.view_tex as Array).any(func(t): return t == null):
+		# (THE LEDGE ROAD ANEW, ledge_anew.gd: it draws the same views itself, in the torn cloud; each is made here once)
+		var solid = M.prison_anew if M.prison_anew != null and "_views" in M.prison_anew else null
+		if solid != null:
+			var seen: Array = (solid._views as Array).filter(func(v): return not v.has("town"))
+			var made: Array = seen.filter(func(v):
+				var s: Sprite2D = solid._view_of(v)
+				var good: bool = s.texture != null and not s.texture.get_image().is_invisible()
+				s.queue_free()
+				return good)
+			if seen.size() != 3 or made.size() != 3:
+				problems.append("the torn cloud's three views: %d told, %d made" % [seen.size(), made.size()])
+			else:
+				fixed.append("the three lookouts' views of the town in the torn cloud")
+		elif sky == null or (sky.views as Array).size() != 3 or (sky.view_tex as Array).any(func(t): return t == null):
 			problems.append("the sky and its three lookouts' views: %s" % ("none" if sky == null else str((sky.views as Array).size())))
 		else:
 			fixed.append("the sky and the three lookouts' views of the town")

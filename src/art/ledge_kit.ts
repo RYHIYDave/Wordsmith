@@ -270,11 +270,29 @@ function thing(t: Thing): void {
 /** What hangs on the mountain's foot over the road: iron rings with a chain, ice, a nest stuffed in a cleft. Hung where the rock is met above the spot. */
 function onWall(t: Thing): void {
   const s = Math.round(t.x * 31 + t.y * 17);
+  if (t.what === 'icicles in the wall') {
+    // (each from a lip of the rock where one juts out over nothing, going in from the road: the first that is met overhead)
+    for (let i = 0; i < 16; i++) {
+      const a = (i - 7.5) * 0.17 + (h2(i, s, 3) - 0.5) * 0.08;
+      if (h2(i, s, 4) < 0.35) continue;
+      let hung = false;
+      for (let r = 0; r < 3.4 && !hung; r += 0.08) {
+        const p = t.x + 0.6 + a - r * 0.7071, q = t.y + 0.6 - a - r * 0.7071;
+        if (SL.near(p, q, 0.5) < 0.03) break;
+        for (let z = 0.6; z < 3.4; z += 0.05) if (SL.near(p, q, z) < 0.03) {
+          const l = (0.2 + 0.75 * h2(i, s) * h2(i, s, 2)) * mn(1, z * 0.6);
+          put((x, y, c) => mx(hy(x - p, y - q) - 0.05 * mx(0, (c - z + l) / l), c - z - 0.03, z - l - c) * 0.7, SNOW, [p - 0.07, q - 0.07, z - l, p + 0.07, q + 0.07, z + 0.03], false, 0, () => 1.4);
+          hung = true;
+          break;
+        }
+      }
+    }
+    return;
+  }
   // (from over the road toward the rock, a step at a time)
   let X = t.x, Y = t.y, z0 = 1.5;
   for (let i = 0; i < 24 && SL.near(X, Y, z0) > 0.05; i++) (X -= 0.12), (Y -= 0.12);
-  if (SL.near(X, Y, z0) > 0.05 || SL.near(X - 0.1, Y - 0.1, t.what === 'icicles in the wall' ? 1.95 : 1.7) > 0.1) return; // (the mountain is no higher than that there)
-  if (t.what === 'icicles in the wall') { for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.13, l = 0.25 + 0.6 * h2(i, s); let p = X + a, q = Y - a; for (let k = 0; k < 8 && SL.near(p, q, 1.9) > 0.04; k++) (p -= 0.06), (q -= 0.06); put((x, y, z) => mx(hy(x - p - 0.05, y - q - 0.05) - 0.055 * mx(0, (z - 1.95 + l) / l), z - 1.95) * 0.7, SNOW, round(p + 0.05, q + 0.05, 0.1, 1.95 - l, 1.96), false, 0, () => 1.2); } return; }
+  if (SL.near(X, Y, z0) > 0.05 || SL.near(X - 0.1, Y - 0.1, 1.7) > 0.1) return; // (the mountain is no higher than that there)
   if (t.what === 'iron rings in the wall') { for (const a of [-0.35, 0.35]) put((x, y, z) => { const u = ((x - X - a) - (y - Y + a)) * 0.7071, w = ((x - X - a) + (y - Y + a)) * 0.7071 - 0.1; return mn(hy(hy(u, z - 1.5) - 0.13, w) - 0.03, mx(oct(u, z - 1.64, 0.05), ab(w) - 0.14)); }, IRON, round(X + a, Y - a, 0.32, 1.2, 1.8), false); put((x, y, z) => { const u = ((x - X) - (y - Y)) * 0.7071, w = ((x - X) + (y - Y)) * 0.7071 - 0.12, t0 = mx(-0.5, mn(0.5, u)); return hy(u - t0, w, z - 1.02 - t0 * t0 * 1.4) - 0.03 - 0.014 * (Math.floor(u * 11 + 50) & 1); }, IRON, round(X, Y, 0.6, 0.9, 1.5), false); return; }
   for (const p of nest(X + 0.1, Y + 0.1, 0.42, 0.3, 0, s)) A.add({ ...p, stand: false, f: (x, y, z) => (p.f as F3)(x, y, z - 1.3), v: p.v && ((x, y, z) => p.v!(x, y, z - 1.3)), box: [p.box[0], p.box[1], 1.3, p.box[3], p.box[4], p.box[5] + 1.3] });
 }
@@ -353,6 +371,15 @@ export function edgeNear(x0: number, y0: number, R: number, open: (x: number, y:
     if (ok && q < least) (least = q), (best = [x, y]);
   }
   return best;
+}
+
+/** Broken slate slid down against the mountain's foot: flat leaves on one another, the big ones furthest out. Out of such the small ones come. */
+export function scree(X: number, Y: number, R: number, s: number): void {
+  put((x, y, z) => { const r = hy(x - X, y - Y); return mx((z - R * 0.42 * (1 - r / R) - 0.05 * noise(x * 5, y * 5, s)) * 0.7, r - R, -z); }, SLATE, round(X, Y, R, 0, R * 0.5), false, 0, (x, y) => (noise(x * 6, y * 6, 8) - 0.5) * 1.8);
+  for (let i = 0; i < 26; i++) {
+    const a = h2(i, s, 51) * 6.283, q = R * (0.1 + 1.0 * Math.sqrt(h2(i, s, 52))), r = 0.07 + 0.13 * h2(i, s, 53) * (0.5 + q / R), x0 = X + Math.cos(a) * q, y0 = Y + Math.sin(a) * q, z0 = mx(0, R * 0.42 * (1 - q / R)) + 0.03, t = h2(i, s, 54) * 3, c = Math.cos(t), g = Math.sin(t), l = (h2(i, s, 55) - 0.5) * 0.7;
+    put((x, y, z) => { const u = (x - x0) * c + (y - y0) * g, w = -(x - x0) * g + (y - y0) * c; return mx(ab(u) - r * 1.4, ab(w) - r, ab(z - z0 - u * l) - 0.045, (ab(u) + ab(w)) * 0.7071 - r * 1.35); }, h2(i, s, 56) < 0.14 ? SNOW : SLATE, [x0 - r * 1.7, y0 - r * 1.7, 0, x0 + r * 1.7, y0 + r * 1.7, z0 + 0.3], false, 0, () => (h2(i, s, 57) - 0.3) * 1.8);
+  }
 }
 
 /** All of it stood in the place; what moves, handed back. */

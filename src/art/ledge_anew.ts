@@ -73,6 +73,8 @@ function inside(x: number, y: number, z: number, r: number): boolean {
   if (D > 12.5) return false;
   if (D === 0) return z < -0.4;
   if (overDrop(x, y)) return !(sheer && near2(x, y, sheer) < 3.4 && z > -4.6) && z < 0.1 && D < 0.25 + 1.0 * noise(x * 0.42 + 5, y * 0.42 + z * 0.5, 21) - z * 0.2 + (r - 0.5) * 0.9;
+  // (the lower it is the narrower: none of it hangs in the sky behind by itself)
+  if (D > mn(6.3, 1.4 + H0(x, y) * 0.8)) return false;
   if (z < 0) return D < 7 - (H0(x, y) < 3 ? 2 : 0);
   for (const b of bare) if (near2(x, y, b) < b[2]) return false;
   const H = high(along(x, y)), rise = mn(1, (D + 0.9) / 2.3), back = D > 6 ? (D - 6) * 0.9 : 0;
@@ -229,7 +231,27 @@ export function layLedge(q: Q): Laid {
   if (hoard) bare.push([hoard[0], hoard[1], 2.5]);
   SL.slate({ lean: 0.34, roll: 0.24, yaw: -0.26, thick: 1.4, long: 3.5, deep: 1.3, inside });
   SL.edged(edge);
+  // OUT OF WHAT THE SMALL ONES CAN COME (`nests`: place, sort): heaps of broken slate at the mountain's foot, holes in the ledge, heaps of bones
+  const nests: [number, number, string][] = [], r2 = (v: number): number => Math.round(v * 100) / 100;
+  let last = -99;
+  for (let i = 8; i < q.way.length - 8; i++) {
+    if (i - last < 16) continue;
+    const [x, y] = q.way[i];
+    if (high(along(x, y)) < 1.2) continue;
+    for (let r = 0; r < 8; r += 0.2) {
+      const a = x - r * 0.7071, b = y - r * 0.7071, D = G.fromFloor(a, b);
+      if (D < 0.05) continue;
+      if (!overDrop(a, b) && clear(a, b, 1.7) && !(hoard && near2(a, b, hoard) < 5)) { const R = 0.8 + 0.5 * h2(i, 3, 61); K.scree(a - 0.3, b - 0.3, R, i); nests.push([r2(a + 0.4), r2(b + 0.4), 'scree']); last = i; }
+      break;
+    }
+  }
+  for (let j = 2, n = 0; j < L.h - 2; j++) for (let i = 2; i < W0 - 2; i++) {
+    const c = j * W0 + i;
+    if (L0.tiles[c] === 1 && L.tiles[c] === 0 && overDrop(i + 0.5, j + 0.5) && [1, -1, W0, -W0].filter((e) => L.tiles[c + e] === 1).length >= 2 && !nests.some((p) => Math.hypot(i - p[0], j - p[1]) < 11) && n++ < 24) nests.push([i + 0.5, j + 0.5, 'hole']);
+  }
+  if (hoard) nests.push([r2(hoard[0]), r2(hoard[1]), 'bones']);
+  for (const t of q.things) if (t.what === 'bones and feathers' || t.what === 'a pack mule, picked clean') nests.push([t.x, t.y, 'bones']);
   const more = K.stand(q, { bridge, hoard });
   A.seal();
-  return { movers: more.movers, more: { ...more.more, bridge, hoard, looks, perch: nest, way: q.way.filter((_, i) => i % 4 === 0).reverse() } } as unknown as Laid;
+  return { movers: more.movers, more: { ...more.more, bridge, hoard, nests, looks, perch: nest, way: q.way.filter((_, i) => i % 4 === 0).reverse() } } as unknown as Laid;
 }

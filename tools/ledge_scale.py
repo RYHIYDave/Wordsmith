@@ -20,9 +20,9 @@ for name, v, (a, b) in (('things on the road', 'look', (560, 230)), ('the ground
         for q in range(30): d.rectangle([x + q * 40, y + 508, x + q * 40 + 39, y + 519], fill=(250, 210, 90) if q & 1 else (40, 40, 60))
         say(x + 6, y + 524, ('TODAY' if not i else 'NEW') + f', four times: {name} (the ruler: ten dots a piece)')
     y += 560
-for s in ('In dots, today | new:   a flag of the road, none laid (bare rock, patches of 20 to 60) | 16 to 32 long, 16 deep;   leaves of the slate, lines 10 to 14 apart | 8;   the fort, 215 high | 230;',
-          'crate 38 wide | 40;   jar 44 high | 32;   sacks 40 wide | 42;   chest 50 wide | 48;   cairn 70 high | 55;   rail post 36 high | 32;   feeding post 134 high | 114;   feather standard 130 | 122;',
-          'dead tree 126 | 110;   cage 88 wide, 90 high | 80, 92;   cart gone over 116 wide | 120;   nest of hers 115 wide | 130;   dais 82 wide | 108;   braziers, banners, altar as on floor 6.',
-          'The hero is 58 high in both. Large on purpose: the mountain itself, in tilted plates 110 to 190 long and 45 to 60 thick.'):
+for s in ('In dots, measured in the pictures, today | new:   chest 47 wide | 47;   crate 38 wide | 42;   basket 22 wide, 31 high | 24, 33;   cairn 50 high | 49;   rail post 34 high | 32;   feather standard 102 high | 103;',
+          'dead tree 97 high | 97;   bird cage 45 wide | 46;   snow drift 50 wide | 51;   dead vulture 60 wide | 60;   perching rock 84 high | 88;   her nest 120 wide | 118;   fort with its wings 235 wide | 200;',
+          'the ground: bare rock in patches 20 to 60 across, no paving | flags 0.5 by 0.5 to 0.5 by 1.5 tiles (rows 16 deep);   the rock: lines 10 to 14 apart | leaves of 8.   The hero is 58 high in both.',
+          'Large on purpose: the mountain itself, in tilted plates two to five tiles long and 1.4 thick.'):
     say(6, y + 6, s); y += 40
 o.crop((0, 0, o.width, y + 12)).save(out, optimize=True)
