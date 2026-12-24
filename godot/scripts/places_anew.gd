@@ -10,6 +10,7 @@ static var ON: Array = []
 const LAST := 21
 
 const SCRIPTS := {
+	6: "res://scripts/quarry_anew.gd",
 	7: "res://scripts/ledge_anew.gd",
 	8: "res://scripts/canyon_anew.gd",
 	9: "res://scripts/pinewood_anew.gd",

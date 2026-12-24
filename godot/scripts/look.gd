@@ -2237,6 +2237,7 @@ func stands_at(p: Vector2, tol := 0.75) -> Array:
 
 
 func show_variant(name: String, k: float) -> void:
+	# (a place made solid shows its own: a way opening, a seal broken)
 	if anew != null:
 		anew.show_variant(name, k)
 		return

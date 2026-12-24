@@ -1,6 +1,6 @@
 ## FLOORS 6 TO 20 PAINTED ANEW, THEIR PICTURES (`--only=places --floor=6 --placesanew=6 --shots=<dir> --phone=1266x585 --touch=1`; without
 ## --placesanew the same places as they are today). `--at=x,y;x,y`: other places. `--part=walk`: every screen of the way, without the HUD.
-## `--part=film`: with --write-movie. The way it walks, fights and films is check_prison.gd's.
+## `--part=film`, floor 6's `--part=walls`: with --write-movie. The way it walks, fights and films is check_prison.gd's.
 extends "res://scripts/check_prison.gd"
 
 const Places := preload("res://scripts/places_anew.gd")
@@ -79,6 +79,9 @@ func run(M, hero, dir: String) -> void:
 		return
 	if M._arg("part") == "shadows":
 		_shadow_pics()
+		return
+	if M._arg("part") == "walls":
+		await _film_walls()
 		return
 	if M._arg("part") == "boss":
 		await _boss_out(tag)
@@ -277,6 +280,38 @@ func _film_11() -> void:
 		_h.life = maxf(_h.life, _h.max_life * 0.55)
 		t += await _frame()
 	_go(Vector2.ZERO)
+	_mark("end")
+	print("PLACES FILM DONE")
+
+
+## Floor 6's cut walls (`--part=walls`, laying floor6v3_n2): along the pit's edge, along the wall and a small fight under it, the way to his hall.
+func _film_walls() -> void:
+	_h.world = Vector2(30.5, 91.5)
+	_clear(_h.world, 60.0)
+	await _for(5.5)
+	_quiet()
+	_mark("in")
+	await _for(0.6)
+	await _to(Vector2(38.0, 90.5), false, 5.0)
+	await _to(Vector2(44.5, 96.5), false, 6.0)
+	await _to(Vector2(50.5, 102.5), false, 4.0)
+	_mark("wall")
+	_clear(Vector2(66, 34), 40.0)
+	_pack(Vector2(71.0, 30.5), [["rubbling", 0, 0], ["rubbling", 1.4, 1.2], ["rubbling", -0.8, 1.6], ["cultist", 2.6, -0.4]])
+	_h.world = Vector2(58.5, 36.5)
+	await _for(0.3)
+	await _to(Vector2(65.0, 33.0), false, 5.0)
+	await _to(Vector2(71.5, 31.0), true, 10.0)
+	_mark("before")
+	_clear(Vector2(104, 60), 34.0)
+	_h.world = Vector2(62.5, 55.5)
+	await _for(0.3)
+	await _to(Vector2(71.5, 49.5), false, 5.0)
+	await _for(0.4)
+	await _to(Vector2(88.5, 50.5), false, 6.0)
+	await _to(Vector2(97.5, 54.5), false, 4.0)
+	await _to(Vector2(103.5, 60.5), false, 4.0)
+	await _for(1.3)
 	_mark("end")
 	print("PLACES FILM DONE")
 
