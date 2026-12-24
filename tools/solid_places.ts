@@ -18,6 +18,8 @@ import type { Mover as LairMover } from '../src/art/lair_mine';
 import { layLedge } from '../src/art/ledge_anew';
 import { MIST as LEDGE_MIST } from '../src/art/ledge_kit';
 import * as LD from '../src/art/ledge_deep';
+import { MIST as CANYON_MIST, layCanyon } from '../src/art/canyon_anew';
+import * as CD from '../src/art/canyon_deep';
 import { layPinewood } from '../src/art/pinewood_things';
 import { CH as PCH, CW as PCW, coins } from '../src/art/pinewood_anew';
 import { PANE_H, PANE_W, layWard, paneDot } from '../src/art/ward_anew';
@@ -147,6 +149,15 @@ export const PLACES: Record<string, Place> = {
     out: 'godot/assets/last_anew', layings: [], mist: 0, lay: () => { LAST.lay(); return { movers: [], more: {} }; },
     sky: { pictures: LAST.PICTURES, tones: () => ({ night: [], day: [] }), more: { get rows() { return LAST.rowsOf(); }, wall: LAST.WALL_AT, floor: LAST.FLOOR_AT, hang: LAST.HANG, winches: LAST.WINCHES, r: LAST.R, rh: LAST.RH } },
   },
+  // (floor 12, the Undercity: one laying; what stands on it by name, tools/floor12_things.ts)
+  undercity: {
+    out: 'godot/assets/undercity_anew', layings: ['floor12'], deep: CISTERN_DEEP, mist: UNDER.MIST,
+    lay: (name) => {
+      const laid = UNDER.layUndercity(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor12_things/${name}.json`));
+      if (process.env.WS_TELL) console.log(...UNDER.told);
+      return laid;
+    },
+  },
   // (floor 13, the bleaching fields: ground on every side, so nothing lies under it; what stands there by name, tools/floor13_things.ts)
   millrace: {
     out: 'godot/assets/millrace_anew', layings: ['floor13'], mist: 0, widest: 2048,
@@ -203,8 +214,6 @@ PLACES.ledge = {
   },
 };
 // (floor 8, Echo Canyon at sunset)
-import { MIST as CANYON_MIST, layCanyon } from '../src/art/canyon_anew';
-import * as CD from '../src/art/canyon_deep';
 PLACES.canyon = {
   out: 'godot/assets/canyon_anew', layings: ['', '_n1', '_n2', '_n3'].map((n) => `floor8v3${n}`), mist: CANYON_MIST,
   lay: (name) => {
@@ -216,14 +225,5 @@ PLACES.canyon = {
   sky: {
     pictures: [['far', CD.PW, CD.PH, CD.dot], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]],
     tones: CD.tones, more: { moon: [0, -4000], skies: 0 },
-  },
-  // (floor 12, the Undercity: one laying; what stands on it by name, tools/floor12_things.ts)
-  undercity: {
-    out: 'godot/assets/undercity_anew', layings: ['floor12'], deep: CISTERN_DEEP, mist: UNDER.MIST,
-    lay: (name) => {
-      const laid = UNDER.layUndercity(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor12_things/${name}.json`));
-      if (process.env.WS_TELL) console.log(...UNDER.told);
-      return laid;
-    },
   },
 };
