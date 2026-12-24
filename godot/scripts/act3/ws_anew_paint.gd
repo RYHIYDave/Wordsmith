@@ -407,9 +407,10 @@ static func standing(P, p: Dictionary) -> void:
 				S.flame("blast%d" % (v % 2), t, o + Vector2(0, 8), o.y + 2.0, 1.35, 1.0, false, false)
 				if t < 1.6:
 					S.thing("met%d" % v, v, o + Vector2(0, -7), o.y, 1.0, 1.0 - 0.75 * c01((t - 0.9) / 0.7))
-				for i in 3:
-					var q := o + Vector2(cos(i * 2.1 + v) * 21.0, sin(i * 2.1 + v) * 10.0 + 3.0)
-					S.flame("flame%d" % ((i + v) % 5), ck + i * 0.31, q, q.y, (0.5 if i else 0.72) * minf(1.0, t * 4.0) * (0.3 + 0.7 * f))
+				# (one great fire, and by some of them a small one: no two alike)
+				for i in (2 if v % 3 == 0 else 1):
+					var q := o + (Vector2(cos(i * 2.1 + v) * 24.0, sin(i * 2.1 + v) * 11.0 + 3.0) if i else Vector2(0, 5))
+					S.flame("flame%d" % ((i + v) % 5), ck + i * 0.31, q, q.y, (0.5 if i else 0.85 + 0.35 * _h(v, 3.0)) * minf(1.0, t * 4.0) * (0.3 + 0.7 * f))
 		"ice":
 			var F: Dictionary = WS.A("FROST")
 			var fade := c01((dur - t) / 1.0)
@@ -433,7 +434,10 @@ static func standing(P, p: Dictionary) -> void:
 				var v := (3 if int(s["big"]) else 1) + int(s["v"]) % 2 - (1 if int(s["v"]) % 3 == 2 else 0)
 				# (small where they start, great where they end: five ridges, and room between them)
 				var far := Vector2(float(s["a"]), float(s["b"])).length() / WS.tile()
-				S.thing("ice%d" % clampi(v, 0, 4), 0 if way else 1, so, so.y, 1.0, up, (0.46 + 0.055 * far) * (1.0 + 0.22 * c01(1.0 - u / 0.16)))
+				# (few and great: every other one of them is seen, and what lies between breaks with it)
+				if (int(round(far / float(F["step"]))) + int(floor(float(s["b"]) / 20.0))) % 2 != 0:
+					continue
+				S.thing("ice%d" % clampi(v, 0, 4), 0 if way else 1, so, so.y, 1.0, up, (0.7 + 0.1 * far) * (1.0 + 0.22 * c01(1.0 - u / 0.16)))
 		"orb":
 			_ball(P, S, p, t, o)
 		"trap":

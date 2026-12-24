@@ -2,7 +2,7 @@
 ## saddle one word makes one attack, the boar's own moves between; at half his life the boar dies; on foot two words, his and his shade's, make a meld, and the meld the attack.
 ##   1. WHAT A WORD MAKES DOES NOT CARE WHOM IT HITS: the hammer's third blow, a burning stone, the storm's ball (it strikes at whoever is nearer), the thorns, the ice (the boar slides
 ##      on it past you). Led onto him or his boar it hurts HIM, and he reels TURNED.secs (`turned`). At most once a word.
-##   2. THE MELD CAN BE STRUCK while the two words hang (MELD.hold): struck half as hard again as this hero strikes as a rule (three quick blows, or one great one), it goes off in his own hands: down BROKEN.secs, his shade blown apart. The next
+##   2. THE MELD CAN BE STRUCK while the two words hang (MELD.hold): struck a quarter harder than this hero strikes as a rule (three quick blows, or one great one), it goes off in his own hands: down BROKEN.secs, his shade blown apart. The next
 ##      comes quicker and is held up out of reach: never twice running.
 ##   3. A MOVE CAN HIT: he turns with the hero until LOCK (seconds into the move), what is thrown is thrown ahead of the way the hero runs (`ahead`).
 extends RefCounted
@@ -13,17 +13,19 @@ const AN := preload("res://scripts/act3/wsboss_anew.gd")
 const MELD := {"write": [0.1, 0.62], "up": 0.62, "its": [0.4, 0.95], "hold": [0.95, 1.95], "meet": 2.12, "melded": 2.16, "raise": [1.83, 2.12], "slam": 68.0 / 30.0, "long": 3.3}
 const ART := {"MELD": MELD}
 const TURNED := {"secs": 2.0, "life": 0.03}
-const BROKEN := {"secs": 2.5, "life": 0.03, "share": 1.5, "least": 0.011, "most": 0.03, "quick": 1.35}
+const BROKEN := {"secs": 2.5, "life": 0.03, "share": 1.25, "least": 0.0105, "most": 0.022, "quick": 1.35}
 ## (until when he turns with the hero, seconds into each move; his melds till a third of a second before the slam)
 const LOCK := {"charge": 0.96, "gore": 0.56, "stomp": 0.5, "frost": 0.66, "meld": 1.93}
 const TURN := 5.2
 ## The hammer: how much quicker it follows for the third blow, and how near him the first two may come (he pulls them off himself).
-const HAMMER := {"lag": 2.1, "third": 3.6, "lock": 0.2, "off": 2.5, "near": 1.75}
+const HAMMER := {"lag": 2.1, "third": 5.0, "lock": 0.2, "off": 2.5, "near": 1.9}
 ## The stones: how many are thrown at the hero, how long before they land they are, how near him one must land to strike him.
 const STONES := {"aimed": 6, "lead": 0.68, "near": 1.9}
 ## The storm's ball: pushed off from his hand, harmless so long; how fast; each strike shown so long before it falls, as far round; how often; how near him it takes him for the nearer.
 const BALL := {"from": 1.7, "calm": 0.9, "pace": 2.15, "mark": 0.42, "zap": 0.95, "every": 0.85, "near": 2.0}
 const THORN := 1.05
+## So long his ice lies: long enough for the boar to come over it.
+const ICE_LIES := 8.5
 ## His charge strikes as far to either side of its middle; a thorn shuts on what comes so near it (the first of them thrown where the hero runs to).
 const WIDE := 1.6
 const GORE_HALF := 1.05
@@ -93,6 +95,8 @@ static func tick(w, m, dt: float, hero) -> bool:
 	w.act["lost"] = float(w.act.get("lost", 0.0)) + lost
 	if lost > 0.0:
 		w.act["struckAt"] = t
+	if OS.has_environment("WS_BLOWS") and lost > 0.0:
+		print("WSBLOW %.2f %.4f of %.4f" % [t, w.act["lost"], clampf(float(A["hard"]) * float(BROKEN["share"]), float(BROKEN["least"]), float(BROKEN["most"]))])
 	if float(w.act["lost"]) < clampf(float(A["hard"]) * float(BROKEN["share"]), float(BROKEN["least"]), float(BROKEN["most"])):
 		return false
 	broken(w, m, hero)
@@ -122,6 +126,8 @@ static func turned(w, m, hero, word: String) -> bool:
 	if not on() or m == null or not is_instance_valid(m) or m.dead or not w.in_saddle() or w._id() == "wsboss:fall" or int(A.get("fallDue", 0)) != 0:
 		return false
 	var now := float(A.get("clock", 0.0))
+	if OS.has_environment("WS_BLOWS"):
+		print("WSTURN %s now %.1f, last %.1f" % [word, now, float(A.get("turnedAt", -99.0))])
 	if now < float(A.get("turnedAt", -99.0)) + 5.0:
 		return false
 	A["turnedAt"] = now
@@ -159,6 +165,16 @@ static func turns(w, m, hero, id: String, t1: float, dt: float) -> bool:
 	w.a1["fx"] = m.face.x
 	w.a1["fy"] = m.face.y
 	return true
+
+
+## How far he can run from `at` the way `f`: to the far side of the floor, though he stands by its wall (today's stops at once there).
+static func room(at: Vector2, f: Vector2, wall: float) -> float:
+	var P: Dictionary = preload("res://scripts/act3/wsboss.gd").place()
+	var r := float(P["floor"]) - wall
+	var d := at - Vector2(float(P["cx"]), float(P["cy"]))
+	var b := d.dot(f)
+	var q := b * b - d.length_squared() + r * r
+	return maxf(0.0, sqrt(q) - b) if q > 0.0 else 0.0
 
 
 ## Whether `q` is on the ice one of his Frosts has left (its fan, as far as it has run).

@@ -405,7 +405,7 @@ func start(m, a: Dictionary, hero) -> void:
 			var n := int(a1.get("run", 0))
 			# (BY HIS PROFILE, his switch on: each run's clock times his entry's "charge.rate"; else today's)
 			act["rate"] = float(TU("charge")["rate"][mini(n, 2)]) * float(fear_a(m, a, "rate"))
-			var room := to_edge(m.world.x, m.world.y, m.face.x, m.face.y, float(TU("charge")["wall"]))
+			var room := _room(m)
 			var all := carry_all()
 			a1["scale"] = clampf(room / all, 0.15, 1.0)
 			a1["lane"] = all * float(a1["scale"])
@@ -421,7 +421,7 @@ func start(m, a: Dictionary, hero) -> void:
 			for p in m.mgr.perils.list:
 				if p.get("kind") == "a1" and str(p["a1"]).begins_with("wsboss:"):
 					p["dur"] = minf(float(p["dur"]), float(p["t"]) + 0.4)
-			var room := to_edge(m.world.x, m.world.y, m.face.x, m.face.y, float(TU("charge")["wall"]))
+			var room := _room(m)
 			var all := fall_carry(float(A("FALL")["long"]))
 			a1["scale"] = clampf(room / all, 0.15, 1.0)
 			a1["runs"] = 0
@@ -501,6 +501,12 @@ static func sound(m, name: String, vol: float) -> void:
 		m.mgr.sfx.play(name, linear_to_db(vol))
 
 
+## How far he can run the way he faces.
+func _room(m) -> float:
+	var wall := float(TU("charge")["wall"])
+	return maxf(AR.room(m.world, m.face, 1.1), AR.room(m.world, m.face, 0.6) - 0.6) if AR.on() else to_edge(m.world.x, m.world.y, m.face.x, m.face.y, wall)
+
+
 ## (he pulls the first two blows of his hammer off himself: no nearer him than HAMMER.off)
 func _pulled_off(m) -> void:
 	var q := Vector2(float(a1["hx"]), float(a1["hy"]))
@@ -520,7 +526,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		var id0 := str(a["id"]).substr(7)
 		if AR.turns(self, m, hero, id0, t1, _dt) and id0 == "charge":
 			var all := carry_all()
-			a1["scale"] = clampf(to_edge(m.world.x, m.world.y, m.face.x, m.face.y, float(TU("charge")["wall"])) / all, 0.15, 1.0)
+			a1["scale"] = clampf(_room(m) / all, 0.15, 1.0)
 			a1["lane"] = all * float(a1["scale"])
 	var fx := float(a1.get("fx", m.face.x))
 	var fy := float(a1.get("fy", m.face.y))
@@ -674,6 +680,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if open_to(hero) and hero.world.distance_to(c) <= sz(m, "power", "reach", float(TU("power")["reach"])):
 					m.harm_hero(hero, roll * float(a["dmg"]))
 					knock(hero, c, 1.0)
+				if OS.has_environment("WS_BLOWS"):
+					print("WSHAMMER %.2f, %.2f from him, the hero %.2f, he %.2f" % [float(s), c.distance_to(m.world), c.distance_to(hero.world), hero.world.distance_to(m.world)])
 				if AR.on() and is_equal_approx(float(s), float(slams[2])) and c.distance_to(m.world) <= float(AR.HAMMER["near"]):
 					if AR.turned(self, m, hero, "power"):
 						return
@@ -716,7 +724,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			sound(m, "frost", 0.9)
 			hero.kick(4.0)
 			var s: Vector2 = m.world + Vector2(fx, fy) * float(D()["ice"]["from"])
-			var iq := _named(m, "frost", {"fx": fx, "fy": fy, "t": float(FR["hit"]), "dur": float(FR["hit"]) + float(TU("frost")["rime"]["long"]), "dmg": roll, "el": "frost"})
+			var iq := _named(m, "frost", {"fx": fx, "fy": fy, "t": float(FR["hit"]), "dur": float(FR["hit"]) + (AR.ICE_LIES if AR.on() else float(TU("frost")["rime"]["long"])), "dmg": roll, "el": "frost"})
 			# (BY HIS PROFILE, his switch on: each spike striking as far as his entry's "frost.reach", `ir`; else today's)
 			_sized(m, iq, "frost", "reach", float(TU("frost")["reach"]), "ir")
 			peril(m, "wsboss:ice", s, iq)

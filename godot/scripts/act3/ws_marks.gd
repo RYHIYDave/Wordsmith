@@ -366,7 +366,11 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 				if int(v.get("done", 0)) != 0 or t < float(v["t"]) or t > float(v["t"]) + float(E["burst"]) + float(E["hold"]):
 					continue
 				var q := Vector2(v["x"], v["y"])
+				# (HE ANEW: his splits lie close by one another at his feet: struck once by them, not by three)
+				if AR.on() and t < float(p.get("felt", -9.0)) + 0.3:
+					continue
 				if h.distance_to(q) <= float(T2["eruption"]["reach"]) and _hurt(P, p, float(T2["eruption"]["dmg"]), q):
+					p["felt"] = t
 					v["done"] = 1
 		"hailstorm":
 			var H: Dictionary = WS.A("HAIL")
