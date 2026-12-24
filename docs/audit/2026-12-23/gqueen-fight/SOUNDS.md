@@ -1,0 +1,22 @@
+# The sounds of the Queen of Glass's new fight
+
+All of them are missing. Each file is `godot/assets/sound/<name>_1.mp3`, made at 0 dB: the game plays it as it is, and it takes over from the borrowed one the moment it is there (`hear` in `act3/gqueen_fight.gd`). "How often" is counted in the film's fight of about 80 seconds.
+
+| name | what it should be | how long | how often | borrowed till then |
+|---|---|---|---|---|
+| `gqueen_comb` | the great comb thrown down through the air with her whole weight behind it: a deep, short rush, no whistle | 0.3 s | about 20 | `swing` |
+| `gqueen_furrow` | five long teeth go into stone and tear it open: a low blow, then stone ripping and small chips falling | 0.8 s | about 20 | `rake` |
+| `gqueen_train` | the train is jerked taut and its end tears off: heavy cloth sewn with glass, one dull rip and a handful of shards | 0.7 s | 0 to 3 | `break_glass` |
+| `gqueen_fall` | she goes over backwards, or out of her mirror onto her face: a body and much heavy glass strike the floor | 0.9 s | about 3 | `slam` |
+| `gqueen_freeze` | the squares of her line freeze one after another: a low creak of ice that runs away from the ear | 0.7 s | about 5 | `frost` |
+| `gqueen_flight` | she is over the squares in a blink: one deep rush that is gone at once, like a great door shutting on air | 0.4 s | about 5 | `foe_lunge` |
+| `gqueen_pawn` | a glass piece as heavy as a man comes down on a square: a dull knock, the slab cracks under it | 0.4 s | about 20, up to three close together, so quiet | `shock_ground` |
+| `gqueen_shatter` | a tall standing glass bursts: a low crack first, then the pieces falling on stone | 1.0 s | about 9 | `mirror_break` |
+| `gqueen_glass_in` | tall glasses rise out of the floor: a low hum that swells and stops short | 0.8 s | about 10 | `mirror_rise` |
+| `gqueen_beam` | daylight thrown like a spear from glass to glass: a deep roar that burns on, no whistle and no singing tone | 1.6 s | about 3 | `beam` |
+| `gqueen_swing` | a standing glass, struck, swings round on its foot and throws the light back: a groan of its frame, then a dull blow | 0.6 s | 0 to 3 | `mirror_swing` |
+| `gqueen_end` | the same crack runs through her and her last glass, slowly, stops, and then both fall to pieces | 2.6 s | once | `mirror_crack` |
+
+There is no voice in the fight. One empty place is kept for one line as she comes: `LINE_AS_SHE_COMES` in `act3/gqueen_fight.gd`.
+
+Floors 16 to 20 have no song of their own, so there is no `fight_music.m4a`.

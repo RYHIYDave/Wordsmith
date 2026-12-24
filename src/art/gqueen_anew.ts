@@ -233,7 +233,7 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
     const fx = sq([Math.cos(a), Math.sin(a), 0], up), fy = cross(up, fx), r = cloth.flare[i], k = (i + 1) / n;
     rows.push(ring(c, mul(fx, r * 0.92), mul(fy, r), N, (_d, j) => 1 + (0.05 + 0.13 * k) * FOLD[j % 4], 0).map((p, j) => (i === n - 1 ? [p[0], p[1], Math.max(0.4, p[2] + [0, 0.6, 1.4, 0.4][j % 4])] as V3 : p)));
   });
-  b.loft('gown', gown, rows, { back: lining, dk: (i, j) => (j % 4 === 1 || j % 4 === 2 ? -0.1 : 0.05) - (i < 2 ? 0.0 : 0) });
+  b.loft('gown', gown, rows, { back: lining, dk: (i, j) => (j % 4 === 1 || j % 4 === 2 ? -0.1 : 0.05) * (o.under ? 3.2 : 1) - (o.under ? 0.07 * ((i * 3 + j) % 3) : 0) });
   /** A point on the gown: how many rows down, which way round (degrees from her front, to her left), how far off it. */
   const on = (i: number, deg: number, off: number): V3 => {
     const i0 = Math.min(rows.length - 1, Math.floor(i)), i1 = Math.min(rows.length - 1, i0 + 1), a = (((deg / 360) * N) % N + N) % N, j = Math.floor(a);
@@ -245,8 +245,8 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
   // THE UNDERSKIRT where the gown opens, silver, and a line of mirrors down either side of the opening
   {
     const A: V3[][] = [];
-    for (let i = TOP - 1; i <= last; i += 0.5) { const w = mixn(7, 25, ((i - TOP + 1) / (last - TOP + 1)) ** 0.8); A.push([-1, -0.4, 0.25, 1].map((q) => on(i, q * w, 0.75))); }
-    b.loft('under', under, A, { open: true, dk: (_i, j) => [0.06, -0.12, 0.02][j] });
+    for (let i = TOP - 1; i <= last; i += 0.5) { const w = mixn(7, 25, ((i - TOP + 1) / (last - TOP + 1)) ** 0.8); A.push((o.under ? [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1] : [-1, -0.4, 0.25, 1]).map((q, j) => on(i, q * w, o.under && j % 2 ? 2.2 : 0.75))); }
+    b.loft('under', under, A, { open: true, dk: (i, j) => (o.under ? (j % 2 ? -0.26 : 0.1) - 0.05 * (i % 3) : [0.06, -0.12, 0.02][j]) });
     for (const S of [1, -1]) {
       const B: V3[][] = [], T: number[] = [];
       for (let i = TOP - 1.6; i <= last; i += 0.5) { const k = clamp((i - TOP + 1) / (last - TOP + 1)), w = mixn(7, 25, k ** 0.8), wd = mixn(26, 20, k); B.push([on(i, S * (w - 1), 1.1), on(i, S * (w + wd), 1.3)]); T.push(k); }

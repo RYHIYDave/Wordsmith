@@ -521,7 +521,7 @@ func _beat(b: Dictionary) -> void:
 	match str(b["do"]):
 		"line":
 			var D = load("res://scripts/doors.gd")
-			var lines: Array = D.LINES.get(str(m.kind), [])
+			var lines: Array = D.lines_of(str(m.kind))
 			if not lines.is_empty():
 				m.call_line(lines.pick_random(), float(b.get("secs", D.SAY_FOR)))
 		"face":
@@ -1180,7 +1180,7 @@ func _plan(V: Vector2) -> void:
 	# (his line: the longest of his own, over him where the band has room; else beside him; else under him)
 	var D = load("res://scripts/doors.gd")
 	var PF = load("res://scripts/pixel_font.gd")
-	for l in D.LINES.get(str(m.kind), []):
+	for l in D.lines_of(str(m.kind)):
 		_line_w = maxf(_line_w, PF.width(str(l)) + 10.0)
 	if _line_w <= 0.0:
 		return

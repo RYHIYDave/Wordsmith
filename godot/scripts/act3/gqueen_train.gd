@@ -29,6 +29,11 @@ var R := PackedFloat32Array()
 var left := LINKS
 ## (what was torn off: {pts, uvs, cols, t})
 var torn: Array = []
+## (her great move: how far it stands up behind her, 0 to 1; a glass it goes through, [where, the way into it]: what is beyond is not seen; and
+## how far it has turned to clear glass as she ends)
+var sail := 0.0
+var through: Array = []
+var glassy := 0.0
 var _at := NAN
 var _laid := false
 var _mat: ShaderMaterial
@@ -51,7 +56,7 @@ static func _most(i: int) -> float:
 
 
 func _open(q: Vector2) -> bool:
-	return map == null or map.walkable(floori(q.x), floori(q.y))
+	return not through.is_empty() or map == null or map.walkable(floori(q.x), floori(q.y))
 
 
 ## A step: `root`, where it hangs on her now; `back`, the way her back is turned; `high`, how far off the floor it hangs there, dots.
@@ -98,6 +103,8 @@ func go(dt: float, root: Vector2, back: Vector2, high: float) -> void:
 	for q in torn:
 		q["t"] += dt
 	torn = torn.filter(func(q): return q["t"] < 6.0)
+	_mat.set_shader_parameter("blaze", sail)
+	_mat.set_shader_parameter("glassy", glassy)
 	queue_redraw()
 
 
@@ -156,9 +163,27 @@ func _room(dt: float) -> void:
 				R[i] = now
 
 
+## Laid behind a glass at `at`, `way` into it, to come out of it after her.
+func lay_through(at: Vector2, way: Vector2) -> void:
+	_at = way.angle()
+	_lay(at + way * 0.2, way)
+	for i in LINKS + 1:
+		W[i] = way
+		P[i] = at + way * (0.2 + i * LINK)
+	through = [at, way]
+
+
+## Whether none of it is behind the glass any more.
+func clear_of() -> bool:
+	for i in left + 1:
+		if (P[i] - (through[0] as Vector2)).dot(through[1]) > 0.0:
+			return false
+	return true
+
+
 ## Whether `p` is on it, past its first `from` links; how far down it (links), or -1.
 func under(p: Vector2, from := 2) -> int:
-	if not _laid:
+	if not _laid or sail > 0.05 or not through.is_empty():
 		return -1
 	for i in range(from, left + 1):
 		var d := p - P[i]
@@ -183,7 +208,29 @@ func tear(n: int) -> void:
 	left = keep
 
 
+## Where station `i` stands of the sail it makes behind her: [on the floor, how high, half as wide].
+func _up(i: int) -> Array:
+	var u := float(i) / left
+	var x := 0.0
+	var z := 0.0
+	var K := [[0.0, 0.0], [30.0, 5.0], [62.0, 44.0], [92.0, 112.0]]
+	var k := u * 3.0
+	var n := mini(2, floori(k))
+	x = lerpf(K[n][0], K[n + 1][0], k - n)
+	z = lerpf(K[n][1], K[n + 1][1], k - n)
+	return [P[0] + W[0] * x * LEN, z * HIGH + sin(_t * 9.0 + i * 0.8) * 1.6 * u, (17.0 + 41.0 * pow(u, 1.1)) * LEN]
+
+
 func _mesh(a: int, b: int) -> Dictionary:
+	if not through.is_empty():
+		# (only what is on this side of the glass)
+		var on := func(i: int) -> bool: return (P[i] - (through[0] as Vector2)).dot(through[1]) <= 0.0
+		while a < b and not on.call(a):
+			a += 1
+		while b > a and not on.call(b):
+			b -= 1
+		if a >= b:
+			return {}
 	var pts := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	var cols := PackedColorArray()
@@ -193,18 +240,30 @@ func _mesh(a: int, b: int) -> Dictionary:
 		var w: Vector2 = (W[j] + W[mini(j + 1, b)]).normalized()
 		var at: Vector2 = P[j]
 		if i > b:
-			at += w * (TEETH / HIGH) * LEN
+			at += w * (TEETH / HIGH) * LEN * (1.0 - sail)
 		var n := Vector2(w.y, -w.x)
+		var hl: float = L[j]
+		var hr: float = R[j]
+		var zz: float = Z[j] + (TEETH * 0.8 * sail if i > b else 0.0)
+		if sail > 0.0:
+			var U := _up(j)
+			at = at.lerp(U[0], sail)
+			zz = lerpf(zz, float(U[1]) + (TEETH * 0.8 if i > b else 0.0), sail)
+			n = n.slerp(Vector2(W[0].y, -W[0].x), sail).normalized()
+			hl = lerpf(hl, U[2], sail)
+			hr = lerpf(hr, U[2], sail)
 		var ang := fposmod(w.angle() / TAU, 1.0)
 		for k in COLS + 1:
 			var u := 1.0 - 2.0 * k / COLS
-			var half: float = L[j] if u >= 0.0 else R[j]
+			var half: float = hl if u >= 0.0 else hr
 			var q := at + n * u * half
 			# (it lies in pleats: every other line of it stands up off the floor)
-			var up := Z[j] + (2.4 if k % 2 == 1 else 0.0) * minf(1.0, half / 0.3)
+			var up: float = zz + (2.4 if k % 2 == 1 else 0.0) * minf(1.0, half / 0.3)
 			pts.append(Iso.to_screen(q.x, q.y) - Vector2(0, up))
 			uvs.append(Vector2(u * wide(j) / LEN, i * LINK / LEN if i <= b else b * LINK / LEN + TEETH))
 			cols.append(Color(ang, 0.5 + 0.5 * u, clampf(half / wide(j), 0.0, 1.0), 1.0))
+	if pts.size() < 2 * (COLS + 1):
+		return {}
 	return {"pts": pts, "uvs": uvs, "cols": cols, "rows": b + 2 - a, "end": b * LINK / LEN}
 
 
@@ -217,6 +276,8 @@ func _draw() -> void:
 
 
 func _put(m: Dictionary, a: float) -> void:
+	if m.is_empty():
+		return
 	var rows: int = m["rows"]
 	var idx := PackedInt32Array()
 	for i in rows - 1:
@@ -244,6 +305,8 @@ shader_type canvas_item;
 render_mode unshaded;
 // UV: lengths of hers across it (from its middle) and down it, 1000 at its hem. COLOR: r the way it lies (a turn), g across (0 to 1), b how far
 // it is gathered in, a how much of it is left to see.
+uniform float blaze = 0.0;
+uniform float glassy = 0.0;
 varying vec2 wp;
 const vec3 T0 = vec3(0.039, 0.039, 0.141);
 const vec3 T1 = vec3(0.078, 0.094, 0.220);
@@ -287,6 +350,7 @@ void fragment() {
 	else {
 		// (which way this piece looks: as the cloth under it turns, others take the light)
 		float lit = fract(id * 5.0 + c.r * 3.0 + (fract(c.g * 5.0) < 0.5 ? 0.0 : 0.11));
+		lit = mix(lit, 0.45 + 0.6 * lit, blaze);
 		if (lit > 0.76) col = mx < 0.0 ? vec3(1.0) : T5;
 		else if (lit > 0.6) col = mx < 0.0 ? T4 : T3;
 		else if (lit > 0.42) col = T3;
@@ -296,6 +360,8 @@ void fragment() {
 	// its edge: a hem of silver, and round it the enemy's own rim
 	if (e < 1.1) col = vec3(0.50, 0.13, 0.31);
 	else if (e < 2.4) col = vec3(0.68, 0.70, 0.82);
+	float cl = glassy;
+	if (cl > 0.0) { float y = dot(col, vec3(0.3, 0.55, 0.15)); vec3 g = y < 0.12 ? vec3(0.27, 0.29, 0.56) : y < 0.5 ? vec3(0.435, 0.478, 0.816) : y < 0.85 ? vec3(0.725, 0.784, 1.0) : vec3(1.0); if (uv.y - 1000.0 + 130.0 < cl * 145.0) { col = g; c.a *= 0.84; } }
 	COLOR = vec4(col, c.a);
 }
 """

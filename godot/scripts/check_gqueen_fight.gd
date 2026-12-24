@@ -2,6 +2,9 @@
 ##   `--what=train`  her train and her move: he goes round her, leads her about and along a wall, she combs, he stands on her hem, her line and her flight.
 ##                   GQF lines say which picture each begins at; `TRAIN` lines what was measured on every frame of it: how long and how bent it lay, how
 ##                   often a station lay off the floor.
+##   `--what=moves`  each of her moves once, staged (`--pose=` some of them).
+##   `--what=whole`  the fight itself to her end, played by a hand that is no machine (`--seed=`, `--life=` the share of her life she has in it: his film hero is slower than most): its sounds in
+##                   <shots>/sounds.json, and MOVES lines: what she was at, from when, and how long she stood after it.
 extends "res://scripts/check_gqueen_anew.gd"
 
 const FT := preload("res://scripts/act3/gqueen_fight.gd")
@@ -13,12 +16,13 @@ var _long := 0.0
 
 
 func run(main, hero, d: String) -> void:
-	if main._arg("what") in ["", "train"]:
+	if main._arg("what") in ["", "train", "moves", "whole"]:
 		M = main
 		h = hero
 		dir = d
 		seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
 		_season()
+		_taught()
 		M.go_to("floor18", "down")
 		await M._wait(1.5)
 		h = M.hero
@@ -27,7 +31,13 @@ func run(main, hero, d: String) -> void:
 				boss = m
 		if M._touch != null:
 			M._touch.set_process(false)
-		await _train()
+		_taught()
+		if M._arg("what") == "moves":
+			await _moves()
+		elif M._arg("what") == "whole":
+			await _whole()
+		else:
+			await _train()
 		return
 	await super(main, hero, d)
 
@@ -39,6 +49,8 @@ func _tell(what: String) -> void:
 ## A frame, she calm but for what she is told to do; her train measured.
 func _tick() -> void:
 	_calm()
+	# (no thumb is on the glass: nothing it aimed at before stays)
+	h.touch_aim = {}
 	await _frame()
 	var T = boss.h2.train
 	if T == null or not T._laid:
@@ -74,13 +86,101 @@ func _to_spot(p: Vector2, most := 4.0) -> void:
 func _act(i: int, during := Callable()) -> void:
 	boss.h2.start_act(boss, boss.h2.acts(), i, h)
 	var t := 0.0
-	while boss.h2.act != null and t < 6.0:
+	while boss.h2.act != null and t < 14.0:
 		_go(during.call(t) if during.is_valid() else Vector2.ZERO)
 		if h.auto_dir == Vector2.ZERO:
 			h._turn((boss.world - h.world).normalized())
 		await _tick()
 		t += M.get_process_delta_time()
 	h.auto_dir = Vector2.ZERO
+
+
+## Each of her moves once, staged (`--pose=` some of them, by comma): GQF lines say which picture each begins at.
+func _moves() -> void:
+	await _still()
+	h.unhurt = true
+	var F := QN.hall_frame(M)
+	var mid := Vector2(F["x"], F["y"])
+	var right := Vector2(1, -1).normalized()
+	_shot = 0
+	print("GQFILM FROM %d" % Engine.get_process_frames())
+	for q in (M._arg("pose") if M._arg("pose") != "" else "comb,point,late,found,sail,sent,die").split(","):
+		boss.world = mid + Vector2(-1.5, 1.0)
+		h.world = boss.world + right * 3.2
+		h._place()
+		await _for(0.6)
+		_tell(q)
+		match q:
+			"comb":
+				h.world = boss.world + right * 1.9
+				await _act(0)
+				await _for(0.6)
+			"point":
+				await _act(5)
+				# (three more moves of hers, that they go on; he keeps where he is)
+				for k in 4:
+					await _for(0.3)
+					await _act(0)
+				await _for(2.0)
+			"late":
+				await _act(6)
+				await _for(0.6)
+			"found":
+				await _act(6, func(_t): return _find())
+				await _for(0.5)
+			"sail":
+				await _act(9)
+				await _for(0.6)
+			"sent":
+				h.world = boss.world + right * 2.4
+				await _act(9, func(t): return _send() if t > 1.1 else Vector2.ZERO)
+				await _for(0.6)
+			"die":
+				boss.hurt(1e9)
+				var t := 0.0
+				while t < 7.0:
+					await _frame()
+					t += M.get_process_delta_time()
+	_tell("done")
+
+
+func _mark(name: String) -> Dictionary:
+	for p in M._monsters.perils.list:
+		if str(p.get("a1", "")) == name:
+			return p
+	return {}
+
+
+## (to the glass she is in, and at it)
+func _find() -> Vector2:
+	var p := _mark("gqueen:f_ring")
+	h.auto_attack = false
+	if p.is_empty() or float(p["left"]) >= 0.0 or float(p["t"]) < 1.6:
+		return Vector2.ZERO
+	var d: Vector2 = p["spots"][int(p["true"])] - h.world
+	if d.length() < 1.2:
+		h._turn(d.normalized())
+		h.auto_attack = true
+		return Vector2.ZERO
+	return d
+
+
+## (to the nearest glass the light goes over, and at it)
+func _send() -> Vector2:
+	var p := _mark("gqueen:f_sun")
+	h.auto_attack = false
+	if p.is_empty() or p.has("back") or float(p["left"]) >= 0.0:
+		return Vector2.ZERO
+	var best: Vector2 = p["way"][1]
+	for i in [2, 3]:
+		if (p["way"][i] as Vector2).distance_to(h.world) < best.distance_to(h.world):
+			best = p["way"][i]
+	var d: Vector2 = best - h.world
+	if d.length() < 1.2:
+		h._turn(d.normalized())
+		h.auto_attack = true
+		return Vector2.ZERO
+	return d
 
 
 func _train() -> void:
@@ -167,3 +267,178 @@ func _beside(way: Vector2, far: float) -> void:
 		t += M.get_process_delta_time()
 	h.auto_dir = Vector2.ZERO
 	await _for(0.3)
+
+
+# --- THE FIGHT ITSELF, TO HER END ---
+
+const FK := preload("res://scripts/act3/gqueen_fight_marks.gd")
+
+var _heard: Array = []
+var _last_heard = null
+var _now := 0.0
+
+
+func _whole() -> void:
+	var F := QN.hall_frame(M)
+	var mid := Vector2(F["x"], F["y"])
+	# (a floor cleared: none of its own monsters left but her)
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and not o.boss:
+			M._monsters.take_off(o)
+	# (his plain blows, no word on them: she is to be seen, not what he does)
+	M.loot.derive()
+	_taught()
+	if M.quest1620 != null:
+		M.quest1620.bird = "mended"
+		M.quest1620.bird_parts = 7
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	M.loot.potions = M.loot.POTIONS
+	await _still()
+	for k in boss.h2.cds.size():
+		boss.h2.cds[k] = float(FT.FACTS[k]["first"])
+	boss._cd = 0.3
+	h.unhurt = false
+	boss.world = mid + Vector2(-1.5, 1.0)
+	h.world = boss.world + Vector2(1, -1).normalized() * 5.0
+	h._place()
+	if M._arg("life") != "":
+		boss.max_life *= float(M._arg("life"))
+		boss.life = boss.max_life
+	for i in 20:
+		await M.get_tree().process_frame
+	_shot = 0
+	print("GQFILM FROM %d" % Engine.get_process_frames())
+	var log_: Array = []
+	var last = null
+	var stood := 0.0
+	var flasks := 0
+	var after := 0.0
+	var walked := [0.0, 0.0]
+	var was: Vector2 = boss.world
+	var most := float(M._arg("secs")) if M._arg("secs") != "" else 130.0
+	while _now < most and after < 5.4:
+		await _frame()
+		var dt: float = M.get_process_delta_time()
+		_now += dt
+		_listen()
+		h.touch_aim = {}
+		if boss.dead:
+			after += dt
+			h.auto_attack = false
+			h.auto_dir = Vector2.ZERO
+			M.loot.msgs.clear()
+			continue
+		var a = boss.h2.act
+		if a != null and not is_same(a, last):
+			log_.append([boss.h2._id().trim_prefix("gqueen:"), snappedf(_now, 0.01), snappedf(stood, 0.01)])
+			stood = 0.0
+		elif a == null:
+			stood += dt
+			walked[0] += was.distance_to(boss.world)
+			walked[1] += dt
+		last = a
+		was = boss.world
+		if h.life < h.max_life * 0.4 and M.loot.potions > 0 and h.alive:
+			M.loot.drink()
+			flasks += 1
+		if not h.alive:
+			break
+		_play()
+	print("GQWHOLE %.1f s; dead %s, %d%% of her life left; the hero %d of %d; flasks %d; between her moves she goes %.2f tiles a second" % [_now, boss.dead, roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), h.life, h.max_life, flasks, walked[0] / maxf(0.01, walked[1])])
+	print("MOVES " + JSON.stringify(log_))
+	var f := FileAccess.open(dir + "/sounds.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(_heard, " "))
+	f.close()
+
+
+## (what was played since the last frame)
+func _listen() -> void:
+	var S = M._monsters.sfx
+	var L: Array = S.heard
+	var from := L.size()
+	while from > 0 and not is_same(L[from - 1], _last_heard):
+		from -= 1
+	for i in range(from, L.size()):
+		var v = S._voices[posmod(S._next - (L.size() - i), S.VOICES)]
+		var name: String = L[i][0]
+		var who := "his"
+		for k in range(FT.told.size() - 1, -1, -1):
+			if FT.told[k][1] == name:
+				name = FT.told[k][0]
+				who = "hers"
+				FT.told.remove_at(k)
+				break
+		_heard.append({"t": snappedf(_now, 0.01), "name": name, "file": L[i][1], "pitch": snappedf(v.pitch_scale, 0.01), "db": snappedf(v.volume_db, 0.1), "who": who})
+	if not L.is_empty():
+		_last_heard = L[-1]
+
+
+## Whether (`p`) will be struck within `soon` seconds by what she is at in her new fight.
+func _hot(p: Vector2, soon: float) -> bool:
+	for q in M._monsters.perils.list:
+		match str(q.get("a1", "")):
+			"gqueen:f_furrow":
+				var d := p - Vector2(q["x"], q["y"])
+				var f := Vector2(q["fx"], q["fy"])
+				if float(q["t"]) < float(q["dur"]) - 0.5 and d.dot(f) > -0.4 and d.dot(f) < FK.RAKE_LONG + 0.2 and absf(d.x * f.y - d.y * f.x) < 0.75:
+					return true
+			"gqueen:f_line":
+				var t: float = q["t"]
+				if float(q["left"]) < 0.0 and t > 0.62 - soon:
+					var L: Array = q["line"]
+					if FT._near(p, Vector2(L[0]) + Vector2(0.5, 0.5), Vector2(L[-1]) + Vector2(0.5, 0.5)) < 1.0:
+						return true
+			"gqueen:f_pawn":
+				if q["st"] in ["lean", "fall"] and float(q["s"]) > 0.5 - soon:
+					var w: Vector2i = q["way"]
+					if p.distance_to(FK._mid((q["sq"] as Vector2i) + w + Vector2i(-w.y, w.x) * int(q["side"]))) < 1.05:
+						return true
+			"gqueen:f_sun":
+				if float(q["left"]) < 0.0 and float(q["t"]) > 1.7 - soon and not q.has("back"):
+					for i in 4:
+						if FT._near(p, q["way"][i], q["way"][i + 1]) < 0.75:
+							return true
+	if boss.h2.act == null or boss.h2._id() != "gqueen:rake":
+		return false
+	var u: float = boss.h2.act["t"]
+	var e: Vector2 = p - boss.world
+	return u < 0.78 and u > 0.7 - soon and e.length() < 3.3 and (e.length() < 0.2 or absf(boss.face.angle_to(e)) < 0.85)
+
+
+## (in the ring: at one that is not hers first, then at hers; before the sun, now and then, at the nearest glass)
+func _play() -> void:
+	var r := _mark("gqueen:f_ring")
+	if not r.is_empty() and float(r["left"]) < 0.0:
+		h.auto_dir = Vector2.ZERO
+		h.auto_attack = false
+		if float(r["t"]) < 1.7:
+			return
+		_go(_find())
+		return
+	var s := _mark("gqueen:f_sun")
+	if not s.is_empty() and float(s["left"]) < 0.0 and not s.has("back") and float(s["t"]) > 0.9 and int(boss.h2.a1.get("beats", 0)) % 2 == 0:
+		_go(_send())
+		return
+	# (in at her for two or three blows, and off again: round her, three tiles away, his eyes on her)
+	if fmod(_now, 5.2) > 2.5 and boss.h2.reachable(boss) and not _hot(h.world, 0.42):
+		h.auto_attack = false
+		var d: Vector2 = h.world - boss.world
+		var F := QN.hall_frame(M)
+		var mid := Vector2(F["x"], F["y"]) + Vector2(0.6, -0.6)
+		var side := Vector2(-d.y, d.x).normalized()
+		if side.dot(mid - h.world) < 0.0:
+			side = -side
+		var way: Vector2 = side * 0.8 + d.normalized() * clampf(3.1 - d.length(), -1.0, 1.0) * 1.2 + (mid - h.world) * 0.12
+		h._turn(-d.normalized())
+		_go(way if not _hot(h.world + way.normalized() * 0.5, 0.3) else Vector2.ZERO)
+		return
+	super()
+
+
+## (and no talent waiting to be picked: no button of it over the picture)
+func _taught() -> void:
+	super()
+	var Tal: GDScript = load("res://scripts/talents.gd")
+	while Tal.points(M.loot.talent_level()) > Tal.spent(h.cls, h.talents) and h.talents.size() < 60:
+		h.talents.append("-")

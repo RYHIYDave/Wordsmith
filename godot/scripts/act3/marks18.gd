@@ -179,6 +179,9 @@ static func _seg(q: Vector2, a: Vector2, b: Vector2) -> float:
 ## THE RING STRUCK (game.ts breakProps; gqueen.ts floorBlow): every blow of his on one of its mirrors takes one of its three (no more
 ## than one in 0.3 s); broken, the one she is in throws her out stunned, and the rest burst harmlessly.
 static func floor_blow(P, p: Dictionary, at: Vector2, rad: float) -> void:
+	if str(p.get("a1", "")).begins_with("gqueen:f_"):
+		FM.floor_blow(P, p, at, rad)
+		return
 	if str(p.get("a1", "")) != "gqueen:ring" or int(p["c"]) != 0:
 		return
 	var spots := QN.ring_spots(P.hero.monsters.map, p)
@@ -225,6 +228,9 @@ static func stands(P, p: Dictionary) -> void:
 static func _stand_hall(P, p: Dictionary) -> void:
 	var F := QN.hall_frame(_main(P))
 	if F.is_empty():
+		return
+	if Anew.DRAWN == "gqueen_fight":
+		FM.stand_hall(P, p, F)
 		return
 	var flip: bool = not F["along_x"]
 	var now: float = P._clock

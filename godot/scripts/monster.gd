@@ -1734,6 +1734,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 			# (only the harm it really takes: no more than its life and its shield left; his word, 3 Dec 2026: “Only what it really took”)
 			var took := minf(dmg, maxf(0.0, life + shield))
 			var back := maxf(1.0, roundf(took * float(MI["back"]) * mk))
+			# (THE QUEEN OF GLASS'S NEW FIGHT, off with it: her life is several times today's, and what comes back is a share of today's)
+			if h2 != null and h2.has_method("mirrored"):
+				back = h2.mirrored(back)
 			_tell({"t": "mirrorBack", "x0": world.x, "y0": world.y, "x1": mgr.hero.world.x, "y1": mgr.hero.world.y, "n": back})
 			mgr.hero.last.rec("mirror_back")
 			# (it comes back as the blow's own element, against his resistance to it; his words, 3 Dec 2026: “I’m hitting him with a

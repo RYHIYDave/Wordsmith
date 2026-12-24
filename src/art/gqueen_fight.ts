@@ -54,9 +54,42 @@ const land = move(LAND.long, [
   [0.55, { pz: 2, px: 0, pitch: -3, bend: -4, yaw: 0, twist: 4, hot: 0, eyes: 1.4 }],
 ], { start: FLIES });
 
+// --- 3 HER PIECES: the comb held out over the row of them ---
+export const POINTS = { long: 1.15, at: 0.5 } as const;
+const point = move(POINTS.long, [
+  [0.2, { pz: 0, bend: 6, twist: -16, rhx: 2, rhy: -16, rhz: 4, az: -40, el: 40, lhx: 6, lhz: -18, eyes: 1.8 }],
+  [0.42, { pz: 12, px: -2, yaw: -6, twist: -26, bend: -10, faceUp: 8, rhx: -2, rhy: -22, rhz: 27, re: 30, az: 20, el: 74, lhx: 4, lhy: 16, lhz: -12, eyes: 2, hot: 1 }],
+  [POINTS.at, { pz: 5, px: 5, yaw: 8, twist: 22, pitch: 8, bend: 6, faceUp: 4, rhx: 30, rhy: -9, rhz: 4, re: 0, az: 0, el: 2, hot: 1 }, 'lin'], [0.86, { rhz: 6, bend: 2, hot: 0.5 }],
+], {}, {}, { flash: flash(0.2, 0.6) });
+// --- 4 INTO A GLASS as into water, and out of it: on her face, if hers was the one he broke ---
+export const INTO = { long: 0.95, go: 0.4 } as const;
+const into = move(INTO.long, [
+  [0.2, { faceTurn: 0, faceUp: 4, lhx: 20, lhy: 6, lhz: 2, curl: 0.1, wrist: 30, eyes: 1.8 }], [INTO.go, { pz: 5, px: -2, bend: -4, lhx: 26, lhy: 5, lhz: 9, curl: 0, wrist: 50, rhx: -4, rhy: -22, rhz: -10, eyes: 2 }],
+  [0.66, { pz: 2, pitch: 16, bend: 8, lhx: 30, lhz: 6, wrist: 10 }],
+], { end: { pz: 2, pitch: 18, bend: 8, lhx: 30, lhz: 4, wrist: 0, rhx: -8, rhy: -22, rhz: -6 } });
+export const FALLS = { long: 3.1, down: 0.34, up: 2.0 } as const;
+const SPRAWL: P = { pz: -33, px: 12, pitch: 72, bend: 10, twist: 16, yaw: 8, faceTurn: 24, faceUp: 26, rhx: 27, rhy: -16, rhz: 2, re: 0, az: -24, el: 0, cr: 30, lhx: 25, lhy: 14, lhz: -4, le: -30, curl: 0.1, wrist: 60, eyes: 1, wide: 8 };
+const falls = move(FALLS.long, [
+  [0.14, { pz: 6, px: 6, pitch: 44, bend: 20, rhx: 28, rhz: 14, lhx: 28, lhy: 12, lhz: 14, faceUp: 30, eyes: 2 }, 'lin'], [FALLS.down, SPRAWL, 'in'], [0.44, { ...SPRAWL, pz: -29, pitch: 66, bend: 16 }, 'out'], [0.56, SPRAWL, 'in'],
+  [1.1, { ...SPRAWL, faceUp: 6, faceTurn: 30 }], [1.7, { ...SPRAWL, bend: 0, faceUp: 34, faceTurn: -6 }], [FALLS.up, { ...SPRAWL, pz: -32, pitch: 40, bend: -8, lhx: 18, lhz: -14, rhx: 20, rhz: -12, faceUp: 30 }],
+  [2.5, { pz: -24, px: 4, pitch: 14, bend: 22, twist: 4, faceUp: -10, faceTurn: 0, rhx: 14, rhy: -20, rhz: -18, lhx: 16, lhy: 10, lhz: -18, eyes: 1.6, wide: 6 }],
+], { start: { pz: 8, px: -6, pitch: 26, bend: 10, rhx: 22, rhy: -18, rhz: 20, lhx: 24, lhy: 16, lhz: 18, curl: 0, eyes: 2 } });
+// --- 5 SHE THROWS THE SUN: her train goes up behind her like a sail (the game's own: gqueen_train.gd); she leans against it, and throws ---
+export const SAIL = { long: 4.0, up: 0.75, throws: 1.75, down: 3.4 } as const;
+const HELD: P = { pz: 10, px: 3, yaw: 10, twist: 26, pitch: 5, bend: -18, side: -8, faceTurn: 0, faceUp: 10, lhx: -10, lhy: 24, lhz: 24, le: 40, curl: 0.9, wrist: 0, rhx: 4, rhy: -24, rhz: 6, re: 20, az: 60, el: 40, cr: 80, eyes: 2, hot: 0.6 };
+const sail = move(SAIL.long, [
+  [0.25, { pz: -10, px: 4, pitch: 14, bend: 22, twist: -30, yaw: -10, faceUp: 6, lhx: -12, lhy: 16, lhz: -26, le: 0, curl: 0.9, rhx: 12, rhy: -14, rhz: -12, eyes: 1.6 }], [SAIL.up, HELD, 'out'], [SAIL.throws - 0.25, { ...HELD, pz: 13, bend: -24, twist: 32, rhx: -12, rhz: 22, az: 140 }],
+  [SAIL.throws, { ...HELD, pz: 3, px: 9, bend: 2, twist: -4, pitch: 14, rhx: 29, rhy: -12, rhz: 8, re: 0, az: 0, el: 12, hot: 1 }, 'lin'], [SAIL.down, { ...HELD, pz: 5, px: 7, bend: -2, twist: 0, pitch: 10, rhx: 28, rhy: -12, rhz: 10, re: 0, az: 0, el: 14, hot: 1 }],
+], {}, {}, { lhz: shiver(SAIL.up, SAIL.down, 0.9), rhz: shiver(SAIL.throws, SAIL.down, 1.1), pz: shiver(SAIL.up, SAIL.down, 0.5) });
+const burnt = move(2.4, [
+  [0.1, { pz: 4, px: -10, pitch: -20, bend: -22, twist: -20, faceTurn: -20, faceUp: 26, lhx: 10, lhy: 14, lhz: 28, le: 30, rhx: -8, rhy: -26, rhz: 14, az: -110, el: 20, eyes: 2 }, 'out'],
+  [0.5, { pz: -14, px: -12, yaw: -26, twist: -36, pitch: 2, bend: 26, side: 6, faceTurn: -34, faceUp: -20, lhx: 14, lhy: -2, lhz: 21, le: 40, curl: 0.2, wrist: 40, rhx: -10, rhy: -22, rhz: -8, re: 0, az: -120, el: -30, eyes: 1 }],
+  [0.95, { pz: -18, bend: 32, side: 2 }], [1.4, { pz: -14, bend: 26, side: 7 }], [1.8, { pz: -16, bend: 28 }],
+], { start: { ...HELD, rhx: 28, rhz: 10, az: 0, el: 14 } });
+
 /** Her lists, in the order of her file. */
-export const QF_MOVES: Readonly<Record<string, QaMove>> = { idle: QA_MOVES.idle, walk: QA_MOVES.walk, reel: QA_MOVES.reel, rake, tug, line, fly, land, die: QA_MOVES.die };
-export const QF_LISTS = ['idle', 'walk', 'reel', 'rake', 'tug', 'line', 'fly', 'land', 'die'] as const;
+export const QF_MOVES: Readonly<Record<string, QaMove>> = { idle: QA_MOVES.idle, walk: QA_MOVES.walk, reel: QA_MOVES.reel, rake, tug, line, fly, land, die: QA_MOVES.die, point, into, falls, sail, burnt };
+export const QF_LISTS = ['idle', 'walk', 'reel', 'rake', 'tug', 'line', 'fly', 'land', 'die', 'point', 'into', 'falls', 'sail', 'burnt'] as const;
 
 /** WHERE HER TRAIN HANGS ON HER in a picture: before her, to her left, up (her own lengths), the way she is turned there (degrees), and how wide. */
 export function hemOf(fr: QaFrame): [number, number, number, number, number] {
@@ -67,7 +100,7 @@ export function hemOf(fr: QaFrame): [number, number, number, number, number] {
 export function paintFight(name: string, i: number, view: PaintView): QaPicture & { hem: number[] } {
   const m = QF_MOVES[name], fr = frameOf(m, i), hem = hemOf(fr).map((v) => Math.round(v * 100) / 100);
   if (name === 'die') { for (const c of clothOf(m)) c.train = c.train.map(() => { const q = c.c[c.c.length - 1]; return [q[0] - 12, q[1], 0.9]; }); return { ...paintList(name, i, view), hem }; }
-  const d = drawQa(fr, view, name === 'tug' ? { ...QF_LOOK, under: 0.34 } : QF_LOOK);
+  const d = drawQa(fr, view, name === 'tug' || name === 'falls' ? { ...QF_LOOK, under: 0.5 } : QF_LOOK);
   edge(d.px, ENEMY_RIM);
   return { px: d.px, ax: d.ax, ay: d.ay, lights: [], hem } as unknown as QaPicture & { hem: number[] };
 }
