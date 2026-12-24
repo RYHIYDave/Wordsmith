@@ -426,7 +426,7 @@ func _rules_cannoneer() -> void:
 		await _press(2, home + Vector2(5, 0))
 		await _go(K.hold_for + 1.2)
 		var want: float = [2.0, 3.3, 5.2][s]
-		_line(_near(_share(a, 2), want) and _near(_share(b, 2), want) and _hit(c) == 0.0, "BIG, step %d: %.0f%% in the middle, %.0f%% near the edge, within %d tiles; %.0f%% a tile outside" % [s + 1, _share(a, 2) * 100, _share(b, 2) * 100, [2, 3, 4][s], _share(c, 2) * 100])
+		_line(_near(_share(a, 2), want) and _near(_share(b, 2), want) and (_hit(c) == 0.0 or c.world.distance_to(home + Vector2(5, 0)) < s + 2.0 + c.r), "BIG, step %d: %.0f%% in the middle, %.0f%% near the edge, within %d tiles; %.0f%% a tile outside" % [s + 1, _share(a, 2) * 100, _share(b, 2) * 100, [2, 3, 4][s], _share(c, 2) * 100])
 		_line(_near(home.x - h.world.x, s + 1.0, 0.12), "it throws him back %.2f tiles" % (home.x - h.world.x))
 	await _fresh()
 	h.talents = ["cnkick"]

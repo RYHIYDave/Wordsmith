@@ -10,10 +10,12 @@ const Aimed := preload("res://scripts/aimed.gd")
 const Iso := preload("res://scripts/iso.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
 const Ink := preload("res://scripts/ink.gd")
+const BigKit := preload("res://scripts/big_kit.gd")
 
 ## Every entry, and what it is when MOVE says nothing. [a, b, c, d]: before the first step, and at the first, the second, the third; a number: all the same.
 const DEF := {
 	"name": "", "verb": "", "icon": "",
+	"text": "", "hit": 1.0,  # its card, and its hardest hit as a share of his tap (what the bag says a hit of it does: aimed.gd install)
 	"kind": "charge",  # or "channel"
 	"steps": Aimed.STEPS, "longest": Aimed.LONGEST,
 	"mark": "line",  # the ONE thing on the floor: "line" (from his feet as far as it reaches), "ring" (where it comes down), "" none
@@ -59,6 +61,8 @@ var walked := 0.0
 var _was := Vector2.INF
 var _still := 99.0
 var fx: Node2D
+## (what it throws and leaves, out of the attack kit: big_kit.gd)
+var parts := BigKit.new()
 ## (after-images of him, in a friend's cyan: ghost())
 var ghosts: Array = []
 var _ghost_t := 0.0
@@ -70,9 +74,13 @@ var paid := 0.0
 
 func _init(hero) -> void:
 	h = hero
-	D = DEF.duplicate()
-	D.merge(get_script().get_script_constant_map()["MOVE"], true)
+	_fresh()
 	setup()
+
+
+func _fresh() -> void:
+	D = DEF.duplicate()
+	D.merge(Aimed.table(get_script()), true)
 
 
 # =====================================================================================================================
@@ -123,7 +131,7 @@ func ended(_broken: bool) -> void:
 	pass
 
 
-## A talent that changes D (asked each time it begins).
+## A talent that changes D (asked each time it begins, D being the table's own again).
 func turned() -> void:
 	pass
 
@@ -135,6 +143,11 @@ func age(_dt: float) -> void:
 
 ## Drawn on the floor under him, over the mark; `here`: his own place on the screen (Iso.to_screen of a spot, less this).
 func draw_more(_c: CanvasItem, _here: Vector2) -> void:
+	pass
+
+
+## The same, over the figures and over the dark: what flies.
+func draw_over(_c: CanvasItem, _here: Vector2) -> void:
 	pass
 
 
@@ -175,6 +188,7 @@ func stop() -> void:
 	st = ""
 	end_t = -1.0
 	ghosts = []
+	parts.clear()
 	forget()
 	if fx != null:
 		fx.queue_redraw()
@@ -188,6 +202,7 @@ func step(dt: float, hooked: bool, way: Vector2) -> bool:
 		g["age"] = float(g["age"]) + dt
 	ghosts = ghosts.filter(func(g): return float(g["age"]) < GHOST_LIFE)
 	age(dt)
+	parts.tick(dt)
 	if fx != null:
 		fx.queue_redraw()
 	var hold = h.aim_hold
@@ -308,6 +323,7 @@ func _begin(hold) -> void:
 		h._end_act()
 		h._combo_next = false
 		h._landing = false
+	_fresh()
 	turned()
 	st = "hold"
 	t = 0.0
@@ -475,6 +491,74 @@ func along(a: Vector2, b: Vector2, wide: float, hit: Array) -> Array:
 	return out
 
 
+## The ring's radius at step `n`, with what his words make of an area.
+func radius(n: int = steps) -> float:
+	return by("r", n) * float(h.loadout.r(2)["size"])
+
+
+## A BLOW ON THE FLOOR at `at`, `r` tiles round, `k` of his tap to everyone in it: struck, the things that stand there broken, his words' ground left; seen in the kit's own
+## material (`el`; "": his words'), the floor torn along `on`. `big` 0 to 4: how much of it is seen. Whom it struck.
+func blast(at: Vector2, r: float, k: float, on: Vector2, big: int, el := "") -> Array:
+	var out := strike_round(at, r, k)
+	h.city.pull_in(2, at, r, false)
+	h._break_props(2, at, r)
+	h._wake(2, at, r, k * Aimed.of_tap(h))
+	var P = pile(el)
+	if P.name == "hell" and el == "" and not h.cls in ["demon", "warlock"]:
+		shatter_floor(at, r, on, big)
+	elif big >= 3:
+		P.erupt(at.x, at.y, r, big >= 4)
+	else:
+		P.blast(at.x, at.y, r, big >= 1)
+		if big >= 1:
+			shatter_floor(at, r, on, big - 1)
+	return out
+
+
+## A pile of the kit's (attack_pile.gd), of a material or a kind of damage; "": what the words of his swipe's slot make it.
+func pile(el := ""):
+	return parts.pile(h.fx, el if el != "" else str(h.loadout.r(2)["element"]))
+
+
+## The floor torn open and thrown up at `at`, `r` tiles round, along `on`: `big` 0 a crack, 1 to 4 more of it.
+func shatter_floor(at: Vector2, r: float, on: Vector2, big: int) -> void:
+	var P = pile()
+	P.crack(at - on * r * 0.8, at + on * r, 3.0 + 1.5 * big, 0.5 + 0.35 * big)
+	if big >= 2:
+		var side := on.orthogonal()
+		P.crack(at - side * r * 0.9, at + side * r * 0.9, 2.0 + 1.2 * big, 0.5 + 0.35 * big)
+	if big > 0:
+		P.slabs(at, 3 + 4 * big, on * 0.5, 120.0 + 50.0 * big, 6.0 + 2.0 * big)
+
+
+func stones(at: Vector2, many: int, way: Vector2, up: float, size: float) -> void:
+	pile().slabs(at, many, way, up, size)
+
+
+## His fire standing round a ring on the floor (asked every tenth of a second): a few flames at a time, each somewhere on it.
+func burning_ring(at: Vector2, r: float) -> void:
+	var P = pile("hell")
+	for i in maxi(1, roundi(r * 2.4)):
+		P.stand(at + Vector2.from_angle(randf() * TAU) * r * randf_range(0.93, 1.02), randf_range(0.26, 0.42), randf_range(0.3, 0.5))
+
+
+## One of the kit's shots in flight, told each frame: `at` and `way` on the screen, `up` how high it is.
+func flying(el: String, at: Vector2, way: Vector2, size: float, flown: float, up: float, id: int) -> void:
+	pile(el).shot(at, way, size, flown, up, id)
+
+
+## Slowed by a share `k` for as long as it is told so.
+func slowed(m, k: float) -> void:
+	if not m.boss:
+		m.still_k = maxf(m.still_k, k) if m.still_t > 0.0 else k
+		m.still_t = maxf(m.still_t, 0.2)
+
+
+## How far he is down in the floor, 0 to 1 (hero.gd _show_big).
+func sunk() -> float:
+	return 0.0
+
+
 # =====================================================================================================================
 # HIS PICTURES
 
@@ -604,7 +688,6 @@ func make_fx() -> void:
 		var over_dark := _Mark.new()
 		over_dark.m = self
 		over_dark.z_index = 53
-		over_dark.modulate.a = 0.5
 		fx.add_child(over_dark)
 
 
@@ -634,7 +717,7 @@ func draw_mark(c: CanvasItem, here: Vector2, shade := true) -> void:
 	var lit := maxf(0.0, 1.0 - _flash / 0.16)
 	if shade:
 		c.draw_polyline(pts, Color(0.02, 0.05, 0.09, 0.55), 6.0)
-	c.draw_polyline(pts, Aimed.CYAN.lerp(Color.WHITE, 0.7 * lit), 2.0 + 2.0 * lit)
+	c.draw_polyline(pts, Color(Aimed.CYAN.lerp(Color.WHITE, 0.7 * lit), 1.0 if shade else 0.5), 2.0 + 2.0 * lit)
 
 
 ## An after-image of him left where he is, one every GHOST_EVERY s at most (asked each frame of a dash); ghost_at: one there, at once.
@@ -674,3 +757,4 @@ class _Mark extends Node2D:
 
 	func _draw() -> void:
 		m.draw_mark(self, m.h.position, false)
+		m.draw_over(self, m.h.position)

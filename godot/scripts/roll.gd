@@ -66,6 +66,9 @@ var puffs: Array = []
 var bombs: Array = []
 var _ghost_in := 0.0
 var _up_t := -1.0
+## (what a talent does on a roll only every so often, when last: big_talents.gd every)
+var used := {}
+const BigTalents := preload("res://scripts/big_talents.gd")
 var fx: Node2D
 
 
@@ -182,7 +185,7 @@ func _begin(at: Vector2, way: Vector2) -> void:
 	var far: float = float(T.get("range", ROLL["range"]))
 	var from: Vector2 = h.world
 	var to := _end_of(from, dir, far)
-	cd = float(ROLL["cooldown"])
+	cd = float(ROLL["cooldown"]) * BigTalents.roll_wait(h)
 	full = cd
 	rolls += 1
 	last_kind = kind
@@ -190,6 +193,7 @@ func _begin(at: Vector2, way: Vector2) -> void:
 	last_to = to
 	mv = {"kind": kind, "from": from, "to": to, "t": 0.0, "dur": float(T.get("secs", ROLL["secs"])), "safe": float(T.get("safe", ROLL["safe"])),
 		"dir": dir, "hit": [], "struck": false}
+	BigTalents.rolled(self, from, dir)
 	_ghost_in = 0.0
 	h._tell({"t": "roll", "x": from.x, "y": from.y, "dx": dir.x, "dy": dir.y, "kind": kind})
 	match kind:
@@ -250,6 +254,7 @@ func _advance(dt: float) -> void:
 	if _ghost_in <= 0.0 and kind != "rollblink":
 		_ghost_in = GHOST_EVERY
 		_keep_ghost()
+	BigTalents.rolling(self)
 	match kind:
 		"rollthrust":
 			_thrust()
@@ -268,6 +273,7 @@ func _land() -> void:
 		return
 	var kind: String = mv["kind"]
 	var done := mv
+	BigTalents.came_up(self, mv["from"], h.world)
 	mv = {}
 	if own_list() >= 0 and kind in ["", "rolltumble", "rollshadow", "rollbomb", "rollshoulder"]:
 		_up_t = 0.0

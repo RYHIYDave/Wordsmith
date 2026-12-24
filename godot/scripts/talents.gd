@@ -53,6 +53,8 @@ static func ready_up() -> void:
 		_tbuilds()
 		_rolls()
 		_turrets()
+		for cls in ["warrior", "ranger", "mage", "warlock", "tinkerer"]:
+			BigTalents.lay(cls, D["trees"][cls])
 
 
 ## THE TINKERER A TURRET HERO (heroes/tinkerer_turrets.gd, off): her tree's stones the same, by the same ids in the same places, their
@@ -245,6 +247,8 @@ static func _defence() -> void:
 ## so it can be taken with a tree's first point at level 5 or left. His words, 3 Dec 2026: “Taken point to turn the roll into lunge,
 ## that sort of thing.” Off with the switch: not in the trees.
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+## (SWIPE AND HOLD FOR EVERY HERO, aimed.gd ON: a stone more in each tree, and the talents that spoke of the old swipe moves: big_talents.gd)
+const BigTalents := preload("res://scripts/big_talents.gd")
 const ROLL_TWIGS := {
 	"warrior": {"id": "rollthrust", "name": "Running Thrust", "path": "iron", "from": "thickskin", "at": [6.8, 3.85],
 		"text": "Your roll becomes a lunge: spring 3.5 tiles blade first, and run the first enemy in your way through for 120% of your TAP's damage."},
@@ -265,7 +269,7 @@ const ROLL_TWIGS := {
 ## nothing (the roll it turns is gone with the switch), its point not counted, free to spend meanwhile; on again it is back if a point
 ## is free for it (clean, which takes it last), else it goes. No point is ever lost.
 static func asleep(cls: String, id: String) -> bool:
-	return not SwipeHold.on and ROLL_TWIGS.has(cls) and ROLL_TWIGS[cls]["id"] == id
+	return (not SwipeHold.on and ROLL_TWIGS.has(cls) and ROLL_TWIGS[cls]["id"] == id) or (not BigTalents.Aimed.ON and BigTalents.is_twig(cls, id))
 
 
 static func _rolls() -> void:
@@ -421,6 +425,7 @@ static func tree(cls: String) -> Dictionary:
 		D["trees"][cls] = SixT.make(cls, D["trees"]["warlock"])
 	if cls == "demon" and not D["trees"].has(cls):
 		D["trees"][cls] = DT.make(D["trees"]["warlock"])
+		BigTalents.lay(cls, D["trees"][cls])
 	return D["trees"].get(cls, D["trees"]["warrior"])
 
 
@@ -493,6 +498,7 @@ static func _brawler2() -> Dictionary:
 		for x in t["talents"]:
 			if B4.TEXT.has(x["id"]):
 				x["text"] = B4.TEXT[x["id"]]
+	BigTalents.lay("brawler", t)
 	_b2_tree = t
 	return t
 
@@ -537,6 +543,8 @@ static func of(cls: String, id: String) -> Dictionary:
 
 static func ported(cls: String, id: String) -> bool:
 	if SwipeHold.on and ROLL_TWIGS.has(cls) and ROLL_TWIGS[cls]["id"] == id:
+		return true
+	if BigTalents.Aimed.ON and BigTalents.is_twig(cls, id):
 		return true
 	return (PORTED.get(cls, []) as Array).has(id) or (cls == "brawler" and B2.on and (B2.FORK.has(id) or (B3.on and B3.NODES.has(id)) or (B5.on() and B5.NODES.has(id)))) \
 		or (cls == "demon" and DT.NODES.has(id)) or SixT.has_node(cls, id) or (cls == "warlock" and WB.on and WB.NODES.has(id)) or (cls == "tinkerer" and TB.on and TB.NODES.has(id)) \

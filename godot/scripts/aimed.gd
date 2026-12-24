@@ -113,10 +113,25 @@ static func step_of(held: float, steps: Array = STEPS) -> int:
 ## What a share of his TAP is, as a share of his swipe move's blow (every big move's damage is given "of his tap"; struck with the swipe move's slot, whose
 ## words and blow they keep, hero.gd hit_monster): his tap's own blow over his swipe move's own.
 static func of_tap(h) -> float:
-	var Words := preload("res://scripts/words.gd")
-	var tap: float = float(Words.skill(h.loadout.id(0)).get("dmg", 1.0))
-	var swipe: float = float(Words.skill(h.loadout.id(2)).get("dmg", 1.0))
-	return tap / maxf(0.0001, swipe)
+	return weight(h.loadout.id(0)) / maxf(0.0001, weight(h.loadout.id(2)))
+
+
+## How hard a move of the slots is before its words: its share of the weapon's hit, and what makes every class's quick attack as hard a second (words.gd EVEN).
+static func weight(id: String) -> float:
+	const Words := preload("res://scripts/words.gd")
+	return float(Words.skill(id).get("dmg", 1.0)) * (float(Words.EVEN[id]) if Words.EVEN_BASE and Words.EVEN.has(id) else 1.0)
+
+
+## A move's table: its file's MOVE, and, where a file is made from another hero's (big/warlock.gd from big/demon.gd), its own MOVE_OWN over that.
+static func table(script: Script) -> Dictionary:
+	var out := {}
+	while script != null:
+		var c := script.get_script_constant_map()
+		for name in ["MOVE_OWN", "MOVE"]:
+			if c.has(name):
+				out.merge(c[name])
+		script = script.get_base_script()
+	return out
 
 
 ## What a hero's move says of itself (aimed_move.gd DEF): its name, its word in the guide's lesson ("SWIPE + HOLD to LUNGE"), its picture on its button;
@@ -124,9 +139,46 @@ static func of_tap(h) -> float:
 static func says(h, what: String) -> String:
 	if not has_move(h):
 		return ""
-	return str((script_of(key_of(h)).get_script_constant_map()["MOVE"] as Dictionary).get(what, ""))
+	return str(table(script_of(key_of(h))).get(what, ""))
 
 
 static func verb(h) -> String:
 	var v := says(h, "verb")
 	return v if v != "" else says(h, "name")
+
+
+## His big move's wait shortened by `secs`.
+static func sooner(h, secs: float) -> void:
+	if h.kit == null:
+		if h._lunge_cd > 0.0:
+			h._lunge_cd = maxf(0.01, h._lunge_cd - secs)
+	elif h.kit.charges[2] < 1 and not (h.big != null and h.big.active()):
+		h.kit.cd[2] = maxf(0.01, h.kit.cd[2] - secs)
+
+
+## THE SWIPE'S SLOT CALLED AFTER THE BIG MOVE (main.gd, with SWIPE_HOLD_ALL on, as the game starts and as a hero is made): its name, its card, its picture, its wait and its
+## hardest hit, so that the button, the bag, the bench and the moment it opens all say what it is. `installed`: {the slot's move: his key}.
+static var installed := {}
+
+
+static func install() -> void:
+	const Words := preload("res://scripts/words.gd")
+	var W: Dictionary = Words.data()
+	var of := {"chop": "warrior_axe", "charge": "warrior_hammer", "demonstep": "warlock"}
+	for cls in W["classes"]:
+		var mv: Array = W["classes"][cls].get("moves", [])
+		if mv.size() == 3:
+			of[mv[2]] = cls
+	for id in of:
+		# (the six new heroes' stand in their own table already: heroes/six.gd)
+		if W["skills"].get(id, {}).get("kind", "") == "sixbig":
+			continue
+		if installed.has(id) or not W["skills"].has(id) or script_of(of[id]) == null:
+			continue
+		var M := table(script_of(of[id]))
+		var tap: String = {"chop": "cleave", "charge": "smash", "demonstep": "rake"}.get(id, "")
+		if tap == "":
+			tap = W["classes"][of[id]]["moves"][0]
+		W["skills"][id].merge({"name": str(M["name"]).capitalize(), "verb": M.get("verb", M["name"]), "desc": M.get("text", ""), "icon": M["icon"],
+			"cooldown": M.get("cooldown", 15.0), "dmg": float(M.get("hit", 1.0)) * weight(tap) / (float(Words.EVEN[id]) if Words.EVEN_BASE and Words.EVEN.has(id) else 1.0)}, true)
+		installed[id] = of[id]

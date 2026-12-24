@@ -1173,6 +1173,13 @@ func _hit(o, m: Dictionary, n: int) -> void:
 	# (Stoke: a fire move that lands takes two seconds off his jump's wait)
 	if first and fire and _has("vstoke") and charges[2] < 1:
 		cd[2] = maxf(0.01, cd[2] - float(T["stoke"]["secs"]))
+	# (SWIPE AND HOLD, aimed.gd ON, big_talents.gd: Stoke and Fire Stance are the third hit's)
+	var third_on: bool = Aimed.ON and first and mv.get("b5", false) and int(mv.get("nth", 0)) >= B5.ROW
+	if third_on and _has("vstoke"):
+		Aimed.sooner(h, 1.0)
+	if third_on and stance() == "fire" and not mv.get("burned", false):
+		mv["burned"] = true
+		_burn_floor(id)
 	# (THE BRAWLER'S BUILDS: Momentum, a flying blow that lands lights a new globe of its kind)
 	if first and B2.FLYING.has(id) and _b3("vmomentum") and _b5():
 		r5_primed = true
@@ -1180,7 +1187,8 @@ func _hit(o, m: Dictionary, n: int) -> void:
 		_lit("punch" if id == "hammerfist" else "kick")
 	# (Thunder Knee: his flying knee and spinning jump kicks crack with lightning, on to three more near each one they hit)
 	# (THE GLOBE COMBO: not a hold's spinning kick or knee on the ground, his card his flying knee's)
-	if id in ["knee", "spinkick", "spinkickClose", "flyknee"] and _has("vthunderknee") and not mv.get("b4", false) and not mv.get("b5", false):
+	if (id in ["knee", "spinkick", "spinkickClose", "flyknee"] and _has("vthunderknee") and not mv.get("b4", false) and not mv.get("b5", false)) \
+			or (Aimed.ON and kicked and _has("vthunderknee") and mv.get("b5", false) and int(mv.get("nth", 0)) >= B5.ROW):
 		_thunder(o, m)
 	# (THE BRAWLER'S BUILDS: Lightning Stance, every kick that lands arcs on to the two nearest)
 	if kicked and first and stance() == "lightning":

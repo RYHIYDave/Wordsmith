@@ -28,6 +28,8 @@ extends Control
 ## (SWIPE+HOLD: swipe_hold.gd, its switch)
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
 const Six := preload("res://scripts/heroes/six.gd")
+## (SWIPE AND HOLD FOR EVERY HERO: aimed.gd, its switch)
+const Aimed := preload("res://scripts/aimed.gd")
 const PF := preload("res://scripts/pixel_font.gd")
 ## (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR: the numbers of a move's card that grow with an attribute in its colour)
 const AttrTint := preload("res://scripts/attr_tint.gd")
@@ -699,14 +701,19 @@ func _draw() -> void:
 		_flourishes.append([ex + ps / 2.0, py + ps / 2.0, ps, ps, dodge_in])
 	elif dodge_shown:
 		_draw_dodge(ex, py, ps, ready, skills, point, pulse, ink, W)
+	# (the plain roll's own mark: beside the big move's button, or, till that is open, in its place)
+	var roll_w := 0.0
+	if Aimed.ON:
+		roll_w = ROLL_MARK + 3.0
+		_roll_mark((ex + ps + 3.0 if sides_swapped else ex - roll_w) if dodge_shown else (ex if sides_swapped else ex + ps - ROLL_MARK), py + ps - ROLL_MARK, float(ready.get("roll", 1.0)))
 
 	# ---- the two attacks, written out with their word sockets ----
 	var PH := 22.0 if _touching() else 20.0
 	var PAD := 4.0
 	var avail_l := px + ps + 5
-	var avail_r := ex - 5
+	var avail_r := ex - 5 - (roll_w if dodge_shown else 0.0)
 	if sides_swapped:
-		avail_l = ex + ps + 5
+		avail_l = ex + ps + 5 + (roll_w if dodge_shown else 0.0)
 		avail_r = px - 5
 	var tight := 0
 	var pieces := [_phrase(0, 0), _phrase(1, 0)]
@@ -1007,6 +1014,9 @@ func _draw() -> void:
 		_notice_end = _move_toast(int(main.move_toast["skill"]), float(main.move_toast["t"]), notice_y, W)
 	elif Words.SLOT_MOMENT_LOOK and _slot_on() and not get_tree().paused and not card_up:
 		_notice_end = _slot_toast(float(main.slot_toast["t"]), notice_y, W)
+	elif not card_up and not boss_up and not get_tree().paused and lesson_due():
+		_lesson_step(get_process_delta_time())
+		_notice_end = _lesson_card(notice_y, W)
 	elif not b.is_empty() and not boss_up and not bells_up and not (TALK_CLEAR and main != null and main._speech != null and not main._speech.talk_line.is_empty()):
 		_banner(b, W)
 
@@ -1442,6 +1452,96 @@ func _plate_w(ps: Array) -> float:
 	return 20.0 + 4.0 + n + maxf(0.0, ps.size() - 1) * float(_data["sizes"]["piece_gap"]) + 4.0
 
 
+## (SWIPE AND HOLD) The edge of `r` gone round so far, `k` 0 to 1, clockwise from the middle of its top, `wide` pixels.
+func _round(r: Rect2, k: float, wide: float) -> void:
+	_rect(r.position.x, r.position.y, r.size.x, wide, T["edge"])
+	_rect(r.position.x, r.end.y - wide, r.size.x, wide, T["edge"])
+	_rect(r.position.x, r.position.y, wide, r.size.y, T["edge"])
+	_rect(r.end.x - wide, r.position.y, wide, r.size.y, T["edge"])
+	var left := k * (r.size.x + r.size.y) * 2.0
+	var half := r.size.x / 2.0
+	for side in 5:
+		var long: float = [half, r.size.y, r.size.x, r.size.y, half][side]
+		var on := clampf(left, 0.0, long)
+		left -= long
+		if on <= 0.0:
+			break
+		match side:
+			0: _rect(r.position.x + half, r.position.y, on, wide, T["accent"])
+			1: _rect(r.end.x - wide, r.position.y, wide, on, T["accent"])
+			2: _rect(r.end.x - on, r.end.y - wide, on, wide, T["accent"])
+			3: _rect(r.position.x, r.end.y - on, wide, on, T["accent"])
+			4: _rect(r.position.x, r.position.y, on, wide, T["accent"])
+
+
+## THE ROLL'S MARK: a small box with a turning arrow in it, its wait round its edge.
+const ROLL_MARK := 13.0
+const ROLL_SIGN := ["..###..", ".#...#.", "#.....#", "#......", "#...#..", ".#.###.", "..#####"]
+func _roll_mark(x: float, y: float, ready: float) -> void:
+	_box(x, y, ROLL_MARK, ROLL_MARK, T["slot"], T["edgeHi"])
+	var on := ready >= 1.0
+	for j in 7:
+		for i in 7:
+			if ROLL_SIGN[j][i] == "#":
+				_rect(x + 3 + i, y + 3 + j, 1, 1, T["accent"] if on else T["dim"])
+	if not on:
+		_round(Rect2(x, y, ROLL_MARK, ROLL_MARK), ready, 1.0)
+
+
+## THE LESSON OF SWIPE AND HOLD, once on a phone (kept beside the thumb's settings): as a new move's moment is written, two lines. It comes on a floor of a
+## dungeon with the big move open and nothing else at the top, and goes after LESSON_FOR, or once he has done both.
+const LESSON_FOR := 9.0
+var lesson_t := -1.0
+var _lesson_told = null
+var _lesson_was := [0, 0]
+
+
+func lesson_due() -> bool:
+	if not Aimed.has_move(hero) or not hero.move_open(2) or not hero.alive or hero.in_town or hero.scene_pace > 0.0:
+		return false
+	if _lesson_told == null:
+		var cf := ConfigFile.new()
+		_lesson_told = cf.load(SwipeHold.KEEP) == OK and cf.get_value("big", "told", false) == true
+		# (a check of something else is not taught)
+		if main._arg("shots") != "" and main._arg("lesson") == "":
+			_lesson_told = true
+	return not _lesson_told
+
+
+func _lesson_step(dt: float) -> void:
+	if lesson_t < 0.0:
+		lesson_t = 0.0
+		_lesson_was = [hero.roll.rolls if hero.roll != null else 0, hero.big.made if hero.big != null else 0]
+	lesson_t += dt
+	var both: bool = hero.roll != null and hero.roll.rolls > _lesson_was[0] and hero.big != null and hero.big.made > _lesson_was[1]
+	if lesson_t > LESSON_FOR or (both and lesson_t > 1.0):
+		_lesson_told = true
+		lesson_t = -1.0
+		var cf := ConfigFile.new()
+		cf.load(SwipeHold.KEEP)
+		cf.set_value("big", "told", true)
+		cf.save(SwipeHold.KEEP)
+
+
+func _lesson_card(top: float, W: float) -> float:
+	var name := Aimed.says(hero, "name")
+	var lines: Array = ["Swipe to roll.", "Swipe and keep your thumb down for %s." % name]
+	if _pad():
+		lines = ["Press A to roll.", "Hold A for %s. The right stick aims." % name]
+	elif not _touching():
+		lines = ["Press SPACE to roll.", "Hold SPACE for %s. The mouse aims." % name]
+	elif main._touch.mode == "one":
+		lines[1] = "Swipe, then tap at once, for %s." % name
+	var fade := clampf(minf(lesson_t / 0.18, (LESSON_FOR - lesson_t) / 0.4), 0.0, 1.0)
+	var bw := minf(W - 8.0, maxf(_width(lines[0]), _width(lines[1])) + 44.0)
+	var bx := floorf((W - bw) / 2.0)
+	_box(bx, top, bw, 42.0, Color(T["bg"], 0.92 * fade), Color(T["accent"], 0.92 * fade))
+	_text("HOW TO PLAY", floorf(W / 2.0), top + 4, Color(T["accent"], fade), {"align": "center", "font": "small"})
+	_text(lines[0], floorf(W / 2.0), top + 13, Color(T["text"], fade), {"align": "center", "shadow": Color(P["ink"], fade)})
+	_text(lines[1], floorf(W / 2.0), top + 26, Color(T["text"], fade), {"align": "center", "shadow": Color(P["ink"], fade)})
+	return top + 42.0
+
+
 ## THE LUNGE'S BUTTON (hud.ts): its picture, its words' pips, its wait, SPACE over it, its name with its words, the prompt's arrow.
 func _draw_dodge(ex: float, py: float, ps: float, ready: Dictionary, skills: Array, point: int, pulse: bool, ink: Color, W: float) -> void:
 	_slot(ex, py, ps, "ability:" + skills[2]["icon"], T["edgeHi"])
@@ -1457,7 +1557,12 @@ func _draw_dodge(ex: float, py: float, ps: float, ready: Dictionary, skills: Arr
 		_rect(ex + 2 + bi * 5, py + ps - 5, 3, 3, Color(_data["word_color"][w]))
 		bi += 1
 	var lunge_cover := clampf(1.0 - float(ready["lunge"]), 0.0, 1.0)
-	if lunge_cover > 0.0:
+	if Aimed.ON:
+		# (HIS BIG MOVE: dim while it waits, its wait running round the button's edge, clockwise from the top)
+		if lunge_cover > 0.0:
+			_rect(ex + 1, py + 1, ps - 2, ps - 2, Color(P["black"], 0.62))
+			_round(Rect2(ex, py, ps, ps), 1.0 - lunge_cover, 2.0)
+	elif lunge_cover > 0.0:
 		_rect(ex + 1, py + 1, ps - 2, ceilf((ps - 2) * lunge_cover), Color(P["black"], 0.72))
 	if ready.has("max") and int(ready["max"][2]) > 1:
 		_text(str(int(ready["have"][2])), ex + ps - 2, py + ps - 7, P["white"], {"align": "right", "font": "small", "shadow": ink})
@@ -2057,8 +2162,21 @@ func _rule(x0: float, x1: float, y: float, c: Color, tip: Color) -> void:
 	_rect(tx - 2, ty, 5, 1, tip)
 
 
-## His three moves as the bar shows them: his class's own (hud.json skillsOf; tools/godot_hud.ts), the Warrior's where there is none.
+## His three moves as the bar shows them; SWIPE AND HOLD on, the third is his big move (aimed.gd says).
 func _skills() -> Array:
+	var out: Array = _skills_own()
+	if hero == null or not Aimed.has_move(hero):
+		return out
+	out = out.duplicate()
+	var third: Dictionary = (out[2] as Dictionary).duplicate()
+	third["name"] = Aimed.says(hero, "name").capitalize()
+	third["icon"] = Aimed.says(hero, "icon")
+	out[2] = third
+	return out
+
+
+## His three moves as the bar shows them: his class's own (hud.json skillsOf; tools/godot_hud.ts), the Warrior's where there is none.
+func _skills_own() -> Array:
 	var of: Dictionary = _data.get("skillsOf", {})
 	# (THE WARLOCK AS THE DEMON: its three on his buttons)
 	if hero != null and hero.kit != null and hero.kit.get("form") == "demon" and of.has(hero.cls + ":demon"):

@@ -1476,6 +1476,8 @@ func _ready() -> void:
 		preload("res://scripts/talents.gd")._b2_tree = {}
 	# (the big moves with the TRY row kept: `--aimed=1`)
 	AimedAll.ON = AimedAll.SWIPE_HOLD_ALL if _arg("aimed") == "" else _arg("aimed") == "1"
+	if AimedAll.SWIPE_HOLD_ALL:
+		AimedAll.install()
 	# (DEFENCE IN EVERY TREE, off till his yes: `--deftal=1` on: talents.gd DEFENCE_TALENTS; the trees read again with it)
 	if _arg("deftal") != "":
 		preload("res://scripts/talents.gd").DEFENCE_TALENTS = _arg("deftal") == "1"
@@ -1847,7 +1849,7 @@ func _ready() -> void:
 		trial = BossDoor.hero_floor(door_kind)
 	# (THE AUTOPILOT RUN through every floor: `--trial=N`, the level select's test hero for floor N, so that he comes to it as ready
 	# for it as the game makes him: check_autorun.gd)
-	if trial == 0 and _arg("only") in ["autorun", "rift"] and int(_arg("trial")) > 0:
+	if trial == 0 and _arg("only") in ["autorun", "rift", "bigstrength"] and int(_arg("trial")) > 0:
 		trial = int(_arg("trial"))
 		fresh = {"cls": _arg("cls") if _arg("cls") != "" else "warrior", "trial": trial}
 	practice = fresh.get("practice", false) == true
@@ -2522,6 +2524,8 @@ func set_class(c: String, fresh: bool) -> void:
 	# (THE DEMON, a hero of his own: heroes/demon.gd DEMON_HERO, off)
 	if DemonHero.on():
 		DemonHero.install(loot)
+		if preload("res://scripts/aimed.gd").SWIPE_HOLD_ALL:
+			preload("res://scripts/aimed.gd").install()
 	SixHeroes.install()
 	if not Words.data()["classes"].has(c):
 		c = "warrior"
@@ -5616,6 +5620,30 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "bigframe":
 		await preload("res://scripts/check_big.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "bigmoves":
+		await preload("res://scripts/check_big_moves.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "bigtalents":
+		await preload("res://scripts/check_big_talents.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "biglook":
+		await preload("res://scripts/check_big.gd").new().look(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "bigstrength":
+		await preload("res://scripts/check_big_strength.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "bigfilm":
+		await preload("res://scripts/film_big.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "bigoff":
+		await load("res://scripts/check_big_off.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "aimedfilm":
