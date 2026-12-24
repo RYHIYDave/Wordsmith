@@ -243,6 +243,8 @@ static func parts(main) -> Array:
 	var crowd: String = preload("res://scripts/crowd_pace.gd").said() if TestPage.gate() else ""
 	if crowd != "":
 		spd.append(["CROWD", crowd])
+		# (how many of it really stood: a narrow place holds fewer than may)
+		spd.append(["THE MOST SEEN", str(int(preload("res://scripts/crowd_pace.gd").last["stood"]))])
 	if floor_times.is_empty():
 		spd.append(["FLOOR CHANGES", "none yet"])
 	for i in floor_times.size():

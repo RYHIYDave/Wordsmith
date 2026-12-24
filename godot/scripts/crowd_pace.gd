@@ -66,7 +66,7 @@ static func said() -> String:
 	know()
 	if last.is_empty():
 		return ""
-	return "%d of %d at once, %d ms a picture (slowest %d), most seen %d" % [int(last["at"]), int(last["of"]), roundi(float(last["mid"])), roundi(float(last["slow"])), int(last["stood"])]
+	return "%d of %d at once, %d ms a picture (slowest %d)" % [int(last["at"]), int(last["of"]), roundi(float(last["mid"])), roundi(float(last["slow"]))]
 
 
 static func aim() -> float:

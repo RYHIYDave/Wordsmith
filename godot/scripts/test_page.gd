@@ -31,7 +31,7 @@ static var TEST_PAGE := true
 const ROWS := [
 	["run", "The new way to play", "One floor is one run, one life, a floor of the day, rifts.", ["run=1"], ["one_run.gd", "RUN"]],
 	# (it comes on with the row over it, test_page_panel.gd; off beside it, the runs have today's few monsters: `flags`)
-	["crowds", "Crowds", "Very many small enemies on the way to the boss. The phone sets how many.", ["hordes=1"], ["horde.gd", "HORDES"]],
+	["crowds", "Crowds", "Very many small enemies. The phone decides how many.", ["hordes=1"], ["horde.gd", "HORDES"]],
 	["paint", "New paint for the heroes", "The Warrior, the Ranger and the Mage painted anew.", ["warrioranew=1", "rangeranew=1", "mageanew=1", "heroglowbehind=1"], ["warrior_anew.gd", "ON"]],
 	["demon", "The Demon", "A new hero, in the Warlock's place among the heroes.", ["demonhero=1"], ["heroes/demon.gd", "DEMON_HERO"]],
 	["turrets", "Turrets for the Tinkerer", "Tap sets up a turret. New talents.", ["tinkturrets=1"], ["heroes/tinkerer_turrets.gd", "TINK_TURRETS"]],
