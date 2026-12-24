@@ -6,6 +6,7 @@ import type { Layout, RGB } from '../src/art/solid/world';
 import { MIST, layTomb } from '../src/art/king_tomb';
 import type { Laid, Thing } from '../src/art/king_tomb';
 import { TOMB_DEEP } from '../src/art/king_tomb_deep';
+import * as HOLD from '../src/art/cult_hold';
 import { MIST as YARD_MIST, layYard } from '../src/art/yard_anew';
 import { layRow } from '../src/art/row_anew';
 import * as YD from '../src/art/yard_deep';
@@ -176,6 +177,8 @@ export const PLACES: Record<string, Place> = {
     out: 'godot/assets/last_anew', layings: [], mist: 0, lay: () => { LAST.lay(); return { movers: [], more: {} }; },
     sky: { pictures: LAST.PICTURES, tones: () => ({ night: [], day: [] }), more: { get rows() { return LAST.rowsOf(); }, wall: LAST.WALL_AT, floor: LAST.FLOOR_AT, hang: LAST.HANG, winches: LAST.WINCHES, r: LAST.R, rh: LAST.RH } },
   },
+  // (THE CULT'S HALL behind every stronghold's gate, one for all floors: godot/scripts/cult_hall.gd lays it, in the tone of the floor one came from)
+  hold: { out: 'godot/assets/things/hall', layings: ['hall'], mist: HOLD.DARK, lay: () => HOLD.layHall() },
   // (floor 12, the Undercity: one laying; what stands on it by name, tools/floor12_things.ts)
   undercity: {
     out: 'godot/assets/undercity_anew', layings: ['floor12'], deep: CISTERN_DEEP, mist: UNDER.MIST,
