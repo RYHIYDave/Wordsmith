@@ -36,7 +36,7 @@ uniform float edge = 0.0;
 // (after dark: a cold light on what of his edge is dark, both sides, and down each of his dark pipes, 0 to 1; most, seen from behind)
 uniform float cold = 0.0;
 uniform float neck = -1e9;
-vec4 dot_at(sampler2D tex, vec2 at) { return at.x > box.x && at.y > box.y && at.x < box.z && at.y < box.w ? texelFetch(ink, ivec2(int(texture(tex, at).r * 255.0 + 0.5), int(row + 0.5)), 0) : vec4(0.0); }
+#define dot_at(at) ((at).x > box.x && (at).y > box.y && (at).x < box.z && (at).y < box.w ? texelFetch(ink, ivec2(int(texture(TEXTURE, at).r * 255.0 + 0.5), int(row + 0.5)), 0) : vec4(0.0))
 void fragment() {
 	if (cut_off(world)) {
 		discard;
@@ -68,14 +68,14 @@ void fragment() {
 	if (cold > 0.0 && c.a > 0.5 && dot(c.rgb, vec3(0.3, 0.55, 0.15)) < 0.42) {
 		// (the rim and the dark line round him are a dot each: the light lies just within them)
 		vec2 e = TEXTURE_PIXEL_SIZE;
-		bool from_left = dot_at(TEXTURE, UV - vec2(3.0 * e.x, 0.0)).a < 0.5 && dot_at(TEXTURE, UV - vec2(2.0 * e.x, 0.0)).a > 0.5;
-		bool from_right = dot_at(TEXTURE, UV + vec2(3.0 * e.x, 0.0)).a < 0.5 && dot_at(TEXTURE, UV + vec2(2.0 * e.x, 0.0)).a > 0.5;
-		bool from_top = dot_at(TEXTURE, UV - vec2(0.0, 3.0 * e.y)).a < 0.5 && dot_at(TEXTURE, UV - vec2(0.0, 2.0 * e.y)).a > 0.5;
+		bool from_left = dot_at(UV - vec2(3.0 * e.x, 0.0)).a < 0.5 && dot_at(UV - vec2(2.0 * e.x, 0.0)).a > 0.5;
+		bool from_right = dot_at(UV + vec2(3.0 * e.x, 0.0)).a < 0.5 && dot_at(UV + vec2(2.0 * e.x, 0.0)).a > 0.5;
+		bool from_top = dot_at(UV - vec2(0.0, 3.0 * e.y)).a < 0.5 && dot_at(UV - vec2(0.0, 2.0 * e.y)).a > 0.5;
 		float k = from_left || from_top ? 0.9 : (from_right ? 0.7 : 0.0);
 		// (and above his shoulders each pipe is told from the next)
 		if (k == 0.0 && world.y < neck) {
 			vec3 q = vec3(0.3, 0.55, 0.15);
-			float here = dot(c.rgb, q), left = dot(dot_at(TEXTURE, UV - vec2(e.x, 0.0)).rgb, q);
+			float here = dot(c.rgb, q), left = dot(dot_at(UV - vec2(e.x, 0.0)).rgb, q);
 			k = here < 0.4 && here - left > 0.018 ? 0.5 : (here < 0.12 ? 0.1 : 0.0);
 		}
 		c.rgb = mix(c.rgb, vec3(0.74, 0.77, 1.0), k * cold);
@@ -193,7 +193,8 @@ static func shows(m, _list: String, _i: int) -> void:
 			var all: Vector2 = tex.atlas.get_size()
 			M.set_shader_parameter("box", Vector4(tex.region.position.x / all.x, tex.region.position.y / all.y, tex.region.end.x / all.x, tex.region.end.y / all.y))
 			M.set_shader_parameter("edge", 0.0 if m.dead else 0.75)
-		var fx = m.h2.fx(m) if m.h2 != null and m.h2.has_method("fx") else null
+		# (his sand if it is there: asked for here it would be made)
+		var fx = m.mgr.perils.get_node_or_null("CantorSand") if m.mgr.perils != null else null
 		var away := clampf(-(m.face.x + m.face.y) * 2.0 + 0.6, 0.0, 1.0)
 		M.set_shader_parameter("cold", (fx.sun * maxf(0.75, away) if fx != null and not m.dead else 0.0))
 		M.set_shader_parameter("neck", m.global_position.y - 66.0)

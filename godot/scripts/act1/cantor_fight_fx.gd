@@ -160,6 +160,7 @@ var m = null                 # him
 var rules = null             # cantor_fight.gd
 var mid := Vector2.ZERO
 ## (the middle of the pattern that lies there, and of the next: he sings it where the hero is, so that no corner of the gorge is out of it)
+var _eye: Node = null
 var heart := Vector2.ZERO
 ## (how much deeper the rock round him stands, 0 to 1)
 var deeper := 0.0
@@ -245,9 +246,13 @@ func begin(who, by) -> void:
 	for i in _n * _n:
 		_open[i] = 1 if im.get_pixel(i % _n, i / _n).r > 0.5 else 0
 	_box = Vector4(o.x, o.y, n, n)
-	var eye := Eye.new()
-	eye.f = self
-	add_child(eye)
+	# (another of him after the one before, a fight fought again: one of each still)
+	if _eye == null:
+		_eye = Eye.new()
+		_eye.f = self
+		add_child(_eye)
+	if _grains != null:
+		_grains.free()
 	_grains = Grains.new()
 	_grains.f = self
 	add_child(_grains)
@@ -559,6 +564,9 @@ func run(dt: float) -> bool:
 func _run(dt: float) -> bool:
 	clock += dt
 	_show.clear()
+	# (grains asked for and never drawn, the game's pictures standing still: no heap of them)
+	if _dots.size() > 4000:
+		_dots = []
 	if m == null:
 		return true
 	if not is_instance_valid(m) or m.dead:
@@ -943,6 +951,14 @@ func _lay() -> void:
 var _glow_to := 1.0
 
 
+## (what stands is not under it but among what stands on the floor: it goes with it)
+func _exit_tree() -> void:
+	for s in _pool:
+		if is_instance_valid(s):
+			s.queue_free()
+	_pool = []
+
+
 ## What stands, in the painter's order: [its picture, which, where, up, turned over, how large, how much of it].
 func _stand() -> void:
 	if P.stands == null:
@@ -1039,8 +1055,10 @@ static func gone(Q, _p: Dictionary) -> void:
 func clear() -> void:
 	for s in _pool:
 		if is_instance_valid(s):
-			s.queue_free()
+			s.free()
 	_pool = []
+	_dots = []
+	things = []
 	name = "CantorSandGone"
 	queue_free()
 
