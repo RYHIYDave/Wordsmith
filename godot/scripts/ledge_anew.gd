@@ -318,7 +318,7 @@ func _view_of(v: Dictionary) -> Sprite2D:
 	i.blit_rect(from, Rect2i(Vector2i(v["from"]), Vector2i(800, 300)), Vector2i.ZERO)
 	if v.has("town"):
 		var t := _whole(str(v["town"]))
-		i.blend_rect(t, Rect2i(0, 0, t.get_width(), t.get_height()), Vector2i(-40 if _side < 0.0 else 200, 16))
+		i.blend_rect(t, Rect2i(0, 0, t.get_width(), t.get_height()), _town_at())
 	var s := Sprite2D.new()
 	s.centered = false
 	s.texture = ImageTexture.create_from_image(i)
@@ -337,6 +337,45 @@ func _plain(code: String) -> ShaderMaterial:
 	m.shader.code = code
 	m.set_shader_parameter("tones", _own_tones)
 	return m
+
+
+## How much of the town under its dome is seen just now, for the checks: of its picture's dots, eight by eight, those on the screen between the scene's
+## bars and with no rock of the place before them.
+func town_seen() -> Dictionary:
+	var out := {"seen": 0, "of": 0, "at": Vector2.ZERO}
+	var v: Dictionary = _views.back()
+	if v["node"] == null:
+		return {"seen": 0, "of": 1, "at": Vector2.ZERO}
+	out["at"] = v["node"].position - _mid()
+	var town := _whole(str(v["town"]))
+	var size := get_viewport_rect().size
+	var tear: Image = v["tear"].get_image()
+	var rock := {}
+	for y in range(4, town.get_height(), 8):
+		for x in range(4, town.get_width(), 8):
+			# (the town itself, not the pink lines that lead away from it)
+			if town.get_pixel(x, y).a < 0.5 or x < 200:
+				continue
+			out["of"] += 1
+			var q := Vector2i(x, y) + _town_at()
+			if q.x < 0 or q.y < 0 or q.x >= 800 or q.y >= 300 or tear.get_pixel(q.x, q.y).r > 0.0:
+				continue
+			var w: Vector2 = v["node"].position + Vector2(q)
+			var p: Vector2 = w - _mid() + size * 0.5
+			if p.x < 0.0 or p.x > size.x or p.y < size.y * 0.11 or p.y > size.y * 0.89:
+				continue
+			var k := Vector2i((w / BLOCK).floor())
+			if _blocks.has(k) and _blocks[k]["node"] != null:
+				if not rock.has(k):
+					rock[k] = _blocks[k]["node"].texture.get_image()
+				if rock[k].get_pixelv(Vector2i(w - Vector2(k) * BLOCK)).r > 0.0:
+					continue
+			out["seen"] += 1
+	return out
+
+
+func _town_at() -> Vector2i:
+	return Vector2i(-40 if _side < 0.0 else 200, 16)
 
 
 func _whole(pic: String) -> Image:

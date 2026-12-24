@@ -231,7 +231,8 @@ func run(main, hero, dir: String) -> void:
 	_line(Main.NEW_FLOOR, "its switch on as committed, at his yes to the maps, 11 Dec 2026 (main.gd NEW_FLOOR %s)" % Main.NEW_FLOOR)
 	var asked: String = M._arg("newfloor")
 	# (--nffloors=2,3 looks at those floors only, for a quick look; the check is every floor with layings)
-	var floors: Array = FLOORS.filter(func(f): return NewFloor.list().has(TODAY[f]))
+	# (`--floor=7`: that one alone)
+	var floors: Array = FLOORS.filter(func(f): return NewFloor.list().has(TODAY[f]) and (M._arg("floor") == "" or int(M._arg("floor")) == f))
 	if M._arg("nffloors") != "":
 		floors = Array(M._arg("nffloors").split(",")).map(func(x): return int(x))
 

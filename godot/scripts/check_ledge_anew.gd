@@ -163,7 +163,12 @@ func _clear(at: Vector2, r: float) -> void:
 func _at(f: float) -> Vector2:
 	var P: Array = _m.prison_anew._way_pts
 	var q: Array = P[clampi(int(f * (P.size() - 1)), 0, P.size() - 1)]
-	return Vector2(q[0], q[1])
+	# (the shortest way hugs the mountain: out from it, to the road's middle)
+	var at := Vector2(q[0], q[1])
+	for k in 5:
+		if _m.map.walkable(floori(at.x + 1.6), floori(at.y + 1.6)) and _m.map.walkable(floori(at.x + 1.1), floori(at.y + 1.1)):
+			at += Vector2(0.5, 0.5)
+	return at
 
 
 ## The Ledge Road's film (laying floor7v3): the first steps in; her shadow, small; a pack on the road; the bridge that hangs, and her shadow nearer; a lookout; what
@@ -209,13 +214,23 @@ func _film_7() -> void:
 	await _for(3.6)
 	_mark("hall")
 	_clear(_at(0.95), 40.0)
-	_h.world = _at(0.93)
-	await _for(0.5)
-	await _to(_at(0.975), false, 6.0)
-	await _for(7.6)
+	_h.world = _at(0.935)
+	await _for(0.4)
+	# (till she is met: her scene takes him over)
+	var w := 0.0
+	while w < 14.0 and not (_m._doors._met and _m._doors.intro_t > 0.0):
+		var on: Vector2 = _at(0.99) - _h.world
+		if w > 4.0 or on.length() < 1.0:
+			on = _m._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss)[0].world - _h.world
+		_go(_screen(on))
+		w += await _frame()
+	_go(Vector2.ZERO)
+	while _m._doors.intro_t > 0.0:
+		await _frame()
+	print("FILMHALL walked %.1f s till her scene" % w)
 	var q = _m._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss)[0]
 	var t := 0.0
-	while t < 15.0 and is_instance_valid(q) and not q.dead:
+	while t < 16.0 and is_instance_valid(q) and not q.dead:
 		var side := Vector2(0.7, -0.7) if fposmod(t, 9.0) < 4.5 else Vector2(-0.7, 0.7)
 		var d: Vector2 = q.world - _h.world
 		var to: Vector2 = q.world + side * 2.2 + Vector2(0.5, 0.5) - _h.world
