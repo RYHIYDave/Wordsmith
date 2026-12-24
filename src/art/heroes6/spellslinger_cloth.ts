@@ -19,7 +19,7 @@ const HAIR_NODES = 4;
 
 export interface Hung { coat: V3[][]; hair: V3[][] }
 /** What the cloth needs to know of him at a moment: his bones, how far the world has gone by under him, and the air (a push on all that hangs). */
-export interface Moment { s: Skeleton; at: V3; wind?: V3 }
+export interface Moment { s: Skeleton; at: V3; wind?: V3; whirl?: number }
 
 /** Where the coat hangs from, and the way out from him there. */
 export function coatTop(b: Build, s: Skeleton, deg: number): { p: V3; out: V3 } {
@@ -58,7 +58,7 @@ export class Cloth {
     if (!this.coat.length) this.begin(m);
     const b = this.b, s = m.s;
     this.t += dt;
-    const G = 330, keep = Math.pow(0.075, dt), wind = m.wind ?? [0, 0, 0];
+    const G = 460, keep = Math.pow(0.05, dt), wind = m.wind ?? [0, 0, 0];
     const legs: [V3, V3, number, number][] = [];
     for (const [h, k, a, t] of [[s.hipL, s.kneeL, s.ankleL, s.toeL], [s.hipR, s.kneeR, s.ankleR, s.toeR]] as const) {
       legs.push([add(h, m.at), add(k, m.at), b.legR[0] + 1.9, b.legR[1] + 2.0], [add(k, m.at), add(a, m.at), b.legR[1] + 2.0, b.legR[2] + 2.4], [add(a, m.at), add(t, m.at), 3.2, 2.6]);
@@ -76,7 +76,7 @@ export class Cloth {
         if (!i) return;
         // (its own flare: the cloth is cut wide; and the air under it, never still)
         const flare = 40 * (1 - i / 14), air = 26 * Math.sin(this.t * 3.1 + j * 0.8 - i * 0.55) + 15 * Math.sin(this.t * 5.3 + j * 1.7 - i * 0.9);
-        fall(n, add(mul(flat, flare + air), wind));
+        fall(n, add(mul(flat, flare + air + (m.whirl ?? 0) * (0.4 + i * 0.13)), wind));
       });
     });
     for (let pass = 0; pass < 7; pass++) {

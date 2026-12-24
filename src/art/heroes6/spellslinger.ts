@@ -94,8 +94,11 @@ function build(f: SlState, side: WuSide, size: typeof CANVAS3): { b: Solid7; st:
   const hat = b.stuff({ ramp: HAT, gain: 1.2, lift: -0.1, steps: [0, 1, 2, 3, 4, 5, 5], seam: 0.4, whole: 5, takes: 0 });
   const darks = b.stuff({ ramp: DARKS, gain: 1.25, lift: 0.02, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.4, whole: 5, takes: 0.3 });
   const boot = b.stuff({ ramp: BOOT, gain: 1.3, lift: 0.03, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.4, whole: 5, takes: 0 });
-  const skin = b.stuff({ ramp: SKIN, gain: 1.15, lift: 0.08, steps: [1, 2, 3, 3, 4, 5, 5], least: 2, whole: 3, takes: 0.3 });
+  const skin = b.stuff({ ramp: SKIN, gain: 1.15, lift: 0.15, steps: [2, 3, 3, 4, 4, 5, 5], least: 3, whole: 3, takes: 0.2 });
+  // (his face, in the shade of the brim: the same skin as his hands, light enough to be read there)
+  const facing = b.stuff({ ramp: SKIN, gain: 0.9, lift: 0.3, steps: [3, 4, 4, 4, 5, 5, 6], least: 3, whole: 3, takes: 0 });
   const white = b.stuff({ ramp: WHITE, gain: 1.2, lift: 0.1, steps: [1, 2, 3, 4, 5, 6, 6], least: 2, seam: 0.5, whole: 3, takes: 0 });
+  const tache = b.stuff({ ramp: WHITE, gain: 1.1, lift: 0.14, steps: [4, 4, 4, 5, 5, 6, 6], least: 4, whole: 3, takes: 0, bold: 1.5 });
   const ink = b.stuff({ ramp: INK7, takes: 0 });
   const wandS = b.stuff({ ramp: look.skin, gain: 1.3, lift: 0.14, steps: [1, 2, 3, 4, 5, 5, 6], least: 2, bold: 1.8, takes: 0 });
   const dim = (r: typeof LIGHT): typeof LIGHT => r.map((c, i) => c.map((v, k) => Math.round(v * lamp + INK7[i][k] * (1 - lamp))) as unknown as (typeof LIGHT)[0]);
@@ -171,29 +174,35 @@ function build(f: SlState, side: WuSide, size: typeof CANVAS3): { b: Solid7; st:
     const pc = at3(sh, outS, 0.3, cu, 0.2), pf = sq(cf, norm(add(cu, mul(ud, -0.35)))), upS = sq(cu, pf), outP = sq(norm(add(mul(outS, 0.8), mul(ud, 0.6))), pf);
     const bow = (deg: number, r: number, jag = 0): V3[] => { const way = norm(add(mul(upS, Math.cos(deg * D)), mul(sq(outP, upS), Math.sin(deg * D)))); return [-88, -50, 0, 50, 88].map((t, j) => add(at3(pc, way, Math.cos(t * D) * r, pf, Math.sin(t * D) * (r + 0.2)), mul(ud, jag * (j % 2 ? 1.4 : -0.5)))); };
     b.loft(`cap${S}`, bone, [bow(-58, 4.2), bow(0, 4.7), bow(58, 5.2), bow(100, 5.7, 1)], { open: true });
-    if (!f.bare) muzzles[S] = wand(b, wandS, glow, hand, g, sq(bh, g), look.kind, q.draw, lamp);
+    if (!f.bare) muzzles[S] = wand(b, wandS, glow, hand, g, sq(bh, g), look.kind, q.draw, lamp, L ? 'a' : 'b');
+  }
+
+  // (in town: both crossed on his back, the lights up behind his shoulders, over the coat and under his hair)
+  if (f.bare) for (const e of [1, -1]) {
+    const g = norm(at3([0, 0, 0], cu, 0.86, cl, e * 0.56)), mid0 = at3(lerp3(s.ribs, s.neck, 0.18), cf, -(B.ribDeep + 3.1 + (e > 0 ? 1.5 : 0)));
+    wand(b, wandS, glow, at3(mid0, g, -4.5), g, mul(cf, -1), look.kind, 0, lamp, e > 0 ? 'a' : 'b');
   }
 
   // --- HIS HEAD: a lean face, a great white moustache, white hair, and the hat
-  const R = B.headR, H = (x: number, y: number, z: number): V3 => at3(s.head, ff, x * R[0], fl, y * R[1], fu, z * R[2]);
+  const R = mul(B.headR, 1.1), H = (x: number, y: number, z: number): V3 => at3(s.head, ff, x * R[0], fl, y * R[1], fu, z * R[2]);
   b.loft('neck', skin, [ring(at3(s.neck, cu, 0.4), mul(cf, 1.8), mul(cl, 1.8), 6), ring(H(-0.05, 0, -0.4), mul(ff, 1.8), mul(fl, 1.8), 6)], { dk: () => -0.08 });
-  b.loft('face', skin, ([[-1.02, 0.7, -0.1, 0.34], [-0.72, 0.92, -0.5, 0.66], [-0.1, 0.94, -0.85, 0.95], [0.4, 0.98, -0.95, 1.0], [0.9, 0.7, -0.8, 0.85]] as const).map(([u, f0, k, w]) => [[f0, 0], [f0 * 0.93, w * 0.45], [f0 * 0.5, w * 0.92], [(f0 + k) / 2 - 0.15, w], [k, w * 0.5], [k, -w * 0.5], [(f0 + k) / 2 - 0.15, -w], [f0 * 0.5, -w * 0.92], [f0 * 0.93, -w * 0.45]].map(([x, y]) => H(x, y, u))), { cap: [true, true] });
+  b.loft('face', facing, ([[-1.02, 0.7, -0.1, 0.34], [-0.72, 0.92, -0.5, 0.66], [-0.1, 0.94, -0.85, 0.95], [0.4, 0.98, -0.95, 1.0], [0.9, 0.7, -0.8, 0.85]] as const).map(([u, f0, k, w]) => [[f0, 0], [f0 * 0.93, w * 0.45], [f0 * 0.5, w * 0.92], [(f0 + k) / 2 - 0.15, w], [k, w * 0.5], [k, -w * 0.5], [(f0 + k) / 2 - 0.15, -w], [f0 * 0.5, -w * 0.92], [f0 * 0.93, -w * 0.45]].map(([x, y]) => H(x, y, u))), { cap: [true, true] });
   // (a hooked line of brow and a straight nose)
-  b.tri('face', skin, H(0.94, 0.02, 0.3), H(1.42, 0, -0.18), H(0.88, 0.24, -0.24), 0.05);
-  b.tri('face', skin, H(0.94, -0.02, 0.3), H(0.88, -0.24, -0.24), H(1.42, 0, -0.18), 0.05);
+  b.tri('face', facing, H(0.94, 0.02, 0.3), H(1.42, 0, -0.18), H(0.88, 0.24, -0.24), 0.05);
+  b.tri('face', facing, H(0.94, -0.02, 0.3), H(0.88, -0.24, -0.24), H(1.42, 0, -0.18), 0.05);
   // the hair at the sides and behind
-  b.loft('mane', white, [[0.62, 1.1], [0.0, 1.2], [-0.75, 1.12]].map(([u, r]) => [68, 100, 135, 180, 225, 260, 292].map((d) => H(Math.cos(d * D) * r * 1.02 - 0.05, Math.sin(d * D) * r * 1.08, u))), { open: true, back: white });
+  b.loft('mane', white, [[0.62, 1.1], [0.0, 1.2], [-0.75, 1.12]].map(([u, r]) => [96, 118, 145, 180, 215, 242, 264].map((d) => H(Math.cos(d * D) * r * 1.02 - 0.05, Math.sin(d * D) * r * 1.08, u))), { open: true, back: white });
   const h3 = hung.hair, HW = [1.9, 1.8, 1.5, 0.3];
   h3.forEach((row, j) => { const side1 = norm(add(mul(fl, 1), mul(cl, 1))); b.loft(`hair${j}`, white, row.map((p, i) => [at3(p, side1, HW[i]), at3(p, side1, 0, sub(p, s.neck), 0.09), at3(p, side1, -HW[i])]), { open: true, back: white, dk: () => (j === 1 ? 0 : -0.06) }); });
   // THE MOUSTACHE: two long tusks of white from under his nose past his jaw
-  for (const e of [1, -1]) b.loft(`tache${e}`, white, ([[1.2, 0.06, -0.2, 0.26], [1.24, 0.5, -0.42, 0.34], [1.06, 0.92, -0.95, 0.3], [0.98, 1.0, -1.75, 0.05]] as const).map(([x, y, z, r]) => [H(x + r * 0.7, y * e, z), H(x, (y + r) * e, z + r * 0.6), H(x - r, y * e, z), H(x, (y - r) * e, z - r * 0.8)]), { cap: [true, true], dk: () => 0.05 });
+  for (const e of [1, -1]) b.loft('tache', tache, ([[1.3, 0.0, -0.22, 0.4], [1.36, 0.5, -0.45, 0.5], [1.14, 1.06, -1.0, 0.42], [1.0, 1.2, -1.95, 0.06]] as const).map(([x, y, z, r]) => [H(x + r * 0.6, y * e, z), H(x, (y + r) * e, z + r * 0.6), H(x - r, y * e, z), H(x, (y - r) * e, z - r * 0.8)]), { cap: [true, true], dk: () => 0.05 });
   for (const e of [1, -1]) { b.dot(H(0.92, e * 0.44, 0.2), ink, 0, 'face'); b.dot(H(0.92, e * 0.44, 0.2), ink, 0, 'face', 0, -1); }
 
   // THE HAT: worn pushed back a little; `pt` pulls it down over his eyes
-  const push = q.pt, tip = (13 - 40 * push) * D;
+  const push = q.pt, tip = (16 - 43 * push) * D;
   const hatU = norm(at3([0, 0, 0], fu, Math.cos(tip), ff, -Math.sin(tip))), hatF = norm(cross(fl, hatU));
   const seat = at3(s.head, fu, R[2] * (0.62 - 0.34 * push), ff, -R[0] * (0.12 - 0.3 * push));
-  const oval = (r: number, w: number, y: number, dip = 0): V3[] => Array.from({ length: 14 }, (_, j) => { const a = ((j + 0.5) / 14) * 2 * Math.PI, c = Math.cos(a), n = Math.sin(a); return at3(at3(seat, hatF, c * r * (c > 0 ? 0.86 : 1)), fl, n * w, hatU, y - dip * n * n * -1 - dip * 0.4 * c * c); });
+  const oval = (r: number, w: number, y: number, dip = 0): V3[] => Array.from({ length: 14 }, (_, j) => { const a = ((j + 0.5) / 14) * 2 * Math.PI, c = Math.cos(a), n = Math.sin(a); return floor(at3(at3(seat, hatF, c * r * (c > 0 ? 0.76 : 1)), fl, n * w, hatU, y - dip * n * n * -1 - dip * 0.4 * c * c), 0.2); });
   const BR = 9.4, BW = 10.8;
   b.loft('brim', hat, [oval(4.4, 4.2, 1.0), oval(BR, BW, 0.85, 1.0)], { dk: () => 0.1 });
   b.loft('brimedge', hat, [oval(BR, BW, 0.85, 1.0), oval(BR, BW, -0.1, 1.0)], { dk: () => -0.02 });
@@ -207,12 +216,12 @@ function build(f: SlState, side: WuSide, size: typeof CANVAS3): { b: Solid7; st:
 }
 
 /** ONE WAND: a long bone, knuckled at the butt and before the hand, thinner in the middle, and at its end what holds the drop of light. Gives back where the light sits. */
-export function wand(b: Solid7, bone: number, glow: number, hand: V3, g: V3, side: V3, kind: WandLook['kind'], burn: number, lamp: number): V3 {
+export function wand(b: Solid7, bone: number, glow: number, hand: V3, g: V3, side: V3, kind: WandLook['kind'], burn: number, lamp: number, which = hand[1] > 0 ? 'a' : 'b'): V3 {
   const x = side, y = norm(cross(g, x)), P = (u: number): V3 => add(hand, mul(g, u));
   const R = (u: number, r: number): V3[] => ring(P(u), mul(x, r), mul(y, r), 6);
   const end = WAND.fore;
-  b.loft('shaftw' + (hand[1] > 0 ? 'a' : 'b'), bone, [[-WAND.butt, 0.7], [-WAND.butt + 0.7, 1.75], [-WAND.butt + 2.0, 1.55], [-2.3, 1.0], [2.6, 1.05], [5.5, 0.95], [9.4, 1.05], [end - 4.0, 1.5]].map(([u, r]) => R(u, r)), { cap: [true, true] });
-  const n = 'claw' + (hand[1] > 0 ? 'a' : 'b'), c = P(end);
+  b.loft('shaftw' + which, bone, [[-WAND.butt, 0.7], [-WAND.butt + 0.7, 1.75], [-WAND.butt + 2.0, 1.55], [-2.3, 1.0], [2.6, 1.05], [5.5, 0.95], [9.4, 1.05], [end - 4.0, 1.5]].map(([u, r]) => R(u, r)), { cap: [true, true] });
+  const n = 'claw' + which, c = P(end);
   if (kind === 'claw' || kind === 'horn') {
     const k = kind === 'claw' ? 3 : 2;
     for (let i = 0; i < k; i++) {
@@ -227,7 +236,7 @@ export function wand(b: Solid7, bone: number, glow: number, hand: V3, g: V3, sid
     for (const e of [1, -1]) { const row = (u: number, r: number, w: number): V3[] => [at3(P(u), x, e * (r + w)), at3(P(u), x, e * r, y, w), at3(P(u), x, e * (r - w)), at3(P(u), x, e * r, y, -w)]; b.loft(n, bone, [row(end - 4.4, 0.6, 1.1), row(end - 1, 2.6, 0.9), row(end + 3.6, 2.3, 0.7), row(end + 5.4, 2.4, 0.2)], { cap: [true, true] }); }
   }
   const r = (2.15 + 0.9 * burn) * (0.35 + 0.65 * lamp), at = b.tris.length;
-  b.ball('drop' + (hand[1] > 0 ? 'a' : 'b'), glow, c, mul(x, r), mul(y, r), mul(g, r * 1.15), 4, 6);
+  b.ball('drop' + which, glow, c, mul(x, r), mul(y, r), mul(g, r * 1.15), 4, 6);
   // (white in its middle toward the light, cyan round it)
   for (const t of b.tris.slice(at)) (t.uv as unknown as number[]).fill(t.n[2] > 0.1 ? 6 : t.n[2] > -0.5 ? 4 : 3);
   if (lamp > 0.3) b.glows.push({ a: c, b: c, r: 6 + 3 * burn, k: 0.9 });

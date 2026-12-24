@@ -17,6 +17,8 @@ what.forEach((w, n) => {
   const [key, t, side, lamps] = w.split(':'), f = { ...stateAt(SL_MOVES[key], Number(t)), lamps: lamps ? Number(lamps) : 6 };
   const p = paintSpellslinger(f, side as WuSide);
   writeFileSync(`${dir}/${String(n).padStart(3, '0')}.png`, encodePng(p.px.w, p.px.h, new Uint8Array(p.px.d)));
-  told.push({ w, ax: p.ax, ay: p.ay, r: p.muzzleR, l: p.muzzleL });
+  // (the way each wand points along the floor, as the picture has it: degrees, 0 to the right, 90 up)
+  const way = (az: number): number => { const a = az * Math.PI / 180, [x0, y0] = p.st.at([0, 0, 0]), [x1, y1] = p.st.at([Math.cos(a) * 50, Math.sin(a) * 50, 0]); return Math.round(Math.atan2(y0 - y1, x1 - x0) * 180 / Math.PI + 360) % 360; };
+  told.push({ w, ax: p.ax, ay: p.ay, r: p.muzzleR, l: p.muzzleL, rd: way(f.q.wAz), ld: way(f.q.pAz) });
 });
 writeFileSync(`${dir}/told.json`, JSON.stringify(told));

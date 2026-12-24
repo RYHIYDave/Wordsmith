@@ -9,7 +9,7 @@ import type { Hung } from './spellslinger_cloth';
 type P = Partial<Bones>;
 const FR = 1 / 30;
 /** One of his moves: its keys (at 30 pictures a second), whether it goes round, how the world goes by under him, the air. */
-export interface SlMove { name: string; keys: Key3[]; long: number; round?: boolean; travel?: (t: number) => V3; wind?: (t: number) => V3; from?: SlMove; bare?: boolean }
+export interface SlMove { name: string; keys: Key3[]; long: number; round?: boolean; travel?: (t: number) => V3; wind?: (t: number) => V3; /** how hard his turning throws the coat out from him */ whirl?: (t: number) => number; from?: SlMove; bare?: boolean }
 
 const at = (f: number, ...p: (P | Key3['ease'])[]): Key3 => ({ at: f * FR, ease: p.find((x) => typeof x === 'string') as Key3['ease'], pose: Object.assign({}, ...p.filter((x) => typeof x !== 'string')) as P });
 /** A hand from its own shoulder, along the way HE faces (forward, to his left, up), the elbow's swing, and the way its wand points (round to his left, up). */
@@ -136,11 +136,11 @@ const tap3 = move('tap3', [
   at(8, { ...FL(33, 2, 0, 0, 364, 364), ...BR(-14, -2, 0, 52, 338, 342), px: 11, pz: -15.6, yaw: 308, twist: -26, pitch: 4, bend: 2, side: 4, hunch: 4, faceTurn: 360, ...L(15, 1.5, 11, 362, 52, -10), ...R(-12, -9, 13, 340, 130, 0) }),
   at(10, { ...FL(32, 2, 0, 0, 364, 364), ...BR(-14, -2, 0, 48, 336, 340), px: 8, pz: -14, yaw: 312, twist: -22, pitch: -2, bend: -4, side: 4, hunch: 5, faceTurn: 362, ...L(12.5, 3, 13, 366, 78, -12), ...R(-11, -9, 9, 342, 116, -4) }),
   at(15, S3, { lfx: 20, rfx: -10, px: 1, pz: -7 }), at(22, S3),
-], { from: tap2 });
+], { from: tap2, whirl: (t) => (t < 0.3 ? 300 : 0) });
 
 // AFTER THE SIXTH: both wands once round his fingers, crossed before his breast with a crack; the ring of sparks goes out from there (picture 8).
 export const RELOAD_HIT = 8;
-const CROSS: P = { ...FL(5, 3, 0, 0, 16, 12), ...BR(-5, -3, 0, 0, -26, -18), px: 0, pz: -5.5, yaw: 0, twist: 0, pitch: 4, bend: 6, hunch: 12, faceTurn: 0, faceUp: -4, pt: 0.2, ...R(12, 7.4, 1.5, 52, 48, -34), ...L(13, -7.4, 0, -52, 48, -34) };
+const CROSS: P = { ...FL(5, 3, 0, 0, 16, 12), ...BR(-5, -3, 0, 0, -26, -18), px: 0, pz: -5.5, yaw: 0, twist: 0, pitch: 4, bend: 6, hunch: 12, faceTurn: 0, faceUp: -4, pt: 0.2, ...R(12, 7.4, 1.5, 74, 58, -34), ...L(13, -7.4, 0, -74, 58, -34) };
 const reload = move('reload', [
   at(0, STAND), at(3, { ...FL(7, 4, 0, 0, 16, 12), ...BR(-5, -4, 0, 0, -30, -22), px: -1, pz: -1.5, yaw: -4, twist: 0, pitch: -6, bend: -8, hunch: 4, faceUp: 6, ...R(3, -13, 3, -30, 60, -10), ...L(3, 13, 3, 30, 60, -10) }),
   at(7, { ...FL(7, 4, 0, 16, 16, 12), ...BR(-5, -4, 0, 16, -30, -22), px: 0, pz: 0, yaw: -2, twist: 0, pitch: -10, bend: -10, hunch: 2, faceUp: 8, gale: 1, ...R(1, -13, 9, -30, 74, -10), ...L(1, 13, 9, 30, 74, -10) }),
@@ -163,17 +163,17 @@ function curl(a: number, h: number, tight = 1): P {
   const c = Math.cos(a * D), n = Math.sin(a * D), turn = (x: number, z: number): [number, number] => [x * c + z * n, -x * n + z * c];
   const [bx, bz] = turn(-4.5, -8 * tight), hip = SL.ankle + SL.shank + SL.thigh, foot = (x: number, z: number): [number, number] => { const [X, Z] = turn(x, z); return [X, Math.max(0, h + Z - SL.ankle)]; };
   const [lx, lz] = foot(3, -14), [rx, rz] = foot(-1, -15.5);
-  return { px: bx, py: 0, pz: h + bz - hip, pitch: a + 18, bend: 34, hunch: 26, yaw: -16, twist: -8, roll: 14, side: 8, faceTurn: -10, faceUp: -a - 40, lfx: lx, lfz: lz, lfp: a + 25, rfx: rx, rfz: rz, rfp: a + 35, lfy: -1, rfy: 1, lk: 4, rk: -4, lkUp: 40 - a, rkUp: 30 - a, pt: 0.35, rhIn: 0, rhx: 9, rhy: 4, rhz: 9, re: -20, wAz: -20, wEl: 30 - a, lhIn: 0, lhx: 11, lhy: -7, lhz: -6, le: -10, pAz: -40, pEl: 10 - a };
+  return { px: bx, py: 0, pz: h + bz - hip, pitch: a + 18, bend: 34, hunch: 26, yaw: -16, twist: -8, roll: 14, side: 8, faceTurn: -10, faceUp: -a - 40, lfx: lx, lfz: lz, lfp: a + 25, rfx: rx, rfz: rz, rfp: a + 35, lfy: -1, rfy: 1, lk: 4, rk: -4, lkUp: 40 - a, rkUp: 30 - a, pt: 0.35, rhIn: 0, rhx: 7, rhy: 1, rhz: 9, re: -20, wAz: -78, wEl: 8 - a * 0.02, lhIn: 0, lhx: 10, lhy: -6, lhz: -6, le: -10, pAz: 78, pEl: 4 };
 }
 const UPP: P = { ...FL(20, 2, 0, 0, 8, 8), ...BR(-10, -2, 0, 48, -10, -8), px: 5, pz: -14.5, yaw: -20, twist: -6, pitch: 8, bend: 8, hunch: 8, roll: 0, side: 0, faceTurn: 360 * 0, faceUp: -360, lkUp: -360, rkUp: -360, pt: 0.2, lfp: 360, rfp: 408 };
 const roll = move('roll', [
   at(0, STAND, { pt: 0.1 }), at(1.5, { ...FL(12, 0, 0, 0, 6, 6), ...BR(-14, 0, 0, 50, -6, -6), px: 4, pz: -14, yaw: -18, twist: -6, pitch: 34, bend: 28, hunch: 16, faceUp: -20, pt: 0.3, ...R(4, -3, 9, -20, 40, -16), ...L(12, 0, -5, 0, -10, -8) }),
   at(3, curl(80, 17)), at(4.5, curl(150, 15)), at(6, curl(215, 13)), at(7.5, curl(285, 13.5)),
-  at(9, { ...UPP, pitch: 366, ...L(17, 0, -1, 0, -354, -6), ...R(12, -5, 1, -4, -352, -10) }), at(10.5, { ...UPP, pz: -9, pitch: 360, ...L(18, 0, 1, 0, -358, -6), ...R(10, -6, 1, -6, -345, -10) }),
-  at(13, { ...STAND, pitch: 355, faceUp: -358, lkUp: -360, rkUp: -360, lfp: 360, rfp: 360, pEl: -346, wEl: -284 }),
+  at(9, { ...UPP, pitch: 366, ...L(17, 0, -1, 12, 6, -6), ...R(12, -5, 1, -14, 8, -10) }), at(10.5, { ...UPP, pz: -9, pitch: 360, ...L(18, 0, 1, 0, 2, -6), ...R(10, -6, 1, -6, 15, -10) }),
+  at(13, { ...STAND, pitch: 355, faceUp: -358, lkUp: -360, rkUp: -360, lfp: 360, rfp: 360 }),
 ], { from: stand, travel: (t) => [117.6 * Math.min(1, t / 0.3), 0, 0] });
 
-// THE GUNSLINGER'S DANCE. In: he folds down over his crossed wands. On: twelve beats, two turns, a shot to every beat and never the same way twice. Out:
+// THE GUNSLINGER'S DANCE. In: he folds down over his crossed wands. On: six beats to a turn, a shot to every beat and never the same way twice. Out:
 // he stops dead, arms crossed.
 const big_in = move('big_in', [at(0, STAND), at(4, CROSS, { pz: -13, pitch: 14, bend: 22, hunch: 20, yaw: -40, twist: -26, pt: 0.6, faceUp: -20, lfx: 9, rfx: -8 }), at(7, CROSS, { pz: -14.5, pitch: 15, bend: 24, hunch: 20, yaw: -52, twist: -32, pt: 0.6, faceUp: -20, draw: 0.8, lfx: 9, rfx: -8 }), at(9, CROSS, { pz: -9, pitch: 6, bend: 8, yaw: -30, twist: -20, pt: 0.2, draw: 1, lfx: 9, rfx: -8 })], { from: stand });
 export const BEAT = 4;
@@ -189,9 +189,9 @@ export const BEATS: readonly Beat[] = [
 ];
 function dance(): Key3[] {
   const keys: Key3[] = [], foot = { l: [0, 0, 0] as number[], r: [0, 0, 0] as number[] };
-  const set = (k: number, left: boolean): number[] => { const b = BEATS[k % 6], yaw = k * 60 + 24, y = (left ? 1 : -1) * b.wide * 0.62, x = (left ? 1 : -1) * b.wide * 0.5 * (k % 2 ? 1 : -1); return [x * Math.cos(yaw * D) - y * Math.sin(yaw * D), x * Math.sin(yaw * D) + y * Math.cos(yaw * D), yaw + (left ? 14 : -14)]; };
-  foot.l = set(-2 + 12, true).map((v, i) => (i === 2 ? v - 720 : v)); foot.r = set(-1 + 12, false).map((v, i) => (i === 2 ? v - 720 : v));
-  for (let k = 0; k <= 12; k++) {
+  const set = (k: number, left: boolean): number[] => { const b = BEATS[k % 6], yaw = k * 60 + 24, y = (left ? 1 : -1) * b.wide * 0.75, x = (left ? 1 : -1) * b.wide * 0.68 * (k % 2 ? 1 : -1); return [x * Math.cos(yaw * D) - y * Math.sin(yaw * D), x * Math.sin(yaw * D) + y * Math.cos(yaw * D), yaw + (left ? 14 : -14)]; };
+  foot.l = set(-2 + 6, true).map((v, i) => (i === 2 ? v - 360 : v)); foot.r = set(-1 + 6, false).map((v, i) => (i === 2 ? v - 360 : v));
+  for (let k = 0; k <= 6; k++) {
     const b = BEATS[k % 6], yaw = k * 60, left = k % 2 === 0;
     foot[left ? 'l' : 'r'] = set(k, left);
     const pose = (kick: number, on: number): P => {
@@ -208,7 +208,7 @@ function dance(): Key3[] {
       };
     };
     keys.push({ at: k * BEAT * FR, pose: pose(0, 0) });
-    if (k < 12) { keys.push({ at: (k * BEAT + 1) * FR, pose: pose(1, 0.1) }); keys.push({ at: (k * BEAT + 2.2) * FR, pose: { ...pose(0.5, 0.42), ...(left ? { rfz: 5 } : { lfz: 5 }) } }); }
+    if (k < 6) { keys.push({ at: (k * BEAT + 1) * FR, pose: pose(1, 0.1) }); keys.push({ at: (k * BEAT + 2.2) * FR, pose: { ...pose(0.5, 0.42), ...(left ? { rfz: 5 } : { lfz: 5 }) } }); }
   }
   // (wands by the short way from beat to beat)
   for (const f of ['wAz', 'pAz'] as const) for (let i = 1; i < keys.length; i++) { const p = keys[i].pose as Record<string, number>, was = (keys[i - 1].pose as Record<string, number>)[f]; p[f] -= 360 * Math.round((p[f] - was) / 360); }
@@ -219,10 +219,10 @@ function lean(ch: number, f: number, r: number): P {
   const c = Math.cos(ch * D), n = Math.sin(ch * D), F = f * c + r * n, S = -f * n + r * c;
   return { pitch: F * 0.4, bend: F * 0.6, roll: S * 0.4, side: S * 0.6 };
 }
-const big_on = move('big_on', dance(), { round: true });
+const big_on = move('big_on', dance(), { round: true, whirl: () => 340 });
 /** What each beat's shot is: the picture it leaves in, which wand. */
-export const DANCE_SHOTS = Array.from({ length: 12 }, (_, k) => ({ at: k * BEAT, go: BEATS[k % 6].go }));
-const DEAD: P = { ...FL(8, 5, 0, 0, 16, 12), ...BR(-8, -5, 0, 0, -24, -16), px: 0, pz: -7, yaw: 0, twist: 0, pitch: -4, bend: 2, hunch: 12, faceTurn: 0, faceUp: -10, pt: 0.42, ...R(11, 8.4, 0.5, 40, 66, -36), ...L(12, -8.4, -1, -40, 66, -36) };
+export const DANCE_SHOTS = Array.from({ length: 6 }, (_, k) => ({ at: k * BEAT, go: BEATS[k % 6].go }));
+const DEAD: P = { ...FL(8, 5, 0, 0, 16, 12), ...BR(-8, -5, 0, 0, -24, -16), px: 0, pz: -7, yaw: 0, twist: 0, pitch: -4, bend: 2, hunch: 12, faceTurn: 0, faceUp: -10, pt: 0.42, ...R(11, 8.4, 0.5, 70, 62, -36), ...L(12, -8.4, -1, -70, 62, -36) };
 const big_end = move('big_end', [
   at(0, { ...STAND, ...FL(10, 7, 0, 0, 20, 16), ...BR(-10, -7, 0, 0, -30, -20), pz: -12, yaw: -50, twist: -26, pitch: 6, bend: 10, ...R(2, -16, 4, -60, 20, -8), ...L(4, 15, 2, 80, 20, -8) }),
   at(2, DEAD, { pz: -12, bend: 12 }), at(4, DEAD, { pz: -8, bend: 3 }), at(18, DEAD, { pz: -6.4, pitch: -5 }), at(24, STAND),
@@ -276,15 +276,17 @@ function hungOf(m: SlMove): Hung[] {
     const laps = Math.max(3, Math.ceil(3 / m.long));
     for (let lap = 0; lap < laps; lap++) for (let i = 0; i < n; i++) {
       const t = i * dt, w = go(t), here: V3 = [w[0] + each[0] * lap, w[1] + each[1] * lap, w[2] + each[2] * lap];
-      c.step({ s: solve(SL, bonesAt(m.keys, SL_REST, t)), at: here, wind: m.wind?.(t) }, dt);
+      c.step({ s: solve(SL, bonesAt(m.keys, SL_REST, t)), at: here, wind: m.wind?.(t), whirl: m.whirl?.(t) }, dt);
       if (lap === laps - 1) list.push(c.hung(here));
     }
   } else {
     // (what he did before it: the move it comes out of, or he stood in its first pose)
     const b = m.from, end = b ? go2(b, b.long) : ([0, 0, 0] as V3);
-    const before = b ? Math.round(b.long / dt) : 180;
-    for (let i = 0; i < before; i++) { const t = b ? i * dt : 0, w = b ? go2(b, t) : end; c.step({ s: solve(SL, bonesAt((b ?? m).keys, SL_REST, t)), at: [w[0] - end[0], w[1] - end[1], w[2] - end[2]], wind: b?.wind?.(t) }, dt); }
-    for (let i = 0; i <= n; i++) { const t = i * dt; c.step({ s: solve(SL, bonesAt(m.keys, SL_REST, t)), at: go(t), wind: m.wind?.(t) }, dt); list.push(c.hung(go(t))); }
+    // (a round one: as many rounds of it as his coat needs to settle; and if that one comes out of another, only its own pose is known)
+    const once = b ? Math.round(b.long / dt) : 180, laps = b?.round ? Math.max(1, Math.ceil(1.6 / b.long)) : 1, before = once * laps;
+    if (b && !b.round) for (let i = 0; i < 150; i++) { const w = go2(b, 0); c.step({ s: solve(SL, bonesAt(b.keys, SL_REST, 0)), at: [w[0] - end[0], w[1] - end[1], w[2] - end[2]] }, dt); }
+    for (let i = 0; i < before; i++) { const t = b ? (i % once) * dt : 0, lap = Math.floor(i / once) - laps + 1, w0 = b ? go2(b, t) : end, w: V3 = [w0[0] + end[0] * lap, w0[1] + end[1] * lap, w0[2]]; c.step({ s: solve(SL, bonesAt((b ?? m).keys, SL_REST, t)), at: [w[0] - end[0], w[1] - end[1], w[2] - end[2]], wind: b?.wind?.(t), whirl: b?.whirl?.(t) }, dt); }
+    for (let i = 0; i <= n; i++) { const t = i * dt; c.step({ s: solve(SL, bonesAt(m.keys, SL_REST, t)), at: go(t), wind: m.wind?.(t), whirl: m.whirl?.(t) }, dt); list.push(c.hung(go(t))); }
   }
   of.set('', list);
   return list;
