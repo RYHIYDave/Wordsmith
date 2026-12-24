@@ -57,10 +57,18 @@ const VOICE_LIFE := 0.045
 const SOUNDS := {"bell_lands": ["bell_ring", -5.0, 0.46], "bell_echo": ["bell_muffled", -7.0, 0.5], "song": ["singing_stones", 0.0, 0.8], "bursts": ["explode", -3.0, 0.8], "breath": ["gust", -4.0, 0.7],
 	"shout": ["crier_shout", -4.0, 0.66], "wall": ["ledge_crumble", 0.0, 0.75], "face": ["slam", -1.0, 0.75], "voice": ["choir_copy", -3.0, 1.0], "voice_gone": ["choir_silent", -4.0, 1.0],
 	"fills": ["eyrie_wind", -4.0, 1.1], "chord": ["explode", 0.0, 0.55], "choir_comes": ["choir_rise", -6.0, 0.7],
-	"shout_back": ["gust", -9.0, 0.6], "chord_1": ["choir_copy", -7.0, 0.6], "chord_2": ["choir_copy", -7.0, 0.75], "chord_3": ["choir_copy", -7.0, 0.9], "chord_4": ["choir_copy", -7.0, 1.12]}
+	"shout_back": ["gust", -9.0, 0.6], "end": ["boss_roar", 0.0, 1.0], "chord_1": ["choir_copy", -7.0, 0.6], "chord_2": ["choir_copy", -7.0, 0.75], "chord_3": ["choir_copy", -7.0, 0.9], "chord_4": ["choir_copy", -7.0, 1.12]}
 ## (his own, made for him: each heard at 0 dB in the borrowed one's stead as soon as its file lies in assets/sound: <name>_1.mp3)
-const OWN := {"bell_lands": "cantor_bell", "bell_echo": "cantor_echo", "song": "cantor_song", "bursts": "cantor_bursts", "shout": "cantor_shout", "shout_back": "cantor_shout_back", "face": "cantor_fall", "voice": "cantor_singer",
+const OWN := {"bell_lands": "cantor_bell", "bell_echo": "cantor_echo", "song": "cantor_song", "bursts": "cantor_bursts", "shout": "cantor_shout", "shout_back": "cantor_shout_back", "face": "cantor_fall", "breath": "cantor_breath", "end": "cantor_end", "voice": "cantor_singer",
 	"chord_1": "cantor_chord_1", "chord_2": "cantor_chord_2", "chord_3": "cantor_chord_3", "chord_4": "cantor_chord_4"}
+## WHILE HE IS FOUGHT the hero lies lower and duller, and so does what is borrowed still: by the table of his approved track, [dB more, nothing above so many Hz (0: all)] (sfx.gd `under`)
+const UNDER := {"whirl": [-4.0, 3000], "hit": [-3.0, 4500], "swing": [-3.0, 4500], "crit": [-3.0, 5000], "step_stone": [-4.0, 0], "ledge_crumble": [-4.0, 2200], "choir_rise": [-1.0, 2600], "choir_silent": [-1.0, 2600],
+	"eyrie_wind": [-1.0, 2600], "cult_hurt": [-2.0, 3000], "cult_death": [-2.0, 3000], "monster_die": [-2.0, 3000], "rare": [-2.0, 3500]}
+## (his echo swells so long before it throws the sand up; his shout comes back rising so long, and ends as it strikes him; his last note is held so long, and he breaks so long after the last blow)
+const SWELL := 0.55
+const RISES := 0.9
+const HELD := 1.7
+const BREAKS := 1.35
 ## (the four voices, low to high: each one note)
 const NOTES := [0.6, 0.75, 0.9, 1.12]
 
@@ -99,16 +107,19 @@ func fx(m) -> Node2D:
 	return Sand.of(m)
 
 
-func heard(m, what: String, note := 1.0) -> void:
+## `from`: so far into it; `db`: so much more.
+func heard(m, what: String, note := 1.0, from := 0.0, db := 0.0) -> void:
 	var q: Array = SOUNDS[what]
 	if own(what):
 		q = [OWN[what], 0.0, 1.0]
 	var n: int = m.mgr.sfx.asked
 	var before = m.mgr.sfx.last_player
-	m.mgr.sfx.play(q[0], float(q[1]))
+	m.mgr.sfx.play(q[0], float(q[1]) + db)
 	var now = m.mgr.sfx.last_player
 	if now != null and m.mgr.sfx.asked != n and (now != before or now.playing):
 		now.pitch_scale = float(q[2]) * note
+		if from > 0.0:
+			now.seek(from)
 
 
 static func own(what: String) -> bool:
@@ -117,12 +128,17 @@ static func own(what: String) -> bool:
 
 ## THE CHORD IS ALL WHO STILL SING: a voice to each singer not struck down, together (what is borrowed has the burst under it).
 func chord_heard(m) -> void:
+	var his := own("chord_1")
 	for i in 4:
 		if not (gone_voices() >> i) & 1:
 			# (four of one borrowed name in one moment: else only the first would be heard)
-			m.mgr.sfx._same_last.erase(SOUNDS["chord_%d" % (i + 1)][0])
+			if not his:
+				m.mgr.sfx._same_last.erase(SOUNDS["chord_%d" % (i + 1)][0])
 			heard(m, "chord_%d" % (i + 1))
-	if not own("chord_1") or gone_voices() == 15:
+		elif i == 0 and his:
+			# (the lowest carries the shaking of the gorge: silenced, it is felt still)
+			heard(m, "chord_1", 1.0, 0.0, -10.0)
+	if not his:
 		heard(m, "chord")
 
 
@@ -276,7 +292,7 @@ func start(m, a: Dictionary, hero) -> void:
 		m.call_line("Let the stones sing.", 1.8)
 	if i == SHOUT:
 		m.call_line("LISTEN!", 1.4)
-		heard(m, "breath")
+		heard(m, "breath", 1.0, 0.06 if own("breath") else 0.0)
 	if i == CHORD:
 		heard(m, "fills")
 
@@ -395,9 +411,12 @@ func _toll(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> v
 		F.answer(at, float(L["echo"]) - float(L["hit"]))
 	if t1 > float(L["hit"]) and t1 < float(L["echo"]):
 		F.hops(at, float(L["r"]), 0.45 + 0.55 * (t1 - 0.9) / 0.8)
+	if own("bell_echo") and crossed(t0, t1, float(L["echo"]) - SWELL):
+		heard(m, "bell_echo")
 	if crossed(t0, t1, float(L["echo"])):
 		hero.kick(3.0)
-		heard(m, "bell_echo")
+		if not own("bell_echo"):
+			heard(m, "bell_echo")
 		F.echo(at, float(L["r"]))
 		if hero.world.distance_to(at) <= float(L["r"]) + 0.15:
 			strikes(m, hero, "toll", dmg * float(L["echo_dmg"]), n)
@@ -474,6 +493,8 @@ func died(m) -> void:
 	var F = fx(m)
 	F.ends()
 	peril(m, "cantor:end", m.world, {"dur": 3.2})
+	if own("end"):
+		heard(m, "end", 1.0, HELD - BREAKS)
 	for o in singers:
 		if is_instance_valid(o) and not o.dead:
 			o.life = 1.0

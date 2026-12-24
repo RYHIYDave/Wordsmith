@@ -185,6 +185,7 @@ func _poses() -> void:
 			if boss.h2.act == null and boss.h2._next < 0:
 				break
 		print("CANTORFIGHT %s done; %d draws a frame, sheets held %.1f MB" % [name, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), _held() / 1e6])
+		print("CANTORFIGHT %s heard: %s; its bus last %s" % [name, " ".join(boss.mgr.sfx.heard.slice(-10).map(func(q): return q[0])), boss.mgr.sfx.last_player.bus if boss.mgr.sfx.last_player != null else ""])
 	if only.is_empty() or only.has("die"):
 		boss.world = home
 		boss.hurt(1e9)
@@ -194,6 +195,7 @@ func _poses() -> void:
 				await M.get_tree().process_frame
 				t += M.get_process_delta_time()
 			await M._snap("%s/die_%d.png" % [dir, roundi(T * 10)])
+	print("CANTORFIGHT the hero lies low still: %s" % [not boss.mgr.sfx.under.is_empty() if is_instance_valid(boss) else "he is gone"])
 	print("CANTORFIGHT POSES done")
 
 

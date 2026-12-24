@@ -645,3 +645,6 @@ high-pass; brought to about the other families' mean loudness (-17 dB the big im
   of the first burn); `talent_take` (inventory.gd, for `equip`); the Cantor's choir (boss_shapes.gd) `choir_rise` (for `boss_roar`
   + `echo`), `choir_copy` and `choir_silent` (for `echo`); the Quarry Golem's `golem_hammer` (for `slam`) and `golem_boulder`
   (act1/qgolem.gd); `chain_snap` (chained.gd); the patients' `patient_rise` and `patient_scream` (act2/patient.gd).
+- THE CANTOR'S OWN, only while his fight done over is on (act1/cantor_fight.gd OWN, CANTOR_FIGHT, off), at 0 dB, each one take: `cantor_bell`,
+  `cantor_echo`, `cantor_song`, `cantor_bursts`, `cantor_breath`, `cantor_shout`, `cantor_shout_back`, `cantor_fall`, `cantor_singer` (played at four
+  pitches), `cantor_chord_1` to `_4` (one to each singer still up, together), `cantor_end` (for `boss_roar`).

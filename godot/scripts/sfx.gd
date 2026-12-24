@@ -215,11 +215,35 @@ func play(name: String, volume_db := 0.0) -> void:
 	last_pitch = 1.0 + randf_range(-PITCH_SPREAD, PITCH_SPREAD) if spread_on() else 1.0
 	p.pitch_scale = last_pitch
 	p.bus = &"Effects"
+	if not under.is_empty() and under.has(name):
+		p.volume_db += float(under[name][0])
+		p.bus = _dull(int(under[name][1]))
 	p.play()
 	heard.append([name, p.stream.resource_path.get_file()])
 	if heard.size() > 80:
 		heard.pop_front()
 	played[name] = int(played.get(name, 0)) + 1
+
+
+## WHAT LIES LOWER WHILE ONE FIGHT IS ON, by its approved track: {name: [dB more, nothing above so many Hz; 0: all of it]}. Empty but for a fight that sets it
+## (act1/cantor_fight.gd UNDER, off with his switch).
+var under := {}
+
+
+## (a bus that lets nothing above `hz` through, on to the Effects; made when first asked for)
+static func _dull(hz: int) -> StringName:
+	if hz <= 0:
+		return &"Effects"
+	var name := StringName("Dull%d" % hz)
+	if AudioServer.get_bus_index(name) < 0:
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, name)
+		AudioServer.set_bus_send(i, &"Effects")
+		var f := AudioEffectLowPassFilter.new()
+		f.cutoff_hz = float(hz)
+		AudioServer.add_bus_effect(i, f)
+	return name
 
 
 ## One of its takes; where it has three or more, not the one `key` played last (engine/audio.ts playTake).

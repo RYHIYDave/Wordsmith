@@ -227,6 +227,7 @@ func begin(who, by) -> void:
 	at_dusk = ResourceLoader.exists(PLACES) and load(PLACES).ON.has(8)
 	if at_dusk and _rock == null:
 		_rock = load(DUSK)
+	_under(rules.UNDER)
 	mid = m.world
 	var area = P.map.area("boss") if P.map.has_method("area") else null
 	if area is Dictionary and area.has("blob"):
@@ -688,12 +689,18 @@ func _voice(q: Dictionary, dt: float, h: Vector2) -> void:
 		if absf(angle_difference(d.angle(), base)) <= half + 0.2 / maxf(0.5, d.length()) and (l >= was - 0.35 or was < 0.5) and l <= r + 0.35:
 			_strike(q, "bellow", q["dmg"], at, 1)
 		_ask("voice", ARCS, at, r + 0.6, {"way": f, "a": Vector4(r - 0.4, 0.62, 9.0, half), "k": 1.0})
+		# (heard rising from a little before the wall gives it back; from a wall that is near, so that it ends as it strikes him)
+		if wall < INF and r >= out - 1.0 and not q.has("rises") and rules.own("shout_back"):
+			q["rises"] = true
+			var till := (out - r + wall + 0.4) / float(V["speed"]) + 0.08
+			rules.heard(m, "shout_back", 1.0, clampf(float(rules.RISES) - till, 0.0, 0.6) if wall <= float(rules.NEAR) else 0.0)
 		if r >= out:
 			q["back"] = 0.0
 			q["left"] = r
 			if wall < INF:
 				_broken(at, f, wall)
-				rules.heard(m, "shout_back")
+				if not rules.own("shout_back"):
+					rules.heard(m, "shout_back")
 			else:
 				q["dur"] = float(q["t"]) + 0.9
 		return
@@ -951,8 +958,15 @@ func _lay() -> void:
 var _glow_to := 1.0
 
 
+## (how low the hero and the rest lie while he is fought: sfx.gd `under`)
+func _under(table: Dictionary) -> void:
+	if P != null and is_instance_valid(P) and P.sfx != null and is_instance_valid(P.sfx):
+		P.sfx.under = table
+
+
 ## (what stands is not under it but among what stands on the floor: it goes with it)
 func _exit_tree() -> void:
+	_under({})
 	for s in _pool:
 		if is_instance_valid(s):
 			s.queue_free()
@@ -1059,6 +1073,7 @@ func clear() -> void:
 	_pool = []
 	_dots = []
 	things = []
+	_under({})
 	name = "CantorSandGone"
 	queue_free()
 
