@@ -154,8 +154,8 @@ func _feast(dt: float) -> void:
 				want = 0.75
 				pull = 0.22
 			elif k == "drink":
-				at = Vector2(0, -236.0)
-				want = 0.66
+				at = Vector2(0, -232.0)
+				want = 0.63
 				pull = 0.1
 			elif k == "rake":
 				at = Vector2(110.0 * f2.side, -84.0)

@@ -466,7 +466,7 @@ static func _body(f, dt: float) -> void:
 
 
 ## The tongue from his mouth to where the eye is, S-bent; `root` where it comes out of his throat.
-static func _tongue(e: Vector3, root: Vector3, slack: float, t: float, arch := 1.0, name := "tongue") -> void:
+static func _tongue(e: Vector3, root: Vector3, slack: float, t: float, arch := 1.0, over := 26.0, name := "tongue") -> void:
 	var L := limb(name, "tongue")
 	var d := e - root
 	var side := signf(d.x) if absf(d.x) > 20.0 else 1.0
@@ -492,7 +492,7 @@ static func _tongue(e: Vector3, root: Vector3, slack: float, t: float, arch := 1
 		P[i] = b.cubic_interpolate(c, a, z, x)
 		R[i] = lerpf(42.0, 21.0, pow(i / 32.0, 0.7))
 		U[i] = Vector3(0, -0.4, 1)
-	lay(L, P, R, U, 26.0)
+	lay(L, P, R, U, over)
 	G["tongue"] = P
 
 
@@ -522,7 +522,7 @@ static func _great(e: Vector3, look_at: Vector3, how: String, name := "great", d
 			k = 23
 		"half":
 			k = 22
-	put(name, "eye", k, e, e.z + 40.0 if deep == INF else deep)
+	put(name, "eye", k, e, e.z + 74.0 if deep == INF else deep)
 
 
 static func _spring(to: Vector3, dt: float, stiff := 120.0) -> void:
@@ -594,17 +594,18 @@ static func _jammed(f, M: Dictionary, t: float, dt: float) -> void:
 	var over: float = a + float(J["stay"])
 	var cracks: float = over - float(J["cracks"])
 	var k := int(t / a * 3.0) if t < a else (3 + int((t - a) * (12.0 if t < cracks else 22.0)) % 8 if t < over else 11 + int((t - over) / float(J["long"]) * 3.0))
-	put("him", "jam", k, at, at.z - 20.0)
+	# (one stands in his mouth: he is behind whoever is there)
+	put("him", "jam", k, at, at.z - 330.0)
 	if t > a and t < over:
 		_drip(at, true, dt)
 		# (the eye bare, thrashing, hanging out of him to where one can stand)
 		var j: Vector2 = f.jam_eye()
-		var e := W(j.x, j.y, 70.0) + Vector3(sin(G["t"] * 5.3) * 17.0 + sin(G["t"] * 8.7) * 8.0, 11.0 * sin(G["t"] * 6.1), 7.0 * sin(G["t"] * 4.2))
+		var e := W(j.x, j.y, 62.0) + Vector3(sin(G["t"] * 5.3) * 17.0 + sin(G["t"] * 8.7) * 8.0, 11.0 * sin(G["t"] * 6.1), 7.0 * sin(G["t"] * 4.2))
 		if t < a + 0.35:
 			e = at.lerp(e, sm(0.0, 1.0, (t - a) / 0.35)) + Vector3(0, 90.0 * sin(PI * clampf((t - a) / 0.35, 0.0, 1.0)), 0)
 		G["eye"] = e
-		_tongue(e, at + Vector3(0, -20.0, -20.0), 0.7 + 0.2 * sin(G["t"] * 7.0), G["t"] * 2.4, 0.3)
-		_great(e, W(G["hero"].x, G["hero"].y, 30.0), "hurt" if f.struck > 0.3 else "", "great", e.z + 24.0)
+		_tongue(e, at + Vector3(0, -20.0, -20.0), 0.7 + 0.2 * sin(G["t"] * 7.0), G["t"] * 2.4, 0.3, -44.0)
+		_great(e, e + Vector3((G["hero"].x - e.x / UNIT - 8.5) * 26.0, 0.0, 60.0), "hurt" if f.struck > 0.3 else "", "great", e.z + 8.0)
 
 
 static func _rakes(f, M: Dictionary, t: float, dt: float) -> void:
@@ -651,8 +652,8 @@ static func _rakes(f, M: Dictionary, t: float, dt: float) -> void:
 		if t < shuts + 0.35:
 			e = at.lerp(e, sm(0.0, 1.0, (t - shuts) / 0.35))
 		G["eye"] = e
-		_tongue(e, at + Vector3(0, -20.0, 10.0), 0.6, G["t"] * 2.4, 0.4)
-		_great(e, W(G["hero"].x, G["hero"].y, 30.0), "hurt" if f.struck > 0.3 else "", "great", e.z + 24.0)
+		_tongue(e, at + Vector3(0, -20.0, 10.0), 0.6, G["t"] * 2.4, 0.4, 20.0)
+		_great(e, e + Vector3((G["hero"].x - e.x / UNIT - 8.5) * 26.0, 0.0, 60.0), "hurt" if f.struck > 0.3 else "", "great", e.z + 8.0)
 
 
 ## A limb strung through places: rounded between them, its under side down.
@@ -1213,7 +1214,7 @@ static func _stomach(f, _dt: float) -> void:
 	if f.belly.eye in ["stuck", "up"]:
 		see = W(G["hero"].x, G["hero"].y)
 	_tongue(e, root, 0.45 if f.belly.eye != "aim" else 0.9, t)
-	_great(e, see, how, "great", e.z + (24.0 if f.belly.eye in ["stuck", "strike"] else 420.0))
+	_great(e, see, how, "great", e.z + (74.0 if f.belly.eye in ["stuck", "strike"] else 420.0))
 
 
 static func _belly_low(c: CanvasItem) -> void:

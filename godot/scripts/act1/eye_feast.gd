@@ -201,7 +201,7 @@ func body_struck() -> Dictionary:
 ## (jammed, the eye hangs out of his mouth to the side one can stand on)
 func jam_eye() -> Vector2:
 	var b := bite_at(mv["site"])
-	return Vector2(float(b["u"]), float(b["v"])).lerp(Vector2(8.5, 6.2), 0.36)
+	return Vector2(float(b["u"]), float(b["v"])).lerp(Vector2(8.5, 6.4), 0.44)
 
 
 ## Whether what is struck now is past his ward (his own mouth held open).

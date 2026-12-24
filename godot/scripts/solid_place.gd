@@ -444,7 +444,7 @@ void fragment() {
 	// (what is left of the water runs down to him in torn threads; its edge, going)
 	float a = atan((q.y - mid.y + 330.0) * 1.7, q.x - mid.x), k = texture(net, vec2(a * 5.0, r / 5200.0 + t * 0.12)).r;
 	if (r > far - 16.0) c = vec3(0.81, 0.55, 0.13);
-	else if (k > 0.8 && r > 120.0 && dry < 0.995) c = mix(c, k > 0.88 ? vec3(0.55, 0.55, 0.72) : vec3(0.2, 0.19, 0.36), 0.9);
+	else if (k > 0.84 && r > far - 420.0 + 300.0 * k && dry < 0.995) c = mix(c, vec3(0.2, 0.19, 0.36), 0.8);
 	else if (r > far - 80.0) c *= 0.6;
 	COLOR = vec4(c, 1.0);
 }

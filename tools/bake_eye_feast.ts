@@ -70,7 +70,7 @@ function pack(name: string, pics: Cut[]): { file: string; sheets: number[][]; pi
 const args = process.argv.slice(2);
 if (args[0] === '--part') {
   const [, n, of, ...gs] = args; let k = 0;
-  for (const g of gs) for (let i = 0; i < GROUPS[g].n; i++) { if (k++ % +of !== +n) continue; const f = `${TMP}/${g}.${i}`; if (existsSync(`${f}.0.raw`) && process.env.WS_FEAST_FRESH !== '1') continue; keep(f, g === 'bed' ? take(GROUPS[g].shot(i), K, [-1000, -620, 1000, 470]) : take(GROUPS[g].shot(i))); }
+  for (const g of gs) for (let i = 0; i < GROUPS[g].n; i++) { if (k++ % +of !== +n) continue; const f = `${TMP}/${g}.${i}`; if (existsSync(`${f}.0.raw`) && process.env.WS_FEAST_FRESH !== '1') continue; keep(f, g === 'bed' ? take(GROUPS[g].shot(i), K, [-1000, -760, 1000, 470]) : take(GROUPS[g].shot(i))); }
   process.exit(0);
 }
 if (args[0] === '--sheet') {
