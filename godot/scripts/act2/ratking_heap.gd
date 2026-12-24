@@ -10,9 +10,11 @@ const DIR := "res://assets/ratking_pile/"
 const UP := 39.192
 const L := 1.85
 ## (how many rats, how big the heap: whole, half, small)
-const MANY := [50, 34, 21]
+const MANY := [50, 34, 22]
 const BIG := [1.0, 0.72, 0.5]
 const JARS := [13, 9, 6]
+## (the knot: at the smallest it is most of what is left of him)
+const KNOT := [1.0, 0.95, 0.95]
 const SKIN: Array[Color] = [Color("#1c0f20"), Color("#543240"), Color("#a2726c"), Color("#d8ae9c")]
 const TAR: Array[Color] = [Color("#09060d"), Color("#261720"), Color("#6b4742"), Color("#ad8274")]
 
@@ -49,6 +51,9 @@ class Rat:
 	var line := PackedVector2Array()
 	var tar := false
 	var roped := false
+	var y16 := -1
+	var pit := -1
+	var rol := 1
 	var lift := 0.0
 
 
@@ -64,6 +69,7 @@ var knot: Sprite2D
 var knot_at := Vector3.ZERO
 var knot_on := 1.0
 var knot_kick := 0.0
+var knot_y := -1
 var jars: Array = []
 var at := Vector2.ZERO
 var yaw := 0.0
@@ -77,6 +83,11 @@ var clock := 0.0
 var thin_a := 0.0
 var thin := 0.0
 var bare := 0.0
+## (struck: the nearest duck; the jerk with which the knot is tied, all of them hauled in; how much of him is heaped, for his shade)
+var duck := 0.0
+var squeeze := 0.0
+var heaped := 1.0
+var knot_k := 1.0
 ## (he shakes himself; they snap back at once; the tower's shadow on the floor)
 var shake := 0.0
 var rush := 0.0
@@ -215,7 +226,7 @@ static func _rad(g: float, z: float) -> float:
 static func _pile_of(k: int) -> Array:
 	var g: float = BIG[k]
 	var out: Array = []
-	var tiers: Array = [[[0.0, 11, 0.0], [0.78, 9, 0.35], [1.5, 7, 0.1], [2.12, 5, 0.5]], [[0.0, 9, 0.0], [0.75, 7, 0.35], [1.4, 5, 0.1]], [[0.0, 7, 0.0], [0.72, 6, 0.35]]][k]
+	var tiers: Array = [[[0.0, 11, 0.0], [0.78, 9, 0.35], [1.5, 7, 0.1], [2.12, 5, 0.5]], [[0.0, 9, 0.0], [0.75, 7, 0.35], [1.4, 5, 0.1]], [[0.0, 9, 0.0], [0.62, 7, 0.35]]][k]
 	var n := 0
 	for T in tiers:
 		var z0: float = T[0]
@@ -224,7 +235,7 @@ static func _pile_of(k: int) -> Array:
 			var a: float = (i + float(T[2]) + (h(n, 1) - 0.5) * 0.36) / float(T[1]) * TAU
 			var da := absf(angle_difference(0.0, a))
 			# (he parts before the knot, at every size: the smaller he is, the wider)
-			if (z0 > 1.9 and da < 1.0) or (k == 0 and z0 > 1.3 and z0 < 1.9 and da < 0.3) or (k == 1 and z0 > 1.2 and da < 1.15) or (k == 2 and z0 > 0.5 and da < 1.0):
+			if (z0 > 1.9 and da < 1.0) or (k == 0 and z0 > 1.3 and z0 < 1.9 and da < 0.3) or (k == 1 and z0 > 1.2 and da < 1.15) or (k == 2 and z0 > 0.5 and da < 0.75):
 				continue
 			var low := z0 == 0.0
 			var sl: float = [0.25, 0.95, -0.85][i % 3] + (h(n, 2) - 0.5) * 0.4
@@ -237,7 +248,7 @@ static func _pile_of(k: int) -> Array:
 			var head: Vector3 = S.call(0.36 * L) + Vector3(0, 0, 0.12)
 			var tail: Vector3 = S.call(-0.36 * L)
 			out.append({"p": S.call(0.0), "f": (head - tail).normalized(), "u": Vector3(cos(a), sin(a), 1.6 if low else 0.8).normalized(), "d": 0.92 if low else 1.0, "a": a, "out": true})
-	var inner: Array = [[[0.35, 8], [0.95, 7], [1.5, 6]], [[0.35, 7], [0.95, 6]], [[0.33, 6], [0.8, 3]]][k]
+	var inner: Array = [[[0.35, 8], [0.95, 7], [1.5, 6]], [[0.35, 7], [0.95, 6]], [[0.33, 5], [0.85, 4]]][k]
 	for T in inner:
 		for i in int(T[1]):
 			n += 1
@@ -277,18 +288,24 @@ func _walk_seat(k: int, n: int) -> Dictionary:
 	var wd := 0.55 + 0.45 * hi
 	var y: float = (float(lane[0]) + (h(k, 11) - 0.5) * 0.9) * lerpf(0.75, 1.0, g)
 	var u := fposmod((k / 6 + (k % 2) * 0.5 + (h(k, 12) - 0.5) * 0.62) / per + gone_by / (ROUND * g), 1.0)
+	# (every third runs across the others: up at one side, over the top, down at the other, and back beneath)
+	var over := k % 3 == 1
 	if u > OVER:
 		var q := (u - OVER) / (1.0 - OVER)
-		return {"p": Vector3(lerpf(2.7, -2.7, q) * wd * g, y * 0.7, 0.24), "f": Vector3(1, 0, 0), "u": Vector3(0, 0, 1), "d": 0.42, "a": 0.0, "out": false}
+		return {"p": Vector3(lerpf(2.7, -2.7, q) * wd * g, y * 0.7 * (lerpf(-1.0, 1.0, q) if over else 1.0), 0.24), "f": Vector3(1, 0, 0), "u": Vector3(0, 0, 1), "d": 0.42, "a": 0.0, "out": false}
 	var v := u / OVER
 	var up1 := (h(k, 13) - 0.35) * 0.45
 	var at_ := func(w: float) -> Vector3:
 		var q := _prof(w)
+		if over:
+			var c := cos(clampf(w, 0.0, 1.0) * PI)
+			var hh := lerpf(1.0, hi, c * c)
+			return Vector3(q.x * 0.86 * g, y * c * 1.1, 0.2 + ((q.y - 0.2) * hh + 0.24 + up1) * g)
 		return Vector3(q.x * wd * g, y, 0.2 + ((q.y - 0.2) * hi + 0.12 + up1) * g)
 	var a: Vector3 = at_.call(v + 0.09)
 	var b: Vector3 = at_.call(v - 0.09)
 	var f := (a - b + Vector3(0, (h(k, 14) - 0.5) * 1.9, 0.12)).normalized()
-	return {"p": at_.call(v), "f": f, "u": Vector3(-f.z, signf(y) * absf(y) * 0.3, maxf(0.25, Vector2(f.x, f.y).length())).normalized(), "d": 1.0, "a": 0.0 if v > 0.5 else PI, "out": true}
+	return {"p": at_.call(v), "f": f, "u": Vector3(-f.z, (at_.call(v) as Vector3).y * 0.3, maxf(0.25, Vector2(f.x, f.y).length())).normalized(), "d": 1.0, "a": 0.0 if v > 0.5 else PI, "out": true}
 
 
 const WHEEL := [[10, 6, 3], [8, 4, 1], [6, 1, 0]]
@@ -465,6 +482,7 @@ func step(dt: float) -> void:
 	ft += dt
 	knot_kick = move_toward(knot_kick, 0.0, dt * 3.0)
 	_smash = move_toward(_smash, 0.0, dt * 4.0)
+	duck = move_toward(duck, 0.0, dt * 3.2)
 	var n := 0
 	for r in rats:
 		if r.role == null and not r.gone:
@@ -479,6 +497,7 @@ func step(dt: float) -> void:
 		_goes(r, n, dt, hp)
 	_king_goes(dt, hp)
 	_jars_go(dt)
+	_ending(dt)
 	for q in _puffs:
 		q["t"] += dt
 	_puffs = _puffs.filter(func(q): return q["t"] < q["life"])
@@ -508,6 +527,10 @@ func _goes(r: Rat, n: int, dt: float, hp: Vector2) -> void:
 			if r.gone:
 				return
 	var own := not q.is_empty()
+	if q.has("hide"):
+		r.n.visible = false
+		r.pos = q["p"]
+		return
 	if not own:
 		q = seat(r.slot, maxi(n, 1))
 	var to: Vector3 = q["p"] if own or q.has("world") else _to_world(q["p"])
@@ -519,9 +542,23 @@ func _goes(r: Rat, n: int, dt: float, hp: Vector2) -> void:
 		if shake > 0.0:
 			# (from his head to his tail)
 			to += _turned(Vector3(0, 0.32 * sin(clock * 38.0 - float(q["p"].x) * 1.4) * (0.4 + float(q["p"].z) * 0.5), 0)) * shake
+		if squeeze > 0.0:
+			var c3 := Vector3(at.x, at.y, 1.2)
+			to = to.lerp(c3, 0.3 * squeeze)
 		if thin > 0.0 and q["out"]:
 			var w := clampf(1.0 - absf(angle_difference(thin_a - yaw, q["a"])) / 0.75, 0.0, 1.0)
 			to -= Vector3(u.x, u.y, 0.0) * 0.75 * w * thin
+	if not own and form in ["pile", "walk"] and hero != null and is_instance_valid(hero) and to.z < 1.5:
+		# (the foot of him keeps half a tile from the hero; and those nearest duck and part as he strikes)
+		var o := Vector2(to.x - hero.world.x, to.y - hero.world.y)
+		var room := 1.15 + 0.5 * duck
+		if o.length() < room:
+			var way: Vector2 = o.normalized() if o.length() > 0.05 else (Vector2(at.x, at.y) - hero.world).normalized()
+			var side := Vector2(-way.y, way.x) * (0.45 * duck * (1.0 if r.i % 2 else -1.0))
+			to += Vector3(way.x * (room - o.length()) + side.x, way.y * (room - o.length()) + side.y, 0.0)
+	if duck > 0.0 and not own and form == "pile" and hero != null and is_instance_valid(hero):
+		var near := clampf(1.6 - Vector2(to.x - hero.world.x, to.y - hero.world.y).length() * 0.5, 0.0, 1.0)
+		to.z = maxf(0.2, to.z - 0.4 * duck * near)
 	to = _on_floor(to)
 	var was := r.pos
 	var k: float = q.get("k", quick())
@@ -541,6 +578,8 @@ func _goes(r: Rat, n: int, dt: float, hp: Vector2) -> void:
 			r.pos = was + (r.pos - was) * (most / v)
 	var moved := r.pos - was
 	var pose: String = q.get("pose", "c")
+	if squeeze > 0.0 and not own and form == "pile":
+		pose = "c"
 	if not own and k < 60.0 and far > 0.55 and moved.length() > 0.0001:
 		# (on its way to its seat: it runs there, over whoever lies between)
 		var w := moved.normalized()
@@ -579,8 +618,15 @@ static func pitch_of(f: Vector3) -> int:
 
 
 func _name(r: Rat) -> String:
-	var y := sixteenth(r.f)
-	var p := pitch_of(r.f)
+	# (one picture is kept till the next is clearly nearer: at rest nothing of him flickers)
+	var af := fposmod((atan2(r.f.y, r.f.x) + PI / 4.0) / (TAU / 16.0), 16.0)
+	if r.y16 < 0 or absf(fposmod(af - r.y16 + 8.0, 16.0) - 8.0) > 0.72:
+		r.y16 = posmod(roundi(af), 16)
+	var ap := rad_to_deg(asin(clampf(r.f.z, -1.0, 1.0))) / 32.0 + 2.0
+	if r.pit < 0 or absf(ap - r.pit) > 0.68:
+		r.pit = clampi(roundi(ap), 0, 4)
+	var y := r.y16
+	var p := r.pit
 	match r.pose:
 		"r": return "r%d.%d.%d" % [y, p, int(r.run * 6.0) % 6]
 		"f": return "f%d.%d.%d" % [y, p, int(clock * 9.0 + r.u * 2.0) % 2]
@@ -589,7 +635,9 @@ func _name(r: Rat) -> String:
 	var s0 := Vector3(0, 0, 1).cross(r.f).normalized() if absf(r.f.z) < 0.98 else Vector3(1, 0, 0)
 	var u0 := r.f.cross(s0)
 	var ro := rad_to_deg(atan2(r.up.dot(s0), r.up.dot(u0)))
-	return "c%d.%d.%d.%d" % [y, p, 0 if ro > 21.0 else (2 if ro < -21.0 else 1), r.head]
+	if r.rol == 1 and absf(ro) > 27.0 or r.rol != 1 and absf(ro) < 15.0 or r.rol == 0 and ro < 0.0 or r.rol == 2 and ro > 0.0:
+		r.rol = 0 if ro > 21.0 else (2 if ro < -21.0 else 1)
+	return "c%d.%d.%d.%d" % [y, p, r.rol, r.head]
 
 
 func lift(x: float, y: float) -> float:
@@ -709,24 +757,27 @@ func knot_seat() -> Vector3:
 		"wheel": return _to_world(Vector3(0, 0, WHEEL_R[size]))
 		"tower": return _to_world(Vector3(0, 0, 0.6))
 		"star": return _to_world(Vector3(0, 0, 1.15 + 0.07 * sin(clock * 31.0)))
-	return _to_world(Vector3(0.62 * g, 0, [2.2, 1.55, 1.05][size]))
+	return _to_world(Vector3([0.62, 0.45, 0.2][size], 0, [2.2, 1.55, 1.3][size]))
 
 
 func _knot_goes(dt: float) -> void:
 	var to := knot_seat()
 	knot_at = to if knot_at == Vector3.ZERO else knot_at + (to - knot_at) * (1.0 - exp(-dt * 10.0))
-	var there := knot_on > 0.5 and seen and form in ["pile", "walk", "star"]
+	var there := knot_on > 0.5 and seen and form in ["pile", "walk", "star", "none"] and knot_k > 0.01
 	knot.visible = there
 	if not there:
 		return
-	var k: float = [1.0, 0.86, 0.72][size] * (1.0 + 0.1 * knot_kick)
+	var k: float = KNOT[size] * (1.0 + 0.1 * knot_kick) * knot_k
 	var p := knot_at
 	if knot_kick > 0.0:
 		p += Vector3(0, 0, 0.08 * sin(clock * 60.0) * knot_kick)
 	var off := _place(knot, p, 6.0)
 	knot.scale = Vector2(k, k)
 	knot.material = _over_him(knot)
-	var q: Array = _j["at"]["n%d" % sixteenth(Vector3(cos(yaw), sin(yaw), 0) if form != "star" else Vector3(0.8, 0.6, 0))]
+	var ay := fposmod((yaw + PI / 4.0) / (TAU / 16.0), 16.0) if form != "star" else 4.0
+	if knot_y < 0 or absf(fposmod(ay - knot_y + 8.0, 16.0) - 8.0) > 0.75:
+		knot_y = posmod(roundi(ay), 16)
+	var q: Array = _j["at"]["n%d" % knot_y]
 	knot.region_rect = Rect2(q[0], q[1], q[2], q[3])
 	knot.offset = (off / k - Vector2(q[4], q[5])).round()
 	var w := 1.0 + 0.9 * knot_kick
@@ -740,9 +791,13 @@ func _king_goes(dt: float, hp: Vector2) -> void:
 	if r.gone:
 		return
 	r.rt += dt
-	var to := knot_at + Vector3(0, 0, 0.8 * float([1.0, 0.86, 0.72][size]))
+	var to := knot_at + Vector3(0, 0, 0.8 * float(KNOT[size]))
 	var f := Vector3(hp.x - r.pos.x, hp.y - r.pos.y, 0).normalized()
 	var do := king_do
+	if size == 2 and form in ["pile", "walk"] and king_do == "sit":
+		# (small, and cornered: he is never still; he shouts, he turns, he tramples)
+		var beat := fmod(clock, 2.6)
+		do = "shout" if beat < 0.9 else ("run" if beat > 1.5 or form == "walk" else "sit")
 	var hard := false
 	if r.role != null:
 		var q: Dictionary = r.role.call(r, r.rt, dt)
@@ -753,6 +808,10 @@ func _king_goes(dt: float, hp: Vector2) -> void:
 			f = q["f"]
 			do = q.get("do", "run")
 			hard = q.has("hard")
+			if q.has("hide"):
+				r.pos = to
+				r.n.visible = false
+				return
 	elif form == "star":
 		# (his face to be seen: aghast)
 		f = Vector3(0.62, 0.78, 0) if f.x > f.y else Vector3(0.78, 0.62, 0)
@@ -776,7 +835,7 @@ func _king_goes(dt: float, hp: Vector2) -> void:
 	r.pos = to if hard else r.pos + (to - r.pos) * (1.0 - exp(-dt * 13.0))
 	var moved := r.pos - was
 	r.f = r.f.slerp(f, 1.0 - exp(-dt * 9.0)).normalized() if f.length() > 0.5 and r.f.dot(f) > -0.98 else (f if f.length() > 0.5 else r.f)
-	r.run = fposmod(r.run + (Vector2(moved.x, moved.y).length() / 1.4 if form != "wheel" or r.role != null else dt * 3.0), 1.0)
+	r.run = fposmod(r.run + (Vector2(moved.x, moved.y).length() / 1.4 if form != "wheel" or r.role != null else dt * 3.0) + (dt * 2.6 if do == "run" and r.role == null and size == 2 else 0.0), 1.0)
 	var y := sixteenth(r.f)
 	var name: String = {"sit": "ks%d", "shout": "kh%d", "look": "kl%d", "back": "kb%d"}.get(do, "") % y if do in ["sit", "shout", "look", "back"] else ("%s%d.%d" % ["kc" if do == "bare" else "kr", y, int(r.run * 6.0) % 6])
 	var off := _place(r.n, r.pos, 9.0)
@@ -827,6 +886,10 @@ func _jars_go(dt: float) -> void:
 			else:
 				to = q["p"]
 				hard = q.has("hard")
+				if q.get("hide", false):
+					s.visible = false
+					j["at"] = to
+					continue
 				j["w"] = q.get("w", j["w"])
 		j["at"] = to if hard else j["at"] + (to - j["at"]) * (1.0 - exp(-dt * (10.0 if form != "tower" else 40.0)))
 		var off := _place(s, j["at"], 1.0)
@@ -847,14 +910,16 @@ func _draw_under() -> void:
 		var g: float = BIG[size]
 		var k := {"pile": 1.0, "walk": 1.05, "wheel": 0.72, "tower": 0.55}[form] as float
 		var c := Iso.to_screen(at.x, at.y)
-		under.draw_texture_rect(_dark, Rect2(c - Vector2(148, 78) * g * k, Vector2(296, 156) * g * k), false)
+		if heaped > 0.0:
+			under.draw_texture_rect(_dark, Rect2(c - Vector2(148, 78) * g * k, Vector2(296, 156) * g * k), false, Color(1, 1, 1, heaped))
 	if shade > 0.0:
 		_draw_shade()
 	if _aimed():
 		_draw_ring()
 	_draw_dust()
+	_draw_ends()
 	for r in rats:
-		if r.gone or r.pos.z > 2.6 or (form == "pile" and r.role == null):
+		if r.gone or r.pos.z > 2.6 or (form == "pile" and r.role == null) or not r.n.visible:
 			continue
 		var c := Iso.to_screen(r.pos.x, r.pos.y)
 		var k := clampf(1.0 - r.pos.z * 0.22, 0.4, 1.0)
@@ -894,6 +959,7 @@ func _draw_ring() -> void:
 
 ## Struck from that side: two or three of those there light up, no more.
 func struck(way: Vector2) -> void:
+	duck = 1.0
 	for r in nearest(Vector3(at.x + way.x * 2.4, at.y + way.y * 2.4, 0.8), 3):
 		_lit[r.i] = 1.0
 
@@ -906,6 +972,24 @@ func dust(p: Vector2, n: int) -> void:
 
 
 const DUST: Array[Color] = [Color("#2a2231"), Color("#463849"), Color("#66525c")]
+
+
+## The knot's ends, torn: they whip out over the floor and lie there.
+func _draw_ends() -> void:
+	for q in _ends:
+		var u := minf(1.0, float(q["t"]) / 0.5)
+		var e := 1.0 - (1.0 - u) * (1.0 - u)
+		var z := 2.2 * (1.0 - u) * (1.0 + 1.2 * u)
+		var d := Vector2.from_angle(q["a"])
+		var o: Vector2 = _crown_c + d * float(q["v"]) * e
+		var line := PackedVector2Array()
+		for i in 6:
+			var v := i / 5.0
+			var w: Vector2 = o + d * float(q["l"]) * (v - 0.5) + d.orthogonal() * 0.16 * sin(v * 5.0 + float(q["a"]) + (1.0 - u) * 9.0)
+			line.append((Iso.to_screen(w.x, w.y) - Vector2(0, z * UP)).round())
+		under.draw_polyline(line, SKIN[0], 6.0)
+		under.draw_polyline(line, SKIN[1], 4.0)
+		under.draw_polyline(line, SKIN[2], 2.0)
 
 
 func _draw_dust() -> void:
@@ -942,78 +1026,276 @@ func _draw_shade() -> void:
 	under.draw_colored_polygon(a, Color(0.03, 0.02, 0.07, 0.3 + 0.34 * shade))
 
 
-## HIS END. They let go of one another and run for the pipes; the jars roll out and lie there, shining; the little king stands alone in the middle, a crown too big for
-## him, looks about him, and goes, dragging it.
+## HIS END, five seconds of it. They tear apart in every direction, the tails draw tight, the knot stretches and TEARS; they tumble over, get up, and each runs off its own
+## way, to the walls and away; the jars roll and lie there, shining; the little king is thrown up out of it, falls on his back, looks for his crown, and runs after them.
+## The crown rolls round once, and lies still.
+const TEARS := 0.95
+
+
 func ends(who) -> void:
 	set_meta("outlives", true)
 	form = "none"
-	knot_on = 0.0
 	thin = 0.0
 	bare = 0.0
 	shake = 0.0
 	shade = 0.0
+	squeeze = 0.0
+	knot_on = 1.0
+	torn_at = clock + TEARS
 	var c := at
 	var map = who.mgr.map
-	for r in rats:
-		if r.gone:
-			continue
-		var from := Vector2(r.pos.x, r.pos.y)
-		var a := (from - c).angle() + randf_range(-0.4, 0.4)
-		var wait := randf() * randf() * 1.5
-		var pace := randf_range(5.0, 8.0)
-		var z0: float = r.pos.z
+	var here: Array = rats.filter(func(r): return not r.gone)
+	here.sort_custom(func(a, b): return (Vector2(a.pos.x, a.pos.y) - c).angle() < (Vector2(b.pos.x, b.pos.y) - c).angle())
+	var n: int = here.size()
+	for i in n:
+		var r: Rat = here[i]
+		var a := -PI + TAU * (i + 0.5) / n + randf_range(-0.12, 0.12)
+		var out := randf_range(1.9, 3.3) * lerpf(0.8, 1.0, float(BIG[size]))
+		var way := Vector2.from_angle(a)
 		var p0: Vector3 = r.pos
-		var up0: Vector3 = r.up
-		var f0: Vector3 = r.f
-		send(r, func(rat, rt: float, _dt: float) -> Dictionary:
-			var u := rt - wait
-			if u < 0.0:
-				# (the heap sinks as those above lose their hold)
-				return {"p": Vector3(p0.x, p0.y, maxf(0.24, z0 - rt * 0.9)), "f": f0, "u": up0, "k": 12.0, "tied": false}
-			var p := from + Vector2.from_angle(a + 0.3 * sin(u * 2.6 + rat.u * 6.0)) * u * pace
-			if u * pace > 13.0 or (u > 0.3 and not map.open_at(floori(p.x), floori(p.y))):
+		var fly := randf_range(0.7, 1.7)
+		var lies := randf_range(0.1, 1.5)
+		var pace := randf_range(4.2, 6.8)
+		var bend := randf_range(-0.35, 0.35)
+		var S := {"p": c + way * (out + fly), "a": a}
+		send(r, func(rat, rt: float, dt: float) -> Dictionary:
+			var f := Vector3(way.x, way.y, 0)
+			if rt < TEARS:
+				# (each its own way; the tails hold)
+				var q := smoothstep(0.0, 0.55, rt)
+				var e := out * q + 0.12 * maxf(0.0, sin(rt * 13.0 + rat.u * 6.0)) + 0.35 * smoothstep(0.6, TEARS, rt)
+				var g := c + way * e
+				return {"p": Vector3(lerpf(p0.x, g.x, q), lerpf(p0.y, g.y, q), maxf(0.25, p0.z * (1.0 - q * 1.15))), "f": f, "u": Vector3(0, 0, 1), "pose": "d" if q > 0.5 else "r", "k": 20.0, "most": 18.0, "tied": true}
+			var u := rt - TEARS
+			if u < 0.4:
+				var q := u / 0.4
+				var g := c + way * (out + 0.35 + fly * q)
+				return {"p": Vector3(g.x, g.y, 0.2 + 2.6 * q * (1.0 - q)), "f": Vector3(way.x, way.y, 0.5 - q).normalized(), "u": Vector3(0, 0, 1), "pose": "f", "k": 40.0, "most": 40.0, "tied": false}
+			if u < 0.4 + lies:
+				return {"p": Vector3(rat.pos.x, rat.pos.y, 0.05), "f": f, "u": Vector3(0, 0, 1), "pose": "b", "k": 30.0, "tied": false}
+			if not rat.has_meta("up"):
+				rat.set_meta("up", true)
+				S["p"] = Vector2(rat.pos.x, rat.pos.y)
+			var v: Vector2 = Vector2.from_angle(a + bend + 0.35 * sin(u * 2.3 + rat.u * 6.0))
+			var to: Vector2 = S["p"] + v * pace * dt
+			if not _free_at(map, to.x, to.y):
+				# (at the wall: into a crack of it, head first)
 				rat.gone = true
 				return {}
-			return {"p": Vector3(p.x, p.y, maxf(0.24, z0 - wait * 0.9 - 8.0 * u * u)), "f": Vector3(cos(a), sin(a), 0), "u": Vector3(0, 0, 1), "pose": "r", "k": 20.0, "tied": false})
+			S["p"] = to
+			return {"p": Vector3(to.x, to.y, 0.24), "f": Vector3(v.x, v.y, 0), "u": Vector3(0, 0, 1), "pose": "r", "k": 26.0, "tied": false})
 	for j in jars:
 		if not j["s"].visible:
 			j["on"] = false
 			continue
 		var a: float = float(j["i"]) * 2.4 + 0.5
-		var out := randf_range(1.5, 3.6)
+		var out := randf_range(1.2, 3.2)
 		var p0: Vector3 = j["at"]
 		var to := c + Vector2.from_angle(a) * out
 		j["rt"] = 0.0
 		j["role"] = func(_j2, rt: float, _dt: float) -> Dictionary:
-			var q := clampf(rt / 1.1, 0.0, 1.0)
+			var q := clampf((rt - 0.3) / 1.3, 0.0, 1.0)
 			var e := 1.0 - (1.0 - q) * (1.0 - q)
 			return {"p": Vector3(lerpf(p0.x, to.x, e), lerpf(p0.y, to.y, e), maxf(0.16, p0.z * (1.0 - q * q * 2.2))), "hard": true, "w": 4 + (int(a * 3.0) + int(e * 9.0)) % 4}
-	# (he alone: falls among them, sits up, looks about him, takes off his crown and goes)
+	# (he, and the crown)
 	var k0 := king.pos
 	king.rt = 0.0
 	crown = _sprite(stands)
 	crown.visible = false
-	var me := self
+	crown.self_modulate = Color(1, 1, 1, 0.88)
+	_crown_t = -TEARS
+	_crown_c = c
+	var off := Vector2(0.93, 0.36)
+	var sat := c + Vector2(-0.35, 0.5)
 	king.role = func(_r, rt: float, _dt: float) -> Dictionary:
-		if rt < 0.7:
-			var q := rt / 0.7
-			return {"p": Vector3(lerpf(k0.x, c.x, q), lerpf(k0.y, c.y, q), maxf(0.0, k0.z * (1.0 - q * q))), "f": Vector3(0.7, 0.7, 0), "do": "sit", "hard": true}
-		if rt < 3.5:
-			var side := Vector3(1.0, 0.1, 0) if rt < 2.0 else Vector3(0.1, 1.0, 0)
-			return {"p": Vector3(c.x, c.y, 0), "f": side, "do": "look" if fmod(rt, 1.5) > 0.7 else "sit", "hard": true}
-		var u := rt - 3.5
-		var w := Vector2(0.93, 0.36)
-		var p := c + w * u * 2.1
-		me.crown.visible = true
-		var cp := Vector3(p.x - w.x * 1.25, p.y - w.y * 1.25, 0.1 + 0.05 * absf(sin(u * 11.0)))
-		var off: Vector2 = me._place(me.crown, cp)
-		me._cut(me.crown, "w1", off)
-		me.crown.self_modulate = Color(1, 1, 1, 0.88)
-		if u > 6.0 or not map.open_at(floori(p.x), floori(p.y)):
-			me.king.gone = true
-			me.crown.visible = false
+		if rt < TEARS:
+			return {"p": Vector3(k0.x, k0.y, k0.z + 0.05 * sin(rt * 40.0)), "f": Vector3(0.7, 0.7, 0), "do": "shout", "hard": true}
+		var u := rt - TEARS
+		if u < 0.7:
+			var q := u / 0.7
+			return {"p": Vector3(lerpf(k0.x, sat.x, q), lerpf(k0.y, sat.y, q), maxf(0.0, k0.z * (1.0 - q) + 5.2 * q * (1.0 - q))), "f": Vector3(0.7, 0.7, 0), "do": "back", "hard": true}
+		if u < 1.15:
+			return {"p": Vector3(sat.x, sat.y, 0), "f": Vector3(0.7, 0.7, 0), "do": "back", "hard": true}
+		if u < 2.5:
+			return {"p": Vector3(sat.x, sat.y, 0), "f": Vector3(1.0, 0.1, 0) if u < 1.8 else Vector3(0.1, 1.0, 0), "do": "bare", "hard": true, "still": true}
+		var v := u - 2.5
+		var p := sat - off * v * 5.6
+		if v > 3.5 or not _free_at(map, p.x, p.y):
+			king.gone = true
 			return {}
-		return {"p": Vector3(p.x, p.y, 0), "f": Vector3(w.x, w.y, 0), "do": "bare", "hard": true}
+		return {"p": Vector3(p.x, p.y, 0), "f": Vector3(-off.x, -off.y, 0), "do": "bare", "hard": true}
+
+
+var torn_at := INF
+var _crown_t := INF
+var _crown_c := Vector2.ZERO
+
+
+## The knot at its end, and the crown after it.
+func _ending(dt: float) -> void:
+	if torn_at == INF:
+		return
+	var left := torn_at - clock
+	if left > 0.0:
+		knot_k = 1.0 + 0.28 * smoothstep(0.6, 0.0, left)
+		knot_kick = maxf(knot_kick, 0.7 * smoothstep(0.7, 0.0, left))
+	elif knot_on > 0.5:
+		knot_on = 0.0
+		if hero != null and is_instance_valid(hero):
+			hero.kick(7.0)
+		dust(_crown_c, 16)
+		for i in 9:
+			_ends.append({"a": i * TAU / 9.0 + 0.3, "t": 0.0, "v": 1.4 + 1.3 * h(i, 71), "l": 0.55 + 0.4 * h(i, 72)})
+	for q in _ends:
+		q["t"] += dt
+	if crown == null or not is_instance_valid(crown):
+		return
+	_crown_t += dt
+	if _crown_t < 0.0:
+		return
+	# (thrown up, down on its rim, once round in a wide curl that closes, and flat)
+	crown.visible = true
+	var p: Vector3
+	var w := 0
+	if _crown_t < 0.75:
+		var q := _crown_t / 0.75
+		p = Vector3(_crown_c.x + 1.5 * q, _crown_c.y + 0.5 * q, maxf(0.1, 2.4 * (1.0 - q) + 6.0 * q * (1.0 - q)))
+		w = int(_crown_t * 14.0) % 4
+	else:
+		var u := minf(_crown_t - 0.75, 2.2)
+		var e := 1.0 - pow(1.0 - u / 2.2, 2.0)
+		var a := -PI / 2.0 + e * TAU * 0.92
+		var r := 1.25 * (1.0 - 0.45 * e)
+		p = Vector3(_crown_c.x + 1.5 + cos(a) * r, _crown_c.y + 0.5 + 1.25 + sin(a) * r, 0.08 + 0.12 * absf(sin(u * 9.0)) * (1.0 - e))
+		w = int(e * 13.0) % 4 if u < 2.2 else 1
+	p = _on_floor(p)
+	var off := _place(crown, p)
+	_cut(crown, "w%d" % w, off)
+
+
+var _ends: Array = []
+
+
+## THE ENTRANCE (boss_cines/ratking.gd; all by the scene's own clock, `scene`): out of the four pipes in the far wall they pour, every third with a lit jar; they crowd,
+## they climb, a heap of loose rats; ONE JERK, and the tails are a knot; and last of all, up over the front of it, the little king with the crown.
+const PIPES := [Vector3(110.05, 73.2, 1.62), Vector3(114.95, 73.2, 1.62), Vector3(119.85, 73.2, 1.62), Vector3(124.75, 73.2, 1.62)]
+const POUR := 0.35
+const POURS := 2.1
+const CLIMB := 3.35
+const TIED := 4.95
+const KING_UP := 6.15
+var scene := -1.0
+var _coming := false
+
+
+## The hall is empty: all of him is still in the wall.
+func waits_in_the_wall() -> void:
+	_coming = true
+	form = "pile"
+	knot_on = 0.0
+	heaped = 0.0
+	knot_k = 0.0
+	settle()
+	var by_x: Array = rats.duplicate()
+	by_x.shuffle()
+	for i in by_x.size():
+		var r: Rat = by_x[i]
+		var pipe: Vector3 = PIPES[[1, 0, 1, 2, 1, 0, 2, 3][i % 8]]
+		var from := POUR + POURS * i / by_x.size()
+		var land := Vector2(pipe.x + randf_range(-0.7, 0.7), pipe.y + randf_range(1.2, 2.0))
+		var a := i * 2.399
+		var crowd := at + Vector2.from_angle(a) * (1.3 + 2.9 * sqrt(fposmod(i * 0.618, 1.0)))
+		var way := crowd - land
+		var pace := 8.5 + 2.0 * r.u
+		var climbs := CLIMB + clampf(pile_seats()[r.slot]["p"].z, 0.0, 2.6) * 0.42 + 0.25 * r.u
+		var me := self
+		send(r, func(rat, _rt: float, _dt: float) -> Dictionary:
+			var u: float = me.scene - from
+			if u < 0.0:
+				return {"p": pipe, "f": Vector3(0, 1, 0), "hide": true}
+			if u < 0.42:
+				var q := u / 0.42
+				return {"p": Vector3(lerpf(pipe.x, land.x, q), lerpf(pipe.y, land.y, q), lerpf(pipe.z, 0.24, q * q)), "f": Vector3(0, 1.0, 0.3 - 1.4 * q).normalized(), "u": Vector3(0, 0, 1), "pose": "f", "k": 60.0, "most": 90.0, "tied": false}
+			var gone := (u - 0.42) * pace
+			if gone < way.length():
+				var p := land + way.normalized() * gone + way.normalized().orthogonal() * 0.35 * sin(gone * 1.1 + rat.u * 6.0)
+				return {"p": Vector3(p.x, p.y, 0.24), "f": Vector3(way.x, way.y, 0).normalized(), "u": Vector3(0, 0, 1), "pose": "r", "k": 30.0, "most": 14.0, "tied": false}
+			if me.scene < climbs:
+				# (they crowd, and turn about one another)
+				var b := a + (me.scene - 2.0) * 1.1 * (1.0 if rat.i % 2 else -1.0)
+				var d := crowd.distance_to(me.at)
+				var p: Vector2 = me.at + Vector2.from_angle(b) * d
+				return {"p": Vector3(p.x, p.y, 0.24), "f": Vector3(-sin(b), cos(b), 0) * (1.0 if rat.i % 2 else -1.0), "u": Vector3(0, 0, 1), "pose": "r", "k": 8.0, "most": 8.0, "tied": false}
+			return {})
+	for j in jars:
+		var r: Rat = by_x[int(j["i"]) * 3 + 1]
+		j["role"] = func(_j2, _rt: float, _dt: float) -> Dictionary:
+			if r.role == null or r.gone:
+				return {}
+			return {"p": Vector3(r.pos.x, r.pos.y, r.pos.z + 0.42) + r.f * 0.35, "hard": true, "hide": not r.n.visible}
+	king.role = func(_r, _rt: float, _dt: float) -> Dictionary:
+		var u: float = scene - (TIED - 1.75)
+		var pipe: Vector3 = PIPES[1]
+		if u < 0.0:
+			return {"p": pipe, "f": Vector3(0, 1, 0), "hide": true}
+		if u < 0.45:
+			var q := u / 0.45
+			return {"p": Vector3(pipe.x, pipe.y + 1.4 * q, lerpf(pipe.z, 0.0, q * q)), "f": Vector3(0, 1, 0), "do": "run", "hard": true}
+		# (round the heap to its front, and up it)
+		var front := yaw
+		var foot := at + Vector2.from_angle(front) * 3.5
+		var t := clampf((scene - (TIED - 1.3)) / (TIED + 0.25 - (TIED - 1.3)), 0.0, 1.0)
+		if t < 1.0:
+			var s0 := Vector2(pipe.x, pipe.y + 1.4)
+			var a0 := (s0 - at).angle()
+			var b := a0 + angle_difference(a0, front) * smoothstep(0.35, 1.0, t)
+			var d := lerpf(s0.distance_to(at), 3.7, smoothstep(0.0, 0.55, t))
+			var p := at + Vector2.from_angle(b) * d
+			var w := p - Vector2(king.pos.x, king.pos.y)
+			return {"p": Vector3(p.x, p.y, 0.0), "f": Vector3(w.x, w.y, 0) if w.length() > 0.01 else Vector3(1, 0, 0), "do": "run", "hard": true}
+		var q := clampf((scene - TIED - 0.25) / (KING_UP - TIED - 0.25), 0.0, 1.0)
+		if q >= 1.0:
+			return {}
+		var top := knot_at + Vector3(0, 0, 0.8 * float(KNOT[size]))
+		var g := Vector3(lerpf(foot.x, top.x, q), lerpf(foot.y, top.y, q), top.z * (1.0 - pow(1.0 - q, 1.7)) + 0.18 * absf(sin(q * 14.0)))
+		return {"p": g, "f": Vector3(-cos(front), -sin(front), 0), "do": "run", "hard": true}
+
+
+## (every frame of the scene, by its clock)
+func comes(t: float) -> void:
+	scene = t
+	heaped = smoothstep(CLIMB, TIED, t)
+	if t >= TIED and knot_on < 0.5:
+		knot_on = 1.0
+		knot_at = knot_seat()
+		knot_kick = 1.0
+		dust(at, 14)
+	var u := t - TIED + 0.12
+	squeeze = smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.16, 0.5, u)) if u > 0.0 else 0.0
+	knot_k = clampf(smoothstep(0.0, 0.14, t - TIED) * (1.0 + 0.25 * (1.0 - smoothstep(0.1, 0.4, t - TIED))), 0.0, 1.3)
+
+
+## The scene over, or cut short: he stands as his fight has him.
+func came() -> void:
+	if not _coming:
+		return
+	_coming = false
+	var cut := scene < KING_UP
+	scene = 1e6
+	knot_on = 1.0
+	knot_k = 1.0
+	squeeze = 0.0
+	heaped = 1.0
+	if cut:
+		for r in rats + [king]:
+			r.role = null
+			r.gone = false
+			r.n.visible = true
+		for j in jars:
+			j["role"] = null
+		for r in rats:
+			r.pos = _to_world(seat(r.slot, rats.size())["p"])
+		king.pos = knot_seat() + Vector3(0, 0, 0.8)
 
 
 # --- the picture ---

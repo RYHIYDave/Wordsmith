@@ -15,13 +15,15 @@
 extends "res://scripts/act2/ratking.gd"
 
 static var RATKING_FIGHT := false
+## (the flood's front, tiles a second: slower than the old one, so that it is seen to come: act2/ratking.gd front)
+const FRONT := 34.0
 
 const Heap := preload("res://scripts/act2/ratking_heap.gd")
 
 const GAIT2 := {"pace": 1.9, "cycle": 0.4, "setOff": 0.15, "halt": 0.1, "stopAt": 3.3, "slack": 0.7, "trueBack": true}
-const PACE := [2.7, 3.2, 3.7]
+const PACE := [2.7, 3.2, 4.6]
 ## (how big round he is, at each size; as he rolls over whoever is there, nobody holds him off)
-const BODY := [2.6, 2.1, 1.7]
+const BODY := [3.3, 2.6, 2.2]
 ## (a great move never comes again within so long, seconds)
 const AGAIN2 := 14.0
 ## What each blow is of his roll of harm.
@@ -33,7 +35,7 @@ const STRING := {"out": 0.66, "round": 0.95, "after": 0.3, "near": 1.6, "reach":
 const SHAKE := {"shakes": 0.6, "n": [8, 6, 5], "each": 0.075, "pace": 11.5, "r": 0.8, "from": 3.6, "far": 11.0, "bare": 2.3}
 const ROLL := {"curl": 1.0, "lock": 0.78, "pace": 11.5, "half": [1.75, 1.5, 1.3], "body": 1.35, "most": 15.0, "turn": 0.42, "open": 2.1}
 const TOWER := {"climb": 1.15, "lock": 0.95, "leans": 0.5, "falls": 0.3, "lies": 0.6, "half": [1.15, 1.05, 0.95]}
-const STAR := {"tears": 0.45, "holds": 2.5, "snap": 0.24, "r": 3.0, "blow": 3.6, "reach": 3.1}
+const STAR := {"tears": 0.45, "holds": 2.5, "snap": 0.24, "r": 3.0, "blow": 4.2, "reach": 3.6}
 const RIVER := {"pours": 1.0, "from": 4.9, "to": 1.75, "closes": 4.4, "half": 0.62, "w": 0.95, "follows": 1.3, "every": 0.38, "tumble": 2.4}
 const WASH := {"gone": 8.0, "again": 6.0}
 
@@ -50,6 +52,7 @@ var size := 0
 var _washed := 0.0
 var _wash_at := -99.0
 var _weak := ""
+var _falls := 0.5
 var _weak_t := 0.0
 var _hero_was := Vector2.ZERO
 var _vel := Vector2.ZERO
@@ -75,6 +78,7 @@ func acts() -> Array:
 func begun(m) -> void:
 	super(m)
 	preload("res://scripts/act2/rk_paint.gd").told_by_water = true
+	front = FRONT
 	m.r = BODY[0]
 	m.speed = GAIT2["pace"]
 	m.set_meta("own_ring", true)
@@ -109,6 +113,15 @@ func shown(m) -> Dictionary:
 	if heap == null and m.mgr != null and m.mgr.get("stands") != null and m.is_inside_tree():
 		_first(m)
 	return {"hide": true}
+
+
+## His entrance (boss_cines/ratking.gd): the heap made, and all of it still in the wall.
+func comes_out(m) -> void:
+	if heap == null:
+		_first(m)
+	heap.at = m.world
+	heap.yaw = PI / 4.0
+	heap.waits_in_the_wall()
 
 
 ## His heap, made as his hall is; empty (`seen` off) while his entrance is still to come.
@@ -163,6 +176,15 @@ func step(m, dt: float, hero) -> void:
 		heap.gone_by += went.length()
 		if mode in ["walk", "setOff"] and went.length() > 0.001:
 			heap.become("walk")
+			# (now and then one falls off behind him, rolls over, and runs to catch up)
+			_falls -= dt
+			if _falls <= 0.0:
+				_falls = randf_range(0.7, 1.3)
+				var b := went.normalized()
+				var last: Array = heap.nearest(Vector3(m.world.x - b.x * 1.6, m.world.y - b.y * 1.6, 1.5), 4)
+				if not last.is_empty():
+					var r = last.pick_random()
+					heap.send(r, _flung_home(m, r, -b * randf_range(0.5, 1.1) + b.orthogonal() * randf_range(-1.1, 1.1), 0.25, 0.3))
 		elif mode == "stand" and gt > 0.12:
 			heap.become("pile")
 		_faces(_open_way(m.face.angle()) if heap.form == "pile" else m.face.angle(), dt, 3.2 if heap.form == "pile" else 5.0)
@@ -229,9 +251,39 @@ func _strong() -> void:
 		heap.thin = 0.0
 
 
+## SMALL, HE IS CORNERED, AND QUICK: he will not stand for it; round the hero in a rush, to another side, a string or two on the way of it.
+const DART := {"pace": 8.0, "for": 0.75, "r": 3.6}
+
+
+func _dart(m, dt: float, hero) -> void:
+	if not K.has("w"):
+		K["w"] = 1.0 if randf() < 0.5 else -1.0
+		heap.become("walk")
+	var o: Vector2 = m.world - hero.world
+	var d := o.length()
+	var way: Vector2 = o.normalized().rotated(float(K["w"]) * PI / 2.0) + o.normalized() * clampf(float(DART["r"]) - d, -0.8, 0.8)
+	way = way.normalized()
+	var next: Vector2 = m.world + way * float(DART["pace"]) * dt * smooth(minf(1.0, t / 0.12)) * smooth(minf(1.0, (float(DART["for"]) - t) / 0.15))
+	if m.mgr.clear(next.x, next.y, 1.0):
+		heap.gone_by += m.world.distance_to(next)
+		m.world = next
+	elif not K.has("back"):
+		K["back"] = true
+		K["w"] = -float(K["w"])
+	m.face = way
+	_faces(way.angle(), dt, 12.0)
+	if t >= float(DART["for"]):
+		m.face = (hero.world - m.world).normalized()
+		settle(m, 0.12)
+
+
 ## What he does next: the string about as often as all the rest; no great one twice within AGAIN2.
 func _next(m, hero) -> void:
 	var d: float = hero.world.distance_to(m.world)
+	if size == 2 and clock - float(since.get("dart", -9.0)) > 2.6 and d < 6.5:
+		since["dart"] = clock
+		go(m, "dart")
+		return
 	var ready: Array = []
 	for g in (["roll", "shake"] if size == 0 else ["roll", "shake", "river", "tower"]):
 		if clock - float(since[g]) < AGAIN2 * [1.0, 0.85, 0.7][size]:
@@ -404,7 +456,8 @@ func _wash(m, C: Dictionary, c: Vector2) -> void:
 	var way := (from_cistern(C, 1.0, 0.0) - from_cistern(C, 0.0, 0.0)).normalized()
 	var off: Array = heap.rats.filter(func(r): return r.role == null and not r.gone)
 	off.shuffle()
-	off = off.slice(0, maxi(4, off.size() / 3))
+	# (never fewer than fourteen are left)
+	off = off.slice(0, clampi(roundi(off.size() / 3.0), 0, maxi(0, off.size() - 14)))
 	var end: float = float(C["half"]) - c.x
 	for r in off:
 		r.set_meta("washed", true)
@@ -844,6 +897,10 @@ func _near(m, p: Vector2) -> Vector2:
 
 
 # --- HIS END ---
+
+## (what he leaves falls once they have run)
+func death_secs() -> float:
+	return 5.0
 
 func died(m) -> void:
 	for p in m.mgr.perils.list:

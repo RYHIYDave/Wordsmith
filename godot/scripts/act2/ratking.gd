@@ -255,13 +255,17 @@ static func sluice_at(fight: float):
 	return s if s < float(SLUICES["burst"]) + float(FLOOD["runs"]) + float(FLOOD["drain"]) + 0.3 else null
 
 
+## (how fast the flood's front runs, tiles a second; the new fight's own is slower: ratking_fight.gd)
+static var front := float(FLOOD["front"])
+
+
 static func flood_span(m: float, i: int, len: float) -> Vector2:
 	var s := m - float(SLUICES["burst"]) - i * float(FLOOD["stagger"])
 	if s <= 0.0:
 		return Vector2.ZERO
-	var front := minf(len, float(FLOOD["front"]) * s)
+	var fore := minf(len, front * s)
 	var tail := 0.0 if s < float(FLOOD["runs"]) else minf(len, len * (s - float(FLOOD["runs"])) / float(FLOOD["drain"]))
-	return Vector2(tail, front)
+	return Vector2(tail, fore)
 
 
 static func flooded(x: float, y: float, m: float, half: float, lanes: Array) -> bool:

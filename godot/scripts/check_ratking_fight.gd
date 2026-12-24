@@ -8,10 +8,11 @@ extends "res://scripts/check_boss_profile.gd"
 const Talents := preload("res://scripts/talents.gd")
 const MOVES := {
 	"rest": ["", [0.3, 1.2, 2.2], Vector2(3.4, 0.6)], "walk": ["walk", [0.4, 0.9, 1.4, 1.9], Vector2(9.5, 0.0)],
-	"string": ["string", [0.35, 0.65, 0.85, 1.0, 1.1, 1.2, 1.35, 1.5, 1.8], Vector2(3.6, 0.4)], "flood": ["", [8.6, 8.9, 9.2, 9.6, 10.1, 10.5, 11.0, 12.5], Vector2(4.2, 1.0)], "shake": ["shake", [0.3, 0.6, 0.9, 1.1, 1.5, 2.2], Vector2(7.0, 0.5)],
+	"string": ["string", [0.35, 0.65, 0.85, 1.0, 1.1, 1.2, 1.35, 1.5, 1.8], Vector2(3.6, 0.4)], "flood": ["", [8.6, 9.2, 9.55, 9.75, 9.95, 10.15, 10.4, 11.2, 13.0, 14.2, 15.2], Vector2(4.2, 1.0)], "shake": ["shake", [0.3, 0.6, 0.9, 1.1, 1.5, 2.2], Vector2(7.0, 0.5)],
 	"roll": ["roll", [0.3, 0.8, 1.15, 1.4, 1.8, 2.2, 2.8, 3.6], Vector2(5.0, 0.6)], "tower": ["tower", [0.3, 0.8, 1.2, 1.6, 1.8, 1.96, 2.2], Vector2(5.0, 0.2)],
 	"star": ["star", [0.15, 0.4, 1.0, 2.0, 2.8, 3.05, 3.3], Vector2(3.2, 1.4)], "river": ["river", [0.4, 0.9, 1.6, 2.6, 3.6, 4.6, 5.4], Vector2(4.4, 0.0)],
-	"end": ["end", [0.2, 0.6, 1.2, 2.0, 3.0, 4.0, 5.0, 6.0], Vector2(3.8, 1.4)],
+	"dart": ["dart", [0.15, 0.4, 0.7, 1.2], Vector2(3.6, 0.0)],
+	"end": ["end", [0.2, 0.5, 0.85, 1.05, 1.3, 1.7, 2.2, 2.8, 3.4, 4.2, 5.0, 6.0], Vector2(3.8, 1.4)],
 }
 
 var boss
@@ -58,6 +59,7 @@ func _begin(cls: String, intro := false) -> void:
 	_plain()
 	_seasoned()
 	h.stats.erase("dodge")
+	print("RKF intro %s" % load("res://scripts/boss_cines/ratking.gd").get("PLAYS"))
 	M.loot.derive()
 	h.life = h.max_life
 	h.barrier = h.max_barrier
@@ -71,12 +73,30 @@ func _begin(cls: String, intro := false) -> void:
 	if M._arg("frames") != "":
 		# (a film of him alone: no quest's line, none of the pieces that lie about)
 		preload("res://scripts/quest_guard.gd").QUEST_PIECE_GUARD = false
+		# (his plain name; no INVENTORY button, nothing said)
+		load("res://scripts/hud.gd").filmed = true
+		boss.words = []
+		boss.carries = []
+		M.loot.taught = true
 		for q in [M.quest1115, M.quest1620]:
 			q._jar = null
 			if q._jar_name != null and is_instance_valid(q._jar_name):
 				q._jar_name.hide()
 	centre = mid
 	if intro:
+		# (he comes in by the hall's own door: the first open floor outside it)
+		for r in M.map.rooms:
+			if r["kind"] == "boss":
+				var doors: Array = []
+				for x in range(int(r["x"]) - 3, int(r["x"]) + int(r["w"]) + 3):
+					for y in range(int(r["y"]) - 3, int(r["y"]) + int(r["h"]) + 3):
+						var outside: bool = x < int(r["x"]) - 1 or y < int(r["y"]) - 1 or x > int(r["x"] + r["w"]) or y > int(r["y"] + r["h"])
+						if outside and M._monsters.clear(x + 0.5, y + 0.5, 0.6):
+							doors.append(Vector2(x + 0.5, y + 0.5))
+				print("RKF doors %s" % [doors])
+				if not doors.is_empty():
+					h.world = doors[doors.size() / 2]
+					h._place()
 		return
 	boss.waits = false
 	boss.world = M._free_near(mid)
@@ -150,7 +170,7 @@ func _moves() -> void:
 			F.go(boss, Q[0])
 		var i := 0
 		var u := 0.0
-		while i < Q[1].size() and u < 13.0:
+		while i < Q[1].size() and u < 17.0:
 			await M.get_tree().process_frame
 			u += M.get_process_delta_time()
 			F.rest = 99.0
