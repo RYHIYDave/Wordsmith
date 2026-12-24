@@ -4160,7 +4160,7 @@ func _show_dragged() -> bool:
 	# (his length laid along the floor: as long as the floor is seen that way; seldom straight up or down it)
 	var turn := clampf(absf(rad_to_deg(Vector2.UP.angle_to(d))), 40.0, 128.0) * (1.0 if d.x >= 0.0 else -1.0) + 5.0 * sin(float(dragged["t"]) * 11.0)
 	_flip = false
-	_sprite.texture = g["tex"]
+	_wear(g["tex"])
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2.ONE * float(g["scale"]) * Vector2(0.9, clampf(d.normalized().length() * lerpf(0.72, 1.0, absf(d.normalized().x)), 0.6, 1.0))
 	_sprite.rotation = deg_to_rad(turn)
