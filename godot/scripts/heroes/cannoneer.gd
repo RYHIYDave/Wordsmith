@@ -248,6 +248,13 @@ func colours() -> void:
 		h.art.relit(n, h.art.more["looks"][n])
 
 
+## (the barrel down, he takes his gun up again: seen out to its end where he stands)
+func own_picture(_moving: bool) -> Array:
+	if not attack.is_empty() and int(attack["skill"]) == 1:
+		_tail = {"n": "hold", "at": _clock - float(attack["age"]) + float(attack["wind"])}
+	return []
+
+
 ## How many kegs are on his back in the picture he is in: one less from the picture he has it in his hand.
 func on_back() -> int:
 	var in_hand: bool = not windup.is_empty() and int(windup["skill"]) == 1 and int(_shown[1]) >= 5

@@ -43,11 +43,11 @@ func run(main, hero, d: String) -> void:
 		for i in 135:
 			if q[0] != "far":
 				h._turn(q[1]) if i < 2 else null
-			h.auto_whirl = i < 2
+			h.auto_whirl = i < 1
 			await M.get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			if h.kit.kegs.size() > 0 and h.kit.look.has_method("seen_at"):
-				print("BARREL %s %d: picture %d, held %s, at %s of %s" % [q[0], i, h.kit._shown[1], h.kit.kegs[-1].get("held", false), h.kit.look.seen_at(h.kit.kegs[-1]).snappedf(0.01), Vector2(h.kit.kegs[-1]["x"], h.kit.kegs[-1]["y"]).snappedf(0.01)])
+				print("BARREL %s %d: %d of them, picture %d, held %s, at %s of %s" % [q[0], i, h.kit.kegs.size(), h.kit._shown[1], h.kit.kegs[-1].get("held", false), h.kit.look.seen_at(h.kit.kegs[-1]).snappedf(0.01), Vector2(h.kit.kegs[-1]["x"], h.kit.kegs[-1]["y"]).snappedf(0.01)])
 			var img: Image = M.get_viewport().get_texture().get_image()
 			var c: Vector2 = h.get_global_transform_with_canvas().origin
 			img.get_region(Rect2i(int(c.x) - 200, int(c.y) - 210, 440, 330).intersection(Rect2i(Vector2i.ZERO, img.get_size()))).save_png("%s/%s_%03d.png" % [dir, q[0], i])
