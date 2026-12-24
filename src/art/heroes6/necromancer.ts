@@ -60,6 +60,8 @@ export interface Around {
   t?: number;
   /** Which scythe she holds. */
   scythe?: ScytheLook;
+  /** For the bake: every halo bone in tones of its own (HALO), so that one is lit by changing its colours, not its picture. */
+  marked?: boolean;
   /** The scythe alone, or she without it. */
   only?: 'scythe' | 'her';
 }
@@ -133,6 +135,9 @@ export function longBone(b: Solid7, name: string, m: number, a: V3, c: V3, r: nu
   b.loft(name, m, along([P(0, 1.1), P(0.12, 1.5), P(0.26, 0.85), P(0.74, 0.8), P(0.88, 1.4), P(1, 1.0)], ref, 5), { cap: [true, true], dk: () => dk });
 }
 
+/** THE HALO'S OWN TONES: the bone's, each of the five one or two parts off in its blue, so that the bake can tell whose a dot is; and what each becomes when it is lit. */
+export const HALO = [0, 1, 2, 3, 4].map((i) => BONE.map(([r, g, b]) => [r, g, b > 128 ? b - 1 - i : b + 1 + i] as const));
+export const HALO_LIT = [1, 2, 3, 3, 4, 4, 5].map((t) => LIGHT[t]);
 export interface Stuffs { feather: number; under: number; bone: number; skin: number; steel: number; hair: number; haft: number; light: number; lip: number }
 export function stuffs(b: Solid7): Stuffs {
   return {
@@ -150,13 +155,13 @@ export function stuffs(b: Solid7): Stuffs {
 const lightTone = (b: Solid7, from: number, m: number, tone: number): void => { for (let i = from; i < b.tris.length; i++) if (b.tris[i].m === m) (b.tris[i].uv as unknown as number[]).fill(tone); };
 
 /** THE BLADE'S EDGE as points of space, root to tip: the sheet it sweeps is made from them (and the bake hands them out). */
-export function bladeLine(top: V3, way: V3, blade: V3, grow = 0, n = 8): V3[] {
-  const g = growth(grow);
+export function bladeLine(top: V3, way: V3, blade: V3, grow = 0, n = 8, look: ScytheLook = 'plain'): V3[] {
+  const g = growth(grow, look);
   return Array.from({ length: n + 1 }, (_, i) => bladeAt(top, way, blade, g, i / n).c);
 }
 /** (how long and how broad the blade is, and how far round it bends, at a step of the harvest) */
-function growth(g: number): { long: number; wide: number; round: number } {
-  const L = [31, 58, 100, 168], W = [7.4, 11, 15, 20], R = [62, 92, 128, 165], i = Math.min(2, Math.floor(clamp(g, 0, 3))), k = clamp(g, 0, 3) - i;
+function growth(g: number, look: ScytheLook = 'plain'): { long: number; wide: number; round: number } {
+  const moon = look === 'moon', L = [moon ? 50 : 31, 58, 100, 168], W = [moon ? 8.6 : 7.4, 11, 15, 20], R = [moon ? 168 : 62, moon ? 150 : 92, 128, 165], i = Math.min(2, Math.floor(clamp(g, 0, 3))), k = clamp(g, 0, 3) - i;
   return { long: mix(L[i], L[i + 1], k), wide: mix(W[i], W[i + 1], k), round: mix(R[i], R[i + 1], k) };
 }
 /** A place on the blade: the middle of it there, the way it runs, the way out (its back), how broad it is. */
@@ -170,7 +175,7 @@ function bladeAt(top: V3, way: V3, blade: V3, g: { long: number; wide: number; r
 
 /** THE SCYTHE: a long haft of pale old wood with a grip bound dark, a socket of bone, a broad crescent of cold steel with one line of cyan along its edge. */
 export function scytheOf(b: Solid7, m: Stuffs, h: { butt: V3; top: V3; way: V3; blade: V3 }, grow: number, look: ScytheLook = 'plain'): void {
-  const { butt, top, way, blade } = h, n = norm(cross(way, blade)), g = growth(grow);
+  const { butt, top, way, blade } = h, n = norm(cross(way, blade)), g = growth(grow, look), steel = look === 'spine' ? m.bone : m.steel;
   if (look === 'spine') for (let i = 0; i < 11; i++) {
     const c = add(butt, mul(way, 3 + i * 5.6));
     b.loft(`vert${i}`, m.bone, along([{ p: add(c, mul(way, -2.4)), x: 0.9, y: 0.9 }, { p: c, x: 1.9, y: 1.5 }, { p: add(c, mul(way, 2.4)), x: 0.9, y: 0.9 }], blade, 5), { cap: [true, true] });
@@ -182,8 +187,8 @@ export function scytheOf(b: Solid7, m: Stuffs, h: { butt: V3; top: V3; way: V3; 
   // (the socket: a knuckle of bone that bites the haft's head, its spur standing out behind)
   b.block('socket', m.bone, sum(top, mul(way, -1.4)), mul(blade, 2.4), mul(way, 2.6), mul(n, 1.7));
   b.loft('spur', m.bone, along([{ p: sum(top, mul(blade, -1.5)), x: 1.6, y: 1.2 }, { p: sum(top, mul(blade, -4), mul(way, 1.4)), x: 1.1, y: 0.8 }, { p: sum(top, mul(blade, -6.4), mul(way, 3.6)), x: 0.2, y: 0.2 }], n, 4), { cap: [true, true] });
-  const N = grow > 0.05 ? 12 : 6, P = Array.from({ length: N + 1 }, (_, i) => bladeAt(top, way, blade, g, i / N));
-  const th = 0.8 + 0.4 * grow, moon = look === 'moon' ? 1.35 : 1;
+  const N = grow > 0.05 || look === 'moon' ? 12 : 6, P = Array.from({ length: N + 1 }, (_, i) => bladeAt(top, way, blade, g, i / N));
+  const th = 0.8 + 0.4 * grow, moon = 1;
   const from = b.tris.length;
   for (let i = 0; i < N; i++) {
     const A = P[i], B = P[i + 1], aw = A.w * moon, bw = B.w * moon;
@@ -191,11 +196,11 @@ export function scytheOf(b: Solid7, m: Stuffs, h: { butt: V3; top: V3; way: V3; 
     const back = (q: typeof A, w: number): V3 => add(q.c, mul(q.o, w * 0.5)), ridge = (q: typeof A, w: number, s: number): V3 => sum(q.c, mul(q.o, w * 0.18), mul(n, s * th));
     const low = (q: typeof A, w: number): V3 => sum(q.c, mul(q.o, -w * 0.32)), edge = (q: typeof A, w: number): V3 => sum(q.c, mul(q.o, -w * 0.5 - 0.35));
     for (const s of [-1, 1]) {
-      b.quad('blade', m.steel, back(A, aw), back(B, bw), ridge(B, bw, s), ridge(A, aw, s), -0.1);
-      b.quad('blade', m.steel, ridge(A, aw, s), ridge(B, bw, s), low(B, bw), low(A, aw), 0.05);
+      b.quad('blade', steel, back(A, aw), back(B, bw), ridge(B, bw, s), ridge(A, aw, s), -0.1);
+      b.quad('blade', steel, ridge(A, aw, s), ridge(B, bw, s), low(B, bw), low(A, aw), 0.05);
     }
     b.quad('edge', m.light, low(A, aw), low(B, bw), edge(B, bw), edge(A, aw), 0, -1, [4, 0, 4, 1]);
-    if (look === 'thorn' && i > 0 && i < N) feather(b, `thorn${i}`, m.bone, back(A, aw * 0.9), add(A.o, mul(A.d, 0.5)), n, 6.5 - i * 0.6, 2.6);
+    if (look === 'thorn' && i > 0 && i < N) feather(b, `thorn${i}`, m.bone, back(A, aw * 0.9), add(A.o, mul(A.d, 0.5)), n, 10 - i * 0.9, 3.6);
   }
   lightTone(b, from, m.light, 4);
   if (grow > 0.05) {
@@ -400,7 +405,8 @@ function haloOf(b: Solid7, m: Stuffs, h: Her, side: WuSide, a: Around, p: Pose):
     // (each a rib: out from behind the head, bent outward and back in at its point)
     const P = [0.33, 0.52, 0.72, 0.9, 1.06].map((k, j) => ({ p: add(q(long * k, deg + (s ? Math.sign(s) * 3 * Math.sin((k - 0.33) * 4.4) : 0)), mul(N, -1.6 * Math.sin(k * 3))), x: [0.9, 1.15, 1.2, 0.8, 0.1][j], y: [0.9, 0.9, 0.9, 0.6, 0.1][j] }));
     const from = b.tris.length;
-    b.loft(`halo${i}`, lit ? m.light : m.bone, along(P, N, 5), { cap: [true, true] });
+    const own = a.marked ? b.stuff({ ramp: HALO[i], gain: 1.3, lift: 0.09, steps: [1, 2, 3, 4, 5, 5, 6], whole: 3, takes: 0, bold: 1.2 }) : m.bone;
+    b.loft(`halo${i}`, lit ? m.light : own, along(P, N, 5), { cap: [true, true] });
     if (lit) {
       for (let j = from; j < b.tris.length; j++) (b.tris[j].uv as unknown as number[]).fill(dot(b.tris[j].n, N) > 0.25 || dot(b.tris[j].n, N) < -0.25 ? 4 : 3);
       b.glows.push({ a: P[0].p, b: P[2].p, r: 3.4, k: 0.5 });
@@ -438,6 +444,6 @@ export function paintNecromancer(p: Pose, side: WuSide, a: Around = {}, c: Canva
   const st = turnedStage(stage('front', c.ax, c.ay, c), SPIN[side]);
   const { b, bones } = lay(p, side, a), s = still ? lay(still.p, side, still.a).b : null;
   const drawn = rimmed(paint7(b, st, [], c.w, c.h, null, s), rim);
-  return { px: drawn.px, drawn, bones, at: (v) => st.at(v) as readonly [number, number], edge: bladeLine(bones.top, bones.way, bones.blade, p.grow) };
+  return { px: drawn.px, drawn, bones, at: (v) => st.at(v) as readonly [number, number], edge: bladeLine(bones.top, bones.way, bones.blade, p.grow, 8, a.scythe) };
 }
 export { spun };

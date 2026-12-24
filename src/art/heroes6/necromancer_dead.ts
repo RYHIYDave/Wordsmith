@@ -126,12 +126,18 @@ export function paintDead(p: DeadPose, side: WuSide, who = 0, c: Canvas = DEAD_C
   return rimmed(paint7(b, st, [], c.w, c.h, null), rim, 90).px;
 }
 
+/** (turned out of the aim to whichever hand shows it broader, by 26 degrees) */
+function broad(side: WuSide): number {
+  const st = turnedStage(stage('front', 0, 0, { w: 8, h: 8 }), SPIN[side]);
+  const area = (o: number): number => { const F: V3 = [cos(o), sin(o), 0], U = sq(norm([0.1, 0.24, 1]), F), o0 = st.at([0, 0, 0]), f = st.at(F), u = st.at(U); return Math.abs((f[0] - o0[0]) * (u[1] - o0[1]) - (f[1] - o0[1]) * (u[0] - o0[0])); };
+  return area(26) > area(-26) ? 26 : -26;
+}
 export const WHEEL_CANVAS: Canvas = { w: 230, h: 200, ax: 115, ay: 156 };
 /** THE WHEEL OF BONE: the scythe turning over and over along the aim, as high as a door: her blade and a second one of bone after it, skulls and ribs between. `turn`: degrees; `step`: 1 to 3. */
 export function paintWheel(turn: number, side: WuSide, step = 3, look: ScytheLook = 'plain', c: Canvas = WHEEL_CANVAS, rim: string | null = WU_RIM): Painted['px'] {
   const b = new Solid7(), m = stuffs(b), k = [0.76, 0.96, 1.2][step - 1], mid: V3 = [0, 0, 40 * k + 3];
   // (it leans a little out of the upright, so that it is never seen on its edge)
-  const out = side === 'toward' || side === 'away' ? -44 : -22, F: V3 = norm([cos(out), sin(out), 0]), U: V3 = norm([0.1, 0.24, 1]), way = (a: number): V3 => add(mul(F, cos(a)), mul(sq(U, F), sin(a))), n = norm(cross(way(0), way(90)));
+  const out = broad(side), F: V3 = norm([cos(out), sin(out), 0]), U: V3 = norm([0.1, 0.24, 1]), way = (a: number): V3 => add(mul(F, cos(a)), mul(sq(U, F), sin(a))), n = norm(cross(way(0), way(90)));
   const w0 = way(-turn), b0 = way(-turn - 90);
   scytheOf(b, m, { butt: add(mid, mul(w0, -HAFT_LONG * 0.5)), top: add(mid, mul(w0, HAFT_LONG * 0.5)), way: w0, blade: b0 }, 0.35, look);
   const R = 31, from = b.tris.length;

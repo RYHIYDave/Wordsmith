@@ -5,7 +5,7 @@
 //   REAP TWO     out of that twist: she turns whole round on the spot, faster and faster, and the blade's outer side comes across
 //   REAP THREE   up from behind her shoulder and over; the hook comes down behind whoever stands there, and she hauls it home
 import { REST, SIDES, bladeLine, herBones, paintNecromancer } from './necromancer';
-import type { Around, Canvas, Her, Painted, Pose } from './necromancer';
+import type { Around, Canvas, Her, Painted, Pose, ScytheLook } from './necromancer';
 import { dot, len, sub } from '../skeleton';
 import type { V3 } from '../skeleton';
 import type { WuSide } from '../warrior_up';
@@ -234,7 +234,7 @@ export function paintMove(name: string, t: number, side: WuSide, a: Around = {},
 export const edgeAt = (name: string, f: number): V3[] => { const p = poseOf(name, f), h = herBones(p); return bladeLine(h.top, h.way, h.blade, p.grow); };
 
 /** WHAT THE NUMBERS SAY OF A MOVE: a hand further than an arm, the scythe under the floor, the haft or the blade through her. */
-export function faults(name: string): string[] {
+export function faults(name: string, look: ScytheLook = 'plain'): string[] {
   const out: string[] = [], m = MOVES[name];
   const near = (p: V3, a: V3, b: V3): number => { const ab = sub(b, a), k = Math.max(0, Math.min(1, dot(sub(p, a), ab) / dot(ab, ab))); return len(sub(p, [a[0] + ab[0] * k, a[1] + ab[1] * k, a[2] + ab[2] * k])); };
   for (let f = 0; f < m.n; f++) {
@@ -248,7 +248,7 @@ export function faults(name: string): string[] {
       for (const [a, b, R, n] of [[h.pelvis, h.waist, 5, 'hips'], [h.waist, h.neck, 4, 'trunk'], [h.head, h.neck, 4.2, 'head'], [[h.pelvis[0] + p.sx * 0.5, h.pelvis[1] + p.sy * 0.5, 14] as V3, h.pelvis, 5.5, 'gown']] as [V3, V3, number, string][]) { const d = near(q, a, b) - R - r; if (d < body) { body = d; where = `${what} in her ${n}`; } }
     };
     for (let i = 0; i <= 20; i++) try1([h.butt[0] + h.way[0] * 58 * i / 20, h.butt[1] + h.way[1] * 58 * i / 20, h.butt[2] + h.way[2] * 58 * i / 20], 1, 'haft');
-    for (const q of bladeLine(h.top, h.way, h.blade, p.grow)) try1(q, 1.5, 'blade');
+    for (const q of bladeLine(h.top, h.way, h.blade, p.grow, 8, look)) try1(q, 1.5, 'blade');
     if (low < -0.6) out.push(`${name} ${f}: ${low.toFixed(1)} under the floor`);
     if (body < -0.3) out.push(`${name} ${f}: ${where} ${(-body).toFixed(1)}`);
   }
