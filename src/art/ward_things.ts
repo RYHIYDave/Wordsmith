@@ -149,7 +149,15 @@ const table: Part[] = [P(bx(0, 0, 0.52, 0.42, 0.26, 0.035), WOOD, planks(6, 'b')
 const bed: Part[] = [P(bx(0, 0, 0.18, 0.4, 0.46, 0.14), OAK, 0.3), P((a, b, z) => mx(ab(a) - 0.37, ab(b) - 0.44, ab(z - 0.36) - 0.07 + 0.02 * Math.sin(a * 9 + b * 5)), (_a, b) => (b < -0.2 ? CREAM : RED), (a, b) => 0.4 * Math.sin(a * 9 + b * 5) + (ab(b + 0.2) < 0.03 ? 0.9 : 0)), P(bx(0, -0.47, 0.42, 0.42, 0.04, 0.42), OAK, 0.6), P(bx(0, -0.32, 0.46, 0.24, 0.1, 0.06), CREAM, 0.7)];
 
 // --- what lies about ---
-/** A piece of the dome in the street: thick glass, tilted, its broken edge pink. */
+/** A piece of the dome that lies in the street: low, the wet grey of the paving it lies on, and along its upper break one cold edge. */
+function shardInStreet(X: number, Y: number, n: number): Put {
+  const L = [0, 1].map((k) => { const t = h2(n, k, 81) * 6.28, r = k ? 0.3 : 0.04, s = (k ? 0.13 : 0.3) + 0.06 * h2(n, k, 82); return { x: Math.cos(t) * r, y: Math.sin(t) * r, c: Math.cos(t * 2), s: Math.sin(t * 2), r: s, h: s * (0.7 + 0.3 * h2(n, k, 83)), lean: 0.6 + 0.4 * h2(n, k, 84) }; });
+  const at = (l: (typeof L)[0], a: number, b: number): number => (a - l.x) * l.c + (b - l.y) * l.s;
+  const f = (l: (typeof L)[0]): F3 => (a, b, z) => { const u = at(l, a, b), w = -(a - l.x) * l.s + (b - l.y) * l.c + z * l.lean; return mx(ab(w) - 0.05, ab(u) + z * 0.55 - l.r, z - l.h + u * 0.6) * 0.8; };
+  const edge = (l: (typeof L)[0], a: number, b: number, z: number): boolean => l === L[0] && z - l.h + at(l, a, b) * 0.6 > -0.05;
+  return make(X, Y, 0, L.map((l) => P(f(l), (a, b, z) => (edge(l, a, b, z) ? GLASS : SETT), (a, b, z) => (edge(l, a, b, z) ? 2.6 : -0.5))), 0.56, 0.56, 0.56, 0.5, { stand: true, d: X + Y });
+}
+/** A piece of the dome at the great shard's own foot: thick glass, tilted, its broken edge pink. */
 function shardLies(X: number, Y: number, n: number): Put[] {
   const L = [0, 1, 2].map((k) => { const t = h2(n, k, 81) * 6.28, r = k ? 0.34 : 0.05, s = (k ? 0.17 : 0.34) + 0.08 * h2(n, k, 82); return { x: Math.cos(t) * r, y: Math.sin(t) * r, c: Math.cos(t * 2), s: Math.sin(t * 2), r: s, h: s * (1 + 0.5 * h2(n, k, 83)), lean: 0.35 + 0.4 * h2(n, k, 84) }; });
   const f = (l: (typeof L)[0]): F3 => (a, b, z) => { const u = (a - l.x) * l.c + (b - l.y) * l.s, w = -(a - l.x) * l.s + (b - l.y) * l.c + z * l.lean; return mx(ab(w) - 0.055, ab(u) + z * 0.55 - l.r, z - l.h + u * 0.6) * 0.8; };
@@ -189,7 +197,7 @@ export function stand(layout: Layout, D: { things: [string, number, number, numb
     return false;
   };
   const jut = 0.12, lost: string[] = [];
-  let lowered = 0;
+  let lowered = 0, shards = 0;
   D.things.forEach(([name, x, y, , kind], n) => {
     if (name === 'barrel' && kind !== 'barrel') { barrel(x, y, false).forEach(add); return; }
     if (['barrel', 'urn', 'chest'].includes(kind) || name.includes('bell') || name.includes('firepot') || name === 'a jar of the Hush') return;
@@ -205,7 +213,8 @@ export function stand(layout: Layout, D: { things: [string, number, number, numb
     else if (is('baskets')) put([...basket(-0.22, -0.06, RED, 3), ...basket(0.24, 0.08, GREEN, 5)], 0.52, 0.36, 0.36, 0.45);
     else if (is('trough')) put([P((a, b, z) => mx(box(a, b, z, 0, 0, 0.24, 0.62, 0.27, 0.24), -box(a, b, z, 0, 0, 0.4, 0.55, 0.2, 0.2)), ASHLAR, 0.2), P(bx(0, 0, 0.32, 0.56, 0.21, 0.06), GLASS, 2.4)], 0.68, 0.32, 0.32, 0.5);
     else if (is('hay')) put([P(bx(0, 0, 0.21, 0.4, 0.27, 0.21), STRAW, (a, b, z) => (ab(ab(a) - 0.2) < 0.02 ? -1.4 : (noise(a * 9, z * 22 + b * 9, 89) - 0.5) * 1.3))], 0.46, 0.33, 0.33, 0.46);
-    else if (is('shard')) shardLies(x, y, n).forEach(add);
+    // (few: one of three where today's look has them; all of them lie on open ground, so nothing shut goes unseen)
+    else if (is('shard')) { if (shards++ % 3 === 0) add(shardInStreet(x, y, n)); }
     else if (is('rubble')) add(rubble(x, y, n));
     else if (is('ink spill')) add(flat(x, y, 0.8, INK, 0.6, (a, b) => hy(a, b * 1.1) - 0.36 - 0.24 * noise(Math.atan2(b, a) * 1.6 + 9, n, 90)));
     else if (is('notice board')) put(board, 0.62, 0.24, 0.24, 1.6);

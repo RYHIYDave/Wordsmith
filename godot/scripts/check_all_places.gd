@@ -63,7 +63,30 @@ func _boss_at() -> Vector2:
 
 func _road() -> Array:
 	var way := _way(_m.map.start, _boss_at())
-	return way if not way.is_empty() else [_h.world]
+	return way if not way.is_empty() else _farthest(_m.map.start)
+
+
+## (where he is carried over to the boss, floor 10's boat, floor 20's stair: the longest way his own feet can go from where he comes in)
+func _farthest(from: Vector2) -> Array:
+	var map = _m.map
+	var a := int(from.y) * int(map.w) + int(from.x)
+	var came := {a: a}
+	var q := [a]
+	var i := 0
+	while i < q.size():
+		var c: int = q[i]
+		i += 1
+		for d in [1, -1, map.w, -map.w]:
+			var n: int = c + d
+			if n >= 0 and n < map.walk.size() and not came.has(n) and map.walkable(n % int(map.w), n / int(map.w)):
+				came[n] = c
+				q.append(n)
+	var out: Array = []
+	var c: int = q[-1]
+	while c != a:
+		out.push_front(Vector2(c % int(map.w) + 0.5, c / int(map.w) + 0.5))
+		c = came[c]
+	return out if not out.is_empty() else [_h.world]
 
 
 func _mid_way() -> Vector2:
