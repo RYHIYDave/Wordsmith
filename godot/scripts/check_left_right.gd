@@ -38,12 +38,12 @@ const CLOSE := [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.5, -1.5, 1.8,
 ## (less than this to one side is no side; more than this apart is wrong)
 const NONE := 0.12
 const WRONG := 0.25
-const HALF := 14
+const HALF := 20
 ## (the roll of the dice a fight is played with; what falls elsewhere with another lies on no side by any rule)
 var dice := 7
 var _dots := 0
 ## (acts the same on both sides by where they strike, but with something thrown or laid to one side)
-const LOOK_ALSO := ["footman:tray", "stoker:rake", "chained:breakL", "chained:breakBall"]
+const LOOK_ALSO := ["footman:tray", "stoker:rake", "stoker:shovel", "chained:breakL", "chained:breakBall"]
 
 var M
 var h
@@ -276,14 +276,34 @@ func _bare() -> void:
 				if i < map.get(g).size():
 					map.get(g)[i] = 0
 	map.keep_off = null
+	# (and all of one height: a floor whose steps are written down has a ledge at the side of every tile that says nothing, and no body wider than a
+	# tile's middle could take a step on it)
+	map.step = PackedByteArray()
 
 
 func _sweep() -> void:
 	P.clear()
-	for m in mgr.list.duplicate():
+	# (his pictures still on their way are waited for while he is whole: the game may be drawn meanwhile; then out of the list, then let go of)
+	var gone: Array = mgr.list.duplicate()
+	for m in gone:
+		if is_instance_valid(m):
+			for fig in [m.art, m.h2.get("_next") if m.h2 != null else null]:
+				if fig is BakedFigure:
+					for k in fig._asked.keys():
+						ResourceLoader.load_threaded_get(fig._paths[int(k)])
+					fig._asked.clear()
+	mgr.list.clear()
+	for m in gone:
 		if is_instance_valid(m):
 			m.free()
-	mgr.list.clear()
+	gone.clear()
+	# (what a boss's rules stand beside him: the Warden's great door)
+	for c in mgr.stands.get_children():
+		if is_instance_valid(c) and c is Warden.Gate:
+			for q in c._dents:
+				if is_instance_valid(q):
+					q.free()
+			c.free()
 
 
 func _make(rec: Dictionary, f: Vector2):
@@ -304,10 +324,25 @@ func _make(rec: Dictionary, f: Vector2):
 	if rec["kind"] == "patient" and not m.h2.a1.has("bfx"):
 		# (a bed to rise from)
 		m.h2.a1.merge({"bfx": f.x, "bfy": f.y})
+	if rec["kind"] == "chained" and m.h2.get("post") != null:
+		# (his post in the middle of the bare floor, where he stands, and no column by it: his chain pulls to no side)
+		m.h2.lay(m)
+		for c in m.h2.columns:
+			m.h2._stand(M.map, c["at"], false)
+		m.h2.columns.clear()
+		m.h2.mid = C
+		m.h2.post = C
 	return m
 
 
+## (THE WARDEN PAINTED ANEW has no table of acts as the others have: his blows, begun at the moment he turns no more: act1/warden_anew.gd)
+const Warden := preload("res://scripts/act1/warden_anew.gd")
+const WARDENS := [["slam", Warden.SLAM, "hit"], ["side", Warden.SIDE, "from"], ["fling", Warden.FLING, "hit"], ["irons", Warden.IRONS, "hit"]]
+
+
 static func acts_of(ai) -> Array:
+	if ai is Warden:
+		return WARDENS.map(func(w): return {"id": "warden:" + w[0], "clip": w[0], "long": w[1]["n"] / Warden.FPS, "hit": w[1][w[2]], "near": w[1].get("near", w[1].get("reach", 2.0)) * 0.5, "far": w[1].get("near", 3.0)})
 	if ai.has_method("acts"):
 		return ai.acts()
 	if ai.has_method("_acts"):
@@ -319,10 +354,17 @@ func _begin(m, A: Array, i: int) -> void:
 	var ai = m.h2
 	if ai.get("cds") is Array and ai.cds.size() != A.size():
 		ai.cds = A.map(func(_a): return 9.0)
-	if ai.has_method("start_act"):
+	if ai is Warden:
+		ai.look = m.face
+		ai._begin(m, WARDENS[i][0])
+		ai.act["t"] = float(WARDENS[i][1]["aims"])
+	elif ai.has_method("start_act"):
 		ai.start_act(m, A, i, h)
 	elif ai.has_method("_acts") and str(m.kind) != "minifm":
 		ai._start(m, A, i, h)
+	elif str(m.kind) == "chained" and ai.has_method("index"):
+		# (his new fight: by the move's name)
+		ai._start(m, str(A[i]["id"]), h)
 	elif str(m.kind) == "headsman":
 		# (the move itself, not the bounds back before it)
 		ai._start(m, i, h, false)
@@ -361,7 +403,7 @@ func _play(rec: Dictionary, i: int, f: Vector2, at: Vector2, marks := false) -> 
 	var spot := C + f * at.x + _left(f) * at.y
 	var t := 0.0
 	var last := 0.0
-	var steps := ceili((float(a["long"]) + 1.6) / DT)
+	var steps := ceili((float(a.get("long", 3.0)) + 1.6) / DT)
 	var seen := {}
 	for s in steps:
 		h.world = spot
@@ -432,7 +474,7 @@ func _count(rec: Dictionary, i: int, f: Vector2, close := false) -> Dictionary:
 func _who() -> Array:
 	var info: Dictionary = mgr._info
 	for extra in ["res://assets/cellrow/lists.json", "res://assets/breach/lists.json", "res://assets/climber/lists.json"]:
-		var got = JSON.parse_string(FileAccess.get_file_as_string(extra)) if FileAccess.file_exists(extra) else null
+		var got = JSON.parse_string(preload("res://scripts/ink.gd").words(extra)) if preload("res://scripts/ink.gd").words_here(extra) else null
 		if got is Dictionary:
 			for k in got:
 				if not info.has(k):
@@ -443,15 +485,15 @@ func _who() -> Array:
 	for fl in range(1, 21):
 		for v in ["", "v2", "v3", "v4"]:
 			var path := "res://assets/floor%d%s/monsters.json" % [fl, v]
-			if not FileAccess.file_exists(path):
+			if not preload("res://scripts/ink.gd").words_here(path):
 				continue
-			var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+			var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(path))
 			for k in data["defs"]:
 				if not mgr._defs.has(k):
 					mgr._defs[k] = data["defs"][k]
 			for m in data["monsters"]:
 				var kind := str(m["kind"])
-				if not (Monster.BOSS_AI.has(kind) or str(m.get("row", "")) == "turnkey") or kind == "eye":
+				if not (Monster.BOSS_AI.has(kind) or str(m.get("row", "")) == "turnkey" or (kind == "warden" and Warden.WARDEN_ANEW)) or kind == "eye":
 					continue
 				# (the same body in another colour is the same body: a figure's first look stands for all)
 				var figure := str(m["figure"])
@@ -459,7 +501,7 @@ func _who() -> Array:
 					# (minutes of painting to play her out: `--kinds=moth` on its own)
 					continue
 				var key := kind + ":" + figure.split("_")[0] + (str(m.get("form", 0)) if kind in ["pguard", "rshadow", "order", "watch", "fieldhand"] else "")
-				if seen.has(key) or (not only.is_empty() and not only.has(kind)):
+				if seen.has(key) or (not only.is_empty() and not only.has(kind) and not only.has(str(m.get("row", "")))):
 					continue
 				seen[key] = true
 				var drawn: String = Mons.redrawn(Mons.Unfinished.figure_of(Mons.Crawler.figure_of(Mons.Warchief.figure_of(figure))))
@@ -493,6 +535,10 @@ func run(main, hero, _dir: String) -> void:
 	preload("res://scripts/fm_paint.gd").threads = false
 	_sweep()
 	_bare()
+	# (nor the bars and the map in the corner, which ask the floor that is no longer there)
+	for c in M.get_children():
+		if c is CanvasLayer:
+			c.visible = false
 	for c in mgr.stands.get_children():
 		if c is CanvasItem:
 			c.visible = false
@@ -528,6 +574,10 @@ func _kind(rec: Dictionary) -> void:
 	var W := ways(art)
 	var m = _make(rec, Vector2(1, 0))
 	var A := acts_of(m.h2)
+	if m.art != null and m.art != art:
+		# (one who puts on another figure as he is made: the Turnkey painted anew)
+		art = m.art
+		rec["art"] = art
 	_sweep()
 	var eight := eight_of(kind, art)
 	var clips: Array = []
@@ -547,7 +597,8 @@ func _kind(rec: Dictionary) -> void:
 	for i in A.size():
 		if A[i].get("bound", false):
 			continue
-		if str(A[i]["id"]) in ["princess:leap", "unfinished:rockslide", "gqueen:glass"]:
+		if str(A[i]["id"]) in ["princess:leap", "unfinished:rockslide", "gqueen:glass"] or (str(A[i]["id"]) == "physician:bed" and preload("res://scripts/physician_fight.gd").on()):
+			# (the Physician's bed on wheels in his new fight: down the ward, by the room, too)
 			# (from place to place round her arena; down the lanes of its terrace; out of a glass behind him, the way he does not
 			# face: by the room or by the hero, not by a side of its own)
 			continue

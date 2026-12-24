@@ -231,7 +231,8 @@ func run(main, hero, dir: String) -> void:
 	_line(Main.NEW_FLOOR, "its switch on as committed, at his yes to the maps, 11 Dec 2026 (main.gd NEW_FLOOR %s)" % Main.NEW_FLOOR)
 	var asked: String = M._arg("newfloor")
 	# (--nffloors=2,3 looks at those floors only, for a quick look; the check is every floor with layings)
-	var floors: Array = FLOORS.filter(func(f): return NewFloor.list().has(TODAY[f]))
+	# (`--floor=7`: that one alone)
+	var floors: Array = FLOORS.filter(func(f): return NewFloor.list().has(TODAY[f]) and (M._arg("floor") == "" or int(M._arg("floor")) == f))
 	if M._arg("nffloors") != "":
 		floors = Array(M._arg("nffloors").split(",")).map(func(x): return int(x))
 
@@ -780,7 +781,9 @@ func _fen(L: Dictionary, nm: String, got: PackedInt32Array, got_stone: PackedInt
 		for c in M.look.flat_layer.get_children():
 			if c is F10Walk:
 				dressed = c
-	if Wy == null or (Wy.walks as Array).size() != (WW["walks"] as Array).size() or dressed == null or dressed.sprites.size() != (WW["walks"] as Array).size():
+	# (floor 10 painted anew draws them itself: fen_anew.gd)
+	var own: bool = M.prison_anew != null
+	if Wy == null or (Wy.walks as Array).size() != (WW["walks"] as Array).size() or (not own and (dressed == null or dressed.sprites.size() != (WW["walks"] as Array).size())):
 		problems.append("its walkways not laid (%s)" % ("none" if Wy == null else "%d of %d, %d pictures" % [(Wy.walks as Array).size(), (WW["walks"] as Array).size(), dressed.sprites.size() if dressed != null else 0]))
 	else:
 		fixed.append("its own %d walkways, %.0f tiles wide, their pictures laid" % [(Wy.walks as Array).size(), float(WW["width"])])
@@ -966,7 +969,20 @@ func _open_checks(f: int, nm: String, L: Dictionary, got: PackedInt32Array, w: i
 			fixed.append("the carvers' floor and the Foreman in it, the spoil pit, the quarry's lookout")
 	if f == 7:
 		var sky = M.look._sky_node if M.look != null else null
-		if sky == null or (sky.views as Array).size() != 3 or (sky.view_tex as Array).any(func(t): return t == null):
+		# (THE LEDGE ROAD ANEW, ledge_anew.gd: it draws the same views itself, in the torn cloud; each is made here once)
+		var solid = M.prison_anew if M.prison_anew != null and "_views" in M.prison_anew else null
+		if solid != null:
+			var seen: Array = (solid._views as Array).filter(func(v): return not v.has("town"))
+			var made: Array = seen.filter(func(v):
+				var s: Sprite2D = solid._view_of(v)
+				var good: bool = s.texture != null and not s.texture.get_image().is_invisible()
+				s.queue_free()
+				return good)
+			if seen.size() != 3 or made.size() != 3:
+				problems.append("the torn cloud's three views: %d told, %d made" % [seen.size(), made.size()])
+			else:
+				fixed.append("the three lookouts' views of the town in the torn cloud")
+		elif sky == null or (sky.views as Array).size() != 3 or (sky.view_tex as Array).any(func(t): return t == null):
 			problems.append("the sky and its three lookouts' views: %s" % ("none" if sky == null else str((sky.views as Array).size())))
 		else:
 			fixed.append("the sky and the three lookouts' views of the town")

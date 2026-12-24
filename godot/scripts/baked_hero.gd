@@ -67,7 +67,7 @@ const BRAWLER_DIR := "res://assets/brawler_anew"
 static func tails_of(tails: Dictionary) -> Dictionary:
 	if MAGE_ANEW:
 		tails = tails.duplicate()
-		tails.merge(JSON.parse_string(FileAccess.get_file_as_string(ANEW_DIR + "/tails.json")), true)
+		tails.merge(JSON.parse_string(preload("res://scripts/ink.gd").words(ANEW_DIR + "/tails.json")), true)
 	return tails
 
 
@@ -88,7 +88,7 @@ func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
 	elif TinkAnew.hers(group, cls):
 		dir = TinkAnew.DIR
 		file = TinkAnew.group(group)
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, file if plain else Anew.group(file, cls)]))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [dir, file if plain else Anew.group(file, cls)]))
 	for s in data["sheets"]:
 		sheets.append(load(Ink.path("%s/%s" % [dir, s])))
 	tail_looks = data.get("tails", {})

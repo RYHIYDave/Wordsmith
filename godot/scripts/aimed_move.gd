@@ -617,10 +617,10 @@ func group_art() -> BakedHero:
 	if g == "":
 		return null
 	# (painted anew as he is: tools/godot_bake_aimed.ts --anew)
-	if {"warrior": BakedHero.Anew.ON or BakedHero.Moves.ON, "ranger": h.RANGER_ANEW, "mage": BakedHero.MAGE_ANEW}.get(h.cls, false) and FileAccess.file_exists("res://assets/heroes/%s-anew.json" % g):
+	if {"warrior": BakedHero.Anew.ON or BakedHero.Moves.ON, "ranger": h.RANGER_ANEW, "mage": BakedHero.MAGE_ANEW}.get(h.cls, false) and preload("res://scripts/ink.gd").words_here("res://assets/heroes/%s-anew.json" % g):
 		g += "-anew"
 	if not _art.has(g):
-		_art[g] = BakedHero.new("res://assets/heroes", g, "dungeon") if FileAccess.file_exists("res://assets/heroes/%s.json" % g) else null
+		_art[g] = BakedHero.new("res://assets/heroes", g, "dungeon") if preload("res://scripts/ink.gd").words_here("res://assets/heroes/%s.json" % g) else null
 	return _art[g]
 
 

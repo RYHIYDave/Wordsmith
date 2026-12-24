@@ -13,6 +13,7 @@ const Iso := preload("res://scripts/iso.gd")
 const GP := preload("res://scripts/act2/gp.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const PT := preload("res://scripts/act2/patient.gd")
+const CityTwo := preload("res://scripts/city_two.gd")
 const OD := preload("res://scripts/act2/orderly.gd")
 
 ## (art/patient_shots.ts HUSH, DUST, MOUTH_UP)
@@ -80,7 +81,7 @@ static func stands(P, p: Dictionary) -> void:
 		return
 	var f := Vector2(p["fx"], p["fy"])
 	var name := "og_gurney_" + _view(f)
-	if not P.has_film(name):
+	if not P.has_film(name) and not CityTwo.CITY_TWO_ANEW:
 		return
 	var t: float = p["t"]
 	var crashed := float(p["hit"]) < 1e9
@@ -93,7 +94,12 @@ static func stands(P, p: Dictionary) -> void:
 		i = 1 + 40 + mini(24 - 1, floori((t - float(p["hit"])) * 15.0))
 	elif t > 0.0:
 		i = 1 + mini(40 - 1, floori(t * 30.0))
-	P._film_one(p, "fx_stand", P._still(name, "stand", i), at, at.x + at.y, _flip(f))
+	if CityTwo.CITY_TWO_ANEW:
+		CityTwo.gurney(P, p, at, f, t, t - float(p["hit"]) if crashed else -1.0)
+	else:
+		P._film_one(p, "fx_stand", P._still(name, "stand", i), at, at.x + at.y, _flip(f))
+	if crashed and CityTwo.CITY_TWO_ANEW:
+		return
 	if crashed and P.has_film("og_crash"):
 		P._film_stands(p, "og_crash", t - float(p["hit"]), Vector2(p["b"], p["c"]))
 
@@ -103,7 +109,9 @@ static func draw(P, p: Dictionary) -> void:
 	var t: float = p["t"]
 	match str(p["a1"]):
 		"orderly:slam":
-			if P.has_film("og_slam"):
+			if CityTwo.CITY_TWO_ANEW:
+				CityTwo.gives(P, "slam", Vector2(p["x"], p["y"]), t, float(p["dur"]))
+			elif P.has_film("og_slam"):
 				P._film_floor("og_slam", t, Vector2(p["x"], p["y"]))
 		"orderly:gurney":
 			if float(p["hit"]) >= 1e9:
@@ -113,6 +121,8 @@ static func draw(P, p: Dictionary) -> void:
 				var k := minf(1.0, (t + (OD.GURNEY_HIT - float(OD.GURNEY["aim"]))) / 0.3)
 				var G: Dictionary = OD.GURNEY
 				_m6._dots(P, Vector2(p["x"], p["y"]), _m6._lane(Vector2(p["fx"], p["fy"]), k, float(G["at"]) + OD.gurney_down(p) if t > 0.0 else 0.0, float(G["at"]) + float(p["d"]) + float(G["long"]) / 2.0, float(G["half"])))
+			elif CityTwo.CITY_TWO_ANEW:
+				CityTwo.gives(P, "roll", Vector2(p["b"], p["c"]), t - float(p["hit"]), 0.5)
 			elif P.has_film("og_crash"):
 				P._film_floor("og_crash", t - float(p["hit"]), Vector2(p["b"], p["c"]))
 

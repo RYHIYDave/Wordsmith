@@ -38,10 +38,10 @@ func run(_main, _hero, _dir: String) -> void:
 	for fig in FIGS:
 		var lists: Dictionary = info.duplicate()
 		var own := "res://assets/monsters/%s_lists.json" % fig
-		if not lists.has(fig) and FileAccess.file_exists(own):
-			lists[fig] = JSON.parse_string(FileAccess.get_file_as_string(own))
+		if not lists.has(fig) and preload("res://scripts/ink.gd").words_here(own):
+			lists[fig] = JSON.parse_string(preload("res://scripts/ink.gd").words(own))
 		for extra in ["res://assets/climber/lists.json", "res://assets/breach/lists.json", "res://assets/cellrow/lists.json"]:
-			var e = JSON.parse_string(FileAccess.get_file_as_string(extra))
+			var e = JSON.parse_string(preload("res://scripts/ink.gd").words(extra))
 			if e is Dictionary and e.has(fig) and not lists.has(fig):
 				lists[fig] = e[fig]
 		if not lists.has(fig):

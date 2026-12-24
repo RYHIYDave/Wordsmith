@@ -97,7 +97,9 @@ test('1. the switch is off, nothing of the game imports the mock-up, his other m
     // the Chained One's new look, art/chained_look.ts, a mock-up behind CHAINED_LOOK, off, plays these moves on his new body: tests/chained_look.test.ts)
     // (and the game's own, brought in by the main chat behind CO_ACTION: his rules, game/bosses.ts; the hook and ball in flight,
     // render/bossfx.ts; his crack and rings, render/act1_fx/chained.ts; and the bestiary's choosing of his art)
-    if (!f.endsWith('.ts') || f.startsWith('dev/') || f === 'art/chained_action.ts' || f === 'art/chained_action_fx.ts' || f.startsWith('art/amalgam_action') || f === 'art/chained_look.ts' || ['game/bosses.ts', 'render/bossfx.ts', 'render/act1_fx/chained.ts', 'art/bestiary.ts'].includes(f)) continue;
+    // (the Chained One painted anew, art/chained_anew*.ts, starts from these moves' keys: only tools/chained_anew_*.ts bake it, and nothing else in src may import it)
+    if (f.endsWith('.ts') && !f.startsWith('art/chained_anew')) assert.ok(!/from ['"][^'"]*chained_anew[^'"]*['"]/.test(fs.readFileSync(`src/${f}`, 'utf8')), `src/${f} imports the painter of him anew`);
+    if (!f.endsWith('.ts') || f.startsWith('dev/') || f === 'art/chained_action.ts' || f === 'art/chained_action_fx.ts' || f.startsWith('art/amalgam_action') || f === 'art/chained_look.ts' || f.startsWith('art/chained_anew') || ['game/bosses.ts', 'render/bossfx.ts', 'render/act1_fx/chained.ts', 'art/bestiary.ts'].includes(f)) continue;
     assert.ok(!/from ['"][^'"]*(chained_action|chained_action_fx|action_f3_chained_scene)['"]/.test(fs.readFileSync(`src/${f}`, 'utf8')), `src/${f} imports the mock-up`);
   }
   for (const freed of STATES) {

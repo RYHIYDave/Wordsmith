@@ -100,6 +100,15 @@ static func entry(kind: String) -> Array:
 	return []
 
 
+## The heroes he may be fought with: every one this start of the game has (the Demon in the Warlock's place where he is in it; the six new ones).
+static func heroes() -> Array:
+	var out := ["warrior", "ranger", "mage", "brawler", "tinkerer", "demon" if preload("res://scripts/heroes/demon.gd").on() else "warlock"]
+	var Six = preload("res://scripts/heroes/six.gd")
+	if Six.on():
+		out.append_array(Six.IDS)
+	return out
+
+
 ## Where his fight is: his floor, or the bottom of the shaft.
 static func place_of(kind: String) -> String:
 	var b := entry(kind)

@@ -19,15 +19,15 @@ static var _lists = null
 ## Its lists as baked (devil4_lists.json): {sides, lists: [{name, fps}]}; null if it has not been baked.
 static func lists_of() -> Variant:
 	var path := "res://assets/monsters/%s_lists.json" % DRAWN
-	if _lists == null and FileAccess.file_exists(path):
-		_lists = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if _lists == null and preload("res://scripts/ink.gd").words_here(path):
+		_lists = JSON.parse_string(preload("res://scripts/ink.gd").words(path))
 	return _lists
 
 
 ## Whether it has every list the old devil has.
 static func ready() -> bool:
 	var d = lists_of()
-	if not (d is Dictionary) or not FileAccess.file_exists("res://assets/monsters/%s.json" % DRAWN):
+	if not (d is Dictionary) or not preload("res://scripts/ink.gd").words_here("res://assets/monsters/%s.json" % DRAWN):
 		return false
 	return missing().is_empty()
 

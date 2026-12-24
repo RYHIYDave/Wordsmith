@@ -843,6 +843,9 @@ func slabs(at: Vector2, n: int, way: Vector2, up: float, big: float, wait := 0.0
 			slabbed[-1]["top"] = up * randf_range(0.12, 0.42)
 
 
+static var _lit_shader: Shader
+
+
 ## The light of a fire on one side of a figure (a hero, a monster: whoever has `_sprite`), `from` the screen's way to the fire.
 func light(m, from: Vector2, secs: float) -> void:
 	if not T["shines"] or m == null or not is_instance_valid(m) or not (m.get("_sprite") is Sprite2D):
@@ -866,7 +869,10 @@ func light(m, from: Vector2, secs: float) -> void:
 	o.centered = false
 	o.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var mt := ShaderMaterial.new()
-	mt.shader = load("res://scripts/fire_lit.gdshader")
+	# (held: let go of with the last one lit, it was made anew for the next, 97 times on one floor)
+	if _lit_shader == null:
+		_lit_shader = load("res://scripts/fire_lit.gdshader")
+	mt.shader = _lit_shader
 	mt.set_shader_parameter("rim", T["figure"][0])
 	mt.set_shader_parameter("near", T["figure"][1])
 	mt.set_shader_parameter("from", from.normalized())

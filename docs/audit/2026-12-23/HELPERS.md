@@ -1,0 +1,119 @@
+# Helpers: read this whole page first
+
+One helper, one job, one branch. Your brief says what to make; this page says how, and it is the same for everyone. Where the two
+differ, the brief wins.
+
+## 1. The game
+
+- Wordsmith is a phone action RPG in Godot 4.7.2: `godot/`. `src/`, `tools/` and `tests/` are TypeScript: the painters and the data
+  tools. Every monster, boss, place and effect is painted by code in `src/art` and baked into files Godot loads. The browser game that
+  code once was is retired: change nothing in it for its own sake.
+- The rules: `docs/gameplay/RULEBOOK.md`, `docs/art/RULEBOOK.md`, `docs/art/ATTACK_STANDARD.md`. You follow them; you never change them.
+- `docs/handoff.md`, `docs/NEXT_VERSION.md` and `docs/DESIGN_NOTES.md` are old (November). Trust the code.
+
+## 2. How you work
+
+- Alone: no helper agents, no workflows. No message to anyone. No pull request. NO PAID GENERATION of any kind (ElevenLabs or any
+  other): sounds come from the game's own files.
+- Few steps: several commands in one call, output cut short, one contact sheet instead of many pictures. Reading is dear: search for
+  the lines you need, do not open whole files.
+- FIRST CALL, both in the background: `npm install --no-package-lock` (`npm ci` cannot run here) and
+  `godot --headless --path godot --import` (ten to eighteen minutes on a fresh machine). Read while they run.
+- Push to your own branch only, and often: the machine can be taken away at any time. Code in commits of its own, pictures and films
+  in others (films never go into the release). Each message at most five lines, except the report.
+- ONE version of anything: no "three strengths", no variants to pick from, unless the brief asks for two.
+- The same thing failing twice: stop, push what there is, say so. No third try.
+- If the brief says something that turns out not to be so in the code, say it in the report with the file and the line, and do what
+  the brief means rather than what it says.
+- A step ends with a push and with YOUR TURN ENDED. The report is the message of the last commit, ten lines or more, its first line
+  as the brief says: what each picture shows; what you decided and why; the checks with their own printed last lines; what is still
+  weak; what you did not check; the names of the switches; the files the next person must know; the time you took.
+
+## 3. Running it
+
+- A check or a picture run (`--only=` names the check; the list is in `godot/scripts/main.gd`):
+  `timeout 900 xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 -- --only=<check> --shots=<ABSOLUTE dir> --phone=1266x585 --touch=1`
+- A film with sound: the same with `--write-movie <file>.avi` before the `--`, then ffmpeg to mp4 (1266 x 584). A boss's entrance:
+  `tools/boss_intro_film.sh <kind> <out dir>`.
+- `WS_LAYING=<name>` picks one of a floor's layings (`godot/assets/newfloor/layouts.json`), for checks and films only.
+- `npx tsc --noEmit -p tsconfig.json` has old errors of its own: yours must add none. Tests: `node --import tsx --test
+  tests/<file>.test.ts`, only the files your work touches. NEVER the whole suite. Test what your change is about, and stop once it is
+  known to work.
+- ANYTHING NEW IS BEHIND A SWITCH THAT IS OFF: `static var NAME := false`, and `--name=1` read in `main.gd` beside the others. With the
+  switch off the game must be the same as before.
+
+## 4. THE GATE: hold every picture against this before you push it
+
+1. ONE SECOND. Would a stranger, shown it for one second on a phone, say what it is and what is happening? And what ELSE could they
+   take it for? Nothing works at or near the hips: it has been taken for something it was not.
+2. "As big and wild and kinetic and weighty as possible": a notch too high rather than a notch too low. The body does the move: feet,
+   hips, back, shoulder, then the arm, the weapon last and furthest. A freeze, a kick of the camera and a flash do not save a weak move.
+   A mend never makes a move smaller.
+3. The big thing in the big moment is seen broad, lit and whole: never edge on, never cut off by its picture's own edge, never dark on
+   dark, never lost behind a bright light.
+4. Work and weight take their time; only the blow is quick.
+5. NOTHING PASSES THROUGH ANYTHING: cloth, legs, arms, hair, boots, shields, walls. Every hand is on the end of a wrist and closed round
+   what it holds; no wrist turns round on itself; every foot stands on the floor, not under it, not over it, not sliding.
+6. A body holds things as a body would. Nothing is turned to the camera only so that it can be seen. What his own body would hide in
+   life is not a fault.
+7. Seen before and sent back: arms held level (a crucifix); hands hanging low (an ape); a head that wobbles on its neck; a lump on a
+   back; a lean seen from the front (it folds him up: turn him to the side); a weapon that waggles while he runs.
+8. A monster has four true facings and a boss eight, each painted; nothing is mirrored so that a weapon changes hands.
+9. What glows on a friend is cyan. Pink and gold glows are the enemy's.
+10. Look at the fast moments FRAME BY FRAME, and at everything in the picture: the edges, the screen's own buttons and bars, what stands
+    behind, what is drawn over what.
+11. A picture for the owner shows what the phone shows: `--phone=1266x585 --touch=1`, the real camera, the real light.
+12. Would you bet on a yes? If not, mend it once, then say what is still weak. Never send a piece you would not bet on as if it were done.
+
+## 5. The phone
+
+- No picture over 4,096 dots a side. Memory counts: nothing painted twice, short loops, what is only seen once gets a picture of its
+  own and not a place in every frame of something else. Say in the report what your work adds, in pictures and megabytes.
+- It has to run at 60 frames a second on a middling Android phone: no light, shader or particle count without a thought for that.
+
+## 6. Never
+
+- Never commit `package-lock.json`, `node_modules`, a stray `.uid` file (a new script's own `.uid` is fine), or a film in a code commit.
+- The repository is PUBLIC: nothing about the owner, the money, the plans or this way of working goes into it. Quote only words that
+  already stand in the repository. What a brief marks PRIVATE stays out of files, commits and names.
+- Never skip or switch off a test to get green. Never touch another boss's scene or fight. `BOSS_INTROS_ON_RETRY` stays false.
+- Never merge into `main` or push to it. Never open a pull request.
+
+## 7. For a boss's entrance: what the stage already does
+
+- Three are made and on this branch: the Headsman (`boss_cines/headsman.gd`), the Chained One (`chained.gd`) and the Carrion Queen
+  (`queen.gd`, behind her own switch). The Queen's is the best model of a boss WITHOUT a gate, and the bar for the great moment: broad,
+  lit, edge to edge, held for most of a second.
+- Keys that are there (the header of `boss_cine.gd` says each in a line): `switch` (your scene's own static var, off), `meet` (no gate:
+  the scene begins at so many tiles), `walk` (the hero walks to a mark), `cam` (the camera is yours), `open` and `flips` (for the check),
+  `no_ring`, `hero_out`, `tall`, `line_at`, `breath`. Use them before you add one. A new key: small, plain, off by default, one line in
+  the header.
+- Give your scene a `switch` of its own from the first commit, so that it can lie in the game unseen until it is wanted.
+- Where the boss stands and what stands between him and the camera comes FIRST, in every live laying of his floor.
+- The pictures: count what a scene adds in memory (width x height x 4 of every sheet). 40 to 65 MB is where the three are; let it go as
+  the fight begins. More than that needs a reason in the report.
+- No two scenes share an idea, and most of them do not strike the hero. Taken: the axe honed and held to the light; pillars pulled down;
+  the shadow and the landing; bones that pour together; the thread and the man who sits up; a choir of echoes round a bowl; the wood that
+  walks; the water that looks for you; the shout nobody hears; the herald yanked back by his tail and the
+  rat made of rats; the eye in the lens and the theatre that claps; the name struck out; out through the mask's eyes; she who is behind
+  you only in the glass; the grey that is wings; the thing on the King's chest; the shirt that fits; the hero drawn in ink and scratched
+  out; your word bent on the saddle; the old battlefield that walks.
+- The great moment needs something that tells his SIZE: the hero small in the same picture. A light inside a body must light something
+  outside it. Nothing (slabs, dust, a line of text, a name) stands before a face. A giant is never cut off by the picture's edge.
+- The hero's life bar and the thumb's ring during scenes, his safety, and one size for the spoken line on the glass are being made once for
+  all scenes on the branch fix/scene-safe: leave them alone.
+
+## 8. What was sent back lately, so that it is not made again
+
+- Water as arches or blocks with white caps: water is one long front, low and fast, with the sky or the rock lying in it. Foam is broken
+  dots, never a white outline.
+- Wind, light and speed as hard white lines or clean white circles: use dust in the ground's colours, torn edges, things that really fly.
+- Fire or smoke as round beads on a string: torn tongues, different sizes, each with its own way.
+- Eyes with whites and clean rings laid on a wing or a wall like stickers: a pattern is made of what it lies on (scales, feathers, stone).
+- Many small figures of one tone that run together into a heap: near ones large, far ones small, gaps between, one or two clear against
+  the ground.
+- A face that could be taken for a mockery of any people (dark face, white-rimmed mouth, big teeth, turban; hooked nose; and so on):
+  never, in any creature. Whoever is human has his face wrapped or shown with respect; a spirit's face is made of what it is made of.
+- A spoken line too small to read, because the camera stood far off.
+- A brown or grey shadow for something that is wet, hot or alive: it takes its colour from its light.
+- A mend that makes a move smaller.

@@ -29,6 +29,8 @@
 ## It says what happens as events ({"t": ...}, the game's FightEvent); the game (colossus.gd) runs it on floor 10.
 extends RefCounted
 
+const Belly := preload("res://scripts/act1/eye_belly.gd")
+
 const FPS := 30.0
 const D := PI / 180.0
 
@@ -203,8 +205,15 @@ static func hook_front(end: String, t: float) -> float:
 	var went: float = HOOK["speed"] * (t - HOOK["scrape"][0])
 	return STONE["w"] + HOOK["start"] - went if end == "l" else -HOOK["start"] + went
 
+## (his new body: his jaws shut round, deepest in their middle, as wide as they are drawn: eye_anew.gd)
+static var ROUND_JAWS := false
+
 static func in_snap(end: String, p: Vector2) -> bool:
 	var in_from: float = p.x if end == "l" else STONE["w"] - p.x
+	if ROUND_JAWS:
+		var half: float = (SNAP["across"][1] - SNAP["across"][0]) / 2.0
+		var off: float = maxf(0.0, absf(p.y - (SNAP["across"][0] + SNAP["across"][1]) / 2.0) - HERO_R) / half
+		return off < 1.0 and in_from - HERO_R < SNAP["deep"] * 1.12 * pow(1.0 - off * off, 0.3)
 	return in_from - HERO_R < SNAP["deep"] and p.y + HERO_R > SNAP["across"][0] and p.y - HERO_R < SNAP["across"][1]
 
 ## The baked spot nearest a place (its index).
@@ -331,6 +340,14 @@ class Rain:
 	var v := 0.0
 	var t := 0.0
 
+## (HIS NEW BODY'S THIRD ACT, eye_belly.gd: on with his switch. Worn down on his stone in phase 3 he swallows the hero: modes "swallow", "belly", "retch";
+## then "fight" again, `last`: he hangs over the stone, his eye lying on it)
+static var SWALLOWS := false
+var belly: Belly = null
+var _gazed := -9.0
+## (his tentacles' lives, his new body's: less of them, his third act coming after)
+const LIFE_NOW := {1: 0.4, 2: 0.25}
+var last := false
 var ph := 1
 ## idle, fight, between, change, won
 var mode := "idle"
@@ -440,12 +457,116 @@ func arm_shape(a: Arm) -> Dictionary:
 
 ## Whether the hero's blows reach his body now, and where it is (phase 3 only): {at, r}; empty: not.
 func body_struck() -> Dictionary:
+	if ph == 3 and mode == "belly" and belly != null:
+		return belly.open()
 	if ph != 3 or mode != "fight":
 		return {}
 	var E := eye
 	if E != null and E.kind == "slam" and E.landed and E.t < EYE_SLAM["up"]:
 		return {"at": E.at, "r": FORWARD["r"]}
-	return {"at": eye_home(), "r": FORWARD["r"]}
+	return {"at": eye_rest(), "r": FORWARD["r"]}
+
+
+## Where his eye is when it does nothing: up before him; in the last stretch lying on the stone.
+const LIES := Vector2(8.1, 3.1)
+func eye_rest() -> Vector2:
+	return LIES if last else eye_home()
+
+
+## (colossus.gd, his bar worn down to eye_belly.gd TAKES) HE SWALLOWS YOU: his shovel once more, both arms at once.
+func begin_swallow(hero: Vector2) -> Array:
+	var ev: Array = []
+	mode = "swallow"
+	ph_t = 0.0
+	eye = null
+	struck = {}
+	rains = []
+	belly = Belly.new()
+	var S := Shovel.new()
+	S.end = "l" if hero.x < STONE["w"] / 2.0 else "r"
+	for i in SHOVEL["hooks"].size():
+		S.hooks.append({"edge": SHOVEL["hooks"][i]["edge"], "passed": true})
+	shovel = S
+	ev.append({"t": "sink", "end": S.end})
+	ev.append({"t": "swallow"})
+	return ev
+
+
+## Where the hero is carried (of the stone, and how high): into his jaws; thrown from the cart; thrown up out of him. []: his own feet.
+var carry: Array = []
+var _taken := Vector2.INF
+
+
+func _step_swallow(dt: float, hero: Vector2, ev: Array) -> void:
+	var S := shovel
+	var was := S.t
+	S.t += dt
+	var W: Dictionary = Belly.SWALLOW
+	if was < SHOVEL["burst"] and S.t >= SHOVEL["burst"]:
+		ev.append({"t": "burst", "end": S.end})
+	var at: float = W["scrape"]
+	if was < at + HOOK["scrape"][0] and S.t >= at + HOOK["scrape"][0]:
+		ev.append({"t": "scrape", "edge": "back", "end": S.end})
+	var front := hook_front(S.end, S.t - at)
+	carry = []
+	if front != INF and _taken == Vector2.INF and ((front < hero.x) if S.end == "l" else (front > hero.x)):
+		_taken = hero
+	if _taken != Vector2.INF:
+		var to := Vector2(-0.6 if S.end == "l" else STONE["w"] + 0.6, 5.6)
+		var x := front if front != INF else to.x
+		x = maxf(x, to.x) if S.end == "l" else minf(x, to.x)
+		var k := clampf(absf(x - _taken.x) / maxf(0.5, absf(to.x - _taken.x)), 0.0, 1.0)
+		carry = [Vector2(x, lerpf(_taken.y, to.y, k)), 26.0 * k * k]
+	if was < W["teeth"] and S.t >= W["teeth"]:
+		S.snapping = true
+		S.snap = 0.0
+		S.snapped = true
+	if S.snapping:
+		S.snap = minf(S.snap + dt * 0.5, 0.26)
+	if was < W["shut"] and S.t >= W["shut"]:
+		ev.append({"t": "gulp"})
+	if S.t >= W["in"]:
+		shovel = null
+		_taken = Vector2.INF
+		mode = "belly"
+		ph_t = 0.0
+		carry = [Belly.to_stone(Vector2(-14, 26)), 0.0]
+		ev.append({"t": "belly"})
+		belly.begin(ev)
+
+
+## (colossus.gd, his bar down to eye_belly.gd GIVES) He throws up all he has.
+func begin_retch() -> Array:
+	mode = "retch"
+	ph_t = 0.0
+	return [{"t": "heave"}]
+
+
+func _step_retch(dt: float, hero: Vector2, ev: Array) -> void:
+	var W: Dictionary = Belly.RETCH
+	var was := ph_t - dt
+	if ph_t < W["out"]:
+		# (it lifts him with it, up to his throat)
+		belly.level = lerpf(belly.level, 90.0, 1.0 - exp(-dt * 3.6))
+		if _taken == Vector2.INF:
+			_taken = hero
+		var k := clampf(ph_t / float(W["out"]), 0.0, 1.0)
+		carry = [_taken.lerp(Belly.to_stone(Vector2(24, -120)), k * k), 110.0 * k * k]
+		return
+	if was < W["out"]:
+		belly.men = []
+		ev.append({"t": "out"})
+	var k := clampf((ph_t - float(W["out"])) / (float(W["land"]) - float(W["out"])), 0.0, 1.0)
+	carry = [Vector2(8.5, 0.4).lerp(Vector2(11.6, 7.2), k), 62.0 * (1.0 - k) + 150.0 * k * (1.0 - k)] if k < 1.0 else []
+	if ph_t >= W["long"]:
+		_taken = Vector2.INF
+		carry = []
+		belly = null
+		last = true
+		mode = "fight"
+		eye_next = "slam"
+		eye_in = 0.9
+		ev.append({"t": "lastStretch"})
 
 
 func arm_of(id: int) -> Arm:
@@ -519,6 +640,16 @@ func step(dt: float, hero: Vector2, dodging: bool) -> Array:
 		if wake_t >= WAKE["rise"]:
 			wake_t = -1.0
 			_raise_arms(1, ev)
+	if mode in ["swallow", "belly", "retch"]:
+		match mode:
+			"swallow":
+				_step_swallow(dt, hero, ev)
+			"belly":
+				belly.step(dt, hero, dodging, HURTS, ev)
+				carry = belly.carried()
+			"retch":
+				_step_retch(dt, hero, ev)
+		return ev
 	_step_arms(dt, hero, dodging, arm_round, ev)
 	_step_waves(dt, hero, dodging, ev)
 	_step_shovel(dt, hero, dodging, ev)
@@ -682,7 +813,7 @@ func _direct(dt: float, hero: Vector2, arm_round: bool, body_round: bool, ev: Ar
 				_begin_smash(a, who.size() == 2, ev)
 			water_next = "r" if water_next == "l" else ("both" if water_next == "r" else "l")
 			var w = PACE[ph]["water"]
-			water_in = randf_range(w[0], w[1]) if w != null else INF
+			water_in = (randf_range(w[0], w[1]) if not SWALLOWS else randf_range(14.0, 16.0)) if w != null else INF
 			return
 		if L == null and R == null:
 			water_in = INF
@@ -859,6 +990,11 @@ func _step_eye(dt: float, hero: Vector2, dodging: bool, body_round: bool, ev: Ar
 		if eye_in > 0.0 or not body_round:
 			return
 		struck = {}
+		if SWALLOWS:
+			# (the blow of his eye is his everyday one here; his gaze is an event)
+			eye_next = "gaze" if not last and time - _gazed > 14.0 else "slam"
+			if eye_next == "gaze":
+				_gazed = time
 		if eye_next == "gaze":
 			# (laid along the baked aim nearest the hero, swept from its one side to its other as the art paints it)
 			var j := gaze_aim_near(hero)
@@ -878,7 +1014,7 @@ func _step_eye(dt: float, hero: Vector2, dodging: bool, body_round: bool, ev: Ar
 			eye.at = EYE3_SPOTS[i]
 			eye.pic = i
 			ev.append({"t": "eyeWarn", "u": eye.at.x, "v": eye.at.y})
-		eye_next = "slam" if eye_next == "gaze" else "gaze"
+		eye_next = "slam" if eye_next == "gaze" or last else "gaze"
 		return
 	var was := E.t
 	E.t += dt * (gaze_rate if E.kind == "gaze" else eye_rate)
@@ -989,7 +1125,7 @@ func _step_body2(dt: float, hero: Vector2, dodging: bool, body_was: float, ev: A
 
 func _end_body2() -> void:
 	body2 = null
-	body2_in = randf_range(BODY2["every"][0], BODY2["every"][1])
+	body2_in = randf_range(BODY2["every"][0], BODY2["every"][1]) if not SWALLOWS else randf_range(6.5, 8.0)
 	for a in arms:
 		if a.state == "duck":
 			a.state = "stand"
@@ -998,7 +1134,7 @@ func _end_body2() -> void:
 
 func _end_eye() -> void:
 	eye = null
-	eye_in = randf_range(EYE_PACE["rest"][0], EYE_PACE["rest"][1])
+	eye_in = randf_range(EYE_PACE["rest"][0], EYE_PACE["rest"][1]) + (0.5 if last else 0.0)
 
 
 ## The game: his eye took a blow (phase 3). At rest it flinches (pictured from the nearest of his stand's frames baked), not again
@@ -1028,13 +1164,13 @@ func _step_rain(dt: float, hero: Vector2, dodging: bool, ev: Array) -> void:
 			if not dodging and hero.distance_to(Vector2(r.u, r.v)) < RAIN["r"] + HERO_R:
 				ev.append({"t": "hurt", "by": "rain", "mult": HURTS["rain"], "du": 0.0, "dv": 0.0, "secs": 0.0})
 	rains = rains.filter(func(r): return r.t < RAIN["warn"] + 0.4)
-	if ph != 3 or mode != "fight" or not siege:
+	if ph != 3 or mode != "fight" or not siege or last:
 		return
 	rain_in -= dt
 	if rain_in > 0.0:
 		return
-	rain_in = RAIN["every"]
-	for i in int(RAIN["n"]):
+	rain_in = RAIN["every"] if not SWALLOWS else 14.5
+	for i in int(RAIN["n"]) + (2 if SWALLOWS else 0):
 		var u := hero.x
 		var v := hero.y
 		if i > 0:

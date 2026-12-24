@@ -36,10 +36,10 @@ class _Air extends Node2D:
 
 
 func _ready() -> void:
-	D = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/warrior_fx.json"))
+	D = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + "/warrior_fx.json"))
 	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his thrown axe in the new light)
 	var fx_name: String = preload("res://scripts/warrior_anew.gd").fx()
-	_pics = D["pics"] if fx_name == "warrior_fx" else JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, fx_name]))["pics"]
+	_pics = D["pics"] if fx_name == "warrior_fx" else JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, fx_name]))["pics"]
 	_sheet = load("%s/%s-0.png" % [DIR, fx_name])
 	_sides = D["sides"]
 	var stone := _stone()
