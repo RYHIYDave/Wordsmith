@@ -5,6 +5,8 @@
 ## nothing kept: the pictures are the hero's. It never strikes.
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
 const Tails := preload("res://scripts/tails.gd")
@@ -108,7 +110,7 @@ func pose(at: Vector2, lift: float, side_name: String, list: int, i: int, stone:
 	var n: int = art.count(side, list)
 	var f: Dictionary = art.frame(side, list, i % n if list == BakedHero.IDLE or list == BakedHero.WALK else clampi(i, 0, n - 1))
 	position = Iso.to_screen(at.x, at.y) - Vector2(0, lift)
-	_spr.texture = f["tex"]
+	Ink.wear(_spr, f["tex"])
 	_spr.offset = f["offset"]
 	_spr.scale = Vector2.ONE * float(f["scale"])
 	var d: float = 2.0 / float(f["scale"])
