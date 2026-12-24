@@ -228,10 +228,12 @@ static func flat(s) -> ShaderMaterial:
 		var M := ShaderMaterial.new()
 		if _flats.is_empty():
 			M.shader = Shader.new()
-			M.shader.code = "shader_type canvas_item;\nuniform sampler2D ink : filter_nearest;\nvarying vec4 tint;\nvoid vertex() { tint = COLOR; }\nvoid fragment() { vec4 t = texture(TEXTURE, UV); COLOR = vec4(tint.rgb, tint.a * t.a * texelFetch(ink, ivec2(int(t.r * 255.0 + 0.5), 0), 0).a); }"
+			M.shader.code = "shader_type canvas_item;\nuniform sampler2D ink : filter_nearest;\nuniform float part = 1.0;\nvarying vec4 tint;\nvoid vertex() { tint = COLOR; }\nvoid fragment() { vec4 t = texture(TEXTURE, UV); COLOR = vec4(tint.rgb, part * tint.a * t.a * texelFetch(ink, ivec2(int(t.r * 255.0 + 0.5), 0), 0).a); }"
 		else:
 			M.shader = _flats.values()[0].shader
 		M.set_shader_parameter("ink", inks)
+		# (the Prince of the new fight, prince_fight_show.gd: a third of it, or his black and his white-gold are mud under it)
+		M.set_shader_parameter("part", 0.3 if s.material.has_meta("pf") else 1.0)
 		_flats[inks] = M
 	return _flats[inks]
 

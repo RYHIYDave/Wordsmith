@@ -79,7 +79,7 @@ void fragment() {
 	}
 	// (what burns, poisons or chills him colours him by a third of the game's tint: a whole one makes mud of a cloak of embers)
 	c *= mix(vec4(1.0, 1.0, 1.0, tint.a), tint, 0.36);
-	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
+	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a * 0.4), c.a);
 }
 """
 

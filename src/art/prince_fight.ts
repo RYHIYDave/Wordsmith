@@ -1,5 +1,5 @@
 // THE PRINCE'S NEW FIGHT (floor 17; behind PRINCE_FIGHT, off): the figure that fights it. He is art/prince_anew.ts, a fifth larger, in THE GREAT CLOAK: dark as wine
-// while it hangs, burning while he turns. His moves here: One, two, three and the bow; the hand held out, the hold (his cloak goes round them both), run through, the
+// while it hangs, burning while he turns. His moves here: One, two, three and the bow; the hand held out, the pair at arm’s length, the parry, run through, the
 // fling; the ring of six; the leap the clock catches, one toe, the fall; the mask given; his end. The bake: tools/prince_fight_bake.ts. In the game: act3/prince_fight.gd.
 //   WHAT THE GAME TURNS ON BY ITSELF, each a kind of its own in his list of colours (`classOf`): how hot the cloak is; how many rents are in it (six places for them,
 //   whole till he is struck); his face gone to grey while another wears it.
