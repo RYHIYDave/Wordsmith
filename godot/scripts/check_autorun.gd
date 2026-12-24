@@ -90,6 +90,23 @@ func run(main, hero, d: String) -> void:
 var hurts := false
 
 
+## (floor 10: out along the causeway to its far end, once he is at the gate: as check_run_time.gd _mid)
+var _out_on := false
+func _over_gate() -> bool:
+	var G = M.map.f10gate
+	var st = M.stone
+	if G == null or st == null or st.on_stone() or st._boss() == null or not (_out_on or h.world.distance_to(st.landing) < 1.3):
+		_out_on = false
+		return false
+	_out_on = true
+	h.auto_attack = false
+	h.auto_whirl = false
+	var to: Vector2 = G.at(clampf(G.along(h.world) + 1.2, -12.0, G.len + 0.4))
+	var g: Vector2 = to - h.world
+	h.auto_dir = Vector2((g.x - g.y) * 32.0, (g.x + g.y) * 16.0).normalized()
+	return true
+
+
 func _mid(_dt: float, _t: float) -> bool:
 	return false
 
@@ -272,6 +289,9 @@ func _play(f: int, life_k: float) -> Dictionary:
 		replan -= dt
 		if M.place != "floor%d" % f:
 			break
+		if not hurts and _over_gate():
+			since = 0.0
+			continue
 		if h.held > 0.0 or h.scene_pace > 0.0:
 			# (a boss's entrance has him: that he comes no nearer meanwhile is no stall)
 			since = 0.0
