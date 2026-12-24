@@ -297,14 +297,19 @@ function curl(a: number, h: number, more: P = {}): P {
   };
 }
 const UP4: P = { ...FL(17, 1, 0, 0, 6, 6), ...BR(-11, -2, 0, 46, -16, -12), lfp: 360, rfp: 406, lkUp: -360, rkUp: -360, faceUp: -356, px: 3, pz: -13, yaw: -26, twist: -8, tuck: 0, draw: 1.6 };
-export const roll = move('roll', [
-  at(0, GUARD),
+/** (`from`: the stance it begins in, `to`: the one it ends in) */
+const rolled = (from: P, to: P): K[] => [
+  at(0, from),
   at(1.4, { ...FL(12, 0, 0, 0, 4, 4), ...BR(-14, 0, 0, 52, -8, -6), px: 4, pz: -14, yaw: -22, twist: -8, pitch: 36, bend: 28, hunch: 12, faceUp: -22, tuck: 0.25, hat: 0.75, cock: -4, draw: 1.4 }, H(18, -18.5, 20, -56, 9, 18), F(20, 7, 40)),
   at(3, curl(82, 15.5)), at(4.4, curl(150, 13.5)), at(5.8, curl(215, 13)), at(7.3, curl(290, 13.5)),
   at(9, UP4, { pitch: 370, bend: 14, hat: 1, crook: 16, cock: 4 }, H(15, -21, 24, -56, 10, 21), F(14, 8, 46)),
   at(10.5, UP4, { pz: -8.5, pitch: 366, bend: 7, hat: 0.35, crook: 24, cock: 3 }, H(11, -11, 26, -14, 15, 2), F(17, 8, 40)),
-  at(12, { ...GUARD, pitch: 365, faceUp: -360, lkUp: -360, rkUp: -360, lfp: 360, rfp: 360, crook: 22, cock: 2 }),
-], { travel: (t) => 3 * UNITS_PER_TILE * Math.min(1, t / (ROLL_GO * FR)) });
+  at(12, { ...to, pitch: 360 + (to.pitch ?? 0), faceUp: -360, lkUp: -360, rkUp: -360, lfp: 360, rfp: 360, crook: 22, cock: 2 }),
+];
+const GONE = { travel: (t: number): number => 3 * UNITS_PER_TILE * Math.min(1, t / (ROLL_GO * FR)) };
+export const roll = move('roll', rolled(GUARD, GUARD), GONE);
+/** In town: out of her town stance and into it. */
+export const MM_ROLL_TOWN = move('roll_town', rolled(TOWNP, TOWNP), GONE);
 /** The hat pushed straight again: what is shown after the roll if she stands (the game may leave it out: her stand has it straight). */
 export const hat = move('hat', [
   at(0, GUARD, { crook: 22, cock: 2 }), at(5, GUARD, { crook: 24, cock: 2, faceUp: 8, hat: 0.1 }), at(9, GUARD, { crook: 20, faceTilt: -6, faceUp: 6, hat: 1 }), at(12, GUARD, { crook: -5, faceTilt: 5, hat: 1 }), at(15, GUARD, { hat: 1 }), at(21, GUARD),
@@ -330,8 +335,8 @@ export const big_in = move('big_in', [
   at(7, braced(0), { px: 9, pz: -11.5, pitch: 25, blow: 0.55 }),
   at(9, braced(0), { blow: 0.9 }),
 ]);
-/** 60 pictures at 20 a second: the 3 seconds it may last. The last 20 also go round (if anything lets her pour longer). */
-export const BIG_ON = 60, BIG_ON_FPS = 20, BIG_ROUND = 40;
+/** 46 pictures at 15 a second: the 3 seconds it may last. The last 15 also go round (if anything lets her pour longer). */
+export const BIG_ON_FPS = 15, BIG_ROUND = 30;
 export const big_on = ((): MageMove => {
   // (how far back she has been pushed: she holds, a heel gives, she holds again, and at the end she is hanging on to it)
   const back = [[0, 0], [12, 0.06], [18, 0.3], [30, 0.36], [36, 0.64], [48, 0.7], [54, 0.95], [60, 1], [90, 1]] as const;
@@ -392,7 +397,7 @@ export const struck_b = move('struck_b', [
 
 // ---------------------------------------------------------------------------------------------
 // HER FALL. The staff goes out, and she looks at it; then her legs go, and she sits down with it.
-export const FALL_FPS = 20;
+export const FALL_FPS = 15;
 export const fall = ((): MageMove => {
   const g = 1.5;
   const SIT: P = { ...FL(17, 5, 0, -14, 26, 26), ...BR(9, -2, 0, -4, 34, 40), px: -7, py: 0, pz: -HIP + 4.4, yaw: -8, twist: 4, pitch: -6, bend: 24, side: 5, faceTurn: 10, faceUp: -14, lkUp: 48, rkUp: 34, dim: 1, draw: -0.4, gale: 0 };

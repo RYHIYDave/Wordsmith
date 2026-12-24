@@ -54,13 +54,13 @@ for side, X, Y in (('side', 110, 210), ('front', 90, 92)):
     c = 'SWIPE AND HOLD: the beam'; rest(c, side, X, Y, 10); [add(c, f'big_in_{side}_{i}', X, Y, side) for i in range(10)]
     line = [(k, sd, on(X, Y, side, d)) for k, sd, d in (('skeleton', 2 if side == 'side' else 0, 170 if side == 'side' else 220), ('dagger', 2 if side == 'side' else 0, 235 if side == 'side' else 275), ('cultist', 2 if side == 'side' else 0, 300 if side == 'side' else 330))]
     def foes(t): return [(k, sd, 0, t // 3, a, b, False, 0, 0) if t < 4 + j * 3 else (k, sd, 3, 2 + t % 3, a + (t % 2) * 1.5, b, True, 3 + 2 * (t % 3), -10 - 4 * (t % 2)) if t < 40 + j * 14 else (k, sd, 3, min(16, 5 + (t - 40 - j * 14) // 2), a, b, False, max(0, 14 - (t - 40 - j * 14)), 0) for j, (k, sd, (a, b)) in enumerate(line) if t < 80 + j * 14]
-    if side == 'side': [add(c, f'big_on_side_{i * 2 // 3}', X, Y, side, beam=0.4 + i / 20, foes=foes(i)) for i in range(90)]; last = (X, Y)
+    if side == 'side': [add(c, f'big_on_side_{i // 2}', X, Y, side, beam=0.4 + i / 20, foes=foes(i)) for i in range(90)]; last = (X, Y)
     else:
-        for i in range(90): a, b = on(X, Y, side, 4.6 * 0.7 * TILE / 30 * max(0, min(i, 72) - 24) * 0.6); add(c, f'big_on_front_{i * 2 // 3}' if i < 24 else f'big_walk_front_{(i - 24) % 24}' if i < 72 else f'big_on_front_{i * 2 // 3 - 32}', a, b, side, beam=0.4 + i / 20, foes=foes(i))
+        for i in range(90): a, b = on(X, Y, side, 4.6 * 0.7 * TILE / 30 * max(0, min(i, 72) - 24) * 0.6); add(c, f'big_on_front_{i // 2}' if i < 24 else f'big_walk_front_{(i - 24) % 24}' if i < 72 else f'big_on_front_{i // 2 - 24}', a, b, side, beam=0.4 + i / 20, foes=foes(i))
         last = (a, b)
     [add(c, f'big_end_{side}_{min(20, i)}', *last, side) for i in range(30)]
 rest('HER FALL: the staff goes out first', 'front', 160, 130, 6)
-for i in range(84): add('HER FALL: the staff goes out first', f'fall_front_{min(40, i * 2 // 3)}', 160, 130, 'front')
+for i in range(84): add('HER FALL: the staff goes out first', f'fall_front_{min(30, i // 2)}', 160, 130, 'front')
 waves('side', 3, 'The three waves, at a third of the speed')
 if __name__ == '__main__':
     os.makedirs(f'{P.S}/film', exist_ok=True); [os.remove(f'{P.S}/film/{f}') for f in os.listdir(f'{P.S}/film')]

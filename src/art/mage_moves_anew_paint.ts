@@ -445,7 +445,7 @@ function folds(x: number, at: readonly number[], round: number): number {
 /** Her solids alone, for the checks: her hat (the middle of its brim, how wide, its way up, its bend and its tip). */
 export interface MmHat { c: V3; wide: number; up: V3; bend: V3; tip: V3; foot: number }
 export const MM_HAT: { of: MmHat | null; only: boolean } = { of: null, only: false };
-export interface MmFrame { px: Px; lights: Light[]; tails: TailRoot[]; ax: number; ay: number; head: V3; foot: V3; palm: V3; z: Float32Array; stuff: Int32Array }
+export interface MmFrame { px: Px; lights: Light[]; tails: TailRoot[]; ax: number; ay: number; head: V3; foot: V3; palm: V3; charge: { x: number; y: number; heat: number }; z: Float32Array; stuff: Int32Array }
 
 const HEAD_K = 1.22, HEAD_UP = 0.6, BRIM_TIP = 18;
 const PLEATS = [6, 47, 90, 131, 175, 217, 259, 312];
@@ -1049,7 +1049,8 @@ export function paintMageMoves(s: Skeleton, q: Posed, side: MuSide, B: Build, lo
       const on = (b: number): V3 => add(c, add(mul(add(mul(a2, Math.cos(b)), mul(a3, Math.sin(b))), R2 * Math.cos(tilt)), mul(way, R2 * Math.sin(tilt))));
       o.rod([on(a), on(a + 0.28), on(a + 0.5 + 0.3 * hash(j, 1, 9))], [0.12, 0.62 * Math.min(1, k + 0.2), 0.1], way, 4, M.Glow, `shard${j % 3}`, { flat: 1, cast: 0, ks: [0.1, 0.1, 0.1] });
     }
-    if (loose.pull > 0.04) for (let j = 0; j < 4; j++) {
+    // (without a staff there is nothing for them to hang from)
+    if (loose.pull > 0.04 && skin) for (let j = 0; j < 4; j++) {
       const N2 = 9, sag = (j - 1.2) * 2.2 + 1.5 * Math.sin(j * 2 + spinA);
       const pts = Array.from({ length: N2 }, (_, i) => { const t = i / (N2 - 1); return add(lerp3(stone3, c, t), add(mul([0, 0, -1], sag * 4 * t * (1 - t)), mul(side3, Math.sin(t * 7 + j * 1.9) * 0.9))); });
       o.rod(pts, pts.map((_, i) => (hash(i, j, Math.floor(loose.gust * 6)) < 0.2 + 0.5 * (1 - loose.pull) ? 0.05 : (0.35 + 0.5 * loose.pull) * (j === 1 ? 1.3 : 0.8))), side3, 4, M.Glow, `thread${j % 2}`, { flat: 1, cast: 0 });
@@ -1164,5 +1165,5 @@ export function paintMageMoves(s: Skeleton, q: Posed, side: MuSide, B: Build, lo
     return { id: t.id, x, y, over: st.near(t.p) > st.near(s.ribs) + 0.8, blast: gale > 0.02 ? gale * 1.4 : 0 };
   });
   const seen3 = (p: V3): V3 => { const [x, y] = st.at(p); return [x - ax, y - ay, st.near(p) - st.near([0, 0, 0])]; };
-  return { px, lights, tails, ax, ay, head: seen3(stone3), foot: seen3(foot), palm: seen3(s.handL), z, stuff };
+  return { px, lights, tails, ax, ay, head: seen3(stone3), foot: seen3(foot), palm: seen3(s.handL), charge: { x: lx, y: ly, heat: loose.dim > 0.6 ? 0 : heat }, z, stuff };
 }
