@@ -1,0 +1,28 @@
+// THE GLADIATOR'S force cards' points, from the sculpt (docs/art/ATTACK_STANDARD.md 4.3, 4.4), as tools/warrior_moves_force.ts takes the Warrior's.
+//   npx tsx tools/heroes6_gladiator_force.ts <folder> ; then node tools/force_card.mjs --body <folder>/<move>/force.json
+import fs from 'node:fs';
+import { edgeOf } from './heroes6_gladiator_lib';
+import { MOVES, REST, poseAt } from '../src/art/heroes6/gladiator_moves';
+import { G_BUILD, G_SIDES, posed } from '../src/art/heroes6/gladiator';
+import { stage } from '../src/art/skin';
+import { add, mul } from '../src/art/skeleton';
+import type { V3 } from '../src/art/skeleton';
+import { turnedStage } from '../src/art/warrior_up';
+const st = turnedStage(stage('front', 0, 0), G_SIDES.side), r2 = (v: number): number => Math.round(v * 100) / 100, dir = process.argv[2];
+const at = (p: V3): [number, number] => { const [x, y] = st.at(p); return [r2(x / 2), r2(y / 2)]; };
+const s0 = posed(REST).s, H = r2(Math.max(...[s0.heelL, s0.heelR, s0.toeL, s0.toeR].map((p) => at([p[0], p[1], 0])[1])) - at([s0.head[0], s0.head[1], s0.head[2] + G_BUILD.headR[2]])[1]);
+for (const [mv, what, cls, name, contact, tiles, start, more] of [
+  ['tap1', 'R', 'NEW', 'the stab from behind the shield', 5, 1.7, 0, { kind: 'thrust', whose: 'hero' }],
+  ['tap2', 'S', 'NEW', "the shield's edge across the face", 5, 1.3, 0, { kind: 'shield edge', whose: 'hero' }],
+  ['tap3', 'R', 'QUICK', 'the sword round his whole body', 8, 1.7, 0, {}],
+  ['hold', 'R', 'HEAVY', 'the Finish, his turn under them', 17, 1.7, 9, {}],
+  ['big_go', 'S', 'NEW', 'the Discus let go', 7, 2.2, 0, { kind: 'throw', whose: 'hero' }],
+] as const) {
+  const m = MOVES[mv], weapon: number[][] = [], chest: number[][] = [];
+  let last: readonly [V3, V3] | null = null;
+  for (let f = start; f <= m.n; f++) { const p = poseAt(m, f); last = edgeOf(p, what) ?? last; weapon.push(at((last as readonly [V3, V3])[1])); chest.push(at(mul(add(p.s.ribs, p.s.neck), 0.5))); }
+  const c = contact - start, d = `${dir}/${mv}`;
+  fs.mkdirSync(d, { recursive: true });
+  fs.writeFileSync(`${d}/force.json`, JSON.stringify({ move: `the Gladiator: ${name}`, class: cls, made: 'new', view: 'facing the right of the screen, due east (his side `side`)', points: 'from the sculpt: tools/heroes6_gladiator_force.ts', H, struckH: 35, gameHitFrame: c, beats: { start: 0, contact: c, end: m.n - start }, endsOn: 'through', weapon, chest, target: [r2(tiles * 32 / Math.SQRT2), r2(Math.max(-35, Math.min(0, weapon[c][1])))], ...more }));
+}
+console.log('H', H);

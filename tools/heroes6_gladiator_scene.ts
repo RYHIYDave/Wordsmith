@@ -12,7 +12,8 @@ import { stage } from '../src/art/skin';
 import { png, shot } from './heroes6_gladiator_lib';
 void Solid7; void paint7; void ramp7; void stage;
 
-const dir = process.argv[2];
+// (another tool that takes the sand and the flight from here writes nothing)
+const OWN = (process.argv[1] ?? '').includes('_scene'), dir = process.argv[2];
 const SANDS = ['#5e4e56', '#82695f', '#a68a72', '#c8ac88', '#e6d2ac'], LIT = ['#1486ac', '#28c2dc', '#7af0f2', '#e4ffff'];
 const SIDE_WAY: Record<string, readonly [number, number]> = { front: [1, 0], toward: [1, 1], frontL: [0, 1], sideL: [-1, 1], backL: [-1, 0], away: [-1, -1], back: [0, -1], side: [1, -1] };
 /** Flat pieces with torn edges. */
@@ -48,7 +49,7 @@ export function burst(p: Px, x: number, y: number, way: number, size: number, se
 }
 /** The shield's flight: it hops from one to the next in low arcs, a broad torn sheet behind it that is whole and pale at the shield and rags where it began; and
  * the shield itself again and again along it, as the eye keeps it. */
-export function flight(w: number, h: number, ax: number, ay: number, pts: readonly (readonly [number, number])[], stop: number, seed = 3): { px: Px; end: readonly [number, number] } {
+export function flight(w: number, h: number, ax: number, ay: number, pts: readonly (readonly [number, number])[], stop: number, seed = 3, again = true): { px: Px; end: readonly [number, number] } {
   const p = new Px(w, h), n = pts.length - 1, total = n - 1 + stop, line: [number, number][] = [];
   const at = (u: number): [number, number] => { const i = Math.min(n - 1, Math.floor(u)), k = u - i, [x0, y0] = pts[i], [x1, y1] = pts[i + 1], hop = (i ? 17 : 5) * Math.sin(k * Math.PI); return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - hop]; };
   const M = Math.round(total * 26);
@@ -64,7 +65,7 @@ export function flight(w: number, h: number, ax: number, ay: number, pts: readon
       p.poly([[ax + x0 + o0 * 0.35, ay + y0 + o0 * 0.75], [ax + x1 + o0 * 0.35, ay + y1 + o0 * 0.75], [ax + x1 + o1 * 0.35, ay + y1 + o1 * 0.75], [ax + x0 + o1 * 0.35, ay + y0 + o1 * 0.75]], c);
     }
   }
-  for (let i = 0; i < n; i++) {
+  if (again) for (let i = 0; i < n; i++) {
     const u = i + 0.52;
     if (u > total - 0.3) break;
     const [x, y] = at(u), s = shieldAlone([0.5 * Math.cos(i * 2.1), 0.5 * Math.sin(i * 2.1), 0.8], i * 0.37);
@@ -72,7 +73,7 @@ export function flight(w: number, h: number, ax: number, ay: number, pts: readon
   }
   return { px: p, end: at(total) };
 }
-const save = (name: string, p: { w: number; h: number; d: Uint8ClampedArray }): string => { writeFileSync(`${dir}/${name}.png`, png(p.w, p.h, p.d)); return `${name}.png`; };
+const save = (name: string, p: { w: number; h: number; d: Uint8ClampedArray }): string => { if (OWN) writeFileSync(`${dir}/${name}.png`, png(p.w, p.h, p.d)); return `${name}.png`; };
 type Item = Record<string, unknown>;
 /** Him in a picture of a move. */
 export function him(name: string, mv: string, f: number, side: GSide, o: { sweeps?: readonly (readonly ['R' | 'L' | 'S', number])[]; fire?: number; arms?: Arms; at?: readonly [number, number] } = {}): Item {
@@ -89,7 +90,7 @@ export { W2, H2, scr, lay, save };
 // ------------------------------------------------------------------------------------------------------------------------------------------------------
 const P = process.argv[3] ?? 'floor11', F1 = 'hushed', F2 = 'hound';
 const scenes: Item[] = [];
-const sc = (out: string, items: Item[], foes: Item[], more: Item = {}): void => { scenes.push({ place: P, out: `${out}.png`, items, foes, ...more }); };
+const sc = (out: string, items: Item[], foes: Item[], more: Item = {}): void => { if (OWN) scenes.push({ place: P, out: `${out}.png`, items, foes, ...more }); };
 const foe = (kind: string, x: number, y: number, more: Item = {}): Item => ({ kind, at: [x, y], ...more });
 const B = (n: string, x: number, y: number, way: number, size: number, seed: number, sort = 30): Item => { const p = new Px(120, 120); burst(p, 60, 60, way, size, seed); return lay(n, p, [60, 60], { at: [x, y], sort, up: 26 }); };
 
@@ -99,7 +100,7 @@ sc('tap2', [him('t2', 'tap2', 5.5, 'side', { sweeps: [['S', 2.4]] }), B('b2', 0.
 sc('tap3', [him('t3', 'tap3', 8.6, 'side', { sweeps: [['R', 3.2]] }), lay('d3', sand(160, 100, 80, 60, 0, 6.3, 46, 34, 11), [80, 60], { sort: -6 }), B('b3', 1.05, -0.85, 0.7, 24, 9)], [foe(F1, 1.15, -0.95, { turn: 32, up: 6 }), foe(F2, 0.5, 1.7, { turn: -14, up: 4 }), foe(F1, -1.2, 1.4, { turn: -20, up: 4 }), foe(F1, 3.2, -2.8)]);
 // the hold
 sc('hold1', [him('h1', 'hold', 7.4, 'front', { fire: 1, sweeps: [['S', 1.5]] }), lay('dh', sand(260, 180, 130, 110, -Math.PI / 2, 6.3, 100, 70, 21, 0.8), [130, 110], { sort: -8 })], [foe(F1, 1.2, 0.3, { up: 34, turn: 24 }), foe(F1, -0.4, 1.4, { up: 42, turn: -30 }), foe(F2, 1.0, -1.2, { up: 30, turn: 40 }), foe(F1, -1.4, -0.4, { up: 38, turn: -16 }), foe(F2, 0.3, 2.1, { up: 20, turn: -20 })]);
-sc('hold2', [him('h2', 'hold', 16, 'front', { fire: 1, sweeps: [['R', 3.4]] })], [foe(F1, 1.3, 0.4, { up: 78, turn: 74 }), foe(F1, -0.5, 1.5, { up: 88, turn: -64 }), foe(F2, 1.1, -1.3, { up: 82, turn: 120 }), foe(F1, -1.5, -0.4, { up: 92, turn: -80 }), foe(F2, 0.3, 2.2, { up: 66, turn: -40 })]);
+sc('hold2', [him('h2', 'hold', 21.5, 'front', { fire: 1, sweeps: [['R', 3.4]] })], [foe(F1, 1.3, 0.4, { up: 78, turn: 74 }), foe(F1, -0.5, 1.5, { up: 88, turn: -64 }), foe(F2, 1.1, -1.3, { up: 82, turn: 120 }), foe(F1, -1.5, -0.4, { up: 92, turn: -80 }), foe(F2, 0.3, 2.2, { up: 66, turn: -40 })]);
 sc('hold3', [him('h3', 'hold_on', 0, 'front', { fire: 0 }), lay('dh3', sand(260, 180, 130, 110, 0, 6.3, 105, 50, 31, 0.25), [130, 110], { sort: -10 })], [foe(F1, 2.0, 0.6, { up: 3, turn: 92 }), foe(F1, -0.9, 2.2, { up: 5, turn: -88 }), foe(F2, 1.6, -2.0, { up: 26, turn: 168 }), foe(F1, -2.2, -0.7, { up: 14, turn: -120 }), foe(F2, 0.4, 3.2, { turn: 176, up: 12 })]);
 // the roll, four pictures along its way
 sc('roll', [0, 3, 6, 11].map((f, i) => him(`r${i}`, 'roll', f, 'side', { at: [i * 1.05 - 1.6, -(i * 1.05 - 1.6)] })).concat([lay('dr', sand(200, 80, 100, 50, Math.PI, 1.2, 80, 30, 41, 0.2), [100, 50], { at: [0.6, -0.6], sort: 4 })]), []);
@@ -128,7 +129,8 @@ if (process.env.OTHERS) {
   const O = JSON.parse(process.env.OTHERS) as [string, number, number][];
   sc('row', O.map(([f, x, y], i) => ({ png: f, foot: [x, y], at: [i * 1.0 - 4.1 + (i > 5 ? 0.85 : 0), 4.1 - i * 1.0 - (i > 5 ? 0.85 : 0)] })), [], { move: [-1, 3] });
 }
+sc('floor', [], []);
 const only = process.argv[4]?.split(',');
 const parts = Number(process.argv[5] ?? 3), list = only ? scenes.filter((s) => only.includes(String(s.out).replace('.png', ''))) : scenes;
-for (let i = 0; i < parts; i++) writeFileSync(`${dir}/s${i}.json`, JSON.stringify(list.filter((_, k) => k % parts === i)));
-console.log(list.length, 'scenes');
+if (OWN) for (let i = 0; i < parts; i++) writeFileSync(`${dir}/s${i}.json`, JSON.stringify(list.filter((_, k) => k % parts === i)));
+if (OWN) console.log(list.length, 'scenes');
