@@ -24,8 +24,11 @@
 ##     everything, cut round each light, the fires' glow added over it, the eyes' over that.
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
+const Things := preload("res://scripts/things_anew.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 
 ## THE SWITCH: off until his yes to the pictures. It comes on with floor 2's own (main.gd LONGER 2, `--longer=2`): the floor laid
@@ -86,6 +89,7 @@ var turnkey_art: BakedFigure
 var fly_tex: Texture2D
 var lie_tex: Texture2D
 var ankle_tex: Texture2D
+var irons_show := float(IRONS_SHOW)
 var fx := {}
 var o := Vector2i.ZERO
 var floor_node: Node2D
@@ -156,6 +160,14 @@ func load_art() -> void:
 	lie_tex = _tex(DIR + "irons_lie.png")
 	ankle_tex = _tex(DIR + "irons_ankles.png")
 	fx = JSON.parse_string(FileAccess.get_file_as_string(DIR + "irons_fx.json"))
+	# (painted anew, behind THINGS_ANEW: twice as fine, and so shown at their own size)
+	if Things.THINGS_ANEW:
+		irons_art = Things.figure(BakedFigure, "irons8", lists)
+		fly_tex = _tex(Things.DIR + "irons_fly.png")
+		lie_tex = _tex(Things.DIR + "irons_lie.png")
+		ankle_tex = _tex(Things.DIR + "irons_ankles.png")
+		fx["canvas"] = {"w": 168, "h": 120, "ax": 84, "ay": 80}
+		irons_show = 1.0
 
 
 static func _tex(path: String) -> Texture2D:
@@ -451,8 +463,19 @@ func _gate_bars(r: int) -> void:
 
 func raise_gate() -> void:
 	gate["t"] = 0.0
+	# (the lock he hung on it as he came falls off it: boss_cines/turnkey.gd)
+	var lk = gate.get("lock")
+	if lk != null and is_instance_valid(lk):
+		var falls: Tween = lk.create_tween()
+		falls.tween_property(lk, "offset:y", lk.offset.y + 40.0, 0.28).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		falls.tween_property(lk, "modulate:a", 0.0, 0.5).set_delay(0.6)
+		falls.tween_callback(lk.queue_free)
 	if on_floor and M != null and M.sfx != null:
-		M.sfx.play("gate_rise", linear_to_db(0.8))
+		# (painted anew, his gate goes up deep and slow behind his fall)
+		if TurnkeyNew.TURNKEY_ANEW:
+			get_tree().create_timer(0.7).timeout.connect(func() -> void: TurnkeyNew.say(M.sfx, "portcullis", -9.0, 0.55, 2))
+		else:
+			M.sfx.play("gate_rise", linear_to_db(0.8))
 
 
 func _step_gate(dt: float) -> void:
@@ -670,7 +693,7 @@ class Puppet extends Node2D:
 		var i := int(at * art.fps(list))
 		i = i % n if not once else mini(i, n - 1)
 		var f: Dictionary = art.frame(face.x, face.y, list, i, true)
-		spr.texture = f["tex"]
+		Ink.wear(spr, f["tex"])
 		spr.offset = f["offset"]
 		spr.flip_h = f["flip"]
 		spr.scale = Vector2.ONE * float(f["scale"])
@@ -846,6 +869,11 @@ func _turnkey_times() -> Dictionary:
 
 
 func _step_irons(dt: float) -> void:
+	if not thuds.is_empty():
+		for q in thuds:
+			q["t"] = float(q["t"]) + dt
+		thuds = thuds.filter(func(q): return float(q["t"]) < 0.55)
+		air.queue_redraw()
 	if irons.is_empty():
 		return
 	irons["t"] = float(irons["t"]) + dt
@@ -1196,6 +1224,11 @@ func _eye_col(burn: float) -> Color:
 	return FLAME2.lerp(FLAME3, 0.5 + 0.5 * sin(burn))
 
 
+## (THE TURNKEY PAINTED ANEW, behind its switch: turnkey_anew.gd; where his cosh came down, and how long since)
+const TurnkeyNew := preload("res://scripts/turnkey_anew.gd")
+var thuds: Array = []
+
+
 func _draw_air() -> void:
 	# THE EYES in the grilles: pairs of points, pink burning to gold, each pair blinking out of step
 	for dd in doors:
@@ -1221,7 +1254,12 @@ func _draw_air() -> void:
 				air.draw_rect(Rect2(roundf(q.x) - 0.5, roundf(q.y) - 1.0, 1.0, 1.0), Color(1.0, 0.92, 0.8))
 	# HIS LINE OF THROW (perils.gd _aim_line's way: the bone marksman's great shot)
 	if not mark.is_empty() and float(mark["k"]) > 0.01:
-		_aim_line(mark["from"], mark["to"], float(mark["k"]))
+		if TurnkeyNew.TURNKEY_ANEW:
+			TurnkeyNew.line(air, mark["from"], mark["to"], float(mark["k"]))
+		else:
+			_aim_line(mark["from"], mark["to"], float(mark["k"]))
+	for q in thuds:
+		TurnkeyNew.thud(air, q["at"], float(q["t"]))
 	# THE IRONS: in flight, on his ankles, lying where they fell. (Painted to the figures' measure, where a shackle is a few pixels;
 	# shown twice that, IRONS_SHOW, so that on a phone the pair can be followed through the air and seen on his feet)
 	if not irons.is_empty():
@@ -1230,8 +1268,8 @@ func _draw_air() -> void:
 		var C: Dictionary = fx["canvas"]
 		var cw := float(C["w"])
 		var ch := float(C["h"])
-		var anchor := Vector2(float(C["ax"]), float(C["ay"])) * IRONS_SHOW
-		var size := Vector2(cw, ch) * IRONS_SHOW
+		var anchor := Vector2(float(C["ax"]), float(C["ay"])) * irons_show
+		var size := Vector2(cw, ch) * irons_show
 		match irons["state"]:
 			"fly":
 				var f := int(float(irons["t"]) * float(fx["spin_turns"]) * float(fx["spin_frames"])) % int(fx["spin_frames"])

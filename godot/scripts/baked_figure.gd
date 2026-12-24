@@ -14,7 +14,10 @@
 ## playing are taken in (`want` reads a move's ahead, off the game's thread), and those not shown for KEEP_MS are let go of.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Facings := preload("res://scripts/facings.gd")
+const Anew := preload("res://scripts/warrior_anew.gd")
 
 var name := ""
 var sides := 2
@@ -59,15 +62,16 @@ func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, 
 	if not FileAccess.file_exists("%s/%s.json" % [dir, figure]) or not lists_info.has(figure):
 		_lists = [[]]
 		return
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, figure]))
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, Anew.figure(figure)]))
 	lazy = data.has("groups")
 	deferred = defer and not lazy
 	stand_in = load("res://scripts/cult_anew.gd").stands_in(figure)
 	near = (near_him or stand_in) and not lazy and not deferred
+	_list = Ink.list_beside("%s/%s_ink.png" % [dir, figure])
 	for s in data["sheets"]:
-		var path := "%s/%s" % [dir, s]
+		var path := Ink.path("%s/%s" % [dir, s])
 		_paths.append(path)
-		sheets.append(null if lazy or deferred or near else load(path))
+		sheets.append(null if lazy or deferred or near else _own(load(path)))
 	if lazy or deferred or near:
 		_groups = data.get("groups", {})
 		_used.resize(_paths.size())
@@ -104,6 +108,15 @@ func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, 
 				_lists[side][k] = _lists[0][k]
 
 
+## (a figure painted one byte a dot from birth, its list of colours in a picture beside it, `<figure>_ink.png`: its sheets told of it, and
+## from there on it goes the packed sheets' way: ink.gd)
+var _list: Texture2D = null
+
+
+func _own(tex: Texture2D) -> Texture2D:
+	return tex if _list == null else Ink.told(tex, _list)
+
+
 func has(list: String) -> bool:
 	return _names.has(list) and count(0, list) > 0
 
@@ -135,7 +148,11 @@ static func eight_side(fx: float, fy: float) -> int:
 
 ## Figures of four sides drawn truly whatever FACINGS says: already so behind switches of their own (floor 7's centipede,
 ## act1/crawler.gd CENTIPEDE).
-const TRUE_ALREADY := ["centipede"]
+const TRUE_ALREADY := ["centipede",
+	# (the open dunes' six: dunefolk/folk.gd)
+	"dune_jackal", "dune_devil", "dune_grub", "dune_raider", "dune_archer", "dune_giant",
+	# (the slot canyon's four: canyonfolk/)
+	"canyon_bat", "canyon_vulture", "canyon_snake", "canyon_golem"]
 
 
 ## The side it is seen from facing (fx, fy), and whether that side's pictures are mirrored: [side, left].
@@ -198,7 +215,7 @@ func frame(fx: float, fy: float, list: String, i: int, eight := false) -> Dictio
 		var si := int(f[0])
 		if sheets[si] == null and not _asked.has(si):
 			var t0 := Time.get_ticks_usec()
-			sheets[si] = load(_paths[si])
+			sheets[si] = _own(load(_paths[si]))
 			_count_at_once(t0)
 		want(list, side)
 	elif _cache.has(key):
@@ -234,11 +251,11 @@ func _sheet(i: int) -> Texture2D:
 		_asked.erase(i)
 		# (asked for ahead and come in already: no wait)
 		var ready_now := ResourceLoader.load_threaded_get_status(_paths[i]) == ResourceLoader.THREAD_LOAD_LOADED
-		sheets[i] = ResourceLoader.load_threaded_get(_paths[i])
+		sheets[i] = _own(ResourceLoader.load_threaded_get(_paths[i]))
 		if not ready_now:
 			_count_at_once(t0)
 	else:
-		sheets[i] = load(_paths[i])
+		sheets[i] = _own(load(_paths[i]))
 		_count_at_once(t0)
 	return sheets[i]
 
@@ -264,6 +281,15 @@ func fetch() -> void:
 			continue
 		if ResourceLoader.load_threaded_request(_paths[n], "Texture2D") == OK:
 			_asked[n] = true
+
+
+## One of its sheets not yet in hand asked for off the game's thread (chained.gd: his next form, a sheet at a time).
+func fetch_next() -> void:
+	for n in _paths.size():
+		if sheets[n] == null and not _asked.has(n):
+			if ResourceLoader.load_threaded_request(_paths[n], "Texture2D") == OK:
+				_asked[n] = true
+			return
 
 
 ## The sheets of a list asked for off the game's thread, to be in hand when it is played: seen from `side` (0 its front, 1 its
@@ -311,7 +337,7 @@ func collect() -> void:
 	for i in _asked.keys():
 		var st := ResourceLoader.load_threaded_get_status(_paths[int(i)])
 		if st == ResourceLoader.THREAD_LOAD_LOADED:
-			sheets[int(i)] = ResourceLoader.load_threaded_get(_paths[int(i)])
+			sheets[int(i)] = _own(ResourceLoader.load_threaded_get(_paths[int(i)]))
 			_asked.erase(i)
 		elif st != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			_asked.erase(i)

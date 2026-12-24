@@ -13,6 +13,7 @@ import { writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 import type { Sprite } from '../src/engine/px';
 import { paintWithoutCanvas, paintingOf } from '../tests/helpers';
+import { TINKERER_ANEW } from '../src/art/tinkerer_anew';
 import { gameSwitches } from './godot_switches';
 import { toSprite } from '../src/art/kit';
 import { CANVAS3 } from '../src/art/skin';
@@ -34,6 +35,9 @@ import { UNITS_PER_TILE } from '../src/art/moves3';
 
 paintWithoutCanvas();
 gameSwitches();
+// (THE TINKERER PAINTED ANEW: TINK_ANEW=1 makes them new, into a folder of their own beside today's: godot/scripts/heroes/tinkerer_anew.gd)
+TINKERER_ANEW.on = process.env.TINK_ANEW === '1';
+const OUT = `godot/assets/${TINKERER_ANEW.on ? 'heroes_anew' : 'heroes'}`;
 GOLEM_RANGED.on = true;
 GOLEM_RANGED.carry = 'side';
 const VIEWS = ['front', 'back'] as const;
@@ -281,11 +285,11 @@ function pack(pics: Map<string, Sprite>, name: string): Record<string, number[]>
       for (let c = 0; c < 4; c++) out[d + c] = p.d[o + c];
     }
   }
-  sheets.forEach((d, n) => writeFileSync(`godot/assets/heroes/${name}-${n}.png`, png(SHEET_W, Math.max(1, heights[n]), d)));
+  sheets.forEach((d, n) => writeFileSync(`${OUT}/${name}-${n}.png`, png(SHEET_W, Math.max(1, heights[n]), d)));
   console.log(`${name}: ${pics.size} pictures on ${sheets.length} sheet(s) ${SHEET_W} wide, ${heights.join(', ')} tall`);
   return placed;
 }
-writeFileSync('godot/assets/heroes/golem_wheel.json', JSON.stringify({
+writeFileSync(`${OUT}/golem_wheel.json`, JSON.stringify({
   pics: pack(golem, 'golem_wheel'),
   clips,
   aura,

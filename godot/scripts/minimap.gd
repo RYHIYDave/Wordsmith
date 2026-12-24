@@ -20,6 +20,7 @@ const FloorMap := preload("res://scripts/floor_map.gd")
 const AudioOpts := preload("res://scripts/audio_opts.gd")
 const QuestLook := preload("res://scripts/quest_look.gd")
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const Aimed := preload("res://scripts/aimed.gd")
 ## (THE HIDDEN DIAGNOSTICS PAGE, its switch off: five taps on the pause panel's heading open it over the paused game: diag_page.gd)
 const DiagPage := preload("res://scripts/diag_page.gd")
 
@@ -75,6 +76,9 @@ var hud  # hud.gd: its colours
 var inv  # inventory.gd
 ## ("": the game goes on; "map": the large map; "pause": the pause panel; "death": a fallen hero's screen, main.gd death_info)
 var open := ""
+## (how long what is open has been up: ONE LIFE's second in which nothing answers, one_life.gd GUARD)
+var _shown_t := 0.0
+const OneLife := preload("res://scripts/one_life.gd")
 
 var T := {}
 var P := {}
@@ -126,6 +130,9 @@ func _process(dt: float) -> void:
 	if main.get("_revive") != null and main._revive.up():
 		queue_redraw()
 		return
+	# (THE DAILY FLOOR's panel up: its own keys)
+	if main.has_node("DailyPanel"):
+		return
 	# (the hidden diagnostics page up over the pause panel: its own keys and presses, the panel held under it)
 	if DiagPage.host != null:
 		return
@@ -139,7 +146,15 @@ func _process(dt: float) -> void:
 		open = ""
 		if Input.is_action_just_pressed("pause"):
 			inv.toggle()
+	elif open == "onelife":
+		# (ONE LIFE: read, by its own button; Esc does nothing)
+		_shown_t += get_process_delta_time()
+		var enter := Input.is_key_pressed(KEY_ENTER)
+		if (enter and not _enter_was) or Input.is_action_just_pressed("interact"):
+			_press("onelife")
+		_enter_was = enter
 	elif open == "death":
+		_shown_t += get_process_delta_time()
 		# (the fallen hero's screen: Enter presses its button, as in the game, but not one already held as it came up; Esc does
 		# nothing)
 		var enter := Input.is_key_pressed(KEY_ENTER)
@@ -163,6 +178,7 @@ func show_panel(what: String) -> void:
 		return
 	end_armed = false
 	open = what
+	_shown_t = 0.0
 	_enter_was = Input.is_key_pressed(KEY_ENTER)
 	if audio:
 		_audio_back()
@@ -223,7 +239,7 @@ func _input(e: InputEvent) -> void:
 		show_panel("")
 		get_viewport().set_input_as_handled()
 		return
-	if open == "pause" or open == "death":
+	if open == "pause" or open == "death" or open == "onelife":
 		var hit := false
 		for h in _hits:
 			if h[0].has_point(p):
@@ -250,9 +266,14 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## (ONE RUN) On a floor with a hero of his own: no giving up there.
+func held_in() -> bool:
+	return main != null and main.OneRun.on() and main.trial == 0 and not main.practice and main.boss_fight == null and not main.is_home(main.place)
+
+
 ## Whether "End run" asks first (END_RUN_ASK, or `--endrunask`), for a hero of one's own.
 func _end_asks() -> bool:
-	var on := END_RUN_ASK
+	var on: bool = END_RUN_ASK or (main != null and main.OneRun.on())
 	if main != null and main.has_method("_arg") and main._arg("endrunask") != "":
 		on = main._arg("endrunask") == "1"
 	return on and main != null and main.trial == 0 and not main.practice
@@ -264,7 +285,15 @@ func _press(what: String) -> void:
 	match what:
 		"resume":
 			show_panel("")
+		"onelife":
+			if _shown_t < OneLife.GUARD:
+				return
+			show_panel("")
+			main.one_life_told()
 		"death":
+			# (ONE LIFE: nothing tapped by accident as it comes up)
+			if OneLife.on() and _shown_t < OneLife.GUARD:
+				return
 			open = ""
 			main.death_done()
 		"sound":
@@ -412,6 +441,8 @@ func _draw() -> void:
 		_pause(W, H)
 	elif open == "death":
 		_death(W, H)
+	elif open == "onelife":
+		_one_life(W, H)
 	elif main.hero != null and not main.hero.alive and main.hero.stays_down and main._fell_for >= 0.0:
 		# (he is falling: the screen darkens a little round him as he goes down: main.ts)
 		_rect(0, 0, W, H, Color(P["black"], 0.3 * minf(1.0, main._fell_for / main.FALL_SEEN)))
@@ -431,6 +462,11 @@ func _keys() -> void:
 		var spare0: int = main.loot.spare() if main.loot != null else 0
 		var kx0 := 4.0 + PF.width("INVENTORY (I)", "small") + 10.0 + 3.0 + (26.0 if spare0 > 0 else 0.0) + (16.0 if main.loot != null and main.loot.quest != "" else 0.0) + 7.0
 		var cy0 := 24.0 + 13.0 / 2.0
+		if preload("res://scripts/turnkey_anew.gd").TURNKEY_ANEW:
+			var nk: Texture2D = preload("res://scripts/turnkey_anew.gd").held_key()
+			# (beside the flask, never over it)
+			draw_texture_rect(nk, Rect2(roundf(maxf(kx0 - 9.0, hud._flask.end.x + 5.0)), roundf(cy0 - nk.get_height() / 4.0), nk.get_width() / 2.0, nk.get_height() / 2.0), false)
+			return
 		draw_texture_rect_region(hud._tex, Rect2(roundf(kx0 - kp[4] / 2.0), roundf(cy0 - kp[5] / 2.0), kp[2] / 2.0, kp[3] / 2.0), Rect2(kp[0], kp[1], kp[2], kp[3]))
 		return
 	if T == null or not is_instance_valid(T) or not (T.told or T.keys > 0) or T.open:
@@ -473,7 +509,12 @@ func _marks() -> Array:
 	# (wayMarks: the waypoint, the stairwell once it is open, floor 1's gate home)
 	if main._way != null and _seen_at(floori(main._way.at.x), floori(main._way.at.y)):
 		out.append([floori(main._way.at.x), floori(main._way.at.y), P["tl4"] if main._way.awake else P["tl2"], 2, 4, false, "way"])
-	if main._stairs != null and main._stairs.opened >= 0:
+	# (ONE FLOOR IS ONE RUN: the waypoint home at the floor's end, once it is there; the ways out lead nowhere else)
+	var hw = main.home_way
+	if hw != null and is_instance_valid(hw):
+		if hw.open():
+			out.append([floori(hw.at.x), floori(hw.at.y), P["tl4"], 3, 5, false, "way"])
+	elif main._stairs != null and main._stairs.opened >= 0:
 		var st: Dictionary = map.stairs[main._stairs.opened]
 		if _seen_at(int(st["x"]), int(st["y"])):
 			out.append([int(st["x"]) + (1 if st["way"] == "x" else 0), int(st["y"]) + (0 if st["way"] == "x" else 1), P["bn3"], 2, 4, true, "down"])
@@ -767,7 +808,7 @@ func _swipehold_help(help: Array) -> Array:
 	for r in help:
 		if r[0] == "EVADE":
 			out.append(["ROLL", r[1]])
-			out.append(["EVADE", {"swipe": "swipe + hold", "Space": "hold Space", "A": "hold A"}.get(r[1], r[1])])
+			out.append([Aimed.says(main.hero, "name") if main.hero != null and Aimed.has_move(main.hero) else "EVADE", {"swipe": "swipe + hold", "Space": "hold Space", "A": "hold A"}.get(r[1], r[1])])
 		else:
 			out.append(r)
 	return out
@@ -805,10 +846,12 @@ func _pause(W: float, H: float) -> void:
 	if pass_row:
 		rows += 1
 	# (HIS TRY SWITCH, TRY: SWIPE+HOLD, over them all, with a finger, a mouse or a controller: swipe_hold.gd, main.gd flip_swipehold)
-	var ph := minf(H - 6, 18 + help.size() * 7 + 8 + bh + 6 + (bh + 3) * (rows + 1))
+	# (gone with SWIPE AND HOLD FOR EVERY HERO on: aimed.gd SWIPE_HOLD_ALL)
+	var try_row := 0 if Aimed.SWIPE_HOLD_ALL else 1
+	var ph := minf(H - 6, 18 + help.size() * 7 + 8 + bh + 6 + (bh + 3) * (rows + try_row))
 	var px := floorf((W - pw) / 2.0)
 	var py := maxf(3.0, floorf((H - ph) / 2.0))
-	var bw := floorf((pw - 16) / 3.0)
+	var bw := floorf((pw - 14) / 2.0) if held_in() else floorf((pw - 16) / 3.0)
 	var by := py + ph - bh - 5
 	# (ABILITIES: COOLDOWNS or MANA was a row over the three: gone at his word, “Mana option should go”: loot.gd set_limit; what
 	# a phone adds stands over the three in its place)
@@ -828,7 +871,7 @@ func _pause(W: float, H: float) -> void:
 		# ("END RUN" ASKS FIRST, armed: in place of the controls' table, plainly what the next tap does, in the normal letters)
 		var cn: Dictionary = preload("res://scripts/words.gd").data()["classes"].get(main.hero.cls, {})
 		var who: String = str(cn.get("name", str(main.hero.cls).capitalize()))
-		var warn := "Press END RUN again to end this run. Your %s will be lost. The Lexicon and the stash are kept." % who
+		var warn := ("Press GIVE UP again to give this hero up. Your %s will be lost. The Lexicon and the stash are kept." if main.OneRun.on() else "Press END RUN again to end this run. Your %s will be lost. The Lexicon and the stash are kept.") % who
 		for l in PF.wrap(warn, pw - 16.0):
 			_text(l, px + floorf(pw / 2.0), y, T["bad"], {"align": "center"})
 			y += 9
@@ -838,6 +881,9 @@ func _pause(W: float, H: float) -> void:
 			_text(r[1], tx + key_w, y, T["text"], {"font": "small"})
 			y += 7
 	_hits = [[Rect2(px + 6, by, bw, bh), "resume"], [Rect2(px + 8 + bw, by, bw, bh), "sound"], [Rect2(px + 10 + bw * 2, by, bw, bh), "quit"]]
+	# (ONE RUN: in it till its boss falls: no giving up on a floor)
+	if held_in():
+		_hits.pop_back()
 	var top := ly
 	if touch:
 		var ay := ly - bh - 3
@@ -862,17 +908,20 @@ func _pause(W: float, H: float) -> void:
 	if pass_row:
 		_pass_button(Rect2(px + 6, top - bh - 3, pw - 12, bh))
 	# (the TRY row over them all, the pass's row too when it is shown: rows counts it)
-	var sy := ly - (bh + 3) * (rows + 1)
-	_hits.append([Rect2(px + 6, sy, pw - 12, bh), "swipehold"])
-	_button(px + 6, sy, pw - 12, bh, SwipeHold.label())
+	if try_row > 0:
+		var sy := ly - (bh + 3) * (rows + 1)
+		_hits.append([Rect2(px + 6, sy, pw - 12, bh), "swipehold"])
+		_button(px + 6, sy, pw - 12, bh, SwipeHold.label())
 	_button(px + 6, by, bw, bh, "Resume", false, true)
 	_button(px + 8 + bw, by, bw, bh, "Audio" if AudioOpts.AUDIO_OPTIONS else ("Sound off" if AudioServer.is_bus_mute(0) else "Sound on"))
 	# (ui/panels.ts drawPause, its third: "End run" gives a hero of one's own up; a test hero's "Leave" leaves the save as it was)
-	if end_armed:
+	if held_in():
+		pass
+	elif end_armed:
 		# (the safe answer the easy one: Resume stays the lit button; the run's end only named, in the bad colour)
-		_button(px + 10 + bw * 2, by, bw, bh, "End run?", false, false, T["bad"])
+		_button(px + 10 + bw * 2, by, bw, bh, "Give up?" if main.OneRun.on() else "End run?", false, false, T["bad"])
 	else:
-		_button(px + 10 + bw * 2, by, bw, bh, "Leave" if main.trial > 0 or main.practice else "End run", false, false, T["bad"])
+		_button(px + 10 + bw * 2, by, bw, bh, "Leave" if main.trial > 0 or main.practice else ("Give up" if main.OneRun.on() else "End run"), false, false, T["bad"])
 
 
 ## THE AUDIO OPTIONS IN THE PAUSE PANEL (audio_opts.gd): the panel as the pause panel's (its shadow, box and hair of light), "Audio"
@@ -1007,7 +1056,47 @@ func _death(W: float, H: float) -> void:
 		y += 7.0
 	var by := py + ph - bh - 6.0
 	_hits = [[Rect2(px + 40, by, pw - 80, bh), "death"]]
-	_button(px + 40, by, pw - 80, bh, str(d["button"]), false, true)
+	if _shown_t < float(d.get("guard", 0.0)):
+		_waiting_button(px + 40, by, pw - 80, bh, str(d["button"]))
+	else:
+		_button(px + 40, by, pw - 80, bh, str(d["button"]), false, true)
+
+
+## (ONE LIFE) A button that answers nothing yet: dim, filling as its second goes by.
+func _waiting_button(x: float, y: float, w: float, h: float, label: String) -> void:
+	_box(x, y, w, h, T["bg2"], T["edge"])
+	_rect(x + 1, y + h - 2, (w - 2) * clampf(_shown_t / OneLife.GUARD, 0.0, 1.0), 1, T["dim"])
+	_text(label, x + floorf(w / 2.0), y + floorf((h - 8.0) / 2.0) + 1.0, T["dim"], {"align": "center"})
+
+
+## ONE LIFE (one_life.gd): the panel a hero saved before it is told by, once.
+func _one_life(W: float, H: float) -> void:
+	var pw := minf(W - 8, 236.0)
+	var paras: Array = OneLife.told(main.hero_mode).map(func(s): return PF.wrap(s, pw - 20.0))
+	var n := 0
+	for p in paras:
+		n += p.size()
+	var bh := 16.0
+	var ph := 34.0 + n * 9.0 + paras.size() * 5.0 + bh + 8.0
+	var px := floorf((W - pw) / 2.0)
+	var py := maxf(3.0, floorf((H - ph) / 2.0))
+	_rect(0, 0, W, H, Color(P["black"], 0.7))
+	_block(px + 2, py + 2, pw, ph, Color(P["black"], 0.55))
+	_box(px, py, pw, ph, T["bg"], T["edge"])
+	_rect(px + 2, py + 0.5, pw - 4, 0.5, T["accentLo"])
+	_text(OneLife.TOLD_TITLE, px + floorf(pw / 2.0), py + 8, T["bad"], {"align": "center", "scale": 2, "shadow": T["lifeLo"]})
+	var y := py + 32.0
+	for i in paras.size():
+		for l in paras[i]:
+			_text(l, px + floorf(pw / 2.0), y, T["bad"] if i == 1 else T["text"], {"align": "center"})
+			y += 9.0
+		y += 5.0
+	var by := py + ph - bh - 6.0
+	_hits = [[Rect2(px + 40, by, pw - 80, bh), "onelife"]]
+	if _shown_t < OneLife.GUARD:
+		_waiting_button(px + 40, by, pw - 80, bh, OneLife.TOLD_BUTTON)
+	else:
+		_button(px + 40, by, pw - 80, bh, OneLife.TOLD_BUTTON, false, true)
 
 
 ## Words broken into lines no wider than `w` (ui/text.ts wrapText, the small letters).

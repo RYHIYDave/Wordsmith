@@ -24,6 +24,7 @@
 extends Node
 
 const FloorMap := preload("res://scripts/floor_map.gd")
+const OneFloor := preload("res://scripts/one_floor.gd")
 
 const STAIR_OPENING := 3.5
 const STAIR_WIDE := 1.25
@@ -88,7 +89,7 @@ const ONWARD_SQUARE := [11]
 ## The names of the floor's open exits: [{at, text, lift}] (exit_labels.ts exitLabels).
 func exit_labels() -> Array:
 	var out: Array = []
-	if not EXIT_LABELS["on"]:
+	if not EXIT_LABELS["on"] or OneFloor.here(main) or load("res://scripts/hud.gd").filmed:
 		return out
 	match way_kind():
 		"stair":
@@ -137,7 +138,7 @@ func _process(dt: float) -> void:
 		if _t >= _secs:
 			state = "open"
 			_opened()
-	if state == "open" and hero.alive and _taken():
+	if state == "open" and hero.alive and not OneFloor.here(main) and _taken():
 		# (QUEST PIECES NOT LEFT BEHIND: not while a quest piece lies on the floor: quest_guard.gd)
 		if main.get("quest_guard") != null and main.quest_guard.refuse():
 			return
@@ -160,6 +161,10 @@ func _boss_fallen() -> bool:
 func _open() -> void:
 	var kind := way_kind()
 	if kind == "":
+		return
+	# (ONE FLOOR IS ONE RUN, its second ending: nothing opens; home_way.gd)
+	if OneFloor.ONE_FLOOR == 2 and OneFloor.here(main):
+		_next_is_his()
 		return
 	state = "opening"
 	_t = 0.0
@@ -185,6 +190,8 @@ func _open() -> void:
 			# (game.ts kill: awake at once, its column flaring over its dais as it wakes, its loop after: the look's states
 			# `onwarp`, `onway`; render.ts drawWays, standWays)
 			_secs = 0.0
+			if OneFloor.here(main):
+				return
 			if look != null:
 				look.play_variant("onwarp")
 				look.play_variant("onway", 0.0, true)

@@ -9,6 +9,7 @@
 ##   THE WIND in the pines. THE CARTS that run along the bench under the edge. THE WAYPOINT'S own light; the stronghold's seal; the way on.
 extends "res://scripts/solid_place.gd"
 
+const Things := preload("res://scripts/things_anew.gd")
 const PlacesAnew := preload("res://scripts/places_anew.gd")
 const Packed := preload("res://scripts/packed.gd")
 const HERE := "res://assets/quarry_anew/"
@@ -44,6 +45,7 @@ static func here(where: String, name: String) -> bool:
 
 ## The traps where they are, their small pictures; the waypoint.
 func look_data() -> Dictionary:
+	traps_by_look = true
 	_today = JSON.parse_string(Packed.text(LOOKS + laying + ".json"))
 	var d: Dictionary = super()
 	for k in ["waypoint", "traps", "zones"]:
@@ -56,6 +58,8 @@ func look_data() -> Dictionary:
 ## The traps' own pictures, cut out of today's sheet, and it let go again.
 func small_pics() -> Array:
 	var T: Dictionary = _today["traps"]
+	if Things.THINGS_ANEW:
+		return Things.small_pics(6, T)
 	var keys: Array = T.get("holes", []) + T.get("spikes", []) + T.get("plate", [])
 	var pics: Dictionary = JSON.parse_string(Packed.text(LOOKS + laying + "_pics.json"))
 	var out := {}
@@ -88,7 +92,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	FALL = Vector2(1.62, -0.62) * 0.667
 	in_shade = Color(0.80, 0.86, 1.02)
 	in_light = Color(1.14, 1.08, 0.96)
-	shade_colour = Vector3(0.227, 0.298, 0.427)
+	day_cast = Vector3(0.227, 0.298, 0.427)
+	night_cast = day_cast
 	burns = [Color("#a81c5c"), Color("#f0467a"), Color("#ffb07c"), Color("#fff4dc")]
 	wind = 2.0
 	cloudy = 1.01
@@ -168,8 +173,9 @@ func way_woken() -> void:
 	_awake = true
 
 
-func way_warp(from: float) -> void:
-	_warp = from
+func play_variant(name: String, from := 0.0, _loop := false) -> void:
+	if name == "warp":
+		_warp = from
 
 
 func on_layer(v: int) -> void:

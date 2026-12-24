@@ -35,6 +35,7 @@
 ##     "curtains", "grab".
 extends "res://scripts/act3/hc.gd"
 
+const Anew := preload("res://scripts/gking_anew.gd")
 const TILE3 := 39.191835884530846
 ## (KING_TUNE.charge: its warning, how long he runs and how fast, how far; how near he must pass; the line of sparks: how far
 ## behind him, how long after he stops it bursts, when after that its pops strike and how near the line, its share of his blow)
@@ -51,6 +52,8 @@ const FACES := {"hit": 0.6, "dmg": 0.3, "gap": 0.3, "most": 4}
 const CURTAINS_FX := {"every": 0.09, "long": 1.5, "pace": 11.0, "z": 28.0, "from": [[-8.0, -6.5], [-9.0, 0.0], [-8.0, 6.5]], "reach": 13.0}
 const FACES_LONG := 1.5 + (13.0 * 1.6) / 11.0 + 0.3
 const CLIMB_AT := 1.0 / 3.0
+## (HE PAINTED ANEW: his knights as he falls: all down by, each so long from its light going out to the floor; they lie, and are gone)
+const KNIGHTS_FALL := {"by": 1.5, "each": 0.42, "row": 1.7, "lie": 3.0, "go": 0.8}
 const CD := [1.0, 0.85, 0.7]
 ## (KING_TUNE.hush: where it stands at his side, its lengths behind him and to his left; its moves)
 const HUSH := {"fwd": -8.0 / 39.191835884530846, "left": 50.0 / 39.191835884530846, "breath": 1.5}
@@ -226,7 +229,8 @@ static func faces_now(p: Dictionary) -> Array:
 
 ## Where the Hush stands at his side.
 static func hush_spot(m) -> Vector2:
-	return beside(m.world, m.face, hand_of(true, m.face), HUSH["fwd"], HUSH["left"])
+	# (HE PAINTED ANEW, off: truly turned to each side, never a mirror: his left is his left)
+	return beside(m.world, m.face, 1 if Anew.GKING_ANEW else hand_of(true, m.face, m.art), HUSH["fwd"], HUSH["left"])
 
 
 ## His charge's line of sparks: from behind where he set off to behind where he is or stopped, along the way he ran.
@@ -290,6 +294,8 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 
 func start(m, a: Dictionary, _hero) -> void:
 	var id := str(a["id"])
+	if Anew.GKING_ANEW:
+		act["hand"] = 1
 	# (his blows square to the way his picture faces; his charge goes straight at the hero)
 	if id != "gking:climb" and id != "gking:charge":
 		m.face = square_of(m.face)
@@ -315,8 +321,12 @@ func end(m, a: Dictionary, _hero) -> void:
 	if id == "gking:climb":
 		# (his last phase: the King alone, the Hush standing at his side)
 		m.form = 1
-		m.mgr.look_to(m, "gking_1")
-		var hq := {"dur": 1e9, "b": STAND, "hfig": m.mgr.figure_of("gking_2")}
+		var was = m.art
+		m.mgr.look_to(m, Anew.figure_of("gking_1"))
+		# (HE PAINTED ANEW, off: a form at a time in hand: what he was let go of)
+		if Anew.GKING_ANEW and was != m.art:
+			was.let_go()
+		var hq := {"dur": 1e9, "b": STAND, "hfig": m.mgr.figure_of(Anew.figure_of("gking_2"))}
 		if Fear.has(str(m.kind)):
 			# (BY HIS PROFILE, his switch on: the line its arms will shoot along drawn as wide as they catch, "grab.r", `gr`; else today's)
 			hq["gr"] = size_of(m, "grab", "r", float(GRAB["catch"]))
@@ -343,6 +353,7 @@ func _sparks_running(m) -> Dictionary:
 
 func died(m) -> void:
 	var hero = m.mgr.hero
+	preload("res://scripts/boss_voices.gd").cry(m, "death")
 	# (the Hush unwinds into nothing; nothing of it holds him now)
 	var h := mark_of(m, "gking:hush")
 	if not h.is_empty():
@@ -357,6 +368,14 @@ func died(m) -> void:
 		var n := str(p.get("a1", ""))
 		if n == "gking:weight" or n == "gking:fog":
 			p["dur"] = p["t"]
+		# (painted anew, off: his faces fly no further, his sparks do not burst; his knights stop in their step, and fall in: gk_anew_marks.gd _fallen)
+		elif Anew.GKING_ANEW and n == "gking:faces":
+			p["dur"] = p["t"]
+		elif Anew.GKING_ANEW and n == "gking:sparks":
+			p["c"] = 1.0
+		elif Anew.GKING_ANEW and n == "gking:decree":
+			p["fell"] = p["t"]
+			p["dur"] = float(p["t"]) + float(KNIGHTS_FALL["by"]) + float(KNIGHTS_FALL["lie"]) + float(KNIGHTS_FALL["go"])
 	if hero != null:
 		hero._slow_t = 0.0
 	# (the clockwork songbird before his throne winds itself up and sings: the broken one gone from the floor)
@@ -421,6 +440,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		if not crossed(t0, t1, a["hit"]):
 			return
 		sound(m, "slam", 0.9)
+		preload("res://scripts/boss_voices.gd").cry(m, "roar")
 		hero.kick(4.0)
 		# (laid to the hall: they rise at the wall behind him and fade at the wall before him)
 		var from := -maxf(2.0, open_for(m, m.world, -m.face, -float(DECREE_FX["from"])) - 0.5)
@@ -435,6 +455,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	if id == "gking:weight":
 		if not crossed(t0, t1, a["hit"]):
 			return
+		preload("res://scripts/boss_voices.gd").cry(m, "effort")
 		# (his crown goes up, and hangs over the hero: from his head, where he stood, out over him)
 		sound(m, "echo", 0.6)
 		# (BY HIS PROFILE, his switch on: its ring as wide as his entry's "weight.r", `wr`, drawn at that size; following him as fast as

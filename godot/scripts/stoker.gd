@@ -29,6 +29,8 @@
 ##     a hero within 0.9 tiles of it: monsters.gd quest_item("gear", where it lay).
 extends RefCounted
 
+const Facings := preload("res://scripts/facings.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const QuestLook := preload("res://scripts/quest_look.gd")
 
@@ -309,6 +311,10 @@ func died(m) -> void:
 	var gear := Gear.new()
 	gear.mgr = m.mgr
 	gear.at = spot_of(k, m.world, GEAR_AT[0], GEAR_AT[1])
+	# (THE STOKER PAINTED ANEW: where his own picture of eight sides lays it)
+	if load("res://scripts/stoker_anew.gd").STOKER_ANEW:
+		var way := Vector2.from_angle(roundf(m.face.angle() / (PI / 4.0)) * PI / 4.0)
+		gear.at = m.world + way * GEAR_AT[0] + Vector2(way.y, -way.x) * GEAR_AT[1]
 	if not m.mgr.map.walkable(floori(gear.at.x), floori(gear.at.y)):
 		gear.at = m.world
 	# (on the floor, under everyone, over what his fire has left there)
@@ -366,10 +372,16 @@ static func nearest_frame(d: Vector2) -> int:
 	return best
 
 
+## His left in frame `k`, as he is drawn (LEFT AND RIGHT, facings.gd TRUE_HAND: painted from all eight sides, never turned over, his own).
+static func left_of(k: int) -> Vector2:
+	var f: Vector2 = FRAMES[k]["f"]
+	return Vector2(f.y, -f.x) if Facings.TRUE_HAND and Facings.FACINGS else FRAMES[k]["l"]
+
+
 ## spotOf: a spot of the floor in frame `k`, `fwd` tiles along his forward and `left` to his left from `o`.
 static func spot_of(k: int, o: Vector2, fwd: float, left: float) -> Vector2:
 	var f: Vector2 = FRAMES[k]["f"]
-	var l: Vector2 = FRAMES[k]["l"]
+	var l := left_of(k)
 	return o + f * fwd + l * left
 
 
@@ -378,7 +390,7 @@ static func spot_of(k: int, o: Vector2, fwd: float, left: float) -> Vector2:
 static func in_frame(k: int, o: Vector2, p: Vector2) -> Vector2:
 	var d := p - o
 	var f: Vector2 = FRAMES[k]["f"]
-	var l: Vector2 = FRAMES[k]["l"]
+	var l := left_of(k)
 	return Vector2(d.dot(f), d.dot(l))
 
 

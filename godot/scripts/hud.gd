@@ -27,6 +27,10 @@ extends Control
 
 ## (SWIPE+HOLD: swipe_hold.gd, its switch)
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const SixPics := preload("res://scripts/heroes/six_pics.gd")
+const Six := preload("res://scripts/heroes/six.gd")
+## (SWIPE AND HOLD FOR EVERY HERO: aimed.gd, its switch)
+const Aimed := preload("res://scripts/aimed.gd")
 const PF := preload("res://scripts/pixel_font.gd")
 ## (TOOLTIP NUMBERS IN THEIR ATTRIBUTE'S COLOUR: the numbers of a move's card that grow with an attribute in its colour)
 const AttrTint := preload("res://scripts/attr_tint.gd")
@@ -63,6 +67,8 @@ var T := {}  # ui/ui.ts THEME, as colours
 var P := {}  # art/palette.ts P
 var _t := 0.0
 var _banner_key := ""
+## (a film's: the INVENTORY button not drawn; never set by the game)
+static var FILM_CLEAR := false
 ## (LEVEL UP ON THE GEAR PAGE: the count on the INVENTORY button's badge as last drawn, 0 for none)
 var lv_badge := 0
 var _banner_at := -9.0
@@ -94,11 +100,15 @@ var _over: Control
 var _wipe_job := {}
 var _flourishes: Array = []
 var _inv_button := Rect2()
+## (a film of a fight, check_eye_feast.gd: the hall's own name over it, no INVENTORY button)
+static var filmed := false
 ## (the line at the top as last drawn: read by the checks, check_quest_flicker.gd)
 var shown_banner := {}
 ## (SKIP under the banner, where its lesson may be skipped: guide.gd `skip`, THE FIRST BURN; game pixels, empty when not shown)
 var _skip_button := Rect2()
 var _skip_what := ""
+## (a film alone: the INVENTORY button not drawn: check_amalgam_king.gd)
+static var no_bag := false
 ## (the flask's slot, game pixels: pressed, it drinks)
 var _flask := Rect2()
 ## (THE SKILL TREES: NEW TALENT, while a point waits to be spent: hud.ts; pressed, the gear screen on TALENTS)
@@ -160,6 +170,7 @@ func _ready() -> void:
 
 
 func _process(dt: float) -> void:
+	_held = null
 	_t += dt
 	# (THE FIRST LEVELS: a move just opened, its moment running: main.ts moveToast, gone after 3.4 s)
 	# (held, as every line at the top, while the floor's name is up: under it, it ran out unseen: the bug hunt's third round)
@@ -318,14 +329,20 @@ func _box(x: float, y: float, w: float, h: float, fill: Color, edge: Color) -> v
 ## A picture from the HUD's sheet, its top left at (x, y), at its size in game pixels (or stretched to w by h).
 func _pic(key: String, x: float, y: float, w := -1.0, h := -1.0, mod := Color.WHITE) -> void:
 	var p: Array = _data["pics"].get(key, [])
+	# (HEROES6: the six's own buttons, on a sheet of their own: heroes/six_pics.gd)
+	var six := p.is_empty()
+	if six:
+		p = SixPics.at(key)
 	if p.is_empty():
 		return
 	var src := Rect2(p[0], p[1], p[2], p[3])
-	_ci.draw_texture_rect_region(_tex, Rect2(x, y, w if w > 0 else p[2] / 2.0, h if h > 0 else p[3] / 2.0), src, mod)
+	_ci.draw_texture_rect_region(SixPics.tex() if six else _tex, Rect2(x, y, w if w > 0 else p[2] / 2.0, h if h > 0 else p[3] / 2.0), src, mod)
 
 
 func _pic_size(key: String) -> Vector2:
-	var p: Array = _data["pics"].get(key, [0, 0, 0, 0, 0, 0])
+	var p: Array = _data["pics"].get(key, SixPics.at(key))
+	if p.is_empty():
+		return Vector2.ZERO
 	return Vector2(p[2], p[3]) / 2.0
 
 
@@ -441,14 +458,9 @@ func _globe(cx: float, cy: float, r: float, frac: float, fill: Color, light: Col
 	_ci.draw_texture_rect(tex, Rect2(cx + 0.5 - half, cy + 0.5 - half, half * 2.0, half * 2.0), false)
 
 
-## His barrier on the life globe's iron band (radius `r` the glass's, as _globe draws it): the band lit cyan from the top round,
-## as full as `f`, lit toward the upper left and shaded away from it, a spark at its leading end; what is empty keeps its iron, its
-## rivets drawn over again. In half game pixels, as the globe's own picture is.
-func _barrier_band(cx: float, cy: float, r: float, f: float) -> void:
-	if f <= 0.0:
-		return
-	var inner := r + 0.5
-	var outer := r + 2.5
+## (the squares of the barrier's band, each [how far round, across, down, colour], in the order they are drawn: _barrier_band)
+static func _band_squares(inner: float, outer: float) -> Array:
+	var out: Array = []
 	var C := [Color("#2a8c96"), Color("#4cc8cc"), Color("#7af8f0"), Color("#c8fffb")]
 	var n := int(ceilf(outer * 2.0))
 	for yy in range(-n, n + 1):
@@ -459,13 +471,33 @@ func _barrier_band(cx: float, cy: float, r: float, f: float) -> void:
 			if d < inner or d > outer:
 				continue
 			var a := fposmod(atan2(dy, dx) + PI / 2.0, TAU) / TAU
-			if a > f:
-				continue
 			var away := (dx + dy) / (sqrt(2.0) * maxf(0.01, d))
 			var col: Color = C[3] if away < -0.6 and d < outer - 0.5 else (C[2] if away < 0.2 else (C[1] if away < 0.7 else C[0]))
 			if d > outer - 0.5:
 				col = C[0] if away > -0.2 else C[1]
-			_ci.draw_rect(Rect2(cx + 0.5 + dx - 0.25, cy + 0.5 + dy - 0.25, 0.5, 0.5), col)
+			out.append([a, dx, dy, col])
+	return out
+
+
+var _band: Array = []
+var _band_r := -1.0
+
+
+## His barrier on the life globe's iron band (radius `r` the glass's, as _globe draws it): the band lit cyan from the top round,
+## as full as `f`, lit toward the upper left and shaded away from it, a spark at its leading end; what is empty keeps its iron, its
+## rivets drawn over again. In half game pixels, as the globe's own picture is.
+func _barrier_band(cx: float, cy: float, r: float, f: float) -> void:
+	if f <= 0.0:
+		return
+	var inner := r + 0.5
+	var outer := r + 2.5
+	# (where its squares lie, how far round each is and its colour: the same every frame, worked out once: NUMBERS.md)
+	if _band_r != r:
+		_band_r = r
+		_band = _band_squares(inner, outer)
+	for q in _band:
+		if q[0] <= f:
+			_ci.draw_rect(Rect2(cx + 0.5 + q[1] - 0.25, cy + 0.5 + q[2] - 0.25, 0.5, 0.5), q[3])
 	# (the rivets, over it again)
 	var br := (r + 1.5) * sqrt(0.5)
 	for q in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
@@ -558,6 +590,7 @@ func _tick_box(x: float, y: float, done: bool) -> void:
 func _draw() -> void:
 	if hero == null:
 		return
+	_held = loot.held() if loot != null else null
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := floorf(size.x / 2.0)
 	var H := floorf(size.y / 2.0)
@@ -688,14 +721,19 @@ func _draw() -> void:
 		_flourishes.append([ex + ps / 2.0, py + ps / 2.0, ps, ps, dodge_in])
 	elif dodge_shown:
 		_draw_dodge(ex, py, ps, ready, skills, point, pulse, ink, W)
+	# (the plain roll's own mark: beside the big move's button, or, till that is open, in its place)
+	var roll_w := 0.0
+	if Aimed.ON:
+		roll_w = ROLL_MARK + 3.0
+		_roll_mark((ex + ps + 3.0 if sides_swapped else ex - roll_w) if dodge_shown else (ex if sides_swapped else ex + ps - ROLL_MARK), py + ps - ROLL_MARK, float(ready.get("roll", 1.0)))
 
 	# ---- the two attacks, written out with their word sockets ----
 	var PH := 22.0 if _touching() else 20.0
 	var PAD := 4.0
 	var avail_l := px + ps + 5
-	var avail_r := ex - 5
+	var avail_r := ex - 5 - (roll_w if dodge_shown else 0.0)
 	if sides_swapped:
-		avail_l = ex + ps + 5
+		avail_l = ex + ps + 5 + (roll_w if dodge_shown else 0.0)
 		avail_r = px - 5
 	var tight := 0
 	var pieces := [_phrase(0, 0), _phrase(1, 0)]
@@ -824,7 +862,7 @@ func _draw() -> void:
 			_level_button = Rect2(floorf(W / 2.0 - w / 2.0), prompt_y, w, pbh)
 			_button(_level_button.position.x, prompt_y, w, pbh, label, false, true, pulse)
 			prompt_y -= pbh + 3
-	elif loot != null and hero != null and Talents.points(loot.talent_level()) > Talents.spent(hero.cls, hero.talents):
+	elif not filmed and loot != null and hero != null and Talents.points(loot.talent_level()) > Talents.spent(hero.cls, hero.talents):
 		# THE SKILL TREES: a talent point is waiting (after the level's attribute, where both come at once)
 		var label := "NEW TALENT (UP)" if _pad() else "NEW TALENT"
 		var w := maxf(least_w, _width(label) + 12)
@@ -876,7 +914,8 @@ func _draw() -> void:
 		for k in [3, 2, 1]:
 			var a: float = (0.22 + 0.3 * g) * (4 - k) / 3.0
 			_box(lx - k, btn_y - k, iw + 2 * k, btn_h + 2 * k, Color(T["accent"], a), Color(T["accent"], a))
-	_button(lx, btn_y, iw, btn_h, inv_label, not _touching(), spare > 0, spare > 0 and int(floorf(_t * 2.0)) % 2 == 0)
+	if not FILM_CLEAR and not no_bag and not filmed:
+		_button(lx, btn_y, iw, btn_h, inv_label, not _touching(), spare > 0, spare > 0 and int(floorf(_t * 2.0)) % 2 == 0)
 	_inv_button = Rect2(lx, btn_y, iw, btn_h)
 	# (THE FIRST BURN, guide.gd point 4: the prompt pointing at the INVENTORY button, as at the flask: its edge lit as it pulses, and
 	# the guide's arrow under it pointing up at it, there being no room over it)
@@ -904,7 +943,7 @@ func _draw() -> void:
 		_box(bx, by, bw, 9.0, T["accent"], P["white"])
 		_text(badge, bx + floorf(bw / 2.0), by + 2.0, ink, {"align": "center", "font": "small"})
 	lx += iw + 3 + (floorf(maxf(9.0, _width("%d" % lv_points, "small") + 5.0) / 2.0) if lv_points > 0 else 0.0)
-	if spare > 0:
+	if spare > 0 and not filmed:
 		# (spare words waiting for a place: the rune of the first of them, and how many he holds in all)
 		var held: String = loot.first_spare()
 		var wy := btn_y + floorf((btn_h - 12) / 2.0)
@@ -996,6 +1035,9 @@ func _draw() -> void:
 		_notice_end = _move_toast(int(main.move_toast["skill"]), float(main.move_toast["t"]), notice_y, W)
 	elif Words.SLOT_MOMENT_LOOK and _slot_on() and not get_tree().paused and not card_up:
 		_notice_end = _slot_toast(float(main.slot_toast["t"]), notice_y, W)
+	elif not card_up and not boss_up and not get_tree().paused and lesson_due():
+		_lesson_step(get_process_delta_time())
+		_notice_end = _lesson_card(notice_y, W)
 	elif not b.is_empty() and not boss_up and not bells_up and not (TALK_CLEAR and main != null and main._speech != null and not main._speech.talk_line.is_empty()):
 		_banner(b, W)
 
@@ -1176,10 +1218,14 @@ func _phrase(s: int, tight: int) -> Array:
 
 
 ## Could one of the words he holds go into that side's slots now?
+## (the words he holds, asked for once for each drawing of the HUD, not for each of its sockets; null outside one)
+var _held = null
+
+
 func _fits(group: Array) -> bool:
 	if loot == null or group.is_empty():
 		return false
-	for w in loot.held():
+	for w in (_held if _held != null else loot.held()):
 		if Words.socket_problem(group, w) == "":
 			return true
 	return false
@@ -1229,9 +1275,15 @@ func _word_piece(w: String, form: String, rune: bool, s := -1, k := -1) -> Dicti
 	var dark := _moth_is(_moth_dark, s, form, k)
 	var back := not dark and _moth_is(_moth_back, s, form, k)
 	var c := HUSHED if hero.hush_t > 0.0 else (MOTH_GREY if dark else (Color.WHITE if back else Color(_data["word_color"][w])))
-	if rune:
-		return {"kind": "rune", "text": text, "color": c, "w": 12.0, "word": w, "grey": dark}
-	return {"kind": "word", "text": text, "color": c, "w": _width(text), "word": w}
+	var out := {"kind": "rune", "text": text, "color": c, "w": 12.0, "word": w, "grey": dark} if rune else {"kind": "word", "text": text, "color": c, "w": _width(text), "word": w}
+	# (THE CENSOR PAINTED ANEW, off: a word he has struck out: his ink lies over it; the button as wide as ever: act2/censor_word.gd)
+	if s >= 0 and hero.loadout.struck != null and hero.loadout.is_struck(s, form, k):
+		out["ink"] = hero.word_age
+	elif s >= 0 and hero.word_back < 0.6 and hero.word_was != null and int(hero.word_was["skill"]) == s and hero.word_was["side"] == form and int(hero.word_was["idx"]) == k:
+		out["home"] = hero.word_back
+		if hero.word_back < 0.12:
+			out["color"] = Color.WHITE
+	return out
 
 
 func _empty(glow: bool) -> Dictionary:
@@ -1427,6 +1479,96 @@ func _plate_w(ps: Array) -> float:
 	return 20.0 + 4.0 + n + maxf(0.0, ps.size() - 1) * float(_data["sizes"]["piece_gap"]) + 4.0
 
 
+## (SWIPE AND HOLD) The edge of `r` gone round so far, `k` 0 to 1, clockwise from the middle of its top, `wide` pixels.
+func _round(r: Rect2, k: float, wide: float) -> void:
+	_rect(r.position.x, r.position.y, r.size.x, wide, T["edge"])
+	_rect(r.position.x, r.end.y - wide, r.size.x, wide, T["edge"])
+	_rect(r.position.x, r.position.y, wide, r.size.y, T["edge"])
+	_rect(r.end.x - wide, r.position.y, wide, r.size.y, T["edge"])
+	var left := k * (r.size.x + r.size.y) * 2.0
+	var half := r.size.x / 2.0
+	for side in 5:
+		var long: float = [half, r.size.y, r.size.x, r.size.y, half][side]
+		var on := clampf(left, 0.0, long)
+		left -= long
+		if on <= 0.0:
+			break
+		match side:
+			0: _rect(r.position.x + half, r.position.y, on, wide, T["accent"])
+			1: _rect(r.end.x - wide, r.position.y, wide, on, T["accent"])
+			2: _rect(r.end.x - on, r.end.y - wide, on, wide, T["accent"])
+			3: _rect(r.position.x, r.end.y - on, wide, on, T["accent"])
+			4: _rect(r.position.x, r.position.y, on, wide, T["accent"])
+
+
+## THE ROLL'S MARK: a small box with a turning arrow in it, its wait round its edge.
+const ROLL_MARK := 13.0
+const ROLL_SIGN := ["..###..", ".#...#.", "#.....#", "#......", "#...#..", ".#.###.", "..#####"]
+func _roll_mark(x: float, y: float, ready: float) -> void:
+	_box(x, y, ROLL_MARK, ROLL_MARK, T["slot"], T["edgeHi"])
+	var on := ready >= 1.0
+	for j in 7:
+		for i in 7:
+			if ROLL_SIGN[j][i] == "#":
+				_rect(x + 3 + i, y + 3 + j, 1, 1, T["accent"] if on else T["dim"])
+	if not on:
+		_round(Rect2(x, y, ROLL_MARK, ROLL_MARK), ready, 1.0)
+
+
+## THE LESSON OF SWIPE AND HOLD, once on a phone (kept beside the thumb's settings): as a new move's moment is written, two lines. It comes on a floor of a
+## dungeon with the big move open and nothing else at the top, and goes after LESSON_FOR, or once he has done both.
+const LESSON_FOR := 9.0
+var lesson_t := -1.0
+var _lesson_told = null
+var _lesson_was := [0, 0]
+
+
+func lesson_due() -> bool:
+	if not Aimed.has_move(hero) or not hero.move_open(2) or not hero.alive or hero.in_town or hero.scene_pace > 0.0:
+		return false
+	if _lesson_told == null:
+		var cf := ConfigFile.new()
+		_lesson_told = cf.load(SwipeHold.KEEP) == OK and cf.get_value("big", "told", false) == true
+		# (a check of something else is not taught)
+		if main._arg("shots") != "" and main._arg("lesson") == "":
+			_lesson_told = true
+	return not _lesson_told
+
+
+func _lesson_step(dt: float) -> void:
+	if lesson_t < 0.0:
+		lesson_t = 0.0
+		_lesson_was = [hero.roll.rolls if hero.roll != null else 0, hero.big.made if hero.big != null else 0]
+	lesson_t += dt
+	var both: bool = hero.roll != null and hero.roll.rolls > _lesson_was[0] and hero.big != null and hero.big.made > _lesson_was[1]
+	if lesson_t > LESSON_FOR or (both and lesson_t > 1.0):
+		_lesson_told = true
+		lesson_t = -1.0
+		var cf := ConfigFile.new()
+		cf.load(SwipeHold.KEEP)
+		cf.set_value("big", "told", true)
+		cf.save(SwipeHold.KEEP)
+
+
+func _lesson_card(top: float, W: float) -> float:
+	var name := Aimed.says(hero, "name")
+	var lines: Array = ["Swipe to roll.", "Swipe and keep your thumb down for %s." % name]
+	if _pad():
+		lines = ["Press A to roll.", "Hold A for %s. The right stick aims." % name]
+	elif not _touching():
+		lines = ["Press SPACE to roll.", "Hold SPACE for %s. The mouse aims." % name]
+	elif main._touch.mode == "one":
+		lines[1] = "Swipe, then tap at once, for %s." % name
+	var fade := clampf(minf(lesson_t / 0.18, (LESSON_FOR - lesson_t) / 0.4), 0.0, 1.0)
+	var bw := minf(W - 8.0, maxf(_width(lines[0]), _width(lines[1])) + 44.0)
+	var bx := floorf((W - bw) / 2.0)
+	_box(bx, top, bw, 42.0, Color(T["bg"], 0.92 * fade), Color(T["accent"], 0.92 * fade))
+	_text("HOW TO PLAY", floorf(W / 2.0), top + 4, Color(T["accent"], fade), {"align": "center", "font": "small"})
+	_text(lines[0], floorf(W / 2.0), top + 13, Color(T["text"], fade), {"align": "center", "shadow": Color(P["ink"], fade)})
+	_text(lines[1], floorf(W / 2.0), top + 26, Color(T["text"], fade), {"align": "center", "shadow": Color(P["ink"], fade)})
+	return top + 42.0
+
+
 ## THE LUNGE'S BUTTON (hud.ts): its picture, its words' pips, its wait, SPACE over it, its name with its words, the prompt's arrow.
 func _draw_dodge(ex: float, py: float, ps: float, ready: Dictionary, skills: Array, point: int, pulse: bool, ink: Color, W: float) -> void:
 	_slot(ex, py, ps, "ability:" + skills[2]["icon"], T["edgeHi"])
@@ -1436,13 +1578,20 @@ func _draw_dodge(ex: float, py: float, ps: float, ready: Dictionary, skills: Arr
 		_rect(ex + 1 + fi * 5, py + 1, 5, 5, ink)
 		_rect(ex + 2 + fi * 5, py + 2, 3, 3, Color(_data["word_color"][w]))
 		fi += 1
+	if hero.loadout.struck != null and int(hero.loadout.struck["skill"]) == 2 and hero.loadout.is_struck(2, hero.loadout.struck["side"], int(hero.loadout.struck["idx"])):
+		_ink_over(ex + 2, py - 4 if hero.loadout.struck["side"] == "front" else py + ps - 12, ps - 4, 16, hero.word_age)
 	var bi := 0
 	for w in hero.loadout.behinds(2):
 		_rect(ex + 1 + bi * 5, py + ps - 6, 5, 5, ink)
 		_rect(ex + 2 + bi * 5, py + ps - 5, 3, 3, Color(_data["word_color"][w]))
 		bi += 1
 	var lunge_cover := clampf(1.0 - float(ready["lunge"]), 0.0, 1.0)
-	if lunge_cover > 0.0:
+	if Aimed.ON:
+		# (HIS BIG MOVE: dim while it waits, its wait running round the button's edge, clockwise from the top)
+		if lunge_cover > 0.0:
+			_rect(ex + 1, py + 1, ps - 2, ps - 2, Color(P["black"], 0.62))
+			_round(Rect2(ex, py, ps, ps), 1.0 - lunge_cover, 2.0)
+	elif lunge_cover > 0.0:
 		_rect(ex + 1, py + 1, ps - 2, ceilf((ps - 2) * lunge_cover), Color(P["black"], 0.72))
 	if ready.has("max") and int(ready["max"][2]) > 1:
 		_text(str(int(ready["have"][2])), ex + ps - 2, py + ps - 7, P["white"], {"align": "right", "font": "small", "shadow": ink})
@@ -1488,6 +1637,8 @@ func _draw_dodge(ex: float, py: float, ps: float, ready: Dictionary, skills: Arr
 			var ny: float = py - 14 - 8 * (lines.size() - 1 - li)
 			for p in row:
 				nx += _text(p[0], nx, ny, p[1], {"font": "small", "shadow": ink}) + 3
+	if hero.shut_i == 2 or (hero.shut_back < 0.7 and hero.shut_was == 2):
+		_padlock(Rect2(ex, py, ps, ps))
 	if point == 2:
 		if pulse:
 			_rect(ex, py, ps, 1, T["accent"])
@@ -1518,9 +1669,21 @@ func _draw_plate(s: int, r: Rect2, pieces: Array, keys: Array, ready: Dictionary
 	# (a move that holds more than one charge: how many it has now, small, in its picture's corner: hud.ts maxCharges)
 	if ready.has("max") and int(ready["max"][s]) > 1:
 		_text(str(int(ready["have"][s])), r.position.x + 18, iy + 13, P["white"], {"align": "right", "font": "small", "shadow": ink})
+	# (THE TINKERER'S TURRETS, heroes/tinkerer_turrets.gd, on: how many stand, a lamp each along the foot of its picture; with all
+	# standing the first beats: the next tap blows the oldest up)
+	if s == 0 and hero.cls == "tinkerer" and hero.kit != null and hero.kit.TK.TINK_TURRETS:
+		var lit: int = hero.kit.turrets_up()
+		var most: int = int(hero.kit._C()["most"])
+		for k in most:
+			var lx := r.position.x + 2 + k * 6
+			_rect(lx, iy + 15, 5, 4, ink)
+			var beat: bool = k == 0 and lit >= most and fmod(Time.get_ticks_msec() / 1000.0, 0.3) < 0.15
+			_rect(lx + 1, iy + 16, 3, 2, P["white"] if beat else (T["accent"] if k < lit else T["edge"]))
 	_draw_phrase(pieces[s], r.position.x + 20 + PAD, r.position.y, PH, pulse)
 	# (with a finger: TAP and HOLD over the plates, hud.ts `gestures`)
 	_text(keys[s] if not _touching() or _pad() else ["TAP", "HOLD"][s], r.position.x + 1, r.position.y - 6, T["dim"], {"font": "small", "shadow": ink})
+	if hero.shut_i == s or (hero.shut_back < 0.7 and hero.shut_was == s):
+		_padlock(r)
 	if asked:
 		_arrow(r.position.x + floorf(r.size.x / 2.0), r.position.y - 8, T["accent"])
 
@@ -1662,7 +1825,111 @@ func _draw_phrase(ps: Array, x0: float, y: float, h: float, pulse: bool) -> void
 				var plus: Color = T["accent"] if glow else T["edge"]
 				_rect(x + 3, sy + 6, 5, 1, plus)
 				_rect(x + 5, sy + 4, 1, 5, plus)
+		if p.has("ink"):
+			_ink_over(x, y, float(p["w"]), h, float(p["ink"]))
+		elif p.has("home"):
+			_ink_off(x, y, float(p["w"]), h, float(p["home"]))
 		x += float(p["w"]) + float(_data["sizes"]["piece_gap"])
+
+
+# --- A BUTTON LOCKED (THE TURNKEY PAINTED ANEW, off: hero.gd `shut_i`) ---
+
+## Its picture dark, a chain across it from corner to corner, a padlock where they cross, and the seconds left, large. Off, the padlock falls open and drops away.
+const LOCK_SHUT := Rect2(0, 0, 13, 17)
+const LOCK_OPEN := Rect2(14, 0, 14, 17)
+## (held here: a picture let go of as soon as it is asked for is drawn as a white box)
+var _padlock_tex: Texture2D = null
+func _padlock(r: Rect2) -> void:
+	if _padlock_tex == null:
+		_padlock_tex = load("res://assets/hud/padlock_anew.png")
+	var tex := _padlock_tex
+	var mid := r.position + r.size / 2.0
+	if hero.shut_i < 0:
+		var t: float = hero.shut_back
+		var at := Vector2(mid.x - 7.0 + 10.0 * t, mid.y - 9.0 - 34.0 * t + 210.0 * t * t).round()
+		_ci.draw_texture_rect_region(tex, Rect2(at, LOCK_OPEN.size), LOCK_OPEN, Color(1, 1, 1, clampf((0.7 - t) / 0.2, 0.0, 1.0)))
+		if t < 0.18:
+			_rect(r.position.x, r.position.y, r.size.x, r.size.y, Color(1.0, 0.95, 0.8, 0.7 * (1.0 - t / 0.18)))
+		return
+	var age: float = hero.shut_age
+	var on := clampf(age / 0.12, 0.0, 1.0)
+	_rect(r.position.x + 1, r.position.y + 1, r.size.x - 2, r.size.y - 2, Color("#070512", 0.74 * on))
+	# (the chain drawn tight from both ends to the middle)
+	var jolt: float = roundf(sin(hero.shut_try * 70.0) * 2.0) if hero.shut_try < 0.22 else 0.0
+	var wide := minf(r.size.x, 78.0) / 2.0
+	for c in [Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1)]:
+		var from := mid + Vector2(c.x * (wide - 1.0), c.y * (r.size.y / 2.0 - 1.0))
+		var to := from.lerp(mid, on)
+		var n := maxi(2, int(from.distance_to(mid) / 2.6))
+		for i in int(n * on):
+			var p := (from.lerp(mid, (i + 0.5) / n) + Vector2(jolt * float(i) / n, 0)).round()
+			if i % 2 == 0:
+				_rect(p.x - 2, p.y - 1, 5, 4, Color("#0a0816"))
+				_rect(p.x - 1, p.y, 3, 2, Color("#a8bccb"))
+				_rect(p.x, p.y + 1, 1, 1, Color("#282e44"))
+			else:
+				_rect(p.x - 1, p.y - 1, 3, 4, Color("#0a0816"))
+				_rect(p.x, p.y, 1, 2, Color("#5a6a80"))
+	if age < 0.08:
+		return
+	var drop := maxf(0.0, 1.0 - (age - 0.08) / 0.09) * 14.0
+	var left := str(ceili(hero.shut_t))
+	var num := _width(left)
+	# (beside the lock where there is room, else under it)
+	var side := r.size.x > 44.0
+	var x0 := roundf(mid.x - (LOCK_SHUT.size.x + (num + 4.0 if side else 0.0)) / 2.0 + jolt)
+	var y0 := roundf(mid.y - 9.0 - drop - (0.0 if side else 3.0))
+	if side:
+		_rect(x0 - 2, mid.y - 9, LOCK_SHUT.size.x + num + 8, 18, Color("#070512", 0.7))
+	_ci.draw_texture_rect_region(tex, Rect2(Vector2(x0, y0), LOCK_SHUT.size), LOCK_SHUT)
+	if age < 0.24:
+		_rect(r.position.x, r.position.y, r.size.x, r.size.y, Color(1.0, 0.9, 0.7, 0.6 * (1.0 - age / 0.24)))
+	var gold := Color("#ffe08a")
+	if side:
+		_text(left, x0 + LOCK_SHUT.size.x + 4, roundf(mid.y - 4.0), gold, {"shadow": Color("#0a0816")})
+	else:
+		_text(left, mid.x, r.end.y - 7.0, gold, {"align": "center", "shadow": Color("#0a0816")})
+
+
+# --- A WORD STRUCK OUT (THE CENSOR PAINTED ANEW, off: loadout.gd `struck`) ---
+
+## (held here, as the padlock's is)
+var _ink_tex: Texture2D = null
+## One wet black bar over the word, drawn on it from left to right, `age` seconds ago; it drips.
+func _ink_over(x: float, y: float, w: float, h: float, age: float) -> void:
+	if _ink_tex == null:
+		_ink_tex = load("res://assets/fx/censor_anew_ink.png")
+	var tex := _ink_tex
+	var on := clampf(age / 0.13, 0.0, 1.0)
+	var m := y + floorf(h / 2.0)
+	var wide := (w + 11.0) * on
+	for row in [0, 4]:
+		_ci.draw_texture_rect_region(tex, Rect2(x - 5, m - 9, wide, 18), Rect2(0, row * 96, 768.0 * on, 96))
+	if on < 1.0:
+		return
+	var ink := Color("#05060e")
+	for i in 3:
+		var at := roundf(x + w * [0.12, 0.47, 0.8][i])
+		var slow: float = [1.0, 0.55, 0.8][i]
+		var u := fposmod(age * 0.42 * slow + i * 0.37, 1.0)
+		var long := 2.0 + minf(4.0, age * 1.5) * slow
+		_rect(at, m + 4, 1, roundf(long * (0.6 + 0.4 * u)), ink)
+		_rect(at - (1 if u > 0.6 else 0), m + 4 + roundf(long * (0.6 + 0.4 * u)), 2 if u > 0.6 else 1, 2, ink)
+		if u < 0.25 and age > 1.2:
+			_rect(at, m + 6 + long + roundf(120.0 * u * u), 1, 2, ink)
+
+
+## The word home again: the ink bursts off it.
+func _ink_off(x: float, y: float, w: float, h: float, age: float) -> void:
+	var c := Vector2(x + w / 2.0, y + h / 2.0)
+	for i in 22:
+		var a := fmod(absf(sin(i * 12.9898) * 43758.5453), 1.0)
+		var b := fmod(absf(sin(i * 78.233) * 12345.678), 1.0)
+		var from := Vector2(x + w * a, c.y + (b - 0.5) * 6.0)
+		var v := Vector2((a - 0.5) * 130.0, -40.0 - 70.0 * b)
+		var p := from + v * age + Vector2(0, 260.0) * age * age
+		var sz := roundf(lerpf(3.0, 1.0, age / 0.6)) + (1.0 if i % 4 == 0 else 0.0)
+		_rect(roundf(p.x), roundf(p.y), sz, sz, Color(Color("#05060e"), clampf((0.6 - age) / 0.15, 0.0, 1.0)))
 
 
 # --- WORD FOUND (hud.ts drawToast): the word just come by, at the top of the screen for a moment ---
@@ -1821,6 +2088,11 @@ func _banner_lines(b: Dictionary, W: float) -> void:
 		rows.append([9.0 * scale + 1.0, 12.0 + _width(l["how"]) * scale + 4.0 * scale + _width(l["what"]) * scale, l, scale, since])
 	var cw := _width(cap, "small")
 	var bh := 4.0 + 8.0 + 3.0
+	# (a line under them all: the ward-stone's hunt, quests_one_floor.gd)
+	var under: Array = PF.wrap(str(b.get("sub", "")), max_w) if str(b.get("sub", "")) != "" else []
+	for u in under:
+		cw = maxf(cw, _width(u))
+		bh += 9.0
 	for r in rows:
 		cw = maxf(cw, r[1])
 		bh += r[0]
@@ -1849,6 +2121,9 @@ func _banner_lines(b: Dictionary, W: float) -> void:
 			_text(l["how"], x + 12, y, T["good"] if l["done"] else (P["white"] if flash else T["accent"]), {"scale": scale, "shadow": P["ink"]})
 			_text(l["what"], x + 12 + hw + 4 * scale, y, T["good"] if l["done"] else P["white"], {"scale": scale, "shadow": P["ink"]})
 		y += r[0]
+	for u in under:
+		_text(u, cx, y + 1, T["text"], {"align": "center", "shadow": P["ink"]})
+		y += 9.0
 
 
 # --- THE BOSS'S NAME ACROSS THE SCREEN (ui/cards.ts drawBossCard) ---
@@ -1862,12 +2137,18 @@ const ENEMY_INK := Color("#0d0716")
 const NAME_AT := 1.0
 
 
+## (how large a name is: the largest that leaves `free` of the screen's width clear, 40 unless its card says: half of it either side)
+func card_scale(name: String, W: float) -> int:
+	var scale := 3
+	while scale > 1 and _width(name) * scale > W - float(card.get("free", 40)):
+		scale -= 1
+	return scale
+
+
 func _boss_card(W: float, H: float) -> void:
 	var n: String = card["name"]
 	var name := n.to_upper() if n.to_lower().begins_with("the ") else "THE " + n.to_upper()
-	var scale := 3
-	while scale > 1 and _width(name) * scale > W - 40:
-		scale -= 1
+	var scale := card_scale(name, W)
 	var w := _width(name) * scale
 	var h := 9.0 * scale
 	var t: float = card["t"] - NAME_AT
@@ -1966,14 +2247,16 @@ func _floor_card(W: float, H: float) -> void:
 	var x := cx - roundf(lw / 2.0)
 	var ly := y + h + 5.0
 	# (ENDLESS_CARD_SLIP: a dark slip under the lines below the name, so that they read over the floor and what lies on it)
-	if ENDLESS_CARD_SLIP and floor_card.has("warn"):
+	if ENDLESS_CARD_SLIP and (floor_card.has("warn") or floor_card.has("slip")):
 		var sw := lw + 56.0
-		var sh := (0.0 if no_level else 12.0) + 10.0
+		# (ONE RUN: past the last floor built the slip without the warning)
+		var sh := (0.0 if no_level else 12.0) + (10.0 if floor_card.has("warn") else 0.0)
 		if floor_card.has("hero"):
 			var hl: String = str(floor_card["hero"])
 			sw = maxf(sw, PF.width(hl.to_upper(), "small") + gap * hl.length() + 12.0)
 			sh += 12.0
-		sw = maxf(sw, _width(str(floor_card["warn"]).to_upper()) + 16.0)
+		if floor_card.has("warn"):
+			sw = maxf(sw, _width(str(floor_card["warn"]).to_upper()) + 16.0)
 		_rect(roundf(cx - sw / 2.0), ly - 4.0, roundf(sw), sh + 4.0, Color(STONE_INK, 0.72 * a))
 	for i in level.length():
 		var ch := level[i]
@@ -2022,12 +2305,31 @@ func _rule(x0: float, x1: float, y: float, c: Color, tip: Color) -> void:
 	_rect(tx - 2, ty, 5, 1, tip)
 
 
-## His three moves as the bar shows them: his class's own (hud.json skillsOf; tools/godot_hud.ts), the Warrior's where there is none.
+## His three moves as the bar shows them; SWIPE AND HOLD on, the third is his big move (aimed.gd says).
 func _skills() -> Array:
+	var out: Array = _skills_own()
+	if hero == null or not Aimed.has_move(hero):
+		return out
+	out = out.duplicate()
+	var third: Dictionary = (out[2] as Dictionary).duplicate()
+	third["name"] = Aimed.says(hero, "name").capitalize()
+	third["icon"] = Aimed.says(hero, "icon")
+	out[2] = third
+	return out
+
+
+## His three moves as the bar shows them: his class's own (hud.json skillsOf; tools/godot_hud.ts), the Warrior's where there is none.
+func _skills_own() -> Array:
 	var of: Dictionary = _data.get("skillsOf", {})
 	# (THE WARLOCK AS THE DEMON: its three on his buttons)
 	if hero != null and hero.kit != null and hero.kit.get("form") == "demon" and of.has(hero.cls + ":demon"):
 		return of[hero.cls + ":demon"]
+	# (THE DEMON, a hero of his own: heroes/demon.gd; the same three signs)
+	if hero != null and hero.cls == "demon" and of.has("warlock:demon"):
+		return of["warlock:demon"]
+	# (THE SIX NEW HEROES: heroes/six.gd)
+	if hero != null and Six.is_six(hero.cls):
+		return Six.hud_skills(hero.cls)
 	# (THE WARRIOR'S BATTLE AXE AND WARHAMMER: their three on his buttons once his tree picks one: hero.gd arm)
 	if hero != null and hero.cls == "warrior" and of.has("warrior:" + str(hero.weapon)):
 		return of["warrior:" + str(hero.weapon)]
@@ -2045,6 +2347,13 @@ func _skills() -> Array:
 		for i in 3:
 			var id: String = hero.loadout.id(i)
 			var base: Dictionary = of[hero.cls][i]
+			# (THE TINKERER'S TURRETS, heroes/tinkerer_turrets.gd, on: her tap by its new name)
+			if id == "contraption" and hero.kit != null and hero.kit.TK.TINK_TURRETS:
+				var tur: Dictionary = (info[id] as Dictionary).duplicate()
+				tur["name"] = hero.kit.TK.SKILL["contraption"]["name"]
+				tur["key"] = base["key"]
+				out.append(tur)
+				continue
 			if info.has(id) and id != base["id"]:
 				var d: Dictionary = (info[id] as Dictionary).duplicate()
 				d["key"] = "LEFT CLICK" if i == 0 else ("HOLD RIGHT CLICK" if float(d["channel"]) > 0.0 else "RIGHT CLICK")
@@ -2059,7 +2368,7 @@ func _skills() -> Array:
 
 ## The place's name at the top left, as it is shown (THE PRACTICE ROOM: its own, in the friend's cyan: hud.ts).
 func _place_name() -> String:
-	if main != null and main.get("practice") == true:
+	if main != null and main.get("practice") == true and not filmed:
 		return "Practice room"
 	# (THE PHONE'S WORDS: a floor by its own name, phone_words.gd place_of)
 	if preload("res://scripts/phone_words.gd").on() and main != null and main.map != null and not main.is_home(main.place) and str(main.map.title.get("name", "")) != "":

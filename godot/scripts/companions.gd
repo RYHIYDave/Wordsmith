@@ -14,6 +14,8 @@
 ## The picks are kept with his talents' picks (hero.gd `picks`: "pet:hunt", "pet:wild", "pet:collar"), so a save keeps them.
 extends Node
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const Words := preload("res://scripts/words.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
@@ -226,6 +228,13 @@ func _step(p: Dictionary, dt: float) -> void:
 		if float(p["act_t"]) >= 0.3:
 			p["act"] = "stand"
 		return
+	# (a boss's entrance holds him, scene_safe.gd: they stand and look on)
+	if hero.scene_on:
+		if p["act"] != "stand":
+			p["act"] = "stand"
+			p["act_t"] = 0.0
+		p["f"] = hero.face
+		return
 	if p["act"] == "bite":
 		if not p["did"] and float(p["act_t"]) >= float(C["bite"]["hit"]):
 			p["did"] = true
@@ -364,7 +373,7 @@ func _show(p: Dictionary) -> void:
 		return
 	var at: Vector2 = p["at"]
 	var come := clampf(float(p["act_t"]) / 0.3, 0.0, 1.0) if p["act"] == "arrive" else 1.0
-	s.texture = fr["tex"]
+	Ink.wear(s, fr["tex"])
 	s.offset = fr["offset"]
 	s.flip_h = fr["flip"]
 	s.scale = Vector2.ONE * float(fr["scale"])

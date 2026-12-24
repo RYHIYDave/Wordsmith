@@ -17,6 +17,8 @@
 ## his entry's (`gp`, act3/prince.gd chime_gap), and striking no further than they are drawn (`rc`).
 extends RefCounted
 
+## (THE PALACE'S SOLDIERS ANEW, off: theirs is asked first)
+const Guards := preload("res://scripts/palace_guards.gd")
 const Iso := preload("res://scripts/iso.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const M16 := preload("res://scripts/act3/marks16.gd")
@@ -24,6 +26,8 @@ const GW := preload("res://scripts/act3/garden_warn.gd")
 const FT := preload("res://scripts/act3/footman.gd")
 const OD := preload("res://scripts/act3/order.gd")
 const PC := preload("res://scripts/act3/prince.gd")
+## (THE PRINCE PAINTED ANEW, off: what he sends out shown by a file of its own: prince_anew_fx.gd)
+const PrinceFx := preload("res://scripts/prince_anew_fx.gd")
 
 const RED := Color("#5a0e12")
 const GILT := Color("#e0b860")
@@ -138,6 +142,11 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 
 
 static func stands(P, p: Dictionary) -> void:
+	if Guards.PALACE_GUARDS_ANEW and Guards.stands(P, p):
+		return
+	if PrinceFx.mine(str(p["a1"])):
+		PrinceFx.stands(load("res://scripts/act3/marks17.gd"), P, p)
+		return
 	var t: float = p["t"]
 	var src = p.get("src")
 	match str(p["a1"]):
@@ -149,9 +158,12 @@ static func stands(P, p: Dictionary) -> void:
 			var id := str(src.h2.acts()[src.h2.act["i"]]["id"])
 			var f: Vector2 = src.face
 			var name := ""
+			var flip := _flip(f)
 			var k := -1
 			if id == "footman:tray" and T >= float(FT.THROW["hit"]) and T < float(FT.THROW["catch"]):
-				name = "ft_tray_" + _view(f)
+				var as_he: Array = P.seen_as("ft_tray", _view(f), flip)
+				name = as_he[0]
+				flip = as_he[1]
 				k = floori((T - float(FT.THROW["hit"])) * 30.0)
 			elif id == "footman:fire" and T >= float(FT.SWING["hit"]):
 				name = "ft_fire_" + _view(f)
@@ -159,7 +171,7 @@ static func stands(P, p: Dictionary) -> void:
 			if name == "" or not P.has_film(name) or k >= int(P._fx["films"][name]["n"]):
 				_hide(p, "fx_stand")
 				return
-			P._film_one(p, "fx_stand", P._still(name, "stand", mini(k, int(P._fx["films"][name]["n"]) - 1)), src.world, src.world.x + src.world.y + 0.05, _flip(f))
+			P._film_one(p, "fx_stand", P._still(name, "stand", mini(k, int(P._fx["films"][name]["n"]) - 1)), src.world, src.world.x + src.world.y + 0.05, flip)
 		"order:show":
 			if not _alive(src) or src.h2 == null or not is_same(src.h2.act, p["act"]):
 				_hide(p, "fx_stand")
@@ -199,6 +211,9 @@ static func stands(P, p: Dictionary) -> void:
 
 static func draw(P, p: Dictionary) -> void:
 	var name := str(p["a1"])
+	if PrinceFx.mine(name):
+		PrinceFx.draw(P, p)
+		return
 	if name.ends_with(":warn"):
 		M16.draw(P, p)
 		return

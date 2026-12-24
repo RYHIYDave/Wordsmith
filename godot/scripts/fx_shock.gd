@@ -69,11 +69,16 @@ func seen(m: Object, amb: float, lit: bool) -> void:
 ## The tint it strobes (fx_figures.gd _state_tint, over any other state's on the frames it is lit): white for a blink on the beat;
 ## else the lightning word's yellow, lit on a little over half the frames, a fifteenth of a second each, now and then a bright one.
 func tint(m: Object) -> Color:
-	if fx.clock - beat_at < 0.1:
-		return Color(L.P["white"], 0.9)
 	var id: int = m.get_instance_id() % 997
 	var f := floori(fx.clock * 15.0)
 	var roll := L.hash2(id, f, 7)
+	if fx.Kit.ON:
+		# (the attack kit's: he is still seen in his own colours, lightning's pale violet over them now and then; never white from head to foot)
+		if fx.clock - beat_at < 0.05:
+			return Color("#e6dcff", 0.34)
+		return Color("#c8b8ff", 0.22 if roll < 0.12 else 0.12) if roll < 0.4 else Color(0, 0, 0, 0)
+	if fx.clock - beat_at < 0.1:
+		return Color(L.P["white"], 0.9)
 	if roll < 0.12:
 		return Color(L.P["lt4"], 0.6)
 	if roll < 0.55:
@@ -122,6 +127,11 @@ func _beat(e: Dictionary) -> void:
 		for k in n + 1:
 			drift = 0.0 if k == 0 or k == n else drift * 0.4 + L.rnd(-6, 6)
 			offs.append(drift)
+		if fx.kit.his():
+			fx.kit.pile("lightning").bolt(Vector2(fx.gx(a.x, a.y), fx.gy(a.x, a.y) - za) * 2.0, Vector2(fx.gx(b.x, b.y), fx.gy(b.x, b.y) - zb) * 2.0, 1.0, 0.2)
+			fx._flies("lightning", b.x, b.y, zb, 3.0)
+			fx.glow(b.x, b.y, 54.0, 0.18)
+			continue
 		var fork := PackedFloat32Array([float(2 + randi() % 4), L.rnd(-1, 1), L.rnd(6, 11)])
 		bolts.append({"x0": a.x, "y0": a.y, "z0": za, "x1": b.x, "y1": b.y, "z1": zb, "offs": offs, "fork": fork, "t": 0.0, "dur": 0.24})
 		fx.flash(b.x, b.y, zb, 0.5, 0.1, L.VOLT)
@@ -148,6 +158,9 @@ func _ground(e: Dictionary) -> void:
 	match str(e.get("state", "")):
 		"shock":
 			# the ground's charge climbs out of the floor into it, and the floor at its feet spits
+			if fx.kit.his():
+				fx.kit.pile("lightning").bolt(Vector2(fx.gx(x, y) + L.rnd(-6, 6), fx.gy(x, y)) * 2.0, Vector2(fx.gx(x, y), fx.gy(x, y) - z * 1.4) * 2.0, 0.6, 0.16)
+				return
 			var offs := PackedFloat32Array()
 			for k in 6:
 				offs.append(0.0 if k == 0 else L.rnd(-4, 4))
@@ -181,7 +194,8 @@ func draw_air(c: CanvasItem) -> void:
 	var t: float = fx.clock
 	var slot := floori(t * 20.0)
 	for m in shocked:
-		if not is_instance_valid(m) or m.dead or not m.visible:
+		# (the kit's arcs crawl over him: attack_pile.gd body)
+		if not is_instance_valid(m) or m.dead or not m.visible or fx.kit.his():
 			continue
 		var at: Vector2 = m.world
 		var cx: float = floorf(fx.gx(at.x, at.y) + 0.5)

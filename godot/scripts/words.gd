@@ -1313,7 +1313,8 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	var melds_b: Array = melds_on(behind)
 	# (one enemy at a time: a blade. A word that makes "the hit" bigger gives these a splash.)
 	var single: bool = def["kind"] in ["melee", "projectile", "summon"]
-	var lines: Array = [def["desc"]]
+	# (THE CARDS TELL THE TRUTH, cards_true.gd, its switch off: the move's line with the numbers the game gives)
+	var lines: Array = [preload("res://scripts/cards_true.gd").move(id, str(def["desc"]))]
 	# (the damage's element: the element word in front decides; failing that, the one behind)
 	var element := "phys"
 	# (A MELD OF TWO KINDS OF DAMAGE DEALS BOTH, meld_second: the other half's kind, "" where the hit is all of one)
@@ -1367,7 +1368,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		return k
 	var rk := func(side: Array, w: String) -> float: return (1.0 + step * (rank_in.call(side, w) - 1)) * st.call(side, w)
 	var rn := func(side: Array, w: String) -> String: return ["", "", " II", " III", " IV", " V"][rank_in.call(side, w)]
-	var dmg_mult: float = float(def["dmg"]) * (float(EVEN[id]) if EVEN_BASE and EVEN.has(id) else 1.0) * (1.0 + prim * float(D["primaryDmg"]) / 100.0)
+	var dmg_mult: float = float(def["dmg"]) * (float(EVEN[id]) if EVEN_BASE and EVEN.has(id) else float(def.get("even", 1.0))) * (1.0 + prim * float(D["primaryDmg"]) / 100.0)
 	# (what the move comes to with no word in it: `word_k`, below, what its words make of it)
 	var dmg_bare: float = dmg_mult
 	var size: float = d["area"]

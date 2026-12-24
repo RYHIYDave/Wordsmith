@@ -40,11 +40,20 @@ void fragment() {
 }
 """
 static var _ink: ShaderMaterial = null
+static var _others := {}
 static var _info = null
 static var _pal: Image = null
 
 
-static func ink() -> ShaderMaterial:
+## (`pal` "pal_robe": the teal of its rag the violet of a robe, for the Fleshmancer's own three: boss_cines/fleshmancer.gd)
+static func ink(pal := "pal") -> ShaderMaterial:
+	if pal != "pal":
+		if not _others.has(pal):
+			var other: ShaderMaterial = ink().duplicate()
+			other.set_shader_parameter("pal", load("%s/%s.png" % [DIR, pal]))
+			other.set_meta("dead2", true)
+			_others[pal] = other
+		return _others[pal]
 	if _ink == null:
 		var sh := Shader.new()
 		sh.code = COLOURS
@@ -55,8 +64,26 @@ static func ink() -> ShaderMaterial:
 	return _ink
 
 
+## The colours a sprite of theirs is shown in, its own where it has some (its meta "pal").
+static func own_ink(c: CanvasItem) -> ShaderMaterial:
+	return ink(c.get_meta("pal", "pal"))
+
+
 static func inked(c: CanvasItem) -> bool:
 	return c.material != null and c.material.has_meta("dead2")
+
+
+## The pictures of the kind `name` in its look `n`, kept by the floor's monsters.
+static func figure(mgr, baked: Script, name: String, n: int, who := ""):
+	var key := "dead_%s_%d" % [who if who != "" else name, n]
+	if not mgr._figures.has(key):
+		if _info == null:
+			_info = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json"))
+		var fig = baked.new(DIR, key, _info, false, true)
+		fig.name = name
+		fig.set_meta("dead2", key)
+		mgr._figures[key] = fig
+	return mgr._figures[key]
 
 
 ## One just made (monster.gd setup): its pictures the new ones, one of three looks by its number. The figure keeps the old one's NAME, so
@@ -68,15 +95,7 @@ static func dress(m) -> void:
 	var who := "bat" if str(m.art.name) == "bat4" else str(m.art.name)
 	if not who in KINDS or not str(m.kind) in KINDS:
 		return
-	var key := "dead_%s_%d" % [who, absi(hash(m.id)) % int(LOOKS.get(who, 1))]
-	if not m.mgr._figures.has(key):
-		if _info == null:
-			_info = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json"))
-		var fig = m.art.get_script().new(DIR, key, _info, false, true)
-		fig.name = m.art.name
-		fig.set_meta("dead2", key)
-		m.mgr._figures[key] = fig
-	m.art = m.mgr._figures[key]
+	m.art = figure(m.mgr, m.art.get_script(), m.art.name, absi(hash(m.id)) % int(LOOKS.get(who, 1)), who)
 	m.dead2 = {"n": absi(hash(m.id * 7 + 3)), "die": "die" if absi(hash(m.id * 13 + 5)) % 5 < 3 or m.kind in BIG else "die2", "was": -1.0, "blow": 0, "held": 0.0, "left": 0.0, "down": "", "slept": true, "run": 0.0, "at": 0.0}
 
 
@@ -88,7 +107,7 @@ static func shown(m) -> Dictionary:
 			m._sprite.material = null
 		return {}
 	if not inked(m._sprite):
-		m._sprite.material = ink()
+		m._sprite.material = own_ink(m._sprite)
 	var d: Dictionary = m.dead2
 	var list: String = m._list
 	var t: float = m._anim_t
@@ -210,14 +229,14 @@ static func tinted(S: Sprite2D, col: Color) -> void:
 
 static func untinted(S: Sprite2D) -> void:
 	if S.material.has_meta("tinted"):
-		S.material = ink()
+		S.material = own_ink(S)
 
 
 ## (what of it falls inside the blocks `pts`, six corners each, is not drawn: hide_clip.gd apply)
 static func clipped(S: CanvasItem, pts: PackedVector2Array) -> void:
 	if pts.is_empty():
 		if S.material.has_meta("cut"):
-			S.material = ink()
+			S.material = own_ink(S)
 		return
 	if not S.material.has_meta("cut"):
 		S.material = S.material.duplicate()

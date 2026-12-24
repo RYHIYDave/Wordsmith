@@ -24,7 +24,7 @@ var _next_volley := 0
 func _init(hero) -> void:
 	super(hero, "ranger")
 	# (THE RANGER'S TREE: Light Step, his roll holds three charges)
-	if h.has("lightstep") and not h.by_mana():
+	if h.has("lightstep") and not h.by_mana() and not (SwipeHold.on and Aimed.has_move(h)):
 		max_charges[2] = int(Talents.D["tune"]["lightStep"]["charges"])
 		charges[2] = max_charges[2]
 
@@ -32,7 +32,8 @@ func _init(hero) -> void:
 ## (his tree, on a change of his talents: Light Step's charges, three; two without)
 func talents_changed() -> void:
 	# (the roll's charges are a thing of cooldowns: when mana is the limit, one: game.ts refresh)
-	var most: int = 1 if h.by_mana() else (int(Talents.D["tune"]["lightStep"]["charges"]) if h.has("lightstep") else 2)
+	# (SWIPE AND HOLD on, his big move has one: aimed.gd)
+	var most: int = 1 if h.by_mana() or (SwipeHold.on and Aimed.has_move(h)) else (int(Talents.D["tune"]["lightStep"]["charges"]) if h.has("lightstep") else 2)
 	if most != max_charges[2]:
 		max_charges[2] = most
 		charges[2] = mini(charges[2], most)
@@ -65,7 +66,7 @@ func snipe_draw() -> Dictionary:
 
 
 func _step_own(dt: float) -> void:
-	if rally_t > 0.0:
+	if rally_t > 0.0 and not h.scene_on:
 		rally_t = maxf(0.0, rally_t - dt)
 	# (Steady Aim: how long he has stood still, not moving nor rolling: game.ts stillT)
 	still_t = 0.0 if (_was != Vector2.INF and h.world.distance_to(_was) > 0.001) or not move.is_empty() else still_t + dt
@@ -76,7 +77,7 @@ func _step_own(dt: float) -> void:
 
 ## A kill of his (game.ts talentKill): Windrunner, a roll back.
 func on_kill(_m) -> void:
-	if h.has("windrunner") and charges[2] < max_charges[2]:
+	if h.has("windrunner") and charges[2] < max_charges[2] and not Aimed.ON:
 		charges[2] += 1
 		cd[2] = float(h.loadout.r(2)["cooldown"]) if charges[2] < max_charges[2] else 0.0
 
@@ -282,7 +283,8 @@ func _lay_trap(i: int, at: Vector2, frac: float) -> void:
 
 
 func _step_traps(dt: float) -> void:
-	if h.monsters == null:
+	# (a boss's entrance holds him, scene_safe.gd: they lie as they are)
+	if h.monsters == null or h.scene_on:
 		return
 	for i in range(traps.size() - 1, -1, -1):
 		var t: Dictionary = traps[i]

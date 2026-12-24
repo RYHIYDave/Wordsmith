@@ -12,10 +12,11 @@ import { GRIP_SPEED, UNITS_PER_TILE } from '../art/moves3';
 import { bonesAt, elbowFor, solve } from '../art/skeleton';
 import type { Bones, Key3, Motion, Posed, V3 } from '../art/skeleton';
 import type { GameView } from '../art/skin';
+import { TINKERER_ANEW, calmHer } from '../art/tinkerer_anew';
 import { LAST } from './sculpt';
 import type { Drawn, Sculpt } from './sculpt';
 import { CONTRAPTION_PICK, CONTRAPTION_POSE, sculptContraptionBuild } from './sculpt_contraption';
-import { TINKERER_BODY, TINK_SWAY, bombSculpt, sculptTinkerer, tinkererStance } from './sculpt_tinkerer';
+import { TINKERER_BODY, TINK_SWAY, TINK_WRENCH, bombSculpt, sculptTinkerer, tinkererStance } from './sculpt_tinkerer';
 
 export const FR = 1 / 30;
 export const TINK_B = TINKERER_BODY;
@@ -443,6 +444,11 @@ const PONY_EASE_N = 16;
  * off her shoulder as far as the move has it.
  */
 export function drawTinkerAt(view: GameView, m: TinkMove, t: number, turn = 0): Drawn {
+  if (!TINKERER_ANEW.on) return drawOnce(view, m, t, turn);
+  const u = m.loops ? ((t % m.long) + m.long) % m.long : Math.max(0, Math.min(m.long, t));
+  return calmHer(m, `${view}|${turn}|${TINK_WRENCH.skin?.id ?? ''}`, u, m.long, m.loops, m.carry ? FR / 2 : m.loops ? 1 / TINKERER_ANEW.stand : FR, (v) => solve(TINK_B, tinkerPose(m.motion, v)), (v) => drawOnce(view, m, v, turn));
+}
+function drawOnce(view: GameView, m: TinkMove, t: number, turn: number): Drawn {
   const at = (u: number): number => (m.loops ? (((u % m.long) + m.long) % m.long) : Math.max(0, Math.min(m.long, u)));
   const headAt = (u: number): V3 => solve(TINK_B, tinkerPose(m.motion, at(u))).head;
   // (the wind of her going: the game's pace as she runs; as fast as a swipe carries her, as it does)

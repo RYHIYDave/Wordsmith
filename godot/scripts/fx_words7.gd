@@ -29,7 +29,10 @@
 ## below, at the foot (`Pictures`).
 extends RefCounted
 
+const Anew := preload("res://scripts/anew.gd")
+const Ink := preload("res://scripts/ink.gd")
 const Dead2 := preload("res://scripts/act1/dead2.gd")
+const Numbered := preload("res://scripts/numbered.gd")
 const DesertInk := preload("res://scripts/dunefolk/ink.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const Words := preload("res://scripts/words.gd")
@@ -2985,6 +2988,8 @@ func _taken_over(z: Dictionary, word: String, part: String) -> bool:
 func _draw_zones(floor: bool) -> void:
 	for z: Dictionary in view["zones"]:
 		var k := zone_w7(z)
+		if fx != null and fx.get("kit") != null and k != "mirror" and fx.kit.ON and fx.kit.zone(z) :
+			continue
 		if k == "" or (floor and _off(_sx(z["x"], z["y"]), _sy(z["x"], z["y"]), float(z["r"]) + 2.0)):
 			continue
 		if k == "thorns":
@@ -3700,6 +3705,12 @@ func _stands() -> Variant:
 
 ## A picture's pixels: its sheet's image, cut to its region (kept by sheet).
 func _image_of(tex: Texture2D) -> Image:
+	# (the giant Rat King's, whose dots are places in his colours; whose they are, its mark says: the giant Amalgamation's, amalgam_ink.gd)
+	if tex.has_meta("inked"):
+		var by = tex.get_meta("inked")
+		return load(by if by is String else "res://scripts/act2/ratking_ink.gd").colours_of(tex)
+	if Ink.listed(tex):
+		return Ink.image(tex)
 	if tex is AtlasTexture:
 		var at: AtlasTexture = tex
 		var sheet: Texture2D = at.atlas
@@ -4016,8 +4027,11 @@ func look_on(m, sprite: Sprite2D) -> void:
 			if a["word"] == "mirroring" and a["side"] == "monster" and not ids.is_empty() and int(ids[0]) == m.id and float(a["t"]) < 0.15:
 				tint = [Color("#ffd8e8"), 0.4 * (1.0 - float(a["t"]) / 0.15)]
 				break
+	# (one whose dots are places in a list of colours is tinted by its own look-up: anew.gd)
+	if Anew.listed(sprite):
+		Anew.strike(sprite, tint)
 	# (the prison's dead anew, whose pictures are numbers: tinted by their own shader, act1/dead2.gd)
-	if Dead2.inked(sprite):
+	elif Dead2.inked(sprite):
 		if tint != null:
 			Dead2.tinted(sprite, Color(tint[0], tint[1]))
 		else:
@@ -4026,16 +4040,22 @@ func look_on(m, sprite: Sprite2D) -> void:
 	elif sprite.material != null and sprite.material.has_meta("figure"):
 		if tint != null:
 			DesertInk.tinted(sprite, Color(tint[0], tint[1]))
+	# (any other whose pictures are numbers: looked up, then tinted; his own dresser puts his material back: numbered.gd)
+	elif tint != null and Numbered.list(sprite.material) != null:
+		sprite.material = Numbered.tinted(Numbered.list(sprite.material))
+		sprite.self_modulate = Color(tint[0], tint[1])
 	elif tint != null:
 		if _tint_mat == null:
 			var sh := Shader.new()
 			sh.code = TINT
-			_tint_mat = ShaderMaterial.new()
+			_tint_mat = Ink.shared(ShaderMaterial.new())
 			_tint_mat.shader = sh
 		sprite.material = _tint_mat
+		Ink.dress(sprite, sprite.texture)
 		sprite.self_modulate = Color(tint[0], tint[1])
-	elif sprite.material == _tint_mat and _tint_mat != null:
+	elif _tint_mat != null and Ink.base(sprite.material) == _tint_mat:
 		sprite.material = null
+		Ink.dress(sprite, sprite.texture)
 	# ONE CULLING CUT DOWN: held whole an instant, then in its two halves
 	var c = _cuts.get(m.get_instance_id())
 	if c != null:
@@ -4066,11 +4086,16 @@ func _cut_show(c: Dictionary, sprite: Sprite2D) -> void:
 		return
 	if since < 0.0 or c["src"] == null:
 		if sprite.texture != null:
-			var img := _image_of(sprite.texture)
-			if Dead2.inked(sprite):
+			var img: Image = Anew.picture(sprite) if Anew.listed(sprite) else _image_of(sprite.texture)
+			if Anew.listed(sprite) or sprite.texture.has_meta("inked") or Ink.listed(sprite.texture):
+				# (in its colours already)
+				pass
+			elif Dead2.inked(sprite):
 				img = Dead2.in_colour(img)
 			elif sprite.material != null and sprite.material.has_meta("figure"):
 				img = DesertInk.in_colour(img, sprite.material)
+			elif not sprite.texture.has_meta("inked") and Numbered.list(sprite.material) != null:
+				img = Numbered.coloured(img, Numbered.list(sprite.material))
 			if sprite.flip_h:
 				img.flip_x()
 			var dn := maxi(1, _ri(2.0 / maxf(0.01, sprite.scale.x)))
@@ -4093,7 +4118,7 @@ func _cut_show(c: Dictionary, sprite: Sprite2D) -> void:
 	node.position = sprite.position
 	var step := CUT_REST if since >= CUT_REST else _ri(since * 60.0) / 60.0
 	node.at = cut_fall(step, c["way"], c["halves"]["top"]["box"], c["halves"]["bot"]["box"])
-	node.modulate = sprite.self_modulate if sprite.material != _tint_mat else Color.WHITE
+	node.modulate = sprite.self_modulate if Ink.base(sprite.material) != _tint_mat and not (sprite.material != null and sprite.material.has_meta("numbers_tint")) else Color.WHITE
 	node.queue_redraw()
 
 

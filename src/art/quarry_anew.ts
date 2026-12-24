@@ -368,7 +368,7 @@ function banner(X: number, Y: number): void {
 }
 function brazier(X: number, Y: number): void {
   put((x, y, z) => { const a = x - X, b = y - Y; let q = mx(oct(a, b, 0.15 + (z - 0.72) * 0.55), 0.72 - z, z - 0.98); for (let k = 0; k < 3; k++) q = mn(q, capsule(a, b, z, [Math.cos(k * 2.1) * 0.1, Math.sin(k * 2.1) * 0.1, 0.78], [Math.cos(k * 2.1) * 0.3, Math.sin(k * 2.1) * 0.3, 0], 0.03, 0.03)); return q; }, (x, y, z) => (z > 0.93 && Math.hypot(x - X, y - Y) < 0.24 ? FIRE : IRON), [X - 0.36, Y - 0.36, 0, X + 0.36, Y + 0.36, 1], true, X + Y);
-  A.lamp(X, Y, 1.1, 1.2, 1, false);
+  A.lamp(X, Y, 1.1, 1.2, 1, { dark: true });
 }
 function tent(X: number, Y: number, along: 'x' | 'y'): void {
   const K = 0.84, V0 = turn(X, Y, along), V = (f: F3): F3 => V0((u, w, z) => f(u / K, w / K, z / K) * K), M = (f: F3): F3 => V0((u, w, z) => f(u / K, w / K, z / K));
@@ -450,7 +450,7 @@ function thing(t: Thing): void {
   const { x: X, y: Y, what } = t, s = Math.round(X * 31 + Y * 17), d = X + Y, along: 'x' | 'y' = h2(s, 90) < 0.5 ? 'x' : 'y';
   switch (what) {
     case 'brazier': return brazier(X, Y);
-    case 'campfire': put((x, y, z) => { const q = Math.hypot(x - X, y - Y), a = Math.atan2(y - Y, x - X); return mn(mx(ab(q - 0.34) - 0.09, z - 0.15, ab((((a / 6.2832) * 9 + 9) % 1) - 0.5) * 0.24 - 0.09), mx(q - 0.2, z - 0.1)); }, (x, y) => (Math.hypot(x - X, y - Y) < 0.22 ? FIRE : LIME), [X - 0.45, Y - 0.45, 0, X + 0.45, Y + 0.45, 0.2], false); A.lamp(X, Y, 0.18, 1.2, 1, false); return;
+    case 'campfire': put((x, y, z) => { const q = Math.hypot(x - X, y - Y), a = Math.atan2(y - Y, x - X); return mn(mx(ab(q - 0.34) - 0.09, z - 0.15, ab((((a / 6.2832) * 9 + 9) % 1) - 0.5) * 0.24 - 0.09), mx(q - 0.2, z - 0.1)); }, (x, y) => (Math.hypot(x - X, y - Y) < 0.22 ? FIRE : LIME), [X - 0.45, Y - 0.45, 0, X + 0.45, Y + 0.45, 0.2], false); A.lamp(X, Y, 0.18, 1.2, 1, { dark: true }); return;
     case 'banner': return banner(X, Y);
     case 'skulls':
       put((x, y, z) => mn(oct(x - X, y - Y, 0.045), mx(ab(x - X) - 0.38, oct(y - Y, z - 1.75, 0.035))), WOOD, [X - 0.4, Y - 0.06, 0, X + 0.4, Y + 0.06, 2.3], true, d);

@@ -1,0 +1,46 @@
+middling 12 fell 2 avg 148.7 worst 0.29
+  clap     21  12  57%
+  eyes     10   3  30%
+  legs     22  21  95%
+  out      79  62  78%
+  pass     23  15  65%
+  rush     35   3  9%
+  stab    331 143  43%
+  swarm    10   6  60%
+  tongue   41  19  46%
+  tumble   33  28  85%
+never 12 fell 4 avg 137.125 worst 0.218
+  clap     18  11  61%
+  eyes      8   8  100%
+  legs     20  20  100%
+  out      57  39  68%
+  pass     21  17  81%
+  rush     26   0  0%
+  stab    242 171  71%
+  swarm     8   8  100%
+  tongue   27  23  85%
+  tumble   26  25  96%
+mage middling 150 won 'gone': 10, 'open': 126, 'shut': 13
+mage middling 131 won 'gone': 10, 'open': 106, 'shut': 13
+mage never 110 won 'gone': 8, 'open': 87, 'shut': 13
+mage never 24 fell 'gone': 1, 'open': 23
+ranger middling 163 won 'gone': 10, 'open': 138, 'shut': 13
+ranger middling 159 won 'gone': 10, 'open': 134, 'shut': 13
+ranger never 170 won 'gone': 10, 'open': 144, 'shut': 13
+ranger never 47 fell 'gone': 2, 'open': 42, 'shut': 2
+warlock middling 128 won 'gone': 9, 'open': 104, 'shut': 13
+warlock middling 136 won 'gone': 9, 'open': 112, 'shut': 13
+warlock never 123 won 'gone': 10, 'open': 99, 'shut': 13
+warlock never 41 fell 'gone': 3, 'open': 38
+tinkerer middling 107 fell 'gone': 2, 'open': 102, 'shut': 2
+tinkerer middling 172 won 'gone': 10, 'open': 147, 'shut': 13
+tinkerer never 174 won 'gone': 10, 'open': 150, 'shut': 13
+tinkerer never 170 won 'gone': 10, 'open': 145, 'shut': 13
+warrior middling 147 won 'gone': 11, 'open': 121, 'shut': 13
+warrior middling 139 won 'gone': 10, 'open': 113, 'shut': 13
+warrior never 114 won 'gone': 11, 'open': 88, 'shut': 13
+warrior never 45 fell 'gone': 1, 'open': 42, 'shut': 2
+brawler middling 162 won 'gone': 10, 'open': 136, 'shut': 13
+brawler middling 31 fell 'gone': 1, 'open': 28, 'shut': 2
+brawler never 117 won 'gone': 11, 'open': 92, 'shut': 13
+brawler never 119 won 'gone': 10, 'open': 94, 'shut': 13

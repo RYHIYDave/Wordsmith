@@ -29,6 +29,26 @@ var _wave_t := 1.2
 var _wave_n := 0
 
 
+## (THE TEST PAGE's board, test_board.gd, on a tester's phone: no pack comes while he stands within BOARD_OFF tiles of it, nor till he has
+## been at it and gone, or has gone off the other way: what he came for is read first)
+const BOARD_OFF := 6.0
+var _been := false
+var _gone := false
+var _came := -1.0
+func _by_the_board() -> bool:
+	var b = main.practice_board
+	if b == null or not is_instance_valid(b):
+		return false
+	var d: float = hero.world.distance_to(b.AT)
+	if _came < 0.0:
+		_came = d
+	if d <= BOARD_OFF:
+		_been = true
+		return true
+	_gone = _gone or _been or d > _came + 2.0
+	return not _gone
+
+
 func _ready() -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/practice/monsters.json"))
 	Q = JSON.parse_string(FileAccess.get_file_as_string("res://assets/act1/quest610.json"))
@@ -44,6 +64,8 @@ func _process(dt: float) -> void:
 	if get_tree().paused:
 		return
 	_step_risers(dt)
+	if _by_the_board():
+		return
 	_wave_t -= dt
 	var alive := 0
 	for m in monsters.list:

@@ -373,6 +373,9 @@ func run(main, hero, _d: String) -> void:
 		var place := "floor%d" % f
 		var base: String = M._files_today(place)
 		for nm in NewFloor.layings(base):
+			# (`--laying=<name>`: that one alone, so that a floor's can be asked side by side)
+			if M._arg("laying") != "" and nm != M._arg("laying"):
+				continue
 			if NewFloor.HELD_BACK.has(nm):
 				continue
 			OS.set_environment("WS_LAYING", nm)

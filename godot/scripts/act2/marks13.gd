@@ -14,6 +14,8 @@ const GP := preload("res://scripts/act2/gp.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const FH := preload("res://scripts/act2/fieldhand.gd")
 const CT := preload("res://scripts/act2/carter.gd")
+const CitySmall := preload("res://scripts/city_small.gd")
+const CityTwo := preload("res://scripts/city_two.gd")
 
 const FLAME: Array[Color] = [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0")]
 const DUST: Array[Color] = [Color("#8a8472"), Color("#aaa48e"), Color("#c6bfa8")]
@@ -79,6 +81,9 @@ static func stands(P, p: Dictionary) -> void:
 			s.visible = false
 		return
 	var w := A1.beside(src.world, src.face, src.h2.act["hand"], q.x, q.y)
+	if not src.city.is_empty():
+		CitySmall.sickle_flies(P, p, w, q.z, t)
+		return
 	P._film_one(p, "fx_stand", P._still(name, "stand", i), w, w.x + w.y, _flip(src.face))
 
 
@@ -91,9 +96,9 @@ static func draw(P, p: Dictionary) -> void:
 			if src == null or not is_instance_valid(src) or src.h2 == null or src.h2.act == null:
 				return
 			var i := FH.curve_frame(src.h2.act["t"])
-			var name := "fh_curve_" + _view(src.face)
-			if i >= 0 and P.has_film(name):
-				P._film_pic(P, name, "floor", i, Iso.to_screen(src.world.x, src.world.y), _flip(src.face))
+			var as_he: Array = P.seen_as("fh_curve", _view(src.face), _flip(src.face))
+			if i >= 0 and P.has_film(as_he[0]):
+				P._film_pic(P, as_he[0], "floor", i, Iso.to_screen(src.world.x, src.world.y), as_he[1])
 		"carter:warn":
 			if not _acting(src, "carter:lashes"):
 				return
@@ -101,8 +106,14 @@ static func draw(P, p: Dictionary) -> void:
 			var T: float = src.h2.act["t"]
 			if T >= float(D["warn"][0]):
 				var o := _warn_from(src, src.h2.act["hand"])
+				if CityTwo.CITY_TWO_ANEW:
+					CityTwo.lash_warn(P, _spots(o, src.face), minf(1.0, (T - float(D["warn"][0])) / (float(D["cracks"][0]) - float(D["warn"][0]))), T - float(D["cracks"][0]), D["cracks"], float(D["r"]))
+					return
 				_lashes_warn(P, o, src.face, minf(1.0, (T - float(D["warn"][0])) / (float(D["cracks"][0]) - float(D["warn"][0]))))
 		"carter:crack":
+			if CityTwo.CITY_TWO_ANEW:
+				CityTwo.lash_cut(P, Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), t, CRACK_FOR)
+				return
 			_lash_crack(P, float(p["x"]), float(p["y"]), t)
 		"carter:drag":
 			if src != null and is_instance_valid(src) and src.h2 != null and int(src.h2.a1.get("grab", 0)) != 0:

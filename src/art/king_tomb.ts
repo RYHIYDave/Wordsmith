@@ -32,25 +32,25 @@ function day(c: RGB, i: number, m: number): RGB {
   const g = c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2, sun = mn(1, mx(0, (i - 4) / 2));
   const shade: RGB = [c[0] * 0.8 + 46, c[1] * 0.8 + 38, c[2] * 0.62 + 46], k = m === MARBLE || m === FLAG || m === WATER ? 1 : 0.55;
   const gold: RGB = [g * 1.06 * k + c[0] * 1.02 * (1 - k) + 24, g * 0.95 * k + c[1] * 0.96 * (1 - k) + 14, g * 0.72 * k + c[2] * 0.76 * (1 - k)];
-  if (m === MIST) return [c[0] * 0.9 + 52, c[1] * 0.9 + 46, c[2] * 0.6 + 50];
+  if (m === MIST) return i > 5 ? [[176, 158, 150], [226, 200, 156], [252, 232, 184]][i - 6] as RGB : [c[0] * 0.95 + 50, c[1] * 0.9 + 44, c[2] * 0.62 + 62]; // (it is the sun that lies in the water)
   return [0, 1, 2].map((q) => mn(255, shade[q] * (1 - sun) + gold[q] * sun)) as RGB;
 }
 
 // --- how its floor and its stone are worked ---
 const slabs = new Map<number, Int16Array>();
 const M = 6;
-/** The floor's slabs: of two and three tiles, cut by halving. */
+/** The floor's slabs, in cells of half a tile: a tile each and nearly all alike, one in four of them halved, none larger (docs/audit/2026-12-23/scale/THE_SCALE.md). */
 function slab(i: number, j: number): Int16Array {
   const bi = Math.floor(i / M), bj = Math.floor((j + (bi & 1) * 3) / M), key = bi * 4096 + bj;
   let g = slabs.get(key);
   if (!g) {
     const G = (g = new Int16Array(M * M * 4));
     const go = (x: number, y: number, w: number, h: number, s: number): void => {
-      if (w <= 3 && h <= 3 && w * h <= 6 && (w * h > 2 || h2(s, key) < 0.9)) {
+      if (w <= 2 && h <= 2 && (w * h <= 2 || h2(s, key) < 0.76)) {
         for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) G.set([x, y, w, h], (b * M + a) * 4);
         return;
       }
-      const v = w === h ? h2(s, key, 1) < 0.5 : w > h, l = v ? w : h, c = l <= 2 ? 1 : l === 3 ? 1 + Math.floor(h2(s, key, 2) * 2) : 2 + Math.floor(h2(s, key, 2) * (l - 3));
+      const v = w === h ? h2(s, key, 1) < 0.5 : w > h, l = v ? w : h, c = l <= 3 ? 1 + Math.floor(h2(s, key, 2) * (l - 1)) : h2(s, key, 3) < 0.12 ? 3 : 2 * (1 + Math.floor(h2(s, key, 2) * (l / 2 - 1)));
       if (v) (go(x, y, c, h, s * 2), go(x + c, y, w - c, h, s * 2 + 1)); else (go(x, y, w, c, s * 2), go(x, y + c, w, h - c, s * 2 + 1));
     };
     go(0, 0, M, M, 1);
@@ -89,20 +89,24 @@ function brassHigh(u: number, v: number): number {
   if (u > 1.32 && u < 1.46 + 0.16 * ab(((v * 6 + 20.5) % 1) - 0.5) * 2 && a < 0.27) h = 0.23 - a * 0.2;
   return h;
 }
-function floorSkin(px: number, py: number, i: number, j: number): void {
+const G1 = 2;
+/** How a stone differs from the rest: one in eight by a tone, the others hardly. */
+const tone = (s: number): number => (s < 0.0625 ? -0.62 : s > 0.9375 ? 0.62 : (s - 0.5) * 0.3);
+function floorSkin(px0: number, py0: number, i0: number, j0: number): void {
+  let px = px0 * G1, py = py0 * G1; const i = Math.floor(px), j = Math.floor(py);
   const bi = Math.floor(i / M), jj = j + (bi & 1) * 3, bj = Math.floor(jj / M), g = slab(i, j), q = ((jj - bj * M) * M + (i - bi * M)) * 4;
   const ax = bi * M + g[q], ay = bj * M + g[q + 1] - (bi & 1) * 3, w = g[q + 2], h = g[q + 3], fx = px - ax, fy = py - ay;
   const s = h2(ax, ay, 3), ed = mn(fx, fy, w - fx, h - fy);
-  const chip = 0.03 + 0.05 * mx(0, noise(px * 3.1, py * 3.1, 7) - 0.62) * 4;
-  let v = (s - 0.5) * 0.9 + (noise(px * 0.3, py * 0.3, 2) - 0.5) * 0.3;
+  const chip = (0.026 + 0.04 * mx(0, noise(px * 3.1, py * 3.1, 7) - 0.62) * 4) * G1;
+  let v = tone(s) + (noise(ax * 0.21, ay * 0.21, 2) - 0.5) * 0.9; // (a slab is of one tone; its neighbours are near it, so that the large patches are made of whole slabs)
   S.m = FLAG;
-  if (ed < chip) { v -= 1.35; if (noise(px * 0.7, py * 0.7, 8) > 0.78) S.m = MOSS, (v += 0.7); }
-  else if (fx < chip + 0.035 || h - fy < chip + 0.035) v += 0.75; // (the edge toward the moon)
-  else if (w - fx < chip + 0.03 || fy < chip + 0.03) v -= 0.55;
+  if (ed < chip) { v -= 1.05; if (noise(px * 0.7, py * 0.7, 8) > 0.78) S.m = MOSS, (v += 0.7); }
+  else if (fx < chip + 0.03 * G1 || h - fy < chip + 0.03 * G1) v += 0.6; // (the edge toward the moon)
+  else if (w - fx < chip + 0.024 * G1 || fy < chip + 0.024 * G1) v -= 0.4;
   else {
-    v += ((fx / w - 0.5) * 0.7 - (fy / h - 0.5) * 0.45) * 0.9; // (worn hollow)
-    if (s > 0.8) { const cr = ab(fy - h * 0.5 - (noise(px * 2.3, ax, 5) - 0.5) * 0.9 - (fx - w / 2) * (s - 0.9) * 6); if (cr < 0.018) v -= 1.5; else if (cr < 0.045) v += 0.5; }
+    if (s > 0.8 && s < 0.89) { const cr = ab(fy - h * 0.5 - (noise(px * 2.3, ax, 5) - 0.5) * 0.9 - (fx - w / 2) * (s - 0.85) * 9); if (cr < 0.018) v -= 1.5; else if (cr < 0.045) v += 0.5; }
   }
+  px = px0; py = py0;
   if (noise(px * 0.38 + 9, py * 0.38, 12) > 0.6 && S.m === FLAG) { v -= 0.12; S.gloss = 0.12; }
   S.v = v;
   for (const b of brasses) {
@@ -117,25 +121,27 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
     S.gloss = 0;
     return;
   }
-  if (sunk[j * A.W + i]) {
+  if (sunk[j0 * A.W + i0]) {
     let k = 9;
     for (const p of pools) if (ab(px - p.x) < 7 && ab(py - p.y) < 7) k = mn(k, Math.hypot((px - p.x) / p.rx, (py - p.y) / p.ry) + (noise(px * 1.1, py * 1.1, p.s) - 0.5) * 0.5);
     S.water = k;
     if (k < 1.12) { S.v -= 0.9; S.gloss = 0.6; }
   }
 }
+/** DRESSED STONE at (u along it, z up): courses 11 dots high, blocks of half a tile to a tile; under the edge a little larger. `left`: which end the moon is on. */
+function course(u: number, z: number, left: boolean): number {
+  const deep = z < 0, ch = deep ? 0.36 : 0.29, c = Math.floor(z / ch), len = (deep ? 0.75 : 0.56) + 0.3 * h2(c, 3, 11), q = u / len + h2(c, 5, 12), b = Math.floor(q);
+  const fu = (q - b) * len, fv = z - c * ch, j = 0.02 + 0.04 * mx(0, noise(u * 3, z * 3, 14) - 0.66) * 3, v = tone(h2(b, c, 13));
+  return v + (mn(fu, len - fu, fv, ch - fv) < j ? -1.05 : ch - fv < j + 0.03 ? 0.55 : fv < j + 0.02 ? -0.3 : (left ? fu : len - fu) < j + 0.03 ? 0.4 : 0);
+}
+/** The same on a thing that stands by itself, up to `top`: its two sides are one run of stones round its corner. */
+const coursed = (top: number): F3 => (x, y, z) => (z > top - 0.02 || z < 0.01 ? 0 : course(x + y, z, true));
 function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny: number, nz: number, what: number): void {
   let v = 0;
   const up = nz > 0.75;
   if (what !== 3 && !Number.isNaN(u)) {
     // DRESSED STONE: courses, each block's edges
-    const deep = pz < 0, ch = deep ? 0.86 : 0.62, c = Math.floor(pz / ch), len = (deep ? 1.9 : 1.25) + 0.7 * h2(c, 3, 11), q = u / len + h2(c, 5, 12), b = Math.floor(q);
-    const fu = (q - b) * len, fv = pz - c * ch, j = 0.022 + 0.05 * mx(0, noise(u * 3, pz * 3, 14) - 0.66) * 3;
-    v += (h2(b, c, 13) - 0.5) * 0.9;
-    if (mn(fu, len - fu, fv, ch - fv) < j) v -= 1.3;
-    else if (ch - fv < j + 0.04) v += 0.8;
-    else if (fv < j + 0.035) v -= 0.5;
-    else if (ny > 0.5 ? fu < j + 0.03 : len - fu < j + 0.03) v += 0.45;
+    v += course(u, pz, ny > 0.5);
     // water has run down it: dark streaks, moss where they end
     const st = noise(u * 2.6, 3.3, 16) * 0.75 + noise(u * 8, pz * 0.4, 17) * 0.25;
     if (st > 0.66) { v -= 0.55; S.gloss = 0.4; if (pz < 0.55 + st * 0.6 && noise(u * 5, pz * 5, 18) > 0.58) (S.m = MOSS), (v += 0.6); }
@@ -143,7 +149,12 @@ function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny
     v += (noise(px * 3 + pz * 2, py * 3 - pz * 2, 19) - 0.5) * 0.5 + 0.25;
     if (up && what !== 3 && noise(px * 2.1, py * 2.1, 20) > 0.8) (S.m = MOSS), (v -= 0.2);
   }
-  if (up && what === 2) { v += 0.3 + (h2(Math.floor((px + py) * 0.8), Math.floor(px - py), 21) - 0.5) * 0.7; if (noise(px * 1.1, py * 1.1, 22) + (noise(px * 7, py * 7, 26) - 0.5) * 0.6 > 0.86) (S.m = MOSS), (v += (noise(px * 9, py * 9, 28) - 0.4) * 1.6); }
+  if (up && what === 2) {
+    // (a wall's head: coping stones of half a tile)
+    const a = px * 2, b = py * 2, i = Math.floor(a), j = Math.floor(b);
+    v += 0.3 + tone(h2(i, j, 21)) * 0.8 - (mn(a - i, b - j) < 0.07 ? 0.5 : 0);
+    if (noise(px * 1.1, py * 1.1, 22) + (noise(px * 7, py * 7, 26) - 0.5) * 0.6 > 0.86) (S.m = MOSS), (v += (noise(px * 9, py * 9, 28) - 0.4) * 1.6);
+  }
   S.v = v;
 }
 const SKIN: Skin = {
@@ -204,17 +215,17 @@ function bays(face: 'x' | 'y', p: number, a: number, b: number): void {
   const put = (f: F3, m: A.Obj['m'], u0: number, w0: number, z0: number, u1: number, w1: number, z1: number): void => { A.add({ f: T(f), m, box: A.faceBox(face, p, u0, w0, z0, u1, w1, z1) }); };
   const hAt = (u: number): number => { const q = mx(a, mn(b - 1, Math.floor(u))); return face === 'y' ? A.wallHeight(q, p - 1) : A.wallHeight(p - 1, q); };
   const mid = (a + b) / 2, half = (b - a) / 2, boss = face === 'y' ? inBoss(mid, p) : inBoss(p, mid);
-  const plinth = boss ? 0.24 : 0.42;
-  put((u, w, z) => mx(ab(u - mid) - half, w - 0.12 + mx(0, z - plinth + 0.12) * 0.8, -w - 0.3, z - plinth), MARBLE, a, 0, 0, b, 0.12, plinth);
-  put((u, w, z) => (h2(Math.floor(u * 1.5), p, 31) < 0.2 ? 0.2 : mx(ab(u - mid) - half, w - 0.05 - mx(0, z - (boss ? 1.75 : 2.66)) * 0.6, -w - 0.3, ab(z - (boss ? 1.87 : 2.78)) - 0.11)), MARBLE, a, 0, boss ? 1.7 : 2.6, b, 0.17, boss ? 2 : 2.92);
+  const plinth = boss ? 0.24 : 0.3;
+  put((u, w, z) => mx(ab(u - mid) - half, w - 0.09 + mx(0, z - plinth + 0.1) * 0.8, -w - 0.3, z - plinth), MARBLE, a, 0, 0, b, 0.12, plinth);
+  put((u, w, z) => (h2(Math.floor(u * 1.5), p, 31) < 0.2 ? 0.2 : mx(ab(u - mid) - half, w - 0.04 - mx(0, z - (boss ? 1.8 : 2.7)) * 0.6, -w - 0.3, ab(z - (boss ? 1.87 : 2.78)) - 0.07)), MARBLE, a, 0, boss ? 1.7 : 2.6, b, 0.17, boss ? 2 : 2.92);
   if (boss) {
     // THE WARDEN'S HALL: his cells below (cellsIn), and over them the kings he keeps, each in irons
-    for (let c = a + 1.5; c < b - 1; c += 2.6) {
+    for (let c = a + 1.5; c < b - 1; c += 2.1) {
       if (hAt(c) < 3.7 || h2(Math.round(c * 3), p, 71) < 0.25) continue;
-      const nw = 0.46;
-      A.carve(T((u, w, z) => mx(ab(u - c) - nw, -w - 0.5, 2.02 - z, z > 3.05 ? Math.hypot(u - c, z - 3.05) - nw : -1)), A.faceBox(face, p, c - 0.6, -0.6, 2, c + 0.6, 0.2, 3.6));
-      put((u, w, z) => king(((u - c) * (face === 'x' ? -1 : 1)) / 0.78, (w + 0.2) / 0.78, (z - 2.02) / 0.78, 0) * 0.78, MARBLE, c - 0.4, -0.45, 2.02, c + 0.4, 0.15, 3.4);
-      put((u, w, z) => chain(u, w, z, [c - 0.5, 0.06, 3.1], [c + 0.45, 0.06, 2.45], 0.06), IRON, c - 0.6, -0.05, 2.3, c + 0.6, 0.2, 3.2);
+      const nw = 0.4;
+      A.carve(T((u, w, z) => mx(ab(u - c) - nw, -w - 0.5, 2.02 - z, z > 2.9 ? Math.hypot(u - c, z - 2.9) - nw : -1)), A.faceBox(face, p, c - 0.6, -0.6, 2, c + 0.6, 0.2, 3.6));
+      put((u, w, z) => king(((u - c) * (face === 'x' ? -1 : 1)) / 0.7, (w + 0.2) / 0.7, (z - 2.02) / 0.7, 0) * 0.7, MARBLE, c - 0.4, -0.45, 2.02, c + 0.4, 0.15, 3.4);
+      put((u, w, z) => chain(u, w, z, [c - 0.44, 0.05, 2.95], [c + 0.4, 0.05, 2.4], 0.042), IRON, c - 0.6, -0.05, 2.3, c + 0.6, 0.2, 3.2);
     }
     return;
   }
@@ -223,45 +234,49 @@ function bays(face: 'x' | 'y', p: number, a: number, b: number): void {
     const c = a + i * wide, top = mn(hAt(c - 0.5), hAt(c + 0.5)) + 0.15;
     put((u, w, z) => {
       const g = ab(u - c);
-      return mn(mx(g - 0.27, w - 0.2, -w - 0.2, z - top, (g + w) * 0.7071 - 0.3), mx(g - 0.36, w - 0.3, -w - 0.2, z - 0.52 + mx(0, w - 0.2) * 0.8), mx(g - 0.29 - mx(0, z - 2.5) * 0.35, w - 0.23 - mx(0, z - 2.5) * 0.35, -w - 0.2, ab(z - 2.72) - 0.22));
+      return mn(mx(g - 0.17, w - 0.14, -w - 0.2, z - top, (g + w) * 0.7071 - 0.2), mx(g - 0.23, w - 0.2, -w - 0.2, z - 0.36 + mx(0, w - 0.14) * 0.8), mx(g - 0.18 - mx(0, z - 2.6) * 0.35, w - 0.15 - mx(0, z - 2.6) * 0.35, -w - 0.2, ab(z - 2.74) - 0.14));
     }, MARBLE, c - 0.45, 0, 0, c + 0.45, 0.4, top);
     // (the vault's rib springs from it and is broken off)
-    if (top > 3.4) put((u, w, z) => mx(ab(u - c) - 0.13, ab(Math.hypot(w - 2.1, z - 2.7) - 2.0) - 0.15, w - 0.5 - h2(i, p, 3) * 0.45, 2.8 - z) * 0.9, MARBLE, c - 0.15, 0, 2.8, c + 0.15, 1.1, 5.2);
+    if (top > 3.4) put((u, w, z) => mx(ab(u - c) - 0.09, ab(Math.hypot(w - 2.1, z - 2.7) - 2.0) - 0.1, w - 0.5 - h2(i, p, 3) * 0.45, 2.8 - z) * 0.9, MARBLE, c - 0.15, 0, 2.8, c + 0.15, 1.1, 5.2);
   }
   for (let i = 0; i < n; i++) {
     const c = a + (i + 0.5) * wide, r = h2(Math.round(c), p, face === 'y' ? 17 : 23), flip = face === 'x' ? -1 : 1;
+    // (what stands in the wall at seven tenths, a man's own size; so of niches and of banners there are two to a bay)
+    const KB = 0.7, two = wide > 2.9 ? wide * 0.215 : 0;
+    const small = (c: number): Put => (f, m, u0, w0, z0, u1, w1, z1) => put((u, w, z) => f(c + (u - c) / KB, w / KB, z / KB) * KB, m, c + (u0 - c) * KB, w0 * KB, z0 * KB, c + (u1 - c) * KB, w1 * KB, z1 * KB);
+    const hollow = (c: number, f: F3, B: number[]): void => { A.carve(T((u, w, z) => f(c + (u - c) / KB, w / KB, z / KB) * KB), A.faceBox(face, p, c + (B[0] - c) * KB, B[1] * KB, B[2] * KB, c + (B[3] - c) * KB, B[4] * KB, B[5] * KB)); };
     const what = wide < 2.6 || hAt(c) < 2.9 ? 'plain' : r < 0.36 ? 'king' : r < 0.56 ? 'tomb' : r < 0.72 ? 'bone' : r < 0.86 ? 'banner' : 'root';
-    if (what === 'king' || what === 'bone') {
-      const nw = 0.62, bone = what === 'bone' ? 1 : 0;
-      A.carve(T((u, w, z) => mx(ab(u - c) - nw, -w - 0.62, 0.5 - z, z > 1.85 ? Math.hypot(u - c, z - 1.85) - nw : -1)), A.faceBox(face, p, c - 0.7, -0.7, 0.4, c + 0.7, 0.2, 2.6));
-      put((u, w, z) => mx(ab(Math.hypot(ab(u - c), z > 1.85 ? z - 1.85 : 0) - nw - 0.09) - 0.09, w - 0.08, -w - 0.1, 0.5 - z, z - 2.6), MARBLE, c - 0.85, 0, 0.5, c + 0.85, 0.1, 2.6);
-      put((u, w, z) => king((u - c) * flip, w + 0.24, z - 0.5, bone), bone ? (_x, _y, z) => (z > 1.86 && z < 2.05 ? BONE : z > 2.05 ? BRONZE : z > 1.45 || z < 0.9 ? IRON : BONE) : MARBLE, c - 0.45, -0.5, 0.5, c + 0.45, 0.2, 2.3);
-      put((u, w, z) => mn(chain(u, w, z, [c - 0.6, 0.06, 1.75], [c + 0.34, 0.03, 1.22], 0.055), chain(u, w, z, [c + 0.6, 0.06, 1.6], [c - 0.34, 0.03, 1.02], 0.055)), IRON, c - 0.7, -0.1, 0.9, c + 0.7, 0.2, 1.9);
+    if (what === 'king' || what === 'bone') for (const s of two ? [-1, 1] : [0]) {
+      const at = c + s * two, put = small(at), nw = 0.62, bone = what === 'bone' || h2(Math.round(at * 5), p, 29) < 0.2 ? 1 : 0;
+      hollow(at, (u, w, z) => mx(ab(u - at) - nw, -w - 0.62, 0.5 - z, z > 1.85 ? Math.hypot(u - at, z - 1.85) - nw : -1), [at - 0.7, -0.7, 0.4, at + 0.7, 0.2, 2.6]);
+      put((u, w, z) => mx(ab(Math.hypot(ab(u - at), z > 1.85 ? z - 1.85 : 0) - nw - 0.09) - 0.09, w - 0.08, -w - 0.1, 0.5 - z, z - 2.6), MARBLE, at - 0.85, 0, 0.5, at + 0.85, 0.1, 2.6);
+      put((u, w, z) => king((u - at) * flip, w + 0.24, z - 0.5, bone), bone ? (_x, _y, z0) => { const z = z0 / KB; return z > 1.86 && z < 2.05 ? BONE : z > 2.05 ? BRONZE : z > 1.45 || z < 0.9 ? IRON : BONE; } : MARBLE, at - 0.45, -0.5, 0.5, at + 0.45, 0.2, 2.3);
+      put((u, w, z) => mn(chain(u, w, z, [at - 0.6, 0.06, 1.75], [at + 0.34, 0.03, 1.22], 0.055), chain(u, w, z, [at + 0.6, 0.06, 1.6], [at - 0.34, 0.03, 1.02], 0.055)), IRON, at - 0.7, -0.1, 0.9, at + 0.7, 0.2, 1.9);
     } else if (what === 'tomb') {
-      const nw = 1.28;
-      A.carve(T((u, w, z) => mx(ab(u - c) - nw, -w - 0.85, 0.12 - z, z > 1.0 ? Math.hypot(u - c, (z - 1.0) * 1.05) - nw : -1)), A.faceBox(face, p, c - 1.4, -0.9, 0.1, c + 1.4, 0.2, 2.5));
+      const nw = 1.28, put = small(c);
+      hollow(c, (u, w, z) => mx(ab(u - c) - nw, -w - 0.85, 0.12 - z, z > 1.0 ? Math.hypot(u - c, (z - 1.0) * 1.05) - nw : -1), [c - 1.4, -0.9, 0.1, c + 1.4, 0.2, 2.5]);
       put((u, w, z) => mx(ab(Math.hypot(ab(u - c), z > 1 ? (z - 1) * 1.05 : 0) - nw - 0.11) - 0.11, w - 0.1, -w - 0.1, 0.42 - z, z - 2.6), MARBLE, c - 1.6, 0, 0.4, c + 1.6, 0.12, 2.6);
-      put((u, w, z) => chest(u - c, w + 0.32, z, 1.06, 0.36, 0.72), (_x, _y, z) => (z > 0.7 ? IRON : MARBLE), c - 1.2, -0.8, 0, c + 1.2, 0.16, 0.84);
+      put((u, w, z) => chest(u - c, w + 0.32, z, 1.06, 0.36, 0.72), (_x, _y, z) => (z > 0.7 * KB ? IRON : MARBLE), c - 1.2, -0.8, 0, c + 1.2, 0.16, 0.84);
       put((u, w, z) => lying((u - c) * flip, w + 0.32, z - 0.83), MARBLE, c - 1.05, -0.7, 0.83, c + 1.05, 0.05, 1.25);
       put((u, w, z) => tombChain((u - c) * flip, w + 0.32, z, -0.2, 1.22, 0.47), IRON, c - 0.6, -0.85, 0, c + 0.6, 0.45, 1.35);
-    } else if (what === 'banner') banner(put, c, p);
-    else if (what === 'root') rootFall(face, p, c);
+    } else if (what === 'banner') for (const s of two ? [-1, 1] : [0]) banner(put, c + s * two, p);
+    else if (what === 'root') rootFall(face, p, c, hAt);
   }
 }
 type Put = (f: F3, m: A.Obj['m'], u0: number, w0: number, z0: number, u1: number, w1: number, z1: number) => void;
 function banner(put: Put, c: number, p: number): void {
   put((u, w, z) => {
-    const g = u - c, tear = 1.0 + 0.32 * noise(u * 7, p, 3) + (h2(Math.floor(u * 9), p, 4) < 0.25 ? 0.35 : 0);
-    return mx(ab(g) - 0.62, ab(w - 0.12 - 0.035 * Math.sin(g * 11 + z * 1.2) * mn(1, 2.7 - z)) - 0.02, z - 2.62, tear - z) * 0.75;
-  }, (_x, _y, z) => (ab(z - 1.42) < 0.05 || ab(z - 2.4) < 0.04 ? BONE : CLOTH), c - 0.7, 0, 1, c + 0.7, 0.22, 2.7);
-  put((u, w, z) => mx(ab(u - c) - 0.75, oct(w - 0.13, z - 2.64, 0.04)), BRONZE, c - 0.8, 0, 2.5, c + 0.8, 0.2, 2.75);
+    const g = u - c, tear = 1.12 + 0.24 * noise(u * 9, p, 3) + (h2(Math.floor(u * 12), p, 4) < 0.25 ? 0.24 : 0);
+    return mx(ab(g) - 0.43, ab(w - 0.1 - 0.026 * Math.sin(g * 15 + z * 1.6) * mn(1, 2.5 - z)) - 0.018, z - 2.44, tear - z) * 0.75;
+  }, (_x, _y, z) => (ab(z - 1.5) < 0.036 || ab(z - 2.28) < 0.03 ? BONE : CLOTH), c - 0.5, 0, 1.1, c + 0.5, 0.18, 2.5);
+  put((u, w, z) => mx(ab(u - c) - 0.52, oct(w - 0.1, z - 2.46, 0.03)), BRONZE, c - 0.55, 0, 2.4, c + 0.55, 0.16, 2.52);
 }
-/** ROOTS, thick as a man, through the wall's head and down over it; they fork, and end along its foot. */
-function rootFall(face: 'x' | 'y', p: number, c: number): void {
+/** ROOTS, thick as a man's thigh, through the wall's head and down over it; they fork, and end along its foot. */
+function rootFall(face: 'x' | 'y', p: number, c: number, head: (u: number) => number): void {
   const T = A.onFace(face, p), L: Limb[] = [];
   const go = (u: number, w: number, z: number, r: number, du: number, seed: number, depth: number, ends: number): void => {
     let ra = r;
-    for (let i = 0; i < 16 && ra > 0.035; i++) {
+    for (let i = 0; i < 16 && ra > 0.024; i++) {
       const down = z > 0.22, sway = Math.sin(i * 1.15 + seed) * 0.24;
       const nu = u + (down ? du * 0.24 + sway : du * (0.42 + 0.12 * h2(i, seed, 1)));
       const nz = down ? mx(0.02 + ra * 0.2, z - 0.4 - h2(i, seed, 2) * 0.16) : mx(-0.02, ra * 0.25);
@@ -273,15 +288,22 @@ function rootFall(face: 'x' | 'y', p: number, c: number): void {
     }
   };
   const s = Math.round(c * 13 + p * 7);
-  go(c - 0.5, -0.35, 4.3, 0.3, 0.55, s, 0, 2.1);
-  go(c + 0.75, -0.3, 4.0, 0.2, -0.7, s + 5, 0, 2.9);
-  go(c + 0.2, -0.2, 3.6, 0.11, 0.3, s + 9, 2, 1.6);
+  // (each lies over the wall's head and bends down its face)
+  const over = (u: number, r: number, du: number, seed: number, depth: number, ends: number): void => {
+    const h = head(u);
+    L.push({ a: [u - du * 0.3, -0.7, h - r * 0.3], b: [u, -0.12, h + r * 0.45], ra: r * 0.8, rb: r }, { a: [u, -0.12, h + r * 0.45], b: [u, 0.05 + r * 0.6, h - 0.1], ra: r, rb: r });
+    go(u, 0.05 + r * 0.6, h - 0.1, r, du, seed, depth, ends);
+  };
+  // (one great one and two thin ones that go their own ways: several alike that meet lower down read as a hand)
+  over(c - 0.15, 0.2, 0.12, s, 0, 2.0);
+  over(c - 1.15, 0.075, -0.2, s + 2, 2, 1.4);
+  over(c + 0.95, 0.1, 0.35, s + 4, 1, 1.7);
   let x0 = 1e9, x1 = -1e9, w1 = 0;
   for (const l of L) (x0 = mn(x0, l.a[0], l.b[0])), (x1 = mx(x1, l.a[0], l.b[0])), (w1 = mx(w1, l.a[1], l.b[1]));
   // (cut into stretches of a tile, so that a dot asks only those near it)
   for (let q = Math.floor(x0 - 0.4); q <= x1 + 0.4; q++) {
     const N = L.filter((l) => mn(l.a[0], l.b[0]) - l.ra < q + 1 && mx(l.a[0], l.b[0]) + l.ra > q);
-    if (N.length) A.add({ f: T((u, w, z) => limbs(N, u, w, z)), m: BARK, box: A.faceBox(face, p, q - 0.2, -0.6, 0, q + 1.2, w1 + 0.3, 4.7) });
+    if (N.length) A.add({ f: T((u, w, z) => limbs(N, u, w, z)), m: BARK, box: A.faceBox(face, p, q - 0.2, -0.95, 0, q + 1.2, w1 + 0.3, 4.9) });
   }
 }
 /** THE CELLS of the Warden's hall (where his entrance opens them: act1/warden2_hall.gd): an arch a tile wide, its dark, its bars. */
@@ -299,29 +321,31 @@ function cellsIn(): void {
 function archway(alongX: boolean, a: number, p: number): void {
   const T = A.onFace(alongX ? 'y' : 'x', p), c = a + 2.5, s = Math.round(a * 13 + p * 5), broken = h2(s, 3) < 0.4;
   const B = (u0: number, w0: number, z0: number, u1: number, w1: number, z1: number): number[] => A.faceBox(alongX ? 'y' : 'x', p, u0, w0, z0, u1, w1, z1);
+  // (flatter than half a circle: its crown a man and a half up, and all three tiles of the way free under it)
+  const KZ = 0.74, Z0 = 0.94;
   for (const q of [-1, 1]) {
-    const u0 = c + q * 1.86, top = broken && q > 0 ? 1.9 : 2.5;
-    A.add({ f: T((u, w, z) => mn(mx(ab(u - u0) - 0.36, ab(w + 0.5) - 0.4, z - top), mx(ab(u - u0) - 0.44, ab(w + 0.5) - 0.48, z - 0.4), mx(ab(u - u0) - 0.43, ab(w + 0.5) - 0.47, ab(z - 1.36) - 0.09))), m: MARBLE, stand: true, d: u0 + p - 0.5, box: B(u0 - 0.46, -1, 0, u0 + 0.46, 0, top + 0.05) });
+    const u0 = c + q * 1.75, top = broken && q > 0 ? 1.36 : 1.8;
+    A.add({ f: T((u, w, z) => mn(mx(ab(u - u0) - 0.25, ab(w + 0.5) - 0.36, z - top), mx(ab(u - u0) - 0.31, ab(w + 0.5) - 0.42, z - 0.28), mx(ab(u - u0) - 0.3, ab(w + 0.5) - 0.41, ab(z - Z0) - 0.06))), m: MARBLE, v: coursed(top), stand: true, d: u0 + p - 0.5, box: B(u0 - 0.33, -0.95, 0, u0 + 0.33, -0.05, top + 0.05) });
   }
   A.add({ f: T((u, w, z) => {
-    const r = Math.hypot(u - c, z - 1.42);
-    let d = mx(ab(r - 1.72) - 0.24, ab(w + 0.5) - 0.33, 1.42 - z);
+    const r = Math.hypot(u - c, (z - Z0) / KZ);
+    let d = mx((ab(r - 1.68) - 0.18) * KZ, ab(w + 0.5) - 0.31, Z0 - z);
     if (broken) d = mx(d, u - c - 0.5 - 0.3 * noise(z * 5, w * 5, s));
     // (its stones, each cut to the arch)
-    const an = Math.atan2(z - 1.42, u - c) * 3.6;
-    return d + (ab(an - Math.round(an)) > 0.46 ? 0.025 : 0);
-  }), m: MARBLE, stand: true, d: c + p - 0.3, box: B(c - 2, -0.9, 1.4, c + 2, -0.1, 3.45) });
+    const an = Math.atan2((z - Z0) / KZ, u - c) * 5.1;
+    return d + (ab(an - Math.round(an)) > 0.46 ? 0.02 : 0);
+  }), m: MARBLE, stand: true, d: c + p - 0.3, box: B(c - 1.9, -0.9, Z0 - 0.02, c + 1.9, -0.1, 2.36) });
 }
 const HOLE = 0.47;
-const doorHole = (v: number, z: number): number => mx(ab(v) - HOLE, z > 1.62 ? Math.hypot(v, z - 1.62) - HOLE : -1);
+const doorHole = (v: number, z: number): number => mx(ab(v) - HOLE, z > 1.5 ? Math.hypot(v, z - 1.5) - HOLE : -1);
 /** A doorway in a wall a tile thick: its frame. (tx, ty): the tile of the way through. */
 function doorway(alongX: boolean, tx: number, ty: number): void {
   const X = tx + 0.5, Y = ty + 0.5;
   const L = (g: F3): F3 => (alongX ? (x, y, z) => g(x - X, y - Y, z) : (x, y, z) => g(y - Y, x - X, z));
-  const frame = (v: number, w: number, z: number): number => mx(mx(ab(v) - 0.72, ab(w) - 0.4, z - 2.42), mx(-doorHole(v, z), -9));
+  const frame = (v: number, w: number, z: number): number => mx(mx(ab(v) - 0.66, ab(w) - 0.4, z - 2.2), mx(-doorHole(v, z), -9));
   const B = (v0: number, v1: number, z0: number, z1: number): number[] => (alongX ? [X + v0, Y - 0.5, z0, X + v1, Y + 0.5, z1] : [X - 0.5, Y + v0, z0, X + 0.5, Y + v1, z1]);
-  for (const s of [-1, 1]) A.add({ f: L((v, w, z) => mx(frame(v, w, z), HOLE - s * v)), m: MARBLE, stand: true, d: X + Y + s * 0.6, box: s < 0 ? B(-0.75, -HOLE, 0, 2.45) : B(HOLE, 0.75, 0, 2.45) });
-  A.add({ f: L((v, w, z) => mn(mx(frame(v, w, z), ab(v) - HOLE), mx(ab(v) - 0.16, ab(w) - 0.46, ab(z - 2.28) - 0.22))), m: MARBLE, stand: true, d: X + Y + 0.3, box: B(-HOLE, HOLE, 1.6, 2.52) });
+  for (const s of [-1, 1]) A.add({ f: L((v, w, z) => mx(frame(v, w, z), HOLE - s * v)), m: MARBLE, v: coursed(2.2), stand: true, d: X + Y + s * 0.6, box: s < 0 ? B(-0.7, -HOLE, 0, 2.25) : B(HOLE, 0.7, 0, 2.25) });
+  A.add({ f: L((v, w, z) => mn(mx(frame(v, w, z), ab(v) - HOLE), mx(ab(v) - 0.11, ab(w) - 0.44, ab(z - 2.12) - 0.15))), m: MARBLE, stand: true, d: X + Y + 0.3, box: B(-HOLE, HOLE, 1.48, 2.3) });
 }
 /** Its leaf, `open` 0 to 1: oak and iron, swung away from the eye on its far side. */
 function leaf(alongX: boolean, tx: number, ty: number, open: number): Parameters<typeof A.add>[0][] {
@@ -330,20 +354,21 @@ function leaf(alongX: boolean, tx: number, ty: number, open: number): Parameters
     const v = (alongX ? x - X : y - Y) + HOLE, w = -(alongX ? y - Y : x - X);
     return [v * ca + w * sa - HOLE, -v * sa + w * ca];
   };
-  const f: F3 = (x, y, z) => { const [v, w] = to(x, y); return mn(mx(doorHole(v, z) + 0.01, ab(w) - 0.05, 0.02 - z), mx(doorHole(v, z) + 0.01, ab(w) - 0.075, mn(ab(z - 0.4), ab(z - 1.5)) - 0.07), mx(ab(Math.hypot(v - 0.28, z - 1.0) - 0.085) - 0.02, ab(w) - 0.11)) * 0.9; };
-  const m: F3 = (x, y, z) => { const [v, w] = to(x, y); return ab(w) > 0.056 ? IRON : ab(((v / 0.24 + 20) % 1) - 0.5) > 0.44 ? IRON : BARK; };
+  const f: F3 = (x, y, z) => { const [v, w] = to(x, y); return mn(mx(doorHole(v, z) + 0.01, ab(w) - 0.05, 0.02 - z), mx(doorHole(v, z) + 0.01, ab(w) - 0.075, mn(ab(z - 0.4), ab(z - 1.4)) - 0.05), mx(ab(Math.hypot(v - 0.28, z - 0.95) - 0.065) - 0.018, ab(w) - 0.11)) * 0.9; };
+  const m: F3 = (x, y, z) => { const [v, w] = to(x, y); return ab(w) > 0.056 ? IRON : ab(((v / 0.19 + 20) % 1) - 0.5) > 0.43 ? IRON : BARK; };
   return [{ f, m, stand: true, d: X + Y - 0.7 * open - 0.05, box: [X - 1.1, Y - 1.1, 0, X + 0.6, Y + 0.6, 2.12] }];
 }
 /** THE WAY UP TO THE TOWN: steps behind an arch, two kings beside it. X: the wall's face toward the room. */
 function gateUp(X: number, y0: number, y1: number): void {
-  const c = (y0 + y1) / 2, r = 1.68, sp = 1.1;
-  A.add({ f: (x, y, z) => mx(ab(y - c) - r, x - X + 0.25, X - 5 - x, z - mx(0, Math.floor((X - 0.25 - x) / 0.42) + 1) * 0.27) * 0.6, m: MARBLE, box: [X - 5, c - r, 0, X, c + r, 3.3] });
-  A.add({ f: (x, y, z) => mx(box(x, y, z, X - 0.45, c, 1.7, 0.45, r + 0.75, 1.7), -mx(ab(y - c) - r, z > sp ? Math.hypot(y - c, z - sp) - r : -1)), m: MARBLE, box: [X - 0.9, c - r - 0.8, 0, X, c + r + 0.8, 3.5] });
-  A.add({ f: (x, y, z) => mx(ab(Math.hypot(ab(y - c), z > sp ? z - sp : 0) - r - 0.12) - 0.13, ab(x - X) - 0.1, z - 3.2), m: MARBLE, box: [X - 0.1, c - r - 0.3, 0, X + 0.1, c + r + 0.3, 3.2] });
+  const c = (y0 + y1) / 2, r = 1.56, sp = 0.95, KZ = 0.8, K = 0.78;
+  const hole = (y: number, z: number): number => (z > sp ? (Math.hypot(y - c, (z - sp) / KZ) - r) * KZ : ab(y - c) - r);
+  A.add({ f: (x, y, z) => mx(ab(y - c) - 1.68, x - X + 0.25, X - 5 - x, z - mx(0, Math.floor((X - 0.25 - x) / 0.21) + 1) * 0.135) * 0.6, m: MARBLE, box: [X - 5, c - 1.68, 0, X, c + 1.68, 3.3] });
+  A.add({ f: (x, y, z) => mx(box(x, y, z, X - 0.45, c, 1.7, 0.45, 2.43, 1.7), -hole(y, z)), m: MARBLE, v: coursed(3.4), box: [X - 0.9, c - 2.48, 0, X, c + 2.48, 3.5] });
+  A.add({ f: (x, y, z) => { const an = z > sp ? Math.atan2((z - sp) / KZ, y - c) * 5.4 : z / 0.29 + 0.5; return mx(ab(hole(y, z) - 0.1) - 0.1, ab(x - X) - 0.08, z - 2.6) + (ab(an - Math.round(an)) > 0.46 ? 0.02 : 0); }, m: MARBLE, box: [X - 0.1, c - r - 0.24, 0, X + 0.1, c + r + 0.24, 2.6] });
   for (const s of [-1, 1]) {
-    const q = c + s * (r + 0.62);
-    A.add({ f: (x, y, z) => mn(taper(x - X - 0.12, y - q, z, 0, 0.5, 0.34, 0.34, 0.9), king(-(y - q), x - X - 0.12, z - 0.5, 0)), m: MARBLE, box: [X - 0.4, q - 0.45, 0, X + 0.5, q + 0.45, 2.3], stand: s > 0, d: X + q });
-    torch(X + 0.02, q - s * 0.42, 1.95, 'x');
+    const q = c + s * (1.68 + 0.55);
+    A.add({ f: (x, y, z) => mn(taper(x - X - 0.12, y - q, z, 0, 0.46, 0.27, 0.27, 0.9), king(-(y - q) / K, (x - X - 0.12) / K, (z - 0.46) / K, 0) * K), m: MARBLE, box: [X - 0.4, q - 0.4, 0, X + 0.45, q + 0.4, 1.9], stand: s > 0, d: X + q });
+    torch(X + 0.02, q - s * 0.36, 1.75, 'x');
   }
 }
 function torch(x: number, y: number, z: number, face: 'x' | 'y'): void {
@@ -352,46 +377,53 @@ function torch(x: number, y: number, z: number, face: 'x' | 'y'): void {
   A.lamp(x + dx, y + dy, z + 0.12);
 }
 /** THE WARDEN'S GATE: an arch of iron-bound stone, his mauls crossed over it, seen from the side of it that faces the eye. (X, Y) its middle. */
-const gateHole = (v: number, z: number): number => mx(ab(v) - 1.5, z > 1.9 ? Math.hypot(v, z - 1.9) - 1.5 : -1);
+/** (all of it at seven tenths, but for the way through, as wide as it was) */
+const KG = 0.72;
+const gateHole = (v: number, z: number): number => mx(ab(v) - 1.5, z > 1.9 * KG ? (Math.hypot(v, z / KG - 1.9) - 1.5) * KG : -1);
 function bossGate(alongX: boolean, X: number, Y: number): void {
   const L = (g: F3): F3 => (alongX ? (x, y, z) => g(x - X, y - Y, z) : (x, y, z) => g(-(y - Y), x - X, z));
   const B = (v0: number, w0: number, z0: number, v1: number, w1: number, z1: number): number[] => (alongX ? [X + v0, Y + w0, z0, X + v1, Y + w1, z1] : [X + w0, Y - v1, z0, X + w1, Y - v0, z1]);
-  const put = (f: F3, m: number, v0: number, w0: number, z0: number, v1: number, w1: number, z1: number, d: number, lampSafe = false): void => { A.add({ f: L(f), m, box: B(v0, w0, z0, v1, w1, z1), stand: true, d: X + Y + d, lampSafe }); };
+  const put0 = (f: F3, m: number, v0: number, w0: number, z0: number, v1: number, w1: number, z1: number, d: number, lampSafe = false, v?: F3): void => { A.add({ f: L(f), m, v, box: B(v0, w0, z0, v1, w1, z1), stand: true, d: X + Y + d, lampSafe }); };
   for (const s of [-1, 1]) {
-    const v0 = s * 2.0, d = alongX ? v0 : -v0;
+    const V = s * (1.5 + 0.5 * KG), v0 = 0, d = alongX ? V : -V;
+    const put = (f: F3, m: number, a0: number, w0: number, z0: number, a1: number, w1: number, z1: number, dd: number, lampSafe = false): void => put0((v, w, z) => f((v - V) / KG, w / KG, z / KG) * KG, m, V + a0 * KG, w0 * KG, z0 * KG, V + a1 * KG, w1 * KG, z1 * KG, dd, lampSafe, m === MARBLE ? coursed(4 * KG) : undefined);
     put((v, w, z) => { const b = v - v0; return mn(mx(ab(w) - 0.5, ab(b) - 0.5, z - 4.0, (ab(w) + ab(b)) * 0.7071 - 0.62), mx(ab(w) - 0.64, ab(b) - 0.62, z - 0.5), mx(ab(w) - 0.62 + mx(0, 4.05 - z) * 0.6, ab(b) - 0.62 + mx(0, 4.05 - z) * 0.6, ab(z - 4.02) - 0.18)); }, MARBLE, v0 - 0.65, -0.65, 0, v0 + 0.65, 0.65, 4.22, d);
     for (const zb of [0.95, 2.35, 3.5]) put((v, w, z) => mn(mx(ab(w) - 0.54, ab(v - v0) - 0.54, ab(z - zb) - 0.1, (ab(w) + ab(v - v0)) * 0.7071 - 0.65), Math.hypot(w - 0.54, (((v - v0) * 3 + 30.5) % 1) / 3 - 0.16, z - zb) - 0.06), IRON, v0 - 0.55, -0.55, zb - 0.1, v0 + 0.55, 0.61, zb + 0.1, d);
     put((v, w, z) => { let q = mx(oct(w, v - v0, 0.36), ab(z - 4.27) - 0.07); for (let i = 0; i < 6; i++) q = mn(q, mx(oct(w - Math.cos(i * 1.047) * 0.29, v - v0 - Math.sin(i * 1.047) * 0.29, 0.085 * (1 - (z - 4.25) / (i & 1 ? 0.5 : 0.85))), 4.25 - z) * 0.8); return q; }, IRON, v0 - 0.42, -0.42, 4.2, v0 + 0.42, 0.42, 5.15, d);
-    put((v, w, z) => mn(capsule(v, w, z, [v0, 0.45, 2.35], [v0, 0.86, 2.62], 0.045, 0.055), mx(oct(w - 0.86, v - v0, 0.17 - mx(0, 2.74 - z) * 0.5), ab(z - 2.7) - 0.09)), IRON, v0 - 0.2, 0.4, 2.25, v0 + 0.2, 1.05, 2.8, d + 0.4, true);
-    A.lamp(alongX ? X + v0 : X + 0.86, alongX ? Y + 0.86 : Y - v0, 2.95, 3.9, 1.35);
+    put((v, w, z) => mn(capsule(v, w, z, [v0, 0.45, 3.0], [v0, 0.86, 3.27], 0.045, 0.055), mx(oct(w - 0.86, v - v0, 0.17 - mx(0, 3.39 - z) * 0.5), ab(z - 3.35) - 0.09)), IRON, v0 - 0.2, 0.4, 2.9, v0 + 0.2, 1.05, 3.45, d + 0.4, true);
+    A.lamp(alongX ? X + V : X + 0.86 * KG, alongX ? Y + 0.86 * KG : Y - V, 3.6 * KG, 3.9, 1.35);
   }
-  put((v, w, z) => mx(ab(w) - 0.4, ab(v) - 1.55, z - 4.45 + ab(v) * 0.34, 1.9 - z, -gateHole(v, z)), MARBLE, -1.55, -0.42, 1.9, 1.55, 0.42, 4.5, 0.2);
-  put((v, w, z) => mx(ab(Math.hypot(v, z > 1.9 ? z - 1.9 : 0) - 1.6) - 0.11, ab(w) - 0.47, 1.4 - z), IRON, -1.7, -0.5, 1.4, 1.7, 0.5, 3.7, 0.22);
-  put((v, w, z) => {
-    const h = z - 3.75;
+  const put = (f: F3, m: number, v0: number, w0: number, z0: number, v1: number, w1: number, z1: number, d: number): void => put0((v, w, z) => f(v, w, z / KG) * KG, m, v0, w0, z0 * KG, v1, w1, z1 * KG, d, false, m === MARBLE ? coursed(9) : undefined);
+  put((v, w, z) => mx(ab(w) - 0.4, ab(v) - 1.55, z - 4.45 + ab(v) * 0.34, 1.9 - z, -gateHole(v, z * KG)), MARBLE, -1.55, -0.42, 1.9, 1.55, 0.42, 4.5, 0.2);
+  put((v, w, z) => mx(ab(Math.hypot(v, z > 1.9 ? z - 1.9 : 0) - 1.58) - 0.08, ab(w) - 0.47, 1.4 - z), IRON, -1.7, -0.5, 1.4, 1.7, 0.5, 3.7, 0.22);
+  put0((v0, w0, z0) => {
+    const v = v0 / KG, w = 0.4 + (w0 - 0.4) / KG, z = z0 / KG, h = z - 3.75;
     let d = 9;
     for (const s of [-1, 1]) { const along = v * 0.82 * s + h * 0.57, off = -v * 0.57 * s + h * 0.82; d = mn(d, mx(ab(along) - 1.15, ab(off) - 0.06, ab(w - 0.47) - 0.06), mx(ab(along - 1.1) - 0.24, ab(off) - 0.33, ab(w - 0.5) - 0.15), mx(ab(ab(along - 1.1) - 0.2) - 0.035, ab(off) - 0.36, ab(w - 0.5) - 0.18)); }
-    return d;
-  }, IRON, -1.5, 0.3, 2.6, 1.5, 0.72, 5.0, 0.3);
+    return d * KG;
+  }, IRON, -1.5 * KG, 0.3, 2.6 * KG, 1.5 * KG, 0.64, 5 * KG, 0.3);
 }
 /** Its portcullis, raised so far (0 down, 1 up in the arch). */
 function portcullis(alongX: boolean, X: number, Y: number, open: number): Parameters<typeof A.add>[0][] {
-  const g = open * 2.85;
+  const g = open * 2.85 * KG;
   const f = (v: number, w: number, z0: number): number => {
     if (gateHole(v, z0) > 0.03) return 0.3;
-    const z = z0 - g, u = ab(((v / 0.42 + 40.5) % 1) - 0.5) * 0.42, h = ab((((z - 0.15) / 0.55 + 40.5) % 1) - 0.5) * 0.55;
-    return mx(mn(mx(u - 0.055, ab(w) - 0.055, 0.02 - z), mx(h - 0.05, ab(w) - 0.045, 0.3 - z), mx(u - 0.09 + mx(0, 0.24 - z) * 0.38, ab(w) - 0.09, z - 0.26, -z)), z0 - 3.4, 0.02 - z0);
+    const z = z0 - g, u = ab(((v / 0.3 + 40.5) % 1) - 0.5) * 0.3, h = ab((((z - 0.12) / 0.4 + 40.5) % 1) - 0.5) * 0.4;
+    return mx(mn(mx(u - 0.042, ab(w) - 0.045, 0.02 - z), mx(h - 0.036, ab(w) - 0.036, 0.22 - z), mx(u - 0.066 + mx(0, 0.18 - z) * 0.38, ab(w) - 0.07, z - 0.19, -z)), z0 - 3.4 * KG, 0.02 - z0);
   };
-  return [{ f: alongX ? (x, y, z) => f(x - X, y - Y, z) : (x, y, z) => f(-(y - Y), x - X, z), m: IRON, stand: true, d: X + Y, box: alongX ? [X - 1.5, Y - 0.1, 0, X + 1.5, Y + 0.1, 3.4] : [X - 0.1, Y - 1.5, 0, X + 0.1, Y + 1.5, 3.4] }];
+  return [{ f: alongX ? (x, y, z) => f(x - X, y - Y, z) : (x, y, z) => f(-(y - Y), x - X, z), m: IRON, stand: true, d: X + Y, box: alongX ? [X - 1.5, Y - 0.1, 0, X + 1.5, Y + 0.1, 3.4 * KG] : [X - 0.1, Y - 1.5, 0, X + 0.1, Y + 1.5, 3.4 * KG] }];
 }
 
 // --- what stands on its floor ---
 export type Thing = { what: string; x: number; y: number };
+/** How large each is beside what is drawn below: as large as today's own picture of it (its dots measured). */
+const SIZE: Record<string, number> = { pillar: 0.66, 'bone box': 0.68, "the king's throne": 0.84, "the statue's head": 0.62, 'rack of mauls': 0.9, 'fallen banner': 0.8, sarcophagus: 0.72, 'open sarcophagus': 0.72, "the king's tomb": 0.96 };
 function thing(t: Thing): void {
   const { x: X, y: Y, what } = t, s = Math.round(X * 31 + Y * 17), d = X + Y, G = A.groundAt(X, Y);
   if (brasses.some((b) => ab(X - b.x) < 2.1 && ab(Y - b.y) < 4)) return; // (nothing lies on the king's brass)
+  const K = SIZE[what] ?? 1;
   const put = (f: F3, m: A.Obj['m'], r: number, z1: number, dd = 0, lampSafe = false, flat = false): void => {
-    A.add({ f: (x, y, z) => f(x - X, y - Y, z - G), m: typeof m === 'number' ? m : (x, y, z) => (m as F3)(x - X, y - Y, z - G), stand: !flat, d: d + dd, lampSafe, box: [X - r, Y - r, G - 0.02, X + r, Y + r, G + z1] });
+    A.add({ f: (x, y, z) => f((x - X) / K, (y - Y) / K, (z - G) / K) * K, m: typeof m === 'number' ? m : (x, y, z) => (m as F3)((x - X) / K, (y - Y) / K, (z - G) / K), stand: !flat, d: d + dd, lampSafe, box: [X - r * K, Y - r * K, G - 0.02, X + r * K, Y + r * K, G + z1 * K] });
   };
   if (what === 'pillar') {
     // (none stands over him where he comes in: a stump there)
@@ -415,7 +447,7 @@ function thing(t: Thing): void {
       put((a, b, z1) => limbs(L, a, b, z1), BARK, 0.65, hh + 0.2, 0.02);
     }
   } else if (/tomb|sarcophagus/.test(what)) {
-    const alongY = /along y/.test(what), great = what === "the king's tomb", open = /open/.test(what), k = great ? 1.3 : 1;
+    const alongY = /along y/.test(what), great = what === "the king's tomb", open = /open/.test(what), k = SIZE[what] ? 1 : 0.88;
     const f = (g: F3): F3 => (alongY ? (a, b, z) => g(-b / k, a / k, z / k) * k : (a, b, z) => g(a / k, b / k, z / k) * k), r = 1.3 * k;
     if (open) {
       put(f((u, w, z) => mx(chest(u, w, z, 1.0, 0.45, 0.6), -mx(ab(u) - 0.86, ab(w) - 0.32, 0.16 - z))), MARBLE, r, 0.8);
@@ -453,7 +485,7 @@ function thing(t: Thing): void {
     put((a, b, z) => { let q = 9; for (let i = 0; i < 6; i++) { const t = h2(i, s, 2) * 3, u = a - (h2(i, s) - 0.5) * 0.6, v = b - (h2(i, s, 1) - 0.5) * 0.6, r = 0.13 + 0.12 * h2(i, s, 3); q = mn(q, mx(ab(u * Math.cos(t) + v * Math.sin(t)) - r, ab(v * Math.cos(t) - u * Math.sin(t)) - r * 0.75, z - r * 1.5 - (i < 2 ? 0.2 : 0) - u * 0.3)); } return mn(q * 0.9, mx(ab(a - b * 0.4) - 0.5, ab(b) - 0.14, z - 0.04)); }, (_a, _b, z) => (z < 0.045 ? CLOTH : MARBLE), 0.7, 0.75);
   } else if (what === 'rubble') {
     for (let i = 0; i < 4; i++) {
-      const p = (h2(s, i) - 0.5) * 0.9, q = (h2(s, i, 1) - 0.5) * 0.9, r = 0.07 + 0.1 * h2(s, i, 2) * h2(s, i, 5), k = h2(s, i, 3) - 0.5, t = h2(s, i, 4) * 0.8;
+      const p = (h2(s, i) - 0.5) * 0.9, q = (h2(s, i, 1) - 0.5) * 0.9, r = 0.06 + 0.08 * h2(s, i, 2) * h2(s, i, 5), k = h2(s, i, 3) - 0.5, t = h2(s, i, 4) * 0.8;
       A.add({ f: (x, y, z) => { const u = x - X - p, v = y - Y - q, a = u * Math.cos(t) - v * Math.sin(t), b = u * Math.sin(t) + v * Math.cos(t); return mx(ab(a) - r, ab(b) - r * 0.8, z - G - r * 0.9 - a * k * 0.6); }, m: MARBLE, box: [X + p - 0.25, Y + q - 0.25, G, X + p + 0.25, Y + q + 0.25, G + 0.3] });
     }
   } else if (what === 'chain') put((a, b, z) => mn(chain(a, b, z, [-0.5, -0.2, 0.04], [0, 0.1, 0.04], 0.055), chain(a, b, z, [0, 0.1, 0.04], [0.5, -0.05, 0.04], 0.055)), IRON, 0.6, 0.1, 0, false, true);
@@ -462,7 +494,9 @@ function thing(t: Thing): void {
 
 // --- what moves ---
 /** One thing of the place that changes: its pictures, step by step (`steps`: the things it is at each), and which of the game's it is. */
-export type Mover = { kind: 'door' | 'prop' | 'stair' | 'cell' | 'gate' | 'hold' | 'onward' | 'wall'; i: number; steps: (Parameters<typeof A.add>[0][] | null)[]; well?: Parameters<typeof A.withWell>[0]; x: number; y: number };
+/** (`again`: at each of its steps the place itself is laid anew, and what differs within this box is its picture) */
+/** (`own`: made by itself, unshaded by the place: world.ts withThings) */
+export type Mover = { own?: boolean; again?: number[]; /** (what stands there, not the ground) */ tall?: boolean; kind: string; i: number; steps: (Parameters<typeof A.add>[0][] | null)[]; well?: Parameters<typeof A.withWell>[0]; x: number; y: number };
 function chestOf(X: number, Y: number, G: number, open: boolean): Parameters<typeof A.add>[0][] {
   // (the king's coffer: pale stone bound in brass)
   const f = (a: number, b: number, z: number): number => {
@@ -471,7 +505,7 @@ function chestOf(X: number, Y: number, G: number, open: boolean): Parameters<typ
     return mn(body, lid);
   };
   const m = (a: number, b: number, z: number): number => (open && ab(a) < 0.36 && ab(b) < 0.22 && z < 0.4 ? IRON : ab(ab(a) - 0.3) < 0.05 || ab(z - 0.46) < 0.035 || (ab(a) < 0.09 && ab(z - 0.4) < 0.1) || ab(a) > 0.41 ? BRASS : MARBLE);
-  const k = 1.22; // (large enough to be seen for what it is)
+  const k = 0.98; // (as wide as today's)
   return [{ f: (x, y, z) => f((x - X) / k, (y - Y) / k, (z - G) / k) * k, m: (x, y, z) => m((x - X) / k, (y - Y) / k, (z - G) / k), stand: true, d: X + Y, box: [X - 0.65, Y - 0.9, G, X + 0.65, Y + 0.55, G + 1.2] }];
 }
 function urnOf(X: number, Y: number, G: number, squat: boolean, broken: boolean): Parameters<typeof A.add>[0][] {
@@ -479,7 +513,7 @@ function urnOf(X: number, Y: number, G: number, squat: boolean, broken: boolean)
   if (broken) {
     return [{ f: (x, y, z) => { let q = 9; for (let i = 0; i < 7; i++) { const a = x - X - (h2(i, s) - 0.5) * 0.7, b = y - Y - (h2(i, s, 1) - 0.5) * 0.7, t = h2(i, s, 2) * 3; q = mn(q, mx(ab(a * Math.cos(t) + b * Math.sin(t)) - 0.05 - 0.07 * h2(i, s, 3), ab(b * Math.cos(t) - a * Math.sin(t)) - 0.05, z - G - 0.05 - 0.07 * h2(i, s, 4) - a * 0.4)); } return q * 0.9; }, m: MARBLE, stand: false, d: X + Y, box: box0 }];
   }
-  return [{ f: (x, y, z0) => { const z = (z0 - G) / (squat ? 0.92 : 1.12), r = (z < 0.42 ? 0.14 + 0.32 * z : z < 0.62 ? 0.275 - (z - 0.42) * 0.65 : 0.13 + (z > 0.7 ? 0.05 : 0)) * k; return mx(oct(x - X, y - Y, r), z - 0.78, -z) * 0.75; }, m: (_x, _y, z0) => { const z = (z0 - G) / (squat ? 0.92 : 1.12); return ab(z - 0.45) < 0.035 || z > 0.7 ? BRASS : MARBLE; }, stand: true, d: X + Y, box: box0 }];
+  return [{ f: (x, y, z0) => { const z = (z0 - G) / (squat ? 0.62 : 1.12), r = (z < 0.42 ? 0.14 + 0.32 * z : z < 0.62 ? 0.275 - (z - 0.42) * 0.65 : 0.13 + (z > 0.7 ? 0.05 : 0)) * k; return mx(oct(x - X, y - Y, r), z - 0.78, -z) * 0.75; }, m: (_x, _y, z0) => { const z = (z0 - G) / (squat ? 0.62 : 1.12); return ab(z - 0.45) < 0.035 || z > 0.7 ? BRASS : MARBLE; }, stand: true, d: X + Y, box: box0 }];
 }
 
 // --- the layings ---
@@ -532,6 +566,8 @@ export function layTomb(q: Input): Laid {
     if (h2(a.a, a.p, 61) < 0.55) { const s = a.a * 31 + a.p; A.open(opening(a.alongX ? a.a + 2.5 : a.p + 1.6, a.alongX ? a.p + 1.6 : a.a + 2.5, 1.75, 'fallen', s)); }
   }
   for (const r of L.rooms) roomLight(r, at);
+  // (the long bend of the third laying has no room's light near it: one of its own)
+  if (q.name === 'floor1v4_n2') A.open(opening(129, 84, 2.7, 'ribs', 77));
   for (const t of q.things) thing(t);
   for (const p of L.props) {
     const G = A.groundAt(p.x, p.y);

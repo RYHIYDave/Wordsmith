@@ -7,6 +7,7 @@
 ##   WHAT THE GAME ASKS OF TODAY'S LOOK: where his scaffold and his gate stand (his entrance), the traps' small pictures.
 extends "res://scripts/solid_place.gd"
 
+const Things := preload("res://scripts/things_anew.gd")
 const HERE := "res://assets/yard_anew/"
 const Packed := preload("res://scripts/packed.gd")
 const LOOKS := "res://assets/looks/"
@@ -27,19 +28,20 @@ var _calm := 0.0
 var _ropes: Array = []
 var _rope_shade: Node2D
 var _deck_shade: Node2D
-
-
-## Whether this laying of floor 2 is laid so now.
-static func here(on: bool, where: String, name: String) -> bool:
-	return on and where == "floor2" and made(HERE, name)
+## (for the Headsman's fight, headsman_fight_fx.gd: where his long gallows stands; his great gallows is down, and its ropes with it)
+var _long := Vector2.INF
+var no_ropes := false
 
 
 ## His entrance asks where his scaffold and his gate stand (boss_cines/headsman.gd `_piece`); the waypoint and the traps where they are.
 func look_data() -> Dictionary:
+	traps_by_look = true
 	_today = JSON.parse_string(Packed.text(LOOKS + laying + ".json"))
 	var d: Dictionary = super()
 	for it in _today["items"]:
 		var fr = it.get("frames")
+		if _long == Vector2.INF and fr is Array and not fr.is_empty() and str(fr[0]).begins_with("the long gallows"):
+			_long = Vector2((float(it["x"]) / 16.0 + float(it["y"]) / 8.0) / 2.0, (float(it["y"]) / 8.0 - float(it["x"]) / 16.0) / 2.0)
 		if fr is Array and not fr.is_empty() and (str(fr[0]).begins_with("the scaffold") or str(fr[0]).begins_with("boss gate arch")):
 			d["items"].append({"x": it["x"], "y": it["y"], "frames": [fr[0]]})
 	for k in ["waypoint", "traps", "zones"]:
@@ -52,6 +54,8 @@ func look_data() -> Dictionary:
 ## The traps' own pictures, cut out of today's sheet, and it let go again.
 func small_pics() -> Array:
 	var T: Dictionary = _today.get("traps", {})
+	if Things.THINGS_ANEW:
+		return Things.small_pics(2, T)
 	var keys: Array = T.get("holes", []) + T.get("spikes", []) + T.get("plate", [])
 	var pics: Dictionary = JSON.parse_string(Packed.text(LOOKS + laying + "_pics.json"))
 	var out := {}
@@ -204,8 +208,9 @@ func way_woken() -> void:
 	_awake = true
 
 
-func way_warp(from: float) -> void:
-	_warp = from
+func play_variant(name: String, from := 0.0, _loop := false) -> void:
+	if name == "warp":
+		_warp = from
 
 
 func _process(dt: float) -> void:
@@ -239,7 +244,7 @@ func _process(dt: float) -> void:
 		_way.queue_redraw()
 	if not _ropes.is_empty():
 		var h0: Array = head["more"]["hung"][1]
-		var near: bool = hero.world.distance_squared_to(Vector2(h0[0], h0[1])) < 900.0 and not _indoors
+		var near: bool = hero.world.distance_squared_to(Vector2(h0[0], h0[1])) < 900.0 and not _indoors and not no_ropes
 		for q in _ropes + [_rope_shade, _deck_shade]:
 			if q != null:
 				q.visible = near
@@ -308,6 +313,22 @@ func _draw_raven(e: Array) -> void:
 	for i in 4:
 		r.draw_rect(Rect2(o + Vector2(-3 - i, -2 + dy * (3 + i * 3) - (2 if dy < 0 else 0)), Vector2(7 - i, 4)), ink)
 	r.draw_rect(Rect2(o + Vector2(-3, -3), Vector2(8, 1)), lit)
+
+
+## What his yard has, for his fight (headsman_fight_fx.gd): his scaffold's and his long gallows' middles, how many nooses the great one has.
+func yard_things() -> Dictionary:
+	var out := {"hung": (head["more"]["hung"] as Array).size()}
+	var D = head["more"]["deck"]
+	if D != null:
+		out["scaffold"] = Vector2(float(D["x"]) + 1.7, float(D["y"]) + 1.6)
+	if _long != Vector2.INF:
+		out["long gallows"] = _long
+	return out
+
+
+## The pieces of what stands that stand at depth `d` (tiles, x + y), as they are drawn.
+func pieces_at(d: float) -> Array:
+	return _own.filter(func(s): return is_instance_valid(s) and absf(s.position.y / Iso.HH - d) < 0.03)
 
 
 ## The points of a noose as it hangs just now: x, y, z of each, and whether it is of the loop.
@@ -379,23 +400,23 @@ func _draw_way() -> void:
 	var b := (0.72 + 0.28 * sin(_t * 1.8)) if _awake else 0.3
 	for i in 72:
 		var a := i * TAU / 72.0
-		for q in [[0.8, 0.95], [0.4, 0.75]]:
+		for q in [[0.62, 0.95], [0.31, 0.75]]:
 			if (i % 9 == 0 and q[0] > 0.5) or (i % 6 == 0 and q[0] < 0.5):
 				continue
 			_way.draw_rect(Rect2((Vector2(cos(a) - sin(a), (cos(a) + sin(a)) * 0.5) * 32.0 * float(q[0])).round() - Vector2(1, 3), Vector2(2, 2)), Color(0.36, 0.95, 1.0, b * float(q[1])))
 	for i in 8:
 		var a := i * TAU / 8.0 + 0.4
-		_way.draw_rect(Rect2((Vector2(cos(a) - sin(a), (cos(a) + sin(a)) * 0.5) * 32.0 * 0.6).round() - Vector2(2, 3), Vector2(4, 2)), Color(0.75, 1.0, 1.0, b))
+		_way.draw_rect(Rect2((Vector2(cos(a) - sin(a), (cos(a) + sin(a)) * 0.5) * 32.0 * 0.46).round() - Vector2(2, 3), Vector2(4, 2)), Color(0.75, 1.0, 1.0, b))
 	if _awake:
 		for i in 10:
 			var u := fposmod(_t * 0.35 + _rand(i, 2), 1.0)
 			var a := i * 2.4
-			_way.draw_rect(Rect2(Vector2(cos(a) * 30.0, sin(a) * 15.0 - u * 46.0).round(), Vector2(2, 2)), Color(0.6, 1.0, 1.0, 0.8 * (1.0 - u)))
+			_way.draw_rect(Rect2(Vector2(cos(a) * 24.0, sin(a) * 12.0 - u * 46.0).round(), Vector2(2, 2)), Color(0.6, 1.0, 1.0, 0.8 * (1.0 - u)))
 	if _warp >= 0.0:
 		var k := 1.0 - absf(_warp / 0.3 - 1.0)
-		for x in range(-26, 27, 4):
+		for x in range(-20, 21, 4):
 			var h := roundf((150.0 + 60.0 * _rand(x, int(_t * 20.0))) * k)
-			_way.draw_rect(Rect2(x, -h + 10.0, 4, h), Color(0.5, 1.0, 1.0, 0.75 * k * (1.0 - absf(x) / 34.0)))
+			_way.draw_rect(Rect2(x, -h + 10.0, 4, h), Color(0.5, 1.0, 1.0, 0.75 * k * (1.0 - absf(x) / 27.0)))
 
 
 func _draw_air() -> void:

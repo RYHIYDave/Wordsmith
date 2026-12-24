@@ -28,12 +28,15 @@
 ##   most every 20. When he falls, the dead he raised fall with him.
 extends RefCounted
 
+const Facings := preload("res://scripts/facings.gd")
+
 ## BY HIS PROFILE (boss_fear.gd, "fleshmancer"; docs/gameplay/bosses_and_barrier.md part n), while his switch is on: each move's
 ## `rate` (its clock, his pictures and what it sends out, all of it played so many times as fast: every warning shorter by it),
 ## `after`, `cooldown`, `first` and `hit` (its own blow multiplier: his shards, rings and rising strike as his own, monster.gd
 ## `fear_move`); and his own, `blinkEvery` (seconds of his fight before he goes anyway; 12) and `crowd` (how long the hero may
 ## stand by him before he goes; 1.5). Off, every number his own, as today.
 const Fear := preload("res://scripts/boss_fear.gd")
+const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
 
 ## (GAITS.fleshmancer: the pace his glide is painted for and its loop; setting off, stopping; how near the hero he comes, and
 ## how much further off the hero must be before he sets off again. He goes at 1.6 tiles a second, BOSS_PACE: his own speed.)
@@ -280,7 +283,10 @@ func _start(m, i: int, hero) -> void:
 	if to.length() > 0.01:
 		m.face = to.normalized()
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": hand_of(m.face)}
+	# (painted anew he is truly turned, never a mirror: his left is his left whichever way he faces: fleshmancer_anew.gd)
+	act = {"i": i, "t": 0.0, "hand": 1 if FleshAnew.FLESH_ANEW else hand_of(m.face, m.art)}
+	if FleshAnew.FLESH_ANEW and m.art.lazy:
+		m.art.want(str(a["clip"]), m.art.side_of(m.face.x, m.face.y)[0])
 	if Fear.has("fleshmancer"):
 		act["rate"] = float(Fear.move("fleshmancer", str(a["id"]), "rate", 1.0))
 	m._set_list(a["clip"], true)
@@ -432,6 +438,8 @@ func reachable(_m) -> bool:
 ## game/bosses.ts died): nothing of his harms the hero once he is dead, and his death is drawn (perils.gd fm_died). And THE
 ## MELDSTONE (game.ts dropLoot, STONE_RISE): it bursts up out of his pit, just where he went down (loot.gd).
 func died(m) -> void:
+	if FleshAnew.FLESH_ANEW:
+		m.set_meta("up", FleshAnew.high_of(act))
 	m.modulate.a = 1.0
 	_coming.clear()
 	fall_with(m)
@@ -545,6 +553,36 @@ static func raise_dead(m, at: Vector2, hero, secs: float) -> void:
 	s.rise(secs)
 	mgr.stands.add_child(s)
 	mgr.list.append(s)
+
+
+## HIS FIRST RAISING, SEEN BEING MADE (his entrance, boss_cines/fleshmancer.gd, behind its switch FLESH_INTRO): the dead of the scene up already
+## where they stand, `spots` (as many as a raising of his calls), of the same kind, life and blows as any he raises, walking as the scene leaves
+## them (`t`: how far round their walk) and `look` their pictures (a list of them: one for each, in the robe's colours); none strikes before `calm` seconds. And his own first raising then waits the whole
+## of its time, as after any other.
+func raised_already(m, spots: Array, hero, look, t: float, calm: float) -> void:
+	var nth := -1
+	for p in spots.slice(0, maxi(0, mini(RAISE["n"], RAISE["most"] - _called(m)))):
+		nth += 1
+		raise_dead(m, p, hero, 0.0)
+		var s = m.mgr.list.back()
+		if look is Array:
+			s.art = look[nth]
+			s._sprite.set_meta("pal", "pal_robe")
+			s._sprite.material = s.Dead2.own_ink(s._sprite)
+		elif look != null:
+			s.art = look
+		s.state = "chase"
+		s._cd = calm
+		s._set_list("walk", true)
+		s._anim_t = t
+		s._place()
+		s._show()
+	if cds.is_empty():
+		for a in ACTS:
+			cds.append(float(_fear(a, "first")) * randf_range(0.7, 1.2))
+	for i in ACTS.size():
+		if ACTS[i]["id"] == "raise":
+			cds[i] = float(_fear(ACTS[i], "cooldown"))
 
 
 ## The skeletons of his pack fall with him (died): those still coming up go back into the ground; those up fall where they
@@ -778,27 +816,27 @@ static func fire_lanes(mini: bool) -> Array:
 
 
 ## Whether a hero `fwd` tiles before him and `left` to his left is burned `t` seconds into his fire: in the stream, or in a
-## lane burning (fireStrikes).
-static func fire_strikes(t: float, fwd: float, left: float, mini: bool) -> bool:
+## lane burning (fireStrikes). `cut`: when the stream was cut short, if it was (perils.gd fm_cut).
+static func fire_strikes(t: float, fwd: float, left: float, mini: bool, cut := INF) -> bool:
 	var size: Dictionary = MINI_FIRE if mini else FIRE
 	var d := sqrt(fwd * fwd + left * left)
 	if d < size["land"] - 0.2 or d > size["reach"] + 0.3:
 		return false
 	var b := atan2(left, fwd)
-	var now := fire_way(t, mini)
+	var now := fire_way(t, mini) if t < cut else NAN
 	if not is_nan(now) and _beside_way(b, now, size["half"], d):
 		return true
 	for l in fire_lanes(mini):
-		if t >= l["at"] and t < l["at"] + size["burn"] and _beside_way(b, l["a"], size["laneHalf"], d):
+		if l["at"] <= cut and t >= l["at"] and t < l["at"] + size["burn"] and _beside_way(b, l["a"], size["laneHalf"], d):
 			return true
 	return false
 
 
 ## Whether he is in the stream itself now (not only a lane): the stream burns the more (game/fm_action.ts inStream).
-static func in_stream(t: float, fwd: float, left: float, mini: bool) -> bool:
+static func in_stream(t: float, fwd: float, left: float, mini: bool, cut := INF) -> bool:
 	var size: Dictionary = MINI_FIRE if mini else FIRE
 	var now := fire_way(t, mini)
-	if is_nan(now):
+	if is_nan(now) or t >= cut:
 		return false
 	var d := sqrt(fwd * fwd + left * left)
 	if d < size["land"] - 0.2 or d > size["reach"] + 0.3:
@@ -820,8 +858,9 @@ static func heap_shake(t: float) -> float:
 
 ## handOf: 1 if his left in his picture is the world's left of the way he faces, -1 if his right is (he is drawn turned over
 ## when he faces screen-left).
-static func hand_of(f: Vector2) -> int:
-	return -1 if f.x - f.y < 0.0 else 1
+## (LEFT AND RIGHT: which hand figure `art` is drawn with, facings.gd `hand`)
+static func hand_of(f: Vector2, art = null) -> int:
+	return Facings.hand(art, f)
 
 
 ## A point `fwd` tiles before him and `left` tiles to the left he is drawn with (beside).

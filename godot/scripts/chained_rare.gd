@@ -415,6 +415,9 @@ func _held(dt: float) -> void:
 		if signs() and not main.in_endless and not loot.chained_told and main.guide != null:
 			loot.chained_told = true
 			main.guide.chained_t = CHAINED_BANNER
+		if main.daily != null:
+			loot.say("%s is held in chains. Leave it be." % m.title, MSG_WORD)
+			return
 		loot.say("%s is held in chains. It carries %s: break its chains and fight it for the word, or leave it be." % [m.title, str(Words.word(bonus)["name"]).to_upper()], MSG_WORD)
 	# HIS HEAVE: now and then, while he sees the hero, he throws himself at his chains toward him
 	if _heave > 0.0:

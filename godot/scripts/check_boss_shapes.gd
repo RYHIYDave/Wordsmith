@@ -53,10 +53,16 @@ func run(main, hero, d: String, w: String) -> void:
 # --- THE FIGHT SET UP ---
 
 ## The boss of floor `f` with the floor's test Warrior before him, the rest of the floor gone; the hero whole, not to fall for good.
+var lay := ""
+
+
 func _setup(f: int) -> void:
 	M.set_class("warrior", true)
 	Save.restore_run(M, M.trial_run("warrior", f))
 	M.loot.derive()
+	# (`lay`: the floor laid so)
+	if lay != "":
+		M.visit_keep = {"place": "floor%d" % f, "layout": lay}
 	await M.go_to("floor%d" % f, "down")
 	await M._wait(1.0)
 	if M.sight != null:
@@ -81,7 +87,8 @@ func _setup(f: int) -> void:
 	h._place()
 	# (his gate falls behind the hero and his line is said: doors.gd holds him, `waits`, until it is over)
 	var w0 := 0.0
-	while w0 < 12.0 and (boss.waits or w0 < 0.5):
+	# (his entrance, where he has one, however long: main.gd scene_over)
+	while (w0 < 12.0 or h.scene_on) and (boss.waits or w0 < 0.5):
 		await M.get_tree().process_frame
 		w0 += M.get_process_delta_time()
 		h.life = h.max_life

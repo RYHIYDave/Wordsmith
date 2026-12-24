@@ -79,7 +79,8 @@ func _look() -> void:
 					explored[idx] = 1
 					fresh.append(idx)
 			# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: with it on, sight goes on over open water and the drop)
-			if not map.sight_at(tx, ty):
+			# (a gate of bars holds a body and a shot, not the eye: act1/warden_gate.gd)
+			if not map.sight_at(tx, ty) and not map.bars.has(idx):
 				break
 			s += STEP
 	if look != null and not fresh.is_empty():
@@ -90,20 +91,30 @@ func _look() -> void:
 func _show_monsters() -> void:
 	if monsters == null:
 		return
+	var mw := map.w
+	var mh := map.h
 	for m in monsters.list:
 		if not is_instance_valid(m):
 			continue
-		var tx := floori(m.world.x)
-		var ty := floori(m.world.y)
-		var seen: bool = all or (tx >= 0 and ty >= 0 and tx < map.w and ty < map.h and (visible_now[ty * map.w + tx] == 1 or (m.dead and explored[ty * map.w + tx] == 1)))
+		var seen := all
+		if not seen:
+			var at: Vector2 = m.world
+			var tx := floori(at.x)
+			var ty := floori(at.y)
+			if tx >= 0 and ty >= 0 and tx < mw and ty < mh:
+				seen = visible_now[ty * mw + tx] == 1 or (m.dead and explored[ty * mw + tx] == 1)
 		# (one with rules of its own that say when it is seen: the Swamp Colossus and his tentacles, always: game.ts r1.seenBy)
 		if m.h2 != null and m.h2.has_method("seen_by"):
 			seen = m.h2.seen_by(m)
 		# (THE CELL ROW: what is inside its block while he is outside it, under its roof, is not seen: cell_row.gd)
 		if m.get_meta("row_hidden", false):
 			seen = false
-		m.visible = seen
-		m.seen = seen
+		# (BOSS INTROS: one whose entrance has him not there yet: nothing of him drawn, no shadow, no badge: boss_cines/amalgam.gd)
+		if m.get_meta("cine_unseen", false):
+			seen = false
+		if m.seen != seen or m.visible != seen:
+			m.seen = seen
+			m.visible = seen
 
 
 ## Whether a place on the floor has been seen (what lies there is drawn).

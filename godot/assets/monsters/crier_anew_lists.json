@@ -1,0 +1,1 @@
+{"crier_anew":{"sides":8,"lists":[{"name":"idle","fps":10},{"name":"walk","fps":20},{"name":"attack","fps":30},{"name":"die","fps":20},{"name":"reel","fps":30},{"name":"setOff","fps":30},{"name":"halt","fps":30},{"name":"shout","fps":30},{"name":"proclaim","fps":30},{"name":"crowd","fps":30}]}}

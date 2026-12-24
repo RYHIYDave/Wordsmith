@@ -13,12 +13,22 @@
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
+const NumberedArt := preload("res://scripts/numbered.gd")
+const InkArt := preload("res://scripts/ink.gd")
 ## The light's way over the floor for each unit it falls (solid/world.ts AX, AY), the dots of a unit of height, a block's side.
 var FALL := Vector2(1.25, -0.52)
 const ZPX := 39.2
 const BLOCK := 512.0
 ## (how many of the light picture's dots to a tile)
-const FINE := 8.0
+var FINE := 8.0
+## WATER ONE SEES INTO (shared.solid has `sea`; solid/world.ts Skin.sea): its bed is one picture under everything, a light swims over that bed, and
+## each dot of the place says how much of it it takes. Where the light is (dots), how far it reaches, how strong; the eye it comes from: half its
+## width, how far its lids are open, how wide its pupil (0: none to be seen), where it looks.
+var sea := {}
+var glow := Vector4(0, 0, 420, 1)
+var eye := Vector4(120, 1, 0, 0)
+var eye_way := Vector2(1, 0)
+var _seas: Array = []
 
 var main = null
 var hero = null
@@ -29,6 +39,10 @@ var loot = null
 var dir := ""
 var laying := ""
 var by_day := false
+## (its traps are drawn by traps.gd out of pictures its `look_data` gives, floors 2 and 3; else they are movers of the place itself, `show_trap`)
+var traps_by_look := false
+## (ground held ready besides what is round him, in dots: empty, none)
+var also := Rect2()
 ## (figures out of the light and in it; by day)
 var in_shade := Color(0.86, 0.87, 1.08)
 var in_light := Color(1.24, 1.23, 1.18)
@@ -44,24 +58,27 @@ var run_by := Vector2(58, 11)
 var gloom_every := 0.0
 var gloom_stays := 6.0
 var gloom := 0.0
+## (a cloud closed over the whole of it by somebody's doing, 0 to 1: the Headsman's dead edge, headsman_fight_fx.gd)
+var closed_over := 0.0
 ## (where the far picture stands to the glass: its dot at the middle of the screen, and how much of his way it slides)
 var sky_at := Vector2(820, 330)
 var sky_slides := Vector2(0.035, 0.03)
 ## (how far the wind lays the flames over, in dots; 0 indoors)
 var wind := 0.0
 const CLOUDS_WIDE := Vector2(2300, 1150)
+## (how it is asked whether a cloud is before the light, `under`: a place may have its own: what throws a shade there may be no cloud)
+var clouded := ""
 ## WIND IN THE LEAVES (the numbers from x up to y are leaves): waves of it go over the place, and what is of those numbers leans a dot with them.
 var sways := Vector2i.ZERO
-## DUST IN THE AIR: what colour the far picture goes, and how much, as the great cloud (`gloom`) is over everything. The shade figures throw (none: its own).
+## DUST IN THE AIR: what colour the far picture goes, and how much, as the great cloud (`gloom`) is over everything.
 var dusty := Color(0, 0, 0, 0)
-var shade_colour = null
-## LIGHT OF A SHAPE OF ITS OWN: a picture (1: light) laid over so much of a floor that is baked in the shade: there the place's third row of colours
+## LIGHT OF A SHAPE OF ITS OWN: a picture (1: light) laid over so much of a floor that is baked in the shade: there a row of colours of its own
 ## (shared.solid `beam`) is taken, and no cloud is felt. x, y its corner, then its size, tiles; how far of it has fallen in yet (0 to 1).
 var beam: Image = null
 var beam_at := Vector4.ZERO
 var beam_in := 1.0
 ## (a flame's four tones, outermost first)
-var burns: Array = FIRE
+var burns: Array = LIVE.slice(0, 4)
 var _clouds: Image
 var _clouds_tex: Texture2D
 var _clouded: Array = []
@@ -73,6 +90,11 @@ var rests := false
 var _own: Array = []
 ## (motes and drips only here, tiles; everywhere if it is empty)
 var dust_in := Rect2()
+## (what a torch's warmth adds to a figure near it)
+var warm_tint := Color(0.42, 0.14, -0.22, 0.0)
+## (a shadow's colour)
+var night_cast := Vector3(0.14, 0.17, 0.35)
+var day_cast := Vector3(0.33, 0.29, 0.36)
 ## How far each of the deep's pictures slides with him (0 with the floor, 1 not at all), and from where.
 var deep_far := [0.5, Vector2.ZERO]
 var deep_near := [0.26, Vector2.ZERO]
@@ -96,10 +118,11 @@ var _floor_tex: Texture2D
 var _shades := {}
 var _lit := {}
 var _flames: Array = []
-var _flame_tex: Array = []
+var _flame_at := Vector2i.ZERO # where on the sheet the flames' eight pictures lie, side by side
 var _motes := {}
 var _blocks := {}      # Vector2i -> {rect, at, node, asked}
 var _ready_blocks: Array = []
+var _was_at := Vector2.INF
 var _lock := Mutex.new()
 var _movers := {}      # "door3" -> {steps: [[Sprite2D]], shown}
 var _bins := {}        # what stands, by cells of 256 dots: [rect, depth]
@@ -109,6 +132,18 @@ var _foe_open := 0.0
 var _foe_at := Vector3.ZERO
 var _bits: Array = []  # dust and stones thrown: [at, speed, born, lives, size, colour]
 var _stair := {}
+## (what each flag of the stairs gives as it falls; "": nothing)
+var stair_sound := "slam"
+var _most := 0         # the most blocks of ground held at once
+## (a place whose blocks carry, in 32 rows more, how high every fourth dot is: solid_places.ts `heights`; it gives its own `_ground_mat`)
+var heights := false
+## (how many dots past the screen a block of the ground is kept once it is in)
+var keep_by := 900.0
+## (how many of the motes are drips, and what colour the dust is)
+var drips := 0.035
+## (what is thrown up where something breaks: its dust, and paler its stones)
+var thrown := Color(0.5, 0.52, 0.68)
+var dust := Color(0.9, 0.95, 1.0)
 
 const NUMBERS := """
 shader_type canvas_item;
@@ -137,6 +172,8 @@ bool under(vec2 w) {
 	return texture(clouds, (floor(w / 2.0) * 2.0 - run) / vec2(2300.0, 1150.0)).r > cloudy;
 }
 """
+## (which row of colours a dot of an open place is in)
+const OPEN_ROW := "beamed(at) ? 3 : under(at) ? 1 : 0"
 const NUMBERS_OPEN := """
 shader_type canvas_item;
 render_mode unshaded;
@@ -155,7 +192,7 @@ void fragment() {
 			if ((m >= sways.x && m < sways.y) || (n >= sways.x && n < sways.y)) n = m;
 		}
 	}
-	COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, beamed(at) ? 2 : under(at) ? 1 : 0), 0).rgb, 1.0);
+	COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, OPEN_ROW), 0).rgb, 1.0);
 }
 """
 ## The far picture: it closes on itself from left to right and ends above and below. Its first numbers are the sky: there torn clouds run, dark
@@ -177,7 +214,7 @@ void vertex() { at = VERTEX; }
 void fragment() {
 	ivec2 s = textureSize(TEXTURE, 0);
 	vec2 q = floor(at + slid);
-	ivec2 p = ivec2(((int(q.x) % s.x) + s.x) % s.x, clamp(int(q.y), 0, s.y - 1));
+	ivec2 p = ivec2((int(q.x) + s.x * 256) % s.x, clamp(int(q.y), 0, s.y - 1)); // (never the rest of a number below 0: a graphics card may make of it what it likes, and the picture had a seam there)
 	int n = int(texelFetch(TEXTURE, p, 0).r * 255.0 + 0.5);
 	vec3 c = texelFetch(tones, ivec2(n, 0), 0).rgb;
 	if (n <= skies) {
@@ -196,6 +233,152 @@ void fragment() {
 	COLOR = vec4(c, 1.0);
 }
 """
+## Water one sees into, and the light that swims in it. `lit`: which row of colours a dot takes by how far off the light is, its edge broken by the
+## net it throws; `open_water`: the water's own dot: streaks of the evening on black, or the bed with the net over it, and the eye itself.
+const SEA := """
+uniform sampler2D tones : filter_nearest;
+uniform sampler2D net : filter_linear, repeat_enable;
+uniform sampler2D bed : filter_nearest;
+uniform vec4 glow = vec4(0.0);
+uniform vec4 eye = vec4(0.0);
+uniform float t = 0.0;
+uniform vec2 way = vec2(1.0, 0.0);
+uniform ivec4 rows = ivec4(0);
+float threads(vec2 q) {
+	vec2 p = q * vec2(1.0, 1.9);
+	return min(texture(net, (p + vec2(t * 15.0, t * 7.0)) / 640.0).r, texture(net, (p * 0.86 + vec2(90.0 - t * 12.0, t * 10.0)) / 640.0).r);
+}
+int lit(vec2 q, float n) {
+	if (glow.w < 0.03) return 0;
+	float g = glow.w * 1.2 - length((q - glow.xy) / vec2(glow.z, glow.z * 0.54)) + (n - 0.42) * 0.34;
+	return g < 0.0 ? 0 : g < 0.32 ? 1 : g < 0.72 ? 2 : 3;
+}
+vec3 open_water(vec2 q, float n, int st) {
+	if (st == 0) {
+		// (the evening lying on it: broad still lengths, a little lighter, and here and there one bright thread of sky)
+		float far = texture(net, (q + vec2(t * 3.0, 0.0)) / vec2(3300.0, 1100.0)).r;
+		vec2 v = q + vec2(0.0, sin(q.x * 0.011 + t * 0.3) * 9.0);
+		float s = 0.5 * (texture(net, vec2(v.x / 1900.0 + t * 0.004, v.y / 170.0 - t * 0.006)).r + texture(net, vec2(v.x / 1300.0 - t * 0.003 + 0.37, v.y / 113.0 + 0.2)).r);
+		float a = far * 0.55 + s * 0.8;
+		return texelFetch(tones, ivec2(rows.z + (s > 0.74 && far > 0.4 ? 6 : a > 0.78 ? 3 : a > 0.44 ? 4 : 5), 0), 0).rgb;
+	}
+	vec2 e = q - glow.xy;
+	e.x += floor(sin(q.y * 0.07 + t * 1.5) * 2.0) * 2.0;
+	float R = eye.x, y = e.y * 1.75;
+	if (abs(e.x) < R * 1.3 && abs(y) < R * 1.15 && glow.w > 0.02) {
+		// (the eye: its lids two dark folds of hide, gold in torn streaks round a slit, water over all of it; with no pupil to be seen it is only a
+		// round light, deep down)
+		float lid = R * 0.8 * eye.y * (1.0 - pow(abs(e.x) / R, 2.3)), r = length(vec2(e.x, y)) / R;
+		int up = n > 0.78 ? 1 : 0;
+		if (eye.z <= 0.0) {
+			if (r + (n - 0.4) * 0.16 < 0.8 * eye.y) return texelFetch(tones, ivec2(rows.w + (r < 0.42 ? 8 : r < 0.62 ? 7 : 6), 3), 0).rgb;
+		} else if (abs(e.x) < R && abs(y) < lid) {
+			vec2 p = vec2(e.x - eye.w * R * 0.24, y);
+			float c = length(p) / (R * 0.8), a = atan(p.y, p.x);
+			if (abs(p.x) < R * eye.z * (1.0 - pow(min(1.0, abs(p.y) / (R * 0.74)), 1.6))) return vec3(0.10, 0.06, 0.12);
+			// (streaks of three lengths that run out from the slit, broken where they cross the rings)
+			float k = texture(net, vec2(a * 0.95, c * 0.16)).r * 0.6 + (sin(a * 17.0) * sin(a * 7.0 + 1.0)) * 0.3;
+			int v = c > 1.0 ? 1 : c > 0.93 ? 0 : c < 0.34 ? (k > 0.3 ? 8 : 7) : c < 0.62 ? (k > 0.45 ? 7 : k > 0.1 ? 6 : 4) : (k > 0.5 ? 6 : k > 0.15 ? 4 : 2);
+			// (the brow's shadow lies over the top of it)
+			if (y < -lid + R * 0.17) v -= 3;
+			else if (y < -lid + R * 0.3) v -= 1;
+			return texelFetch(tones, ivec2(rows.w + clamp(v + up, 0, 8), 3), 0).rgb;
+		} else if (abs(y) < lid + R * (0.1 + 0.16 * (1.0 - abs(e.x) / (R * 1.3))) && abs(e.x) < R * 1.25) {
+			float f = (abs(y) - lid) / R;
+			return texelFetch(tones, ivec2(rows.w + clamp((f < 0.045 ? 0 : f < 0.1 ? 3 : 1) + up, 0, 8), f < 0.045 ? 1 : 3), 0).rgb * (f < 0.045 ? 0.55 : 0.8);
+		}
+	}
+	// (what carries it: a great dark body behind it, arms that trail and wave, over the bed and under all else)
+	vec2 g = vec2(e.x, y), w = vec2(dot(g, way), dot(g, vec2(-way.y, way.x))) / max(R, 1.0);
+	float back = -w.x, dim = 0.0;
+	if (R > 20.0 && back > -1.5 && back < 5.2) {
+		float body = length(vec2(back - 0.5, w.y * 1.25)) - 1.45;
+		float u = w.y - sin(back * 1.7 - t * 2.6) * 0.085 * back;
+		float arm = abs(abs(u) - 0.5 * (0.7 + back * 0.12)) - 0.3 * (1.0 - back / 5.2);
+		dim = body < 0.0 || (back > 0.6 && (arm < 0.0 || abs(u) < 0.2 * (1.0 - back / 4.4))) ? 1.0 : 0.0;
+	}
+	vec2 p = floor(q + vec2(sin(q.y * 0.09 + t * 1.6) * 2.5, sin(q.x * 0.05 + t) * 1.5));
+	int k = int(floor(p.y / 768.0)), x = int(p.x) - ((k & 1) == 0 ? 0 : 1536);
+	int b = int(texelFetch(bed, ivec2(int(mod(float(x) + 0.5, 3072.0)), int(p.y) - k * 768), 0).r * 255.0 + 0.5) - 1;
+	b = clamp(b + 1 + (n > 0.78 ? (st == 3 ? 3 : 2) : n > 0.66 ? 1 : 0) - int(dim) * 3, 0, 8);
+	return texelFetch(tones, ivec2(rows.w + b, st), 0).rgb * (dim > 0.5 ? 0.8 : 1.0);
+}
+"""
+const SEA_ALL := """
+shader_type canvas_item;
+render_mode unshaded;
+varying vec2 at;
+//SEA
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec2 q = floor(at / 2.0) * 2.0;
+	float n = threads(q);
+	COLOR = vec4(open_water(q, n, lit(q, n)), 1.0);
+}
+"""
+const NUMBERS_SEA := """
+shader_type canvas_item;
+render_mode unshaded;
+varying vec2 at;
+//SEA
+// THE STONE BITTEN (act1/eye_feast_draw.gd; none: `bitten` 0): what is gone of it is water. Each bite its middle and half widths, in tiles of the stone;
+// `isle` all that is left of it; `mid` the stone's middle, in dots; `dry` how far the water is drunk, 0 to 1, from him outward.
+uniform int bitten = 0;
+uniform vec4 bites[4];
+uniform vec4 isle = vec4(0.0);
+uniform vec2 mid = vec2(0.0);
+uniform float dry = 0.0;
+float out_of(vec4 b, vec2 p) {
+	vec2 q = (p - b.xy) / b.zw;
+	float f = (atan(q.y, q.x) / 6.2831853 + 0.5) * 11.0;
+	return length(q) - 1.0 - 0.13 * (abs(fract(f) * 2.0 - 1.0) - 0.5);
+}
+bool gone(vec2 p0) {
+	vec2 p = (p0 - mid) / vec2(45.2548, 22.6274) + vec2(8.5, 5.5);
+	if (p.x < -0.5 || p.x > 17.5 || p.y < -1.0 || p.y > 13.6) return false;
+	// (its near face hangs from its near edge; the lines along its other edges go with them)
+	p = clamp(p, vec2(0.05), vec2(16.95, 10.95));
+	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], p) < 0.0) return true;
+	return isle.z > 0.0 && out_of(isle, p) > 0.0;
+}
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	if (n == 0) COLOR = vec4(0.0);
+	else {
+		vec2 q = floor(at / 2.0) * 2.0;
+		float w = threads(q);
+		int st = lit(q, w);
+		vec3 c = texelFetch(tones, ivec2(n, st), 0).rgb;
+		float a = 1.0;
+		bool drunk = dry > 0.0 && length((q - mid - vec2(0.0, -330.0)) * vec2(1.0, 1.7)) < dry * 1500.0;
+		if (bitten > 0 && gone(floor(at))) {
+			vec2 e = floor(at);
+			c = open_water(q, w, st);
+			// (black water where the stone was; the broken edge's shade on it, and a torn line of its light)
+			float under = (e.y - mid.y) / 22.6274 + 5.5;
+			if (st == 0 && isle.z <= 0.0) c *= mix(0.6, 1.0, smoothstep(10.6, 13.2, under));
+			if (!gone(e - vec2(0.0, 15.0))) c *= 0.45;
+			else if (!gone(e - vec2(0.0, 19.0)) && w > 0.4) c = vec3(0.86, 0.6, 0.2);
+			if (drunk) a = 0.0;
+		} else if (drunk && n >= rows.x && n < rows.x + 27) a = 0.0;
+		else if (n >= rows.x && n < rows.x + 27) {
+			// (in the water: a shadow on it; a bank under it, a thing mirrored in it, streaks and net over both)
+			int k = n - rows.x;
+			if (n == rows.z) c = st == 0 ? c : open_water(q, w, st) * 0.72;
+			else if (k < 4 && st == 3 && length((q - glow.xy) * vec2(1.0, 1.75)) < eye.x) c = open_water(q, w, st);
+			else if (k < 9 && st > 0) c = texelFetch(tones, ivec2(rows.x + min(8, k + (w > 0.8 ? 3 : w > 0.68 ? 1 : 0)), st), 0).rgb;
+			else if (k < 18) {
+				vec3 o = open_water(q, w, st);
+				c = st == 0 ? (o.r > 0.3 && k > 9 ? o : c) : o * 0.88;
+			}
+		}
+		COLOR = vec4(c, a);
+	}
+}
+"""
+
+## (red 0 on a piece: it is coloured by the tones' third row, the live things' own colours: flames, and what a place adds)
 ## (a window: where, x and y; the depth of what is to be seen; its half width, half height, how far open)
 const STANDS := """
 shader_type canvas_item;
@@ -205,8 +388,9 @@ uniform vec4 win[6];
 uniform vec4 wide[6];
 varying vec2 at;
 varying flat float deep;
+varying flat int live;
 //CLOUDED
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; deep = MODEL_MATRIX[3].y; }
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; deep = MODEL_MATRIX[3].y; live = COLOR.r < 0.5 ? 1 : 0; }
 void fragment() {
 	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 	if (n == 0) discard;
@@ -214,10 +398,16 @@ void fragment() {
 	for (int i = 0; i < 6; i++) {
 		if (wide[i].z > 0.0 && deep > win[i].z + 2.0) {
 			float q = length((at - win[i].xy) / wide[i].xy);
-			a = min(a, 1.0 - wide[i].z * (1.0 - wide[i].w) * (1.0 - smoothstep(0.55, 1.0, q)));
+			// (its rim is no haze: it breaks up in the picture's own dots, two by two, in three steps)
+			float rim = ceil(clamp((q - 0.55) / 0.45, 0.0, 1.0) * 3.0) / 4.0;
+			ivec2 c = ivec2(floor(at / 2.0));
+			int cx = c.x & 1;
+			int cy = c.y & 1;
+			float grain = (float((cx ^ cy) * 2 + cy) + 0.5) / 4.0;
+			if (q < 1.0 && grain > rim) a = min(a, 1.0 - wide[i].z * (1.0 - wide[i].w));
 		}
 	}
-	COLOR = vec4(texelFetch(tones, ivec2(n, ROW), 0).rgb, a);
+	COLOR = vec4(texelFetch(tones, ivec2(n, ROWS), 0).rgb, a);
 }
 """
 ## A deep's picture laid end to end, held to its own dots.
@@ -226,16 +416,20 @@ shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D tones : filter_nearest;
 uniform vec2 slid = vec2(0.0);
+// (how much of it is there, 0 to 1: dot by dot, where a place has two deeps and he goes from one to the other)
+uniform float shown = 1.0;
 varying vec2 at;
 void vertex() { at = VERTEX; }
 void fragment() {
 	ivec2 s = textureSize(TEXTURE, 0);
 	ivec2 p = ivec2(floor(at + slid));
-	p = ((p % s) + s) % s;
+	p = ivec2(mod(vec2(p) + 0.5, vec2(s))); // (never the rest of a number below 0: GLSL ES leaves it to the graphics card)
 	int n = int(texelFetch(TEXTURE, p, 0).r * 255.0 + 0.5);
-	COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, 0), 0).rgb, 1.0);
+	COLOR = n == 0 || fract(sin(dot(vec2(p / 2), vec2(12.9898, 78.233))) * 43758.5453) >= shown ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, 0), 0).rgb, 1.0);
 }
 """
+## (`every` 1: a place without the one light: his shadow falls wherever a lamp throws it, COLOR.g strong; `wet`, `wet2`: how what stands in water or
+## in polished stone is coloured)
 ## A figure's own picture on the floor: `water` 0, its shadow, where the light would fall; 1, itself upside down, where water lies. `sort`: its
 ## picture is colours (0), numbers with colours of their own `pal` (1), or this place's numbers (2). COLOR.r: how high its ground is.
 const CAST := """
@@ -244,23 +438,105 @@ render_mode unshaded;
 uniform sampler2D ground : filter_nearest;
 uniform sampler2D pal : filter_nearest;
 uniform vec2 size = vec2(1.0);
+uniform float fine = 8.0;
 uniform vec3 shade = vec3(0.14, 0.17, 0.35);
 uniform float water = 0.0;
 uniform int sort = 0;
+uniform float every = 0.0;
+// (how far under the floor the water lies, dots: solid/world.ts Skin.canal)
+uniform float sunk = 0.0;
+uniform vec3 wet_by = vec3(0.42, 0.55, 0.85);
+uniform vec3 wet_and = vec3(0.02, 0.05, 0.12);
 varying vec2 at;
 //CLOUDED
 varying flat float lift;
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; lift = COLOR.r * 100.0; }
+varying flat float strong;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; lift = COLOR.r * 100.0 - 50.0; strong = COLOR.g; }
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
-	if (sort > 0) { int n = int(c.r * 255.0 + 0.5); c = n == 0 ? vec4(0.0) : vec4(texelFetch(pal, ivec2(n, 0), 0).rgb, 1.0); }
-	vec2 w = floor(at) + vec2(0.5, 0.5 + lift);
+	if (sort == 3) c = texelFetch(pal, ivec2(int(c.r * 255.0 + 0.5), textureSize(pal, 0).y > 1 ? int(c.a * 255.0 + 0.5) : 0), 0);
+	else if (sort > 0) { int n = int(c.r * 255.0 + 0.5); c = n == 0 ? vec4(0.0) : vec4(texelFetch(pal, ivec2(n, 0), 0).rgb, 1.0); }
+	vec2 w = floor(at) + vec2(0.5, 0.5 + lift - sunk);
 	vec2 p = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5;
-	int g = int(texture(ground, p * 8.0 / size).r * 255.0 + 0.5);
-	float lit = g >= 128 || BEAMED ? 1.0 : 0.0;
+	int g = int(texture(ground, p * fine / size).r * 255.0 + 0.5);
+	float lit = max(every, g >= 128 || BEAMED ? 1.0 : 0.0);
 	float wet = (g % 128) >= 64 ? 1.0 : 0.0;
-	if (water > 0.5) COLOR = vec4(c.rgb * vec3(0.42, 0.55, 0.85) + vec3(0.02, 0.05, 0.12), step(0.5, c.a) * 0.62 * wet);
-	else COLOR = vec4(shade, step(0.5, c.a) * lit * (1.0 - wet) * 0.92 * (DIM));
+	if (water > 0.5) COLOR = vec4(c.rgb * wet_by + wet_and, step(0.5, c.a) * 0.62 * wet);
+	else COLOR = vec4(shade, step(0.5, c.a) * lit * (1.0 - wet * (1.0 - every)) * 0.92 * strong * (DIM));
+}
+"""
+
+
+## The bitten stone (act1/eye_feast_draw.gd): the holes in it, what is left of it; his light, while his fight has it: {at, reach, power, wide}; empty: the place's own.
+var feast_light := {}
+var _holed := 0
+
+
+func holes(H: Array, isle: Vector4, mid: Vector2) -> void:
+	if _ground_mat == null or (H.is_empty() and isle.z <= 0.0 and _holed == 0):
+		return
+	_holed = H.size() + (1 if isle.z > 0.0 else 0)
+	var four := PackedVector4Array(H)
+	four.resize(4)
+	_ground_mat.set_shader_parameter("bitten", maxi(H.size(), 1 if isle.z > 0.0 else 0))
+	_ground_mat.set_shader_parameter("bites", four)
+	_ground_mat.set_shader_parameter("isle", isle)
+	_ground_mat.set_shader_parameter("mid", mid)
+
+
+var _drunk := 0.0
+## How far the water is drunk (0 to 1), from him outward: what lies under it is seen (feast_bed).
+func drunk(k: float) -> void:
+	if k != _drunk and _ground_mat != null:
+		_drunk = k
+		_ground_mat.set_shader_parameter("dry", k)
+
+
+## The swamp without its water, laid over the water and under the ground: `p` its picture [texture, its numbers, what is held of it].
+func feast_bed(p: Array, mid: Vector2, inks: Texture2D, row: float) -> Node2D:
+	var s := Sprite2D.new()
+	s.texture = p[0]
+	s.centered = false
+	s.region_enabled = true
+	s.region_rect = Rect2(p[1][1], p[1][2], p[1][3], p[1][4])
+	s.position = mid + Vector2(p[1][5], p[1][6])
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = BED
+	m.set_shader_parameter("ink", inks)
+	m.set_shader_parameter("row", int(row))
+	m.set_shader_parameter("mid", mid)
+	m.set_shader_parameter("net", sea["net"])
+	s.material = m
+	var all: Node2D = _deep[0]
+	all.get_parent().add_child(s)
+	all.get_parent().move_child(s, all.get_index() + 1)
+	return s
+
+
+const BED := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D ink : filter_nearest;
+uniform sampler2D net : filter_linear, repeat_enable;
+uniform int row = 0;
+uniform vec2 mid = vec2(0.0);
+uniform float dry = 0.0;
+uniform float t = 0.0;
+varying vec2 at;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	vec2 q = floor(at / 2.0) * 2.0;
+	float r = length((q - mid - vec2(0.0, -330.0)) * vec2(1.0, 1.7)), far = dry * 1500.0 + 90.0 * texture(net, q / vec2(640.0, 330.0)).r - 60.0;
+	if (n == 0 || r > far) discard;
+	vec3 c = texelFetch(ink, ivec2(n, row), 0).rgb;
+	// (what is left of the water runs down to him in torn threads; its edge, going)
+	float a = atan((q.y - mid.y + 330.0) * 1.7, q.x - mid.x), k = texture(net, vec2(a * 5.0, r / 5200.0 + t * 0.12)).r;
+	if (r > far - 16.0) c = vec3(0.81, 0.55, 0.13);
+	else if (k > 0.84 && r > far - 420.0 + 300.0 * k && dry < 0.995) c = mix(c, vec3(0.2, 0.19, 0.36), 0.8);
+	else if (r > far - 80.0) c *= 0.6;
+	COLOR = vec4(c, 1.0);
 }
 """
 
@@ -294,10 +570,23 @@ static func _numbers(path: String, base: int, at: Array) -> Image:
 func _mat(code: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
+	if not sea.is_empty() and (code == NUMBERS or code == STANDS or code == SEA_ALL):
+		if code == STANDS:
+			code = code.replace("uniform sampler2D tones : filter_nearest;", "//SEA").replace("ROWS", "live > 0 ? 4 : row").replace("	float a = 1.0;", "	vec2 q = floor(vec2(at.x, mix(at.y, deep, 0.75)) / 2.0) * 2.0;\n	int row = lit(q, threads(floor(at / 2.0) * 2.0));\n	float a = 1.0;")
+		m.shader.code = (NUMBERS_SEA if code == NUMBERS else code).replace("//CLOUDED", "").replace("//SEA", SEA)
+		m.set_shader_parameter("tones", _tones)
+		m.set_shader_parameter("net", sea["net"])
+		m.set_shader_parameter("bed", sea["bed"])
+		m.set_shader_parameter("rows", Vector4i(int(sea["at"]["sunk"]), int(sea["at"]["mirror"]), int(sea["at"]["sea"]), int(sea["at"]["bed"])))
+		_seas.append(m)
+		return m
 	var clouds := open_sky and (code == STANDS or code == NUMBERS or code == CAST)
 	if open_sky and code == NUMBERS:
 		code = NUMBERS_OPEN
-	m.shader.code = code.replace("//CLOUDED", CLOUDED if clouds else "").replace("ROW", "under(at) ? 1 : 0" if clouds else "0").replace("BEAMED", "beamed(at)" if clouds else "false").replace("DIM", "under(at) ? 0.3 : 1.0" if clouds else "1.0")
+	# (a light of a shape of its own is asked after only where the place has one: the others' shaders are as they were, and as their scripts know them)
+	var shaped := clouds and clouded == "" and beam != null
+	m.shader.code = code.replace("//CLOUDED", (clouded if clouded != "" else CLOUDED) if clouds else "").replace("ROWS", "live > 0 ? 2 : (%s)" % (OPEN_ROW if shaped else "under(at) ? 1 : 0") if clouds else "live > 0 ? 2 : 0") \
+			.replace("OPEN_ROW", OPEN_ROW if shaped else "under(at) ? 1 : 0").replace("BEAMED", "beamed(at)" if shaped else "false").replace("DIM", "under(at) ? 0.3 : 1.0" if clouds else "1.0")
 	if not code.contains("uniform vec3 shade"):
 		m.set_shader_parameter("tones", _tones)
 	if clouds:
@@ -313,7 +602,14 @@ func _mat(code: String) -> ShaderMaterial:
 
 ## What the look knows of the place now that it lays nothing (look.gd `anew`).
 func look_data() -> Dictionary:
-	return {"items": [], "doors": [], "props": [], "stairs": [], "lights": [], "pic_lights": {}, "vignette": 0.12}
+	var d := {"items": [], "doors": [], "props": [], "stairs": [], "lights": [], "pic_lights": {}, "vignette": 0.12}
+	# (main.gd lays the floor's traps and its waypoint only if its look knows of them: whatever the map has, it is told of)
+	var map = main.map if main != null else null
+	if map != null and not map.hazards.is_empty():
+		d["traps"] = {"steps": 6, "spots": [], "spikes": []}
+	if map != null and map.waypoint is Dictionary:
+		d["waypoint"] = {"wx": float(map.waypoint["x"]), "wy": float(map.waypoint["y"])}
+	return d
 
 
 # --- laid out ---
@@ -322,14 +618,31 @@ func look_data() -> Dictionary:
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var sh: Array = _open(dir + "shared.solid")
 	open_sky = sh[0].has("sky") and not bare
-	_tones = _colours([sh[0]["day" if by_day else "night"]] + ([sh[0]["cloud_day" if by_day else "cloud"]] if open_sky else []) + ([sh[0]["beam"]] if sh[0].has("beam") else []))
+	# (its rows: its colours; under an open sky, a cloud's shade; the live things' own; a light's of a shape of its own, where the place has one)
+	var first: Array = sh[0]["day" if by_day else "night"]
+	var live_row: Array = [[0, 0, 0]] + (burns + LIVE.slice(4)).map(func(c): return [c.r8, c.g8, c.b8])
+	_tones = _colours([first, sh[0]["cloud_day" if by_day else "cloud"] if open_sky else first, live_row] + ([sh[0]["beam"]] if sh[0].has("beam") else []))
+	if sh[0].has("sea"):
+		# (four rows of its own, by how far off the light is; the live things' after them)
+		_tones = _colours(sh[0]["rows"].slice(0, 4) + [live_row])
+		sea = {"at": sh[0]["sea"]}
+		for f in ["net", "bed"]:
+			sea[f] = ImageTexture.create_from_image(_numbers(dir + "shared.solid", sh[1], sh[0][f]["at"]))
+		var all := Polygon2D.new()
+		# (wide enough for a picture drawn back and leaned, as on the boss's stone)
+		all.polygon = PackedVector2Array([Vector2(-1500, -1000), Vector2(1500, -1000), Vector2(1500, 1000), Vector2(-1500, 1000)])
+		all.material = _mat(SEA_ALL)
+		place.add_child(all)
+		place.move_child(all, back.get_index())
+		_deep.append(all)
 	_path = dir + laying + ".solid"
 	var own: Array = _open(_path)
 	head = own[0]
 	_base = own[1]
 	if open_sky:
 		_lay_sky(place, back, sh)
-	for f in [] if open_sky or bare else ["far", "near"]:
+	FINE = float(head["floor"].get("fine", 8))
+	for f in [] if open_sky or bare or not sea.is_empty() else ["far", "near"]:
 		var s := Polygon2D.new()
 		s.polygon = PackedVector2Array([Vector2(-900, -520), Vector2(900, -520), Vector2(900, 520), Vector2(-900, 520)])
 		s.texture = ImageTexture.create_from_image(_numbers(dir + "shared.solid", sh[1], sh[0][f]["at"]))
@@ -337,8 +650,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		place.add_child(s)
 		place.move_child(s, back.get_index() + _deep.size())
 		_deep.append(s)
-	_ground_mat = _mat(NUMBERS)
-	_stand_mat = _mat(STANDS)
+	_materials()
 	_under = Node2D.new()
 	_flat = Node2D.new()
 	floor_layer.add_child(_under)
@@ -352,7 +664,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	place.add_child(_air)
 	for b in head["blocks"]:
 		_blocks[Vector2i(int(b[0] / BLOCK), int(b[1] / BLOCK))] = {"at": [b[2], b[3]], "node": null, "asked": false}
-	_sheet = ImageTexture.create_from_image(_numbers(_path, _base, head["sheet"]["at"]))
+	_sheet = ImageTexture.create_from_image(_with_live(_sheet_with(_numbers(_path, _base, head["sheet"]["at"]))))
 	_floor = _numbers(_path, _base, head["floor"]["at"])
 	_floor_tex = ImageTexture.create_from_image(_floor)
 	for p in head["pieces"]:
@@ -371,7 +683,10 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		_movers[key] = {"steps": steps, "shown": -1, "at": Vector2(m["x"], m["y"]), "shadow": null}
 		if m["kind"] != "stair":
 			_show(key, 0)
-		if m["kind"] == "prop":
+		# (a door as it stands: a boss's gate is open till he comes in)
+		if m["kind"] == "door" and main != null and main.map != null and int(m["i"]) < main.map.doors.size():
+			show_door(int(m["i"]), float(main.map.doors[int(m["i"])]["open"]))
+		if m["kind"] == "prop" and not m["steps"].is_empty():
 			_prop_shadow(_movers[key])
 	_make_flames()
 	head.erase("pieces")
@@ -409,7 +724,7 @@ func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
 
 ## How thick a cloud must be just now to throw its shade.
 func cloud_at() -> float:
-	return cloudy * (1.0 - gloom) - 0.01 * gloom
+	return (cloudy * (1.0 - gloom) - 0.01 * gloom) * (1.0 - closed_over) - 0.01 * closed_over
 
 
 ## Whether a light of its own shape falls on a place of the floor.
@@ -452,13 +767,32 @@ func rest(v: bool) -> void:
 		_shades.clear()
 
 
-## The waypoint wakes; a warp plays on it (look.gd passes both on): a place that has one draws them.
+## The waypoint wakes (look.gd passes it on): a place that has one draws it. A warp on it comes as play_variant("warp").
 func way_woken() -> void:
 	pass
 
 
-func way_warp(_from: float) -> void:
-	pass
+## (a place may put more on the sheet under what is on it, so that it is drawn with the rest in one go)
+func _sheet_with(i: Image) -> Image:
+	return i
+
+
+## What this place holds in the picture memory at the most, told in megabytes (a byte a dot): for the checks.
+func held() -> String:
+	var ground := _most * BLOCK * BLOCK / 1048576.0
+	var sheet := _sheet.get_width() * _sheet.get_height() / 1048576.0
+	var light := _floor.get_width() * _floor.get_height() / 1048576.0
+	var deeps := 0.0
+	for n in _deep[0].get_parent().get_children():
+		if n is Polygon2D and n.texture != null and n.texture.get_width() == 1536:
+			deeps += 1536 * 768 / 1048576.0
+	return "%.1f MB held (ground %d blocks %.1f, what stands %.1f, the light %.1f, the deep %.1f)" % [ground + sheet + light + deeps, _most, ground, sheet, light, deeps]
+
+
+## (what its ground and what stands are drawn with; a place may have its own)
+func _materials() -> void:
+	_ground_mat = _mat(NUMBERS)
+	_stand_mat = _mat(STANDS)
 
 
 ## A piece of the sheet where it belongs: [sheet x, y, wide, high, screen x, y, depth].
@@ -481,6 +815,23 @@ func _piece(p: Array, on: Node2D) -> Sprite2D:
 	return s
 
 
+## Whether something that stands before it hides what is at `at` (the screen's own dots, `foot`: how deep it stands): two in five or more of the points `about` it.
+## The sheet is asked of the picture memory: for a scene's making ready, not for every frame.
+var _sheet_seen: Image
+func hides(at: Vector2, foot: float, about: Array) -> bool:
+	if _sheet_seen == null:
+		_sheet_seen = _sheet.get_image()
+	var n := 0
+	for d: Vector2 in about:
+		var q := at + d
+		for e in _bins.get(Vector2i(floori(q.x / 256.0), floori(q.y / 256.0)), []):
+			var p: Array = e[2]
+			if e[1] > foot + 1.0 and e[0].has_point(q) and _sheet_seen.get_pixel(int(p[0] + q.x - p[4]), int(p[1] + q.y - p[5])).r > 0.0:
+				n += 1
+				break
+	return n * 5 >= about.size() * 2
+
+
 func _bin(p: Array) -> void:
 	var r := Rect2(p[4], p[5], p[2], p[3])
 	for y in range(floori(r.position.y / 256.0), floori(r.end.y / 256.0) + 1):
@@ -488,7 +839,7 @@ func _bin(p: Array) -> void:
 			var k := Vector2i(x, y)
 			if not _bins.has(k):
 				_bins[k] = []
-			_bins[k].append([r, float(p[6]) * Iso.HH])
+			_bins[k].append([r, float(p[6]) * Iso.HH, p])
 
 
 ## The ground's blocks: those near the screen in, those far from it gone. `now`: all that are seen at once, waited for.
@@ -497,17 +848,18 @@ func _stream(now := false) -> void:
 	if now and hero != null:
 		see = Rect2(Iso.to_screen(hero.world.x, hero.world.y) - Vector2(700, 380), Vector2(1400, 760))
 	var ask := see.grow(300.0)
-	var keep := see.grow(900.0)
+	var keep := see.grow(keep_by)
+	# (`also`: somewhere the camera is about to go)
 	for k in _blocks:
 		var b: Dictionary = _blocks[k]
 		var r := Rect2(Vector2(k) * BLOCK, Vector2(BLOCK, BLOCK))
-		if b["node"] == null and not b["asked"] and r.intersects(ask):
+		if b["node"] == null and (now or not b["asked"]) and (r.intersects(see if now and b["asked"] else ask) or r.intersects(also)):
 			b["asked"] = true
 			if now:
 				_block_in(k, _numbers(_path, _base, b["at"]))
 			else:
 				WorkerThreadPool.add_task(_unpack.bind(k, b["at"]))
-		elif b["node"] != null and not r.intersects(keep):
+		elif b["node"] != null and not r.intersects(keep) and not r.intersects(also):
 			b["node"].queue_free()
 			b["node"] = null
 			b["asked"] = false
@@ -517,6 +869,7 @@ func _stream(now := false) -> void:
 	_lock.unlock()
 	for g in got:
 		_block_in(g[0], g[1])
+	_most = maxi(_most, _under.get_child_count())
 
 
 func _unpack(k: Vector2i, at: Array) -> void:
@@ -527,13 +880,20 @@ func _unpack(k: Vector2i, at: Array) -> void:
 
 
 func _block_in(k: Vector2i, i: Image) -> void:
+	# (asked for before he was set down here, and unpacked twice: once is enough)
+	if _blocks[k]["node"] != null:
+		return
 	var s := Sprite2D.new()
 	s.texture = ImageTexture.create_from_image(i)
 	s.centered = false
+	if heights:
+		s.region_enabled = true
+		s.region_rect = Rect2(0, 0, BLOCK, BLOCK)
 	s.position = Vector2(k) * BLOCK
 	s.material = _ground_mat
 	_under.add_child(s)
 	_blocks[k]["node"] = s
+	_most = maxi(_most, _under.get_child_count())
 
 
 # --- what the look is told ---
@@ -546,6 +906,28 @@ func _show(key: String, k: int) -> void:
 		for s in m["steps"][i]:
 			s.visible = i == k and not rests
 	m["shown"] = k
+
+
+## The floor's trap `i` (traps.gd): spikes `down`, about to come (`warn`, how far through) or `up` so far; or a plate, trodden or not.
+## Its pictures are the mover "trap<i>": spikes, 0 down, 1 and 2 as they are about to come, up to its last, high; a plate, 0 and trodden 1.
+func show_trap(i: int, beat: String, k: float, pressed: bool) -> void:
+	var m = _movers.get("trap%d" % i)
+	if m == null:
+		# (a trap nobody sees must never pass unnoticed)
+		if not _missed.has(i):
+			_missed[i] = true
+			push_error("solid_place.gd: %s has no picture for its trap %d" % [laying, i])
+		return
+	var most: int = m["steps"].size() - 1
+	if beat == "":
+		_show("trap%d" % i, 1 if pressed else 0)
+	elif beat == "up":
+		_show("trap%d" % i, clampi(ceili(k * most), 0, most))
+	else:
+		_show("trap%d" % i, (2 if int(_t * 14.0) % 2 == 0 else 1) if beat == "warn" else 0)
+
+
+var _missed := {}
 
 
 func has_door(i: int) -> bool:
@@ -571,6 +953,60 @@ func prop_broken(i: int) -> void:
 	if m["shadow"] != null:
 		m["shadow"].visible = false
 	_burst(Iso.to_screen(m["at"].x, m["at"].y) - Vector2(0, 14), 14, 90.0)
+
+
+## A state of the place `k` of the way there (the cave out of a boss's hall as it opens): a mover of that name, step by step, dust at each.
+func show_variant(name: String, k: float) -> void:
+	var m = _movers.get(name + "0")
+	if m == null:
+		return
+	var n := clampi(roundi(k * (m["steps"].size() - 1)), 0, m["steps"].size() - 1)
+	if n == m["shown"]:
+		return
+	if n > maxi(0, int(m["shown"])) and hero != null:
+		hero.kick(5.0)
+		for i in 3:
+			_burst(Iso.to_screen(m["at"].x, m["at"].y) + Vector2((i - 1) * 40.0, (i - 1) * 20.0 - 40.0), 16, 130.0)
+	_show(name + "0", n)
+
+
+## THE WAYPOINT (its dais is of the place itself): motes that rise from it, and the column of light as he goes and comes (0.25: its second half).
+var _dais: Node2D
+var _dais_warp := -1.0
+func play_variant(name: String, from := 0.0, _loop := false) -> void:
+	if name == "warp":
+		_dais_warp = from
+
+
+func has_variant(name: String) -> bool:
+	return _movers.has(name + "0")
+
+
+func clear_variant(_name: String) -> void:
+	pass
+
+
+func _lay_dais(at: Vector2) -> void:
+	_dais = Node2D.new()
+	_dais.position = Vector2(0, (at.x + at.y + 0.3) * Iso.HH)
+	_dais.set_meta("anew", true)
+	_dais.draw.connect(_draw_dais.bind(Iso.to_screen(at.x, at.y) - _dais.position))
+	stands.add_child(_dais)
+
+
+func _draw_dais(at: Vector2) -> void:
+	if _dais_warp >= 0.0:
+		var f := int(_dais_warp * 20.0)
+		var wide: float = [4.0, 20.0, 40.0, 72.0, 66.0, 40.0, 18.0, 8.0, 4.0][mini(f, 8)]
+		for q in [[1.0, Color("#0e6a80")], [0.8, Color("#22c4d8")], [0.5, Color("#a8fff4")], [0.28, Color.WHITE]]:
+			var w: float = roundf(wide * float(q[0]) / 2.0)
+			_dais.draw_rect(Rect2(at + Vector2(-w, -210.0 + w * 0.5), Vector2(w * 2.0, 210.0 - w * 0.5)), q[1])
+		return
+	for i in 14:
+		var u := fposmod(_t * (0.22 + 0.16 * _rand(i, 1)) + _rand(i, 2), 1.0)
+		var a := _rand(i, 3) * TAU + _t * 0.3
+		var p := at + Vector2(cos(a) * 26.0, sin(a) * 13.0 - 62.0 * u)
+		_dais.draw_rect(Rect2(p.round(), Vector2(2, 4 if i % 3 == 0 else 2)), Color(0.5, 1.0, 0.98, (1.0 - u) * 0.95))
 
 
 ## THE STAIRS OPEN at place `k`: the floor's flags break loose one after another and fall into the dark, down onto the steps under them.
@@ -632,8 +1068,8 @@ func _step_stair(dt: float) -> void:
 		if not f["gone"]:
 			f["gone"] = true
 			hero.kick(4.0 + 3.0 * _rand(int(f["goes"] * 100.0), 2))
-			if main.sfx != null:
-				main.sfx.play("slam", -6.0)
+			if main.sfx != null and stair_sound != "":
+				main.sfx.play(stair_sound, -6.0)
 			_burst(f["mid"], 16, 120.0)
 		n.position = Vector2(0, 900.0 * u * u).round()
 		n.modulate.a = 1.0
@@ -671,7 +1107,9 @@ func _process(dt: float) -> void:
 	if rests:
 		_step_stair(dt)
 		return
-	_stream()
+	# (set down far off all at once, waked elsewhere or carried over: the ground there waited for, or he stands over nothing till it is unpacked)
+	_stream(_was_at != Vector2.INF and hero.world.distance_squared_to(_was_at) > 64.0)
+	_was_at = hero.world
 	var mid := _mid()
 	if open_sky:
 		run += run_by * dt
@@ -688,7 +1126,14 @@ func _process(dt: float) -> void:
 		_deep[0].position = mid
 		_deep[0].material.set_shader_parameter("slid", (sky_at + mid * sky_slides).round())
 		_deep[0].material.set_shader_parameter("gone", _t * 9.0 + 300.0)
-	for i in 0 if open_sky or bare else 2:
+	if not sea.is_empty():
+		_deep[0].position = mid
+		for m in _seas:
+			m.set_shader_parameter("glow", glow)
+			m.set_shader_parameter("eye", eye)
+			m.set_shader_parameter("way", eye_way)
+			m.set_shader_parameter("t", fposmod(_t, 4300.0))
+	for i in 0 if open_sky or bare or not sea.is_empty() else 2:
 		var d: Array = deep_near if i == 1 else deep_far
 		_deep[i].position = mid
 		_deep[i].material.set_shader_parameter("slid", (mid * (1.0 - float(d[0])) + d[1]).round())
@@ -710,42 +1155,68 @@ func _process(dt: float) -> void:
 		var on: bool = absf(f[0].x - mid.x) < 760.0 and absf(f[0].y - mid.y) < 420.0
 		f[1].visible = on
 		if on:
-			f[1].texture = _flame_tex[(n + int(f[2])) % _flame_tex.size()]
+			f[1].region_rect.position.x = _flame_at.x + 21 * ((n + int(f[2])) % 8)
 	_step_stair(dt)
+	if _dais != null:
+		if _dais_warp >= 0.0:
+			_dais_warp += dt
+			if _dais_warp > 0.45:
+				_dais_warp = -1.0
+		_dais.queue_redraw()
 	_air.queue_redraw()
 
 
 ## (what he throws his shadow with: his picture's sort is told by the material it is drawn with)
 func _cast_mat(spr: Sprite2D, water: bool) -> ShaderMaterial:
-	var pal = null
-	if spr.material is ShaderMaterial and spr.material.shader.code.contains("uniform sampler2D pal"):
-		pal = spr.material.get_shader_parameter("pal")
+	# (the list its numbers are looked up in, if its pictures are numbers: numbered.gd)
+	var pal = NumberedArt.list(spr.material)
+	# (or a list that goes with the sheet itself: ink.gd)
+	if pal == null and InkArt.listed(spr.texture):
+		return _cast_of(3, InkArt.sheet_of(spr.texture).get_meta(&"ink_list"), water)
 	return _cast_of(1 if pal != null else 0, pal, water)
 
 
 func _cast_of(sort: int, pal, water: bool) -> ShaderMaterial:
-	var key := "%d%s" % [sort, "w" if water else ""]
+	var key := "%d_%d%s" % [sort, pal.get_instance_id() if pal != null else 0, "w" if water else ""]
 	if not _cast_mats.has(key):
 		var m := _mat(CAST)
 		m.set_shader_parameter("ground", _floor_tex)
 		m.set_shader_parameter("size", Vector2(_floor.get_size()))
 		m.set_shader_parameter("sort", sort)
+		m.set_shader_parameter("fine", FINE)
 		m.set_shader_parameter("water", 1.0 if water else 0.0)
 		if pal != null:
 			m.set_shader_parameter("pal", pal)
-		if by_day:
-			m.set_shader_parameter("shade", Vector3(0.33, 0.29, 0.36))
-		if shade_colour != null:
-			m.set_shader_parameter("shade", shade_colour)
+		m.set_shader_parameter("shade", day_cast if by_day else night_cast)
+		# (it looks a sheet's list up itself: ink.gd looks_up)
+		m.set_meta(&"looks_up", true)
 		_cast_mats[key] = m
 	return _cast_mats[key]
 
 
 ## How a thing's height and breadth lie on the floor in this light.
-func _laid(foot: Vector2, water: bool) -> Transform2D:
+func _laid(foot: Vector2, water: bool, w: Vector2) -> Transform2D:
 	if water:
 		return Transform2D(Vector2(1, 0), Vector2(0, -1), foot)
-	return Transform2D(Vector2(-0.37, 0.45), Vector2(-(FALL.x - FALL.y) * 32.0, -(FALL.x + FALL.y) * 16.0) / ZPX, foot)
+	var f := _fall_at(w)
+	return Transform2D(_breadth_at(w, f), Vector2(-(f.x - f.y) * 32.0, -(f.x + f.y) * 16.0) / ZPX, foot)
+
+
+## (a place lit from within has a way of its own at each spot)
+func _fall_at(_w: Vector2) -> Vector2:
+	return FALL
+
+
+func _breadth_at(_w: Vector2, _f: Vector2) -> Vector2:
+	return Vector2(-0.37, 0.45)
+
+
+## How much of the light is on one who stands here, 0 to 1: at his feet, his middle, his head.
+func _light_at(w: Vector2) -> float:
+	var k := 0.0
+	for z in [0.05, 0.7, 1.3]:
+		k += at_floor(w + FALL * float(z)).r / 3.0
+	return k
 
 
 ## One figure in this light: its tint, its shadow, itself in the water.
@@ -755,12 +1226,9 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		return
 	var id: int = m.get_instance_id()
 	seen[id] = true
-	# (the light on him: at his feet, his middle, his head)
-	var k := 0.0
-	for z in [0.05, 0.7, 1.3]:
-		k += at_floor(m.world + FALL * float(z)).r / 3.0
+	var k := _light_at(m.world)
 	var here := at_floor(m.world)
-	var want: Color = (day_shade if by_day else in_shade).lerp(day_light if by_day else in_light, k) + Color(0.42, 0.14, -0.22, 0.0) * here.g
+	var want: Color = (day_shade if by_day else in_shade).lerp(day_light if by_day else in_light, k) + warm_tint * here.g + more_light(m)
 	var now: Color = _lit.get(id, want)
 	now = now.lerp(want, minf(1.0, dt * 12.0))
 	_lit[id] = now
@@ -775,13 +1243,15 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	var lift: float = main.map.lift_at(m.world.x, m.world.y) if main != null and main.map != null else 0.0
 	var foot := Iso.to_screen(m.world.x, m.world.y) - Vector2(0, lift)
 	var home: Transform2D = Transform2D(0.0, -foot) * (_cast.global_transform.affine_inverse() * spr.global_transform)
-	var up: bool = m != hero and _aloft(m)
+	var up: bool = m != hero and _aloft(m) and not _sat(m)
 	for i in 2:
 		var s: Sprite2D = _shades[id][i]
 		s.visible = spr.modulate.a > 0.5 and not up
 		if i == 0 and here.b < 0.5 and at_floor(m.world + Vector2(1.2, 1.2)).b < 0.5:
 			s.visible = false
 		if not s.visible:
+			# (its last picture let go of: a boss's scene must not lie in memory for a shadow nobody sees)
+			s.texture = null
 			continue
 		s.material = _cast_mat(spr, i == 0)
 		s.texture = spr.texture
@@ -793,8 +1263,13 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		s.offset = spr.offset
 		s.centered = spr.centered
 		s.flip_h = spr.flip_h
-		s.self_modulate = Color(lift / 100.0, 1, 1)
-		s.transform = _laid(foot, i == 0) * home
+		s.self_modulate = Color(0.5 + lift / 100.0, 1, 1)
+		s.transform = _laid(foot, i == 0, m.world) * home
+
+
+## What else lights a figure in this place.
+func more_light(_m) -> Color:
+	return Color(0, 0, 0, 0)
 
 
 ## A chest's, an urn's shadow: once, till it is broken.
@@ -812,13 +1287,18 @@ func _prop_shadow(m: Dictionary) -> void:
 	s.region_rect = from.region_rect
 	s.offset = from.offset
 	s.material = _cast_of(2, _tones, false)
-	s.self_modulate = Color(lift / 100.0, 1, 1)
-	s.transform = _laid(foot, false) * Transform2D(0.0, from.position - foot)
+	s.self_modulate = Color(0.5 + lift / 100.0, 1, 1)
+	s.transform = _laid(foot, false, w) * Transform2D(0.0, from.position - foot)
 	_cast.add_child(s)
 	m["shadow"] = s
 
 
 ## (one up on a wall or a roof, floor 2's wall climbers: nothing is opened to show it, and it throws no shadow on the floor)
+static func _sat(m) -> bool:
+	var h2 = m.get("h2")
+	return h2 != null and h2.has_method("sat") and h2.sat()
+
+
 static func _aloft(m) -> bool:
 	var h2 = m.get("h2")
 	return h2 != null and h2.has_method("aloft") and h2.aloft(m)
@@ -896,34 +1376,57 @@ func _windows(dt: float) -> void:
 
 # --- what burns, and what floats in the light ---
 
-const FIRE := [Color("#b03a20"), Color("#f6882e"), Color("#ffd67a"), Color("#fffce8")]
+## (the live things' own colours, the tones' second row: the flames' four first; what a place adds after them)
+const LIVE := [Color("#b03a20"), Color("#f6882e"), Color("#ffd67a"), Color("#fffce8"), Color("#1c1626"), Color("#5a4a4c"), Color("#f0a040"), Color("#ffd070"), Color("#fff4cc"), Color("#ffffff")]
 
 
-## A flame of torn tongues: eight pictures, made once.
-func _make_flames() -> void:
+## The sheet with the live things' pictures under its last row, so that they are drawn in one go with what stands about them.
+func _with_live(sheet: Image) -> Image:
+	var out := Image.create(sheet.get_width(), mini(4096, sheet.get_height() + 34), false, Image.FORMAT_R8)
+	out.blit_rect(sheet, Rect2i(Vector2i.ZERO, sheet.get_size()), Vector2i.ZERO)
+	_flame_at = Vector2i(0, out.get_height() - 33)
+	_live(out, _flame_at)
+	return out
+
+
+## A flame of torn tongues: eight pictures, made once, laid on the sheet at `at` side by side.
+func _live(sheet: Image, at: Vector2i) -> void:
 	for n in 8:
-		var i := Image.create(20, 32, false, Image.FORMAT_RGBA8)
+		var i := Image.create(20, 32, false, Image.FORMAT_R8)
 		for c in 4:
 			var wide: int = [8, 6, 4, 2][c]
 			var high: float = [27.0, 19.0, 12.0, 6.0][c]
 			for x in range(-wide, wide, 2):
 				var h := roundf(high * (1.0 - absf(x + 1) / (wide + 1.0)) * (0.55 + 0.75 * _rand(x + 40, n)) / 2.0) * 2.0 + 2.0
 				var lean := int(roundf(_rand(n, 3) * 2.0 - 1.0 + wind * (0.35 + 0.65 * _rand(n, 5)))) * 2
-				i.fill_rect(Rect2i(10 + x, 30 - int(h * 0.55), 2, int(h * 0.55) + 2), burns[c])
-				i.fill_rect(Rect2i(10 + x + lean, 30 - int(h), 2, int(h * 0.5)), burns[c])
+				i.fill_rect(Rect2i(10 + x, 30 - int(h * 0.55), 2, int(h * 0.55) + 2), Color8(c + 1, 0, 0))
+				i.fill_rect(Rect2i(10 + x + lean, 30 - int(h), 2, int(h * 0.5)), Color8(c + 1, 0, 0))
 				if absf(lean) > 2:
-					i.fill_rect(Rect2i(10 + x + lean / 2, 30 - int(h * 0.72), 2, int(h * 0.3)), burns[c])
-		_flame_tex.append(ImageTexture.create_from_image(i))
+					i.fill_rect(Rect2i(10 + x + lean / 2, 30 - int(h * 0.72), 2, int(h * 0.3)), Color8(c + 1, 0, 0))
+		sheet.blit_rect(i, Rect2i(0, 0, 20, 32), at + Vector2i(21 * n, 0))
+
+
+## The flames that burn within so many dots of a place on the screen (a boss's scene puts them out for its while).
+func fires_near(at: Vector2, by: float) -> Array:
+	return _flames.filter(func(f): return f[0].distance_to(at) < by).map(func(f): return f[1])
+
+
+func _make_flames() -> void:
 	for l in head["lamps"]:
 		var at := Iso.to_screen(l[0], l[1]) - Vector2(0, float(l[2]) * ZPX)
 		var s := Sprite2D.new()
 		s.centered = false
-		s.texture = _flame_tex[0]
+		s.texture = _sheet
+		s.material = _stand_mat
+		s.self_modulate = Color(0, 1, 1)
+		s.region_enabled = true
+		s.region_rect = Rect2(_flame_at, Vector2(20, 32))
 		s.scale = Vector2.ONE * (1.0 if float(l[3]) > 0.8 else 0.5)
 		s.position = Vector2(0, (float(l[0]) + float(l[1]) + 0.3) * Iso.HH)
 		s.offset = ((at - s.position - Vector2(10, 28) * s.scale) / s.scale).round()
 		s.set_meta("anew", true)
 		stands.add_child(s)
+		s.set_meta("at", at)
 		_flames.append([at, s, _rand(int(at.x), int(at.y)) * 8.0])
 
 
@@ -949,14 +1452,14 @@ func _motes_of(c: Vector2i) -> Array:
 func _draw_air() -> void:
 	var here := Vector2i((hero.world / 8.0).floor())
 	var mid := _mid()
-	for cy in range(here.y - 3, here.y + 4) if not open_sky else []:
+	for cy in range(here.y - 3, here.y + 4) if not open_sky and sea.is_empty() else []:
 		for cx in range(here.x - 3, here.x + 4):
 			for m in _motes_of(Vector2i(cx, cy)):
 				var r: float = m[2]
 				var at := Iso.to_screen(m[0].x, m[0].y)
 				if absf(at.x - mid.x) > 700.0 or absf(at.y - mid.y) > 520.0:
 					continue
-				if r > 0.965:
+				if r > 1.0 - drips:
 					var z := fposmod(_t * 0.7 + r * 90.0, 1.6) * 5.0
 					if z < 4.6:
 						_air.draw_rect(Rect2((at - Vector2(0, maxf(0.0, 4.0 - z) * ZPX)).round(), Vector2(2, 10 if z < 4.0 else 2)), Color(0.86, 0.95, 1.0, 0.9))
@@ -965,7 +1468,7 @@ func _draw_air() -> void:
 				var u := _t * (0.2 + 0.3 * r) + r * 60.0
 				at += Vector2(cos(u) * 9.0, sin(u) * 5.0 - float(m[1]) * ZPX)
 				var big := 2.0 if r > 0.4 else 1.0
-				_air.draw_rect(Rect2(at.round(), Vector2(big, big)), Color(0.9, 0.95, 1.0, 0.18 + 0.6 * maxf(0.0, sin(u * 3.0))))
+				_air.draw_rect(Rect2(at.round(), Vector2(big, big)), Color(dust, 0.18 + 0.6 * maxf(0.0, sin(u * 3.0))))
 	# (a chest not yet opened glints now and then, in the dark as in the light)
 	if stands.map != null:
 		for p in stands.map.props:
@@ -994,13 +1497,14 @@ func _burst(at: Vector2, n: int, fast: float) -> void:
 		var r := _rand(int(at.x) + i * 7, int(_t * 60.0) + i)
 		var q := _rand(int(at.y) + i * 13, i)
 		var dust := i % 3 != 0
-		_bits.append([at + Vector2((r - 0.5) * 30.0, (q - 0.5) * 14.0), Vector2((r - 0.5) * fast, -fast * (0.3 + 0.7 * q) * (0.5 if dust else 1.0)), _t, 0.5 + 0.5 * q, 6.0 if dust else 3.0, Color(0.5, 0.52, 0.68, 0.45) if dust else Color(0.66, 0.68, 0.82, 1.0)])
+		_bits.append([at + Vector2((r - 0.5) * 30.0, (q - 0.5) * 14.0), Vector2((r - 0.5) * fast, -fast * (0.3 + 0.7 * q) * (0.5 if dust else 1.0)), _t, 0.5 + 0.5 * q, 6.0 if dust else 3.0, Color(thrown, 0.45) if dust else thrown.lightened(0.3)])
 
 
 ## All of it drawn on this layer of the screen (look.gd set_cull: the hall of a stronghold drawn in its stead while he is in it).
 func on_layer(v: int) -> void:
-	for n in _own + _deep + [_under, _flat, _cast, _air] + _flames.map(func(f): return f[1]):
-		n.visibility_layer = v
+	for n in _own + _deep + [_under, _flat, _cast, _air, _dais] + _flames.map(func(f): return f[1]):
+		if n != null and is_instance_valid(n):
+			n.visibility_layer = v
 	for m in _movers.values():
 		for st in m["steps"]:
 			for s in st:

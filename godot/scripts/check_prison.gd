@@ -3,7 +3,7 @@
 extends RefCounted
 
 const NewFloor := preload("res://scripts/new_floor.gd")
-const Anew := preload("res://scripts/prison_anew.gd")
+const Anew := preload("res://scripts/prison_whole.gd")
 ## (floor 2's, `--floor=2`: the Headsman's yard)
 const VIEWS2 := {"yard_first": Vector2(10.9, 34.9), "yard_fight": Vector2(112.6, 36.2), "yard_edge": Vector2(31.2, 80.8), "yard_headsman": Vector2(120.4, 99.4)}
 const VIEWS := {"first": Vector2(108.2, 54.5), "fight": Vector2(90.3, 74.8), "edge": Vector2(125.6, 63.2), "warden": Vector2(68.5, 163.5)}
@@ -32,17 +32,17 @@ func run(M, hero, dir: String) -> void:
 	hero.walked = 500.0
 	M._touch.on = true
 	NewFloor.on = true
-	var lay: String = M._arg("laying") if M._arg("laying") != "" else ("floor2v3" if M._arg("floor") == "2" else "floor1v4")
 	var on: String = "floor2" if M._arg("floor") == "2" else "floor1"
-	# (`--day=1`: by the morning, as after the ride up from floor 5)
-	if M._arg("day") == "1":
+	var lay: String = M._arg("laying") if M._arg("laying") != "" else ("floor2v3" if on == "floor2" else "floor1v4")
+	# (`--byday=1`: by the morning, as after the ride up from floor 5)
+	if M._arg("byday") == "1":
 		M.loot.morning = true
 	M.visit_keep = {"place": on, "seed": 4242, "layout": lay}
 	await M.go_to(on, "down")
 	await M._wait(1.0)
 	if M.sight != null:
 		M.sight.see_all()
-	var tag := "new" if Anew.ON else "today"
+	var tag := "new" if Anew.PRISON_ANEW else "today"
 	_m = M
 	_h = hero
 	_dir = dir
@@ -58,8 +58,14 @@ func run(M, hero, dir: String) -> void:
 			else:
 				await _film()
 			return
+		"whole":
+			await _whole()
+			return
 		"moves":
 			await _moves()
+			return
+		"body":
+			await _body()
 			return
 		"climb":
 			await _climb(tag)
@@ -277,6 +283,73 @@ func _things(tag: String) -> void:
 			await RenderingServer.frame_post_draw
 			_m.get_viewport().get_texture().get_image().save_png("%s/things_%s_%s_%d.png" % [_dir, v, tag, i])
 	print("PRISON THINGS DONE (%s)" % tag)
+
+
+## NOTHING OF THE FLOOR LOST: in every laying, each trap and the waypoint of its map laid; and that the general part tells of both where a map has them.
+func _whole() -> void:
+	var M = _m
+	var bad := 0
+	for lay in ["floor1v4", "floor1v4_n1", "floor1v4_n2", "floor1v4_n3"]:
+		M.visit_keep = {"place": "floor1", "seed": 4242, "layout": lay}
+		await M.go_to("floor1", "down")
+		await M._wait(0.6)
+		var laid := 0
+		for n in M._place.get_children():
+			if n.get_script() == preload("res://scripts/traps.gd"):
+				laid = n._traps.size()
+		var way_ok: bool = (M._way != null) == (M.map.waypoint != null)
+		var ok: bool = laid == M.map.hazards.size() and way_ok and M.prison_anew != null
+		bad += 0 if ok else 1
+		print("PRISON WHOLE %s %s: traps of its map %d, laid %d; a waypoint on its map %s, standing %s" % [lay, "OK" if ok else "WRONG", M.map.hazards.size(), laid, M.map.waypoint != null, M._way != null])
+	var were: Array = M.map.hazards
+	var was = M.map.waypoint
+	M.map.hazards = [{"kind": "spikes"}]
+	M.map.waypoint = {"x": 3.5, "y": 4.5}
+	var d: Dictionary = M.prison_anew.look_data()
+	M.map.hazards = were
+	M.map.waypoint = was
+	var told: bool = d.has("traps") and d.has("waypoint") and not M.prison_anew.look_data().has("traps")
+	bad += 0 if told else 1
+	print("PRISON WHOLE the general part tells of both where a map has them: %s" % ("OK" if told else "WRONG"))
+	print("PRISON WHOLE DONE, %d wrong" % bad)
+
+
+## THE QUEST THING OF FLOOR 1 (`--part=body`): in every laying, the fallen wordsmith lies where he can be walked to, is seen (a picture of each) and is searched.
+func _body() -> void:
+	var M = _m
+	var bad := 0
+	for lay in ["floor1v4", "floor1v4_n1", "floor1v4_n2", "floor1v4_n3"]:
+		M.loot.body_searched = false
+		M.loot.ring_lit = false
+		M.visit_keep = {"place": "floor1", "seed": 4242, "layout": lay}
+		await M.go_to("floor1", "down")
+		await M._wait(0.6)
+		for d in M.map.doors:
+			for t in d["way"]:
+				M.map.walk[int(t)] = 1
+		for m in M._monsters.list:
+			if is_instance_valid(m):
+				m.state = "sleep"
+		var b = M.loot._body
+		if b == null:
+			bad += 1
+			print("PRISON BODY %s WRONG: none lies there" % lay)
+			continue
+		var way: Array = _way(M.map.start, b["at"])
+		var before: bool = b["searched"]
+		# (seen from two tiles off, then stepped up to)
+		_h.world = way[maxi(0, way.size() - 3)] if not way.is_empty() else M.map.start
+		_h._place()
+		await M._wait(0.8)
+		await _keep("body_" + lay)
+		_h.world = M._free_near(b["at"])
+		_h._place()
+		await M._wait(0.6)
+		var ok: bool = not way.is_empty() and not before and M.loot.body_searched and M.loot.quest == "heart"
+		bad += 0 if ok else 1
+		print("PRISON BODY %s %s: %d tiles to him; searched before %s, now %s; the errand now \"%s\"" % [lay, "OK" if ok else "WRONG", way.size(), before, M.loot.body_searched, M.loot.quest])
+		M.loot.quest = ""
+	print("PRISON BODY DONE, %d wrong" % bad)
 
 
 ## WHAT MOVES: the stairs caving in behind him, a door, a chest, an urn, the stairwell in the Warden's hall.
@@ -509,7 +582,18 @@ func _film2() -> void:
 	_h.world = Vector2(117.5, 83.6)
 	await _for(0.6)
 	await _to(Vector2(117.5, 92.4), false, 7.0)
-	await _for(17.0)
+	# (and on toward him till his entrance begins; then all of it, and the fight's first steps)
+	var stage := preload("res://scripts/boss_cine.gd")
+	var him = _m._monsters.list.filter(func(m): return m.boss)[0]
+	var plays := func() -> bool: return stage._on != null and is_instance_valid(stage._on) and stage._on.t > 0.0
+	var t := 0.0
+	while not plays.call() and t < 8.0 and _h.world.distance_to(him.world) > 2.0:
+		var way := _way(_h.world, him.world)
+		_go(_screen((way[mini(2, way.size() - 1)] if not way.is_empty() else him.world) - _h.world))
+		t += await _frame()
+	_go(Vector2.ZERO)
+	await _for(11.5)
+	await _to(him.world, true, 4.0)
 	_mark("end")
 	print("PRISON FILM DONE")
 

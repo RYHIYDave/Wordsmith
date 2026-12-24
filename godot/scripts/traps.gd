@@ -40,7 +40,7 @@ func _ready() -> void:
 						var x := tx + 0.5 + float(uv[0])
 						var y := ty + 0.5 + float(uv[1])
 						z["spikes"].append([_stand(T["spikes"][0], x, y, x + y), Iso.to_screen(x, y).y, x + y])
-		elif s.has("slot"):
+		elif s.has("slot") and not _by_place():
 			var q: Dictionary = s["slot"]
 			var x := float(q["x"]) + 0.5 + float(q["dx"]) * 0.5
 			var y := float(q["y"]) + 0.5 + float(q["dy"]) * 0.5
@@ -52,7 +52,13 @@ func _ready() -> void:
 	# (the holes and the plates lie flat on the floor, drawn with what lies there)
 	_flat = _Flat.new()
 	_flat.traps = self
-	look.flat_layer.add_child(_flat)
+	# (a place made solid draws them itself: solid_place.gd show_trap)
+	if not _by_place():
+		look.flat_layer.add_child(_flat)
+
+
+func _by_place() -> bool:
+	return look.anew != null and not look.anew.traps_by_look
 
 
 func _stand(key: String, x: float, y: float, d: float) -> Sprite2D:
@@ -102,7 +108,8 @@ static func _on(s: Dictionary, at: Vector2) -> bool:
 func _process(dt: float) -> void:
 	_t += dt
 	var T: Dictionary = look.data["traps"]
-	for z in _traps:
+	for i in _traps.size():
+		var z: Dictionary = _traps[i]
 		var s: Dictionary = z["spot"]
 		# (a dart wall's slot is seen once the floor in front of it has been: render.ts standHazards)
 		if z.has("slot_node"):
@@ -111,6 +118,9 @@ func _process(dt: float) -> void:
 			_spikes(z, s, T)
 		else:
 			_plate(z, s, dt)
+		if _by_place():
+			var b := _beat(s) if s["kind"] == "spikes" else ["", 0.0]
+			look.anew.show_trap(i, b[0], _height(s) if b[0] == "up" else b[1], z["pressed"] > 0.0)
 	_fly(dt)
 	_flat.queue_redraw()
 
@@ -140,7 +150,9 @@ func _spikes(z: Dictionary, s: Dictionary, T: Dictionary) -> void:
 		return
 	if not z["hit"].has(-1) and hero.alive and hero._act != "lunge" and hero._invuln <= 0.0 and _on(s, hero.world):
 		z["hit"].append(-1)
+		hero.trap_by = "a spike trap"
 		hero.hurt(hero.max_life * SPIKE["share"], true)
+		hero.trap_by = ""
 	for m in monsters.list:
 		if not is_instance_valid(m) or m.dead or m.kind == "bat" or m.boss or z["hit"].has(m.get_instance_id()) or not _on(s, m.world):
 			continue
@@ -192,7 +204,9 @@ func _fly(dt: float) -> void:
 		var p: Vector2 = d["pos"]
 		var gone: bool = d["left"] <= 0.0 or not map.open_at(floori(p.x), floori(p.y))
 		if not gone and hero.alive and hero._act != "lunge" and p.distance_to(hero.world) <= DART["r"] + HERO_R:
+			hero.trap_by = "a dart trap"
 			hero.hurt(hero.max_life * DART["share"], true)
+			hero.trap_by = ""
 			gone = true
 		if gone:
 			d["node"].queue_free()

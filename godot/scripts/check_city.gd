@@ -1469,7 +1469,7 @@ func _princess() -> void:
 	P.list.clear()
 	struck = 0
 	h.world = M._spot_near(boss.world, 5.0, h.world)
-	var met: bool = await _run(8.0, func(): return boss.state != "sleep" and not boss.waits)
+	var met: bool = await _run(12.0, func(): return boss.state != "sleep" and not boss.waits)  # (her entrance, on, is 8.1 s and up to a stitch more: boss_cines/princess.gd)
 	var swans: bool = await _run(1.0, func(): return not _a1("princess:swans").is_empty())
 	await _run(0.5)
 	await _snap("princess_met")
@@ -1741,7 +1741,8 @@ func _prince() -> void:
 	P.list.clear()
 	struck = 0
 	h.world = M._spot_near(boss.world, 5.0, h.world)
-	var met: bool = await _run(8.0, func(): return boss.state != "sleep" and not boss.waits)
+	# (his entrance in the game, boss_cines/prince.gd: the fight begins as it ends)
+	var met: bool = await _run(18.0 if load("res://scripts/boss_cine.gd").takes(boss) else 8.0, func(): return boss.state != "sleep" and not boss.waits)
 	await _snap("prince_met")
 	_line(met, "the Prince met in the Black Room: %s, %.0f life" % [boss.title, boss.max_life])
 	# NEVER STILL: his darts
@@ -2103,7 +2104,8 @@ func _gking() -> void:
 	await _run(1.6)
 	await _snap("gking_bird_sings")
 	var bird: Dictionary = _a1("gking:bird")
-	var gone_broken: bool = M.look != null and M.look._shown.has("bird")
+	# (a floor painted anew keeps it itself: solid_place.gd)
+	var gone_broken: bool = M.look != null and (M.look._shown.has("bird") or (M.look.anew != null and int(M.look.anew._movers.get("bird0", {"shown": 0})["shown"]) == 1))
 	_line(fell and unwinding and not bird.is_empty() and gone_broken and _a1("gking:fog").is_empty(), "the King dies: the Hush unwinds into nothing, the fog lifts; the broken songbird before his throne winds itself up and sings")
 
 
@@ -2239,7 +2241,7 @@ func _moth() -> void:
 		var w: Vector2 = boss.h2.picture_way(boss.face)
 		return M._spot_near(boss.world + w * d, 0.0, h.world)
 	h.world = M._spot_near(boss.world, 6.0, h.world)
-	var met: bool = await _run(8.0, func(): return boss.state != "sleep" and not boss.waits)
+	var met: bool = await _run(14.0, func(): return boss.state != "sleep" and not boss.waits)
 	var b0: float = boss.h2.beat()
 	await _run(0.5, Callable(), hold)
 	var b1: float = boss.h2.beat()

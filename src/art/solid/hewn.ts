@@ -58,8 +58,8 @@ function rimPiece(x: number, y: number): Slab {
   }
   return { ...cutUp(x, y, 6, 6, 3.25, 0.75, 411), long: false, gap: 0 };
 }
-/** `lev`: the levels of shape by halves of a tile (its own numbers: 0 to 2 below the floor, 3 the shelf, 4 on the cliffs); `most`: how high it may be there; `keep`: where no single block is touched; `bright`: where the light falls (there the rim's big pieces go). */
-export function hew(lev: Int8Array, w2: number, most: (x: number, y: number) => number, onFloor: (x: number, y: number) => boolean, keep: (x: number, y: number) => boolean, bright: (x: number, y: number) => boolean): Hewn {
+/** `lev`: the levels of shape by halves of a tile (its own numbers: 0 to 2 below the floor, 3 the shelf, 4 on the cliffs); `most`: how high it may be there; `keep`: where no single block is touched; `bright`: where the light falls (there the rim's big pieces go); `loose`: how many single blocks are gone or proud (1 a quarry's; natural rock a third of that). */
+export function hew(lev: Int8Array, w2: number, most: (x: number, y: number) => number, onFloor: (x: number, y: number) => boolean, keep: (x: number, y: number) => boolean, bright: (x: number, y: number) => boolean, loose = 1): Hewn {
   const W = A.W * E, H = A.H * E, N = W * H;
   /** How many cells to the nearest that is set (by the longer side), to 40. */
   const far = (m: Uint8Array, on: number): Uint8Array => {
@@ -198,9 +198,9 @@ export function hew(lev: Int8Array, w2: number, most: (x: number, y: number) => 
             if (f1 - f0 < 0.3 || keep(X, Y)) continue;
             const group = noise(X * 0.32, Y * 0.32, 223);
             if (ab(b.hi - 0.29) < 0.01) continue; // (the kerb stays whole: what lies as high as the floor is floor)
-            if (atTop && b.hi > -1 && r < (group > 0.6 ? 0.4 : 0.02)) lay({ ...box(right, P, f0 - 0.01, f1 + 0.01, z0 - 0.005, z1, -0.36 - r * 0.6, 0.02), z1: z1 + 0.02, cut: [0, 0, 0, 9] });
-            else if (!atTop && f1 - f0 > 0.5 && z0 > 0.2 && r > 0.975) lay({ ...box(right, P, f0 - 0.01, f1 + 0.01, z0 - 0.005, z1 + 0.005, -0.5, 0.02), cut: [0, 0, 0, 9] });
-            else if (f1 - f0 > 0.5 && z0 > 0.2 && r > 0.955) lay(box(right, P, f0, f1, z0, z1, -0.2, r > 0.965 ? 0.09 : 0.2));
+            if (atTop && b.hi > -1 && r < (group > 0.6 ? 0.4 : 0.02) * loose) lay({ ...box(right, P, f0 - 0.01, f1 + 0.01, z0 - 0.005, z1, -0.36 - r * 0.6, 0.02), z1: z1 + 0.02, cut: [0, 0, 0, 9] });
+            else if (!atTop && f1 - f0 > 0.5 && z0 > 0.2 && r > 1 - 0.025 * loose) lay({ ...box(right, P, f0 - 0.01, f1 + 0.01, z0 - 0.005, z1 + 0.005, -0.5, 0.02), cut: [0, 0, 0, 9] });
+            else if (f1 - f0 > 0.5 && z0 > 0.2 && r > 1 - 0.045 * loose) lay(box(right, P, f0, f1, z0, z1, -0.2, r > 1 - 0.035 * loose ? 0.09 : 0.2));
           }
         }
       }
@@ -212,7 +212,7 @@ export function hew(lev: Int8Array, w2: number, most: (x: number, y: number) => 
       for (const sx of [1, -1]) for (const sy of [1, -1]) {
         if ((sx < 0 && sy < 0) || b.m[c + sx] || b.m[c + sy * W] || b.m[c + sx + sy * W]) continue;
         const x = (i + (sx > 0 ? 1 : 0)) / E, y = (j + (sy > 0 ? 1 : 0)) / E, r = h2(i, j, 231 + n);
-        if (r > 0.3 || keep(x, y) || ab(height(x - sx * 0.3, y - sy * 0.3) - b.hi) > 0.01) continue; // (only where nothing stands on it: one over another they are a row of teeth)
+        if (r > 0.3 * mn(1, loose * 2) || keep(x, y) || ab(height(x - sx * 0.3, y - sy * 0.3) - b.hi) > 0.01) continue; // (only where nothing stands on it: one over another they are a row of teeth)
         const s = 0.2 + 1.1 * r, dz = mn(b.hi - lo, 0.4 + r * 1.6), k = 0.55 * s;
         lay({ x0: sx > 0 ? x - s : x - 0.01, x1: sx > 0 ? x + 0.01 : x + s, y0: sy > 0 ? y - s : y - 0.01, y1: sy > 0 ? y + 0.01 : y + s, z0: b.hi - dz, z1: b.hi + 0.02, cut: [sx, sy, k / dz, s - k * 0.4 - (sx * x + sy * y) - (k / dz) * b.hi] });
         if (sx > 0 && sy > 0) breaks.push({ x, y, z: b.hi, foot: height(x + 0.12, y + 0.12), sx, sy, r: r / 0.3 });

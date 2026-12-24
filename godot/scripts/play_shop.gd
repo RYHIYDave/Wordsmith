@@ -47,7 +47,7 @@ func _client_script():
 
 
 func _products() -> PackedStringArray:
-	var out := PackedStringArray(shop.FOR_SALE.map(func(c): return shop.product(c)))
+	var out := PackedStringArray((shop.FOR_SALE + shop.Six.for_sale()).map(func(c): return shop.product(c)))
 	if shop.pass_on:
 		out.append(shop.PASS)
 	return out
@@ -133,7 +133,7 @@ func _take(p: Dictionary) -> Array:
 	var ids = p.get("product_ids", p.get("products", [p.get("product_id", "")]))
 	for id in ids:
 		var c: String = shop.class_of(str(id))
-		if shop.FOR_SALE.has(c) or (c == shop.PASS and shop.pass_on):
+		if shop.FOR_SALE.has(c) or shop.Six.for_sale().has(c) or (c == shop.PASS and shop.pass_on):
 			out.append(c)
 	return out
 

@@ -14,6 +14,8 @@ const CellRow := preload("res://scripts/cell_row.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Keybearers := preload("res://scripts/keybearers.gd")
 const Turnkey := preload("res://scripts/turnkey.gd")
+## (painted anew he has a pace and irons of his own: check_turnkey_anew.gd)
+const TurnkeyNew := preload("res://scripts/turnkey_anew.gd")
 
 var M
 var h
@@ -314,7 +316,7 @@ func run(main, hero, d: String) -> void:
 	_line(held_ok and CR.R["cells"][0]["what"] == "irons" and int(CR.R["cells"][0]["n"]) == 2,
 		"each cell's prisoners shut in it, asleep, out of reach, its door shut: %s" % [", ".join(table)])
 	var tk = _turnkey()
-	_line(tk != null and tk.title == CellRow.TURNKEY_NAME_SHOWN and absf(tk.max_life - 89.0) < 1.0 and absf(tk.dmg_min - 10.248) < 0.01 and absf(tk.speed - 1.6) < 0.01 and tk.rarity == "leader",
+	_line(tk != null and tk.title == CellRow.TURNKEY_NAME_SHOWN and absf(tk.max_life - 89.0) < 1.0 and absf(tk.dmg_min - 10.248) < 0.01 and absf(tk.speed - (3.0 if TurnkeyNew.TURNKEY_ANEW else 1.6)) < 0.01 and tk.rarity == "leader",
 		"the turnkey: %s, life %s, blow %.1f to %.1f, pace %s, %s, his warders %d" % [tk.title if tk else "-", tk.max_life if tk else 0, tk.dmg_min if tk else 0, tk.dmg_max if tk else 0, tk.speed if tk else 0, tk.rarity if tk else "", M._monsters.list.filter(func(o): return is_instance_valid(o) and tk != null and o.pack_id == tk.pack_id and o != tk).size()])
 	# THE YARD AND THE HEADSMAN AS TODAY
 	var ob: Dictionary = (old_mon["monsters"] as Array).filter(func(m): return m.get("boss", false))[0]
@@ -454,7 +456,7 @@ func _walkthrough(CR, W: int) -> void:
 			else:
 				out += 1
 	_line(still_in == 0 and out == 17, "every prisoner came out: %d out, %d still in" % [out, still_in])
-	_line(irons_seen.find("fly") >= 0, "his irons thrown: %s" % irons_seen)
+	_line(TurnkeyNew.TURNKEY_ANEW or irons_seen.find("fly") >= 0, "his irons thrown: %s" % irons_seen)
 	_line(stuck.is_empty(), "no monster of the row in a wall or a shut door: %s" % ["none" if stuck.is_empty() else str(stuck)])
 	print("CELLROWFLOOR the most of the row awake within 3 tiles of him at once: %d; film %d frames at 15 a second" % [most_near, _fi])
 	var f := FileAccess.open(_fdir + "/captions.txt", FileAccess.WRITE)
@@ -534,6 +536,7 @@ func _yard() -> void:
 	await M._wait(0.8)
 	await _walk(mid + way * 4.0, 0.4, 5.0)
 	await M._wait(2.5)
+	await M.scene_over()
 	var boss = M._monsters.list.filter(func(o): return is_instance_valid(o) and o.boss)
 	_line(int(bg["want"]) == 0 and not boss.is_empty() and boss[0].kind == "headsman", "the yard reached: its gate fallen behind him (%s), the Headsman there (%s)" % [bg["want"], boss[0].kind if not boss.is_empty() else "-"])
 	await _still("13_the_yard_and_the_headsman")

@@ -60,8 +60,8 @@ const onFloor = (i: number, j: number, x = (i + 0.5) / Q, y = (j + 0.5) / Q): bo
 };
 /** A place whose benches are hewn in blocks (hewn.ts) says so after `shape`; every other is as `shape` left it. */
 let hewn: Hewn | null = null;
-export function cutInBlocks(most: (x: number, y: number) => number, keep: (x: number, y: number) => boolean, bright: (x: number, y: number) => boolean = () => true): Hewn {
-  hewn = hew(lev, w2, most, (x, y) => onFloor(Math.floor(x * Q), Math.floor(y * Q), x, y), keep, bright);
+export function cutInBlocks(most: (x: number, y: number) => number, keep: (x: number, y: number) => boolean, bright: (x: number, y: number) => boolean = () => true, loose = 1): Hewn {
+  hewn = hew(lev, w2, most, (x, y) => onFloor(Math.floor(x * Q), Math.floor(y * Q), x, y), keep, bright, loose);
   return hewn;
 }
 /** First: the floor is known (after world.begin). */
@@ -72,6 +72,13 @@ export function measure(): void {
   for (let j = 0; j < h4; j++) for (let i = 0; i < w4; i++) f[j * w4 + i] = onFloor(i, j) ? 1 : 0;
   fd = edt(f);
   bf = smooth(smooth(signed(f), 2), 2);
+}
+/** How far outside the floor's own smoothed line a spot is (below 0: on it), for a place that makes a land of its own (slate.ts). */
+export function floorLine(x: number, y: number): number {
+  const u = x * Q - 0.5, v = y * Q - 0.5, i = Math.floor(u), j = Math.floor(v);
+  if (i < 0 || j < 0 || i >= w4 - 1 || j >= h4 - 1) return 9;
+  const a = u - i, b = v - j, c = j * w4 + i;
+  return (bf[c] * (1 - a) + bf[c + 1] * a) * (1 - b) + (bf[c + w4] * (1 - a) + bf[c + w4 + 1] * a) * b;
 }
 /** Then the land: its levels, low to high, and which of them a spot is on (-1: nothing there); `most`: the highest it may be there. Lone cells take their neighbours' level. */
 export function shape(levels: number[], at: (x: number, y: number) => number, most: (x: number, y: number) => number = () => 99): void {

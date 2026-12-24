@@ -246,6 +246,10 @@ func passable(tx: int, ty: int) -> bool:
 	return walkable(tx, ty) and shut[ty * w + tx] == 0
 
 
+## Shut tiles that are seen through (a gate of bars: act1/warden_gate.gd): only the hero's sight asks (sight.gd).
+var bars := {}
+
+
 ## Whether sight and shots pass a tile: floor (or a pit), not a shut door nor a gate that is down (game/level.ts open).
 func open_at(tx: int, ty: int) -> bool:
 	var t := tile(tx, ty)
@@ -443,6 +447,11 @@ func room(id: int) -> Dictionary:
 		if int(r.get("id", -1)) == id:
 			return r
 	return {}
+
+
+## Raised whenever a door's `want` is set (doors.gd, temple.gd): what has been worked out from which doors are shut holds till then
+## (monsters.gd _shut_fast).
+static var doors_set := 0
 
 
 ## Whether a place is inside a room.

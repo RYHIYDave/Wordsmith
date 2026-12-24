@@ -24,6 +24,8 @@
 extends Node
 
 const AdRevive := preload("res://scripts/ad_revive.gd")
+## (THE SIX NEW HEROES, for sale as the others are while their switch is on: `hero_<id>`: heroes/six.gd)
+const Six := preload("res://scripts/heroes/six.gd")
 
 ## (what is owned, or the prices, changed: the cards drawn again)
 signal changed
@@ -97,6 +99,7 @@ static func class_of(product_id: String) -> String:
 ## Every product id the stores are asked about: the heroes, and the "no ads" pass with the ad revive on.
 func sold() -> Array:
 	var out: Array = PRODUCTS.keys()
+	out.append_array(Six.for_sale().map(func(c): return product(c)))
 	if pass_on:
 		out.append(PASS)
 	return out
@@ -104,7 +107,7 @@ func sold() -> Array:
 
 ## Whether a product id is one of ours (sold()).
 func sells(product_id: String) -> bool:
-	return PRODUCTS.has(product_id) or (pass_on and product_id == PASS)
+	return PRODUCTS.has(product_id) or Six.for_sale().has(class_of(product_id)) or (pass_on and product_id == PASS)
 
 
 ## Whether the "no ads" pass is the player's (sold, and bought).
@@ -169,7 +172,7 @@ func open_store(os_name: String, kit = null) -> void:
 
 ## Whether a class is for sale and not yet bought (so locked on the cards).
 func locked(cls: String) -> bool:
-	return on and FOR_SALE.has(cls) and not owned.has(cls)
+	return on and (FOR_SALE.has(cls) or Six.for_sale().has(cls)) and not owned.has(cls)
 
 
 func price(cls: String) -> String:
