@@ -1,5 +1,5 @@
 // THE PALACE'S SOLDIERS ANEW, all of them under their names: what the bake and the pictures ask (tools/godot_bake_palace_guards.ts, palace_guards_look.ts).
-import { BODY, PLANK, SHARD, SOLDIERS, canvasOfSoldier, frameOfSoldier, heldRight, isKnight, paintSoldier, restOfSoldier, sidesOfSoldier } from './palace_soldiers';
+import { BODY, PLANK, SHARD, SOLDIERS, canvasOfSoldier, frameOfSoldier, heldRight, isGuard, isKnight, paintSoldier, restOfSoldier, sidesOfSoldier } from './palace_soldiers';
 import type { SolPose, Soldier } from './palace_soldiers';
 import { soldierLists, soldierPose } from './palace_soldiers_moves';
 import type { CityClip } from './city_moves';
@@ -7,6 +7,7 @@ import { jointsOf } from './desert_kit';
 import type { Canvas } from './desert_kit';
 import { add, mul, norm } from './skeleton';
 import type { V3 } from './skeleton';
+import { AT_REST } from './hushed_head';
 import type { Px } from '../engine/px';
 
 export interface SolPic { px: Px; C: Canvas; eyes: readonly (readonly [number, number])[]; fires: readonly (readonly [number, number])[]; dead: boolean }
@@ -30,6 +31,6 @@ const draw = (who: Soldier, side: number, q: SolPose, sweep: ReturnType<typeof s
   return { px: d.px, C: canvasOfSoldier(who), eyes: d.eyes, fires: d.fires, dead: q.dead > 0.5 };
 };
 export { SOLDIERS };
-export const restDraw = (who: Soldier, side: number): SolPic => draw(who, side, restOfSoldier(who));
+export const restDraw = (who: Soldier, side: number): SolPic => draw(who, side, { ...restOfSoldier(who), ...(who === 'footman' || isGuard(who) ? AT_REST : {}) });
 export const listsOf = (who: Soldier): Record<string, CityClip<SolPose>> => soldierLists(who);
 export const drawList = (who: Soldier, list: string, f: number, side: number): SolPic => draw(who, side, soldierPose(who, list, f), sweepOf(who, list, f));

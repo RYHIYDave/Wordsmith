@@ -624,14 +624,16 @@ export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas =
   if (foot) {
     // THE POWDERED WIG (his pick of October): white, low and round on the crown (nothing of it stands up, from any side), rolled TWICE over each
     // ear, drawn back into a queue that a black bow ties at the nape
-    const w = st('wig', { hollow: 0.26, least: 0.3 }), bw = st('black', { least: 0.4 });
-    El(w, 'wig', [-1.5, 0, 8.8], [4.7, 4.5, 3.3], 0.8); El(w, 'wig', [-2.6, 0, 5.4], [3.6, 4.0, 3.8], 0.8); Co(w, 'crest', [1.9, -2.6, 10.3], [1.9, 2.6, 10.3], 1.5, 1.5, 0.4);
+    // (it is told by its form and not by the light alone: turned from the light too, each roll has a lit back and a dark belly)
+    const curl = (n: V3): { d: number } => ({ d: n[2] > 0.45 ? 0.5 : n[2] < -0.1 ? -2.2 : -0.5 });
+    const w = st('wig', { hollow: 0.26, least: 0.62, at: (_p, n) => curl(n) }), w2 = st('wig', { hollow: 0.3, least: 0.52, at: (p) => ({ d: ((p[2] * 0.42) % 1 + 1) % 1 < 0.3 ? -1.9 : -0.6 }) }), bw = st('coat', { least: 0.26, at: () => ({ d: -0.6 }) });
+    El(w, 'wig', [-1.5, 0, 8.8], [4.7, 4.5, 3.3], 0.8); El(w2, 'nape', [-2.8, 0, 4.9], [3.5, 3.9, 3.9], 0.8); Co(w, 'crest', [1.9, -2.6, 10.3], [1.9, 2.6, 10.3], 1.5, 1.5, 0.4);
     for (const s of [1, -1]) for (const [i, u] of [[0, 7.0], [1, 4.4]] as const) { Co(w, 'roll' + s + i, [0.5 - i * 0.3, s * 4.7, u], [-3.4, s * 4.7, u], 1.35, 1.35, 0); }
     const k = J.chest.to([-4.2, 0, S + 1.6]);
-    g.ellOn(bw, 'bow', k, [1.7, 0, 0], [0, 1.8, 0], [0, 0, 1.6], 0.3);
-    for (const s of [1, -1]) g.tri(bw, 'bow' + s, k, add(k, [-1.0, s * 5.2, 1.0]), add(k, [-1.0, s * 4.6, -3.2]), 0.8, 0.2);
+    g.ellOn(bw, 'bow', add(k, [-1.4, 0, 0]), [1.7, 0, 0], [0, 1.6, 0], [0, 0, 1.6], 0);
+    for (const s of [1, -1]) g.tri(bw, 'bow' + s, add(k, [-1.6, 0, 0]), add(k, [-2.4, s * 4.8, 1.8]), add(k, [-2.4, s * 4.4, -2.8]), 0.9, 0.2);
     const t1 = add(k, [-1.2 + Q.trail[0] * 0.3, Q.trail[1] * 0.3, -5]), t2 = add(k, [-1.6 + Q.trail[0] * 0.8, Q.trail[1] * 0.8, -11]);
-    g.rod(w, 'tail', [X3(-4.6, 0, 3.4), k, [t1[0], t1[1], Math.max(1.4, t1[2])], [t2[0], t2[1], Math.max(1, t2[2])]], [1.8, 1.5, 1.5, 0.6], 0.5);
+    g.rod(w, 'tail', [X3(-4.6, 0, 3.4), k, [t1[0], t1[1], Math.max(1.4, t1[2])], [t2[0], t2[1], Math.max(1, t2[2])]], [2.3, 2.2, 2.1, 0.8], 0.4);
   }
   if (bow) {
     El(st('leather'), 'coif', [-1.4, 0, 7.4], [4.4, 4.5, 4.4], 0.4);

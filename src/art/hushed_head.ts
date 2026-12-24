@@ -41,7 +41,7 @@ export function headSolid(E: Ell, Co: Cone, m: number, o: { jaw: number; ears?: 
 }
 /** WHAT IS DRAWN ON IT: the two sunk eyes with a dull pink dot in each, the open mouth (not under a gag), the fallen cheek. `at` gives a point of the
  *  head on the floor's own lengths; `right`: he looks to the picture's right. Gives back where his eyes are. */
-export function drawFace(L: Lit, at: (f: number, l: number, u: number) => V3, o: { right: boolean; jaw: number; eyes: number; dead: boolean; gagged?: boolean; broad?: number }): [number, number][] {
+export function drawFace(L: Lit, at: (f: number, l: number, u: number) => V3, o: { right: boolean; jaw: number; eyes: number; dead: boolean; gagged?: boolean; broad?: number; gaunt?: boolean }): [number, number][] {
   const eyes: [number, number][] = [], w = o.broad ?? 1;
   const x = (l: number): number => L.at(at(3.6, l, 53))[0];
   const r = o.right, side = x(1) < x(-1) === r ? 1 : -1;
@@ -50,7 +50,9 @@ export function drawFace(L: Lit, at: (f: number, l: number, u: number) => V3, o:
     lay(L, p, o.eyes < 0.3 ? ['..', 'dd', 'ss'] : r ? ['bb', 'dp', 'ss'] : ['bb', 'pd', 'ss'], { d: MARKS.deep, p: o.dead ? MARKS.deep : MARKS.pink, b: MARKS.brow, s: MARKS.bag }, 2.4);
     const q = L.at(p);
     if (o.eyes > 0.3 && !o.dead) eyes.push([q[0], q[1]]);
-    if (near && !o.gagged) lay(L, at(2.7, s * 2.6 * w, 50.6), r ? ['h.', '.h'] : ['.h', 'h.'], { h: MARKS.hollow }, 1.6);
+    // (a broad face more: the bone of the cheek lit, the cheek fallen in under it on either side)
+    if (o.gaunt) lay(L, at(near ? 2.5 : 3.1, s * 2.7 * w, 51.0), r === near ? ['cc.', 'hh.', '.hh', '..h'] : ['.cc', '.hh', 'hh.', 'h..'], { c: MARKS.nose, h: MARKS.hollow }, 1.8);
+    else if (near && !o.gagged) lay(L, at(2.7, s * 2.6 * w, 50.6), r ? ['h.', '.h'] : ['.h', 'h.'], { h: MARKS.hollow }, 1.6);
   }
   // (the nose: one lit edge, its shadow beside and under it)
   lay(L, at(5.4, 0, o.gagged ? 52.6 : 51.9), o.gagged ? ['n'] : r ? ['.n', '.n', 'u.'] : ['n.', 'n.', '.u'], { n: MARKS.nose, u: MARKS.under }, 2.6);
@@ -63,11 +65,16 @@ export function drawFace(L: Lit, at: (f: number, l: number, u: number) => V3, o:
 
 // ------------------------------------------------------------------------------------------------ THE BREATH
 const PALE = ['#625b82', '#7f789f', '#9c95ba', '#b6b0cc', '#cbc6dc'].map(rgb);
+/** (for a check: painted without it) */
+export const MUTE = { on: false };
+/** (for the pictures to look at: where the last mouth painted was) */
+export const MOUTH = { x: 0, y: 0 };
 /** THE GREY BREATH out of the mouth at `x`, `y`: one rolling wisp, out before the lips and up past the brow, thinning away. `size` 1 as he stands,
  *  2 a burst, 3 all that was in him. `side` the way he looks on the picture (1 right, -1 left); `jet` it is blown out before him (where to, on the
  *  picture) and not let go. `t` its moment: 0 to 1 is once round, without a seam. */
 export function breathOut(L: Lit, x: number, y: number, z: number, size: number, side: number, t: number, seed: number, jet: readonly [number, number] | null = null): void {
-  if (size < 0.08) return;
+  MOUTH.x = x; MOUTH.y = y;
+  if (size < 0.08 || MUTE.on) return;
   const { px } = L, big = Math.max(0, size - 1), small = Math.min(1, size);
   const N = Math.round(12 + 9 * big), rise = (11 + 7 * small + 12 * big), out = 7.6 + 2.0 * small + 2.2 * big;
   const puffs: { x: number; y: number; r: number; l: number; n: number }[] = [];
@@ -83,7 +90,7 @@ export function breathOut(L: Lit, x: number, y: number, z: number, size: number,
       puffs.push({ x: x + (jet[0] / q) * long * ej + (-jet[1] / q) * roll * 0.9, y: y + (jet[1] / q) * long * ej - l * l * 13 + roll * 1.1, r: Math.max(1.3, r * (0.55 + 0.4 * l)) * (0.8 + 0.7 * hash(i, seed, 887)), l: l * 0.8, n: i });
     } else puffs.push({ x: x + side * out * e + roll, y: y + 0.6 - rise * l ** 1.25, r, l, n: i });
   }
-  const thin = big > 0.5 ? 0.45 : 0.42;
+  const thin = jet ? 0.12 : big > 0.5 ? 0.45 : 0.42;
   const R = Math.ceil(rise + 34 + 12 * size);
   for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
     const X = Math.round(x) + i, Y = Math.round(y) + j;
@@ -93,6 +100,8 @@ export function breathOut(L: Lit, x: number, y: number, z: number, size: number,
       const dx = X - p.x, dy = Y - p.y, d = Math.hypot(dx, dy) / p.r;
       if (d >= 1.12) continue;
       const f = 1.12 - d;
+      // (blown out it is spray and not a rope: its edges are loose from the lips on)
+      if (jet && d > 0.55 && hash(X, Y * 5 + p.n, seed + 7) < 0.3 + 0.5 * p.l) continue;
       // (towards its end it goes in holes)
       if (p.l > thin && hash(X * 3 + p.n, Y, seed) < ((p.l - thin) / (1 - thin)) * 0.95) continue;
       if (f > best) { best = f; lit = 0.8 - p.l * 0.68 - (dx * 0.5 + dy * 0.8) / p.r * 0.2; }
@@ -106,6 +115,8 @@ export function breathOut(L: Lit, x: number, y: number, z: number, size: number,
 // ------------------------------------------------------------------------------------------------ WHEN HE BREATHES IT
 /** What the breath, the mouth and its moment are at frame `f` of a list: always there as he stands and goes; HELD IN through the warning, the mouth
  *  shut on it; BURSTING OUT with the blow and after it; in death it leaves him in one great breath (the lists' own `hush` tells that). */
+/** (as he stands in a picture that is of no list) */
+export const AT_REST = { hush: 1, jaw: 0.3 } as const;
 export interface Breathing { hush: number; jaw: number; flick: number; way?: readonly [number, number] }
 export function breathing(list: string, f: number, c: { frames: number; fps: number; loop?: boolean; hit?: number }, was: Breathing & { dead: number }, voice = Math.max(1, Math.round(c.frames / c.fps / 1.4))): Partial<Breathing> {
   const u = f / c.frames;
@@ -120,7 +131,7 @@ export function breathing(list: string, f: number, c: { frames: number; fps: num
   if (list === 'wake') return { hush: clamp01(0.5 + f / 12), jaw: f < 3 ? 0.2 : 0.7 - 0.4 * clamp01((f - 4) / 8), flick: mod(f / 30, 1) };
   if (c.hit === undefined) return { hush: 1, jaw: 0.35, flick: mod(f / (c.fps * 1.4), 1) };
   const flick = mod((f - c.hit) / 16, 1);
-  if (f < c.hit) return { hush: clamp01(1 - f / 4), jaw: 0.34 * clamp01(1 - f / 4), flick };
+  if (f < c.hit) return { hush: Math.max(0.06, 1 - f / 4), jaw: 0.34 * clamp01(1 - f / 4), flick };
   const a = f - c.hit;
   return a < 11
     ? { hush: 2.1 - a * 0.07, jaw: 1, flick: clamp01(0.3 + a / 14), way: [1, -0.32] }

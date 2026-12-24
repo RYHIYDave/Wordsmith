@@ -118,7 +118,7 @@ export const REST: Record<Folk, CityPose> = (() => {
     hip: [0, 0, -1.2], hips: [5, 0, 0], chest: [13, 0, 0], head: [-14, 0, 0], footR: [-4, -4.2, 2.2], footL: [4, 4, 2.2],
     // (their hands come up before them, the fingers open: they reach)
     handR: [17, -10, 39], handL: [19, 8, 43], elbowR: [-0.5, -0.7, -0.6], elbowL: [-0.4, 0.7, -0.7], openR: 1, openL: 1,
-    trail: [-1, 0, 0], whip: 0, lift: 0, gag: 1, jaw: 0.3, eyes: 1, tool: null, flat: [0, 1, 0], hush: 1, flick: 0, way: [-0.3, -1], over: 0, by: [0, 0, 0], mask: 0, hatOff: 0, spill: 0, bed: 0, dead: 0,
+    trail: [-1, 0, 0], whip: 0, lift: 0, gag: 1, jaw: 0, eyes: 1, tool: null, flat: [0, 1, 0], hush: 0, flick: 0, way: [-0.3, -1], over: 0, by: [0, 0, 0], mask: 0, hatOff: 0, spill: 0, bed: 0, dead: 0,
   };
   return {
     porter: { ...base, footR: [-5, -5, 2.2], footL: [5, 4.8, 2.2] },

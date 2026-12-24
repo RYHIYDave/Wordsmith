@@ -590,9 +590,10 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
   const lamps: Lamp[] = lamp ? [lamp] : [];
   if (flames) {
     for (let i = 0; i < 7; i++) fires.push({ p: wick(i), big: 1 });
-    ring.forEach((r, i) => fires.push({ p: [r[2][0], r[2][1], r[2][2] + 0.4], big: i % 2 ? 0 : 0.5 }));
+    // (one place in two of the hem burns: between two flames one sees his robe)
+    ring.forEach((r, i) => { if (i % 2 === 0) fires.push({ p: [r[2][0], r[2][1], r[2][2] + 0.4], big: i % 4 ? 0 : 0.5 }); });
     if (Q.crown > 0.05) lamps.push({ p: g.W(H.to(h(1.6, 0, 60))), k: 1.25 * Q.crown, r: 19 });
-    if (Q.hem > 0.05) for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.3; lamps.push({ p: g.W([foot[0] + Math.cos(a) * flare[0] * 1.75, foot[1] + Math.sin(a) * flare[1] * 1.75, 5]), k: 1.2 * Q.hem, r: 14, soft: true }); }
+    if (Q.hem > 0.05) for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.3; lamps.push({ p: g.W([foot[0] + Math.cos(a) * flare[0] * 1.75, foot[1] + Math.sin(a) * flare[1] * 1.75, 5]), k: 0.62 * Q.hem, r: 11, soft: true }); }
   }
   const lit = light(g.sc, stuff, C.ax, C.ay, C.w, C.h, lamps, { rim: Q.dead < 0.5, size: SIZE[who] });
   // ------------------------------------------------------------------ WHAT IS LAID ON HIM: his eyes, his brand, the marks
