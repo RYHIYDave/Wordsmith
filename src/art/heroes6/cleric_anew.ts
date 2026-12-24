@@ -227,9 +227,9 @@ function build(p: Pose, st: Stage, o: Options): Solid7 {
   const face = b.stuff({ ramp: SKIN, gain: 0.9, lift: 0.3, steps: [3, 3, 3, 3, 4, 5, 5], least: 3, whole: 3, takes: 0.2 });
   const iron = b.stuff({ ramp: w.body, gain: 1.6, lift: -0.02, steps: [1, 1, 2, 3, 3, 4, 5], seam: 0.4, whole: 3, takes: 0.9 });
   const roof = b.stuff({ ramp: w.roof, gain: 1.4, lift: -0.06, steps: [1, 1, 2, 3, 4, 4, 5], seam: 0.4, whole: 4, spark: 14, takes: 0.5 });
-  const link = b.stuff({ ramp: BLACK, gain: 1.4, lift: 0.1, steps: [1, 1, 2, 3, 4, 5, 5], bold: 1.8, takes: 0.4 });
+  const link = b.stuff({ ramp: BLACK, gain: 1.4, lift: 0.18, steps: [1, 2, 3, 4, 4, 5, 5], bold: 1.8, takes: 0.4 });
   const steel = b.stuff({ ramp: STEEL, gain: 1.35, lift: -0.08, steps: [1, 1, 2, 3, 4, 4, 5], seam: 0.5, whole: 4, spark: 10, takes: 0.6 });
-  const dull = b.stuff({ ramp: STEEL, gain: 1.5, lift: -0.1, steps: [1, 1, 2, 3, 3, 4, 5], seam: 0.6, whole: 3, spark: 8, takes: 0 });
+  const dull = b.stuff({ ramp: STEEL, gain: 1.5, lift: 0.02, steps: [1, 2, 2, 3, 4, 5, 6], seam: 0.6, whole: 3, spark: 8, takes: 0 });
   const bracer = b.stuff({ ramp: IRON, gain: 1.4, lift: 0.0, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.4, whole: 3, takes: 0.6 });
   const leather = b.stuff({ ramp: LEATHER, gain: 1.25, lift: 0.02, steps: [1, 1, 2, 3, 4, 5, 5], whole: 5, seam: 0.5, takes: 0.6 });
   const ink = b.stuff({ ramp: INK7, takes: 0 });
@@ -389,7 +389,7 @@ const open = clamp((len(sub(s.ankleL, s.ankleR)) - 11) / 16), wide = clamp((len(
   // --- THE HEAD ------------------------------------------------------------------------------------------------------------------------------
   const R: V3 = [B.headR[0] * 1.04, B.headR[1] * 1.16, B.headR[2] * 1.12], HC = s.head;
   // (her face a little toward whoever looks, as every hero's)
-  const side0 = dot(eye, fl), fwd0 = dot(eye, ff), look = clamp(Math.atan2(side0, fwd0) / D, -95, 95) * (Math.abs(Math.atan2(side0, fwd0)) < 1.75 ? 0.3 : 0) * D;
+  const side0 = dot(eye, fl), fwd0 = dot(eye, ff), look = clamp(Math.atan2(side0, fwd0) / D, -95, 95) * (Math.abs(Math.atan2(side0, fwd0)) < 1.75 ? 0.27 : 0) * D;
   const F = norm(add(mul(ff, Math.cos(look)), mul(fl, Math.sin(look)))), Lf = norm(cross(fu, F));
   const h3 = (f: number, l: number, u: number): V3 => sum(HC, mul(F, f * R[0]), mul(Lf, l * R[1]), mul(fu, u * R[2]));
   b.loft('neck', throat, along([{ p: add(s.neck, mul(cu, -0.6)), x: 2.7, y: 2.8 }, { p: h3(-0.05, 0, -0.55), x: 2.5, y: 2.6 }], cf, 8, 22.5), { dk: () => -0.34 });
@@ -487,10 +487,11 @@ const EDGE: readonly (readonly [number, number])[] = [[0, 1.03], [0.9, 0.97], [1
 /** Where a place of the pane is: `u` across it (-1 to 1, her left), `v` up it (0 its point, 1 its top). */
 export function paneAt(p: Pose): { at: (u: number, v: number, x?: number) => V3; half: number; tall: number; n: V3; m: V3 } {
   const s = p.s, g = p.pane.grown, fd = norm(sub(s.handL, s.elbowL), [1, 0, 0]), [cf] = s.chest;
-  // (square to where her palm pushes, never lying: a shield stands)
-  const n = norm([fd[0] * 0.75 + cf[0] * 0.6 + 0.5, fd[1] * 0.55 + cf[1] * 0.4 - 0.12, 0], [1, 0, 0]), lean = clamp(fd[2] * 0.35, -0.22, 0.3) * (1 - g);
+  // (its face the way she looks, and never lying: a shield stands)
+void cf;
+  const n = norm([1.6 + Math.max(0, fd[0]) * 0.4, clamp(fd[1] * 0.2, -0.2, 0.2), 0], [1, 0, 0]), lean = clamp(fd[2] * 0.35, -0.22, 0.3) * (1 - g);
   const l = norm(cross([0, 0, 1], n)), up = norm(add([0, 0, 1], mul(n, -lean)));
-  const half = (11.5 + 15.5 * g) * p.pane.s, tall = (34 + 72 * g) * p.pane.s, hold = 0.6, c = add(add(s.handL, mul(n, 4.2 + 9 * Math.min(1, g * 3))), mul(l, 6 * Math.min(1, g * 3)));
+  const half = (11.5 + 15.5 * g) * p.pane.s, tall = (34 + 72 * g) * p.pane.s, hold = 0.6, c = add(add(s.handL, mul(n, 4.2 + 5 * Math.min(1, g * 3))), mul(l, 2 * Math.min(1, g * 3)));
   const low = Math.max(c[2] - tall * hold, 1.2), foot: V3 = add([c[0], c[1], low], mul(n, 0));
   const deep = 3.2 + 4 * g;
   return { half, tall, n, m: add(foot, mul(up, tall * 0.6)), at: (u, v, x = 0) => add(add(foot, mul(up, v * tall)), add(mul(l, u * half), mul(n, x + deep * p.pane.s * (0.45 - u * u - 0.5 * (v - 0.6) ** 2)))) };

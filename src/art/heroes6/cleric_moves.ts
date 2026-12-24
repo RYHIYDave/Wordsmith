@@ -37,12 +37,12 @@ const O = (az: number, r: number, z: number): Iron => ({ az, r, z });
 const hang = (fwd: number, left: number, long: number, about = 0): Iron => ({ fwd, left, long, about });
 
 /** She as she stands: feet wide, the iron hanging from her right fist, her left hand laid on her breast. */
-const HEART: P = lc(9.2, -7.4, -11.6, 26);
+const HEART: P = lc(9.2, -1, -11.6, 8);
 /** ... or, wherever there may be a fight, the shield before her: the forearm level, the palm open. */
-const GUARD: P = lh(13.5, 2.5, -9.5, 6);
-/** The haft as she carries it: out from her side and up, the ball hanging free of her skirt. */
-const CARRY: V3 = norm([-0.08, -0.84, 0.5]);
-export const REST: Bones = { ...standing(B), pz: -1.8, yaw: -10, twist: 0, bend: 2, faceTurn: 2, faceUp: 2, ...L(4.5, 3.2), ...Rf(-4.5, -3.2), side: -1, ...rh(3, -9, -12, 0), ...GUARD } as Bones;
+const GUARD: P = lh(14, 0, -9.5, 6);
+/** The haft as she carries it: forward from her hip and up, the ball hanging before her knee (the forward rule, HELPERS.md 27). */
+const CARRY: V3 = norm([0.68, -0.1, 0.72]);
+export const REST: Bones = { ...standing(B), pz: -1.8, yaw: -6, twist: 0, bend: 2, faceTurn: -2, faceUp: 2, ...L(4.5, 3.2), ...Rf(-4.5, -3.2), side: -1, ...rh(7, -4, -11.5, 0), ...GUARD } as Bones;
 /** The haft from her fist to its end; the chain: six links. */
 export const HAFT = 13, LONG = 24;
 
@@ -159,26 +159,26 @@ const fn = (name: string, how: string, frames: number, g: (f: number) => { p: P;
 };
 const stand = fn('stand', 'breathes; the ball swings a hand to each side, the shield stands before her', 60, (f) => {
   const w = wave(f, 60);
-  return { p: { pz: -1.8 - 0.35 * (1 - w), bend: 2 + 0.8 * (1 - w), rhz: -12 - 0.3 * (1 - w), lhz: -9.5 - 0.4 * (1 - w) }, c: hang(5 * w, -2 - 3 * w, LONG, -60) };
+  return { p: { pz: -1.8 - 0.35 * (1 - w), bend: 2 + 0.8 * (1 - w), rhz: -11.5 - 0.3 * (1 - w), lhz: -9.5 - 0.4 * (1 - w) }, c: hang(5 * w, -2 - 3 * w, LONG, -25) };
 }, { loop: true });
 /** Now and then: she lifts the ball before her on its chain and looks at it. */
 const standCoals = keyed('stand_coals', 'lifts the haft before her and looks the ball over', [
-  { f: 0, p: {}, c: hang(5, -5, LONG, -60) },
-  { f: 14, p: { ...rh(12, 1, 3, -10), yaw: -8, bend: -1, faceUp: -4 }, c: hang(3, 3, LONG, 0), h: [0.45, 0.1, 0.9] },
-  { f: 34, p: { ...rh(12, 1, 3.4, -10), yaw: -8, bend: 3, faceUp: -12 }, c: hang(-3, 0, LONG, 0), h: [0.45, 0.1, 0.9] },
-  { f: 54, p: {}, c: hang(5, -5, LONG, -60) },
+  { f: 0, p: {}, c: hang(5, -5, LONG, -25) },
+  { f: 14, p: { ...rh(12, -5, -2, 10), yaw: -8, bend: -1, faceUp: -4 }, c: hang(3, 3, LONG, 0), h: [0.45, 0.1, 0.9] },
+  { f: 34, p: { ...rh(12, -5, -2, 10), yaw: -8, bend: 3, faceUp: -12 }, c: hang(-3, 0, LONG, 0), h: [0.45, 0.1, 0.9] },
+  { f: 54, p: {}, c: hang(5, -5, LONG, -25) },
 ]);
 /** Now and then: the ball once round beside her. */
 const standChain = keyed('stand_chain', 'swings the ball forward and back and lets it hang', [
-  { f: 0, p: {}, c: hang(5, -5, LONG, -60) },
-  { f: 7, p: { side: 2, yaw: -16 }, c: hang(-50, -10, LONG, -90) },
-  { f: 15, p: { side: -2, yaw: -6 }, c: hang(58, -10, LONG, -30) },
-  { f: 24, p: {}, c: hang(-24, -6, LONG, -70) },
-  { f: 32, p: {}, c: hang(12, -4, LONG, -50) }, { f: 38, p: {}, c: hang(5, -5, LONG, -60) },
+  { f: 0, p: {}, c: hang(5, -5, LONG, -25) },
+  { f: 7, p: { side: 2, yaw: -10, ...lh(14, 0.8, -9.5, 6) }, c: hang(-34, -4, LONG, -40) },
+  { f: 15, p: { side: -2, yaw: -6, ...lh(14, 0.8, -9.5, 6) }, c: hang(50, 0, LONG, -15) },
+  { f: 24, p: {}, c: hang(-18, -3, LONG, -30) },
+  { f: 32, p: {}, c: hang(10, -3, LONG, -25) }, { f: 38, p: {}, c: hang(5, -5, LONG, -25) },
 ]);
 const town = fn('town_stand', 'at ease: her feet closer, the chain wound short, the coals low', 60, (f) => {
   const w = wave(f, 60);
-  return { p: { pz: -0.8 - 0.3 * (1 - w), yaw: -8, twist: 0, bend: 0.5 + 0.7 * (1 - w), faceTurn: 0, faceUp: 0, ...L(1.5, 1.6), ...Rf(-1.5, -1.6, 0, 0, -20, -14), side: -1.5, ...rh(2, -9, -12 - 0.3 * (1 - w), 0), ...HEART }, c: hang(3 * w, -2 + 2 * w, LONG, -60), open: 2, heat: 0.8, s: 0 };
+  return { p: { pz: -0.8 - 0.3 * (1 - w), yaw: -4, twist: 0, bend: 0.5 + 0.7 * (1 - w), faceTurn: 0, faceUp: 0, ...L(1.5, 1.6), ...Rf(-1.5, -1.6, 0, 0, -20, -14), side: -1.5, ...rh(6.5, -4, -12 - 0.3 * (1 - w), 0), ...HEART }, c: hang(3 * w, -2 + 2 * w, LONG, -25), open: 2, heat: 0.8, s: 0 };
 }, { loop: true });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -197,33 +197,33 @@ function going(g: { reach: number; push: number; kick: number; lean: number; hun
 }
 const run = fn('run', 'leans into it; the iron streams at her side on a short chain', 16, (f) => {
   const ph = f / 16, sw = Math.cos(ph * Math.PI * 2);
-  return { p: { ...going({ reach: 11.5, push: 15, kick: 7.5, lean: 17, hunch: 8, sink: 3, bob: 1.5, hips: 11 }, ph), ...rc(-1 + 1.6 * sw, -9.5, -8 + 0.6 * sw, 8), ...lh(12.5 - 1.4 * sw, 6, -9 - 0.6 * sw, 0) }, c: hang(-44 - 6 * Math.cos(ph * Math.PI * 2 - 0.9), -8, LONG, -130), h: [-0.3, -0.62, 0.72], heat: 1.6 };
+  return { p: { ...going({ reach: 11.5, push: 15, kick: 7.5, lean: 17, hunch: 8, sink: 3, bob: 1.5, hips: 11 }, ph), ...rh(7 + 1.4 * sw, -4.5, -9.5 + 0.6 * sw, 4), ...lh(14 - 1.2 * sw, 2.8, -9 - 0.6 * sw, 8) }, c: hang(-16 - 8 * Math.cos(ph * Math.PI * 2 - 0.9), -6, LONG, -40), h: [0.8, -0.2, 0.58], heat: 1.6 };
 }, { loop: true });
 const walk = fn('town_walk', 'an even, heavy walk, the iron going like a bell', 24, (f) => {
   const ph = f / 24, sw = Math.cos(ph * Math.PI * 2);
-  return { p: { ...going({ reach: 7.5, push: 8.5, kick: 3.6, lean: 3, hunch: 2.5, sink: 1.2, bob: 0.8, hips: 6 }, ph), ...rc(4 + 0.8 * sw, -8.5, -12), ...lc(5 - 3.4 * sw, 2.4, -14.5, 0) }, c: hang(-8 - 15 * Math.cos(ph * Math.PI * 2 - 1), -6, LONG, -80), heat: 0.8, s: 0, open: 0 };
+  return { p: { ...going({ reach: 7.5, push: 8.5, kick: 3.6, lean: 3, hunch: 2.5, sink: 1.2, bob: 0.8, hips: 6 }, ph), ...rh(7 + 0.8 * sw, -4, -12), ...lc(5 - 3.4 * sw, 2.4, -14.5, 4) }, c: hang(-4 - 9 * Math.cos(ph * Math.PI * 2 - 1), -4, LONG, -40), heat: 0.8, s: 0, open: 0 };
 }, { loop: true });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // THE TAP. Each blow lands in picture 8 (0.27 s); the next tap may take over from picture 13; left alone she is home again at 22 (0.73 s).
 export const HIT = 8, NEXT = 13;
-const REST0: Key = { f: 0, p: {}, c: hang(5, -5, LONG, -60) };
+const REST0: Key = { f: 0, p: {}, c: hang(5, -5, LONG, -25) };
 const ONE: Key[] = [
   REST0,
   // (hips first: she turns away from her mark, sits back on the right leg, and the haft goes up behind her shoulder with the ball after it)
   { f: 2.4, p: { ...L(9, 3, 1.5, 0, 4, 10), ...Rf(-9, -4, 0, 0, -56, -40), px: -4, pz: -4, yaw: -40, twist: -18, side: 6, faceTurn: 16, ...rh(-4, -12, 0), ...lh(15, 4, -6) }, c: O(-120, 30, 40) },
   { f: 6, p: { ...L(12, 3, 0, 22, 4, 12), ...Rf(-15, -5, 0, 0, -70, -48), px: -12, py: -2, pz: -6.5, yaw: -66, twist: -44, pitch: -7, bend: -8, side: 9, faceTurn: 44, ...rh(-12, -7, 9), ...lh(18, 0, -2) }, c: O(-176, 54, 62) },
   // THE STRIKE: the front foot stamps out, the hips tear round, the chest after them; the ball is still behind her ...
-  { f: 7, p: { ...L(25, 5, 2.5, -8, 12, 12), ...Rf(-16, -5, 0, 28, -44, -30), px: 4, py: 1, pz: -6.5, yaw: -6, twist: -34, pitch: 4, bend: 2, side: 2, faceTurn: 14, ...rh(-2, -17, 8), ...lh(9, 13, -5) }, c: O(-112, 70, 62) },
+  { f: 7, p: { ...L(25, 5, 2.5, -8, 12, 12), ...Rf(-16, -5, 0, 28, -44, -30), px: 4, py: 1, pz: -6.5, yaw: -6, twist: -34, pitch: 4, bend: 2, side: 2, faceTurn: 14, ...rh(-2, -17, 8), ...lh(13, 5, -6) }, c: O(-112, 70, 62) },
   // ... and it comes round and across at breast height, the chain taut, her whole back in it
-  { f: 8, p: { ...L(28, 6, 0, 0, 20, 14), ...Rf(-16, -4, 0, 48, -20, -14), px: 16, py: 3, pz: -9.4, yaw: 40, twist: 30, pitch: 16, bend: 8, side: -4, faceTurn: -18, ...rh(21, 1, -1), ...lh(-10, 13, -7) }, c: O(-2, 100, 34) },
-  { f: 9, p: { ...L(28, 6, 0, 0, 24, 18), ...Rf(-16, -4, 0, 50, -10, -8), px: 17, py: 4, pz: -10.1, yaw: 58, twist: 38, pitch: 14, bend: 10, side: -2, faceTurn: -20, ...rh(14, 15, -3), ...lh(-14, 9, -8) }, c: O(40, 92, 30) },
-  { f: 11, p: { ...L(28, 6, 0, 0, 30, 24), ...Rf(-15, -3, 0, 50, 0, 0), px: 14, py: 0, pz: -9.4, yaw: 72, twist: 42, pitch: 6, bend: 8, side: 4, faceTurn: -10, ...rh(-1, 18, 0), ...lh(-14, 5, -9) }, c: O(100, 74, 30) },
-  { f: 13, p: { ...L(28, 6, 0, 0, 32, 26), ...Rf(-14, -2, 0, 48, 4, 4), px: 11, py: -3, pz: -8.6, yaw: 76, twist: 42, pitch: 4, bend: 8, side: 6, faceTurn: -6, ...rh(-5, 15, 2), ...lh(-13, 5, -9) }, c: O(142, 56, 34) },
+  { f: 8, p: { ...L(28, 6, 0, 0, 20, 14), ...Rf(-16, -4, 0, 48, -20, -14), px: 16, py: 3, pz: -9.4, yaw: 40, twist: 30, pitch: 16, bend: 8, side: -4, faceTurn: -18, ...rh(21, 1, -1), ...lh(15, 6, -8) }, c: O(-2, 100, 34) },
+  { f: 9, p: { ...L(28, 6, 0, 0, 24, 18), ...Rf(-16, -4, 0, 50, -10, -8), px: 17, py: 4, pz: -10.1, yaw: 58, twist: 38, pitch: 14, bend: 10, side: -2, faceTurn: -20, ...rh(14, 15, -3), ...lh(17, 5, -9) }, c: O(40, 92, 30) },
+  { f: 11, p: { ...L(28, 6, 0, 0, 30, 24), ...Rf(-15, -3, 0, 50, 0, 0), px: 14, py: 0, pz: -9.4, yaw: 72, twist: 42, pitch: 6, bend: 8, side: 4, faceTurn: -10, ...rh(-1, 18, 0), ...lh(17, 4, -9) }, c: O(100, 74, 30) },
+  { f: 13, p: { ...L(28, 6, 0, 0, 32, 26), ...Rf(-14, -2, 0, 48, 4, 4), px: 11, py: -3, pz: -8.6, yaw: 76, twist: 42, pitch: 4, bend: 8, side: 6, faceTurn: -6, ...rh(-5, 15, 2), ...lh(17, 3, -9) }, c: O(142, 56, 34) },
   // (nothing follows: the ball swings on low behind her and she comes up over her feet)
-  { f: 17, p: { ...L(18, 5, 1.6, 0, 22, 18), ...Rf(-11, -3, 0, 24, -14, -10), px: 4, py: 0, pz: -6, yaw: 24, twist: 12, pitch: 3, bend: 6, faceTurn: 2, ...rh(3, 0, 10), ...lh(8, 6, -9) }, c: O(190, 44, 62), heat: 1.4 },
-  { f: 19.5, p: { ...L(9, 3.4), ...Rf(-6, -3, 1, 0), px: 1, pz: -3, yaw: -6, twist: 4, bend: 4, ...rh(5, -8, -3) }, c: O(252, 28, 24), hw: 0.7, heat: 1.4 },
-  { ...REST0, f: 22, c: hang(5, -5, LONG, 300) },
+  { f: 17, p: { ...L(18, 5, 1.6, 0, 22, 18), ...Rf(-11, -3, 0, 24, -14, -10), px: 4, py: 0, pz: -6, yaw: 24, twist: 12, pitch: 3, bend: 6, faceTurn: 2, ...rh(3, -4, 6), ...lh(12, 4, -9) }, c: O(236, 40, 52), heat: 1.4 },
+  { f: 19.5, p: { ...L(9, 3.4), ...Rf(-6, -3, 1, 0), px: 1, pz: -3, yaw: -6, twist: 4, bend: 4, ...rh(7, -3, -8) }, c: O(318, 28, 16), hw: 0.7, heat: 1.4 },
+  { ...REST0, f: 22, c: hang(5, -5, LONG, 335) },
 ];
 const TWO: Key[] = [
   { ...ONE[7], f: 0 },
@@ -231,29 +231,29 @@ const TWO: Key[] = [
   { f: 3, p: { ...L(27, 6, 0, 0, 30, 24), ...Rf(-15, -3, 0, 20, 8, 6), px: -3, py: -2, pz: -9.4, yaw: 78, twist: 30, pitch: -2, bend: 6, side: 0, faceTurn: -40, ...rh(-6, 4, 16), ...lh(2, 9, -4, 10) }, c: O(172, 34, 84), flare: 0.15 },
   { f: 6, p: { ...L(20, 6, 3, 10, 24, 20), ...Rf(-19, -3, 0, 0, 10, 8), px: -13, py: -1, pz: -9.2, yaw: 72, twist: 26, pitch: -8, bend: 12, side: 2, faceTurn: -50, faceUp: 6, ...rh(-10, -4, 14), ...lh(3, 8, -4, 14) }, c: O(222, 38, 78), flare: 0.35 },
   // THE SHOVE: the back leg drives, the front foot stamps, hips, back, shoulder, and the pane goes flat into them with all of her behind it
-  { f: 7, p: { ...L(30, 5, 3, -8, 10, 12), ...Rf(-18, -4, 0, 34, -6, -6), px: 5, py: 0, pz: -7.9, yaw: 26, twist: 4, pitch: 14, bend: 10, side: 0, faceTurn: -16, faceUp: 4, ...rh(-4, -13, 9), ...lh(15, 4, -11, 6) }, c: O(240, 46, 62), flare: 0.6 },
-  { f: 8, p: { ...L(30, 5, 0, 0, 4, 10), ...Rf(-17, -4, 0, 60, -14, -10), px: 23, py: -1, pz: -8.6, yaw: -28, twist: -26, pitch: 21, bend: 10, side: 0, faceTurn: 26, faceUp: 8, ...rh(-13, -13, 2), ...lh(21.5, 1, -5, 6) }, c: O(226, 56, 46), flare: 1, grown: 0.12 },
-  { f: 9.5, p: { ...L(30, 5, 0, 0, 4, 10), ...Rf(-17, -4, 0, 63, -14, -10), px: 26, py: -1, pz: -9.2, yaw: -34, twist: -28, pitch: 23, bend: 11, side: 0, faceTurn: 28, faceUp: 10, ...rh(-14, -13, 1), ...lh(21.5, 0, -4, 6) }, c: O(222, 58, 38), flare: 0.8, grown: 0.12 },
-  { f: 11, p: { ...L(30, 5, 0, 0, 4, 10), ...Rf(-18, -4, 0, 56, -18, -14), px: 20, py: 0, pz: -8.6, yaw: -36, twist: -24, pitch: 20, bend: 8, side: 0, faceTurn: 24, faceUp: 8, ...rh(-12, -13, 4), ...lh(19, 0, -5, 6) }, c: O(214, 54, 42), flare: 0.35 },
-  { f: 13, p: { ...L(31, 5, 0, 0, 4, 10), ...Rf(-17, -4, 0, 44, -26, -20), px: 13, py: 0, pz: -9.4, yaw: -40, twist: -22, pitch: 10, bend: 5, side: 2, faceTurn: 24, faceUp: 4, ...rh(-9, -13, 7), ...lh(17, 1, -6, 6) }, c: O(210, 50, 50), flare: 0 },
-  { f: 17, p: { ...L(20, 4.6, 1.6, 0, 4, 6), ...Rf(-11, -5, 0, 10, -36, -28), px: 3, py: 0, pz: -6, yaw: -26, twist: -10, pitch: 2, bend: 2, faceTurn: 8, ...rh(-2, -12, -2) }, c: O(236, 36, 26), hw: 0.5, heat: 1.4 },
-  { ...REST0, f: 22, c: hang(5, -5, LONG, 300) },
+  { f: 7, p: { ...L(30, 5, 3, -8, 10, 12), ...Rf(-18, -4, 0, 34, -6, -6), px: 5, py: 0, pz: -7.9, yaw: 26, twist: 4, pitch: 14, bend: 10, side: 0, faceTurn: -16, faceUp: 4, ...rh(-5, -5, 14), ...lh(15, 4, -11, 6) }, c: O(204, 36, 66), flare: 0.6 },
+  { f: 8, p: { ...L(30, 5, 0, 0, 4, 10), ...Rf(-17, -4, 0, 60, -14, -10), px: 23, py: -1, pz: -8.6, yaw: -28, twist: -26, pitch: 21, bend: 10, side: 0, faceTurn: 26, faceUp: 8, ...rh(-6, -5, 14), ...lh(21.5, 1, -5, 6) }, c: O(194, 30, 58), flare: 1, grown: 0.12 },
+  { f: 9.5, p: { ...L(30, 5, 0, 0, 4, 10), ...Rf(-17, -4, 0, 63, -14, -10), px: 26, py: -1, pz: -9.2, yaw: -34, twist: -28, pitch: 23, bend: 11, side: 0, faceTurn: 28, faceUp: 10, ...rh(-6, -5, 14), ...lh(21.5, 0, -4, 6) }, c: O(192, 30, 54), flare: 0.8, grown: 0.12 },
+  { f: 11, p: { ...L(30, 5, 0, 0, 4, 10), ...Rf(-18, -4, 0, 56, -18, -14), px: 20, py: 0, pz: -8.6, yaw: -36, twist: -24, pitch: 20, bend: 8, side: 0, faceTurn: 24, faceUp: 8, ...rh(-5, -5, 15), ...lh(19, 0, -5, 6) }, c: O(196, 34, 58), flare: 0.35 },
+  { f: 13, p: { ...L(31, 5, 0, 0, 4, 10), ...Rf(-17, -4, 0, 44, -26, -10), px: 13, py: 0, pz: -9.4, yaw: -40, twist: -22, pitch: 10, bend: 5, side: 2, faceTurn: 24, faceUp: 4, ...rh(-4, -5, 16), ...lh(17, 1, -6, 6) }, c: O(204, 40, 66), flare: 0 },
+  { f: 17, p: { ...L(20, 4.6, 1.6, 0, 4, 6), ...Rf(-11, -5, 0, 10, -36, -28), px: 3, py: 0, pz: -6, yaw: -26, twist: -10, pitch: 2, bend: 2, faceTurn: 8, ...rh(5, -4, 2) }, c: O(300, 34, 44), hw: 0.5, heat: 1.4 },
+  { ...REST0, f: 22, c: hang(5, -5, LONG, 335) },
 ];
 const THREE: Key[] = [
   { ...TWO[7], f: 0 },
   // (the ball once round over her head, she under it, drawing herself up and back)
-  { f: 2, p: { ...L(27, 5, 1.6, 0, 6, 10), ...Rf(-16, -5, 0, 14, -42, -32), px: 2, py: 0, pz: -6, yaw: -36, twist: -18, pitch: -2, bend: -4, side: 5, faceTurn: 22, faceUp: 6, ...rh(3, -6, 18), ...lh(17, 3, -4) }, c: O(330, 46, 84) },
-  { f: 4, p: { ...L(17, 5, 3, 10, 4, 10), ...Rf(-15, -5, 0, 6, -50, -38), px: -6, py: 0, pz: -4, yaw: -40, twist: -24, pitch: -8, bend: -10, side: 0, faceTurn: 26, faceUp: 8, ...rh(2, -1, 19.5), ...lh(18, 3, -2) }, c: O(500, 46, 88) },
-  { f: 5, p: { ...L(14, 4, 4, 14, 4, 10), ...Rf(-16, -5, 0, 14, -52, -40), px: -12, py: 0, pz: -8, yaw: -52, twist: -34, pitch: -12, bend: -14, side: 6, faceTurn: 40, faceUp: 8, ...rh(-7, -8, 16), ...lh(18, 2, -1) }, c: O(545, 50, 80) },
-  { f: 6, p: { ...L(14, 4, 4, 14, 4, 10), ...Rf(-16, -5, 0, 14, -52, -40), px: -12, py: 0, pz: -8, yaw: -52, twist: -34, pitch: -12, bend: -14, side: 6, faceTurn: 40, faceUp: 8, ...rh(-7, -8, 16), ...lh(18, 2, -1) }, c: O(550, 54, 76) },
+  { f: 2, p: { ...L(27, 5, 1.6, 0, 6, 10), ...Rf(-16, -5, 0, 14, -42, -32), px: 2, py: 0, pz: -6, yaw: -36, twist: -18, pitch: -2, bend: -4, side: 5, faceTurn: 22, faceUp: 6, ...rh(3, -6, 18), ...lh(17, 0, -5) }, c: O(330, 46, 84) },
+  { f: 4, p: { ...L(17, 5, 3, 10, 4, 10), ...Rf(-15, -5, 0, 6, -50, -38), px: -6, py: 0, pz: -4, yaw: -40, twist: -24, pitch: -8, bend: -10, side: 0, faceTurn: 26, faceUp: 8, ...rh(2, -1, 19.5), ...lh(18, 0, -4) }, c: O(500, 46, 88) },
+  { f: 5, p: { ...L(14, 4, 4, 14, 4, 10), ...Rf(-16, -5, 0, 14, -52, -40), px: -12, py: 0, pz: -8, yaw: -52, twist: -34, pitch: -12, bend: -14, side: 6, faceTurn: 40, faceUp: 8, ...rh(-7, -8, 16), ...lh(18, 0, -4) }, c: O(545, 50, 80) },
+  { f: 6, p: { ...L(14, 4, 4, 14, 4, 10), ...Rf(-16, -5, 0, 14, -52, -40), px: -12, py: 0, pz: -8, yaw: -52, twist: -34, pitch: -12, bend: -14, side: 6, faceTurn: 40, faceUp: 8, ...rh(-7, -8, 16), ...lh(18, 0, -4) }, c: O(550, 54, 76) },
   // THE STRIKE: she goes after it with the whole of her, one line from the back heel over her shoulder to the ball
-  { f: 7, p: { ...L(29, 5, 5, -10, 4, 12), ...Rf(-17, -4, 0, 46, -20, -14), px: 8, py: 0, pz: -7, yaw: 2, twist: -10, pitch: 16, bend: 2, side: 2, faceTurn: 6, faceUp: 6, ...rh(6, -8, 17), ...lh(5, 14, -2) }, c: O(630, 34, 96) },
-  { f: 8, p: { ...L(31, 5, 0, 0, 8, 10), ...Rf(-18, -4, 0, 66, -8, -6), px: 25, py: 0, pz: -8.6, yaw: 40, twist: 28, pitch: 26, bend: 12, side: 0, faceTurn: -20, faceUp: 8, ...rh(22, 1, 1), ...lh(-15, 7, -5) }, c: O(720, 128, 34) },
-  { f: 9, p: { ...L(31, 5, 0, 0, 8, 10), ...Rf(-18, -4, 0, 68, -8, -6), px: 28, py: 0, pz: -9.8, yaw: 44, twist: 30, pitch: 29, bend: 13, faceTurn: -20, faceUp: 10, ...rh(22, 0, 0), ...lh(-16, 6, -4) }, c: O(719, 130, 28) },
-  { f: 11, p: { ...L(31, 5, 0, 0, 8, 10), ...Rf(-17, -4, 0, 60, -10, -8), px: 22, py: 0, pz: -9.2, yaw: 26, twist: 16, pitch: 19, bend: 10, faceTurn: -8, faceUp: 8, ...rh(17, -3, 0), ...lh(-8, 12, -7) }, c: O(716, 92, 12) },
-  { f: 13, p: { ...L(31, 5, 0, 0, 8, 10), ...Rf(-17, -4, 0, 46, -16, -12), px: 14, py: 0, pz: -8.6, yaw: 4, twist: -2, pitch: 13, bend: 8, faceTurn: 0, faceUp: 6, ...rh(11, -7, -3), ...lh(4, 13, -8) }, c: O(708, 66, 9), hw: 0.3 },
-  { f: 17, p: { ...L(20, 4, 2, 0, 10, 10), ...Rf(-10, -4, 0, 10, -28, -22), px: 2, pz: -6, yaw: -14, twist: -8, pitch: 2, bend: 5, ...rh(6, -9, -6), ...lh(12, 5, -9) }, c: O(690, 38, 9), hw: 0.8, heat: 1.4 },
-  { ...REST0, f: 22, c: hang(5, -5, LONG, 660) },
+  { f: 7, p: { ...L(29, 5, 5, -10, 4, 12), ...Rf(-17, -4, 0, 46, -20, -14), px: 8, py: 0, pz: -7, yaw: 2, twist: -10, pitch: 16, bend: 2, side: 2, faceTurn: 6, faceUp: 6, ...rh(6, -8, 17), ...lh(12, 7, -4) }, c: O(630, 34, 96) },
+  { f: 8, p: { ...L(31, 5, 0, 0, 8, 10), ...Rf(-18, -4, 0, 66, -8, -6), px: 25, py: 0, pz: -8.6, yaw: 40, twist: 28, pitch: 26, bend: 12, side: 0, faceTurn: -20, faceUp: 8, ...rh(22, 1, 1), ...lh(15, 6, -8) }, c: O(720, 128, 34) },
+  { f: 9, p: { ...L(31, 5, 0, 0, 8, 10), ...Rf(-18, -4, 0, 68, -8, -6), px: 28, py: 0, pz: -9.8, yaw: 44, twist: 30, pitch: 29, bend: 13, faceTurn: -20, faceUp: 10, ...rh(22, 0, 0), ...lh(15, 6, -8) }, c: O(719, 130, 28) },
+  { f: 11, p: { ...L(31, 5, 0, 0, 8, 10), ...Rf(-17, -4, 0, 60, -10, -8), px: 22, py: 0, pz: -9.2, yaw: 26, twist: 16, pitch: 19, bend: 10, faceTurn: -8, faceUp: 8, ...rh(17, -3, 0), ...lh(12, 5, -7) }, c: O(716, 92, 12) },
+  { f: 13, p: { ...L(31, 5, 0, 0, 8, 10), ...Rf(-17, -4, 0, 46, -16, -12), px: 14, py: 0, pz: -8.6, yaw: 4, twist: -2, pitch: 13, bend: 8, faceTurn: 0, faceUp: 6, ...rh(11, -3, -5), ...lh(13, 3, -8) }, c: O(712, 62, 9), hw: 0.3 },
+  { f: 17, p: { ...L(20, 4, 2, 0, 10, 10), ...Rf(-10, -4, 0, 10, -28, -22), px: 2, pz: -6, yaw: -14, twist: -8, pitch: 2, bend: 5, ...rh(9, -2, -8), ...lh(12, 5, -9) }, c: O(702, 38, 9), hw: 0.8, heat: 1.4 },
+  { ...REST0, f: 22, c: hang(5, -5, LONG, 695) },
 ];
 const tap = (n: string, how: string, k: Key[]): Move => keyed(n, how, k.map((x) => ({ ...x, heat: x.heat ?? (n !== 'tap2' && x.f >= 6 && x.f <= 12 ? 2.8 : n === 'tap2' && x.f === 0 ? 1.8 : 1.8) })), { hit: HIT });
 const tap1 = tap('tap1', 'from over her shoulder round and across at breast height, her whole back in it', ONE);
@@ -262,27 +262,26 @@ const tap3 = tap('tap3', 'once round over her head and out straight to its full 
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // THE HOLD, THE WARD: the free hand thrown out and the pane stands before it (cleric_fx.ts). It stands from picture 4.
-const WARD: P = { ...L(17, 4, 0, 0, 6, 10), ...Rf(-17, -5, 0, 0, -58, -42), px: -3, pz: -8, yaw: 14, twist: 8, pitch: 10, bend: 5, side: 0, faceTurn: -10, faceUp: 6, ...lh(20, 1.5, 1), ...rh(-8, -11, -7) };
-const SIDE: V3 = [-0.45, -0.6, 0.66];
+const WARD: P = { ...L(17, 4, 0, 0, 6, 10), ...Rf(-17, -5, 0, 0, -58, -42), px: -3, pz: -8, yaw: 14, twist: 8, pitch: 10, bend: 5, side: 0, faceTurn: -10, faceUp: 6, ...lh(20, 3, 1, 0), ...rh(6, -5.6, -11, -4) };
 const ward = keyed('hold', 'the back foot planted, the palm thrown forward: the shield she carries grows to twice her height', [
   REST0,
-  { f: 2, p: { ...L(9, 3.5, 3, 0, 8, 10), ...Rf(-13, -4.4, 1.5, 0, -50, -38), px: -5, pz: -5, yaw: 24, twist: 14, bend: -3, faceTurn: -20, ...lh(11, 8, -2), ...rh(2, -13, -9) }, c: hang(-20, -14, LONG, -80), flare: 0.3 },
-  { f: 4, p: WARD, c: hang(-48, -8, LONG, -140), h: SIDE, grown: 0.9, flare: 0.8, heat: 1.8 },
-  { f: 5, p: { ...WARD, px: -1, pz: -9, pitch: 12 }, c: hang(-40, -8, LONG, -140), h: SIDE, grown: 1.06, flare: 0.4, heat: 1.8 },
-  { f: 8, p: WARD, c: hang(-6, -6, LONG, -140), h: SIDE, grown: 1, heat: 1.8 },
+  { f: 2, p: { ...L(9, 3.5, 3, 0, 8, 10), ...Rf(-13, -4.4, 1.5, 0, -50, -38), px: -5, pz: -5, yaw: 24, twist: 14, bend: -3, faceTurn: -20, ...lh(11, 6, -4), ...rh(5, -4, -11) }, c: hang(-20, -5, LONG, -40), flare: 0.3 },
+  { f: 4, p: WARD, c: hang(-29, -3, LONG, -30), grown: 0.9, flare: 0.8, heat: 1.8 },
+  { f: 5, p: { ...WARD, px: -1, pz: -9, pitch: 12 }, c: hang(-24, -3, LONG, -30), grown: 1.06, flare: 0.4, heat: 1.8 },
+  { f: 8, p: WARD, c: hang(-4, -3, LONG, -30), grown: 1, heat: 1.8 },
 ]);
 const wardOn = fn('hold_on', 'leans into it, trembling with what it takes', 20, (f) => {
   const w = wave(f, 20);
-  return { p: { ...WARD, px: -3 + 0.4 * (1 - w), pz: -8 - 0.4 * (1 - w), bend: 5 + 0.7 * (1 - w) }, c: hang(-6 * w, -6, LONG, -140), h: SIDE, grown: 1, heat: 1.8 };
+  return { p: { ...WARD, px: -3 + 0.4 * (1 - w), pz: -8 - 0.4 * (1 - w), bend: 5 + 0.7 * (1 - w) }, c: hang(-6 * w, -3, LONG, -30), grown: 1, heat: 1.8 };
 }, { loop: true });
 const wardEnd = keyed('hold_end', 'she shoves it out from her whole back and it bursts forward with all it took', [
-  { f: 0, p: WARD, c: hang(-6, -6, LONG, -140), h: SIDE, grown: 1, heat: 1.8 },
-  { f: 3, p: { ...WARD, px: -10, pz: -11, yaw: 34, twist: 20, bend: -2, pitch: -4, faceTurn: -30, ...lh(11, 6, 0), ...rh(-5, -12, -7) }, c: hang(-26, -10, LONG, -140), h: SIDE, grown: 1, flare: 0.7, heat: 1.8 },
-  { f: 4, p: { ...WARD, ...L(27, 5, 1, 0, 8, 10), ...Rf(-16, -5, 0, 48, -30, -22), px: 11, pz: -8, yaw: -14, twist: -16, pitch: 20, bend: 9, faceTurn: 16, ...lh(22, 0, 0), ...rh(-14, -12, -2) }, c: hang(-60, -10, LONG, -150), h: SIDE, grown: 1, flare: 1, s: 1, heat: 1.8 },
-  { f: 5, p: { ...WARD, ...L(27, 5, 0, 0, 8, 10), ...Rf(-16, -5, 0, 54, -30, -22), px: 14, pz: -10, yaw: -20, twist: -20, pitch: 23, bend: 11, faceTurn: 20, ...lh(22, 0, 1), ...rh(-15, -11, 0) }, c: hang(-50, -10, LONG, -150), h: SIDE, s: 0, heat: 1.8 },
-  { f: 7, p: { ...WARD, ...L(27, 5, 0, 0, 8, 10), ...Rf(-16, -5, 0, 52, -30, -22), px: 14, pz: -10, yaw: -20, twist: -18, pitch: 22, bend: 11, faceTurn: 20, ...lh(21, 1, 1), ...rh(-14, -11, -2) }, c: hang(-24, -10, LONG, -150), h: SIDE, s: 0, heat: 1.8 },
-  { f: 11, p: { ...L(20, 4, 0, 0, 8, 10), ...Rf(-12, -4, 0, 20, -40, -30), px: 6, pz: -6, yaw: -10, twist: -6, pitch: 8, bend: 5, ...lh(14, 3, -6), ...rh(-3, -11, -10) }, c: hang(14, -6, LONG, -100), s: 0.2 },
-  { f: 16, p: {}, c: hang(5, -5, LONG, -60) },
+  { f: 0, p: WARD, c: hang(-4, -3, LONG, -30), grown: 1, heat: 1.8 },
+  { f: 3, p: { ...WARD, px: -10, pz: -11, yaw: 34, twist: 20, bend: -2, pitch: -4, faceTurn: -30, ...lh(12, 2, 0), ...rh(4, -3, -11) }, c: hang(-16, -3, LONG, -30), grown: 1, flare: 0.7, heat: 1.8 },
+  { f: 4, p: { ...WARD, ...L(27, 5, 1, 0, 8, 10), ...Rf(-16, -5, 0, 48, -30, -22), px: 11, pz: -8, yaw: -14, twist: -16, pitch: 20, bend: 9, faceTurn: 16, ...lh(22, 0, 0), ...rh(3, -4, -10) }, c: hang(-36, -3, LONG, -30), grown: 1, flare: 1, s: 1, heat: 1.8 },
+  { f: 5, p: { ...WARD, ...L(27, 5, 0, 0, 8, 10), ...Rf(-16, -5, 0, 54, -30, -22), px: 14, pz: -10, yaw: -20, twist: -20, pitch: 23, bend: 11, faceTurn: 20, ...lh(22, 0, 1), ...rh(3, -4, -10) }, c: hang(-30, -3, LONG, -30), s: 0, heat: 1.8 },
+  { f: 7, p: { ...WARD, ...L(27, 5, 0, 0, 8, 10), ...Rf(-16, -5, 0, 52, -30, -22), px: 14, pz: -10, yaw: -20, twist: -18, pitch: 22, bend: 11, faceTurn: 20, ...lh(21, 1, 1), ...rh(4, -3, -10) }, c: hang(-14, -3, LONG, -30), s: 0, heat: 1.8 },
+  { f: 11, p: { ...L(20, 4, 0, 0, 8, 10), ...Rf(-12, -4, 0, 20, -40, -30), px: 6, pz: -6, yaw: -10, twist: -6, pitch: 8, bend: 5, ...lh(14, 3, -6), ...rh(7, -2, -12) }, c: hang(8, -3, LONG, -30), s: 0.2 },
+  { f: 16, p: {}, c: hang(5, -5, LONG, -25) },
 ], { hit: 4 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -303,9 +302,9 @@ const roll = ((): Move => {
   ];
   for (let i = 0; i <= 6; i++) { const th = 92 + (270 * i) / 6; keys.push({ f: 2 + i * 0.95, p: ball(th), c: tucked(th), s: 0, open: 0, long: 6 }); }
   // (up on one knee behind it, the iron already swinging out)
-  keys.push({ f: 9, p: { ...L(13, 4, 0, 0, 10, 10), ...Rf(-14, -3, 0, 56, -14, -10), px: 1, pz: -17, pitch: 378, bend: 20, yaw: -16, twist: 0, faceUp: -4, ...rh(9, -11, -3), ...lh(15, 5, -3) }, c: O(-40, 36, 12), s: 0.4 });
-  keys.push({ f: 11, p: { ...L(12, 4, 0, 0, 10, 10), ...Rf(-13, -3, 0, 40, -20, -16), px: 1, pz: -11, pitch: 370, bend: 14, yaw: -16, faceUp: -2, ...rh(6, -11, -6), ...lh(16, 4, -5) }, c: O(-56, 30, 11), hw: 0.8, s: 1, flare: 0.5 });
-  keys.push({ f: 13, p: { pitch: 360 }, c: hang(5, -5, LONG, -60) });
+  keys.push({ f: 9, p: { ...L(13, 4, 0, 0, 10, 10), ...Rf(-14, -3, 0, 56, -14, -10), px: 1, pz: -17, pitch: 378, bend: 20, yaw: -16, twist: 0, faceUp: -4, ...rh(11, -2, -6), ...lh(15, 1, -4) }, c: O(-14, 38, 12), s: 0.4 });
+  keys.push({ f: 11, p: { ...L(12, 4, 0, 0, 10, 10), ...Rf(-13, -3, 0, 40, -20, -16), px: 1, pz: -11, pitch: 370, bend: 14, yaw: -16, faceUp: -2, ...rh(9, -2, -9), ...lh(15, 0, -7) }, c: O(-20, 32, 11), hw: 0.8, s: 1, flare: 0.5 });
+  keys.push({ f: 13, p: { pitch: 360 }, c: hang(5, -5, LONG, -25) });
   // (the feet and the hands of the tucked pictures are where the ball has them: told straight from picture to picture)
   const K = keys.map((k) => ({ ...k, w: whole(k) }));
   return { name: 'roll', how: 'heavy, over one shoulder, the iron hugged to her; up on one knee behind it', frames: 14,
@@ -332,7 +331,7 @@ const letOut = (r: number): number => Math.max(LONG, r - 13);
 function whirling(g: Ring, az: number): { p: P; c: Iron } & Extra {
   const c = cosd(az), n = sind(az), y = clamp(n) - clamp(-n);
   return { p: { ...L(g.wide, 3 + g.wide * 0.35, 0, 0, 22, 20), ...Rf(-g.wide, -3 - g.wide * 0.35, 0, 0, -40, -34), px: -c * g.lean * 0.34, py: -n * g.lean * 0.34, pz: -g.deep, yaw: -12 + 20 * y, twist: 12 * y, pitch: -c * g.lean * 0.5, bend: -c * g.lean * 0.6 - 3, roll: n * g.lean * 0.4, side: n * g.lean * 0.6,
-    faceTurn: 8 * y, faceUp: 6, rhIn: 1, rhx: -1 + c * 5, rhy: -5 + n * 5, rhz: 19, re: 0, lhIn: 1, lhx: 16 - c * 2, lhy: 4 - n * 2, lhz: -5 + g.lean * 0.1 * n, le: 0 }, c: O(az, g.r + 8, g.high + 5 * -c * (g.lean / 20)), long: letOut(g.r), heat: g.heat };
+    faceTurn: 8 * y, faceUp: 6, rhIn: 1, rhx: -1 + c * 5, rhy: -5 + n * 5, rhz: 19, re: 0, lhIn: 1, lhx: 16 - c * 2, lhy: 0.5 - n, lhz: -6 + g.lean * 0.1 * n, le: 0 }, c: O(az, g.r + 8, g.high + 5 * -c * (g.lean / 20)), long: letOut(g.r), heat: g.heat };
 }
 const START = -90;
 const bigIn = keyed('big_in', 'plants her feet wide, throws the iron up and lets out chain: it goes round over her head', [
@@ -357,58 +356,58 @@ const bigGo = keyed('big_go', 'the last round goes up behind her and over: all o
   { f: 0, ...whirling(RINGS[2], LOOP0) },
   { f: 2, ...whirling(RINGS[2], LOOP0 + 70) },
   // (the ball goes on round and up behind her; the shield is thrown wide, and she bends back like a bow)
-  { f: 5, p: { ...L(13, 7, 0, 18, 12, 16), ...Rf(-18, -7, 0, 0, -52, -40), px: -12, py: 0, pz: -11, yaw: -42, twist: -30, pitch: -12, bend: -18, faceUp: 10, faceTurn: 40, ...rh(-9, -5, 16), ...lh(17, 5, 2) }, c: O(540, 84, 60), long: 46, heat: 3 },
-  { f: 6, p: { ...L(14, 6, 5, 20, 8, 14), ...Rf(-16, -6, 0, 40, -34, -26), px: -6, pz: 0, yaw: -30, twist: -26, pitch: -8, bend: -22, faceUp: 14, faceTurn: 26, ...rh(-8, -5, 19), ...lh(14, 11, 4) }, c: O(540, 74, 98), long: 46, heat: 3 },
-  { f: 7, p: { ...L(14, 6, 5, 20, 8, 14), ...Rf(-16, -6, 0, 40, -34, -26), px: -6, pz: 4, yaw: -30, twist: -26, pitch: -8, bend: -22, faceUp: 14, faceTurn: 26, ...rh(-8, -5, 19), ...lh(14, 11, 4) }, c: O(540, 66, 108), long: 47, heat: 3 },
+  { f: 5, p: { ...L(13, 7, 0, 18, 12, 16), ...Rf(-18, -7, 0, 0, -52, -40), px: -12, py: 0, pz: -11, yaw: -42, twist: -30, pitch: -12, bend: -18, faceUp: 10, faceTurn: 40, ...rh(-9, -5, 16), ...lh(17, 1, 0) }, c: O(540, 84, 60), long: 46, heat: 3 },
+  { f: 6, p: { ...L(14, 6, 5, 20, 8, 14), ...Rf(-16, -6, 0, 40, -34, -26), px: -6, pz: 0, yaw: -30, twist: -26, pitch: -8, bend: -22, faceUp: 14, faceTurn: 26, ...rh(-8, -5, 19), ...lh(16, 3, 1) }, c: O(540, 74, 98), long: 46, heat: 3 },
+  { f: 7, p: { ...L(14, 6, 5, 20, 8, 14), ...Rf(-16, -6, 0, 40, -34, -26), px: -6, pz: 4, yaw: -30, twist: -26, pitch: -8, bend: -22, faceUp: 14, faceTurn: 26, ...rh(-8, -5, 19), ...lh(16, 3, 1) }, c: O(540, 66, 108), long: 47, heat: 3 },
   // (over the top)
-  { f: 8, p: { ...L(28, 6, 7, 0, 6, 14), ...Rf(-15, -5, 1, 58, -18, -14), px: 8, pz: 2, yaw: 6, twist: 4, pitch: 14, bend: 0, faceUp: 4, faceTurn: 0, ...rh(9, 0, 19.5), ...lh(-2, 18, 0) }, c: O(540, -66, 120), long: 48, heat: 3 },
-  { f: 9, p: { ...L(34, 6, 0, 0, 6, 12), ...Rf(-17, -5, 0, 66, -10, -8), px: 20, pz: -13, yaw: 34, twist: 26, pitch: 32, bend: 26, faceUp: 2, faceTurn: -22, ...rh(20, 4, -6), ...lh(-15, 10, 0) }, c: O(540, -134, 7), long: 62, heat: 3 },
-  { f: 11, p: { ...L(34, 6, 0, 0, 6, 12), ...Rf(-17, -5, 0, 64, -10, -8), px: 22, pz: -15, yaw: 34, twist: 26, pitch: 34, bend: 30, faceUp: 6, faceTurn: -22, ...rh(19, 4, -9), ...lh(-15, 10, 1) }, c: O(540, -134, 7), long: 62, heat: 3 },
-  { f: 17, p: { ...L(34, 6, 0, 0, 6, 12), ...Rf(-17, -5, 0, 60, -12, -10), px: 21, pz: -14.5, yaw: 30, twist: 22, pitch: 31, bend: 27, faceUp: 10, faceTurn: -18, ...rh(19, 4, -9), ...lh(-13, 11, -1) }, c: O(540, -134, 7), long: 62, heat: 2.8 },
+  { f: 8, p: { ...L(28, 6, 7, 0, 6, 14), ...Rf(-15, -5, 1, 58, -18, -14), px: 8, pz: 2, yaw: 6, twist: 4, pitch: 14, bend: 0, faceUp: 4, faceTurn: 0, ...rh(9, 0, 19.5), ...lh(12, 6, -3) }, c: O(540, -66, 120), long: 48, heat: 3 },
+  { f: 9, p: { ...L(34, 6, 0, 0, 6, 12), ...Rf(-17, -5, 0, 66, -10, -8), px: 20, pz: -13, yaw: 34, twist: 26, pitch: 32, bend: 26, faceUp: 2, faceTurn: -22, ...rh(20, 4, -6), ...lh(15, 7, -8) }, c: O(540, -134, 7), long: 62, heat: 3 },
+  { f: 11, p: { ...L(34, 6, 0, 0, 6, 12), ...Rf(-17, -5, 0, 64, -10, -8), px: 22, pz: -15, yaw: 34, twist: 26, pitch: 34, bend: 30, faceUp: 6, faceTurn: -22, ...rh(19, 4, -9), ...lh(15, 7, -8) }, c: O(540, -134, 7), long: 62, heat: 3 },
+  { f: 17, p: { ...L(34, 6, 0, 0, 6, 12), ...Rf(-17, -5, 0, 60, -12, -10), px: 21, pz: -14.5, yaw: 30, twist: 22, pitch: 31, bend: 27, faceUp: 10, faceTurn: -18, ...rh(19, 4, -9), ...lh(15, 7, -8) }, c: O(540, -134, 7), long: 62, heat: 2.8 },
 ], { hit: 9 });
 const bigEnd = keyed('big_end', 'heaves the ball free with her back, the chain comes in link by link, and she stands', [
-  { f: 0, p: { ...L(34, 6, 0, 0, 6, 12), ...Rf(-17, -5, 0, 60, -12, -10), px: 21, pz: -14.5, yaw: 30, twist: 22, pitch: 31, bend: 27, faceUp: 10, faceTurn: -18, ...rh(19, 4, -9), ...lh(-13, 11, -1) }, c: O(0, 134, 7), long: 62, heat: 2.2 },
-  { f: 5, p: { ...L(33, 6, 0, 0, 6, 12), ...Rf(-17, -5, 0, 12, -40, -30), px: 2, pz: -14, yaw: -14, twist: -10, pitch: 0, bend: 4, faceUp: 0, ...rh(18, -4, -5), ...lh(6, 12, -4) }, c: O(-2, 96, 8), long: 50, heat: 1.8 },
-  { f: 9, p: { ...L(22, 5, 2, 0, 8, 12), ...Rf(-14, -5, 0, 0, -46, -36), px: -5, pz: -9, yaw: -30, twist: -22, pitch: -5, bend: -6, faceTurn: 16, ...rh(4, -10, -5), ...lh(14, 4, -7) }, c: O(-14, 52, 14), long: 34 },
-  { f: 13, p: { ...L(10, 4), ...Rf(-8, -4), px: -1, pz: -4, yaw: -22, twist: -6, bend: 2, ...rh(4, -10, -9) }, c: O(-60, 30, 11), hw: 0.8 },
+  { f: 0, p: { ...L(34, 6, 0, 0, 6, 12), ...Rf(-17, -5, 0, 60, -12, -10), px: 21, pz: -14.5, yaw: 30, twist: 22, pitch: 31, bend: 27, faceUp: 10, faceTurn: -18, ...rh(19, 4, -9), ...lh(15, 7, -8) }, c: O(0, 134, 7), long: 62, heat: 2.2 },
+  { f: 5, p: { ...L(33, 6, 0, 0, 6, 12), ...Rf(-17, -5, 0, 12, -40, -30), px: 2, pz: -14, yaw: -14, twist: -10, pitch: 0, bend: 4, faceUp: 0, ...rh(18, 0, -5), ...lh(13, 5, -6) }, c: O(-2, 96, 8), long: 50, heat: 1.8 },
+  { f: 9, p: { ...L(22, 5, 2, 0, 8, 12), ...Rf(-14, -5, 0, 0, -46, -36), px: -5, pz: -9, yaw: -30, twist: -22, pitch: -5, bend: -6, faceTurn: 16, ...rh(9, -4, -7), ...lh(14, 1, -8) }, c: O(-14, 52, 14), long: 34 },
+  { f: 13, p: { ...L(10, 4), ...Rf(-8, -4), px: -1, pz: -4, yaw: -22, twist: -6, bend: 2, ...rh(8, -2, -11) }, c: O(-24, 32, 11), hw: 0.8 },
   { ...REST0, f: 18 },
 ]);
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // STRUCK: it takes a great deal to move her: the chest gives, one foot goes back and stamps, and the chin comes down again
 const struckF = keyed('struck_f', 'rocked from in front: a foot goes back and stamps, the chin comes down again', [
-  { f: 0, p: {}, c: hang(5, -5, LONG, -60) },
-  { f: 2, p: { ...Rf(-13, -4, 3, 0, -36, -28), px: -7, pz: -4, yaw: -26, twist: -14, pitch: -8, bend: -16, side: 6, faceUp: 26, ...rh(9, -11, -6), ...lh(7, 10, -4) }, c: hang(46, -14, LONG, -45) },
-  { f: 4, p: { ...Rf(-16, -5, 0, 0, -40, -32), px: -8, pz: -8, yaw: -28, twist: -12, pitch: 0, bend: -2, faceUp: 6, ...rh(6, -11, -11), ...lh(9, 7, -8) }, c: hang(14, -12, LONG, -45) },
-  { f: 7, p: { ...Rf(-14, -5, 0, 0, -38, -30), px: -2, pz: -6, yaw: -10, twist: -2, pitch: 7, bend: 10, faceUp: -12 }, c: hang(-26, -6, LONG, -45) },
-  { f: 11, p: {}, c: hang(5, -5, LONG, -60) },
+  { f: 0, p: {}, c: hang(5, -5, LONG, -25) },
+  { f: 2, p: { ...Rf(-13, -4, 3, 0, -36, -28), px: -7, pz: -4, yaw: -26, twist: -14, pitch: -8, bend: -16, side: 6, faceUp: 26, ...rh(9, -3, -6), ...lh(11, 2, -4) }, c: hang(46, -5, LONG, -25) },
+  { f: 4, p: { ...Rf(-16, -5, 0, 0, -40, -32), px: -8, pz: -8, yaw: -28, twist: -12, pitch: 0, bend: -2, faceUp: 6, ...rh(6, -3, -11), ...lh(11, 2, -8) }, c: hang(14, -5, LONG, -25) },
+  { f: 7, p: { ...Rf(-14, -5, 0, 0, -38, -30), px: -2, pz: -6, yaw: -10, twist: -2, pitch: 7, bend: 10, faceUp: -12 }, c: hang(-26, -5, LONG, -25) },
+  { f: 11, p: {}, c: hang(5, -5, LONG, -25) },
 ]);
 const struckB = keyed('struck_b', 'shoved from behind: a stamp forward, and a look over her shoulder', [
-  { f: 0, p: {}, c: hang(5, -5, LONG, -60) },
-  { f: 2, p: { ...L(14, 4, 3, 0), px: 6, pz: -4, pitch: 4, bend: -12, faceUp: 18, ...rh(2, -12, -10), ...lh(6, 11, -6) }, c: hang(-44, -8, LONG, -80) },
-  { f: 4, p: { ...L(18, 4.6), ...Rf(-6, -3.4, 0, 20), px: 9, pz: -9, pitch: 14, bend: 18, faceUp: -18, ...lh(9, 7, -9) }, c: hang(-8, -8, LONG, -60) },
-  { f: 7, p: { ...L(15, 4), px: 4, pz: -6, yaw: -34, twist: -28, pitch: 3, bend: 4, faceTurn: -66, faceUp: 0, ...rh(4, -12, -12) }, c: hang(26, -10, LONG, -60) },
-  { f: 11, p: {}, c: hang(5, -5, LONG, -60) },
+  { f: 0, p: {}, c: hang(5, -5, LONG, -25) },
+  { f: 2, p: { ...L(14, 4, 3, 0), px: 6, pz: -4, pitch: 4, bend: -12, faceUp: 18, ...rh(5, -3, -10), ...lh(11, 2, -6) }, c: hang(-44, -5, LONG, -25) },
+  { f: 4, p: { ...L(18, 4.6), ...Rf(-6, -3.4, 0, 20), px: 9, pz: -9, pitch: 14, bend: 18, faceUp: -18, ...lh(11, 2, -9) }, c: hang(-8, -5, LONG, -25) },
+  { f: 7, p: { ...L(15, 4), px: 4, pz: -6, yaw: -34, twist: -28, pitch: 3, bend: 4, faceTurn: -66, faceUp: 0, ...rh(5, -3, -12) }, c: hang(26, -5, LONG, -25) },
+  { f: 11, p: {}, c: hang(5, -5, LONG, -25) },
 ]);
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // HER END: she plants her feet, the shield goes out facet by facet, and she dies standing. The head goes down last.
 const END: P = { ...L(8, 5.4, 0, 0, 20, 18), ...Rf(-8, -5.4, 0, 0, -32, -26), pz: -3.6, yaw: -10, twist: 0, pitch: 0, bend: 3, faceTurn: 0 };
 const fall = keyed('fall', 'plants her feet, the shield goes out facet by facet, and she dies standing; the head goes down last', [
-  { f: 0, p: {}, c: hang(5, -5, LONG, -60) },
-  { f: 3, p: { ...Rf(-12, -4, 2, 0), px: -8, pz: -5, yaw: -28, twist: -12, pitch: -9, bend: -18, side: 8, faceUp: 30, ...rh(7, -12, -4), ...lh(6, 11, -2) }, c: hang(56, -14, LONG, -45) },
-  { f: 8, p: { ...Rf(-12, -5), px: -3, pz: -9, yaw: -20, pitch: 6, bend: 20, side: 0, faceUp: -26, ...rh(8, -5, -14), ...lh(9, -2, -13) }, c: hang(-6, 0, LONG, -45) },
+  { f: 0, p: {}, c: hang(5, -5, LONG, -25) },
+  { f: 3, p: { ...Rf(-12, -4, 2, 0), px: -8, pz: -5, yaw: -28, twist: -12, pitch: -9, bend: -18, side: 8, faceUp: 30, ...rh(7, -3, -4), ...lh(11, 2, -2) }, c: hang(56, -5, LONG, -25) },
+  { f: 8, p: { ...Rf(-12, -5), px: -3, pz: -9, yaw: -20, pitch: 6, bend: 20, side: 0, faceUp: -26, ...rh(8, -3, -13), ...lh(11, -2, -13) }, c: hang(-6, 0, LONG, -25) },
   // (one foot, then the other: set down wide, and she straightens on them)
-  { f: 13, p: { ...END, ...L(8, 5.4, 3, 0, 20, 18), px: -2, pz: -6, bend: 14, faceUp: -10, ...rh(9, -5, -11) }, c: hang(8, -6, LONG, -45) },
-  { f: 16, p: { ...END, pz: -5.6, bend: 10, faceUp: -4, ...rh(9, -4, -9) }, c: hang(-4, 0, LONG, -45) },
+  { f: 13, p: { ...END, ...L(8, 5.4, 3, 0, 20, 18), px: -2, pz: -6, bend: 14, faceUp: -10, ...rh(9, -3, -11) }, c: hang(8, -5, LONG, -25) },
+  { f: 16, p: { ...END, pz: -5.6, bend: 10, faceUp: -4, ...rh(9, -3, -9) }, c: hang(-4, 0, LONG, -25) },
   // (once round the fist: the arm goes up and round, the iron with it)
-  { f: 21, p: { ...END, bend: 0, side: -4, faceUp: 4, ...rh(9, -12, 0) }, c: hang(40, -58, LONG, -45) },
-  { f: 25, p: { ...END, bend: -2, side: 2, faceUp: 6, ...rh(9, -11, 2) }, c: hang(-50, -52, LONG, -100) },
-  { f: 30, p: { ...END, bend: 0, faceUp: 7, ...rh(1, -15.5, -7), ...lh(14, 3, -8) }, c: hang(8, -6, LONG, -70) },
-  { f: 42, p: { ...END, bend: 1, faceUp: 8, ...rh(0.5, -15, -9), ...lh(14, 3, -8) }, c: hang(-4, 0, LONG, -70), facets: 3 },
-  { f: 54, p: { ...END, bend: 2, faceUp: 6, ...rh(0.5, -14.6, -10), ...lh(14, 3, -8) }, c: hang(2, 0, LONG, -70), facets: 1 },
-  { f: 66, p: { ...END, bend: 6, faceUp: -40, ...rh(0.5, -14, -11.4), ...lh(14, 3, -8) }, c: hang(0, 0, LONG, -70), facets: 0 },
-  { f: 80, p: { ...END, bend: 7, faceUp: -44, ...rh(0.5, -14, -11.6), ...lh(14, 3, -8) }, c: hang(0, 0, LONG, -70), facets: 0 },
+  { f: 21, p: { ...END, bend: 0, side: -4, faceUp: 4, ...rh(9, -3, 0) }, c: hang(40, -5, LONG, -25) },
+  { f: 25, p: { ...END, bend: -2, side: 2, faceUp: 6, ...rh(9, -3, 2) }, c: hang(-50, -5, LONG, -25) },
+  { f: 30, p: { ...END, bend: 0, faceUp: 7, ...rh(5, -3, -7), ...lh(14, 4, -8) }, c: hang(8, -5, LONG, -25) },
+  { f: 42, p: { ...END, bend: 1, faceUp: 8, ...rh(5, -3, -9), ...lh(14, 4, -8) }, c: hang(-4, 0, LONG, -25), facets: 3 },
+  { f: 54, p: { ...END, bend: 2, faceUp: 6, ...rh(5, -3, -10), ...lh(14, 4, -8) }, c: hang(2, 0, LONG, -25), facets: 1 },
+  { f: 66, p: { ...END, bend: 6, faceUp: -40, ...rh(5, -3, -11.4), ...lh(14, 4, -8) }, c: hang(0, 0, LONG, -25), facets: 0 },
+  { f: 80, p: { ...END, bend: 7, faceUp: -44, ...rh(5, -3, -11.6), ...lh(14, 4, -8) }, c: hang(0, 0, LONG, -25), facets: 0 },
 ]);
 
 export const MOVES: Record<string, Move> = Object.fromEntries([stand, standCoals, standChain, run, town, walk, tap1, tap2, tap3, ward, wardOn, wardEnd, roll, bigIn, big(0), grown(1), big(1), grown(2), big(2), bigGo, bigEnd, struckF, struckB, fall].map((m) => [m.name, m]));
