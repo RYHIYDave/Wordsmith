@@ -2,7 +2,7 @@
 ## saddle one word makes one attack, the boar's own moves between; at half his life the boar dies; on foot two words, his and his shade's, make a meld, and the meld the attack.
 ##   1. WHAT A WORD MAKES DOES NOT CARE WHOM IT HITS: the hammer's third blow, a burning stone, the storm's ball (it strikes at whoever is nearer), the thorns, the ice (the boar slides
 ##      on it past you). Led onto him or his boar it hurts HIM, and he reels TURNED.secs (`turned`). At most once a word.
-##   2. THE MELD CAN BE STRUCK while the two words hang (MELD.hold): struck a quarter harder than this hero strikes as a rule (three quick blows, or one great one), it goes off in his own hands: down BROKEN.secs, his shade blown apart. The next
+##   2. THE MELD CAN BE STRUCK while the two words hang (MELD.hold): struck much harder than this hero strikes as a rule (three quick blows, or one great one), it goes off in his own hands: down BROKEN.secs, his shade blown apart. The next
 ##      comes quicker and is held up out of reach: never twice running.
 ##   3. A MOVE CAN HIT: he turns with the hero until LOCK (seconds into the move), what is thrown is thrown ahead of the way the hero runs (`ahead`).
 extends RefCounted
@@ -13,9 +13,9 @@ const AN := preload("res://scripts/act3/wsboss_anew.gd")
 const MELD := {"write": [0.1, 0.62], "up": 0.62, "its": [0.4, 0.95], "hold": [0.95, 1.95], "meet": 2.12, "melded": 2.16, "raise": [1.83, 2.12], "slam": 68.0 / 30.0, "long": 3.3}
 const ART := {"MELD": MELD}
 const TURNED := {"secs": 2.0, "life": 0.03}
-const BROKEN := {"secs": 2.5, "life": 0.03, "share": 1.25, "least": 0.0105, "most": 0.022, "quick": 1.35}
+const BROKEN := {"secs": 2.5, "life": 0.03, "share": 1.7, "least": 0.0105, "most": 0.03, "quick": 1.35}
 ## (until when he turns with the hero, seconds into each move; his melds till a third of a second before the slam)
-const LOCK := {"charge": 0.96, "gore": 0.56, "stomp": 0.5, "frost": 0.66, "meld": 1.93}
+const LOCK := {"charge": 0.96, "gore": 0.62, "stomp": 0.5, "frost": 0.78, "meld": 1.93}
 const TURN := 5.2
 ## The hammer: how much quicker it follows for the third blow, and how near him the first two may come (he pulls them off himself).
 const HAMMER := {"lag": 2.1, "third": 5.0, "lock": 0.2, "off": 2.5, "near": 1.9}
@@ -24,6 +24,8 @@ const STONES := {"aimed": 6, "lead": 0.68, "near": 1.9}
 ## The storm's ball: pushed off from his hand, harmless so long; how fast; each strike shown so long before it falls, as far round; how often; how near him it takes him for the nearer.
 const BALL := {"from": 1.7, "calm": 0.9, "pace": 2.15, "mark": 0.42, "zap": 0.95, "every": 0.85, "near": 2.0}
 const THORN := 1.05
+## Wildfire: how near a spot catches him as it lights, and how near the whole web as it goes up.
+const WILD := {"spot": 0.85, "whole": 1.3}
 ## So much harder than today everything of his strikes (his heaviest single blow about a third of a hero).
 const HARM := 1.15
 ## So long his ice lies: long enough for the boar to come over it.

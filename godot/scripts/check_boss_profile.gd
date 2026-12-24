@@ -2680,7 +2680,7 @@ static func _ws_wild(q: Vector2, p: Dictionary) -> bool:
 		return false
 	var spots: Array = p.get("lay", {}).get("spots", [])
 	for s in spots:
-		if q.distance_to(Vector2(s["x"], s["y"])) <= float(W["boom"]["reach"]) + PAD:
+		if q.distance_to(Vector2(s["x"], s["y"])) <= (float(WSB.AR.WILD["whole"]) if WSB.AR.on() else float(W["boom"]["reach"])) + PAD:
 			return true
 	for l in p.get("lay", {}).get("links", []):
 		var a: Dictionary = spots[int(l[0])]
@@ -2701,7 +2701,7 @@ func _ws_wild_left(p: Dictionary) -> float:
 	var tp := float(p["t"])
 	var best: float = WSM.wild_boom() - tp
 	for s in p.get("lay", {}).get("spots", []):
-		if float(s["t"]) > tp and h.world.distance_to(Vector2(s["x"], s["y"])) <= float(W["boom"]["reach"]) + PAD:
+		if float(s["t"]) > tp and h.world.distance_to(Vector2(s["x"], s["y"])) <= (float(WSB.AR.WILD["whole"]) if WSB.AR.on() else float(W["boom"]["reach"])) + PAD:
 			best = minf(best, float(s["t"]) - tp)
 	return maxf(0.02, best)
 

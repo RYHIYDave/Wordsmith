@@ -488,7 +488,7 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 			var spots: Array = lay.get("spots", [])
 			for s in spots:
 				var q := Vector2(s["x"], s["y"])
-				if t0 < float(s["t"]) and t >= float(s["t"]) and h.distance_to(q) <= float(W["reach"]):
+				if t0 < float(s["t"]) and t >= float(s["t"]) and h.distance_to(q) <= (float(AR.WILD["spot"]) if AR.on() else float(W["reach"])):
 					_hurt(P, p, float(W["dmg"]), q)
 			if t < wild_boom():
 				for l in lay.get("links", []):
@@ -508,7 +508,7 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 			if t0 < wild_boom() and t >= wild_boom():
 				hero.kick(7.0)
 				_snd(P, "wsn_wildfire_whole", "explode", 1.0)
-				var near := spots.any(func(s): return h.distance_to(Vector2(s["x"], s["y"])) <= float(W["boom"]["reach"]))
+				var near := spots.any(func(s): return h.distance_to(Vector2(s["x"], s["y"])) <= (float(AR.WILD["whole"]) if AR.on() else float(W["boom"]["reach"])))
 				if near:
 					_hurt(P, p, float(W["boom"]["dmg"]), h)
 		"frostbite":
