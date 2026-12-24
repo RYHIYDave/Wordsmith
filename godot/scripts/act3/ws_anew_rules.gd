@@ -24,6 +24,8 @@ const STONES := {"aimed": 6, "lead": 0.68, "near": 1.9}
 ## The storm's ball: pushed off from his hand, harmless so long; how fast; each strike shown so long before it falls, as far round; how often; how near him it takes him for the nearer.
 const BALL := {"from": 1.7, "calm": 0.9, "pace": 2.15, "mark": 0.42, "zap": 0.95, "every": 0.85, "near": 2.0}
 const THORN := 1.05
+## So much harder than today everything of his strikes (his heaviest single blow about a third of a hero).
+const HARM := 1.15
 ## So long his ice lies: long enough for the boar to come over it.
 const ICE_LIES := 8.5
 ## His charge strikes as far to either side of its middle; a thorn shuts on what comes so near it (the first of them thrown where the hero runs to).
@@ -49,6 +51,8 @@ static func acts(L: Array) -> Array:
 	if _acts.is_empty():
 		_acts = L.duplicate(true)
 		for a in _acts:
+			if a["id"] in ["wsboss:charge", "wsboss:gore"]:
+				a["dmg"] = float(a["dmg"]) * HARM
 			if a["id"] == "wsboss:meld":
 				a["long"] = MELD["long"]
 				a["hit"] = MELD["slam"]

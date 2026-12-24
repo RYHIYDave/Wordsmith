@@ -530,7 +530,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			a1["lane"] = all * float(a1["scale"])
 	var fx := float(a1.get("fx", m.face.x))
 	var fy := float(a1.get("fy", m.face.y))
-	var roll: float = m._roll()
+	var roll: float = m._roll() * (AR.HARM if AR.on() else 1.0)
 	var at := func(T0: float) -> bool: return t0 < T0 and t1 >= T0
 	match str(a["id"]):
 		"wsboss:charge":
@@ -792,7 +792,7 @@ static func own(x: float, y: float, fx: float, fy: float, a: float, b: float) ->
 
 
 func meld_begins(m, id: String, fx: float, fy: float, hero) -> void:
-	var roll: float = m._roll()
+	var roll: float = m._roll() * (AR.HARM if AR.on() else 1.0)
 	var M: Dictionary = D()["melds"][id]
 	var el := "fire" if id in ["eruption", "scald", "wildfire", "fumes"] else ("frost" if id in ["hailstorm", "avalanche", "frostbite"] else ("lightning" if id in ["thunder", "contagion"] else "phys"))
 	var lay := {"spots": []}
