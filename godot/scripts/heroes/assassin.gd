@@ -190,7 +190,7 @@ func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _f
 	var fan := deg_to_rad(float(N["fan"][i]))
 	for k in n:
 		var a: float = way.angle() + ((k / float(maxi(1, n - 1)) - 0.5) * fan if not h.has("asround") else k * TAU / n)
-		knives.append({"x": from.x, "y": from.y, "dir": Vector2.from_angle(a), "left": float(N["far"]), "st": "out", "t": 0.0, "m": null, "frac": frac * float(N["dmg"]), "had": []})
+		knives.append({"x": from.x, "y": from.y, "dir": Vector2.from_angle(a), "left": float(N["far"]) + [0.0, 0.8, 0.3, 1.1, 0.5][k % 5], "st": "out", "t": 0.0, "m": null, "late": 0.045 * k, "frac": frac * float(N["dmg"]), "had": []})
 	h.sfx.play("volley", linear_to_db(0.9))
 	h.kick(1.0 + step)
 
@@ -231,7 +231,7 @@ func _knives_go(dt: float) -> void:
 				if q["m"] != null and is_instance_valid(q["m"]):
 					q["x"] = q["m"].world.x
 					q["y"] = q["m"].world.y
-				if float(q["t"]) >= float(N["stick"]):
+				if float(q["t"]) >= float(N["stick"]) + float(q.get("late", 0.0)):
 					q["st"] = "home"
 			"home":
 				var n: Vector2 = at.move_toward(h.world, go * 1.2)

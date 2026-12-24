@@ -526,6 +526,14 @@ func looks_and_worn(names: Array) -> void:
 var look_name := "plain"
 
 
+## What the fight tells that his own paint shows already: the common arc of a swing, the common ring of a blast. A word's own burst (Volatile) is seen.
+func quiet(e: Dictionary) -> bool:
+	if not own():
+		return false
+	var t := str(e.get("t", ""))
+	return t == "swing" or t == "burst" and not (e.get("words", []) as Array).has("volatile") and not e.has("meld")
+
+
 ## (his own) His colours of this moment (six_art.gd relit), told before each picture.
 func colours() -> void:
 	pass

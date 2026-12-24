@@ -1785,6 +1785,27 @@ func _tree() -> void:
 	await _snap("tree")
 
 
+## His nine knives with nobody in their way: in the stone, and torn out one after another.
+func _knives() -> void:
+	await _at("assassin")
+	await _fresh()
+	h.unhurt = true
+	K.hold_for = 2.45
+	await _press(2, home + Vector2(4, 4))
+	await _go(2.45)
+	var out: Array = []
+	for i in 6:
+		await _go([0.42, 0.2, 0.25, 0.12, 0.1, 0.12][i])
+		await RenderingServer.frame_post_draw
+		var im: Image = M.get_viewport().get_texture().get_image()
+		out.append(im.get_region(Rect2i(im.get_width() / 2 - 260, im.get_height() / 2 - 90, 520, 380)))
+		print("HEROES6 knives: ", K.knives.map(func(q): return q["st"]))
+	var sheet := Image.create(3 * 528, 2 * 388, false, out[0].get_format())
+	for i in 6:
+		sheet.blit_rect(out[i], Rect2i(0, 0, 520, 380), Vector2i((i % 3) * 528, (i / 3) * 388))
+	sheet.save_png(dir + "/knives.png")
+
+
 # --- his film ---
 
 var _shot_n := 0
