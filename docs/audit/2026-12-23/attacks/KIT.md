@@ -123,3 +123,13 @@ every picture: the blow is where it leaps, and `at` begins there, never in the w
 
 A thrust (a lunge, a straight punch, a stab) sweeps nothing: give the clip `thrust`, the picture from which it goes along its own length, and it leaves a wake that opens
 behind its point.
+
+## The words and the melds (24 December)
+
+- **What a move is made of** is read off its words: `attack_words.gd` out of `assets/attacks/words.json`, which `python3 tools/materials_table.py` writes together with MATERIALS.md. A word's material or way is
+  changed there, nowhere else.
+- **The rows** (`attack_materials.gd`): `LIT` the four that shine and what was made of them; `WORDS` the eight dry ones and `own` (a word that says only how: his blade's own light), each only what is other than
+  `DRY`; `MEETS` the five meetings with pictures of their own; `PAIRS` the other sixty: whose body, whose motion, and a row of colours that `mixed` makes (`RAMPS`: three made by hand).
+- **The ways** (`attack_acts.gd`): one function each, the same for every stuff. `told` a word's own telling, `melded` a meld's: true, and nothing else draws it.
+- **What stands on the floor for a word behind**: `attack_kit.gd` ZONES. **Colours**: a ring, flash or square in a word's own colours becomes its stuff wherever it is called from (`fx.gd` `_stuff`).
+- Painted by `tools/words_paint.py` and `tools/meets_paint.py`; filmed by `tools/words_film.sh`; cover and colour by `--film=cover --words=<a,b>`.
