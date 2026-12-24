@@ -47,7 +47,7 @@ static func wide(i: int) -> float:
 
 ## The most it bends at station `i`: its inner edge just comes to a stand, no more, so it never folds over itself.
 static func _most(i: int) -> float:
-	return deg_to_rad(75.0) if i == 1 else minf(deg_to_rad(38.0), 0.86 * LINK / wide(i))
+	return deg_to_rad(62.0) if i == 1 else minf(deg_to_rad(26.0), 0.55 * LINK / wide(i))
 
 
 func _open(q: Vector2) -> bool:
@@ -93,6 +93,7 @@ func go(dt: float, root: Vector2, back: Vector2, high: float) -> void:
 		# (it comes down behind her: each station lower than the one before it)
 		Z[i] = maxf(0.0, minf(high * pow(0.74, i) if high > 3.0 else 0.0, Z[i - 1]))
 	W[0] = b
+	_behind(dt, b)
 	_room(dt)
 	for q in torn:
 		q["t"] += dt
@@ -112,6 +113,25 @@ func _lay(root: Vector2, b: Vector2) -> void:
 		L[i] = wide(i)
 		R[i] = wide(i)
 	_laid = true
+
+
+## It comes round behind her: what of it lies further round than `ROUND` of the way her back is turned is drawn after the rest, a beat later.
+const ROUND := 1.45
+func _behind(dt: float, b: Vector2) -> void:
+	var sum := 0.0
+	var prev := b
+	var turned := 0.0
+	for i in range(1, left + 1):
+		var a := prev.angle_to(W[i])
+		prev = W[i]
+		sum += a
+		if absf(sum) > ROUND:
+			turned -= signf(sum) * minf(absf(sum) - ROUND, 0.6) * 26.0 * dt / left
+		if turned != 0.0:
+			var w := W[i].rotated(turned)
+			if _open(P[i - 1] + w * LINK):
+				W[i] = w
+		P[i] = P[i - 1] + W[i] * LINK
 
 
 ## Gathered in where there is no floor beside it: to each side as far as one can walk, and never much wider than at the station before.

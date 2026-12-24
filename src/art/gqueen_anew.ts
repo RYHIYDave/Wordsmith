@@ -174,7 +174,8 @@ function hand(b: Solid7, name: string, m: number, w: V3, d: V3, n: V3, side: num
 
 /** HER, one moment, from one side, before the light goes round her edge. */
 export interface QaDrawn { px: Px; ax: number; ay: number; z: Float32Array; st: Stage; dr: Drawn7; tip: [number, number]; head: [number, number]; hot: number }
-export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass?: number; glassAt?: number; noComb?: boolean; onlyComb?: boolean; cells?: number; bright?: number; train?: boolean } = {}): QaDrawn {
+export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass?: number; glassAt?: number; noComb?: boolean; onlyComb?: boolean; cells?: number; bright?: number; train?: boolean; under?: number } = {}): QaDrawn {
+  // (`under`: her skirts so much darker, where they are thrown open to the light)
   // (`cells`, `bright`: the great train of her drawn fight, tools/gqueen_fight_drawn.ts: larger pieces, more of them blazing, its hem broken;
   //  `train` false: none on the floor: in her new fight it is a cloth of its own, laid by the game: godot/scripts/act3/gqueen_train.gd)
   const { w: W, h: H, ax, ay } = QA_CANVAS;
@@ -182,9 +183,9 @@ export function drawQa(fr: QaFrame, view: PaintView, o: { crown?: boolean; glass
   const { s, x, cloth } = fr;
   const b = new Solid7();
   b.fire = PINK;
-  const gown = b.stuff({ ramp: GOWN, gain: 1.55, lift: -0.03, gloss: 0.86, shine: 2, edge: true, whole: 5 });
+  const gown = b.stuff({ ramp: GOWN, gain: 1.55, lift: -0.03 - 0.6 * (o.under ?? 0), gloss: 0.86, shine: 2, edge: true, whole: 5 });
   const lining = b.stuff({ ramp: LINING, gain: 1.1, lift: -0.1, whole: 4 });
-  const under = b.stuff({ ramp: UNDER, gain: 1.4, lift: -0.02, whole: 4 });
+  const under = b.stuff({ ramp: UNDER, gain: 1.4, lift: -0.02 - (o.under ?? 0), whole: 4 });
   const silver = b.stuff({ ramp: SILVER, gain: 1.6, lift: 0.04, gloss: 0.8, shine: 1, edge: true });
   const band = b.stuff({ ramp: BLACKSILVER, gain: 1.5, lift: -0.04, edge: true, gloss: 0.93, shine: 1 });
   const skin = b.stuff({ ramp: SKIN, gain: 1.25, lift: 0.2, least: 2, whole: 3, takes: 0.5 });

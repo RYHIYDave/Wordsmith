@@ -21,12 +21,12 @@ const shiver = (a: number, b: number, k: number) => (t: number): number => (t > 
 const flash = (a: number, b: number) => (t: number): number => (t >= a && t <= b ? 1.12 + 1.24 * ((t - a) / (b - a)) - 0.24 : 0);
 
 // --- 1 THE COMB: up like a statue, then down at full length ---
-export const RAKE = { long: 1.1, up: 0.4, go: 0.57, hit: 0.64 } as const;
+export const RAKE = { long: 1.2, up: 0.44, go: 0.67, hit: 0.74 } as const;
 const COCK: P = { pz: 24, px: -9, yaw: -38, twist: -40, pitch: -16, bend: -26, side: 4, faceTurn: 26, faceUp: -4, rhx: -20, rhy: -20, rhz: 27, re: 50, az: 150, el: 50, cr: 80, lhx: 28, lhy: 6, lhz: 6, le: -10, curl: 0, wrist: 34, eyes: 2, hot: 1 };
 const DOWN: P = { pz: -8, px: 12, yaw: 26, twist: 34, pitch: 34, bend: 40, faceTurn: -16, faceUp: 12, rhx: 24, rhy: -8, rhz: -22, re: 0, az: -4, el: -52, cr: 84, lhx: -24, lhy: 14, lhz: 18, le: 0, curl: 0, wrist: -10, eyes: 2, hot: 1 };
 const rake = move(RAKE.long, [
   [0.13, { pz: -3, px: 4, pitch: 8, bend: 9, yaw: 6, twist: 6, rhx: 10, rhz: -10, lhx: 18, lhz: -8, eyes: 1.6 }], [RAKE.up, COCK], [RAKE.go, { ...COCK, px: -12, bend: -31, twist: -46, pz: 27 }, 'lin'], [RAKE.hit, DOWN, 'lin'],
-  [0.76, { ...DOWN, px: 14, pz: -13, bend: 45, pitch: 37, twist: 40, rhx: 21, rhz: -25, hot: 0.6 }, 'out'], [0.95, { pz: 0, px: 6, pitch: 10, bend: 10, yaw: 6, twist: 10, rhx: 12, rhy: -16, rhz: -12, lhx: 4, lhy: 16, lhz: -8, hot: 0, eyes: 1.2 }],
+  [0.86, { ...DOWN, px: 14, pz: -13, bend: 45, pitch: 37, twist: 40, rhx: 21, rhz: -25, hot: 0.6 }, 'out'], [1.05, { pz: 0, px: 6, pitch: 10, bend: 10, yaw: 6, twist: 10, rhx: 12, rhy: -16, rhz: -12, lhx: 4, lhy: 16, lhz: -8, hot: 0, eyes: 1.2 }],
 ], {}, {}, { rhz: shiver(RAKE.up, RAKE.go, 0.8), flash: flash(0.15, 0.42) });
 
 // --- somebody stands on her train: jerked to a stop, and over backwards ---
@@ -61,13 +61,13 @@ export const QF_LISTS = ['idle', 'walk', 'reel', 'rake', 'tug', 'line', 'fly', '
 /** WHERE HER TRAIN HANGS ON HER in a picture: before her, to her left, up (her own lengths), the way she is turned there (degrees), and how wide. */
 export function hemOf(fr: QaFrame): [number, number, number, number, number] {
   const c = fr.cloth.c, q = c[c.length - 1], a = fr.cloth.turn[c.length - 1], r = fr.cloth.flare[c.length - 1];
-  return [q[0] - Math.cos(a * D) * r * 0.8, q[1] - Math.sin(a * D) * r * 0.8, Math.max(0, q[2] - 1.4), a, r * 0.98];
+  return [q[0] - Math.cos(a * D) * r * 0.15, q[1] - Math.sin(a * D) * r * 0.15, Math.max(0, q[2] - 1.4), a, r * 0.98];
 }
 /** Picture `i` of list `name`, as the bake takes it. */
 export function paintFight(name: string, i: number, view: PaintView): QaPicture & { hem: number[] } {
   const m = QF_MOVES[name], fr = frameOf(m, i), hem = hemOf(fr).map((v) => Math.round(v * 100) / 100);
   if (name === 'die') { for (const c of clothOf(m)) c.train = c.train.map(() => { const q = c.c[c.c.length - 1]; return [q[0] - 12, q[1], 0.9]; }); return { ...paintList(name, i, view), hem }; }
-  const d = drawQa(fr, view, QF_LOOK);
+  const d = drawQa(fr, view, name === 'tug' ? { ...QF_LOOK, under: 0.34 } : QF_LOOK);
   edge(d.px, ENEMY_RIM);
   return { px: d.px, ax: d.ax, ay: d.ay, lights: [], hem } as unknown as QaPicture & { hem: number[] };
 }

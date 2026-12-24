@@ -31,7 +31,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 	var hero = P.hero
 	match str(p["a1"]):
 		"gqueen:f_rake":
-			return _acting(p) and float(p["src"].h2.act["t"]) < 0.66
+			return _acting(p) and float(p["src"].h2.act["t"]) < 0.76
 		"gqueen:f_furrow":
 			var f := Vector2(p["fx"], p["fy"])
 			var d: Vector2 = hero.world - Vector2(p["x"], p["y"])
@@ -152,7 +152,7 @@ static func draw(P, p: Dictionary) -> void:
 			if _acting(p):
 				var src = p["src"]
 				var t: float = src.h2.act["t"]
-				_scratches(P, src.world + src.face * 1.9, src.face, clampf((t - 0.12) / 0.5, 0.0, 1.0), 0.0, 1.0)
+				_scratches(P, src.world + src.face * 1.9, src.face, clampf((t - 0.15) / 0.58, 0.0, 1.0), 0.0, 1.0)
 		"gqueen:f_furrow":
 			var t: float = p["t"]
 			_scratches(P, Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), 1.0, minf(1.0, t / 0.06), clampf((float(p["dur"]) - t) / 0.6, 0.0, 1.0))
@@ -165,11 +165,11 @@ static func _scratches(P, at: Vector2, f: Vector2, k: float, deep: float, a: flo
 	var n := Vector2(f.y, -f.x)
 	for i in 5:
 		var v := (i / 4.0 - 0.5) * 2.0
-		var long := RAKE_LONG * [0.8, 0.95, 1.0, 0.92, 0.74][i] * k
+		var long: float = RAKE_LONG * [0.8, 0.95, 1.0, 0.92, 0.74][i] * k
 		var pts := PackedVector2Array()
 		for s in 9:
 			var u := s / 8.0
-			var q := at + f * long * u + n * (v * RAKE_HALF * (0.62 + 0.38 * u) + (GP.hash(i, s, 11) - 0.5) * 0.07)
+			var q: Vector2 = at + f * long * u + n * (v * RAKE_HALF * (0.62 + 0.38 * u) + (GP.hash(i, s, 11) - 0.5) * 0.07)
 			pts.append(Iso.to_screen(q.x, q.y))
 		for s in 8:
 			var w: float = lerpf(2.0, [3.0, 5.0, 6.0, 6.0, 5.0, 5.0, 4.0, 2.0][s], deep)
