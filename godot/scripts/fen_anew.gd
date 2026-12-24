@@ -84,6 +84,7 @@ static func here(on: Array, where: String, name: String) -> bool:
 
 
 func look_data() -> Dictionary:
+	traps_by_look = true
 	_today = JSON.parse_string(Packed.text(LOOKS + laying + ".json"))
 	var d: Dictionary = super()
 	for k in ["waypoint", "traps"]:

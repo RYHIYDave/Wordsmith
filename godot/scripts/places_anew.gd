@@ -22,6 +22,7 @@ const SCRIPTS := {
 	12: "res://scripts/undercity_anew.gd",
 	13: "res://scripts/millrace_anew.gd",
 	14: "res://scripts/house_anew.gd",
+	15: "res://scripts/faces_anew.gd",
 	17: "res://scripts/masque_anew.gd",
 	18: "res://scripts/gallery_anew.gd",
 	19: "res://scripts/keep_anew.gd",
@@ -45,6 +46,7 @@ const CHECKS := {
 	"ratkingdeadly": "res://scripts/check_ratking_deadly.gd",
 	"ratkingmoves": "res://scripts/check_ratking_moves.gd",
 	"fenanew": "res://scripts/check_fen_anew.gd",
+	"faces": "res://scripts/check_faces.gd",
 }
 
 

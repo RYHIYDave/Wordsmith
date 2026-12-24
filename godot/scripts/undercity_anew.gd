@@ -17,7 +17,7 @@ const RK := preload("res://scripts/act2/ratking.gd")
 const RP := preload("res://scripts/act2/rk_paint.gd")
 const REACH := 6.0
 
-var _light_at := {}
+var _lights_by := {}
 var _jars := {}          # the burning jars by cells of eight tiles: [place on the screen, own number, whispers]
 var _rats: Node2D
 var _dry := 0.0          # 0 to 1: how far the river has run dry
@@ -167,6 +167,10 @@ func show_variant(name: String, k: float) -> void:
 			main.look._shown[name] = {"nodes": [], "hg": [], "hs": []}
 	elif name == "onward":
 		_show("onward0", roundi(k * 3.0))
+
+
+func clear_variant(name: String) -> void:
+	show_variant(name, 0.0)
 
 
 func play_variant(name: String, from := 0.0, _loop := false) -> void:
@@ -982,7 +986,7 @@ func _draw_home(see: Rect2) -> void:
 
 func _lights_near(w: Vector2) -> Array:
 	var c := Vector2i((w / 8.0).floor())
-	if not _light_at.has(c):
+	if not _lights_by.has(c):
 		var out: Array = []
 		for l in head["more"]["rowsOf"]:
 			var a := Vector2(l[0], l[1])
@@ -990,8 +994,8 @@ func _lights_near(w: Vector2) -> Array:
 			var m := (Vector2(c) + Vector2(0.5, 0.5)) * 8.0
 			if Geometry2D.get_closest_point_to_segment(m, a, b).distance_to(m) < 13.0:
 				out.append([a, b, float(l[4]), float(l[5])])
-		_light_at[c] = out
-	return _light_at[c]
+		_lights_by[c] = out
+	return _lights_by[c]
 
 
 func _light_one(m, dt: float, seen: Dictionary) -> void:
@@ -1053,7 +1057,8 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		s.flip_h = spr.flip_h
 		if i == 0:
 			# (the water lies lower than he stands: he is seen that much deeper in it)
-			s.transform = _laid(foot + Vector2(0, 2.0 * sunk), true) * home
+			s.self_modulate = Color(0.5, 1, 1)
+			s.transform = _laid(foot + Vector2(0, 2.0 * sunk), true, m.world) * home
 			continue
 		var away: Vector2 = m.world - from
 		var d := maxf(0.4, away.length())
@@ -1062,7 +1067,7 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		var side := Iso.to_screen(-away.y / d, away.x / d).normalized() * 0.55
 		if side.x < 0.0:
 			side = -side
-		s.self_modulate = Color(0, clampf(best * 1.1, 0.0, 0.7), 1)
+		s.self_modulate = Color(0.5, clampf(best * 1.1, 0.0, 0.7), 1)
 		s.transform = Transform2D(side, -to, foot) * home
 
 

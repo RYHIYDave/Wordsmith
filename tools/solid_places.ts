@@ -13,6 +13,7 @@ import { DEEP, HOT, layIron } from '../src/art/iron_prison';
 import { DOORS, IRON_DEEP, TURNS, WHEEL, turned } from '../src/art/iron_prison_deep';
 import { MIST as CHAPEL_MIST, chandelierShade, chandelierThings, layChapel, layFilm } from '../src/art/bone_chapel';
 import { CHAPEL_DEEP } from '../src/art/bone_chapel_deep';
+import type { Mover as FaceMover } from '../src/art/face_floor';
 import * as LAIR from '../src/art/lair_mine';
 import type { Mover as LairMover } from '../src/art/lair_mine';
 import * as QA from '../src/art/quarry_anew';
@@ -30,6 +31,10 @@ import { layMillrace } from '../src/art/millrace_anew';
 import * as UNDER from '../src/art/undercity_anew';
 import type { Mover as UnderMover } from '../src/art/undercity_anew';
 import { CISTERN_DEEP } from '../src/art/undercity_deep';
+import { FACES_DEEP } from '../src/art/face_deep';
+import { layFaces } from '../src/art/face_floor';
+import * as FACES from '../src/art/face_hall';
+import * as WORKS from '../src/art/face_works';
 import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
 import { MIST as HOUSE_MIST } from '../src/art/quiet_house_kit';
 import { CITY, layHouse } from '../src/art/quiet_house';
@@ -44,7 +49,7 @@ import { MIST as KEEP_MIST } from '../src/art/keep_things';
 import { MIST as QUIET_MIST, layQuiet } from '../src/art/quiet_anew';
 import { QUIET_DEEP } from '../src/art/quiet_deep';
 
-export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | UnderMover | GALLERY.Mover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number; /** (every colour as it is where a light of its own shape falls on what is baked in the shade: solid_place.gd `beam`) */ beam?: () => RGB[]; sea?: Sea;
+export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | UnderMover | FaceMover | GALLERY.Mover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number; /** (every colour as it is where a light of its own shape falls on what is baked in the shade: solid_place.gd `beam`) */ beam?: () => RGB[]; sea?: Sea;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
   deep2?: Deep; mist2?: number;
   /** The widest the sheet of what stands may be (4096 if not told). */
@@ -155,6 +160,9 @@ export const PLACES: Record<string, Place> = {
     lay: (name) => layHouse(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor14_things.json'),
       (read(`godot/assets/${name}/monsters.json`).monsters as { a1?: { bed: number; bt: number } }[]).filter((m) => m.a1?.bed === 1).map((m) => ({ tx: m.a1!.bt % 109, ty: Math.floor(m.a1!.bt / 109) }))),
   },
+  // (floor 15, the Hall of Faces: godot/scripts/faces_anew.gd; its one laying)
+  faces: { out: 'godot/assets/faces_anew', layings: ['floor15'], deep: FACES_DEEP, mist: FACES.MIST, lay: () => layFaces(read('godot/assets/floor15/layout.json') as Layout) },
+  works: { out: 'godot/assets/works_look', layings: ['floor15'], deep: FACES_DEEP, mist: WORKS.MIST, lay: () => WORKS.layWorks(read('godot/assets/floor15/layout.json') as Layout) },
   // (floor 17, the Masque, by its fires behind tinted panes: godot/scripts/masque_anew.gd; what stands on it by name, tools/floor17_things.ts)
   masque: {
     out: 'godot/assets/masque_anew', layings: ['floor17'], deep: MASQUE.NIGHT, mist: MASQUE_MIST,

@@ -181,6 +181,8 @@ const hands = (...a: string[]): Promise<void> => Promise.all(Array.from({ length
   spawn(process.execPath, ['--max-old-space-size=3000', ...SELF, args[0], ...a, String(k)], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`${a} ${k}`)) : ok()));
 }))).then(() => {});
 const at = args.find((q) => q.startsWith('--at='));
+const crop = args.find((q) => q.startsWith('--crop='));
+if (crop) process.env.WS_CROP = crop.slice(7);
 if (at) {
   const [x, y] = at.slice(5).split(',');
   await hands('look', args[1], x, y);

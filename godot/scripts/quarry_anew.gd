@@ -44,6 +44,7 @@ static func here(where: String, name: String) -> bool:
 
 ## The traps where they are, their small pictures; the waypoint.
 func look_data() -> Dictionary:
+	traps_by_look = true
 	_today = JSON.parse_string(Packed.text(LOOKS + laying + ".json"))
 	var d: Dictionary = super()
 	for k in ["waypoint", "traps", "zones"]:

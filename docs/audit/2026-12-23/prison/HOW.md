@@ -260,3 +260,14 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
 - **A crowd that is scenery**: one node, one shader, one strip of pictures; the strip is told in dots along the wall, so it slides without a frame painted twice (`_rat_mat`).
 - `more.mouths` ([x, y, which way out x, y]): the low pipe mouths small ones can come out of. `more.falls`, `more.river`: where rats run.
 - The game asks this floor's look for `variants` of kind `jar` (quest1115.gd, quest1620.gd), and `bell0`.. `bell4`, `muffled`, `onward`, by name.
+
+## Added with floor 15 (the Hall of Faces: src/art/face_hall.ts the kit, face_floor.ts the floor, godot/scripts/faces_anew.gd)
+
+- `--crop=x0,y0,x1,y1;...`: only the blocks round those tiles are baked: a first picture in the game in half a minute.
+- `setWall(i, j, h)`: a wall tile as high as you like; `reach(top, walls)`: how high walls may go at all. `add({ clear: true })`: glass, the light goes through it;
+  `carve(f, box, true)`: a way for the light alone. Together: a window in a wall that throws its own picture on the floor.
+- **A light can be put out, or go for a walk, without baking twice** (faces_anew.gd LIGHT, GROUND_AT): a dot's tone tells whether it is lit; in the shader a lit dot of a blinded
+  window takes a shade's tone, and a shaded dot of the floor under a moving pane a lit one. A figure's shadow asks the same question. What stands does not shade a moving light.
+- **Something that changes on a thing** (paint over a face) is the same shape a hair fatter, told as a mover's steps: only the dots that differ are baked.
+- White stone reads in shade only if its tops are kept darker than its sides (`other` is told nz), and if what it stands on is another colour: cold marble, warm wood brown.
+- A black band level over the eyes is a blindfold: a stroke goes slantwise, ragged, past the edge, and runs.
