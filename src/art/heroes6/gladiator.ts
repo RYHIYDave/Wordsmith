@@ -24,6 +24,14 @@ const SAND = ramp7('#30223e', '#574052', '#846450', '#b08c5c', '#d2b078', '#ead0
 const STEEL = ramp7('#17123a', '#2f2c64', '#4a5490', '#7492c0', '#a8cade', '#def4f8', '#ffffff');
 export const FIRE = ramp7('#0a4a66', '#0f7f9c', '#1ca6c4', '#3cdce8', '#8af4f4', '#d8fffa', '#ffffff');
 const HAIR = ramp7('#120820', '#1e0e28', '#2c162e', '#3e2032', '#543036', '#70443c', '#946048');
+/** FOR THE BAKE (tools/heroes6_gladiator_bake.ts): while `on`, what changes its colours in the game (the crest band by band, the blade, the shield's face) is
+ * painted in colours nothing else has, so that each of them gets a place of its own in the list of colours. 1: the crest (its band, the tone); 2 to 5: the
+ * blade, its hollow, the shield's red, its rays. */
+export const MARKS = { on: false };
+const seven7 = (a: number, b: number): ReturnType<typeof ramp7> => Array.from({ length: 7 }, (_, i) => [a, b, i] as const);
+export const OWN = { blade: 2, hollow: 3, field: 4, rays: 5 } as const;
+/** How many steps the favour's fire climbs the crest in. */
+export const BANDS = 8;
 const INK7 = ramp7(...Array.from({ length: 7 }, () => '#170c2a'));
 export const G_RIM = '#22d0e0';
 
@@ -154,7 +162,8 @@ export function build(p: GPosed, st: Stage, around: GAround): Solid7 {
   const red = b.stuff({ ramp: RED, gain: 1.3, lift: 0.03, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.6, whole: 4, takes: 0 });
   const cloth = b.stuff({ ramp: CLOTH, gain: 1.25, lift: 0.0, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.5, whole: 5, takes: 0 });
   const leather = b.stuff({ ramp: LEATHER, gain: 1.2, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.4, whole: 4, takes: 0 });
-  const bone = b.stuff({ ramp: CLOTH, gain: 1.1, lift: 0.1, steps: [2, 2, 3, 4, 5, 5, 6], whole: 3, takes: 0 });
+  const field = b.stuff({ ramp: MARKS.on ? seven7(4, 0) : RED, gain: 1.3, lift: 0.03, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.6, whole: 4, takes: 0 });
+  const bone = b.stuff({ ramp: MARKS.on ? seven7(5, 0) : CLOTH, gain: 1.1, lift: 0.1, steps: [2, 2, 3, 4, 5, 5, 6], whole: 3, takes: 0 });
   const wood = b.stuff({ ramp: LEATHER, gain: 1.1, lift: -0.04, steps: [1, 1, 2, 3, 3, 4, 4], seam: 0.4, whole: 4, takes: 0 });
   const sand = b.stuff({ ramp: SAND, gain: 1.2, lift: 0.02, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.5, whole: 4, takes: 0 });
   const hair = b.stuff({ ramp: HAIR, gain: 1.2, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.5, whole: 4, takes: 0 });
@@ -303,7 +312,7 @@ export function build(p: GPosed, st: Stage, around: GAround): Solid7 {
   if (on) crest(b, crestAt(p, around), { bronze, red, fire }, q.fire, around.beat ?? 0);
 
   // --- THE SHIELD ---------------------------------------------------------------------------------------------------------------------------
-  if (p.shield) shieldOn(b, p.shield, { bronze, red, wood, bone, leather, skin });
+  if (p.shield) shieldOn(b, p.shield, { bronze, red: field, wood, bone, leather, skin });
   }
   if (around.no !== 'blades') for (const w of p.blades) sword(b, w, { bronze, leather });
   return b;
@@ -367,9 +376,15 @@ export function crestAt(p: GPosed, around: GAround): CrestPlace {
   if (len(back) > 5.5) back = mul(back, 5.5 / len(back));
   return { H: p.s.head, ff, fl, fu, back: add(back, mul(fl, Math.sin((around.wind ?? 0) * Math.PI * 2) * 0.35)) };
 }
+/** The colours of band `q` of the crest while `lit` bands burn: the fire's own, paler toward its front. */
+export const BURNS = (q: number, lit: number): readonly (readonly [number, number, number])[] => { const up = lit - q <= 1 ? 1.6 : lit - q <= 3 ? 1 : 0.4; return Array.from({ length: 7 }, (_, i) => FIRE[Math.max(0, Math.min(6, Math.round((i === 0 ? 0 : i * 0.72 + up)))) ]); };
+export const CREST_RED = RED, BLADE_STEEL = STEEL, SHIELD_RAYS = CLOTH, HOLLOW = FIRE;
 /** THE CREST: nine great tufts from over the brow, back across the helm and down between the shoulder blades, in a bronze holder; its fire. */
 export function crest(b: Solid7, at: CrestPlace, m: Stuffs, fire: number, beat: number): void {
   const { H, ff, fl, fu, back } = at, R = G_BUILD.headR, N = 9;
+  // (its bands from the root to the tips, torn tuft by tuft: those the fire has reached burn, palest at its front)
+  const lit = Math.round(fire * BANDS), bands = Array.from({ length: BANDS }, (_, q) => b.stuff({ ramp: MARKS.on ? seven7(1, q) : q < lit ? BURNS(q, lit) : RED, takes: 0, whole: 3 }));
+  const hair = b.stuff({ ramp: RED, gain: 1.3, lift: 0.03, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.6, whole: 4, takes: 0, paint: (u, v, t) => [bands[Math.max(0, Math.min(BANDS - 1, Math.floor(u * BANDS + (hash(Math.floor(v), 3, 5) - 0.5) * 1.5)))], t] as const });
   // (from over the brow, up over the crown and down behind; each tuft ends at a length of its own, so that its edge is hair and not a wheel's)
   const A = (i: number): number => -34 + (i / N) * 164;
   const way = (a: number): V3 => add(mul(fu, Math.cos(a * D)), mul(ff, -Math.sin(a * D)));
@@ -385,25 +400,14 @@ export function crest(b: Solid7, at: CrestPlace, m: Stuffs, fire: number, beat: 
       const r = root(a), l = tall(a) * (t > 0.5 ? 1 + (LONG[i] - 1) * (t - 0.5) * 2 : 1), k = t * t;
       return add(add(add(r, mul(lean(a, t), l)), mul(back, k * (0.6 + 0.5 * clamp((a + 40) / 178)))), mul(fl, y));
     };
-    const col = (t: number): readonly [number, number] => {
-      // the fire's front: torn, tuft by tuft, never a level line
-      const f = fire <= 0 ? 0 : fire * 1.12 + (hash(i, beat, 5) - 0.5) * 0.12 * (fire < 1 ? 1 : 0);
-      if (t < f) { const near = f - t; return [m.fire, near < 0.2 ? 5 : near < 0.45 ? 4 : 3]; }
-      return [m.red, -1];
-    };
     const T = [0, 0.34, 0.68, 1], w = [1.3, 1.7, 1.45, 0.35];
     for (let k = 0; k < 3; k++) {
-      const t0 = T[k], t1 = T[k + 1], [mm, tn] = col((t0 + t1) / 2);
-      const tip = k === 2 ? 0.74 : 1, u: readonly [number, number, number, number] = [0, 0, 1, 1];
+      const t0 = T[k], t1 = T[k + 1], tip = k === 2 ? 0.74 : 1, u: readonly [number, number, number, number] = [t0, i, t1, i + 0.9];
       const dk = (i % 2 ? -0.07 : 0.03) + (k === 0 ? -0.1 : k === 2 ? 0.05 : 0);
-      for (const sg of [1, -1]) {
-        const q0 = P(a0, t0, w[k] * sg), q1 = P(a0, k === 2 ? tip : t1, w[k + 1] * sg), q2 = P(a1, t1, w[k + 1] * sg), q3 = P(a1, t0, w[k] * sg);
-        b.quad(nm, mm, q0, q1, q2, q3, dk, -1, u);
-      }
+      for (const sg of [1, -1]) b.quad(nm, hair, P(a0, t0, w[k] * sg), P(a0, k === 2 ? tip : t1, w[k + 1] * sg), P(a1, t1, w[k + 1] * sg), P(a1, t0, w[k] * sg), dk, -1, u);
       // the hair's outer edge, seen from before and above
-      if (k === 2) b.quad(nm, mm, P(a0, tip, w[3]), P(a0, tip, -w[3]), P(a1, 1, -w[3]), P(a1, 1, w[3]), 0.12);
-      for (const [e, on] of [[a0, i === 0], [a1, i === N - 1]] as const) if (on) b.quad(nm, mm, P(e, t0, w[k]), P(e, t0, -w[k]), P(e, k === 2 && e === a0 ? tip : t1, -w[k + 1]), P(e, k === 2 && e === a0 ? tip : t1, w[k + 1]), 0.04);
-      if (tn >= 0) for (const t of b.tris.slice(-6)) void t;
+      if (k === 2) b.quad(nm, hair, P(a0, tip, w[3]), P(a0, tip, -w[3]), P(a1, 1, -w[3]), P(a1, 1, w[3]), 0.12, -1, [0.95, i, 1, i + 0.9]);
+      for (const [e, on] of [[a0, i === 0], [a1, i === N - 1]] as const) if (on) b.quad(nm, hair, P(e, t0, w[k]), P(e, k === 2 && e === a0 ? tip : t1, w[k + 1]), P(e, k === 2 && e === a0 ? tip : t1, -w[k + 1]), P(e, t0, -w[k]), 0.04, -1, u);
     }
     if (fire > 0.05) {
       // flames past the tips once it burns whole, and a light on what is near
@@ -434,8 +438,8 @@ export function shieldOn(b: Solid7, h: { c: V3; n: V3; up: V3; r: number }, m: S
 
 /** A GLADIUS: a broad waisted blade with a long point, a hollow down its middle in the friend's light, a bronze guard, a round pommel. */
 export function sword(b: Solid7, w: { hilt: V3; way: V3; edge: V3; long: number; hand: string }, m: Stuffs): void {
-  const steel = b.stuff({ ramp: STEEL, gain: 1.35, lift: 0.1, steps: [2, 2, 2, 3, 4, 5, 6], seam: 0.3, takes: 0, least: 2, bold: 1.5 });
-  const core = b.stuff({ ramp: FIRE, takes: 0, glows: true, bold: 1.6, lift: 0.2, least: 3 });
+  const steel = b.stuff({ ramp: MARKS.on ? seven7(2, 0) : STEEL, gain: 1.35, lift: 0.1, steps: [2, 2, 2, 3, 4, 5, 6], seam: 0.3, takes: 0, least: 2, bold: 1.5 });
+  const core = b.stuff({ ramp: MARKS.on ? seven7(3, 0) : FIRE, takes: 0, glows: true, bold: 1.6, lift: 0.2, least: 3 });
   const g = w.way, e = sq(w.edge, g), n = norm(cross(g, e)), nm = `sword${w.hand}`;
   const P = (u: number, x: number, z = 0): V3 => at3(w.hilt, g, u, e, x, n, z);
   const L = w.long, big = L > 25 ? 1.15 : 1;
@@ -463,4 +467,16 @@ export function shieldAlone(n: V3, turn: number, rim: string | null = G_RIM): Px
   const bone = b.stuff({ ramp: CLOTH, gain: 1.1, lift: 0.1, steps: [2, 2, 3, 4, 5, 5, 6], whole: 3 }), wood = b.stuff({ ramp: LEATHER, gain: 1.1, lift: -0.04, steps: [1, 1, 2, 3, 3, 4, 4], seam: 0.4, whole: 4 });
   shieldOn(b, { c: [0, 0, 0], n: nn, up: x, r: SHIELD_R }, { bronze, red, bone, wood });
   return paint7(b, st, [], size.w, size.h, rim).px;
+}
+
+/** The stuffs of his sword and his shield alone, for a picture of them without him. */
+export function stuffsOfThings(b: Solid7): Record<string, number> {
+  b.sun = 0.52;
+  return {
+    bronze: b.stuff({ ramp: BRONZE, gain: 1.35, lift: 0.02, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.35, whole: 5, spark: 18 }),
+    red: b.stuff({ ramp: MARKS.on ? seven7(4, 0) : RED, gain: 1.3, lift: 0.03, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.6, whole: 4 }),
+    bone: b.stuff({ ramp: MARKS.on ? seven7(5, 0) : CLOTH, gain: 1.1, lift: 0.1, steps: [2, 2, 3, 4, 5, 5, 6], whole: 3 }),
+    wood: b.stuff({ ramp: LEATHER, gain: 1.1, lift: -0.04, steps: [1, 1, 2, 3, 3, 4, 4], seam: 0.4, whole: 4 }),
+    leather: b.stuff({ ramp: LEATHER, gain: 1.2, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.4, whole: 4 }),
+  };
 }
