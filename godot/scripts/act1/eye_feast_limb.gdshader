@@ -30,6 +30,32 @@ varying vec2 lay;
 varying float along;
 varying vec3 way;
 
+// (NOTHING THROUGH AN EDGE: what of him lies lower than the stone's top is hidden where the stone is before it; not where it is bitten away)
+uniform float edges = 0.0;
+uniform int bitten = 0;
+uniform vec4 bites[4];
+uniform vec4 isle = vec4(0.0);
+float out_of(vec4 b, vec2 p) {
+	vec2 q = (p - b.xy) / b.zw;
+	float f = (atan(q.y, q.x) / 6.2831853 + 0.5) * 11.0;
+	return length(q) - 1.0 - 0.13 * (abs(fract(f) * 2.0 - 1.0) - 0.5);
+}
+bool behind(vec3 p) {
+	float z = p.z - 1.7320508 * p.y;
+	if (p.y >= -0.5 || abs(p.x) > 320.0 || p.z > 207.0 || z < -207.0) return false;
+	vec2 q = vec2(p.x, min(z, 206.0)) / 37.6470588 + vec2(8.5, 5.5);
+	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], q) < 0.0) return false;
+	return !(isle.z > 0.0 && out_of(isle, q) > 0.0);
+}
+
+/** Whether the stone is under a place. */
+bool on_stone(vec2 p) {
+	if (abs(p.x) > 319.0 || abs(p.y) > 206.0) return false;
+	vec2 q = p / 37.6470588 + vec2(8.5, 5.5);
+	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], q) < 0.0) return false;
+	return !(isle.z > 0.0 && out_of(isle, q) > 0.0);
+}
+
 void vertex() {
 	float u = clamp(VERTEX.x, 0.0, 1.0) * 32.0;
 	int i = min(31, int(u));
@@ -45,6 +71,8 @@ void vertex() {
 	way = VERTEX.y * d + UV.x * x;
 	// (what hangs from him hangs, however he holds the arm)
 	p.y -= wet * c.w * 0.75 * pow(max(0.0, length(way) - 1.2), 1.4);
+	// (what lies on the stone is pressed flat by it, never into it)
+	if (edges > 0.5 && c.y > 0.0 && p.y < 0.0 && on_stone(p.xz)) p.y = 0.0;
 	vec3 n0 = COLOR.rgb * 2.0 - 1.0;
 	vec3 n = normalize(n0.x * d + n0.y * x + n0.z * w);
 	int code = int(COLOR.a * 255.0 + 0.5);
@@ -68,24 +96,6 @@ void vertex() {
 
 float h(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-// (NOTHING THROUGH AN EDGE: what of him lies lower than the stone's top is hidden where the stone is before it; not where it is bitten away)
-uniform float edges = 0.0;
-uniform int bitten = 0;
-uniform vec4 bites[4];
-uniform vec4 isle = vec4(0.0);
-float out_of(vec4 b, vec2 p) {
-	vec2 q = (p - b.xy) / b.zw;
-	float f = (atan(q.y, q.x) / 6.2831853 + 0.5) * 11.0;
-	return length(q) - 1.0 - 0.13 * (abs(fract(f) * 2.0 - 1.0) - 0.5);
-}
-bool behind(vec3 p) {
-	float z = p.z - 1.7320508 * p.y;
-	if (p.y >= -0.5 || abs(p.x) > 320.0 || p.z > 207.0 || z < -207.0) return false;
-	vec2 q = vec2(p.x, min(z, 206.0)) / 37.6470588 + vec2(8.5, 5.5);
-	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], q) < 0.0) return false;
-	return !(isle.z > 0.0 && out_of(isle, q) > 0.0);
 }
 
 void fragment() {

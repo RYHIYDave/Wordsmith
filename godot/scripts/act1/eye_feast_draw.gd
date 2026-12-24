@@ -371,8 +371,38 @@ static func limb(name: String, kind: String) -> Limb:
 	return L
 
 
+## NOTHING THROUGH AN EDGE. A limb's joints put right by the stone, wherever it still is: over it they lie on it, beside it they keep off its wall by their own
+## thickness, and between the two it bends over the rim.
+static func over_rim(f, P: PackedVector3Array, R: PackedFloat32Array) -> void:
+	for i in N:
+		var p := P[i]
+		var r := R[i]
+		var ox := absf(p.x) - 320.0
+		var oz := absf(p.z) - 207.0
+		if ox > r or oz > r or p.y > r:
+			continue
+		if ox < 0.0 and oz < 0.0:
+			if f.holds_stone(Vector2(p.x / UNIT + 8.5, p.z / UNIT + 5.5), 0.0):
+				P[i].y = maxf(p.y, r * 0.62)
+			continue
+		if not f.holds_stone(Vector2(clampf(p.x / UNIT + 8.5, 0.1, 16.9), clampf(p.z / UNIT + 5.5, 0.1, 10.9)), 0.0):
+			continue
+		# (beside it: out, till only its side touches the wall; the higher it is, the less, so that it comes round the rim)
+		var out := Vector2(maxf(0.0, ox), maxf(0.0, oz))
+		var far := out.length()
+		var low := clampf(1.0 - p.y / maxf(1.0, r), 0.0, 1.0)
+		if far < r * low:
+			var push := r * low - far
+			if ox > oz:
+				P[i].x += push * signf(p.x)
+			else:
+				P[i].z += push * signf(p.z)
+
+
 ## Its joints laid: `P` places, `R` thickness, `U` under sides, 33 each.
 static func lay(L: Limb, P: PackedVector3Array, R: PackedFloat32Array, U: PackedVector3Array, over := 0.0) -> void:
+	if not G.get("inside", false):
+		over_rim(G["f"], P, R)
 	L.J.resize(N)
 	for i in N:
 		L.J[i] = Vector4(P[i].x, P[i].y, P[i].z, R[i])
