@@ -52,16 +52,20 @@ const LIES_FOR := 2.5
 
 ## HOW HIS FIGHT SOUNDS (docs/audit/2026-12-24/sounds/warden/HOW.md: the owner's yes of 23 Dec to that track): his own pieces carry their level and are
 ## played at 0; what of the game's own is heard in his hall is a little lower, his prisoners and his cells without their bright ends. From his scene
-## or his first step till his key has turned, or he is gone (fight_mix.gd MIX, his line; sfx.gd `mix`).
+## or his first step till his key has turned, or he is gone (sfx.gd `mix`).
+const DRESS := {
+	"step_stone": ["step_stone", -5.0], "swing": ["swing", -1.0], "hit": ["hit", -1.0], "hurt": ["hurt", -1.0], "whirl": ["whirl", -1.0], "dodge": ["dodge", -1.0],
+	"lunge": ["lunge", -1.0], "slam": ["slam", -3.0], "crit": ["crit", -1.0], "warrior_grunt": ["warrior_grunt", -1.0], "amb_f1": ["amb_f1", -1.0],
+	"bones_hurt": ["warden_boneshurt", 0.0], "bones_death": ["warden_bonesdeath", 0.0], "monster_die": ["monster_die", -1.0],
+	"gate_fall": ["warden_hallgate", 0.0], "gate_rise": ["gate_rise", -1.0], "rare": null,
+	# (the game's own roar as a boss wakes: he has cried out already, with his own voice)
+	"boss_roar": null,
+}
 
 
 static func dress_sounds(m, on: bool) -> void:
 	if m != null and is_instance_valid(m) and m.mgr != null and m.mgr.sfx != null:
-		var his: Dictionary = preload("res://scripts/fight_mix.gd").MIX["warden"]
-		if on:
-			m.mgr.sfx.mix = his
-		elif is_same(m.mgr.sfx.mix, his):
-			m.mgr.sfx.mix = {}
+		m.mgr.sfx.mix = DRESS if on else {}
 
 
 ## One of his sounds, `secs` from now.

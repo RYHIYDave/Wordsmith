@@ -366,7 +366,7 @@ class Scene extends Node:
 			_dressed = true
 			Anew.dress_sounds(m, true)
 			# (his gate has a sound of its own here)
-			m.mgr.sfx.dressed = Anew.DRESS.merged({"gate_fall": ["", 0.0]}, true)
+			m.mgr.sfx.mix = Anew.DRESS.merged({"gate_fall": null}, true)
 		_steps(t, gone)
 		_doors(t)
 		_fall.again(t - GATE)

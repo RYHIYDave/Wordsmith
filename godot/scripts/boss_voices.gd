@@ -22,6 +22,12 @@ static func cry(m, what: String) -> bool:
 	var sfx = m.mgr.sfx
 	var had: Dictionary = m.get_meta("cried", {})
 	var ends: bool = what.begins_with("death")
+	if what == "laugh" and not m.dead and m._said_t > 0.0 and not had.has("waits"):
+		# (after his line, not over it)
+		had["waits"] = true
+		m.set_meta("cried", had)
+		m.get_tree().create_timer(m._said_t + 0.3, false).timeout.connect(func() -> void: if is_instance_valid(m): cry(m, "laugh"))
+		return false
 	if int(had.get(what, 0)) >= (int(WHO[str(m.kind)]) if what == "effort" else int(Q[2])) or sfx._clock - float(had.get("at_" + what, -99.0)) < float(Q[3]) or (not ends and (m.dead or m._said_t > 0.0 or sfx._clock - float(had.get("at", -99.0)) < 1.5)):
 		return false
 	had[what] = int(had.get(what, 0)) + 1

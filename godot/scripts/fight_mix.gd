@@ -8,10 +8,6 @@ const Stags := preload("res://scripts/stag_anew.gd")
 const Chained := preload("res://scripts/chained_anew.gd")
 
 const MIX := {
-	# (the Warden's from his scene or his first step till his key has turned: act1/warden_anew.gd dress_sounds; no roar as he wakes: he has cried out already)
-	"warden": {"step_": ["", -5.0], "swing": ["", -1.0], "hit": ["", -1.0], "crit": ["", -1.0], "hurt": ["", -1.0], "whirl": ["", -1.0], "dodge": ["", -1.0], "lunge": ["", -1.0],
-		"slam": ["", -3.0], "warrior_grunt": ["", -1.0], "amb_f1": ["", -1.0], "bones_hurt": ["warden_boneshurt", 0.0], "bones_death": ["warden_bonesdeath", 0.0], "monster_die": ["", -1.0],
-		"gate_fall": ["warden_hallgate", 0.0], "gate_rise": ["", -1.0], "rare": null, "boss_roar": null},
 	"turnkey": {"step_": ["", -4.0], "swing": ["", -2.0], "hit": ["", -2.0], "crit": ["ph_crit", -3.0]},
 	"queen": {"step_gravel": ["cq_step", -3.0], "swing": ["", -2.0], "hit": ["", -2.0], "crit": ["ph_crit", -3.0], "atkVulture": ["cq_birdcry", -5.0], "vulture_death": ["cq_birddies", -3.0], "monster_die": ["", -3.0]},
 	"moth": {"step_stone": ["", -4.0], "swing": ["", -2.0], "hit": ["", -2.0], "crit": ["ph_crit", -3.0]},
@@ -35,7 +31,7 @@ static func lay(m) -> void:
 static func lift(m) -> void:
 	var sfx = m.mgr.sfx
 	var his = sfx.mix
-	if str(m.kind) == "warden" or his.is_empty() or not MIX.values().any(func(x): return is_same(x, his)):
+	if his.is_empty() or not MIX.values().any(func(x): return is_same(x, his)):
 		return
 	m.get_tree().create_timer(AFTER).timeout.connect(func() -> void:
 		if is_instance_valid(sfx) and is_same(sfx.mix, his):
