@@ -36,7 +36,7 @@ const EARS := 2.5
 const DENT := {"from": 0.42, "near": 2.7, "blows": 1}
 const STILL := 3.0
 const BELL := {"shade": 0.55, "gone": 1.0, "falls": 0.45, "half": 1.5, "in": 1.3, "rings": 2.6, "stays": 0.34, "blows": 5, "holed": 3, "spot": 55.0, "gape": 1.5, "far": 9.0, "hole": 1.5}
-const CARPET := {"kick": 0.5, "off": 0.95, "long": 11.0, "half": 1.15, "roll": 12.0, "pace": [4.6, 7.0], "reach": 1.05, "end": 2.0, "tail": 1.4, "down": 3.0, "lies": 2.0}
+const CARPET := {"lines": 0.9, "steps": 4.6, "fold": 15.0, "kick": 0.5, "off": 0.95, "long": 11.0, "half": 1.15, "roll": 12.0, "pace": [4.6, 7.0], "reach": 1.05, "end": 2.0, "tail": 1.4, "down": 3.0, "lies": 2.0}
 
 ## THE SOUNDS, each by a name of its own; borrowed until his own are made: [the file, dB, how deep].
 const SOUNDS := {
@@ -103,6 +103,15 @@ func begun(m) -> void:
 	m.life = m.max_life
 	m.speed = GAIT2["pace"]
 	m.set_meta("own_ring", true)
+	_dress.call_deferred(m)
+
+
+## (his things round his square: act2/crier_square.gd)
+func _dress(m) -> void:
+	if is_instance_valid(m) and m.mgr != null and m.mgr.perils != null:
+		var sq := preload("res://scripts/act2/crier_square.gd").new()
+		sq.m = m
+		m.mgr.perils.add_child(sq)
 
 
 ## (a plain hit lights him only where the blade lands: fx `glint`)
@@ -117,7 +126,7 @@ func own_ring() -> bool:
 
 ## (how high his head is: for his bar and his name)
 func head_now() -> float:
-	return {"shout": 78.0, "toll": 100.0, "heave": 116.0, "take": 100.0, "stride": 96.0, "kick": 96.0, "onback": 70.0, "tossed": 92.0}.get(move, 80.0)
+	return {"shout": 78.0, "toll": 100.0, "heave": 116.0, "take": 100.0, "stride": 96.0, "kick": 96.0, "lines": 96.0, "onback": 70.0, "tossed": 92.0}.get(move, 80.0)
 
 
 static func snd(m, key: String, k := 0.0) -> void:
@@ -211,7 +220,7 @@ func _next(m, hero) -> void:
 	if (laid == 0 and share <= 2.0 / 3.0) or (laid == 1 and share <= 1.0 / 3.0):
 		if _lane(m, hero).length() > 4.0:
 			laid += 1
-			go(m, "kick")
+			go(m, "lines")
 			return
 	var d: float = hero.world.distance_to(m.world)
 	var ready: Array = []
@@ -301,7 +310,7 @@ func _strokes(m, hero) -> void:
 		fx.bell_hit(spot, float(blows) / _need())
 		if blows >= _need():
 			_broken(m, hero)
-	elif move == "stride" and K.has("end"):
+	elif move == "stride" and K.has("end") and not K.has("fold"):
 		# (either end of it: the one he comes to, or the one he has just stepped off from)
 		if hero.world.distance_to(K["end"]) <= float(CARPET["end"]) and m.world.distance_to(K["end"]) > 1.6 or hero.world.distance_to(K["from"]) <= float(CARPET["tail"]) and m.world.distance_to(K["from"]) > 2.2:
 			_pull(m, hero)
@@ -677,19 +686,39 @@ func _take(m, dt: float, _hero) -> void:
 
 # --- 4 THE CARPET ---
 
-## The way and the length of his lane, toward the hero.
+## The way and the length of his lane: along the paving, one of its four ways, the one the hero is more down than across.
 func _lane(m, hero) -> Vector2:
-	var f: Vector2 = (hero.world + _vel * 0.3 - m.world).normalized()
+	var to: Vector2 = hero.world + _vel * 0.3 - m.world
+	var f := Vector2(signf(to.x), 0.0) if absf(to.x) >= absf(to.y) else Vector2(0.0, signf(to.y))
 	return f * minf(float(CARPET["long"]), open_run(m, m.world, f) - 0.4)
+
+
+## (before the kick: a few of his great steps, till the hero is down the line of the paving before him; the roll is on his shoulder)
+func _lines(m, dt: float, hero) -> void:
+	if t0 <= 0.0:
+		var f := _lane(m, hero).normalized()
+		K["f"] = f
+		K["n"] = f.orthogonal()
+	var n: Vector2 = K["n"]
+	var off: float = (hero.world + _vel * 0.25 - m.world).dot(n)
+	var go_on: float = clampf(off, -1.0, 1.0)
+	if absf(off) > 0.2 and t < float(CARPET["lines"]):
+		slide(m, n * signf(off) * minf(absf(off), float(CARPET["steps"]) * dt))
+		m.face = m.face.slerp(((K["f"] as Vector2) + n * go_on * 0.8).normalized(), minf(1.0, dt * 10.0)) if m.face.dot(K["f"]) > -0.9 else K["f"]
+		show("stride", fmod(t * 1.15, 0.8))
+		return
+	go(m, "kick", {"f": K["f"]})
 
 
 func _kick(m, dt: float, hero) -> void:
 	show("kick", t)
-	if t < 0.34:
-		turn(m, hero, 260.0, dt)
+	if not K.has("f"):
+		K["f"] = _lane(m, hero).normalized()
+	m.face = K["f"]
+	if at(0.03):
+		fx.roll_down(m.world, K["f"])
 	if at(float(CARPET["kick"])):
-		m.face = _lane(m, hero).normalized()
-		var L := _lane(m, hero)
+		var L: Vector2 = K["f"] * minf(float(CARPET["long"]), open_run(m, m.world, K["f"]) - 0.4)
 		K["from"] = m.world
 		K["end"] = m.world + L
 		snd(m, "cf_roll")
@@ -707,30 +736,48 @@ func _kick(m, dt: float, hero) -> void:
 
 
 func _stride(m, dt: float, hero) -> void:
+	if _folded(m, dt, hero):
+		return
 	var L: Vector2 = K["end"] - K["from"]
 	var f := L.normalized()
 	m.face = f
 	var pace: float = lerpf(CARPET["pace"][0], CARPET["pace"][1], clampf(t / 1.2, 0.0, 1.0))
 	K["foot"] = float(K.get("foot", 0.0)) + pace / 5.0 * dt
 	show("stride", fmod(K["foot"], 0.8))
-	m.world += f * pace * dt
+	if (m.world - K["from"]).dot(f) < L.length() - 0.3:
+		m.world += f * pace * dt
 	if int(float(K["foot"]) / 0.4) > int((float(K["foot"]) - pace / 5.0 * dt) / 0.4):
 		snd(m, "cf_tread")
 		hero.kick(1.5)
 	if not K.has("trod") and hero.world.distance_to(m.world) <= float(CARPET["reach"]) + 0.2:
 		K["trod"] = true
 		strike(m, hero, "tread", m.world, 1.0)
-	if m.world.distance_to(K["end"]) < 0.5 or (m.world - K["from"]).dot(f) >= L.length() - 0.4:
+	if not K.has("fold") and m.world.distance_to(K["end"]) < 0.5 or not K.has("fold") and (m.world - K["from"]).dot(f) >= L.length() - 0.4:
 		fx.carpet_goes(float(CARPET["lies"]))
 		settle(m, 0.35)
 
 
-## The rug from under him.
+## The rug pulled: a fold runs along it from the end the hero has, to him, and throws him.
 func _pull(m, hero) -> void:
+	var near: bool = hero.world.distance_to(K["from"]) < hero.world.distance_to(K["end"])
+	var end: Vector2 = K["from"] if near else K["end"]
+	K["fold"] = 0.0
+	K["fold_at"] = end
+	hero.kick(2.0)
+	fx.carpet_pulled(end)
+
+
+## Whether the fold is under him by now.
+func _folded(m, dt: float, hero) -> bool:
+	if not K.has("fold"):
+		return false
+	K["fold"] += dt * float(CARPET["fold"])
+	if K["fold"] < m.world.distance_to(K["fold_at"]) - 0.3:
+		return false
 	snd(m, "cf_slip")
 	hero.kick(3.0)
-	fx.carpet_pulled(hero.world)
 	go(m, "slip", {"f": m.face})
+	return true
 
 
 func _slip(m, dt: float, _hero) -> void:
@@ -749,7 +796,7 @@ func _slip(m, dt: float, _hero) -> void:
 func _onback(m, _dt: float, _hero) -> void:
 	show("onback", fmod(t, 1.2))
 	if t >= float(CARPET["down"]):
-		fx.carpet_goes(0.2)
+		fx.carpet_goes(float(CARPET["lies"]))
 		go(m, "getup")
 
 

@@ -9,7 +9,6 @@ const Iso := preload("res://scripts/iso.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const Kit := preload("res://scripts/heroes/kit.gd")
 const STONE: Array[Color] = [Color("#221e2c"), Color("#3e384a"), Color("#60586c"), Color("#8c8496"), Color("#c8c2ce")]
-const RED: Array[Color] = [Color("#2e0e28"), Color("#561832"), Color("#802236"), Color("#aa343a"), Color("#ce5c4e")]
 const GOLD: Array[Color] = [Color("#3c1a1e"), Color("#784220"), Color("#c8842c"), Color("#ffce5c"), Color("#fff6c4")]
 const HUSH: Array[Color] = [Color("#383250"), Color("#605a76"), Color("#928ea6"), Color("#ceccda")]
 const RAIN: Array[Color] = [Color(0.42, 0.48, 0.62, 0.62), Color(0.55, 0.61, 0.76, 0.5)]
@@ -73,6 +72,9 @@ var _shut := 0.0
 var _glints: Array = []
 var _shiver := 0.0
 var _panes: Array = []
+var _places: Array = WINDOWS
+var _ward = null
+var _hall: Array = []
 var _end := {}
 var _dark: GradientTexture2D
 var _seed := 0
@@ -408,8 +410,22 @@ func _ungain(b: String) -> void:
 
 # --- THE CARPET ---
 
+## The roll off his shoulder, down before his boots.
+func roll_down(from: Vector2, f: Vector2) -> void:
+	_rug = {"from": from, "to": from + f * 1.2, "v": 0.0, "t": 0.0, "pull": -1.0, "off": -1.0, "drop": 0.0, "f": f, "up": lift(from)}
+
+
 func carpet_out(from: Vector2, to: Vector2, speed: float) -> void:
-	_rug = {"from": from, "to": to, "v": speed, "t": 0.0, "k": randi() % 1000, "pull": -1.0, "off": -1.0}
+	_rug = {"from": from, "to": to, "v": speed, "t": 0.0, "pull": -1.0, "off": -1.0, "f": (to - from).normalized(), "up": lift(from), "near": true, "creases": [], "folds": []}
+	# (how it comes to lie: a crease here and there, none quite square to it; and, once it has been pulled, great wrinkles)
+	var d := 0.7
+	while d < from.distance_to(to):
+		_rug["creases"].append([d, randf_range(-0.35, 0.35), randf_range(3.0, 7.0), randf_range(0.09, 0.16)])
+		d += randf_range(0.8, 1.9)
+	d = 0.3
+	while d < from.distance_to(to):
+		_rug["folds"].append([d, randf_range(-0.5, 0.5), randf_range(8.0, 19.0), randf_range(0.14, 0.27)])
+		d += randf_range(0.5, 1.05)
 
 
 func carpet_goes(secs: float) -> void:
@@ -418,10 +434,12 @@ func carpet_goes(secs: float) -> void:
 		_rug["off"] = secs
 
 
-func carpet_pulled(at: Vector2) -> void:
+## Pulled by the end at `end`: a fold runs along it to the other.
+func carpet_pulled(end: Vector2) -> void:
 	if not _rug.is_empty():
 		_rug["pull"] = 0.0
-		_rug["to_hand"] = at
+		_rug["near"] = end.distance_to(_rug["from"]) < end.distance_to(_rug["to"])
+		_throw_stones(end, 0.5, 4)
 
 
 # --- HIS END ---
@@ -536,7 +554,19 @@ func _process(dt: float) -> void:
 func _begin_windows() -> void:
 	if not is_instance_valid(m):
 		return
-	for w in WINDOWS:
+	# (floor 11 painted anew has windows of its own, and their light on the wet stones is its own too: ward_anew.gd; a clang lights them as it comes to them)
+	_ward = m.mgr.main.get("prison_anew") if m.mgr.main != null else null
+	if _ward != null and not _ward.has_method("light_windows"):
+		_ward = null
+	if _ward != null:
+		_hall = _ward._win.filter(func(w): return w["hall"])
+		_hall.sort_custom(func(a, b): return a["at"].distance_squared_to(m.world) < b["at"].distance_squared_to(m.world))
+		_places = _hall.map(func(w): return [w["at"].x, w["at"].y, float(w["z"]) * 39.2, 0.5 if w["face"] == "y" else -0.5])
+	for w in _places:
+		_bright.append(0.0)
+		_holds.append(0.0)
+		if _ward != null:
+			continue
 		# (it stands in its wall: whoever walks before the house is before it)
 		var n := Node2D.new()
 		n.position = Iso.to_screen(w[0], w[1])
@@ -544,8 +574,6 @@ func _begin_windows() -> void:
 		n.modulate.a = 0.0
 		m.mgr.stands.add_child(n)
 		_panes.append(n)
-		_bright.append(0.0)
-		_holds.append(0.0)
 
 
 ## A CLANG GOES THROUGH THE SQUARE: from `at` outward, `WAVE` tiles a second, and each window it comes to lights.
@@ -561,18 +589,24 @@ func _step_windows(dt: float) -> void:
 	for q in _waves:
 		var r0: float = q["t"] * WAVE
 		q["t"] += dt
-		for i in _panes.size():
-			var d: float = (q["at"] as Vector2).distance_to(Vector2(WINDOWS[i][0], WINDOWS[i][1]))
+		for i in _places.size():
+			var d: float = (q["at"] as Vector2).distance_to(Vector2(_places[i][0], _places[i][1]))
 			if d >= r0 and d < q["t"] * WAVE and d < float(q["reach"]):
 				_holds[i] = maxf(_holds[i], 0.35 + 3.2 * pow(float(q["bright"]), 2.0))
 				_bright[i] = maxf(_bright[i], float(q["bright"]))
 	_waves = _waves.filter(func(q): return q["t"] * WAVE < float(q["reach"]))
-	for i in _panes.size():
+	for i in _places.size():
 		_holds[i] -= dt * (4.0 if quiet else 1.0)
 		var stay: float = 1.0 if not _end.is_empty() and F.windows > 90 else (0.4 if i < F.windows else 0.0)
 		if _holds[i] <= 0.0:
 			_bright[i] = move_toward(_bright[i], minf(stay, maxf(_bright[i], 0.4)), dt * (1.6 if quiet else 0.8))
-		_panes[i].modulate.a = clampf(_bright[i] * 1.25, 0.0, 1.0)
+		if _ward == null:
+			_panes[i].modulate.a = clampf(_bright[i] * 1.25, 0.0, 1.0)
+			continue
+		var w: Dictionary = _hall[i]
+		var lit: bool = _bright[i] > (0.2 if int(w["state"]) >= 2 else 0.3)
+		if lit != (int(w["state"]) >= 2):
+			_ward._set_win(w, int(w["folk"]) if lit else 0)
 
 
 ## Water off the stones: the beads that jump, the crowns where a drop comes down.
@@ -793,7 +827,7 @@ func _draw_wet() -> void:
 		var b: float = _bright[i]
 		if b <= 0.02:
 			continue
-		var w: Array = WINDOWS[i]
+		var w: Array = _places[i]
 		var foot := Vector2(w[0], w[1])
 		var out := Vector2(0, 1) if float(w[3]) > 0.0 else Vector2(1, 0)
 		var along := out.orthogonal()
@@ -802,9 +836,11 @@ func _draw_wet() -> void:
 		var c := px(foot + out * 0.12 + along * 0.6)
 		var d := px(foot + out * far + along * 2.6)
 		var e := px(foot + out * far - along * 2.6)
-		var hot := Color(0.66, 0.37, 0.13, 0.5 * b)
+		var hot := Color(0.66, 0.37, 0.13, (0.5 if _ward == null else 0.2) * b)
 		_wet.draw_primitive(PackedVector2Array([a, c, d, e]), PackedColorArray([hot, hot, Color(hot, 0.0), Color(hot, 0.0)]), PackedVector2Array())
-		# (the glass in the wet)
+		# (the glass in the wet; the new floor has that itself)
+		if _ward != null:
+			continue
 		var o := px(foot + out * 0.5)
 		for j in 9:
 			var u := j / 9.0
@@ -854,57 +890,179 @@ func _crest(q: Dictionary) -> void:
 		_quad(self, [e.call(a - long, rr), e.call(a - long * 0.3, rr + w), e.call(a + long, rr + w * 0.2), e.call(a + long * 0.2, rr - w * 0.7)], Color(STONE[3 if i % 3 else 4], 0.55 * (1.0 - u)))
 
 
+## HIS CARPET: a runner of heavy red cloth that LIES on the paving, as everything lies here, seen from above: a gold band down either side, a fringe, worn grey down its middle
+## where he has walked it. It is laid in flat pieces, each of one tone by how it leans to the light. What rises in it is cloth: a crease, or the fold that runs along it when
+## it is pulled: light on the side toward the light, dark behind, its shadow on the stones.
+const CLOTH: Array[Color] = [Color("#1c0a1c"), Color("#341026"), Color("#501a30"), Color("#6e2638"), Color("#8c3842"), Color("#a85450"), Color("#c07868")]
+const BAND: Array[Color] = [Color("#2a1820"), Color("#452a28"), Color("#664630"), Color("#8c683a"), Color("#b08c4c"), Color("#ceb070"), Color("#e6d4a0")]
+const WORN: Array[Color] = [Color("#20101e"), Color("#3a1c2a"), Color("#563036"), Color("#744644"), Color("#906056"), Color("#aa7e6e"), Color("#c49e8a")]
+## (across it: from, to, which of the three)
+const ACROSS := [[-1.0, -0.9, 0], [-0.9, -0.74, 1], [-0.74, -0.68, 3], [-0.68, -0.34, 0], [-0.34, 0.0, 2], [0.0, 0.34, 2], [0.34, 0.68, 0], [0.68, 0.74, 3], [0.74, 0.9, 1], [0.9, 1.0, 0]]
+const STEP := 0.16
+
+## How high it is lifted, picture dots, `d` tiles along it and `u` across (-1 to 1).
+func _rises(d: float, u: float, L: float) -> float:
+	var up := 0.0
+	for c in _rug["creases"]:
+		var x: float = (d - c[0] - c[1] * u) / c[3]
+		if absf(x) < 2.4:
+			up += c[2] * exp(-x * x)
+	var pull: float = _rug["pull"]
+	if pull >= 0.0:
+		var e: float = d if _rug["near"] else L - d
+		var at: float = pull * float(F.CARPET["fold"])
+		for c in _rug["folds"]:
+			var x: float = (e - c[0] - c[1] * u) / c[3]
+			if absf(x) < 2.4:
+				up += c[2] * exp(-x * x) * clampf((at - c[0]) * 1.4, 0.0, 1.0)
+		if at < L + 1.0:
+			var x: float = e - at - 0.12 * u
+			up += 50.0 * exp(-pow(x / (0.3 if x > 0.0 else 0.62), 2.0))
+	return up
+
+
 func _draw_rug() -> void:
 	if _rug.is_empty():
 		return
-	var L: Vector2 = _rug["to"] - _rug["from"]
-	var f := L.normalized()
-	var s := Vector2(-f.y, f.x)
-	var out: float = minf(L.length(), 0.6 + float(_rug["t"]) * float(_rug["v"]))
+	var f: Vector2 = _rug["f"]
+	if _rug.has("drop"):
+		var u := clampf(float(_rug["t"]) / 0.2, 0.0, 1.0)
+		_roll(1.0, 25.0, 74.0 * (1.0 - u * u) + (5.0 * sin(clampf((float(_rug["t"]) - 0.2) / 0.14, 0.0, 1.0) * PI)), 1.0)
+		return
 	var a := 1.0 if not _rug.has("going") or _rug["off"] > 0.0 else clampf(1.0 + float(_rug["off"]) / 0.45, 0.0, 1.0)
-	if _rug["off"] >= 0.0:
-		a = 1.0
+	var L: float = (_rug["to"] as Vector2).distance_to(_rug["from"])
+	var out: float = minf(L, 1.0 + float(_rug["t"]) * float(_rug["v"]))
 	var pull: float = _rug["pull"]
-	var n := maxi(2, int(out / 0.22))
+	var lies: bool = out >= L and (pull < 0.0 or pull * float(F.CARPET["fold"]) > L + 1.6) and a >= 1.0
+	if not lies:
+		_rug.erase("kept")
+	if not _rug.has("kept"):
+		_rug["kept"] = _lay_rug(f, L, out, a)
+	var Q: Array = _rug["kept"]
+	if not (Q[2] as PackedInt32Array).is_empty():
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), Q[2], Q[0], Q[1])
+	if out < L - 0.05:
+		_roll(out, lerpf(25.0, 9.0, out / L), 0.0, a)
+
+
+func _lay_rug(f: Vector2, L: float, out: float, a: float) -> Array:
+	var P := PackedVector2Array()
+	var C := PackedColorArray()
+	var I := PackedInt32Array()
+	var s := Vector2(-f.y, f.x)
 	var W := float(F.CARPET["half"])
-	var end := out
-	var heap := 0.0
-	if pull >= 0.0:
-		heap = minf(1.0, pull * 4.0)
-	var at := func(i: int, side: float) -> Vector2:
-		var d := 0.4 + (end - 0.4) * i / n
-		var fold: float = 3.0 * (0.5 + 0.5 * sin(d * 1.7 + float(_rug["k"])) - 0.4)
-		if heap > 0.0:
-			fold += heap * 26.0 * maxf(0.0, sin(d * 2.9 + float(_rug["k"])))
-		return px(_rug["from"] + f * (d + heap * 0.5 * (d / end)) + s * side * W * (1.0 + 0.04 * (h(i, 6) - 0.5)), fold * (0.8 + 0.2 * side))
+	var F2 := Iso.to_screen(f.x, f.y)
+	var S2 := Iso.to_screen(s.x, s.y) * W
+	# (the end that is pulled comes in a little, the other is drawn after it)
+	var o := Iso.to_screen(_rug["from"].x, _rug["from"].y) - Vector2(0, _rug["up"])
+	var quad := func(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, c: Color) -> void:
+		var n := P.size()
+		P.append_array(PackedVector2Array([p0, p1, p2, p3]))
+		c.a *= a
+		C.append_array(PackedColorArray([c, c, c, c]))
+		I.append_array(PackedInt32Array([n, n + 1, n + 2, n, n + 2, n + 3]))
+	var n := maxi(2, int((out - 0.25) / STEP))
+	var gone: float = clampf(float(_rug["pull"]) * 2.2, 0.0, 0.85) if float(_rug["pull"]) >= 0.0 else 0.0
+	var where := func(i: int) -> float:
+		var d: float = 0.25 + (out - 0.25) * i / n
+		return d + gone * ((1.0 - d / L) if not _rug["near"] else -d / L)
+	# (which way is nearer to whoever looks: it is laid from the far end to the near one, and its near edge is seen thick)
+	var down := F2.y > 0.0
+	var edge := 1.0 if S2.y > 0.0 else -1.0
+	# how high each place is, once
+	var up: Array = []
+	for i in n + 1:
+		var row := PackedFloat32Array()
+		for u in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+			row.append(_rises(0.25 + (out - 0.25) * i / n, u, L))
+		up.append(row)
+	var high := func(i: int, u: float) -> float:
+		var x := (u + 1.0) * 2.0
+		var k := mini(3, int(x))
+		return lerpf(up[i][k], up[i][k + 1], x - k)
+	# its shadow
 	for i in n:
-		var p0: Vector2 = at.call(i, 0.0)
-		var p1: Vector2 = at.call(i + 1, 0.0)
-		var slope: float = (p1.y - p0.y) - (px(_rug["from"] + f * 0.3) - px(_rug["from"])).y
-		var fold := h(i, 11)
-		var tone := 3 if slope < -2.0 or fold > 0.86 else (1 if slope > 2.0 or fold < 0.1 else 2)
-		if slope < -6.0:
-			tone = 4
-		for b in [[-1.0, -0.86, RED[1]], [-0.86, -0.72, GOLD[2]], [-0.72, 0.72, RED[clampi(tone, 0, 4)]], [0.72, 0.86, GOLD[2]], [0.86, 1.0, RED[1]]]:
-			_quad(self, [at.call(i, b[0]), at.call(i + 1, b[0]), at.call(i + 1, b[1]), at.call(i, b[1])], Color(b[2], a))
-	if out < L.length() - 0.05:
-		# (what is still rolled: as thick as a barrel, thinner as it goes)
-		var r: float = lerpf(25.0, 9.0, out / L.length())
-		var A := px(_rug["from"] + f * out - s * W, r * 0.85)
-		var B := px(_rug["from"] + f * out + s * W, r * 0.85)
-		if A.y > B.y:
-			var q := A
-			A = B
-			B = q
-		var nn := (B - A).normalized().orthogonal() * r
-		draw_circle(A, r, RED[1])
-		for k in 5:
-			var u0 := -1.0 + 0.4 * k
-			var c: Color = [RED[4], RED[3], RED[2], RED[1], RED[0]][k] if nn.y > 0.0 == (B.x > A.x) else [RED[4], RED[3], RED[2], RED[1], RED[0]][k]
-			var up := nn if nn.y > 0.0 else -nn
-			_quad(self, [A + up * u0, B + up * u0, B + up * (u0 + 0.4), A + up * (u0 + 0.4)], c)
-		for e in [[1.0, RED[1]], [0.84, GOLD[2]], [0.7, RED[3]], [0.52, RED[1]], [0.36, RED[3]], [0.2, RED[0]]]:
-			draw_circle(B, r * float(e[0]), e[1])
+		var h0: float = high.call(i, edge)
+		var h1: float = high.call(i + 1, edge)
+		var p0: Vector2 = o + F2 * where.call(i) + S2 * edge
+		var p1: Vector2 = o + F2 * where.call(i + 1) + S2 * edge
+		quad.call(p0, p1, p1 + Vector2(3.0 + h1 * 0.5, 4.0 + h1 * 0.22), p0 + Vector2(3.0 + h0 * 0.5, 4.0 + h0 * 0.22), Color(0.04, 0.03, 0.1, 0.42))
+	var lean := f.dot(Vector2(-0.5, 0.62))
+	for q in n:
+		var i := q if down else n - 1 - q
+		var a0: Vector2 = o + F2 * where.call(i)
+		var a1: Vector2 = o + F2 * where.call(i + 1)
+		var slope: float = (high.call(i + 1, 0.0) - high.call(i, 0.0)) / (STEP * 39.2)
+		var light: float = 2.75 - slope * lean * 5.2 + 0.05 * float(high.call(i, 0.0))
+		# (where it goes down away from whoever looks there is nothing of it to see but its back)
+		for b in ACROSS:
+			var u0: float = b[0]
+			var u1: float = b[1]
+			var tone := light + 0.5 * (h(i / 3, int(u0 * 10.0) + 31) - 0.5)
+			var R: Array[Color] = CLOTH
+			match int(b[2]):
+				1:
+					R = BAND
+					tone += 0.8 if (i / 2) % 3 else -0.4
+				2:
+					R = WORN if h(i / 4, int(u0 * 10.0) + 61) > 0.24 else CLOTH
+					tone += 0.35
+				3:
+					tone -= 1.6
+			var c := R[clampi(int(roundf(tone)), 0, 6)]
+			quad.call(a0 + S2 * u0 - Vector2(0, high.call(i, u0)), a1 + S2 * u0 - Vector2(0, high.call(i + 1, u0)), a1 + S2 * u1 - Vector2(0, high.call(i + 1, u1)), a0 + S2 * u1 - Vector2(0, high.call(i, u1)), c)
+		# (its near edge, as thick as it is, and under a fold the dark)
+		var e0: Vector2 = a0 + S2 * edge
+		var e1: Vector2 = a1 + S2 * edge
+		var h0: float = high.call(i, edge)
+		var h1: float = high.call(i + 1, edge)
+		if maxf(h0, h1) > 5.0:
+			quad.call(e0 - Vector2(0, h0 - 3.0), e1 - Vector2(0, h1 - 3.0), e1 + Vector2(0, 1), e0 + Vector2(0, 1), Color("#120818"))
+		quad.call(e0 - Vector2(0, h0), e1 - Vector2(0, h1), e1 - Vector2(0, h1 - 3.0), e0 - Vector2(0, h0 - 3.0), CLOTH[1])
+	# the fringe
+	for e in ([0, n] if out >= L else [0]):
+		var way := -1.0 if e == 0 else 1.0
+		var at: Vector2 = o + F2 * where.call(e)
+		for k in 21:
+			var u := -0.96 + 1.92 * k / 20.0
+			var p: Vector2 = at + S2 * u - Vector2(0, high.call(e, u))
+			var tip: Vector2 = p + F2 * way * (0.17 + 0.07 * h(k, 5)) + S2 * 0.05 * (h(k, 6) - 0.5) + Vector2(0, 1)
+			quad.call(p - S2 * 0.018, p + S2 * 0.018, tip + S2 * 0.012, tip - S2 * 0.012, BAND[3 + k % 3])
+	return [P, C, I]
+
+
+## What is still rolled up: a barrel of cloth across the way it goes, `r` picture dots thick, `z` over the stones.
+func _roll(d: float, r: float, z: float, a: float) -> void:
+	var f: Vector2 = _rug["f"]
+	var s := Vector2(-f.y, f.x)
+	var F2 := Iso.to_screen(f.x, f.y)
+	var S2 := Iso.to_screen(s.x, s.y) * float(F.CARPET["half"])
+	var o := Iso.to_screen(_rug["from"].x, _rug["from"].y) - Vector2(0, _rug["up"]) + F2 * d
+	var turned: float = -d * 39.2 / r
+	var on := func(u: float, an: float, k := 1.0) -> Vector2: return o + S2 * u + F2 * cos(an) * k * r / 39.2 - Vector2(0, r + z + sin(an) * k * r)
+	var sh := []
+	for q in [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]]:
+		sh.append(o + S2 * float(q[0]) + F2 * float(q[1]) * r / 34.0 + Vector2(5, 3))
+	_quad(self, sh, Color(0.04, 0.03, 0.1, 0.42 * a))
+	var N := 14
+	for i in N:
+		var a0 := TAU * i / N
+		var a1 := TAU * (i + 1) / N
+		var am := (a0 + a1) * 0.5
+		if cos(am) * (f.x + f.y) * 0.61 + sin(am) * 0.5 <= 0.0:
+			continue
+		var light: float = cos(am) * f.dot(Vector2(-0.13, 0.71)) + sin(am) * 0.68
+		var k := clampi(int(roundf(2.2 + 2.6 * light)), 0, 5)
+		for b in [[-1.0, -0.9, CLOTH], [-0.9, -0.74, BAND], [-0.74, 0.74, WORN if (i + int(turned * 2.0)) % 5 == 0 else CLOTH], [0.74, 0.9, BAND], [0.9, 1.0, CLOTH]]:
+			_quad(self, [on.call(b[0], a0), on.call(b[1], a0), on.call(b[1], a1), on.call(b[0], a1)], Color((b[2] as Array)[k], a))
+	# (its end, wound)
+	var end := 1.0 if S2.y > 0.0 else -1.0
+	var rings := 6 if r > 16.0 else 3
+	for j in rings:
+		var pts := []
+		for i in 16:
+			pts.append(on.call(end, TAU * i / 16.0, 1.0 - float(j) / rings + 0.05 * sin(TAU * i / 16.0 + turned)))
+		_quad(self, pts, Color([CLOTH[4], CLOTH[1], BAND[3], CLOTH[1], CLOTH[4], CLOTH[0]][j], a))
 
 
 # --- DRAWN OVER EVERYBODY ---

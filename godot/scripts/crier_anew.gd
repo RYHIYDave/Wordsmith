@@ -137,7 +137,7 @@ static func _hold_fight(m) -> void:
 	# (his stand and his march, one group, not while a long move of his is far from its end)
 	var want: Array = [] if F.move in ["heave", "grab", "stalk", "ringing", "gape", "still", "slip", "onback", "kick"] or F.move in ["shout", "ears"] and F.t < 1.9 else ["idle", "walk"]
 	want.append_array({"": ["toll"], "toll": ["tossed"] if F.clock - F._tossed_at > 8.0 else [], "shout": ["ears"] if F.t < 2.9 else [], "still": ["beat"], "heave": ["grab", "stalk", "bare"], "grab": ["stalk", "bare"], "stalk": ["ring", "take"], "ringing": ["take"], "gape": ["take", "stalk"], "take": ["ears"],
-		"kick": ["stride"], "stride": ["slip", "onback"], "slip": ["onback"], "onback": ["getup"]}.get(F.move, []))
+		"lines": ["stride", "kick"], "kick": ["stride"], "stride": ["slip", "onback"], "slip": ["onback"], "onback": ["getup"]}.get(F.move, []))
 	if F.move == "" and F.rest < 0.5:
 		for g in ["shout", "heave"]:
 			if F.clock - float(F.since[g]) > F.AGAIN - 1.5:

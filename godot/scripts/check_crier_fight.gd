@@ -11,8 +11,8 @@ const BakedOf := preload("res://scripts/baked_figure.gd")
 const Talents := preload("res://scripts/talents.gd")
 const MOVES := {
 	"toll": ["toll", [0.45, 0.7, 0.8, 0.95, 1.2, 1.5, 1.62], Vector2(2.0, 0.4)], "boots": ["toll", [0.8, 1.45, 1.6, 1.75, 1.95, 2.3], Vector2(-1.1, 0.2)], "shout": ["shout", [0.5, 0.86, 1.0, 1.6, 2.6, 2.95, 3.08, 3.3], Vector2(5.0, 0.6)],
-	"torn": ["shout", [1.2, 1.5, 1.62, 1.8, 2.4, 3.6], Vector2(-1.5, 0.1)], "heave": ["heave", [0.4, 0.8, 1.1, 1.35, 1.5, 2.2, 3.4, 4.02, 4.1, 5.0, 5.6], Vector2(4.4, 0.4)], "carpet": ["kick", [0.3, 0.55, 0.8, 1.2, 1.7, 2.3], Vector2(4.0, 0.2)],
-	"pull": ["kick", [1.6, 1.9, 2.15, 2.6, 3.4, 5.6], Vector2(8.4, 0.0)], "dent": ["shout", [0.75, 1.3, 2.0], Vector2(2.0, 0.0)],
+	"torn": ["shout", [1.2, 1.5, 1.62, 1.8, 2.4, 3.6], Vector2(-1.5, 0.1)], "heave": ["heave", [0.4, 0.8, 1.1, 1.35, 1.5, 2.2, 3.4, 4.02, 4.1, 5.0, 5.6], Vector2(4.4, 0.4)], "carpet": ["lines", [0.3, 0.6, 1.0, 1.4, 1.9, 2.6], Vector2(4.0, 0.2)],
+	"pull": ["kick", [1.5, 1.6, 1.66, 1.72, 1.78, 1.84, 1.92, 2.0, 2.1, 2.3, 2.7, 4.4], Vector2(5.4, 0.0)], "dent": ["shout", [0.75, 1.3, 2.0], Vector2(2.0, 0.0)],
 	"end": ["end", [0.3, 0.7, 1.2, 1.7, 2.1, 2.6, 3.2, 3.7, 4.4, 5.0], Vector2(3.6, 0.8)],
 }
 
@@ -167,10 +167,13 @@ func _moves() -> void:
 			await M.get_tree().process_frame
 			F.rest = 99.0
 			var u: float = F.clock - at0 if id != "end" else boss._dead_for
+			if id == "pull" and F.move == "stride" and not F.K.has("fold"):
+				h.world = F.K["from"] - boss.face * 0.5 + boss.face.orthogonal() * 0.5
+				h._turn(boss.face)
 			if id == "torn" and u > 1.0 and u < 1.1:
 				h.world = boss.world - boss.face * 1.5
 				h._turn(boss.face)
-			if id == "torn" and u > 1.45 and F.move == "shout" or id == "dent" and u > 0.55 and u < 0.9 or id == "pull" and u > 1.8 and F.move == "stride":
+			if id == "torn" and u > 1.45 and F.move == "shout" or id == "dent" and u > 0.55 and u < 0.9 or id == "pull" and F.move == "stride" and F.K.has("from") and boss.world.distance_to(F.K["from"]) > 2.3:
 				h.auto_attack = true
 			# (`--ail=burn`, poison, chill: it lies on him and on his great bell, not on a box round him)
 			if M._arg("ail") != "":
