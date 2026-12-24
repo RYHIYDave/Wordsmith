@@ -261,8 +261,8 @@ const ROLL = mv(13, [
   k(5, { ...BALL, tumble: 195, lhx: 14.8, lhy: 7.3, lhz: -3.8, le: -24, sAz: 7, sEl: 17, rhx: 8, rhy: 0.3, rhz: -2.8, wAz: 113, wEl: -12, faceUp: -80 }, true),
   k(8, { ...BALL, tumble: 318, bend: 40, pitch: 26, hunch: 20, lfz: 3, rfz: 2, lhx: 17.5, lhy: -4.8, lhz: -7.1, le: -7, sAz: 2, sEl: -30, rhx: 9, rhy: 0.6, rhz: -5.8, wAz: 103, wEl: -27, faceUp: -60 }, true),
   k(10, { tumble: 360, tz: 13, px: 1, pz: -13, yaw: -18, pitch: 14, bend: 12, hunch: 0, shrug: 0, faceUp: 4, lhx: 4, lhy: 12, lhz: -3, le: -20, sAz: 55, rhx: 6, rhy: -12, rhz: -3, wAz: -30, wEl: 34, lfx: 9, rfx: -9, rfp: 40, rfz: 5 }, true),
-  k(12, { tumble: 360, tz: 13, hunch: 0, shrug: 0, px: -0.5, pz: -2, yaw: -18, bend: -12, faceUp: 14, lhx: 2, lhy: 14, lhz: 4, le: -20, sAz: 60, rhx: 2, rhy: -15, rhz: -3, wAz: -100, wEl: 38 }),
-  k(13, { tumble: 360, tz: 13, hunch: 0, shrug: 0, px: -0.5, pz: -2, yaw: -18, bend: -10, faceUp: 13, lhx: 3, lhy: 13, lhz: 3, le: -20, sAz: 56, rhx: 2, rhy: -14.5, rhz: -3.2, wAz: -101, wEl: 40 }),
+  k(11, { tumble: 360, tz: 13, hunch: 0, shrug: 0, px: -0.5, pz: -3, yaw: -18, bend: -12, faceUp: 14, lhx: 3, lhy: 14, lhz: 3, le: -10, sAz: 58, rhx: 2, rhy: -15, rhz: -3, wAz: -90, wEl: 40, rfx: -8, rfp: 10, rfz: 1.2 }, true),
+  k(13, { tumble: 360, tz: 13, hunch: 0, shrug: 0 }),
 ]);
 
 // --- SWIPE AND HOLD: THE DISCUS. The shield slides down into his left hand, held by its rim; he goes round and round under it, each round lower and wider.

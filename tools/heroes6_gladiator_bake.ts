@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { createHash } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
 import { deserialize, serialize } from 'node:v8';
+import { steady } from '../src/art/anew_solid';
 import { BANDS, BLADE_STEEL, BURNS, CREST_RED, G_CANVAS, G_SIDES, HOLLOW, MARKS, SHIELD_RAYS, paintGladiator, shieldAlone } from '../src/art/heroes6/gladiator';
 import type { GPosed, GSide } from '../src/art/heroes6/gladiator';
 import { MOVES, poseAt } from '../src/art/heroes6/gladiator_moves';
@@ -23,7 +24,8 @@ const DIR = 'godot/assets/heroes/', G = 'gladiator_anew', SIDES: GSide[] = ['fro
  * (from where, in seconds), what strikes in it, and whether it is kept in packs of its own (taken in only when it is wanted). */
 interface L { mv: string; f: number[]; fps: number; hit?: number; loop?: number; what?: 'R' | 'S'; pack?: boolean; still?: boolean; stride?: number; sweep?: readonly [number, number] }
 const every = (n: number, st: number, last = false): number[] => { const o: number[] = []; for (let f = 0; f < n; f += st) o.push(f); if (last && o[o.length - 1] !== n) o.push(n); return o; };
-const whole = (mv: string): number[] => every(MOVES[mv].n, 1, true), PACE = 4.6;
+// (its last picture is the first of what follows it, and is left to that)
+const whole = (mv: string): number[] => every(MOVES[mv].n, 1), PACE = 4.6;
 const LISTS: Record<string, L> = {
   stand: { mv: 'stand', f: every(60, 3), fps: 10, loop: 0, still: true },
   stand2: { mv: 'cheer', f: every(54, 2, true), fps: 15, pack: true },
@@ -65,8 +67,10 @@ function paint(name: string, side: number): Painted {
   const at = (p: V3): [number, number] => { const [x, y] = st.at(p); return [r1(x / 2), r1(y / 2)]; };
   const out: Painted = { list: name, side, pics: [], tip: [], root: [], crest: [] };
   let last: readonly [V3, V3] = edgeOf(of(0), L.what ?? 'R') ?? [of(0).s.elbowR, of(0).s.handR];
-  for (const f of L.f) {
-    const p = of(f), px = paintGladiator(p, S, { prev: m.loop || f >= 1 ? of(f - 1) : p, past: m.loop || f >= 3 ? of(f - 3) : of(0), wind: m.loop ? f / m.n : 0, still: ROUND.includes(name) || name.startsWith('run') || name === 'town_walk' ? null : lightOf(f) }).px;
+  const drawn = L.f.map((f) => { const p = of(f); return paintGladiator(p, S, { prev: m.loop || f >= 1 ? of(f - 1) : p, past: m.loop || f >= 3 ? of(f - 3) : of(0), wind: m.loop ? f / m.n : 0, still: ROUND.includes(name) || name.startsWith('run') || name === 'town_walk' ? null : lightOf(f) }); });
+  L.f.forEach((f, i0) => {
+    // (while he stands no dot blinks for one picture: against the picture before it and the one after)
+    const p = of(f), N = drawn.length, px = L.still ? steady([-1, 0, 1].map((d) => drawn[(i0 + d + N) % N]), 1, 1) : drawn[i0].px;
     let x0 = C.w, y0 = C.h, x1 = 0, y1 = 0;
     for (let y = 0; y < C.h; y++) for (let x = 0; x < C.w; x++) if (px.d[(y * C.w + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     if (x0 <= 0 || y0 <= 0 || x1 >= C.w - 1 || y1 >= C.h - 1) throw new Error(`${name} ${S} ${f}: cut by its own canvas`);
@@ -79,7 +83,7 @@ function paint(name: string, side: number): Painted {
     out.tip.push(at(tip)); out.root.push(at(root));
     out.crest.push(at((p.helmDown ? [0, 1, 2].map((i) => (p.helmDown as { H: V3 }).H[i] + (i === 2 ? 12 : 0)) : [0, 1, 2].map((i) => p.s.head[i] + p.s.face[2][i] * 13 - p.s.face[0][i] * 3)) as unknown as V3));
     out.pics.push({ w, h, ax: C.ax - x0, ay: C.ay - y0, d, own: createHash('md5').update(d).update(`${w}x${h}:${C.ax - x0}:${C.ay - y0}`).digest('hex'), lx: p.blades.length ? mid[0] : NaN, ly: p.blades.length ? mid[1] : NaN });
-  }
+  });
   if (L.sweep) { out.sweep = []; for (let f = L.sweep[0]; f <= L.sweep[1] + 1e-6; f += 0.125) { const e = edgeOf(of(f), L.what ?? 'R') as readonly [V3, V3]; out.sweep.push([...at(e[0]), ...at(e[1])]); } }
   return out;
 }
