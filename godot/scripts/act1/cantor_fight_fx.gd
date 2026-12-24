@@ -147,6 +147,9 @@ var P                        # perils.gd
 var m = null                 # him
 var rules = null             # cantor_fight.gd
 var mid := Vector2.ZERO
+## (the middle of the pattern that lies there, and of the next: he sings it where the hero is, so that no corner of the gorge is out of it)
+var heart := Vector2.ZERO
+var _heart := Vector2.ZERO
 var clock := 0.0
 var things: Array = []
 var plate := -1
@@ -207,6 +210,8 @@ func begin(who, by) -> void:
 	var area = P.map.area("boss") if P.map.has_method("area") else null
 	if area is Dictionary and area.has("blob"):
 		mid = Vector2(float(area["blob"]["x"]), float(area["blob"]["y"]))
+	heart = mid
+	_heart = mid
 	# (four dots a tile: where one may stand)
 	var n := 24
 	var im := Image.create(n * 4, n * 4, false, Image.FORMAT_L8)
@@ -235,9 +240,9 @@ func bare_rock(p: Vector2) -> bool:
 # --- what strikes where (as the rules strike, and as the check that plays him reads it) ---
 
 ## (`k`: which of the three, and turned how many quarters: k + 3 * quarters)
-func lies(p: Vector2, k: int) -> float:
+func lies(p: Vector2, k: int, c := heart) -> float:
 	var s: float = _data["span"]
-	var u := (p - mid).rotated(-PI / 2.0 * floorf(k / 3.0)) / s + Vector2(0.5, 0.5)
+	var u := (p - c).rotated(-PI / 2.0 * floorf(k / 3.0)) / s + Vector2(0.5, 0.5)
 	var n := _plates.get_width()
 	var x := int(u.x * n)
 	var y := int(u.y * n)
@@ -254,6 +259,7 @@ func on_bare(p: Vector2, margin := 0.2) -> bool:
 func pattern_for(h: Vector2, last: int) -> int:
 	var best := -1
 	var far := -1.0
+	_heart = mid + (h - mid).limit_length(maxf(0.0, h.distance_to(mid) - 3.0))
 	for k in 12:
 		if last >= 0 and k % 3 == last % 3:
 			continue
@@ -261,7 +267,7 @@ func pattern_for(h: Vector2, last: int) -> int:
 		for r in [0.0, 0.25, 0.5, 0.75]:
 			var clear := true
 			for i in 8:
-				if lies(h + Vector2.from_angle(TAU * i / 8.0) * r, k) > 0.2:
+				if lies(h + Vector2.from_angle(TAU * i / 8.0) * r, k, _heart) > 0.2:
 					clear = false
 			if not clear:
 				break
@@ -412,12 +418,13 @@ func _chips(at: Vector2, n: int, far: float) -> void:
 func song(k: int, wait: float, secs: float) -> void:
 	things = things.filter(func(q): return q["kind"] != "field")
 	plate = k
+	heart = _heart
 	plate_t = -wait
 	plate_for = secs - wait
 	plate_k = 1.0
 	# (each bare field, as the ridges run together: it hops, and it bursts)
 	for q in _data["cells"][k % 3]:
-		var at := mid + Vector2(q[0], q[1]).rotated(PI / 2.0 * floorf(k / 3.0))
+		var at := heart + Vector2(q[0], q[1]).rotated(PI / 2.0 * floorf(k / 3.0))
 		if bare_rock(at) and lies(at, k) < 0.2:
 			things.append({"kind": "field", "at": at, "r": float(q[2]), "t": 0.0, "wait": wait, "dur": secs, "seed": randf()})
 
@@ -534,7 +541,7 @@ func _run(dt: float) -> bool:
 		if plate_k <= 0.0:
 			plate = -1
 		else:
-			_ask("plate", PLATE, mid, 10.6, {"a": Vector4(_data["span"], clampf(plate_t / plate_for, 0.0, 1.0), plate % 3, plate / 3), "k": minf(1.0, plate_k)})
+			_ask("plate", PLATE, heart, 10.6, {"a": Vector4(_data["span"], clampf(plate_t / plate_for, 0.0, 1.0), plate % 3, plate / 3), "k": minf(1.0, plate_k)})
 	var keep: Array = []
 	for q in things.duplicate():
 		q["t"] += dt

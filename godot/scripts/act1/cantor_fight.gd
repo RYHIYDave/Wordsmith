@@ -45,7 +45,7 @@ const VOICE := {"aim": 0.7, "speed": 10.0, "half": 0.6, "back_half": 0.5, "back_
 const NEAR := 4.3
 const STONES := 6
 const LEADS := {"out": 0.34, "aim": 0.62, "rolls": 1.04, "speed": 9.0, "half": 1.6, "long": 16.0}
-const ALL := {"from": 0.25, "to": 1.95, "pull": 2.5, "speed": 9.5, "r": 13.0, "gap": 0.44, "hops": 0.9}
+const ALL := {"from": 0.25, "to": 1.95, "pull": 2.9, "speed": 9.5, "r": 13.0, "gap": 0.38, "hops": 1.05}
 const HALF := 0.5
 ## (he stands open so often, and moves so much: so much more life than before, that he stands 70 to 110 s; each blow so much of his roll)
 const LIFE := 3.3
@@ -214,7 +214,7 @@ func _pick(m, A: Array, dist: float, los: bool) -> int:
 	if ready.is_empty() or (toll and _last != TOLL and _last >= 0):
 		return TOLL if toll else -1
 	# (to one who keeps away his voice comes sooner than he does)
-	if toll and dist < 5.0 and randf() < 0.3:
+	if toll and dist < 5.0 and randf() < 0.15:
 		return TOLL
 	var got: int = ready[randi() % ready.size()]
 	return SAND2 if got == SAND and m.life < m.max_life * HALF else got

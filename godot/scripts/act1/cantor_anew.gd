@@ -156,7 +156,7 @@ static func shows(m, _list: String, _i: int) -> void:
 			var at: Vector2 = m.global_position
 			var d: Vector2 = m.mgr.hero.world - m.world
 			var q := Iso.to_screen(d.x, d.y).limit_length(30.0)
-			M.set_shader_parameter("blade", Vector4(at.x + q.x, at.y + q.y * 0.6 - 46.0, 34.0, 0.85 if on else 0.0))
+			M.set_shader_parameter("blade", Vector4(at.x + q.x, at.y + q.y * 0.6 - 46.0, 22.0, 0.8 if on else 0.0))
 		return
 	m._sprite.material.set_shader_parameter("row", 1.0 if m.h2 != null and m.h2.a1.has("split") else 0.0)
 

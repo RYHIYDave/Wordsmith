@@ -11,7 +11,8 @@ W, H = 220, 200
 def panel(seed): p = kit.Panel.__new__(kit.Panel); p.k = 1; p.W, p.H, p.w, p.h = W, H, W, H; p.R = random.Random(seed); p.seed = seed; p.dusk = 0; p.yy, p.xx = np.mgrid[0:H, 0:W].astype(np.float32); p.floor = np.ones((H, W), np.float32); p.lit = np.ones((H, W, 3), np.float32); p.H_ = np.zeros((H, W), np.float32); p.shade = np.zeros((H, W), np.float32); p.items = []; return p
 pics = {}
 def keep(name, im, ax, ay):
-    a = np.asarray(im).copy(); a[..., 3] = np.where(a[..., 3] > 200, 255, np.where(a[..., 3] > 90, 170, 0)); im = Image.fromarray(a); bb = im.getchannel('A').getbbox() or (0, 0, 2, 2); bb = (bb[0] // 2 * 2, bb[1] // 2 * 2, (bb[2] + 1) // 2 * 2, (bb[3] + 1) // 2 * 2); pics.setdefault(name, []).append((im.crop(bb), ax - bb[0], ay - bb[1]))
+    a = np.asarray(im).copy(); r, g, b = (a[..., i].astype(int) for i in range(3)); pk = (r > 170) & (g < 150) & (b > g - 25) & (r - g > 90); lum = np.clip((r + g + b) / 3 / 150, 0, 1.15)[..., None]; a[..., :3] = np.where(pk[..., None], np.clip(np.array([206, 158, 104]) * lum, 0, 255), a[..., :3]).astype(np.uint8)  # (its feet are sand too: no pink)
+    a[..., 3] = np.where(a[..., 3] > 200, 255, np.where(a[..., 3] > 90, 170, 0)); im = Image.fromarray(a); bb = im.getchannel('A').getbbox() or (0, 0, 2, 2); bb = (bb[0] // 2 * 2, bb[1] // 2 * 2, (bb[2] + 1) // 2 * 2, (bb[3] + 1) // 2 * 2); pics.setdefault(name, []).append((im.crop(bb), ax - bb[0], ay - bb[1]))
 def dust(p): im = Image.new('RGBA', (W, H)); [im.alpha_composite(a[0]) for _, k, a in sorted(p.items, key=lambda q: q[0]) if k == 'im' and a[0].size == (W, H)]; return im
 X, Y = 110, 170
 # THE GROUND BURSTS: up in a tenth, hanging, falling out of itself; three of them, nine moments each (18 a second)
