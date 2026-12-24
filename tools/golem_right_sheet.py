@@ -102,7 +102,7 @@ def main():
     P.row([(flat(S("stand", v)), "") for v in (2, 0, 7, 1, 3, 4, 5, 6)], 2)
     P.row([(flat(S("rear", 0)), "reared"), (flat(S("rear", 7)), ""), (flat(S("holds", 3)), "boulder"), (flat(S("holds", 7)), ""), (flat(S("heap", 0)), "heap"), (flat(S("heap", 2)), "")], 2)
     if shots != "-":
-        P.bar("c. IN THE RUNNING GAME, one time, the phone's picture (1266 x 585); the hero, a cultist, a firepot thrower")
+        P.bar("c. IN THE RUNNING GAME, one time, the phone's picture (its middle 1190 of 1266); the hero, a cultist, a firepot thrower")
         fs = sorted(f for f in os.listdir(shots) if f.startswith("game_") and f in SHOW)
         for i in range(0, len(fs), 2):
             r = Image.new("RGB", (W, 595), GROUND)
@@ -122,7 +122,7 @@ def main():
         x, y = cx - a["x"], cy - a["y"]
         hs.append((S("stand", v).crop((x - 40, y - 30, x + 40, y + 30)), ""))
     P.row(hs, 8)
-    if len(sys.argv) > 5:
+    if len(sys.argv) > 5:  # (what is written under it)
         P.words(open(sys.argv[5]).read())
     P.save(out)
 
