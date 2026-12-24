@@ -46,6 +46,7 @@ const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 ## (THE BOSSES PAINTED AGAIN, and every picture whose dots are places in a list of colours: one table: anew.gd)
 const EyeAnew := preload("res://scripts/act1/eye_anew.gd")
+const EyeFeast := preload("res://scripts/act1/eye_feast.gd")
 const Anew := preload("res://scripts/anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 ## (floor 2's cell row's two figures, painted truly from all eight sides: scripts/cell_row.gd, behind CELL_ROW_LOOK, off)
@@ -569,6 +570,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
 		h2 = BOSS_AI[kind].new()
+		# (THE DROWNED EYE, HE EATS THE FLOOR, act1/eye_feast.gd EYE_FIGHT, off: his new fight, on his floor painted anew)
+		if kind == "eye" and boss and EyeFeast.on(mgr.main if mgr != null else null):
+			h2 = load("res://scripts/act1/eye_feast_boss.gd").new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)
@@ -2444,6 +2448,9 @@ const SAY_LIFT := 84.0
 func _badges_hidden() -> bool:
 	# (BOSS INTROS, every boss's entrance (boss_cine.gd): not drawn while its black bars are on, till they are gone)
 	if boss and _in_entrance():
+		return true
+	# (THE DROWNED EYE, HE EATS THE FLOOR: while he is under the water, act1/eye_feast_boss.gd)
+	if kind == "eye" and h2 != null and h2.has_method("own_ring") and h2.own_ring():
 		return true
 	if kind != "unfinished" or not boss:
 		return false

@@ -1,0 +1,405 @@
+## (checks) THE DROWNED EYE, HE EATS THE FLOOR (act1/eye_feast.gd): `--only=eyefeast --eyefight=1`.
+##   `--what=film --secs=30 --script=arm,bite,...`   his fight played by a hand, for a film (`--write-movie`); sounds.json beside it
+##   `--what=stills --at=bite:1.3,arm:0.9 --stand=4,4`   that move at that second, a picture each
+##   `--what=deadly --secs=170 --heroes=warrior,mage --hands=middling,never`  how long, how often struck, by what (printed)
+##   `--what=rules`   the stone taken and put back, and what may stand where
+extends "res://scripts/check_boss_profile.gd"
+
+const F := CF
+const Feast := preload("res://scripts/act1/eye_feast.gd")
+const Show := preload("res://scripts/act1/eye_feast_draw.gd")
+
+var b
+var S: Vector2
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
+	load("res://scripts/boss_cine.gd").BOSS_INTROS = false
+	var what: String = M._arg("what")
+	kind = "eye"
+	match what:
+		"stills":
+			await _stills()
+		"rules":
+			await _rules()
+		"deadly":
+			await _deadly()
+		_:
+			await _film()
+
+
+func _set_up() -> void:
+	M.go_to("floor10", "down")
+	await M._wait(1.2)
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and m.boss:
+			b = m
+		else:
+			M._monsters.list.erase(m)
+			m.queue_free()
+	S = Vector2(float(M.map.stone["cx"]), float(M.map.stone["cy"]))
+	h.walked = 9999.0
+	M.loot.taught = true
+	print("FEAST boss rules: ", b.h2.get_script().resource_path)
+
+
+func _to_stone(u := 8.5, v := 9.4) -> void:
+	h.world = Vector2(float(M.map.landing["x"]), float(M.map.landing["y"]))
+	await M._wait(0.4)
+	h.world = F.stone_to_world(S, u, v)
+	b.state = "chase"
+	for i in 12:
+		await M.get_tree().process_frame
+
+
+func fight():
+	return b.h2.a1.get("fight") if is_instance_valid(b) and b.h2 != null else null
+
+
+func at() -> Vector2:
+	return F.world_to_stone(S, h.world.x, h.world.y)
+
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
+
+
+## `--at=move:seconds[/seconds...]` one after another; `--bites=0,3`, `--wrecks=wagon@8@6`: what was before.
+func _stills() -> void:
+	await _set_up()
+	h.max_life = 1e6
+	h.life = 1e6
+	h.unhurt = true
+	await _to_stone()
+	var f = fight()
+	while f == null or f.mode == "idle":
+		await M.get_tree().process_frame
+		f = fight()
+	var stand := Vector2(8.5, 7.0)
+	if M._arg("stand") != "":
+		var q: PackedStringArray = M._arg("stand").split(",")
+		stand = Vector2(float(q[0]), float(q[1]))
+	for i in M._arg("bites").split(",", false):
+		f.bites.append(int(i))
+	b.h2._tiles(S, f)
+	for w in M._arg("wrecks").split(",", false):
+		var q: PackedStringArray = w.split("@")
+		f.wrecks.append({"k": q[0], "at": Vector2(float(q[1]), float(q[2])), "t": 5.0, "id": 90 + f.wrecks.size(), "from": 8.5})
+	if M._arg("ph") != "":
+		f.ph = int(M._arg("ph"))
+	for a in M._arg("at").split(",", false):
+		var q: PackedStringArray = a.split(":")
+		if q[0] != "die":
+			h.world = F.stone_to_world(S, stand.x, stand.y)
+		f.last_great = {}
+		if M._arg("light") != "":
+			f.light = Feast._from_round(float(M._arg("light")))
+		var ev: Array = []
+		if q[0] == "belly":
+			if f.mode == "fight":
+				f.turn_over("close", stand, ev)
+				b.h2._handle(b, S, ev)
+				ev = []
+			while f.mode != "belly":
+				await M.get_tree().process_frame
+		elif q[0] == "die":
+			while b.h2.a1["fight"].body_struck().is_empty():
+				await M.get_tree().process_frame
+			b.hurt(1e9)
+		elif q[0] in ["drink", "close"]:
+			f.turn_over(q[0], stand, ev)
+		elif q[0] != "none":
+			f.start(q[0], stand, ev)
+			if q[0] == "arm" and M._arg("sweep") == "1":
+				f.mv["end"] = 3.1
+				f.mv["sweeps"] = true
+		else:
+			f.mv = {}
+			f.rest = 99.0
+		b.h2._handle(b, S, ev)
+		var t := 0.0
+		for w in q[1].split("/"):
+			while t < float(w):
+				await M.get_tree().process_frame
+				t += 1.0 / 30.0
+				h.world = F.stone_to_world(S, stand.x, stand.y) if M._arg("hold") == "1" else h.world
+			await _shot("%s_%s" % [q[0], w])
+			print("FEAST still %s %s, %.1f MB held, hero %s" % [q[0], w, Show.bytes() / 1048576.0, at()])
+		var n := 0
+		while not f.mv.is_empty() and n < 400 and f.mode == "fight":
+			await M.get_tree().process_frame
+			n += 1
+
+
+# --- his fight read as a player reads it ---
+
+func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
+	var f = boss.h2.a1.get("fight")
+	if f == null or f.mode == "idle":
+		return []
+	if f.mode == "belly":
+		return super(boss, t, dangers, warned)
+	var begun: Array = []
+	var St: Vector2 = Colossus.stone_of(boss)
+	var st := func(p: Vector2) -> Vector2: return CF.world_to_stone(St, p.x, p.y)
+	var p0: Vector2 = st.call(h.world)
+	var put := func(key: String, label: String, left: float, fn: Callable) -> void:
+		var d = _eye_seen.get(key)
+		if d == null:
+			begun.append(label)
+			d = {"shape": "fn", "fn": fn, "len": maxf(0.0, left), "until": t + 0.15, "label": label}
+			_eye_seen[key] = d
+			_born(boss, d, t, dangers, warned)
+		else:
+			d["fn"] = fn
+			d["strike"] = t + maxf(0.0, left)
+			d["until"] = t + 0.15
+			if not dangers.any(func(x): return is_same(x, d)):
+				dangers.append(d)
+	for w in f.wrecks:
+		if w["t"] < Feast.SPIT["fly"]:
+			put.call("wreck%d" % w["id"], "wreck", float(Feast.SPIT["fly"]) - float(w["t"]), func(p): return Feast._off_wreck(w, st.call(p)) < 1.4)
+	for s in f.surges:
+		if not s["hit"]:
+			var d: float = p0.distance_to(s["at"])
+			if d < Feast.BITE["run"]:
+				put.call("surge%.1f" % (f.time - s["t"]), "surge", (d - 2.6) / Feast.BITE["fast"] - float(s["t"]), func(p): return st.call(p).distance_to(s["at"]) < Feast.BITE["run"])
+	var M2: Dictionary = f.mv
+	if M2.is_empty():
+		return begun
+	var tt: float = M2["t"]
+	var key := "%s@%.1f" % [M2["k"], f.time - tt]
+	match M2["k"]:
+		"arm":
+			if tt > 0.12 and not M2.get("landed", false):
+				put.call(key, "arm", float(Feast.ARM["hit"]) - tt, func(p): return f._under(st.call(p), 1.05))
+			elif M2["sweeps"] and M2.has("turn") and not M2["swept_hit"] and float(M2["swept"]) * float(M2["turn"]) < Feast.ARM["turn"] - 0.02:
+				var from: float = float(M2["way"]) + float(M2["swept"])
+				var to: float = float(M2["way"]) + float(M2["turn"]) * float(Feast.ARM["turn"])
+				var in_it := func(p) -> bool:
+					var q: Vector2 = st.call(p) - (M2["root"] as Vector2)
+					var a := angle_difference(from, q.angle()) * float(M2["turn"])
+					return a > -0.03 and a < absf(to - from) + 0.12 and q.length() < Feast.ARM["long"]
+				var gap := angle_difference(from, (p0 - (M2["root"] as Vector2)).angle()) * float(M2["turn"])
+				put.call(key + "s", "sweep", maxf(0.0, gap / Feast.ARM["turn"]) * float(Feast.ARM["sweep"]), in_it)
+		"bite":
+			var B: Dictionary = Feast.bite_at(M2["site"])
+			if tt > 0.3 and not M2.get("hit", false):
+				put.call(key, "bite", float(Feast.BITE["warn"]) + float(Feast.BITE["hit"]) - tt, func(p):
+					var q: Vector2 = st.call(p)
+					return Feast.out_of(B, q.x, q.y) < 0.12)
+		"jam":
+			var B: Dictionary = Feast.bite_at(M2["site"])
+			if M2.get("cracks", false) and not M2.get("shut", false):
+				put.call(key, "jaws", float(Feast.JAM["come"]) + float(Feast.JAM["stay"]) - tt, func(p):
+					var q: Vector2 = st.call(p)
+					return Feast.out_of(B, q.x, q.y) < 0.1)
+		"eye":
+			if M2.get("aims", false) and not M2.get("landed", false):
+				var sp: Vector2 = M2["spot"]
+				put.call(key, "eye", float(M2["hit"]) - tt, func(p): return st.call(p).distance_to(sp) < float(Feast.EYE["r"]) + 0.45)
+		"rake":
+			for i in 2:
+				var u: float = f.rake_front(i)
+				var mine: bool = p0.y < 6.3 if i == 0 else p0.y > 4.9
+				if u != INF and mine and not M2.has("raked%d" % i):
+					var off: float = (u - p0.x) if f.side < 0 else (p0.x - u)
+					if off > -0.8:
+						put.call(key + str(i), "rake", (off - 0.75) / 10.0, func(_p): return true)
+		"drink":
+			if M2.get("told", false) and not M2.get("hit", false):
+				var left: float = float(Feast.DRINK["back"]) + (p0.y + 6.8) / 22.0 * float(Feast.DRINK["cross"]) - tt
+				put.call(key, "wave", left, func(p): return not f.wrecks.any(func(w): return Feast._off_wreck(w, st.call(p)) < 0.48))
+	return begun
+
+
+func _target(boss) -> Dictionary:
+	var f = boss.h2.a1.get("fight")
+	if f == null or f.mode == "belly":
+		return super(boss) if f != null else {"at": boss.world, "r": 0.0, "real": false}
+	var St: Vector2 = Colossus.stone_of(boss)
+	var bs: Dictionary = f.body_struck()
+	if f.shielded and not f.bare():
+		var P = Colossus._quest_pillars(boss)
+		for q in (P.pillars if P != null else []):
+			if q["lit"]:
+				return {"at": Vector2(q["x"], q["y"]), "r": 0.5, "real": true}
+	if not bs.is_empty():
+		return {"at": boss.world, "r": float(boss.r), "real": true}
+	var rest: Vector2 = f.whole(Vector2(8.5, 6.4), 0.8)
+	return {"at": CF.stone_to_world(St, rest.x, rest.y), "r": -1.2, "real": false}
+
+
+## `--heroes=a,b --hands=middling,never --fights=2 --secs=170`
+func _deadly() -> void:
+	var cap := float(M._arg("secs")) if M._arg("secs") != "" else 170.0
+	var all := ["warrior", "brawler", "mage", "ranger", "warlock", "tinkerer"]
+	for cls in (M._arg("heroes") if M._arg("heroes") != "" else ",".join(all)).split(",", false):
+		for hand in (M._arg("hands") if M._arg("hands") != "" else "middling,never").split(",", false):
+			for n in int(M._arg("fights")) if M._arg("fights") != "" else 2:
+				seed(9000 + 31 * all.find(cls) + 1000 * n + (5 if hand == "middling" else 0) + int(M._arg("seed")))
+				REACT = 0.6 if hand == "middling" else 9.0
+				M._monsters.used.clear()
+				var r: Dictionary = await _fight(cls, 10, "good" if hand == "middling" else "careless", cap)
+				var u: Dictionary = M._monsters.used
+				var got := {}
+				for k in u:
+					if str(k).begins_with("eye_"):
+						got[str(k).trim_prefix("eye_")] = u[k]
+				var f = _boss.h2.a1.get("fight") if is_instance_valid(_boss) and _boss.h2 != null else null
+				print("FEASTDEADLY " + JSON.stringify({"cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "falls": r["falls"], "flasks": r["flasks"], "life": snappedf(_boss.life / _boss.max_life, 0.01) if is_instance_valid(_boss) else 0.0,
+					"act": f.ph if f != null else 9, "bites": f.bites.size() if f != null else -1, "top": snappedf(r["blows"].reduce(func(a, x): return maxf(a, float(x["share"])), 0.0), 0.01), "used": got}))
+	print("FEASTDEADLY done")
+
+
+## A film of him, his fight played by a hand that sees and steps out: `--plan=arm,bite,...` his moves, `--secs`, `--hero`, `--life=0.8` where his life begins,
+## `--quick=1.4` so many times as fast worn down, `--soundlog=<file>`, `--ends=2.0` how long on after his end. FILM FROM and FILM TO its first and last pictures.
+func _film() -> void:
+	var cls: String = M._arg("hero") if M._arg("hero") != "" else "warrior"
+	REACT = float(M._arg("react")) if M._arg("react") != "" else 0.3
+	await _trial(cls, 10)
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and m.boss:
+			b = m
+		else:
+			M._monsters.list.erase(m)
+			m.queue_free()
+	_boss = b
+	S = Vector2(float(M.map.stone["cx"]), float(M.map.stone["cy"]))
+	_plain()
+	h.practice = true
+	M.practice = M._arg("quest") != "1"
+	h.walked = 9999.0
+	M.loot.taught = true
+	_grown()
+	b.words = []
+	b.title = "The Drowned Eye"
+	# (his ground met already: his name and his line are his entrance's)
+	M.stone.met = true
+	var G = M.map.f10gate
+	h.world = G.at(G.len - 2.0)
+	h._place()
+	var tree: SceneTree = M.get_tree()
+	var t := 0.0
+	while not M.stone.on_stone() and t < 9.0:
+		_go(G.at(G.len + 1.0) - h.world)
+		await tree.process_frame
+		t += M.get_process_delta_time()
+	_go(Vector2.ZERO)
+	while M.stone._going:
+		await tree.process_frame
+	Feast.plan = Array(M._arg("plan").split(",", false))
+	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 30.0
+	if M._arg("life") != "":
+		b.life = b.max_life * float(M._arg("life"))
+	for i in 20:
+		await tree.process_frame
+	print("FILM FROM %d" % Engine.get_frames_drawn())
+	# (its pictures as the phone has them, each by its number; its sound is the recording's)
+	if M._arg("frames") != "":
+		DirAccess.make_dir_recursive_absolute(M._arg("frames"))
+		RenderingServer.frame_post_draw.connect(func() -> void:
+			var im: Image = M.get_viewport().get_texture().get_image()
+			var n := Engine.get_frames_drawn()
+			WorkerThreadPool.add_task(func(): im.save_jpg("%s/%05d.jpg" % [M._arg("frames"), n], 0.93)))
+	var heard = null
+	if M._arg("soundlog") != "":
+		heard = load("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_frames_drawn())
+		heard.boss = b
+	var f = null
+	t = 0.0
+	while (f == null or f.mode == "idle") and t < 6.0:
+		_go(F.stone_to_world(S, 8.5, 7.0) - h.world)
+		await tree.process_frame
+		t += M.get_process_delta_time()
+		f = fight()
+	print("FILM FIGHT %d" % Engine.get_frames_drawn())
+	var dangers: Array = []
+	var warned: Array = []
+	var last := -9.0
+	var was := ""
+	var most := 0
+	var quick := float(M._arg("quick")) if M._arg("quick") != "" else 1.0
+	var life_was: float = b.life
+	t = 0.0
+	while is_instance_valid(b) and not b.dead and t < secs:
+		await tree.process_frame
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		if quick > 1.0 and b.life < life_was:
+			b.life = maxf(1.0, b.life - (life_was - b.life) * (quick - 1.0))
+		life_was = b.life
+		most = maxi(most, Show.bytes())
+		h.life = maxf(h.life, h.max_life * 0.3)
+		var now := "%d %s %s" % [f.ph, f.mode, f.mv.get("k", "-") if f.mode == "fight" else ""]
+		if now != was:
+			print("FILM %d %s, life %.2f, held %.1f MB" % [Engine.get_frames_drawn(), now, b.life / b.max_life, Show.bytes() / 1048576.0])
+			was = now
+		_eye_dangers(b, t, dangers, warned)
+		dangers = dangers.filter(func(x): return t < float(x["until"]))
+		var tg: Dictionary = _target(b)
+		var to: Vector2 = Vector2(tg["at"]) - h.world
+		var esc: Dictionary = _escape(b, dangers, t)
+		if not esc.is_empty():
+			h.auto_attack = false
+			h.auto_whirl = false
+			var way: Vector2 = esc["way"]
+			if float(esc["dist"]) / PACE + 0.08 > float(esc["left"]) and float(esc["left"]) < 0.3 and t - last > 1.2:
+				h.auto_lunge = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)
+				last = t
+			_go(way)
+			continue
+		var near: bool = to.length() <= 1.7 + float(tg["r"])
+		_go(Vector2.ZERO if near else to)
+		if to.length() > 0.01:
+			h._turn(to.normalized())
+		h.auto_attack = near and bool(tg.get("real", true))
+	h.auto_attack = false
+	_go(Vector2.ZERO)
+	if not is_instance_valid(b) or b.dead:
+		print("FILM DIES %d" % Engine.get_frames_drawn())
+		t = 0.0
+		while t < (float(M._arg("ends")) if M._arg("ends") != "" else 8.0):
+			await tree.process_frame
+			t += M.get_process_delta_time()
+			for m in M.loot.get_children() if M.loot is Node2D else []:
+				pass
+	if heard != null:
+		heard.write(M._arg("soundlog"))
+	print("FILM TO %d; most held %.1f MB; %s" % [Engine.get_frames_drawn(), most / 1048576.0, str(M._monsters.used)])
+
+
+## (as a player that far on: no talent point waiting, no button for one over the picture)
+func _grown() -> void:
+	var T = load("res://scripts/talents.gd")
+	var more := true
+	while more and T.spent(h.cls, h.talents) < T.points(M.loot.talent_level()):
+		more = false
+		for tl in T.tree(h.cls)["talents"]:
+			if T.ported(h.cls, tl["id"]) and not h.talents.has(tl["id"]) and T.take_problem(h.cls, M.loot.talent_level(), h.talents, tl["id"]) == "":
+				h.talents.append(tl["id"])
+				h.talents_changed()
+				more = true
+				break
+
+
+## He walks `way` (tiles), by the thumb's stick, as on a phone; nothing: he stands.
+func _go(way: Vector2) -> void:
+	var T = M._touch
+	var d: Vector2 = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.01 else Vector2.ZERO
+	if T == null or not T.on:
+		h.auto_dir = d
+	elif d == Vector2.ZERO:
+		T.stick = {"active": false, "id": -1, "ox": 0.0, "oy": 0.0, "dx": 0.0, "dy": 0.0, "t0": 0, "moved": 0.0}
+	else:
+		var V: Vector2 = M.get_viewport().get_visible_rect().size / 2.0
+		T.stick = {"active": true, "id": 77, "ox": 64.0, "oy": V.y - 64.0, "dx": d.x * 0.9, "dy": d.y * 0.9, "t0": T.stick.get("t0", 0), "moved": 1.0}
+
+
+func _rules() -> void:
+	pass

@@ -10,6 +10,8 @@ import * as zlib from 'node:zlib';
 import { paintHeap, RAMP, Shade, type Heap } from '../src/art/eye_bog';
 import { C30, h3, type V } from '../src/art/eye_eats';
 import { BITES, EYES, GROUPS, IN, LIMB, limb, LOOKS, MUD, SEA, TEETH, UNIT, WAVE_W, type Shot } from '../src/art/eye_feast';
+import { EMPTY as BARE } from '../src/art/eye_inside';
+import { LAND, ROOM, land, room } from '../src/art/eye_belly_bits';
 import { encodePng } from './png.mjs';
 
 const OUT = 'godot/assets/eye_feast', TMP = process.env.WS_FEAST_CACHE ?? '/tmp/eye_feast';
@@ -77,7 +79,7 @@ if (args[0] === '--sheet') {
   cs.forEach((ls, i) => { for (const c of ls) for (let y = 0; y < ch - 4; y++) for (let x = 0; x < cw - 4; x++) { const X = Math.floor(x / q) + x0 - c.ox, Y = Math.floor(y / q) + y0 - c.oy; if (X < 0 || Y < 0 || X >= c.w || Y >= c.h) continue; const o = (Y * c.w + X) * 4; if (c.rgb[o + 3]) d.set(c.rgb.subarray(o, o + 4), ((Math.floor(i / n) * ch + y) * W + (i % n) * cw + x) * 4); } });
   writeFileSync(out, encodePng(W, H, d)); console.log(out, W, H); process.exit(0);
 }
-const want = args.length ? args.filter((g) => GROUPS[g] || g === 'limb') : [...Object.keys(GROUPS), 'limb'], paint = want.filter((g) => GROUPS[g]), t0 = Date.now();
+const want = args.length ? args.filter((g) => GROUPS[g] || g === 'limb' || g === 'room') : [...Object.keys(GROUPS), 'limb', 'room'], paint = want.filter((g) => GROUPS[g]), t0 = Date.now();
 await Promise.all(Array.from({ length: 4 }, (_, n) => new Promise<void>((ok, no) => { if (!paint.length) return ok(); spawn(process.execPath, [...process.execArgv, process.argv[1], '--part', String(n), '4', ...paint], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`part ${n}`)) : ok())); })));
 const file = `${OUT}/feast.json`, man = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { groups: {} };
 for (const g of paint) { const L = layers(g), n = GROUPS[g].n, all = Array.from({ length: L }, (_, l) => Array.from({ length: n }, (_, i) => kept(`${TMP}/${g}.${i}`, l))).reverse().flat(), P = pack(g, all); man.groups[g] = { file: P.file, sheets: P.sheets, pics: P.pics.slice(0, n), fps: GROUPS[g].fps, ...(L > 1 ? { over: P.pics.slice(n) } : {}) }; }
@@ -92,6 +94,13 @@ if (want.includes('limb')) {
     man.limbs[n] = { r: L.r.map((r) => r * K), len: L.len * K, runs };
   }
   const z = zlib as unknown as { zstdCompressSync(b: Uint8Array): Uint8Array }; const raw = Buffer.concat(parts); writeFileSync(`${OUT}/limb.bin`, z.zstdCompressSync(raw)); man.limbs.bytes = raw.length; man.limbs.chunks = CHUNKS; man.ramps = STUFFS.map((m) => RAMP[m as keyof typeof RAMP].map((c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('')).join(' ')); console.log(`  limb: ${raw.length / 32 / 3} triangles (twice over)`);
+}
+if (want.includes('room')) {
+  // (his stomach, bare: its picture, what its shader wants of each dot, how high its floor lies: as tools/bake_giant.ts, with nothing in it)
+  BARE.on = true; const p = room(), z = zlib as unknown as { zstdCompressSync(b: Uint8Array, o: unknown): Uint8Array; constants: Record<string, number> }, pk = (b: Uint8Array): Uint8Array => z.zstdCompressSync(b, { params: { [z.constants.ZSTD_c_compressionLevel]: 19 } }), rgb = new Uint8Array(p.d.length);
+  for (let o = 0; o < rgb.length; o += 4) if (p.d[o + 3] > 25) rgb.set([p.d[o], p.d[o + 1], p.d[o + 2], 255], o);
+  const P = pack('room', [{ w: p.w, h: p.h, ox: -p.ax, oy: -p.ay, rgb }]); man.groups.room = { file: P.file, sheets: P.sheets, pics: P.pics, fps: 0 };
+  const [a, b] = [pk(p.data), pk(land())]; writeFileSync(`${OUT}/belly.bin`, Buffer.concat([a, b])); man.belly = { file: 'belly.bin', room: ROOM, data: [0, a.length], land: { ...LAND, at: [a.length, b.length] }, isles: [] };
 }
 man.bites = BITES; man.teeth = TEETH; man.in = IN; man.looks = { ...LOOKS, n: EYES.length }; man.mud = MUD.deep; man.wave = WAVE_W * K;
 writeFileSync(file, JSON.stringify(man)); console.log(`${Object.keys(man.groups).length} groups, ${((Date.now() - t0) / 1000).toFixed(0)} s`);

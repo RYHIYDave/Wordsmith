@@ -45,6 +45,8 @@ export interface Room {
 }
 /** Where one can stand to the last: [x, z, how wide, how high]; the first three stay dry whatever comes. */
 export const ISLES: [number, number, number, number][] = [[-124, 40, 92, 35], [104, 66, 96, 36], [-4, -78, 82, 34], [206, -44, 72, 28], [-236, -62, 72, 26], [-14, 148, 70, 27], [246, 92, 60, 22], [-248, 94, 60, 21]];
+/** HE EATS THE FLOOR (eye_feast.ts): his belly with nothing in it but itself: what lies in it is what he ate in the fight, and is laid there by the game. */
+export const EMPTY = { on: false };
 export const GULLET: [number, number, number] = [24, 166, -214];
 const [RX, RY, RZ] = [372, 262, 262];
 const CY = 16;
@@ -56,7 +58,7 @@ export const ground = (x: number, z: number): number => {
   // folds of his belly's floor, higher toward the walls; hummocks that stay dry the longest
   const e = Math.hypot(x / RX, z / RZ);
   let h = (vn(x * 0.022, 1, z * 0.03) - 0.5) * 22 + (vn(x * 0.06, 2, z * 0.08) - 0.5) * 8 + 62 * Math.max(0, e - 0.62) ** 1.3;
-  for (const [a, b, r, q] of ISLES) h += q * sm(r, r * 0.42, Math.hypot(x - a, (z - b) * 1.15));
+  if (!EMPTY.on) for (const [a, b, r, q] of ISLES) h += q * sm(r, r * 0.42, Math.hypot(x - a, (z - b) * 1.15));
   return h;
 };
 export function paintInside(room: Room, W: number, H: number, ax: number, ay: number): Pic & { lit: Float32Array; data: Uint8Array; mat: Uint8Array } {
@@ -76,16 +78,19 @@ export function paintInside(room: Room, W: number, H: number, ax: number, ay: nu
   const planks: { c: number[]; a: number; l: number; w: number }[] = [];
   for (let i = 0; i < 9; i++) planks.push({ c: [-138 + (h3(i, 1, 5) - 0.5) * 60 + i * 3, 0, 4 + i * 9], a: 0.12 + (h3(i, 2, 5) - 0.5) * 0.35, l: 34 + h3(i, 3, 5) * 26, w: 4.2 });
   for (let i = 0; i < 6; i++) planks.push({ c: [66 + i * 14, 0, 98 - i * 7], a: -0.5 + (h3(i, 4, 5) - 0.5) * 0.4, l: 26 + h3(i, 5, 5) * 20, w: 4 });
+  if (EMPTY.on) planks.length = 0;
   for (const p of planks) p.c[1] = ground(p.c[0], p.c[2]) + 3.5;
   const sticks: { a: number[]; b: number[]; r: number; m: number }[] = [
     { a: [-318, 26, -62], b: [-206, 176, -146], r: 7, m: M.wood }, { a: [-296, 116, -92], b: [-204, 100, -120], r: 3.4, m: M.wood },
     { a: [276, 30, -92], b: [222, 158, -160], r: 5, m: M.wood }, { a: [310, 30, -40], b: [316, 122, -80], r: 3, m: M.wood },
   ];
   for (let i = 0; i < 9; i++) { const x = (i < 5 ? -196 : 40) + i * 20 + h3(i, 7, 5) * 14, z = -150 + h3(i, 8, 5) * 30; sticks.push({ a: [x, 18, z], b: [x + (h3(i, 9, 5) - 0.5) * 46, 74 + h3(i, 10, 5) * 44, z - 8], r: 1.9, m: M.wood }); }
+  if (EMPTY.on) sticks.length = 0;
   const cart = { c: [122, ground(118, 50) + 21, 44], a: -0.35, roll: 0.24 };
   const shields: { c: number[]; r: number; n: number[] }[] = [
     { c: [-44, 0, 96], r: 14, n: [0.1, 0.95, 0.3] }, { c: [36, 0, 104], r: 12, n: [-0.3, 0.9, 0.3] }, { c: [-216, 0, 42], r: 15, n: [0.4, 0.75, 0.5] }, { c: [-292, 84, -112], r: 17, n: [0.7, 0.1, 0.7] }, { c: [306, 92, -104], r: 16, n: [-0.7, 0.1, 0.7] },
   ];
+  if (EMPTY.on) shields.length = 0;
   for (const q of shields) if (q.c[1] === 0) q.c[1] = ground(q.c[0], q.c[2]) + 4;
   const G = GULLET;
   const gr = lerp(10, 40, room.gullet);
@@ -164,7 +169,7 @@ export function paintInside(room: Room, W: number, H: number, ax: number, ay: nu
       }
       for (const o of sticks) { const e = cap(x, y, z, o.a, o.b, o.r); if (e < d) { d = e; mat = o.m; tag = 2; } }
       const cx = x - cart.c[0], cy = y - cart.c[1], cz = z - cart.c[2];
-      if (Math.hypot(cx, cy, cz) - 70 < d) {
+      if (!EMPTY.on && Math.hypot(cx, cy, cz) - 70 < d) {
         const ca = Math.cos(cart.a), sa = Math.sin(cart.a), cr = Math.cos(cart.roll), sr = Math.sin(cart.roll);
         const X0 = cx * ca + cz * sa, Z = -cx * sa + cz * ca;
         const X = X0 * cr + cy * sr, Y = -X0 * sr + cy * cr;

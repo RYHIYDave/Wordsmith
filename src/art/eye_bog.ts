@@ -34,6 +34,7 @@ export const RAMP = {
   stone: seven('#14122a #211f38 #2f2d49 #413f5e #575573 #706d8a #9592ac'),
   moss: seven('#10122a #18203a #223340 #2c4a49 #3b5e55 #527263 #7d9479'),
   water: seven('#0c0b1e #1b1836 #2f2b52 #474370 #6a6b98 #a3abc4 #eef2ec'),
+  gold: seven('#241018 #54261a #93521a #cf8c22 #f2be3a #ffe07a #fff6c8'),
   mud: seven('#0b0914 #151120 #201a2a #2f2734 #443a40 #60524e #8a7762'),
 } as const;
 export type Stuff = keyof typeof RAMP | 'eye';
@@ -103,7 +104,7 @@ function clad(H: Heap, S: Skin, o: Clad): void {
 // --- his head ------------------------------------------------------------------------------------------------------------------------------------------
 /** ONE SIZE, the whole fight through: how high a half is from his root, how far out, how deep. Split he is a good half of the phone across. */
 export const SIZE = { high: 440, out: 140, deep: 128 } as const;
-export interface BogHead { p: V; ax: [V, V, V]; open: [number, number]; face?: number; seed?: number; neck?: V[]; neckR?: number[]; base?: number; /** how many of his slits stand wide open */ wide?: number; /** where his slits look */ to?: V; /** how much of a hill he is, 0 to 1 (else by how far he is open): held still through a loop, his slabs stay where they are */ hill?: number; /** how far his slits are open, of what they are */ lids?: number; /** without what he swallowed */ bare?: boolean }
+export interface BogHead { p: V; ax: [V, V, V]; open: [number, number]; face?: number; seed?: number; neck?: V[]; neckR?: number[]; base?: number; /** how many of his slits stand wide open */ wide?: number; /** where his slits look */ to?: V; /** how much of a hill he is, 0 to 1 (else by how far he is open): held still through a loop, his slabs stay where they are */ hill?: number; /** how far his slits are open, of what they are */ lids?: number; /** what his neck is of (else as he is) */ neckM?: Stuff; /** without what he swallowed */ bare?: boolean }
 const D2R = Math.PI / 180;
 export function head(H: Heap, A: BogHead): { half: (i: number, u: number, v: number, w: number) => V; root: V } {
   const sd = A.seed ?? 3, o2 = (A.open[0] + A.open[1]) / 2, hill = A.hill ?? 1 - sm(4, 34, o2), root0 = A.base ?? lerp(0.6, 1.02, hill), T = SIZE.out, W = SIZE.deep, tall = [lerp(0.95, 0.8, hill) * SIZE.high, lerp(1.05, 0.92, hill) * SIZE.high];
@@ -163,7 +164,7 @@ export function head(H: Heap, A: BogHead): { half: (i: number, u: number, v: num
     const w = lay(0, 1.2, 0.36 * tall[0]), y2 = mul(w.d, -1), R2 = 36, g = (a: number, r: number, z = 12): V => at(w.p, w.x, Math.cos(a) * r, y2, Math.sin(a) * r, w.n, z + 7); for (let e = 0; e < 8; e++) H.slab([g(0.2 + e * 0.42, R2 - 7), g(0.2 + e * 0.42, R2), g(0.6 + e * 0.42, R2), g(0.6 + e * 0.42, R2 - 7)], w.n, 'wood', { high: 1.2, thick: 5, dk: e % 3 === 0 ? 1 : 0 }); for (let e = 0; e < 4; e++) H.shaft([g(0.55 + e * 0.78, 5, 11), g(0.55 + e * 0.78, R2 - 5, 12)], [2.6, 2.2], 'wood', { seed: e, sides: 4 });
   }
   // THE NECK, where he is out of the water: the same slabs, longer, in rings that lap
-  if (A.neck) worm(H, A.neck, A.neckR ?? [120, 104, 110], sd + 21, { size: 42, weed: 0.12 });
+  if (A.neck) worm(H, A.neck, A.neckR ?? [120, 104, 110], sd + 21, { size: 42, weed: 0.12, m: A.neckM });
   return { half, root: A.p };
 }
 

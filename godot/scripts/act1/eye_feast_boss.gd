@@ -1,0 +1,373 @@
+## THE DROWNED EYE, HE EATS THE FLOOR (eye_feast.gd its rules, EYE_FIGHT), run on floor 10: he in the place of act1/colossus.gd's boss. The fight stepped, its
+## blows put on the hero, the stone taken out of the floor's own map and put back, his one life, his sounds.
+##   HIS LIFE is one bar for the whole fight. He is struck where he lies out of the water: an arm of his on the stone, his eye stuck in it, his jammed mouth.
+##   THE FLOOR: the stone's fence (floor_map.gd `fence`, asked by `fits`) asks the fight too; the tiles that lie in a hole are water while it is there.
+##     All of it is put back as he is met again, as the floor is left (`put_back`, act1/stone.gd), and as he is dead, but for his bites.
+extends "res://scripts/act1/colossus.gd"
+
+const Feast := preload("res://scripts/act1/eye_feast.gd")
+const Show := preload("res://scripts/act1/eye_feast_draw.gd")
+const Inside := preload("res://scripts/act1/eye_belly_draw.gd")
+const B := preload("res://scripts/act1/eye_belly.gd")
+
+## (each blow of his that landed in the last LATELY seconds makes the next so much lighter, down to LEAST: eye_anew.gd's way)
+const LATELY := 9.0
+const EACH := 0.16
+const LEAST := 0.55
+const MOST := 0.29
+## (so much of the floor file's life: his three acts take about two minutes)
+const LIFE_K := 1.4
+
+## What is changed of the floor: {map, fence, tiles, walk, nav}.
+static var floor_was := {}
+
+
+static func put_back() -> void:
+	if floor_was.is_empty():
+		return
+	var map = floor_was["map"]
+	if map != null:
+		for k in ["tiles", "walk", "nav"]:
+			map.set(k, floor_was[k])
+		map.fence = floor_was["fence"]
+	floor_was = {}
+
+
+func _lay(m, S: Vector2, f) -> void:
+	put_back()
+	var map = m.mgr.map
+	floor_was = {"map": map, "tiles": map.tiles.duplicate(), "walk": map.walk.duplicate(), "nav": map.nav.duplicate(), "fence": map.fence, "f": f}
+	var old = map.fence
+	map.fence = func(x: float, y: float, r: float) -> bool:
+		if old != null and not old.call(x, y, r):
+			return false
+		var p := F.world_to_stone(S, x, y)
+		return p.x < -1.0 or p.x > 18.0 or p.y < -1.0 or p.y > 11.6 or f.holds(p, r)
+
+
+## The tiles under what is gone: water, as nothing walks or lies there.
+func _tiles(S: Vector2, f) -> void:
+	var map = floor_was.get("map")
+	if map == null:
+		return
+	map.tiles = floor_was["tiles"].duplicate()
+	map.walk = floor_was["walk"].duplicate()
+	map.nav = floor_was["nav"].duplicate()
+	for dy in range(-13, 14):
+		for dx in range(-13, 14):
+			var c := Vector2i(floori(S.x) + dx, floori(S.y) + dy)
+			if c.x < 0 or c.y < 0 or c.x >= map.w or c.y >= map.h:
+				continue
+			var p := F.world_to_stone(S, c.x + 0.5, c.y + 0.5)
+			if p.x < 0.0 or p.x > 17.0 or p.y < 0.0 or p.y > 11.0:
+				continue
+			var gone := false
+			for i in f.bites:
+				gone = gone or Feast.out_of(Feast.bite_at(i), p.x, p.y) < -0.2
+			if gone:
+				var i: int = c.y * map.w + c.x
+				map.tiles[i] = 0
+				map.walk[i] = 0
+				if i < map.nav.size():
+					map.nav[i] = 0
+
+
+# --- what the game asks of him ---
+
+func begun(m) -> void:
+	super(m)
+	m.max_life = roundf(m.max_life * LIFE_K)
+	m.life = m.max_life
+
+
+func reachable(m) -> bool:
+	if a1.has("man"):
+		return super(m)
+	var f = a1.get("fight")
+	return f != null and not f.body_struck().is_empty()
+
+
+func ward_up(_m) -> bool:
+	var f = a1.get("fight")
+	return not a1.has("man") and f != null and f.shielded and not f.bare()
+
+
+func absorbs(_m) -> bool:
+	if not ward_up(_m):
+		return false
+	a1["wardHit"] = a1["fight"].time
+	return true
+
+
+func _bite(now: float) -> float:
+	var late: Array = a1.get("landed", []).filter(func(t): return now - float(t) < LATELY)
+	var k: float = maxf(LEAST, 1.0 - EACH * late.size())
+	late.append(now)
+	a1["landed"] = late
+	return k
+
+
+func most_k() -> float:
+	return MOST
+
+
+func hittable(_m) -> bool:
+	var f = a1.get("fight")
+	return f != null and f.mode != "idle" and f.time > 1.4
+
+
+func shadowless(_m) -> bool:
+	return true
+
+
+## (touch.gd: the ring of him aimed at) None while there is nothing of him to strike.
+func own_ring() -> bool:
+	var f = a1.get("fight")
+	return not a1.has("man") and (f == null or f.body_struck().is_empty())
+
+
+## (anew.gd top: where his word signs stand, game pixels over where the fight says his body is)
+func head_now() -> float:
+	var f = a1.get("fight")
+	if f == null or a1.has("man"):
+		return 30.0
+	match f.mv.get("k", ""):
+		"jam":
+			return 118.0
+		"rake":
+			return 150.0
+	return 46.0
+
+
+## (life_floor) His acts end each at their mark: he drinks, he closes over the hero; within, he can be felled.
+func life_floor(m) -> float:
+	var f = a1.get("fight")
+	if f == null or a1.has("man") or f.mode in ["belly", "won"]:
+		return 0.0
+	if f.ph == 1 and f.mode == "fight":
+		return m.max_life * (Feast.DRINKS - 0.01)
+	return m.max_life * (Feast.CLOSES - 0.01)
+
+
+func tick(m, dt: float, _dist: float, hero) -> bool:
+	if a1.has("man"):
+		return true
+	var S := stone_of(m)
+	if S == Vector2.INF:
+		return true
+	if not a1.has("fight"):
+		a1["fight"] = Feast.new()
+		_lay(m, S, a1["fight"])
+	var f = a1["fight"]
+	if floor_was.is_empty() and f.mode == "idle":
+		_lay(m, S, f)
+	m._bar = 0.0
+	hero.surge_k = 1.0
+	_shove(hero, dt)
+	var p := F.world_to_stone(S, hero.world.x, hero.world.y)
+	if f.mode == "idle":
+		if not F.on_stone(p):
+			return true
+		if BossCine.takes(m) and not a1.has("cined"):
+			a1["cined"] = true
+			if load("res://scripts/boss_cines/eye.gd").begin(m, S):
+				return true
+		_handle(m, S, f.begin())
+	# THE CULT'S OBELISKS (act1/pillars.gd): they burn from his second act on; while one does he is warded but in his own mouth
+	var P = _quest_pillars(m)
+	if P != null and f.ph == 2 and f.mode == "fight" and P.pillars.is_empty():
+		var feet: Array = []
+		for uv in F.EYE3["pillars"]:
+			feet.append(F.stone_to_world(S, uv.x, uv.y))
+		P.light_at(feet)
+	var burns := 0
+	pillars = []
+	if P != null:
+		for q in P.pillars:
+			pillars.append({"burning": bool(q["lit"])})
+			burns += 1 if q["lit"] else 0
+	f.shielded = f.ph == 2 and burns > 0
+	_ward_sounds2(m, f, burns)
+	# (struck)
+	if a1.has("life0") and m.life < float(a1["life0"]):
+		f.struck = 1.0
+		a1["hitAt"] = f.time
+		if f.mode == "belly":
+			m.life = maxf(1.0, m.life - (float(a1["life0"]) - m.life) * (B.RAW - 1.0))
+	a1["life0"] = m.life
+	var ev: Array = f.step(dt, p, hero._invuln > 0.0)
+	if hero.alive and f.mode == "fight" and f.mv.get("k", "") not in ["drink", "close", "bite"]:
+		if f.ph == 1 and m.life <= m.max_life * Feast.DRINKS + 1.0 and f.ph_t > 4.0:
+			f.turn_over("drink", p, ev)
+		elif f.ph == 2 and m.life <= m.max_life * Feast.CLOSES + 1.0 and f.ph_t > 4.0:
+			f.turn_over("close", p, ev)
+			# (what still burns goes out with the stone it stood on)
+			if P != null:
+				for i in P.pillars.size():
+					_out(P, i, m)
+	_handle(m, S, ev)
+	_inside(m, S, f, hero)
+	m.world = _where(S, f)
+	var bs: Dictionary = f.body_struck()
+	m.r = float(bs.get("r", 1.2))
+	Show.show(m, S, f, dt, hero)
+	return true
+
+
+static func _where(S: Vector2, f) -> Vector2:
+	var bs: Dictionary = f.body_struck()
+	var at: Vector2 = bs["at"] if not bs.is_empty() else f.light
+	return F.stone_to_world(S, at.x, at.y)
+
+
+func _ward_sounds2(m, f, burns: int) -> void:
+	var sfx = m.mgr.sfx
+	if sfx == null or f.ph != 2:
+		return
+	if burns > 0 and not a1.get("wardUp", false):
+		a1["wardUp"] = true
+		sfx.play("colossus_ward_on", 0.0)
+	if a1.has("wardHit") and (not a1.has("wardHeard") or float(a1["wardHit"]) - float(a1["wardHeard"]) > 0.6):
+		a1["wardHeard"] = a1["wardHit"]
+		sfx.play("colossus_ward_ping", linear_to_db(0.7))
+	if burns == 0 and a1.get("wardUp", false) and not a1.get("wardBroke", false):
+		a1["wardBroke"] = true
+		sfx.play("colossus_ward_break", 0.0)
+
+
+## An obelisk out, broken (act1/pillars.gd's own way of it).
+func _out(P, i: int, _m) -> void:
+	if i < P.pillars.size() and P.pillars[i]["lit"]:
+		P.pillars[i]["hits"] = 11
+		P.pillars[i]["last"] = -99.0
+		P.struck(Vector2(P.pillars[i]["x"], P.pillars[i]["y"]), 0.1)
+
+
+## (the hero carried; lifted by the folds of his stomach; the drowned where the fight has them: as colossus.gd, his stone here)
+func _inside(m, S: Vector2, f, hero) -> void:
+	if f.mode == "belly" or a1.get("men", {}).size() > 0:
+		super(m, S, f, hero)
+		return
+	if not f.carry.is_empty() and hero.alive:
+		hero.world = F.stone_to_world(S, f.carry[0].x, f.carry[0].y)
+		hero._knock_t = 0.0
+		hero._invuln = maxf(hero._invuln, 0.1)
+		hero.ride_lift = float(f.carry[1]) * 2.0
+		a1["rode"] = true
+	elif a1.get("rode", false):
+		hero.ride_lift = 0.0
+		a1["rode"] = false
+
+
+func _handle(m, S: Vector2, ev: Array) -> void:
+	var hero = m.mgr.hero
+	var f = a1["fight"]
+	var P = _quest_pillars(m)
+	for e in ev:
+		var t := str(e["t"])
+		match t:
+			"hurt":
+				var by := str(e["by"])
+				m.mgr.used["eye_hurt_" + by] = m.mgr.used.get("eye_hurt_" + by, 0) + 1
+				var was_off: bool = hero.harder_off
+				hero.harder_off = hero.harder_off or by in ["bath", "man", "surge"]
+				m.fear_move = by
+				a1["lastBy"] = by
+				blow(m, hero, float(e["mult"]) * (_bite(f.time) if by != "bath" else 1.0))
+				m.fear_move = ""
+				hero.harder_off = was_off
+				if Vector2(e["du"], e["dv"]) != Vector2.ZERO and hero.life > 0.0:
+					var o := F.stone_to_world(S, 0.0, 0.0)
+					a1["shove"] = {"d": F.stone_to_world(S, float(e["du"]), float(e["dv"])) - o, "t": maxf(0.05, float(e["secs"]))}
+				if by == "bite":
+					hero.kick(16.0)
+			"pull":
+				if hero.alive:
+					hero._slide(F.stone_to_world(S, e["du"], e["dv"]) - F.stone_to_world(S, 0.0, 0.0))
+			"gone":
+				_tiles(S, f)
+			"breaks":
+				if P != null and int(e["i"]) < P.pillars.size() and P.pillars[int(e["i"])]["lit"]:
+					_out(P, int(e["i"]), m)
+					m.mgr.used["eye_obelisk"] = m.mgr.used.get("eye_obelisk", 0) + 1
+			"manUp":
+				_man_up(m, S, f, int(e["id"]))
+			"crushed":
+				var cr = a1.get("men", {}).get(int(e["id"]))
+				if cr != null and is_instance_valid(cr) and not cr.dead:
+					cr.hurt(cr.life + 1.0)
+			"gulp":
+				a1["lifted"] = 0.0
+				Show.gulp(f)
+				Inside.open(m, S)
+		if not t in ["hurt", "pull"]:
+			m.mgr.used["eye_" + t] = m.mgr.used.get("eye_" + t, 0) + 1
+		Show.told(m, S, f, e)
+		_heard(m, e)
+		var by2 := {"armHit": 11.0, "bites": 18.0, "falls": 12.0, "wreck": 9.0, "jams": 15.0, "cracks": 5.0, "eyeStrikes": 11.0, "sinks": 14.0, "biteWarn": 4.0, "drinks": 5.0, "waveRolls": 12.0,
+			"gulp": 14.0, "eyeHit": 9.0, "slapHit": 12.0, "rakes": 6.0, "breaksUp": 7.0, "swallow": 6.0}
+		if by2.has(t):
+			hero.kick(by2[t])
+
+
+## HIS SOUNDS: one to an act, deep and wet; none where he only stirs. [the sound, how loud, of its takes the only one deep enough (0: any), how high]
+const SAYS := {"armUp2": ["rise", 0.75, 0], "armHit": ["tentacle_slam", 1.0, 0], "armSweeps": ["slide", 0.8, 0], "biteWarn": ["boil", 0.95, 0], "bites": ["snap", 1.0, 1], "falls": ["water_slam", 1.0, 0],
+	"jams": ["growl", 1.0, 2], "chews": ["tentacle_scrape", 0.6, 0], "spits": ["retch", 0.9, 0], "wreck": ["lunge", 0.9, 1], "eyeStrikes": ["tentacle_slam", 0.95, 0], "rakes": ["slide", 1.0, 0],
+	"drinks": ["pour", 1.0, 0], "waveComes": ["wave", 1.0, 0], "waveRolls": ["wave_crash", 1.0, 0], "breaksUp": ["boil", 1.0, 0], "sinks": ["burst", 1.0, 0], "swallow": ["entrance", 0.9, 0], "gulp": ["snap", 1.0, 1],
+	"eyeDown": ["death_sink", 0.8, 0], "eyeHit": ["tentacle_slam", 1.0, 0], "swells": ["boil", 0.7, 0], "slapHit": ["lunge", 1.0, 1]}
+## (his voice is made by somebody else: here its places, silent till then: as he comes up the first time, at his first bite, jammed, as he drinks, at his end)
+const VOICE := {"armUp2": "", "bites": "", "jams": "", "drinks": "", "won": ""}
+static func _heard(m, e: Dictionary) -> void:
+	var q: Array = SAYS.get(str(e["t"]), [])
+	if q.is_empty() or m.mgr.sfx == null:
+		return
+	if int(q[2]) == 0:
+		m.mgr.sfx.play("colossus_" + str(q[0]), linear_to_db(q[1]))
+		return
+	var name := "colossus_%s_only%d" % [q[0], q[2]]
+	if not m.mgr.sfx._takes.has(name):
+		m.mgr.sfx._takes[name] = [load("res://assets/sound/colossus_%s_%d.mp3" % [q[0], q[2]])]
+	m.mgr.sfx.play(name, linear_to_db(q[1]))
+
+
+func hurt_voice(_m, _dmg: float, _crit: bool) -> void:
+	pass
+
+
+func died(m) -> void:
+	if a1.has("man"):
+		var mf = a1.get("manOf")
+		if mf != null and mf.belly != null:
+			mf.belly.fell(int(a1["man"]))
+		return
+	var f = a1.get("fight")
+	if f == null:
+		return
+	var was: String = f.mode
+	f.body_killed()
+	m.mgr.sfx.play("colossus_death", 0.0)
+	m.mgr.used["colossus_death"] = m.mgr.used.get("colossus_death", 0) + 1
+	Show.end(m, stone_of(m), f, was, m.mgr.hero)
+	# (what he leaves lies on the island he hangs before, not where his eye was in him)
+	m.world = F.stone_to_world(stone_of(m), float(f.isle.get("u", 8.5)), float(f.isle.get("v", 6.0)) + 0.4)
+
+
+## (the checks strike him dead: his fight brought to where he can be)
+func to_the_end(m) -> void:
+	var S := stone_of(m)
+	if S == Vector2.INF:
+		return
+	if not a1.has("fight"):
+		a1["fight"] = Feast.new()
+		_lay(m, S, a1["fight"])
+	var f = a1["fight"]
+	if f.mode == "idle":
+		f.begin()
+	f.mode = "belly" if f.belly != null else "won"
+	f.mv = {}
+	m.state = "chase"
+	var P = _quest_pillars(m)
+	if P != null and P.pillars.is_empty():
+		for uv in F.EYE3["pillars"]:
+			var at := F.stone_to_world(S, uv.x, uv.y)
+			P.pillars.append({"x": at.x, "y": at.y, "lit": false, "by": "blows", "hits": 12, "last": -99.0, "out_at": -1.0, "from": Vector2.ZERO})

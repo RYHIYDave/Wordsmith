@@ -20,6 +20,8 @@ static var now := {}
 static var _data: ImageTexture = null
 static var _land: ImageTexture = null
 static var L := {}
+## (HE EATS THE FLOOR, act1/eye_feast_draw.gd: his stomach bare, and its numbers' folder; its picture; his eye drawn by it. Empty: as it is here)
+static var own := {}
 
 
 static func middle(S: Vector2) -> Vector2:
@@ -109,9 +111,9 @@ static func hide_hall(stands: Node, layers: Array) -> void:
 
 
 static func _material() -> ShaderMaterial:
-	var man: Dictionary = Giant.man["belly"]
+	var man: Dictionary = own["man"] if not own.is_empty() else Giant.man["belly"]
 	if _data == null:
-		var f := FileAccess.open(Giant.DIR + str(man["file"]), FileAccess.READ)
+		var f := FileAccess.open((str(own["dir"]) if not own.is_empty() else Giant.DIR) + str(man["file"]), FileAccess.READ)
 		var w := int(man["room"]["w"])
 		var h := int(man["room"]["h"])
 		_data = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RG8, f.get_buffer(int(man["data"][1])).decompress(w * h * 2, FileAccess.COMPRESSION_ZSTD)))
@@ -142,7 +144,7 @@ static func _dark(n: Node2D) -> void:
 
 
 static func _room(n: Node2D) -> void:
-	var p: Array = Giant._pic("room", 0) if not now.is_empty() else []
+	var p: Array = [] if now.is_empty() else (own["room"].call() if not own.is_empty() else Giant._pic("room", 0))
 	if p.is_empty():
 		return
 	(n.material as ShaderMaterial).set_shader_parameter("row", float(p[2]["row"]))
@@ -298,10 +300,10 @@ static func _those(c: CanvasItem, f, h: Vector2, behind: bool) -> void:
 	for m in b.men:
 		all.append([m.p.y, func(): _man(c, b, m)])
 	# (the cart is in his picture; it is laid on once more over whoever is behind it)
-	if not B.on_cart(h) and b.level < 34.0:
+	if own.is_empty() and not B.on_cart(h) and b.level < 34.0:
 		all.append([B.CART.y + 6.0, func(): Giant.pic(c, "cart", 0, Transform2D.IDENTITY)])
 	var ez: float = b.spot.y + 8.0 if b.eye in ["strike", "stuck", "up"] else 900.0
-	if b.eye != "away":
+	if b.eye != "away" and own.is_empty():
 		all.append([ez, func(): _eye(c, b, h)])
 	all = all.filter(func(q): return (q[0] < h.y) == behind)
 	all.sort_custom(func(p, q): return p[0] < q[0])

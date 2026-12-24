@@ -1619,6 +1619,11 @@ func _ready() -> void:
 	# (FLOORS 6 TO 20 ANEW, places_anew.gd ON, none till his yes to each: `--placesanew=12`, `6,12` or `all` for a run)
 	if _arg("placesanew") != "":
 		PlacesAnew.ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(n): return int(n))
+	# (THE DROWNED EYE, HE EATS THE FLOOR, off: `--eyefight=1`, and floor 10 painted anew under it: act1/eye_feast.gd)
+	if _arg("eyefight") == "1":
+		preload("res://scripts/act1/eye_feast.gd").EYE_FIGHT = true
+		if not PlacesAnew.ON.has(10):
+			PlacesAnew.ON = PlacesAnew.ON + [10]
 	if _arg("eyeatgate") != "":
 		PlacesAnew.EYE_AT_GATE = int(_arg("eyeatgate"))
 	if _arg("cutawayclean") != "":
@@ -4984,7 +4989,7 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 const ANEW_CHECKS := {"cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingking": "check_ratking_king",
 	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew",
 	"princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew",
-	"gkinganew": "check_gking_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "palacesmall": "check_palace_small", "smallanew": "check_small_anew", "sameoff": "check_same_off", "anew": "check_anew", "eyeanew": "check_eye_anew"}
+	"gkinganew": "check_gking_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "palacesmall": "check_palace_small", "smallanew": "check_small_anew", "sameoff": "check_same_off", "anew": "check_anew", "eyeanew": "check_eye_anew", "eyefeast": "check_eye_feast"}
 
 
 ## SHOT MODE: the monsters' moves, each pictured the moment it shows. The hero is set down in sight of each monster that has

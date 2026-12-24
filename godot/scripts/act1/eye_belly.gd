@@ -30,9 +30,12 @@ const RISE := 1.5
 const BATH := {"tick": 0.5, "mult": 0.12, "deep": 1.5}
 const EYE := {"first": 1.6, "down": 0.9, "pace": 5.4, "see": 0.42, "r": 2.1, "gives_up": 4.2, "aim": 0.72, "strike": 0.16, "hit": 1.45, "flesh": 1.5, "wood": 3.0, "up": 0.55, "leave": 0.8, "away": 3.1, "strikes": 3, "crush": 1.9}
 ## What throws a shadow: where, how wide, how high; and the timber his eye sticks fast in.
-const HIDES := [[Vector2(122, 44), 38.0, 42.0], [Vector2(-262, -104), 26.0, 110.0], [Vector2(250, -122), 24.0, 110.0]]
-const TIMBER := [[Vector2(122, 44), 50.0], [Vector2(-118, 26), 58.0], [Vector2(-262, -104), 40.0], [Vector2(250, -122), 40.0]]
-const CART := Vector2(122, 44)
+## (what lies in it: his old third act's, as it is painted; in HE EATS THE FLOOR, act1/eye_feast.gd, what he ate in the fight: `laid`)
+const HIDES0 := [[Vector2(122, 44), 38.0, 42.0], [Vector2(-262, -104), 26.0, 110.0], [Vector2(250, -122), 24.0, 110.0]]
+const TIMBER0 := [[Vector2(122, 44), 50.0], [Vector2(-118, 26), 58.0], [Vector2(-262, -104), 40.0], [Vector2(250, -122), 40.0]]
+static var HIDES: Array = HIDES0
+static var TIMBER: Array = TIMBER0
+static var CART := Vector2(122, 44)
 const CART_R := 38.0
 const MEN := {"most": 4, "life": 0.028, "wake": 0.8, "pace": 1.8, "near": 1.0, "wind": 0.55, "reach": 1.25, "mult": 0.5, "after": 0.7, "fall": 0.5}
 const SLAP := {"first": 6.5, "every": [8.5, 11.0], "warn": 1.15, "reel": 0.8, "fly": 0.6}
@@ -80,6 +83,33 @@ static func to_px(p: Vector2) -> Vector2:
 
 static func to_stone(p: Vector2) -> Vector2:
 	return MID + p / TILE
+
+
+## Another's belly: its floor from `path` (`L` its place in it), pieces of stone lying on it [middle, how wide, how high], what hides and what holds his eye fast.
+static func laid(path: String, L: Dictionary, pieces: Array, hides: Array, timber: Array, cart: Vector2) -> void:
+	var f := FileAccess.open(path, FileAccess.READ)
+	f.seek(int(L["at"][0]))
+	_land = Image.create_from_data(int(L["w"]), int(L["h"]), false, Image.FORMAT_R8, f.get_buffer(int(L["at"][1])).decompress(int(L["w"]) * int(L["h"]), FileAccess.COMPRESSION_ZSTD))
+	_isles = []
+	for q in pieces:
+		var c: Vector2 = q[0]
+		_isles.append([c, float(q[1]), float(q[2])])
+		for j in int(L["h"]):
+			for i in int(L["w"]):
+				var p := Vector2(i * 4.0 - 380.0, j * 4.0 - 268.0) - c
+				if p.length() < float(q[1]):
+					_land.set_pixel(i, j, Color((float(q[2]) + 20.0) * 4.0 / 255.0, 0, 0))
+	HIDES = hides
+	TIMBER = timber
+	CART = cart
+
+
+static func as_it_was() -> void:
+	_land = null
+	_isles = []
+	HIDES = HIDES0
+	TIMBER = TIMBER0
+	CART = Vector2(122, 44)
 
 
 static func ask() -> void:

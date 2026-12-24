@@ -89,16 +89,20 @@ export function wreck(H: Heap, kind: Wreck, o: V, ax: [V, V, V], k = 1): void {
 }
 
 // --- the water he throws up: sheets of it, torn, with edges ---------------------------------------------------------------------------------------------
-/** A crown of water round a place, `k` through its life (0 to 1): tongues that go up, tear off, fall. */
+/** A crown of water round a place, `k` through its life (0 to 1): jets of it go up and out, each a string of torn scraps, broad where it leaves the water,
+ *  drops at its end; they arch over and fall. */
 export function crown(H: Heap, rx: number, rz: number, up: number, k: number, sd: number, n = 26): void {
   for (let i = 0; i < n; i++) {
-    const a = (i + 0.7 * h3(i, 1, sd)) / n * TAU, big = 0.45 + 0.85 * h3(i, 2, sd), t = cl(k * 1.15 - 0.16 * h3(i, 3, sd)), out = 1 + 0.75 * t * (0.5 + h3(i, 4, sd)), y1 = SEA + up * big * (t * 2.6 - 2.7 * t * t) * 1.5, y0 = Math.max(SEA - 6, y1 - up * big * (1 - t) * 1.0), w = (11 + 15 * h3(i, 5, sd)) * (1 - 0.6 * t) * Math.sqrt(rx / 100), ou: V = [Math.cos(a), 0, Math.sin(a)], al: V = [-Math.sin(a), 0, Math.cos(a)];
-    if (y1 < SEA + 2) continue;
-    const f = (y: number, d: number, s: number): V => [ou[0] * rx * out + al[0] * s + ou[0] * d, y, ou[2] * rz * out + al[2] * s + ou[2] * d], tip = 12 + 26 * h3(i, 6, sd), nn: V = [ou[0] * 0.5, 0.5, 0.6 + ou[2] * 0.4];
-    H.slab([f(y0, 0, -w), f(y0, 0, w * 0.9), f(lerp(y0, y1, 0.55), tip * 0.4, w * 1.05), f(y1, tip, w * 0.3), f(lerp(y0, y1, 0.82), tip * 0.8, -w * 0.1), f(y1 * 0.94, tip, -w * 0.6), f(lerp(y0, y1, 0.5), tip * 0.3, -w * 0.9)], nn, 'water', { high: 3, thick: 3, dk: h3(i, 7, sd) > 0.55 ? 1 : 0 });
-    if (i % 2 === 0) H.slab([f(y0, 7, -w * 0.5), f(y0, 7, w * 0.6), f(lerp(y0, y1, 0.42), 7 + tip * 0.3, w * 0.3), f(lerp(y0, y1, 0.6), 7 + tip * 0.5, -w * 0.2)], nn, 'water', { high: 2, thick: 2, dk: 2 });
-    // (drops off its top: shards)
-    for (let e = 0; e < 3; e++) { const q = h3(i, 10 + e, sd), yy = y1 + 26 * q + up * 0.25 * t * q, s = (3 + 5 * h3(i, 20 + e, sd)) * (1 - 0.5 * t), c = f(yy, tip * (1.2 + q), (q - 0.5) * w * 2.4); H.slab([at(c, al, -s), at(c, [0, 1, 0], -s * 1.2), at(c, al, s * 0.8), at(c, [0, 1, 0], s * 1.8)], [0.2, 0.4, 0.8], 'water', { high: 1, thick: 1, dk: 1 + (e & 1) }); }
+    const a = (i + 0.9 * h3(i, 1, sd)) / n * TAU, q = h3(i, 2, sd), vy = up * (2.2 + 3.4 * q * q), vo = 0.5 + 1.5 * h3(i, 4, sd), late = 0.12 * h3(i, 3, sd), g = up * 7.2, turn = (h3(i, 5, sd) - 0.5) * 0.9, L = 13, wide = (9 + 13 * h3(i, 6, sd)) * Math.sqrt(rx / 100);
+    const pos = (t: number): V => { const o = 1 + vo * t, b = a + turn * t; return [Math.cos(b) * rx * o, SEA + vy * t - g * t * t, Math.sin(b) * rz * o]; };
+    for (let e = 0; e < L; e++) {
+      // (the first of it is highest and thinnest; behind it the sheet, that lets go of the water in the end)
+      const t = k - late - e * 0.022; if (t < 0.005) continue; const p = pos(t); if (p[1] < SEA + 1) continue;
+      const f = pos(t + 0.02), d0 = Math.hypot(f[0] - p[0], f[1] - p[1], f[2] - p[2]) || 1, d: V = [(f[0] - p[0]) / d0, (f[1] - p[1]) / d0, (f[2] - p[2]) / d0], s: V = [d[1] * 0.95 + 0.05, -d[0], 0.1], u = e / (L - 1), torn = h3(i * 11 + e, 7, sd); if (torn < 0.2 + 0.5 * k) continue;
+      const big = (3.2 + 5.6 * u) * (1.15 - 0.6 * k) * (0.6 + 0.9 * h3(i, e + 20, sd)) * Math.sqrt(rx / 100) * (e % 3 ? 1 : 1.5), c = at(p, s, (h3(i, e + 40, sd) - 0.5) * wide * u * 1.6), n1: V = [-0.25 + 0.9 * (h3(i, e + 60, sd) - 0.5), 0.55, 0.65], P: V[] = [];
+      for (let z = 0; z < 5; z++) { const b = (z + 0.7 * h3(i * 5 + z, e, sd + 1)) / 5 * TAU, r = big * (0.65 + 0.7 * h3(i + z, e, sd + 2)); P.push(at(c, d, Math.cos(b) * r * 1.35, s, Math.sin(b) * r)); }
+      H.slab(P, n1, 'water', { high: 1.5, thick: 1, dk: (u < 0.35 ? 1 : 0) + (h3(i, e + 80, sd) > 0.75 ? 1 : h3(i, e + 80, sd) < 0.3 ? -1 : 0) });
+    }
   }
 }
 
@@ -129,7 +133,7 @@ const bite = (w: Way) => (j: number): Shot => {
 const jam = (i: number): Shot => {
   const H = new Heap(), come = [-250, -130, -92][i] ?? -104, n = 8, k = i - 3, w = i > 2 && i < 11 ? loopA(k, n) : 0, o = i < 3 ? [42, 44, 34][i] : i < 11 ? 37 + 2.4 * w : [30, 17, 7][i - 11], a = lean(i > 2 && i < 11 ? 0.03 * loopA(k, n, 1) : 0, 0.02);
   const p: V = [0, come + (i > 2 && i < 11 ? 5 * loopA(k, n, 2) : 0) - (i > 11 ? 26 * (i - 11) : 0), -26]; head(H, { p, ax: a, open: [o, o], hill: 0.12, base: 0.84, face: 44, wide: 3, to: [0, -80, 300] });
-  if (i < 12) { const h = 232, r = Math.sin(o * Math.PI / 180) * h + 92; wreck(H, 'mast', at(p, a[1], h - 14, a[2], 40), axes([0.1, 1, 0.12 + 0.06 * w], [0, 0, 1]), r / 128); }
+  if (i < 12) { const h = 292, r = Math.sin(o * Math.PI / 180) * h + 74; wreck(H, 'mast', at(p, a[1], h - 40, a[2], 34), axes([0.1, 1, 0.12 + 0.06 * w], [0, 0, 1]), r / 128); }
   else for (const s of [-1, 1]) { const L = 70; H.shaft(Array.from({ length: 5 }, (_, e) => at(p, a[1], 210 - (i - 11) * 40, [s, 0.5 * (i - 11), 0.5], 30 + e * L / 4)), [9, 8, 7], 'wood', { seed: 4 + s, sides: 5 }); }
   return { H, lamps: [lamp(0, 0, 190, 1.2)], hole: { rx: 142, rz: 128 } };
 };
@@ -151,7 +155,7 @@ const N_MELT = 16;
 const melt = (i: number): Shot => {
   const k = i / (N_MELT - 1), s = him(front(0, 8, lerp(56, 84, sm(0.05, 0.8, k)), { p: [0, FRONT[1] - 95 * sm(0.55, 1, k), 0], lids: 1 - sm(0, 0.4, k) }), [lamp(0, 20, 150, 1 - k)]);
   // (what is high runs down, the more the longer; it widens as it comes to the water)
-  const g = sm(0.08, 1, k), run = (p: V): V => { const h = Math.max(0, p[1] - SEA), w = vn(p[0] * 0.022, p[2] * 0.03, 4), d = cl(g * (0.12 + 1.0 * w)), y = SEA + h * (1 - d) * (1 - 0.35 * g), out = 1 + 0.2 * g * (1 - h / 460); return [p[0] * out, p[1] < SEA ? p[1] : y, p[2] * (1 + 0.1 * g)]; };
+  const g = sm(0.08, 1, k), run = (p: V): V => { const h = Math.max(0, p[1] - SEA), w = vn(p[0] * 0.022, p[2] * 0.03, 4), d = cl(g * (0.12 + 1.0 * w) + sm(0.72, 0.97, k)), y = SEA + h * (1 - d) * (1 - 0.35 * g), out = 1 + 0.2 * g * (1 - h / 460); return [p[0] * out, p[1] < SEA ? p[1] : y, p[2] * (1 + 0.1 * g)]; };
   for (const t of s.H.tris) { t.a = run(t.a); t.b = run(t.b); t.c = run(t.c); if (t.m !== 'slime' && t.m !== 'eye' && h3(t.id, 3, 9) < g * 0.55) t.m = h3(t.id, 4, 9) > 0.6 ? 'weed' : 'slime'; }
   // (and it hangs off him in ropes, wherever he still stands out of the water)
   const T = s.H.tris.filter((t) => t.a[1] > SEA + 26 && t.n[2] > 0.2);
@@ -177,7 +181,7 @@ const lies = (): Shot => {
   const eyes = (pts: V[], r: number[], n: number, sd: number): void => { const P = spline(pts, 160); for (let e = 0; e < n; e++) { const u = (e + 0.8 * h3(e, 1, sd)) / n, k = Math.min(158, Math.floor(u * 160)), c = P[k], R = lerp(r[0], r[1], u) * 0.97, a = 0.28 + 0.62 * h3(e, 2, sd), w: V = [P[k + 1][0] - c[0], 0, P[k + 1][2] - c[2]], l = Math.hypot(w[0], w[2]) || 1, s = w[0] > 0 ? 1 : -1, ou: V = [-w[2] / l * s, 0, w[0] / l * s], n1: V = at([0, Math.sin(a * 1.57), 0], ou, Math.cos(a * 1.57)), z = 11 + 13 * h3(e, 3, sd) ** 2; smallEye(H, at(c, n1, R + 19), n1, z * 1.25, 0.5 + 0.4 * h3(e, 4, sd), e + sd); } };
   eyes(coil, [112, 74], 64, 11);
   // (his head, high over the far side, wide open, drinking)
-  head(H, { p: [0, D + 150, -500], ax: lean(0, 0.16), open: [52, 50], face: 26, base: 0.9, wide: 4, to: [0, 0, 200], neck: [[0, D + 110, -520], [40, D + 80, -545], [60, D + 50, -560]], neckR: [96, 110, 118] });
+  head(H, { p: [0, D + 150, -500], ax: lean(0, 0.16), open: [52, 50], face: 26, base: 0.9, wide: 4, to: [0, 0, 200], neck: [[0, D + 110, -520], [40, D + 80, -545], [60, D + 50, -560]], neckR: [96, 110, 118], neckM: 'peat' });
   return { H, lamps: [], sea: null };
 };
 /** One of the small eyes along him: a ball in two lids, cut out of the hide. */
@@ -191,7 +195,13 @@ function smallEye(H: Heap, p: V, look: V, r: number, op: number, sd: number): vo
 export const WAVE_W = 420;
 const wave = (i: number): Shot => {
   const H = new Heap(), t = i / 6, W = WAVE_W;
-  for (let row = 0; row < 7; row++) for (let j = 0; j < 13; j++) { const r = (z: number): number => h3(((j % 13) + 13) % 13, row, z + 3), u = row / 6, roll = (u + t + r(1) * 0.12) % 1, a = roll * 3.0 - 0.25, R = 74 + 14 * r(2), y = SEA + 12 + R * Math.sin(Math.max(0, a)) * 1.25, z = R * 0.9 * Math.cos(a) - 20, x = -W / 2 + (j + 0.5 + (row & 1) * 0.5) * W / 13, w = 26 + 14 * r(3), l = 22 + 16 * r(4), down: V = [0, -Math.cos(a), Math.sin(a)], nn: V = [0.1 * (r(5) - 0.5), Math.sin(a) * 0.8, Math.cos(a) + 0.3], c: V = [x, y, z]; for (const e of [0]) { const o: V = at(c, [e, 0, 0], 0); H.slab([at(o, [1, 0, 0], -w * 0.8, down, -l), at(o, [1, 0, 0], w * 0.9, down, -l * 0.8), at(o, [1, 0, 0], w, down, l * 0.5), at(o, [1, 0, 0], w * 0.3, down, l * 1.1), at(o, [1, 0, 0], -w * 0.3, down, l * 0.6), at(o, [1, 0, 0], -w * 0.9, down, l)], nn, 'water', { high: 5, thick: 5, dk: roll > 0.4 && roll < 0.52 && r(7) > 0.4 ? 0 : r(6) > 0.75 ? -1 : -2 }); } }
+  // (sheets that lie along it, broad and thin, sliding up its back, over, and down its face; it is higher here, lower there; its crest is torn)
+  const swell = (x: number): number => 0.78 + 0.34 * Math.sin((x / W) * TAU + 0.6) * 0.5 + 0.22 * Math.sin((x / W) * TAU * 3 + 1.3) * 0.6;
+  for (let row = 0; row < 11; row++) for (let j = 0; j < 17; j++) {
+    const r = (z: number): number => h3(j, row, z + 3), roll = (row / 11 + t + r(1) * 0.1) % 1, a = roll * 3.0 - 0.25, x = -W / 2 + (j + r(8)) * W / 17, R = (72 + 12 * r(2)) * swell(x), y = SEA + 8 + R * Math.sin(Math.max(0, a)) * 1.35, z = R * 1.05 * Math.cos(a) - 20 + 26 * Math.sin((x / W) * TAU), w = 24 + 26 * r(3), l = 7 + 8 * r(4), down: V = [0, -Math.cos(a), Math.sin(a)], nn: V = [0.25 * (r(5) - 0.5), Math.sin(a) * 0.8 + 0.1, Math.cos(a) + 0.3], crest = roll > 0.36 && roll < 0.6, o: V = at([x, y, z], [0, 1, 0], crest ? 9 * r(9) : 0), tl = (r(10) - 0.5) * 12;
+    H.slab([at(o, [1, 0, 0], -w, down, -l * 0.2 + tl), at(o, [1, 0, 0], -w * 0.3, down, -l), at(o, [1, 0, 0], w * 0.7, down, -l * 0.7 - tl), at(o, [1, 0, 0], w * 1.1, down, l * 0.3 - tl), at(o, [1, 0, 0], w * 0.2, down, l * 0.9), at(o, [1, 0, 0], -w * 0.6, down, l * 0.7 + tl)], nn, r(12) > 0.95 ? 'weed' : 'water', { high: 0.6, thick: 5, dk: crest && r(7) > 0.55 ? 1 : r(6) > 0.7 ? 0 : -1 });
+    if (crest && r(13) > 0.5) { const s = 4 + 6 * r(14), c = at(o, [0, 1, 0], 10 + 22 * r(15), [0, 0, 1], 14 * r(16)); H.slab([at(c, [1, 0, 0], -s), at(c, [0, 1, 0], -s * 0.8), at(c, [1, 0, 0], s), at(c, [0, 1, 0], s)], [0, 0.4, 0.9], 'water', { high: 1, thick: 1, dk: 1 }); }
+  }
   for (let e = 0; e < 7; e++) { const a = ((h3(e, 1, 90) + t) % 1) * 2.6, R = 92, c: V = [-W / 2 + (e + 0.5) * W / 7, SEA + 14 + R * Math.sin(a), R * 0.9 * Math.cos(a) - 10], d = (h3(e, 2, 90) - 0.5) * 2.4; if (e % 3 === 0) H.hang(c, 34, 12, e, 'weed'); else H.shaft([-1, -0.3, 0.4, 1].map((q) => at(c, [Math.cos(d), Math.sin(d) * 0.7, 0.3], q * (20 + 16 * h3(e, 3, 90)))), [4.4, 3], 'wood', { seed: e, sides: 4 }); }
   return { H, lamps: [lamp(0, 30, 160, 0.9)] };
 };
@@ -236,12 +246,12 @@ export const GROUPS: Record<string, Group> = {
   wreck: { fps: 12, n: 21, shot: (i) => { const H = new Heap(), kind = (['wagon', 'ram', 'mast'] as const)[i % 3], f = Math.floor(i / 3); if (f === 0) wreck(H, kind, [0, kind === 'wagon' ? 27 : kind === 'ram' ? 13 : 10, 0], axes([kind === 'wagon' ? 0.1 : 0.02, 1, kind === 'wagon' ? 0.12 : 0], [kind === 'ram' ? 0.24 : -0.2, 0, 1])); else { const a = (f - 1) / 6 * TAU; wreck(H, kind, [0, 0, 0], axes([Math.sin(a), Math.cos(a), 0.35], [0.3, 0.3, 1])); } return { H, lamps: [], sea: f ? null : 0 }; } },
   // what is left of a wreck: planks, a wheel's half, lying
   bits: { fps: 0, n: 6, shot: (i) => { const H = new Heap(); if (i < 3) for (let e = 0; e < 7; e++) { const a = h3(e, i, 1) * 3.1, x = (h3(e, i, 2) - 0.5) * 120, z = (h3(e, i, 3) - 0.5) * 80; H.shaft([0, 1, 2].map((q) => [x + Math.cos(a) * q * 15, 4 + q * 2 * h3(e, i, 4), z + Math.sin(a) * q * 15] as V), [5, 3], 'wood', { seed: e + i * 9, sides: 4 }); } else for (let e = 0; e < 6; e++) block(H, [(h3(e, i, 5) - 0.5) * 110, 5, (h3(e, i, 6) - 0.5) * 70], 5 + 8 * h3(e, i, 7), h3(e, i, 8), e + i); return { H, lamps: [], sea: 0 }; } },
-  // a block turning over (8), a shard of water (4), a scrap of hide (4), a scrap of raw flesh (4)
-  fly: { fps: 0, n: 20, shot: (i) => { const H = new Heap(); if (i < 8) block(H, [0, 0, 0], 11, i / 8 * TAU, 3); else if (i < 12) { const s = 9; H.slab([[-s, 0, 0], [0, -s * 1.2, 0], [s * 0.8, 1, 0], [s * 0.2, s * 2, 0]].map((p) => { const a = i * 1.3; return [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a), 0] as V; }), [0.2, 0.4, 0.8], 'water', { high: 2, thick: 3, dk: 1 }); } else block(H, [0, 0, 0], 12, i * 1.9, i, i < 16 ? 'bark' : 'flesh'); return { H, lamps: [], sea: null }; } },
+  // a block turning over (8), a shard of water (4), a scrap of hide (4), a scrap of raw flesh (4), a shard of his eye (4)
+  fly: { fps: 0, n: 24, shot: (i) => { const H = new Heap(); if (i < 8) block(H, [0, 0, 0], 11, i / 8 * TAU, 3); else if (i < 12) { const s = 9; H.slab([[-s, 0, 0], [0, -s * 1.2, 0], [s * 0.8, 1, 0], [s * 0.2, s * 2, 0]].map((p) => { const a = i * 1.3; return [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a), 0] as V; }), [0.2, 0.4, 0.8], 'water', { high: 2, thick: 3, dk: 1 }); } else block(H, [0, 0, 0], 12, i * 1.9, i, i < 16 ? 'bark' : i < 20 ? 'flesh' : 'gold'); return { H, lamps: [], sea: null }; } },
   // the piece of floor, for his stomach: as it floats there
   piece: { fps: 0, n: 5, shot: (i) => { const H = new Heap(); chunk(H, [0, 0, 0], axes([0.05 * (i % 3 - 1), 1, 0.06], [0, 0, 1]), 92 - (i > 2 ? 8 : 0), 20 + i, { loose: 0.2, deep: 26 }); return { H, lamps: [], sea: -30 }; } },
-  splash: { fps: 15, n: 9, shot: (i) => { const H = new Heap(); crown(H, 118, 92, 190, (i + 0.6) / 9, 4, 34); return { H, lamps: [lamp(0, 0, 150, 1.2)] }; } },
-  spray: { fps: 15, n: 8, shot: (i) => { const H = new Heap(); crown(H, 40, 30, 92, (i + 0.6) / 8, 9, 15); return { H, lamps: [lamp(0, 0, 70, 1)] }; } },
+  splash: { fps: 18, n: 12, shot: (i) => { const H = new Heap(); crown(H, 112, 88, 118, (i + 0.8) / 12, 4, 64); return { H, lamps: [lamp(0, 0, 150, 1.2)] }; } },
+  spray: { fps: 15, n: 8, shot: (i) => { const H = new Heap(); crown(H, 38, 28, 60, (i + 0.8) / 9, 9, 26); return { H, lamps: [lamp(0, 0, 70, 1)] }; } },
   wave: { fps: 12, n: 6, shot: wave },
   bed: { fps: 0, n: 1, shot: lies },
 };
