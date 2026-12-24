@@ -30,6 +30,7 @@ import type { Hit, Prim } from '../dev/sculpt';
 import { KNIGHT_BODY } from './moves3';
 import { WU_PLUM, WU_RIM, WU_SPIN, paintWarriorUp, turnedStage } from './warrior_up';
 import type { WuAround, WuFrame, WuSide } from './warrior_up';
+import { WARRIOR_ANEW, paintWarriorAnew, sweep } from './warrior_anew';
 import { WU_REST, WU_TOWN_REST, plantedFeet } from './warrior_up_moves';
 
 /** THE SWITCH: OFF. Pictures first: nothing of this reaches the game until he has picked his looks and said yes. */
@@ -659,7 +660,7 @@ export function paintArmed(take: WeaponTake, s: Skeleton, q: Posed, side: WuSide
       }
     },
   };
-  const f = paintWarriorUp(s, q, side, B, { ...around, held }, rim);
+  const f = (WARRIOR_ANEW.on ? paintWarriorAnew : paintWarriorUp)(s, q, side, B, { ...around, held }, rim);
   return { ...f, take, placed: pl, firstMat: before.mats, firstPrim: before.prims, stowed: away, empty, second, secondPrim };
 }
 
@@ -688,6 +689,7 @@ function smearOf(st: Stage, take: WeaponTake, trail: readonly Placed[], lights: 
   const ends = trail.map((pl) => [onTake(pl, [lo, 0, 0]), onTake(pl, [hi, 0, 0])] as const);
   const moved = len(sub(ends[0][1], ends[n - 1][1]));
   if (moved <= 8) return;
+  if (WARRIOR_ANEW.on) { sweep(st, lights, ends, helm, 4); return; }
   // HIS HELM IS NEVER UNDER THE SMEAR (his rulebook's Animations 4, “The hero and every warning stay in sight”): what of it
   // would lie over his helm is not painted, so that a sweep that passes his head passes behind it
   const [hx, hy] = st.at(helm);

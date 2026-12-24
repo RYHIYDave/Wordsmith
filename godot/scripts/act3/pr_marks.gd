@@ -21,6 +21,8 @@
 ## coming on her move's clock (`r`).
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const GP := preload("res://scripts/act2/gp.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
@@ -530,6 +532,7 @@ static func _flying_off(P, c: CanvasItem, p: Dictionary) -> void:
 		var scr := Iso.to_screen(w.x, w.y) - Vector2(0, 2.0 * roundf(z))
 		var flip: bool = sw[1]
 		var rect := Rect2(scr.x - float(q[5]) - float(q[3]), scr.y + float(q[6]), -float(q[3]), float(q[4])) if flip else Rect2(scr + Vector2(q[5], q[6]), Vector2(q[3], q[4]))
+		Ink.among(c, P._sheet(int(q[0])))
 		c.draw_texture_rect_region(P._sheet(int(q[0])), rect, Rect2(q[1], q[2], q[3], q[4]), Color(1, 1, 1, alpha))
 
 

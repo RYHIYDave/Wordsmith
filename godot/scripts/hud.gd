@@ -160,6 +160,7 @@ func _ready() -> void:
 
 
 func _process(dt: float) -> void:
+	_held = null
 	_t += dt
 	# (THE FIRST LEVELS: a move just opened, its moment running: main.ts moveToast, gone after 3.4 s)
 	# (held, as every line at the top, while the floor's name is up: under it, it ran out unseen: the bug hunt's third round)
@@ -434,14 +435,9 @@ func _globe(cx: float, cy: float, r: float, frac: float, fill: Color, light: Col
 	_ci.draw_texture_rect(tex, Rect2(cx + 0.5 - half, cy + 0.5 - half, half * 2.0, half * 2.0), false)
 
 
-## His barrier on the life globe's iron band (radius `r` the glass's, as _globe draws it): the band lit cyan from the top round,
-## as full as `f`, lit toward the upper left and shaded away from it, a spark at its leading end; what is empty keeps its iron, its
-## rivets drawn over again. In half game pixels, as the globe's own picture is.
-func _barrier_band(cx: float, cy: float, r: float, f: float) -> void:
-	if f <= 0.0:
-		return
-	var inner := r + 0.5
-	var outer := r + 2.5
+## (the squares of the barrier's band, each [how far round, across, down, colour], in the order they are drawn: _barrier_band)
+static func _band_squares(inner: float, outer: float) -> Array:
+	var out: Array = []
 	var C := [Color("#2a8c96"), Color("#4cc8cc"), Color("#7af8f0"), Color("#c8fffb")]
 	var n := int(ceilf(outer * 2.0))
 	for yy in range(-n, n + 1):
@@ -452,13 +448,33 @@ func _barrier_band(cx: float, cy: float, r: float, f: float) -> void:
 			if d < inner or d > outer:
 				continue
 			var a := fposmod(atan2(dy, dx) + PI / 2.0, TAU) / TAU
-			if a > f:
-				continue
 			var away := (dx + dy) / (sqrt(2.0) * maxf(0.01, d))
 			var col: Color = C[3] if away < -0.6 and d < outer - 0.5 else (C[2] if away < 0.2 else (C[1] if away < 0.7 else C[0]))
 			if d > outer - 0.5:
 				col = C[0] if away > -0.2 else C[1]
-			_ci.draw_rect(Rect2(cx + 0.5 + dx - 0.25, cy + 0.5 + dy - 0.25, 0.5, 0.5), col)
+			out.append([a, dx, dy, col])
+	return out
+
+
+var _band: Array = []
+var _band_r := -1.0
+
+
+## His barrier on the life globe's iron band (radius `r` the glass's, as _globe draws it): the band lit cyan from the top round,
+## as full as `f`, lit toward the upper left and shaded away from it, a spark at its leading end; what is empty keeps its iron, its
+## rivets drawn over again. In half game pixels, as the globe's own picture is.
+func _barrier_band(cx: float, cy: float, r: float, f: float) -> void:
+	if f <= 0.0:
+		return
+	var inner := r + 0.5
+	var outer := r + 2.5
+	# (where its squares lie, how far round each is and its colour: the same every frame, worked out once: NUMBERS.md)
+	if _band_r != r:
+		_band_r = r
+		_band = _band_squares(inner, outer)
+	for q in _band:
+		if q[0] <= f:
+			_ci.draw_rect(Rect2(cx + 0.5 + q[1] - 0.25, cy + 0.5 + q[2] - 0.25, 0.5, 0.5), q[3])
 	# (the rivets, over it again)
 	var br := (r + 1.5) * sqrt(0.5)
 	for q in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
@@ -551,6 +567,7 @@ func _tick_box(x: float, y: float, done: bool) -> void:
 func _draw() -> void:
 	if hero == null:
 		return
+	_held = loot.held() if loot != null else null
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := floorf(size.x / 2.0)
 	var H := floorf(size.y / 2.0)
@@ -1169,10 +1186,14 @@ func _phrase(s: int, tight: int) -> Array:
 
 
 ## Could one of the words he holds go into that side's slots now?
+## (the words he holds, asked for once for each drawing of the HUD, not for each of its sockets; null outside one)
+var _held = null
+
+
 func _fits(group: Array) -> bool:
 	if loot == null or group.is_empty():
 		return false
-	for w in loot.held():
+	for w in (_held if _held != null else loot.held()):
 		if Words.socket_problem(group, w) == "":
 			return true
 	return false
@@ -1511,6 +1532,16 @@ func _draw_plate(s: int, r: Rect2, pieces: Array, keys: Array, ready: Dictionary
 	# (a move that holds more than one charge: how many it has now, small, in its picture's corner: hud.ts maxCharges)
 	if ready.has("max") and int(ready["max"][s]) > 1:
 		_text(str(int(ready["have"][s])), r.position.x + 18, iy + 13, P["white"], {"align": "right", "font": "small", "shadow": ink})
+	# (THE TINKERER'S TURRETS, heroes/tinkerer_turrets.gd, on: how many stand, a lamp each along the foot of its picture; with all
+	# standing the first beats: the next tap blows the oldest up)
+	if s == 0 and hero.cls == "tinkerer" and hero.kit != null and hero.kit.TK.TINK_TURRETS:
+		var lit: int = hero.kit.turrets_up()
+		var most: int = int(hero.kit._C()["most"])
+		for k in most:
+			var lx := r.position.x + 2 + k * 6
+			_rect(lx, iy + 15, 5, 4, ink)
+			var beat: bool = k == 0 and lit >= most and fmod(Time.get_ticks_msec() / 1000.0, 0.3) < 0.15
+			_rect(lx + 1, iy + 16, 3, 2, P["white"] if beat else (T["accent"] if k < lit else T["edge"]))
 	_draw_phrase(pieces[s], r.position.x + 20 + PAD, r.position.y, PH, pulse)
 	# (with a finger: TAP and HOLD over the plates, hud.ts `gestures`)
 	_text(keys[s] if not _touching() or _pad() else ["TAP", "HOLD"][s], r.position.x + 1, r.position.y - 6, T["dim"], {"font": "small", "shadow": ink})
@@ -1814,6 +1845,11 @@ func _banner_lines(b: Dictionary, W: float) -> void:
 		rows.append([9.0 * scale + 1.0, 12.0 + _width(l["how"]) * scale + 4.0 * scale + _width(l["what"]) * scale, l, scale, since])
 	var cw := _width(cap, "small")
 	var bh := 4.0 + 8.0 + 3.0
+	# (a line under them all: the ward-stone's hunt, quests_one_floor.gd)
+	var under: Array = PF.wrap(str(b.get("sub", "")), max_w) if str(b.get("sub", "")) != "" else []
+	for u in under:
+		cw = maxf(cw, _width(u))
+		bh += 9.0
 	for r in rows:
 		cw = maxf(cw, r[1])
 		bh += r[0]
@@ -1842,6 +1878,9 @@ func _banner_lines(b: Dictionary, W: float) -> void:
 			_text(l["how"], x + 12, y, T["good"] if l["done"] else (P["white"] if flash else T["accent"]), {"scale": scale, "shadow": P["ink"]})
 			_text(l["what"], x + 12 + hw + 4 * scale, y, T["good"] if l["done"] else P["white"], {"scale": scale, "shadow": P["ink"]})
 		y += r[0]
+	for u in under:
+		_text(u, cx, y + 1, T["text"], {"align": "center", "shadow": P["ink"]})
+		y += 9.0
 
 
 # --- THE BOSS'S NAME ACROSS THE SCREEN (ui/cards.ts drawBossCard) ---
@@ -1959,14 +1998,16 @@ func _floor_card(W: float, H: float) -> void:
 	var x := cx - roundf(lw / 2.0)
 	var ly := y + h + 5.0
 	# (ENDLESS_CARD_SLIP: a dark slip under the lines below the name, so that they read over the floor and what lies on it)
-	if ENDLESS_CARD_SLIP and floor_card.has("warn"):
+	if ENDLESS_CARD_SLIP and (floor_card.has("warn") or floor_card.has("slip")):
 		var sw := lw + 56.0
-		var sh := (0.0 if no_level else 12.0) + 10.0
+		# (ONE RUN: past the last floor built the slip without the warning)
+		var sh := (0.0 if no_level else 12.0) + (10.0 if floor_card.has("warn") else 0.0)
 		if floor_card.has("hero"):
 			var hl: String = str(floor_card["hero"])
 			sw = maxf(sw, PF.width(hl.to_upper(), "small") + gap * hl.length() + 12.0)
 			sh += 12.0
-		sw = maxf(sw, _width(str(floor_card["warn"]).to_upper()) + 16.0)
+		if floor_card.has("warn"):
+			sw = maxf(sw, _width(str(floor_card["warn"]).to_upper()) + 16.0)
 		_rect(roundf(cx - sw / 2.0), ly - 4.0, roundf(sw), sh + 4.0, Color(STONE_INK, 0.72 * a))
 	for i in level.length():
 		var ch := level[i]
@@ -2021,6 +2062,9 @@ func _skills() -> Array:
 	# (THE WARLOCK AS THE DEMON: its three on his buttons)
 	if hero != null and hero.kit != null and hero.kit.get("form") == "demon" and of.has(hero.cls + ":demon"):
 		return of[hero.cls + ":demon"]
+	# (THE DEMON, a hero of his own: heroes/demon.gd; the same three signs)
+	if hero != null and hero.cls == "demon" and of.has("warlock:demon"):
+		return of["warlock:demon"]
 	# (THE WARRIOR'S BATTLE AXE AND WARHAMMER: their three on his buttons once his tree picks one: hero.gd arm)
 	if hero != null and hero.cls == "warrior" and of.has("warrior:" + str(hero.weapon)):
 		return of["warrior:" + str(hero.weapon)]
@@ -2038,6 +2082,13 @@ func _skills() -> Array:
 		for i in 3:
 			var id: String = hero.loadout.id(i)
 			var base: Dictionary = of[hero.cls][i]
+			# (THE TINKERER'S TURRETS, heroes/tinkerer_turrets.gd, on: her tap by its new name)
+			if id == "contraption" and hero.kit != null and hero.kit.TK.TINK_TURRETS:
+				var tur: Dictionary = (info[id] as Dictionary).duplicate()
+				tur["name"] = hero.kit.TK.SKILL["contraption"]["name"]
+				tur["key"] = base["key"]
+				out.append(tur)
+				continue
 			if info.has(id) and id != base["id"]:
 				var d: Dictionary = (info[id] as Dictionary).duplicate()
 				d["key"] = "LEFT CLICK" if i == 0 else ("HOLD RIGHT CLICK" if float(d["channel"]) > 0.0 else "RIGHT CLICK")

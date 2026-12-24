@@ -18,6 +18,8 @@
 ## Left out: the drained grey of the cursed and the slowed (Hexing, Stilling), Twin's and an echo's phantoms.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
@@ -101,7 +103,7 @@ func read(m: Object) -> int:
 
 static func _flat_material() -> ShaderMaterial:
 	if _flat == null:
-		_flat = ShaderMaterial.new()
+		_flat = Ink.shared(ShaderMaterial.new())
 		_flat.shader = Shader.new()
 		_flat.shader.code = SILHOUETTE
 	return _flat
@@ -239,7 +241,8 @@ func _state_tint(q: Array, m: Object) -> Color:
 		return Color(L.P["bu4"], 0.34)
 	if q[3]:
 		# on fire: it flickers orange under the flames
-		return Color(L.P["fr4"], 0.16 + 0.14 * absf(sin(t * 17.0 + id)))
+		# (THE DEMON's fire is cyan: heroes/demon.gd)
+		return Color(Color("#22d0e0") if fx.demon_fire() else L.P["fr4"], 0.16 + 0.14 * absf(sin(t * 17.0 + id)))
 	if q[4]:
 		# poisoned: it goes a sick green, the sicker the more doses it carries
 		return Color(L.P["vn4"], minf(0.5, 0.2 + state(m, "poison_n") * 0.04) + 0.06 * sin(t * 6.0 + id))
@@ -307,7 +310,7 @@ func follow() -> void:
 			m.add_child(over)
 			_tints[id] = over
 		over.visible = true
-		over.texture = sp.texture
+		Ink.wear(over, sp.texture)
 		over.offset = sp.offset
 		over.flip_h = sp.flip_h
 		over.scale = sp.scale
@@ -340,6 +343,9 @@ func _hero_tint() -> void:
 			tint = Color(L.P["bu4"], 0.3)
 		elif float(h.get("poison_t")) > 0.0:
 			tint = Color(L.P["vn4"], 0.3)
+		# (THE DEMON is black all over: a tint made for coloured clothes would be all there is to see of him: heroes/demon.gd)
+		if str(h.cls) == "demon":
+			tint.a *= 0.4
 	var over = h.get_node_or_null("StateTint")
 	if tint.a <= 0.0:
 		if over != null:
@@ -352,7 +358,7 @@ func _hero_tint() -> void:
 		over.material = _flat_material()
 		h.add_child(over)
 	over.visible = true
-	over.texture = sp.texture
+	Ink.wear(over, sp.texture)
 	over.offset = sp.offset
 	over.flip_h = sp.flip_h
 	over.scale = sp.scale
@@ -428,9 +434,9 @@ func _ghost(tex: Texture2D, offset: Vector2, scale: float, at: Vector2, color: C
 		return
 	var s := Sprite2D.new()
 	s.centered = false
-	s.texture = tex
 	s.scale = Vector2.ONE * scale
 	s.material = _flat_material()
+	Ink.wear(s, tex)
 	# (among what stands, just behind one standing there: render.ts `this.stand(gh.x + gh.y - 0.02, ...)`. A fiftieth of a
 	# tile is a third of a picture pixel, and what stands is put in order by whole pixels: one whole pixel behind, then)
 	var scr := Iso.to_screen(at.x, at.y)

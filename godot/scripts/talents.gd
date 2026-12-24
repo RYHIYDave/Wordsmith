@@ -52,6 +52,33 @@ static func ready_up() -> void:
 		_wbuilds()
 		_tbuilds()
 		_rolls()
+		_turrets()
+
+
+## THE TINKERER A TURRET HERO (heroes/tinkerer_turrets.gd, off): her tree's stones the same, by the same ids in the same places, their
+## names, cards and path its own; five of them gone and five new in their places (TK.NODES), a saved hero's points for those back (tree_change.gd).
+const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
+static func _turrets() -> void:
+	if not TK.TINK_TURRETS or not D["trees"].has("tinkerer"):
+		return
+	var tree: Dictionary = D["trees"]["tinkerer"]
+	for t in tree["talents"]:
+		t["name"] = TK.NAMES.get(t["id"], t["name"])
+		t["text"] = TK.TEXT.get(t["id"], t["text"])
+		if t["id"] == "contraptions":
+			t["pick"] = TK.PICK.duplicate(true)
+		# (five new ones in five old ones' places)
+		for k in ["from", "joined"]:
+			t[k] = (t[k] as Array).map(func(x): return TK.NODES[x]["id"] if TK.NODES.has(x) else x)
+		if TK.NODES.has(t["id"]):
+			t.merge(TK.NODES[t["id"]], true)
+	for f in tree["figures"]:
+		if f.has("ring"):
+			f["ring"] = (f["ring"] as Array).map(func(x): return TK.NODES[x]["id"] if TK.NODES.has(x) else x)
+		if f.has("hub") and TK.NODES.has(f["hub"]):
+			f["hub"] = TK.NODES[f["hub"]]["id"]
+	for p in tree["paths"]:
+		p["name"] = TK.PATH.get(p["id"], p["name"])
 
 
 ## DEFENCE IN EVERY TREE (his ask, 27 Nov 2026, 10:02: “Can you look at the classes we have, find the ones that don’t have any
@@ -380,10 +407,16 @@ static func _own_words() -> void:
 					t["pick"] = null
 
 
+const DT := preload("res://scripts/heroes/demon_tree.gd")
+
+
 static func tree(cls: String) -> Dictionary:
 	ready_up()
 	if cls == "brawler" and B2.on:
 		return _brawler2()
+	# (THE DEMON: his twenty: heroes/demon_tree.gd)
+	if cls == "demon" and not D["trees"].has(cls):
+		D["trees"][cls] = DT.make(D["trees"]["warlock"])
 	return D["trees"].get(cls, D["trees"]["warrior"])
 
 
@@ -471,7 +504,7 @@ const B5 := preload("res://scripts/heroes/brawler5.gd")
 ## (THE BRAWLER REMADE) Whether the other side of his fork is taken: only one of Quick Hands and Heavy Hands.
 static func _fork_other(cls: String, id: String, taken: Array) -> bool:
 	# (THE TINKERER'S BUILDS: Contraption or Coin Toss, her tap's, only one)
-	if cls == "tinkerer" and TB.on and TB.ONE_TAP.has(id):
+	if cls == "tinkerer" and TB.on and TB.ONE_TAP.has(id) and not TK.TINK_TURRETS:
 		for o in TB.ONE_TAP:
 			if o != id and taken.has(o):
 				return true
@@ -502,7 +535,8 @@ static func ported(cls: String, id: String) -> bool:
 	if SwipeHold.on and ROLL_TWIGS.has(cls) and ROLL_TWIGS[cls]["id"] == id:
 		return true
 	return (PORTED.get(cls, []) as Array).has(id) or (cls == "brawler" and B2.on and (B2.FORK.has(id) or (B3.on and B3.NODES.has(id)) or (B5.on() and B5.NODES.has(id)))) \
-		or (cls == "warlock" and WB.on and WB.NODES.has(id)) or (cls == "tinkerer" and TB.on and TB.NODES.has(id))
+		or (cls == "demon" and DT.NODES.has(id)) or (cls == "warlock" and WB.on and WB.NODES.has(id)) or (cls == "tinkerer" and TB.on and TB.NODES.has(id)) \
+		or (cls == "tinkerer" and TK.TINK_TURRETS and TK.IDS.has(id))
 
 
 ## How many points a hero of `level` has had in all (talentPoints).

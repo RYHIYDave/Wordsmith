@@ -144,7 +144,9 @@ func _slam(s: Dictionary) -> void:
 	if h.alive and under(s, h.world):
 		h.world = clear_of(s, h.world)
 		if h._act != "lunge" and h._invuln <= 0.0:
+			h.trap_by = "a falling portcullis"
 			h.hurt_by(h.max_life * float(PORT["hero"]), "phys", [], {}, null, h.world)
+			h.trap_by = ""
 	if main._monsters == null:
 		return
 	for m in main._monsters.list:

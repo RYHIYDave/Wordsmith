@@ -11,6 +11,8 @@
 ## begins: only the front his hall shows is read, and it is let go of with the scene. His fight's files are not touched.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Times := preload("res://scripts/chained_entrance_times.gd")
@@ -86,7 +88,7 @@ static func his_way(c, _b) -> void:
 		return
 	c.spec = c.spec.duplicate(true)
 	c.spec["follow"]["fwd"] = pil.shift.x
-	c.spec["follow"]["left"] = pil.shift.y * (-1.0 if c.m.face.x - c.m.face.y < 0.0 else 1.0)
+	c.spec["follow"]["left"] = pil.shift.y * float(c.Facings.hand(c.m.art, c.m.face))
 
 static func his_line(c, b) -> void:
 	c.m.call_line(LINE, float(b.get("secs", 2.4)))
@@ -210,7 +212,7 @@ class Pillars extends Node:
 			s.visible = false
 			return
 		var f: Dictionary = own.pic(art, int(fr[i]))
-		s.texture = f["tex"]
+		Ink.wear(s, f["tex"])
 		s.offset = f["offset"] - Vector2(0, float(s.get_meta("before")) / float(f["scale"]))
 		s.scale = Vector2.ONE * float(f["scale"])
 		s.visible = true
@@ -244,7 +246,7 @@ class Pillars extends Node:
 				var f: Dictionary = own.pic(art, int(pics["left" + k]["frames"][0]))
 				var s := Sprite2D.new()
 				s.centered = false
-				s.texture = f["tex"]
+				Ink.wear(s, f["tex"])
 				s.offset = f["offset"]
 				s.scale = Vector2.ONE * float(f["scale"])
 				s.position = base + own.at_px(pics["left" + k]["at"], str(art.name))

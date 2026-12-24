@@ -36,6 +36,8 @@
 ##     it carries over an elite's or a boss's head, bobbing: what its death will leave (`_Over`).
 extends Node2D
 
+const Ink := preload("res://scripts/ink.gd")
+
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
@@ -95,6 +97,8 @@ const BOSS_AI := {
 	"leech": preload("res://scripts/act1/leech.gd"), "spawn": preload("res://scripts/act1/spawn.gd"),
 	"drowned": preload("res://scripts/act1/drowned.gd"),
 	"warchief": preload("res://scripts/act1/warchief.gd"), "mistwolf": preload("res://scripts/act1/mistwolf.gd"),
+	# (THE RIFT'S GUARDIAN: rift_play.gd, behind rift.gd RIFT, off)
+	"winterwolf": preload("res://scripts/rift_wolf.gd"),
 	# (THE QUARRY'S FOREMAN, the carvers' floor's champion, his own fight: act1/foreman.gd, behind its switch FOREMAN, off)
 	"foreman": preload("res://scripts/act1/foreman.gd"),
 	# (THE BOSSES OF FLOORS 8 AND 9, each by his own rules: game/act1_rules/cantor.ts, stag.ts; scripts/act1/)
@@ -143,6 +147,13 @@ const BOSS_AI := {
 	# (FLOOR 2'S WALL CLIMBERS, over the castle's outer wall into its courtyards: climber.gd; laid by climbers.gd behind main.gd
 	# WALL_CLIMBERS, off)
 	"climber": preload("res://scripts/climber.gd"),
+	# (THE OPEN DUNES' SIX, the desert's first floor, behind its switch, off: dunefolk/folk.gd)
+	"dune_jackal": preload("res://scripts/dunefolk/jackal.gd"), "dune_devil": preload("res://scripts/dunefolk/devil.gd"),
+	"dune_grub": preload("res://scripts/dunefolk/grub.gd"), "dune_raider": preload("res://scripts/dunefolk/raider.gd"),
+	"dune_archer": preload("res://scripts/dunefolk/archer.gd"), "dune_giant": preload("res://scripts/dunefolk/giant.gd"),
+	# (the slot canyon's four: canyonfolk/)
+	"canyon_bat": preload("res://scripts/canyonfolk/bat.gd"), "canyon_vulture": preload("res://scripts/canyonfolk/vulture.gd"),
+	"canyon_snake": preload("res://scripts/canyonfolk/snake.gd"), "canyon_golem": preload("res://scripts/canyonfolk/golem.gd"),
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
@@ -185,7 +196,7 @@ const VOICE := {
 	"brute": "troll", "bat": "bat", "shade": "spirit",
 	"vulture": "vulture", "crawler": "bug", "scorpion": "bug", "rubbling": "stone", "qgolem": "stone", "foreman": "stone", "devil": "devil",
 	# (floors 9 and 10's, and floor 9's side bosses)
-	"wolf": "wolf", "mistwolf": "wolf", "deer": "deer", "leech": "leech", "spawn": "leech", "drowned": "spirit", "warchief": "troll",
+	"wolf": "wolf", "mistwolf": "wolf", "winterwolf": "wolf", "deer": "deer", "leech": "leech", "spawn": "leech", "drowned": "spirit", "warchief": "troll",
 	# (the city's: sound_families.ts VOICE, its third batch the silent ones)
 	"rat": "rat", "inkling": "ink", "bookwarden": "book", "hound": "hound", "hushed": "hushed", "fieldhand": "hushed", "patient": "hushed", "watch": "watch",
 	# (the High City's)
@@ -200,12 +211,15 @@ const VOICE := {
 	"cultist": "cult", "dagger": "cult", "priest": "cult", "chanter": "cult", "firepot": "cult",
 	# (floor 2's wall climbers, of the cult: climber.gd)
 	"climber": "cult",
+	# (the open dunes' six: dunefolk/folk.gd)
+	"dune_jackal": "hound", "dune_devil": "devil", "dune_grub": "bug", "dune_raider": "watch", "dune_archer": "watch", "dune_giant": "stone",
+	"canyon_bat": "bat", "canyon_vulture": "vulture", "canyon_snake": "bug", "canyon_golem": "stone",
 }
 const ATK := {
 	"skeleton": "atkBones", "champion": "atkBones", "beast": "atkBones", "mite": "atkBones", "brute": "atkTroll", "bat": "atkBat",
 	"dagger": "atkDagger", "cultist": "atkHex", "priest": "atkHex", "boneward": "atkShield", "shade": "atkSpirit", "climber": "atkDagger",
 	"chanter": "atkHex", "vulture": "atkVulture", "crawler": "atkSting", "scorpion": "atkSting", "rubbling": "atkStone", "qgolem": "atkStone", "foreman": "atkStone", "firepot": "atkFirepot",
-	"wolf": "atkBite", "mistwolf": "atkBite", "deer": "atkAntler", "leech": "atkLeech", "spawn": "atkLeech", "drowned": "atkSpirit", "warchief": "atkTroll",
+	"wolf": "atkBite", "mistwolf": "atkBite", "winterwolf": "atkBite", "deer": "atkAntler", "leech": "atkLeech", "spawn": "atkLeech", "drowned": "atkSpirit", "warchief": "atkTroll",
 	# (the city's)
 	"rat": "atkRat", "ratking": "atkRat", "hushed": "atkClub", "watch": "atkClub", "inkling": "atkInk", "bookwarden": "atkBook",
 	# (the High City's)
@@ -228,6 +242,8 @@ const BOSS_VOICE := {"chained": "chained", "amalgam": "amalgam",
 	"princess": "princess"}
 
 var mgr  # monsters.gd
+## (HORDES, horde.gd: one of the rabble, rabble.gd)
+var rabble := false
 var art: BakedFigure
 ## (one of a kind's other looks, game.ts Monster.form: the palace guard's four, floor 16)
 var form := 0
@@ -357,6 +373,11 @@ var own_seed := 0.0
 ##   stagger_t, stagger_cd            HEAVY behind's cracked ground: it reels; and how long before that ground can stagger it again
 var burn_t := 0.0
 var burn_dps := 0.0
+## (THE DEMON's Burn, told once a second: what it has burned and not yet been told, monsters.gd _dots)
+var burn_owed := 0.0
+## (and over a crowd of them not told by each: what the last such bite came to)
+var hush := false
+var hushed := 0.0
 var chill_t := 0.0
 var chill := 0.0
 var frozen_t := 0.0
@@ -621,6 +642,35 @@ func _ready() -> void:
 	_show()
 
 
+## (monsters.gd _shut_fast: whether it is shut in, for which set of rooms, standing where)
+var shut_no := -1
+var shut_at := Vector2.INF
+var shut_is := false
+
+
+## THE FRAME MADE LIGHTER (docs/audit/2026-12-23/frame/NUMBERS.md): its own drawing (_draw) made anew only while there is something in it, or was.
+func _redraw() -> void:
+	if _drew or boss or _said_t > 0.0 or _not_yet > 0.0 or _say_node != null:
+		queue_redraw()
+
+
+var _drew := false
+
+
+## (its picture not put right while it was out of sight, _show: put right the moment it is seen)
+var _show_due := false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and _show_due and visible:
+		# (where its own step last placed it: the others' jostling since, monsters.gd _part, shows from its next step, as for everyone)
+		var now := world
+		world = _placed
+		_place()
+		_show()
+		world = now
+
+
 func step(dt: float, hero) -> void:
 	# (a minion's leader's words whole since the champion's cry, for so long yet: game.ts updateMonsters)
 	if rally_t > 0.0:
@@ -631,7 +681,7 @@ func step(dt: float, hero) -> void:
 		# (a boss's bar over him, still drawn from before he fell (one put down by other rules than its own death): wiped)
 		if _said_t > 0.0 or _bar_drawn:
 			_said_t = maxf(0.0, _said_t - dt)
-			queue_redraw()
+			_redraw()
 		if _dead_for > BODY_LIES - BODY_FADES:
 			modulate.a = clampf((BODY_LIES - _dead_for) / BODY_FADES, 0.0, 1.0)
 		if _dead_for >= BODY_LIES:
@@ -671,7 +721,7 @@ func step(dt: float, hero) -> void:
 	if held_in:
 		_place()
 		_show()
-		queue_redraw()
+		_redraw()
 		return
 	# (THE CHAINED RARE: held by his chains he stands where he is and turns to the hero in his sight; nothing wakes him but his
 	# chains broken: chained_rare.gd)
@@ -683,7 +733,7 @@ func step(dt: float, hero) -> void:
 		_set_list("idle")
 		_place()
 		_show()
-		queue_redraw()
+		_redraw()
 		return
 	# (BOSS_INTRO: until his gate has fallen and his line is said, the boss stands and looks at the hero)
 	if waits:
@@ -691,7 +741,7 @@ func step(dt: float, hero) -> void:
 		if cine != null and is_instance_valid(cine) and cine.pose(self, dt):
 			_place()
 			_show()
-			queue_redraw()
+			_redraw()
 			return
 		var d0: float = hero.world.distance_to(world)
 		# (one held where it stands, its own rules say, is not turned to him: floor 6's Unfinished asleep in the wall, made again)
@@ -701,20 +751,20 @@ func step(dt: float, hero) -> void:
 		_set_list("idle")
 		_place()
 		_show()
-		queue_redraw()
+		_redraw()
 		return
 	# (a boss's entrance holds the hero: it gives way and looks on, what is on it standing still; frozen, stunned or staggered, it comes
 	# round first: scene_safe.gd)
 	if frozen_t <= 0.0 and stun_t <= 0.0 and stagger_t <= 0.0 and SceneSafe.stand_by(self, dt):
 		_place()
 		_show()
-		queue_redraw()
+		_redraw()
 		return
 	# (awake, what the hero's words have done to it runs down; frozen, stunned or staggered, it does nothing: _afflicted)
 	if state != "sleep" and state != "rise" and _afflicted(real):
 		_place()
 		_show()
-		queue_redraw()
+		_redraw()
 		return
 	# (SMOKE FAIR: how long it has been lost to his smoke, the breather's clock: lost_way)
 	cw_lost_t = cw_lost_t + dt if cw_lost else 0.0
@@ -723,12 +773,13 @@ func step(dt: float, hero) -> void:
 		h2.step(self, dt, hero)
 		_place()
 		_show()
-		queue_redraw()
+		_redraw()
 		return
 	# (FRENZIED, on it: the more it is hurt, the sooner it attacks again: rage)
-	_cd -= dt * rage()
+	var fast := dt * rage()
+	_cd -= fast
 	for i in _move_cd.size():
-		_move_cd[i] = maxf(0.0, _move_cd[i] - dt * rage())
+		_move_cd[i] = maxf(0.0, _move_cd[i] - fast)
 	var to: Vector2 = hero.world - world
 	var dist := to.length()
 	var sees: bool = hero.alive and dist <= 15.0 and mgr.sees(world, hero.world)
@@ -751,7 +802,7 @@ func step(dt: float, hero) -> void:
 	if (state == "chase" or _decoy_swing) and not mgr.decoys.is_empty() and _drawn_to_decoy(dt, reach):
 		_place()
 		_show()
-		queue_redraw()
+		_redraw()
 		return
 	if _decoy_swing and mgr.decoys.is_empty():
 		_decoy_swing = false
@@ -873,7 +924,7 @@ func step(dt: float, hero) -> void:
 			_set_list("walk" if moved else (sleep_list if state == "sleep" and sleep_list != "" else "idle"))
 	_place()
 	_show()
-	queue_redraw()
+	_redraw()
 
 
 # --- the moves ---
@@ -1755,7 +1806,11 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	# (THE DAMAGE WORDS REWORKED, words.gd POISON_KIND: a hit of poison is told so, for its own look: fx.gd _hit, fx_shock.gd)
 	elif Words.POISON_KIND and el == "poison":
 		told["kind"] = "poison"
-	_tell(told)
+	# (THE DEMON, over a crowd: its Burn told in one number for them all, monsters.gd _dots)
+	if hush:
+		hushed = dmg
+	else:
+		_tell(told)
 	# (ACT 1: one whose rules hold its life up is kept there: the Carrion Queen, who must first be where her death was drawn:
 	# game.ts damageMonster, lifeFloor)
 	if h2 != null and h2.has_method("life_floor"):
@@ -1787,6 +1842,11 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 
 ## STILLING (game.ts timeOf): how fast its time runs now: slowed by a Stilling hit, and in a bubble (a boss half as much).
 func time_of() -> float:
+	# (nothing slows it, and no ground lies that could: the common case, every frame for everyone)
+	if still_t <= 0.0:
+		var hr = mgr.hero if mgr != null else null
+		if hr == null or not is_instance_valid(hr) or hr.wakes == null or not is_instance_valid(hr.wakes) or hr.wakes.list.is_empty():
+			return 1.0
 	var S: Dictionary = Words.data().get("city", {}).get("still", {"boss": 0.5})
 	var b: float = float(S["boss"]) if boss else 1.0
 	var k := 1.0
@@ -2724,6 +2784,7 @@ func _die() -> void:
 	# (WORDMELDING: what had been done to it is cleared once the move that killed it has answered for it, below: Shatter reads its
 	# frost, Rupture its poison, Powderkeg its burning, as game.ts kill does)
 	_set_list("die", true)
+	preload("res://scripts/boss_fallen.gd").note(self)
 	mgr.perils.drop(self)
 	if h2 != null and h2.has_method("died"):
 		h2.died(self)
@@ -2782,6 +2843,12 @@ func _die() -> void:
 		# (GREED in front of the move that killed it: its drops made with the better magic find; done. PLUNDER_PULL: its gold flying)
 		mgr.loot.kill_mf = 0.0
 		mgr.loot.kill_fly = false
+	_death_sound()
+	queue_redraw()
+
+
+## Its cry as it falls (one of the rabble has none of its own: rabble.gd).
+func _death_sound() -> void:
 	if boss and h2 != null and h2.has_method("hurt_voice"):
 		# (a boss whose death is his fight's own sound, begun as he is killed: the Swamp Colossus's, colossus.gd died)
 		pass
@@ -2799,7 +2866,6 @@ func _die() -> void:
 		mgr.sfx.play("boss_roar")
 	else:
 		mgr.sfx.play("explode" if champion else "monster_die", -3.1)
-	queue_redraw()
 
 
 # --- its picture ---
@@ -2816,16 +2882,43 @@ var _relief_of = null
 var _relief := false
 
 
+var _ground := 0.0
+var _ground_at := Vector2.INF
+var _ground_of = null
+var _cut_at := Vector2.INF
+var _cut_mat: Material = null
+
+
+## (where it was when it was last placed)
+var _placed := Vector2.ZERO
+
+
 func _place() -> void:
+	_placed = world
 	position = Iso.to_screen(world.x, world.y)
-	_lift = mgr.map.lift_at(world.x, world.y) if mgr != null and mgr.map != null else 0.0
+	# (the ground's lift under it asked for again only when it has moved)
+	if mgr == null or mgr.map == null:
+		_lift = 0.0
+	elif _ground_at != world or _ground_of != mgr.map:
+		_ground_at = world
+		_ground_of = mgr.map
+		_ground = mgr.map.lift_at(world.x, world.y)
+		_lift = _ground
+	else:
+		_lift = _ground
 	# (WHAT STANDS BEHIND RAISED GROUND, CUT OFF BY IT: render.ts hide, at its place and its ground's lift: hide_clip.gd)
 	if mgr != null and mgr.map != null and _sprite != null:
 		if mgr.map != _relief_of:
 			_relief_of = mgr.map
+			_cut_at = Vector2.INF
 			_relief = HideClip.has_relief(mgr.map)
-		if _relief:
-			HideClip.apply(_sprite, HideClip.blocks(mgr.map, world.x, world.y, mgr.map.lift_at(world.x, world.y)))
+		# (nothing cut off one out of sight; and what cuts it off found again only when it has moved, or its picture's own
+		# material has been changed for another: fx_words7.gd look_on)
+		if _relief and (visible or boss or art.lazy) and (_cut_at != world or (_cut_mat != null and _sprite.material != _cut_mat)):
+			_cut_at = world
+			var cut := HideClip.blocks(mgr.map, world.x, world.y, _ground)
+			HideClip.apply(_sprite, cut)
+			_cut_mat = _sprite.material if not cut.is_empty() else null
 	# (one with rules of its own drawn up off the floor, or let down under its edge: a vulture overhead, a crawler under the lip)
 	if h2 != null and h2.has_method("lift"):
 		_lift += 2.0 * h2.lift(self)
@@ -2870,6 +2963,12 @@ func _show() -> void:
 				_lit_f = {}
 				_lights.queue_redraw()
 			return
+	# (out of his sight it is not drawn: its picture is put right as it comes into it, _notification. A boss's always, for his
+	# entrance's sake, and one whose pictures are taken in as they are asked for)
+	if not visible and not boss and not art.lazy:
+		_show_due = true
+		return
+	_show_due = false
 	var list := _list
 	# (FROZEN, it is its first standing picture, held: render.ts `m.frozenT > 0`; a Boneward whose spear is gone, its bare one)
 	var held := frozen_t > 0.0 and not dead
@@ -2895,7 +2994,7 @@ func _show() -> void:
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
 		_lights.queue_redraw()
-	_sprite.texture = f["tex"]
+	Ink.wear(_sprite, f["tex"])
 	_sprite.offset = f["offset"]
 	_sprite.flip_h = f["flip"]
 	_sprite.scale = Vector2.ONE * float(f["scale"]) * look
@@ -2936,6 +3035,9 @@ func _show() -> void:
 		_sprite.offset = Vector2(f["offset"].x, -above)
 		_sprite.self_modulate = Color.WHITE.lerp(Color("#160a1c"), 0.85 * (1.0 - up))
 		_sprite.self_modulate.a = minf(1.0, 0.35 + up)
+		# (THE RIFT, rift_play.gd: one climbing in over its stones is lit as it is, and cut off by them alone)
+		if has_meta("climbs"):
+			_sprite.self_modulate = Color.WHITE
 	# (THE LAST WORDS' LOOKS, render/words7.ts lookW7: its own picture changed by a word: tinted, held, cut in two)
 	if mgr.fx != null and mgr.fx.get("w7") != null:
 		mgr.fx.w7.look_on(self, _sprite)
@@ -2979,6 +3081,7 @@ func _draw() -> void:
 	# (say_over: its node drawn again each time he is, so that his line goes when it is over)
 	if _say_node != null:
 		_say_node.queue_redraw()
+	_drew = _said_t > 0.0 or _not_yet > 0.0
 	var top := _sprite.offset.y * _sprite.scale.y - 10.0 - _lift
 	if (_said_t > 0.0 or _not_yet > 0.0) and (not dead or _said_fallen):
 		# (in the game's letters, in game pixels: render/fx.ts)
@@ -3025,6 +3128,9 @@ var _over: _Over
 func _head() -> float:
 	Looks.ready_up()
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
+	# (THE RIFT's figures: as high as the picture it is in, rift_play.gd)
+	if has_meta("ink_top"):
+		return float(get_meta("ink_top"))
 	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
 	if own >= 0.0:
 		return own
@@ -3288,6 +3394,10 @@ func _to_view() -> Transform2D:
 
 ## Whether its name is drawn over it now (_draw_over).
 func name_shown() -> bool:
+	# (THE DEMON: over a crowd round him only elites' and bosses' names: heroes/demon.gd names_down)
+	if not elite and not boss and mgr != null and mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.cls == "demon" and mgr.hero.kit != null \
+			and mgr.hero.kit.names_down():
+		return false
 	return _shows_over() and not boss and (named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self) or altar_named())
 
 
@@ -3514,7 +3624,7 @@ func _drawn_to_decoy(dt: float, reach: float) -> bool:
 			state = "recover"
 			_t = RECOVER
 			_cd = float(def["cooldown"]) * randf_range(0.9, 1.2)
-			var e := {"t": "decoyStruck", "x": d["x"], "y": d["y"], "golem": d.get("golem") != null}
+			var e := {"t": "decoyStruck", "x": d["x"], "y": d["y"], "golem": d.get("golem") != null, "turret": d.has("turret")}
 			if mgr.hero.kit != null:
 				mgr.hero.kit._say(e)
 			else:

@@ -23,6 +23,8 @@
 ## on and its framing was gone. A line a thing; the last, "BOSSINTRO: N checks, M wrong".
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Save := preload("res://scripts/save.gd")
 const BossGround := preload("res://scripts/act1/boss_ground.gd")
 const Cine := preload("res://scripts/boss_cine.gd")
@@ -280,7 +282,7 @@ func _from_figure(boss, xf: Transform2D, r: Rect2) -> float:
 	elif sp.region_enabled:
 		at = Rect2i(sp.region_rect)
 	if not _pics.has(tex):
-		var im: Image = tex.get_image()
+		var im: Image = Ink.image(tex) if Ink.listed(tex) else tex.get_image()
 		if im.is_compressed():
 			im.decompress()
 		_pics[tex] = im
@@ -479,7 +481,7 @@ func _drawn_sheets(nd: Node, out: Dictionary) -> Dictionary:
 func _entrance_in_hand(kind: String) -> Array:
 	var out: Array = []
 	for f in ResourceLoader.list_directory("res://assets/monsters"):
-		if f.begins_with(kind + "_entrance_") and f.ends_with(".png") and ResourceLoader.has_cached("res://assets/monsters/" + f):
+		if f.begins_with(kind + "_entrance_") and f.ends_with(".png") and ResourceLoader.has_cached(Ink.path("res://assets/monsters/" + f)):
 			out.append(f)
 	return out
 
@@ -790,7 +792,7 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	await _secs(1.0)
 	# (what his entrance leaves lying in the place for good, the Chained One's broken pillars, is still drawn from its sheet: not counted)
 	var drawn := _drawn_sheets(M.get_tree().root, {})
-	var still := _entrance_in_hand(kind).filter(func(f): return not drawn.has("res://assets/monsters/" + str(f)))
+	var still := _entrance_in_hand(kind).filter(func(f): return not drawn.has(Ink.path("res://assets/monsters/" + str(f))))
 	print("BOSSINTRO MEM %s: %.1f MB of pictures at most till the fight; %.1f MB 5 s into it" % [tag, Q["most"], _pics_mb()])
 	if on:
 		_line(still.is_empty(), "ON: his entrance's own pictures let go of 5 s into the fight (still in hand: %s)" % [still])

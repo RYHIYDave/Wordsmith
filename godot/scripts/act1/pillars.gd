@@ -93,6 +93,9 @@ func siege_broken() -> bool:
 
 ## The pieces of the ward-stone he has in hand: taken, less those set into a pillar here (quests610.ts piecesInHand).
 func in_hand() -> int:
+	# (THE QUESTS, ONE FLOOR EACH: no piece is set into an obelisk: they are struck down)
+	if preload("res://scripts/quests_one_floor.gd").on():
+		return 0
 	var set := 0
 	for p in pillars:
 		if p["by"] == "piece":

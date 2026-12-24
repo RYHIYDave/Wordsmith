@@ -124,7 +124,11 @@ export class Sculpt {
    * (for what is drawn beside it: a flame in its hand, its smoke).
    */
   spin = 0;
-  at(p: V3): V3 {
+  /** DRAWN SMALLER, its dots as they are (tools/godot_demon_more.ts: the Demon on his card): every length of it times this. */
+  static SMALL = 1;
+  small = Sculpt.SMALL;
+  at(p0: V3): V3 {
+    const p: V3 = this.small === 1 ? p0 : [p0[0] * this.small, p0[1] * this.small, p0[2] * this.small];
     if (!this.spin) return p;
     const a = (this.spin * Math.PI) / 180;
     const c = Math.cos(a);
@@ -2235,19 +2239,22 @@ export function draw(sc0: Sculpt, view: PaintView, ax: number, ay: number, size:
   return { px: out, z: zb, stuff, st };
 }
 
+const over = (v: V3, k: number): V3 => [v[0] / k, v[1] / k, v[2] / k];
 /** A figure as its `spin` turns it: every solid, cut and mark turned round the floor point under it. */
 function spun(sc: Sculpt): Sculpt {
-  if (!sc.spin) return sc;
+  if (!sc.spin && sc.small === 1) return sc;
+  const K = sc.small;
   const t = (p: V3): V3 => sc.at(p);
   const out = new Sculpt();
+  out.small = 1;
   out.mats.push(...sc.mats);
   for (const p of sc.prims) {
-    const cuts = p.cuts?.map((c) => ({ n: t(c.n), o: c.o }));
-    if (p.k === 'cone') out.prims.push({ ...p, a: t(p.a), b: t(p.b), cuts });
-    else if (p.k === 'tri') out.prims.push({ ...p, a: t(p.a), b: t(p.b), c: t(p.c), cuts });
-    else out.prims.push({ ...p, c: t(p.c), axes: [t(p.axes[0]), t(p.axes[1]), t(p.axes[2])], cuts } as Prim);
+    const cuts = p.cuts?.map((c) => ({ n: K === 1 ? t(c.n) : over(t(c.n), K), o: c.o * K }));
+    if (p.k === 'cone') out.prims.push({ ...p, a: t(p.a), b: t(p.b), ra: p.ra * K, rb: p.rb * K, blend: p.blend * K, cuts });
+    else if (p.k === 'tri') out.prims.push({ ...p, a: t(p.a), b: t(p.b), c: t(p.c), thick: p.thick * K, blend: p.blend * K, cuts });
+    else out.prims.push({ ...p, c: t(p.c), axes: [t(p.axes[0]), t(p.axes[1]), t(p.axes[2])], blend: p.blend * K, ...(p.k === 'box' ? { round: p.round * K } : {}), cuts } as Prim);
   }
-  for (const m of sc.marks) out.marks.push({ ...m, p: t(m.p) });
+  for (const m of sc.marks) out.marks.push({ ...m, p: t(m.p), through: m.through * K });
   // (a material's painter is told where on the figure a point is as it was built, so its stripes and seams turn with it)
   const back = (p: V3): V3 => {
     const a = (-sc.spin * Math.PI) / 180;
@@ -2257,7 +2264,7 @@ function spun(sc: Sculpt): Sculpt {
   out.prims.forEach((p, i) => was.set(p, sc.prims[i]));
   out.mats.length = 0;
   for (const m of sc.mats) {
-    out.mats.push(!m.paint ? m : { ...m, paint: (h) => (m.paint as (h: Hit) => string | null)({ ...h, p: back(h.p), n: back(h.n), prim: was.get(h.prim) ?? h.prim }) });
+    out.mats.push(!m.paint ? m : { ...m, paint: (h) => (m.paint as (h: Hit) => string | null)({ ...h, p: K === 1 ? back(h.p) : over(back(h.p), K), n: back(h.n), prim: was.get(h.prim) ?? h.prim }) });
   }
   return out;
 }

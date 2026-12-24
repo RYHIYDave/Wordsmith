@@ -152,7 +152,8 @@ func ok(o) -> bool:
 func near(at: Vector2, r: float, most := 99, but: Array = []) -> Array:
 	var c: Array = []
 	for q in list():
-		if not ok(q) or but.has(q) or q.state == "sleep" or q.world.distance_to(at) > r + q.r * 0.5:
+		# (how far it is first, and only then the rest: most of a floor is far off)
+		if not is_instance_valid(q) or q.world.distance_to(at) > r + q.r * 0.5 or q.state == "sleep" or not ok(q) or but.has(q):
 			continue
 		c.append(q)
 	c.sort_custom(func(a, b2): return a.world.distance_to(at) < b2.world.distance_to(at))
