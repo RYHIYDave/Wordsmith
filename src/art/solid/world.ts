@@ -122,6 +122,8 @@ export type Skin = {
   within?: (x: number, y: number, z: number) => boolean;
   /** Where a near wall over the deep has come down, a level kerb is left, not stumps. */
   kerb?: boolean;
+  /** Where its floor is cut away, whatever the tiles say (a round place on a square map): nothing of it is drawn there, what lies under it shows. */
+  hole?: (x: number, y: number) => boolean;
   /** How a stairwell goes down into the dark (its tone so far, how deep, how flat); the tomb's way if not told. */
   well?: (v: number, z: number, nz: number) => number;
 };
@@ -489,6 +491,7 @@ export function look(sx: number, sy: number, ground: boolean): Dot {
   near(px, py, pz, ground);
   const what = hitWhat, o = hit, tile = hitTile;
   if (only && !(what === 3 && only.has(o!.id))) return out;
+  if (skin.hole && what < 3 && skin.hole(px, py)) return out;
   if (well && !(what === 1 && px > well.x0 - 0.02 && px < well.x1 + 0.02 && py > well.y0 - 0.02 && py < well.y1 + 0.02 && pz < -0.01)) return out;
   out.stand = what === 3 ? o!.stand : what === 2 ? !tall[tile] && !alone[tile] && !(skin.footLies && pz < 0) : false;
   out.id = what === 3 ? o!.id : tile + 1;

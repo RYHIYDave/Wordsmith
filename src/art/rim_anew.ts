@@ -1,0 +1,118 @@
+// THE SHAFT'S RIM ANEW, the endless mode's town, made solid with the first town's stuffs and hand: a round deck of old planks between beams of iron, laid round the mouth of a shaft
+// nobody has seen the end of. Everything one uses is where the map has it today (assets/rim/layout.json). The great shaft it hangs in, its galleries, wheels and cranes: rim_grounds.ts.
+import * as A from './solid/world';
+import type { Layout, Skin } from './solid/world';
+import { capsule, h2, noise, oct } from './solid/shapes';
+import type { F3 } from './solid/shapes';
+import { CYAN, SKIN as TOWN, STUFFS, TORCH, day, sign } from './town_anew';
+import type { Laid } from './town_anew';
+import { C, DECK, PIT, TONGUE, arc } from './rim_grounds';
+import { CANVAS, EMBER, FIRES, FLAG, IRON, PURPLE, STONE, TEAL, WOOD, at, crate, lantern, light, sack, setRing, thing, waypoint } from './town_things';
+
+const { S } = A;
+const mx = Math.max, mn = Math.min, ab = Math.abs, PI2 = 6.283185, RING = { x: 10.5, y: 17.5, r0: 1.92, r1: 2.62 };
+/** On the tongue or its landing: below 0. */
+const tongue = (x: number, y: number): number => { const a = x - C, b = y - C, c = Math.cos(TONGUE.at), s = Math.sin(TONGUE.at), u = a * c + b * s, w = b * c - a * s; return mn(Math.hypot(u - TONGUE.out, w) - TONGUE.r, mx(ab(w) - TONGUE.half, TONGUE.out - u, u - PIT - 0.1)); };
+const hole = (x: number, y: number): boolean => { const r = Math.hypot(x - C, y - C); return r > DECK || (r < PIT && tongue(x, y) > 0); };
+/** THE DECK: twelve beams of iron from the kerb to the edge; between them the boards, laid across, each its own tone and a little worn; an iron band round the outside. */
+function boards(x: number, y: number): void {
+  const a = x - C, b = y - C, r = Math.hypot(a, b), an = ((Math.atan2(b, a) / PI2) * 12 + 12.5) % 12, i = Math.floor(an), t = ((an - i - 0.5) / 12) * PI2, u = r * Math.sin(t), p = r * Math.cos(t), side = r * Math.sin(PI2 / 24 - ab(t));
+  S.m = WOOD; S.lit = 5.2;
+  if (r < PIT) { // (the tongue: a grating of iron, its landing a plate cut in rings)
+    S.m = IRON; const q = tongue(x, y), l = Math.hypot(x - C - TONGUE.out * Math.cos(TONGUE.at), y - C - TONGUE.out * Math.sin(TONGUE.at));
+    if (q > -0.07) { S.v = 1.2; return; }
+    if (l < TONGUE.r) { S.v = ab(l - 0.72) < 0.03 || ab(l - 0.4) < 0.025 ? -1.8 : (l > 0.75 && ab((((Math.atan2(y - C - TONGUE.out * Math.sin(TONGUE.at), x - C - TONGUE.out * Math.cos(TONGUE.at)) / PI2) * 16 + 16) % 1) - 0.5) < 0.09) ? 1.4 : 0.1; return; }
+    S.v = ((a * 4 + 40) % 1) < 0.34 ? -2.6 : 0.4; return;
+  }
+  if (r < PIT + 0.46) { // (the kerb's own ring of stone, worn by ropes)
+    const n = ((Math.atan2(b, a) / PI2) * 28 + 28) % 28, k = Math.floor(n), e = mn(n - k, k + 1 - n) * 0.85; S.m = STONE; S.v = (h2(k, 1, 181) - 0.5) * 0.9 + (e < 0.03 || PIT + 0.46 - r < 0.03 ? -1.2 : r < PIT + 0.05 ? 1 : 0.2); S.lit = 4.8 + S.v; return;
+  }
+  if (r > DECK - 0.34) { S.m = IRON; const n = (Math.atan2(b, a) / PI2) * 96 + 96, f = n - Math.floor(n); S.v = DECK - r < 0.05 || r < DECK - 0.29 ? 1.1 : Math.hypot((f - 0.5) * 0.62, r - DECK + 0.17) < 0.05 ? 1.8 : 0; S.lit = 4.4 + S.v; return; }
+  if (side < 0.15) { S.m = IRON; const n = r / 0.55, f = n - Math.floor(n); S.v = side > 0.115 ? 0.9 : Math.hypot((f - 0.5) * 0.55, side - 0.02) < 0.045 ? 1.8 : -0.1; S.lit = 4.4 + S.v; return; }
+  const w = 0.37, j = Math.floor(p / w), f = p / w - j, wide = j * w * 0.268, long = mx(0.9, wide > 1.5 ? wide * 0.72 : 9), o = h2(j, i, 182) * long, k = Math.floor((u + o + 20) / long), g = (u + o + 20) / long - k;
+  S.cx = C + Math.cos(((i + 0.5 - 0.5 + 0) / 12) * PI2 + 0) * 0 + x - u * 0; S.cx = NaN;
+  { // (a board's own middle, as the lamps' pools go board by board)
+    const m = PI2 * (i / 12) - PI2 / 24 + PI2 / 24, um = mx(-wide, mn(wide, (k + 0.5) * long - o - 20)), pm = (j + 0.5) * w; S.cx = C + Math.cos(m) * pm - Math.sin(m) * um; S.cy = C + Math.sin(m) * pm + Math.cos(m) * um; }
+  const s = h2(j * 7 + k, i, 183);
+  S.v = f < 0.075 || g * long < 0.035 ? -1.9 : (s - 0.5) * 0.9 + (f > 0.88 ? 0.35 : 0) + (noise(u * 1.1 + j * 9, f * 1.6 + i, 184) > 0.66 ? -0.55 : 0) + (noise(x * 0.5, y * 0.5, 185) - 0.5) * 0.7 - (s > 0.93 ? 0.8 : 0);
+  // (two nails at each end of a board)
+  if (g * long > 0.08 && g * long < 0.13 && ab(ab(f - 0.5) - 0.24) < 0.06) S.v = -2.2;
+  S.lit = 4.3 + S.v * 0.9;
+}
+function floorSkin(x: number, y: number): void {
+  boards(x, y);
+  const dx = x - RING.x, dy = y - RING.y, q = Math.hypot(dx, dy);
+  if (q < 2.8) { // (the wordsmith's ring: a round of stone let into the boards)
+    const n = Math.floor(q / 0.66), t = ((Math.atan2(dy, dx) / PI2) * mx(1, n * 7) + 20) % mx(1, n * 7), e = mn(ab(q - RING.r0), ab(q - RING.r1)), joint = mn(ab(q - Math.round(q / 0.66) * 0.66), n ? (mn(t % 1, 1 - (t % 1)) * q * PI2) / (n * 7) : 9) < 0.028;
+    S.m = q > 2.7 ? IRON : FLAG; S.cx = NaN; S.v = q > 2.7 ? 0.8 : (h2(n, Math.floor(t), 186) - 0.5) * 0.7 - (joint ? 1.2 : 0); S.lit = 4.4 + S.v;
+    if (e < 0.045) { S.m = STONE; S.row = 4; S.glow = e < 0.022 ? 8 : 7; return; }
+    if (joint && q < RING.r1) { S.m = STONE; S.row = 4; S.glow = q > 1.35 ? 6 : q > 0.75 ? 5 : 4; return; }
+    if (q > RING.r0 && q < RING.r1) { const a = (Math.atan2(dy, dx) / PI2) * 14 + 14, m = Math.floor(a), u = ((a - m - 0.5) * PI2 * 2.27) / 14; if (sign(m * 3, u / 0.16, (q - 2.27) / 0.17, 0.2)) { S.m = STONE; S.row = 4; S.glow = 7; } }
+  }
+}
+const SKIN: Skin = { ...TOWN, floor: (x, y) => floorSkin(x, y), hole, foot: () => -1, air: () => false,
+  stone: (px, py, pz, u, nx, ny, nz, what) => TOWN.stone(px, py, pz, u, nx, ny, nz, what) };
+
+/** THE GATE to the next endless level: two posts of stone bound in iron, a great beam, three sockets in it for the words (rim.gd `sockets`), the dark between with a grating of cold light. */
+export const GATE = { x: 8.5, y: 6.5 }, SOCKETS = [-0.64, 0.05, 0.74], SOCKET_Z = 3.1;
+function gate(): void {
+  const put = at(GATE.x, GATE.y);
+  put((a, b, z) => mn(mx(ab(ab(a) - 1.16) - 0.27, ab(b) - 0.3, z - 2.7), mx(ab(ab(a) - 1.16) - 0.36, ab(b) - 0.38, z - 0.24), mx(ab(a) - 1.52, ab(b) - 0.28, ab(z - 3.08) - 0.38 - 0.12 * mx(0, 1 - ab(a) / 1.5)), mx(ab(a) - 0.9, ab(b) - 0.2, ab(z - 2.62) - 0.2, 0.88 - Math.hypot(a, mx(0, z - 1.78)))), STONE, 1.55, 3.6, { ry: 0.4, v: (a, b, z) => (z > 0.26 && z < 2.68 && ab(((z + 0.42) % 0.84) - 0.42) < 0.05 && ab(ab(a) - 1.16) < 0.28 ? ((S.m = IRON), 0.8) : b > 0.26 && SOCKETS.some((c) => ab(Math.hypot(a - c, z - SOCKET_Z) - 0.17) < 0.045) ? ((S.m = IRON), 1.2) : b > 0.26 && SOCKETS.some((c) => Math.hypot(a - c, z - SOCKET_Z) < 0.13) ? -3 : 0.2) });
+  // (its two leaves of iron stand open; between them nothing but the dark)
+  put((a, b, z) => mx(ab(a) - 0.9, ab(b + 0.12) - 0.05, z - 2.66, Math.hypot(a, mx(0, z - 1.78)) - 0.9), IRON, 0.95, 2.7, { ry: 0.3, d: -0.02, v: (a, _b, z) => (ab(a) < 0.03 ? -1 : ab(((a / 0.3 + 20.5) % 1) - 0.5) < 0.14 || ab(((z / 0.6 + 20) % 1) - 0.5) < 0.06 ? -0.8 : -3.6) });
+  for (const s of [-1, 1]) { lantern(GATE.x + s * 1.16, GATE.y + 0.46, 1.85, 0.02); A.lamp(GATE.x + s * 1.16, GATE.y + 0.85, 1.7, 3.6, 0.95, { fall: 2.4, dark: true }); }
+}
+/** THE RECORD STONE: a slab as tall as the gate's posts, a line cut round it, room for a notch to every endless level (cut by godot, rim_anew.gd). */
+export const RECORD = { x: 5.5, y: 9.5 }, TROPHIES = { x: 11.5, y: 5.5 }, MOUNTS = [-1.02, -0.34, 0.34, 1.02];
+function record(): void {
+  at(RECORD.x, RECORD.y)((a, b, z) => mn(mx(ab(a) - 0.4, ab(b) - 0.17, z - 1.9 + 0.5 * mx(0, ab(a) - 0.12)), mx(ab(a) - 0.49, ab(b) - 0.29, z - 0.2)), STONE, 0.52, 1.95, { ry: 0.32, v: (a, b, z) => { const e = mn(0.4 - ab(a), 1.84 - z - 0.5 * mx(0, ab(a) - 0.12), z - 0.28); return b > 0.15 && z > 0.22 ? (ab(e - 0.07) < 0.014 ? -1.8 : e > 0.07 ? 1.2 + (noise(a * 8, z * 5, 187) - 0.5) * 0.7 : 0.3) : 0.1; } });
+}
+/** THE TROPHIES: a low wall of timber and iron, four mounts for the shards of the tablet. */
+function trophies(): void {
+  at(TROPHIES.x, TROPHIES.y)((a, b, z) => mn(mx(ab(a) - 1.42, ab(b) - 0.13, z - 1.28), mx(ab(ab(a) - 1.42) - 0.09, ab(b) - 0.18, z - 1.44), mx(ab(a) - 1.5, ab(b) - 0.21, ab(z - 1.3) - 0.05), mx(ab(a) - 1.48, ab(b) - 0.24, z - 0.16)), WOOD, 1.55, 1.5, { ry: 0.28, v: (a, b, z) => { if (b > 0.1 && z > 0.3 && z < 1.2) for (const c of MOUNTS) { const u = ab(a - c), w = z - 0.78, q = mx(u - 0.21, ab(w) - 0.27, u + ab(w) * 0.75 - 0.33); if (q < 0) return q > -0.045 ? ((S.m = IRON), 1.2) : ((S.m = IRON), -2.6); } return ab(z - 1.3) < 0.055 || z < 0.16 ? 0.9 : ((a * 4.2 + 20) % 1) < 0.09 ? -1.6 : (h2(Math.floor(a * 4.2 + 20), 2, 188) - 0.5) * 0.9; } });
+}
+/** A rail of iron round the outside, low, posts at every other step; toward the eye too: it hides nobody. */
+function rail(): void {
+  const add = (o: Parameters<typeof A.add>[0]): ReturnType<typeof A.add> => A.add(o);
+  arc(DECK - 0.17, DECK - 0.11, 0.3, 0.62, 0, 360, IRON, { off: 0, add, cut: 7.5, stand: true, clear: true, f: (_u, _r, z) => mn(ab(z - 0.33), ab(z - 0.59)) - 0.024, v: () => -1.6 });
+  for (let i = 0; i < 48; i++) { const t = ((i + 0.5) / 48) * PI2, X = C + Math.cos(t) * (DECK - 0.14), Y = C + Math.sin(t) * (DECK - 0.14); at(X, Y)((a, b, z) => mn(mx(oct(a, b, 0.045), z - 0.62), Math.hypot(a, b, z - 0.66) - 0.07), IRON, 0.1, 0.74, { d: 0.02, clear: true }); }
+}
+/** The kerb round the pit: short posts of iron with a chain between, open where the tongue goes out. */
+function kerb(): void {
+  for (let i = 0; i < 20; i++) {
+    const t = (i / 20) * PI2, u = ((i + 1) / 20) * PI2, P = (q: number, r = PIT + 0.16): [number, number] => [C + Math.cos(q) * r, C + Math.sin(q) * r], [X, Y] = P(t), [U, V] = P(u), way = ab((((t - TONGUE.at) / PI2 + 1.5) % 1) - 0.5) * PI2, mid = ab((((t + PI2 / 40 - TONGUE.at) / PI2 + 1.5) % 1) - 0.5) * PI2;
+    if (way > 0.13) at(X, Y)((a, b, z) => mn(mx(oct(a, b, 0.06), z - 0.46), mx(oct(a, b, 0.09), z - 0.08), Math.hypot(a, b, z - 0.5) - 0.085), IRON, 0.12, 0.6, { v: (_a, _b, z) => (z > 0.42 ? 1 : 0), clear: true });
+    if (mid > 0.17) { const mxx = (X + U) / 2, my = (Y + V) / 2; at(mxx, my)((a, b, z) => { const L = Math.hypot(U - X, V - Y), s = (a * (U - X) + b * (V - Y)) / L, w = (b * (U - X) - a * (V - Y)) / L; return mx(Math.hypot(w, z - 0.44 + 0.16 * (1 - (2 * s / L) ** 2)) - 0.022 - 0.014 * Math.sin(s * 40), ab(s) - L / 2); }, IRON, ab(U - X) / 2 + 0.05, 0.5, { ry: ab(V - Y) / 2 + 0.05, z0: 0.2, clear: true, v: () => 0.6 }); }
+  }
+}
+/** THE GREAT CRANE over the shaft: its foot outside the rail, its arm of timber, a chain straight down into the dark, a cage of lamps on it below. */
+function crane(): void {
+  const F = [18.55, 4.85], TIP = [14.2, 10.2], dx = TIP[0] - F[0], dy = TIP[1] - F[1], L = Math.hypot(dx, dy), c = dx / L, s = dy / L, T = (f: F3): F3 => (x, y, z) => f((x - F[0]) * c + (y - F[1]) * s, (y - F[1]) * c - (x - F[0]) * s, z), H = 5.6;
+  A.add({ f: T((u, w, z) => mn(mx(ab(u) - 0.2, ab(w) - 0.2, z - H - 0.5), capsule(u, w, z, [0, 0, 3.4], [2.5, 0, H - 0.2], 0.12, 0.11), mx(ab(u) - 0.34, ab(w) - 0.34, z - 0.3))), m: T((u, w, z) => (z < 0.3 || ab(((z / 1.3) % 1) - 0.5) < 0.05 && mx(ab(u), ab(w)) < 0.24 ? IRON : WOOD)), stand: true, d: F[0] + F[1], clear: true, v: T((_u, _w, z) => (z < 0.3 ? 0.6 : 0)), box: [F[0] - 2.6, F[1] - 0.5, 0, F[0] + 0.5, F[1] + 2.8, H + 0.6] });
+  A.add({ f: T((u, w, z) => mn(mx(ab(w) - 0.13, ab(z - H) - 0.15, -1.6 - u, u - L - 0.25), capsule(u, w, z, [0, 0, H + 0.5], [L - 0.3, 0, H + 0.12], 0.032, 0.032), mx(Math.hypot(u - L, z - H) - 0.3, ab(w) - 0.09), mx(ab(u + 1.25) - 0.4, ab(w) - 0.36, ab(z - H + 0.1) - 0.42))), m: T((u, _w, z) => (Math.hypot(u - L, z - H) < 0.32 || u < -0.8 ? IRON : ab(((u / 1.7 + 9) % 1) - 0.5) < 0.035 ? IRON : WOOD)), stand: true, d: TIP[0] + TIP[1] - 0.4, clear: true, v: T((u, _w, z) => (z > H + 0.13 ? 1 : u < -0.8 ? -0.4 : 0.2)), box: [TIP[0] - 0.5, F[1] - 1.8, H - 0.6, F[0] + 1.6, TIP[1] + 0.5, H + 0.6] });
+  at(TIP[0], TIP[1])((a, b, z) => mx(oct(a, b, 0.036 + 0.022 * Math.sin(z * 22)), z - H + 0.2), IRON, 0.09, H - 0.2, { clear: true, safe: true, d: -0.2, v: () => 0.9 });
+}
+export const RIM_FOLK: [string, number, number][] = [['stranger', 4.5, 11.5], ['armourer', 17.5, 9.5], ['mystic', 18.5, 13.5], ['wordsmith', 10.5, 17.5]];
+export function layRim(layout: Layout): Pick<Laid, 'movers' | 'more'> {
+  A.setLight(-0.62, 1.15, 5.3, -5.2, 4.7);
+  A.colours(STUFFS, TORCH, day, { second: CYAN, secondMix: [0.6, 0.88] });
+  FIRES.length = 0; setRing(RING.x, RING.y);
+  const n = layout.w * layout.h, zero = new Array(n).fill(0), L = { ...layout, cut: zero, height: zero, stair: zero, tiles: layout.tiles.map((_t, c) => { const i = c % layout.w, j = Math.floor(c / layout.w); return Math.hypot(i + 0.5 - C, j + 0.5 - C) < DECK + 0.9 ? 1 : 0; }) } as Layout;
+  A.begin(L, SKIN, 0.3);
+  // THE LIGHT from far up the shaft: broad fields of it, board by board, none where a fire burns
+  const FIRE = [[7.5, 5.5, 2.2], [5.5, 7.5, 2.2], [15.5, 5.5, 2.4], [17.5, 16.5, 2.4], [14.5, 19.5, 2.4], [7.5, 17.5, 1.6], [18.4, 9, 4.4], [18.4, 13.8, 2.6], [12.5, 7.5, 1.2], [10.5, 17.5, 2.9]];
+  A.open({ x0: 0, y0: 0, x1: A.W, y1: A.H, f: (x0, y0) => { const a = S.cx, b = S.cy, m = S.m, v = S.v, l = S.lit; boards(x0, y0); const x = Number.isNaN(S.cx) ? x0 : S.cx, y = Number.isNaN(S.cx) ? y0 : S.cy; S.cx = a; S.cy = b; S.m = m; S.v = v; S.lit = l; if (noise(x * 0.2 + 4.1, y * 0.2, 189) + 0.2 * noise(x * 0.7, y * 0.7, 190) <= 0.6) return false; for (const [u, w, q] of FIRE) if (Math.hypot(x - u, y - w) < q) return false; return true; }, hull: () => false });
+  // WHAT ONE USES
+  for (const p of layout.props) if (['forge', 'rack', 'trough', 'anvil', 'armourer', 'mystic', 'tentTable', 'rug', 'wordsmith', 'runeSlab', 'runeRing', 'runeStone', 'stash', 'stranger', 'brazier'].includes(p.kind)) thing(p.kind, p.x, p.y);
+  waypoint(12.5, 7.5); gate(); record(); trophies(); kerb(); rail(); crane();
+  for (let q = 0; q < 28; q++) { const a = (q / 28) * PI2, b = ((q + 1) / 28) * PI2; A.vein({ ax: RING.x + Math.cos(a) * 2.3, ay: RING.y + Math.sin(a) * 2.3, bx: RING.x + Math.cos(b) * 2.3, by: RING.y + Math.sin(b) * 2.3, wa: 0.05, wb: 0.05, r: 1.5, k: 0.62, z: 0.05 }); }
+  A.vein({ ax: 10.4, ay: 18.5, bx: 10.6, by: 18.5, wa: 0.05, wb: 0.05, r: 1.4, k: 0.8, z: 0.8 });
+  // (where the map has the kept words' stand: tackle, a coil of rope on a chest; a lamp by the stranger and one by the record stone)
+  crate(7.45, 15.5, 0, 0.27, 0.1); at(7.45, 15.5)((a, b, z) => { const q = Math.hypot(a, b); return mn(Math.hypot(q - 0.2, z - 0.61) - 0.07, Math.hypot(q - 0.17, z - 0.72) - 0.065); }, CANVAS, 0.32, 0.85, { z0: 0.5, d: 0.02, v: (a, b) => (((Math.atan2(b, a) * 6 + 50) % 1) < 0.4 ? 0.8 : -1) });
+  // (the mystic's own goods, under his cloth)
+  crate(17.45, 12.4, 0, 0.27); crate(17.5, 12.42, 0.54, 0.2, 0.3); sack(18.5, 12.45, 0, 0.95); thing('barrel', 19.45, 12.45); sack(17.4, 13.3, 0, 0.75); crate(19.5, 13.35, 0, 0.24, 0.2);
+  for (const [x, y, z] of [[3.1, 10.35, 1.95], [4.75, 8.62, 1.5]]) { at(x, y)((a, b, h) => mn(mx(oct(a, b, 0.05), h - z - 0.42), mx(oct(a, b, 0.14 - h * 0.2), h - 0.3), capsule(a, b, h, [0, 0, z + 0.3], [0.34, 0.08, z + 0.38], 0.026, 0.024)), IRON, 0.45, z + 0.5, { safe: true, clear: true }); lantern(x + 0.34, y + 0.08, z, 0.02); A.lamp(x + 0.4, y + 0.12, z - 0.05, 4, 1.15, { fall: 2.6, dark: true }); }
+  void light; void TEAL; void PURPLE; void EMBER;
+  A.seal();
+  return { movers: [], more: { rows: A.rowsNow() } };
+}

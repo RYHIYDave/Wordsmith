@@ -41,4 +41,5 @@ for (const g of [1, 0]) for (let k = 0; k < HANDS; k++) {
 for (let q = 0; q < 8; q++) fs.rmSync(`${TMP}/pl_${tag}_${q}`);
 standIn(who);
 if (!args.includes('--bare')) people(rgba, D, w, h, X0, Y0, MAIN[who].folk as [Folk, number, number][], [cx, cy]);
-fs.writeFileSync(out, encodePng(w, h, rgba)); console.log(out, 'colours', T.map((t) => t.length).join(' and '));
+let bare = 0; for (let n = 0; n < w * h; n++) if (!rgba[n * 4 + 3]) bare++;
+fs.writeFileSync(out, encodePng(w, h, rgba)); console.log(out, `${bare} dots with nothing painted,`, 'colours', T.map((t) => t.length).join(' and '));
