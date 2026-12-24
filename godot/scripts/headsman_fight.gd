@@ -45,13 +45,14 @@ const DARK_FOR := 4.0
 const DASH_EVERY := 13.0
 const WALL_UP := 45.0     # how high the battlements before the yard are, game pixels
 const DECK_UP := 20.0     # his scaffold's boards
-## (borrowed sounds, each behind a name of its own: [file, decibels])
-const SOUNDS := {"stroke": ["atkSteel", -7.5], "break": ["shatter", -7.0], "wood": ["break_wood", -2.0], "kick": ["break_wood", -9.0], "bite": ["atkBite", -10.0],
-	"bitten": ["break_bone", -8.0], "up": ["lunge", -10.0], "leap": ["gust", -7.0], "land": ["explode", -5.0], "hone": ["headsman_hone", -9.5], "white": ["notch", -6.0], "cast": ["whirl", -5.0], 
-	"catch": ["atkShield", -8.0], "miss": ["punchWhoosh", -6.0], "stuck": ["atkShield", -4.0], "claw": ["punchWhoosh", -8.0], "neck": ["gust", -3.0], "gallows": ["slab_quake", 0.0], "end": ["monster_die", -4.0]}
-
-## (his own sounds, `<name>_1.mp3`, at 0 dB: each is played in the place of the borrowed one as soon as its file lies there)
-const OWN := {"stroke": "headsman_swing", "land": "headsman_stone", "break": "headsman_chip", "wood": "headsman_beam", "kick": "headsman_basket", "bite": "headsman_teeth", "cast": "headsman_round", "neck": "headsman_neck", "gallows": "headsman_gallows", "end": "headsman_coat"}
+## HIS SOUNDS (assets/sound, `<name>_1.mp3` and on; [name, decibels]): his own, which carry their level (0 dB), and a few of the game's made softer for him.
+const SOUNDS := {"stroke": ["headsman_swing", 0.0], "land": ["headsman_stone", 0.0], "break": ["headsman_chip", 0.0], "wood": ["headsman_beam", 0.0], "tear": ["headsman_tear", 0.0], "kick": ["headsman_basket", 0.0],
+	"bite": ["headsman_teeth", 0.0], "bitten": ["break_bone", -8.0], "up": ["headsman_up", -11.0], "leap": ["headsman_gust", -8.0], "hone": ["headsman_whet", -11.5], "white": ["headsman_white", -9.0],
+	"cast": ["headsman_round", 0.0], "catch": ["headsman_catch", -14.0], "claw": ["headsman_fist", -9.0], "miss": ["headsman_fist", -7.0], "neck": ["headsman_neck", 0.0], "gallows": ["headsman_gallows", 0.0], "end": ["headsman_death", 0.0], "coat": ["headsman_coat", 0.0],
+	"cry": ["headsman_cry", -1.9], "pain": ["headsman_pain", 0.0], "spit": ["headsman_spit", 0.0]}
+## And while he fights, the rest of what is heard a little under him (sfx.gd `mix`: [another sound in its place or "", decibels more, once only]; null: not at all).
+const MIX := {"step_stone": ["", -5.0], "swing": ["", -1.0], "hit": ["", -1.0], "dodge": ["", -1.0], "lunge": ["", -1.0], "crit": ["", -1.0], "hurt": ["", -1.0], "slam": ["", -3.0], "gate_rise": ["headsman_gate", -6.0]}
+const MIX_DEAD := {"slam": ["headsman_step", -10.0, true], "rare": null}
 
 var fx = null
 var begun_here := false
@@ -137,7 +138,9 @@ const LIGHT := """
 	k = floor(k * 6.0 + 0.5) / 6.0;
 	// (his red stays red in it: a colour takes less of the cold than what is black or grey)
 	float strong = l - min(c.r, min(c.g, c.b));
-	c.rgb += vec3(0.60, 0.74, 1.0) * k * (0.07 + 0.66 * l * (1.0 - 0.6 * l)) * (1.0 - min(0.86, 1.5 * strong));
+	// (and steel is lifted within its own tones, or its marks would drown in it)
+	c.rgb *= 1.0 + 0.24 * k * smoothstep(0.12, 0.4, l) * (1.0 - smoothstep(0.6, 0.9, l)) * (1.0 - min(0.86, 1.5 * strong));
+	c.rgb += vec3(0.60, 0.74, 1.0) * k * (0.055 + 0.36 * l * (1.0 - l) * (1.0 - l)) * (1.0 - min(0.86, 1.5 * strong));
 	if (full(q - ivec2(1, 3), cell) && !full(q - ivec2(2, 6), cell)) c.rgb = mix(c.rgb, vec3(0.62, 0.76, 0.98), 0.62);
 	else if (full(q - ivec2(2, 6), cell) && !full(q - ivec2(3, 8), cell)) c.rgb = mix(c.rgb, vec3(0.40, 0.52, 0.80), 0.34);
 	COLOR = c * tint;
@@ -269,6 +272,7 @@ func _begin(m) -> void:
 	begun_here = true
 	if fx == null:
 		_lay(m)
+	m.mgr.sfx.mix = MIX.duplicate()
 	next_in = 1
 	for k in ["heads", "leap", "axe", "neck"]:
 		last[k] = -1000.0
@@ -336,15 +340,24 @@ func died(m) -> void:
 	act = null
 	fx.over()
 	snd(m, "end")
+	snd_in(m, "coat", 1.15)
+	m.mgr.sfx.mix.merge(MIX_DEAD, true)
 
 
 func snd(m, name: String, more := 0.0) -> void:
-	if OWN.has(name) and not m.mgr.sfx._takes_of(OWN[name]).is_empty():
-		m.mgr.sfx.play(OWN[name], more)
-		return
 	var s: Array = SOUNDS[name]
-	if s[1] > -60.0:
-		m.mgr.sfx.play(s[0], s[1] + more)
+	m.mgr.sfx.play(s[0], s[1] + more)
+
+
+## A sound of his `secs` from now.
+func snd_in(m, name: String, secs: float) -> void:
+	m.get_tree().create_timer(secs, false).timeout.connect(func(): snd(m, name) if is_instance_valid(m) else null)
+
+
+## (monsters.gd wake) His own voice as he is woken, and no roar; in his entrance the scene has it.
+func wake_voice(m) -> void:
+	if m.cine == null or not is_instance_valid(m.cine):
+		snd(m, "cry")
 
 
 # --- each moment ------------------------------------------------------------------------------------------------------------------------------------------
@@ -564,7 +577,7 @@ func _on_stroke(m, _dt: float, t: float, at: Callable, hero) -> void:
 	var s: Dictionary = STROKE_D if act["id"] == "strokeD" else STROKE
 	if t < s["lock"]:
 		_look(m, hero.world + _speed_of_hero * 0.16 - m.world)
-	if at.call(float(s["blow"]) - 0.08):
+	if at.call(float(s["blow"]) - 0.14):
 		snd(m, "stroke")
 	if t >= float(s["blow"]) - 0.03 and t <= s["done"] and not act["hit"].has("stroke"):
 		# (the blade comes down before him, then goes on through to his left: what it strikes is where it is)
@@ -606,7 +619,7 @@ func _stone(m, at: Vector2) -> void:
 	shine = 0.0
 	fx.broken(at)
 	# (heard after the blow, not in it)
-	m.get_tree().create_timer(0.24, false).timeout.connect(func(): snd(m, "break") if is_instance_valid(m) else null)
+	snd_in(m, "break", 0.29)
 
 
 ## His edge is in wood: he hauls at it.
@@ -692,7 +705,7 @@ func _on_kick(m, _dt: float, t: float, at: Callable, hero) -> void:
 		for i in int(HEADS["n"]):
 			var a := TAU * i / float(HEADS["n"]) + randf_range(-0.4, 0.4)
 			var land := _floor_near(m, hero.world + Vector2.from_angle(a) * randf_range(1.6, 2.6))
-			var q = Head.make(m, bk["at"], land, 0.42 + 0.09 * i)
+			var q = Head.make(m, bk["at"], land, 0.42 + 0.09 * i, i)
 			if q != null:
 				heads.append(q)
 	if t >= KICK["long"]:
@@ -891,8 +904,9 @@ func _on_sit(m, dt: float, t: float, _at: Callable, hero) -> void:
 func _on_cast(m, _dt: float, t: float, at: Callable, hero) -> void:
 	if t < 0.4:
 		_look(m, hero.world - m.world)
-	if at.call(AXE["cast"]):
+	if at.call(float(AXE["cast"]) - 0.05):
 		snd(m, "cast")
+	if at.call(AXE["cast"]):
 		fx.throw_axe(m.world + m.face * 1.6, room, AXE["round"])
 	if t >= 0.74:
 		act = {"i": 0, "id": "chase", "t": 0.0, "hand": 1, "hit": {}, "claw": 0.25}
@@ -972,7 +986,9 @@ func _on_caught(m, _dt: float, t: float, _at: Callable, _hero) -> void:
 		_stand(m, 0.1)
 
 
-func _on_miss(m, _dt: float, t: float, _at: Callable, _hero) -> void:
+func _on_miss(m, _dt: float, t: float, at: Callable, _hero) -> void:
+	if at.call(0.35):
+		snd(m, "spit")
 	if t >= 0.8:
 		act = {"i": 0, "id": "home", "t": 0.0, "hand": 1, "hit": {}, "to": fx.post_stand, "flow": m.mgr.flow_to(fx.post_stand)}
 
@@ -980,11 +996,16 @@ func _on_miss(m, _dt: float, t: float, _at: Callable, _hero) -> void:
 ## He runs for it where it stands in the gallows' post.
 func _on_home(m, dt: float, t: float, _at: Callable, _hero) -> void:
 	var d: Vector2 = (act["to"] as Vector2) - m.world
+	# (heard a fifth of a second before it is out)
+	if d.length() < 0.35 + float(AXE["fetch"]) * 0.2 and not act.has("torn"):
+		act["torn"] = true
+		snd(m, "tear")
 	if d.length() < 0.35 or t > 3.4:
 		_look(m, fx.post - m.world)
 		fx.axe = {}
 		fx.splinters(fx.post, 0.6)
-		snd(m, "wood")
+		if not act.has("torn"):
+			snd(m, "tear")
 		act = {"i": 0, "id": "caught", "t": 0.0, "hand": 1, "hit": {}}
 		return
 	var way: Vector2 = d.normalized() if d.length() < 1.8 else m.mgr.flow_dir(m.world, act["flow"])
@@ -997,7 +1018,9 @@ func _on_neck(m, dt: float, t: float, at: Callable, hero) -> void:
 	if t < NECK["lock"]:
 		_look(m, hero.world - m.world)
 	fx.thread(clampf(t / float(NECK["from"]), 0.0, 1.0) if t < NECK["to"] else 0.0)
-	if at.call(float(NECK["from"]) - 0.05):
+	if at.call(float(NECK["from"]) - 0.6):
+		snd(m, "cry")
+	if at.call(float(NECK["from"]) - 0.47):
 		snd(m, "neck")
 	if t >= NECK["from"] and t <= NECK["to"] and not act["hit"].has("neck"):
 		# (from his right round before him to far behind his left: it strikes as it passes; right behind him it does not come)
@@ -1022,10 +1045,11 @@ func _on_neck(m, dt: float, t: float, at: Callable, hero) -> void:
 		var p := Vector2(maxf(room.position.x + 3.8, m.world.x - 2.6 * dt), m.world.y)
 		if _walkable(m, p):
 			m.world = p
+	if act.has("gallows") and at.call(1.2):
+		snd(m, "gallows")
 	if act.has("gallows") and t >= 1.08 + 0.52:
 		used["gallows"] = 1
 		fx.gallows_down()
-		snd(m, "gallows")
 		hero.kick(9.0)
 		m.damage(maxf(1.0, m.max_life * float(GALLOWS["share"])), "phys", false, true)
 		if m.dead:
@@ -1042,7 +1066,9 @@ static func _under_it(hero) -> bool:
 	return hero._act == "lunge" or hero._invuln > 0.0 or (hero.roll != null and hero.roll.active())
 
 
-func _on_under(m, _dt: float, t: float, _at: Callable, _hero) -> void:
+func _on_under(m, _dt: float, t: float, at: Callable, _hero) -> void:
+	if at.call(0.35):
+		snd(m, "pain")
 	if t >= GALLOWS["secs"]:
 		fx.axe = {}
 		snd(m, "catch")

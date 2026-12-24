@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import path from 'node:path';
 import { Px } from '../src/engine/px';
 import { Solid7 } from '../src/art/anew_solid';
-import { EDGE, EDGE_COLOURS, HF_CANVAS, HF_LISTS, HF_MOVES, axeAlone, axeSpun, basket, paintHfAt, paintThing, skull } from '../src/art/headsman_anew_fight';
+import { EDGE, EDGE_COLOURS, HF_CANVAS, HF_LISTS, HF_MOVES, axeAlone, axeSpun, basket, paintHfAt, paintThing, head } from '../src/art/headsman_anew_fight';
 import { norm } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
 import { encodePng } from './png.mjs';
@@ -91,12 +91,14 @@ writeFileSync(path.join(dir, `${NAME}_points.json`), JSON.stringify(points));
 const ink = new Uint8Array(1024); INK.forEach((c, i) => { ink.set([c & 255, (c >> 8) & 255, (c >> 16) & 255, c >>> 24], (i + 1) * 4); });
 writeFileSync(path.join(dir, `${NAME}_ink.png`), encodePng(256, 1, Buffer.from(ink)));
 // --- his heads: a small monster's own figure, in its own colours
-const HEADS: Record<string, { n: number; fps: number; make: (i: number) => Solid7 }> = {
-  idle: { n: 2, fps: 5, make: (i) => { const b = new Solid7(); skull(b, [0, 0, 11], norm([1, 0, 0.12]), [0, 0, 1], 11, i ? 0.25 : 0.7, 0, i); return b; } },
-  walk: { n: 6, fps: 14, make: (i) => { const b = new Solid7(), u = i / 6, z = 11 + 15 * Math.sin(Math.PI * u), tip = [0.3, 0.45, 0.2, -0.1, -0.35, -0.15][i]; skull(b, [0, 0, z], norm([1, 0, tip]), [-tip, 0.12 * Math.sin(u * 6.28), 1], 11, [0.2, 0.7, 1, 1, 0.6, 0.1][i], 1, i); return b; } },
-  bite: { n: 2, fps: 9, make: (i) => { const b = new Solid7(); skull(b, [0, 0, 11], norm([1, 0, i ? 0.3 : -0.1]), [i ? 0.3 : -0.2, 0.2, 1], 11, i ? 0.7 : 0.2, 2, i); return b; } },
-  fly: { n: 6, fps: 18, make: (i) => { const b = new Solid7(), a = (i / 6) * Math.PI * 2; skull(b, [0, 0, 24], norm([Math.cos(a), 0, Math.sin(a)]), [-Math.sin(a), 0, Math.cos(a)], 11, 0.9, 3, i); return b; } },
-};
+const MADE = (who: number): Record<string, { n: number; fps: number; make: (i: number) => Solid7 }> => ({
+  idle: { n: 2, fps: 5, make: (i) => { const b = new Solid7(); head(b, [0, 0, 12], norm([1, 0, 0.12]), [0, 0, 1], 11.5, i ? 0.25 : 0.7, who, 0, i ? 0 : 2); return b; } },
+  walk: { n: 6, fps: 14, make: (i) => { const b = new Solid7(), u = i / 6, z = 12 + 15 * Math.sin(Math.PI * u), tip = [0.3, 0.45, 0.2, -0.1, -0.35, -0.15][i]; head(b, [0, 0, z], norm([1, 0, tip]), [-tip, 0.12 * Math.sin(u * 6.28), 1], 11.5, [0.2, 0.7, 1, 1, 0.6, 0.1][i], who); return b; } },
+  bite: { n: 2, fps: 9, make: (i) => { const b = new Solid7(); head(b, [0, 0, 12], norm([1, 0, i ? 0.3 : -0.1]), [i ? 0.3 : -0.2, 0.2, 1], 11.5, i ? 0.8 : 0.1, who); return b; } },
+  fly: { n: 6, fps: 18, make: (i) => { const b = new Solid7(), a = (i / 6) * Math.PI * 2; head(b, [0, 0, 24], norm([Math.cos(a), 0, Math.sin(a)]), [-Math.sin(a), 0, Math.cos(a)], 11.5, 0.9, who); return b; } },
+});
+// (three men's heads: `walk`, `walk1`, `walk2`)
+const HEADS = Object.fromEntries([0, 1, 2].flatMap((w) => Object.entries(MADE(w)).map(([l, h]) => [w ? l + w : l, h] as const)));
 {
   const H = Object.keys(HEADS), pics: { si: number; li: number; i: number; w: number; h: number; ax: number; ay: number; b: Buffer }[] = [];
   ORDER.forEach((s, si) => H.forEach((l, li) => { for (let i = 0; i < HEADS[l].n; i++) { const p = paintThing(HEADS[l].make(i), s), c = cut(p.px); pics.push({ si, li, i, w: c.w, h: c.h, ax: p.ax - c.x0, ay: p.ay - c.y0, b: c.b }); } }));

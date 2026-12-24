@@ -850,7 +850,10 @@ func wake(m: Monster) -> void:
 	if m.chained == 1:
 		return
 	var voice: String = Monster.VOICE.get(m.kind, "")
-	if m.boss and Monster.BOSS_VOICE.has(m.kind):
+	if m.h2 != null and m.h2.has_method("wake_voice"):
+		# (one with a voice of his own: headsman_fight.gd)
+		m.h2.wake_voice(m)
+	elif m.boss and Monster.BOSS_VOICE.has(m.kind):
 		# (a boss who roars: his own roar as the fight begins: game.ts wakeUp)
 		sfx.play(str(Monster.BOSS_VOICE[m.kind]) + "_roar")
 	elif m.kind == "stoker" and sfx.new_on():

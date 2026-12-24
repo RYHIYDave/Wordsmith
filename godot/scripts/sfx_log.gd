@@ -65,17 +65,17 @@ func _note(name: String, p: AudioStreamPlayer, db: float) -> void:
 
 
 func play(name: String, volume_db := 0.0) -> void:
-	var n: int = played.get(name, 0)
+	var n := _next
 	var next: AudioStreamPlayer = _voices[_next]
 	var left := next.stream.get_length() - next.get_playback_position() if next.playing and next.stream != null else 0.0
 	var was: String = next.stream.resource_path.get_file() if next.stream != null else ""
 	super(name, volume_db)
-	if int(played.get(name, 0)) == n:
+	if _next == n:
 		unheard[name] = int(unheard.get(name, 0)) + 1
 		return
 	if AIR.has(name) or name.begins_with("amb_"):
 		last_player.bus = &"AirOut"
-	_note(name, last_player, volume_db)
+	_note(last_player.stream.resource_path.get_file().get_basename().rstrip("0123456789").trim_suffix("_"), last_player, last_player.volume_db)
 	if left > 0.05:
 		log[-1]["cuts"] = [was, snappedf(left, 0.01)]
 

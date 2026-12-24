@@ -140,6 +140,8 @@ func _among(fn: Callable, z := 0, mat: Material = null) -> Node2D:
 
 
 func _exit_tree() -> void:
+	if boss != null and is_instance_valid(boss) and boss.mgr != null and boss.mgr.sfx != null:
+		boss.mgr.sfx.mix = {}
 	for n in _own:
 		if is_instance_valid(n):
 			n.queue_free()
@@ -339,6 +341,8 @@ func _process(dt: float) -> void:
 		return
 	clock += dt
 	# (the picture stays on his end)
+	if _over and boss._dead_for > 6.0 and not boss.mgr.sfx.mix.is_empty():
+		boss.mgr.sfx.mix = {}
 	if _over and boss._dead_for < 3.6 and boss.mgr != null and boss.mgr.hero != null and is_instance_valid(boss.mgr.hero):
 		h2._look_on(boss, boss.mgr.hero, dt)
 	_pulse = maxf(0.0, _pulse - dt * 1.8)
@@ -377,7 +381,7 @@ func _process(dt: float) -> void:
 				if t >= 0.26:
 					axe = {"how": "stuck", "t": 0.0, "at": post}
 					splinters(post, 1.0)
-					h2.snd(boss, "stuck")
+					h2.snd(boss, "wood")
 	if _fell >= 0.0:
 		_fell += dt
 		if _fell < 0.75:

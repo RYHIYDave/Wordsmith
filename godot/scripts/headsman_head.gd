@@ -20,12 +20,13 @@ var to := Vector2.ZERO
 var secs := 0.5
 var up := 0.0
 var quiet := false
+var who := 0
 var snap := 0.0
 var _off := Vector2.ZERO
 var _uses := 0
 
 
-static func make(m, at: Vector2, land: Vector2, long: float):
+static func make(m, at: Vector2, land: Vector2, long: float, man := 0):
 	var art = m.h2.figure(m, FIGURE)
 	if art == null:
 		return null
@@ -34,6 +35,7 @@ static func make(m, at: Vector2, land: Vector2, long: float):
 	q.setup({"kind": FIGURE, "id": 200000 + randi() % 90000, "x": at.x, "y": at.y, "fx": 1.0, "fy": 0.0, "r": 0.3, "life": 50.0, "maxLife": 50.0, "dmgMin": 1.0, "dmgMax": 1.0, "speed": PACE, "packId": -9, "boss": false, "name": "Head"}, DEF, art)
 	q.h2 = load("res://scripts/headsman_head.gd").new()
 	q.h2.boss = m
+	q.h2.who = man % 3
 	q.h2.from = at
 	q.h2.to = land
 	q.h2.secs = long
@@ -53,7 +55,8 @@ func lift(_m) -> float:
 
 
 func shown(m) -> Dictionary:
-	var l: String = {"flung": "fly", "flies": "fly", "hops": "walk", "holds": "bite", "lies": "idle"}[how]
+	# (which of the three men it was: `walk`, `walk1`, `walk2`)
+	var l: String = {"flung": "fly", "flies": "fly", "hops": "walk", "holds": "bite", "lies": "idle"}[how] + (str(who) if who > 0 else "")
 	return {"list": l, "i": int(t * m.art.fps(l)) % m.art.count(0, l) if how != "lies" else 1}
 
 

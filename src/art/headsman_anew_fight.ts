@@ -51,18 +51,31 @@ export function onBlade(a: Axe, y: number, u: number): V3 {
   const eye = at3(a.butt, a.pt, AXE2_LEN - 4), root = y > 0 ? 11 : 14, far = y > 0 ? AXE_TOP : AXE_LOW, h = y * (root + (far - root) * u ** (y > 0 ? 1.1 : 2.3));
   return at3(eye, a.out, 2.4 + (36 - 2.6 * y * y - 2.4) * u, a.pt, h);
 }
+/** Where its ground edge has been knocked out: two notches, one large, one small (`y` along the edge, how wide, how deep). */
+const NOTCH: readonly (readonly [number, number, number])[] = [[-0.34, 0.1, 0.17], [0.4, 0.085, 0.13]];
+const notched = (y: number): number => NOTCH.reduce((d, [at, w, k]) => Math.max(d, k * Math.max(0, 1 - Math.abs(y - at) / w)), 0);
+const RUST = ramp7('#120a1c', '#261326', '#3e1e28', '#5c302c', '#7c4636', '#9a6044', '#b47e5c');
 function hisAxe(b: Solid7, a: Axe): void {
-  const n = norm(cross(a.pt, a.out)), steel = b.stuff({ ramp: STEEL, gain: 0.95, lift: -0.04, whole: 6, least: 2 }), iron = b.stuff({ ramp: IRON, gain: 1.3, lift: -0.06, gloss: 0.9, shine: 1, bold: 1.2 });
+  const n = norm(cross(a.pt, a.out)), dark = b.stuff({ ramp: STEEL, gain: 0.8, lift: -0.13 }), ground = b.stuff({ ramp: STEEL, gain: 0.9, lift: 0.14, gloss: 0.9, shine: 1 }), iron = b.stuff({ ramp: IRON, gain: 1.2, lift: -0.16, gloss: 0.92, shine: 1, bold: 1.2 }), rust = b.stuff({ ramp: RUST, gain: 0.9, lift: 0.02 });
   const edges = EDGE_COLOURS.map((c) => b.stuff({ ramp: Array.from({ length: 7 }, () => c), takes: 0, glows: true, bold: 1.9 }));
-  const N = 24, Y = (j: number): number => (j / N) * 2 - 1, U = [0, 0.42, 0.76, 0.915];
-  const P = (j: number, u: number, side: number): V3 => at3(onBlade(a, Y(j), u), n, side * (3.4 - 2.7 * u)), E = (j: number): V3 => onBlade(a, Y(j), 1);
+  // (forged: a dark body beaten in flat facets, one blow beside the other; rust creeping out from the socket; then the broad ground bevel, and the edge)
+  const N = 32, Y = (j: number): number => (j / N) * 2 - 1, U = [0, 0.09, 0.19, 0.3, 0.42, 0.54, 0.66, 0.77, 0.915];
+  const P = (j: number, u: number, side: number): V3 => at3(onBlade(a, Y(j), u - (u > 0.9 ? notched(Y(j)) : 0)), n, side * (3.4 - 2.7 * u)), E = (j: number): V3 => onBlade(a, Y(j), 1 - notched(Y(j)));
   for (const side of [1, -1]) for (let j = 0; j < N; j++) {
-    for (let i = 0; i < 3; i++) { const p = P(j, U[i], side), q = P(j, U[i + 1], side), r = P(j + 1, U[i + 1], side), t = P(j + 1, U[i], side), no = mul(n, side), dk = [-0.06, 0.03, 0.2][i]; b.tri('hblade', steel, p, q, r, dk, -1, undefined, no); b.tri('hblade', steel, p, r, t, dk, -1, undefined, no); }
+    for (let i = 0; i < 8; i++) {
+      const p = P(j, U[i], side), q = P(j, U[i + 1], side), r = P(j + 1, U[i + 1], side), t = P(j + 1, U[i], side), no = mul(n, side), bevel = i === 7;
+      // (a hammer mark covers some three by two of them, each beaten a little otherwise; a few struck deep)
+      const mark = hash(Math.floor((j + (i >> 1) * 1.7) / 3), i >> 1, side + 5), deep = mark > 0.8 ? -0.24 : mark < 0.2 ? 0.17 : (mark - 0.5) * 0.16, stain = hash(j >> 1, i, 11 + side) < 0.95 - U[i] * 3.6;
+      const dk = bevel ? (j % 5 === 2 ? 0.1 : 0.02) : deep - 0.05 * (1 - U[i]);
+      const m = bevel ? ground : stain ? rust : dark;
+      b.tri('hblade', m, p, q, r, dk, -1, undefined, no); b.tri('hblade', m, p, r, t, dk, -1, undefined, no);
+    }
     b.quad('hedge', edges[Math.min(EDGE - 1, Math.floor((j / N) * EDGE))], P(j, 0.915, side), E(j), E(j + 1), P(j + 1, 0.915, side));
   }
-  for (const j of [0, N]) for (const [u0, u1] of [[0, 0.42], [0.42, 0.915]]) b.quad('hblade', steel, P(j, u0, 1), P(j, u1, 1), P(j, u1, -1), P(j, u0, -1), j ? 0.1 : -0.1);
+  for (const j of [0, N]) for (const [u0, u1] of [[0, 0.42], [0.42, 0.915]]) b.quad('hblade', ground, P(j, u0, 1), P(j, u1, 1), P(j, u1, -1), P(j, u0, -1), j ? 0.1 : -0.1);
   const eye = at3(a.butt, a.pt, AXE2_LEN - 4);
   b.block('mhead', iron, at3(eye, a.out, -0.2, a.pt, -1), mul(a.out, 4.0), mul(n, 3.8), mul(a.pt, 14));
+  for (const [h, t] of [[8, 0.05], [-10, -0.04]]) b.block(`mband${h}`, rust, at3(eye, a.out, -0.2, a.pt, h), mul(a.out, 4.3), mul(n, 4.1), mul(a.pt, 1.7), t);
   b.loft('mpoll', iron, [[-3.5, 9, 3.4], [-8.5, 9.5, 4.0], [-11, 8, 3.4]].map(([x, h, w]) => ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([p, q]) => at3(eye, a.out, x, n, p * w, a.pt, q * h - 1))), { cap: [true, true] });
   for (let k = 0; k < 4; k++) b.glows.push({ a: onBlade(a, -1 + k / 2, 1), b: onBlade(a, -0.5 + k / 2, 1), r: 24, k: 0.5 });
 }
@@ -86,26 +99,41 @@ export function axeAlone(a: Axe): Solid7 {
   return b;
 }
 
-// --- ONE OF HIS HEADS: a skull with deep holes, a torn jaw, a rag of the blindfold --------------------------------------------------------------------------
-const BONE = ramp7('#1a1030', '#34203e', '#5c3c4e', '#8e6a66', '#c09c84', '#e2cba6', '#f8ecca'), PIT = ramp7('#0a0416', '#0a0416', '#0e061a', '#120820', '#160a26', '#1a0c2a', '#1e0e2e');
-// (the blindfold's rag: dark and narrow, so that what one sees is a face of bone)
-const RAG = ramp7('#0e0420', '#160826', '#220a2c', '#340c30', '#4c1034', '#6e1636', '#94243a'), HOTEYE = ramp7('#ff2f74', '#ff2f74', '#ff3f7e', '#ff4f8a', '#ff5f94', '#ff74a0', '#ff8cb0');
-export function skull(b: Solid7, c: V3, f: V3, u0: V3, r: number, gape: number, i = 0, fly = 0, awake = true): void {
-  const u = sq(u0, f), l = cross(u, f), bone = b.stuff({ ramp: BONE, gain: 1.5, lift: -0.02, edge: true, whole: 4 }), pit = b.stuff({ ramp: PIT, takes: 0 }), hot = b.stuff({ ramp: HOTEYE, takes: 0, glows: true, bold: 1.8 }), rag = b.stuff({ ramp: RAG, gain: 1.5, lift: 0.02, edge: true });
-  const P = (x: number, y: number, z: number): V3 => at3(c, f, x * r, l, y * r, u, z * r), rg = (x: number, w: number, z0: number, z1: number): V3[] => [[0, 1], [0.72, 0.72], [1, 0.05], [0.8, -0.6], [0.3, -1], [-0.3, -1], [-0.8, -0.6], [-1, 0.05], [-0.72, 0.72]].map(([y, z]) => P(x, y * w, z > 0 ? z * z1 : -z * z0));
-  b.loft(`sk${i}`, bone, [rg(-1.05, 0.35, -0.1, 0.45), rg(-0.8, 0.78, -0.45, 0.86), rg(-0.15, 0.95, -0.62, 1.06), rg(0.5, 0.82, -0.62, 0.92), rg(0.86, 0.62, -0.6, 0.56), rg(0.98, 0.42, -0.56, 0.2)], { cap: [true, true], dk: (_k, j) => (j % 3 === 1 ? -0.05 : 0.03) });
-  for (const s of [1, -1]) {
-    b.loft(`skpit${i}${s}`, pit, [[[0.18, 0.34], [0.62, 0.3], [0.66, -0.02], [0.36, -0.16], [0.14, 0.02]].map(([y, z]) => P(1.0 - 0.28 * Math.abs(y), y * s, z)), [[0.2, 0.3], [0.56, 0.26], [0.6, 0], [0.36, -0.12], [0.18, 0.02]].map(([y, z]) => P(0.98, y * s, z))], { cap: [true, true] });
-    if (awake) b.ball(`skeye${i}${s}`, hot, P(1.04, 0.38 * s, 0.1), mul(f, 0.1 * r), mul(l, 0.15 * r), mul(u, 0.12 * r), 3, 5);
-    b.loft(`skbrow${i}${s}`, bone, along([{ p: P(1.02, 0.1 * s, 0.3), x: 0.12 * r, y: 0.12 * r }, { p: P(0.92, 0.7 * s, 0.44), x: 0.1 * r, y: 0.1 * r }], u, 4), { cap: [true, true] });
+// --- THE HEADS HE HAS TAKEN: three men's, each his own: one ash-skinned and bald, one olive with dark hair, one brown with a beard ------------------------------
+const PIT = ramp7('#0a0416', '#0a0416', '#0e061a', '#120820', '#160a26', '#1a0c2a', '#1e0e2e');
+const SKIN = [ramp7('#1c1626', '#302636', '#4a3e48', '#665a5e', '#807472', '#9a8e86', '#b2a69a'), ramp7('#18121e', '#2e2228', '#483a30', '#64543e', '#7e6c4c', '#96845e', '#ae9c74'), ramp7('#160c1a', '#2a1824', '#42282c', '#5c3a34', '#764c3e', '#8e614c', '#a6785e')];
+const HAIR = ramp7('#0a0614', '#140c1e', '#1e1428', '#2a1c32', '#38283c', '#483648', '#5a4656'), GORE = ramp7('#0e0418', '#1c0820', '#300a26', '#480e2a', '#601430', '#761c36', '#8a2a3e');
+const AMBER = ramp7('#6e5020', '#7a5a24', '#866428', '#92702e', '#9e7c36', '#a88840', '#b2944c'), TOOTH = ramp7('#1e1626', '#342a34', '#50443e', '#6c5e4c', '#84745c', '#98886c', '#a8987a');
+/** `c` its middle, `f` the way it looks, `u0` up; `gape` how far its mouth is open; `awake`: its eyes, one of them, or none open. */
+export function head(b: Solid7, c: V3, f: V3, u0: V3, r: number, gape: number, who: number, i = 0, awake = 2): void {
+  const u = sq(u0, f), l = cross(u, f), k = `h${who}${i}`, skin = b.stuff({ ramp: SKIN[who % 3], gain: 1.35, lift: 0, edge: true, whole: 3 }), hair = b.stuff({ ramp: HAIR, gain: 1.2, lift: 0.02, edge: true }), pit = b.stuff({ ramp: PIT, takes: 0 }), gore = b.stuff({ ramp: GORE, gain: 1.1, lift: 0 }), eye = b.stuff({ ramp: AMBER, gain: 0.5, bold: 1.8 }), tooth = b.stuff({ ramp: TOOTH, gain: 0.8 });
+  const P = (x: number, y: number, z: number): V3 => at3(c, f, x * r, l, y * r, u, z * r);
+  // (a ring of eight round it at height z: how far it reaches before, behind and to its sides; its brow and its jaw square)
+  const rg = (z: number, fr: number, bk: number, w: number, up = 0): V3[] => ([[1, 0.42], [0.62, 0.9], [-0.35, 1], [-0.95, 0.5], [-0.95, -0.5], [-0.35, -1], [0.62, -0.9], [1, -0.42]] as const).map(([x, y]) => P(x > 0 ? x * fr : x * bk, y * w, z + (x > 0 ? up : 0)));
+  const drop = gape * 0.42;
+  b.loft(`${k}skull`, skin, [rg(-0.42, 0.8, 0.62, 0.62), rg(-0.12, 0.84, 0.86, 0.72), rg(0.14, 0.76, 0.98, 0.76), rg(0.4, 0.88, 1.02, 0.78), rg(0.76, 0.66, 0.9, 0.66), rg(0.98, 0.24, 0.5, 0.34)], { cap: [true, true], dk: (q, j) => (q === 1 ? -0.12 : j === 0 || j === 7 ? 0.04 : -0.02) });
+  // the jaw, let down as the mouth opens, and the dark of the mouth with a few poor teeth in it
+  b.loft(`${k}maw`, pit, [rg(-0.4, 0.78, 0.2, 0.5), rg(-0.56 - drop, 0.74, 0.2, 0.46)], { cap: [true, true] });
+  b.loft(`${k}jaw`, skin, [rg(-0.5 - drop, 0.82, 0.55, 0.58, -0.02), rg(-0.78 - drop, 0.84, 0.4, 0.46, -0.02), rg(-0.98 - drop, 0.62, 0.1, 0.28)], { cap: [true, true], dk: () => -0.05 });
+  if (gape > 0.25) for (const y of [-0.28, -0.08, 0.2]) b.block(`${k}t${y}`, tooth, P(0.76, y, -0.47), mul(f, 0.05 * r), mul(l, 0.07 * r), mul(u, 0.09 * r));
+  // the neck where the axe went through
+  b.loft(`${k}neck`, gore, [rg(-0.4, 0.1, 0.6, 0.42), rg(-1.0, 0.0, 0.62, 0.38)], { cap: [false, true] });
+  // nose, brow, eyes: shut, a dark slit under a heavy lid; open, dull amber in a dark hole
+  b.loft(`${k}nose`, skin, [[P(0.84, 0.07, 0.3), P(0.84, -0.07, 0.3), P(0.78, 0, 0.3)], [P(1.12, 0.17, -0.14), P(1.12, -0.17, -0.14), P(0.78, 0, -0.14)]], { cap: [true, true], dk: (_q, j) => (j === 0 ? 0.16 : -0.1) });
+  for (const [q, y] of [[0, 0.38], [1, -0.38]] as const) {
+    const open = awake > q;
+    b.block(`${k}pit${q}`, pit, P(0.8, y, 0.12), mul(f, 0.08 * r), mul(l, 0.23 * r), mul(u, (open ? 0.16 : 0.06) * r));
+    if (open) b.block(`${k}eye${q}`, eye, P(0.89, y * 0.95, 0.11), mul(f, 0.03 * r), mul(l, 0.1 * r), mul(u, 0.09 * r));
+    else b.block(`${k}lid${q}`, skin, P(0.84, y, 0.2), mul(f, 0.08 * r), mul(l, 0.23 * r), mul(u, 0.07 * r), 0.08);
+    b.block(`${k}brow${q}`, who % 3 === 0 ? skin : hair, P(0.92, y * 0.98, 0.36), mul(f, 0.07 * r), mul(l, 0.27 * r), mul(u, 0.07 * r), who % 3 === 0 ? 0.14 : 0);
+    b.block(`${k}ear${q}`, skin, P(-0.12, y * 2.05, 0.08), mul(f, 0.13 * r), mul(l, 0.07 * r), mul(u, 0.2 * r), -0.08);
   }
-  b.loft(`sknose${i}`, pit, [[P(1.03, 0, -0.1), P(1.03, 0.12, -0.32), P(1.03, -0.12, -0.32)], [P(1.05, 0, -0.12), P(1.05, 0.1, -0.31), P(1.05, -0.1, -0.31)]], { cap: [true, true] });
-  const a = gape * 0.9, J = (x: number, y: number, z: number): V3 => { const dx = x + 0.1, dz = z + 0.4, ca = Math.cos(a), sa = Math.sin(a); return P(-0.1 + dx * ca + dz * sa, y, -0.4 - dx * sa + dz * ca); };
-  b.loft(`skmaw${i}`, pit, [[P(0.86, 0.36, -0.5), P(0.86, -0.36, -0.5), J(0.8, -0.34, -0.56), J(0.8, 0.34, -0.56)], [P(0, 0.4, -0.5), P(0, -0.4, -0.5), J(0, -0.4, -0.56), J(0, 0.4, -0.56)]], { cap: [true, true] });
-  b.loft(`skjaw${i}`, bone, ([[[-0.2, 0.62], [-0.2, 0.44]], [[0.5, 0.56], [0.5, 0.38]], [[0.9, 0.3], [0.82, 0.2]]] as const).map(([[x, y], [x2, y2]]) => [J(x, y, -0.58), J(x, y, -0.92), J(x, -y, -0.92), J(x, -y, -0.58), J(x2, -y2, -0.6), J(x2, y2, -0.6)]), { cap: [true, true], dk: () => -0.03 });
-  for (let k = 0; k < 6; k++) { const y = (k - 2.5) * 0.13; if (k !== (i * 2 + 1) % 6) b.block(`skt${i}${k}`, bone, P(0.98 - Math.abs(y) * 0.3, y, -0.64), mul(f, 0.05 * r), mul(l, 0.052 * r), mul(u, 0.12 * r)); if (k !== (i + 4) % 6) b.block(`skb${i}${k}`, bone, J(0.88 - Math.abs(y) * 0.4, y, -0.5), mul(f, 0.05 * r), mul(l, 0.052 * r), mul(u, 0.12 * r)); }
-  b.loft(`skrag${i}`, rag, [0.74, 0.92].map((z, q) => Array.from({ length: 10 }, (_, j) => { const an = (j / 10) * 2 * Math.PI, w = q ? 0.7 : 0.86; return P(Math.cos(an) * w * 0.98 - 0.1, Math.sin(an) * w * 0.93, z - 0.12 * Math.cos(an)); })), {});
-  b.loft(`skend${i}`, rag, [0, 1, 2, 3].map((k) => { const p = P(-1.0 - 0.45 * k, 0.1 * k, 0.75 + 0.22 * Math.sin(k * 1.7 + fly)); return [at3(p, u, 0.1 * r), at3(p, u, -0.1 * r)]; }), { open: true, back: rag });
+  if (who % 3 !== 0) {
+    // hair: in thick locks, back from the brow and down behind
+    b.loft(`${k}hair`, hair, [rg(0.5, 0.86, 1.12, 0.88, 0.06), rg(0.86, 0.66, 0.98, 0.74), rg(1.1, 0.2, 0.52, 0.36)], { cap: [true, true], dk: (_q, j) => (j % 2 ? 0.12 : -0.06) });
+    b.loft(`${k}nape`, hair, [0.7, 0.2, -0.34, -0.82].map((z, q) => ([[-0.3, 0.86], [-1.12, 0.52], [-1.16, 0], [-1.12, -0.52], [-0.3, -0.86], [-0.62, 0]] as const).map(([x, y]) => P(x * (1 - 0.06 * q), y * (1 - 0.1 * q), z - (q === 3 ? 0.14 * ((Math.abs(y * 10) | 0) % 3) : 0)))), { cap: [true, true], dk: (_q, j) => (j % 2 ? 0.12 : -0.06) });
+  }
+  if (who % 3 === 2) b.loft(`${k}beard`, hair, [rg(-0.42 - drop * 0.6, 0.9, 0.1, 0.68, -0.04), rg(-0.86 - drop, 0.98, 0.0, 0.6, -0.04), rg(-1.36 - drop, 0.8, -0.2, 0.3)], { cap: [false, true], dk: (_q, j) => (j % 2 ? 0.12 : -0.05) });
 }
 /** His basket, on its side or upright (`tip` 0 standing to 1 kicked over). */
 export function basket(b: Solid7, tip: number): void {
@@ -113,11 +141,13 @@ export function basket(b: Solid7, tip: number): void {
   const ax = norm([Math.sin(tip * 1.75) * 0.62, -Math.sin(tip * 1.75) * 0.78, Math.cos(tip * 1.75)] as V3), u = sq([0.01, 0, 1], ax), l = cross(ax, u), c: V3 = [tip * 6, 0, 16 - tip * 3], rg = (d: number, r: number): V3[] => ring(at3(c, ax, d), mul(u, r), mul(l, r), 14);
   b.loft('bk', w, [rg(-15, 10), rg(-9, 12), rg(-3, 12.6), rg(3, 13.6), rg(9, 14.2), rg(14, 15)], { cap: [true, false], back: w, dk: (i, j) => ((i + j) % 2 ? -0.07 : 0.02) });
   b.loft('bkrim', w, [rg(13, 15.8), rg(16, 16), rg(16, 13.8)], {}); b.loft('bkin', dark, [rg(8, 12.5), rg(9, 0.5)], { cap: [false, true] });
-  // (three faces of bone, each turned its own way; the one before looks up at whoever comes)
+  // (three heads, each turned its own way, in straw; the one before has an eye open on whoever comes)
   if (tip < 0.5) {
-    skull(b, [c[0] + 3, c[1] + 8, c[2] + 24], norm([0.75, -0.6, 0.25]), [-0.15, 0, 1], 9.5, 0.15, 6, 0, false);
-    skull(b, [c[0] - 9, c[1] + 1, c[2] + 20], norm([-0.85, -0.55, 0.3]), [0.1, 0, 1], 9.5, 0.25, 5, 0, false);
-    skull(b, [c[0] + 5, c[1] - 5, c[2] + 20], norm([0.1, -0.92, 0.4]), [0.12, 0, 1], 10.5, 0.45, 8);
+    const straw = b.stuff({ ramp: ramp7('#1a1022', '#2e2030', '#473638', '#645040', '#80694a', '#9a8258', '#b29a6c'), gain: 1.2, lift: -0.02, bold: 1.2 });
+    head(b, [c[0] + 9, c[1] + 6, c[2] + 27], norm([0.55, -0.8, 0.22]), [0.3, 0.1, 1], 11.5, 0.45, 1, 1, 0);
+    head(b, [c[0] - 10, c[1] - 1, c[2] + 23], norm([-0.42, -0.88, 0.2]), [-0.3, 0, 1], 11.5, 0.12, 0, 2, 0);
+    head(b, [c[0] + 5, c[1] - 11, c[2] + 17], norm([0.14, -0.94, 0.38]), [0.1, 0, 1], 12.5, 0.3, 2, 3, 1);
+    for (let q = 0; q < 13; q++) { const an = q * 1.07 + 0.3, x = Math.cos(an), y = Math.sin(an), out = 4 + 5 * hash(q, 2, 7), at0: V3 = [c[0] + x * 13, c[1] + y * 13, c[2] + 15.5]; b.loft(`straw${q}`, straw, along([{ p: at0, x: 1.3, y: 1.3 }, { p: [at0[0] + x * out, at0[1] + y * out, at0[2] + 5 * hash(q, 5, 7) - 3], x: 1, y: 1 }], [0, 0, 1], 3), { cap: [true, true] }); }
   }
 }
 
@@ -219,7 +249,7 @@ const NEW: Readonly<Record<string, HfMove>> = {
   stroke: { n: 32, fps: 24, keys: [[0, 'R'], [0.26, 'coil', 'io'], [0.6, 'up', 'io'], [0.7, 'top', 'in'], [0.78, 'hit', 'lin'], [0.86, 'thru', 'lin'], [0.98, 'past', 'out'], [1.1, 'past', 'hold'], [1.32, 'R', 'io']], air: [[0.62, 0.98, -1500, -500, 0.45, 0]], sweep: [0.66, 1.0], bite: [0.78, 1.1] },
   strokeD: { n: 26, fps: 24, keys: [[0, 'R'], [0.34, 'dcoil', 'io'], [0.66, 'dcoil', 'hold'], [0.76, 'dhit', 'in'], [0.88, 'dpast', 'out'], [1.06, 'R', 'io']], air: [[0.66, 0.9, -900, -300, 0.2, 0]], sweep: [0.68, 0.86], bite: [0.76, 0.6] },
   kick: { n: 20, fps: 20, keys: [[0, 'R'], [0.24, 'kick0', 'io'], [0.4, 'kick', 'in'], [0.56, 'kick', 'hold'], [0.96, 'R', 'io']], air: [[0.24, 0.6, -1300, 0, 0.55, 0]] },
-  bit: { n: 12, fps: 14, loop: true, keys: [[0, 'bit0'], [0.21, 'bit1', 'io'], [0.43, 'bit0', 'io'], [0.64, 'bit1', 'io'], [0.857, 'bit0', 'io']], eyes: 1.6, more: (b, m, i) => { const s = m.s; skull(b, at3(lerp3(s.handL, s.elbowL, 0.12), [0, 0, 1], 3, [1, 0, 0], 9), norm([-0.6, -0.7, -0.1]), [0.1, 0, 1], 11, i % 3 === 1 ? 0.35 : 0.8, 3); } },
+  bit: { n: 12, fps: 14, loop: true, keys: [[0, 'bit0'], [0.21, 'bit1', 'io'], [0.43, 'bit0', 'io'], [0.64, 'bit1', 'io'], [0.857, 'bit0', 'io']], eyes: 1.6, more: (b, m, i) => { const s = m.s; head(b, at3(lerp3(s.handL, s.elbowL, 0.12), [0, 0, 1], 4, [1, 0, 0], 9), norm([-0.6, -0.7, -0.1]), [0.1, 0, 1], 11.5, i % 3 === 1 ? 0.35 : 0.9, 1); } },
   spring: { n: 12, fps: 20, keys: [[0, 'R'], [0.2, 'spring', 'io'], [0.32, 'soar', 'in'], [0.6, 'runA', 'io']], air: [[0.24, 0.6, -900, 0, 0.6, 0]] },
   run: { n: 8, fps: 16, loop: true, keys: [[0, 'runA'], [0.125, 'runB', 'io'], [0.25, 'runC', 'io'], [0.375, 'runD', 'io'], [0.5, 'runA', 'io']], air: [[-9, 9, -1900, 0, 0.85, 0]] },
   leap: { n: 40, fps: 24, keys: [[0, 'runA'], [0.22, 'leap', 'io'], [0.56, 'leap', 'hold'], [0.66, 'slam', 'in'], [0.92, 'slam', 'hold'], [1.24, 'haulB', 'io'], [1.62, 'R', 'io']], air: [[0, 0.62, -1500, 0, 0.7, 300]], sweep: [0.57, 0.76], bite: [0.66, 1.5], eyes: 1.5 },

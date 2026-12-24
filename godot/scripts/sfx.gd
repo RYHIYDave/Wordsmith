@@ -199,7 +199,20 @@ var _same_last := {}
 var asked := 0
 
 
+## A fight's own mix, for as long as it lasts, laid by its boss and taken away again (headsman_fight.gd MIX): a sound's name -> [another's in its place or "",
+## decibels more, once only], or null: not heard. Empty, everything as ever.
+var mix := {}
+
+
 func play(name: String, volume_db := 0.0) -> void:
+	if not mix.is_empty() and mix.has(name):
+		var q = mix[name]
+		if q == null:
+			return
+		if q.size() > 2 and q[2]:
+			mix[name] = null
+		volume_db += float(q[1])
+		name = q[0] if q[0] != "" else name
 	asked += 1
 	var takes: Array = _takes_of(name)
 	if takes.is_empty():
