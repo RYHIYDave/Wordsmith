@@ -43,10 +43,10 @@ function build(P: Pose): Body {
     let ft: V3 = [[15, 5, -6, -17][i] + P.x * (P.run ? 1 : 0.35) + 19.6 * m * P.run, e * [18, 21.5, 21, 17][i] * P.wide, q < 0.5 || !P.run ? 0 : 5 * Math.sin((q * 2 - 1) * Math.PI)];
     if (P.limp > 0) ft = mix3(ft, at(T, [2 - i * 2, e * (5 + i), -10]), P.limp);
     const { j, e: end } = bent(hip, ft, 10.5, 15, [[0.5, 0.15, -0.15, -0.5][i], e * 0.5, 1]);
-    o.next(e > 0 ? 0.02 : -0.05); o.rod([hip, j], [2.6, 2.1], X.joint, 4); o.next(0.04); o.rod([j, end], [2.1, 0.35], X.plate, 4);
+    o.next(e > 0 ? 0.02 : -0.05); o.rod([hip, j], [2.6, 2.1], X.plate, 4); o.next(0.04); o.rod([j, end], [2.1, 0.35], X.plate, 4); o.next(0.05); o.rod([mix3(hip, j, 0.86), mix3(j, end, 0.1)], [2.5, 2.5], X.joint, 4);
   }
   // ITS BODY: belly, five plates narrowing back, the wide shield before them
-  o.next(-0.1); o.ball(T, [-2, 0, -0.6], [15, 8.4, 4.4], X.joint, 8, 5);
+  o.next(-0.1); o.ball(T, [-2, 0, -0.6], [15, 8.4, 4.4], X.plate, 8, 5);
   for (let i = 4; i >= 0; i--) {
     const x = -2.6 - i * 3.5, w = 10.6 - i * 1.35, p = (a: number, b: number, c: number): V3 => at(T, [x + a, b * w, c]), z = 5.4 - i * 0.35;
     o.next(i % 2 ? -0.05 : 0.02); o.quad(p(3.4, -0.5, z - 0.4), p(3.4, 0.5, z - 0.4), p(-2.6, 0.5, z + 1.2), p(-2.6, -0.5, z + 1.2), X.plate); for (const e of [-1, 1]) o.quad(p(3.4, 0.5 * e, z - 0.4), p(3.4, e, 0), p(-2.8, e * 1.06, 0), p(-2.6, 0.5 * e, z + 1.2), X.plate);

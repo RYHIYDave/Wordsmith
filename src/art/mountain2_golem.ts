@@ -4,7 +4,7 @@
 // NOW: WHAT THE MASONS LEFT, STOOD UP. Its outline is a gate of cut stones: one long lintel for its shoulders, with the row of wedge holes it was split
 // along, a second block lying crooked on it; two arms that hang from the lintel's ends and grow downward into square blocks for fists; a small head
 // thrust out under the lintel; short thick legs. Black joints between, the rune's fire in them.
-import { Body, settled, steps, TILE, WORLD, X, add, along, at, bent, chips, hash, hewn, keyed, lerp, limb, mix3, plate, puff, sized, smooth, sub, tipped, turned } from './mountain2_solid';
+import { Body, chiselled, settled, steps, TILE, WORLD, X, add, along, at, bent, chips, hash, hewn, keyed, lerp, limb, mix3, plate, puff, sized, smooth, sub, tipped, turned } from './mountain2_solid';
 import type { Clip, Fr, M, Pose, V3 } from './mountain2_solid';
 
 const REST: Pose = { x: 0, h: 30, lean: 12, roll: 0, twist: 0, nod: 0, look: 0, lf: 31, ll: 29, lu: 40, rf: 26, rl: -30, ru: 35, elb: 1, af: 4, al: 12, au: 0, bf: -3, bl: -12, bu: 0, glow: 0.55, eyes: 1, bo: 0, bx: 0, by: 0, bz: 0, br: 0, dust: -1, blow: -1, fall: -1, fold: 0 };
@@ -20,10 +20,11 @@ export function boulder(o: Body, F: Fr, r = BOULDER): void {
 }
 /** Its fist's block, its knuckles cut in it. */
 function fist(o: Body, F: Fr, k: number): void {
-  o.next(k); hewn(o, F, [0, 0, 7], [9.5, 10, 9], X.stone, 1.8, 0.94, 3);
-  for (const y of [-5.2, 0, 5.2]) { o.next(k + 0.05); hewn(o, F, [3, y, 16.4], [6.4, 2.1, 1.6], X.ochre, 0.6); }
+  o.next(k); hewn(o, F, [0, 0, 7], [9.5, 10, 9], X.mass, 1.8, 0.94, 3); chiselled(o, F, [0, 0, 7], [9.5, 10, 9], X.mass, k, 3, 0.94);
+  for (const y of [-5.2, 0, 5.2]) { o.next(k + 0.05); hewn(o, F, [3, y, 16.4], [6.4, 2.1, 1.6], X.mass, 0.6); }
 }
-interface Fallen { F: Fr; k: number }
+/** (the chisel's marks on a limb's block, from `a` to `b`, `w` half across) */
+const cuts = (o: Body, a: V3, b: V3, w: number, x: V3, k: number, seed: number): void => { const l = Math.hypot(...sub(b, a)) / 2; chiselled(o, along(mix3(a, b, 0.5), sub(b, a), x), [0, 0, 0], [w * 1.02, w * 1.02, l], X.mass, k, seed); };
 /** A block of it when it is no longer held: it drops from where it was, tumbles, lies. */
 const drops = (F: Fr, r: V3, t: number, i: number): Fr => {
   const wait = 0.04 * i * 0.6, u = Math.max(0, t - wait), low = Math.min(...r) * 0.92, z = Math.max(low, F.o[2] - 330 * u * u), land = Math.sqrt(Math.max(0, F.o[2] - low) / 330), k = Math.min(1, u / Math.max(0.05, land)), out = 11 + 12 * hash(i, 3, 12), a = hash(i, 5, 12) * 6.28, g = Math.min(u, land + 0.12);
@@ -41,22 +42,22 @@ function build(P: Pose): Body {
   let nth = 0;
   const T = turned(WORLD, [P.x, 0, P.h], P.lean, P.roll, P.twist);
   // (a block of its body, in its place or fallen from it)
-  const put = (F: Fr, c: V3, r: V3, m: M, bev: number, top = 1, k = 0, seed = 0): Fr => { const G: Fr = { ...F, o: at(F, c) }, H = burst ? drops(G, r, t, nth) : G; nth++; o.next(k); hewn(o, H, [0, 0, 0], r, m, bev, top, seed); return H; };
+  const put = (F: Fr, c: V3, r: V3, m: M, bev: number, top = 1, k = 0, seed = 0): Fr => { const G: Fr = { ...F, o: at(F, c) }, H = burst ? drops(G, r, t, nth) : G; nth++; o.next(k); hewn(o, H, [0, 0, 0], r, m, bev, top, seed); if (seed) chiselled(o, H, [0, 0, 0], r, m, k, seed, top); return H; };
   // ITS LEGS
   for (const s of [1, -1]) {
     const hip = at(T, [0, s * 9.5, 0]), foot: V3 = s > 0 ? [P.af + P.x * 0.0, P.al, P.au] : [P.bf, P.bl, P.bu], ank: V3 = add(foot, [-1, 0, 7]);
     const { j, e } = bent(hip, ank, THIGH, SHIN, [1, s * 0.25, 0]);
-    if (burst) { put({ ...WORLD, o: j }, [0, 0, 0], [7, 7, 8], X.slate, 1.4); put({ ...WORLD, o: foot }, [1, 0, 5], [11, 8, 4.6], X.stone, 1.4); continue; }
-    o.next(-0.05); limb(o, hip, j, [7, 7.6], X.slate, [1, 0, 0]);
-    o.next(0); limb(o, up2(j, 2), e, [8, 9.4], X.stone, [1, 0, 0]);
-    o.next(0.03); hewn(o, { ...WORLD, o: add(e, [1, 0, -7]) }, [2, 0, 4], [12.5, 8.6, 4], X.ochre, 1.4, 0.88, 5);
+    if (burst) { put({ ...WORLD, o: j }, [0, 0, 0], [7, 7, 8], X.mass, 1.4); put({ ...WORLD, o: foot }, [1, 0, 5], [11, 8, 4.6], X.mass, 1.4); continue; }
+    o.next(-0.05); limb(o, hip, j, [7, 7.6], X.mass, [1, 0, 0]);
+    o.next(0); limb(o, up2(j, 2), e, [8, 9.4], X.mass, [1, 0, 0]); cuts(o, up2(j, 2), e, 8.7, [1, 0, 0], 0, 21 + s);
+    o.next(0.03); hewn(o, { ...WORLD, o: add(e, [1, 0, -7]) }, [2, 0, 4], [12.5, 8.6, 4], X.mass, 1.4, 0.88, 5);
   }
   // THE BLACK IN ITS JOINTS, and its fire there
   if (!burst) { o.next(); o.ball(T, [0, 0, 24], [9, 14, 24], X.void, 8, 5); o.ball(T, [2, 0, 45], [10, 24, 6], X.void, 8, 4); }
   // ITS TRUNK: hip block, belly, the great breast block with the rune in it
-  put(T, [0, 0, 2], [10.5, 14, 6], X.slate, 1.6, 1, -0.02, 2);
-  put(T, [0.5, 1, 13.4], [9, 12, 4.2], X.ochre, 1.2, 1, -0.04, 7);
-  const B = put(turned(T, [2, 0, 30], 0, 0, 0), [0, 0, 0], [13, 19.5, 12], X.stone, 2.2, 1.04, 0, 4);
+  put(T, [0, 0, 2], [10.5, 14, 6], X.mass, 1.6, 1, -0.05, 2);
+  put(T, [0.5, 1, 13.4], [9, 12, 4.2], X.mass, 1.2, 1, -0.08, 7);
+  const B = put(turned(T, [2, 0, 30], 0, 0, 0), [0, 0, 0], [13, 19.5, 12], X.mass, 2.2, 1.04, 0.03, 4);
   if (P.glow > 0.03) {
     // (the rune: five cuts in the block's face, the fire at their bottom)
     const g = P.glow, f = (y: number, z: number): V3 => at(B, [13.3, y, z]);
@@ -74,20 +75,20 @@ function build(P: Pose): Body {
   if (!burst) for (const [y, b] of [[-14, 0.3], [-22, -0.2]] as const) { const G = turned(L, [2, y, 8], b * 40, 10 * b, 0); o.next(0.05); hewn(o, G, [0, 0, 4.4], [1.5, 2.4, 4.4], X.iron, 0.5, 1.25); }
   // ITS HEAD: a small block thrust out under the lintel, a slot in it, two fires in the slot
   {
-    const H0 = turned(T, [15.5, 0, 45], P.nod - P.lean * 0.55, 0, P.look), H = put(H0, [2, 0, 2], [8, 8.4, 8.6], X.stone, 1.8, 0.86, 0.06, 13);
+    const H0 = turned(T, [15.5, 0, 45], P.nod - P.lean * 0.55, 0, P.look), H = put(H0, [2, 0, 2], [8, 8.4, 8.6], X.mass, 1.8, 0.86, 0.1, 13);
     o.next(-0.2); o.quad(at(H, [8.2, -6.4, 2.6]), at(H, [8.2, 6.4, 2.6]), at(H, [8.3, 6.4, -1.4]), at(H, [8.3, -6.4, -1.4]), X.void);
-    o.next(0.02); hewn(o, H, [7, 0, 4.4], [3.6, 8.8, 1.6], X.ochre, 0.6);
-    o.next(-0.02); hewn(o, H, [4.4, 0, -6.6], [6.6, 6.6, 3], X.slate, 1);
+    o.next(0.02); hewn(o, H, [7, 0, 4.4], [3.6, 8.8, 1.6], X.mass, 0.6);
+    o.next(-0.02); hewn(o, H, [4.4, 0, -6.6], [6.6, 6.6, 3], X.mass, 1);
     if (P.eyes > 0.15) for (const y of [-3.6, 3.6]) { const p = at(H, [9, y, 0.7]); o.mark(p, X.eye, P.eyes > 1.2 ? 5 : 3, 3, 2, 3); o.shines.push({ p, r: 2.6, color: '#ff4f8a', a: 0.4 * Math.min(1, P.eyes) }); }
   }
   // ITS ARMS: from the lintel's ends, each block larger than the one before
   for (const s of [1, -1]) {
     const sh = at(T, [0, s * 27, 46]), hand: V3 = s > 0 ? [P.lf + P.x, P.ll, P.lu] : [P.rf + P.x, P.rl, P.ru];
     const { j, e } = bent(sh, hand, UP, FORE, [-0.7, s * (0.5 + 0.7 * P.elb), -0.25 * P.elb]);
-    if (burst) { put({ ...T, o: mix3(sh, j, 0.5) }, [0, 0, 0], [7, 7, 9], X.slate, 1.4); put({ ...T, o: mix3(j, e, 0.5) }, [0, 0, 0], [8.4, 8.4, 11], X.stone, 1.6, 1, 0, 3); put({ ...T, o: e }, [0, 0, 0], [10, 10, 9.5], X.stone, 1.8, 1, 0.02, 3); continue; }
-    o.next(-0.04); limb(o, sh, j, [6.6, 7.4], X.slate, [1, 0, 0]);
-    const u = sub(e, j); o.next(0.02); limb(o, add(j, u, -0.12), e, [7.6, 9.2, 8.8], X.stone, T.x);
-    o.next(-0.03); limb(o, mix3(j, e, 0.58), mix3(j, e, 0.72), [10, 10], X.slate, T.x);
+    if (burst) { put({ ...T, o: mix3(sh, j, 0.5) }, [0, 0, 0], [7, 7, 9], X.mass, 1.4); put({ ...T, o: mix3(j, e, 0.5) }, [0, 0, 0], [8.4, 8.4, 11], X.mass, 1.6, 1, 0, 3); put({ ...T, o: e }, [0, 0, 0], [10, 10, 9.5], X.mass, 1.8, 1, 0.02, 3); continue; }
+    o.next(-0.04); limb(o, sh, j, [6.6, 7.4], X.mass, [1, 0, 0]);
+    const u = sub(e, j); o.next(0.02); limb(o, add(j, u, -0.12), e, [7.6, 9.2, 8.8], X.mass, T.x); cuts(o, add(j, u, -0.12), e, 8.6, T.x, 0.02, 31 + s);
+    o.next(-0.07); limb(o, mix3(j, e, 0.6), mix3(j, e, 0.7), [9.8, 9.8], X.mass, T.x);
     fist(o, along2(e, u, T.x), 0.03);
   }
   // THE BOULDER in its hands

@@ -322,7 +322,8 @@ func _rules(who: String) -> void:
 		if str(key).begins_with("two_"):
 			for t in M._monsters._figures[key].sheets:
 				held += float(t.get_width() * t.get_height()) / 1048576.0 if t != null else 0.0
-	_line(held > 0.1 and held < 3.0, "%s: %.2f MB of it held" % [who, held])
+	# (the crawler is as large as the one of before, and holds more for it)
+	_line(held > 0.1 and held < (3.9 if who == "crawler" else 3.0), "%s: %.2f MB of it held" % [who, held])
 	_line(got[true] == got[false], "%s, off: %s; on: %s" % [who, got[false], got[true]])
 
 
@@ -366,7 +367,7 @@ func _keep() -> void:
 
 
 ## [how many, asleep so long, they come till, he fights till, how far off the first of them is, and the rest]
-const ACTS := {"qgolem": [5, 1.2, 5.8, 10.0, 4.4, 6.0], "crawler": [7, 1.2, 5.4, 9.2, 2.8, 5.0], "scorpion": [8, 1.2, 4.8, 8.4, 3.2, 4.8], "deer": [6, 1.2, 5.6, 9.2, 4.4, 5.8], "spawn": [6, 1.2, 5.4, 9.2, 2.8, 4.8], "drowned": [8, 1.0, 6.0, 10.0, 2.6, 4.4]}
+const ACTS := {"qgolem": [5, 1.2, 6.0, 10.4, 4.4, 5.8], "crawler": [6, 1.2, 5.4, 9.4, 2.8, 5.2], "scorpion": [7, 1.2, 5.0, 9.0, 3.4, 5.2], "deer": [5, 1.2, 5.8, 9.6, 4.6, 6.2], "spawn": [6, 1.2, 5.4, 9.4, 2.8, 4.8], "drowned": [7, 1.0, 6.0, 10.2, 2.6, 4.6]}
 
 
 ## (asleep where it was laid, whatever its rules made of it this frame, and drawn so)
@@ -396,9 +397,8 @@ func _film(who: Array) -> void:
 		h.life = h.max_life
 		var all := []
 		for i in int(A[0]):
-			# (in an arc before him: the first of them alone and near, the rest behind it)
-			# (the first at his left hand on the screen, the rest behind and round)
-			var at := c + Vector2.from_angle(TAU * 0.375 if i == 0 else 0.8 + PI + (float(i) / float(A[0]) - 0.5) * 3.9) * (float(A[4]) if i == 0 else float(A[5]) + 0.7 * (i % 3))
+			# (all from one side, his left hand and behind it on the screen: the first alone and near, the rest a wave after it; the right of the picture is his)
+			var at := c + Vector2.from_angle(TAU * 0.375 if i == 0 else TAU * 0.44 + (float(i) / float(int(A[0]) - 1) - 0.55) * 1.7) * (float(A[4]) if i == 0 else float(A[5]) + 0.8 * (i % 3))
 			# (the Eyespawn's gaze goes along one of the floor's four ways only)
 			if k == "spawn" and i == 0:
 				at = c - Vector2(2.3, 0)
@@ -448,6 +448,17 @@ func _film(who: Array) -> void:
 					m.set_meta("great", true)
 				elif i % 3 == 0 and not m.has_meta("great"):
 					_great(m)
+			# (never more than two close on him: those behind them wait their turn, so that he is seen)
+			var by := all.filter(func(o): return is_instance_valid(o) and not o.dead and o.state != "sleep")
+			by.sort_custom(func(p, q): return p.world.distance_to(h.world) < q.world.distance_to(h.world))
+			for i in by.size():
+				var m = by[i]
+				var waits: bool = i >= 2 and m.state == "chase" and m.thrown.is_empty() and m.world.distance_to(h.world) < 2.8
+				if waits:
+					if not m.held_in:
+						m._set_list("idle")
+					m._anim_t += M.get_process_delta_time()
+				m.held_in = waits
 			if t > float(A[2]):
 				_fight()
 			# (one great blow of his, that throws three of them and is the end of two)

@@ -19,13 +19,13 @@ const S: Record<string, Stuff> = {
   slate: { r: ['#120f28', '#22203f', '#36365a', '#505270', '#71768c', '#9ba0a8', '#d2d4d0'], soak: -0.06 },
   iron: { r: ['#0b0c1c', '#181a30', '#2a2e44', '#43495a', '#646a74', '#93968f', '#cfccba'], wet: 0.25, soak: 0 },
   // THE CRAWLER: dusky plum plates, their hind edge pale; a belly and legs of old rust; horn
-  shell: { r: ['#120c28', '#20163e', '#332456', '#49366e', '#654e88', '#8872a2', '#c0aec8'], wet: 0.2, soak: -0.12, hard: 14 },
-  lip: { r: ['#1a1230', '#2e2146', '#48365e', '#685274', '#8a708a', '#ae96a4', '#d8c6c4'], soak: -0.02 },
-  leg: { r: ['#1a0f26', '#341b30', '#532e3a', '#744646', '#966654', '#ba8e70', '#e2c8a0'], soak: -0.03 },
+  shell: { r: ['#140a30', '#25124c', '#3b1e6e', '#562f90', '#6c44a2', '#8a66ba', '#b89ad8'], wet: 0.12, soak: -0.17, hard: 14 },
+  lip: { r: ['#1a1240', '#32226a', '#503a92', '#7459b4', '#9a80d0', '#c0aae6', '#ece2fa'], soak: -0.02 },
+  leg: { r: ['#0e0c26', '#1a183c', '#2a2856', '#3f3c72', '#5a568e', '#8480ac', '#c0bcd4'], soak: -0.03 },
   horn: { r: ['#241834', '#4a3240', '#7a5a48', '#ac8856', '#d4b478', '#f0dca8', '#fffae0'], wet: 0.25 },
   // THE SCORPION: plates of the canyon's red rock, sanded pale where the wind took them; what glows in its sting; its acid
-  plate: { r: ['#160d24', '#2a1a34', '#442c42', '#62444c', '#826258', '#a88a74', '#dac6a4'], wet: 0.12, soak: -0.15 },
-  joint: { r: ['#170c22', '#2c162c', '#472436', '#663a3e', '#885648', '#ac7c5e', '#d6b088'], soak: -0.08 },
+  plate: { r: ['#0a0a1e', '#141632', '#23264c', '#383c68', '#565a86', '#7c80a2', '#bcc0d4'], wet: 0.14, soak: -0.2 },
+  joint: { r: ['#1a0c20', '#34142a', '#5a2230', '#863a34', '#aa5a42', '#cc8a62', '#eec69c'], soak: -0.02 },
   sting: { r: ['#4a1038', '#861c50', '#c83464', '#f0607a', '#ff9a94', '#ffd0b8', '#fff6e8'], soak: 0.06 },
   acid: { r: ['#2a3228', '#495232', '#6e763e', '#989c50', '#c4c272', '#ecea9e', '#fcfce0'], own: 0.55, bare: true },
   // THE DEER: the Stag's own hide in torn plates, russet over plum; bone; the thorn that grows through it; hanging moss
@@ -47,6 +47,9 @@ const S: Record<string, Stuff> = {
   pale: { r: ['#16122a', '#2e2a40', '#4c4a58', '#70706e', '#98968a', '#c0bca4', '#e8e4cc'], soak: 0.02 },
   water: { r: ['#14142e', '#24284a', '#3a4468', '#5a6a88', '#8698a8', '#b8c8c8', '#f0f6ec'], own: 0.45, bare: true, a: 205 },
   rime: { r: ['#3a4474', '#5c6c98', '#8698b4', '#b0c0cc', '#d2dee0', '#eef4ee', '#ffffff'], own: 0.6, bare: true },
+  // (the crawler's head, dark red; the golem's body, one mass a step darker than the stone the light falls on)
+  mask: { r: ['#1a0820', '#36102c', '#5c1a34', '#86283c', '#ac4246', '#c8685a', '#f0b090'], wet: 0.2, soak: -0.2 },
+  mass: { r: ['#18163a', '#2a2a54', '#40416e', '#585a84', '#737594', '#928fa0', '#bcb4ae'], soak: -0.1 },
   bile: { r: ['#1c1424', '#302434', '#4c3a3c', '#6a5640', '#8c7a4c', '#b4a468', '#dcd49c'], own: 0.45, bare: true, a: 225 },
 };
 const NAMES = Object.keys(S);
@@ -81,8 +84,24 @@ export function bent(a: V3, b: V3, l1: number, l2: number, to: V3): { j: V3; e: 
 /** A hewn block: half-lengths `r`, `bev` its chipped rim, `t` how much its top is drawn in. */
 export function hewn(o: Body, F: Fr, c: V3, r: V3, m: M, bev = 1.4, t = 1, seed = 0): void {
   const n = (i: number): number => (seed ? (hash(seed, i) - 0.5) * bev * 0.9 : 0);
-  const R = (z: number, s: number, i: number): V3[] => { const k = z > 0 ? t : 1, x = r[0] * k - s, y = r[1] * k - s; return ([[-x, -y], [x, -y], [x, y], [-x, y]] as const).map(([a, b], j) => at(F, [c[0] + a + n(i * 4 + j), c[1] + b + n(i * 4 + j + 40), c[2] + z])); };
+  const R = (z: number, s: number, i: number): V3[] => { const k = z > 0 ? t : 1, x = r[0] * k - s, y = r[1] * k - s; return ([[-x, -y], [x, -y], [x, y], [-x, y]] as const).map(([a, b], j) => { const w = seed && z > 0 && j === seed % 4 ? Math.min(4, Math.min(r[0], r[1]) * 0.42) : seed && z < 0 && j === (seed + 2) % 4 ? 1.8 : 0; return at(F, [c[0] + a - Math.sign(a) * w + n(i * 4 + j), c[1] + b - Math.sign(b) * w + n(i * 4 + j + 40), c[2] + z]); }); };
   o.loft([R(-r[2], bev, 0), R(-r[2] + bev, 0, 1), R(r[2] - bev, 0, 1), R(r[2], bev, 3)], () => m);
+}
+/** The chisel's marks on a block's faces: short slanted strokes, worn, a tone under the face they are cut in. */
+export function chiselled(o: Body, F: Fr, c: V3, r: V3, m: M, k: number, seed: number, t = 1): void {
+  const face = (P: (u: number, v: number) => V3, w: number, h: number, s: number): void => {
+    const n = Math.round((w * h) / 26);
+    for (let i = 0; i < n; i++) {
+      if (hash(i, s, seed) < 0.3) continue;
+      const u = (hash(i, s, seed + 1) - 0.5) * 1.6 * w, v = (hash(i, s, seed + 2) - 0.5) * 1.5 * h, l = 1.6 + 1.6 * hash(i, s, seed + 3);
+      if (Math.abs(u) + l > w * 0.94 || Math.abs(v) + l > h * 0.9) continue;
+      o.k = k - 0.13; o.quad(P(u - l * 0.6, v - l), P(u - l * 0.6 + 1.1, v - l), P(u + l * 0.6 + 1.1, v + l), P(u + l * 0.6, v + l), m);
+    }
+  };
+  const x = r[0] * t, y = r[1] * t;
+  face((u, v) => at(F, [c[0] + r[0] * (1 + (t - 1) * (v / r[2] + 1) / 2) + 0.12, c[1] + u, c[2] + v]), Math.min(y, r[1]), r[2], 1); face((u, v) => at(F, [c[0] - r[0] * (1 + (t - 1) * (v / r[2] + 1) / 2) - 0.12, c[1] + u, c[2] + v]), Math.min(y, r[1]), r[2], 2);
+  face((u, v) => at(F, [c[0] + u, c[1] + r[1] * (1 + (t - 1) * (v / r[2] + 1) / 2) + 0.12, c[2] + v]), Math.min(x, r[0]), r[2], 3); face((u, v) => at(F, [c[0] + u, c[1] - r[1] * (1 + (t - 1) * (v / r[2] + 1) / 2) - 0.12, c[2] + v]), Math.min(x, r[0]), r[2], 4);
+  face((u, v) => at(F, [c[0] + u, c[1] + v, c[2] + r[2] + 0.12]), x, y, 5);
 }
 /** A limb as a cut block from `a` to `b`: `w` its half width at each end and in the middle. */
 export function limb(o: Body, a: V3, b: V3, w: readonly number[], m: M, x: V3 = [1, 0, 0], flat = 1, n = 4): void {

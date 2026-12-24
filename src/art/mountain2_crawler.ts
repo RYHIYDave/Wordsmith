@@ -8,7 +8,7 @@ import { Body, settled, steps, X, sized, add, bent, clamp, dir, hash, keyed, ler
 import type { Clip, Fr, Pose, V3 } from './mountain2_solid';
 
 /** How large it stands: as long as the one before. */
-export const SIZE = 0.89;
+export const SIZE = 1.14;
 const N = 9, LONG = 10.6;
 const REST: Pose = { x: 0, up: 0, rear: 1, bow: 0, turn: 0, gape: 0.35, wave: 0, amp: 1, run: 0, ph: 0, curl: 0, coil: 0, low: 0, eyes: 1, nod: 0, back: 0, dust: -1, air: 0, limp: 0, spark: -1 };
 /** Half its width, plate by plate from the head back. */
@@ -52,19 +52,20 @@ export function fangs(P: Pose): [V3, V3] { const h = spine(P)[0], g = P.gape; re
 function build(P: Pose): Body {
   const o = new Body(), S = spine(P);
   // ITS LEGS, a pair to a plate: up from under the plate's edge, a high knee, a spike to the rock
-  for (let i = 1; i < N; i++) {
-    const s = S[i], w = WIDE[i], reared = clamp((s.o[2] - 11) / 9);
+  // (two pairs to a plate, long, thin and dark)
+  for (let n = 0; n < 2 * N - 2; n++) {
+    const i = 1 + Math.floor(n / 2), half = n % 2, A = S[i], B = S[i + 1], s: Seg = half ? { o: mix3(A.o, B.o, 0.5), f: norm(add(A.f, B.f)), l: norm(add(A.l, B.l)), u: norm(add(A.u, B.u)) } : A, w = half ? (WIDE[i - 1] + WIDE[Math.min(N - 1, i)]) / 2 : WIDE[i - 1], reared = clamp((s.o[2] - 11) / 9);
     for (const e of [1, -1]) {
       const hip = fr(s, 0, e * w * 0.74, -2), flat = norm([s.f[0], s.f[1], 0], [1, 0, 0]), side = norm([s.l[0], s.l[1], 0], [0, 1, 0]);
-      const q = (((P.ph - i * 0.19 + (e > 0 ? 0 : 0.5)) % 1) + 1) % 1, st = (13.7 / SIZE) * P.run, m = q < 0.5 ? lerp(0.5, -0.5, q * 2) : lerp(-0.5, 0.5, smooth(q * 2 - 1));
-      const lean = lerp(5, -6, i / N), stand: V3 = add(add([s.o[0], s.o[1], 0], side, e * (w + 11)), flat, lean + m * st);
+      const q = (((P.ph - n * 0.1 + (e > 0 ? 0 : 0.5)) % 1) + 1) % 1, st = (13.7 / SIZE) * P.run, m = q < 0.5 ? lerp(0.5, -0.5, q * 2) : lerp(-0.5, 0.5, smooth(q * 2 - 1));
+      const lean = lerp(5, -6, n / (2 * N)), stand: V3 = add(add([s.o[0], s.o[1], 0], side, e * (w + 11)), flat, lean + m * st);
       let ft: V3 = up(stand, q < 0.5 || P.run === 0 ? 0 : 5 * Math.sin((q * 2 - 1) * Math.PI) * P.run);
       const air = add(add(add(hip, s.l, e * 13), s.u, -8), s.f, 7 + 1.5 * Math.sin(i * 1.9 + P.ph * 6.28 + e)), k = clamp(reared + P.air);
-      if (P.limp > 0) ft = mix3(ft, fr(s, 2, e * (w * 0.6 + 2 * hash(i, e)), -11), P.limp);
+      if (P.limp > 0) ft = mix3(ft, fr(s, 2, e * (w * 0.6 + 2 * hash(n, e)), -11), P.limp);
       ft = mix3(ft, air, k * (1 - P.limp));
       if (ft[2] < 0) ft = [ft[0], ft[1], 0];
       const { j, e: end } = bent(hip, ft, 11, 15, add(mul([0, 0, 1], 1), side, e * 0.5));
-      o.next(e > 0 ? 0.04 : -0.06); o.rod([hip, j], [3.2, 2.7], X.leg, 4); o.next(0.03); o.rod([j, end], [2.7, 0.4], X.leg, 4);
+      o.next(e > 0 ? 0.04 : -0.06); o.rod([hip, j], [2.1, 1.8], X.leg, 4); o.next(0.04); o.rod([j, end], [1.8, 0.3], X.leg, 4);
     }
   }
   // ITS TRAILING LEGS
@@ -81,23 +82,23 @@ function build(P: Pose): Body {
   }
   // ITS HEAD: a broad flat wedge, a brow of two plates; the fangs hung from its cheeks, long, hooked, crossing before it
   const h0 = S[0], G = 1.32, h: Seg = { o: h0.o, f: mul(h0.f, G), l: mul(h0.l, G), u: mul(h0.u, G) }, H = frame(h, h.o);
-  o.next(0.02); plate(o, { ...H, o: fr(h, 0, 0, -3) }, [[-5, -5.4], [1, -8.2], [8, -6.4], [12, -2.6], [12, 2.6], [8, 6.4], [1, 8.2], [-5, 5.4]], 5, X.shell, 2.2, X.leg);
-  o.next(0.08); plate(o, { ...H, o: fr(h, 0, 0, 1.6) }, [[-6, -4], [-1, -6.4], [6, -4.6], [8, 0], [6, 4.6], [-1, 6.4], [-6, 4]], 1.4, X.lip, 1.6);
+  o.next(0.02); plate(o, { ...H, o: fr(h, 0, 0, -3) }, [[-5, -5.4], [1, -8.2], [8, -6.4], [12, -2.6], [12, 2.6], [8, 6.4], [1, 8.2], [-5, 5.4]], 5, X.mask, 2.2, X.mask);
+  o.next(0.08); plate(o, { ...H, o: fr(h, 0, 0, 1.6) }, [[-6, -4], [-1, -6.4], [6, -4.6], [8, 0], [6, 4.6], [-1, 6.4], [-6, 4]], 1.4, X.mask, 1.6);
   o.next(-0.2); plate(o, { ...H, o: fr(h, 6, 0, -4.4) }, [[0, -4], [6, -2.4], [6, 2.4], [0, 4]], 1.6, X.void);
   for (const e of [1, -1]) {
     const g = P.gape, a = fr(h, 3, e * 7, -2.6), b = fr(h, 10 + 1 * (1 - g), e * (8.6 + 6 * g), -4.4), c = fr(h, 17.5 - 1.6 * g, e * (6.2 + 8 * g), -5.6), d = fr(h, 21 - 3 * g, e * (1.2 + 9 * g), -6.4);
-    o.next(0.02); o.rod([a, b], [4.4, 3.8], X.leg, 5); o.next(0.1); o.rod([b, c, d], [3.8, 2.8, 0.3], X.horn, 5);
+    o.next(0.02); o.rod([a, b], [4.4, 3.8], X.mask, 5); o.next(0.1); o.rod([b, c, d], [3.8, 2.8, 0.3], X.horn, 5);
     // (its feelers, bent back like whips)
     const r = fr(h, 9, e * 3.4, 2.4), q = fr(h, 17, e * 11, 9 + 1.6 * Math.sin(P.ph * 6.28 + e)), z = fr(h, 10, e * 19, 15 + 2 * Math.sin(P.ph * 6.28 + e * 2));
-    o.next(0); o.rod([r, q, z], [1.3, 0.95, 0.35], X.leg, 4);
+    o.next(0); o.rod([r, q, z], [1.3, 0.95, 0.35], X.mask, 4);
     if (P.eyes > 0.2) { const p = fr(h, 9, e * 4.8, 1.6); o.mark(p, X.eye, P.eyes > 1.2 ? 5 : 3, 2, 2, 2.4); o.shines.push({ p, r: 2.8, color: '#ff4f8a', a: 0.42 * Math.min(1, P.eyes) }); }
   }
   if (P.dust >= 0) puff(o, [P.x + 30, 0, 0], 24, P.dust, 11, 3);
   return o;
 }
 const idle = (f: number): Pose => { const a = (f / 16) * 6.283; return { ...REST, rear: 1 + 0.05 * Math.sin(a), nod: 5 * Math.sin(a), turn: 9 * Math.sin(a), gape: 0.35 + 0.15 * Math.sin(a * 2), ph: f / 16, wave: 0 }; };
-// (ITS RUN: it goes 1.4 tiles a second, half a second a round of its legs; its winding stays on the rock as it goes over it)
-const walk = (f: number): Pose => ({ ...REST, rear: 0.5, bow: 0.1, run: 1, ph: (f / 16) * 2, wave: -(f / 16), amp: 1.1, gape: 0.4 + 0.1 * Math.sin((f / 16) * 12.566), turn: 7 * Math.sin((f / 16) * 6.283), up: 0.6 });
+// (ITS RUN: it goes 1.4 tiles a second, half a second a round of its legs; its winding runs down it once a round)
+const walk = (f0: number, f = f0 % 8): Pose => ({ ...REST, rear: 0.5, bow: 0.1, run: 1, ph: f / 8, wave: -f / 8, amp: 0.8, gape: 0.4 + 0.1 * Math.sin((f / 8) * 6.283), turn: 5 * Math.sin((f / 8) * 6.283), up: 0.6 });
 const R0 = idle(0);
 /** (how much of the way back it has gone: act1/crawler.gd retreat_share) */
 const share = (u0: number, r = 0.25): number => { const u = clamp(u0); return u < r ? (u * u) / (2 * r * (1 - r)) : u > 1 - r ? 1 - ((1 - u) * (1 - u)) / (2 * r * (1 - r)) : (u - r / 2) / (1 - r); };
@@ -122,9 +123,9 @@ const wake = keyed(SLEEP, [[0, {}], [4, { eyes: 1.4, rear: 0.7, curl: 0.8 }], [9
 const of = (g: (f: number) => Pose) => (f: number): Body => sized(build(g(f)), SIZE);
 export const CRAWLER_POSES = { idle, attack, leap };
 export const CRAWLER: Record<string, Clip> = {
-  idle: { frames: 16, fps: 10, draw: of(idle), hold: steps([0, 3]) }, walk: { frames: 16, fps: 16, draw: of(walk) },
-  attack: { frames: 37, fps: 30, draw: of(attack), hold: steps([0, 4], [8, 1], [13, 3]) }, die: { frames: 31, fps: 30, draw: over(die), hold: steps([0, 3], [14, 8]) },
-  reel: { frames: 13, fps: 30, draw: of(reel), hold: steps([0, 1], [2, 3]) }, leap: { frames: 40, fps: 30, draw: of(leap), hold: steps([0, 4], [12, 2], [20, 1], [23, 3]) },
-  climb: { frames: 40, fps: 30, draw: of(climb), hold: steps([0, 4], [12, 2], [20, 1], [23, 5]) }, attackStay: { frames: 37, fps: 30, draw: of(attackStay), hold: steps([0, 4], [8, 1], [13, 5]) },
-  doze: { frames: 1, fps: 1, draw: () => sized(build(SLEEP), SIZE) }, wake: { frames: 13, fps: 30, draw: of(wake), hold: steps([0, 3]) }, fly: { frames: 22, fps: 30, draw: over(fly), hold: settled(14, 21, [0, 3], [10, 4]) },
+  idle: { frames: 16, fps: 10, draw: of(idle), hold: steps([0, 4]) }, walk: { frames: 16, fps: 16, draw: of(walk) },
+  attack: { frames: 37, fps: 30, draw: of(attack), hold: steps([0, 4], [8, 1], [12, 4]) }, die: { frames: 31, fps: 30, draw: over(die), hold: steps([0, 3], [14, 8]) },
+  reel: { frames: 13, fps: 30, draw: of(reel), hold: steps([0, 1], [2, 3]) }, leap: { frames: 40, fps: 30, draw: of(leap), hold: steps([0, 4], [12, 2], [20, 1], [22, 4]) },
+  climb: { frames: 40, fps: 30, draw: of(climb), hold: steps([0, 4], [12, 2], [20, 1], [22, 8]) }, attackStay: { frames: 37, fps: 30, draw: of(attackStay), hold: steps([0, 4], [8, 1], [12, 8]) },
+  doze: { frames: 1, fps: 1, draw: () => sized(build(SLEEP), SIZE) }, wake: { frames: 13, fps: 30, draw: of(wake), hold: steps([0, 4]) }, fly: { frames: 22, fps: 30, draw: over(fly), hold: settled(14, 21, [0, 3], [10, 4]) },
 };

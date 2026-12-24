@@ -57,7 +57,9 @@ function build(P: Pose, was?: Pose[]): Body {
   // ITS ARM, a barbed root; and the air it tears, the very sheet it has swept since the picture before
   const L = arm(P); o.next(0.05); o.rod(L, L.map((_, i) => (i === L.length - 1 ? 0.4 : lerp(4.8, 3, i / 10) * (i > 7 ? 1.35 : 1) * (0.86 + 0.32 * hash(i, 31))) * k), X.root, 5);
   for (let i = 3; i < 10; i++) { const u = dir(L[i - 1], L[i]), s = norm(cross(u, [0.2, 0.1, 1])), e = i % 2 ? 1 : -1; o.next(0.12); o.blade(L[i], add(add(L[i], s, e * (4.6 + 0.4 * i) * k), u, 3 * k), u, 3 * k, X.horn); }
-  if (was) { const Q = [L, ...was.map(arm)]; for (let g = 0; g + 1 < Q.length; g++) for (let i = 6 + g; i < 10; i++) { if (hash(i, g, 5) < 0.3 * g) continue; o.next(0.3 - 0.13 * g); o.quad(Q[g][i], Q[g][i + 1], Q[g + 1][i + 1], Q[g + 1][i], X.dust); } }
+  if (was) { const Q = [L, ...was.map(arm)]; const n = Q.length - 1, on = (L: V3[], u: number): V3 => { const i = Math.min(9, Math.floor(u)); return mix3(L[i], L[i + 1], u - i); }, inner = (g: number): number => 6.2 + 2.6 * (g / n) ** 1.4 + (g ? 0.7 * hash(g, 51) : 0), outer = (g: number): number => 10 - (g ? 0.8 * hash(g, 52) * (0.4 + g / n) : 0);
+    // (one sheet: broad at the root's end, narrower and tattered behind, its last edge torn to points)
+    for (let g = 0; g < n; g++) { o.next(0.22 - 0.3 * (g / n)); if (g < n - 1) o.quad(on(Q[g], inner(g)), on(Q[g], outer(g)), on(Q[g + 1], outer(g + 1)), on(Q[g + 1], inner(g + 1)), X.dust); else for (const [a, b, c] of [[0, 0.5, 0.2], [0.5, 1, 0.8]] as const) { const m = (k: number): number => lerp(inner(g), outer(g), k); o.tri(on(Q[g], m(a)), on(Q[g], m(b)), on(Q[g + 1], m(c)), X.dust); } } }
   // ITS GAZE: a slit of its light creeps out along the rock where it will burn; the beam; the seam it leaves
   const from: V3 = [0.4 * TILE, 0, 0.6], floor = (d: number, y: number): V3 => [d, y, 0.6];
   if (P.warn >= 0) { const d1 = lerp(from[0], 2.6 * TILE, smooth(P.warn)), n = 11; for (let i = 0; i < n; i++) { const a = lerp(from[0], d1, i / n), b = lerp(from[0], d1, (i + 1) / n), y = (j: number): number => (j === 0 ? 0 : 5 * (hash(j, 21) - 0.5)), w = (j: number): number => (1 + 2.6 * hash(j, 22)) * (0.5 + 0.5 * P.warn) * (1 - 0.5 * (j / n)); o.next(-0.42 + 0.3 * P.warn + 0.16 * hash(i, 8)); o.quad(floor(a, y(i) - w(i)), floor(b, y(i + 1) - w(i + 1)), floor(b, y(i + 1) + w(i + 1)), floor(a, y(i) + w(i)), X.beam); if (hash(i, 23) > 0.45) { const e = hash(i, 24) > 0.5 ? 1 : -1, m = (a + b) / 2, q = (y(i) + y(i + 1)) / 2; o.tri(floor(m - 1.4, q), floor(m + 1.4, q), floor(m + 5, q + e * (5 + 6 * hash(i, 25) * P.warn)), X.beam); } } }
@@ -99,7 +101,7 @@ const of = (g: (f: number) => Pose) => (f: number): Body => build(g(f));
 export const SPAWN_POSES = { idle, lash };
 export const SPAWN: Record<string, Clip> = {
   idle: { frames: 24, fps: 10, draw: of(idle), hold: steps([0, 3]) }, walk: { frames: 12, fps: 15, draw: of(walk) },
-  attack: { frames: 34, fps: 30, draw: (f) => build(lash(f), f >= 15 && f <= 18 ? [0.22, 0.44, 0.66].map((d) => lash(Math.max(14, f - d))) : undefined), hold: steps([0, 3], [14, 1], [19, 3]) },
+  attack: { frames: 34, fps: 30, draw: (f) => build(lash(f), f >= 15 && f <= 18 ? [0.14, 0.28, 0.42, 0.56, 0.7, 0.84].map((d) => lash(Math.max(14, f - d))) : undefined), hold: steps([0, 3], [14, 1], [19, 3]) },
   die: { frames: 37, fps: 20, draw: over(die), hold: steps([0, 2], [20, 6]) }, reel: { frames: 13, fps: 30, draw: of(reel), hold: steps([0, 1], [2, 3]) },
   gaze: { frames: 67, fps: 30, draw: of(gaze), hold: steps([0, 4], [28, 2], [30, 2], [50, 4]) }, hatch: { frames: 40, fps: 30, draw: of(hatch), hold: steps([0, 3], [14, 2], [22, 4]) },
   doze: { frames: 1, fps: 1, draw: () => build(SLEEP) }, wake: { frames: 13, fps: 30, draw: of(wake), hold: steps([0, 2]) }, fly: { frames: 25, fps: 30, draw: over(fly), hold: steps([0, 2], [12, 6]) },
