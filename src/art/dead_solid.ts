@@ -3,6 +3,7 @@
 // above at 30 degrees), lit from the upper left with his own hard shadow on himself, seven tones a material whose colour turns as it darkens.
 // Each dot is looked at in nine places and takes the piece most of them are of: so a rib a dot and a half thick is a clean line.
 // Lengths: picture dots. A figure's own: f the way he faces, l to his left, u up; the floor's point under him is (0, 0, 0).
+import { PICKED_COLOURS } from './picked_colours';
 export type V3 = readonly [number, number, number];
 export type RGB = readonly [number, number, number];
 export const D = Math.PI / 180;
@@ -68,7 +69,7 @@ export const RAMPS: readonly RGB[][] = [
 export const RIM: RGB = hex('#ff4f8a');
 export const RIM_A = 165;
 /** Every colour of theirs in one list: 0 nothing, 1 the edge of light, then the ramps, seven by seven (a picture is one byte a dot). */
-export const PALETTE: readonly (readonly [number, number, number, number])[] = [[0, 0, 0, 0], [...RIM, RIM_A], ...RAMPS.flatMap((r) => r.map((c) => [...c, 255] as const))];
+export const PALETTE: readonly (readonly [number, number, number, number])[] = [[0, 0, 0, 0], [...RIM, RIM_A], ...RAMPS.flatMap((r) => r.map((c) => [...c, 255] as const)), ...PICKED_COLOURS];
 /** How much of the light each stuff drinks: bone the least, so that it is what stands out of him. */
 const SOAK = [0.03, 0, -0.14, -0.12, -0.16, -0.16, -0.1, 0, 0, 0, 0, 0, 0, -0.1, 0, 0, -0.08, 0, -0.06, 0];
 const ink = (m: M, tone: number): number => 2 + m * 7 + Math.max(0, Math.min(6, tone));
