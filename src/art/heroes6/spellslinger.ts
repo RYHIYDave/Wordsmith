@@ -48,12 +48,18 @@ const floor = (p: V3, least = 0): V3 => (p[2] < least ? [p[0], p[1], least] : p)
 export const WAND = { fore: 15.5, butt: 4.6 } as const;
 /** A wand's look: the plain one, and three others (`skin`: the bone's colours; `kind`: its end). */
 export interface WandLook { id: string; kind: 'claw' | 'horn' | 'spine' | 'fork'; skin: ReturnType<typeof ramp7>; light: ReturnType<typeof ramp7> }
-export const PLAIN_WAND: WandLook = { id: 'plain', kind: 'claw', skin: BONEC, light: LIGHT };
+export const PLAIN_WAND: WandLook = { id: 'bleached', kind: 'claw', skin: BONEC, light: LIGHT };
+/** THREE OTHERS: a pair of black horns with an ice-pale light; two old spines, green with age, deep teal; two forked ribs, red as rust, their light nearly white. */
+export const WANDS: readonly WandLook[] = [PLAIN_WAND,
+  { id: 'horn', kind: 'horn', skin: ramp7('#0c0a22', '#1a1838', '#2e2c54', '#4a4a78', '#7276a4', '#a8aed0', '#e4e8fa'), light: ramp7('#24566e', '#3a86a2', '#5cb4ca', '#8adce8', '#bef4f8', '#eafffe', '#ffffff') },
+  { id: 'spine', kind: 'spine', skin: ramp7('#14202c', '#263c3e', '#40604e', '#6a8a62', '#9cb482', '#ccd8a8', '#f2f6d6'), light: ramp7('#04403e', '#08706c', '#0ea29a', '#22d2c4', '#6cf0de', '#c4fff0', '#ffffff') },
+  { id: 'fork', kind: 'fork', skin: ramp7('#220c1e', '#46182a', '#76302e', '#aa5638', '#d48a54', '#f2c08a', '#fff0d0'), light: ramp7('#1a5a86', '#2c8cb8', '#4cc0de', '#86e6f4', '#c4faff', '#f0ffff', '#ffffff') },
+];
 
 /** Everything of him at one moment. The pose's spare numbers are his own: `pAz`, `pEl` the way his LEFT wand points (`wAz`, `wEl`: his right); `gale` the turn of
  * both wands round his fingers, in turns; `pt` his hat pushed over his eyes, 0 to 1; `draw` how brightly the bowls burn, 0 as ever to 1; `out` his light going out. */
 export interface SlState { q: Posed; s: Skeleton; hung: Hung; lamps?: number; wand?: WandLook; /** no wands in his hands (in town) */ bare?: boolean }
-export interface SlFrame { px: Px; drawn: Drawn7; ax: number; ay: number; muzzleR: readonly [number, number]; muzzleL: readonly [number, number]; hat: readonly [number, number]; st: Stage; /** the dots of his hat's lights: where, which light, which of its four dots */ lampDots: readonly (readonly [number, number, number])[] }
+export interface SlFrame { px: Px; drawn: Drawn7; ax: number; ay: number; muzzleR: readonly [number, number]; muzzleL: readonly [number, number]; hat: readonly [number, number]; st: Stage; /** the dots of his hat's lights: where, which light, which of its four dots */ lampDots: readonly (readonly [number, number, number])[]; /** the numbers of his wands' two stuffs, the bone and the light */ stuffs: { bone: number; light: number }; /** his lights laid again on a picture made of this one (its tones held still) */ again: (px: Px) => readonly (readonly [number, number, number])[] }
 
 export const wandsOf = (q: Posed): { r: V3; l: V3 } => ({ r: heading(q.wAz, q.wEl), l: heading(q.pAz, q.pEl) });
 /** The way a wand points once it is turned round the fingers. */
@@ -63,7 +69,11 @@ export function paintSpellslinger(f: SlState, side: WuSide, rim: string | null =
   const own = build(f, side, size);
   const still = lit && lit !== f ? build(lit, side, size) : null;
   const drawn = paint7(own.b, own.st, own.sheets, size.w, size.h, rim, still?.b);
-  // HIS HAT'S LIGHTS, two dots by two each, wherever the crown itself is seen
+  const lampDots = lampsOn(f, own, drawn, drawn.px, size);
+  return { px: drawn.px, drawn, lampDots, stuffs: own.stuffs, ax: own.ax, ay: size.ay, muzzleR: own.muzzleR, muzzleL: own.muzzleL, hat: own.hat, st: own.st, again: (px) => lampsOn(f, own, drawn, px, size) };
+}
+/** HIS HAT'S LIGHTS, two dots by two each, wherever the crown itself is seen, laid on `px`. */
+function lampsOn(f: SlState, own: ReturnType<typeof build>, drawn: Drawn7, px: Px, size: typeof CANVAS3): [number, number, number][] {
   const lampDots: [number, number, number][] = [], glim = 1 - f.q.out;
   own.lampsAt.forEach((p, i) => {
     const [x, y] = own.st.at(p), x0 = Math.round(x - 1), y0 = Math.round(y - 1), z = own.st.near(p), on = i < (f.lamps ?? 6) && glim > 0.35;
@@ -71,14 +81,14 @@ export function paintSpellslinger(f: SlState, side: WuSide, rim: string | null =
       const X = x0 + (j & 1), Y = y0 + (j >> 1), k = Y * size.w + X;
       if (X < 1 || Y < 1 || X >= size.w - 1 || Y >= size.h - 1 || drawn.z[k] > z + 1.6 || (drawn.z[k] === -Infinity && j !== 0 && drawn.z[y0 * size.w + x0] === -Infinity && drawn.z[(y0 + 1) * size.w + x0] === -Infinity)) continue;
       const c = (on ? LAMP_ON : LAMP_OUT)[j];
-      drawn.px.d.set([c[0], c[1], c[2], 255], k * 4);
+      px.d.set([c[0], c[1], c[2], 255], k * 4);
       lampDots.push([k, i, j]);
     }
   });
-  return { px: drawn.px, drawn, lampDots, ax: own.ax, ay: size.ay, muzzleR: own.muzzleR, muzzleL: own.muzzleL, hat: own.hat, st: own.st };
+  return lampDots;
 }
 
-function build(f: SlState, side: WuSide, size: typeof CANVAS3): { b: Solid7; st: Stage; sheets: Sheet[]; ax: number; lampsAt: V3[]; muzzleR: [number, number]; muzzleL: [number, number]; hat: [number, number] } {
+function build(f: SlState, side: WuSide, size: typeof CANVAS3): { b: Solid7; st: Stage; sheets: Sheet[]; ax: number; lampsAt: V3[]; stuffs: { bone: number; light: number }; muzzleR: [number, number]; muzzleL: [number, number]; hat: [number, number] } {
   const { q, s, hung } = f, B = SL, look = f.wand ?? PLAIN_WAND;
   const { spin, camera } = WU_SPIN[side], ax = Math.round(WU_SPIN[side].ax + (size.w - CANVAS3.w) / 2);
   const raw = stage(camera, ax, size.ay, size), sheets: Sheet[] = [], part0 = raw.part;
@@ -212,7 +222,7 @@ function build(f: SlState, side: WuSide, size: typeof CANVAS3): { b: Solid7; st:
   // HIS SIX LIGHTS, set round the crown's upper edge, so that all six are seen from every side
   const lampAt = (i: number): V3 => { const a = (30 + i * 60) * D; return at3(at3(seat, hatF, Math.cos(a) * 4.9), fl, Math.sin(a) * 4.7, hatU, 5.3); };
   const m = (p: V3): [number, number] => { const [x, y] = st.at(p); return [x - ax, y - size.ay]; };
-  return { b, st, sheets, ax, lampsAt: Array.from({ length: 6 }, (_, i) => lampAt(i)), muzzleR: m(muzzles.R), muzzleL: m(muzzles.L), hat: m(at3(seat, hatU, 6)) };
+  return { b, st, sheets, ax, stuffs: { bone: wandS, light: glow }, lampsAt: Array.from({ length: 6 }, (_, i) => lampAt(i)), muzzleR: m(muzzles.R), muzzleL: m(muzzles.L), hat: m(at3(seat, hatU, 6)) };
 }
 
 /** ONE WAND: a long bone, knuckled at the butt and before the hand, thinner in the middle, and at its end what holds the drop of light. Gives back where the light sits. */
