@@ -109,6 +109,13 @@ func run(main, hero, dir: String) -> void:
 				n += t.get_width() * t.get_height() * 4.0 / 1048576.0
 		most[0] = maxf(most[0], n)
 	M.get_tree().process_frame.connect(count)
+	# (his hammer from picture to picture, all through it: act1/warden2_holds.gd)
+	var Holds = preload("res://scripts/act1/warden2_holds.gd")
+	Holds.watch = true
+	var hands_on := {}
+	M.get_tree().process_frame.connect(func() -> void:
+		if P._boss != null and is_instance_valid(P._boss) and P._boss.has_meta("holds"):
+			hands_on["h"] = P._boss.get_meta("holds"))
 	var rec: Dictionary = await P._fight(cls, 1, player, secs, dir, secs)
 	hero.auto_dir = Vector2.ZERO
 	# (he steps aside as the Warden falls, so that the fall is seen)
@@ -134,4 +141,7 @@ func run(main, hero, dir: String) -> void:
 		"won" if rec.get("won", false) else "not won", rec.get("t", 0.0), str(rec.get("begun_ids", [])),
 		", ".join(rec.get("blows", []).map(func(x): return "%s %.0f%%" % [x["mv"], float(x["share"]) * 100.0]))])
 	print("WARDEN2FIGHT his pictures hold %.1f MB at the most; the hero held and thrown %d times" % [most[0], W2.force_n])
+	if hands_on.has("h"):
+		var s: Dictionary = hands_on["h"].seen
+		print("WARDEN2FIGHT his hammer: %d pictures, its head at most %.1f from one to the next (27 across); jumps %s; from hold to hold %s" % [s["n"], s["most"], s["jumps"], s["went"].keys()])
 	print("WARDEN2FIGHT DONE")

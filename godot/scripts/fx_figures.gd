@@ -22,6 +22,7 @@ const Anew := preload("res://scripts/anew.gd")
 const Ink := preload("res://scripts/ink.gd")
 
 const Iso := preload("res://scripts/iso.gd")
+const Numbered := preload("res://scripts/numbered.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
 const Hero := preload("res://scripts/hero.gd")
@@ -310,8 +311,9 @@ func follow() -> void:
 			m.add_child(over)
 			_tints[id] = over
 		# (one whose dots are places in a list of colours by its own look-up: only where there is something of it, or a coloured box lies there; and not
-		# while it is hidden: anew.gd)
+		# while it is hidden: anew.gd; and the prison's and the desert's, whose material holds the list: numbered.gd)
 		var listed: bool = Anew.listed(sp)
+		var colours: Texture2D = null if listed else Numbered.list(sp.material)
 		over.visible = sp.visible if listed else true
 		if listed and m.kind == "ratking":
 			# (the giant Rat King, so big that half of it says it)
@@ -319,8 +321,8 @@ func follow() -> void:
 		elif listed and m.kind == "censor":
 			# (he is black and white, and stays it)
 			tint.a *= 0.3
-		if listed:
-			over.material = Anew.flat(sp)
+		if listed or colours != null:
+			over.material = Anew.flat(sp) if listed else Numbered.flat(colours)
 			over.texture = sp.texture
 		else:
 			if Ink.base(over.material) != _flat_material():

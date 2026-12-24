@@ -500,7 +500,7 @@ class Scene extends Node:
 		m.mgr.hero.kick(1.2 + 2.0 * n / float(hall["doors"].size()))
 		# (the torch by it ducks)
 		for q in hall["torches"]:
-			if is_instance_valid(q) and q.position.distance_to(d.position) < 190.0:
+			if is_instance_valid(q) and (q.get_meta("at", q.position) as Vector2).distance_to(d.position) < 190.0:
 				q.modulate = Color(0.45, 0.3, 0.3)
 				var tw: Tween = q.create_tween()
 				tw.tween_interval(0.09)

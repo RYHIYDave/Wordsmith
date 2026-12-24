@@ -16,6 +16,8 @@ const TOPS := {
 	"turnkey_anew": 44.0,
 	# (the Warden drawn anew, his horns; behind act1/warden2.gd WARDEN_REDRAW)
 	"warden2": 69.0,
+	# (and wearing the prison, the points of his gate: act1/warden_anew.gd)
+	"warden_anew": 70.0,
 }
 
 static var _arg := -1
@@ -40,6 +42,12 @@ static var MORE_TOPS := true
 const MORE := {"unfinished2": 114.5, "reflection_2": 35.5}
 
 
+## THE FLESHMANCER AND HIS APPRENTICE PAINTED ANEW (fleshmancer_anew.gd FLESH_ANEW, off): shown only behind that switch, so no switch of their own.
+## Counted to the tip of the fire on the staff, the highest of his standing pictures, for it is in the fire that the bar lay; what a move raises it by
+## is fleshmancer_anew.gd HIGH.
+const FLESH := {"fleshmancer_anew": 67.0, "minifm_anew": 55.0}
+
+
 static func on() -> bool:
 	if _arg < 0:
 		_arg = 2
@@ -51,6 +59,8 @@ static func on() -> bool:
 
 ## Its figure's own top with the switch on, else -1 (FIGURE_SIZE's, as today).
 static func top_of(figure: String) -> float:
+	if FLESH.has(figure):
+		return float(FLESH[figure])
 	if GUARDIAN_TOP and GUARDIAN.has(figure):
 		return float(GUARDIAN[figure])
 	if MORE_TOPS and MORE.has(figure):

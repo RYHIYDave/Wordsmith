@@ -12,12 +12,12 @@ import type { WdPose } from './warden2_sculpt';
 import { add, mul, norm } from './skeleton';
 import type { V3 } from './skeleton';
 
-const D = Math.PI / 180;
-const TAU = Math.PI * 2;
-const E = (f: number, l: number, u: number): V3 => [f, l, u];
-const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
-const smooth = (k: number): number => k * k * (3 - 2 * k);
-const hash = (a: number, b: number, s: number): number => { const v = Math.sin(a * 127.1 + b * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+export const D = Math.PI / 180;
+export const TAU = Math.PI * 2;
+export const E = (f: number, l: number, u: number): V3 => [f, l, u];
+export const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
+export const smooth = (k: number): number => k * k * (3 - 2 * k);
+export const hash = (a: number, b: number, s: number): number => { const v = Math.sin(a * 127.1 + b * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
 
 /** His own lengths to a tile of the floor (art/new_mobs3.ts TILE3). */
 export const TILE = 39.191835884530846;
@@ -26,15 +26,15 @@ export const WD_SPEED = 2.5;
 
 /** A pose as a move says it: the maul by its wheel. */
 export type Mv = Omit<WdPose, 'haft' | 'strike' | 'kneeL' | 'kneeR'> & { th: number; az: number };
-const STAND: Mv = (() => { const { haft: _h, strike: _s, ...q } = WD_STAND; return { ...q, elbowL: q.elbowL ?? E(-0.55, 0.75, -0.45), elbowR: q.elbowR ?? E(-0.55, -0.75, -0.45), swingLow: E(0, 0, 0), wave: 0, keysBig: 1, great: 0, greatWay: E(0, 0, -1), greatTurn: 0, greatHot: 0, irons: 0, ironsWay: E(-0.6, 0, 0.8), cold: 0, th: 270, az: 0 }; })();
+export const STAND: Mv = (() => { const { haft: _h, strike: _s, ...q } = WD_STAND; return { ...q, elbowL: q.elbowL ?? E(-0.55, 0.75, -0.45), elbowR: q.elbowR ?? E(-0.55, -0.75, -0.45), swingLow: E(0, 0, 0), wave: 0, keysBig: 1, great: 0, greatWay: E(0, 0, -1), greatTurn: 0, greatHot: 0, irons: 0, ironsWay: E(-0.6, 0, 0.8), cold: 0, th: 270, az: 0 }; })();
 
-const ways = (q: Mv): { haft: V3; strike: V3 } => {
+export const ways = (q: Mv): { haft: V3; strike: V3 } => {
   const a = norm([Math.cos(q.az * D), Math.sin(q.az * D), 0]);
   const w = (g: number): V3 => add(mul(a, Math.cos(g * D)), [0, 0, Math.sin(g * D)]);
   return { haft: w(q.th), strike: w(q.th - 90) };
 };
 /** How low the maul's head reaches. */
-const lowOf = (q: Mv): number => {
+export const lowOf = (q: Mv): number => {
   const { haft, strike } = ways(q);
   const across = Math.hypot(haft[0] * strike[1] - haft[1] * strike[0]) < 2 ? Math.abs(haft[0] * strike[1] - haft[1] * strike[0]) : 0;
   const c = q.grip[2] + haft[2] * (MAUL - q.gripR);
@@ -50,7 +50,7 @@ export function posed(q: Mv): WdPose {
 type Ease = 'lin' | 'in' | 'out' | 'io';
 const eased = (e: Ease, k: number): number => (e === 'lin' ? k : e === 'in' ? k * k : e === 'out' ? 1 - (1 - k) * (1 - k) : smooth(k));
 /** The pose between two, every number of it. */
-function mix(a: Mv, b: Mv, k: number): Mv {
+export function mix(a: Mv, b: Mv, k: number): Mv {
   const o: Record<string, unknown> = { ...a };
   for (const [n, v] of Object.entries(b)) {
     const was = (a as unknown as Record<string, unknown>)[n];
@@ -136,10 +136,10 @@ const idleRaw = (f: number): Mv => {
 // =================================================================================================
 // HE WALKS, AND DRAGS IT: his right arm straight out behind him, the maul's head grinding along the flags; each step a weight that lands
 export const WALK_N = 12;
-const WALK_S = 0.8;
+export const WALK_S = 0.8;
 const STRIDE = WD_SPEED * TILE * WALK_S;
 const DOWN = 0.62;
-const walkFoot = (k0: number, s: 1 | -1): { at: V3; toe: number; out: number } => {
+export const walkFoot = (k0: number, s: 1 | -1): { at: V3; toe: number; out: number } => {
   const k = ((k0 % 1) + 1) % 1;
   const out = s > 0 ? 16 : -16;
   const l = s * 15.5;
@@ -155,7 +155,7 @@ const walkFoot = (k0: number, s: 1 | -1): { at: V3; toe: number; out: number } =
   const go = smooth(u);
   return { at: foot(back + (front - back) * go, l + s * 1.5 * Math.sin(Math.PI * u), toe, 11 * Math.sin(Math.PI * Math.min(1, u * 1.02)) ** 1.2, out), toe, out };
 };
-const walkRaw = (f: number): Mv => {
+export const walkRaw = (f: number): Mv => {
   const k = f / WALK_N;
   // (the left foot lands at 0, the right at a half; he drops onto each just after, and heaves up over it)
   const land = -Math.sin(TAU * 2 * (k + 0.055));
@@ -188,7 +188,7 @@ export function grindAt(q: Mv): V3 {
   return [c[0], c[1], 0.8];
 }
 /** SPARKS off the flags, struck from the iron and left behind as he goes; dust ground off the stone. */
-function grind(q: Mv, f: number): Partial<WdPose> {
+export function grind(q: Mv, f: number): Partial<WdPose> {
   const at = grindAt(q);
   const over: [V3, string, number][] = [];
   for (let i = 0; i < 46; i++) {
@@ -242,7 +242,7 @@ const swingKeys: Key[] = [
 ];
 export const SWING_BASE: Mv = { ...STAND, hipLean: STAND.lean * 0.3, hipTwist: STAND.twist * 0.35, hipRoll: STAND.roll * 0.3 };
 const swingRaw0 = keyed(swingKeys, SWING_BASE);
-const swingRaw = (f: number): Mv => {
+export const swingRaw = (f: number): Mv => {
   const q = swingRaw0(f);
   // (his arms shake with the weight while he holds it over his back)
   if (f >= 15 && f <= 18) { const s = Math.round(f) % 2 ? 0.7 : -0.5; return { ...q, grip: [q.grip[0] + s, q.grip[1], q.grip[2] + s], th: q.th + s }; }
@@ -254,7 +254,7 @@ export const maulAt = (q: Mv): V3 => { const p = posed(q); return add(p.grip, mu
 const held = (f: number, from: number, top: number, hit: number): number => (f <= from || f >= hit ? 0 : f <= top ? 0.3 + 0.7 * ((f - from) / (top - from)) : 1 - ((f - top) / (hit - top)) ** 2);
 
 /** THE SHOW of the swing: the fire his rune leaves in the air as it comes over; and where it lands the flags broken, their cracks burning, stone and sparks thrown up. */
-function swingShow(f: number): Partial<WdPose> {
+export function swingShow(f: number): Partial<WdPose> {
   const under: [V3, string, number][] = [];
   const over: [V3, string, number][] = [];
   if (f > SWING_TOP && f <= SWING_HIT + 2) {
@@ -327,8 +327,8 @@ function swingShow(f: number): Partial<WdPose> {
 
 // =================================================================================================
 // WHAT HIS OTHER BLOWS THROW ABOUT HIM, made of a few things: a ring run out along the floor, chips and sparks flung up, cracks
-type Dot = [V3, string, number];
-function ringOut(to: Dot[], at: V3, r: number, cols: readonly string[], seed: number, gone: number, size = 2): void {
+export type Dot = [V3, string, number];
+export function ringOut(to: Dot[], at: V3, r: number, cols: readonly string[], seed: number, gone: number, size = 2): void {
   const n = Math.round(r * 4.4);
   for (let i = 0; i < n; i++) {
     if (hash(i, seed, 51) < gone) continue;
@@ -337,7 +337,7 @@ function ringOut(to: Dot[], at: V3, r: number, cols: readonly string[], seed: nu
     to.push([[at[0] + Math.cos(a) * q, at[1] + Math.sin(a) * q, at[2]], cols[Math.floor(hash(i, seed, 53) * cols.length)], size]);
   }
 }
-function flung(to: Dot[], at: V3, t: number, n: number, speed: number, up: number, seed: number, cold = false): void {
+export function flung(to: Dot[], at: V3, t: number, n: number, speed: number, up: number, seed: number, cold = false): void {
   for (let i = 0; i < n; i++) {
     const a = hash(i, 1, seed) * TAU;
     const sp = speed * (0.3 + 0.7 * hash(i, 2, seed));
@@ -390,7 +390,7 @@ const lockKeys: Key[] = [
   [65, { ...STAND, hipLean: STAND.lean * 0.3, hipTwist: STAND.twist * 0.35, hipRoll: STAND.roll * 0.3 }, 'io'],
 ];
 const lockRaw0 = keyed(lockKeys, SWING_BASE);
-const lockRaw = (f: number): Mv => {
+export const lockRaw = (f: number): Mv => {
   const q = lockRaw0(f);
   const s = f - LOCK_HIT;
   if (f >= 23 && f <= 27) { const j = Math.round(f) % 2 ? 0.6 : -0.5; return { ...q, grip: [q.grip[0] + j, q.grip[1], q.grip[2] + j] }; }
@@ -398,7 +398,7 @@ const lockRaw = (f: number): Mv => {
   if (s >= 0 && s < 15) { const j = 1.9 * Math.exp(-s / 5) * (Math.round(s) % 2 ? 1 : -1); return { ...q, grip: [q.grip[0], q.grip[1] + j, q.grip[2]], shL: [q.shL[0], q.shL[1] + j * 0.5, q.shL[2]], shR: [q.shR[0], q.shR[1] + j * 0.5, q.shR[2]] }; }
   return q;
 };
-function lockShow(f: number): Partial<WdPose> {
+export function lockShow(f: number): Partial<WdPose> {
   const under: Dot[] = [];
   const over: Dot[] = [];
   const s = f - LOCK_HIT;
@@ -458,8 +458,8 @@ const boltKeys: Key[] = [
 ];
 const boltRaw0 = keyed(boltKeys, SWING_BASE);
 // (the iron seen from the picture his hand is out from behind his pauldron)
-const boltRaw = (f: number): Mv => { const q = boltRaw0(f); return f < 11 ? { ...q, irons: 0 } : q; };
-function boltShow(f: number): Partial<WdPose> {
+export const boltRaw = (f: number): Mv => { const q = boltRaw0(f); return f < 11 ? { ...q, irons: 0 } : q; };
+export function boltShow(f: number): Partial<WdPose> {
   const under: Dot[] = [];
   const over: Dot[] = [];
   if (f >= 9 && f < 13) flung(over, [-14, 34, 92], (f - 8) / 30, 30, 120, 120, 71);
@@ -510,8 +510,8 @@ const callKeys: Key[] = [
   [50, { great: 0 }, 'lin'],
   [59, { ...STAND, hipLean: STAND.lean * 0.3, hipTwist: STAND.twist * 0.35, hipRoll: STAND.roll * 0.3 }, 'io'],
 ];
-const callRaw = keyed(callKeys, SWING_BASE);
-function callShow(f: number): Partial<WdPose> {
+export const callRaw = keyed(callKeys, SWING_BASE);
+export function callShow(f: number): Partial<WdPose> {
   const under: Dot[] = [];
   const over: Dot[] = [];
   const s = f - CALL_HIT;
@@ -571,7 +571,7 @@ const dieKeys: Key[] = [
   [DIE_N - 1, { greatHot: 0 }, 'lin'],
 ];
 const dieRaw0 = keyed(dieKeys, SWING_BASE);
-const dieRaw = (f: number): Mv => {
+export const dieRaw = (f: number): Mv => {
   const q = dieRaw0(f);
   const cold = 6 + 112 * smooth(clamp01((f - 7) / (OPENS - 8)));
   const shake = f > 9 && f < OPENS ? (Math.round(f) % 2 ? 0.7 : -0.7) : 0;
@@ -589,7 +589,7 @@ const dieRaw = (f: number): Mv => {
   if (f >= OPENS) o.apart = (f - OPENS) / 20 + 0.001;
   return o;
 };
-function dieShow(f: number): Partial<WdPose> {
+export function dieShow(f: number): Partial<WdPose> {
   const under: Dot[] = [];
   const over: Dot[] = [];
   const t = (f - OPENS) / 20;

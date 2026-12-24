@@ -246,6 +246,10 @@ func passable(tx: int, ty: int) -> bool:
 	return walkable(tx, ty) and shut[ty * w + tx] == 0
 
 
+## Shut tiles that are seen through (a gate of bars: act1/warden_gate.gd): only the hero's sight asks (sight.gd).
+var bars := {}
+
+
 ## Whether sight and shots pass a tile: floor (or a pit), not a shut door nor a gate that is down (game/level.ts open).
 func open_at(tx: int, ty: int) -> bool:
 	var t := tile(tx, ty)

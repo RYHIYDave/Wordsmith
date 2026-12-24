@@ -16,6 +16,21 @@ const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const DIR := "res://assets/monsters"
 const FIGURE := "fleshmancer_entrance_bones"
+## (HE PAINTED ANEW, off: he and the cloth's flight from a figure of its own; his three dead stay the scene's: fleshmancer_anew.gd)
+const Anew := preload("res://scripts/fleshmancer_anew.gd")
+const ANEW_FIGURE := "fleshmancer_anew_entrance"
+## (HIS THREE THE PRISON'S NEW DEAD, off: act1/dead2.gd; the bones that hang, drop and turn a figure of their own too, tools/fleshmancer_dead_anew_bake.ts)
+const Dead2 := preload("res://scripts/act1/dead2.gd")
+## (and as they lie before it, in their robes, out of the cult painted anew, off: cult_anew.gd)
+const CultAnew := preload("res://scripts/cult_anew.gd")
+
+
+## Whose pictures his three are by the two switches: "" the scene's own.
+static func dead_figure() -> String:
+	if Dead2.DEAD_ANEW:
+		return "fleshmancer_dead_both" if CultAnew.CULT_ANEW else "fleshmancer_dead_anew"
+	return "fleshmancer_dead_cult" if CultAnew.CULT_ANEW else ""
+
 const T := preload("res://scripts/fleshmancer_entrance_times.gd")
 const LINE := "Your bones will serve."
 
@@ -27,6 +42,8 @@ const WALK := LOWER + 0.32
 const LONG := LOWER + T.LOWER_LONG + 0.03
 ## (their pace as they set off, tiles a second; and how long after the scene none of them strikes)
 const PACE := 1.1
+## (the new dead's walk is drawn for three tiles a second: so much of it at that pace, and their feet do not slide)
+const STEPS := 0.37
 const CALM := 1.3
 
 ## THE SWITCH, OFF (`--fleshintro=1`: main.gd): off, he opens as he did before.
@@ -135,10 +152,30 @@ static func place_at(m) -> Dictionary:
 	b.at = P["at"]
 	b.side = P["side"]
 	b.look = look
-	b.art = BakedFigure.new(DIR, FIGURE, data["info"])
-	b.bone = BakedFigure.new(DIR, "skeleton_bones", {"skeleton_bones": m.mgr._info["skeleton"]})
+	b.fig = dead_figure()
+	# (the scene's own sheets are held only while something of them is shown)
+	if not (Anew.FLESH_ANEW and dead_figure() != ""):
+		b.art = BakedFigure.new(DIR, FIGURE, data["info"])
+	b.his = b.art
+	b.streams = b.art
+	if Anew.FLESH_ANEW:
+		var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, ANEW_FIGURE]))
+		b.his = BakedFigure.new(DIR, ANEW_FIGURE, own["info"])
+		b.streams = b.his
+		data["stream"] = own["stream"]
+		data["stream_from"] = own["stream_from"]
+	if dead_figure() != "":
+		var theirs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, dead_figure()]))
+		b.art = BakedFigure.new(DIR, dead_figure(), theirs["info"])
+		data["dead"] = theirs["dead"]
+		data["blades"] = theirs["blades"]
+		if Dead2.DEAD_ANEW:
+			for n in theirs["looks"]:
+				b.bones.append(Dead2.figure(m.mgr, BakedFigure, "skeleton", int(n)))
+	if b.bones.is_empty():
+		b.bone = BakedFigure.new(DIR, "skeleton_bones", {"skeleton_bones": m.mgr._info["skeleton"]})
 	b.own_art = m.art
-	m.art = b.art
+	m.art = b.his
 	m.set_meta("bones", b)
 	m.set_meta("fleshmancer_scene", b)
 	m.mgr.add_child(b)
@@ -160,6 +197,9 @@ static func cam(c, _V: Vector2) -> Dictionary:
 	# (close, three dots of the screen to one of theirs, while the hero is in it so; back to two as he comes round behind them)
 	var k: float = c._ease(clampf((c.t - T.STOOD + 0.2) / 0.7, 0.0, 1.0))
 	var x := (minf(-190.0, h.x - 30.0) + maxf(48.0, h.x + 32.0)) / 2.0
+	# (painted anew he stands higher, the fire on his staff higher still: the picture let up a little)
+	if Anew.FLESH_ANEW:
+		return {"at": home + Vector2(x, lerpf(-47.0, -50.0, k)), "zoom": lerpf(3.0, 2.0, k)}
 	return {"at": home + Vector2(x, lerpf(-34.0, -44.0, k)), "zoom": lerpf(3.0, 2.0, k)}
 
 
@@ -192,7 +232,13 @@ class Bones extends Node:
 	var look
 	var data: Dictionary
 	var art
+	## (him: the scene's own figure, or the one painted anew)
+	var his
+	## (whose the pictures of what is torn off them are; the three's own pictures once they stand: one for all, or the prison's new dead, one each)
+	var streams
 	var bone
+	var bones: Array = []
+	var fig := ""
 	var own_art
 	var at: Vector2
 	var side := ""
@@ -220,10 +266,15 @@ class Bones extends Node:
 			b.position = _on_floor(w)
 			look.flat_layer.add_child(b)
 			blades.append(b)
-			_put(b, int(data["blades"][i]))
 			spr.append(_stand(w))
+			if fig != "":
+				b.material = Anew.ink("%s/%s_ink.png" % [DIR, fig])
+				spr[i].material = b.material
+			_put(b, int(data["blades"][i]))
 		# (what is torn off them goes behind them all: sorted a hair behind the farthest of them, its place on the screen his)
 		stream = _stand(at)
+		if Anew.FLESH_ANEW:
+			stream.material = Anew.ink("%s/%s_ink.png" % [DIR, ANEW_FIGURE])
 		stream.position = _on_floor(at) + Vector2(0, -31)
 		lights = Node2D.new()
 		lights.z_index = 51
@@ -249,11 +300,12 @@ class Bones extends Node:
 		return s
 
 	func _put(s: Sprite2D, i: int) -> void:
-		var f: Array = art._frames[i]
-		var p: Dictionary = art._parts[int(f[5])]
+		var of = streams if s == stream else art
+		var f: Array = of._frames[i]
+		var p: Dictionary = of._parts[int(f[5])]
 		var d := float(p.get("density", 1))
 		var tex := AtlasTexture.new()
-		tex.atlas = art.sheets[int(f[0])]
+		tex.atlas = of.sheets[int(f[0])]
 		tex.region = Rect2(f[1], f[2], f[3], f[4])
 		s.texture = tex
 		s.scale = Vector2.ONE * 2.0 / d
@@ -291,7 +343,13 @@ class Bones extends Node:
 			var to := Vector2(1, 0) if side == "right" else Vector2(0, 1)
 			var list := "walk" if t >= WALK + 0.06 * i else "idle"
 			var on: float = t - (WALK + 0.06 * i if list == "walk" else T.TURNED)
-			var p: Dictionary = bone.frame(to.x, to.y, list, int(on * bone.fps(list)) % bone.count(0, list))
+			var it = bone if bones.is_empty() else bones[i]
+			if not bones.is_empty():
+				s.material = Dead2.ink("pal_robe")
+				on *= STEPS if list == "walk" else 1.0
+			else:
+				s.material = null
+			var p: Dictionary = it.frame(to.x, to.y, list, int(on * it.fps(list)) % it.count(0, list))
 			s.texture = p["tex"]
 			s.scale = Vector2.ONE * float(p["scale"])
 			s.offset = p["offset"]
@@ -300,7 +358,7 @@ class Bones extends Node:
 				_lit.append({"at": s.position + Vector2(float(l["dx"]), float(l["dy"])) * 2.0, "r": float(l["r"]) * 2.0, "c": Glow.tint(l)})
 		if given:
 			# (his hood lit from below)
-			_lit.append({"at": m.position + Vector2(0, -34), "r": 34.0, "c": Color(1.0, 0.31, 0.54, 0.3)})
+			_lit.append({"at": m.position + Vector2(0, -34), "r": 34.0, "c": Color(1.0, 0.31, 0.54, 0.1 if Anew.FLESH_ANEW else 0.3)})
 		var g := f - int(data["stream_from"])
 		stream.visible = g >= 0 and g < data["stream"].size() and int(data["stream"][g]) >= 0
 		if stream.visible:
@@ -334,7 +392,7 @@ class Bones extends Node:
 				var spots: Array = []
 				for i in spr.size():
 					spots.append(_walks(i, LONG))
-				m.h2.raised_already(m, spots, m.mgr.hero, bone, LONG - WALK, CALM)
+				m.h2.raised_already(m, spots, m.mgr.hero, bone if bones.is_empty() else bones, (LONG - WALK) * (1.0 if bones.is_empty() else STEPS), CALM)
 			own(false)
 			_clear()
 			return
@@ -347,7 +405,7 @@ class Bones extends Node:
 			m.mgr.main.music.quiet(0.2)
 		if _t >= T.STOOD:
 			_round(_t)
-			if m.art == art and _t >= LOWER + T.LOWER_LONG:
+			if m.art == his and _t >= LOWER + T.LOWER_LONG:
 				own(true)
 		_show(_t)
 		_spots()
@@ -361,7 +419,7 @@ class Bones extends Node:
 		look.spot((m.mgr.hero.position + Vector2(0, -24)) / 2.0, 40.0, 0.7)
 
 	func lower() -> void:
-		m.art = art
+		m.art = his
 		m._list = ""
 		m._set_list("lowerR" if side == "right" else "lowerL", true)
 		m._show()

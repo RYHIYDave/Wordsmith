@@ -43,6 +43,7 @@ const _Warden2F := preload("res://scripts/act1/warden2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
+const CultAnew := preload("res://scripts/cult_anew.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 ## (THE BOSSES PAINTED AGAIN, and every picture whose dots are places in a list of colours: one table: anew.gd)
@@ -77,6 +78,9 @@ const CHAIN_EDGE := Color("#9a98a8")
 const Stoker := preload("res://scripts/stoker.gd")
 const StokerAnew := preload("res://scripts/stoker_anew.gd")
 const Fleshmancer := preload("res://scripts/fleshmancer.gd")
+const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
+## (THE WARDEN WEARS THE PRISON, off: act1/warden_anew.gd WARDEN_ANEW)
+const WardenAnew := preload("res://scripts/act1/warden_anew.gd")
 const MiniFm := preload("res://scripts/minifm.gd")
 const Keybearers := preload("res://scripts/keybearers.gd")
 ## (FLOOR 2 LONGER, THE CELL ROW: the turnkey, by his own rules: turnkey.gd; cell_row.gd)
@@ -592,6 +596,10 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)
+	# (THE WARDEN WEARS THE PRISON, off: his own rules: act1/warden_anew.gd)
+	if WardenAnew.WARDEN_ANEW and kind == "warden":
+		h2 = WardenAnew.new()
+		h2.begun(self)
 	# (FLOOR 2 LONGER, THE CELL ROW: the turnkey fights by his own rules, the champion's kind under them: turnkey.gd)
 	if str(m.get("row", "")) == "turnkey":
 		h2 = TurnkeyNew.rules() if TurnkeyNew.TURNKEY_ANEW else Turnkey.new()
@@ -602,6 +610,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		PalaceSmall.dress(self)
 	if SmallAnew.MOUNTAIN_SMALL_ANEW:
 		SmallAnew.dress(self)
+	if Dead2.DEAD_ANEW:
+		Dead2.dress(self)
 
 
 ## Called up out of the ground (the Warden's dead): `secs` till it is out, its pictures `list` (the breach's: its golem's "heapRise",
@@ -610,6 +620,8 @@ func rise(secs: float, list := "crawl") -> void:
 	state = "rise"
 	_t = secs
 	_set_list(list, true)
+	if not dead2.is_empty():
+		Dead2.rising(self, list)
 
 
 ## ARRIVALS (game/arrivals.ts; game.ts arriveFrom, updateRisers; render/arrivals.ts): coming in up out of a rift in the floor, its
@@ -650,6 +662,8 @@ func _ready() -> void:
 	add_child(_over)
 	_place()
 	_show()
+	if not dead2.is_empty():
+		Dead2.lay(self)
 
 
 func step(dt: float, hero) -> void:
@@ -2809,6 +2823,11 @@ func _die() -> void:
 		if mgr.main != null and mgr.main._speech != null:
 			# (one painted again whose fall is long: the hero holds his tongue till it is over, or his line stands over the whole of it)
 			var hush := Anew.quiet(self)
+			if art != null and art.name == WardenAnew.DRAWN:
+				hush = h2.death_secs() + 0.7
+			elif art != null and art.name == FleshAnew.DRAWN:
+				# (till the pit has closed)
+				hush = FleshAnew.QUIET
 			if hush > 0.0:
 				var talk = mgr.main._speech
 				get_tree().create_timer(hush).timeout.connect(func() -> void:
@@ -2859,8 +2878,8 @@ func _die() -> void:
 		if h2 != null and h2.has_method("holds_loot"):
 			h2.holds_loot(self, drops0)
 		elif boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
-			# (floor 13's pair painted anew: all of it, its gold too, waits until the body has fallen: 1)
-			mgr.loot.boss_drops(drops0, world, art.length("die") if art != null and art.has("die") else 0.0, 1 if (kind == "scraper" or kind == "quill") and Anew.on(kind) else BOSS_DEATHS)
+			# (floor 13's pair painted anew: all of it, its gold too, waits until the body has fallen: 1. `death_secs`: whose end is longer than his fall)
+			mgr.loot.boss_drops(drops0, world, h2.death_secs() if h2 != null and h2.has_method("death_secs") else (art.length("die") if art != null and art.has("die") else 0.0), 1 if (kind == "scraper" or kind == "quill") and Anew.on(kind) else BOSS_DEATHS)
 			# (THE CARRION QUEEN PAINTED ANEW, her switch: all of it, her gold too, waits till she is gone over the edge)
 			if kind == "queen" and Anew.on(kind):
 				mgr.loot.wait_all(drops0, Anew.script_of(kind).DROPS_WAIT)
@@ -2936,7 +2955,7 @@ func _place() -> void:
 		# (the dagger cultist's frenzy: his pictures carry him along the way they face, and the rules the way he truly faces, so
 		# his picture is drawn back by what it carries him: action_f4.ts frenzyShift)
 		var shift := Vector2.ZERO
-		if _move >= 0 and _move < _moves.size() and (state == "windup" or state == "recover") and _moves[_move]["id"] == "frenzy":
+		if _move >= 0 and _move < _moves.size() and (state == "windup" or state == "recover") and _moves[_move]["id"] == "frenzy" and not CultAnew.on(self):
 			var c := MM.frenzy_at(MM.move_age(state, _t, _moves[_move]["windup"], _moves[_move]["recover"]))
 			var ahead := MM.picture_ahead(face)
 			shift = Vector2(-roundf((ahead.x - ahead.y) * 16.0 * c), -roundf((ahead.x + ahead.y) * 8.0 * c)) * 2.0
@@ -2983,7 +3002,7 @@ func _show() -> void:
 	if held:
 		i = 0
 	# (one with rules of its own may be shown otherwise: a rubbling still a pile, a crawler under the lip, a vulture frozen aloft)
-	var own: Dictionary = h2.shown(self) if h2 != null and h2.has_method("shown") else {}
+	var own: Dictionary = h2.shown(self) if h2 != null and h2.has_method("shown") else ({} if dead2.is_empty() else Dead2.shown(self))
 	# (THE WARDEN DRAWN ANEW: hurt and staggered, his standing changed for them: act1/warden2.gd)
 	if art.name == _Warden2F.DRAWN:
 		own = _Warden2F.shown(self)
@@ -2998,13 +3017,31 @@ func _show() -> void:
 		list = own["list"]
 		i = clampi(int(own["i"]), 0, art.count(0, list) - 1)
 	# (one painted truly from all eight sides, never mirrored: the endless boss; the Troll Chieftain redrawn, act1/warchief.gd)
-	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished" or kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
+	# (THE CULT ANEW, behind cult_anew.gd CULT_ANEW: another picture of the same moment, the old figure's never asked for)
+	var anew: bool = CultAnew.CULT_ANEW and CultAnew.on(self)
+	if dead and art.name == FleshAnew.DRAWN:
+		FleshAnew.fallen(self, _dead_for)
+	var f: Dictionary = CultAnew.frame_of(self, "idle" if held else _list) if anew else art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished" or kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
+	if anew and f.is_empty():
+		if _sprite.texture != null:
+			_sprite.texture = null
+			_lit_f = {}
+			_lights.queue_redraw()
+		return
 	var had: bool = not (_lit_f.get("lights", []) as Array).is_empty()
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
 		_lights.queue_redraw()
+	if kind == "fleshmancer" or FleshAnew.anew(art):
+		FleshAnew.dress(_sprite, art, _list)
 	Ink.wear(_sprite, f["tex"])
 	_sprite.offset = f["offset"]
+	if FleshAnew.anew(art):
+		FleshAnew.part(self, mgr.hero if mgr != null else null)
+	if art.name == WardenAnew.DRAWN:
+		WardenAnew.dress(self)
+	if dead and kind == "fleshmancer":
+		_sprite.offset.y -= FleshAnew.still_up(self, _dead_for)
 	_sprite.flip_h = f["flip"]
 	# (one of the six, act3/prince_fight.gd: drawn as he is)
 	if has_meta("prince_double"):
@@ -3156,6 +3193,9 @@ const SmallAnew := preload("res://scripts/act1/small_anew.gd")
 const BarsByFigure := preload("res://scripts/bars_by_figure.gd")
 const BossFear := preload("res://scripts/boss_fear.gd")
 var _over: _Over
+## (THE PRISON'S DEAD ANEW, behind its switch, off: act1/dead2.gd; what one of them keeps of its own; {} for every other)
+const Dead2 := preload("res://scripts/act1/dead2.gd")
+var dead2 := {}
 
 
 ## How far up its head is from the floor point under it, game pixels (FIGURE_SIZE[figureOf(m)].top).
@@ -3166,6 +3206,9 @@ func _head() -> float:
 		if his >= 0.0:
 			return his
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
+	# (THE FLESHMANCER PAINTED ANEW, off: over the skull on his staff)
+	if FleshAnew.anew(art):
+		return FleshAnew.top(_sprite)
 	var own: float = h2.top(self) if h2 != null and h2.has_method("top") else (BarsByFigure.top_of(art.name) if art != null else -1.0)
 	if own >= 0.0:
 		return own
@@ -3319,9 +3362,14 @@ func _draw_over(c: CanvasItem) -> void:
 		# floors past the fifth has none yet, and was drawn as an empty dark square, two of them a dark bar over the Carrion Queen)
 		var shown: Array = carries.filter(func(w): return mgr.loot.pics.has("word:" + str(w)))
 		var n := shown.size()
+		var by := 0.0
+		if FleshAnew.anew(art):
+			var to := FleshAnew.aside(self, top, n * 14.0)
+			by = roundf(to.x)
+			top = roundf(to.y)
 		for i in n:
 			var w: String = shown[i]
-			var x := -floorf((n * 14.0 - 2.0) / 2.0) + i * 14.0
+			var x := -floorf((n * 14.0 - 2.0) / 2.0) + i * 14.0 + by
 			var iy := top - 13.0 + bob
 			c.draw_rect(Rect2(x - 1.0, iy - 1.0, 14.0, 14.0), INK)
 			c.draw_rect(Rect2(x - 1.0, iy + 13.0, 14.0, 1.0), Looks.WORD.get(w, FR4))

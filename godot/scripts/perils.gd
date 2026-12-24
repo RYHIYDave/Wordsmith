@@ -12,6 +12,7 @@ extends Node2D
 
 const Anew := preload("res://scripts/anew.gd")
 const Ink := preload("res://scripts/ink.gd")
+const CultAnew := preload("res://scripts/cult_anew.gd")
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Iso := preload("res://scripts/iso.gd")
 const TurnkeyLock := preload("res://scripts/turnkey_lock.gd")
@@ -510,9 +511,6 @@ func _film_pic(c: CanvasItem, name: String, layer: String, i: int, at: Vector2, 
 		_ink_pic(c, int(q[0]), r, Rect2(q[1], q[2], q[3], q[4]), int(q[7]))
 		return
 	Ink.among(c, _sheet(int(q[0])))
-	if q.size() > 7:
-		_ink_pic(c, int(q[0]), r, Rect2(q[1], q[2], q[3], q[4]), int(q[7]))
-		return
 	c.draw_texture_rect_region(_sheet(int(q[0])), r, Rect2(q[1], q[2], q[3], q[4]))
 
 
@@ -706,6 +704,10 @@ func _kb_stands(p: Dictionary) -> void:
 	if stands == null or not has_film("kb_knife"):
 		return
 	var t: float = p["t"]
+	# (THE CULT ANEW, cult_anew.gd: the great key on its chain in the knife's place)
+	if p["kind"] == "kb_knife" and CultAnew.CULT_ANEW and p.get("thrower") != null:
+		CultAnew.key_flies(self, p)
+		return
 	if p["kind"] != "kb_ring":
 		var knife: bool = p["kind"] == "kb_knife"
 		var at := Vector2(p["x"], p["y"])
@@ -1135,6 +1137,11 @@ func _process(dt: float) -> void:
 		if stays:
 			keep.append(p)
 			_spots_of(p)
+			if FleshFx.mine(p):
+				if _flesh_fx == null:
+					_flesh_fx = FleshFx.new(self)
+				_flesh_fx.step(p)
+				continue
 			var fm := _film_of(p)
 			if not fm.is_empty() and has_film(fm[0]):
 				_film_stands(p, fm[0], fm[1], fm[2])
@@ -1157,6 +1164,9 @@ func _process(dt: float) -> void:
 		else:
 			_film_free(p)
 	list = keep
+	if _flesh_fx != null:
+		_flesh_fx.floor_node.queue_redraw()
+		_flesh_fx.light_node.queue_redraw()
 	_flung_step()
 	if not _fm_tasks.is_empty():
 		_fm_claim(false)
@@ -1237,6 +1247,9 @@ func _room_at(x: float, y: float):
 
 const FM := preload("res://scripts/fleshmancer.gd")
 const FmPaint := preload("res://scripts/fm_paint.gd")
+## (HE PAINTED ANEW, off: what he sends out laid by a file of its own: fleshmancer_anew_fx.gd)
+const FleshFx := preload("res://scripts/fleshmancer_anew_fx.gd")
+var _flesh_fx: RefCounted = null
 
 ## (art/mkit.ts FLAME, the enemy's fire, hot and white-hot; bone; his dead's flesh, dark and lit)
 const FM_HOT := Color("#ffb070")
@@ -1411,6 +1424,8 @@ func _fm_claim(all: bool) -> void:
 
 
 func _exit_tree() -> void:
+	if _flesh_fx != null:
+		FleshFx.drop()
 	for p in list:
 		var live = p.get("fm_live")
 		if live != null:
@@ -1572,9 +1587,11 @@ func _draw() -> void:
 					VaultFx.fire(self, _floor_px, p["x"], p["y"], p["t"])
 			"fm_shards", "fm_rings", "fm_fire", "fm_heap", "fm_pit", "fm_rise", "fm_glow":
 				# (THE FLESHMANCER'S: its own block below)
-				_draw_fm(p)
+				if not FleshFx.mine(p):
+					_draw_fm(p)
 			"fm_circle", "fm_death":
-				_draw_fm2(p)
+				if not FleshFx.mine(p):
+					_draw_fm2(p)
 			"lane":
 				_lane_at(p["a"], p["b"], p["half"], clampf(p["t"] / p["dur"], 0.0, 1.0), clampf(p["gone"], 0.0, 1.0))
 			"aim":
@@ -2414,7 +2431,7 @@ const KB_LINE := Color("#1a0c10")
 ## the way `way` (a unit on the floor).
 ## (`src`, here and below: he who sent it, whose words it carries: game/bosses.ts peril)
 func kb_fly(kind: String, at: Vector2, way: Vector2, dmg: float, high: float, src: Object = null) -> void:
-	list.append({"kind": kind, "x": at.x, "y": at.y, "way": way, "t": 0.0, "dmg": dmg, "high": high, "went": 0.0, "done": false, "hit": 0.0, "dur": 1e9, "by": _by(src)})
+	list.append({"kind": kind, "x": at.x, "y": at.y, "way": way, "t": 0.0, "dmg": dmg, "high": high, "went": 0.0, "done": false, "hit": 0.0, "dur": 1e9, "by": _by(src), "thrower": src})
 
 
 ## The Flame's great sigil under `at`, its clock at `t` (less than 0: so long before its eruption), cast by `src`.
@@ -3188,6 +3205,8 @@ func _draw_fm2(p: Dictionary) -> void:
 ## What of them shines over the dark (render/act1_fx/fm.ts glow): his power rising off him; the pillar of it as he dies.
 func _draw_glow(c: CanvasItem) -> void:
 	for p in list:
+		if FleshFx.mine(p):
+			continue
 		if p["kind"] == "fm_circle":
 			if _fm2_lit(p):
 				var w: Vector2 = p["src"].world

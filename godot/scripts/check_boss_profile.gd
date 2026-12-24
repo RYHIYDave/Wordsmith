@@ -659,7 +659,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				_mark_danger(boss, p, t, dangers, warned)
 				if str(p["kind"]) == "warn":
 					mark_t = t
-		if kind == "warden":
+		if kind == "warden" and boss.h2 == null:
 			_warden_bolts(boss, t, dangers, warned)
 		if kind == "cantor":
 			_cantor_copies(boss, t, dangers, warned)
@@ -705,6 +705,14 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				print("BOSSPROFILE trace %.2f dodging: at %s way %s dist %.2f left %.2f; his act %s, held %.2f, pace %.2f slow_t %.2f knock_t %.2f kit %s move %s channel %s" % [t, h.world, way, esc["dist"], esc["left"], h._act, h.held, h.walk_pace(), h._slow_t, h._knock_t, h.kit, (h.kit.move if h.kit != null else {}).keys(), (h.kit.channel if h.kit != null else {}).keys()])
 			continue
 		dodging = 0.0
+		# (and says when he must get out of where he is, and which way: the Warden's gate)
+		if good and is_instance_valid(lead) and lead.h2 != null and lead.h2.has_method("way_out"):
+			var wo: Vector2 = lead.h2.way_out(h, REACT)
+			if wo != Vector2.ZERO:
+				h.auto_attack = false
+				h.auto_whirl = false
+				h.auto_dir = Iso.to_screen(wo.x, wo.y).normalized() if wo.length() > 0.01 else Vector2.ZERO
+				continue
 		if cls == "brawler":
 			h.auto_change = false
 		# (THE CARELESS PLAYER caught in a move of many blows, the whirl's chains: out after the fifth, as rule 3c counts it, and kept
@@ -817,6 +825,12 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 	var A := _acts(boss)
 	var i := int(act.get("i", -1))
 	if i < 0 or i >= A.size():
+		return
+	# (one whose own rules say what is coming, each as a player reads it: the Warden wearing the prison, act1/warden_anew.gd)
+	if boss.h2 != null and boss.h2.has_method("danger"):
+		for x in boss.h2.danger(boss, act, h):
+			x["until"] = t + float(x["until"])
+			_born(boss, x, t, dangers, warned)
 		return
 	var a: Dictionary = A[i]
 	var id := str(a["id"])
