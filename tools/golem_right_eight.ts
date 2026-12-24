@@ -5,7 +5,7 @@ import { GOLEM } from '../src/art/golem_right_poses';
 import { encodePng } from './png.mjs';
 const [out, z0, ...what] = process.argv.slice(2), Z = Number(z0), black = process.env.black === '1', F = what.flatMap((w) => { const [l, f] = w.split(':'); return f.split(',').map((q) => [l, Number(q)] as const); });
 // (flat: himself alone, without what lies loose round him)
-const at = (l: string, f: number, v: number) => { const o = GOLEM[l].draw(f, v); if (black) { const keep = o.pieces.map((p) => p.bone !== 'loose'), go = o.go; const I = o.pieces.map((_, i) => i).filter((i) => keep[i]); const P = o.pieces; o.pieces = I.map((i) => P[i]); o.go = (p, i) => go(p, I[i]); } return show(o, v); };
+const at = (l: string, f: number, v: number) => { const o = GOLEM[l].draw(f); if (black) { const keep = o.pieces.map((p) => p.bone !== 'loose'), go = o.go; const I = o.pieces.map((_, i) => i).filter((i) => keep[i]); const P = o.pieces; o.pieces = I.map((i) => P[i]); o.go = (p, i) => go(p, I[i]); } return show(o, v); };
 const R = Array.from({ length: 8 }, (_, v) => F.map(([l, f]) => at(l, f, v))), all = R.flat(), l = Math.max(...all.map((p) => -p.x)) + 2, r = Math.max(...all.map((p) => p.x + p.w)) + 2, t = Math.max(...all.map((p) => -p.y)) + 2, b = Math.max(...all.map((p) => p.y + p.h)) + 2;
 // (flat shapes lie the other way: a row a moment, eight across)
 const G = black ? F.map((_, i) => R.map((q) => q[i])) : R, W = (l + r) * G[0].length * Z, H = (t + b) * G.length * Z, d = Buffer.alloc(W * H * 4);

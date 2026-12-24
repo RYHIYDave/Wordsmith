@@ -13,11 +13,11 @@ const mid = (p: Piece): V3 => { const v = p.faces.flatMap((f) => f.v); return mu
 const bundle = (p: Piece, i: number): string => {
   // (the masons' block lies as one; what hangs on a stone goes with it)
   if (p.m === X.dressed) return 'block';
-  if (p.bone === 'jaw') return 'jaw';
+  // (the uppermost ledge of his front, with the turf and the root that hang over it)
+  if (p.bone === 'chest' && (Math.floor(p.seed / 100) === 61 || ((p.lay < -1 || p.m === X.bark) && p.m !== X.needle && mid(p)[0] > 19))) return 'front';
   if (p.rock === 921) return mid(p)[1] > 25 ? 'left' : 'crown';
   if ((p.rock === HUMP && p.lay >= 6) || p.m === X.bark || p.m === X.needle) return 'crown';
-  if (p.bone === 'head') return 'head';
-  if (p.m === X.turf || p.m === X.iron) { const c = mid(p); return p.lay === -3 ? ['crown', 'crown', 'left', 'right', 'head'][p.seed] : p.m === X.iron || Math.abs(c[1]) < 17 ? 'crown' : c[1] > 0 ? 'left' : 'right'; }
+  if (p.m === X.turf || p.m === X.iron) { const c = mid(p); return p.lay === -3 ? ['crown', 'crown', 'left', 'right', 'front'][p.seed] : p.m === X.iron || Math.abs(c[1]) < 17 ? 'crown' : c[1] > 0 ? 'left' : 'right'; }
   if (p.bone === 'chest' && p.rock === HUMP + 3 && p.lay >= 6) return 'left';
   if (p.bone === 'chest' && p.rock === HUMP + 4 && p.lay >= 5) return 'right';
   return `p${i}`;
@@ -33,13 +33,13 @@ export function lies(): Go[] {
   const H = new Float32Array(N * N), out: Go[] = PIECES.map(() => WORLD);
   type Lot = { k: string; ids: number[]; c: V3; big: number; hard: number[] };
   const lots: Lot[] = [...by].map(([k, ids]) => { const hard = ids.filter((i) => PIECES[i].lay >= -1), v = (hard.length ? hard : ids).flatMap((i) => PIECES[i].faces.flatMap((f) => f.v)), lo = [0, 1, 2].map((a) => Math.min(...v.map((p) => p[a]))), hi = [0, 1, 2].map((a) => Math.max(...v.map((p) => p[a]))); return { k, ids, hard: hard.length ? hard : ids, c: [0, 1, 2].map((a) => (lo[a] + hi[a]) / 2) as unknown as V3, big: (hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2]) }; });
-  const last = (k: string): number => (k === 'crown' ? 3 : k === 'head' ? 2 : k === 'left' || k === 'right' ? 1 : 0);
+  const last = (k: string): number => (k === 'crown' ? 3 : k === 'left' || k === 'right' || k === 'front' ? 1 : 0);
   lots.sort((a, b) => last(a.k) - last(b.k) || b.big - a.big);
   lots.forEach((L, n) => {
     const p0 = PIECES[L.ids[0]], cream = L.k === 'block';
-    // (a slab comes to lie on its bed, or nearly; the squared block on its side, the head on its jaw's place, looking out)
-    const t = L.k === 'crown' ? 0.17 : L.k === 'head' ? 0.3 : 0.24 * (hash(n, 3) - 0.3), ta = L.k === 'head' ? 0.4 : hash(n, 4) * 6.28, z: V3 = norm([Math.sin(t) * Math.cos(ta), Math.sin(t) * Math.sin(ta), Math.cos(t)]);
-    const turn = L.k === 'crown' ? 0.2 : L.k === 'head' ? 0.35 : cream ? 0.5 : hash(n, 5) * 6.28, x: V3 = [Math.cos(turn), Math.sin(turn), 0];
+    // (a slab comes to lie on its bed, or nearly; the squared block on its side)
+    const t = L.k === 'crown' ? 0.17 : 0.24 * (hash(n, 3) - 0.3), ta = hash(n, 4) * 6.28, z: V3 = norm([Math.sin(t) * Math.cos(ta), Math.sin(t) * Math.sin(ta), Math.cos(t)]);
+    const turn = L.k === 'crown' ? 0.2 : cream ? 0.5 : hash(n, 5) * 6.28, x: V3 = [Math.cos(turn), Math.sin(turn), 0];
     const from = cream ? { o: L.c, ...axes(p0) } : along(L.c, BED, [1, 0, 0]);
     // (the lower and upper side of it over each place of the floor, its middle at nothing)
     const g0 = goes(from, along([0, 0, 0], z, x)), pl = L.hard.map((i) => PIECES[i].faces.map((f) => { const nn = add(add(mul(g0.x, f.n[0]), g0.y, f.n[1]), g0.z, f.n[2]); return { n: nn, d: dot(nn, inFr(g0, f.v[0])) }; })), R = 42, foot: [number, number, number, number][] = [];
@@ -52,9 +52,8 @@ export function lies(): Go[] {
     let best = { s: 1e9, x: 0, y: 0, z: 0 };
     const tries = L.k === 'crown' ? 9 : 90;
     for (let c = 0; c < tries; c++) {
-      const a = hash(n, c, 6) * 6.283, r = L.k === 'crown' ? 1.5 * c / 3 : L.k === 'head' ? 30 + 7 * hash(n, c, 7) : 50 * Math.sqrt(hash(n, c, 7));
+      const a = hash(n, c, 6) * 6.283, r = L.k === 'crown' ? 1.5 * c / 3 : 50 * Math.sqrt(hash(n, c, 7));
       let cx = Math.cos(a) * r * 1.05 - 2, cy = Math.sin(a) * r * 1.05;
-      if (L.k === 'head') { const q = 0.35 + 0.5 * (hash(n, c, 8) - 0.5); cx = Math.cos(q) * r; cy = Math.sin(q) * r; }
       if (cream) { cx = 20 + 9 * hash(n, c, 7); cy = -34 - 5 * hash(n, c, 8); }
       let up = 0, m = 0;
       for (const [x1, y1, lo] of foot) { const i = Math.round((cx + x1 + HALF) / STEP), j = Math.round((cy + y1 + HALF) / STEP); if (i < 0 || j < 0 || i >= N || j >= N) { up = 1e6; break; } up = Math.max(up, H[j * N + i] - lo); }

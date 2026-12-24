@@ -118,26 +118,12 @@ function hewn(): { P: Piece[]; dots: Dot[]; wedge: V3[] } {
     put(...rock('foot' + n, round([[-7, 6, 1], [-7, -6, 1], [5, 6, 1], [5, -6, 0], [-10, 8, -7.8], [-9, -8, -7.8], [10, 9, -3], [9, -8, -3], [11, 9, -7.8], [10, -9, -7.8]].map((p) => near(F, p as unknown as V3))), { seed: sd + 2, split: 60, chip: 1, rough: 1.6 }));
     for (const [y, l, w] of [[4.6, 6, 4], [-4, 7.4, 4.4]]) put(lump('foot' + n, [[-2, -w, 3.6], [-2, w, 3.6], [l, -w * 0.9, 1.4], [l, w * 0.9, 1.4], [l + 2, -w * 0.7, -2.8], [l + 2, w * 0.7, -2.8], [-2, -w, -2.8], [-2, w, -2.8]].map((p) => near(F, [p[0] + 9, p[1] + y, p[2] - 5])), y > 0 ? X.bed : X.rock, sd + 3 + (y > 0 ? 0 : 1), 3, 1.2, 0));
   }
-  // HIS HEAD. Two layers of brow, the lower one standing out, broken off over his right eye; hollows under it; a ridge of a nose in three broken pieces;
-  // cheeks of two slabs each; the mouth is a bedding crack with grit in it; the jaw stands out before the throat
-  put(lump('chest', block({ ...WORLD, o: [24, 1, 53] }, [0, 0, 0], [9, 9.5, 9], 0.9), X.rock, 61, 6, 2, -0.1));
-  const brow = round([[24, 13, 66.4], [24, -12, 65.4], [37, 15, 65], [38, -14, 63.4], [44, 11, 63.6], [44, -11, 62], [23, 14, 59], [23, -13, 58.4], [40, 15.6, 59.6], [41, -14.6, 58.8], [46, 10, 59.6], [46, -10, 58.8]]);
-  put(...rock('head', brow, { seed: 63, split: 60, jut: 0.3, chip: 1, rough: 0.8 }).map((q) => ({ ...q, k: 0.05 })));
-  put(lump('head', [[31, 16.2, 60.4], [42, 16, 60.2], [48.6, 9, 60.2], [49.4, 1.4, 59], [31, 15.6, 57.4], [43, 15.6, 57], [49.2, 9.4, 57], [50, 0.4, 55.4], [38, 0, 56], [38, 1, 60]], X.bed, 70, 6, 1.6, 0.04), lump('head', [[31, -14.6, 59.8], [40, -14.6, 59.4], [47, -6, 59.4], [49.4, 1.6, 59], [31, -14.6, 57], [41, -14.2, 56.4], [47.8, -6.4, 56], [50, 0.8, 55.4], [38, 1, 56], [38, 1, 60]], X.bed, 71, 7, 2.2, 0));
-  put({ faces: solid(round([[24, 11, 60], [24, -10, 60], [37, 11.6, 60], [37, -10.8, 60], [24, 11, 37], [24, -10, 37], [37, 11, 37], [37, -10, 37]])), m: X.rock, bone: 'head', rock: 901, lay: -1, k: -0.3, seed: 64 });
-  put(lump('head', [[30, 11, 42], [30, -10, 42], [46.4, 6, 42], [46.6, -5, 42], [30, 11, 36], [30, -10, 36], [47, 6, 36], [47, -5, 36]], X.void, 89, 0, 0));
-  put(lump('head', [[23, 14.6, 60], [29, 14.8, 60], [23, 9, 60], [29, 9, 60], [23, 14, 41], [32, 14.6, 41], [23, 8, 41], [32, 9, 41]], X.rock, 66, 4, 1.4, 0), lump('head', [[23, -13.6, 59], [29, -13.8, 59], [23, -8, 59], [29, -8, 59], [23, -13, 41], [32, -13.6, 41], [23, -7, 41], [32, -8, 41]], X.rock, 67, 4, 1.4, 0.02));
-  // (the cheeks)
-  put(lump('head', [[29, 15.2, 46.6], [40, 14.8, 46.2], [45.6, 8.6, 45], [44, 4, 45.6], [30, 5, 46], [29, 15, 43.6], [41, 14.8, 43.2], [46.6, 8.4, 42.4], [45, 4, 42.6]], X.bed, 72, 6, 1.5, 0.05), lump('head', [[29, 14, 44], [40, 13.8, 43.8], [48, 7.6, 43.4], [48.4, 3, 43.4], [29, 14, 40.8], [42, 14.2, 40.4], [49.6, 7.8, 40], [49.6, 3, 40.2], [30, 4, 41]], X.rock, 73, 6, 1.7, 0.02));
-  put(lump('head', [[29, -13.6, 46], [38, -13.4, 45.4], [44.4, -7.6, 44.4], [43, -3.6, 45], [30, -4, 45.4], [29, -13.6, 43], [39, -13.6, 42.4], [45.4, -7.4, 42], [44, -3.4, 42.2]], X.rock, 74, 6, 1.7, 0.07), lump('head', [[29, -13, 43.4], [40, -12.6, 43.4], [48, -6, 43], [48.6, -2, 43], [29, -13, 40.8], [41, -13, 40.2], [49, -6.4, 40], [49.8, -2, 40], [30, -3, 41]], X.rock, 75, 7, 2, 0));
-  // (the nose)
-  put(lump('head', [[38, 3.2, 59], [38, -1.6, 59], [46, 2.4, 58], [46, -0.6, 58], [38, 3.8, 51.6], [38, -2.2, 52], [47, 3, 52.4], [47, -1.6, 52.8]], X.rock, 76, 3, 1, 0.06), lump('head', [[38, 4.6, 53], [38, -1.2, 52.6], [47.6, 3.8, 52.8], [48.4, 0, 52.4], [38, 4.8, 46.6], [38, -1.8, 46.4], [49.6, 3.4, 47.6], [50.2, -0.8, 47]], X.bed, 77, 4, 1.2, 0.05), lump('head', [[38, 3.6, 47.6], [38, -3.2, 47.4], [49, 3, 47.4], [49.4, -2.4, 47], [38, 4, 42], [38, -3.6, 42], [51, 3, 43.6], [51.4, -1.4, 44.6], [50, 0, 41.8]], X.bed, 78, 5, 1.7, 0));
-  // (the jaw; the grit in the crack over it; a splinter of the jaw's edge that stands up like a tusk)
-  put(lump('jaw', [[26, 13, 37.7], [26, -11, 37.7], [44, 15, 37.9], [45, -11.4, 37.5], [54.4, 9.4, 38.1], [55, -4.6, 37.7], [27, 12.6, 33.7], [27, -10.4, 33.7], [45, 14, 33.3], [45.6, -10.6, 33.3], [54.4, 8.4, 33.9], [54.6, -4.6, 33.7]], X.rock, 79, 8, 2, -0.03), lump('jaw', [[26, 11, 34.7], [26, -9, 34.7], [43, 12.6, 34.7], [43, -9, 34.7], [51.6, 7, 34.7], [51.6, -3.6, 34.7], [28, 9, 29.1], [28, -7, 29.3], [42, 10, 28.5], [42, -7, 28.7], [48.6, 5.4, 29.7], [48.6, -2.8, 29.9]], X.bed, 80, 7, 1.8, -0.02));
-  put(lump('jaw', [[48.6, 9.6, 37.3], [52, 10.4, 37.3], [49.6, 7.2, 37.3], [52.6, 7.8, 37.3], [50, 9.4, 42.7], [51.4, 8.4, 43.5]], X.bed, 81, 2, 0.8, 0.1), lump('jaw', [[49.6, -4.6, 37.1], [52, -4.2, 37.1], [50, -7, 37.1], [51.4, -5.4, 40.5], [50.4, -6, 40.3]], X.rock, 82, 1, 0.6, 0.12));
-  for (const [x, y, z, r, i] of [[50.2, 2.6, 38.6, 1.6, 0]]) put(lump('jaw', [[x - r, y - r, z - r * 0.6], [x + r, y - r * 0.6, z - r * 0.6], [x, y + r, z - r * 0.6], [x - r * 0.4, y - r * 0.4, z + r], [x + r * 0.6, y + r * 0.5, z + r * 0.8]], X.bed, 83 + i, 0, 0, -0.04));
-  // HIS EYES: an ember in each hollow, no two alike
-  put({ ...lump('head', [[37, 5.6, 48.2], [37, 10.4, 48.8], [37, 9.8, 51.6], [37, 6.6, 51], [40.4, 6.4, 48.6], [40, 9.6, 49.4], [39.6, 8.4, 51.2]], X.eye, 87, 0, 0), lay: -5 }, { ...lump('head', [[37, -4.4, 48], [37, -8.8, 48.2], [37, -9.6, 50.2], [37, -5.4, 51.4], [40.4, -5, 48.4], [40, -8.6, 49], [39.6, -5.6, 50.8]], X.eye, 88, 0, 0), lay: -5 });
+  // HE HAS NO HEAD AND NO FACE. What stands there is the hill's own broken front: the quarry's beds in ledges, each stepping out a little further than the
+  // one over it, broken off now left, now right; the whole of it one mass with hump and shoulders. Nothing in it lies level with its like on the other side.
+  const ledge = (bone: string, f0: number, f1: number, l0: number, l1: number, u0: number, u1: number, sd: number, sk = 0): void => put(...rock(bone, round([[f0, l0, u0], [f0, l1, u0], [f1 - 3.5, l0 + 3 + sk, u0 + 0.6], [f1 - 4.5, l1 - 5 + sk, u0], [f1 - 1, l0 + 5, u0 + 3], [f1 + 0.6 * sk, l1 - 8, u0 + 3], [f1 - 1.5, l0 + 4, u1], [f1 - 0.5, l1 - 7 + sk, u1 - 0.8], [f0, l0 - 1, u1], [f0, l1 + 1, u1], [f1 - 7, l0 - 0.5, u1 - 1], [f1 - 8, l1 + 0.5, u1 - 1]]), { seed: sd, split: 27, jut: 0.4, chip: 1.1, rough: 1.5 }));
+  ledge('chest', 6, 24.5, -19, 17, 58, 70, 61, 1); ledge('chest', 6, 29.5, -23, 15, 49, 60, 62, -2); ledge('chest', 6, 33.5, -15, 23, 39.4, 51, 63, 2); ledge('chest', 4, 30, -21, 17, 30, 41, 64, -1); ledge('belly', 0, 23, -14, 16, 23, 32, 65);
+  // (a stone that came down and stayed on the third ledge, off to one side; a smaller one behind it)
+  put(lump('chest', [[27, 13, 51], [33, 14, 51], [26, 20, 51], [32, 20.6, 51], [28, 14, 55.6], [31.6, 15.4, 55], [27.4, 19, 56.4], [30.4, 19, 54.6]], X.fresh, 66, 3, 1, 0.02), lump('chest', [[25, 8.6, 51], [29, 9, 51], [25, 12.4, 51], [28.4, 12, 51], [26, 9.6, 53.6], [27.6, 11, 53.2]], X.rock, 67, 2, 0.6, 0));
   // THE TURF: a skin over the hump, the left shoulder, the front of the right one, and his brow; its hem is torn (Skin), its edge hangs
   const hem = (at: number, big: number, seed: number) => (p: V3): number => { const a = Math.atan2(p[1] - 2, p[0] + 2), t = hash(Math.floor(a * 17 + p[0] * 0.13), seed), low = at + (noise(p, 11, seed) - 0.5) * big - 7 * t * t; return p[2] - low; };
   const sod = (bone: string, pl: ReturnType<typeof round>, thick: number, low: number, sk: (p: V3) => number, seed: number, cut = false): void => {
@@ -147,15 +133,16 @@ function hewn(): { P: Piece[]; dots: Dot[]; wedge: V3[] } {
     for (const q of g) if (q.length > 3) put({ faces: q, m: X.turf, bone, rock: 910 + seed, lay: -3, k: 0, seed, skin: sk });
   };
   const stone = P.slice();
-  sod('chest', HP, 3.6, 52, hem(70, 9, 1), 1, true); sod('chest', SL, 3.2, 50, hem(64.5, 7, 2), 2); sod('chest', SR, 3, 50, (p) => Math.min(hem(63.5, 5, 3)(p), p[0] - 6), 3); sod('head', brow, 2, 55, (p) => 40 + 0.55 * p[1] - p[0] - 10 * hash(Math.floor(p[1] * 0.6), 9) ** 2 + Math.min(0, p[2] - (61.5 + 3 * hash(Math.floor(p[0] * 0.6 + p[1] * 0.3), 12))) * 3, 4);
+  sod('chest', HP, 3.6, 52, hem(70, 9, 1), 1, true); sod('chest', SL, 3.2, 50, hem(64.5, 7, 2), 2); sod('chest', SR, 3, 50, (p) => Math.min(hem(63.5, 5, 3)(p), p[0] - 6), 3); 
+  // (and over the first ledge of his front it hangs down torn, lower on his left than on his right)
+  sod('chest', round([[4, -19, 71], [23, -14, 70.4], [25.4, 2, 70.6], [23.4, 14, 71], [4, 18, 72], [4, -20, 54], [25.4, -15, 54], [27, 2, 52], [25.6, 15, 52], [4, 19, 53]]), 1.6, 50, (p) => p[2] - (62.5 - 0.22 * p[1] + (noise(p, 7, 5) - 0.5) * 8 - 6 * hash(Math.floor(p[1] * 0.55), 12) ** 2), 4);
   // (tufts that stand up from it)
   const tuft = (bone: string, x: number, y: number, n: number, seed: number, len = 6): void => { const g = meets(P, [x, y, 140], [0, 0, -1]); if (!g) return; const t: V3[][] = []; for (let i = 0; i < n; i++) { const a = hash(i, seed) * 6.28, l = len * (0.6 + 0.6 * hash(i, seed, 1)), b = add(g, [Math.cos(a) * 2.2, Math.sin(a) * 2.2, -1]), e = add(b, [Math.cos(a) * l * 0.45 - 1, Math.sin(a) * l * 0.45, l]), s: V3 = [-Math.sin(a) * 1.1, Math.cos(a) * 1.1, 0]; t.push([sub(b, s), add(b, s), e]); } put(flat(bone, t, X.turf, 0.08, seed)); };
-  tuft('chest', -13, 3, 5, 71); tuft('chest', 6, 9, 6, 72); tuft('chest', -16, 12, 4, 73); tuft('chest', 8, 28, 6, 74); tuft('chest', -1, 31, 4, 75); tuft('chest', 12, -22, 5, 76); tuft('head', 34, 8, 4, 77, 4.5); tuft('head', 40, -6, 4, 78, 4.5);
+  tuft('chest', -13, 3, 5, 71); tuft('chest', 6, 9, 6, 72); tuft('chest', -16, 12, 4, 73); tuft('chest', 8, 28, 6, 74); tuft('chest', -1, 31, 4, 75); tuft('chest', 12, -22, 5, 76); tuft('chest', 21, 6, 4, 77, 4.5); tuft('chest', 28, -12, 3, 78, 3.6);
   // (the hem over his brow, a wisp on his jaw; bare roots that hang out of the torn edge)
   const hang = (bone: string, at: V3, l: number, sd: number, m: number): void => { const t: V3[][] = []; for (let i = 0; i < 3; i++) { const y = (i - 1) * 1.5 + hash(i, sd), q = l * (0.6 + 0.5 * hash(i, sd, 1)); t.push([add(at, [-1.5, y - 1.1, 0.6]), add(at, [-1.5, y + 1.1, 0.6]), add(at, [1.6 + hash(i, sd, 2), y + (hash(i, sd, 3) - 0.5) * 2, -q])]); } put(flat(bone, t, m, -0.12, sd)); };
-  ([[46, 11.6, 62, 6], [47, 8.4, 62, 3.6], [44.6, -10, 61.4, 4]] as const).forEach(([x, y, z, l], i) => hang('head', [x, y, z], l, 151 + i, X.turf));
-  hang('jaw', [46, 13.4, 35], 7, 157, X.turf); hang('jaw', [51.4, 6.4, 34], 4, 158, X.turf);
-  ([[21, 9, 63, 9], [22, -8, 62, 7], [15, 36, 59, 8], [-20, 14, 62, 9], [-22, -1, 61, 7]] as const).forEach(([x, y, z, l], i) => { const d = norm([x, y * 0.6, 0]), p1 = add([x, y, z], d, 2.4), p2 = add(p1, [d[1] * 1.5, -d[0] * 1.5, -l * 0.55]), p3 = add(p2, [-d[1] * 2.4, d[0] * 2.4, -l * 0.5]); for (const [a, b, r] of [[[x, y, z] as V3, p1, 1], [p1, p2, 0.9], [p2, p3, 0.6]] as const) { const F = along(a, sub(b, a), [1, 0, 0]); put({ faces: solid(round(shank(F, Math.hypot(...sub(b, a)), [[-0.06, r, r], [1.06, r * 0.8, r * 0.8]], 4, 160 + i))), m: X.bark, bone: 'chest', rock: 921, lay: -2, k: 0, seed: 160 + i }); } });
+  hang('chest', [25, 9, 58], 7, 151, X.turf); hang('chest', [25.4, -3, 61], 5, 152, X.turf); hang('chest', [31, -9, 50.6], 5, 153, X.turf); hang('chest', [33.4, 6, 41], 6, 157, X.turf);
+  ([[25, 12, 60, 12], [24, -13, 63, 6], [15, 36, 59, 8], [-20, 14, 62, 9], [-22, -1, 61, 7]] as const).forEach(([x, y, z, l], i) => { const d = norm([x, y * 0.6, 0]), p1 = add([x, y, z], d, 2.4), p2 = add(p1, [d[1] * 1.5, -d[0] * 1.5, -l * 0.55]), p3 = add(p2, [-d[1] * 2.4, d[0] * 2.4, -l * 0.5]); for (const [a, b, r] of [[[x, y, z] as V3, p1, 1], [p1, p2, 0.9], [p2, p3, 0.6]] as const) { const F = along(a, sub(b, a), [1, 0, 0]); put({ faces: solid(round(shank(F, Math.hypot(...sub(b, a)), [[-0.06, r, r], [1.06, r * 0.8, r * 0.8]], 4, 160 + i))), m: X.bark, bone: 'chest', rock: 921, lay: -2, k: 0, seed: 160 + i }); } });
   // THE PINE. Its roots, bare, over turf and rock; its crooked stem; its boughs, all to one side but the lowest
   const twig = (bone: string, a: V3, b: V3, r0: number, r1: number, seed: number, k = 0): void => { const F = along(a, sub(b, a), [1, 0, 0]); put({ faces: solid(round(shank(F, Math.hypot(...sub(b, a)), [[-0.06, r0, r0], [1.06, r1, r1]], 5, seed))), m: X.bark, bone, rock: 920, lay: -2, k, seed }); };
   const on = (x: number, y: number): V3 => meets(stone, [x, y, 140], [0, 0, -1]) ?? [x, y, 60];
@@ -177,8 +164,8 @@ function hewn(): { P: Piece[]; dots: Dot[]; wedge: V3[] } {
   };
   bough('pine2', [-10, 10.5, 92], 8.2, 7, 101, [-0.8, 0.8, 0]); bough('pine3', [-4.5, 7, 98.5], 10, 7.5, 102, [0.6, -0.6, 0]); bough('pine3', [0.5, 4.8, 104], 7.6, 7, 103, [0.5, 0.4, 0]); bough('pine4', [3, 3, 109], 4.8, 8.5, 104, [0.2, 0, 0]);
   twig('pine1', [-10.5, 10, 87.5], [-17, 5, 90.5], 1.3, 0.8, 105, 0.06); twig('pine1', [-17, 5, 90.5], [-18.5, 1, 95], 0.9, 0.5, 106, 0.06);
-  // THE MASONS' WEDGES: along the cut's lower edge, a hole every six; iron still in three
-  const wedge: V3[] = [], holes = [-21, -15.2, -9.4, -3.6, 1.6];
+  // THE MASONS' WEDGES: along the cut's lower edge, one hole, the iron still in it
+  const wedge: V3[] = [], holes = [-12.4];
   holes.forEach((x, i) => { const z = (CUT.h - 1.4) * Math.hypot(0.3, 0.26, 1) - 0.3 * x + 0.26 * 21, g = meets(stone, [x, -60, z], [0, 1, 0]); if (!g) return; wedge.push(g); if (i % 2) return; const F = turned({ ...WORLD, o: add(g, [0, 2.1, 0]) }, [0, 0, 0], (hash(i, 3) - 0.5) * 26, 10, 0); put(lump('chest', block(F, [0, 0, 3], [1.5, 1.2, 3.6], 1.2), X.iron, 110 + i, 1, 0.4, -0.08), lump('chest', block(F, [0, 0, 7], [2.3, 1.9, 1], 0.9), X.iron, 115 + i, 2, 0.5, 0)); });
   const dots: Dot[] = [];
   return { P, dots, wedge };
@@ -187,10 +174,6 @@ const MADE = hewn();
 /** Everything of him, for whoever wants to measure or heap it. */
 export const PIECES = MADE.P;
 const BODY = MADE.P.filter((p) => !/^(hand|knuck|tip|thumb)/.test(p.bone));
-/** THE RUNE THE CULT CUT INTO HIS BREAST to wake him: four strokes of a chisel, each a wedge, none of them touching another; it is no letter of any script.
- *  [from (f, l), to (f, l), how wide it starts]. */
-const STROKES: readonly (readonly [number, number, number, number, number])[] = [[27, -4, 6, -6.4, 2.7], [18, 1.6, 3, 0, 2.4], [24.5, 1, 21, 10, 2.1], [12, 5.4, 7.4, 10.6, 2]];
-
 /** THE BOULDER he tears out of the ground: a lump of the same hill, its layers through it, the earth still on its underside. As large as the rules have it. */
 export const BOULDER = 20 / 0.86;
 export const STONE: Piece[] = ((): Piece[] => {
@@ -254,13 +237,8 @@ const strands = (p: V3): number => 1.3 * noise([p[0], p[1], p[2] * 0.3], 2.6, 45
 /** A row of half-round drill grooves: `a` along the edge, `u` in from it; each `deep` long, one every `gap`. Which way its wall leans (-1 to 1), or null. */
 const drilled = (a: number, u: number, gap: number, deep: number, half: number, seed: number): number | null => { const i = Math.floor(a / gap), t = (a - (i + 0.5) * gap) / half, l = deep * (0.7 + 0.5 * hash(i, seed)); return Math.abs(t) < 1 && u < l - 1.5 * t * t ? t : null; };
 const shaded = (o: Shape): Drawn => (pc, f, fi, p) => {
-  const h = lie(p), eyes = o.eyes ?? 0, burn = o.glow ?? 0;
+  const h = lie(p);
   if (pc.bone === 'loose') return pc.m === X.dust ? { m: X.dust, k: 0.24 * (noise(p, 5, pc.seed) - 0.5) + pc.k } : pc.m === X.void ? { m: X.void, k: 0.2 } : pc.m === X.cast ? { m: X.cast, k: 0 } : { m: f.tag === BROKE ? X.fresh : pc.m, k: pc.lay === -2 ? pc.k : 0.1 * (hash(fi, pc.seed) - 0.5), b: f.tag === BROKE || pc.lay === -2 ? leans(split, p, 0.8) : leans(pitted, p, pc.m === X.pave ? 1.3 : 0.5) };
-  if (pc.m === X.eye) {
-    // (white-hot in the middle, torn at its rim)
-    const c: V3 = pc.seed === 87 ? [40, 8, 49.8] : [40, -6.8, 49.4], l = Math.hypot((p[1] - c[1]) * 0.8, p[2] - c[2]) + (noise(p, 1.5, 47) - 0.5) * 1.3;
-    return eyes < 0.1 ? { m: X.void, k: 0.4 } : { m: X.eye, k: clamp(0.9 - 0.25 * l, 0.24, 0.92) * Math.min(1.1, 0.72 + 0.3 * eyes) };
-  }
   if (pc.m === X.turf) {
     if (pc.lay === -2) return { m: X.turf, k: 0.1 + 0.16 * (hash(fi, 3) - 0.4) };
     if (f.tag === SAWN) return { m: X.earth, k: 0.04 + 0.16 * (noise(p, 1.8, 48) - 0.5), b: leans(split, p, 0.6) };
@@ -273,15 +251,9 @@ const shaded = (o: Shape): Drawn => (pc, f, fi, p) => {
   if (pc.m === X.bark) return { m: pc.m, k: 0.3 * (noise([p[0], p[1], p[2] * 0.4], 1.5, 3) - 0.5) };
   if (pc.m === X.iron) return { m: noise(p, 1.8, 51) > 0.62 ? X.rust : X.iron, k: 0.2 * (noise(p, 1.6, 3) - 0.5) };
   if (pc.m === X.void || pc.m === X.earth) return { m: pc.m, k: 0 };
-  const facet = 0.1 * (hash(fi, pc.seed, 3) - 0.5) + (pc.bone === 'head' || pc.bone === 'jaw' ? 0.12 * (o.face ?? 0) : 0);
-  // THE RUNE: dark and dull while he stands, one lip of each cut in the light; when it wakes the cuts alone burn, and nothing round them
-  if ((pc.bone === 'chest' || pc.bone === 'belly') && p[0] > 0 && p[2] < 51 && f.n[0] - f.n[2] > 0.3) for (const [x0, y0, x1, y1, w] of STROKES) {
-    const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy, t = ((p[0] - x0) * dx + (p[1] - y0) * dy) / L2;
-    if (t < 0 || t > 1) continue;
-    const l = ((p[0] - x0) * dy - (p[1] - y0) * dx) / Math.sqrt(L2), half = w * (1.06 - 0.9 * t);
-    if (Math.abs(l) < half) return burn > 0.5 ? { m: X.ember, k: clamp(0.36 + 0.5 * Math.min(1.2, burn) - 0.42 * (Math.abs(l) / half) - 0.2 * t, 0.1, 0.99) } : { m: X.void, k: 0.5 + 0.3 * (l / half) };
-    if (Math.abs(l) < half + 0.9) return { m: pc.m, k: l > 0 ? 0.12 : -0.14 };
-  }
+  const facet = 0.1 * (hash(fi, pc.seed, 3) - 0.5);
+  // HIS FRONT: the halves of two drill holes, one a ledge over the other, never side by side; no round dark hole anywhere on it
+  if (pc.bone === 'chest' && f.n[0] > 0.45 && p[0] > 20) for (const [y, lo, hi] of [[-8.4, 42.5, 49.6], [-9.6, 52, 57.4]] as const) { const t = (p[1] - y) / 1.6; if (Math.abs(t) < 1 && p[2] > lo && p[2] < hi) return { m: X.fresh, k: t < -0.35 ? -0.28 : t < 0.35 ? -0.12 : 0.1, b: [0, -t * 0.7, 0] }; }
   // OPEN STONE at the masons' cut: split along a row of drill holes, the holes' halves still in it
   const floor = f.tag === TOP && pc.bone === 'chest' && inCut(p) && Math.abs(h - CUT.h) < 0.3;
   if ((f.tag === SAWN && pc.bone === 'chest') || floor) {
@@ -303,8 +275,6 @@ const shaded = (o: Shape): Drawn => (pc, f, fi, p) => {
     return { m: noise(p, 7, 61) > 0.66 ? X.bed : X.dressed, k: facet - (noise(p, 3.4, 62) > 0.72 ? 0.12 : 0), b: leans(pitted, p, 0.5) };
   }
   let m = pc.m, k = facet;
-  // (the jaw's upper side is the floor of his mouth: wet and dark, whatever light falls on it)
-  if (pc.bone === 'jaw' && f.n[2] > 0.55 && pc.seed < 81) return { m: X.rock, k: -0.4 + 0.1 * noise(p, 3, 64) };
   // THE BOULDER: broken faces, fresh below; along its front upper edge the masons' drill has been, the holes' halves still in it
   if (pc.bone === 'stone') {
     const t = f.n[0] > 0.7 ? drilled(p[1] + 60, 62 - p[2], 6, 10, 1.7, 91) : f.n[2] > 0.7 ? drilled(p[1] + 60, 16 - p[0], 6, 5, 1.7, 91) : null;
@@ -320,13 +290,13 @@ const shaded = (o: Shape): Drawn => (pc, f, fi, p) => {
     if (pc.lay >= 0 && hash(c, pc.lay, pc.rock + 5) > 0.35 && Math.abs(t - at) < 0.62) k -= 0.32;
   } else if (noise(p, 5, 8) > 0.68) k -= 0.08;
   // LICHEN, two great patches and a small one: torn, its rim paler, eaten out in the middle
-  if (pc.bone !== 'head' && pc.bone !== 'jaw' && pc.bone !== 'stone') for (const [c, r] of LICHEN) { const l = Math.hypot(...sub(p, c)) + (noise(p, 3.6, 12) - 0.5) * r * 1.3; if (l < r * 0.78 && !(l < r * 0.4 && noise(p, 2.2, 63) > 0.56)) { m = X.lichen; k = facet * 0.5 + (l > r * 0.56 ? 0.07 : -0.06); break; } }
+  if (pc.bone !== 'stone') for (const [c, r] of LICHEN) { const l = Math.hypot(...sub(p, c)) + (noise(p, 3.6, 12) - 0.5) * r * 1.3; if (l < r * 0.78 && !(l < r * 0.4 && noise(p, 2.2, 63) > 0.56)) { m = X.lichen; k = facet * 0.5 + (l > r * 0.56 ? 0.07 : -0.06); break; } }
   // THE DRILL HOLES under the cut's edge and the rust that runs out of them
   if (pc.bone === 'chest' && p[1] < -8 && h < CUT.h + 0.2) MADE.wedge.forEach((g, i) => {
     const dx = Math.abs(p[0] - g[0]), dz = g[2] + 1.6 - p[2];
-    if (dx < 1.35 && dz > -3 && dz < 7) { m = X.void; k = 0.1; } else if (i % 2 === 0 && dz > 4 && dz < 22 + 6 * hash(i, 2) && dx < 2.6 - dz * 0.07 + (noise(p, 2.5, 15) - 0.5) * 1.6) { m = X.rust; k = facet - 0.02; }
+    if (dx < 1.35 && dz > -3 && dz < 7) { m = X.fresh; k = -0.28; } else if (i % 2 === 0 && dz > 4 && dz < 22 + 6 * hash(i, 2) && dx < 2.6 - dz * 0.07 + (noise(p, 2.5, 15) - 0.5) * 1.6) { m = X.rust; k = facet - 0.02; }
   });
-  return { m, k, b: leans(worn, p, pc.bone === 'head' || pc.bone === 'jaw' ? 0.34 : 0.66) };
+  return { m, k, b: leans(worn, p, 0.66) };
 };
 // (the one that is painted while MADE is being made has no holes yet: nothing is painted then)
 
@@ -357,13 +327,10 @@ export { goes, lump, flat, round, solid, STILL, took } from './golem_right_stone
 export const chain = (a: Go, b: Go): Go => { const v = (q: V3): V3 => add(add(mul(a.x, q[0]), a.y, q[1]), a.z, q[2]); return { x: v(b.x), y: v(b.y), z: v(b.z), o: took(a, b.o) }; };
 export function golem(P: Pose, loose: Loose[] = []): Shape {
   const at = moved(P), dots: Dot[] = [], shines: Shine[] = [];
-  // (only what burns has a light: the eyes, and the rune when it wakes)
-  if (P.eyes > 0.15) for (const y of [8, -6.8]) shines.push({ p: took(at('head'), [42, y, 49.6]), r: 2.6 + 1.8 * (P.face ?? 0), color: '#ff4f8a', a: 0.3 * Math.min(1.4, P.eyes) });
-  if (P.glow > 0.5) shines.push({ p: took(at('chest'), [23, -1, 38]), r: 7 * P.glow, color: '#ff4f8a', a: 0.24 * (P.glow - 0.4) });
   // (the boulder, where the pose has it: `bo`; turned `br` as it is swung)
   const B = P.bo > 0.5 ? goes({ ...WORLD, o: [0, 0, 47] }, stoneAt(P)) : null;
   const made = (P.gr ?? 0) > 0.5 ? [...BODY, ...GRIPS] : (P.fi ?? 0) > 0.25 ? [...BODY, ...FISTS] : MADE.P, own = B ? [...made, ...BLOCK] : made, n = own.length;
-  return { pieces: loose.length ? [...own, ...loose.map((e) => e.piece)] : own, go: (p, i) => (i >= n ? loose[i - n].go : B && p.bone === 'stone' ? B : at(p.m === X.turf && p.bone === 'chest' ? 'sod' : p.bone)), at, dots, shines, size: SIZE, eyes: P.eyes, glow: P.glow, face: P.face ?? 0 };
+  return { pieces: loose.length ? [...own, ...loose.map((e) => e.piece)] : own, go: (p, i) => (i >= n ? loose[i - n].go : B && p.bone === 'stone' ? B : at(p.m === X.turf && p.bone === 'chest' ? 'sod' : p.bone)), at, dots, shines, size: SIZE, eyes: P.eyes, glow: P.glow, front: 0.27 };
 }
 export const show = (o: Shape, v: number): Shown => paintStone(o, v, shaded(o));
 export { LOOKS, UNLIT } from './golem_right_stone';

@@ -25,7 +25,7 @@ const crop = (p: Shown): Shown => {
 const heldAt = (c: Clip, f: number): number => (c.hold ? Math.min(c.frames - 1, c.hold(f)) : f);
 if (mode === 'side') {
   const s = Number(side), out: Record<string, unknown> = {};
-  for (const [k, clips] of Object.entries(SETS)) for (const [l, c] of Object.entries(clips)) { if (c.one && s) continue; for (const f of new Set(Array.from({ length: c.frames }, (_, i) => heldAt(c, i)))) { const p = crop(show(c.draw(f, FOUR[s]), FOUR[s])); out[`${k},${l},${f}`] = { ...p, d: Buffer.from(p.d).toString('base64') }; } }
+  for (const [k, clips] of Object.entries(SETS)) for (const [l, c] of Object.entries(clips)) { if (c.one && s) continue; for (const f of new Set(Array.from({ length: c.frames }, (_, i) => heldAt(c, i)))) { const p = crop(show(c.draw(f), FOUR[s])); out[`${k},${l},${f}`] = { ...p, d: Buffer.from(p.d).toString('base64') }; } }
   fs.writeFileSync(`${tmp}/${s}.json`, JSON.stringify(out));
 } else {
   const T = fs.mkdtempSync(path.join(os.tmpdir(), 'golem-')), t0 = Date.now();

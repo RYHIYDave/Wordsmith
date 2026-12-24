@@ -202,7 +202,7 @@ export interface Dot { p: V3; bone: string; m: number; tone: number; w: number; 
 export interface Shine { p: V3; r: number; color: string; a: number }
 /** A loose thing beside him: a crumb, a slab of the floor, a rag of dust. */
 export interface Loose { piece: Piece; go: Go }
-export interface Shape { pieces: Piece[]; go: (p: Piece, i: number) => Go; at: (bone: string) => Go; dots: Dot[]; shines: Shine[]; rimless?: boolean; size?: number; eyes?: number; glow?: number; aloft?: boolean; sunk?: boolean; face?: number }
+export interface Shape { pieces: Piece[]; go: (p: Piece, i: number) => Go; at: (bone: string) => Go; dots: Dot[]; shines: Shine[]; rimless?: boolean; size?: number; eyes?: number; glow?: number; aloft?: boolean; sunk?: boolean; front?: number }
 /** What is drawn on a place: another stuff there, lighter or darker; `b` how its face leans there (its relief), in the rock's own ways. */
 export type Drawn = (piece: Piece, f: Face, fi: number, p: V3) => { m: number; k: number; b?: V3 };
 
@@ -241,9 +241,7 @@ export function paintStone(o: Shape, v: number, drawn: Drawn): Shown {
   const lx = norm(cross([0, 0, 1], LIGHT)), ly = cross(LIGHT, lx);
   let u0 = 1e9, v0 = 1e9, u1 = -1e9, v1 = -1e9;
   const LQ = tris.map((t) => t.p.map((p) => { const q: V3 = [dot(p, lx), dot(p, ly), dot(p, LIGHT)]; u0 = Math.min(u0, q[0]); u1 = Math.max(u1, q[0]); v0 = Math.min(v0, q[1]); v1 = Math.max(v1, q[1]); return q; }) as [V3, V3, V3]);
-  const light = (skip: (n: number) => boolean) => raster(LQ.map((t) => t.map((p) => [(p[0] - u0) * LS + 2, (p[1] - v0) * LS + 2, p[2]] as V3) as [V3, V3, V3]), Math.ceil((u1 - u0) * LS) + 5, Math.ceil((v1 - v0) * LS) + 5, (x, y, z) => add(add(mul(lx, (x + 0.5 - 2) / LS + u0), ly, (y + 0.5 - 2) / LS + v0), LIGHT, z), skip), thin = (n: number): boolean => { const st = STUFF[o.pieces[tris[n].q].m]; return (st.a ?? 255) < 200 || st.own !== undefined; }, L = light(thin);
-  // (HIS FACE IS NEVER IN THE SHADE OF HIS OWN ARMS, or of what they hold, where a pose says `face`)
-  const LF = (o.face ?? 0) > 0.3 ? light((n) => thin(n) || /^(arm|fore|hand|fist|grip|knuck|tip|thumb|stone|loose)/.test(o.pieces[tris[n].q].bone)) : L;
+  const thin = (n: number): boolean => { const st = STUFF[o.pieces[tris[n].q].m]; return (st.a ?? 255) < 200 || st.own !== undefined; }, L = raster(LQ.map((t) => t.map((p) => [(p[0] - u0) * LS + 2, (p[1] - v0) * LS + 2, p[2]] as V3) as [V3, V3, V3]), Math.ceil((u1 - u0) * LS) + 5, Math.ceil((v1 - v0) * LS) + 5, (x, y, z) => add(add(mul(lx, (x + 0.5 - 2) / LS + u0), ly, (y + 0.5 - 2) / LS + v0), LIGHT, z), thin);
   // --- each dot: what most of its nine say
   const n0 = w * h, mat = new Int16Array(n0).fill(-1), piece = new Int32Array(n0).fill(-1), face = new Int32Array(n0), tone = new Float32Array(n0), depth = new Float32Array(n0).fill(-1e9), upw = new Float32Array(n0), litn = new Float32Array(n0);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -262,11 +260,11 @@ export function paintStone(o: Shape, v: number, drawn: Drawn): Shown {
       const lit = Math.max(0, dot(N, LIGHT));
       if (st.own !== undefined) k = st.own + D.k;
       else {
-        const a = Math.floor((dot(P, lx) - u0) * LS + 2), c = Math.floor((dot(P, ly) - v0) * LS + 2), M = pc.bone === 'head' || pc.bone === 'jaw' ? LF : L, shade = a >= 0 && c >= 0 && a < L.w && c < L.h && M.z[c * L.w + a] > dot(P, LIGHT) + 1.3;
+        const a = Math.floor((dot(P, lx) - u0) * LS + 2), c = Math.floor((dot(P, ly) - v0) * LS + 2), shade = a >= 0 && c >= 0 && a < L.w && c < L.h && L.z[c * L.w + a] > dot(P, LIGHT) + 1.3;
         const di = st.soft ? 0.35 + 0.65 * lit : lit;
         k = (shade ? 0.12 + 0.17 * lit : 0.16 + 0.74 * di) + 0.07 * Math.max(0, N[2]) + pc.k + D.k * (shade ? 0.55 : 1) + (st.soak ?? 0);
-        // (HIS FACE: what the sunny paving throws up into it, the more the more a side looks down or out, and only where the sun itself is not)
-        if (o.face && (pc.bone === 'head' || pc.bone === 'jaw') && D.m !== X.void && D.k > -0.3) k += o.face * 0.3 * (0.5 - 0.5 * N[2]) * (1 - (shade ? 0.3 * lit : lit));
+        // (HIS FRONT: what the sunny paving throws up into its ledges, the more the more a side looks down or out, and only where the sun itself is not)
+        if (o.front && pc.seed >= 6100 && pc.seed < 6600) k += o.front * (0.55 - 0.45 * N[2]) * (1 - (shade ? 0.3 * lit : lit));
         if (st.wet && !shade) k += st.wet * Math.max(0, dot(N, norm(add(LIGHT, EYE)))) ** 10;
       }
       let e = seen.find((s) => s.m === D.m && s.q === t.q && s.fi === t.fi);
