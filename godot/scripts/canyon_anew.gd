@@ -298,6 +298,15 @@ func way_woken() -> void:
 	_awake = true
 
 
+## The stronghold's seal broken, its altar gone (`hold0`); the slabs in the way on falling away (`onward`).
+func has_variant(name: String) -> bool:
+	return _movers.has(name) or super(name)
+
+
+func show_variant(name: String, k: float) -> void:
+	super(name.trim_suffix("0") if _movers.has(name) else name, k)
+
+
 func play_variant(name: String, from := 0.0, _loop := false) -> void:
 	if name == "warp":
 		_warp = from

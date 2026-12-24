@@ -166,7 +166,7 @@ if (args[1] === 'look') {
   fs.writeFileSync(`${TMP}/look_tones`, JSON.stringify([A.NIGHT, A.DAY]));
   process.exit(0);
 }
-/** (bundled first by esbuild, `--bundle --platform=node --format=esm`, the whole of it runs some three times as fast: then its hands are the same bundle) */
+/** (bundled first by esbuild, `--bundle --platform=node --format=esm`, it runs faster: then its hands are the same bundle) */
 const SELF = process.argv[1].endsWith('.ts') ? ['--import', 'tsx', 'tools/godot_solid.ts'] : [process.argv[1]];
 const hands = (...a: string[]): Promise<void> => Promise.all(Array.from({ length: HANDS }, (_, k) => new Promise<void>((ok, no) => {
   spawn(process.execPath, ['--max-old-space-size=3000', ...SELF, args[0], ...a, String(k)], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`${a} ${k}`)) : ok()));

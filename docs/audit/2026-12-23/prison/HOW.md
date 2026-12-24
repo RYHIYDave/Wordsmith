@@ -115,3 +115,14 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
   hang the rest unlit: many soft lamps run together into one yellow floor. Godot moves the rim a little with the lantern (`_draw_rims`).
 - **A face or a figure cut in a wall is seen from above and from one side.** Lean its face back (0.4) and turn it toward the eye (0.4), or its brow hides
   its eyes. Of two figures on both sides of a way the near one hides the far: one, on the far side, and nothing higher than a knee before it.
+
+## Added with floor 8 (Echo Canyon at sunset: src/art/canyon_anew.ts, canyon_things.ts, canyon_deep.ts, godot/scripts/canyon_anew.gd)
+
+- **Land instead of walls** (`SKIN.land`, `landAt`; solid/land.ts, hewn.ts) and **the ground's own sun** (`SKIN.low`) came from floor 6 (art/quarry-walls); its `beam`, its leaves in the wind and its dust are not in here.
+- **A light whose way differs from place to place:** `SKIN.way(x, y)` gives [ax, ay] there; `low.way` the same for the ground alone. In Godot override `_fall_at`, `_breadth_at`, `_light_at`.
+- **A lit wall as the lamp:** `SKIN.thrown(x, y, z, nx, ny, nz)`: so much light thrown back onto a spot, in a stuff's warm rows, nothing marched: costs nothing.
+- `low.small: true`: what is as great as a wall is lit as the walls are. `SKIN.openGround`: no square of dusk round each small thing on bright ground. `G.cutInBlocks(..., loose)`: 0 for natural rock.
+- **The stair of tiles at a floor's edge:** blur "is it land" by quarters of a tile and cut the rock's foot back to where half is rock (`fields`, `EDGE`, `land` in canyon_anew.ts): one calm line, and the light's edge by the same field.
+- **What stands where**, for a floor of act 1: tools/floor8_things.ts makes the level again and holds it to the game's map tile for tile.
+- **Faster looks:** `npx esbuild tools/godot_solid.ts --bundle --platform=node --format=esm --outfile=<tmp>/gs.mjs`, then `node <tmp>/gs.mjs <place> ...`: its hands are the same bundle.
+- `has_variant` and `show_variant` of solid_place.gd put a 0 behind the name; a stronghold is asked for as `hold0`: canyon_anew.gd answers to both.

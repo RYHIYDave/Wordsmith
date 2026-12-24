@@ -39,6 +39,9 @@ func run(M, hero, dir: String) -> void:
 		"boss":
 			await _boss_out(tag)
 			return
+		"states":
+			await _states()
+			return
 	var spots: Dictionary = SPOTS.duplicate()
 	if M._arg("at") != "":
 		spots = {}
@@ -106,6 +109,37 @@ func _calls() -> int:
 	for ty in [Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_TYPE_CANVAS]:
 		c += _m.get_viewport().get_render_info(ty, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
 	return c
+
+
+## What opens and moves (`--part=states`): the stronghold's door shut and open, its hall, the way on stopped and free, a trap down and up, a chest shut and open.
+func _states() -> void:
+	var L = _m.look
+	var A = _m.prison_anew
+	var g: Vector2 = A._movers["hold0"]["at"]
+	var on: Vector2 = A._movers["onward0"]["at"]
+	var spots := [["hold_shut", g + Vector2(0.5, 4.0), func(): pass], ["hold_open", g + Vector2(0.5, 4.0), func(): L.show_variant("hold0", 1.0)],
+		["onward_shut", on + Vector2(2.0, 2.5), func(): pass], ["onward_open", on + Vector2(2.0, 2.5), func(): L.show_variant("onward", 1.0)]]
+	for k in A._movers:
+		if k.begins_with("trap"):
+			var at: Vector2 = A._movers[k]["at"]
+			spots.append([k, at + Vector2(1.6, 1.6), func(): pass])
+			spots.append([k + "_later", at + Vector2(1.6, 1.6), func(): pass])
+			break
+	for p in _m.map.props:
+		if str(p["kind"]) == "chest" and float(p["x"]) < 270.0:
+			var at := Vector2(p["x"], p["y"])
+			spots.append(["chest_shut", at + Vector2(1.5, 1.5), func(): pass])
+			spots.append(["chest_open", at + Vector2(1.5, 1.5), func(): L.show_variant("prop%d" % int(p["i"]), 1.0) if A == null else A.prop_opened(int(p["i"]))])
+			break
+	for s in spots:
+		_h.world = s[1]
+		_h._place()
+		_clear(_h.world, 14.0)
+		s[2].call()
+		await _m._wait(1.1)
+		await RenderingServer.frame_post_draw
+		_m.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_dir, s[0]])
+	print("CANYON STATES DONE: %d pictures" % spots.size())
 
 
 ## His own entrance and the first of his fight, a picture every 0.4 s.
