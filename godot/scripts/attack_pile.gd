@@ -357,7 +357,7 @@ func _fork(a: Vector2, b: Vector2, seed_: int, wide: float, bow := 0.0, rough :=
 		pts.append((a.lerp(b, float(i) / n) + side * dice.randf_range(-rough, rough) + Vector2(0.0, -bow * sin(PI * i / n))).round())
 	pts.append(b)
 	for step in 3:
-		var w: float = [4.2, 2.8, 1.4][step] * wide
+		var w: float = [4.2, 2.8, 1.4][step] * wide * float(T.get("fork", 1.0))
 		for i in n:
 			var s := (pts[i + 1] - pts[i]).orthogonal().normalized() * w
 			var on := (pts[i + 1] - pts[i]).normalized() * w * 0.6
@@ -451,6 +451,9 @@ func lies(at: Vector2, id: int) -> void:
 
 ## A picture turned: what is up in it lies along `way`.
 func _turned(name_: String, f: int, at: Vector2, way: Vector2, size: float, tall := 1.0, flip := false) -> void:
+	if not _pics.has(name_):
+		name_ = str(T["stands"]["pic"]) + str(absi(name_.hash()) % int(T["stands"]["kinds"]))
+	f = clampi(f, 0, _pics[name_]["at"].size() / 2 - 1)
 	var d: Dictionary = _pics[name_]
 	var w: float = d["w"]
 	var hh: float = d["h"]
@@ -1099,6 +1102,10 @@ func _end(layer: int) -> void:
 
 ## A picture's frame, its floor point at `at` (dots of the screen).
 func _pic(name: String, f: int, at: Vector2, size: float, shear: float, flip: bool, tall := 1.0) -> void:
+	# (what this stuff has no picture of: what stands of it on the floor, in its place)
+	if not _pics.has(name):
+		name = str(T["stands"]["pic"]) + str(absi(name.hash()) % int(T["stands"]["kinds"]))
+	f = clampi(f, 0, _pics[name]["at"].size() / 2 - 1)
 	var d: Dictionary = _pics[name]
 	var w: float = d["w"]
 	var hh: float = d["h"]

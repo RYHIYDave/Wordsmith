@@ -190,12 +190,12 @@ const WORDS := {
 
 ## WHERE TWO OF THE FOUR MEET (tools/meets_paint.py): of `like`'s ways, with pictures, colours and a sheet of its own.
 const MEETS := {
-	"fire+lightning": {"like": "lightning", "atlas": "emberfork", "rows": {"sheet": "emberfork", "pics": "emberfork", "floor": "light", "stone": "stone"}, "hang": 0.3, "cools": 1.15, "rim": true, "flick": Vector2(2, 2), "lamp": 0.8, "thin": 26.0, "less": 0.72,
-		"bursts": ["burst0", "burst1"], "column": "burst1", "stands": {"pic": "arc", "kinds": 4, "frames": 13, "rate": 0.0, "whole": true, "secs": 0.6}, "bursts_at": 1.0, "ring": 6, "trails": 0.09, "shed": 0.6,
-		"body": {"pic": "arc", "kinds": 4, "frames": 13, "size": 0.7, "rate": 13.0},
+	"fire+lightning": {"like": "lightning", "atlas": "emberfork", "rows": {"sheet": "emberfork", "pics": "emberfork", "floor": "light", "stone": "stone"}, "hang": 0.3, "cools": 1.15, "rim": true, "flick": Vector2(2, 2), "lamp": 0.8, "thin": 22.0, "less": 0.72, "fork": 0.55,
+		"bursts": ["burst0", "burst1"], "column": "burst1", "stands": {"pic": "arc", "kinds": 4, "frames": 13, "rate": 0.0, "whole": true, "secs": 0.6}, "bursts_at": 0.66, "ring": 4, "trails": 0.12, "shed": 0.35,
+		"body": {"pic": "arc", "kinds": 4, "frames": 13, "size": 0.6, "rate": 13.0, "one": true},
 		"spark": {"tones": [0, 2, 3, 5], "drag": 3.6, "grav": 220.0, "up": [-70.0, 10.0], "dur": [0.18, 0.4], "broad": [0.9, 1.6], "long": 0.05, "least": 4.0, "most": 18.0}, "light": "fire", "figure": "fire"},
-	"fire+venom": {"like": "venom", "atlas": "greenfire", "shot": "flame", "rows": {"sheet": "greenfire", "pics": "greenfire", "floor": "slick", "stone": "venomstone"}, "hang": 0.36, "cools": 0.7, "lamp": 0.5, "drops": null,
-		"sheet": {"rise": 10.0}, "less": 1.0, "trails": 0.06, "ring": 8, "bursts": ["burst0", "burst1"], "column": "burst0", "bursts_at": 1.0, "lands": 0.0, "shed": 0.5,
+	"fire+venom": {"like": "venom", "atlas": "greenfire", "map": "creeping.png", "shot": "flame", "rows": {"sheet": "greenfire", "pics": "greenfire", "floor": "slick", "stone": "venomstone"}, "hang": 0.36, "cools": 0.7, "lamp": 0.5, "drops": null,
+		"sheet": {"band": [20.0, 6.0], "rise": 10.0}, "less": 1.0, "trails": 0.06, "ring": 8, "bursts": ["burst0", "burst1"], "column": "burst0", "bursts_at": 1.0, "lands": 0.0, "shed": 0.5,
 		"stands": {"pic": "flame", "kinds": 4, "frames": 13, "rate": 0.0, "whole": true, "secs": 0.65}, "body": {"pic": "flame", "kinds": 4, "frames": 13, "size": 0.75, "rate": 12.0},
 		"spark": {"tones": [1, 2, 3, 4], "drag": 2.2, "grav": 260.0, "up": [-90.0, -20.0], "dur": [0.22, 0.42], "broad": [1.0, 1.9], "long": 0.03, "least": 4.0, "most": 11.0},
 		"light": {"dark": Vector3(1.5, 1.7, 0.7), "pale": Vector3(1.05, 1.02, 0.7), "add": Vector3(0.03, 0.035, 0.0), "edge": Vector3(0.6, 0.66, 0.24), "day": Vector3(1.05, 1.04, 0.78)}, "shines": true},
@@ -203,8 +203,8 @@ const MEETS := {
 		"spark": {"tones": [6, 0, 6, 1, 3], "drag": 2.4, "grav": 160.0, "up": [-40.0, 10.0], "dur": [0.18, 0.3], "broad": [1.1, 1.9], "long": 0.055, "least": 9.0, "most": 24.0}, "light": "lightning", "figure": "lightning", "shines": true},
 	"ice+venom": {"like": "ice", "atlas": "sickice", "map": "sick.png", "rows": {"sheet": "sickice", "pics": "sickice", "floor": "slick", "stone": "venomstone"}, "hang": 0.26, "mark": "", "bursts_at": 1.0,
 		"spark": {"tones": [1, 7, 2, 7, 4], "drag": 1.4, "grav": 420.0, "up": [-60.0, 0.0], "dur": [0.22, 0.36], "broad": [1.3, 2.1], "long": 0.045, "least": 8.0, "most": 19.0}},
-	"lightning+venom": {"like": "venom", "atlas": "spitfork", "map": "spits.png", "rows": {"sheet": "spitfork", "pics": "spitfork", "floor": "slick", "stone": "venomstone"}, "hang": 0.28, "lamp": 0.6, "drops": null, "bursts_at": 1.0, "lands": 0.8,
-		"sheet": {"band": [20.0, 6.0], "rise": -14.0}, "stands": {"pic": "bead", "kinds": 4, "frames": 12, "rate": 0.0, "whole": true, "secs": 0.45}, "body": {"pic": "bead", "kinds": 4, "frames": 12, "size": 0.8, "rate": 13.0, "one": true},
+	"lightning+venom": {"like": "venom", "atlas": "spitfork", "map": "spits.png", "rows": {"sheet": "spitfork", "pics": "spitfork", "floor": "slick", "stone": "venomstone"}, "hang": 0.28, "lamp": 0.6, "drops": null, "bursts_at": 1.0, "lands": 0.0, "fork": 0.55,
+		"sheet": {"band": [20.0, 6.0], "rise": -14.0}, "stands": {"pic": "bead", "kinds": 4, "frames": 12, "rate": 0.0, "whole": true, "secs": 0.45}, "body": {"pic": "bead", "kinds": 4, "frames": 12, "size": 0.6, "rate": 13.0, "one": true},
 		"spark": {"tones": [6, 2, 3, 3], "drag": 1.6, "grav": 900.0, "up": [-150.0, 20.0], "dur": [0.2, 0.36], "broad": [1.1, 1.8], "long": 0.025, "least": 4.0, "most": 12.0}, "light": "lightning", "figure": "lightning", "shines": true},
 }
 
