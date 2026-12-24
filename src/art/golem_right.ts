@@ -12,9 +12,9 @@ import type { Dot, Drawn, Face, Go, Loose, Piece, Shape, Shine } from './golem_r
 // --- HOW HE IS JOINTED ---
 /** `lean` his whole trunk about his hips, `bend` his breast on his belly, hands where they are (`l`, `r`: f l u), `lh`, `rh` 0 on the floor to 1 as the
  *  forearm goes, `ra` his arms at their longest, shoulders up, `wd` elbows wide (`dn`: and low), `sq` knees and feet apart, `fi` his hands made fists (the larger the nearer
- *  to 1), `gr` his hands at the sides of the boulder (`bx`, `bz`), `face` no shade of his arms on his face, `open` his left fingers, `jaw` how far it hangs and `grind` how far it has gone sideways, `pine` leant (f) and `pines` (l). */
-export const REST: Pose = { x: 0, h: 33, lean: 0, roll: 0, twist: 0, bend: 0, neck: 0, nod: 0, look: 0, lf: 25, ll: 34, lu: 15, rf: 21, rl: -36, ru: 15, lh: 0, rh: 0, lt: 0, open: 0, elb: 1, sx: 0, sl: 0, sz: 0, af: -15, al: 20, au: 0, bf: -24, bl: -19, bu: 0, jaw: 0, grind: 0, pine: 0, pines: 0, glow: 0.45, eyes: 1, bo: 0, bx: 0, by: 0, bz: 0, br: 0, ra: 0, wd: 0, dn: 0, sq: 0, fi: 0, gr: 0, face: 0 };
-const HIP: V3 = [-19, 0, 33], WAIST: V3 = [-8, 0, 40], NECK: V3 = [25, 1, 55], SHL: V3 = [10, 27, 58], SHR: V3 = [9, -27, 57], UP = 25, FORE = 30, THIGH = 17, SHIN = 16, ROOT: V3 = [-5, 6, 79];
+ *  to 1), `gr` his hands at the sides of the boulder (`bx`, `bz`), `open` his left fingers, `grind` how far the ledges of his front have gone sideways on each other, `pine` leant (f) and `pines` (l). */
+export const REST: Pose = { x: 0, h: 33, lean: 0, roll: 0, twist: 0, bend: 0, lf: 25, ll: 34, lu: 15, rf: 21, rl: -36, ru: 15, lh: 0, rh: 0, lt: 0, open: 0, elb: 1, sx: 0, sl: 0, sz: 0, af: -15, al: 20, au: 0, bf: -24, bl: -19, bu: 0, grind: 0, pine: 0, pines: 0, bo: 0, bx: 0, by: 0, bz: 0, br: 0, ra: 0, wd: 0, dn: 0, sq: 0, fi: 0, gr: 0};
+const HIP: V3 = [-19, 0, 33], WAIST: V3 = [-8, 0, 40], SHL: V3 = [10, 27, 58], SHR: V3 = [9, -27, 57], UP = 25, FORE = 30, THIGH = 17, SHIN = 16, ROOT: V3 = [-5, 6, 79];
 function bent(a: V3, b: V3, l1: number, l2: number, to: V3): { j: V3; e: V3 } {
   const d0 = Math.hypot(...sub(b, a)), d = clamp(d0, Math.abs(l1 - l2) + 0.1, l1 + l2 - 0.05), u = norm(sub(b, a)), k = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - k * k));
   return { j: add(add(a, u, k), norm(sub(to, mul(u, dot(to, u))), [0, 0, 1]), h), e: add(a, u, d) };
@@ -27,8 +27,7 @@ type Rig = Record<string, Fr>;
 const FINGERS = [[-7.6, 9, 3.3], [0.2, 11, 3.7], [8, 8.6, 3.2]] as const;
 export function rig(P: Pose): Rig {
   const ra = P.ra ?? 0, wd = P.wd ?? 0, sq = P.sq ?? 0, T0 = turned(WORLD, [HIP[0] + P.x, 0, P.h], P.lean, P.roll, P.twist), T: Fr = T0, c = turned(T, sub(WAIST, HIP), P.bend, 0, 0), C: Fr = c, inC = (p: V3): V3 => inFr(C, sub(p, WAIST));
-  const R: Rig = { hip: T, belly: turned(T, sub(WAIST, HIP), P.bend * 0.45, 0, 0), chest: C, head: turned(C, add(sub(NECK, WAIST), [P.neck, 0, P.neck * 0.15]), P.nod, 0, P.look) };
-  R.jaw = turned(R.head, [5, 1, -14], P.jaw, 0, -P.grind * 0.6); R.jaw = { ...R.jaw, o: add(R.jaw.o, R.head.y, P.grind) };
+  const R: Rig = { hip: T, belly: turned(T, sub(WAIST, HIP), P.bend * 0.45, 0, 0), chest: C };
   for (const s of [1, -1]) {
     const L = s > 0, n = L ? 'L' : 'R', sh = add(add(inC(L ? SHL : SHR), [0, 0, 7 * ra]), C.y, s * 5 * ra), hand: V3 = (P.gr ?? 0) > 0.5 ? wristAt(P, s) : L ? [P.lf + P.x, P.ll, P.lu] : [P.rf + P.x, P.rl, P.ru];
     const { j, e } = bent(sh, hand, UP * (1 + 0.26 * ra), FORE * (1 + 0.2 * ra), add(mul(add(add(mul(C.x, -0.75), C.y, s * (0.25 + 0.6 * P.elb)), C.z, -0.3), 1 - wd), add([0.22 * ra * (1 - (P.dn ?? 0)) - 0.1 - 0.3 * (P.dn ?? 0), 0, -(P.dn ?? 0)], C.y, s), wd));
@@ -47,8 +46,8 @@ export function rig(P: Pose): Rig {
 export const stoneAt = (P: Pose): Fr => turned(WORLD, [P.bx + P.x, P.by, P.bz], P.br, 0, 0);
 /** WHERE HIS HANDS HOLD IT: at its two ends, the fingers up over them to its front edge. */
 const HOLD = { f: -1, l: 24.5, u: -3, way: norm([0.72, 0, 0.7]) as V3 };
-const gripAt = (P: Pose, s: number): Fr => { const B = stoneAt(P), d = add(mul(B.x, HOLD.way[0]), B.z, HOLD.way[2]), x = mul(B.y, -s); return { o: add(add(inFr(B, [HOLD.f, s * HOLD.l, HOLD.u]), d, -3), [0, 0, 0]), z: d, x, y: cross(d, x) }; };
-const wristAt = (P: Pose, s: number): V3 => { const g = gripAt(P, s), p = add(add(g.o, g.z, -9), g.x, -4); return [p[0], p[1], Math.max(9, p[2])]; };
+const gripAt = (P: Pose, s: number): Fr => { const B = stoneAt(P), d = add(mul(B.x, HOLD.way[0]), B.z, HOLD.way[2]), x = mul(B.y, -s), o = add(inFr(B, [HOLD.f, s * HOLD.l, HOLD.u]), d, -3); /* (while it is still in the ground he has it by its upper edge: his hands never go under the floor) */ return { o: [o[0], o[1], Math.max(11, o[2])], z: d, x, y: cross(d, x) }; };
+const wristAt = (P: Pose, s: number): V3 => { const g = gripAt(P, s); return add(add(g.o, g.z, -9), g.x, -4); };
 /** The pine's stem, joint by joint: it went one way, thought better of it, and leans from the wind. */
 const PINE: V3[] = [ROOT, [-11, 10, 86], [-9, 9.5, 94], [-1, 5.5, 101], [3, 3, 109]];
 const STAND = rig(REST);
@@ -122,6 +121,8 @@ function hewn(): { P: Piece[]; dots: Dot[]; wedge: V3[] } {
   // one over it, broken off now left, now right; the whole of it one mass with hump and shoulders. Nothing in it lies level with its like on the other side.
   const ledge = (bone: string, f0: number, f1: number, l0: number, l1: number, u0: number, u1: number, sd: number, sk = 0): void => put(...rock(bone, round([[f0, l0, u0], [f0, l1, u0], [f1 - 3.5, l0 + 3 + sk, u0 + 0.6], [f1 - 4.5, l1 - 5 + sk, u0], [f1 - 1, l0 + 5, u0 + 3], [f1 + 0.6 * sk, l1 - 8, u0 + 3], [f1 - 1.5, l0 + 4, u1], [f1 - 0.5, l1 - 7 + sk, u1 - 0.8], [f0, l0 - 1, u1], [f0, l1 + 1, u1], [f1 - 7, l0 - 0.5, u1 - 1], [f1 - 8, l1 + 0.5, u1 - 1]]), { seed: sd, split: 27, jut: 0.4, chip: 1.1, rough: 1.5 }));
   ledge('chest', 6, 24.5, -19, 17, 58, 70, 61, 1); ledge('chest', 6, 29.5, -23, 15, 49, 60, 62, -2); ledge('chest', 6, 33.5, -15, 23, 39.4, 51, 63, 2); ledge('chest', 4, 30, -21, 17, 30, 41, 64, -1); ledge('belly', 0, 23, -14, 16, 23, 32, 65);
+  // (what lies between the masons' cut and the right shoulder: no dark cleft there)
+  put(...rock('chest', round([[-17, -15, 60.6], [10, -13, 62.5], [-17, -28, 57.5], [2, -36, 58.5], [10, -34, 59], [-18, -15, 42], [9, -14, 42], [-17, -29, 42], [2, -36, 43], [9, -34, 44]]), { seed: 68, split: 30, chip: 1, rough: 1.4, jut: 0.4 }));
   // (a stone that came down and stayed on the third ledge, off to one side; a smaller one behind it)
   put(lump('chest', [[27, 13, 51], [33, 14, 51], [26, 20, 51], [32, 20.6, 51], [28, 14, 55.6], [31.6, 15.4, 55], [27.4, 19, 56.4], [30.4, 19, 54.6]], X.fresh, 66, 3, 1, 0.02), lump('chest', [[25, 8.6, 51], [29, 9, 51], [25, 12.4, 51], [28.4, 12, 51], [26, 9.6, 53.6], [27.6, 11, 53.2]], X.rock, 67, 2, 0.6, 0));
   // THE TURF: a skin over the hump, the left shoulder, the front of the right one, and his brow; its hem is torn (Skin), its edge hangs
@@ -139,7 +140,7 @@ function hewn(): { P: Piece[]; dots: Dot[]; wedge: V3[] } {
   // (tufts that stand up from it)
   const tuft = (bone: string, x: number, y: number, n: number, seed: number, len = 6): void => { const g = meets(P, [x, y, 140], [0, 0, -1]); if (!g) return; const t: V3[][] = []; for (let i = 0; i < n; i++) { const a = hash(i, seed) * 6.28, l = len * (0.6 + 0.6 * hash(i, seed, 1)), b = add(g, [Math.cos(a) * 2.2, Math.sin(a) * 2.2, -1]), e = add(b, [Math.cos(a) * l * 0.45 - 1, Math.sin(a) * l * 0.45, l]), s: V3 = [-Math.sin(a) * 1.1, Math.cos(a) * 1.1, 0]; t.push([sub(b, s), add(b, s), e]); } put(flat(bone, t, X.turf, 0.08, seed)); };
   tuft('chest', -13, 3, 5, 71); tuft('chest', 6, 9, 6, 72); tuft('chest', -16, 12, 4, 73); tuft('chest', 8, 28, 6, 74); tuft('chest', -1, 31, 4, 75); tuft('chest', 12, -22, 5, 76); tuft('chest', 21, 6, 4, 77, 4.5); tuft('chest', 28, -12, 3, 78, 3.6);
-  // (the hem over his brow, a wisp on his jaw; bare roots that hang out of the torn edge)
+  // (wisps over the ledges; bare roots that hang out of the torn edge)
   const hang = (bone: string, at: V3, l: number, sd: number, m: number): void => { const t: V3[][] = []; for (let i = 0; i < 3; i++) { const y = (i - 1) * 1.5 + hash(i, sd), q = l * (0.6 + 0.5 * hash(i, sd, 1)); t.push([add(at, [-1.5, y - 1.1, 0.6]), add(at, [-1.5, y + 1.1, 0.6]), add(at, [1.6 + hash(i, sd, 2), y + (hash(i, sd, 3) - 0.5) * 2, -q])]); } put(flat(bone, t, m, -0.12, sd)); };
   hang('chest', [25, 9, 58], 7, 151, X.turf); hang('chest', [25.4, -3, 61], 5, 152, X.turf); hang('chest', [31, -9, 50.6], 5, 153, X.turf); hang('chest', [33.4, 6, 41], 6, 157, X.turf);
   ([[25, 12, 60, 12], [24, -13, 63, 6], [15, 36, 59, 8], [-20, 14, 62, 9], [-22, -1, 61, 7]] as const).forEach(([x, y, z, l], i) => { const d = norm([x, y * 0.6, 0]), p1 = add([x, y, z], d, 2.4), p2 = add(p1, [d[1] * 1.5, -d[0] * 1.5, -l * 0.55]), p3 = add(p2, [-d[1] * 2.4, d[0] * 2.4, -l * 0.5]); for (const [a, b, r] of [[[x, y, z] as V3, p1, 1], [p1, p2, 0.9], [p2, p3, 0.6]] as const) { const F = along(a, sub(b, a), [1, 0, 0]); put({ faces: solid(round(shank(F, Math.hypot(...sub(b, a)), [[-0.06, r, r], [1.06, r * 0.8, r * 0.8]], 4, 160 + i))), m: X.bark, bone: 'chest', rock: 921, lay: -2, k: 0, seed: 160 + i }); } });
@@ -325,12 +326,14 @@ export function moved(P: Pose): (bone: string) => Go {
 /** First `b`, then `a`. */
 export { goes, lump, flat, round, solid, STILL, took } from './golem_right_stone';
 export const chain = (a: Go, b: Go): Go => { const v = (q: V3): V3 => add(add(mul(a.x, q[0]), a.y, q[1]), a.z, q[2]); return { x: v(b.x), y: v(b.y), z: v(b.z), o: took(a, b.o) }; };
+/** The ledges of his front grind on each other: one goes left while the next goes right. */
+const front = (p: Piece, g: Go, by: number): Go => (by && p.seed >= 6100 && p.seed < 6600 ? { ...g, o: add(g.o, g.y, by * (Math.floor(p.seed / 100) % 2 ? 1 : -1)) } : g);
 export function golem(P: Pose, loose: Loose[] = []): Shape {
   const at = moved(P), dots: Dot[] = [], shines: Shine[] = [];
   // (the boulder, where the pose has it: `bo`; turned `br` as it is swung)
   const B = P.bo > 0.5 ? goes({ ...WORLD, o: [0, 0, 47] }, stoneAt(P)) : null;
   const made = (P.gr ?? 0) > 0.5 ? [...BODY, ...GRIPS] : (P.fi ?? 0) > 0.25 ? [...BODY, ...FISTS] : MADE.P, own = B ? [...made, ...BLOCK] : made, n = own.length;
-  return { pieces: loose.length ? [...own, ...loose.map((e) => e.piece)] : own, go: (p, i) => (i >= n ? loose[i - n].go : B && p.bone === 'stone' ? B : at(p.m === X.turf && p.bone === 'chest' ? 'sod' : p.bone)), at, dots, shines, size: SIZE, eyes: P.eyes, glow: P.glow, front: 0.27 };
+  return { pieces: loose.length ? [...own, ...loose.map((e) => e.piece)] : own, go: (p, i) => (i >= n ? loose[i - n].go : B && p.bone === 'stone' ? B : front(p, at(p.m === X.turf && p.bone === 'chest' ? 'sod' : p.bone), P.grind)), at, dots, shines, size: SIZE, front: 0.27 };
 }
 export const show = (o: Shape, v: number): Shown => paintStone(o, v, shaded(o));
 export { LOOKS, UNLIT } from './golem_right_stone';

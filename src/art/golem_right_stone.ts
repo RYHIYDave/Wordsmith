@@ -265,6 +265,8 @@ export function paintStone(o: Shape, v: number, drawn: Drawn): Shown {
         k = (shade ? 0.12 + 0.17 * lit : 0.16 + 0.74 * di) + 0.07 * Math.max(0, N[2]) + pc.k + D.k * (shade ? 0.55 : 1) + (st.soak ?? 0);
         // (HIS FRONT: what the sunny paving throws up into its ledges, the more the more a side looks down or out, and only where the sun itself is not)
         if (o.front && pc.seed >= 6100 && pc.seed < 6600) k += o.front * (0.55 - 0.45 * N[2]) * (1 - (shade ? 0.3 * lit : lit));
+        // (and nowhere on his trunk is a cleft so dark that it could be an eye or a mouth: blue shade, no black)
+        if (o.front && pc.bone === 'chest' && !st.soft && D.k > -0.25) k = Math.max(k, 0.27 + 0.08 * lit);
         if (st.wet && !shade) k += st.wet * Math.max(0, dot(N, norm(add(LIGHT, EYE)))) ** 10;
       }
       let e = seen.find((s) => s.m === D.m && s.q === t.q && s.fi === t.fi);

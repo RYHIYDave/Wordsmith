@@ -1,4 +1,4 @@
-// WHAT ONE SEES OF HIM, counted in dots, from the four sides the game shows: each foot, the pine, the eyes, the head, and the hole between arms and head.
+// WHAT ONE SEES OF HIM, counted in dots, from the four sides the game shows: each foot, the pine, and the hole between arms and head.
 //   node --import tsx tools/golem_right_seen.ts <list:f,f,..> ...   (or a still: rear, holds, stand)
 import { PALETTE, X, golem } from '../src/art/golem_right';
 import { GOLEM, STILLS } from '../src/art/golem_right_poses';
