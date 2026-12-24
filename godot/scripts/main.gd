@@ -5442,7 +5442,7 @@ const ANEW_CHECKS := {"bosslife": "check_boss_life", "wsbossanew": "check_wsboss
 	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew", "physicianfight": "check_physician_fight",
 	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "queenanew": "check_queen_anew",
 	"stokeranew": "check_stoker_anew", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small",
-	"palacesmall": "check_palace_small", "citytwo": "check_city_two", "smalltrolls": "check_small_trolls", "mountaintwo": "check_mountain_two", "palaceguards": "check_palace_guards", "smallanew": "check_small_anew", "turnkeyanew": "check_turnkey_anew", "sameoff": "check_same_off", "anew": "check_anew",
+	"palacesmall": "check_palace_small", "citytwo": "check_city_two", "smalltrolls": "check_small_trolls", "mountaintwo": "check_mountain_two", "dancersanew": "check_dancers_anew", "palaceguards": "check_palace_guards", "smallanew": "check_small_anew", "turnkeyanew": "check_turnkey_anew", "sameoff": "check_same_off", "anew": "check_anew",
 	"pairpainted": "check_pair_anew"}
 
 

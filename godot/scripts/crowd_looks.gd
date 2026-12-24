@@ -16,6 +16,7 @@ const SETS := [
 	[preload("res://scripts/palace_small.gd"), &"PALACE_SMALL_ANEW", "palace"],
 	[preload("res://scripts/palace_guards.gd"), &"PALACE_GUARDS_ANEW", "guards"],
 	[preload("res://scripts/small_trolls.gd"), &"SMALL_TROLLS_ANEW", "trolls"],
+	[preload("res://scripts/dancers_anew.gd"), &"DANCERS_ANEW", "dance"],
 ]
 const MountainTwo := preload("res://scripts/act1/mountain_two.gd")
 const Inks := preload("res://scripts/dunefolk/ink.gd")
@@ -82,7 +83,7 @@ static func ink(m, S: Sprite2D) -> void:
 
 ## Whose pictures these are, for what is kept by a figure's name (the new ones keep the old ones').
 static func tag(art) -> String:
-	for k in ["city", "two", "palace", "guards", "trolls", "small", "dead2"]:
+	for k in ["city", "two", "palace", "guards", "trolls", "dance", "small", "dead2"]:
 		if art.has_meta(k):
 			return "%s %s" % [k, art.get_meta(k)]
 	return str(art.name)

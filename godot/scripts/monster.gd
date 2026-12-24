@@ -676,6 +676,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		SmallTrolls.dress(self)
 	if PalaceGuards.PALACE_GUARDS_ANEW:
 		PalaceGuards.dress(self)
+	if DancersAnew.DANCERS_ANEW:
+		DancersAnew.dress(self)
 	if SmallAnew.MOUNTAIN_SMALL_ANEW:
 		SmallAnew.dress(self)
 	if MountainTwo.MOUNTAIN_TWO_ANEW:
@@ -3234,6 +3236,8 @@ func _show() -> void:
 		own = SmallTrolls.shown(self, own)
 	if not guards.is_empty():
 		own = PalaceGuards.shown(self, own)
+	if not dance.is_empty():
+		own = DancersAnew.shown(self, own)
 	if SmallAnew.MOUNTAIN_SMALL_ANEW:
 		own = SmallAnew.shown(self, own)
 	if MountainTwo.MOUNTAIN_TWO_ANEW:
@@ -3439,6 +3443,9 @@ var trolls := {}
 ## (THE PALACE'S SOLDIERS: palace_guards.gd)
 const PalaceGuards := preload("res://scripts/palace_guards.gd")
 var guards := {}
+## (THE DANCERS AND THE SHADES, the same way: dancers_anew.gd)
+const DancersAnew := preload("res://scripts/dancers_anew.gd")
+var dance := {}
 ## (THE MOUNTAIN'S: act1/small_anew.gd)
 const SmallAnew := preload("res://scripts/act1/small_anew.gd")
 ## (THE MOUNTAIN'S SECOND HALF: act1/mountain_two.gd)
