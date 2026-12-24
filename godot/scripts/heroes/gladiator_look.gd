@@ -8,6 +8,53 @@ extends "res://scripts/heroes/six_look.gd"
 var _dust: Array = []
 
 
+## THE SHEET HIS BLADE AND HIS SHIELD'S EDGE TEAR (torn_sheet.gd), along the whole way of the blow, there as it lands; with the new paint (attack_kit.gd clean).
+const Sheet := preload("res://scripts/torn_sheet.gd")
+var _sheet
+var _was := ["", -1]
+
+
+func _ready() -> void:
+	super()
+	process_priority = 50
+	_sheet = Sheet.new()
+	add_child(_sheet)
+
+
+func _torn() -> void:
+	_sheet.begin()
+	var n_: String = kit._shown[0]
+	var L: Dictionary = kit.h.art.lists.get(n_, {})
+	var S = L.get("sweep")
+	if S is Dictionary and L["hit"] != null and kit.h.alive:
+		var i: int = kit._shown[1]
+		var hit := roundi(float(L["hit"]) * float(L["fps"]))
+		var foot := at(kit.h.world, kit.h._lift)
+		var pts: Array = S["at"][kit.h._side]
+		if n_ == "tap1":
+			# (a stab: the torn tongue it drives on ahead of the point)
+			if i >= hit and i < hit + 3 and (_was[0] != n_ or int(_was[1]) < hit):
+				var q: Array = pts[-1]
+				var u := (Vector2(q[2], q[3]) - Vector2(q[0], q[1])).normalized()
+				var P = kit.h.fx.kit.pile("page_own")
+				P._bit("tongue", foot + Vector2(q[2], q[3]) * 2.0 - u * 26.0, u)
+				P._bits[-1]["fps"] = 24.0
+		else:
+			var now: float = (i + 1) / float(L["fps"])
+			var step_: float = S["step"]
+			var life := maxf(0.2, pts.size() * step_ * 1.5)
+			var tips := PackedVector2Array()
+			var ages := PackedFloat32Array()
+			for j in range(0, pts.size(), 2):
+				var t0: float = float(S["from"]) + j * step_
+				if t0 <= now and now - t0 < life:
+					tips.append(foot + Vector2(pts[j][2], pts[j][3]) * 2.0)
+					ages.append((now - t0) / life)
+			_sheet.lay(tips, ages, foot - Vector2(0.0, 30.0), 22.0, 6.0)
+	_was = [kit._shown[0], int(kit._shown[1])]
+	_sheet.end()
+
+
 func _process(dt: float) -> void:
 	super(dt)
 	for q in _dust:
@@ -170,7 +217,10 @@ func air_things(c: CanvasItem) -> void:
 	if mine():
 		_shafts(c)
 		var T: Dictionary = kit.h.art.more["things"]
-		_sweep(c)
+		if kit.h.fx != null and kit.h.fx.kit.clean():
+			_torn()
+		else:
+			_sweep(c)
 		_wakes(c)
 		for q in kit.discs:
 			thing(c, T["disc"]["at"][int(_t * 30.0) % 12], at(Vector2(q["x"], q["y"]), 34.0), T["disc"]["middle"])

@@ -111,6 +111,17 @@ for n, R in (('1', 40), ('2', 66)):
     for q, k in (('o', 0), ('u', 1)): b.add(f'crack{n}{q}', [FLOOR[t[k]] for t in K], *o, 24)
 b.save('page_brawler')
 
+# --- EVERYBODY'S: the splinters where a plain blow goes in, the tongue of a stab, and THE ASSASSIN'S CUTS: six, no two as long (0.4 to 1.2 tiles), bent, broad at the body, torn to nothing outward ---
+keep = {n: b.lists[n] for n in ('hit', 'tongue')}; b = Book(); b.old('light'); b.lists.update(keep)
+def cut(long, wide, bend, seed, i, n=7):
+    H, W2 = 76, 76; Y, X = np.mgrid[0:H, 0:W2].astype(float); x, y = X - 8, Y - H / 2; g = (i + 1) / n; out = np.zeros((H, W2), np.uint8)
+    head = long * min(1.0, 0.45 + g * 1.1); tail = long * max(0.0, g - 0.45) * 1.7; k = np.clip(x / long, -0.2, 1.2); mid = bend * (k * k)
+    half = wide * np.clip(1 - k, 0, 1) ** 0.75 * np.clip(0.45 + 4 * k, 0, 1) * (1 - 0.55 * max(0, g - 0.5)); q = np.abs(y - mid) / np.maximum(half, 0.3)
+    a, c = BF.two(x / 9 + 20, y / 2.2 + 20, seed), BF.two(x / 4 + 20, y / 1.4 + 20, seed + 5); on = (x >= tail - 2) & (x <= head) & (q < 1) & (q + (a * 0.9 + c * 0.45) * (k * 0.85 + max(0, g - 0.35) * 0.9) < 1.15)
+    heat = q * 0.55 + k * 0.5 + g * 0.45 - (a - 0.5) * 0.3; out[on] = np.clip(1 + heat[on] * 4.2, 1, 5).astype(np.uint8); out[on & (q > 0.82)] = 5; return BF.crumbs(out, 3)
+for j, (long, wide, bend) in enumerate(((54, 6.5, 15), (24, 5.0, -6), (40, 6.0, -13), (18, 4.6, 4), (47, 5.6, 9), (31, 5.4, -9))): b.add(f'cut{j}', [cut(long, wide, bend, 31 + j * 7, i) for i in range(7)], 8, 38, 28)
+b.save('page_own')
+
 # --- THE TINKERER'S ROCKETS: how one goes off, the rack's own fire, what hangs behind each (tools/tinkerer_moves_fx.py); the attacks' eight tones of fire ---
 b = Book(); b.old('light')
 FIRE = np.array([0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 7, 7, 7, 6] + [0] * 7, np.uint8)

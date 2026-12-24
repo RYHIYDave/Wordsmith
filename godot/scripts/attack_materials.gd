@@ -373,6 +373,7 @@ static func _all() -> Dictionary:
 	# (THE LIGHT OF THE PAGES, page_light.gd: his own light with pictures of its own, and the floor lit cyan by it as hellfire lights it)
 	for k in ["page_mage", "page_ranger", "page_brawler"]:
 		out[k] = (out["own"] as Dictionary).merged({"atlas": k, "rows": {"sheet": "cyan", "pics": k, "floor": "ward", "stone": "gritstone"}, "light": out["hell"]["light"], "figure": out["hell"]["figure"]}, true)
+	out["page_own"] = (out["page_brawler"] as Dictionary).merged({"atlas": "page_own"}, true)
 	out["page_tinkerer"] = (out["fire"] as Dictionary).merged({"atlas": "page_tinkerer", "stands": out["own"]["stands"], "bursts": ["burst"], "column": "burst", "body": {}, "mark": "", "licks": false}, true)
 	return out
 

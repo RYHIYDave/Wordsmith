@@ -1403,7 +1403,7 @@ func _hit(e: Dictionary) -> void:
 			56.0 if el == "fire" and demon_fire() and hero().kit != null and hero().kit.lone() > 0.0 else 26.0)
 		if of_poison and not Kit.draws("poison"):
 			streaks(x, y, 4, L.rest(L.VENOM), 2.6, 2.0, {"up": 70.0, "grav": 300.0, "life": 0.4, "z": 12.0})
-	if on_hero or not Kit.draws(el) or not kit.his():
+	if on_hero or not kit.clean() and (not Kit.draws(el) or not kit.his()):
 		spray(x, y, 5 if on_hero else 3, PackedColorArray([L.P["bl4"], L.P["bl3"]]) if on_hero else ramp, 2.2, 50.0, 12.0)
 	# (m3: a melded word's own look stands in for its two words' marks, and for Power's weight: fx.ts meldLookWords)
 	var w = Melds3.look_words(e.get("words"))
@@ -1431,6 +1431,9 @@ func _hit(e: Dictionary) -> void:
 	if made != "":
 		kit.pile(made).struck(x, y, wild.monster_at(x, y))
 		kit.act(made, x, y, 0.8, wild.monster_at(x, y))
+	elif not on_hero and el == "phys" and kit.clean():
+		# (a plain blow, the new paint on: the pages' own splinters: page_light.gd)
+		kit.pile("page_own").struck(x, y, wild.monster_at(x, y))
 	elif _has(w, "fire"):
 		flames(x, y, 0.25, 3)
 		streaks(x, y, 3, L.EMBER, 3.5, 2.0, {"up": 70.0, "grav": 180.0, "life": 0.4})

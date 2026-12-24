@@ -98,6 +98,23 @@ func breaks_floor(at: Vector2, great: bool) -> void:
 var _cracks: Array = []
 
 
+## THE ASSASSIN'S LAST ONE: every cut he left on `at` opens at once: seven, no two as long, each bent as the stroke that made it, broad at the body and torn to nothing outward; none up before the head
+## of the struck, none across him who stands behind (`from`, tiles). Gone in a quarter of a second.
+func cuts(at: Vector2, from: Vector2) -> void:
+	var p := screen(at.x, at.y) - Vector2(0.0, 26.0)
+	var him := (screen(from.x, from.y) - Vector2(0.0, 34.0) - p).normalized()
+	var a0 := randf() * TAU
+	var laid := 0
+	for i in 16:
+		var u := Vector2.from_angle(a0 + i * 2.39996)
+		if laid >= 7 or u.dot(Vector2.UP) > 0.8 or (him != Vector2.ZERO and u.dot(him) > 0.72):
+			continue
+		_bit("cut%d" % (laid % 6), p + u * 5.0, u, [1.0, 1.1, 0.95, 1.0, 1.05, 0.9, 1.2][laid])
+		_bits[-1]["row"] = Materials.row("page_cut")
+		laid += 1
+	glow_on(at, 0.9, 0.25)
+
+
 # --- told by the kit ---
 
 ## Each of his shots, each frame, with the shot itself (attack_kit.gd): `new_`: it has just left.
@@ -131,7 +148,8 @@ func shot(at: Vector2, u: Vector2, big: float, flown: float, up: float, id: int,
 		return
 	if shots.size() < 40:
 		shots.append({"at": at, "u": u, "big": big, "up": up, "id": id, "tail": tail_only})
-	if up < 60.0 and (glows.size() < 3):
+	# (what falls out of the sky lights the floor where it goes in, not before: the spot under it was an eye)
+	if up < 60.0 and glows.size() < 3 and absf(u.x) > 0.05:
 		glow_on(Iso.to_world(at + Vector2(0.0, up)), 0.55, 0.14)
 
 
@@ -144,7 +162,9 @@ func into(at: Vector2, u: Vector2, _up: float) -> void:
 
 
 func landed(at: Vector2) -> void:
-	_bit("hit", screen(at.x, at.y), Vector2.UP, 0.75)
+	_bit("hit", screen(at.x, at.y), Vector2.UP.rotated(randf_range(-0.2, 0.2)), 1.15)
+	if glows.size() < 6:
+		glow_on(at, 0.45, 0.2)
 	if _stuck.size() < 40:
 		_stuck.append({"at": at, "t": 0.0, "lean": randf_range(-0.22, 0.22)})
 
@@ -304,7 +324,7 @@ func _air_more() -> void:
 	for id in _ways:
 		_draw_trail(_ways[id])
 	for q in _bits:
-		_along(q["pic"], int(float(q["t"]) * float(q["fps"])), q["p"], q["u"], q["size"], q["size"])
+		_along(q["pic"], int(float(q["t"]) * float(q["fps"])), q["p"], q["u"], q["size"], q["size"], q.get("row", -1.0))
 
 
 func _draw_wave(w: Dictionary) -> void:

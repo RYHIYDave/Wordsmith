@@ -139,6 +139,14 @@ static func _damned(h) -> bool:
 	return h != null and is_instance_valid(h) and str(h.cls) in ["warlock", "demon"]
 
 
+## Whether the new paint is on, the attack kit with it: then the game's old hit (squares of what he is made of, white bars, a white star) is drawn for nobody (fx.gd _hit, fx_wild.gd).
+func clean() -> bool:
+	if not ON:
+		return false
+	var h = fx.hero()
+	return h != null and is_instance_valid(h) and h.Painted.ON
+
+
 ## The page's own light of this hero; "" none.
 static func page_of(h) -> String:
 	return PAGES.get(str(h.cls), "") if ON and h != null and is_instance_valid(h) and h.Painted.ON else ""
@@ -187,7 +195,8 @@ func of_shot(p: Dictionary) -> String:
 	if el == "phys" and w is Array and not (w as Array).is_empty():
 		return of_slot(int(p.get("skill", 0)))
 	if not Materials.has(el):
-		return page_of(fx.hero())
+		var page := page_of(fx.hero())
+		return page if page in ["page_mage", "page_ranger"] else ""
 	# (their own fire is their own picture; the word makes it more)
 	if el == "fire" and _damned(fx.hero()) and not (w is Array and (w as Array).has("fire")):
 		return ""
@@ -321,6 +330,10 @@ func _warm_up() -> void:
 			if not piles.has(el):
 				pile(el)._ready_up()
 			(piles[el] as Pile).idle = 0.0
+	if clean():
+		if not piles.has("page_own"):
+			pile("page_own")._ready_up()
+		(piles["page_own"] as Pile).idle = 0.0
 	for i in 3:
 		var r: Dictionary = h.loadout.r(i)
 		# (of a meld's two each by itself as well, where the meld has no thing of its own for whoever it holds: he may be in one of the two alone)

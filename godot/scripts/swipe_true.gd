@@ -107,10 +107,11 @@ const TONES := {
 	# (THE LIGHT OF THE PAGES, tools/page_light_bake.py: hers, the dark of the floor's cracks and one more; his, and the wood of his arrow)
 	"page_mage": ["#ffffff", "#d0fffa", "#68eaf0", "#22bcd6", "#147a9c", "#0e4a68", "#0c0c28", "#68eaf060"],
 	"page_ranger": ["#ffffff", "#c6fffa", "#62e8ee", "#24bcd2", "#1688a4", "#0f5a74", "#e2b06c", "#b67c4a"],
+	"page_cut": ["#ffffff", "#c4fbd6", "#78e0ac", "#36c08e", "#1c7a68", "#0e4a4c", "#062430", "#36c08e"],
 	"page_brawler": ["#f2fffe", "#b4faf6", "#58e2ea", "#20aecb", "#156c9c", "#123a66", "#141c3c", "#2f9cc0"],
 	"volatile": ["#ffffff", "#f8e8ff", "#dcb4ff", "#b47cf4", "#8a4cd8", "#6434a8", "#442474", "#281644"],
 }
-const NAMES := ["cyan", "echo", "power", "wind", "fire", "frost", "lightning", "poison", "leech", "volatile", "sail", "blaze", "light", "stone", "ice", "rime", "icestone", "volt", "scorch", "voltstone", "venom", "venomskin", "slick", "venomstone", "steam", "wet", "hellsail", "hellblaze", "helllight", "hellstone", "shade", "grit", "gravel", "gritstone", "gust", "pane", "keen", "gore", "gloom", "reek", "ward", "emberfork", "greenfire", "ringice", "sickice", "spitfork", "page_mage", "page_ranger", "page_brawler"]
+const NAMES := ["cyan", "echo", "power", "wind", "fire", "frost", "lightning", "poison", "leech", "volatile", "sail", "blaze", "light", "stone", "ice", "rime", "icestone", "volt", "scorch", "voltstone", "venom", "venomskin", "slick", "venomstone", "steam", "wet", "hellsail", "hellblaze", "helllight", "hellstone", "shade", "grit", "gravel", "gritstone", "gust", "pane", "keen", "gore", "gloom", "reek", "ward", "emberfork", "greenfire", "ringice", "sickice", "spitfork", "page_mage", "page_ranger", "page_brawler", "page_cut"]
 
 static var _tones: ImageTexture
 static var _mat: ShaderMaterial
