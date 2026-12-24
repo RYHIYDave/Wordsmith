@@ -4,7 +4,7 @@ extends SceneTree
 const Art := preload("res://scripts/baked_hero.gd")
 func _init() -> void:
 	var out: String = OS.get_cmdline_user_args()[0]
-	for g in ["demon_moves", "demon_moves_big", "demon_moves_walk", "demon_moves_warlock", "demon_moves_things"]:
+	for g in ["demon_moves", "demon_moves_big", "demon_moves_walk", "demon_moves_warlock", "demon_moves_things", "demon_moves_warlock-ledgerofdebts", "demon_moves_warlock-restlesstome", "demon_moves_warlock-burningverse", "demon_moves_warlock-hornbook", "demon_moves_warlock-pennydreadful", "demon_moves_warlock-bloodstainedprimer"]:
 		var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/%s.json" % g))
 		var said := []
 		var f := FileAccess.open("%s/%s.bin" % [out, g], FileAccess.WRITE)

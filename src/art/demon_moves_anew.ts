@@ -316,6 +316,11 @@ const bigGo = moveOf('Hellgate: gone, and there he rises', [
   { f: RISE.rim, s: 52, b: { pitch: 0, bend: 0, hunch: 6, shrug: 0.2, faceUp: 6 }, L: { w: [34, 52, 52 + 5] }, R: { w: [34, -52, 52 + 5] }, wings: [1.4, 1.7, 14], jaw: 0.9, pL: [0.2, 0, -1], pR: [0.2, 0, -1] },
   { f: RISE.out, hold: true, s: 47, b: { yaw: -10, twist: -14, pitch: -14, bend: -14, hunch: -30, faceUp: 20 }, L: { a: [38, 50, 1] }, R: { a: [-134, 44, 1] }, wings: [1.6, 1.85, 12], jaw: 1, grip: [0.4, 0.4], pL: [0.8, -0.4, 0.2], pR: [0.8, 0.4, 0.2], tail: 0 },
 ], { n: 16, lands: 8, paws: (f) => f < 13 });
+/** LET GO EARLY: three pictures from where he stands in the floor, in place of the first three of `big_go`, whose picture 3 (only the horns' tips) comes after them. */
+const drop = (from: 'knee' | 'chest'): DemonMoveAnew => moveOf(`Hellgate, let go at the ${from}: he drops`, [
+  { ...SINK[from], f: 0, s: (SINK[from].s ?? 0) + (from === 'knee' ? 14 : 10), hold: true, ...(from === 'knee' ? { L: { w: [44, 50, KNEE + 34] }, R: { w: [44, -50, KNEE + 34] } } : { L: { w: [42, 46, CHEST + 15] }, R: { w: [42, -46, CHEST + 15] } }), wings: [1.2, 1.7, 0], jaw: 0.3 },
+  { ...SINK.eyes, f: 2, s: 100, hold: true, L: { w: [46, 36, 104] }, R: { w: [46, -36, 104] }, wings: [0.7, 1.2, 4] },
+], { n: 3, paws: from === 'chest' ? () => true : (f) => f > 0.4 });
 const bigEnd = moveOf('Hellgate: he climbs out of it', [
   { f: 0, hold: true, s: 47, b: { yaw: -10, twist: -14, pitch: -14, bend: -14, hunch: -30, faceUp: 20 }, L: { a: [38, 50, 1] }, R: { a: [-134, 44, 1] }, wings: [1.6, 1.85, 12], jaw: 1, grip: [0.4, 0.4], pL: [0.8, -0.4, 0.2], pR: [0.8, 0.4, 0.2], tail: 0 },
   { f: 6, hold: true, s: 43, b: { yaw: -11, twist: -17, pitch: -16, bend: -16, hunch: -33, faceUp: 22 }, L: { a: [42, 56, 1] }, R: { a: [-140, 40, 1] }, wings: [1.6, 1.8, 13], jaw: 1 },
@@ -360,7 +365,7 @@ const fall = moveOf('His fall: the floor takes him back', [
   { f: 50, s: 190, hold: true, b: { roll: -12 }, L: { a: [0, 89, 1] } },
 ], { n: 52, fps: 20, digs: true });
 
-export const DEMON_MOVES_ANEW: Record<string, DemonMoveAnew> = { tap1: rakeOne, tap2: rakeTwo, tap3: rakeThree, hold: damning, roll, big_in: bigIn, big_1: big1, big_2: big2, big_3: big3, big_go: bigGo, big_end: bigEnd, struck_f: struckF, struck_b: struckB, fall, ...walked };
+export const DEMON_MOVES_ANEW: Record<string, DemonMoveAnew> = { tap1: rakeOne, tap2: rakeTwo, tap3: rakeThree, hold: damning, roll, big_in: bigIn, big_1: big1, big_2: big2, big_3: big3, big_go: bigGo, big_end: bigEnd, big_drop_1: drop('knee'), big_drop_2: drop('chest'), struck_f: struckF, struck_b: struckB, fall, ...walked };
 
 /** WHICH PICTURES ARE PAINTED (the limit on what he may weigh): each picture round a blow, every second or third where he is slow. Picture `i` is shown as this one. */
 const KEPT: Record<string, readonly number[]> = {
@@ -369,7 +374,7 @@ const KEPT: Record<string, readonly number[]> = {
   fall: [0, 1, 2, 3, 5, 7, 9, 11, 13, 15, 17, 19, 22, 25, 28, 30, 32, 35, 38, 40, 42, 44, 46, 48],
 };
 export function shownAs(list: string, i: number): number {
-  if (list === 'roll') return i;
+  if (list === 'roll' || list.startsWith('big_drop')) return i;
   const of = KEPT[list.includes('walk') ? 'walk' : list.startsWith('tap') ? 'tap' : list.startsWith('struck') ? 'struck' : list];
   return of.reduce((a, k) => (k <= i ? k : a), 0);
 }

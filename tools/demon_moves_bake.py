@@ -24,7 +24,9 @@ def inked(a):
             d = ((LIST[:, :3] - np.array(c[:3])) ** 2).sum(1) + ((LIST[:, 3] - c[3]) ** 2) * 4 + (~USED) * 10 ** 8; near[c] = int(d.argmin()); far[0] += 1; far[1] = max(far[1], int(np.abs(LIST[near[c]] - np.array(c)).max()))
         n = AT.get(c, near.get(c)); out[i] = (n, LIST[n][3])
     return out[inv.reshape(-1)].reshape(a.shape[0], a.shape[1], 2)
-def raw(d): return [json.loads(gzip.open(f'{S}/{d}/{s}.json.gz').read()) for s in range(8)]
+def raw(d):
+    one_ = lambda f: json.loads(gzip.open(f).read()) if os.path.exists(f) else []
+    return [one_(f'{S}/{d}/{s}.json.gz') + one_(f'{S}/{d}/{s}-more.json.gz') for s in range(8)]
 def sheet(pics):
     WIDE = 1024; by = sorted(range(len(pics)), key=lambda i: -pics[i]['a'].shape[0]); pos = {}; x = y = tall = wide = 0
     for i in by:
@@ -46,7 +48,8 @@ def png(path, im):
 SUM = {}
 def bake(group, sides, lists, places, first, ink, cls):
     """`lists`: [(name, pictures, which is shown as which)]; `places`: {place: the lists it has}."""
-    for f in glob.glob(f'{D}/{group}-*.png'): os.remove(f)
+    for n, _, _ in lists:
+        for f in glob.glob(f'{D}/{group}-{n}-[0-7].png'): os.remove(f)
     names = {n: first + i for i, (n, _, _) in enumerate(lists)}; parts, packs = [], []; lens = {p: [[0] * 129 for _ in sides] for p in places}; tot = [0, 0, {}]
     for s, all_ in enumerate(sides):
         have = {}
@@ -79,12 +82,15 @@ def things():
         for i in range(6): thing(f'gate_{k + 1}', i, gate(r * TILE, 2 if k == 0 else 4, i * .16, 4, 7, .35 + k * .1, .7))
         for i in range(6): thing(f'open_{k + 1}', i, gate(r * TILE * 1.15, [8, 11, 14][k], i * .16, 3, 11, .7 - i * .05))
     bake('demon_moves_things', [G], [(n, c, list(range(c))) for n, c in cnt.items()], {'dungeon': None}, 60, False, 'demon')
+# (his other books at his hip, each a file of its own, by the names of today's warlock-<book>)
+BOOKS = ['ledgerofdebts', 'restlesstome', 'burningverse', 'hornbook', 'pennydreadful', 'bloodstainedprimer']
 JOBS = {
     'moves': lambda: bake('demon_moves', raw('d'), L(['tap1', 'tap2', 'tap3', 'hold', 'roll', 'struck_f', 'struck_b', 'fall']), {'dungeon': None, 'demon': None, 'town': ['roll']}, 60, True, 'demon'),
-    'big': lambda: bake('demon_moves_big', raw('d'), L(['big_in', 'big_1', 'big_2', 'big_3', 'big_go', 'big_end']), {'dungeon': None, 'demon': None}, 70, True, 'demon'),
+    'big': lambda: bake('demon_moves_big', raw('d'), L(['big_in', 'big_1', 'big_2', 'big_3', 'big_go', 'big_end', 'big_drop_1', 'big_drop_2']), {'dungeon': None, 'demon': None}, 70, True, 'demon'),
     'walk': lambda: bake('demon_moves_walk', raw('d'), L([n for n in T if '_walk' in n and not n.startswith('w_')]), {'dungeon': None, 'demon': None}, 80, True, 'demon'),
     'warlock': lambda: bake('demon_moves_warlock', raw('w'), [(n[2:], T[n]['n'], list(range(T[n]['n']))) for n in one('w_')], {'dungeon': None, 'town': ['roll']}, 60, False, 'warlock'),
     'things': things,
+    **{b: (lambda b=b: bake(f'demon_moves_warlock-{b}', raw(f'w-{b}'), [(n[2:], T[n]['n'], list(range(T[n]['n']))) for n in one('w_')], {'dungeon': None, 'town': ['roll']}, 60, False, 'warlock')) for b in BOOKS},
 }
 for j in sys.argv[2:] or JOBS: JOBS[j](); json.dump(SUM, open(f'{S}/baked_{j}.json', 'w')); SUM.clear()
 print(f'colours that are none of his: {far[0]}, the furthest {far[1]} off')
