@@ -617,12 +617,6 @@ func _draw_pool() -> void:
 		_oval(_pool, Iso.to_screen(boss.world.x, boss.world.y), 170.0, Color(0.72, 0.76, 1.0, 0.2 * _pulse))
 	if not axe.is_empty() and axe["how"] in ["round", "past"]:
 		_oval(_pool, _px(axe["at"]), 84.0, Color(0.72, 0.76, 1.0, 0.2))
-	for q in _cuts:
-		var lit: float = float(q["white"]) * clampf(1.0 - (clock - float(q["t"]) - 1.0) / 2.6, 0.0, 1.0)
-		if lit > 0.0:
-			_oval(_pool, _px(q["at"]), 78.0, Color(0.72, 0.76, 1.0, 0.24 * lit))
-	if not _line.is_empty():
-		_oval(_pool, _px(_line["at"]), 84.0, Color(1.0, 0.6, 0.78, 0.3))
 
 
 ## Light on the floor: two flat steps with torn edges, in the game's own dots; no soft rim (the art rulebook, Pixels).
