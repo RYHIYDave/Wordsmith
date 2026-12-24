@@ -9,7 +9,7 @@ import type { Layout, Opening, RGB, Skin, Stuff } from './solid/world';
 import { box, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
 import { gate } from './solid/openings';
-import { CANVAS, EMBER, FIRES, FLAG, IRON, KERB as UP, LEAF, PURPLE, SLEEPERS, SNOW, STONE, TEAL, WOOD, bedroll, cage, caravan, fallen, flame, gateBar, gateLeaves, hatch, horse, take, thing, washing } from './town_things';
+import { CANVAS, EMBER, FIRES, FLAG, IRON, KERB as UP, LEAF, PURPLE, SLEEPERS, SNOW, STONE, TEAL, WOOD, bedroll, cage, caravan, fallen, flame, gateBar, gateLeaves, hatch, horse, hotIron, setSmith, take, thing, washing } from './town_things';
 import type { Rest, Step } from './town_things';
 
 const { S } = A;
@@ -161,10 +161,12 @@ function mouths(): void {
     put((u, w, z) => mx(g(u, z), ab(w - 0.13) - 0.025, ab(u - s - (d * W) / 2) - W / 2 - 0.02, ab(z - 1.0) - 0.88), IRON, mn(s, s + d * W) - 0.03, 0.08, 0.1, mx(s, s + d * W) + 0.03, 0.18, 1.9);
   }
 }
-export type Mover = { kind: string; i: number; x: number; y: number; steps: (Step[] | null)[]; well?: Parameters<typeof A.withWell>[0] };
+export type Mover = { again?: number[]; kind: string; i: number; x: number; y: number; steps: (Step[] | null)[]; well?: Parameters<typeof A.withWell>[0] };
 export type Laid = { movers: Mover[]; more: Record<string, unknown>; stair: NonNullable<Parameters<typeof A.withWell>[0]> };
 /** The town whole: stood, lit and sealed. */
-export function layTown(layout: Layout): Laid {
+/** (`step`: the smith's shadow, `smithShade`: the wall behind him is laid anew for each) */
+export function layTown(layout: Layout, step = 0): Laid {
+  setSmith(step);
   A.setLight(-0.62, 1.15, 5.3, -5.2, 4.7);
   A.colours(STUFFS, TORCH, day, { second: CYAN, secondMix: [0.6, 0.88] });
   FIRES.length = 0;
@@ -209,6 +211,8 @@ export function layTown(layout: Layout): Laid {
   const s = (layout as any).stair, stair = { x0: s.x, y0: s.y, x1: s.x + s.long, y1: s.y + s.wide, down: 'x' as const, deep: 0.2 };
   movers.push({ kind: 'well', i: 0, x: 15.5, y: 18, steps: [null], well: stair });
   movers.push({ kind: 'fallen', i: 0, x: 15.5, y: 18, steps: [null, take(fallen)] });
+  put('iron', 0, 19.5, 8.5, [hotIron]);
+  movers.push({ kind: 'smithshade', i: 0, x: 19, y: 6, steps: [null, null, null, null], again: [17.9, 5.95, 0, 20.4, 9.2, 3.25] });
   // (what moves throws its shadow from here, once: the horse; the cage does not)
   for (const q of take(() => horse(5.42, 17.3, UP))) A.add({ ...q, ghost: true });
   A.seal();

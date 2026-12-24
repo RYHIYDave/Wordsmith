@@ -123,6 +123,9 @@ var _folk_data: Dictionary
 var _folk_lists := {}
 var _folk_sheets: Array[Texture2D] = []
 var _folk_cache := {}
+## (THE TOWN PAINTED ANEW: its four people at their work, town_folk.gd; or null)
+const TownFolk := preload("res://scripts/town_folk.gd")
+var folk = null
 var _things: Array = []  # {kind, node, variant, x, y}
 ## (the ring's moments: their pictures, the sprites they are shown on, the layer of their lights, where the ring and the slab are)
 var _rfx := {}
@@ -250,6 +253,14 @@ func _ready() -> void:
 		if camp and main != null and main.city_more_on():
 			_city_more()
 		return
+	if anew != null and TownFolk.made(anew.HERE):
+		folk = TownFolk.new(anew.HERE)
+		folk.place = anew
+		folk.town = self
+		folk.main = main
+		folk.hero = hero
+		folk.loot = loot
+		folk.sfx = sfx
 	for p in data["props"]:
 		var kind: String = p["kind"]
 		var at := Vector2(p["x"], p["y"])
@@ -420,8 +431,10 @@ func _fire_near() -> void:
 	sfx.amb_near["fire_pop"] = fire
 
 
+var _folk_dt := 0.0
 func _process(dt: float) -> void:
 	_t += dt
+	_folk_dt = dt
 	_fire_near()
 	if given_at >= 0.0 and _word_due > 0.0 and _t >= _word_due:
 		_word_due = -1.0
@@ -561,6 +574,13 @@ func _show() -> void:
 			t["node"].texture = p.get("tex", _sheet)
 			t["node"].region_rect = p["rect"]
 			t["node"].offset = -p["anchor"]
+	if folk != null:
+		folk.begin(_folk_dt)
+		var cold: bool = pw.has("dark") or (pw.has("g") and float(pw["g"]) < float(_ring["power"]["flare"]))
+		for f in _folk:
+			folk.step(f, _folk_dt, cold)
+		_folk_dt = 0.0
+		return
 	for f in _folk:
 		_folk_frame(f, pw)
 
@@ -1263,6 +1283,8 @@ func _rfx_put(n: Sprite2D, name: String, x: float, y: float, z: float, d: float,
 func _smith_act(pw: Dictionary) -> float:
 	if pw.has("dark") or (pw.has("g") and float(pw["g"]) < float(_ring["power"]["done"])):
 		return -1.0
+	if folk != null:
+		return folk.into_act("wordsmith")
 	for f in _folk:
 		if f["kind"] == "wordsmith" and f["to"] != "" and f["to"] != FOLK["wordsmith"]["work"]:
 			return -1.0

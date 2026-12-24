@@ -3,6 +3,7 @@
 ##   --part=states    every state of the town, each a picture: the ring dark, given, running round, flaring, burning; the gate barred, its bar coming off, off,
 ##                    rising, up; the stairs fallen in; the hatch, the cage coming up, landed; the waypoint asleep and awake; the morning
 ##   --part=lives     sixteen moments, a second apart, of what lives in it, cut out and laid side by side: lives.png
+##   --part=folk      each of the four, ten pictures a row: his business; the hero comes, goes round him, goes; he has bought: folk_<who>.png
 ##   --part=cost      draw calls, picture memory, the time a frame takes, standing at five places
 extends RefCounted
 
@@ -29,6 +30,8 @@ func run(M, hero, dir: String) -> void:
 			await _lives()
 		"cost":
 			await _cost()
+		"folk":
+			await _folk()
 		"morning":
 			M.loot.morning = true
 			M.way_depth = 3
@@ -159,3 +162,55 @@ func _cost() -> void:
 		print("TOWNANEW cost %s at %s: draw calls %d, textures %.1f MB, %.1f ms a frame here, script %.2f ms" % [_tag, at, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0, (Time.get_ticks_usec() - t0) / 60000.0, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
 	if _m.town.anew != null:
 		print("TOWNANEW " + _m.town.anew.held())
+
+
+## Ten pictures a row of one of them, cut out of the phone's own picture.
+func _folk() -> void:
+	var T = _m.town
+	for q in [["armourer", Vector2(19.5, 7.5), 34], ["mystic", Vector2(19.5, 12.5), 28], ["wordsmith", Vector2(9.5, 14.5), 25], ["stranger", Vector2(6.5, 7.5), 16]]:
+		if _m._arg("who") != "" and _m._arg("who") != q[0]:
+			continue
+		var w: Dictionary = T.folk._who[q[0]]
+		var at: Vector2 = q[1]
+		var big := Image.create(1400, 160 * 7, false, Image.FORMAT_RGBA8)
+		var n := 0
+		await _put(at + Vector2(-5.0, 5.0) if q[0] != "stranger" else at + Vector2(4.0, 4.0), 0.5)
+		if q[0] != "stranger":
+			T.folk._go(w, "act")
+			for i in 30:
+				await _until(w, i * w["lists"]["act"].size() / 30)
+				await _cut(big, at, n)
+				n += 1
+		# (he comes from the side, goes round, comes right up, buys, goes)
+		var way: Array = [Vector2(-3.2, 1.4), Vector2(-1.6, 2.7), Vector2(0.2, 3.0), Vector2(2.2, 2.6), Vector2(0.4, 1.3), Vector2(1.3, 0.3), Vector2(0.3, -1.3), Vector2(-1.3, 0.2), Vector2(0.0, 1.35)]
+		for i in way.size():
+			await _put(at + way[i], 0.75)
+			await _cut(big, at, n)
+			n += 1
+		w["thank"] = true
+		for i in 6:
+			await _m._wait(0.22)
+			await _cut(big, at, n)
+			n += 1
+		await _put(at + Vector2(-5, 5), 0.6)
+		for i in 5:
+			await _cut(big, at, n)
+			n += 1
+			await _m._wait(0.3)
+		big.save_png(_dir + "/folk_%s.png" % q[0])
+
+
+func _until(w: Dictionary, f: int) -> void:
+	for i in 40:
+		if w["list"] != "act" or w["f"] >= f:
+			return
+		await _m.get_tree().process_frame
+
+
+func _cut(big: Image, at: Vector2, n: int) -> void:
+	_bare()
+	await RenderingServer.frame_post_draw
+	var p: Image = _m.get_viewport().get_texture().get_image()
+	p.convert(Image.FORMAT_RGBA8)
+	var o: Vector2 = _m.get_viewport().get_canvas_transform() * preload("res://scripts/iso.gd").to_screen(at.x, at.y)
+	big.blit_rect(p, Rect2i(int(o.x) - 70, int(o.y) - 118, 140, 160), Vector2i(n % 10 * 140, n / 10 * 160))

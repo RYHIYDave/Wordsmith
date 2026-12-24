@@ -172,6 +172,14 @@ func show_gate(open: float, off: float) -> void:
 	_was_open = open
 
 
+## The smith (town_folk.gd): his shadow on the wall behind him, 0 at rest, 1 the hammer up, 2 down, 3 turned to the coals; whether he has the iron in his tongs.
+var iron_gone := false
+func smith(shadow: int, has_iron: bool) -> void:
+	_show("smithshade0", shadow)
+	iron_gone = has_iron
+	_show("iron0", 99 if has_iron else 0)
+
+
 func show_stairs(blocked: bool) -> void:
 	_show("fallen0", 1 if blocked else 0)
 

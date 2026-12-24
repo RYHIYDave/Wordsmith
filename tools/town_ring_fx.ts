@@ -1,6 +1,6 @@
 // THE RING'S MOMENTS PAINTED ANEW (godot/scripts/town.gd _ring_moments): the signs of light that go round the wordsmith, the column over his slab, the
 // master rune-stone turning and lying down, the burst as it is laid in. Every picture has today's name, size and foot (assets/town/ring_fx.json), so nothing
-// of how they move is touched.  npx tsx tools/town_ring_fx.ts   writes godot/assets/town_anew/ring_fx.png and .json
+// of how they move is touched but when the rune lands in the slab (`lands`: townsfolk_anew_moves.ts wordAct).  npx tsx tools/town_ring_fx.ts   writes godot/assets/town_anew/ring_fx.png and .json
 import fs from 'node:fs';
 import { sign } from '../src/art/town_anew';
 import { h2, noise } from '../src/art/solid/shapes';
@@ -60,5 +60,5 @@ for (const p of [...Q.pics].sort((a, b) => b.h - a.h || a.x - b.x)) { if (X + p.
 const H = Y + row, o = new Uint8Array(W * H * 4);
 for (const p of Q.pics as any[]) { for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) o.set(dot(p.name, p.w, p.h, x, y), ((p.ny + y) * W + p.nx + x) * 4); const { nx, ny, ...rest } = p; pics.push({ ...rest, x: nx, y: ny }); }
 fs.writeFileSync('godot/assets/town_anew/ring_fx.png', encodePng(W, H, o));
-fs.writeFileSync('godot/assets/town_anew/ring_fx.json', JSON.stringify({ tune: Q.tune, pics }));
+fs.writeFileSync('godot/assets/town_anew/ring_fx.json', JSON.stringify({ tune: { ...(Q.tune as object), lands: 5.2 }, pics }));
 console.log(`ring_fx ${W} x ${H}, ${pics.length} pictures`);

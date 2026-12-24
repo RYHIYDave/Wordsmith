@@ -106,7 +106,7 @@ export const PLACES: Record<string, Place> = {
   // (the prison town, where a new hero begins; NOT BAKED INTO THE GAME YET: one picture for the owner first, tools/town_look.ts)
   town: {
     out: 'godot/assets/town_anew', layings: ['town'], deep: TOWN_DEEP, mist: TOWN_MIST, widest: 2048,
-    lay: () => layTown(read('godot/assets/town/layout.json') as Layout),
+    lay: (_name, step = 0) => layTown(read('godot/assets/town/layout.json') as Layout, step),
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */
