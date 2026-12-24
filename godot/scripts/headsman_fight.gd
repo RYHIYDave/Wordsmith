@@ -85,9 +85,9 @@ var landed := {}
 
 
 ## His life in the new fight, by what his table lays on (monster.gd asks as he is made). BY WHO COMES: on floor 2 a Warrior's hand does three times what a
-## Tinkerer's does, so with one life for all the fight was 42 s for the one and 148 s for the other; `WHO` brings them all to 60 to 90 s.
+## Tinkerer's does, so with one life for all the fight was 42 s for the one and 148 s for the other; `WHO` brings them to about 55 to 95 s (the Brawler the quickest: he must stand close, and more life costs him his own).
 const LIFE := 2.2
-const WHO := {"warrior": 1.32, "guardian": 1.34, "mage": 1.07, "warlock": 0.94, "ranger": 0.45, "tinkerer": 0.47}
+const WHO := {"warrior": 1.32, "mage": 1.07, "warlock": 0.94, "ranger": 0.45, "tinkerer": 0.47, "brawler": 1.35}
 
 
 func begun(m) -> void:

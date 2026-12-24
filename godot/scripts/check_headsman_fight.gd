@@ -174,6 +174,10 @@ func _fights() -> void:
 		for who in (M._arg("players") if M._arg("players") != "" else "good").split(","):
 			for n in int(M._arg("n")) if M._arg("n") != "" else 1:
 				await _to_him(cls)
+				# (a name the game does not know becomes a Warrior without a word: not to be measured as somebody else)
+				if h.cls != cls:
+					print("HFIGHT NO SUCH HERO: %s (the game put a %s in his place)" % [cls, h.cls])
+					break
 				await _wake_him()
 				# (nothing is looked at here: the floor's others gone, what only paints stilled)
 				for o in M._monsters.list.duplicate():
