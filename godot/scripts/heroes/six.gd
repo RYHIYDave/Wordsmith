@@ -178,14 +178,42 @@ const SPAN := {"asjuggle": [0.6, 0.6], "ncharvest": [1.5, 4.0], "cnbig": [2.0, 5
 
 
 ## His pictures, in a dungeon and in town: his own where they are baked, else his stand-in's (hero.gd arts).
-static func arts(c: String) -> Dictionary:
+static func arts(c: String, way_ := "") -> Dictionary:
 	var A = load("res://scripts/heroes/six_art.gd")
+	if way_ != "" and A.is_here(c + "_" + way_):
+		c += "_" + way_
 	if A.is_here(c):
 		return {"dungeon": A.of(c, "dungeon"), "town": A.of(c, "town")}
 	var B = load("res://scripts/baked_hero.gd")
 	var b: Array = OF[c]["body"]
 	var g: String = load("res://scripts/hero.gd").group_of(b[0])
 	return {"dungeon": B.new("res://assets/heroes", g, b[1]), "town": B.new("res://assets/heroes", g, b[2])}
+
+
+## A HERO WITH TWO WAYS (the Gladiator, by the weapon he holds): "" the first, "two" two swords.
+static func way(c: String, item) -> String:
+	return "two" if c == "gladiator" and load("res://scripts/heroes/six_arms.gd").way_of(item) == "two" else ""
+
+
+## What his moves are called, say and look like in his other way, and the few numbers of it that the frame reads.
+const WAYS := {"gladiator": {"two": {
+	"glthrust": {"name": "Twin Cut", "icon": "twincut", "verb": "CUT",
+		"desc": "Cut every enemy straight in front of you for 70% damage, twice as fast as with sword and shield. Each hit wins favour. Stylish hits win three times as much: right after a roll, on an enemy about to strike, on two or more at once, or a kill."},
+	"glfinish": {"icon": "twinfinish", "follow": 1.05,
+		"desc": "Use your favour: throw one sword up and turn under it three times, then catch it and throw every enemy near you into the air. In all 90% damage from a third of your favour, 150% from two thirds, 240% when full. With less, you salute, and your next hit is stylish."},
+	"gldiscus": {"name": "Over Their Heads", "icon": "heads", "verb": "LEAP OVER THEIR HEADS",
+		"desc": "Hold to charge, 3 steps. Let go: you leap from enemy to enemy, 3, 5 or 8 hits for 120%, 170% or 240% damage each, and land with 5 favour. Nothing can hurt you in the air."}}}}
+
+
+static func named_for(c: String, way_: String) -> void:
+	if not WAYS.has(c) or not Words.data()["skills"].has(moves(c)[0]):
+		return
+	for s in OF[c]["skills"]:
+		var d: Dictionary = Words.data()["skills"][s["id"]]
+		for o in WAYS[c].values():
+			for k in o.get(s["id"], {}):
+				d[k] = s.get(k, PLAIN.get(k))
+		d.merge(WAYS[c].get(way_, {}).get(s["id"], {}), true)
 
 
 ## THE SHOP: three heroes are free, every other is bought once (shop.gd): with the switch on these six are for sale as the others are.

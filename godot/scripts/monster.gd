@@ -818,6 +818,7 @@ func step(dt: float, hero) -> void:
 		mgr.main._foe.tick(self, real, world.distance_to(hero.world))
 	_anim_t += dt
 	_flash = maxf(0.0, _flash - real)
+	trod = maxf(0.0, trod - real)
 	_bar = maxf(0.0, _bar - dt)
 	_said_t = maxf(0.0, _said_t - dt)
 	_not_yet = maxf(0.0, _not_yet - dt)
@@ -3166,6 +3167,16 @@ var _cut_mat: Material = null
 
 ## THE FALLEN THROWN, AS THE PAGES SHOW IT (hero.gd hit_monster, painted_moves.gd ON): its picture alone flies `far` tiles along `way`, `high` dots up, turns over and comes down there. Where it lies by
 ## the rules is where it fell.
+## (somebody has just come down on its shoulders, seconds left of it: pressed down under his foot, seen only: heroes/gladiator.gd)
+const TROD := 0.16
+var trod := 0.0
+
+
+## How far it is pressed down, 0 to about a quarter of its height.
+func pressed() -> float:
+	return 0.26 * trod / TROD * (0.4 if boss else 1.0)
+
+
 var _flung := {}
 var _flung_off := Vector2.ZERO
 
@@ -3359,6 +3370,8 @@ func _show() -> void:
 		# (his own look-up taken off as he shows another figure: that one's)
 		Ink.dress(_sprite, _sprite.texture)
 	_sprite.scale = Vector2.ONE * float(f["scale"]) * look
+	if trod > 0.0:
+		_sprite.scale *= Vector2(1.0 + 0.5 * pressed(), 1.0 - pressed())
 	# (a body as big as the Moth's flashes fainter: render.ts, its kind's own Act1Fx.flash)
 	var fk: float = h2.flash_k(self) if h2 != null and h2.has_method("flash_k") else 1.0
 	var sided: bool = mgr != null and mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.fx != null and mgr.hero.fx.Kit.ON
