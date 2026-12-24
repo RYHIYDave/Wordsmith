@@ -109,9 +109,9 @@ export function skull(b: Solid7, c: V3, f: V3, u0: V3, r: number, gape: number, 
 }
 /** His basket, on its side or upright (`tip` 0 standing to 1 kicked over). */
 export function basket(b: Solid7, tip: number): void {
-  const w = b.stuff({ ramp: ramp7('#1c1028', '#382034', '#5e3a3c', '#8a6048', '#b48a56', '#d6b072', '#f2d89a'), gain: 1.5, lift: 0.08, edge: true, bold: 1.2 }), dark = b.stuff({ ramp: PIT, takes: 0 });
-  const ax = norm([Math.sin(tip * 1.75), 0, Math.cos(tip * 1.75)] as V3), u = sq([0.01, 0, 1], ax), l = cross(ax, u), c: V3 = [tip * 6, 0, 16 - tip * 3], rg = (d: number, r: number): V3[] => ring(at3(c, ax, d), mul(u, r), mul(l, r), 14);
-  b.loft('bk', w, [rg(-15, 10), rg(-9, 12), rg(-3, 12.6), rg(3, 13.6), rg(9, 14.2), rg(14, 15)], { cap: [true, false], back: w, dk: (i, j) => ((i + j) % 2 ? -0.1 : 0.02) });
+  const w = b.stuff({ ramp: ramp7('#140c22', '#261730', '#3e2937', '#5b413e', '#7a5a46', '#9a7a54', '#bfa074'), gain: 1.3, lift: -0.02, edge: true, bold: 1.2 }), dark = b.stuff({ ramp: PIT, takes: 0 });
+  const ax = norm([Math.sin(tip * 1.75) * 0.62, -Math.sin(tip * 1.75) * 0.78, Math.cos(tip * 1.75)] as V3), u = sq([0.01, 0, 1], ax), l = cross(ax, u), c: V3 = [tip * 6, 0, 16 - tip * 3], rg = (d: number, r: number): V3[] => ring(at3(c, ax, d), mul(u, r), mul(l, r), 14);
+  b.loft('bk', w, [rg(-15, 10), rg(-9, 12), rg(-3, 12.6), rg(3, 13.6), rg(9, 14.2), rg(14, 15)], { cap: [true, false], back: w, dk: (i, j) => ((i + j) % 2 ? -0.07 : 0.02) });
   b.loft('bkrim', w, [rg(13, 15.8), rg(16, 16), rg(16, 13.8)], {}); b.loft('bkin', dark, [rg(8, 12.5), rg(9, 0.5)], { cap: [false, true] });
   // (three faces of bone, each turned its own way; the one before looks up at whoever comes)
   if (tip < 0.5) {
