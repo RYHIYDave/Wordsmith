@@ -9,7 +9,7 @@ def cell(im, s, row, box, k): x, y, w, h = box; i = SIDES.index(s); return im.cr
 head = lambda im, s, row: cell(im, s, row, (42, 13, 27, 24), 8)
 g = lambda d, f, name: Image.open(f'{d}_floor{f}/assassin_{name}.jpg').convert('RGB').crop((90, 75, 310, 285))
 rows = [('THE HEAD, EIGHT TIMES AS LARGE: BEFORE (no marks) | BEFORE (eight marks) | NOW (always)', [(head(im, s, r), f'{t}, {q}') for s, q in (('front', 'front'), ('sideL', 'side'), ('away', 'behind')) for im, r, t in ((b, 0, 'before'), (b, 1, 'eight marks'), (n, 0, 'NOW'))]),
-        ('ALL EIGHT SIDES, THREE TIMES AS LARGE: BEFORE', [(cell(b, s, 1, (18, 6, 80, 86), 3), s) for s in SIDES]), ('NOW', [(cell(n, s, 0, (18, 6, 80, 86), 3), s) for s in SIDES])]
+        ('ALL EIGHT SIDES, THREE TIMES AS LARGE: BEFORE (eight marks)', [(cell(b, s, 1, (18, 6, 80, 86), 3), s) for s in SIDES]), ('NOW', [(cell(n, s, 0, (18, 6, 80, 86), 3), s) for s in SIDES])]
 for name, t in (('tap_000', 'STANDING'), ('tap_006', 'STABBING'), ('big0_040', 'JUGGLING')): rows.append((f'IN THE GAME, ITS OWN SIZE: {t}', [(g(d, f, name), f'{q}, floor {f}') for f in (2, 4, 18) for d, q in ((GB, 'before'), (GN, 'NOW'))]))
 W = max(sum(p.width + 6 for p, _ in r) for _, r in rows) + 14; H = sum(62 + max(p.height for p, _ in r) for _, r in rows) + 10; o = Image.new('RGB', (W, H), (24, 20, 36)); d = ImageDraw.Draw(o); y = 6
 for t, r in rows:
