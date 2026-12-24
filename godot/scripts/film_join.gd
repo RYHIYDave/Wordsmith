@@ -219,5 +219,8 @@ func _boss_part() -> void:
 			m.max_life *= float(M._arg("life")) if M._arg("life") != "" else 1.0
 			m.life = m.max_life
 	await _play(int(str(M.place).trim_prefix("floor")), 1.0)
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead:
+			print("LEFT %s %s: %.0f of %.0f" % [m.kind, m.state, m.life, m.max_life])
 	_said("TO")
 	M.get_tree().quit()
