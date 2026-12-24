@@ -4958,7 +4958,7 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 const ANEW_CHECKS := {"staganew": "check_stag_anew", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingking": "check_ratking_king",
 	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew",
 	"princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "queenanew": "check_queen_anew",
-	"stokeranew": "check_stoker_anew", "gkinganew": "check_gking_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "palacesmall": "check_palace_small", "smallanew": "check_small_anew", "turnkeyanew": "check_turnkey_anew", "sameoff": "check_same_off", "anew": "check_anew"}
+	"stokeranew": "check_stoker_anew", "gkinganew": "check_gking_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "palacesmall": "check_palace_small", "smallanew": "check_small_anew", "turnkeyanew": "check_turnkey_anew", "sameoff": "check_same_off", "anew": "check_anew", "pairpainted": "check_pair_anew"}
 
 
 ## SHOT MODE: the monsters' moves, each pictured the moment it shows. The hero is set down in sight of each monster that has

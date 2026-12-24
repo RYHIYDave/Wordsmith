@@ -571,10 +571,15 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			max_life = maxf(1.0, roundf(max_life * lk))
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
-		h2 = (BOSS_AI[kind] if kind != "moth" or not Anew.on("moth") else load("res://scripts/act3/moth_fight.gd")).new()
-		# (THE STOKER PAINTED ANEW: his fight done over, by rules of its own beside these: stoker_anew_rules.gd)
-		if kind == "stoker" and StokerAnew.STOKER_ANEW:
+		if (kind == "scraper" or kind == "quill") and Anew.on(kind):
+			h2 = Anew.script_of(kind).rules(kind)
+		elif kind == "moth" and Anew.on("moth"):
+			h2 = load("res://scripts/act3/moth_fight.gd").new()
+		elif kind == "stoker" and StokerAnew.STOKER_ANEW:
+			# (THE STOKER PAINTED ANEW: his fight done over, by rules of its own beside these: stoker_anew_rules.gd)
 			h2 = StokerAnew.rules()
+		else:
+			h2 = BOSS_AI[kind].new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)
@@ -1800,6 +1805,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		if gone > int(h2.a1.get("pains", 0)):
 			h2.a1["pains"] = gone
 			mgr.voice("cqueen_hurt", 2.5, -1.0)
+	elif boss and (kind == "scraper" or kind == "quill") and Anew.on(kind):
+		# (floor 13's pair painted anew: struck, it rings; it seldom cries: pair_anew.gd)
+		Anew.script_of(kind).struck(self)
 	elif boss and BOSS_VOICE.has(kind):
 		# (ITS VOICE AS IT IS HURT, game.ts damageMonster: a boss who roars, on a critical hit or a blow of a twenty-fifth of his
 		# life or more, no oftener than every 2.5 s; another, on a big blow only, a critical hit, a quarter of its life or more,
@@ -2833,7 +2841,8 @@ func _die() -> void:
 		if h2 != null and h2.has_method("holds_loot"):
 			h2.holds_loot(self, drops0)
 		elif boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
-			mgr.loot.boss_drops(drops0, world, art.length("die") if art != null and art.has("die") else 0.0, BOSS_DEATHS)
+			# (floor 13's pair painted anew: all of it, its gold too, waits until the body has fallen: 1)
+			mgr.loot.boss_drops(drops0, world, art.length("die") if art != null and art.has("die") else 0.0, 1 if (kind == "scraper" or kind == "quill") and Anew.on(kind) else BOSS_DEATHS)
 			# (THE CARRION QUEEN PAINTED ANEW, her switch: all of it, her gold too, waits till she is gone over the edge)
 			if kind == "queen" and Anew.on(kind):
 				mgr.loot.wait_all(drops0, Anew.script_of(kind).DROPS_WAIT)

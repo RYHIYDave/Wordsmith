@@ -45,7 +45,7 @@ func run(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	kind = M._arg("boss") if M._arg("boss") != "" else "ratking"
-	var floor_n: int = {"stag": 9, "queen": 7, "cantor": 8, "crier": 11, "ratking": 12, "physician": 14, "princess": 16, "prince": 17, "gqueen": 18, "gking": 19, "moth": 20}[kind]
+	var floor_n: int = {"stag": 9, "queen": 7, "cantor": 8, "crier": 11, "ratking": 12, "physician": 14, "princess": 16, "prince": 17, "gqueen": 18, "gking": 19, "moth": 20}["gking": 19, "scraper": 13}[kind]
 	var classes: PackedStringArray = (OS.get_environment("WS_PROFILE_CLS") if OS.has_environment("WS_PROFILE_CLS") else "warrior brawler mage ranger warlock tinkerer").split(" ", false)
 	var fights := int(OS.get_environment("WS_RK_FIGHTS")) if OS.has_environment("WS_RK_FIGHTS") else 2
 	var all := ["warrior", "brawler", "mage", "ranger", "warlock", "tinkerer"]
@@ -64,5 +64,6 @@ func run(main, hero, d: String) -> void:
 				for o in _opens:
 					gaps[o[0]] = snappedf(minf(float(gaps.get(o[0], 99.0)), float(o[1])), 0.01)
 				print("RKDEADLY " + JSON.stringify({"cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
-					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix(kind + ":"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)]), "warned": least, "stood": gaps}))
+					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix(kind + ":"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)]), "warned": least, "stood": gaps,
+					"mate": (r["mate"]["blows"] if r.has("mate") and r["mate"].has("blows") else []).map(func(b): return [str(b["mv"]), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)])}))
 	print("RKDEADLY done")

@@ -23,10 +23,13 @@ const ROWS := {
 	"gqueen": {"arg": "gqueenanew", "of": "gqueen_anew", "on": "GQUEEN_ANEW", "scene": "gqueen", "intro": ["GQUEEN_INTRO", "gqueenintro"], "names": ["gqueen_anew", "gqueen_anew_entrance"], "quiet": 3.5},
 	"gking": {"arg": "gkinganew", "of": "gking_anew", "on": "GKING_ANEW", "scene": "gking", "intro": ["GKING_INTRO", "gkingintro"], "names": ["gking_anew", "gking_anew_1", "gking_anew_2"], "quiet": 3.6},
 	"moth": {"arg": "mothanew", "of": "act3/moth_anew", "on": "MOTH_ANEW", "scene": "moth", "intro": ["MOTH_INTRO", "mothintro"], "names": ["moth_anew"], "quiet": 0.0, "alone": true},
+	## (floor 13's pair, two of one switch. `apart`: not turned on by BOSSES_ANEW, till they too have the owner's yes)
+	"scraper": {"arg": "pairanew", "of": "pair_anew", "on": "PAIR_ANEW", "scene": "scraper", "intro": ["PAIR_INTRO", "pairintro"], "names": ["scraper_anew"], "quiet": 3.2, "apart": true},
+	"quill": {"arg": "pairanew", "of": "pair_anew", "on": "PAIR_ANEW", "scene": "scraper", "intro": ["PAIR_INTRO", "pairintro"], "names": ["quill_anew"], "quiet": 3.4, "apart": true},
 }
 ## The old figures drawn anew, and whose they are.
 const OLD := {"stoker": "stoker", "stag": "stag", "cantor": "cantor", "queen": "queen", "crier": "crier", "physician": "physician", "princess": "princess", "prince": "prince", "gqueen": "gqueen",
-	"gking": "gking", "gking_1": "gking", "gking_2": "gking", "moth": "moth"}
+	"gking": "gking", "gking_1": "gking", "gking_2": "gking", "moth": "moth"}"gking_2": "gking", "scraper": "scraper", "quill": "quill"}
 ## What else BOSSES_ANEW turns on: [its flag, its script, its switch].
 const WITH := [["keysarrive", "boss_cines/keyblade", "KEYS_ARRIVE"],
 	["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"], ["citysmall", "city_small", "CITY_SMALL_ANEW"],
@@ -53,8 +56,8 @@ static func flags(arg: Callable) -> void:
 		BOSSES_ANEW = arg.call("bossesanew") == "1"
 	for kind in ROWS:
 		var R: Dictionary = ROWS[kind]
-		_flag(arg, R["arg"], R["of"], R["on"], R.has("alone"))
-		_flag(arg, R["intro"][1], "boss_cines/" + R["scene"], R["intro"][0], R.has("alone"))
+		_flag(arg, R["arg"], R["of"], R["on"], R.has("alone") or R.has("apart"))
+		_flag(arg, R["intro"][1], "boss_cines/" + R["scene"], R["intro"][0], R.has("alone") or R.has("apart"))
 	for w in WITH:
 		_flag(arg, w[0], w[1], w[2])
 

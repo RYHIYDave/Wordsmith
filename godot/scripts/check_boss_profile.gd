@@ -833,6 +833,16 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		var e := SR.HERO_R * 0.5 + PAD
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
+		# (painted anew they fight otherwise: each move's reach and time read off their own rules: act2/pair/duet.gd danger)
+		if boss.h2.get("duet") != null:
+			d = boss.h2.duet.danger(boss, id, rate, PAD)
+			if not d.is_empty():
+				d["until"] = t + float(d["until"])
+				d["label"] = id
+				d["b"] = boss
+				d["act"] = act
+				_born(boss, d, t, dangers, warned)
+			return
 		match id:
 			"scraper:snap":
 				d = {"shape": "circle", "c": SR.ahead(at, f, SR.SNAP_AT.x, SR.SNAP_AT.y), "r": SR.SNAP_R + e, "len": SR.SNAP_HIT / rate,
@@ -2798,7 +2808,7 @@ func _target(boss) -> Dictionary:
 		# (FLOOR 13'S PAIR: the nearer of the two standing; kept on him till the other is 2 tiles nearer, or he falls)
 		var stand: Array = [_boss, _partner].filter(func(x): return x != null and is_instance_valid(x) and not x.dead)
 		if stand.is_empty():
-			return {"at": boss.world, "r": float(boss.r), "real": false}
+			return {"at": boss.world if is_instance_valid(boss) else h.world, "r": float(boss.r) if is_instance_valid(boss) else 0.0, "real": false}
 		var near = stand[0]
 		for x in stand:
 			if h.world.distance_to(x.world) < h.world.distance_to(near.world):
