@@ -1353,6 +1353,9 @@ func _ready() -> void:
 	# (THE MAGE PAINTED ANEW, baked_hero.gd MAGE_ANEW, off: --mageanew=1 on for a run)
 	if _arg("mageanew") != "":
 		BakedHero.MAGE_ANEW = _arg("mageanew") == "1"
+	# (THE BRAWLER PAINTED ANEW, baked_hero.gd BRAWLER_ANEW, off: --brawleranew=1 on for a run)
+	if _arg("brawleranew") != "":
+		BakedHero.BRAWLER_ANEW = _arg("brawleranew") == "1"
 	# (HIS LIGHT BEHIND HIM, hero.gd HERO_GLOW_BEHIND, off: --heroglowbehind=1 on for a run)
 	if _arg("heroglowbehind") != "":
 		preload("res://scripts/hero.gd").HERO_GLOW_BEHIND = _arg("heroglowbehind") == "1"
@@ -5296,6 +5299,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE WARRIOR PAINTED ANEW beside today's, the same moment of the running game: check_warrior_anew.gd, --only=warrioranew --place=floor1)
 	if _arg("only") == "warrioranew":
 		await preload("res://scripts/check_warrior_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE BRAWLER PAINTED ANEW beside today's, wholly checked, filmed: check_brawler_anew.gd, --only=brawleranew --cls=brawler)
+	if _arg("only") == "brawleranew":
+		await preload("res://scripts/check_brawler_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE RANGER'S RUN, FILMED: check_ranger_run.gd, --only=rangerrun --cls=ranger [--bow=<unique>] [--shoot=1]; his words of 5 Dec 2026)

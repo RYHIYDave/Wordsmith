@@ -11,8 +11,8 @@ import { encodePng } from './png.mjs';
 import { godotLayout } from './godot_layout.mjs';
 
 const HEROES = path.join(ROOT, 'godot/assets/heroes'), MONSTERS = path.join(ROOT, 'godot/assets/monsters');
-// (the Warrior's three; the Ranger's and the Mage's, painted anew too)
-const REFLECTIONS = ['reflection', 'reflection:1', 'reflection:2', 'reflection:6', 'reflection:7'];
+// (the Warrior's three; the Ranger's, the Mage's and the Brawler's, painted anew too)
+const REFLECTIONS = ['reflection', 'reflection:1', 'reflection:2', 'reflection:5', 'reflection:6', 'reflection:7'];
 const [code, mirror] = await Promise.all(['bake_warrior_anew_page', 'bake_reflection_anew_page'].map((p) => bundle(`src/dev/${p}.ts`, { define: RELEASE_DEFINES })));
 const markOf = (c) => createHash('sha256').update(c).digest('hex').slice(0, 12);
 const { chromium } = load('playwright');
