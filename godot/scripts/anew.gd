@@ -69,6 +69,8 @@ static func flags(arg: Callable) -> void:
 		_script("princess_anew").PRINCESS_FIGHT = arg.call("princessfight") == "1"
 	for w in WITH:
 		_flag(arg, w[0], w[1], w[2])
+	# (the quarry golem done right, by his own flag alone: it waits for a yes of its own)
+	_flag(arg, "golemright", "act1/mountain_two", "GOLEM_RIGHT", true)
 	# (the Cantor's fight done over, off till his yes to it: never by BOSSES_ANEW)
 	if arg.call("cantorfight") != "":
 		_script("act1/cantor_anew").set("CANTOR_FIGHT", arg.call("cantorfight") == "1")

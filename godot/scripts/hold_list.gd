@@ -12,8 +12,6 @@ const HELD := [
 	"keyflame", "chanter",
 	# (painted again as they were picked)
 	"champion", "golem", "minifm", "firepot", "rubbling", "crawler", "wolf", "spawn", "drowned", "hound", "orderly", "bookwarden", "xbow", "rshade", "hshape",
-	# (art/golem-right)
-	"qgolem",
 ]
 static var ON := true
 
