@@ -1,0 +1,2794 @@
+[
+{
+"t": 0.03,
+"who": "his",
+"was": "spirit_aggro",
+"now": []
+},
+{
+"t": 0.03,
+"who": "his",
+"was": "atkSpirit",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 0.03,
+"who": "his",
+"was": "power",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 0.03,
+"who": "hers",
+"was": "boss_roar",
+"now": []
+},
+{
+"t": 0.07,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 0.33,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 0.77,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 0.77,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 0.9,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 0.97,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_1 +0.0 dB"
+]
+},
+{
+"t": 0.97,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 1.07,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 1.5,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 1.5,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 1.74,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 2.04,
+"who": "hers",
+"was": "gqueen_freeze",
+"now": [
+"gqueen_freeze_1 +0.0 dB"
+]
+},
+{
+"t": 2.24,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 2.24,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 2.47,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 2.57,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 2.77,
+"who": "hers",
+"was": "gqueen_flight",
+"now": [
+"gqueen_flight_1 +0.0 dB"
+]
+},
+{
+"t": 2.84,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 3.07,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 3.34,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 3.61,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 3.87,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 4.14,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 4.41,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 4.67,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 4.94,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 5.21,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 5.47,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 5.77,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 5.81,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 5.84,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_2 +0.0 dB"
+]
+},
+{
+"t": 6.07,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 6.47,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 6.47,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 7.21,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 7.21,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 7.21,
+"who": "hers",
+"was": "gqueen_glass_in",
+"now": [
+"gqueen_glass_in_1 -4.4 dB"
+]
+},
+{
+"t": 7.54,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 7.68,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_1 +0.0 dB"
+]
+},
+{
+"t": 7.94,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 7.94,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 7.94,
+"who": "his",
+"was": "crit",
+"now": [
+"(the same, low-pass 5000 Hz) -3.0 dB"
+]
+},
+{
+"t": 8.28,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 8.51,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_2 +0.0 dB"
+]
+},
+{
+"t": 8.65,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 8.71,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 8.71,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_3 +0.0 dB"
+]
+},
+{
+"t": 8.98,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 9.35,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_3 +0.0 dB"
+]
+},
+{
+"t": 9.85,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 10.18,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_1 +0.0 dB"
+]
+},
+{
+"t": 10.21,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 10.28,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 10.28,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_1 +0.0 dB"
+]
+},
+{
+"t": 10.65,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_2 +0.0 dB"
+]
+},
+{
+"t": 10.71,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 10.71,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.01,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_3 +0.0 dB"
+]
+},
+{
+"t": 11.01,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 11.11,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 11.18,
+"who": "hers",
+"was": "gqueen_shatter",
+"now": [
+"gqueen_shatter_1 -4.2 dB"
+]
+},
+{
+"t": 11.45,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 11.45,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 11.78,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 11.85,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 11.85,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_2 +0.0 dB"
+]
+},
+{
+"t": 12.18,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 12.18,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 12.18,
+"who": "hers",
+"was": "gqueen_shatter",
+"now": [
+"gqueen_shatter_2 -4.2 dB"
+]
+},
+{
+"t": 12.28,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_1 +0.0 dB"
+]
+},
+{
+"t": 12.42,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 12.92,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 12.92,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 13.15,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 13.29,
+"who": "hers",
+"was": "gqueen_shatter",
+"now": [
+"gqueen_shatter_3 -4.2 dB"
+]
+},
+{
+"t": 13.32,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 13.39,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 13.45,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_3 +0.0 dB"
+]
+},
+{
+"t": 13.45,
+"who": "his",
+"was": "hurt",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 13.59,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 14.85,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 14.85,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 14.99,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 15.06,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_1 +0.0 dB"
+]
+},
+{
+"t": 15.06,
+"who": "his",
+"was": "hurt",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 15.09,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 15.82,
+"who": "hers",
+"was": "gqueen_glass_in",
+"now": [
+"gqueen_glass_in_1 +0.0 dB"
+]
+},
+{
+"t": 15.89,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 15.89,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 16.12,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 16.62,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 16.62,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 16.86,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 17.06,
+"who": "his",
+"was": "hurt",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 17.36,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 17.36,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 17.59,
+"who": "hers",
+"was": "gqueen_beam",
+"now": [
+"gqueen_beam_1 +0.0 dB"
+]
+},
+{
+"t": 17.59,
+"who": "his",
+"was": "hurt",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 17.59,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 17.83,
+"who": "his",
+"was": "hurt",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 18.09,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 18.09,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 18.33,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 18.33,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 18.83,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 18.83,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 19.07,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 19.27,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 19.53,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 19.8,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 20.07,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 20.33,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 20.73,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 20.77,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 20.8,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_2 +0.0 dB"
+]
+},
+{
+"t": 21.8,
+"who": "hers",
+"was": "gqueen_freeze",
+"now": [
+"gqueen_freeze_1 +0.0 dB"
+]
+},
+{
+"t": 22.07,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 22.53,
+"who": "hers",
+"was": "gqueen_flight",
+"now": [
+"gqueen_flight_1 +0.0 dB"
+]
+},
+{
+"t": 22.9,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 23.13,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 23.4,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 23.77,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 24.03,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 24.3,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 24.53,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 24.57,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 24.6,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_3 +0.0 dB"
+]
+},
+{
+"t": 24.83,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 25.1,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 25.37,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 25.5,
+"who": "hers",
+"was": "gqueen_glass_in",
+"now": [
+"gqueen_glass_in_1 +0.0 dB"
+]
+},
+{
+"t": 25.63,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 25.9,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 26.17,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 26.43,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 26.47,
+"who": "hers",
+"was": "gqueen_glass_in",
+"now": [
+"gqueen_glass_in_1 +0.0 dB"
+]
+},
+{
+"t": 28.2,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 28.47,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 28.9,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 28.9,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.63,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 29.63,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 29.63,
+"who": "hers",
+"was": "gqueen_fall",
+"now": [
+"gqueen_fall_1 +0.0 dB"
+]
+},
+{
+"t": 29.67,
+"who": "hers",
+"was": "gqueen_shatter",
+"now": [
+"gqueen_shatter_1 +0.0 dB"
+]
+},
+{
+"t": 29.93,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 30.2,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 30.47,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 30.73,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 31.0,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 31.27,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 31.53,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 31.83,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 31.83,
+"who": "his",
+"was": "hex_flare",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 31.83,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 32.57,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 32.57,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.3,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 33.3,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 33.54,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 33.57,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 33.64,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_1 +0.0 dB"
+]
+},
+{
+"t": 33.8,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 34.07,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 34.94,
+"who": "hers",
+"was": "gqueen_glass_in",
+"now": [
+"gqueen_glass_in_1 -4.4 dB"
+]
+},
+{
+"t": 35.4,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_2 +0.0 dB"
+]
+},
+{
+"t": 35.97,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 36.24,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_3 +0.0 dB"
+]
+},
+{
+"t": 36.27,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 36.34,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 36.4,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_2 +0.0 dB"
+]
+},
+{
+"t": 36.54,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 37.07,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_1 +0.0 dB"
+]
+},
+{
+"t": 37.44,
+"who": "hers",
+"was": "gqueen_freeze",
+"now": [
+"gqueen_freeze_1 +0.0 dB"
+]
+},
+{
+"t": 37.9,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_2 +0.0 dB"
+]
+},
+{
+"t": 37.97,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 38.17,
+"who": "hers",
+"was": "gqueen_flight",
+"now": [
+"gqueen_flight_1 +0.0 dB"
+]
+},
+{
+"t": 38.24,
+"who": "hers",
+"was": "gqueen_shatter",
+"now": [
+"gqueen_shatter_2 -4.2 dB"
+]
+},
+{
+"t": 38.47,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 38.7,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 38.74,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_3 +0.0 dB"
+]
+},
+{
+"t": 39.14,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 39.2,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 39.37,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 39.44,
+"who": "hers",
+"was": "gqueen_shatter",
+"now": [
+"gqueen_shatter_3 -4.2 dB"
+]
+},
+{
+"t": 39.64,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 39.84,
+"who": "hers",
+"was": "gqueen_shatter",
+"now": [
+"gqueen_shatter_1 -4.2 dB"
+]
+},
+{
+"t": 39.9,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 40.14,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 40.17,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 40.2,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_3 +0.0 dB"
+]
+},
+{
+"t": 40.44,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 40.7,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 40.97,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 41.24,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 41.5,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 41.8,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 41.84,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 41.87,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_1 +0.0 dB"
+]
+},
+{
+"t": 43.04,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 43.4,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 43.44,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 43.47,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_2 +0.0 dB"
+]
+},
+{
+"t": 43.7,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 44.14,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 44.6,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 44.87,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 44.97,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 45.0,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 45.04,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_3 +0.0 dB"
+]
+},
+{
+"t": 45.87,
+"who": "hers",
+"was": "gqueen_glass_in",
+"now": [
+"gqueen_glass_in_1 +0.0 dB"
+]
+},
+{
+"t": 47.2,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 47.64,
+"who": "hers",
+"was": "gqueen_beam",
+"now": [
+"gqueen_beam_1 +0.0 dB"
+]
+},
+{
+"t": 49.34,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 49.6,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 49.87,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 50.14,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 50.64,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 50.7,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 50.77,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_1 +0.0 dB"
+]
+},
+{
+"t": 50.9,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 51.17,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 51.44,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 51.7,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 51.97,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 52.3,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 52.37,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 52.44,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_2 +0.0 dB"
+]
+},
+{
+"t": 52.44,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 53.6,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 53.97,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 54.0,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 54.04,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_3 +0.0 dB"
+]
+},
+{
+"t": 54.54,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 54.8,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 55.07,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 55.34,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 55.6,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 55.6,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 55.67,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_1 +0.0 dB"
+]
+},
+{
+"t": 55.87,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 56.14,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 56.4,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 56.67,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 56.8,
+"who": "hers",
+"was": "gqueen_freeze",
+"now": [
+"gqueen_freeze_1 +0.0 dB"
+]
+},
+{
+"t": 56.94,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 57.54,
+"who": "hers",
+"was": "gqueen_flight",
+"now": [
+"gqueen_flight_1 +0.0 dB"
+]
+},
+{
+"t": 57.87,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 58.1,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 58.37,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 58.8,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 58.8,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 59.11,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 59.44,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 59.51,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_2 +0.0 dB"
+]
+},
+{
+"t": 59.54,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 59.54,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 59.84,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 60.11,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 60.38,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 60.84,
+"who": "hers",
+"was": "gqueen_glass_in",
+"now": [
+"gqueen_glass_in_1 -4.4 dB"
+]
+},
+{
+"t": 61.31,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_1 +0.0 dB"
+]
+},
+{
+"t": 61.88,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 62.14,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_2 +0.0 dB"
+]
+},
+{
+"t": 62.24,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 62.28,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 62.31,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_3 +0.0 dB"
+]
+},
+{
+"t": 62.98,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_3 +0.0 dB"
+]
+},
+{
+"t": 63.11,
+"who": "hers",
+"was": "gqueen_glass_in",
+"now": [
+"gqueen_glass_in_1 +0.0 dB"
+]
+},
+{
+"t": 63.64,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 63.81,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_1 +0.0 dB"
+]
+},
+{
+"t": 63.98,
+"who": "hers",
+"was": "gqueen_shatter",
+"now": [
+"gqueen_shatter_2 -4.2 dB"
+]
+},
+{
+"t": 63.98,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 64.08,
+"who": "hers",
+"was": "gqueen_glass_in",
+"now": [
+"gqueen_glass_in_1 +0.0 dB"
+]
+},
+{
+"t": 64.64,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_2 +0.0 dB"
+]
+},
+{
+"t": 65.48,
+"who": "hers",
+"was": "gqueen_pawn",
+"now": [
+"gqueen_pawn_3 +0.0 dB"
+]
+},
+{
+"t": 65.81,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 66.08,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 66.51,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 66.51,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 66.61,
+"who": "hers",
+"was": "gqueen_shatter",
+"now": [
+"gqueen_shatter_3 -4.2 dB"
+]
+},
+{
+"t": 67.24,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 67.24,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 67.24,
+"who": "hers",
+"was": "gqueen_fall",
+"now": [
+"gqueen_fall_1 +0.0 dB"
+]
+},
+{
+"t": 67.28,
+"who": "hers",
+"was": "gqueen_shatter",
+"now": [
+"gqueen_shatter_1 +0.0 dB"
+]
+},
+{
+"t": 67.54,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 67.98,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 67.98,
+"who": "his",
+"was": "hex_flare",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 67.98,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 68.21,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 68.71,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 68.71,
+"who": "his",
+"was": "hex_flare",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 68.71,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 68.95,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 69.45,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 69.45,
+"who": "his",
+"was": "hex_flare",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 69.45,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 69.68,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 70.18,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 70.18,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 70.42,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 70.68,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 70.95,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 71.15,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 71.22,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 71.22,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_1 +0.0 dB"
+]
+},
+{
+"t": 71.48,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 71.75,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 72.02,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 72.28,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 72.38,
+"who": "hers",
+"was": "gqueen_freeze",
+"now": [
+"gqueen_freeze_1 +0.0 dB"
+]
+},
+{
+"t": 72.55,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 72.82,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 73.12,
+"who": "hers",
+"was": "gqueen_flight",
+"now": [
+"gqueen_flight_1 +0.0 dB"
+]
+},
+{
+"t": 73.45,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 73.68,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 73.95,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 74.42,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 74.42,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 74.72,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 75.05,
+"who": "hers",
+"was": "gqueen_comb",
+"now": [
+"gqueen_comb_1 at -0.17 s +0.0 dB"
+]
+},
+{
+"t": 75.12,
+"who": "hers",
+"was": "gqueen_furrow",
+"now": [
+"gqueen_furrow_2 +0.0 dB"
+]
+},
+{
+"t": 75.15,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 75.15,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 75.45,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 75.72,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 75.92,
+"who": "hers",
+"was": "gqueen_glass_in",
+"now": [
+"gqueen_glass_in_1 +0.0 dB"
+]
+},
+{
+"t": 76.89,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 77.15,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 77.42,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 77.42,
+"who": "hers",
+"was": "gqueen_swing",
+"now": [
+"gqueen_swing_1 +0.0 dB"
+]
+},
+{
+"t": 77.69,
+"who": "hers",
+"was": "gqueen_beam",
+"now": [
+"gqueen_beam_1 +0.0 dB"
+]
+},
+{
+"t": 77.79,
+"who": "hers",
+"was": "gqueen_shatter",
+"now": [
+"gqueen_shatter_2 +0.0 dB"
+]
+},
+{
+"t": 77.79,
+"who": "hers",
+"was": "gqueen_swing",
+"now": []
+},
+{
+"t": 78.29,
+"who": "his",
+"was": "step_carpet",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 78.69,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 78.69,
+"who": "his",
+"was": "hex_flare",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 78.69,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 79.42,
+"who": "his",
+"was": "swing",
+"now": [
+"(the same) -3.0 dB"
+]
+},
+{
+"t": 79.42,
+"who": "his",
+"was": "hex_flare",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 79.42,
+"who": "his",
+"was": "rare",
+"now": []
+},
+{
+"t": 79.42,
+"who": "hers",
+"was": "boss_roar",
+"now": []
+},
+{
+"t": 79.42,
+"who": "his",
+"was": "hit",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 79.42,
+"who": "his",
+"was": "power",
+"now": [
+"(the same) -1.0 dB"
+]
+},
+{
+"t": 79.79,
+"who": "his",
+"was": "pickup",
+"now": []
+},
+{
+"t": 79.96,
+"who": "his",
+"was": "gold",
+"now": []
+},
+{
+"t": 80.59,
+"who": "hers",
+"was": "gqueen_end",
+"now": [
+"gqueen_end_1 +0.0 dB"
+]
+},
+{
+"t": 81.62,
+"who": "hers",
+"was": "gqueen_shatter",
+"now": []
+}
+]
