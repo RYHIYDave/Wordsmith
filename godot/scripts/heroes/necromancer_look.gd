@@ -138,12 +138,14 @@ func worn_on(c: CanvasItem, f: Vector2) -> void:
 		piece(c, f + Vector2(0, -66), [[-2, -16], [2, -16], [3, -44], [0, -50], [-3, -44]], CYAN[1] if lit else Color(BONE[2], 0.8), (i - (of - 1) / 2.0) * 0.42)
 
 
-# --- WHAT HER BLADE LEAVES IN THE AIR: the sheet it sweeps itself, from its root to its point in every picture of a reap, torn into bands like a feather's vane, white where
-# the blade is, then cyan, then dark, gone in a sixth of a second. What of it lies beyond her is laid under her, the rest over her. ---
+# --- WHAT HER BLADE LEAVES IN THE AIR: the sheet its own edge sweeps, from the numbers baked with her pictures (the lists' `sweep`: every quarter of a picture, four places of the edge from
+# its root to its point), torn into bands like a feather's vane, white where the blade is, then cyan, then dark, gone in a sixth of a second. What lies beyond her is laid under her. ---
 const SWEEP_T := 0.17
 const SWEEP := [Color("e8ffff"), Color("8af4f4"), Color("2cb4cc"), Color("14627e")]
-const BANDS := 7
+const BANDS := 9
 var _swept: Array = []
+## (which reap, and how far of its path is laid)
+var _sweep_of := ["", 0.0]
 
 
 func _sweep_goes(on: bool) -> void:
@@ -151,16 +153,32 @@ func _sweep_goes(on: bool) -> void:
 		q["t"] = float(q["t"]) + _dt
 	_swept = _swept.filter(func(q): return float(q["t"]) < SWEEP_T)
 	if not on or not kit.own():
+		_sweep_of = ["", 0.0]
 		return
-	var a: Vector2 = kit.tip()
-	var b: Vector2 = kit.root()
-	if a == Vector2.INF or b == Vector2.INF:
+	var n: String = str(kit._shown[0])
+	var path = kit.h.art.lists.get(n, {}).get("sweep")
+	if not path is Dictionary:
 		return
+	var from: float = path["from"]
+	var step: float = path["step"]
+	if _sweep_of[0] != n:
+		_sweep_of = [n, from]
+	var rows: Array = path["at"][kit.h._side]
+	var now: float = minf(float(kit._shown[1]), from + step * (rows.size() - 1))
+	var was: float = _sweep_of[1]
 	var foot := at(kit.h.world, kit.h._lift)
-	# (one place a picture: while the blow is held still the blade is where it was)
-	if not _swept.is_empty() and (_swept[-1]["a"] as Vector2).distance_to(foot + a) < 1.0:
-		return
-	_swept.append({"a": foot + a, "b": foot + b, "t": 0.0, "far": (a.y + b.y) * 0.5 + 38.0 < 0.0, "n": randi() % 64})
+	while float(_sweep_of[1]) <= now + 0.001:
+		var k: int = roundi((float(_sweep_of[1]) - from) / step)
+		if k >= rows.size():
+			break
+		var r: Array = rows[k]
+		var pts: Array = []
+		for i in 4:
+			pts.append(foot + Vector2(r[i * 2], r[i * 2 + 1]) * 2.0)
+		# (what was swept since the last picture was swept a moment ago)
+		var ago: float = _dt * (now - float(_sweep_of[1])) / maxf(0.01, now - was + step)
+		_swept.append({"p": pts, "t": ago, "k": k, "n": n, "far": (float(r[3]) + float(r[5])) + 38.0 < 0.0})
+		_sweep_of[1] = float(_sweep_of[1]) + step
 
 
 func floor_things() -> void:
@@ -168,50 +186,29 @@ func floor_things() -> void:
 		_sweep_laid(self, true)
 
 
+## A place along the edge (0 its root, 1 its point).
+static func _on_edge(p: Array, f: float) -> Vector2:
+	var u := clampf(f * 3.0, 0.0, 2.999)
+	return (p[int(u)] as Vector2).lerp(p[int(u) + 1], u - int(u))
+
+
 func _sweep_laid(c: CanvasItem, far: bool) -> void:
 	for i in range(1, _swept.size()):
 		var p: Dictionary = _swept[i - 1]
 		var q: Dictionary = _swept[i]
-		if bool(q["far"]) != far or (p["a"] as Vector2).distance_to(q["a"]) > 260.0:
+		if bool(q["far"]) != far or q["n"] != p["n"] or int(q["k"]) != int(p["k"]) + 1:
 			continue
-		var p0: Dictionary = _swept[i - 2] if i >= 2 else p
-		var q1: Dictionary = _swept[i + 1] if i + 1 < _swept.size() else q
-		# (square to the way it runs, never narrower than the blade is broad: where the point leads, its own length lies along the sheet)
-		var ta: Vector2 = p["a"]
-		var la := Vector2.INF
-		var lb := Vector2.INF
-		for s in 6:
-			var u := (s + 1) / 6.0
-			var na := (p["a"] as Vector2).cubic_interpolate(q["a"], p0["a"], q1["a"], u)
-			var nb := (p["b"] as Vector2).cubic_interpolate(q["b"], p0["b"], q1["b"], u)
-			var run := na - ta
-			ta = na
-			if run.length() < 0.5:
+		var age: float = float(q["t"]) / SWEEP_T
+		for b in BANDS:
+			# (each band lets go in its own time, those at its two ends first)
+			var torn: float = float((b * 11 + 5) % 16) / 16.0 * 0.4 + 0.45 * absf((b + 0.5) / BANDS - 0.55)
+			if age > 1.0 - torn:
 				continue
-			var sq := run.normalized().orthogonal()
-			var half := maxf(absf((nb - na).dot(sq)) * 0.5, 7.5)
-			var mid := na + sq * ((nb - na).dot(sq) * 0.5)
-			na = mid + sq * half
-			nb = mid - sq * half
-			if la == Vector2.INF:
-				la = na - run
-				lb = nb - run
-			var age := lerpf(float(p["t"]), float(q["t"]), u) / SWEEP_T
-			for k in BANDS:
-				# (each band lets go in its own time, those at its two edges first)
-				var torn: float = float((int(q["n"]) * 7 + k * 13) % 16) / 16.0 * 0.45 + 0.5 * absf((k + 0.5) / BANDS - 0.55)
-				if age > 1.0 - torn:
-					continue
-				var col: Color = SWEEP[0 if age < 0.14 else 1 if age < 0.45 else 2 if age < 0.75 else 3]
-				var f := float(k) / BANDS
-				var g := float(k + 1) / BANDS
-				var x0 := lb.lerp(la, f)
-				var x1 := lb.lerp(la, g)
-				var y0 := nb.lerp(na, f)
-				var y1 := nb.lerp(na, g)
-				if absf((x1 - x0).cross(y1 - x0)) > 0.4:
-					c.draw_primitive(PackedVector2Array([x0, x1, y1]), PackedColorArray([col, col, col]), PackedVector2Array())
-				if absf((y1 - x0).cross(y0 - x0)) > 0.4:
-					c.draw_primitive(PackedVector2Array([x0, y1, y0]), PackedColorArray([col, col, col]), PackedVector2Array())
-			la = na
-			lb = nb
+			var col: Color = SWEEP[0 if age < 0.16 else 1 if age < 0.5 else 2 if age < 0.78 else 3]
+			var x0 := _on_edge(p["p"], float(b) / BANDS)
+			var x1 := _on_edge(p["p"], float(b + 1) / BANDS)
+			var y0 := _on_edge(q["p"], float(b) / BANDS)
+			var y1 := _on_edge(q["p"], float(b + 1) / BANDS)
+			for tri in [[x0, x1, y1], [x0, y1, y0]]:
+				if absf((tri[1] - tri[0]).cross(tri[2] - tri[0])) > 0.2:
+					c.draw_primitive(PackedVector2Array(tri), PackedColorArray([col, col, col]), PackedVector2Array())

@@ -7,11 +7,13 @@
 import { mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 // @ts-ignore
 import { crc32, deflateSync, gunzipSync, gzipSync } from 'node:zlib';
-import { SIDES as TURNED } from '../src/art/heroes6/necromancer';
+import { SPIN, SIDES as TURNED } from '../src/art/heroes6/necromancer';
 import type { WuSide } from '../src/art/warrior_up';
+import { turnedStage } from '../src/art/warrior_up';
+import { stage } from '../src/art/skin';
 import type { ScytheLook } from '../src/art/heroes6/necromancer';
 import { CROWN, CROWN_LIT, paintQueenWheel } from '../src/art/heroes6/necromancer_queen';
-import { QUEEN_MOVES as MOVES, paintQueenMove as paintMove, queenPose as poseOf } from '../src/art/heroes6/necromancer_queen_moves';
+import { QUEEN_MOVES as MOVES, paintQueenMove as paintMove, queenEdge, queenPose as poseOf } from '../src/art/heroes6/necromancer_queen_moves';
 import { CURL, DEAD_CANVAS, DEAD_MOVES, GIANT_CANVAS, GIANT_MOVES, WHEEL_CANVAS, deadPose, paintBone, paintDead, paintGiant } from '../src/art/heroes6/necromancer_dead';
 import type { Px } from '../src/engine/px';
 import { paintWithoutCanvas } from '../tests/helpers';
@@ -74,6 +76,18 @@ function keep(list: string, i: number, px: Px, ax: number, ay: number, more: { t
 /** Which picture each place of a list shows: the first place with the same one. */
 const shown = (l: List): number[] => l.at.map(([m, f]) => l.at.findIndex(([n, g]) => n === m && g === f));
 
+/** WHAT HER BLADE SWEEPS in each reap, told as numbers for the game to lay as light (necromancer_look.gd): every quarter of a picture while it cuts, four places of the blade's edge
+ * from its root to its point, in game pixels from her foot, from each side. */
+function sweeps(json: { lists: Record<string, object> }): void {
+  const c = { w: 400, h: 400, ax: 200, ay: 200 };
+  for (const m of ['tap1', 'tap2', 'tap3']) {
+    const [f0, f1] = MOVES[m].cut as readonly [number, number], step = 0.25;
+    (json.lists[m] as Record<string, unknown>).sweep = { from: f0, step, at: SIDES.map((side) => {
+      const st = turnedStage(stage('front', c.ax, c.ay, c), SPIN[side]);
+      return Array.from({ length: Math.round((f1 - f0) / step) + 1 }, (_, i) => { const e = queenEdge(m, f0 + i * step); return [0, 3, 6, 8].flatMap((k) => { const [x, y] = st.at(e[k]); return [Math.round((x - c.ax) * 5) / 10, Math.round((y - c.ay) * 5) / 10]; }); });
+    }) };
+  }
+}
 const [mode, what, sideN, dir] = process.argv.slice(2);
 if (mode === 'paint') {
   paintWithoutCanvas();
@@ -188,14 +202,19 @@ function join(whats: string, group: string, from: string): string {
   for (const l of sides[0].lists) lists[l.name] = { at: names.indexOf(l.name), n: l.n, fps: 30, ...(l.hit !== undefined ? { hit: Math.round((l.hit / 30) * 1000) / 1000, hit_picture: l.hit } : {}), ...(l.loop !== undefined ? { loop: Math.round((l.loop / 30) * 1000) / 1000 } : {}), ...(l.next !== undefined ? { next: Math.round((l.next / 30) * 1000) / 1000 } : {}), ...(tips[l.name].tip[0]?.length ? tips[l.name] : {}) };
   // THE CROWN: for none to five of her dead, the list of colours with so many of its bones alight (the middle one first, then outward)
   const halo = LOOKS.includes(whats) ? { inks_by_dead: [0, 1, 2, 3, 4, 5].map((k) => { const o = [...slots]; for (let i = 0; i < k; i++) CROWN[i].forEach(([r, g, b], t) => { const v = n.get((r << 16) | (g << 8) | b); if (v !== undefined) o[v] = hex((CROWN_LIT[t][0] << 16) | (CROWN_LIT[t][1] << 8) | CROWN_LIT[t][2]); }); return o; }) } : {};
+  if (whats === 'plain') sweeps({ lists: lists as Record<string, object> });
   const json = JSON.stringify({ group, sheets: [], frames: [], parts, keys: [{ cls: 'necromancer', place: 'dungeon', vet: false, lens, at: [] }], packs, lists, names: Object.fromEntries(names.map((m, i) => [m, i])), inks: slots, ...halo });
   writeFileSync(`${DIR}${group}.json`, json);
   const mb = (v: number): string => (v / 1048576).toFixed(2);
   return `${group}: ${parts.length} pictures, ${packs.length} sheets, ${all.length} colours; ${mb(bytes)} MB of pictures and ${mb(json.length)} MB of numbers on disk; ${mb(dots)} MB if every sheet were in memory, ${mb(fight)} for her fight from all eight sides, the biggest sheet ${mb(most)}`;
 }
 if (mode === 'join') {
+  paintWithoutCanvas();
   const from = what;
   for (const f of readdirSync(DIR)) if (/^necromancer_anew.*\.(png|json)$/.test(f) && !f.includes('_scythe-')) unlinkSync(DIR + f);
   const have = (w: string): boolean => SIDES.every((_, s) => readdirSync(from).includes(`${w}-${s}.gz`));
   for (const [w, g] of [['plain', 'necromancer_anew'], ['thorn', 'necromancer_anew-thorn'], ['moon', 'necromancer_anew-moon'], ['spine', 'necromancer_anew-spine'], ['dead', 'necromancer_anew_dead'], ['small', 'necromancer_anew_small'], ['giant', 'necromancer_anew_giant'], ['wheel', 'necromancer_anew_wheel']]) if (have(w)) console.log(join(w, g, from));
 }
+
+// (the sweeps alone, laid anew into what is baked: `npx tsx tools/heroes6_queen_bake.ts sweeps`)
+if (mode === 'sweeps') { paintWithoutCanvas(); const f = `${DIR}necromancer_anew.json`, j = JSON.parse(readFileSync(f, 'utf8')); sweeps(j); writeFileSync(f, JSON.stringify(j)); console.log('swept'); }
