@@ -34,7 +34,16 @@ func run(main, hero, d: String) -> void:
 		"moves":
 			await _moves()
 		"fight":
+			var ears = null
+			var f0 := Engine.get_process_frames()
+			if M._arg("soundlog") != "":
+				ears = preload("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_process_frames())
+				ears.boss = boss
 			await _fight()
+			if ears != null:
+				ears.write(M._arg("soundlog"))
+				print("PRINCESSFIGHT SOUNDS %d, from frame %d on; asked for and not heard %s" % [ears.log.size(), f0, ears.unheard])
+			print("PRINCESSFIGHT made %s struck %s" % [boss.h2.made if is_instance_valid(boss) else "", boss.h2.struck if is_instance_valid(boss) else ""])
 
 
 ## Whether (`p`) will be struck within `soon` seconds by what she and her birds are at.
@@ -136,3 +145,53 @@ func _moves() -> void:
 				t += M.get_process_delta_time()
 			await _snap("end_%d" % roundi(T * 10))
 	print("PRINCESSFIGHT MOVES done")
+
+
+## He plays it as one who has understood it, at the picture's left or right of her: the bird that comes round to his blade while they are closed round her, and she
+## herself while they are away.
+func _play() -> void:
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	var p: Vector2 = h.world
+	var B = boss.h2
+	_n += 1
+	if _hot(p, 0.42 if posmod(_n / 80, 4) > 0 else 0.1):
+		var best := Vector2.ZERO
+		var best_d := INF
+		for i in 16:
+			var w := Vector2.from_angle(i * TAU / 16.0)
+			for k in range(1, 10):
+				var q := p + w * 0.3 * k
+				if not M.map.walkable(floori(q.x), floori(q.y)):
+					break
+				if not _hot(q, 0.5):
+					if 0.3 * k < best_d:
+						best_d = 0.3 * k
+						best = w
+					break
+		if best != Vector2.ZERO:
+			_go(best)
+			return
+	var side := Vector2(1.0, -1.0).normalized() if p.x - p.y > boss.world.x - boss.world.y else Vector2(-1.0, 1.0).normalized()
+	var to: Vector2 = boss.world - p
+	# (a bird between him and her?)
+	var bird = null
+	for s in B.birds():
+		if s.h2.in_ring() and Geometry2D.get_closest_point_to_segment(s.world, p, boss.world).distance_to(s.world) < 0.8 and (bird == null or s.world.distance_to(p) < bird.world.distance_to(p)):
+			bird = s
+	var closed: bool = B.plan == "ring" and bird != null
+	if not B.reachable(boss):
+		h._turn(to.normalized())
+		var off: Vector2 = boss.world + side * 3.4 - p
+		_go(off if off.length() > 0.5 else Vector2.ZERO)
+		return
+	var goal: Vector2 = boss.world + side * (3.45 if closed else 1.35)
+	var foe = bird if closed else boss
+	var d: Vector2 = foe.world - p
+	h._turn(d.normalized())
+	if (goal - p).length() > (0.35 if closed else 0.3) and not (d.length() < 1.5 and not closed):
+		if not _hot(p + (goal - p).normalized() * 0.6, 0.35):
+			_go(goal - p)
+	if d.length() < (1.55 if closed else 1.6):
+		_go(Vector2.ZERO)
+		h.auto_attack = true

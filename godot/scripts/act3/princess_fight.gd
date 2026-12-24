@@ -16,6 +16,9 @@ const PSwan := preload("res://scripts/act3/pswan.gd")
 const FlockFx := preload("res://scripts/princess_flock_fx.gd")
 
 const N := 11
+## (her life, of what the floor gives her)
+const LIFE := 2.6
+const HELD := {"carry": 0.24, "hush": 0.1}
 const R := 2.45
 const ROUND := 4.5
 ## (her glide between moves: how near and how far she likes him, tiles; her hover, seconds)
@@ -32,7 +35,7 @@ const ACTS2 := [
 	{"id": "princess:spear", "clip": "point", "long": 0.86, "hit": 0.3, "dmg": 0.32, "cooldown": 0.0, "first": 0.0, "after": 0.75, "near": 0.0, "far": 15.0},
 	{"id": "princess:lash", "clip": "attack", "long": 1.6, "hit": 24.0 / 30.0, "dmg": 0.5, "cooldown": 6.0, "first": 3.0, "after": 0.4, "near": 0.0, "far": 7.4},
 	{"id": "princess:burst", "clip": "eleven", "long": 1.85, "hit": 1.0, "dmg": 0.42, "cooldown": 15.0, "first": 5.0, "after": 0.9, "near": 0.0, "far": 7.0},
-	{"id": "princess:arrow", "clip": "eleven", "long": 1.85, "hit": 0.97, "dmg": 0.5, "cooldown": 24.0, "first": 13.0, "after": 0.2, "near": 0.0, "far": 15.0},
+	{"id": "princess:arrow", "clip": "eleven", "long": 1.85, "hit": 0.97, "dmg": 0.5, "cooldown": 24.0, "first": 11.0, "after": 0.2, "near": 0.0, "far": 15.0},
 	{"id": "princess:carry", "clip": "carried", "long": 60.0, "hit": 1.0, "dmg": 0.5, "cooldown": 25.0, "first": 0.0, "after": 0.5, "near": 0.0, "far": 12.0},
 	{"id": "princess:hush", "clip": "vow", "long": 1.33, "hit": 0.5, "dmg": 0.0, "cooldown": 19.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 15.0},
 	{"id": "princess:gone", "clip": "vow", "long": 1.5, "hit": 1.5, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0, "forced": true},
@@ -78,6 +81,7 @@ var _clock := 0.0
 var _carry := {}
 var _arrow := {}
 var _pull_next := -1
+var _cried := -9.0
 var _next := -1
 ## (for the checks: how often each move was made and how often it struck)
 var made := {}
@@ -96,10 +100,53 @@ func _id() -> String:
 	return str(ACTS2[act["i"]]["id"]) if act != null else ""
 
 
+# --- how it sounds ---
+
+## HER FIGHT'S SOUNDS, each behind a name of its own (HELPERS.md section 14): borrowed from the game until hers are made (a file named <name>_1.mp3 laid in
+## assets/sound is played instead at once). [the borrowed takes, decibels, pitch]. Wings, feathers, hissing: nothing of wood, bone or metal.
+const SOUNDS := {
+	"pswan_hiss": [["swan_aggro_2"], -13.0, 0.8],
+	"pswan_dart": [["gust_1", "gust_2"], -1.0, 0.85],
+	"pswan_wing": [["stagger_hit_1"], -5.0, 0.9],
+	"pswan_down": [["swan_death_1"], -5.0, 0.9],
+	"pswan_struck": [["owl_ruffle_1"], -9.0, 1.0],
+	"pswan_rear": [["swan_aggro_1"], -13.0, 0.68],
+	"pswan_burst": [["f11_pigeons_1"], 2.0, 0.78],
+	"pswan_off": [["f11_pigeons_2"], -2.0, 0.85],
+	"pswan_wind": [["eyrie_wind_1"], 0.0, 1.35],
+	"pswan_vee": [["quill_swoop_1"], 0.0, 0.62],
+	"pswan_lift": [["f11_pigeons_2"], -1.0, 0.7],
+	"pswan_swing": [["gust_2"], 0.0, 0.62],
+	"pswan_fall": [["heavyKick_1"], -4.0, 0.8],
+	"pswan_hush": [["reap_spirit_1"], -7.0, 0.75],
+	"pswan_heads": [["owl_ruffle_1"], -9.0, 0.7],
+	"pswan_rise": [["foe_lunge_1"], 3.0, 0.75],
+	"pswan_mourn": [["swan_death_1"], -5.0, 0.62],
+}
+
+static func borrow(sfx) -> void:
+	for n in SOUNDS:
+		if sfx._takes_of(n).is_empty():
+			sfx._takes[n] = SOUNDS[n][0].map(func(f): return load("%s%s.mp3" % [sfx.DIR, f]))
+
+
+static func cry(m, name: String, _vol := 1.0) -> void:
+	var sfx = m.mgr.sfx
+	borrow(sfx)
+	var n: int = sfx.played.get(name, 0)
+	sfx.play(name, SOUNDS[name][1])
+	if int(sfx.played.get(name, 0)) > n:
+		sfx.last_player.pitch_scale *= float(SOUNDS[name][2])
+
+
 # --- the flock ---
 
 func spawned(m) -> void:
 	me = m
+	if not m.has_meta("pf_life"):
+		m.set_meta("pf_life", true)
+		m.max_life = roundf(m.max_life * LIFE)
+		m.life = roundf(m.life * LIFE)
 	a1 = {"hx": m.world.x, "hy": m.world.y, "ph": 1, "sd": 1, "hv": 0.4, "re": 0.0}
 
 
@@ -157,18 +204,28 @@ func up_birds() -> Array:
 
 
 func one_down(s) -> void:
-	sound(me, "pswan_down", 0.7)
+	cry(me, "pswan_down", 0.7)
 	if fx != null and is_instance_valid(fx):
 		fx.burst(s.world, 14, 1.0)
 
 
-## WHAT IS A GOOD BLOW OF HIS: half of what sits a bird down. His first move's own blow, the slow heroes' whole, the quick ones' two thirds of it.
+## WHAT IS A GOOD BLOW OF HIS: the mean of those he has lately landed on her and hers (what he burns and poisons with aside: too small to count).
+var _mean := 0.0
+
+
 func good_blow() -> float:
-	var h = me.mgr.hero
-	var r: Dictionary = h.loadout.r(0)
-	var b: Array = h.base_for(str(r["element"]))
-	var tap: float = (float(b[0]) + float(b[1])) / 2.0 * float(r["dmg_mult"]) * (1.0 + float(h.stats["dmg_pct"]) / 100.0)
-	return maxf(1.0, tap * (1.0 if str(h.cls) in ["warrior", "mage"] else 1.5) * 0.9)
+	return maxf(1.0, _mean)
+
+
+## How much of what sits a bird down one blow of his is: half, a slow hero's; a third, a quick one's; a great one all of it.
+func weigh(took: float) -> float:
+	if _mean > 0.0 and took < _mean * 0.18:
+		return 0.0
+	# (a whirl's or a rain's many small ones do not make a small one a good one)
+	_mean = took if _mean <= 0.0 else lerpf(_mean, minf(took, _mean * 2.5), 0.25 if took > _mean else 0.02)
+	var k := took / _mean
+	var one: float = 0.5 if str(me.mgr.hero.cls) in ["warrior", "mage"] else 0.334
+	return 1.0 if k >= 2.2 else one * clampf(k, 0.3, 1.35)
 
 
 ## A swan's blow on him is hers, for her profile, the checks and the count.
@@ -179,7 +236,7 @@ func swan_blow(m, hero, move: String) -> void:
 	m.harm_hero(hero, m._roll() * float(a[move]))
 	m.fear_move = ""
 	hero.kick(2.0)
-	sound(m, "pswan_wing", 0.8)
+	cry(m, "pswan_wing", 0.8)
 
 
 func wing_ready() -> bool:
@@ -259,6 +316,9 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		if int(a1.get("gk", 0)) == 1 or mode != "stand":
 			_settle()
 		return false
+	# (while they are away and coming she stands and waits for them, a hand up; behind them she comes)
+	if plan == "arrow" and (_arrow.is_empty() or plan_t - float(_arrow["t"]) < float(ARROW["wind"]) + 1.3):
+		return _hover(m, dt, hero)
 	return _glide(m, dt, hero)
 
 
@@ -322,13 +382,13 @@ func can(m, a: Dictionary, dist: float, _los: bool) -> bool:
 		"princess:lash":
 			return _far_t > float(FAR_OFF["secs"])
 		"princess:burst":
-			return _clock - _great > 5.0 and n >= 6 and dist < 6.0
+			return _clock - _great > 5.0 and n >= 5 and dist < 6.0
 		"princess:arrow":
-			return _clock - _great > 5.0 and n >= 7
+			return _clock - _great > 5.0 and n >= 5
 		"princess:carry":
-			return _clock - _great > 4.0 and n >= 6 and life <= 0.5
+			return _clock - _great > (1.5 if int(made.get("carry", 0)) == 0 else 4.0) and n >= 3 and life <= 0.5
 		"princess:hush":
-			return _clock - _great > 4.0 and life <= 1.0 / 3.0 and up_birds().size() >= 4
+			return _clock - _great > (1.5 if int(made.get("hush", 0)) == 0 else 4.0) and life <= 1.0 / 3.0 and up_birds().size() >= 3
 	return true
 
 
@@ -341,13 +401,13 @@ func start(m, a: Dictionary, hero) -> void:
 	_next = -1
 	match short:
 		"spear":
-			sound(m, "pswan_hiss", 0.5)
+			cry(m, "pswan_hiss", 0.5)
 		"burst":
 			_plan("burst")
 			for s in birds():
 				if s.h2.doing != "dazed":
 					s.h2.order("rear")
-			sound(m, "pswan_rear", 0.9)
+			cry(m, "pswan_rear", 0.9)
 		"arrow":
 			_plan("arrow")
 			_arrow = {}
@@ -366,12 +426,12 @@ func start(m, a: Dictionary, hero) -> void:
 			for s in birds():
 				if s.h2.doing != "dazed":
 					s.h2.order("haul")
-			sound(m, "pswan_lift", 0.9)
+			cry(m, "pswan_lift", 0.9)
 		"hush":
 			_plan("hush")
 			spot = Vector2.INF
 			_watch(m, hero)
-			sound(m, "pswan_hush", 0.8)
+			cry(m, "pswan_hush", 0.8)
 		"gone":
 			pass
 		"rise":
@@ -379,9 +439,9 @@ func start(m, a: Dictionary, hero) -> void:
 			_face_to(m, hero.world)
 			if fx != null:
 				fx.burst(m.world, 40, 1.6)
-			sound(m, "pswan_rise", 1.0)
+			cry(m, "pswan_rise", 1.0)
 		"down":
-			sound(m, "pswan_fall", 1.0)
+			cry(m, "pswan_fall", 1.0)
 			hero.kick(3.0)
 		"ride":
 			_plan("ride")
@@ -402,17 +462,25 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			if crossed(t0, t1, SPEAR_GO):
 				_throw(m, hero)
 		"burst":
+			# (the one nearest him has turned to where he stands, a third of a second before: that is where it goes)
+			if crossed(t0, t1, float(BURST["out"]) - 0.35):
+				var near = null
+				for s in birds():
+					if s.h2.doing == "rear" and (near == null or s.world.distance_to(hero.world) < near.world.distance_to(hero.world)):
+						near = s
+				if near != null and near.world.distance_to(hero.world) > 0.2:
+					near.h2.o["at"] = (hero.world - near.world).normalized()
 			if crossed(t0, t1, float(BURST["out"])):
 				for s in birds():
 					if s.h2.doing == "rear":
-						s.h2.order("rush", {"way": (s.world - m.world).normalized()})
+						s.h2.order("rush", {"way": s.h2.o.get("at", (s.world - m.world).normalized())})
 				if fx != null:
 					fx.burst(m.world, 26, 2.6)
 				hero.kick(2.0)
-				sound(m, "pswan_burst", 1.0)
+				cry(m, "pswan_burst", 1.0)
 		"arrow":
 			if crossed(t0, t1, float(a["hit"])):
-				sound(m, "pswan_off", 0.9)
+				cry(m, "pswan_off", 0.9)
 		"carry":
 			_carried(m, dt, t0, t1, hero)
 		"hush":
@@ -518,7 +586,7 @@ func _throw(m, hero) -> void:
 		at = hero.world + hero_v.limit_length(5.0) * minf(0.5, from.distance_to(at) / float(PSwan.SPEAR["speed"])) * 0.8
 	var way := (at - from).normalized() if at.distance_to(from) > 0.1 else to
 	best.h2.order("spear", {"from": from, "to": at + way * float(PSwan.SPEAR["over"]), "side": 1.0 if randf() < 0.5 else -1.0})
-	sound(m, "pswan_dart", 0.9)
+	cry(m, "pswan_dart", 0.9)
 
 
 # --- 3, the arrowhead ---
@@ -530,9 +598,12 @@ func _arrow_goes(m, _dt: float) -> void:
 	if plan_t >= t_wind and _arrow.is_empty():
 		var w: Vector2 = (hero.world - m.world).normalized() if hero.world.distance_to(m.world) > 0.5 else m.face
 		var aside: float = float(ARROW["aside"]) * (1.0 if randf() < 0.5 else -1.0)
-		var o: Vector2 = hero.world + w.orthogonal() * aside
+		# (where he will be as they come: one who walks up to her will stand before her)
+		var d: float = hero.world.distance_to(m.world)
+		var will: Vector2 = hero.world + (w * -1.0 * clampf(d - 1.5, 0.0, 3.0) if hero_v.dot(-w) > 0.8 else hero_v * 0.25)
+		var o: Vector2 = will + w.orthogonal() * aside
 		_arrow = {"way": w, "o": o, "at": o - w * float(ARROW["back"]), "t": plan_t, "flown": false}
-		sound(m, "pswan_wind", 0.8)
+		cry(m, "pswan_wind", 0.8)
 	if _arrow.is_empty():
 		return
 	var since: float = plan_t - float(_arrow["t"])
@@ -548,7 +619,7 @@ func _arrow_goes(m, _dt: float) -> void:
 			else:
 				var n := (k + 1) / 2
 				s.h2.order("vee", {"way": _arrow["way"], "at": _arrow["at"], "side": (1.5 + 0.68 + 1.12 * (n - 1)) * (1.0 if k % 2 == 0 else -1.0), "behind": 0.9 * n, "speed": ARROW["speed"], "far": far})
-		sound(m, "pswan_vee", 1.0)
+		cry(m, "pswan_vee", 1.0)
 	if since > float(ARROW["wind"]) + 2.2 + float(ARROW["alone"]) - 1.4:
 		_home()
 
@@ -604,7 +675,7 @@ func _carried(m, dt: float, t0: float, t1: float, hero) -> void:
 		while k > 0.3 and not _on_mask(m.mgr.map, gr["mask"], m.world.lerp(goal, k)):
 			k -= 0.05
 		_carry["to"] = m.world.lerp(goal, k)
-		sound(m, "pswan_swing", 0.8)
+		cry(m, "pswan_swing", 0.8)
 	var u := clampf((t1 - up - n * S) / S, 0.0, 1.0)
 	var s := 0.5 - 0.5 * cos(PI * u)
 	m.world = (_carry["from"] as Vector2).lerp(_carry["to"], s)
@@ -623,7 +694,7 @@ func _carried(m, dt: float, t0: float, t1: float, hero) -> void:
 	# (each good blow and one bird lets go)
 	if m.life < _life:
 		var was := hung
-		hung += minf(1.0, (_life - m.life) / good_blow())
+		hung += clampf(weigh(_life - m.life) * 2.0, 0.0, 1.0)
 		_life = m.life
 		if floori(hung) > floori(was):
 			var held := birds().filter(func(q): return q.h2.doing == "haul")
@@ -668,7 +739,7 @@ func _gone(m, t0: float, t1: float, hero) -> void:
 				break
 		spot_t = 0.0
 		m.world = spot
-		sound(m, "pswan_heads", 0.6)
+		cry(m, "pswan_heads", 0.6)
 
 
 # --- 7, beside the horse ---
@@ -703,7 +774,13 @@ func lift(_m) -> float:
 
 
 func life_floor(_m) -> float:
-	return 1.0 if riding() else 0.0
+	# (none of the fight is skipped, however hard he strikes: she is not brought under a quarter before they have carried her once, nor to her end before the dark)
+	var least := 1.0 if riding() else 0.0
+	if int(made.get("carry", 0)) == 0:
+		least = maxf(least, _m.max_life * float(HELD["carry"]))
+	elif int(made.get("hush", 0)) == 0:
+		least = maxf(least, _m.max_life * float(HELD["hush"]))
+	return least
 
 
 func reachable(m) -> bool:
@@ -716,9 +793,28 @@ func aloft(m) -> bool:
 	return hang > 2.0 or _id() == "princess:gone" or super.aloft(m)
 
 
+## WHOEVER STANDS IN THE WAY TAKES IT: with a bird of the ring between him and her, nothing of his reaches her, a whirl or a blast no more than a blade or an arrow
+## (what flies has met the bird itself: monster.gd absorbs).
+func absorbs(m) -> bool:
+	if m.dead:
+		return false
+	# (they run beside her steed as it goes round: what is meant for her meets them. When it springs at him it leaves them behind: there she is open.)
+	if riding() and int(a1.get("rn", 0)) < int(RIDE["laps"]) and birds().any(func(q): return q.h2.doing == "ride"):
+		return true
+	if plan != "ring":
+		return false
+	var h: Vector2 = m.mgr.hero.world
+	for s in birds():
+		if s.h2.in_ring() and s.world.distance_to(h) < m.world.distance_to(h) + 0.2 and Geometry2D.get_closest_point_to_segment(s.world, h, m.world).distance_to(s.world) < 0.78:
+			return true
+	return false
+
+
 ## (struck, she does not cry out: what she wears is feathers)
 func hurt_voice(m, _dmg: float, _crit: bool) -> void:
-	m.mgr.voice("pswan_struck", 0.5, -9.0)
+	if _clock - _cried > 1.4:
+		_cried = _clock
+		cry(m, "pswan_struck")
 
 
 ## (how long her end is: what she drops waits for it: monster.gd _die)
@@ -742,7 +838,7 @@ func died(m) -> void:
 		s.h2.order("mourn", {"at": m.world + Vector2.from_angle(a) * (1.12 + 0.22 * (k % 2)), "come": 0.95 + 0.04 * k, "lay": 2.15 + 0.05 * k, "go": 3.35 + 0.19 * k, "away": Vector2(-0.35, -1.0).normalized().rotated(randf_range(-0.35, 0.35))})
 	if fx != null and is_instance_valid(fx):
 		fx.ends(m.world)
-	sound(m, "pswan_mourn", 0.8)
+	cry(m, "pswan_mourn", 0.8)
 
 
 ## What of her pictures is held (princess_anew.gd hold): her stand and glide from where she is seen and either side; the moves she may make next, from here.

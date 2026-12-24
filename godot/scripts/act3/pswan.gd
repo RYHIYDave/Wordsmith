@@ -32,6 +32,7 @@ var beat := 0.0
 ## (what the order said: from, to, way, wait, ...)
 var o := {}
 var hit := false
+var _hit_t := 99.0
 var _life := -1.0
 var _shade: Node2D = null
 
@@ -73,8 +74,11 @@ func life_floor(m) -> float:
 	_life = m.life
 	if doing == "dazed" or boss == null or not is_instance_valid(boss):
 		return 1.0
-	points += took / boss.h2.good_blow() * 0.5
-	if points >= 0.98:
+	if t - _hit_t < 0.4 and _hit_t <= t:
+		return 1.0
+	_hit_t = t
+	points += boss.h2.weigh(took)
+	if points >= 0.95:
 		daze(m)
 	return 1.0
 
@@ -93,6 +97,7 @@ func order(next: String, more := {}) -> void:
 		return
 	doing = next
 	t = 0.0
+	_hit_t = 99.0
 	o = more
 	hit = false
 
@@ -133,7 +138,8 @@ func step(m, dt: float, hero) -> void:
 			if t > 0.57:
 				_play("dazed")
 			if t >= DAZED:
-				doing = "ring"
+				# (up again: to its place, or into what the others are at)
+				doing = {"ring": "ring", "ride": "ride"}.get(B.plan, "walk")
 				t = 0.0
 				points = 0.0
 		"ring":
@@ -153,6 +159,11 @@ func step(m, dt: float, hero) -> void:
 			var out: Vector2 = (m.world - c).normalized()
 			m.face = m.face.slerp(out, minf(1.0, dt * 9.0)).normalized()
 			_play("rear")
+			# (they press in on her as they rear up: from there it goes out through whoever stands with her too)
+			if t > 0.35 and m.world.distance_to(c) > 1.45:
+				m.world -= out * 2.6 * dt
+			if o.has("at"):
+				m.face = m.face.slerp((o["at"] as Vector2), minf(1.0, dt * 16.0)).normalized()
 			_wing_blow(m, hero, c)
 		"rush":
 			var w: Vector2 = o["way"]
