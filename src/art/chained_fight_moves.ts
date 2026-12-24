@@ -24,6 +24,8 @@ const elbows = (p: P, l: V3, r: V3): P => CO_KIT.coElbows(p, l, r);
 // --- the poses, as the page has them ---------------------------------------------------------------------------------------------------------------------
 const RUN: P = { ...G0, px: 16, pz: -20, pitch: 44, bend: 16, twist: -16, yaw: 6, hunch: 8, faceUp: 6, lhIn: 1, lhx: 58, lhy: 8, lhz: 6, rhIn: 1, rhx: 30, rhy: -16, rhz: -34, ...feet(50, 2, -8, 6, -42, 0, 62, 12) };
 const RUN2: P = { ...RUN, twist: 14, yaw: -6, lhx: 28, lhy: 18, lhz: -34, rhx: 56, rhy: -8, rhz: 4, ...feet(-42, 0, 62, 12, 50, -2, -8, 6) };
+/** (on his back at the chain's end, his left hand's fingers in the collar, hauling at it: `out` how far he has it from his throat) */
+const claw = (out: number, up: number, turn = 0): P => ({ ...BACK, lhIn: 0, lhx: out - 6, lhy: -19, lhz: up - 2, faceTurn: turn, faceUp: 74 + (out - 16), bend: 6 + (out - 16) * 0.5, rhz: 22 - (out - 16) });
 const YANK: P = { ...G0, px: 20, pz: 6, pitch: -62, bend: -16, twist: 12, faceUp: 58, lhIn: 1, lhx: 34, lhy: 34, lhz: 36, rhIn: 1, rhx: 44, rhy: -28, rhz: 18, ...feet(74, 6, -34, 62, 92, -2, -46, 38), lkUp: 30, rkUp: 30 };
 const BACK: P = { ...G0, px: -4, pz: -61, pitch: -86, bend: 6, faceUp: 74, lhIn: 1, lhx: -20, lhy: 56, lhz: -6, rhIn: 1, rhx: 8, rhy: -40, rhz: 22, ...feet(46, 6, 0, 0, 74, 8, -60, 6), lkUp: 60, rkUp: 40 };
 const GETUP: P = { ...G0, px: -4, pz: -48, pitch: 8, bend: 40, faceUp: -10, lhIn: 1, lhx: 8, lhy: 34, lhz: -30, rhIn: 1, rhx: 4, rhy: -34, rhz: -30, ...feet(26, 4, 0, 0, 2, -4, 30, 0), lkUp: 40, rkUp: 10 };
@@ -136,8 +138,8 @@ function common(free: Free): CaMove[] {
   if (free < 2) list.push(
     move(free, 'charge', 0.5, [[0, RUN], [0.125, { ...RUN, pz: -12 }], [0.25, RUN2], [0.375, { ...RUN2, pz: -12 }], [0.5, RUN]], { fps: 16, loop: true, x: () => ({ eyes: e + 0.3, curlL: 0.1, curlR: 0.15, roar: 0.8 }) }),
     // THE END OF THE CHAIN: his neck stops, the rest of him goes on; on his back; up again
-    move(free, 'yank', 2.8, [[0, RUN], [0.1, YANK, 'out'], [0.2, { ...YANK, pz: 8 }], [0.36, BACK, 'in'], [0.46, { ...BACK, pz: -56, bend: 0 }, 'out'], [0.56, BACK], [1.2, { ...BACK, faceTurn: 14, rhz: 6 }], [1.7, { ...BACK, faceTurn: -14, rhz: 20 }], [2.1, { ...BACK, bend: 24, faceUp: 40 }], [2.35, GETUP], [2.8, null]],
-      { after: 'charge', x: (t) => ({ eyes: t < 0.36 ? 1.6 : 0.5 + 0.8 * ramp(t, 2, 2.6), curlL: 0.1, curlR: 0.2, roar: 1 - ramp(t, 0.3, 0.6) }), as: every([9, 29, 5], [30, 41, 2]) }),
+    move(free, 'yank', 2.8, [[0, RUN], [0.1, YANK, 'out'], [0.2, { ...YANK, pz: 8 }], [0.36, BACK, 'in'], [0.46, { ...BACK, pz: -56, bend: 0 }, 'out'], [0.56, BACK], [0.84, claw(16, -3)], [1.0, claw(25, -9, -10)], [1.14, claw(16, -3, 10)], [1.36, claw(26, -11, 14)], [1.5, claw(16, -4, -8)], [1.76, claw(27, -12, -14)], [1.92, claw(17, -3)], [2.1, { ...claw(20, -5), bend: 24, faceUp: 40 }], [2.35, GETUP], [2.8, null]],
+      { after: 'charge', x: (t) => ({ eyes: t < 0.36 ? 1.6 : 0.5 + 0.8 * ramp(t, 2, 2.6), curlL: 0.1 + 0.85 * ramp(t, 0.7, 0.9) - 0.7 * ramp(t, 2.1, 2.3), curlR: 0.2, roar: 1 - ramp(t, 0.3, 0.6) + 0.7 * ramp(t, 0.9, 1.1) * (1 - ramp(t, 1.8, 2)) }), as: every([9, 29, 5], [30, 41, 2]) }),
     move(free, 'bound', 0.9, [[0, BOUND], [0.45, BOUND2], [0.9, BOUND]], { fps: 80 / 9, loop: true, x: () => ({ eyes: 1.2, curlL: 0.1, curlR: 0.1, roar: 0.6 }) }),
     // ROUND THE POST: the chain taken over his shoulder; then he runs, leant out on the end of it
     move(free, 'gather', 0.8, [[0, null], [0.3, GATHER], [0.6, { ...GATHER, pz: -24, twist: -40 }], [0.8, ROUND, 'in']], { open: true, x: () => ({ eyes: e, curlL: 1, curlR: 1, roar: 0.4 }), as: every([4, 9, 2]) }),

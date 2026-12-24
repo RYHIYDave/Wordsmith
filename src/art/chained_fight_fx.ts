@@ -35,6 +35,16 @@ export function paintGreat(w: number, broad: boolean, hot: boolean): Pic {
   edge(dr.px, '#0c0a1c');
   return { px: dr.px, ax: size, ay: size };
 }
+/** A link of THE SWEEP's chain, a third thicker than his loose chain's elsewhere, its upper edge lit: seen coming over the dark floor. */
+export function paintSweep(w: number, broad: boolean): Pic {
+  const bk = stage('front', 0, 0, { w: 8, h: 8 }).back, a = (w / WAYS) * Math.PI, ca = Math.cos(a), sa = Math.sin(a), of = (x: number, y: number): V3 => norm([bk[0][0] * x + bk[0][1] * y, bk[1][0] * x + bk[1][1] * y, bk[2][0] * x + bk[2][1] * y]), t = of(ca, sa), s = of(-sa, ca), eye = cross(t, s), size = 12, W = size * 2 + 1, b = new Solid7();
+  b.fire = HOT7;
+  link(b, 's', b.stuff({ ramp: IRON7, gain: 1.7, lift: 0.1, edge: true, gloss: 0.93, shine: 2.4, takes: 0.9, bold: 1.2 }), [0, 0, 0], t, broad ? eye : norm(add(s, mul(eye, 0.35))), 13.2, 8.8, 1.9);
+  const { px } = paint7(b, stage('front', size, size, { w: W, h: W }), [], W, W, null), d = px.d;
+  for (let x = 0; x < W; x++) for (let y = 0; y < W; y++) { const o = (y * W + x) * 4; if (!d[o + 3]) continue; for (const [k, c] of [[0, [255, 246, 226]], [1, [196, 206, 232]]] as const) { const q = o + k * W * 4; if (d[q + 3]) for (let i = 0; i < 3; i++) d[q + i] = c[i]; } break; }
+  edge(px, '#0c0a1c');
+  return { px, ax: size, ay: size };
+}
 const POST_R = 15, POST_H = 46;
 /** The post, `u` its way up; `cake` how much of the floor is still on it (0: standing in it), `half`: broken off short. */
 function post(b: Solid7, m: M, c: V3, u: V3, to: V3, cake: number, high = POST_H): void {

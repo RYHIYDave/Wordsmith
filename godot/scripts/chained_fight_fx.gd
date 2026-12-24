@@ -9,10 +9,12 @@ const Anew := preload("res://scripts/chained_anew.gd")
 const CoFx := preload("res://scripts/chained_anew_fx.gd")
 const CO := preload("res://scripts/chained.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
+const Cine := preload("res://scripts/boss_cine.gd")
 const DIR := "res://assets/fx/"
 ## (links' own length along a chain, tiles: the great one's, the loose one's; dots to a tile's height)
 const GREAT := 0.46
 const LOOSE := 0.21
+const SWEEP := 0.28
 const UP := 39.19
 const N := 15
 
@@ -110,12 +112,12 @@ func _put(key: String, film: String, i: int, at: Vector2, high := 0.0, deeper :=
 
 ## A chain along points of the hall ([where on the floor, dots up] each): link after link, each a quarter turned from the last. `great`: the heavy one; `hot`: so many
 ## of its first links glow. `solid`: what stands and the chain is wound round: nearer or farther than its middle.
-func _links(key: String, pts: Array, great: bool, hot := 0, deeper := 0.0, neck := false) -> void:
+func _links(key: String, pts: Array, great: bool, hot := 0, deeper := 0.0, neck := false, sweep := false) -> void:
 	var cum := [0.0]
 	for i in range(1, pts.size()):
 		var d: Vector2 = pts[i][0] - pts[i - 1][0]
 		cum.append(cum[-1] + sqrt(d.length_squared() + pow((float(pts[i][1]) - float(pts[i - 1][1])) / UP, 2.0)))
-	var n := clampi(roundi(cum[-1] / (GREAT if great else LOOSE)), 1, 90)
+	var n := clampi(roundi(cum[-1] / (GREAT if great else (SWEEP if sweep else LOOSE))), 1, 90)
 	var i0 := 1
 	for i in n:
 		var ends: Array = []
@@ -131,7 +133,7 @@ func _links(key: String, pts: Array, great: bool, hot := 0, deeper := 0.0, neck 
 		var b: Array = ends[1]
 		var on := Iso.to_screen(b[0].x, b[0].y) - Iso.to_screen(a[0].x, a[0].y) + Vector2(0, -(float(b[1]) - float(a[1])))
 		var w := posmod(roundi(on.angle() / PI * 24.0), 24)
-		var film := ("ghot" if i < hot else "great") if great else ("hot" if i < hot else "link")
+		var film := ("ghot" if i < hot else "great") if great else ("sweep" if sweep else ("hot" if i < hot else "link"))
 		var on_floor: Vector2 = (a[0] as Vector2).lerp(b[0], 0.5)
 		var dp := deeper
 		if neck and on_floor.distance_to(m.world) < 1.1:
@@ -139,12 +141,14 @@ func _links(key: String, pts: Array, great: bool, hot := 0, deeper := 0.0, neck 
 			var f: Vector2 = h.snap(m.face)
 			var lies: Vector2 = on_floor - m.world
 			dp += (-0.1 if f.x + f.y > -0.3 else 0.15) - (lies.x + lies.y) * (1.0 if f.x + f.y > -0.3 or lies.x + lies.y < 0.0 else 0.0)
-		_put("%s%d" % [key, i], film + ("a" if i % 2 == 0 else "b"), w, on_floor, (float(a[1]) + float(b[1])) * 0.5, dp, 1.0, not great)
+		_put("%s%d" % [key, i], film + ("a" if i % 2 == 0 else "b"), w, on_floor, (float(a[1]) + float(b[1])) * 0.5, dp, 1.0, not great and not sweep)
 
 
 # --- EACH FRAME --------------------------------------------------------------------------------------------------------------------------------------------
 
 var _dim := 0.0
+## (where the sweep's chain has just run: warm on the floor for a moment)
+var _glints: Array = []
 
 
 func jerked() -> void:
@@ -174,6 +178,7 @@ func _process(dt: float) -> void:
 	_dim = move_toward(_dim, 1.0 if h.dark > 0.0 else 0.0, dt * (5.0 if h.dark > 0.0 else 2.2))
 	if _dying >= 0.0:
 		_end(dt)
+	_look(dt)
 	_stands(dt)
 	if not _hidden():
 		_chain(dt)
@@ -184,6 +189,34 @@ func _process(dt: float) -> void:
 	_floor.queue_redraw()
 	_night.queue_redraw()
 	_glow.queue_redraw()
+
+
+## THE CAMERA WHILE HIS ARM IS UP (the winding of the sweep, the stone over his head): so far up that his hand is under his name, no farther than MOST; then back.
+## As chained_anew_view.gd does it for the ball, but nothing smaller. Not while a scene has the camera.
+const TALL := 268.0
+const NAME := 58.0
+const MOST := 135.0
+var _up := 0.0
+var _need := 0.0
+func _look(dt: float) -> void:
+	var hero = m.mgr.hero
+	if hero == null or hero._cam == null:
+		return
+	if Cine._on != null and is_instance_valid(Cine._on):
+		_up = 0.0
+		return
+	var act = h.act
+	var his: bool = act != null and not m.dead and hero.alive and (str(act["id"]) == "sweep" and not act.has("drag") and float(act["t"]) < 1.7 or str(act["id"]) == "slam" and float(act["t"]) < 0.95)
+	var was := _up
+	_up = move_toward(_up, 1.0 if his else 0.0, dt / (0.35 if his else 0.6))
+	if _up <= 0.0:
+		if was > 0.0:
+			hero.lean = Vector2.ZERO
+		return
+	if his:
+		var half: float = m.get_viewport().get_visible_rect().size.y / 2.0
+		_need = clampf(m.position.y - TALL - (hero.position.y - 24.0) + half - NAME, -MOST, 0.0)
+	hero.lean = Vector2(0.0, _need * _up * _up * (3.0 - 2.0 * _up))
 
 
 ## (while his entrance has him his iron is his entrance's)
@@ -412,7 +445,7 @@ func _loose() -> void:
 		for i in 9:
 			var u := i / 8.0
 			pts.append([o + Vector2.from_angle(g - s * u * 0.9) * r * u, up + 10.0 * u - 6.0 * u * u])
-		_links("l", pts, false, 0, 0.03)
+		_links("l", pts, false, 0, 0.03, false, true)
 		_put("lh", "hook", posmod(roundi((g - s * 0.2) / TAU * 32.0), 32), pts[8][0], pts[8][1], 0.03, 1.0, true)
 		return
 	if id == "sweep" and act.has("now"):
@@ -433,9 +466,15 @@ func _loose() -> void:
 			var b := 0.0 if act.has("drag") else -s * 0.34 * u * u
 			var z := lerpf(up, 14.0, minf(1.0, u * 3.2)) + (3.0 * sin(u * 30.0 - _t * 46.0) if not act.has("drag") else 0.0)
 			pts.append([o.lerp(m.world, minf(1.0, u * 2.0)) + Vector2.from_angle(g + b) * r * u, z])
-		_links("l", pts, false, 0, 0.0)
+		_links("l", pts, false, 0, 0.0, false, true)
 		_put("lh", "hook", posmod(roundi((g - s * 0.4) / TAU * 32.0), 32), pts[n][0], pts[n][1], 0.03, 1.0, true)
 		if not act.has("drag"):
+			# (it strikes sparks all along where it runs over the stones, and they stay a moment behind it)
+			for i in 9:
+				var u := 0.3 + 0.0875 * i
+				var c: Array = pts[clampi(roundi((u + 0.03 * CoFx._hash(int(_t * 12.0), i)) * n), 0, n)]
+				_put("sq%d" % i, "sparks%d" % (i % 2), int(_t * 26.0 + i * 3) % 7, c[0], 0.0, 0.12, 1.0, true)
+				_glints.append([c[0] - Vector2.from_angle(g + s * PI / 2.0) * 0.15, _t])
 			for i in 4:
 				var u := 0.4 + 0.2 * i
 				var q: Array = pts[roundi(u * n)]
@@ -607,6 +646,11 @@ func _draw_glow() -> void:
 			var o := Iso.to_screen(b["at"].x, b["at"].y)
 			var f := 0.94 + 0.06 * sin(_t * 9.0 + o.x)
 			_glow.draw_texture_rect(Glow.tex(), Rect2(o - Vector2(120, 62) * f, Vector2(240, 124) * f), false, Color(1.0, 0.6, 0.25, 0.26))
+	_glints = _glints.filter(func(q): return _t - float(q[1]) < 0.22)
+	for q in _glints:
+		var a := 1.0 - (_t - float(q[1])) / 0.22
+		var o := Iso.to_screen(q[0].x, q[0].y)
+		_glow.draw_texture_rect(Glow.tex(), Rect2(o - Vector2(26, 13), Vector2(52, 26)), false, Color(1.0, 0.62, 0.28, 0.2 * a))
 	if _dim > 0.0:
 		for q in h.trail:
 			if q == null or not (q is Array):

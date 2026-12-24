@@ -114,6 +114,21 @@ func _met() -> void:
 		await M._wait(0.25)
 
 
+## (`--plain=1`, for a film: no quest's line in the picture, at the top, on the left or over the flask)
+func _plain() -> void:
+	M.loot.msgs.clear()
+	if not M.guide.has_meta("plain"):
+		var g := GDScript.new()
+		g.source_code = "extends \"res://scripts/guide.gd\"\nfunc banner(_seen := true) -> Dictionary:\n\treturn {}\n"
+		g.reload()
+		var new = g.new()
+		for q in M.guide.get_property_list():
+			if int(q["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+				new.set(q["name"], M.guide.get(q["name"]))
+		new.set_meta("plain", true)
+		M.guide = new
+
+
 func _shots() -> void:
 	h.unhurt = true
 	await _ready_him()
@@ -226,6 +241,9 @@ func _go_at_it() -> void:
 		h.world = M._free_near(B.post + Vector2(7.6, 1.0))
 		h._place()
 	h.unhurt = false
+	if M._arg("plain") == "1":
+		_plain.call()
+		M.get_tree().process_frame.connect(_plain)
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 60.0
 	var t := 0.0
 	var life0: float = boss.life

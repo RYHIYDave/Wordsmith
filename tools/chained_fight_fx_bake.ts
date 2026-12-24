@@ -12,6 +12,7 @@ const cells: { name: string; px: Px; ax: number; ay: number }[] = [];
 const every = (name: string, n: number, f: (i: number) => F.Pic, some: number[]): void => { for (let i = 0; i < n; i++) if (!look || some.includes(i)) cells.push({ name, ...f(i) }); };
 every('greata', F.WAYS, (i) => F.paintGreat(i, true, false), [0, 4, 9, 14, 19]); every('greatb', F.WAYS, (i) => F.paintGreat(i, false, false), [0, 4, 9, 14]);
 every('ghota', F.WAYS, (i) => F.paintGreat(i, true, true), [2]); every('ghotb', F.WAYS, (i) => F.paintGreat(i, false, true), [2]);
+every('sweepa', F.WAYS, (i) => F.paintSweep(i, true), [0, 4, 9, 14, 19]); every('sweepb', F.WAYS, (i) => F.paintSweep(i, false), [0, 4, 9, 14]);
 every('post', 1, F.paintPost, [0]);
 for (let s = 0; s < 5; s++) every(`stone${s}`, s ? 24 : 8, (i) => F.paintStone(s, i % 8, i >> 3), s === 4 ? [0, 3, 9, 13, 16] : [1, 12]);
 every('column', 3, F.paintColumn, [0, 1, 2]); every('basket', 1, F.paintBasket, [0]);
