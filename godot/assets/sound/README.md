@@ -645,3 +645,5 @@ high-pass; brought to about the other families' mean loudness (-17 dB the big im
   of the first burn); `talent_take` (inventory.gd, for `equip`); the Cantor's choir (boss_shapes.gd) `choir_rise` (for `boss_roar`
   + `echo`), `choir_copy` and `choir_silent` (for `echo`); the Quarry Golem's `golem_hammer` (for `slam`) and `golem_boulder`
   (act1/qgolem.gd); `chain_snap` (chained.gd); the patients' `patient_rise` and `patient_scream` (act2/patient.gd).
+- THE CHAINED ONE'S NEW FIGHT (chained_fight.gd OWN, behind CHAINED_FIGHT, off): `chained_swing`, `_wind`, `_sweep`, `_round`, `_taut`, `_breath`, `_fall`,
+  `_cage`, `_post`, `_stone`, `_whirl`, made for him; `chained_cry`, `_bellow`, `_last`, `_dark`, `_lit`, `_chip`, his and the floor's older ones made darker.

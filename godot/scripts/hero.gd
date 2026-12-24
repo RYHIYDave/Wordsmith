@@ -2136,7 +2136,7 @@ func _process(dt: float) -> void:
 		if _step_in <= 0.0:
 			_step_in = STEP_EVERY
 			var stp := step_sound()
-			sfx.play(stp, -8.0 + float(STEP_DB.get(stp, 0.0)))
+			sfx.play(stp, -8.0 + float(STEP_DB.get(stp, 0.0)) + preload("res://scripts/chained_anew.gd").steps_db(monsters))
 	elif _act == "":
 		_step_in = 0.0
 		if _landing and int(_t * CLIP_FPS) < art.count(_side, LAND_LIST):

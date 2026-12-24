@@ -474,7 +474,7 @@ func _lash(m, t0: float, t: float, hero) -> void:
 		var h: float = LASH["hits"][i]
 		if t < h - AIM_TILL * rate and (i == 0 or t > float(LASH["hits"][0]) + 0.2):
 			_turn(m, hero)
-		if _at(t0, t, h - 0.1):
+		if _at(t0, t, h - 0.1 - 0.1 * rate):
 			_sound(m, "cf_swing", -5.0)
 		if not _at(t0, t, h):
 			continue
@@ -516,13 +516,15 @@ func _sweep(m, t0: float, t: float, dt: float, hero) -> void:
 		_clip(m, "wind", t)
 		if t < w - 0.12:
 			_turn(m, hero)
+		# (heard before it is seen)
+		if _at(t0, t, w - 0.55):
+			_sound(m, "cf_sweep")
 		return
 	if not act["seen"]:
 		act["seen"] = true
 		# (from the far side of him, so that it is seen coming)
 		act["a"] = (hero.world - m.world).angle() - float(act["s"]) * TAU * float(SWEEP["lead"])
 		act["from"] = m.world
-		_sound(m, "cf_sweep")
 	var u0 := clampf((t0 - w) / float(SWEEP["round"]), 0.0, 1.0)
 	var u := clampf((t - w) / float(SWEEP["round"]), 0.0, 1.0)
 	var s: float = act["s"]
@@ -629,6 +631,8 @@ func _round(m, t0: float, t: float, dt: float, hero) -> void:
 		_puff(m, m.world, 1)
 	if not act["seen"]:
 		act["seen"] = true
+		_sound(m, "cf_grunt")
+	if _at(t0, t, g + 0.45):
 		_sound(m, "cf_round")
 	var d: Vector2 = hero.world - post
 	if hero.alive and _clock - float(act.get("last", -9.0)) > 1.2 and d.length() < float(ROUND["r"]) + float(ROUND["claws"]) and s * wrapf(d.angle() - a0, -PI, PI) >= -0.35 and s * wrapf(d.angle() - float(act["a"]), -PI, PI) <= 0.35 and _swiped <= 0.0:
@@ -774,10 +778,11 @@ func _towed(m, t0: float, t: float, dt: float, hero) -> void:
 		# (he turns to where it shall set out from, and hauls it there)
 		act["a"] = (hero.world - m.world).angle() - float(act["s"]) * 2.2
 		m.face = Vector2.from_angle(act["a"])
+		if _at(t0, t, hv - 0.1):
+			_sound(m, "cf_tow")
 		return
 	if not act["seen"]:
 		act["seen"] = true
-		_sound(m, "cf_tow")
 	var s: float = act["s"]
 	var a0: float = act["a"]
 	act["a"] = a0 + s * TAU * dt / float(TOWED["turn"])
@@ -980,23 +985,29 @@ const SOUND := {
 }
 
 
-## HIS OWN SET: each heard as soon as `<name>_1.mp3` lies in assets/sound, as loud as it was made; till then the borrowed one. ("" with the one before it: that one
-## is both, the grinding and the break.)
+## HIS OWN SET (made for him, the owner's film of 24 Dec 2026; the table: docs/audit/2026-12-24/sounds/chained/HOW.md): [file, dB on what it was made at, pitch]. What was
+## borrowed stays under it, heard only if a file is not there. ("" : that before it is both, the grinding and the break.) The last six are the game's own, made darker.
 const OWN := {
-	"cf_swing": "chained_swing", "cf_wind": "chained_wind", "cf_sweep": "chained_sweep", "cf_wrap": "chained_round", "cf_yank": "chained_taut",
-	"cf_grunt": "chained_breath", "cf_cage": "chained_cage", "cf_tear": "chained_post", "cf_post_out": "", "cf_slam": "chained_stone", "cf_tow": "chained_whirl",
+	"cf_swing": ["chained_swing", 0.0, 1.0], "cf_wind": ["chained_wind", 0.0, 1.0], "cf_sweep": ["chained_sweep", 0.0, 1.0], "cf_wrap": ["chained_round", 0.0, 1.0],
+	"cf_round": ["chained_round", 0.0, 1.0], "cf_yank": ["chained_taut", 0.0, 1.0], "cf_taut": ["chained_taut", -4.4, 1.0], "cf_grunt": ["chained_breath", 0.0, 1.0],
+	"cf_thud": ["chained_fall", 0.0, 1.0], "cf_cage": ["chained_cage", 0.0, 1.0], "cf_tear": ["chained_post", 0.0, 1.0], "cf_post_out": ["", 0.0, 1.0],
+	"cf_slam": ["chained_stone", 0.0, 1.0], "cf_tow": ["chained_whirl", 0.0, 1.0],
+	"cf_pain": ["chained_cry", -7.0, 0.8], "cf_roar": ["chained_bellow", 1.0, 0.85], "cf_end": ["chained_last", 0.0, 0.85], "cf_fire_out": ["chained_dark", -7.0, 1.0],
+	"cf_fire_on": ["chained_lit", -9.0, 0.8], "cf_chip": ["chained_chip", -8.0, 0.8],
 }
 
 
 func _sound(m, name: String, db := 0.0) -> void:
 	if OWN.has(name):
-		var own: String = OWN[name]
-		if own == "" and not m.mgr.sfx._takes_of("chained_post").is_empty():
+		var own: Array = OWN[name]
+		if own[0] == "" and not m.mgr.sfx._takes_of("chained_post").is_empty():
 			return
-		if own != "" and not m.mgr.sfx._takes_of(own).is_empty():
-			m.mgr.sfx.play(own, 0.0)
+		if own[0] != "" and not m.mgr.sfx._takes_of(own[0]).is_empty():
+			m.mgr.sfx.play(own[0], float(own[1]))
+			if float(own[2]) != 1.0 and m.mgr.sfx.last_player != null and is_instance_valid(m.mgr.sfx.last_player):
+				m.mgr.sfx.last_player.pitch_scale = float(own[2])
 			if heard != null:
-				heard.append([_clock, name, own, 0.0, 1.0])
+				heard.append([_clock, name, own[0], float(own[1]), own[2]])
 			return
 	if not SOUND.has(name):
 		return
@@ -1064,7 +1075,7 @@ func hold(m) -> void:
 	var art = m.art
 	if art == null or not art.lazy:
 		return
-	art.keep_ms = 450
+	art.keep_ms = 320
 	art.collect()
 	var side := func(v: Vector2) -> int: return art.side_of(v.x, v.y)[0]
 	var here: int = side.call(m.face)

@@ -37,6 +37,16 @@ static func figure_of(figure: String) -> String:
 	return NAMES[figure] if CHAINED_ANEW and NAMES.has(figure) else figure
 
 
+## While he fights in his new fight the hero's own steps are softer (hero.gd; the table of his sounds: docs/audit/2026-12-24/sounds/chained/HOW.md).
+static func steps_db(monsters) -> float:
+	if not CHAINED_FIGHT or monsters == null:
+		return 0.0
+	for m in monsters.list:
+		if is_instance_valid(m) and m.kind == "chained" and m.boss and not m.dead and m.state != "sleep":
+			return -5.0
+	return 0.0
+
+
 static func is_his(name: String) -> bool:
 	return name.begins_with("chained_anew") or name.begins_with("chained_fight")
 
