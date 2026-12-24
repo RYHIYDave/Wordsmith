@@ -673,7 +673,8 @@ void fragment() {
 		return s
 
 	func _as(s: Sprite2D, spr: Sprite2D) -> void:
-		s.texture = spr.texture
+		# (a packed picture is places in a list: ink.gd)
+		preload("res://scripts/ink.gd").wear(s, spr.texture)
 		s.offset = spr.offset
 		s.flip_h = spr.flip_h
 

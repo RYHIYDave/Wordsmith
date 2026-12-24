@@ -411,7 +411,8 @@ void fragment() {
 		var hs: Sprite2D = hero._sprite
 		lamp.visible = on_him > 0.0 and hs.texture != null and not hs.region_enabled
 		if lamp.visible:
-			lamp.texture = hs.texture
+			# (a packed picture is places in a list: ink.gd)
+			preload("res://scripts/ink.gd").wear(lamp, hs.texture)
 			lamp.offset = hs.offset
 			lamp.scale = hs.scale
 			lamp.position = hero.position + Vector2(0, 0.5)

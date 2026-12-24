@@ -2436,6 +2436,9 @@ func _screen_start() -> void:
 	_turn()
 	get_tree().root.size_changed.connect(fit_screen)
 	get_tree().process_frame.connect(_watch_window)
+	# (a check's: `--unread=1` names any packed picture shown through a material that does not read it: a black box)
+	if _arg("unread") == "1":
+		get_tree().process_frame.connect(_watch_unread)
 	fit_screen()
 
 
@@ -3777,6 +3780,18 @@ func _notification(what: int) -> void:
 ## (the window's size as last fitted to: fit_screen again whenever it changes, maximized, dragged or restored, as the root's own
 ## size_changed does not always say so; looked at every frame, the game held or not (the splash and the start screen hold it))
 var _win_seen := Vector2i.ZERO
+
+
+var _unread_said := {}
+
+
+func _watch_unread() -> void:
+	if Engine.get_process_frames() % 5 != 0 or not is_inside_tree():
+		return
+	for u in preload("res://scripts/ink.gd").unread(get_tree().root):
+		if not _unread_said.has(u):
+			_unread_said[u] = true
+			print("UNREAD ", u)
 
 
 func _watch_window() -> void:

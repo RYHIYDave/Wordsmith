@@ -72,6 +72,7 @@ func _plain() -> void:
 	M.loot.words = {}
 	M.loot.points = 0
 	M.loot.msgs = []
+	M._hud.filmed = true
 	if not M.get_tree().process_frame.is_connected(_quiet):
 		M.get_tree().process_frame.connect(_quiet)
 
@@ -194,6 +195,7 @@ func _boss_part() -> void:
 		stage = 1
 		M.door_fight(M._arg("kind"), M._arg("cls"))
 		return
+	_plain()
 	_said("FROM")
 	_line_for(3.0)
 	var D := preload("res://scripts/boss_door.gd")
