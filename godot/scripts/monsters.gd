@@ -849,7 +849,7 @@ func wake(m: Monster) -> void:
 	# (THE CHAINED RARE: nothing wakes him while his chains hold: chained_rare.gd)
 	if m.chained == 1:
 		return
-	var voice: String = Monster.VOICE.get(m.kind, "")
+	var voice: String = Monster.CityTwo.voice(m.kind, Monster.VOICE.get(m.kind, ""))
 	if m.boss and m.kind == "moth" and Anew.on("moth"):
 		# (the Moth painted anew wakes without a sound: her scream as she dies is the first she ever makes)
 		pass

@@ -91,6 +91,8 @@ static func stands(P, p: Dictionary) -> void:
 	var t: float = p["t"]
 	var at := Vector2(p["x"], p["y"])
 	match str(p["a1"]):
+		"watch:bite" when CityTwo.CITY_TWO_ANEW:
+			pass
 		"watch:bite":
 			# (the flash, the sparks, the stones and the dust thrown up: behind and before one standing at the bite, 30 a second)
 			var k := floori(t * 30.0) if t <= 1.0 else -1
@@ -109,6 +111,8 @@ static func stands(P, p: Dictionary) -> void:
 				elif P.has_film("wa_fly"):
 					var w := WA.lantern_at(p)
 					P._film_one(p, "fx_stand", P._still("wa_fly", "stand", floori(t * 30.0)), Vector2(w.x, w.y), w.x + w.y, false, w.z)
+			elif CityTwo.CITY_TWO_ANEW:
+				CityTwo.oil(P, p, t - float(p["hit"]), at, float(WA.POOL["burn"]), float(WA.POOL["fade"]))
 			else:
 				var s = p.get("fx_stand")
 				if s != null and is_instance_valid(s):
@@ -144,6 +148,8 @@ static func draw(P, p: Dictionary) -> void:
 	var t: float = p["t"]
 	var at := Vector2(p["x"], p["y"])
 	match str(p["a1"]):
+		"watch:bite" when CityTwo.CITY_TWO_ANEW:
+			CityTwo.split(P, at, Vector2(p["fx"], p["fy"]), t, float(WA.CHOP["seen"]))
 		"watch:bite":
 			# (the floor split on along the way he faced, 10 a second)
 			var k := floori(t * 10.0)
@@ -161,7 +167,7 @@ static func draw(P, p: Dictionary) -> void:
 					P._film_pic(P, "wa_mark", "floor", floori(k * 24.0), Iso.to_screen(at.x, at.y))
 					var w := WA.lantern_at(p)
 					P._film_pic(P, "wa_shadow", "floor", roundi(k * 20.0), Iso.to_screen(w.x, w.y))
-			elif P.has_film("wa_oil"):
+			elif P.has_film("wa_oil") and not CityTwo.CITY_TWO_ANEW:
 				P._film_floor("wa_oil", t - float(p["hit"]), at)
 		"scribe:mark":
 			var k := (t - float(SCR.FLICK["mark"])) / (float(p["hit"]) - float(SCR.FLICK["mark"]))

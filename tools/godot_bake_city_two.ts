@@ -10,6 +10,7 @@ import { CT, TWO_COLOURS } from '../src/art/city_two';
 import type { Two } from '../src/art/city_two';
 import { HOUND_COLOURS, HT } from '../src/art/city_hound';
 import { LOOSE } from '../src/art/city_two_loose';
+import { FLOOR, OIL, OIL_ROW, paintOil } from '../src/art/city_two_floor';
 import { rgb, word3 } from '../src/art/cult_light';
 import type { RGB } from '../src/art/cult_light';
 import { encodePng } from './png.mjs';
@@ -26,7 +27,7 @@ if (who === 'lists') {
 }
 if (who === 'loose') {
   const o: Record<string, object> = {};
-  for (const [n, s] of Object.entries(LOOSE)) {
+  for (const [n, s] of Object.entries({ ...LOOSE, ...FLOOR })) {
     const { C } = s, per = Math.min(s.n, Math.floor(1700 / C.w)), rows = Math.ceil(s.n / per), W = per * C.w, H = rows * C.h, b = Buffer.alloc(W * H * 4);
     for (let i = 0; i < s.n; i++) { const p = s.draw(i); const x0 = (i % per) * C.w, y0 = Math.floor(i / per) * C.h; for (let y = 0; y < C.h; y++) Buffer.from(p.d.buffer, p.d.byteOffset, p.d.byteLength).copy(b, ((y0 + y) * W + x0) * 4, y * C.w * 4, (y + 1) * C.w * 4); }
     fs.writeFileSync(`${dir}/city2_${n}.png`, encodePng(W, H, b));
@@ -34,6 +35,20 @@ if (who === 'loose') {
     console.log(`${n}: ${s.n} pictures, ${W} x ${H}, ${((W * H * 4) / 1048576).toFixed(2)} MB`);
   }
   fs.writeFileSync(`${dir}/loose.json`, JSON.stringify(o));
+  // (THE OIL: one byte a dot; its back half in the upper row, its front half in the lower: smash 9, burning 8, dying down 8)
+  const F = OIL_ROW.flatMap(([n, c]) => Array.from({ length: c }, (_, i) => [n, i] as const)), H = OIL.h * 2, list = new Map<number, number>([[0, 0]]);
+  const half = Math.ceil(F.length / 2), W2 = OIL.w * half, H2 = H * 2, two = Buffer.alloc((W2 + 1) * H2);
+  F.forEach(([n, i], x) => [false, true].forEach((front, r) => {
+    const p = paintOil(n, i, front), X0 = (x % half) * OIL.w, Y0 = (Math.floor(x / half) * 2 + r) * OIL.h;
+    for (let y = 0; y < p.h; y++) for (let q = 0; q < p.w; q++) { const k = (y * p.w + q) * 4; if (!p.d[k + 3]) continue; const c = ((p.d[k] << 16) | (p.d[k + 1] << 8) | p.d[k + 2]) + 1; if (!list.has(c)) list.set(c, list.size); two[(Y0 + y) * (W2 + 1) + 1 + X0 + q] = list.get(c) as number; }
+  }));
+  if (list.size > 256) throw new Error(`the oil has ${list.size} colours`);
+  const head = Buffer.alloc(13); head.writeUInt32BE(W2, 0); head.writeUInt32BE(H2, 4); head[8] = 8;
+  const chunkO = (t: string, b: Buffer): Buffer => { const q = Buffer.alloc(12 + b.length); q.writeUInt32BE(b.length, 0); q.write(t, 4, 'latin1'); b.copy(q, 8); q.writeUInt32BE(zlib.crc32(q.subarray(4, 8 + b.length)), 8 + b.length); return q; };
+  fs.writeFileSync(`${dir}/city2_oil.png`, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunkO('IHDR', head), chunkO('IDAT', zlib.deflateSync(two, { level: 9 })), chunkO('IEND', Buffer.alloc(0))]));
+  const pal = Buffer.alloc(256 * 4); for (const [c, i] of list) if (i) pal.set([((c - 1) >> 16) & 255, ((c - 1) >> 8) & 255, (c - 1) & 255, 255], i * 4);
+  fs.writeFileSync(`${dir}/city2_oil-pal.png`, encodePng(256, 1, pal));
+  console.log(`oil: ${W2} x ${H2}, ${list.size - 1} colours, ${((W2 * H2) / 1048576).toFixed(2)} MB`);
   process.exit(0);
 }
 const LISTS = Object.entries(listsOfTwo(who));

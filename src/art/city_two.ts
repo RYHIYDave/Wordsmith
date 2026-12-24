@@ -617,7 +617,7 @@ export function paintTwo(who: Two, yaw: number, Q0: TwoPose, C: Canvas = TWO_CAN
 /** THE SHEET A WEAPON SWEEPS: from its own root and tip a moment ago to where they are now: one piece, broad and white at the weapon, darker and torn
  *  behind it, behind the body where the weapon went behind it. `path`: [root, tip, how long ago (0 now, 1 gone)], oldest first; his own lengths. */
 export type Path = readonly (readonly [V3, V3, number])[];
-const SHEET = ['#fffdf4', '#e4e8f4', '#b4bcdc', '#7e86b4', '#565a8c'].map(rgb);
+export const SHEET = ['#fffdf4', '#e4e8f4', '#b4bcdc', '#7e86b4', '#565a8c'].map(rgb);
 export function sweep(L: Lit, g: G, path: Path, seed: number): void {
   const P = path.map(([a, b, t]) => [L.at(g.W(a)), L.at(g.W(b)), t] as const);
   let run = 0;

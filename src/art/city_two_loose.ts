@@ -1,6 +1,6 @@
 // THE CITY'S SECOND HALF ANEW, WHAT FLIES LOOSE OF THEIRS AND WHAT THEY LEAVE, painted by the same hand: the watch's lantern as it flies, the dredger's
-// net (in the air, on the floor), the orderly's gurney (standing, rolling, wrecked), the broken marble the keeper flings, and the floor where his
-// marble head came down. Baked by tools/godot_bake_city_two.ts `loose`, one strip each; shown by godot/scripts/city_two.gd.
+// net (in the air, on the floor), the orderly's gurney (standing, rolling, wrecked), and the broken marble the keeper flings
+// (what their blows leave on the floor: city_two_floor.ts). Baked by tools/godot_bake_city_two.ts `loose`, one strip each; shown by godot/scripts/city_two.gd.
 import { D, TAU, hash, lerp } from './desert_kit';
 import type { Canvas } from './desert_kit';
 import { add, mul, norm } from './skeleton';
@@ -104,17 +104,4 @@ const RUBBLE: Strip = { C: { w: 44, h: 44, ax: 22, ay: 22 }, n: 39, draw: (i) =>
   if (kind === 0) headFace(lit, g, [0, 0, 0], R.x, R.z, 0.86);
   return lit.px;
 } };
-/** THE FLOOR WHERE THE MARBLE HEAD CAME DOWN: a dint, slabs of the paving tilted up round it, splinters of marble; two of them. */
-const DINT: Strip = { C: { w: 150, h: 96, ax: 75, ay: 48 }, n: 2, draw: (i) => {
-  const { fig: g, stuff, st } = kit(0);
-  const pav = st('dark', { least: 0.05 }), pl = st('lacquer', { least: 0.05 }), m = st('marble', { least: 0.3 });
-  for (let k = 0; k < 11; k++) {
-    const a = ((k + hash(k, i, 3) * 0.7) / 11) * TAU, r = 11 + 7 * hash(k, i, 5), w = 4 + 3.4 * hash(k, i, 7), o: V3 = [Math.cos(a), Math.sin(a), 0], s: V3 = [-Math.sin(a), Math.cos(a), 0], hi = 2 + 3.6 * hash(k, i, 9);
-    const p0 = mul(o, r - 4), p1 = mul(o, r + 4);
-    g.tri(k % 2 ? pav : pl, 'pave' + k, add(add(p0, mul(s, -w)), [0, 0, 0.3]), add(add(p0, mul(s, w)), [0, 0, 0.3]), add(add(p1, mul(s, w * 0.8)), [0, 0, hi]), 0.7, 0);
-    g.tri(k % 2 ? pav : pl, 'pave' + k, add(add(p0, mul(s, -w)), [0, 0, 0.3]), add(add(p1, mul(s, w * 0.8)), [0, 0, hi]), add(add(p1, mul(s, -w * 0.9)), [0, 0, hi * 0.8]), 0.7, 0);
-  }
-  for (let k = 0; k < 14; k++) { const a = hash(k, i, 13) * TAU, r = 16 + 24 * hash(k, i, 15), q = 0.9 + 1.7 * hash(k, i, 17); g.boxOn(m, 'chip' + k, [Math.cos(a) * r, Math.sin(a) * r, q * 0.5], mul([Math.cos(k), Math.sin(k), 0.2], q * 1.5), mul([-Math.sin(k), Math.cos(k), 0], q), [0, 0, q * 0.8], 0.2, 0); }
-  return light(g.sc, stuff, 75, 48, 150, 96, null, { rim: false }).px;
-} };
-export const LOOSE: Record<string, Strip> = { lantern: LANTERN, net: NET, gurney: GURNEY, rubble: RUBBLE, dint: DINT };
+export const LOOSE: Record<string, Strip> = { lantern: LANTERN, net: NET, gurney: GURNEY, rubble: RUBBLE };

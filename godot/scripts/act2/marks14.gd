@@ -98,6 +98,8 @@ static func stands(P, p: Dictionary) -> void:
 		CityTwo.gurney(P, p, at, f, t, t - float(p["hit"]) if crashed else -1.0)
 	else:
 		P._film_one(p, "fx_stand", P._still(name, "stand", i), at, at.x + at.y, _flip(f))
+	if crashed and CityTwo.CITY_TWO_ANEW:
+		return
 	if crashed and P.has_film("og_crash"):
 		P._film_stands(p, "og_crash", t - float(p["hit"]), Vector2(p["b"], p["c"]))
 
@@ -107,7 +109,9 @@ static func draw(P, p: Dictionary) -> void:
 	var t: float = p["t"]
 	match str(p["a1"]):
 		"orderly:slam":
-			if P.has_film("og_slam"):
+			if CityTwo.CITY_TWO_ANEW:
+				CityTwo.gives(P, "slam", Vector2(p["x"], p["y"]), t, float(p["dur"]))
+			elif P.has_film("og_slam"):
 				P._film_floor("og_slam", t, Vector2(p["x"], p["y"]))
 		"orderly:gurney":
 			if float(p["hit"]) >= 1e9:
@@ -117,6 +121,8 @@ static func draw(P, p: Dictionary) -> void:
 				var k := minf(1.0, (t + (OD.GURNEY_HIT - float(OD.GURNEY["aim"]))) / 0.3)
 				var G: Dictionary = OD.GURNEY
 				_m6._dots(P, Vector2(p["x"], p["y"]), _m6._lane(Vector2(p["fx"], p["fy"]), k, float(G["at"]) + OD.gurney_down(p) if t > 0.0 else 0.0, float(G["at"]) + float(p["d"]) + float(G["long"]) / 2.0, float(G["half"])))
+			elif CityTwo.CITY_TWO_ANEW:
+				CityTwo.gives(P, "roll", Vector2(p["b"], p["c"]), t - float(p["hit"]), 0.5)
 			elif P.has_film("og_crash"):
 				P._film_floor("og_crash", t - float(p["hit"]), Vector2(p["b"], p["c"]))
 

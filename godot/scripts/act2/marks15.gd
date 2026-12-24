@@ -121,7 +121,7 @@ static func draw(P, p: Dictionary) -> void:
 				_pool(P, src.world.x, src.world.y, float(s.get("vx", 0.0)), float(s.get("vy", 0.0)), float(s.get("pt", 0.0)))
 		"bookwarden:mark":
 			if CityTwo.CITY_TWO_ANEW:
-				CityTwo.laid(P, "dint", int(absf(float(p["x"])) * 7.0) % 2, Vector2(p["x"], p["y"]), 0.0, clampf((MARK_FOR - t) / 0.6, 0.0, 1.0))
+				CityTwo.gives(P, "dint", Vector2(p["x"], p["y"]), t, MARK_FOR)
 				return
 			_tome(P, float(p["x"]), float(p["y"]), float(p["fx"]), float(p["fy"]), t)
 

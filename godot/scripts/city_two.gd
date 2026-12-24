@@ -5,7 +5,8 @@
 ##   was, and keeps the old one's NAME. (As the city's first half: city_small.gd.)
 ##   NEW TO SEE: `doze`, not yet woken; `wake`; `fly`, a second death, for one struck down as it is thrown, and for one in three of the rest; held by
 ##   a great blow, bent under it. DEALT OUT, by its own number: which of three lists of colours. THE FALLEN: a tone darker and colder, then two.
-##   WHAT FLIES LOOSE: the lantern, the net, the gurney, the broken marble, the dint in the floor (`loose`..., asked by act2/marks11, 12, 14, 15.gd).
+##   WHAT FLIES LOOSE AND WHAT IS LEFT: the lantern and its oil, the net, the gurney, the broken marble, paving that gives, the whip's cut
+##   (asked by act2/marks11 to 15.gd); and the Bookwarden's sounds, marble on stone (`voice`; tools/city_two_marble.sh).
 extends RefCounted
 
 static var CITY_TWO_ANEW := false
@@ -164,3 +165,99 @@ static func gurney(P, p: Dictionary, at: Vector2, f: Vector2, t: float, wreck: f
 	elif t > 0.0:
 		i = 1 + int(t * 20.0) % 4
 	loose(P, p, "fx_stand", "gurney", side * 10 + i, at)
+
+
+# ---------------------------------------------------------------------------------------------------------------- WHAT IS LEFT ON THE FLOOR
+const OIL := Vector2(224, 176)
+const OIL_AT := Vector2(112, 112)
+static var _oil: Texture2D = null
+
+
+## THE OIL, `t` seconds after the lantern smashed: it bursts, runs out one way down a joint and catches; it burns; the rules' last second it dies down.
+## In two halves, behind whoever stands in it and before him (as art/small-trolls lays its fire).
+static func oil(P, p: Dictionary, t: float, at: Vector2, burn: float, fade: float) -> void:
+	if P.stands == null:
+		return
+	var gone = p.get("fx_stand")
+	if gone != null and is_instance_valid(gone):
+		gone.visible = false
+	if _oil == null:
+		_oil = load(DIR + "/city2_oil.png")
+	var i := floori(t * 24.0)
+	if i >= 9:
+		i = (17 if t > burn - fade else 9) + posmod(floori(t * 12.0), 8)
+	var scr := (Iso.to_screen(at.x, at.y) / 2.0).round() * 2.0
+	for row in 2:
+		var key := "fx_oil%d" % row
+		var s = p.get(key)
+		if s == null or not is_instance_valid(s):
+			s = P._film_sprite()
+			s.texture = _oil
+			s.material = Ink.ink(DIR, "city2_oil")
+			p[key] = s
+		var depth: float = at.x + at.y + [-1.7, 1.1][row]
+		s.visible = true
+		s.modulate.a = clampf((burn - t) / 0.35, 0.0, 1.0)
+		s.region_rect = Rect2((i % 13) * OIL.x, (floori(i / 13.0) * 2 + row) * OIL.y, OIL.x, OIL.y)
+		s.position = Vector2(scr.x, depth * 16.0)
+		s.offset = Vector2(-OIL_AT.x, scr.y - depth * 16.0 - OIL_AT.y)
+
+
+## Paving that gives (`slam` under a mallet, `dint` under a marble head), or only the dust (`roll`): its pictures 20 a second, the last held, gone by `seen`.
+static func gives(c: CanvasItem, name: String, at: Vector2, t: float, seen: float) -> void:
+	if t < 0.0 or t >= seen:
+		return
+	laid(c, name, mini(8 if name == "roll" else 9, floori(t * 20.0)), at, 0.0, 1.0 if name == "roll" else clampf((seen - t) / 0.5, 0.0, 1.0))
+
+
+## (one of nine ways painted, the other seven of the sixteen those turned over: [which, turned over])
+static func _way(f: Vector2) -> Array:
+	var k := posmod(roundi(rad_to_deg(atan2(f.y, f.x)) / 22.5), 16)
+	return [k - 2, false] if k >= 2 and k <= 10 else [posmod(4 - k, 16) - 2, true]
+
+
+static func _laid_way(c: CanvasItem, name: String, of: int, i: int, at: Vector2, f: Vector2, alpha: float) -> void:
+	var w := _way(f)
+	var d := _strip(name)
+	var scr := (Iso.to_screen(at.x, at.y) / 2.0).round() * 2.0
+	c.draw_set_transform(scr, 0.0, Vector2(-1.0 if w[1] else 1.0, 1.0))
+	c.draw_texture_rect_region(d["tex"], Rect2(Vector2(-d["ax"], -d["ay"]), Vector2(d["w"], d["h"])), _cut(d, int(w[0]) * of + i), Color(1, 1, 1, alpha))
+	c.draw_set_transform(Vector2.ZERO)
+
+
+## THE HALBERD'S SPLIT, on from the bite the way he faced; the dust runs out low from the bite.
+static func split(c: CanvasItem, at: Vector2, f: Vector2, t: float, seen: float) -> void:
+	_laid_way(c, "split", 2, 0 if t < 0.07 else 1, at, f, clampf((seen - t) / 0.5, 0.0, 1.0))
+	gives(c, "roll", at, t, 0.45)
+
+
+## THE WHIP: a rag of torn air where it cracks, and the line it cuts, the dust standing off it.
+static func lash_cut(c: CanvasItem, at: Vector2, f: Vector2, t: float, seen: float) -> void:
+	_laid_way(c, "lash", 8, mini(7, floori(t * 18.0)), at, f, clampf((seen - t) / 0.35, 0.0, 1.0))
+
+
+## Where its three cracks will fall: a dusk on the ground that fills, the enemy's pink round it, the rules' own reach; each gone as it is struck.
+static func lash_warn(c: CanvasItem, spots: Array, k: float, since: float, cracks: Array, r: float) -> void:
+	for i in spots.size():
+		var shown := clampf((k - i * 0.22) / 0.3, 0.0, 1.0)
+		if shown <= 0.0 or since > float(cracks[i]) - float(cracks[0]):
+			continue
+		var full := clampf((since + float(cracks[0]) - 0.36) / (float(cracks[i]) - 0.36), 0.0, 1.0)
+		var m := Iso.to_screen(spots[i].x, spots[i].y)
+		for ring in [[1.0, Color(0.36, 0.08, 0.2, 0.34 * shown)], [full, Color(0.88, 0.16, 0.42, 0.4 * shown)]]:
+			if float(ring[0]) < 0.08:
+				continue
+			var pts := PackedVector2Array()
+			for j in 20:
+				var a := j / 20.0 * TAU
+				pts.append(m + Vector2(cos(a) * 2.0, sin(a)) * r * 22.6 * float(ring[0]))
+			c.draw_colored_polygon(pts, ring[1])
+		for j in 22:
+			var a := (j + 0.5) / 22.0 * TAU
+			c.draw_rect(Rect2((m + Vector2(cos(a) * 2.0, sin(a)) * r * 22.6).round() - Vector2.ONE, Vector2(2, 2)), Color(1.0, 0.48, 0.64, shown * 0.9))
+
+
+# ---------------------------------------------------------------------------------------------------------------- HOW THE BOOKWARDEN SOUNDS
+## The family of cries of `kind` (`was`: today's): with the switch on his is marble, no book.
+static func voice(kind: String, was: String) -> String:
+	return "marble" if CITY_TWO_ANEW and kind == "bookwarden" else was
