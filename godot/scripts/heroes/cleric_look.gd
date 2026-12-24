@@ -51,6 +51,14 @@ func aim_more() -> void:
 		ring_on(self, kit.h.world + (kit.h.face as Vector2) * float(kit.N["far"][s]), float(kit.N["r"]), CYAN[1])
 
 
+func floor_things() -> void:
+	for g in kit.ashes:
+		for i in 14:
+			var q := Vector2.from_angle(i * 2.4) * 1.8 * sqrt((i + 0.5) / 14.0)
+			var tall := (10.0 + 10.0 * absf(sin(_t * 9.0 + i * 1.7))) * clampf(float(g["t"]), 0.0, 1.0)
+			piece(self, at((g["at"] as Vector2) + q), [[-6, 0], [6, 0], [2, -tall * 0.6], [0, -tall], [-4, -tall * 0.5]], EL["fire"][1] if i % 2 else EL["fire"][2])
+
+
 func _censer(c: CanvasItem, from: Vector2, o: Vector2) -> void:
 	var H := hue()
 	for i in 7:

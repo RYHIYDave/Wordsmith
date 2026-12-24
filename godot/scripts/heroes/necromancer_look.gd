@@ -24,7 +24,10 @@ func air_things(c: CanvasItem) -> void:
 	for d in kit.dead:
 		var al: float = clampf(float(d["t"]), 0.3, 1.0)
 		var up: float = clampf(float(d["age"]) / 0.35, 0.05, 1.0)
-		_bones(c, at(Vector2(d["x"], d["y"])), up, al, 4.0 if d["st"] == "run" else 0.0, sin(_t * 4.0 + float(d["id"])))
+		var big: float = 1.0 + 0.22 * (int(d["n"]) - 1)
+		c.draw_set_transform(at(Vector2(d["x"], d["y"])), 0.0, Vector2.ONE * big)
+		_bones(c, Vector2.ZERO, up, al, 4.0 if d["st"] == "run" else 0.0, sin(_t * 4.0 + float(d["id"])))
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for w in kit.wheels:
 		var o := at(Vector2(w["x"], w["y"]), 30.0)
 		var r: float = float(w["wide"]) * 44.0

@@ -54,7 +54,7 @@ func shot(c: CanvasItem, p: Dictionary) -> void:
 
 func air_things(c: CanvasItem) -> void:
 	for b in kit.balls:
-		var q: float = float(b["t"]) / float(b["dur"])
+		var q: float = clampf(float(b["t"]) / float(b["dur"]), 0.0, 1.0)
 		_ball(c, at((b["from"] as Vector2).lerp(b["to"], q), 40.0 + sin(q * PI) * 190.0), 16.0)
 
 

@@ -102,6 +102,7 @@ static func _static_init() -> void:
 ## each "X% damage" of hers is said in this file's rule. A share of a bomb, a shot or a bonus is a share still.
 const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
 const TURRET_RULE := 1.5
+const Six := preload("res://scripts/heroes/six.gd")
 static var _rx: RegEx = null
 
 
@@ -122,6 +123,9 @@ static func move(id: String, was: String) -> String:
 		return was
 	if TK.TINK_TURRETS and TK.SKILL.has(id):
 		return _turret_card(was)
+	# (THE SIX NEW HEROES: heroes/six.gd true_card)
+	if Six.on() and Six.whose(id) != "":
+		return Six.true_card(Six.whose(id), was)
 	if TT.TALENTS_TRUE and TT.MOVES.has(id):
 		return str(TT.MOVES[id])
 	return str(MOVES[id]) if MOVES.has(id) else was
@@ -134,6 +138,8 @@ static func talent(cls: String, id: String, was: String) -> String:
 		return str(TT.TALENTS[cls][id])
 	if not CARDS_TRUE:
 		return was
+	if Six.is_six(cls):
+		return Six.true_card(cls, was)
 	if cls == "tinkerer" and TK.TINK_TURRETS and TK.TEXT.has(id):
 		return _turret_card(was)
 	if TT.TALENTS_TRUE and TT.TALENTS.get(cls, {}).has(id):
@@ -156,6 +162,8 @@ static func span(h, i: int) -> Array:
 				return [float(TK.FLAME["share"]) if own == "flames" else (float(TK.BOLT) * 1.2 * float(TK.LEAP["share"]) if own == "energy" else float(TK.LAND["share"])), float(TK.BLOW["share"])]
 			"golem":
 				return [float(TK.GOLEM) * 0.36, float(TK.GOLEM) * 1.8] if h.has("gunarm") else [float(TK.GOLEM) * float(TK.PLANT["slam"]), float(TK.GOLEM) * 2.4]
+	if Six.SPAN.has(h.loadout.id(i)):
+		return Six.SPAN[h.loadout.id(i)]
 	match str(h.loadout.id(i)):
 		"vpunch":
 			# (the jab the least; the hook, or the elbow after a kick, or his tree's uppercut the most; a Flurry's first blow a jab's 60%)

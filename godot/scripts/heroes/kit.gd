@@ -679,7 +679,7 @@ func _step_shots(dt: float) -> void:
 				if h.props != null and is_instance_valid(h.props):
 					h.props.shot_stopped(n, h.RADIUS)
 				# (THE RANGER'S TREE REMADE: Ricochet, his arrow bounces off the wall once, and flies on)
-				if p.get("look", "") == "arrow" and not p.get("bounced", false) and h.has("piercing"):
+				if (p.get("look", "") == "arrow" and h.has("piercing") or p.get("bounce", false)) and not p.get("bounced", false):
 					p["bounced"] = true
 					var bx: bool = not h.shot_clear(n.x, float(p["y"]))
 					var by: bool = not h.shot_clear(float(p["x"]), n.y)

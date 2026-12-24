@@ -27,7 +27,45 @@ func worn() -> Dictionary:
 
 
 func full_at() -> float:
-	return float(N["full"])
+	return 25.0 if h.has("glborn") else float(N["full"])
+
+
+func is_full() -> bool:
+	return favour >= full_at() - 0.001
+
+
+func guard() -> float:
+	return 0.75 if h.has("gltower") and arms() == "shield" and is_full() else 1.0
+
+
+func more_to(m) -> float:
+	var k := 1.0
+	if h.has("glduel") and arms() == "one":
+		var n := 0
+		for o in foes():
+			if o.state != "sleep" and o.world.distance_to(h.world) <= 4.0 + o.r:
+				n += 1
+		if n == 1:
+			k *= 1.3
+	return k
+
+
+func walk_slow() -> float:
+	return super() * (1.12 if h.has("glfeet") and arms() == "two" else 1.0)
+
+
+## (Blood Sport: strikes quicker for each kill, a while)
+var blood := 0
+var _blood_t := 0.0
+func on_kill(_m) -> void:
+	if h.has("glblood") and arms() == "two":
+		blood = mini(6, blood + 1)
+		_blood_t = 4.0
+
+
+func on_hit(m, i: int, _dmg: float) -> void:
+	if i == 0 and arms() == "two" and h.has("glcuts"):
+		cut(m, 0.4)
 
 
 ## "shield", "one" or "two", by what he holds.
@@ -43,7 +81,9 @@ func arms() -> String:
 
 
 func tap_k() -> float:
-	return float(N["two"][0]) if arms() == "two" else 1.0
+	if arms() != "two":
+		return 1.0
+	return float(N["two"][0]) * (1.15 if h.has("glquick") else 1.0) * (1.0 + 0.05 * blood)
 
 
 func win(n: float) -> void:
@@ -66,11 +106,24 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 	var a := arms()
 	var reach: float = float(_def(0)["range"]) * (1.0 + (float(N["one"]) if a == "one" else 0.0))
 	var k: float = 1.0 + float(N["one"]) if a == "one" else (float(N["two"][1]) if a == "two" else 1.0)
+	if a == "one" and h.has("gllong"):
+		reach += 0.6
+	if a == "one" and h.has("glthird") and _blow == 2:
+		k *= 1.8
+	if a == "shield" and _answer:
+		k *= 1.8
+		_answer = false
 	var before := {}
 	for m in foes():
 		if m.world.distance_to(from) <= reach * float(h.loadout.r(0)["size"]) + m.r + 0.2:
 			before[m] = [m.life, m.state in ["windup", "charge"]]
-	h._strike(0, from, way, frac * k, n, not first, reach)
+	if a == "one" and h.has("glshow") and (owed > 0.0 or since_roll <= float(N["after"]) or before.values().any(func(b): return b[1]) or before.size() >= 2):
+		k *= 1.25
+	if a == "two" and h.has("glboth") and _blow == 2:
+		h._tell({"t": "swing", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "reach": reach, "el": h.loadout.r(0)["element"], "words": h.loadout.wfronts(0), "n": n, "echo": not first})
+		h._blast(0, from, reach, frac * k, "whirl", true, -3.0)
+	else:
+		h._strike(0, from, way, frac * k, n, not first, reach)
 	var hits := 0
 	var style := false
 	for m in before:
@@ -80,6 +133,8 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 	if hits == 0:
 		return
 	style = style or hits >= 2 or since_roll <= float(N["after"])
+	if a == "two" and h.has("glapplause"):
+		win(1.0)
 	if owed > 0.0:
 		win(owed)
 		owed = 0.0
@@ -133,8 +188,15 @@ func _hold(from: Vector2, _way: Vector2, _to: Vector2, frac: float, n: int, firs
 		tell("Watch this")
 
 
-func _finished(_share: float, _near: Array) -> void:
-	pass
+func _finished(share: float, near: Array) -> void:
+	if h.has("glheal"):
+		heal(0.02 * near.size())
+	if h.has("glencore") and share >= 0.999:
+		favour = full_at() / 3.0
+	if h.has("glthumb") and arms() == "one":
+		for m in near:
+			if is_instance_valid(m):
+				finish_off(m, 0.2, 1)
 
 
 ## (hero.gd _hurt_by) His shield: a blow from before him caught, one time in three.
@@ -146,11 +208,17 @@ func catches(by: Vector2, _raw: float) -> bool:
 	caught += 1
 	win(style_n())
 	_styled()
+	_answer = h.has("glanswer")
+	if h.has("glspikes"):
+		var m = near_to(by, 1.0, [], false)
+		if m != null:
+			h.hit_monster(m, 0, 0.6, true)
 	return true
 
 
+var _answer := false
 func catch_k() -> float:
-	return float(N["catch"])
+	return 0.5 if h.has("glwall") else float(N["catch"])
 
 
 # --- THE DISCUS ---
@@ -161,6 +229,10 @@ func BIG() -> Dictionary:
 
 func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _first: bool) -> void:
 	var i := clampi(step, 1, 3) - 1
+	if h.has("glring"):
+		discs.append({"x": from.x, "y": from.y, "st": "round", "t": 0.0, "frac": frac * 0.6, "had": {}, "left": 0, "to": null, "dir": way, "far": [2.0, 3.0, 4.0][i]})
+		h.sfx.play("whirl", linear_to_db(0.8))
+		return
 	discs.append({"x": from.x, "y": from.y, "dir": way, "to": null, "left": leaps(i), "frac": frac * float(N["dmg"][i]), "had": [], "st": "out", "far": float(N["first"]), "t": 0.0})
 	h.sfx.play("whirl", linear_to_db(0.8))
 	h.kick(1.0 + step)
@@ -171,11 +243,18 @@ func leaps(i: int) -> int:
 
 
 func _goes_on(dt: float) -> void:
+	if blood > 0:
+		_blood_t -= dt
+		if _blood_t <= 0.0:
+			blood = 0
 	for k in range(discs.size() - 1, -1, -1):
 		var q: Dictionary = discs[k]
 		var at := Vector2(q["x"], q["y"])
 		var go: float = float(N["speed"]) * dt
 		q["t"] = float(q["t"]) + dt
+		if q["st"] == "round":
+			_round(q)
+			continue
 		if q["st"] == "home":
 			var n: Vector2 = at.move_toward(h.world, go * 1.2)
 			q["x"] = n.x
@@ -221,6 +300,20 @@ func _goes_on(dt: float) -> void:
 			_say({"t": "glClang", "x": m.world.x, "y": m.world.y})
 			h.sfx.play("hit", linear_to_db(0.7))
 			_leaps_on(q, m.world, m)
+
+
+## Ring of Bronze: the shield circles him; whoever it passes is struck, twice a second at most.
+func _round(q: Dictionary) -> void:
+	var at: Vector2 = h.world + Vector2.from_angle(float(q["t"]) * 9.0) * 1.9
+	q["x"] = at.x
+	q["y"] = at.y
+	for m in foes():
+		if m.world.distance_to(at) <= 0.8 + m.r and float(q["t"]) - float(q["had"].get(m, -9.0)) >= 0.5:
+			q["had"][m] = float(q["t"])
+			h.hit_monster(m, 2, float(q["frac"]), true)
+			h._landed_on(2)
+	if float(q["t"]) >= float(q["far"]):
+		q["st"] = "home"
 
 
 ## On to the nearest it has not struck yet; with none, back to one it has (half as hard), so that one alone is struck again too.

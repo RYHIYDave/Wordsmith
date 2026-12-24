@@ -34,16 +34,41 @@ func warding() -> bool:
 	return not channel.is_empty()
 
 
+## (White Hot, Martyr, Shatter)
+func more_to(m) -> float:
+	var k := 1.0
+	if h.has("clhot") and heat >= 0.95:
+		k *= 1.2
+	if h.has("clmartyr") and h.life < h.max_life * 0.35:
+		k *= 1.3
+	if h.has("clshatter") and (m.chill_t > 0.0 or m.still_t > 0.0 or m.frozen_t > 0.0):
+		k *= 1.25
+	return k
+
+
+func on_kill(m) -> void:
+	if h.has("clwarm") and m.burn_t > 0.0:
+		heal(0.02)
+
+
 func firm() -> bool:
 	return not attack.is_empty() and int(attack["skill"]) == 0
 
 
 func tap_k() -> float:
-	return 0.9
+	return 0.9 * (1.12 if h.has("clquick") else 1.0)
 
 
-func on_hit(_m, _i: int, _dmg: float) -> void:
+func on_hit(m, i: int, _dmg: float) -> void:
 	heat = minf(1.0, heat + float(N["heat"][0]))
+	if i == 0:
+		if h.has("clember"):
+			alight(m, 0.3)
+		if _swung == 2 and h.has("clcold"):
+			m.chill_by(0.3)
+
+
+var _swung := -1
 
 
 func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
@@ -53,7 +78,11 @@ func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int
 	if b == 1:
 		for m in foes():
 			before[m] = m.life
-	swing(0, from, way, frac * float(S[0]), n, not first, float(S[1]), float(S[2]))
+	_swung = b
+	swing(0, from, way, frac * float(S[0]), n, not first, float(S[1]) + (0.5 if h.has("clchain") else 0.0), float(S[2]))
+	_swung = -1
+	if b == 2 and h.has("clstatic") and first and n == 0:
+		bolts(from, 3, 5.0, 0.4, 0)
 	if b == 1:
 		for m in before:
 			if is_instance_valid(m) and not m.dead and m.life < float(before[m]):
@@ -62,8 +91,7 @@ func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int
 
 
 func slowed(m) -> void:
-	m.still_k = maxf(m.still_k if m.still_t > 0.0 else 0.0, float(N["slow"]))
-	m.still_t = maxf(m.still_t, float(N["slowSecs"]))
+	slow(m, 0.5 if h.has("clnumb") else float(N["slow"]), float(N["slowSecs"]))
 
 
 # --- THE WARD (kit.gd's channel, her own way) ---
@@ -100,7 +128,7 @@ func _update_channel(dt: float) -> void:
 
 
 func holds_most() -> float:
-	return h.max_life * float(N["holds"])
+	return h.max_life * (0.5 if h.has("clthick") else float(N["holds"]))
 
 
 ## (hero.gd _hurt_by) What comes from before her while the pane stands: stopped and stored.
@@ -110,6 +138,8 @@ func catches(by: Vector2, raw: float) -> bool:
 	blocked += 1
 	stored += raw
 	taken += raw
+	if h.has("clanswer"):
+		bolts(h.world, 1, 6.0, 0.5, 1)
 	_say({"t": "clWard", "what": "hit", "k": clampf(taken / holds_most(), 0.0, 1.0)})
 	if taken >= holds_most():
 		_after(0.0, func() -> void:
@@ -149,6 +179,10 @@ func _release_ward(from: Vector2, way: Vector2, frac: float, _echo: bool) -> voi
 		if to.length() > reach + m.r or (to.length() > 0.6 + m.r and to.normalized().dot(way) < 0.5):
 			continue
 		h.hit_monster(m, 1, frac * (1.0 + add), hits >= 3)
+		if not m.dead and h.has("clblaze"):
+			alight(m, 0.6)
+		if h.has("cldeep"):
+			m.freeze_now()
 		hits += 1
 	h._break_props(1, from + way * reach * 0.6, reach * 0.5)
 	if hits > 0:
@@ -164,13 +198,14 @@ func back_share() -> float:
 
 
 func walk_slow() -> float:
-	return float(N["walk"]) if warding() else super()
+	return (1.0 if h.has("clwalk") else float(N["walk"])) if warding() else super()
 
 
 # --- JUDGEMENT ---
 
 func _goes_on(dt: float) -> void:
 	heat = maxf(0.0, heat - dt / float(N["heat"][1]) * (0.25 if near_to(h.world, 6.0) != null else 1.0))
+	_ashes_go(dt)
 	for k in range(falls.size() - 1, -1, -1):
 		var f: Dictionary = falls[k]
 		f["t"] = float(f["t"]) - dt
@@ -208,7 +243,7 @@ func _charging(dt: float) -> void:
 	var hits := 0
 	for m in foes():
 		if m.world.distance_to(h.world) <= round_r() + m.r:
-			h.hit_monster(m, 2, float(N["singe"]) * float(h.loadout.r(2)["count_dmg"]), true)
+			h.hit_monster(m, 2, (0.4 if h.has("clcircle") else float(N["singe"])) * float(h.loadout.r(2)["count_dmg"]), true)
 			hits += 1
 	if hits > 0:
 		h.sfx.play("hit", linear_to_db(0.3))
@@ -216,8 +251,10 @@ func _charging(dt: float) -> void:
 
 func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _first: bool) -> void:
 	var i := clampi(step, 1, 3) - 1
-	var to := _reach_point(from + way * float(N["far"][i]), float(N["far"][i]), from)
-	falls.append({"to": to, "t": 0.16, "step": step, "frac": frac * float(N["dmg"][i]), "way": way, "base": frac})
+	var many := 3 if h.has("clthree") else 1
+	for q in many:
+		var far: float = float(N["far"][i]) * (q + 1) / many
+		falls.append({"to": _reach_point(from + way * far, far, from), "t": 0.16 + 0.2 * q, "step": step, "frac": frac * float(N["dmg"][i]) * (0.5 if many > 1 else 1.0), "way": way, "base": frac, "last": q == many - 1})
 	h.sfx.play("whirl", linear_to_db(0.8))
 
 
@@ -228,12 +265,30 @@ func _comes_down(f: Dictionary) -> void:
 	h.kick(3.0 + int(f["step"]))
 	_say({"t": "clDown", "x": at.x, "y": at.y, "r": rad, "n": f["step"]})
 	last_big["hits"] = int(last_big.get("hits", 0)) + h._blast(2, at, rad, float(f["frac"]), "slam", true, -2.0)
+	if h.has("clashes"):
+		ashes.append({"at": at, "t": 4.0, "next": 0.0})
+	if not bool(f["last"]):
+		return
 	for u in wave_ways(f["way"]):
 		waves.append({"x": at.x, "y": at.y, "dir": u, "left": float(N["wave"][0]), "frac": float(f["base"]) * float(N["wave"][1]), "had": []})
 
 
 func wave_ways(way: Vector2) -> Array:
-	return [way]
+	return [way, way.rotated(0.6), way.rotated(-0.6)] if h.has("clwaves") else [way]
+
+
+## Burning Ground: {at, t: seconds left, next}: 40% a second within 1.8 tiles.
+var ashes: Array = []
+func _ashes_go(dt: float) -> void:
+	for g in ashes:
+		g["t"] = float(g["t"]) - dt
+		g["next"] = float(g["next"]) - dt
+		if float(g["next"]) <= 0.0:
+			g["next"] = float(g["next"]) + 0.5
+			for m in foes():
+				if m.world.distance_to(g["at"]) <= 1.8 + m.r:
+					m.damage(maxf(1.0, roundf(of_attack(0.2))), "fire", false, false, [], false, true, 2)
+	ashes = ashes.filter(func(g): return float(g["t"]) > 0.0)
 
 
 # --- the roll turned ---
@@ -258,5 +313,6 @@ func roll_goes(mv: Dictionary, _dt: float) -> void:
 func _gone() -> void:
 	waves.clear()
 	falls.clear()
+	ashes.clear()
 	stored = 0.0
 	heat = 0.0

@@ -24,7 +24,30 @@ func worn() -> Dictionary:
 
 
 func more_charges() -> Dictionary:
-	return {1: int(N["kegs"])}
+	return {1: int(N["kegs"]) + (1 if h.has("cnfour") else 0)}
+
+
+func guard() -> float:
+	return 0.88 if h.has("cnbelly") else 1.0
+
+
+func firm() -> bool:
+	return h.has("cnfirm")
+
+
+func on_hit(m, i: int, _dmg: float) -> void:
+	if i == 0:
+		if h.has("cnhot"):
+			alight(m, 0.3)
+		if h.has("cnchainshot"):
+			slow(m, 0.25)
+	elif i == 1 and h.has("cnnails"):
+		cut(m, 0.6)
+
+
+func on_kill(_m) -> void:
+	if h.has("cnbring") and charges[1] < max_charges[1]:
+		cd[1] -= 1.0
 
 
 func tap_k() -> float:
@@ -37,13 +60,41 @@ func _release_sound(_def_: Dictionary) -> void:
 
 
 func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
-	shoot(0, from, way.rotated(0.16 * n * (1 if n % 2 == 1 else -1)), float(_def(0)["range"]), frac, [], n, false, {"look": "ball", "cannon": true})
+	if h.has("cnbutt") and _butt(from, way, frac, n, first):
+		return
+	var far: float = float(_def(0)["range"]) + (3.0 if h.has("cnlong") else 0.0)
+	shoot(0, from, way.rotated(0.16 * n * (1 if n % 2 == 1 else -1)), far, frac, [], n, false, {"look": "ball", "cannon": true})
+	if h.has("cngrape") and _blow == 2 and n == 0:
+		for a in [-0.36, -0.18, 0.18, 0.36]:
+			shoot(0, from, way.rotated(a), far * 0.7, frac * 0.4 / float(_def(0)["dmg"]), [], 1, true, {"look": "ball", "cannon": true})
 	fired += 1
 	if first and n == 0:
 		h.kick(1.2)
 		# (the kick of it: half a step back)
 		h._slide(-way * 0.22)
 		_say({"t": "cnShot", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y})
+
+
+## The Butt: somebody right before him is struck with the gun itself.
+var butts := 0
+func _butt(from: Vector2, way: Vector2, frac: float, n: int, first: bool) -> bool:
+	var m = h.monsters.strike_target(from, way, 1.8) if h.monsters != null else null
+	if m == null or m.state == "sleep":
+		return false
+	var k: float = 1.6 / float(_def(0)["dmg"])
+	var wide: bool = h.has("cnwide")
+	var there: Array = foes().filter(func(o): return o == m or (wide and o.world.distance_to(from) <= 1.8 + o.r and (o.world - from).normalized().dot(way) >= 0.0))
+	if wide:
+		swing(0, from, way, frac * k, n, not first, 1.8, 0.0)
+	else:
+		h._strike(0, from, way, frac * k, n, not first, 1.8)
+	for o in there:
+		if is_instance_valid(o) and not o.dead:
+			o.throw_from(from, 1.5)
+			if h.has("cnbell"):
+				o.stun_for(0.8, "", true)
+	butts += 1
+	return true
 
 
 func _hold(from: Vector2, way: Vector2, to: Vector2, frac: float, n: int, _first: bool) -> void:
@@ -54,8 +105,8 @@ func _hold(from: Vector2, way: Vector2, to: Vector2, frac: float, n: int, _first
 
 
 func lay(at: Vector2, frac: float) -> void:
-	kegs.append({"x": at.x, "y": at.y, "t": float(N["fuse"]), "frac": frac, "age": 0.0})
-	while kegs.size() > int(N["kegs"]) * int(h.loadout.r(1)["count"]):
+	kegs.append({"x": at.x, "y": at.y, "t": 1.5 if h.has("cnshort") else float(N["fuse"]), "frac": frac, "age": 0.0})
+	while kegs.size() > int(more_charges()[1]) * int(h.loadout.r(1)["count"]):
 		_boom(kegs.pop_front())
 	laid += 1
 	h.sfx.play("trapSet")
@@ -71,6 +122,10 @@ func _goes_on(dt: float) -> void:
 		g["age"] = float(g["age"]) + dt
 		var at := Vector2(g["x"], g["y"])
 		var hit: bool = shots.any(func(p): return p.get("cannon", false) and Vector2(p["x"], p["y"]).distance_to(at) <= float(N["touch"]) + float(p["r"]))
+		if not hit and h.has("cntrip") and float(g["age"]) > 0.35 and foes().any(func(m): return m.world.distance_to(at) <= 0.8 + m.r):
+			kegs.remove_at(k)
+			_boom(g, 1.3)
+			continue
 		if hit or float(g["t"]) <= 0.0:
 			if hit:
 				for p in shots:
@@ -94,14 +149,17 @@ func _boom(g: Dictionary, k := 1.0) -> void:
 	h.sfx.play("trapBoom")
 	h.kick(2.0)
 	_say({"t": "cnBoom", "x": at.x, "y": at.y, "r": rad})
+	if g.get("set_off", false) and h.has("cnchain"):
+		k *= 1.4
 	h._blast(1, at, rad, float(g["frac"]) * k, "blast", true, -4.0)
 	for o in kegs:
 		if Vector2(o["x"], o["y"]).distance_to(at) <= rad:
 			o["t"] = minf(float(o["t"]), 0.12)
+			o["set_off"] = true
 
 
 func keg_r() -> float:
-	return float(_def(1)["radius"])
+	return 2.2 if h.has("cnbigger") else float(_def(1)["radius"])
 
 
 # --- THE BIG ONE ---
@@ -119,7 +177,12 @@ func go_secs() -> float:
 
 
 func _go(step: int, from: Vector2, way: Vector2, spot: Vector2, frac: float, first: bool) -> void:
-	balls.append({"from": from, "to": spot, "t": 0.0, "dur": float(N["fly"]), "step": step, "frac": frac})
+	if h.has("cnbroad"):
+		for k in 3:
+			var at: Vector2 = _reach_point(spot + way * 1.8 * (k - 1), 3.0, spot)
+			balls.append({"from": from, "to": at, "t": -0.18 * k, "dur": float(N["fly"]), "step": step, "frac": frac * 0.5})
+	else:
+		balls.append({"from": from, "to": spot, "t": 0.0, "dur": float(N["fly"]), "step": step, "frac": frac})
 	h.sfx.play("explode", linear_to_db(0.9))
 	h.sfx.play("slam", linear_to_db(0.7))
 	h.kick(2.0 + step)
@@ -140,6 +203,11 @@ func _going(dt: float) -> bool:
 	big["left"] = float(big["left"]) - go
 	if float(big["left"]) <= 0.001:
 		big = {}
+		if h.has("cnland"):
+			h.sfx.play("slam", linear_to_db(0.9))
+			h.kick(3.0)
+			_say({"t": "cnBoom", "x": h.world.x, "y": h.world.y, "r": 2.0})
+			h._blast(2, h.world, 2.0, 1.5, "land", false, -4.0)
 		return false
 	return true
 
@@ -165,6 +233,8 @@ func roll_kind() -> String:
 
 
 func roll_begins(mv: Dictionary) -> void:
+	if h.has("cnleave"):
+		lay(mv["from"], float(h.loadout.r(1)["count_dmg"]))
 	if mv["kind"] != "cnkick":
 		return
 	mv["to"] = h.roll._end_of(mv["from"], mv["dir"], float(N["kick"]))

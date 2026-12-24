@@ -72,7 +72,9 @@ func flick(a: Vector2, b: Vector2, dur := 0.16, z := 24.0, w := 2.0) -> void:
 func on_event(e: Dictionary, fx) -> void:
 	if fx == null:
 		return
-	if str(e.get("t", "")) == "sixBig":
+	if str(e.get("t", "")) == "sixBolt":
+		flick(Vector2(e["x"], e["y"]), Vector2(e["tx"], e["ty"]), 0.2, 30.0, 4.0)
+	elif str(e.get("t", "")) == "sixBig":
 		match str(e["what"]):
 			"step":
 				fx.ring(e["x"], e["y"], 0.5 + 0.25 * int(e["n"]), 0.25, cols(), false)

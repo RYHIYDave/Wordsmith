@@ -13,6 +13,8 @@ var marks := {}
 ## {x, y, dir, left, st: "out", "in" (stuck) or "home", t, m: in whom, frac, had}
 var knives: Array = []
 var stabs := 0
+## (Behind You: how many of his next stabs are the harder)
+var _sharp := 0
 var paid := {}
 
 
@@ -25,24 +27,54 @@ func worn() -> Dictionary:
 	var n := 0
 	for id in marks:
 		n = maxi(n, int(marks[id]["n"]))
-	return {"k": n / float(N["most"]), "n": n, "of": int(N["most"])}
+	return {"k": n / float(most()), "n": n, "of": most()}
+
+
+func most() -> int:
+	return int(N["most"]) + (2 if h.has("asten") else 0)
 
 
 func mark(m, by := 1) -> void:
 	if m == null or not is_instance_valid(m) or m.dead:
 		return
 	var e: Dictionary = marks.get(m.get_instance_id(), {"m": m, "n": 0, "t": 0.0})
-	e["n"] = mini(int(N["most"]), int(e["n"]) + by)
+	e["n"] = mini(most(), int(e["n"]) + by)
 	e["t"] = last_for()
 	marks[m.get_instance_id()] = e
 
 
 func last_for() -> float:
-	return float(N["last"])
+	return float(N["last"]) + (3.0 if h.has("aslong") else 0.0)
 
 
 func tap_k() -> float:
-	return 1.35
+	return 1.35 * (1.15 if h.has("asquick") else 1.0)
+
+
+## (Thick Blood: each mark on it)
+func more_to(m) -> float:
+	return 1.0 + 0.02 * marks_on(m) if h.has("asthick") else 1.0
+
+
+func catches(_by: Vector2, _raw: float) -> bool:
+	return h.has("asslip") and randf() < 0.12
+
+
+func rolled() -> void:
+	super()
+	if h.has("asshadow"):
+		h._invuln = maxf(h._invuln, 0.5)
+
+
+func on_kill(m) -> void:
+	if h.has("asspread") and m.poison_t > 0.0:
+		for o in foes():
+			if o != m and o.world.distance_to(m.world) <= 2.5 + o.r:
+				o.dose(m.poison_dps, 4.0)
+	if m.last_skill == 1 and h.has("asvanish"):
+		h._invuln = maxf(h._invuln, 1.0)
+		if h.roll != null:
+			h.roll.cd = 0.0
 
 
 func _goes_on(dt: float) -> void:
@@ -57,11 +89,22 @@ func _goes_on(dt: float) -> void:
 func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
 	var m = h.monsters.strike_target(from, way, float(_def(0)["range"]) * float(h.loadout.r(0)["size"])) if h.monsters != null else null
 	var life0: float = m.life if m != null else 0.0
+	if _sharp > 0 and h.has("asbehind"):
+		frac *= 1.4
+		_sharp -= 1 if first and n == 0 else 0
 	h._strike(0, from, way, frac, n, not first, float(_def(0)["range"]))
+	if b == 2 and h.has("asthrow"):
+		shoot(0, from, way, 6.0, 0.6 * frac, [], 0, false, {"r": 0.3, "vx": way.x * 18.0, "vy": way.y * 18.0})
 	stabs += 1
 	_say({"t": "asStab", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "hand": b})
 	if m != null and is_instance_valid(m) and (m.dead or m.life < life0):
-		mark(m)
+		mark(m, 3 if h.has("asfirst") and since_roll <= 1.0 else 1)
+		if h.has("asfirst"):
+			since_roll = 99.0
+		if h.has("asvenom") and not m.dead:
+			m.dose(of_attack(0.4) / 4.0, 4.0)
+			if h.has("asnumb"):
+				slow(m, 0.2, 4.0)
 
 
 func _hold(from: Vector2, _way: Vector2, to: Vector2, frac: float, n: int, first: bool) -> void:
@@ -102,6 +145,14 @@ func _hold(from: Vector2, _way: Vector2, to: Vector2, frac: float, n: int, first
 	h._break_props(1, at, 0.9)
 	h.city.pull_in(1, at, 0.0, true)
 	h._wake(1, at, 1.0, frac * fr)
+	if h.has("asblack") and is_instance_valid(best) and not best.dead and best.poison_t > 0.0:
+		best.damage(maxf(1.0, best.poison_dps * best.poison_t), "poison", false, false, [], true, false, 1)
+		best.poison_t = 0.0
+	_sharp = 3
+	if h.has("asburst") and k >= 8:
+		h._blast(1, at, 2.5, 1.5 / float(_def(1)["dmg"]), "blast", false, -4.0, 0, false, [best])
+	if h.has("asagain") and k > 0:
+		mark(best, 3)
 	h.sfx.play("power" if k > 3 else "hit", linear_to_db(0.8))
 	h.kick(0.5 + 0.35 * k)
 	_say({"t": "asPaid", "x": at.x, "y": at.y, "n": k, "fx": from.x, "fy": from.y})
@@ -130,14 +181,14 @@ func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, _f
 	var n := many(i)
 	var fan := deg_to_rad(float(N["fan"][i]))
 	for k in n:
-		var a := way.angle() + (k / float(maxi(1, n - 1)) - 0.5) * fan
+		var a: float = way.angle() + ((k / float(maxi(1, n - 1)) - 0.5) * fan if not h.has("asround") else k * TAU / n)
 		knives.append({"x": from.x, "y": from.y, "dir": Vector2.from_angle(a), "left": float(N["far"]), "st": "out", "t": 0.0, "m": null, "frac": frac * float(N["dmg"]), "had": []})
 	h.sfx.play("volley", linear_to_db(0.9))
 	h.kick(1.0 + step)
 
 
 func many(i: int) -> int:
-	return int(N["knives"][i])
+	return (int(N["knives"][i]) + (2 if h.has("assleeves") else 0)) * (2 if h.has("asround") else 1)
 
 
 func _knives_go(dt: float) -> void:
@@ -183,8 +234,9 @@ func _knives_go(dt: float) -> void:
 					knives.remove_at(k)
 
 
-func _home_hit(_m) -> void:
-	pass
+func _home_hit(m) -> void:
+	if h.has("ashome"):
+		mark(m)
 
 
 # --- the roll turned ---

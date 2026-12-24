@@ -52,7 +52,7 @@ func _title():
 
 func _flags_on() -> Array:
 	return [M.OneRun.on(), M.DemonHero.on(), preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS, preload("res://scripts/cards_true.gd").CARDS_TRUE,
-		preload("res://scripts/talents_true.gd").TALENTS_TRUE, preload("res://scripts/warrior_anew.gd").ON, M.Hero.RANGER_ANEW, M.BakedHero.MAGE_ANEW, M.Hero.HERO_GLOW_BEHIND]
+		preload("res://scripts/talents_true.gd").TALENTS_TRUE, preload("res://scripts/warrior_anew.gd").ON, M.Hero.RANGER_ANEW, M.BakedHero.MAGE_ANEW, M.Hero.HERO_GLOW_BEHIND, preload("res://scripts/heroes/six.gd").HEROES6]
 
 
 func _all(v: bool) -> bool:
@@ -129,7 +129,7 @@ func _s_find() -> void:
 	await _go(0.1)
 	_line(p.rows == ["run", "paint"], "two rows on: %s" % [p.rows])
 	await _shot("page_two_on")
-	for r in ["demon", "turrets", "cards", "cards", "cards"]:
+	for r in ["demon", "heroes6", "turrets", "cards", "cards", "cards"]:
 		await _press(p, "row", r)
 	_line(p.rows.size() == TP.ROWS.size(), "all on: %s" % [p.rows])
 	await _many(p)

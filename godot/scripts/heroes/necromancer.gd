@@ -24,23 +24,46 @@ var dead_strikes := 0
 
 ## (worn: the halo, a long bone lit for each that stands; on the blade, for each that climbed it)
 func worn() -> Dictionary:
-	var n := climbed if holding() else dead.size()
-	return {"k": minf(1.0, n / 5.0), "n": n, "of": 5}
+	var n := climbed if holding() else up()
+	return {"k": minf(1.0, n / float(most())), "n": n, "of": most()}
 
 
 func most() -> int:
-	return int(N["most"])
+	return int(N["most"]) + (2 if h.has("ncmore") else 0)
+
+
+## How many of hers stand (Stitched Together: the giant is as many as went into it).
+func up() -> int:
+	var n := 0
+	for d in dead:
+		n += int(d["n"]) if d["st"] == "follow" else 0
+	return n
 
 
 func on_kill(m) -> void:
 	if m == null or not is_instance_valid(m) or m.boss:
 		return
 	raise_at(m.world)
+	if h.has("ncfeed"):
+		heal(0.02)
+	if m.last_skill == 1 and h.has("nccorpse"):
+		var at: Vector2 = m.world
+		_after(0.12, func() -> void: h._blast(1, at, 1.6, 0.6 / float(_def(1)["dmg"]), "blast", false, -4.0))
+	if m.last_skill == 2 and h.has("nccool"):
+		cd[2] = maxf(0.0, cd[2] - 1.0)
 
 
 func raise_at(at: Vector2) -> void:
+	if h.has("ncgiant"):
+		for d in dead:
+			if d["st"] == "follow":
+				d["n"] = mini(most(), int(d["n"]) + 1)
+				d["t"] = life_of()
+				risen += 1
+				_say({"t": "ncRise", "x": d["x"], "y": d["y"]})
+				return
 	_next += 1
-	dead.append({"id": _next, "x": at.x, "y": at.y, "t": life_of(), "st": "follow", "slot": _next % most(), "age": 0.0})
+	dead.append({"id": _next, "x": at.x, "y": at.y, "t": life_of(), "st": "follow", "slot": _next % most(), "age": 0.0, "n": 1})
 	while dead.size() > most():
 		dead.pop_front()
 	risen += 1
@@ -48,7 +71,7 @@ func raise_at(at: Vector2) -> void:
 
 
 func life_of() -> float:
-	return float(N["life"])
+	return float(N["life"]) + (3.0 if h.has("nclonger") else 0.0)
 
 
 func _goes_on(dt: float) -> void:
@@ -67,7 +90,7 @@ func _goes_on(dt: float) -> void:
 			var go: Vector2 = at.move_toward(to, float(N["run"]) * dt)
 			if at.distance_to(to) <= 0.05 or not h._clear(go.x, go.y):
 				dead.remove_at(k)
-				_burst(at, float(d["frac"]))
+				_burst(at, float(d["frac"]) * int(d["n"]))
 				continue
 			d["x"] = go.x
 			d["y"] = go.y
@@ -77,6 +100,8 @@ func _goes_on(dt: float) -> void:
 		if float(d["t"]) <= 0.0:
 			dead.remove_at(k)
 			_say({"t": "ncGone", "x": at.x, "y": at.y})
+			if h.has("ncshards"):
+				h._blast(1, at, 1.6, 0.4 / float(_def(1)["dmg"]), "blast", false, -6.0)
 			continue
 		var slot: Vector2 = h.world + Vector2.from_angle(float(d["slot"]) / most() * TAU) * 1.2
 		var far := at.distance_to(h.world)
@@ -95,12 +120,59 @@ func _burst(at: Vector2, frac: float) -> void:
 	h.sfx.play("explode", linear_to_db(0.5))
 	var rad: float = float(_def(1)["radius"]) * float(h.loadout.r(1)["size"])
 	_say({"t": "ncBurst", "x": at.x, "y": at.y, "r": rad})
+	var had: Array = foes().filter(func(m): return m.world.distance_to(at) <= rad + m.r) if h.has("ncstun") else []
 	h._blast(1, at, rad, frac, "blast", true, -4.0)
+	for m in had:
+		if is_instance_valid(m) and not m.dead:
+			m.stun_for(0.6, "", true)
 
 
 func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
-	h._strike(0, from, way, frac, n, not first, float(_def(0)["range"]))
+	var reach: float = float(_def(0)["range"]) + (0.6 if h.has("nclong") else 0.0)
+	if h.has("ncsoul"):
+		frac *= 1.0 + 0.08 * up()
+	_reaped = []
+	h._strike(0, from, way, frac, n, not first, reach)
+	var hit := _reaped
+	_reaped = []
+	for m in hit:
+		if not is_instance_valid(m) or m.dead:
+			continue
+		if h.has("nclast") and finish_off(m, 0.12):
+			continue
+		if h.has("nchook") and _blow == 2:
+			pull(m, 1.0)
+	if h.has("ncdrain") and not hit.is_empty():
+		heal(0.01)
 	_dead_strike(frac)
+	if h.has("ncopen") and first and n == 0:
+		_reaps += 1
+		if _reaps % 4 == 0:
+			var at := from - way * 0.9
+			raise_at(at if h._clear(at.x, at.y) else from)
+
+
+## (whom this Reap has struck)
+var _reaped: Array = []
+var _reaps := 0
+func on_hit(m, i: int, _dmg: float) -> void:
+	if i == 0:
+		_reaped.append(m)
+
+
+func guard() -> float:
+	return 1.0 - minf(0.25, 0.05 * up()) if h.has("ncwall") else 1.0
+
+
+## Cold Flesh: one blow in four strikes one of her dead instead of her.
+func catches(_by: Vector2, _raw: float) -> bool:
+	if not h.has("nctake") or up() <= 0 or randf() >= 0.25:
+		return false
+	for d in dead:
+		if d["st"] == "follow":
+			d["t"] = float(d["t"]) - 2.0
+			return true
+	return false
 
 
 func _dead_strike(frac: float) -> void:
@@ -117,7 +189,12 @@ func _dead_strike(frac: float) -> void:
 			d["y"] = to.y
 		dead_strikes += 1
 		_say({"t": "ncStrike", "x0": at.x, "y0": at.y, "x1": m.world.x, "y1": m.world.y})
-		h.hit_monster(m, 0, frac * float(N["share"]), true)
+		var k: float = (0.75 if h.has("nckeen") else float(N["share"])) * int(d["n"])
+		h.hit_monster(m, 0, frac * k, true)
+		if h.has("ncheavy"):
+			for o in foes():
+				if o != m and o.world.distance_to(m.world) <= 1.5 + o.r:
+					h.hit_monster(o, 0, frac * k, true)
 
 
 func _hold(from: Vector2, way: Vector2, to: Vector2, frac: float, n: int, _first: bool) -> void:
@@ -150,15 +227,19 @@ func _charging(dt: float) -> void:
 			return
 		_climb_t = 0.0
 		climbed += 1
-		dead.erase(up[0])
+		up[0]["n"] = int(up[0]["n"]) - 1
+		if int(up[0]["n"]) <= 0:
+			dead.erase(up[0])
 		_say({"t": "ncClimb", "x": up[0]["x"], "y": up[0]["y"]})
 
 
 func _go(step: int, from: Vector2, way: Vector2, _spot: Vector2, frac: float, first: bool) -> void:
 	var i := clampi(step, 1, 3) - 1
 	var size: float = float(h.loadout.r(2)["size"])
-	wheels.append({"x": from.x, "y": from.y, "dir": way, "left": float(N["far"][i]), "wide": float(N["wide"][i]) * size / 2.0 + 0.2, "step": step,
-		"frac": frac * float(N["dmg"][i]) * (1.0 + float(N["each"]) * climbed), "back": false, "had": [], "t": 0.0, "mine": first})
+	for s in ([-0.8, 0.8] if h.has("ncdouble") else [0.0]):
+		var at: Vector2 = from + Vector2(-way.y, way.x) * s
+		wheels.append({"x": at.x, "y": at.y, "dir": way, "left": float(N["far"][i]), "wide": float(N["wide"][i]) * size / 2.0 + 0.2, "step": step,
+			"frac": frac * float(N["dmg"][i]) * (1.0 + float(N["each"]) * climbed) * (0.7 if s != 0.0 else 1.0), "back": false, "had": [], "t": 0.0, "mine": first})
 	h.sfx.play("whirl", linear_to_db(0.9))
 	h.kick(2.0 + step)
 

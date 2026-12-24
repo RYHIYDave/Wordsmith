@@ -25,14 +25,20 @@ func worn() -> Dictionary:
 
 
 func most() -> int:
-	return int(N["shots"])
+	return int(N["shots"]) + (1 if h.has("ssseven") else 0)
 
 
 func reload_secs() -> float:
-	return float(N["reload"])
+	return 1.0 if h.has("ssfast") else float(N["reload"])
 
 
 func _goes_on(dt: float) -> void:
+	_stood = 0.0 if h.world.distance_to(_was) > 0.01 else _stood + dt
+	_was = h.world
+	for m in hexed.keys():
+		hexed[m][1] = float(hexed[m][1]) - dt
+		if not is_instance_valid(m) or float(hexed[m][1]) <= 0.0:
+			hexed.erase(m)
 	if reload_t > 0.0:
 		reload_t = maxf(0.0, reload_t - dt)
 		if reload_t <= 0.0:
@@ -53,11 +59,55 @@ func _nova() -> void:
 	novas += 1
 	h.sfx.play("nova", linear_to_db(0.7))
 	_say({"t": "ssNova", "x": h.world.x, "y": h.world.y, "r": rad})
-	h._blast(0, h.world, rad, float(N["nova"]), "shock", true, -4.0)
+	h._blast(0, h.world, rad, 1.2 if h.has("ssfull") else float(N["nova"]), "shock", true, -4.0)
+	if h.has("ssstorm"):
+		for k in 8:
+			shoot(0, h.world, Vector2.from_angle(k * TAU / 8.0), 7.0, 0.6, [], 1, false)
 
 
 func nova_r() -> float:
-	return float(N["novaR"])
+	return 3.2 if h.has("sswide") else float(N["novaR"])
+
+
+## (Curse of Six: {enemy: [how many of his shots, seconds left]}; how long he has stood still; where he was)
+var hexed := {}
+var _stood := 0.0
+var _was := Vector2.ZERO
+func more_to(m) -> float:
+	return 1.0 + 0.04 * int(hexed[m][0]) if h.has("sscurse") and hexed.has(m) else 1.0
+
+
+func on_kill(_m) -> void:
+	if h.has("sscold") and striking.get("last", false):
+		reload_t = 0.0001
+
+
+## (kit.gd) What a shot does besides, by which of the six it was.
+func _shot_hit(p: Dictionary, m) -> void:
+	if h.has("ssfar") and int(p["skill"]) == 0 and float(p["flown"]) > 6.0:
+		p["dmg"] = float(p["dmg"]) * 1.4
+	super(p, m)
+	if int(p["skill"]) != 0:
+		return
+	if h.has("sscurse"):
+		hexed[m] = [mini(6, int(hexed.get(m, [0, 0])[0]) + 1), 4.0]
+	match int(p.get("of", -1)) % 3 if p.has("of") else -1:
+		0:
+			if h.has("ssflame"):
+				alight(m, 0.4)
+		1:
+			if h.has("ssfrost"):
+				slow(m, 0.3)
+		2:
+			if h.has("ssbolt"):
+				bolts(m.world, 2, 3.5, 0.3, 0, [m])
+	var leaps: int = int(p.get("leaps", 0))
+	if leaps > 0:
+		var had: Array = (p.get("met", []) as Array) + [m]
+		var o = near_to(m.world, 4.0, had)
+		if o != null:
+			var u: Vector2 = (o.world - m.world).normalized()
+			shoot(0, m.world, u, 5.0, float(p["dmg"]) * 0.5, [m], 1, false, {"leaps": leaps - 1, "met": had})
 
 
 func _empty() -> void:
@@ -81,7 +131,14 @@ func _use_skill(i: int, at: Vector2) -> void:
 
 func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
 	var side := Vector2(-way.y, way.x) * float(N["side"]) * (1.0 if b % 2 == 0 else -1.0)
-	bullet(0, from + side, way.rotated(0.12 * n), float(_def(0)["range"]), frac, n, false)
+	var of := most() - loaded
+	var last := loaded == 1
+	if h.has("ssaim") and _stood >= 0.6:
+		frac *= 1.6
+	if last and h.has("sssixth"):
+		frac *= 2.0
+	shoot(0, from + side, way.rotated(0.12 * n), float(_def(0)["range"]), frac, [], n, false, {"of": of, "last": last, "bounce": h.has("sswall"),
+		"leaps": (2 if h.has("sstwice") else 1) if h.has("ssjump") else 0, "pierce": last and h.has("ssheart") or bool(h.loadout.r(0)["pierce"])})
 	if first and n == 0:
 		loaded -= 1
 		if loaded <= 0:
@@ -97,6 +154,8 @@ func _hold(from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first
 	if many <= 0:
 		return
 	last_fan = many
+	if h.has("ssboth"):
+		many += 2
 	for k in many:
 		var side := Vector2(-way.y, way.x) * float(N["side"]) * (1.0 if k % 2 == 0 else -1.0)
 		bullet(1, from + side, way.rotated((k - (many - 1) / 2.0) * float(N["fan"])), float(_def(1)["range"]), frac, 0, true)
@@ -145,6 +204,14 @@ func _pour(dt: float, way: Vector2) -> void:
 	h._turn(Vector2.from_angle(float(big["t"]) * TAU * 1.6))
 	_next_shot -= dt
 	var r: Dictionary = h.loadout.r(2)
+	if h.has("ssring"):
+		if _next_shot <= 0.0:
+			_next_shot += 0.5 / maxf(0.5, h.play_pace(2))
+			for k in 8:
+				bullet(2, h.world, Vector2.from_angle(k * TAU / 8.0 + float(big["t"])), float(N["reach"]), 0.6 / float(_def(2)["dmg"]) * float(r["count_dmg"]) * int(r["count"]), 1, false)
+				danced += 1
+			h.sfx.play("shot", linear_to_db(0.7))
+		return
 	while _next_shot <= 0.0:
 		_next_shot += float(N["every"]) / maxf(0.5, h.play_pace(2))
 		var m = near_to(h.world, float(N["reach"]), _aimed)
@@ -189,5 +256,6 @@ func roll_ends(mv: Dictionary) -> void:
 
 
 func _gone() -> void:
+	hexed.clear()
 	reload_t = 0.0
 	loaded = most()

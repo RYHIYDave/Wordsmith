@@ -432,11 +432,9 @@ func _rules_gladiator() -> void:
 	await _tap(a.world)
 	_line(_near(K.favour, 4.0) or _near(K.favour, 2.0) and K.since_roll > 1.0, "right after a roll: favour %d" % K.favour)
 	var f: float = K.favour
-	await _press(0, a.world)
-	h.auto_attack = false
 	a.set_process(false)
 	a.state = "windup"
-	await _go(0.6)
+	await _tap(a.world)
 	a.set_process(true)
 	_line(_near(K.favour, f + 3.0), "one about to strike: favour %d" % K.favour)
 	a.state = "recover"
@@ -999,3 +997,737 @@ func _stills() -> void:
 	for i in out.size():
 		sheet.blit_rect(out[i], Rect2i(0, 0, W, 400), Vector2i((i % 2) * (W + 8), (i / 2) * 408))
 	sheet.save_png("%s/stills_%s.png" % [dir, c])
+
+
+# --- his talents, each alone: what its card says and what the game does ---
+
+var _was_i := -1
+
+
+func _with(id: String) -> void:
+	await _fresh()
+	h.talents = [id] if id != "" else []
+	h.talents_changed()
+	_even()
+	for i in 3:
+		K.charges[i] = K.max_charges[i]
+
+
+## A line for a talent: with it alone `val` is what `want` says.
+func _t(id: String, ok: bool, said: String) -> void:
+	_line(ok, "%s (%s): %s" % [Talents.of(h.cls, id)["name"], id, said])
+	_told[id] = true
+
+
+var _told := {}
+
+
+## The harm (percent of attack damage) one tap, the hold or the big move at step `s` does to one before him.
+func _deals(i: int, off := Vector2(1.6, 0), s := 1, each := Callable()) -> float:
+	var a = _foe(off)
+	if each.is_valid():
+		each.call(a)
+	if i == 0:
+		await _tap(a.world, 0.7)
+	elif i == 1:
+		await _hold(a.world, 1.0)
+	else:
+		await _big(a.world, s, 2.2)
+	return _hit(a) / _one(0)
+
+
+func _talents() -> void:
+	var c := str(M._arg("cls"))
+	await _at(c)
+	await call("_tal_" + c)
+	var all: Array = Talents.tree(c)["talents"].map(func(t): return t["id"])
+	_line(all.size() == 20 and all.all(func(x): return _told.has(x)), "%d talents, every one of them measured%s" % [all.size(), "" if all.all(func(x): return _told.has(x)) else ": not " + str(all.filter(func(x): return not _told.has(x)))])
+	_line(all.all(func(x): return Talents.ported(c, x)), "every one of them can be taken")
+	# (the tree taken to the end: no two of them fall over each other)
+	h.talents = all.duplicate()
+	h.talents_changed()
+	_clear()
+	for k in 6:
+		_foe(Vector2(2.0 + (k % 3), -1.0 + (k / 3) * 2.0), 400.0)
+	for k in 3:
+		await _tap(home + Vector2(2, 0), 0.4)
+	await _hold(home + Vector2(2, 0), 1.0)
+	await _roll(home + Vector2(-3, 0))
+	await _big(home + Vector2(4, 0), 3, 2.5)
+	_line(h.alive, "with all twenty at once every move still goes")
+
+
+func _tal_necromancer() -> void:
+	await _with("ncswap")
+	K.raise_at(home + Vector2(2.4, 0.4))
+	var p0 := home + Vector2(2.4, 0.4)
+	h.auto_roll = home + Vector2(3, 0)
+	await _go(0.36)
+	_t("ncswap", h.roll.last_kind == "ncswap" and h.world.distance_to(p0) < 0.6 and K.dead[0]["x"] < h.world.x - 0.3, "they have changed places")
+	await _with("nclonger")
+	K.raise_at(home)
+	_t("nclonger", _near(K.dead[0]["t"], 9.0, 0.02), "it stays %.1f s" % K.dead[0]["t"])
+	await _with("ncmore")
+	for i in 9:
+		K.raise_at(home)
+	_t("ncmore", K.dead.size() == 7 and K.worn()["of"] == 7, "%d stand" % K.dead.size())
+	await _with("nckeen")
+	K.raise_at(home)
+	var v := await _deals(0)
+	_t("nckeen", _near(v, 0.9 * 1.75), "one skeleton: %.0f%% with hers" % (v * 100))
+	await _with("ncshards")
+	K.raise_at(home)
+	K.dead[0]["t"] = 0.02
+	var a = _foe(Vector2(1.0, 0))
+	await _go(0.4)
+	_t("ncshards", _near(_hit(a) / _one(0), 0.4), "%.0f%%" % (_hit(a) / _one(0) * 100))
+	await _with("ncopen")
+	for i in 4:
+		await _tap(home + Vector2(2, 0), 0.4)
+	_t("ncopen", K.dead.size() == 1, "after 4 Reaps %d stands" % K.dead.size())
+	await _with("ncwall")
+	for i in 5:
+		K.raise_at(home)
+	_t("ncwall", _near(K.guard(), 0.75, 0.01), "five stand: %.0f%% less" % ((1 - K.guard()) * 100))
+	await _with("ncdouble")
+	v = await _deals(2, Vector2(3, 0), 3)
+	_t("ncdouble", K.wheels.is_empty() and _near(v, 4.0 * 0.7 * 1.5 * 2), "step 3, both, out and back: %.0f%%" % (v * 100))
+	await _with("ncgiant")
+	for i in 4:
+		K.raise_at(home)
+	v = await _deals(0)
+	_t("ncgiant", K.dead.size() == 1 and K.up() == 4 and _near(v, 0.9 * 3.0), "four in one: %.0f%% with hers" % (v * 100))
+	await _with("ncheavy")
+	K.raise_at(home)
+	a = _foe(Vector2(1.6, 0))
+	var b = _foe(Vector2(2.9, 1.2))
+	await _tap(a.world)
+	_t("ncheavy", _near(_hit(b) / _one(0), 0.45) or _near(_hit(b) / _one(0), 1.35), "the one beside its target: %.0f%%" % (_hit(b) / _one(0) * 100))
+	await _with("nctake")
+	K.raise_at(home)
+	var got := 0
+	for i in 800:
+		K.dead[0]["t"] = 6.0
+		if K.catches(home + Vector2(1, 0), 1.0):
+			got += 1
+	_t("nctake", _near(got / 800.0, 0.25, 0.2) and K.dead[0]["t"] <= 6.0, "%d of 800 blows" % got)
+	await _with("ncfeed")
+	h.life = h.max_life * 0.5
+	_foe(Vector2(1.5, 0), 1.0)
+	await _tap(home + Vector2(1.5, 0), 0.3)
+	_t("ncfeed", h.life >= h.max_life * 0.519, "a kill: %.1f%% of her life" % ((h.life / h.max_life - 0.5) * 100))
+	await _with("ncstun")
+	K.raise_at(home)
+	a = _foe(Vector2(2, 0))
+	var st := [0.0]
+	await _press(1, a.world)
+	h.auto_whirl = false
+	await _go(1.0, func() -> void: st[0] = maxf(st[0], a.stun_t))
+	_t("ncstun", _near(st[0], 0.6, 0.1), "%.2f s" % st[0])
+	await _with("nccorpse")
+	K.raise_at(home)
+	var weak = _foe(Vector2(2.4, 0), 1.0)
+	b = _foe(Vector2(4.1, 0))
+	await _hold(home + Vector2(1.1, 0), 1.2)
+	_t("nccorpse", _near(_hit(b) / _one(0), 0.6), "one beyond the first burst: %.0f%%" % (_hit(b) / _one(0) * 100))
+	await _with("ncsoul")
+	for i in 5:
+		K.raise_at(home + Vector2(-9, 0))
+	for d in K.dead:
+		d["st"] = "run"
+		d["tx"] = d["x"]
+	K.dead.clear()
+	for i in 5:
+		K.raise_at(home)
+	v = await _deals(0)
+	_t("ncsoul", _near(v, 0.9 * 1.4 * (1 + 2.5)), "five stand: %.0f%% with theirs" % (v * 100))
+	await _with("nclong")
+	a = _foe(Vector2(3.3, 0))
+	await _tap(a.world)
+	var with := _hit(a)
+	await _with("")
+	b = _foe(Vector2(3.3, 0))
+	await _tap(b.world)
+	_t("nclong", with > 0.0 and _hit(b) == 0.0, "one 3.3 off is struck, without it not")
+	await _with("ncdrain")
+	h.life = h.max_life * 0.5
+	_foe(Vector2(1.5, 0))
+	await _tap(home + Vector2(1.5, 0), 0.45)
+	_t("ncdrain", h.life >= h.max_life * 0.509, "%.1f%% of her life" % ((h.life / h.max_life - 0.5) * 100))
+	await _with("nclast")
+	a = _foe(Vector2(1.5, 0))
+	a.life = a.max_life * 0.11
+	await _tap(a.world)
+	_t("nclast", not is_instance_valid(a) or a.dead, "one at 11% is dead")
+	await _with("nchook")
+	a = _foe(Vector2(2.3, 0))
+	var d0: float = a.world.distance_to(home)
+	for i in 3:
+		h.world = home
+		await _tap(home + Vector2(2, 0), 0.7)
+	_t("nchook", d0 - a.world.distance_to(home) > 0.6, "after the third %.1f tiles nearer" % (d0 - a.world.distance_to(home)))
+	await _with("nccool")
+	for i in 3:
+		_foe(Vector2(2 + i, 0), 1.0)
+	await _big(home + Vector2(3, 0), 1, 0.4)
+	var left: float = K.cd[2]
+	_t("nccool", left < K.full[2] - 3.0, "three killed: %.1f of %.1f s left" % [left, K.full[2]])
+
+
+func _tal_assassin() -> void:
+	await _with("asthrough")
+	var a = _foe(Vector2(1.5, 0))
+	await _roll(home + Vector2(3, 0))
+	_t("asthrough", K.marks_on(a) == 1, "%d mark" % K.marks_on(a))
+	await _with("aslong")
+	a = _foe(Vector2(1.5, 0))
+	await _tap(a.world, 0.1)
+	_t("aslong", float(K.marks[a.get_instance_id()]["t"]) > 6.5, "%.1f s" % float(K.marks[a.get_instance_id()]["t"]))
+	await _with("asvenom")
+	a = _foe(Vector2(1.5, 0))
+	await _tap(a.world, 0.1)
+	var p: float = a.poison_dps * 4.0 / _one(0)
+	_t("asvenom", _near(p, 0.4), "%.0f%% over 4 s" % (p * 100))
+	await _tap(a.world, 0.1)
+	_line(a.poison_dps * 4.0 / _one(0) > 0.7, "it stacks: %.0f%%" % (a.poison_dps * 4.0 / _one(0) * 100))
+	await _with("asvenom")
+	h.talents = ["asvenom", "asnumb"]
+	a = _foe(Vector2(1.5, 0))
+	await _tap(a.world, 0.1)
+	_t("asnumb", _near(a.still_k, 0.2) and a.still_t > 3.5, "%.0f%% for %.1f s" % [a.still_k * 100, a.still_t])
+	await _with("asspread")
+	a = _foe(Vector2(1.5, 0), 5.0)
+	var b = _foe(Vector2(3.2, 0.6))
+	a.dose(3.0, 4.0)
+	await _tap(a.world, 0.2)
+	_t("asspread", b.poison_t > 3.0 and b.poison_dps > 0.0, "%.1f a second on its neighbour" % b.poison_dps)
+	await _with("asblack")
+	a = _foe(Vector2(1.5, 0))
+	a.dose(10.0, 4.0)
+	var worth: float = a.poison_dps * a.poison_t
+	var l0 := _hit(a)
+	await _press(1, a.world)
+	h.auto_whirl = false
+	await _go(0.3)
+	_t("asblack", a.poison_t <= 0.0 and _hit(a) - l0 > _one(0) + worth * 0.7, "%.0f of poison paid at once" % worth)
+	await _with("asthick")
+	a = _foe(Vector2(1.5, 0))
+	K.mark(a, 5)
+	await _tap(a.world, 0.2)
+	_t("asthick", _near(_hit(a) / _one(0), 1.1, 0.03), "five marks: %.0f%%" % (_hit(a) / _one(0) * 100))
+	await _with("asburst")
+	a = _foe(Vector2(1.5, 0))
+	b = _foe(Vector2(3.0, 1.0))
+	K.mark(a, 8)
+	await _hold(a.world, 0.4)
+	_t("asburst", _near(_hit(b) / _one(0), 1.5), "%.0f%% to its neighbour" % (_hit(b) / _one(0) * 100))
+	await _with("asshadow")
+	await _roll(home + Vector2(3, 0), 0.4)
+	_t("asshadow", h._invuln > 0.3, "%.2f s more" % h._invuln)
+	await _with("asbehind")
+	a = _foe(Vector2(1.5, 0))
+	await _hold(a.world, 0.5)
+	h.world = home
+	var had := _hit(a)
+	for i in 4:
+		await _tap(a.world, 0.3)
+	_t("asbehind", _near((_hit(a) - had) / _one(0), 3 * 1.4 + 1.0, 0.05), "four stabs after it: %.0f%%" % ((_hit(a) - had) / _one(0) * 100))
+	await _with("asfirst")
+	a = _foe(Vector2(4.4, 0))
+	await _roll(home + Vector2(3, 0), 0.35)
+	await _press(0, a.world)
+	h.auto_attack = false
+	await _go(0.4)
+	_t("asfirst", K.marks_on(a) == 3, "%d marks" % K.marks_on(a))
+	await _with("asvanish")
+	a = _foe(Vector2(1.5, 0), 1.0)
+	h.roll.cd = 1.2
+	await _hold(a.world, 0.3)
+	_t("asvanish", h.roll.cd <= 0.0 and h._invuln > 0.6, "the roll ready, %.1f s untouched" % h._invuln)
+	await _with("asslip")
+	var got := 0
+	for i in 1000:
+		got += int(K.catches(home, 1.0))
+	_t("asslip", _near(got / 1000.0, 0.12, 0.3), "%d of 1000" % got)
+	await _with("asagain")
+	a = _foe(Vector2(1.5, 0))
+	K.mark(a, 5)
+	await _hold(a.world, 0.3)
+	_t("asagain", K.marks_on(a) == 3, "%d left" % K.marks_on(a))
+	await _with("asthrow")
+	a = _foe(Vector2(5.0, 0))
+	for i in 3:
+		await _tap(home + Vector2(2, 0), 0.5)
+	_t("asthrow", _near(_hit(a) / _one(0), 0.6), "one 5 tiles off: %.0f%%" % (_hit(a) / _one(0) * 100))
+	await _with("assleeves")
+	_t("assleeves", K.many(0) == 5 and K.many(2) == 11, "5, 8, 11 knives")
+	await _with("ashome")
+	a = _foe(Vector2(3.0, 0))
+	await _big(a.world, 1, 0.45)
+	var m1: int = K.marks_on(a)
+	await _go(1.2)
+	_t("ashome", K.marks_on(a) > m1, "%d marks out, %d after they are home" % [m1, K.marks_on(a)])
+	await _with("asround")
+	a = _foe(Vector2(-3.0, 0))
+	await _big(home + Vector2(3, 0), 1, 1.6)
+	_t("asround", K.many(0) == 6 and _hit(a) > 0.0, "%d, one behind him struck" % K.many(0))
+	await _with("asquick")
+	_t("asquick", _near(K.tap_k(), 1.35 * 1.15, 0.01), "%.2f times as quick" % (K.tap_k() / 1.35))
+	await _with("asten")
+	a = _foe(Vector2(1.5, 0))
+	K.mark(a, 12)
+	_t("asten", K.marks_on(a) == 10, "%d" % K.marks_on(a))
+
+
+func _tal_cannoneer() -> void:
+	await _with("cnkick")
+	var a = _foe(Vector2(0.9, 0.4))
+	await _roll(home + Vector2(-3, 0))
+	_t("cnkick", _near(home.x - h.world.x, 4.0, 0.06) and _near(_hit(a) / _one(0), 0.8), "%.1f tiles, %.0f%%" % [home.x - h.world.x, _hit(a) / _one(0) * 100])
+	await _with("cnfour")
+	_t("cnfour", K.max_charges[1] == 4 and K.worn()["of"] == 4, "%d kegs" % K.max_charges[1])
+	await _with("cnbigger")
+	a = _foe(Vector2(0, 2.3))
+	K.lay(home, 1.0)
+	await _go(3.3)
+	_t("cnbigger", _near(_hit(a) / _one(0), 1.0), "one 2.3 off: %.0f%%" % (_hit(a) / _one(0) * 100))
+	await _with("cnchain")
+	a = _foe(Vector2(2.4, 0))
+	K.lay(home, 1.0)
+	K.lay(home + Vector2(1.4, 0), 1.0)
+	K.kegs[1]["t"] = 9.0
+	await _go(3.6)
+	_t("cnchain", _near(_hit(a) / _one(0), 1.4), "the second: %.0f%%" % (_hit(a) / _one(0) * 100))
+	await _with("cnnails")
+	a = _foe(Vector2(1.0, 0))
+	K.lay(home, 1.0)
+	K.kegs[0]["t"] = 0.05
+	await _go(0.12)
+	var bl: float = a.bleed_dps * 3.0 / _one(0)
+	_t("cnnails", _near(bl, 0.6) and a.bleed_t > 2.5, "%.0f%% over 3 s" % (bl * 100))
+	await _with("cntrip")
+	K.lay(home, 1.0)
+	a = _foe(Vector2(0.9, 0))
+	await _go(0.6)
+	_t("cntrip", K.kegs.is_empty() and _near(_hit(a) / _one(0), 1.3), "touched: %.0f%%" % (_hit(a) / _one(0) * 100))
+	await _with("cnshort")
+	K.lay(home, 1.0)
+	_t("cnshort", _near(K.kegs[0]["t"], 1.5, 0.01), "%.1f s" % K.kegs[0]["t"])
+	await _with("cnleave")
+	await _roll(home + Vector2(3, 0))
+	_t("cnleave", K.kegs.size() == 1 and Vector2(K.kegs[0]["x"], K.kegs[0]["y"]).distance_to(home) < 0.3 and K.charges[1] == 3, "one lies there, none gone from his back")
+	await _with("cnbutt")
+	a = _foe(Vector2(1.4, 0))
+	var at0: Vector2 = a.world
+	await _tap(a.world)
+	_t("cnbutt", _near(_hit(a) / _one(0), 1.6) and _near(a.world.distance_to(at0), 1.5, 0.25), "%.0f%%, %.1f tiles" % [_hit(a) / _one(0) * 100, a.world.distance_to(at0)])
+	await _with("cnbutt")
+	h.talents = ["cnbutt", "cnwide"]
+	a = _foe(Vector2(1.4, 0))
+	var b = _foe(Vector2(0.4, 1.5))
+	await _tap(a.world)
+	_t("cnwide", _near(_hit(b) / _one(0), 1.6) and _near(_hit(a) / _one(0), 1.6), "%.0f%% beside him too" % (_hit(b) / _one(0) * 100))
+	await _with("cnbelly")
+	_t("cnbelly", _near(K.guard(), 0.88, 0.001), "%.0f%% less" % ((1 - K.guard()) * 100))
+	await _with("cnland")
+	a = _foe(Vector2(-1.8, 0))
+	await _big(home + Vector2(8, 0), 1, 0.4)
+	_t("cnland", _near(_hit(a) / _one(0), 1.5), "%.0f%% where he comes down" % (_hit(a) / _one(0) * 100))
+	await _with("cnfirm")
+	h.knock(Vector2(1, 0), 2.0)
+	await _go(0.3)
+	K.hold_for = 99.0
+	await _press(2, home + Vector2(5, 0))
+	await _go(0.5)
+	h.held = 0.3
+	await _go(0.2)
+	_t("cnfirm", h.world.distance_to(home) < 0.1 and K.holding(), "not pushed, the charge goes on")
+	h.held = 0.0
+	await _with("cnbutt")
+	h.talents = ["cnbutt", "cnbell"]
+	a = _foe(Vector2(1.4, 0))
+	var st := [0.0]
+	await _press(0, a.world)
+	h.auto_attack = false
+	await _go(0.8, func() -> void: st[0] = maxf(st[0], a.stun_t))
+	_t("cnbell", _near(st[0], 0.8, 0.1), "%.2f s" % st[0])
+	await _with("cngrape")
+	for i in 3:
+		await _tap(home + Vector2(4, 0), 0.0 if i == 2 else 0.6)
+	while K.shots.is_empty():
+		await M.get_tree().process_frame
+	var balls: int = K.shots.size()
+	_t("cngrape", balls == 5 and _near(K.shots[-1]["dmg"] * 0.9, 0.4), "%d balls, the small ones %.0f%%" % [balls, K.shots[-1]["dmg"] * 90])
+	await _with("cnhot")
+	a = _foe(Vector2(3, 0))
+	await _tap(a.world, 0.4)
+	while a.burn_t <= 0.0 and K._clock < 1e6 and not K.shots.is_empty():
+		await M.get_tree().process_frame
+	_t("cnhot", _near(a.burn_dps * 3.0 / _one(0), 0.3), "%.0f%% over 3 s" % (a.burn_dps * 3.0 / _one(0) * 100))
+	await _with("cnlong")
+	a = _foe(Vector2(10.4, 0))
+	var free: bool = a.world.distance_to(home) > 9.5
+	K.shots.clear()
+	await _tap(home + Vector2(5, 0), 0.45)
+	_t("cnlong", not K.shots.is_empty() and K.shots[0]["dist"] + K.shots[0]["flown"] > 10.9 or not free, "it flies %.1f tiles" % (K.shots[0]["dist"] + K.shots[0]["flown"] if not K.shots.is_empty() else 0.0))
+	await _with("cnbroad")
+	a = _foe(Vector2(5, 0))
+	b = _foe(Vector2(8.4, 0))
+	await _big(a.world, 1, 1.6)
+	_t("cnbroad", _near(_hit(a) / _one(0), 3.0) and _hit(b) > 0.0, "the middle takes all three, %.0f%%; one 3.4 behind %.0f%%" % [_hit(a) / _one(0) * 100, _hit(b) / _one(0) * 100])
+	await _with("cnchainshot")
+	a = _foe(Vector2(3, 0))
+	await _tap(a.world, 0.5)
+	_t("cnchainshot", _near(a.still_k, 0.25) and a.still_t > 0.5, "%.0f%%" % (a.still_k * 100))
+	await _with("cnbring")
+	K.charges[1] = 1
+	K.cd[1] = 3.0
+	_foe(Vector2(3, 0), 1.0)
+	await _tap(home + Vector2(3, 0), 0.8)
+	_t("cnbring", K.cd[1] < 1.3, "%.1f s left" % K.cd[1])
+
+
+func _tal_gladiator() -> void:
+	var arm := func(k: String) -> void: Arms._as(M.loot.gear["mainhand"], k)
+	await _with("glside")
+	h.auto_roll = home + Vector2(0, 3)
+	await _go(0.5)
+	_t("glside", _near(K.owed, 9.0), "the next hit wins %d" % K.owed)
+	await _with("glborn")
+	_t("glborn", _near(K.full_at(), 25.0) and K.worn()["of"] == 25, "full at %d" % K.full_at())
+	await _with("glwall")
+	_t("glwall", _near(K.catch_k(), 0.5), "%.0f%%" % (K.catch_k() * 100))
+	await _with("glanswer")
+	var a = _foe(Vector2(1.6, 0))
+	h.face = Vector2(1, 0)
+	while not K.catches(a.world, 1.0):
+		pass
+	K.owed = 0.0
+	await _tap(a.world)
+	var one := _hit(a) / _one(0)
+	await _tap(a.world)
+	_t("glanswer", _near(one, 1.8) and _near(_hit(a) / _one(0) - one, 1.0), "the next %.0f%%, the one after %.0f%%" % [one * 100, (_hit(a) / _one(0) - one) * 100])
+	await _with("glspikes")
+	a = _foe(Vector2(1.6, 0))
+	h.face = Vector2(1, 0)
+	while not K.catches(a.world, 1.0):
+		pass
+	_t("glspikes", _near(_hit(a) / _one(0), 0.6), "%.0f%%" % (_hit(a) / _one(0) * 100))
+	await _with("gltower")
+	var g0: float = K.guard()
+	K.favour = 30.0
+	_t("gltower", g0 == 1.0 and _near(K.guard(), 0.75, 0.001), "full: %.0f%% less" % ((1 - K.guard()) * 100))
+	await _with("glheal")
+	for i in 3:
+		_foe(Vector2.from_angle(i) * 1.3)
+	K.favour = 30.0
+	h.life = h.max_life * 0.5
+	await _hold(home + Vector2(1, 0), 0.6)
+	_t("glheal", h.life >= h.max_life * 0.558, "three struck: %.1f%% of his life" % ((h.life / h.max_life - 0.5) * 100))
+	await _with("glring")
+	a = _foe(Vector2(1.9, 0))
+	await _big(home + Vector2(3, 0), 1, 2.8)
+	_t("glring", _hit(a) / _one(0) >= 1.7 and _hit(a) / _one(0) <= 2.6 and K.discs.is_empty(), "2 s round him: %.0f%% to one" % (_hit(a) / _one(0) * 100))
+	arm.call("Arena Sword")
+	await _with("gllong")
+	a = _foe(Vector2(3.6, 0))
+	await _tap(a.world)
+	_t("gllong", _hit(a) > 0.0, "one 3.6 off is struck")
+	await _with("glduel")
+	a = _foe(Vector2(1.6, 0))
+	await _tap(a.world)
+	one = _hit(a) / _one(0)
+	_foe(Vector2(-2.6, 0))
+	await _tap(a.world)
+	_t("glduel", _near(one, 1.56) and _near(_hit(a) / _one(0) - one, 1.2), "alone %.0f%%, with another near %.0f%%" % [one * 100, (_hit(a) / _one(0) - one) * 100])
+	await _with("glthird")
+	a = _foe(Vector2(1.6, 0))
+	for i in 3:
+		await _tap(a.world, 0.3)
+	_t("glthird", _near(_hit(a) / _one(0), 1.2 * 3.8), "three: %.0f%%" % (_hit(a) / _one(0) * 100))
+	await _with("glthumb")
+	a = _foe(Vector2(1.3, 0))
+	a.life = a.max_life * 0.19
+	K.favour = 30.0
+	await _hold(a.world, 0.6)
+	_t("glthumb", not is_instance_valid(a) or a.dead, "one at 19% is dead")
+	await _with("glshow")
+	a = _foe(Vector2(1.6, 0))
+	K.owed = 3.0
+	await _tap(a.world)
+	_t("glshow", _near(_hit(a) / _one(0), 1.5), "%.0f%%" % (_hit(a) / _one(0) * 100))
+	await _with("glencore")
+	K.favour = 30.0
+	await _hold(home + Vector2(1, 0), 0.6)
+	_t("glencore", _near(K.favour, 10.0), "%d kept" % K.favour)
+	arm.call("Twin Swords")
+	await _with("glquick")
+	_t("glquick", _near(K.tap_k(), 2.3, 0.01), "%.2f times as quick" % (K.tap_k() / 2.0))
+	await _with("glcuts")
+	a = _foe(Vector2(1.6, 0))
+	await _tap(a.world, 0.3)
+	_t("glcuts", _near(a.bleed_dps * 3.0 / _one(0), 0.4), "%.0f%% over 3 s" % (a.bleed_dps * 3.0 / _one(0) * 100))
+	await _with("glapplause")
+	a = _foe(Vector2(1.6, 0))
+	await _tap(a.world, 0.3)
+	_t("glapplause", _near(K.favour, 2.0), "%d for one hit" % K.favour)
+	await _with("glboth")
+	a = _foe(Vector2(-1.7, 0))
+	for i in 3:
+		await _tap(home + Vector2(2, 0), 0.25)
+	_t("glboth", _near(_hit(a) / _one(0), 0.6), "one behind him: %.0f%%" % (_hit(a) / _one(0) * 100))
+	await _with("glfeet")
+	_t("glfeet", _near(K.walk_slow(), 1.12, 0.001), "%.0f%% faster" % ((K.walk_slow() - 1) * 100))
+	await _with("glblood")
+	for i in 3:
+		K.on_kill(null)
+	_t("glblood", _near(K.tap_k(), 2.0 * 1.15, 0.01), "three kills: %.0f%% faster" % ((K.tap_k() / 2.0 - 1) * 100))
+	arm.call("Sword and Shield")
+
+
+func _tal_cleric() -> void:
+	await _with("clpush")
+	var a = _foe(Vector2(1.6, 0.2))
+	var at0: Vector2 = a.world
+	await _roll(home + Vector2(3, 0), 0.6)
+	_t("clpush", _near(_hit(a) / _one(0), 0.6) and a.world.distance_to(at0) > 0.6, "%.0f%%, %.1f tiles" % [_hit(a) / _one(0) * 100, a.world.distance_to(at0)])
+	await _with("clchain")
+	a = _foe(Vector2(3.5, 0))
+	await _tap(a.world)
+	_t("clchain", _hit(a) > 0.0, "one 3.5 off is struck by the first")
+	await _with("clember")
+	a = _foe(Vector2(1.8, 0))
+	await _tap(a.world, 0.5)
+	_t("clember", _near(a.burn_dps * 3.0 / _one(0), 0.3), "%.0f%% over 3 s" % (a.burn_dps * 3.0 / _one(0) * 100))
+	await _with("clhot")
+	a = _foe(Vector2(1.8, 0))
+	K.heat = 1.0
+	await _tap(a.world)
+	_t("clhot", _near(_hit(a) / _one(0), 1.32, 0.03), "%.0f%%" % (_hit(a) / _one(0) * 100))
+	await _with("clblaze")
+	a = _foe(Vector2(1.8, 0))
+	await _ward(a, 0.3)
+	_t("clblaze", _near(a.burn_dps * 3.0 / _one(0), 0.6), "%.0f%% over 3 s" % (a.burn_dps * 3.0 / _one(0) * 100))
+	await _with("clashes")
+	await _big(home + Vector2(4, 0), 1, 0.5)
+	a = _foe(Vector2(3, 0))
+	await _go(4.2)
+	_t("clashes", _hit(a) / _one(0) > 1.1 and _hit(a) / _one(0) < 1.8 and K.ashes.is_empty(), "%.0f%% to one who came to stand there" % (_hit(a) / _one(0) * 100))
+	await _with("clwarm")
+	a = _foe(Vector2(1.8, 0), 1.0)
+	a.set_alight(0.01, 3.0)
+	h.life = h.max_life * 0.5
+	await _tap(a.world, 0.2)
+	_t("clwarm", h.life >= h.max_life * 0.519, "%.1f%% of her life" % ((h.life / h.max_life - 0.5) * 100))
+	await _with("clmartyr")
+	h.life = h.max_life * 0.3
+	a = _foe(Vector2(1.8, 0))
+	await _tap(a.world)
+	_t("clmartyr", _near(_hit(a) / _one(0), 1.43, 0.03), "%.0f%%" % (_hit(a) / _one(0) * 100))
+	await _with("clcold")
+	a = _foe(Vector2(1.8, 0))
+	for i in 3:
+		await _tap(a.world, 0.1)
+	await _go(0.3)
+	_t("clcold", a.chill_t > 0.0 and _near(a.chill, 0.3), "%.0f%%" % (a.chill * 100))
+	await _with("clnumb")
+	a = _foe(Vector2(1.8, 0))
+	for i in 2:
+		await _tap(a.world, 0.1)
+	await _go(0.2)
+	_t("clnumb", _near(a.still_k, 0.5), "%.0f%%" % (a.still_k * 100))
+	await _with("clthick")
+	_t("clthick", _near(K.holds_most(), h.max_life * 0.5), "%.0f of %.0f" % [K.holds_most(), h.max_life])
+	await _with("clshatter")
+	a = _foe(Vector2(1.8, 0))
+	a.still_k = 0.1
+	a.still_t = 5.0
+	await _tap(a.world)
+	_t("clshatter", _near(_hit(a) / _one(0), 1.375, 0.03), "%.0f%%" % (_hit(a) / _one(0) * 100))
+	await _with("clwalk")
+	K.hold_auto = true
+	await _press(1, home + Vector2(2, 0))
+	h.auto_whirl = false
+	await _go(0.4)
+	_t("clwalk", K.warding() and K.walk_slow() == 1.0, "%.0f%% of her pace" % (K.walk_slow() * 100))
+	K.hold_auto = false
+	await _go(0.4)
+	await _with("cldeep")
+	a = _foe(Vector2(1.8, 0))
+	await _ward(a, 0.1)
+	_t("cldeep", a.frozen_t > 0.3, "%.1f s" % a.frozen_t)
+	await _with("clstatic")
+	var b = _foe(Vector2(-3.5, 0))
+	for i in 3:
+		await _tap(home + Vector2(2, 0), 0.3)
+	_t("clstatic", _near(_hit(b) / _one(0), 0.4), "one behind her: %.0f%%" % (_hit(b) / _one(0) * 100))
+	await _with("clquick")
+	_t("clquick", _near(K.tap_k(), 0.9 * 1.12, 0.01), "%.2f times as quick" % (K.tap_k() / 0.9))
+	await _with("clanswer")
+	a = _foe(Vector2(1.8, 0))
+	K.hold_auto = true
+	await _press(1, a.world)
+	h.auto_whirl = false
+	await _go(0.4)
+	h._invuln = 0.0
+	h.hurt_by(5.0, "phys", [], {}, a)
+	_t("clanswer", _near(_hit(a) / _one(0), 0.5), "%.0f%%" % (_hit(a) / _one(0) * 100))
+	K.hold_auto = false
+	await _go(0.4)
+	await _with("clthree")
+	a = _foe(Vector2(1.6, 0.0))
+	b = _foe(Vector2(6.0, 0))
+	await _big(home + Vector2(6, 0), 3, 1.6)
+	_t("clthree", _hit(a) / _one(0) > 2.4 and _hit(b) / _one(0) > 2.4, "the near one %.0f%%, the far one %.0f%%" % [_hit(a) / _one(0) * 100, _hit(b) / _one(0) * 100])
+	await _with("clwaves")
+	await _big(home + Vector2(4, 0), 1, 0.25)
+	_t("clwaves", K.waves.size() == 3, "%d" % K.waves.size())
+	await _with("clcircle")
+	a = _foe(Vector2(0, 1.2))
+	K.hold_for = 9.0
+	await _press(2, home + Vector2(5, 0))
+	await _go(1.3)
+	_t("clcircle", _near(_hit(a) / _one(0), 0.4 * 5, 0.22), "1.3 s under it: %.0f%%" % (_hit(a) / _one(0) * 100))
+
+
+func _ward(a, after: float) -> void:
+	K.hold_auto = true
+	await _press(1, a.world)
+	h.auto_whirl = false
+	await _go(0.5)
+	K.hold_auto = false
+	await _go(after)
+
+
+func _tal_spellslinger() -> void:
+	await _with("ssload")
+	K.loaded = 1
+	await _roll(home + Vector2(3, 0))
+	_t("ssload", K.loaded == 6, "%d" % K.loaded)
+	await _with("ssseven")
+	K.loaded = K.most()
+	_t("ssseven", K.most() == 7 and K.worn()["of"] == 7, "%d" % K.most())
+	await _with("ssjump")
+	var a = _foe(Vector2(3, 0))
+	var b = _foe(Vector2(5.0, 1.5))
+	await _tap(a.world, 0.7)
+	_t("ssjump", _near(_hit(b) / _one(0), 0.5), "%.0f%% to the next" % (_hit(b) / _one(0) * 100))
+	await _with("ssjump")
+	h.talents = ["ssjump", "sstwice"]
+	a = _foe(Vector2(3, 0))
+	b = _foe(Vector2(5.0, 1.5))
+	var d = _foe(Vector2(5.6, 4.4))
+	await _tap(a.world, 1.0)
+	_t("sstwice", _near(_hit(d) / _one(0), 0.25) or _near(_hit(b) / _one(0), 0.25), "%.0f%% to the third" % (_hit(d) / _one(0) * 100))
+	await _with("sswall")
+	await _tap(home + Vector2(3, 0), 0.0)
+	await _go(0.3)
+	_t("sswall", not K.shots.is_empty() and K.shots[0].get("bounce", false), "the shot is told to come off a wall once")
+	await _with("ssstorm")
+	a = _foe(Vector2(0, 4.0))
+	K.shots.clear()
+	K.full_again()
+	var many: int = K.shots.size()
+	await _go(0.6)
+	_t("ssstorm", many == 8 and _near(_hit(a) / _one(0), 0.6), "%d, one 4 off: %.0f%%" % [many, _hit(a) / _one(0) * 100])
+	await _with("ssboth")
+	await _press(1, home + Vector2(4, 0))
+	h.auto_whirl = false
+	await _go(0.3)
+	_t("ssboth", K.shots.size() == 8, "%d" % K.shots.size())
+	await _with("ssring")
+	a = _foe(Vector2(1.5, 0))
+	a.r = 1.0
+	K.hand = ""
+	K.hold_for = 9.0
+	await _press(2, home + Vector2(5, 0))
+	await _go(3.4)
+	_t("ssring", K.last_big["shots"] >= 48 and _hit(a) / _one(0) > 0.6 * 6, "%d shots, %.0f%% to one near" % [K.last_big["shots"], _hit(a) / _one(0) * 100])
+	await _with("ssaim")
+	await _go(0.8)
+	a = _foe(Vector2(3, 0))
+	await _tap(a.world)
+	_t("ssaim", _near(_hit(a) / _one(0), 1.6), "%.0f%%" % (_hit(a) / _one(0) * 100))
+	await _with("sssixth")
+	a = _foe(Vector2(3, 0))
+	K.loaded = 1
+	await _tap(a.world, 0.5)
+	_t("sssixth", _near(_hit(a) / _one(0), 2.0), "%.0f%%" % (_hit(a) / _one(0) * 100))
+	await _with("ssfar")
+	a = _foe(Vector2(7.5, 0))
+	await _tap(a.world, 0.7)
+	_t("ssfar", _near(_hit(a) / _one(0), 1.4) or a.world.distance_to(home) < 6.8, "7.5 off: %.0f%%" % (_hit(a) / _one(0) * 100))
+	await _with("ssheart")
+	a = _foe(Vector2(2, 0))
+	b = _foe(Vector2(4, 0))
+	K.loaded = 1
+	await _tap(a.world, 0.5)
+	_t("ssheart", _near(_hit(b) / _one(0), 1.0) and _hit(a) > 0.0, "the one behind: %.0f%%" % (_hit(b) / _one(0) * 100))
+	await _with("ssfast")
+	_t("ssfast", _near(K.reload_secs(), 1.0, 0.001), "%.1f s" % K.reload_secs())
+	await _with("sscold")
+	a = _foe(Vector2(2, 0), 1.0)
+	K.loaded = 1
+	await _tap(a.world, 0.35)
+	_t("sscold", K.loaded == 6, "%d at once" % K.loaded)
+	for q in [["ssflame", 6], ["ssfrost", 5], ["ssbolt", 4]]:
+		await _with(q[0])
+		a = _foe(Vector2(3, 0))
+		b = _foe(Vector2(4.0, 2.2))
+		K.loaded = q[1]
+		await _tap(a.world, 0.5)
+		match q[0]:
+			"ssflame":
+				_t(q[0], _near(a.burn_dps * 3.0 / _one(0), 0.4), "the first: %.0f%% over 3 s" % (a.burn_dps * 3.0 / _one(0) * 100))
+			"ssfrost":
+				_t(q[0], _near(a.still_k, 0.3) and a.burn_t <= 0.0, "the second: %.0f%% slower" % (a.still_k * 100))
+			"ssbolt":
+				_t(q[0], _near(_hit(b) / _one(0), 0.3), "the third: %.0f%% to another" % (_hit(b) / _one(0) * 100))
+	await _with("sscurse")
+	a = _foe(Vector2(3, 0))
+	K.hexed[a] = [6, 4.0]
+	await _tap(a.world)
+	_t("sscurse", _near(_hit(a) / _one(0), 1.24, 0.045), "after six: %.0f%%" % (_hit(a) / _one(0) * 100))
+	await _with("sswide")
+	_t("sswide", _near(K.nova_r(), 3.2, 0.001), "%.1f tiles" % K.nova_r())
+	await _with("ssfull")
+	a = _foe(Vector2(1.5, 0))
+	K.full_again()
+	await _go(0.1)
+	_t("ssfull", _near(_hit(a) / _one(0), 1.2), "%.0f%%" % (_hit(a) / _one(0) * 100))
+
+
+# --- his tree as the phone shows it, and his cards ---
+
+func _tree() -> void:
+	var c := str(M._arg("cls"))
+	await _at(c)
+	M.loot.level = 50
+	h.loadout.set_level(50, true)
+	var fails: Array = []
+	for t in Talents.tree(c)["talents"]:
+		var path: Array = [t["id"]]
+		while not (Talents.of(c, path[0])["from"] as Array).is_empty():
+			path.push_front(Talents.of(c, path[0])["from"][0])
+		var took: Array = []
+		for x in path:
+			if Talents.take_problem(c, 50, took, x) != "":
+				fails.append(t["id"])
+			took.append(x)
+		if Talents.unlearn_problem(c, took, t["id"]) != "" or Talents.clean(c, 50, took).size() != took.size():
+			fails.append(t["id"])
+	_line(fails.is_empty(), "each can be reached, taken, undone and read back %s" % str(fails if not fails.is_empty() else ""))
+	var CT := preload("res://scripts/cards_true.gd")
+	CT.CARDS_TRUE = true
+	for i in 3:
+		print("HEROES6 CARD %s | %s" % [Six.moves(c)[i], CT.move(Six.moves(c)[i], Words.data()["skills"][Six.moves(c)[i]]["desc"])])
+	for t in Talents.tree(c)["talents"]:
+		var said: String = CT.talent(c, t["id"], t["text"])
+		if said != t["text"]:
+			print("HEROES6 CARD %s | %s" % [t["id"], said])
+	h.talents = Talents.tree(c)["talents"].map(func(t): return t["id"]).slice(0, 6)
+	h.talents_changed()
+	M._inv.toggle()
+	M._inv._page = "talents"
+	await _go(0.8)
+	await _snap("tree")

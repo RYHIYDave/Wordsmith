@@ -138,6 +138,42 @@ static func hud_skills(c: String) -> Array:
 	return out
 
 
+## THE CARDS TELL THE TRUTH (cards_true.gd, its switch on: 100% is his attack damage as the gear page shows it): each "X% damage" of a card, and
+## each of a row of them ("150%, 250% or 400% damage"), with what `even` makes of his blows in it. A share of anything else is a share still.
+static var _rx: RegEx = null
+static func true_card(c: String, was: String) -> String:
+	if _rx == null:
+		_rx = RegEx.create_from_string("(?:\\d+%(?:, | or )?)+(?= damage)")
+	var k: float = float(OF[c]["skills"][0]["even"])
+	var out := was
+	var found := _rx.search_all(was)
+	found.reverse()
+	var one := RegEx.create_from_string("\\d+")
+	# ("40% damage instead of 25%": both of them)
+	var inst := RegEx.create_from_string("% damage instead of (\\d+)%").search(was)
+	if inst != null:
+		out = was.substr(0, inst.get_start(1)) + str(roundi(float(inst.get_string(1)) * k)) + was.substr(inst.get_end(1))
+	for m in found:
+		var said := m.get_string()
+		var nums := one.search_all(said)
+		nums.reverse()
+		for q in nums:
+			said = said.substr(0, q.get_start()) + str(roundi(float(q.get_string()) * k)) + said.substr(q.get_end())
+		out = out.substr(0, m.get_start()) + said + out.substr(m.get_end())
+	return out
+
+
+static func whose(id: String) -> String:
+	for c in IDS:
+		if OF[c]["skills"].any(func(s): return s["id"] == id):
+			return c
+	return ""
+
+
+## What a move strikes with, the least and the most of its own share (cards_true.gd span; the gear page's HIT).
+const SPAN := {"asjuggle": [0.6, 0.6], "ncharvest": [1.5, 4.0], "cnbig": [2.0, 5.2], "glfinish": [0.9, 2.4], "gldiscus": [1.2, 2.4], "clswing": [0.9, 1.7], "cljudge": [2.0, 5.0], "cnshot": [0.6, 1.0]}
+
+
 ## SWIPE+HOLD is how these six are played, whatever the try switch says: turned on as one of them comes in, and back as it was for anybody else
 ## (main.gd set_class, before his talents are read).
 static var _turned := false

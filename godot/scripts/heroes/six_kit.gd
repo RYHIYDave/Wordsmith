@@ -34,6 +34,15 @@ var bigs := 0
 var last_big := {}
 
 
+## (a talent taken or undone: how many charges his moves hold)
+func talents_changed() -> void:
+	var more := more_charges()
+	for i in more:
+		if not h.by_mana() and max_charges[i] != int(more[i]):
+			charges[i] = clampi(charges[i] + int(more[i]) - max_charges[i], 0, int(more[i]))
+			max_charges[i] = int(more[i])
+
+
 func _init(hero) -> void:
 	super(hero, str(Six.OF[str(hero.cls)]["body"][3]))
 	cls = str(hero.cls)
@@ -455,6 +464,82 @@ func shoot(i: int, from: Vector2, u: Vector2, reach: float, frac: float, hit: Ar
 	p.merge(more, true)
 	shots.append(p)
 	return p
+
+
+# --- what his talents are made of ---
+
+## `share` of his attack damage as one flat blow, on the average, as his cards say it.
+func of_attack(share: float) -> float:
+	return h.avg_hit(0, share) / float(_def(0)["dmg"])
+
+
+## `share` of attack damage over `secs`, the game's own Burn, and its own bleeding.
+func alight(m, share: float, secs := 3.0) -> void:
+	if not m.dead:
+		m.set_alight(of_attack(share) / secs, secs)
+
+
+func cut(m, share: float, secs := 3.0) -> void:
+	if not m.dead and h.last != null:
+		h.last.bleed_monster(m, of_attack(share) / secs, secs)
+
+
+func slow(m, by: float, secs := 2.0) -> void:
+	if m.dead:
+		return
+	m.still_k = maxf(m.still_k if m.still_t > 0.0 else 0.0, by)
+	m.still_t = maxf(m.still_t, secs)
+
+
+func heal(share: float) -> void:
+	h.heal_flat(h.max_life * share)
+
+
+## Dragged `far` toward him, never into him. Not a boss.
+func pull(m, far: float) -> void:
+	var d: Vector2 = h.world - m.world
+	far = minf(far, d.length() - m.r - 0.6)
+	if m.dead or m.boss or far <= 0.05:
+		return
+	var v := d.normalized() * far / 0.16
+	m.thrown = {"vx": v.x, "vy": v.y, "t": 0.16}
+
+
+## One nearly dead is killed at once. Not a boss.
+func finish_off(m, below: float, i := 0) -> bool:
+	if m.dead or m.boss or m.life >= m.max_life * below:
+		return false
+	m.damage(m.life + 1.0, str(h.loadout.r(i)["element"]), false, true, [], false, false, i)
+	return true
+
+
+## Lightning on `n` others near `m`, `share` of attack damage each.
+func bolts(from: Vector2, n: int, reach: float, share: float, i: int, but: Array = []) -> void:
+	var had: Array = but.duplicate()
+	for q in n:
+		var o = near_to(from, reach, had)
+		if o == null:
+			return
+		had.append(o)
+		_say({"t": "sixBolt", "x": from.x, "y": from.y, "tx": o.world.x, "ty": o.world.y})
+		h.hit_monster(o, i, share / float(_def(i)["dmg"]), true)
+
+
+## (hero.gd: Dread's place, how much more he does to `m`; the demon's guard's, how much of a blow reaches him)
+func dread_k(m) -> float:
+	return more_to(m)
+
+
+func more_to(_m) -> float:
+	return 1.0
+
+
+func demon_guard() -> float:
+	return guard()
+
+
+func guard() -> float:
+	return 1.0
 
 
 # =====================================================================================================================
