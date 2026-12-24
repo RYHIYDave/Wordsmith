@@ -27,6 +27,10 @@ func one(cls: String, hand: String, n: int, cap: float) -> void:
 	h = M.hero
 	if M.sight != null:
 		M.sight.see_all()
+	# (the floor may still be being laid)
+	while M.map == null or not M.map.land is Dictionary or not M.map.land.has("tower") or _boss_of() == null:
+		await M.get_tree().process_frame
+	h = M.hero
 	var boss = _boss_of()
 	for m in M._monsters.list:
 		if is_instance_valid(m) and m != boss:
