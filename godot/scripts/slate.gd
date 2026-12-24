@@ -7,6 +7,7 @@
 extends RefCounted
 
 const Six := preload("res://scripts/heroes/six_pics.gd")
+const Items := preload("res://scripts/items_anew.gd")
 const DIR := "res://assets/menus/"
 
 static var ON := false
@@ -284,7 +285,7 @@ static func _greys(img: Image, pics: Dictionary) -> void:
 	var n := 0
 	var seen := {}
 	for k in pics:
-		if not str(k).begins_with("word:") or n >= 24:
+		if not str(k).begins_with("word:") or n >= 60:
 			continue
 		n += 1
 		var p: Array = pics[k]
@@ -295,7 +296,7 @@ static func _greys(img: Image, pics: Dictionary) -> void:
 		for c in mine:
 			seen[c] = int(seen.get(c, 0)) + 1
 	for c in seen:
-		if seen[c] > n * 0.5:
+		if seen[c] > n * 0.3:
 			_grey[c] = true
 
 

@@ -452,9 +452,14 @@ func _sign(s: int, r: Rect2, ready: Dictionary, skills: Array, big: bool) -> voi
 
 ## A move's sign: the new one where it is painted, else today's.
 static func ability(ci: CanvasItem, icon: String, mid: Vector2, pics: Dictionary, sheet: Texture2D, large := false) -> void:
-	var new: String = {"strike": "strike", "whirl": "whirl", "leap": "lunge"}.get(icon, "")
-	if new != "":
-		S.pic(ci, ("ab56:" if large else "ab40:") + new, mid)
+	# (his lunge as the page he said yes to has it: the blade going forward)
+	if icon == "leap":
+		S.pic(ci, "ab56:lunge" if large else "ab40:lunge", mid)
+		return
+	var big: Array = S.Items.large("ability:" + icon)
+	if not big.is_empty():
+		var q: Vector2 = big[1].size
+		ci.draw_texture_rect_region(big[0], Rect2((mid - q / 2.0).round(), q), big[1])
 		return
 	var p: Array = pics.get("ability:" + icon, [])
 	var t := sheet

@@ -1,5 +1,5 @@
 ## THE MENUS PAINTED ANEW, USED BY TOUCH (slate.gd; `--only=menusanew --menusanew=1 --shots=<dir> --phone=1266x585 --touch=1`, `--cls=`,
-## `--part=play|gear|attacks|stats|talents|all`; `--film=1`: the same, slowly, a ring where the finger is, for a film): the finger goes to each
+## `--part=play|gear|attacks|card|stats|talents|all`, `dump`: every tree's points where they lie, for tools/menus_anew/trees.ts; `--film=1`: the same, slowly, a ring where the finger is, for a film): the finger goes to each
 ## button where it stands on the screen and nothing is called behind its back; a line a step, OK or WRONG.
 extends RefCounted
 
@@ -177,12 +177,19 @@ func run(main, hero, d: String) -> void:
 	dress()
 	await M.get_tree().create_timer(5.0 if part != "gearonly" else 0.5).timeout
 	print("SCREEN ", M.get_viewport().get_visible_rect().size, " hud ", M._hud.position, M._hud.size, " inv ", inv.position, inv.size)
+	if part == "dump":
+		_dump()
+		return
 	if part in ["play", "all"]:
 		await _play()
 	if part in ["gear", "all"]:
 		await _gear()
 	if part in ["attacks", "all"]:
 		await _attacks()
+	if part in ["card", "all"]:
+		await _rune_card()
+	if part in ["talents", "all"]:
+		await _talents()
 	if part in ["stats", "all"]:
 		await _stats()
 	print("MENUSANEW: %d checks, WRONG: %s" % [n, str(bad)])
@@ -219,7 +226,10 @@ func _play() -> void:
 		rs.append([q[0], Rect2(q[1].position * 2.0 + M._mini.position, q[1].size * 2.0)])
 	_clear_of_edges(rs, "in play")
 	if film:
-		await _wait(1.6)
+		# (a few blows struck by his own thumb, then the menus)
+		for i in 5:
+			await tap(Vector2(820, 330) + Vector2(20 * (i % 2), -14 * i), 0.06)
+		await _wait(0.5)
 	# the pause button, and out again
 	await tap(hud(M._mini._pause_r(W)))
 	_line(M._mini.open == "pause", "the pause button tapped: the pause panel")
@@ -351,3 +361,87 @@ func _stats() -> void:
 	await _shot("stats")
 	await tap(on(inv._done))
 	_line(not inv.visible, "DONE: back in the game")
+
+
+## A rune held in the bag: its card, its three texts, and closed.
+func _rune_card() -> void:
+	if not inv.visible:
+		inv.toggle()
+		await _wait(0.3)
+	await tab("attacks")
+	if not inv._lex:
+		await tap(on(inv._lex_r))
+	await _wait(0.5)
+	for q in inv._rb.hits:
+		if q[1] == "tile" and str(q[2]) == "frost":
+			await tap(on(q[0]), 0.7)
+			break
+	_line(inv._rb.card == "frost", "FROST held: its card")
+	await _shot("card_front")
+	for k in ["behind", "monster"]:
+		for q in inv._rb.hits:
+			if q[1] == "side" and str(q[2]) == k:
+				await tap(on(q[0]))
+				break
+		_line(inv._rb.nu.side == k, "%s tapped: what it does there" % k.to_upper())
+		await _shot("card_" + k)
+	if not film:
+		inv._rb.open_card("eruption")
+		await _wait(0.3)
+		await _shot("card_meld")
+	for q in inv._rb.hits:
+		if q[1] == "card_away" and (q[0] as Rect2).size.y < 120.0:
+			await tap(on(q[0]))
+			break
+	_line(inv._rb.card == "", "CLOSE: back in the bag")
+	await tap(on(inv._lex_r))
+
+
+func _talents() -> void:
+	L.level = 25
+	if not inv.visible:
+		inv.toggle()
+		await _wait(0.3)
+	await tab("talents")
+	_line(inv._page == "talents", "TALENTS tapped")
+	await _wait(0.6)
+	await _shot("talents")
+	var lay: Dictionary = inv._tal.lay
+	var small := 999.0
+	for q in lay["nodes"]:
+		small = minf(small, minf(q["r"].size.x, q["r"].size.y) * 2.0)
+	print("  the least place a talent has for a finger: ", small)
+	var pick := {}
+	for q in lay["nodes"]:
+		if T.take_problem(h.cls, L.talent_level(), h.talents, q["def"]["id"]) == "" and not T.is_weapon(h.cls, q["def"]["id"]):
+			pick = q
+	if pick.is_empty():
+		return
+	await tap(on(Rect2(pick["r"].position * 2.0, pick["r"].size * 2.0)))
+	_line(inv._tal.sel == pick["def"]["id"], "a talent tapped: its card (%s)" % pick["def"]["name"])
+	await _wait(0.8)
+	await _shot("talents_card")
+	for b in inv._tal_buttons:
+		if b[1] == "tal_take":
+			await tap(on(b[0]))
+			break
+	_line(h.talents.has(pick["def"]["id"]), "TAKE: his")
+	await _wait(0.6)
+	await _shot("talents_taken")
+	inv._tal.sel = ""
+
+
+## Where every talent of every tree lies on its picture: <shots>/trees.json.
+func _dump() -> void:
+	var A = load("res://scripts/talents_anew.gd")
+	var out := {}
+	for c in ["warrior", "ranger", "mage", "demon", "tinkerer", "brawler", "necromancer", "assassin", "cannoneer", "gladiator", "cleric", "spellslinger", "warlock"]:
+		var t: Dictionary = T.tree(c)
+		var at: Dictionary = A.places(c, t)
+		var ns := []
+		for q in t["talents"]:
+			ns.append({"id": q["id"], "name": q["name"], "path": q["path"], "big": q["big"], "from": q["from"], "p": [at[q["id"]].x, at[q["id"]].y], "text": q["text"]})
+		out[c] = {"shape": t["shape"], "paths": t["paths"], "nodes": ns}
+	var f := FileAccess.open(dir + "/trees.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(out))
+	f.close()

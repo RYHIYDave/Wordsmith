@@ -21,6 +21,7 @@ var pics := {}
 var where := Rect2()
 ## how far the game is moved up under the card, so that the hero stands clear of it (dots; it eases)
 var lift := 0.0
+var _places := []
 
 
 func _init(page) -> void:
@@ -42,7 +43,7 @@ static func room_of(cls: String, tree: Dictionary) -> Array:
 		return ROOMS[cls]
 	var least := Vector2(INF, INF)
 	var most := Vector2(-INF, -INF)
-	for t in tree["talents"]:
+	for t in tree["talents"] + ([{"at": tree["root"]}] if tree["root"] != null else []):
 		var a := Vector2(float(t["at"][0]), float(t["at"][1]))
 		least = least.min(a)
 		most = most.max(a)
@@ -61,6 +62,36 @@ static func place(room: Array, square: bool, at: Vector2) -> Vector2:
 	return (o + (at - Vector2(room[0], room[1])) * z).round()
 
 
+## Every point's place on the tree's picture {id: Vector2 (dots of ART)}: where the tree has it, a few set by hand, and any two that would lie under
+## one finger moved apart (tools/menus_anew/trees.ts paints the things under these very places: check_menus_anew.gd --part=dump writes them out).
+const MOVED := {"skewer": Vector2(157, 352), "twinaxes": Vector2(131, 291), "gswhirlwind": Vector2(275, 300), "tremors": Vector2(417, 300), "shieldthrust": Vector2(542, 345)}
+static func places(cls: String, tree: Dictionary) -> Dictionary:
+	var rm: Array = room_of(cls, tree) + ([0] if ROOMS.has(cls) else [])
+	var out := {}
+	var pre := Talents.pre_point(cls)
+	for t in tree["talents"]:
+		out[t["id"]] = MOVED[t["id"]] if MOVED.has(t["id"]) else place(rm, tree["square"], Vector2(float(t["at"][0]), float(t["at"][1])))
+	var ids: Array = out.keys().filter(func(i): return not (pre and Talents.is_weapon(cls, i)))
+	for turn in 60:
+		var moved := false
+		for i in ids.size():
+			for j in range(i + 1, ids.size()):
+				var d: Vector2 = out[ids[j]] - out[ids[i]]
+				var far := maxf(absf(d.x), absf(d.y))
+				if far >= 57.0:
+					continue
+				moved = true
+				var by: Vector2 = (d / maxf(1.0, d.length()) if d.length() > 0.5 else Vector2(1, 0)) * minf(3.0, (58.0 - far) / 2.0 + 0.5)
+				for q in [[ids[i], -by], [ids[j], by]]:
+					var p: Vector2 = out[q[0]] + q[1]
+					out[q[0]] = Vector2(clampf(p.x, 32.0, ART.x - 32.0), clampf(p.y, 32.0, ART.y - 32.0))
+		if not moved:
+			break
+	for i in out:
+		out[i] = (out[i] as Vector2).round()
+	return out
+
+
 func lay_out(cls: String) -> Dictionary:
 	var tree := Talents.tree(cls)
 	var nu = I._nu
@@ -74,8 +105,10 @@ func lay_out(cls: String) -> Dictionary:
 	var nodes: Array = []
 	var at := {}
 	var pre := Talents.pre_point(cls)
+	if _places.is_empty() or _places[0] != cls or _places[1].size() != tree["talents"].size():
+		_places = [cls, places(cls, tree)]
 	for d in tree["talents"]:
-		var c: Vector2 = to.call(float(d["at"][0]), float(d["at"][1]))
+		var c: Vector2 = where.position + _places[1][d["id"]] * k
 		var n := {"def": d, "dot": c, "c": c / 2.0, "r": Rect2()}
 		if pre and Talents.is_weapon(cls, d["id"]):
 			n["weapon"] = true
@@ -187,18 +220,31 @@ func draw(h, level: int, t: float, dt: float) -> void:
 			continue
 		var half := (GREAT if n["def"]["big"] else SMALL) / 2.0
 		var w := S.width(p["name"], S.LOW)
-		var c: Vector2 = n["dot"]
-		match str(p["label"]["side"]):
-			"right":
-				c += Vector2(half + 8.0 + w / 2.0, -7)
-			"left":
-				c += Vector2(-half - 8.0 - w / 2.0, -7)
-			"above":
-				c += Vector2(0, -half - 20.0)
-			_:
-				c += Vector2(0, half + 8.0)
-		c.x = clampf(c.x, where.position.x + w / 2.0, where.end.x - w / 2.0)
-		c.y = clampf(c.y, where.position.y - 4.0, where.end.y - 14.0)
+		var best := INF
+		var c := Vector2.ZERO
+		# (beside one of its own points, where it lies on no other)
+		for m in lay["nodes"]:
+			if m["def"]["path"] != p["id"]:
+				continue
+			for o in [Vector2(0, half + 10.0), Vector2(0, -half - 24.0), Vector2(half + 10.0 + w / 2.0, -7), Vector2(-half - 10.0 - w / 2.0, -7)]:
+				var q: Vector2 = m["dot"] + o
+				var bad := 0.0 if m == n else 6.0
+				if q.x - w / 2.0 < where.position.x - 4.0 or q.x + w / 2.0 > where.end.x + 4.0 or q.y < where.position.y - 6.0 or q.y > where.end.y - 12.0:
+					continue
+				var box := Rect2(q.x - w / 2.0 - 4.0, q.y - 4.0, w + 8.0, 22.0)
+				for z in lay["nodes"]:
+					if box.intersects(Rect2(z["dot"] - Vector2(27, 27), Vector2(54, 54))):
+						bad += 100.0
+					for f in z["def"]["from"]:
+						if at.has(f):
+							for u in 7:
+								if box.has_point((at[f]["dot"] as Vector2).lerp(z["dot"], (u + 1) / 8.0)):
+									bad += 8.0
+				if bad < best:
+					best = bad
+					c = q
+		if best > 90.0:
+			continue
 		S.text(I, c, p["name"], Color(p["color"]), S.LOW, "c", true)
 
 

@@ -343,7 +343,7 @@ func _card() -> void:
 	if B.ATTR.has(attr):
 		S.text(ci, Vector2(tx, r.position.y + 128.0), "GROWS WITH " + B.ATTR[attr], B.inv.ATTR_COLOR[attr], S.LOW)
 	# the three
-	var y := r.position.y + 152.0
+	var y := r.position.y + (152.0 if B.ATTR.has(attr) else 144.0)
 	var bw := floorf((r.size.x - 24.0 - 8.0) / 3.0)
 	var i := 0
 	for q in [["front", "IN FRONT"], ["behind", "BEHIND"], ["monster", "MONSTER"]]:
@@ -352,7 +352,7 @@ func _card() -> void:
 		if texts[q[0]] != "":
 			_hit(br, "side", q[0])
 		i += 1
-	y += S.THUMB + 2.0
+	y += S.THUMB - 2.0
 	# what a meld is made of
 	var ps: Array = B.parts(w)
 	if not ps.is_empty():
@@ -372,12 +372,12 @@ func _card() -> void:
 			_hit(pr, "part", ps[j])
 			x = pr.end.x + 10.0
 		y += 62.0
-	var foot := r.end.y - 12.0 - S.THUMB
+	var foot := r.end.y - 8.0 - S.THUMB
 	var lines: Array = S.wrap(texts[side], r.size.x - 34.0)
 	var vh := foot - 8.0 - y
 	var n := S.LINE
-	var step := 26.0
-	var total := lines.size() * step
+	var step := 26.0 if lines.size() < 11 else 25.0
+	var total := lines.size() * step - 4.0
 	var m := maxf(0.0, total - vh)
 	B.card_scroll = clampf(B.card_scroll, 0.0, m / K)
 	for k in lines.size():

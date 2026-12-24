@@ -199,6 +199,12 @@ func ground(gl: float, gt: float, gr: float, gb: float) -> void:
 
 ## A thing in its slot: as large as its picture goes in whole dots.
 func thing(key: String, r: Rect2, alpha := 1.0) -> void:
+	# (the things painted anew, in these slots' own size: items_anew.gd)
+	var big: Array = S.Items.large(key)
+	if not big.is_empty() and minf(r.size.x, r.size.y) >= 54.0:
+		var z: Vector2 = big[1].size
+		I.draw_texture_rect_region(big[0], Rect2((r.get_center() - z / 2.0).round(), z), big[1], Color(1, 1, 1, alpha))
+		return
 	var p: Dictionary = I.loot.pics.get(key, {})
 	if p.is_empty():
 		return
