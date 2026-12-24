@@ -6307,11 +6307,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_shoot_over.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE WAY STAYS OPEN: every floor, laying and kept state, to the boss and out again: --only=waysopen, check_ways_open.gd)
-	if _arg("only") == "waysopen":
-		await load("res://scripts/check_ways_open.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
 	# (WHAT A WORD DOOR SEALS: every layout's needs reached from its start without one; new_floor.gd HELD_BACK: check_seal_reach.gd)
 	if _arg("only") == "sealreach":
 		await preload("res://scripts/check_seal_reach.gd").new().run(self, hero, dir)

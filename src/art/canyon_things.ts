@@ -9,7 +9,7 @@ import type { Thing } from './king_tomb';
 import { area, turn } from './yard_anew';
 
 export type Put = Parameters<typeof A.add>[0];
-export const ROCK = 0, CREAM = 1, SAND = 2, WOOD = 3, CLOTH = 4, IRON = 5, BONE = 6, SCRUB = 7, ROPE = 8, FIRE = 9, MIST = 10, SKULL = 11, BRONZE = 12;
+export const ROCK = 0, CREAM = 1, SAND = 2, WOOD = 3, CLOTH = 4, IRON = 5, BONE = 6, SCRUB = 7, ROPE = 8, FIRE = 9, MIST = 10, SKULL = 11, BRONZE = 12, STONE = 13;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 /** (while a thing is stood: the number all its parts bear, so that they are one piece) */
 let one = 0;
@@ -82,7 +82,7 @@ export function chip(X: number, Y: number, z0: number, r: number, s: number, m: 
 }
 
 /** A block of cut stone, broken at one corner; `z0` what it lies on. */
-export function block(X: number, Y: number, r: number, h: number, s: number, z0 = 0, stand = true, m = ROCK, d = X + Y): void {
+export function block(X: number, Y: number, r: number, h: number, s: number, z0 = 0, stand = true, m = STONE, d = X + Y): void {
   const t = (h2(s, 3) - 0.5) * 0.7, c = Math.cos(t), q = Math.sin(t), k = r * (0.75 + 0.35 * h2(s, 4)), g = h2(s, 5) * 0.5 + 1.1, w = r * 1.5;
   put((x, y, z) => { const a = (x - X) * c + (y - Y) * q, b = -(x - X) * q + (y - Y) * c; return mx(ab(a) - r, ab(b) - k, z - z0 - h, z0 - z, (a / r + b / k + ((z - z0) / h) * 0.9 - g - 0.95) * r * 0.5, -(mx(ab(z - z0 - h * 0.62) - 0.02, 0)) - 9); }, m, [X - w, Y - w, z0, X + w, Y + w, z0 + h], stand, d);
 }
@@ -96,7 +96,7 @@ const wheel = (u: number, w: number, z: number, r: number): number => {
  *  `z0`: what it stands on; `hang`: it hangs by its tail, nose down. */
 export function wagon(X: number, Y: number, along: 'x' | 'y', broken: boolean, z0 = 0, stand = true, d = X + Y, hang = 0): void {
   const c = Math.cos(hang), s = Math.sin(hang), T = turn(X, Y, along), V = (f: F3): F3 => T((u, w, z1) => { const z = z1 - z0; if (!hang) return f(u, w, broken ? z + 0.1 * mx(0, w + 0.3) + 0.12 * mx(0, u) : z); const a = u, b = z - 0.35; return f(a * c - b * s, w, a * s + b * c + 0.35); });
-  const reach = hang ? 1.35 : 1.0, B = hang ? area(X, Y, along, 1.0, 0.7, z0 - 1.3, z0 + 1.6) : area(X, Y, along, reach, 0.62, z0, z0 + 1.45);
+  const reach = hang ? 1.35 : 1.0, B = hang ? area(X, Y, along, 1.0, 0.7, z0 - 1.05, z0 + 1.6) : area(X, Y, along, reach, 0.62, z0, z0 + 1.45);
   const bed = V((u, w, z) => { let q = mx(ab(u) - 0.78, ab(w) - 0.36, ab(z - 0.44) - 0.12, -mx(ab(u) - 0.72, ab(w) - 0.3, 0.42 - z)); q = mn(q, mx(ab(ab(u) - 0.5) - 0.04, ab(w) - 0.42, ab(z - 0.28) - 0.04)); return mn(q, mx(ab(u - 0.98) - 0.22, ab(w) - 0.035, ab(z - 0.3 + (u - 0.8) * 0.5) - 0.035)); });
   put(bed, WOOD, B, stand, d);
   put(V((u, w, z) => { let q = 9; for (const a of [-0.5, 0.5]) for (const b of [-0.44, 0.44]) if (!(broken && a > 0 && b > 0)) q = mn(q, wheel(u - a, w - b, z - 0.28, 0.28)); return q; }), V((u, _w, z) => { let q = 9; for (const a of [-0.5, 0.5]) q = mn(q, Math.hypot(u - a, z - 0.28)); return q > 0.225 || q < 0.075 ? IRON : WOOD; }), B, stand, d + 0.01);
@@ -127,12 +127,12 @@ function bells(X: number, Y: number, along: 'x' | 'y'): void {
 function singing(X: number, Y: number, s: number): void {
   for (const [a, b, h, w] of [[-0.24, 0.1, 1.35, 0.2], [0.2, -0.12, 1.05, 0.18], [0.3, 0.3, 0.7, 0.15]]) {
     const x0 = X + a, y0 = Y + b, l = (h2(s, h * 10) - 0.5) * 0.16;
-    put((x, y, z) => { const p = x - x0 - l * z, q = y - y0; return mx(ab(p) - w * (1.15 - 0.3 * (z / h)), ab(q) - 0.12, z - h + ab(p) * 0.5, -mx(ab(q) - 0.3, Math.hypot(p, z - h * 0.68) - w * 0.42)) * 0.85; }, (_x, _y, z) => (ab(z - h * 0.4) < 0.05 ? CREAM : ROCK), [x0 - 0.4, y0 - 0.14, 0, x0 + 0.4, y0 + 0.14, h], true, X + Y + b);
+    put((x, y, z) => { const p = x - x0 - l * z, q = y - y0; return mx(ab(p) - w * (1.15 - 0.3 * (z / h)), ab(q) - 0.12, z - h + ab(p) * 0.5, -mx(ab(q) - 0.3, Math.hypot(p, z - h * 0.68) - w * 0.42)) * 0.85; }, (_x, _y, z) => (ab(z - h * 0.4) < 0.05 ? CREAM : STONE), [x0 - 0.4, y0 - 0.14, 0, x0 + 0.4, y0 + 0.14, h], true, X + Y + b);
   }
 }
 function boulder(X: number, Y: number, s: number): void {
   const t = h2(s, 3) * 3, c = Math.cos(t), q = Math.sin(t);
-  put((x, y, z) => { const a = (x - X) * c + (y - Y) * q, b = -(x - X) * q + (y - Y) * c, u = z - 0.2; return mx(ab(a) - 0.44, ab(b) - 0.36, u - 0.34, (ab(a) + ab(b)) * 0.7071 - 0.42, (ab(a) + u) * 0.7071 - 0.42, (ab(b) + u) * 0.7071 - 0.36, -z) * 0.9; }, ROCK, [X - 0.6, Y - 0.6, 0, X + 0.6, Y + 0.6, 0.56], true, X + Y);
+  put((x, y, z) => { const a = (x - X) * c + (y - Y) * q, b = -(x - X) * q + (y - Y) * c, u = z - 0.2; return mx(ab(a) - 0.44, ab(b) - 0.36, u - 0.34, (ab(a) + ab(b)) * 0.7071 - 0.42, (ab(a) + u) * 0.7071 - 0.42, (ab(b) + u) * 0.7071 - 0.36, -z) * 0.9; }, STONE, [X - 0.6, Y - 0.6, 0, X + 0.6, Y + 0.6, 0.56], true, X + Y);
   block(X + 0.52, Y + 0.28, 0.14, 0.2, s + 5);
 }
 /** DRY WOOD: a trunk that has turned as it died, bare boughs; `leaves`: a few dusty tufts still on it. */
@@ -195,7 +195,7 @@ export function cleft(X: number, Y: number, along: 'x' | 'y', seen: boolean): vo
   const V = turn(X, Y, along), d = X + Y - 0.7;
   if (!seen) {
     // (where it lies on the near side: the two broken jambs of it, no higher than his chest, the way out between them)
-    for (const [k, h] of [[-1.25, 1.15], [1.2, 0.85]]) put(V((u, w, z) => { const a = u - k, b = w - 0.5; return mx(mn(mx(ab(a) - 0.42, ab(b) - 0.5, z - h * 0.6), mx(ab(a - 0.08) - 0.26, ab(b + 0.1) - 0.32, z - h)), (ab(a) + ab(b)) * 0.7071 - 0.56) * 0.9; }), ROCK, area(X, Y, along, 1.8, 1.1, 0, h), true, along === 'x' ? X + k + Y + 0.5 : X + Y - k + 0.5);
+    for (const [k, h] of [[-1.25, 1.15], [1.2, 0.85]]) put(V((u, w, z) => { const a = u - k, b = w - 0.5; return mx(mn(mx(ab(a) - 0.42, ab(b) - 0.5, z - h * 0.6), mx(ab(a - 0.08) - 0.26, ab(b + 0.1) - 0.32, z - h)), (ab(a) + ab(b)) * 0.7071 - 0.56) * 0.9; }), STONE, area(X, Y, along, 1.8, 1.1, 0, h), true, along === 'x' ? X + k + Y + 0.5 : X + Y - k + 0.5);
     return;
   }
   put(V((u, w, z) => { const half = 0.78 - z * 0.2 + (Math.floor(z / 0.44) & 1) * 0.07; return mx(mn(mx(ab(u) - 1.35, w - 0.1, -1.7 - w, z - 1.9), mx(ab(u + 0.25) - 0.95, w + 0.15, -1.7 - w, z - 2.5), mx(ab(u + 0.75) - 0.4, w + 0.35, -1.7 - w, z - 3.0), mx(ab(u - 1.2) - 0.34, w - 0.3, -1.3 - w, z - 1.1)), -mx(ab(u - 0.05) - half, z - 1.75, -1.25 - w)); }), ROCK, area(X, Y, along, 1.6, 1.75, 0, 3.05), true, d);
@@ -205,7 +205,7 @@ export function heap(X: number, Y: number, along: 'x' | 'y', left: number): Put[
   for (let i = 0; i < 9; i++) {
     if (i >= left) continue;
     const u = (h2(i, 3, 95) - 0.5) * 1.2, w = 0.05 + h2(i, 4, 95) * 0.5, z0 = i < 4 ? 0.42 : i < 7 ? 0.02 : 0.8, r = 0.27 + 0.12 * h2(i, 5, 95), t = h2(i, 6, 95) * 3, x0 = along === 'x' ? X + u : X + 0.4 - w * 0.7, y0 = along === 'x' ? Y - 0.3 + w * 0.7 : Y + u, c = Math.cos(t), q = Math.sin(t);
-    out.push({ f: (x, y, z) => { const a = (x - x0) * c + (y - y0) * q, b = -(x - x0) * q + (y - y0) * c, e = z - z0 - r * 0.6 - a * 0.25; return mx(ab(a) - r, ab(b) - r * 0.8, ab(e) - r * 0.62, (a + b + e) * 0.577 - r * 0.95); }, m: ROCK, stand: true, d: along === 'x' ? X + Y + 0.1 : X + Y + 0.5, box: [x0 - 0.55, y0 - 0.55, 0, x0 + 0.55, y0 + 0.55, z0 + 0.75] });
+    out.push({ f: (x, y, z) => { const a = (x - x0) * c + (y - y0) * q, b = -(x - x0) * q + (y - y0) * c, e = z - z0 - r * 0.6 - a * 0.25; return mx(ab(a) - r, ab(b) - r * 0.8, ab(e) - r * 0.62, (a + b + e) * 0.577 - r * 0.95); }, m: STONE, stand: true, d: along === 'x' ? X + Y + 0.1 : X + Y + 0.5, box: [x0 - 0.55, y0 - 0.55, 0, x0 + 0.55, y0 + 0.55, z0 + 0.75] });
   }
   return out;
 }
@@ -228,8 +228,10 @@ export function windWall(face: 'x' | 'y', p: number, u0: number, u1: number, h: 
 /** THE CULT'S ROAD HALFWAY UP: a shelf cut in the wall on props, two wagons on it, and one that went over the edge and hangs by its ropes. */
 export function highRoad(face: 'x' | 'y', p: number, u0: number, u1: number, z: number): void {
   const V = A.onFace(face, p), at = (u: number, w: number): [number, number] => (face === 'y' ? [u, p + w] : [p + w, u]), along: 'x' | 'y' = face === 'y' ? 'x' : 'y', gap = u0 + (u1 - u0) * 0.62;
+  // (the wall it is cut in: it stands back over the road, in two breasts of unlike height)
+  put(V((u, w, q) => { const m = u0 + (u1 - u0) * 0.45; return mn(mx(u0 - 0.3 - u, u - m, w + 0.62, -2.6 - w, q - 4.35), mx(m - 0.3 - u, u - u1 - 0.3, w + 0.86, -2.6 - w, q - 5.2), mx(u0 - u, u - u1, w + 0.05, -2.6 - w, q - z + 0.1)); }), ROCK, A.faceBox(face, p, u0 - 0.3, -2.6, 0, u1 + 0.3, -0.04, 5.2), false);
   put(V((u, w, q) => mx(mx(u0 - u, u - u1), w - 0.75, -1.4 - w, ab(q - z + 0.16) - 0.16, -mx(ab(u - gap) - 0.5 - 0.12 * ((Math.floor(w * 5) & 1)), 0.05 - w))), ROCK, A.faceBox(face, p, u0, -1.4, z - 0.34, u1, 0.76, z), false);
-  put(V((u, w, q) => { const a = ab((((u - u0) / 0.95) % 1) - 0.5) * 0.95; return mn(mx(a - 0.05, ab(w - 0.7 + (z - 0.3 - q) * 0.62) - 0.055, q - z + 0.28, z - 1.35 - q), mx(a - 0.05, ab(q - z + 0.36) - 0.05, w - 0.72, -w)); }), WOOD, A.faceBox(face, p, u0 + 0.05, -0.1, z - 1.4, u1 - 0.05, 0.78, z - 0.26), false);
+  put(V((u, w, q) => { const a = ab((((u - u0) / 0.95) % 1) - 0.5) * 0.95; return mn(mx(a - 0.05, ab(w - 0.7 + (z - 0.3 - q) * 0.72) - 0.055, q - z + 0.28, z - 1.15 - q), mx(a - 0.05, ab(q - z + 0.36) - 0.05, w - 0.72, -w)); }), WOOD, A.faceBox(face, p, u0 + 0.05, -0.1, z - 1.18, u1 - 0.05, 0.78, z - 0.26), false);
   const w1 = at(u0 + 1.15, 0.12), w2 = at(u1 - 1.0, 0.12), w3 = at(gap, 0.62);
   wagon(w1[0], w1[1], along, false, z, false);
   if (u1 - gap > 2.6) wagon(w2[0], w2[1], along, false, z, false);
@@ -242,7 +244,7 @@ function thing(t: Thing): void {
   const { x: X, y: Y, what } = t, s = Math.round(X * 31 + Y * 17), d = X + Y, along: 'x' | 'y' = h2(s, 90) < 0.5 ? 'x' : 'y';
   switch (what) {
     case "the cult's brazier": return brazier(X, Y);
-    case "the cult's watchfire": put((x, y, z) => { const q = Math.hypot(x - X, y - Y), a = Math.atan2(y - Y, x - X); return mn(mx(ab(q - 0.34) - 0.09, z - 0.15, ab((((a / 6.2832) * 9 + 9) % 1) - 0.5) * 0.24 - 0.09), mx(q - 0.2, z - 0.1)); }, (x, y) => (Math.hypot(x - X, y - Y) < 0.22 ? FIRE : ROCK), [X - 0.45, Y - 0.45, 0, X + 0.45, Y + 0.45, 0.2], false); A.lamp(X, Y, 0.18, 1.2, 1); return;
+    case "the cult's watchfire": put((x, y, z) => { const q = Math.hypot(x - X, y - Y), a = Math.atan2(y - Y, x - X); return mn(mx(ab(q - 0.34) - 0.09, z - 0.15, ab((((a / 6.2832) * 9 + 9) % 1) - 0.5) * 0.24 - 0.09), mx(q - 0.2, z - 0.1)); }, (x, y) => (Math.hypot(x - X, y - Y) < 0.22 ? FIRE : STONE), [X - 0.45, Y - 0.45, 0, X + 0.45, Y + 0.45, 0.2], false); A.lamp(X, Y, 0.18, 1.2, 1); return;
     case "the cult's banner": return banner(X, Y);
     case 'stakes':
       put((x, y, z) => mn(oct(x - X, y - Y, 0.045), mx(ab(x - X) - 0.38, oct(y - Y, z - 1.75, 0.035))), WOOD, [X - 0.4, Y - 0.06, 0, X + 0.4, Y + 0.06, 2.3], true, d);
@@ -267,8 +269,8 @@ function thing(t: Thing): void {
     case "the cult's lookout": return lookout(X, Y);
     case "the cult's hoist": return hoist(X, Y);
     case 'bedroll': roll(X, Y, s); return;
-    case 'a cold fire': put((x, y, z) => { const q = Math.hypot(x - X, y - Y), a = Math.atan2(y - Y, x - X); return mn(mx(ab(q - 0.32) - 0.08, z - 0.13, ab((((a / 6.2832) * 9 + 9) % 1) - 0.5) * 0.24 - 0.085), mx(ab(x - X) - 0.2, ab(y - Y - (x - X) * 0.4) - 0.04, z - 0.09)); }, (x, y) => (Math.hypot(x - X, y - Y) < 0.22 ? IRON : ROCK), [X - 0.42, Y - 0.42, 0, X + 0.42, Y + 0.42, 0.14], false); return;
-    case 'offering bowl': put((x, y, z) => mn(mx(oct(x - X, y - Y, 0.16 - z * 0.06), z - 0.5), mx(oct(x - X, y - Y, 0.24), z - 0.1), mx(oct(x - X, y - Y, 0.14 + (z - 0.45) * 0.7), ab(z - 0.58) - 0.13, -mx(oct(x - X, y - Y, 0.2), 0.62 - z))), ROCK, [X - 0.36, Y - 0.36, 0, X + 0.36, Y + 0.36, 0.72], true, d); put((x, y, z) => { let q = 9; for (const [a, b] of [[-0.08, 0.03], [0.09, 0.05], [0, -0.09]]) q = mn(q, Math.hypot(x - X - a, y - Y - b, z - 0.68) - 0.075); return q; }, BONE, [X - 0.2, Y - 0.2, 0.55, X + 0.2, Y + 0.2, 0.8], true, d + 0.01); return;
+    case 'a cold fire': put((x, y, z) => { const q = Math.hypot(x - X, y - Y), a = Math.atan2(y - Y, x - X); return mn(mx(ab(q - 0.32) - 0.08, z - 0.13, ab((((a / 6.2832) * 9 + 9) % 1) - 0.5) * 0.24 - 0.085), mx(ab(x - X) - 0.2, ab(y - Y - (x - X) * 0.4) - 0.04, z - 0.09)); }, (x, y) => (Math.hypot(x - X, y - Y) < 0.22 ? IRON : STONE), [X - 0.42, Y - 0.42, 0, X + 0.42, Y + 0.42, 0.14], false); return;
+    case 'offering bowl': put((x, y, z) => mn(mx(oct(x - X, y - Y, 0.16 - z * 0.06), z - 0.5), mx(oct(x - X, y - Y, 0.24), z - 0.1), mx(oct(x - X, y - Y, 0.14 + (z - 0.45) * 0.7), ab(z - 0.58) - 0.13, -mx(oct(x - X, y - Y, 0.2), 0.62 - z))), STONE, [X - 0.36, Y - 0.36, 0, X + 0.36, Y + 0.36, 0.72], true, d); put((x, y, z) => { let q = 9; for (const [a, b] of [[-0.08, 0.03], [0.09, 0.05], [0, -0.09]]) q = mn(q, Math.hypot(x - X - a, y - Y - b, z - 0.68) - 0.075); return q; }, BONE, [X - 0.2, Y - 0.2, 0.55, X + 0.2, Y + 0.2, 0.8], true, d + 0.01); return;
     case "the cult's cauldron": put((x, y, z) => { let q = 9; for (let k = 0; k < 3; k++) q = mn(q, capsule(x - X, y - Y, z, [Math.cos(k * 2.1 + 0.4) * 0.46, Math.sin(k * 2.1 + 0.4) * 0.46, 0], [0, 0, 1.5], 0.035, 0.03)); return q; }, WOOD, [X - 0.52, Y - 0.52, 0, X + 0.52, Y + 0.52, 1.56], true, d); put((x, y, z) => mn(mx(Math.hypot(x - X, y - Y, (z - 0.6) * 1.1) - 0.29, z - 0.72, -mx(Math.hypot(x - X, y - Y) - 0.22, 0.66 - z)), mx(ab(Math.hypot(x - X, y - Y) - 0.27) - 0.035, ab(z - 0.72) - 0.03), mx(oct(x - X, y - Y, 0.018), 0.7 - z, z - 1.45)), IRON, [X - 0.32, Y - 0.32, 0.28, X + 0.32, Y + 0.32, 1.46], true, d + 0.01); return;
     default: return;
   }

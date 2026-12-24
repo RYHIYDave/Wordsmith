@@ -16,7 +16,7 @@ import { h2, noise } from './solid/shapes';
 import type { F3 } from './solid/shapes';
 import type { Laid, Mover, Thing } from './king_tomb';
 import * as T from './canyon_things';
-import { BONE, BRONZE, CLOTH, CREAM, FIRE, IRON, MIST, ROCK, ROPE, SAND, SCRUB, SKULL, WOOD } from './canyon_things';
+import { BONE, BRONZE, CLOTH, CREAM, FIRE, IRON, MIST, ROCK, ROPE, SAND, SCRUB, SKULL, STONE, WOOD } from './canyon_things';
 
 export { MIST };
 
@@ -36,6 +36,7 @@ const RAMPS: RGB[][] = [
   /* mist   */ [[74, 42, 84], [92, 52, 94], [112, 64, 102], [134, 78, 108], [158, 96, 114], [182, 116, 118], [204, 138, 122], [222, 162, 130], [238, 188, 144]],
   /* skull  */ [[96, 12, 66], [128, 18, 76], [164, 24, 86], [198, 34, 96], [222, 50, 108], [238, 78, 122], [246, 112, 138], [252, 156, 164], [255, 206, 200]],
   /* bronze */ [[40, 24, 46], [62, 36, 54], [90, 54, 58], [120, 76, 60], [152, 102, 64], [184, 132, 72], [214, 166, 88], [240, 204, 120], [255, 240, 184]],
+  /* stone  */ [[42, 26, 58], [60, 36, 70], [82, 48, 78], [104, 62, 80], [124, 76, 84], [148, 94, 88], [176, 118, 98], [202, 144, 112], [226, 176, 136]],
 ];
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 /** How high each lift stands: down behind a rim, the kerb of the near wall, the walls. */
@@ -94,7 +95,10 @@ function lift(x: number, y: number): number {
   const hall = near2(x, y, boss) < 17, thick = (hall ? 5 : 3.4) + m * 3;
   if (D > thick) return kf < 9 ? mn(2, down(D - thick)) : down(D - thick);
   let k = hall ? (D < 2.6 + n ? 6 : 7) : m > 0.62 && D > 0.8 ? 7 : 6;
-  if (!hall && D < 0.9 && noise(x * 0.4, y * 0.4, 14) > 0.66) k = 5;
+  // (great pieces of it have come down or stand forward, each some tiles broad, so that the wall is no folded screen: a bay with sand blown into it, a
+  //  ledge, a buttress that goes up past the rest)
+  const ci = Math.floor((x + 0.4 * y) / 3.6), cj = Math.floor((y - 0.4 * x) / 3.6), r = h2(ci, cj, 15);
+  if (D < 2.6 && r < (hall ? 0.2 : 0.32)) k = r < (hall ? 0.06 : 0.13) ? 3 : 4; else if (r > 0.82 && D > 0.4) k = 7;
   while (k > 3 && LIFTS[k] > cap) k--;
   return k;
 }
@@ -177,6 +181,7 @@ function stoneSkin(x: number, y: number, z: number, _u: number, nx: number, ny: 
     if (!land) { S.m = n > 0.55 ? CREAM : ROCK; S.v = 0.2; return; }
     S.m = e < 0.2 + 0.25 * noise(x * 1.4, y * 1.4, 42) ? CREAM : n > 0.52 ? SAND : ROCK;
     S.v = S.m === CREAM ? 0.5 : S.m === SAND ? -0.5 : n < 0.3 ? -0.7 : -0.2;
+    if (z >= 0.6 && z < 2 && S.m !== CREAM) { S.m = ROCK; S.v = noise(x * 0.22, y * 0.22, 40) > 0.55 ? -0.15 : -0.75; }
     if (z < 0.6) { S.m = ROCK; S.v = -1.6 + (n > 0.5 ? 0.3 : 0); } else if (z < 2) S.v -= 0.5; // (the near wall's cut top is dark ground before the bright bed)
     if (S.m === ROCK && noise(x * 0.4, y * 0.4, 49) > 0.6) { const i = Math.floor(x / 1.1 + Math.floor(y / 0.8) * 0.45), fx = (x / 1.1 + Math.floor(y / 0.8) * 0.45 - i) * 1.1, fy = y - Math.floor(y / 0.8) * 0.8; if (mn(fx, fy) < 0.03) S.v -= 0.8; }
     return;
@@ -200,6 +205,7 @@ function otherSkin(m: number, x: number, y: number, z: number, nz: number): void
   if (m === ROPE) { S.v += (ab((((x + y + z) * 8 + 90) % 1) - 0.5) - 0.25) * 1.8; return; }
   if (m === IRON || m === BRONZE) { S.gloss = 0.8; return; }
   if (m === CLOTH) { S.v += (noise((x + y) * 5, 2, 73) - 0.5) * 1.6; return; }
+  if (m === STONE) { S.v = nz > 0.5 ? 0.2 : ab(((z / 0.17 + 20) % 1) - 0.5) > 0.42 ? 0 : 0.7; return; }
   if (m === SCRUB) S.v = (noise(x * 6, y * 6 + z * 5, 74) - 0.5) * 1.8 - 1.4;
 }
 /** SAND BLOWN UP over the kerbs and into the corners of the walls, in long pieces: how high it lies there (0: none). It takes the stair out of the bed's edge. */
@@ -340,6 +346,16 @@ export function layCanyon(q: { name: string; layout: Layout; things: Thing[]; la
   marks = (q.layout as any).waypoint ? [[(q.layout as any).waypoint.x, (q.layout as any).waypoint.y]] : [];
   greatPieces(q.way);
   dress();
+  // (what is shut in the middle of the bed must be seen to be: rock fallen from the rim; behind him, where he came in, a whole slide of it)
+  for (let j = 1; j < L.h - 1; j++) for (let i = 1; i < L.w - 1; i++) {
+    const c = j * L.w + i, on = (q.layout as any).ways.a1.way.at;
+    if (L.tiles[c] !== 1 || L.walk[c] || near2(i + 0.5, j + 0.5, [on.x, on.y]) < 2.5) continue;
+    let edge = false;
+    for (const d of [1, -1, L.w, -L.w, L.w + 1, L.w - 1, 1 - L.w, -L.w - 1]) if (L.tiles[c + d] !== 1) edge = true;
+    const behind = near2(i + 0.5, j + 0.5, start) < 4.6;
+    if ((edge && !behind) || [...q.things, ...L.props].some((t) => near2(i + 0.5, j + 0.5, [t.x, t.y]) < 1.3)) continue;
+    for (let k = 0; k < (behind ? 3 : 2); k++) { const x = i + 0.25 + 0.5 * h2(c, k, 161), y = j + 0.25 + 0.5 * h2(c, k, 162); T.block(x, y, 0.2 + 0.2 * h2(c, k, 163), 0.25 + (behind ? 0.55 : 0.3) * h2(c, k, 164), c + k * 7, 0, true); }
+  }
   for (const t of q.things) if (near2(t.x, t.y, [inside.x + 6, inside.y + 5]) > 14) T.stand(t);
   const movers: Mover[] = [];
   for (const p of L.props) if (p.x < inside.x - 3) movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: p.kind === 'chest' ? [T.chest(p.x, p.y, false), T.chest(p.x, p.y, true)] : [T.breakable(storeOf(p), p.x, p.y, false), T.breakable(storeOf(p), p.x, p.y, true)] });

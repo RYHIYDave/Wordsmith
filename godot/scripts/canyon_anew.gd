@@ -238,8 +238,6 @@ func _heard_at(w: Vector2) -> float:
 func _quiet() -> bool:
 	if _boss == null or not is_instance_valid(_boss) or _boss.dead or _boss.state != "sleep":
 		return false
-	if main != null and main.get("cine") != null and main.cine != null:
-		return false
 	for m in monsters.list:
 		if is_instance_valid(m) and not m.dead and not m.boss and m.state != "sleep" and m.world.distance_squared_to(hero.world) < 120.0:
 			return false
@@ -283,22 +281,23 @@ func _step_sand(dt: float) -> void:
 
 
 # --- the bells ---
-## One bell in five pictures, hanging straight to leaning far over (turned over for the other side): 14 by 14 dots each.
+## One bell in five pictures, hanging straight to leaning far over (turned over for the other side): 24 by 20 dots each.
 func _bell_pics() -> Texture2D:
-	var i := Image.create(14 * 5, 14, false, Image.FORMAT_RGBA8)
-	var rows := [1, 2, 2, 2, 3, 3, 3, 4, 5]
+	var i := Image.create(24 * 5, 20, false, Image.FORMAT_RGBA8)
+	var rows := [1, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6, 7]
 	for n in 5:
 		for y in rows.size():
-			var lean := int(roundf(n * 0.14 * y))
+			var lean := 10 + 24 * n + int(roundf(n * 0.13 * y))
 			for x in range(-rows[y], rows[y] + 1):
 				var u: float = float(x) / float(rows[y])
-				var c := Color("#5a363a") if u > 0.45 else Color("#f0cc78") if u > -0.7 and u < -0.15 else Color("#b88448")
-				if y == rows.size() - 1:
-					c = c.darkened(0.25)
-				i.set_pixel(5 + x + lean, 2 + y, c)
-		i.set_pixel(5, 1, Color("#5a363a"))
-		i.set_pixel(5 + int(roundf(n * 1.3)), 11, Color("#3a2030"))
-		i.set_pixel(5 + int(roundf(n * 1.3)), 12, Color("#3a2030"))
+				var c := Color("#5a363a") if u > 0.5 else Color("#f0cc78") if u > -0.72 and u < -0.25 else Color("#8a5c40") if u > 0.1 else Color("#c08c4c")
+				if y >= rows.size() - 2:
+					c = c.lightened(0.12) if y == rows.size() - 2 else c.darkened(0.3)
+				i.set_pixel(lean + x, 3 + y, c)
+		for y in 3:
+			i.set_pixel(10 + 24 * n, y, Color("#3a2238"))
+		var tongue := 10 + 24 * n + int(roundf(n * 0.13 * 14.0))
+		i.fill_rect(Rect2i(tongue - 1, 15, 2, 3), Color("#3a2030"))
 	return ImageTexture.create_from_image(i)
 
 
@@ -333,7 +332,7 @@ func _draw_bells() -> void:
 		for i in range(1, at.size() - 1):
 			var n := int(roundf(s["turn"][i]))
 			var p: Vector2 = at[i].round()
-			_bells.draw_texture_rect_region(_bell_tex, Rect2(p + Vector2(-5 if n >= 0 else -8, -1), Vector2(14, 14)), Rect2(14 * absi(n) + (0 if n >= 0 else 14), 0, 14 if n >= 0 else -14, 14))
+			_bells.draw_texture_rect_region(_bell_tex, Rect2(p + Vector2(-10 if n >= 0 else -13, 0), Vector2(24, 20)), Rect2(24 * absi(n), 0, 24 if n >= 0 else -24, 20))
 
 
 # --- the rest ---

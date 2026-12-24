@@ -120,7 +120,7 @@ func _boss_out(tag: String) -> void:
 	var next := 0.0
 	while t < 34.0:
 		var d: Vector2 = b.world - _h.world
-		if _m.cine == null and d.length() > 2.6:
+		if not _scene() and d.length() > 2.6:
 			var w := _way(_h.world, b.world)
 			_go(_screen((w[mini(1, w.size() - 1)] if not w.is_empty() else b.world) - _h.world))
 		else:
@@ -135,5 +135,104 @@ func _boss_out(tag: String) -> void:
 	print("CANYON BOSS DONE (%s): most draw calls %d; his life %.0f of %.0f" % [tag, most, b.life, b.max_life])
 
 
+## Where he goes next on the way to a place, and whether he strikes there: up to the Cantor, two or three blows, round him and off again.
+func _dance(b, secs: float) -> void:
+	var t := 0.0
+	while t < secs and is_instance_valid(b) and not b.dead:
+		var d: Vector2 = b.world - _h.world
+		var u := fposmod(t, 4.6)
+		if _scene():
+			_go(Vector2.ZERO)
+			_h.auto_attack = false
+		elif u < 2.7:
+			_h.auto_attack = d.length() <= 3.0
+			if d.length() > 2.5:
+				_go(_screen(d))
+			else:
+				_go(Vector2.ZERO)
+				_h._turn(d.normalized())
+		else:
+			# (round him, on the side where there is more of the bed)
+			_h.auto_attack = false
+			var side := Vector2(-d.y, d.x).normalized()
+			var mid: Vector2 = _home - _h.world
+			if side.dot(mid) < 0.0:
+				side = -side
+			_go(_screen(side * 1.2 - d.normalized() * (1.0 if d.length() < 4.5 else -0.2) + mid * 0.08))
+		t += await _frame()
+	_h.auto_attack = false
+	_go(Vector2.ZERO)
+
+
+var _home := Vector2.ZERO
+const Cine := preload("res://scripts/boss_cine.gd")
+
+
+func _scene() -> bool:
+	return Cine.frame_on > Cine.frame_off
+
+
+func _toll_now(loud := 1.0) -> void:
+	var a = _m.prison_anew
+	if a != null:
+		a._toll = 0.0
+		a._loud = loud
+
+
+## One run (laying floor8v3_n2): the first steps in; the sand's first ripple; a pack where the canyon narrows; past the wall of pipes; under the cult's road; the
+## ridges before his gorge, the bells; he, his choir, his first blows.
 func _film_8() -> void:
-	pass
+	var b = _m._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss)[0]
+	_home = b.world
+	_h.world = Vector2(263.5, 181.5)
+	_clear(_h.world, 40.0)
+	await _for(5.0)
+	_quiet()
+	_mark("in")
+	await _for(0.5)
+	await _to(Vector2(258.5, 176.0), false, 3.0)
+	_toll_now()
+	await _to(Vector2(247.5, 166.5), false, 5.0)
+	_mark("cut")
+	_clear(Vector2(174, 100), 34.0)
+	_h.world = Vector2(185.5, 112.0)
+	_pack(Vector2(176.5, 103.0), [["scorpion", 0, 0], ["scorpion", 1.6, 1.4], ["scorpion", -1.4, 1.8], ["devil", 2.6, -0.8], ["devil", -2.4, -0.6], ["dagger", 0.6, -2.0], ["scorpion", -0.4, -3.0], ["cultist", -3.4, -3.4]])
+	await _for(0.5)
+	_mark("fight")
+	await _to(Vector2(176.5, 103.0), true, 14.0)
+	_h.auto_attack = false
+	_clear(Vector2(165, 95), 26.0)
+	_toll_now()
+	await _to(Vector2(166.5, 97.0), false, 6.0)
+	await _to(Vector2(163.5, 88.0), false, 4.5)
+	_mark("cut")
+	_clear(Vector2(114, 76), 30.0)
+	_h.world = Vector2(126.5, 83.5)
+	await _for(0.5)
+	_mark("road")
+	await _to(Vector2(119.0, 80.5), false, 4.0)
+	await _to(Vector2(109.5, 74.5), false, 4.0)
+	_mark("cut")
+	_clear(Vector2(38, 36), 40.0)
+	_h.world = Vector2(24.5, 49.5)
+	await _for(0.5)
+	_mark("sand")
+	_toll_now()
+	await _for(0.4)
+	await _to(Vector2(31.5, 40.5), false, 5.0)
+	await _for(0.8)
+	_toll_now()
+	await _to(Vector2(40.5, 33.5), false, 5.0)
+	# (up to him: his scene begins by itself)
+	var t := 0.0
+	while t < 5.0 and not _scene():
+		_go(_screen(b.world - _h.world))
+		t += await _frame()
+	_go(Vector2.ZERO)
+	t = 0.0
+	while t < 22.0 and _scene():
+		t += await _frame()
+	print("CANYON FILM his scene lasted %.1f s" % t)
+	await _dance(b, 17.0)
+	_mark("end")
+	print("CANYON FILM DONE")
