@@ -6,6 +6,7 @@ import json, os, re, subprocess, sys, collections
 run, film, out = sys.argv[1:4]
 a, n = map(int, open(film + '.from').read().split())
 q = json.load(open(run + '/heard.json'))
+scene_ends = int(re.search(r'CHIEFFIGHT (\d+) [\d.]+ - ', open(run + '/log.txt', errors='replace').read()).group(1))
 began = int(re.search(r'CHIEFFIGHT FROM (\d+)', open(run + '/log.txt', errors='replace').read()).group(1))
 src = open('godot/scripts/act1/chief_anew_fight.gd').read()
 OWN = {}
@@ -21,8 +22,9 @@ def who(e):
     k = own(e)
     if k: return WHO[k]
     by = ' '.join(e['by'])
-    if e['name'].startswith('warchief_') or 'voice' in by: return 'his voice (%s)' % e['name']
-    if re.search(r'warchief\.gd|act1\.gd|chief_anew', by): return 'he, else (%s)' % e['name']
+    if e['name'] in ('hurt', 'warrior_line') or e['name'].startswith('warrior_'): return "the hero's voice, struck or speaking (%s)" % e['name']
+    if e['name'].startswith('troll_') or 'voice' in by: return 'his voice (%s)' % e['name']
+    if re.search(r'warchief\.gd|act1\.gd|chief_anew', by): return ('his entrance (%s)' if e['at'] < scene_ends else 'he, else (%s)') % e['name']
     if 'step' in e['name']: return "the hero's steps"
     if re.search(r'hero\.gd|hit_monster|monsters?\.gd:hurt|loot|fx', by): return "the hero, his blows and what they do (%s)" % e['name']
     return 'the place (%s)' % e['name']
@@ -34,6 +36,6 @@ json.dump(S, open(out + '/sounds.json', 'w'), ensure_ascii=False, indent=0)
 sec = n / 30
 his = [s for s in S if s['who'].startswith(('his', 'he ', 'he,', 'the hill', 'the uprooting', 'the meal', 'the fury'))]
 print('%.1f s; his sounds %.2f a second (%d), all sounds %.2f' % (sec, len(his) / sec, len(his), len(S) / sec))
-c = collections.Counter((s['who'], s['file']) for s in S)
+c = collections.Counter((s['who'], re.sub(r'_\d+\.\w+$', '', s['file'])) for s in S)
 for (w, f), k in c.most_common(): print('| %s | %s | %d |' % (w, f, k))
 subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-ss', '%.4f' % ((a - began) / 30), '-t', '%.4f' % sec, '-i', run + '/heard_MusicOut.wav', '-c:a', 'aac', '-b:a', '128k', out + '/fight_music.m4a'])

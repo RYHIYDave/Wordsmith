@@ -6,10 +6,12 @@
 ##   THE SOMERSAULT SLAM and THE RUSH as they were (warchief.gd acting).
 ##   THE HILL: he draws head, arms and legs in (that is the warning) and rolls at the hero, faster as he goes. What stands on the clearing's floor goes down
 ##     under him and stays down. Into what does not give (the great stone, the wood's edge, the river's bank, a thrown tree): he sits dazed 2 s.
-##   THE UPROOTING: to the wood's edge; his own tree driven in; another torn out and thrown where the hero stands; it lies there and bars the way till the fight is
-##     over. What stands between (the palisade, a hide) takes it once.
+##   THE UPROOTING: to the wood's edge, where he is seen; his own tree driven in; another torn out and thrown where the hero stands (never nearer than some three
+##     tiles: close by him is the safe place); it lies there and bars the way till the fight is over, or till he himself comes down on it. What stands between (the
+##     palisade, a hide) takes it once.
 ##   THE MEAL, once, at half his life: he goes to his fire and eats, three bites, each giving him 4% of his life; two blows on the side of the hand that holds it,
 ##     or one great one, and it is out of his hand. Then THE FURY: up, a roar, and once, blind and straight; dazed too, if he meets what does not give.
+##   HIS TURF: most of a blow is lost in it but while he stands open (TURF). His life is what it was.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -25,11 +27,11 @@ const ACTS := [
 	{"id": "warchief:meal", "clip": "walk", "long": 30.0, "hit": 30.0, "dmg": 0.0, "cooldown": 999.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0, "forced": true},
 	{"id": "warchief:fury", "clip": "fury", "long": 30.0, "hit": 0.55, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.4, "near": 0.0, "far": 99.0, "forced": true},
 ]
-## (in this order, the one that waited longest first; one he has no room for steps back a place)
-const GREAT := ["warchief:slam", "warchief:hill", "warchief:uproot", "warchief:rush"]
+## (in this order, the one that waited longest first; one he has no room for is passed over)
+const GREAT := ["warchief:slam", "warchief:uproot", "warchief:hill", "warchief:rush"]
 const WAIT := 14.0
 ## (his painter's moments: src/art/chief_anew_moves.ts UP, MEAL, FURY, DAZED)
-const SWIPE := {"from": 0.42, "to": 0.6, "r": 4.0, "mult": 0.42, "knock": 1.2}
+const SWIPE := {"from": 0.42, "to": 0.66, "r": 4.0, "mult": 0.42, "knock": 1.2}
 const HILL := {"in": 0.72, "out": 0.6, "v0": 3.0, "acc": 9.0, "v": 10.0, "far": 10.0, "body": 1.35, "front": 1.05, "turn": 9.85, "room": 4.2, "mult": 1.0, "knock": 3.0}
 const DAZED := {"long": 2.6}
 const UP := {"plant": 0.4, "out": 1.3, "aims": 1.95, "thrown": 2.16, "takes": 2.92, "long": 3.3, "flies": 0.62, "half": 2.1, "wide": 0.75, "most": 3, "mult": 0.9}
@@ -45,7 +47,7 @@ const SOUNDS := {
 	"chief_swipe": ["atkClub", 0.0, 0.7], "chief_slam": ["explode", -2.0, 0.8], "chief_rush": ["golem_boulder", -5.0, 1.25],
 	"chief_curls": ["ledge_crumble", -7.0, 0.65], "chief_rolls": ["golem_boulder", 1.0, 1.0], "chief_crash": ["explode", 0.0, 0.7], "chief_wood_breaks": ["break_wood", -6.0, 0.7],
 	"chief_plants": ["hit", -4.0, 0.6], "chief_uproots": ["ledge_crumble", 0.0, 0.5], "chief_throws": ["atkClub", -2.0, 0.55], "chief_tree_lands": ["colossus_tentacle_slam", -3.0, 0.7],
-	"chief_bites": ["flesh_tear", -10.0, 0.6], "chief_meat_gone": ["hit", -5.0, 0.8], "chief_roars": ["boss_roar", 0.0, 0.82],
+	"chief_bites": ["flesh_tear", -8.0, 0.45], "chief_meat_gone": ["hit", -5.0, 0.8], "chief_roars": ["boss_roar", 0.0, 0.82],
 }
 static var _things := {}
 static var _sheet: Texture2D = null
@@ -53,13 +55,14 @@ static var _sheet: Texture2D = null
 var m
 var W
 ## (what the act he makes keeps: `ph` its part, `t` seconds into it)
-var s := {}
+var s := {"ph": "", "t": 0.0, "hit": false, "last": 0.0}
 var since := 0
 var order: Array = GREAT.duplicate()
-var _head_t := 0.0
 var _open_t := 0.0
 var _open_way := 1.0
 var _leaf_t := 0.0
+var _tree_t := 0.0
+var _tree_q := {}
 var fed := false
 var furious := false
 var other := false
@@ -172,18 +175,45 @@ func _at_open_side() -> bool:
 func tick(dt: float, hero) -> void:
 	_open_t -= dt
 	_leaf_t -= dt
+	_tree_t -= dt
 	_whole_fire()
+	if not m.dead and (W.act == null or str(W.acts()[int(W.act["i"])]["id"]) == "warchief:slam" and float(W.act["t"]) > 1.02) and not m.mgr.clear(m.world.x, m.world.y, 0.42):
+		_steps_free(dt)
 	_fly(dt, hero)
 	for q in bursts:
 		q["t"] = float(q["t"]) + dt
 	bursts = bursts.filter(func(q): return float(q["t"]) < float(q["dur"]))
 	if over != null and is_instance_valid(over):
 		over.queue_redraw()
-	# (the one whose turn it is steps back if for a while there is no room for it)
-	if m.state != "act" and since >= 1:
-		_head_t += dt
-		if _head_t > 1.4:
-			_turn_order()
+
+
+## He has come down on something: a thrown tree or his own hide breaks under him; off the wood's edge or the stone he steps back to his clearing.
+func _steps_free(dt: float) -> void:
+	_breaks(m.world, 0.6)
+	for q in lying.duplicate():
+		if q["tiles"].is_empty():
+			continue
+		for i in q["tiles"]:
+			var c := Vector2(i % m.mgr.map.w + 0.5, floori(float(i) / m.mgr.map.w) + 0.5)
+			if absf(c.x - m.world.x) < 0.95 and absf(c.y - m.world.y) < 0.95:
+				_tree_breaks(q)
+				break
+	if fire != null and W.act == null and not m.mgr.clear(m.world.x, m.world.y, 0.42):
+		m.world += (fire["at"] - m.world).normalized() * minf(3.0 * dt, m.world.distance_to(fire["at"]))
+
+
+func _tree_breaks(q: Dictionary) -> void:
+	lying.erase(q)
+	for i in q["tiles"]:
+		m.mgr.map.walk[i] = 1
+	if is_instance_valid(q["node"]):
+		q["node"].queue_free()
+	scars.append({"kind": "planks", "a": q["at"], "b": q["at"], "w": 1.0})
+	burst("needles", q["at"])
+	burst("planks", q["at"])
+	say(m, "chief_wood_breaks")
+	if ground != null:
+		ground.queue_redraw()
 
 
 ## (what stands between the eye and him is seen through, look.gd SEE_ONE: not the fire he eats at, so while he sits there a like one is shown in its place)
@@ -205,11 +235,6 @@ func _whole_fire() -> void:
 			q.set(k, n.get(k))
 
 
-func _turn_order() -> void:
-	_head_t = 0.0
-	order.append(order.pop_front())
-
-
 func forced() -> int:
 	if m._cd > 0.0:
 		return -1
@@ -224,14 +249,39 @@ func can(a: Dictionary, dist: float) -> bool:
 	var id := str(a["id"])
 	if id == "warchief:swipe":
 		return true
-	if id != order[0] or (since < 1 and dist < 5.0):
-		return false
+	return id == _next(dist)
+
+
+## The great move that is next: the first of his order he is rested for and has room for ("" none).
+func _next(dist: float) -> String:
+	if since < 1 and dist < 3.7:
+		return ""
+	var acts: Array = W.acts()
+	for id in order:
+		for i in acts.size():
+			if str(acts[i]["id"]) == id and W.cds[i] <= 0.0 and dist >= float(W.fear_a(m, acts[i], "near")) and dist <= float(W.fear_a(m, acts[i], "far")) and _has_room(id):
+				return id
+	return ""
+
+
+## Which way he rolls: at the hero; if there is no room that way, past him to one side, the nearest that has it; ZERO none.
+func _hill_way(hero, less := 0.5) -> Vector2:
+	var f: Vector2 = (hero.world - m.world).normalized()
+	for a in [0.0, 0.45, -0.45, 0.9, -0.9]:
+		if _room(f.rotated(a), true) >= float(HILL["room"]) * less:
+			return f.rotated(a)
+	return Vector2.ZERO
+
+
+func _has_room(id: String) -> bool:
 	var hero = m.mgr.hero
+	# (after two swipes he makes do with less)
+	var less := 0.5 if since >= 2 else 1.0
 	match id:
 		"warchief:hill":
-			return _room((hero.world - m.world).normalized(), true) >= float(HILL["room"])
+			return _hill_way(hero, less) != Vector2.ZERO
 		"warchief:rush":
-			return _room(W.Stoker.FRAMES[W.Stoker.nearest_frame(hero.world - m.world)]["f"], false) >= 3.2
+			return _room(W.Stoker.FRAMES[W.Stoker.nearest_frame(hero.world - m.world)]["f"], true) >= 3.0 * less
 		"warchief:uproot":
 			return felled < int(UP["most"]) and not _tree().is_empty()
 	return true
@@ -280,7 +330,6 @@ func start(a: Dictionary, hero) -> void:
 			m._set_list("swipe2", true)
 		return
 	since = 0
-	_head_t = 0.0
 	if GREAT.has(id):
 		order.erase(id)
 		order.append(id)
@@ -313,6 +362,9 @@ func acting(a: Dictionary, t0: float, t1: float, dt: float, hero) -> bool:
 		"warchief:meal": _meal(dt, hero)
 		"warchief:fury": _fury(dt, hero)
 		_:
+			# (his rush too goes through what is only wood)
+			if str(a["id"]) == "warchief:rush" and t1 > 1.05 and t1 < float(a["hit"]) + 0.2:
+				_breaks(m.world + m.face * 0.9, 0.8)
 			# (up again soon after his great blow)
 			if t1 > float(a["hit"]) + 0.45:
 				W.act["rate"] = 1.35
@@ -347,9 +399,9 @@ func _strike(hero, mult: float, knock: float, from: Vector2) -> void:
 func _swipe(t0: float, t1: float, hero) -> void:
 	if t0 < 0.4 and t1 >= 0.4:
 		say(m, "chief_swipe")
-	# (0.7 s in all, near enough: back on his shoulder at once)
+	# (0.8 s in all: his drawing back a little quicker than it is painted, and back on his shoulder at once)
+	W.act["rate"] = 1.3 if t1 < 0.36 else (1.5 if t1 > 0.74 else 1.0)
 	if t1 > float(SWIPE["to"]):
-		W.act["rate"] = 2.4
 		if t0 <= float(SWIPE["to"]):
 			_open_t = TURF["swipe"]
 			_open_way = 1.0 if other else -1.0
@@ -416,7 +468,8 @@ func _hill(dt: float, hero) -> void:
 			m._set_list("hill")
 			m._anim_t = s["t"]
 			if float(s["t"]) < 0.5:
-				_turned(hero.world - m.world)
+				var way := _hill_way(hero)
+				_turned(way if way != Vector2.ZERO else hero.world - m.world)
 			if float(s["t"]) >= float(HILL["in"]):
 				_part("roll")
 				s.merge({"v": HILL["v0"], "gone": 0.0, "from": m.world}, true)
@@ -431,7 +484,7 @@ func _hill(dt: float, hero) -> void:
 			if _runs(dt, float(HILL["body"]), hero, HILL):
 				return
 			m._anim_t = float(s["gone"]) / float(HILL["turn"]) * 14.0 / 24.0
-			if float(s["gone"]) >= float(HILL["far"]):
+			if float(s["gone"]) >= float(HILL["far"]) or _leaves():
 				_part("out")
 		"out":
 			m._set_list("unroll")
@@ -475,6 +528,14 @@ func _runs(dt: float, body: float, hero, K: Dictionary) -> bool:
 	if hero.world.distance_to(m.world) < 9.0:
 		hero.kick(1.2)
 	return false
+
+
+## (he keeps to his clearing: past its edge, and still going, he stops)
+func _leaves() -> bool:
+	if fire == null:
+		return false
+	var off: Vector2 = m.world - fire["at"]
+	return off.length() > 5.2 and off.dot(m.face) > 0.0
 
 
 func _crash(hero) -> void:
@@ -531,8 +592,15 @@ func _down(q: Dictionary) -> void:
 
 ## A tree of the wood's edge he can stand before, square to one of his four ways, with an open way there: {tree, node, stand, f}; {} none.
 func _tree() -> Dictionary:
-	var best := {}
-	var least := 1e9
+	if _tree_t > 0.0 and (_tree_q.is_empty() or not _tree_q["of"].get("gone", false)):
+		return _tree_q.duplicate()
+	_tree_t = 0.6
+	_tree_q = _find_tree()
+	return _tree_q.duplicate()
+
+
+func _find_tree() -> Dictionary:
+	var all: Array = []
 	for q in edge:
 		if not is_instance_valid(q["node"]) or q.get("gone", false):
 			continue
@@ -544,41 +612,93 @@ func _tree() -> Dictionary:
 				if m.mgr.clear(w.x, w.y, 0.42):
 					st = w
 					break
-			if st == Vector2.INF or st.distance_to(m.world) > 9.0:
+			if st == Vector2.INF or st.distance_to(m.world) > 13.0 or (fire != null and st.distance_to(fire["at"]) > 7.6):
 				continue
-			var ok := true
-			var n := int(ceil(st.distance_to(m.world) / 0.4))
-			for k in range(1, n):
-				var w: Vector2 = m.world.lerp(st, float(k) / n)
-				ok = ok and not _hard(w)
 			# (one behind him, away from the hero, and near)
 			var c: float = st.distance_to(m.world) + maxf(0.0, 5.0 - st.distance_to(m.mgr.hero.world)) * 0.8 + (1.5 if f.x + f.y > 0.0 else 0.0)
-			if ok and c < least:
-				least = c
-				best = {"tree": q["at"], "node": q["node"], "of": q, "stand": st, "f": f}
-	return best
+			if _hidden(st) > 1:
+				continue
+			all.append([c, {"tree": q["at"], "node": q["node"], "of": q, "stand": st, "f": f}])
+	all.sort_custom(func(a, b): return a[0] < b[0])
+	for k in mini(4, all.size()):
+		var way := _way(all[k][1]["stand"])
+		if all[k][1]["stand"].distance_to(m.world) < 0.5 or (not way.is_empty() and way.size() <= 18):
+			return all[k][1]
+	return {}
 
 
-func _go(to: Vector2, dt: float) -> bool:
-	var d: Vector2 = to - m.world
-	var step: float = 3.6 * dt
-	m._set_list("walk")
-	s["went"] = float(s.get("went", 0.0)) + step
-	m._anim_t = float(s["went"]) / 2.6
-	if d.length() <= maxf(step, 0.12):
+## How many trees of the wood's edge stand between the eye and him at `p`: he goes for a tree where he is seen (0 to 3).
+func _hidden(p: Vector2) -> int:
+	var n := 0
+	var at: Vector2 = Iso.to_screen(p.x, p.y)
+	for q in edge:
+		var o: Vector2 = Iso.to_screen(q["at"].x, q["at"].y) - at
+		if o.y > 8.0 and o.y < 180.0 and absf(o.x) < 90.0:
+			n += 1
+	return mini(n, 3)
+
+
+## A way to `to` over his clearing, by steps of half a tile, round what does not give (his own hides and stakes he walks down); [] none.
+func _way(to: Vector2) -> Array:
+	var k := func(p: Vector2) -> Vector2i: return Vector2i(roundi(p.x * 2.0), roundi(p.y * 2.0))
+	var from: Vector2i = k.call(m.world)
+	var end: Vector2i = k.call(to)
+	var before := {from: from}
+	var line: Array = [from]
+	var free := {}
+	var open := func(c: Vector2i) -> bool:
+		if not free.has(c):
+			free[c] = c == end or _fits(Vector2(c) * 0.5)
+		return free[c]
+	while not line.is_empty() and before.size() < 1600:
+		var c: Vector2i = line.pop_front()
+		if c == end:
+			var out: Array = [to]
+			while before[c] != c:
+				c = before[c]
+				if before[c] != c:
+					out.push_front(Vector2(c) * 0.5)
+			return out
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
+			var n: Vector2i = c + d
+			if before.has(n) or not open.call(n) or (d.x != 0 and d.y != 0 and not (open.call(c + Vector2i(d.x, 0)) and open.call(c + Vector2i(0, d.y)))):
+				continue
+			before[n] = c
+			line.append(n)
+	return []
+
+
+## (room for him there, or only his own hides and stakes in it)
+func _fits(p: Vector2) -> bool:
+	if m.mgr.clear(p.x, p.y, 0.42):
 		return true
-	# (his own hides and stakes he walks down; round what does not give, the side he has begun on)
-	_breaks(m.world + d.normalized() * 0.6, 0.35)
-	var turn: float = s.get("round", 1.0)
-	for a in [0.0, 0.6, 1.2, 1.8, -0.6, -1.2, -1.8, 2.5]:
-		var f: Vector2 = d.normalized().rotated(a * turn)
-		if m.mgr.clear(m.world.x + f.x * 0.35, m.world.y + f.y * 0.35, 0.42) or (a == 0.0 and d.length() < 0.5):
-			if a < 0.0:
-				s["round"] = -turn
-			_turned(f)
-			W.slide(m, f * step)
-			break
-	return float(s["t"]) > 4.0
+	for o in [Vector2(0.42, 0.42), Vector2(-0.42, 0.42), Vector2(0.42, -0.42), Vector2(-0.42, -0.42)]:
+		if _hard(p + o) or (fire != null and _index(fire["at"]) == _index(p + o)):
+			return false
+	return true
+
+
+## (true: he is there, or there is no way there)
+func _go(to: Vector2, dt: float) -> bool:
+	if not s.has("way"):
+		s["way"] = _way(to) if m.world.distance_to(to) > 0.12 else []
+	var left: float = 2.8 * dt
+	m._set_list("walk")
+	s["went"] = float(s.get("went", 0.0)) + left
+	m._anim_t = float(s["went"]) / 2.6
+	while left > 0.0 and not s["way"].is_empty():
+		var d: Vector2 = s["way"][0] - m.world
+		if d.length() <= left:
+			m.world = s["way"].pop_front()
+			left -= d.length()
+			continue
+		_breaks(m.world + d.normalized() * 0.6, 0.35)
+		# (he turns as he goes, not at every half tile)
+		var ahead: Vector2 = s["way"][mini(2, s["way"].size() - 1)] - m.world
+		_turned(m.face.slerp(ahead.normalized(), minf(1.0, dt * 9.0)) if ahead.length() > 0.3 and m.face.dot(ahead) > -0.9 * ahead.length() else ahead)
+		m.world += d.normalized() * left
+		left = 0.0
+	return s["way"].is_empty() or float(s["t"]) > 6.0
 
 
 func _uproot(dt: float, hero) -> void:
@@ -619,7 +739,12 @@ func _uproot(dt: float, hero) -> void:
 		burst("torn", s["tree"] - m.face * 0.4)
 		hero.kick(6.0)
 	if t < float(UP["aims"]):
-		s["at"] = hero.world
+		# (never at his own feet: close by him is the safe place, and the tree does not pen him in)
+		var to: Vector2 = hero.world - m.world
+		var far: float = to.length()
+		while far < 3.4 and not _hard(m.world + to.normalized() * (far + 0.2)):
+			far += 0.2
+		s["at"] = m.world + to.normalized() * far
 	if t0 < float(UP["thrown"]) and t >= float(UP["thrown"]):
 		say(m, "chief_throws")
 		_throw(m.world - m.face * 1.2, s["at"], hero)
@@ -694,10 +819,15 @@ func _lies(at: Vector2, f: Vector2, hero) -> void:
 		if held.has(i) or m.mgr.map.walk[i] == 0:
 			continue
 		var mid := Vector2(floorf(p.x) + 0.5, floorf(p.y) + 0.5)
-		if mid.distance_to(hero.world) < 1.05 or mid.distance_to(m.world) < 1.2:
+		if mid.distance_to(hero.world) < 1.05 or mid.distance_to(m.world) < 1.9:
 			continue
 		m.mgr.map.walk[i] = 0
 		held.append(i)
+	# (never so that there is no way left between the two of them)
+	if m.world.distance_to(hero.world) > 0.6 and _way(hero.world).is_empty():
+		for i in held:
+			m.mgr.map.walk[i] = 1
+		held = []
 	lying.append({"node": n, "at": at, "tiles": held})
 
 
@@ -788,7 +918,7 @@ func _fury(dt: float, hero) -> void:
 			m.art.want("dazed", m.art.side_of(back.x, back.y)[0])
 			if _runs(dt, 1.0, hero, FURY):
 				return
-			if float(s["gone"]) >= float(FURY["far"]):
+			if float(s["gone"]) >= float(FURY["far"]) or _leaves():
 				_done()
 		"dazed":
 			_dazed()

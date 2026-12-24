@@ -42,7 +42,7 @@ else:
     w, cols, rows = 760, 4, []
     for line in open(os.path.join(d, 'poses.txt')):
         t, *fs = line.strip().split('|')
-        ims = [P(f).crop((150, 0, 1116, 585)).resize((w, 460), Image.LANCZOS) for f in fs]
+        ims = [P(f).crop((240, 20, 940, 444)).resize((w, 460), Image.LANCZOS) for f in fs]
         r = beside(ims, 6); label(r, (12, 8), t, 26); rows.append(r)
-    stack(rows, 6).save(out)
+    stack(rows, 6).quantize(256, dither=Image.Dither.NONE).save(out, optimize=True)
 print(out, Image.open(out).size)

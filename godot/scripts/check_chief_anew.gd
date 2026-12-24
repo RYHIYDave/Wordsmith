@@ -3,7 +3,7 @@
 ##   `--what=look`   him and the hero side by side, standing (with `--chiefanew=0` for today's)
 ##   `--what=ails`   burning, poisoned, chilled, tinted by a word: each pictured, and laid only where there is something of him
 ##   `--what=fight`  a real fight, both lives real, the hero played: `--secs=70`, `--life=0.6` his life as it begins; with `--chiefarrives=1` his entrance
-##     first; `--first=hill`: which great move is the first. `--frames=<dir>` keeps every picture as the phone shows it. CHIEFFIGHT lines, by the frame drawn.
+##     first; `--first=hill`: which great move is the first; `--words=1`: Power on both his moves, as a player that far on has a word on each (none that burns: it would tint him). `--frames=<dir>` keeps every picture as the phone shows it. CHIEFFIGHT lines, by the frame drawn.
 ##     `--soundlog=<json>`: every sound of it written down (sfx_log.gd), its own music and the place's air recorded besides.
 ##   `--what=cost`   30 s of him: his pictures held, the time a frame takes (`--chiefanew=0`: today's)
 extends RefCounted
@@ -239,6 +239,13 @@ func _frame() -> void:
 
 ## (a thumb on the touch stick where there is one: check_arrivals.gd _stick)
 func _go(way: Vector2) -> void:
+	# (round what stands in the way: a thrown tree, a hide)
+	if way.length() > 0.15:
+		for a in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]:
+			var q: Vector2 = h.world + way.normalized().rotated(a) * 0.55
+			if M.map.walkable(floori(q.x), floori(q.y)):
+				way = way.rotated(a)
+				break
 	var s: Vector2 = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.15 else Vector2.ZERO
 	var T = M._touch
 	if T == null or not T.on or not T.is_processing():
@@ -277,6 +284,10 @@ func _fight() -> void:
 		boss.life = boss.max_life * float(M._arg("life"))
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 70.0
 	_spend()
+	if M._arg("words") != "":
+		h.loadout.front[0] = ["power"]
+		h.loadout.front[1] = ["power"]
+		M.loot.derive()
 	var heard = null
 	if M._arg("soundlog") != "":
 		heard = preload("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_process_frames())
@@ -355,7 +366,7 @@ func _hot(p: Vector2, soon: float) -> bool:
 	var side: float = absf(to.x * boss.face.y - to.y * boss.face.x)
 	match id:
 		"swipe":
-			return T > 0.5 - minf(soon, 0.16) and T < 0.62 and to.length() < 4.5 and on > -0.25 * to.length()
+			return T > 0.5 - minf(soon, 0.16) and T < 0.68 and to.length() < 4.5 and on > -0.25 * to.length()
 		"hill", "fury":
 			return F.s.get("ph", "") in ["in", "roll", "up", "run"] and on > -0.6 and on < 11.0 and side < 2.1
 		"uproot":
@@ -403,13 +414,13 @@ func _play(n: int) -> void:
 	h._turn(to.normalized())
 	# (round his swipe, two times of three: to the side the tree comes from, and past it)
 	var a = boss.h2.act
-	if a != null and boss.h2.fight != null and int(a["i"]) == 0 and float(a["t"]) > 0.12 and float(a["t"]) < 0.62 and boss.h2.fight.swipes % 3 != 0:
+	if a != null and boss.h2.fight != null and int(a["i"]) == 0 and float(a["t"]) > 0.12 and float(a["t"]) < 0.68 and boss.h2.fight.swipes % 3 != 0:
 		var way := -1.0 if boss.h2.fight.other else 1.0
 		var left := Vector2(boss.face.y, -boss.face.x)
 		_go((left * way * 1.0 - boss.face * 1.6).normalized())
 		return
 	# (now and then he stands off a while, to breathe: it is then that he is run down)
-	if boss.h2.act == null and to.length() < 4.6 and posmod(n / 300, 4) == 1:
+	if boss.h2.act == null and to.length() < 4.6 and posmod(n / 60, 12) == 5:
 		_go(-to if M.map.walkable(floori(p.x - to.normalized().x), floori(p.y - to.normalized().y)) else to.orthogonal())
 		return
 	# (before him on the screen, a blade's length off)

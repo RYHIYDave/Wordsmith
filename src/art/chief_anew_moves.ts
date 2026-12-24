@@ -98,29 +98,29 @@ const walk: CaMove = {
 export const SWIPE_HIT = 0.5;
 const WIDE: Partial<Pose> = { footL: [20, 23, 5], footR: [-13, -24, 5], toeL: 20, toeR: -34 };
 const swipe: CaMove = {
-  name: 'attack', long: 1.0, fps: 30, n: 31, carry: none, tears: [[0.4, 0.62]], slow: [[0, 0.36], [0.66, 1.0, 3]],
+  name: 'attack', long: 1.0, fps: 30, n: 31, carry: none, tears: [[0.4, 0.68]], slow: [[0, 0.36], [0.76, 1.0, 3]],
   pose: beats(1.0, [
     [0.24, { ...WIDE, lean: 10, twist: -46, roll: 5, hip: [-6, -6, -10], fistR: [-6, -56, 68], dir: norm([-0.6, -0.76, 0.24]), hu: 10, ht: 36, jaw: 0.4, fistL: [40, 28, 62], open: 0.8, elR: [-0.3, -0.8, -0.6] }],
     [0.37, { twist: -52, lean: 8, hip: [-8, -7, -12], fistR: [-9, -56, 68] }],
     [0.44, { twist: -26, lean: 18, roll: 2, hip: [2, -3, -13], fistR: [26, -50, 52], dir: norm([0.34, -0.94, 0.02]), ht: 18, jaw: 0.9, fistL: [16, 46, 62], elR: [-0.2, -1, -0.3] }, 'in'],
     [SWIPE_HIT, { twist: 4, lean: 26, roll: 0, hip: [10, 0, -14], fistR: [45, -20, 44], dir: norm([0.95, -0.31, 0]), hu: 6, ht: 2, jaw: 1, fistL: [-10, 52, 62], footL: [28, 23, 5] }, 'lin'],
-    [0.57, { twist: 44, lean: 20, roll: -5, hip: [12, 6, -11], fistR: [40, 20, 52], dir: norm([0.2, 0.97, 0.1]), ht: -26, jaw: 0.8, fistL: [-24, 50, 68], footR: [-4, -23, 11], elR: [0.2, -0.7, -0.7] }, 'lin'],
-    [0.66, { twist: 58, hip: [12, 8, -9], fistR: [28, 32, 62], dir: norm([-0.5, 0.82, 0.28]), ht: -34, hu: 10 }, 'out'],
+    [0.65, { twist: 44, lean: 20, roll: -5, hip: [12, 6, -11], fistR: [40, 20, 52], dir: norm([0.2, 0.97, 0.1]), ht: -26, jaw: 0.8, fistL: [-24, 50, 68], footR: [-4, -23, 11], elR: [0.2, -0.7, -0.7] }, 'lin'],
+    [0.77, { twist: 58, hip: [12, 8, -9], fistR: [28, 32, 62], dir: norm([-0.5, 0.82, 0.28]), ht: -34, hu: 10 }, 'out'],
     // (its own weight carries it on up and over, back onto his shoulder)
-    [0.84, { twist: 8, lean: 12, roll: 2, hip: [5, 2, -5], fistR: [34, -22, 84], dir: norm([-0.5, 0.2, 0.84]), ht: 0, jaw: 0.3, footR: [-4, -21, 9], fistL: [10, 50, 54], elR: STAND.elR }],
+    [0.9, { twist: 8, lean: 12, roll: 2, hip: [5, 2, -5], fistR: [34, -22, 84], dir: norm([-0.5, 0.2, 0.84]), ht: 0, jaw: 0.3, footR: [-4, -21, 9], fistL: [10, 50, 54], elR: STAND.elR }],
   ], (t, p) => shaken(p, shiver(t, 0.7 * held(t, 0.26, 0.38)))),
 };
 const swipe2: CaMove = {
-  name: 'swipe2', long: 1.0, fps: 30, n: 31, carry: none, tears: [[0.4, 0.62]], slow: [[0, 0.36], [0.66, 1.0, 3]],
+  name: 'swipe2', long: 1.0, fps: 30, n: 31, carry: none, tears: [[0.4, 0.68]], slow: [[0, 0.36], [0.86, 1.0, 3]],
   pose: beats(1.0, [
     // (across himself: the tree over his left shoulder, his back half turned)
     [0.24, { footL: [-8, 24, 5], footR: [20, -23, 5], toeL: 34, toeR: -20, lean: 14, twist: 48, roll: -5, hip: [-4, 6, -10], fistR: [30, 26, 74], dir: norm([-0.55, 0.78, 0.3]), hu: 12, ht: -34, jaw: 0.4, fistL: [-14, 48, 62], open: 0.7, elR: [0.3, -0.6, -0.7] }],
     [0.37, { twist: 56, lean: 12, hip: [-6, 7, -12], fistR: [26, 28, 74] }],
     [0.44, { twist: 26, lean: 18, roll: -2, hip: [4, 3, -13], fistR: [44, 14, 54], dir: norm([0.4, 0.91, 0.04]), ht: -14, jaw: 0.9 }, 'in'],
     [SWIPE_HIT, { twist: -6, lean: 24, roll: 0, hip: [11, 0, -14], fistR: [46, -18, 45], dir: norm([0.96, 0.27, 0]), hu: 6, ht: 2, jaw: 1, fistL: [20, 50, 60], footR: [28, -23, 5], elR: [-0.2, -1, -0.2] }, 'lin'],
-    [0.57, { twist: -46, lean: 16, roll: 5, hip: [10, -7, -11], fistR: [14, -56, 58], dir: norm([-0.1, -0.99, 0.08]), ht: 26, jaw: 0.8, fistL: [38, 34, 62], footL: [-12, 23, 11], elR: [-0.3, -1, -0.2] }, 'lin'],
-    [0.66, { twist: -56, hip: [8, -8, -9], fistR: [-6, -56, 70], dir: norm([-0.7, -0.66, 0.28]), ht: 32, hu: 10 }, 'out'],
-    [0.84, { twist: -10, lean: 12, roll: 2, hip: [3, -2, -5], fistR: [22, -46, 82], dir: norm([-0.6, -0.3, 0.74]), ht: 6, jaw: 0.3, footL: [4, 21, 9], fistL: [22, 46, 54], elR: STAND.elR }],
+    [0.67, { twist: -46, lean: 16, roll: 5, hip: [10, -7, -11], fistR: [14, -56, 58], dir: norm([-0.1, -0.99, 0.08]), ht: 26, jaw: 0.8, fistL: [38, 34, 62], footL: [-12, 23, 11], elR: [-0.3, -1, -0.2] }, 'lin'],
+    [0.86, { twist: -56, hip: [8, -8, -9], fistR: [-6, -56, 70], dir: norm([-0.7, -0.66, 0.28]), ht: 32, hu: 10 }, 'out'],
+    [1.0, STAND],
   ], (t, p) => shaken(p, shiver(t, 0.7 * held(t, 0.26, 0.38)))),
 };
 
@@ -137,7 +137,7 @@ const slam: CaMove = {
     // (over: a ball of him, his knees to his breast)
     [0.72, { flip: 130, lean: 34, hip: [7, 0, 101], fistR: [38, -7, 84], dir: norm([0.42, 0, 0.9]), hu: -10, footL: [24, 20, 112], footR: [18, -20, 110] }, 'lin'],
     [0.85, { flip: 240, lean: 38, hip: [7, 0, 98], footL: [26, 20, 110], footR: [20, -20, 108] }, 'lin'],
-    [0.95, { flip: 318, lean: 8, hip: [7, 0, 72], fistR: [20, -7, 110], dir: norm([-0.1, 0, 0.99]), hu: 6, footL: [24, 22, 70], footR: [10, -22, 66] }, 'lin'],
+    [1.0, { flip: 318, lean: 8, hip: [7, 0, 72], fistR: [20, -7, 110], dir: norm([-0.1, 0, 0.99]), hu: 6, footL: [24, 22, 70], footR: [10, -22, 66] }, 'lin'],
     [0.985, { flip: 350, fistR: [32, -5, 114], dir: norm([0.68, 0, 0.73]), lean: 14, hip: [9, 0, 34], footL: [20, 24, 28], footR: [6, -24, 24], hu: 0 }, 'lin'],
     [1.02, { flip: 360, fistR: [21, -4, 70], dir: norm([0.59, 0, -0.807]), lean: 36, hip: [13, 0, -24], hu: 14, hf: 5, footL: [23, 28, 5], footR: [0, -27, 5], toeL: 26, toeR: -30, elR: [-0.4, -1, 0.3], elL: [-0.4, 1, 0.3] }, 'lin'],
     [1.1, { fistR: [20, -4, 73], lean: 46, hip: [14, 0, -29] }, 'out'], [1.3, { lean: 32, hip: [12, 0, -19], fistR: [21, -4, 70], jaw: 0.7 }],
@@ -277,7 +277,7 @@ const die: CaMove = {
   name: 'die', long: 3.0, fps: 20, n: 61, carry: none, slow: [[1.0, 2.5], [2.55, 3.0, 9]],
   pose: beats(3.0, [
     [0.2, { lean: -26, twist: 14, hip: [-8, 0, 3], hu: 38, jaw: 1.05, fistL: [-2, 60, 88], open: 1, fistR: [10, -50, 84], dir: norm([-0.5, -0.5, 0.7]), footR: [-12, -21, 5] }, 'out'],
-    [0.62, KNEELS, 'in'], [0.72, { lean: 34, hip: [6, 0, -21] }, 'out'], [0.95, { lean: 30, hip: [6, 0, -19], hu: -14, jaw: 0.35 }],
+    [0.62, KNEELS, 'in'], [0.72, { lean: 34, hip: [6, 0, -21] }, 'out'], [1.0, { lean: 30, hip: [6, 0, -19], hu: -14, jaw: 0.35 }],
     // (the last roar, up at the sky, as the stone climbs him)
     [1.35, { lean: 2, hip: [5, 0, -16], hu: 46, hf: 1, jaw: 1.1, fistR: [32, -7, 48], dir: norm([0.9, 0, -0.42]) }], [1.7, { lean: 0, hu: 50 }], [2.95, { lean: 0, hu: 50 }],
   ], (t, p) => { const k = clamp((t - STONE_AT[0]) / (STONE_AT[1] - STONE_AT[0])); return t > 1.2 && k < 0.9 ? shaken(p, shiver(t, 1.1 * (1 - k))) : p; }, STAND, {}),
