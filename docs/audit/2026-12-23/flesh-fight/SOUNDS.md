@@ -1,71 +1,51 @@
-# THE FLESHMANCER'S NEW FIGHT: HIS SOUNDS, LISTED
+# The Fleshmancer's sounds in the film he_fights.mp4, HE FIGHTS (3)
 
-Of he_fights.mp4 (109.5 s). `sounds.json`: every sound in it, {t, name, file, pitch, db, who}, t in the film's own seconds. `fight_music.m4a`: its music alone, cut as the film is
-(recorded beside it, laid to it by the frame its recording began on; that lay was worked out, not heard).
-0.87 of his a second, 0.08 of his dead and things. No rattler (atkBones, f2_gibbet, shatter, atkBite, step_water_4) in it; crit_2 three times, by the hero alone.
-The measure (film_sound.py): centre 718 Hz, 64% under 250 Hz, 6% above 3000 Hz, -17.9 dB.
-In the code every one of his has a name of its own, `flesh3_<name>`: a file assets/sound/flesh3_<name>_1.mp3 is played in place of the borrowed one, at its own level.
+His own are laid (docs/audit/2026-12-24/sounds/flesh/HOW.md): every `flesh3_...`. Those borrowed from the game were made duller and lower by that table once and
+for all (tools/flesh_fight_sounds.sh) and have names of his too; `flesh3_x_...` are the game's own, dulled while he fights. No stock roar. `sounds.json`: each
+sound with its second. `fight_music.m4a`: the music alone. The film was made 2.2 dB louder than the game's mix; the game's mix is as it was.
 
-| who | borrowed | how often | keep, strike or replace |
-|---|---|---|---|
-| he falls on his face | slam | 11 | replace (3) |
-| his heart is struck | shock_beat | 8 | keep |
-| his arm is cut thinner | flesh_hurt | 6 | replace (6) |
-| his arm: it goes up | step_carpet | 5 | keep |
-| his arm: the blow | slam | 5 | replace (1) |
-| his great hand comes down | explode | 5 | replace (2) |
-| he cries out | flesh_hurt | 4 | keep |
-| he goes down into the floor | step_earth | 4 | replace (4) |
-| a body gets up for him | reap_rise | 4 | keep |
-| one of his raised dead strikes | punchWhoosh | 4 | keep |
-| one of his dead, or a thing of his, is struck or breaks | monster_die | 3 | keep |
-| he throws his fire round | fire | 3 | keep |
-| he drinks | leech | 2 | replace (5) |
-| he speaks | fleshmancer_m1_1 | 2 | keep |
-| he bursts out of a body | explode | 2 | replace (4) |
-| his rib breaks off | break_bone | 2 | keep |
-| one of his dead, or a thing of his, is struck or breaks | bones_hurt | 1 | keep |
-| his rib is thrown | haymaker | 1 | keep |
-| his rib stands in the floor | atkSpear | 1 | keep |
-| one of his dead, or a thing of his, is struck or breaks | bones_death | 1 | keep |
-| he puts the dead on | boss_roar | 1 | keep |
-| he speaks | fleshmancer_m0_1 | 1 | keep |
-| he speaks | fleshmancer_m2_1 | 1 | keep |
-| he shakes a hand off | flesh_tear | 1 | keep |
-| he gives the hall his heart | flesh_tear | 1 | replace (9) |
-| his heart stops | shock_beat | 1 | keep |
-| he dies | flesh_death | 1 | keep |
-| the hero's steps | step_stone | 157 | keep |
-| the hero's swing | swing | 87 | keep |
-| the hero's blow lands | hit | 84 | keep |
-| the lump runs along a cord | step_earth | 10 | replace (11) |
-| the hero's great blow | crit | 7 | keep |
-| the heart beats | slam | 7 | replace (10) |
-| the hero: hurt | hurt | 3 | keep |
-| the hall bites | slam | 2 | replace (12) |
-| the gate falls: his roar | boss_roar | 1 | keep |
-| the hero: warrior_line | warrior_line | 1 | keep |
-| the ring is called | bones_aggro | 1 | replace (7) |
-| the ring is cut | chain_snap | 1 | replace (8) |
-| the hand that walks: it claws | step_earth | 1 | keep |
-| the ribs come up | ledge_crumble | 1 | keep |
-| the game: rare | rare | 1 | keep |
-| the game: gate_rise | gate_rise | 1 | keep |
-| the game: thunder | thunder | 1 | keep |
-| the game: warrior_9 | warrior_9 | 1 | keep |
-| the game: word | word | 1 | keep |
-
-## What is missing: twelve
-
-1. arm_blow: an arm as long as a man, heavy and soft, thrown flat on polished stone; one thud, 0.5 s, very deep, its end a dull slap of skin; begins at once.
-2. slap: one giant open hand of wax and flesh coming down on stone, 0.7 s; the deepest thing of the fight, a crack of flagstones under it; begins at once, ends short.
-3. falls: a very large soft body falling on its chest from its own arms, 0.9 s, deep, two weights close after one another, air pressed out.
-4. sink and burst: a man sinking into a sack of dry flesh and cloth, and tearing out of another, 0.6 s each, low, muffled; the second begins with a rip.
-5. drink: something thick drawn slowly up a long hose, 1.6 s, low, swelling to its end; not wet.
-6. cut: a blade into firm wax, 0.25 s, dull, no blood in it.
-7. ring: ten dry bodies standing up out of stone all at once, 0.8 s, low and grating, cloth more than bone.
-8. ring_opens: one thick rope under load parting, 0.3 s, deep snap, no metal.
-9. heart: a great knot of ropes torn out of a chest, 1.1 s, low, stretching first, then giving way.
-10. beat: one beat of a heart as large as a cart, heard through a stone floor, 0.6 s, nearly all under 100 Hz, soft at its edge.
-11. runs: something large pushing along just under flagstones, 0.9 s, a low rub with stones knocking over it, coming nearer.
-12. bite: a rib as long as a beam driven into stone, 0.6 s, one deep blow with a short dry splinter in it.
+| who | sound | how often |
+|---|---|---|
+| he falls on his face | flesh3_falls | 8 |
+| his heart is struck | flesh3_struck | 8 |
+| his great hand comes down | flesh3_slap | 6 |
+| he cries out | flesh3_hurt | 5 |
+| his arm: it goes up | flesh3_arm_up | 4 |
+| his arm: the blow | flesh3_arm_blow | 4 |
+| his arm is cut thinner | flesh3_cut | 4 |
+| one of his dead, or a thing of his, is struck or breaks | flesh3_x_die | 3 |
+| he puts the dead on, or the gate falls: the hall breathes | flesh3_breath | 2 |
+| he goes down into the floor | flesh3_sink | 2 |
+| a body gets up for him | flesh3_swell | 2 |
+| his rib breaks off | flesh3_rib_off | 2 |
+| he throws his fire round | flesh3_fire | 2 |
+| he bursts out of a body | flesh3_burst | 1 |
+| a body is smashed | flesh3_body | 1 |
+| his rib is thrown | flesh3_rib_throw | 1 |
+| his rib stands in the floor | flesh3_rib_lands | 1 |
+| he drinks | flesh3_drink | 1 |
+| he speaks | fleshmancer_m1_1 | 1 |
+| one of his raised dead strikes | flesh3_dead_blow | 1 |
+| he speaks | fleshmancer_m0_1 | 1 |
+| he speaks | fleshmancer_m2_1 | 1 |
+| he shakes a hand off | flesh3_shakes | 1 |
+| he crushes his own hand | flesh3_crush | 1 |
+| he gives the hall his heart | flesh3_heart | 1 |
+| his heart stops | flesh3_stops | 1 |
+| he dies | flesh3_dies | 1 |
+| the hero's steps | step_stone | 157 |
+| the hero's swing | swing | 82 |
+| the hero's blow lands | hit | 82 |
+| the lump runs along a cord | flesh3_runs | 11 |
+| the heart beats | flesh3_beat | 10 |
+| the hero's great blow | flesh3_x_crit | 3 |
+| the hall bites | flesh3_bite | 2 |
+| the ring is called | flesh3_ring | 1 |
+| the ring is cut | flesh3_ring_opens | 1 |
+| the hand that walks: it claws | step_earth | 1 |
+| the ribs come up | flesh3_ribs | 1 |
+| the hero: hurt | hurt | 1 |
+| the game: rare | flesh3_x_rare | 1 |
+| the game: gate_rise | flesh3_x_gate | 1 |
+| the game: thunder | flesh3_x_thunder | 1 |
+| the game: warrior_8 | warrior_8 | 1 |
