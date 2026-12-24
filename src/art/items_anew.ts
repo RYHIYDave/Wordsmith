@@ -458,7 +458,7 @@ function drownedarm(s: Smith): void {
 }
 /** THICK SKULL: an old brow of bone worn for a helm: a heavy ridge, deep holes, a jaw gone, an iron patch riveted over its crack. */
 function thickskull(s: Smith): void {
-  const bone = s.mat(BONE, { gain: 1.6, lift: -0.02 }), dark = s.told(ramp7('#120a24', '#1e1236', '#30204a', '#30204a', '#30204a', '#30204a', '#30204a')), iron = s.metal(IRON, { lift: 0.04 }), strap = s.mat(LEATHER), w = turned(-20, 6, 0, 0, 0);
+  const bone = s.mat(BONE, { gain: 1.6, lift: -0.13 }), dark = s.told(ramp7('#120a24', '#1e1236', '#30204a', '#30204a', '#30204a', '#30204a', '#30204a')), iron = s.metal(IRON, { lift: 0.04 }), strap = s.mat(LEATHER), w = turned(-20, 6, 0, 0, 0);
   s.stack(bone, w, [[-3, 12, 12], [3, 14.6, 15], [9, 14, 14.6], [14, 10, 11], [17.4, 4.4, 5]], 9, { turn: 10 });
   const f = frame(0, 2.4, 0);
   // the brow, a shelf over both holes
