@@ -69,6 +69,9 @@ export interface Stuff {
   /** Something of its own at a point (u, v as the piece was laid): a change of tone, or another stuff's number and a tone. */
   paint?: (u: number, v: number, tone: number, p: V3) => number | readonly [number, number];
 }
+/** THE WARPED WORDSMITH ADDED: ONE FIRE THAT LIGHTS THE WHOLE FIGURE: where it is, how far it carries, how strong; five colours, the furthest first; `skip`: the
+ * parts that throw no shadow from it (what holds it). What stands between it and a plane keeps that plane dark. */
+export interface Lamp { at: V3; r: number; k: number; ramp: readonly RGB[]; skip?: RegExp }
 /** What glows and lights what is near it: a line from `a` to `b`. */
 export interface Glow { a: V3; b: V3; r: number; k: number }
 
@@ -101,6 +104,8 @@ export class Solid7 {
   /** THE CARRION QUEEN ADDED: a second light, from under her: where it comes from (by the picture: right, toward the eye, up), how strong; it throws
    * shadows as the first does, and what it lights more than the first is painted in its stuff's `low` tones. None: one light, as ever. */
   below: { from: V3; k: number } | null = null;
+  /** THE WARPED WORDSMITH ADDED: a light at one place of the picture itself, seen six ways round it, its own five tones; null: none. */
+  bulb: Lamp | null = null;
   readonly skins: SkinDot[] = [];
   /** Solids only the light sees. */
   readonly ghosts: (readonly [V3, V3, V3])[] = [];
@@ -265,6 +270,32 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
       return BZ[i] > dot(P, B) + 1.1 + (1 - nl) ? 0.12 * k * nl : k * nl;
     };
   }
+  // ---- what the lamp sees: six ways round it, each plane as near as it is (one over its distance) ----
+  const lp = b.bulb, CUBE = 192, seen6: Float32Array[] = [], lampStep = new Uint8Array(W * H);
+  const AX: readonly (readonly [V3, V3, V3])[] = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 1, 0], [1, 0, 0], [0, 0, 1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [1, 0, 0], [0, 1, 0]]];
+  if (lp) {
+    const nm = b.partNames(), cast = b.tris.filter((t) => !b.stuffs[t.m].glows && !(lp.skip?.test(nm[t.g]) ?? false));
+    for (const [n, x, y] of AX) {
+      const m = new Float32Array(CUBE * CUBE);
+      for (const t of cast) {
+        const q = t.p.map((p) => { const d = sub(p, lp.at); return [dot(d, x), dot(d, y), dot(d, n)] as V3; });
+        if (q.some((v) => v[2] < 0.6) || q.every((v) => v[0] > v[2]) || q.every((v) => v[0] < -v[2]) || q.every((v) => v[1] > v[2]) || q.every((v) => v[1] < -v[2])) continue;
+        fill(q.map((v) => [(v[0] / v[2] + 1) * 0.5 * CUBE, (v[1] / v[2] + 1) * 0.5 * CUBE, 1 / v[2]] as V3), CUBE, CUBE, (i, z) => { if (z > m[i]) m[i] = z; });
+      }
+      seen6.push(m);
+    }
+  }
+  /** How much of the lamp a plane has (0 to 5). */
+  const lampOn = (P: V3, n: V3, takes: number): number => {
+    if (!lp) return 0;
+    const to = sub(lp.at, P), d = len(to) || 1, nl = (dot(n, to) / d + 0.18) / 1.18;
+    if (nl <= 0.05) return 0;
+    const v = mul(to, -1), a = v.map(Math.abs), f = a[0] >= a[1] && a[0] >= a[2] ? (v[0] > 0 ? 0 : 1) : a[1] >= a[2] ? (v[1] > 0 ? 2 : 3) : v[2] > 0 ? 4 : 5, [, x, y] = AX[f], z = Math.max(a[0], a[1], a[2]);
+    const X = Math.min(CUBE - 1, Math.floor((dot(v, x) / z + 1) * 0.5 * CUBE)), Y = Math.min(CUBE - 1, Math.floor((dot(v, y) / z + 1) * 0.5 * CUBE));
+    if (1 / Math.max(1e-6, seen6[f][Y * CUBE + X]) < z - 1.6 - 0.02 * z) return 0;
+    const e = (lp.k * takes * (0.22 + 0.78 * nl)) / (1 + (d / lp.r) ** 2);
+    return e > 0.74 ? 5 : e > 0.54 ? 4 : e > 0.37 ? 3 : e > 0.23 ? 2 : e > 0.12 ? 1 : 0;
+  };
   // ---- each dot: whose it is, and how much light the middle one of its places has ----
   const N = W * H;
   const zb = new Float32Array(N).fill(-Infinity), stuff = new Int32Array(N).fill(-1), piece = new Int32Array(N).fill(-1);
@@ -404,6 +435,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     tone[k] = t;
     who[k] = m;
     if (b.lamp && tr) { const c = b.lamp(at3(tr, U[q], V[q]), facing(tr), m, t); if (c) lamped.set(k, c); }
+    if (lp && (s.takes ?? 1) > 0) lampStep[k] = lampOn(tr ? at3(tr, U[q], V[q]) : (sk as SkinDot).p, tr ? facing(tr) : (sk as SkinDot).n, s.takes ?? 1);
     // (the glow of what he carries on the planes that face it)
     if ((s.takes ?? 1) > 0 && b.glows.length) {
       const P = tr ? at3(tr, U[q], V[q]) : (sk as SkinDot).p, n = tr ? facing(tr) : (sk as SkinDot).n;
@@ -497,6 +529,11 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     const c = ((low[k] ? b.stuffs[who[k]].low : null) ?? b.stuffs[who[k]].ramp)[up];
     const f = b.fire ? (step[k] === 2 ? 0.62 : step[k] === 1 ? 0.36 : 0) : step[k] === 2 ? 0.78 : step[k] === 1 ? 0.5 : 0;
     const e = b.fire ? b.fire[up] : glow[Math.min(5, tone[k])];
+    if (lampStep[k] && lp) {
+      const n = lampStep[k], q = b.stuffs[who[k]].ramp[Math.min(6, tone[k] + [0, 0, 1, 1, 2, 3][n])], l = lp.ramp[n - 1], g = [0, 0.5, 0.58, 0.64, 0.7, 0.76][n];
+      colour[k] = ((Math.round(q[0] + (l[0] - q[0]) * g) << 16) | (Math.round(q[1] + (l[1] - q[1]) * g) << 8) | Math.round(q[2] + (l[2] - q[2]) * g)) >>> 0;
+      continue;
+    }
     colour[k] = ((Math.round(c[0] + (e[0] - c[0]) * f) << 16) | (Math.round(c[1] + (e[1] - c[1]) * f) << 8) | Math.round(c[2] + (e[2] - c[2]) * f)) >>> 0;
   }
   // ---- the picture: him, a dark line outside him where he ends, then the friend's edge ----

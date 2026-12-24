@@ -24,6 +24,9 @@ const Sfx := preload("res://scripts/sfx.gd")
 const Music := preload("res://scripts/music.gd")
 const AudioOpts := preload("res://scripts/audio_opts.gd")
 const FloorLayer := preload("res://scripts/floor_layer.gd")
+const LastHall := preload("res://scripts/last_hall.gd")
+## (the place made solid that stands in for a look: solid_place.gd; null on every other)
+var prison_anew = null
 const Stands := preload("res://scripts/stands.gd")
 const Hero := preload("res://scripts/hero.gd")
 const Iso := preload("res://scripts/iso.gd")
@@ -1667,6 +1670,9 @@ func _ready() -> void:
 		preload("res://scripts/story_lines.gd").ENDING_CARD = _arg("endingcard") == "1"
 	if _arg("talkclear") != "":
 		preload("res://scripts/hud.gd").TALK_CLEAR = _arg("talkclear") == "1"
+	# (THE BOTTOM OF THE SHAFT PAINTED ANEW, off till his yes: last_hall.gd, `--lastanew=1` for a run)
+	if _arg("lastanew") != "":
+		LastHall.LAST_ANEW = _arg("lastanew") == "1"
 	# (FLOORS 6 TO 20 PAINTED ANEW, places_anew.gd ON, none till his yes to each: `--placesanew=12`, `6,12` or `all` for a run)
 	if _arg("placesanew") != "":
 		PlacesAnew.ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(n): return int(n))
@@ -1812,7 +1818,7 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only") in ["save_write", "save_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live"]
 	var fresh := new_hero.duplicate()
@@ -2712,6 +2718,9 @@ func _build(where: String, arrive: String) -> void:
 			prison_anew = MasqueAnew.new()
 		elif HouseAnew.here(where, look.place):
 			prison_anew = HouseAnew.new()
+		elif where == "final" and LastHall.LAST_ANEW and LastHall.made(LastHall.HERE, look.place):
+			# (the last hall, last_hall.gd)
+			prison_anew = LastHall.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero
@@ -5021,7 +5030,7 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 	print("FOEWORDS %s: %s %s" % [name, line, "OK" if ok else "WRONG"])
 
 
-const ANEW_CHECKS := {"cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingking": "check_ratking_king",
+const ANEW_CHECKS := {"wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingking": "check_ratking_king",
 	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew", "physicianfight": "check_physician_fight",
 	"physiciandeadly": "check_physician_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "queenanew": "check_queen_anew",
 	"stokeranew": "check_stoker_anew", "gkinganew": "check_gking_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small",
@@ -5244,6 +5253,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE WARPED WORDSMITH'S ENTRANCE, checked and filmed: check_ws_intro.gd)
+	# (THE BOTTOM OF THE SHAFT PAINTED ANEW: its pictures and what holds: last_hall.gd)
+	if _arg("only") == "lasthall":
+		await load("res://scripts/check_last_hall.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "wsintro":
 		await preload("res://scripts/check_ws_intro.gd").new().run(self, hero, dir)
 		get_tree().quit()

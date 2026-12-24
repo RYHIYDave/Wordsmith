@@ -126,8 +126,8 @@ func run(main, hero, dir: String) -> void:
 	_line(mb0 > 5.0 and mb0 <= 60.0, "its pictures: %.1f MB in memory" % mb0)
 	await main._wait(0.3)
 	var held_still := 0
-	for f in DirAccess.get_files_at("res://assets/ws_entrance"):
-		var p := "res://assets/ws_entrance/" + f.trim_suffix(".import").trim_suffix(".remap")
+	for f in DirAccess.get_files_at(W.AN.scene_dir().trim_suffix("/")):
+		var p := W.AN.scene_dir() + f.trim_suffix(".import").trim_suffix(".remap")
 		if p.ends_with(".png") and ResourceLoader.has_cached(p):
 			held_still += 1
 	_line(held_still == 0, "let go of as the fight begins (%d still held)" % held_still)

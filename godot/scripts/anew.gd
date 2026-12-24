@@ -27,10 +27,11 @@ const ROWS := {
 	## (floor 13's pair, two of one switch. `apart`: not turned on by BOSSES_ANEW, till they too have the owner's yes)
 	"scraper": {"arg": "pairanew", "of": "pair_anew", "on": "PAIR_ANEW", "scene": "scraper", "intro": ["PAIR_INTRO", "pairintro"], "names": ["scraper_anew"], "quiet": 3.2, "apart": true},
 	"quill": {"arg": "pairanew", "of": "pair_anew", "on": "PAIR_ANEW", "scene": "scraper", "intro": ["PAIR_INTRO", "pairintro"], "names": ["quill_anew"], "quiet": 3.4, "apart": true},
+	"wsboss": {"arg": "wsbossanew", "of": "act3/wsboss_anew", "on": "WSBOSS_ANEW", "scene": "wsboss", "intro": ["WS_INTRO", "wsintro"], "names": ["wsboss_anew", "wsboss_anew_shade"], "quiet": 0.0, "alone": true},
 }
 ## The old figures drawn anew, and whose they are.
 const OLD := {"stoker": "stoker", "stag": "stag", "cantor": "cantor", "queen": "queen", "crier": "crier", "physician": "physician", "censor": "censor", "princess": "princess", "prince": "prince", "gqueen": "gqueen",
-	"gking": "gking", "gking_1": "gking", "gking_2": "gking", "moth": "moth", "scraper": "scraper", "quill": "quill"}
+	"gking": "gking", "gking_1": "gking", "gking_2": "gking", "moth": "moth", "scraper": "scraper", "quill": "quill", "wsboss": "wsboss"}
 ## What else BOSSES_ANEW turns on: [its flag, its script, its switch].
 const WITH := [["keysarrive", "boss_cines/keyblade", "KEYS_ARRIVE"],
 	["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"], ["citysmall", "city_small", "CITY_SMALL_ANEW"],
@@ -88,15 +89,16 @@ const FIGHTS := {
 	"prince": {"on": [["princeanew", "prince_anew", "PRINCE_ANEW"], ["princefight", "prince_anew", "PRINCE_FIGHT"], ["princeintro", "boss_cines/prince", "PRINCE_INTRO"]], "hall": 17},
 	"king": {"on": [["gkinganew", "gking_anew", "GKING_ANEW"], ["gkingintro", "boss_cines/gking", "GKING_INTRO"]]},
 	"moth": {"on": [["mothanew", "act3/moth_anew", "MOTH_ANEW"], ["mothintro", "boss_cines/moth", "MOTH_INTRO"]], "hall": 20},
+	"wordsmith": {"on": [["wsbossanew", "act3/wsboss_anew", "WSBOSS_ANEW"], ["wsintro", "boss_cines/wsboss", "WS_INTRO"], ["lastanew", "last_hall", "LAST_ANEW"]]},
 }
 
 
 ## Whether `m` is the boss of one of the new fights, its switch on.
 static func new_fight(m, turnkey := false) -> bool:
-	var n: String = "turnkey" if turnkey else str({"gking": "king", "scraper": "pair", "quill": "pair"}.get(m.kind, m.kind))
+	var n: String = "turnkey" if turnkey else str({"gking": "king", "scraper": "pair", "quill": "pair", "wsboss": "wordsmith"}.get(m.kind, m.kind))
 	if not FIGHTS.has(n) or (n == "turnkey" and not turnkey):
 		return false
-	return FIGHTS[n]["on"].all(func(w): return "intro" in w[0] or "arrives" in w[0] or _script(w[1]).get(w[2]) == true)
+	return FIGHTS[n]["on"].all(func(w): return "intro" in w[0] or w[0] == "lastanew" or "arrives" in w[0] or _script(w[1]).get(w[2]) == true)
 
 
 ## (main.gd, once every other switch is read)
