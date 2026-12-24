@@ -22,5 +22,5 @@ if [ "$DO" = shoot ]; then
   printf '%s\n' ${*:-warden turnkey stoker amalgam queen stag pair censor prince king moth} | xargs -P "${JOBS:-4}" -I{} bash -c 'one {}'; exit; fi
 N=0; rm -f "$OUT"/cut_*.mp4 "$OUT/list"
 for q in $1; do N=$((N+1)); f=$(printf "$OUT/cut_%02d.mp4" $N); echo "file '$f'" >> "$OUT/list"
-  ffmpeg -v error -y -ss "${q#*:}" -i "$OUT/${q%%:*}.avi" -t "${2:-6}" -vf "scale=1266:584,setsar=1,drawtext=text='${q%%:*}':x=(w-tw)/2:y=8:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=5" -r 30 -c:v libx264 -crf "${CRF:-24}" -pix_fmt yuv420p -c:a aac -ar 44100 -ac 2 -b:a 96k "$f"; done
+  ffmpeg -v error -y -ss "${q#*:}" -i "$OUT/${q%%:*}.avi" -t "${2:-6}" -vf "scale=1266:584,setsar=1,drawtext=text='${q%%:*}':x=w-tw-150:y=10:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=5" -r 30 -c:v libx264 -preset slow -b:v "${RATE:-1250k}" -maxrate 1600k -bufsize 3200k -pix_fmt yuv420p -c:a aac -ar 44100 -ac 2 -b:a 96k "$f"; done
 ffmpeg -v error -y -f concat -safe 0 -i "$OUT/list" -c copy "$OUT/new_fights.mp4"; ls -la "$OUT/new_fights.mp4"
