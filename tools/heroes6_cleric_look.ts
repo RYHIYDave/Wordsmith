@@ -1,10 +1,10 @@
 // THE CLERIC, looked at while she is made: rows of pictures, bare.   npx tsx tools/heroes6_cleric_look.ts <out.png> <times> <move:side:frames> ...   (side 8: all of them)
-//   frames: a,b,c or a-b or a-b/step.   FLAT=1: one flat colour.   BG=light: a pale floor.   SMOKE=1: with her smoke.   W, H: a cell's size, DY.
+//   frames: a,b,c or a-b or a-b/step.   FLAT=1: one flat colour.   BG=light: a pale floor.   WEAPON, HEAT.   W, H: a cell's size, DY.
 // @ts-ignore
 import { writeFileSync } from 'node:fs';
 // @ts-ignore
 import { encodePng } from './png.mjs';
-import { CANVAS, paintCleric } from '../src/art/heroes6/cleric_anew';
+import { CANVAS, WEAPONS, paintCleric } from '../src/art/heroes6/cleric_anew';
 import type { Side } from '../src/art/heroes6/cleric_anew';
 import { FR, MOVES, poseOf } from '../src/art/heroes6/cleric_moves';
 declare const process: { argv: string[]; env: Record<string, string | undefined> };
@@ -17,7 +17,7 @@ const cells = rows.map((r) => {
   const [a, step] = (fs ?? `0-${m.frames - 1}`).split('/'), [p, q] = a.split('-').map(Number);
   const list = a.includes('-') ? Array.from({ length: Math.floor((q - p) / Number(step ?? 1)) + 1 }, (_, i) => p + i * Number(step ?? 1)) : a.split(',').map(Number);
   return list.flatMap((f) => (side === '8' ? ['front', 'toward', 'frontL', 'sideL', 'backL', 'away', 'back', 'side'] : [side]).map((sd) => [f, sd] as const)).map(([f, sd]) => {
-    const g = paintCleric(poseOf(m, f * FR), sd as Side), d = new Uint8Array(W * H * 3);
+    const g = paintCleric(poseOf(m, f * FR), sd as Side, { weapon: WEAPONS[E.WEAPON ?? 'plain'], heat: E.HEAT ? Number(E.HEAT) : undefined }), d = new Uint8Array(W * H * 3);
     let cut = 0;
     for (let y = 0; y < CANVAS.h; y++) for (let x = 0; x < CANVAS.w; x++) if ((x < 2 || y < 2 || x > CANVAS.w - 3 || y > CANVAS.h - 3) && g.px.d[(y * CANVAS.w + x) * 4 + 3]) cut++;
     if (cut) console.log(`CUT OFF BY ITS CANVAS: ${key} ${side} ${f}`);

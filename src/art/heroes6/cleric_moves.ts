@@ -42,7 +42,7 @@ export const REST: Bones = { ...standing(B), pz: -1.8, yaw: -14, twist: 2, bend:
 const LONG = 9;
 
 const FIELDS = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'faceTurn', 'faceUp', 'faceTilt', 'lhx', 'lhy', 'lhz', 'rhx', 'rhy', 'rhz', 'le', 're', 'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk', 'lkUp', 'rkUp', 'out'] as const;
-/** The censer's middle hangs this far under the ring its chain is made fast to. */
+/** The flail's middle hangs this far under the ring its chain is made fast to. */
 export const RING = 8.6;
 const hung = (h: V3, c: { fwd: number; left: number; long: number }): V3 => {
   const d = norm([sind(c.fwd), sind(c.left), -Math.max(0.05, cosd(c.fwd) * cosd(c.left))]);

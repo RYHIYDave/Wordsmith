@@ -24,7 +24,7 @@ def dots(f):
     with open(f, 'rb') as h: b = h.read(24)
     w, t = struct.unpack('>II', b[16:24]); return w * t
 total = 0
-for g in ['cleric_anew', 'cleric_anew-steeple', 'cleric_anew-bell', 'cleric_anew-reliquary']:
+for g in ['cleric_anew', 'cleric_anew-star', 'cleric_anew-flanges', 'cleric_anew-bones']:
     j = json.load(open(D + g + '.json'))
     files = set(j['sheets']) | {p['sheet'] for p in j['packs']}
     size = sum(os.path.getsize(D + f) for f in files); js = os.path.getsize(D + g + '.json'); total += size + js

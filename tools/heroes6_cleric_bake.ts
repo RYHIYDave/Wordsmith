@@ -3,7 +3,7 @@
 //                                                                    npx tsx tools/heroes6_cleric_bake.ts join <weapon> <dir>        (tools/heroes6_cleric_bake.sh: all)
 //   godot/assets/heroes/cleric_anew.json, -N.png            what she holds all the time: standing, running, the three swings, the ward, the roll, struck
 //   godot/assets/heroes/cleric_anew-<pack>-<side>.png       taken in as it is shown and let go: her big move, her end, her two habits, the town
-//   cleric_anew-steeple, -bell, -reliquary                  the same with another censer
+//   cleric_anew-star, -flanges, -bones                  the same with another flail
 // HER COLOURS: `inks` is the plain list (cyan, the coals as bright as they are painted). `inks_of`: for each element (light, ember, frost, storm) five lists, the
 // coals from low (0) over as painted (3) to white (4): the same pictures under another list is all that "the longer she fights, the brighter" needs.
 // @ts-ignore

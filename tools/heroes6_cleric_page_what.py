@@ -15,6 +15,7 @@ want('t2', move='tap2', f=8, side='front', smoke=True, heat=2.8, coals=[7, 12]);
 want('w1', move='hold_on', f=3, side='front', ward=1, hits=0); want('w2', move='hold_on', f=12, side='front', ward=1, hits=4); want('w3', move='hold_end', f=5, side='front', splinters=.13, hits=5)
 for i, f in enumerate((1, 3, 5, 9)): want(f'r{i}', move='roll', f=f, side=A)
 want('j1', move='big_1', f=9, side='front', smoke=True, life=.5); want('j2', move='big_2', f=8, side='front', smoke=True, life=.62); want('j3', move='big_3', f=7, side='front', smoke=True, life=.8)
+for n, mv, f, e in (('k_ember', 'tap1', 9, 'ember'), ('k_frost', 'big_go', 17, 'frost'), ('k_storm', 'big_3', 7, 'storm')): want(n, move=mv, f=f, side='front', element=e, heat=3, smoke=mv != 'big_go', life=.4, **({'judge': .34} if mv == 'big_go' else {'coals': [8, 20]} if mv == 'tap1' else {}))
 want('g1', move='big_go', f=10, side='front', smoke=True, judge=.05, life=.4, before=['big_3', 24]); want('g2', move='big_go', f=17, side='front', judge=.34); want('end', move='fall', f=70, side='front')
 open(SC + '/spec.json', 'w').write(json.dumps(SPECS))
 n = 4; ps = []
@@ -26,7 +27,7 @@ S0, AR, CH = 'skeleton', 'archer', 'champion'
 
 # ================ PAGE ONE
 p = Page(2400, 2330)
-x = p.text(M, 26, 'THE CLERIC', 62, True); p.text(x + 34, 48, 'Coals in an iron house, three arm-lengths of chain, and all her weight behind it.', 34)
+x = p.text(M, 26, 'THE CLERIC', 62, True); p.text(x + 34, 48, 'Black iron with fire in it, three arm-lengths of chain, and all her weight behind it.', 34)
 y = 124
 def head(p, x, y, t, sub='', n=34): e = p.text(x, y, t, n, True, HEAD); p.text(e + 18, y + 6, sub, 27) if sub else None
 head(p, M, y, 'WHO SHE IS'); y += 50
@@ -35,9 +36,9 @@ p.put(times(scene(TOMB, SPOT, b, 'p_front', glow=[(-24, 0, 22)]), 7), M, y); p.p
 sw = times(scene(TOMB, SPOT, (-150, -104, 72, 64), 'p_swing', glow=[(-60, -10, 34)]), 4); sw = scene(TOMB, SPOT, (-66, -84, 156, 84), 'p_swing', glow=[(80, 20, 40)])
 p.put(times(sw, 4), M + 1432, y)
 yy = y + 7 * 96 + 8
-p.text(M, yy, 'From the front: broad, sure, sleeves rolled up', 27); p.text(M + 716, yy, 'From behind: her veil, and the chain round her arm', 27); p.text(M + 1432, yy, 'The iron in the air: its smoke stays behind it', 27)
+p.text(M, yy, 'From the front: broad, sure, sleeves rolled up', 27); p.text(M + 716, yy, 'From behind: her veil, and the chain round her arm', 27); p.text(M + 1432, yy, 'The flail in the air: fire torn off it', 27)
 y = yy + 62
-head(p, M, y, 'IN A FIGHT', 'as big as on your phone'); head(p, 1346, y, 'WHAT SHE WEARS', 'the coals', 34); y += 50
+head(p, M, y, 'IN A FIGHT', 'as big as on your phone'); head(p, 1346, y, 'HER FLAIL', 'the coals in it', 34); y += 50
 foes = [(S0, 2, 2, 8, 112, -6, dict(hit=.25, up=5, rot=16)), (S0, 2, 1, 2, 128, 40), (S0, 2, 1, 5, 84, 46, dict(hit=.35, rot=10)), (S0, 3, 1, 3, 70, -64), (S0, 0, 1, 4, -92, -34), (S0, 1, 2, 7, -74, 52), (AR, 2, 2, 6, 236, -30), (AR, 2, 1, 4, 206, 74), (CH, 2, 1, 6, 168, 14), (S0, 0, 1, 2, -150, 18), (AR, 3, 1, 1, 30, 112)]
 ph = scene(TOMB, SPOT, (-633, -330, 633, 254), 'p_fight', foes, glow=[(40, -20, 60)]).convert('RGBA')
 hud = Image.open(f'{PL}/floor1_fight3.png').convert('RGBA')
@@ -83,7 +84,7 @@ for i, s in enumerate(('front', 'toward', 'frontL', 'sideL', 'backL', 'away', 'b
 o.im.save(OUT + '/outline.png')
 
 # ================ PAGE TWO
-p = Page(2400, 3400)
+p = Page(2400, 4100)
 x = p.text(M, 26, 'THE CLERIC: WHAT SHE DOES', 54, True); y = 112
 def three(p, y, items, k, gap=8):
     x = M
@@ -109,10 +110,16 @@ for i, (n, dx) in enumerate((('l_side', -220), ('r0', -140), ('r1', -60), ('r2',
     im = Image.open(f'{LAY}/{n}.png').convert('RGBA').crop((270, 202, 370, 290)); c.alpha_composite(im, (290 + dx - 50, 0))
 p.put(times(c.convert('RGB'), 4), M, y); y += 90 * 4 + 24
 head(p, M, y, 'SWIPE AND HOLD: JUDGEMENT', 'Hold your thumb down. The circle grows, and so does what comes.'); y += 48
-y = three(p, y, [(scene(TOMB, SPOT, (-128, -140, 128, 30), n, [(S0, 0, 1, 4, -108, -10), (S0, 2, 1, 2, 104, 20), (S0, 2, 1, 6, 74, -54), (AR, 2, 1, 2, 118, -40), (S0, 1, 1, 3, -70, 38)] , glow=[(0, 6, 34 + 14 * i, .6 + .2 * i)]), t) for i, (n, t) in enumerate((('j1', 'First: a circle over her head.'), ('j2', 'Second: wider, faster. She leans against it.'), ('j3', 'Third: the whole chain. A roof of smoke.')))], 3, 8)
+y = three(p, y, [(scene(TOMB, SPOT, (-128, -140, 128, 30), n, [(S0, 0, 1, 4, -108, -10), (S0, 2, 1, 2, 104, 20), (S0, 2, 1, 6, 74, -54), (AR, 2, 1, 2, 118, -40), (S0, 1, 1, 3, -70, 38)] , glow=[(0, 6, 34 + 14 * i, .6 + .2 * i)]), t) for i, (n, t) in enumerate((('j1', 'First: a circle over her head.'), ('j2', 'Second: wider, faster. She leans against it.'), ('j3', 'Third: the whole chain. Nobody comes near.')))], 3, 8)
 crowd = [(S0, 2, 2, 8, 66, 26, dict(hit=.3, rot=-50, up=34)), (S0, 2, 1, 3, 104, 104, dict(hit=.2, rot=42, up=30)), (S0, 2, 1, 5, 236, 66, dict(hit=.35, rot=60, up=52)), (AR, 2, 1, 3, 206, 158, dict(hit=.3, rot=48, up=30)), (S0, 2, 2, 9, 268, 118, dict(hit=.3, rot=74, up=58)),
          (S0, 2, 1, 1, 320, 62), (S0, 2, 1, 4, 352, 108), (S0, 2, 1, 6, 296, 146), (AR, 2, 2, 6, 372, 60), (CH, 2, 1, 5, 330, 22), (S0, 2, 1, 2, 286, 18), (AR, 2, 2, 4, 232, 4), (S0, 0, 1, 3, -84, 26), (S0, 3, 1, 5, 20, 86), (S0, 2, 1, 0, 386, 142)]
 at = (470, 262)
 big = times(scene(TOMB, at, (-150, -84, 430, 112), 'g2', crowd, glow=[(80, 48, 40, .7), (200, 104, 110, 1.6)]), 4)
 p.put(big, M, y); p.text(M, y + big.height + 6, 'Let go: all of it comes down, and a wall of fire walks on from it down the hall.', 32, True); y += big.height + 62
+head(p, M, y, 'LATER: THREE WAYS TO PLAY HER', 'What burns in the iron.'); y += 48
+C = {'ember': (110, 48, 14), 'frost': (34, 62, 110), 'storm': (64, 46, 130)}
+y = three(p, y, [
+  (scene(TOMB, SPOT, (-104, -90, 152, 80), 'k_ember', [(S0, 2, 2, 5, 84, -40, dict(hit=.35, rot=40, up=12)), (S0, 2, 1, 2, 116, 8, dict(hit=.2, rot=20, up=5)), (S0, 2, 1, 4, 126, 48), (S0, 1, 1, 4, 10, 74)], glow=[(70, 10, 60, 1, C['ember'])]), 'EMBER: fire.'),
+  (scene(TOMB, SPOT, (-60, -90, 196, 80), 'k_frost', [(S0, 2, 2, 8, 66, -6, dict(hit=.3, rot=-40, up=26)), (S0, 2, 1, 3, 176, 40, dict(hit=.3, rot=50, up=24)), (S0, 2, 1, 4, 186, -14)], glow=[(110, 56, 70, 1.2, C['frost'])]), 'FROST: ice.'),
+  (scene(TOMB, SPOT, (-128, -140, 128, 30), 'k_storm', [(S0, 0, 1, 4, -108, -10), (S0, 2, 1, 2, 104, 20), (S0, 1, 1, 3, -70, 38)], glow=[(0, 0, 60, 1, C['storm'])]), 'STORM: lightning.')], 3, 8)
 p.im.crop((0, 0, 2400, y)).save(OUT + '/page_2.png'); print('page 2', y)

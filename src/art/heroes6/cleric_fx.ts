@@ -1,6 +1,6 @@
 // WHAT THE CLERIC'S IRON LEAVES IN THE AIR AND ON THE FLOOR, of one hand with her (cleric_anew.ts): flat torn pieces, a few tones, no soft edges.
-//   SMOKE   the line the iron has drawn: it begins at the iron, runs exactly the way the iron ran (from its places, sixty and more a second), is hot where it
-//           is newest, and goes to rags from its tail inward
+//   THE TRAIL  a sail of fire along the way the iron ran (from its places, two hundred and more a second): white and broad at the iron, its outer edge torn into
+//           tongues, gone in a quarter of a second; after it smoke, in rags
 //   WARD    a tall pane of pale light standing before her open hand; every blow it takes stays in it as a crack full of light; at last it goes to splinters
 //   JUDGEMENT  where the iron comes down: the floor breaks up, and a wall of fire walks on from it along the aim
 // Everything is painted in her light's own colours (cyan); `COALS` of cleric_anew.ts has the other elements'. Points are the figure's own (x the way she
@@ -47,55 +47,101 @@ export const line = (p: Px, a: readonly [number, number], b: readonly [number, n
   for (let i = 0; i <= n; i++) { const x = Math.round(a[0] + ((b[0] - a[0]) * i) / n), y = Math.round(a[1] + ((b[1] - a[1]) * i) / n), k = `${x},${y}`; if (k === was) continue; was = k; for (let q = 0; q < w; q++) put(p, x + (Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? 0 : q), y + (Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? q : 0), c, al); }
 };
 
+/** How long the fire behind the iron lasts (s); after it only rags of smoke. */
+export const FIRE = 0.25;
+/** ... and how long it is at the most (dots): a fast blow draws it no longer. */
+export const REACH = 250;
+/** Tongues along an edge, `u` dots along the flight: how far each stands out (0 to 1). Steep before, long behind, no two alike. */
+const tongues = (u: number): number => {
+  let best = 0;
+  for (const [every, seed, tall] of [[33, 11, 1], [17, 12, 0.6]] as const) {
+    const n = Math.floor(u / every);
+    for (const m of [n, n + 1]) {
+      // (each begins at a time of its own and lies back from there)
+      const from = (m + 0.7 * h2(m, 1, seed)) * every, k = (from - u) / (every * (0.8 + 0.9 * h2(m, 2, seed)));
+      if (k >= 0 && k < 1) best = Math.max(best, tall * (0.35 + 0.65 * h2(m, 3, seed)) * (k < 0.14 ? k / 0.14 : ((1 - k) / 0.86) ** 1.5));
+    }
+  }
+  return best;
+};
 /**
- * HER SMOKE at a moment of a move: `back` and `front`, what lies behind her and what before (by where the iron was). `life`: how long it stays (s).
+ * WHAT TRAILS FROM HER IRON at a moment of a move: `back` and `front`, what lies behind her and what before (by where the iron was). A sail of fire: white and
+ * at its broadest at the iron, its inner edge clean, its outer edge torn into tongues that lie back, thin at its end, gone in a quarter of a second; and
+ * after it smoke in single rags with holes in them. `life`: how long the smoke stays (s; none of it if this is no longer than the fire).
  * `before`: the move that led here, if the line comes over from it, and the moment of it that this one's beginning is.
  */
-export function smoke(m: Move, t: number, st: Stage, W: number, H: number, o: { life?: number; element?: Element; before?: { m: Move; at: number }; wide?: number; /** (the bake) A path of its own in place of the iron's, and nothing left out of it. */ path?: (t: number) => V3 } = {}): { back: Px; front: Px } {
-  const life = o.life ?? 0.42, el = COALS[o.element ?? 'light'], back = new Px(W, H), front = new Px(W, H), step = 1 / 150;
-  const where = (u: number): V3 | null => { if (o.path) return o.path(u); if (u >= 0 || m.loop) return poseOf(m, u).iron; if (o.before) { const v = o.before.at + u; return v >= 0 || o.before.m.loop ? poseOf(o.before.m, v).iron : null; } return null; };
-  // (the youngest smoke at a dot is the one seen: how old it is there, how far from the middle of the line, and whether it lies behind her)
-  const N = W * H, age = new Float32Array(N).fill(9), off = new Float32Array(N), deep = new Uint8Array(N);
-  const pts: { p: V3; a: number }[] = [];
-  for (let a = 0; a <= life; a += step) { const p = where(t - a); if (!p) break; pts.push({ p, a }); }
-  const seen = pts.map(({ p, a }, i) => {
-    const n = pts[Math.min(pts.length - 1, i + 3)], b = pts[Math.max(0, i - 3)], v = len(sub(b.p, n.p)) / Math.max(step, n.a - b.a);
-    // (a line only where the iron flew: at rest it smokes a thread, straight up)
-    const fast = clamp((v - 70) / 520), k = a / life, rise = o.path ? 0 : 30 * a * (1 - fast * 0.5) + 10 * k * k, q = st.at([p[0], p[1], p[2] + rise]);
-    return { x: q[0], y: q[1], a, r: (fast < 0.04 ? 1.4 + 1.2 * k : (3.2 + 4.6 * fast) * (0.9 + 0.7 * k)) * (o.wide ?? 1), z: st.near([p[0], p[1], 20]) < st.near([0, 0, 20]) ? 1 : 0 };
-  });
-  const stamp = (x: number, y: number, r: number, a: number, z: number): void => {
-    const X = Math.round(x), Y = Math.round(y), R = Math.ceil(r * 1.35 + 1);
-    for (let q = -R; q <= R; q++) for (let w = -R; w <= R; w++) {
-      const gx = X + w, gy = Y + q;
-      if (gx < 0 || gy < 0 || gx >= W || gy >= H) continue;
-      const e = Math.hypot(w, q) / (r * (0.62 + 0.76 * patch(gx, gy, 7, 4, 3)));
-      if (e > 1) continue;
-      const j = gy * W + gx;
-      if (a <= age[j] + 0.004) { if (a < age[j] - 0.004 || e < off[j]) off[j] = e; age[j] = Math.min(a, age[j]); deep[j] = z; }
-    }
+export function smoke(m: Move, t: number, st: Stage, W: number, H: number, o: { life?: number; element?: Element; before?: { m: Move; at: number }; wide?: number; /** (the bake) A path of its own in place of the iron's, and nothing left out of it; its outer side is up. */ path?: (t: number) => V3 } = {}): { back: Px; front: Px } {
+  const life = o.life ?? 0.42, el = COALS[o.element ?? 'light'], back = new Px(W, H), front = new Px(W, H), step = 1 / 240, wide = o.wide ?? 1;
+  const where = (u: number): { p: V3; hub: V3 } | null => {
+    if (o.path) return { p: o.path(u), hub: [0, 0, 0] };
+    const of = (q: ReturnType<typeof poseOf>): { p: V3; hub: V3 } => ({ p: q.iron, hub: q.s.neck });
+    if (u >= 0 || m.loop) return of(poseOf(m, u));
+    if (o.before) { const v = o.before.at + u; return v >= 0 || o.before.m.loop ? of(poseOf(o.before.m, v)) : null; }
+    return null;
   };
-  for (let i = seen.length - 2; i >= 0; i--) {
-    const A = seen[i + 1], B = seen[i], n = Math.max(1, Math.ceil(Math.hypot(A.x - B.x, A.y - B.y) / 1.6));
-    if (n === 1 && i % 2) continue;
-    for (let k = 1; k <= n; k++) { const u = k / n; stamp(A.x + (B.x - A.x) * u, A.y + (B.y - A.y) * u, A.r + (B.r - A.r) * u, A.a + (B.a - A.a) * u, B.z); }
+  const N = W * H, age = new Float32Array(N).fill(9), hot = new Float32Array(N), deep = new Uint8Array(N);
+  const raw: { x: number; y: number; hx: number; hy: number; z: number; a: number; p: V3 }[] = [];
+  for (let a = 0; a <= Math.max(life, FIRE); a += step) { const w = where(t - a); if (!w) break; const q = st.at(w.p), h = st.at(w.hub); raw.push({ x: q[0], y: q[1], hx: h[0], hy: h[1], z: st.near([w.p[0], w.p[1], 20]) < st.near([0, 0, 20]) ? 1 : 0, a, p: w.p }); }
+  // (which way it goes there, and which side of it is the outer one)
+  let nx0 = 0, ny0 = 0;
+  // (how far along its whole flight each place is: what is torn stays where it was torn)
+  const run = new Array(raw.length).fill(0);
+  for (let i = 1; i < raw.length; i++) run[i] = run[i - 1] + Math.hypot(raw[i].x - raw[i - 1].x, raw[i].y - raw[i - 1].y);
+  let whole = 0;
+  if (o.path) whole = run[Math.min(raw.length - 1, Math.round(t / step))]; else for (let u = t, q = raw[0]; u > 0; u -= step) { const r = st.at((where(Math.max(0, u - step)) as { p: V3 }).p); whole += Math.hypot(r[0] - q.x, r[1] - q.y); q = { ...q, x: r[0], y: r[1] }; }
+  const line3 = raw.map((q, i) => {
+    const b = raw[Math.max(0, i - 4)], n = raw[Math.min(raw.length - 1, i + 4)], dx = b.x - n.x, dy = b.y - n.y, l = Math.hypot(dx, dy) || 1, v = len(sub(b.p, n.p)) / Math.max(step, n.a - b.a);
+    let nx = -dy / l, ny = dx / l;
+    const outer = o.path ? -ny : nx * (q.x - q.hx) + ny * (q.y - q.hy), far = Math.hypot(q.x - q.hx, q.y - q.hy) || 1;
+    // (where the iron flies straight away from her there is no outer side: the one it had)
+    if (Math.abs(outer) > 0.35 * far || !(nx0 || ny0) ? outer < 0 : nx * nx0 + ny * ny0 < 0) { nx = -nx; ny = -ny; }
+    nx0 = nx; ny0 = ny;
+    return { ...q, d: run[i], dx: dx / l, dy: dy / l, nx, ny, fast: clamp((v - 90) / 420) };
+  });
+  for (let i = line3.length - 2; i >= 0; i--) {
+    const A = line3[i + 1], B = line3[i], n = Math.max(1, Math.ceil(Math.hypot(A.x - B.x, A.y - B.y) * 1.7));
+    if (B.a > FIRE || B.d > REACH) continue;
+    for (let j = 1; j <= n; j++) {
+      const f = j / n, L = (p: number, q: number): number => p + (q - p) * f, a = L(A.a, B.a), d = L(A.d, B.d), k = Math.max(a / FIRE, d / REACH), u = whole - d, fast = L(A.fast, B.fast);
+      if (fast < 0.06 || k > 1) continue;
+      const x = L(A.x, B.x), y = L(A.y, B.y), nx = L(A.nx, B.nx), ny = L(A.ny, B.ny), dx = L(A.dx, B.dx), dy = L(A.dy, B.dy);
+      const inn = (7.4 * (1 - k) ** 1.7 + 0.5) * fast * wide, body = (6.2 * (1 - k) ** 1.3 + 0.9) * fast * wide, tall = 17 * Math.min(1, 0.25 + k * 5) * (1 - 0.6 * k) * fast * wide;
+      for (let v = -inn; v < body + tall; v += 0.55) {
+        // (a tongue lies back: the further out, the longer ago it left the line)
+        const e = Math.max(0, v - body * 0.6), high = body + tall * tongues(u + e * 0.9);
+        if (v > high) break;
+        const X = Math.round(x + nx * v - dx * e * 0.35), Y = Math.round(y + ny * v - dy * e * 0.35);
+        if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+        // (it breaks: slanted rents that open as it goes out)
+        const s = u / 38 + v * 0.045, rent = Math.abs(((s % 1) + 1) % 1 - 0.5) * 2 + 0.7 * (h2(Math.floor(s), 4, 15) - 0.5);
+        if (k > 0.35 && rent < (k - 0.35) * 1.2) continue;
+        const q = Y * W + X, w = v < 0 ? 1 + (0.25 * v) / inn : 1 - v / Math.max(1, high), heat = 1.2 - 1.25 * k ** 0.8 + 0.62 * (w - 0.5) + 0.16 * (patch(X, Y, 6, 3, 31) - 0.5);
+        if (a < age[q] - 0.006 || age[q] > 8) { age[q] = a; hot[q] = heat; deep[q] = B.z; } else if (heat > hot[q] && a < age[q] + 0.006) hot[q] = heat;
+      }
+    }
   }
   // (never over the iron itself, nor over her face)
   const now = poseOf(m, t), [ix, iy] = st.at(now.iron), [fx, fy] = st.at(now.s.head);
-  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    const j = y * W + x, a = age[j];
-    if (!o.path && !deep[j] && (Math.hypot(x - ix, y - iy) < 9.5 || Math.hypot((x - fx) * 0.9, y - fy) < 9 + 3 * patch(x, y, 5, 5, 4))) continue;
-    if (a > 8) continue;
-    const k = a / life;
-    // (rags: holes that open from the tail inward, long the way it drifts)
-    if (patch(x, y, 11, 5, 7) * 0.75 + patch(x, y, 4, 2.5, 9) * 0.4 < (k - 0.22) * 1.1 + 0.18 * off[j]) continue;
-    const out = deep[j] ? back : front;
-    const up4 = Math.max(0, j - 3 * W - 2), lit = age[up4] > 8 || age[up4] > a + 0.09, low = age[Math.min(N - 1, j + 2 * W + 1)] > 8, dim = patch(x, y, 9, 5, 21);
-    const ragged = a + 0.05 * (dim - 0.5) + 0.03 * off[j];
-    if (ragged < 0.016) put(out, x, y, el[off[j] < 0.5 ? 6 : 5]);
-    else if (ragged < 0.036) put(out, x, y, el[off[j] < 0.4 ? 5 : 4]);
-    else if (ragged < 0.066) put(out, x, y, el[off[j] < 0.6 ? 3 : 2]);
-    else { const s = k < 0.4 ? 3 : 2; put(out, x, y, SMOKE[clamp(s + (lit ? 1 : low ? -1 : 0) + (dim > 0.62 ? 1 : 0), 1, 5)], k < 0.6 ? 0.94 : 0.8); }
+  const hidden = (x: number, y: number, d: number): boolean => !o.path && !d && (Math.hypot(x - ix, y - iy) < 10.5 || Math.hypot((x - fx) * 0.9, y - fy) < 9 + 3 * patch(x, y, 5, 5, 4));
+  // THE SMOKE: torn scraps, each on its own, drawn out along the way, lighter above, holes in them, going up and to nothing
+  const every = 0.026, first = Math.ceil((t - life) / every), last = Math.floor((t - 0.1) / every);
+  for (let n = first; n <= last; n++) {
+    if (h2(n, 1, 90) < 0.3) continue;
+    const a = t - n * every, i = Math.min(line3.length - 1, Math.round(a / step)), q = line3[i];
+    if (!q || q.a < a - 2 * step || q.fast < 0.12) continue;
+    const k = clamp((a - 0.1) / Math.max(0.05, life - 0.1)), off = (h2(n, 2, 90) - 0.35) * 11, rise = o.path ? 0 : 26 * a, cx = q.x + q.nx * off, cy = q.y + q.ny * off - rise, long = (8 + 9 * h2(n, 3, 90)) * (0.7 + 0.5 * k), tall = (3.4 + 3 * h2(n, 4, 90)) * (1 - 0.5 * k), bend = (h2(n, 5, 90) - 0.5) * 0.09, R = Math.ceil(long + 3), out = q.z ? back : front;
+    for (let Y = Math.floor(cy - R); Y <= cy + R; Y++) for (let X = Math.floor(cx - R); X <= cx + R; X++) {
+      if (X < 0 || Y < 0 || X >= W || Y >= H || hidden(X, Y, q.z)) continue;
+      const u = (X - cx) * q.dx + (Y - cy) * q.dy, v = (X - cx) * q.nx + (Y - cy) * q.ny - bend * u * u, e = Math.hypot(u / long, v / tall), g = patch(X - Math.round(cx) + 50, Y - Math.round(cy) + 50, 5, 2.6, 100 + n), h = patch(X - Math.round(cx) + 50, Y - Math.round(cy) + 50, 3, 2, 300 + n);
+      if (e + (g - 0.5) * 1.1 > 1 - 0.35 * k || h < 0.2 + 0.42 * k) continue;
+      const lit = v * q.ny < -tall * 0.15 ? 1 : 0;
+      put(out, X, Y, SMOKE[clamp((k < 0.45 ? 3 : 2) + lit - (g > 0.62 ? 1 : 0), 1, 4)], k < 0.6 ? 0.92 : 0.78);
+    }
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const j = y * W + x, v = hot[j];
+    if (age[j] > 8 || hidden(x, y, deep[j])) continue;
+    put(deep[j] ? back : front, x, y, el[v > 1.02 ? 6 : v > 0.84 ? 5 : v > 0.62 ? 4 : v > 0.36 ? 3 : v > 0.14 ? 2 : 1]);
   }
   return { back, front };
 }

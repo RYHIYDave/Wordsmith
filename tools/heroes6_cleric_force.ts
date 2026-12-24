@@ -1,4 +1,4 @@
-// THE CLERIC'S FORCE CARDS: the points of her blows from the sculpt (docs/art/ATTACK_STANDARD.md 4.3, 4.4): the middle of the censer and the middle of her
+// THE CLERIC'S FORCE CARDS: the points of her blows from the sculpt (docs/art/ATTACK_STANDARD.md 4.3, 4.4): the middle of the flail's head and the middle of her
 // chest through the game's own view of her facing due east, game px, (0, 0) the floor under her at the first picture. The game gives her no step in a tap: none
 // is in the pictures' anchor either.     npx tsx tools/heroes6_cleric_force.ts   -> docs/audit/2026-12-24/heroes6/cleric/force/<move>/force.json; then node tools/force_card.mjs --body <file>
 // @ts-ignore

@@ -1,5 +1,5 @@
 // THE CLERIC'S MOVES CHECKED by numbers, every half picture of every move: npx tsx tools/heroes6_cleric_check.ts
-//   IRON IN HER, CHAIN IN HER: the censer's middle or a point of the chain inside her trunk, her head or her skirt's body; UNDER THE FLOOR; A FOOT SLIDES (a sole on
+//   IRON IN HER, CHAIN IN HER: the flail's middle or a point of the chain inside her trunk, her head or her skirt's body; UNDER THE FLOOR; A FOOT SLIDES (a sole on
 //   the floor that goes on, in a move the game does not carry); A JUMP: from one move's last picture to the first of what follows it.
 import { CLERIC as B } from '../src/art/heroes6/cleric_anew';
 import { FR, MOVES, poseOf } from '../src/art/heroes6/cleric_moves';
