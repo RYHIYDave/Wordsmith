@@ -162,7 +162,8 @@ func _floors(h, dir: String) -> void:
 		h.world = c
 		h.life = h.max_life
 		var G = M._monsters
-		if not G._plain.has(kind):
+		# (this laying has none of them: nothing to call up, monsters.gd call_up says so itself)
+		if not G._plain.has(kind) and not G.fresh_plain(kind).is_empty():
 			G._plain[kind] = G.fresh_plain(kind)
 		var two: Array = []
 		for i in 2:

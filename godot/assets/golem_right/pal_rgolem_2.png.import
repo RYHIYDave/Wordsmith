@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bbxbgwjddtyur"
-path="res://.godot/imported/two_spawn-3.png-60c978f45522367bc1aefcc541f89105.ctex"
+uid="uid://cbymbqhlgi71t"
+path="res://.godot/imported/pal_rgolem_2.png-09b001114bf30f19f550832189fb7dd1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/mountain2/two_spawn-3.png"
-dest_files=["res://.godot/imported/two_spawn-3.png-60c978f45522367bc1aefcc541f89105.ctex"]
+source_file="res://assets/golem_right/pal_rgolem_2.png"
+dest_files=["res://.godot/imported/pal_rgolem_2.png-09b001114bf30f19f550832189fb7dd1.ctex"]
 
 [params]
 

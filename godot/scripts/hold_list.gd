@@ -11,9 +11,7 @@ const HELD := [
 	# (a lost mark each: the same branch)
 	"keyflame", "chanter",
 	# (painted again as they were picked)
-	"champion", "golem", "minifm", "firepot", "rubbling", "crawler", "wolf", "spawn", "drowned", "hound", "orderly", "bookwarden", "xbow", "rshade", "hshape",
-	# (art/golem-right)
-	"qgolem",
+	"golem", "minifm", "firepot", "rubbling", "crawler", "wolf", "drowned", "hound", "orderly", "bookwarden", "xbow", "rshade", "hshape",
 ]
 static var ON := true
 

@@ -48,7 +48,7 @@ const ROWS := [
 	["menus", "The new menus", "Every page and button in its new look.", ["menusanew=1"], ["slate.gd", "ON"], ["items"]],
 	["fights", "The new boss fights", "New bodies, new moves, new entrances, new sounds.", ["newfights=1"], ["anew.gd", "NEW_FIGHTS"]],
 	["monsters", "The new monsters", "The small ones of the prison, mountain, city and palace.",
-		["deadanew=1", "cultanew=1", "mountainsmall=1", "mountaintwo=1", "dancersanew=1", "citysmall=1", "citytwo=1", "palacesmall=1", "palaceguards=1", "smalltrolls=1"], ["city_small.gd", "CITY_SMALL_ANEW"]],
+		["deadanew=1", "cultanew=1", "mountainsmall=1", "mountaintwo=1", "golemright=1", "dancersanew=1", "citysmall=1", "citytwo=1", "palacesmall=1", "palaceguards=1", "smalltrolls=1"], ["city_small.gd", "CITY_SMALL_ANEW"]],
 ]
 
 const HOME := "user://"

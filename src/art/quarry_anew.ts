@@ -21,7 +21,8 @@ const { S } = A;
 type Put = Parameters<typeof A.add>[0];
 export const DUST = 0, LIME = 1, HARD = 2, GRASS = 3, PINE = 4, WOOD = 5, IRON = 6, ROPE = 7, CLOTH = 8, BONE = 9, MILK = 10, FIRE = 11, MIST = 12, GOLD = 13, SKULL = 14, OCHRE = 15, WARM = 16;
 /** Nine tones a stuff, blue in the shade, turning over rose to the sun's cream. */
-const RAMPS: RGB[][] = [
+/** (taken by the quarry's golem too: golem_right_stone.ts) */
+export const RAMPS: RGB[][] = [
   /* dust  */ [[28, 34, 66], [38, 47, 80], [44, 58, 94], [58, 76, 109], [76, 92, 122], [158, 142, 134], [200, 178, 145], [218, 197, 158], [229, 210, 172]],
   /* lime  */ [[32, 38, 70], [42, 54, 88], [59, 75, 109], [80, 96, 128], [122, 118, 138], [174, 152, 138], [208, 183, 150], [236, 214, 176], [252, 240, 212]],
   /* hard  */ [[28, 30, 56], [42, 46, 76], [60, 66, 100], [78, 83, 116], [100, 98, 128], [128, 121, 141], [156, 147, 160], [186, 177, 181], [218, 208, 202]],

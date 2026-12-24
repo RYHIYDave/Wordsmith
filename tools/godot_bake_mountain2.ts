@@ -36,11 +36,11 @@ function bake(k: string): void {
   names.forEach((m, l) => {
     const c = clips[m];
     for (let s = 0; s < SIDED[k]; s++) for (let i = 0; i < c.frames; i++) {
-      const v = SIDED[k] === 4 ? FOUR[s] : s;
+      const v = SIDED[k] === 4 ? FOUR[s] : s, side = s;
       const i0 = c.hold ? c.hold(i) : i, v0 = c.one ? 0 : v, key = `${m},${v0},${i0}`;
       let n = got.get(key);
       if (n === undefined) {
-        const p = crop(show(c.draw(i0, v0), v0)), s = `${p.w},${p.x},${p.y},${Buffer.from(p.d).toString('latin1')}`;
+        const p = crop(c.pic ? c.pic(i0, side) : show(c.draw(i0, v0), v0)), s = `${p.w},${p.x},${p.y},${Buffer.from(p.d).toString('latin1')}`;
         n = had.get(s);
         if (n === undefined) { n = pics.length; had.set(s, n); pics.push(p); by[m] = (by[m] ?? 0) + p.w * p.h; }
         got.set(key, n);

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b7b1xrgx6ui1b"
-path="res://.godot/imported/dead_champion_0-3.png-3c35670a2b0bedce36cbb166c521b7e8.ctex"
+uid="uid://cwtq1g5drdci6"
+path="res://.godot/imported/two_rgolem-2.png-a10d432763a0653917af5250398511c6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/dead/dead_champion_0-3.png"
-dest_files=["res://.godot/imported/dead_champion_0-3.png-3c35670a2b0bedce36cbb166c521b7e8.ctex"]
+source_file="res://assets/golem_right/two_rgolem-2.png"
+dest_files=["res://.godot/imported/two_rgolem-2.png-a10d432763a0653917af5250398511c6.ctex"]
 
 [params]
 

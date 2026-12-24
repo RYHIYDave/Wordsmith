@@ -2592,7 +2592,12 @@ func _draw_reading(blink: bool, first: bool) -> void:
 			for c in _pouch:
 				if c["w"] == _word:
 					about = c["r"]
-			rows.append({"parts": [{"text": _form(_word, "name"), "color": loot.word_color(_word), "small": false}, {"text": _hud["words"][_word]["grows"], "color": DIM, "small": true}], "px": NORMAL})
+			var by := str(_hud["words"][_word]["grows"])
+			rows.append({"parts": [{"text": _form(_word, "name"), "color": loot.word_color(_word), "small": false}, {"text": by, "color": DIM, "small": true}], "px": NORMAL})
+			# (the menus painted anew: their letters are wider; what does not fit beside the name stands under it)
+			if _sl and _width(_form(_word, "name"), NORMAL) + NORMAL / 3.0 * K + _width(by, SMALL) > inner:
+				rows[-1]["parts"].pop_back()
+				_lines(rows, by, DIM, SMALL, inner)
 			_lines(rows, Words.word(_word)["about"], Color.WHITE, NORMAL, inner)
 			# (THE DOOR WORDS, door_words.gd: only the Rim's door takes one)
 			if DoorWords.is_door(_word):
