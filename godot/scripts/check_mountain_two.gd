@@ -116,12 +116,12 @@ func _place(who: String) -> void:
 
 
 ## Places round him, `count` of them, ring by ring, on open floor.
-func _round(count: int, from := 1.7, step := 1.15) -> Array:
+func _round(count: int, from := 1.7, step := 1.15, gap := 1.45) -> Array:
 	var out: Array = []
 	var ring := 0
 	while out.size() < count and ring < 8:
 		var r := from + ring * step
-		var k := int(TAU * r / 1.45)
+		var k := int(TAU * r / gap)
 		for i in k:
 			var p: Vector2 = h.world + Vector2.from_angle((i + 0.5 * (ring % 2)) * TAU / k + 0.3 * sin(i * 2.3 + ring)) * (r + 0.22 * sin(i * 5.1 + ring))
 			if out.size() < count and M._monsters.clear(p.x, p.y, 0.3):
@@ -132,17 +132,24 @@ func _round(count: int, from := 1.7, step := 1.15) -> Array:
 
 func _look(who: String, dir: String) -> void:
 	await _place(who)
+	# (what the floor says as he comes in, gone by)
+	await M._wait(9.0)
 	for on in [false, true]:
 		Two.MOUNTAIN_TWO_ANEW = on
 		for count in [5, 15]:
 			C.clear()
-			var at := _round(count, 2.0 if count == 5 else 1.9, 1.35)
+			var big: float = {"qgolem": 1.5, "crawler": 1.4, "deer": 1.35, "spawn": 1.2}.get(who, 1.0)
+			var at := _round(count, 2.0 * big, 1.45 * big, (2.4 if count == 5 else 1.7) * big)
 			for i in at.size():
 				var m = one(who, at[i], "sleep" if count == 15 and i % 3 == 0 else "chase")
 				m.held_in = true
-			await M._wait(2.6)
+				m.set_meta("at", at[i])
+			await M._wait(1.6)
 			for i in M._monsters.list.size():
 				var m = M._monsters.list[i]
+				m.world = m.get_meta("at")
+				m.face = (h.world - m.world).normalized()
+				m._place()
 				# (some of them standing, some on their way, some in their blow)
 				if m.state != "sleep":
 					m._set_list(["walk", "idle", "attack", "walk"][i % 4])
@@ -276,7 +283,7 @@ func _rules(who: String) -> void:
 		if str(key).begins_with("two_"):
 			for t in M._monsters._figures[key].sheets:
 				held += float(t.get_width() * t.get_height()) / 1048576.0 if t != null else 0.0
-	_line(held > 0.1 and held < 3.2, "%s: %.2f MB of it held" % [who, held])
+	_line(held > 0.1 and held < 3.0, "%s: %.2f MB of it held" % [who, held])
 	_line(got[true] == got[false], "%s, off: %s; on: %s" % [who, got[false], got[true]])
 
 
@@ -353,7 +360,13 @@ func _film(who: Array) -> void:
 				at = M._free_near(at)
 			var m = one(k, at, "sleep")
 			m.face = ((c - at) if i % 3 else Vector2.from_angle(i * 1.7)).normalized()
-			m.set_meta("at", at)
+			# (every other of these two as the game lays them, where the water or the drop is near: under it till they wake)
+			if i % 2 == 1 and k in ["crawler", "drowned"]:
+				m.h2.spawned(m)
+				if m.world == at or m.world.distance_to(c) < 2.5:
+					m.h2.a1["hid" if k == "crawler" else "under"] = 0
+					m.world = at
+			m.set_meta("at", m.world)
 			m.max_life = 60.0 if i % 3 else 90.0
 			m.life = m.max_life
 			m.dmg_min = 1.0

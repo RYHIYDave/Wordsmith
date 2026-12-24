@@ -102,14 +102,14 @@ if WHAT == 'look':
             lay(im, a.pic(n if len(a.j['lens']) >= 4 else n % 2, '', 0), (n * CW + 74) * Z, y + 112 * Z, Z)
             lay(im, b[0].pic(faces(b[0])[n], 'idle', 0), (n * CW + 74) * Z, y + (CH + 112) * Z, Z)
         # (large; its three lists of colours under it)
-        lay(im, b[0].pic(0, 'idle', 0), CW * Z * 4 + 440, y + 640, 8 if k not in ('drowned', 'scorpion') else 9)
+        lay(im, b[0].pic(0, 'idle', 0), CW * Z * 4 + {'deer': 330, 'crawler': 470}.get(k, 440), y + (690 if k == 'golem' or k == 'qgolem' else 660), {'qgolem': 6, 'crawler': 6, 'deer': 6}.get(k, 7))
         for n in range(3):
-            lay(im, b[n].pic(0, 'walk', 2), CW * Z * 4 + 170 + n * 300, y + H - 60, 3)
+            lay(im, b[n].pic(0, 'walk', 2), CW * Z * 4 + 150 + n * 310, y + H - 60, 2)
         words(im, (10, y + 8), f'{name}: TODAY'); words(im, (10, y + CH * Z + 8), 'NEW'); words(im, (CW * Z * 4 + 10, y + 8), 'NEW, large; under it its three colourings')
         for n, t in enumerate(['today', 'new']):
             f = f'{S}/shots/{k}_5_{t}.png'
             if os.path.exists(f):
-                p = Image.open(f).convert('RGB').resize((1200, 554), 1)
+                p = Image.open(f).convert('RGB').resize((1200, 554), 1).quantize(96, dither=0).convert('RGB')
                 im.paste(p, (CW * Z * 4 + BW + 30, y + n * 562)); words(im, (CW * Z * 4 + BW + 40, y + n * 562 + 524), 'AS THE PHONE SHOWS IT: ' + t.upper())
     im.save(f'{OUT}/mountain_two_look.png', optimize=True)
 
@@ -117,7 +117,7 @@ if WHAT == 'crowd':
     im = Image.new('RGB', (1266 * 2 + 10, 595 * 3), (20, 17, 28))
     for i, (k, *_r) in enumerate(ALL):
         im.paste(Image.open(f'{S}/shots/{k}_15_new.png').convert('RGB'), ((i % 2) * 1276, (i // 2) * 595))
-    im.save(f'{OUT}/mountain_two_crowd.png', optimize=True)
+    im.quantize(256, dither=0).save(f'{OUT}/mountain_two_crowd.png', optimize=True)
 
 if WHAT == 'lineup':
     # (the Stoker and the Warden with the owner's yes; four of the painted small ones; these six: one size, one ground)

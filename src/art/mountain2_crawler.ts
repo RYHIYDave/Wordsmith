@@ -126,5 +126,5 @@ export const CRAWLER: Record<string, Clip> = {
   attack: { frames: 37, fps: 30, draw: of(attack), hold: steps([0, 4], [8, 1], [13, 3]) }, die: { frames: 31, fps: 30, draw: over(die), hold: steps([0, 3], [14, 8]) },
   reel: { frames: 13, fps: 30, draw: of(reel), hold: steps([0, 1], [2, 3]) }, leap: { frames: 40, fps: 30, draw: of(leap), hold: steps([0, 4], [12, 2], [20, 1], [23, 3]) },
   climb: { frames: 40, fps: 30, draw: of(climb), hold: steps([0, 4], [12, 2], [20, 1], [23, 5]) }, attackStay: { frames: 37, fps: 30, draw: of(attackStay), hold: steps([0, 4], [8, 1], [13, 5]) },
-  doze: { frames: 1, fps: 1, draw: () => sized(build(SLEEP), SIZE) }, wake: { frames: 13, fps: 30, draw: of(wake), hold: steps([0, 3]) }, fly: { frames: 22, fps: 30, draw: over(fly), hold: steps([0, 3], [10, 7]) },
+  doze: { frames: 1, fps: 1, draw: () => sized(build(SLEEP), SIZE) }, wake: { frames: 13, fps: 30, draw: of(wake), hold: steps([0, 3]) }, fly: { frames: 22, fps: 30, draw: over(fly), hold: steps([0, 3], [10, 12]) },
 };

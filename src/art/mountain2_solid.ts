@@ -19,9 +19,9 @@ const S: Record<string, Stuff> = {
   slate: { r: ['#120f28', '#22203f', '#36365a', '#505270', '#71768c', '#9ba0a8', '#d2d4d0'], soak: -0.06 },
   iron: { r: ['#0b0c1c', '#181a30', '#2a2e44', '#43495a', '#646a74', '#93968f', '#cfccba'], wet: 0.25, soak: 0 },
   // THE CRAWLER: dusky plum plates, their hind edge pale; a belly and legs of old rust; horn
-  shell: { r: ['#120c26', '#20173a', '#33264e', '#4b3a62', '#685476', '#8c7690', '#c4b0b4'], wet: 0.2, soak: -0.12, hard: 14 },
-  lip: { r: ['#1a1230', '#302344', '#4c3a58', '#6e566a', '#927480', '#b89c98', '#e0ccb8'], soak: -0.02 },
-  leg: { r: ['#1c0e26', '#38182e', '#5c2a36', '#864440', '#ae6a4e', '#d09a6c', '#f0d0a0'], soak: -0.03 },
+  shell: { r: ['#120c28', '#20163e', '#332456', '#49366e', '#654e88', '#8872a2', '#c0aec8'], wet: 0.2, soak: -0.12, hard: 14 },
+  lip: { r: ['#1a1230', '#2e2146', '#48365e', '#685274', '#8a708a', '#ae96a4', '#d8c6c4'], soak: -0.02 },
+  leg: { r: ['#1a0f26', '#341b30', '#532e3a', '#744646', '#966654', '#ba8e70', '#e2c8a0'], soak: -0.03 },
   horn: { r: ['#241834', '#4a3240', '#7a5a48', '#ac8856', '#d4b478', '#f0dca8', '#fffae0'], wet: 0.25 },
   // THE SCORPION: plates of the canyon's red rock, sanded pale where the wind took them; what glows in its sting; its acid
   plate: { r: ['#1a0e26', '#321a34', '#512d40', '#73454a', '#966656', '#ba8e70', '#e4c8a0'], wet: 0.12, soak: -0.12 },
