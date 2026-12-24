@@ -27,7 +27,9 @@ import { GREAT_BLADE } from './moves3';
 import { onBack } from './carried';
 import { paintWarriorUp } from './warrior_up';
 import type { SwordSkin, WuFrame, WuSide } from './warrior_up';
+import { WARRIOR_ANEW, calmed, paintWarriorAnew, stillPose } from './warrior_anew';
 import { WU_SIDES } from './warrior_up';
+import { WARRIOR_MOVES, WM_AROUND, WM_CUT1, WM_CUT2, WM_CUT3, WM_FALL, WM_LUNGE, WM_LURCH, WM_REEL, WM_RESTS, WM_REST_FPS, WM_SWEPT, WM_WHIRL1, WM_WHIRLWIND } from './warrior_moves_anew';
 import { WU_DRAW3, WU_DRAW_SHOD3, WU_FALL3, WU_LOOK3, WU_LOOK_SHOD3, WU_LURCH3, WU_REAR3, WU_REEL3, WU_RUN3, WU_SLAM3, WU_SLASH3, WU_STRIKE3, WU_THRUST3, WU_TOWN3, WU_TOWN_RUN3, WU_TOWN_SHOD3, WU_WHIRL3 } from './warrior_up_moves';
 
 const FPS = 30;
@@ -98,13 +100,24 @@ function bladeAt(m: Move3, t: number): readonly [V3, V3] {
 
 /** Whether a moment of a move is drawn smeared (its strike). */
 export function wuSmeared(m: Move3, t: number): boolean {
-  const w = WU_SMEARS[m.name];
+  const w = WU_SMEARS[m.name] ?? WM_SWEPT[m.name];
   return !!w && t >= w[0] - 1e-6 && t <= w[1] + 1e-6;
 }
 
+/** (the poses his light is taken from, by move: art/warrior_anew.ts stillPose) */
+const STILL = new Map<object, { q: Posed; s: Skeleton }[]>();
 /** HIM AT A MOMENT OF A MOVE, painted: with the figure a frame and three frames before (cloth follows), the wind, and his smear. */
 export function paintWu(m: Move3, t: number, view: WuSide, rim: string | null | undefined = undefined, sword?: SwordSkin, sabatons = false): WuFrame {
+  // (THE WARRIOR PAINTED ANEW, art/warrior_anew.ts: his tones held still against the pictures beside this one)
+  const f = WARRIOR_ANEW.on
+    ? calmed(m, `${view}|${sword?.id ?? ''}|${rim}|${sabatons}`, t, spanOf(m).end, m.motion.loop, (u) => wuPosed(m, u).s, (u) => frameAt(m, u, view, rim, sword, sabatons))
+    : frameAt(m, t, view, rim, sword, sabatons);
+  const { out } = wuPosed(m, t).q;
+  return out > 0.01 ? { ...f, ...lightsOut(f, out) } : f;
+}
+function frameAt(m: Move3, t: number, view: WuSide, rim: string | null | undefined, sword?: SwordSkin, sabatons = false): WuFrame {
   const { q, s } = wuPosed(m, t);
+  const anew = WM_AROUND.get(m)?.(t);
   const prev = wuPosed(m, before(m, t, FRAME)).s;
   const past = wuPosed(m, before(m, t, 3 * FRAME)).s;
   let trail: (readonly [V3, V3])[] | undefined;
@@ -116,12 +129,9 @@ export function paintWu(m: Move3, t: number, view: WuSide, rim: string | null | 
     for (let i = 0; i <= 10; i++) trail.push(bladeAt(m, before(m, t, (span * i) / 10)));
   }
   // (THE WARRIOR'S UNIQUE GREAT SWORDS, art/sword_skins.ts: the sword in his hand)
-  const f = paintWarriorUp(s, q, view, m.build, { prev, past, trail, smear: smeared ? 1 : 0, wind: windOf(m, t), ...(sword ? { sword } : {}), ...(sabatons ? { sabatons } : {}) }, rim === undefined ? undefined : rim);
-  if (q.out > 0.01) {
-    const o = lightsOut(f, q.out);
-    return { ...f, ...o };
-  }
-  return f;
+  const steady = WARRIOR_ANEW.on ? stillPose(STILL, m, Math.max(0, Math.round((t - (m.motion.loop ?? 0)) * FPS)), m.motion.loop === undefined ? 0 : Math.round((spanOf(m).end - m.motion.loop) * FPS), (i) => wuPosed(m, (m.motion.loop ?? 0) + i * FRAME)) : undefined;
+  // (THE WARRIOR PAINTED ANEW, art/warrior_anew.ts: the same frame by the new painter; its switch is off)
+  return (WARRIOR_ANEW.on ? paintWarriorAnew : paintWarriorUp)(s, q, view, m.build, { prev, past, steady, trail, smear: smeared ? 1 : 0, wind: windOf(m, t), ...anew, ...(sword ? { sword } : {}), ...(sabatons ? { sabatons } : {}) }, rim === undefined ? undefined : rim);
 }
 
 /** A frame of a move as the game holds it: cut down to him, with his lights, his pool of light and where his scarf's ends are fixed. */
@@ -179,9 +189,11 @@ function setOf(view: WuSide, place: 'dungeon' | 'town' | 'card', shared: Shared,
   const town = place !== 'dungeon';
   const stand = town ? (shod ? WU_TOWN_SHOD3 : WU_TOWN3) : WU_REAR3;
   const runM = town ? WU_TOWN_RUN3 : WU_RUN3;
-  const attack = clip(WU_STRIKE3, FPS);
-  const attack2 = clip(WU_SLASH3, FPS);
-  const heavy = clip(WU_SLAM3, FPS);
+  // (THE WARRIOR MOVES ANEW, art/warrior_moves_anew.ts, its switch off: the third cut in the place of the Slam, which the game never shows)
+  const anew = WARRIOR_MOVES.on;
+  const attack = clip(anew ? WM_CUT1 : WU_STRIKE3, FPS);
+  const attack2 = clip(anew ? WM_CUT2 : WU_SLASH3, FPS);
+  const heavy = clip(anew ? WM_CUT3 : WU_SLAM3, FPS);
   // (his town stance at the game's own rate; his rear stance, alive, at 30; his runs the game's, by the clock, at its 30, with no
   // stride to grip by and, as the game's knight, no stops and no setting off)
   const idleFps = town ? WU_GAME_FPS.idle : FPS;
@@ -196,15 +208,21 @@ function setOf(view: WuSide, place: 'dungeon' | 'town' | 'card', shared: Shared,
   };
   if (runM.stride !== undefined) set.walkStride = runM.stride;
   const clips = set.clips as NonNullable<AnimSet['clips']>;
-  const until = WU_THRUST3.arc ? WU_THRUST3.arc.until : spanOf(WU_THRUST3).end;
-  clips.leap = spread(WU_THRUST3, LEAP_FRAMES, 0, until);
+  const dive = anew ? WM_LUNGE : WU_THRUST3;
+  const until = dive.arc ? dive.arc.until : spanOf(dive).end;
+  clips.leap = spread(dive, LEAP_FRAMES, 0, until);
   const leap = clips.leap;
   set.leap = lazyFrames(3, (i) => leap.frames[Math.round([0.05, 0.45, 0.9][i] * (LEAP_FRAMES - 1))]);
-  clips.land = clip(WU_THRUST3, FPS, until);
-  clips.whirl = { ...clip(WU_WHIRL3, FPS), turns: true };
-  clips.fall = clip(WU_FALL3, FPS);
-  clips.reel = clip(WU_REEL3, FPS);
-  clips.lurch = clip(WU_LURCH3, FPS);
+  clips.land = clip(dive, FPS, until);
+  clips.whirl = { ...clip(anew ? WM_WHIRL1 : WU_WHIRL3, FPS), turns: true };
+  clips.fall = clip(anew ? WM_FALL : WU_FALL3, FPS);
+  clips.reel = clip(anew ? WM_REEL : WU_REEL3, FPS);
+  clips.lurch = clip(anew ? WM_LURCH : WU_LURCH3, FPS);
+  if (anew) {
+    // (his whirlwind, three turns, from the front alone, as the game shows it; and, in a dungeon, what he does standing, in the places of the axe's own moves)
+    if (view === 'front') clips.hold = { frames: list(`turns:${WM_WHIRLWIND.name}`, () => lazyFrames(36, (i) => at(WM_WHIRLWIND, i / FPS))), fps: FPS, loop: 24 / FPS };
+    if (!town) clips.moves = { runEmpty: clip(WM_RESTS[0], WM_REST_FPS), runCatch: clip(WM_RESTS[1], WM_REST_FPS), twinRunCatch: clip(WM_RESTS[2], WM_REST_FPS) };
+  }
   if (view === 'front' && town) {
     const look = shod ? WU_LOOK_SHOD3 : WU_LOOK3;
     clips.idleA = clip(look, WU_GAME_FPS.gesture, 0, spanOf(look).end, shod);

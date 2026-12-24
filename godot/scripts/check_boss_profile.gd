@@ -421,6 +421,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		boss.wake_up()
 		mate.wake_up()
 	h._place()
+	await M.scene_over()
 	# (what the record keeps of each, read now: the one who falls first is gone from the floor before the fight ends)
 	var b_life: float = boss.max_life
 	var b_basic := _basic_id(boss)
@@ -768,6 +769,9 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		var swing: bool = (not good or (dl <= reach + tr + 0.3 and not (held_off and melee))) and bool(tg.get("real", true))
 		h.auto_attack = swing
 		h.auto_whirl = swing
+		# (the Tinkerer's big shot held till it is full and let go, as she is played; let go at once it was three tenths of one)
+		if h.cls == "tinkerer" and h.kit != null and not h.kit.TK.TINK_TURRETS:
+			h.kit.hold_auto = swing and h.kit.golems.any(func(g): return g["act"] == "charge" and float(g["act_t"]) < 1.0)
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	h.auto_whirl = false
@@ -906,7 +910,7 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 	if kind == "chained":
 		match id:
 			"lash":
-				d = {"shape": "lane", "at": boss.world, "face": boss.face, "hand": int(act["hand"]), "f0": -0.5, "f1": 4.5, "l0": -1.7, "l1": 0.9,
+				d = {"shape": "lane", "at": boss.world, "face": boss.face, "hand": int(act.get("hand", 0)), "f0": -0.5, "f1": 4.5, "l0": -1.7, "l1": 0.9,
 					"len": Chained.LASH_HITS[0] / rate, "until": t + (Chained.LASH_HITS[1] + 0.05) / rate}
 			"breakL", "breakBall":
 				d = {"shape": "circle", "c": boss.world, "r": Chained.SNAP["r"] + PAD, "len": Chained.SNAP["at"] / rate, "until": t + (Chained.SNAP["at"] + 0.1) / rate}
@@ -918,7 +922,7 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# known then: headsman.gd _acting)
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
-		var hand := int(act["hand"])
+		var hand := int(act.get("hand", 0))
 		match id:
 			"lunge":
 				# (the blade round low before him, at 3.7 tiles, from his right to his left)
@@ -946,7 +950,7 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# floor's arms read from their marks as they are laid; its bursting strikes nothing)
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
-		var hand := int(act["hand"])
+		var hand := int(act.get("hand", 0))
 		match id:
 			"fan":
 				d = {"shape": "fn", "fn": _am_fan.bind(at, f, hand), "show": float(Amalgam.FAN["mark"]) / rate,
@@ -1018,7 +1022,7 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# its echo round that spot, read as one from his start; his shout the wave out before him and back, from his start; his
 		# copies and his rockfall strike nothing themselves: their rocks and the copies' moves are read as they come, _mark_danger
 		# and _cantor_copies)
-		var s := CN.singer(boss.world, boss.face, int(act["hand"]))
+		var s := CN.singer(boss.world, boss.face, int(act.get("hand", 0)))
 		match id:
 			"cantor:strike":
 				d = {"shape": "fn", "fn": _cn_strike.bind(s), "len": 1.0 / rate, "until": t + (1.0 + float(CN.STRIKE["echo"]) + 0.05) / rate}
@@ -1080,7 +1084,10 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# patients he raises are his crowd, as today))
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
-		var hand := int(act["hand"])
+		var hand := int(act.get("hand", 0))
+		if not boss.h2.has_method("size_of"):
+			# (his new fight has moves of its own, ph_fight.gd: not told here)
+			return
 		match id:
 			"physician:rap":
 				var show: float = (float(PH.RAP9_HOLD[0]) - 0.15) / rate
@@ -1101,7 +1108,7 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# (_mark_danger); his Hush strikes nothing)
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
-		var hand := int(act["hand"])
+		var hand := int(act.get("hand", 0))
 		var e: float = CE.HERO_R * 0.5 + PAD
 		match id:
 			"censor:slash":
@@ -1127,7 +1134,7 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# their landing. Her snare and the Eleven are read from their marks (_mark_danger); her steed forming and fading strikes nothing)
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
-		var hand := int(act["hand"])
+		var hand := int(act.get("hand", 0))
 		var e: float = PR.HERO_R * 0.5 + PAD
 		match id:
 			"princess:lash":
@@ -1156,7 +1163,7 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# are read from their marks (_mark_danger); his darts and his waltz strike nothing)
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
-		var hand := int(act["hand"])
+		var hand := int(act.get("hand", 0))
 		match id:
 			"prince:thrust":
 				var hit := float(PC.THRUST["hit"])
@@ -1263,7 +1270,7 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		# (_kg_hush); his climb strikes nothing)
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
-		var hand := int(act["hand"])
+		var hand := int(act.get("hand", 0))
 		match id:
 			"gking:charge":
 				var C: Dictionary = KG.CHARGE
@@ -2774,6 +2781,9 @@ func _ws_wild_left(p: Dictionary) -> float:
 
 
 func _born(boss, d: Dictionary, t: float, dangers: Array, warned: Array) -> void:
+	if not d.has("len"):
+		# (a move of a new fight it has no measure for)
+		return
 	# (a mark that shows a moment after it is laid: `show` seconds on)
 	d["born"] = t + float(d.get("show", 0.0))
 	# (whose it is: floor 13's pair each his own)

@@ -195,19 +195,19 @@ func _teach(P) -> void:
 			c = c.replace("COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, 0), 0).rgb, 1.0);", """
 	float beam = c_lit(f);
 	int own = n;
-	int tt = (n - 1) % 9;
+	int tt = max(n - 1, 0) % 9;
 	bool sun_ = sunny(f);
 	bool flat_ = n > 0 && (n - tt - 1 == int(rows.x) || n - tt - 1 == int(rows.z) - 1);
 	if (beam > 0.5 && n > 0 && tt < 5) n += min(4, 8 - tt);
 	// (the day that came by the other windows is baked into the numbers: it goes with the rest)
 	vec3 got = texelFetch(tones, ivec2(n, 0), 0).rgb;
-	if (n == own && (n - 1) % 9 >= 5 && !sun_ && beam < 0.5) got = mix(got, texelFetch(tones, ivec2(shaded(n), 0), 0).rgb, max(cdark, cgal));
+	if (n > 0 && n == own && (n - 1) % 9 >= 5 && !sun_ && beam < 0.5) got = mix(got, texelFetch(tones, ivec2(shaded(n), 0), 0).rgb, max(cdark, cgal));
 	COLOR = n == 0 ? vec4(0.0) : vec4(c_look(got, f, flat_ && sun_ ? 1.0 : 0.0, beam, 1.0), 1.0);""")
 			_mats.append(M)
 		elif c.contains("COLOR = vec4(texelFetch(tones, ivec2(n, row), 0).rgb, a);") and c.contains("deep"):
 			c = c.replace("void vertex()", KNOWS + "void vertex()")
 			c = c.replace("COLOR = vec4(texelFetch(tones, ivec2(n, row), 0).rgb, a);", """vec2 g = vec2(deep / 16.0 + at.x / 32.0, deep / 16.0 - at.x / 32.0) * 0.5;
-	COLOR = vec4(row == 1 ? texelFetch(tones, ivec2(n, row), 0).rgb : c_look(mix(texelFetch(tones, ivec2(n, 0), 0).rgb, texelFetch(tones, ivec2((n - 1) % 9 >= 5 ? shaded(n) : n, 0), 0).rgb, max(cdark, cgal)), g, 0.0, 0.0, 0.0), a);""")
+	COLOR = vec4(row == 1 ? texelFetch(tones, ivec2(n, row), 0).rgb : c_look(mix(texelFetch(tones, ivec2(n, 0), 0).rgb, texelFetch(tones, ivec2(max(n - 1, 0) % 9 >= 5 ? shaded(n) : n, 0), 0).rgb, max(cdark, cgal)), g, 0.0, 0.0, 0.0), a);""")
 			_mats.append(M)
 		else:
 			continue

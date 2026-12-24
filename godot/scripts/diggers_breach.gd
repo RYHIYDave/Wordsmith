@@ -609,6 +609,7 @@ class Puppet extends Node2D:
 				return
 			f = got["f"]
 			spr.material = got["mat"]
+			spr.texture = f["tex"]
 		else:
 			f = art.frame(face.x, face.y, list, i)
 		Ink.wear(spr, f["tex"])

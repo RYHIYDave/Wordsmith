@@ -35,7 +35,7 @@ const GRID := """
 uniform sampler2D mask : filter_nearest, repeat_disable;
 varying vec2 px;
 vec2 tile(vec2 p) { return vec2(p.y / 16.0 + p.x / 32.0, p.y / 16.0 - p.x / 32.0) / 2.0; }
-bool on_floor(vec2 w) { return texelFetch(mask, ivec2(floor(w)), 0).r > 0.5; }
+bool on_floor(vec2 w) { ivec2 g = ivec2(floor(w)), s = textureSize(mask, 0); return g.x >= 0 && g.y >= 0 && g.x < s.x && g.y < s.y && texelFetch(mask, g, 0).r > 0.5; }
 """
 const NOISE := """
 float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }

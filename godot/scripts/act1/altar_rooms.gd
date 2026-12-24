@@ -102,7 +102,12 @@ func _ready() -> void:
 	for k in _table:
 		if not (k in ["altar", "brazier", "banner", "gate", "flag", "gate_y", "altar_y"] or str(k).begins_with("front_")):
 			continue
+		# (painted anew: none of the old ones is held)
+		if Things.THINGS_ANEW:
+			continue
 		_frames[k] = (_table[k] as Array).map(func(f): return {"tex": load(AR_DIR + str(f["file"])), "ox": float(f["ox"]), "oy": float(f["oy"]), "w": int(f["w"]), "h": int(f["h"])})
+	if Things.THINGS_ANEW:
+		_frames.merge(Things.gate_frames(), true)
 	_src = JSON.parse_string(FileAccess.get_file_as_string(AR_DIR + "halls.json"))
 	data = {"holds": [], "defs": {}, "power": maxi(1, int(loot.power()))}
 	if seed >= 0:
@@ -440,6 +445,10 @@ func _show(s: Sprite2D, key: String, k: int) -> void:
 	var f: Dictionary = F[k % F.size()]
 	s.texture = f["tex"]
 	s.offset = -Vector2(f["ox"], f["oy"])
+	if f.has("at"):
+		s.region_enabled = true
+		s.region_rect = Rect2(f["at"], Vector2(f["w"], f["h"]))
+		s.material = Things.gate_mat(int(main.map.depth))
 
 
 func _block(x: int, y: int) -> void:
@@ -458,7 +467,8 @@ func _stand(q: Dictionary) -> void:
 	for b in range(0, 3):
 		for a in range(-3, 3):
 			var t := _gt(turned, gx, gy, a, b)
-			if _court_tile(t.x, t.y, ht):
+			# (painted anew, the court is the floor's own paving)
+			if not Things.THINGS_ANEW and _court_tile(t.x, t.y, ht):
 				var fl := _sprite("flag", Vector2(t.x, t.y), 2 if a == -1 or a == 0 else (t.x + t.y) % 2, flats)
 				flats.move_child(fl, 0)
 				# (the Quarry's stone in the day, here in a floor's dark: as dim as the floor round it)
@@ -516,6 +526,9 @@ func _altar_tiles(q: Dictionary) -> Array:
 ## strongholds that you go into to match each of the levels”; “Yes, switch them all on (Recommended)”): the cult's take on its floor's
 ## own building, the floor whose look the level has (`map.depth`); the Wilds' gatehouse where a floor has none of its own.
 func _gate_key(turned: bool) -> String:
+	# (painted anew: one gatehouse for all floors, in each floor's own stone)
+	if Things.THINGS_ANEW:
+		return "gate_y" if turned else "gate"
 	var k := "front_%d%s" % [int(main.map.depth) if main != null and main.map != null else 0, "_y" if turned else ""]
 	if _frames.has(k):
 		return k
@@ -532,7 +545,9 @@ func _gate_show(n: int, k: int) -> void:
 		var x: int = s.get_meta("x")
 		var wide: int = s.get_meta("wide")
 		s.texture = f["tex"]
-		s.region_rect = Rect2(x, 0, wide, int(f["h"]))
+		s.region_rect = Rect2(f.get("at", Vector2.ZERO) + Vector2(x, 0), Vector2(wide, int(f["h"])))
+		if f.has("at"):
+			s.material = Things.gate_mat(int(main.map.depth))
 		s.offset = Vector2(x - float(f["ox"]), -float(f["oy"]) - float(s.get_meta("lift")))
 
 

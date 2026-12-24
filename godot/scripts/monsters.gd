@@ -9,6 +9,8 @@
 ## to the hero (`shoot`, `throw_spear`); and which of a blue pack has its name over it (`speaks`; render.ts drawBars).
 extends Node
 
+## (THE CELL ROW'S TWO PAINTED ANEW: things_anew.gd THINGS_ANEW, off)
+const Things := preload("res://scripts/things_anew.gd")
 const HeadsmanAnew := preload("res://scripts/headsman_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
@@ -36,6 +38,7 @@ const Inkling2 := preload("res://scripts/act2/inkling2.gd")
 const Devil2 := preload("res://scripts/act1/devil2.gd")
 const Spawn2 := preload("res://scripts/act1/spawn2.gd")
 const QuarryCarvers := preload("res://scripts/act1/quarry_carvers.gd")
+const Dunefolk := preload("res://scripts/dunefolk/folk.gd")
 const Monster := preload("res://scripts/monster.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Arrow := preload("res://scripts/arrow.gd")
@@ -81,6 +84,9 @@ func decoy_for(m):
 	var best = null
 	var bd := INF
 	for d in decoys:
+		# (THE TINKERER'S TURRETS, coming down: only those it caught the eye of as it landed; a boss never)
+		if d.has("turret") and (m.boss or not (d["only"] as Array).has(m)):
+			continue
 		var dist: float = m.world.distance_to(Vector2(d["x"], d["y"]))
 		if float(d["t"]) > 0.0 and dist <= float(d["r"]) + m.r and dist < bd:
 			best = d
@@ -89,6 +95,8 @@ func decoy_for(m):
 ## (the game itself, main.gd: what of a floor's own a kind's rules reach for, the Masque's clock)
 var main = null
 var list: Array[Monster] = []
+## (HORDES, horde.gd: the floor's crowds; null with the switch off)
+var horde = null
 ## (shot mode: how many times each move was made)
 var used := {}
 var _defs := {}
@@ -353,7 +361,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 			foremen.append(m0)
 			continue
 		# (FLOOR 6 LONGER: the foreman's and the terrace boss's hooks, act1/quarry_carvers.gd FOREMAN, TERRACE_BOSS)
-		var m: Dictionary = QuarryCarvers.dress(m0, path, data["defs"])
+		# (THE DESERT, its open dunes and its slot canyon: their own monsters in their stand-ins' places, behind its switch: dunefolk/folk.gd)
+		var m: Dictionary = Dunefolk.dress(QuarryCarvers.dress(m0, path, data["defs"]), path, data["defs"])
 		var figure: String = m["figure"]
 		# (FLOOR 2 LONGER, THE CELL ROW: its two figures' lists are the row's own: assets/cellrow/lists.json)
 		if not info.has(figure) and Monster.CELL_ROW_FIGURES.has(figure):
@@ -382,8 +391,11 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 		if drawn != figure and not info.has(drawn) and info.has(figure):
 			# (the centipede's lists the crawler's and its climb: Crawler.lists_of)
 			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else (redrawn_lists(drawn) if redrawn_lists(drawn) != null else info[figure])
+		if not _figures.has(figure) and Dunefolk.is_one(figure):
+			_figures[figure] = BakedFigure.new(Dunefolk.dir_of(figure), figure, Dunefolk.info(), false, true)
 		if not _figures.has(figure):
-			_figures[figure] = BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
+			var anew = Things.figure(BakedFigure, drawn, info)
+			_figures[figure] = anew if anew != null else BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
 			# (floor 4's boss as the giant it arrives as, behind its switch: amalgam.gd AMALGAM_GIANT)
 			if figure == "amalgam" and load("res://scripts/amalgam.gd").AMALGAM_GIANT:
 				_figures[figure] = load("res://scripts/amalgam_ink.gd").new()
@@ -423,6 +435,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 
 func _process(dt: float) -> void:
 	_run_later(dt)
+	if horde != null:
+		horde.tick(dt)
 	if Monster.CREST_FEW == 1 or Monster.CREST_FEW == 2:
 		_crests()
 	_fetch_lairs()
@@ -441,6 +455,10 @@ func _process(dt: float) -> void:
 	var dark = perils.look if perils != null else null
 	for m in list:
 		if is_instance_valid(m):
+			# (HORDES: one asleep out of his sight steps every sixth frame: it only waits, and hundreds of them cost more than any crowd)
+			if horde != null and m.state == "sleep" and horde.lets_lie(m):
+				standing.append(m)
+				continue
 			m.step(dt, hero)
 			standing.append(m)
 			# (what its picture gives off lights the floor round it: render.ts light, monsterLit)
@@ -678,15 +696,32 @@ func _shock_beat(dt: float) -> void:
 
 ## BURNING AND POISON BITE, twice a second (game.ts updateDots): what burns takes half its burning a second, what is poisoned
 ## half its poison a second; neither flashes it.
+var _dot_odd := false
+var _burn_sum := 0.0
 func _dots(dt: float) -> void:
 	_dot_t -= dt
 	if _dot_t > 0.0:
 		return
 	_dot_t += 0.5
+	# (THE DEMON: one Burn number an enemy a second, both halves of it: heroes/demon.gd)
+	var whole: bool = hero != null and is_instance_valid(hero) and hero.cls == "demon"
+	# (and with more than six of them burning, one number for them all, over the far edge of his ring)
+	var crowd: bool = whole and hero.kit != null and hero.kit.crowded()
+	_dot_odd = not _dot_odd
 	for m in list:
 		if not is_instance_valid(m) or m.dead or SceneSafe.sets_aside(m):
 			continue
-		if m.burn_t > 0.0:
+		if whole:
+			m.burn_owed += m.burn_dps * 0.5 if m.burn_t > 0.0 else 0.0
+			if m.burn_owed > 0.0 and (_dot_odd or m.burn_t <= 0.0 or m.burn_owed >= m.life):
+				var owed: float = maxf(1.0, roundf(m.burn_owed))
+				m.burn_owed = 0.0
+				m.hush = crowd
+				m.hushed = 0.0
+				m.damage(owed, "fire", false, false, [], false, true)
+				m.hush = false
+				_burn_sum += m.hushed
+		elif m.burn_t > 0.0:
 			m.damage(maxf(1.0, roundf(m.burn_dps * 0.5)), "fire", false, false, [], false, true)
 		if not m.dead and m.poison_t > 0.0 and m.poison_dps > 0.0:
 			var tick := maxf(1.0, roundf(m.poison_dps * 0.5))
@@ -712,6 +747,9 @@ func _dots(dt: float) -> void:
 			m.damage(maxf(1.0, roundf(m.hell_dps * 0.5)), "fire", false, false, [], false, true, m.last_skill)
 		if not m.dead and m.curse_t > 0.0 and m.curse_dps > 0.0:
 			m.damage(maxf(1.0, roundf(m.curse_dps * 0.5)), "phys", false, false, [], false, true, m.last_skill)
+	if _burn_sum > 0.0 and whole and (_dot_odd or not crowd):
+		hero.kit.tell_burn(_burn_sum)
+		_burn_sum = 0.0
 	# (and what burns and poisons the hero, on the same clock)
 	if hero != null and is_instance_valid(hero):
 		hero.dots()
@@ -876,15 +914,15 @@ func wake(m: Monster) -> void:
 	# (THE CHAINED RARE: nothing wakes him while his chains hold: chained_rare.gd)
 	if m.chained == 1:
 		return
-	var voice: String = Monster.VOICE.get(m.kind, "")
+	var voice: String = Monster.CityTwo.voice(m.kind, Monster.VOICE.get(m.kind, ""))
 	if m.h2 != null and m.h2.has_method("wake_voice"):
 		# (one with a voice of his own: headsman_fight.gd)
 		m.h2.wake_voice(m)
 	elif m.boss and m.kind == "moth" and Anew.on("moth"):
 		# (the Moth painted anew wakes without a sound: her scream as she dies is the first she ever makes)
 		pass
-	elif m.boss and Anew.new_fight(m) and _staged(m):
-		# (NO ROAR AT THE DOOR, the new fights only: a boss who has an entrance wakes without one: its own sounds begin it, boss_cine.gd. Fought again
+	elif m.boss and _staged(m):
+		# (NO ROAR AT THE DOOR: a boss who has an entrance wakes without one: its own sounds begin it, boss_cine.gd. Fought again
 		# after a fall, with no entrance, the common roar is not heard either: his line and the music begin the fight; a voice of his own is)
 		pass
 	elif m.boss and Monster.BOSS_VOICE.has(m.kind):
@@ -1070,14 +1108,50 @@ static var shut_same_diff := 0
 static var shut_same_yes := 0
 
 
+## THE FRAME MADE LIGHTER (docs/audit/2026-12-23/frame/NUMBERS.md): the rooms that shut one in now (their door shut, he outside), worked out again
+## only when he has moved or a door has been set; and each monster's answer kept while it stands where it stood and those rooms are
+## the same. The melds' rules ask it of every monster of the floor five times a frame. (`--only=shutsame` asks both ways.)
 func _shut_fast(m) -> bool:
-	for e in _shut_doors():
-		if int(e[0]["want"]) != 0:
-			continue
-		var fr: Dictionary = e[1]
-		if FloorMap.in_room(fr, m.world) and not FloorMap.in_room(fr, hero.world):
+	var doors := _shut_doors()
+	if _in_doors != FloorMap.doors_set or _in_hero != hero.world or not is_same(_in_list, doors):
+		_in_doors = FloorMap.doors_set
+		_in_hero = hero.world
+		_in_list = doors
+		var now: Array = []
+		for e in doors:
+			if int(e[0]["want"]) == 0 and not (e[1] as Dictionary).is_empty() and not FloorMap.in_room(e[1], hero.world):
+				now.append(e[1])
+		var same := now.size() == _in_rooms.size()
+		for i in now.size():
+			same = same and is_same(now[i], _in_rooms[i])
+		if not same:
+			_in_rooms = now
+			_in_no += 1
+	if _in_rooms.is_empty():
+		return false
+	var it := m as Monster
+	if it == null:
+		return _in_any(m.world)
+	if it.shut_no != _in_no or it.shut_at != it.world:
+		it.shut_no = _in_no
+		it.shut_at = it.world
+		it.shut_is = _in_any(it.world)
+	return it.shut_is
+
+
+func _in_any(at: Vector2) -> bool:
+	for r in _in_rooms:
+		if FloorMap.in_room(r, at):
 			return true
 	return false
+
+
+var _in_doors := -1
+var _in_hero := Vector2.INF
+var _in_list: Array = []
+var _in_rooms: Array = []
+## (which set of rooms it is: every set of every floor its own number)
+static var _in_no := 0
 
 
 func _shut_slow(m) -> bool:
@@ -1366,7 +1440,7 @@ func fresh_plain(kind: String) -> Dictionary:
 ## A baked figure by its name (loaded the first time it is wanted), or null: the King's Hush at his side, drawn by its mark.
 func figure_of(figure: String):
 	if not _figures.has(figure):
-		if not FileAccess.file_exists("%s/%s.json" % [_figures_dir, figure]):
+		if not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [_figures_dir, figure]):
 			return null
 		if Anew.whose(figure) != "":
 			_info[figure] = Anew.lists_of(figure)
@@ -1378,7 +1452,7 @@ func figure_of(figure: String):
 ## name (the palace guard's partisan thrown, his sword drawn: pguard_2).
 func look_to(m: Monster, figure: String) -> void:
 	if not _figures.has(figure):
-		if not FileAccess.file_exists("%s/%s.json" % [_figures_dir, figure]):
+		if not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [_figures_dir, figure]):
 			return
 		if Anew.whose(figure) != "":
 			_info[figure] = Anew.lists_of(figure)
@@ -1603,13 +1677,19 @@ func _fly(dt: float) -> void:
 ## Amalgamation: a boss is not jostled by the small fry about him, the other gives way the whole way; and a monster is held off
 ## the hero by four fifths of its own radius and his, so that the hero can be dragged to a maw 1.15 before a body 1.1 round.)
 func _part() -> void:
+	# (THE DEMON: On All Fours, running he goes through them and pushes none aside: heroes/demon.gd)
+	var through: bool = hero != null and is_instance_valid(hero) and hero.cls == "demon" and hero.kit != null and hero.kit.runs_through()
+	# (HORDES: the rabble keep apart by their own grid: horde.gd push)
+	var list: Array[Monster] = self.list
+	if horde != null and horde.n > 0:
+		list = list.filter(func(m: Monster) -> bool: return not m.rabble)
 	for i in list.size():
 		var a := list[i]
 		# (nor one up in the air or under the lip, floors 6 to 8's: it neither jostles nor is jostled, nor is held off the hero)
 		if a.dead or a.state == "sleep" or a.state == "rise" or Monster.Act1.away(a):
 			continue
 		# (FLOOR 6 LONGER, THE CARVERS' FLOOR: a half-cut golem held in the wall gives way to nothing, as a boss to his small fry)
-		if hero != null and hero.alive and a.carvers != "held":
+		if hero != null and hero.alive and a.carvers != "held" and not through:
 			var h: Vector2 = a.world - hero.world
 			var hl := h.length()
 			var hneed := a.r * 0.8 + HERO_R

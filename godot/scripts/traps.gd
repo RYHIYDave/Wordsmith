@@ -150,7 +150,9 @@ func _spikes(z: Dictionary, s: Dictionary, T: Dictionary) -> void:
 		return
 	if not z["hit"].has(-1) and hero.alive and hero._act != "lunge" and hero._invuln <= 0.0 and _on(s, hero.world):
 		z["hit"].append(-1)
+		hero.trap_by = "a spike trap"
 		hero.hurt(hero.max_life * SPIKE["share"], true)
+		hero.trap_by = ""
 	for m in monsters.list:
 		if not is_instance_valid(m) or m.dead or m.kind == "bat" or m.boss or z["hit"].has(m.get_instance_id()) or not _on(s, m.world):
 			continue
@@ -202,7 +204,9 @@ func _fly(dt: float) -> void:
 		var p: Vector2 = d["pos"]
 		var gone: bool = d["left"] <= 0.0 or not map.open_at(floori(p.x), floori(p.y))
 		if not gone and hero.alive and hero._act != "lunge" and p.distance_to(hero.world) <= DART["r"] + HERO_R:
+			hero.trap_by = "a dart trap"
 			hero.hurt(hero.max_life * DART["share"], true)
+			hero.trap_by = ""
 			gone = true
 		if gone:
 			d["node"].queue_free()

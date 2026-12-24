@@ -15,6 +15,8 @@
 ## the game draws it, her figure coming apart where she was and together where she comes out (hero.gd warp_out, phase_in).
 extends "res://scripts/heroes/kit.gd"
 
+const TalentsTrue := preload("res://scripts/talents_true.gd")
+
 ## (her orbs: game.ts orbs, {id, x, y, t, life, next, waves, skill, frac, element})
 var orbs: Array = []
 var _next_id := 0
@@ -453,7 +455,7 @@ func _step_tree(dt: float) -> void:
 				h._tell({"t": "arc", "x0": best.world.x, "y0": best.world.y, "x1": best.world.x, "y1": best.world.y, "sky": true})
 				h.sfx.play("thunder", linear_to_db(0.5))
 				best.shock_mark(float(_TT()["shockSecs"]))
-				best.damage(h.side(best, h.talent_hit("lightning", float(T["share"]))), "lightning", false, false, [], false, false, -1)
+				best.damage(h.side(best, TalentsTrue.mage_hit(h, "lightning", float(T["share"]))), "lightning", false, false, [], false, false, -1)
 				_storm_t = float(T["every"])
 			else:
 				_storm_t = 0.3
@@ -481,12 +483,12 @@ func _step_tree(dt: float) -> void:
 
 
 ## (Charged) Her next hit lets the charge go: a bolt from the one struck, leaping between up to five.
-func release_charge(m, at: Vector2) -> void:
+func release_charge(m, at: Vector2, i := 0) -> void:
 	if charge < 1.0 or not h.has("charged") or h.monsters == null:
 		return
 	var C: Dictionary = _TT()["charged2"]
 	charge = 0.0
-	var hit: float = h.talent_hit("lightning", float(C["share"]))
+	var hit: float = TalentsTrue.mage_hit(h, "lightning", float(C["share"]), i)
 	var done: Array = [m]
 	var p := at
 	h._tell({"t": "arc", "x0": at.x, "y0": at.y, "x1": at.x, "y1": at.y, "sky": true})
@@ -536,7 +538,7 @@ func _talent_warp(x0: Vector2, x1: Vector2) -> void:
 		var d := 0.0
 		while d <= len + 0.01:
 			var at := x0 + (x1 - x0) * (d / maxf(0.01, len))
-			h.wakes.add_patch(-1, "burn", at, float(F["r"]), float(F["secs"]), h.talent_hit("fire", float(F["share"])), "fire")
+			h.wakes.add_patch(-1, "burn", at, float(F["r"]), float(F["secs"]), TalentsTrue.mage_hit(h, "fire", float(F["share"])), "fire")
 			d += float(F["every"])
 	if h.has("stormwarp") and h.monsters != null:
 		var S: Dictionary = T["stormWarp"]
@@ -545,7 +547,7 @@ func _talent_warp(x0: Vector2, x1: Vector2) -> void:
 		for m in near.slice(0, int(S["n"])):
 			h._tell({"t": "arc", "x0": m.world.x, "y0": m.world.y, "x1": m.world.x, "y1": m.world.y, "sky": true})
 			m.shock_mark(float(T["shockSecs"]))
-			m.damage(h.side(m, h.talent_hit("lightning", float(S["share"]), 2), 2), "lightning", false, false, [], false, false, 2)
+			m.damage(h.side(m, TalentsTrue.mage_hit(h, "lightning", float(S["share"]), -1, 2), 2), "lightning", false, false, [], false, false, 2)
 		if not near.is_empty():
 			h.sfx.play("thunder", linear_to_db(0.7))
 
@@ -559,7 +561,7 @@ func on_kill(m) -> void:
 		var near: Array = h.monsters.list.filter(func(o): return is_instance_valid(o) and not o.dead and o != m and not h.monsters.shut_in(o) and o.world.distance_to(at) <= float(O["reach"]))
 		near.sort_custom(func(a, b): return a.world.distance_to(at) < b.world.distance_to(at))
 		near = near.slice(0, int(O["n"]))
-		var jolt: float = h.talent_hit("lightning", float(O["share"]))
+		var jolt: float = TalentsTrue.mage_hit(h, "lightning", TalentsTrue.OVERLOAD if TalentsTrue.TALENTS_TRUE else float(O["share"]))
 		for o in near:
 			h._tell({"t": "arc", "x0": at.x, "y0": at.y, "x1": o.world.x, "y1": o.world.y})
 			# (SHOCK, words.gd: Overload passes on the real Shock, bolts and all, for a Shock's whole time: the dead one's own, or,
@@ -665,11 +667,11 @@ func _step_aura(dt: float, town: bool) -> void:
 		if not is_instance_valid(m) or m.dead or m.state == "sleep" or h.monsters.shut_in(m) or m.world.distance_to(h.world) > float(A["r"]) + m.r:
 			continue
 		if kind == "fire":
-			m.damage(h.side(m, h.talent_hit("fire", float(A["burn"]) * 0.5)), "fire", false, false, [], false, true, -1)
+			m.damage(h.side(m, TalentsTrue.mage_hit(h, "fire", float(A["burn"]) * 0.5)), "fire", false, false, [], false, true, -1)
 		elif kind == "lightning":
 			h._tell({"t": "arc", "x0": h.world.x, "y0": h.world.y, "x1": m.world.x, "y1": m.world.y})
 			m.shock_mark(float(_TT()["shockSecs"]))
-			m.damage(h.side(m, h.talent_hit("lightning", float(A["bolt"]))), "lightning", false, false, [], false, false, -1)
+			m.damage(h.side(m, TalentsTrue.mage_hit(h, "lightning", float(A["bolt"]))), "lightning", false, false, [], false, false, -1)
 		else:
 			m.chill = maxf(m.chill if m.chill_t > 0.0 else 0.0, float(A["chill"]))
 			m.chill_t = maxf(m.chill_t, 0.7)

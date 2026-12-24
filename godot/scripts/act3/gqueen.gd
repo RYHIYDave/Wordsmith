@@ -377,7 +377,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				return
 			var live := 0
 			for o in m.mgr.list:
-				if is_instance_valid(o) and not o.dead and o.kind == "reflection":
+				# (THE CROWDS, horde.gd: the floor's own hundreds of them are not hers, and she would never call one)
+				if is_instance_valid(o) and not o.dead and o.kind == "reflection" and (not preload("res://scripts/horde.gd").HORDES or o.has_meta("hers")):
 					live += 1
 			var n := mini(phase_of(m) + 1, MOST - live)
 			for i in n:
@@ -387,6 +388,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					continue
 				c.h2.step_out_at(g[0], g[1])
 				c.h2.a1["out_done"] = 1
+				c.set_meta("hers", true)
 				c.state = "chase"
 				c.xp = 0
 		"gqueen:shatter":

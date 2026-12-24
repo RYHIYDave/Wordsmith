@@ -15,6 +15,7 @@ const A1 := preload("res://scripts/act1/act1.gd")
 const FH := preload("res://scripts/act2/fieldhand.gd")
 const CT := preload("res://scripts/act2/carter.gd")
 const CitySmall := preload("res://scripts/city_small.gd")
+const CityTwo := preload("res://scripts/city_two.gd")
 
 const FLAME: Array[Color] = [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0")]
 const DUST: Array[Color] = [Color("#8a8472"), Color("#aaa48e"), Color("#c6bfa8")]
@@ -105,8 +106,14 @@ static func draw(P, p: Dictionary) -> void:
 			var T: float = src.h2.act["t"]
 			if T >= float(D["warn"][0]):
 				var o := _warn_from(src, src.h2.act["hand"])
+				if CityTwo.CITY_TWO_ANEW:
+					CityTwo.lash_warn(P, _spots(o, src.face), minf(1.0, (T - float(D["warn"][0])) / (float(D["cracks"][0]) - float(D["warn"][0]))), T - float(D["cracks"][0]), D["cracks"], float(D["r"]))
+					return
 				_lashes_warn(P, o, src.face, minf(1.0, (T - float(D["warn"][0])) / (float(D["cracks"][0]) - float(D["warn"][0]))))
 		"carter:crack":
+			if CityTwo.CITY_TWO_ANEW:
+				CityTwo.lash_cut(P, Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), t, CRACK_FOR)
+				return
 			_lash_crack(P, float(p["x"]), float(p["y"]), t)
 		"carter:drag":
 			if src != null and is_instance_valid(src) and src.h2 != null and int(src.h2.a1.get("grab", 0)) != 0:

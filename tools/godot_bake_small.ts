@@ -35,8 +35,10 @@ function bake(k: string): void {
   const pics: Shown[] = [], had = new Map<string, number>(), at: number[] = [], by: Record<string, number> = {}, got = new Map<string, number>();
   names.forEach((m, l) => {
     const c = clips[m];
-    for (let v = 0; v < 8; v++) for (let i = 0; i < c.frames; i++) {
-      const i0 = c.hold ? i - (i % c.hold(i)) : i, v0 = c.one ? 0 : v, key = `${m},${v0},${i0}`;
+    for (let v = 0; v < 8; v++) for (let i = 0, i0 = 0; i < c.frames; i++) {
+      // (a picture held is never one from before the last one shown)
+      i0 = Math.max(i0, c.hold ? i - (i % c.hold(i)) : i);
+      const v0 = c.one ? 0 : v, key = `${m},${v0},${i0}`;
       let n = got.get(key);
       if (n === undefined) {
         const p = crop(paint(c.draw(i0, v0), v0)), s = `${p.w},${p.x},${p.y},${Buffer.from(p.d).toString('latin1')}`;

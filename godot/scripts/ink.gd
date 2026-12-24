@@ -87,7 +87,20 @@ class Loader extends ResourceFormatLoader:
 		var each := b.decode_u32(12)
 		var n := b.decode_u32(16)
 		var at := 52 + n * 4
-		var dots := b.slice(at).decompress(w * h * each, FileAccess.COMPRESSION_ZSTD)
+		if each == 4:
+			# (a sheet kept in all its colours, tools/pack_pictures.py whole: a picture as any other, with no list)
+			var img := Image.new()
+			if img.load_webp_from_buffer(b.slice(at)) != OK or img.get_width() != w or img.get_height() != h:
+				return ERR_FILE_CORRUPT
+			return ImageTexture.create_from_image(img)
+		var dots: PackedByteArray
+		if each > 256:
+			# (ONE BODY, SEVEN WEAPONS: its dots lie in a file with those of the other weapons' sheets of its name: pack_pictures.py `sets`)
+			each -= 256
+			var off := b.decode_u64(at + 16)
+			dots = FileAccess.get_file_as_bytes(p.get_base_dir().path_join(b.slice(at + 32).get_string_from_utf8())).decompress(b.decode_u64(at + 24), FileAccess.COMPRESSION_ZSTD).slice(off, off + w * h * each)
+		else:
+			dots = b.slice(at).decompress(w * h * each, FileAccess.COMPRESSION_ZSTD)
 		if dots.size() != w * h * each:
 			return ERR_FILE_CORRUPT
 		var tex := ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_LA8 if each == 2 else Image.FORMAT_L8, dots))
@@ -110,6 +123,27 @@ static func list_beside(png: String) -> Texture2D:
 		img.crop(img.get_width(), 1)
 	var cols := img.get_data()
 	return Loader.list_of(cols.hex_encode().md5_text(), cols)
+
+
+## THE LONG LISTS THAT GO WITH THE FIGURES (their .json: which picture of a sheet is which), packed as the game is built (tools/pack_pictures.py `lists`): a fifth
+## of the room on the disk, word for word the same. Whoever reads one asks here, by the .json's own name, and need not know which of the two is in the app.
+static func words(json: String) -> String:
+	if not FileAccess.file_exists(json) and FileAccess.file_exists(_packed_words(json)):
+		var b := FileAccess.get_file_as_bytes(_packed_words(json))
+		if b.decode_u32(0) > 0:
+			return b.slice(4).decompress(b.decode_u32(0), FileAccess.COMPRESSION_ZSTD).get_string_from_utf8()
+		# (one of a body's, packed together: how far in, how long, in which file)
+		var all := FileAccess.get_file_as_bytes(_packed_words(json).get_base_dir().path_join(b.slice(12).get_string_from_utf8()))
+		return all.slice(4).decompress(all.decode_u32(0), FileAccess.COMPRESSION_ZSTD).slice(b.decode_u32(4), b.decode_u32(4) + b.decode_u32(8)).get_string_from_utf8()
+	return FileAccess.get_file_as_string(json)
+
+
+static func words_here(json: String) -> bool:
+	return FileAccess.file_exists(json) or FileAccess.file_exists(_packed_words(json))
+
+
+static func _packed_words(json: String) -> String:
+	return json.replace("res://assets/", "res://assets/ink/") + ".zst"
 
 
 ## Such a sheet told of its list.
@@ -257,6 +291,28 @@ static func dress(node: CanvasItem, tex: Texture2D) -> void:
 	node.material = over(m, l)
 
 
+## `node` laid over the figure `sp` shows. A figure whose sheet is a byte a dot and whose colours stand in its own material
+## (dunefolk/ink.gd "figure", act1/dead2.gd "dead2"; the list's first colour clear: the salt flat's, the cult and the prison's dead anew) is read through that list: without it
+## the whole box of the picture takes the colour.
+static func wear_like(node: Sprite2D, sp: Sprite2D) -> void:
+	var M: ShaderMaterial = sp.material as ShaderMaterial
+	if M == null or sp.texture == null or not (M.has_meta("figure") or M.has_meta("dead2")):
+		wear(node, sp.texture)
+		return
+	var l: Texture2D = M.get_shader_parameter("pal")
+	if l != null and not l.has_meta(&"ink_clear"):
+		l.set_meta(&"ink_clear", l.get_image().get_pixel(0, 0).a < 0.01)
+	if l == null or not l.get_meta(&"ink_clear"):
+		wear(node, sp.texture)
+		return
+	node.texture = sp.texture
+	var m: ShaderMaterial = node.material as ShaderMaterial
+	if m != null and m.has_meta(&"ink_of") and int(m.get_meta(&"ink_of")) == l.get_instance_id():
+		return
+	any = true
+	node.material = over(base(m) if m != null and m.has_meta(&"ink_ours") else m, l)
+
+
 ## The material `m` (null: none) as list `l` wears it, one for all who show it while any does.
 static func over(m: ShaderMaterial, l: Texture2D) -> ShaderMaterial:
 	var key := StringName(("ink_over_%d" % (m.get_instance_id() if m != null else 0)).replace("-", "m"))
@@ -285,7 +341,7 @@ static func over(m: ShaderMaterial, l: Texture2D) -> ShaderMaterial:
 # --- drawn by hand among other things ---
 
 ## A node that draws by hand draws many sheets, and pictures that are not packed, under one material: which list a sheet's dots are of is
-## known by the sheet's size (ink_where: a table of 64 x 64, a size's place in it (31 w + h) mod 4096; there w - 1 and h - 1, twelve bits
+## known by the sheet's size (ink_where: a table of 64 x 64, a size's place in it (31 w + h) mod 4096, or, that one taken, the next; there w - 1 and h - 1, twelve bits
 ## each, and the list's row + 1), the lists one under another (ink_lists). A picture of a size not in the table is drawn as ever.
 const ROWS := 128
 const AMONG := "shader_type canvas_item;
@@ -299,9 +355,13 @@ void vertex() {
 void fragment() {
 	ivec2 ink_s = textureSize(TEXTURE, 0);
 	int ink_k = (ink_s.x * 31 + ink_s.y) & 4095;
-	ivec4 ink_e = ivec4(texelFetch(ink_where, ivec2(ink_k & 63, ink_k >> 6), 0) * 255.0 + 0.5);
-	if (ink_e.a > 0 && ink_e.r + ((ink_e.b & 15) << 8) + 1 == ink_s.x && ink_e.g + ((ink_e.b >> 4) << 8) + 1 == ink_s.y) {
-		COLOR = texelFetch(ink_lists, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), ink_e.a - 1), 0) * ink_own;
+	for (int ink_i = 0; ink_i < 2; ink_i++) {
+		ivec4 ink_e = ivec4(texelFetch(ink_where, ivec2(ink_k & 63, ink_k >> 6), 0) * 255.0 + 0.5);
+		if (ink_e.a > 0 && ink_e.r + ((ink_e.b & 15) << 8) + 1 == ink_s.x && ink_e.g + ((ink_e.b >> 4) << 8) + 1 == ink_s.y) {
+			COLOR = texelFetch(ink_lists, ivec2(int(textureLod(TEXTURE, UV, 0.0).r * 255.0 + 0.5), ink_e.a - 1), 0) * ink_own;
+			break;
+		}
+		ink_k = (ink_k + 1) & 4095;
 	}
 }
 "
@@ -321,7 +381,7 @@ static func among(node: CanvasItem, tex: Texture2D, kind := &"fx") -> void:
 		var z := s.get_width() * 8192 + s.get_height()
 		if _sets.has(kind) and _sets[kind]["sizes"].has(z):
 			var T: Dictionary = _sets[kind]
-			var j := (s.get_width() * 31 + s.get_height()) & 4095
+			var j := _slot(T, z)
 			T["sizes"].erase(z)
 			T["taken"].erase(j)
 			(T["where"] as Image).set_pixel(j & 63, j >> 6, Color(0, 0, 0, 0))
@@ -348,9 +408,12 @@ static func among(node: CanvasItem, tex: Texture2D, kind := &"fx") -> void:
 			S["rows"][id] = row
 			(S["lists"] as Image).blit_rect(l.get_image(), Rect2i(0, 0, 256, 1), Vector2i(0, row))
 			S["lists_tex"].update(S["lists"])
-		var k := (w * 31 + h) & 4095
+		var k := _slot(S, size)
 		if S["taken"].has(k) and S["taken"][k] != size:
-			push_error("ink.gd: two sheets' sizes fall on one place (%d x %d)" % [w, h])
+			# (both its places others': the one there gives way, and is told again as it is next drawn. Only two such in one frame would show)
+			S["sizes"].erase(S["taken"][k])
+			if kind == &"fx":
+				push_error("ink.gd: three of the floor's effects' sizes fall on one place (%d x %d)" % [w, h])
 		elif S["sizes"].has(size) and kind == &"fx":
 			push_error("ink.gd: two of the floor's effects have one size and two lists (%d x %d)" % [w, h])
 		S["taken"][k] = size
@@ -365,6 +428,17 @@ static func among(node: CanvasItem, tex: Texture2D, kind := &"fx") -> void:
 		node.material = S["added"]
 	else:
 		push_error("ink.gd: %s draws a packed sheet by hand through a material of its own" % node.name)
+
+
+## The place of a size (w * 8192 + h) in a set's table: where it is; else the first of its two that is free; else the first.
+static func _slot(S: Dictionary, size: int) -> int:
+	var k := ((size >> 13) * 31 + (size & 8191)) & 4095
+	var k2 := (k + 1) & 4095
+	if S["taken"].get(k, -1) == size:
+		return k
+	if S["taken"].get(k2, -1) == size:
+		return k2
+	return k2 if S["taken"].has(k) and not S["taken"].has(k2) else k
 
 
 static func _new_set(kind: StringName, was := {}) -> void:
@@ -432,7 +506,7 @@ static func unread(root: Node, out := []) -> Array:
 		if looks_up(n.material):
 			pass
 		elif n.material == null or not n.material.has_meta(&"ink_of") or int(n.material.get_meta(&"ink_of")) != l.get_instance_id():
-			out.append("%s under %s (%s)" % [root.name, root.get_parent().name, root.get_parent().get_script().resource_path if root.get_parent().get_script() != null else "no script"])
+			out.append("%s under %s (%s) shows %s" % [root.name, root.get_parent().name, root.get_parent().get_script().resource_path if root.get_parent().get_script() != null else "no script", sheet_of(root.texture).resource_path.get_file()])
 	for c in root.get_children():
 		unread(c, out)
 	return out

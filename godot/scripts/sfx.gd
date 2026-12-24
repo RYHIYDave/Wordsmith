@@ -50,8 +50,9 @@ var amb_near := {}
 ## A LIMITER ON EVERYTHING (the web game's, engine/audio.ts: "the compressor works as a limiter"; the launch audit's sound part, its
 ## ten worst's 4: a crowded fight went to full scale 471 times in 27 s on floor 2, 1,105 on floor 12). Godot's hard limiter on the
 ## Master bus, last of its effects: nothing below its ceiling is touched (no gain before it), so quiet play sounds as it did; a
-## pile-up over the ceiling is held under it, not clipped. LIVE.
-const LIMITER := {"ceiling_db": -0.3, "release": 0.1}
+## pile-up over the ceiling is held under it, not clipped. LIVE. (The ceiling 1 dB under full, not 0.3: held at 0.3, three
+## loud fights still touched full, 0.0 to -0.1 dB between one sample and the next; at 1.0, -0.2 to -0.8. Measured 23 Dec 2026.)
+const LIMITER := {"ceiling_db": -1.0, "release": 0.1}
 
 
 ## (the limiter put on Master once; idempotent)
@@ -199,6 +200,65 @@ var _same_last := {}
 var asked := 0
 
 
+## A CROWD'S BLOWS TOLD APART (`--crowdblows=1`, off; on with the heroes' rows of the test page): of the blows that land and the falls they bring within
+## 60 ms, whatever each is called, three are heard, the second and the third each 3 dB lower than the one before; the rest are struck out.
+static var CROWD_BLOWS := false
+const BLOW := ["hit", "jab", "kick", "heavyKick", "haymaker", "crit", "fire", "frost", "zap", "poison", "shatter", "monster_die", "nc_dead_strike", "as_knife_in", "cn_ball_blow", "gl_disc_hit", "cl_round_hit", "ss_hit"]
+const BLOW_GAP := 0.06
+const BLOWS := 3
+var _blow_at: Array = []
+## (for the checks: how many were struck out)
+var struck_out := 0
+## THE THREE BRIGHTEST, DULLED, on with the same switch: a hero's ice, his bow drawn and the Demon's rake carried 43, 61 and 84 of a hundred parts of what lay over 3,000 Hz in their
+## heroes' films (docs/audit/2026-12-24/heroes-join/sounds.json): heard through a filter that takes the top off, nothing else of the mix touched.
+const DULL := ["frost", "bowDraw", "rake"]
+const DULL_AT := 2200.0
+## THE CROWD'S OWN VOICES (one woken, hurt, fallen: bones and bats are eight parts in ten above 3 kHz, and seventeen of them made a hiss of it): with the same switch one in
+## VOICE_GAP seconds at most, VOICE_LESS dB lower, through the same filter. A boss's, and a hero's, are left alone.
+const VOICE_GAP := 0.11
+const VOICE_LESS := 4.0
+const STRIKE_GAP := 0.16
+var _voice_at := -1e9
+var _strike_at := -1e9
+
+
+const VOICED := ["bat", "bones", "book", "bug", "cult", "deer", "devil", "flesh", "hound", "hshape", "hushed", "ink", "leech", "moth", "order", "rat", "rshade", "spirit", "stone", "swan",
+	"vulture", "watch", "wolf"]
+
+
+static func _voice(name: String) -> bool:
+	return name.get_slice("_", 1) in ["hurt", "aggro", "death"] and name.get_slice("_", 0) in VOICED
+
+
+static func _dull_bus() -> StringName:
+	if AudioServer.get_bus_index(&"Dulled") < 0:
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, &"Dulled")
+		AudioServer.set_bus_send(i, &"Effects")
+		var f := AudioEffectLowPassFilter.new()
+		f.cutoff_hz = DULL_AT
+		f.db = AudioEffectFilter.FILTER_12DB
+		AudioServer.add_bus_effect(i, f)
+	return &"Dulled"
+
+
+## How much lower this one is heard; INF: not at all.
+func _of_crowd(name: String) -> float:
+	if not (name in BLOW or name.ends_with("_death")) or name.begins_with("boss"):
+		return 0.0
+	_blow_at = _blow_at.filter(func(t): return _clock - t < BLOW_GAP)
+	if _blow_at.size() >= BLOWS:
+		struck_out += 1
+		return INF
+	_blow_at.append(_clock)
+	return 3.0 * (_blow_at.size() - 1)
+
+
+## (a film's list of what was played, [second, name, file, dB, pitch]: null, none is kept)
+var told = null
+
+
 ## A FIGHT'S OWN MIX, one table for whichever new fight is on: laid by its boss as he begins and taken away after him (headsman_fight.gd MIX, act2/crier_fight.gd
 ## UNDER, act2/ph_hall.gd OTHERS): a sound's name -> [another's in its place, or "" its own; decibels more; heard once only; nothing of it above so many Hz; at just these decibels, whatever was asked; not again within so many seconds], or null: not heard. A name that
 ## ends in "_" is all whose names begin so. Empty, everything as ever. (The hero's steps under the Stag and the Chained One: fight_mix.gd.)
@@ -259,6 +319,24 @@ func play(name: String, volume_db := 0.0) -> void:
 		return
 	if _clock - float(_same_last.get(name, -1e9)) < SAME_GAP:
 		return
+	# (and their strikes, bones on bones and bats: as bright, and more often)
+	if CROWD_BLOWS and name.begins_with("atk"):
+		if _clock - _strike_at < STRIKE_GAP:
+			struck_out += 1
+			return
+		_strike_at = _clock
+		volume_db -= VOICE_LESS
+	if CROWD_BLOWS and _voice(name):
+		if _clock - _voice_at < VOICE_GAP:
+			struck_out += 1
+			return
+		_voice_at = _clock
+		volume_db -= VOICE_LESS
+	if CROWD_BLOWS:
+		var less := _of_crowd(name)
+		if less == INF:
+			return
+		volume_db -= less
 	_same_last[name] = _clock
 	var p := _voices[_next]
 	_next = (_next + 1) % VOICES
@@ -267,11 +345,13 @@ func play(name: String, volume_db := 0.0) -> void:
 	p.volume_db = volume_db
 	last_pitch = 1.0 + randf_range(-PITCH_SPREAD, PITCH_SPREAD) if spread_on() else 1.0
 	p.pitch_scale = last_pitch
-	p.bus = &"Effects"
+	p.bus = _dull_bus() if CROWD_BLOWS and (name in DULL or _voice(name) or name.begins_with("atk")) else &"Effects"
 	if dull > 0:
 		p.bus = _dull(dull)
 	p.play()
 	heard.append([name, p.stream.resource_path.get_file()])
+	if told != null:
+		told.append([_clock, name, p.stream.resource_path.get_file(), snappedf(volume_db, 0.1), snappedf(last_pitch, 0.01)])
 	if heard.size() > 80:
 		heard.pop_front()
 	played[name] = int(played.get(name, 0)) + 1

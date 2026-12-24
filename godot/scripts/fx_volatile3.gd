@@ -1446,6 +1446,8 @@ func _off(x: float, y: float) -> bool:
 
 ## Under the figures (floorV3): the five's runes, their patches, the marks of their blasts.
 func draw_floor(c: CanvasItem, t: float) -> void:
+	if fx != null and fx.get("kit") != null and fx.kit.his():
+		return
 	for s: Dictionary in scars:
 		if not _off(s["x"], s["y"]):
 			_draw_scar(s)
@@ -1623,6 +1625,8 @@ func _draw_dome(d: Dictionary) -> void:
 
 ## (airV3)
 func draw_air(c: CanvasItem, t: float) -> void:
+	if fx != null and fx.get("kit") != null and fx.kit.his():
+		return
 	for z in zones:
 		if z is Dictionary and z.get("kind") == "venom" and meld_of(z) == "rupture" and not _off(z["x"], z["y"]):
 			_draw_cloud(t, z)
@@ -1677,6 +1681,8 @@ func draw_air(c: CanvasItem, t: float) -> void:
 
 ## Over the effects' sparks (overV3): what flies, the bolts, the spikes of ice, the screen's flash.
 func draw_over(c: CanvasItem, t: float) -> void:
+	if fx != null and fx.get("kit") != null and fx.kit.his():
+		return
 	for s: Dictionary in spikes:
 		if float(s["t"]) < 0.0:
 			continue

@@ -527,7 +527,7 @@ func step(_dt: float) -> void:
 	# (Mangle and Briar in front: as its stun ends, or it tears free of its hold, the wound tears open: watched every frame, a
 	# stun shorter than a bite of the bleeding seen too)
 	for o in H.list():
-		if not H.ok(o) or o.bleed_t <= 0.0:
+		if not is_instance_valid(o) or o.bleed_t <= 0.0 or not H.ok(o):
 			continue
 		for by in [str(o.m52.get("bleed_by", ""))] + (o.m52.get("bleed_also", []) as Array):
 			match by:
@@ -549,7 +549,7 @@ func step(_dt: float) -> void:
 						H.tell("briar", "tear", o.world)
 	# (Gangrene behind: one festering leaves puffs of rot behind it as it walks)
 	for o in H.list():
-		if not H.ok(o) or float(o.m52.get("fester_t", 0.0)) < now:
+		if not is_instance_valid(o) or float(o.m52.get("fester_t", 0.0)) < now or not H.ok(o):
 			continue
 		var last: Vector2 = o.m52.get("seep_at", Vector2.INF)
 		if (last == Vector2.INF or o.world.distance_to(last) > 0.05) and H.once("seep%d" % o.get_instance_id(), H.n("gangrene", "seep", 0.8)):

@@ -18,6 +18,8 @@
 ##   charge carries what it strikes along, and stuns them where he stops), Wide Swing (hero.gd _strike).
 extends "res://scripts/heroes/kit.gd"
 
+const TalentsTrue := preload("res://scripts/talents_true.gd")
+
 ## (hero.gd LUNGE: where the warrior's landing strikes when his move has no `ahead` of its own: game.ts land)
 const LAND_AHEAD := 1.0
 
@@ -367,10 +369,11 @@ func _move_step(dt: float) -> void:
 	if off > 0.0 and bool(_def(2).get("through", false)):
 		_through()
 	if k >= 1.0:
+		var met: Array = move["hit"]
 		move = {}
 		h._act = ""
 		_anim_t = 0.0
-		_land()
+		_land(met)
 
 
 ## (game.ts lungeThrough) Every enemy he meets on the way struck once; Bulldozer, those struck carried along before him.
@@ -401,7 +404,8 @@ func _through() -> void:
 ## (game.ts land) He comes down: Bulldozer's carried stunned where he stops; a shock round where his axe comes down (`ahead`) or his
 ## shoulder lands, as its words make it, which leaves there what the words behind it leave; Twin, a second a moment later, a little
 ## wider; "of Echoes", a weaker one after that.
-func _land() -> void:
+## `met`: whom he has struck on the way (Shoulder Charge): with TALENTS_TRUE his landing does not strike them again.
+func _land(met: Array = []) -> void:
 	for m in carried:
 		if is_instance_valid(m) and not m.dead:
 			m.stun_for(float(W["bulldozer"]["stun"]), "", true)
@@ -416,7 +420,7 @@ func _land() -> void:
 	var each: float = r["count_dmg"]
 	for n in int(r["count"]):
 		if n == 0:
-			h._blast(2, at, rad, each, "land", true, -4.0)
+			h._blast(2, at, rad, each, "land", true, -4.0, 0, false, met if TalentsTrue.TALENTS_TRUE else [])
 		else:
 			_after(0.28 * n, func() -> void: h._blast(2, at, rad * 1.15, each, "land", false, -4.0, n))
 	if float(r["echo"]) > 0.0:
@@ -432,7 +436,7 @@ func _land() -> void:
 
 ## (game.ts warriorKill) HEADLONG: a kill, and Leaping Chop is ready again at once.
 func on_kill(_m) -> void:
-	if h.has("headlong") and h.loadout.id(2) == "chop":
+	if h.has("headlong") and h.loadout.id(2) == "chop" and not Aimed.ON:
 		cd[2] = 0.0
 		charges[2] = max_charges[2]
 

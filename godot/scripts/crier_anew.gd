@@ -7,6 +7,8 @@ const All := preload("res://scripts/anew.gd")
 
 const DRAWN := "crier_anew"
 const NEXT := "crier_anew_entrance"
+## (and of the new fight, the great bell on his back: tools/crier_fight_scene_bake.ts)
+const NEXT_FIGHT := "crier_fight_entrance"
 const LISTS := "res://assets/monsters/crier_anew_lists.json"
 
 static var CRIER_ANEW := false
@@ -39,7 +41,7 @@ static func lists_of(name := "") -> Variant:
 	if name == FIGHT:
 		return JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/crier_fight_lists.json"))[FIGHT]
 	if _lists == null:
-		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))[DRAWN]
+		_lists = JSON.parse_string(preload("res://scripts/ink.gd").words(LISTS))[DRAWN]
 	return _lists
 
 
@@ -55,7 +57,7 @@ static func ink(list: String) -> ShaderMaterial:
 static func dress(sprite: CanvasItem, art, list := "") -> void:
 	# (his bar and his runes ride up out of his way as he hauls his cane or his lens up: `top`)
 	sprite.set_meta("top", lerpf(top(sprite), TOP + float(HIGH.get(list, 0.0)), 0.18))
-	var mine: bool = art != null and (art.name == DRAWN or art.name == NEXT or art.name == FIGHT)
+	var mine: bool = art != null and (art.name == DRAWN or art.name == NEXT or art.name == NEXT_FIGHT or art.name == FIGHT)
 	var has: bool = sprite.material != null and sprite.material.has_meta("clips")
 	if mine and (not has or str(sprite.get_meta("ink_of", "")) != art.name):
 		sprite.material = ink("res://assets/monsters/%s_ink.png" % art.name)

@@ -38,7 +38,7 @@ func run(main, hero, dir: String) -> void:
 		if is_instance_valid(m) and m.kind == "wsboss":
 			b = m
 	var L = M.prison_anew
-	var on: bool = load("res://scripts/last_hall.gd").LAST_ANEW
+	var on: bool = preload("res://scripts/places_anew.gd").ON.has(21)
 	_line(b != null and (L != null) == on, "at the bottom of the shaft; the new hall is %s" % ["laid" if L != null else "not there"])
 	# (he sleeps on: the hall is looked at)
 	M.arena.set_process(false)

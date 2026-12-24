@@ -597,6 +597,8 @@ func paint_air_more() -> void:
 	for o in h.monsters.list:
 		if not is_instance_valid(o) or o.dead:
 			continue
+		if o.mark_t <= 0.0 and o.m52.is_empty() and o.words.is_empty():
+			continue
 		var top := _mid(o) * 2.0
 		var cx := _wx(o.world.x, o.world.y)
 		var cy := _wy(o.world.x, o.world.y)

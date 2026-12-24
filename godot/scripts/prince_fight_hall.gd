@@ -159,7 +159,7 @@ void fragment() {
 	_mask.visible = false
 	stands.add_child(_mask)
 	if _blades == null:
-		_blades = JSON.parse_string(FileAccess.get_file_as_string(Show.DIR + "prince_fight.json"))["blades"]
+		_blades = JSON.parse_string(preload("res://scripts/ink.gd").words(Show.DIR + "prince_fight.json"))["blades"]
 	# (each sound under its own name; its own file, once there is one, is taken in its place)
 	var sfx = m.mgr.sfx
 	for n in SOUNDS:

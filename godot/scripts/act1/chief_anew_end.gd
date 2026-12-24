@@ -216,7 +216,7 @@ func _falls(p: Vector2) -> int:
 
 static func _pic(name: String) -> Sprite2D:
 	if _at.is_empty():
-		_at = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/chief_anew_fall.json"))
+		_at = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/chief_anew_fall.json"))
 	if _sheet == null:
 		_sheet = load("res://assets/monsters/chief_anew_fall.png")
 	var n := Sprite2D.new()
@@ -391,7 +391,7 @@ func _sits() -> void:
 			if absf(box.get_center().x - foot.x) < 20.0 and box.size.x < 90.0 and box.end.y < foot.y + 2.0 and box.end.y > foot.y - 40.0 and box.size.y < 70.0:
 				pots.append([n, n.offset, foot - Vector2(0.0, 1.98 * anew.ZPX)])
 	# (THE HEAPS: three or four skulls off each that is near)
-	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/chief_anew_camp.json"))
+	var all: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/chief_anew_camp.json"))
 	for h in all.get(anew.laying, []):
 		var at := Vector2(h[0], h[1])
 		if at.distance_to(m.world) > 13.0:

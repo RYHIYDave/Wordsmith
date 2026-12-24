@@ -24,6 +24,8 @@ const Iso := preload("res://scripts/iso.gd")
 ## SWIPE+HOLD (swipe_hold.gd, its switch and its thresholds): with it on a swipe is the plain roll, a swipe kept down and still the
 ## swipe move; off, as below.
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+## (SWIPE AND HOLD, the big moves: the thumb kept down after its swipe aims them, aimed.gd)
+const Aimed := preload("res://scripts/aimed.gd")
 const TouchGrow := preload("res://scripts/touch_grow.gd")
 const Thumbs := preload("res://scripts/thumbs.gd")
 
@@ -42,7 +44,7 @@ const MODES := ["auto", "tap", "face", "one"]
 const LABEL := {"auto": "ATTACKS: AUTO AIM", "tap": "ATTACKS: WHERE YOU TAP", "face": "ATTACKS: THE WAY YOU FACE", "one": "ATTACKS: ONE HAND"}
 ## (main.ts SPOT_SIZE: how wide either side and how tall a thing is touched, game pixels)
 const SPOT_SIZE := {"way": [24, 26], "body": [22, 20], "wordsmith": [18, 54], "armourer": [18, 54], "mystic": [34, 40], "lexicon": [18, 44],
-	"stash": [20, 28], "stranger": [18, 54], "chained": [16, 42], "altar": [20, 30], "bossdoor": [20, 62]}
+	"stash": [20, 28], "stranger": [18, 54], "chained": [16, 42], "altar": [20, 30], "bossdoor": [20, 62], "testboard": [28, 50], "rift": [22, 66]}
 const KEEP := "user://touch.cfg"
 ## SWAP SIDES (his idea, 15 Dec 2026: “In the options, I need a toggle or control option so that you can control the character on the
 ## right side of the screen and tap on the left.”): MOVE: LEFT THUMB (as ever) or MOVE: RIGHT THUMB, the player's pick in OPTIONS and
@@ -464,6 +466,9 @@ func _begin() -> void:
 			elif now - int(aim["rest"]) >= SwipeHold.REST_MS:
 				aim["sh"] = true
 				_swipehold = Vector2(float(aim["x"]) - float(aim["sx"]), float(aim["y"]) - float(aim["sy"]))
+				# (where it came to rest: the thumb slid from here aims the new moves)
+				aim["rx"] = aim["x"]
+				aim["ry"] = aim["y"]
 		return
 	if aim["active"] and not aim["held"]:
 		var ms := _now() - int(aim["t0"])
@@ -476,7 +481,17 @@ func _press(action: String) -> void:
 	_pressed[action] = true
 
 
-func _release_all() -> void:
+## Is what is up over the game one under which a thumb's moves and its lifting are still heard here: the pause, the map, the bag, a film that
+## walks him? (`_resume_at`: a panel just shut, the game going on a frame later.) (The endless splash and others take every touch for themselves: a thumb lifted under them would push on for ever.)
+func _thumb_heard(h) -> bool:
+	if not on or h == null or not h.alive or main._title != null or main._cards != null:
+		return false
+	return (main._mini != null and (main._mini.open in ["pause", "map"] or main._mini._resume_at >= 0)) or (main._inv != null and main._inv.visible) or h.scene_pace > 0.0
+
+
+## `keep`: a thumb still on the glass stays what it was (the pause, the bag, the map or a film over the game: the stick pushed before is pushed
+## after, its moves and its lifting heard meanwhile: _input). An attack held is not kept: pressed again, never by itself.
+func _release_all(keep := false) -> void:
 	for a in _pressed:
 		Input.action_release(a)
 	_pressed = {}
@@ -484,9 +499,16 @@ func _release_all() -> void:
 	if h != null:
 		h.touch_aim = {}
 		h.auto_dir = Vector2.ZERO
-	stick["active"] = false
+	if not keep:
+		stick["active"] = false
 	aim["active"] = false
 	errand = {}
+
+
+## (the app put away: no thumb is on the glass when it comes back, whatever was heard of its lifting)
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and main != null:
+		_release_all()
 
 
 # --- the aim help (game/lock.ts) ---
@@ -615,6 +637,8 @@ func _process(dt: float) -> void:
 	if not on or h == null or not _playing():
 		var auto := _mouse_auto(h)
 		if not _pressed.is_empty() or (h != null and not h.touch_aim.is_empty() and not auto):
+			_release_all(_thumb_heard(h))
+		elif stick["active"] and not _thumb_heard(h):
 			_release_all()
 		_tap = null
 		_poke = null
@@ -684,6 +708,7 @@ func _process(dt: float) -> void:
 				if SwipeHold.on and not _last_flick.is_empty() and _now() - int(_last_flick["t"]) <= SwipeHold.ONE_HAND_TAP:
 					_swipehold = _last_flick["v"]
 					_last_flick = {}
+					_one_hand_sh = true
 				else:
 					_tap_slow()
 		elif touched != null and spot.is_empty():
@@ -754,9 +779,29 @@ func _process(dt: float) -> void:
 		errand = {}
 	if _swipehold != null and SwipeHold.on:
 		var v: Vector2 = Iso.screen_dir_to_world((_swipehold as Vector2).normalized())
-		h.auto_lunge = h.world + v * 6.0
-		asked = ["swipehold", h.auto_lunge]
+		if Aimed.ON:
+			# (THE NEW MOVES: begun the way swiped (AUTO AIM: at the one locked onto), the thumb kept down aiming it; ONE HAND, its
+			# thumb already lifted, let go by itself: aimed.gd)
+			var aw := v
+			var off := -1.0
+			if mode == "auto" and lock != null and is_instance_valid(lock) and not lock.dead:
+				aw = (lock.world - h.world).normalized()
+				off = lock.world.distance_to(h.world)
+			h.aim_hold.start(aw, "onehand" if _one_hand_sh else "touch", off)
+			asked = ["aimed", h.world + aw * 3.0]
+		else:
+			h.auto_lunge = h.world + v * 6.0
+			asked = ["swipehold", h.auto_lunge]
 		errand = {}
+	_one_hand_sh = false
+	# (THE NEW MOVES: the thumb kept down after its swipe aims them, slid from where it came to rest; lifted, they let go)
+	if Aimed.ON and h.aim_hold.held and h.aim_hold.src == "touch":
+		if aim["active"] and aim.get("sh", false) and aim.has("rx"):
+			var dd := Vector2(float(aim["x"]) - float(aim["rx"]), float(aim["y"]) - float(aim["ry"]))
+			if dd.length() > Aimed.AIM_DEAD:
+				h.aim_hold.aim(Iso.screen_dir_to_world(dd.normalized()), clampf((dd.length() - Aimed.AIM_DEAD) / (Aimed.AIM_FULL - Aimed.AIM_DEAD), 0.0, 1.0))
+		else:
+			h.aim_hold.let_go()
 	h.touch_aim = aims
 	# THE ERRAND: walked to, used once there; steering, or anything else, calls it off
 	if not errand.is_empty():
@@ -765,7 +810,7 @@ func _process(dt: float) -> void:
 		var dd: float = h.world.distance_to(at)
 		if moving or float(errand["t"]) > 12.0 or (aim["active"] and aim["held"]):
 			errand = {}
-		elif dd < (0.4 if errand["kind"] == "way" else (1.0 if errand["kind"] == "body" else (2.0 if errand["kind"] == "chained" else (1.7 if errand["kind"] == "altar" else 1.6)))):
+		elif dd < (0.4 if errand["kind"] == "way" else (1.0 if errand["kind"] == "body" else (2.0 if errand["kind"] == "chained" else (1.7 if errand["kind"] == "altar" else (0.7 if errand["kind"] == "rift" else 1.6))))):
 			if errand["kind"] != "body":
 				_press("interact")
 				_after_interact = true
@@ -792,6 +837,8 @@ func _process(dt: float) -> void:
 
 
 var _one_tap := false
+## (ONE HAND: this frame's swipe+hold came of a swipe and a tap)
+var _one_hand_sh := false
 var _after_interact := false
 
 
@@ -922,11 +969,19 @@ func _spot_at(p: Vector2) -> Dictionary:
 	var bd = main.get("practice_door")
 	if bd != null and is_instance_valid(bd):
 		test.call("bossdoor", "bossdoor", bd.AT, bd.spot())
+	# (THE TEST PAGE's board, the same: test_board.gd)
+	var tb = main.get("practice_board")
+	if tb != null and is_instance_valid(tb):
+		test.call("testboard", "testboard", tb.AT, tb.spot())
 	# (THE CHAINED RARE, while his chains hold him: touched, he is walked to and his chains broken there: chained_rare.gd)
 	for cr in main.get("chained_rares"):
 		if town == null and cr != null and is_instance_valid(cr) and cr.held():
 			var c: Vector2 = cr.m.world
 			test.call("chained", "chained", c, c)
+	# (THE RIFT's shimmer: touched, he walks into it: rift_play.gd)
+	var rf = main.get("rift")
+	if town == null and rf != null and is_instance_valid(rf) and rf.phase == "shimmer":
+		test.call("rift", "rift", rf.at, rf.at)
 	return found["best"]
 
 

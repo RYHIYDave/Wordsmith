@@ -589,7 +589,7 @@ function waters(x: number, y: number, under: { m: number; tone: number; deep: nu
 const SKIN: Skin = {
   water: SEA, mist: SEA, floor: floorSkin, stone: stoneSkin, worked: [STONE, PEAT], other: otherSkin,
   ripple: (x, y) => { const q = noise((x - y) * 0.8, (x + y) * 4.5, 51); return q > 0.62 ? 1 : q < 0.3 ? -0.6 : 0; },
-  sky: () => 0, land, sea: { z: WET, dot: waters }, takes,
+  sky: () => 0, terrain: land, sea: { z: WET, dot: waters }, takes,
 };
 
 // --- what can be opened and broken ---

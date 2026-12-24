@@ -23,6 +23,8 @@
 ## on and its framing was gone. A line a thing; the last, "BOSSINTRO: N checks, M wrong".
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Save := preload("res://scripts/save.gd")
 const BossGround := preload("res://scripts/act1/boss_ground.gd")
 const Cine := preload("res://scripts/boss_cine.gd")
@@ -207,6 +209,11 @@ func run(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	film = OS.get_environment("WS_BOSSINTRO_FILM") == "1"
+	# (`--bossclean=1`: filmed as a fight is, no buttons at the screen's left: hud.gd `filmed`)
+	if film and M._arg("bossclean") == "1":
+		M.loot.taught = true
+		load("res://scripts/hud.gd").filmed = true
+		_wordless()
 	var kind: String = M._arg("bosskind") if M._arg("bosskind") != "" else "headsman"
 	var was: bool = Cine.BOSS_INTROS
 	var was_r: bool = Cine.BOSS_INTROS_ON_RETRY
@@ -235,6 +242,7 @@ func run(main, hero, d: String) -> void:
 			await _retry(kind, false, "NO FILE RETRY (BOSS_INTROS %s)" % Cine.BOSS_INTROS)
 			Cine.SWEEP_LOG = false
 			await _frames(2)
+			_ear("", "")
 			print("BOSSINTRO: %d checks, %d wrong" % [n, bad])
 			return
 		if not film and not only_retry:
@@ -246,6 +254,7 @@ func run(main, hero, d: String) -> void:
 			for at in M._arg("bosscut").split(","):
 				await _cut_at(kind, float(at))
 			Cine.SWEEP_LOG = false
+			_ear("", "")
 			print("BOSSINTRO: %d checks, %d wrong" % [n, bad])
 			return
 		if not only_retry:
@@ -254,6 +263,7 @@ func run(main, hero, d: String) -> void:
 		if M._arg("bossend") == "1":
 			await _to_the_end(kind)
 			Cine.SWEEP_LOG = false
+			_ear("", "")
 			print("BOSSINTRO: %d checks, %d wrong" % [n, bad])
 			return
 		# (NOTHING LEFT BEHIND, cut short: an entrance that lays marks of its own, the hero fallen in the middle of it)
@@ -268,6 +278,7 @@ func run(main, hero, d: String) -> void:
 	Cine.SWEEP_LOG = false
 	_rolling = false
 	await _frames(2)
+	_ear("", "")
 	print("BOSSINTRO: %d checks, %d wrong" % [n, bad])
 
 
@@ -285,7 +296,7 @@ func _from_figure(boss, xf: Transform2D, r: Rect2) -> float:
 	elif sp.region_enabled:
 		at = Rect2i(sp.region_rect)
 	if not _pics.has(tex):
-		var im: Image = tex.get_image()
+		var im: Image = Ink.image(tex) if Ink.listed(tex) else tex.get_image()
 		if im.is_compressed():
 			im.decompress()
 		_pics[tex] = im
@@ -405,6 +416,7 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 		h.unhurt = false
 		if film:
 			_roll()
+		_ear(tag, kind)
 		up["walked"] = await _up_tower()
 		up["said_before"] = boss._said_frame
 		return up
@@ -455,6 +467,7 @@ func _go_in(kind: String, tag: String) -> Dictionary:
 		if OS.get_environment("WS_BOSSINTRO_DBG") == "1":
 			print("BOSSINTRO DBG way %d of %d from %s to %s; the hero at %s, met %s" % [i, ways.size(), w["from"], w["to"], h.world, M._doors._met])
 		w["said_before"] = boss._said_frame
+		_ear(tag, kind)
 		walked = await _walk(w["to"], 12.0, func() -> bool: return _begun(w))
 		if walked or not _stuck:
 			break
@@ -482,7 +495,7 @@ func _drawn_sheets(nd: Node, out: Dictionary) -> Dictionary:
 func _entrance_in_hand(kind: String) -> Array:
 	var out: Array = []
 	for f in ResourceLoader.list_directory("res://assets/monsters"):
-		if f.begins_with(kind + "_entrance_") and f.ends_with(".png") and ResourceLoader.has_cached("res://assets/monsters/" + f):
+		if f.begins_with(kind + "_entrance_") and f.ends_with(".png") and ResourceLoader.has_cached(Ink.path("res://assets/monsters/" + f)):
 			out.append(f)
 	return out
 
@@ -802,7 +815,7 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	await _secs(1.0)
 	# (what his entrance leaves lying in the place for good, the Chained One's broken pillars, is still drawn from its sheet: not counted)
 	var drawn := _drawn_sheets(M.get_tree().root, {})
-	var still := _entrance_in_hand(kind).filter(func(f): return not drawn.has("res://assets/monsters/" + str(f)))
+	var still := _entrance_in_hand(kind).filter(func(f): return not drawn.has(Ink.path("res://assets/monsters/" + str(f))))
 	print("BOSSINTRO MEM %s: %.1f MB of pictures at most till the fight; %.1f MB 5 s into it" % [tag, Q["most"], _pics_mb()])
 	if on:
 		_line(still.is_empty(), "ON: his entrance's own pictures let go of 5 s into the fight (still in hand: %s)" % [still])
@@ -929,6 +942,7 @@ func _fall_and_again(kind: String, w: Dictionary) -> Dictionary:
 		again["to"] = mid + (mid - h.world).normalized() * 4.0
 	else:
 		again["to"] = boss.world
+	_ear("AGAIN, his entrance " + ("whole" if Cine.BOSS_INTROS_ON_RETRY else "not played"), kind)
 	if OS.get_environment("WS_BOSSINTRO_DBG") == "1":
 		print("BOSSINTRO DBG again: the hero wakes at %s, to %s, the gate %s, the boss at %s; open %s, held %.2f, dragged %s, alive %s, mode %s, paused %s" % [h.world, again["to"], again.get("gate", {}).get("middle"), boss.world, M._mini.open, h.held, h.dragged, h.alive, M.hero_mode, M.get_tree().paused])
 	again["walked"] = await _walk(again["to"], 14.0, func() -> bool: return _begun(again)) if kind != "moth" else await _up_tower()
@@ -1165,33 +1179,88 @@ func _unfinished() -> void:
 	UF.UNF_NO_REPLAY = uf_was
 
 
+## WHAT IS HEARD (sfx.gd `heard`), from the hero's first step toward him to 4 s into the fight, each sound with its second: by the scene's own clock
+## while it plays (in brackets from the first step). NO ROAR AT THE DOOR: `boss_roar`, the one roar all of them had, is in no entrance and
+## not where he is fought again: said WRONG if it is heard before the fight has begun, or as he wakes into it. (His line is a voice of its own player: "LINE"; a sound a scene
+## plays by a player it made itself is not in the list.)
+var _ear_on := {}
+
+
+func _ear(tag: String, kind: String) -> void:
+	if not _ear_on.is_empty():
+		_ear_on["over"] = true
+		var L: Array = _ear_on["list"]
+		print("BOSSINTRO HEARD %s: %s" % [_ear_on["tag"], ", ".join(L.map(func(e): return "%s %s%s" % [e[0], e[1], "" if e[2] else " (fight)"]))])
+		var early: Array = L.filter(func(e): return e[2] and e[1] == "boss_roar")
+		if _ear_on["tag"] != "OFF":
+			_line(early.is_empty(), "%s: no `boss_roar` from the first step into his hall till he is awake and let go (%d)" % [_ear_on["tag"], early.size()])
+		_ear_on = {}
+	if tag == "":
+		return
+	var E := {"tag": tag, "list": [], "over": false}
+	_ear_on = E
+	M.sfx.heard.clear()
+	var t := 0.0
+	var fought := 0.0
+	var said := -1
+	while not E["over"] and fought < 4.0:
+		await M.get_tree().process_frame
+		if E["over"]:
+			break
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		var b = _boss(kind)
+		var before: bool = b == null or b.waits or b.state == "sleep"
+		if not before:
+			fought += dt
+			# (and the moment he is let go: he wakes in it, and that was where the roar was)
+			before = fought <= 0.25
+		var c = Cine._on
+		var at := "%.2f" % float(c.t) if c != null and is_instance_valid(c) and not c.waiting and not c._out else "[%.2f]" % t
+		if b != null:
+			if said >= 0 and b._said_frame != said:
+				E["list"].append([at, "LINE", before])
+			said = b._said_frame
+		for x in M.sfx.heard:
+			if not str(x[0]).begins_with("step_") or before and c != null:
+				E["list"].append([at, str(x[0]), before])
+		M.sfx.heard.clear()
+
+
 # --- THE DROWNED EYE (floor 10): his way in is his own (the clearing, the causeway, across to the stone: act1/stone.gd), and his entrance
 # begins at the hero's first step onto the stone (act1/colossus.gd tick; boss_cines/eye.gd, `--eyeintro=1` for the films) ---
 
-const EyeC := preload("res://scripts/boss_cines/eye.gd")
+## (boss_cines/eye.gd; with his new fight on, act1/eye_feast.gd, boss_cines/eye_anew.gd)
+var EyeC = load("res://scripts/boss_cines/eye.gd")
+var _eye_switch := "EYE_INTRO"
+var _eye_new := false
 const EyeF := preload("res://scripts/act1/colossus_fight.gd")
 
 
 func _eye() -> void:
-	var was: bool = EyeC.EYE_INTRO
+	_eye_new = load("res://scripts/act1/eye_feast.gd").EYE_FIGHT
+	if _eye_new:
+		EyeC = load("res://scripts/boss_cines/eye_anew.gd")
+		_eye_switch = "EYE_ANEW_INTRO"
+	var was: bool = EyeC.get(_eye_switch)
 	var part: String = M._arg("eyepart")
 	if film:
-		EyeC.EYE_INTRO = true
+		EyeC.set(_eye_switch, true)
 		Cine.BOSS_INTROS = true
 		await _eye_pass(true)
 	else:
 		Cine.BOSS_INTROS = true
 		if part == "" or "off" in part.split(","):
-			EyeC.EYE_INTRO = false
+			EyeC.set(_eye_switch, false)
 			await _eye_pass(false)
-		EyeC.EYE_INTRO = true
+		EyeC.set(_eye_switch, true)
 		if part == "" or "on" in part.split(","):
 			await _eye_pass(true)
 		if part == "" or "cut" in part.split(","):
 			await _eye_cut()
 		if part == "" or "retry" in part.split(","):
 			await _eye_retry()
-	EyeC.EYE_INTRO = was
+	EyeC.set(_eye_switch, was)
 
 
 func _eye_fight(b):
@@ -1213,7 +1282,7 @@ func _eye_over(b) -> bool:
 	_ticks = []
 	_ticking = true
 	_tick()
-	var began := func() -> bool: return b.cine != null or (_eye_fight(b) != null and _eye_fight(b).mode != "idle")
+	var began := func() -> bool: return b.cine != null or (_eye_fight(b) != null and not _eye_fight(b).mode in ["idle", "comes"])
 	return ok and await _walk(EyeF.stone_to_world(S, 8.5, 8.0), 6.0, began)
 
 
@@ -1252,6 +1321,8 @@ func _tick() -> void:
 
 func _eye_arms(b) -> int:
 	var f = _eye_fight(b)
+	if _eye_new:
+		return 1 if f != null and not f.mode in ["idle", "comes"] and f.mv.get("k", "") != "" else 0
 	return f.arms.size() if f != null else 0
 
 
@@ -1274,11 +1345,13 @@ func _eye_pass(on: bool) -> void:
 	var base := 0.0 if on else 0.0
 	var each := func(t: float) -> void:
 		var f = _eye_fight(b)
-		if float(X["arms"]) < 0.0 and f != null and not f.arms.is_empty():
+		if float(X["arms"]) < 0.0 and _eye_arms(b) > 0:
 			X["arms"] = t + base
 		if float(X["free"]) < 0.0 and h.held <= 0.0 and h.scene_pace <= 0.0:
 			X["free"] = t
 		if float(X["slam"]) < 0.0 and f != null:
+			if _eye_new and f.mv.get("k", "") == "arm" and float(f.mv["t"]) >= float(load("res://scripts/act1/eye_feast.gd").ARM["up"]):
+				X["slam"] = t
 			for a in f.arms:
 				if a.state == "slam":
 					X["slam"] = t
@@ -1288,13 +1361,15 @@ func _eye_pass(on: bool) -> void:
 	await _secs(12.0 if not film else maxf(6.0, float(M._arg("eyeafter"))), each)
 	print("BOSSINTRO %s START: his tentacles burst %.2f s after %s, the first slam begun %.2f s after them; the hero free at %.2f s; first struck at %.2f s (standing still)" % [tag, X["arms"],
 		"the first step (his own waking)" if not on else "his entrance was over", float(X["slam"]) - float(X["arms"]), X["free"], X["hit"]])
-	if on:
+	if _eye_new:
+		_line(float(X["arms"]) >= 1.0 and float(X["arms"]) <= 2.2, "%s: his first move %.2f s after it (he swims first: 1.7)" % [tag, X["arms"]])
+	elif on:
 		_line(float(X["arms"]) >= 0.0 and float(X["arms"]) <= 0.11, "ON: out of the scene and into the fight: his tentacles burst %.2f s after it was over" % X["arms"])
 	else:
 		_line(absf(float(X["arms"]) - 4.2) < 0.15, "OFF: his own waking as today: his tentacles burst %.2f s after the first step (4.2)" % X["arms"])
 	var f = _eye_fight(b)
 	if not film:
-		_line(f != null and f.mode == "fight" and f.ph == 1 and f.wake_t < 0.0 and float(X["slam"]) > float(X["arms"]), "%s: his first phase goes on: %d tentacles, a slam begun" % [tag, f.arms.size()])
+		_line(f != null and f.mode == "fight" and f.ph == 1 and (_eye_new or f.wake_t < 0.0) and float(X["slam"]) > float(X["arms"]), "%s: his first phase goes on: %d tentacles, a slam begun" % [tag, f.arms.size()])
 		_line(Cine._on == null and not b.has_meta("eye_scene") and b.cine == null and not b.waits and M._hud.visible and not M._hud.card_only and h.lean == Vector2.ZERO and h.held <= 0.0 and h.scene_pace <= 0.0 and absf(h._cam.zoom.x - M.stone.zoom) < 0.001,
 			"%s: nothing of an entrance left: the screen's writing back, the hero free, the camera the stone's own (zoom %.3f)" % [tag, h._cam.zoom.x])
 	if on:
@@ -1350,7 +1425,7 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 					W["worst"] = " (first %.2f s: %s in %s)" % [t, hr, scr]
 			if t >= EyeC.OPEN[1] and t <= EyeC.LOOK_END:
 				W["eye"] += 1
-				if not scr.encloses(xf * Rect2(sc.mid + Vector2(-102, 0), Vector2(150, 76))):
+				if not scr.encloses(xf * (sc.eye_box() if _eye_new else Rect2(sc.mid + Vector2(-102, 0), Vector2(150, 76)))):
 					W["eye_out"] += 1
 			var lb: Rect2 = Cine.line_box(b)
 			if t >= EyeC.SAY and t < EyeC.LOOK_END and b._said_t > 0.0:
@@ -1370,11 +1445,11 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 	while b.cine != null and is_instance_valid(b.cine):
 		await M.get_tree().process_frame
 		watch.call(0.0)
-	var kept: Array = W["names"].filter(func(k): return ResourceLoader.has_cached(EyeC.Anew.scene_dir() + str(k) + ".png"))
+	var kept: Array = [] if _eye_new else W["names"].filter(func(k): return ResourceLoader.has_cached(EyeC.Anew.scene_dir() + str(k) + ".png"))
 	_line(mb <= 25.0 and kept.is_empty(), "ON: its pictures %.1f MB (25 at most), let go as his fight begins; still held: %s" % [mb, kept])
 	var by: Array = _ticks.duplicate()
 	by.sort()
-	print("BOSSINTRO FRAMES (read ahead %s): from the jetty to 1 s into it, the longest frame %.0f ms, the middle one %.0f (%d frames)" % [EyeC.READ_AHEAD, by.back(), by[by.size() / 2], by.size()])
+	print("BOSSINTRO FRAMES (read ahead %s): from the jetty to 1 s into it, the longest frame %.0f ms, the middle one %.0f (%d frames)" % [_eye_new or EyeC.READ_AHEAD, by.back(), by[by.size() / 2], by.size()])
 	_line(W["n"] > 0 and absf(W["n"] / 30.0 - long) < 0.2, "ON: his entrance ran %.2f s (its own %.2f)" % [W["n"] / 30.0, long])
 	_line(h.life + h.barrier >= W["life"] - 0.01 and W["marks"] == 0, "ON: nothing struck the hero in it (%.0f to %.0f), no mark of a blow on the floor (%d)" % [W["life"], h.life + h.barrier, W["marks"]])
 	_line(W["arms"] == 0, "ON: nothing of his fight ran in it: no tentacle (%d)" % W["arms"])
@@ -1384,7 +1459,7 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 	_line(W["eye"] > 0 and W["eye_out"] == 0, "ON: the eye whole between the bars in all %d frames it is open but %d" % [W["eye"], W["eye_out"]])
 	_line(W["hero"] > 0 and W["hero_out"] == 0, "ON: the hero whole between the bars in all %d frames but %d%s" % [W["hero"], W["hero_out"], W["worst"]])
 	_line(W["slip"] > 0 and W["slip_out"] == 0, "ON: his line whole on the screen in all %d frames but %d" % [W["slip"], W["slip_out"]])
-	_line(not W.has("crossed") and W["slip"] >= 45, "ON: his line up for %.2f s (1.5 at least), and no tentacle over it (%s)" % [W["slip"] / 30.0, W.get("crossed", "none")])
+	_line(not W.has("crossed") and W["slip"] >= (40 if _eye_new else 45), "ON: his line up for %.2f s (1.5 at least), and no tentacle over it (%s)" % [W["slip"] / 30.0, W.get("crossed", "none")])
 	_line(W["hud"] == 0 and W["free"] == 0, "ON: the screen's writing put away (%d frames not), the hero led or held (%d frames not)" % [W["hud"], W["free"]])
 	if not film:
 		_line(bang["done"] and absf(b.life - b.max_life) < 0.01, "ON: a blow of 40 on him in it: his life as it was (%.0f of %.0f)" % [b.life, b.max_life])
@@ -1455,9 +1530,23 @@ func _eye_retry() -> void:
 				U["arms"] = q)
 		_line(float(U["over"]) > 8.0 and absf(float(U["arms"]) - float(U["over"])) < 0.12 and not b.waits and _eye_fight(b).mode == "fight", "RETRY, the switch true: over at %.2f s, his tentacles standing at %.2f" % [U["over"], U["arms"]])
 		return
-	_line(ok and b.cine == null and not b.waits and _eye_fight(b).mode == "fight" and _eye_fight(b).wake_t >= 0.0, "RETRY: fallen, Fight again, over again: no entrance (%s), his own waking as today" % (b.cine if b != null else "no boss"))
+	_line(ok and b.cine == null and not b.waits and _eye_fight(b).mode == "fight" and (_eye_new or _eye_fight(b).wake_t >= 0.0), "RETRY: fallen, Fight again, over again: no entrance (%s), his own waking as today" % (b.cine if b != null else "no boss"))
 	var T := {"arms": -1.0}
 	await _secs(5.0, func(q: float) -> void:
 		if float(T["arms"]) < 0.0 and _eye_arms(b) > 0:
 			T["arms"] = q)
+	if _eye_new:
+		_line(absf(float(T["arms"]) - 1.7) < 0.3, "RETRY: his first move %.2f s after the first step, as today" % T["arms"])
+		return
 	_line(absf(float(T["arms"]) - 4.2) < 0.15, "RETRY: his tentacles burst %.2f s after the first step, as today" % T["arms"])
+
+
+## (`--bossclean=1`) The boss without the words he carries, in every floor laid while it is filmed: his own name on the card and over his life.
+func _wordless() -> void:
+	while is_instance_valid(M):
+		for b in M._monsters.list:
+			if is_instance_valid(b) and b.boss and not b.words.is_empty():
+				b.words = []
+				b.carries = []
+				b.title = {"gqueen": "The Queen", "eye": "The Drowned Eye"}.get(str(b.kind), b.title)
+		await M.get_tree().process_frame

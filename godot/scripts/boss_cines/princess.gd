@@ -1,5 +1,5 @@
 ## THE PRINCESS'S ENTRANCE (floor 16), for boss_cine.gd: THE SHIRT (its art: src/art/princess_scene.ts, princess_swans.ts, baked by
-## tools/bake_princess_entrance.ts). Behind PRINCESS_INTRO, off: `--princessintro=1`. She never makes a sound: no line, no voice.
+## tools/bake_princess_entrance.ts). PRINCESS_INTRO, off: held back, to be made anew; her pictures are not in the game. She never makes a sound: no line, no voice.
 ##   SHE SITS AND KNITS on a drum of marble grown round with nettles, in the moon's one pool of light, her back half to us, eleven white heaps
 ##   lying round her (`wait`): tick, tick. Now and then one of them settles its wings.
 ##   THE HERO COMES IN between them (`meet`, `walk`). THE NEEDLES STOP, and in the same breath eleven necks go up, all on him; each wears a rag
@@ -114,7 +114,7 @@ static func seat(m) -> Dictionary:
 	if not PRINCESS_INTRO or m.mgr == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
 		return {}
 	for k in ["far", "near", "swans", "by"]:
-		if not FileAccess.file_exists(Scene.file(k)):
+		if not preload("res://scripts/ink.gd").words_here(Scene.file(k)):
 			return {}
 	var sc := Scene.new()
 	sc.m = m
@@ -222,7 +222,7 @@ class Scene extends Node:
 	## One of the four figures, read when first wanted (its sheets asked for ahead: _ask).
 	func fig(key: String):
 		if not figs.has(key):
-			data[key] = JSON.parse_string(FileAccess.get_file_as_string(file(key)))
+			data[key] = JSON.parse_string(preload("res://scripts/ink.gd").words(file(key)))
 			figs[key] = BakedFigure.new(DIR, fig_name(key), data[key]["info"])
 		return figs[key]
 
@@ -232,8 +232,8 @@ class Scene extends Node:
 			return true
 		if not _asked.has(key):
 			_asked[key] = []
-			for f in JSON.parse_string(FileAccess.get_file_as_string(file(key)))["sheets"]:
-				_asked[key].append("%s/%s" % [DIR, f])
+			for f in JSON.parse_string(preload("res://scripts/ink.gd").words(file(key)))["sheets"]:
+				_asked[key].append(Ink.path("%s/%s" % [DIR, f]))
 				ResourceLoader.load_threaded_request(_asked[key].back())
 		for p in _asked[key]:
 			if ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:

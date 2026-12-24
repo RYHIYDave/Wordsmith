@@ -1,5 +1,5 @@
 ## THE CENSOR'S ENTRANCE (floor 15, the Reading Room), for boss_cine.gd: HE STRIKES THINGS OUT, AND LAST OF ALL HIS OWN NAME (its art:
-## src/art/censor_scene.ts, censor_page.ts, baked by tools/bake_censor_entrance.ts). Behind CENSOR_INTRO, off: `--censorintro=1`.
+## src/art/censor_scene.ts, censor_page.ts, baked by tools/bake_censor_entrance.ts). CENSOR_INTRO, on: `--censorintro=0` for a run without.
 ## AT HIS WORK as you come (`wait`): his back to you before a page taller than himself, the books whispering. It begins as the hero comes
 ## within `meet` tiles of him, and the hero walks on to beside the page (`walk`).
 ##   THREE LINES struck out, one after the other: each line's light goes out under his brush, and with it one layer of the whispering. In the
@@ -15,7 +15,9 @@
 ## HIS PICTURES HERE ARE FIGURES OF THEIR OWN (censor_entrance, censor_entrance_props), as the Queen's are: his fight's files not touched.
 extends RefCounted
 
-static var CENSOR_INTRO := false
+const Ink := preload("res://scripts/ink.gd")
+
+static var CENSOR_INTRO := true
 
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
@@ -78,7 +80,7 @@ static func scene_of(m):
 
 
 static func json(name: String) -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, name]))
+	return JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, name]))
 
 
 ## WHERE HE STANDS AT HIS PAGE: in the open middle of the room's near half, eight tiles from where his fight has him wait. There the lectern
@@ -88,7 +90,7 @@ const OFF := Vector2(-4.0, 7.0)
 static func place(m) -> Dictionary:
 	if not CENSOR_INTRO or m.mgr == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
 		return {}
-	if not FileAccess.file_exists("%s/%s.json" % [DIR, figure("censor_entrance")]):
+	if not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [DIR, figure("censor_entrance")]):
 		return {}
 	var sc := Scene.new()
 	sc.m = m
@@ -232,7 +234,7 @@ void fragment() {
 		var f := pic(key, i)
 		var s := Sprite2D.new()
 		s.centered = false
-		s.texture = f["tex"]
+		Ink.wear(s, f["tex"])
 		s.region_enabled = true
 		s.region_rect = f["rect"]
 		s.offset = f["offset"]
@@ -433,6 +435,7 @@ void fragment() {
 	func _lay(f: Dictionary) -> void:
 		if f.is_empty():
 			return
+		Ink.among(_card, f["tex"], &"censor")
 		_card.draw_texture(f["tex"], f["offset"])
 
 	func _draw_card() -> void:
@@ -490,6 +493,7 @@ void fragment() {
 			end = lerpf(end, V.x + 40.0, clampf((s - T.OUT - T.ACROSS) / 0.04, 0.0, 1.0))
 		if end > 0.0:
 			var f := pic("stroke", 0)
+			Ink.among(_card, f["tex"], &"censor")
 			var R: Rect2 = f["rect"]
 			var o: Vector2 = f["offset"]
 			_card.draw_set_transform(Vector2(V.x / 2.0, mid) + J, 0.0, Vector2(2, 2) * g)
@@ -512,6 +516,7 @@ void fragment() {
 			_card.draw_set_transform_matrix(at_him)
 			var f: Array = art._frames[int(before[clampi(i, 0, before.size() - 1)])]
 			var p: Dictionary = art._parts[int(f[5])]
+			Ink.among(_card, art.sheets[int(f[0])], &"censor")
 			_card.draw_texture_rect_region(art.sheets[int(f[0])], Rect2(-Vector2(p["ax"], p["ay"]) * float(p.get("density", 1)), Vector2(f[3], f[4])), Rect2(f[1], f[2], f[3], f[4]))
 		# (the white of its coming, and of the blow)
 		var white := clampf(1.0 - (u - 0.05) / 0.13, 0.0, 1.0) if u < 0.2 else 0.0

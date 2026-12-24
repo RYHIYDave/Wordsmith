@@ -44,7 +44,7 @@ void vertex() { at = VERTEX; place = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 void fragment() {
 	ivec2 s = textureSize(TEXTURE, 0);
 	ivec2 p = ivec2(floor(at + slid));
-	p = ((p % s) + s) % s;
+	p = ivec2(mod(vec2(p) + 0.5, vec2(s))); // (never the rest of a number below 0: GLSL ES leaves it to the graphics card)
 	int n = int(texelFetch(TEXTURE, p, 0).r * 255.0 + 0.5);
 	COLOR = n == 0 ? vec4(0.0) : vec4(hue(n, place), 1.0);
 }
@@ -416,7 +416,7 @@ func _ink(sort: int) -> ShaderMaterial:
 
 
 func _lay_flock(more: Dictionary) -> void:
-	if not FileAccess.file_exists(MONSTERS + SWAN + ".json"):
+	if not preload("res://scripts/ink.gd").words_here(MONSTERS + SWAN + ".json"):
 		return
 	_art = BakedFigure.new(MONSTERS.trim_suffix("/"), SWAN, JSON.parse_string(FileAccess.get_file_as_string(MONSTERS + SWAN + "_lists.json")))
 	_ink_tex = load(MONSTERS + SWAN + "_ink.png")

@@ -24,6 +24,8 @@ export interface Pose {
   /** The left hand where it is not: from its shoulder. */
   lhx: number; lhy: number; lhz: number;
   jaw: number; eyes: number; sunk: number;
+  /** (his entrance, art/turnkey_comes.ts) The key planted by him: how much it stands where kx, ky, kz say and not by his neck; the right hand off it, from its shoulder. */
+  fix: number; kx: number; ky: number; kz: number; off: number; rhx: number; rhy: number; rhz: number;
 }
 type K = keyof Pose;
 type Ease = 'io' | 'lin' | 'out' | 'in';
@@ -35,11 +37,12 @@ export const LEAN: Pose = {
   px: -6, py: 2, pz: -3, yaw: -14, pitch: 12, roll: 4, twist: -16, bend: 16, side: 0, hunch: 26, shrug: 0.5, nx: 9, ny: 3, nz: 11, ft: -8, fu: 10, fr: 5,
   lfx: 3, lfy: 3, lfz: 0, lfp: 0, lft: 18, rfx: -9, rfy: -3, rfz: 0, rfp: 0, rft: -24, lk: 8, rk: -14,
   gx: 27, gy: -17, gz: -20, ka: -30, ke: -82, ba: -34, be: 0, hr: -9, hl: -17, two: 1, lhx: 10, lhy: 4, lhz: -20, jaw: 0.1, eyes: 1, sunk: 0,
+  fix: 0, kx: 4, ky: -22, kz: 45, off: 0, rhx: 10, rhy: -4, rhz: -20,
 };
 /** OVER HIS SHOULDER: the ring before his breast, the bit high behind his head; bent under it. */
-const CARRY: Partial<Pose> = { px: -1, py: 0, pitch: 16, bend: 18, hunch: 28, yaw: -4, twist: 6, nx: 12, ny: 3, nz: 9, ft: 0, fr: 4, fu: 12, gx: -5, gy: -10.5, gz: 7.5, ka: 168, ke: 54, ba: 112, be: 24, hr: -16, hl: -29, two: 1, lhx: 8, lhy: 5, lhz: -22 };
+export const CARRY: Partial<Pose> = { px: -1, py: 0, pitch: 16, bend: 18, hunch: 28, yaw: -4, twist: 6, nx: 12, ny: 3, nz: 9, ft: 0, fr: 4, fu: 12, gx: -5, gy: -10.5, gz: 7.5, ka: 168, ke: 54, ba: 112, be: 24, hr: -16, hl: -29, two: 1, lhx: 8, lhy: 5, lhz: -22 };
 const KEYS = Object.keys(LEAN) as K[];
-function beats(long: number, list: readonly Beat[], start: Partial<Pose> = {}): (t: number) => Pose {
+export function beats(long: number, list: readonly Beat[], start: Partial<Pose> = {}): (t: number) => Pose {
   const all: Beat[] = [[0, { ...LEAN, ...start }], ...list], tr = KEYS.map((k) => {
     const pts: [number, number, Ease][] = [];
     let v = LEAN[k];
@@ -253,10 +256,10 @@ export interface Stood { s: Skeleton; key: GreatKey; head: { c: V3; r: Rot }; po
 export function stoodAt(m: TkMove, t0: number): Stood {
   const t = m.loop ? ((t0 % m.long) + m.long) % m.long : clamp(t0, 0, m.long), p = m.pose(t);
   const q0 = { ...STAND, ...Object.fromEntries((['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'hunch', 'shrug', 'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk'] as const).map((k) => [k, p[k]])), lhIn: 1, lhx: p.lhx, lhy: p.lhy, lhz: p.lhz, rhIn: 1, rhx: 10, rhy: 0, rhz: -10 } as Posed;
-  const free = solve(B, q0), way = heading(p.ka, p.ke), key: GreatKey = { g: add(free.neck, [p.gx, p.gy, p.gz]), way, bit: sq(heading(p.ba, p.be), way), sunk: p.sunk > 0.5 };
+  const free = solve(B, q0), way = heading(p.ka, p.ke), key: GreatKey = { g: lerp3(add(free.neck, [p.gx, p.gy, p.gz]), [p.kx, p.ky, p.kz], p.fix), way, bit: sq(heading(p.ba, p.be), way), sunk: p.sunk > 0.5 };
   // (never through the floor but where it is driven in)
-  if (!key.sunk) { const low = Math.min(...[KEY.end, KEY.bit1 + 2].map((h) => key.g[2] + way[2] * h)); if (low < 0.5) key.g = add(key.g, [0, 0, 0.5 - low]); }
-  const R = at3(key.g, way, p.hr), L = lerp3(free.handL, at3(key.g, way, p.hl), sm(p.two));
+  if (!key.sunk && p.fix < 0.5) { const low = Math.min(...[KEY.end, KEY.bit1 + 2].map((h) => key.g[2] + way[2] * h)); if (low < 0.5) key.g = add(key.g, [0, 0, 0.5 - low]); }
+  const R = lerp3(at3(key.g, way, p.hr), add(free.shoulderR, [p.rhx, p.rhy, p.rhz]), sm(p.off)), L = lerp3(free.handL, at3(key.g, way, p.hl), sm(p.two));
   const q = { ...q0, rhIn: 2, rhx: R[0], rhy: R[1], rhz: R[2], lhIn: 2, lhx: L[0], lhy: L[1], lhz: L[2] } as Posed;
   const le = elbowFor(B, q, true, norm([-0.2, 0.9, -0.4])), re = elbowFor(B, { ...q, le } as Posed, false, norm([-0.3, -0.9, -0.3]));
   return { s: solve(B, { ...q, le, re } as Posed), key, head: { c: add(free.neck, [p.nx, p.ny, p.nz]), r: orient(p.ft, -p.fu, p.fr) }, pose: p };

@@ -58,6 +58,12 @@ static func setup(mn, place: Node) -> void:
 			if is_instance_valid(o) and o.kind == kind and not o.dead:
 				lay(kind, o, mn, place)
 				break
+	# (floor 2's Turnkey, a skeleton by his kind)
+	if not Cine.spec_of("turnkey").is_empty():
+		for o in mn._monsters.list:
+			if is_instance_valid(o) and not o.dead and Cine.kind_of(o) == "turnkey":
+				lay("turnkey", o, mn, place)
+				break
 
 
 static func lay(kind: String, boss, mn, place: Node):
@@ -341,7 +347,7 @@ func ready_now(d: float) -> bool:
 
 func begin() -> float:
 	began = true
-	had[str(m.kind)] = int(had.get(str(m.kind), 0)) + 1
+	had[Cine.kind_of(m)] = int(had.get(Cine.kind_of(m), 0)) + 1
 	began_now()
 	for o in them():
 		o.wake_up()

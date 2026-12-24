@@ -1,5 +1,5 @@
 ## THE BOTTOM OF THE SHAFT PAINTED ANEW, THE LAST HALL (src/art/last_hall.ts made it, `npx tsx tools/godot_solid.ts last deep` baked it: assets/last_anew/shared.solid).
-## Behind LAST_ANEW, off (`--lastanew=1`): off, nothing here is ever made and the place is today's (looks/final.json). It stands in for the look as every solid place does
+## Behind PLACES_ANEW, number 21, off (places_anew.gd; `--placesanew=21` or `--lastanew=1`): off, nothing here is ever made and the place is today's (looks/final.json). It stands in for the look as every solid place does
 ## (solid_place.gd, whose calls it keeps), but has no map of tiles of its own: a wall, what hangs before it, a floor on its pier.
 ##   THE LIGHT: one column of day from the shaft's mouth, where the hero comes down. HE CUTS IT OFF as his fight begins; what is left is the glow in the floor's iron
 ##     seal, his own fire and the red far below. He falls, and it comes back, the friend's cyan in it: the way up (final_arena.gd).
@@ -8,8 +8,6 @@
 ##     `_listen` calls it off his own moves (their `hit`), whichever of his two fights is on; nothing of his is touched. Anyone else may call it: main.prison_anew.answer(...).
 ## One fight's rules hang on the floor (its round, 8 tiles): none of that is here.
 extends "res://scripts/solid_place.gd"
-
-static var LAST_ANEW := false
 
 const HERE := "res://assets/last_anew/"
 const MID := Vector2(12, 12)

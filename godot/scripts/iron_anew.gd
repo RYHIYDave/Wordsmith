@@ -719,7 +719,8 @@ varying vec2 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
-	if (sort > 0) c.a = c.r > 0.001 ? 1.0 : 0.0;
+	if (sort == 3) c.a = texelFetch(pal, ivec2(int(c.r * 255.0 + 0.5), textureSize(pal, 0).y > 1 ? int(c.a * 255.0 + 0.5) : 0), 0).a;
+	else if (sort > 0) c.a = c.r > 0.001 ? 1.0 : 0.0;
 	vec2 w = floor(at) + 0.5;
 	float u = alongx > 0.5 ? w.x / 32.0 + line : line - w.x / 32.0;
 	float z = ((u + line) * 16.0 - w.y) / 39.2;
@@ -737,7 +738,7 @@ uniform float foot = 0.0;
 uniform float strong = 1.0;
 varying vec2 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
-float solid(sampler2D t, vec2 uv) { vec4 c = texture(t, uv); return sort > 0 ? (c.r > 0.001 ? 1.0 : 0.0) : step(0.5, c.a); }
+float solid(sampler2D t, vec2 uv) { vec4 c = texture(t, uv); if (sort == 3) return step(0.5, texelFetch(pal, ivec2(int(c.r * 255.0 + 0.5), textureSize(pal, 0).y > 1 ? int(c.a * 255.0 + 0.5) : 0), 0).a); return sort > 0 ? (c.r > 0.001 ? 1.0 : 0.0) : step(0.5, c.a); }
 void fragment() {
 	if (solid(TEXTURE, UV) < 0.5) discard;
 	float under = 1.0 - solid(TEXTURE, UV + vec2(0.0, 2.0) * TEXTURE_PIXEL_SIZE);
@@ -751,12 +752,18 @@ var _fires_seen := {}
 
 func _mat_for(spr: Sprite2D, code: String, all: Dictionary, own: String) -> ShaderMaterial:
 	var pal = Numbered.list(spr.material)
-	var key := own + ("p" if pal != null else "")
+	# (or a list that goes with the sheet itself: ink.gd)
+	var own_list: Texture2D = InkArt.sheet_of(spr.texture).get_meta(&"ink_list") if pal == null and InkArt.listed(spr.texture) else null
+	var key := own + ("p" if pal != null else str(own_list.get_instance_id()) if own_list != null else "")
 	if not all.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = Shader.new()
 		m.shader.code = code
-		m.set_shader_parameter("sort", 1 if pal != null else 0)
+		m.set_shader_parameter("sort", 1 if pal != null else 3 if own_list != null else 0)
+		if own_list != null:
+			m.set_shader_parameter("pal", own_list)
+		# (it reads the places itself: ink.gd)
+		m.set_meta(&"looks_up", true)
 		all[key] = m
 	return all[key]
 

@@ -14,7 +14,7 @@ import type { BakeFile, BakePack } from '../render/baked';
 const SHEET = 2048;
 
 const art = makeHeroArt3();
-const groups = bakeGroups(VETERAN.on);
+export const groups = bakeGroups(VETERAN.on);
 /**
  * A group as baked: its file (but for the mark and the sheets' names: the tool's to give), EVERY SHEET OF IT, the ones a hero
  * always holds first and then one for each of his packs (render/baked.ts PACKS), and every frame laid on a sheet with the

@@ -91,12 +91,12 @@ static func work_at(m) -> Dictionary:
 		if AT.has(str(v)):
 			lay = str(v)
 	var look = m.mgr.main.look if m.mgr.main != null else null
-	if (REAR or StagAnew.STAG_ANEW) and look != null and look.stands != null and FileAccess.file_exists(Painted.FILE + ".json"):
+	if (REAR or StagAnew.STAG_ANEW) and look != null and look.stands != null and preload("res://scripts/ink.gd").words_here(Painted.FILE + ".json"):
 		return _painted(m, look, AT[lay])
 	var name := "stag_entrance_" + str(AT[lay][1])
-	if look == null or look.stands == null or not FileAccess.file_exists("%s/%s.json" % [DIR, name]):
+	if look == null or look.stands == null or not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [DIR, name]):
 		return {}
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, name]))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, name]))
 	var w := Wood.new()
 	w.m = m
 	w.look = look
@@ -114,7 +114,7 @@ static func work_at(m) -> Dictionary:
 
 
 static func _painted(m, look, at: Array) -> Dictionary:
-	var blank: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/stag_rear_blank.json" % DIR))
+	var blank: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/stag_rear_blank.json" % DIR))
 	var w := Painted.new()
 	w.m = m
 	w.look = look
@@ -525,10 +525,10 @@ void fragment() {
 	var winds := {}
 
 	func build() -> void:
-		D = JSON.parse_string(FileAccess.get_file_as_string(FILE + ".json"))
+		D = JSON.parse_string(preload("res://scripts/ink.gd").words(FILE + ".json"))
 		bytes = FileAccess.get_file_as_bytes(FILE + ".bin")
 		if StagAnew.STAG_ANEW:
-			var A: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/stag_rear/anew.json"))
+			var A: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/stag_rear/anew.json"))
 			own_bytes = FileAccess.get_file_as_bytes("res://assets/monsters/stag_rear/anew.bin")
 			D["films"]["him"] = A["him"]
 		var way := 1.0 if right else -1.0
@@ -673,7 +673,8 @@ void fragment() {
 		return s
 
 	func _as(s: Sprite2D, spr: Sprite2D) -> void:
-		s.texture = spr.texture
+		# (a packed picture is places in a list: ink.gd)
+		preload("res://scripts/ink.gd").wear(s, spr.texture)
 		s.offset = spr.offset
 		s.flip_h = spr.flip_h
 

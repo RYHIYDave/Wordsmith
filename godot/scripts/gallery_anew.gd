@@ -54,8 +54,9 @@ int flake(vec2 f) {
 	return d;
 }
 // (out of the light a square is again as dark as its own kind: the light squares and the dark ones)
-int shaded(int n) { int t = (n - 1) % 9; return t < 5 ? n : n - t + (t > 6 ? 3 : 1); }
+int shaded(int n) { if (n < 1) return n; int t = (n - 1) % 9; return t < 5 ? n : n - t + (t > 6 ? 3 : 1); }
 int lit_dot(int n, vec2 f) {
+	if (n < 1) return n;
 	int t = (n - 1) % 9;
 	if (t < 5) return n;
 	if (gone(f)) return shaded(n);
@@ -467,7 +468,8 @@ func _him() -> void:
 			var s: Sprite2D = m["him"]
 			var p := float(m["q"][1])
 			s.visible = true
-			s.texture = spr.texture
+			# (a packed picture is places in a list: ink.gd)
+			preload("res://scripts/ink.gd").wear(s, spr.texture)
 			s.region_enabled = spr.region_enabled
 			s.region_rect = spr.region_rect
 			s.centered = spr.centered

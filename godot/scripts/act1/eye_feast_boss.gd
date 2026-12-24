@@ -86,7 +86,7 @@ func reachable(m) -> bool:
 	if a1.has("man"):
 		return super(m)
 	var f = a1.get("fight")
-	return f != null and not f.body_struck().is_empty()
+	return f != null and (a1.has("checked") or not f.body_struck().is_empty())
 
 
 func ward_up(_m) -> bool:
@@ -163,6 +163,12 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	var f = a1["fight"]
 	if floor_was.is_empty() and f.mode == "idle":
 		_lay(m, S, f)
+	# (his entrance made ready, and not yet begun)
+	if f.mode == "comes":
+		if not f.mv["scene"].begun and F.on_stone(F.world_to_stone(S, hero.world.x, hero.world.y)):
+			a1["cined"] = true
+			load("res://scripts/boss_cines/eye_anew.gd").begin(m, S)
+		return true
 	m._bar = 0.0
 	hero.surge_k = 1.0
 	_shove(hero, dt)
@@ -170,6 +176,11 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	if f.mode == "idle":
 		if not F.on_stone(p):
 			return true
+		# (BOSS INTROS: his entrance in place of his waking, his fight begun out of its end: boss_cines/eye_anew.gd)
+		if BossCine.takes(m) and not a1.has("cined"):
+			a1["cined"] = true
+			if load("res://scripts/boss_cines/eye_anew.gd").begin(m, S):
+				return true
 		_handle(m, S, f.begin())
 	# THE CULT'S OBELISKS (act1/pillars.gd): they burn from his second act on; while one does he is warded but in his own mouth
 	var P = _quest_pillars(m)
@@ -429,6 +440,8 @@ func to_the_end(m) -> void:
 		f.begin()
 	f.mode = "belly" if f.belly != null else "won"
 	f.mv = {}
+	# (nothing of him is up to be struck now; the check's blow lands all the same)
+	a1["checked"] = true
 	m.state = "chase"
 	var P = _quest_pillars(m)
 	if P != null and P.pillars.is_empty():

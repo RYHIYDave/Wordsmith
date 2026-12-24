@@ -21,6 +21,8 @@ var kit
 var loot
 var air: Node2D
 const B2 := preload("res://scripts/heroes/brawler2.gd")
+## (THE SWIPE IS THE SHEET HIS LIMB SWEEPS, swipe_true.gd, its switch off: his painted action lines and his coloured after-images then go)
+const Swipe := preload("res://scripts/swipe_true.gd")
 ## (THE GLOBE COMBO, heroes/brawler4.gd: the globe being filled shown in thirds; behind its switch, as the game is, pictures first)
 const B4 := preload("res://scripts/heroes/brawler4.gd")
 ## (THE GLOBE COMBO: how full the globe being filled is shown, easing to its thirds)
@@ -66,7 +68,9 @@ class _Air extends Node2D:
 	var look
 
 	func _draw() -> void:
-		look.draw_air(self)
+		# (the hero made anew or a floor left: his old look is gone a frame before what it drew)
+		if is_instance_valid(look):
+			look.draw_air(self)
 
 
 ## What is behind him at height and his after-images, drawn just before his picture (a child of his, first among them).
@@ -74,14 +78,16 @@ class _Behind extends Node2D:
 	var look
 
 	func _draw() -> void:
-		look.draw_behind(self)
+		# (the hero made anew or a floor left: his old look is gone a frame before what it drew)
+		if is_instance_valid(look):
+			look.draw_behind(self)
 
 
 func _ready() -> void:
-	V = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/veteran.json"))
+	V = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/veteran.json"))
 	# (the two flying moves of the Brawler remade: their stand-in frames, heroes/brawler2.gd)
 	B2.alias(V)
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/veteran_fx.json"))
+	var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/veteran_fx.json"))
 	_pics = d["pics"]
 	_sheet = load("res://assets/heroes/veteran_fx-0.png")
 	_ghost_shader = Shader.new()
@@ -229,6 +235,9 @@ func _step(dt: float) -> void:
 
 ## (veteran_fx.ts burstOn) A burst on one struck (and, under a heavy blow, a ring along the floor), a little toward the blow.
 func _burst_on(p: Dictionary, s: Dictionary, at: Vector2, n: int) -> void:
+	# (as his page shows it, the light of the pages on: it lays its own torn light where a blow goes in: page_light.gd struck)
+	if kit != null and kit.h.fx != null and is_instance_valid(kit.h.fx) and kit.h.fx.kit.page_of(kit.h) != "":
+		return
 	var o := Vector2(p["x0"], p["y0"])
 	var z := 26.0
 	if s["o"] != null:
@@ -237,6 +246,10 @@ func _burst_on(p: Dictionary, s: Dictionary, at: Vector2, n: int) -> void:
 		var t: float = V["tile"]
 		o += (v[0] * float(g[0]) + v[1] * float(g[1])) / t
 		z = clampf(float(g[2]), 24.0, 48.0)
+	# (HIS LIGHT IS CYAN, with the swipe's switch on: "What glows on a friend is cyan"; no star and no ring: his own wind torn on through whoever he struck, swipe_true.gd)
+	if Swipe.ON:
+		Swipe.of(kit.h).torn(Vector2(_gx(at.x, at.y), _gy(at.x, at.y) - z / 2.0) * 2.0, Iso.to_screen(p["fx"], p["fy"]).normalized(), 9 if s["heavy"] else 6)
+		return
 	var d := o - at
 	var dd := d.length() if d.length() > 0.0 else 1.0
 	var b: Vector2 = at + d / dd * (7.0 / float(V["tile"]))
@@ -255,6 +268,8 @@ func _piece(c: CanvasItem, key: String, x: float, y: float) -> void:
 ## A layer of a play's action lines at its frame (0 the floor's, 1 behind him, 2 over everything), at where he stood (`at`, picture
 ## pixels on `c`).
 func _layer(c: CanvasItem, p: Dictionary, layer: int, at: Vector2) -> void:
+	if Swipe.ON:
+		return
 	var f := _layer_frame(p, layer)
 	if f.is_empty():
 		return
@@ -283,11 +298,18 @@ func _draw() -> void:
 		return
 	for p in plays:
 		_layer(self, p, 0, Vector2(roundf(_gx(p["x0"], p["y0"])), roundf(_gy(p["x0"], p["y0"]))) * 2.0)
+	if not Swipe.ON:
+		_rings(self)
+
+
+func _rings(c: CanvasItem) -> void:
+	if kit == null:
+		return
 	for b in bursts:
 		var age := floori(float(b["play"]["f"]) - float(b["born"]))
 		if float(b["ring"]) <= 0.0 or age < 0 or age > 9:
 			continue
-		_piece(self, "ring|%s|%s|%d" % [b["kind"], js_num(b["ring"]), age], _gx(b["x"], b["y"]), _gy(b["x"], b["y"]))
+		_piece(c, "ring|%s|%s|%d" % [b["kind"], js_num(b["ring"]), age], _gx(b["x"], b["y"]), _gy(b["x"], b["y"]))
 
 
 ## WHAT IS BEHIND HIM AT HEIGHT (on his own canvas, drawn first): his action lines' behind layer.
@@ -304,7 +326,7 @@ func _place_ghosts() -> void:
 		g.visible = false
 	var h = kit.h
 	var mv: Dictionary = kit.mv
-	if mv.is_empty():
+	if mv.is_empty() or Swipe.ON:
 		return
 	var live = null
 	for p in plays:
@@ -366,17 +388,24 @@ func draw_air(c: CanvasItem) -> void:
 		return
 	for p in plays:
 		_layer(c, p, 2, Vector2(roundf(_gx(p["x0"], p["y0"])), roundf(_gy(p["x0"], p["y0"]))) * 2.0)
-	for b in bursts:
-		var age := floori(float(b["play"]["f"]) - float(b["born"])) - int(b["late"])
-		if age < 0 or age > 6:
-			continue
-		_piece(c, "burst|%s|%s|%s|%d|%d" % [b["kind"], str(b["heavy"]), js_num(b["big"]), int(b["seed"]), age], _gx(b["x"], b["y"]), _gy(b["x"], b["y"]) - float(b["z"]) / 2.0)
+	if not Swipe.ON:
+		_bursts(c)
 	for o in launched.keys():
 		if not is_instance_valid(o) or o.dead or _clock - float(launched[o]) < 10.0 / 30.0:
 			continue
 		var k := roundi(fmod(_clock * 30.0 * 0.32, TAU) / TAU * 40.0) % 40
 		_piece(c, "stars|%d" % k, _gx(o.world.x, o.world.y), _gy(o.world.x, o.world.y) - o._head() - 4.0 - o.pop)
 	_draw_globes(c)
+
+
+func _bursts(c: CanvasItem) -> void:
+	if kit == null:
+		return
+	for b in bursts:
+		var age := floori(float(b["play"]["f"]) - float(b["born"])) - int(b["late"])
+		if age < 0 or age > 6:
+			continue
+		_piece(c, "burst|%s|%s|%s|%d|%d" % [b["kind"], str(b["heavy"]), js_num(b["big"]), int(b["seed"]), age], _gx(b["x"], b["y"]), _gy(b["x"], b["y"]) - float(b["z"]) / 2.0)
 
 
 # =====================================================================================================================

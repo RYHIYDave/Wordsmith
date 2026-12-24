@@ -20,6 +20,7 @@
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const MountainTwo := preload("res://scripts/act1/mountain_two.gd")
 const Facings := preload("res://scripts/facings.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const DE := preload("res://scripts/act1/deer.gd")
@@ -176,6 +177,9 @@ static func draw(P, p: Dictionary) -> void:
 			var k := A1.clamp01((t - float(DE.CHARGE["aim"])) / 0.3)
 			var long: float = DE.CHARGE["lane"] if float(p["d"]) >= DE.carried_most() - 0.01 else float(p["d"]) + 0.6
 			_m6._dots(P, at, _m6._lane(f, k, minf(DE.carry(t), float(p["d"])), long, DE.CHARGE["half"]))
+		# (the hedge painted anew has its earth in its own pictures: mountain_two.gd)
+		if MountainTwo.MOUNTAIN_TWO_ANEW:
+			return
 		# (the torn earth at each clump's foot)
 		var view := _view(f)
 		for j in DE.hedge_to(p["d"]):

@@ -1,0 +1,427 @@
+## THE CLERIC'S STAND-IN LOOK (six_look.gd): the flail on its chain and the smoke it leaves, her pane of light, the circle over her head, the wave of
+## her element; the coals, brighter the longer she fights.
+extends "res://scripts/heroes/six_look.gd"
+
+## PAINTED (cleric_anew_fx): the fire her iron trails, her ward and the splinters it goes in, the crater of Judgement and the wall of fire that rolls out of it, the
+## small fires it leaves; each in the colour of her word.
+var D := {}
+var _sheets := {}
+## (frost and storm have pieces of their own, in files of their own: cleric_anew_fx_frost, _storm; the rest is the fire's in their colours)
+var _files := {}
+var _rows: Array = []
+var _embers: Array = []
+var _iron: Array = []
+var _splinters := -1.0
+var _crater := {}
+var _walls := {}
+
+
+func _ready() -> void:
+	super()
+	# (after her: the iron is where this picture has it, not where the last one had)
+	process_priority = 50
+	_sheet = Sheet.new()
+	add_child(_sheet)
+	for q in ["", "frost", "storm"]:
+		var p := "res://assets/heroes/cleric_anew_fx%s.json" % ("_" + q if q != "" else "")
+		if preload("res://scripts/ink.gd").words_here(p):
+			_files[q] = JSON.parse_string(preload("res://scripts/ink.gd").words(p))
+	D = _files.get("", {})
+
+
+## THE SHEET HER IRON TEARS (torn_sheet.gd): one, broad at the iron and tattered behind, along the way it went in the last pictures, in the colour of her word; with the new paint (attack_kit.gd clean).
+const Sheet := preload("res://scripts/torn_sheet.gd")
+const ROW := {"light": "cyan", "ember": "fire", "frost": "frost", "storm": "lightning"}
+var _sheet
+
+
+func _torn() -> void:
+	_sheet.begin()
+	var n_: String = kit._shown[0]
+	var L: Dictionary = kit.h.art.lists.get(n_, {})
+	var tap: bool = n_.begins_with("tap")
+	if L.is_empty() or L.get("tip") == null or not (tap or n_ in ["big_1", "big_2", "big_3", "big_go"]) or not kit.h.alive:
+		_sheet.end()
+		return
+	var i: int = kit._shown[1]
+	var from := i - 4
+	if tap:
+		from = maxi(from, roundi(float(L["hit"]) * float(L["fps"])) - 2)
+	elif n_ == "big_go":
+		from = maxi(from, 0)
+	var foot := at(kit.h.world, kit.h._lift)
+	var mid := foot - Vector2(0.0, 40.0)
+	var hit := roundi(float(L["hit"]) * float(L["fps"])) if L.get("hit") != null else 0
+	if tap and i > hit + 5:
+		_sheet.end()
+		return
+	# (where the iron was: [round her, how far off]; one that is much nearer her than both beside it, the chain slack for a picture, is led past)
+	var round_ := PackedFloat32Array()
+	var off := PackedFloat32Array()
+	for j in range(from, i + 1):
+		var p: Vector2 = kit.h.art.tip(n_, kit.h._side, posmod(j, int(L["n"])))
+		if p == Vector2.INF:
+			continue
+		var v := (foot + p * 2.0 - mid) * Vector2(1.0, 1.7)
+		round_.append(v.angle() if round_.is_empty() else round_[-1] + wrapf(v.angle() - round_[-1], -PI, PI))
+		off.append(v.length())
+	for j in range(1, off.size() - 1):
+		off[j] = maxf(off[j], minf(off[j - 1], off[j + 1]) * 0.9)
+	var tips := PackedVector2Array()
+	for j in off.size():
+		var steps := maxi(1, int(absf(round_[j] - round_[j - 1]) / 0.14)) if j > 0 else 1
+		for q in range(1, steps + 1):
+			var u := q / float(steps)
+			var was := maxi(0, j - 1)
+			tips.append(mid + Vector2.from_angle(lerpf(round_[was], round_[j], u)) * lerpf(off[was], off[j], u) / Vector2(1.0, 1.7))
+	var ages := PackedFloat32Array()
+	ages.resize(tips.size())
+	var back := 0.0
+	for j in range(tips.size() - 1, -1, -1):
+		if j < tips.size() - 1:
+			back += tips[j].distance_to(tips[j + 1])
+		ages[j] = 0.06 + back / 330.0 + (maxf(0.0, i - hit - 2) * 0.2 if tap else 0.0)
+	if back > 60.0:
+		var way: Array = Sheet.smooth(tips, ages)
+		_sheet.lay(way[0], way[1], mid, 24.0, 16.0, ROW.get(kit.fire_of(), "cyan"))
+	_sheet.end()
+
+
+func mine() -> bool:
+	return kit.own() and not D.is_empty()
+
+
+## Whose file list `n_` is taken from now.
+func src(n_: String) -> String:
+	var el: String = kit.fire_of()
+	return el if _files.has(el) and _files[el]["lists"].has(n_) else ""
+
+
+## That file's sheet in the colours of her element, once made kept.
+func sheet(from_file := "") -> Texture2D:
+	var el: String = kit.fire_of()
+	var key := from_file + " " + el
+	if not _sheets.has(key):
+		var F: Dictionary = _files[from_file]
+		var img: Image = (load("res://assets/heroes/" + str(F["sheet"])) as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.convert(Image.FORMAT_L8)
+		var cols_ := PackedInt32Array()
+		for q in F["inks"][el]:
+			cols_.append(Color.html(str(q)).to_abgr32())
+		var from := img.get_data()
+		var to := PackedInt32Array()
+		to.resize(from.size())
+		for i in from.size():
+			to[i] = cols_[from[i]]
+		_sheets[key] = ImageTexture.create_from_image(Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, to.to_byte_array()))
+	return _sheets[key]
+
+
+## The picture of list `n_` at `t` seconds: [x, y, w, h, ax, ay, whose file]; [] past its end.
+func fx_pic(n_: String, t: float, side := 0) -> Array:
+	var L: Dictionary = _files[src(n_)]["lists"][n_]
+	var i := 0
+	if L.has("times"):
+		i = -1
+		for q in L["times"]:
+			if t >= float(q):
+				i += 1
+		if t > float(L["times"][-1]) + 0.1:
+			return []
+		i = maxi(0, i)
+	else:
+		i = int(t * float(L["fps"]))
+		if i >= int(L["n"]):
+			if not L.has("loop"):
+				return []
+			i = i % int(L["n"])
+	return nth(n_, side, mini(i, int(L["n"]) - 1))
+
+
+func nth(n_: String, side: int, i: int) -> Array:
+	var L: Dictionary = _files[src(n_)]["lists"][n_]
+	return (L["frames"][mini(side, int(L["sides"]) - 1)][i] as Array) + [src(n_)]
+
+
+func put(c: CanvasItem, f: Array, o: Vector2, big := 1.0, tint := Color.WHITE) -> void:
+	if not f.is_empty():
+		c.draw_texture_rect_region(sheet(f[6]), Rect2(o - Vector2(f[4], f[5]) * big, Vector2(f[2], f[3]) * big), Rect2(f[0], f[1], f[2], f[3]), tint)
+
+
+func put_stand(key: String, f: Array, p: Vector2, big := 1.0) -> void:
+	if f.is_empty():
+		return
+	var t := AtlasTexture.new()
+	t.atlas = sheet(f[6])
+	t.region = Rect2(f[0], f[1], f[2], f[3])
+	stand(key, {"tex": t, "offset": -Vector2(f[4], f[5]), "scale": 1.0}, p, 0.0, Color.WHITE, big)
+
+
+func stands_now(dt: float) -> void:
+	if D.is_empty():
+		return
+	var h = kit.h
+	# (the iron's way, for the fire behind it)
+	for q in _iron:
+		q["t"] = float(q["t"]) + dt
+	_iron = _iron.filter(func(q): return float(q["t"]) < 0.3)
+	var on: bool = kit.holding() or h.big != null and h.big.st == "go" or not kit.attack.is_empty() and int(kit.attack["skill"]) == 0
+	if on:
+		var p: Vector2 = kit.tip()
+		if p != Vector2.INF:
+			_iron.append({"p": at(h.world, h._lift) + p, "t": 0.0})
+	if _splinters >= 0.0:
+		_splinters += dt
+	if not _crater.is_empty():
+		_crater["t"] = float(_crater["t"]) + dt
+		put_stand("crater", fx_pic("crater", _crater["t"]), _crater["at"], float(_crater["big"]))
+		if float(_crater["t"]) > 1.75:
+			_crater = {}
+	var alive := {}
+	for i in kit.waves.size():
+		var w: Dictionary = kit.waves[i]
+		w["seen"] = float(w.get("seen", 0.0)) + dt
+		var p := Vector2(w["x"], w["y"])
+		var side := side_of(w["dir"])
+		var t: float = w["seen"]
+		# (frost: a row of ice breaks up out of the floor every 0.87 tiles of its way and stays; storm: three legs of lightning walk side by side)
+		if kit.fire_of() == "frost" and _files.has("frost"):
+			w["row"] = float(w.get("row", 0.87)) + float(kit.N["wave"][2]) * dt
+			if float(w["row"]) >= 0.87:
+				w["row"] = float(w["row"]) - 0.87
+				w["odd"] = 1 - int(w.get("odd", 0))
+				_rows.append({"at": p, "t": 0.0, "side": side, "n": "row%d" % w["odd"], "id": randi()})
+			continue
+		if kit.fire_of() == "storm" and _files.has("storm"):
+			for leg in 3:
+				var tt := t + leg * 0.033
+				var in_: float = fmod(tt, 0.1)
+				var way: Vector2 = w["dir"]
+				var o := p - way * float(kit.N["wave"][2]) * in_ + way.orthogonal() * (leg - 1) * 1.4
+				put_stand("leg%d_%d" % [i, leg], nth("leg", 0, ((int(tt / 0.1) + leg) % 4) * 3 + (0 if in_ < 0.05 else (1 if in_ < 0.08 else 2))), o)
+			continue
+		var f := fx_pic("wall_in", t, side)
+		if f.is_empty():
+			f = fx_pic("wall", t, side)
+		if float(w["left"]) < 0.5:
+			f = fx_pic("wall_out", (0.5 - float(w["left"])) / float(kit.N["wave"][2]), side)
+		put_stand("wall%d" % i, f, p)
+		if int(t / 0.09) != int((t - dt) / 0.09):
+			_embers.append({"at": p + Vector2(randf_range(-0.5, 0.5), randf_range(-0.5, 0.5)), "t": 0.0, "off": randf()})
+	for q in _rows:
+		q["t"] = float(q["t"]) + dt
+		put_stand("row%d" % q["id"], fx_pic(q["n"], q["t"], q["side"]), q["at"])
+	_rows = _rows.filter(func(q): return float(q["t"]) < 1.5)
+	for q in _embers:
+		q["t"] = float(q["t"]) + dt
+	_embers = _embers.filter(func(q): return float(q["t"]) < 1.3)
+
+const EL := {"fire": [Color("#fff0c0"), Color("#ff9a3c"), Color("#c83c1c")], "frost": [Color("#ffffff"), Color("#a8dcff"), Color("#4888d8")],
+	"lightning": [Color("#ffffff"), Color("#fff060"), Color("#c8a028")], "poison": [Color("#f0ffc0"), Color("#b4cc24"), Color("#5c7a18")]}
+var swings: Array = []
+var _hit := 0.0
+var _crack := 0.0
+
+
+func hue() -> Array:
+	return EL.get(str(kit.h.loadout.r(0)["element"]), [CYAN[0], CYAN[1], CYAN[2]])
+
+
+func told(e: Dictionary, fx) -> void:
+	if mine():
+		match str(e["t"]):
+			"clWard":
+				match str(e["what"]):
+					"up":
+						_crack = 0.0
+					"hit":
+						_hit = 1.0
+						_crack = e["k"]
+					"go", "broken":
+						_splinters = 0.0
+			"clDown":
+				# (from where her iron came down the fire runs along the floor to where the ground breaks)
+				var from: Vector2 = kit.h.world + (kit.h.face as Vector2) * 1.9
+				var to := Vector2(e["x"], e["y"])
+				for i in (int(from.distance_to(to) / 0.45) if kit.fire_of() in ["ember", "light"] else 0):
+					_embers.append({"at": from.move_toward(to, i * 0.45), "t": 0.1 * randf(), "off": randf()})
+				_crater = {"at": Vector2(e["x"], e["y"]), "t": 0.0, "big": maxf(1.0, float(e["r"]) / 1.8)}
+		return
+	match str(e["t"]):
+		"clSwing":
+			swings.append({"o": Vector2(e["x"], e["y"]), "u": Vector2(e["dx"], e["dy"]), "n": e["n"], "r": e["r"], "t": 0.0})
+		"clWard":
+			match str(e["what"]):
+				"up":
+					_crack = 0.0
+				"hit":
+					_hit = 1.0
+					_crack = e["k"]
+				"go", "broken":
+					var o := Vector2(e["x"], e["y"])
+					for i in 9:
+						var u := Vector2(e["dx"], e["dy"]).rotated((i - 4) * 0.24)
+						flick(o + u * 0.8, o + u * 3.0, 0.24, 44.0, 8.0)
+		"clDown":
+			burst(fx, e, 20)
+
+
+func _process(dt: float) -> void:
+	super(dt)
+	_hit = maxf(0.0, _hit - dt * 5.0)
+	for s in swings:
+		s["t"] = float(s["t"]) + dt
+	swings = swings.filter(func(s): return float(s["t"]) < 0.3)
+
+
+func _ribbon(c: CanvasItem) -> void:
+	# (the fire's own ribbon, laid along where the iron has been: its newest end at the iron)
+	if _iron.size() < 2:
+		return
+	var L: Array = nth("smoke", 0, 0)
+	var tex := sheet(L[6])
+	var size := Vector2(tex.get_width(), tex.get_height())
+	# (round: at thirty pictures a second the iron goes a quarter of a turn and more in one, so between two of its places it is led round him, not straight across)
+	var way: Array = []
+	var mid := at(kit.h.world, 40.0 + kit.h._lift)
+	for i in range(1, _iron.size()):
+		var p0: Vector2 = (_iron[i - 1]["p"] as Vector2 - mid) * Vector2(1.0, 1.7)
+		var p1: Vector2 = (_iron[i]["p"] as Vector2 - mid) * Vector2(1.0, 1.7)
+		if p0.distance_to(p1) < 1.0:
+			continue
+		var turn := wrapf(p1.angle() - p0.angle(), -PI, PI)
+		if absf(turn) > 2.7:
+			way.clear()
+			continue
+		var steps := maxi(4, int(absf(turn) / 0.12))
+		for q in steps:
+			var u := q / float(steps)
+			way.append([mid + Vector2.from_angle(p0.angle() + turn * u) * lerpf(p0.length(), p1.length(), u) / Vector2(1.0, 1.7), lerpf(float(_iron[i - 1]["t"]), float(_iron[i]["t"]), u)])
+	if way.size() < 3:
+		return
+	way.append([_iron[-1]["p"], float(_iron[-1]["t"])])
+	var ups: Array = []
+	for i in way.size():
+		var u: Vector2 = (way[mini(i + 1, way.size() - 1)][0] - way[maxi(0, i - 1)][0]).normalized().orthogonal()
+		if u.dot((way[i][0] as Vector2) - mid) > 0.0:
+			u = -u
+		# (broad behind the iron, to a point where it began: no square end)
+		var k := i / float(way.size() - 1)
+		ups.append(u * minf(pow(k, 0.7) * 1.25, sqrt(maxf(0.0, 1.0 - pow(maxf(0.0, (k - 0.9) / 0.1), 2.0)))))
+	for i in range(1, way.size()):
+		var xa: float = float(L[0]) + float(L[2]) * (1.0 - float(way[i - 1][1]) / 0.42)
+		var xb: float = float(L[0]) + float(L[2]) * (1.0 - float(way[i][1]) / 0.42)
+		var a0: Vector2 = way[i - 1][0]
+		var b0: Vector2 = way[i][0]
+		var w1 := -float(L[5])
+		var w2 := float(L[3]) - float(L[5])
+		var quad := PackedVector2Array([a0 - ups[i - 1] * w1 * -1.0, b0 - ups[i] * w1 * -1.0, b0 + ups[i] * w2, a0 + ups[i - 1] * w2])
+		if Geometry2D.triangulate_polygon(quad).is_empty():
+			continue
+		c.draw_colored_polygon(quad, Color.WHITE,
+			PackedVector2Array([Vector2(xa, L[1]) / size, Vector2(xb, L[1]) / size, Vector2(xb, float(L[1]) + float(L[3])) / size, Vector2(xa, float(L[1]) + float(L[3])) / size]), tex)
+
+
+func _ward_on(c: CanvasItem) -> void:
+	var h = kit.h
+	var o := at(h.world, h._lift)
+	if kit.warding():
+		var t: float = kit.channel["t"]
+		var i := mini(2, int(t * 30.0)) if _crack <= 0.0 else clampi(3 + int(_crack * 5.0), 3, 7)
+		put(c, nth("ward", h._side, i), o, 1.0, Color(1.0 + _hit, 1.0 + _hit, 1.0 + _hit))
+	elif _splinters >= 0.0:
+		put(c, fx_pic("splinters", _splinters, h._side), o)
+
+
+## (her ward stands before her or behind her by the way she faces)
+func _far_side() -> bool:
+	return kit.h._side in [1, 5, 6]
+
+
+func floor_things() -> void:
+	if mine():
+		if not _crater.is_empty():
+			put(self, fx_pic("crater_floor", _crater["t"]), at(_crater["at"]), float(_crater["big"]))
+		for q in _embers:
+			var third := clampi(int(float(q["t"]) / 0.45), 0, 2)
+			put(self, nth("ember", 0, third * 4 + int((_t + float(q["off"])) * 15.0) % 4), at(q["at"]))
+		if _far_side():
+			_ward_on(self)
+	for g in kit.ashes:
+		for i in 14:
+			var q := Vector2.from_angle(i * 2.4) * 1.8 * sqrt((i + 0.5) / 14.0)
+			var tall := (10.0 + 10.0 * absf(sin(_t * 9.0 + i * 1.7))) * clampf(float(g["t"]), 0.0, 1.0)
+			piece(self, at((g["at"] as Vector2) + q), [[-6, 0], [6, 0], [2, -tall * 0.6], [0, -tall], [-4, -tall * 0.5]], EL["fire"][1] if i % 2 else EL["fire"][2])
+
+
+func _flail(c: CanvasItem, from: Vector2, o: Vector2) -> void:
+	var H := hue()
+	for i in 7:
+		var p := from.lerp(o, (i + 0.5) / 7.0)
+		c.draw_rect(Rect2(p - Vector2(3, 2) if i % 2 else p - Vector2(2, 3), Vector2(6, 4) if i % 2 else Vector2(4, 6)), IRON[1] if i % 2 else IRON[2])
+	piece(c, o, [[-10, 8], [10, 8], [12, -4], [6, -14], [-6, -14], [-12, -4]], IRON[1])
+	piece(c, o, [[-6, 5], [6, 5], [7, -3], [-7, -3]], (H[2] as Color).lerp(H[0], k))
+
+
+func air_things(c: CanvasItem) -> void:
+	if mine():
+		if kit.h.fx != null and kit.h.fx.kit.clean():
+			_torn()
+		else:
+			_ribbon(c)
+		if not _far_side():
+			_ward_on(c)
+		return
+	var h = kit.h
+	var H := hue()
+	for s in swings:
+		var q: float = clampf(float(s["t"]) / 0.16, 0.0, 1.0)
+		var al: float = clampf(1.0 - (float(s["t"]) - 0.12) / 0.18, 0.0, 1.0)
+		var z := 20.0 if int(s["n"]) == 1 else 44.0
+		var o: Vector2 = s["o"]
+		var u: Vector2 = s["u"]
+		if int(s["n"]) == 2:
+			c.draw_line(at(o, z), at(o + u * float(s["r"]) * q, z), Color(H[1], al), 9.0)
+			_flail(c, at(o, z), at(o + u * float(s["r"]) * q, z))
+			continue
+		var way := 1.0 if int(s["n"]) == 0 else -1.0
+		var band := PackedVector2Array()
+		for i in 13:
+			band.append(at(o + u.rotated(way * lerpf(-1.8, 1.8, q * i / 12.0)) * float(s["r"]), z))
+		for i in 13:
+			band.append(at(o + u.rotated(way * lerpf(-1.8, 1.8, q * (12 - i) / 12.0)) * (float(s["r"]) - 0.15 - 0.5 * (12 - i) / 12.0), z))
+		if q > 0.1:
+			c.draw_colored_polygon(band, Color(H[1], al * 0.8))
+		_flail(c, at(o, z), at(o + u.rotated(way * lerpf(-1.8, 1.8, q)) * float(s["r"]), z))
+	if kit.warding():
+		var side := Vector2(-h.face.y, h.face.x)
+		var a: Vector2 = at(h.world + h.face * 0.9 - side * 1.1)
+		var b: Vector2 = at(h.world + h.face * 0.9 + side * 1.1)
+		c.draw_colored_polygon(PackedVector2Array([a, b, b - Vector2(0, 104), a - Vector2(0, 104)]), Color(CYAN[1], 0.26 + 0.4 * _hit))
+		c.draw_polyline(PackedVector2Array([a, b, b - Vector2(0, 104), a - Vector2(0, 104), a]), CYAN[0], 3.0)
+		for i in roundi(_crack * 7.0):
+			var p := a.lerp(b, fmod(0.13 + i * 0.37, 1.0)) - Vector2(0, 14 + (i * 41) % 80)
+			c.draw_polyline(PackedVector2Array([p, p + Vector2(9, -8), p + Vector2(5, -17), p + Vector2(14, -25)]), CYAN[0], 2.0)
+	if kit.holding():
+		var r: float = kit.round_r()
+		var a := _t * (7.0 + 3.0 * int(kit.big["step"]))
+		var up := at(h.world, 84.0)
+		for i in 14:
+			var q := a - i * 0.13
+			c.draw_circle(at(h.world + Vector2.from_angle(q) * r, 84.0), 8.0 - i * 0.45, Color(H[1], 0.7 - i * 0.05))
+		_flail(c, up, at(h.world + Vector2.from_angle(a) * r, 84.0))
+	for w in kit.waves:
+		var side := Vector2(-w["dir"].y, w["dir"].x)
+		for i in 7:
+			var p: Vector2 = Vector2(w["x"], w["y"]) + side * (i - 3) * 0.34
+			var tall := 26.0 + 14.0 * absf(sin(_t * 17.0 + i * 1.9))
+			piece(c, at(p), [[-9, 0], [9, 0], [4, -tall * 0.6], [1, -tall], [-5, -tall * 0.5]], H[1] if i % 2 else H[2])
+
+
+func worn_on(c: CanvasItem, f: Vector2) -> void:
+	var H := hue()
+	var o := f + Vector2(-22, -40)
+	piece(c, o, [[-8, 8], [8, 8], [9, -3], [4, -11], [-4, -11], [-9, -3]], IRON[1])
+	piece(c, o, [[-5, 5], [5, 5], [6, -2], [-6, -2]], IRON[0] if k <= 0.02 else (H[2] as Color).lerp(H[0], k))

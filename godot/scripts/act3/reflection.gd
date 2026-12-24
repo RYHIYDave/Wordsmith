@@ -223,7 +223,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		"ring":
 			var at := ring_at(m, b)
 			# (a blow brought down, or the floor heaving: the ring it leaves, as the game's slams leave theirs)
-			m._tell({"t": "burst", "x": at.x, "y": at.y, "r": b["r"], "el": "phys", "style": "nova" if str(b["sfx"]) == "curse" else "slam"})
+			if preload("res://scripts/dancers_anew.gd").DANCERS_ANEW:
+				load("res://scripts/dancers_marks.gd").burst(m.mgr.perils, at, b["r"])
+			else:
+				m._tell({"t": "burst", "x": at.x, "y": at.y, "r": b["r"], "el": "phys", "style": "nova" if str(b["sfx"]) == "curse" else "slam"})
 			if hero.world.distance_to(at) <= float(b["r"]) and open_to(hero):
 				blow(m, hero, float(a["dmg"]))
 		"shot":

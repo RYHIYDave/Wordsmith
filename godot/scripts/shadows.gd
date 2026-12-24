@@ -29,9 +29,6 @@ const FR4 := Color("#ff8a2a")
 var hero
 var monsters
 var _t := 0.0
-## Only those near the screen drawn: what is off it is not seen, but each cost a draw call (floor 4: 278 monsters, 200 calls). On where a place made
-## solid is laid (main.gd); it changes nothing to see, and may be on everywhere.
-var near_only := false
 
 
 func _process(dt: float) -> void:
@@ -39,14 +36,50 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 
+## THE FRAME MADE LIGHTER (docs/audit/2026-12-23/frame/NUMBERS.md): the soft shadow and a plain white square on ONE picture, so that
+## the rings' dots and the shadows, drawn turn by turn in the order they always were, go to the screen together: 236 draw calls of
+## 278 at a busy spot of floor 5 were the two taking turns. The shadow the left half, dot for dot mage_look.gd blot; the white in the right.
+static var _sheet: ImageTexture = null
+const BLOT := Rect2(0, 0, 64, 64)
+const WHITE := Rect2(80, 16, 2, 2)
+
+
+static func sheet() -> Texture2D:
+	if _sheet == null:
+		var img := Image.create(128, 64, false, Image.FORMAT_RGBA8)
+		img.blit_rect(MageLook.blot().get_image(), Rect2i(0, 0, 64, 64), Vector2i.ZERO)
+		img.fill_rect(Rect2i(72, 8, 32, 32), Color.WHITE)
+		_sheet = ImageTexture.create_from_image(img)
+	return _sheet
+
+
+## (a ring of `n` dots: each dot's way from its middle, across and down, for a ring one tile round, game pixels; made once for each `n`)
+static var _rounds := {}
+
+
+static func _round_of(n: int) -> PackedFloat64Array:
+	if not _rounds.has(n):
+		var out := PackedFloat64Array()
+		for i in n:
+			var a := float(i) / n * TAU
+			out.append((cos(a) - sin(a)) * 16.0)
+			out.append((cos(a) + sin(a)) * 8.0)
+		_rounds[n] = out
+	return _rounds[n]
+
+
 func _draw() -> void:
-	var tex := MageLook.blot()
-	var see := Rect2(get_viewport().get_canvas_transform().affine_inverse() * Vector2.ZERO, get_viewport_rect().size).grow(320.0)
+	var tex := sheet()
+	# (what the screen shows, on this node: a figure whose ring and shadow both lie outside it draws neither)
+	var view: Rect2 = get_global_transform_with_canvas().affine_inverse() * get_viewport_rect()
 	if monsters != null:
 		for m in monsters.list:
-			if near_only and is_instance_valid(m) and not see.has_point(m.position):
-				continue
 			if not is_instance_valid(m) or m.dead or not m.seen or not m.is_visible_in_tree():
+				continue
+			var p := _floor_at(m.world)
+			# (its ring reaches 1.62 of it, 45 picture pixels a tile; its shadow 2.25 of its own three quarters: the wider, and a little)
+			var wide: float = m.r * 80.0 + 8.0
+			if not view.intersects(Rect2(p.x - wide, p.y - wide, wide * 2.0, wide * 2.0)):
 				continue
 			if m._sprite == null or not m._sprite.visible:
 				continue
@@ -60,7 +93,7 @@ func _draw() -> void:
 			if (m.named() or m.boss) and not bare:
 				Looks.ready_up()
 				var col: Color = Looks.WORD.get(str(m.words[0]), FR4) if not m.words.is_empty() else FR4
-				_ring_dots(m.world, m.r * (1.5 + 0.12 * sin(_t * 5.0)), col)
+				_ring_dots(tex, p, m.r * (1.5 + 0.12 * sin(_t * 5.0)), col)
 			# (`no_shadow`, the same: a scene that lays its own under what it shows)
 			if bare and bool(asks.get("no_shadow", false)):
 				continue
@@ -68,11 +101,11 @@ func _draw() -> void:
 			if m.h2 != null and m.h2.has_method("lit_by_place") and m.h2.lit_by_place():
 				continue
 			# (a boss's entrance whose pictures carry him over the floor says where he is in them: `drawn_on`, a point of the floor)
-			_shadow(tex, m.get_meta("drawn_on") if m.has_meta("drawn_on") else m.world, m.r * 0.75, SHADOW)
+			_shadow(tex, _floor_at(m.get_meta("drawn_on")) if m.has_meta("drawn_on") else p, m.r * 0.75, SHADOW)
 	# (coming up in the town's cage, still under the hall's floor, he throws no shadow on it: hero.gd ride_lift)
 	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree() and hero.ride_lift > -0.5:
 		var up := hero_up()
-		_shadow(tex, hero.world, 0.36 * (1.0 - 0.3 * up), SHADOW * (1.0 - 0.35 * up))
+		_shadow(tex, _floor_at(hero.world), 0.36 * (1.0 - 0.3 * up), SHADOW * (1.0 - 0.35 * up))
 
 
 ## How far up in the air the hero is, 0 to 1 (render.ts: `up`).
@@ -91,22 +124,19 @@ func hero_up() -> float:
 	return 0.0
 
 
-func _shadow(tex: Texture2D, at: Vector2, r: float, alpha: float) -> void:
-	var p := _floor_at(at)
+## (`p`: its place on the floor, picture pixels: _floor_at)
+func _shadow(tex: Texture2D, p: Vector2, r: float, alpha: float) -> void:
 	var w := r * 22.6 * 1.5 * 2.0
 	var hh := r * 11.3 * 1.5 * 2.0
-	draw_texture_rect(tex, Rect2(p.x - w, p.y - hh, w * 2.0, hh * 2.0), false, Color(1, 1, 1, clampf(alpha, 0.0, 1.0)))
+	draw_texture_rect_region(tex, Rect2(p.x - w, p.y - hh, w * 2.0, hh * 2.0), BLOT, Color(1, 1, 1, clampf(alpha, 0.0, 1.0)))
 
 
-## (render.ts ringDots) A ring of single game pixels `r` tiles round where `at` stands, as the floor lies.
-func _ring_dots(at: Vector2, r: float, col: Color, gap := 1) -> void:
-	var p := _floor_at(at) / 2.0
-	var n := maxi(16, roundi(r * 44.0))
-	for i in range(0, n, gap):
-		var a := float(i) / n * TAU
-		var x := roundf(p.x + (cos(a) - sin(a)) * 16.0 * r)
-		var y := roundf(p.y + (cos(a) + sin(a)) * 8.0 * r)
-		draw_rect(Rect2(x * 2.0, y * 2.0, 2.0, 2.0), col)
+## (render.ts ringDots) A ring of single game pixels `r` tiles round `p` (picture pixels), as the floor lies.
+func _ring_dots(tex: Texture2D, p: Vector2, r: float, col: Color) -> void:
+	var at := p / 2.0
+	var d := _round_of(maxi(16, roundi(r * 44.0)))
+	for i in range(0, d.size(), 2):
+		draw_texture_rect_region(tex, Rect2(roundf(at.x + d[i] * r) * 2.0, roundf(at.y + d[i + 1] * r) * 2.0, 2.0, 2.0), WHITE, col)
 
 
 ## Where `at` is on the floor, picture pixels, lifted with the ground there.

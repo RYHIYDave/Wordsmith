@@ -48,7 +48,7 @@ func begun(rules, his, r, h) -> void:
 	_cuff.draw.connect(_draw_cuff)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if _hands.is_empty():
-		_hands = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [New.DIR, New.DRAWN]))["hand"]
+		_hands = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [New.DIR, New.DRAWN]))["hand"]
 	_stamp = Time.get_ticks_msec()
 
 

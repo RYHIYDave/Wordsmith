@@ -9,6 +9,7 @@
 ## Drawn in game pixels, on a canvas scaled two to one (picture pixels): the bake's pixels are `perGamePx` to a game pixel (1).
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
 const DIR := "res://assets/colossus/"
 ## (HIM PAINTED AGAIN: behind its switch his pictures come from there, one byte a dot)
 const Anew := preload("res://scripts/act1/eye_anew.gd")
@@ -64,7 +65,7 @@ static func _want(group: String) -> void:
 		h = Anew.fetch(group, G)
 		h["used"] = _clock
 	for n in ([] if Anew.EYE_ANEW else G["sheets"]):
-		var path: String = DIR + str(n)
+		var path: String = Ink.path(DIR + str(n))
 		h["sheets"].append(null)
 		h["paths"].append(path)
 		_dropping.erase(path)

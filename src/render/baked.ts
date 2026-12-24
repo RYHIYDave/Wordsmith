@@ -21,6 +21,7 @@ import { heroSides } from '../art/sides';
 import { retireSprite, sheetSprite } from '../engine/px';
 import type { FrameSheet, Sprite } from '../engine/px';
 import type { ClassId } from '../game/types';
+import { WARRIOR_MOVES } from '../art/warrior_moves_anew';
 
 declare const __HERO_BAKE__: string | undefined;
 
@@ -89,6 +90,16 @@ export interface PackOf {
  */
 export function packsOf(k: BakeKey, sides: readonly AnimSet[]): (PackOf | null)[][] | null {
   if (k.cls === 'warlock') return warlockPacksOf(k, sides);
+  // (THE WARRIOR MOVES ANEW, art/warrior_moves_anew.ts, its switch off but in its own bake: his fall and what he does standing are seen seldom)
+  if (k.cls === 'warrior') {
+    if (!WARRIOR_MOVES.on || k.place === 'card') return null;
+    return sides.map((side) => {
+      const of = new Map<unknown, PackOf>();
+      if (side.clips?.fall) of.set(side.clips.fall.frames, { pack: 'fall', lead: true });
+      for (const [id, c] of Object.entries(side.clips?.moves ?? {})) if (c) of.set(c.frames, { pack: id, lead: true });
+      return bakeLists(side).map((l) => (l.length ? of.get(l) ?? null : null));
+    });
+  }
   if (k.cls !== 'brawler' || !k.vet || k.place === 'card' || sides.length !== 8) return null;
   return sides.map((side) => {
     const of = new Map<unknown, PackOf>();

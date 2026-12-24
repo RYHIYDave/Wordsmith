@@ -252,11 +252,12 @@ func _end(m, a: Dictionary) -> void:
 	m._set_list("idle", true)
 
 
-## died: THE DEAD HE RAISED FALL WITH HIM: they were up by his will alone.
+## died: THE DEAD HE RAISED FALL WITH HIM: they were up by his will alone; and the fire he pours stops with him (perils.gd fm_cut).
 func died(m) -> void:
 	_coming.clear()
 	FleshAnew.fire_out(m)
 	FM.fall_with(m)
+	m.mgr.perils.fm_cut(m)
 
 
 ## How many of the dead he has raised still stand, or are coming (called).

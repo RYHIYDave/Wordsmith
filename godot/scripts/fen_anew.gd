@@ -8,6 +8,7 @@
 ##   LAMPS in the cult's boats and baskets; midges over the water where the light is; rings where something rose.
 extends "res://scripts/solid_place.gd"
 
+const Things := preload("res://scripts/things_anew.gd")
 const HERE := "res://assets/fen_anew/"
 const LOOKS := "res://assets/looks/"
 const Packed := preload("res://scripts/packed.gd")
@@ -57,7 +58,7 @@ const REACH_HALL := 760.0
 var at := Vector2.ZERO
 var goes := Vector2.ZERO
 var mode := "with"
-var shut := 0.0
+var blink := 0.0
 var _blink_at := 7.0
 var _side := Vector2(4.5, 3.0)
 var _side_in := 0.0
@@ -85,6 +86,7 @@ static func here(on: Array, where: String, name: String) -> bool:
 
 
 func look_data() -> Dictionary:
+	traps_by_look = true
 	_today = JSON.parse_string(Packed.text(LOOKS + laying + ".json"))
 	var d: Dictionary = super()
 	for k in ["waypoint", "traps"]:
@@ -97,6 +99,8 @@ func look_data() -> Dictionary:
 ## The traps' own pictures, cut out of today's sheet, and it let go again.
 func small_pics() -> Array:
 	var T: Dictionary = _today.get("traps", {})
+	if Things.THINGS_ANEW:
+		return Things.small_pics(10, T)
 	var keys: Array = T.get("holes", []) + T.get("spikes", []) + T.get("plate", [])
 	var pics: Dictionary = JSON.parse_string(Packed.text(LOOKS + laying + "_pics.json"))
 	var out := {}
@@ -192,12 +196,22 @@ static func _walk_mid(w: Dictionary) -> Vector2:
 	return P[P.size() / 2]
 
 
+## (a stronghold's seal, "hold0": its mover is made by that very name)
+func show_variant(name: String, k: float) -> void:
+	super(name.trim_suffix("0") if _movers.has(name) else name, k)
+
+
+func has_variant(name: String) -> bool:
+	return _movers.has(name) or super(name)
+
+
 func way_woken() -> void:
 	_awake = true
 
 
-func way_warp(from: float) -> void:
-	_warp = from
+func play_variant(name: String, from := 0.0, _loop := false) -> void:
+	if name == "warp":
+		_warp = from
 
 
 ## On the stone, or its jetty.
@@ -375,21 +389,21 @@ func _swim(dt: float) -> void:
 	if fight or mode != "with":
 		_blink_at = maxf(_blink_at, _t + 3.0)
 	var b := _t - _blink_at
-	shut = clampf(smoothstep(0.0, 0.16, b) - smoothstep(0.42, 0.95, b), 0.0, 1.0)
+	blink = clampf(smoothstep(0.0, 0.16, b) - smoothstep(0.42, 0.95, b), 0.0, 1.0)
 	if b > 1.0:
 		_blink_at = _t + 9.0 + 6.0 * _rand(int(_t), 3)
-	power *= 1.0 - 0.94 * shut
+	power *= 1.0 - 0.94 * blink
 	# (its own light: when he is dead it goes out of the fen for good, slowly, and what is left is the evening)
 	_dead = move_toward(_dead, 1.0 if _he_is_dead() else 0.0, dt / 5.0)
 	power *= 1.0 - _dead
 	var s := Iso.to_screen(at.x, at.y) + Vector2(0, 26.0 + 5.0 * sin(_t * 1.1))
 	var k2 := minf(1.0, dt * 2.2)
-	glow = Vector4(s.x, s.y, lerpf(glow.z, reach + 14.0 * sin(_t * 1.7), k2), lerpf(glow.w, power, minf(1.0, dt * (30.0 if shut > 0.0 else 5.0))))
+	glow = Vector4(s.x, s.y, lerpf(glow.z, reach + 14.0 * sin(_t * 1.7), k2), lerpf(glow.w, power, minf(1.0, dt * (30.0 if blink > 0.0 else 5.0))))
 	if goes.length() > 0.25:
 		var v := Vector2(goes.x - goes.y, (goes.x + goes.y) * 0.5 * 1.75).normalized()
 		eye_way = eye_way.slerp(v, minf(1.0, dt * 1.8)).normalized() if eye_way.dot(v) > -0.95 else eye_way.rotated(dt)
 	_show_his()
-	eye = Vector4(lerpf(eye.x, wide, k2), (1.0 - shut) * lids, pupil, clampf((Iso.to_screen(hero.world.x, hero.world.y).x - s.x) / 260.0, -1.0, 1.0))
+	eye = Vector4(lerpf(eye.x, wide, k2), (1.0 - blink) * lids, pupil, clampf((Iso.to_screen(hero.world.x, hero.world.y).x - s.x) / 260.0, -1.0, 1.0))
 
 
 ## His eye at the gateway, by its clock: which of its pictures (eye.json: its lids, then its looks, then its pupil closing), how gold, how far down.

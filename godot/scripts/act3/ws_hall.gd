@@ -13,7 +13,7 @@ static var ANSWER := {}
 static func ask(P, S, word: String, strength: float, where: Vector2) -> void:
 	var k := clampf(strength, 0.0, 1.0)
 	# (the last hall painted anew hears his words itself: last_hall.gd _listen)
-	if k <= 0.02 or load("res://scripts/last_hall.gd").LAST_ANEW:
+	if k <= 0.02 or load("res://scripts/places_anew.gd").ON.has(21):
 		return
 	if ANSWER.has(word):
 		ANSWER[word].call(k, where, P._clock)

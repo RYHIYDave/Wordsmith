@@ -119,13 +119,13 @@ static func at_work(m) -> Dictionary:
 	if not plays or m.mgr == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
 		return {}
 	var hall := Hall.lay(m.mgr)
-	if hall.is_empty() or not FileAccess.file_exists(DIR + "warden_key.json"):
+	if hall.is_empty() or not preload("res://scripts/ink.gd").words_here(DIR + "warden_key.json"):
 		return {}
 	var sc := Scene.new()
 	sc.m = m
 	sc.hall = hall
 	sc.look = m.mgr.main.look
-	sc.pics = JSON.parse_string(FileAccess.get_file_as_string(DIR + "warden_key.json"))
+	sc.pics = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + "warden_key.json"))
 	# (the gate: its middle, the way it runs, which side is out)
 	var g: Array = hall["gate"]
 	var gate := Vector2(g[0], g[1])

@@ -115,8 +115,16 @@ export class Solid7 {
     this.stuffs.push(s);
     return this.stuffs.length - 1;
   }
-  /** The names, by their numbers. */
-  partNames(): string[] { return [...this.names.keys()]; }
+  /** How strong the light is where it falls on him (the Ranger's 0.55), and whether what is drawn over him (his string, his arrow) is held to be
+   * no part of him when his tones are held still (`steady`), so that no part's old tone is laid over it. */
+  sun = 0.5;
+  overOwn = false;
+  /** Whether a dot put on a part (an eye, a tooth) keeps its own colour when his tones are held still (`steady`). */
+  dotsOwn = false;
+  /** The parts' names, by their numbers. */
+  parts(): string[] { return [...this.names.keys()]; }
+  /** The same, as the Fleshmancer's painter asks for them. */
+  partNames(): string[] { return this.parts(); }
   /** A name's number. */
   named(name: string): number { return this.g(name); }
   private g(name: string): number {
@@ -203,17 +211,19 @@ const GLOW = ramp7('#0c3a62', '#0e5678', '#127c98', '#1ea8c0', '#48d4e0', '#98f2
 /** How near to the shadow's edge counts as lit (lengths). */
 const BIAS = 0.45;
 
+/** `piece`, `tone`: which part each dot is of, and its tone (0 to 6), for `steady` and for the checks that a tone stands still (tools/*_anew_flicker.ts). */
 export interface Drawn7 { px: Px; z: Float32Array; stuff: Int32Array; st: Stage; piece: Int32Array; tone: Int8Array; names: readonly string[] }
 
 /** The figure painted, seen on a stage already turned to his side (`st`), with whatever was drawn on the stage's own parts. `still`: the same figure
- * piece for piece in a pose he has hardly left: his light is taken from it, so that a plate's tone does not jump from picture to picture while he stands. */
-export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number, H: number, rim: string | null, still0?: Solid7 | null, glow: readonly RGB[] = GLOW): Drawn7 {
+ * piece for piece in a pose he has hardly left: his light is taken from it, so that a plate's tone does not jump from picture to picture while he stands. `from`: where his light comes from, by the
+ * picture (right, toward the eye, up), if it is not the heroes' own (the town's people, each in the light he stands in). */
+export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number, H: number, rim: string | null, still0?: Solid7 | null, glow: readonly RGB[] = GLOW, from: V3 = LIT): Drawn7 {
   const still = still0 && still0.tris.length === b.tris.length ? still0 : b;
   // (the picture's own ways, in his space: to the right, toward the eye along the ground, up)
   const [x0, y0] = st.at([0, 0, 0]);
   const rx = norm([st.at([1, 0, 0])[0] - x0, st.at([0, 1, 0])[0] - x0, 0]);
   const tw = norm([st.at([1, 0, 0])[1] - y0, st.at([0, 1, 0])[1] - y0, 0]);
-  const L = norm(add(mul(rx, LIT[0]), add(mul(tw, LIT[1]), [0, 0, LIT[2]])));
+  const L = norm(add(mul(rx, from[0]), add(mul(tw, from[1]), [0, 0, from[2]])));
   const eye = norm(add(mul(tw, 0.866), [0, 0, 0.5]));
   const half = norm(add(L, eye));
   // ---- what the eye sees, 16 places a dot ----
@@ -313,7 +323,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     }
     // (by the sky a little, from above; by the light where it comes; a breath of cold light thrown back from the floor on the right)
     const back = Math.max(0, -dot(n, L)) * 0.05;
-    return [0.225 + 0.09 * n[2] + 0.05 * dot(n, eye) + back + (sun ? 0.5 * nl : 0.07 * Math.max(0, nl) - 0.05 * dot(n, rx)) + t.dk * (sun ? 1 : 0.6), sun];
+    return [0.225 + 0.09 * n[2] + 0.05 * dot(n, eye) + back + (sun ? b.sun * nl : 0.07 * Math.max(0, nl) - 0.05 * dot(n, rx)) + t.dk * (sun ? 1 : 0.6), sun];
   };
   const own = new Map<number, number>();
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -510,6 +520,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
       tone[k + (has.has(k + W - 1) ? W - 1 : 1)] = 6;
     }
   }
+  const put: number[] = [];
   for (const d of b.dots) {
     const [fx, fy] = st.at(d.p);
     const k0 = Math.floor(fy) * W + Math.floor(fx);
@@ -518,8 +529,10 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     who[k] = d.m;
     tone[k] = d.tone;
     step[k] = 0;
+    put.push(k);
     lamped.delete(k);
   }
+  if (b.dotsOwn) for (const k of put) piece[k] = -3;
   for (let k = 0; k < N; k++) {
     if (stuff[k] < 0) continue;
     if (stuff[k] >= 1000) { colour[k] = other[k]; continue; }
@@ -549,9 +562,35 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   for (let k = 0; k < N; k++) {
     const i = k * 4;
     if (!o[i + 3] && ud[i + 3]) set(k, ud[i], ud[i + 1], ud[i + 2]);
-    if (vd[i + 3]) set(k, vd[i], vd[i + 1], vd[i + 2]);
+    if (vd[i + 3]) {
+      set(k, vd[i], vd[i + 1], vd[i + 2]);
+      if (b.overOwn) piece[k] = -2;
+    }
   }
   if (rim) edge(out, rim);
-  return { px: out, z: zb, stuff, st, piece, tone, names: b.partNames() };
+  return { px: out, z: zb, stuff, st, piece, tone, names: b.parts() };
+}
+/**
+ * A TONE STANDS STILL: a frame with those just before and after it (`near`, in their order, itself among them): a dot that belongs to one
+ * and the same part in all of them takes the one of their colours whose brightness is the middle one, so that a plane that lies just at
+ * the edge of two tones does not blink between them. Nothing moves, nothing trails: only dots of a part that is there all the while. `wide`: how
+ * many frames to each side while they agree (else one).
+ */
+export function steady(near: readonly Drawn7[], self: number, wide: number): Px {
+  const me = near[self], out = new Px(me.px.w, me.px.h);
+  out.d.set(me.px.d);
+  const lum = (d: ArrayLike<number>, i: number): number => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  for (let k = 0; k < me.piece.length; k++) {
+    const g = me.piece[k];
+    if (g < 0 || g >= 100000) continue;
+    for (let w = wide; w > 0; w--) {
+      const fs = near.slice(Math.max(0, self - w), self + w + 1);
+      if (fs.length < 2 * w + 1 || !fs.every((f) => f.piece[k] === g)) continue;
+      const by = fs.map((f) => [lum(f.px.d, k * 4), f] as const).sort((a, b) => a[0] - b[0])[w][1];
+      for (let c = 0; c < 3; c++) out.d[k * 4 + c] = by.px.d[k * 4 + c];
+      break;
+    }
+  }
+  return out;
 }
 export { lerp3 };

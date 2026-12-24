@@ -474,6 +474,11 @@ class TempleKey extends Node2D:
 	## turnkey.gd)
 	var what := "key"
 	var label_text := "Temple key"
+	## (all of them that are on the floor, so that nobody need look through everything that stands on it: quest_guard.gd)
+	const GROUP := "temple_keys"
+
+	func _init() -> void:
+		add_to_group(GROUP)
 
 	func _ready() -> void:
 		position = Iso.to_screen(from.x, from.y)

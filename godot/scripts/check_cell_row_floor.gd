@@ -536,6 +536,7 @@ func _yard() -> void:
 	await M._wait(0.8)
 	await _walk(mid + way * 4.0, 0.4, 5.0)
 	await M._wait(2.5)
+	await M.scene_over()
 	var boss = M._monsters.list.filter(func(o): return is_instance_valid(o) and o.boss)
 	_line(int(bg["want"]) == 0 and not boss.is_empty() and boss[0].kind == "headsman", "the yard reached: its gate fallen behind him (%s), the Headsman there (%s)" % [bg["want"], boss[0].kind if not boss.is_empty() else "-"])
 	await _still("13_the_yard_and_the_headsman")

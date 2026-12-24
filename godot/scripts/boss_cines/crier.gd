@@ -1,5 +1,5 @@
 ## THE CRIER'S ENTRANCE (floor 11), for boss_cine.gd: THE SHOUT YOU CANNOT HEAR (its art: src/art/crier_scene.ts and crier_square.ts, baked by
-## tools/bake_crier_entrance.ts). Behind CRIER_INTRO, off: `--crierintro=1`.
+## tools/bake_crier_entrance.ts). CRIER_INTRO, on: `--crierintro=0` for a run without.
 ## HE STANDS FAR OFF IN HIS SQUARE as you come in by the lane (`wait`), the herald's banners and his lanterns out along the house fronts.
 ## No gate: it begins as the hero comes within `meet` tiles. HE MARCHES OUT, heels ringing; halts, CRACK; looks you down and up; clears his
 ## throat. He lifts the great trumpet in both hands and BREATHES IN, and in: everything leans to him, the hero dragged a step; at the fullest a
@@ -12,7 +12,7 @@ extends RefCounted
 
 const Ink := preload("res://scripts/ink.gd")
 
-static var CRIER_INTRO := false
+static var CRIER_INTRO := true
 
 const Iso := preload("res://scripts/iso.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
@@ -21,6 +21,13 @@ const T := preload("res://scripts/crier_entrance_times.gd")
 ## (HE PAINTED ANEW, off: the same scene, his new figure: crier_anew.gd)
 const Anew := preload("res://scripts/crier_anew.gd")
 const AnewAt := preload("res://scripts/crier_anew_entrance_at.gd")
+## (HIS NEW FIGHT, off: its body here too, the great bell on his back, and what the storm tears off by the hand that painted his new square: src/art/crier_fight_scene.ts, crier_torn.ts)
+const FightAt := preload("res://scripts/crier_fight_entrance_at.gd")
+
+
+static func fights() -> bool:
+	return Anew.CRIER_ANEW and Anew.fights()
+
 const DIR := "res://assets/monsters"
 const LINE := "..."
 ## (his own lengths to a tile)
@@ -47,7 +54,7 @@ const ENTRANCE := {
 	"long": T.LONG,
 	"breath": 1.4,
 	"no_ring": true,
-	"zoom": 1.0, "ease": 7.0, "line_beside": 13.0, "walks": true,
+	"zoom": 1.0, "ease": 7.0, "line_beside": 13.0, "line_gap": 75.0, "walks": true,
 	"light": {"r": 120.0, "a": 1.0, "up": 34.0, "pool": "#ffb080", "pool_a": 0.2, "pool_r": 66.0, "pool_from": 0.0, "pool_in": 0.3},
 	"beats": [
 		{"t": 0.0, "do": "clip", "clip": "march"},
@@ -75,6 +82,7 @@ const ENTRANCE := {
 		{"t": T.CLINK, "do": "sound", "name": "break_pottery", "db": -5.0},
 		{"t": T.CLINK + 0.03, "do": "sound", "name": "f11_pigeons", "db": -1.0},
 		{"t": T.CLINK + 0.12, "do": "sound", "name": "bell_muffled", "db": -6.0},
+		{"t": T.CLINK + 0.2, "do": "own", "fn": "hum"},
 		{"t": T.CLINK - 0.45, "do": "name", "secs": 3.2, "at": 0.8},
 	],
 }
@@ -90,6 +98,15 @@ static func _at_pitch(c, name: String, db: float, pitch: float) -> void:
 static func heel(c, _b) -> void:
 	_at_pitch(c, "step_stone", 5.0, 0.8)
 	c.hero.kick(0.7)
+	# (the great bell on his back knocks once, dull, with each heel)
+	if fights():
+		_at_pitch(c, "bell_muffled", -13.0, 0.62)
+
+
+## THE SOUND IS BACK, and the great bell, that swung all through the shout unheard, hums itself out.
+static func hum(c, _b) -> void:
+	if fights():
+		_at_pitch(c, "bell_ring", -7.0, 0.34)
 
 
 static func crack(c, _b) -> void:
@@ -120,7 +137,7 @@ static func mark(c) -> Vector2:
 
 
 static func figure(name: String):
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, name]))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, name]))
 	return BakedFigure.new(DIR, name, data["info"])
 
 
@@ -129,7 +146,7 @@ static func far_off(m) -> Dictionary:
 	if not CRIER_INTRO or m.mgr == null or m.mgr.map == null or m.mgr.map.land == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
 		return {}
 	var area = m.mgr.map.area("boss")
-	if area == null or not FileAccess.file_exists(DIR + "/crier_entrance.json"):
+	if area == null or not preload("res://scripts/ink.gd").words_here(DIR + "/crier_entrance.json"):
 		return {}
 	var mk := Vector2(area["blob"]["x"], area["blob"]["y"]) + MARK
 	for d in [-PUSH, 0.0, FAR, FAR + T.MARCHED * 0.5, FAR + T.MARCHED]:
@@ -143,9 +160,10 @@ static func far_off(m) -> Dictionary:
 	sc.halt = mk + WAY * FAR
 	sc.own_art = m.art
 	var own = load("res://scripts/boss_cines/crier.gd")
-	sc.art = own.figure(Anew.NEXT if Anew.CRIER_ANEW else "crier_entrance")
-	sc.props = own.figure("crier_entrance_props")
-	sc.pics = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/crier_entrance_props.json"))["pics"]
+	sc.art = own.figure(Anew.NEXT_FIGHT if fights() else Anew.NEXT if Anew.CRIER_ANEW else "crier_entrance")
+	var torn := "crier_fight_entrance_props" if fights() else "crier_entrance_props"
+	sc.props = own.figure(torn)
+	sc.pics = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, torn]))["pics"]
 	m.art = sc.art
 	m.set_meta("crier_scene", sc)
 	m.mgr.add_child(sc)
@@ -167,15 +185,15 @@ static func cam(c, V: Vector2) -> Dictionary:
 		return {"at": him + Vector2(0, -24), "zoom": 1.0}
 	var k := minf(V.x / 1266.0, V.y / 585.0)
 	var h: Vector2 = Iso.to_screen(sc.halt.x, sc.halt.y)
-	var at: Vector2 = ((him + sc.his_at(t)) / 2.0 + Vector2(0, -40)).lerp(h + Vector2(-118, -52), _e(0.7, T.CRACK, t))
+	var at: Vector2 = ((him + sc.his_at(t)) / 2.0 + Vector2(0, -40)).lerp(h + Vector2(-118, -66 if fights() else -52), _e(0.7, T.CRACK, t))
 	var z := lerpf(1.1, 1.8, _e(0.2, T.CRACK, t))
 	var b := _e(T.LIFTS, T.FULL, t)
 	# (HE PAINTED ANEW: his trumpet is as long as he is, and its bell stays in the picture as he holds it up)
-	at = at.lerp(h + (Vector2(-125, -76) if Anew.CRIER_ANEW else Vector2(-112, -54)), b)
-	z = lerpf(z, 1.82 if Anew.CRIER_ANEW else 2.2, b)
+	at = at.lerp(h + (Vector2(-140, -109) if fights() else Vector2(-125, -76) if Anew.CRIER_ANEW else Vector2(-112, -54)), b)
+	z = lerpf(z, 1.6 if fights() else 1.82 if Anew.CRIER_ANEW else 2.2, b)
 	b = _e(T.SHOUT - 0.02, T.SHOUT + 0.1, t)
-	at = at.lerp(h + Vector2(-150, -52), b)
-	z = lerpf(z, 1.9, b)
+	at = at.lerp(h + (Vector2(-150, -78) if fights() else Vector2(-150, -52)), b)
+	z = lerpf(z, 1.65 if fights() else 1.9, b)
 	b = _e(T.SHOUT_END + 0.1, T.PROUD, t)
 	at = at.lerp(h + Vector2(-135, -50), b)
 	z = lerpf(z, 1.75, b)
@@ -221,9 +239,9 @@ class Scene extends Node:
 	var _ground: Node2D
 	var _tex := {}
 	## (his trumpet's mouth at his fullest and as he shouts, and where the button goes from: his figure's own)
-	var bell_full: Vector3 = AnewAt.BELL_FULL if Anew.CRIER_ANEW else T.BELL_FULL
-	var bell: Vector3 = AnewAt.BELL if Anew.CRIER_ANEW else T.BELL
-	var button: Vector3 = AnewAt.BUTTON if Anew.CRIER_ANEW else T.BUTTON
+	var bell_full: Vector3 = FightAt.BELL_FULL if load("res://scripts/boss_cines/crier.gd").fights() else AnewAt.BELL_FULL if Anew.CRIER_ANEW else T.BELL_FULL
+	var bell: Vector3 = FightAt.BELL if load("res://scripts/boss_cines/crier.gd").fights() else AnewAt.BELL if Anew.CRIER_ANEW else T.BELL
+	var button: Vector3 = FightAt.BUTTON if load("res://scripts/boss_cines/crier.gd").fights() else AnewAt.BUTTON if Anew.CRIER_ANEW else T.BUTTON
 
 	func _ready() -> void:
 		process_priority = 50
@@ -441,7 +459,7 @@ class Scene extends Node:
 					_as(s, "hang", fr + i)
 			elif e["kind"] == "l":
 				if u >= 0.0 and hard:
-					_as(s, "out" if t < T.SHOUT_END else "dead", fr + i)
+					_as(s, "out" if t < T.SHOUT_END else "hung" if pics.has("hung") else "dead", fr + i)
 					e["glow"].visible = false
 				elif t >= T.LIPS + 0.3 and t < T.SHOUT:
 					_as(s, "drawn", 0)
@@ -459,6 +477,12 @@ class Scene extends Node:
 			if is_instance_valid(n) and t >= T.SHOUT + 0.28 + Vector2(Iso.to_world(n.position)).distance_to(_mouth()) / FRONT:
 				n.visible = false
 		# (the stall's awning, over its back beam and inside out, straining there; and flopped back as the storm goes)
+		# (floor 11 painted anew: the place's own stall, step by step)
+		if look.anew != null and look.anew.has_variant("blown"):
+			var w3: Vector2 = Iso.to_world(STALL)
+			var u3: float = t - T.SHOUT - w3.distance_to(_mouth()) / FRONT
+			var up3 := int(u3 * 30.0) if t < T.SHOUT_END else int((T.SHOUT_END + 0.3 - t) * 16.0)
+			look.anew.show_variant("blown", 0.0 if u3 < 0.0 else clampi(up3, 0, 4) / 4.0 if up3 < 5 or t >= T.SHOUT_END else (3 + fr % 2) / 4.0)
 		if _stall != null and is_instance_valid(_stall):
 			var w: Vector2 = Iso.to_world(STALL)
 			var u2: float = t - T.SHOUT - w.distance_to(_mouth()) / FRONT

@@ -252,7 +252,8 @@ float crack(vec2 p, float wide) {
 	vec2 w = smoothstep(vec2(0.42), vec2(1.0), o) * (0.35 + 1.1 * g);
 	vec2 d = min(abs(f - 0.035), 1.035 - f) / max(w, vec2(0.001));
 	float k = min(d.x, d.y);
-	float a = texelFetch(slabs, ivec2(i), 0).r;
+	ivec2 g_ = ivec2(i), sl = textureSize(slabs, 0);
+	float a = g_.x >= 0 && g_.y >= 0 && g_.x < sl.x && g_.y < sl.y ? texelFetch(slabs, g_, 0).r : 0.0;
 	if (a >= 0.0 && h1(i.x * 7.7 + i.y * 31.3) > 0.62) {
 		k = min(k, (abs((f.x - 0.5) * sin(a) - (f.y - 0.5) * cos(a) + 0.08 * sin(f.x * 9.0 + f.y * 7.0)) + 0.008) / (0.35 + 0.5 * n1(f.x * 5.0 + i.y)));
 	}
@@ -648,7 +649,8 @@ void fragment() {
 		var hs: Sprite2D = hero._sprite
 		lamp.visible = on_him > 0.0 and hs.texture != null and not hs.region_enabled
 		if lamp.visible:
-			lamp.texture = hs.texture
+			# (a packed picture is places in a list: ink.gd)
+			preload("res://scripts/ink.gd").wear(lamp, hs.texture)
 			lamp.offset = hs.offset
 			lamp.scale = hs.scale
 			lamp.position = hero.position + Vector2(0, 0.5)

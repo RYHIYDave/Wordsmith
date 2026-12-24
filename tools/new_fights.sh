@@ -1,6 +1,6 @@
 #!/bin/bash
 # THE NEW FIGHTS (anew.gd FIGHTS), each by its own check with the one switch on: tools/new_fights.sh <dir> <phase> [names; none: all]
-#   intro    his entrance, cut short, his fall and "Fight again" (check_boss_intro.gd; the Stoker's: check_arrivals.gd; the Turnkey has none; the Warped Wordsmith's: --only=final)
+#   intro    his entrance, cut short, his fall and "Fight again" (check_boss_intro.gd; the Stoker's, the wolf's and the Turnkey's: check_arrivals.gd; the Warped Wordsmith's: --only=final)
 #   deadly   his whole fight to its end: CLS heroes ("warrior mage"), HANDS hands ("middling"), one fight each
 #   sides    left and right (check_left_right.gd)
 # OFF=1: the switch off. A log a fight; at the end a line for each: script errors, and its check's own last word. JOBS at once (4).
@@ -15,7 +15,7 @@ one() {
   X="timeout ${SECS:-1500} xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 ${MOVIE:+--write-movie $OUT/${PH}_$k.avi} -- $F"
   export XDG_DATA_HOME="$OUT/data_${PH}_$k"
   case $PH in
-    intro) case $k in turnkey|wordsmith) return;; stoker|wolf) $X --only=arrivals --side=$k;; chieftain) $X --only=arrivals --side=chief;; *) $X --only=bossintro --bosskind=$K;; esac;;
+    intro) case $k in wordsmith) return;; stoker|wolf|turnkey) $X --only=arrivals --side=$k;; chieftain) $X --only=arrivals --side=chief;; *) $X --only=bossintro --bosskind=$K;; esac;;
     deadly) case $k in
       warden) WS_WF_CLS="$CLS" WS_WF_SEEDS=1 WS_WF_PLAYERS=$([ "$HANDS" = middling ] && echo good || echo "good careless") $H --only=wardenfight;;
       headsman) $H --only=headsmanfight --what=fights --heroes=$C --players=$([ "$HANDS" = middling ] && echo good || echo good,careless) --n=1;;
@@ -36,7 +36,7 @@ one() {
       *) WS_PROFILE_CLS="$CLS" WS_RK_FIGHTS=${FIGHTS:-1} $H --only=ratkingdeadly --boss=$K --hands=${HANDS// /,};; esac;;
     sides) case $k in wordsmith) return;; pair) $H --only=leftright --kinds=scraper,quill;; *) $H --only=leftright --kinds=$K;; esac;;
   esac > "$L" 2>&1
-  echo "$k: exit $?, script errors $(grep -c 'SCRIPT ERROR' "$L"), shaders' $(grep -c 'SHADER ERROR' "$L"), other errors $(grep -c '^ERROR' "$L") | $(grep -E '^(HFIGHT|FLESHFIGHT|CRF|DEADLY|WS[A-Z]*|CHAINEDFIGHT DONE|CRIER[A-Z]* |PHDEADLY|BOSSINTRO: |ARRIVALS?.*checks|RKDEADLY \{|AMDEADLY \{|MOTHHARD|STOKERFIGHT|TKHANDS|PFFIGHT|PFDEADLY|PRINCE|LEFTRIGHT DONE|WARDENFIGHT|WF)' "$L" | tail -4 | cut -c1-300)"
+  echo "$k: exit $?, script errors $(grep -c 'SCRIPT ERROR' "$L"), shaders' $(grep -c 'SHADER ERROR' "$L"), pictures missing $(grep -c 'Resource file not found' "$L"), other errors $(grep -c '^ERROR' "$L") | $(grep -E '^(HFIGHT|FLESHFIGHT|CRF|DEADLY|WS[A-Z]*|CHAINEDFIGHT DONE|CRIER[A-Z]* |PHDEADLY|BOSSINTRO: |ARRIVALS?.*checks|RKDEADLY \{|AMDEADLY \{|MOTHHARD|STOKERFIGHT|TKHANDS|PFFIGHT|PFDEADLY|PRINCE|LEFTRIGHT DONE|WARDENFIGHT|WF)' "$L" | tail -4 | cut -c1-300)"
 }
 export -f one
 printf '%s\n' $N | xargs -P "${JOBS:-4}" -I{} bash -c 'one {}' | tee "$OUT/$PH.txt"

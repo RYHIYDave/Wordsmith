@@ -298,8 +298,8 @@ vec3 open_water(vec2 q, float n, int st) {
 		dim = body < 0.0 || (back > 0.6 && (arm < 0.0 || abs(u) < 0.2 * (1.0 - back / 4.4))) ? 1.0 : 0.0;
 	}
 	vec2 p = floor(q + vec2(sin(q.y * 0.09 + t * 1.6) * 2.5, sin(q.x * 0.05 + t) * 1.5));
-	int k = int(floor(p.y / 768.0)), x = int(p.x) - (k % 2 == 0 ? 0 : 1536);
-	int b = int(texelFetch(bed, ivec2(((x % 3072) + 3072) % 3072, int(p.y) - k * 768), 0).r * 255.0 + 0.5) - 1;
+	int k = int(floor(p.y / 768.0)), x = int(p.x) - ((k & 1) == 0 ? 0 : 1536);
+	int b = int(texelFetch(bed, ivec2(int(mod(float(x) + 0.5, 3072.0)), int(p.y) - k * 768), 0).r * 255.0 + 0.5) - 1;
 	b = clamp(b + 1 + (n > 0.78 ? (st == 3 ? 3 : 2) : n > 0.66 ? 1 : 0) - int(dim) * 3, 0, 8);
 	return texelFetch(tones, ivec2(rows.w + b, st), 0).rgb * (dim > 0.5 ? 0.8 : 1.0);
 }
@@ -423,7 +423,7 @@ void vertex() { at = VERTEX; }
 void fragment() {
 	ivec2 s = textureSize(TEXTURE, 0);
 	ivec2 p = ivec2(floor(at + slid));
-	p = ((p % s) + s) % s;
+	p = ivec2(mod(vec2(p) + 0.5, vec2(s))); // (never the rest of a number below 0: GLSL ES leaves it to the graphics card)
 	int n = int(texelFetch(TEXTURE, p, 0).r * 255.0 + 0.5);
 	COLOR = n == 0 || fract(sin(dot(vec2(p / 2), vec2(12.9898, 78.233))) * 43758.5453) >= shown ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, 0), 0).rgb, 1.0);
 }
@@ -1188,6 +1188,8 @@ func _cast_of(sort: int, pal, water: bool) -> ShaderMaterial:
 		if pal != null:
 			m.set_shader_parameter("pal", pal)
 		m.set_shader_parameter("shade", day_cast if by_day else night_cast)
+		# (it looks a sheet's list up itself: ink.gd looks_up)
+		m.set_meta(&"looks_up", true)
 		_cast_mats[key] = m
 	return _cast_mats[key]
 

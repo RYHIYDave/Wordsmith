@@ -12,6 +12,7 @@ extends RefCounted
 const Iso := preload("res://scripts/iso.gd")
 const GP := preload("res://scripts/act2/gp.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
+const CityTwo := preload("res://scripts/city_two.gd")
 const DR := preload("res://scripts/act2/dredger.gd")
 
 ## (art/mkit.ts FLAME; dredger_shots.ts CORD, LEAD, DUST, NET_R, NET_FLIES, NET_ARC, NET_LIES, WEIGHTS, MESH)
@@ -79,7 +80,10 @@ static func draw(P, p: Dictionary) -> void:
 			if t < NET_FLIES:
 				_net_warn(P, x, y, _warn_k(float(DR.NET["hit"]) + t), P._clock)
 			else:
-				_net_lying(P, x, y, t - NET_FLIES)
+				if CityTwo.CITY_TWO_ANEW:
+					CityTwo.net_lies(P, Vector2(x, y), t - NET_FLIES, NET_LIES)
+				else:
+					_net_lying(P, x, y, t - NET_FLIES)
 		"dredger:haul":
 			var src = p.get("src")
 			if src != null and is_instance_valid(src) and src.h2 != null and int(src.h2.a1.get("hooked", 0)) != 0:
@@ -89,6 +93,9 @@ static func draw(P, p: Dictionary) -> void:
 ## Over what stands: the net in flight.
 static func air(_P, c: CanvasItem, p: Dictionary) -> void:
 	if str(p["a1"]) != "dredger:net" or float(p["t"]) >= NET_FLIES:
+		return
+	if CityTwo.CITY_TWO_ANEW:
+		CityTwo.net_flies(c, Vector3(p["a"], p["b"], p["c"]), Vector2(p["x"], p["y"]), float(p["t"]), NET_FLIES, NET_ARC)
 		return
 	_net_flying(c, Vector3(p["a"], p["b"], p["c"]), float(p["x"]), float(p["y"]), float(p["t"]))
 

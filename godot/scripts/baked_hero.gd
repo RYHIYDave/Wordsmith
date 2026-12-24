@@ -13,6 +13,9 @@
 extends RefCounted
 
 const Ink := preload("res://scripts/ink.gd")
+const Anew := preload("res://scripts/warrior_anew.gd")
+const Moves := preload("res://scripts/warrior_moves.gd")
+const TinkAnew := preload("res://scripts/heroes/tinkerer_anew.gd")
 
 const SIDES := ["front", "back", "toward", "frontL", "sideL", "backL", "away", "side"]
 const IDLE := 0
@@ -22,6 +25,12 @@ const ATTACK2 := 19
 const HEAVY := 20
 
 var sheets: Array[Texture2D] = []
+## (his tails' own looks, where his group has them: the Warrior painted anew, tools/warrior_anew_bake.mjs)
+var tail_looks := {}
+## (his lists that have a name, where his file gives them one: {"roll": 44, "big_in": 45, ...}: aimed_move.gd, roll.gd)
+var _names := {}
+## (THE WARRIOR MOVES ANEW: whether these are his new moves' pictures, warrior_moves.gd)
+var moves := false
 var _frames: Array = []
 var _parts: Array = []
 var _lists: Array = []  # [side][list] -> PackedInt32Array of frame indices (-1: in a pack)
@@ -42,14 +51,49 @@ var _ptrim := 0
 const PACK_KEEP := 6000
 
 
+## THE MAGE PAINTED ANEW (src/art/mage_anew.ts; every list of hers baked by tools/mage_anew_bake.ts into a folder of its own, laid out as
+## today's): off; `--mageanew=1` on for a run (main.gd), before her pictures are first asked for. All of her or nothing: her own staff and
+## the six others, in a dungeon and in town, her class card, her doll in the inventory, and her braids' ends (tails_of).
+static var MAGE_ANEW := false
+const ANEW_DIR := "res://assets/heroes_anew"
+## THE BRAWLER PAINTED ANEW (src/art/brawler_anew.ts; every list and pack of his baked by tools/brawler_anew_bake.ts into a folder of its own, laid
+## out as today's): off; `--brawleranew=1` on for a run (main.gd), before his pictures are first asked for. All of him: his own wraps and the six
+## others, in a dungeon and in town, his class card, his doll in the inventory (his copy of floor 18: monster_art.gd).
+static var BRAWLER_ANEW := false
+const BRAWLER_DIR := "res://assets/brawler_anew"
+
+
+## The heroes' tails (clips.json `tails`), the Mage's braids as she is painted now.
+static func tails_of(tails: Dictionary) -> Dictionary:
+	if MAGE_ANEW:
+		tails = tails.duplicate()
+		tails.merge(JSON.parse_string(preload("res://scripts/ink.gd").words(ANEW_DIR + "/tails.json")), true)
+	return tails
+
+
 ## `cls`: of a group that holds several heroes (the class cards, `cards`), which. The Brawler is baked only as the veteran
 ## (game/veteran.ts VETERAN, on): a place with no other key takes its veteran's.
 func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
 	group = of
 	place = at_place
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, group]))
+	var file := group
+	# (a file of the painted moves is read by its own name: painted_moves.gd)
+	var plain := group.ends_with("_moves") or group.contains("_moves-")
+	if plain:
+		pass
+	elif MAGE_ANEW and (group == "mage" or group.begins_with("mage-") or (group == "cards" and cls == "mage")):
+		dir = ANEW_DIR
+	elif BRAWLER_ANEW and (group == "brawler" or group.begins_with("brawler-") or (group == "cards" and cls == "brawler")):
+		dir = BRAWLER_DIR
+	elif TinkAnew.hers(group, cls):
+		dir = TinkAnew.DIR
+		file = TinkAnew.group(group)
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [dir, file if plain else Anew.group(file, cls)]))
 	for s in data["sheets"]:
 		sheets.append(load(Ink.path("%s/%s" % [dir, s])))
+	tail_looks = data.get("tails", {})
+	_names = data.get("names", {})
+	moves = str(data.get("group", "")).ends_with("-moves")
 	_frames = data["frames"]
 	_parts = data["parts"]
 	_dir = dir
@@ -100,6 +144,11 @@ func count(side: int, list: int) -> int:
 	return _lists[side][list].size()
 
 
+## The list called `what`, -1 where his pictures have none of that name.
+func named(what: String) -> int:
+	return int(_names.get(what, -1))
+
+
 ## The frame: its picture, and where to hang it from his anchor (Sprite2D offset and scale, in picture pixels at two
 ## to a game pixel).
 func frame(side: int, list: int, i: int) -> Dictionary:
@@ -121,17 +170,28 @@ func frame(side: int, list: int, i: int) -> Dictionary:
 	return out
 
 
+## The packs none of which has been wanted for PACK_KEEP let go of (once a second at most). Asked as a frame of a pack is, and of the looks he is
+## not in now (hero.gd _show): a look left, the Warlock's demon burnt out, asked for no more frames and held its last packs, tens of
+## megabytes, till the hero was made anew.
+func trim() -> void:
+	if _ptex.is_empty():
+		return
+	var now := Time.get_ticks_msec()
+	if now - _ptrim <= 1000:
+		return
+	_ptrim = now
+	for q in _ptex.keys():
+		if now - int(_pused.get(q, 0)) > PACK_KEEP:
+			_ptex.erase(q)
+			_pcache.erase(q)
+
+
 ## A frame from a pack (PACKS): its sheet taken in if it is not yet; packs not wanted for PACK_KEEP let go of.
 func _pack_frame(at: Vector2i) -> Dictionary:
 	var pi := at.x
 	var now := Time.get_ticks_msec()
 	_pused[pi] = now
-	if now - _ptrim > 1000:
-		_ptrim = now
-		for q in _ptex.keys():
-			if now - int(_pused.get(q, 0)) > PACK_KEEP:
-				_ptex.erase(q)
-				_pcache.erase(q)
+	trim()
 	var cache: Dictionary = _pcache.get(pi, {})
 	if cache.has(at.y):
 		return cache[at.y]

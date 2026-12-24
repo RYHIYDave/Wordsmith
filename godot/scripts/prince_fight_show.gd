@@ -103,7 +103,7 @@ static func ink(figure := DRAWN) -> ShaderMaterial:
 ## (the small ones' sheet: the guests, his mask: tools/prince_fight_guests.py) {tex, pics: name -> [picture], frames: [x, y, w, h, ax, ay]}
 static func fx() -> Dictionary:
 	if _fx.is_empty():
-		_fx = JSON.parse_string(FileAccess.get_file_as_string(DIR + FX + ".json"))
+		_fx = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + FX + ".json"))
 		_fx["tex"] = load(DIR + FX + "-0.png")
 	return _fx
 

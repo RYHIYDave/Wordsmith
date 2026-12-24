@@ -40,6 +40,7 @@ import { VET_RUN, VET_STAND, VET_TILE, VFPS, carryAt, motionById, spinAt, vetAt 
 import type { VetMotion } from '../dev/veteran_moves';
 import { VET_FX_AFTER, paintVetFx, vetFxFrames } from './veteran_fx_art';
 import type { VetFxLayer } from './veteran_fx_art';
+import { BRAWLER_ANEW, brawlerFrame } from './brawler_anew';
 
 /** The pool of light behind him, as behind every hero (the friend's cyan). */
 const AURA: Light = { x: VET_CANVAS.ax - 4, y: VET_CANVAS.ay - 30, r: 46, color: '#28dcf0', a: 0.2 };
@@ -97,7 +98,7 @@ export function vetFrame(view: VetSide, m: VetMotion, f: number, wraps: WrapSkin
     const was = VET_WRAPS.skin;
     VET_WRAPS.skin = wraps;
     try {
-      s = toSprite({ px: paintVeteran(pose, turn).px, lights: [] }, AURA, VET_CANVAS.ax, VET_CANVAS.ay);
+      s = toSprite({ px: BRAWLER_ANEW.on ? brawlerFrame(m, f, MORE_TURN[view], wraps) : paintVeteran(pose, turn).px, lights: [] }, AURA, VET_CANVAS.ax, VET_CANVAS.ay);
     } finally {
       VET_WRAPS.skin = was;
     }

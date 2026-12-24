@@ -1,5 +1,5 @@
 ## THE PRINCE'S ENTRANCE (floor 17, the Black Room), for boss_cine.gd: HE OFFERS YOU HIS MASK (its art: src/art/prince_scene.ts,
-## prince_entrance.ts and prince_mask.ts, baked by tools/bake_prince_entrance.ts). Behind PRINCE_INTRO, off: `--princeintro=1`.
+## prince_entrance.ts and prince_mask.ts, baked by tools/bake_prince_entrance.ts). PRINCE_INTRO, on: `--princeintro=0` for a run without.
 ## HE WALTZES ALONE as you come (`wait`): from the moment the floor is laid, in a window's red light, a step to each tick of the ebony clock,
 ## his arms round nobody. But on the lit floor his shadow has a lady in its arms, turn for turn.
 ##   THE CLOCK STRIKES, once. He stops dead, his coat running on round him, and his mask comes round to you. He bows, and out of the bow a
@@ -15,7 +15,7 @@ extends RefCounted
 
 const Ink := preload("res://scripts/ink.gd")
 
-static var PRINCE_INTRO := false
+static var PRINCE_INTRO := true
 
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
@@ -45,7 +45,7 @@ const ENTRANCE := {
 	"long": OVER,
 	"breath": 1.2,
 	"no_ring": true,
-	"zoom": 1.7, "ease": 7.0, "line_beside": 14.0,
+	"zoom": 1.7, "ease": 7.0, "line_beside": 14.0, "line_gap": 75.0,
 	"beats": [
 		{"t": 0.0, "do": "clip", "clip": "offer", "from": 0.004},
 		{"t": 0.0, "do": "sound", "name": "clock_chime", "db": 0.0},
@@ -69,7 +69,7 @@ static func scene_of(m):
 
 
 static func figure(name: String):
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, name]))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, name]))
 	return BakedFigure.new(DIR, name, data["info"])
 
 
@@ -82,7 +82,7 @@ static func own_figure() -> void:
 static func alone(m) -> Dictionary:
 	if not PRINCE_INTRO or m.mgr == null or m.mgr.map == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null:
 		return {}
-	if not m.mgr.map.walkable(floori(SPOT.x), floori(SPOT.y)) or not FileAccess.file_exists(DIR + "/prince_entrance.json"):
+	if not m.mgr.map.walkable(floori(SPOT.x), floori(SPOT.y)) or not preload("res://scripts/ink.gd").words_here(DIR + "/prince_entrance.json"):
 		return {}
 	var own = load("res://scripts/boss_cines/prince.gd")
 	var sc := Scene.new()
@@ -91,13 +91,14 @@ static func alone(m) -> Dictionary:
 	sc.masque = m.mgr.main.masque
 	sc.at = Iso.to_screen(SPOT.x, SPOT.y)
 	sc.own_art = m.art
-	var who := "prince_anew_entrance" if PrinceAnew.PRINCE_ANEW else "prince_entrance"
+	# (HIS NEW FIGHT, off: its body here too, a fifth larger, in the great cloak: src/art/prince_fight_entrance.ts)
+	var who := PrinceAnew.ENTRANCE_FIGHT if PrinceAnew.PRINCE_ANEW and PrinceAnew.PRINCE_FIGHT else "prince_anew_entrance" if PrinceAnew.PRINCE_ANEW else "prince_entrance"
 	sc.props = own.figure(who + "_props")
-	sc.pics = JSON.parse_string(FileAccess.get_file_as_string("%s/%s_props.json" % [DIR, who]))["pics"]
+	sc.pics = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s_props.json" % [DIR, who]))["pics"]
 	m.art = own.figure(who)
 	if PrinceAnew.PRINCE_ANEW:
 		sc.palms = []
-		for q in JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, who]))["palm"]:
+		for q in JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, who]))["palm"]:
 			sc.palms.append(Vector2(q[0], q[1]))
 	m.set_meta("prince_scene", sc)
 	m.mgr.add_child(sc)
@@ -120,6 +121,9 @@ static func cam(c, V: Vector2) -> Dictionary:
 		out["zoom"] = float(out["zoom"]) * (0.8 if end else 0.95)
 		out["at"] = Vector2(out["at"]) + Vector2(0, -40 if end else -20)
 		# (his NEW FIGHT's figure, PRINCE_FIGHT, is a fifth larger again and has a cloak: further off for it)
+		if not end and PrinceAnew.PRINCE_FIGHT:
+			out["zoom"] = float(out["zoom"]) * 0.88
+			out["at"] = Vector2(out["at"]) + Vector2(16, -12)
 		if end and PrinceAnew.PRINCE_FIGHT:
 			out["zoom"] = float(out["zoom"]) * 0.85
 			out["at"] = Vector2(out["at"]) + Vector2(0, -8)
@@ -236,7 +240,7 @@ class Scene extends Node:
 		var t: float = c.t
 		if PrinceAnew.PRINCE_ANEW:
 			# (his line clear of his hands: he is broader)
-			m.say_beside = 22.0
+			m.say_beside = 24.0 if PrinceAnew.PRINCE_FIGHT else 22.0
 		if c.waiting or t < 0.0:
 			_waltz(c)
 			_read_ahead()

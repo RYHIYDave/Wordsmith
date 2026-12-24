@@ -28,6 +28,7 @@ const Ink := preload("res://scripts/ink.gd")
 
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
+const Things := preload("res://scripts/things_anew.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 
 ## THE SWITCH: off until his yes to the pictures. It comes on with floor 2's own (main.gd LONGER 2, `--longer=2`): the floor laid
@@ -88,6 +89,7 @@ var turnkey_art: BakedFigure
 var fly_tex: Texture2D
 var lie_tex: Texture2D
 var ankle_tex: Texture2D
+var irons_show := float(IRONS_SHOW)
 var fx := {}
 var o := Vector2i.ZERO
 var floor_node: Node2D
@@ -157,7 +159,15 @@ func load_art() -> void:
 	fly_tex = _tex(DIR + "irons_fly.png")
 	lie_tex = _tex(DIR + "irons_lie.png")
 	ankle_tex = _tex(DIR + "irons_ankles.png")
-	fx = JSON.parse_string(FileAccess.get_file_as_string(DIR + "irons_fx.json"))
+	fx = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + "irons_fx.json"))
+	# (painted anew, behind THINGS_ANEW: twice as fine, and so shown at their own size)
+	if Things.THINGS_ANEW:
+		irons_art = Things.figure(BakedFigure, "irons8", lists)
+		fly_tex = _tex(Things.DIR + "irons_fly.png")
+		lie_tex = _tex(Things.DIR + "irons_lie.png")
+		ankle_tex = _tex(Things.DIR + "irons_ankles.png")
+		fx["canvas"] = {"w": 168, "h": 120, "ax": 84, "ay": 80}
+		irons_show = 1.0
 
 
 static func _tex(path: String) -> Texture2D:
@@ -451,12 +461,47 @@ func _gate_bars(r: int) -> void:
 	gate["raise"] = r
 
 
+## The gate lifted a few dots in its arch and let drop (boss_cines/turnkey.gd: it jolts): the picture only.
+func jolt_gate(up: float) -> void:
+	if gate.is_empty() or int(gate["raise"]) != 0 or float(gate["t"]) >= 0.0:
+		return
+	if solid != null:
+		M.look.anew.show_gate(roundf(up) / 93.0)
+		return
+	for s in gate["bars"]:
+		s.position.y += float(gate.get("jolt", 0.0)) - roundf(up)
+	gate["jolt"] = roundf(up)
+
+
+## How long his lock's fall comes before the gate's rise, seconds.
+const LOCK_FIRST := 0.55
+
+
 func raise_gate() -> void:
 	gate["t"] = 0.0
+	# (the lock he hung on it as he came falls off it: boss_cines/turnkey.gd)
+	var lk = gate.get("lock")
+	if lk != null and is_instance_valid(lk):
+		# (it breaks open, and drops; then the gate goes up)
+		gate["t"] = -1.0
+		var after: Tween = create_tween()
+		after.tween_interval(LOCK_FIRST)
+		after.tween_callback(func() -> void: gate["t"] = 0.0)
+		var sprung: Array = lk.get_meta("open", [])
+		if not sprung.is_empty():
+			lk.texture = sprung[0]
+			lk.offset = sprung[1]
+		if on_floor and M != null and M.sfx != null:
+			TurnkeyNew.say(M.sfx, "f3_chains", -4.0, 0.8, 1)
+		var falls: Tween = lk.create_tween()
+		falls.tween_interval(0.12)
+		falls.tween_property(lk, "offset:y", lk.offset.y + 40.0, 0.28).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		falls.tween_property(lk, "modulate:a", 0.0, 0.5).set_delay(0.6)
+		falls.tween_callback(lk.queue_free)
 	if on_floor and M != null and M.sfx != null:
 		# (painted anew, his gate goes up deep and slow behind his fall)
 		if TurnkeyNew.TURNKEY_ANEW:
-			get_tree().create_timer(0.7).timeout.connect(func() -> void: TurnkeyNew.say(M.sfx, "portcullis", -9.0, 0.55, 2))
+			get_tree().create_timer(0.7 + (LOCK_FIRST if float(gate["t"]) < 0.0 else 0.0)).timeout.connect(func() -> void: TurnkeyNew.say(M.sfx, "portcullis", -9.0, 0.55, 2))
 		else:
 			M.sfx.play("gate_rise", linear_to_db(0.8))
 
@@ -846,7 +891,7 @@ func _step_turnkey(p: Puppet, dt: float) -> void:
 
 func _turnkey_times() -> Dictionary:
 	if not has_meta("tk"):
-		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIGS + "/turnkey8.json"))
+		var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(FIGS + "/turnkey8.json"))
 		set_meta("tk", d["cell_row"])
 	return get_meta("tk")
 
@@ -1251,8 +1296,8 @@ func _draw_air() -> void:
 		var C: Dictionary = fx["canvas"]
 		var cw := float(C["w"])
 		var ch := float(C["h"])
-		var anchor := Vector2(float(C["ax"]), float(C["ay"])) * IRONS_SHOW
-		var size := Vector2(cw, ch) * IRONS_SHOW
+		var anchor := Vector2(float(C["ax"]), float(C["ay"])) * irons_show
+		var size := Vector2(cw, ch) * irons_show
 		match irons["state"]:
 			"fly":
 				var f := int(float(irons["t"]) * float(fx["spin_turns"]) * float(fx["spin_frames"])) % int(fx["spin_frames"])

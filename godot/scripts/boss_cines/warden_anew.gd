@@ -20,7 +20,7 @@ const Glow := preload("res://scripts/figure_glow.gd")
 const DIR := "res://assets/monsters/warden_comes"
 static var plays: bool:
 	get:
-		return WARDEN_ANEW_INTRO and Anew.WARDEN_ANEW and Whole.is_on("floor1") and FileAccess.file_exists(DIR + ".json")
+		return WARDEN_ANEW_INTRO and Anew.WARDEN_ANEW and Whole.is_on("floor1") and preload("res://scripts/ink.gd").words_here(DIR + ".json")
 
 ## WHERE HE SITS, in each laying of his hall: how far down its left wall (tiles from its top corner), how high his window hangs there (its middle, dots
 ## over the wall's foot), and where the hero comes to (tiles from the top corner), beside him on the screen and never before him.
@@ -128,7 +128,7 @@ static func at_work(m) -> Dictionary:
 	sc.m = m
 	sc.hall = hall
 	sc.look = m.mgr.main.look
-	sc.pics = JSON.parse_string(FileAccess.get_file_as_string(DIR + ".json"))
+	sc.pics = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + ".json"))
 	var o: Vector2 = hall["corner"]
 	sc.foot = Iso.to_screen(o.x, o.y + float(A["y"]))
 	sc.high = float(A["win"])

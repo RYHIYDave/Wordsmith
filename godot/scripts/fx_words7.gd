@@ -2988,6 +2988,8 @@ func _taken_over(z: Dictionary, word: String, part: String) -> bool:
 func _draw_zones(floor: bool) -> void:
 	for z: Dictionary in view["zones"]:
 		var k := zone_w7(z)
+		if fx != null and fx.get("kit") != null and k != "mirror" and fx.kit.ON and fx.kit.zone(z) :
+			continue
 		if k == "" or (floor and _off(_sx(z["x"], z["y"]), _sy(z["x"], z["y"]), float(z["r"]) + 2.0)):
 			continue
 		if k == "thorns":
@@ -3703,12 +3705,12 @@ func _stands() -> Variant:
 
 ## A picture's pixels: its sheet's image, cut to its region (kept by sheet).
 func _image_of(tex: Texture2D) -> Image:
-	if Ink.listed(tex):
-		return Ink.image(tex)
 	# (the giant Rat King's, whose dots are places in his colours; whose they are, its mark says: the giant Amalgamation's, amalgam_ink.gd)
 	if tex.has_meta("inked"):
 		var by = tex.get_meta("inked")
 		return load(by if by is String else "res://scripts/act2/ratking_ink.gd").colours_of(tex)
+	if Ink.listed(tex):
+		return Ink.image(tex)
 	if tex is AtlasTexture:
 		var at: AtlasTexture = tex
 		var sheet: Texture2D = at.atlas
@@ -4085,14 +4087,14 @@ func _cut_show(c: Dictionary, sprite: Sprite2D) -> void:
 	if since < 0.0 or c["src"] == null:
 		if sprite.texture != null:
 			var img: Image = Anew.picture(sprite) if Anew.listed(sprite) else _image_of(sprite.texture)
-			if Anew.listed(sprite) or (sprite.texture != null and sprite.texture.has_meta("inked")):
+			if Anew.listed(sprite) or sprite.texture.has_meta("inked") or Ink.listed(sprite.texture):
 				# (in its colours already)
 				pass
 			elif Dead2.inked(sprite):
 				img = Dead2.in_colour(img)
 			elif sprite.material != null and sprite.material.has_meta("figure"):
 				img = DesertInk.in_colour(img, sprite.material)
-			elif Numbered.list(sprite.material) != null:
+			elif not sprite.texture.has_meta("inked") and Numbered.list(sprite.material) != null:
 				img = Numbered.coloured(img, Numbered.list(sprite.material))
 			if sprite.flip_h:
 				img.flip_x()

@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 // A SHEET LAID ALONG A PATH (swipe_true.gd): flat pieces with hard edges, in the game's own dots, however it is bent. Each corner carries, as its colour:
-//   r  how old it is, of the sheet's life (0 the blade itself, 1 gone)     g  which row of colours (row + 0.5) / 64
+//   r  how old it is, of the sheet's life (0 the blade itself, 1 gone)     g  which row of colours (row + 0.5) / 128
 //   b  0 a sheet, burnt by its map (0, 0.025, 0.05, 0.075: by which of the `kinds` that lie under each other in it); 0.2 a painted picture (its place in `pics`, one byte a dot: which tone); 0.4 a flat piece; 1 a splinter of one flat tone (its age the tone), drawn to a point at both ends    a  how far out its inner edge is at that age
 // and as its place in the map: how far along the way (u), how far out along the blade (v).
 uniform sampler2D burn : filter_nearest, repeat_enable;

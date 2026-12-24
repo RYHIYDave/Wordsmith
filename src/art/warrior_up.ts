@@ -168,6 +168,8 @@ export interface WuAround {
   smear?: number;
   /** Where the wind has got to, 0..1. */
   wind?: number;
+  /** (Only art/warrior_anew.ts reads it) The pose his light is taken from: one he has hardly left (`stillPose`). */
+  steady?: { s: Skeleton; q: Posed };
   /**
    * WHAT HE HOLDS IN PLACE OF HIS GREAT SWORD (art/warrior_up_weapons.ts, a mock-up behind a switch that is off): `lay` puts it
    * into his sculpture before it is drawn, so that it and he are one picture; `extras` draws what is of the old kind for it (its
@@ -178,6 +180,9 @@ export interface WuAround {
   sword?: SwordSkin;
   /** HIS TOWN FEET (SABATONS): broad steel shoes with rounded toes in place of the pointed ones. Absent, his shoes as ever. */
   sabatons?: boolean;
+  /** (THE WARRIOR MOVES ANEW, art/warrior_moves_anew.ts; only art/warrior_anew.ts reads them) His sword standing where it was driven in, whatever his hands do; and how his skirt hangs after him: off by so much, turned round him by so many degrees, flung out by so much. */
+  stuck?: { grip: V3; point: V3 };
+  sway?: { off: V3; turn: number; out: number };
 }
 
 /**

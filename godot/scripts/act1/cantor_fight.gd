@@ -232,7 +232,9 @@ func _choir(m, hero) -> void:
 	m.call_line("My choir, sing!", 2.0)
 	heard(m, "choir_comes")
 	singers = F.choir_rises(m, hero, m.max_life * VOICE_LIFE)
-	cds[POINT] = 1.5
+	# (half his life gone before his first step of all: his waits are not yet set out, act1.gd)
+	if POINT < cds.size():
+		cds[POINT] = 1.5
 
 
 # --- which move ---

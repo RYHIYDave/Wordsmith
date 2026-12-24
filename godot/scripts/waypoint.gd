@@ -52,6 +52,9 @@ func prompt() -> Array:
 		return ["", ""]
 	if not in_town:
 		return ["E: Waypoint: to town", "way"]
+	# (ONE RUN: the deepest floor, by its name)
+	if main.OneRun.on():
+		return ["E: Waypoint: to %s" % main.OneRun.way_name(main), "way"]
 	# (ENDLESS MODE: the endless level he reached: game.ts interactHint)
 	if int(main.endless) > 0:
 		return ["E: Waypoint: to %s" % main.endless_name(main.endless), "way"]
@@ -61,6 +64,9 @@ func prompt() -> Array:
 ## The floor his town's waypoint takes him to (game.ts takeWay: max(2, wayDepth)). From the camp that is the city's first floor,
 ## 11, which the Godot version has not yet: until it has, the deepest floor it has that he has reached.
 func target() -> int:
+	# (ONE FLOOR IS ONE RUN: the floor after the last he has beaten: main.gd way_down)
+	if main.OneFloor.on():
+		return main.way_down()
 	var n: int = maxi(2, main.way_depth)
 	while n > 2 and not main.has_floor(n):
 		n -= 1
@@ -85,6 +91,6 @@ func warp() -> void:
 	sfx.play("portal")
 	# (ENDLESS MODE: the town's waypoint takes him back to the endless level he reached: his pick, “Pick up where you left off”)
 	if in_town and int(main.endless) > 0:
-		main.go_endless()
+		main.after_this(main.go_endless)
 		return
-	main.go_warp(main.home_place() if not in_town else "floor%d" % target())
+	main.after_this(main.go_warp.bind(main.home_place() if not in_town else "floor%d" % target()))

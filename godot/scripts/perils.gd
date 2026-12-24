@@ -15,6 +15,7 @@ const Ink := preload("res://scripts/ink.gd")
 const CultAnew := preload("res://scripts/cult_anew.gd")
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Iso := preload("res://scripts/iso.gd")
+const SmallTrolls := preload("res://scripts/small_trolls.gd")
 const TurnkeyLock := preload("res://scripts/turnkey_lock.gd")
 const Facings := preload("res://scripts/facings.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
@@ -311,10 +312,59 @@ func floor_blow(at: Vector2, rad: float) -> void:
 
 
 func drop(src: Object, kinds := ["warn", "lane", "aim"]) -> void:
+	# (A BOSS FALLEN: his warnings fade, not gone in a frame: boss_fallen.gd)
+	if BossFallen.BOSS_FALLEN and BossFallen.is_boss(src) and bool(src.get("dead")):
+		for p in list:
+			if p.get("src") == src and p["kind"] in kinds and not p.has("fade"):
+				p["fade"] = BossFallen.FADE
+		return
 	for p in list:
 		if p.get("src") == src and p["kind"] in kinds:
 			_film_free(p)
 	list = list.filter(func(p): return not (p.get("src") == src and p["kind"] in kinds))
+
+
+const BossFallen := preload("res://scripts/boss_fallen.gd")
+## A FALLEN BOSS'S MARKS, that go the frame he falls (they are drawn off the move he was making): the same drawn on as they stood, by a
+## second one of these laid over this, that only draws, thinning away over FADE. `_mine`: his marks and his move as he was killed
+## (boss_fallen.gd note), looked at once the next step has taken what it takes; `_was`: in that second one, him and his move.
+var _mine := {}
+var _was := {}
+
+
+func _as_was(on: bool) -> void:
+	if _was.is_empty() or not is_instance_valid(_was["m"]) or _was["m"].h2 == null or not "act" in _was["m"].h2:
+		return
+	_was["m"].h2.act = _was["act"] if on else null
+
+
+func _fade_out() -> void:
+	var gone: Array = _mine["marks"].filter(func(p): return not list.any(func(q): return is_same(p, q)))
+	var was := {"m": _mine["m"], "act": _mine["act"]}
+	_mine = {}
+	if gone.is_empty():
+		return
+	var g = (get_script() as GDScript).new()
+	g.map = map
+	g.hero = hero
+	g.sfx = sfx
+	g.stands = stands
+	g.look = look
+	g._clock = _clock
+	g.list = gone
+	g._was = was
+	g.set_process(false)
+	g.z_index = z_index
+	get_parent().add_child(g)
+	get_parent().move_child(g, get_index() + 1)
+	var tw = g.create_tween()
+	tw.tween_property(g, "modulate:a", 0.0, BossFallen.FADE)
+	tw.tween_callback(g.queue_free)
+
+
+## (1, or on its way out, a fallen boss's: boss_fallen.gd)
+func _fade_of(p: Dictionary) -> float:
+	return clampf(float(p["fade"]) / BossFallen.FADE, 0.0, 1.0) if p.has("fade") else 1.0
 
 
 func _ready() -> void:
@@ -635,7 +685,9 @@ func _floor_of(p: Dictionary) -> bool:
 func _film_of(p: Dictionary) -> Array:
 	match p["kind"]:
 		"ring":
-			# (the green troll's slam: render/act1_fx/brute.ts)
+			# (the green troll's slam: render/act1_fx/brute.ts; where the paving gives, small_trolls.gd, none of it)
+			if p.has("slab"):
+				return []
 			return ["brute_ring", p["t"], Vector2(p["x"], p["y"])]
 		"co_ring":
 			# (the Chained One's rings, by their radius: render/act1_fx/chained.ts)
@@ -1014,8 +1066,10 @@ class _Air extends Node2D:
 	var perils
 
 	func _draw() -> void:
+		perils._as_was(true)
 		perils._ink_clear(self)
 		perils._draw_air(self)
+		perils._as_was(false)
 
 
 func _process(dt: float) -> void:
@@ -1023,6 +1077,13 @@ func _process(dt: float) -> void:
 	_twin_step(dt)
 	var keep: Array = []
 	for p in list:
+		if p.has("fade"):
+			p["fade"] = float(p["fade"]) - dt
+			if float(p["fade"]) > 0.0:
+				keep.append(p)
+			else:
+				_film_free(p)
+			continue
 		# (THE FLESHMANCER BY HIS PROFILE: what he sends out on his act's clock, `fm_rate` times as fast: fleshmancer.gd _tag)
 		p["t"] += dt * float(p["fm_rate"]) if p.has("fm_rate") else dt
 		var stays := true
@@ -1045,13 +1106,17 @@ func _process(dt: float) -> void:
 								_Brute2F.landed(p["src"], hero, "slam", hero.world - p["src"].world)
 						# (game.ts updateZones: what comes down is the game's own burst, its `blast`, of the blow's element: fx.ts)
 						var by: Dictionary = p.get("by", {})
-						if hero.fx != null and is_instance_valid(hero.fx):
+						# (THE TROLLS ANEW, off: the paving gives where the club lands, no burst and no ring over it: small_trolls.gd)
+						if SmallTrolls.gives(p.get("src")):
+							SmallTrolls.slam(self, Vector2(p["x"], p["y"]))
+							keep.append(list.pop_back())
+						elif hero.fx != null and is_instance_valid(hero.fx):
 							hero.fx.event({"t": "burst", "x": p["x"], "y": p["y"], "r": p["r"], "el": str(by.get("el", "phys")), "style": "blast"})
 						else:
 							keep.append({"kind": "blast", "x": p["x"], "y": p["y"], "r": p["r"], "t": 0.0})
 						# (FORCE: the red troll redrawn's slam leaves its ring and cracks on the floor a while, as the green troll's
 						# rampage does: MM.RING)
-						if _Brute2F.forceful(p.get("src")):
+						if _Brute2F.forceful(p.get("src")) and not SmallTrolls.gives(p.get("src")):
 							keep.append({"kind": "ring", "x": p["x"], "y": p["y"], "r": p["r"], "t": 0.0})
 					stays = false
 				elif p.get("mark", false) and (not is_instance_valid(p["src"]) or p["src"].dead):
@@ -1099,6 +1164,8 @@ func _process(dt: float) -> void:
 				stays = p["t"] < VaultFx.FOR
 			"ring":
 				stays = p["t"] < MM.RING["long"]
+				if p.has("slab"):
+					SmallTrolls.slam_lies(self, p)
 			"spear":
 				var o = p["src"]
 				stays = is_instance_valid(o) and not o.dead and o.bare
@@ -1184,6 +1251,8 @@ func _process(dt: float) -> void:
 		else:
 			_film_free(p)
 	list = keep
+	if not _mine.is_empty():
+		_fade_out()
 	if _co_fx != null:
 		_co_fx.floor_node.queue_redraw()
 		_co_fx.light_node.queue_redraw()
@@ -1298,7 +1367,28 @@ func fm_rings(at: Vector2, aim: float, dmg: float, src: Object = null) -> void:
 ## `face`, `hand`: the way he faced as he began, and the hand he is drawn with (the stream turns to the left he is drawn with).
 func fm_fire(at: Vector2, face: Vector2, hand: int, dmg: float, mini: bool, src: Object = null) -> void:
 	var dur: float = FM.FM2["lasts"]["mini" if mini else "fire"]
-	list.append({"kind": "fm_fire", "x": at.x, "y": at.y, "t": 0.0, "dur": dur, "dmg": dmg, "face": face, "hand": hand, "mini": mini, "last": -1.0, "by": _by(src)})
+	list.append({"kind": "fm_fire", "x": at.x, "y": at.y, "t": 0.0, "dur": dur, "dmg": dmg, "face": face, "hand": hand, "mini": mini, "last": -1.0, "by": _by(src), "pours": src})
+
+
+## A MINI FLESHMANCER DEAD AS HE POURS (minifm.gd died): the stream stops with him; the lanes it has lit burn out as they would, and none it
+## had not come to is lit. Dead before it came, or once it is over: nothing of it to stop.
+func fm_cut(src: Object) -> void:
+	for p in list:
+		if p["kind"] != "fm_fire" or not p["mini"] or p.get("pours") != src or p.has("cut") or float(p["t"]) > FM.MINI_STOP:
+			continue
+		p["cut"] = float(p["t"])
+		if float(p["t"]) < FM.MINI_HIT:
+			p["dur"] = float(p["t"])
+		var was = p.get("fm_live")
+		if was == null:
+			continue
+		# (its pictures painted from here on without the stream; the one on the screen kept till the first of them is done)
+		var live = FmPaint.live_fire(p["face"], p["hand"], true, p["dur"])
+		live.aim2 = p["cut"]
+		live.tex = was.tex
+		live.lies = was.lies
+		_fm_tasks.append_array(was.over())
+		p["fm_live"] = live
 
 
 ## `which`: which of the heaps he calls on it is (each bursts a little after the one before).
@@ -1358,9 +1448,9 @@ func _step_fm(p: Dictionary) -> bool:
 		"fm_fire":
 			if t - float(p["last"]) >= FM.FM2["tick"]:
 				var rel := FM.from_figure(at, p["face"], p["hand"], h)
-				if FM.fire_strikes(t, rel.x, rel.y, p["mini"]):
+				if FM.fire_strikes(t, rel.x, rel.y, p["mini"], p.get("cut", INF)):
 					p["last"] = t
-					_hurt(p, float(p["dmg"]) * (1.0 if FM.in_stream(t, rel.x, rel.y, p["mini"]) else float(FM.FM2["laneShare"])), Vector2.INF, "", true)
+					_hurt(p, float(p["dmg"]) * (1.0 if FM.in_stream(t, rel.x, rel.y, p["mini"], p.get("cut", INF)) else float(FM.FM2["laneShare"])), Vector2.INF, "", true)
 		"fm_rise":
 			if not p["done"] and t >= 0.0:
 				p["done"] = true
@@ -1588,6 +1678,12 @@ func _band(a: Vector2, b: Vector2, half: float) -> PackedVector2Array:
 
 
 func _draw() -> void:
+	_as_was(true)
+	_draw_floor()
+	_as_was(false)
+
+
+func _draw_floor() -> void:
 	if STAnew.STOKER_ANEW:
 		STAnew.Fx.draw_sa(self)
 	_ink_clear(self)
@@ -1597,10 +1693,11 @@ func _draw() -> void:
 				# (THE GAME'S RED CIRCLE, as render.ts draws a 'warn' zone: its faint ground darkening as the moment comes, the
 				# fill growing from its middle, and its ring of single pixels)
 				var k: float = clampf(p["t"] / p["dur"], 0.0, 1.0)
-				draw_colored_polygon(_ring(p["x"], p["y"], p["r"]), Color(BL3, 0.16 + 0.3 * k))
+				var f: float = _fade_of(p)
+				draw_colored_polygon(_ring(p["x"], p["y"], p["r"]), Color(BL3, (0.16 + 0.3 * k) * f))
 				if p["r"] * k > 0.03:
-					draw_colored_polygon(_ring(p["x"], p["y"], p["r"] * k), Color(BL4, 0.3))
-				_ring_dots(p["x"], p["y"], p["r"], BL5)
+					draw_colored_polygon(_ring(p["x"], p["y"], p["r"] * k), Color(BL4, 0.3 * f))
+				_ring_dots(p["x"], p["y"], p["r"], Color(BL5, f))
 			"blast":
 				var k: float = p["t"] / 0.3
 				draw_polyline(_ring(p["x"], p["y"], p["r"] * (0.6 + 0.5 * k)), Color(1, 0.75, 0.8, 1.0 - k), 4.0)
@@ -1624,7 +1721,7 @@ func _draw() -> void:
 				if not FleshFx.mine(p):
 					_draw_fm2(p)
 			"lane":
-				_lane_at(p["a"], p["b"], p["half"], clampf(p["t"] / p["dur"], 0.0, 1.0), clampf(p["gone"], 0.0, 1.0))
+				_lane_at(p["a"], p["b"], p["half"], clampf(p["t"] / p["dur"], 0.0, 1.0), clampf(maxf(p["gone"], 1.0 - _fade_of(p)), 0.0, 1.0))
 			"aim":
 				# (THE GAME'S OWN line of aim, art/mob_shots.ts drawAimLine: it runs out from him as he draws, from 0.52 s into his
 				# draw (defs.ts AIM.from), a dotted line of the enemy's pink whose dots run away from him, chevrons at its height)
@@ -1655,6 +1752,8 @@ func _draw() -> void:
 				else:
 					_draw_bars(p)
 			"ring":
+				if p.has("slab"):
+					continue
 				if has_film("brute_ring"):
 					_film_floor("brute_ring", p["t"], Vector2(p["x"], p["y"]))
 				else:
@@ -3316,7 +3415,9 @@ class _Glow extends Node2D:
 	var perils
 
 	func _draw() -> void:
+		perils._as_was(true)
 		perils._draw_glow(self)
+		perils._as_was(false)
 
 
 ## The hands of his dead bursting up all round him as he dies, each among the figures at its own depth (the game's own

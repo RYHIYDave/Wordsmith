@@ -102,12 +102,12 @@ const ENTRANCE := {
 	],
 }
 
-## His cry as he leaps: in his new fight his own (headsman_fight.gd), else the bosses' roar.
+## His cry as he leaps: in his new fight his own (headsman_fight.gd), else his coat, as he leaves the floor: no roar.
 static func roar(c, _b) -> void:
 	if preload("res://scripts/headsman_fight.gd").on():
 		c.m.mgr.sfx.play("headsman_cry", -1.9)
 	else:
-		c.m.mgr.sfx.play("boss_roar", -6.0)
+		c.m.mgr.sfx.play("gust", -5.0)
 
 
 ## His line, his own (LINE, voiced): said a breath after his hood has come round.
@@ -150,7 +150,7 @@ class Glint extends Node2D:
 
 static func glint(c, b) -> void:
 	var m = c.m
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/headsman-entrance.json"))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/headsman-entrance.json"))
 	var g := Glint.new()
 	g.secs = float(b["secs"])
 	g.by = m._sprite.scale * float(data.get("props", {}).get("stoneLying", {}).get("density", 1))
@@ -166,7 +166,7 @@ static func lay_stone(c, _b) -> void:
 	var look = _look(c)
 	if look == null or look.flat_layer == null:
 		return
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/headsman-entrance.json"))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/headsman-entrance.json"))
 	var p: Dictionary = data.get("props", {}).get("stoneLying", {})
 	if p.is_empty():
 		return
