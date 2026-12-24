@@ -7,13 +7,14 @@ With `--swipetrue=1 --fireanew=1`; off, all of it is as before. Pictures: `left.
 | burning ground | attack_pile.gd:214, painted by tools/materials_paint.py `lies` | new |
 | frozen ground | the same | new |
 | charged ground (Lightning behind) | the same; its beat from fx_shock.gd | new |
-| poisoned ground and its cloud | the same: a slick with holes, spots that hiss, thin threads of breath; no cloud | new |
+| poisoned ground and its cloud | on paving venom_floor.gdshader: it walks the lattice of the stones and lies in the darkest row the floor has there, the joint; on ground without paving (attack_kit.gd BARE) three painted rivulets; puddles no larger than a hand, one thread of breath | new |
 | Shock from body to body | attack_pile.gd:183, told by fx_shock.gd:106 | new |
 | the ground's charge climbing into one | attack_pile.gd:183, told by fx_shock.gd:148 | new |
 | the crackle on whoever is Shocked | attack_pile.gd:1217 | new |
 | flames on whoever burns; threads on whoever is poisoned | the same | new |
 | rime on whoever is chilled or frozen | attack_pile.gd:684, rime.gdshader | new |
 | ice that breaks | attack_pile.gd:189 | new |
+| lightning's scorch: thin burnt veins (was a torn black shape) | attack_pile.gd, the picture of its ground, small | new |
 | scorch, star of rime, spots where a blow fell | attack_pile.gd `glow_on(.., soot)`, `mark`, `stand` | new |
 | rings, flashes, squares and lines in the four words' colours | fx.gd:717: rings and flashes left out, the rest bits of the stuff (fx.gd:795) | new |
 | bolts out of the sky and along the floor; snow; splinters; bubbles; ice bursting; venom splashing | fx.gd: sky_bolt, ground_bolt, snow, shards, bubbles, ice_burst, venom_splash go to the kit | new |
