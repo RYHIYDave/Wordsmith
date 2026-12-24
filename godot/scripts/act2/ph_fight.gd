@@ -324,8 +324,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			# (whoever hugs him: he goes back a step on to his one leg, as he must to bring it down)
 			# (and keeps the hero at the needle's length till he lets it fall: to be under it is to run in at the last moment, not to stand there)
 			var near: float = hero.world.distance_to(m.world)
-			if t1 > 0.32 and t1 < float(act["aim_to"]) and near < 1.5:
+			if t1 > 0.32 and t1 < 0.97 and near < 1.5:
 				slide(m, -m.face * minf(1.5 - near, 3.4 * dt))
+			# (who backs away is hopped after, a step)
+			elif t1 > 0.32 and t1 < float(act["aim_to"]) and near > 2.3:
+				slide(m, m.face * minf(near - 2.3, 3.4 * dt))
 			if crossed(t0, t1, float(RAP["hit"])):
 				var r := rel(m, hero)
 				if rap_strikes(r.x, r.y):
