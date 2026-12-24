@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://6ckjbrkkjlpg"
-path="res://.godot/imported/necromancer_anew-thorn-town-4.png-cf69160f7d61ec499942b549d7ec768d.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://assets/heroes/necromancer_anew-thorn-town-4.png"
-dest_files=["res://.godot/imported/necromancer_anew-thorn-town-4.png-cf69160f7d61ec499942b549d7ec768d.ctex"]
 
 [params]
 

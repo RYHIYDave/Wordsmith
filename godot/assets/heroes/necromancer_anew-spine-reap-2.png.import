@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://0xvi0ya8iwn1"
-path="res://.godot/imported/necromancer_anew-spine-reap-2.png-b6ae88fdfe4995758fb2d56af09fadaa.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://assets/heroes/necromancer_anew-spine-reap-2.png"
-dest_files=["res://.godot/imported/necromancer_anew-spine-reap-2.png-b6ae88fdfe4995758fb2d56af09fadaa.ctex"]
 
 [params]
 

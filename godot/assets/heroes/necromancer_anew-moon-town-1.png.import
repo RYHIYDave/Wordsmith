@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cd450q6xi5kto"
-path="res://.godot/imported/necromancer_anew-moon-town-1.png-f4e249003f9d5131d82c6c3118dc559f.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://assets/heroes/necromancer_anew-moon-town-1.png"
-dest_files=["res://.godot/imported/necromancer_anew-moon-town-1.png-f4e249003f9d5131d82c6c3118dc559f.ctex"]
 
 [params]
 

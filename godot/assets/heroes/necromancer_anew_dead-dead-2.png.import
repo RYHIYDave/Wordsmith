@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bfi2stydb16hu"
-path="res://.godot/imported/necromancer_anew_dead-dead-2.png-ca8c7c185521bea49a861f56f1a16288.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://assets/heroes/necromancer_anew_dead-dead-2.png"
-dest_files=["res://.godot/imported/necromancer_anew_dead-dead-2.png-ca8c7c185521bea49a861f56f1a16288.ctex"]
 
 [params]
 
