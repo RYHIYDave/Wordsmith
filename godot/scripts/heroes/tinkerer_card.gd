@@ -5,7 +5,7 @@
 extends RefCounted
 
 const Ink := preload("res://scripts/ink.gd")
-
+const Anew := preload("res://scripts/heroes/tinkerer_anew.gd")
 const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
 const RL := preload("res://scripts/heroes/tinkerer_rigs_look.gd")
 
@@ -31,8 +31,9 @@ var _was := -1
 
 
 func _init() -> void:
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/tinkerer_fx.json"))
-	var tex: Texture2D = load(Ink.path("res://assets/heroes/tinkerer_fx-0.png"))
+	RL.irons()
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Anew.file("tinkerer_fx.json")))
+	var tex: Texture2D = load(Ink.path(Anew.file("tinkerer_fx-0.png")))
 	var img: Image = Ink.image(tex) if Ink.listed(tex) else tex.get_image()
 	if img.is_compressed():
 		img.decompress()

@@ -1705,6 +1705,9 @@ func _ready() -> void:
 	# (THE SWIPE IS THE SHEET THE BLADE SWEEPS, swipe_true.gd: off till his yes)
 	if _arg("swipetrue") != "":
 		preload("res://scripts/swipe_true.gd").ON = _arg("swipetrue") == "1"
+	# (THE TINKERER PAINTED ANEW, heroes/tinkerer_anew.gd: off till his yes)
+	if _arg("tinkereranew") != "":
+		preload("res://scripts/heroes/tinkerer_anew.gd").ON = _arg("tinkereranew") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -5294,6 +5297,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE WARRIOR MOVES ANEW, checked and filmed in the running game: check_warrior_moves.gd, --only=warriormoves)
 	if _arg("only") == "warriormoves":
 		await preload("res://scripts/check_warrior_moves.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE TINKERER PAINTED ANEW: check_tinkerer_anew.gd, --only=tinkereranew --cls=tinkerer)
+	if _arg("only") == "tinkereranew":
+		await load("res://scripts/check_tinkerer_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE WARRIOR PAINTED ANEW beside today's, the same moment of the running game: check_warrior_anew.gd, --only=warrioranew --place=floor1)

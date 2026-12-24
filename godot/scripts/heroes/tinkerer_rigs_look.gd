@@ -15,8 +15,8 @@ const FIRST := 18.0
 ## Her cyan, the brightest first; her irons.
 const CY := [Color("#ffffff"), Color("#d8fffc"), Color("#7af4ff"), Color("#22d0e0"), Color("#0c6a80")]
 const INK := Color("#0a0a24")
-const IRON := [Color("#a59ce6"), Color("#6a60b4"), Color("#3a3478")]
-const BRASS := [Color("#fbe48a"), Color("#d2a644"), Color("#6a4a18")]
+static var IRON := [Color("#a59ce6"), Color("#6a60b4"), Color("#3a3478")]
+static var BRASS := [Color("#fbe48a"), Color("#d2a644"), Color("#6a4a18")]
 ## (each side of the Golem's: his two shoulders over his foot, his picture's own pixels)
 const SHOULDERS := {
 	"front": [Vector2(-15, -47), Vector2(17, -58)], "toward": [Vector2(-21, -56), Vector2(20, -51)],
@@ -31,8 +31,19 @@ var kit:
 		return look.kit
 
 
+## (THE TINKERER PAINTED ANEW, tinkerer_anew.gd: posts and legs in the irons her machines are painted in; off, as they were)
+static func irons() -> void:
+	if preload("res://scripts/heroes/tinkerer_anew.gd").ON:
+		IRON = [Color("#b8bedc"), Color("#5a5e8e"), Color("#25224e")]
+		BRASS = [Color("#eec25a"), Color("#9a6426"), Color("#432234")]
+	else:
+		IRON = [Color("#a59ce6"), Color("#6a60b4"), Color("#3a3478")]
+		BRASS = [Color("#fbe48a"), Color("#d2a644"), Color("#6a4a18")]
+
+
 func _init(l) -> void:
 	look = l
+	irons()
 
 
 func _h(a: int, b: int, c := 0) -> float:
@@ -117,6 +128,9 @@ func mouth(c: Dictionary) -> Vector2:
 		up = 0.0
 	var side := 1.0 if float(c["fx"]) - float(c["fy"]) >= 0.0 else -1.0
 	var back: bool = float(c["fx"]) + float(c["fy"]) < -0.2
+	# (painted anew, the flame-thrower is a machine of its own: its lip lower and further out than the mortar's mouth)
+	if preload("res://scripts/heroes/tinkerer_anew.gd").ON and kit.ammo() == "flames":
+		return off(c) + Vector2(side * (4.0 if back else 11.0), -((22.0 if back else 14.0) + up)) * float(TK.SEEN)
 	return off(c) + Vector2(side * (3.0 if back else 9.0), -(21.0 + up)) * float(TK.SEEN)
 
 

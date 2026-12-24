@@ -15,6 +15,7 @@ extends RefCounted
 const Ink := preload("res://scripts/ink.gd")
 const Anew := preload("res://scripts/warrior_anew.gd")
 const Moves := preload("res://scripts/warrior_moves.gd")
+const TinkAnew := preload("res://scripts/heroes/tinkerer_anew.gd")
 
 const SIDES := ["front", "back", "toward", "frontL", "sideL", "backL", "away", "side"]
 const IDLE := 0
@@ -75,11 +76,15 @@ static func tails_of(tails: Dictionary) -> Dictionary:
 func _init(dir: String, of: String, at_place := "dungeon", cls := "") -> void:
 	group = of
 	place = at_place
+	var file := group
 	if MAGE_ANEW and (group == "mage" or group.begins_with("mage-") or (group == "cards" and cls == "mage")):
 		dir = ANEW_DIR
 	elif BRAWLER_ANEW and (group == "brawler" or group.begins_with("brawler-") or (group == "cards" and cls == "brawler")):
 		dir = BRAWLER_DIR
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, Anew.group(group, cls)]))
+	elif TinkAnew.hers(group, cls):
+		dir = TinkAnew.DIR
+		file = TinkAnew.group(group)
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [dir, Anew.group(file, cls)]))
 	for s in data["sheets"]:
 		sheets.append(load(Ink.path("%s/%s" % [dir, s])))
 	tail_looks = data.get("tails", {})

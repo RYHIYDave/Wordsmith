@@ -32,6 +32,8 @@ static func figure(f: String) -> String:
 			anew = load("res://scripts/baked_hero.gd").MAGE_ANEW
 		"reflection_5":
 			anew = load("res://scripts/baked_hero.gd").BRAWLER_ANEW
+		"reflection_4":
+			anew = load("res://scripts/heroes/tinkerer_anew.gd").ON
 	return f + "_anew" if anew else f
 
 
