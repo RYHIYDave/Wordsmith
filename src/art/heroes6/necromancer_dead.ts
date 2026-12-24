@@ -115,7 +115,8 @@ function layDead(b: Solid7, m: ReturnType<typeof stuffs>, p: DeadPose, who: numb
     const [x0, y0] = [at(0), at(148)], [x, y] = laid(x0, y0), off = (v: V3, k: number): V3 => (heaped ? sum(v, mul(sub(x, x0), 1 - k), mul(sub(y, y0), k)) : v);
     b.loft(`${tag}rib${i}${s}`, m.bone, along([0, 40, 85, 125, 148].map((d, j) => ({ p: T(off(at(d), j / 4)), x: [0.62, 0.66, 0.7, 0.6, 0.35][j] * thick, y: 0.55 * thick })), chest[2], 4), { cap: [true, true] });
   }
-  if (o.skull === false) return;
+  // (none where it is flung to splinters: nothing round flies)
+  if (o.skull === false || p.fling > 0.2) return;
   // the skull, small on a long neck, thrust forward; its two sparks
   bone('neck', neck, add(neck, mul(norm(sub(head, neck)), 3.6)), 0.8);
   const [ha, hz] = laid(add(head, mul(face[2], -3)), add(head, mul(face[2], 3))), hc = lerp3(ha, hz, 0.5), up = norm(sub(hz, ha)), ff = sq(face[0], up), fl = cross(up, ff), C = T(hc), k = len(sub(T(add(hc, up)), C));
