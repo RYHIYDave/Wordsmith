@@ -303,6 +303,9 @@ static func mixed(both: String) -> Array:
 				break
 		var k := 0.45 if other in ["wind", "steel", "glass", "smoke", "stone"] or (body == "shadow" and other == "venom") else (0.3 if other == "light" else 0.82)
 		out.append(Color(c.lerp(best, k), c.a))
+		# (Avalanche: broken pale ice, not blue petals; its undersides keep some dark)
+		if both == "ice+stone":
+			out[-1] = Color((out[-1] as Color).lerp(Color("#d4e6ee"), 0.55 if i < 5 else 0.3), c.a)
 	return out
 
 

@@ -248,6 +248,28 @@ static func dress(node: CanvasItem, tex: Texture2D) -> void:
 	node.material = over(m, l)
 
 
+## `node` laid over the figure `sp` shows. A figure whose sheet is a byte a dot and whose colours stand in its own material
+## (dunefolk/ink.gd "figure", the list's first colour clear: the salt flat's, the cult anew) is read through that list: without it
+## the whole box of the picture takes the colour.
+static func wear_like(node: Sprite2D, sp: Sprite2D) -> void:
+	var M: ShaderMaterial = sp.material as ShaderMaterial
+	if M == null or sp.texture == null or not M.has_meta("figure"):
+		wear(node, sp.texture)
+		return
+	var l: Texture2D = M.get_shader_parameter("pal")
+	if l != null and not l.has_meta(&"ink_clear"):
+		l.set_meta(&"ink_clear", l.get_image().get_pixel(0, 0).a < 0.01)
+	if l == null or not l.get_meta(&"ink_clear"):
+		wear(node, sp.texture)
+		return
+	node.texture = sp.texture
+	var m: ShaderMaterial = node.material as ShaderMaterial
+	if m != null and m.has_meta(&"ink_of") and int(m.get_meta(&"ink_of")) == l.get_instance_id():
+		return
+	any = true
+	node.material = over(base(m) if m != null and m.has_meta(&"ink_ours") else m, l)
+
+
 ## The material `m` (null: none) as list `l` wears it, one for all who show it while any does.
 static func over(m: ShaderMaterial, l: Texture2D) -> ShaderMaterial:
 	var key := StringName(("ink_over_%d" % (m.get_instance_id() if m != null else 0)).replace("-", "m"))

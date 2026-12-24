@@ -316,7 +316,7 @@ func follow() -> void:
 			m.add_child(over)
 			_tints[id] = over
 		over.visible = true
-		Ink.wear(over, sp.texture)
+		Ink.wear_like(over, sp)
 		over.offset = sp.offset
 		over.flip_h = sp.flip_h
 		over.scale = sp.scale

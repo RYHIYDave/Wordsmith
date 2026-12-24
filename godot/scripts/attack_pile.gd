@@ -835,7 +835,7 @@ func _tick_rime(dt: float) -> void:
 
 ## One picture laid exactly over another.
 func _over(o: Sprite2D, sp: Sprite2D, m = null) -> void:
-	Ink.wear(o, sp.texture)
+	Ink.wear_like(o, sp)
 	o.offset = sp.offset
 	o.flip_h = sp.flip_h
 	o.region_enabled = sp.region_enabled
