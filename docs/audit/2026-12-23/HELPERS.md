@@ -389,3 +389,13 @@ reimagining the fight."
 - IT DOES NOT STAND THERE between its moves: it lies, dives, coils, circles, chews, looks.
 - WHERE HE HAS DRAWN A CREATURE HIMSELF (docs/ref/), its idea stays. New are paint, movement, size and what it does.
 - OLD MOVES IN A NEW BODY ARE NO NEW FIGHT. A fight is thought anew from one idea that a child sees ("he eats the floor you stand on"), and drawn first.
+
+## 19. ALL OF IT, OR IT IS NOT FINISHED (23 Dec, about 19:08)
+
+The owner, of the bone monster's film: "I like it but if you're going to update the visuals of one part of something you're going to have to update all of it. The skull and the bone piles don't match the new boss". The monster was new; the bones he came
+together out of were the old painting.
+
+- Whatever is painted anew, EVERYTHING THAT BELONGS TO IT is painted anew with it: what he comes out of, what he throws and breaks, his helpers, what lies there after a blow, his remains, his marks on the floor, the great things in his hall that he uses.
+- With every "HE FIGHTS" stands a TABLE of all pictures seen in his scene and his fight: thing | where from | old or new. Old ones in anything that is his: not finished. A new list of colours over an old picture is old.
+- For places: chests, traps, the waypoint, altars, levers, heaps, carts, signs, doors, torches, whatever stands on a new floor is painted like the floor. Name in every report what is still old on it.
+- The same thing shown twice (a bone in the heap and the same bone in his arm) is the same painting, the same size, the same light.
