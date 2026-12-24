@@ -196,7 +196,7 @@ func _play(all: Array, home: Vector2) -> void:
 	# (his boulder on its way: the hero stands off beside its lane, till it has burst and one has seen it)
 	var rolls: bool = a != null and int(a["i"]) == 1
 	for p in M._monsters.perils.list:
-		rolls = rolls or (str(p.get("a1", "")) == "qgolem:boulder" and (float(p["hit"]) >= 1e9 or float(p["t"]) - float(p["hit"]) < 0.9))
+		rolls = rolls or (str(p.get("a1", "")) == "qgolem:boulder" and (float(p["hit"]) >= 1e9 or float(p["t"]) - float(p["hit"]) < 0.55))
 	rolls = rolls and all.size() == 1
 	at_him = at_him and not rolls
 	var want: float = 1.85 if at_him else (4.6 if lure or rolls else float(near.get_meta("far", 2.2)))
@@ -204,6 +204,9 @@ func _play(all: Array, home: Vector2) -> void:
 	var off: Vector2 = h.world - near.world
 	var mine := off.normalized()
 	var side := Vector2(1, -0.55).normalized() if mine.x > mine.y else Vector2(-0.55, 1).normalized()
+	if all.size() == 1:
+		# (in the sun: first toward down left, then toward down right)
+		side = (Vector2(-0.45, 1) if int(near.get_meta("n", 0)) in [0, 1] else Vector2(1, -0.45)).normalized()
 	if all.size() > 1 and near == all[0]:
 		# (two of them: between the two, so that neither stands before the other)
 		side = Vector2(1, 0.05)
@@ -263,16 +266,19 @@ func _scene(name: String, home: Vector2, all: Array, come: Vector2, long: float,
 			if not m.has_meta("first") and m.h2.cds.size() > 1 and m.state == "chase":
 				m.set_meta("first", true)
 				m.h2.cds[1] = m.get_meta("boulder")
-			if m.state == "act" and m.h2.act != null and float(m.h2.act["t"]) > 1.0:
-				if int(m.h2.act["i"]) == 0 and not m.has_meta("go"):
-					# (both fists have been seen: now his boulder)
+			# (what he has done so far, act by act; in the sun: fists, boulder, and both again)
+			var acts: bool = m.state == "act"
+			if m.get_meta("acts", false) and not acts:
+				var n: int = int(m.get_meta("n", 0)) + 1
+				m.set_meta("n", n)
+				if name == "sun":
+					m.h2.cds[1] = 0.25 if n in [1, 3] else 30.0
+					if n >= 4:
+						m.set_meta("go", true)
+						m.life = minf(m.life, 24.0)
+				else:
 					m.set_meta("go", true)
-					if name == "sun":
-						m.h2.cds[1] = 1.6
-				elif int(m.h2.act["i"]) == 1 and m.has_meta("go"):
-					m.set_meta("threw", true)
-			if m.has_meta("threw") and m.state != "act":
-				m.life = minf(m.life, 24.0)
+			m.set_meta("acts", acts)
 			var now := "%s %s" % [m.state, m._list]
 			if i == 0 and now != was:
 				was = now
@@ -302,12 +308,12 @@ func _scene(name: String, home: Vector2, all: Array, come: Vector2, long: float,
 			# (past the hill, and on; there he turns and lets him come)
 			if _near(all[0], 2.7) and t > 3.0:
 				all[0].set_meta("met", true)
-			if t > 1.0 and (h.world.y > all[0].world.y + 6.2 or all[0].has_meta("far0")):
+			if t > 1.0 and (h.world.y > all[0].world.y + 4.6 or all[0].has_meta("far0")):
 				all[0].set_meta("far0", true)
 				_way(Vector2.ZERO)
 				h._turn((all[0].world - h.world).normalized())
 				continue
-			_way((all[0].world + (Vector2(2.3, 1.6) if h.world.y < all[0].world.y + 1.2 else Vector2(0.2, 6.6))) - h.world)
+			_way((all[0].world + (Vector2(2.3, 1.6) if h.world.y < all[0].world.y + 1.2 else Vector2(0.2, 5.0))) - h.world)
 		elif left.any(func(o): return o.state != "sleep"):
 			_play(all, home)
 		else:
@@ -328,7 +334,7 @@ func _film(dir: String) -> void:
 	C._d1.merge(JSON.parse_string(load("res://scripts/packed.gd").text("res://assets/floor6v3/monsters.json"))["defs"])
 	await M._wait(16.0)
 	M._monsters.loot = null
-	for part in [["sun", 1, 24.0, -1.0], ["shade", 2, 11.0, 2.0]]:
+	for part in [["sun", 1, 32.0, -1.0], ["shade", 2, 11.0, 2.0]]:
 		C.clear()
 		var home := _open(part[0] == "shade")
 		var sun: bool = part[0] == "sun"

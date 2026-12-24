@@ -4,7 +4,7 @@ import { PALETTE, show } from '../src/art/golem_right';
 import { STILLS } from '../src/art/golem_right_poses';
 import { encodePng } from './png.mjs';
 const [out, z0, sd, ...what] = process.argv.slice(2), Z = Number(z0), black = process.env.black === '1', bg = (process.env.bg ?? '62,60,74').split(',').map(Number), sides = sd.split(',').map(Number), COLS = Number(process.env.cols ?? 4);
-const t0 = Date.now(), pics = what.flatMap((w) => sides.map((v) => show(STILLS[w](), v)));
+const t0 = Date.now(), pics = what.flatMap((w) => sides.map((v) => show(STILLS[w](v), v)));
 const l = Math.max(...pics.map((p) => -p.x)) + 2, r = Math.max(...pics.map((p) => p.x + p.w)) + 2, t = Math.max(...pics.map((p) => -p.y)) + 2, b = Math.max(...pics.map((p) => p.y + p.h)) + 2, cw = l + r, ch = t + b, n = Math.min(COLS, pics.length), W = cw * n * Z, H = ch * Math.ceil(pics.length / n) * Z, d = Buffer.alloc(W * H * 4);
 for (let i = 0; i < W * H; i++) d.set([bg[0], bg[1], bg[2], 255], i * 4);
 let sum = 0, cnt = 0, strong = 0;

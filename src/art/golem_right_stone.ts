@@ -265,6 +265,8 @@ export function paintStone(o: Shape, v: number, drawn: Drawn): Shown {
         const a = Math.floor((dot(P, lx) - u0) * LS + 2), c = Math.floor((dot(P, ly) - v0) * LS + 2), M = pc.bone === 'head' || pc.bone === 'jaw' ? LF : L, shade = a >= 0 && c >= 0 && a < L.w && c < L.h && M.z[c * L.w + a] > dot(P, LIGHT) + 1.3;
         const di = st.soft ? 0.35 + 0.65 * lit : lit;
         k = (shade ? 0.12 + 0.17 * lit : 0.16 + 0.74 * di) + 0.07 * Math.max(0, N[2]) + pc.k + D.k * (shade ? 0.55 : 1) + (st.soak ?? 0);
+        // (HIS FACE: what the sunny paving throws up into it, the more the more a side looks down or out, and only where the sun itself is not)
+        if (o.face && (pc.bone === 'head' || pc.bone === 'jaw') && D.m !== X.void && D.k > -0.3) k += o.face * 0.3 * (0.5 - 0.5 * N[2]) * (1 - (shade ? 0.3 * lit : lit));
         if (st.wet && !shade) k += st.wet * Math.max(0, dot(N, norm(add(LIGHT, EYE)))) ** 10;
       }
       let e = seen.find((s) => s.m === D.m && s.q === t.q && s.fi === t.fi);

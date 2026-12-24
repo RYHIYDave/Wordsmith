@@ -9,7 +9,7 @@ import { heap, sliding } from './golem_right_heap';
 import { BROKE, STILL, noise } from './golem_right_stone';
 import type { Face, Go, Loose, Piece, Shape } from './golem_right_stone';
 
-export interface Clip { frames: number; fps: number; draw: (f: number) => Shape; hold?: (f: number) => number; one?: boolean }
+export interface Clip { frames: number; fps: number; draw: (f: number, v?: number) => Shape; hold?: (f: number) => number; one?: boolean }
 /** Which picture each frame of a list shows: from a frame on, each held so long: [from, held], ... */
 const steps = (...K: readonly (readonly [number, number])[]) => (f: number): number => { let k = K[0]; for (const q of K) if (f >= q[0]) k = q; return k[0] + Math.floor((f - k[0]) / k[1]) * k[1]; };
 const TAU = Math.PI * 2, U = TILE / SIZE;
@@ -25,6 +25,9 @@ function crumb(p: V3, v: V3, t: number, size: number, i: number, life = 0.6): Lo
 }
 /** Grit out of his joints. */
 const grit = (at: V3, t: number, n: number, seed: number, wide = 9): Loose[] => Array.from({ length: n }, (_, i) => crumb(add(at, [(hash(i, seed) - 0.5) * wide, (hash(i, seed, 1) - 0.5) * wide, (hash(i, seed, 2) - 0.5) * 6]), [(hash(i, seed, 3) - 0.5) * 34, (hash(i, seed, 4) - 0.5) * 34, 12 * hash(i, seed, 5)], t - 0.05 * hash(i, seed, 6), 0.8 + 1.1 * hash(i, seed, 7) ** 2, i + seed, 0.45)).flat();
+/** What shakes loose of him while he holds: bits of his turf, and grit with them, one after another for `long` seconds. */
+const SOD: Piece[] = [0, 1, 2].map((i) => lump('loose', Array.from({ length: 7 }, (_, j): V3 => [(hash(i, j, 21) - 0.5) * 2.2, (hash(i, j, 22) - 0.5) * 2.2, (hash(i, j, 23) - 0.5) * 1.3]), X.turf, 330 + i, 0, 0));
+const clods = (at: V3, t: number, long: number, n: number, seed: number): Loose[] => Array.from({ length: n }, (_, i) => { const L = crumb(add(at, [(hash(i, seed) - 0.5) * 30, (hash(i, seed, 1) - 0.5) * 16, 0]), [(hash(i, seed, 2) - 0.5) * 24, (hash(i, seed, 3) - 0.5) * 24, 0], t - (long * i) / n, 1 + 1.2 * hash(i, seed, 4), i + seed, 0.62); return i % 2 ? L : L.map((e) => ({ ...e, piece: scaled(SOD[(i / 2) % 3 | 0], 1.9 + 1.2 * hash(i, seed, 5)) })); }).flat();
 /** Chips off a blow. */
 const chips = (at: V3, t: number, n: number, seed: number, v: number, up: number, size = 1.8, way = 0, spread = TAU, life = 0.7): Loose[] => Array.from({ length: n }, (_, i) => { const a = way + (hash(i, seed) - 0.5) * spread, s = v * (0.35 + 0.85 * hash(i, seed, 1)); return crumb(at, [Math.cos(a) * s, Math.sin(a) * s, up * (0.35 + 0.8 * hash(i, seed, 2))], t, size * (0.5 + hash(i, seed, 3) ** 2), i + seed, life); }).flat();
 /** Dust: torn rags in the floor's own colours, low, gone in half a second. `t` 0 to 1. */
@@ -91,59 +94,64 @@ const setOffAt = keyed(R0, [[0, {}], [6, { h: 30, lean: 6, roll: -6, lf: 28, lu:
 const haltAt = keyed(walkAt(0), [[0, {}], [5, { h: 27, lean: 9, sz: 3, pine: 14, nod: -6, rf: 14, ru: 20 }, 'out'], [11, { h: 34, lean: -2, rf: 17, ru: 15, sz: -0.6, pine: -10, roll: 1, twist: 2, af: -20, bf: -19, au: 0, bu: 0 }], [18, { ...R0 }]]);
 
 // --- BOTH FISTS ---
-/** THE APE REARS: hips low, knees apart, feet flat; the trunk leant back, his face thrust out between his arms; both fists one hammer over and behind him. */
-export const REARED: Pose = { ...REST, x: 0, h: 24, lean: -25, bend: -5, neck: 6, nod: 17, twist: 0, lf: -22, ll: 19, lu: 118, rf: -22, rl: -19, ru: 118, ra: 1, wd: 1, sq: 1, fi: 1, face: 1, af: -7, al: 31, bf: -19, bl: -31, pine: 10, sz: -1, glow: 1.2, eyes: 1.4, jaw: 16 };
+/** Where he looks down to the left the sun is behind his face: there he turns it a little toward the eye while he threatens. */
+const faced = (P: Pose, v: number): Pose => (v === 3 ? { ...P, look: P.look + 16 * (P.face ?? 0) } : P);
+/** THE HILL RISES: feet level and wide, knees out, the belly off the floor; his face out between his arms; the fists beside the hump and just over it, turf and
+ *  pine whole between them. He goes no higher. */
+export const REARED: Pose = { ...REST, x: -2, h: 35, lean: -12, bend: -4, neck: 6, nod: 8, twist: 0, lf: -9, ll: 53, lu: 105, rf: -9, rl: -53, ru: 105, ra: 0.92, wd: 1, sq: 1, fi: 0.95, face: 1, af: -13, al: 37, bf: -13, bl: -37, pine: 12, pines: -7, sz: -0.5, glow: 1.2, eyes: 1.6, jaw: 13 };
 /** (where both fists stand in the floor: 1.3 tiles before him; the wrists behind them) */
 const DOWN: Pose = { lf: 1.3 * U - 11, ll: 16, rf: 1.3 * U - 11, rl: -16, lu: 22, ru: 22, lh: 0, rh: 0, open: 0 };
 const slam = keyed(R0, [
   [0, {}],
-  // (first down onto his fists, hips back and down, knees out: he pushes himself off the floor)
-  [4, { h: 24, lean: 9, bend: 7, x: -2, nod: -12, lf: 32, ll: 33, rf: 26, rl: -35, sz: 2, pine: 14, af: -12, al: 26, bf: -16, bl: -26, sq: 0.5 }, 'io'],
+  // (first down onto his fists, hips back and down, knees and feet out: he pushes himself off the floor)
+  [4, { h: 26, lean: 8, bend: 6, x: -2, nod: -11, lf: 32, ll: 35, rf: 26, rl: -37, twist: 0, roll: 0, look: 0, sz: 2, pine: 14, pines: 0, af: -13, al: 32, bf: -13, bl: -32, sq: 0.6 }, 'io'],
   // (the hands leave the floor as fists, and go up and out, elbows first)
-  [6, { h: 26, lean: 0, bend: 2, fi: 0.3, lf: 34, ll: 40, lu: 34, rf: 30, rl: -42, ru: 34, ra: 0.3, wd: 0.6, sq: 0.8, al: 30, bl: -30, nod: -2, pine: -6 }, 'lin'],
-  [9, { h: 26, lean: -14, bend: -3, x: 0, fi: 0.7, lf: 22, ll: 44, lu: 74, rf: 20, rl: -45, ru: 74, ra: 0.8, wd: 1, sq: 1, af: -8, al: 31, bf: -18, bl: -31, nod: 8, neck: 4, sz: -3, pine: -16, glow: 0.8, eyes: 1.2, face: 0.6, jaw: 6 }, 'lin'],
-  // (over his head they come together: one hammer)
-  [12, { ...REARED, h: 25.5, lf: -12, rf: -12, lu: 118, ru: 118, pine: -10, sz: 1 }, 'out'], [16, { ...REARED, h: 23.5, pine: 18, sz: 0.6 }, 'io'],
-  // (held, and further back yet: all of him hangs over it)
-  [26, { h: 22, lean: -29, bend: -8, x: -3, lf: -26, rf: -26, lu: 118, ru: 118, pine: 6, sz: 0, glow: 1.3, jaw: 24, nod: 21, neck: 8 }, 'io'],
-  // (AND IT ALL FALLS: hind feet off the floor)
-  [27, { lean: -31, bend: -9, x: -4, h: 23, lf: -31, rf: -31, pine: -8, sz: 1 }, 'lin'],
-  [28, { lean: 2, bend: 5, x: 13, h: 33, lf: 38, rf: 38, ll: 17, rl: -17, lu: 84, ru: 84, ra: 0.9, wd: 0.7, af: 2, al: 29, au: 8, bf: -10, bl: -29, bu: 10, nod: -4, neck: 5, pine: -44, sz: -5, sq: 0.7 }, 'lin'],
-  [29, { ...DOWN, lean: 9, bend: 7, x: 1, h: 25, ra: 0.5, wd: 1, dn: 1, au: 0, bu: 4, af: 0, bf: -13, nod: -16, neck: 3, pine: -30, sz: -3, jaw: 26 }, 'lin'],
-  [31, { h: 21, lean: 8, bend: 6, x: -1, lu: 19, ru: 19, bu: 0, pine: 34, sz: 5, nod: -14 }, 'out'], [35, { h: 25.5, lean: 3, bend: 3, x: -3, nod: -7, pine: -12, sz: -1.4, glow: 0.8, jaw: 8, face: 0.6 }, 'io'],
+  [6, { h: 35, lean: -6, bend: -1, x: -5, fi: 0.3, lf: 30, ll: 45, lu: 36, rf: 27, rl: -46, ru: 36, ra: 0.3, wd: 0.7, sq: 0.8, al: 35, bl: -35, nod: 2, pine: -4, face: 0.4 }, 'lin'],
+  [8, { h: 36, lean: -11, bend: -3, x: -4, fi: 0.7, lf: 14, ll: 53, lu: 72, rf: 13, rl: -53, ru: 72, ra: 0.75, wd: 1, sq: 1, al: 37, bl: -37, nod: 7, neck: 4, sz: -2.5, pine: -8, pines: -4, glow: 0.8, eyes: 1.3, face: 0.8, jaw: 6 }, 'lin'],
+  // (AND THERE THEY STAY, beside the hump: he goes no higher; the turf and the pine come after him)
+  [11, { ...REARED, h: 36, pine: -2, sz: 0.8 }, 'out'], [14, { h: 34, pine: 19, sz: -0.8, lu: 103, ru: 103 }, 'io'],
+  // (held, and it lives: he sinks, the fists draw back and tighten, the jaw goes on opening, the eyes burn up)
+  [20, { h: 33, lean: -15, x: -4, lf: -13, rf: -13, lu: 102, ru: 102, fi: 1, pine: 9, sz: 0.3, jaw: 18, eyes: 1.8, roll: 1 }, 'io'], [26, { h: 31.5, lean: -19, bend: -6, x: -6, nod: 12, neck: 8, lf: -19, rf: -19, ll: 51, rl: -51, lu: 101, ru: 101, pine: 14, sz: 0.4, glow: 1.4, jaw: 25, eyes: 2.1, roll: -0.6 }, 'io'],
+  // (AND IT ALL FALLS, straight down from there, his feet where they are)
+  [27, { h: 31, lean: -21, bend: -7, x: -7, lf: -22, rf: -22, lu: 100, ru: 100, pine: 6, sz: 1, roll: 0 }, 'lin'],
+  [28, { lean: -5, bend: 0, x: 1, h: 36, lf: 32, rf: 32, ll: 31, rl: -31, lu: 78, ru: 78, ra: 0.9, wd: 0.7, nod: 2, neck: 5, pine: -26, sz: -5 }, 'lin'],
+  [29, { ...DOWN, lean: 9, bend: 7, x: 2, h: 26, ra: 0.5, wd: 1, dn: 1, al: 35, bl: -35, nod: -16, neck: 3, pine: -20, pines: -2, sz: -3, jaw: 26 }, 'lin'],
+  [31, { h: 23, lean: 8, bend: 6, x: 0, lu: 19, ru: 19, pine: 26, sz: 5, nod: -14 }, 'out'], [35, { h: 27, lean: 3, bend: 3, x: -3, nod: -7, pine: -8, sz: -1.4, glow: 0.8, eyes: 1.4, jaw: 8, face: 0.6 }, 'io'],
   // (his fists are in the floor: he needs a moment to have them out again)
-  [41, { h: 24.5, lean: 4, bend: 4, nod: -7, pine: 6, sz: 0.6, glow: 0.45, eyes: 1, jaw: 3, face: 0 }, 'io'], [45, { h: 28, lean: 1, x: 0, lu: 27, ru: 27, ll: 24, rl: -25, bend: 4, nod: -8, sz: 1, ra: 0.2, wd: 0.6, sq: 0.4, fi: 0.5 }, 'io'], [50, { h: 34, lean: -4, x: 4, fi: 0, wd: 0, dn: 0, ra: 0, sq: 0, lf: 44, lu: 25, rf: 36, ru: 20, ll: 26, rl: -28, bend: 0, nod: 4, af: -10, al: 23, bf: -16, bl: -22, neck: 0, sz: -1.6, pine: -14 }, 'io'], [55, { h: 31, lean: 4, x: 1, lf: 33, lu: 15, rf: 22, ru: 15, ll: 32, rl: -35, sz: 1.6, pine: 6 }, 'in'], [60, { ...R0 }],
+  [41, { h: 26, lean: 4, bend: 4, nod: -7, pine: 6, sz: 0.6, glow: 0.45, eyes: 1, jaw: 3, face: 0.3 }, 'io'], [45, { h: 29, lean: 1, x: 0, lu: 27, ru: 27, ll: 24, rl: -25, bend: 4, nod: -8, sz: 1, ra: 0.2, wd: 0.6, sq: 0.6, al: 32, bl: -32, fi: 0.5, face: 0 }, 'io'], [50, { h: 34, lean: -4, x: 4, fi: 0, wd: 0, dn: 0, ra: 0, sq: 0, lf: 44, lu: 25, rf: 36, ru: 20, ll: 26, rl: -28, bend: 0, nod: 4, af: -11, al: 24, bf: -15, bl: -23, neck: 0, sz: -1.6, pine: -12, pines: 0 }, 'io'], [55, { h: 31, lean: 4, x: 1, lf: 33, lu: 15, rf: 22, ru: 15, ll: 32, rl: -35, sz: 1.6, pine: 6 }, 'in'], [60, { ...R0 }],
 ]);
 // (what the floor does where they land is the mark's: `quake`)
-const attack = (f: number): Shape => { const P = slam(f), t = f / 30; return golem(P, [...grit([6, 20, 74], t - 0.34, 9, 41, 22), ...grit([4, -20, 72], t - 0.4, 8, 43, 22), ...grit([12, 14, 60], t - 1.02, 8, 47, 18), ...grit([12, -14, 58], t - 1.06, 8, 53, 18), ...chips([P.lf + P.x, 12, 8], t - 1.52, 5, 67, 40, 60, 1.6)]); };
+const attack = (f: number, v = 0): Shape => { const P = faced(slam(f), v), t = f / 30; return golem(P, [...clods([6, 22, 66], t - 0.36, 0.55, 9, 61), ...clods([8, -22, 64], t - 0.4, 0.5, 9, 63), ...grit([6, 20, 74], t - 0.34, 9, 41, 22), ...grit([4, -20, 72], t - 0.4, 8, 43, 22), ...grit([12, 14, 60], t - 1.02, 8, 47, 18), ...grit([12, -14, 58], t - 1.06, 8, 53, 18), ...chips([P.lf + P.x, 12, 8], t - 1.52, 5, 67, 40, 60, 1.6)]); };
 
 // --- THE BOULDER ---
-/** THE BOULDER at arm's length over him, a hand at each end of it, his hips right down under it. */
-export const HOLDS: Pose = { ...REARED, h: 22, lean: -23, bend: -5, nod: 16, fi: 0, gr: 1, glow: 0.9, jaw: 12, pine: 8, bo: 1, bx: -16, by: 0, bz: 131, br: -14 };
+/** THE BOULDER close over head and hump, a hand at each end of it, both arms bent under its weight. */
+export const HOLDS: Pose = { ...REARED, x: -4, h: 33, lean: -18, nod: 12, fi: 0, gr: 1, glow: 1, jaw: 12, pine: -14, pines: 6, bo: 1, bx: 21, by: 0, bz: 114, br: -10 };
 const PIT: V3 = [48, 0, 0];
 const roll = keyed(R0, [
   [0, {}],
   // (both hands go up, and into the floor on either side of it, to the wrists)
-  [2, { lf: 42, ll: 32, lu: 34, rf: 40, rl: -33, ru: 30, open: 0.8, lt: -20, h: 34, lean: -4, nod: 4, sz: -1, bx: 46, bz: -3, br: 0, twist: 0, roll: 0 }, 'out'], [4, { gr: 1, wd: 0.5, sq: 0.6, open: 0.7, lt: 0, h: 24, lean: 12, bend: 8, nod: -12, x: 4, sz: 3, pine: 16, af: -10, al: 28, bf: -16, bl: -28 }, 'in'],
+  [2, { lf: 42, ll: 32, lu: 34, rf: 40, rl: -33, ru: 30, open: 0.8, lt: -20, h: 34, lean: -4, nod: 4, sz: -1, bx: 46, bz: -3, br: 0, twist: 0, roll: 0, look: 0, pines: 0 }, 'out'], [4, { gr: 1, wd: 0.5, sq: 0.7, open: 0.7, lt: 0, h: 26, lean: 11, bend: 8, nod: -12, x: 4, sz: 3, pine: 16, af: -13, al: 33, bf: -13, bl: -33 }, 'in'],
   // (he heaves, and it does not come)
-  [7, { h: 31, lean: 2, bend: 2, x: -1, nod: 2, pine: -12, sz: -1.6, bz: -1 }, 'out'], [9, { h: 22.5, lean: 13, bend: 9, x: 4, pine: 12, sz: 2.4, bz: -3 }, 'in'], [11, { h: 29, lean: 2, x: -2, pine: -8, sz: -1.8, jaw: 14, bz: 0 }, 'out'],
+  [7, { h: 32, lean: 2, bend: 2, x: -1, nod: 2, pine: -10, sz: -1.6, bz: -1 }, 'out'], [9, { h: 25, lean: 12, bend: 9, x: 4, pine: 12, sz: 2.4, bz: -3 }, 'in'], [11, { h: 31, lean: 2, x: -2, pine: -8, sz: -1.8, jaw: 14, bz: 0, face: 0.4 }, 'out'],
   // (now it comes: his back does it, then his legs)
-  [12, { bo: 1, h: 28, lean: 2, bz: 2, sq: 0.9 }, 'lin'], [14, { h: 30, lean: -6, bend: -2, bz: 17, bx: 46, br: 4, x: -2, sz: -3, pine: -22, face: 0.6, glow: 0.7 }, 'lin'],
-  // (to his breast; it bends him; down under it)
-  [19, { h: 24, lean: -8, bend: 0, bx: 42, bz: 52, br: 0, ra: 0.5, wd: 1, sq: 1, nod: 2, neck: 2, af: -7, bf: -19, al: 31, bl: -31, x: -5, jaw: 10, sz: 2, pine: 10 }, 'io'],
-  [23, { h: 20, lean: -17, bend: -3, bx: 24, bz: 104, br: -6, ra: 0.9, x: -4, nod: 11, neck: 5, sz: 1.5 }, 'io'],
-  [27, { ...HOLDS, bz: 129 }, 'out'], [32, { h: 20, lean: -21, bz: 127, bx: -14, roll: 3, pine: 2, sz: 1.4 }, 'io'], [38, { h: 22.5, lean: -24, bz: 131, bx: -17, roll: -3, pine: 12, sz: -0.4 }, 'io'],
-  // (once more back, right down in his hind legs; and bowled along the floor, his chin nearly on it)
-  [44, { h: 19.5, lean: -28, bend: -7, x: -5, bx: -24, bz: 123, roll: 0, br: -26, glow: 1.3, pine: -4, nod: 20, jaw: 22 }, 'io'],
-  [46, { h: 19, lean: -30, bend: -8, x: -7, bx: -29, bz: 120, br: -32, pine: -10 }, 'lin'], [47, { h: 27, lean: 2, bend: 5, x: 12, bx: 40, bz: 72, br: 40, nod: -4, af: 4, al: 29, bf: -14, bl: -29, bu: 8, pine: -46, sz: -4, wd: 0.7, sq: 0.7 }, 'lin'],
-  [48, { bo: 0, gr: 0, h: 24, lean: 20, bend: 14, x: 19, lf: 52, ll: 27, lu: 34, rf: 50, rl: -28, ru: 33, lh: 0.4, rh: 0.4, open: 0.8, ra: 0.3, wd: 0.4, sq: 0.4, nod: -20, neck: 3, bu: 6, pine: -34, jaw: 24, br: 0 }, 'lin'], [50, { h: 19, lean: 17, bend: 12, x: 18, lf: 55, ll: 30, lu: 15, rf: 51, rl: -33, ru: 14, lh: 0, rh: 0, open: 0, ra: 0.2, neck: 7, nod: -30, bf: -14, bu: 0, pine: 30, sz: 5 }, 'out'],
-  [53, { h: 18.5, pine: -14, sz: -1.4, glow: 0.7, face: 0.4 }, 'io'], [60, { h: 19.5, lean: 15, nod: -24, pine: 4, sz: 0.4, glow: 0.45, eyes: 1, jaw: 4, face: 0 }, 'io'], [67, { h: 27, lean: 9, bend: 6, x: 12, lf: 47, rf: 38, nod: -10, sz: 1, wd: 0, sq: 0, ra: 0, neck: 3 }, 'io'], [73, { h: 34, lean: -3, bend: 0, x: 4, lf: 44, lu: 24, ll: 28, rf: 26, ru: 15, rl: -34, nod: 4, af: -14, al: 21, bf: -18, bl: -20, neck: 0, pine: -12, sz: -1.4 }, 'io'], [77, { h: 31, lean: 4, x: 1, lf: 33, lu: 15, ll: 33, sz: 1.4, pine: 6 }, 'in'], [81, { ...R0 }],
+  [12, { bo: 1, h: 34, lean: -4, bz: 2, x: -5, sq: 0.9, al: 37, bl: -37, nod: 2 }, 'lin'], [14, { h: 35, lean: -9, bend: -3, bz: 13, bx: 46, br: 4, x: -6, nod: 5, sz: -3, pine: -16, face: 0.7, glow: 0.7 }, 'lin'],
+  // (to his breast; it bends him; and up over head and hump)
+  [18, { h: 32, lean: -10, bend: -2, bx: 41, bz: 70, br: 0, ra: 0.5, wd: 1, sq: 1, al: 37, bl: -37, nod: 5, neck: 3, x: -6, jaw: 10, sz: 2, pine: 6 }, 'io'],
+  [21, { h: 30, lean: -12, bend: -3, bx: 32, bz: 95, br: -6, ra: 0.85, al: 37, bl: -37, x: -5, nod: 7, neck: 5, sz: 1.5, pine: -4, pines: 4 }, 'io'],
+  // (AND THERE IT STAYS, both arms bent under it: he goes no higher)
+  [24, { ...HOLDS, h: 34 }, 'out'], [28, { h: 30.5, bz: 109, br: -14, roll: 2, sz: 1.4, pine: -6, jaw: 15, eyes: 1.8 }, 'io'], [33, { h: 32.5, bz: 112, bx: 19, br: -7, roll: -2.5, sz: -0.6, pine: -16 }, 'io'], [38, { h: 30.5, bz: 109, bx: 19, br: -13, roll: 2, sz: 1, pine: -8, jaw: 18 }, 'io'],
+  // (once more back, down in his hind legs; and bowled along the floor, his chin nearly on it)
+  [44, { h: 29, lean: -23, bend: -6, x: -8, bx: 12, bz: 107, roll: 0, br: -20, glow: 1.4, eyes: 2.1, pine: -14, nod: 15, jaw: 24 }, 'io'],
+  [46, { h: 28.5, lean: -28, bend: -8, x: -9, bx: 4, bz: 105, br: -25, pine: -18 }, 'lin'], [47, { h: 34, lean: -3, bend: 2, x: 5, bx: 41, bz: 57, br: 40, nod: 0, pine: -34, sz: -4, wd: 0.7, sq: 0.8 }, 'lin'],
+  [48, { bo: 0, gr: 0, h: 25, lean: 18, bend: 13, x: 17, lf: 52, ll: 27, lu: 34, rf: 50, rl: -28, ru: 33, lh: 0.4, rh: 0.4, open: 0.8, ra: 0.3, wd: 0.4, sq: 0.6, al: 34, bl: -34, nod: -20, neck: 3, pine: -26, pines: 0, jaw: 24, br: 0 }, 'lin'], [50, { h: 20, lean: 16, bend: 12, x: 17, lf: 55, ll: 30, lu: 15, rf: 51, rl: -33, ru: 14, lh: 0, rh: 0, open: 0, ra: 0.2, neck: 7, nod: -30, pine: 24, sz: 5 }, 'out'],
+  [53, { h: 19.5, pine: -12, sz: -1.4, glow: 0.7, eyes: 1.4, face: 0.5 }, 'io'], [60, { h: 20.5, lean: 14, nod: -24, pine: 4, sz: 0.4, glow: 0.45, eyes: 1, jaw: 4, face: 0 }, 'io'], [67, { h: 27, lean: 9, bend: 6, x: 12, lf: 47, rf: 38, nod: -10, sz: 1, wd: 0, sq: 0, ra: 0, neck: 3, al: 27, bl: -27 }, 'io'], [73, { h: 34, lean: -3, bend: 0, x: 4, lf: 44, lu: 24, ll: 28, rf: 26, ru: 15, rl: -34, nod: 4, af: -14, al: 21, bf: -18, bl: -20, neck: 0, pine: -12, sz: -1.4 }, 'io'], [77, { h: 31, lean: 4, x: 1, lf: 33, lu: 15, ll: 33, sz: 1.4, pine: 6 }, 'in'], [81, { ...R0 }],
 ]);
-const thrown = (f: number): Shape => {
-  const P = roll(f), t = f / 30, L: Loose[] = [];
+const thrown = (f: number, v = 0): Shape => {
+  const P = faced(roll(f), v), t = f / 30, L: Loose[] = [];
   // (the floor over it breaks up while he heaves; where it was a hole is left, till the throw is over)
   if (f >= 4 && f < 62) { const k = f < 12 ? 6 + 9 * Math.abs(Math.sin(f * 0.9)) : f < 16 ? 30 : 22, gone = clamp((f - 52) / 10); for (let i = 0; i < 9; i++) if (i !== 2 && i !== 6) L.push(slab((i / 9) * TAU + 0.5 * hash(i, 81), 16 + 8 * hash(i, 82), k * (0.4 + 1.1 * hash(i, 83)) * (1 - gone), 20 + i, -3.4 * gone)); L.forEach((e) => { e.go = { ...e.go, o: add(e.go.o, PIT) }; }); if (f >= 14 && gone < 0.8) L.push(...torn(20 * (1 - gone), 84).map((e) => ({ ...e, go: { ...STILL, o: PIT } })), ...Array.from({ length: 5 }, (_, i) => { const e = laid({ piece: scaled(CRUMB[(i * 2) % 9], 2 + 2 * hash(i, 85)), go: turned(WORLD, [0, 0, 0], 30 * i, 20, 67 * i) }); return { ...e, go: { ...e.go, o: add(e.go.o, add(PIT, [Math.cos(i * 1.9) * 7, Math.sin(i * 1.9) * 6, 0])) } }; })); }
-  // (stones and grit run off it as it goes up)
+  // (stones and grit run off it as it goes up; turf of his own falls while he stands under it)
+  L.push(...clods([4, 18, 64], t - 0.85, 0.6, 9, 87), ...clods([4, -18, 62], t - 0.95, 0.5, 8, 89));
   const at: V3 = [P.bx + P.x, 0, Math.max(8, P.bz - 16)];
   L.push(...chips(PIT, t - 3.6 / 30, 7, 91, 60, 90, 1.6), ...chips(PIT, t - 8.6 / 30, 7, 97, 50, 80, 1.6), ...chips([50, 0, 8], t - 11.6 / 30, 16, 101, 50, 130, 2.3, 0, TAU, 0.45), ...dust(PIT, 27, (t - 11.4 / 30) / 0.55, 11, 107));
   if (f >= 13 && f < 47) for (let i = 0; i < 12; i++) { const b = 13 + i * 2.6, q = roll(Math.min(46, b)); L.push(...crumb([q.bx + q.x + 22 * (hash(i, 111) - 0.5), 26 * (hash(i, 112) - 0.5), q.bz - 16], [0, 0, 0], (f - b) / 30, 0.9 + 1.1 * hash(i, 113), i, 0.7)); }
@@ -207,14 +215,14 @@ export const POSES = { idle, slam, roll };
 export { TILE };
 export const GOLEM: Record<string, Clip> = {
   idle: { frames: 16, fps: 8, draw: (f) => golem(idle(f)), hold: steps([0, 4]) }, walk: { frames: 12, fps: 8, draw: walk },
-  attack: { frames: 61, fps: 30, draw: attack, hold: steps([0, 2], [12, 5], [27, 1], [32, 3], [41, 4], [57, 3]) },
+  attack: { frames: 61, fps: 30, draw: attack, hold: steps([0, 2], [12, 4], [24, 3], [27, 1], [32, 3], [41, 4], [57, 3]) },
   die: { frames: 27, fps: 20, draw: die, hold: (f) => (f >= 25 ? 26 : steps([0, 2])(f)) }, reel: { frames: 10, fps: 30, draw: struck, hold: steps([0, 2], [2, 3]) },
   setOff: { frames: 19, fps: 30, draw: (f) => golem(setOffAt(f)), hold: steps([0, 4]) }, halt: { frames: 19, fps: 30, draw: (f) => golem(haltAt(f)), hold: steps([0, 4]) },
-  throw: { frames: 82, fps: 30, draw: thrown, hold: steps([0, 2], [12, 2], [20, 3], [26, 6], [44, 1], [51, 3], [54, 6], [66, 5]) },
+  throw: { frames: 82, fps: 30, draw: thrown, hold: steps([0, 2], [12, 2], [18, 3], [24, 5], [44, 1], [51, 3], [54, 6], [66, 5]) },
   rolling: { frames: 12, fps: 26.197812521451517, draw: rolling, hold: steps([0, 2]) },
   doze: { frames: 1, fps: 1, draw: () => golem(HEAP) }, wake: { frames: 13, fps: 30, draw: wake, hold: steps([0, 3]) },
   fly: { frames: 24, fps: 20, draw: fly, hold: (f) => (f >= 21 ? 23 : steps([0, 1], [3, 2], [9, 3])(f)) },
 };
 export const M_GOLEM: Record<string, Clip> = { smash: { frames: 48, fps: 30, one: true, draw: smash, hold: steps([0, 1], [3, 3], [15, 21], [36, 4]) }, quake: { frames: 48, fps: 30, one: true, draw: quake, hold: steps([0, 1], [3, 3], [15, 18], [33, 4]) } };
-export const STILLS: Record<string, () => Shape> = { stand: () => golem(STANDS), rear: () => golem(REARED), holds: () => golem(HOLDS), heap };
+export const STILLS: Record<string, (v?: number) => Shape> = { stand: () => golem(STANDS), rear: (v = 0) => golem(faced(REARED, v)), holds: (v = 0) => golem(faced(HOLDS, v)), heap };
 export type { Go };

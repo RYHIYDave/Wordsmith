@@ -35,7 +35,7 @@ export function rig(P: Pose): Rig {
     R['arm' + n] = orth(sh, sub(j, sh), C.x); R['fore' + n] = orth(j, sub(e, j), C.x);
     const on: Fr = turned({ ...WORLD, o: e }, [0, 0, 0], L ? P.lt : 0, 0, P.twist * 0.6);
     R['wrist' + n] = { ...R['fore' + n], o: e }; R['stand' + n] = on;
-    const hip = inFr(T, [0, s * 13, 0]), foot: V3 = L ? [P.af, P.al, P.au] : [P.bf, P.bl, P.bu], ank = add(foot, [-1, 0, 8]), g = bent(hip, ank, THIGH, SHIN, [1, s * (0.45 + 0.75 * sq), 0]);
+    const hip = inFr(T, [0, s * 13, 0]), foot: V3 = L ? [P.af, P.al, P.au] : [P.bf, P.bl, P.bu], ank = add(foot, [-1, 0, 8]), g = bent(hip, ank, THIGH * (1 + 0.16 * sq), SHIN * (1 + 0.16 * sq), [1, s * (0.45 + 0.75 * sq), 0]);
     R['thigh' + n] = orth(hip, sub(g.j, hip), T.x); R['shin' + n] = orth(g.j, sub(g.e, g.j), T.x); R['foot' + n] = turned({ ...WORLD, o: g.e }, [0, 0, 0], 0, 0, s * 20 * sq);
   }
   let F = turned(C, sub(ROOT, WAIST), P.pine * 0.25, P.pines * 0.25, 0);
@@ -358,7 +358,7 @@ export const chain = (a: Go, b: Go): Go => { const v = (q: V3): V3 => add(add(mu
 export function golem(P: Pose, loose: Loose[] = []): Shape {
   const at = moved(P), dots: Dot[] = [], shines: Shine[] = [];
   // (only what burns has a light: the eyes, and the rune when it wakes)
-  if (P.eyes > 0.15) for (const y of [8, -6.8]) shines.push({ p: took(at('head'), [42, y, 49.6]), r: 2.6, color: '#ff4f8a', a: 0.3 * Math.min(1.4, P.eyes) });
+  if (P.eyes > 0.15) for (const y of [8, -6.8]) shines.push({ p: took(at('head'), [42, y, 49.6]), r: 2.6 + 1.8 * (P.face ?? 0), color: '#ff4f8a', a: 0.3 * Math.min(1.4, P.eyes) });
   if (P.glow > 0.5) shines.push({ p: took(at('chest'), [23, -1, 38]), r: 7 * P.glow, color: '#ff4f8a', a: 0.24 * (P.glow - 0.4) });
   // (the boulder, where the pose has it: `bo`; turned `br` as it is swung)
   const B = P.bo > 0.5 ? goes({ ...WORLD, o: [0, 0, 47] }, stoneAt(P)) : null;
