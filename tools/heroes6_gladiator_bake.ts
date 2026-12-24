@@ -111,9 +111,9 @@ if (what === 'paint') {
     plain: [BLADE_STEEL, HOLLOW, CREST_RED, SHIELD_RAYS],
     ivory: [hx('#2a1c3c', '#54405c', '#8a7078', '#b8a48e', '#dccca8', '#f6ecd0', '#ffffff'), hx('#1c1038', '#3a1c3e', '#5c2a3c', '#7e3e38', '#a45c3c', '#c88650', '#e8b880'), hx('#0a1034', '#10265a', '#183f78', '#1f6192', '#3088ac', '#5cb4c4', '#a4e0dc'), SHIELD_RAYS],
     night: [hx('#0c0a24', '#1c1840', '#322c60', '#4e4884', '#7a72ac', '#b4aed8', '#f0ecff'), HOLLOW, hx('#0e0a22', '#1a1436', '#2a224e', '#3e3468', '#564a86', '#7a6eaa', '#aca2d4'), hx('#0a4a66', '#0f7f9c', '#1590b0', '#28b4cc', '#5cdce4', '#a8f4f2', '#ffffff')],
-    verdigris: [hx('#10203a', '#1c3e52', '#2e6464', '#4a8e78', '#7cb894', '#b8dcb8', '#f0fce4'), hx('#1c1038', '#3a1c42', '#633038', '#96562c', '#c98a38', '#efbf60', '#fff0b8'), hx('#30223e', '#5a4450', '#8c7060', '#b89c78', '#dcc69c', '#f4e8c8', '#ffffff'), hx('#22082e', '#460c38', '#7c1432', '#a41c2c', '#c82c2a', '#e85038', '#ff9c6c')],
+    verdigris: [hx('#10203a', '#1c3e52', '#2e6464', '#4a8e78', '#7cb894', '#b8dcb8', '#f0fce4'), hx('#1c1038', '#3a1c42', '#633038', '#96562c', '#c98a38', '#efbf60', '#fff0b8'), hx('#0e1a30', '#16323e', '#1f4c48', '#2e6a54', '#4a8a64', '#78ac80', '#b4d4a8'), SHIELD_RAYS],
   };
-  const NOTE: Record<string, string> = { plain: 'steel, red shield, bone rays', ivory: 'a blade of ivory, blue shield', night: 'black iron, dark shield, its rays in his own light', verdigris: 'green bronze, bone shield, red rays' };
+  const NOTE: Record<string, string> = { plain: 'steel, red shield', ivory: 'a blade of ivory, blue shield', night: 'black iron, dark shield, its rays in his own light', verdigris: 'green bronze, green shield' };
   const inks = new Uint8Array(256 * 4), base = LOOKS.plain, worn: Record<string, string>[] = Array.from({ length: BANDS + 1 }, () => ({})), looks: Record<string, unknown> = {};
   const marked = order.map((c) => [place.get(c) as number, mark(c)] as const);
   order.forEach((c, i) => { const k = mark(c), rgb = k ? (k[0] === 1 ? CREST_RED[k[2]] : base[k[0] - 2][k[2]]) : rgbOf(c); inks.set([rgb[0], rgb[1], rgb[2], c >>> 24], (i + 1) * 4); });
@@ -203,7 +203,7 @@ if (what === 'paint') {
   const cut = new Px(T.w, ty + tr); cut.d.set(T.d.subarray(0, T.w * (ty + tr) * 4));
   const tp = png(cut.w, cut.h, cut.d);
   writeFileSync(`${DIR}${G}-things.png`, tp); disk += tp.length; files.push(`${G}-things.png`);
-  const doc = { mark: 'anew', group: G, sheets: h.sheets, frames: h.at, parts, keys: [{ cls: 'gladiator', place: 'dungeon', vet: false, lens, at }, { cls: 'gladiator', place: 'card', vet: false, lens: cardLens, at: cardAt }], packs, lists, worn: { steps: BANDS, inks: worn }, looks, things: { sheet: `${G}-things.png`, ...things } };
+  const doc = { mark: 'anew', group: G, sheets: h.sheets, frames: h.at, parts, names: Object.fromEntries([...NAMES, 'card'].map((n, i) => [n, i])), keys: [{ cls: 'gladiator', place: 'dungeon', vet: false, lens, at }, { cls: 'gladiator', place: 'card', vet: false, lens: cardLens, at: cardAt }], packs, lists, worn: { steps: BANDS, inks: worn }, looks, things: { sheet: `${G}-things.png`, ...things } };
   const js = JSON.stringify(doc);
   writeFileSync(`${DIR}${G}.json`, js); disk += js.length;
   console.log(`BAKED gladiator_anew: ${order.length} colours; ${mine.length} pictures held on ${h.sheets.length} sheets, ${(held / 1e6).toFixed(1)} MB; ${packs.length} packs, ${(packed / 1e6).toFixed(1)} MB in all, the largest ${''}one side of one list; ${(disk / 1e6).toFixed(2)} MB on disk (json ${(js.length / 1e6).toFixed(2)})`);

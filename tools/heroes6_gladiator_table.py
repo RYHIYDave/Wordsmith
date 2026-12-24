@@ -20,6 +20,7 @@ for n,L in J['lists'].items():
 R+=['','Pictures count from 0. The last picture of a list is one before the first of what follows it: tap1 to tap2 to tap3 to stand, hold to hold_on to hold_end to stand, big_in to big_1, big_go to stand_bare, big_end to stand.',
 'THE HOLD lands twice: the shield throws them up at 0.233 (7), the blade goes through them at 0.567 (17). `big_go` lets the shield go at 0.233 (7); from picture 8 it is no longer in his hand. `big_end` catches it at 0.133 (4).',
 f"`run` takes him {J['lists']['run']['stride']} tiles a round, `town_walk` {J['lists']['town_walk']['stride']} (`stride`). `big_1` to `big_3`: a round in 0.533, 0.533 and 0.267 s; let him end the round he is in before the next begins.",'',
+'`names` beside `keys`: every list by its name and its number in the key\'s `lens` (`roll` 14, `big_in` 15, `big_1` 16, `big_2` 17, `big_3` 18, `big_go` 19, `big_end` 20). `big_on` and `big_walk` are not drawn: he turns where he stands.','',
 '## In every list, by side and by picture, GAME pixels from his foot (two dots each)','',
 '- `tip`: the point of what strikes (of `tap2` and of `big_in` to `big_go` the edge of the shield, else of the sword); in town his hand. `root`: its other end. `crest`: the top of the crest.',
 '- `sweep` (tap1, tap2, tap3, hold, big_go): `{from, step, at}`: from that second on, every 1/240 s, by side: `[root x, root y, tip x, tip y]`. The sheet the blade itself sweeps lies between these lines. No sweep is painted into the pictures.','',
