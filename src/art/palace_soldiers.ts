@@ -10,13 +10,13 @@
 //   the Queen's    a looking glass for a face, legs like stilts, splinters for shoulders, a long glass blade out to either side
 //   the Crossbowman  a wall with teeth, and over it a flat iron hat and a bow as wide as a door
 //   the Knight     shoulders like the eaves of a house, a low crowned helm sunk between them, a sword like a plank
-import { D, TAU, clamp01, dot3, hash, jointsOf, lerp, lerp3, seg } from './desert_kit';
+import { D, STILL, TAU, clamp01, dot3, hash, jointsOf, lerp, lerp3, seg } from './desert_kit';
 import type { Canvas, Frame, Joints } from './desert_kit';
 import { add, cross, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { lay, light } from './cult_light';
 import type { Lamp, Lit, Stuff } from './cult_light';
-import { begin, skirt } from './cult_anew';
+import { begin, blaze, skirt } from './cult_anew';
 import { DOZES } from './city_moves';
 import { REST, enlist, hushOut } from './city_folk';
 import type { CityPose, Folk } from './city_folk';
@@ -46,8 +46,8 @@ export const GT = {
   bottle: ['#080c20', '#101c34', '#1a3040', '#2c4a4c', '#4c6c5c', '#7e967a', '#b8c4a0'],
   hose: ['#1a1636', '#363056', '#5a5478', '#88829c', '#b6b0bc', '#dcd6d4', '#f6f2ea'],
   mirror: ['#15143c', '#2b2c5e', '#50538a', '#8386b2', '#b7b9d6', '#e3e4f0', '#fffffe'],
-  violet: PT.violet,
-  glass: ['#1e1b4c', '#3b3a80', '#686ab0', '#9ea1d8', '#cbcdf0', '#edeefc', '#fffeff'],
+  violet: ['#140a28', '#26123e', '#402256', '#5e3a74', '#805c92', '#a88ab4', '#dccce0'],
+  glass: ['#1f1c46', '#3a3a72', '#64679e', '#9a9dc6', '#c8cae4', '#edeefc', '#fffeff'],
   jack: ['#1d1337', '#39294a', '#5e475a', '#8a6d62', '#b4977a', '#d6c09c', '#f2e6ca'],
   wood: PT.brown,
   leather: PT.leather,
@@ -156,8 +156,8 @@ const SREST: Record<Soldier, SolPose> = (() => {
     footman: { ...base, hip: [0, 0, 0], hips: [0, 0, 0], chest: [-3, 0, 0], head: [2, 0, 0], footR: [-1, -3, 2.2], footL: [1.4, 3, 2.2], handR: [14, -9, 36], handL: [1, 14, 66], elbowR: [-0.7, -0.9, -0.3], elbowL: [0.2, 1, 0], openL: 1, tool: norm([0.06, -0.06, 1]), flat: [0.2, 1, 0], tray: 1 },
     // (on her guard: knees out, the blades low and wide, one to each side)
     mirror: { ...base, hip: [0, 0, -2.6], hips: [2, 0, -8], chest: [6, 0, -4], head: [-6, 0, 10], footR: [-6, -7, 2.2], footL: [7, 7, 2.2], handR: [9, -18, 37], handL: [12, 17, 38], elbowR: [-0.4, -1, 0.2], elbowL: [-0.4, 1, 0.2], tool: norm([0.55, -0.72, -0.44]), flat: [0, 0.4, 1], left: norm([0.55, 0.72, -0.44]), lflat: [0, -0.4, 1] },
-    // (behind his wall, the bow over his shoulder, a thumb in his belt)
-    bowman: { ...base, hip: [0, 0, -2], hips: [4, 0, 0], chest: [8, 0, 0], head: [-10, 0, 0], footR: [-5, -6, 2.2], footL: [4, 6, 2.2], handR: [11, -13, 37], handL: [9, 10, 28], elbowR: [-0.6, -0.9, -0.4], elbowL: [-0.6, 1, 0], tool: norm([-0.5, -0.12, 0.86]), flat: norm([0.86, 0, 0.5]), wall: 1 },
+    // (behind his wall, the bow held up beside his head, its arms spread over the wall like a stag's; a thumb in his belt)
+    bowman: { ...base, hip: [0, 0, -2], hips: [4, 0, 0], chest: [8, 0, 0], head: [-10, 0, 0], footR: [-5, -6, 2.2], footL: [4, 6, 2.2], handR: [3, -17, 47], handL: [9, 12, 28], elbowR: [-0.5, -0.9, -0.5], elbowL: [-0.6, 1, 0], tool: norm([-0.04, -0.1, 1]), flat: [1, 0, 0.04], wall: 1 },
     knight: { ...knight, ban: 1 }, knightless: knight,
   };
 })();
@@ -308,15 +308,15 @@ function pavise(g: G, m: { paint: number; gold: number; wood: number; steel: num
   const s = cross(up, n);
   const P = (u: number, o: number, d = 0): V3 => { const q = add(add(add(foot, mul(up, u)), mul(s, o)), mul(n, d)); return [q[0], q[1], Math.max(0.7, q[2])]; };
   const bx = (mm: number, pc: string, u0: number, u1: number, o0: number, o1: number, d: number, t: number): void => g.boxOn(mm, pc, P((u0 + u1) / 2, (o0 + o1) / 2, d), mul(n, t), mul(s, Math.abs(o1 - o0) / 2), mul(up, Math.abs(u1 - u0) / 2), 0.2, 0);
-  for (let i = 0; i < 4; i++) bx(m.wood, 'plank' + (i % 2), 3, 35, -13 + i * 6.5 + 0.2, -6.5 + i * 6.5 - 0.2, -1.1, 0.8);
-  bx(m.paint, 'paintA', 3, 35, -13, 0, 0.5, 0.8); bx(m.paint, 'paintB', 3, 35, 0, 13, 0.5, 0.8);
+  for (let i = 0; i < 4; i++) bx(m.wood, 'plank' + (i % 2), 3, 32, -13 + i * 6.5 + 0.2, -6.5 + i * 6.5 - 0.2, -1.1, 0.8);
+  bx(m.paint, 'paintA', 3, 32, -13, 0, 0.5, 0.8); bx(m.paint, 'paintB', 3, 32, 0, 13, 0.5, 0.8);
   // (three teeth, and the gaps he looks through)
-  for (const [a, b] of [[-13, -7], [-3, 3], [7, 13]] as const) { bx(m.paint, 'tooth' + a, 34, 42, a, b, 0.2, 1.4); bx(m.gold, 'cap' + a, 41.4, 43, a - 0.5, b + 0.5, 0.2, 2.0); }
-  bx(m.gold, 'band', 32.6, 34.4, -13.4, 13.4, 1.6, 0.5); bx(m.gold, 'band2', 4.4, 6.2, -13.4, 13.4, 1.6, 0.5);
-  for (const o of [-13, 13]) bx(m.gold, 'side' + o, 3, 35, o - 0.7, o + 0.7, 0.8, 1.2);
+  for (const [a, b] of [[-13, -7], [-3, 3], [7, 13]] as const) { bx(m.paint, 'tooth' + a, 31, 42, a, b, 0.2, 1.4); bx(m.gold, 'cap' + a, 41.4, 43, a - 0.5, b + 0.5, 0.2, 2.0); }
+  bx(m.gold, 'band', 30, 31.8, -13.4, 13.4, 1.6, 0.5); bx(m.gold, 'band2', 4.4, 6.2, -13.4, 13.4, 1.6, 0.5);
+  for (const o of [-13, 13]) bx(m.gold, 'side' + o, 3, 32, o - 0.7, o + 0.7, 0.8, 1.2);
   for (const o of [-9, 9]) g.cone(m.steel, 'spike' + o, P(6, o, 0), P(-1, o, 0), 1.7, 0.7, 0.1);
   // (the wing)
-  for (const [u0, o0, u1, o1, w] of [[29, -8, 23, 9, 2.6], [25, -8, 15, 7, 2.5], [21, -8, 9, 3, 2.4]] as const) quad(g, m.wing, 'wing' + u0, P(u0 + w * 0.5, o0, 1.7), P(u0 - w, o0 - 0.6, 1.7), P(u1 - w * 0.4, o1 - 2, 1.7), P(u1 + w * 0.5, o1, 1.7), 0.45);
+  for (const [u0, o0, u1, o1, w] of [[27, -8, 21, 9, 2.6], [23, -8, 14, 7, 2.5], [19, -8, 8, 3, 2.4]] as const) quad(g, m.wing, 'wing' + u0, P(u0 + w * 0.5, o0, 1.7), P(u0 - w, o0 - 0.6, 1.7), P(u1 - w * 0.4, o1 - 2, 1.7), P(u1 + w * 0.5, o1, 1.7), 0.45);
   g.cone(m.wood, 'prop', P(26, 0, -1.6), P(1, 0, -11), 1.1, 1.0, 0.1);
 }
 /** THE GREAT SWORD: a plank of old steel, its end cut slantwise; nicked. */
@@ -356,7 +356,9 @@ export function banner(g: G, m: { wood: number; gold: number; cloth: number; win
     return [h[0] + dn[0], h[1] + dn[1], Math.max(0.9, h[2] + dn[2])];
   };
   for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) quad(g, i === 0 || i === N - 1 ? m.gold : m.cloth, i === 0 || i === N - 1 ? 'hem' : 'cloth', P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), 0.6);
-  for (const e of [1, -1]) for (const [a, b] of [[1.2, 0], [2.2, 0.4], [3.2, 0.9]] as const) { const o = mul(W.n, 0.9 * e); const q = (u: number, v: number): V3 => { const i = Math.min(N - 1, Math.floor(u)), j = Math.min(K - 1, Math.floor(v)); return add(lerp3(lerp3(P(i, j), P(i, j + 1), v - j), lerp3(P(i + 1, j), P(i + 1, j + 1), v - j), u - i), o); }; quad(g, m.wing, 'wing', q(a, 0.6), q(a + 0.7, 0.5), q(a + 1.5, 3.2 - b), q(a + 0.9, 3.5 - b), 0.35); }
+  // (the palace's mark on either face)
+  const on = (u0: number, v0: number, e: number): V3 => { const u = Math.max(0, Math.min(N - 0.001, u0)), v = Math.max(0, Math.min(K - 0.001, v0)); const i = Math.floor(u), j = Math.floor(v); return add(lerp3(lerp3(P(i, j), P(i, j + 1), v - j), lerp3(P(i + 1, j), P(i + 1, j + 1), v - j), u - i), mul(W.n, 0.95 * e)); };
+  for (const e of [1, -1]) mark(g, m.wing, 'wing' + e, (o, u) => on(2.9 - u * 0.2, 2 + (e * o) / 6, e), 1.25);
 }
 
 export interface SolDrawn { px: Px; lit: Lit; J: Joints; eyes: readonly (readonly [number, number])[]; fires: readonly (readonly [number, number])[] }
@@ -372,7 +374,7 @@ const E: V3 = [Math.SQRT1_2 * 0.866, -Math.SQRT1_2 * 0.866, 0.5];
 /** POLISHED PLATE shows the hall: a dark floor, a bright line of far windows, a dim vault, by the way it is turned. */
 const shown = (n: V3): number => { const k = 2 * dot3(n, E), z = k * n[2] - E[2]; return z < -0.62 ? 0.2 : z < -0.2 ? -1.5 : z < 0.02 ? 1.7 : z < 0.5 ? -0.5 : 0.7; };
 
-export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas = canvasOfSoldier(who)): SolDrawn {
+export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas = canvasOfSoldier(who), sweep: readonly (readonly [V3, V3])[] | null = null): SolDrawn {
   const Q = heldRight(who, Q0);
   const { fig: g, stuff, of } = begin(yaw);
   const B = FRAMES[who], K = BODY[who];
@@ -468,13 +470,15 @@ export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas =
     // THE CAPE OF FEATHERS: three rows, each long feather its own, broad over the shoulders, open before the breast
     const fe = st('feather', { hollow: 0.24 }), fd = st('feather', { hollow: 0.3, at: () => ({ d: -0.7 }) });
     const rows = [[2, 24, 13, 6.4, 0.32], [1, 17, 12, 7.0, 0.5], [0, 9.6, 11, 7.4, 0.8]] as const;
+    const cu = J.chest.way([0, 0, 1]), liesK = clamp01((0.75 - cu[2]) * 1.7);
+    const down3 = norm(lerp3([0, 0, -1], J.chest.way([-0.12, 0, -1]), liesK), [0, 0, -1]);
     for (const [r, L, n, w0, fl] of rows) for (let i = 0; i < n; i++) {
       const q = i / (n - 1), a = lerp(-134, 134, q) * D + Math.PI;
       const front = Math.max(0, Math.cos(a));
       const dir = J.chest.way([Math.cos(a), Math.sin(a), 0]);
       const root = J.chest.to([-0.6 + Math.cos(a) * 4.2, Math.sin(a) * (5.4 + 5.6 * (2 - r) * 0.12 * 2 + (r === 0 ? 0 : 3.6)), S + 3.4 - r * 1.9]);
       const len = L * (0.86 + 0.24 * hash(i, r, 41)) * (1 - 0.5 * front) * (r === 2 ? 1 - 0.26 * Math.abs(Math.sin(a)) : 1);
-      const out = norm(add(mul(dir, fl + 0.34 * Math.abs(Math.sin(a)) + 0.05 * Q.lift), [Q.trail[0] * 0.05, Q.trail[1] * 0.05, -1]));
+      const out = norm(add(mul(dir, (fl + 0.34 * Math.abs(Math.sin(a)) + 0.05 * Q.lift) * (1 - 0.4 * liesK)), add([Q.trail[0] * 0.05, Q.trail[1] * 0.05, 0], down3)));
       const tip = add(root, mul(out, len));
       const t2: V3 = [tip[0] + Q.trail[0] * 0.4, tip[1] + Q.trail[1] * 0.4, Math.max(0.9, tip[2])];
       const sd = norm(cross(out, dir), [0, 1, 0]);
@@ -528,7 +532,7 @@ export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas =
   if (knight) {
     // THE SURCOAT over the breast; THE SHOULDERS, four great plates a side, lapped like tiles, standing out over his arms like eaves
     for (const e of [1, -1]) {
-      quad(g, main, 'breast' + e, ch(e * 8.0, -8.4, 0.6), ch(e * 8.0, 8.4, 0.6), J.waist.to([e * 7.8, 7.4, H + 3]), J.waist.to([e * 7.8, -7.4, H + 3]), 1.0);
+      quad(g, main, 'breast' + e, ch(e * 7.6, -5.6, 2), ch(e * 7.6, 5.6, 2), J.waist.to([e * 7.8, 8.2, H + 2]), J.waist.to([e * 7.8, -8.2, H + 2]), 0.8);
       mark(g, st('feather', { least: 0.24 }), 'crest' + e, (o, u) => ch(e * 9.3, o * e, u - 5.6), 1.05);
     }
     for (const s of ['R', 'L'] as const) {
@@ -603,11 +607,10 @@ export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas =
     eyesAt = [X3(3.95, 1.85, 6.6), X3(3.95, -1.85, 6.6)];
   }
   if (foot && Q.hatOff < 1) {
-    // THE WIG: a tower of powdered hair combed straight up, broad at its head, bound twice; a black bow at the nape, its ends flying
-    const w = st('feather', { hollow: 0.22, least: 0.24, at: (p, n) => ({ d: Math.abs(n[2]) < 0.6 && Math.abs(((p[0] - p[1]) * 0.5) % 1) < 0.2 ? -1 : 0 }) });
-    El(w, 'wig', [-1.4, 0, 8.6], [4.7, 4.5, 3.6], 0.8); Co(w, 'wig', [-1.6, 0, 9.6], [-3.4, 0, 18], 4.6, 5.6, 1); El(w, 'wig', [-3.6, 0, 19.4], [5.2, 5.6, 3.2], 1);
-    for (const s of [1, -1]) Co(w, 'wig', [-1.4, s * 3.8, 7.6], [-1.6, s * 4.0, 3.6], 1.5, 1.2, 0.5);
-    El(boot, 'bind', [-2.1, 0, 12.2], [5.1, 5.0, 1.0], 0);
+    // THE WIG: powdered hair combed back off the brow and up behind him in one long wedge, as the wind had it; a black bow at the nape
+    const w = st('hose', { hollow: 0.24, least: 0.2, at: (p) => ({ d: Math.abs(((p[0] - p[1]) * 0.55 + p[2] * 0.3) % 1.3) < 0.24 ? -1.3 : 0 }) });
+    El(w, 'wig', [-1.4, 0, 8.4], [4.8, 4.5, 3.8], 0.8); Co(w, 'wig', [1.0, 0, 10.4], [-8.6, 0, 15.4], 3.7, 2.3, 1.4); Co(w, 'wig', [-2.6, 0, 8.6], [-9.4, 0, 12.4], 4.2, 2.0, 1.2);
+    for (const s of [1, -1]) { Co(w, 'wig', [0.8, s * 3.6, 8.4], [-6.6, s * 5.0, 9.8], 1.7, 1.0, 0.4); Co(w, 'wig', [0.2, s * 3.9, 6.2], [-6.2, s * 5.0, 6.4], 1.5, 0.8, 0.3); }
     const k = X3(-5.4, 0, 4);
     for (const s of [1, -1]) { g.tri(boot, 'bow', k, add(k, [-1.6, s * 5, 2.6]), add(k, [-1.4, s * 5, -2]), 0.6, 0.2); g.strip(boot, 'bowt' + s, [k, add(k, [-2 + Q.trail[0] * 0.3, s * 1.6, -5]), add(k, [-3 + Q.trail[0] * 0.9, s * 2.6 + Q.trail[1] * 0.6, -11])].map((v): V3 => [v[0], v[1], Math.max(0.8, v[2])]), [1.6, 1.8, 2.0], [0.2, 0.98, 0], 0.4, 1.4); }
   } else if (foot) El(st('hose'), 'crop', [-1.3, 0, 8.4], [4.5, 4.2, 3.6], 0.8);
@@ -659,6 +662,8 @@ export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas =
   }
   // ------------------------------------------------------------------ WHAT THEY HOLD
   const R0 = J.arm.R.fist, L0 = J.arm.L.fist;
+  const turned = g.whole;
+  if (Q.loose > 0.5) g.whole = STILL;
   const lse = Q.loose > 0.5;
   const f0 = lse ? Q.at : R0, w0 = lse ? Q.aw : (Q.tool ?? [0, 0, 1]), fl0 = lse ? Q.af : Q.flat;
   const has = Q.none < 0.5;
@@ -673,6 +678,7 @@ export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas =
   if (who === 'sworder' || who === 'bare') { const ls2 = Q.loose2 > 0.5; wingShield(g, { feather: st('feather', { least: 0.12 }), steel: st('steel', { shine: 0.4, least: 0.2 }), gold: M.gold, wood: M.wood }, ls2 ? Q.at2 : add(L0, add(mul(norm(Q.shield), 3), [0, 0, -1])), ls2 ? Q.aw2 : Q.shield, ls2 ? Q.af2 : norm(add([0, 0, 1], J.chest.way([0.0, 0, 0.3])))); }
   let flames: V3[] = [];
   if (foot) {
+    if (Q.tray > 1.5) g.whole = STILL;
     if (Q.tray > 0.5) tray(g, { steel: st('steel', { shine: 0.6, least: 0.3 }), edge: M.edge }, Q.tray > 1.5 ? Q.trayC : add(L0, Q.trayC), Q.trayN);
     const fi = of({ tones: GT.fire, own: true, at: (p, n) => ({ d: Math.max(-2, 1.6 - Math.abs(n[2]) * 3) }) });
     flames = lights(g, { gold: M.gold, wax: st('wax', { least: 0.6 }), fire: fi }, f0, w0, fl0, Q.burn, Q.trail, Q.flick);
@@ -696,6 +702,26 @@ export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas =
     const bm = { wood: M.wood, gold: M.gold, cloth: main, wing: st('feather', { least: 0.3 }), steel: M.steel };
     if (Q.ban === 1) banner(g, bm, J.chest.to([-9.4, -1, S - 6]), J.chest.way([-0.12, 0.34, 1]), J.chest.way([1, 0, 0]), 0, [0, 0, 0], 0);
     else if (Q.ban === 2) banner(g, bm, L0, Q.left, Q.lflat, Q.furl, Q.trail, Q.flick);
+  }
+  g.whole = turned;
+  if (sweep && sweep.length > 1) {
+    // THE SHEET HIS BLADE ITSELF SWEEPS, from where it was a moment ago to where it is: torn at its edge, thin where it began
+    const sh = of({ tones: foot ? GT.fire : mir ? GT.glass : GT.feather, own: true, at: (_p, _n, tag) => ({ d: Number(tag ?? 0) }) });
+    const n = sweep.length - 1;
+    for (let i = 0; i < n; i++) {
+      const k = i / n, k2 = (i + 1) / n;
+      const q = (j: number, u: number): V3 => { const v = lerp3(sweep[j][0], sweep[j][1], u); return [v[0], v[1], Math.max(0.8, v[2])]; };
+      for (let j = 0; j < 9; j++) {
+        // (long rags of it, not a ribbon: each begins somewhere else on the way and widens as it comes, some are missing, some end short)
+        const from = 0.08 + 0.62 * hash(j, seed, 61) * (j === 7 ? 0.2 : 1), till = 1 - 0.2 * hash(j, seed, 63) * (j % 3 ? 1 : 0);
+        if (hash(j, seed, 64) < 0.16 || k2 <= from || k >= till) continue;
+        const mid = 0.3 + j * 0.082, w = (x: number): number => 0.046 * clamp01((x - from) / (0.5 * (1 - from))) * (0.5 + 0.5 * clamp01((till - x) / 0.12)) * (0.6 + 0.8 * hash(j, seed, 65));
+        const tag = String(Math.round((k2 - 0.72) * 3.4 + (j > 5 ? 0.8 : 0) - (hash(i >> 1, j, 62) < 0.25 ? 1 : 0)));
+        const a = w(Math.max(k, from)), b = w(k2);
+        if (a > 0.004) g.tri(sh, `sw${i}${j}`, q(i, mid - a), q(i, mid + a), q(i + 1, mid + b), 0.3, 0, tag);
+        g.tri(sh, `sw${i}${j}`, q(i, mid - a), q(i + 1, mid + b), q(i + 1, mid - b), 0.3, 0, tag);
+      }
+    }
   }
   const lit = light(g.sc, stuff, C.ax, C.ay, C.w, C.h, lamps, { rim: Q.dead < 0.5, size: K.size });
   // ------------------------------------------------------------------ THE EYES, laid on
@@ -806,3 +832,97 @@ function through(p: Px, C: Canvas, g: G, size: number, Q: SolPose): Px {
 /** The end of what he strikes with (`l` lengths out of the right fist, or the left's): for the force card. */
 export const tipOf = (who: Soldier, P: SolPose, l: number, left = false): V3 => { const J = jointsOf(FRAMES[who], heldRight(who, P)); return left ? add(J.arm.L.fist, mul(norm(P.left), l)) : add(J.arm.R.fist, mul(norm(P.tool ?? [0, 0, 1]), l)); };
 void ({} as Folk);
+
+// ------------------------------------------------------------------------------------------------ WHAT FLIES LOOSE OF THEM, AND WHAT THEY LEAVE
+/** Each its own picture: the ways it is seen, its frames, and how high over its own floor point it is painted. */
+export const THINGS = {
+  pike_fly: { sides: 4, frames: 7, up: 70 }, jav_fly: { sides: 4, frames: 7, up: 70 }, pike_stuck: { sides: 4, frames: 3, up: 0 }, jav_stuck: { sides: 4, frames: 3, up: 0 },
+  tray_fly: { sides: 1, frames: 4, up: 70 }, banner: { sides: 1, frames: 12, up: 0 }, banner_struck: { sides: 1, frames: 4, up: 0 }, banner_cut: { sides: 1, frames: 9, up: 0 },
+  splinter: { sides: 8, frames: 2, up: 70 }, fire: { sides: 4, frames: 14, up: 0 }, turf: { sides: 1, frames: 8, up: 0 }, slab: { sides: 1, frames: 18, up: 0 },
+} as const;
+export type Thing = keyof typeof THINGS;
+/** (how steeply a thrown shaft goes at each of its seven pictures, degrees up) */
+export const PITCH = [24, 14, 4, -8, -20, -34, -50] as const;
+export const THING_CANVAS: Canvas = { w: 760, h: 620, ax: 380, ay: 400 };
+export function paintThing(t: Thing, side: number, f: number): Px {
+  const yaw = THINGS[t].sides === 8 ? side * 45 : [45, 135, -45, 225][side];
+  const { fig: g, stuff, of } = begin(yaw);
+  const st = (n: GTone, more: Partial<Stuff> = {}): number => of({ tones: GT[n], hollow: 0.18, ...more });
+  const M: Mats = { wood: st('wood', { least: 0.3 }), steel: st('steel', { shine: 0.5, least: 0.46 }), edge: st('steel', { least: 0.86 }), gold: st('gold', { shine: 0.5, least: 0.36 }), leather: st('leather', { least: 0.2 }), cloth: st('wine', { hollow: 0.22 }) };
+  const up = THINGS[t].up, C = THING_CANVAS;
+  let size = 1.12;
+  let rim = true;
+  let after: ((l: Lit) => void) | null = null;
+  if (t === 'pike_fly' || t === 'jav_fly') { const a = PITCH[f] * D, w: V3 = [Math.cos(a), 0, Math.sin(a)]; if (t === 'pike_fly') pike(g, M, add([0, 0, up], mul(w, -10)), w, [0, 1, 0.3], [-8, 0, 0]); else javelin(g, M, add([0, 0, up], mul(w, -5)), w, [0, 1, 0.3]); }
+  if (t === 'pike_stuck' || t === 'jav_stuck') {
+    const q = [0, 1, -1][f] * 0.05, w = norm([0.5 + q, q * 0.6, -0.86] as V3), L = t === 'pike_stuck' ? 47 : 36;
+    const at = add([0, 0, -3], mul(w, -L));
+    if (t === 'pike_stuck') pike(g, M, at, w, [0, 1, 0]); else javelin(g, M, at, w, [0, 1, 0]);
+  }
+  if (t === 'tray_fly') { size = 1.06; const a = (f / 4) * TAU; tray(g, { steel: st('steel', { shine: 0.6, least: 0.3 }), edge: M.edge }, [0, 0, up], [0.22 * Math.cos(a), 0.22 * Math.sin(a), 1]); }
+  if (t === 'banner' || t === 'banner_struck' || t === 'banner_cut') {
+    size = 1.97;
+    const m = { wood: M.wood, gold: M.gold, cloth: st('royal', { hollow: 0.2, least: 0.3 }), wing: st('feather', { least: 0.6 }), steel: M.steel };
+    const b = 22;
+    // (its cloth broad to the eye: across the picture, a little turned)
+    const flat: V3 = [1, 0.3, 0];
+    if (t === 'banner') banner(g, m, [0, 0, b], [0, 0, 1], flat, 1, [0, 1.4 * Math.sin((f / 12) * TAU), 0], f / 12);
+    else if (t === 'banner_struck') { const k = [0.2, -0.13, 0.07, -0.03][f]; banner(g, m, [k * b, k * b, b], [k, k, 1], flat, 1, [-9 * k, -12 * k, 0], f / 4); } else {
+      banner(g, m, [0, 0, b], [0, 0, 1], flat, 1, [0, 0, 0], 0, 1);
+      // (the top of it goes over to his left, and lies)
+      const k = clamp01(f / 7), a = k * k * 86 * D;
+      const w: V3 = [0.25 * Math.sin(a), Math.sin(a), Math.cos(a)];
+      const base: V3 = [2 * k, 6 * k, lerp(26, 3, k * k)];
+      const m2 = { ...m };
+      const F2 = add(base, mul(w, 4));
+      const Wy = waysOf(F2, w, [w[0], -w[2] * 0.2, 1]);
+      void Wy;
+      g.cone(M.wood, 'st2', base, add(base, mul(w, 42)), 1.15, 1.1, 0.2);
+      for (const s of [-1, 0, 1]) g.cone(M.gold, 'crown', add(base, mul(w, 41)), add(add(base, mul(w, 46 + (s ? 0 : 2))), mul(norm(cross(w, [1, 0, 0.1])), s * 3.2)), 1.2, 0.3, 0.2);
+      // (its cloth lies down in folds beside it)
+      const across = norm(cross(w, [0.96, -0.25, 0.1]), [0, 0, 1]);
+      const P = (u: number, v: number): V3 => { const q = add(add(base, mul(w, 40 - 24 * v)), mul(across, -(u * 31))); const s = Math.sin(u * 7 + v * 2) * 2.4; return [q[0] + s, q[1], Math.max(1 + Math.abs(s) * 0.7, q[2] - u * 10 * (1 - k))]; };
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) quad(g, i === 4 ? M.gold : m2.cloth, 'cl', P(i / 5, j / 3), P(i / 5, (j + 1) / 3), P((i + 1) / 5, (j + 1) / 3), P((i + 1) / 5, j / 3), 0.6);
+    }
+  }
+  if (t === 'splinter') { const m = { glass: st('glass', { least: 0.34, shine: 0.5 }), edge: st('glass', { least: 0.9 }) }; const s: V3 = f ? [0, 0.5, 1] : [0, 1, 0.3]; const W = waysOf([0, 0, up], [1, 0, 0], s); for (const [a, b, c, d] of [[-17, 0, -5, -4.8], [-5, -4.8, 18, -0.6], [-17, 0, -2, 4.4], [-2, 4.4, 18, -0.6]] as const) { g.tri(m.glass, 'g', W.at(a, b), W.at(c, d), W.at(0, 0), 0.6, 0.1); g.cone(m.edge, 'e', W.at(a, b), W.at(c, d), 0.6, 0.5, 0); } }
+  if (t === 'turf' || t === 'slab') {
+    if (t === 'turf') {
+      const q = (f + 0.6) / 8, e = [st('coat', { least: 0.2 }), st('bottle', { least: 0.16 })];
+      for (let i = 0; i < 13; i++) { const a = hash(i, 1, 71) * TAU, v = 14 + 30 * hash(i, 2, 71), vz = 70 + 60 * hash(i, 3, 71); const T = q * 0.9; const z = 2 + vz * T - 150 * T * T; if (z < 0.4) continue; const c: V3 = [Math.cos(a) * v * T * 1.6, Math.sin(a) * v * T * 1.6, z], r = (3.4 - 1.6 * q) * (0.6 + hash(i, 4, 71)); const p = (k: number): V3 => add(c, [r * Math.sin(i + k * 2.1 + f), r * Math.cos(i * 2 + k * 2.4 + f * 0.8), r * Math.sin(k * 1.9 + i)]); g.tri(e[i % 2], 'c' + i, p(0), p(1), p(2), 0.7, 0.2); }
+    } else {
+      // (six broken edges of the floor, each thrown up in three pictures: up, over, lying askew)
+      const v = f % 6, k = Math.floor(f / 6), s0 = st('old', { hollow: 0.24, least: 0.12 }), s1 = st('coat', { hollow: 0.2 });
+      const lean = -[14, 40, 56][k] * (0.8 + 0.4 * hash(v, 1, 81)) * D, a = (v % 2 ? 1 : -1) * 0.5 + hash(v, 2, 81) * 0.6;
+      const L = 19 + 9 * hash(v, 3, 81), w = 11 + 6 * hash(v, 4, 81), hi = [0.7, 1, 0.92][k];
+      const out: V3 = [Math.cos(a), Math.sin(a), 0], ac: V3 = [-Math.sin(a), Math.cos(a), 0], u = add(mul(out, Math.sin(lean)), [0, 0, Math.cos(lean)]);
+      const P = (x: number, y: number, d: number): V3 => { const q = add(add(mul(ac, x * w), mul(u, y * L * hi)), mul(out, -d * Math.cos(lean))); return [q[0], q[1], Math.max(0.2, q[2] + d * Math.sin(lean) * 0.4)]; };
+      const top: readonly (readonly [number, number])[] = [[-1, 0.1], [-0.9, 0.7], [-0.3, 1], [0.4, 0.8], [1, 0.95], [1, 0]]; const T = (i: number, d: number): V3 => P(top[i][0], top[i][1], d);
+      for (let i = 0; i + 1 < top.length; i++) { g.tri(s0, 'face', P(0, 0, 0), T(i, 0), T(i + 1, 0), 1.6, 0.2); g.tri(s1, 'under', P(0, 0, -3), T(i, -3), T(i + 1, -3), 0.8, 0.2); }
+      rim = false; size = 1;
+    }
+    rim = false;
+  }
+  if (t === 'fire') {
+    rim = false; size = 1;
+    // (thrown off the candles where they strike: a low front of torn fire running out over the floor, high at its edge, gone from behind)
+    after = (l) => {
+      const q = (f + 1) / 14, out = 24 + 104 * (1 - (1 - Math.min(1, q * 1.7)) ** 2);
+      const T: { x: number; y: number; s: number; z: number }[] = [];
+      for (let i = 0; i < 21; i++) {
+        const a = (-56 + 112 * ((i % 7) + 0.5 * (Math.floor(i / 7) % 2)) / 6.5 + 9 * (hash(i, 5, 91) - 0.5)) * D, ring = Math.floor(i / 7);
+        const r = out - ring * 30 * (0.6 + 0.4 * q) - 7 * hash(i, 1, 91);
+        const life = clamp01((1 - q) * 1.9 - ring * 0.32 * q - 0.3 * hash(i, 2, 91) * q);
+        if (r < 22 || life < 0.1) continue;
+        const p = l.at(g.W([Math.cos(a) * r, Math.sin(a) * r, 1]));
+        T.push({ x: p[0], y: p[1], z: p[2], s: life * (ring ? 1.5 : 2.7) * (0.6 + 0.7 * hash(i, 3, 91)) });
+      }
+      T.sort((a, b) => a.y - b.y).forEach((e, i) => blaze(l, e.x, e.y, 999, e.s, [0.5 * Math.sign(e.x - C.ax), -0.86], f / 14 + i * 0.13, i));
+    };
+    g.cone(M.wood, 'none', [0, 0, -40], [0, 0, -41], 0.1, 0.1);
+  }
+  const l = light(g.sc, stuff, C.ax, C.ay, C.w, C.h, null, { rim, size });
+  after?.(l);
+  return l.px;
+}
+export const thingAnchor = (t: Thing): number => THING_CANVAS.ay - THINGS[t].up * (t === 'tray_fly' ? 1.06 : 1.12);

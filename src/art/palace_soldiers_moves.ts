@@ -63,16 +63,16 @@ const thrown = (w: Soldier): C => settled(w, more(as(fly(F(w))), { step: 4, shar
  *  shoulder, and the whole length of it goes out on a lunge; carried on; drawn back and stood again. */
 const thrust = (w: Soldier): C => {
   const R = restOfSoldier(w), pk = w === 'partisan';
-  const fl = planted(R.footL, [[2, 7, [6, 6, 2.2], 3], [17, 20, [33, 5, 2.2], 8], [38, 48, R.footL, 4]]);
+  const fl = planted(R.footL, [[2, 7, [6, 6, 2.2], 3], [17, 21, [43, 5, 2.2], 8], [38, 48, R.footL, 4]]);
   const fr = planted(R.footR, [[3, 9, [-15, -7, 2.2], 3], [42, 52, R.footR, 4]]);
   const k = keyed<P>(R, [
     [0, {}] as K,
     [4, { hip: [-2, 0, -2], handR: pk ? [8, -13, 38] : [6, -15, 38], tool: pk ? N(0.7, 0, 0.7) : N(0.8, -0.1, 0.6), both: pk ? 0.8 : 0, apart: -15 }],
     [9, { hip: [-9, 0, -8], hips: [2, 0, -30], chest: [6, 0, -34], head: [-8, 0, 58], handR: [-19, -14, 36], tool: N(1, 0.08, 0.05), flat: [0, 0.3, 1], both: pk ? 1 : 0, handL: [16, 13, 38], shield: N(0.7, 0.7, 0), elbowR: [-1, -0.5, 0.2], eyes: 2 }, easeOut],
-    [17, { hip: [-12, 0, -10], chest: [8, 0, -40], head: [-8, 0, 64], handR: [-24, -13, 36] }],
-    [19, { hip: [8, 0, -8], hips: [22, 0, 0], chest: [14, 0, 2], head: [-26, 0, 0], handR: [12, -10, 38], handL: [2, 19, 34], shield: N(0.2, 1, 0) }, linear],
-    [20, { hip: [19, 0, -12.4], hips: [34, 0, 14], chest: [20, 0, 24], head: [-44, 0, -24], handR: [64, -2, 36], tool: N(1, 0, -0.03), handL: [-4, 20, 34], elbowR: [0, -1, -0.2] }, linear],
-    [24, { hip: [22, 0, -14], hips: [38, 0, 16], chest: [22, 0, 28], handR: [70, 1, 32] }, easeOut],
+    [18, { hip: [-12, 0, -10], chest: [8, 0, -40], head: [-8, 0, 64], handR: [-24, -13, 36] }],
+    [19, { hip: [0, 0, -9], hips: [14, 0, -10], chest: [12, 0, -14], head: [-22, 0, 20], handR: [-4, -13, 37], handL: [2, 19, 34], shield: N(0.2, 1, 0) }, linear],
+    [20, { hip: [15, 0, -11], hips: [30, 0, 8], chest: [18, 0, 14], head: [-40, 0, -14], handR: [50, -4, 38], tool: N(1, 0, 0), handL: [-4, 20, 34], elbowR: [0, -1, -0.2] }, linear],
+    [24, { hip: [29, 0, -15], hips: [42, 0, 18], chest: [24, 0, 34], head: [-54, 0, -32], handR: [80, 1, 32], tool: N(1, 0, -0.03) }, easeOut], [26, { handR: [80, 1, 31] }],
     [32, { hip: [18, 0, -12], hips: [30, 0, 10], chest: [20, 0, 16], head: [-36, 0, -14], handR: [54, -3, 32], eyes: 1 }],
     [46, { hip: [3, 0, -4], hips: [6, 0, -4], chest: [6, 0, -4], head: [-6, 0, 6], handR: [15, -13, 35], tool: pk ? N(0.4, 0, 1) : N(0.7, -0.1, 0.9), both: pk ? 0.3 : 0, handL: [12, 14, 33], flat: R.flat }],
     [57, { ...R, eyes: 1 }],
@@ -97,15 +97,15 @@ const hurl = (w: Soldier, frames: number, off: number): C => {
     ...pre,
     [Math.max(up + 3, off - 15), { hip: [-9, 0, -6], hips: [-10, 0, -30], chest: [-18, 0, -44], head: [-2, 0, 66], handR: [-19, -17, 55], tool: N(1, 0.12, 0.3), flat: [0, 1, 0], handL: [25, 9, 48], openL: 1, shield: N(0.9, 0.5, 0.2), elbowR: [-0.8, -0.8, -0.2], eyes: 2 }, easeOut],
     [off - 4, { hip: [-12, 0, -8], chest: [-26, 0, -50], handR: [-24, -16, 53], head: [0, 0, 72] }],
-    [off - 1, { hip: [6, 0, -5], hips: [16, 0, 6], chest: [-6, 0, 0], head: [-12, 0, 0], handR: [4, -13, 70], handL: [6, 19, 40], shield: N(0.4, 1, 0) }, easeIn],
-    [off, { hip: [14, 0, -9], hips: [32, 0, 22], chest: [26, 0, 26], head: [-42, 0, -30], handR: [47, -6, 48], tool: N(1, 0, 0.02), handL: [-8, 20, 36], elbowR: [0, -1, 0] }, linear],
-    [off + 1, pk ? { none: 1, openR: 0.8 } : { bolt: 2, openR: 0.8 }, linear],
-    [off + 5, { hip: [18, 0, -12], hips: [38, 0, 28], chest: [38, 0, 40], head: [-46, 0, -44], handR: [36, 16, 20], handL: [-14, 18, 40] }, easeOut],
-    [off + 14, { hip: [14, 0, -9], hips: [26, 0, 18], chest: [30, 0, 24], head: [-36, 0, -24], handR: [30, 12, 22], eyes: 1 }],
+    [off - 1, { hip: [6, 0, -5], hips: [16, 0, 6], chest: [-6, 0, 0], head: [-12, 0, 0], handR: [-1, -14, 70], handL: [6, 19, 40], shield: N(0.4, 1, 0) }, easeIn],
+    [off, { hip: [14, 0, -9], hips: [32, 0, 22], chest: [26, 0, 26], head: [-42, 0, -30], handR: [42, -8, 53], tool: N(1, 0, 0.04), handL: [-8, 20, 36], elbowR: [0, -1, 0] }, linear],
+    [off + 4, { hip: [22, 0, -11], hips: [40, 0, 26], chest: [34, 0, 36], head: [-50, 0, -40], handR: [62, 2, 34], tool: N(1, 0.06, -0.3) }, easeOut],
+    [off + 9, { hip: [21, 0, -13], hips: [40, 0, 28], chest: [40, 0, 42], head: [-46, 0, -44], handR: [42, 18, 16], handL: [-14, 18, 40] }, easeOut],
+    [off + 16, { hip: [14, 0, -9], hips: [26, 0, 18], chest: [30, 0, 24], head: [-36, 0, -24], handR: [30, 12, 22], eyes: 1 }],
     ...(pk ? [[off + 30, { hip: [1, 0, -2], hips: [2, 0, 0], chest: [8, 0, 14], head: [-4, 0, -8], handR: [13, 5, 34], handL: [8, 14, 31], openR: 0 }] as K, [frames - 1, { hip: [0, 0, -1], chest: [4, 0, 8], handR: [10, 7, 35] }] as K]
       : [[off + 28, { hip: [2, 0, -2], hips: [2, 0, -4], chest: [8, 0, 10], head: [-4, 0, 0], handR: [16, 7, 34], handL: [16, 9, 32], openR: 0, shield: N(0.95, 0.3, 0) }] as K, [off + 29, { fore: 0, tool: N(0.3, 0.2, 1) }, linear] as K, [frames - 1, { ...R, bolt: 2 }] as K]),
   ]);
-  return clip(frames, 30, 5, (f) => { const p = k(f), t = f > off - 14 && f < off - 4 ? (f % 4 < 2 ? 0.8 : -0.8) : 0; const st = (v: number): number => (v > 0.999 ? (v > 1.999 ? 2 : 1) : 0); return { ...p, handR: at(p.handR, t, 0, 0), fore: st(p.fore), bolt: f > off ? (pk ? 0 : 2) : st(p.bolt), none: f > off && pk ? 1 : 0, footL: fl(f), footR: fr(f), toeR: f > off - 3 && f < off + 3 ? 50 : 0, flick: mod(f / 20, 1), hush: f >= off && f < off + 7 ? 0.9 : 0, way: [-0.8, -0.3] as const }; }, { hit: off, sharp: [[off - 2, off + 1]] });
+  return clip(frames, 30, 5, (f) => { const p = k(f), t = f > off - 14 && f < off - 4 ? (f % 4 < 2 ? 0.8 : -0.8) : 0; const st = (v: number): number => (v > 0.999 ? (v > 1.999 ? 2 : 1) : 0); return { ...p, handR: at(p.handR, t, 0, 0), fore: st(p.fore), bolt: f > off ? (pk ? 0 : 2) : st(p.bolt), none: f > off && pk ? 1 : 0, openR: f > off && f < off + 24 ? 0.8 : pk ? 0 : p.openR, footL: fl(f), footR: fr(f), toeR: f > off - 3 && f < off + 3 ? 50 : 0, flick: mod(f / 20, 1), hush: f >= off && f < off + 7 ? 0.9 : 0, way: [-0.8, -0.3] as const }; }, { hit: off, sharp: [[off - 2, off + 1]] });
 };
 /** HE WRENCHES IT OUT, 81 frames, free on 44: the sword away at his hip; both hands on the haft, three heaves, his heels ploughing; it comes with a
  *  jerk that throws him back a step, over his head and round, and it is stood at his side. */
@@ -161,10 +161,10 @@ const flings = (): C => {
     [0, {}] as K,
     [5, { handL: [15, 8, 56], openL: 0.2, trayC: [-2, -2, 9], trayN: N(0.7, 0.3, 0.5), chest: [2, 0, -10] }],
     [11, { hip: [-4, -1, -9], hips: [10, 0, -36], chest: [20, 0, -56], head: [-14, 0, 84], handL: [-6, -20, 30], trayC: [-8, -4, 0], trayN: N(0.1, 0.3, 1), handR: [-16, -13, 40], elbowL: [0.7, 0.6, 0.5], eyes: 2 }, easeOut],
-    [22, { hip: [-6, -1, -11], hips: [12, 0, -44], chest: [24, 0, -64], head: [-14, 0, 94], handL: [-12, -18, 28] }],
-    [25, { hip: [4, 0, -5], hips: [10, 0, 6], chest: [8, 0, 2], head: [-10, 0, 0], handL: [26, -4, 38], trayC: [8, -4, 0], handR: [4, -22, 38], elbowL: [0, 1, 0.2] }, easeIn],
+    [24, { hip: [-6, -1, -11], hips: [12, 0, -44], chest: [24, 0, -64], head: [-14, 0, 94], handL: [-12, -18, 28] }],
+    [25, { hip: [-1, 0, -8], hips: [12, 0, -22], chest: [18, 0, -34], head: [-12, 0, 50], handL: [6, -18, 32], trayC: [2, -9, 0], handR: [-8, -18, 40], elbowL: [0.4, 0.8, 0.2] }, linear],
     [26, { hip: [8, 0, -4], hips: [16, 0, 28], chest: [10, 4, 40], head: [-20, 0, -44], handL: [34, 22, 44], openL: 1, handR: [-6, -24, 42], tool: N(-0.2, -0.6, 1) }, linear],
-    [31, { hip: [8, 1, -3], hips: [10, 0, 52], chest: [4, 8, 62], head: [-10, 0, -86], handL: [2, 34, 48], handR: [6, -24, 46] }, easeOut],
+    [31, { hip: [8, 1, -3], hips: [10, 0, 52], chest: [4, 8, 62], head: [-10, 0, -86], handL: [6, 36, 50], handR: [6, -24, 46] }, easeOut],
     [42, { hip: [4, 0, -2], hips: [2, 0, 12], chest: [0, 0, 14], head: [-6, 0, -16], handL: [20, 20, 48], handR: [12, -14, 38], tool: R.tool as V3, eyes: 1 }],
     [54, { hip: [4, 0, -3], chest: [4, 0, 4], head: [-8, 0, 0], handL: [24, 13, 50] }],
     [55, { openL: 0.2, trayC: [4, -2, 7], trayN: N(0.8, 0.2, 0.3) }, linear],
@@ -185,7 +185,7 @@ const fires = (): C => {
     [24, { hip: [-9, 0, 1.4], hips: [-14, 0, -22], chest: [-30, 0, -30], handR: [-14, -12, 65], tool: N(-0.9, -0.2, 0.55) }],
     [27, { hip: [8, 0, -4], hips: [18, 0, 0], chest: [8, 0, 0], head: [-16, 0, 0], handR: [20, -8, 62], tool: N(0.6, 0, 0.8), handL: [0, 21, 38] }, easeIn],
     [28, { hip: [15, 0, -11], hips: [40, 0, 14], chest: [34, 0, 16], head: [-52, 0, -14], handR: [47, -1, 17], tool: N(1, 0.1, -0.12), handL: [-14, 20, 44], trayC: [-5, 3, -6] }, linear],
-    [32, { hip: [16, 0, -13], hips: [46, 0, 18], chest: [38, 0, 22], handR: [44, 7, 11], tool: N(0.9, 0.5, -0.1) }, easeOut],
+    [30, { hip: [16, 0, -12.4], hips: [42, 0, 14], handR: [47, -1, 15] }, easeOut], [34, { hip: [16, 0, -12.6], handR: [46, 0, 14] }],
     [42, { hip: [13, 0, -10], hips: [34, 0, 12], chest: [32, 0, 14], head: [-44, 0, -10], handR: [38, 4, 16], tool: N(0.9, 0.3, 0.3), eyes: 1 }],
     [56, { ...R, hip: [0, 0, -1] }], [63, {}],
   ]);
@@ -212,7 +212,7 @@ const planks = (): C => {
     }
     return { ...p, ...tr, dead: f >= 24 ? 1 : 0, burn: f < 5 ? 1 : 0, flick: mod(f / 12, 1), way: [-0.1, -1.15] as const };
   }, { sharp: [[0, 0], [14, 15], [20, 24]] });
-  c = lets('footman', c, 3, 10, [15, -17, 2.4], N(0.9, -0.5, 0.02), [0.4, 0.9, 0]);
+  c = lets('footman', c, 3, 10, [14, -14, 2.4], N(0.35, -1, 0.02), [1, 0.3, 0]);
   return c;
 };
 
@@ -229,13 +229,14 @@ const slashes = (): C => {
     [25, { hip: [-11, 0, -6], chest: [-26, 0, -20], handR: [-16, -20, 65] }],
     [28, { hip: [8, 0, -8], hips: [18, 0, 2], chest: [6, 0, -4], head: [-18, 0, 4], handR: [16, -20, 66], tool: N(0.7, -0.5, 0.6), flat: [0.4, 0.6, -0.4] }, easeIn],
     [29, { hip: [15, 0, -13], hips: [30, 0, 24], chest: [24, 0, 24], head: [-42, 0, -34], handR: [43, 4, 34], tool: N(0.85, 0.45, -0.4), flat: [0.4, -1, -0.2], handL: [-2, 24, 66] }, linear],
+    [30, { hip: [16, 0, -13], chest: [25, 0, 16], handR: [36, 13, 28], tool: N(0.6, 0.75, -0.4), handL: [-6, 23, 67] }, linear],
     [31, { hip: [17, 0, -13], hips: [32, 0, 10], chest: [26, 0, 4], head: [-42, 0, -10], handR: [30, 20, 24], tool: N(0.3, 0.9, -0.4), handL: [18, 20, 64], left: N(0.7, 0.5, 0.6), lflat: [0.4, -0.6, -0.4] }, linear],
     [32, { hip: [21, 0, -15], hips: [36, 0, -22], chest: [28, 0, -24], head: [-48, 0, 36], handL: [48, -4, 32], left: N(0.85, -0.45, -0.4), lflat: [0.4, 1, -0.2], handR: [20, 14, 28] }, linear],
     [36, { hip: [21, 0, -16], hips: [38, 0, -26], chest: [32, 0, -32], handL: [36, -18, 22], left: N(0.3, -0.9, -0.4), handR: [14, 9, 32] }, easeOut],
     [42, { hip: [14, 0, -11], hips: [24, 0, -14], chest: [22, 0, -12], head: [-32, 0, 14], eyes: 1 }],
     [51, { ...R }],
   ]);
-  return clip(52, 30, 5, (f) => { const p = k(f), t = f > 14 && f < 25 ? (f % 4 < 2 ? 0.7 : -0.7) : 0; return { ...p, handR: at(p.handR, t, 0, t), handL: at(p.handL, -t, 0, t), footL: fl(f), footR: fr(f), toeR: f > 25 && f < 30 ? 48 : 0, flick: mod(f / 15, 1), hush: 0 }; }, { hit: 29, sharp: [[27, 33]] });
+  return clip(52, 30, 10, (f) => { const p = k(f), t = f > 14 && f < 25 ? (f % 4 < 2 ? 0.7 : -0.7) : 0; return { ...p, handR: at(p.handR, t, 0, t), handL: at(p.handL, -t, 0, t), footL: fl(f), footR: fr(f), toeR: f > 25 && f < 30 ? 48 : 0, flick: mod(f / 15, 1), hush: 0 }; }, { hit: 29, sharp: [[27, 33]] });
 };
 /** THE SPLINTERS THROWN, 54 frames, on 26: crossed high before the glass; and flung wide apart, breast first. */
 const fan = (): C => {
@@ -250,18 +251,18 @@ const fan = (): C => {
     [30, { hip: [15, 0, -8], chest: [-18, 0, 0], handR: [0, -31, 46], tool: N(-0.3, -1, -0.1), handL: [1, 31, 46], left: N(-0.3, 1, -0.1) }, easeOut],
     [39, { hip: [10, 0, -6], chest: [-6, 0, 0], eyes: 1 }], [53, { ...R }],
   ]);
-  return clip(54, 30, 5, (f) => { const p = k(f), t = f > 11 && f < 23 ? (f % 4 < 2 ? 0.8 : -0.8) : 0; return { ...p, handR: at(p.handR, 0, t, 0), handL: at(p.handL, 0, -t, 0), footL: fl(f), toeR: f > 24 && f < 44 ? 44 : 0, flick: mod(f / 15, 1), hush: 0 }; }, { hit: 26, sharp: [[24, 27]] });
+  return clip(54, 30, 9, (f) => { const p = k(f), t = f > 11 && f < 23 ? (f % 4 < 2 ? 0.8 : -0.8) : 0; return { ...p, handR: at(p.handR, 0, t, 0), handL: at(p.handL, 0, -t, 0), footL: fl(f), toeR: f > 24 && f < 44 ? 44 : 0, flick: mod(f / 15, 1), hush: 0 }; }, { hit: 26, sharp: [[25, 27]] });
 };
 const COIL: Partial<P> = { hip: [0, 3, -12], hips: [14, 6, 30], chest: [22, 0, 20], head: [-10, 0, -10], handR: [16, 2, 34], handL: [10, 24, 44], tool: N(0.2, 0.6, 0.6), left: N(0.3, 0.8, 0.5) };
-const glassIn = (): C => { const k = keyed<P>(restOfSoldier('mirror'), [[0, {}] as K, [6, { gate: 1, ...COIL, eyes: 2 }, easeOut], [9, { into: 0.1 }], [12, { into: 1, by: [2, 12, 4] }, easeIn], [14, { gate: 0.9 }], [18, { gate: 0 }]]); return clip(19, 30, 2, (f) => ({ ...k(f), flick: mod(f / 9, 1) }), { sharp: [[9, 12]] }); };
-const glassOut = (): C => { const R = restOfSoldier('mirror'); const k = keyed<P>({ ...R, ...COIL, into: 1, by: [2, 12, 4] }, [[0, {}] as K, [6, { gate: 1 }, easeOut], [8, { into: 0.96 }], [10, { into: 0, by: [0, 0, 0], hip: [6, -2, -13], handR: [22, -20, 40], handL: [16, 22, 44], tool: N(0.7, -0.7, -0.1), left: N(0.7, 0.7, 0.1) }, linear], [12, { gate: 0.7 }], [17, { gate: 0 }], [18, { ...R, gate: 0 }]]); return clip(19, 30, 2, (f) => ({ ...k(f), flick: mod(f / 9, 1) }), { sharp: [[7, 10]] }); };
+const glassIn = (): C => { const k = keyed<P>(restOfSoldier('mirror'), [[0, {}] as K, [6, { gate: 1, ...COIL, eyes: 2 }, easeOut], [9, { into: 0.1 }], [12, { into: 1, by: [2, 12, 4] }, easeIn], [14, { gate: 0.9 }], [18, { gate: 0 }]]); return clip(19, 30, 4, (f) => ({ ...k(f), flick: mod(f / 9, 1) }), { sharp: [[9, 12]] }); };
+const glassOut = (): C => { const R = restOfSoldier('mirror'); const k = keyed<P>({ ...R, ...COIL, into: 1, by: [2, 12, 4] }, [[0, {}] as K, [6, { gate: 1 }, easeOut], [8, { into: 0.96 }], [10, { into: 0, by: [0, 0, 0], hip: [6, -2, -13], handR: [22, -20, 40], handL: [16, 22, 44], tool: N(0.7, -0.7, -0.1), left: N(0.7, 0.7, 0.1) }, linear], [12, { gate: 0.7 }], [17, { gate: 0 }], [18, { ...R, gate: 0 }]]); return clip(19, 30, 4, (f) => ({ ...k(f), flick: mod(f / 9, 1) }), { sharp: [[8, 10]] }); };
 /** THEY SHATTER LIKE A MIRROR (his pick), 57 frames, `fps` 20. */
 const shatters = (): C => {
   const R = restOfSoldier('mirror');
   const k = keyed<P>(R, [[0, { hip: [-3, 0, 0], chest: [-12, 0, -14], head: [-16, 0, 0], eyes: 2 }] as K, [3, { hip: [-4, 0, 1], hips: [-6, 0, 0], chest: [-22, 0, 0], head: [-26, 0, 0], handR: [-6, -24, 46], handL: [-5, 24, 48], tool: N(0.1, -1, 0.5), left: N(0.1, 1, 0.5), hush: 1.6 }, easeOut], [11, { crack: 1, hush: 2.6 }], [12, { hush: 0, eyes: 0 }, linear], [56, {}]]);
-  return clip(57, 20, 4, (f) => ({ ...k(f), crack: f < 2 ? 0 : clamp01((f - 1) / 9), burst: f < 12 ? 0 : (f - 11) / 45, dead: f >= 12 ? 1 : 0, flick: mod(f / 14, 1), way: [-0.1, -1.1] as const }), { sharp: [[0, 1], [12, 15], [17, 17]] });
+  return clip(57, 20, 9, (f) => ({ ...k(f), crack: f < 2 ? 0 : clamp01((f - 1) / 9), burst: f < 12 ? 0 : (f - 11) / 45, dead: f >= 12 ? 1 : 0, flick: mod(f / 14, 1), way: [-0.1, -1.1] as const }), { sharp: [[0, 0], [12, 12], [14, 14], [16, 16]] });
 };
-const flungGlass = (): C => { const k = keyed<P>(restOfSoldier('mirror'), [[0, { hip: [-4, 0, 2], chest: [22, 0, 0], head: [16, 0, 0], handR: [18, -16, 44], handL: [18, 16, 46], crack: 0.7 }] as K, [4, { by: [-14, 0, 9], over: -34, crack: 1 }, linear], [5, {}], [23, {}]]); return clip(24, 30, 3, (f) => ({ ...k(f), burst: f < 5 ? 0 : (f - 4) / 19 * 0.86, dead: 1 }), { sharp: [[0, 0], [5, 8]] }); };
+const flungGlass = (): C => { const k = keyed<P>(restOfSoldier('mirror'), [[0, { hip: [-4, 0, 2], chest: [22, 0, 0], head: [16, 0, 0], handR: [18, -16, 44], handL: [18, 16, 46], crack: 0.7 }] as K, [4, { by: [-14, 0, 9], over: -34, crack: 1 }, linear], [5, {}], [23, {}]]); return clip(24, 30, 4, (f) => ({ ...k(f), burst: f < 5 ? 0 : (f - 4) / 19 * 0.86, dead: 1 }), { sharp: [[0, 0], [5, 6]] }); };
 
 // ================================================================================================ THE CROSSBOWMAN
 const LOW: Partial<P> = { hip: [-1, 0, -3], hips: [6, 0, 0], chest: [18, 0, 0], head: [4, 0, 0], handL: [21, 4, 34], tool: N(0.8, 0, 0.42), flat: N(-0.42, 0, 0.8), fore: 1, both: 0, elbowL: [-0.4, 1, -0.3], elbowR: [-0.3, -1, 0.1] };
@@ -330,9 +331,10 @@ const plantsBanner = (): C => {
     [8, { hip: [-1, 0, -3], chest: [2, 0, 16], head: [-2, 0, 14], handL: [-5, 13, 60], elbowL: [0.2, 1, 0.3], left: N(-0.1, 0.34, 1) }],
     [10, { hip: [0, 0, -4] }],
     [18, { hip: [-3, 0, 0], hips: [-4, 0, 14], chest: [-12, 0, 16], head: [-14, 0, -10], handL: [8, 17, 66], left: N(0.05, 0.08, 1), lflat: [0.5, 1, 0], furl: 0.7, eyes: 2 }, easeOut],
-    [26, { furl: 1 }], [36, { hip: [-6, 0, 1], hips: [-8, 0, 18], chest: [-18, 0, 20], handL: [3, 18, 69], left: N(-0.12, 0.1, 1) }],
-    [40, { hip: [5, 0, -4], hips: [12, 0, 0], chest: [8, 0, 6], head: [-10, 0, 0], handL: [20, 16, 56], left: N(0, 0, 1) }, easeIn],
-    [41, { hip: [8, 0, -10], hips: [24, 0, -4], chest: [24, 0, 0], head: [-34, 0, 0], handL: [FOOT[0], FOOT[1], 29], handR: [16, -16, 23] }, linear],
+    [26, { furl: 1 }], [36, { hip: [-6, 0, 1], hips: [-8, 0, 18], chest: [-18, 0, 20], handL: [1, 18, 70], left: N(-0.5, 0.1, 1) }],
+    [39, { hip: [-6, 0, 2], chest: [-22, 0, 20], handL: [-2, 18, 70], left: N(-0.62, 0.1, 1) }],
+    [40, { hip: [2, 0, 0], hips: [6, 0, 6], chest: [-8, 0, 10], head: [-10, 0, 0], handL: [6, 17, 69], left: N(-0.4, 0.06, 1) }, linear],
+    [41, { hip: [8, 0, -10], hips: [24, 0, -4], chest: [24, 0, 0], head: [-34, 0, 0], handL: [FOOT[0], FOOT[1], 29], handR: [16, -16, 23], left: N(0, 0, 1) }, linear],
     [46, { hip: [8, 0, -11.4], hips: [27, 0, -4] }, easeOut], [56, { openL: 1, eyes: 1 }],
     [66, { hip: [1, 0, -3], hips: [6, 0, 0], chest: [12, 0, 0], head: [-10, 0, 0], handL: [15, 16, 28], openL: 0, handR: R.handR }], [78, { ...R }],
   ]);
@@ -379,7 +381,7 @@ const LISTS: Record<Soldier, () => Record<string, C>> = (() => {
       fly: lets('footman', over(thrown('footman'), (f) => ({ burn: f < 3 ? 1 : 0, tray: 2, trayC: [lerp(2, 20, f / 14), lerp(14, 26, Math.min(1, f / 14)), Math.max(1.4, 62 + 2.6 * f - 0.5 * f * f)] as V3, trayN: f < 13 ? N(Math.sin(f * 0.8), 0.3, Math.cos(f * 0.8)) : N(0.05, 0.05, 1) })), 1, 11, [-12, -26, 2.4], N(0.6, -0.8, 0), [0.8, 0.6, 0]),
     }),
     mirror: () => ({
-      idle: stands('mirror', 32, 8), walk: walks('mirror', { frames: 20, fps: 20, step: 2, pace: 1.2, high: 3, sway: 0.6, lean: 5, twist: 1, bob: 0.4 }), attack: slashes(), die: shatters(), reel: struck('mirror'), stepIn: glassIn(), stepOut: glassOut(), fan: fan(), ...shared('mirror'), fly: flungGlass(),
+      idle: stands('mirror', 32, 11), walk: walks('mirror', { frames: 20, fps: 20, step: 3, pace: 1.2, high: 3, sway: 0.6, lean: 5, twist: 1, bob: 0.4 }), attack: slashes(), die: shatters(), reel: more(struck('mirror'), { step: 6, sharp: [[2, 2]] }), stepIn: glassIn(), stepOut: glassOut(), fan: fan(), ...shared('mirror'), wake: more(as(wake(F('mirror'))), { step: 4, sharp: [] }), fly: flungGlass(),
     }),
     bowman: () => ({
       idle: stands('bowman', 24, 6, () => ({ span: 0.7, bolt: 1 })), walk: walks('bowman', { frames: 12, fps: 20, step: 2, pace: 2, high: 5, sway: 1, lean: 12, twist: 3, bob: 1 }, () => ({ wall: 2 })), attack: shoots(), die: topples(thrown('bowman'), 53, 1.5, 6), reel: struck('bowman', { wall: 1 }), plant: plants(), reload: reloads(), ...shared('bowman'), fly: topples(thrown('bowman'), 24, 1, 4),
