@@ -3,6 +3,19 @@
 One helper, one job, one branch. Your brief says what to make; this page says how, and it is the same for everyone. Where the two
 differ, the brief wins.
 
+## 0. READ THIS FIRST: MORE DRAWING, NEVER LESS (the owner, 24 December, 11:15 to 11:53)
+
+Of a boss I had passed (docs/audit/2026-12-24/eye-water/water.jpg on art/eye-water: do not make that): "No, it looks awful.  Like that.  The game needs to look better than that.  A lot better.  We're regressing."  Then: "The quality, the actual detail of the drawing has dropped significantly.  Just look at the teeth.  One of them is a triangle and a square.  That's it.  Come on, you're cutting corners on quality and it shows".  And: "Definitely not flatter".
+
+THE ART DIRECTION STAYS what it became on 23 December: painted, in dots, one hard light with its shadows, like the salt worm, the Stoker, the Warden, the Moth, the Carrion Queen. No smooth 3D render look. WHAT MUST RISE IS HOW MUCH IS DRAWN INSIDE IT. Two rules of this page were mine and wrong, and they are struck: "flat pieces, dry, no glints, at most 4 in a hundred of strong colour" (old 20) and "at most three tones" (old 26). The worm himself breaks both.
+
+1. **NO PART IS A PLAIN SHAPE.** Go over the figure part by part, enlarged, and ask of each: what is drawn here? A tooth is no cone: it swells where it leaves the gum, it curves, it has a ridge and a hollow flank, brown at the root, ivory, almost clear at the tip, a crack, a chip, a shine; the gum bulges round it; no two are alike. A sucker has a rim and a cup. An eye has lids with folds, a wet edge, veins, an iris with threads. A cut stone has drill marks along ONE edge, a broken face, knocked-off corners. A plank has grain, a nail, a split end. If the honest answer is "a triangle and a square", it is not finished.
+2. **MORE VOLUME, NOT LESS.** Every large form turns from light through six or seven tones into a coloured dark (indigo, wine, bottle green; never black, never grey), with a second, coloured light from the other side and the shadow of the parts upon each other.
+3. **ONE CAN FEEL WHAT IT IS MADE OF.** Wet is wet (hard small lights, dark between them), bone is dull, iron shines and rusts, crystal lets light through, cloth hangs and frays, feathers and hair are drawn as feathers and hair.
+4. **STRONG COLOUR WHERE IT BELONGS.** Two families of colour against each other, and something of his own that BURNS (throat, furnace, crest, lantern, eye) and lights what stands near it.
+5. Large clear shape first (that part of 26 stands): the outline names him, half shut eyes see three or four patches. Then all of the above goes on top. Both, not one of them.
+6. **THE TEST:** cut six places of 40 by 40 dots out of him, eight times enlarged, side by side with six out of the worm or the Stoker. If yours are emptier, you are not finished.
+
 ## 1. The game
 
 - Wordsmith is a phone action RPG in Godot 4.7.2: `godot/`. `src/`, `tools/` and `tests/` are TypeScript: the painters and the data
@@ -404,12 +417,12 @@ together out of were the old painting.
 
 His words: “It’s good.  I like the idea of the fight.  I just think you can do better on the art.  There’s something off, something about the textures maybe.  He’s in some weird uncanny valley like he’s drawn too different than everything else”
 
-What was off (picture: eye-fight/beside_the_others.jpg, the eye beside the Stoker, the Warden, the Moth and the Stag, all with his yes): smooth round forms that shade off like rubber; wet white glints; round bubbles and googly eyes stuck on like baubles; big patches of candy green and plum like camouflage; an orange mouth like lava. The others are DRY, dark, made of flat pieces with edges (plates, scales, roots, blocks), in one or two muted hues, with one hard light and a ragged outline; the only strong colour is one small thing of their own (a furnace, a lantern, a burning wing, one gold eye).
+What was off (picture: eye-fight/beside_the_others.jpg, the eye beside the Stoker, the Warden, the Moth and the Stag, all with his yes): smooth round forms that shade off like rubber; wet white glints; round bubbles and googly eyes stuck on like baubles; big patches of candy green and plum like camouflage; an orange mouth like lava. (What I made of it, "dry, dark, flat", was wrong: section 0.)
 
 So, for everything painted from now on:
 1. **The line-up.** Before a look is handed in: one picture with the new figure beside the Stoker, the Moth, the Stag and the Warden, at one size, on the same ground (their pictures: the branches art/stoker-anew, art/moth-anew, art/stag-anew, art/warden-redraw). A stranger must believe that one hand drew all five. If the new one stands out by his PAINT, he goes back.
-2. **Pieces with edges, not balloons.** Skin, slime, flesh and water too are built out of flat pieces that lie over each other, each with one tone; no shading that runs smoothly round a form, no dither, no glints as white dots.
-3. **Measured** (strength of colour of a pixel = its largest minus its smallest part, 0 to 1): on the five with his yes the mean is 0.08 to 0.18 and at most 4 pixels in a hundred are stronger than 0.45 (the Stoker inside his own fire: 11). The turned-down pages: 0.33 and 29 in a hundred.
+2. (struck on 24 December: see section 0)
+3. (struck on 24 December: see section 0)
 4. A smooth, marched painter (distance fields with soft shading) is fine to FIND a form; what is handed in is drawn in pieces.
 
 
@@ -450,7 +463,7 @@ And in the drawing of blows:
 - A held picture must never be one from BEFORE a blow shown again after it: run tools/city_two_order.py over what you bake.
 
 ## 26. What the owner sent back on the morning of 24 December, and what it teaches
-- MUDDY. "Super muddy, and has lost all her poise and flare" (the Necromancer); "again, too muddy" (the swamp eye). Muddy is: many middling dark tones of nearly one colour side by side (a gown of thirty feathers in five blues; brown roots on brown water beside olive moss). The cure: FEW LARGE SHAPES. On every figure one very dark zone, one middling, one bright, and they lie apart. A material has at most three tones over its large surfaces. The strongest contrast stands at head and weapon. TEST: make the picture four times smaller, then grey: three or four clear patches must be left that one can name.
+- MUDDY. "Super muddy, and has lost all her poise and flare" (the Necromancer); "again, too muddy" (the swamp eye). Muddy is: many middling dark tones of nearly one colour side by side (a gown of thirty feathers in five blues; brown roots on brown water beside olive moss). The cure: FEW LARGE SHAPES. On every figure one very dark zone, one middling, one bright, and they lie apart. (How many tones: section 0.) The strongest contrast stands at head and weapon. TEST: make the picture four times smaller, then grey: three or four clear patches must be left that one can name.
 - HIS EARLIER PICK IS THE MEASURE. For whatever he has once picked or praised, his picture and yours side by side at one size before anything is sent. What made it (tall, narrow, proud; a nun; a face) must be there again.
 - FACES. Four of six new heroes: "his face is weird", "the mask looks weird", "why doesn't she have a face". At this size a face is: a brow line; two eyes of one dark and one light dot each; a nose, one lit edge with its shadow; one dark line of a mouth; a jaw with a shadow under it; four tones of skin. Never white dots for eyes, a bare high brow, a lump for a beard, a face that changes its markings. Eight times enlarged, all sides, beside the Mage's and the Brawler's.
 - WHAT ONE MUST READ IS LARGE. "On phone it will be impossible to see the hat brim lights"; "There is absolutely no way you can read the furnace in the flail on a phone". Nothing smaller than about eight dots may carry a meaning. A count goes over the head or is as large as the weapon.
