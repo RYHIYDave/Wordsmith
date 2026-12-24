@@ -37,17 +37,17 @@ def paint(lobes, t, size, org, seed, last, fine=9.0, cool=0.17, quick=0.45):
         # (torn along its way: long rents where it is still flying, lumps once it hangs)
         n = noise(al / (fine * stretch) + 40 + i * 7 - u * 0.25, ac / fine + 40, seed + i) * 0.62 + noise(al / (fine * 0.42 * stretch) + 90, ac / (fine * 0.42) + 90 + u * 0.2, seed + 31 + i) * 0.38
         eat = max(0.0, (u + l.born * 0.6) / (last - 0.5)) ** 1.6
-        v = 1 - np.hypot(al / (r * stretch), ac / r) + (n - 0.5) * (1.0 + eat * 0.9) - eat * 1.05
+        v = 1 - np.hypot(al / (r * stretch), ac / r) + (n - 0.5) * (1.0 + eat * 1.5) - eat * 0.95
         h = v * 0.75 + l.heat - cool * u + (n - 0.5) * 0.35
         m = v > best[bx]; best[bx] = np.where(m, v, best[bx]); hot[bx] = np.where(m, h, hot[bx])
     out = np.zeros((H, W), np.uint8); on = best > 0
     # (smoke: lit from the upper left, broad flat steps)
-    o = max(3, int(fine / 2.6)); sh = np.zeros_like(best); sh[o:, o:] = np.clip(best[o:, o:], 0, 9) - np.clip(best[:-o, :-o], -0.3, 9); g = 10.6 - np.clip(sh * 5.0, -2.6, 2.6)
+    o = max(3, int(fine / 2.6)); sh = np.zeros_like(best); sh[o:, o:] = np.clip(best[o:, o:], 0, 9) - np.clip(best[:-o, :-o], -0.3, 9); g = 10.8 + min(1.2, t / last * 1.5) - np.clip(sh * (5.0 - 2.4 * t / last), -2.4, 2.2)
     out[on] = np.clip(np.round(g[on]), 8, 13).astype(np.uint8)
     for lim, tone in ((0.30, 7), (0.40, 6), (0.52, 5), (0.68, 4), (0.86, 3), (1.05, 2), (1.3, 1)): out[on & (hot > lim)] = tone
     # (a thin dark edge where it ends, away from the light)
     e = on.copy(); e[:-1, :] &= on[1:, :]; e[:, :-1] &= on[:, 1:]; rim = on & ~e; out[rim & (out >= 8)] = 13; out[rim & (out < 6)] = 6
-    return crumbs(out, 9 if fine < 12 else 26)
+    return crumbs(out, int((9 if fine < 12 else 26) * (1 + 5 * (t / last) ** 2)))
 def crumbs(a, least=7):
     """No scrap smaller than so many dots."""
     from scipy import ndimage
@@ -92,19 +92,29 @@ def muzzle(dx, dy, k=1.0, seed=2, last=12):
         q = side; vx, vy = math.cos(a + q) * S * d, math.sin(a + q) * S * d * (0.8 if q else 1); f = 0.45 + 0.55 * min(1, long)
         L.append(Lobe(c * 2, s * 2, vx * f, vy * f - S * 0.05 * b, S * r0, S * r1, lo * f if lo > 1.5 else lo, h, b, 0.8))
     return [paint(L, t, (W, W), (W // 2, W // 2), seed, last, fine=8 * k, cool=0.2, quick=0.7) for t in range(last)], (W // 2, W // 2)
+def near(img, at, rx, ry):
+    """The piece of a picture within so much of a point: its dots, their places, and how it goes back."""
+    W, H = img.size; x0, x1, y0, y1 = max(0, int(at[0] - rx)), min(W, int(at[0] + rx) + 1), max(0, int(at[1] - ry)), min(H, int(at[1] + ry) + 1)
+    if x0 >= x1 or y0 >= y1: return None
+    Y, X = np.mgrid[y0:y1, x0:x1].astype(float)
+    def back(a): img.paste(Image.fromarray(np.clip(a, 0, 255).astype('uint8')), (x0, y0)); return img
+    return np.asarray(img.crop((x0, y0, x1, y1)).convert('RGB')).astype(float), Y, X, back
 def warm(img, at, r, k=1.0):
     """Its light on the floor: three flat steps, orange, their edges broken by the paving."""
-    a = np.asarray(img.convert('RGB')).astype(float); H, W, _ = a.shape; Y, X = np.mgrid[0:H, 0:W].astype(float)
-    d = np.hypot((X - at[0]) / r, (Y - at[1]) / (r * 0.52)) + (noise(X / 13, Y / 7, 5) - 0.5) * 0.24
+    n = near(img, at, r * 1.15, r * .6)
+    if n is None: return img
+    a, Y, X, back = n; d = np.hypot((X - at[0]) / r, (Y - at[1]) / (r * 0.52)) + (noise(X / 13, Y / 7, 5) - 0.5) * 0.24
     for lim, f in ((1.0, 0.16), (0.72, 0.18), (0.42, 0.2)):
         m = (d < lim)[..., None]; a = np.where(m, a + (np.array([255, 150, 50]) * (0.25 + a / 255 * 1.1) - a * 0.35) * f * k, a)
-    return Image.fromarray(np.clip(a, 0, 255).astype('uint8'))
+    return back(a)
 def scorch(img, at, r, k=0.6):
-    a = np.asarray(img.convert('RGB')).astype(float); H, W, _ = a.shape; Y, X = np.mgrid[0:H, 0:W].astype(float)
-    d = np.hypot((X - at[0]) / r, (Y - at[1]) / (r * 0.5)) + (noise(X / 7, Y / 4, 9) - 0.5) * 0.5
+    n = near(img, at, r * 1.3, r * .66)
+    if n is None: return img
+    a, Y, X, back = n; d = np.hypot((X - at[0]) / r, (Y - at[1]) / (r * 0.5)) + (noise(X / 7, Y / 4, 9) - 0.5) * 0.5
     for lim, f in ((1.0, 0.3), (0.62, 0.4)): a = np.where((d < lim)[..., None], a * (1 - f * k) + np.array([20, 14, 30]) * f * k, a)
-    return Image.fromarray(a.astype('uint8'))
+    return back(a)
 def shade(img, at, w, h, k=0.45):
     """A figure's own shadow on the floor."""
-    a = np.asarray(img.convert('RGB')).astype(float); H, W, _ = a.shape; Y, X = np.mgrid[0:H, 0:W].astype(float)
-    m = (np.hypot((X - at[0]) / w, (Y - at[1]) / h) < 1)[..., None]; return Image.fromarray(np.where(m, a * (1 - k) + np.array([10, 8, 24]) * k, a).astype('uint8'))
+    n = near(img, at, w + 1, h + 1)
+    if n is None: return img
+    a, Y, X, back = n; m = (np.hypot((X - at[0]) / w, (Y - at[1]) / h) < 1)[..., None]; return back(np.where(m, a * (1 - k) + np.array([10, 8, 24]) * k, a))

@@ -110,7 +110,7 @@ function stuffs(b: Solid7, ember: number): Stuffs {
 export function layGun(b: Solid7, m: Stuffs, g: Gun, ember = 0.35, nm = 'gun', lashed = true): void {
   const left = cross(g.up, g.u), N = 10;
   const R = (x: number, r: number): V3[] => ring(gunAt(g, x), mul(g.up, r), mul(left, r), N, undefined, 18);
-  b.loft(`${nm}tiller`, m.rope, [R(-3.4, 1.5), R(-2.6, 2.1), R(3.6, 2.1), R(4.6, 1.6)], { cap: [true, true] });
+  b.loft(`${nm}tiller`, m.rope, [R(-6, 1.5), R(-5.2, 2.1), R(3.6, 2.1), R(4.6, 1.6)], { cap: [true, true] });
   b.loft(`${nm}breech`, m.iron, [R(3.6, 2.2), R(4.8, 4.4), R(6.6, 5.9), R(8.6, 6.2)], { cap: [true, false] });
   b.loft(`${nm}ring1`, m.brass, [R(8.2, 6.0), R(8.4, 7.0), R(10.4, 7.0), R(10.6, 5.8)]);
   b.loft(`${nm}barrel`, m.iron, [R(10.2, 6.1), R(17, 5.8), R(24.5, 5.1), R(29.6, 4.9)]);
@@ -123,14 +123,14 @@ export function layGun(b: Solid7, m: Stuffs, g: Gun, ember = 0.35, nm = 'gun', l
   const pin = (s: number, y: number, r: number): V3[] => ring(gunAt(g, GUN.trunnion, y * s), mul(g.u, r), mul(g.up, r), 8, undefined, 22.5);
   b.loft(`${nm}pin1`, m.rope, [pin(1, 4.6, 2.2), pin(1, 12, 2.2), pin(1, 12.8, 1.5)], { cap: [false, true] });
   b.loft(`${nm}pin-1`, m.iron, [pin(-1, 4.6, 2.0), pin(-1, 7.4, 2.0)], { cap: [false, true] });
-  if (lashed) layRod(b, m, gunAt(g, 5, -4.6, -5.6), g.u, `${nm}rod`);
+  if (lashed) layRod(b, m, gunAt(g, 1.6, -4.6, -5.6), g.u, `${nm}rod`);
   // (the touch-hole on top: a breath of the same light)
   b.block(`${nm}touch`, m.glow, gunAt(g, 13, 0, 6.1), mul(g.u, 1.1), mul(left, 1.0), mul(g.up, 0.5));
   b.glows.push({ a: gunAt(g, 34), b: gunAt(g, 37), r: 5, k: ember * 0.9 });
 }
 
 /** The rammer: a pole, its head bound in rope. */
-export const ROD = 30;
+export const ROD = 33;
 export function layRod(b: Solid7, m: Stuffs, a: V3, u: V3, nm: string): void {
   const x = sq([1, 0, 0], u, [0, 1, 0]), y = cross(u, x), Q = (k: number, r: number): V3[] => ring(at3(a, u, k), mul(x, r), mul(y, r), 6);
   b.loft(nm, m.oak, [Q(0, 1.1), Q(ROD, 1.1)], { cap: [true, true] });
@@ -198,8 +198,8 @@ export function buildCannoneer(st0: CnState): Solid7 {
     b.loft(`thigh${S}`, m.trouser, [T(-0.02, lH + 1.0, lH + 0.2, lH + 1.0), T(0.4, lH + 1.6, lH + 0.4, lH + 1.0), T(0.95, lK + 1.9, lK + 1.0, lK + 1.4), T(1.08, lK + 0.9, lK + 0.8, lK + 1.1)], { cap: [true, true] });
     const C = (t: number, f: number, k: number, w: number): V3[] => Array.from({ length: 8 }, (_, j) => { const a = (j / 8) * 2 * Math.PI, c = Math.cos(a); return at3(lerp3(knee, ankle, t), sf, c * (c > 0 ? f : k), ss, Math.sin(a) * w); });
     b.loft(`calf${S}`, m.trouser, [C(-0.08, lK + 0.9, lK + 0.8, lK + 1.1), C(0.16, lK + 1.4, lK + 1.6, lK + 1.6), C(0.42, lK + 0.8, lK + 1.2, lK + 1.0)], { cap: [true, true] });
-    b.loft(`boot${S}`, m.boot, [C(0.4, lK + 0.4, lK + 0.8, lK + 0.6), C(0.72, lA + 1.0, lA + 1.3, lA + 1.1), C(1.0, lA + 1.0, lA + 0.9, lA + 0.9)], { cap: [true, true] });
-    b.loft(`top${S}`, m.leather, [C(0.3, lK + 0.6, lK + 1.0, lK + 0.8), C(0.33, lK + 1.9, lK + 2.3, lK + 2.1), C(0.56, lK + 1.6, lK + 2.0, lK + 1.8), C(0.58, lK + 0.2, lK + 0.6, lK + 0.4)]);
+    b.loft(`boot${S}`, m.boot, [C(0.4, lK + 0.4, lK + 0.8, lK + 0.6), C(0.72, lA + 1.0, lA + 1.3, lA + 1.1), C(1.0, lA + 1.0, lA + 0.9, lA + 0.9)].map((r) => r.map((p) => floor(p, 0.02))), { cap: [true, true] });
+    b.loft(`top${S}`, m.leather, [C(0.3, lK + 0.6, lK + 1.0, lK + 0.8), C(0.33, lK + 1.9, lK + 2.3, lK + 2.1), C(0.56, lK + 1.6, lK + 2.0, lK + 1.8), C(0.58, lK + 0.2, lK + 0.6, lK + 0.4)].map((r) => r.map((p) => floor(p, 0.02))));
     const fu0 = norm(sub([0, 0, 1], mul(foot, foot[2])), [0, 0, 1]), fs = norm(cross(fu0, foot)), len0 = len(sub(toe, heel));
     const sole = add(heel, mul(fu0, -Math.min(1, Math.max(0, heel[2]))));
     const row = (x: number, w: number, hi: number): V3[] => [[-1, 0], [-0.92, 0.7], [-0.4, 1], [0.4, 1], [0.92, 0.7], [1, 0]].map(([l, z]) => floor(at3(at3(sole, foot, x), fs, l * w, fu0, z * hi), 0.02));

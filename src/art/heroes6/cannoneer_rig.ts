@@ -3,7 +3,7 @@
 // never passes a key (so nothing overshoots into his body).
 import { heading, about, add, cross, lerp3, norm, solve, standing, sub, trunkOf } from '../skeleton';
 import type { Bones, Posed, Skeleton, V3 } from '../skeleton';
-import { CN_BUILD, GUN, ROD, gunAt } from './cannoneer';
+import { CN_BUILD, GUN, ROD, buildCannoneer, gunAt } from './cannoneer';
 import type { CnState, Gun, Keg } from './cannoneer';
 
 /** What a hand is on: the gun, the keg he handles, the rammer, or nothing (its place from the middle of his chest, along the figure's own ways). */
@@ -25,6 +25,8 @@ export interface Pose extends Partial<Bones> {
   em?: number; shut?: 0 | 1; less?: 0 | 1;
   /** (in a `local` move) the gun's numbers are by his chest's own ways, not the figure's. */
   gl?: 0 | 1;
+  /** How far from the rammer's head his upper hand is (they slide on it). */
+  rh?: number;
 }
 export interface K { f: number; p: Pose }
 export interface CnMove {
@@ -37,12 +39,14 @@ export interface CnMove {
   chain?: number;
   /** The gun goes over with his chest (a roll, a fall): its way is curved in his chest's own ways. */
   local?: boolean;
+  /** He lies or rolls on whatever of him is lowest: 'on' (never above the floor either), 'up' (only kept out of it). */
+  ground?: 'on' | 'up';
   fps?: number;
 }
 const LEN_ROD = ROD;
 
 const NUM = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'hunch', 'shrug', 'faceTurn', 'faceUp', 'faceTilt', 'le', 're', 'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk', 'lkUp', 'rkUp',
-  'gaz', 'gel', 'grl', 'lu', 'lv', 'lw', 'ru', 'rv', 'rw', 'kaz', 'kel', 'kl', 'dd', 'bd', 'em'] as const;
+  'gaz', 'gel', 'grl', 'lu', 'lv', 'lw', 'ru', 'rv', 'rw', 'kaz', 'kel', 'kl', 'dd', 'bd', 'em', 'rh'] as const;
 
 const gunOf = (p: V3, az: number, el: number, roll: number): Gun => {
   const u = heading(az, el);
@@ -90,7 +94,7 @@ const CACHE = new WeakMap<CnMove, Known[]>();
 function holdOf(on: On, left: boolean, n: Record<string, number>, g: Gun, keg: Keg | null, rod: { a: V3; b: V3 } | null): V3 | null {
   if (on === 'gun') return left ? gunAt(g, n.lu, n.lv, n.lw) : gunAt(g, n.ru, n.rv, n.rw);
   if (on === 'keg' && keg) return add(keg.p, [keg.u[0] * 6.2, keg.u[1] * 6.2, keg.u[2] * 6.2]);
-  if (on === 'rod' && rod) { const u = norm(sub(rod.b, rod.a)), k = left ? LEN_ROD - 8 : LEN_ROD - 2; return add(rod.a, [u[0] * k, u[1] * k, u[2] * k]); }
+  if (on === 'rod' && rod) { const u = norm(sub(rod.b, rod.a)), k = left ? n.rh - 5.6 : n.rh; return add(rod.a, [u[0] * k, u[1] * k, u[2] * k]); }
   return null;
 }
 const rodOf = (g: Gun, deep: number): { a: V3; b: V3 } => { const a = gunAt(g, GUN.mouth - deep); return { a, b: add(a, [g.u[0] * LEN_ROD, g.u[1] * LEN_ROD, g.u[2] * LEN_ROD]) }; };
@@ -100,7 +104,7 @@ function knownOf(m: CnMove, rest: Pose): Known[] {
   if (out) return out;
   out = m.keys.map(({ p }) => {
     const key: Pose = { ...rest, ...p }, n: Record<string, number> = {};
-    for (const f of NUM) n[f] = (key as Record<string, number | undefined>)[f] ?? (BASE as unknown as Record<string, number>)[f] ?? (f === 'lu' ? GUN.trunnion : f === 'lv' ? GUN.pin : f === 'em' ? 0.35 : 0);
+    for (const f of NUM) n[f] = (key as Record<string, number | undefined>)[f] ?? (BASE as unknown as Record<string, number>)[f] ?? (f === 'lu' ? GUN.trunnion : f === 'lv' ? GUN.pin : f === 'em' ? 0.35 : f === 'ru' ? -1.8 : f === 'rh' ? 28 : 0);
     const s = solve(B, bonesOf({ ...n, lhx: 20, lhy: 9, lhz: 40, rhx: 20, rhy: -9, rhz: 40 })), c = chestC(s);
     const g0: V3 = [key.gx ?? 0, key.gy ?? 0, key.gz ?? 0], k0: V3 = [key.kx ?? 0, key.ky ?? 0, key.kz ?? 0], kegAbs = key.kf ? k0 : add(c, k0);
     let gunAbs = key.gf ? g0 : add(c, g0);
@@ -119,6 +123,13 @@ function knownOf(m: CnMove, rest: Pose): Known[] {
   return out;
 }
 
+/** How deep a point is in the gun's skin (less than nothing: outside it). */
+function gunR(g: Gun, p: V3): number {
+  const d = sub(p, g.p), u = d[0] * g.u[0] + d[1] * g.u[1] + d[2] * g.u[2], c = Math.max(3.6, Math.min(GUN.mouth, u)), a = gunAt(g, c), r = c < 5 ? 3.2 : c < 7 ? 5 : c < 11 ? 6.6 : c < 29 ? 5.4 : 7;
+  return r - Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]);
+}
+export { gunR };
+const lifted = (p: V3, z: number): V3 => [p[0], p[1], p[2] + z];
 export interface CnPosed extends Omit<CnState, 'worn'> { less: 0 | 1; q: Posed; miss: number }
 /** HIM at picture `f` of a move (a fraction will do). `past`: at what picture his neckcloth was (for the way it is blown). */
 export function poseCannoneer(m: CnMove, rest: Pose, f: number, blown = true): CnPosed {
@@ -144,7 +155,19 @@ export function poseCannoneer(m: CnMove, rest: Pose, f: number, blown = true): C
     if (oa === oz && oa === 'floor') return v3((k) => (left ? k.lAbs : k.rAbs));
     return add(c, v3((k) => (left ? k.l : k.r)));
   };
-  const L = hold(true), R = hold(false), q = bonesOf({ ...n, lhx: L[0], lhy: L[1], lhz: L[2], rhx: R[0], rhy: R[1], rhz: R[2] }), s = solve(B, q);
+  const L = hold(true), R = hold(false), hands = { lhx: L[0], lhy: L[1], lhz: L[2], rhx: R[0], rhy: R[1], rhz: R[2] };
+  // (EACH ELBOW KEEPS CLEAR OF THE GUN: of the ways it can hang between shoulder and hand, the clear ones weigh most, those near its own place more)
+  const SW = [-70, -56, -42, -28, -14, 0, 14, 28, 42, 56, 70], sum = [[0, 0], [0, 0]];
+  for (const w of SW) {
+    const t = solve(B, bonesOf({ ...n, ...hands, le: n.le + w, re: n.re + w }));
+    [[t.shoulderL, t.elbowL, t.handL], [t.shoulderR, t.elbowR, t.handR]].forEach(([a0, e0, h0], i) => {
+      let into = 0;
+      for (const [p, r] of [[lerp3(a0, e0, 0.6), 4.2], [e0, 4.2], [lerp3(e0, h0, 0.35), 4.6], [lerp3(e0, h0, 0.7), 3.6]] as [V3, number][]) into += Math.max(0, gunR(gun, p) + r + 0.4);
+      const k = Math.exp(-(into * into * 0.5 + (w / 60) ** 2 * 1.4));
+      sum[i][0] += k * w; sum[i][1] += k;
+    });
+  }
+  const q = bonesOf({ ...n, ...hands, le: n.le + sum[0][0] / sum[0][1], re: n.re + sum[1][0] / sum[1][1] }), s = solve(B, q);
   const grip = (left: boolean): CnState['gripL'] => {
     const on = (left ? a.key.l : a.key.r) ?? 'gun', oz = (left ? z.key.l : z.key.r) ?? 'gun', palm = left ? a.key.lp : a.key.rp, pz = left ? z.key.lp : z.key.rp;
     if (on === 'gun' || (oz === 'gun' && f > (xs[i] + xs[Math.min(xs.length - 1, i + 1)]) / 2)) return left ? cross(gun.up, gun.u) : gun.u;
@@ -157,7 +180,14 @@ export function poseCannoneer(m: CnMove, rest: Pose, f: number, blown = true): C
   let lag: V3 = [0, 0, 0];
   if (blown && (loop || f > 0)) { const was = poseCannoneer(m, rest, loop ? f - 1.5 : Math.max(0, f - 1.5), false).s.head; const v = sub(was, s.head); lag = v.map((x) => Math.max(-9, Math.min(9, x * 1.3))) as unknown as V3; }
   const off = (p: V3, h: V3): number => Math.hypot(p[0] - h[0], p[1] - h[1], p[2] - h[2]);
-  return { s, q, gun, gripL: grip(true), gripR: grip(false), keg: a.key.k ? keg : null, rod: a.key.d ? rod : null, ball: a.key.b ? gunAt(gun, GUN.mouth + 3.4 - n.bd) : null, ember: n.em, shut: !!a.key.shut, lag, less: a.key.less ?? 0, miss: Math.max(off(L, s.handL), off(R, s.handR)) };
+  const out: CnPosed = { s, q, gun, gripL: grip(true), gripR: grip(false), keg: a.key.k ? keg : null, rod: a.key.d ? rod : null, ball: a.key.b ? gunAt(gun, GUN.mouth + 3.4 - n.bd) : null, ember: n.em, shut: !!a.key.shut, lag, less: a.key.less ?? 0, miss: Math.max(off(L, s.handL), off(R, s.handR)) };
+  if (!m.ground || !blown) return out;
+  let low = 1e9;
+  for (const t of buildCannoneer({ ...out, worn: 3 }).tris) for (const p of t.p) low = Math.min(low, p[2]);
+  if (m.ground === 'up' ? low >= 0 : Math.abs(low) < 0.05) return out;
+  const up: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(s)) up[k] = Array.isArray(v) && typeof v[0] === 'number' && !['point', 'across', 'poleL', 'poleR'].includes(k) ? lifted(v as unknown as V3, -low) : v;
+  return { ...out, s: up as unknown as Skeleton, gun: { ...gun, p: lifted(gun.p, -low) }, keg: out.keg ? { ...out.keg, p: lifted(out.keg.p, -low) } : null };
 }
 /** On his toes: the heel up by so many degrees, the ball still on the floor. */
 export const toes = (deg: number): number => { const a = (deg * Math.PI) / 180; return B.ball * Math.sin(a) + B.ankle * Math.cos(a) - B.ankle; };
