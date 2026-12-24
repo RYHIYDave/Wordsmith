@@ -55,7 +55,16 @@ func run(main, hero, d: String) -> void:
 			await _floor()
 
 
+## (nobody is told what to do in a film)
+class _Mute extends "res://scripts/guide.gd":
+	func banner(_seen := true) -> Dictionary:
+		return {}
+
+
 func _plain() -> void:
+	var g := _Mute.new()
+	g.main = M
+	M.guide = g
 	# (nothing in the picture that waits to be pressed: no new word, no point)
 	M._hud._lesson_told = true
 	M._hud.lesson_t = -1.0
@@ -80,7 +89,8 @@ func _quiet() -> void:
 ## The town: from where he comes in past the ring and the fires, as one who has just come home.
 func _town() -> void:
 	M.go_to("town", "start")
-	await M._wait(1.2)
+	_plain()
+	await M._wait(5.0)
 	M._touch.set_process(false)
 	_said("FROM")
 	_line_for(0.1)
