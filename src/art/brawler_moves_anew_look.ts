@@ -423,10 +423,6 @@ function sculptNew(p: Hung, wrap: WrapSkin, m: Stuffs): Built {
       sc.cone(strap, sn, sum(ha, mul(inw, -2.0 * F), mul(top, -1.6 * F)), sum(ha, mul(d, 2.2 * F), mul(inw, -2.15 * F), mul(top, 1.5 * F)), 0.5, 0.5, 0.15, { tag: 'strap' });
       sc.cone(strap, sn, add(ha, mul(d, -0.3 * F)), add(ha, mul(d, 0.5 * F)), 2.3 * F, 2.35 * F, 0.15, { tag: 'strap' });
       sc.box(strap, sn, add(ha, mul(d, 1.5 * F)), [mul(d, 2.0 * F + 0.3), mul(top, 2.65 * F + 0.3), mul(inw, 2.05 * F + 0.3)], 1.25 * F, 0.15, { tag: 'strap', cuts: [below(d, add(ha, mul(d, 0.5 * F))), below(mul(d, -1), add(ha, mul(d, -0.3 * F)))] });
-    } else {
-      // (the loose end of the strip, at the wrist)
-      const o = sum(ha, mul(d, -0.7), mul(inw, 2.0), mul(top, -1.2));
-      sc.cone(linen, `end${w.side}`, o, sum(o, [0, 0, -2.6], mul(d, -1.2)), 0.55, 0.35, 0.2, { tag: 'loose' });
     }
     sc.prims.slice(first).forEach((q, i) => { if (q.k === 'cone') refs.set(first + i, Math.abs(dot(norm(sub(q.b, q.a)), inw)) < 0.8 ? inw : top); });
   }
@@ -709,6 +705,9 @@ export function brawlerWhole(m: NewMotion, f: number, side: number, wrap: WrapSk
       out.d[i * 4 + 3] = 255;
     }
   }
+  // (the light goes out of him, in two steps: colder and darker, never black)
+  const dim = m.dim?.(f) ?? 0, k = dim > 0.7 ? 0.5 : dim > 0.25 ? 0.28 : 0;
+  if (k) for (let i = 0; i < W * H * 4; i += 4) if (out.d[i + 3]) for (const [q, c] of [[0, 34], [1, 30], [2, 62]] as const) out.d[i + q] = Math.round(out.d[i + q] * (1 - k) + c * k);
   return out;
 }
 /** His canvas and the floor point on it; his joints on it at a frame, seen from a side (dots). */
