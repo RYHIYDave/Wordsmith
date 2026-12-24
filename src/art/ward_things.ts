@@ -75,7 +75,8 @@ const basket = (p: number, q: number, m: number, n: number): Part[] => [P(post(p
 
 // --- the market ---
 const COLOURS = [[RED, CREAM], [BLUE, CREAM], [GREEN, CREAM], [RED, STRAW]];
-function stall(n: number, smashed: boolean): Part[] {
+/** (`blown`: his entrance's: the awning lifted by the storm over its back beam and inside out, so far round, radians) */
+function stall(n: number, smashed: boolean, blown = -0.4): Part[] {
   const [c1, c2] = COLOURS[n % 4], stripe: F3 = (a) => (fr((a + 4) / 0.36) < 0.5 ? c1 : c2), H = 1.62;
   if (smashed) return [
     P((a, b, z) => box(a, b * 0.92 + z * 0.38, z * 0.92 - b * 0.38, 0.05, 0.05, 0.3, 0.72, 0.36, 0.035), WOOD, planks(5)),
@@ -87,8 +88,9 @@ function stall(n: number, smashed: boolean): Part[] {
     P(bx(0, 0.02, 0.36, 0.76, 0.3, 0.33), WOOD, planks(5)), P(bx(0, 0.04, 0.72, 0.82, 0.36, 0.03), WOOD, 0.6),
     ...[-0.78, 0.78].flatMap((s) => [P(bx(s, -0.32, 0.8, 0.035, 0.035, 0.8), OAK, 0.3), P(bx(s, 0.44, 0.6, 0.03, 0.03, 0.6), OAK, 0.3)]),
     // (its awning, striped, sloping to the front, a scalloped edge)
-    P((a, b, z) => mx(ab(a) - 0.9, -0.42 - b, b - 0.6, ab(z - aw(b) + 0.03 * ab(Math.sin(a * 2)) ) - 0.022) * 0.85, stripe, 0.5),
-    P((a, b, z) => mx(ab(a) - 0.9, ab(b - 0.6) - 0.02, z - aw(0.6), aw(0.6) - 0.1 - 0.07 * ab(Math.cos((a + 4) / 0.36 * 6.283)) - z), stripe, 0.1),
+    ...(blown > -0.3 ? [P((a, b, z) => { const c = Math.cos(blown), s = Math.sin(blown), p = b + 0.36, q = z - 1.56, u = p * c + q * s, w = -p * s + q * c; return mx(ab(a) - 0.9 + 0.05 * u * u, -0.03 - u, u - 1.0 - 0.06 * Math.sin(a * 5), ab(w - 0.07 * u * Math.sin(a * 6 + blown * 5)) - 0.024) * 0.75; }, stripe, (a, b) => 0.5 + 0.5 * Math.sin(a * 6 + b * 3 + blown * 5))] : []),
+    ...(blown > -0.3 ? [] : [P((a, b, z) => mx(ab(a) - 0.9, -0.42 - b, b - 0.6, ab(z - aw(b) + 0.03 * ab(Math.sin(a * 2)) ) - 0.022) * 0.85, stripe, 0.5),
+    P((a, b, z) => mx(ab(a) - 0.9, ab(b - 0.6) - 0.02, z - aw(0.6), aw(0.6) - 0.1 - 0.07 * ab(Math.cos((a + 4) / 0.36 * 6.283)) - z), stripe, 0.1)]),
     fruit(-0.45, 0.08, 0.78, n * 3, 0.2, 0.2, [RED, GREEN, STRAW][n % 3]), n % 2 ? crate(0.32, 0.05, 0.74, 0.13) : P(post(0.35, 0.05, 0.74, 1.0, 0.1, 0.13), BRASS, 0.3), fruit(0.62, 0.12, 0.78, n * 5, 0.08, 0.16, [STRAW, RED, GREEN][n % 3]),
   ];
 }
@@ -194,6 +196,8 @@ export function stand(layout: Layout, D: { things: [string, number, number, numb
     const t = turnOf(x, y), is = (s: string): boolean => name.includes(s), put = (parts: Part[], half: number, back: number, front: number, high: number, turn = t, o: Partial<Put> = {}): void => add(make(x, y, turn, parts, half, back, front, high, o));
     if (is('city gate')) cityGate(add);
     else if (is('stall, smashed')) put(stall(n, true), 0.98, 0.6, 0.75, 1.15);
+    // (the one his entrance's storm blows inside out: boss_cines/crier.gd STALL)
+    else if (is('market stall') && ab(x - 83.6) + ab(y - 52.5) < 0.1) M('blown', 0, x, y, [-0.4, 0.25, 0.9, 1.55, 2.0].map((r) => [make(x, y, t, stall(n, false, r), 0.98, 1.0, 0.72, 2.65)]));
     else if (is('market stall')) put(stall(n, false), 0.95, 0.48, 0.66, 1.75);
     else if (is('sacks')) put(sacks, 0.55, 0.42, 0.42, 0.72);
     else if (is('herald')) put(herald, 0.52, 0.45, 0.52, 2.12, h2(n, 1, 88) < 0.5 ? 0 : 1);

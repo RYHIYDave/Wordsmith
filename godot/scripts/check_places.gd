@@ -202,7 +202,22 @@ func _film_11() -> void:
 	var b = _m._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss)[0]
 	await _to(Vector2(92.0, 60.0), false, 7.0)
 	var t := 0.0
-	while t < 34.0 and is_instance_valid(b) and not b.dead:
+	# (his new fight, where it is in: the hand that plays its own films, check_crier_fight.gd)
+	var hand = null
+	if b.get("h2") != null and b.h2.get("fx") != null and ResourceLoader.exists("res://scripts/check_crier_fight.gd"):
+		hand = load("res://scripts/check_crier_fight.gd").new()
+		hand.M = _m
+		hand.h = _h
+		hand.boss = b
+		hand.F = b.h2
+		hand.kind = "crier"
+		hand.reach = 1.9
+	while hand != null and t < 36.0 and is_instance_valid(b) and not b.dead:
+		_h.life = maxf(_h.life, _h.max_life * 0.55)
+		var dt := await _frame()
+		hand._play(dt)
+		t += dt
+	while hand == null and t < 34.0 and is_instance_valid(b) and not b.dead:
 		var d: Vector2 = b.world - b.face * 1.7 - _h.world
 		var near: bool = _h.world.distance_to(b.world) < 2.7
 		# (round him, never through him)

@@ -115,3 +115,14 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
   hang the rest unlit: many soft lamps run together into one yellow floor. Godot moves the rim a little with the lantern (`_draw_rims`).
 - **A face or a figure cut in a wall is seen from above and from one side.** Lean its face back (0.4) and turn it toward the eye (0.4), or its brow hides
   its eyes. Of two figures on both sides of a way the near one hides the far: one, on the far side, and nothing higher than a knee before it.
+
+## Added with floor 11 (the Gate Ward, houses on every side: src/art/ward_anew.ts, ward_things.ts, godot/scripts/ward_anew.gd)
+
+- **A light that lies only in places and creeps** (panes of glass, a searchlight): bake the whole sun; Godot says which dot is in it. `PANE` in ward_anew.gd: one picture of the
+  places, looked up where the light's own way meets the floor, so a pane climbs a wall. The ground's blocks need `heights`; what stands knows its height by its foot. The dusk row is made in
+  `_rows`: every lit tone goes back to what lies beside it in the shade, or shadows without a sun are left lying about.
+- **Houses from any map** (`build`, `roofAt`, `head`): every tile that is no floor is of a house; each as high as it can be and hide no more than one and a quarter tiles of floor (`hides`); where a gable
+  would hide a street, a roof that falls away behind its front (`lean`).
+- **`slice`** (world.ts `add`): a thing longer than a tile, sorted tile by tile with no seam. **`paint`**: a thing that works its own skin. **`like`** on a mover: the same thing somewhere else, baked once a hand.
+- **A window with a state**: a mover `win<n>`, its pictures `own`, so that all of one kind are one picture on the sheet: 165 windows of six states cost less than one stall.
+- **Many small flat pieces of Godot's own** (birds, glass, blades of light): gather them, `canvas_item_add_triangle_array` once: 341 draw calls went to 269.

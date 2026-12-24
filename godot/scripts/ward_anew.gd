@@ -22,8 +22,8 @@ const HALF := 1
 const LIT := 2
 const FOLK := 3
 ## (how far before him the windows go out, tiles; how long between two of them)
-const PUTS_OUT := 9.5
-const EACH := 0.13
+const PUTS_OUT := 13.0
+const EACH := 0.09
 ## What hangs over the roofs: where on the floor's plane its middle is, how high, how large, how it is turned. None of them ever over a place one can walk to.
 const SHARDS := [[27.0, 70.5, 3.2, 1.0, 0.3], [70.0, 41.0, 3.4, 1.15, 1.4], [38.0, 27.0, 3.2, 0.95, 2.2], [92.5, 34.0, 4.4, 1.55, 0.8], [68.0, 78.0, 3.0, 1.1, 2.9], [14.0, 45.0, 3.6, 1.0, 1.9]]
 
@@ -395,7 +395,7 @@ func _city(dt: float, foes: bool) -> void:
 			want = SHUT
 		elif on < -3.0 or far > PUTS_OUT + 4.5:
 			want = int(w["folk"]) if on < 0.0 else LIT
-		if want != int(w["state"]) and not (want >= LIT and int(w["state"]) >= LIT and far < 12.0 and on > 0.0) and far < bd:
+		if want != int(w["state"]) and not (want >= LIT and int(w["state"]) >= LIT and far < PUTS_OUT + 2.0 and on > 0.0) and far < bd:
 			bd = far
 			best = [w, want]
 	if best != null:
@@ -425,18 +425,6 @@ func lit_windows() -> int:
 ## Where the windows round the square are: [on the floor's plane, how high (units of 39.2 dots), which front it is in, lit or not].
 func window_places() -> Array:
 	return _win.filter(func(w): return w["hall"]).map(func(w): return [w["at"], w["z"], w["face"], int(w["state"]) >= LIT])
-
-
-## A thing that stands (the market stall his entrance blows inside out: boss_cines/crier.gd) as a node of its own at `at`, its foot on the screen's own plane; null: none there.
-func thing_at(at: Vector2) -> Node2D:
-	for s in _own:
-		if s.get_parent() == stands and absf(s.position.y - at.y) < 8.0 and Rect2(s.position + s.offset, s.region_rect.size).has_point(at - Vector2(0, 24)):
-			var n := Node2D.new()
-			n.position = at
-			stands.add_child(n)
-			s.reparent(n)
-			return n
-	return null
 
 
 func put_out() -> void:
@@ -522,6 +510,8 @@ func _pigeons(dt: float) -> void:
 
 func _draw_over() -> void:
 	var mid := _mid()
+	_lines_at = PackedVector2Array()
+	_lines_of = PackedColorArray()
 	if _flown < 3.0:
 		for b in _birds:
 			var u: float = maxf(0.0, _flown - float(b["goes"]))
@@ -533,6 +523,39 @@ func _draw_over() -> void:
 		var p := Iso.to_screen(q[0], q[1]) - Vector2(0, float(q[2]) * ZPX + 5.0 * sin(_t * 0.5 + i))
 		if _seen_by(mid, p, 130.0):
 			_hang(p, float(q[3]) * 74.0, float(q[4]) + 0.35 * sin(_t * 0.11 + i * 2.0))
+	_paint(_over)
+	if not _lines_at.is_empty():
+		_over.draw_multiline_colors(_lines_at, _lines_of, 2.0)
+
+
+## Flat pieces gathered, and drawn all in one go (one by one each is a call of its own).
+var _pts := PackedVector2Array()
+var _cols := PackedColorArray()
+var _tris := PackedInt32Array()
+var _lines_at := PackedVector2Array()
+var _lines_of := PackedColorArray()
+
+
+func _fan(p: PackedVector2Array, c: PackedColorArray) -> void:
+	var n := _pts.size()
+	for i in p.size():
+		_pts.append(p[i])
+		_cols.append(c[i] if c.size() > 1 else c[0])
+	for i in range(1, p.size() - 1):
+		_tris.append_array([n, n + i, n + i + 1])
+
+
+func _paint(on: Node2D) -> void:
+	if not _tris.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), _tris, _pts, _cols)
+	_pts = PackedVector2Array()
+	_cols = PackedColorArray()
+	_tris = PackedInt32Array()
+
+
+func _line(a: Vector2, b: Vector2, c: Color) -> void:
+	_lines_at.append_array([a, b])
+	_lines_of.append(c)
 
 
 ## A pigeon: sitting, or in flight, its wings up and down.
@@ -541,15 +564,19 @@ func _bird(p: Vector2, u: float, r: float) -> void:
 	var dark := Color("#4a4c6c")
 	if u <= 0.0:
 		var turn := 1.0 if r < 0.5 else -1.0
-		_over.draw_rect(Rect2(p + Vector2(-4, -6), Vector2(8, 4)), body)
-		_over.draw_rect(Rect2(p + Vector2(2.0 * turn - 1.0, -9), Vector2(3, 4)), dark)
-		_over.draw_rect(Rect2(p + Vector2(-6 if turn > 0.0 else 3, -5), Vector2(4, 2)), dark)
+		_box(p + Vector2(-4, -6), Vector2(8, 4), body)
+		_box(p + Vector2(2.0 * turn - 1.0, -9), Vector2(3, 4), dark)
+		_box(p + Vector2(-6 if turn > 0.0 else 3, -5), Vector2(4, 2), dark)
 		return
 	var up := sin(u * 34.0 + r * 9.0)
-	_over.draw_rect(Rect2(p + Vector2(-4, -2), Vector2(9, 3)), body)
-	_over.draw_rect(Rect2(p + Vector2(4, -4), Vector2(3, 3)), dark)
+	_box(p + Vector2(-4, -2), Vector2(9, 3), body)
+	_box(p + Vector2(4, -4), Vector2(3, 3), dark)
 	for s in [-1.0, 1.0]:
-		_over.draw_colored_polygon(PackedVector2Array([p + Vector2(-3, -1), p + Vector2(3, -1), p + Vector2(-2.0 + s * 3.0, -1.0 - 11.0 * up - s * 2.0), p + Vector2(-5.0 + s * 3.0, -7.0 * up - s)]), body.lightened(0.12) if s > 0.0 else dark)
+		_fan(PackedVector2Array([p + Vector2(-3, -1), p + Vector2(3, -1), p + Vector2(-2.0 + s * 3.0, -1.0 - 11.0 * up - s * 2.0), p + Vector2(-5.0 + s * 3.0, -7.0 * up - s)]), PackedColorArray([body.lightened(0.12) if s > 0.0 else dark]))
+
+
+func _box(at: Vector2, size: Vector2, c: Color) -> void:
+	_fan(PackedVector2Array([at, at + Vector2(size.x, 0), at + size, at + Vector2(0, size.y)]), PackedColorArray([c]))
 
 
 ## A piece of the dome: a great broken pane, thick, seen a little from below; it is clear in its middle, its broken edge pink.
@@ -567,27 +594,27 @@ func _hang(p: Vector2, r: float, a: float) -> void:
 		back.append(v + thick)
 	for i in top.size():
 		var j := (i + 1) % top.size()
-		_over.draw_colored_polygon(PackedVector2Array([top[i], top[j], back[j], back[i]]), Color("#e486b4") if (top[j] - top[i]).x < 0.0 else Color("#8f4f86"))
+		_fan(PackedVector2Array([top[i], top[j], back[j], back[i]]), PackedColorArray([Color("#e486b4") if (top[j] - top[i]).x < 0.0 else Color("#8f4f86")]))
 	# (clear below, clouded above: one looks through it at the roofs)
 	var tint := PackedColorArray()
 	for v in top:
 		var h := clampf(0.5 - (v.y - p.y) / (2.0 * r), 0.0, 1.0)
 		tint.append(Color(0.66, 0.62, 0.92, 0.16 + 0.42 * h).lerp(Color(0.5, 0.58, 0.78, 0.16 + 0.4 * h), _wet))
-	_over.draw_polygon(top, tint)
+	_fan(top, tint)
 	var s := fposmod(a * 0.7, 1.0) * 1.4 - 0.7
 	for n in 2:
 		var w := 0.26 - 0.17 * n
 		var c := s + n * 0.42
 		for poly in Geometry2D.intersect_polygons(PackedVector2Array([p + Vector2((c - 0.5) * r, -r * 1.3), p + Vector2((c - 0.5 + w) * r, -r * 1.3), p + Vector2((c + 0.55 + w) * r, r * 1.3), p + Vector2((c + 0.55) * r, r * 1.3)]), top):
-			_over.draw_colored_polygon(poly, Color(1.0, 0.8, 0.66, 0.2 * _sun + 0.06))
+			_fan(poly, PackedColorArray([Color(1.0, 0.8, 0.66, 0.2 * _sun + 0.06)]))
 	# (where it was struck: cracks out to its corners)
 	var hurt := p + Vector2(r * 0.18, -r * 0.12)
 	for i in [0, 2, 3, 5]:
-		_over.draw_line(hurt, hurt.lerp(top[i], 0.96), Color(0.92, 0.9, 1.0, 0.5), 1.0)
+		_line(hurt, hurt.lerp(top[i], 0.96), Color(0.92, 0.9, 1.0, 0.36))
 	for i in top.size():
 		var j := (i + 1) % top.size()
 		var e := top[j] - top[i]
-		_over.draw_line(top[i], top[j], Color("#ff9cc6") if e.y > 0.0 and e.x < r * 0.4 else Color(0.9, 0.88, 1.0, 0.8), 2.0)
+		_line(top[i], top[j], Color("#ff9cc6") if e.y > 0.0 and e.x < r * 0.4 else Color(0.9, 0.88, 1.0, 0.8))
 
 
 ## The light in the air over each pane: a few straight blades that come down to it from the upper left, wide where they land, lost above.
@@ -612,7 +639,8 @@ func _draw_shafts() -> void:
 			var a := at + side * u * r
 			var k: float = [0.075, 0.1, 0.085][i] * _sun
 			var high: float = 3.6 + 1.4 * _rand(n, i + 5)
-			_shafts.draw_polygon(PackedVector2Array([a - side * w, a + side * w, a + side * w * 0.8 + up * high, a - side * w * 0.8 + up * high]), PackedColorArray([Color(hue, k), Color(hue, k), Color(hue, 0.0), Color(hue, 0.0)]))
+			_fan(PackedVector2Array([a - side * w, a + side * w, a + side * w * 0.8 + up * high, a - side * w * 0.8 + up * high]), PackedColorArray([Color(hue, k), Color(hue, k), Color(hue, 0.0), Color(hue, 0.0)]))
+	_paint(_shafts)
 
 
 # --- the rain ---
