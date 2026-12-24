@@ -379,7 +379,11 @@ func _fight(hands: String) -> Dictionary:
 		# (well inside his hall, not at its wall; the hero comes from the way in, six tiles off)
 		for r in M.map.rooms:
 			if r["kind"] == "boss":
-				boss.world = M._free_near(Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0))
+				# (before his row along the far walls, and the hero drawn that way as he goes: the hall is to be seen)
+				_up = Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0) - Vector2(4.0, 4.0)
+				for k in 5:
+					await M.get_tree().process_frame
+				boss.world = M._free_near(_up)
 				boss._place()
 	h.world = M._spot_near(boss.world, 6.0, boss.world)
 	if _film() and M._arg("fleshintro") != "1":
@@ -528,7 +532,11 @@ func _frame() -> void:
 		_shot += 1
 
 
+var _up := Vector2.INF
 func _go(way: Vector2) -> void:
+	if _up != Vector2.INF and way.length() > 0.01:
+		var off: Vector2 = _up + Vector2(1.0, 1.0) - h.world
+		way = way.normalized() + off.normalized() * 0.55 * clampf((off.length() - 1.5) / 3.0, 0.0, 1.0)
 	h.auto_dir = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.01 else Vector2.ZERO
 
 
