@@ -374,7 +374,8 @@ func _draw_rope(node: Node2D, h: Array) -> void:
 func _draw_rope_shade(boards: bool) -> void:
 	var node := _deck_shade if boards else _rope_shade
 	var D = head["more"]["deck"]
-	var c := Color(0.12, 0.15, 0.31, 1.0) if not by_day else Color(0.33, 0.29, 0.36, 1.0)
+	# (thin and light: he is fought on this ground)
+	var c := Color(0.25, 0.32, 0.45, 1.0) if not by_day else Color(0.33, 0.29, 0.36, 1.0)
 	if boards:
 		c = Color(0.27, 0.17, 0.25, 1.0) if not by_day else Color(0.42, 0.31, 0.3, 1.0)
 	for h in head["more"]["hung"]:
@@ -397,8 +398,8 @@ func _draw_rope_shade(boards: bool) -> void:
 
 
 func _blot(node: Node2D, at: Vector2, c: Color, loop: bool) -> void:
-	var w := 12.0 if loop else 9.0
-	node.draw_rect(Rect2((at - Vector2(w / 2.0, 2)).round(), Vector2(w, 5 if loop else 3)), c)
+	var w := 6.0 if loop else 4.0
+	node.draw_rect(Rect2((at - Vector2(w / 2.0, 1)).round(), Vector2(w, 3 if loop else 2)), c)
 
 
 ## The waypoint's light let into its stone, cyan: two rings and eight marks; asleep a thread of it, awake breathing; a column of it as he warps.

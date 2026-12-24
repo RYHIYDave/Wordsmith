@@ -406,17 +406,24 @@ func step(m, dt: float, hero) -> void:
 ## of its walls; the hero never nearer its lower edge than LOW dots (his buttons lie there).
 const NEARER := 1.25
 const LOW := 86.0
+## (the wide yard: near while the two are near, and further off as they part)
+const NEARER_WIDE := [1.25, 1.0]
 func _look_on(m, hero, dt: float) -> void:
 	if hero.scene_on or not hero.alive or not room.grow(0.6).has_point(hero.world) or not hero.is_inside_tree():
 		return
 	var mid := Iso.to_screen(room.get_center().x, room.get_center().y)
-	var see: Vector2 = hero.get_viewport_rect().size / NEARER
+	var near: float = lerpf(NEARER_WIDE[0], NEARER_WIDE[1], smoothstep(4.0, 11.0, hero.world.distance_to(m.world))) if wide else NEARER
+	var see: Vector2 = hero.get_viewport_rect().size / near
 	var at: Vector2 = hero.position
 	var c := Vector2(lerpf(at.x, mid.x, 0.6), lerpf(at.y, mid.y, 0.75) - 150.0)
+	if wide:
+		# (between the hero and him, drawn a little to the middle; his head in it, and what he does on the wall and up on his scaffold)
+		var him := Iso.to_screen(m.world.x, m.world.y) - Vector2(0, up * 2.0 + 60.0)
+		c = at.lerp(him, 0.5).lerp(mid, 0.2) - Vector2(0, 14)
 	c.x = clampf(c.x, at.x - see.x * 0.5 + 130.0, at.x + see.x * 0.5 - 130.0)
-	c.y = clampf(c.y, at.y - see.y * 0.5 + LOW / NEARER, at.y + see.y * 0.5 - 70.0)
+	c.y = clampf(c.y, at.y - see.y * 0.5 + LOW / near, at.y + see.y * 0.5 - 70.0)
 	hero.look_want = c - at + Vector2(0, 24)
-	hero.look_zoom_want = NEARER
+	hero.look_zoom_want = near
 
 
 func _ready_for(id: String, every: float) -> bool:
@@ -1115,8 +1122,8 @@ func _on_neck(m, dt: float, t: float, at: Callable, hero) -> void:
 			act["gallows"] = true
 	# (his own swing carries him round, in under it)
 	var there: float = GALLOWS["under"] if wide else 3.8
-	if act.has("gallows") and m.world.x > room.position.x + there:
-		var p := Vector2(maxf(room.position.x + there, m.world.x - 2.6 * dt), m.world.y)
+	if act.has("gallows") and (m.world.x > room.position.x + there or wide):
+		var p := Vector2(move_toward(m.world.x, room.position.x + there, (4.4 if wide else 2.6) * dt), m.world.y)
 		if _walkable(m, p):
 			m.world = p
 	if act.has("gallows") and at.call(1.2):

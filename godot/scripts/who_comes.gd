@@ -12,8 +12,9 @@ const WHO := {
 	"necromancer": 1.0, "assassin": 1.0, "cannoneer": 1.0, "gladiator": 1.0, "cleric": 1.0, "spellslinger": 1.0,
 }
 
-## (where the common row does not fit one fight, its own number for that hero)
-const HIS_OWN := {"eye": {"ranger": 0.8, "brawler": 1.05, "warlock": 0.5}}
+## (where the common row does not fit one fight, its own number for that hero; the Headsman's in his wide yard, measured there 24 Dec 2026: who shoots
+## finds him in the open sooner than round his old scaffold, who strikes must follow him further)
+const HIS_OWN := {"headsman": {"warrior": 1.1, "ranger": 0.6}, "eye": {"ranger": 0.8, "brawler": 1.05, "warlock": 0.5}}
 
 
 ## HOW LONG THEY LAST, ON WITH THE NEW FIGHTS (main.gd; `--bosslife=0` without), his word of 24 Dec 2026: about a minute, the four big ones up to two: one number of life a fight (anew.gd FIGHTS' names), laid on with the row above, so that he lasts as long as THE MEASURE says; and where a fight made for half a
