@@ -1,3 +1,4 @@
+FORCE CARD, THE BODY ALONE: the Gladiator: over their heads: from one shoulder to the next, both cut down as his foot lands, and on: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
 FORCE CARD, THE BODY ALONE: the Gladiator: the Finish, his turns under the sword (to the catch; the tearing out after it is a blow of its own): HEAVY: PASS (16 of 16); at the line: 0; exceptions: 0
 FORCE CARD, THE BODY ALONE: the Gladiator: right and left, crossed: QUICK: PASS (16 of 16); at the line: 0; exceptions: 0
 FORCE CARD, THE BODY ALONE: the Gladiator: both torn open at once: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
@@ -16,7 +17,7 @@ two:big_1 (20): clean
 two:big_2 (16): clean
 two:big_3 (12): clean
 two:up (7): elbowR jumps 2:6.7
-two:cut (9): clean
+two:cut (9): blade floor 7:-2.5 8:-2.9 9:-2.9
 two:leap (9): clean
 two:home (12): kneeL jumps 1:6.7 2:6.7 3:6.7 4:6.6
 two:stand (48): clean
@@ -58,7 +59,7 @@ shield:struck_f (9): clean
 shield:struck_b (9): clean
 shield:fall (72): shield thighL 6:-0.7 7:-1.5 | shield shinL 6:-0.4 7:-1.1 | shield trunk 23:0.9 | foot R slides 53:2.0
 shield:rest (1): clean
-GLADIATOR CHECK: 51 moves, 1183 pictures, 48 faults
+GLADIATOR CHECK: 51 moves, 1183 pictures, 51 faults
 WRONG shield:tap1 15: elbow R 3.8 out
 WRONG shield:tap2 0: elbow R 3.8 out
 WRONG shield:tap2 5: R point -80
@@ -77,3 +78,10 @@ TWO WAYS two one: 1.83 a second over 45.9 s (taps 1.06, finishes 0.06, big 0.71;
 TWO WAYS two five: 6.93 a second over 46.1 s (taps 5.00, finishes 0.90, big 1.02; 6 finishes, 3 big)
 TWO WAYS two ten: 7.16 a second over 46.1 s (taps 5.00, finishes 0.90, big 1.25; 6 finishes, 3 big)
 TWO WAYS two boss: 1.68 a second over 46.8 s (taps 1.16, finishes 0.06, big 0.46; 2 finishes, 3 big)
+PLAYED BY THE GAME'S OWN HAND (check_heroes6_strength.gd), harm a second, seeds 3 to 8, his talents down his own weapon's path:
+('b10', 'shield') 6 mean 237 sd 20 falls 1 flasks 10 [231.3, 225.5, 232.5, 224.9, 277.7, 231.0]
+('b10', 'two') 6 mean 315 sd 13 falls 7 flasks 16 [332.1, 309.4, 323.3, 311.5, 294.6, 318.0]
+('b5', 'shield') 6 mean 113 sd 15 falls 0 flasks 0 [112.4, 104.7, 134.9, 95.4, 125.9, 104.0]
+('b5', 'two') 6 mean 118 sd 12 falls 0 flasks 0 [109.0, 110.6, 113.4, 108.7, 136.3, 130.7]
+the boss of floor 10 without talents, seeds 3 to 5: shield 231 [218.2, 251.3, 222.8]; two 253 [256.6, 255.6, 246.9]
+floor 8 whole / eight packs of floor 8, seeds 1 and 2: shield 188.6 180.6 / 120.4 100.8; two 183.8 176.3 / 93.3 105.5
