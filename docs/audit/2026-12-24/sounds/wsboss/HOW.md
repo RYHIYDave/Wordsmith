@@ -14,20 +14,20 @@ What is not in the table stays as it is. In the film the whole mix lies at -17 d
 | his entrance: slam | slam | 2 | (the same) +0.0 dB |
 | his entrance: seal_burn | seal_burn | 1 | (the same) +0.0 dB |
 | his entrance: smoke_puff | smoke_puff | 2 | (the same) +0.0 dB |
-| his entrance: boss_roar | boss_roar | 1 | wsn_boar_rush -0.9 dB |
+| his entrance: boss_roar | boss_roar | 1 | wsn_boar_rush_1 -0.9 dB |
 | his entrance: explode | explode | 1 | (the same) +0.0 dB |
 | his entrance: ledge_crumble | ledge_crumble | 1 | (the same) +0.0 dB |
 | his entrance: word | word | 1 | (the same) +0.0 dB |
 | the hero, or the game: boss_roar | boss_roar | 1 | OUT |
 | the hall: the lid is drawn over the shaft | slam | 1 | (the same) +0.0 dB |
-| the boar sets off | wsn_boar_rush | 6 | wsn_boar_rush +0.0 dB |
+| the boar sets off | wsn_boar_rush | 6 | wsn_boar_rush_1 +0.0 dB |
 | the hero: his steps | step_stone | 113 | (the same) -4.0 dB |
-| the boar's gallop | wsn_boar_gallop | 5 | wsn_boar_gallop +0.0 dB |
+| the boar's gallop | wsn_boar_gallop | 5 | wsn_boar_gallop_1 +0.0 dB |
 | the hero: his sword | swing | 47 | (the same) -2.0 dB |
 | the hero: his sword | hit | 49 | (the same) -2.0 dB |
 | the hero: his sword | crit | 6 | (the same, low-pass 5000 Hz) -3.0 dB |
 | he speaks | power_2 | 1 | (the same) +0.0 dB |
-| he calls POWER | wsn_call_power | 1 | wsn_call_power +0.0 dB |
+| he calls POWER | wsn_call_power | 1 | wsn_call_power_1 +0.0 dB |
 | the hero, or the game: dodge | dodge | 9 | (the same) -2.0 dB |
 | the hero, or the game: lunge | lunge | 9 | (the same) -2.0 dB |
 | the hero, or the game: slam | slam | 9 | (the same) +0.0 dB |
@@ -35,25 +35,25 @@ What is not in the table stays as it is. In the film the whole mix lies at -17 d
 | his hammer's third blow | wsn_hammer_great | 1 | (the same) +0.0 dB |
 | the hero, or the game: hurt | hurt | 12 | (the same) -2.0 dB |
 | the hero, or the game: warrior_line | warrior_line | 1 | (the same) +0.0 dB |
-| his own word has him: the boar cries | wsn_turned | 4 | wsn_turned +0.0 dB (3 times); OUT (1 times) |
+| his own word has him: the boar cries | wsn_turned | 4 | wsn_turned_1 +0.0 dB (3 times); OUT (1 times) |
 | the boar's tusks: the blow | wsn_boar_gore | 1 | (the same) +0.0 dB |
 | the hero, or the game: warrior_grunt | warrior_grunt | 2 | (the same) -2.0 dB |
 | he speaks | frost_2 | 1 | (the same) +0.0 dB |
-| he calls FROST | wsn_call_frost | 1 | wsn_call_frost +0.0 dB |
-| the ice breaks out of the ground | wsn_ice | 1 | wsn_ice +0.0 dB |
+| he calls FROST | wsn_call_frost | 1 | wsn_call_frost_1 +0.0 dB |
+| the ice breaks out of the ground | wsn_ice | 1 | wsn_ice_1 +0.0 dB |
 | the boar's stomp | wsn_boar_stomp | 1 | (the same) +0.0 dB |
 | he speaks | flame_2 | 1 | (the same) +0.0 dB |
-| he calls FLAME | wsn_call_flame | 1 | wsn_call_flame +0.0 dB |
+| he calls FLAME | wsn_call_flame | 1 | wsn_call_flame_1 +0.0 dB |
 | the fire goes up into the sky | wsn_fire_up | 1 | (the same, low-pass 3500 Hz) +0.0 dB |
 | burning stones land | wsn_stone_lands | 3 | (the same) +0.0 dB |
 | he speaks | lightning_2 | 1 | (the same) +0.0 dB |
-| he calls LIGHTNING | wsn_call_lightning | 1 | wsn_call_lightning +0.0 dB |
+| he calls LIGHTNING | wsn_call_lightning | 1 | wsn_call_lightning_1 +0.0 dB |
 | the storm's ball is let go | wsn_ball | 1 | (the same, low-pass 3500 Hz) +0.0 dB |
 | the ball strikes | wsn_ball_strikes | 6 | (the same, low-pass 3500 Hz) +0.0 dB |
 | the hero, or the game: potion | potion | 2 | (the same) -2.0 dB |
 | the ball bursts | wsn_ball_bursts | 1 | (the same, low-pass 3500 Hz) +0.0 dB |
 | he speaks | poison_1 | 1 | (the same) +0.0 dB |
-| he calls POISON | wsn_call_poison | 1 | wsn_call_poison +0.0 dB |
+| he calls POISON | wsn_call_poison | 1 | wsn_call_poison_1 +0.0 dB |
 | the thorns are thrown | wsn_pods | 1 | (the same, low-pass 3500 Hz) +0.0 dB |
 | a thorn shuts | wsn_thorns_shut | 1 | (the same, low-pass 3500 Hz) +0.0 dB |
 | the boar falls | wsn_boar_falls | 1 | (the same) +0.0 dB |
@@ -66,9 +66,9 @@ What is not in the table stays as it is. In the film the whole mix lies at -17 d
 | the meld is struck into the ground | wsn_meld_down | 3 | (the same) +0.0 dB |
 | Blight: its own sound | wsn_blight | 1 | (the same) +0.0 dB |
 | he speaks | hailstorm_2 | 1 | (the same) +0.0 dB |
-| the meld goes off in his own hands | wsn_break | 1 | wsn_break +0.0 dB |
+| the meld goes off in his own hands | wsn_break | 1 | wsn_break_1 +0.0 dB |
 | he speaks | avalanche_2 | 1 | (the same) +0.0 dB |
-| Avalanche: its own sound | wsn_avalanche | 1 | wsn_avalanche +0.0 dB |
+| Avalanche: its own sound | wsn_avalanche | 1 | wsn_avalanche_1 +0.0 dB |
 | he speaks | frostbite_2 | 1 | (the same) +0.0 dB |
 | Frostbite: its own sound | wsn_frostbite | 1 | (the same) +0.0 dB |
 | he speaks | death_2 | 1 | (the same) +0.0 dB |
