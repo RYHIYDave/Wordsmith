@@ -13,6 +13,23 @@ import { add, cross, dot, len, lerp3, mul, norm, sub, trunkOf } from '../skeleto
 import type { Build, Skeleton, V3 } from '../skeleton';
 import { WU_RIM, turnedStage } from '../warrior_up';
 
+/**
+ * HIS GUN'S FOUR LOOKS, told as colours only: the pictures say of each dot which STUFF of the gun it is, three kinds of markings among them that lie hidden in the plain one's
+ * black iron (teeth round the mouth, a crack down the barrel, scabs on its skin). So the four share every picture. `[iron, teeth, crack, scabs, brass, rope, light]`.
+ */
+export const GUN_ROLES = ['iron', 'teeth', 'crack', 'scabs', 'brass', 'grope', 'glow'] as const;
+export type GunLook = Record<(typeof GUN_ROLES)[number], readonly string[]>;
+const near1 = (r: readonly string[], d: number): string[] => r.map((c) => '#' + (parseInt(c.slice(1), 16) + (d > 0 ? (parseInt(c.slice(5), 16) > 250 ? -d : d) : 0)).toString(16).padStart(6, '0'));
+const I0 = ['#0c0a20', '#16152e', '#26284a', '#3a4062', '#58607e', '#8e98ac', '#e2ecec'], G0 = ['#0a3450', '#0f5f7c', '#1c86a4', '#3cdce8', '#8af4f4', '#d8fffa', '#ffffff'];
+export const GUN_LOOKS: Record<string, GunLook> = {
+  dockside: { iron: I0, teeth: near1(I0, 3), crack: near1(I0, 5), scabs: near1(I0, 7), brass: ['#22102a', '#462230', '#74402e', '#a86c34', '#d49c44', '#f4cc6c', '#fff4c0'], grope: ['#1f1129', '#3d2535', '#65453f', '#8f6b4d', '#b99363', '#ddbd87', '#f9e7bd'], glow: G0 },
+  // sunk with its ship and hauled up again: green bronze, white scabs of the sea on it
+  drowned: { iron: ['#08161e', '#10282e', '#1c4442', '#2e6458', '#4e8a72', '#86b494', '#dcf0d0'], teeth: ['#08161e', '#10282e', '#1c4442', '#2e6458', '#4e8a72', '#86b494', '#dcf0d0'], crack: ['#061018', '#0a1c22', '#12302e', '#1e463e', '#2e6252', '#4e8a72', '#86b494'], scabs: ['#2a2438', '#54505c', '#807c7c', '#aea898', '#d2ccb4', '#efe8d0', '#ffffff'], brass: ['#120e1e', '#241e26', '#403630', '#62543c', '#8a7a50', '#b8a870', '#e8dca8'], grope: ['#141828', '#28303c', '#445050', '#667464', '#8e9a7c', '#bcc49c', '#e6ead0'], glow: G0 },
+  // red lacquer, a beast's teeth round the mouth, bright gold
+  redmaw: { iron: ['#1c0420', '#3a0a2a', '#661426', '#94221f', '#bc3a26', '#e46a40', '#ffc49a'], teeth: ['#3a2c40', '#6e5a5e', '#a08c7c', '#ccb89a', '#ecdcb8', '#fcf2d8', '#ffffff'], crack: ['#16031a', '#2a0722', '#480e22', '#6a1820', '#8c2820', '#b03c28', '#e06a40'], scabs: ['#1c0420', '#3a0a2a', '#661426', '#9c2620', '#c84228', '#ee7646', '#ffc49a'], brass: ['#2c1428', '#5c2e2a', '#98602a', '#d09a30', '#f2c848', '#ffe88a', '#fffce0'], grope: ['#120c1c', '#1e1626', '#322630', '#4a3a3e', '#66544e', '#8a7668', '#c0ac94'], glow: G0 },
+  // pale steel, split down its side, and his own light looks out of the crack
+  stormbell: { iron: ['#1c2040', '#343c62', '#566488', '#8094ae', '#aec2d2', '#dceaf0', '#ffffff'], teeth: ['#1c2040', '#343c62', '#566488', '#8094ae', '#aec2d2', '#dceaf0', '#ffffff'], crack: ['#0f7f9c', '#1ca6c4', '#3cdce8', '#5ce8ee', '#8af4f4', '#d8fffa', '#ffffff'], scabs: ['#1a1e3e', '#30385e', '#506084', '#788caa', '#a6bace', '#d4e4ec', '#fafeff'], brass: ['#0e1232', '#18225a', '#283c86', '#3f5cb0', '#6484d4', '#98b4f0', '#e0ecff'], grope: ['#1c1830', '#3a3450', '#625c74', '#8e8a9a', '#b8b6be', '#dedce0', '#ffffff'], glow: G0 },
+};
 export const CN_CANVAS = { w: 232, h: 200, ax: 116, ay: 148 };
 /** The eight sides, as the Warrior's (art/warrior_up.ts WU_SPIN): how far he is turned before the one camera. */
 export const CN_SPIN = { front: 0, toward: -45, frontL: -90, sideL: -135, backL: 180, away: 135, back: 90, side: 45 } as const;
@@ -45,6 +62,8 @@ export interface CnState {
   keg?: Keg | null;
   /** The rammer: its foot and its head. And a ball going into the mouth. */
   rod?: { a: V3; b: V3 } | null;
+  /** Which look of the gun (the plain one). */
+  look?: GunLook;
   ball?: V3 | null;
   /** How bright the match burns in the gun, 0 to 1 (a charge brings it up). */
   ember?: number;
@@ -65,6 +84,7 @@ const TROUSER = ramp7('#120e2a', '#1c1c40', '#2a3052', '#3a4864', '#506478', '#7
 const LEATHER = ramp7('#140a1e', '#261322', '#402028', '#60342c', '#865034', '#b07848', '#dcaa74');
 const BOOT = ramp7('#0e0a1c', '#18122a', '#282036', '#3c3042', '#564650', '#7c6a68', '#b0a090');
 const IRON = ramp7('#0c0a20', '#16152e', '#26284a', '#3a4062', '#58607e', '#8e98ac', '#e2ecec');
+const HOOP = ramp7('#0d0b21', '#17162f', '#27294b', '#3b4163', '#59617f', '#8f99ad', '#e3eded');
 const BRASS = ramp7('#22102a', '#462230', '#74402e', '#a86c34', '#d49c44', '#f4cc6c', '#fff4c0');
 const ROPE = ramp7('#1e1028', '#3c2434', '#64443e', '#8e6a4c', '#b89262', '#dcbc86', '#f8e6bc');
 const OAK = ramp7('#1e0e26', '#42202e', '#6c3a32', '#9a5e3a', '#c48848', '#e6b468', '#ffe2a4');
@@ -90,15 +110,15 @@ function stuffs(b: Solid7, ember: number): Stuffs {
     hair: b.stuff({ ramp: HAIR, gain: 1.3, lift: 0, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.5, whole: 4, takes: 0 }),
     cloth: b.stuff({ ramp: CLOTH, gain: 1.3, lift: 0.03, steps: flat, seam: 0.5, whole: 5, takes: 0 }),
     // (the shirt: broad bands, as wide as his thumb is long: `u` counts them down from his neck)
-    shirt: b.stuff({ ramp: CREAM, gain: 1.35, lift: 0.0, steps: flat, seam: 0.8, whole: 4, takes: 0.4, paint: (u, _v, t) => (Math.floor(u) % 2 ? [navy, t] as const : t) }),
+    shirt: b.stuff({ ramp: CREAM, gain: 1.35, lift: 0.07, steps: [1, 2, 3, 4, 5, 6, 6], seam: 0.8, whole: 4, takes: 0.4, paint: (u, _v, t) => (Math.floor(u) % 2 ? [navy, Math.max(0, t - 1)] as const : 0) }),
     trouser: b.stuff({ ramp: TROUSER, gain: 1.3, lift: 0, steps: flat, seam: 0.8, whole: 6, takes: 0.3 }),
     leather: b.stuff({ ramp: LEATHER, gain: 1.25, lift: 0.01, steps: flat, seam: 0.5, whole: 5, takes: 0.4 }),
     boot: b.stuff({ ramp: BOOT, gain: 1.3, lift: 0.0, steps: flat, seam: 0.6, whole: 6, takes: 0.2 }),
     iron: b.stuff({ ramp: IRON, gain: 1.5, lift: -0.2, steps: [1, 1, 2, 3, 4, 5, 6], seam: 0.5, whole: 6, spark: 26, takes: 0.6 }),
     brass: b.stuff({ ramp: BRASS, gain: 1.45, lift: 0.0, steps: [1, 1, 2, 3, 4, 5, 6], seam: 0.5, whole: 3, takes: 0.4 }),
-    rope: b.stuff({ ramp: ROPE, gain: 1.2, lift: -0.12, seam: 0.5, takes: 0.3, paint: (u, v, t) => t + ((((u * 3 + v * 2) % 1) + 1) % 1 < 0.42 ? -2 : 0) }),
+    rope: b.stuff({ ramp: ROPE, gain: 1.2, lift: 0.02, seam: 0.5, takes: 0.3, paint: (u, v) => ((((u * 3 + v * 2) % 1) + 1) % 1 < 0.42 ? -2 : 0) }),
     oak: b.stuff({ ramp: OAK, gain: 1.35, lift: 0.02, steps: flat, seam: 0.6, whole: 5, takes: 0.3 }),
-    hoop: b.stuff({ ramp: IRON, gain: 1.3, lift: -0.04, steps: flat, seam: 0.5, whole: 3, takes: 0.3 }),
+    hoop: b.stuff({ ramp: HOOP, gain: 1.3, lift: -0.04, steps: flat, seam: 0.5, whole: 3, takes: 0.3 }),
     bore: b.stuff({ ramp: INK, takes: 0 }),
     glow: b.stuff({ ramp: ramp7('#0a3450', '#0f5f7c', '#1c86a4', '#3cdce8', '#8af4f4', '#d8fffa', '#ffffff'), takes: 0, glows: true, paint: (_u, _v, t) => (ember > 0.8 ? 5 : ember > 0.6 ? 4 : ember > 0.45 ? 3 : 1) - t }),
     spark: b.stuff({ ramp: LIGHT, takes: 0, glows: true, paint: (_u, _v, t) => 5 - t }),
@@ -107,7 +127,19 @@ function stuffs(b: Solid7, ember: number): Stuffs {
 }
 
 /** THE GUN, on its own numbers: a tiller bound in rope, a round breech, black iron narrowing, a flared mouth in worn brass, two rope-bound pins. */
-export function layGun(b: Solid7, m: Stuffs, g: Gun, ember = 0.35, nm = 'gun', lashed = true): void {
+export function layGun(b: Solid7, m0: Stuffs, g: Gun, ember = 0.35, nm = 'gun', lashed = true, look: GunLook = GUN_LOOKS.dockside): void {
+  const kind = (role: (typeof GUN_ROLES)[number]): number => b.stuff({ ...b.stuffs[role === 'brass' ? m0.brass : role === 'grope' ? m0.rope : m0.iron], ramp: ramp7(...look[role]), ...(role === 'crack' ? { spark: undefined } : {}) });
+  const teeth = kind('teeth'), crack = kind('crack'), scabs = kind('scabs'), side0 = cross(g.up, g.u);
+  // (where a point is on the gun: how far along, how far round)
+  const mark = (_u: number, _v: number, t: number, p: V3): number | readonly [number, number] => {
+    const d = sub(p, g.p), x = dot(d, g.u), a = Math.atan2(dot(d, side0), dot(d, g.up)), k = ((a / (2 * Math.PI)) * 9 + 9) % 1;
+    if (x > 28.4) return Math.abs(k - 0.5) * 2 < (x - 28.4) / 3.2 ? [teeth, t] : 0;
+    for (const o of [0.5, 0.5 + Math.PI]) { const way = o + 0.34 * (Math.abs(((x / 5) % 2) - 1) - 0.5) + 0.12 * Math.sin(x * 2.3); if (x > 9 && Math.abs(Math.atan2(Math.sin(a - way), Math.cos(a - way))) * 5.6 < 0.95) return [crack, t]; }
+    const c = Math.sin(Math.floor(x / 2.3) * 12.99 + Math.floor((a + 3.2) * 2.4) * 78.2) * 437.58;
+    return c - Math.floor(c) < 0.27 ? [scabs, t] : 0;
+  };
+  const m: Stuffs = { ...m0, brass: kind('brass'), rope: kind('grope') };
+  m.iron = b.stuff({ ...b.stuffs[m0.iron], ramp: ramp7(...look.iron), paint: mark });
   const left = cross(g.up, g.u), N = 10;
   const R = (x: number, r: number): V3[] => ring(gunAt(g, x), mul(g.up, r), mul(left, r), N, undefined, 18);
   b.loft(`${nm}tiller`, m.rope, [R(-6, 1.5), R(-5.2, 2.1), R(3.6, 2.1), R(4.6, 1.6)], { cap: [true, true] });
@@ -123,7 +155,7 @@ export function layGun(b: Solid7, m: Stuffs, g: Gun, ember = 0.35, nm = 'gun', l
   const pin = (s: number, y: number, r: number): V3[] => ring(gunAt(g, GUN.trunnion, y * s), mul(g.u, r), mul(g.up, r), 8, undefined, 22.5);
   b.loft(`${nm}pin1`, m.rope, [pin(1, 4.6, 2.2), pin(1, 12, 2.2), pin(1, 12.8, 1.5)], { cap: [false, true] });
   b.loft(`${nm}pin-1`, m.iron, [pin(-1, 4.6, 2.0), pin(-1, 7.4, 2.0)], { cap: [false, true] });
-  if (lashed) layRod(b, m, gunAt(g, 1.6, -4.6, -5.6), g.u, `${nm}rod`);
+  if (lashed) layRod(b, m0, gunAt(g, 1.6, -4.6, -5.6), g.u, `${nm}rod`);
   // (the touch-hole on top: a breath of the same light)
   b.block(`${nm}touch`, m.glow, gunAt(g, 13, 0, 6.1), mul(g.u, 1.1), mul(left, 1.0), mul(g.up, 0.5));
   b.glows.push({ a: gunAt(g, 34), b: gunAt(g, 37), r: 5, k: ember * 0.9 });
@@ -321,7 +353,7 @@ export function buildCannoneer(st0: CnState): Solid7 {
     b.dot(H(0.96, 0.68 * sd, 0.06), m.eye, 4, on, 0, 0, 3);
   }
 
-  layGun(b, m, gun, ember, 'gun', !st0.rod);
+  layGun(b, m, gun, ember, 'gun', !st0.rod, st0.look);
   if (st0.keg) layKeg(b, m, st0.keg, 'kegheld');
   if (st0.rod) layRod(b, m, st0.rod.a, norm(sub(st0.rod.b, st0.rod.a)), 'rod');
   if (st0.ball) b.ball('shot', m.iron, st0.ball, [4.0, 0, 0], [0, 4.0, 0], [0, 0, 4.0], 5, 9);

@@ -160,13 +160,13 @@ const BIG_IN: CnMove = {
   ],
 };
 const ram = (name: string, wild: number, em: number): CnMove => ({
-  name, n: 24, hit: 17, loop: true, keys: [
+  name, n: 24, hit: 18, loop: true, keys: [
     at(0, down(15, -4.5, { em })),
     at(5, down(14, -3.5, { em: em + 0.05, bend: 14, faceUp: 6, faceTurn: 10 })),
     at(10, upOn(6 - wild * 3, { em })),
     at(14, upOn(2, { em: em + 0.05 }), wild > 0.5 ? { ...L(9, 3, 7, 30, 20, 22), ...R(-7, -3, 8, 34, -24, -24), pz: 8, px: 6 } : { pz: 3, px: 4 }),
-    at(17, down(16 + wild, -6 - wild, { em: em + 0.2, bend: 22 + wild * 2 }), wild > 0.5 ? { ...R(-7, -3, 5, 40, -24, -22) } : {}),
-    at(18.5, down(16 + wild, -7 - wild, { em: em + 0.15, bend: 24 + wild * 2 })),
+    at(18, down(16 + wild, -6 - wild, { em: em + 0.2, bend: 22 + wild * 2 }), wild > 0.5 ? { ...R(-7, -3, 5, 40, -24, -22) } : {}),
+    at(20, down(16 + wild, -7 - wild, { em: em + 0.15, bend: 24 + wild * 2 })),
     at(24, down(15, -4.5, { em })),
   ],
 });
@@ -284,4 +284,9 @@ function going(name: string, n: number, base: Pose, o: { lean: number; hunch: nu
 const RUN = going('run', 16, CN_REST, { lean: 9, hunch: 5, sink: 4.2, sway: 7 }, (st, ro) => G(18.5, -14, -7 - st * 1.0, 78 + ro * 2, 24 - st * 2, 60));
 const TOWN_WALK = going('town_walk', 16, TOWN, { lean: 3, hunch: 1, sink: 3, sway: 6 }, (st, ro) => ({ ...ON_SHOULDER, gz: 3 - st * 0.8, ...lh(3 + ro * 9, 19, -14 + Math.abs(ro) * 2) }));
 
-export const CN_MOVES: Record<string, CnMove> = Object.fromEntries([STAND, STAND_HITCH, STAND_WIPE, RUN, TOWN_STAND, TOWN_WALK, TAP1, TAP2, TAP3, HOLD, ROLL, BIG_IN, BIG_1, BIG_2, BIG_3, BIG_GO, BIG_END, STRUCK_F, STRUCK_B, FALL].map((m) => [m.name, m]));
+/** PICKED, on his card: the gun tipped up off his shoulder, dropped into both arms, and his boot stamped behind it. */
+const READY: CnMove = { name: 'ready', n: 34, keys: [
+  at(0, TOWN), at(5, TOWN, { pz: -3.4, bend: 5, faceTurn: 0, faceUp: -4 }), at(11, { ...G(16, -15.5, -1, 34, 88, 128), ...L(7, 2, 0, 0), ...R(-6, -2, 3, 8, -30, -24), pz: 0.6, bend: -8, ...lh(18, 5, 3) }),
+  at(15, { ...R(-9, -3, 5, 0), pz: -0.4, yaw: -14, bend: -6, faceUp: 4, gz: -3, gel: 40 }), at(18, { pz: -6.5, bend: 7, gz: -11, gel: 12, faceUp: -4 }), at(21, { pz: -5, bend: 4, gz: -10.4, gel: 15 }), at(27, { pz: -0.6, bend: -6, gz: -8, gel: 23, faceUp: 4 }), at(34),
+] };
+export const CN_MOVES: Record<string, CnMove> = Object.fromEntries([STAND, STAND_HITCH, STAND_WIPE, RUN, TOWN_STAND, TOWN_WALK, TAP1, TAP2, TAP3, HOLD, ROLL, BIG_IN, BIG_1, BIG_2, BIG_3, BIG_GO, BIG_END, STRUCK_F, STRUCK_B, FALL, READY].map((m) => [m.name, m]));

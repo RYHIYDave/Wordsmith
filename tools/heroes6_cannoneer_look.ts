@@ -4,7 +4,7 @@
 import { writeFileSync } from 'node:fs';
 // @ts-ignore
 import { encodePng } from './png.mjs';
-import { CN_CANVAS, CN_SIDES, paintCannoneer } from '../src/art/heroes6/cannoneer';
+import { CN_CANVAS, CN_SIDES, GUN_LOOKS, paintCannoneer } from '../src/art/heroes6/cannoneer';
 import type { CnSide } from '../src/art/heroes6/cannoneer';
 import { poseCannoneer } from '../src/art/heroes6/cannoneer_rig';
 import { CN_MOVES, CN_REST } from '../src/art/heroes6/cannoneer_moves';
@@ -22,7 +22,7 @@ for (const r of rows) {
   for (const side of (sides === 'all' ? null : [sides.split(',')]) ?? [CN_SIDES]) {
     const row: Uint8ClampedArray[] = [];
     for (const sd of side) for (const f of list) {
-      const p = poseCannoneer(m, CN_REST, f), worn = (kegs === undefined ? 3 : Number(kegs)) - p.less, pic = paintCannoneer({ ...p, worn }, sd as CnSide), d = new Uint8ClampedArray(CW * CH * 4);
+      const p = poseCannoneer(m, CN_REST, f), worn = (kegs === undefined ? 3 : Number(kegs)) - p.less, pic = paintCannoneer({ ...p, worn, look: GUN_LOOKS[process.env.GUN ?? 'dockside'] }, sd as CnSide), d = new Uint8ClampedArray(CW * CH * 4);
       if (p.miss > 0.8) console.log(`HAND OFF BY ${p.miss.toFixed(1)}: ${key} ${f}`);
       for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
         const i = (y * CW + x) * 4, j = ((y + CY) * CN_CANVAS.w + x + CX) * 4, on = pic.px.d[j + 3] > 0;

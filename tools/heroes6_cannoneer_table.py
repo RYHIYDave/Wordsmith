@@ -1,0 +1,29 @@
+# THE CANNONEER'S TABLE for whoever builds his seat in the game, out of what is baked: docs/audit/2026-12-24/heroes6/cannoneer/BAKED.md
+import json, math, os
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); J = json.load(open(f'{R}/godot/assets/heroes/cannoneer_anew.json')); L = J['lists']; T = J['things']
+SPIN = {'front': 0, 'toward': -45, 'frontL': -90, 'sideL': -135, 'backL': 180, 'away': 135, 'back': 90, 'side': 45}; G = 2 / math.sqrt(3)
+def on(x, y, sd): a = math.radians(SPIN[sd]); X, Y = x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a); return f'{round(G * (X + Y))}, {round(G * .5 * (X - Y))}'
+WHAT = {'stand': 'in a fight, breathing', 'stand_hitch': 'habit, now and then: it slips, he heaves it up', 'stand_wipe': 'habit, now and then: gun on his shoulder, he wipes his brow', 'run': 'feet grip at 4.6 tiles a second', 'town_stand': 'gun on his shoulder', 'town_walk': 'feet grip at 4.6 tiles a second',
+ 'tap1': 'from the right', 'tap2': 'right round, from the left; begins as tap1 ends at its "next"', 'tap3': 'the leap; begins as tap2 ends at its "next"', 'hold': 'the keg; from picture 5 on his back shows ONE KEG LESS; it is in his hand up to picture 12, from 13 on the game draws `keg_lit`', 'roll': 'over in 9 pictures, 3 tiles; 4 more to stand up',
+ 'big_in': 'butt stamped at picture 6, ball in, first ramming: step one at its end (0.8 s)', 'big_1': 'second ramming, then step two; also loops', 'big_2': 'third ramming, with a jump, then step three; also loops', 'big_3': 'full: he holds it down, until let go or 4 s', 'big_go': 'the shot, and he is thrown; the game carries him back 1, 2, 3 tiles in pictures 4 to 13', 'big_end': 'up off his seat',
+ 'struck_f': 'from in front', 'struck_b': 'from behind', 'fall': 'sits, pats the gun, tips over; the last picture stays', 'ready': 'picked on his card (front only)', 'card': 'him on his card, as town_stand (front only)', 'doll': 'him in the bag, as stand (front only)'}
+o = ['# The Cannoneer as baked', '', 'Made by `tools/heroes6_cannoneer_bake.py`; this page by `tools/heroes6_cannoneer_table.py`. How to put a picture together, in thirty lines that work: `tools/heroes6_cannoneer_baked_look.py`.', '',
+ '## His lists', '', '`godot/assets/heroes/cannoneer_anew.json`, `lists`. Pictures count from 0.', '', '| list | pictures | a second | seconds | loop | the blow: picture (s) | next may begin: picture (s) | sheets | what |', '|---|---|---|---|---|---|---|---|---|']
+for k, e in L.items():
+    f = lambda v: '' if v is None else f'{v} ({v / e["fps"]:.2f})'
+    o.append(f"| {k} | {e['n']} | {e['fps']} | {e['n'] / e['fps']:.2f} | {'yes' if e['loop'] else ''} | {f(e['hit'])} | {f(e['chain'])} | {e['pack']}{', one a side' if e.get('by_side') else ''} | {WHAT[k]} |")
+o += ['', 'The last picture of a list played once is the first of what comes after it (`stand`; after `big_in`, `big_1`), so a tap is over in 0.73 s and `big_in` in 0.80.', 'Not made: `hold_on`, `hold_end` (the keg is one movement) and `big_walk` (he does not walk while he rams).', '', '## The gun\'s mouth, in picture dots from the point under his feet (x right, y down), in the picture of the blow', '', '| list | ' + ' | '.join(J['order']) + ' |', '|---' * 9 + '|']
+for k in ('tap1', 'tap2', 'tap3', 'big_go'): o.append(f"| {k} | " + ' | '.join('{0:g}, {1:g}'.format(*L[k]['sides'][s][L[k]['hit']][2][:2]) for s in J['order']) + ' |')
+o.append('| where the keg stands (`hold`) | ' + ' | '.join(on(27, 19, s) for s in J['order']) + ' |')
+o += ['', 'Every picture of every list carries its own mouth: `[x, y, wx, wy, before]`, `wx, wy` the way the gun points on the screen (1.15 long at most), `before` 1 where the mouth is nearer to us than he is: then lay the flash OVER him, else under.', '',
+ '## How to read the file', '', '- A picture is `[body, [keg, keg, keg], mouth]`. Body and keg are `[sheet, x, y, w, h, ox, oy]`: cut `w` by `h` at `x, y` from that sheet of the list\'s pack and lay it at the point under his feet plus `ox, oy`. A 0 is nothing.',
+ '- THE KEGS ON HIS BACK are laid over the body in their order: with two left, the first two; with none, none. Never the third without the first two.', '- Two picture dots are one of the game\'s, as with every hero (`density` 2). Eight true sides, none may be mirrored.',
+ '- ONE BYTE A DOT: the sheets are grey pictures, each dot the number of its colour in `colours` (`rrggbbaa`; number 0 is clear, the cyan edge is half clear). A shader as `heroes/demon_inks.gd` has reads them; there the clear comes from a second byte, here from the list.',
+ '- HIS GUNS: `looks`: `dockside` (plain), `drowned`, `redmaw`, `stormbell`. Each says which colour numbers change and to what. Same pictures, same shape.', '- `packs`: which sheets. Where a list has `by_side`, its pack is `<pack>_<side>`: load the side that is seen.', '',
+ '## What he throws and leaves (`things`), same colours', '', '| thing | pictures | a second | what |', '|---|---|---|---|']
+W = {'keg': 'standing, no fuse lit', 'keg_lit': '3 s of fuse', 'ball': 'of the tap', 'ball_big': 'of the big one', 'gun_icon': 'for the bag', 'gun_floor': 'lying on the floor', 'burst': 'where a tap lands, 1.6 tiles round', 'burst_keg': 'a keg going up, 1.6 tiles round', 'burst_big_1': '2 tiles round', 'burst_big_2': '3 tiles round', 'burst_big_3': '4 tiles round'}
+for k, e in T.items():
+    if k.startswith('flash') and not k.endswith('_front') or k.endswith('_back') : continue
+    nm = k.replace('_front', '_<side>') if k.startswith('flash') else k; w = 'at the mouth, laid at its place in the picture of the blow and left there as he goes back' if k.startswith('flash') else W[k]
+    o.append(f"| {nm} | {e['n']} | {'by `at`, seconds from the blow; the last number is its end' if 'at' in e else e['fps']} | {w} |")
+open(f'{R}/docs/audit/2026-12-24/heroes6/cannoneer/BAKED.md', 'w').write('\n'.join(o) + '\n'); print('\n'.join(o[6:46]))
