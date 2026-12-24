@@ -259,3 +259,26 @@ export function plate(down: boolean, own: readonly RGB[]): Thing {
   }
   return { w, h, ax: 32, ay: 18, d };
 }
+
+// ---- the songbird's pieces ----
+/** Its KEY: a winding key of brass, two broad ears, a square stem, standing on its edge against a stone chip of its own; its SPRING: a coil of blued steel sprung open. */
+export function birdPiece(which: 'key' | 'spring'): Thing {
+  const b = new Solid7(), brass = b.stuff({ ramp: GOLD, gain: 1.4, lift: 0.04, gloss: 0.92, shine: 1, whole: 2 }), steel = b.stuff({ ramp: ramp7('#121434', '#222a5a', '#3a4c86', '#5c7cb0', '#8cb0d0', '#c6e0ea', '#ffffff'), gain: 1.4, lift: 0.06, gloss: 0.9, shine: 1 });
+  if (which === 'key') {
+    const o: V3 = [0, 0, 6], x = norm([0.92, 0.3, 0.26] as V3), y = norm([-0.3, 0.3, 0.9] as V3), z = norm(cross(x, y)), at = (u: number, v: number, w = 0): V3 => add(o, add(mul(x, u), add(mul(y, v), mul(z, w))));
+    for (const s of [-1, 1]) {
+      // (an ear: a flat ring, its hole seen through)
+      const n = 10, ringOf = (r: number, w: number): V3[] => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return at(-6 + Math.cos(a) * r * 0.95, s * 5.4 + Math.sin(a) * r, w); });
+      b.loft(`ear${s}`, brass, [ringOf(2.1, -1.1), ringOf(5.2, -1.1), ringOf(5.2, 1.1), ringOf(2.1, 1.1), ringOf(2.1, -1.1)]);
+    }
+    b.block('hub', brass, at(-3.6, 0), mul(x, 2.6), mul(y, 2.2), mul(z, 1.6));
+    b.block('stem', brass, at(4.6, 0), mul(x, 7), mul(y, 1.3), mul(z, 1.3));
+    b.block('bit', brass, at(10.2, 0), mul(x, 1.7), mul(y, 2.1), mul(z, 2.1));
+  } else {
+    const turns = 3.2, n = 40, ps = Array.from({ length: n + 1 }, (_, i) => { const k = i / n, a = k * turns * Math.PI * 2, r = 6.6 - 1.6 * k; return { p: [-9 + 19 * k + Math.cos(a) * 0.6, Math.sin(a) * r, 7.4 + Math.cos(a) * r] as V3, x: 1.25, y: 1.25 }; });
+    b.loft('coil', steel, along(ps, [1, 0, 0], 5), { cap: [true, true] });
+    b.loft('end', steel, along([{ p: ps[n].p, x: 1.2, y: 1.2 }, { p: add(ps[n].p, [6, 3, 3]), x: 1.1, y: 1.1 }, { p: add(ps[n].p, [9, 4, 0]), x: 0.8, y: 0.8 }], [0, 0, 1], 5), { cap: [true, true] });
+  }
+  for (const t of b.tris) (t as { p: readonly [V3, V3, V3] }).p = t.p.map((q) => mul(q, 1.6)) as unknown as [V3, V3, V3];
+  return finish(b, 64, 50, 30, 35);
+}

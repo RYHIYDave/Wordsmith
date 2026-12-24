@@ -75,13 +75,27 @@ func _piece(p: Array, on: Node2D) -> Sprite2D:
 	return super(p, on)
 
 
-## (small enough to be there whole)
+## (small enough to be there whole, and in one picture: one thing to draw)
 func _stream(_now := false) -> void:
 	if _under.get_child_count() > 0:
 		return
-	for k in _blocks:
-		_block_in(k, _numbers(_path, _base, _blocks[k]["at"]))
-		_blocks[k]["node"].position += _off
+	var box := Rect2i()
+	var got := {}
+	for k: Vector2i in _blocks:
+		var i := _numbers(_path, _base, _blocks[k]["at"])
+		got[k] = i
+		var used := Rect2i(k * int(BLOCK), Vector2i(int(BLOCK), int(BLOCK)))
+		box = used if box.size == Vector2i.ZERO else box.merge(used)
+	var all := Image.create(box.size.x, box.size.y, false, Image.FORMAT_R8)
+	for k: Vector2i in got:
+		all.blit_rect(got[k], Rect2i(0, 0, int(BLOCK), int(BLOCK)), k * int(BLOCK) - box.position)
+	var s := Sprite2D.new()
+	s.texture = ImageTexture.create_from_image(all)
+	s.centered = false
+	s.position = Vector2(box.position) + _off
+	s.material = _ground_mat
+	_under.add_child(s)
+	_most = _blocks.size()
 
 
 func _make_flames() -> void:

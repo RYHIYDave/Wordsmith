@@ -132,7 +132,7 @@ const FULL = 3.6;
 export function layHall(): { movers: never[]; more: Record<string, unknown> } {
   A.roof(5.3);
   colours();
-  A.begin(HALL, SKIN, 0.6, undefined, (k, i, j) => (k > 6 && (j < 2 || i < 2) ? [FULL + 0.29 * Math.floor(noise(i * 0.7, j * 0.7, 5) * 3), true] : j > 12 && i < 7 && k > 4 ? [0.87, true] : [0.58, k > 2]));
+  A.begin(HALL, SKIN, 0.6, undefined, (k, i, j) => (k > 6 && (j < 2 || i < 2) ? [FULL + 0.29 * Math.floor(noise(i * 0.7, j * 0.7, 5) * 3), true] : j > 12 && i < 7 && k > 4 ? [0.87, true] : [0.29, true]));
   // the far walls: pilasters with the vault's broken ribs, barred mouths, hangings
   const rib = (face: 'x' | 'y', c: number, s: number): void => {
     const V = onFace(face, 2), out = 0.55 + 0.7 * h2(s, 7);

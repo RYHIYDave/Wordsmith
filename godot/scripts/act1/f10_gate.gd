@@ -48,6 +48,40 @@ const IN_FROM_EDGE := 0.6
 const STONE_R := 0.42
 
 
+## (THE MIST PAINTED ANEW, things_anew.gd THINGS_ANEW: long flat slabs in three tones that slide past one another, their ends torn in steps; no haze)
+const Things := preload("res://scripts/things_anew.gd")
+const SLABS := [Color(0.27, 0.26, 0.39), Color(0.36, 0.37, 0.48), Color(0.47, 0.5, 0.57), Color(0.6, 0.65, 0.65)]
+var _shapes: Array = []
+
+
+func _slabs() -> void:
+	if _shapes.is_empty():
+		for k in 20:
+			var r := func(i: int) -> float: return fposmod(sin(k * 12.9898 + i * 78.233) * 43758.5453, 1.0)
+			var half: float = 58.0 + 92.0 * r.call(1)
+			var rows: int = 3 + int(2.0 * r.call(2))
+			var left := PackedVector2Array()
+			var right := PackedVector2Array()
+			# (row by row, each eight dots high and pulled in by its own step)
+			for j in rows:
+				var e: float = absf(j - (rows - 1) / 2.0) / rows
+				var a: float = snappedf(half * (1.0 - e * 0.9) - 40.0 * r.call(3 + j), 4.0)
+				var b: float = snappedf(half * (1.0 - e * 0.9) - 40.0 * r.call(13 + j), 4.0)
+				left.append_array([Vector2(-a, j * 8.0), Vector2(-a, j * 8.0 + 8.0)])
+				right.append_array([Vector2(b, j * 8.0), Vector2(b, j * 8.0 + 8.0)])
+			right.reverse()
+			_shapes.append([left + right, r.call(30), r.call(31)])
+	for k in _shapes.size():
+		var u := float(k) / (_shapes.size() - 1)
+		var thick := clampf(u * 1.5, 0.0, 1.0)
+		# (from the last of the deck outward and up the screen, closer the further out)
+		var p := place.at(place.len - 3.6 + u * 6.4, (float(_shapes[k][1]) - 0.5) * place.half * 1.5)
+		var px := Vector2((p.x - p.y) * 32.0, (p.x + p.y) * 16.0) + Vector2(sin(_t * (0.16 + 0.1 * float(_shapes[k][2])) + k * 1.7) * 26.0, -8.0 - 14.0 * float(_shapes[k][2]))
+		draw_set_transform((px / 2.0).round() * 2.0, 0.0, Vector2.ONE)
+		draw_colored_polygon(_shapes[k][0], Color(SLABS[clampi(int(thick * 2.2 + float(_shapes[k][2]) * 1.6), 0, 3)], 0.5 if thick < 0.3 else 0.78 if thick < 0.65 else 0.94))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 static func on() -> bool:
 	return arg == 1 or (arg == -1 and F10_GATE)
 
@@ -281,6 +315,9 @@ func _process(dt: float) -> void:
 ## THE MIST over the causeway's far end, drifting: soft banks across it, thicker toward its end, where it takes the deck.
 func _draw() -> void:
 	if place == null:
+		return
+	if Things.THINGS_ANEW:
+		_slabs()
 		return
 	for k in 44:
 		var u := float(k) / 43.0

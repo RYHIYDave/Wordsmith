@@ -8,6 +8,7 @@
 ##   THE BRIDGE that has fallen away still swings. A bank of cloud goes by below. The wind is seen in what it carries: snow dust, now and then a feather.
 extends "res://scripts/solid_place.gd"
 
+const Things := preload("res://scripts/things_anew.gd")
 const PlacesAnew := preload("res://scripts/places_anew.gd")
 const Packed := preload("res://scripts/packed.gd")
 const HERE := "res://assets/ledge_anew/"
@@ -270,7 +271,49 @@ func _step_her(dt: float) -> void:
 		_bird.z = 0.0
 
 
+## (WHAT LIES ABOUT ON THE SLATE, things_anew.gd THINGS_ANEW: its crates, pots and chests had the slate's own tones and no ground under them. Their darks are
+## taken down and their lights up, a dark line runs down the side away from the light, and each stands in a shade of its own.)
+var _prop_mat: ShaderMaterial
+func _prop_shadow(m: Dictionary) -> void:
+	super(m)
+	if not Things.THINGS_ANEW or m["steps"].is_empty():
+		return
+	if _prop_mat == null:
+		_prop_mat = _mat(STANDS)
+		_prop_mat.shader.code = _prop_mat.shader.code.replace("under(at) ?", "shadowed(at, max(0.0, (deep - at.y) / 39.2)) ?").replace("	COLOR = vec4(texelFetch(tones, ivec2(n, ", """	vec2 px = TEXTURE_PIXEL_SIZE;
+	bool rim = texture(TEXTURE, UV + vec2(px.x, 0.0)).r < 0.002 || texture(TEXTURE, UV + vec2(0.0, px.y)).r < 0.002;
+	bool top = texture(TEXTURE, UV - vec2(0.0, px.y)).r < 0.002;
+	COLOR = vec4(texelFetch(tones, ivec2(n, """).replace("0).rgb, a);", """0).rgb, a);
+	float l = dot(COLOR.rgb, vec3(0.3, 0.59, 0.11));
+	COLOR.rgb = mix(vec3(0.075, 0.06, 0.16), COLOR.rgb * vec3(1.5, 1.32, 1.16), smoothstep(0.12, 0.52, l));
+	if (rim) COLOR.rgb = vec3(0.09, 0.08, 0.19); else if (top) COLOR.rgb = min(vec3(1.0), COLOR.rgb * 1.35 + 0.05);""")
+	for st in m["steps"]:
+		for s in st:
+			s.material = _prop_mat
+	var w: Vector2 = m["at"]
+	var lift: float = main.map.lift_at(w.x, w.y) if main != null and main.map != null else 0.0
+	var foot := Iso.to_screen(w.x, w.y) - Vector2(0, lift)
+	var pool := Polygon2D.new()
+	pool.polygon = PackedVector2Array([Vector2(-34, -2), Vector2(-26, -10), Vector2(-8, -14), Vector2(12, -12), Vector2(24, -4), Vector2(26, 4), Vector2(12, 12), Vector2(-10, 14), Vector2(-24, 8)])
+	pool.color = Color(0.11, 0.1, 0.24, 0.62)
+	pool.position = foot
+	_cast.add_child(pool)
+	_cast.move_child(pool, 0)
+	m["pool"] = pool
+
+
+func prop_broken(i: int) -> void:
+	super(i)
+	var m = _movers.get("prop%d" % i)
+	if m != null and m.get("pool") != null and is_instance_valid(m["pool"]):
+		m["pool"].queue_free()
+		m["pool"] = null
+
+
 func _process(dt: float) -> void:
+	if _prop_mat != null:
+		for k in ["win", "wide"]:
+			_prop_mat.set_shader_parameter(k, _stand_mat.get_shader_parameter(k))
 	if hero == null or not is_instance_valid(hero) or _under == null:
 		super(dt)
 		return

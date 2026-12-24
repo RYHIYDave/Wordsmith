@@ -1,6 +1,7 @@
 ## THE LAST OLD THINGS, LOOKED AT (`--only=lastthings --placesanew=all --shots=<dir> --phone=1266x585 --touch=1 [--thingsanew=0]`; `--floor=N`, or a list `--floors=1,6,19`):
 ## on each floor the fallen wordsmith where he lies, not searched and searched; gold in three sizes and the drop of life by him; a spike floor up, where it has one.
-## `--part=hall`: the first stronghold of a floor of 6 to 10: its hall, still, then its five waves played through, each beaten; then out.
+## `--part=little`: 2, the dead in irons and the turnkey in the hall of their cells; 7, the pots and crates on the slate; 10, the mist at the far gate; 12, the muffled
+## bell's rings; 19, the songbird's key and spring. `--part=hall`: the first stronghold of a floor of 6 to 10: its hall, still, then its five waves played through, each beaten; then out.
 extends "res://scripts/check_all_places.gd"
 
 var _said := 0
@@ -42,6 +43,9 @@ func _one(f: int) -> void:
 		M.sight.see_all()
 	if str(M._arg("part")) == "hall":
 		await _hall(f, tag)
+		return
+	if str(M._arg("part")) == "little":
+		await _little(f, tag)
 		return
 	_nobody()
 	var b = M.map.body
@@ -118,7 +122,7 @@ func _hall(f: int, tag: String) -> void:
 	var seen: Array = []
 	var most := 0
 	var t := 0.0
-	var pics := 0
+	var pics: Array = []
 	while not R.st[0]["won"] and t < 90.0:
 		var s: Dictionary = R.st[0]
 		if not seen.has(int(s["wave"])):
@@ -126,8 +130,8 @@ func _hall(f: int, tag: String) -> void:
 			t = 0.0
 		# (each wave stands for four seconds, then is beaten)
 		if t > 4.0:
-			if pics < 2 and int(s["wave"]) in [1, 4]:
-				pics += 1
+			if not pics.has(int(s["wave"])) and int(s["wave"]) in [1, 4]:
+				pics.append(int(s["wave"]))
 				_calm()
 				await _keep("hall_%02d_%s_wave%d" % [f, tag, int(s["wave"])])
 			for o in M._monsters.list.duplicate():
@@ -145,3 +149,75 @@ func _hall(f: int, tag: String) -> void:
 	await M._wait(2.0)
 	_line(R.inside == -1 and _h.world.distance_to(R._out_at(q)) < 1.0 and (M.prison_anew == null or M.prison_anew.is_processing()), "out again before the gate at %s" % str(_h.world))
 	await _keep("hall_%02d_%s_out" % [f, tag])
+
+
+func _stand_at(p: Vector2, secs: float) -> void:
+	_h.world = _m._free_near(p)
+	_h.face = Vector2(1, 0)
+	_h._place()
+	await _m._wait(secs)
+	_calm()
+
+
+func _little(f: int, tag: String) -> void:
+	var M = _m
+	match f:
+		2:
+			var who: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and m.art != null and m.art.name in ["irons8", "turnkey8"])
+			var names := {}
+			for m in who:
+				names[str(m.art.name)] = int(names.get(str(m.art.name), 0)) + 1
+			_line(names.size() == 2, "floor 2: %s; a picture %s" % [str(names), str(who[0].art.frame(1, 1, "idle", 0)["tex"].get_size()) if not who.is_empty() else ""])
+			_h.world = M._free_near(Vector2(45.5, 21.0))
+			_h._place()
+			M._monsters.set_process(false)
+			var k := 0
+			for kind in ["irons8", "turnkey8", "irons8", "irons8"]:
+				var got: Array = who.filter(func(m): return m.art.name == kind and not m.has_meta("put"))
+				if got.is_empty():
+					continue
+				var m = got[0]
+				m.set_meta("put", true)
+				m.world = M._free_near(_h.world + [Vector2(-2.4, 0.2), Vector2(2.4, -0.6), Vector2(-1.0, -1.2), Vector2(3.6, 1.0)][k])
+				m.position = Iso.to_screen(m.world.x, m.world.y)
+				m.visible = true
+				m.seen = true
+				m.process_mode = Node.PROCESS_MODE_DISABLED
+				for c in m.get_children():
+					if c is CanvasItem:
+						c.visible = true
+				var fr: Dictionary = m.art.frame([1, 0, 1, 0][k], [1, 1, 0, 1][k], ["idle", "walk", "attack", "walk"][k], [2, 2, 9, 4][k])
+				m._sprite.texture = fr["tex"]
+				m._sprite.offset = fr["offset"]
+				m._sprite.scale = Vector2.ONE * float(fr["scale"])
+				k += 1
+			await M._wait(1.0)
+			_calm()
+			await _keep("little_02_%s" % tag)
+		7:
+			_nobody()
+			await _stand_at(Vector2(160.5, 125.5), 2.0)
+			await _keep("little_07_%s" % tag)
+		10:
+			_nobody()
+			var G = M.map.f10gate
+			await _stand_at(G.at(5.5), 2.5)
+			_line(M.map.walkable(floori(_h.world.x), floori(_h.world.y)), "floor 10: he stands on the causeway at %s" % str(_h.world))
+			await _keep("little_10_%s" % tag)
+		12:
+			_nobody()
+			var B = M._monsters.bells
+			var plan: Dictionary = B.get("D", B).get("plan", {})
+			await _stand_at(Vector2(float(plan["muffled"]["x"]) + 2.6, float(plan["muffled"]["y"]) + 1.4), 3.0)
+			await _keep("little_12_%s" % tag)
+		19:
+			_nobody()
+			_h.world = M._free_near(Vector2(28.0, 65.0))
+			_h._place()
+			M.quest1620._thing("key", _h.world + Vector2(1.8, 0.2))
+			M.quest1620._thing("spring", _h.world + Vector2(0.2, 2.2))
+			M.quest1620.set_process(false)
+			await M._wait(2.0)
+			_calm()
+			await _keep("little_19_%s" % tag)
+			_line(M.quest1620._things.size() >= 2, "floor 19: the songbird's key and spring lie by him")

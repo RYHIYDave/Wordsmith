@@ -682,6 +682,19 @@ class _Rings extends Node2D:
 	func _ring(c: Vector2, r: float, col: Color, a: float) -> void:
 		if a <= 0.01:
 			return
+		if preload("res://scripts/things_anew.gd").THINGS_ANEW:
+			# (painted anew: the sound stands up in the dust as a torn ridge, a pale back and a dark foot, bare ground between)
+			var m := maxi(16, int(r * 26.0))
+			for i in m:
+				var h := fposmod(sin(i * 12.9898 + m * 4.1) * 43758.5453, 1.0)
+				if h < 0.3:
+					continue
+				var t := float(i) / m * TAU
+				var p := ((c + Vector2(cos(t) * r * 45.2, sin(t) * r * 22.6 + (h - 0.5) * 3.0)) / 2.0).round() * 2.0
+				var w := 4.0 + 2.0 * floorf(h * 4.0)
+				draw_rect(Rect2(p + Vector2(-w / 2.0, 0), Vector2(w, 2)), Color(0.07, 0.05, 0.13, a * 0.8))
+				draw_rect(Rect2(p + Vector2(-w / 2.0, -2.0 - 2.0 * floorf(h * 2.0)), Vector2(w - 2.0, 2)), Color(0.93, 0.87, 0.74, a))
+			return
 		var n := 48
 		var pts := PackedVector2Array()
 		for i in n + 1:

@@ -33,6 +33,13 @@ static func put(s: Sprite2D, key: String) -> void:
 	s.offset = -Vector2(p[4], p[5])
 
 
+## One of them as whoever draws for himself wants it: [the sheet, {rect, anchor}].
+static func pic(key: String) -> Array:
+	_ready_small()
+	var p: Array = _at[key]
+	return [_small, {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5])}]
+
+
 ## What lies on the floor, as loot.gd lays it: `pic` its key there.
 static func dress(s: Sprite2D, pic: String) -> void:
 	if pic == "orb":

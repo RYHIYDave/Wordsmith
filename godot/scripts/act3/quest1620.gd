@@ -22,6 +22,7 @@
 ## gives where there is none, a fully modded rare: tools/godot_loot.ts fullRares.)
 extends Node
 
+const Things := preload("res://scripts/things_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Loot := preload("res://scripts/loot.gd")
 const QuestLook := preload("res://scripts/quest_look.gd")
@@ -339,6 +340,11 @@ func _thing(what: String, at: Vector2) -> void:
 	var node := _Thing.new()
 	node.pic = main.loot.pics["quest:" + what]
 	node.sheet = main.loot.sheet
+	# (painted anew: things_anew.gd THINGS_ANEW)
+	if Things.THINGS_ANEW:
+		var got := Things.pic("bird:" + what)
+		node.pic = got[1]
+		node.sheet = got[0]
 	node.q = self
 	node.at = at
 	node.position = Iso.to_screen(at.x, at.y)

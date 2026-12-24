@@ -26,6 +26,7 @@ if (all || want.includes('small')) {
   for (const i of [0, 1] as const) { put(`body${i}`, L.fallen(i, false)); put(`body${i}:searched`, L.fallen(i, true)); }
   for (const i of [0, 1, 2] as const) put(`gold:${i}`, L.gold(i));
   for (let f = 0; f < 4; f++) put(`orb:${f}`, L.life(f));
+  for (const w of ['key', 'spring'] as const) put(`bird:${w}`, L.birdPiece(w));
   for (const f of [2, 6, 10, 19]) {
     const own = C.FLOOR_PAVING[f].split(' ').map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as [number, number, number]);
     for (const w of [0, 1]) { put(`hole${f}:${w}`, L.holes(!!w, own)); put(`plate${f}:${w}`, L.plate(!!w, own)); }
