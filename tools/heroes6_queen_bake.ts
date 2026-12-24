@@ -7,7 +7,8 @@
 import { mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 // @ts-ignore
 import { crc32, deflateSync, gunzipSync, gzipSync } from 'node:zlib';
-import { SIDES } from '../src/art/heroes6/necromancer';
+import { SIDES as TURNED } from '../src/art/heroes6/necromancer';
+import type { WuSide } from '../src/art/warrior_up';
 import type { ScytheLook } from '../src/art/heroes6/necromancer';
 import { CROWN, CROWN_LIT, paintQueenWheel } from '../src/art/heroes6/necromancer_queen';
 import { QUEEN_MOVES as MOVES, paintQueenMove as paintMove, queenPose as poseOf } from '../src/art/heroes6/necromancer_queen_moves';
@@ -17,6 +18,9 @@ import { paintWithoutCanvas } from '../tests/helpers';
 declare const process: { argv: string[] };
 declare const Buffer: any;
 
+/** The sides in the order the GAME counts them (godot/scripts/baked_hero.gd SIDES), which is not the order she is turned round in. */
+const SIDES: readonly WuSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
+if (SIDES.some((s) => !TURNED.includes(s))) throw new Error('a side she has not');
 const DIR = 'godot/assets/heroes/', LOOKS = ['plain', 'thorn', 'moon', 'spine'], RIM = [34, 208, 224], EDGE = [28, 128, 146];
 /** A LIST: which picture of which move stands at each place (thirty a second). `keep`: only every so many-th picture is painted, the ones between show it again. */
 interface List { name: string; pack: string; at: (readonly [string, number])[]; loop?: number; hit?: number; next?: number; more?: Record<string, number> }

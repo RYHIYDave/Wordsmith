@@ -6,6 +6,12 @@ extends "res://scripts/film_twelve.gd"
 var _shown := []
 
 
+func _init() -> void:
+	super()
+	# (they come from the lower left, so that her face is seen as she meets them)
+	side = Vector2(-0.3, 0.95).normalized()
+
+
 ## (the phone's own signs stay: only what a check hangs over the monsters is gone)
 func _still() -> void:
 	super()
@@ -31,6 +37,12 @@ func run(main, hero, d: String) -> void:
 		if is_instance_valid(m):
 			M._monsters.list.erase(m)
 			m.queue_free()
+	preload("res://scripts/hud.gd").filmed = true
+	if M._arg("spots") != "":
+		h.unhurt = true
+		M.get_tree().process_frame.connect(_still)
+		await _look_round(int(M._arg("spots")))
+		return
 	var room := _place()
 	var layer := CanvasLayer.new()
 	layer.layer = 120
@@ -53,6 +65,8 @@ func run(main, hero, d: String) -> void:
 	h._place()
 	h._turn(side)
 	h.unhurt = true
+	# (the stick would hold her still)
+	M._touch.set_process(false)
 	await M._wait(6.0)
 	for n in M.get_children():
 		if n is CanvasLayer and n.layer < 120 and n.visible:
@@ -71,14 +85,14 @@ func run(main, hero, d: String) -> void:
 	await _play(4.6, func(t: float) -> void: h.auto_dir = side.rotated(t / 4.6 * TAU))
 	h.auto_dir = Vector2.ZERO
 	h._turn(side)
-	_wave([[4.6, -0.3], [5.2, 0.5], [6.0, -0.4], [6.6, 0.4], [7.4, -0.2], [8.0, 0.5]], 3.2)
+	_wave([[4.4, -0.5], [4.4, 0.5], [6.1, -0.5], [6.1, 0.5], [7.8, -0.5], [7.8, 0.5]], 2.5)
 	await _play(0.9)
 	told.call("reaps")
+	# (two for each of the three, one pair behind the other; the attack held down, as a thumb would)
 	await _play(2.9, func(t: float) -> void:
-		var in_ := fmod(t, 0.78)
-		if in_ < 0.06 and t < 2.3:
+		if not h.auto_attack:
 			_to_near()
-		h.auto_attack = t < 2.3 and in_ > 0.06 and in_ < 0.2)
+		h.auto_attack = t < 2.1)
 	h.auto_attack = false
 	told.call("dead %d" % h.kit.dead.size())
 	h._turn(side)
@@ -98,11 +112,14 @@ func run(main, hero, d: String) -> void:
 		for k in 3:
 			h.kit.raise_at(h.world - side * 0.9 + side.orthogonal() * (k - 1.0))
 		if (one[1] as Array).size() == 1:
-			_kinds = ["brute"]
+			_kinds = [M._arg("big") if M._arg("big") != "" else "qgolem"]
 		h._turn(side)
 		_wave(one[1], 0.8)
 		await _play(0.5)
 		told.call(one[0])
+		# (the film does not wait out the great move's wait)
+		h.kit.charges[2] = 1
+		h.kit.cd[2] = 0.0
 		h.aim_hold.start(side, "test")
 		await _play(2.6, func(_t: float) -> void:
 			if h.big.held():
