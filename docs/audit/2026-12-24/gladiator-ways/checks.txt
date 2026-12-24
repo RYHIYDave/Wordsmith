@@ -1,0 +1,32 @@
+FORCE CARD, THE BODY ALONE: the Gladiator: the Long Cut let go: HEAVY: PASS (16 of 16); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: the Finish, the one cut: HEAVY: PASS (16 of 16); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: the lunge flat out: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: from over his left shoulder down through: HEAVY: PASS (16 of 16); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: once round on one heel: HEAVY: PASS (16 of 16); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: the Finish, his turns under the sword (to the catch; the tearing out after it is a blow of its own): HEAVY: PASS (16 of 16); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: right and left, crossed: QUICK: PASS (16 of 16); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: both torn open at once: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
+FORCE CARD, THE BODY ALONE: the Gladiator: a leap with one turn: QUICK: PASS (16 of 16); at the line: 0; exceptions: 0
+one:rest (1): clean
+one:tap1 (20): foot R slides 14:1.9 15:2.3 16:2.4 17:2.3 18:1.9
+one:tap2 (26): clean
+one:tap3 (34): foot L slides 7:8.1 8:2.3
+one:hold (43): elbowR jumps 5:10.1 6:10.2 | elbowL jumps 14:6.9 | foot R slides 17:2.5 18:3.1 19:3.0 20:2.3
+one:big_1 (2): clean
+one:big_2 (2): clean
+one:big_3 (2): clean
+one:big_go (30): foot L slides 7:2.0 8:2.2 20:1.9 21:2.1 22:2.2 23:2.3 24:2.2 25:2.1 | foot R slides 8:3.0
+two:rest (1): clean
+two:tap1 (14): clean
+two:tap2 (16): blade head 4:6.3
+two:tap3 (22): kneeL jumps 8:13.7 | elbowR jumps 16:5.0
+two:hold (60): foot L slides 17:4.7 43:4.1
+two:big_1 (2): clean
+two:big_2 (2): clean
+two:big_3 (2): clean
+two:up (7): clean
+two:cut (9): clean
+two:leap (9): clean
+two:home (12): kneeL jumps 1:6.7 2:6.7 3:6.7 4:6.6
+GLADIATOR CHECK: 21 moves, 337 pictures, 32 faults
+Sword and shield, 663 pictures (every list, three sides, every third picture), before and after: 663 3086d709092696e1a67b | 663 3086d709092696e1a67b
