@@ -404,7 +404,8 @@ func _frame() -> void:
 		M.loot.points = 0
 		for d in M.loot._drops:
 			if is_instance_valid(d["node"]):
-				d["node"].visible = false
+				d["node"].queue_free()
+		M.loot._drops.clear()
 	if M._arg("frames") != "":
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.95)
@@ -526,6 +527,13 @@ func _play(hands: String) -> void:
 		if best != Vector2.ZERO:
 			_go(best)
 			return
+	# (while he puts the dead on, or gives the hall his heart, nothing reaches him: the hero keeps clear and looks)
+	if _film() and boss.h2.act != null and boss.h2.act["id"] in ["puts", "gives"]:
+		if p.distance_to(boss.world) < 3.0:
+			_go(p - boss.world)
+		else:
+			h._turn((boss.world - p).normalized())
+		return
 	# (in a film he knows the trick: he stops hitting as he sinks, and runs for the body that gets up)
 	if _film() and boss.h2.act != null and boss.h2.act["id"] == "sink" and boss.h2.act["t"] > 0.12 and boss.h2.act["t"] < 0.5:
 		return

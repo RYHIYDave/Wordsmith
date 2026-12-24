@@ -33,9 +33,9 @@ const BIDS := 0.8
 const CRACK := 8.0
 const CRACK_PACE := 10.0
 ## What each does, a share of his own blow (his profile's `hit` on top: boss_fear.gd).
-const DMG := {"arm": 0.62, "burst": 0.56, "rib": 0.66, "slap": 0.66, "crack": 0.5, "ring": 0.5, "clench": 0.72, "hand": 0.42, "swims": 0.6, "beat": 0.62, "bite": 0.74}
+const DMG := {"arm": 0.62, "burst": 0.56, "rib": 0.66, "slap": 0.62, "crack": 0.5, "ring": 0.5, "clench": 0.72, "hand": 0.42, "swims": 0.6, "beat": 0.62, "bite": 0.74}
 ## How much of a blow reaches him, by what he is at.
-const THROUGH := {"arm": 0.25, "lies": 0.42, "onback": 0.98, "reel": 0.86, "act2": 0.2, "falls": 0.64, "act3": 0.36, "stuck": 0.58, "doubled": 0.64, "heart": 0.48}
+const THROUGH := {"arm": 0.23, "lies": 0.38, "onback": 0.86, "reel": 0.76, "act2": 0.2, "falls": 0.6, "act3": 0.32, "stuck": 0.52, "doubled": 0.56, "heart": 0.43}
 
 var phase := 0
 var fx = null
@@ -281,6 +281,8 @@ func step(m, dt: float, hero) -> void:
 	if phase >= 3:
 		_hall(m, dt, hero)
 	_draw_things(m, hero)
+	if phase == 2 and not str(m._list).begins_with("walk"):
+		_quarter(m)
 	if not under:
 		fx.lights.append({"at": m.world, "r": 190.0 if phase == 2 else 160.0, "col": Color("ff6a5a"), "k": 0.9})
 	fx.end(dt)
@@ -354,6 +356,15 @@ func _face(m, to: Vector2) -> void:
 ## The way his picture shows him facing, and his left of it.
 func way(m) -> Vector2:
 	return Vector2.from_angle(roundf(m.face.angle() / (PI / 4.0)) * PI / 4.0)
+
+
+## ON TWO HANDS he stands and strikes turned a quarter toward us, never quite sideways: there the nearer arm would hide his hood.
+func _quarter(m) -> void:
+	var k := posmod(roundi(m.face.angle() / (PI / 4.0)), 8)
+	if k == 7:
+		m.face = Vector2.from_angle(-0.36)
+	elif k == 3:
+		m.face = Vector2.from_angle(PI / 2.0 + 0.36)
 
 
 static func left(f: Vector2) -> Vector2:
@@ -634,11 +645,11 @@ func _run(m, dt: float, hero) -> void:
 	var to: Vector2 = hero.world - m.world
 	match A["id"]:
 		"arm":
-			if t1 < 0.44:
+			if t1 < 0.52:
 				_face(m, to + hv * 0.3 if (to + hv * 0.3).length() > 0.5 else to)
 			var L := 2.75 * (0.62 + 0.38 * clampf(fat, 0.36, 1.0))
-			if at.call(0.36):
-				fx.shade(m.world + way(m) * 0.7, m.world + way(m) * (L - 0.5), 0.72, 0.42, 0.5)
+			if at.call(0.52):
+				fx.shade(m.world + way(m) * 0.7, m.world + way(m) * (L - 0.5), 0.8, 0.28, 0.36)
 			if at.call(ARM_HIT):
 				snd("arm_blow")
 				fx.hole(m.world + f * (L - 0.75), 0.85)
@@ -1185,11 +1196,13 @@ func _below(m, dt: float, hero) -> void:
 		if u >= 1.0:
 			_comes_up(m, hero)
 		return
-	if m._cd > 0.0 or not beats.is_empty() or bite.get("t", -1.0) >= 0.0 and bite["t"] < 1.2:
+	if m._cd > 0.0 or (not beats.is_empty() and (int(beats["n"]) < 1 or float(beats["t"]) < 0.9)) or bite.get("t", -1.0) >= 0.0 and bite["t"] < 1.2:
 		return
 	var big := ""
 	if row >= 1:
-		if great["bite"] <= 0.0 and bite.is_empty():
+		if not beats.is_empty():
+			big = ""
+		elif great["bite"] <= 0.0 and bite.is_empty():
 			big = "bite"
 		elif great["beat"] <= 0.0 and bite.is_empty():
 			big = "beat"
@@ -1274,7 +1287,7 @@ func _hall(m, dt: float, hero) -> void:
 				beats["hit"] = true
 				strike(m, hero, "beat")
 				hero.kick(4.0)
-		if t >= 2.5:
+		if t >= 2.0:
 			beats["n"] += 1
 			beats["t"] = -0.3
 			if beats["n"] >= 3:
@@ -1451,11 +1464,14 @@ func died(m) -> void:
 	end.high = heart_at.z
 	end.from = Vector2(heart_at.x, heart_at.y)
 	end.to = end.from
-	# (it falls clear of him: behind him as he is seen, never over him)
+	# (it falls clear of him: to the side of him it hangs on, as he is seen, and a little behind; never over him, nor behind his staff)
 	if end.from.distance_to(m.world) < 3.4:
-		end.to = m.world + Vector2(-2.5, -1.7)
-		if not _open(end.to, 0.4):
-			end.to = m.world + Vector2(-1.7, -2.5)
+		var o: Vector2 = end.from - m.world
+		var sd: float = 1.0 if o.x - o.y >= 0.0 else -1.0
+		for q in [Vector2(1.9 * sd - 0.5, -1.9 * sd - 0.5), Vector2(-1.9 * sd - 0.5, 1.9 * sd - 0.5)]:
+			if _open(m.world + q, 0.4):
+				end.to = m.world + q
+				break
 	m.mgr.perils.add_child(end)
 
 
