@@ -9,6 +9,8 @@ import type { V3 } from '../src/art/skeleton';
 import { paintWithoutCanvas } from '../tests/helpers';
 paintWithoutCanvas();
 MM_HAT.only = true;
+/** How broad the staff is at its head (half): her own stone's, or HEAD=4.6 for the broadest of the other six (the crook's hook, Ebb's horns). */
+const HEAD = Number(process.env.HEAD ?? 1.8);
 const B = MM_BODY, names = process.argv.slice(2), want = names.length ? names : Object.keys(MM_MOVES);
 const near = (p: V3, a: V3, b: V3): [number, number] => { const d = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), d) / (dot(d, d) || 1))); return [len(sub(p, lerp3(a, b, t))), t]; };
 let bad = 0, seen = 0;
@@ -23,7 +25,7 @@ for (const name of want) {
     const hat = MM_HAT.of as unknown as MmHat, foot = add(s.handR, mul(s.point, loose.slide - STAFF_DOWN)), tip = add(s.handR, mul(s.point, STAFF_UP + loose.slide + 6));
     const trunk = trunkOf(B, s);
     for (let k = 0; k <= 80; k++) {
-      const p = lerp3(foot, tip, k / 80), r = k < 72 ? 1 : 1.8;
+      const p = lerp3(foot, tip, k / 80), r = k < 72 ? 1 : HEAD;
       if (p[2] < r * 0.6) say('staff under the floor', r * 0.6 - p[2], f);
       const [d1, t1] = near(p, hat.c, hat.bend), w1 = hat.foot * (1 - t1 * 0.62) + r * 0.7; if (d1 < w1) say('staff in the hat', w1 - d1, f);
       const [d2, t2] = near(p, hat.bend, hat.tip), w2 = 1.9 * (1 - t2 * 0.7) + r * 0.7; if (d2 < w2) say('staff in the hat', w2 - d2, f);

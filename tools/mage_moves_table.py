@@ -37,6 +37,10 @@ In the file, for the taps, hold and the beam: `lists.<name>.tip[side][picture]` 
 print('| list | picture | ' + ' | '.join(SIDES) + ' |\n|---|---|' + '---|' * 8)
 f = lambda v: f'{v[0]:g}, {v[1]:g}'
 for n, i in (('tap1', 5), ('tap2', 5), ('tap3', 5), ('hold', 8), ('big_on', 0), ('big_on', 44), ('big_walk', 0)): print(f"| {n}{', palm' if n == 'hold' else ''} | {i} | " + ' | '.join(f(L[n]['palm' if n == 'hold' else 'tip'][s][i]) for s in range(8)) + ' |')
+print('\n### Where the beam starts\n\nThe stone in EVERY picture of `big_on` and `big_walk`, x, y as above (the same numbers are in the file).\n')
+for n in ('big_on', 'big_walk'):
+    print(f'\n| {n} | ' + ' | '.join(SIDES) + ' |\n|---|' + '---|' * 8)
+    for i in range(L[n]['n']): print(f'| {i} | ' + ' | '.join(f(L[n]['tip'][s][i]) for s in range(8)) + ' |')
 print('''
 `paths` in `mage_moves.json`: the way of hand, stone and neck through each tap's blow, eight times a picture, in the form `tools/swing_paths.ts` (art/attacks-anew-2) writes; tap2 is a thrust. The torn streak of light behind the stone IS in the tap pictures, as it is in today's Wave: if the attack kit lays a sheet there, look whether it is then too much.
 

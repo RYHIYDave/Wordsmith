@@ -25,7 +25,7 @@ import { STAFF_UP } from '../src/art/moves3';
 import { add, mul } from '../src/art/skeleton';
 import { WU_SPIN } from '../src/art/warrior_up';
 import { paintWithoutCanvas } from '../tests/helpers';
-declare const process: { argv: string[] };
+declare const process: { argv: string[]; env: Record<string, string | undefined> };
 declare const Buffer: any;
 const DIR = 'godot/assets/heroes/', SIDES: MuSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
 interface List { name: string; m: MageMove; n: number; pack: string; thin?: number; hit?: number; next?: number; loop?: number; streak?: boolean; town?: boolean; no: number }
@@ -57,7 +57,11 @@ paintWithoutCanvas();
 if (mode === 'paint') {
   const nth = Number(a1), side = SIDES[nth], skin = group === 'mage' ? undefined : group === 'mage-bare' ? null : STAFF_SKIN_OF[group.slice(5) as keyof typeof STAFF_SKIN_OF], colours: string[] = [], at = new Map<string, number>(), pics: Pic[] = [];
   mkdirSync(a2, { recursive: true });
+  // (ONLY=hold,roll: those lists painted again, the others kept as they were painted into the same folder)
+  const only = process.env.ONLY ? process.env.ONLY.split(',') : null, old = only ? (JSON.parse(gunzipSync(readFileSync(`${a2}/${group}.${nth}.gz`)).toString()) as Side) : null;
+  if (old) old.colours.forEach((c, i) => { at.set(c, i); colours.push(c); });
   ALL.forEach((l, li) => {
+    if (old && only && !only.includes(l.name)) { pics.push(...old.pics.filter((p) => p.l === li)); return; }
     for (let i = 0; i < l.n; i++) {
       if (seen(l, i) !== i) continue;
       const f = mmFrame(l.m, i / l.m.fps, side, skin, !l.streak), W = f.px.w, H = f.px.h, out = mageAt(l.m, i / l.m.fps).q.out;

@@ -267,6 +267,8 @@ export const orb = move('orb', [
   at(2.4, { ...GUARD, ...FL(8, 1, 0, 0, 12, 10), px: 1, pz: -5, yaw: -8, twist: 4, pitch: 4, bend: 6, faceTurn: 10, faceUp: 4, draw: 2.8, gale: 0.4, orb: 0.12, pull: 0.3 }, H(15, -11, 32, 46, 46, -10), F(25, 2, 44)),
   // (and drags it out, leaning away from it with all she has: the staff bends over after it)
   at(4.6, DRAG, { px: -5, py: 3, pz: -10, yaw: 36, twist: 26, bend: 0, pitch: -16, side: -14, faceTurn: 30, faceUp: 4, orb: 0.6, pull: 1 }, H(17, -6, 33, 40, 50, -5), F(5, 24, 37, -6)),
+  // (0.3 of a tile wider to her staff's side as it goes by behind her: from in front her hat would hide it)
+  at(5.5, DRAG, { px: -12, py: 3.5, pz: -13, yaw: 58, twist: 36, bend: 7, pitch: -9, side: -13, faceTurn: 28, orb: 0.85, pull: 0.95 }, H(15, -4, 33, 38, 46, -5), F(-24, 7, 32, -6)),
   at(6.5, DRAG, { orb: 1, pull: 0.85 }, H(12, -2, 33, 36, 42, -5), F(-43, 11, 21, -6)),
   at(7, DRAG, { px: -18, yaw: 74, orb: 1.05, pull: 0.4 }, H(12, -3, 33, 30, 36, -5), F(-46, 7, 19, -6)),
   at(7.5, SHOVE, { ...FL(22, 2, 6, 0, 10, 10), ...PR(-14, -7, 44, -28, -18), px: 6, pz: -12, yaw: 20, twist: 12, pitch: 6, orb: 1.05, gale: 1 }, H(13, -22, 40, -70, 76, 6), F(14, 32, 34, 0)),
