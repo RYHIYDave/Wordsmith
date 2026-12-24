@@ -4,11 +4,11 @@
 // NOW: ITS FRONT STANDS UP. A third of it is reared like a snake's, a broad flat head on it with two hooked fangs as long as the head; behind, plates
 // like slates on a roof, each lying over the next, widest in the middle, dusky plum with a pale hind edge; one great bent leg a side to each plate,
 // old rust, sharp; two long trailing legs for a tail. (Before: a tube of even rings on a comb of small legs.)
-import { Body, steps, X, sized, add, bent, clamp, dir, hash, keyed, lerp, mix3, mul, norm, plate, puff, cross, smooth, sub, tipped } from './mountain2_solid';
+import { Body, settled, steps, X, sized, add, bent, clamp, dir, hash, keyed, lerp, mix3, mul, norm, plate, puff, cross, smooth, sub, tipped } from './mountain2_solid';
 import type { Clip, Fr, Pose, V3 } from './mountain2_solid';
 
 /** How large it stands: as long as the one before. */
-export const SIZE = 0.9;
+export const SIZE = 0.89;
 const N = 9, LONG = 10.6;
 const REST: Pose = { x: 0, up: 0, rear: 1, bow: 0, turn: 0, gape: 0.35, wave: 0, amp: 1, run: 0, ph: 0, curl: 0, coil: 0, low: 0, eyes: 1, nod: 0, back: 0, dust: -1, air: 0, limp: 0, spark: -1 };
 /** Half its width, plate by plate from the head back. */
@@ -126,5 +126,5 @@ export const CRAWLER: Record<string, Clip> = {
   attack: { frames: 37, fps: 30, draw: of(attack), hold: steps([0, 4], [8, 1], [13, 3]) }, die: { frames: 31, fps: 30, draw: over(die), hold: steps([0, 3], [14, 8]) },
   reel: { frames: 13, fps: 30, draw: of(reel), hold: steps([0, 1], [2, 3]) }, leap: { frames: 40, fps: 30, draw: of(leap), hold: steps([0, 4], [12, 2], [20, 1], [23, 3]) },
   climb: { frames: 40, fps: 30, draw: of(climb), hold: steps([0, 4], [12, 2], [20, 1], [23, 5]) }, attackStay: { frames: 37, fps: 30, draw: of(attackStay), hold: steps([0, 4], [8, 1], [13, 5]) },
-  doze: { frames: 1, fps: 1, draw: () => sized(build(SLEEP), SIZE) }, wake: { frames: 13, fps: 30, draw: of(wake), hold: steps([0, 3]) }, fly: { frames: 22, fps: 30, draw: over(fly), hold: steps([0, 3], [10, 12]) },
+  doze: { frames: 1, fps: 1, draw: () => sized(build(SLEEP), SIZE) }, wake: { frames: 13, fps: 30, draw: of(wake), hold: steps([0, 3]) }, fly: { frames: 22, fps: 30, draw: over(fly), hold: settled(14, 21, [0, 3], [10, 4]) },
 };

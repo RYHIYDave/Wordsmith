@@ -4,7 +4,7 @@
 // NOW: WHAT THE MASONS LEFT, STOOD UP. Its outline is a gate of cut stones: one long lintel for its shoulders, with the row of wedge holes it was split
 // along, a second block lying crooked on it; two arms that hang from the lintel's ends and grow downward into square blocks for fists; a small head
 // thrust out under the lintel; short thick legs. Black joints between, the rune's fire in them.
-import { Body, steps, TILE, WORLD, X, add, along, at, bent, chips, hash, hewn, keyed, lerp, limb, mix3, plate, puff, sized, smooth, sub, tipped, turned } from './mountain2_solid';
+import { Body, settled, steps, TILE, WORLD, X, add, along, at, bent, chips, hash, hewn, keyed, lerp, limb, mix3, plate, puff, sized, smooth, sub, tipped, turned } from './mountain2_solid';
 import type { Clip, Fr, M, Pose, V3 } from './mountain2_solid';
 
 const REST: Pose = { x: 0, h: 30, lean: 12, roll: 0, twist: 0, nod: 0, look: 0, lf: 31, ll: 29, lu: 40, rf: 26, rl: -30, ru: 35, elb: 1, af: 4, al: 12, au: 0, bf: -3, bl: -12, bu: 0, glow: 0.55, eyes: 1, bo: 0, bx: 0, by: 0, bz: 0, br: 0, dust: -1, blow: -1, fall: -1, fold: 0 };
@@ -147,10 +147,10 @@ export const GOLEM_POSES = { idle, slam, roll };
 export const GOLEM: Record<string, Clip> = {
   idle: { frames: 16, fps: 8, draw: of(idle), hold: steps([0, 6]) }, walk: { frames: 12, fps: 8, draw: of(walk), hold: steps([0, 2]) },
   attack: { frames: 61, fps: 30, draw: of(slam), hold: steps([0, 4], [12, 15], [27, 1], [30, 5], [40, 10]) },
-  die: { frames: 27, fps: 20, draw: of(die), hold: steps([0, 3], [6, 4], [14, 13]) }, reel: { frames: 10, fps: 30, draw: of(reel), hold: steps([0, 2], [2, 7]) },
+  die: { frames: 27, fps: 20, draw: of(die), hold: settled(18, 26, [0, 6], [6, 4]) }, reel: { frames: 10, fps: 30, draw: of(reel), hold: steps([0, 2], [2, 7]) },
   setOff: { frames: 19, fps: 30, draw: of(setOff), hold: steps([0, 10]) }, halt: { frames: 19, fps: 30, draw: of(halt), hold: steps([0, 10]) },
   throw: { frames: 82, fps: 30, draw: of(roll), hold: steps([0, 6], [12, 1], [14, 6], [26, 19], [45, 1], [49, 1], [50, 12], [62, 10]) },
   rolling: { frames: 12, fps: 26.197812521451517, draw: (f) => { const o = new Body(); boulder(o, turned(WORLD, [0, 0, BOULDER], f * 30, 12, 20)); return o; }, hold: steps([0, 3]) },
   doze: { frames: 1, fps: 1, draw: () => sized(build(HEAP), SIZE) }, wake: { frames: 13, fps: 30, draw: of(wake), hold: steps([0, 6]) },
-  fly: { frames: 24, fps: 20, draw: (f) => { const q = thrown(f), k = Math.min(1, f / 7); return sized(tipped(build(q), 0, 34, 0, f < 7 ? 16 * Math.sin(Math.PI * k) : 0, -84 * k), SIZE); }, hold: steps([0, 3], [8, 16]) },
+  fly: { frames: 24, fps: 20, draw: (f) => { const q = thrown(f), k = Math.min(1, f / 7); return sized(tipped(build(q), 0, 34, 0, f < 7 ? 16 * Math.sin(Math.PI * k) : 0, -84 * k), SIZE); }, hold: settled(8, 23, [0, 3]) },
 };

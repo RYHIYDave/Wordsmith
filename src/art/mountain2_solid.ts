@@ -142,3 +142,5 @@ export function sized(o: Body, k: number): Body {
 }
 /** Which of its pictures each frame of a list shows: from a frame on, each held so long: [from, held], ... (The blow's own frame begins a stretch, or stands in one of 1.) */
 export const steps = (...K: readonly (readonly [number, number])[]) => (f: number): number => { let k = K[0]; for (const q of K) if (f >= q[0]) k = q; return k[0] + Math.floor((f - k[0]) / k[1]) * k[1]; };
+/** The same, and from `at` on its last picture `last`: come to rest. */
+export const settled = (at: number, last: number, ...K: readonly (readonly [number, number])[]) => (f: number): number => (f >= at ? last : steps(...K)(f));

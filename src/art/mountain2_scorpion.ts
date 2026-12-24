@@ -3,7 +3,7 @@
 // NOW: A SHIELD, A HOOK AND A HAMMER. Low and broad, its back one wide plate of the canyon's red rock; its left claw a crusher as big as its
 // body, carried before it like a shield, its right one long and thin; behind them the tail stands up, each joint heavier than the last, and the sting
 // hangs over all of it, the one thing in it that glows. (Before: a small thing of even orange beads.)
-import { Body, steps, WORLD, X, add, along, at, bent, chips, hash, keyed, lerp, mix3, mul, norm, plate, puff, smooth, sub, tipped, turned } from './mountain2_solid';
+import { Body, settled, steps, WORLD, X, add, along, at, bent, chips, hash, keyed, lerp, mix3, mul, norm, plate, puff, smooth, sub, tipped, turned } from './mountain2_solid';
 import type { Clip, Fr, Pose, V3 } from './mountain2_solid';
 
 const REST: Pose = { x: 0, h: 9.5, pitch: -3, roll: 0, twist: 0, t0: 128, tb: 30, sw: 0, lf: 27, ll: 14, lu: 11, lo: 0.5, rf: 29, rl: -13, ru: 10, ro: 0.5, run: 0, ph: 0, wide: 1, glow: 0.7, eyes: 1, limp: 0, spit: -1, clap: -1, dust: -1 };
@@ -102,7 +102,7 @@ export const SCORPION_POSES = { idle, snap, spit };
 export const SCORPION: Record<string, Clip> = {
   idle: { frames: 16, fps: 10, draw: of(idle), hold: steps([0, 2]) }, walk: { frames: 8, fps: 16, draw: of(walk) },
   attack: { frames: 31, fps: 30, draw: (f) => { const q = snap(f); return build(f > 9 && f < 15 ? { ...q, lo: q.lo + (f % 2 ? 0.1 : 0) } : q); }, hold: steps([0, 3], [9, 2], [14, 1], [23, 4]) },
-  die: { frames: 34, fps: 30, draw: over(die), hold: steps([0, 2], [12, 11]) }, reel: { frames: 15, fps: 30, draw: of(reel), hold: steps([0, 1], [2, 3]) },
+  die: { frames: 34, fps: 30, draw: over(die), hold: settled(24, 33, [0, 2], [12, 12]) }, reel: { frames: 15, fps: 30, draw: of(reel), hold: steps([0, 1], [2, 3]) },
   spit: { frames: 49, fps: 30, draw: of(spit), hold: steps([0, 4], [23, 1], [31, 6]) }, glob: { frames: 6, fps: 18, draw: glob },
   doze: { frames: 1, fps: 1, draw: () => build(SLEEP) }, wake: { frames: 13, fps: 30, draw: of(wake), hold: steps([0, 2]) }, fly: { frames: 24, fps: 30, draw: over(fly), hold: steps([0, 2], [10, 5]) },
 };

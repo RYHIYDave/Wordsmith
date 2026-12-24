@@ -3,6 +3,7 @@
 ##   --part=look    each on its own floor: five and fifteen round the hero, asleep and coming on, today's and the new (--who= one of them)
 ##   --part=rules   the switch off: every one as it was; on: every list as long and as fast, eight sides, life, pace and the blow's moment the same
 ##   --part=burn    each of them burning, chilled and poisoned
+##   --part=off     the switch off, the same dice: three of each, standing, coming, striking, falling: to be held against the same run of the build before
 ##   --part=marks   what they throw and leave, moment by moment
 ##   --part=film    each pack asleep; one wakes and strikes, the rest come, the hero mows them (with --write-movie; --who= some of them)
 extends RefCounted
@@ -64,6 +65,8 @@ func run(main, hero, dir: String) -> void:
 				await _burn(who, dir)
 			"marks":
 				await _marks(who, dir)
+			"off":
+				await _off(who, dir)
 			_:
 				await _rules(who)
 	Two.MOUNTAIN_TWO_ANEW = false
@@ -157,6 +160,28 @@ func _look(who: String, dir: String) -> void:
 				m._show()
 			await _shot("%s/%s_%d_%s.png" % [dir, who, count, "new" if on else "today"])
 	print("  %s: looked at" % who)
+
+
+func _off(who: String, dir: String) -> void:
+	seed(77)
+	await C._floor(WHERE[who])
+	seed(78)
+	_next = 7000
+	var all := []
+	for i in 3:
+		var m = one(who, h.world + Vector2(-3.4 + 0.5 * i, 2.6 * (i - 1)))
+		m.max_life = 200.0
+		m.life = 200.0
+		all.append(m)
+	for k in 240:
+		await M.get_tree().process_frame
+		if k == 200:
+			for m in all:
+				m.life = 1.0
+				m.hurt(9.0)
+		if k % 30 == 29:
+			await _shot("%s/off_%s_%03d.png" % [dir, who, k])
+	print("  %s: off" % who)
 
 
 ## Its great move wanted now.
@@ -347,6 +372,7 @@ const ACTS := {"qgolem": [5, 1.2, 5.8, 10.0, 4.4, 6.0], "crawler": [7, 1.2, 5.4,
 ## (asleep where it was laid, whatever its rules made of it this frame, and drawn so)
 func _sleeps(m, at: Vector2, t: float) -> void:
 	m.world = at
+	m.face = m.get_meta("way")
 	m.state = "sleep"
 	m._set_list("idle")
 	m._anim_t = t
@@ -385,6 +411,7 @@ func _film(who: Array) -> void:
 					m.h2.a1["hid" if k == "crawler" else "under"] = 0
 					m.world = at
 			m.set_meta("at", m.world)
+			m.set_meta("way", m.face)
 			m.max_life = 60.0 if i % 3 else 90.0
 			m.life = m.max_life
 			m.dmg_min = 1.0

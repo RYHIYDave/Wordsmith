@@ -17,6 +17,8 @@ const WHO := {
 	"deer": [["deer"], "deer"], "spawn": [["spawn", "spawn4"], "spawn"], "drowned": [["drowned"], "drowned"],
 }
 const LOOKS := 3
+## (how high its bar and its name stand: over its head, game pixels: its standing pictures' tops, a tail's, a crest's and a hat's counted, no spear's)
+const TOPS := {"golem": 46.0, "crawler": 25.0, "scorpion": 25.0, "deer": 34.0, "spawn": 34.0, "drowned": 32.0}
 const LAIN := [0.2, 0.7]
 const COLDER := [Color(0.8, 0.8, 0.9), Color(0.6, 0.6, 0.74)]
 const WAKES := 13.0 / 30.0

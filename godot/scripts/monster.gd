@@ -3223,6 +3223,8 @@ func _head() -> float:
 	# (THE FLESHMANCER PAINTED ANEW, off: over the skull on his staff)
 	if FleshAnew.anew(art):
 		return FleshAnew.top(_sprite)
+	if MountainTwo.MOUNTAIN_TWO_ANEW and has_meta("two"):
+		return MountainTwo.TOPS[get_meta("two")["who"]]
 	var own: float = h2.top(self) if h2 != null and h2.has_method("top") else (BarsByFigure.top_of(art.name) if art != null else -1.0)
 	if own >= 0.0:
 		return own
