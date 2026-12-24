@@ -15,6 +15,9 @@ import { MIST as CHAPEL_MIST, chandelierShade, chandelierThings, layChapel, layF
 import { CHAPEL_DEEP } from '../src/art/bone_chapel_deep';
 import * as LAIR from '../src/art/lair_mine';
 import type { Mover as LairMover } from '../src/art/lair_mine';
+import { layLedge } from '../src/art/ledge_anew';
+import { MIST as LEDGE_MIST } from '../src/art/ledge_kit';
+import * as LD from '../src/art/ledge_deep';
 import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
@@ -104,3 +107,25 @@ function once(items: { kind: string; what?: string; x: number; y: number }[]): T
   }
   return out;
 }
+
+/** The shortest way from where he comes in to the boss, tile by tile. */
+function wayOf(L: any): number[][] {
+  const at = (x: number, y: number): number => Math.floor(y) * L.w + Math.floor(x), a = at(L.start.x, L.start.y), b = at(L.boss.x, L.boss.y), came = new Map<number, number>([[a, a]]), q = [a], out: number[][] = [];
+  for (let i = 0; i < q.length && !came.has(b); i++) for (const d of [1, -1, L.w, -L.w]) { const n = q[i] + d; if (L.walk[n] && !came.has(n)) { came.set(n, q[i]); q.push(n); } }
+  for (let c = b; came.has(c) && c !== a; c = came.get(c)!) out.push([(c % L.w) + 0.5, Math.floor(c / L.w) + 0.5]);
+  return out;
+}
+// (floor 7, the Ledge Road over the clouds: what stands on it by name, tools/floor7_things.ts)
+PLACES.ledge = {
+  out: 'godot/assets/ledge_anew', layings: ['', '_n1', '_n2', '_n3'].map((n) => `floor7v3${n}`), mist: LEDGE_MIST, heights: true,
+  lay: (name) => {
+    const f = `godot/assets/${name}/`, layout = read(`${f}layout.json`), T = read('tools/floor7_things.json')[name] as [string, number, number, number][];
+    return layLedge({ name, layout, things: T.map(([what, x, y]) => ({ what, x, y })), boss: read(`${f}boss.json`), holds: read(`${f}holds.json`), way: wayOf(layout) });
+  },
+  // (`clouds`: what throws a shade on this floor is no cloud but her: six beats of her wings, seen from above)
+  sky: {
+    pictures: [['far', LD.PW, LD.PH, (x, y) => LD.dot(x, y)], ['clouds', LD.BIRD * 6, LD.BIRD / 2, (x, y) => (LD.bird(((x % LD.BIRD) + 0.5) / (LD.BIRD / 2) - 1, (y + 0.5) / (LD.BIRD / 2) - 0.5, Math.floor(x / LD.BIRD)) ? 255 : 0)],
+      ['bank', LD.BW, LD.BH, (x, y) => LD.bank(x, y)], ['tear', LD.TW, LD.TH, (x, y) => LD.tear(x, y)]],
+    tones: LD.tones, more: { moon: [0, -4000], skies: 0 },
+  },
+};

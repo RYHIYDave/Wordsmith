@@ -118,6 +118,18 @@ export type Skin = {
   kerb?: boolean;
   /** How a stairwell goes down into the dark (its tone so far, how deep, how flat); the tomb's way if not told. */
   well?: (v: number, z: number, nz: number) => number;
+  /** THE GROUND'S OWN SUN (scale/CUT_WALLS.md, "Shade on the ground"): on what is walked on, and on what stands on it, a shade needs a thrower one sees. Land throws
+   *  `land` as far as the light's own way would, and only what stands higher than `from` over it; things that stand on the ground `things` as far; what
+   *  stands up on the cliffs or down in the pit throws none there. `within`: where it falls at all. Faces and tops of the land keep the long light. */
+  low?: { land: number; things: number; from: number; within: (x: number, y: number) => boolean };
+  /** A PLACE THAT TELLS ITS OWN LIGHT (a sea of lit cloud under it, no sun): what a dot gets, as [so much that hollows take away, so much on top of it], in place of the night's own
+   *  and the one light. `free(dx, dy, dz, far, things)`: whether nothing stands in that direction for so many tiles (`things` true: only what stands on the ground is asked). */
+  light?: (x: number, y: number, z: number, nx: number, ny: number, nz: number, flat: boolean, what: number, free: (dx: number, dy: number, dz: number, far: number, things?: boolean) => boolean) => [number, number];
+  /** LAND in place of walls (a place out of doors: solid/land.ts): how far it is from a point, above the floor or below it; its dots are
+   *  worked by `stone` (what 4: it sets its own stuff), are all of the ground's picture, and so must hide nobody. */
+  land?: F3;
+  /** Whether there is any land on tile (i, j): the blocks of the picture that are baked. */
+  landAt?: (i: number, j: number) => boolean;
 };
 let skin: Skin;
 /** (`tag`: a mark Godot is told of; `ghost`: not seen, only its shadow) */
@@ -309,8 +321,11 @@ function groundOf(c: number, fx: number, fy: number): number {
 export const groundAt = (x: number, y: number): number => { const i = Math.floor(x), j = Math.floor(y); return isFloor(i, j) ? groundOf(j * W + i, x - i, y - j) : 0; };
 
 // --- how far the nearest thing is ---
-let hit: Obj | null = null, hitTile = -1, hitWhat = 0; // 1 the ground and its foot, 2 a wall, 3 a thing
+let hit: Obj | null = null, hitTile = -1, hitWhat = 0; // 1 the ground and its foot, 2 a wall, 3 a thing, 4 land
 let lampsAway = false, toLight = false;
+let part1 = 0; // (the ground's own sun asks after: 1 only the land and what is as great as it, 2 only the things that stand on the ground)
+/** Whether a thing stands on the ground, and whether it is as great as a wall. */
+const onGround = (o: Obj): boolean => o.z0 > -0.1 && o.z0 < 1.25, great = (o: Obj): boolean => o.z1 - o.z0 > 2.8 && (o.x1 - o.x0) * (o.y1 - o.y0) > 5;
 function part(i: number, j: number, x: number, y: number, wall: boolean): number {
   const c = cut[j * W + i], fx = x - i, fy = y - j;
   let d = mx(ab(fx - 0.5), ab(fy - 0.5)) - 0.5;
@@ -323,6 +338,7 @@ function part(i: number, j: number, x: number, y: number, wall: boolean): number
 function near(x: number, y: number, z: number, ground: boolean): number {
   const i = Math.floor(x), j = Math.floor(y);
   hit = null; hitWhat = 0;
+  if (part1) return nearPart(i, j, x, y, z);
   if (i < 1 || j < 1 || i >= W - 1 || j >= H - 1) return 0.9;
   const here = j * W + i;
   let d = 0.9;
@@ -377,6 +393,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
     if (dw < 0.7) for (const c of ccells[here]) { const e = -c.f(x, y, z); if (e > dw) dw = e; }
     if (dw < d) { d = dw; hitWhat = 2; hitTile = tw; }
   }
+  if (skin.land && z < HIGH) { const e = skin.land(x, y, z); if (e < d) { d = e; hitWhat = 4; hitTile = here; } }
   const L = cells[here];
   for (let q = 0; q < L.length; q++) {
     const o = L[q];
@@ -407,6 +424,30 @@ function roughWall(tw: number, x: number, y: number, z: number, dw: number): num
     }
   }
   return mx(q, z - (wh[tw] < 1.9 ? wh[tw] + 0.45 : wh[tw]) + skin.rough!(ti, tj, x, y, z, true)) * 0.72;
+}
+function nearPart(i: number, j: number, x: number, y: number, z: number): number {
+  if (i < 1 || j < 1 || i >= W - 1 || j >= H - 1) return 0.9;
+  let d = part1 === 1 && skin.land && z < HIGH ? mn(0.9, skin.land(x, y, z)) : 0.9;
+  for (const o of cells[j * W + i]) {
+    if (!onGround(o) || great(o) !== (part1 === 1)) continue;
+    const e0 = mx(o.x0 - x, x - o.x1, o.y0 - y, y - o.y1, o.z0 - z, z - o.z1), e = e0 > 0.25 ? e0 : o.f(x, y, z);
+    if (e < d) d = e;
+  }
+  return d;
+}
+/** Whether the ground's own sun falls on a spot of it, or of what stands on it. */
+function seesLow(x: number, y: number, z: number, nx: number, ny: number, nz: number): boolean {
+  const q = skin.low!;
+  if (!q.within(x, y)) return false;
+  let r = false;
+  for (const [k, p] of [[q.land, 1], [q.things, 2]]) {
+    const l = Math.hypot(AX * k, AY * k, 1), dx = (-AX * k) / l, dy = (-AY * k) / l, dz = 1 / l, up = p === 1 ? mx(0, q.from - mx(0, z)) : 0;
+    part1 = p;
+    r = march(x + nx * 0.02 + dx * 0.012, y + ny * 0.02 + dy * 0.012, z + nz * 0.02 + dz * 0.012 + up, dx, dy, dz, mx(0.1, ((p === 1 ? CEIL : 5) - z) / dz), false);
+    part1 = 0;
+    if (r) return false;
+  }
+  return true;
 }
 /** A wall that has fallen: what is left of its courses, block by block. */
 function brokenWall(i: number, j: number, x: number, y: number, z: number, p: number, h: number): number {
@@ -488,13 +529,13 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   let nx = near(px + e, py, pz, ground) - near(px - e, py, pz, ground), ny = near(px, py + e, pz, ground) - near(px, py - e, pz, ground), nz = near(px, py, pz + e, ground) - near(px, py, pz - e, ground);
   const nl = Math.hypot(nx, ny, nz) || 1;
   nx /= nl; ny /= nl; nz /= nl;
-  const up = nz > 0.75, sunk = levels && pz < -0.05 && !well && what === 1 && isFloor(Math.floor(px + nx * 0.02), Math.floor(py + ny * 0.02)), flat = what === 1 && up && (pz > -0.05 || sunk);
+  const up = nz > 0.75, sunk = levels && pz < -0.05 && !well && what === 1 && isFloor(Math.floor(px + nx * 0.02), Math.floor(py + ny * 0.02)), flat = up && ((what === 1 && (pz > -0.05 || sunk)) || (what === 4 && pz > -0.05 && pz < 0.05));
   S.v = 0; S.gloss = 0; S.water = 9; S.lit = -1; S.mirror = 0; S.glow = -1; S.fire = 0; S.cx = NaN; S.cy = NaN;
-  S.m = what === 3 ? (typeof o!.m === 'number' ? o!.m : o!.m(px, py, pz)) : skin.worked[what === 2 ? 0 : 1];
+  S.m = what === 3 ? (typeof o!.m === 'number' ? o!.m : o!.m(px, py, pz)) : skin.worked[what === 2 || what === 4 ? 0 : 1];
   if (flat) {
     skin.floor(px, py, Math.floor(px), Math.floor(py));
     if (S.water < 1 && !mirrored) return water(px, py, S.water, sx, sy, ground);
-  } else if (skin.worked.includes(S.m)) {
+  } else if (what === 4 || skin.worked.includes(S.m)) {
     const u = what === 3 ? NaN : ab(nx) > 0.9 ? py : ab(ny) > 0.9 ? px : ab(nx) > 0.5 && ab(ny) > 0.5 ? (nx * ny > 0 ? (px - py) * 0.7071 : (px + py) * 0.7071) : NaN;
     skin.stone(px, py, pz, u, nx, ny, nz, what);
   } else skin.other(S.m, px, py, pz, nz);
@@ -515,16 +556,26 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   // edges and hollows, from the shape itself: an edge catches light, a hollow holds the dark
   const r1 = 0.055, c1 = near(px + nx * r1, py + ny * r1, pz + nz * r1, ground) / r1, r2 = 0.24, c2 = near(px + nx * r2, py + ny * r2, pz + nz * r2, ground) / r2;
   let ao = mn(1, 0.42 + 0.58 * mn(1, c1 * 0.45 + c2 * 0.62));
-  if (flat) ao = mn(ao, 0.5 + 0.5 * mn(1, (near(px, py, pz + 0.62, ground) / 0.62) * 1.05));
+  if (flat && !skin.light) ao = mn(ao, 0.5 + 0.5 * mn(1, (near(px, py, pz + 0.62, ground) / 0.62) * 1.05));
   let edge = flat ? 0 : mx(0, 1 + near(px - nx * 0.045, py - ny * 0.045, pz - nz * 0.045, ground) / 0.045 - 0.12);
   if (unders.length) edge = mn(1, edge); // (a sliver thinner than that is no brighter than an edge)
   // what the night itself gives: from above and from the left most
   const amb = 0.68 + 1.35 * mx(0, nz) + 0.95 * mx(0, ny) - 0.35 * mx(0, nx) + 0.25 * mx(0, -ny);
-  let v = (S.v * 0.8 + amb + edge * 1.1) * ao + 0.25;
+  const own = skin.light ? skin.light(px, py, pz, nx, ny, nz, flat, what, (dx, dy, dz, far, things) => {
+    toLight = true; part1 = things ? 2 : 0;
+    const r = march(px + nx * 0.03 + dx * 0.012, py + ny * 0.03 + dy * 0.012, pz + nz * 0.03 + dz * 0.012, dx, dy, dz, far, false);
+    toLight = false; part1 = 0;
+    return !r;
+  }) : null;
+  let v = (S.v * 0.8 + (own ? own[0] : amb) + edge * 1.1) * ao + 0.25;
+  if (own) v = S.lit >= 0 ? S.lit : v + own[1];
   // THE LIGHT
   toLight = true;
-  const within0 = sources.length > 0, src = within0 ? aim(px, py, pz) : null, face = within0 ? (src ? nx * lx + ny * ly + nz * lz : 0) : nx * LX + ny * LY + nz * LZ, lit = face > 0.02 && !(well && pz < -0.02) && sees(px, py, pz, nx, ny, nz);
-  if (within0) {
+  const within0 = sources.length > 0, src = within0 ? aim(px, py, pz) : null, face = within0 ? (src ? nx * lx + ny * ly + nz * lz : 0) : nx * LX + ny * LY + nz * LZ, low = !!skin.low && (what === 1 || (what === 4 && nz > 0.7 && pz > -0.1 && pz < 0.5) || (what === 3 && onGround(o!))),
+    lit = face > 0.02 && !(well && pz < -0.02) && (low ? seesLow(px, py, pz, nx, ny, nz) : sees(px, py, pz, nx, ny, nz));
+  if (own) {
+    // (told already)
+  } else if (within0) {
     if (lit) v = S.lit >= 0 ? S.lit * lk + v * (1 - lk) : v + lk * (1.3 + 2.4 * Math.sqrt(face) + S.gloss * 0.9);
     else if (src && !flat) v += 0.35 * lk; // (thrown back up from the floor it falls on)
   } else if (lit) v = S.lit >= 0 ? S.lit : v + (flat ? 2 : 2) + 2.85 * Math.sqrt(face) + S.gloss * 0.9;
@@ -623,7 +674,7 @@ const BACK = [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9], [1.7, 1.2], [-1.5, 1.3]]
 /** STANDING WATER: what is above it, upside down, broken by rings; the light that falls on it. */
 function water(px: number, py: number, k: number, sx: number, sy: number, ground: boolean): number {
   const br = noise((px - py) * 0.9, (px + py) * 5, 51), rip = (br > 0.66 && Math.floor((px + py) * 8) % 3 === 0 ? 1 : 0) + skin.ripple(px, py);
-  const wob = rip * 0.012, lit = sees(px, py, 0, 0, 0, 1);
+  const wob = rip * 0.012, lit = skin.low ? seesLow(px, py, 0, 0, 0, 1) : sees(px, py, 0, 0, 0, 1);
   if (march(px, py, 0.03, EX + wob, EY - wob, -EZ, 6 * NN, ground)) {
     const t = mt, qx = px + (EX + wob) * t, qy = py + (EY - wob) * t, qz = 0.03 - EZ * t;
     near(qx, qy, qz, ground);
@@ -648,6 +699,7 @@ export function floorAt(x: number, y: number): [number, number, number] {
   }
   skin.floor(x, y, i, j);
   const z = groundAt(x, y);
+  if (skin.light) return [1, mn(1, warm), S.water < 1 ? 1 : 0]; // (a place that tells its own light: all its ground is in it)
   if (unders.length) {
     // (whether a lamp's light falls there, how much, and whether a fire is under it)
     let lamp = 0;
@@ -660,14 +712,14 @@ export function floorAt(x: number, y: number): [number, number, number] {
     }
     return [lamp > 0.4 ? 1 : 0, mn(1, lamp / 2.2), ucells[j * W + i].some((l) => x > l.x0 && x < l.x1 && y > l.y0 && y < l.y1) ? 1 : 0];
   }
-  return [sees(x, y, z + 0.01, 0, 0, 1) ? 1 : 0, mn(1, warm), S.water < 1 ? 1 : 0];
+  return [(skin.low ? seesLow(x, y, z + 0.01, 0, 0, 1) : sees(x, y, z + 0.01, 0, 0, 1)) ? 1 : 0, mn(1, warm), S.water < 1 ? 1 : 0];
 }
 /** The blocks of `B` dots that hold anything. */
 export function blocks(B: number): [number, number][] {
   const s = new Set<string>();
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const c = j * W + i;
-    if (!kind[c] && !cut[c]) continue;
+    if (!kind[c] && !cut[c] && !(skin.landAt && skin.landAt(i, j))) continue;
     const X = (i - j) * 32, Y = (i + j) * 16;
     for (let y = Y - mx(210, Math.ceil(TOP * ZPX) + 2); y <= Y + 32 + mx(205, Math.ceil(-FOOT * ZPX)) + 100; y += 100) for (const x of [X - 32, X + 32]) s.add(`${Math.floor(x / B)},${Math.floor(y / B)}`);
   }

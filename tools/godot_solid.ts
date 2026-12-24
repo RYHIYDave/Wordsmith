@@ -6,8 +6,9 @@
 //                          one with a `film`: <out>/<its name>.solid, its pictures on one sheet and its shadow)
 //   npx tsx tools/godot_solid.ts <place> [laying ...] [deep] [film]          all of it, on four hands: some five minutes a laying
 //   WS_MOVERS=1 before it: only what moves baked again, the rest as it was last (seconds)
-//   npx tsx tools/godot_solid.ts <place> <laying> --at=x,y [--day]    one screen round (x, y) to look at: $WS_TMP/look.png, seconds
 //   (WS_NEAR="x,y;x,y": only the ground round these places is baked, for a look at them in the game itself; never for a release)
+//   WS_ONLY='x,y;x,y' before it: only the ground's blocks a screen round these places shows ($WS_TMP/<laying>_0.json to _3; put into a baked laying by tools/solid_patch.py)
+//   npx tsx tools/godot_solid.ts <place> <laying> --at=x,y [--day]    one screen round (x, y) to look at: $WS_TMP/look.png, seconds (WS_STEP=8 before it: all of the place, small)
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import * as A from '../src/art/solid/world';
@@ -73,6 +74,7 @@ if (args[1] === 'hand') {
       out[(far ? 'far' : 'near') + (two ? '2' : '')] = Buffer.from(a).toString('base64');
     }
     out.night = A.NIGHT; out.day = A.DAY;
+    if (place.beam) out.beam = place.beam();
     if (place.sky) (out.cloud = A.CLOUD), (out.cloud_day = A.CLOUD_DAY);
     if (place.deepMore) out.more = place.deepMore;
     if (place.rows) out.rows = { ...Object.fromEntries(Object.entries(place.rows).map(([k, m]) => [k, A.rowOf(m)])), all: A.rowsNow() };
@@ -94,7 +96,7 @@ if (args[1] === 'hand') {
     if (k === 0) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) a[y * N + x] = q.shade(((x + 0.5) / N - 0.5) * q.wide, ((y + 0.5) / N - 0.5) * q.wide) * 255;
     out.shade = Buffer.from(a).toString('base64');
   } else {
-    const laid = place.lay(name), blocks = A.blocks(B), cut = new Cut();
+    const laid = place.lay(name), seen = (process.env.WS_ONLY ?? '').split(';').filter(Boolean).map((q) => q.split(',').map(Number)).map(([a, b]) => [(a - b) * 32, (a + b) * 16]), blocks = A.blocks(B).filter(([bx, by]) => !seen.length || seen.some(([X, Y]) => (bx + 1) * B > X - 660 && bx * B < X + 660 && (by + 1) * B > Y - 360 && by * B < Y + 330)), cut = new Cut();
     if (!again) out.blocks = [];
     // (dealt out one after another, so that each hand has near ones and far ones)
     const near = (process.env.WS_NEAR ?? '').split(';').filter(Boolean).map((q) => q.split(',').map(Number)).map(([x, y]) => [(x - y) * 32, (x + y) * 16]);
@@ -114,6 +116,7 @@ if (args[1] === 'hand') {
     });
     if (!again) out.pieces = told(cut.out());
     out.movers = [];
+    if (seen.length) { fs.writeFileSync(`${TMP}/${name}_${k}.json`, JSON.stringify(out)); process.exit(0); }
     laid.movers.forEach((m, n) => {
       if (n % HANDS !== k || m.again) return;
       const steps = m.steps.map((things) => {
@@ -124,7 +127,7 @@ if (args[1] === 'hand') {
         } else if (things) A.withThings(things, () => {
           for (const t of things!) { const [x0, y0, x1, y1] = onScreen(t.box); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = A.look(x, y, false); if (o.c) c.put(o.id, o.d, x, y, o.c); } }
         });
-        return { stand: !!things?.[0].stand, pics: told(c.out()) };
+        return { stand: !!things?.[0]?.stand, pics: told(c.out()) };
       });
       out.movers.push({ kind: m.kind, i: m.i, x: m.x, y: m.y, steps });
     });
@@ -151,12 +154,13 @@ if (args[1] === 'hand') {
   process.exit(0);
 }
 if (args[1] === 'look') {
+  const step = Number(process.env.WS_STEP ?? 1);
   const [, , name, x, y, k] = args, cx = Math.round((Number(x) - Number(y)) * 32), cy = Math.round((Number(x) + Number(y)) * 16), w = 1266, h = 584;
   // (what moves, at its first step; WS_LAST=1: at its last)
   for (const m of place.lay(name).movers) { const q = m.steps[process.env.WS_LAST ? m.steps.length - 1 : 0]; if (q) A.stood(q); }
   const a = new Uint8Array((w * h) / HANDS + w * 8);
   let r = 0;
-  for (let j = 0; j < h; j++) if ((j >> 3) % HANDS === Number(k)) { for (let i = 0; i < w; i++) a[r * w + i] = A.look(cx - 633 + i, cy - 292 + j, false).c; r++; }
+  for (let j = 0; j < h; j++) if ((j >> 3) % HANDS === Number(k)) { for (let i = 0; i < w; i++) a[r * w + i] = A.look(cx + (i - 633) * step, cy + (j - 292) * step, false).c; r++; }
   fs.writeFileSync(`${TMP}/look_${k}`, a);
   fs.writeFileSync(`${TMP}/look_tones`, JSON.stringify([A.NIGHT, A.DAY]));
   process.exit(0);
@@ -176,6 +180,7 @@ if (at) {
   for (const name of names.length ? names : ['deep', ...(place.film ? ['film'] : []), ...place.layings]) {
     const t = Date.now();
     if (!args.includes('--pack')) await hands('hand', name); // (--pack: what was baked last, packed again)
+    if (process.env.WS_ONLY) continue;
     console.log(execFileSync('python3', ['tools/godot_solid_pack.py', TMP, name === 'film' ? place.film!.name : name, place.out, JSON.stringify(place.layings), String(place.widest ?? 4096)]).toString().trim(), `${((Date.now() - t) / 1000).toFixed(0)} s`);
   }
 }

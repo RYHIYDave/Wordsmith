@@ -1655,6 +1655,9 @@ func _ready() -> void:
 		preload("res://scripts/hud.gd").TALK_CLEAR = _arg("talkclear") == "1"
 	# (THE PRISON ANEW, floors 1 to 5 with their dead, their cult and their bosses, off till his yes: prison_whole.gd, `--prisonanew=1` for a run)
 	PrisonWhole.turn_on(self)
+	# (FLOORS 6 TO 20 PAINTED AGAIN, places_anew.gd, none yet: `--placesanew=12`, `6,12` or `all` for a run)
+	if _arg("placesanew") != "":
+		preload("res://scripts/places_anew.gd").ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(q): return int(q))
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -2502,6 +2505,7 @@ func _armed() -> void:
 
 ## THE PRISON ANEW (prison_whole.gd PRISON_ANEW, off; `--prisonanew=1`): a floor's new place while he is on it; null anywhere else.
 const PrisonWhole := preload("res://scripts/prison_whole.gd")
+const LedgeAnew := preload("res://scripts/ledge_anew.gd")
 var prison_anew = null
 
 
@@ -2677,6 +2681,9 @@ func _build(where: String, arrive: String) -> void:
 		look.stands = stands
 		# (THE PRISON ANEW, prison_whole.gd, off: a floor made solid under one light stands in for its look)
 		prison_anew = PrisonWhole.place(where, look.place)
+		# (and the floors after them, places_anew.gd, each its own number)
+		if prison_anew == null and LedgeAnew.here(where, look.place):
+			prison_anew = LedgeAnew.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero
@@ -6329,6 +6336,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "lair":
 		await load("res://scripts/check_lair.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WAY STAYS OPEN: every floor, laying and kept state, to the boss and out again: --only=waysopen, check_ways_open.gd)
+	if _arg("only") == "waysopen":
+		await load("res://scripts/check_ways_open.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE LEDGE ROAD ANEW, floor 7: --only=ledgeanew, check_ledge_anew.gd)
+	if _arg("only") == "ledgeanew":
+		await load("res://scripts/check_ledge_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "prisonwhole":
