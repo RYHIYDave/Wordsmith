@@ -6,7 +6,7 @@ Made by `tools/brawler_moves_bake.py` (its painter: `tools/brawler_moves_bake.ts
 
 | file (`godot/assets/heroes/`) | what |
 |---|---|
-| `brawler_moves.json` | he, whole, his great fist bare. Places `dungeon` and `town`, both with every list (the roll too) |
+| `brawler_moves.json` | he, whole, his great fist in its own studded leather strap. Places `dungeon` and `town`, both with every list (the roll too) |
 | `brawler_moves-lastround`, `-fourthglobe`, `-winningstreak`, `-tapedknuckles`, `-butcherswraps`, `-brassknuckles` | a unique's wraps: ONLY THE DOTS THEY CHANGE (`"over": "brawler_moves"`) |
 
 **A unique is laid over him**: same side, same list, same number, same foot, drawn straight after him with no blending of its own. This is not how today's seven sets work (each a whole figure): the join has to draw two pictures. A picture where the wraps are hidden is one clear dot; so are all the `_half` lists (after-images).
@@ -52,22 +52,22 @@ Laid out as `baked_hero.gd` reads them. Today's lists keep today's numbers (0, 2
 
 ## Colours
 
-One byte a dot, `inks` the list, `#rrggbbaa` (155 for him). The last two digits matter: his cyan edge is half clear. Each file has a list of its own. Eight true sides, in `baked_hero.gd`'s order; none may be mirrored: the great arm is his RIGHT.
+One byte a dot, `inks` the list, `#rrggbbaa` (185 for him). The last two digits matter: his cyan edge is half clear. Each file has a list of its own. Eight true sides, in `baked_hero.gd`'s order; none may be mirrored: the great arm is his RIGHT.
 
 ## Sizes
 
 ```
 PACKED: 53928 pictures; 0 cut by their canvas; 20 dots of his own wraps that a unique leaves bare (0.00 a picture)
-plain: 155 colours, 7.61 MB on disk; in memory MB: held 3.53, punch 0.64 a side (4.7 all eight), kick 0.58 a side (4.3 all eight), air 1.20 a side (9.2 all eight), big 0.76 a side (5.0 all eight), fall 0.42 a side (3.1 all eight)
-lastround: 115 colours, 1.96 MB on disk; in memory MB: held 0.94, punch 0.23 a side (1.7 all eight), kick 0.20 a side (1.5 all eight), air 0.29 a side (1.8 all eight), big 0.29 a side (2.1 all eight), fall 0.19 a side (1.3 all eight)
-fourthglobe: 161 colours, 1.90 MB on disk; in memory MB: held 1.10, punch 0.23 a side (1.7 all eight), kick 0.23 a side (1.6 all eight), air 0.32 a side (2.0 all eight), big 0.30 a side (2.1 all eight), fall 0.20 a side (1.4 all eight)
-winningstreak: 124 colours, 1.92 MB on disk; in memory MB: held 0.95, punch 0.24 a side (1.7 all eight), kick 0.21 a side (1.5 all eight), air 0.28 a side (2.0 all eight), big 0.29 a side (2.1 all eight), fall 0.19 a side (1.3 all eight)
-tapedknuckles: 109 colours, 1.81 MB on disk; in memory MB: held 0.82, punch 0.22 a side (1.6 all eight), kick 0.19 a side (1.4 all eight), air 0.26 a side (1.6 all eight), big 0.28 a side (1.9 all eight), fall 0.18 a side (1.2 all eight)
-butcherswraps: 109 colours, 1.75 MB on disk; in memory MB: held 0.81, punch 0.22 a side (1.5 all eight), kick 0.19 a side (1.4 all eight), air 0.26 a side (1.6 all eight), big 0.28 a side (1.9 all eight), fall 0.18 a side (1.2 all eight)
-brassknuckles: 106 colours, 1.76 MB on disk; in memory MB: held 0.82, punch 0.22 a side (1.6 all eight), kick 0.19 a side (1.4 all eight), air 0.26 a side (1.6 all eight), big 0.28 a side (1.9 all eight), fall 0.18 a side (1.2 all eight)
-IN A DUNGEON: held, and one side of punches, kicks and the big move: 5.5 MB, with a unique on his fists 7.4; every side of everything at once (cannot be): 29.8 and 39.6. ON DISK 18.72 MB
+plain: 185 colours, 7.97 MB on disk; in memory MB: held 3.53, punch 0.64 a side (4.7 all eight), kick 0.58 a side (4.3 all eight), air 1.20 a side (9.2 all eight), big 0.76 a side (5.0 all eight), fall 0.42 a side (3.1 all eight)
+lastround: 135 colours, 1.98 MB on disk; in memory MB: held 0.94, punch 0.23 a side (1.7 all eight), kick 0.20 a side (1.5 all eight), air 0.28 a side (1.8 all eight), big 0.29 a side (2.1 all eight), fall 0.19 a side (1.3 all eight)
+fourthglobe: 181 colours, 1.92 MB on disk; in memory MB: held 1.10, punch 0.23 a side (1.7 all eight), kick 0.23 a side (1.6 all eight), air 0.32 a side (2.0 all eight), big 0.30 a side (2.1 all eight), fall 0.20 a side (1.4 all eight)
+winningstreak: 144 colours, 1.95 MB on disk; in memory MB: held 0.95, punch 0.24 a side (1.7 all eight), kick 0.21 a side (1.5 all eight), air 0.28 a side (2.0 all eight), big 0.29 a side (2.1 all eight), fall 0.19 a side (1.3 all eight)
+tapedknuckles: 129 colours, 1.84 MB on disk; in memory MB: held 0.82, punch 0.22 a side (1.5 all eight), kick 0.19 a side (1.4 all eight), air 0.26 a side (1.6 all eight), big 0.28 a side (1.9 all eight), fall 0.18 a side (1.2 all eight)
+butcherswraps: 129 colours, 1.77 MB on disk; in memory MB: held 0.81, punch 0.22 a side (1.5 all eight), kick 0.19 a side (1.4 all eight), air 0.26 a side (1.6 all eight), big 0.28 a side (1.9 all eight), fall 0.18 a side (1.2 all eight)
+brassknuckles: 126 colours, 1.79 MB on disk; in memory MB: held 0.82, punch 0.22 a side (1.5 all eight), kick 0.19 a side (1.4 all eight), air 0.26 a side (1.6 all eight), big 0.28 a side (1.9 all eight), fall 0.18 a side (1.2 all eight)
+IN A DUNGEON: held, and one side of punches, kicks and the big move: 5.5 MB, with a unique on his fists 7.4; every side of everything at once (cannot be): 29.8 and 39.6. ON DISK 19.22 MB
 ```
 
 Read back: `BRAWLER MOVES READ BACK by baked_hero.gd: 107856 pictures asked for, 0 wrong; 287 sheets, formats { 0: 287 }` (`tools/brawler_moves_readback.gd`; dungeon and town, all seven files, each picture's dots and its place against what was painted).
 
-**The allowance was 9 MB more on disk; this is 18.7.** As Godot imports the sheets they are 10.0 MB, and the lists about 5. Of the 18.7, his own file is 7.6 and the six uniques 11.1. It takes the place of today's `heroes/brawler*` (46.6 MB) and of `brawler_anew`: if those leave with the join, the game gets smaller. Until then it is over.
+**The allowance was 9 MB more on disk; this is 19.2.** As Godot imports the sheets they are 10.3 MB, and the lists about 5. Of the 19.2, his own file is 8.0 and the six uniques 11.2. It takes the place of today's `heroes/brawler*` (46.6 MB) and of `brawler_anew`: if those leave with the join, the game gets smaller. Until then it is over.
