@@ -645,3 +645,7 @@ high-pass; brought to about the other families' mean loudness (-17 dB the big im
   of the first burn); `talent_take` (inventory.gd, for `equip`); the Cantor's choir (boss_shapes.gd) `choir_rise` (for `boss_roar`
   + `echo`), `choir_copy` and `choir_silent` (for `echo`); the Quarry Golem's `golem_hammer` (for `slam`) and `golem_boulder`
   (act1/qgolem.gd); `chain_snap` (chained.gd); the patients' `patient_rise` and `patient_scream` (act2/patient.gd).
+- THE PHYSICIAN'S NEW FIGHT, his own (act2/ph_hall.gd SOUND; heard only with his switch on): `ph_tap`, `ph_rap` (three takes), `ph_dart_a/_b`, `ph_peck_a/_b`,
+  `ph_redarm_a/_b` (in turn), `ph_fills`, `ph_pushed`, `ph_lens`, `ph_bedwheels`, `ph_bedruns`, `ph_operation`, `ph_fallsin`, each at its own level (0 dB). Of the
+  game's own, darker (tools/physician_low_sounds.sh says from what): `ph_found`, `ph_strap`, `ph_hiss`, `ph_crit`, `ph_wrong`, `ph_wake`, `ph_dark`, `ph_scream`,
+  `ph_gone`, `ph_jar`, `ph_latch`, `ph_fed`, `ph_tread`, `ph_held`, `ph_sheet`, `ph_out`.

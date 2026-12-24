@@ -9,7 +9,7 @@ long = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries',
 MINE = {'tap': 'his rap: a tap of the needle on the boards', 'rap': 'his rap: it comes down', 'club': 'the red arm: the blow, boards broken', 'fill': 'his needle: the glass fills', 'push': 'his needle: pushed into himself',
         'wrong': 'his needle: struck on the hand, it is the wrong one', 'lens': 'his lens: the light goes on', 'found': 'his lens: it has found the hero', 'dart': 'on all fours: he darts', 'nip': 'on all fours: the peck lands',
         'jar': 'his leeches: the jar opened', 'fling': 'his leeches: thrown', 'wheels': 'his bed: the wheels, before it comes', 'run': 'his bed: it runs', 'caught': 'his bed: the hero falls in', 'bump': 'his bed: it runs into the wall',
-        'raise': 'the operation: the needle raised', 'cut': 'the operation: it comes down', 'off': 'the hero rolls off the bed', 'latch': 'a leech bites', 'tread': 'a leech trodden on', 'fed': 'a leech is home, he drinks it',
+        'cut': 'the operation: it comes down', 'off': 'the hero rolls off the bed', 'latch': 'a leech bites', 'tread': 'a leech trodden on', 'fed': 'a leech is home, he drinks it',
         'strap': "a patient's straps cut", 'wake': 'a patient rises', 'dark': 'the ward goes dark, the lamp swings', 'hiss': 'he is hurt', 'held': 'his end: they hold the needle', 'bedded': 'his end: he falls into his bed',
         'sheet': 'his end: the sheet over him', 'out': 'his end: the lamp goes out'}
 HELP = {'latch', 'tread', 'fed', 'strap', 'wake'}

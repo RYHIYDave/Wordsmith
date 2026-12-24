@@ -178,8 +178,13 @@ func _run_rat(m, dt: float, dist: float, hero) -> void:
 			_dart_show = true
 			return
 		_dart_show = false
+		# (it is heard a twentieth of a second before he goes)
+		if _still >= float(DART["crouch"]) - 0.05 and not _dart_heard:
+			_dart_heard = true
+			Hall.snd(m, "dart")
 		if _still < float(DART["crouch"]):
 			return
+		_dart_heard = false
 		# (where the hero will be, not where he stood)
 		var at: Vector2 = hero.world + _hero_going(hero) * minf(0.4, dist / float(PACE["green"]))
 		var way: Vector2 = at - m.world
@@ -187,7 +192,6 @@ func _run_rat(m, dt: float, dist: float, hero) -> void:
 		_dart = {"way": way, "far": minf(9.0, m.world.distance_to(at) + float(DART["past"])), "gone": 0.0, "hit": false}
 		m.face = way
 		_count("dart")
-		Hall.snd(m, "dart")
 		return
 	_dart_show = true
 	var step: float = float(PACE["green"]) * (1.0 + 0.35 * minf(1.0, float(_dart["gone"]))) * dt
@@ -248,6 +252,7 @@ func can(m, a: Dictionary, dist: float, _los: bool) -> bool:
 
 ## He was given the wrong glass: he still wants his needle, and it comes next.
 var _owed := false
+var _dart_heard := false
 
 
 ## Of his great moves that are ready, the one that has waited longest (none is starved by the ones after it); else his everyday blow.
@@ -518,7 +523,6 @@ func _bed(m, dt: float, hero) -> void:
 				_off(m, hero)
 			if pt >= float(BED["carry"]):
 				_phase("op")
-				Hall.snd(m, "raise")
 		"op":
 			var t: float = float(BED["op_from"]) + pt
 			var c3: Vector2 = m.world + m.face * float(BED["off"])

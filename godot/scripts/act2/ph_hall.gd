@@ -25,11 +25,16 @@ const EMBER: Array[Color] = [Color("#be2412"), Color("#f0541a"), Color("#ff9c36"
 ## HIS SOUNDS, each by a name of its own; what is borrowed for it, how loud (dB), how high. What the game has not got is in the list handed in with
 ## the film (docs/audit/2026-12-23/physician-fight/sounds.json).
 const SOUND := {
-	"tap": ["step_wood", 1.0, 0.7], "rap": ["break_wood", -5.0, 0.62], "club": ["explode", -5.0, 0.72], "fill": ["pitch_pour", -8.0, 0.9], "push": ["flesh_tear", -14.0, 0.7], "wrong": ["break_glass", -9.0, 0.8],
-	"lens": ["gust", -9.0, 0.7], "found": ["bell_muffled", -9.0, 0.8], "dart": ["lunge", -9.0, 0.8], "nip": ["jab", -6.0, 0.9], "jar": ["vial", -9.0, 0.8], "fling": ["swing", -5.0, 0.7],
-	"wheels": ["crank_turn", -6.0, 1.15], "run": ["f4_cart", -4.0, 1.25], "caught": ["stagger_hit", -5.0, 0.8], "bump": ["slam", -8.0, 0.8], "raise": ["swing", -7.0, 0.6], "cut": ["slam", -5.0, 0.62], "off": ["roll_tumble", -4.0, 1.0],
-	"latch": ["leech", -10.0, 1.0], "tread": ["colossus_bile_splash", -12.0, 1.3], "fed": ["leech", -12.0, 0.7], "strap": ["rake", -8.0, 0.9], "wake": ["patient_rise", -7.0, 1.0],
-	"dark": ["f3_chains", -9.0, 0.8], "hiss": ["order_hurt", -8.0, 0.8], "held": ["chain_snap", -12.0, 0.7], "bedded": ["slam", -9.0, 0.55], "sheet": ["gust", -12.0, 0.6], "out": ["smoke_puff", -10.0, 0.6]}
+	"tap": ["ph_tap", 0.0, 1.0], "rap": ["ph_rap", 0.0, 1.0], "club": ["ph_redarm", 0.0, 1.0], "fill": ["ph_fills", 0.0, 1.0], "push": ["ph_pushed", 0.0, 1.0], "wrong": ["ph_wrong", -11.0, 0.8],
+	"lens": ["ph_lens", 0.0, 1.0], "found": ["ph_found", -11.0, 0.8], "dart": ["ph_dart", 0.0, 1.0], "nip": ["ph_peck", 0.0, 1.0], "jar": ["ph_jar", -11.0, 0.8], "fling": ["swing", -5.0, 0.7],
+	"wheels": ["ph_bedwheels", 0.0, 1.0], "run": ["ph_bedruns", 0.0, 1.0], "caught": ["stagger_hit", -5.0, 0.8], "bump": ["slam", -8.0, 0.8], "cut": ["ph_operation", 0.0, 1.0], "off": ["roll_tumble", -4.0, 1.0],
+	"latch": ["ph_latch", -12.0, 1.0], "tread": ["ph_tread", -14.0, 1.3], "fed": ["ph_fed", -14.0, 0.7], "strap": ["ph_strap", -9.0, 0.9], "wake": ["ph_wake", -8.0, 1.0],
+	"dark": ["ph_dark", -10.0, 0.8], "hiss": ["ph_hiss", -9.0, 0.8], "held": ["ph_held", -13.0, 0.7], "bedded": ["ph_fallsin", 0.0, 1.0], "sheet": ["ph_sheet", -13.0, 0.6], "out": ["ph_out", -11.0, 0.6]}
+## (two takes, always in turn)
+const TURNS := ["ph_dart", "ph_peck", "ph_redarm"]
+## WHAT ELSE IS HEARD, WHILE HE FIGHTS: [the sound in its place, how much softer]; a name that ends in "_" is all that begin so (sfx.gd `other`).
+const OTHERS := {"swing": ["swing", -2.0], "hit": ["hit", -2.0], "step_": ["", -4.0], "crit": ["ph_crit", -3.0], "patient_scream": ["ph_scream", -4.0], "hushed_death": ["ph_gone", -4.0]}
+static var _turn := {}
 
 static var _tex: Texture2D = null
 static var _at := {}
@@ -69,6 +74,7 @@ var _glow_a := 0.0
 var _glow_at := Vector2.ZERO
 var _hand_t := -1.0
 var _dealt := 0
+var _sfx = null
 var theatre := false
 var _high := 186.0
 var _bed_edge: ShaderMaterial
@@ -88,7 +94,11 @@ static func snd(of, name: String) -> void:
 	var q: Array = SOUND[name]
 	var log = of.mgr.sfx.get("log")
 	var n: int = log.size() if log != null else 0
-	of.mgr.sfx.play(q[0], q[1])
+	var heard: String = q[0]
+	if heard in TURNS:
+		_turn[heard] = 1 - int(_turn.get(heard, 1))
+		heard += "_a" if _turn[heard] == 0 else "_b"
+	of.mgr.sfx.play(heard, q[1])
 	# (a check's own list of sounds, sfx_log.gd: which of his it was)
 	if log != null and log.size() > n:
 		log[-1]["mine"] = name
@@ -131,6 +141,8 @@ func begin(of, by, at: Vector2) -> void:
 	rules = by
 	home = at
 	_hero = m.mgr.hero
+	_sfx = m.mgr.sfx
+	_sfx.other = OTHERS
 	# (his theatre, floor 14 painted anew: the fight's middle is the open floor before the benches, his table at its edge)
 	theatre = m.mgr.main != null and m.mgr.main.look != null and m.mgr.main.look.anew != null
 	if theatre:
@@ -798,6 +810,8 @@ func _camera(dt: float) -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_sfx) and is_same(_sfx.other, OTHERS):
+		_sfx.other = {}
 	if _zoom != 1.0 and is_instance_valid(_hero) and _hero._cam != null:
 		_hero._cam.zoom = Vector2.ONE
 
@@ -1176,15 +1190,15 @@ func _draw_beam(c: CanvasItem) -> void:
 	var K := Fight.keys_of("lens", side_of(m.face), clampi(int(m._anim_t * 12.0), 0, 21))
 	if m._list == "lens" and not K.is_empty() and K[2] != Vector2.ZERO:
 		eye = m.position + K[2]
-	for i in 11:
-		var u0 := -1.0 + i * 2.0 / 11.0
-		var u1 := u0 + 2.0 / 11.0 * (0.66 + 0.3 * _h(i, 1, 1))
-		for z in [[1.0, 0.17], [0.74, 0.14], [0.46, 0.14]]:
-			var r := far * float(z[0]) * (0.9 + 0.12 * _h(i, 2, int(_t * 9.0)))
-			var p0 := to(L + Vector2.from_angle(a + u0 * hf) * r)
-			var p1 := to(L + Vector2.from_angle(a + u1 * hf) * r)
-			var near := 0.22 * r
-			_pg(c, PackedVector2Array([to(L + Vector2.from_angle(a + u0 * hf) * near).lerp(eye, 0.3), p0, p1, to(L + Vector2.from_angle(a + u1 * hf) * near).lerp(eye, 0.3)]), Color(1.0, 0.86, 0.56, float(z[1]) * _beam_a))
+	# (one pale cone, its middle a tone paler, each with a hard edge)
+	var Old = load("res://scripts/act2/physician.gd")
+	for z in [[1.0, 0.27], [0.56, 0.3]]:
+		var cone := PackedVector2Array([eye])
+		for i in 13:
+			# (each of its rays as far as the wall lets it)
+			var w := a + (-1.0 + i / 6.0) * hf * float(z[0])
+			cone.append(to(L + Vector2.from_angle(w) * clampf(Old.beam_run(m.mgr.map, L, w), 1.2, far + 1.5)))
+		_pg(c, cone, Color(0.99, 0.95, 0.8, float(z[1]) * _beam_a))
 
 
 # --- drawn over everybody ---
@@ -1228,16 +1242,11 @@ func _draw_air(c: CanvasItem) -> void:
 		var n2 := w3.orthogonal() * 0.32
 		var a4 := clampf((2.4 - t2) / 0.6, 0.0, 1.0)
 		_pg(c, PackedVector2Array([p4 - w3, p4 + n2, p4 + w3, p4 - n2]), Color(0.93, 0.91, 0.84, a4))
-	# (the light as it leaves the glass, over everybody, thin)
+	# (the light in the glass itself)
 	if not _beam.is_empty() and _beam_a > 0.05 and m._list == "lens":
 		var K0 := Fight.keys_of("lens", side_of(m.face), clampi(int(m._anim_t * 12.0), 0, 21))
 		if not K0.is_empty() and K0[2] != Vector2.ZERO:
 			var e0: Vector2 = m.position + K0[2]
-			for i in 5:
-				var v0 := -1.0 + i * 0.4
-				var q0 := to(Vector2(_beam["at"]) + Vector2.from_angle(float(_beam["a"]) + v0 * float(rules.LENS["half"])) * 2.4)
-				var q1 := to(Vector2(_beam["at"]) + Vector2.from_angle(float(_beam["a"]) + (v0 + 0.26) * float(rules.LENS["half"])) * 2.4)
-				_pg(c, PackedVector2Array([e0 + Vector2(0, -7 + i * 2.6), q0, q1, e0 + Vector2(0.5, -4 + i * 2.6)]), Color(1.0, 0.9, 0.62, 0.17 * _beam_a))
 			c.draw_circle(e0, 8.0, Color(1.0, 0.95, 0.76, 0.75 * _beam_a))
 	# (in the light of the lens)
 	if not _beam.is_empty() and _beam_a > 0.2:

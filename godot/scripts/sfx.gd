@@ -199,9 +199,21 @@ var _same_last := {}
 var asked := 0
 
 
+## WHILE A BOSS WITH SOUNDS OF HIS OWN FIGHTS, some of the game's are heard otherwise: name -> [the sound in its place, how much louder]; a key that ends
+## in "_" is all whose names begin so, in their own place. Set and taken off by his own script (act2/ph_hall.gd OTHERS); empty, nothing.
+var other := {}
+
+
 func play(name: String, volume_db := 0.0) -> void:
 	asked += 1
-	var takes: Array = _takes_of(name)
+	var for_it := name
+	if not other.is_empty():
+		var q: Array = other.get(name, other.get(name.get_slice("_", 0) + "_", []))
+		if not q.is_empty():
+			volume_db += float(q[1])
+			if q[0] != "" and not _takes_of(q[0]).is_empty():
+				for_it = q[0]
+	var takes: Array = _takes_of(for_it)
 	if takes.is_empty():
 		return
 	if _clock - float(_same_last.get(name, -1e9)) < SAME_GAP:
