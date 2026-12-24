@@ -354,7 +354,7 @@ const grow = (step: number) => (t: number): Partial<Around> => {
     if (e >= 1) return to;
     const j = i / ratio, old = Math.abs(j - Math.round(j)) < 0.01 || (step === 2 && i % 3 !== 1);
     if (old) return mixBlade(inRing(a, step === 2 ? Math.floor(i / 3) * 2 + (i % 3 ? 1 : 0) : Math.round(j), u), to, e);
-    return mixBlade(HIP(i % 2 ? -1 : 1), to, e);
+    return mixBlade(HIP(step === 1 ? 1 : -1), to, e);
   }) };
 };
 const big2 = move('big_2', 2 * LAP, lapKeys(1, 2, 0), { with: grow(1), air: lift(0.35), after: { move: big1, t: 0 } });
