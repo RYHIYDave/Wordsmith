@@ -291,7 +291,8 @@ function build(p: Pose, st: Stage, o: Options): Solid7 {
     }
   };
   for (const j0 of [0, 6]) {
-    strip(`linen${j0}`, j0, trunk.slice(j0 ? 1 : 2), 0.75, false);
+    // (behind, her veil lies over it: there it begins under the belt)
+    if (!j0) strip(`linen${j0}`, j0, trunk.slice(2), 0.75, false);
     const low = skirt.map((r, i) => (i === 3 ? r.map((q, j) => lerp3(skirt[2][j], q, 0.86)) : r));
     strip(`apron${j0}`, j0, low, 0.8, true);
   }
@@ -401,8 +402,8 @@ function build(p: Pose, st: Stage, o: Options): Solid7 {
     });
     const top = h3(-0.12, 0, 1.16);
     const crown = [row(0.96, 0.7, 1, 0, 0, 0), row(0.74, 1.12, 1.02, 0, 0, 0)];
-    b.loft('crown', veil, crown);
-    for (let j = 0; j < n - 1; j++) b.tri('crown', veil, top, crown[0][j], crown[0][j + 1]);
+    b.loft('veil', veil, crown);
+    for (let j = 0; j < n - 1; j++) b.tri('veil', veil, top, crown[0][j], crown[0][j + 1]);
     b.loft('veil', veil, [row(0.76, 1.13, 1.03, 22, 0, 0), row(0.6, 1.26, 1.05, 32, 0, 0), row(-0.3, 1.36, 1.2, 58, 0, 0.1), row(-1.0, 1.42, 1.62, 70, 1.0, 0.45), row(-1.0, 1.6, 1.95, 86, 5.6, 0.85), row(-1.0, 1.65, 1.9, 98, 11.8, 1)], { open: true, dk: (_, j) => (j % 2 ? -0.05 : 0.04) });
   }
 

@@ -166,6 +166,7 @@ export function splinters(p: Px, st: Stage, a: number, hits: number, el: Element
  * fire goes, white low down, rags let go at the top. `f`: which picture of it (it climbs from one to the next). Laid in slices from the far end to the
  * near one, so that it stands whichever way the line runs. */
 function sheet(p: Px, foot: (u: number) => readonly [number, number], hi: number, C: readonly RGB[], f: number, dim = 0, w = 9): void {
+  if (hi < 2) return;
   const A = foot(-1), B = foot(1), n = Math.max(1, Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 3));
   const x0 = Math.floor(Math.min(A[0], B[0], foot(0)[0])) - w - 4, x1 = Math.ceil(Math.max(A[0], B[0], foot(0)[0])) + w + 26, y1 = Math.ceil(Math.max(A[1], B[1], foot(0)[1])) + 3, y0 = Math.floor(Math.min(A[1], B[1], foot(0)[1]) - hi * 1.35), W = x1 - x0 + 1;
   const F = new Float32Array(W * (y1 - y0 + 1)).fill(-9);
@@ -205,10 +206,11 @@ export function judgement(under: Px, over: Px, st: Stage, at: V3, a: number, el:
     }
     // (slabs broken loose, tipped up toward the hole, each with its broken edge)
     for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 8].sort((a0, b0) => st.near([Math.cos(a0 * 0.698 + 0.2), Math.sin(a0 * 0.698 + 0.2), 0]) - st.near([Math.cos(b0 * 0.698 + 0.2), Math.sin(b0 * 0.698 + 0.2), 0]))) {
-      const g = i * 0.698 + 0.2, r = 22 + 6 * h2(i, 4, 8), up = (6 + 10 * h2(i, 5, 8)) * clamp(a / 0.06) * (0.4 + 0.6 * fade), w = 0.24 + 0.1 * h2(i, 6, 8);
+      if (i === 4 || i === 7) continue;
+      const g = i * 0.698 + 0.55 * h2(i, 14, 8), r = 19 + 12 * h2(i, 4, 8), up = (4 + 13 * h2(i, 5, 8)) * clamp(a / 0.06) * (0.4 + 0.6 * fade), w = 0.14 + 0.24 * h2(i, 6, 8), deep = 6 + 13 * h2(i, 15, 8);
       const b = (k: number, l: number, z: number): [number, number] => s2([at[0] + Math.cos(g + k) * l, at[1] + Math.sin(g + k) * l, z]);
       const il = b(-w, r, up), ir = b(w * 0.7, r + 2, up * 0.8);
-      poly(over, [il, ir, b(w * 0.8, r + 13, 0), b(0, r + 16, 0), b(-w * 0.7, r + 12, 0)], SMOKE[i % 3 ? 3 : 4], fade);
+      poly(over, [il, ir, b(w * 0.8, r + deep * 0.8, 0), b(0.05, r + deep, 0), b(-w * 0.7, r + deep * 0.7, 0)], SMOKE[i % 3 ? 3 : 4], fade);
       poly(over, [il, ir, [ir[0], ir[1] + 4], [il[0], il[1] + 5]], SMOKE[1], fade);
     }
   }

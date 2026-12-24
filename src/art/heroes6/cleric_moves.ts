@@ -88,6 +88,17 @@ function keyed(name: string, how: string, keys: Key[], more: Partial<Move> = {})
       for (const [n, c] of fs) q[n] = c(f);
       let i = 0;
       while (i < keys.length - 1 && f >= keys[i + 1].f - 1e-6) i++;
+      // (A FOOT THAT GOES FROM ONE PLACE ON THE FLOOR TO ANOTHER IS LIFTED: where both have to, one after the other)
+      if (i < keys.length - 1) {
+        const a = W[i].q, b = W[i + 1].q, long = T[i + 1] - T[i], u = (f - T[i]) / long;
+        const goes = (['l', 'r'] as const).map((n) => long > 1.5 && Math.min(a[`${n}fz`], b[`${n}fz`]) < 2.5 && Math.hypot(a[`${n}fx`] - b[`${n}fx`], a[`${n}fy`] - b[`${n}fy`]) > 1.2);
+        (['l', 'r'] as const).forEach((n, j) => {
+          if (!goes[j]) return;
+          const both = goes[0] && goes[1], w = both ? clamp(j ? u * 2 - 1 : u * 2) : u, e = w * w * (3 - 2 * w), far = Math.hypot(a[`${n}fx`] - b[`${n}fx`], a[`${n}fy`] - b[`${n}fy`]);
+          for (const k of ['fx', 'fy', 'ft', 'fp', 'fz']) q[n + k] = a[n + k] + (b[n + k] - a[n + k]) * e;
+          q[`${n}fz`] += Math.min(3.4, 1.2 + far * 0.2) * Math.sin(Math.PI * w);
+        });
+      }
       const az = cs[0](f), r = cs[1](f);
       return { q: q as unknown as Bones, iron: [cosd(az) * r, sind(az) * r, cs[2](f)], via: keys[i].via ?? 'none', open: keys[i].open ?? 0, wound: wound(f), heat: heat(f), loose: loose(f) };
     },
@@ -236,7 +247,7 @@ const THREE: Key[] = [
   { f: 4.2, p: { ...L(18, 5, 3, 10, 0, 6), ...Rf(-15, -5, 0, 14, -50, -36), px: -3, py: 0, pz: -5, yaw: -44, twist: -16, pitch: -7, bend: -10, side: 0, faceTurn: 0, ...rh(8, -5, 5), ...lh(13, 7, 2) }, c: O(-216, 46, 50), via: 'neck', wound: 0 },
   { f: 6, p: { ...L(13, 4, 4, 14, 0, 10), ...Rf(-15, -5, 0, 18, -46, -34), px: -9, py: 0, pz: -8, yaw: -34, twist: -34, pitch: -9, bend: -14, side: -4, faceTurn: 2, faceUp: 4, ...rh(8, -5, 2), ...lh(16, 6, 4) }, c: O(-202, 62, 32), via: 'neck', wound: 0 },
   // THE STRIKE: she goes at it with the whole of her, one line from the back heel to her fist, and it goes out over her shoulder ahead of her
-  { f: 7, p: { ...L(27, 5, 4, -10, 4, 12), ...Rf(-16, -4, 0, 44, -20, -14), px: 6, py: 0, pz: -9, yaw: 6, twist: -6, pitch: 16, bend: 6, side: -4, faceTurn: 2, faceUp: 4, ...rh(9, 2, 6), ...lh(4, 14, 0) }, c: O(-264, 38, 52), wound: 0 },
+  { f: 7, p: { ...L(27, 5, 4, -10, 4, 12), ...Rf(-16, -4, 0, 44, -20, -14), px: 6, py: 0, pz: -9, yaw: 6, twist: -6, pitch: 16, bend: 6, side: -4, faceTurn: 2, faceUp: 4, ...rh(9, 2, 6), ...lh(4, 14, 0) }, c: O(-264, 38, 52), via: 'neck', wound: 0 },
   { f: 8, p: { ...L(36, 5, 0, 0, 8, 10), ...Rf(-19, -4, 0, 62, -8, -6), px: 17, py: 0, pz: -14, yaw: 34, twist: 26, pitch: 30, bend: 10, side: 0, faceTurn: 2, faceUp: 6, ...rh(21, 2, 1), ...lh(-15, 7, -6) }, c: O(-360, 112, 35), wound: 0 },
   { f: 9, p: { ...L(36, 5, 0, 0, 8, 10), ...Rf(-19, -4, 0, 64, -8, -6), px: 19, py: 0, pz: -15.5, yaw: 38, twist: 28, pitch: 33, bend: 11, faceTurn: 2, faceUp: 8, ...rh(21, 1, 0), ...lh(-16, 6, -4) }, c: O(-362, 114, 29), wound: 0 },
   // (the chain snaps taut and gives the iron back: she leans on it)
@@ -283,7 +294,7 @@ const roll = ((): Move => {
     return { px: hx, py: 0, pz: z - hipH, pitch: theta, yaw: -14, roll: tip, twist: -8, bend: 70, faceTurn: 0, faceUp: -theta - 100, lfx: hx + fx, lfy: 1, lfz: Math.max(0, z + fz - B.ankle), lfp: theta + 30, lk: 0, lkUp: 52 - theta,
       rfx: hx + fx - 2, rfy: -1, rfz: Math.max(0, z + fz - B.ankle), rfp: theta + 30, rk: 0, rkUp: 52 - theta, lhIn: 2, lhx: hx + kx, lhy: 4, lhz: z + kz, rhIn: 2, rhx: hx + kx, rhy: -4, rhz: z + kz, ...more } as P;
   };
-  const tucked = (theta: number): Iron => { const a = theta * D, f = 11.5, u = 6.5; return { az: 0, r: -4.5 * Math.cos(a) - 7.5 * Math.sin(a) + 4 + Math.cos(a) * f + Math.sin(a) * u, z: Math.max(6, 14.6 - Math.sin(a) * f + Math.cos(a) * u) }; };
+  const tucked = (theta: number): Iron => { const a = theta * D, f = 13.5, u = 5.5; return { az: 0, r: -4.5 * Math.cos(a) - 7.5 * Math.sin(a) + 4 + Math.cos(a) * f + Math.sin(a) * u, z: Math.max(6, 14.6 - Math.sin(a) * f + Math.cos(a) * u) }; };
   const keys: Key[] = [
     { f: 0, p: { ...L(9, 3, 0, 0), ...Rf(-8, -3, 0, 20), px: 3, pz: -9, pitch: 24, bend: 26, yaw: -24, twist: -14, faceUp: -14, ...rc(9, 3, -10), ...lc(10, -2, -10) }, c: O(-20, 17, 24), loose: 0.4 },
     { f: 1, p: { ...L(9, 3, 0, 20), ...Rf(-9, -3, 2, 50), px: 8, pz: -16, pitch: 62, bend: 46, yaw: -24, twist: -14, faceUp: -70, ...rc(9, 4, -10), ...lc(10, -3, -10) }, c: O(-10, 21, 13), loose: 0.4 },
@@ -292,7 +303,7 @@ const roll = ((): Move => {
   // (up on one knee behind it, the iron already swinging out)
   keys.push({ f: 9, p: { ...L(13, 4, 0, 0, 10, 10), ...Rf(-14, -3, 0, 56, -14, -10), px: 1, pz: -17, pitch: 378, bend: 20, yaw: -16, twist: 0, faceUp: -4, ...rh(12, -6, -8), ...lh(9, 6, -10) }, c: O(-8, 28, 11), loose: 0.1 });
   keys.push({ f: 11, p: { ...L(12, 4, 0, 0, 10, 10), ...Rf(-13, -3, 0, 40, -20, -16), px: 1, pz: -11, pitch: 370, bend: 14, yaw: -16, faceUp: -2, ...rh(11, -8, -10) }, c: O(-30, 28, 13), wound: 4 });
-  keys.push({ f: 13, p: { ...L(8, 3.4), ...Rf(-8, -3.2, 0, 8), pz: -4.5, pitch: 362, bend: 5 }, c: hang(12, -8, LONG, -45), wound: 5 });
+  keys.push({ f: 13, p: { pitch: 360 }, c: hang(5, -5, LONG, -70), wound: 5 });
   // (the feet and the hands of the tucked pictures are where the ball has them: told straight from picture to picture)
   const K = keys.map((k) => ({ ...k, w: whole(k) }));
   return { name: 'roll', how: 'heavy, over one shoulder, the iron hugged to her; up on one knee behind it', frames: 14,
@@ -311,7 +322,7 @@ const roll = ((): Move => {
 // JUDGEMENT: feet wide, the iron round over her head; with each step a circle wider, faster, brighter, and she lower and leaning harder against it
 interface Ring { r: number; n: number; deep: number; lean: number; wide: number; heat: number; high: number }
 export const RINGS: readonly Ring[] = [
-  { r: 38, n: 16, deep: 5, lean: 7, wide: 7, heat: 1.7, high: 74 }, { r: 54, n: 14, deep: 9, lean: 13, wide: 11, heat: 2.3, high: 80 }, { r: 72, n: 12, deep: 13, lean: 20, wide: 15, heat: 3, high: 86 },
+  { r: 38, n: 12, deep: 5, lean: 7, wide: 7, heat: 1.7, high: 74 }, { r: 54, n: 12, deep: 9, lean: 13, wide: 11, heat: 2.3, high: 80 }, { r: 72, n: 12, deep: 13, lean: 20, wide: 15, heat: 3, high: 86 },
 ];
 /** She with the iron at `az` over her head. It goes to her left (from her right, before her, to her left): the way of the first blow. */
 function whirling(g: Ring, az: number): { p: P; c: Iron } & Extra {
@@ -324,10 +335,18 @@ const bigIn = keyed('big_in', 'plants her feet wide, throws the iron up and lets
   { f: 0, p: {}, c: hang(5, -5, LONG, -70) },
   { f: 3, p: { ...L(7, 4, 2.4, 0, 20, 18), ...Rf(-4.5, -3.2, 0, 0, -36, -30), pz: -6, yaw: -30, twist: -18, bend: 6, side: 6, ...rh(-3, -12, -12), ...lh(8, 4, -8) }, c: O(-128, 30, 12), wound: 4 },
   { f: 6, p: { ...L(7, 5.4, 0, 0, 22, 20), ...Rf(-6, -4.6, 2, 0, -38, -32), px: -2, pz: -3, yaw: 6, twist: 14, bend: -2, side: -6, ...rh(13, -5, 6), ...lh(2, 13, -5) }, c: O(-8, 38, 40), wound: 2 },
-  ...[9, 12, 15, 18, 21].map((f, i) => { const w = whirling({ ...RINGS[0], r: 32 + i * 1.5 }, 60 + i * 67.5); return { f, ...w }; }),
+  ...[8, 10, 12, 14, 16, 18, 20, 22, 24].map((f, i) => { const w = whirling({ ...RINGS[0], r: 33 + i * 0.6 }, 40 + [0, 38, 80, 124, 170, 217, 266, 316, 368].map((a) => a * (290 / 368))[i]); return { f, ...w }; }),
 ].map((k) => k as Key));
 // (it ends with the iron at az 330 = -30; the loops begin there)
 const LOOP0 = 330;
+/** The round in which a circle becomes the next one: each step is one round of growing, then its own circle goes on (all of them twelve pictures round, so
+ * that whichever picture she is in, the iron is where it was). */
+const grown = (i: number): Move => fn(`big_${i + 1}in`, 'one round, and the circle is the next', 12, (f) => {
+  const u = f / 12, k = u * u * (3 - 2 * u), a = RINGS[i - 1], b = RINGS[i], m = (x: keyof Ring): number => a[x] + (b[x] - a[x]) * k;
+  return whirling({ r: m('r'), n: 12, deep: m('deep') + 3 * Math.sin(u * Math.PI), lean: m('lean'), wide: m('wide'), heat: m('heat') + 0.6 * Math.sin(u * Math.PI), high: m('high') }, LOOP0 + 30 * f);
+});
+/** LET GO in picture `i` of a circle: how many more pictures of it to play (at twice the pace) and which picture of big_go to begin with. */
+export const GO_FROM: readonly (readonly [number, number])[] = [[0, 0], [0, 1], [0, 2], [0, 2], [0, 3], [0, 4], [0, 4], [0, 5], [4, 0], [3, 0], [2, 0], [1, 0]];
 const big = (i: number): Move => fn(`big_${i + 1}`, ['a circle over her head', 'wider and faster, she sinks and leans against it', 'the whole chain out, the iron white: she hangs in it like a thrower'][i], RINGS[i].n, (f) => whirling(RINGS[i], LOOP0 + (360 * f) / RINGS[i].n), { loop: true });
 // LET GO: at the end of the circle the whole weight goes up behind her and over, out along the aim, and comes down there: her one blow into the floor.
 const bigGo = keyed('big_go', 'the last round goes up behind her and over: all of it comes down along the aim', [
@@ -380,11 +399,11 @@ const fall = keyed('fall', 'plants her feet, wraps the chain once round her fist
   // (once round the fist: the arm goes up and round, the iron with it)
   { f: 21, p: { ...END, bend: 0, side: -4, faceUp: 4, ...rh(9, -12, 0) }, c: hang(40, -58, 6, -45), wound: 4 },
   { f: 25, p: { ...END, bend: -2, side: 2, faceUp: 6, ...rh(9, -11, 2) }, c: hang(-50, -52, 4, -100), wound: 5 },
-  { f: 30, p: { ...END, bend: 0, faceUp: 7, ...rh(10, -10, -8), ...HEART }, c: hang(8, -6, 5, -45), wound: 5, open: 2 },
-  { f: 42, p: { ...END, bend: 1, faceUp: 8, ...rh(9.5, -9.5, -10.5), ...HEART }, c: hang(-4, 0, 5, -45), wound: 5, open: 2, heat: 1.8 },
-  { f: 54, p: { ...END, bend: 2, faceUp: 6, ...rh(9.5, -9.2, -11.4), ...HEART }, c: hang(2, 0, 5, -45), wound: 5, open: 2, heat: 1.2 },
-  { f: 66, p: { ...END, bend: 6, faceUp: -40, ...rh(9, -9, -12.2), ...HEART }, c: hang(0, 0, 5, -45), wound: 5, open: 2, heat: 0.7 },
-  { f: 80, p: { ...END, bend: 7, faceUp: -44, ...rh(9, -9, -12.4), ...HEART }, c: hang(0, 0, 5, -45), wound: 5, open: 2, heat: 0 },
+  { f: 30, p: { ...END, bend: 0, faceUp: 7, ...rh(1, -15.5, -7), ...HEART }, c: hang(8, -6, 5, -70), wound: 5, open: 2 },
+  { f: 42, p: { ...END, bend: 1, faceUp: 8, ...rh(0.5, -15, -9), ...HEART }, c: hang(-4, 0, 5, -70), wound: 5, open: 2, heat: 1.8 },
+  { f: 54, p: { ...END, bend: 2, faceUp: 6, ...rh(0.5, -14.6, -10), ...HEART }, c: hang(2, 0, 5, -70), wound: 5, open: 2, heat: 1.2 },
+  { f: 66, p: { ...END, bend: 6, faceUp: -40, ...rh(0.5, -14, -11.4), ...HEART }, c: hang(0, 0, 5, -70), wound: 5, open: 2, heat: 0.7 },
+  { f: 80, p: { ...END, bend: 7, faceUp: -44, ...rh(0.5, -14, -11.6), ...HEART }, c: hang(0, 0, 5, -70), wound: 5, open: 2, heat: 0 },
 ]);
 
-export const MOVES: Record<string, Move> = Object.fromEntries([stand, standCoals, standChain, run, town, walk, tap1, tap2, tap3, ward, wardOn, wardEnd, roll, bigIn, big(0), big(1), big(2), bigGo, bigEnd, struckF, struckB, fall].map((m) => [m.name, m]));
+export const MOVES: Record<string, Move> = Object.fromEntries([stand, standCoals, standChain, run, town, walk, tap1, tap2, tap3, ward, wardOn, wardEnd, roll, bigIn, big(0), grown(1), big(1), grown(2), big(2), bigGo, bigEnd, struckF, struckB, fall].map((m) => [m.name, m]));
