@@ -10,7 +10,7 @@ import type { V3 } from '../src/art/skeleton';
 import { G_RIM, stuffsOfThings, sword } from '../src/art/heroes6/gladiator';
 import type { GSide } from '../src/art/heroes6/gladiator';
 import { png, shot } from './heroes6_gladiator_lib';
-import { still } from '../src/art/heroes6/gladiator_moves';
+import { MOVES, still } from '../src/art/heroes6/gladiator_moves';
 import { WC, wayShot } from './heroes6_gladiator_ways_lib';
 import type { Way } from './heroes6_gladiator_ways_lib';
 import { burst, sand, scr } from './heroes6_gladiator_scene';
@@ -41,7 +41,7 @@ function him(way: Way, mv: string, f: number, side: GSide, o: { sweeps?: readonl
   return [shade(nm, up > 20 ? 13 : 20, o.at ?? [0, 0]), { png: save(nm, p), foot: [WC.ax, WC.ay], at: o.at ?? [0, 0], up, sort: o.sort ?? 0, z: o.z ?? 0 }];
 }
 /** Him with sword and shield, as he is. */
-function shieldHim(side: GSide, at: P2): Item[] { const p = shot(still(), 0, side); return [shade(`shield_${side}`, 20, at), { png: save(`shield_${side}`, p), foot: [104, 134], at }]; }
+function shieldHim(side: GSide, at: P2, run = false): Item[] { const p = shot(run ? MOVES.run : still(), run ? 4 : 0, side); return [shade(`shield_${side}${run ? 'r' : ''}`, 20, at), { png: save(`shield_${side}${run ? 'r' : ''}`, p), foot: [104, 134], at }]; }
 const foe = (kind: string, x: number, y: number, more: Item = {}): Item => ({ kind, at: [x, y], ...more });
 const B = (x: number, y: number, way: number, size: number, seed: number, up = 28, z = 0): Item => { const p = new Px(120, 120); burst(p, 60, 60, way, size, seed); return lay(`b${n++}`, p, [60, 60], { at: [x, y], sort: 30, up, z }); };
 const S = (way: number, spread: number, far: number, many: number, seed: number, more: Item = {}, up = 0.5): Item => lay(`sand${n++}`, sand(300, 180, 150, 110, way, spread, far, many, seed, up), [150, 110], { sort: -8, ...more });
@@ -136,20 +136,22 @@ const on = (side: GSide, a: number, b: number): P2 => { const [f, l] = FWD[side]
 
 // THE THREE OF HIM, before and behind, side by side
 const GAP = 1.4, at3 = (i: number): P2 => [(i - 1) * GAP, -(i - 1) * GAP];
-sc('three_front', () => ({ items: [...shieldHim('front', at3(0)), ...him('one', 'rest', 0, 'front', { at: at3(1) }), ...him('two', 'rest', 0, 'front', { at: at3(2) })] }));
-sc('three_back', () => ({ items: [...shieldHim('backL', at3(0)), ...him('one', 'rest', 0, 'backL', { at: at3(1) }), ...him('two', 'rest', 0, 'backL', { at: at3(2) })] }));
+sc('before', () => ({ items: [...shieldHim('front', at3(0)), ...shieldHim('side', at3(1)), ...shieldHim('side', at3(2), true)] }));
+sc('now', () => ({ items: [...him('shield', 'rest', 0, 'front', { at: at3(0) }), ...him('shield', 'rest', 0, 'side', { at: at3(1) }), ...him('shield', 'run', 4, 'side', { at: at3(2) })] }));
+sc('three_front', () => ({ items: [...him('shield', 'rest', 0, 'front', { at: at3(0) }), ...him('one', 'rest', 0, 'front', { at: at3(1) }), ...him('two', 'rest', 0, 'front', { at: at3(2) })] }));
+sc('three_back', () => ({ items: [...him('shield', 'rest', 0, 'backL', { at: at3(0) }), ...him('one', 'rest', 0, 'backL', { at: at3(1) }), ...him('two', 'rest', 0, 'backL', { at: at3(2) })] }));
 
 // ONE SWORD
 sc('o_tap1', () => ({ items: [...him('one', 'tap1', 8.4, 'side'), S(Math.PI, 1.6, 56, 34, 5, { at: on('side', -0.5, 0) }), B(...on('side', 2.3, 0), 0, 20, 4, 36)], foes: [foe(F1, ...on('side', 2.15, 0), { turn: 12, up: 2 }), foe(F2, ...on('side', 3.1, 0.9)), foe(F1, ...on('side', 3.4, -0.9))] }));
 sc('o_tap2', () => ({ items: [...him('one', 'tap2', 9.5, 'side', { sweeps: [['R', 2.5]] }), S(Math.PI, 1.4, 40, 22, 6, { at: on('side', -0.4, 0) }), B(...on('side', 1.75, -0.3), 0.9, 22, 7, 32)], foes: [foe(F1, ...on('side', 1.75, -0.3), { turn: 34, up: 4 }), foe(F2, ...on('side', 3.0, 0.8)), foe(F1, ...on('side', 3.2, -0.8))] }));
 sc('o_tap3', () => ({ items: [...him('one', 'tap3', 10, 'side', { sweeps: [['R', 1.8]] }), S(0, 6.3, 62, 44, 11, {}, 0.4), B(...on('side', 1.6, 0.3), -0.8, 26, 9, 30)], foes: [foe(F1, ...on('side', 1.95, 0.5), { turn: 24, up: 8 }), foe(F2, ...on('side', 0.5, 2.1), { turn: -26, up: 12 }), foe(F1, ...on('side', -1.9, 1.0), { turn: -48, up: 14 }), foe(F2, ...on('side', -1.6, -1.4), { turn: -70, up: 8 }), foe(F1, ...on('side', 0.9, -1.9), { turn: 58, up: 6 })] }));
 const LINE: readonly P2[] = [[1.5, 0.15], [2.3, -0.3], [3.0, 0.35], [3.8, -0.2], [4.5, 0.25]];
-sc('o_hold1', () => ({ items: him('one', 'hold', 8, 'side', { fire: 1 }), foes: LINE.slice(0, 2).map(([a, b], i) => foe(i % 2 ? F2 : F1, ...on('side', a * 0.62 + 0.32, b * 1.6))) }));
+sc('o_hold1', () => ({ items: him('one', 'hold', 5, 'side', { fire: 1 }), foes: [foe(F1, ...on('side', 2.0, 0.1))] }));
 sc('o_hold2', () => {
   const p = new Px(460, 160); streak(p, [104, 96], [384, 90], 13, 6, 5);
-  return { items: [...him('one', 'hold', 11.6, 'side', { fire: 1, sweeps: [['R', 2.4]], at: on('side', 2.2, 0) }), lay('ostreak', p, [350, 122], { at: on('side', 2.2, 0), sort: -2 }), S(Math.PI, 0.8, 130, 60, 21, { at: on('side', 2.2, 0) }, 0.3), ...LINE.map(([a, b], i) => B(...on('side', a - 3.1, b), 0.2 * (i % 2 ? 1 : -1), 13 + i * 1.5, 30 + i, 34))], foes: LINE.map(([a, b], i) => foe(i % 2 ? F2 : F1, ...on('side', a - 3.1, b + (b > 0 ? 0.35 : -0.35)), { turn: 6 + i * 3 })), lean: [0, 0] };
+  return { items: [...him('one', 'hold', 12.2, 'side', { fire: 1, sweeps: [['R', 2.4]], at: on('side', 2.2, 0) }), lay('ostreak', p, [350, 122], { at: on('side', 2.2, 0), sort: -2 }), S(Math.PI, 0.8, 130, 60, 21, { at: on('side', 2.2, 0) }, 0.3), ...LINE.map(([a, b], i) => B(...on('side', a - 3.1, b), 0.2 * (i % 2 ? 1 : -1), 13 + i * 1.5, 30 + i, 34))], foes: LINE.map(([a, b], i) => foe(i % 2 ? F2 : F1, ...on('side', a - 3.1, b + (b > 0 ? 0.35 : -0.35)), { turn: 6 + i * 3 })), lean: [0, 0] };
 });
-sc('o_hold3', () => ({ items: [...him('one', 'hold', 30.5, 'side', { fire: 0, at: on('side', 1.5, 0) }), ...LINE.map(([a, b], i) => B(...on('side', a * 0.88 - 3.42, b * 1.9), -1.57, 22, 140 + i, 22 + [32, 86, 50, 90, 26][i] * 0.6)), (() => { const q = new Px(420, 60); streak(q, [130, 34], [392, 28], 5.5, 3, 44); return lay('cutline', q, [392, 60], { at: on('side', 0.95, 0), sort: -4 }); })(), ...LINE.map(([a, b], i) => S(0, 6.3, 30, 20, 130 + i, { at: on('side', a * 0.88 - 3.42, b * 1.9) }, 0.8))], foes: LINE.map(([a, b], i) => foe(i % 2 ? F2 : F1, ...on('side', a * 0.88 - 3.42, b * 1.9), { up: [32, 86, 50, 90, 26][i], turn: [-62, 34, -118, 58, -30][i] })) }));
+sc('o_hold3', () => ({ items: [...him('one', 'hold', 30, 'side', { fire: 0, at: on('side', 1.3, 0) }), ...LINE.map(([a, b], i) => B(...on('side', a * 0.88 - 3.6, b * 1.9), -1.57, 22, 140 + i, 22 + [32, 86, 50, 90, 26][i] * 0.6)), (() => { const q = new Px(420, 60); streak(q, [130, 34], [392, 28], 5.5, 3, 44); return lay('cutline', q, [392, 60], { at: on('side', 0.75, 0), sort: -4 }); })(), ...LINE.map(([a, b], i) => S(0, 6.3, 30, 20, 130 + i, { at: on('side', a * 0.88 - 3.6, b * 1.9) }, 0.8))], foes: LINE.map(([a, b], i) => foe(i % 2 ? F2 : F1, ...on('side', a * 0.88 - 3.6, b * 1.9), { up: [32, 86, 50, 90, 26][i], turn: [-62, 34, -118, 58, -30][i] })) }));
 ([[1, 34], [2, 62], [3, 96]] as const).forEach(([s, more]) => sc(`o_big${s}`, () => ({ items: [...coil(s, more, 'front'), S(0, 6.3, 26 + 18 * s, 10 + 14 * s, 50 + s, {}, 0.3)], foes: [foe(F1, 4.4, 0.3), foe(F2, 4.9, -1.2)] })));
 sc('o_go', () => {
   const f = 10.4, side: GSide = 'side', p = wayShot('one', 'big_go', f, side), st = turnedStage(stage('front', WC.ax, WC.ay, WC), G_SIDES[side]), w = p.p.blades[0], tip = st.at(add(w.hilt, mul(w.way, w.long - 3))) as unknown as P2;
@@ -163,16 +165,16 @@ sc('o_go', () => {
 
 // TWO SWORDS
 sc('t_tap1', () => ({ items: [...him('two', 'tap1', 6.2, 'side', { sweeps: [['R', 2], ['L', 2]] }), B(...on('side', 1.7, 0.1), 0, 20, 14, 34)], foes: [foe(F1, ...on('side', 1.75, 0.1), { turn: 20, up: 4 }), foe(F2, ...on('side', 2.9, 0.9)), foe(F1, ...on('side', 3.0, -0.8))] }));
-sc('t_tap2', () => ({ items: [...him('two', 'tap2', 6.4, 'toward', { sweeps: [['R', 2.2], ['L', 2.2]] }), B(...on('toward', 0.9, 1.05), 0.2, 20, 15, 26), B(...on('toward', 0.8, -1.05), 3.3, 20, 16, 40)], foes: [foe(F1, ...on('toward', 0.7, 1.7), { turn: 34, up: 6 }), foe(F2, ...on('toward', 0.6, -1.75), { turn: -36, up: 10 }), foe(F1, ...on('toward', -2.3, 1.9)), foe(F2, ...on('toward', -2.2, -1.9))] }));
+sc('t_tap2', () => ({ items: [...him('two', 'tap2', 7.4, 'toward', { sweeps: [['R', 3], ['L', 3]] }), B(...on('toward', 1.0, 1.0), -0.2, 20, 15, 28), B(...on('toward', 1.0, -1.0), 3.3, 20, 16, 48)], foes: [foe(F1, ...on('toward', 1.1, 1.5), { turn: 32, up: 10 }), foe(F2, ...on('toward', 1.1, -1.5), { turn: -34, up: 14 })] }));
 sc('t_tap3', () => ({ items: [...him('two', 'tap3', 8, 'side', { sweeps: [['R', 1.1], ['L', 1.1]] }), S(0, 6.3, 40, 26, 13, {}, 0.3), B(...on('side', 1.25, 0.6), -0.5, 20, 17, 46), B(...on('side', -1.3, -0.4), 2.8, 20, 18, 26)], foes: [foe(F1, ...on('side', 1.75, 0.7), { turn: 34, up: 14 }), foe(F2, ...on('side', -1.8, -0.5), { turn: -40, up: 8 }), foe(F1, ...on('side', 0.2, 2.2), { turn: 22, up: 6 }), foe(F2, ...on('side', 1.7, -1.6))] }));
 const RINGS: readonly P2[] = [[1.5, 0.3], [0.2, 1.7], [-1.4, 0.9], [-1.2, -1.0], [0.5, -1.7], [1.7, -1.1]];
 const flying = (k: number): Item[] => { const [x, y, az, el] = ([[17, 128, 40, 60], [18, 168, 150, 16], [10, 150, 60, 30], [6, 112, -20, 60]] as const)[k], w: V3 = [Math.cos(el * 0.01745) * Math.cos(az * 0.01745), Math.cos(el * 0.01745) * Math.sin(az * 0.01745), Math.sin(el * 0.01745)]; return [lay(`sw${n++}`, swordAlone(w, [w[1], -w[0], 0.2]), [40, 40], { up: y, shift: [x, 0], z: 40 })]; };
 sc('t_hold1', () => {
   const p = new Px(120, 200); streak(p, [60, 104], [60, 34], 4, 4, 8);
-  return { items: [...him('two', 'hold', 9, 'toward', { fire: 1 }), lay('swtrail', p, [60, 190], { shift: [16, 0], z: 39 }), ...flying(1), ...flying(0)], foes: RINGS.map(([x, y], i) => foe(i % 2 ? F2 : F1, x * 1.2, y * 1.2)) };
+  return { items: [...him('two', 'hold', 9, 'front', { fire: 1 }), lay('swtrail', p, [60, 190], { shift: [13, 0], z: 39 }), ...flying(1), ...flying(0)], foes: RINGS.map(([x, y], i) => foe(i % 2 ? F2 : F1, x * 1.2, y * 1.2)) };
 });
 sc('t_hold2', () => ({ items: [...him('two', 'hold', 25, 'front', { fire: 1, sweeps: [['R', 7]] }), ...flying(2), S(0, 6.3, 70, 46, 23, {}, 0.4), ...RINGS.slice(0, 4).map(([x, y], i) => B(x * 0.95, y * 0.95, i * 1.6, 15, 90 + i, 24))], foes: RINGS.map(([x, y], i) => foe(i % 2 ? F2 : F1, x * 1.15, y * 1.15, { turn: (scr(x, y)[0] > 0 ? 1 : -1) * (14 + 5 * i), up: 4 + i * 2 })) }));
-sc('t_hold3', () => ({ items: [...him('two', 'hold', 47, 'toward', { fire: 0, sweeps: [['R', 2.8], ['L', 2.8]] }), S(0, 6.3, 108, 80, 24, {}, 0.8), ...RINGS.map(([x, y], i) => B(x * 1.1, y * 1.1, Math.atan2(scr(x, y)[1], scr(x, y)[0]), 18, 95 + i, 34))], foes: RINGS.map(([x, y], i) => foe(i % 2 ? F2 : F1, x * 1.22, y * 1.22, { turn: (scr(x, y)[0] > 0 ? 1 : -1) * (52 + 17 * i), up: 26 + ((i * 23) % 40) })) }));
+sc('t_hold3', () => ({ items: [...him('two', 'hold', 47, 'front', { fire: 0, sweeps: [['R', 2.8], ['L', 2.8]] }), S(0, 6.3, 108, 80, 24, {}, 0.8), ...RINGS.map(([x, y], i) => B(x * 1.1, y * 1.1, Math.atan2(scr(x, y)[1], scr(x, y)[0]), 18, 95 + i, 34))], foes: RINGS.map(([x, y], i) => foe(i % 2 ? F2 : F1, x * 1.22, y * 1.22, { turn: (scr(x, y)[0] > 0 ? 1 : -1) * (52 + 17 * i), up: 26 + ((i * 23) % 40) })) }));
 ([1, 2, 3] as const).forEach((s) => sc(`t_big${s}`, () => ({ items: [...him('two', `big_${s}`, 0, 'front', { fire: s / 3 }), S(Math.PI * 1.1, 2.4, 20 + 20 * s, 8 + 14 * s, 60 + s, { at: [-0.3, 0] }, 0.3)], foes: [foe(F1, 1.0, -1.35), foe(F2, 2.6, -0.85)] })));
 sc('t_go', () => {
   // eight of them, out along the far row and home along the near one; he goes from shoulder to shoulder
@@ -183,13 +185,13 @@ sc('t_go', () => {
   put([14, -20], sp(T[0], HEAD + 26), 12, 6, 1);
   for (let i = 0; i < 7; i++) put(sp(T[i], HEAD + 22), sp(T[i + 1], HEAD + 22), 24, 5.5, 2 + i);
   put(sp(T[7], HEAD + 22), sp(home, 34), 30, 7, 12);
-  const down = (q: P2, seed: number): Item[] => [-0.62, 0.62].map((o, i) => { const [f] = FWD.side, l = [f[1], f[0]]; return B(q[0] - l[0] * o * 0.7, q[1] + l[1] * o * 0.7, i ? 0.6 : 2.5, 18, seed + i, HEAD - 16, 23); });
+  const down = (q: P2, seed: number): Item[] => [-0.62, 0.62].map((o, i) => { const [f] = FWD.side, l = [f[1], f[0]]; void f; return B(q[0] + (seed > 105 ? -1 : 1) * 0.35, q[1] - (seed > 105 ? -1 : 1) * 0.35 + l[1] * o * 0.4, i ? 0.6 : 2.5, 18, seed + i, HEAD - 16, 23); });
   return { items: [
     ...him('two', 'up', 6, 'side', { fire: 1, sweeps: [['R', 2], ['L', 2]], at: on('side', 1.45, 0.75), up: 8, z: 22 }),
-    ...him('two', 'cut', 5.6, 'front', { fire: 1, sweeps: [['R', 3], ['L', 3]], at: T[1], up: HEAD, z: 22 }),
+    ...him('two', 'cut', 5.4, 'side', { fire: 1, sweeps: [['R', 3], ['L', 3]], at: T[1], up: HEAD, z: 22 }),
     ...him('two', 'leap', 5, 'side', { fire: 1, sweeps: [['R', 2], ['L', 2]], at: on('side', 6.0, 1.5), up: HEAD + 16, z: 22 }),
-    ...him('two', 'cut', 5.6, 'frontL', { fire: 1, sweeps: [['R', 3], ['L', 3]], at: T[5], up: HEAD, z: 22 }),
-    ...him('two', 'home', 9, 'toward', { fire: 0.4, at: home, z: 22 }),
+    ...him('two', 'cut', 5.4, 'sideL', { fire: 1, sweeps: [['R', 3], ['L', 3]], at: T[5], up: HEAD, z: 22 }),
+    ...him('two', 'home', 11, 'side', { fire: 0.4, at: home, z: 22 }),
     lay('over', p, O, { z: 20, sortz: true }), S(0, 6.3, 70, 50, 66, { at: home }, 0.4),
     ...down(T[1], 101), ...down(T[5], 111), ...[0, 2, 3, 4, 6, 7].map((i) => B(...T[i], i, 17, 120 + i, HEAD - 10))],
   foes: T.map(([x, y], i) => foe(i % 3 === 1 ? F2 : F1, x, y, i === 1 || i === 5 ? { turn: 4, up: 0 } : { turn: (i < 4 ? -1 : 1) * (22 + (i * 13) % 30), up: 3 + (i % 3) * 4 })), lean: [215, 0] };

@@ -25,7 +25,7 @@ const WAY_LIST = [
   ['one:tap1', 'R', 'NEW', 'the lunge flat out', 8, 2.4, 0, { kind: 'thrust', whose: 'hero' }],
   ['one:tap2', 'R', 'HEAVY', 'from over his left shoulder down through', 9, 2.0, 0, {}],
   ['one:tap3', 'R', 'HEAVY', 'once round on one heel', 10, 2.0, 0, {}],
-  ['one:hold', 'R', 'HEAVY', 'the Finish, the one cut', 10, 2.0, 0, {}],
+  ['one:hold', 'R', 'HEAVY', 'the Finish, the one cut', 11, 2.0, 0, {}],
   ['one:big_go', 'R', 'HEAVY', 'the Long Cut let go', 8, 2.4, 0, {}],
   ['two:tap1', 'R', 'QUICK', 'right and left, crossed', 5, 1.4, 0, {}],
   ['two:tap2', 'R', 'NEW', 'both torn open at once', 5, 1.2, 0, { kind: 'two short blades torn open backhanded', whose: 'hero' }],
