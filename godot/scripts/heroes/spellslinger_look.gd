@@ -1,5 +1,5 @@
 ## THE GUNSLINGER'S LOOK. With his own bake (six_fx.gd): his shot from the light of the wand that fired, its flash and its smoke, what it does where it
-## strikes, a shred of light on the floor under it; the ring of sparks as he is loaded; the Dance's long streaks and the light his two wands tear round him;
+## strikes; the ring of sparks as he is loaded; the Dance's long streaks and the light his two wands tear round him;
 ## and over his head, in the dungeon always, THE CYLINDER of a revolver, a loaded chamber alight for every shot he has left.
 ## Without it a stand-in: bolts.
 extends "res://scripts/heroes/six_look.gd"
@@ -18,25 +18,25 @@ var _wheel_at := 0.0
 var _smoke_in := -1.0
 
 # --- the cylinder ---
-const HOLES := [11.0, 22.0, 34.0, 45.0, 54.0]
-const RING := 8.7
+## (how far it leans back, degrees; how far its chambers lie from its middle: spellslinger_fx.ts CYL)
+const LEANS := 12.0
+const RING := 8.6
 ## over his foot, as he stands; and beside him where there is no room over him
 const OVER := Vector2(0, -92)
 const BESIDE := Vector2(46, -58)
 var cyl: Node2D
-## the wheel's place (screen pixels of the world), how far it has turned (in chambers), how fast it goes on its own (chambers a second), how far it is tipped open (0 to 4)
+## the wheel's place (screen pixels of the world), how far it has turned (in chambers), how fast it goes on its own (chambers a second)
 var _c_at := Vector2.INF
 var _c_turn := 0.0
 var _c_want := 0.0
-var _c_tip := 0.0
+## (where its turn stood as it began to spin)
+var _c_from := 0.0
 var _c_jolt := 0.0
 var _c_side := 0.0
-## how many chambers are alight, how many of a Fan's are still to go and when the next does; the lights on their way in: {k: chamber, t}
+## how many chambers are alight, how many of a Fan's are still to go and when the next does
 var lit := 6
 var _fan := 0
 var _fan_t := 0.0
-var _flying: Array = []
-var _filled := 0
 var _was_loading := false
 var _was_whirling := false
 
@@ -77,11 +77,9 @@ func told(e: Dictionary, fx) -> void:
 		var o := at(Vector2(e.get("x", 0.0), e.get("y", 0.0)))
 		match str(e["t"]):
 			"ssNova":
-				_put("sparks", 9, o, _el(0), 24.0, {"k": float(e["r"]) / 2.2, "floor": true})
+				_put("sparks", 9, o, _el(0), 30.0, {"k": 0.5 * float(e["r"]) / 2.5, "floor": true})
 			"ssHit":
-				_put("strike_%d" % Pieces.angle(scr(Vector2(e["dx"], e["dy"])), 30), 5, o - Vector2(0, HIGH + float(e["pop"]) * 2.0), str(e["el"]), 24.0, {"k": 0.6 if e["big"] else 1.0})
-			"ssReload":
-				_put("smoke_0", 8, o + _tip(), "", 14.0)
+				_put("strike_%d" % Pieces.angle(scr(Vector2(e["dx"], e["dy"])), 30), 5, o - Vector2(0, HIGH + float(e["pop"]) * 2.0), str(e["el"]), 30.0, {"k": 0.5})
 			"ssFan":
 				_fan = lit
 				_fan_t = 0.0
@@ -142,9 +140,9 @@ func _process(dt: float) -> void:
 			var long: float = (at(foe.world, BOWL_UP) - tip).dot(out) if foe != null else 300.0
 			_put("streak_%d" % Pieces.angle(out, 15), 3, tip, str(p["element"]), 15.0, {"way": out, "far": maxf(24.0, long)})
 		else:
-			_put("flash_%d" % Pieces.angle(u, 15), 3, tip, str(p["element"]), 20.0)
-			if int(p["skill"]) == 0:
-				_put("smoke_1", 8, tip, "", 16.0)
+			# (a tap's own flash and its smoke are painted in his pictures)
+			if int(p["skill"]) != 0:
+				_put("flash_%d" % Pieces.angle(u, 15), 3, tip, str(p["element"]), 20.0)
 
 
 ## (how far from him on the floor the bowls go round in the whirl, tiles, and how high: spellslinger_fx.ts WHEEL)
@@ -171,16 +169,6 @@ func floor_things() -> void:
 	for b in brief:
 		if b["floor"]:
 			_one(self, b)
-	for p in kit.shots:
-		if int(p["skill"]) == 2 or not p.has("off"):
-			continue
-		# (its shred of light on the floor, going out behind it)
-		var u := Vector2(p["vx"], p["vy"]).normalized()
-		var n := "path_%d_" % Pieces.angle(scr(u), 30)
-		for i in 5:
-			var back := (i + 0.4) * 0.55
-			if back < float(p["flown"]):
-				art.put(self, n + str(i), at(Vector2(p["x"], p["y"]) - u * back), str(p["element"]), 0.9)
 	_wheel_light(self, "wheelb")
 
 
@@ -225,13 +213,13 @@ func shot(c: CanvasItem, p: Dictionary) -> void:
 		return
 	var u := scr(Vector2(p["vx"], p["vy"]))
 	var o := at(Vector2(p["x"], p["y"])) + (p["off"] as Vector2).lerp(Vector2(0, -HIGH), clampf(float(p["age"]) / 0.12, 0.0, 1.0))
-	art.put(c, "shot_%d_%d" % [Pieces.angle(u, 15), int(float(p["age"]) * 20.0) % 3], o, str(p["element"]))
+	art.put(c, "shot_%d_%d" % [Pieces.angle(u, 15), int(float(p["age"]) * 30.0) % 3], o, str(p["element"]), 1.0, 0.5)
 
 
 # --- THE CYLINDER OVER HIS HEAD ---
 
-## Each moment: his light round him; the wheel after him with a little lag; a shot, the chamber at the top goes out and it turns on by one with a jerk; the reload, it tips open, the lights fly in
-## one after the other, it snaps shut and spins once; the whirl, it spins with him.
+## Each moment: his light round him; the wheel after him with a little lag; a shot, the chamber at the top goes out and it turns on by one with a jerk; the reload, it spins and
+## one chamber after the other is alight again; the whirl, it spins with him.
 func _turns(dt: float) -> void:
 	if kit == null or not is_instance_valid(kit.h):
 		return
@@ -251,8 +239,6 @@ func _turns(dt: float) -> void:
 	_c_jolt = maxf(0.0, _c_jolt - dt * 9.0)
 	if whirls:
 		_fan = 0
-		_flying = []
-		_c_tip = move_toward(_c_tip, 0.0, dt * 40.0)
 		_c_want += dt * 2.5 * most
 		_c_turn = _c_want
 		lit = most
@@ -263,36 +249,28 @@ func _turns(dt: float) -> void:
 			_fan -= 1
 			_out()
 	elif loading:
-		# (the time that is left of it, whatever came before: open, the lights in, shut)
+		# (it spins, slower as it fills, and one chamber after the other is alight again)
 		if not _was_loading:
 			lit = 0
-			_filled = 0
-			_flying = []
-			_c_want = roundf(_c_want / most) * most
+			_c_from = roundf(_c_want)
+			_c_turn = _c_from
 		var left: float = kit.reload_t
-		_c_tip = move_toward(_c_tip, 0.0 if left < 0.1 else 4.0, dt * 32.0)
-		var each: float = (minf(kit.reload_secs(), 1.5) * 0.55) / most
-		var n := clampi(floori((left - 0.16) / each) + 1, 0, most)
-		while _filled < most - n:
-			_flying.append({"k": _filled, "t": 0.0})
-			_filled += 1
+		var whole: float = maxf(0.1, kit.reload_secs())
+		_c_turn += dt * most * lerpf(1.6, 3.2, left / whole)
+		_c_want = _c_turn
+		var n := clampi(ceili((1.0 - left / whole) * (most + 0.6)) - 1, 0, most)
+		if n > lit:
+			lit = n
+			_c_jolt = 0.6
 	else:
 		if _was_loading or _was_whirling or (kit.loaded >= most and lit < most):
-			# (full: shut with a snap, and once round)
+			# (full: on to where a chamber stands at the top, and still, with a jerk)
 			lit = most
-			_flying = []
 			_c_jolt = 1.0
-			_c_want = (ceilf(_c_want / most) + 1.0) * most
-		_c_tip = move_toward(_c_tip, 0.0, dt * 40.0)
+			_c_want = ceilf(_c_turn)
 		while lit > kit.loaded:
 			_out()
 		lit = int(kit.loaded)
-	for f in _flying:
-		f["t"] = float(f["t"]) + dt / 0.16
-	for f in _flying.filter(func(q): return float(q["t"]) >= 1.0):
-		lit = mini(most, lit + 1)
-		_c_jolt = 0.6
-	_flying = _flying.filter(func(q): return float(q["t"]) < 1.0)
 	_was_loading = loading and _fan == 0 and not whirls
 	_was_whirling = whirls
 	if not whirls:
@@ -329,25 +307,15 @@ func draw_cylinder(c: CanvasItem) -> void:
 	if not mine() or not kit.h.alive or kit.h.in_town or not kit.h.visible or _c_at == Vector2.INF:
 		return
 	var most: int = kit.most()
-	var tip := clampi(roundi(_c_tip), 0, 4)
-	var part := fposmod(_c_turn, 1.0)
-	var q := roundi(part * 10.0)
 	# (ten pictures from one chamber to the next, and the lights go by the same tenths)
-	q = q % 10
-	var off := roundf((_c_turn - ceilf(_c_want)) * 10.0) / 10.0 if tip == 0 else 0.0
+	var tenths := roundi(_c_turn * 10.0)
 	var o := (_c_at + Vector2(0, 2.0 * _c_jolt)).round()
-	art.put(c, "cyl_%d_%d_%d" % [most, tip, q if tip == 0 else 0], o, "", 1.0, 0.5)
+	art.put(c, "cyl_%d_0_%d" % [most, posmod(tenths, 10)], o, "", 1.0, 0.5)
+	# (the chamber at the top is the next to go; the others follow against the clock. As it spins they go round with it from where it began)
+	var off := tenths / 10.0 - (_c_from if _was_loading else ceilf(_c_want))
 	for i in lit:
-		# (the chamber at the top is the next to go; the others follow against the clock)
-		var a := TAU * (off - i) / most
-		if kit.reload_t > 0.0 and _fan == 0:
-			a = TAU * i / most
-		art.put(c, "lit_%d" % tip, o + hole(a, tip), _el(0), 1.0, 0.5)
-	for f in _flying:
-		var to := o + hole(TAU * int(f["k"]) / most, tip)
-		var t := float(f["t"])
-		art.put(c, "load_%d" % (int(t * 9.0) % 3), to + Vector2(0, -34.0 * (1.0 - t * t)), _el(0), 1.0, 0.5)
+		art.put(c, "lit7_0" if most > 6 else "lit_0", o + hole(TAU * (off - i) / most), _el(0), 1.0, 0.5)
 
 
-static func hole(a: float, tip: int) -> Vector2:
-	return Vector2(roundf(sin(a) * RING), roundf(-cos(a) * RING * cos(deg_to_rad(HOLES[tip]))))
+static func hole(a: float) -> Vector2:
+	return Vector2(roundf(sin(a) * RING), roundf(-cos(a) * RING * cos(deg_to_rad(LEANS))))

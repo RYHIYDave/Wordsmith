@@ -1,47 +1,24 @@
 # The Gunslinger, baked: what is where
 
-Files, all in `godot/assets/heroes/`:
+He is December's figure (docs/mockups/heroes6_idles/spellslinger_idle.ts at 49fc64c6c), by its own painter: src/art/heroes6/spellslinger.ts and spellslinger_moves.ts.
+Files, all in `godot/assets/heroes/`: `spellslinger_anew.json` and `spellslinger_anew-<pack>-<side>.png` (48), one byte a dot; `spellslinger_anew_fx.png`, `.json`; `spellslinger_anew_wands.png`, `_large.png` (four pairs).
+Sides, in the keys' order: 0 front, 1 back, 2 toward, 3 frontL, 4 sideL, 5 backL, 6 away, 7 side. Always turned, never flipped.
 
-| file | what it is |
-|---|---|
-| `spellslinger_anew.json` and `spellslinger_anew-<pack>-<side>.png` (89) | all his lists, eight true sides, one byte a dot, in packs; keys `dungeon`, `town`, `card`; `lists` by name; `inks` |
-| `spellslinger_anew_fx.png`, `.json` | what he throws: `shot_<angle>_<0-2>`, `flash_<angle>_<0-2>` (every 15 degrees), `strike_<angle>_<0-4>` (every 30), `streak_<angle>_<0-2>` (every 15; the Dance's long shot, 150 dots, told from the wand's light: whole, tearing, shreds), `path_<angle>_<0-5>` (every 30; a shred of light on the floor where he went by, going out), `sparks_<0-8>` (the ring, 2.2 tiles), `smoke_<0-1>_<0-7>`; `at`: [x, y, w, h, and the point it is told from], picture dots; angle 0 to the right, 90 up; a shot is told from near its head |
-| `spellslinger_anew_wands.png` | four pairs of wands for the finds, 32 dots, 33 apart: bleached, horn, spine, fork |
-| `spellslinger_anew_wands_large.png` | the same at 64 dots, 66 apart |
+| list | pictures | a second | seconds | the blow in picture | tiles a round | wand |
+|---|---|---|---|---|---|---|
+| stand | 78 | 30 | 2.60, round |  |  | r |
+| glide | 30 | 30 | 1.00, round |  | 1.02 | r |
+| run | 14 | 30 | 0.47, round |  | 2.15 | r |
+| tap1 | 38 | 30 | 1.27 | 10 |  | l |
+| tap2 | 38 | 30 | 1.27 | 10 |  | r |
+| tap3 | 38 | 30 | 1.27 | 10 |  | l |
+| reload | 66 | 30 | 2.20 | 45 |  | both |
+| reload_run | 55 | 30 | 1.83 | 45 |  | both |
 
-Sides, in the keys' order: 0 front, 1 back, 2 toward, 3 frontL, 4 sideL, 5 backL, 6 away, 7 side.
-
-| list | pictures | a second | seconds | the blow in picture | at second | next may begin at picture | wand | its light then, side 7, game dots from his foot |
-|---|---|---|---|---|---|---|---|---|
-| stand | 24 | 10 | 2.40, round |  |  |  | r |  |
-| stand2 | 18 | 12 | 1.50 |  |  |  | r |  |
-| stand3 | 25 | 24 | 1.04 |  |  |  | r |  |
-| run | 14 | 30 | 0.47, round |  |  |  | r |  |
-| town_stand | 24 | 9 | 2.67, round |  |  |  | r |  |
-| town_walk | 16 | 30 | 0.53, round |  |  |  | r |  |
-| tap1 | 23 | 30 | 0.77 | 4 | 0.133 | 15 | l | 26.6, -22.1 |
-| tap2 | 24 | 30 | 0.80 | 5 | 0.167 | 16 | r | 35.9, -21.1 |
-| tap3 | 23 | 30 | 0.77 | 7 | 0.233 | 15 | l | 36.1, -16.4 |
-| reload | 21 | 30 | 0.70 | 8 | 0.267 |  | both | 12, -29.5 |
-| hold | 6 | 30 | 0.20 |  |  |  | r |  |
-| hold_on | 3 | 30 | 0.10, round | 1 | 0.033 |  | r | 11.6, -20.6 |
-| hold_end | 14 | 30 | 0.47 |  |  |  | r |  |
-| roll | 13 | 30 | 0.43 |  |  |  | r |  |
-| big_in | 10 | 30 | 0.33 |  |  |  | both |  |
-| big_on | 24 | 60 | 0.40, round |  |  |  | both |  |
-| big_end | 25 | 30 | 0.83 |  |  |  | both |  |
-| struck_f | 12 | 30 | 0.40 |  |  |  | r |  |
-| struck_b | 12 | 30 | 0.40 |  |  |  | r |  |
-| fall | 35 | 18 | 1.94 |  |  |  | r |  |
-
-THE WHIRL (big_on) turns 15 degrees a picture to his left; side 7 faces its way in picture 0, and the other sides begin where he already faces their way.
-
-- `tip` in every list: where the light of the wand that shoots is, [side][picture], game dots from his foot; `tip2`: the left wand's where both shoot.
-- `hit`, `next` in the lists are seconds. The pictures after `next` are his way back to his stance: play them only if no tap follows.
-- `reload` is a list of his own, not among six_art.gd's NAMES yet: it has to be added there. Its ring goes out at picture 8.
-- `names` beside `keys`: name to the list's number, as swipe-hold/HOW.md asks. `big_on` is meant for 60 a second (`"pics": {"big_on": {"fps": 60}}`): two and a half turns a second; every other `big_` list is 30.
-- `hold_on` is one beat, one shot: play it once for every shot left. `stand2`, `stand3`: now and then (the hat pushed back; a wand turned round the fingers).
-- The whirl is one set of pictures for all eight sides. heroes/spellslinger.gd `whirl_at` says the same angle to the rules.
-- THE CYLINDER over his head (his hat has a plain band now) is in the `_fx` sheet: `cyl_<6 or 7>_0_<0-9>` (ten steps from one chamber to the next), `cyl_<n>_<1-4>_0` (tipping open), `lit_<0-4>` a loaded chamber, `load_<0-2>` a light flying in; `wheelb_<deg>`, `wheelf_<deg>` the whirl's light behind and before him.
-- HIS WANDS IN HIS HANDS: `wands.bone` and `wands.light` are the numbers, `wands.looks` the four pairs' colours. Only the colour changes in his hand, not the form.
-- The card is his standing from the front; the bag's figure is his dungeon standing, as for the others.
+- stand, glide, run, reload (its first 58 pictures) and tap1 (its first 15) are December's, picture for picture. tap2 and tap3 are the same shot by the right and the left hand while the other comes down.
+- The last 8 pictures of each tap and of the reload are his way home into the stance he stands in: new. reload_run: his running legs under the reload's arms: new.
+- `stride`: tiles a round; the picture is chosen by how far he has gone, so that his feet grip. He glides under 2.2 tiles a second, runs above it.
+- Not in his pictures, laid by the game: the bullet (`shot_<angle>_<0-2>`), its burst (`strike_<angle>_<0-4>`), the ring on the floor (`sparks_<0-8>`, 2.5 tiles). All three by his own painter, drawn at half size (k 0.5).
+- THE DRUM over his head: `cyl_<6 or 7>_0_<0-9>`, a loaded chamber `lit_0` (of seven: `lit7_0`). HIS numbers RING and LEANS in heroes/spellslinger_look.gd are CYL's in spellslinger_fx.ts.
+- `inks` hold clearness too (his edge, the soft glow round a light). `wands`: the numbers of the bone and the light, and the four pairs' colours.
+- big_in, big_on, big_end are LENT till his whirl is drawn: the glide's pictures held and turned round. hold, roll, struck and fall are not there yet: the nearest list is played.

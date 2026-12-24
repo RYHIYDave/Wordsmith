@@ -1,24 +1,20 @@
-// THE GUNSLINGER, looked at: raw pictures of him, each a PNG on his own canvas.
-//   node --import tsx tools/heroes6_spellslinger_pics.ts <dir> <move:seconds:side> [...]    -> <dir>/<n>.png, and where the light of each wand is
+// THE GUNSLINGER, looked at before he is baked: node --import tsx tools/heroes6_spellslinger_pics.ts <dir> <list>:<picture>:<side> ...
+// A PNG each, on the wide canvas, and told.json (where his foot is on it).
 // @ts-ignore - node typings are not part of this project
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { paintSpellslinger } from '../src/art/heroes6/spellslinger';
-import { SL_MOVES, stateAt } from '../src/art/heroes6/spellslinger_moves';
-import type { WuSide } from '../src/art/warrior_up';
-import { paintWithoutCanvas } from '../tests/helpers';
+import { RELOAD_CANVAS, SL_TURN, onCanvas, paintSl } from '../src/art/heroes6/spellslinger';
+import type { SlSide } from '../src/art/heroes6/spellslinger';
+import { GAME } from '../src/art/heroes6/spellslinger_moves';
+import { LISTS, glowing } from './heroes6_spellslinger_bake';
 // @ts-ignore
 import { encodePng } from './png.mjs';
 declare const process: { argv: string[] };
-paintWithoutCanvas();
-const [dir, ...what] = process.argv.slice(2);
+const [dir, ...what] = process.argv.slice(2), { w, h, ax, ay } = RELOAD_CANVAS;
 mkdirSync(dir, { recursive: true });
-const told: object[] = [];
-what.forEach((w, n) => {
-  const [key, t, side] = w.split(':'), f = stateAt(SL_MOVES[key], Number(t));
-  const p = paintSpellslinger(f, side as WuSide);
-  writeFileSync(`${dir}/${String(n).padStart(3, '0')}.png`, encodePng(p.px.w, p.px.h, new Uint8Array(p.px.d)));
-  // (the way each wand points along the floor, as the picture has it: degrees, 0 to the right, 90 up)
-  const way = (az: number): number => { const a = az * Math.PI / 180, [x0, y0] = p.st.at([0, 0, 0]), [x1, y1] = p.st.at([Math.cos(a) * 50, Math.sin(a) * 50, 0]); return Math.round(Math.atan2(y0 - y1, x1 - x0) * 180 / Math.PI + 360) % 360; };
-  told.push({ w, ax: p.ax, ay: p.ay, hat: p.hat, r: p.muzzleR, l: p.muzzleL, rd: way(f.q.wAz), ld: way(f.q.pAz) });
-});
-writeFileSync(`${dir}/told.json`, JSON.stringify(told));
+onCanvas(true);
+GAME.on = true;
+writeFileSync(`${dir}/told.json`, JSON.stringify(what.map((q, n) => {
+  const [l, i, side] = q.split(':'), f = paintSl(LISTS.find((x) => x.name === l)!.at(Number(i)), SL_TURN[side as SlSide]);
+  writeFileSync(`${dir}/${String(n).padStart(3, '0')}.png`, encodePng(w, h, glowing(f.d.px.d as unknown as Uint8ClampedArray, w, h, f.halos)));
+  return { what: q, ax, ay };
+})));

@@ -46,6 +46,8 @@ func _goes_on(dt: float) -> void:
 		_seen_at = now
 	_hang(dt)
 	_stood = 0.0 if h.world.distance_to(_was) > 0.01 else _stood + dt
+	if dt > 0.0:
+		_pace = lerpf(_pace, h.world.distance_to(_was) / dt, minf(1.0, dt * 8.0))
 	_was = h.world
 	for m in hexed.keys():
 		hexed[m][1] = float(hexed[m][1]) - dt
@@ -54,6 +56,7 @@ func _goes_on(dt: float) -> void:
 	if reload_t > 0.0:
 		reload_t = maxf(0.0, reload_t - dt)
 		if reload_t <= 0.0:
+			_reloaded = true
 			full_again()
 
 
@@ -138,15 +141,11 @@ func _shot_hit(p: Dictionary, m) -> void:
 
 
 func _empty() -> void:
+	_reloaded = false
 	loaded = 0
 	reload_t = reload_secs()
 	snd("ss_reload", "equip", linear_to_db(0.8))
 	_say({"t": "ssReload", "x": h.world.x, "y": h.world.y})
-
-
-func _use_basic(at: Vector2) -> void:
-	if reload_t <= 0.0:
-		super(at)
 
 
 func _use_skill(i: int, at: Vector2) -> void:
@@ -233,21 +232,65 @@ var fan_n := 0
 
 const Bodies := ["Bleached Wands", "Horn Wands", "Hunting Wands"]
 
-## The Fan: drawn up, a beat of the drumming for each shot, and out of it. The reload: both wands snapped down as the ring goes out.
+## The Fan: drawn up, a beat of the drumming for each shot, and out of it. The reload, whole: it begins as the sixth shot's kick is spent and snaps shut as the ring goes out
+## (played as much quicker as the time there is asks for); on the run his legs run under it (reload_run). Slowed he glides; standing he begins his round anew each time he comes to rest.
 func own_picture(moving: bool) -> Array:
+	var L: Dictionary = h.art.lists
 	if not attack.is_empty() and int(attack["skill"]) == 1:
 		var t: float = float(attack["age"]) - float(attack["wind"])
 		if t < 0.0:
 			return named("hold", float(attack["age"]) / maxf(0.01, float(attack["wind"])) * _secs("hold"))
 		var on: float = fan_n * float(N["beat"])
 		return named("hold_on", t, true) if t < on else named("hold_end", t - on)
-	var snap: float = float(h.art.lists.get("reload", {}).get("hit", 0.0)) if h.art.lists.has("reload") else -1.0
-	if snap > 0.0 and attack.is_empty():
-		if reload_t > 0.0 and reload_t <= snap:
-			return named("reload", snap - reload_t)
-		if reload_t <= 0.0 and since_full < _secs("reload") - snap and not moving:
-			return named("reload", snap + since_full)
-	return []
+	if not attack.is_empty():
+		_stands = -1.0
+		return []
+	var snap: float = float(L["reload"]["hit"]) if L.has("reload") else -1.0
+	if snap > 0.0:
+		var over: float = _secs("reload") - snap
+		var what := "reload_run" if moving and L.has("reload_run") else "reload"
+		if reload_t > 0.0:
+			_tail = {}
+			_stands = -1.0
+			var whole := maxf(0.1, reload_secs() - KICK)
+			return named(what, snap * clampf(1.0 - reload_t / whole, 0.0, 1.0))
+		if since_full < over and _reloaded and (not moving or since_full < _secs("reload_run") - snap):
+			_tail = {}
+			_stands = -1.0
+			return named(what, snap + since_full)
+	if moving:
+		_stands = -1.0
+		if L.has("glide") and _pace < GLIDES:
+			var g: Dictionary = L["glide"]
+			_shown = ["glide", posmod(floori(h.walked / float(g["stride"]) * int(g["n"])), int(g["n"]))]
+			return [Art.number("glide"), _shown[1]]
+		return []
+	if not _tail.is_empty() and L.has(_tail["n"]) and _clock - float(_tail["at"]) + float(L[_tail["n"]]["hit"]) < _secs(_tail["n"]):
+		_stands = -1.0
+		return []
+	if _stands < 0.0:
+		_stands = _clock
+	return named("stand", _clock - _stands, true)
+
+
+## (how much of the sixth shot's kick is seen before the reload; under how many tiles a second he glides; how fast he goes, evened out; since when he stands; whether the ring that went
+## out last was a reload's)
+const KICK := 0.27
+const GLIDES := 2.2
+var _pace := 4.6
+var _stands := -1.0
+var _reloaded := false
+var _row := 0
+
+
+## His left wand and then his right: tap1 out of his rest, tap2 and tap3 in turn after it.
+func _use_basic(at: Vector2) -> void:
+	if reload_t > 0.0:
+		return
+	_row = 0 if blow < 0 else _row + 1
+	super(at)
+	if not attack.is_empty() and int(attack["skill"]) == 0:
+		attack["blow"] = 0 if _row == 0 else 2 - _row % 2
 
 
 ## His wands in the colours of the pair he carries.
@@ -417,6 +460,7 @@ func _sends(to: float, frac: float, count: int) -> void:
 
 
 func danced_out() -> void:
+	_reloaded = false
 	loaded = most()
 	reload_t = 0.0
 	snd("ss_dance_out", "equip", linear_to_db(0.8))

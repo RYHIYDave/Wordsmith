@@ -9,34 +9,70 @@ import { mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 
 // @ts-ignore
 import { crc32, deflateSync, gunzipSync, gzipSync } from 'node:zlib';
 import { Px } from '../src/engine/px';
-import { Solid7, paint7, steady } from '../src/art/anew_solid';
-import type { RGB } from '../src/art/anew_solid';
-import { CYL, FXC, cylinder, flash, load, loaded, wheel, path, shot, smoke, sparks, streak, strike } from '../src/art/heroes6/spellslinger_fx';
+import { CYL, cylinder, flash, load, loaded, wheel, path, smoke, streak } from '../src/art/heroes6/spellslinger_fx';
 import type { FxPicture } from '../src/art/heroes6/spellslinger_fx';
-import { PLAIN_WAND, WANDS, paintSpellslinger, wand } from '../src/art/heroes6/spellslinger';
-import type { SlFrame } from '../src/art/heroes6/spellslinger';
-import { SL_MOVES, stateAt } from '../src/art/heroes6/spellslinger_moves';
-import { stage } from '../src/art/skin';
-import { cross } from '../src/art/skeleton';
-import type { WuSide } from '../src/art/warrior_up';
+import { BONE_WAND, FR, RELOAD_CANVAS, SL_TURN, onCanvas, paintLights, paintSl, paintWands } from '../src/art/heroes6/spellslinger';
+import type { Ctx, Halo, Moment, SlSide, WandLook } from '../src/art/heroes6/spellslinger';
+import { GAME, RL2, TK3, WALK_CARRY, WALK_ROUND, RUN_LONG, bullet, burst, homeAt, idleAt, nova, reload2At, reloadRunAt, runAt, shotsAt, walkAt } from '../src/art/heroes6/spellslinger_moves';
+import { RUN_CARRY } from '../src/dev/brawler_moves';
+import { CYAN } from '../src/art/kit';
+import { norm } from '../src/art/skeleton';
+import type { V3 } from '../src/art/skeleton';
 import { paintWithoutCanvas } from '../tests/helpers';
 declare const process: { argv: string[] };
 declare const Buffer: any;
 
 const DIR = 'godot/assets/heroes/', NAME = 'spellslinger_anew';
-const SIDES: WuSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
-interface List { name: string; move: string; n: number; fps: number; loop?: boolean; pack: string; hit?: number; next?: number; hand: 'l' | 'r' | 'both'; once?: boolean }
-const one = (name: string, fps: number, pack: string, more: Partial<List> = {}, move = name): List => { const m = SL_MOVES[move]; return { name, move, fps, pack, n: Math.round(m.long * fps) + (m.round ? 0 : 1), loop: m.round, hand: 'r', ...more }; };
-/** His lists, in the order of the keys. */
+const SIDES: SlSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
+/** A tile of the floor, in his own lengths. */
+const TILE = 39.19;
+/** How long after a shot the next one is drawn, seconds, as his first wands shoot: the hand that shot is on its way down by then. */
+const GAP = TK3.draw + 0.5;
+/** Out of his shooting stance into the one he stands in: so many pictures. */
+const HOME = 8;
+/** How much quicker than drawn the reload is played, so that it is over with the rules' second and a half, the sixth shot's kick before it. */
+export const QUICK = 1.25;
+interface List { name: string; at: (i: number) => Moment; n: number; fps: number; loop?: boolean; pack: string; hit?: number; hand: 'l' | 'r' | 'both'; stride?: number }
+const shot = (s1: 1 | -1, after: boolean) => (i: number): Moment => (i < 30 ? (after ? { ...shotsAt(i * FR + GAP, -s1 as 1 | -1, s1, GAP) } : shotsAt(i * FR, s1, 0, 0)) : homeAt((i - 29) / HOME));
+/** His lists, in the order of the keys. DECEMBER'S, picture for picture: stand, glide, run, reload; tap1 is his first shot; tap2 and tap3 the same shot by the right and the left hand, drawn while the other comes down. */
 export const LISTS: List[] = [
-  one('stand', 10, 'stand'), one('stand2', 12, 'habits', {}, 'stand_hat'), one('stand3', 24, 'habits', {}, 'stand_spin'), one('run', 30, 'run'), one('town_stand', 9, 'town'), one('town_walk', 30, 'town'),
-  one('tap1', 30, 'tap', { hit: 4, next: 15, hand: 'l' }), one('tap2', 30, 'tap', { hit: 5, next: 16, hand: 'r' }), one('tap3', 30, 'tap', { hit: 7, next: 15, hand: 'l' }), one('reload', 30, 'reload', { hit: 8, hand: 'both' }),
-  one('hold', 30, 'hold'), one('hold_on', 30, 'hold', { hit: 1 }), one('hold_end', 30, 'hold'), one('roll', 30, 'roll'),
-  one('big_in', 30, 'big', { hand: 'both' }), one('big_on', 60, 'dance', { once: true, hand: 'both' }, 'big_on'), one('big_end', 30, 'big', { hand: 'both' }),
-  one('struck_f', 30, 'struck'), one('struck_b', 30, 'struck'), one('fall', 18, 'fall'),
+  { name: 'stand', at: (i) => idleAt(i * FR), n: 78, fps: 30, loop: true, pack: 'stand', hand: 'r' },
+  { name: 'glide', at: (i) => walkAt(i * FR), n: 30, fps: 30, loop: true, pack: 'glide', hand: 'r', stride: (WALK_CARRY * WALK_ROUND) / TILE },
+  { name: 'run', at: (i) => runAt(i * FR), n: 14, fps: 30, loop: true, pack: 'run', hand: 'r', stride: (RUN_CARRY * RUN_LONG) / TILE },
+  { name: 'tap1', at: shot(1, false), n: 30 + HOME, fps: 30, pack: 'tap', hit: 10, hand: 'l' },
+  { name: 'tap2', at: shot(-1, true), n: 30 + HOME, fps: 30, pack: 'tap', hit: 10, hand: 'r' },
+  { name: 'tap3', at: shot(1, true), n: 30 + HOME, fps: 30, pack: 'tap', hit: 10, hand: 'l' },
+  { name: 'reload', at: (i) => (i < 58 ? reload2At(i * FR) : homeAt((i - 57) / HOME)), n: 58 + HOME, fps: 30, pack: 'reload', hit: 45, hand: 'both' },
+  { name: 'reload_run', at: (i) => reloadRunAt(i * FR, QUICK), n: Math.ceil(RL2.settle / FR), fps: 30, pack: 'reload_run', hit: 45, hand: 'both' },
 ];
-/** The moment of picture `i` (the whirl: a turn of 0.4 s in 24 pictures, 60 a second: two and a half turns). */
-const when = (l: List, i: number): number => Math.min(i / l.fps, SL_MOVES[l.move].long);
+/** TILL HIS WHIRL IS DRAWN (step 2): pictures he has already, lent to the lists the whirl asks for: the glide's, held, turned round in his eight sides, and his way home. No new sheet. */
+const LENT = [{ name: 'big_in', n: 10, fps: 30 }, { name: 'big_on', n: 24, fps: 60, loop: true }, { name: 'big_end', n: HOME, fps: 30 }];
+/** (his sides in the order he turns through them, to his left) */
+const ROUND = [7, 1, 6, 5, 4, 3, 2, 0];
+/** THE THREE OTHER PAIRS of wands his finds show: the bone's colours and the light's, darkest first. */
+const PAIRS: { id: string; bone: string[]; light: string[] }[] = [
+  { id: 'horn', bone: ['#1a1838', '#2e2c54', '#7276a4', '#a8aed0', '#e4e8fa'], light: ['#3a86a2', '#8adce8', '#eafffe'] },
+  { id: 'spine', bone: ['#263c3e', '#40604e', '#9cb482', '#ccd8a8', '#f2f6d6'], light: ['#08706c', '#22d2c4', '#c4fff0'] },
+  { id: 'fork', bone: ['#46182a', '#76302e', '#d48a54', '#f2c08a', '#fff0d0'], light: ['#2c8cb8', '#86e6f4', '#f0ffff'] },
+];
+/** The colours of December's pair: its barrel's, its grip's and its fittings' five tones each; its light's three. */
+const BONES = [...BONE_WAND.barrel, ...BONE_WAND.grip, ...BONE_WAND.ring], LIGHTS = [CYAN[0], CYAN[2], CYAN[4]];
+/** What `c`, a colour of December's pair, is in another. */
+const boneOf = (p: (typeof PAIRS)[0], i: number): string => (i < 5 ? p.bone[i] : p.bone[Math.max(0, (i % 5) - (i % 5 > 2 ? 1 : 0))]);
+
+/** His picture with its lights' soft glow under it (a dozen strengths), dot by dot: [r, g, b, a]. */
+export function glowing(d: Uint8ClampedArray | Uint8Array, w: number, h: number, halos: readonly Halo[]): Uint8Array {
+  const a = new Float32Array(w * h), out = new Uint8Array(w * h * 4);
+  for (const [gx, gy, r, strong] of halos) for (let y = Math.max(0, Math.floor(gy - r)); y <= Math.min(h - 1, gy + r); y++) for (let x = Math.max(0, Math.floor(gx - r)); x <= Math.min(w - 1, gx + r); x++) a[y * w + x] = Math.max(a[y * w + x], Math.max(0, 1 - Math.hypot(x - gx, y - gy) / r) ** 1.5 * strong);
+  for (let k = 0; k < w * h; k++) {
+    const own = d[k * 4 + 3] / 255, under = Math.round((a[k] * 255) / 18) * 18 / 255, al = own + under * (1 - own);
+    if (al < 0.03) continue;
+    for (let c = 0; c < 3; c++) out[k * 4 + c] = Math.round((d[k * 4 + c] * own + [0x28, 0xdc, 0xf0][c] * under * (1 - own)) / al);
+    out[k * 4 + 3] = Math.round(al * 255);
+  }
+  return out;
+}
+const hex4 = (d: ArrayLike<number>, k: number): string => '#' + [0, 1, 2].map((i) => d[k + i].toString(16).padStart(2, '0')).join('') + (d[k + 3] < 255 ? d[k + 3].toString(16).padStart(2, '0') : '');
 
 function png(w: number, h: number, d: Uint8Array): Uint8Array {
   const pack = (up: boolean): Uint8Array => {
@@ -49,7 +85,6 @@ function png(w: number, h: number, d: Uint8Array): Uint8Array {
   const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 0;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', ih), part('IDAT', body), part('IEND', Buffer.alloc(0))]);
 }
-const hex = (c: readonly number[]): string => '#' + [0, 1, 2].map((i) => c[i].toString(16).padStart(2, '0')).join('');
 
 interface Pic { list: string; i: number; w: number; h: number; ax: number; ay: number; l: [number, number]; r: [number, number]; d: string }
 interface Side { colours: string[]; pics: Pic[] }
@@ -61,28 +96,23 @@ if (mode === 'paint') {
   const nth = Number(a1), side = SIDES[nth], colours: string[] = [], at = new Map<string, number>(), pics: Pic[] = [];
   mkdirSync(a2, { recursive: true });
   const ink = (c: string): number => { let n = at.get(c); if (n === undefined) { at.set(c, (n = colours.length)); colours.push(c); } return n + 1; };
-  for (const l of LISTS) {
-    // (the Dance has one set of pictures for all ways: he turns right round)
-    if (l.once && nth !== 7) continue;
-    const m = SL_MOVES[l.move], calm = l.name === 'stand' || l.name === 'town_stand', state = Array.from({ length: l.n }, (_, i) => stateAt(m, when(l, i)));
-    const all: SlFrame[] = state.map((f) => paintSpellslinger(f, side, undefined, undefined, calm ? { ...state[0], hung: f.hung } : undefined));
-    all.forEach((f, i) => {
-      // (standing, his tones are held still against the pictures beside this one)
-      let px = f.px;
-      if (calm) px = steady([-2, -1, 0, 1, 2].map((k) => all[(i + k + l.n) % l.n].drawn), 2, 2);
-      let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
-      for (let y = 0; y < px.h; y++) for (let x = 0; x < px.w; x++) if (px.d[(y * px.w + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-      x0 -= Math.abs(f.ax - x0) % 2; y0 -= Math.abs(f.ay - y0) % 2;
-      const w = Math.ceil((x1 - x0 + 1) / 2) * 2, h = Math.ceil((y1 - y0 + 1) / 2) * 2, d = new Uint16Array(w * h), out = state[i].q.out;
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const X = x + x0, Y = y + y0, k = Y * px.w + X;
-        if (X >= px.w || Y >= px.h || !px.d[k * 4 + 3]) continue;
-        const c = hex([px.d[k * 4], px.d[k * 4 + 1], px.d[k * 4 + 2]]), s = f.drawn.stuff[k], line = c === '#120f2c';
-        // (which part a colour is of goes with it, where that part can change)
-        d[y * w + x] = ink(!line && s === f.stuffs.bone && out < 0.01 ? `B${c}` : !line && s === f.stuffs.light && out < 0.01 ? `G${c}` : c);
-      }
-      pics.push({ list: l.name, i, w, h, ax: f.ax - x0, ay: f.ay - y0, l: [round1(f.muzzleL[0]), round1(f.muzzleL[1])], r: [round1(f.muzzleR[0]), round1(f.muzzleR[1])], d: Buffer.from(d.buffer).toString('base64') });
-    });
+  onCanvas(true);
+  GAME.on = true;
+  const { w: W, h: H, ax: AX, ay: AY } = RELOAD_CANVAS;
+  for (const l of LISTS) for (let i = 0; i < l.n; i++) {
+    const f = paintSl(l.at(i), SL_TURN[side]), px = glowing(f.d.px.d as unknown as Uint8ClampedArray, W, H, f.halos), bone = new Set(f.bone), light = new Set(f.light);
+    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    x0 -= Math.abs(AX - x0) % 2; y0 -= Math.abs(AY - y0) % 2;
+    const w = Math.ceil((x1 - x0 + 1) / 2) * 2, h = Math.ceil((y1 - y0 + 1) / 2) * 2, d = new Uint16Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const X = x + x0, Y = y + y0, k = Y * W + X;
+      if (X >= W || Y >= H || !px[k * 4 + 3]) continue;
+      const c = hex4(px, k * 4), st = f.d.stuff[k];
+      // (which part a colour is of goes with it, where that part can change)
+      d[y * w + x] = ink(bone.has(st) && BONES.includes(c) ? `B${c}` : light.has(st) && LIGHTS.includes(c) ? `G${c}` : c);
+    }
+    pics.push({ list: l.name, i, w, h, ax: AX - x0, ay: AY - y0, l: [round1(f.tipL[0] - AX), round1(f.tipL[1] - AY)], r: [round1(f.tipR[0] - AX), round1(f.tipR[1] - AY)], d: Buffer.from(d.buffer).toString('base64') });
   }
   writeFileSync(`${a2}/${nth}.json.gz`, gzipSync(JSON.stringify({ colours, pics } as Side)));
   console.log(`side ${nth} (${side}): ${pics.length} pictures, ${colours.length} colours`);
@@ -90,18 +120,18 @@ if (mode === 'paint') {
   const sides = SIDES.map((_, s) => JSON.parse(gunzipSync(readFileSync(`${a1}/${s}.json.gz`)).toString()) as Side), count = new Map<string, number>();
   for (const s of sides) for (const p of s.pics) { const v = new Uint16Array(new Uint8Array(Buffer.from(p.d, 'base64')).buffer); for (const n of v) if (n) { const c = s.colours[n - 1]; count.set(c, (count.get(c) ?? 0) + 1); } }
   // (the wands' own numbers are always there)
-  PLAIN_WAND.skin.forEach((c) => count.set(`B${hex(c)}`, 1e9)); PLAIN_WAND.light.forEach((c) => count.set(`G${hex(c)}`, 1e9));
-  const rgb = (c: string): number[] => [1, 3, 5].map((i) => parseInt(c.replace(/^[BG]/, '').slice(i, i + 2), 16));
+  BONES.forEach((c) => count.set(`B${c}`, 1e9)); LIGHTS.forEach((c) => count.set(`G${c}`, 1e9));
+  const rgb = (c: string): number[] => [1, 3, 5].map((i) => parseInt(c.replace(/^[BG]/, '').slice(i, i + 2), 16)), clear = (c: string): string => c.replace(/^[BG]/, '');
   const kept = [...count].sort((a, b) => b[1] - a[1]).slice(0, 254).map((c) => c[0]), light = (c: string): number => { const v = rgb(c); return 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2]; };
   // (each colour's number is about how light it is, so that what looks at his picture without the list sees him in greys)
   const num = new Map<string, number>(), inks: string[] = Array.from({ length: 256 }, () => '#00000000');
-  [...kept].sort((a, b) => light(a) - light(b)).reduce((last, c, k) => { const n = Math.min(255 - (kept.length - 1 - k), Math.max(last + 1, Math.round(light(c)))); num.set(c, n); inks[n] = hex(rgb(c)); return n; }, 0);
+  [...kept].sort((a, b) => light(a) - light(b)).reduce((last, c, k) => { const n = Math.min(255 - (kept.length - 1 - k), Math.max(last + 1, Math.round(light(c)))); num.set(c, n); inks[n] = clear(c); return n; }, 0);
   let lost = 0;
-  for (const c of count.keys()) if (!num.has(c)) { const v = rgb(c), best = kept.filter((k) => k[0] === '#').reduce((p, q) => { const e = (k: string): number => rgb(k).reduce((s, x, i) => s + (x - v[i]) ** 2, 0); return e(q) < e(p) ? q : p; }); num.set(c, num.get(best) as number); lost += count.get(c) as number; }
+  for (const c of count.keys()) if (!num.has(c)) { const v = rgb(c), best = kept.filter((k) => k[0] === '#' && k.length === clear(c).length).reduce((p, q) => { const e = (k: string): number => rgb(k).reduce((s, x, i) => s + (x - v[i]) ** 2, 0); return e(q) < e(p) ? q : p; }); num.set(c, num.get(best) as number); lost += count.get(c) as number; }
   for (const f of readdirSync(DIR)) if (new RegExp(`^${NAME}-.*\\.png$`).test(f)) unlinkSync(DIR + f);
   const parts: object[] = [], partNo = new Map<string, number>(), packs: { name: string; sheet: string; frames: number[][]; at: number[] }[] = [];
-  const lens = SIDES.map(() => LISTS.map((l) => l.n)), tips: Record<string, { l: [number, number][][]; r: [number, number][][] }> = {};
-  for (const l of LISTS) tips[l.name] = { l: SIDES.map(() => []), r: SIDES.map(() => []) };
+  const lens = SIDES.map(() => [...LISTS, ...LENT].map((l) => l.n)), tips: Record<string, { l: [number, number][][]; r: [number, number][][] }> = {};
+  for (const l of [...LISTS, ...LENT]) tips[l.name] = { l: SIDES.map(() => []), r: SIDES.map(() => []) };
   let bytes = 0, dots = 0, most = 0;
   sides.forEach((s, side) => [...new Set(LISTS.map((l) => l.pack))].forEach((pack) => {
     const own: (Pic & { px: Uint8Array })[] = [], twin = new Map<string, number>(), at: number[] = [];
@@ -112,12 +142,16 @@ if (mode === 'paint') {
       if (n === undefined) { twin.set(key, (n = own.length)); own.push({ ...p, px }); }
       const li = LISTS.findIndex((l) => l.name === p.list), l = LISTS[li];
       // (0: his dungeon's lists, 1: his town's, 2: his card's; the Dance: the same pictures from every side, begun where he already faces that way)
-      for (const [to, turn] of l.once ? [[7, 0], [1, 3], [6, 6], [5, 9], [4, 12], [3, 15], [2, 18], [0, 21]] : [[side, 0]]) {
-        const i = (p.i - turn + l.n) % l.n;
-        for (const key2 of l.name === 'town_stand' || l.name === 'town_walk' ? [1] : [0, 1]) at.push(key2, to, li, i, n);
-        if (l.name === 'stand' && side === 0) at.push(2, 0, 0, i, n);
-        tips[l.name].l[to][i] = p.l; tips[l.name].r[to][i] = p.r;
+      // (0: his dungeon's lists, 1: his town's, the same; 2: his card's)
+      for (const key2 of [0, 1]) at.push(key2, side, li, p.i, n);
+      if (l.name === 'stand' && side === 0) at.push(2, 0, 0, p.i, n);
+      const lend = (k: number, to: number, i: number): void => { for (const key2 of [0, 1]) at.push(key2, to, LISTS.length + k, i, n as number); const t = tips[LENT[k].name]; t.l[to][i] = p.l; t.r[to][i] = p.r; };
+      if (l.name === 'glide' && p.i === 8) {
+        for (let i = 0; i < 10; i++) lend(0, side, i);
+        for (const to of ROUND) for (let i = 0; i < 24; i++) if (ROUND[(ROUND.indexOf(to) + Math.floor(i / 3)) % 8] === side) lend(1, to, i);
       }
+      if (l.name === 'tap1' && p.i >= 30) lend(2, side, p.i - 30);
+      tips[l.name].l[side][p.i] = p.l; tips[l.name].r[side][p.i] = p.r;
     }
     if (!own.length) return;
     const pos = new Map<number, [number, number]>(), area = own.reduce((a, p) => a + p.w * p.h, 0), WIDE = Math.min(2048, Math.max(256, Math.ceil(Math.sqrt(area) / 16) * 20));
@@ -137,26 +171,33 @@ if (mode === 'paint') {
     packs.push({ name: `${pack}:${side}`, sheet: file, frames, at });
   }));
   const lists: Record<string, object> = {};
-  LISTS.forEach((l, at) => { const t = tips[l.name]; lists[l.name] = { at, n: l.n, fps: l.fps, ...(l.hit !== undefined && l.name !== 'big_on' ? { hit: l.hit / l.fps } : {}), ...(l.loop ? { loop: 0 } : {}), ...(l.next ? { next: l.next / l.fps } : {}), tip: t[l.hand === 'l' ? 'l' : 'r'], ...(l.hand === 'both' ? { tip2: t.l } : {}) }; });
+  LISTS.forEach((l, at) => { const t = tips[l.name]; lists[l.name] = { at, n: l.n, fps: l.fps, ...(l.hit !== undefined ? { hit: l.hit / l.fps } : {}), ...(l.loop ? { loop: 0 } : {}), ...(l.stride ? { stride: Math.round(l.stride * 1000) / 1000 } : {}), tip: t[l.hand === 'l' ? 'l' : 'r'], ...(l.hand === 'both' ? { tip2: t.l } : {}) }; });
+  LENT.forEach((l, k) => { lists[l.name] = { at: LISTS.length + k, n: l.n, fps: l.fps, ...(l.loop ? { loop: 0 } : {}), tip: tips[l.name].r, tip2: tips[l.name].l }; });
   // (his card: he stands, facing down and to the right)
-  const card = LISTS.map((l, i) => (i ? 0 : l.n)), none = LISTS.map(() => 0);
-  const of = (c: readonly RGB[]): string[] => c.map(hex), numsOf = (p: string, c: readonly RGB[]): number[] => c.map((v) => num.get(p + hex(v)) as number);
-  const json = JSON.stringify({ group: NAME, sheets: [], frames: [], parts, keys: [{ cls: 'spellslinger', place: 'dungeon', vet: false, lens: lens.map((s) => s.map((n, i) => (LISTS[i].pack === 'town' ? 0 : n))), at: [] }, { cls: 'spellslinger', place: 'town', vet: false, lens, at: [] }, { cls: 'spellslinger', place: 'card', vet: false, lens: SIDES.map((_, i) => (i ? none : card)), at: [] }], names: Object.fromEntries(LISTS.map((l, i) => [l.name, i])), lists, packs, inks,
-    wands: { bone: numsOf('B', PLAIN_WAND.skin), light: numsOf('G', PLAIN_WAND.light), looks: WANDS.map((w) => ({ id: w.id, bone: of(w.skin), light: of(w.light) })) } });
+  const card = lens[0].map((n, i) => (i ? 0 : n)), none = lens[0].map(() => 0);
+  const numsOf = (p: string, c: readonly string[]): number[] => c.map((v) => num.get(p + v) as number);
+  const json = JSON.stringify({ group: NAME, sheets: [], frames: [], parts, keys: [{ cls: 'spellslinger', place: 'dungeon', vet: false, lens, at: [] }, { cls: 'spellslinger', place: 'town', vet: false, lens, at: [] }, { cls: 'spellslinger', place: 'card', vet: false, lens: SIDES.map((_, i) => (i ? none : card)), at: [] }], names: Object.fromEntries([...LISTS, ...LENT].map((l, i) => [l.name, i])), lists, packs, inks,
+    quick: QUICK,
+    wands: { bone: numsOf('B', BONES), light: numsOf('G', LIGHTS), looks: [{ id: 'bleached', bone: BONES, light: LIGHTS }, ...PAIRS.map((p) => ({ id: p.id, bone: BONES.map((_, i) => boneOf(p, i)), light: p.light }))] } });
   writeFileSync(`${DIR}${NAME}.json`, json);
-  const mid = (n: string, hand: 'l' | 'r', i: number): string => { const p = tips[n][hand][7][i]; return `${p[0]}, ${p[1]}`; };
-  const rows = LISTS.map((l) => `| ${l.name} | ${l.n} | ${l.fps} | ${(l.n / l.fps).toFixed(2)}${l.loop ? ', round' : ''} | ${l.hit ?? ''} | ${l.hit !== undefined ? (l.hit / l.fps).toFixed(3) : ''} | ${l.next ?? ''} | ${l.hand} | ${l.hit !== undefined ? mid(l.name, l.hand === 'l' ? 'l' : 'r', l.hit) : ''} |`);
-  writeFileSync(a2, `| list | pictures | a second | seconds | the blow in picture | at second | next may begin at picture | wand | its light then, side 7, game dots from his foot |\n|---|---|---|---|---|---|---|---|---|\n${rows.join('\n')}\n\nTHE WHIRL (big_on) turns 15 degrees a picture to his left; side 7 faces its way in picture 0, and the other sides begin where he already faces their way.\n`);
+  const rows = LISTS.map((l) => `| ${l.name} | ${l.n} | ${l.fps} | ${(l.n / l.fps).toFixed(2)}${l.loop ? ', round' : ''} | ${l.hit ?? ''} | ${l.stride ? l.stride.toFixed(2) : ''} | ${l.hand} |`);
+  writeFileSync(a2, `| list | pictures | a second | seconds | the blow in picture | tiles a round | wand |\n|---|---|---|---|---|---|---|\n${rows.join('\n')}\n`);
   console.log(`BAKED ${NAME}: ${sides.reduce((n, s) => n + s.pics.length, 0)} pictures painted, ${packs.length} sheets, ${(bytes / 1048576).toFixed(2)} MB of pictures and ${(json.length / 1048576).toFixed(2)} MB of lists on disk; ${(dots / 1048576).toFixed(1)} MB if every sheet is held, the biggest ${(most / 1048576).toFixed(2)}; ${kept.length} colours, ${lost} dots of ${count.size - kept.length} rarer ones given their nearest`);
 } else if (mode === 'fx') {
   // HIS SHOTS AND SPARKS, one byte a dot too: <name>_fx.json {inks, at: {name: [x, y, w, h, ax, ay]}}
   const put: [string, FxPicture][] = [];
-  for (let a = 0; a < 360; a += 15) { for (let i = 0; i < 3; i++) put.push([`shot_${a}_${i}`, shot(a, i)], [`flash_${a}_${i}`, flash(a, i)]); for (let i = 0; i < 3; i++) put.push([`streak_${a}_${i}`, streak(a, i)]); if (a % 30 === 0) for (let i = 0; i < 6; i++) put.push([`path_${a}_${i}`, path(a, i)]); if (a % 30 === 0) for (let i = 0; i < 5; i++) put.push([`strike_${a}_${i}`, strike(a, i)]); }
-  for (let i = 0; i < 9; i++) put.push([`sparks_${i}`, sparks(i, 100)]);
+  for (let a = 0; a < 360; a += 15) { for (let i = 0; i < 3; i++) put.push([`flash_${a}_${i}`, flash(a, i)], [`streak_${a}_${i}`, streak(a, i)]); if (a % 30 === 0) for (let i = 0; i < 6; i++) put.push([`path_${a}_${i}`, path(a, i)]); }
+  // HIS BULLET, its burst and the nova, by the painter himself: dots as fine as his own (drawn at half)
+  onCanvas(true);
+  const wide = RELOAD_CANVAS, lights = (lay: (c: Ctx) => void): FxPicture => { const f = paintLights(lay), px = new Px(wide.w, wide.h); px.d.set(glowing(f.d.px.d as unknown as Uint8ClampedArray, wide.w, wide.h, f.halos)); return { px, ax: wide.ax, ay: wide.ay }; };
+  // (the way on the floor that goes `a` degrees round on the picture)
+  const way = (a: number): V3 => { const x = Math.cos((a * Math.PI) / 180), y = 2 * Math.sin((a * Math.PI) / 180); return norm([x - y, x + y, 0]); };
+  for (let a = 0; a < 360; a += 15) { for (let i = 0; i < 3; i++) put.push([`shot_${a}_${i}`, lights((c) => bullet(c, way(a), i))]); if (a % 30 === 0) for (let i = 0; i < 5; i++) put.push([`strike_${a}_${i}`, lights((c) => burst(c, way(a), i / 5, a % 60 ? 1 : -1))]); }
+  for (let i = 0; i < 9; i++) put.push([`sparks_${i}`, lights((c) => nova(c, i * FR, 2.5 * TILE))]);
   for (let i = 0; i < 8; i++) for (let s = 0; s < 2; s++) put.push([`smoke_${s}_${i}`, smoke(i, s * 3)]);
   // (the cylinder over his head: of six and of seven, turning in ten steps from one chamber to the next, tipping open in four; a loaded chamber; a light flying in)
   for (const n of [6, 7]) { for (let q = 0; q < 10; q++) put.push([`cyl_${n}_0_${q}`, cylinder(n, (q * 36) / n, CYL.tips[0])]); for (let t = 1; t < 5; t++) put.push([`cyl_${n}_${t}_0`, cylinder(n, 0, CYL.tips[t])]); }
-  CYL.tips.forEach((tip, t) => put.push([`lit_${t}`, loaded(tip)]));
+  CYL.tips.forEach((tip, t) => put.push([`lit_${t}`, loaded(tip)], [`lit7_${t}`, loaded(tip, 7)]));
   for (let i = 0; i < 3; i++) put.push([`load_${i}`, load(i)]);
   // (the light his wands tear round him, behind him and before him, for each picture of his turn)
   for (let a = 0; a < 360; a += 15) put.push([`wheelb_${a}`, wheel(a, 'back')], [`wheelf_${a}`, wheel(a, 'front')]);
@@ -166,7 +207,7 @@ if (mode === 'paint') {
     for (let y = 0; y < f.px.h; y++) for (let x = 0; x < f.px.w; x++) if (f.px.d[(y * f.px.w + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     if (x1 < 0) { x0 = x1 = f.ax; y0 = y1 = f.ay; }
     const w = x1 - x0 + 1, h = y1 - y0 + 1, d = new Uint8Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = ((y + y0) * f.px.w + x + x0) * 4; if (!f.px.d[k + 3]) continue; const c = hex([f.px.d[k], f.px.d[k + 1], f.px.d[k + 2]]); if (!num.has(c)) { num.set(c, num.size + 1); inks[num.size] = c; } d[y * w + x] = num.get(c) as number; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = ((y + y0) * f.px.w + x + x0) * 4; if (!f.px.d[k + 3]) continue; const c = hex4(f.px.d, k); if (!num.has(c)) { num.set(c, num.size + 1); inks[num.size] = c; } d[y * w + x] = num.get(c) as number; }
     cut.push({ n, w, h, ax: f.ax - x0, ay: f.ay - y0, d });
   }
   const WIDE = 1024, at: Record<string, number[]> = {};
@@ -179,28 +220,17 @@ if (mode === 'paint') {
   writeFileSync(`${DIR}${NAME}_fx.json`, JSON.stringify({ sheet: `${NAME}_fx.png`, inks, at }));
   // HIS WANDS, four pairs: in a find's 32 dots, and large (for a page or a card), in colours
   const S2 = 32, L2 = 64, strip = new Px(4 * 33 - 1, S2), large = new Px(4 * (L2 + 2), L2);
-  WANDS.forEach((look, n) => {
-    for (const [size, to, X, k] of [[S2, strip, n * 33, 0.92], [L2, large, n * (L2 + 2), 1.95]] as const) {
-      const solid = new Solid7(), sz = { w: size, h: size }, st = stage('front', size / 2, size / 2, sz);
-      solid.sun = 0.55;
-      const bone = solid.stuff({ ramp: look.skin, gain: 1.35, lift: 0.1, steps: [1, 2, 3, 4, 5, 5, 6], least: 1, bold: 1.6, takes: 0 }), glow = solid.stuff({ ramp: look.light, takes: 0, glows: true, bold: 1.6, paint: (u, _v, t) => Math.round(u) - t });
-      const R = st.back;
-      // (laid across one another in the picture's own plane, their lights up)
-      for (const e of [1, -1]) {
-        const g: [number, number, number] = [0, 1, 2].map((i) => R[i][0] * 0.62 * e - R[i][1] * 0.78) as [number, number, number], len = Math.hypot(...g), gg = g.map((v) => (v / len)) as [number, number, number];
-        const side: [number, number, number] = st.eye as [number, number, number], from = gg.map((v, i) => -v * 5.4 + (e > 0 ? side[i] * 4 : 0)) as [number, number, number];
-        const before = solid.tris.length;
-        const flat = cross(side, gg);
-        wand(solid, bone, glow, from, gg, look.kind === 'claw' ? side : flat, look.kind, 0.2, 1, e > 0 ? 'a' : 'b');
-        for (let i = before; i < solid.tris.length; i++) { const t = solid.tris[i] as { p: readonly (readonly [number, number, number])[] }; t.p = t.p.map((p) => p.map((v) => v * k) as unknown as [number, number, number]); }
-      }
-      const px = paint7(solid, st, [], size, size, null).px;
-      for (let yy = 0; yy < size; yy++) for (let xx = 0; xx < size; xx++) { const q = (yy * size + xx) * 4; if (px.d[q + 3]) to.d.set(px.d.subarray(q, q + 4), (yy * to.w + xx + X) * 4); }
+  [null, ...PAIRS].forEach((p, n) => {
+    const own = (from: number): WandLook['barrel'] => (p ? BONES.slice(from, from + 5).map((_, i) => boneOf(p, from + i)) : BONES.slice(from, from + 5)) as unknown as WandLook['barrel'];
+    const look: WandLook = { ...BONE_WAND, barrel: own(0), grip: own(5), ring: own(10) };
+    for (const [size, to, X, k] of [[S2, strip, n * 33, 1.15], [L2, large, n * (L2 + 2), 2.3]] as const) {
+      const px = paintWands(look, k, { w: size, h: size }).px;
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const q = (y * size + x) * 4; if (!px.d[q + 3]) continue; const c = hex4(px.d, q), li = LIGHTS.indexOf(c), bi = BONES.slice(0, 5).indexOf(c), to2 = p && li >= 0 ? p.light[li] : p && bi >= 0 ? boneOf(p, bi) : c, v = [1, 3, 5].map((i) => parseInt(to2.slice(i, i + 2), 16)); to.d.set([...v, px.d[q + 3]], (y * to.w + x + X) * 4); }
     }
   });
   // @ts-ignore
   const { encodePng } = await import('./png.mjs');
   writeFileSync(`${DIR}${NAME}_wands.png`, encodePng(strip.w, strip.h, new Uint8Array(strip.d)));
   writeFileSync(`${DIR}${NAME}_wands_large.png`, encodePng(large.w, large.h, new Uint8Array(large.d)));
-  console.log(`BAKED ${NAME}_fx: ${cut.length} pictures, ${(b.length / 1024).toFixed(0)} KB, ${WIDE} x ${y + tall}; ${num.size} colours (${FXC.length} of light); four pairs of wands`);
+  console.log(`BAKED ${NAME}_fx: ${cut.length} pictures, ${(b.length / 1024).toFixed(0)} KB, ${WIDE} x ${y + tall}; ${num.size} colours; four pairs of wands`);
 }
