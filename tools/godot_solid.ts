@@ -117,9 +117,16 @@ if (args[1] === 'hand') {
     if (!again) out.pieces = told(cut.out());
     out.movers = [];
     if (seen.length) { fs.writeFileSync(`${TMP}/${name}_${k}.json`, JSON.stringify(out)); process.exit(0); }
-    laid.movers.forEach((m, n) => {
+    // (`like`: movers that are the same thing somewhere else, whole tiles or halves away: baked once a hand, its pictures moved)
+    const had = new Map<string, any>();
+    laid.movers.forEach((m: any, n) => {
       if (n % HANDS !== k || m.again) return;
-      const steps = m.steps.map((things) => {
+      const as = m.like && had.get(m.like);
+      if (as) {
+        const a = m.x - as.x, b = m.y - as.y, X = (a - b) * 32, Y = (a + b) * 16;
+        if (X % 1 === 0 && Y % 1 === 0) { out.movers.push({ kind: m.kind, i: m.i, x: m.x, y: m.y, steps: as.steps.map((s: any) => ({ stand: s.stand, pics: s.pics.map((p: any) => ({ ...p, x: p.x + X, y: p.y + Y, d: p.d + a + b })) })) }); return; }
+      }
+      const steps = m.steps.map((things: any) => {
         const c = new Cut();
         if (m.well) {
           const w = m.well;
@@ -130,6 +137,7 @@ if (args[1] === 'hand') {
         return { stand: !!things?.[0]?.stand, pics: told(c.out()) };
       });
       out.movers.push({ kind: m.kind, i: m.i, x: m.x, y: m.y, steps });
+      if (m.like && !as) had.set(m.like, out.movers[out.movers.length - 1]);
     });
     if (k === 0) {
       const F = 8, w = A.W * F, h = A.H * F, f = new Uint8Array(w * h);

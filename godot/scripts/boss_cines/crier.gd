@@ -446,6 +446,12 @@ class Scene extends Node:
 			if is_instance_valid(n) and t >= T.SHOUT + 0.28 + Vector2(Iso.to_world(n.position)).distance_to(_mouth()) / FRONT:
 				n.visible = false
 		# (the stall's awning, over its back beam and inside out, straining there; and flopped back as the storm goes)
+		# (floor 11 painted anew: the place's own stall, step by step)
+		if look.anew != null and look.anew.has_variant("blown"):
+			var w3: Vector2 = Iso.to_world(STALL)
+			var u3: float = t - T.SHOUT - w3.distance_to(_mouth()) / FRONT
+			var up3 := int(u3 * 30.0) if t < T.SHOUT_END else int((T.SHOUT_END + 0.3 - t) * 16.0)
+			look.anew.show_variant("blown", 0.0 if u3 < 0.0 else clampi(up3, 0, 4) / 4.0 if up3 < 5 or t >= T.SHOUT_END else (3 + fr % 2) / 4.0)
 		if _stall != null and is_instance_valid(_stall):
 			var w: Vector2 = Iso.to_world(STALL)
 			var u2: float = t - T.SHOUT - w.distance_to(_mouth()) / FRONT

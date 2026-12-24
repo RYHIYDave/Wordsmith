@@ -152,7 +152,9 @@ export type Skin = {
 };
 let skin: Skin;
 /** (`tag`: a mark Godot is told of; `ghost`: not seen, only its shadow) */
-export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean; tag: number; ghost: boolean; v?: F3; thin?: boolean };
+export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean; tag: number; ghost: boolean; v?: F3; thin?: boolean; slice?: (x: number, y: number) => number; paint?: Paint };
+/** How a thing is worked where its stuff alone does not say it: sets S as a skin does. */
+export type Paint = (x: number, y: number, z: number, nx: number, ny: number, nz: number) => void;
 type Carve = { f: F3; x0: number; y0: number; x1: number; y1: number };
 /** What a light may be besides a torch: `fall` how slowly it grows weaker (a torch 1.1); `dark`: no flame is drawn for it; `hot`: it lies in a fire's own rows of colour (`under`); `cold`: light with no warmth in it;
  *  `fall` below 0: A POOL WITH A HARD EDGE, `r` round on the floor, flat rings of light in it and nothing past its rim; `sort`: what godot draws there (0 a flame). */
@@ -239,10 +241,11 @@ export const faceBox = (face: 'x' | 'y', p: number, u0: number, w0: number, z0: 
 /** A thing stood in the place (`tag`: a mark Godot is told of its piece; `id`: a wall's tile + 1, whose piece it then is part of): its shape, its stuff, the box it is in. `stand`: he can be behind it (it is a piece of its own, sorted by d);
  *  otherwise it is of the ground's picture. `lampSafe`: a torch's light goes past it (what holds the torch). `ghost`: not seen, but it throws its
  *  shadow (the eye sees the one that moves, drawn over it). `v`: how much lighter or darker it is at a place, by its own working.
+ *  `slice`: a thing longer than a tile that he can walk behind: which slice a place is of (0, 1, ...): each is a piece of its own, sorted one deeper than the last.
  *  `thin`: CLOTH THE LIGHT COMES THROUGH: lit from behind it glows, what stands behind it is a sharp shadow on it, and under it on the ground lies half the light. */
-export function add(o: { f: F3; m: Obj['m']; box: number[]; stand?: boolean; d?: number; lampSafe?: boolean; tag?: number; id?: number; ghost?: boolean; v?: F3; thin?: boolean }): Obj {
+export function add(o: { f: F3; m: Obj['m']; box: number[]; stand?: boolean; d?: number; lampSafe?: boolean; tag?: number; id?: number; ghost?: boolean; v?: F3; thin?: boolean; slice?: Obj['slice']; paint?: Paint }): Obj {
   const [x0, y0, z0, x1, y1, z1] = o.box;
-  const q: Obj = { f: o.f, m: o.m, x0, y0, z0, x1, y1, z1, stand: !!o.stand, d: o.d ?? (x0 + y0 + x1 + y1) / 2, id: o.id ?? objs.length + 1 + W * H, lampSafe: !!o.lampSafe, tag: o.tag ?? 0, ghost: !!o.ghost, v: o.v, thin: o.thin };
+  const q: Obj = { f: o.f, m: o.m, x0, y0, z0, x1, y1, z1, stand: !!o.stand, d: o.d ?? (x0 + y0 + x1 + y1) / 2, id: o.id ?? objs.length + 1 + W * H, lampSafe: !!o.lampSafe, tag: o.tag ?? 0, ghost: !!o.ghost, v: o.v, thin: o.thin, slice: o.slice, paint: o.paint };
   if (o.thin) thins = true;
   objs.push(q);
   return q;
@@ -573,12 +576,13 @@ export function look(sx: number, sy: number, ground: boolean): Dot {
   out.id = what === 3 ? o!.id : tile + 1;
   out.d = what === 3 ? o!.d : (tile % W) + Math.floor(tile / W) + 1;
   out.tag = what === 3 ? o!.tag : what === 2 ? tagOf(tile) : 0;
+  if (what === 3 && o!.slice) { const n = o!.slice(px, py); out.id += (n + 1) * 1e6; out.d += n; }
   out.c = shade(px, py, pz, what, o, ground, sx, sy, false);
   return out;
 }
 
 /** The light's way as it is at a spot (`Skin.way`). */
-function turnLight(x: number, y: number): void {
+function turnWay(x: number, y: number): void {
   const w = skin.way!(x, y);
   if (w[0] === AX && w[1] === AY) return;
   AX = w[0]; AY = w[1];
@@ -586,7 +590,7 @@ function turnLight(x: number, y: number): void {
   LX = -AX / l; LY = -AY / l; LZ = 1 / l;
 }
 function shade(px: number, py: number, pz: number, what: number, o: Obj | null, ground: boolean, sx: number, sy: number, mirrored: boolean): number {
-  if (skin.way) turnLight(px, py);
+  if (skin.way) turnWay(px, py);
   const e = 0.011;
   if (skin.aim) turnLight(px, py);
   let nx = near(px + e, py, pz, ground) - near(px - e, py, pz, ground), ny = near(px, py + e, pz, ground) - near(px, py - e, pz, ground), nz = near(px, py, pz + e, ground) - near(px, py, pz - e, ground);
@@ -603,6 +607,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     skin.stone(px, py, pz, u, nx, ny, nz, what);
   } else skin.other(S.m, px, py, pz, nz);
   if (what === 3 && o!.v) S.v += o!.v(px, py, pz);
+  if (what === 3 && o!.paint) o!.paint(px, py, pz, nx, ny, nz);
   if (S.glow >= 0) return pack(S.m, 0, S.glow, sx, sy);
   // (polished: what is over it, upside down, found first: it asks of other places)
   let seen = 0;
@@ -765,7 +770,7 @@ export function floorAt(x: number, y: number): [number, number, number] {
   let warm = 0;
   for (const l of lcells[j * W + i]) { const q = Math.hypot(l.x - x, l.y - y, 1); if (q < l.r && !l.cold) warm += ((l.k * 1.6) / (1 + (q * q) / (l.fall === undefined ? 1.4 : l.fall + 0.3))) * mn(1, (l.r - q) / 0.9); }
   S.water = 9; S.mirror = 0;
-  if (skin.way) turnLight(x, y);
+  if (skin.way) turnWay(x, y);
   if (veins.length) {
     const V = veinNear(x, y), glow = V[0] < V[4] ? ((V[5] * 1.6) / (1 + (V[0] * V[0]) / 0.95)) * mn(1, (V[4] - V[0]) / 0.9) : 0;
     skin.floor(x, y, i, j);

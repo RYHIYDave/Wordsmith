@@ -144,3 +144,14 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
 - **One screen in eight seconds, with all that Godot adds:** `npx tsx tools/pinewood_look.ts <laying> x,y ...` (`WS_LAST=1`: what moves, at its last step).
 - What went wrong first: coins with ragged edges are camouflage (round them, and give each a half-lit rim); two grasses that meet in islands are a cloth of patches (tongues, a tone
   apart, their shades near one another); a running water's rim must not be one of its beats, or it blinks; a deer of capsules is a sausage: chest, haunch, hock, ears, a white tail.
+
+## Added with floor 11 (the Gate Ward, houses on every side: src/art/ward_anew.ts, ward_things.ts, godot/scripts/ward_anew.gd)
+
+- **A light that lies only in places and creeps** (panes of glass, a searchlight): bake the whole sun; Godot says which dot is in it. `PANE` in ward_anew.gd: one picture of the
+  places, looked up where the light's own way meets the floor, so a pane climbs a wall. The ground's blocks need `heights`; what stands knows its height by its foot. The dusk row is made in
+  `_rows`: every lit tone goes back to what lies beside it in the shade, or shadows without a sun are left lying about.
+- **Houses from any map** (`build`, `roofAt`, `head`): every tile that is no floor is of a house; each as high as it can be and hide no more than one and a quarter tiles of floor (`hides`); where a gable
+  would hide a street, a roof that falls away behind its front (`lean`).
+- **`slice`** (world.ts `add`): a thing longer than a tile, sorted tile by tile with no seam. **`paint`**: a thing that works its own skin. **`like`** on a mover: the same thing somewhere else, baked once a hand.
+- **A window with a state**: a mover `win<n>`, its pictures `own`, so that all of one kind are one picture on the sheet: 165 windows of six states cost less than one stall.
+- **Many small flat pieces of Godot's own** (birds, glass, blades of light): gather them, `canvas_item_add_triangle_array` once: 341 draw calls went to 269.

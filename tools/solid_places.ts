@@ -20,6 +20,7 @@ import { MIST as LEDGE_MIST } from '../src/art/ledge_kit';
 import * as LD from '../src/art/ledge_deep';
 import { layPinewood } from '../src/art/pinewood_things';
 import { CH as PCH, CW as PCW, coins } from '../src/art/pinewood_anew';
+import { PANE_H, PANE_W, layWard, paneDot } from '../src/art/ward_anew';
 import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
@@ -106,6 +107,13 @@ export const PLACES: Record<string, Place> = {
     lay: (name) => layPinewood(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor9_things.json')[name]),
     // (no sky is ever seen: its cloud picture is the coins of light the roof of needles lets through)
     sky: { pictures: [['far', 8, 8, () => 1], ['clouds', PCW, PCH, coins]], tones: () => ({ night: [[0, 0, 0], [40, 60, 60]], day: [[0, 0, 0], [40, 60, 60]] }), more: { moon: [0, 0], skies: 0 } },
+  },
+  // (floor 11, the Gate Ward: houses on every side, so nothing lies under it; what stands there by name, tools/floor11_things.ts)
+  ward: {
+    out: 'godot/assets/ward_anew', layings: ['floor11'], mist: 0, widest: 2048, heights: true,
+    lay: (name) => layWard(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor11_things.json')),
+    // (no sky is ever seen, and no cloud: which dot lies in the light is ward_anew.gd's)
+    sky: { pictures: [['far', 8, 8, () => 1], ['clouds', 8, 8, () => 0], ['panes', PANE_W * 4, PANE_H, paneDot]], tones: () => ({ night: [[0, 0, 0], [26, 32, 58]], day: [[0, 0, 0], [26, 32, 58]] }), more: { moon: [0, 0], skies: 0 } },
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */
