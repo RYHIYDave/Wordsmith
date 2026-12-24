@@ -25,6 +25,7 @@ const ALONG := [
 	["wardenredraw", "res://scripts/act1/warden2.gd", "WARDEN_REDRAW"],
 	["fleshanew", "res://scripts/fleshmancer_anew.gd", "FLESH_ANEW"],
 ]
+const LastHall := preload("res://scripts/last_hall.gd")
 ## (the places kept as today, by a run's own flags)
 static var _kept := {}
 
@@ -45,6 +46,9 @@ static func turn_on(main) -> void:
 
 ## The solid place that stands in for laying `name` of floor `where`, or null: today's look.
 static func place(where: String, name: String):
+	# (THE BOTTOM OF THE SHAFT, its own switch: last_hall.gd LAST_ANEW, off)
+	if where == "final" and LastHall.LAST_ANEW and LastHall.made(LastHall.HERE, name):
+		return LastHall.new()
 	if not PRISON_ANEW or not PLACES.has(where) or _kept.has(where) or not PLACES[where].made(PLACES[where].HERE, name):
 		return null
 	return PLACES[where].new()

@@ -1,0 +1,565 @@
+## THE BOTTOM OF THE SHAFT PAINTED ANEW, THE LAST HALL (src/art/last_hall.ts made it, `npx tsx tools/godot_solid.ts last deep` baked it: assets/last_anew/shared.solid).
+## Behind LAST_ANEW, off (`--lastanew=1`): off, nothing here is ever made and the place is today's (looks/final.json). It stands in for the look as every solid place does
+## (solid_place.gd, whose calls it keeps), but has no map of tiles of its own: a wall, what hangs before it, a floor on its pier.
+##   THE LIGHT: one column of day from the shaft's mouth, where the hero comes down. HE CUTS IT OFF as his fight begins; what is left is the glow in the floor's iron
+##     seal, his own fire and the red far below. He falls, and it comes back, the friend's cyan in it: the way up (final_arena.gd).
+##   THE HALL ANSWERS HIS WORDS: `answer(word, strength, where)`, "flame", "frost", "lightning", "poison", "power"; two at once are both seen. `where` (a place on the
+##     floor): the wall answers there first. Each is gone again in 2 to 4 s. No picture is changed for it: the wall is numbers, and one shader reads them.
+##     `_listen` calls it off his own moves (their `hit`), whichever of his two fights is on; nothing of his is touched. Anyone else may call it: main.prison_anew.answer(...).
+## One fight's rules hang on the floor (its round, 8 tiles): none of that is here.
+extends "res://scripts/solid_place.gd"
+
+static var LAST_ANEW := false
+
+const HERE := "res://assets/last_anew/"
+const MID := Vector2(12, 12)
+## (how long each comes, stays, goes: seconds)
+const WORDS := {"flame": [0.6, 0.9, 2.4], "frost": [1.3, 0.9, 2.6], "lightning": [0.0, 1.9, 0.1], "poison": [1.5, 0.7, 2.6], "power": [0.05, 0.9, 2.8]}
+const AS := {"fire": "flame"}
+## His moves that are no word and yet shake the hall: how strongly.
+const SHAKES := {"wsboss:stomp": 0.5, "wsboss:fall": 0.9}
+
+var day := 1.0
+var rune := 0.2
+## word -> [seconds since, strength, where along the wall it begins]
+var said := {}
+var _wall_mat: ShaderMaterial
+var _floor_mat: ShaderMaterial
+var _hangs: Array = []
+var _behind: Node2D
+var _wall_at := Vector2.ZERO
+var _wall_size := Vector2.ZERO
+var _r := 24.0
+var _rh := 3.2
+var _boss = null
+var _act = null
+var _done := false
+var _cut := false
+var _sway := 0.0
+var _sway_t := 9.0
+var _size := 0.0
+var _splash: Array = []
+
+## What both pictures share: the stuffs' numbers, a dot's own noise, the embers' ramp.
+const COMMON := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest;
+uniform sampler2D light : filter_nearest;
+uniform vec2 at0;
+uniform float day = 1.0;
+uniform float t = 0.0;
+uniform float flame = 0.0;
+uniform float frost = 0.0;
+uniform float frost_goes = 0.0;
+uniform float poison = 0.0;
+uniform float poison_goes = 0.0;
+uniform float bolt = 9.0;
+uniform float bolt_k = 0.0;
+varying vec2 q;
+void vertex() { q = VERTEX; }
+float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+vec3 ink(int stuff, float tone) { return texelFetch(tones, ivec2(1 + stuff * 9 + clamp(int(tone + 0.5), 0, 8), 0), 0).rgb; }
+"""
+const WALL := COMMON + """
+uniform sampler2D rime : filter_nearest;
+uniform float reach = 24.0;
+uniform float ring = 3.2;
+uniform float from = 0.0;
+uniform float from_ice = 0.0;
+uniform float from_sick = 0.0;
+void fragment() {
+	ivec2 p = ivec2(floor(q));
+	vec2 s = vec2(p) + at0;
+	int n = int(texelFetch(TEXTURE, p, 0).r * 255.0 + 0.5) - 1;
+	int stuff = max(n, 0) / 9;
+	float tone = float(max(n, 0) - stuff * 9);
+	int two = int(texelFetch(light, p, 0).r * 255.0 + 0.5);
+	float low = float(two / 16) / 15.0;
+	float high = float(two - (two / 16) * 16) / 15.0;
+	// (where on the wall it is: along it from its back, and how high)
+	float u = s.x / 32.0;
+	float R = reach - 0.7;
+	float along = asin(clamp(u / (1.41421 * R), -1.0, 1.0)) * R;
+	float z = (384.0 - s.y - 16.0 * sqrt(max(0.0, 2.0 * R * R - u * u))) / 39.2;
+	float storey = floor(z / ring);
+	// THE DAY CUT OFF: what it lit falls back, nothing goes black
+	tone = mix(min(tone * 0.7 + 0.5, 4.2), tone, floor(day * 4.0 + 0.5) / 4.0);
+	// THE RED FAR BELOW, always; and THE FLAME, that climbs from it
+	float rag = n2(vec2(along * 1.1, z * 0.5 - t * 1.3)) * 3.2 + n2(vec2(along * 3.1, z * 1.6 - t * 3.1)) * 1.3;
+	float deep = clamp((-13.2 - z) / 7.5, 0.0, 1.0) * (0.86 + 0.07 * sin(t * 1.3 + along * 0.2));
+	float top = mix(-27.0, 1.5, flame) - 0.13 * abs(along - from);
+	float climbs = clamp((top - z + rag - 2.2) / 9.0, 0.0, 1.0) * min(1.0, flame * 2.0);
+	float hot = floor((max(deep, climbs * 1.15) * (0.26 + 0.74 * low)) * 6.0 + 0.35) / 6.0;
+	vec3 c = ink(stuff, tone);
+	if (hot > 0.0) c = mix(c, ink(EMBER, tone * 0.6 + hot * 3.1), min(0.88, hot * 1.15));
+	// THE POISON runs down between the stones, in some places over them
+	if (poison > 0.0) {
+		// (few and of every width: where the wall lets it through it wells out under a gallery, runs, forks, thins, stops; the joints fill round it)
+		float gone = step(poison_goes, 0.08 + 0.9 * h(vec2(floor(along / 0.12), floor(z / 0.27))));
+		float wet = 0.0;
+		for (int i = 0; i < 2; i++) {
+			float w = i == 0 ? 2.3 : 1.3;
+			float col = floor(along / w);
+			float a = h(vec2(col, 3.0 + float(i)));
+			float from_z = 1.5 - 3.2 * floor(a * 9.0) - 0.3;
+			float long = (i == 0 ? 8.0 : 4.0) * (0.4 + h(vec2(col, 5.0)));
+			float down = from_z - z;
+			float head = min(long, max(0.0, poison * 1.5 - 0.35 * h(vec2(col, 8.0)) - 0.012 * abs(along - from_sick)) * long);
+			if (down > 0.0 && down < head) {
+				float row = floor(z / 0.27);
+				float mid = (0.3 + 0.4 * h(vec2(col, 6.0))) * w + (h(vec2(col * 7.0, floor(row / 2.0))) - 0.5) * 0.42 + (h(vec2(col * 3.0, row)) - 0.5) * 0.12;
+				float thick = (i == 0 ? 0.17 : 0.09) * (1.0 - 0.6 * down / long) * (0.7 + 0.7 * h(vec2(col, row)));
+				float side = mod(along, w) - mid;
+				float fork = side - (h(vec2(col, 7.0)) > 0.5 ? 1.0 : -1.0) * max(0.0, down - long * 0.35) * 0.3 * h(vec2(row, col));
+				if (abs(side) < thick || (down > long * 0.35 && abs(fork) < thick * 0.6)) wet = max(wet, head - down < 0.35 ? 3.0 : side < -thick * 0.3 ? 2.0 : 1.0);
+				else if (abs(side) < thick + 0.9) wet = max(wet, 0.5);
+			}
+		}
+		if (gone > 0.0) {
+			bool near = wet > 0.0 || n2(vec2(along * 0.45, z * 0.5)) < poison * 0.75 - 0.012 * abs(along - from_sick);
+			if (wet >= 1.0 || (stuff == JOINT && near)) {
+				float g = wet >= 1.0 ? wet + tone * 0.16 : 0.5 + tone * 0.3;
+				c = g > 3.0 ? vec3(0.70, 0.90, 0.36) : g > 2.1 ? vec3(0.44, 0.68, 0.26) : g > 1.2 ? vec3(0.24, 0.47, 0.21) : vec3(0.14, 0.32, 0.20);
+			}
+		}
+	}
+	// THE RIME climbs it ring by ring, and goes as it came, in rags
+	if (frost > 0.0) {
+		int ice = int(texelFetch(rime, p, 0).r * 255.0 + 0.5) - 1;
+		float order = clamp((storey + 8.0) / 9.0, 0.0, 1.0) * 0.62 + 0.012 * abs(along - from_ice) + 0.2 * n2(vec2(along * 1.3, z * 1.1));
+		if (frost > order && frost_goes < 0.1 + 0.85 * n2(vec2(along * 2.3, z * 2.7))) {
+			if (ice >= 0) c = ink(ice / 9, float(ice % 9) * mix(0.8, 1.0, day));
+			else c = mix(c, vec3(0.42, 0.58, 0.70), 0.22);
+		}
+	}
+	// THE LIGHTNING comes down it, ring after ring lit for a moment
+	if (bolt < 3.0) {
+		float since = bolt - (1.0 - storey) * 0.045;
+		float k = since < 0.0 ? 0.0 : max(exp(-since * 7.0), 0.55 * exp(-abs(since - 0.42) * 16.0)) * bolt_k;
+		k = floor(k * 5.0 + 0.4) / 5.0;
+		c = mix(c, ink(stuff, tone * 0.4 + 6.4 * high) * vec3(0.93, 0.96, 1.12) + vec3(0.10, 0.09, 0.2) * high, k);
+	}
+	COLOR = vec4(c, 1.0);
+}
+"""
+const FLOOR := COMMON + """
+uniform float rune = 0.2;
+uniform vec2 pool;
+void fragment() {
+	ivec2 p = ivec2(floor(q));
+	int n = int(texelFetch(TEXTURE, p, 0).r * 255.0 + 0.5) - 1;
+	if (n < 0) discard;
+	vec2 s = vec2(p) + at0;
+	int stuff = n / 9;
+	float tone = float(n - stuff * 9);
+	int two = int(texelFetch(light, p, 0).r * 255.0 + 0.5);
+	float low = float(two / 16) / 15.0;
+	float high = float(two - (two / 16) * 16) / 15.0;
+	vec2 f = vec2(s.x / 32.0 + (s.y - 384.0) / 16.0, (s.y - 384.0) / 16.0 - s.x / 32.0) * 0.5;
+	float r = length(f);
+	bool top = two == 11;
+	bool upper = r < 9.7;
+	// (the day where it falls: a torn round of it, two tones; cut off, the whole floor a tone lower at its edge alone: a fight must be read on it)
+	float d = length(f - pool) + (n2(f * 3.0) - 0.5) * 0.35;
+	if (upper && day > 0.02) tone += d < 1.15 * day ? 2.0 : d < 1.6 * day ? 1.0 : 0.0;
+	if (!top) tone = mix(tone * 0.8 + 0.3, tone, day);
+	vec3 c = ink(stuff, tone);
+	if (upper && d < 1.6 * day) c *= vec3(0.93, 1.0, 1.05);
+	// THE GLOW UNDER THE GRATINGS breathes; the flame blows it up; it reddens the stones beside it
+	if (stuff == EMBER) c = ink(EMBER, tone + 0.5 * sin(t * 1.1 + f.x * 0.9 + f.y * 0.6) + flame * (2.6 + 1.6 * n2(f * 2.0 + vec2(t * 2.0, -t))));
+	else if (upper) {
+		float near = clamp(1.0 - abs(r - 8.8) / mix(1.0, 2.1, flame), 0.0, 1.0) * mix(0.34, 0.8, flame);
+		near = floor(near * 5.0 + n2(f * 4.0) * 0.5) / 5.0;
+		c = mix(c, ink(EMBER, tone * 0.75 + 0.6), near * 0.75);
+	}
+	else {
+		float z = (length(vec2(s.x / 45.25, 0.0)) < 5.8 ? (384.0 + 16.0 * sqrt(max(0.0, 2.0 * 5.8 * 5.8 - s.x * s.x / 1024.0)) - s.y) / 39.2 : (560.0 - s.y) / 39.2);
+		float hot = clamp((-2.2 - z) / 9.0, 0.0, 1.0) * (0.55 + 0.4 * flame) + flame * 0.5;
+		hot = floor(hot * (0.25 + 0.75 * low) * 6.0 + 0.35) / 6.0;
+		c = mix(c, ink(EMBER, tone * 0.7 + hot * 3.4), min(0.85, hot * 1.1));
+	}
+	// THE IRON IN THE FLOOR: quiet; as he fights, his pink in it, never as bright as a warning
+	if (stuff == RUNE) c = mix(c, r < 0.9 ? vec3(0.86, 0.26, 0.50) : vec3(0.70, 0.15, 0.40), rune * (0.86 + 0.14 * sin(t * 2.1 + r * 2.0)));
+	if (stuff == JOINT && poison > 0.0 && top) {
+		float in_ = 8.2 - poison * 4.6 * (0.6 + 0.6 * n2(f * 1.7));
+		if (r > in_ && poison_goes < 0.1 + 0.85 * n2(f * 5.0)) c = tone > 4.0 ? vec3(0.27, 0.47, 0.24) : vec3(0.18, 0.36, 0.20);
+	}
+	if (stuff == PJOINT && poison > 0.0 && poison_goes < 0.1 + 0.85 * n2(s * 0.09)) c = mix(vec3(0.13, 0.32, 0.20), vec3(0.45, 0.72, 0.25), tone / 6.0);
+	if (frost > 0.0 && stuff != EMBER && upper) {
+		float edge = r + (n2(f * 2.4) - 0.5) * 1.5 + (n2(f * 7.0) - 0.5) * 0.5;
+		if (edge > 9.4 - 1.9 * frost && frost_goes < 0.1 + 0.85 * n2(f * 4.0 + 9.0)) c = ink(RIME, tone * 0.62 + 0.9 + (stuff == JOINT ? -0.8 : 0.0));
+	}
+	if (bolt < 3.0) {
+		float since = bolt - 0.38;
+		float k = since < 0.0 ? 0.0 : floor(exp(-since * 9.0) * bolt_k * 4.0 + 0.4) / 4.0;
+		c = mix(c, ink(stuff, tone + (top ? 0.8 : 2.4) * high + 0.3) * vec3(0.96, 0.98, 1.1), k);
+	}
+	COLOR = vec4(c, 1.0);
+}
+"""
+## A thing that hangs: each of its rows moved over by so many whole dots, more the lower it is.
+const HANG := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest;
+uniform vec4 of;
+uniform float swing = 0.0;
+uniform float day = 1.0;
+uniform float hot = 0.0;
+uniform float ice = 0.0;
+varying vec2 q;
+void vertex() { q = VERTEX; }
+void fragment() {
+	float k = q.y / of.w;
+	vec2 p = floor(q - vec2(round(swing * (0.25 + 0.75 * k) * k), 0.0));
+	if (p.x < 0.0 || p.x >= of.z || p.y < 0.0 || p.y >= of.w) discard;
+	int n = int(texelFetch(TEXTURE, ivec2(of.xy + p), 0).r * 255.0 + 0.5) - 1;
+	if (n < 0) discard;
+	int stuff = n / 9;
+	float tone = float(n - stuff * 9);
+	tone = mix(tone * 0.8 + 0.9, tone + 0.6, day);
+	vec3 c = texelFetch(tones, ivec2(1 + stuff * 9 + int(tone + 0.5), 0), 0).rgb;
+	float r = floor(clamp(hot * (0.3 + 0.7 * k), 0.0, 1.0) * 5.0 + 0.3) / 5.0;
+	c = mix(c, texelFetch(tones, ivec2(1 + EMBER * 9 + int(clamp(tone * 0.7 + r * 2.6, 0.0, 8.0) + 0.5), 0), 0).rgb, r * 0.7);
+	if (tone > 4.5 - ice * 1.5 && ice > 0.5) c = mix(c, vec3(0.78, 0.89, 0.93), 0.7);
+	COLOR = vec4(c, 1.0);
+}
+"""
+
+
+static func made(_where: String, _name: String) -> bool:
+	return FileAccess.file_exists(HERE + "shared.solid")
+
+
+func _of(code: String, rows: Dictionary) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	var c := code
+	# (a stuff's own number, by its name: PJOINT before JOINT)
+	for k in ["EMBER", "RUNE", "PJOINT", "RIME"]:
+		c = c.replace(k, str((int(rows[k.to_lower()]) - 1) / 9))
+	c = c.replace("JOINT", str((int(rows["fjoint" if code == FLOOR else "joint"]) - 1) / 9))
+	m.shader.code = c
+	m.set_shader_parameter("tones", _tones)
+	return m
+
+
+func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
+	dir = HERE
+	var sh: Array = _open(HERE + "shared.solid")
+	var M: Dictionary = sh[0]["sky_more"]
+	_tones = _colours([sh[0]["night"]])
+	_r = float(M["r"])
+	_rh = float(M["rh"])
+	var tex := {}
+	for k in ["wall", "wall_light", "rime", "floor", "floor_light", "hang"]:
+		var i := _numbers(HERE + "shared.solid", sh[1], sh[0][k]["at"])
+		_size += i.get_width() * i.get_height() / 1048576.0
+		tex[k] = ImageTexture.create_from_image(i)
+	_wall_at = Vector2(M["wall"][0], M["wall"][1])
+	_wall_size = Vector2(M["wall"][2], M["wall"][3])
+	_wall_mat = _of(WALL, M["rows"])
+	_floor_mat = _of(FLOOR, M["rows"])
+	_wall_mat.set_shader_parameter("light", tex["wall_light"])
+	_wall_mat.set_shader_parameter("rime", tex["rime"])
+	_wall_mat.set_shader_parameter("at0", _wall_at)
+	_wall_mat.set_shader_parameter("reach", _r)
+	_wall_mat.set_shader_parameter("ring", _rh)
+	_floor_mat.set_shader_parameter("light", tex["floor_light"])
+	_floor_mat.set_shader_parameter("at0", Vector2(M["floor"][0], M["floor"][1]))
+	_floor_mat.set_shader_parameter("pool", Vector2(3, 3))
+	# (each right under the look's lowest layer, over the one before it)
+	var put := func(c: Node2D) -> void:
+		place.add_child(c)
+		place.move_child(c, back.get_index())
+	put.call(_quad(tex["wall"], _wall_at, _wall_size, _wall_mat))
+	_behind = Node2D.new()
+	_behind.draw.connect(_draw_behind)
+	# (what hangs: from each winch its thing; two chains as thick as a man on either side of the floor)
+	var H: Dictionary = M["hang"]
+	var parts: Array = []
+	var i := 0
+	for w in M["winches"]:
+		var a: Vector2 = _on_wall(float(w["s"]), float(w["out"]) - 0.1, float(w["k"]) * _rh + 1.6)
+		var of: Array = H["small"][[0, 1, 2, 0, 1][i]]
+		var short: float = [90.0, 200.0, 40.0, 170.0, 250.0][i]
+		parts.append([Rect2(of[0], short, of[1], 560.0 - short), a, 1.0])
+		i += 1
+	for x in [[-468.0, -330.0], [512.0, -300.0], [792.0, -360.0], [-836.0, -310.0]]:
+		parts.append([Rect2(H["big"][0], 0, H["big"][1], float(H["h"])), Vector2(x[0], x[1]), 0.35])
+	for q in parts:
+		var r: Rect2 = q[0]
+		var m := _of(HANG, M["rows"])
+		m.set_shader_parameter("of", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
+		var s := _quad(tex["hang"], (q[1] as Vector2).round() - Vector2(roundf(r.size.x / 2.0), 0), r.size, m, 70.0)
+		put.call(s)
+		_hangs.append([m, float(q[2]), _rand(_hangs.size(), 3) * TAU, 0.75 + 0.5 * _rand(_hangs.size(), 4), r.size.y])
+	put.call(_behind)
+	put.call(_quad(tex["floor"], Vector2(M["floor"][0], M["floor"][1]), Vector2(M["floor"][2], M["floor"][3]), _floor_mat))
+	_flat = Node2D.new()
+	floor_layer.add_child(_flat)
+	_air = Node2D.new()
+	_air.z_index = 2
+	_air.draw.connect(_draw_air)
+	place.add_child(_air)
+
+
+## (`more`: so many dots of room at either side)
+func _quad(tex: Texture2D, at: Vector2, size: Vector2, mat: ShaderMaterial, more := 0.0) -> Polygon2D:
+	var s := Polygon2D.new()
+	s.polygon = PackedVector2Array([Vector2(-more, 0), Vector2(size.x + more, 0), Vector2(size.x + more, size.y), Vector2(-more, size.y)])
+	s.texture = tex
+	s.material = mat
+	s.position = at
+	return s
+
+
+## A place on the wall as the eye sees it: so far along it from its back, so far out of it, so high.
+func _on_wall(s: float, out: float, z: float) -> Vector2:
+	var a := s / _r - PI * 0.75
+	var p := Vector2(cos(a), sin(a)) * (_r - out)
+	return Vector2((p.x - p.y) * 32.0, 384.0 + (p.x + p.y) * 16.0 - z * ZPX)
+
+
+## For his entrance, which lifts the floor's own stones (boss_cines/wsboss.gd): this hall as one picture in colours, where today's lies. Only read when it plays.
+func small_pics() -> Array:
+	var out := {}
+	if load("res://scripts/boss_cines/wsboss.gd").WS_INTRO and FileAccess.file_exists(HERE + "whole.solid"):
+		var i := Image.new()
+		i.load_webp_from_buffer(FileAccess.get_file_as_bytes(HERE + "whole.solid"))
+		out["0"] = {"sheet": ImageTexture.create_from_image(i), "rect": Rect2(Vector2.ZERO, i.get_size()), "anchor": Vector2.ZERO}
+	return [null, out]
+
+
+func held() -> String:
+	return "%.1f MB held (six pictures, a byte a dot)" % _size
+
+
+# --- the hall answers ---
+
+## THE HALL ANSWERS A WORD: "flame", "frost", "lightning", "poison", "power"; how strongly, 0 to 1; `where`: the place on the floor it was spoken at or struck.
+func answer(word: String, strength := 1.0, where := Vector2.INF) -> void:
+	word = AS.get(word, word)
+	if not WORDS.has(word):
+		return
+	var from := 0.0
+	if where != Vector2.INF:
+		var d := where - MID
+		if d.length() > 0.5:
+			from = clampf(wrapf(d.angle() + PI * 0.75, -PI, PI), -1.2, 1.2) * _r
+	var up: float = WORDS[word][0]
+	var k := _level(word)
+	# (spoken again while it is still seen: it goes on from where it is)
+	said[word] = [up * k, clampf(strength, 0.0, 1.0), from if k <= 0.02 else said[word][2]]
+	if word == "power":
+		_sway = maxf(_sway * exp(-_sway_t * 0.8), strength)
+		_sway_t = 0.0
+
+
+## How far a word is seen just now, 0 to 1.
+func _level(word: String) -> float:
+	if not said.has(word):
+		return 0.0
+	var W: Array = WORDS[word]
+	var u: float = said[word][0]
+	return (minf(1.0, u / maxf(0.01, W[0])) if u < float(W[0]) else 1.0 - clampf((u - W[0] - W[1]) / W[2], 0.0, 1.0)) * float(said[word][1])
+
+
+## How far it is on its way out, 0 to 1.
+func _goes(word: String) -> float:
+	if not said.has(word):
+		return 1.0
+	var W: Array = WORDS[word]
+	return clampf((float(said[word][0]) - W[0] - W[1]) / W[2], 0.0, 1.0)
+
+
+## His moves, read as they strike.
+func _listen() -> void:
+	if _boss == null or not is_instance_valid(_boss):
+		_boss = null
+		for m in monsters.list if monsters != null else []:
+			if is_instance_valid(m) and m.kind == "wsboss":
+				_boss = m
+	if _boss == null or _boss.h2 == null:
+		return
+	var act = _boss.h2.act
+	if act == null:
+		_act = null
+		return
+	if _act == null or not is_same(act, _act):
+		_act = act
+		_done = false
+	var A: Dictionary = _boss.h2.acts()[act["i"]]
+	if _done or float(act["t"]) < float(A["hit"]):
+		return
+	_done = true
+	var id := str(A["id"])
+	if id == "wsboss:meld":
+		for w in _boss.h2.D()["melds"].get(_boss.h2.meld_of(), {"words": []})["words"]:
+			answer(str(w), 1.0, _boss.world)
+	elif SHAKES.has(id):
+		answer("power", SHAKES[id], _boss.world)
+	else:
+		answer(id.trim_prefix("wsboss:"), 0.9, _boss.world)
+
+
+func _process(dt: float) -> void:
+	_t += dt
+	if hero == null or not is_instance_valid(hero) or _wall_mat == null:
+		return
+	_listen()
+	for w in said.keys():
+		said[w][0] += dt
+		if float(said[w][0]) > float(WORDS[w][0]) + float(WORDS[w][1]) + float(WORDS[w][2]):
+			said.erase(w)
+	# THE DAY: cut off as his fight begins, a lid drawn over the shaft's mouth; back as he is gone
+	var fights: bool = _boss != null and not _boss.dead and _boss.state != "sleep" and _boss.cine == null and not _boss.waits
+	if fights and not _cut and main.sfx != null:
+		main.sfx.play("slam", -5.0)
+	_cut = fights
+	day = move_toward(day, 0.0 if fights else 1.0, dt / (0.45 if fights else 1.6))
+	rune = move_toward(rune, 0.62 if fights else 0.2, dt / 1.2)
+	var flame := _level("flame")
+	for m in [_wall_mat, _floor_mat]:
+		m.set_shader_parameter("t", fposmod(_t, 600.0))
+		m.set_shader_parameter("day", day)
+		m.set_shader_parameter("flame", flame)
+		# (what grows stays grown while it goes: it goes in rags)
+		for w in ["frost", "poison"]:
+			var g := _goes(w)
+			m.set_shader_parameter(w, _level(w) if g <= 0.0 else (float(said[w][1]) if g < 1.0 else 0.0))
+			m.set_shader_parameter(w + "_goes", g)
+		m.set_shader_parameter("bolt", float(said["lightning"][0]) if said.has("lightning") else 9.0)
+		m.set_shader_parameter("bolt_k", float(said["lightning"][1]) if said.has("lightning") else 0.0)
+	for q in [["flame", "from"], ["frost", "from_ice"], ["poison", "from_sick"]]:
+		if said.has(q[0]):
+			_wall_mat.set_shader_parameter(q[1], said[q[0]][2])
+	_floor_mat.set_shader_parameter("rune", rune)
+	_sway_t += dt
+	for q in _hangs:
+		var a: float = (2.0 + 30.0 * _sway * exp(-_sway_t * 0.75)) * float(q[1]) * float(q[4]) / 420.0
+		q[0].set_shader_parameter("swing", a * sin(_t * 1.9 * float(q[3]) + float(q[2])))
+		q[0].set_shader_parameter("day", day)
+		q[0].set_shader_parameter("hot", flame)
+		q[0].set_shader_parameter("ice", _level("frost"))
+	_behind.queue_redraw()
+	_air.queue_redraw()
+
+
+## What moves between the wall and the floor: drops that fall for seconds, hail in the frost, soot and sparks in the fire, dust from the galleries, the bolt itself.
+func _draw_behind() -> void:
+	var mid := _mid()
+	var top := mid.y - 330.0
+	var cold := _level("frost")
+	# SINGLE DROPS, each a long way; in the frost they are hail, and many
+	for i in 7 + int(34.0 * cold):
+		var hail := i >= 7
+		var long := 3.4 + 1.6 * _rand(i, 1) if not hail else 0.9 + 0.5 * _rand(i, 1)
+		var u := _t / long + _rand(i, 2)
+		var k := floorf(u)
+		var x := mid.x + (_rand(i * 31 + int(k), 4) - 0.5) * 1240.0
+		var y := top + (u - k) * 1100.0 * (0.4 + 0.6 * (u - k))
+		if y > mid.y + 330.0:
+			continue
+		if hail or cold > 0.3:
+			_behind.draw_rect(Rect2(Vector2(x, y).round(), Vector2(3, 3) if i % 3 else Vector2(4, 5)), Color(0.83, 0.93, 0.98, 0.95))
+		else:
+			# (it flashes where it goes through the light)
+			var lit := absf(x - 0.0) < 240.0 and day > 0.5
+			_behind.draw_rect(Rect2(Vector2(x, y).round(), Vector2(2, 9)), Color(0.80, 0.92, 0.95, 0.9 if lit else 0.5))
+	var fire := _level("flame")
+	if fire > 0.02:
+		for i in 46:
+			var u := fposmod(_t * (0.28 + 0.25 * _rand(i, 5)) + _rand(i, 6), 1.0)
+			var x := mid.x + (_rand(i, 7) - 0.5) * 1300.0 + 22.0 * sin(_t * 1.3 + i)
+			var y := mid.y + 330.0 - u * 700.0
+			var a := fire * minf(1.0, (1.0 - u) * 2.0)
+			if i % 3 == 0:
+				# (soot: torn rags of it, thinner as it goes up)
+				var w := 10.0 + 22.0 * _rand(i, 8) * (0.5 + u)
+				for j in 4:
+					var o := Vector2((_rand(i, 10 + j) - 0.5) * w * 1.6, (_rand(i, 20 + j) - 0.5) * w * 1.3)
+					_behind.draw_rect(Rect2((Vector2(x, y) + o).snapped(Vector2(2, 2)), Vector2(w * (0.3 + 0.4 * _rand(i, 30 + j)), w * 0.3).snapped(Vector2(2, 2))), Color(0.12, 0.09, 0.14, 0.42 * a))
+			else:
+				_behind.draw_rect(Rect2(Vector2(x, y).round(), Vector2(2, 2 if i % 2 else 4)), Color(Color("#ff9a48") if i % 5 else Color("#ffe0a0"), a))
+	# DUST off every gallery, as the hall shakes
+	if said.has("power"):
+		var u0: float = said["power"][0]
+		var k0: float = said["power"][1]
+		for i in 90:
+			var u := (u0 - 0.5 * _rand(i, 41)) / (1.0 + 0.9 * _rand(i, 42))
+			if u <= 0.0 or u >= 1.0 or _rand(i, 47) > 0.3 + k0:
+				continue
+			var from := _on_wall((_rand(i, 43) - 0.5) * 46.0, 1.1, -_rh * (1 + i % 7) - 0.3)
+			if absf(from.x - mid.x) > 680.0:
+				continue
+			for j in 12:
+				var v := u * (0.55 + 0.45 * _rand(i * 9 + j, 44))
+				var p := from + Vector2((_rand(i * 9 + j, 45) - 0.5) * (16.0 + 34.0 * v), 210.0 * v * v + 26.0 * v)
+				var s := 2.0 + 2.0 * floorf(5.0 * _rand(i * 9 + j, 46) * (0.3 + v))
+				_behind.draw_rect(Rect2(p.snapped(Vector2(2, 2)), Vector2(s, s)), Color(0.66, 0.70, 0.69, 0.7 * (1.0 - v)))
+	if said.has("lightning"):
+		var u: float = said["lightning"][0]
+		for b in 2:
+			var s := u - 0.05 - 0.3 * b
+			if s < 0.0 or s > 0.3:
+				continue
+			_bolt([-1.0, 1.0][b] * (455.0 + 90.0 * _rand(b, int(said["lightning"][2] * 7.0))), top - 40.0, top + minf(1.0, s / 0.11) * 760.0, 1.0 - clampf((s - 0.14) / 0.16, 0.0, 1.0), b)
+
+
+## One bolt down the shaft: broken, thick where it began, a few branches.
+func _bolt(x: float, y0: float, y1: float, a: float, seed: int) -> void:
+	var p := Vector2(x, y0)
+	var n := 0
+	while p.y < y1:
+		var q := p + Vector2((_rand(n, seed + 51) - 0.5) * 62.0 + (x - p.x) * 0.25, 18.0 + 26.0 * _rand(n, seed + 52))
+		_behind.draw_line(p, q, Color(0.50, 0.45, 0.95, 0.5 * a), 10.0)
+		_behind.draw_line(p, q, Color(0.76, 0.80, 1.0, a), 5.0)
+		_behind.draw_line(p, q, Color(1, 1, 1, a), 2.0)
+		if _rand(n, seed + 53) < 0.22:
+			var o := p
+			for j in 4:
+				var e := o + Vector2((18.0 + 14.0 * _rand(j, n)) * (1.0 if n % 2 else -1.0), 8.0 + 16.0 * _rand(j, n + 7))
+				_behind.draw_line(o, e, Color(0.80, 0.84, 1.0, a * (0.9 - 0.2 * j)), 3.0 - 0.5 * j)
+				o = e
+		p = q
+		n += 1
+
+
+## THE COLUMN OF DAY where he came down: narrow, in blades, dust in it; cut off it is drawn in from its sides to a thread. Won: the friend's cyan in it.
+func _draw_air() -> void:
+	var A: Dictionary = main.final_data.get("arrive", {}) if main != null else {}
+	var foot := Iso.to_screen(float(A.get("x", 15.0)), float(A.get("y", 15.0)))
+	var won: bool = main != null and main.arena != null and is_instance_valid(main.arena) and bool(main.arena.won)
+	if day > 0.02:
+		var top := _mid().y - 340.0
+		var col := Color("#7fe8ff") if won else Color(0.80, 0.93, 0.95)
+		var beat := 0.75 + 0.25 * sin(_t * 4.0) if won else 1.0
+		var w := 46.0 * day
+		for b in [[-1.0, -0.62, 0.13], [-0.5, 0.22, 0.24], [-0.28, 0.02, 0.12], [0.36, 0.7, 0.17], [0.82, 1.0, 0.1]]:
+			var x0 := roundf(foot.x + float(b[0]) * w)
+			var x1 := roundf(foot.x + float(b[1]) * w)
+			var y := foot.y + 14.0 * sqrt(maxf(0.0, 1.0 - pow((float(b[0]) + float(b[1])) / 2.0, 2.0)))
+			# (faint high up, so that who fights behind it is seen)
+			for j in 3:
+				var ya := lerpf(top, y, [0.0, 0.45, 0.8][j])
+				_air.draw_rect(Rect2(x0, roundf(ya), x1 - x0, roundf(y - ya)), Color(col, float(b[2]) * [0.6, 0.35, 0.4][j] * beat * (1.4 if won else 1.0)))
+		for i in 38:
+			var u := fposmod(_t * (0.02 + 0.03 * _rand(i, 61)) + _rand(i, 62), 1.0)
+			var p := Vector2(foot.x + (_rand(i, 63) - 0.5) * 2.0 * w + 6.0 * sin(_t * 0.5 + i), lerpf(top, foot.y, u) if not won else lerpf(foot.y, top, u))
+			var glint := maxf(0.0, sin(_t * (0.6 + _rand(i, 64)) + i))
+			_air.draw_rect(Rect2(p.round(), Vector2(2, 2) if i % 3 else Vector2(1, 1)), Color(col, (0.2 + 0.7 * glint) * day))
+	# (a drop now and then falls on the floor itself: a crown of four dots)
+	var k := int(_t / 2.7)
+	var u := _t - k * 2.7
+	var r := sqrt(_rand(k, 71)) * 7.0
+	var a := _rand(k, 72) * TAU
+	var at := Iso.to_screen(MID.x + cos(a) * r, MID.y + sin(a) * r)
+	if u < 1.1:
+		_air.draw_rect(Rect2((at - Vector2(0, (1.1 - u) * 560.0)).round(), Vector2(2, 9)), Color(0.80, 0.92, 0.95, 0.75))
+	elif u < 1.4:
+		var v := (u - 1.1) / 0.3
+		for q in [Vector2(-1, -0.6), Vector2(1, -0.6), Vector2(-0.5, -1.2), Vector2(0.6, -1.1)]:
+			_air.draw_rect(Rect2((at + q * 9.0 * v + Vector2(0, 8.0 * v * v)).round(), Vector2(2, 2)), Color(0.80, 0.92, 0.95, 0.8 * (1.0 - v)))

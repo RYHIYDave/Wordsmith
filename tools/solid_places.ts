@@ -16,6 +16,7 @@ import { CHAPEL_DEEP } from '../src/art/bone_chapel_deep';
 import * as LAIR from '../src/art/lair_mine';
 import type { Mover as LairMover } from '../src/art/lair_mine';
 import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
+import * as LAST from '../src/art/last_hall';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
@@ -92,6 +93,11 @@ export const PLACES: Record<string, Place> = {
   lair: {
     out: 'godot/assets/lair_anew', layings: ['floor5v4', 'floor5v4_n1', 'floor5v4_n2', 'floor5v4_n3'], deep: PIT_DEEP, mist: LAIR.MIST, deep2: TEMPLE_DEEP, mist2: LAIR.MIST2, widest: 2048,
     lay: (name) => LAIR.layLair(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor5_things/${name}.json`)),
+  },
+  // (the bottom of the Shaft, the last boss's arena: no laying, only pictures: `npx tsx tools/godot_solid.ts last deep`)
+  last: {
+    out: 'godot/assets/last_anew', layings: [], mist: 0, lay: () => { LAST.lay(); return { movers: [], more: {} }; },
+    sky: { pictures: LAST.PICTURES, tones: () => ({ night: [], day: [] }), more: { get rows() { return LAST.rowsOf(); }, wall: LAST.WALL_AT, floor: LAST.FLOOR_AT, hang: LAST.HANG, winches: LAST.WINCHES, r: LAST.R, rh: LAST.RH } },
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */
