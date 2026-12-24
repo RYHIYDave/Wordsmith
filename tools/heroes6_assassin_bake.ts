@@ -172,7 +172,7 @@ if (what === 'paint') {
     tx += c.w; tr = Math.max(tr, c.h);
     return o;
   };
-  const each = <X>(f: (arm: number) => X): Record<string, X> => Object.fromEntries(ARMS.map((k, i) => [k.name.replace(' ', '_'), f(i)])), round = (f: (w: V3) => Px, z: number): Record<string, number[][]> => each((arm) => Array.from({ length: 32 }, (_, i) => { const w = (i / 32) * Math.PI * 2; return put(smiled(f([Math.cos(w), Math.sin(w), z]), 0, arm), LONE.ax, LONE.ay); }));
+  const each = <X>(f: (arm: number) => X): Record<string, X> => Object.fromEntries(ARMS.map((k, i) => [k.name.replace(' ', '_'), f(i)])), round = (f: (w: V3) => Px, z: number): Record<string, number[][]> => each((arm) => Array.from({ length: 32 }, (_, i) => { const w = (i / 32) * Math.PI * 2; return put(armed(f([Math.cos(w), Math.sin(w), z]), arm), LONE.ax, LONE.ay); }));
   things.paid_behind = { what: 'the eight cuts paid, those behind both of them; its middle on the middle of the struck', fps: 30, at: Array.from({ length: PAID.frames }, (_, i) => put(paintPaid(i, false), PAID.ax, PAID.ay)) };
   things.paid_before = { what: 'those before both of them', fps: 30, at: Array.from({ length: PAID.frames }, (_, i) => put(paintPaid(i, true), PAID.ax, PAID.ay)) };
   things.weapons = each((arm) => put(armed(paintPair(), arm), PAIR.ax, PAIR.h / 2));
