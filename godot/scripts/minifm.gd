@@ -26,6 +26,7 @@
 extends RefCounted
 
 const FM := preload("res://scripts/fleshmancer.gd")
+const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
 
 ## (GAITS.minifm: the pace his walk is painted for and its loop; setting off, stopping; how near the hero he comes, and how
 ## much further off the hero must be before he sets off again. He goes at his own speed: 1.6 tiles a second, a Swift one more.)
@@ -181,7 +182,7 @@ func _start(m, i: int, hero) -> void:
 	if a["id"] in ["heapRaise", "slide"]:
 		m.face = breach.to_heap(m.world)
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": FM.hand_of(m.face, m.art)}
+	act = {"i": i, "t": 0.0, "hand": 1 if m.art.name == FleshAnew.APPRENTICE else FM.hand_of(m.face, m.art)}
 	m._set_list(a["clip"], true)
 	m.mgr.used[a["id"]] = m.mgr.used.get(a["id"], 0) + 1
 	if a["id"] == "miniRaise" or a["id"] == "heapRaise":
@@ -206,6 +207,9 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 			# (his fire is a peril with its own clock from here, its harm rolled once: perils.gd fm_fire)
 			if at.call(1e-4):
 				m.mgr.perils.fm_fire(m.world, m.face, act["hand"], m._roll() * a["dmg"], true, m)
+				# (painted anew, his fire is too: fleshmancer_anew_fx.gd)
+				if m.art.name == FleshAnew.APPRENTICE:
+					m.mgr.perils.list.back()["apprentice"] = m
 			if at.call(a["hit"]):
 				m.mgr.sfx.play("fire")
 				hero.kick(1.0)
@@ -219,6 +223,8 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 				var body = bodies[k]
 				_coming.append({"at": body.world, "in": RAISE["glow"] + k * RAISE["apart"]})
 				m.mgr.perils.fm_glow(body.world, k * RAISE["apart"], RAISE["glow"])
+				if m.art.name == FleshAnew.APPRENTICE:
+					m.mgr.perils.list.back()["apprentice"] = m
 				# (the body is gone from where it lay)
 				FM.gone(body)
 		"heapRaise":
@@ -249,6 +255,7 @@ func _end(m, a: Dictionary) -> void:
 ## died: THE DEAD HE RAISED FALL WITH HIM: they were up by his will alone.
 func died(m) -> void:
 	_coming.clear()
+	FleshAnew.fire_out(m)
 	FM.fall_with(m)
 
 

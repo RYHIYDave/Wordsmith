@@ -323,8 +323,8 @@ const bareBy = (line: readonly (readonly [number, number])[], off: number) => (x
   const mid = a[0] + (b[0] - a[0]) * Math.max(0, Math.min(1, (y - a[1]) / Math.max(1, b[1] - a[1])));
   return x < mid + off + (hash(Math.floor(y / 3), 4, 91) - 0.5) * 7 + 3 * Math.sin(y * 0.3);
 };
-/** One of his dead, `t` seconds in; `to` as in `bonesNow`. */
-export function paintDead(i: number, t: number, to: number): Pic {
+/** One of his dead, `t` seconds in; `to` as in `bonesNow`. `other`: its bones painted by another hand (art/fleshmancer_dead_anew.ts), with or without the edge of light; `robed`: itself in its robe too. */
+export function paintDead(i: number, t: number, to: number, other?: (i: number, t: number, to: number, rim: boolean) => { px: Px; lights: Light[] }, robed?: (i: number, t: number) => { px: Px }): Pic {
   const c = DEAD_CANVAS;
   const st = (deg: number): Stage => faced(deg, c);
   const lights: Light[] = [];
@@ -333,10 +333,10 @@ export function paintDead(i: number, t: number, to: number): Pic {
   let at: readonly [number, number, number?];
   if (t < TEAR || peel < 46) {
     const r = robedAt(i, t, st);
-    px = r.px;
+    px = robed ? robed(i, t).px : r.px;
     at = r.st.at(r.s.ribs);
     if (t >= TEAR) {
-      const bone = bonedAt(i, t, to, st).px;
+      const bone = other ? other(i, t, to, false).px : bonedAt(i, t, to, st).px;
       const bareAt = bareBy([r.s.head, r.s.neck, r.s.ribs, r.s.pelvis].map((v) => { const p = r.st.at(v); return [p[0], p[1]] as const; }), peel);
       const out = new Px(px.w, px.h);
       for (let y = 0; y < px.h; y++) for (let x = 0; x < px.w; x++) out.set(x, y, (bareAt(x, y) ? bone : px).get(x, y));
@@ -346,14 +346,15 @@ export function paintDead(i: number, t: number, to: number): Pic {
     }
   } else {
     const b = bonedAt(i, t, to, st);
-    px = b.px;
+    const o = other ? other(i, t, to, true) : b;
+    px = o.px;
     at = b.st.at(b.s.ribs);
-    lights.push(...b.lights);
+    lights.push(...o.lights);
   }
   // (what they are held up by: a small light in the breast)
   const hold = smooth(lin(t, TAKEN[i] - 0.1, TAKEN[i] + 0.25)) * (1 - lin(t, DROP + APART * i - 0.1, DROP + APART * i));
   if (hold > 0.02) lights.push({ x: at[0], y: at[1], r: 13, color: SOCKET, a: 0.34 * hold * (t > TEAR ? 0.45 : 1) });
-  if (t > TAKEN[i]) edge(px, ENEMY_RIM);
+  if (t > TAKEN[i] && !(other && peel >= 46)) edge(px, ENEMY_RIM);
   return { px, lights, ax: c.ax, ay: c.ay };
 }
 
@@ -641,7 +642,10 @@ export function paintStream(t: number): Pic | null {
 }
 const SKULLS = new Map<number, readonly [number, number]>();
 /** Where the skull on his staff is, picture dots from his place. */
+/** (he painted anew is another height: where the skull is on him then, said by art/fleshmancer_anew_entrance.ts as it bakes the cloth's flight) */
+export const HIS_SKULL: { at: ((t: number) => readonly [number, number]) | null } = { at: null };
 function paintedSkull(t: number): readonly [number, number] {
+  if (HIS_SKULL.at) return HIS_SKULL.at(t);
   const k = Math.round(t * 30);
   let p = SKULLS.get(k);
   if (!p) {

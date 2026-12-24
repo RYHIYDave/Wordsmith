@@ -159,7 +159,8 @@ func _process(dt: float) -> void:
 		if look != null:
 			look.show_variant("furnace", clampf(turned / (TURN + maxf(FURNACE_OUT, FIRE_OUT)), 0.0, 1.0))
 		# (the fire gone: the way open, once)
-		if not gone and turned >= FIRE_GONE:
+		# (and in the place made solid not before the last of it is seen to die, iron_anew.gd: so the words never come while it burns)
+		if not gone and turned >= FIRE_GONE and (look == null or look.anew == null or not look.anew.has_method("fire_is_out") or look.anew.fire_is_out()):
 			gone = true
 			_bar(false)
 		return
