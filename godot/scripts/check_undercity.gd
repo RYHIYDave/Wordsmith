@@ -58,6 +58,28 @@ func run(M, hero, dir: String) -> void:
 ## His hall with nobody in it, screen beside screen (docs/audit/2026-12-24/ratking: what his drawn fight stands on).
 func _plates() -> void:
 	var boss = _his()
+	# (`--view=today`: he as he is today, in the same hall, without his badges, his line and the errand's name; else the hall alone)
+	if _m._arg("view") == "today":
+		_h.world = Vector2(116.0, 82.5)
+		_h._place()
+		_away(24.0)
+		await _m._wait(1.4)
+		_h.face = Vector2(-1, 0)
+		boss.carries = []
+		_stand_there(_h.world, [["ratking", -4.6, 1.2]], [])
+		await _m._wait(0.5)
+		_quiet()
+		_glass(false)
+		boss.carries = []
+		boss._said_t = 0.0
+		for c in _m.find_children("*", "Node2D", true, false):
+			if "text" in c and "VOICE" in str(c.get("text")).to_upper() and c.get_parent() is Node2D:
+				c.get_parent().modulate.a = 0.0
+		if boss.get("_over") is CanvasItem:
+			boss._over.visible = false
+		await _m.get_tree().process_frame
+		await _shot("today_plain")
+		return
 	for dy in [-1, 0, 1]:
 		for dx in [-1, 0, 1]:
 			# (so many dots across and down: a tile is 64 by 32)

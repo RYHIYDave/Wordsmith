@@ -88,7 +88,7 @@ def rows(title, sub, R, foot=None):
         y = H - 60 - 34 * math.ceil(len(foot) / 2); d.rectangle([0, y, 2400, H], fill=(218, 232, 234)); d.text((PAD, y + 10), 'WHAT YOU WORK OUT', font=FN(24), fill=TEAL); k = math.ceil(len(foot) / 2)
         for i, (a, b) in enumerate(foot): x, yy = PAD + (i // k) * 1200, y + 50 + (i % k) * 34; d.text((x, yy), a, font=FN(21), fill=RED); d.text((x + 270, yy), b, font=FN(21, False), fill=INK)
     return A
-T = Image.open(f'{S}/today_bare.png').convert('RGB')
+T = Image.open(f'{S}/today_plain.png').convert('RGB')
 def today(w, h, cx, cy, z): return T.crop((cx, cy, cx + w, cy + h)).resize((round(w * z), round(h * z)), 0)
 WORK = [('The paw', 'That arm is gone now. Go in.'), ('The great tail', 'Roll over it, towards him.'), ('The roll', 'Let him hit two walls. Then he unwinds.'), ('Flung rats', 'Each throw bares his side. Hit the light.'), ('The sluices', 'Stand behind the water. He comes through it.'), ('The river', 'Strike the little king, not the rats.'), ('The tower', 'Go round it, never away from it.'), ('All of it', 'Fewer rats on him: more light to hit.')]
 W_ = dict(WORK)
@@ -96,7 +96,7 @@ def pages():
     sz = Image.new('RGB', (1590, 430), PAPER); x = 0
     for n in ('size1', 'size2', 'size3'): q = shot(n); sz.paste(q, (x, 0)); x += q.width + 7
     P1 = rows('THE RAT KING', 'His look and his fight, drawn. Everything he does costs him rats, and they run home. Nothing of this is built.  1 of 2', [
-        ('HE HIMSELF', 'One enormous rat, held together by real ones. The lamp jars he swallowed burn inside him.', '', '', [(today(526, 287, 215, 62, 1.5), 'Today.'), ('new_whole', 'New. The same King, the same little rider.'), ('close', 'Close: a small mean king, and a crown too big for him.')]),
+        ('HE HIMSELF', 'One enormous rat, held together by real ones. The lamp jars he swallowed burn inside him.', '', '', [(today(526, 287, 215, 62, 1.5), 'Today.'), ('new_whole', 'New. The same King, the same little rider.'), ('close', 'Close: a small mean king, a giant ear for a rein.')]),
         ('bar', 'THE WHOLE OF HIM', 'As long as most of his rats are on him.'),
         ('1  THE PAW', 'Rats in a chain, swatted flat and wide. His everyday blow.', W_['The paw'], 'middling: a new body and a new arm; the chain, the rats that fall off and run home', [('paw1', 'Drawn far back, flat over the floor.'), ('paw2', 'All the way round, and some lose hold.'), ('paw3', 'They run back to him. Till then he has a stump.')]),
         ('2  THE GREAT TAIL', 'A hundred tails wound into one rope, dragged once round the hall at knee height.', W_['The great tail'], 'middling: the rope and its turn are new', [('tail1', 'He looks round at you. The tail lifts and draws tight.'), ('tail2', 'Once round the whole hall. Over it, close to him.'), ('tail3', 'It winds round his own legs. He is tied.')]),
@@ -117,7 +117,7 @@ def others():
     # his look: today and new, large; the king's face
     A = rows('THE RAT KING: HIS LOOK', 'Today and new, on the same floor, at the same nearness. Nothing of this is built.', [
         ('TODAY  |  NEW', 'The giant made of rats stays, and the little king on his head stays.', '', '', [(today(474, 330, 235, 50, 2.5), 'Today: three hundred small ones.'), ('look_new', 'New: one enormous rat, held together by rats you can see.')]),
-        ('CLOSE', 'Every rat is a rat. The lamp jars he swallowed burn inside him.', '', '', [('look_side', 'His haunch, his ears, his cheeks: rats curled up. The great tail: tails.'), ('look_face', 'The little king. One torn ear, and a crown too big for him.')]),
+        ('CLOSE', 'Every rat is a rat. The lamp jars he swallowed burn inside him.', '', '', [('look_side', 'On his haunch one sleeps, curled up. Lamps between his ribs.'), ('look_face', 'The little king, a giant ear in his paw like a rein.')]),
         ('FROM OTHER SIDES', 'And bare, when many are gone.', '', '', [('turn_a', ''), ('turn_b', ''), ('turn_c', '')]),
     ]); A.save(f'{OUT}/look.png', optimize=True)
     # as black shapes

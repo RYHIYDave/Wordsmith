@@ -1,10 +1,10 @@
 // THE RAT KING DRAWN ANEW (floor 12): one enormous rat, crouched, made of thirty to forty real ones that hold one another; the small mean
 // king with the crown rides on his head. Numbers in, colours out (tools/ratking_anew_page.ts draws his pages with it). Nothing of the game
 // reads this file yet.
-//   HOW HE IS BUILT: every part of him (trunk, head, legs, the wheel, the tower) is a path with a thickness (`Tube`), and rats lie on it
-//   along its grain (`cover`), each one the same rat (`rat`): eight rings of flat plates that lap like shingles, ears, legs, a tail. Under
-//   them a dark hollow with HONEY LIGHT in it (the lamp jars he swallowed), seen between them. Fewer rats make a smaller king: the rats
-//   themselves never change size.
+//   HOW HE IS BUILT: every part of him (trunk, head, legs, the wheel, the tower) is a path with a thickness (`Tube`). Over it goes his PELT
+//   (`pelt`): broad flat planes of fur. In it rats lie along its grain (`cover`, soft), in the great form's own light, so that only an ear,
+//   a foot, a tail breaks the line; a handful at his edges stand out whole. Every one is the same rat (`rat`). Between his ribs HONEY LIGHT:
+//   the lamp jars he swallowed. Where many are gone the jars themselves are seen (`hollow`).
 //   HOW HE IS PAINTED: as the salt worm (salt_worm.ts): a true solid of flat pieces seen as the game's camera sees, one light from the
 //   upper left with its own shadow, seven tones a coat that turn violet as they darken, no smoothing. Each piece answers half to its own
 //   face and half to the great shape it lies on: so from afar he is ONE rat.
@@ -30,12 +30,12 @@ const EYE: V3 = [0, Math.sqrt(3) / 2, 0.5];
 
 export const enum M { Umber, Slate, Ash, Soot, Skin, Ivory, Crown, Pale, Hollow, Honey, Glass, Ink, Iron, Wine, Water, Brick }
 const RAMPS: RGB[][] = [
-  ramp('#130c1d #23182b #392838 #573f46 #7a5b54 #a28069 #ccac8a'),
-  ramp('#0f0d20 #1b1930 #2c2b45 #46465e #67687b #8f8f99 #bcbab8'),
-  ramp('#18111f #2c2030 #47353f #6a5552 #937a68 #bca183 #e2cba6'),
-  ramp('#0b0918 #141124 #211c34 #352e46 #4f4659 #6f6473 #968b90'),
+  ramp('#120e1f #221b31 #373046 #524a5e #746c7c #9d959e #cbc4c2'),
+  ramp('#0d0d1e #1a1a2f #2c2e44 #454a5f #656c80 #929aa8 #c6ccd2'),
+  ramp('#19141f #2e2733 #4b4249 #6d6361 #978b80 #c0b5a4 #e6dcc8'),
+  ramp('#0a0918 #131226 #1f1f38 #30324c #494d66 #6a7086 #959dae'),
   ramp('#1c0f20 #341c2f #543240 #7b4e54 #a2726c #c89c8e #e8cab6'),
-  ramp('#2a2036 #4a3c4c #766660 #a5947c #cfc09c #eee3c2 #fffbea'),
+  ramp('#2e2030 #56402f #8a6a3c #bd9a50 #e2c678 #f5e4a8 #fff8dc'),
   ramp('#1d1220 #3a2230 #6a412a #a06d2c #d2a040 #f3d271 #fff3bc'),
   ramp('#1f1a30 #3a334b #5d5569 #8a8288 #b5ada6 #dcd4c5 #fbf4e2'),
   ramp('#07060f #0a0814 #0e0b1a #130f20 #191426 #20182c #281e32'),
@@ -49,7 +49,7 @@ const RAMPS: RGB[][] = [
 ];
 const HONEY = RAMPS[M.Honey];
 
-type Tri = { p: [V3, V3, V3]; n: V3; m: M; t: number; o: number; b: number; g: number };
+type Tri = { p: [V3, V3, V3]; n: V3; m: M; t: number; o: number; b: number; g: number; q: boolean };
 export type Lamp = { p: V3; r: number; k: number };
 
 /** A heap of flat pieces, built up and then painted once. `at` stamps what follows with the floor line it stands on (who is before whom). */
@@ -58,13 +58,15 @@ export class Heap {
   lamps: Lamp[] = [];
   owner = 1;
   base = 0;
+  /** what follows gives itself up to the great form: hardly a seam round it */
+  soft = false;
   xf: ((p: V3) => V3) | null = null;
   /** `n`: the great shape's own way out there; `k`: how much the piece listens to it. `t`: tones up or down. `g`: how much it glows itself. */
   tri(a: V3, b: V3, c: V3, m: M, t = 0, n?: V3, k = 0, g = 0): void {
     let f = norm(cross(sub(b, a), sub(c, a)));
     if (n && dot(f, n) < 0 && k >= 0) f = mul(f, -1);
     const s = n && k > 0 ? norm(add(mul(f, 1 - k), n, k)) : f;
-    this.tris.push({ p: [a, b, c], n: s, m, t, o: this.owner, b: this.base, g });
+    this.tris.push({ p: [a, b, c], n: s, m, t, o: this.owner, b: this.base, g, q: this.soft });
   }
   quad(a: V3, b: V3, c: V3, d: V3, m: M, t = 0, n?: V3, k = 0, g = 0): void { this.tri(a, b, c, m, t, n, k, g); this.tri(a, c, d, m, t, n, k, g); }
 }
@@ -78,29 +80,31 @@ export function along(P: readonly V3[], u: number): V3 {
 }
 const lerpA = (A: readonly number[], u: number): number => { const x = cl(u) * (A.length - 1), i = Math.min(A.length - 2, Math.floor(x)), f = x - i, g = f * f * (3 - 2 * f); return A[i] * (1 - g) + A[i + 1] * g; };
 
-export type RatOpt = { coat?: M; tail?: V3[] | null; run?: number; cling?: boolean; bite?: boolean; k?: number; fat?: number; dead?: boolean; tone?: number; tailLen?: number; seed?: number; eye?: boolean; crown?: number; big?: boolean; g?: number; tidy?: boolean; noLegs?: boolean; noEars?: boolean; fine?: boolean };
+export type RatOpt = { coat?: M; tail?: V3[] | null; run?: number; cling?: boolean; bite?: boolean; k?: number; fat?: number; dead?: boolean; tone?: number; tailLen?: number; seed?: number; eye?: boolean; crown?: number; big?: boolean; g?: number; tidy?: boolean; noLegs?: boolean; noEars?: boolean; fine?: boolean; flat?: boolean; soft?: boolean; sleek?: boolean };
 // (how thick a rat is from nose to rump, and how high its back stands: shares of its length)
-const FAT0 = [0.02, 0.066, 0.118, 0.108, 0.138, 0.182, 0.212, 0.18, 0.06];
-const AT0 = [0, 0.09, 0.2, 0.31, 0.44, 0.6, 0.77, 0.92, 1];
+const FAT0 = [0.03, 0.068, 0.112, 0.128, 0.112, 0.152, 0.208, 0.24, 0.2, 0.07];
+const AT0 = [0, 0.05, 0.13, 0.215, 0.3, 0.42, 0.59, 0.77, 0.92, 1];
+// (and how its back humps behind the neck)
+const HUMP = (u: number): number => u < 0.3 ? 0 : 0.075 * Math.sin((u - 0.3) / 0.7 * Math.PI);
 /** ONE RAT: `sp` its spine from the nose to the rump, `up` its own way up at each end of it. */
 export function rat(H: Heap, sp: readonly V3[], up: V3 | ((u: number) => V3), L: number, o: RatOpt = {}): void {
   const twice = (A: number[]): number[] => A.flatMap((v, i) => i ? [(A[i - 1] + v) / 2, v] : [v]), AT = o.fine ? twice(AT0) : AT0, FAT = o.fine ? twice(FAT0) : FAT0, q2 = o.fine ? 2 : 1;
   const R = rng((o.seed ?? 1) * 7 + 3), coat = o.coat ?? M.Umber, k = o.k ?? 0.35, fat = o.fat ?? 1, big = o.big === true;
   const U = typeof up === 'function' ? up : (): V3 => up as V3;
-  H.owner++;
+  H.owner++; const was = H.soft; H.soft = o.soft === true;
   const SD = big ? 10 : 7, ring: V3[][] = [], back: V3[][] = [], C: V3[] = [], T: V3[] = [], S: V3[] = [], N: V3[] = [];
   const nR = AT.length;
   for (let i = 0; i < nR; i++) {
-    const u = AT[i], c = along(sp, u), t = norm(sub(along(sp, Math.min(1, u + 0.04)), along(sp, Math.max(0, u - 0.04))));
+    const u = AT[i], c0 = along(sp, u), t = norm(sub(along(sp, Math.min(1, u + 0.04)), along(sp, Math.max(0, u - 0.04))));
     let n = U(u); n = norm(add(n, t, -dot(n, t))); const s = norm(cross(t, n));
-    C.push(c); T.push(t); S.push(s); N.push(n);
+    const c = add(c0, n, (o.flat ? 0 : HUMP(u)) * L * fat); C.push(c); T.push(t); S.push(s); N.push(n);
     const mk = (f: number): V3[] => { const q: V3[] = []; for (let j = 0; j < SD; j++) { const a = (j + 0.5) / SD * Math.PI * 2, w = FAT[i] * L * fat * f, h = w * (Math.cos(a) > 0 ? 1.12 : 0.8); q.push(add(add(c, s, Math.sin(a) * w), n, Math.cos(a) * h)); } return q; };
     ring.push(mk(1)); back.push(mk(1.13));
   }
   const pat = Math.floor(R() * 4);
   for (let i = 0; i < nR - 1; i++) for (let j = 0; j < SD; j++) {
     const j2 = (j + 1) % SD, a = (j + 1) / SD * Math.PI * 2, top = Math.cos(a), out = norm(add(mul(S[i], Math.sin(a)), N[i], Math.cos(a)));
-    const rag = i > 2 * q2 && i < nR - 2 ? 1 : 0.5;
+    const rag = o.sleek ? 0.3 : i > 2 * q2 && i < nR - 2 ? 1 : 0.5;
     // (each plate's hinder edge stands off a little over the next: a pelt of shingles, not a balloon)
     const p2 = mix(ring[i + 1][j], back[i + 1][j], rag * (0.5 + R())), p3 = mix(ring[i + 1][j2], back[i + 1][j2], rag * (0.5 + R()));
     const belly = top < -0.45, t = (o.tone ?? 0) + (belly ? 0.5 : top > 0.7 && pat === 1 ? -0.9 : 0) + (R() - 0.5) * 0.85 + (i < 2 * q2 ? 0.4 : 0);
@@ -114,14 +118,16 @@ export function rat(H: Heap, sp: readonly V3[], up: V3 | ((u: number) => V3), L:
   // the head's own things
   const hd = 2 * q2, h3 = 3 * q2, W = FAT[hd] * L * fat;
   for (const s of o.noEars ? [] : [-1, 1]) {
-    const e0 = add(add(C[h3], S[h3], s * W * 0.72), N[h3], W * 0.75), e1 = add(add(e0, S[h3], s * W * 1.15), N[h3], W * (o.dead ? 0.2 : 1.45)), e2 = add(add(e0, T[h3], W * 1.1), N[h3], W * 0.35), e3 = add(add(e1, T[h3], W * 0.8), N[h3], -W * 0.1);
-    H.quad(e0, e1, e3, e2, M.Skin, 0.2 + (o.tone ?? 0), add(N[h3], S[h3], s * 0.5), k * 0.6);
-    H.quad(add(e0, T[h3], W * 0.1), add(e1, T[h3], W * 0.14), add(e3, T[h3], W * 0.1), add(e2, T[h3], W * 0.1), coat, -1, T[h3], 0);
+    // (a round ear, thin and rosy)
+    const en = norm(add(add(mul(T[h3], -0.55), S[h3], s * 0.65), N[h3], 0.35)), er = W * (o.tidy ? 0.74 : 0.86), ec = add(add(C[h3], S[h3], s * W * 0.8), N[h3], W * 0.95 + er * 0.35), ex = norm(cross(en, [T[h3][0], T[h3][1], T[h3][2]])), ey = norm(cross(ex, en)), rim: V3[] = [];
+    for (let q = 0; q < 8; q++) rim.push(add(add(ec, ex, Math.cos(q * 0.785 + 0.4) * er), ey, Math.sin(q * 0.785 + 0.4) * er));
+    const inr = rim.map(v => add(mix(v, ec, 0.34), en, 0.012 * L)), nn = add(N[h3], S[h3], s * 0.5);
+    for (let q = 1; q < 7; q++) { H.tri(rim[0], rim[q], rim[q + 1], M.Skin, (o.tidy ? -0.4 : 0.1) + (q % 2) * 0.3, nn, k * 0.5); H.tri(inr[0], inr[q], inr[q + 1], M.Skin, (o.tidy ? -0.9 : -0.5), nn, k * 0.5); }
     if (o.eye !== false) {
-      const q = add(add(C[hd], S[hd], s * W * 0.86), N[hd], W * 0.52), r = W * (big ? 0.24 : 0.3);
+      const q = add(add(C[hd], S[hd], s * W * 0.86), N[hd], W * 0.52), r = W * (big ? 0.24 : 0.36);
       H.quad(add(q, T[hd], -r), add(q, N[hd], r), add(q, T[hd], r), add(q, N[hd], -r), M.Ink, 0, S[hd], 0);
       const qq = add(add(q, S[hd], s * r * 0.3), T[hd], -r * 0.25);
-      if (!o.dead) H.quad(add(qq, T[hd], -r * 0.42), add(qq, N[hd], r * 0.5), add(qq, T[hd], r * 0.42), add(qq, N[hd], -r * 0.42), M.Honey, 0, mul(S[hd], s), 0, 1);
+      if (!o.dead) H.quad(add(qq, T[hd], -r * 0.42), add(qq, N[hd], r * 0.5), add(qq, T[hd], r * 0.42), add(qq, N[hd], -r * 0.42), M.Pale, 4.5, mul(S[hd], s), 0, 1);
     }
   }
   if (o.bite) { // (his two teeth, long and yellow)
@@ -130,7 +136,7 @@ export function rat(H: Heap, sp: readonly V3[], up: V3 | ((u: number) => V3), L:
   // legs (a rat in the heap tucks its feet in and keeps its colour, so that ears and noses are what one sees)
   const G = -0.17 * L * fat;
   const FM = o.tidy ? coat : M.Skin;
-  if (!o.noLegs) for (const [i, f, back2] of [[4 * q2, 0, 0], [6 * q2, 1, 1]] as const) for (const s of [-1, 1]) {
+  if (!o.noLegs) for (const [i, f, back2] of [[5 * q2, 0, 0], [7 * q2, 1, 1]] as const) for (const s of [-1, 1]) {
     const ph = o.run === undefined ? 0 : Math.sin(o.run * Math.PI * 2 + (f ? Math.PI : 0) + (s > 0 ? 0.5 : 0));
     const lift = o.run === undefined ? 0 : Math.max(0, Math.cos(o.run * Math.PI * 2 + (f ? Math.PI : 0) + (s > 0 ? 0.5 : 0))) * 0.07 * L;
     const hip = add(add(C[i], S[i], s * FAT[i] * L * fat * 0.75), N[i], -0.02 * L);
@@ -148,6 +154,7 @@ export function rat(H: Heap, sp: readonly V3[], up: V3 | ((u: number) => V3), L:
     if (!o.tail) { const w = (R() - 0.5) * 1.1; for (let i = 1; i <= 4; i++) q.push(add(add(add(r0, T[nR - 1], TL * i / 4), S[nR - 1], Math.sin(i * 1.3 + w * 3) * 0.13 * TL), N[nR - 1], o.cling ? -0.03 * L : -0.05 * L * Math.min(i, 2))); }
     rope(H, q, (o.tidy ? 0.03 : 0.038) * L, 0.012 * L, M.Skin, (o.tone ?? 0) - (o.tidy ? 0.9 : 0.1), 10, 4);
   }
+  H.soft = was;
 }
 export function limb(H: Heap, a: V3, b: V3, r0: number, r1: number, m: M, t = 0, n?: V3, k = 0): void {
   const T = norm(sub(b, a)); let S = cross(T, [0, 0, 1]); if (len(S) < 0.1) S = [1, 0, 0]; S = norm(S); const N = cross(S, T), A: V3[] = [], B: V3[] = [];
@@ -186,7 +193,7 @@ export function hollow(H: Heap, Q: Tube, open: number, seed: number, f = 0.84, n
     H.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), hot > 0 ? M.Honey : M.Hollow, hot > 0 ? 1.6 + hot * 5 : 0, o, 0.5, hot > 0 ? 1 : 0);
   }
 }
-export type CoverOpt = { L: number; seed: number; dir?: number; coats?: M[]; from?: number; to?: number; belly?: number; row?: number; side?: number; wild?: number; out?: number; skip?: (s: number, th: number) => boolean; k?: number; tone?: number; bald?: number; tailLen?: number; fat?: number; lift?: number; coat?: (th: number, r: number) => M };
+export type CoverOpt = { L: number; seed: number; dir?: number; coats?: M[]; from?: number; to?: number; belly?: number; row?: number; side?: number; wild?: number; out?: number; skip?: (s: number, th: number) => boolean; k?: number; tone?: number; bald?: number; tailLen?: number; fat?: number; lift?: number; soft?: boolean; flat?: boolean; sunk?: number; coat?: (th: number, r: number) => M };
 /** RATS LAID ALONG A TUBE, their noses the way it goes (`dir` -1: the other way). Gives how many. */
 export function cover(H: Heap, Q: Tube, o: CoverOpt): number {
   const R = rng(o.seed), l = tubeLen(Q), L = o.L, coats = o.coats ?? [M.Umber, M.Umber, M.Ash, M.Slate, M.Umber, M.Soot], rows = Math.max(1, Math.round(l * ((o.to ?? 1) - (o.from ?? 0)) / (L * (o.row ?? 0.74))));
@@ -198,20 +205,34 @@ export function cover(H: Heap, Q: Tube, o: CoverOpt): number {
       if (bel || (o.skip && o.skip(s, th)) || R() < (o.bald ?? 0)) continue;
       const d = o.dir ?? 1, spot = (u: number): Spot => onTube(Q, s + d * Math.cos(phi) * u * LL / l, th + Math.sin(phi) * u * LL / Math.max(r, 0.25));
       const sp: V3[] = [], ups: V3[] = [];
-      for (let q = 0; q <= 6; q++) { const u = 0.5 - q / 6, e = spot(u); sp.push(add(e.p, e.n, LL * ((o.out ?? 0.02) + [0.36, 0.33, 0.22, 0.1, 0.02, -0.06, -0.12][q] * (o.lift ?? 1)))); ups.push(e.n); }
+      for (let q = 0; q <= 6; q++) { const u = 0.5 - q / 6, e = spot(u); sp.push(add(e.p, e.n, LL * ((o.out ?? 0.02) + [0.3, 0.29, 0.2, 0.1, 0.02, -0.05, -0.1][q] * (o.lift ?? 1) - (o.sunk ?? 0)))); ups.push(e.n); }
       const tl: V3[] = []; for (let q = 1; q <= 4; q++) { const e = spot(-0.5 - q * 0.2 * (o.tailLen ?? 1)), w = Math.sin(q * 1.7 + se) * 0.09 * LL; tl.push(add(add(e.p, e.n, LL * 0.05), cross(e.n, e.t), w)); }
-      rat(H, sp, u => { const x = u * 6, a = Math.min(5, Math.floor(x)); return mix(ups[a], ups[a + 1], x - a); }, LL, { coat: c, cling: true, k: o.k ?? 0.62, tail: tl, seed: se, tone: (o.tone ?? 0) + (R() - 0.5) * 1.1, fat: o.fat ?? 1, tidy: true });
+      rat(H, sp, u => { const x = u * 6, a = Math.min(5, Math.floor(x)); return mix(ups[a], ups[a + 1], x - a); }, LL, { coat: c, cling: true, k: o.k ?? 0.62, tail: tl, seed: se, tone: (o.tone ?? 0) + (R() - 0.5) * (o.soft ? 0.5 : 1.1), fat: o.fat ?? 1, tidy: true, soft: o.soft, flat: o.flat });
       n++;
     }
   }
   return n;
 }
 /** A RAT CURLED UP on a spot: his cheek, his haunch, his shoulder. `up`: out of the great shape; `ax`: where its nose lies. */
-export function curled(H: Heap, c: V3, up: V3, ax: V3, L: number, o: RatOpt = {}, turn = 1, arc = 4.7): void {
-  up = norm(up); const x = norm(add(ax, up, -dot(ax, up))), y = cross(up, x), r = L / arc, sp: V3[] = [];
-  for (let i = 0; i <= 8; i++) { const g = turn * arc * i / 8, rr = r * (1.04 - 0.1 * (i / 8)); sp.push(add(add(add(c, x, Math.cos(g) * rr), y, Math.sin(g) * rr), up, L * 0.1)); }
-  const tl: V3[] = []; for (let i = 1; i <= 5; i++) { const g = turn * (arc + i * 0.42), rr = r * (1 + i * 0.09); tl.push(add(add(add(c, x, Math.cos(g) * rr), y, Math.sin(g) * rr), up, L * 0.1)); }
-  rat(H, sp, up, L, { cling: false, k: 0.5, tail: tl, fat: 1.08, ...o });
+export function curled(H: Heap, c: V3, up: V3, ax: V3, L: number, o: RatOpt = {}, turn = 1, arc = 3.9): void {
+  up = norm(up); const x = norm(add(ax, up, -dot(ax, up))), y = cross(up, x), r = L / arc, sp: V3[] = [], P = (g: number, rr: number, z: number): V3 => add(add(add(c, x, Math.cos(g) * rr), y, Math.sin(g) * rr), up, z);
+  // (the nose lies in upon the rump: the last turn of the neck comes inward and up)
+  for (let i = 0; i <= 10; i++) { const u = i / 10, inn = Math.max(0, 1 - u / 0.34); sp.push(P(turn * arc * (u + inn * 0.02), r * (1 - 0.3 * inn), L * (0.1 + 0.2 * inn))); }
+  const tl: V3[] = []; for (let i = 1; i <= 7; i++) tl.push(P(turn * (arc + i * 0.36), r * (1.3 + 0.06 * i), L * (0.12 - 0.006 * i)));
+  rat(H, sp, u => norm(add(up, P(turn * arc * u, 1, 0), 0)), L, { cling: false, k: 0.25, tail: tl, fat: 1.12, flat: true, sleek: true, noLegs: true, ...o });
+}
+/** A PELT: the great form itself, in broad flat planes that lap like shingles. `coat` by where on it. */
+export function pelt(H: Heap, Q: Tube, o: { n?: number; sd?: number; seed?: number; coat: (s: number, th: number) => M; tone?: (s: number, th: number) => number; f?: number; skip?: (s: number, th: number) => boolean; k?: number }): void {
+  const n = o.n ?? 9, sd = o.sd ?? 14, R = rng((o.seed ?? 1) + 400), f = o.f ?? 1, was = H.soft; H.owner++; H.soft = true;
+  const P = (i: number, j: number, q: number): V3 => { const a = (j + (i % 2) * 0.5) / sd * 6.283; return mix(along(Q.P, i / n), onTube(Q, i / n, a).p, f * q); };
+  for (let i = 0; i < n; i++) for (let j = 0; j < sd; j++) {
+    const s = (i + 0.5) / n, th = Math.atan2(Math.sin((j + 0.75) / sd * 6.283), Math.cos((j + 0.75) / sd * 6.283)); if (o.skip?.(s, th)) continue;
+    const e = onTube(Q, s, th), m = o.coat(s, th), t = (o.tone?.(s, th) ?? 0) + (R() - 0.5) * 0.7, a = P(i, j, 1.0), b = P(i, j + 1, 1.0), d = (i + 1) % 2 ? 0 : 0;
+    // (the hinder edge of each lies under the one before: noses forward, fur back)
+    const c = P(i + 1, j + d, 1 - 0.02), g = P(i + 1, j + 1, 1 - 0.02), tip = add(mix(add(a, e.t, -0.12), add(b, e.t, -0.12), 0.3 + R() * 0.4), e.n, 0.03 + R() * 0.04);
+    H.quad(a, b, g, c, m, t, e.n, o.k ?? 0.7); H.tri(a, tip, b, m, t + 0.25, e.n, o.k ?? 0.7);
+  }
+  H.soft = was;
 }
 /** THE GREAT TAIL: tails wound into one rope. */
 export function greatTail(H: Heap, P: readonly V3[], r: number, seed = 1, ends = true): void {
@@ -282,12 +303,12 @@ export function paint(H: Heap, w: number, h: number, ax: number, ay: number, sc 
       const at = (dx: number, dy: number): number => { const xx = x + dx, yy = y + dy; return xx < 0 || yy < 0 || xx >= w || yy >= h ? i : yy * w + xx; };
       const l = at(-1, 0), u = at(0, -1), r = at(1, 0), dn = at(0, 1);
       // (a dark line in the seam under whoever lies on top; an edge of light on whoever's edge is turned to the light)
-      if ([l, u, r, dn].some(j => id[j] >= 0 && own[j] !== own[i] && zb[j] > zb[i] + 0.035)) v -= 1.7;
+      if ([l, u, r, dn].some(j => id[j] >= 0 && own[j] !== own[i] && zb[j] > zb[i] + 0.035)) v -= t.q && T[id[l]]?.q !== false && T[id[u]]?.q !== false && T[id[r]]?.q !== false && T[id[dn]]?.q !== false ? 0.8 : 1.7;
       else if ((own[u] !== own[i] || own[l] !== own[i]) && zb[i] > Math.max(zb[u], zb[l]) + 0.05 && v > 2.4) v += 0.9;
     }
     const T7 = Math.round(cl(Math.floor(v), 0, 6)); let c: readonly number[] = RAMPS[t.m][T7];
     if (t.g <= 0 && hon[i] > 0.1) { const hs = Math.min(3, Math.floor(hon[i] * 5)), hc = HONEY[cl(Math.round(T7 * 0.5 + hs * 0.95), 0, 5)], kk = [0.18, 0.4, 0.6, 0.76][hs]; c = c.map((q, j) => q * (1 - kk) + hc[j] * kk); }
-    px[i * 4] = c[0]; px[i * 4 + 1] = c[1]; px[i * 4 + 2] = c[2]; px[i * 4 + 3] = t.m === M.Water ? 226 : 255;
+    px[i * 4] = c[0]; px[i * 4 + 1] = c[1]; px[i * 4 + 2] = c[2]; px[i * 4 + 3] = t.m === M.Water && t.b >= 0 ? (T7 >= 4 ? 240 : 172) : 255;
   }
   if (o.rim !== false) { const s = px.slice(); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (id[i] >= 0) continue; const j = [i - 1, i + 1, i - w, i + w].find(q => id[q] >= 0); if (j === undefined || T[id[j]].m === M.Water) continue; void s; px.set([84, 34, 66, 235], i * 4); base[i] = base[j]; own[i] = own[j]; } }
   return { w, h, ax, ay, px, own, base, shade };
