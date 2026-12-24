@@ -11,7 +11,7 @@ const SHAKEN := [1, 2, 3, 2]
 const FLUNG := [4, 5, 6, 7, 8, 9]
 const OPEN := 10
 ## (where the bars of a door are, dots from its tile's own point: the eyes behind them)
-const BARS := Vector2(-16.6, -26.0)
+const BARS := Vector2(-16.6, -17.0)
 
 var _beyond: Polygon2D
 var _rats: Array = []   # [place, way, its own number, runs until]
