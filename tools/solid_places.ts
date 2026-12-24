@@ -1,6 +1,6 @@
 // THE PLACES MADE SOLID (tools/godot_solid.ts bakes them): each its layings, how one is laid, its deep, its mist, and where its files go.
 import fs from 'node:fs';
-import { gunzipSync } from 'node:zlib';
+import { deflateSync, gunzipSync } from 'node:zlib';
 import type { Deep } from '../src/art/solid/deep';
 import type { Layout, RGB } from '../src/art/solid/world';
 import { MIST, layTomb } from '../src/art/king_tomb';
@@ -23,6 +23,8 @@ export type Place = { out: string; layings: string[]; lay: (name: string, step?:
   /** The widest the sheet of what stands may be (4096 if not told). */
   widest?: number;
   sky?: Sky;
+  /** Every colour as it is where a light of its own shape falls on what is baked in the shade (solid_place.gd `beam`). */
+  beam?: () => RGB[];
   /** Rows of colours Godot must know by name. */
   rows?: Record<string, number>;
   /** What turns in its near deep: so many steps of it, each drawn whole within a box of that picture; -1: the picture without it. */
@@ -104,3 +106,25 @@ function once(items: { kind: string; what?: string; x: number; y: number }[]): T
   }
   return out;
 }
+import { MIST as CANYON_MIST, layCanyon } from '../src/art/canyon_anew';
+import * as CD from '../src/art/canyon_deep';
+/** The shortest way from where he comes in to the boss, tile by tile. */
+function wayOf(L: any): number[][] {
+  const at = (x: number, y: number): number => Math.floor(y) * L.w + Math.floor(x), a = at(L.start.x, L.start.y), b = at(L.boss.x, L.boss.y), came = new Map<number, number>([[a, a]]), q = [a], out: number[][] = [];
+  for (let i = 0; i < q.length && !came.has(b); i++) for (const d of [1, -1, L.w, -L.w]) { const n = q[i] + d; if (L.walk[n] && !came.has(n)) { came.set(n, q[i]); q.push(n); } }
+  for (let c = b; came.has(c) && c !== a; c = came.get(c)!) out.push([(c % L.w) + 0.5, Math.floor(c / L.w) + 0.5]);
+  return out;
+}
+PLACES.canyon = {
+  out: 'godot/assets/canyon_anew', layings: ['', '_n1', '_n2', '_n3'].map((n) => `floor8v3${n}`), mist: CANYON_MIST,
+  lay: (name) => {
+    const f = `godot/assets/${name}/`, T = JSON.parse(fs.readFileSync(`tools/floor8_things/${name}.json`, 'utf8')).things as [string, number, number][], layout = read(`${f}layout.json`);
+    const laid = layCanyon({ name, layout, things: T.map(([what, x, y]) => ({ what, x, y })), land: read(`${f}land.json`), holds: read(`${f}holds.json`), way: wayOf(layout) }), { raw, ...heard } = laid.more.heard as { raw: Uint8Array };
+    laid.more.heard = { ...heard, z: deflateSync(raw, { level: 9 }).toString('base64') };
+    return laid;
+  },
+  sky: {
+    pictures: [['far', CD.PW, CD.PH, CD.dot], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]],
+    tones: CD.tones, more: { moon: [0, -4000], skies: 0 },
+  },
+};

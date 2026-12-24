@@ -1142,3 +1142,14 @@ func _burst(at: Vector2, n: int, fast: float) -> void:
 		var q := _rand(int(at.y) + i * 13, i)
 		var dust := i % 3 != 0
 		_bits.append([at + Vector2((r - 0.5) * 30.0, (q - 0.5) * 14.0), Vector2((r - 0.5) * fast, -fast * (0.3 + 0.7 * q) * (0.5 if dust else 1.0)), _t, 0.5 + 0.5 * q, 6.0 if dust else 3.0, Color(thrown, 0.45) if dust else thrown.lightened(0.3)])
+
+
+## All of it drawn on this layer of the screen (look.gd set_cull: the hall of a stronghold drawn in its stead while he is in it).
+func on_layer(v: int) -> void:
+	for n in _own + _deep + [_under, _flat, _cast, _air] + _flames.map(func(f): return f[1]):
+		if n != null and is_instance_valid(n):
+			n.visibility_layer = v
+	for m in _movers.values():
+		for st in m["steps"]:
+			for s in st:
+				s.visibility_layer = v

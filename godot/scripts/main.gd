@@ -1631,6 +1631,9 @@ func _ready() -> void:
 	if _arg("vialatlock") != "":
 		preload("res://scripts/touch.gd").VIAL_AT_LOCK = _arg("vialatlock") == "1"
 	# (A WALL CUT AWAY SHOWS WHAT IS BEHIND IT, look.gd CUTAWAY_CLEAN, off till his yes to its pictures: `--cutawayclean=1` for a run)
+	# (FLOORS 6 TO 20 PAINTED ANEW, places_anew.gd, each off till his yes to it: `--placesanew=8`, `6,8` or `all` for a run)
+	if _arg("placesanew") != "":
+		PlacesAnew.ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(n): return int(n))
 	if _arg("cutawayclean") != "":
 		preload("res://scripts/look.gd").CUTAWAY_CLEAN = _arg("cutawayclean") == "1"
 	# (THE TOWNS' EDGES, look.gd TOWN_EDGE, off till his yes to its pictures: `--townedge=1` for a run)
@@ -2499,6 +2502,9 @@ func _armed() -> void:
 
 ## THE PRISON ANEW (prison_whole.gd PRISON_ANEW, off; `--prisonanew=1`): a floor's new place while he is on it; null anywhere else.
 const PrisonWhole := preload("res://scripts/prison_whole.gd")
+## FLOORS 6 TO 20 PAINTED ANEW (places_anew.gd ON, empty; `--placesanew=8`), each its own script.
+const PlacesAnew := preload("res://scripts/places_anew.gd")
+const CanyonAnew := preload("res://scripts/canyon_anew.gd")
 var prison_anew = null
 
 
@@ -2673,6 +2679,9 @@ func _build(where: String, arrive: String) -> void:
 		look.stands = stands
 		# (THE PRISON ANEW, prison_whole.gd, off: a floor made solid under one light stands in for its look)
 		prison_anew = PrisonWhole.place(where, look.place)
+		# (and floor 8, Echo Canyon at sunset, canyon_anew.gd, by places_anew.gd)
+		if CanyonAnew.here(where, look.place):
+			prison_anew = CanyonAnew.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero
@@ -6329,6 +6338,16 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "prisonwhole":
 		await load("res://scripts/check_prison_whole.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE WAY STAYS OPEN: every floor, laying and kept state, to the boss and out again: --only=waysopen, check_ways_open.gd)
+	if _arg("only") == "waysopen":
+		await load("res://scripts/check_ways_open.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 8 PAINTED ANEW: its stills and its film, check_canyon_anew.gd)
+	if _arg("only") == "canyonanew":
+		await load("res://scripts/check_canyon_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "prison":
