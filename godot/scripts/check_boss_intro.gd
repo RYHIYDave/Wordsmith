@@ -207,6 +207,10 @@ func run(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	film = OS.get_environment("WS_BOSSINTRO_FILM") == "1"
+	# (`--bossclean=1`: filmed as a fight is, no buttons at the screen's left: hud.gd `filmed`)
+	if film and M._arg("bossclean") == "1":
+		M.loot.taught = true
+		load("res://scripts/hud.gd").filmed = true
 	var kind: String = M._arg("bosskind") if M._arg("bosskind") != "" else "headsman"
 	var was: bool = Cine.BOSS_INTROS
 	var was_r: bool = Cine.BOSS_INTROS_ON_RETRY

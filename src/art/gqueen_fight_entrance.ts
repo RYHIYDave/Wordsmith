@@ -37,7 +37,7 @@ const rest = stand(REST).s;
 const mulK = (p: V3, x = 0): V3 => [p[0] * SCALE + x, p[1] * SCALE, p[2] * SCALE];
 const KEYS: [number, P][] = (() => {
   const [bx, by] = BEHIND, [sx, sy, sz] = SHOULDER;
-  const at: P = { px: bx, py: by, pz: 4, yaw: -14, twist: 6, pitch: 5, bend: 5, le: -8, re: 34, l: [bx + 9, by + 8, 56], r: SHOULDER, curl: 0.2, eyes: 1 };
+  const at: P = { px: bx, py: by, pz: 4, yaw: -14, twist: 6, pitch: 5, bend: 5, le: -8, re: 34, l: [bx + 1, by + 12, 35], r: SHOULDER, curl: 0.2, eyes: 1 };
   const him: P = { ...at, faceTurn: 4, faceUp: -26, faceTilt: 10 };
   const us: P = { ...at, faceTurn: -46, faceUp: -2, faceTilt: 7, eyes: 2 };
   const low = (x: number, y: number, yaw: number): P => ({ l: own(x, y, yaw, 13, 13, 56), r: own(x, y, yaw, 11, -14, 54), le: -10, re: 10 });
@@ -45,8 +45,8 @@ const KEYS: [number, P][] = (() => {
   const last: P = { ...REST, px: SPOT, l: mulK(rest.handL, SPOT), r: mulK(rest.handR, SPOT) };
   return [
     // (out of the dark of the glass, tall behind him, her hand already high)
-    [COMES, { ...him, px: bx - 30, py: by + 12, pz: 6, faceUp: -12, l: [bx - 22, by + 20, 58], r: [sx - 34, sy + 4, sz + 20], curl: 0 }],
-    [HAND - 0.16, { ...him, px: bx - 2, py: by + 1, pz: 8, bend: -2, faceUp: -20, l: [bx + 6, by + 9, 60], r: [sx - 3, sy, sz + 24], curl: 0 }],
+    [COMES, { ...him, px: bx - 30, py: by + 12, pz: 6, faceUp: -12, l: [bx - 28, by + 24, 37], r: [sx - 34, sy + 4, sz + 20], curl: 0 }],
+    [HAND - 0.16, { ...him, px: bx - 2, py: by + 1, pz: 8, bend: -2, faceUp: -20, l: [bx, by + 13, 38], r: [sx - 3, sy, sz + 24], curl: 0 }],
     [HAND, { ...him, pz: 2, bend: 9, r: [sx, sy, sz - 2.5], curl: 0.35 }], [HAND + 0.16, him],
     [TURN - 0.03, { ...him, pz: 4.6 }], [TURN + 0.3, us], [ROUND - 0.05, { ...us, pz: 4.4 }],
     [ROUND + 0.38, { px: bx + 14, py: 25, pz: 4, yaw: -46, pitch: 4, bend: 2, faceTurn: -40, faceUp: 0, faceTilt: 2, ...low(bx + 14, 25, -46) }],

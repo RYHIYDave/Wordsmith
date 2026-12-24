@@ -830,7 +830,7 @@ func _draw() -> void:
 			_level_button = Rect2(floorf(W / 2.0 - w / 2.0), prompt_y, w, pbh)
 			_button(_level_button.position.x, prompt_y, w, pbh, label, false, true, pulse)
 			prompt_y -= pbh + 3
-	elif loot != null and hero != null and Talents.points(loot.talent_level()) > Talents.spent(hero.cls, hero.talents):
+	elif not filmed and loot != null and hero != null and Talents.points(loot.talent_level()) > Talents.spent(hero.cls, hero.talents):
 		# THE SKILL TREES: a talent point is waiting (after the level's attribute, where both come at once)
 		var label := "NEW TALENT (UP)" if _pad() else "NEW TALENT"
 		var w := maxf(least_w, _width(label) + 12)

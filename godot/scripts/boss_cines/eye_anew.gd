@@ -35,7 +35,7 @@ const SLIT := [5.35, 5.6]
 const SAY := 5.35
 const SAY_LONG := 1.4
 const LOOK_END := SAY + SAY_LONG
-const LIFT := SAY + SAY_LONG - 0.25
+const LIFT := SAY + SAY_LONG - 0.05
 const LIFTED := LIFT + 1.5
 const LOOM := LIFT + 0.35
 const LOOMED := LOOM + 1.9
@@ -393,7 +393,7 @@ void fragment() {
 				L["power"] = maxf(0.62 * minf(1.0, o * 1.6), 0.95 * up)
 				L["reach"] = lerpf(lerpf(300.0, 560.0, up), 326.0, home)
 				L["wide"] = 0.0 if up > 0.0 and home <= 0.0 else 86.0
-				L["open"] = o * (1.0 - e(LIFT - 0.1, LIFT + 0.08, t))
+				L["open"] = o * (1.0 - e(LIFT - 0.13, LIFT - 0.02, t))
 				L["slit"] = lerpf(0.2, 0.055, e(SLIT[0], SLIT[1], t))
 				L["look"] = gaze()
 			L["at"] = Show.G["mid"] + Show.uv(w.x, w.y)
@@ -424,7 +424,7 @@ void fragment() {
 
 	## ALL OF HIM NOW, in his fight's own pictures (act1/eye_feast_draw.gd _body).
 	func draw_him(dt: float) -> void:
-		if t < LIFT - 0.05:
+		if t < LIFT:
 			return
 		var at := Show.W(8.5, Show.FRONT_V)
 		# --- the hill ---
@@ -443,21 +443,24 @@ void fragment() {
 		# --- the eye, on its tongue ---
 		var root := at + Vector3(0, -40.0, 4.0)
 		var hero := Show.W(Show.G["hero"].x, Show.G["hero"].y, 34.0)
-		var from := Show.W(EYE_AT.x, EYE_AT.y, Show.SEA - 6.0)
+		var from := Show.W(EYE_AT.x, EYE_AT.y, 0.0)
 		var high := at + Vector3(sin(t * 1.7) * 20.0, 222.0 + sin(t * 2.3) * 7.0, 104.0)
-		if t < HOME + 0.42:
+		if t < SHUT + 0.12:
 			# (out slowly, then higher and higher)
 			var k := pow(e(LIFT, LIFTED, t), 0.9)
 			var eye := from.lerp(high, k) + Vector3(sin(k * PI) * 34.0, 0, 0)
-			var how := ""
+			# (it blinks as it comes out of the water: shut under it, and opens in the air)
+			var how := "shut" if t < LIFT + 0.07 else ("half" if t < LIFT + 0.16 else "")
+			var within := t > HOME + 0.14
 			if t > HOME:
-				eye = high.lerp(root, e(HOME, HOME + 0.42, t))
+				# (back between the jaws, which shut over it)
+				eye = high.lerp(at + Vector3(0, 52.0, 0), e(HOME, SHUT, t))
 				how = "half" if t < HOME + 0.2 else "shut"
 			Show.G["eye"] = eye
 			var grown := e(LIFT, LIFTED, t)
-			_neck(eye, root.lerp(from + Vector3(0, -70, -30), 1.0 - grown), grown)
+			_neck(eye, root.lerp(from + Vector3(0, -70, -30), 1.0 - grown), grown, -260.0 if within else 26.0)
 			# (held level, so that all of it is seen: its look goes down over the stone to him)
-			Show._great(eye, eye + Vector3(clampf(hero.x - eye.x, -60.0, 60.0), 6.0, 100.0), how)
+			Show._great(eye, eye + Vector3(clampf(hero.x - eye.x, -60.0, 60.0), 6.0, 100.0), how, "great", at.z - 90.0 if within else INF)
 			if t > LIFT + 0.1 and t < HOME and Show.G["drips"].size() < 60 and randf() < (0.8 if t < LIFTED + 0.4 else 0.25):
 				var T: PackedVector3Array = Show.G["tongue"]
 				var i := randi_range(8, 32)
@@ -469,7 +472,7 @@ void fragment() {
 				_arm(n, dt)
 
 	## Its tongue: out of the water under it, up in one slow S; never a heap of it.
-	func _neck(eye: Vector3, root: Vector3, grown: float) -> void:
+	func _neck(eye: Vector3, root: Vector3, grown: float, over: float) -> void:
 		var L = Show.limb("tongue", "tongue")
 		var h := maxf(1.0, eye.y - root.y)
 		var Q := [root, root + Vector3(-34.0 * grown + 7.0 * sin(t * 1.9), h * 0.30, 6.0), root.lerp(eye, 0.5) + Vector3(-52.0 * grown + 12.0 * sin(t * 1.9), h * 0.10, 4.0),
@@ -483,7 +486,7 @@ void fragment() {
 			P.append((Q[k] as Vector3).cubic_interpolate(Q[k + 1], Q[maxi(0, k - 1)], Q[mini(4, k + 2)], g - k))
 			R.append(lerpf(42.0, 21.0, pow(i / 32.0, 0.7)))
 			U.append(Vector3(0, -0.4, 1))
-		Show.lay(L, P, R, U, 26.0)
+		Show.lay(L, P, R, U, over)
 		Show.G["tongue"] = P
 
 	func _splash(k: String, now: bool, at: Vector3, big: bool) -> void:
@@ -564,7 +567,7 @@ void fragment() {
 		z = lerpf(z, 1.6, a)
 		# (up and back with the eye: to where his fight looks from when all of him is up)
 		a = e(LIFT, LOOMED - 0.3, t)
-		at = at.lerp(Vector2(0, -192), a)
+		at = at.lerp(Vector2(0, -192), e(LIFT + 0.1, LIFTED - 0.1, t))
 		z = lerpf(z, 0.715, a)
 		a = e(DIVE, OVER, t)
 		at = at.lerp(Vector2(0, -44), a)

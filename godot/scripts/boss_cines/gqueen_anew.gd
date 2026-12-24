@@ -86,11 +86,11 @@ static func water(c, _b) -> void:
 
 
 static func burst(c, _b) -> void:
-	_low(c, "mirror_break", -3.0, 0.8)
+	_low(c, "mirror_break", -7.0, 0.62)
 
 
 static func train_comes(c, _b) -> void:
-	_low(c, "break_glass", -11.0, 0.7)
+	_low(c, "break_glass", -13.0, 0.55)
 
 
 static func train_falls(c, _b) -> void:
@@ -98,7 +98,7 @@ static func train_falls(c, _b) -> void:
 
 
 static func crack(c, b) -> void:
-	_low(c, "mirror_crack", -1.0 - 1.2 * int(b["i"]), 1.02 - 0.08 * int(b["i"]))
+	_low(c, "mirror_crack", -6.0 - 1.2 * int(b["i"]), 0.84 - 0.06 * int(b["i"]))
 
 
 static func scene_of(m):
