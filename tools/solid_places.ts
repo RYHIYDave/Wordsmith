@@ -22,6 +22,9 @@ import { layPinewood } from '../src/art/pinewood_things';
 import { CH as PCH, CW as PCW, coins } from '../src/art/pinewood_anew';
 import { PANE_H, PANE_W, layWard, paneDot } from '../src/art/ward_anew';
 import { layMillrace } from '../src/art/millrace_anew';
+import * as UNDER from '../src/art/undercity_anew';
+import type { Mover as UnderMover } from '../src/art/undercity_anew';
+import { CISTERN_DEEP } from '../src/art/undercity_deep';
 import { PIT_DEEP, TEMPLE_DEEP } from '../src/art/lair_mine_deep';
 import { MIST as HOUSE_MIST } from '../src/art/quiet_house_kit';
 import { CITY, layHouse } from '../src/art/quiet_house';
@@ -36,7 +39,7 @@ import { MIST as KEEP_MIST } from '../src/art/keep_things';
 import { MIST as QUIET_MIST, layQuiet } from '../src/art/quiet_anew';
 import { QUIET_DEEP } from '../src/art/quiet_deep';
 
-export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | GALLERY.Mover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
+export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | UnderMover | GALLERY.Mover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
   deep2?: Deep; mist2?: number;
   /** The widest the sheet of what stands may be (4096 if not told). */
@@ -213,5 +216,14 @@ PLACES.canyon = {
   sky: {
     pictures: [['far', CD.PW, CD.PH, CD.dot], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]],
     tones: CD.tones, more: { moon: [0, -4000], skies: 0 },
+  },
+  // (floor 12, the Undercity: one laying; what stands on it by name, tools/floor12_things.ts)
+  undercity: {
+    out: 'godot/assets/undercity_anew', layings: ['floor12'], deep: CISTERN_DEEP, mist: UNDER.MIST,
+    lay: (name) => {
+      const laid = UNDER.layUndercity(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor12_things/${name}.json`));
+      if (process.env.WS_TELL) console.log(...UNDER.told);
+      return laid;
+    },
   },
 };

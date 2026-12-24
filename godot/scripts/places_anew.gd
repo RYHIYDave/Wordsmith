@@ -14,6 +14,7 @@ const SCRIPTS := {
 	8: "res://scripts/canyon_anew.gd",
 	9: "res://scripts/pinewood_anew.gd",
 	11: "res://scripts/ward_anew.gd",
+	12: "res://scripts/undercity_anew.gd",
 	13: "res://scripts/millrace_anew.gd",
 	14: "res://scripts/house_anew.gd",
 	17: "res://scripts/masque_anew.gd",
@@ -33,6 +34,11 @@ const CHECKS := {
 	"gallery": "res://scripts/check_gallery.gd",
 	"keepanew": "res://scripts/check_keep_anew.gd",
 	"quietanew": "res://scripts/check_quiet_anew.gd",
+	"undercity": "res://scripts/check_undercity.gd",
+	"undercityking": "res://scripts/check_undercity_king.gd",
+	"ratkingking": "res://scripts/check_ratking_king.gd",
+	"ratkingdeadly": "res://scripts/check_ratking_deadly.gd",
+	"ratkingmoves": "res://scripts/check_ratking_moves.gd",
 }
 
 

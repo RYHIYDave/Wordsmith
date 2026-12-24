@@ -234,3 +234,22 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
 - **Fog, a passing dimness, a warm pool** cost least in the place's own shaders: `_mat` of the place adds a few lines to the general ones (AIR, ON_GROUND, ON_STANDS, ON_DEEP).
 - **Colour that comes back:** `colours`' day list need not be the day: it is laid over the first list row by row.
 - **In a check, never put all monsters on one tile:** their names make room for one another, and the frame does not end.
+
+- **A face or a figure cut in a wall is seen from above and from one side.** Lean its face back (0.4) and turn it toward the eye (0.4), or its brow hides its eyes. Of two
+  figures on both sides of a way the near one hides the far: one, on the far side, and nothing higher than a knee before it.
+
+## Added with floor 12 (the Undercity: src/art/undercity_anew.ts, godot/scripts/undercity_anew.gd)
+
+- **Water between quays** (`Skin.canal`, how deep it lies): the map's tiles of kind 3 become water under the floor's edge, with the quay's side seen, what stands
+  over it seen in it, and light. In godot the figures' mirror picture goes down by twice that depth (CAST `sunk`). Only the canals' tiles are "wet" for godot then.
+- **A row of small lights along a wall** (`vein` with a `fall`, 2 to 7, `wa` and `wb` 0): one light from end to end, long low shadows; every row that reaches a place counts (the
+  strongest whole, the rest a third). Rows at the near walls' feet light the floor though their jars are never seen: without them half of each room is dark.
+- **Gleams** (`S.wet`, and any water whose stuff has `glow` rows): the lights lie in it in long broken streaks, straight down the screen.
+- `Skin.clean`: hardly any dither between tones. `Skin.high`: how high a wall is that hides nobody. `isOpen`: floor or water.
+- **A floor cut out of solid rock** (its map is wall from edge to edge): `opened()` in undercity_anew.ts leaves one tile of wall about each way and lets the deep be seen; walls that stand
+  alone in water become pillars. Only what is SEEN: the walk grid is the game's file and is not touched.
+- **Two lights that can be dimmed apart**: `lamp`s use the torch's rows of colour, `vein`s the second's. One wall lit by lamps alone goes dark by changing its rows (`_whisper`).
+- **A thing's tone chosen dot by dot**: a stuff told as a fraction (HONEY + 0.1 x tone) and turned into `S.raw` in `Skin.other`.
+- **A crowd that is scenery**: one node, one shader, one strip of pictures; the strip is told in dots along the wall, so it slides without a frame painted twice (`_rat_mat`).
+- `more.mouths` ([x, y, which way out x, y]): the low pipe mouths small ones can come out of. `more.falls`, `more.river`: where rats run.
+- The game asks this floor's look for `variants` of kind `jar` (quest1115.gd, quest1620.gd), and `bell0`.. `bell4`, `muffled`, `onward`, by name.

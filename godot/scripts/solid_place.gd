@@ -204,7 +204,13 @@ void fragment() {
 	for (int i = 0; i < 6; i++) {
 		if (wide[i].z > 0.0 && deep > win[i].z + 2.0) {
 			float q = length((at - win[i].xy) / wide[i].xy);
-			a = min(a, 1.0 - wide[i].z * (1.0 - wide[i].w) * (1.0 - smoothstep(0.55, 1.0, q)));
+			// (its rim is no haze: it breaks up in the picture's own dots, two by two, in three steps)
+			float rim = ceil(clamp((q - 0.55) / 0.45, 0.0, 1.0) * 3.0) / 4.0;
+			ivec2 c = ivec2(floor(at / 2.0));
+			int cx = c.x & 1;
+			int cy = c.y & 1;
+			float own = (float((cx ^ cy) * 2 + cy) + 0.5) / 4.0;
+			if (q < 1.0 && own > rim) a = min(a, 1.0 - wide[i].z * (1.0 - wide[i].w));
 		}
 	}
 	COLOR = vec4(texelFetch(tones, ivec2(n, ROWS), 0).rgb, a);
@@ -242,6 +248,8 @@ uniform vec3 shade = vec3(0.14, 0.17, 0.35);
 uniform float water = 0.0;
 uniform int sort = 0;
 uniform float every = 0.0;
+// (how far under the floor the water lies, dots: solid/world.ts Skin.canal)
+uniform float sunk = 0.0;
 uniform vec3 wet_by = vec3(0.42, 0.55, 0.85);
 uniform vec3 wet_and = vec3(0.02, 0.05, 0.12);
 varying vec2 at;
@@ -252,7 +260,7 @@ void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; lift = COLOR.r 
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	if (sort > 0) { int n = int(c.r * 255.0 + 0.5); c = n == 0 ? vec4(0.0) : vec4(texelFetch(pal, ivec2(n, 0), 0).rgb, 1.0); }
-	vec2 w = floor(at) + vec2(0.5, 0.5 + lift);
+	vec2 w = floor(at) + vec2(0.5, 0.5 + lift - sunk);
 	vec2 p = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5;
 	int g = int(texture(ground, p * 8.0 / size).r * 255.0 + 0.5);
 	float lit = max(every, g >= 128 ? 1.0 : 0.0);

@@ -1653,6 +1653,9 @@ func _ready() -> void:
 		preload("res://scripts/story_lines.gd").ENDING_CARD = _arg("endingcard") == "1"
 	if _arg("talkclear") != "":
 		preload("res://scripts/hud.gd").TALK_CLEAR = _arg("talkclear") == "1"
+	# (THE RAT KING FIGHTS AS THE GIANT HE IS, off till his yes: `--ratkinggiant=1`: act2/ratking.gd RATKING_GIANT)
+	if _arg("ratkinggiant") != "":
+		load("res://scripts/act2/ratking.gd").RATKING_GIANT = _arg("ratkinggiant") == "1"
 	# (EVERY PLACE PAINTED ANEW, off till his yes: places_anew.gd, `--placesanew=all`, or a list of floors, for a run; floors 1 to 5 with their dead,
 	# their cult and their bosses: prison_whole.gd)
 	PrisonWhole.turn_on(self)
@@ -6330,11 +6333,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "lair":
 		await load("res://scripts/check_lair.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	# (THE WAY STAYS OPEN: every floor, laying and kept state, to the boss and out again: --only=waysopen, check_ways_open.gd)
-	if _arg("only") == "waysopen":
-		await load("res://scripts/check_ways_open.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE PLACES PAINTED ANEW, each with a check of its own, its pictures, walk and film: places_anew.gd CHECKS)

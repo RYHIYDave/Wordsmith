@@ -34,7 +34,7 @@ static func list(m) -> Texture2D:
 		return null
 	if m.has_meta("numbers_tint"):
 		return m.get_meta("numbers_tint")
-	for name in ["ink", "pal"]:
+	for name in ["ink", "pal", "inks"]:
 		var t = m.get_shader_parameter(name)
 		if t is Texture2D:
 			return t

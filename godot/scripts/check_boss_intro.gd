@@ -785,7 +785,9 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 	# (awake and no longer waiting; when he first moved or made a move is said, not asked for: a boss on his perch may stand a while)
 	_line(not boss.waits and boss.state != "sleep", "%s: the fight began: he is awake (%s), waits %s; he moved or made a move %s" % [tag, boss.state, boss.waits, ("%.1f s after" % A["t"]) if A["acted"] else "not in the first 4 s"])
 	_line(h.held <= 0.0, "%s: the hero freed (held %.2f)" % [tag, h.held])
-	var left_over: bool = Cine._on != null or M._hud.card_only or not M._hud.visible or (M._mini != null and not M._mini.visible) or h.lean != Vector2.ZERO or (h._cam != null and h._cam.zoom != Vector2.ONE) or boss.cine != null
+	# (a boss whose own fight is seen from further back, the giant Rat King's: that far back, and no other)
+	var own_z: float = float(boss.h2.rats.VIEW["zoom"]) if boss.h2 != null and boss.h2.get("rats") != null else 1.0
+	var left_over: bool = Cine._on != null or M._hud.card_only or not M._hud.visible or (M._mini != null and not M._mini.visible) or h.lean != Vector2.ZERO or (h._cam != null and absf(h._cam.zoom.x - own_z) > 0.02) or boss.cine != null
 	_line(not left_over, "%s: nothing of it left on the screen 4 s into the fight (bars %s, writing back %s, map back %s, camera zoom %s, lean %s)" % [tag, Cine._on != null, M._hud.visible and not M._hud.card_only, M._mini == null or M._mini.visible, h._cam.zoom if h._cam != null else Vector2.ONE, h.lean])
 	await _secs(1.0)
 	# (what his entrance leaves lying in the place for good, the Chained One's broken pillars, is still drawn from its sheet: not counted)
