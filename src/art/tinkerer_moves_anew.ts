@@ -40,8 +40,10 @@ export const STAND = tinkerPose(tinkerStand(), 0) as unknown as Bones;
 const FIELDS = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'hunch', 'shrug', 'faceTurn', 'faceUp', 'faceTilt', 'lhx', 'lhy', 'lhz', 'rhx', 'rhy', 'rhz', 'le', 're',
   'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk', 'lkUp', 'rkUp', ...Object.keys(MORE)] as string[];
 
+/** (an ankle lifted as the heel comes up `deg` over the ball of the foot) */
+const toes = (deg: number): number => B.ball * Math.sin(deg * D) + B.ankle * (Math.cos(deg * D) - 1);
 /** The keys made into one flowing way (no key a stop, no swing past a key), her hands told on her chest's own measure. */
-function flow(keys: { f: number; p: P }[], round = false): Key3[] {
+function flow(keys: { f: number; p: P }[], round = false, steps = true): Key3[] {
   const whole = keys.map(({ p }) => {
     const q = { ...STAND, hunch: 0, shrug: 0, ...MORE, ...p } as unknown as Record<string, number>, s = solve(B, q as unknown as Posed);
     const on = (h: V3, sh: V3): V3 => { const v = sub(h, sh); return [dot(v, s.chest[0]), dot(v, s.chest[1]), dot(v, s.chest[2])]; };
@@ -71,10 +73,21 @@ function flow(keys: { f: number; p: P }[], round = false): Key3[] {
     for (const f of FIELDS) pose[f] = (2 * u ** 3 - 3 * u * u + 1) * Y[f][i] + (u ** 3 - 2 * u * u + u) * h * M[f][i] + (3 * u * u - 2 * u ** 3) * Y[f][i + 1] + (u ** 3 - u * u) * h * M[f][i + 1];
     out.push({ at: t, ease: 'lin', pose: pose as P });
   }
+  // (A FOOT THAT GOES SOMEWHERE IS LIFTED: where a foot that stands would be drawn along the floor, it takes a small step there instead: the Gunslinger's rule)
+  if (steps) for (const [x, y, z, h] of [['lfx', 'lfy', 'lfz', 'lfp'], ['rfx', 'rfy', 'rfz', 'rfp']] as const) {
+    const v = (j: number, f: string): number => (out[j].pose as Record<string, number>)[f], up = (j: number): number => v(j, z) - (v(j, h) > 0 ? toes(Math.min(80, v(j, h))) : 0);
+    for (let a = 0; a < N; a++) {
+      let b = a;
+      while (b < N && Math.hypot(v(b + 1, x) - v(b, x), v(b + 1, y) - v(b, y)) > 0.1 && (b === a || (v(b + 1, x) - v(b, x)) * (v(b, x) - v(b - 1, x)) + (v(b + 1, y) - v(b, y)) * (v(b, y) - v(b - 1, y)) > 0)) b++;
+      const far = Math.hypot(v(b, x) - v(a, x), v(b, y) - v(a, y));
+      if (far > 1.2 && b - a > 1) { const high = Math.min(3.4, 1.4 + far * 0.2); for (let j = a + 1; j < b; j++) (out[j].pose as Record<string, number>)[z] += Math.max(0, high * Math.sqrt(Math.sin((Math.PI * (j - a)) / (b - a))) - Math.max(0, up(j))); }
+      a = Math.max(a, b);
+    }
+  }
   return out;
 }
 const at = (f: number, ...p: P[]): { f: number; p: P } => ({ f, p: Object.assign({}, ...p) as P });
-const move = (name: string, keys: { f: number; p: P }[], more: Partial<Move> = {}): Move => ({ name, n: keys[keys.length - 1].f + (more.round ? 0 : 1), ...more, keys: flow(keys, more.round) });
+const move = (name: string, keys: { f: number; p: P }[], more: Partial<Move> = {}): Move => ({ name, n: keys[keys.length - 1].f + (more.round ? 0 : 1), ...more, keys: flow(keys, more.round, !/^(roll|fall|big_go|big_walk.*)$/.test(name)) });
 
 /** A hand from its own shoulder by the way SHE faces (forward, to her left, up), its elbow's swing. */
 const L = (x: number, y: number, z: number, e = 0): P => ({ lhIn: 1, lhx: x, lhy: y, lhz: z, le: e });
@@ -85,8 +98,6 @@ const RC = (x: number, y: number, z: number, e = 0): P => ({ rhIn: 0, rhx: x, rh
 /** Her wrench free of her shoulder, its way from her fist. */
 const W = (az: number, el: number): P => ({ az, el, wc: 0, over: 0 });
 const WC = (az: number, el: number): P => ({ az, el, wc: 1, over: 0 });
-/** (an ankle lifted as the heel comes up `deg` over the ball of the foot) */
-const toes = (deg: number): number => B.ball * Math.sin(deg * D) + B.ankle * (Math.cos(deg * D) - 1);
 const FL = (x: number, y: number, z = 0, heel = 0, turn = 20, knee = 18): P => ({ lfx: x, lfy: y, lfz: z + (heel > 0 ? toes(heel) : 0), lfp: heel, lft: turn, lk: knee });
 const BR = (x: number, y: number, z = 0, heel = 0, turn = -20, knee = -18): P => ({ rfx: x, rfy: y, rfz: z + (heel > 0 ? toes(heel) : 0), rfp: heel, rft: turn, rk: knee });
 
@@ -96,8 +107,8 @@ export const TAP_HIT = 7;
 /** ONE, UNDERHAND FROM THE HIP: she drops, winds right round to her left with the vial low behind her, and bowls it up and out, one long stride under it. */
 const E1: P = { ...FL(12, 2, 0, 0, 14, 12), ...BR(-9, -2, 0, 20, -30, -24), px: 2, pz: -4.5, yaw: -26, twist: -10, pitch: 4, bend: 2, side: 4, faceTurn: -8, faceUp: 6, faceTilt: -4, ...L(10, 0, 5, -10), ...RC(2, -7, -4, 50), ...W(196, 34) };
 const tap1 = move('tap1', [
-  at(0),
-  at(2, { ...FL(5, 3, 1.5, 0, 26, 24), ...BR(-6, -2, 0, 0, -26, -22), px: -3, pz: -6, yaw: 16, twist: 20, pitch: 4, bend: 12, side: -2, faceTurn: -4, faceUp: 4, ...L(-8, 7, -13, -6), ...RC(5, -7, -3, 40), ...W(140, 60) }),
+  at(0, { az: -170 }),
+  at(2, { ...FL(5, 3, 1.5, 0, 26, 24), ...BR(-6, -2, 0, 0, -26, -22), px: -3, pz: -6, yaw: 16, twist: 20, pitch: 4, bend: 12, side: -2, faceTurn: -4, faceUp: 4, ...L(-8, 7, -13, -6), ...RC(5, -9, -2, 40), ...W(-90, 62) }),
   at(5, { ...FL(4, 3, 4, -8, 30, 26), ...BR(-9, -3, 0, 0, -28, -26), px: -6, pz: -10.5, yaw: 34, twist: 32, pitch: 10, bend: 18, side: -6, hunch: 6, faceTurn: 0, faceUp: 6, faceTilt: 6, ...L(-17, 5, -6, 10), ...R(12, -10, 9, 20), ...W(24, 58) }),
   at(6, { ...FL(15, 2, 3, -10, 20, 16), ...BR(-10, -3, 0, 20, -24, -20), px: 3, pz: -10, yaw: 8, twist: 14, pitch: 12, bend: 14, side: -2, hunch: 4, faceTurn: 0, faceUp: 6, ...L(-19, 6, -5, 6), ...R(3, -16, 9, 20), ...W(-70, 44) }),
   at(7, { ...FL(24, 1, 0, 0, 8, 8), ...BR(-12, -2, 0, 48, -16, -12), px: 13, pz: -6.5, yaw: -40, twist: -32, pitch: 6, bend: -4, side: 6, faceTurn: 2, faceUp: 12, faceTilt: -4, ...L(17.5, 2, 10.5, 0), ...R(-14, -11, -5, 10), ...W(204, 2) }),
@@ -120,12 +131,12 @@ const tap2 = move('tap2', [
 /** THREE, BEHIND HER BACK, WITHOUT LOOKING: she turns away on her heel, grins the other way, and flicks it out behind her back with the wrench thrown up before her. */
 const E3: P = { ...FL(3, 4, 0, 0, 0, 4), ...BR(-3, -4, 0, 10, -60, -50), px: 0, pz: -4, yaw: -50, twist: -14, pitch: 0, bend: 4, side: 2, faceTurn: -50, faceUp: 8, faceTilt: 10, ...L(7, 6, -9, 0), ...RC(4, -6, -2, 60), ...W(190, 52) };
 const tap3 = move('tap3', [
-  at(0, E2),
-  at(2.6, { ...FL(12, 2, 0, 0, -4, 0), ...BR(4, -4, 5, 14, -50, -44), px: 6, pz: -8, yaw: -10, twist: 14, pitch: 6, bend: 16, side: 2, hunch: 6, faceTurn: 6, faceUp: 0, faceTilt: 0, ...L(-9, 9, -12, 0), ...RC(8, -4, -4, 40), ...W(70, 66) }),
+  at(0, E2, { az: -170 }),
+  at(2.6, { ...FL(12, 2, 0, 0, -4, 0), ...BR(4, -4, 5, 14, -50, -44), px: 6, pz: -8, yaw: -10, twist: 14, pitch: 6, bend: 16, side: 2, hunch: 6, faceTurn: 6, faceUp: 0, faceTilt: 0, ...L(-9, 9, -12, 0), ...RC(7, -8, -2, 40), ...W(-84, 58) }),
   at(5, { ...FL(12, 2, 0, 18, -90, -80), ...BR(14, -3, 5, 10, -110, -100), px: 8, pz: -8.5, yaw: -86, twist: -20, pitch: 4, bend: 12, side: 4, faceTurn: -84, faceUp: 4, ...LC(-9, -5, -14, 0), ...RC(12, -7, 0, 20), ...W(-60, 46) }),
   at(6, { ...FL(10, 3, 0, 14, -110, -100), ...BR(2, -4, 3, 6, -150, -136), px: 1, pz: -10, yaw: -112, twist: -14, pitch: 0, bend: 8, side: -4, faceTurn: -118, faceUp: 8, faceTilt: 6, ...LC(-10, -7, -13, 0), ...RC(12, -10, 6, 10), ...W(-110, 40) }),
-  at(7, { ...FL(11, 3, 0, 10, -116, -104), ...BR(-10, -4, 0, 0, -164, -150), px: 7, pz: -11.5, yaw: -126, twist: 8, pitch: 10, bend: 6, side: -8, faceTurn: -146, faceUp: 14, faceTilt: 12, ...L(20, -1, -1, 0), ...RC(9, -11, 14, 10), ...W(-172, 52) }),
-  at(8.4, { ...FL(11, 3, 0, 20, -116, -104), ...BR(-11, -4, 0, 0, -164, -150), px: 6, pz: -10.5, yaw: -122, twist: 14, pitch: 16, bend: 8, side: -8, faceTurn: -150, faceUp: 18, faceTilt: 14, ...L(18, 1, 6, 0), ...RC(7, -10, 16, 10), ...W(-186, 58) }),
+  at(7, { ...FL(11, 3, 0, 10, -116, -104), ...BR(-10, -4, 0, 0, -164, -150), px: 7, pz: -11.5, yaw: -126, twist: 8, pitch: 10, bend: 6, side: -8, faceTurn: -146, faceUp: 14, faceTilt: 12, ...L(19.4, -1, 5, 0), ...RC(9, -11, 14, 10), ...W(-172, 52) }),
+  at(8.4, { ...FL(11, 3, 0, 20, -116, -104), ...BR(-11, -4, 0, 0, -164, -150), px: 6, pz: -10.5, yaw: -122, twist: 14, pitch: 16, bend: 8, side: -8, faceTurn: -150, faceUp: 18, faceTilt: 14, ...L(17, 1, 10, 0), ...RC(7, -10, 16, 10), ...W(-186, 58) }),
   at(11, { ...FL(10, 3, 0, 10, -112, -100), ...BR(-10, -4, 0, 0, -160, -146), px: 3, pz: -7, yaw: -112, twist: 8, pitch: 6, bend: 4, side: -4, faceTurn: -140, faceUp: 14, faceTilt: 14, ...L(16, 3, 2, 0), ...RC(6, -10, 9, 30), ...W(-184, 62) }),
   at(13.5, { ...FL(6, 4, 1.5, 0, -60, -48), ...BR(-7, -4, 2, 4, -110, -98), px: -1, pz: -5, yaw: -84, twist: -2, pitch: 2, bend: 4, side: 0, faceTurn: -100, faceUp: 10, faceTilt: 12, ...L(12, 5, -5, 0), ...RC(5, -8, 2, 50), ...W(-176, 58) }),
   at(16, E3, { az: -170 }), at(23, { az: -180 }),
@@ -154,17 +165,17 @@ const hold = move('hold', [
 // ---------------------------------------------------------------------------------------------
 // THE ROLL: a tumble over her right shoulder, the wrench hugged across her; everything flies out of her pockets, and she snatches the last of it as she comes up.
 export const ROLL_WAY = 3 * (32 / Math.sqrt(2 / 3));
-const HUG: P = { ...RC(8.5, 3, -10, 30), ...WC(62, 44), ...LC(9.5, -2, -5, 20) };
+const HUG: P = { ...RC(10, 1, -6.5, 30), ...WC(74, 26), ...LC(9.5, -2, -5, 20) };
 function over(f: number, a: number, high: number, tuck: number, x = 0): { f: number; p: P } {
   const t = a + 22, c = [Math.sin(t * D) * 9.5, Math.cos(t * D) * 9.5], hip = B.ankle + B.shank + B.thigh, px = x - c[0], pz = high - c[1] - hip, w = (a + 20) * D;
   const foot = (fw: number, dn: number): [number, number] => [px + fw * Math.cos(w) - dn * Math.sin(w), pz + hip - fw * Math.sin(w) - dn * Math.cos(w)];
   const [lx, lz] = foot(9 + tuck * 7, 20 - tuck * 9), [rx, rz] = foot(5 + tuck * 7, 21 - tuck * 8);
   return at(f, { px, pz, pitch: a, bend: 22 + tuck * 22, hunch: 12 * tuck, yaw: 12, twist: 6, roll: 16 * Math.sin(Math.min(180, a) * D), side: 0, faceUp: -(a + 38 + tuck * 10), faceTurn: 0, faceTilt: 0, ...HUG,
-    lfx: lx, lfy: -1, lfz: Math.max(0, lz - B.ankle), lfp: a * 0.9, lft: 8, lk: 10, lkUp: -a - 10, rfx: rx, rfy: 1, rfz: Math.max(0, rz - B.ankle), rfp: a * 0.9, rft: -8, rk: -10, rkUp: -a - 10 });
+    lfx: lx, lfy: 0.4, lfz: Math.max(a < 90 ? toes(Math.min(80, a * 0.9)) : 0, lz - B.ankle), lfp: a * 0.9, lft: 8, lk: 10, lkUp: -a - 10, rfx: rx, rfy: -0.4, rfz: Math.max(a < 90 ? toes(Math.min(80, a * 0.9)) : 0, rz - B.ankle), rfp: a * 0.9, rft: -8, rk: -10, rkUp: -a - 10 });
 }
 /** (a whole turn on: the same pose) */
 const ON: P = { faceUp: -360 + STAND.faceUp, lkUp: -360, rkUp: -360, lfp: 360 + STAND.lfp, rfp: 360 + STAND.rfp };
-const UP9: P = { ...ON, ...FL(12, 2, 0, 0, 16, 14), ...BR(-12, -3, 0, 40, -18, -14), lfp: 360, rfp: 400, px: -1, pz: -14, yaw: -10, twist: 4, pitch: 372, bend: 14, side: 0, faceTurn: 0, faceUp: -336, ...RC(3, -9, -3, 40), ...WC(150, 74) };
+const UP9: P = { ...ON, ...FL(12, 2, 0, 0, 16, 14), ...BR(-12, -3, 0, 40, -18, -14), lfp: 360, rfp: 400, px: -1, pz: -14, yaw: -10, twist: 4, pitch: 372, bend: 14, side: 0, faceTurn: 0, faceUp: -336, ...RC(2, -9, 1, 40), ...WC(160, 70) };
 const UP11: P = { ...ON, ...FL(12, 2, 0, 0, 16, 14), ...BR(-10, -3, 0, 26, -18, -14), lfp: 360, rfp: 386, px: 1, pz: -7, yaw: -12, twist: -12, pitch: 358, bend: -4, side: 4, faceTurn: 0, faceUp: -332 };
 /** Where her left fist snatches the last tool, on the floor's measure. */
 const CATCH: V3 = [19, 6, 57];
@@ -211,7 +222,7 @@ const big_in = move('big_in', [
 ], {});
 const idle = (name: string, S: (b?: number) => P, n: number, k: number, from: Move): Move => move(name, [at(0, S()), at(n * 0.28, S(0.55 * k)), at(n * 0.5, S(0.1)), at(n * 0.78, S(0.8 * k)), at(n, S())], { round: true, from });
 const big_1 = idle('big_1', S1, 24, 1, big_in);
-const big_2 = idle('big_2', S2, 18, 1.2, big_1);
+const big_2 = idle('big_2', S2, 20, 1.2, big_1);
 const big_3 = idle('big_3', S3, 12, 1.5, big_2);
 /** (the next bank swung out: two more banks a step, played as the step comes) */
 const big_to2 = move('big_to2', [at(0, S1()), at(2, { ...S1(-1.5), open: 1.25 }), at(5, { ...S2(2.6), open: 2 }), at(8, S2())], { from: big_1 });
