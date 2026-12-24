@@ -93,12 +93,17 @@ func _step_shut() -> bool:
 
 
 ## The town as it is laid: its stairs shown blocked, the look's own stairs gone and the fall's picture in their place.
+## (In the town painted anew, `--townanew=1`, the fall is a picture of the place's own: town_anew.gd shown.)
 func _shown_blocked() -> bool:
+	if M.town != null and M.town.anew != null:
+		return TownStairs.blocked and M.town.stairs_blocked and M.town.anew.shown("fallen") == 1
 	var own: int = (M.look.data["items"] as Array).filter(func(it): return str(it.get("what", "")) == "the stairs down").size()
 	return TownStairs.blocked and M.town != null and M.town.stairs_blocked and own == 0 and M.look.flat_layer.get_node_or_null("stairs_blocked") != null
 
 
 func _shown_open() -> bool:
+	if M.town != null and M.town.anew != null:
+		return not TownStairs.blocked and not M.town.stairs_blocked and M.town.anew.shown("fallen") == -1
 	var own: int = (M.look.data["items"] as Array).filter(func(it): return str(it.get("what", "")) == "the stairs down").size()
 	return not TownStairs.blocked and M.town != null and not M.town.stairs_blocked and own == 1 and M.look.flat_layer.get_node_or_null("stairs_blocked") == null
 

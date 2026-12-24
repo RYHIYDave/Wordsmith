@@ -1839,6 +1839,9 @@ func _ready() -> void:
 		preload("res://scripts/who_comes.gd").LIFE_FOR_LENGTH = _arg("bosslife") == "1"
 	if _arg("whocomes") != "":
 		preload("res://scripts/who_comes.gd").ON = _arg("whocomes") == "1"
+	# (THE PRISON TOWN PAINTED ANEW, off till his yes: town_anew.gd, `--townanew=1` for a run)
+	if _arg("townanew") != "":
+		TownAnew.TOWN_ANEW = _arg("townanew") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -2749,6 +2752,7 @@ func _armed() -> void:
 
 ## THE PLACES PAINTED ANEW (places_anew.gd, off; `--placesanew=all`): the new place of the floor he is on; null where there is none, or none wanted.
 const PrisonWhole := preload("res://scripts/prison_whole.gd")
+const TownAnew := preload("res://scripts/town_anew.gd")
 var prison_anew = null
 
 
@@ -2936,6 +2940,8 @@ func _build(where: String, arrive: String) -> void:
 		look.stands = stands
 		# (EVERY PLACE PAINTED ANEW, places_anew.gd, off: a floor made solid under one light stands in for its look)
 		prison_anew = PrisonWhole.place(where, look.place)
+		if TownAnew.here(where, look.place):
+			prison_anew = TownAnew.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero
@@ -7078,6 +7084,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "lair":
 		await load("res://scripts/check_lair.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE TOWN AS IT IS TODAY, from where the new one is shown: check_town_anew.gd)
+	if _arg("only") == "townanew":
+		await load("res://scripts/check_town_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE PLACES PAINTED ANEW, each with a check of its own, its pictures, walk and film: places_anew.gd CHECKS)

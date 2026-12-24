@@ -68,7 +68,7 @@ export let DAY: RGB[] = [];
 export let CLOUD: RGB[] = [], CLOUD_DAY: RGB[] = [];
 /** The place's colours: its stuffs, a torch's own ramp, and what the day makes of a tone. */
 /** (`below`: a fire under the place, its ramp and how much of each light is laid over a stuff's three rows; `second`: the second light's ramp) */
-export function colours(stuffs: Stuff[], torch: RGB[], day: (c: RGB, tone: number, stuff: number) => RGB, more: { below?: { ramp: RGB[]; mix: number[] }; second?: RGB[] } = {}): void {
+export function colours(stuffs: Stuff[], torch: RGB[], day: (c: RGB, tone: number, stuff: number) => RGB, more: { below?: { ramp: RGB[]; mix: number[] }; second?: RGB[]; secondMix?: number[] } = {}): void {
   ROW = []; NIGHT = [[0, 0, 0]]; DAY = [[0, 0, 0]]; CLOUD = [[0, 0, 0]]; CLOUD_DAY = [[0, 0, 0]];
   const below = more.below, second = more.second ?? torch;
   stuffs.forEach((s, m) => {
@@ -76,7 +76,7 @@ export function colours(stuffs: Stuff[], torch: RGB[], day: (c: RGB, tone: numbe
     for (let w = 0; w < 5; w++) {
       if (w && !(w > 2 ? s.glow : s.warm)) { ROW[m][w] = ROW[m][0]; continue; }
       ROW[m][w] = NIGHT.length;
-      const k = w > 2 ? [0.42, 0.84][w - 3] : (below?.mix ?? [0, 0.3, 0.76])[w], T = w > 2 ? second : w === 2 && below ? below.ramp : torch, base = s.tones[4], g = (base[0] + base[1] + base[2]) / 330;
+      const k = w > 2 ? (more.secondMix ?? [0.42, 0.84])[w - 3] : (below?.mix ?? [0, 0.3, 0.76])[w], T = w > 2 ? second : w === 2 && below ? below.ramp : torch, base = s.tones[4], g = (base[0] + base[1] + base[2]) / 330;
       const mix = (c: RGB, i: number): RGB => [0, 1, 2].map((q) => Math.round(mn(255, c[q] * (1 - k) + T[i][q] * (0.75 + 0.25 * g) * k))) as RGB;
       s.tones.forEach((c, i) => { NIGHT.push(mix(c, i)); DAY.push(mix(day(c, i, m), i)); });
       const keep = s.warm ? [0.26, 0.5, 0.8, 0.5, 0.8][w] : 0.26, at = ROW[m][w];
@@ -97,8 +97,8 @@ export type Layout = { w: number; h: number; tiles: number[]; cut: number[]; hei
 /** What a skin says of a dot: its stuff, how much lighter or darker its own working makes it, how it shines; `water`: under water (1 its edge); `mirror`: polished, how
  *  much of what stands over it is seen in it, upside down in its own colours (0 to 1); `glow`: it burns by itself, at this tone, whatever falls on it;
  *  `fire`: so much of a fire from below falls on it whatever the lines say; `cx`, `cy`: the middle of the floor's own piece it is of: a lamp's pool
- *  then goes piece by piece, in two flat steps. */
-export const S = { m: 0, v: 0, gloss: 0, water: 9, lit: -1, mirror: 0, glow: -1, fire: 0, cx: NaN, cy: NaN, wet: 0 };
+ *  then goes piece by piece, in two flat steps; `row`: what burns by itself lies in this row of its stuff (4: the second light's strong one); `through`: a lamp behind it shines through it so much (a tent's cloth). */
+export const S = { m: 0, v: 0, gloss: 0, water: 9, lit: -1, mirror: 0, glow: -1, fire: 0, cx: NaN, cy: NaN, wet: 0, through: 0, row: 0 };
 /** (S.wet: how much of a vein's light lies on it as a long broken gleam, 0 to 1) */
 export type Skin = {
   water: number; mist: number;
@@ -134,6 +134,10 @@ export type Skin = {
   mirrorFrom?: number;
   /** ONE FAR LAMP: what its light falls on lies in a stuff's third row (as `below` colours it), a torch's warmth in its second alone: the colours by themselves can put it out. */
   gold?: boolean;
+  /** The second light falls in one row only: its strong one is kept for what burns by itself (S.row 4). */
+  oneGlow?: boolean;
+  /** How a lamp's pool goes stone by stone (S.cx), if not in the common two steps: [from this much warmth on, so much], the strongest first. */
+  pool?: [number, number][];
   /** Rings on the water. */
   ripple: (x: number, y: number) => number;
   /** An open place: the light falls everywhere nothing stands in its way (no openings, no shafts in the air); the sky's tone in its water. */
@@ -690,7 +694,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   const nl = Math.hypot(nx, ny, nz) || 1;
   nx /= nl; ny /= nl; nz /= nl;
   const up = nz > 0.75, sunk = levels && pz < -0.05 && !well && what === 1 && isFloor(Math.floor(px + nx * 0.02), Math.floor(py + ny * 0.02)), flat = up && ((what === 1 && (skin.terrain ? pz > skin.sea!.z : pz > -0.05 || sunk)) || (what === 4 && pz > -0.05 && pz < 0.05));
-  S.v = 0; S.gloss = 0; S.water = 9; S.lit = -1; S.mirror = 0; S.glow = -1; S.fire = 0; S.cx = NaN; S.cy = NaN; S.wet = 0;
+  S.v = 0; S.gloss = 0; S.water = 9; S.lit = -1; S.mirror = 0; S.glow = -1; S.fire = 0; S.cx = NaN; S.cy = NaN; S.wet = 0; S.through = 0; S.row = 0;
   const canal = CANAL > 0 && what === 1 && pz < -0.02 && pz > -CANAL - 0.05 && kindAt(Math.floor(px + nx * 0.1), Math.floor(py + ny * 0.1)) === 4;
   if (canal && up) return water(px, py, canalEdge(px, py), sx, sy, ground, pz, mirrored);
   S.m = what === 3 ? (typeof o!.m === 'number' ? o!.m : o!.m(px, py, pz)) : skin.worked[what === 2 || what === 4 ? 0 : 1];
@@ -703,7 +707,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   } else skin.other(S.m, px, py, pz, nz);
   if (what === 3 && o!.v) S.v += o!.v(px, py, pz);
   if (what === 3 && o!.paint) o!.paint(px, py, pz, nx, ny, nz);
-  if (S.glow >= 0) return pack(S.m, 0, S.glow, sx, sy);
+  if (S.glow >= 0) return pack(S.m, S.row, S.glow, sx, sy);
   // (polished: what is over it, upside down, found first: it asks of other places)
   let seen = 0;
   const mir = mirrored ? 0 : S.mirror;
@@ -758,7 +762,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     v += n0 * 0.13 * (pz < 2.4 ? 1 : 0.4);
   }
   // THE TORCHES
-  let warm = 0, hot = 0, cold = 0;
+  let warm = S.through, hot = 0, cold = 0;
   for (const l of lcells[Math.floor(py) * W + Math.floor(px)] ?? NOL) {
     const ax = l.x - px, ay = l.y - py, az = l.z - pz, q = Math.hypot(ax, ay, az), piece = flat && !Number.isNaN(S.cx), q1 = piece ? Math.hypot(l.x - S.cx, l.y - S.cy, az) : q, fall = l.fall ?? 1.1;
     let k = 0;
@@ -776,7 +780,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   }
   if (skin.thrown) warm += skin.thrown(px, py, pz, nx, ny, nz);
   if (unders.length) warm = mn(warm, 2.4);
-  if (flat && !Number.isNaN(S.cx)) (warm = warm > 1.25 ? 1.45 : warm > 0.42 ? 0.5 : 0), (hot = hot > 1.2 ? 1.6 : hot > 0.5 ? 0.7 : 0);
+  if (flat && !Number.isNaN(S.cx)) (warm = skin.pool ? (skin.pool.find((q) => warm > q[0])?.[1] ?? 0) : warm > 1.25 ? 1.45 : warm > 0.42 ? 0.5 : 0), (hot = hot > 1.2 ? 1.6 : hot > 0.5 ? 0.7 : 0);
   // THE SECOND LIGHT, out of the floor's cracks
   let glow = 0;
   if (rowsToo) glow = rowLight(px, py, pz, nx, ny, nz, ground);
@@ -822,7 +826,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   }
   const pinker = glow > warm, wk = pinker ? glow : warm, wf = wk / (wk + (lit ? (within0 ? 0.55 + 2.2 * lk : 3) : 0.55) + cold)
     + (unders.length ? 0 : skin.fineRim ? (h2(sx, sy, 33) - 0.5) * (skin.clean ? 0.012 : 0.05) : (noise(px * 3.5 + pz * 2, py * 3.5 - pz * 2, 34) - 0.5) * 0.22 + (h2(sx >> 1, sy >> 1, 33) - 0.5) * 0.07);
-  const step = skin.gold ? (lit ? 2 : wf > 0.42 ? 1 : 0) : skin.litRow !== undefined ? (lit ? skin.litRow : wf > 0.4 ? 1 : 0) : unders.length ? (fire > 0.5 ? 2 : wf > 0.42 ? 1 : 0) : wf > (skin.fineRim ? 0.63 : 0.62) ? 2 : wf > (skin.fineRim ? 0.36 : 0.39) ? 1 : 0, w = pinker && step ? step + 2 : step;
+  const step = skin.gold ? (lit ? 2 : wf > 0.42 ? 1 : 0) : skin.litRow !== undefined ? (lit ? skin.litRow : wf > 0.4 ? 1 : 0) : unders.length ? (fire > 0.5 ? 2 : wf > 0.42 ? 1 : 0) : wf > (skin.fineRim ? 0.63 : 0.62) ? 2 : wf > (skin.fineRim ? 0.36 : 0.39) ? 1 : 0, w = pinker && step ? (skin.oneGlow ? 3 : step + 2) : step;
   if (skin.takes) return pack(S.m, ROW[S.m][1] === ROW[S.m][0] ? 0 : skin.takes(px, py, pz, nx, ny, nz, S.m), mx(0, v), 0, 0); // (no mixed tones: broad flat pieces)
   if (well) v = skin.well ? skin.well(v, pz, nz) : v * 1.1 + 1.5 + pz * 1.5 + (nz > 0.75 ? 0.9 : 0); // (a stairwell goes down into the dark)
   // THE FOOT OF IT ALL goes down into the mist, in flat bands, paler and colder

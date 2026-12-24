@@ -43,6 +43,7 @@ const ROWS := [
 	["heroes6", "The six new heroes", "All open: pick one under NEW GAME.", ["heroes6=1", "heroes6open=1", "heroedge=1", "crowdblows=1"], ["heroes/six.gd", "HEROES6"]],
 	["melds", "New attacks and melds", "Fire, ice, lightning, poison and the melds look new.", ["swipetrue=1", "fireanew=1"], ["attack_kit.gd", "ON"]],
 	["floors", "The new floors", "All twenty floors and the last hall painted anew.", ["placesanew=all"], ["places_anew.gd", "ON"]],
+	["town", "The new town", "The first town and its people painted anew.", ["townanew=1"], ["town_anew.gd", "TOWN_ANEW"]],
 	["fights", "The new boss fights", "New bodies, new moves, new entrances, new sounds.", ["newfights=1"], ["anew.gd", "NEW_FIGHTS"]],
 	["long", "Longer boss fights", "The new bosses last longer. Their blows are fitted to it.", ["bosslife=1"], ["who_comes.gd", "LIFE_FOR_LENGTH"], ["fights"]],
 	["monsters", "The new monsters", "The small ones of the prison, mountain, city and palace.",

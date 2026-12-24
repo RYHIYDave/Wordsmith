@@ -215,14 +215,15 @@ const BIAS = 0.45;
 export interface Drawn7 { px: Px; z: Float32Array; stuff: Int32Array; st: Stage; piece: Int32Array; tone: Int8Array; names: readonly string[] }
 
 /** The figure painted, seen on a stage already turned to his side (`st`), with whatever was drawn on the stage's own parts. `still`: the same figure
- * piece for piece in a pose he has hardly left: his light is taken from it, so that a plate's tone does not jump from picture to picture while he stands. */
-export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number, H: number, rim: string | null, still0?: Solid7 | null, glow: readonly RGB[] = GLOW): Drawn7 {
+ * piece for piece in a pose he has hardly left: his light is taken from it, so that a plate's tone does not jump from picture to picture while he stands. `from`: where his light comes from, by the
+ * picture (right, toward the eye, up), if it is not the heroes' own (the town's people, each in the light he stands in). */
+export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number, H: number, rim: string | null, still0?: Solid7 | null, glow: readonly RGB[] = GLOW, from: V3 = LIT): Drawn7 {
   const still = still0 && still0.tris.length === b.tris.length ? still0 : b;
   // (the picture's own ways, in his space: to the right, toward the eye along the ground, up)
   const [x0, y0] = st.at([0, 0, 0]);
   const rx = norm([st.at([1, 0, 0])[0] - x0, st.at([0, 1, 0])[0] - x0, 0]);
   const tw = norm([st.at([1, 0, 0])[1] - y0, st.at([0, 1, 0])[1] - y0, 0]);
-  const L = norm(add(mul(rx, LIT[0]), add(mul(tw, LIT[1]), [0, 0, LIT[2]])));
+  const L = norm(add(mul(rx, from[0]), add(mul(tw, from[1]), [0, 0, from[2]])));
   const eye = norm(add(mul(tw, 0.866), [0, 0, 0.5]));
   const half = norm(add(L, eye));
   // ---- what the eye sees, 16 places a dot ----

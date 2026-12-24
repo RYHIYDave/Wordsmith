@@ -156,7 +156,7 @@ if (args[1] === 'hand') {
     const [x0, y0, x1, y1] = onScreen(m.again), w = x1 - x0 + 1;
     const at = (): { a: Uint8Array; id: Int32Array; d: Float64Array } => {
       const n = w * (y1 - y0 + 1), a = new Uint8Array(n), id = new Int32Array(n), d = new Float64Array(n);
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = A.look(x, y, !m.tall), k = (y - y0) * w + x - x0; if (m.tall && !o.stand) continue; a[k] = o.c; id[k] = o.id; d[k] = o.d; }
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const g = m.shadows && !m.tall ? A.look(x, y, false) : null, o = g && !g.stand ? g : A.look(x, y, !m.tall), k = (y - y0) * w + x - x0; if (m.tall && !o.stand) continue; a[k] = o.c; id[k] = o.id; d[k] = o.d; }
       return { a, id, d };
     };
     const whole = at(), steps = m.steps.map((_, n) => {

@@ -52,6 +52,8 @@ import { QUIET_DEEP } from '../src/art/quiet_deep';
 import { FAR as GARDEN_MIST } from '../src/art/garden_anew';
 import { layGarden } from '../src/art/garden_things';
 import { CITY_DEEP } from '../src/art/garden_deep';
+import { MIST as TOWN_MIST, layTown } from '../src/art/town_anew';
+import { TOWN_DEEP } from '../src/art/town_deep';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | UnderMover | FaceMover | GALLERY.Mover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number; /** (every colour as it is where a light of its own shape falls on what is baked in the shade: solid_place.gd `beam`) */ beam?: () => RGB[]; sea?: Sea;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
@@ -214,6 +216,11 @@ export const PLACES: Record<string, Place> = {
   garden: {
     out: 'godot/assets/garden_anew', layings: ['floor16'], deep: CITY_DEEP, mist: GARDEN_MIST, widest: 2048,
     lay: (name) => layGarden(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor16_things.json')) as Laid,
+  },
+  // (the prison town, where a new hero begins; NOT BAKED INTO THE GAME YET: one picture for the owner first, tools/town_look.ts)
+  town: {
+    out: 'godot/assets/town_anew', layings: ['town'], deep: TOWN_DEEP, mist: TOWN_MIST, widest: 2048,
+    lay: (_name, step = 0) => layTown(read('godot/assets/town/layout.json') as Layout, step),
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */
