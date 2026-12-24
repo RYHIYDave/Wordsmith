@@ -501,7 +501,11 @@ func _whole() -> void:
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	print("HFIGHT FILM %.1f s, %s; his life %d%%; flasks %d; of his pictures held at the most %.1f MB; by the near walls %d%% of it; the outside of the walls %.1f%% of the picture, over a fifth in %d%% of the pictures; %s" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), 3 - M.loot.potions, _most / 1e6, 100 * _front / maxi(1, _all), 100.0 * _wall / maxi(1, _all), 100 * _wall_over / maxi(1, _all), ", ".join(_told)])
-	for i in 84:
+	# (his end to its last: the coat down, the hood empty on it; what he leaves is held back from the picture)
+	for i in 135:
+		for d in M.loot._drops:
+			if is_instance_valid(d.get("node")):
+				d["node"].visible = false
 		await _frame()
 
 

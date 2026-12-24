@@ -201,8 +201,8 @@ function seenThrough(list: string, t: number): [number, number] | null {
 /** WHERE AND WHEN HIS BLADE BITES THE FLOOR: seconds into the move, and how big. */
 const BITES: Readonly<Record<string, readonly [number, number]>> = { flurry: [H2_FLURRY_HITS[2], 1.15], vault: [H2_VAULT.hit, 1.5] };
 /** ANOTHER BLADE IN HIS HANDS (art/headsman_anew_fight.ts gives his fight's, for the bake): what is built of him fitted with it, and what it sweeps painted. */
-export type Way = { butt: V3; pt: V3; out: V3 };
-export const BLADE: { fit: ((g: Built) => Built) | null; sweep: ((px: Px, dr: Drawn7, st: Stage, way: (b: number) => Way, span: number, seed: number) => void) | null } = { fit: null, sweep: null };
+export type BladeWay = { butt: V3; pt: V3; out: V3 };
+export const BLADE: { fit: ((g: Built) => Built) | null; sweep: ((px: Px, dr: Drawn7, st: Stage, way: (b: number) => BladeWay, span: number, seed: number) => void) | null } = { fit: null, sweep: null };
 const buildHaFitted = (...a: Parameters<typeof buildHa>): Built => fitted(buildHa(...a));
 const fitted = (g: Built): Built => (BLADE.fit ? BLADE.fit(g) : g);
 /** Him built and not painted (tools/headsman_anew_peak.ts). */

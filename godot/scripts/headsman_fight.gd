@@ -33,7 +33,7 @@ const HEADS := {"n": 4, "live": 8.0}
 const LEAP := {"up": 0.6, "run": 0.95, "pace": 7.6, "lock": 0.46, "slam": 0.66, "long": 1.45, "fwd": 3.05, "reach": 1.45, "half": 1.85, "wide": 2.1, "dmg": 0.45, "lead": 0.5, "stuck": 2.0, "every": 15.0}
 const HONE := {"full": 5.0, "most": 8.0, "back": 0.6}
 const AXE := {"cast": 0.53, "round": 2.4, "reach": 0.55, "r": 0.95, "dmg": 0.5, "every": 17.0, "chase": 5.0, "claw": 0.24, "clawAt": 0.44, "clawReach": 1.9, "clawEvery": 0.95, "fetch": 6.5}
-const NECK := {"long": 1.55, "lock": 0.78, "from": 1.0, "to": 1.24, "dmg": 0.52, "far": 10.0, "every": 15.0}
+const NECK := {"long": 1.55, "lock": 0.78, "from": 1.0, "to": 1.24, "dmg": 0.46, "far": 10.0, "every": 15.0}
 const GALLOWS := {"share": 0.1, "secs": 2.5, "deep": 5.0, "half": 4.0}
 const BIT := 1.5
 const BREAK_EVERY := 20.0
@@ -86,7 +86,7 @@ var landed := {}
 ## His life in the new fight, by what his table lays on (monster.gd asks as he is made). BY WHO COMES: on floor 2 a Warrior's hand does three times what a
 ## Tinkerer's does, so with one life for all the fight was 42 s for the one and 148 s for the other; `WHO` brings them all to 60 to 90 s.
 const LIFE := 2.2
-const WHO := {"warrior": 1.55, "guardian": 1.5, "mage": 1.35, "warlock": 0.75, "ranger": 0.62, "tinkerer": 0.6}
+const WHO := {"warrior": 1.32, "guardian": 1.34, "mage": 1.07, "warlock": 0.94, "ranger": 0.45, "tinkerer": 0.47}
 
 
 func begun(m) -> void:
@@ -641,8 +641,12 @@ func _on_dash(m, _dt: float, t: float, at: Callable, hero) -> void:
 
 ## Where he stands to kick the nearer of his baskets.
 func _basket(m, _hero) -> Vector2:
-	var best: Vector2 = fx.baskets[0]["stand"]
-	for q in fx.baskets:
+	# (one that still stands, if there is one)
+	var there: Array = fx.baskets.filter(func(b): return b["tip"] == 0)
+	if there.is_empty():
+		there = fx.baskets
+	var best: Vector2 = there[0]["stand"]
+	for q in there:
 		if (q["stand"] as Vector2).distance_to(m.world) < best.distance_to(m.world):
 			best = q["stand"]
 	return best
@@ -684,6 +688,7 @@ func _on_kick(m, _dt: float, t: float, at: Callable, hero) -> void:
 		hero.kick(2.0)
 		bk["tip"] = 1
 		bk["t"] = _clock
+		bk["node"].queue_redraw()
 		for i in int(HEADS["n"]):
 			var a := TAU * i / float(HEADS["n"]) + randf_range(-0.4, 0.4)
 			var land := _floor_near(m, hero.world + Vector2.from_angle(a) * randf_range(1.6, 2.6))
