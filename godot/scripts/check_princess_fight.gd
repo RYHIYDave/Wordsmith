@@ -150,8 +150,8 @@ func _moves() -> void:
 ## (`--runes=1`: Flame on his tap and Power on his hold, as the check of how hard she is has it: check_princess_deadly.gd)
 func _season() -> void:
 	super._season()
-	if M._arg("runes") == "1":
-		h.loadout.front[0] = ["fire"]
+	if M._arg("runes") != "":
+		h.loadout.front[0] = ["fire"] if M._arg("runes") == "1" else Array(M._arg("runes").split(","))
 		h.loadout.front[1] = ["power"]
 		M.loot.derive()
 

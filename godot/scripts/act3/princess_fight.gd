@@ -82,6 +82,7 @@ var _carry := {}
 var _arrow := {}
 var _pull_next := -1
 var _cried := -9.0
+var _rode := -99.0
 var _next := -1
 ## (for the checks: how often each move was made and how often it struck)
 var made := {}
@@ -354,6 +355,9 @@ func _forced_idx(m) -> int:
 		return _next
 	if plan != "ring":
 		return -1
+	# (never two rides on each other's heels, however hard he strikes: fourteen seconds on her own feet between them, and the second not before they have carried her)
+	if _clock - _rode < GREAT or (int(made.get("ride", 0)) == 1 and int(made.get("carry", 0)) == 0):
+		return -1
 	if phase_of(m) > int(a1.get("ph", 1)) or (phase_in() >= 3 and float(a1.get("re", 0.0)) >= float(FIGHT["again"])):
 		return I_RIDE
 	return -1
@@ -549,6 +553,8 @@ func end(m, a: Dictionary, hero) -> void:
 			m._cd = 0.0
 		"unride":
 			a1["ri"] = 0
+			_rode = _clock
+			_great = _clock
 			a1["re"] = 0.0
 			if int(a1.get("fall", 0)) == 1:
 				a1["fall"] = 0
@@ -746,10 +752,11 @@ func _gone(m, t0: float, t1: float, hero) -> void:
 
 func ride_place(i: int) -> Array:
 	var f: Vector2 = me.face
+	# (two long lines drawn out behind her to either side, as wild geese go: wide of her and high, so that he and where she comes down are seen between them)
 	var n := (i + 1) / 2
 	var e := 1.0 if i % 2 == 0 else -1.0
-	var out := 2.5 + 0.8 * (n % 3)
-	return [me.world + f * (0.6 - 0.8 * n) + f.orthogonal() * out * e, 20.0 + 9.0 * ((i * 5) % 4) + 5.0 * sin(_clock * 2.0 + i * 1.3)]
+	var out := 2.3 + 1.0 * n
+	return [me.world + f * (1.2 - 1.25 * n) + f.orthogonal() * out * e, 40.0 + 8.0 * n + 6.0 * sin(_clock * 2.0 + i * 1.3)]
 
 
 # --- what holds for her ---

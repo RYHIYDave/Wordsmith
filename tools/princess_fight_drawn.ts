@@ -82,6 +82,18 @@ function carried(n: number, side: Side, lift: number, lash = true, mv = 'walk', 
 /** Round her, their necks laid over her. */
 const mourn = (n: number, near: boolean, r = 40): Made => flock(Array.from({ length: 11 }, (_, i) => { const a = (i / 11) * 360 + 10, rr = r + (i % 2) * 9; return { a, i, at: [Math.cos(a * D) * rr, Math.sin(a * D) * rr, 0] as V3 }; }).filter((q) => q.i < n && NEAR.near(q.at) > 0 === near).map(({ a, at, i }) => ({ at, yaw: a + 180 + 8 * Math.sin(i * 3), neck: 'lay' as const, look: 10 * Math.sin(i * 2), wings: i % 3 === 1 ? ([-6, 66] as const) : 'fold' as const })));
 const one = (o: Partial<Sw>, side: Side): Made => thing(side, (b) => { swan(b, { at: [0, 0, 0], yaw: 0, neck: 'up', wings: 'fold', ...o }); });
+/** THE LARGEST HEAP (her entrance: tools/princess_entrance_drawn.py): wings laid over wings, closed over her (`o` 0) or opening like a flower (1). The half of them that is behind her, or before her. */
+const heap = (o: number, near: boolean): Made => thing('front', (b) => {
+  for (const [R, n, L, off, late] of [[27, 9, 60, 0, 0], [20, 7, 60, 25, 0.25], [12, 6, 58, 10, 0.5]] as const) for (let i = 0; i < n; i++) {
+    const a = ((i / n) * 360 + off) * D, out: V3 = [Math.cos(a), Math.sin(a), 0], side: V3 = [-out[1], out[0], 0]; if (NEAR.near(out) > 0 !== near) continue;
+    const q = Math.max(0, Math.min(1, o * 1.5 - late)), from = (14 + 50 * q + 9 * hash(i, n, 2)) * D, to = (-128 + (92 + 128) * q + 16 * hash(i, n, 4)) * D, m = 16;
+    const pts: V3[] = [at3([0, 0, 1], out, R)]; for (let k = 0; k < m; k++) { const f = from + (to - from) * ((k + 0.5) / m); pts.push(add(pts[k], add(mul(out, (Math.sin(f) * L) / m), [0, 0, (Math.cos(f) * L) / m]))); }
+    const at = (u: number): V3 => { const v = Math.min(0.999, Math.max(0, u)) * m, k = Math.floor(v); return lerp3(pts[k], pts[k + 1], v - k); };
+    for (const f of [1, -1]) feathered(b, (u) => { const t = norm(sub(at(u + 0.06), at(u - 0.06))), nn = norm(cross(t, side)), o0 = dot(nn, add(out, [0, 0, 0.4])) < 0 ? mul(nn, -1) : nn; return { p: at3(at(u), o0, f * 0.8), l: side, w: (8 + 13 * Math.sin(Math.PI * Math.min(1, 0.22 + u * 0.7))) * (1 - 0.72 * u ** 3), b: t, n: mul(o0, f) }; }, L * 0.6, false, 9, f > 0 && o > 0.2 && i % 3 === 0);
+  }
+});
+/** Asleep, its head under its wing; on its feet and hissing. */
+const asleep = (v: Side): Made => one({ neck: 'sleep' }, v), hissing = (v: Side): Made => one({ neck: 'low', wings: [38, 34], gape: 1, legs: 1, pitch: 6, k: 1.04 }, v);
 const V8 = ['front', 'side', 'sideL', 'frontL', 'back', 'away', 'backL', 'toward'] as const;
 const ALL: Record<string, () => Made> = {
   old: () => { const p = paintMobOn(PRINCESS, 'stand', 0, stage(EIGHT_VIEW.frontL, PR_CANVAS.ax, PR_CANVAS.ay, PR_CANVAS)); return crop(p.px.d as Uint8ClampedArray, PR_CANVAS.w, PR_CANVAS.h, PR_CANVAS.ax, PR_CANVAS.ay, {}); },
@@ -100,11 +112,14 @@ const ALL: Record<string, () => Made> = {
   hush: () => her('vow', 24, 'frontL', { bare: true, train: [84, 40] }), gone: () => her('vow', 27, 'frontL', { bare: true, train: [60, 60], pose: { pz: -26, bend: 34, pitch: 16, faceUp: -30, ...hands([13, -7, -8], [13, 7, -8], -30, 30) } }), reel: () => her('reel', 3, 'sideL', { bare: true, train: [84, -50, 0.4] }),
   form: () => her('rideForm', 26, 'side'), leap: () => her('rideLeap', 19, 'side'), land: () => her('rideLeap', 27, 'side'),
   end1: () => her('die', 24, 'frontL', { bare: true, grey: true, train: [88, 34] }), end3: () => her('die', 48, 'frontL', { bare: true, train: null }), end2: () => her('die', 60, 'frontL', { bare: true, train: null }),
+  ...Object.fromEntries([0, 0.3, 0.62, 1].flatMap((o, i) => [[`heap${i}B`, () => heap(o, false)], [`heap${i}F`, () => heap(o, true)], [`heap${i}B_s`, () => heap(o, false)], [`heap${i}F_s`, () => heap(o, true)]])),
+  ...Object.fromEntries(V8.flatMap((v) => [[`asleep_${v}_s`, () => asleep(v)], [`awake_${v}_s`, () => one({}, v)], [`hissing_${v}`, () => hissing(v)], [`hissing_${v}_s`, () => hissing(v)], [`up1_${v}_b`, () => one({ neck: 'fly', wings: [46, 4], pitch: 14 }, v)], [`up2_${v}_b`, () => one({ neck: 'fly', wings: [-22, 8], pitch: 14 }, v)]])),
+  crouch: () => her('vow', 27, 'frontL', { bare: true, train: null, pose: { pz: -20, bend: 30, pitch: 12, faceUp: -26 } }), lips: () => her('vow', 24, 'frontL', { bare: true, train: null }),
   mournB: () => mourn(11, false), mournF: () => mourn(11, true), heapB: () => mourn(11, false, 30), heapF: () => mourn(11, true, 30),
 };
 if (only?.[0] === 'list') { console.log(Object.keys(ALL).join(' ')); process.exit(0); }
 for (const [n, f] of Object.entries(ALL)) {
   if (only && !only.includes(n)) continue;
-  K = n.endsWith('_s') ? 1 : 1.5;
+  K = n.endsWith('_s') ? 1 : n.endsWith('_b') ? 3 : 1.5;
   const m = f(); writeFileSync(`${out}/${n}.png`, encodePng(m.w, m.h, Buffer.from(m.d))); writeFileSync(`${out}/${n}.json`, JSON.stringify({ ax: m.ax, ay: m.ay, w: m.w, h: m.h, keys: m.keys }));
 }

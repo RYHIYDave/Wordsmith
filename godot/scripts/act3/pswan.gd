@@ -64,7 +64,7 @@ func in_ring() -> bool:
 
 ## Whether a blow can reach it: not while it is off over the wall, nor at her end.
 func reachable(_m) -> bool:
-	return high < 26.0 and not doing in ["away", "vee_top", "mourn", "leave", "haul", "ride"] and boss != null and is_instance_valid(boss) and not boss.dead and not boss.waits
+	return high < 26.0 and not doing in ["dazed", "away", "vee_top", "mourn", "leave", "haul", "ride"] and boss != null and is_instance_valid(boss) and not boss.dead and not boss.waits
 
 
 ## EACH BLOW ON IT, as monster.gd has taken it off its life (its life is only the clock of this): how much of a good one it was.
@@ -126,6 +126,10 @@ func _to_place(m, p: Vector2, sp: float, dt: float) -> float:
 
 func step(m, dt: float, hero) -> void:
 	_life = m.life
+	# (nothing burns on in its feathers, nor chills nor poisons it: it has no life for that to eat, and it stays white)
+	m.burn_t = 0.0
+	m.chill_t = 0.0
+	m.poison_t = 0.0
 	if boss == null or not is_instance_valid(boss):
 		m.mgr.take_off.call_deferred(m)
 		return

@@ -20,7 +20,7 @@ export function crown(b: Solid7, s: Skeleton, grey = false): void {
 }
 // --- HER TRAIN: swan's feathers laid like tiles, two living vines wound through them ---------------------------------------------------------------------------
 export type Edge = { p: V3; l: V3; w: number; b: V3; n: V3 };   // a place along it: its middle, across it, half its width, the way it runs, up out of it
-export function feathered(b: Solid7, at: (u: number) => Edge, long: number, grey = false, rows = 15): void {
+export function feathered(b: Solid7, at: (u: number) => Edge, long: number, grey = false, rows = 15, vines = true): void {
   const G = grey ? DEAD7 : PLUME7, m = [0.2, 0.06].map((v) => b.stuff({ ramp: G, gain: 1.4, lift: v, edge: true, whole: 2 })), under = b.stuff({ ramp: G, gain: 1.1, lift: 0.0 });
   b.loft('trainlay', under, Array.from({ length: rows + 1 }, (_, i) => { const e = at((i / rows) * 0.97); return Array.from({ length: 7 }, (_, j) => at3(e.p, e.l, ((j / 6) * 2 - 1) * e.w * 0.94, e.n, -0.6 + 2.2 * Math.max(0, Math.sin(j * 1.9 + i * 0.5)))); }), { open: true, back: under });
   for (let i = rows; i >= 1; i--) {
@@ -32,7 +32,7 @@ export function feathered(b: Solid7, at: (u: number) => Edge, long: number, grey
       b.loft(`tf${i}_${j}`, m[(i + j) % 2], [[P(0, -0.6, 0), P(0, 0, 0.9), P(0, 0.6, 0)], [P(0.6, -1, 0.5), P(0.6, 0, 1.5), P(0.6, 1, 0.5)], [P(0.9, -0.6, 0.3), P(0.9, 0, 1), P(0.9, 0.6, 0.3)], [P(1.06, -0.05, 0), P(1.06, 0, 0.1), P(1.06, 0.05, 0)]], { open: true, back: under, dk: (_a, c2) => (c2 ? -0.06 : 0.06) });
     }
   }
-  for (const [ph, a] of [[0, 0.62], [2.6, 0.7]] as const) vine(b, `tv${ph}`, Array.from({ length: 22 }, (_, i) => { const u = 0.03 + (i / 21) * 0.9, e = at(u); return at3(at3(e.p, e.l, e.w * a * Math.sin(u * 8 + ph)), e.n, 4.6); }), 1.5, 8.5, grey);
+  if (vines) for (const [ph, a] of [[0, 0.62], [2.6, 0.7]] as const) vine(b, `tv${ph}`, Array.from({ length: 22 }, (_, i) => { const u = 0.03 + (i / 21) * 0.9, e = at(u); return at3(at3(e.p, e.l, e.w * a * Math.sin(u * 8 + ph)), e.n, 4.6); }), 1.5, 8.5, grey);
 }
 /** A vine, living: a stem and its leaves by twos. */
 export function vine(b: Solid7, name: string, pts: V3[], r: number, leaf: number, grey = false, every = 2): void {

@@ -117,6 +117,8 @@ static func said(m, lift: float) -> float:
 
 
 static func quiet(m) -> float:
+	if m.h2 != null and m.h2.has_method("fall_secs"):
+		return m.h2.fall_secs() + 0.3
 	return float(ROWS[m.kind].get("quiet", 0.0)) if on(m.kind) else 0.0
 
 

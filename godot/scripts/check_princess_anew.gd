@@ -297,7 +297,7 @@ func _fight() -> void:
 	print("PRINCESSFIGHT %.1f s: %s; his life %d%% left; moves %s; flasks %d; the most of his pictures held %.1f MB; the longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, held / 1e6, slow])
 	var u := 0.0
 	var fell: Vector2 = boss.world
-	while u < 5.0:
+	while u < (float(M._arg("after")) if M._arg("after") != "" else 5.0):
 		# (he steps back from what comes up, to the side he is on)
 		var off: Vector2 = h.world - fell
 		_go((Vector2(1, -1) if off.x - off.y >= 0.0 else Vector2(-1, 1)) + off.normalized() * 0.4 if absf(off.x - off.y) < 3.6 and u < 1.2 else Vector2.ZERO)
