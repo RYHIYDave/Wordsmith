@@ -130,7 +130,11 @@ static func list_beside(png: String) -> Texture2D:
 static func words(json: String) -> String:
 	if not FileAccess.file_exists(json) and FileAccess.file_exists(_packed_words(json)):
 		var b := FileAccess.get_file_as_bytes(_packed_words(json))
-		return b.slice(4).decompress(b.decode_u32(0), FileAccess.COMPRESSION_ZSTD).get_string_from_utf8()
+		if b.decode_u32(0) > 0:
+			return b.slice(4).decompress(b.decode_u32(0), FileAccess.COMPRESSION_ZSTD).get_string_from_utf8()
+		# (one of a body's, packed together: how far in, how long, in which file)
+		var all := FileAccess.get_file_as_bytes(_packed_words(json).get_base_dir().path_join(b.slice(12).get_string_from_utf8()))
+		return all.slice(4).decompress(all.decode_u32(0), FileAccess.COMPRESSION_ZSTD).slice(b.decode_u32(4), b.decode_u32(4) + b.decode_u32(8)).get_string_from_utf8()
 	return FileAccess.get_file_as_string(json)
 
 

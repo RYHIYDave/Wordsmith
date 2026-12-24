@@ -44,6 +44,7 @@ FOLDERS = ["monsters", "heroes", "heroes_anew", "brawler_anew", "companions", "f
 OWN_SHADER = ["demon-shapes.json", "demon_moves.json", "demon_moves_big.json", "demon_moves_walk.json"]
 LIST_FOLDERS = ["monsters", "heroes", "heroes_anew", "brawler_anew"]
 LIST_LEAST = 200000
+LIST_MOST = 12 << 20
 LEVEL = int(os.environ.get("INK_LEVEL", "19"))
 HEAD = struct.Struct("<4sIIII16s16s")
 # (the file's format, which ink.gd knows it by: another mark for any change to what a pack holds)
@@ -449,32 +450,64 @@ def set_files(todo):
     return sorted({"%s/%s" % (os.path.dirname(r), f) for r, (_, f) in set_marks(sorted(in_sets(todo))).items()})
 
 
-def list_packed(f):
-    """A figure's .json packed (its length, then zstd), read back and held against itself; the .json goes only then."""
-    with open(f, "rb") as h:
-        was = h.read()
-    out = os.path.join(INK, os.path.relpath(f, ASSETS)) + ".zst"
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    z = zstandard.ZstdCompressor(level=19).compress(was)
+def list_groups():
+    """The long lists, those of one body together: a hero with each of his weapons has nearly the same list again. No group over LIST_MOST before packing (whoever
+    reads one of it opens all of it for a moment)."""
+    of = collections.defaultdict(list)
+    for d in LIST_FOLDERS:
+        for f in sorted(glob.glob(os.path.join(ASSETS, d, "*.json"))):
+            if os.path.getsize(f) >= LIST_LEAST:
+                of[d, re.sub(r"\d+$", "", re.split(r"[-_~]", os.path.basename(f)[:-5])[0])].append(f)
+    out = []
+    for (d, body), fs in sorted(of.items()):
+        now, big = [], 0
+        for f in fs:
+            n = os.path.getsize(f)
+            if now and big + n > LIST_MOST:
+                out.append((d, body, len(out), now))
+                now, big = [], 0
+            now.append(f)
+            big += n
+        out.append((d, body, len(out), now))
+    return out
+
+
+def list_packed(job):
+    """A group of figures' .jsons packed, read back and held against them; the .jsons go only then. One alone: its length, then zstd. Several: <body>~<n>.zst, as one
+    alone, and for each a small file: 0, how far in, how long, the name of that file."""
+    d, body, k, fs = job
+    was = []
+    for f in fs:
+        with open(f, "rb") as h:
+            was.append(h.read())
+    whole = b"".join(was)
+    os.makedirs(os.path.join(INK, d), exist_ok=True)
+    out = os.path.join(INK, d, os.path.basename(fs[0]) + ".zst" if len(fs) == 1 else "%s~%d.json.zst" % (body, k))
+    z = zstandard.ZstdCompressor(compression_params=zstandard.ZstdCompressionParameters.from_level(19, window_log=24, enable_ldm=True, write_content_size=True)).compress(whole)
     with open(out + ".new", "wb") as h:
-        h.write(struct.pack("<I", len(was)) + z)
+        h.write(struct.pack("<I", len(whole)) + z)
     with open(out + ".new", "rb") as h:
         b = h.read()
-    if struct.unpack("<I", b[:4])[0] != len(was) or zstandard.ZstdDecompressor().decompress(b[4:], max_output_size=len(was)) != was:
+    if struct.unpack("<I", b[:4])[0] != len(whole) or zstandard.ZstdDecompressor().decompress(b[4:], max_output_size=len(whole)) != whole:
         os.remove(out + ".new")
-        return 0, 0
+        return 0, 0, 0
     os.replace(out + ".new", out)
-    os.remove(f)
-    return len(was), len(b)
+    at = 0
+    for f, w in zip(fs, was):
+        if len(fs) > 1:
+            with open(os.path.join(INK, d, os.path.basename(f) + ".zst"), "wb") as h:
+                h.write(struct.pack("<III", 0, at, len(w)) + os.path.basename(out).encode())
+        at += len(w)
+        os.remove(f)
+    return len(fs), len(whole), len(b)
 
 
 def lists():
-    """THE LONG LISTS (which picture of a sheet is which; ink.gd `words` reads them): a fifth of the room. Only those of LIST_LEAST and more, in the figures' folders:
-    whoever reads one of them asks ink.gd for it, not FileAccess."""
-    fs = [f for d in LIST_FOLDERS for f in sorted(glob.glob(os.path.join(ASSETS, d, "*.json"))) if os.path.getsize(f) >= LIST_LEAST]
+    """THE LONG LISTS (which picture of a sheet is which; ink.gd `words` reads them): an eighth of the room and less. Only those of LIST_LEAST and more, in the
+    figures' folders: whoever reads one of them asks ink.gd for it, not FileAccess."""
     with Pool(os.cpu_count()) as pool:
-        got = pool.map(list_packed, fs, chunksize=1)
-    print("LISTS: %d of %d packed, %.1f MB now %.1f" % (sum(1 for a, _ in got if a), len(fs), sum(a for a, _ in got) / 1048576, sum(b for _, b in got) / 1048576))
+        got = pool.map(list_packed, list_groups(), chunksize=1)
+    print("LISTS: %d packed, %.1f MB now %.1f" % (sum(n for n, _, _ in got), sum(a for _, a, _ in got) / 1048576, sum(b for _, _, b in got) / 1048576))
 
 
 def main():
