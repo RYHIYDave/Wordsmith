@@ -1,5 +1,6 @@
 ## THE GUNSLINGER'S CYLINDER AND HIS WHIRL (`--only=gunslingerfilm --floor=floor2 --shots=<dir>`, with --write-movie): one scene without a cut: six taps at whoever comes, the reload, the
 ## Fan, the whirl through a pack, the whirl at one big enemy. No name, no bars, no buttons. FILM <second> <what> is told on the log.
+##   `--all=1`: instead, ALL OF HIM in half a minute: he stands, walks, runs; six shots and the reload; the Fan; the roll; struck; the whirl among three and among eight; his fall.
 ##   `--december=1`: instead, twenty seconds of him as he was drawn in December: he stands one round, glides, runs, fires his six and reloads; two more, and he reloads on the run.
 ##   `--stills=1`: instead, he alone on that floor with all six, three, none, and tipped open: cyl_<floor>_<what>.png, the whole phone.
 extends "res://scripts/film_twelve.gd"
@@ -33,7 +34,9 @@ func _pack(spots: Array, pace: float, lives: float) -> void:
 
 func run(main, hero, d: String) -> void:
 	await start(main, hero, d)
-	M.go_to(M._arg("floor") if M._arg("floor") != "" else "floor2", "start")
+	if M._arg("laid") != "":
+		M.visit_keep = {"place": M._arg("floor"), "seed": 4242, "layout": M._arg("laid")}
+	M.go_to(M._arg("floor") if M._arg("floor") != "" else "floor2", "start" if M._arg("laid") == "" else "down")
 	await M._wait(1.4)
 	if M.sight != null:
 		M.sight.see_all()
@@ -89,6 +92,9 @@ func run(main, hero, d: String) -> void:
 	var f0 := Engine.get_process_frames()
 	h.sfx.told = []
 	var tell := func(w: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, w])
+	if M._arg("all") == "1":
+		await _all(tell)
+		return
 	if M._arg("december") == "1":
 		await _december(tell)
 		return
@@ -218,4 +224,110 @@ func _december(tell: Callable) -> void:
 	tell.call("end")
 	print("SOUNDS ", JSON.stringify(h.sfx.told))
 	h.sfx.told = null
+	M.get_tree().process_frame.disconnect(_still)
+
+
+## Foes all round him, one to a place: [how far round from his way, degrees; tiles off], each able to stand `lives` of his whirl's whole shots.
+func _ring(places: Array, pace: float, lives: float) -> void:
+	var before := foes_.size()
+	for q in places:
+		_call(h.world + side.rotated(deg_to_rad(float(q[0]))) * float(q[1]), pace)
+	for m in foes_.slice(before):
+		m.max_life = maxf(1.0, h.avg_hit(2, 1.0) * lives)
+		m.life = m.max_life
+
+
+func _none_left() -> void:
+	for m in foes_:
+		if is_instance_valid(m) and not m.dead:
+			M._monsters.list.erase(m)
+			m.queue_free()
+	foes_ = []
+
+
+func _whirls(secs: float, after: float, goes := Vector2.ZERO) -> void:
+	h.aim_hold.start(side, "test")
+	await _play(secs, func(t: float) -> void:
+		h.auto_dir = goes if t > 0.7 and t < secs - 0.4 else Vector2.ZERO)
+	h.aim_hold.let_go()
+	h.auto_dir = Vector2.ZERO
+	await _play(after)
+	h.aim_hold.clear()
+	_clear_waits()
+
+
+func _all(tell: Callable) -> void:
+	preload("res://scripts/hud.gd").FILM_CLEAR = true
+	var room: Vector2 = h.world
+	h._turn(side)
+	tell.call("begin: he stands, draws, whirls the one wand")
+	await _play(2.6)
+	tell.call("walks")
+	await _goes(Vector2(0.9, 0.45).normalized() * 0.24, 1.3)
+	tell.call("runs")
+	await _goes(Vector2(-1.0, 0.25).normalized(), 0.6)
+	await _goes(Vector2(-0.1, -1.0).normalized(), 0.35)
+	await _back(room, 1.0)
+	_ring([[-8, 4.6], [55, 4.4], [130, 5.0], [200, 4.8], [-70, 4.6], [22, 6.2], [-38, 6.4]], 0.75, 0.1)
+	h._turn(side)
+	await _play(0.25)
+	tell.call("six shots, and the reload")
+	await _play(5.75, func(_t: float) -> void:
+		var go: bool = h.kit.reload_t <= 0.0 and h.kit.reloads == 0
+		if go:
+			_to_near()
+		h.auto_attack = go)
+	h.auto_attack = false
+	_none_left()
+	_wave([[4.0, 0.0], [4.6, 0.6], [5.2, -0.5], [5.8, 0.2]], 1.2)
+	h._turn(side)
+	tell.call("the Fan")
+	await _play(1.75, func(t: float) -> void:
+		var m = _nearest()
+		h.touch_aim = {} if m == null else {1: m.world}
+		h.auto_whirl = t > 0.15 and t < 0.3)
+	h.auto_whirl = false
+	h.touch_aim = {}
+	_clear_waits()
+	_none_left()
+	tell.call("the roll")
+	h.auto_roll = h.world + side.rotated(deg_to_rad(62)) * 3.0
+	await _play(0.75)
+	h._turn(side)
+	await _play(0.35)
+	h.kit.full_again()
+	h.kit.reload_t = 0.0
+	await _play(0.45)
+	tell.call("struck, from before and from behind")
+	h.kit.rocked(false)
+	h._flash = 0.12
+	h.sfx.play("hurt", -4.0)
+	await _play(0.6)
+	h.kit.rocked(true)
+	h._flash = 0.12
+	h.sfx.play("hurt", -4.0)
+	await _play(0.7)
+	_ring([[-20, 3.6], [105, 3.9], [225, 3.7]], 0.4, 2.6)
+	await _play(0.2)
+	tell.call("the whirl, among three")
+	await _whirls(2.5, 1.15)
+	_none_left()
+	_ring([[0, 4.0], [45, 4.7], [90, 3.7], [135, 4.6], [180, 3.9], [225, 4.8], [270, 3.8], [315, 4.6]], 0.4, 1.9)
+	await _play(0.3)
+	tell.call("the whirl, among eight")
+	await _whirls(3.3, 1.35, Vector2(-0.12, -0.2))
+	_none_left()
+	h._turn(side)
+	await _play(0.35)
+	tell.call("his fall")
+	h.sfx.voice(h.cls, "death")
+	h.sfx.play_new("death", -2.0)
+	h.stays_down = true
+	h.alive = false
+	h._down_for = 0.0
+	await _play(3.1)
+	tell.call("end")
+	print("SOUNDS ", JSON.stringify(h.sfx.told))
+	h.sfx.told = null
+	h.alive = true
 	M.get_tree().process_frame.disconnect(_still)

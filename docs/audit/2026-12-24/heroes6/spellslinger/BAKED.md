@@ -1,7 +1,7 @@
 # The Gunslinger, baked: what is where
 
-He is December's figure (docs/mockups/heroes6_idles/spellslinger_idle.ts at 49fc64c6c), by its own painter: src/art/heroes6/spellslinger.ts and spellslinger_moves.ts.
-Files, all in `godot/assets/heroes/`: `spellslinger_anew.json` and `spellslinger_anew-<pack>-<side>.png` (48), one byte a dot; `spellslinger_anew_fx.png`, `.json`; `spellslinger_anew_wands.png`, `_large.png` (four pairs).
+He is December's figure (docs/mockups/heroes6_idles/spellslinger_idle.ts at 49fc64c6c), by its own painter: src/art/heroes6/spellslinger.ts and spellslinger_moves.ts; what December had not is in spellslinger_more.ts, the same bones, cloth and light.
+Files, all in `godot/assets/heroes/`: `spellslinger_anew.json` and `spellslinger_anew-<pack>-<side>.png` (89), one byte a dot; `spellslinger_anew_fx.png`, `.json`; `spellslinger_anew_wands.png`, `_large.png` (four pairs).
 Sides, in the keys' order: 0 front, 1 back, 2 toward, 3 frontL, 4 sideL, 5 backL, 6 away, 7 side. Always turned, never flipped.
 
 | list | pictures | a second | seconds | the blow in picture | tiles a round | wand |
@@ -13,6 +13,15 @@ Sides, in the keys' order: 0 front, 1 back, 2 toward, 3 frontL, 4 sideL, 5 backL
 | tap2 | 38 | 30 | 1.27 | 10 |  | r |
 | tap3 | 38 | 30 | 1.27 | 10 |  | l |
 | reload | 66 | 30 | 2.20 | 45 |  | both |
+| hold | 8 | 30 | 0.27 |  |  | r |
+| hold_on | 18 | 30 | 0.60, round | every third |  | r |
+| hold_end | 20 | 30 | 0.67 |  |  | r |
+| roll | 13 | 30 | 0.43 |  |  | r |
+| struck_f, struck_b | 20 each | 30 | 0.67 |  |  | r |
+| big_in | 10 | 30 | 0.33 |  |  | both |
+| big_on | 24 | 60 | 0.40, round |  |  | both |
+| big_end | 34 | 30 | 1.13 |  |  | both |
+| fall | 61 | 24 | 2.54, the last stays |  |  | r |
 | reload_run | 55 | 30 | 1.83 | 45 |  | both |
 
 - stand, glide, run, reload (its first 58 pictures) and tap1 (its first 15) are December's, picture for picture. tap2 and tap3 are the same shot by the right and the left hand while the other comes down.
@@ -21,4 +30,6 @@ Sides, in the keys' order: 0 front, 1 back, 2 toward, 3 frontL, 4 sideL, 5 backL
 - Not in his pictures, laid by the game: the bullet (`shot_<angle>_<0-2>`), its burst (`strike_<angle>_<0-4>`), the ring on the floor (`sparks_<0-8>`, 2.5 tiles). All three by his own painter, drawn at half size (k 0.5).
 - THE DRUM over his head: `cyl_<6 or 7>_0_<0-9>`, a loaded chamber `lit_0` (of seven: `lit7_0`). HIS numbers RING and LEANS in heroes/spellslinger_look.gd are CYL's in spellslinger_fx.ts.
 - `inks` hold clearness too (his edge, the soft glow round a light). `wands`: the numbers of the bone and the light, and the four pairs' colours.
-- big_in, big_on, big_end are LENT till his whirl is drawn: the glide's pictures held and turned round. hold, roll, struck and fall are not there yet: the nearest list is played.
+- big_on is one set of pictures for all sides, taken up at the picture that looks the way he looks. In big_end he stands from its first picture; only the coat goes on.
+- The whirl's shots, laid by the game: the flash (`flash<0 or 1>_<angle>_<0-2>`), the line to whom it meets (`dash_<angle x 10>_<0-2>`, piece after piece), and from the third turn on what hangs of the flash (`spent_<angle>_<0-4>`).
+- struck_f: the blow came from before him; struck_b: from behind.

@@ -1,5 +1,5 @@
 ## THE GUNSLINGER'S LOOK. With his own bake (six_fx.gd): his shot from the light of the wand that fired, its flash and its smoke, what it does where it
-## strikes; the ring of sparks as he is loaded; the Dance's long streaks and the light his two wands tear round him;
+## strikes; the ring of sparks as he is loaded; the whirl's flashes, its lines and what hangs of them;
 ## and over his head, in the dungeon always, THE CYLINDER of a revolver, a loaded chamber alight for every shot he has left.
 ## Without it a stand-in: bolts.
 extends "res://scripts/heroes/six_look.gd"
@@ -11,11 +11,6 @@ var art = null
 var brief: Array = []
 var _seen := {}
 var _hand := 0
-## (the light of the whirl: how much of it there is, 0 to 1, and where his right wand pointed last, on the floor)
-var _wheel := 0.0
-var _wheel_at := 0.0
-## (his stop: how long till both wands smoke, once his arms are crossed)
-var _smoke_in := -1.0
 
 # --- the cylinder ---
 ## (how far it leans back, degrees; how far its chambers lie from its middle: spellslinger_fx.ts CYL)
@@ -83,8 +78,6 @@ func told(e: Dictionary, fx) -> void:
 			"ssFan":
 				_fan = lit
 				_fan_t = 0.0
-			"ssStop":
-				_smoke_in = 0.16
 		return
 	match str(e["t"]):
 		"ssNova":
@@ -132,22 +125,37 @@ func _process(dt: float) -> void:
 			tip = o - Vector2(0, HIGH)
 		p["off"] = tip - o
 		if int(p["skill"]) == 2:
-			# (straight out from the bowl that points there now, to whom it hits; the streak's own painting holds the wand's light, the line and what is left of it)
-			var way := Vector2(p["vx"], p["vy"]).normalized()
-			tip = at(kit.h.world + way * BOWL, BOWL_UP)
-			var out := scr(way)
-			var foe = _struck_by(way)
-			var long: float = (at(foe.world, BOWL_UP) - tip).dot(out) if foe != null else 300.0
-			_put("streak_%d" % Pieces.angle(out, 15), 3, tip, str(p["element"]), 15.0, {"way": out, "far": maxf(24.0, long)})
-		else:
+			_whirl_shot(p)
+		elif int(p["skill"]) != 0:
 			# (a tap's own flash and its smoke are painted in his pictures)
-			if int(p["skill"]) != 0:
-				_put("flash_%d" % Pieces.angle(u, 15), 3, tip, str(p["element"]), 20.0)
+			_flash(tip, u, str(p["element"]))
 
 
-## (how far from him on the floor the bowls go round in the whirl, tiles, and how high: spellslinger_fx.ts WHEEL)
-const BOWL := 1.08
-const BOWL_UP := 49.5
+func _flash(tip: Vector2, u: Vector2, el: String) -> void:
+	_turn = 1 - _turn
+	_put("flash%d_%d" % [_turn, Pieces.angle(u, 15)], 3, tip, el, 24.0, {"k": 0.5})
+
+
+var _turn := 0
+## (from which second of the whirl on its flashes stay hanging where they went off: its third turn)
+const HANGS := 0.8
+
+
+## A SHOT OF THE WHIRL: it goes off at the light of the wand that points there now, a flash and a line as quick as sight to whom it meets; and from the third turn on what is left of the flash
+## hangs in the air where it was, breaking up, so that he stands in a wheel of light broken into shots.
+func _whirl_shot(p: Dictionary) -> void:
+	var foot := foot_now()
+	var way := Vector2(p["vx"], p["vy"]).normalized()
+	var q: Vector2 = kit.tip2() if int(p.get("arm", 0)) == 1 else kit.tip()
+	var tip := foot + (q if q != Vector2.INF else scr(way) * 60.0 - Vector2(0, HIGH))
+	var foe = _struck_by(way)
+	var to := at(foe.world) - Vector2(0, HIGH) if foe != null else tip + scr(way) * 130.0 + Vector2(0, 11)
+	var u := (to - tip).normalized()
+	var el := str(p["element"])
+	_flash(tip, scr(way), el)
+	_put("dash", 3, tip, el, 24.0, {"far": foe == null, "to": to if to.distance_to(tip) > 12.0 else tip + u * 12.0})
+	if kit.h.big.t - kit._secs("big_in") > HANGS:
+		_put("spent_%d" % Pieces.angle(scr(way), 15), 5, tip, el, 13.0, {"k": 0.5, "t": -0.11})
 
 
 ## Whom a shot of the whirl that goes `way` meets first, or null.
@@ -169,37 +177,39 @@ func floor_things() -> void:
 	for b in brief:
 		if b["floor"]:
 			_one(self, b)
-	_wheel_light(self, "wheelb")
 
 
-## The light his wands tear round him: what lies behind him under everybody, what lies before him over them.
-func _wheel_light(c: CanvasItem, half: String) -> void:
-	if _wheel > 0.0:
-		# (from the very picture he is shown in)
-		if kit.holding() and str(kit._shown[0]) == "big_on":
-			_wheel_at = kit.SIDE_WAY[kit.h._side] * TAU / 8.0 - int(kit._shown[1]) * TAU / 24.0 + PI / 2.0
-		var deg := posmod(roundi(-rad_to_deg(_wheel_at) / 15.0) * 15 - 45, 360)
-		art.put(c, "%s_%d" % [half, deg], at(kit.h.world, kit.h._lift + BOWL_UP), _el(2), _wheel, 0.5)
+## (how many dots of the picture a length of his is along the way `u`: the floor is seen half as deep as it is wide)
+static func long_of(u: Vector2) -> float:
+	return 1.1547 / sqrt(u.x * u.x + 4.0 * u.y * u.y)
 
 
 func _one(c: CanvasItem, b: Dictionary) -> void:
-	var n := "%s_%d" % [b["n"], int(float(b["t"]) * float(b["fps"]))]
-	if not b.has("way"):
-		art.put(c, n, b["o"], b["el"], 1.0, float(b["k"]))
+	var i := int(float(b["t"]) * float(b["fps"]))
+	if not b.has("to"):
+		art.put(c, "%s_%d" % [b["n"], i], b["o"], b["el"], 1.0, float(b["k"]))
 		return
-	# (a streak: painted every 15 degrees, and turned the little that is left, so that it lies on its line; shortened to where it struck, its bright end kept)
-	var way: Vector2 = b["way"]
-	var painted := Vector2.from_angle(-deg_to_rad(float(str(b["n"]).get_slice("_", 1))))
-	var q: float = minf(1.0, float(b["far"]) / 300.0)
-	c.draw_set_transform_matrix(Transform2D(way.angle(), b["o"]) * Transform2D(0.0, Vector2(q, 0.65), 0.0, Vector2.ZERO) * Transform2D(-painted.angle(), Vector2.ZERO))
-	art.put(c, n, Vector2.ZERO, b["el"])
-	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# (a line of the whirl: piece after piece from the wand to whom it strikes, whole, torn, shreds; what is nearest the wand goes first)
+	var a: Vector2 = b["o"]
+	var d: Vector2 = (b["to"] as Vector2) - a
+	var u := d.normalized()
+	var n := "dash_%d_" % (posmod(roundi(rad_to_deg(atan2(-u.y, u.x)) / 7.5), 48) * 75)
+	var step := 11.4 * long_of(u)
+	var many := maxi(1, roundi(d.length() / step))
+	for k in range(i, many):
+		if i > 0 and (k * 7 + int(a.x)) % 4 == 0:
+			continue
+		if i == 0: # (whole and thick only at its head; torn where it left the wand, and torn again at the end when it met nobody)
+			var on := float(k) / many
+			var torn: bool = on < 0.4 or (b.get("far", false) and on > 0.75)
+			art.put(c, n + ("1" if torn else "0"), a + d * on, b["el"], 1.0, 0.5)
+			continue
+		art.put(c, n + str(mini(2, i + (1 if i > 0 and k * 2 < many else 0))), a + d * (float(k) / many), b["el"], 1.0, 0.5)
 
 
 func air_things(c: CanvasItem) -> void:
 	if not mine():
 		return
-	_wheel_light(c, "wheelf")
 	for b in brief:
 		if not b["floor"] and float(b["t"]) >= 0.0:
 			_one(c, b)
@@ -223,16 +233,6 @@ func shot(c: CanvasItem, p: Dictionary) -> void:
 func _turns(dt: float) -> void:
 	if kit == null or not is_instance_valid(kit.h):
 		return
-	var on: bool = mine() and kit.holding() and kit.h.big.t > kit._secs("big_in") and not kit.h.has("ssring")
-	if _smoke_in > 0.0:
-		_smoke_in -= dt
-		if _smoke_in <= 0.0 and kit.tip() != Vector2.INF:
-			# (thin, the one a little after the other, or they would be two horns over his hat)
-			_put("smoke_0", 8, foot_now() + kit.tip() - Vector2(0, 3), "", 9.0, {"k": 0.5})
-			if kit.tip2() != Vector2.INF:
-				_put("smoke_1", 8, foot_now() + kit.tip2() - Vector2(0, 3), "", 9.0, {"k": 0.5, "t": -0.3})
-	_wheel = minf(1.0, _wheel + dt * 9.0) if on else maxf(0.0, _wheel - dt * 9.0)
-	_wheel_at = kit.whirling + PI / 2.0 if on else _wheel_at - TAU * 2.5 * dt
 	var most: int = kit.most()
 	var loading: bool = kit.reload_t > 0.0
 	var whirls: bool = kit.holding()

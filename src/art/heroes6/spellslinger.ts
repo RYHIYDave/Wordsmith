@@ -8,7 +8,7 @@ import { FRIEND_RIM } from '../hero3_knight';
 import { HEAD_B } from '../moves3';
 import { CANVAS3 } from '../skin';
 import { add, buildOf, cross, lerp3, mul, norm, solve, standing, sub } from '../skeleton';
-import type { Bones, Build, Posed, Shape, V3 } from '../skeleton';
+import type { Bones, Build, Posed, Shape, Skeleton, V3 } from '../skeleton';
 import { Sculpt, draw, onBall, onCone } from '../../dev/sculpt';
 import type { Cone, Drawn, Ell, Hit } from '../../dev/sculpt';
 import { faceAt, faceMarks, farSide, limbFrame, manBody, manHead, onHead, shadeOf, tailorFor } from '../../dev/sculpt_classes';
@@ -202,6 +202,7 @@ export function finish(c: Ctx): { d: Drawn; glows: [number, number][] } {
       return was ? was(h) : null;
     };
   });
+  if (MEASURED.on) return { d: null as unknown as Drawn, glows: [] };
   const d = draw(c.sc, c.w.view, CV.ax, CV.ay, CV, undefined, FRIEND_RIM);
   {
     const skins = new Set([SKIN_M, SKIN_FAIR, SKIN_TAN, SKIN_BROWN, SKIN_DEEP, SKIN_RUDDY].flat().map((x) => x.toLowerCase()));
@@ -504,9 +505,29 @@ function tails(c: Ctx, mat: number, len: number, flare: number, gap: number, n =
     const near = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
     if (near < gap) continue;
     const dir = norm(add(mul(fw0, Math.cos(a) * rx), mul(sd0, Math.sin(a) * ry)));
-    const top = add(beltC, add(mul(fw0, Math.cos(a) * rx), mul(sd0, Math.sin(a) * ry)));
+    let top = add(beltC, add(mul(fw0, Math.cos(a) * rx), mul(sd0, Math.sin(a) * ry)));
     let foot = add(top, add(mul(DOWN, len), add(mul(dir, flare), mul(sway, Math.max(0, -Math.cos(a)) + 0.4))));
     foot = add(foot, mul(dir, legPush(c, beltC, top, foot, dir)));
+    // (THE WHIRL: heavy cloth thrown out by the turn: every panel stands out from his hips as long as it is, its hem a little under the belt and behind the way he turns, no two just alike)
+    if (SPUN && SPUN.k > 0) {
+      const e = (SPUN.k * (80 + 5 * Math.sin(i * 2.4)) * Math.PI) / 180, out = swung(dir, -SPUN.lag * (0.85 + 0.2 * Math.abs(Math.sin(i * 1.7)))), far = Math.hypot(...sub(foot, top));
+      const flat = add(top, add(mul(norm(add(mul(dir, 0.45), mul(out, 0.55))), far * Math.sin(e)), [0, 0, -far * Math.cos(e)]));
+      foot = SPUN.k > 0.35 ? flat : lerp3(foot, flat, SPUN.k / 0.35);
+    }
+    // (SITTING: what would hang through the floor lies on it, spread round behind and beside him, clear of his legs)
+    if (LIES > 0) {
+      const fwd = Math.cos(a), way = fwd > -0.2 ? norm(add(mul(sd0, Math.sign(Math.sin(a))), mul(fw0, -0.25 + 0.3 * fwd))) : dir, drop = Math.max(0, top[2] - 0.7), far = len * (fwd > -0.2 ? 0.72 : 0.86);
+      const flat = add(top, add(mul(way, Math.sqrt(Math.max(1, far * far - Math.min(far * 0.95, drop) ** 2))), [0, 0, -Math.min(far * 0.95, drop)]));
+      foot = lerp3(foot, flat, LIES);
+    }
+    // (ROLLING: it goes over with him, wrapped round his tucked legs, and never under the floor)
+    if (WRAP > 0) {
+      const [hf, hl, hu] = s.hips, own = add(mul(hf, Math.cos(a)), mul(hl, Math.sin(a))), t2 = add(beltC, add(mul(hf, Math.cos(a) * rx), mul(hl, Math.sin(a) * ry)));
+      const f2 = add(t2, add(mul(hu, -len * 0.56), mul(own, 5.5)));
+      top = lerp3(top, t2, WRAP);
+      foot = lerp3(foot, f2, WRAP);
+      if (foot[2] < 1) foot = [foot[0], foot[1], 1];
+    }
     panels.push({ i, top, foot, dir });
   }
   panels.forEach(({ i, top, foot, dir }, k) => {
@@ -515,7 +536,7 @@ function tails(c: Ctx, mat: number, len: number, flare: number, gap: number, n =
     const nn = norm(cross(along, tg));
     // (a coat blown out does not part into strips: each panel is as wide at its hem as it must be to meet its neighbours)
     let wide = 2.3;
-    for (const o of [panels[k - 1], panels[k + 1]]) if (o && Math.abs(o.i - i) === 1) wide = Math.max(wide, Math.min(4.6, 0.62 * Math.hypot(...sub(o.foot, foot))));
+    for (const o of [panels[k - 1], panels[k + 1]]) if (o && Math.abs(o.i - i) === 1) wide = Math.max(wide, Math.min(SPUN ? 4.6 + 3.6 * SPUN.k : 4.6, (SPUN ? 0.62 - 0.1 * SPUN.k : 0.62) * Math.hypot(...sub(o.foot, foot))));
     c.sc.box(mat, i % 2 ? 'skirt' : 'skirt2', lerp3(top, foot, 0.5), [mul(along, Math.hypot(...sub(foot, top)) * 0.5), mul(tg, wide), mul(nn, 0.45)], 0.3, 0.8, { tag: 'panel' });
   });
 }
@@ -758,7 +779,7 @@ function mantle(c: Ctx, ramp: Ramp, len: number, trim: boolean, runes = 0, open 
         const ax = norm(sub(dr.b, dr.a));
         return dot3(sub(h.p, dr.b), ax) > -1.1 ? CYAN[h.x % 2 === 0 ? 4 : 3] : null;
       }
-      return h.p[2] < (MANTLE_YOKE.on && len > MANTLE_YOKE.len ? add(top, mul(c.u, -MANTLE_YOKE.len))[2] : hemZ) + 1.1 ? CYAN[h.x % 2 === 0 ? 4 : 3] : null;
+      return h.p[2] < (MANTLE_YOKE.on && len > MANTLE_YOKE.len ? add(top, mul(c.u, -MANTLE_YOKE.len))[2] : SPUN ? hemZ2 : hemZ) + 1.1 ? CYAN[h.x % 2 === 0 ? 4 : 3] : null;
     },
     runes > 0 ? (h) => (runeAt(h.x, h.y, runes, 3) ? CYAN[3] : null) : () => null,
     stars ? (h) => ((h.x * 7 + h.y * 11) % 23 === 0 ? CYAN[4] : (h.x * 5 + h.y * 3) % 19 === 0 ? CYAN[2] : null) : () => null,
@@ -768,9 +789,9 @@ function mantle(c: Ctx, ramp: Ramp, len: number, trim: boolean, runes = 0, open 
   // under its edge and never through its face; his word of 18 Dec: “His arms are clipping through his smock.  Easy catch you
   // should’ve made”)
   const yk = MANTLE_YOKE.on && len > MANTLE_YOKE.len;
-  const foot2 = yk ? add(top, mul(c.u, -MANTLE_YOKE.len)) : foot;
+  const foot2 = yk ? add(top, mul(c.u, -MANTLE_YOKE.len)) : SPUN ? add(top, mul(c.u, -len * (1 - 0.3 * SPUN.k))) : foot;
   const hemZ2 = foot2[2];
-  c.sc.cone(mm, 'mantle', top, foot2, c.B.shoulderHalf * 0.7 + 1.4, yk ? c.B.shoulderHalf * MANTLE_YOKE.reach : c.B.shoulderHalf + 3.4, 1.0, { tag: 'mantle', cuts: [{ n: DOWN, o: -(hemZ2 + 0.3) }] });
+  c.sc.cone(mm, 'mantle', top, foot2, c.B.shoulderHalf * 0.7 + 1.4, yk ? c.B.shoulderHalf * MANTLE_YOKE.reach : c.B.shoulderHalf + 3.4 + (SPUN ? 2.6 * SPUN.k : 0), 1.0, { tag: 'mantle', cuts: [{ n: DOWN, o: -(hemZ2 + 0.3) }] });
   // THE CLOTH OVER EACH ARM RIDES WITH IT: a fold of the same cloth from over the top of the shoulder out along the upper arm,
   // wider than the arm and its sleeve, joined into the rest of the smock; it ends across the arm, and the forearm comes out
   // from under its hem. At rest it lies inside the smock's own fall (unseen); lifted, the cloth goes up with the arm. (A piece of
@@ -852,6 +873,28 @@ function droopTash(c: Ctx, ramp: Ramp): void {
   }
 }
 
+/** Whether he is seen from straight before him (the one side December never drew his face from). */
+const ahead = (): boolean => Math.abs(((((SIDE.deg + 45) % 360) + 540) % 360) - 180) < 14;
+/** (where his moustache's two ends begin and end, told by the painter for `chinOn`) */
+let TASH: V3[] = [];
+/** HIS CHIN, seen from straight before him, drawn dot by dot: his moustache closed across under the nose, and between its two ends, joined to it with no dark between, his own skin in its shade,
+ * narrowing to the throat; else his dark shirt stood there, and it read as an open mouth. Only where nothing is held before it. */
+function chinOn(d: Drawn, at: readonly (readonly [number, number])[]): void {
+  const W = CV.w, px = d.px.d, [bl, br, el, er] = at, top = Math.round((bl[1] + br[1]) / 2), end = Math.round((el[1] + er[1]) / 2), hair = LOOK.hair.map((c) => c.toLowerCase()), INKED = '#0e0c24';
+  const of = (x: number, y: number): string => toHex([px[(y * W + x) * 4], px[(y * W + x) * 4 + 1], px[(y * W + x) * 4 + 2]]), own = [...hair, ...LOOK.skin, INKED, ...rampOf(LOOK.shirt), ...rampOf(LOOK.cape), ...CYAN].map((c) => c.toLowerCase());
+  const put = (x: number, y: number, c: string): void => { const k = (y * W + x) * 4; if (px[k + 3] === 255 && own.includes(of(x, y))) px.set([...hex(c), 255], k); };
+  for (let y = top; y <= end + 2; y++) {
+    const u = (y - top) / Math.max(1, end - top), l = Math.round(bl[0] + (el[0] - bl[0]) * Math.min(1, u)), r = Math.round(br[0] + (er[0] - br[0]) * Math.min(1, u)), [a, b] = l < r ? [l, r] : [r, l];
+    for (let x = a; x <= b; x++) {
+      const edge = x === a || x === b;
+      if (y === top) put(x, y, LOOK.hair[edge ? 2 : 4]);
+      else if (y <= end) put(x, y, edge ? LOOK.hair[x === a ? 4 : 2] : LOOK.skin[Math.max(1, (u < 0.5 ? 3 : u < 0.85 ? 2 : 1) - (x > (a + b) / 2 + 0.5 ? 1 : 0))]);
+      else if (y === end + 1) put(x, y, edge ? INKED : rampOf('#6a6876')[x > (a + b) / 2 ? 1 : 2]);
+      else if (!edge) put(x, y, INKED);
+    }
+  }
+}
+
 /** Marks on the face, asked of each point by where it is on the head. */
 type FaceMark = (on: V3, h: Hit) => string | null;
 
@@ -882,9 +925,19 @@ export const BONE_WAND: WandLook = { barrel: IVORY, grip: rampOf('#c8bc98'), rin
 /** The runes' turn round each muzzle (radians), set for the frame being drawn. */
 export const ANIM = { orbit: 0 };
 
+/** (whether he is only measured) */
+const MEASURED = { on: false };
 /** (asked by the bake: the stuffs of his two wands, bone and light; where both lights are) */
 export const WAND_MATS: { bone: number[]; light: number[] } = { bone: [], light: [] };
 let TIPS: [V3, V3] = [[0, 0, 0], [0, 0, 0]];
+/** (the whirl: how hard his coat and his smock are thrown out, and how far behind him their hems are; null, as ever) */
+let SPUN: { k: number; lag: number } | null = null;
+/** (sitting: how far his coat lies on the floor round him) */
+let LIES = 0;
+/** (rolling: how far it goes over with him) */
+let WRAP = 0;
+/** (a way on the floor turned `deg` to his left) */
+const swung = (v: V3, deg: number): V3 => { const a = (deg * Math.PI) / 180; return [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a), v[2]]; };
 /** Lights of the moment (sparks, a trail, a flash): where, how wide and how strong their halo is. */
 export let FXG: [V3, number, number][] = [];
 
@@ -1000,10 +1053,22 @@ export interface Moment {
   orbit: number;
   /** How far the near wand may turn off its forearm this frame (degrees). */
   capR?: number;
+  /** ... and the far one (62, but in the roll) */
+  capL?: number;
   /** The right fist rolled round its wand by the wrist (degrees), where it would else be seen end-on. */
   rollR?: number;
   /** The left fist rolled round its wand by the wrist (degrees), the same way (the reload's alone). */
   rollL?: number;
+  /** (the whirl's, and none of December's) How far he has turned to his left since the picture's side, degrees; how hard his turning throws his coat and his smock out flat, 0 to 1, and how
+   * far their hems are behind him in it, degrees (ahead of him, once he has stopped); his hat pushed over his eyes, degrees more; how much of his lights is left. */
+  turn?: number;
+  spun?: { k: number; lag: number };
+  hat?: number;
+  /** how far his coat's tails lie on the floor round him, 0 to 1 (sitting) */
+  lies?: number;
+  /** how far his coat goes over with him, wrapped round his legs, 0 to 1 (rolling) */
+  wrap?: number;
+  dim?: number;
   /** Lights of the moment, drawn once the figure is (with the hands and the wands' tips). */
   fx?: (c: Ctx, at: { hl: Hand; hr: Hand; tipL: V3; tipR: V3 }) => void;
 }
@@ -1155,6 +1220,9 @@ function gunHand(c: Ctx, side: 'L' | 'R', skinM: number, aimIn: V3, look: WandLo
 export function duelist(m: Moment): Made {
   ANIM.orbit = m.orbit;
   FXG = [];
+  LIES = m.lies ?? 0;
+  WRAP = m.wrap ?? 0;
+  SPUN = m.spun && m.spun.k > 0 ? m.spun : null;
   WAND_MATS.bone = [];
   WAND_MATS.light = [];
   const c = begin({
@@ -1195,7 +1263,7 @@ export function duelist(m: Moment): Made {
   amulet(c, LOOK.amuletR, 'crescent', SILVER, 3.6, 0.2);
   const skin = c.m.skin;
   const fore = (side: 'L' | 'R'): V3 => norm(sub(side === 'L' ? c.w.s.handL : c.w.s.handR, side === 'L' ? c.w.s.elbowL : c.w.s.elbowR));
-  const aimL = wristCap(fore('L'), m.aimL(c, fore('L')), 62);
+  const aimL = wristCap(fore('L'), m.aimL(c, fore('L')), m.capL ?? 62);
   const gl = gunHand(c, 'L', skin, aimL, LOOK.wand, 'wand', duster, m.rollL ?? 0);
   const hl = gl.hd;
   const tipL = gl.tip;
@@ -1210,7 +1278,8 @@ export function duelist(m: Moment): Made {
   CLIPS.push(clipsOf(c, [[hl.c, tipL], [hr.c, tipR]]));
   hairShort(c, LOOK.hair, 0.6);
   droopTash(c, LOOK.hair);
-  cowHat(c, LOOK.hat);
+  cowHat(c, m.hat ? { ...LOOK.hat, tilt: (LOOK.hat.tilt ?? 16) + m.hat, at: 0.56 - 0.4 * Math.min(1, m.hat / 26) } : LOOK.hat);
+  if (ahead()) TASH = [c.hat(0.9, 0.5, -0.46), c.hat(0.9, -0.5, -0.46), c.hat(0.8, 0.56, -1.2), c.hat(0.8, -0.56, -1.2)].map((q) => c.sc.at(q));
   if (m.fx) m.fx(c, { hl, hr, tipL, tipR });
   const out = finish(c);
   FXG = FXG.map(([p, r, a]) => [c.sc.at(p), r, a]);
@@ -1317,14 +1386,27 @@ export type Halo = readonly [number, number, number, number];
 export interface SlPicture extends Made { halos: Halo[]; /** where the lights of his left and his right wand are on the picture */ tipL: [number, number]; tipR: [number, number]; bone: number[]; light: number[] }
 /** HIM AT A MOMENT, turned `deg` to his left, with no loose bits of a fist: December's film, picture for picture. */
 export function paintSl(m: Moment, deg: number): SlPicture {
-  SIDE.deg = deg;
+  SIDE.deg = deg + (m.turn ?? 0);
+  const dim = m.dim ?? 1;
   const f = duelist(m), halos: Halo[] = [
-    ...f.glows.map(([x, y]) => [x, y, 4.5, 0.55] as const),
+    ...f.glows.map(([x, y]) => [x, y, 4.5, 0.55 * dim] as const),
     ...FXG.filter((q) => q[1] > 0).map(([p, r, a]) => { const s = f.d.st.at(p); return [s[0], s[1], r, a] as const; }),
   ];
   const tip = (q: V3): [number, number] => { const s = f.d.st.at(q); return [s[0], s[1]]; };
   const out = { ...f, halos, tipL: tip(TIPS[0]), tipR: tip(TIPS[1]), ...WAND_MATS };
+  const chin = ahead() ? TASH.map(tip) : null;
   noLooseFist(f.d, m);
+  if (chin) chinOn(f.d, chin);
+  return out;
+}
+/** HIM MEASURED, not drawn (tools/heroes6_spellslinger_check.ts, _forward.ts, _force.ts): his joints, the ways his wands point, their ends, how far each wrist is turned, what lies in what. */
+export function measureSl(m: Moment): { s: Skeleton; aims: V3[]; tips: V3[]; wrists: number[]; clips: [string, number][] } {
+  SIDE.deg = 0;
+  MEASURED.on = true;
+  duelist(m);
+  MEASURED.on = false;
+  const out = { s: solve(SS_B, { ...standing(SS_B), ...m.pose } as Posed), aims: AIMS[AIMS.length - 1], tips: [...TIPS], wrists: WRISTS[WRISTS.length - 1].slice(0, 2), clips: CLIPS[CLIPS.length - 1] };
+  AIMS.length = WRISTS.length = CLIPS.length = 0;
   return out;
 }
 /** LIGHTS ALONE, by the same hand (a bullet on its way, its burst, the nova): `lay` lays sparks round the canvas's own point. */

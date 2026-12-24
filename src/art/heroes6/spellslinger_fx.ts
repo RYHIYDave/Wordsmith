@@ -151,7 +151,7 @@ export function wheel(deg: number, half: 'back' | 'front'): FxPicture {
 }
 
 /** THE DRUM'S STEEL, his own three tones (his hat's dark, the silver of his buckle), a dark for the holes, his friend's edge round it all. */
-const STEEL = { hole: '#0a080e', shade: '#24243a', mid: '#46465e', lit: '#7a7c94', pale: '#b4b6c8', ink: '#0e0c24', edge: '#22d0e06e' } as const;
+const STEEL = { hole: '#0a080e', shade: '#24243a', mid: '#46465e', lit: '#969ab2', pale: '#e6e8f0', ink: '#0e0c24', edge: '#22d0e06e' } as const;
 /** THE CYLINDER, the drum of a revolver, 28 dots across: its radius, how far its chambers lie from its middle, how long it is; how far it leans at each of its five steps of tipping open. */
 export const CYL = { R: 14, ring: 8.6, long: 15, tips: [12, 24, 35, 46, 54] } as const;
 /** A chamber's radius in a drum of `n`: as large as they fit. */
@@ -172,7 +172,7 @@ export function cylinder(n: number, turn: number, tip: number): FxPicture {
     if (d > 0) put(x, y, bite ? STEEL.ink : u < -5 ? STEEL.lit : u < 5 ? STEEL.mid : STEEL.shade);
     else {
       const lit = (-Math.sin(a * D) + Math.cos(a * D)) * 0.71;
-      put(x, y, r > R - 1.3 ? (lit > 0.25 ? STEEL.pale : lit > -0.45 ? STEEL.lit : STEEL.mid) : lit * r > -3 ? STEEL.lit : STEEL.mid);
+      put(x, y, r > R - 1.3 ? (lit > 0.1 ? STEEL.pale : lit > -0.45 ? STEEL.lit : STEEL.mid) : lit * r > -3 ? STEEL.lit : STEEL.mid);
       if (r < 1.9) put(x, y, r < 1 ? STEEL.pale : STEEL.shade);
     }
   }

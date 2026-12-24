@@ -97,14 +97,14 @@ const ELBOW_UP = elbowOf({ ...STAND, rhx: POINT_H[0], rhy: POINT_H[1], rhz: POIN
 
 const ELBOW_CROSS = elbowOf(STAND);
 
-const D2R = Math.PI / 180;
+export const D2R = Math.PI / 180;
 
 /**
  * A FOOT SET WHERE IT GRIPS: the ankle's place (as the bones take it: lfx, lfy, lfz) for a foot whose toe (or heel) is at
  * `at` on the floor, tipped `p` degrees (toes down +) and turned `tn` degrees. A foot that pivots or peels does it round the
  * point that stays on the floor, and that point does not slide (Movement 8).
  */
-function footAt(side: 1 | -1, on: 'toe' | 'heel', at: V3, p: number, tn: number): { x: number; y: number; z: number } {
+export function footAt(side: 1 | -1, on: 'toe' | 'heel', at: V3, p: number, tn: number): { x: number; y: number; z: number } {
   const v: V3 = on === 'toe' ? [SS_B.ball, 0, -SS_B.ankle] : [-SS_B.heel, 0, -SS_B.ankle];
   const ca = Math.cos(p * D2R);
   const sa = Math.sin(p * D2R);
@@ -114,7 +114,7 @@ function footAt(side: 1 | -1, on: 'toe' | 'heel', at: V3, p: number, tn: number)
 }
 
 /** Where a flat foot's toe (or heel) is, for an ankle set at x, y (as the bones take them) and turned `tn`. */
-function flatAt(side: 1 | -1, on: 'toe' | 'heel', x: number, y: number, tn: number): V3 {
+export function flatAt(side: 1 | -1, on: 'toe' | 'heel', x: number, y: number, tn: number): V3 {
   const d = on === 'toe' ? SS_B.ball : -SS_B.heel;
   return [x + d * Math.cos(tn * D2R), side * SS_B.stance + y + d * Math.sin(tn * D2R), 0];
 }
@@ -364,7 +364,7 @@ export function footBones(side: 1 | -1, f: Step): Partial<Bones> {
 /** Where a wand's tip is for a pose and the way it is asked to point (as duelist draws it: wandIn, its fist and its reach). */
 export function tipOf(pose: Partial<Bones>, right: boolean, aim: (c: Ctx, d: V3) => V3): V3 {
   const sh = solve(SS_B, { ...standing(SS_B), ...pose } as Posed);
-  const fr = { f: sh.chest[0], l: sh.chest[1], u: sh.chest[2] } as unknown as Ctx;
+  const fr = { f: sh.chest[0], l: sh.chest[1], u: sh.chest[2], w: { s: sh } } as unknown as Ctx;
   const hand = right ? sh.handR : sh.handL;
   const d = norm(sub(hand, right ? sh.elbowR : sh.elbowL));
   const a = wristCap(d, aim(fr, d), 62);

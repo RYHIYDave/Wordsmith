@@ -45,6 +45,7 @@ func _goes_on(dt: float) -> void:
 				now[m] = [m.world, (had[1] as Vector2).lerp(v if v.length() < 9.0 else Vector2.ZERO, minf(1.0, dt * 9.0))]
 		_seen_at = now
 	_hang(dt)
+	_feels(dt)
 	_stood = 0.0 if h.world.distance_to(_was) > 0.01 else _stood + dt
 	if dt > 0.0:
 		_pace = lerpf(_pace, h.world.distance_to(_was) / dt, minf(1.0, dt * 8.0))
@@ -236,6 +237,13 @@ const Bodies := ["Bleached Wands", "Horn Wands", "Hunting Wands"]
 ## (played as much quicker as the time there is asks for); on the run his legs run under it (reload_run). Slowed he glides; standing he begins his round anew each time he comes to rest.
 func own_picture(moving: bool) -> Array:
 	var L: Dictionary = h.art.lists
+	if _rocked >= 0.0:
+		if moving or not attack.is_empty() or reload_t > 0.0 or _rocked > _secs(_rocks) or h.big.active():
+			_rocked = -1.0
+		else:
+			_tail = {}
+			_stands = -1.0
+			return named(_rocks, _rocked)
 	if not attack.is_empty() and int(attack["skill"]) == 1:
 		var t: float = float(attack["age"]) - float(attack["wind"])
 		if t < 0.0:
@@ -271,6 +279,25 @@ func own_picture(moving: bool) -> Array:
 	if _stands < 0.0:
 		_stands = _clock
 	return named("stand", _clock - _stands, true)
+
+
+## STRUCK while he stands: he is rocked, forward or back by where it came from; any step or move cuts it.
+var _rocked := -1.0
+var _rocks := "struck_f"
+var _life_was := -1.0
+func rocked(behind: bool) -> void:
+	_rocks = "struck_b" if behind else "struck_f"
+	_rocked = 0.0
+
+
+func _feels(dt: float) -> void:
+	if _rocked >= 0.0:
+		_rocked += dt
+	var now: float = h.life
+	if _life_was >= 0.0 and now < _life_was - 0.5 and h.alive and attack.is_empty() and _way_of() < 0 and reload_t <= 0.0:
+		var m = near_to(h.world, 4.0, [], false)
+		rocked(m != null and (m.world - h.world).dot(h.face) < 0.0)
+	_life_was = now
 
 
 ## (how much of the sixth shot's kick is seen before the reload; under how many tiles a second he glides; how fast he goes, evened out; since when he stands; whether the ring that went
@@ -435,7 +462,7 @@ func dances(dt: float, way: Vector2, lead: Vector2) -> void:
 		# (nobody: they go out all round, first the one wand and then the other)
 		while _next_shot <= 0.0:
 			_next_shot += float(N["every"]) / h_pace()
-			_sends(now + (PI / 2.0 if danced % 2 == 0 else -PI / 2.0), float(r["count_dmg"]), int(r["count"]))
+			_sends(now + (PI / 2.0 if danced % 2 == 0 else -PI / 2.0), float(r["count_dmg"]), int(r["count"]), danced % 2)
 		return
 	_next_shot = maxf(_next_shot, 0.0)
 	var worth := _worth(near.size()) * float(r["count_dmg"])
@@ -447,12 +474,15 @@ func dances(dt: float, way: Vector2, lead: Vector2) -> void:
 				continue
 			# (did this wand go past it since the last moment?)
 			if fposmod(now + turned + (PI / 2.0 if arm == 0 else -PI / 2.0) - to, TAU) < turned:
-				_sends(to, worth, int(r["count"]))
+				_sends(to, worth, int(r["count"]), arm)
 
 
-func _sends(to: float, frac: float, count: int) -> void:
+## (`arm`: 0 his right wand, 1 his left: from whose light it is seen to go)
+func _sends(to: float, frac: float, count: int, arm := 0) -> void:
 	for k in count:
 		bullet(2, h.world, Vector2.from_angle(to + 0.12 * k), float(N["reach"]) + 1.5, frac, k, false)
+		if not shots.is_empty():
+			shots[-1]["arm"] = arm
 	danced += 1
 	if _drum <= 0.0:
 		_drum = 0.19
