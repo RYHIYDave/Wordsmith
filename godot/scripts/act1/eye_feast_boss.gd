@@ -340,6 +340,10 @@ func _goes(m, f, dt: float) -> void:
 			sfx.play(q[1], q[2])
 	_late = _late.filter(func(q): return q[0] > 0.0)
 	load("res://scripts/sfx.gd").softer = SOFTER if f.mode != "won" else {}
+	if load("res://scripts/hud.gd").filmed:
+		for q in a1.get("men", {}).values():
+			if is_instance_valid(q):
+				q.set_meta("own_ring", true)
 	var k: String = f.mv.get("k", "") if f.mode == "fight" else "-"
 	var t: float = f.mv.get("t", 0.0)
 	a1["glide"] = float(a1.get("glide", 0.0)) - dt
@@ -385,6 +389,10 @@ func died(m) -> void:
 	_late = []
 	load("res://scripts/sfx.gd").softer = {}
 	m.mgr.used["colossus_death"] = m.mgr.used.get("colossus_death", 0) + 1
+	# (whoever of the drowned still walks in him falls with him)
+	for q in a1.get("men", {}).values():
+		if is_instance_valid(q) and not q.dead:
+			q.hurt(q.life + 1.0)
 	Show.end(m, stone_of(m), f, was, m.mgr.hero)
 	Show.tells_end(m.mgr.sfx)
 	# (what he leaves lies on the island he hangs before, not where his eye was in him)

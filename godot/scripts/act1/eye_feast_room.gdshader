@@ -67,13 +67,13 @@ void fragment() {
 	float up = clamp(y / 230.0, 0.0, 1.0), glow = floor(beat * 5.0 + 0.5) / 5.0;
 	if (D.y > 250.0) c *= 0.55 + 0.2 * glow;
 	else {
-		if (D.y > 2.5) c *= vec3(0.62, 0.58, 0.66) + vec3(0.36, 0.16, 0.16) * glow;
+		if (D.y > 2.5) c *= vec3(0.78, 0.72, 0.80) + vec3(0.42, 0.20, 0.18) * glow;
 		else if (D.y > 1.5) {
-			c *= vec3(0.70, 0.60, 0.80) + vec3(0.95, 0.24, 0.30) * glow;
+			c *= vec3(0.86, 0.72, 0.92) + vec3(1.05, 0.28, 0.32) * glow;
 			float vein = abs(gn(vec2(x * 0.055 + 3.0, y * 0.06 - t * 0.12)) - 0.5);
 			c += vec3(0.30, 0.055, 0.085) * glow * (vein < 0.045 ? 1.0 : 0.32);
-		} else c *= vec3(0.60, 0.50, 0.68) + vec3(0.40, 0.22, 0.20) * glow;
-		c *= mix(0.72, 1.0, day);
+		} else c *= vec3(0.76, 0.64, 0.80) + vec3(0.46, 0.28, 0.24) * glow;
+		c *= mix(0.8, 1.0, day);
 		float B = bile + 0.6 * sin(x * 0.06 + t * 1.6) * cos(z * 0.07 - t) + swell * 2.4 * sin(x * 0.03 - t * 5.0) + ring * 9.0;
 		float L = lit(vec3(x, max(y, B), z));
 		if (y < B && D.y < 1.5) {
