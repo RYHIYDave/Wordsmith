@@ -71,8 +71,9 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	in_shade = Color(0.92, 0.94, 1.1)
 	in_light = in_shade
 	night_cast = Vector3(0.09, 0.11, 0.3)
-	deep_far = [0.5, Vector2(17, 186)]
-	deep_near = [0.26, Vector2(652, 580)]
+	# (whole pictures further on, 1536 x 768 each: the shader's remainder of a number under nought is not the same on every device, and its seam was seen)
+	deep_far = [0.5, Vector2(17 + 1536 * 4, 186 + 768 * 4)]
+	deep_near = [0.26, Vector2(652 + 1536 * 4, 580 + 768 * 4)]
 	dust = Color(0.6, 1.0, 1.0)
 	drips = 0.0
 	keep_by = 1400.0
