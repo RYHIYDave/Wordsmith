@@ -1309,9 +1309,6 @@ func _ready() -> void:
 	# (THE BOSSES' DEATHS SEEN WHOLE, monster.gd BOSS_DEATHS, on at 3: `--bossdeaths=0` for today's way, `1` (held back) or `2` (laid clear))
 	if _arg("bossdeaths") != "":
 		preload("res://scripts/monster.gd").BOSS_DEATHS = int(_arg("bossdeaths"))
-	# (THE TROLL CHIEFTAIN'S END, chief_anew.gd CHIEF_END: only with --chiefanew=1; `--chiefend=0`: turned to stone, as before)
-	if _arg("chiefend") != "":
-		preload("res://scripts/chief_anew.gd").CHIEF_END = _arg("chiefend") == "1"
 	# (THE KNIGHT-CAPTAIN IN A FRIEND'S CYAN, act3/quest1620.gd CAPTAIN_CYAN, on: `--captaincyan=0` for today's way)
 	if _arg("captaincyan") == "1":
 		preload("res://scripts/act3/quest1620.gd").CAPTAIN_CYAN = true

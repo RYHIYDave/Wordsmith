@@ -1,9 +1,11 @@
-## THE TROLL CHIEFTAIN'S END (CHIEF_ANEW and CHIEF_END, chief_anew.gd; painted: src/art/chief_anew_moves.ts END): a hill that got up lies down again, and is a hill.
+## THE TROLL CHIEFTAIN'S END (CHIEF_ANEW, chief_anew.gd; painted: src/art/chief_anew_moves.ts END): a hill that got up lies down again, and is a hill.
 ##   The last blow: two heavy steps back, his left hand to a pine to hold himself; it gives with a crack and comes down beside him. Where none stands that he can come to, it is
 ##     his own tree: stood on its roots, leaned on, broken (lists `endown`, `lainown`).
 ##   He sits, hard: the ground jumps once, the pot swings on its three trunks, skulls roll off their heaps.
 ##   He sinks forward on his fists, his antlers go into the ground, one long breath: his turf goes up and settles, seeds and leaves rise into the low sun and drift down.
 ##   Quiet. What he had rolls out at his side; a jay comes down on his antler; one deer of the herd lifts its head, and grazes on. He stays, in his own colours.
+##   FELLED WHILE HE ROLLS AS THE HILL he does not get up: he rolls out and comes to rest, the ground jumps, an arm and his head come out of the hill, and he sinks as above
+##     (list `endhill`).
 ## Whatever way he faced he ends so, painted from all eight sides; at a wall or in his camp he goes to where there is room behind him.
 ## warchief.gd makes it as he falls (died) and hands it every frame after (lying).
 extends RefCounted
@@ -38,7 +40,10 @@ var kept: Array = []
 var herd: Array = []
 var hero
 var look
-## (which of his two ends: "" the pine, "own" his own tree)
+## (rolling out: {v, far, gone, t, long, angle}; {} not, or no more)
+var rolls := {}
+const HILL_FROM := 2.2
+## (which of his ends: "" the pine, "own" his own tree, "hill" felled as he rolled)
 var which := "own"
 static var _at := {}
 static var _sheet: Texture2D = null
@@ -50,7 +55,7 @@ static func _toward(a: Vector2, b: Vector2) -> Vector2:
 	return eighth(a.rotated(clampf(a.angle_to(b), -PI / 4.0, PI / 4.0)))
 
 
-func _init(boss = null, fight = null) -> void:
+func _init(boss = null, fight = null, act := "") -> void:
 	if boss == null:
 		return
 	m = boss
@@ -66,21 +71,69 @@ func _init(boss = null, fight = null) -> void:
 		var at: Vector2 = m.world - m.face * 1.7
 		F.burst("tree", at)
 		F._lies(at, m.face.orthogonal(), hero)
-	F.s = {"ph": "", "t": 0.0, "hit": false, "last": 0.0}
+	var was: Dictionary = F.s
+	F.s = {"ph": "", "t": 0.0, "hit": false, "last": 0.0, "rolls": was.get("rolls")}
 	from = m.world
-	_where()
-	which = "own" if pine.is_empty() else ""
-	m._set_list("end" + which, true)
+	if act == "warchief:hill" and (str(was.get("ph", "")) == "roll" or (str(was.get("ph", "")) == "in" and float(was["t"]) > 0.44)):
+		_rolls_to_rest(was)
+	else:
+		_where()
+	which = "hill" if not rolls.is_empty() else ("own" if pine.is_empty() else "")
+	if rolls.is_empty():
+		m._set_list("end" + which, true)
+	else:
+		m._set_list("roll", true)
+		m._anim_t = float(rolls["angle"])
 	m.art.want("end" + which, m.art.side_of(m.face.x, m.face.y, true)[0])
+	var stays := "own" if which == "own" else ""
 	var mid := _toward(m.face, turned)
 	m.art.want("end" + which, m.art.side_of(mid.x, mid.y, true)[0])
 	m.art.want("end" + which, m.art.side_of(turned.x, turned.y, true)[0])
-	m.art.want("lain" + which, m.art.side_of(turned.x, turned.y, true)[0])
+	m.art.want("lain" + stays, m.art.side_of(turned.x, turned.y, true)[0])
 	if look != null and look.stands != null:
 		air = Air.new()
 		air.end = self
 		air.z_index = 51
 		look.stands.add_child(air)
+
+
+## Felled as he rolls: how far on he still goes the way he faces, slower and slower, till he lies: as far as there is room.
+func _rolls_to_rest(was: Dictionary) -> void:
+	turned = eighth(m.face)
+	var v: float = float(was.get("v", 0.0)) if str(was["ph"]) == "roll" else 0.0
+	var room := 0.0
+	while room < 3.0 and not F._hard(from + m.face * (room + 1.1)):
+		room += 0.1
+	var far: float = minf(minf(3.0, v * 0.35), room)
+	to = from + m.face * far
+	rolls = {"far": far, "long": 0.3 if far < 0.2 else clampf(2.0 * far / maxf(v, 1.0), 0.35, 0.95), "t": 0.0, "gone": float(was.get("gone", 0.0)), "angle": float(was.get("gone", 0.0)) / float(Fight.HILL["turn"]) * 14.0 / 24.0}
+
+
+## (true: he still rolls, or rocks back once)
+func _rolling(dt: float) -> bool:
+	if rolls.is_empty():
+		return false
+	var a: float = float(rolls["t"]) / float(rolls["long"])
+	rolls["t"] = float(rolls["t"]) + dt
+	var b: float = float(rolls["t"]) / float(rolls["long"])
+	var go := float(rolls["far"]) * (1.0 - (1.0 - minf(1.0, b)) ** 2.0)
+	m.world = from + m.face * go
+	m._place()
+	F._breaks(m.world, float(Fight.HILL["body"]))
+	if a < 1.0 and b >= 1.0:
+		F._hush_roll()
+	# (past his rest a little, and back)
+	var rock: float = 0.45 * sin(clampf((float(rolls["t"]) - float(rolls["long"])) / 0.3, 0.0, 1.0) * PI)
+	m._anim_t = fposmod((float(rolls["gone"]) + go + rock) / float(Fight.HILL["turn"]), 1.0) * 14.0 / 24.0
+	if fmod(float(rolls["t"]), 0.12) < dt and b < 1.0 and float(rolls["far"]) > 0.3:
+		F.burst("trail", m.world - m.face * 0.8)
+	if float(rolls["t"]) < float(rolls["long"]) + 0.3:
+		return true
+	rolls = {}
+	m.face = turned
+	m._set_list("endhill", true)
+	t = HILL_FROM
+	return false
 
 
 static func eighth(f: Vector2) -> Vector2:
@@ -189,15 +242,22 @@ func _kick(k: float) -> void:
 	hero.kick(k * clampf(1.4 - hero.world.distance_to(m.world) / 12.0, 0.0, 1.0))
 
 
-func tick(dt: float) -> void:
-	var t0 := t
-	t += dt
+func _what_flies(dt: float) -> void:
 	# (what flew and rolled as he fell goes on to its end)
 	for q in F.bursts:
 		q["t"] = float(q["t"]) + dt
 	F.bursts = F.bursts.filter(func(q): return float(q["t"]) < float(q["dur"]))
 	if F.over != null and is_instance_valid(F.over) and (not F.bursts.is_empty() or t < 9.0):
 		F.over.queue_redraw()
+
+
+func tick(dt: float) -> void:
+	if _rolling(dt):
+		_what_flies(dt)
+		return
+	var t0 := t
+	t += dt
+	_what_flies(dt)
 	if t0 < 0.7:
 		m.world = from.lerp(to, 0.42 * smoothstep(0.0, 1.0, clampf(t / 0.2, 0.0, 1.0)) + 0.58 * smoothstep(0.0, 1.0, clampf((t - 0.28) / 0.4, 0.0, 1.0)))
 		m._place()
@@ -225,7 +285,7 @@ func tick(dt: float) -> void:
 		F.burst("dust", m.world + turned * 1.2)
 		_kick(2.5)
 	if _past(AT["still"], t0):
-		m._set_list("lain" + which, true)
+		m._set_list("lain" + ("own" if which == "own" else ""), true)
 	_swing()
 	_roll(dt)
 	_herd(t0)
@@ -404,7 +464,7 @@ func _herd(t0: float) -> void:
 	var steps: Array = anew._movers["herd0"]["steps"]
 	if steps.size() < 2:
 		return
-	if t0 == 0.0 or anew.herd_led == false:
+	if anew.herd_led == false:
 		if t > 12.0:
 			return
 		anew.herd_led = true

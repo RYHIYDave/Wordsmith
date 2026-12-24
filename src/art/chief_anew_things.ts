@@ -16,7 +16,7 @@ export const HILL_R = 41;
 
 /** THE HILL. `roll`: how far it has rolled forward, degrees; `squash`: pressed down as he drops into it, 0 to 1; `out`: his head and hands coming out again. */
 export function hillSolid(roll: number, squash = 0): Solid7 {
-  const b = new Solid7(), M = mats(b, 0), R = HILL_R;
+  const b = new Solid7(), M = mats(b), R = HILL_R;
   const lump = (d: V3): number => 2.6 * Math.sin(d[0] * 4.1 + d[1] * 3.3) + 2.2 * Math.sin(d[2] * 4.7 - d[1] * 2.9 + 1.4) + 1.3 * Math.sin(d[0] * 7 + d[2] * 6);
   const on = (d: V3, off: number): V3 => mul(d, R + lump(d) + off);
   const dir = (lat: number, lon: number): V3 => [Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)];
@@ -90,7 +90,7 @@ export function pineInto(b: Solid7, M: Mats, base: V3, d0: V3, L = 118, shed = 0
 }
 const big = (b: Solid7): Solid7 => { for (const t of b.tris as unknown as { p: V3[] }[]) t.p = t.p.map((q) => mul(q, CK)); return b; };
 /** A pine broken off a little over the ground, `d` the way its crown is (his end); and the stump it leaves. */
-export function snappedPine(base: V3, d: V3, shed = 0): Solid7 { const b = new Solid7(); pineInto(b, mats(b, 0), base, d, 118, shed, true); return big(b); }
+export function snappedPine(base: V3, d: V3, shed = 0): Solid7 { const b = new Solid7(); pineInto(b, mats(b), base, d, 118, shed, true); return big(b); }
 export function pineStump(): Solid7 {
   const b = new Solid7(), bark = b.stuff({ ramp: ramp7('#271032', '#34163a', '#4a2242', '#6e3638', '#88482a', '#ad6132', '#d07c3c'), gain: 1.5, lift: 0.02 }), flesh = b.stuff({ ramp: ramp7('#5a2a3a', '#8a4a3c', '#b87848', '#dca860', '#f2cc84', '#fce4ac', '#fff6d8'), gain: 1.4, lift: 0.08 });
   b.loft('stump', bark, along([row([0, 0, 0], 8.5), row([0, 0, 3], 6.4), row([0, 0, 13], 5.4)], [1, 0, 0], 8), { cap: [true, true] });
@@ -99,9 +99,9 @@ export function pineStump(): Solid7 {
   return big(b);
 }
 /** The tree by itself in the air. */
-export function pineSolid(base: V3, d: V3, shed = 0): Solid7 { const b = new Solid7(); pineInto(b, mats(b, 0), base, d, 118, shed); return big(b); }
+export function pineSolid(base: V3, d: V3, shed = 0): Solid7 { const b = new Solid7(); pineInto(b, mats(b), base, d, 118, shed); return big(b); }
 /** His own tree by itself, standing where he drove it in: roots up. */
-export function plantedClub(lean: V3 = [0.12, 0.1, 1]): Solid7 { const b = new Solid7(), d = norm(lean); clubSolid(b, mats(b, 0), mul(d, -CLUB.butt - 7), d); return big(b); }
+export function plantedClub(lean: V3 = [0.12, 0.1, 1]): Solid7 { const b = new Solid7(), d = norm(lean); clubSolid(b, mats(b), mul(d, -CLUB.butt - 7), d); return big(b); }
 export { sm, dot };
 /** One picture of his, himself or the hill he has made of himself. */
 export const shotOf = (fr: CaFrame, view: PaintView, C = CA_CANVAS): Shown => (fr.ball ? paintSolid(hillSolid(fr.ball.roll, fr.ball.squash), view, C) : paintCa(fr, view, C));

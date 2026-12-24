@@ -73,6 +73,7 @@ var since := 0
 var order: Array = GREAT.duplicate()
 var _open_t := 0.0
 var _open_way := 1.0
+var _bare_t := 0.0
 var _leaf_t := 0.0
 var _furrow_t := 0.0
 var voice_t := 0.0
@@ -215,8 +216,9 @@ func through(over_time: bool) -> float:
 		took = ""
 	elif whole:
 		took = "open"
-		# (a heavy slap under the game's own blow; many blows at once are one)
-		if winced > 0.25:
+		# (a heavy slap under the game's own blow; not under every one)
+		if _bare_t <= 0.0:
+			_bare_t = 1.2
 			say(m, "chief_bare")
 		winced = 0.0
 	else:
@@ -253,6 +255,7 @@ func tick(dt: float, hero) -> void:
 		_runs_at = _runs_at.lerp(((hero.world - _was_at) / dt).limit_length(6.0), minf(1.0, dt * 8.0))
 	_was_at = hero.world
 	_leaf_t -= dt
+	_bare_t -= dt
 	_furrow_t -= dt
 	voice_t -= dt
 	winced += dt

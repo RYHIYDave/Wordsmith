@@ -26,7 +26,7 @@ His twenty-one pieces (`godot/assets/sound/chief_*.mp3`) play at the level they 
 | piece | when |
 |---|---|
 | chief_turf | a blow lost in his turf; three takes by turns, at most every 0.3 s |
-| chief_bare | a blow that lands whole on his bare hide, UNDER the game's own; three takes by turns |
+| chief_bare | a blow that lands whole on his bare hide, UNDER the game's own, at most every 1.2 s; three takes by turns |
 | chief_gives | 0.6 s before the tree is out |
 | chief_tree_rolls | 0.45 s after chief_tree_lands |
 | chief_end_first, chief_end_second | his two steps back, 0.15 and 0.65 s after the last blow (made as chief_end_step_1 and _2: renamed, so that they are heard in that order and not dealt by turns) |

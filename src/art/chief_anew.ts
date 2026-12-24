@@ -2,7 +2,7 @@
 // art/chief_anew_moves.ts; the bake, tools/chief_anew_bake.ts. In the game behind CHIEF_ANEW (godot/scripts/chief_anew.gd), off.
 // WHO HE IS stays, the owner's picks (docs/mockups/f9_side_bosses, art/f9_bosses_sculpt.ts): “A new troll chieftain”; “Huge, crowned in bones” (half again the
 // prison trolls' size, war paint, a crown of antlers and skulls, a tree-trunk club bound with iron); his blows, their times and where they land; “his club
-// switches hands”: it is in his RIGHT hand from every side; “Keep his size”. His death in stone is kept behind `--chiefend=0`; his new end: moves.ts END.
+// switches hands”: it is in his RIGHT hand from every side; “Keep his size”. His end: moves.ts END.
 // WHAT IS NEW: A HILL THAT GOT UP. The hump of his shoulders is his highest point, his head hangs low and heavy before it. A hide like wet slate, thick,
 // folding at neck, elbow and knee as an elephant's does; moss and old arrow stumps in his back; a belly with a scar across it sewn with rope; dull red
 // paint smeared on with a hand. A whole elk's antlers lashed on with sinew, three skulls before them. A bear's hide over his left shoulder, its own head on
@@ -78,8 +78,6 @@ const ROPE = ramp7('#2a1c2a', '#4a3436', '#70523e', '#987650', '#be9c68', '#dec2
 const LEATHER = ramp7('#170d1c', '#2c1a26', '#48302e', '#6a4a3a', '#8e6a4c', '#b69068', '#e0c49a');
 const MAW = ramp7('#0c0614', '#160a1c', '#260e24', '#40142c', '#5e2036', '#823444', '#a85456');
 const EYE = ramp7('#6a2410', '#b0501a', '#ea8a1c', '#ffb428', '#ffd24a', '#ffec90', '#fffce4');
-/** What he turns to as he dies. */
-const STONE = ramp7('#1e1c28', '#34323c', '#504e52', '#716e6a', '#959086', '#bab4a4', '#dcd6c4');
 /** What his club tears out of the air: dust with fire at its edge. */
 const SWEEP = ramp7('#4a1e3c', '#7c2a4a', '#b83c58', '#e8646a', '#ffa078', '#ffd49a', '#fff4d0');
 /** The light on him where he stands against the dark, on the light's side. */
@@ -101,16 +99,12 @@ export interface Pose {
 export interface Hang { belly: V3; cheek: V3; hide: V3; kilt: V3; fling: number }
 export interface CaFrame {
   p: Pose; hang: Hang; t: number;
-  /** How far he has turned to stone, 0 to 1. */
-  stone?: number;
   /** Where the club was, these last moments: its middle and its end, oldest first. */
   smear?: readonly (readonly [V3, V3])[];
   /** His rage on him, 0 to 1. */
   rage?: number;
   /** No enemy's edge (dying). */
   rimless?: boolean;
-  /** Spit off his roar: how long ago it began. */
-  spit?: number;
   /** What his left hand holds: a haunch of meat (his arrival); `up`: upright on its bone, a great one (his meal). */
   meat?: boolean | 'up';
   /** His own tree is not in his hands (it stands where he drove it in). */
@@ -238,19 +232,8 @@ function onTrunk(u: number, deg: number, out: number, belly: V3 = [0, 0, 0], bre
 }
 
 export interface Mats { [k: string]: number }
-export function mats(b: Solid7, stone: number): Mats {
-  const M: Mats = {}, line = stone > 0 ? (-14 + stone * 164) * CK : -1e9;
-  // (HIS DEATH: the stone creeping up him from the floor: everything of him under its line)
-  const S = (k: string, s: Stuff, takes = true): void => {
-    const own = s.paint;
-    M[k] = b.stuff(stone > 0 && takes ? { ...s, paint: (u, v, t, p) => {
-      const h = p[2] + (hash(Math.floor(p[0] / 5), Math.floor(p[1] / 5) + Math.floor(p[2] / 7) * 9, 61) - 0.5) * 14;
-      if (h > line) return own ? own(u, v, t, p) : 0;
-      const c = Math.abs(((p[0] * 0.13 + p[2] * 0.21 + 2.2 * Math.sin(p[1] * 0.12 + p[2] * 0.05)) % 6) - 3) < 0.2;
-      return [M.stone, clamp(t + (h > line - 5 ? 2 : c ? -2 : 0), 0, 6)];
-    } } : s);
-  };
-  M.stone = b.stuff({ ramp: STONE, gain: 1.5 });
+export function mats(b: Solid7): Mats {
+  const M: Mats = {}, S = (k: string, s: Stuff): void => { M[k] = b.stuff(s); };
   // THE HIDE: wet; creased; a fleck of old scar here and there. `u` along a part, `v` round it.
   const creased = (n: number, k: number) => (u: number, v: number, t: number): number => {
     const w = Math.sin(v * 21 + k) * 0.035 + Math.sin(v * 8 + k * 2) * 0.05, x = (u + w) * n, q = x - Math.floor(x), there = hash(Math.floor(x), Math.floor(v * 5), 40 + k) > 0.3;
@@ -301,10 +284,9 @@ export function mats(b: Solid7, stone: number): Mats {
   S('rope', { ramp: ROPE, gain: 1.5, lift: 0.04, bold: 1.3, paint: (u, v) => ((Math.floor(u * 9 + v * 3) % 2) ? 0 : -1) });
   S('leather', { ramp: LEATHER, gain: 1.5, lift: 0.0 });
   S('maw', { ramp: MAW, gain: 1.2, lift: 0.02, takes: 0.4 });
-  S('eye', { ramp: EYE, glows: true, takes: 0, bold: 2.6, paint: (u, _v, t) => Math.round(u) - t }, true);
+  S('eye', { ramp: EYE, glows: true, takes: 0, bold: 2.6, paint: (u, _v, t) => Math.round(u) - t });
   M.sweep = b.stuff({ ramp: SWEEP, glows: true, takes: 0, paint: (u, _v, t) => Math.round(u) - t });
   M.dust = b.stuff({ ramp: ramp7('#2a1c34', '#46303e', '#684a48', '#8e6a56', '#b28e6e', '#d2b68e', '#f0dcb4'), glows: true, takes: 0, paint: (u, _v, t) => Math.round(u) - t });
-  M.spit = b.stuff({ ramp: SKULL, glows: true, takes: 0, bold: 1.8, paint: (_u, _v, t) => 5 - t });
   M.meat = b.stuff({ ramp: ramp7('#280c1c', '#4a1424', '#702430', '#98403a', '#bc664c', '#dc986c', '#f6d0a0'), gain: 1.5, lift: 0.02 });
   return M;
 }
@@ -453,7 +435,7 @@ function headSolid(b: Solid7, M: Mats, r: Rig, p: Pose, cheek: V3, shut = 0): (f
 
 /** HIM as a solid, CK times his own lengths. */
 export function solidOf(fr: CaFrame): Solid7 {
-  const { p, hang } = fr, swell = fr.swell ?? 0, b = new Solid7(), r = rigOf(p), M = mats(b, fr.stone ?? 0);
+  const { p, hang } = fr, swell = fr.swell ?? 0, b = new Solid7(), r = rigOf(p), M = mats(b);
   b.fire = EYE;
   const { T } = r, F = r.R([1, 0, 0]), Lf = r.R([0, 1, 0]), Up = r.R([0, 0, 1]);
   const Tr = (u: number, deg: number, out: number): V3 => T(onTrunk(u, deg, out, hang.belly, p.breath));
@@ -665,7 +647,7 @@ export function solidOf(fr: CaFrame): Solid7 {
     }
   } else if (!fr.bare) clubSolid(b, M, r.fistR, r.dir);
   fr.more?.(b, M, r);
-  if (!(fr.stone && fr.stone > 0.6) && !((fr.shut ?? 0) > 0.6)) b.glows.push({ a: H(10.5, 4.8, 1.4), b: H(10.5, -4.8, 1.4), r: 4.6, k: 0.75 });
+  if ((fr.shut ?? 0) <= 0.6) b.glows.push({ a: H(10.5, 4.8, 1.4), b: H(10.5, -4.8, 1.4), r: 4.6, k: 0.75 });
   // (its way through the air: torn sheets of dust and fire, two or three tones, gone in frames)
   if (fr.smear && fr.smear.length > 1) {
     // (shards, none like the next: long near the club, crumbs behind; brown dust, and hot only where the roots have just been)
@@ -684,12 +666,6 @@ export function solidOf(fr: CaFrame): Solid7 {
       b.tri(`sw${k}`, m, P(a, z + o), P(q, z + w), P(q + L * 0.1, z - w), 0, -1, [tn, 0, tn, 0, tn, 0]);
       b.tri(`sw${k}`, m, P(q, z + w), P(e, z - o * 0.5), P(q + L * 0.1, z - w), 0, -1, [tn, 0, tn, 0, tn, 0]);
     }
-  }
-  if (fr.spit !== undefined) for (let i = 0; i < 16; i++) {
-    const q = fr.spit * (1.5 + hash(i, 1, 73)) - hash(i, 2, 73) * 0.5;
-    if (q <= 0 || q >= 1) continue;
-    const o = H(14, 0, -5), d = norm(at3(at3(r.head.f, r.head.l, (hash(i, 3, 73) - 0.5) * 1.5), r.head.u, (hash(i, 4, 73) - 0.4) * 1.1)), c = at3(at3(o, d, 46 * q), [0, 0, 1], -26 * q * q), z = (1.2 + hash(i, 5, 73)) * (1 - q * 0.6);
-    b.quad(`spit${i}`, M.spit, at3(c, d, z * 2), at3(c, r.head.u, z * 0.6), at3(c, d, -z), at3(c, r.head.u, -z * 0.6));
   }
   // (all of him turned on the floor, and as big as he is)
   const tn = p.turn, over = flipped(p), G = (q: V3): V3 => mul(tn ? turned(over(q), [0, 0, 1], tn) : over(q), CK);

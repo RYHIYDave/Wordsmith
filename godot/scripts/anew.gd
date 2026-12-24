@@ -116,7 +116,7 @@ static func said(m, lift: float) -> float:
 
 static func quiet(m) -> float:
 	# (the Troll Chieftain's end is longer: act1/chief_anew_end.gd)
-	if m.kind == "warchief" and on(m.kind) and script_of(m.kind).CHIEF_END:
+	if m.kind == "warchief" and on(m.kind):
 		return script_of(m.kind).END_QUIET
 	return float(ROWS[m.kind].get("quiet", 0.0)) if on(m.kind) else 0.0
 

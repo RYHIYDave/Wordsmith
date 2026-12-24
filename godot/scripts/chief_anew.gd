@@ -7,8 +7,7 @@ extends RefCounted
 const All := preload("res://scripts/anew.gd")
 
 static var CHIEF_ANEW := false
-## HIS END: he lies down again and is a hill, in his own colours, and stays (act1/chief_anew_end.gd). Only with CHIEF_ANEW; `--chiefend=0`: turned to stone on one knee, as he was.
-static var CHIEF_END := true
+## HIS END: he lies down again and is a hill, in his own colours, and stays (act1/chief_anew_end.gd).
 ## (the hero's word on it waits so long, seconds from the last blow)
 const END_QUIET := 8.0
 
@@ -105,7 +104,7 @@ static func hold(m) -> void:
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
 	m.art.want("idle", here)
 	if m.life < m.max_life * 0.07:
-		m.art.want("endown" if CHIEF_END else "die", here)
+		m.art.want("endown", here)
 	if m.h2 != null and m.h2.act != null:
 		return
 	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:

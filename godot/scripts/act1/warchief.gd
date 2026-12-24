@@ -237,14 +237,10 @@ func broken(_m, _a: Dictionary, _hero) -> void:
 func died(m) -> void:
 	if fight != null:
 		fight.over_()
-		if ChiefAnew.CHIEF_END:
-			_end_of = End.new(m, fight)
-			return
-		# (he dies square to one of his four ways: so his death is painted)
-		m.face = Stoker.FRAMES[Stoker.nearest_frame(m.face)]["f"]
+		_end_of = End.new(m, fight, str(acts()[int(act["i"])]["id"]) if act != null else "")
 
 
-## HIS END (CHIEF_ANEW and CHIEF_END, act1/chief_anew_end.gd): monster.gd asks these of one who is dead: true, he stays, and does not fade; what he drops is laid
+## HIS END (CHIEF_ANEW, act1/chief_anew_end.gd): monster.gd asks these of one who is dead: true, he stays, and does not fade; what he drops is laid
 ## by his end; his end has its own sounds.
 func lying(_m, dt: float) -> bool:
 	if _end_of == null:

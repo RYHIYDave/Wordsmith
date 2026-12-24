@@ -6,7 +6,7 @@
 //   THE RUSH: on his knuckles, antlers first, at a gallop, the tree along his back; and rears, tossing his head.
 //   THE HILL: drawn in under his mantle, he rolls; dazed, if he strikes what does not give.
 //   THE UPROOTING: a tree of the wood's edge torn out and thrown. THE MEAL by his fire; and the blind fury after it.
-//   HIS END: he lies down again and is a hill (`end`, by a pine; `endown`, by his own tree; `lain`, as he stays: END). His death in stone is kept (`die`), shown with --chiefend=0.
+//   HIS END: he lies down again and is a hill (`end`, by a pine; `endown`, by his own tree; `endhill`, felled as he rolls; `lain`, as he stays: END).
 // Poses are in the world of the move (his own lengths from where it began); each picture is over the floor point the rules have carried him to (`chiefCarry`).
 import { chiefCarry, turnToward } from './f9_bosses_kit';
 import { STAND, STILL, at3, clamp, clubAt, flipped, mixn, rigOf, sm, turned } from './chief_anew';
@@ -272,18 +272,6 @@ const reel: CaMove = {
   name: 'reel', long: 0.3, fps: 30, n: 10, carry: none,
   pose: beats(0.3, [[0.08, { lean: -10, twist: 12, hip: [-5, 0, 2], hu: 26, ht: -14, jaw: 0.85, fistL: [24, 42, 66], open: 0.7, fistR: [14, -53, 62], dir: norm([-0.3, -0.46, 0.84]) }, 'out']]),
 };
-const KNEELS: Partial<Pose> = { two: 1, fistR: [30, -7, 48], dir: norm([0.9, 0, -0.42]), lean: 26, twist: 0, hip: [6, 0, -17], hu: -18, ht: 0, jaw: 0.5, footL: [24, 19, 5], footR: [-22, -19, 5], fistL: [22, 10, 50], open: 0, elR: [-0.4, -1, -0.2], elL: [-0.4, 1, -0.2] };
-export const STONE_AT = [0.95, 2.5] as const;
-const die: CaMove = {
-  name: 'die', long: 3.0, fps: 20, n: 61, carry: none, slow: [[1.0, 2.5], [2.55, 3.0, 9]],
-  pose: beats(3.0, [
-    [0.2, { lean: -26, twist: 14, hip: [-8, 0, 3], hu: 38, jaw: 1.05, fistL: [-2, 60, 88], open: 1, fistR: [10, -50, 84], dir: norm([-0.5, -0.5, 0.7]), footR: [-12, -21, 5] }, 'out'],
-    [0.62, KNEELS, 'in'], [0.72, { lean: 34, hip: [6, 0, -21] }, 'out'], [1.0, { lean: 30, hip: [6, 0, -19], hu: -14, jaw: 0.35 }],
-    // (the last roar, up at the sky, as the stone climbs him)
-    [1.35, { lean: 2, hip: [5, 0, -16], hu: 46, hf: 1, jaw: 1.1, fistR: [32, -7, 48], dir: norm([0.9, 0, -0.42]) }], [1.7, { lean: 0, hu: 50 }], [2.95, { lean: 0, hu: 50 }],
-  ], (t, p) => { const k = clamp((t - STONE_AT[0]) / (STONE_AT[1] - STONE_AT[0])); return t > 1.2 && k < 0.9 ? shaken(p, shiver(t, 1.1 * (1 - k))) : p; }, STAND, {}),
-  say: (t) => ({ stone: clamp((t - STONE_AT[0]) / (STONE_AT[1] - STONE_AT[0])), rimless: true, spit: t > 1.25 && t < 2.0 ? (t - 1.25) % 0.6 : undefined }),
-};
 
 // --- HIS END: A HILL LIES DOWN AGAIN ----------------------------------------------------------------------------------------------------------------------------
 /** Its moments (godot/scripts/act1/chief_anew_end.gd has the same): two heavy steps back; his left hand on a pine; it gives; it lies; he sits; his breath; he settles; he is still. */
@@ -353,12 +341,28 @@ const endown: CaMove = {
     return { ...o, broke: { at: SNAP, d, h: add(root, mul(d, -68)) } };
   },
 };
+// (FELLED WHILE HE ROLLS: he rolls out and lies still, a hill already (chief_anew_end.gd); an arm comes out of it, and his head, for his last breath; and he sinks as ever.
+// Its beginning is END's 2.2: from there on their moments are the same)
+export const HILL_FROM = 2.2;
+const here = (p: Pose): Pose => ({ ...p, hip: [p.hip[0] - B, p.hip[1], p.hip[2]], footL: [p.footL[0] - B, p.footL[1], p.footL[2]], footR: [p.footR[0] - B, p.footR[1], p.footR[2]] });
+const LAIN0: Partial<Pose> = { ...LAIN, hip: [-4, 0, -27], footL: [22, 27, 5], footR: [20, -27, 5] };
+const endhill: CaMove = {
+  name: 'endhill', long: END.still - HILL_FROM, fps: 30, n: 115, carry: none, slow: [[0, 1.0, 2], [1.0, 2.4, 5], [2.4, 3.8, 6]],
+  pose: beats(END.still - HILL_FROM, [
+    [0.12, { ...CURLS, lean: 76, hip: [-12, 0, -28] }, 'out'], [0.3, CURLS],
+    [0.62, { lean: 56, hu: -8, ht: 16, jaw: 0.5, hip: [-9, 0, -26], fistL: [34, 56, 52], open: 1, elL: [-0.2, 1, -0.3], fistR: [36, -40, 34], dir: LAIN.dir, footL: [16, 24, 5], footR: [14, -24, 5], toeL: 30, toeR: -30 }, 'out'],
+    [0.95, { lean: 40, hu: 10, ht: 4, jaw: 0.35, hip: [-6, 0, -26], fistL: [36, 48, 38], open: 0.7 }],
+    [1.5, { ...LAIN0, lean: 48, hu: -14, open: 0.2 }], [2.5, LAIN0], [3.8, { ...LAIN0, lean: 84 }],
+  ], (t, p) => shaken(p, shiver(t, 0.5 * held(t, 1.0, 2.1))), { ...STAND, ...CURLS }, {}),
+  // (the ball goes flat under its own weight first)
+  say: (t) => ({ rimless: true, ball: t < 0.12 ? { roll: 0, squash: 0.5 + 6 * t } : undefined, sunk: sm((t - 1.5) / 0.8), shut: sm((t - 0.95) / 0.5), swell: t < 0.35 ? 0 : t < 1.1 ? sm((t - 0.35) / 0.75) : 1 - sm((t - 1.1) / 2.4) }),
+};
 /** As he lies: one picture, for as long as he is there. */
-const still = (name: string, m: CaMove): CaMove => ({ name, long: 1 / 30, fps: 30, n: 1, carry: () => 0, pose: () => { const p = m.pose(END.still); return { ...p, hip: [p.hip[0] - B, p.hip[1], p.hip[2]], footL: [p.footL[0] - B, p.footL[1], p.footL[2]], footR: [p.footR[0] - B, p.footR[1], p.footR[2]] }; }, say: () => m.say!(END.still) });
+const still = (name: string, m: CaMove): CaMove => ({ name, long: 1 / 30, fps: 30, n: 1, carry: () => 0, pose: () => here(m.pose(END.still)), say: () => m.say!(END.still) });
 const lain = still('lain', end), lainown = still('lainown', endown);
 
-export const CA_MOVES: Readonly<Record<string, CaMove>> = { idle, walk, attack: swipe, die, reel, slam, rush, swipe2, hill, roll, unroll, dazed, uproot, meal, fury, end, lain, endown, lainown };
-export const CA_LISTS = ['idle', 'walk', 'attack', 'die', 'reel', 'slam', 'rush', 'swipe2', 'hill', 'roll', 'unroll', 'dazed', 'uproot', 'meal', 'fury', 'end', 'lain', 'endown', 'lainown'] as const;
+export const CA_MOVES: Readonly<Record<string, CaMove>> = { idle, walk, attack: swipe, reel, slam, rush, swipe2, hill, roll, unroll, dazed, uproot, meal, fury, end, lain, endown, lainown, endhill };
+export const CA_LISTS = ['idle', 'walk', 'attack', 'reel', 'slam', 'rush', 'swipe2', 'hill', 'roll', 'unroll', 'dazed', 'uproot', 'meal', 'fury', 'end', 'lain', 'endown', 'lainown', 'endhill'] as const;
 
 /** Frame `i` of a list is shown by the picture of this one. */
 export function shownAs(m: CaMove, i: number): number {
@@ -416,7 +420,7 @@ export function hangsOf(m: CaMove, key = m.name): Hang[] {
 const eased = (h: Hang, k: number): Hang => ({ belly: mul(h.belly, k), cheek: mul(h.cheek, k), hide: mul(h.hide, k), kilt: mul(h.kilt, k), fling: h.fling * k });
 /** Picture `i` of a list. */
 export function frameOf(m: CaMove, i: number): CaFrame {
-  const t = i / m.fps, p = poseOf(m, t), hang = (m.name === 'die' && t > 1.4) || m.name.startsWith('lain') ? STILL : m.name.startsWith('end') && t > 4.4 ? eased(hangsOf(m)[i], 1 - sm((t - 4.4) / 1.4)) : hangsOf(m)[i], fr: CaFrame = { p, hang, t, ...m.say?.(t) };
+  const t = i / m.fps, p = poseOf(m, t), hang = m.name.startsWith('lain') ? STILL : m.name === 'endhill' && t > 2.2 ? eased(hangsOf(m)[i], 1 - sm((t - 2.2) / 1.4)) : m.name.startsWith('end') && t > 4.4 ? eased(hangsOf(m)[i], 1 - sm((t - 4.4) / 1.4)) : hangsOf(m)[i], fr: CaFrame = { p, hang, t, ...m.say?.(t) };
   const w = m.tears?.find(([a, b]) => t > a && t <= b + 0.05);
   if (w) {
     // (where the club was in the last hundredths, over the floor as it is now, turned as he was then)

@@ -7,7 +7,7 @@
 ##     `--pine=1` (for a film): the last blow falls where a pine stands under his hand (chief_anew_end.gd): the hero leads him to one, and holds it back till then
 ##     `--keep=6` (a Ranger, a Mage): he stays that far off; `--plain=1`: no name of the place in the corner (for a film).
 ##     `--soundlog=<json>`: every sound of it written down (sfx_log.gd), its own music and the place's air recorded besides.
-##   `--what=end`    his end pictured (`--way=0..7`, the eighth he faces; `--spot=pine`, `mid`, `edge`: where he falls; `--times=0.15,0.9`), and what stands in the camp
+##   `--what=end`    his end pictured (`--way=0..7`, the eighth he faces; `--spot=pine`, `mid`, `edge`: where he falls; `hill`: as he rolls; `--times=0.15,0.9`), and what stands in the camp
 ##     moved by it; first, for every place of his camp and all eight ways, where he would go: how often a pine is under his hand, how often he has room
 ##   `--what=cost`   30 s of him: his pictures held, the time a frame takes (`--chiefanew=0`: today's)
 extends RefCounted
@@ -238,7 +238,8 @@ func _end() -> void:
 				if k == way:
 					spots["pine" if ok else ("mid" if e._room(e.to, e.turned) else "edge")].append([p.distance_to(mid) + (6.0 * F._hidden(e.to)), p])
 	print("CHIEFEND WHERE %d places and ways: a pine under his hand in %d%%; no pine, but room, in %d%%; short of room in %d%%" % [n, roundi(100.0 * with / n), roundi(100.0 * (n - with - roomless) / n), roundi(100.0 * roomless / n)])
-	var of: Array = spots[M._arg("spot") if M._arg("spot") != "" else "pine"]
+	var hill: bool = M._arg("spot") == "hill"
+	var of: Array = spots["mid" if hill else (M._arg("spot") if M._arg("spot") != "" else "pine")]
 	if of.is_empty():
 		print("CHIEFEND no such place this way")
 		return
@@ -250,6 +251,13 @@ func _end() -> void:
 	await _calm(0.6)
 	boss.world = of[0][1]
 	boss.face = Vector2.from_angle(way * PI / 4.0)
+	if hill:
+		h.world = boss.world + boss.face * 4.0
+		h._place()
+		boss.h2.start_act(boss, boss.h2.acts(), 3, h)
+		while not (F.s["ph"] == "roll" and float(F.s["gone"]) > 0.9) and boss.h2.act != null:
+			await M.get_tree().process_frame
+		print("CHIEFEND felled in his %s, %.1f tiles a second" % [F.s["ph"], float(F.s.get("v", 0.0))])
 	boss.hurt(1e9)
 	var t := 0.0
 	var ts: Array = Array((M._arg("times") if M._arg("times") != "" else "0.13,0.6,1.2,1.7,1.95,2.25,2.45,3.3,4.3,6.6,7.6").split(",")).map(func(q): return float(q))

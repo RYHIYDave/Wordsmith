@@ -18,8 +18,8 @@ const arg = (k: string): string | undefined => process.argv.find((a) => a.starts
 const NAMES = ['chief_anew'], LISTS: readonly (readonly string[])[] = [CA_LISTS];
 const move = (_fig: number, l: string): (typeof CA_MOVES)[string] => CA_MOVES[l];
 // (his blows he begins square to one of four ways, act1/f9_boss.gd begin, and does not turn in: seen from four sides only)
-// (what he does turned any way at all is seen from all eight; he dies, sits dazed and tears a tree out square to one of the four; and eats facing us, side 0 painted too, by which a list is known to be there: baked_figure.gd has)
-const SQUARE = ['slam', 'rush', 'die', 'dazed', 'uproot'], seen = (_fig: number, l: string, side: number): boolean => (l === 'meal' ? side === 2 || side === 0 : !SQUARE.includes(l) || [0, 1, 3, 5].includes(side));
+// (what he does turned any way at all is seen from all eight; he sits dazed and tears a tree out square to one of the four; and eats facing us, side 0 painted too, by which a list is known to be there: baked_figure.gd has)
+const SQUARE = ['slam', 'rush', 'dazed', 'uproot'], seen = (_fig: number, l: string, side: number): boolean => (l === 'meal' ? side === 2 || side === 0 : !SQUARE.includes(l) || [0, 1, 3, 5].includes(side));
 interface Meta { fig: number; side: number; li: number; i: number; w: number; h: number; ax: number; ay: number; at: number; limbs: number[] }
 if (arg('worker')) {
   // --- one list of one side of one figure painted, its pictures cut to size, into one file
