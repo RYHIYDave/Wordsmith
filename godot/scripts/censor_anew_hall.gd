@@ -130,9 +130,21 @@ uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform vec3 torch = vec3(0.0);
 uniform vec3 torch_c = vec3(1.0);
 uniform vec4 hit = vec4(0.0);
+uniform float rim = 0.0;
+#define AIR(o) (texture(TEXTURE, UV + e * (o)).r < 0.002)
 void fragment() {
 	if (cut_off(world)) discard;
-	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
+	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0);
+	// (the hall's dark is not on him: he is seen first in it)
+	c *= vec4(max(tint.rgb, vec3(0.95, 0.98, 1.08) * step(0.01, rim)), tint.a);
+	if (rim > 0.0 && c.a > 0.5) {
+		// (a cold light along his edge from above, two of the phone's dots broad; his folds a little out of the black)
+		vec2 e = TEXTURE_PIXEL_SIZE;
+		// (not on what is thin, nor on the ink he throws: that stays black)
+		bool one = (AIR(vec2(-2.0, -2.0)) && !AIR(vec2(9.0, 5.0)) && !AIR(vec2(16.0, 6.0))) || (AIR(vec2(2.0, -2.0)) && !AIR(vec2(-9.0, 5.0)) && !AIR(vec2(-16.0, 6.0)));
+				c.rgb = mix(c.rgb, vec3(0.7, 0.84, 1.0), one ? 0.8 * rim : 0.0);
+		c.rgb += vec3(0.015, 0.022, 0.045) * rim;
+	}
 	c.rgb = mix(c.rgb, struck.rgb, struck.a);
 	vec2 at = floor(world / 2.0) * 2.0;
 	if (torch.z > 0.0 && c.a > 0.5) {
@@ -421,6 +433,7 @@ func _self(L) -> void:
 			_lit.set_shader_parameter("torch_c", Vector3(col.r, col.g, col.b))
 		var b: Vector2 = m.to_global(s.position + Anew.brush(m) + Vector2(0, 0)) if H != null else Vector2.ZERO
 		_lit.set_shader_parameter("torch", Vector3(b.x, b.y, k))
+		_lit.set_shader_parameter("rim", _gal * L.dark)
 		# (where the blade lands: on his side that is toward the hero, at the hero's own height: a third of him at the most)
 		var since: float = m.struck_t
 		var from: Vector2 = Iso.to_screen(m.mgr.hero.world.x, m.mgr.hero.world.y) - m.position

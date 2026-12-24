@@ -402,19 +402,19 @@ static func _skirt(P, m) -> void:
 			for k in 7:
 				var u := k / 6.0
 				var at: Vector2 = m.world + f * u + bend * u * u
-				var wide := w * (1.0 - 0.8 * smoothstep(0.0, 0.85, u))
+				var wide := w * (1.0 - 0.82 * smoothstep(0.1, 1.0, u))
 				var c0 := New._at(at + side * wide, z + up * u * u)
 				var c1 := New._at(at - side * wide, z + up * u * u)
 				if k > 0:
 					New._tri(P, was0, was1, c1, New.DEEP)
 					New._tri(P, was0, c1, c0, New.DEEP)
-					if k > 2 and k < 6 and i % 2 == 0:
+					if k > 1 and k < 6 and i % 3 != 1:
 						P.draw_line((was0 if was0.y < was1.y else was1) + Vector2(0, 1), (c0 if c0.y < c1.y else c1) + Vector2(0, 1), New.LIT, 2.0)
 				was0 = c0
 				was1 = c1
 			var tip := (was0 + was1) / 2.0
-			var r := 4.0 + 5.0 * _h(i, 79)
-			P.draw_set_transform(tip.round(), 0.0, Vector2(1.5, 0.8))
+			var r := 2.0 + 2.5 * _h(i, 79)
+			P.draw_set_transform(tip.round(), 0.0, Vector2(1.7, 0.8))
 			P.draw_circle(Vector2.ZERO, r, New.DEEP)
 			P.draw_rect(Rect2(-r * 0.5, -r * 0.6, r * 0.7, 1.6), New.LIT)
 			P.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
