@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Ink := preload("res://scripts/ink.gd")
+const Numbered := preload("res://scripts/numbered.gd")
 const CODE := "shader_type canvas_item;
 render_mode unshaded;
 uniform vec2 from = vec2(1.0, 0.0);
@@ -24,6 +25,9 @@ void fragment() {
 }
 "
 static var _sh: Shader
+## (the same for one whose pictures are numbers, the bosses and the small ones painted anew: whether there is anything of him at a dot, his list of colours
+## says; read as a picture, his whole box would be him: numbered.gd)
+static var _sh_listed: Shader
 
 
 ## `m` shown now with his picture `sp`: lit on the side `from` (tiles, where the blow came from) if he was struck since he was last shown.
@@ -47,7 +51,24 @@ static func show(m, sp: Sprite2D, from: Vector2) -> void:
 		o.material.shader = _sh
 		sp.add_child(o)
 		sp.set_meta(&"struck", o)
-	Ink.wear_like(o, sp)
+	var colours := Numbered.list(sp.material)
+	if colours == null:
+		if o.has_meta(&"listed"):
+			o.remove_meta(&"listed")
+			o.material = ShaderMaterial.new()
+			o.material.shader = _sh
+		Ink.wear_like(o, sp)
+	else:
+		if not o.has_meta(&"listed"):
+			if _sh_listed == null:
+				_sh_listed = Shader.new()
+				_sh_listed.code = CODE.replace("uniform vec2 from", "uniform sampler2D list : filter_nearest, repeat_disable;\nuniform vec2 from").replace(
+					"0.0 : texture(tex, uv).a", "0.0 : texture(tex, uv).a * texelFetch(list, ivec2(int(texture(tex, uv).r * 255.0 + 0.5), 0), 0).a")
+			o.set_meta(&"listed", true)
+			o.material = ShaderMaterial.new()
+			o.material.shader = _sh_listed
+		o.material.set_shader_parameter("list", colours)
+		o.texture = sp.texture
 	o.centered = sp.centered
 	o.offset = sp.offset
 	o.flip_h = sp.flip_h
