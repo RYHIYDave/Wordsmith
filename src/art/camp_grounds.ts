@@ -1,8 +1,8 @@
 // THE CITY ROUND THE CAMP (camp_anew.ts): Vellum by night, seen from the square inside its gate. The square is a terrace on the hill. Behind it stand the houses' fronts, lit
 // from the camp, and over their roofs the hill goes on, row over row. To the left the city's wall, its gatehouse, and the fen black outside it. Before the square, a
 // storey and more below, the lower town: roofs, lanes, a market with its fountain; two streets run out over it on arches, as the map has them.
-import { CITY, SLATE_ROOF, cobbles, fen, fountain, garland, mass, stall, streetLamp, timber } from './city_kit';
-import { barrel, crate, groundAt, layGrounds, lamp, tower, useLand, wall, at, warming } from './yard_kit';
+import { BARE, CITY, LEANS, SLATE_ROOF, cobbles, fen, fountain, garland, mass, stall, streetLamp, timber } from './city_kit';
+import { barrel, brazier, crate, groundAt, layGrounds, lamp, tower, useLand, wall, at, warming } from './yard_kit';
 import { FIR, GLOW, IRON, SNOW as PALE, STONE, WOOD, glow } from './yard_kit';
 import type { Alive, Land } from './yard_kit';
 import { gateThings, stairChains } from './camp_moments';
@@ -42,6 +42,8 @@ export function campYardAt(x: number, y: number): number { useLand(LAND); return
 /** (his shape on the floor: what the houses' shadows are thrown by, told to the square as well) */
 export const HOUSES: [number, number, number, number, number][] = [[16, 9.6, 27.3, 14, 4.2], [29.5, 9.6, 36.8, 14, 4.2], [11.4, 13, 16, 20.9, 4.2], [8.6, 0, 9.6, 21, 1.6], [9.4, 19.2, 11.5, 25.8, 3.6]];
 export function campGrounds(): Alive {
+  // (the stranger leans at (16.5, 19.5): bare stone behind him, no lamp near)
+  LEANS.length = 0; LEANS.push([16, 19.5]); BARE.clear(); for (const i of [1, 2, 3]) BARE.add(41500 + i);
   return layGrounds(LAND, [], () => {
     // THE TERRACE: its near sides, dressed stone; the two streets on arches
     mass(9.6, 14, 37, 33, LOWER - 0.6, -0.02); mass(21, 32, 26, 47, LOWER - 0.6, -0.02, 'x'); mass(36, 24, 51, 29, LOWER - 0.6, -0.02, 'y');
@@ -70,8 +72,9 @@ export function campGrounds(): Alive {
     // (the bean sticks: four tied at the top, the vine round them)
     for (const [x, y] of [[14.1, 28.5], [15.1, 28.6], [14.1, 29.4], [15.15, 29.45]]) at(x, y, 0)((a, b, z) => { let d = 9; for (const [p, q] of [[0.24, 0.24], [-0.24, 0.24], [0.24, -0.24], [-0.24, -0.24]]) d = mn(d, capsule(a, b, z, [p, q, 0], [-p * 0.2, -q * 0.2, 1.3], 0.025, 0.02)); const r = 0.3 * (1 - z / 1.5); return mn(d, mx(ab(Math.hypot(a, b) - r) - 0.05, ab(((Math.atan2(b, a) / 6.283 + z * 2.6 + 9) % 1) - 0.5) * 0.34 - 0.07, z - 1.15, 0.06 - z)); }, (a, b, z) => (ab(Math.hypot(a, b) - 0.3 * (1 - z / 1.5)) < 0.06 && ab(((Math.atan2(b, a) / 6.283 + z * 2.6 + 9) % 1) - 0.5) * 0.34 < 0.08 ? FIR : WOOD), 0.36, 1.4, { z0: 0, clear: true, v: (_a, _b, z) => (S.m === FIR ? (noise(z * 9, _a * 9, 158) > 0.5 ? 1.2 : -0.4) : 0.3) });
     // LIGHT: lamps on the fronts, paper lanterns from house to house
-    garland([16.1, 14.5, 2.7], [24.2, 14.15, 2.9], 9, 0.45); garland([30.2, 14.2, 2.6], [37, 14.6, 2.7], 7, 0.4); garland([16.15, 14.6, 2.5], [16.15, 20.8, 2.5], 6, 0.4);
-    for (const [x, y] of [[16.25, 18.9], [27.05, 14.25], [29.85, 14.25]]) { at(x, y, 1.75)((a, b, z) => mn(mx(ab(a), ab(b), ab(z)) - 0.1, mx(mx(ab(a), ab(b)) - 0.13, ab(z - 0.13) - 0.03)), (_a, _b, z) => (z < 0.1 ? GLOW : IRON), 0.16, 0.2, { z0: -0.12, safe: true, v: (_a, _b, z) => (z < 0.1 ? glow(7) : 0) }); lamp(x + (x < 17 ? 0.35 : 0), y + (x < 17 ? 0 : 0.35), 1.75, 3.2, 1.0, 2); }
+    garland([16.1, 14.5, 2.7], [24.2, 14.15, 2.9], 9, 0.45); garland([30.2, 14.2, 2.6], [37, 14.6, 2.7], 7, 0.4); garland([16.15, 14.6, 2.5], [16.15, 17.7, 2.5], 3, 0.25);
+    for (const [x, y] of [[16.25, 15.3], [27.05, 14.25], [29.85, 14.25]]) { at(x, y, 1.75)((a, b, z) => mn(mx(ab(a), ab(b), ab(z)) - 0.1, mx(mx(ab(a), ab(b)) - 0.13, ab(z - 0.13) - 0.03), mx(x < 17 ? ab(a + 0.12) - 0.16 : ab(a) - 0.03, x < 17 ? ab(b) - 0.03 : ab(b + 0.12) - 0.16, ab(z - 0.18) - 0.03)), (_a, _b, z) => (z < 0.1 ? GLOW : IRON), 0.3, 0.24, { z0: -0.12, safe: true, v: (_a, _b, z) => (z < 0.1 ? glow(7) : 0) }); lamp(x + (x < 17 ? 0.35 : 0), y + (x < 17 ? 0 : 0.35), 1.75, 3.2, 1.0, 2); }
+    { const X = 13.5, Y = 21.2; at(X, Y, 1.35)((a, b, z) => mn(mx(ab(a), ab(b), ab(z)) - 0.1, mx(mx(ab(a), ab(b)) - 0.13, ab(z - 0.13) - 0.03), mx(ab(a) - 0.03, ab(b + 0.12) - 0.14, ab(z - 0.18) - 0.03)), (_a, _b, z) => (z < 0.1 ? GLOW : IRON), 0.28, 0.24, { z0: -0.12, safe: true, v: (_a, _b, z) => (z < 0.1 ? glow(7) : 0) }); lamp(X, Y + 0.35, 1.35, 3, 0.95, 2); }
     // THE LOWER TOWN, before the square
     for (const [x0, y0, x1, y1, n, r, s, d] of [
       [10.4, 36.2, 14, 40, 2, 0, 71, 1], [14.6, 35.8, 18.2, 40, 2, 1, 72, 0], [18.6, 36.4, 20.9, 39.8, 1, 0, 73, 0], [10.4, 42.6, 13.8, 46.4, 3, 1, 74, 0], [14.4, 43, 19.8, 46.6, 2, 0, 75, 2], [10.4, 49, 15.6, 52.6, 2, 0, 76, 1], [16.2, 49, 20, 53, 3, 1, 77, 0], [20.8, 49.4, 26, 53, 2, 0, 78, 2], [26.6, 49, 30.4, 53, 2, 1, 79, 0],
@@ -83,7 +86,7 @@ export function campGrounds(): Alive {
     // THE MARKET: a fountain, stalls, a lamp at each corner, two who stay late
     fountain(41.4, 35.6, LOWER); stall(38.6, 33.6, LOWER); stall(44.2, 33.4, LOWER, FIR); stall(38.6, 38.4, LOWER, 11); stall(43.8, 39.6, LOWER);
     for (const [x, y] of [[40, 32], [45.4, 36.6], [38.2, 41.8], [44.8, 24.0], [38, 20], [22, 47.9], [12, 34.4], [19.4, 34.4], [29, 34.4], [35.8, 41.2], [50.6, 30.6], [26.4, 48]]) streetLamp(x, y, 1.9, LOWER);
-    warming(42.9, 34.2, 2.4, 1.5, 'hood'); warming(42.2, 33.8, -0.6, 1.6, 'fur');
+    brazier(42.55, 33.98); warming(42.9, 34.2, 2.4, 1.5, 'hood'); warming(42.2, 33.8, -0.6, 1.6, 'fur');
     barrel(37.6, 35.4, LOWER); crate(37.8, 36, 0.34, LOWER); crate(37.4, 36.5, 0.26, LOWER); barrel(20.6, 34, LOWER); crate(26.6, 34.2, 0.32, LOWER); barrel(46, 24, LOWER);
     void WOOD; void S;
   });

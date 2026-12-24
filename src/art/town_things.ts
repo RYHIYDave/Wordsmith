@@ -94,7 +94,8 @@ function tent(X: number, Y: number): void {
 /** His table: purple to the floor, a gold hem; what he sells on it. */
 /** (`half`: how far it reaches to each side) */
 export function table(X: number, Y: number, half = 1.26): void {
-  const put = at(X, Y), H = 0.66, k = half / 1.26, short = k < 0.8;
+  // (as high as the mystic's hand that rests on it, and as near)
+  const put = at(X, Y - 0.18), H = 0.755, k = half / 1.26, short = k < 0.8;
   put((a, b, z) => mn(mx(ab(a) - half, ab(b) - 0.34 + 0.012 * Math.sin(a * 21), z - H), mx(ab(a) - half - 0.04, ab(b) - 0.38, ab(z - H) - 0.025)), PURPLE, 1.34, H + 0.04, { ry: 0.42, v: (a, b, z) => (z < 0.1 && z > 0.05 ? ((S.m = EMBER), -0.2) : z > H - 0.03 ? 0.5 : ab(z - H + 0.09) < 0.02 ? ((S.m = EMBER), 0) : (ab(b) > 0.3 ? Math.sin(a * 21) : Math.sin(b * 21)) * 0.45) });
   const ware = (f: F3, m: number | F3, z1: number, v?: F3): void => put(f, m, 1.3, z1, { ry: 0.42, d: 0.05, z0: H, v });
   const flask = (a: number, b: number, z: number, c: number, e: number, r: number): number => mn(mx(Math.hypot(a - c, b - e, z - H - r) - r, H - z), mx(oct(a - c, b - e, r * 0.36), z - H - r * 3.1, H - z));
@@ -239,7 +240,7 @@ export function thing(kind: string, X: number, Y: number): void {
       for (let i = 0; i < 3; i++) if (sign(s + i * 2, u / 0.11, (z - 0.62 - i * 0.42) / 0.13, 0.2)) return rune(7);
       return (noise(u * 5, z * 3, s) - 0.5) * 0.9 + (h2(Math.floor(z * 2.3 + u), s, 4) - 0.5) * 0.5;
     } });
-  } else if (kind === 'stranger') shade(X - 0.1, Y, 1.5, true, []);
+  } else if (kind === 'stranger') shade(X - 0.27, Y, 1.5, true, []);
   else if (kind === 'piece') pot(X, Y, [0, 1, 2][Math.floor(h2(Math.round(X * 10), Math.round(Y * 10), 4) * 3)]);
 }
 /** What hangs flat on a wall's face (x = p), from u0 to u1 along y: a quilt of patches, or harness on its pegs. */

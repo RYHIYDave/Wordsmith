@@ -105,6 +105,64 @@ func camp(M, hero, dir: String) -> void:
 	print("TOWN FILM DONE")
 
 
+## THE SHAFT'S RIM, ITS FILM (`--town=rim`): from the gate past the record stone and the stranger, round the pit past the smith and the mystic to the wordsmith; the tablet
+## set in his bench, its shards catching, and the landing over the pit opens.
+func rim(M, hero, dir: String) -> void:
+	_m = M
+	_h = hero
+	_dir = dir
+	_h.unhurt = true
+	_h.walked = 5.0
+	var loot = M.loot
+	for k in ["ring_lit", "taught", "quest_given", "meld_ask"]:
+		loot.set(k, true)
+	loot.quest = ""
+	loot.furnace = "done"
+	loot.meld = "open"
+	loot.cleared = 20
+	loot.level = 20
+	loot.derive()
+	M.open_endless(20)
+	M.endless = 34
+	M.rim_seen = 34
+	M.quarters = 15
+	M.plan = ["fire", "swift", "power"]
+	M.final_open = false
+	await M.go_to("rim", "start")
+	_nothing_over()
+	_h.life = _h.max_life
+	var F = M.town.folk
+	for w in F._who.values():
+		w["rounds"] = 99
+	_h.world = Vector2(10.6, 6.9)
+	_h.home = _h.world
+	_h.face = Vector2(-0.7, 0.7)
+	_h._place()
+	await _for(0.5)
+	_mark("rim")
+	await _for(0.6)
+	await _to(Vector2(7.2, 9.0), false, 3.0)
+	await _to(Vector2(5.8, 11.3), false, 3.0)
+	await _for(1.1)
+	await _to(Vector2(7.6, 15.4), false, 3.0)
+	F._go(F._who["wordsmith"], "act")
+	await _to(Vector2(10.9, 16.3), false, 3.0)
+	F._go(F._who["mystic"], "act")
+	F._go(F._who["armourer"], "act", 90.0)
+	await _to(Vector2(14.6, 15.4), false, 3.0)
+	await _for(1.0)
+	await _to(Vector2(11.0, 16.4), false, 3.0)
+	M.town._do("tablet")
+	while M.town.rim_node.key.is_empty() or not M.town.rim_node.key["open"]:
+		await _frame()
+	await _for(0.6)
+	await _to(Vector2(7.3, 13.6), false, 3.0)
+	_h._turn(Vector2(0.9, -0.2))
+	await _for(3.6)
+	_mark("end")
+	print("TOWN FILM DONE")
+
+
 func _until(who: String, part: float) -> void:
 	var w: Dictionary = _m.town.folk._who[who]
 	while w["list"] == "act" and w["f"] < part * w["lists"]["act"].size():
@@ -112,6 +170,7 @@ func _until(who: String, part: float) -> void:
 
 
 func _nothing_over() -> void:
+	_m.fx.floaters.clear()
 	for n in _m.get_children():
 		if n is CanvasLayer:
 			n.visible = false

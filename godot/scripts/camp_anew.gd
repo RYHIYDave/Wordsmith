@@ -72,8 +72,9 @@ func _lay_own(floor_layer: Node2D) -> void:
 	city_shows("spout run 0", [], -1.0)
 	city_shows("oven heat 4 0", [], -1.0)
 	city_shows("board 4", [], -1.0)
+	_show("bell0", 99)
 	for i in 2:
-		_cart_now[i] = [Vector2(39.0, 25.58), Vector2(41.5, 27.42)][i]
+		_cart_now[i] = [Vector2(39.0, 25.58), Vector2(41.5, 26.97)][i]
 		_cart_to(i, 0)
 	show_onward(1.0)
 
@@ -174,6 +175,9 @@ func city_places(J: Dictionary, W: Dictionary) -> void:
 	# (the carts' corners, where the ropes are made fast)
 	J["tie"] = [[-10.9, -55.0], [-40.3, -40.0], [40.3, -30.0], [10.9, -15.0]]
 	J["wheel"]["phases"] = 3
+	# (the nearer cart half a step in from the street's low wall, or its wheel would stand in the stones)
+	J["carts"][1]["from"][1] = _cart_from[1].y
+	J["carts"][1]["to"][1] = _cart_from[1].y + 0.12
 	for i in (W["windows"] as Array).size():
 		var m: Vector2 = grounds.piece_mid("window%d" % i, 0)
 		W["windows"][i]["glass"] = [m.x, m.y]
@@ -271,6 +275,20 @@ func house_targets() -> Array:
 	for i in mini(2, (grounds.alive["smoke"] as Array).size()):
 		out.append(Vector2(grounds.alive["smoke"][i][0], grounds.alive["smoke"][i][1]))
 	return out
+
+
+## THE BELL (act2/quest1115.gd), hung at `at`; `since`: seconds since it was rung (less than none, or past `swing`: it hangs still). It swings wide, then less.
+func show_bell(at: Vector2, since: float, swing: float) -> void:
+	var k := 0
+	if since >= 0.0 and since < swing:
+		var a := sin(since * 7.5) * (1.0 - since / swing)
+		k = 0 if absf(a) < 0.2 else (1 if a > 0.0 else 3) + int(absf(a) > 0.55)
+	_show("bell0", k)
+	var by: Vector2 = Iso.to_screen(at.x, at.y) - Iso.to_screen(_movers["bell0"]["at"].x, _movers["bell0"]["at"].y)
+	for s in _movers["bell0"]["steps"][k]:
+		if not s.has_meta("p0"):
+			s.set_meta("p0", s.position)
+		s.position = (s.get_meta("p0") as Vector2) + by.round()
 
 
 # --- it lives ---

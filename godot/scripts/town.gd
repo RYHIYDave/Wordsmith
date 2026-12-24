@@ -470,6 +470,8 @@ func _process(dt: float) -> void:
 			_show()
 	else:
 		rim_node.show_state()
+		if anew != null:
+			_show()
 	_use()
 	if not camp and not rim:
 		_ring_moments()
@@ -874,6 +876,7 @@ func _rim_ready() -> void:
 	rim_node = R.new()
 	rim_node.main = main
 	rim_node.town = self
+	rim_node.anew = anew
 	rim_node.stands = stands
 	rim_node.flats = flats
 	rim_node.look = main.look if looked else null

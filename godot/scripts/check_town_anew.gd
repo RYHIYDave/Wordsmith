@@ -28,6 +28,8 @@ func run(M, hero, dir: String) -> void:
 	if M._arg("part") == "film":
 		if M._arg("town") == "camp":
 			await load("res://scripts/check_town_film.gd").new().camp(M, hero, dir)
+		elif M._arg("town") == "rim":
+			await load("res://scripts/check_town_film.gd").new().rim(M, hero, dir)
 		else:
 			await load("res://scripts/check_town_film.gd").new().film(M, hero, dir)
 		return

@@ -3,7 +3,7 @@
 ## `--part=cost` what it costs there.
 extends "res://scripts/check_town_anew.gd"
 
-const SPOTS := {"camp": [Vector2(13.6, 22.5), Vector2(18, 19), Vector2(26, 21), Vector2(31, 18.6), Vector2(21.5, 24), Vector2(30, 27.5), Vector2(34.6, 23), Vector2(23.5, 31.5)],
+const SPOTS := {"town": [Vector2(8.5, 9), Vector2(13, 12)], "camp": [Vector2(13.6, 22.5), Vector2(18, 19), Vector2(26, 21), Vector2(31, 18.6), Vector2(21.5, 24), Vector2(30, 27.5), Vector2(34.6, 23), Vector2(23.5, 31.5)],
 	"rim": [Vector2(8.5, 8.4), Vector2(12.5, 4.6), Vector2(17.5, 11.5), Vector2(16, 16), Vector2(10.5, 15.4), Vector2(5.5, 12.5), Vector2(12, 19)]}
 
 
@@ -29,6 +29,9 @@ func run(M, hero, dir: String) -> void:
 	if M._arg("late") == "1":
 		M.way_depth = 16
 		loot.cleared = 15
+	if town == "rim" and M._arg("part") == "states":
+		await load("res://scripts/check_rim_anew.gd").new().states(M, hero, dir)
+		return
 	await M.go_to(town, "start")
 	await M._wait(1.2)
 	var spots: Array = SPOTS[town]
