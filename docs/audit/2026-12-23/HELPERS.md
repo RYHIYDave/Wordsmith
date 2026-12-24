@@ -420,3 +420,14 @@ His words: "The chain looks really bad.  I think that's the same problem with th
 - WEIGHT IS SEEN IN THE BODY, before and after the blow: the chain goes taut first, then arms, back and knees go down; he leans away from what he swings; it scrapes and throws dust before it leaves the floor; slow up, quick down; it lands and STAYS lying where it fell till he hauls it again. A heavy thing that hangs in the air beside its bearer is a fault, in every picture. Go through your film one frame at a time and ask of each: what holds this up?
 - THE HALL TELLS WHO LIVES THERE. Before a film of a fight goes to the owner, look at the hall without anybody in it: could one tell whose it is? Things of his along the walls, behind columns, overhead, on the floor where nobody fights; one great thing in the middle or none; nothing that hides a blow. An empty floor with four bare walls goes back.
 - THE LOOK THAT CAME BACK RIGHT: the Drowned Eye painted again out of flat slabs of peat, bark and mud (art/eye-fight a095aaad3, docs/audit/2026-12-23/eye-fight/his_paint.png and line_up.png): the same creature, one hand with the others.
+
+
+## 22 HIS RULEBOOK ON BOSSES: a fight is long from what one dodges, never from more life (found again 24 December)
+
+docs/gameplay/RULEBOOK.md, "Bosses: long fights from what you dodge, not from more life", is the owner's own rule. "While you are dodging and running you are not striking, so each of a boss's phases is harder than the last, with something always coming at you, and by its last phase there is something everywhere; its life is not raised to make a fight last." And: "A boss's life is set by what he is, never raised just to drag a fight out."
+- So a new fight that is too short is made longer by MORE TO DODGE and less waiting between moves, act by act, not by a bigger number. How much life a new boss has is told in the report beside the boss of the live game (how many times his), never quietly.
+- Where the heroes of today are so strong that he falls before one has seen his moves, say so with the seconds; the owner decides.
+
+## 23 A film for the owner is staged like the game at its best (24 December)
+
+Fifteen melds on pale empty sand, the foes standing like pins: cyan, white and frost were eaten by the light, and it looked poor though every blow was good. So: dark or coloured ground where attacks are shown; walls, torches, things in the picture; foes that come on, fifteen or more, and fall; no two seconds of nothing; a cut on the great blow.
