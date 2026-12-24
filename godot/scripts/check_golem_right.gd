@@ -173,7 +173,7 @@ func _play(all: Array, home: Vector2) -> void:
 			if h.world.distance_to(s) < 2.3 and t > 0.4:
 				from += (h.world - s).normalized() + m.face.orthogonal().normalized() * 0.7 * signf((h.world - m.world).dot(m.face.orthogonal()) + 0.01)
 	for p in M._monsters.perils.list:
-		if str(p["a1"]) == "qgolem:boulder" and float(p["hit"]) >= 1e9:
+		if str(p.get("a1", "")) == "qgolem:boulder" and float(p["hit"]) >= 1e9:
 			var f := Vector2(p["fx"], p["fy"])
 			var d: Vector2 = h.world - Vector2(p["x"], p["y"])
 			var off: float = d.dot(f.orthogonal())
@@ -189,17 +189,24 @@ func _play(all: Array, home: Vector2) -> void:
 	var a = near.h2.act if near.state == "act" else null
 	var stuck: bool = a != null and float(a["t"]) > float(Golem.ACTS[a["i"]]["hit"]) + 0.03
 	# (at him while he is stuck in the floor, or sets up; else he keeps out of reach and walks round him)
-	if stuck or (near.has_meta("go") and a == null):
-		if to.length() > 1.75:
+	# (his boulder ready again: the hero gives him room for it)
+	var lure: bool = near.h2.cds.size() > 1 and float(near.h2.cds[1]) < 0.9 and a == null
+	if stuck or (near.has_meta("go") and a == null and not lure):
+		# (he strikes from the near side, where one sees them both)
+		var mine: Vector2 = (h.world - near.world).normalized()
+		if mine.x + mine.y < 0.25 and to.length() < 2.6:
+			var round := mine.orthogonal() if mine.orthogonal().x + mine.orthogonal().y > 0.0 else -mine.orthogonal()
+			_way(round + mine * (0.5 if to.length() < 1.5 else 0.0))
+		elif to.length() > 1.75:
 			_way(to)
 		else:
 			_way(Vector2.ZERO)
 			h._turn(to.normalized())
 			h.auto_attack = true
 		return
-	var want: float = near.get_meta("far", 2.2)
+	var want: float = 4.2 if lure else near.get_meta("far", 2.2)
 	if to.length() < want - 0.3:
-		_way(-to.normalized() + to.orthogonal().normalized() * 0.5 + (home - h.world) * 0.12)
+		_way(-to.normalized() + Vector2(0.6, 0.6) + (home - h.world) * 0.1)
 	elif to.length() > want + 0.5:
 		_way(to)
 	else:
@@ -234,6 +241,10 @@ func _scene(name: String, home: Vector2, all: Array, come: Vector2, long: float,
 			if not is_instance_valid(m) or m.dead:
 				continue
 			var up: float = m.get_meta("wakes")
+			# (the second only when the first has fallen)
+			if i > 0 and is_instance_valid(all[0]) and not all[0].dead:
+				up = t + 0.7
+				m.set_meta("wakes", up)
 			if t < up:
 				m.held_in = true
 				m.state = "sleep"
@@ -242,8 +253,10 @@ func _scene(name: String, home: Vector2, all: Array, come: Vector2, long: float,
 			elif m.held_in and m.state == "sleep":
 				m.held_in = false
 				m.state = "chase"
-				m.h2.cds[1] = 1.1
 			# (his boulder first; then the hero lets him come, for his fists)
+			if not m.has_meta("first") and m.h2.cds.size() > 1 and m.state == "chase":
+				m.set_meta("first", true)
+				m.h2.cds[1] = m.get_meta("boulder")
 			if m.state == "act" and m.h2.act != null and int(m.h2.act["i"]) == 1:
 				m.set_meta("far", 1.9)
 			if m.state == "act" and m.h2.act != null and int(m.h2.act["i"]) == 0 and not m.has_meta("go") and float(m.h2.act["t"]) > 1.0:
@@ -255,14 +268,17 @@ func _scene(name: String, home: Vector2, all: Array, come: Vector2, long: float,
 		var left := all.filter(func(o): return is_instance_valid(o) and not o.dead)
 		if left.is_empty() and done < 0.0:
 			done = t
-		if great_at > 0.0 and t > great_at and not left.is_empty():
-			great_at = -1.0
-			left.sort_custom(func(p, q): return p.world.distance_to(h.world) < q.world.distance_to(h.world))
+		var last = left[0] if left.size() == 1 and all.size() > 1 else null
+		if great_at < 0.0 and last != null and last.state == "act" and last.h2.act != null and int(last.h2.act["i"]) == 0 and float(last.h2.act["t"]) > 1.45 and last.world.distance_to(h.world) < 2.0:
+			great_at = 0.0
 			left[0].throw_from(h.world, 2.4)
 			left[0].life = 1.0
 			left[0].hurt(20.0)
 		if t < 1.0:
 			_way(home - h.world)
+		elif t < 5.0 and left.size() == 2 and left[0].world.distance_to(h.world) > 2.4:
+			_way(Vector2.ZERO)
+			h._turn((left[0].world - h.world).normalized())
 		elif left.any(func(o): return o.state != "sleep"):
 			_play(all, home)
 		else:
@@ -283,19 +299,21 @@ func _film(dir: String) -> void:
 	C._d1.merge(JSON.parse_string(load("res://scripts/packed.gd").text("res://assets/floor6v3/monsters.json"))["defs"])
 	await M._wait(16.0)
 	M._monsters.loot = null
-	for part in [["sun", 1, 15.0, -1.0], ["shade", 2, 15.0, 7.4]]:
+	for part in [["sun", 1, 24.0, -1.0], ["shade", 2, 24.0, -1.0]]:
 		C.clear()
 		var home := _open(part[0] == "shade")
 		var all: Array = []
 		for i in int(part[1]):
-			var at: Vector2 = home + Vector2.from_angle(TAU * (0.5 if i == 0 else 0.3)) * (4.2 if i == 0 else 4.6)
+			var at: Vector2 = home + Vector2.from_angle(TAU * ((0.5 if part[0] == "sun" else 0.74) if i == 0 else 0.5)) * ((4.2 if part[0] == "sun" else 5.6) if i == 0 else 5.4)
 			var m = C.one("qgolem", at, (home - at).normalized(), "sleep", 7001 + i * 3)
 			m.art.fetch()
-			m.max_life = 105.0 if i == 0 else 80.0
+			m.max_life = (92.0 if part[0] == "sun" else 46.0) if i == 0 else 60.0
 			m.life = m.max_life
 			m.dmg_min = 1.0
 			m.dmg_max = 2.0
 			m.set_meta("wakes", 1.1 + 0.9 * i)
-			m.set_meta("far", 4.2)
+			# (in the shade the first one walks up to him first)
+			m.set_meta("boulder", 0.5 if part[0] == "sun" or i > 0 else 30.0)
+			m.set_meta("far", 4.2 if part[0] == "sun" or i > 0 else 1.9)
 			all.append(m)
 		await _scene(part[0], home, all, home + Vector2(2.2, 0.6), part[2], part[3])

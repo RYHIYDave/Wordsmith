@@ -134,8 +134,13 @@ static func shown(m, own: Dictionary) -> Dictionary:
 		# (come to rest, a tone darker and colder, then two: never taken for what stands)
 		var lain: float = t - m.art.length(d["die"])
 		var k: Color = COLDER[1] if lain > LAIN[1] else (COLDER[0] if lain > LAIN[0] else Color.WHITE)
+		# (and in the light he fell in: the place tints only the living)
+		if d.has("light"):
+			k = Color(k.r * d["light"].r, k.g * d["light"].g, k.b * d["light"].b)
 		m._sprite.modulate = Color(k.r, k.g, k.b, m._sprite.modulate.a)
 		return {"list": d["die"], "i": int(t * m.art.fps(d["die"]))} if m._list == "die" else own
+	if str(d["who"]) in RIGHT:
+		d["light"] = m._sprite.modulate
 	# (struck down within a moment of being thrown is struck down thrown)
 	d["thrown"] = 0.4 if not m.thrown.is_empty() else maxf(0.0, float(d["thrown"]) - m.get_process_delta_time())
 	if not own.is_empty() or m.frozen_t > 0.0 or m.state == "rise":
@@ -214,6 +219,22 @@ const FLAT := -5.0
 
 ## What of a mark stands or lies: true where all of it is drawn here.
 static func stands(P, p: Dictionary) -> bool:
+	if not GOLEM_RIGHT or not str(p["a1"]).begins_with("qgolem:"):
+		return _stands(P, p)
+	# (HIS STONES LIE IN THE LIGHT HE STANDS IN: a place with one light of its own tints its figures, not what they throw: solid_place.gd _light_one)
+	var src = p.get("src")
+	if src != null and is_instance_valid(src) and not src.dead:
+		var c: Color = src._sprite.modulate
+		p["two_light"] = Color(c.r, c.g, c.b)
+	var done := _stands(P, p)
+	for key in ["fx_two", "fx_stand"]:
+		var s = p.get(key)
+		if s != null and is_instance_valid(s):
+			s.modulate = p.get("two_light", Color.WHITE)
+	return done
+
+
+static func _stands(P, p: Dictionary) -> bool:
 	var t: float = p["t"]
 	var at := Vector2(p["x"], p["y"])
 	match str(p["a1"]):

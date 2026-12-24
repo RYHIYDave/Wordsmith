@@ -6,7 +6,7 @@ import { TILE, add, clamp, hash, keyed, lerp, mix3, mul, norm, smooth, sub } fro
 import type { Pose, V3 } from './mountain_solid';
 import { BOULDER, PIECES, REST, SIZE, STONE, X, flat, goes, golem, lump, moved, round, solid } from './golem_right';
 import { heap, sliding } from './golem_right_heap';
-import { BROKE, STILL } from './golem_right_stone';
+import { BROKE, STILL, noise } from './golem_right_stone';
 import type { Go, Loose, Piece, Shape } from './golem_right_stone';
 
 export interface Clip { frames: number; fps: number; draw: (f: number) => Shape; hold?: (f: number) => number; one?: boolean }
@@ -30,11 +30,12 @@ const chips = (at: V3, t: number, n: number, seed: number, v: number, up: number
 /** Dust: torn rags in the floor's own colours, low, gone in half a second. `t` 0 to 1. */
 function dust(at: V3, r: number, t: number, n: number, seed: number, high = 0.32): Loose[] {
   if (t <= 0 || t >= 1) return [];
+  n = Math.round(n * 1.6);
   return Array.from({ length: n }, (_, i): Loose => {
-    const a = ((i + 0.7 * hash(i, seed)) / n) * TAU, l = r * (0.3 + 0.7 * (1 - (1 - t) ** 2)) * (0.6 + 0.5 * hash(i, seed, 1)), s = r * 0.23 * (0.6 + 0.8 * hash(i, seed, 2)) * Math.min(1, t * 5) * (1 - t) ** 0.7 * 1.5, k = 7;
+    const a = ((i + 0.7 * hash(i, seed)) / n) * TAU, l = r * (0.3 + 0.7 * (1 - (1 - t) ** 2)) * (0.6 + 0.5 * hash(i, seed, 1)), s = r * 0.16 * (0.5 + 1.1 * hash(i, seed, 2) ** 2) * Math.min(1, t * 5) * (1 - t) ** 0.7 * 1.5, k = 7;
     // (a rag has a body: it is the same from every side)
     const c: V3 = add(at, [Math.cos(a) * l, Math.sin(a) * l, r * high * hash(i, seed, 3) * Math.sin(Math.PI * Math.min(1, t * 1.05)) + s * 0.4]), P = Array.from({ length: 10 }, (_, j): V3 => { const b = (j / 10) * TAU, h = (hash(i, j, seed + 1) - 0.5) * 1.5, q = s * (0.55 + 0.6 * hash(i, j, seed)); return [Math.cos(b) * q * 1.15, Math.sin(b) * q * 1.15, h * s * 0.62]; });
-    return { piece: { ...lump('loose', P, X.dust, seed + i, 0, 0), k: 0.2 * (hash(i, seed, 4) - 0.5) - 0.1 * t }, go: { ...STILL, o: c } };
+    return { piece: { ...lump('loose', P, X.dust, seed + i, 0, 0), k: 0.2 * (hash(i, seed, 4) - 0.5) - 0.1 * t, skin: (p) => 1.05 - Math.hypot(p[0], p[1], p[2] * 1.6) / (s * 1.1) + 1.7 * (noise(add(p, [i * 9, 0, 0]), 2.8, seed) - 0.5) }, go: { ...STILL, o: c } };
   });
 }
 /** A slab of the paving, its point toward the middle, tipped up `k` (degrees) about its outer edge. */
