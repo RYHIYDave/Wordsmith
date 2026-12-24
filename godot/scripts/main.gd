@@ -2694,7 +2694,8 @@ func _build(where: String, arrive: String) -> void:
 			look.lights_out = [Vector2(-1758.4, 1234.8) + _gate_shift(), Vector2(-1758.0, 1241.0) + _gate_shift()]
 		_place.add_child(look)
 		# (THE FEN'S WALKWAYS REMADE: their pictures under all that stands, the look's own things where they now are not drawn)
-		F10Walk.dress(self, look, look_flats, dir)
+		if prison_anew == null:
+			F10Walk.dress(self, look, look_flats, dir)
 		# (FLOOR 10'S WAY IN TO ITS BOSS: the causeway under all that stands, the gate among it, the mist over: act1/f10_gate.gd)
 		f10gate = F10Gate.dress(self, look, look_flats, stands)
 

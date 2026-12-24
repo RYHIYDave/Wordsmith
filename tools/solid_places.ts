@@ -44,7 +44,7 @@ import { MIST as KEEP_MIST } from '../src/art/keep_things';
 import { MIST as QUIET_MIST, layQuiet } from '../src/art/quiet_anew';
 import { QUIET_DEEP } from '../src/art/quiet_deep';
 
-export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | UnderMover | GALLERY.Mover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number; /** (every colour as it is where a light of its own shape falls on what is baked in the shade: solid_place.gd `beam`) */ beam?: () => RGB[];
+export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | UnderMover | GALLERY.Mover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number; /** (every colour as it is where a light of its own shape falls on what is baked in the shade: solid_place.gd `beam`) */ beam?: () => RGB[]; sea?: Sea;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
   deep2?: Deep; mist2?: number;
   /** The widest the sheet of what stands may be (4096 if not told). */
@@ -63,6 +63,8 @@ export type Place = { out: string; layings: string[]; lay: (name: string, step?:
   /** (a thing that turns, a film of its own: how many pictures, where it hangs while they are made, the dark it is laid in, the things it is at
    *  each; and its shadow on its own plane, a picture so many tiles wide) */
   film?: { name: string; n: number; at: [number, number, number]; lay: () => void; things: (n: number) => ReturnType<typeof chandelierThings>; shade: (u: number, v: number) => number; wide: number } };
+/** Water one sees into (world.ts Skin.sea): the pictures Godot paints it with, and the rows of colours it chooses from (the dusk, the light far off, nearer, near). */
+export type Sea = { pictures: Sky['pictures']; rows: () => RGB[][]; more: () => Record<string, unknown> };
 /** An open place's own pictures, in place of a deep: each its name, how wide and high, and a dot of it; their colours by night and by day. */
 export type Sky = { pictures: [string, number, number, (x: number, y: number) => number][]; tones: () => { night: RGB[]; day: RGB[] }; more: Record<string, unknown> };
 export const read = (f: string): any => JSON.parse(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : gunzipSync(fs.readFileSync(f + '.gz')).toString());
@@ -87,7 +89,18 @@ export function today(name: string): { layout: Layout; things: Thing[]; arches: 
   }
   return { layout, things, arches, gate: read(`godot/assets/${name}/gate.json`) };
 }
+import { MIST as YARD_MIST, layYard } from '../src/art/yard_anew';
+import { layRow } from '../src/art/row_anew';
+import * as YD from '../src/art/yard_deep';
+import * as FN from '../src/art/fen_anew';
+import * as FD from '../src/art/fen_deep';
+import { rowOf } from '../src/art/solid/world';
 export const PLACES: Record<string, Place> = {
+  fen: {
+    out: 'godot/assets/fen_anew', layings: ['floor10v3', 'floor10v3_n1', 'floor10v3_n3', 'floor10v3_n4'], mist: FN.SEA,
+    lay: (name) => FN.layFen({ name, layout: read(`godot/assets/${name}/layout.json`) as Layout, walks: read(`godot/assets/${name}/walkways.json`), holds: read(`godot/assets/${name}/holds.json`), gate: read('godot/assets/f10gate/gate.json') }),
+    sea: { pictures: [['bed', FD.DW, FD.DH, FD.dot], ['net', 512, 512, FD.net]], rows: FN.palettes, more: () => ({ z: FN.WET, water: rowOf(FN.SUNK), sunk: rowOf(FN.SUNK), mirror: rowOf(FN.MIRROR), sea: rowOf(FN.SEA), bed: rowOf(FN.BED) }) },
+  },
   tomb: {
     out: 'godot/assets/prison_anew', layings: ['floor1v4', 'floor1v4_n1', 'floor1v4_n2', 'floor1v4_n3'], deep: TOMB_DEEP, mist: MIST,
     lay: (name) => {

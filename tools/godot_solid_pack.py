@@ -89,7 +89,7 @@ if name == 'deep':
         for k in range(4):
             a[[y for y in range(h) if (y >> 3) % 4 == k]] = raw(H[k]['pictures'][f]['c'], w)
         head[f] = {'w': w, 'h': h, 'at': pic(a)}
-    for f in ('sky', 'sky_more', 'cloud', 'cloud_day', 'beam'):
+    for f in ('sky', 'sky_more', 'cloud', 'cloud_day', 'beam', 'sea', 'rows'):
         if f in H[0]:
             head[f] = H[0][f]
     for f in [f for f in ('near', 'far', 'near2', 'far2') if f in H[0]]:
@@ -162,7 +162,7 @@ else:
             q['pics'] = [where(i) for i in q['pics']]
     head['movers'] = movers
     f = next(h['floor'] for h in H if 'floor' in h)
-    head['floor'] = {'w': f['w'], 'h': f['h'], 'at': pic(raw(f['c'], f['w']))}
+    head['floor'] = {'w': f['w'], 'h': f['h'], 'fine': f['fine'], 'at': pic(raw(f['c'], f['w']))}
 z = gzip.compress(json.dumps(head, separators=(',', ':')).encode(), 9)
 b = b'SOLD' + struct.pack('<II', len(z), len(json.dumps(head, separators=(',', ':')).encode())) + z + bytes(blob)
 open(f'{out}/{name}.solid', 'wb').write(b)

@@ -8,12 +8,16 @@ extends RefCounted
 
 static var ON: Array = []
 const LAST := 21
+## THE EYE AT THE GATEWAY OF FLOOR 10 (fen_anew.gd): 0 his own, the one of his entrance and his fight, at its own size; 1 the great one, wider than
+## the gateway. `--eyeatgate=1` for a run.
+static var EYE_AT_GATE := 0
 
 const SCRIPTS := {
 	6: "res://scripts/quarry_anew.gd",
 	7: "res://scripts/ledge_anew.gd",
 	8: "res://scripts/canyon_anew.gd",
 	9: "res://scripts/pinewood_anew.gd",
+	10: "res://scripts/fen_anew.gd",
 	11: "res://scripts/ward_anew.gd",
 	12: "res://scripts/undercity_anew.gd",
 	13: "res://scripts/millrace_anew.gd",
@@ -40,6 +44,7 @@ const CHECKS := {
 	"ratkingking": "res://scripts/check_ratking_king.gd",
 	"ratkingdeadly": "res://scripts/check_ratking_deadly.gd",
 	"ratkingmoves": "res://scripts/check_ratking_moves.gd",
+	"fenanew": "res://scripts/check_fen_anew.gd",
 }
 
 
@@ -52,6 +57,8 @@ static func read(main) -> void:
 		ON = Array(said.split(",", false)).map(func(n): return int(n))
 	_also(main._arg("prisonanew"), [1, 2, 3, 4, 5])
 	_also(main._arg("lastanew"), [LAST])
+	if main._arg("eyeatgate") != "":
+		EYE_AT_GATE = int(main._arg("eyeatgate"))
 
 
 static func _also(flag: String, numbers: Array) -> void:

@@ -169,8 +169,9 @@ func way_woken() -> void:
 	_awake = true
 
 
-func way_warp(from: float) -> void:
-	_warp = from
+func play_variant(name: String, from := 0.0, _loop := false) -> void:
+	if name == "warp":
+		_warp = from
 
 
 func on_layer(v: int) -> void:

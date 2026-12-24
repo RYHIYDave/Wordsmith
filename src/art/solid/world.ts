@@ -178,6 +178,13 @@ export type Skin = {
   land?: F3;
   /** Whether there is any land on tile (i, j): the blocks of the picture that are baked. */
   landAt?: (i: number, j: number) => boolean;
+  /** A PLACE WITHOUT WALLS (the fen): how high its ground is anywhere, in place of the map's tiles: ragged, sloping, going down under the water. */
+  terrain?: (x: number, y: number) => number;
+  /** WATER ONE SEES INTO: how high it stands, and the number of a dot of it: what lies under it there (its stuff, its tone, how deep; null: nothing
+   *  near), what stands mirrored in it (a tone, -1 nothing), whether a shadow lies on it. 0: the open water, which Godot paints itself. */
+  sea?: { z: number; dot: (x: number, y: number, under: { m: number; tone: number; deep: number } | null, mirror: number, shade: boolean, sx: number, sy: number) => number };
+  /** How much a dot takes of a light that moves (0 to 2: its stuff's own row, `warm`), in place of the torches' warmth. */
+  takes?: (x: number, y: number, z: number, nx: number, ny: number, nz: number, m: number) => number;
 };
 let skin: Skin;
 /** (`tag`: a mark Godot is told of; `ghost`: not seen, only its shadow) */
@@ -337,6 +344,15 @@ export function seal(): void {
   for (const l of unders) over(l, l.r, (c) => { if (ucells[c] === NOU) ucells[c] = []; ucells[c].push(l); });
   vcells = Array.from({ length: W * H }, () => NOV);
   for (const v of veins) over({ x0: mn(v.ax, v.bx) - v.r, y0: mn(v.ay, v.by) - v.r, x1: mx(v.ax, v.bx) + v.r, y1: mx(v.ay, v.by) + v.r }, 0, (c) => { if (vcells[c] === NOV) vcells[c] = []; vcells[c].push(v); });
+  idle = null;
+  if (skin.terrain) {
+    // (a wide place, most of it nothing: how many tiles off the nearest is that holds anything, so that a line goes over it in few steps)
+    const q = new Uint8Array(W * H).fill(200);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let any = cells[j * W + i] !== NONE; for (let b = 0; b <= 1 && !any; b++) for (let a = 0; a <= 1; a++) if (skin.terrain(i + a, j + b) > -4) any = true; if (any) q[j * W + i] = 0; }
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) for (const [a, b] of [[-1, 0], [-1, -1], [0, -1], [1, -1]]) if (i + a >= 0 && i + a < W && j + b >= 0) q[j * W + i] = mn(q[j * W + i], q[(j + b) * W + i + a] + 1);
+    for (let j = H - 1; j >= 0; j--) for (let i = W - 1; i >= 0; i--) for (const [a, b] of [[1, 0], [1, 1], [0, 1], [-1, 1]]) if (i + a >= 0 && i + a < W && j + b < H) q[j * W + i] = mn(q[j * W + i], q[(j + b) * W + i + a] + 1);
+    idle = q;
+  }
   if (skin.sky) return;
   mw = W * MG; mh = H * MG; mask = new Uint8Array(mw * mh); owner = openings.some((h) => h.from || h.to) ? new Uint16Array(mw * mh) : null;
   for (const [n, h] of openings.entries()) for (let j = mx(0, Math.floor(h.y0 * MG)); j < mn(mh, h.y1 * MG); j++) for (let i = mx(0, Math.floor(h.x0 * MG)); i < mn(mw, h.x1 * MG); i++)
@@ -396,6 +412,7 @@ function groundOf(c: number, fx: number, fy: number): number {
 export const groundAt = (x: number, y: number): number => { const i = Math.floor(x), j = Math.floor(y); return isFloor(i, j) ? groundOf(j * W + i, x - i, y - j) : 0; };
 
 // --- how far the nearest thing is ---
+let idle: Uint8Array | null = null;
 let hit: Obj | null = null, hitTile = -1, hitWhat = 0; // 1 the ground and its foot, 2 a wall, 3 a thing, 4 land
 let lampsAway = false, toLight = false, forLight = false;
 let part1 = 0; // (the ground's own sun asks after: 1 only the land and what is as great as it, 2 only the things that stand on the ground)
@@ -428,9 +445,13 @@ function near(x: number, y: number, z: number, ground: boolean): number {
     }
     return e;
   }
+  if (idle && idle[here] > 2) return idle[here] - 1;
   let d = 0.9;
-  const kh = kind[here] || cut[here] ? part(i, j, x, y, kind[here] !== 1) : 1;
-  if (kh <= 0) {
+  const kh = skin.terrain ? 1 : kind[here] || cut[here] ? part(i, j, x, y, kind[here] !== 1) : 1;
+  if (skin.terrain) {
+    const e = z - skin.terrain(x, y);
+    if (e < 1.6) { d = mn(d, e * 0.62); hitWhat = 1; hitTile = here; }
+  } else if (kh <= 0) {
     d = mn(d, z - groundOf(here, x - i, y - j)); hitWhat = 1; hitTile = here;
     if (well && z < 0.4 && x > well.x0 - 1 && x < well.x1 + 1 && y > well.y0 - 1 && y < well.y1 + 1) {
       // (the well's own sides, and its next step up)
@@ -471,7 +492,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
     const e = mx(part(i + a, j + b, x, y, kind[c] !== 1), z - (kind[c] === 4 ? -CANAL : raised[c] * RAISE), FOOT - z);
     if (e < d) { d = e; hitWhat = 1; hitTile = c; }
   }
-  if (z < HIGH) {
+  if (z < HIGH && !skin.terrain) {
     let dw = 9, tw = -1;
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
       const c = here + b * W + a, h = wh[c];
@@ -631,10 +652,14 @@ export function look(sx: number, sy: number, ground: boolean): Dot {
     alone1 = false; close = 0.0035;
     if (!met) return out;
   }
-  if (!march(x, y, TOP, EX, EY, EZ, (TOP - FOOT) * NN, ground)) return out;
+  if (!march(x, y, TOP, EX, EY, EZ, (TOP - FOOT) * NN, ground)) {
+    if (skin.sea && !only) out.c = sea(x, y, false, ground, sx, sy);
+    return out;
+  }
   const t = mt, px = x + EX * t, py = y + EY * t, pz = TOP + EZ * t;
   out.z = pz;
   near(px, py, pz, ground);
+  if (skin.sea && pz < skin.sea.z) { if (!only) out.c = sea(x, y, true, ground, sx, sy); return out; }
   const what = hitWhat, o = hit, tile = hitTile;
   if (only && !(what === 3 && only.has(o!.id))) return out;
   if (well && !(what === 1 && px > well.x0 - 0.02 && px < well.x1 + 0.02 && py > well.y0 - 0.02 && py < well.y1 + 0.02 && pz < -0.01)) return out;
@@ -662,7 +687,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   let nx = near(px + e, py, pz, ground) - near(px - e, py, pz, ground), ny = near(px, py + e, pz, ground) - near(px, py - e, pz, ground), nz = near(px, py, pz + e, ground) - near(px, py, pz - e, ground);
   const nl = Math.hypot(nx, ny, nz) || 1;
   nx /= nl; ny /= nl; nz /= nl;
-  const up = nz > 0.75, sunk = levels && pz < -0.05 && !well && what === 1 && isFloor(Math.floor(px + nx * 0.02), Math.floor(py + ny * 0.02)), flat = up && ((what === 1 && (pz > -0.05 || sunk)) || (what === 4 && pz > -0.05 && pz < 0.05));
+  const up = nz > 0.75, sunk = levels && pz < -0.05 && !well && what === 1 && isFloor(Math.floor(px + nx * 0.02), Math.floor(py + ny * 0.02)), flat = up && ((what === 1 && (skin.terrain ? pz > skin.sea!.z : pz > -0.05 || sunk)) || (what === 4 && pz > -0.05 && pz < 0.05));
   S.v = 0; S.gloss = 0; S.water = 9; S.lit = -1; S.mirror = 0; S.glow = -1; S.fire = 0; S.cx = NaN; S.cy = NaN; S.wet = 0;
   const canal = CANAL > 0 && what === 1 && pz < -0.02 && pz > -CANAL - 0.05 && kindAt(Math.floor(px + nx * 0.1), Math.floor(py + ny * 0.1)) === 4;
   if (canal && up) return water(px, py, canalEdge(px, py), sx, sy, ground, pz, mirrored);
@@ -796,6 +821,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   const pinker = glow > warm, wk = pinker ? glow : warm, wf = wk / (wk + (lit ? (within0 ? 0.55 + 2.2 * lk : 3) : 0.55) + cold)
     + (unders.length ? 0 : skin.fineRim ? (h2(sx, sy, 33) - 0.5) * (skin.clean ? 0.012 : 0.05) : (noise(px * 3.5 + pz * 2, py * 3.5 - pz * 2, 34) - 0.5) * 0.22 + (h2(sx >> 1, sy >> 1, 33) - 0.5) * 0.07);
   const step = skin.gold ? (lit ? 2 : wf > 0.42 ? 1 : 0) : skin.litRow !== undefined ? (lit ? skin.litRow : wf > 0.4 ? 1 : 0) : unders.length ? (fire > 0.5 ? 2 : wf > 0.42 ? 1 : 0) : wf > (skin.fineRim ? 0.63 : 0.62) ? 2 : wf > (skin.fineRim ? 0.36 : 0.39) ? 1 : 0, w = pinker && step ? step + 2 : step;
+  if (skin.takes) return pack(S.m, ROW[S.m][1] === ROW[S.m][0] ? 0 : skin.takes(px, py, pz, nx, ny, nz, S.m), mx(0, v), 0, 0); // (no mixed tones: broad flat pieces)
   if (well) v = skin.well ? skin.well(v, pz, nz) : v * 1.1 + 1.5 + pz * 1.5 + (nz > 0.75 ? 0.9 : 0); // (a stairwell goes down into the dark)
   // THE FOOT OF IT ALL goes down into the mist, in flat bands, paler and colder
   if (pz < -0.12 && !well && !canal && !sunk && !(levels && uneven[mx(0, Math.floor(py - 0.02) * W + Math.floor(px - 0.02))] && isFloor(Math.floor(px + 0.02), Math.floor(py + 0.02)))) {
@@ -830,6 +856,26 @@ function rowLight(px: number, py: number, pz: number, nx: number, ny: number, nz
     if (k > most) (rest += most), (most = k); else rest += k;
   }
   return most + mn(rest, most) * 0.35;
+}
+/** WATER ONE SEES INTO (`Skin.sea`): the dot whose eye's line starts at (x, y, TOP): what is under it where the march ended (mt), what is mirrored. */
+function sea(x: number, y: number, under: boolean, ground: boolean, sx: number, sy: number): number {
+  const q = skin.sea!, t0 = (TOP - q.z) * NN, px = x + EX * t0, py = y + EY * t0, bx = x + EX * mt, by = y + EY * mt, bz = TOP + EZ * mt;
+  let b: { m: number; tone: number; deep: number } | null = null;
+  if (under) {
+    near(bx, by, bz, ground);
+    const n = shade(bx, by, bz, hitWhat, hit, ground, sx, sy, true) - 1, m = S.m;
+    b = { m, tone: n % 9, deep: q.z - bz };
+  }
+  const wob = skin.ripple(px, py) * 0.05, z0 = q.z + 0.02;
+  let mirror = -1;
+  if (px > 1 && py > 1 && px < W - 1 && py < H - 1) {
+    if (march(px, py, z0, EX + wob, EY - wob, -EZ, 7 * NN, ground)) {
+      const t = mt, qx = px + (EX + wob) * t, qy = py + (EY - wob) * t, qz = z0 - EZ * t;
+      near(qx, qy, qz, ground);
+      mirror = (shade(qx, qy, qz, hitWhat, hit, ground, sx, sy, true) - 1) % 9;
+    }
+  }
+  return q.dot(px, py, b, mirror, !sees(px, py, q.z, 0, 0, 1), sx, sy);
 }
 const BACK = [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9], [1.7, 1.2], [-1.5, 1.3]];
 
@@ -888,6 +934,7 @@ export function floorAt(x: number, y: number): [number, number, number] {
   if (i < 1 || j < 1 || i >= W - 1 || j >= H - 1 || (kind[j * W + i] !== 1 && kind[j * W + i] !== 4)) return [0, 0, 0];
   const canal = kind[j * W + i] === 4;
   if (skin.aim) turnLight(x, y);
+  if (skin.terrain) return [sees(x, y, 0.08, 0, 0, 1) ? 1 : 0, 0, 0];
   let warm = 0;
   for (const l of lcells[j * W + i]) { const q = Math.hypot(l.x - x, l.y - y, 1); if (q < l.r && !l.cold) warm += ((l.k * 1.6) / (1 + (q * q) / (l.fall === undefined ? 1.4 : l.fall + 0.3))) * mn(1, (l.r - q) / 0.9); }
   S.water = 9; S.mirror = 0;
