@@ -15,6 +15,8 @@ seen the boss's own film and said yes.
 The shared part (the stage) is `godot/scripts/boss_cine.gd`. The Headsman's file, `godot/scripts/boss_cines/headsman.gd`, shows the
 shape of a file (the keys, the beats). It is the only boss file on the stage.
 
+**(Since 23 Dec 2026 eleven more scenes are on this stage: the last section of this page, WHAT THE STAGE CAN DO, is the newer word on its keys.)**
+
 **The eight older files are NOT on the stage**: the Warden, the Ossuary Amalgamation, the Fleshmancer and the Chained One
 (`feat/boss-intros-a`, commit `19f0df2de`, `godot/scripts/boss_cines/`), and the Carrion Queen, the Cantor, the Hollow Stag and the
 Crier (`feat/boss-intros-b`, commit `6376bf1f0`, same folder). They are of the attack-move kind and are being replaced by entrances
@@ -164,3 +166,93 @@ check and the tools only; it takes a trailing `.remap` off each name.
 - `UNF_NO_REPLAY` (`act1/unfinished.gd`), `--unfnoreplay=0/1`: off. The Unfinished's retry, above.
 - `UNF_INTRO_MENDS` (`act1/unfinished.gd`), `--unfintro=0/1`: off. The Unfinished's two mends, above.
 - `--bossfrom=above|below`, `--bosskind=<kind>`: the check's own.
+
+## WHAT THE STAGE CAN DO, KEY BY KEY (23 Dec 2026)
+
+Every key goes in a file's `ENTRANCE` and does nothing unless it is there. "The file's function" is a static function of that file, named
+by the key. `c` is the entrance: `c.m` the boss, `c.hero`, `c.t` its clock (below 0 while his work comes round), `c._out` as it goes out.
+
+**Whether and when**
+
+| key | what it does | an example |
+|---|---|---|
+| `switch` | a `static var` of the file: off, he has no entrance and opens as ever. EVERY new scene has one from its first commit | all but the first two |
+| `not_in` | the layings of his floor it does not play in | |
+| `long` | seconds till his fight begins | all |
+| `wait` {at, clip, out, min_lead, sound, db, near, far} | he is at his work, or not to be seen, from the moment the floor is laid. `at`: the file's function (boss) -> {at, face}, or {} to open as ever | Headsman, Rat King |
+| `at_once` | the scene begins the moment his fight does, not as his work comes round | Cantor |
+| `meet` | no gate: his fight begins as the hero comes within so many tiles, on every floor out in the open | Queen, Crier, Censor |
+| `no_roar` | out on his ground he wakes without his roar as it begins | Moth |
+| `breath` | his first move no sooner than so many seconds after the scene | most |
+
+**The camera: `cam`, or the stage's own**
+
+| key | what it does | an example |
+|---|---|---|
+| `cam` | the file's function (c, the screen's size) -> {at, zoom}: the camera is the scene's. {} hands it to the stage, frame by frame: so a scene has it for a part, and `shot` beats after | Queen; for a part: Fleshmancer |
+| `cam_out` | with `cam`: it is asked as the framing goes out too | Amalgamation |
+| `zoom`, `toward`, `up`, `ease`, `follow`, `both`, `tall` | the stage's own framing, which keeps him whole between the bars (SAFE FRAMING) | Headsman, Chained One |
+| `shot` beats | the stage's camera, shot by shot | Headsman |
+| `hero_out` | with the stage's own framing: the hero left out of the picture till the first shot | Fleshmancer |
+
+**The line**
+
+ONE SIZE ON THE GLASS in every scene, whatever the camera does: `LINE_BIG` in `boss_cine.gd`, drawn by `monster.gd` `say_big`. There is
+no key for it. It grows from the end nearest him, so leave room for its length away from him: about 25 dots of the screen a letter at most.
+It never leaves the picture: with no room by him it is pushed in, or stands on his other side, or under the upper bar.
+
+| key | what it does |
+|---|---|
+| `line` beats, or an `own` beat that calls `c.m.call_line` | his line said and shown; give the beat `says: true` |
+| `line_beside` | how far from his middle it begins, game pixels |
+| `line_at` | "beside": beside him before over him |
+| `no_line` | he never speaks (Censor, Moth, Princess) |
+| `c.m._say_kept` | set after `call_line`: a place of the scene's own for the line (Rat King, Drowned Eye) |
+
+**The hero**
+
+Nothing hurts the hero and the other monsters stand aside, in every scene, by the stage (`scene_safe.gd`). The life bar and the thumb's
+marks are put away in every scene by `HERO_BAR_OFF` (off; `--herobaroff=1`): film with it. There is no key for either.
+
+| key | what it does | an example |
+|---|---|---|
+| `walk` {to, until} | the hero walks to where the file's function (c) says, till then | most |
+| `looks` | the file's function (c): the point of the floor the hero, held, looks at, instead of at him | Cantor, Moth |
+| `throw` beats | the hero flung back, no harm done | Headsman |
+| `hero_seen` | the file's function (c) -> 0 to 1: how much of the hero is drawn | Queen |
+| `alone` | the Warlock's Bound Demon out of the picture | Queen, Fleshmancer |
+| `tails.pull` | a wind of the scene's own on the scarf, any way; put it back to nothing | Moth |
+| `hero.scene_wind` | a wind on the hero's scarf; put it back to 0 | Crier |
+| `hero_echo.gd` | a second hero, in the hero's own pictures, late | Cantor |
+
+**What is under him, light, sound**
+
+| key | what it does | an example |
+|---|---|---|
+| `no_ring`, `no_shadow` | no ring of his words; no shadow either (with `no_ring`) | all; Rat King |
+| `light` | a hole in the dark and a pool on the floor round him | Headsman, Crier |
+| meta `drawn_on` on the boss | his shadow lies where his pictures have him | Censor |
+| meta `cine_unseen` on the boss | nothing of him drawn: not there yet | Amalgamation |
+| `music.quiet(secs)` | the music alone let down, asked for again each frame; it comes back by itself | Moth |
+| `no_sound` {from, to} | every sound cut dead between those seconds, and always given back (its check: `--only=silence`) | Crier |
+
+**For the check only**
+
+| key | what it says |
+|---|---|
+| `open` [[from, to]] | seconds in which he may reach past the bars |
+| `flips` | how often the hero goes in or out of the picture |
+| `hero_whole` [from, to] | the hero, feet and shadow, is whole then: the check asks it |
+| `line_gap` | how far from his figure his line may stand, dots of the screen; 40 unless said |
+| `walks` | he himself walks in it, at most 0.12 of a tile a frame |
+| `way` | the file's function (boss) -> {from, to}: where the hero is set down and walks to |
+
+**The check's own flags** (`--only=bossintro --bosskind=<kind>`, with the scene's switch): `--bossfromat=x,y` the hero is set down there (Rat King, Censor); `--bosscut=a,b` cut
+short so many seconds in, and nothing else (for a scene kept on the boss as the meta `<kind>_scene`); `--bossend=1` his fight to its end;
+`--eyepart=off,on,cut,retry` the Drowned Eye's parts; `--cls=`, `--companion=1`. Every scene is cut short once in a whole run.
+
+**The switches of all scenes**: `docs/audit/2026-12-23/entrances/ALL.md`. For a run: `--herobaroff=1`, `--lineonesize=0`.
+
+**A boss met some other way than by a gate or his ground**: what meets him calls `boss_cine.gd` `begin(boss, hero, main)` and the stage does the
+rest: the Drowned Eye (`act1/colossus.gd` tick), the Moth (`act3/tower.gd`, her pictures taken in while the screen is dark), the Warped
+Wordsmith (`final_arena.gd`; his check is `--only=wsintro`).

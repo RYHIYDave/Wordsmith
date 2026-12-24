@@ -12,6 +12,7 @@ extends Node2D
 
 const Ink := preload("res://scripts/ink.gd")
 
+const CultAnew := preload("res://scripts/cult_anew.gd")
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Facings := preload("res://scripts/facings.gd")
@@ -19,6 +20,8 @@ const FloorMap := preload("res://scripts/floor_map.gd")
 const MM := preload("res://scripts/monster_moves.gd")
 ## (the Headsman's vault, as the game draws it: art/headsman2_shots.ts)
 const VaultFx := preload("res://scripts/vault_fx.gd")
+## (HE PAINTED ANEW, off: headsman_anew.gd)
+const HeadsmanAnew := preload("res://scripts/headsman_anew.gd")
 
 const ENEMY := Color(0.96, 0.27, 0.47)
 ## (art/palette.ts P.bl3, bl4, bl5: the reds of the game's warning circle and of a charge's lane)
@@ -746,6 +749,10 @@ func _kb_stands(p: Dictionary) -> void:
 	if stands == null or not has_film("kb_knife"):
 		return
 	var t: float = p["t"]
+	# (THE CULT ANEW, cult_anew.gd: the great key on its chain in the knife's place)
+	if p["kind"] == "kb_knife" and CultAnew.CULT_ANEW and p.get("thrower") != null:
+		CultAnew.key_flies(self, p)
+		return
 	if p["kind"] != "kb_ring":
 		var knife: bool = p["kind"] == "kb_knife"
 		var at := Vector2(p["x"], p["y"])
@@ -848,6 +855,11 @@ func _draw_air(c: CanvasItem) -> void:
 	for p in list:
 		if p["kind"] == "a1":
 			A1M.air(self, c, p)
+			continue
+		if p["kind"] == "vault_slam" and HeadsmanAnew.HEADSMAN_ANEW:
+			if not bool(p.get("behind", false)):
+				HeadsmanAnew.fire(c, _floor_px, p["x"], p["y"], p["t"])
+			HeadsmanAnew.over(c, _floor_px, p["x"], p["y"], p["t"])
 			continue
 		if p["kind"] == "vault_slam":
 			# (what flies from his slam and burns up out of the floor: drawVaultSlamOver)
@@ -1181,6 +1193,11 @@ func _process(dt: float) -> void:
 		if stays:
 			keep.append(p)
 			_spots_of(p)
+			if FleshFx.mine(p):
+				if _flesh_fx == null:
+					_flesh_fx = FleshFx.new(self)
+				_flesh_fx.step(p)
+				continue
 			var fm := _film_of(p)
 			if not fm.is_empty() and has_film(fm[0]):
 				_film_stands(p, fm[0], fm[1], fm[2])
@@ -1205,6 +1222,9 @@ func _process(dt: float) -> void:
 	list = keep
 	if not _mine.is_empty():
 		_fade_out()
+	if _flesh_fx != null:
+		_flesh_fx.floor_node.queue_redraw()
+		_flesh_fx.light_node.queue_redraw()
 	_flung_step()
 	if not _fm_tasks.is_empty():
 		_fm_claim(false)
@@ -1285,6 +1305,9 @@ func _room_at(x: float, y: float):
 
 const FM := preload("res://scripts/fleshmancer.gd")
 const FmPaint := preload("res://scripts/fm_paint.gd")
+## (HE PAINTED ANEW, off: what he sends out laid by a file of its own: fleshmancer_anew_fx.gd)
+const FleshFx := preload("res://scripts/fleshmancer_anew_fx.gd")
+var _flesh_fx: RefCounted = null
 
 ## (art/mkit.ts FLAME, the enemy's fire, hot and white-hot; bone; his dead's flesh, dark and lit)
 const FM_HOT := Color("#ffb070")
@@ -1480,6 +1503,8 @@ func _fm_claim(all: bool) -> void:
 
 
 func _exit_tree() -> void:
+	if _flesh_fx != null:
+		FleshFx.drop()
 	for p in list:
 		var live = p.get("fm_live")
 		if live != null:
@@ -1638,6 +1663,12 @@ func _draw_floor() -> void:
 			"blast":
 				var k: float = p["t"] / 0.3
 				draw_polyline(_ring(p["x"], p["y"], p["r"] * (0.6 + 0.5 * k)), Color(1, 0.75, 0.8, 1.0 - k), 4.0)
+			"vault_mark" when HeadsmanAnew.HEADSMAN_ANEW:
+				HeadsmanAnew.mark(self, _floor_px, p["x"], p["y"], clampf(float(p["t"]) / maxf(0.01, float(p["dur"])), 0.0, 1.0), _clock)
+			"vault_slam" when HeadsmanAnew.HEADSMAN_ANEW:
+				HeadsmanAnew.slam(self, _floor_px, p["x"], p["y"], p["t"], VaultFx.FOR)
+				if bool(p.get("behind", false)):
+					HeadsmanAnew.fire(self, _floor_px, p["x"], p["y"], p["t"])
 			"vault_mark":
 				VaultFx.mark(self, _floor_px, p["x"], p["y"], clampf(float(p["t"]) / maxf(0.01, float(p["dur"])), 0.0, 1.0), _clock)
 			"vault_slam":
@@ -1646,9 +1677,11 @@ func _draw_floor() -> void:
 					VaultFx.fire(self, _floor_px, p["x"], p["y"], p["t"])
 			"fm_shards", "fm_rings", "fm_fire", "fm_heap", "fm_pit", "fm_rise", "fm_glow":
 				# (THE FLESHMANCER'S: its own block below)
-				_draw_fm(p)
+				if not FleshFx.mine(p):
+					_draw_fm(p)
 			"fm_circle", "fm_death":
-				_draw_fm2(p)
+				if not FleshFx.mine(p):
+					_draw_fm2(p)
 			"lane":
 				_lane_at(p["a"], p["b"], p["half"], clampf(p["t"] / p["dur"], 0.0, 1.0), clampf(maxf(p["gone"], 1.0 - _fade_of(p)), 0.0, 1.0))
 			"aim":
@@ -2488,7 +2521,7 @@ const KB_LINE := Color("#1a0c10")
 ## the way `way` (a unit on the floor).
 ## (`src`, here and below: he who sent it, whose words it carries: game/bosses.ts peril)
 func kb_fly(kind: String, at: Vector2, way: Vector2, dmg: float, high: float, src: Object = null) -> void:
-	list.append({"kind": kind, "x": at.x, "y": at.y, "way": way, "t": 0.0, "dmg": dmg, "high": high, "went": 0.0, "done": false, "hit": 0.0, "dur": 1e9, "by": _by(src)})
+	list.append({"kind": kind, "x": at.x, "y": at.y, "way": way, "t": 0.0, "dmg": dmg, "high": high, "went": 0.0, "done": false, "hit": 0.0, "dur": 1e9, "by": _by(src), "thrower": src})
 
 
 ## The Flame's great sigil under `at`, its clock at `t` (less than 0: so long before its eruption), cast by `src`.
@@ -3255,6 +3288,8 @@ func _draw_fm2(p: Dictionary) -> void:
 ## What of them shines over the dark (render/act1_fx/fm.ts glow): his power rising off him; the pillar of it as he dies.
 func _draw_glow(c: CanvasItem) -> void:
 	for p in list:
+		if FleshFx.mine(p):
+			continue
 		if p["kind"] == "fm_circle":
 			if _fm2_lit(p):
 				var w: Vector2 = p["src"].world

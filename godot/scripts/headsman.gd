@@ -38,6 +38,7 @@ extends RefCounted
 const Facings := preload("res://scripts/facings.gd")
 
 const Fear := preload("res://scripts/boss_fear.gd")
+const Anew := preload("res://scripts/headsman_anew.gd")
 
 const GAIT := {"pace": 1.6, "cycle": 10.0 / 15.0, "setOff": 0.34064691833451377, "halt": 0.4073135850011804, "stopAt": 2.6, "slack": 0.6}
 const ACTS := [
@@ -54,6 +55,8 @@ const ACTS := [
 const BOUND := 1.5
 const BACK := 6
 const LUNGE := {"reach": 3.7, "from": -1.5, "to": 1.3}
+## (painted anew, off: his cuts land where they are drawn, and so more of them; the harm a sixth narrower, inside the painted blade's path, -2.1 to 1.4)
+const LUNGE_ANEW := {"from": -1.2, "to": 1.13}
 const FLURRY := {"r": 1.3, "cuts": [[0.62, 3.421, 2.165, 0.7], [1.08, 4.022, -2.123, 0.7], [1.54, 5.513, -0.021, 1.0]]}
 const WHEEL := {"stop": 1.86, "every": 11.0 / 30.0, "from": 0.6, "to": 1.7, "drive": 2.5, "ahead": 0.97, "r": 1.5}
 const VAULT := {"warnFrom": 0.26, "spot": [6.121, -0.102], "reach": 2.5, "knock": 2.2, "shake": 7.0}
@@ -106,6 +109,25 @@ static func bounds_of(i: int) -> int:
 		return 0
 	var b := float(Fear.move("headsman", ACTS[i]["id"], "backstep", 0.0))
 	return 0 if b <= 0.0 else maxi(1, roundi(b / BOUND))
+
+
+## STRUCK (painted anew only: headsman_anew.gd): a blow that lands on him as he stands or walks folds him over it, a heavy one spins him right round
+## and he catches himself on his axe. Of his pictures alone: his rules go on under it, and the move he begins is seen at once. Not again within REEL_GAP.
+const REEL_GAP := 1.6
+var _reel_from := -1000.0
+var _reel_list := "reel"
+
+
+func shown(m) -> Dictionary:
+	if not Anew.HEADSMAN_ANEW or act != null or not m.art.has("heavy") or m.dead:
+		return {}
+	if m.struck_t < 0.06 and _clock - _reel_from > REEL_GAP:
+		_reel_from = _clock
+		_reel_list = "heavy" if m._flash > 0.13 else "reel"
+	var t: float = _clock - _reel_from
+	if t < 0.0 or t >= m.art.length(_reel_list):
+		return {}
+	return {"list": _reel_list, "i": int(t * m.art.fps(_reel_list))}
 
 
 ## A step of him, awake (monster.gd step hands him here).
@@ -306,7 +328,8 @@ func _acting(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 				return
 			var rel := from_figure(m.world, m.face, hand, h)
 			var bearing := atan2(rel.y, rel.x)
-			if rel.length() <= LUNGE["reach"] and bearing >= LUNGE["from"] and bearing <= LUNGE["to"]:
+			var arc: Dictionary = LUNGE_ANEW if Anew.HEADSMAN_ANEW else LUNGE
+			if rel.length() <= LUNGE["reach"] and bearing >= arc["from"] and bearing <= arc["to"]:
 				_blow(m, hero, a["dmg"])
 			m.mgr.sfx.play("swing", -2.0)
 		"flurry":
@@ -442,7 +465,8 @@ func _walkable(m, p: Vector2) -> bool:
 ## world's left of the way he faces, -1 if his right is (he is drawn turned over when he faces screen-left).
 ## (LEFT AND RIGHT: which hand figure `art` is drawn with, facings.gd `hand`)
 static func hand_of(f: Vector2, art = null) -> int:
-	return Facings.hand(art, f)
+	# (painted anew he is truly turned, never a mirror: his left is his left whichever way he faces: headsman_anew.gd)
+	return 1 if Anew.HEADSMAN_ANEW else Facings.hand(art, f)
 
 
 ## A point `fwd` tiles before him and `left` tiles to the left he is drawn with (beside).

@@ -130,6 +130,8 @@ var row_nodes: Array = []
 var halls: Array = []
 var outs: Array = []
 var inside := true
+## THE ROW MADE SOLID (row_anew.gd, floor 2 under the open sky): it draws the row, its doors and his gate; what happens in it stays this file's.
+var solid = null
 var key_held := false
 var vault := {}
 var vault_t := 0.0
@@ -423,7 +425,7 @@ func _lay_gate() -> void:
 	var x0 := float(o.x + gate_x)
 	var yf := float(o.y + gate_wall_y + 1)
 	gate = {"raise": 0, "t": -1.0, "bars": [], "rise": data["gate"]["rise"]}
-	for q in g["house"]:
+	for q in g["house"] if solid == null else []:
 		stand(q[0], scr(x0 + float(q[1]), yf), x0 + float(q[1]) + yf + 0.02).set_meta("gate", true)
 	_gate_bars(0)
 	for x in range(gate_x, gate_x + 3):
@@ -431,6 +433,10 @@ func _lay_gate() -> void:
 
 
 func _gate_bars(r: int) -> void:
+	if solid != null:
+		gate["raise"] = r
+		M.look.anew.show_gate(float(r) / 93.0)
+		return
 	for s in gate["bars"]:
 		row_nodes.erase(s)
 		s.queue_free()
@@ -508,9 +514,13 @@ func _leaf_to(dd: Dictionary, key: String) -> void:
 	s.set_meta("dy", float(dd["top"].y) - d * Iso.HH)
 	s.position = Vector2(dd["top"].x, d * Iso.HH)
 	set_pic(s, key)
+	if solid != null:
+		solid.cell_door(int(dd["cell"]), key.get_slice(":", 2))
 
 
 func _dust(dd: Dictionary, kind: String, f: int) -> void:
+	if solid != null:
+		return
 	var D: Dictionary = data["dust"][dd["ax"]]
 	var frames: Array = D[kind]
 	if f < 0 or f >= frames.size():
@@ -1148,6 +1158,8 @@ func claims(k: Vector2i) -> bool:
 
 
 func _step_dark() -> void:
+	if dark == null:
+		return
 	var pts := PackedVector4Array()
 	var cols := PackedVector4Array()
 	var all: Array = lit.duplicate()
@@ -1192,7 +1204,7 @@ func _draw_air() -> void:
 		if dd["lit_at"] < 0.0 or t < float(dd["lit_at"]) or dd["state"] == "open" or dd["state"] == "bang":
 			continue
 		var G: Dictionary = data["grille"][dd["ax"]]
-		var mid: Vector2 = Vector2(dd["top"]) + Vector2(G["x"], G["y"]) + Vector2(dd["jostle"])
+		var mid: Vector2 = Vector2(dd["top"]) + (solid.BARS if solid != null else Vector2(G["x"], G["y"])) + Vector2(dd["jostle"])
 		var since := t - float(dd["lit_at"])
 		for pr in dd["pairs"]:
 			var cyc: float = fmod(t + float(pr["phase"]), float(pr["every"]))
@@ -1375,16 +1387,31 @@ func lay_floor(main, cr: Dictionary) -> void:
 	if M.look != null:
 		M._place.move_child(floor_node, M.look.floor_layer.get_index() + 1)
 	mend = ROW_MEND or M._arg("rowmend") == "1"
-	_lay_floors_floor()
-	_lay_walls()
+	solid = M.look.anew.row if M.look != null and M.look.anew != null and M.look.anew.has_method("show_gate") else null
+	if solid == null:
+		_lay_floors_floor()
+		_lay_walls()
 	# (found with the switch off too: what the row is drawn over, for the check of floor 2's holes, `claims`)
 	_find_mend()
-	if mend:
+	if mend and solid == null:
 		_lay_front()
 	_lay_doors_floor()
-	_lay_pieces_floor()
+	if solid == null:
+		_lay_pieces_floor()
 	_lay_gate()
 	_lay_dark()
+	if solid != null:
+		dark.queue_free()
+		glow.queue_free()
+		dark = null
+		glow = null
+	# (floor 2 made solid under the open sky, yard_anew.gd: its row is dark, never black: the night blue of the yards round it, its stones lifted)
+	if M.look != null and M.look.anew != null and solid == null:
+		dark.material.set_shader_parameter("dark_col", Color(0.085, 0.125, 0.25, 0.5))
+		floor_node.modulate = Color(1.5, 1.42, 1.3)
+		for n in row_nodes:
+			if is_instance_valid(n) and n is CanvasItem and not n.get_meta("gate", false):
+				n.modulate = Color(1.5, 1.42, 1.3)
 	for part in ["hallA", "hallB"]:
 		var r: Rect2i = rooms[part]
 		var ds: Array = []
@@ -1496,6 +1523,8 @@ func _lay_doors_floor() -> void:
 		_door(door_ks[i], true, n, Vector2(cr.position.x + cr.size.x * 0.5, cr.position.y + cr.size.y * 0.5))
 		doors[doors.size() - 1]["hall"] = c["hall"]
 		doors[doors.size() - 1]["cell"] = i
+		if solid != null:
+			(doors[doors.size() - 1]["leaf"] as Sprite2D).self_modulate.a = 0.0
 
 
 ## The rooms' pieces where Art sets them in the test room's, each from its room's corner: the guard room's (in the middle of its
@@ -1615,6 +1644,9 @@ func _step_floor(dt: float) -> void:
 			# floating in the black)
 			var hide: bool = (m.held_in and not m.get_meta("row_out", false)) or (not inside and rect.has_point(mk) and mk.y <= inner_y) \
 					or (inside and not rect.has_point(mk) and not (mend and int(apron.get(mk, APRON)) < APRON - 1))
+			# (the row made solid: a wall climber is over the yards, not in the row, wherever behind its roof it hangs)
+			if solid != null and m.h2 != null and m.h2.has_method("aloft") and m.h2.aloft(m):
+				hide = inside
 			if m.get_meta("row_hidden", false) != hide:
 				m.set_meta("row_hidden", hide)
 				# (gone at once, not at sight's next look)

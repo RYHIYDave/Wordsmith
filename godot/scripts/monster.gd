@@ -39,9 +39,11 @@ extends Node2D
 const Ink := preload("res://scripts/ink.gd")
 
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
+const _Warden2F := preload("res://scripts/act1/warden2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
+const CultAnew := preload("res://scripts/cult_anew.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 const Iso := preload("res://scripts/iso.gd")
@@ -64,6 +66,7 @@ const ClassWords := preload("res://scripts/class_words.gd")
 const ReapRules := preload("res://scripts/meldsreap_rules.gd")
 const PrizeCarry := preload("res://scripts/prize_carry.gd")
 const Headsman := preload("res://scripts/headsman.gd")
+const HeadsmanAnew := preload("res://scripts/headsman_anew.gd")
 const Amalgam := preload("res://scripts/amalgam.gd")
 const Chained := preload("res://scripts/chained.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
@@ -72,6 +75,7 @@ const CHAIN_TEXT := Color("#f2eee6")
 const CHAIN_EDGE := Color("#9a98a8")
 const Stoker := preload("res://scripts/stoker.gd")
 const Fleshmancer := preload("res://scripts/fleshmancer.gd")
+const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
 const MiniFm := preload("res://scripts/minifm.gd")
 const Keybearers := preload("res://scripts/keybearers.gd")
 ## (FLOOR 2 LONGER, THE CELL ROW: the turnkey, by his own rules: turnkey.gd; cell_row.gd)
@@ -592,6 +596,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	if str(m.get("row", "")) == "turnkey":
 		h2 = Turnkey.new()
 		h2.begun(self)
+	if Dead2.DEAD_ANEW:
+		Dead2.dress(self)
 
 
 ## Called up out of the ground (the Warden's dead): `secs` till it is out, its pictures `list` (the breach's: its golem's "heapRise",
@@ -600,6 +606,8 @@ func rise(secs: float, list := "crawl") -> void:
 	state = "rise"
 	_t = secs
 	_set_list(list, true)
+	if not dead2.is_empty():
+		Dead2.rising(self, list)
 
 
 ## ARRIVALS (game/arrivals.ts; game.ts arriveFrom, updateRisers; render/arrivals.ts): coming in up out of a rift in the floor, its
@@ -640,6 +648,8 @@ func _ready() -> void:
 	add_child(_over)
 	_place()
 	_show()
+	if not dead2.is_empty():
+		Dead2.lay(self)
 
 
 ## (monsters.gd _shut_fast: whether it is shut in, for which set of rooms, standing where)
@@ -1064,12 +1074,20 @@ func _land(hero, dist: float, reach: float) -> void:
 
 ## (landMove's own part: what the move does as it lands)
 func _land_move(mv: Dictionary, hero, dist: float) -> void:
+	if _Warden2F.drawn(self):
+		_Warden2F.answered(self, hero, mv["id"])
 	match mv["id"]:
 		"swing":
 			# (VAST, on it: a move's swing reaches further too, as its one blow does: TO_LOOK_AT 27, his go-ahead of 22 Nov 2026)
 			# (FORCE: the red troll redrawn's swing answered by the game: held, kicked, the hero knocked along it: brute2.gd landed)
-			if _blow(hero, dist, _far(), mv["dmg"]) and _Brute2F.forceful(self):
+			var had: float = hero.life + hero.barrier
+			var struck := _blow(hero, dist, _far(), mv["dmg"])
+			if struck and _Brute2F.forceful(self):
 				_Brute2F.landed(self, hero, "swing", hero.world - world)
+			# (THE WARDEN DRAWN ANEW: his maul comes down, on the hero or on the floor, and the game answers it: act1/warden2.gd; a hero
+			# who took nothing of it, evading, is not thrown)
+			if _Warden2F.drawn(self):
+				_Warden2F.landed(self, hero, struck and hero.life + hero.barrier < had)
 			_twice(hero, func() -> bool: return hero.world.distance_to(world) <= _far() + 0.45 + HERO_R, mv["dmg"])
 		"bash":
 			# (the Boneward's shield, while its spear is gone, shoves the hero back too)
@@ -1151,7 +1169,7 @@ func _land_move(mv: Dictionary, hero, dist: float) -> void:
 			var n: int = MM.BOLTS["n"]
 			for k in range(-(n / 2), n / 2 + 1):
 				var a: float = base + k * MM.BOLTS["apart"]
-				mgr.shoot(self, Vector2(cos(a), sin(a)), float(def["projSpeed"]), MM.BOLTS["range"], _roll() * mv["dmg"], "bolt")
+				mgr.shoot(self, Vector2(cos(a), sin(a)), float(def["projSpeed"]), MM.BOLTS["range"], _roll() * mv["dmg"], _Warden2F.bolt_look(self))
 			mgr.sfx.play("fire", -4.0)
 		"slam":
 			# (the red circle does the harm: perils.gd; a Twin monster follows it with a second, quicker one)
@@ -2629,7 +2647,7 @@ func _say_near() -> Dictionary:
 ## waits at his work before it))
 func _in_entrance() -> bool:
 	var c = load("res://scripts/boss_cine.gd")._on
-	return c != null and is_instance_valid(c) and c.m == self and not c.waiting
+	return c != null and is_instance_valid(c) and (c.m == self or c.other == self) and not c.waiting
 
 
 ## (his opening holds the screen: act1/unfinished_cine.gd, till its bars begin to go)
@@ -2798,7 +2816,14 @@ func _die() -> void:
 		mgr.hero.killed(self)
 		# (and his word on a big kill: game.ts quip, speech.gd)
 		if mgr.main != null and mgr.main._speech != null:
-			mgr.main._speech.killed(self)
+			if art != null and art.name == FleshAnew.DRAWN:
+				# (the hero holds his tongue till the pit has closed: his line stood over the whole of that death)
+				var talk = mgr.main._speech
+				get_tree().create_timer(FleshAnew.QUIET).timeout.connect(func() -> void:
+					if is_instance_valid(self) and is_instance_valid(mgr):
+						talk.killed(self))
+			else:
+				mgr.main._speech.killed(self)
 	# (THE WARLOCK: a cursed one dying spreads every burn on it to those near it: game.ts kill, spreadBurns)
 	if curse_t > 0.0:
 		mgr.spread_burns(self)
@@ -2935,7 +2960,7 @@ func _place() -> void:
 		# (the dagger cultist's frenzy: his pictures carry him along the way they face, and the rules the way he truly faces, so
 		# his picture is drawn back by what it carries him: action_f4.ts frenzyShift)
 		var shift := Vector2.ZERO
-		if _move >= 0 and _move < _moves.size() and (state == "windup" or state == "recover") and _moves[_move]["id"] == "frenzy":
+		if _move >= 0 and _move < _moves.size() and (state == "windup" or state == "recover") and _moves[_move]["id"] == "frenzy" and not CultAnew.on(self):
 			var c := MM.frenzy_at(MM.move_age(state, _t, _moves[_move]["windup"], _moves[_move]["recover"]))
 			var ahead := MM.picture_ahead(face)
 			shift = Vector2(-roundf((ahead.x - ahead.y) * 16.0 * c), -roundf((ahead.x + ahead.y) * 8.0 * c)) * 2.0
@@ -2970,6 +2995,10 @@ func _show() -> void:
 		_show_due = true
 		return
 	_show_due = false
+	# (THE WARDEN DRAWN ANEW: the scratch his maul leaves as he drags it: act1/warden2.gd)
+	if art.name == _Warden2F.DRAWN:
+		_Warden2F.drag(self)
+		_Warden2F.tidy(self)
 	var list := _list
 	# (FROZEN, it is its first standing picture, held: render.ts `m.frozenT > 0`; a Boneward whose spear is gone, its bare one)
 	var held := frozen_t > 0.0 and not dead
@@ -2984,19 +3013,40 @@ func _show() -> void:
 	if held:
 		i = 0
 	# (one with rules of its own may be shown otherwise: a rubbling still a pile, a crawler under the lip, a vulture frozen aloft)
-	var own: Dictionary = h2.shown(self) if h2 != null and h2.has_method("shown") else {}
+	var own: Dictionary = h2.shown(self) if h2 != null and h2.has_method("shown") else ({} if dead2.is_empty() else Dead2.shown(self))
+	# (THE WARDEN DRAWN ANEW: hurt and staggered, his standing changed for them: act1/warden2.gd)
+	if art.name == _Warden2F.DRAWN:
+		own = _Warden2F.shown(self)
 	_sprite.visible = not own.has("hide")
 	if own.has("list") and art.has(own["list"]):
 		list = own["list"]
 		i = clampi(int(own["i"]), 0, art.count(0, list) - 1)
 	# (one painted truly from all eight sides, never mirrored: the endless boss; the Troll Chieftain redrawn, act1/warchief.gd)
-	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
+	# (THE CULT ANEW, behind cult_anew.gd CULT_ANEW: another picture of the same moment, the old figure's never asked for)
+	var anew: bool = CultAnew.CULT_ANEW and CultAnew.on(self)
+	if dead and art.name == FleshAnew.DRAWN:
+		FleshAnew.fallen(self, _dead_for)
+	var f: Dictionary = CultAnew.frame_of(self, "idle" if held else _list) if anew else art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished" or kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
+	if anew and f.is_empty():
+		if _sprite.texture != null:
+			_sprite.texture = null
+			_lit_f = {}
+			_lights.queue_redraw()
+		return
 	var had: bool = not (_lit_f.get("lights", []) as Array).is_empty()
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
 		_lights.queue_redraw()
+	if kind == "fleshmancer" or FleshAnew.anew(art):
+		FleshAnew.dress(_sprite, art, _list)
+	if kind == "headsman":
+		HeadsmanAnew.dress(_sprite, art)
 	Ink.wear(_sprite, f["tex"])
 	_sprite.offset = f["offset"]
+	if FleshAnew.anew(art):
+		FleshAnew.part(self, mgr.hero if mgr != null else null)
+	if dead and kind == "fleshmancer":
+		_sprite.offset.y -= FleshAnew.still_up(self, _dead_for)
 	_sprite.flip_h = f["flip"]
 	_sprite.scale = Vector2.ONE * float(f["scale"]) * look
 	# (a body as big as the Moth's flashes fainter: render.ts, its kind's own Act1Fx.flash)
@@ -3049,13 +3099,26 @@ func _show() -> void:
 ## its reach across in its colour and strength. Not while it is frozen (ice gives off no light), nor dead, nor unseen.
 func _draw_lights() -> void:
 	var ls: Array = _lit_f.get("lights", [])
-	if ls.is_empty() or dead or frozen_t > 0.0 or not _sprite.visible or not _arrive.is_empty() and state == "rise":
+	var last := _last_light()
+	if ls.is_empty() or last <= 0.0 or frozen_t > 0.0 or not _sprite.visible or not _arrive.is_empty() and state == "rise":
 		return
 	var k: float = 2.0 * look
 	for l in ls:
 		var r: float = float(l["r"]) * k
 		var at: Vector2 = _sprite.position + Vector2(float(l["dx"]), float(l["dy"])) * k
-		_lights.draw_texture_rect(Glow.tex(), Rect2(at.x - r, at.y - r, r * 2.0, r * 2.0), false, Glow.tint(l))
+		_lights.draw_texture_rect(Glow.tex(), Rect2(at.x - r, at.y - r, r * 2.0, r * 2.0), false, Glow.tint(l) if last >= 1.0 else Glow.tint(l) * Color(1, 1, 1, last))
+
+
+## How much of its light it still gives: all while it lives, none once dead; the Warden drawn anew falls in his own (his death is his great
+## key's and his armour's, and would be played in the dark: act1/warden2.gd), and it goes out over the body, LAST_LIT to LAST_OUT s on.
+const LAST_LIT := 3.0
+const LAST_OUT := 5.0
+
+
+func _last_light() -> float:
+	if not dead:
+		return 1.0
+	return clampf((LAST_OUT - _dead_for) / (LAST_OUT - LAST_LIT), 0.0, 1.0) if art.name == _Warden2F.DRAWN else 0.0
 
 
 ## What of it lights the floor round it (render.ts light, MONSTER_LIGHT_MIN): a light of its picture 7 or more across cuts a pool in
@@ -3065,12 +3128,13 @@ func cut_lights(dark) -> void:
 	if cine != null and is_instance_valid(cine):
 		cine.cut(self, dark)
 	var ls: Array = _lit_f.get("lights", [])
-	if ls.is_empty() or dark == null or dead or frozen_t > 0.0 or not visible or not _sprite.visible:
+	var last := _last_light()
+	if ls.is_empty() or dark == null or last <= 0.0 or frozen_t > 0.0 or not visible or not _sprite.visible:
 		return
 	var at: Vector2 = (position + _sprite.position) / 2.0
 	for l in ls:
 		if float(l["r"]) >= 7.0:
-			dark.spot(at + Vector2(float(l["dx"]), float(l["dy"]) * 1.0 + 6.0 / look) * look, float(l["r"]) * 2.6 * look, float(l.get("a", 0.5)) * 1.1)
+			dark.spot(at + Vector2(float(l["dx"]), float(l["dy"]) * 1.0 + 6.0 / look) * look, float(l["r"]) * 2.6 * look, float(l.get("a", 0.5)) * 1.1 * last)
 
 
 ## (whether its last drawing put a boss's bar over him: what is on the screen until he is drawn again; step, check_dead_bars.gd)
@@ -3123,15 +3187,26 @@ const Looks := preload("res://scripts/fx_looks.gd")
 const BarsByFigure := preload("res://scripts/bars_by_figure.gd")
 const BossFear := preload("res://scripts/boss_fear.gd")
 var _over: _Over
+## (THE PRISON'S DEAD ANEW, behind its switch, off: act1/dead2.gd; what one of them keeps of its own; {} for every other)
+const Dead2 := preload("res://scripts/act1/dead2.gd")
+var dead2 := {}
 
 
 ## How far up its head is from the floor point under it, game pixels (FIGURE_SIZE[figureOf(m)].top).
 func _head() -> float:
+	# (one whose height is his own from moment to moment: the giant Rat King)
+	if h2 != null and h2.has_method("head_now"):
+		var now: float = h2.head_now()
+		if now >= 0.0:
+			return now
 	Looks.ready_up()
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
 	# (THE RIFT's figures: as high as the picture it is in, rift_play.gd)
 	if has_meta("ink_top"):
 		return float(get_meta("ink_top"))
+	# (THE FLESHMANCER PAINTED ANEW, off: over the skull on his staff)
+	if FleshAnew.anew(art):
+		return FleshAnew.top(_sprite)
 	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
 	if own >= 0.0:
 		return own
@@ -3285,9 +3360,14 @@ func _draw_over(c: CanvasItem) -> void:
 		# floors past the fifth has none yet, and was drawn as an empty dark square, two of them a dark bar over the Carrion Queen)
 		var shown: Array = carries.filter(func(w): return mgr.loot.pics.has("word:" + str(w)))
 		var n := shown.size()
+		var by := 0.0
+		if FleshAnew.anew(art):
+			var to := FleshAnew.aside(self, top, n * 14.0)
+			by = roundf(to.x)
+			top = roundf(to.y)
 		for i in n:
 			var w: String = shown[i]
-			var x := -floorf((n * 14.0 - 2.0) / 2.0) + i * 14.0
+			var x := -floorf((n * 14.0 - 2.0) / 2.0) + i * 14.0 + by
 			var iy := top - 13.0 + bob
 			c.draw_rect(Rect2(x - 1.0, iy - 1.0, 14.0, 14.0), INK)
 			c.draw_rect(Rect2(x - 1.0, iy + 13.0, 14.0, 1.0), Looks.WORD.get(w, FR4))

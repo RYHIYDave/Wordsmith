@@ -21,6 +21,7 @@ extends RefCounted
 const Ink := preload("res://scripts/ink.gd")
 
 const Iso := preload("res://scripts/iso.gd")
+const Numbered := preload("res://scripts/numbered.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const BakedHero := preload("res://scripts/baked_hero.gd")
 const Hero := preload("res://scripts/hero.gd")
@@ -101,7 +102,15 @@ func read(m: Object) -> int:
 	return bits
 
 
-static func _flat_material() -> ShaderMaterial:
+## (one whose dots are places in a list of colours, 0 nothing there: the giant Rat King, act2/ratking_ink.gd)
+static var _flat_inked: ShaderMaterial
+static func _flat_material(inked := false) -> ShaderMaterial:
+	if inked:
+		if _flat_inked == null:
+			_flat_inked = ShaderMaterial.new()
+			_flat_inked.shader = Shader.new()
+			_flat_inked.shader.code = SILHOUETTE.replace("texture(TEXTURE, UV).a", "step(0.002, texture(TEXTURE, UV).r)")
+		return _flat_inked
 	if _flat == null:
 		_flat = Ink.shared(ShaderMaterial.new())
 		_flat.shader = Shader.new()
@@ -315,8 +324,23 @@ func follow() -> void:
 			over.material = _flat_material()
 			m.add_child(over)
 			_tints[id] = over
+		# (one whose pictures are numbers has no clear dots of its own: looked up, or the colour lies on it as a box)
+		var colours := Numbered.list(sp.material)
 		over.visible = true
-		Ink.wear_like(over, sp)
+		var inked: bool = sp.texture != null and sp.texture.has_meta("inked")
+		if inked:
+			# (the giant Rat King: gone while he is a swarm, and nothing of him left lying; so big that half of it says it)
+			over.visible = sp.visible
+			tint.a *= 0.5
+			over.material = _flat_material(true)
+			over.texture = sp.texture
+		elif colours != null:
+			over.material = Numbered.flat(colours)
+			over.texture = sp.texture
+		else:
+			if Ink.base(over.material) != _flat_material():
+				over.material = _flat_material()
+			Ink.wear_like(over, sp)
 		over.offset = sp.offset
 		over.flip_h = sp.flip_h
 		over.scale = sp.scale

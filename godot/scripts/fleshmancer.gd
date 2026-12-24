@@ -36,6 +36,7 @@ const Facings := preload("res://scripts/facings.gd")
 ## `fear_move`); and his own, `blinkEvery` (seconds of his fight before he goes anyway; 12) and `crowd` (how long the hero may
 ## stand by him before he goes; 1.5). Off, every number his own, as today.
 const Fear := preload("res://scripts/boss_fear.gd")
+const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
 
 ## (GAITS.fleshmancer: the pace his glide is painted for and its loop; setting off, stopping; how near the hero he comes, and
 ## how much further off the hero must be before he sets off again. He goes at 1.6 tiles a second, BOSS_PACE: his own speed.)
@@ -282,7 +283,10 @@ func _start(m, i: int, hero) -> void:
 	if to.length() > 0.01:
 		m.face = to.normalized()
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": hand_of(m.face, m.art)}
+	# (painted anew he is truly turned, never a mirror: his left is his left whichever way he faces: fleshmancer_anew.gd)
+	act = {"i": i, "t": 0.0, "hand": 1 if FleshAnew.FLESH_ANEW else hand_of(m.face, m.art)}
+	if FleshAnew.FLESH_ANEW and m.art.lazy:
+		m.art.want(str(a["clip"]), m.art.side_of(m.face.x, m.face.y)[0])
 	if Fear.has("fleshmancer"):
 		act["rate"] = float(Fear.move("fleshmancer", str(a["id"]), "rate", 1.0))
 	m._set_list(a["clip"], true)
@@ -434,6 +438,8 @@ func reachable(_m) -> bool:
 ## game/bosses.ts died): nothing of his harms the hero once he is dead, and his death is drawn (perils.gd fm_died). And THE
 ## MELDSTONE (game.ts dropLoot, STONE_RISE): it bursts up out of his pit, just where he went down (loot.gd).
 func died(m) -> void:
+	if FleshAnew.FLESH_ANEW:
+		m.set_meta("up", FleshAnew.high_of(act))
 	m.modulate.a = 1.0
 	_coming.clear()
 	fall_with(m)
@@ -551,13 +557,19 @@ static func raise_dead(m, at: Vector2, hero, secs: float) -> void:
 
 ## HIS FIRST RAISING, SEEN BEING MADE (his entrance, boss_cines/fleshmancer.gd, behind its switch FLESH_INTRO): the dead of the scene up already
 ## where they stand, `spots` (as many as a raising of his calls), of the same kind, life and blows as any he raises, walking as the scene leaves
-## them (`t`: how far round their walk) and `look` their pictures; none strikes before `calm` seconds. And his own first raising then waits the whole
+## them (`t`: how far round their walk) and `look` their pictures (a list of them: one for each, in the robe's colours); none strikes before `calm` seconds. And his own first raising then waits the whole
 ## of its time, as after any other.
 func raised_already(m, spots: Array, hero, look, t: float, calm: float) -> void:
+	var nth := -1
 	for p in spots.slice(0, maxi(0, mini(RAISE["n"], RAISE["most"] - _called(m)))):
+		nth += 1
 		raise_dead(m, p, hero, 0.0)
 		var s = m.mgr.list.back()
-		if look != null:
+		if look is Array:
+			s.art = look[nth]
+			s._sprite.set_meta("pal", "pal_robe")
+			s._sprite.material = s.Dead2.own_ink(s._sprite)
+		elif look != null:
 			s.art = look
 		s.state = "chase"
 		s._cd = calm

@@ -363,7 +363,9 @@ void fragment() {
 		sh.code = SHADOW
 		var f := _folds()
 		var near := Rect2(at - Vector2(1000, 700), Vector2(2000, 1400))
-		for b in look._blocks:
+		# (a place made solid lays her shadow on itself, ledge_anew.gd `her_own`: only who moves is left to this)
+		var solid: bool = look.anew != null and look.anew.has_method("her_own")
+		for b in [] if solid else look._blocks:
 			if b["tex"] == null or not (b["rect"] as Rect2).intersects(near):
 				continue
 			var g := Sprite2D.new()
@@ -376,7 +378,7 @@ void fragment() {
 		var all: Array = []
 		_sprites(look.stands, all)
 		for s in all:
-			if s.global_position.distance_to(at) > 900.0 or s == m._sprite:
+			if s.global_position.distance_to(at) > 900.0 or s == m._sprite or (solid and s.has_meta("anew")):
 				continue
 			var o := Sprite2D.new()
 			s.add_child(o)
@@ -465,6 +467,8 @@ void fragment() {
 		var way: Vector2 = (world - mk).normalized()
 		var where: Vector2 = mk + way * lerpf(-16.0, 18.0, k)
 		var fr := float(clampi(int(k * 12.0), 0, 11))
+		if look.anew != null and look.anew.has_method("her_own"):
+			look.anew.her_own(where, way, k)
 		for e in _shade:
 			if not is_instance_valid(e[0]):
 				continue
@@ -491,6 +495,8 @@ void fragment() {
 		o.flip_h = s.flip_h
 
 	func _shade_end() -> void:
+		if look != null and is_instance_valid(look) and look.anew != null and look.anew.has_method("her_own"):
+			look.anew.her_own(Vector2.ZERO, Vector2.ZERO, -1.0)
 		for e in _shade:
 			if is_instance_valid(e[0]):
 				e[0].queue_free()

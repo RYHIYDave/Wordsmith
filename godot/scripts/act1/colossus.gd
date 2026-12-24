@@ -31,6 +31,7 @@
 extends "res://scripts/act1/act1.gd"
 
 const F := preload("res://scripts/act1/colossus_fight.gd")
+const BossCine := preload("res://scripts/boss_cine.gd")
 ## (defs.ts MSG.life: the line that says the flasks are refilled)
 const MSG_LIFE := Color("#ff9aa0")
 ## (defs.ts MONSTERS.eye.radius: his body's size at his place)
@@ -195,6 +196,11 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	if f.mode == "idle":
 		if not F.on_stone(p):
 			return true
+		# (BOSS INTROS, his own switch on: boss_cines/eye.gd, his entrance in place of his waking; his fight begun out of its end)
+		if BossCine.takes(m) and not a1.has("cined"):
+			a1["cined"] = true
+			if load("res://scripts/boss_cines/eye.gd").begin(m, S):
+				return true
 		_handle(m, S, f.begin())
 	# (phase 3: the cult's pillars blaze as it begins, at the art's feet (off the stone's two ends and its near edge); while one burns
 	# his ward holds and the siege's bolts fall; with the last out, his ward breaks; with none standing, no ward, and the bolts fall,

@@ -32,7 +32,9 @@ const C_DEEP := Color8(8, 14, 11)
 const C_WAVE := Color8(22, 36, 30)
 const C_LIT := Color8(58, 82, 70)
 const C_FOAM := [Color("#5a6a60"), Color("#8e9c92"), Color("#c4cec4"), Color("#e8eee6")]
-const C_STONE := [Color("#2a2830"), Color("#3c3944"), Color("#57525e"), Color("#77717e")]
+## (what flies when his stone bursts: of the stone it flies from: fen_anew.gd gives it its own while the fen is painted anew)
+const STONE_TODAY := [Color("#2a2830"), Color("#3c3944"), Color("#57525e"), Color("#77717e")]
+static var C_STONE: Array = STONE_TODAY
 const C_CRACK := Color("#141218")
 const C_GOO := [Color("#1c2412"), Color("#2e3a1c"), Color("#4a5a2a"), Color("#6e7c3a")]
 const C_SLIME := Color8(70, 92, 44)

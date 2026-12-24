@@ -28,8 +28,10 @@ void vertex() { own = COLOR; world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 void fragment() {
 	for (int b = 0; b < n; b++) if (inside(world, b)) discard;
 	vec4 t = texture(TEXTURE, UV);
-	vec3 c = texelFetch(pal, ivec2(int(t.r * 255.0 + 0.5), 0), 0).rgb;
-	float a = t.a;
+	vec4 ink = texelFetch(pal, ivec2(int(t.r * 255.0 + 0.5), 0), 0);
+	vec3 c = ink.rgb;
+	// (a sheet of one byte a dot, the salt flat's, has its clearness in its list of colours; the others' are all whole there)
+	float a = t.a * ink.a;
 	if (sunk > 0.0) {
 		vec2 p = floor(UV / TEXTURE_PIXEL_SIZE) - part.xy;
 		float up = 1.0 - p.y / part.w;

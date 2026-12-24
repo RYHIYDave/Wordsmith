@@ -2978,6 +2978,10 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	var today := maxf(1.0, roundf(dmg))
 	if hard != 1.0:
 		dmg = minf(dmg * hard, maxf(dmg, BOSS_HIT_CAP * (max_barrier + max_life)))
+	# (a boss may have a lower cap of his own, whatever words are on him or on the hero: `most_k`, the giant Rat King's: act2/ratking.gd)
+	var capped = _blow_src(src)
+	if capped != null and capped.get("h2") != null and capped.h2.has_method("most_k"):
+		dmg = minf(dmg, float(capped.h2.most_k()) * (max_barrier + max_life))
 	dmg = maxf(1.0, roundf(dmg))
 	var today_k: float = today / dmg if hard != 1.0 else 1.0
 	# (THE FIFTEEN OF THE THREE DEFENCES: the Unbowed, no blow more than a share of his life; the Burr and Workhardened, a blow that

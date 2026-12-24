@@ -9,17 +9,21 @@
 ## to the hero (`shoot`, `throw_spear`); and which of a blue pack has its name over it (`speaks`; render.ts drawBars).
 extends Node
 
+const HeadsmanAnew := preload("res://scripts/headsman_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
+const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
+const CultAnew := preload("res://scripts/cult_anew.gd")
 const Warchief := preload("res://scripts/act1/warchief.gd")
 const Crawler := preload("res://scripts/act1/crawler.gd")
 const Unfinished := preload("res://scripts/act1/unfinished.gd")
 ## (floor 7's Carrion Queen: the moves held while he is near her, act1/queen.gd WANT_MOVES)
 const Queen := preload("res://scripts/act1/queen.gd")
 const Brute2 := preload("res://scripts/act1/brute2.gd")
+const Warden2 := preload("res://scripts/act1/warden2.gd")
 const Qgolem2 := preload("res://scripts/act1/qgolem2.gd")
 const Bat2 := preload("res://scripts/act1/bat2.gd")
 const Wolf2 := preload("res://scripts/act1/wolf2.gd")
@@ -275,8 +279,17 @@ func _fetch_lairs() -> void:
 		# (floor 6's Unfinished made again, painted from all eight sides, held the same way: act1/unfinished.gd)
 		if not is_instance_valid(m) or m.art == null or not m.art.lazy or m.dead:
 			continue
+		# (floor 2's Headsman painted anew, off: held by a rule of his own)
+		if m.kind == "headsman" and m.art.name == HeadsmanAnew.DRAWN:
+			if m.world.distance_to(hero.world) <= FETCH_NEAR:
+				HeadsmanAnew.hold(m)
+			continue
 		# (floor 7's Carrion Queen, taken in a move at a time since the launch audit, 13 Dec 2026: her eight-sided pictures, 182 sheets,
 		# 2.5 GB whole: act1/queen.gd WANT_MOVES)
+		if FleshAnew.anew(m.art):
+			if m.world.distance_to(hero.world) <= FETCH_NEAR:
+				FleshAnew.hold(m)
+			continue
 		if not (FETCH_AT.has(m.kind) or (m.kind == "unfinished" and Unfinished.UF2) or m.kind == "queen"):
 			continue
 		var area = map.area(str(FETCH_AT[m.kind])) if FETCH_AT.has(m.kind) else null
@@ -407,6 +420,7 @@ func _process(dt: float) -> void:
 		_crests()
 	_fetch_lairs()
 	_hold_near(dt)
+	CultAnew.tick(list, hero, dt)
 	_flow_in -= dt
 	if _flow_in <= 0.0:
 		_flow_in = FLOW_EVERY
@@ -1410,13 +1424,18 @@ func arrive(m: Monster) -> void:
 ## THE TEN REDRAWN (his card “Upgrade the ten dumbest-looking enemies to the new art rules”): the figure a monster of `figure` is drawn
 ## from, each one's switch as it is (act1/brute2.gd, qgolem2.gd, bat2.gd, wolf2.gd, rubbling2.gd, leech2.gd, devil2.gd, spawn2.gd, act2/inkling2.gd).
 static func redrawn(figure: String) -> String:
-	return Spawn2.figure_of(Devil2.figure_of(Inkling2.figure_of(Leech2.figure_of(Rubbling2.figure_of(Wolf2.figure_of(Bat2.figure_of(Qgolem2.figure_of(Brute2.figure_of(figure)))))))))
+	return HeadsmanAnew.figure_of(FleshAnew.figure_of(Spawn2.figure_of(Devil2.figure_of(Inkling2.figure_of(Leech2.figure_of(Rubbling2.figure_of(Wolf2.figure_of(Bat2.figure_of(Qgolem2.figure_of(Brute2.figure_of(Warden2.figure_of(figure))))))))))))
 
 
 ## A redrawn figure's lists as baked ({sides, lists}); null for any other figure.
 static func redrawn_lists(drawn: String) -> Variant:
+	# (the Headsman painted anew, off: headsman_anew.gd)
+	if drawn == HeadsmanAnew.DRAWN:
+		return HeadsmanAnew.lists_of()
 	if Brute2.is_drawn(drawn):
 		return Brute2.lists_of(drawn)
+	if drawn == Warden2.DRAWN:
+		return Warden2.lists_of()
 	if drawn == Qgolem2.DRAWN:
 		return Qgolem2.lists_of()
 	if drawn == Bat2.DRAWN:
@@ -1433,6 +1452,9 @@ static func redrawn_lists(drawn: String) -> Variant:
 		return Devil2.lists_of()
 	if drawn == Spawn2.DRAWN:
 		return Spawn2.lists_of()
+	# (the Fleshmancer painted anew, off: fleshmancer_anew.gd)
+	if drawn == FleshAnew.DRAWN or drawn == FleshAnew.APPRENTICE:
+		return FleshAnew.lists_of(drawn)
 	return null
 
 

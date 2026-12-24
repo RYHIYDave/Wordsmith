@@ -1,0 +1,309 @@
+## FLOOR 19 ANEW, THE KEEP (src/art/keep_anew.ts made it; solid_place.gd draws it: read its head). Behind places_anew.gd ON, off (`--placesanew=19`): off,
+## nothing here is ever made. What only this place has:
+##   ONE GOLD DOOR: what the far lamp lights lies in rows of colour of its own; `lamp` (1 lit, 0 out) goes through them alone (`_shine`). It breathes a little.
+##   THE VIGIL (`_vigil`): his knights kneel to the light. As the hero goes by ONE of them turns his head and looks after him, and back to the light.
+##   THE KING RISES: his entrance over, his fight begun, the gold sinks to a last ember, and in the dusk one hears them all get up, near ones first. As he
+##     falls they go down on their knee again, and the light comes back.
+##   THE THRONE'S OWN WALL, higher than all the rest, is not drawn while the hero is in the room behind it.
+extends "res://scripts/solid_place.gd"
+
+const PlacesAnew := preload("res://scripts/places_anew.gd")
+const Packed := preload("res://scripts/packed.gd")
+const HERE := "res://assets/keep_anew/"
+const LOOKS := "res://assets/looks/"
+## (how much of the gold is left while the King stands; how long it takes to sink, and to come back)
+const EMBER := 0.4
+const SINKS := 2.6
+const COMES := 4.0
+## (how near he must be for a head to turn, how long it looks, how long before the next)
+const SEES := 6.5
+const LOOKS_ON := 2.3
+const NEXT := 1.8
+
+var _today: Dictionary = {}
+var _table: Image
+var _night: Array = []
+var _rows: Array = []
+var lamp := 1.0
+var _shown := -1.0
+var _kneels: Array = []   # [where, whether he is in the hall, its mover's key, when he does what he is told next, up]
+var _turned := -1
+var _turn_t := 0.0
+var _rest := 1.5
+var _risen := false
+var _rise_t := 0.0
+var _high: Array = []
+var _way: Node2D
+var _warp := -9.0
+
+
+static func here(where: String, name: String) -> bool:
+	return PlacesAnew.ON.has(19) and where == "floor19" and made(HERE, name)
+
+
+## (the throne, the broken bird and the portcullises by today's own names: act3/keep.gd, act3/gking.gd, boss_cines/gking.gd ask for them)
+func look_data() -> Dictionary:
+	traps_by_look = true
+	_today = JSON.parse_string(Packed.text(LOOKS + laying + ".json"))
+	var d: Dictionary = super()
+	for k in ["waypoint", "traps", "zones"]:
+		if _today.has(k):
+			d[k] = _today[k]
+	d["variants"] = {}
+	for k in _today["variants"]:
+		if str(_today["variants"][k].get("kind", "")) in ["port", "bird"]:
+			d["variants"][k] = {"kind": _today["variants"][k]["kind"], "at": _today["variants"][k]["at"], "steps": _today["variants"][k]["steps"]}
+	_today.erase("items")
+	_today.erase("variants")
+	return d
+
+
+## The traps' own pictures, cut out of today's sheet, and it let go again.
+func small_pics() -> Array:
+	var T: Dictionary = _today.get("traps", {})
+	var keys: Array = T.get("holes", []) + T.get("spikes", []) + T.get("plate", [])
+	var pics: Dictionary = JSON.parse_string(Packed.text(LOOKS + laying + "_pics.json"))
+	var out := {}
+	var wide := 2
+	var high := 2
+	for k in keys:
+		wide += int(pics[k][2]) + 1
+		high = maxi(high, int(pics[k][3]))
+	var i := Image.create(wide, high, false, Image.FORMAT_RGBA8)
+	var sheet: Image = Packed.pic(LOOKS + laying + ".png").get_image()
+	if sheet.is_compressed():
+		sheet.decompress()
+	sheet.convert(Image.FORMAT_RGBA8)
+	var x := 2
+	for k in keys:
+		var p: Array = pics[k]
+		i.blit_rect(sheet, Rect2i(p[0], p[1], p[2], p[3]), Vector2i(x, 0))
+		out[k] = {"rect": Rect2(x, 0, p[2], p[3]), "anchor": Vector2(p[4], p[5])}
+		x += int(p[2]) + 1
+	for k in (T.get("slot", {}) as Dictionary).values():
+		out[k] = {"rect": Rect2(0, 0, 1, 1), "anchor": Vector2.ZERO}
+	return [ImageTexture.create_from_image(i), out]
+
+
+func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
+	dir = HERE
+	by_day = false
+	FALL = Vector2(-0.85, 2.9)
+	in_shade = Color(0.9, 0.93, 1.12)
+	in_light = Color(1.32, 1.16, 0.86)
+	night_cast = Vector3(0.10, 0.12, 0.34)
+	warm_tint = Color(0.26, 0.1, -0.1, 0.0)
+	deep_far = [0.5, Vector2(260, 40)]
+	deep_near = [0.26, Vector2(-300, 210)]
+	dust = Color(1.0, 0.86, 0.56)
+	thrown = Color(0.42, 0.46, 0.74)
+	drips = 0.0
+	super(place, back, floor_layer)
+	_table = (_tones as ImageTexture).get_image()
+	for i in 256:
+		_night.append(_table.get_pixel(i, 0))
+	_rows = head["more"]["rows"]
+	var n := 0
+	for k in head["more"]["kneels"]:
+		_kneels.append({"at": Vector2(k[0], k[1]), "hall": int(k[2]) == 1, "key": "vigil%d" % int(k[3]), "up": false, "due": 0.0})
+		n += 1
+	_way = Node2D.new()
+	_way.draw.connect(_draw_way)
+	_flat.add_child(_way)
+
+
+## What stands at a place, for his entrance (look.gd `stands_at`; dots, half the screen's): the throne, the bird.
+func stands_at(p: Vector2, tol: float) -> Array:
+	var b: Dictionary = main.map.land["keep"]["bird"]
+	var bird := Vector2(float(b["x"]), float(b["y"]))
+	if (Iso.to_screen(bird.x, bird.y) / 2.0).distance_to(p) <= tol:
+		return _movers["bird0"]["steps"][0].duplicate() if _movers["bird0"]["shown"] == 0 else []
+	if (Iso.to_screen(bird.x - 2.0, bird.y - 2.1) / 2.0).distance_to(p) <= tol:
+		return [_movers["bird0"]["steps"][0][0]]
+	return []
+
+
+func show_variant(name: String, k: float) -> void:
+	if name == "bird":
+		_show("bird0", 1 if k > 0.0 else 0)
+	elif name.begins_with("port"):
+		_show(name, clampi(roundi(k * 4.0), 0, 4))
+	else:
+		super(name, k)
+
+
+func clear_variant(name: String) -> void:
+	if name == "bird":
+		_show("bird0", 0)
+	elif name.begins_with("port"):
+		_show(name, 0)
+
+
+func has_variant(name: String) -> bool:
+	return name in ["bird", "port0", "port1"] or super(name)
+
+
+func play_variant(name: String, from := 0.0, _loop := false) -> void:
+	if name in ["warp", "onwarp"]:
+		_warp = _t - from
+
+
+func _process(dt: float) -> void:
+	super(dt)
+	if hero == null or not is_instance_valid(hero) or _table == null:
+		return
+	# (a portcullis shakes in its slot before it falls)
+	for k in ["port0", "port1"]:
+		var m = _movers.get(k)
+		if m != null and m["shown"] == 1:
+			for s in m["steps"][1]:
+				s.offset.x = float(int(_t * 30.0) % 2) * 2.0 - 1.0 + _off(s)
+	_king(dt)
+	_shine(dt)
+	_vigil(dt)
+	var away: bool = hero.world.y < 19.2 and hero.world.x < 56.0
+	hide_marked(away)
+	if away:
+		for f in fires_near(Iso.to_screen(58.5, 20.2) - Vector2(0, 74), 40.0):
+			f.visible = false
+	_way.queue_redraw()
+
+
+var _offs := {}
+func _off(s: Sprite2D) -> float:
+	var id := s.get_instance_id()
+	if not _offs.has(id):
+		_offs[id] = s.offset.x
+	return _offs[id]
+
+
+# --- the lamp ---
+
+## Whether the King has risen and stands: his scene over (his entrance keeps its light), his fight on.
+func _king(dt: float) -> void:
+	var up := false
+	if monsters != null and hero.alive:
+		for m in monsters.list:
+			if is_instance_valid(m) and m.boss and m.kind == "gking" and not m.dead:
+				up = m.state != "sleep" and m.state != "idle" and m.cine == null and m.world.distance_to(hero.world) < 30.0 and Rect2(43, 19, 21, 24).has_point(hero.world)
+	if _risen and not up and hero.alive and _rise_t < 1.0:
+		up = true # (never on and off in one breath)
+	_rise_t += dt
+	if up != _risen:
+		_risen = up
+		_rise_t = 0.0
+		var near := _kneels.filter(func(k): return k["at"].distance_to(hero.world) < 26.0 if up else bool(k["up"]))
+		near.sort_custom(func(a, b): return a["at"].distance_squared_to(hero.world) < b["at"].distance_squared_to(hero.world))
+		for i in near.size():
+			near[i]["due"] = _t + (1.5 if up else 0.8) + 1.7 * float(i) / maxf(1.0, near.size()) + 0.12 * _rand(i, 5)
+			near[i]["up"] = up
+		_heard = 0
+	lamp = move_toward(lamp, EMBER if _risen else 1.0, dt * (1.0 - EMBER) / (SINKS if _risen else COMES))
+
+
+## The lamp's rows of colour, as far as it is lit: gold, then what the stone is without it, a little of the ember left in it.
+func _shine(_dt: float) -> void:
+	var breath := 0.035 * sin(_t * 0.9) + 0.02 * sin(_t * 2.3)
+	var k := snappedf(clampf(lamp + breath * lamp - 0.035, 0.0, 1.0), 0.0125)
+	if k == _shown:
+		return
+	_shown = k
+	for m in _rows:
+		if int(m[2]) == int(m[0]):
+			continue
+		for i in 9:
+			var g: Color = _night[int(m[2]) + i]
+			var low: Color = _night[int(m[0]) + clampi(i - 2, 0, 8)]
+			# (gold, then copper, then hardly more than the stone: never through a grey)
+			var copper := Color(g.r * 0.74, g.g * 0.44, g.b * 0.62)
+			var out := low.lerp(copper, 0.3)
+			_table.set_pixel(int(m[2]) + i, 0, copper.lerp(g, (k - 0.45) / 0.55) if k > 0.45 else out.lerp(copper, k / 0.45))
+	# (the windows go with it)
+	var w: int = int(_rows[8][0])
+	for i in 9:
+		_table.set_pixel(w + i, 0, (_night[w + maxi(0, i - 4)] as Color).darkened(0.25).lerp(_night[w + i], k))
+	(_tones as ImageTexture).update(_table)
+	in_light = Color(1.02, 1.0, 1.08).lerp(Color(1.32, 1.16, 0.86), k)
+
+
+# --- the vigil ---
+
+var _heard := 0
+func _vigil(dt: float) -> void:
+	for k in _kneels:
+		if k["due"] > 0.0 and _t >= k["due"]:
+			k["due"] = 0.0
+			_show(k["key"], 2 if k["up"] else 0)
+			# (their iron: some of the sounds the game has of a man in plate, the nearest loudest)
+			if k["up"] and main != null and _heard < 7:
+				_heard += 1
+				main.sfx.play(["equip", "f3_chains", "atkShield"][_heard % 3], -9.0 - _heard)
+	if _risen or _rise_t < 5.0 and lamp < 0.99:
+		_turned = -1
+		return
+	_turn_t += dt
+	if _turned >= 0:
+		if _turn_t > LOOKS_ON:
+			_show(_kneels[_turned]["key"], 0)
+			_turned = -1
+			_turn_t = 0.0
+			_rest = NEXT
+		return
+	if _turn_t < _rest or hero.walked == _was_walked:
+		_was_walked = hero.walked
+		return
+	_was_walked = hero.walked
+	# (the one he has just gone by: near, and not the one who looked last)
+	var best := -1
+	var least := SEES
+	for i in _kneels.size():
+		var d: float = _kneels[i]["at"].distance_to(hero.world)
+		if d < least and i != _last:
+			best = i
+			least = d
+	if best >= 0:
+		_turned = best
+		_last = best
+		_turn_t = 0.0
+		_show(_kneels[best]["key"], 1)
+
+
+var _last := -1
+var _was_walked := -1.0
+
+
+# --- the waypoints ---
+
+func _draw_way() -> void:
+	var mid := _mid()
+	for w in [main.map.waypoint, _onward()]:
+		if not (w is Dictionary):
+			continue
+		var at := Iso.to_screen(float(w["x"]), float(w["y"])) - Vector2(0, 5)
+		if at.distance_squared_to(mid) > 640000.0:
+			continue
+		for i in 64:
+			var u := i / 64.0 * TAU
+			var a := 0.62 + 0.3 * sin(u * 2.0 + _t * 1.7)
+			for r in [[25.0, 1.0], [15.0, 0.7]]:
+				if i % 16 < 13 or r[0] < 20.0:
+					_way.draw_rect(Rect2((at + Vector2(cos(u) * r[0], sin(u) * r[0] * 0.5)).snapped(Vector2(2, 2)), Vector2(2, 2)), Color(0.16, 0.8, 0.92, a * r[1]))
+		for i in 8:
+			var u := i / 8.0 * TAU + 0.39
+			for q in 4:
+				_way.draw_rect(Rect2((at + Vector2(cos(u), sin(u) * 0.5) * (17.0 + q * 2.0)).snapped(Vector2(2, 2)), Vector2(2, 2)), Color(0.4, 0.94, 1.0, 0.75))
+		for i in 12:
+			var r := _rand(i, 9)
+			var u := fposmod(_t * (0.2 + 0.15 * r) + r * 7.0, 1.0)
+			_way.draw_rect(Rect2((at + Vector2(cos(r * 40.0) * 26.0, sin(r * 40.0) * 13.0 - u * 58.0)).round(), Vector2(2, 2 if r < 0.5 else 4)), Color(0.4, 0.94, 1.0, (1.0 - u) * 0.95))
+		var f := (_t - _warp) / 0.6
+		if f >= 0.0 and f < 1.0:
+			var wide := 34.0 * sin(PI * f)
+			for c in [[1.0, Color("#0e6a80")], [0.72, Color("#22c4d8")], [0.42, Color("#a8fff4")], [0.2, Color.WHITE]]:
+				var x: float = roundf(wide * float(c[0]))
+				_way.draw_rect(Rect2(at - Vector2(x, 226.0), Vector2(x * 2.0, 226.0)), c[1])
+
+
+func _onward():
+	var w = main.map.ways.get("onward") if main.map.get("ways") is Dictionary else null
+	return w if w is Dictionary and w.get("awake", false) else null

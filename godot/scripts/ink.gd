@@ -105,6 +105,9 @@ static func list_beside(png: String) -> Texture2D:
 	if img.is_compressed():
 		img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
+	# (its first row: a second is another light's, which only the figure's own look-up knows)
+	if img.get_height() > 1:
+		img.crop(img.get_width(), 1)
 	var cols := img.get_data()
 	return Loader.list_of(cols.hex_encode().md5_text(), cols)
 
@@ -210,6 +213,12 @@ static func _reads(m: ShaderMaterial, l: Texture2D) -> void:
 	m.set_meta(&"ink_of", l.get_instance_id())
 
 
+## Whether a material looks its picture's colours up by itself: the bosses painted anew and the small ones of the city, the palace and the mountain
+## (anew.gd ink, dunefolk/ink.gd: their light, their cut and their tint are in the same shader); and their shadows and kept lights, which read the places alone (`looks_up`). It is left as it is.
+static func looks_up(m: Material) -> bool:
+	return m != null and (m.has_meta(&"clips") or m.has_meta(&"figure") or m.has_meta(&"looks_up"))
+
+
 static func wear(node: Node2D, tex: Texture2D) -> void:
 	node.texture = tex
 	if any:
@@ -219,7 +228,7 @@ static func wear(node: Node2D, tex: Texture2D) -> void:
 ## The node's material made to read `tex`. None of its own: the list's, one for all who show it. One the game shares among many
 ## (`shared`): a copy of it for this list. One of the node's own: taught, and given this list.
 static func dress(node: CanvasItem, tex: Texture2D) -> void:
-	if not any:
+	if not any or looks_up(node.material):
 		return
 	var s := sheet_of(tex) if tex != null else null
 	if node.material != null and not (node.material is ShaderMaterial):
@@ -460,7 +469,9 @@ static func unread(root: Node, out := []) -> Array:
 		var n: CanvasItem = root
 		while n.use_parent_material and n.get_parent() is CanvasItem:
 			n = n.get_parent()
-		if n.material == null or not n.material.has_meta(&"ink_of") or int(n.material.get_meta(&"ink_of")) != l.get_instance_id():
+		if looks_up(n.material):
+			pass
+		elif n.material == null or not n.material.has_meta(&"ink_of") or int(n.material.get_meta(&"ink_of")) != l.get_instance_id():
 			out.append("%s under %s (%s)" % [root.name, root.get_parent().name, root.get_parent().get_script().resource_path if root.get_parent().get_script() != null else "no script"])
 	for c in root.get_children():
 		unread(c, out)

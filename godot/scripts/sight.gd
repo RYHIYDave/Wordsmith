@@ -108,6 +108,9 @@ func _show_monsters() -> void:
 		# (THE CELL ROW: what is inside its block while he is outside it, under its roof, is not seen: cell_row.gd)
 		if m.get_meta("row_hidden", false):
 			seen = false
+		# (BOSS INTROS: one whose entrance has him not there yet: nothing of him drawn, no shadow, no badge: boss_cines/amalgam.gd)
+		if m.get_meta("cine_unseen", false):
+			seen = false
 		if m.seen != seen or m.visible != seen:
 			m.seen = seen
 			m.visible = seen

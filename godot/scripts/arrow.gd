@@ -25,7 +25,7 @@ var _t := 0.0
 
 
 func _process(dt: float) -> void:
-	if look == "great" or look == "bolt":
+	if look == "great" or look == "bolt" or look == "iron":
 		_t += dt
 		queue_redraw()
 
@@ -72,6 +72,8 @@ func _draw() -> void:
 	var s := Iso.to_screen(dir.x, dir.y).normalized()
 	var lift := Vector2(0, -36)
 	match look:
+		"iron":
+			_iron(s)
 		"bolt":
 			# (THE GAME'S OWN, render.ts: a hostile shot that is not an arrow is a ball of light of its element, 10 game pixels over
 			# the floor, turning at twelve frames a second; twice the size where it is over 0.4 round)
@@ -122,3 +124,62 @@ func _draw() -> void:
 			_px_line(Vector2(roundf(-u.x * 6.0), roundf(-10.0 - u.y * 6.0)), Vector2(0, -10), Color("#d4cbb0"))
 			_dot(Vector2(0, -10), 2, 2, Color("#e03c44"))
 			_dot(Vector2(-2, 0), 4, 1, Color(Color("#07050a"), 0.35))
+
+
+## A SHARD OF TORN IRON (the Warden drawn anew, his bolts: act1/warden2.gd): a jagged splinter, dark, turning end over end as it flies the
+## way it goes, a violet edge where its turning takes the light, its shadow on the floor under it, a short torn streak behind. As big as
+## the ball of light it is in place of, as high over the floor, struck and stopped by the same rules. Its edge is laid over the dark too, so
+## that it is seen coming wherever it is.
+const SHARD := [Vector2(-15, -2), Vector2(-9, -8), Vector2(-4, -5.5), Vector2(4, -9.5), Vector2(8, -4), Vector2(18, 0.5), Vector2(8, 4.5), Vector2(3, 9), Vector2(-3, 5), Vector2(-10, 7.5)]
+var _edge: Node2D
+var _rim: Array = []
+
+
+func _iron(s: Vector2) -> void:
+	if _edge == null:
+		_edge = Node2D.new()
+		_edge.z_index = 51
+		_edge.material = preload("res://scripts/figure_glow.gd").added()
+		_edge.draw.connect(_iron_edge)
+		add_child(_edge)
+	# (each its own torn shape and its own turning)
+	var own := Perils._hash(int(dir.angle() * 40.0), 3, 91)
+	var spin := _t * (13.0 + 5.0 * own) + own * 6.28
+	var roll := _t * (9.0 + 6.0 * own) + own * 9.0
+	var flat := cos(roll)
+	var thin := signf(flat if flat != 0.0 else 1.0) * maxf(0.55, absf(flat))
+	var pts := PackedVector2Array()
+	for i in SHARD.size():
+		var p: Vector2 = SHARD[i] * (0.82 + 0.36 * Perils._hash(i, int(own * 99.0), 92))
+		pts.append((Vector2(p.x, p.y * thin)).rotated(spin))
+	var mid := Vector2(0, -20)
+	# (its shadow; the streak it tears behind it)
+	for x in range(-8, 9, 2):
+		draw_rect(Rect2(x, -2 + absi(x) / 8, 2, 4 - absi(x) / 4), Color(Color("#07050a"), 0.45))
+	for d in range(8, 34, 2):
+		var k := 1.0 - (d - 8) / 26.0
+		if Perils._hash(d, int(_t * 30.0), 93) < 0.25 + 0.4 * (1.0 - k):
+			continue
+		draw_rect(Rect2((mid - s * d + Vector2(-s.y, s.x) * sin(d * 0.7 + spin) * 2.5).snapped(Vector2(2, 2)), Vector2(2, 2)), Color(Color("#5a48a0"), 0.8 * k))
+	# (cell by cell, two of the picture's pixels a cell: dark inside, a step lighter toward the light, the edge violet up and to the left)
+	_rim.clear()
+	for y in range(-24, 25, 2):
+		for x in range(-24, 25, 2):
+			var c := Vector2(x + 1, y + 1)
+			if not Geometry2D.is_point_in_polygon(c, pts):
+				# (its own dark seam round it, as every figure has)
+				if Geometry2D.is_point_in_polygon(c + Vector2(2, 0), pts) or Geometry2D.is_point_in_polygon(c + Vector2(-2, 0), pts) or Geometry2D.is_point_in_polygon(c + Vector2(0, 2), pts) or Geometry2D.is_point_in_polygon(c + Vector2(0, -2), pts):
+					draw_rect(Rect2(mid + Vector2(x, y), Vector2(2, 2)), Color("#07050c"))
+				continue
+			var up := not Geometry2D.is_point_in_polygon(c + Vector2(0, -2), pts) or not Geometry2D.is_point_in_polygon(c + Vector2(-2, 0), pts)
+			var low := not Geometry2D.is_point_in_polygon(c + Vector2(0, 2), pts) or not Geometry2D.is_point_in_polygon(c + Vector2(2, 0), pts)
+			draw_rect(Rect2(mid + Vector2(x, y), Vector2(2, 2)), Color("#8a62e0") if up else (Color("#07050c") if low else (Color("#2c2648") if thin > 0.0 else Color("#1a162c"))))
+			if up:
+				_rim.append(mid + Vector2(x, y))
+	_edge.queue_redraw()
+
+
+func _iron_edge() -> void:
+	for p in _rim:
+		_edge.draw_rect(Rect2(p, Vector2(2, 2)), Color(0.5, 0.26, 0.9, 0.4))
+	_edge.draw_texture_rect(preload("res://scripts/figure_glow.gd").tex(), Rect2(-22, -42, 44, 44), false, Color(0.45, 0.2, 0.7, 0.22))
