@@ -294,6 +294,7 @@ func _fight() -> void:
 		_play()
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
+	h.auto_whirl = false
 	print("PRINCESSFIGHT %.1f s: %s; his life %d%% left; moves %s; flasks %d; the most of his pictures held %.1f MB; the longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, held / 1e6, slow])
 	var u := 0.0
 	var fell: Vector2 = boss.world

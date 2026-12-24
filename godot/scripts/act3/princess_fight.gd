@@ -17,7 +17,7 @@ const FlockFx := preload("res://scripts/princess_flock_fx.gd")
 
 const N := 11
 ## (her life, of what the floor gives her)
-const LIFE := 2.6
+const LIFE := 3.6
 const HELD := {"carry": 0.24, "hush": 0.1}
 const R := 2.45
 const ROUND := 4.5
@@ -25,9 +25,9 @@ const ROUND := 4.5
 const GLIDE := {"near": 3.1, "far": 4.6, "hover": [0.5, 1.1]}
 const SPEAR_GO := 0.3
 const BURST := {"rear": 0.12, "out": 1.0, "alone": 3.0}
-const ARROW := {"off": 0.97, "quiet": 1.2, "wind": 0.8, "speed": 13.0, "back": 13.0, "far": 14.0, "alone": 4.0, "aside": 2.3}
+const ARROW := {"off": 0.97, "quiet": 1.2, "wind": 0.8, "speed": 13.0, "back": 13.0, "far": 14.0, "alone": 4.0, "aside": 3.4}
 const CARRY := {"up": 1.0, "swing": 2.1, "swings": 3, "half": 3.6, "low": 3.0, "high": 30.0, "body": 0.85, "good": 3.0, "open": 2.5, "down": 0.8}
-const HUSH := {"out": 0.5, "sink": 1.3, "gone": 1.5, "fix": 0.85, "r": 1.9, "open": 1.8}
+const HUSH := {"out": 0.5, "sink": 1.3, "gone": 1.5, "fix": 0.7, "r": 1.9, "open": 1.8}
 const GREAT := 14.0
 const FAR_OFF := {"d": 5.6, "secs": 3.0}
 
@@ -387,9 +387,9 @@ func can(m, a: Dictionary, dist: float, _los: bool) -> bool:
 		"princess:lash":
 			return _far_t > float(FAR_OFF["secs"])
 		"princess:burst":
-			return _clock - _great > 5.0 and n >= (5 if int(made.get("burst", 0)) > 0 else 4) and dist < 7.0
+			return _clock - _great > 5.0 and n >= (5 if int(made.get("burst", 0)) > 0 else 3) and dist < 7.0
 		"princess:arrow":
-			return _clock - _great > 5.0 and n >= 5
+			return _clock - _great > 5.0 and n >= 5 and int(made.get("burst", 0)) > 0
 		"princess:carry":
 			return _clock - _great > (1.5 if int(made.get("carry", 0)) == 0 else 4.0) and n >= 3 and life <= 0.5
 		"princess:hush":

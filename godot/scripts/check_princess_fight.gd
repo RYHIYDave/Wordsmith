@@ -150,6 +150,10 @@ func _moves() -> void:
 ## (`--runes=1`: Flame on his tap and Power on his hold, as the check of how hard she is has it: check_princess_deadly.gd)
 func _season() -> void:
 	super._season()
+	# (`--gear=20`: a hero with the gear of a deeper floor)
+	if M._arg("gear") != "":
+		Save.restore_run(M, M.trial_run("warrior", int(M._arg("gear"))))
+		M.loot.derive()
 	if M._arg("runes") != "":
 		h.loadout.front[0] = ["fire"] if M._arg("runes") == "1" else Array(M._arg("runes").split(","))
 		h.loadout.front[1] = ["power"]
@@ -224,4 +228,4 @@ func _play() -> void:
 		_go(Vector2.ZERO)
 		h.auto_attack = true
 		# (his whirl is for her, when she stands open: `--whirl=1`)
-		h.auto_whirl = not closed and M._arg("whirl") == "1"
+		h.auto_whirl = not closed and not B.riding() and M._arg("whirl") == "1"
