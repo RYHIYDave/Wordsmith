@@ -879,8 +879,16 @@ func give_word(w: String) -> void:
 
 # --- what falls ---
 
+## (HORDES, horde.gd: what the floor's crowds give is taken from its packs: a plain one's chances times this; 1.0 with the switch off)
+var thin := 1.0
+
+
 ## A monster has fallen (monster.gd _die): his experience, and what it leaves (game.ts dropLoot).
 func on_kill(m) -> void:
+	# (HORDES: one of the rabble gives a crumb; what a crowd is worth comes at its end: horde.gd)
+	if m.get("rabble") == true:
+		m.horde.pay(m)
+		return
 	# (THE PRACTICE ROOM: no experience, and nothing to collect but the odd life orb: game.ts gainXp, dropLoot)
 	var practising: bool = main != null and main.get("practice") == true
 	if not practising:
@@ -996,16 +1004,16 @@ func on_kill(m) -> void:
 	else:
 		# (THE TINKERER's tree: Alchemy, what her vials kill always drops gold: game.ts dropLoot, `brewing`)
 		var alchemy: bool = hero.kit != null and hero.kit.get("brewing") == true and hero.has("alchemy")
-		if randf() < 0.25 or alchemy:
+		if randf() < 0.25 * thin or alchemy:
 			_gold(at, randi_range(3, 8) * p)
 		# (the words burned into the dungeon at the Rim's gate: 30% likelier items and words for each, game.ts dropLoot `bonus`)
 		var bonus: float = 1.0 + 0.3 * (main.burned_weight() if main != null else 0.0)
-		if randf() < 0.04 * bonus:
+		if randf() < 0.04 * bonus * thin:
 			_item(at, 0)
-		if randf() < 0.06:
+		if randf() < 0.06 * thin:
 			_orb(at)
 		# (an ordinary monster holds a word very rarely: TUNE.dropWord, the likelier the deeper)
-		if randf() < float(_tune["dropWord"]) * bonus * _growth() and words_fall():
+		if randf() < float(_tune["dropWord"]) * bonus * _growth() * thin and words_fall():
 			_word(at, _found())
 
 

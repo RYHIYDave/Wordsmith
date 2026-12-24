@@ -232,6 +232,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 	var vain := 0
 	var stepping := float(OS.get_environment("WS_AUTORUN_STEP"))
 	var step_at := 0.0
+	var vains := {}
 	while t < CAP:
 		await M.get_tree().process_frame
 		# (the gear screen opened on a word come by, as the game does for a hero with no word at work: DONE, as a player who
@@ -357,6 +358,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 		var dlen: float = to.length()
 		# (in sight, or within his reach whatever lies between: across the Swamp Colossus's water, which sight does not cross)
 		var see: bool = M._monsters.sees(h.world, target.world) or (not (target is Spot) and dlen <= minf(reach, 2.0) + float(target.r))
+		# (a boss who waits behind his gate cannot be hurt from outside it: up to him)
 		# (a thing to take is walked onto, not stood off from: a key is taken from 0.6 tiles, a lever from 1.5)
 		# (A CHAINED RARE, held: nothing reaches him till his chains are broken, E within 2.4 tiles; a player after his word goes up
 		# to him and breaks them)
@@ -369,7 +371,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 		if stepping > 0.0 and t - step_at > stepping and see and dlen > 2.6 and dlen < 6.5 and not (target is Spot):
 			step_at = t
 			h.auto_lunge = target.world
-		if dlen <= (0.1 if target is Spot and not target.strike else (1.0 if target is Spot else (minf(reach, 2.0) if chain != null else reach) + float(target.r))) and see:
+		if dlen <= (0.1 if target is Spot and not target.strike else (1.0 if target is Spot else (minf(reach, 2.0) if chain != null or (hurts and not (target is Spot) and target.boss and target.waits) else reach) + float(target.r))) and see:
 			h.auto_dir = Vector2.ZERO
 			if to.length() > 0.01:
 				h._turn(to.normalized())
@@ -384,13 +386,17 @@ func _play(f: int, life_k: float) -> Dictionary:
 					hit_since = 0.0
 				else:
 					hit_since += dt
-				if hit_since > 12.0:
+				# (one of a crowd, behind a corner: a player goes for another of them sooner)
+				if hit_since > (3.0 if target.get("rabble") else 12.0):
 					stalls += 1
 					vain += 1
 					if vain <= 3:
 						M._snap(dir + "/vain_%s_f%d_%d.png" % [h.cls, f, vain])
 					print("AUTORUN   struck in vain on floor %d at %s at %s at %s (%.1f of %.1f)" % [f, h.world, target.def.get("name", "?") if target.get("def") is Dictionary else "?", target.world, target.life, target.max_life])
-					skip[target.get_instance_id()] = t + 20.0
+					# (twice in vain at the same one: let be for good)
+					var tried: int = int(vains.get(target.get_instance_id(), 0)) + 1
+					vains[target.get_instance_id()] = tried
+					skip[target.get_instance_id()] = t + (20.0 if tried < 2 else 1000.0)
 					target = null
 					hit_since = 0.0
 		else:
@@ -538,9 +544,11 @@ func _spots(kept: Dictionary) -> Array:
 			kept["crank"] = Spot.new("crank", Vector2(float(fu._crank["x"]), float(fu._crank["y"])), func(): return fu.step != "gear")
 		out.append(kept["crank"])
 	var st = M.stone
-	if st != null and st.landing != Vector2.INF and not st.on_stone() and st._boss() != null:
+	if st != null and st.landing != Vector2.INF and not st.on_stone() and st._boss() != null and not (hurts and kept.has("landing") and kept["landing"].done.call()):
 		if not kept.has("landing"):
-			kept["landing"] = Spot.new("the landing", st.landing, func(): return st.on_stone())
+			# (F10_GATE: its causeway carries him over, not the landing: to the gate, and then out along it: check_run_time.gd _mid)
+			var G = M.map.f10gate
+			kept["landing"] = Spot.new("the landing", st.landing, func(): return st.on_stone() or (G != null and hurts and h.world.distance_to(st.landing) < 1.2))
 		out.append(kept["landing"])
 	# (set down on the jetty: up onto the stone itself, where the fight begins)
 	if st != null and st.stone != Vector2.INF and st.on_stone() and st._boss() != null and not _on_stone_itself(st):
@@ -571,6 +579,10 @@ func _walkable_line(a: Vector2, b: Vector2) -> bool:
 	return true
 
 
+var _wet := PackedInt32Array()
+var _wet_of = null
+
+
 ## (the way to a monster as a player walks it: a shut door is no wall, it opens as he walks into it (doors.gd); a gate still down is,
 ## and so stands in his way as it does in the game)
 func _flood(from: Vector2i) -> Array:
@@ -580,6 +592,16 @@ func _flood(from: Vector2i) -> Array:
 		if str(d.get("kind", "")) == "door":
 			for t in d.get("way", []):
 				mp.shut[int(t)] = 0
+	# (the Fen's walkways: not by the tiles that lie half over the water, as the monsters go: act1/f10_walkways.gd `nav`)
+	if not mp.nav.is_empty():
+		if not is_same(_wet_of, mp):
+			_wet_of = mp
+			_wet = PackedInt32Array()
+			for i in mp.nav.size():
+				if mp.nav[i] == 0 and mp.walk[i] != 0:
+					_wet.append(i)
+		for i in _wet:
+			mp.shut[i] = 1
 	var out := _flood_heights(from)
 	mp.shut = saved
 	return out

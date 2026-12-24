@@ -242,6 +242,8 @@ const BOSS_VOICE := {"chained": "chained", "amalgam": "amalgam",
 	"princess": "princess"}
 
 var mgr  # monsters.gd
+## (HORDES, horde.gd: one of the rabble, rabble.gd)
+var rabble := false
 var art: BakedFigure
 ## (one of a kind's other looks, game.ts Monster.form: the palace guard's four, floor 16)
 var form := 0
@@ -2842,6 +2844,12 @@ func _die() -> void:
 		# (GREED in front of the move that killed it: its drops made with the better magic find; done. PLUNDER_PULL: its gold flying)
 		mgr.loot.kill_mf = 0.0
 		mgr.loot.kill_fly = false
+	_death_sound()
+	queue_redraw()
+
+
+## Its cry as it falls (one of the rabble has none of its own: rabble.gd).
+func _death_sound() -> void:
 	if boss and h2 != null and h2.has_method("hurt_voice"):
 		# (a boss whose death is his fight's own sound, begun as he is killed: the Swamp Colossus's, colossus.gd died)
 		pass
@@ -2859,7 +2867,6 @@ func _die() -> void:
 		mgr.sfx.play("boss_roar")
 	else:
 		mgr.sfx.play("explode" if champion else "monster_die", -3.1)
-	queue_redraw()
 
 
 # --- its picture ---

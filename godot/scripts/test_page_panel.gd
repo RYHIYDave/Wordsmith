@@ -107,6 +107,9 @@ func do(what: String, id := "") -> void:
 				rows.erase(id)
 			else:
 				rows.append(id)
+				# (the crowds come on with the new way to play; their own row turns them off again)
+				if id == "run" and not rows.has("crowds"):
+					rows.append("crowds")
 			saved = false
 			say = ""
 		"heroes":

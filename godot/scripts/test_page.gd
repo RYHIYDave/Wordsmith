@@ -30,6 +30,8 @@ static var TEST_PAGE := true
 
 const ROWS := [
 	["run", "The new way to play", "One floor is one run, one life, a floor of the day, rifts.", ["run=1"], ["one_run.gd", "RUN"]],
+	# (it comes on with the row over it, test_page_panel.gd; off beside it, the runs have today's few monsters: `flags`)
+	["crowds", "Crowds", "Very many small enemies. The phone decides how many.", ["hordes=1"], ["horde.gd", "HORDES"]],
 	["paint", "New paint for the heroes", "The Warrior, the Ranger and the Mage painted anew.", ["warrioranew=1", "rangeranew=1", "mageanew=1", "heroglowbehind=1"], ["warrior_anew.gd", "ON"]],
 	["demon", "The Demon", "A new hero, in the Warlock's place among the heroes.", ["demonhero=1"], ["heroes/demon.gd", "DEMON_HERO"]],
 	["turrets", "Turrets for the Tinkerer", "Tap sets up a turret. New talents.", ["tinkturrets=1"], ["heroes/tinkerer_turrets.gd", "TINK_TURRETS"]],
@@ -99,6 +101,9 @@ static func flags() -> PackedStringArray:
 		if chosen().has(r[0]):
 			for f in r[3]:
 				out.append("--" + str(f))
+	# (the new way to play has the crowds with it, one_run.gd: with their own row off, without)
+	if chosen().has("run") and not chosen().has("crowds"):
+		out.append("--hordes=0")
 	return out
 
 

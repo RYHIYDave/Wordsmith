@@ -52,7 +52,7 @@ func _title():
 
 func _flags_on() -> Array:
 	return [M.OneRun.on(), M.DemonHero.on(), preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS, preload("res://scripts/cards_true.gd").CARDS_TRUE,
-		preload("res://scripts/talents_true.gd").TALENTS_TRUE, preload("res://scripts/warrior_anew.gd").ON, M.Hero.RANGER_ANEW, M.BakedHero.MAGE_ANEW, M.Hero.HERO_GLOW_BEHIND]
+		preload("res://scripts/talents_true.gd").TALENTS_TRUE, preload("res://scripts/warrior_anew.gd").ON, M.Hero.RANGER_ANEW, M.BakedHero.MAGE_ANEW, M.Hero.HERO_GLOW_BEHIND, M.Horde.HORDES]
 
 
 func _all(v: bool) -> bool:
@@ -127,9 +127,11 @@ func _s_find() -> void:
 	await _press(p, "row", "paint")
 	p.scroll = 0.0
 	await _go(0.1)
-	_line(p.rows == ["run", "paint"], "two rows on: %s" % [p.rows])
+	_line(p.rows == ["run", "crowds", "paint"], "two rows pressed, the crowds on with the first: %s" % [p.rows])
+	await _press(p, "row", "crowds")
+	_line(p.rows == ["run", "paint"], "the crowds off by their own row, the new way to play still on: %s" % [p.rows])
 	await _shot("page_two_on")
-	for r in ["demon", "turrets", "swipehold", "cards", "cards", "cards"]:
+	for r in ["crowds", "demon", "turrets", "swipehold", "cards", "cards", "cards"]:
 		await _press(p, "row", r)
 	_line(p.rows.size() == TP.ROWS.size(), "all on: %s" % [p.rows])
 	await _many(p)
