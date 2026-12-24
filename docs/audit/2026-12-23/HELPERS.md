@@ -517,3 +517,16 @@ His words: "Yes, but the stranger is leaning against air and that needs to be ch
 - What hangs has a hook, a beam, a chain that goes all the way up; a ladder reaches from floor to floor; a stair leads somewhere; a crane's rope ends at its load; a light has a lamp, smoke a chimney, water a source and a drain; a door has a way to it.
 - A figure or thing used again in ANOTHER place is looked at again there: is its wall, its table, its ground still where it was drawn for?
 - In a fight: what flew has come down or gone; who was thrown lies on the floor, not over it; what broke leaves pieces; a boss who rises from something leaves the place he rose from.
+
+## 32. WHAT HE HAS PICKED IS NOT REDRAWN (the owner, 24 December, 13:35)
+He laid his December Gunslinger before us and asked: "What is wrong with this picture? Why are we changing this?" We had drawn him anew twice, and worse. So:
+- Before you touch any figure, look for HIS PICK of it: docs/mockups/heroes6_art/*_pick.png, docs/mockups/heroes6_idles, docs/ref, the head of the old painter. If there is one, that figure IS the figure: same face, same clothes, same colours, same marks. You make it move, you mend what he named, and nothing else.
+- Proof, not opinion: your standing figure laid on his picture, and the number of dots that differ. If a dot differs, say which word of his asked for it.
+
+## 33. BEFORE YOU WRITE "DONE" (the owner, 24 December, 13:38)
+His words: "I just want quality stuff that I don't have to keep sending back to get fixed over and over and over again. Please just do it right."
+Take the time it needs. Rather one thing, late and right, than three that come back. Before you report:
+1. THE GREAT MOMENTS AS FLAT SHAPES. The top of every wind-up and the blow itself, eight sides, filled with ONE dark colour, at the game's own size. Ask: what is it? If the answer is not at once "this creature doing this", change the pose, not the paint. (A stone ape stood up with a round boulder over his head: it read as a baby with a giant bald skull; with both fists up: as a rabbit.) Arms go up AND out, so that the floor is seen between arm and head; hands are large; the face stays in the light.
+2. STOP YOUR FILM AT THIRTY PLACES, three times enlarged, and of every patch ask: what is this, what is it made of, what throws it? No pane of pale colour over the floor, no round shade that nothing throws, no stain like a rug, no crack like a twig, no stone the place does not have.
+3. LOOK AT IT AS HE WILL: once through at the phone's size without stopping. What is the first thing your eye falls on? It must be the hero or the one he fights.
+4. What you would not bet on goes back to your own table. Say in the report what you sent back to yourself.
