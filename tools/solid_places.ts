@@ -30,6 +30,9 @@ import { MIST as MASQUE_MIST } from '../src/art/masque_kit';
 import * as LAST from '../src/art/last_hall';
 import * as GALLERY from '../src/art/gallery_anew';
 import { MIST as GALLERY_MIST } from '../src/art/gallery_kit';
+import { layKeep } from '../src/art/keep_anew';
+import { KEEP_DEEP } from '../src/art/keep_deep';
+import { MIST as KEEP_MIST } from '../src/art/keep_things';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | GALLERY.Mover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
@@ -150,6 +153,11 @@ export const PLACES: Record<string, Place> = {
   gallery: {
     out: 'godot/assets/gallery_anew', layings: ['floor18'], deep: GALLERY.ROOFS, mist: GALLERY_MIST,
     lay: () => GALLERY.layGallery(read('godot/assets/floor18/layout.json') as Layout, read('tools/floor18_things.json'), read('godot/assets/floor18/land.json').gallery),
+  },
+  // (floor 19, the Keep under one far lamp: what stands on it by name, tools/floor19_things.ts)
+  keep: {
+    out: 'godot/assets/keep_anew', layings: ['floor19v2'], deep: KEEP_DEEP, mist: KEEP_MIST, widest: 2048,
+    lay: (name) => { const K = read(`godot/assets/${name}/land.json`).keep; return layKeep(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor19_things/${name}.json`), K.portcullises, K.bird); },
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */

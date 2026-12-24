@@ -205,3 +205,22 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
 - **`kerb: true` and `setWall(i, j, 0.42, false)`**: a low parapet where something on the far side of a near wall must be seen (the skylights).
 - **What lies beyond by day must stay blue:** white roofs take the light from the windows; dark ones make it night. Look at the deep alone first.
 - **Do not bake while the game runs:** it reads the file half written, and a floor is missing.
+
+## Added with floor 19 (the Keep: src/art/keep_anew.ts the floor, keep_things.ts what stands on it, keep_vigil.ts its knights; godot/scripts/keep_anew.gd)
+
+- **One far, low lamp for a whole floor**: `A.setLight(-0.85, 2.9, ...)` first, then `A.open(gate('y' or 'x', line, from, to, low, high, f))` (openings.ts): an opening
+  IN A WALL. Its picture on the floor, the wall and whoever stands there follows from it, long; the light is followed back to the opening and no further, so what
+  lies behind that wall does not matter. The same `f` draws the window's own bars (`windowIn`).
+- **`Skin.gold`**: what that light falls on lies in the stuff's third row (`colours(..., { below: { ramp, mix } })` colours it). The table of colours alone then dims it, turns
+  it to copper or puts it out (keep_anew.gd `_shine`). Go from gold to blue by way of copper: straight across it is khaki.
+- **Room for a crowd where the map is only wall**: `plan()` in keep_anew.ts lays terraces behind a room's far walls, a knee high, and sets the wall back. The map is not
+  touched, nobody walks there. Walls then one tile thick over the night: two are a blank field.
+- **`within`** keeps light off the heads of walls that are cut low for the eye, and off their outer feet.
+- **Figures that change their stand** (a head turned, got up) are movers of three steps; a `ghost` of the first step throws the baked shadow.
+- **A wall too high for the room behind it**: `setTags` and `tag: 1` on its windows, `hide_marked` while he is in there; its torch flame goes too.
+- **Today's sizes** (docs/audit/2026-12-23/scale/THE_SCALE.md): a great light stays great while its window becomes two or three lancets as tall as a door: `windowIn` gives the
+  light its own opening. `add({ clear: true })`: the light goes through a thing (the low arches), so that no patch of it shrinks with the stone. tools/scale_proof.py makes the proof.
+- A crowd is great by its number: 173 kneeling men no higher than the hero's shoulder, in ranks 1.1 tiles deep and 1.4 to 1.5 apart; closer than that they are one heap.
+  Blue cloaks before blue walls are not seen: pale ones are.
+- `stands_at` (look.gd asks the place, if it has one): scenes that look for a thing of the old look by its place find it.
+- tools/place_sheet.py makes the look sheet; tools/solid_numbers.py the numbers.

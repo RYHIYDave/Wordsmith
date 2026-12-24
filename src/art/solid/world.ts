@@ -123,6 +123,8 @@ export type Skin = {
   mirrors?: (x: number, y: number) => boolean;
   /** Polished stone gives back only what is at least this bright (a tone; all of it if not told): no loose lines of dim things on the floor. */
   mirrorFrom?: number;
+  /** ONE FAR LAMP: what its light falls on lies in a stuff's third row (as `below` colours it), a torch's warmth in its second alone: the colours by themselves can put it out. */
+  gold?: boolean;
   /** Rings on the water. */
   ripple: (x: number, y: number) => number;
   /** An open place: the light falls everywhere nothing stands in its way (no openings, no shafts in the air); the sky's tone in its water. */
@@ -188,7 +190,9 @@ export type Vein = { ax: number; ay: number; bx: number; by: number; wa: number;
 export type Source = { x: number; y: number; z: number; r: number; k: number };
 export type Opening = { x0: number; y0: number; x1: number; y1: number; f: (x: number, y: number) => boolean; hull: (x: number, y: number) => boolean;
   /** A window's own line on a wall (face, p): its light begins there, nothing behind that wall is asked of; the least of its patch's height is on the floor. */
-  from?: ['x' | 'y', number] };
+  from?: ['x' | 'y', number];
+  /** AN OPENING IN A WALL (openings.ts `gate`): how far along the light's way it is from a place: the light is followed no further, below 0 it does not fall there. */
+  to?: (x: number, y: number, z: number) => number };
 
 export let W = 0, H = 0;
 let kind: Uint8Array, cut: Uint8Array, raised: Int8Array, uneven: Uint8Array, stair: Uint8Array;
@@ -306,6 +310,7 @@ const over = (b: { x0: number; y0: number; x1: number; y1: number }, g: number, 
 };
 const MG = 32;
 let mask: Uint8Array, owner: Uint16Array | null = null, mw = 0, mh = 0; // (1 open; 2 the air's shafts: within an opening's own edge, cut into blades)
+let way = 1e9; // (how far off the opening is that the last place asked after gets its light by, where one says so)
 /** All stood and all openings known: the lists by tile, and the light's mask (32 to a tile). */
 export function seal(): void {
   cells = Array.from({ length: W * H }, () => NONE); ccells = Array.from({ length: W * H }, () => NOC); lcells = Array.from({ length: W * H }, () => NOL); ucells = Array.from({ length: W * H }, () => NOU);
@@ -320,7 +325,7 @@ export function seal(): void {
   vcells = Array.from({ length: W * H }, () => NOV);
   for (const v of veins) over({ x0: mn(v.ax, v.bx) - v.r, y0: mn(v.ay, v.by) - v.r, x1: mx(v.ax, v.bx) + v.r, y1: mx(v.ay, v.by) + v.r }, 0, (c) => { if (vcells[c] === NOV) vcells[c] = []; vcells[c].push(v); });
   if (skin.sky) return;
-  mw = W * MG; mh = H * MG; mask = new Uint8Array(mw * mh); owner = openings.some((h) => h.from) ? new Uint16Array(mw * mh) : null;
+  mw = W * MG; mh = H * MG; mask = new Uint8Array(mw * mh); owner = openings.some((h) => h.from || h.to) ? new Uint16Array(mw * mh) : null;
   for (const [n, h] of openings.entries()) for (let j = mx(0, Math.floor(h.y0 * MG)); j < mn(mh, h.y1 * MG); j++) for (let i = mx(0, Math.floor(h.x0 * MG)); i < mn(mw, h.x1 * MG); i++)
   {
     const x = (i + 0.5) / MG, y = (j + 0.5) / MG;
@@ -337,8 +342,12 @@ function blade(x: number, y: number, o: Opening): boolean {
 }
 const passes = (x: number, y: number, z: number): number => {
   if (skin.sky) return 1;
-  const i = Math.floor((x + WX * z) * MG), j = Math.floor((y + WY * z) * MG);
-  return i < 0 || j < 0 || i >= mw || j >= mh ? 0 : mask[j * mw + i] & 1;
+  const i = Math.floor((x + WX * z) * MG), j = Math.floor((y + WY * z) * MG), c = j * mw + i;
+  if (i < 0 || j < 0 || i >= mw || j >= mh || !(mask[c] & 1)) return 0;
+  way = 1e9;
+  const to = owner && openings[owner[c]].to;
+  if (to) { way = to(x, y, z); if (way < 0) return 0; }
+  return 1;
 };
 const within = (x: number, y: number): number => { const i = Math.floor(x * MG), j = Math.floor(y * MG); return i < 0 || j < 0 || i >= mw || j >= mh ? 0 : mask[j * mw + i] >> 1; };
 /** Things stood in the place for good after it has been sealed (one screen looked at: its doors, its chests). */
@@ -560,7 +569,7 @@ export function sees(x: number, y: number, z: number, nx: number, ny: number, nz
   if (!passes(x, y, z) || (skin.within && !skin.within(x, y, z))) return false;
   const px = x + nx * 0.02 + WLX * 0.012, py = y + ny * 0.02 + WLY * 0.012, pz = z + nz * 0.02 + LZ * 0.012;
   left = 1;
-  let far = mx(0.1, (CEIL - pz) / LZ);
+  let far = mx(0.1, mn(way, (CEIL - pz) / LZ));
   const w = owner && openings[owner[Math.floor((y + WY * z) * MG) * mw + Math.floor((x + WX * z) * MG)]].from;
   if (w) {
     const t = w[0] === 'y' ? (py - w[1]) / -WLY : (px - w[1]) / -WLX;
@@ -762,7 +771,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   }
   const pinker = glow > warm, wk = pinker ? glow : warm, wf = wk / (wk + (lit ? (within0 ? 0.55 + 2.2 * lk : 3) : 0.55) + cold)
     + (unders.length ? 0 : skin.fineRim ? (h2(sx, sy, 33) - 0.5) * 0.05 : (noise(px * 3.5 + pz * 2, py * 3.5 - pz * 2, 34) - 0.5) * 0.22 + (h2(sx >> 1, sy >> 1, 33) - 0.5) * 0.07);
-  const step = skin.litRow !== undefined ? (lit ? skin.litRow : wf > 0.4 ? 1 : 0) : unders.length ? (fire > 0.5 ? 2 : wf > 0.42 ? 1 : 0) : wf > (skin.fineRim ? 0.63 : 0.62) ? 2 : wf > (skin.fineRim ? 0.36 : 0.39) ? 1 : 0, w = pinker && step ? step + 2 : step;
+  const step = skin.gold ? (lit ? 2 : wf > 0.42 ? 1 : 0) : skin.litRow !== undefined ? (lit ? skin.litRow : wf > 0.4 ? 1 : 0) : unders.length ? (fire > 0.5 ? 2 : wf > 0.42 ? 1 : 0) : wf > (skin.fineRim ? 0.63 : 0.62) ? 2 : wf > (skin.fineRim ? 0.36 : 0.39) ? 1 : 0, w = pinker && step ? step + 2 : step;
   if (well) v = skin.well ? skin.well(v, pz, nz) : v * 1.1 + 1.5 + pz * 1.5 + (nz > 0.75 ? 0.9 : 0); // (a stairwell goes down into the dark)
   // THE FOOT OF IT ALL goes down into the mist, in flat bands, paler and colder
   if (pz < -0.12 && !well && !sunk && !(levels && uneven[mx(0, Math.floor(py - 0.02) * W + Math.floor(px - 0.02))] && isFloor(Math.floor(px + 0.02), Math.floor(py + 0.02)))) {
