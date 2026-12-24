@@ -23,7 +23,7 @@ one() {
       fleshmancer) for c in $CLS; do $H --only=fleshfight --what=fight --cls=$c --hands=mid --secs=220; done;;
       wordsmith) $H --only=wsbossanew --what=fight;;
       crier) $H --only=crierfight --what=hard --cls=$C --fights=1 $([ "$HANDS" = middling ] && echo --hand=middling);;
-      physician) WS_PROFILE_CLS="$CLS" WS_RK_FIGHTS=1 $H --only=physiciandeadly --boss=physician --hands=${HANDS// /,};;
+      physician) WS_HANDS="$HANDS" WS_PROFILE_CLS="$CLS" WS_RK_FIGHTS=${FIGHTS:-1} $H --only=physiciandeadly --boss=physician --hands=${HANDS// /,};;
       turnkey) $H --only=turnkeyanew --what=hands --hand=fair --heroes=$C;;
       stoker) for c in $CLS; do $H --only=stokeranew --what=fight --cls=$c --secs=120; done;;
       amalgam) WS_PROFILE_CLS="$CLS" WS_AM_FIGHTS=1 WS_AM_HANDS="$HANDS" $H --only=amalgamdeadly --boss=amalgam;;

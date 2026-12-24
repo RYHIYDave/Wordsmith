@@ -22,8 +22,11 @@ const HIS_OWN := {"eye": {"ranger": 0.8, "brawler": 1.05, "warlock": 0.5}}
 ## [life, blows]. For a run, to try others: WS_LIFE="queen:2.5:0.7,stag:2".
 static var LIFE_FOR_LENGTH := false
 const FIGHT := {
-	"turnkey": [9.0, 1.0], "stoker": [1.3, 1.0], "amalgam": [1.7, 1.0], "queen": [3.0, 0.65], "stag": [2.2, 0.65], "king": [1.5, 1.0], "wolf": [3.0, 1.0],
+	"turnkey": [9.0, 1.0], "stoker": [1.3, 1.0], "amalgam": [1.7, 1.0], "queen": [3.0, 0.65], "stag": [2.2, 0.65], "king": [1.5, 1.0], "wolf": [1.35, 1.0],
 }
+## THE STRENGTH OF HIS BLOWS ALONE, whatever --bosslife says: of a fight in which the middling hand fell in more than 1 of 12 (the six heroes, twice each).
+## Only downwards, a tenth at a time; never his life, never fewer moves.
+const BLOWS := {"prince": 0.9}
 static var _tried = null
 
 
@@ -32,7 +35,7 @@ static func fight_k(name: String) -> Array:
 		_tried = {}
 		for q in OS.get_environment("WS_LIFE").split(",", false):
 			_tried[q.get_slice(":", 0)] = [float(q.get_slice(":", 1)), float(q.get_slice(":", 2)) if q.get_slice_count(":") > 2 else 1.0]
-	return _tried.get(name, FIGHT.get(name, [1.0, 1.0]) if LIFE_FOR_LENGTH else [1.0, 1.0])
+	return _tried.get(name, FIGHT.get(name, [1.0, BLOWS.get(name, 1.0)]) if LIFE_FOR_LENGTH else [1.0, BLOWS.get(name, 1.0)])
 
 
 static func of(hero, name := "") -> float:
