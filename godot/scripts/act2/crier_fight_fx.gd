@@ -15,9 +15,25 @@ const HUSH: Array[Color] = [Color("#383250"), Color("#605a76"), Color("#928ea6")
 const RAIN: Array[Color] = [Color(0.42, 0.48, 0.62, 0.62), Color(0.55, 0.61, 0.76, 0.5)]
 const DROP: Array[Color] = [Color("#42546f"), Color("#96b0ce"), Color("#fafeff")]
 ## The houses' windows that stand dark (the foot of the wall under each, tiles; how high up it is, picture dots; how it leans), the first to light first; measured from his square's only laying.
-const WINDOWS := [[98.07, 41.93, 77, 0.5], [99.54, 41.9, 75, 0.5], [81.83, 53.81, 82, -0.5], [95.26, 41.98, 81, 0.5], [82.0, 49.67, 84, -0.5], [102.06, 41.85, 75, 0.5], [94.43, 42.0, 28, 0.5], [103.22, 41.82, 76, 0.5], [102.36, 41.84, 25, 0.5], [105.88, 41.77, 80, 0.5], [81.86, 63.56, 25, -0.5], [81.88, 65.85, 26, -0.5], [79.52, 57.78, 110, 0.5]]
+## (all of them on his two house fronts: a clang runs along them from him outward, `_light`)
+const WINDOWS := [[98.07, 41.93, 77, 0.5], [99.54, 41.9, 75, 0.5], [81.83, 53.81, 82, -0.5], [95.26, 41.98, 81, 0.5], [82.0, 49.67, 84, -0.5], [102.06, 41.85, 75, 0.5], [94.43, 42.0, 28, 0.5], [103.22, 41.82, 76, 0.5], [102.36, 41.84, 25, 0.5], [105.88, 41.77, 80, 0.5], [81.86, 63.56, 25, -0.5], [81.88, 65.85, 26, -0.5], [79.52, 57.78, 110, 0.5], [81.95, 47.49, 85, -0.5], [81.95, 46.33, 81, -0.5], [81.95, 47.21, 26, -0.5], [81.95, 53.36, 25, -0.5], [81.95, 56.46, 27, -0.5], [81.95, 56.65, 79, -0.5], [81.95, 43.21, 27, -0.5], [81.95, 68.33, 78, -0.5], [81.95, 65.36, 78, -0.5], [81.95, 62.86, 79, -0.5], [81.95, 61.43, 78, -0.5], [81.95, 67.11, 23, -0.5], [104.32, 41.92, 24, 0.5]]
 
 static var RAINS := true
+
+## What stands in his silence is silver and grey; its edge comes apart in picture dots, no line round it.
+const GREY := """shader_type canvas_item;
+uniform sampler2D scr : hint_screen_texture, filter_nearest;
+varying vec2 at;
+void vertex() { at = VERTEX; }
+void fragment() {
+	vec2 q = floor(at / 3.0);
+	float n = fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453);
+	if (COLOR.a < n * 0.98 + 0.01) discard;
+	vec3 c = texture(scr, SCREEN_UV).rgb;
+	float g = dot(c, vec3(0.36, 0.48, 0.16));
+	COLOR = vec4(vec3(0.86, 0.93, 1.04) * (pow(g, 0.82) * 1.12 + 0.05), 1.0);
+}
+"""
 
 var F
 var m
@@ -30,6 +46,16 @@ var _dents: Array = []
 var _sil := {}
 var _drops: Array = []
 var _birds: Array = []
+var _leaves: Array = []
+## (drops that jump: [place, high, up, way, age]; and the crowns where what hung comes down: [on the picture, age, how big])
+var _beads: Array = []
+var _crowns: Array = []
+## (a clang's way through the square: {at, t, reach, how bright, k}; how bright each window stands, and how long it still holds)
+var _waves: Array = []
+var _bright: Array = []
+var _holds: Array = []
+var _grey: Node2D
+var _wet: Node2D
 var _rain := PackedVector3Array()
 var _rain_n := 110
 var _hush := 0.0
@@ -46,7 +72,6 @@ var _cracks: Array = []
 var _shut := 0.0
 var _glints: Array = []
 var _shiver := 0.0
-var _lit: Array = []
 var _panes: Array = []
 var _end := {}
 var _dark: GradientTexture2D
@@ -76,6 +101,24 @@ func _ready() -> void:
 	_night.draw.connect(_draw_night)
 	_air.add_child(_night)
 	_night.z_as_relative = false
+	# (where his silence stands all colour is gone out of the picture: one reading of what is drawn, only while it stands)
+	_grey = Node2D.new()
+	_grey.z_as_relative = false
+	_grey.z_index = 5
+	_grey.draw.connect(_draw_grey)
+	var gm := ShaderMaterial.new()
+	gm.shader = Shader.new()
+	gm.shader.code = GREY
+	_grey.material = gm
+	add_child(_grey)
+	# (the windows' light, wet on the stones)
+	_wet = Node2D.new()
+	_wet.draw.connect(_draw_wet)
+	var wm := CanvasItemMaterial.new()
+	wm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_wet.material = wm
+	add_child(_wet)
+	_begin_windows.call_deferred()
 	for i in _rain_n:
 		_rain.append(Vector3(randf(), randf(), randf_range(20.0, 150.0)))
 	Kit.hang = _hangs
@@ -216,17 +259,20 @@ func _throw_stones(at: Vector2, r: float, n: int) -> void:
 ## The handbell on the stones.
 func clubbed(at: Vector2) -> void:
 	_throw_stones(at, 0.5, 6)
+	_light(at, 13.0, 0.55)
 
 
 ## A toll comes up.
 func tolled(at: Vector2) -> void:
 	_throw_stones(at, 1.15, 15)
+	_bead(at, 260.0, 26, 2.2)
 	_dents.append({"at": at, "r": 1.0, "t": 0.0, "k": randi() % 1000})
 
 
 ## What a great bell's stroke does: the rain blown off on every side, the dust pushed out along the floor in a torn crest.
 func clang(at: Vector2, big: float, dust := false) -> void:
 	_rings.append({"at": at, "t": 0.0, "big": big, "dust": dust, "k": randi() % 1000})
+	_light(at, 60.0, 1.0)
 
 
 func torn(at: Vector2) -> void:
@@ -257,19 +303,30 @@ func tears_loose(at: Vector2) -> void:
 
 func silence_begins() -> void:
 	_sil = {"t": 0.0, "at": m.world, "all": false}
-	_make_drops(m.world, F.out_way(m), 62.0, 150)
+	_make_drops(m.world, F.out_way(m), 84.0, 1300)
 
 
 func self_still() -> void:
 	_sil = {"t": 0.0, "at": m.world, "all": true}
-	_make_drops(m.world, m.face, 180.0, 70, 2.2)
+	_make_drops(m.world, m.face, 180.0, 150, 2.2)
 
 
+## The rain as it is stopped: long bright drops, each with its glint, the nearer to whoever looks the larger. Those of the whole way he can turn in his breath are
+## made at once; which of them hang is asked by their angle only.
 func _make_drops(at: Vector2, way: Vector2, half: float, n: int, far := 10.5) -> void:
 	_drops = []
 	for i in n:
 		var d: float = 1.0 + (far - 1.0) * sqrt(randf())
-		_drops.append({"at": at + way.rotated(deg_to_rad(randf_range(-half, half))) * d, "z": randf_range(6.0, 46.0 + 9.0 * d), "r": [2.0, 2.6, 2.6, 3.4, 4.4].pick_random(), "v": 0.0, "hung": false, "gone": false})
+		var an := deg_to_rad(randf_range(-half, half))
+		var w: Vector2 = at + way.rotated(an) * d
+		var z := randf_range(4.0, 44.0 + 9.0 * d)
+		var near := clampf(1.0 + (w.x + w.y - at.x - at.y) / 11.0, 0.6, 2.1)
+		var L := randf_range(11.0, 24.0) * near
+		var r := randf_range(1.7, 2.8) * near
+		var o := px(w, z)
+		var P := PackedVector2Array([o + Vector2(0, -L), o + Vector2(r, -r), o + Vector2(0, r), o + Vector2(-r, -r), o + Vector2(0, -L * 0.8), o + Vector2(r * 0.55, -r), o + Vector2(0, r * 0.4), o + Vector2(-r * 0.55, -r),
+			o + Vector2(-r * 0.45, -r * 1.9), o + Vector2(r * 0.35, -r * 1.9), o + Vector2(r * 0.35, -r * 0.5), o + Vector2(-r * 0.45, -r * 0.5)])
+		_drops.append({"at": w, "z": z, "a": way.angle() + an, "d": d, "k": near, "P": P, "v": 0.0, "hung": false, "gone": false})
 
 
 ## Whether what is at `p` hangs.
@@ -307,7 +364,7 @@ func _let_fall(k: float) -> void:
 			d["v"] = 500.0 * k
 		else:
 			d["gone"] = true
-	for b in _birds:
+	for b in _birds + _leaves:
 		b["hung"] = false
 	_hush_to = 0.0
 	if _sil.has("all"):
@@ -434,18 +491,7 @@ func _process(dt: float) -> void:
 	_shiver = move_toward(_shiver, 0.0, dt * 2.5)
 	if not _sil.is_empty():
 		_sil["t"] += dt
-	for d in _drops:
-		if d["gone"]:
-			continue
-		if d["v"] > 0.0:
-			d["z"] -= d["v"] * dt
-			d["v"] += 900.0 * dt
-			if d["z"] <= 0.0:
-				d["gone"] = true
-				if _rings.size() < 40 and randf() < 0.5:
-					_rings.append({"at": d["at"], "t": 0.3, "big": 0.0, "dust": false, "k": 0})
-		elif not _sil.has("off"):
-			d["hung"] = hung(d["at"])
+	_step_drops(dt)
 	_step_birds(dt)
 	if _fly.has("s"):
 		_fly["t"] += dt
@@ -476,31 +522,150 @@ func _process(dt: float) -> void:
 			_rug["off"] -= dt
 			if _rug["off"] <= -0.45:
 				_rug = {}
-	while _lit.size() < mini(F.windows, WINDOWS.size()):
-		# (it stands in its wall: whoever walks before the house is before it)
-		var w: Array = WINDOWS[_lit.size()]
-		var n := Node2D.new()
-		n.position = Iso.to_screen(w[0], w[1])
-		n.draw.connect(_window.bind(n, w))
-		m.mgr.stands.add_child(n)
-		_panes.append(n)
-		_lit.append(0.0)
-	for i in _lit.size():
-		if _lit[i] < 1.0:
-			_lit[i] = minf(1.0, _lit[i] + dt * 3.0)
-			_panes[i].modulate.a = _lit[i]
+	_step_windows(dt)
+	_step_water(dt)
 	queue_redraw()
+	_grey.queue_redraw()
+	_wet.queue_redraw()
 	_air.queue_redraw()
 	_night.queue_redraw()
 	cost[0] += Time.get_ticks_usec() - us
 	cost[1] += 1
 
 
+func _begin_windows() -> void:
+	if not is_instance_valid(m):
+		return
+	for w in WINDOWS:
+		# (it stands in its wall: whoever walks before the house is before it)
+		var n := Node2D.new()
+		n.position = Iso.to_screen(w[0], w[1])
+		n.draw.connect(_window.bind(n, w))
+		n.modulate.a = 0.0
+		m.mgr.stands.add_child(n)
+		_panes.append(n)
+		_bright.append(0.0)
+		_holds.append(0.0)
+
+
+## A CLANG GOES THROUGH THE SQUARE: from `at` outward, `WAVE` tiles a second, and each window it comes to lights.
+const WAVE := 15.0
+
+func _light(at: Vector2, reach: float, bright: float) -> void:
+	_waves.append({"at": at, "t": 0.0, "reach": reach, "bright": bright, "k": randi() % 1000})
+
+
+func _step_windows(dt: float) -> void:
+	# (his silence puts them out again, all but a glimmer in those that a great clang has woken for good)
+	var quiet: bool = F.move in ["shout", "still"] and _end.is_empty()
+	for q in _waves:
+		var r0: float = q["t"] * WAVE
+		q["t"] += dt
+		for i in _panes.size():
+			var d: float = (q["at"] as Vector2).distance_to(Vector2(WINDOWS[i][0], WINDOWS[i][1]))
+			if d >= r0 and d < q["t"] * WAVE and d < float(q["reach"]):
+				_holds[i] = maxf(_holds[i], 0.35 + 3.2 * pow(float(q["bright"]), 2.0))
+				_bright[i] = maxf(_bright[i], float(q["bright"]))
+	_waves = _waves.filter(func(q): return q["t"] * WAVE < float(q["reach"]))
+	for i in _panes.size():
+		_holds[i] -= dt * (4.0 if quiet else 1.0)
+		var stay: float = 1.0 if not _end.is_empty() and F.windows > 90 else (0.4 if i < F.windows else 0.0)
+		if _holds[i] <= 0.0:
+			_bright[i] = move_toward(_bright[i], minf(stay, maxf(_bright[i], 0.4)), dt * (1.6 if quiet else 0.8))
+		_panes[i].modulate.a = clampf(_bright[i] * 1.25, 0.0, 1.0)
+
+
+## Water off the stones: the beads that jump, the crowns where a drop comes down.
+func _bead(at: Vector2, up: float, n: int, wide := 1.0) -> void:
+	if _beads.size() > 220:
+		return
+	for i in n:
+		_beads.append([at, 3.0, up * randf_range(0.6, 1.2), Vector2.from_angle(randf() * TAU) * randf_range(0.3, 1.3) * wide, 0.0])
+
+
+func _step_water(dt: float) -> void:
+	for q in _beads:
+		q[4] += dt
+		q[0] += q[3] * dt
+		q[1] += q[2] * dt
+		q[2] -= 560.0 * dt
+	_beads = _beads.filter(func(q): return q[1] > 0.0)
+	for q in _crowns:
+		q[1] += dt
+	_crowns = _crowns.filter(func(q): return q[1] < 0.34)
+	# THE TOLL IS SEEN COMING: as he lifts the handbell the slabs between him and the hero already hum, and the rain on them dances
+	if F.move == "toll" and F.t < float(F.STROKE["hit"]) and F.t > 0.1:
+		var L := _toll_way()
+		if randf() < dt * 42.0:
+			_bead(L[0].lerp(L[1], randf()) + Vector2(randf_range(-0.4, 0.4), randf_range(-0.4, 0.4)), 60.0 + 70.0 * F.t, 2, 0.5)
+	for q in F.tolls:
+		var s: float = q["t"] / float(F.STROKE["later"])
+		var n := _slabs(q["from"], q["to"])
+		var i: int = q.get("wet", 0)
+		while i < n and s > (i + 0.5) / n * 0.86:
+			_bead((q["from"] as Vector2).lerp(q["to"], (i + 0.5) / n), 170.0 + 60.0 * i / n, 7)
+			i += 1
+		q["wet"] = i
+
+
+func _slabs(from: Vector2, to: Vector2) -> int:
+	return maxi(3, int(from.distance_to(to) / 0.85))
+
+
+## From where his club will strike to where the hero stands now.
+func _toll_way() -> Array:
+	var at: Vector2 = m.world + m.face * 1.7
+	var hero = m.mgr.hero
+	var to: Vector2 = m.world + (hero.world - m.world).limit_length(float(F.STROKE["far"])) if hero != null else at
+	return [at, to]
+
+
 func _bell_at() -> Vector2:
 	return Iso.to_world(_bell.position)
 
 
+func _step_drops(dt: float) -> void:
+	if _drops.is_empty():
+		return
+	if not _sil.has("off"):
+		var all: bool = _sil.get("all", false)
+		var stands: bool = F.move == "still" if all else (F.move == "shout" and F.t >= float(F.SILENCE["breath"]) and F.t < F._silence_ends())
+		var a: float = F.out_way(m).angle()
+		var half := deg_to_rad(float(F.SILENCE["half"]))
+		var out: float = 40.0 * float(_sil.get("t", 0.0))
+		for d in _drops:
+			d["hung"] = stands and d["d"] < out and (all or absf(angle_difference(a, d["a"])) < half + 0.2 / d["d"])
+		return
+	var left := false
+	for d in _drops:
+		if d["gone"]:
+			continue
+		left = true
+		d["z"] -= d["v"] * dt
+		d["v"] += 900.0 * dt
+		if d["z"] <= 0.0:
+			d["gone"] = true
+			_crowns.append([px(d["at"]), 0.0, d["k"]])
+	if not left:
+		_drops = []
+
+
 func _step_birds(dt: float) -> void:
+	if F.move == "shout" and F.t > 0.2 and F.t < 0.3 and _leaves.is_empty():
+		# (what lies about the square, sucked up off the stones toward him)
+		for i in 22:
+			var from: Vector2 = m.world + F.out_way(m).rotated(randf_range(-0.55, 0.55)) * randf_range(3.6, 9.5)
+			_leaves.append({"at": from, "z": randf_range(0.0, 8.0), "v": (m.world - from).normalized() * randf_range(0.6, 1.8), "vz": randf_range(22.0, 105.0), "w": randf() * TAU, "k": randi() % 3, "hung": false, "t": 0.0})
+	for q in _leaves:
+		q["hung"] = hung(q["at"]) and not _sil.has("off")
+		if q["hung"]:
+			continue
+		q["t"] += dt
+		q["at"] += q["v"] * dt
+		q["vz"] -= (90.0 if q["t"] < 1.2 else 260.0) * dt
+		q["z"] = q["z"] + q["vz"] * dt
+		q["w"] += dt * 9.0
+	_leaves = _leaves.filter(func(q): return q["z"] >= 0.0)
 	if F.move == "shout" and F.t > 0.3 and F.t < 0.4 and _birds.is_empty():
 		# (startled off the roofs and the stones as he fills himself)
 		for i in 5:
@@ -558,6 +723,15 @@ func _draw() -> void:
 	for q in _dents:
 		var a := clampf(1.6 - q["t"], 0.0, 1.0)
 		_hole(q["at"], float(q["r"]) * minf(1.0, 0.5 + q["t"] * 8.0), q["k"], a)
+	# (and before it runs: the slabs on its way hum under the rain as he lifts his bell, more and more)
+	if F.move == "toll" and F.t < float(F.STROKE["hit"]) and F.t > 0.1:
+		var L := _toll_way()
+		var n := _slabs(L[0], L[1])
+		var k: float = clampf(F.t / float(F.STROKE["hit"]), 0.0, 1.0)
+		for i in n:
+			var u := (i + 0.5) / n
+			var at: Vector2 = L[0].lerp(L[1], u)
+			_stone(self, px(at, (3.0 + 9.0 * k * k) * absf(sin(F.t * 30.0 + i * 1.7))), 17.0 + 8.0 * h(i, 5), (h(i, 7) - 0.5) * 16.0 * k, 5.0, 2 + i % 2)
 	# (a toll on its way: the stones thrown up one after another, the later the higher)
 	for q in F.tolls:
 		var L: Vector2 = q["to"] - q["from"]
@@ -570,7 +744,7 @@ func _draw() -> void:
 				continue
 			var at: Vector2 = q["from"] + L * u + L.normalized().orthogonal() * (h(i, 3) - 0.5) * 0.5
 			_hole(at, 0.34 + 0.12 * u, i, 1.0)
-			_stone(self, px(at, (16.0 + 34.0 * u) * sin(age / 0.42 * PI)), 19.0 + 11.0 * h(i, 5), (h(i, 7) - 0.5) * 22.0, 7.0, 2 + i % 2)
+			_stone(self, px(at, (26.0 + 34.0 * u) * sin(age / 0.42 * PI)), 21.0 + 11.0 * h(i, 5), (h(i, 7) - 0.5) * 22.0, 7.0, 2 + i % 2)
 		# (and where it will come up the stones already tremble)
 		if s > 0.1:
 			for i in 7:
@@ -596,14 +770,6 @@ func _draw() -> void:
 	for q in _stones:
 		if q["z"] < 30.0:
 			_stone(self, px(q["at"], q["z"]), q["r"], 5.0 * sin(q["w"] + q["t"] * 14.0), 5.0, q["c"])
-	# (light out of the houses, on the stones before them)
-	for i in _lit.size():
-		var w: Array = WINDOWS[i]
-		var o := Iso.to_screen(w[0], w[1]) + Vector2(-10.0, 12.0)
-		draw_set_transform(o, 0.0, Vector2(1.0, 0.5))
-		for k in 3:
-			draw_circle(Vector2.ZERO, [96.0, 66.0, 36.0][k], Color(1.0, 0.66, 0.28, 0.055 * _lit[i]))
-		draw_set_transform(Vector2.ZERO)
 
 
 ## The gold ring of whoever is aimed at, under him, as broad as he stands.
@@ -617,6 +783,58 @@ func _aimed() -> void:
 			var a: float = s + 0.45 + (PI - 0.9) * i / 12.0
 			P.append(o + Vector2(cos(a) * 58.0, sin(a) * 27.0))
 		draw_polyline(P, Color(GOLD[3], 0.55), 2.0)
+
+
+## THE WINDOWS' LIGHT, WET ON THE STONES: a warm spill before each, and under it the window again, long and broken, as rain on cobbles gives it back.
+func _draw_wet() -> void:
+	var P := PackedVector2Array()
+	var C := PackedColorArray()
+	for i in _bright.size():
+		var b: float = _bright[i]
+		if b <= 0.02:
+			continue
+		var w: Array = WINDOWS[i]
+		var foot := Vector2(w[0], w[1])
+		var out := Vector2(0, 1) if float(w[3]) > 0.0 else Vector2(1, 0)
+		var along := out.orthogonal()
+		var far: float = 10.0 if float(w[2]) > 50.0 else 6.5
+		var a := px(foot + out * 0.12 - along * 0.6)
+		var c := px(foot + out * 0.12 + along * 0.6)
+		var d := px(foot + out * far + along * 2.6)
+		var e := px(foot + out * far - along * 2.6)
+		var hot := Color(0.66, 0.37, 0.13, 0.5 * b)
+		_wet.draw_primitive(PackedVector2Array([a, c, d, e]), PackedColorArray([hot, hot, Color(hot, 0.0), Color(hot, 0.0)]), PackedVector2Array())
+		# (the glass in the wet)
+		var o := px(foot + out * 0.5)
+		for j in 9:
+			var u := j / 9.0
+			if h(i * 13 + j, 71) < 0.25:
+				continue
+			var x := 9.0 * (h(i * 13 + j, 72) - 0.5) + 1.6 * sin(t * 5.0 + j * 1.9)
+			var half := (9.0 + 5.0 * h(i * 13 + j, 73)) * (1.0 - 0.4 * u)
+			var y := 10.0 + 150.0 * u
+			P.append(o + Vector2(x - half, y))
+			P.append(o + Vector2(x + half, y))
+			C.append(Color(1.0, 0.66, 0.28, 0.3 * b * (1.0 - u)))
+	if P.size() > 1:
+		_wet.draw_multiline_colors(P, C, 7.0)
+	# (and the clang itself, running out over the wet stones: the rain on them jumps as it goes by)
+	var Q := PackedVector2Array()
+	for q in _waves:
+		var r: float = q["t"] * WAVE
+		if r > 15.0:
+			continue
+		var n := int(18.0 + r * 9.0)
+		for i in n:
+			if h(i, q["k"]) < 0.35:
+				continue
+			var at: Vector2 = q["at"] + Vector2.from_angle(TAU * (i + h(i, 3)) / n) * (r - 1.6 * h(i, 81))
+			var p := px(at)
+			var up := (5.0 + 9.0 * h(i, 82)) * float(q["bright"])
+			Q.append(p + Vector2(0, -up * 0.4))
+			Q.append(p + Vector2(0, -up * 1.5))
+	if Q.size() > 1:
+		_wet.draw_multiline(Q, Color(0.85, 0.88, 0.95, 0.75), 2.0)
 
 
 func _crest(q: Dictionary) -> void:
@@ -702,8 +920,9 @@ func _draw_air() -> void:
 		return
 	var us := Time.get_ticks_usec()
 	var V := _view()
-	_veil()
+	_draw_leaves()
 	_draw_drops()
+	_draw_water()
 	if RAINS:
 		_draw_rain(V)
 	for b in _birds:
@@ -726,69 +945,137 @@ func _draw_air() -> void:
 	cost[0] += Time.get_ticks_usec() - us
 
 
-## The air in which nothing moves: a cold slab from the brass outward, its edge torn; three depths of it.
-func _veil() -> void:
-	if _sil.is_empty() or _sil.has("off"):
+## WHERE TIME HAS STOPPED: from the brass outward, on the stones and as high as the houses, all of it silver and grey (GREY). Nothing is laid over it and nothing drawn
+## round it: its edge is where the drops hang and where they do not.
+func _draw_grey() -> void:
+	if _sil.is_empty() or _sil.has("off") or not is_instance_valid(m):
 		return
-	var a := minf(1.0, float(_sil["t"]) * 9.0)
+	var pts := PackedVector2Array()
 	if _sil["all"]:
 		if F.move != "still":
 			return
 		var o := px(m.world, 58.0)
-		var pts := []
 		for i in 30:
 			var an := TAU * i / 30.0
-			var r := 0.93 + 0.16 * h(i / 2, 5)
-			pts.append(o + Vector2(cos(an) * 122.0 * r, sin(an) * 94.0 * r))
-		_quad(_air, pts, Color(0.62, 0.68, 0.8, 0.42 * a))
-		_edge(pts, a)
-		return
-	if F.move != "shout":
-		return
-	var way: Vector2 = F.out_way(m)
-	var half := deg_to_rad(float(F.SILENCE["half"]))
-	var full: float = float(F.SILENCE["long"]) * minf(1.0, float(_sil["t"]) * 5.0)
-	for k in 3:
-		var far: float = full * [1.0, 0.62, 0.3][k]
+			var r := 1.02 + 0.16 * h(i / 2, 5)
+			pts.append(o + Vector2(cos(an) * 128.0 * r, sin(an) * 100.0 * r))
+	else:
+		if F.move != "shout":
+			return
+		var way: Vector2 = F.out_way(m)
+		var half := deg_to_rad(float(F.SILENCE["half"]))
+		var full: float = float(F.SILENCE["long"]) * minf(1.0, float(_sil["t"]) * 5.0)
 		var P := PackedVector2Array()
 		for i in 5:
-			var d := 2.5 + (far - 2.5) * i / 4.0
-			for s in [-1.0, 1.0]:
-				var p: Vector2 = m.world + way.rotated(half * s) * d
-				var j := 1.0 + 0.10 * (h(i + int(s) * 7 + k * 3, 21) - 0.5)
-				P.append(px(m.world + (p - m.world) * j))
-				P.append(px(m.world + (p - m.world) * j, 4.0 if i == 0 else 40.0 + 10.0 * d + 10.0 * h(i, 31 + int(s))))
+			var d := 2.4 + (full - 2.4) * i / 4.0
+			for s in [-1.0, 0.0, 1.0]:
+				var p: Vector2 = m.world + way.rotated(half * s) * d * (1.0 + 0.08 * (h(i + int(s) * 7, 21) - 0.5))
+				P.append(px(p))
+				P.append(px(p, 6.0 if i == 0 else 40.0 + 9.0 * d))
 		var hull := Geometry2D.convex_hull(P)
-		_air.draw_colored_polygon(hull, Color(0.60, 0.67, 0.80, [0.26, 0.13, 0.12][k] * a))
-		if k == 0:
-			var pts := []
-			for i in hull.size() - 1:
-				var steps := maxi(1, int(hull[i].distance_to(hull[i + 1]) / 13.0))
-				for j in steps:
-					pts.append(hull[i].lerp(hull[i + 1], float(j) / steps) + Vector2(h(pts.size(), 41) - 0.5, h(pts.size(), 43) - 0.5) * 9.0)
-			_edge(pts, a)
-
-
-func _edge(pts: Array, a: float) -> void:
+		for i in hull.size() - 1:
+			var steps := maxi(1, int(hull[i].distance_to(hull[i + 1]) / 22.0))
+			for j in steps:
+				pts.append(hull[i].lerp(hull[i + 1], float(j) / steps) + Vector2(h(pts.size(), 41) - 0.5, h(pts.size(), 43) - 0.5) * 16.0)
+	if pts.size() < 3:
+		return
+	var mid := Vector2.ZERO
+	for p in pts:
+		mid += p / pts.size()
+	var full_c := Color(1, 1, 1, 1)
+	var none := Color(1, 1, 1, 0)
 	for i in pts.size():
-		if h(i, 17) > 0.34:
-			_air.draw_line(pts[i], pts[(i + 1) % pts.size()], Color(0.83, 0.87, 0.94, 0.8 * a), 2.0)
+		var a := pts[i]
+		var b := pts[(i + 1) % pts.size()]
+		var a1 := a.move_toward(mid, 34.0)
+		var b1 := b.move_toward(mid, 34.0)
+		_grey.draw_primitive(PackedVector2Array([a, b, b1, a1]), PackedColorArray([none, none, full_c, full_c]), PackedVector2Array())
+		_grey.draw_primitive(PackedVector2Array([a1, b1, mid]), PackedColorArray([full_c, full_c, full_c]), PackedVector2Array())
 
+
+const DROP_C := [Color(0.20, 0.27, 0.38, 0.85), Color(0.74, 0.84, 0.95), Color(1.0, 1.0, 1.0)]
 
 func _draw_drops() -> void:
+	if _drops.is_empty():
+		return
+	if not _sil.has("off"):
+		var P := PackedVector2Array()
+		var C := PackedColorArray()
+		var I := PackedInt32Array()
+		var one := PackedColorArray()
+		for k in 3:
+			for i in 4:
+				one.append(DROP_C[k])
+		for d in _drops:
+			if not d["hung"]:
+				continue
+			var n := P.size()
+			P.append_array(d["P"])
+			C.append_array(one)
+			I.append_array(PackedInt32Array([n, n + 1, n + 2, n, n + 2, n + 3, n + 4, n + 5, n + 6, n + 4, n + 6, n + 7, n + 8, n + 9, n + 10, n + 8, n + 10, n + 11]))
+		if not I.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(_air.get_canvas_item(), I, P, C)
+		return
+	# (ALL OF IT AT ONE STROKE)
+	var A := PackedVector2Array()
+	var B := PackedVector2Array()
 	for d in _drops:
 		if d["gone"] or not d["hung"]:
 			continue
 		var p := px(d["at"], d["z"])
-		var r: float = d["r"]
-		if d["v"] > 0.0:
-			var L := minf(46.0, float(d["v"]) * 0.05 + 8.0)
-			_quad(_air, [p + Vector2(0, -L), p + Vector2(r * 0.8, 0), p + Vector2(0, r), p + Vector2(-r * 0.8, 0)], DROP[1])
-			continue
-		_quad(_air, [p + Vector2(0, -r * 2.0), p + Vector2(r * 0.9, -r * 0.3), p + Vector2(0, r * 0.6), p + Vector2(-r * 0.9, -r * 0.3)], DROP[0])
-		_air.draw_circle(p, r, DROP[0])
-		_air.draw_circle(p + Vector2(-0.3, -0.3), r * 0.7, DROP[1])
-		_air.draw_rect(Rect2(p - Vector2(r * 0.5, r * 0.6), Vector2(1.5, 1.5)), DROP[2])
+		var L := minf(74.0, 14.0 + float(d["v"]) * 0.06) * float(d["k"])
+		A.append(p - Vector2(0, L))
+		A.append(p)
+		B.append(p - Vector2(0, L * 0.45))
+		B.append(p)
+	if A.size() > 1:
+		_air.draw_multiline(A, Color(0.56, 0.68, 0.86, 0.9), 3.0)
+		_air.draw_multiline(B, Color(0.95, 0.98, 1.0), 2.0)
+
+
+func _draw_leaves() -> void:
+	for q in _leaves:
+		var p := px(q["at"], q["z"])
+		var a := Vector2.from_angle(q["w"]) * Vector2(8.0, 5.0)
+		var b := Vector2(-a.y, a.x) * 0.5
+		var c: Color = [Color("#6e4a34"), Color("#8c6a3c"), Color("#59464a")][q["k"]]
+		if q["hung"]:
+			c = Color(c.v, c.v * 1.04, c.v * 1.12) * 1.15
+		_air.draw_primitive(PackedVector2Array([p - a, p + b, p + a, p - b]), PackedColorArray([c.darkened(0.35), c, c.lightened(0.25), c]), PackedVector2Array())
+
+
+## (beads as they jump, short and bright; crowns, five spokes and a broken ring of wet)
+func _draw_water() -> void:
+	var P := PackedVector2Array()
+	for q in _beads:
+		var p := px(q[0], q[1])
+		P.append(p)
+		P.append(p + Vector2(0, clampf(q[2] * 0.035, -7.0, 7.0) + 2.0))
+	if P.size() > 1:
+		_air.draw_multiline(P, Color(0.86, 0.92, 1.0, 0.95), 2.0)
+	if _crowns.is_empty():
+		return
+	var early := PackedVector2Array()
+	var late := PackedVector2Array()
+	var wet := PackedVector2Array()
+	for q in _crowns:
+		var u: float = q[1] / 0.34
+		var k: float = q[2]
+		var o: Vector2 = q[0]
+		for i in 5:
+			var x := (i - 2) * 0.5
+			var w := Vector2(x * 9.0, -7.0 + absf(x) * 3.0) * k
+			(early if u < 0.5 else late).append(o + w * (0.2 + 0.9 * u))
+			(early if u < 0.5 else late).append(o + w * (0.6 + 1.5 * minf(1.0, u * 1.6)))
+		var r := (4.0 + 13.0 * u) * k
+		for s in [-1.0, 1.0]:
+			wet.append(o + Vector2(-r * 0.7, s * r * 0.36))
+			wet.append(o + Vector2(r * 0.7, s * r * 0.36))
+	if early.size() > 1:
+		_air.draw_multiline(early, Color(0.93, 0.97, 1.0, 0.95), 2.0)
+	if late.size() > 1:
+		_air.draw_multiline(late, Color(0.8, 0.88, 0.98, 0.5), 2.0)
+	_air.draw_multiline(wet, Color(0.66, 0.76, 0.92, 0.4), 1.5)
 
 
 func _draw_rain(V: Rect2) -> void:
@@ -830,14 +1117,9 @@ func _draw_rain(V: Rect2) -> void:
 			_air.draw_multiline(a[k], RAIN[k] if breath <= 0.0 else Color(RAIN[k], 0.7), 2.0 if still else 1.4)
 
 
-## A clang: the rain blown off on every side of it (or, small: a drop come down on the stones).
+## A clang: the rain blown off on every side of it.
 func _blown(q: Dictionary) -> void:
-	var o := px(q["at"], 0.0 if float(q["big"]) == 0.0 else 56.0)
-	if float(q["big"]) == 0.0:
-		var k: float = (q["t"] - 0.3) / 0.25
-		for s in [-1.0, 0.0, 1.0]:
-			_air.draw_line(o + Vector2(s * 3.0, -1.0 - 3.0 * k), o + Vector2(s * (5.0 + 5.0 * k), -4.0 - 6.0 * k), Color(0.84, 0.89, 0.96, 1.0 - k), 2.0)
-		return
+	var o := px(q["at"], 56.0)
 	var u: float = q["t"] / 0.55
 	var pts := PackedVector2Array()
 	for i in 64:
@@ -850,7 +1132,7 @@ func _blown(q: Dictionary) -> void:
 	_air.draw_multiline(pts, Color(0.88, 0.92, 1.0, 0.85 * (1.0 - u)), 2.0)
 
 
-func _bird(at: Vector2, k: float, beat: float, v: Vector2, _hung: bool) -> void:
+func _bird(at: Vector2, k: float, beat: float, v: Vector2, _still: bool) -> void:
 	var way := 1.0 if v.x - v.y > 0.0 else -1.0
 	var s := sin(beat * TAU)
 	var D := [Color("#3a3e56"), Color("#545c76"), Color("#848ea8"), Color("#c4cede"), Color("#121222")]
