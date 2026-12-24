@@ -25,6 +25,7 @@ extends RefCounted
 const Ink := preload("res://scripts/ink.gd")
 
 const Iso := preload("res://scripts/iso.gd")
+const SmallTrolls := preload("res://scripts/small_trolls.gd")
 const FmPaint := preload("res://scripts/fm_paint.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const QG := preload("res://scripts/act1/qgolem.gd")
@@ -236,7 +237,15 @@ static func stands(P, p: Dictionary) -> void:
 				if n > 0:
 					_fig(P, p, "fx_stand", fig, "rolling", floori(t / QG.ROLL_ROUND * n) % n, at + f * down, QG.hop(down - float(QG.BOULDER["from"])), f)
 		"firepot:pot":
-			if t < float(p["hit"]):
+			# (THE TROLLS AND THE CULT'S TWO ANEW, off: his pot and its shards painted with him: small_trolls.gd)
+			var anew: bool = SmallTrolls.SMALL_TROLLS_ANEW
+			if anew and t < float(p["hit"]):
+				SmallTrolls.pot_flies(P, p, FP.pot_at(p), FP.SPIN)
+			elif anew:
+				SmallTrolls.pot_lies(P, p, t - float(p["hit"]), (float(p["dur"]) - t) / float(FP.FIRE["fade"]))
+				if P.has_film("fp_blaze"):
+					P._film_stands(p, "fp_blaze", t - float(p["hit"]), at)
+			elif t < float(p["hit"]):
 				if P.has_film("fp_pot_front"):
 					# (in flight, tumbling; from behind when it flies away up the screen, turned over when it flies to the left)
 					var w := FP.pot_at(p)

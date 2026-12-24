@@ -611,6 +611,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		CitySmall.dress(self)
 	if PalaceSmall.PALACE_SMALL_ANEW:
 		PalaceSmall.dress(self)
+	if SmallTrolls.SMALL_TROLLS_ANEW:
+		SmallTrolls.dress(self)
 	if SmallAnew.MOUNTAIN_SMALL_ANEW:
 		SmallAnew.dress(self)
 	if Dead2.DEAD_ANEW:
@@ -3013,6 +3015,8 @@ func _show() -> void:
 		own = CitySmall.shown(self, own)
 	if not palace.is_empty():
 		own = PalaceSmall.shown(self, own)
+	if not trolls.is_empty():
+		own = SmallTrolls.shown(self, own)
 	if SmallAnew.MOUNTAIN_SMALL_ANEW:
 		own = SmallAnew.shown(self, own)
 	_sprite.visible = not own.has("hide")
@@ -3191,6 +3195,9 @@ var city := {}
 ## (THE PALACE'S, the same way: palace_small.gd)
 const PalaceSmall := preload("res://scripts/palace_small.gd")
 var palace := {}
+## (THE TROLLS AND THE CULT'S TWO, the same way: small_trolls.gd)
+const SmallTrolls := preload("res://scripts/small_trolls.gd")
+var trolls := {}
 ## (THE MOUNTAIN'S: act1/small_anew.gd)
 const SmallAnew := preload("res://scripts/act1/small_anew.gd")
 const BarsByFigure := preload("res://scripts/bars_by_figure.gd")
@@ -3217,6 +3224,8 @@ func _head() -> float:
 	# (THE FLESHMANCER PAINTED ANEW, off: over the skull on his staff)
 	if FleshAnew.anew(art):
 		return FleshAnew.top(_sprite)
+	if not trolls.is_empty():
+		return SmallTrolls.TOPS[str(trolls["key"]).trim_prefix("troll_")]
 	var own: float = h2.top(self) if h2 != null and h2.has_method("top") else (BarsByFigure.top_of(art.name) if art != null else -1.0)
 	if own >= 0.0:
 		return own

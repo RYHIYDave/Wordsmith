@@ -11,12 +11,36 @@ import type { V3 } from './skeleton';
 import type { Troll, TrollFrame } from './troll_folk';
 
 export interface TrollClip { frames: number; fps: number; loop?: boolean; /** Pictures shown for this many frames where nothing is quick. */ step: number; sharp?: readonly (readonly [number, number])[]; pose: (f: number) => TrollFrame }
-const OLD: Record<Troll, Record<string, BrClip>> = { brute: BR_CLIPS, guard: GD_CLIPS, chief: CH_CLIPS };
+/** THE BRUTE'S RAMPAGE, THROWN HARDER (the force card, tools/troll_force.ts): the same three blows on the same moments over the same ground; his whole trunk goes back and
+ *  comes forward with each swing; the club stays cocked behind him through his leap, and comes over in the last two pictures of it. */
+const T2 = 35 / 30, C1 = 0.45 * 39.191835884530846, up = (q: BrPose['hip'], by: V3): V3 => add(q, by);
+const RAMPAGE: BrClip = { ...BR_CLIPS.attack, keys: BR_CLIPS.attack.keys.map((k): Key => {
+  const is = (t: number): boolean => Math.abs(k.t - t) < 1e-6, h = k.p.hip as V3;
+  if (is(0.16)) return { ...k, p: { ...k.p, handR: [9, -23, 60], club: norm([-0.35, -0.35, 0.87]), hip: [1, 0, 1] } };
+  if (is(0.42) || is(0.53)) return { ...k, p: { ...k.p, hip: up(h, [-6, 1, -2]), lean: 2 } };
+  if (is(0.6)) return { ...k, p: { ...k.p, hip: up(h, [5, 0, -2]), lean: 30 } };
+  if (is(0.72)) return { ...k, p: { ...k.p, hip: up(h, [4, 0, -1]), lean: 32 } };
+  if (is(1.0) || is(1.1)) return { ...k, p: { ...k.p, hip: up(h, [-5, -1, -1]), lean: 2, handR: [20, 11, 48], club: norm([-0.1, 0.8, 0.6]) } };
+  if (is(T2)) return { ...k, p: { ...k.p, hip: up(h, [5, 0, -2]), lean: 30 } };
+  if (is(1.27)) return { ...k, t: 1.38, e: 'lin', p: { ...k.p, hip: [C1 + 5, -1, -6], lean: 28 } };
+  if (is(1.32)) return { ...k, t: 1.53 };
+  if (is(1.41)) return { ...k, t: 1.59 };
+  if (is(1.52)) return { ...k, t: 1.68 };
+  if (is(1.66)) return { ...k, t: 1.76 };
+  if (is(2.15)) return { ...k, p: { ...k.p, handR: [-3, -1, 75], club: norm([-0.55, 0.03, 0.83]) } };
+  if (is(2.29)) return { ...k, t: 69 / 30, p: { ...k.p, lean: -4, headUp: 30, handR: [-5, -1, 74], club: norm([-0.62, 0, 0.78]) } };
+  return k;
+}) };
+/** THE BANNERMAN'S SLAM: the red troll's, which has its card, at the Bannerman's own moments (his blow on frame 31 of 43). */
+const slow = (t: number): number => (t <= 0.767 ? (t * 29) / 23 : t <= 25 / 30 ? t + 0.2 : 31 / 30 + ((t - 25 / 30) * 11) / 9);
+const { guard: _g, ...GS } = GD_CLIPS.attack;
+const BANNER: BrClip = { ...GS, chief: true, long: 42 / 30, frames: 43, holds: [[0.48, 0.96]], slam: 31 / 30, keys: GS.keys.map((k) => ({ ...k, t: slow(k.t) })) };
+const OLD: Record<Troll, Record<string, BrClip>> = { brute: { ...BR_CLIPS, attack: RAMPAGE }, guard: GD_CLIPS, chief: { ...CH_CLIPS, attack: BANNER, swing: BANNER } };
 /** Where his club has struck the floor, by list: when. */
 const SLAMS: Record<Troll, Record<string, number>> = { brute: { attack: 71 / 30 }, guard: { attack: 25 / 30 }, chief: { attack: 31 / 30, swing: 31 / 30 } };
 /** When his club tears the air: from, till. */
 const TEARS: Record<Troll, Record<string, readonly (readonly [number, number])[]>> = {
-  brute: { attack: [[0.5, 0.76], [1.06, 1.33], [2.2, 2.42]] }, guard: { attack: [[0.76, 0.9]], swing: [[0.52, 0.76]] }, chief: { attack: [[0.92, 1.1]], swing: [[0.92, 1.1]] },
+  brute: { attack: [[0.5, 0.76], [1.09, 1.36], [2.29, 2.42]] }, guard: { attack: [[0.76, 0.9]], swing: [[0.52, 0.76]] }, chief: { attack: [[0.96, 1.1]], swing: [[0.96, 1.1]] },
 };
 const sat: Partial<BrPose> = { hip: [-9, 0, -13.5], lean: 30, hipLean: -8, headUp: -12, headTurn: -7, jaw: 0.1, footL: [13, 14, 4], footR: [11, -13.5, 4], kneeL: [0.6, 0.5, 1], kneeR: [0.6, -0.5, 1], handL: [14, 17, 5], handR: BR_STAND.handR, fist: 0.5, twist: 0, roll: 3, breath: 0 };
 const sleeps: readonly Key[] = [{ t: 0, p: { ...sat } }, { t: 0.8, p: { breath: 1, lean: 27.5, headUp: -8, hip: [-9, 0, -13] } }, { t: 1.6, p: { ...sat } }];
@@ -74,3 +98,5 @@ export function trollLists(who: Troll): Record<string, TrollClip> {
   made.set(who, o);
   return o;
 }
+/** How far the rules have carried him by frame `f` of a list, his own lengths. */
+export const trollCarry = (who: Troll, list: string, f: number): number => { const c = OLD[who][list]; return c.carry ? c.carry(Math.min(c.long, f / c.fps)) : 0; };
