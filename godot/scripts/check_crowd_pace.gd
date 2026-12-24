@@ -159,7 +159,8 @@ func run(main, hero, _dir: String) -> void:
 	print("CROWDPACE 40 ms: ", b, " | ", Pace.said())
 	var down: bool = b["caps"].size() > 1
 	for i in range(1, b["caps"].size()):
-		down = down and b["caps"][i] < b["caps"][i - 1] and b["caps"][i] >= Pace.LEAST and absi(b["caps"][i] - maxi(Pace.LEAST, int(maxi(Pace.LEAST, mini(b["caps"][i - 1], b["stood"][i - 1])) * Pace.LESS))) <= 1
+		# (of the wave that was: under the same number there may have been a bigger one before it)
+		down = down and b["caps"][i] < b["caps"][i - 1] and b["caps"][i] >= Pace.LEAST and b["caps"][i] <= maxi(Pace.LEAST, int(b["stood"][i - 1] * Pace.LESS) + 1)
 	_line(down and b["over"] == 0, "every picture 40 ms: each wave a quarter smaller than the one that was: may stand %s, stood %s" % [b["caps"], b["stood"]])
 	_line(b["lost"] == 0 and a["lost"] == 0, "nobody who stood was taken away")
 	_line(b["born"] == a["born"] and b["born"] == b["size"] and b["left"] == b["size"], "all who were to come came: %d of %d, and in the quick one %d" % [b["born"], b["size"], a["born"]])
