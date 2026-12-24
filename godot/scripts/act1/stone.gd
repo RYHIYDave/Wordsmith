@@ -168,8 +168,8 @@ func _feast(dt: float) -> void:
 			elif k in ["bite", "jam"]:
 				var q: Dictionary = Feast.bite_at(f2.mv["site"])
 				# (all of him under his bar: the further back he comes up, the higher it looks)
-				at = Vector2(FeastShow.uv(q["u"], q["v"]).x * 0.42, -178.0 if float(q["v"]) < 5.0 else -70.0)
-				want = 0.75 if float(q["v"]) < 5.0 else 0.79
+				at = Vector2(FeastShow.uv(q["u"], q["v"]).x * 0.42, -212.0 if float(q["v"]) < 5.0 else -70.0)
+				want = 0.71 if float(q["v"]) < 5.0 else 0.79
 				pull = 0.24
 				fast = 5.0
 			elif k == "close" or f2.mode == "swallow":

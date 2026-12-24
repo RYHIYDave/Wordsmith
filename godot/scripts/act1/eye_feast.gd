@@ -28,7 +28,7 @@ const HERO_R := 0.3
 const ARM := {"up": 0.6, "hit": 0.88, "lie": 1.45, "pull": 0.6, "wide": 0.8, "long": 13.5, "sweep": 0.95, "turn": 0.62}
 const BITE := {"pull": 3.3, "warn": 0.9, "hit": 0.2, "gone": 0.24, "surge": 0.98, "long": 1.16, "run": 8.4, "fast": 10.0}
 const JAM := {"come": 0.25, "stay": 5.0, "cracks": 0.95, "long": 0.35}
-const SPIT := {"rise": 0.5, "chew": 0.85, "split": 0.45, "throw": 0.42, "fly": 0.64, "r": 1.75, "end": 0.5}
+const SPIT := {"rise": 0.5, "chew": 0.85, "split": 0.45, "throw": 0.42, "fly": 0.64, "skid": 0.5, "r": 1.75, "end": 0.5}
 const EYE := {"rise": 0.5, "split": 0.45, "climb": 0.45, "sway": 0.85, "aim": 0.38, "strike": 0.13, "r": 1.35, "stuck": 1.7, "back": 0.4}
 const RAKE := {"rise": 0.5, "reach": 0.75, "sweep": 1.55, "lag": 0.42, "shut": 0.36, "rest": 1.1, "deep": 2.7, "drag": 4.2}
 const DRINK := {"split": 0.9, "sink": 2.3, "lie": 5.2, "back": 6.3, "cross": 1.6, "long": 8.6, "pull": 1.5}
@@ -132,19 +132,25 @@ static func bite_at(i: int) -> Dictionary:
 	return data()["bites"][i]
 
 
-## Whether a body `r` round may stand there now.
+## Whether a body `r` round may stand there now: on what is left of the stone, not in a wreck.
 func holds(p: Vector2, r: float) -> bool:
-	for i in bites:
-		var b := bite_at(i)
-		if out_of(b, p.x, p.y) * minf(float(b["ru"]), float(b["rv"])) < r * 0.5:
-			return false
-	if not isle.is_empty() and float(isle["k"]) >= 1.0 and -out_of(isle, p.x, p.y) * minf(float(isle["ru"]), float(isle["rv"])) < r * 0.5:
+	if not holds_stone(p, r):
 		return false
 	if mv.get("k", "") == "drink" and float(mv["t"]) > DRINK["sink"]:
 		return true
 	for w in wrecks:
 		if w["t"] >= SPIT["fly"] and _off_wreck(w, p) < r:
 			return false
+	return true
+
+
+func holds_stone(p: Vector2, r: float) -> bool:
+	for i in bites:
+		var b := bite_at(i)
+		if out_of(b, p.x, p.y) * minf(float(b["ru"]), float(b["rv"])) < r * 0.5:
+			return false
+	if not isle.is_empty() and float(isle["k"]) >= 1.0 and -out_of(isle, p.x, p.y) * minf(float(isle["ru"]), float(isle["rv"])) < r * 0.5:
+		return false
 	return true
 
 
@@ -243,9 +249,18 @@ func step(dt: float, p: Vector2, dodging: bool) -> Array:
 		w["t"] = was + dt
 		if was < SPIT["fly"] and w["t"] >= SPIT["fly"]:
 			ev.append({"t": "wreck", "u": w["at"].x, "v": w["at"].y, "k": w["k"]})
-			if not dodging and _off_wreck(w, p) < HERO_R + 1.0:
+			w["hit"] = not dodging and _off_wreck(w, p) < HERO_R + 1.0
+			if w["hit"]:
 				_hurt(ev, "wreck", (p - (w["at"] as Vector2)).normalized() * 1.6, 0.25)
-			if not holds(p, HERO_R):
+		elif was >= SPIT["fly"] and w["t"] < SPIT["fly"] + SPIT["skid"] and not w.get("dragged", false):
+			# (it does not stop where it falls: it skids on, planks before it, and takes along who thought it was over)
+			var on: Vector2 = (w["at"] as Vector2) + Vector2(w["skids"], 2.6) * dt * (1.0 - (float(w["t"]) - float(SPIT["fly"])) / float(SPIT["skid"]))
+			if on.y < 9.8 and on.x > 1.4 and on.x < 15.6 and holds_stone(on, 0.7):
+				w["at"] = on
+			if not w["hit"] and not dodging and _off_wreck(w, p) < HERO_R + 0.7:
+				w["hit"] = true
+				_hurt(ev, "wreck", Vector2(float(w["skids"]) * 0.4, 1.6), 0.25)
+			if not holds(p, HERO_R) and _fly.is_empty():
 				_throw(p, ev, 0.25, 12.0)
 	_surge(dt, p, dodging, ev)
 	_carry(dt)
@@ -566,7 +581,7 @@ func _spit(dt: float, p: Vector2, _dodging: bool, ev: Array) -> void:
 		spat += 1
 		var at := p + hero_v.limit_length(4.0) * 0.55
 		at = _lands(Vector2(clampf(at.x, 1.8, 15.2), clampf(at.y, 1.4, 9.4)))
-		wrecks.append({"k": mv["what"], "at": at, "t": 0.0, "id": _id, "from": float(mv["u"])})
+		wrecks.append({"k": mv["what"], "at": at, "t": 0.0, "id": _id, "from": float(mv["u"]), "skids": signf(at.x - float(mv["u"])) * 1.4, "hit": false})
 		_id += 1
 		ev.append({"t": "spits"})
 	if t >= out + float(SPIT["end"]) + DIVE:

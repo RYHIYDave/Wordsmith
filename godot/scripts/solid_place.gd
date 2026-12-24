@@ -273,9 +273,9 @@ float out_of(vec4 b, vec2 p) {
 }
 bool gone(vec2 p0) {
 	vec2 p = (p0 - mid) / vec2(45.2548, 22.6274) + vec2(8.5, 5.5);
-	if (p.x < -0.6 || p.x > 17.6 || p.y < -0.6 || p.y > 13.6) return false;
-	// (its near face hangs from its near edge)
-	if (p.y > 11.0) p.y = 10.95;
+	if (p.x < -0.5 || p.x > 17.5 || p.y < -1.0 || p.y > 13.6) return false;
+	// (its near face hangs from its near edge; the lines along its other edges go with them)
+	p = clamp(p, vec2(0.05), vec2(16.95, 10.95));
 	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], p) < 0.0) return true;
 	return isle.z > 0.0 && out_of(isle, p) > 0.0;
 }
@@ -400,6 +400,14 @@ func holes(H: Array, isle: Vector4, mid: Vector2) -> void:
 	_ground_mat.set_shader_parameter("bites", four)
 	_ground_mat.set_shader_parameter("isle", isle)
 	_ground_mat.set_shader_parameter("mid", mid)
+
+
+var _drunk := 0.0
+## How far the water is drunk (0 to 1), from him outward: what lies under it is seen (feast_bed).
+func drunk(k: float) -> void:
+	if k != _drunk and _ground_mat != null:
+		_drunk = k
+		_ground_mat.set_shader_parameter("dry", k)
 
 
 ## The swamp without its water, laid over the water and under the ground: `p` its picture [texture, its numbers, what is held of it].

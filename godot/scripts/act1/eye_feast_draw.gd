@@ -263,6 +263,7 @@ static func close() -> void:
 	if G["place"] != null and is_instance_valid(G["place"]):
 		G["place"].feast_light = {}
 		G["place"].holes([], Vector4.ZERO, Vector2.ZERO)
+		G["place"].drunk(0.0)
 	for g in held.keys():
 		Anew.let_go(held[g])
 	held = {}
@@ -873,7 +874,8 @@ static func _place(f, dt: float, inside: bool) -> void:
 		if G["bed"] != null:
 			G["bed"].material.set_shader_parameter("dry", dry)
 			G["bed"].material.set_shader_parameter("t", G["t"])
-	elif G["bed"] != null:
+	P.drunk(dry if G["bed"] != null else 0.0)
+	if dry <= 0.0 and G["bed"] != null:
 		G["bed"].queue_free()
 		G["bed"] = null
 

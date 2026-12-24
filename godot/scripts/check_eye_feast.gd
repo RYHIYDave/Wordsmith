@@ -13,6 +13,7 @@ var b
 var S: Vector2
 ## (where the hand waits; in a film, told move by move: `--plan=spit@4@8.6,...`: from the end of the move before it)
 var _rest := Vector2(8.5, 6.4)
+var _told := false
 
 
 func run(main, hero, d: String) -> void:
@@ -233,8 +234,9 @@ func _target(boss) -> Dictionary:
 				return {"at": Vector2(q["x"], q["y"]), "r": 0.5, "real": true}
 	if not bs.is_empty():
 		return {"at": boss.world, "r": float(boss.r), "real": true}
-	var rest: Vector2 = f.whole(_rest, 0.8)
-	return {"at": CF.stone_to_world(St, rest.x, rest.y), "r": -1.2, "real": false}
+	# (else he waits where the last thing left him, as one does; in a film, where he is told)
+	var rest: Vector2 = f.whole(_rest if _told else CF.world_to_stone(St, h.world.x, h.world.y), 0.8)
+	return {"at": CF.stone_to_world(St, rest.x, rest.y), "r": -1.2 if _told else 0.0, "real": false}
 
 
 ## `--heroes=a,b --hands=middling,never --fights=2 --secs=170`
@@ -283,6 +285,10 @@ func _film() -> void:
 	b.title = "The Drowned Eye"
 	# (his ground met already: his name and his line are his entrance's)
 	M.stone.met = true
+	# (no drops, no level, no page of a new word over his end: held back for the film)
+	b.xp = 0.0
+	b.summoned = true
+	b.carries = []
 	var G = M.map.f10gate
 	h.world = G.at(G.len - 2.0)
 	h._place()
@@ -296,6 +302,7 @@ func _film() -> void:
 	while M.stone._going:
 		await tree.process_frame
 	Feast.plan = []
+	_told = true
 	var spots: Array = []
 	for q in M._arg("plan").split(",", false):
 		var w: PackedStringArray = q.split("@")
@@ -338,7 +345,7 @@ func _film() -> void:
 		await tree.process_frame
 		var dt: float = M.get_process_delta_time()
 		t += dt
-		if quick > 1.0 and b.life < life_was:
+		if quick > 1.0 and f.mode == "belly" and b.life < life_was:
 			b.life = maxf(1.0, b.life - (life_was - b.life) * (quick - 1.0))
 		# (his acts end where the plan says so: "drink", "close"; till then his life stands over their marks)
 		if not spots.is_empty() and f.mode == "fight":

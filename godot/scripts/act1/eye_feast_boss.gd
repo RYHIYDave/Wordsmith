@@ -345,7 +345,16 @@ func died(m) -> void:
 	m.mgr.used["colossus_death"] = m.mgr.used.get("colossus_death", 0) + 1
 	Show.end(m, stone_of(m), f, was, m.mgr.hero)
 	# (what he leaves lies on the island he hangs before, not where his eye was in him)
+	if not Inside.now.is_empty():
+		# (and on what is left of the stone, not where his stomach's floor was)
+		m.mgr.map.tiles = Inside.now["was"]["tiles"].duplicate()
+		m.mgr.map.walk = Inside.now["was"]["walk"].duplicate()
 	m.world = F.stone_to_world(stone_of(m), float(f.isle.get("u", 8.5)), float(f.isle.get("v", 6.0)) + 0.4)
+
+
+## How long his end takes, from the killing blow till the stone is up again: what he drops is held back till then (monster.gd).
+func dies_for() -> float:
+	return 6.6
 
 
 ## (the checks strike him dead: his fight brought to where he can be)
