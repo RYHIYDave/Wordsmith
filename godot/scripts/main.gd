@@ -1539,6 +1539,8 @@ func _ready() -> void:
 	# (THE BOSSES OF FLOORS 8 TO 19 PAINTED AGAIN, their entrances, the side bosses' arrivals, the city's small ones, all off: `--bossesanew=1` turns
 	# them on, and each its own flag: anew.gd ROWS, WITH)
 	preload("res://scripts/anew.gd").flags(_arg)
+	if _arg("mothlight") == "1":
+		load("res://scripts/act3/moth_anew_rig.gd").LIGHT = true
 	# (BOSS INTROS ON A RETRY, off at his word: `--bossintrosretry=1` plays a boss's entrance whole on the game's own retry: boss_cine.gd)
 	if _arg("bossintrosretry") != "":
 		preload("res://scripts/boss_cine.gd").BOSS_INTROS_ON_RETRY = _arg("bossintrosretry") == "1"
@@ -1625,6 +1627,9 @@ func _ready() -> void:
 		preload("res://scripts/story_lines.gd").ENDING_CARD = _arg("endingcard") == "1"
 	if _arg("talkclear") != "":
 		preload("res://scripts/hud.gd").TALK_CLEAR = _arg("talkclear") == "1"
+	# (FLOORS 6 TO 20 PAINTED ANEW, places_anew.gd ON, none till his yes to each: `--placesanew=12`, `6,12` or `all` for a run)
+	if _arg("placesanew") != "":
+		PlacesAnew.ON = range(6, 21) if _arg("placesanew") == "all" else Array(_arg("placesanew").split(",", false)).map(func(n): return int(n))
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -2470,6 +2475,12 @@ func _armed() -> void:
 		loot.all_for_him()
 
 
+## A floor's new place, made solid under one light, while he is on it; null anywhere else (floor 20, the Quiet Tower in its fog: quiet_anew.gd).
+const PlacesAnew := preload("res://scripts/places_anew.gd")
+const QuietAnew := preload("res://scripts/quiet_anew.gd")
+var prison_anew = null
+
+
 ## WHAT A PLACE LEAVES BEHIND IS LET GO OF WITH IT: what the bosses' own scripts keep between frames, not in the place itself, and so not
 ## gone with it: the Censor's ink (each of its marks holds his whole figure, 663 MB: act2/censor.gd pool), the Colossus's pictures, those
 ## asked for and not yet come too (act1/colossus_art.gd), the Unfinished's and the Warped Wordsmith's sheets of pieces.
@@ -2598,6 +2609,7 @@ func _build(where: String, arrive: String) -> void:
 		_hero_light.queue_free()
 		_hero_light = null
 	look = null
+	prison_anew = null
 	# (NIGHT, night.gd: night until the ride up from floor 5 brings the morning)
 	preload("res://scripts/night.gd").morning = loot.morning
 	# (THE TOWN'S STAIRS BLOCKED: shown filled with the fall where the rule says so, town_stairs_blocked (never with the switch
@@ -2638,6 +2650,17 @@ func _build(where: String, arrive: String) -> void:
 		look.floor_layer = floor_layer
 		look.flat_layer = look_flats
 		look.stands = stands
+		# (floor 20, the Quiet Tower in its fog, quiet_anew.gd, by places_anew.gd)
+		if QuietAnew.here(where, look.place):
+			prison_anew = QuietAnew.new()
+		if prison_anew != null:
+			prison_anew.main = self
+			prison_anew.hero = hero
+			prison_anew.stands = stands
+			prison_anew.laying = look.place
+			prison_anew.by_day = loot.morning
+			look.anew = prison_anew
+			_place.add_child(prison_anew)
 		# (THE STAIRS CAVED IN: floor 1's stairwell's daylight out, its light and the pool of it on the floor: cave_in.gd)
 		if where == "floor1" and cave_in_on() and loot.stairs_caved:
 			look.lights_out = [Vector2(-1758.4, 1234.8) + _gate_shift(), Vector2(-1758.0, 1241.0) + _gate_shift()]
@@ -2707,6 +2730,8 @@ func _build(where: String, arrive: String) -> void:
 	hero.face = face
 	stands.add_child(hero)
 	stands.hero = hero
+	if prison_anew != null:
+		prison_anew.lay(_place, back, floor_layer)
 	if look != null:
 		_hero_light = look.lighting(_place, hero, 170.0 if where == "town" else 165.0)
 
@@ -2744,11 +2769,15 @@ func _build(where: String, arrive: String) -> void:
 	_place.move_child(wakes, perils.get_index())
 	hero.wakes = wakes
 	_place.add_child(monsters)
+	if prison_anew != null:
+		prison_anew.monsters = monsters
+		prison_anew.loot = loot
 	# (the soft shadow under every figure, the hero's and each monster's: shadows.gd. Over the floor and its marks, under what
 	# stands)
 	var shadows := Shadows.new()
 	shadows.hero = hero
 	shadows.monsters = monsters
+	shadows.near_only = prison_anew != null
 	_place.add_child(shadows)
 	_place.move_child(shadows, fx.get_index() + 1)
 	if not is_home(where):
@@ -4929,7 +4958,7 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 const ANEW_CHECKS := {"staganew": "check_stag_anew", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingking": "check_ratking_king",
 	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew",
 	"princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "queenanew": "check_queen_anew",
-	"stokeranew": "check_stoker_anew", "gkinganew": "check_gking_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "palacesmall": "check_palace_small", "smallanew": "check_small_anew", "sameoff": "check_same_off", "anew": "check_anew"}
+	"stokeranew": "check_stoker_anew", "gkinganew": "check_gking_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "palacesmall": "check_palace_small", "smallanew": "check_small_anew", "sameoff": "check_same_off", "anew": "check_anew"}
 
 
 ## SHOT MODE: the monsters' moves, each pictured the moment it shows. The hero is set down in sight of each monster that has
@@ -6605,6 +6634,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 			rec.dir = dir
 			add_child(rec)
 		await load("res://scripts/%s.gd" % ANEW_CHECKS[_arg("only")]).new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (FLOOR 20 ANEW, its pictures, its film, its checks: check_quiet_anew.gd)
+	if _arg("only") == "quietanew":
+		await load("res://scripts/check_quiet_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "boss":

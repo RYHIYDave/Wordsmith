@@ -821,7 +821,9 @@ func rally(m: Monster) -> void:
 		if o.world.distance_to(m.world) <= RALLY["reach"]:
 			o.rally_t = RALLY["dur"]
 	used["rallied"] = used.get("rallied", 0) + 1
-	sfx.play("boss_roar", linear_to_db(0.5))
+	# (the Moth painted anew makes no such sound)
+	if not (m.kind == "moth" and Anew.on("moth")):
+		sfx.play("boss_roar", linear_to_db(0.5))
 	if hero != null:
 		hero.kick(1.0)
 	if loot != null:
@@ -837,7 +839,10 @@ func wake(m: Monster) -> void:
 	if m.chained == 1:
 		return
 	var voice: String = Monster.VOICE.get(m.kind, "")
-	if m.boss and Monster.BOSS_VOICE.has(m.kind):
+	if m.boss and m.kind == "moth" and Anew.on("moth"):
+		# (the Moth painted anew wakes without a sound: her scream as she dies is the first she ever makes)
+		pass
+	elif m.boss and Monster.BOSS_VOICE.has(m.kind):
 		# (a boss who roars: his own roar as the fight begins: game.ts wakeUp)
 		if m.kind == "stag" and Monster.Stags.STAG_ANEW:
 			# (THE HOLLOW STAG DRAWN ANEW bellows once as he comes: in his entrance, waiting in his tree for it; without one, here)

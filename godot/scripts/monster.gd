@@ -570,7 +570,7 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			max_life = maxf(1.0, roundf(max_life * lk))
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
-		h2 = BOSS_AI[kind].new()
+		h2 = (BOSS_AI[kind] if kind != "moth" or not Anew.on("moth") else load("res://scripts/act3/moth_fight.gd")).new()
 		# (THE STOKER PAINTED ANEW: his fight done over, by rules of its own beside these: stoker_anew_rules.gd)
 		if kind == "stoker" and StokerAnew.STOKER_ANEW:
 			h2 = StokerAnew.rules()
@@ -2457,6 +2457,9 @@ func _badges_hidden() -> bool:
 	# (BOSS INTROS, every boss's entrance (boss_cine.gd): not drawn while its black bars are on, till they are gone)
 	if boss and _in_entrance():
 		return true
+	# (the Moth painted anew: her words go with her, as the last of her is ash: moth_fight.gd _last)
+	if boss and kind == "moth" and h2 != null and "bare" in h2 and (dead or h2.bare > 0.9):
+		return true
 	if kind != "unfinished" or not boss:
 		return false
 	if not load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS:
@@ -2833,6 +2836,9 @@ func _die() -> void:
 		mgr.loot.kill_fly = false
 	if boss and h2 != null and h2.has_method("hurt_voice"):
 		# (a boss whose death is his fight's own sound, begun as he is killed: the Swamp Colossus's, colossus.gd died)
+		pass
+	elif boss and kind == "moth" and Anew.on("moth"):
+		# (the Moth painted anew: her end has its own sound, moth_fight.gd _last)
 		pass
 	elif boss and BOSS_VOICE.has(kind):
 		# (a boss who roars: his own death)

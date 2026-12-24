@@ -90,6 +90,10 @@ static func say_once(loot, key: String, color: Color) -> bool:
 
 ## A place's lines as the one message they are said as.
 static func text(key: String) -> String:
+	if key == "mothTop" and preload("res://scripts/anew.gd").on("moth"):
+		return "Here is what the hush was: a thing grown fat on every word stolen below."
+	if key == "mothFall" and preload("res://scripts/anew.gd").on("moth"):
+		return "The Moth comes apart without a sound, and every word it swallowed flies home."
 	return " ".join(lines(key).filter(func(l): return str(l) != ""))
 
 

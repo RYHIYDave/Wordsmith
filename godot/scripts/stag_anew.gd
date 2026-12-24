@@ -127,9 +127,9 @@ static func _keep_in(m, s: Sprite2D) -> void:
 	if now != float(m.get_meta("leant", 0.0)):
 		if not m.has_meta("leant"):
 			# (gone with his floor: the picture stands level again)
-			m.tree_exiting.connect(func() -> void: if is_instance_valid(h): h.look_up = 0.0)
+			m.tree_exiting.connect(func() -> void: if is_instance_valid(h): h.look_rise = 0.0)
 		m.set_meta("leant", now)
-		h.look_up = now
+		h.look_rise = now
 
 
 ## His eye in the picture `s` shows (side, list, picture), looking at `hero` wherever he is.

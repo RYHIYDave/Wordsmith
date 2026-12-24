@@ -292,7 +292,8 @@ func start_act(m, A: Array, i: int, hero) -> void:
 		m.mgr.voice(ACT_SOUND[a["id"]], 0.3, linear_to_db(0.9))
 	elif Stags0.his_wolf(m):
 		Stags0.bite(m)
-	elif ATK.has(m.kind) and not (m.kind == "stag" and Stags0.STAG_ANEW):
+	elif ATK.has(m.kind) and not (m.kind == "stag" and Stags0.STAG_ANEW) and not (m.kind == "moth" and preload("res://scripts/anew.gd").on("moth")):
+		# (the Moth anew is silent but for her wings: the wind of each blow is its own sound, act3/moth.gd)
 		m.mgr.voice(ATK[m.kind], 0.25, linear_to_db(0.9 if m.boss else 0.6))
 	# (BY HIS PROFILE: his move's clock, and its pictures, run `rate` times as fast; his start may set a rate of its own over it)
 	var fr := float(fear_a(m, a, "rate"))
