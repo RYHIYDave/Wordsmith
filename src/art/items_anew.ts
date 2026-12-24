@@ -7,7 +7,6 @@ import type { Frame, P2, Smith, Thing, V3 } from './items_bench';
 import { AXE_B_BIT, mirrorY } from './warrior_up_weapons';
 import { dagger } from './heroes6/assassin';
 import { layGun } from './heroes6/cannoneer';
-import { PLAIN, WEAPONS, flail } from './heroes6/cleric_anew';
 import { shieldOn, stuffsOfThings, sword as gladius } from './heroes6/gladiator';
 import { scytheOf, stuffs as scytheStuffs } from './heroes6/necromancer';
 import { wand } from './heroes6/spellslinger';
@@ -214,10 +213,15 @@ function swordshield(s: Smith, q: number): void {
 function flailOf(s: Smith, q: number): void {
   const BLACK = ramp7('#0c0a1e', '#191731', '#29274a', '#3f3d64', '#5e5c86', '#9290b4', '#dcdaec');
   const iron = s.b.stuff({ ramp: BLACK, gain: 1.6, lift: 0.06, steps: [1, 1, 2, 3, 3, 4, 5], seam: 0.4, whole: 3, takes: 0.9 }), roof = s.b.stuff({ ramp: q > 1 ? BRASS : BLACK, gain: 1.4, lift: 0.06, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.4, whole: 4, takes: 0.5 }), link = s.metal(IRON, { lift: 0.14 });
-  const coal = s.told(LIGHT, true), a = s.b.tris.length, c = V(5.6, -6.6), t = turned(24, 20, -8), o = t(0, 0, 0), u = t(0, 1, 0);
-  flail(s.b, c, [u[0] - o[0], u[1] - o[1], u[2] - o[2]], 28, q ? WEAPONS.star : PLAIN, coal, iron, roof);
-  for (const x of s.b.tris.slice(a)) if (x.m === coal) (x.uv as unknown as number[]).fill(4);
-  s.b.glows.push({ a: c, b: c, r: 8, k: 0.9 });
+  // (THE BLOCK: a crown and a foot of black iron, one broad band of coals round its middle, upright bars before it: nothing on it that could be a face)
+  const coal = s.told(LIGHT, true), c = V(5.6, -6.6), w = turned(27, 18, -6, 5.6, -6.6), S8 = (h: number, r: number): V3[] => [[1, 0.72], [0.72, 1], [-0.72, 1], [-1, 0.72], [-1, -0.72], [-0.72, -1], [0.72, -1], [1, -0.72]].map(([x, z]) => w(x * r, h, z * r)), from = s.b.tris.length;
+  s.b.loft('coals', coal, [S8(-3.4, 6.2), S8(0, 6.5), S8(3.4, 6.2)]);
+  for (const x of s.b.tris.slice(from)) (x.uv as unknown as number[]).fill(4);
+  s.b.loft('foot', iron, [S8(-9.4, 5.2), S8(-8, 7.6), S8(-3.4, 8), S8(-3, 6)], { cap: [true, false] });
+  s.b.loft('crown', roof, [S8(3, 6), S8(3.4, 8), S8(7.4, 7.6), S8(9, 4.6)], { cap: [false, true] });
+  { const g = frame(-6, 5.6, -6.6, 11), strap = s.told(q > 1 ? BRASS : IRON); for (const x of [-5.4, -1.2, 3, 7]) s.tone(g, strap, [[x - 0.8, 3.6], [x + 0.8, 3.6], [x + 0.8, -6], [x - 0.8, -6]], x < 0 ? 3 : 2, 0, `bar${x}`); }
+  s.b.loft('ring', link, [S8(8.6, 2.2), S8(11, 2.2)], { cap: [false, true] });
+  s.b.glows.push({ a: c, b: c, r: 8, k: 0.7 });
   // (its chain, a link broadside and the next on its edge, up to the loop of hide that goes round her wrist)
   const P: P2[] = [[5.6, 5.6], [4.6, 10.4], [0.6, 13.8], [-4.6, 13.8], [-9, 11.4]];
   for (let i = 0; i + 1 < P.length; i++) {
@@ -432,8 +436,8 @@ function vaultdoor(s: Smith): void {
 /** THE WARDEN'S KEYS: a stub of black belt, an iron hoop through it, three great prison keys. */
 function wardenskeys(s: Smith): void {
   const hide = s.mat(DARKHIDE, { gain: 1.6, lift: 0.02 }), iron = s.metal(IRON, { lift: 0 }), steel = s.metal(STEEL), bronze = s.metal(BRONZE), f = frame(0);
-  s.plate(f, hide, [[-18.6, 17.4], [18.6, 15.4], [18.6, 8.4], [-18.6, 10.4]], 1.5, 3, 0);
-  for (const x of [-14.6, 14.6]) s.plate(f, iron, poly(6, 1.9, 1.9, x, 12.9 - x * 0.05), 0.8, 5, 3);
+  s.plate(f, hide, [[-18.6, 20], [18.6, 18.6], [18.6, 13], [-18.6, 14.4]], 1.3, 3, 0);
+  for (const x of [-16.4, 0.2, 16.4]) s.plate(f, iron, poly(6, 1.7, 1.7, x, 16.5 - x * 0.04), 0.7, 5, 3);
   const hoop = (nm: string, k: Frame, m: number, x: number, y: number, r: number, th: number, z: number): void => s.b.loft(nm, m, Array.from({ length: 15 }, (_, i) => { const a = (i / 14) * 2 * Math.PI, p = (d: number, h: number): V3 => k.P(x + Math.cos(a) * (r + d), y + Math.sin(a) * (r + d), z + h); return [p(th, 0), p(0, th), p(-th, 0), p(0, -th)]; }));
   // two keys as long as a hand: the one iron, the one bronze; a third behind them
   const key = (nm: string, k: Frame, m: number, L: number, teeth: readonly P2[]): void => {
@@ -442,9 +446,9 @@ function wardenskeys(s: Smith): void {
     s.plate(k, m, [[6.4, 2.6], [8.2, 2.6], [8.2, -2.6], [6.4, -2.6]], 0.7, 3.4, 0.4, 0, `${nm}c`);
     hoop(`${nm}b`, k, m, 0.4, 0, 4.9, 1.6, 0.4);
   };
-  key('kb', frame(-98, -8.4, 4, 5), steel, 22.5, [[-7.4, 1], [-7.4, 6], [-5, 6], [-5, 1.2], [-2.6, 1.2], [-2.6, 7], [0, 7], [0, 1]]);
-  key('ka', frame(-82, 9, 3.6, 1), bronze, 22, [[-6.4, 1], [-6.4, 6.4], [0, 6.4], [0, 3.8], [-3.4, 3.8], [-3.4, 1]].map(([u, v]) => [u, -v] as P2));
-  for (const x of [-8.4, 9]) s.plate(f, hide, [[x - 2.2, 17.8], [x + 2.2, 17.4], [x + 2.2, 8.4], [x, 7], [x - 2.2, 8.6]], 0.9, 8.6, 4);
+  key('kb', frame(-95, -8.8, 5.8, 5, 1.13), steel, 23, [[-7.4, 1], [-7.4, 6], [-5, 6], [-5, 1.2], [-2.6, 1.2], [-2.6, 7], [0, 7], [0, 1]]);
+  key('ka', frame(-85, 9, 5.2, 1, 1.13), bronze, 22, [[-6.4, 1], [-6.4, 6.4], [0, 6.4], [0, 3.8], [-3.4, 3.8], [-3.4, 1]].map(([u, v]) => [u, -v] as P2));
+  for (const x of [-9, 9]) s.plate(f, hide, [[x - 2, 20.4], [x + 2, 20], [x + 2, 11.4], [x, 10.2], [x - 2, 11.6]], 0.9, 8.6, 4);
 }
 /** THE DROWNED ARM: an arm of the thing in the fen, coiled on itself like a sleeping snake, its suckers outward, a cord through it. */
 function drownedarm(s: Smith): void {
@@ -461,12 +465,14 @@ function thickskull(s: Smith): void {
   const bone = s.mat(BONE, { gain: 1.6, lift: -0.13 }), dark = s.told(ramp7('#120a24', '#1e1236', '#30204a', '#30204a', '#30204a', '#30204a', '#30204a')), iron = s.metal(IRON, { lift: 0.04 }), strap = s.mat(LEATHER), w = turned(-20, 6, 0, 0, 0);
   s.stack(bone, w, [[-3, 12, 12], [3, 14.6, 15], [9, 14, 14.6], [14, 10, 11], [17.4, 4.4, 5]], 9, { turn: 10 });
   const f = frame(0, 2.4, 0);
-  // the brow, a shelf over both holes
-  s.plate(f, bone, [[-14.4, 3.4], [-8, 6], [0, 4.4], [7, 6], [12.4, 3.4], [12.6, 0], [6, 1.6], [0, -1], [-7, 1.6], [-14.4, 0]], 1.3, 18.6, 12);
-  for (const [a, b] of [[-12.6, -2.8], [1.4, 10.6]]) { s.tone(f, dark, [[a, 0.6], [b, 0.6], [b + 0.2, -5], [b - 2.4, -8], [a + 2, -7.4], [a, -4]], 0, 15); s.tone(f, dark, [[a + 1, -3.6], [b - 1.4, -3.8], [b - 2.6, -7.2], [a + 2.2, -6.8]], 2, 15.2); }
-  s.plate(f, bone, [[-15, 0.6], [-12.4, 0.6], [-12, -5], [-8.6, -8.6], [-3, -8], [-2.2, -1], [0.8, -1], [1.6, -8], [7, -8.6], [10, -5], [10.6, 0.6], [12.8, 0.6], [12.4, -8], [8, -12.4], [7.4, -16.4], [-8, -16.4], [-9, -12.4], [-14.4, -8]], 1.1, 16.4, 9);
-  s.tone(f, dark, [[-1, -7], [1.2, -10.8], [-0.8, -10], [-3, -10.8]], 0, 17);
-  for (let i = 0; i < 5; i++) s.plate(f, bone, [[-7.6 + i * 3, -13.8], [-5 + i * 3, -13.8], [-5.2 + i * 3, -18], [-7.4 + i * 3, -18]], 0.7, 18, 15);
+  // the face: cheeks and jaw in one, the brow two ridges with a dip between, never one bar
+  s.plate(f, bone, [[-14.6, 4], [12.6, 4], [12.8, -4], [11, -8.6], [7.8, -11.4], [7.4, -16], [-7.8, -16], [-8.8, -11.4], [-13, -8.6], [-14.8, -4]], 1.6, 16, 9);
+  s.plate(f, bone, [[-14, 3.6], [-11, 6.6], [-6, 6.6], [-2.6, 3.4], [-6.4, 4.4], [-11, 3.6]], 0.9, 18, 13); s.plate(f, bone, [[1.2, 3], [4.4, 5.8], [9, 5.6], [12, 2.4], [9, 2.8], [4.6, 3.6]], 0.9, 18, 13, -0.04);
+  // two round holes, set apart, the one a little lower and larger; a dim far wall in each
+  for (const [x, y, r] of [[-8, -1.2, 4.5], [6.6, -2, 4]]) { s.tone(f, dark, poly(10, r, r * 1.04, x, y, 12), 0, 17); s.tone(f, dark, poly(7, r * 0.5, r * 0.42, x + r * 0.26, y - r * 0.42), 2, 17.2); }
+  s.tone(f, dark, [[-0.9, -5.6], [1.4, -9.8], [-0.7, -8.8], [-2.8, -9.8]], 0, 17);
+  // (its teeth, one chipped)
+  [18.2, 17.6, 14.9, 18, 17.4].forEach((d, i) => s.plate(f, bone, i === 2 ? [[-7.6 + i * 3, -13], [-5 + i * 3, -13], [-5.2 + i * 3, -d], [-7.4 + i * 3, -d - 1.6]] : [[-7.6 + i * 3, -13], [-5 + i * 3, -13], [-5.2 + i * 3, -d], [-7.4 + i * 3, -d]], 0.7, 18, 15));
   s.plate(f, iron, [[1, 15.4], [9.4, 12.6], [11.4, 7.4], [5, 8.4], [0.6, 11]], 1, 17.6, 12);
   for (const [x, y] of [[3, 12.8], [8.8, 9.2]]) s.plate(f, s.metal(BRONZE), poly(5, 1.2, 1.2, x, y), 0.5, 18.6, 17.4);
   s.plate(f, strap, [[-15.6, -7], [-12.6, -7.6], [-11.6, -17.4], [-14.4, -17]], 0.7, 12, 9);
