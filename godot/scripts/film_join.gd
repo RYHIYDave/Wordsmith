@@ -49,6 +49,8 @@ func run(main, hero, d: String) -> void:
 			await _page()
 		"boss":
 			await _boss_part()
+		"town":
+			await _town()
 		_:
 			await _floor()
 
@@ -61,6 +63,44 @@ func _plain() -> void:
 	M.loot.words = {}
 	M.loot.points = 0
 	M.loot.msgs = []
+	if not M.get_tree().process_frame.is_connected(_quiet):
+		M.get_tree().process_frame.connect(_quiet)
+
+
+## (each picture: no line of a quest, no word waiting, no gear screen of its own)
+func _quiet() -> void:
+	if not is_instance_valid(M) or not M.is_inside_tree() or M.loot == null:
+		return
+	M.loot.msgs = []
+	M.loot.points = 0
+	M.loot.offer = ""
+	M._hud.lesson_t = -1.0
+
+
+## The town: from where he comes in past the ring and the fires, as one who has just come home.
+func _town() -> void:
+	M.go_to("town", "start")
+	await M._wait(1.2)
+	M._touch.set_process(false)
+	_said("FROM")
+	_line_for(0.1)
+	var t := 0.0
+	var secs := float(M._arg("secs"))
+	var way: Array = Array(M._arg("way").split(";")).map(func(q): return Vector2(float(q.get_slice(",", 0)), float(q.get_slice(",", 1))))
+	while t < secs:
+		await M.get_tree().process_frame
+		t += 1.0 / 30.0
+		if way.is_empty():
+			h.auto_dir = Vector2.ZERO
+			continue
+		var d: Vector2 = way[0] - h.world
+		if d.length() < 0.35:
+			way.pop_front()
+			continue
+		h.auto_dir = Iso.to_screen(d.x, d.y).normalized()
+	h.auto_dir = Vector2.ZERO
+	_said("TO")
+	M.get_tree().quit()
 
 
 func _line_for(secs: float) -> void:
@@ -99,7 +139,7 @@ func _page() -> void:
 	_line_for(3.0)
 	var t := 0.0
 	while h.world.distance_to(b.spot()) > 0.35 and t < 6.0:
-		h.auto_dir = (b.spot() - h.world).normalized()
+		h.auto_dir = Iso.to_screen(b.spot().x - h.world.x, b.spot().y - h.world.y).normalized()
 		await M.get_tree().process_frame
 		t += 1.0 / 30.0
 	h.auto_dir = Vector2.ZERO
@@ -158,7 +198,7 @@ func _boss_part() -> void:
 		if them.is_empty():
 			break
 		var in_it: bool = them.any(func(m): return m.cine != null and is_instance_valid(m.cine) and not m.cine.waiting)
-		h.auto_dir = Vector2.ZERO if in_it or them[0].seen else (them[0].world - h.world).normalized()
+		h.auto_dir = Vector2.ZERO if in_it or them[0].seen else Iso.to_screen(them[0].world.x - h.world.x, them[0].world.y - h.world.y).normalized()
 		if t > 1.0 and them[0].seen and not in_it:
 			break
 	h.auto_dir = Vector2.ZERO
