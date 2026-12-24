@@ -1,57 +1,60 @@
 # THE FLESHMANCER'S NEW FIGHT: HIS SOUNDS, LISTED
 
-Of he_fights.mp4 (87.9 s). `sounds.json`: every sound in it, {t, name, file, pitch, db, who}, t in the film's own seconds. `fight_music.m4a`: its music alone, cut as the film is
+Of he_fights.mp4 (108.7 s). `sounds.json`: every sound in it, {t, name, file, pitch, db, who}, t in the film's own seconds. `fight_music.m4a`: its music alone, cut as the film is
 (recorded beside it, laid to it by the frame its recording began on; that lay was worked out, not heard).
-0.86 of his a second, 0.08 of his dead and things. No atkBones, f2_gibbet, shatter, crit_2, atkBite or step_water_4 in it.
-The measure (film_sound.py): centre 650 Hz, 65% under 250 Hz, 5% above 3000 Hz, -18.0 dB.
+0.79 of his a second, 0.12 of his dead and things. No atkBones, f2_gibbet, shatter, crit_2, atkBite or step_water_4 in it.
+The measure (film_sound.py): centre 627 Hz, 66% under 250 Hz, 5% above 3000 Hz, -17.7 dB.
 In the code every one of his has a name of its own, `flesh3_<name>`: a file assets/sound/flesh3_<name>_1.mp3 is played in place of the borrowed one, at its own level.
 
 | who | borrowed | how often | keep, strike or replace |
 |---|---|---|---|
-| he falls on his face | slam | 6 | replace (3) |
-| his arm: it goes up | step_carpet | 5 | keep |
-| his arm: the blow | slam | 5 | replace (1) |
+| one of his raised dead strikes | punchWhoosh | 8 | keep |
+| his arm: it goes up | step_carpet | 7 | keep |
+| his arm: the blow | slam | 7 | replace (1) |
+| he falls on his face | slam | 7 | replace (3) |
+| his arm is cut thinner | flesh_hurt | 6 | replace (6) |
+| his great hand comes down | explode | 5 | replace (2) |
 | his heart is struck | shock_beat | 5 | keep |
-| his arm is cut thinner | flesh_hurt | 4 | replace (6) |
-| one of his dead, or a thing of his, is struck or breaks | monster_die | 4 | keep |
-| he throws his fire round | fire | 4 | keep |
+| he cries out | flesh_hurt | 4 | keep |
 | he goes down into the floor | step_earth | 3 | replace (4) |
 | a body gets up for him | reap_rise | 3 | keep |
-| one of his raised dead strikes | punchWhoosh | 3 | keep |
-| his great hand comes down | explode | 3 | replace (2) |
-| he speaks | fleshmancer_m2_1 | 2 | keep |
-| he cries out | flesh_hurt | 2 | keep |
+| one of his dead, or a thing of his, is struck or breaks | monster_die | 3 | keep |
+| he drinks | leech | 2 | replace (5) |
+| he speaks | fleshmancer_m1_1 | 2 | keep |
+| he bursts out of a body | explode | 2 | replace (4) |
 | his rib breaks off | break_bone | 2 | keep |
-| a body is smashed | break_bone | 2 | replace (6) |
+| one of his dead, or a thing of his, is struck or breaks | bones_hurt | 1 | keep |
 | his rib is thrown | haymaker | 1 | keep |
 | his rib stands in the floor | atkSpear | 1 | keep |
-| he drinks | leech | 1 | replace (5) |
-| he speaks | fleshmancer_m1_1 | 1 | keep |
-| he bursts out of a body | explode | 1 | replace (4) |
+| one of his dead, or a thing of his, is struck or breaks | bones_death | 1 | keep |
 | he puts the dead on | boss_roar | 1 | keep |
 | he speaks | fleshmancer_m0_1 | 1 | keep |
+| he speaks | fleshmancer_m2_1 | 1 | keep |
+| he shakes a hand off | flesh_tear | 1 | keep |
+| he crushes his own hand | explode | 1 | replace (2) |
 | he gives the hall his heart | flesh_tear | 1 | replace (9) |
+| he throws his fire round | fire | 1 | keep |
 | his heart stops | shock_beat | 1 | keep |
 | he dies | flesh_death | 1 | keep |
-| the hero's steps | step_stone | 130 | keep |
-| the hero's swing | swing | 68 | keep |
-| the hero's blow lands | hit | 64 | keep |
+| the hero's steps | step_stone | 162 | keep |
+| the hero's swing | swing | 88 | keep |
+| the hero's blow lands | hit | 86 | keep |
+| the hero: hurt | hurt | 11 | keep |
 | the lump runs along a cord | step_earth | 8 | replace (11) |
-| the heart beats | slam | 5 | replace (10) |
-| the hero: hurt | hurt | 2 | keep |
-| the hand that walks: it claws | step_earth | 2 | keep |
+| the heart beats | slam | 6 | replace (10) |
+| the hero's great blow | crit | 4 | keep |
+| the hero: warrior_grunt | warrior_grunt | 3 | keep |
+| the game: potion | potion | 3 | keep |
 | the hall bites | slam | 2 | replace (12) |
-| the gate falls | gate_fall | 1 | keep |
 | the gate falls: his roar | boss_roar | 1 | keep |
-| the hero's great blow | crit | 1 | keep |
 | the ring is called | bones_aggro | 1 | replace (7) |
-| the hero: warrior_grunt | warrior_grunt | 1 | keep |
 | the ring is cut | chain_snap | 1 | replace (8) |
+| the hand that walks: it claws | step_earth | 1 | keep |
 | the ribs come up | ledge_crumble | 1 | keep |
 | the game: rare | rare | 1 | keep |
 | the game: gate_rise | gate_rise | 1 | keep |
 | the game: thunder | thunder | 1 | keep |
-| the game: warrior_215 | warrior_215 | 1 | keep |
+| the game: warrior_2 | warrior_2 | 1 | keep |
 
 ## What is missing: twelve
 
