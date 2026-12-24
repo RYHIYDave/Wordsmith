@@ -51,9 +51,10 @@ CHECKS. "Packed" is a copy built as the build machine does it, the PNGs gone.
 THE PACKING. A fresh clone from GitHub (depth 1, only godot/ and tools/), the Windows workflow's own steps run from its file in their order: every step code 0. "3921 right, 0 wrong, 4 left as they are".
 Packing 12 min 11 s with nothing beside it, import 8 min 17 s (other checks beside it), export 1 min 42 s. Main's last import on GitHub: 12 min 28 s. So the first build may be some eight minutes longer; later
 ones shorter, once the packs are kept. The step may take 45 minutes; when the machine was very busy it took 30.
+The .pck it made, started with Godot for Linux from an empty folder: the hero cards 6 steps of 6, the Chained One's entrance 34 checks, 0 wrong, 0 unread, no script error.
 SIZE, beside main's last build (33b8cc678): Windows .pck 1,234.4 MB, was 1,276.0. Android's data squeezed 1,002 MB (zip, reckoned), was 1,083.3 in the bundle.
 The three workflows read line by line: tools/ is checked out in all three; python in a venv of its own with numpy, pillow, zstandard; if packing fails or is too slow, the game is built with the PNGs and a
 warning says so; the PNGs go before the import, so the disk holds less than before. Nothing found to change.
 
 NOT CHECKED: a phone, its frame time above all. GitHub's own machines: the cache, the Mac (fewer cores, another python). The signed Android bundle and the Xcode project: only their packs were exported, and not
-started. The .exe and the exported .pck themselves were not started: the packed game was run from its folder. The desert's monsters (--desert=1, on no row). Endless floors. The Colossus.
+started. The .exe itself (no Windows here). The desert's monsters (--desert=1, on no row). Endless floors. The Colossus.
