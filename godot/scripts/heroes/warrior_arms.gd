@@ -436,7 +436,7 @@ func _land(met: Array = []) -> void:
 
 ## (game.ts warriorKill) HEADLONG: a kill, and Leaping Chop is ready again at once.
 func on_kill(_m) -> void:
-	if h.has("headlong") and h.loadout.id(2) == "chop":
+	if h.has("headlong") and h.loadout.id(2) == "chop" and not Aimed.ON:
 		cd[2] = 0.0
 		charges[2] = max_charges[2]
 

@@ -6,14 +6,15 @@
 extends "res://scripts/aimed_move.gd"
 
 const MOVE := {
-	"name": "HELLGATE", "verb": "OPEN THE HELLGATE", "icon": "damning",
+	"name": "HELLGATE", "verb": "OPEN THE HELLGATE", "icon": "damning", "hit": 4.5,
+	"text": "Swipe and hold: a burning sigil lies where you aim, up to 7 tiles away, and grows to 1.5, 2.5 and 3.5 tiles across. Enemies on it are slowed by 45%. Let go: sink into the floor and burst out of it for 180%, 280% or 450% of your TAP's damage. Applies Burn and knocks back. At full size it stays open for 2 seconds.",
 	"kind": "charge", "mark": "ring", "place": true, "reach": 7.0, "near": 1.5, "first": 0.55, "r": [0.55, 0.75, 1.25, 1.75],
 	"go": 0.52, "still": 0.2, "safe": true, "cooldown": 18.0, "mana": 16.0, "cast": "smoke",
 	"pics": {"big_in": {"list": 20, "from": 0, "to": 12}, "big_1": {"list": 20, "from": 9, "to": 14, "fps": 12.0}, "big_go": {"list": 56, "from": 24, "to": 60}, "big_end": {"list": 45}},
 	"sound_in": ["hex_on", -8.0], "sound_step": ["fire", -10.0], "sound_go": ["furnace_out", -4.0],
 }
 ## (`sink`: by when he is under the floor, `burst`: when the gate goes off, shares of "go")
-const N := {"dmg": [1.0, 1.8, 2.8, 4.5], "sink": 0.42, "burst": 0.5, "throw": 1.6, "slow": 0.45, "pool": 2.0, "pool_dps": 0.6}
+const N := {"dmg": [1.0, 1.8, 2.8, 4.5], "sink": 0.42, "burst": 0.5, "throw": 1.6, "slow": 0.45, "pool": 2.0, "pool_dps": 0.6, "maw_r": 3.0, "maw": 1.6}
 
 var _to := Vector2.ZERO
 var _burst := false
@@ -38,6 +39,9 @@ func holding(dt: float) -> void:
 		_lit = 0.09
 		burning_ring(at, radius())
 	for m in foes():
+		# (THE MAW, bigmaw: dragged to its middle)
+		if h.has("bigmaw") and not m.boss and m.world.distance_to(at) <= float(N["maw_r"]) + m.r and m.world.distance_to(at) > 0.35:
+			m.world = h.map.slide(m.world, minf(0.3, m.r), (at - m.world).normalized() * float(N["maw"]) * dt)
 		if m.world.distance_to(at) <= radius() + m.r:
 			slowed(m, float(N["slow"]))
 

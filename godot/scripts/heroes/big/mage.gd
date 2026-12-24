@@ -17,7 +17,8 @@ const Words := preload("res://scripts/words.gd")
 const RangerLook := preload("res://scripts/heroes/ranger_look.gd")
 
 const MOVE := {
-	"name": "BEAM", "verb": "FIRE A BEAM", "icon": "beam",
+	"name": "BEAM", "verb": "FIRE A BEAM", "icon": "beam", "hit": 0.25,
+	"text": "Swipe and hold: a beam pours from your staff for up to 3 seconds, 8 tiles far, through every enemy. It hits 8 times per second for 25% of your TAP's damage, and 20% harder for each half second an enemy stays in it, up to 100% harder. Sweep it as you hold. You walk while it pours.",
 	"kind": "channel", "longest": 3.0, "mark": "line", "reach": 8.0, "walk": 0.7, "turn": PI, "mana_sec": 6.0, "cast": "beam",
 	"group": "aimed-mage", "stride": 4.6 * 0.7 * 23.0 / 60.0,
 	"pics": {"big_walk": {"list": 0}, "big_in": {"list": 1}, "big_on": {"list": 2}, "big_end": {"list": 3}},
@@ -97,6 +98,23 @@ func reach() -> float:
 	return lerpf(float(N["near"]), float(D["reach"]), clampf(t / float(N["grow"]), 0.0, 1.0))
 
 
+## PRISM (bigprism): past the first enemy it hits, it goes on as three: [from, to] each, the first up to that enemy.
+func _split(a: Vector2, b: Vector2, w: Vector2) -> Array:
+	var first = null
+	var bd := INF
+	for m in foes():
+		var q: Vector2 = Geometry2D.get_closest_point_to_segment(m.world, a, b)
+		if q.distance_to(m.world) <= float(N["half"]) + m.r and q.distance_to(a) < bd:
+			bd = q.distance_to(a)
+			first = q
+	if first == null or bd < 0.3:
+		return [[a, b]]
+	var out := [[a, first]]
+	for s in [-0.42, 0.0, 0.42]:
+		out.append([first, end_of(first, w.rotated(s), maxf(0.5, reach() - bd))])
+	return out
+
+
 ## Its lines this moment: one, or Twin's two in a narrow V; [from, to] on the floor.
 func lines(from: Vector2, way: Vector2) -> Array:
 	var out: Array = []
@@ -104,7 +122,8 @@ func lines(from: Vector2, way: Vector2) -> Array:
 	for k in n:
 		var a: float = 0.0 if n == 1 else (-1.0 if k == 0 else 1.0) * float(N["twin"])
 		var w := way.rotated(a)
-		out.append([from, h.kit._beam_end(from, w, reach())])
+		var b: Vector2 = h.kit._beam_end(from, w, reach())
+		out.append_array(_split(from, b, w) if h.has("bigprism") else [[from, b]])
 	return out
 
 

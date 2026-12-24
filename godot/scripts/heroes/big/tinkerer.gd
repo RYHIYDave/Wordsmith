@@ -5,7 +5,8 @@
 extends "res://scripts/aimed_move.gd"
 
 const MOVE := {
-	"name": "SALVO", "verb": "MARK AND FIRE", "icon": "blastjump",
+	"name": "SALVO", "verb": "MARK AND FIRE", "icon": "blastjump", "hit": 1.5,
+	"text": "Swipe and hold: sweep a laser. Each enemy it stays on for a quarter of a second is marked, up to 4 marks, 2 on one enemy. Let go: a rocket flies to each mark and bursts within 1.2 tiles for 150% of your TAP's damage. Your Golem fires at each mark too, for 50% of that. No marks: one rocket straight ahead.",
 	"kind": "charge", "steps": [99.0], "mark": "line", "reach": 10.0, "walk": 0.4, "end_walks": true, "mana": 14.0, "cast": "melee",
 	"pics": {"big_in": {"list": 14, "from": 0, "to": 11}, "big_1": {"list": 14, "from": 11, "to": 11}, "big_end": {"list": 14, "from": 14, "to": 30}},
 	"sound_in": ["golem", -12.0], "sound_go": ["cannon", -5.0],
@@ -63,6 +64,9 @@ func go(_n: int, at: Vector2) -> void:
 		var again := marks.duplicate()
 		h.kit._after(float(N["echo_after"]), func() -> void: _salvo(again, at, float(h.loadout.r(2)["echo"])))
 	marks = []
+	# (Drop In, her turrets on, big_talents.gd: a turret where she stands)
+	if h.has("bombsaway") and h.kit.get("TK") != null and h.kit.TK.TINK_TURRETS:
+		h.kit.drop_turret(h.world)
 
 
 func _salvo(to: Array, at: Vector2, k: float) -> void:
@@ -83,7 +87,7 @@ func _rocket(from: Vector2, m, at: Vector2, k: float, wait: float, i: int) -> vo
 
 
 func age(dt: float) -> void:
-	for q in rockets:
+	for q in rockets.duplicate():
 		q["t"] = float(q["t"]) + dt
 		if q["m"] != null and hittable(q["m"]):
 			q["to"] = q["m"].world
@@ -113,6 +117,17 @@ func _fly(q: Dictionary) -> void:
 func _bursts(q: Dictionary) -> void:
 	var r: float = float(N["r"]) * float(h.loadout.r(2)["size"]) * (0.7 if q["small"] else 1.0)
 	blast(q["to"], r, float(N["dmg"]) * float(q["k"]), dir, 1, "fire")
+	if not q["small"]:
+		var at: Vector2 = q["to"]
+		var k: float = q["k"]
+		# (Bombs Away: a second bomb where it bursts; her turrets on, it is Drop In)
+		if h.has("bombsaway") and not (h.kit.get("TK") != null and h.kit.TK.TINK_TURRETS):
+			h._after(0.18, func() -> void: blast(at, r, float(N["dmg"]) * k * 0.5, dir, 0, "fire"))
+		# (CLUSTER ROCKETS, bigcluster: three small ones out of it)
+		if h.has("bigcluster"):
+			for i in 3:
+				rockets.append({"from": at, "to": at + Vector2.from_angle(TAU * (i + randf() * 0.5) / 3.0) * 1.3, "m": null, "t": 0.0, "side": 0.4, "k": k * 0.5, "id": randi() % 97,
+					"was": Vector2.INF, "small": true})
 	h.sfx.play("explode", -8.0 if not q["small"] else -14.0)
 	h.kick(1.6)
 

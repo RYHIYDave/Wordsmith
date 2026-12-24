@@ -76,7 +76,7 @@ func _step_own(dt: float) -> void:
 
 ## A kill of his (game.ts talentKill): Windrunner, a roll back.
 func on_kill(_m) -> void:
-	if h.has("windrunner") and charges[2] < max_charges[2]:
+	if h.has("windrunner") and charges[2] < max_charges[2] and not Aimed.ON:
 		charges[2] += 1
 		cd[2] = float(h.loadout.r(2)["cooldown"]) if charges[2] < max_charges[2] else 0.0
 

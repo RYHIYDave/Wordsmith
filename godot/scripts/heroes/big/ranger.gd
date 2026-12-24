@@ -11,13 +11,15 @@ extends "res://scripts/aimed_move.gd"
 
 const Words := preload("res://scripts/words.gd")
 const MOVE := {
-	"name": "POWER DRAW", "icon": "snipe",
+	"name": "POWER DRAW", "icon": "snipe", "hit": 5.0,
+	"text": "Swipe and hold: draw your bow and aim. Let go: one heavy arrow, 12 tiles far. It hits 1 enemy for 200% of your TAP's damage, 3 enemies for 300%, or, fully drawn, every enemy in its way for 500%, and knocks them back. You walk slowly while you draw.",
 	"kind": "charge", "mark": "line", "reach": 12.0, "walk": 0.4, "end_walks": true, "mana": 14.0, "cast": "snipe",
 	"group": "aimed-ranger",
 	"pics": {"big_in": {"list": 42, "own": true, "fps": 20.0}, "big_1": {"list": 41, "own": true}, "big_end": {"list": 43, "own": true}},
 	"sound_in": ["bowDraw", -4.4], "sound_step": ["bowDraw", -5.0], "sound_go": ["shot", -1.0],
 }
-const N := {"dmg": [1.0, 2.0, 3.0, 5.0], "hits": [1, 1, 3, 0], "speed": 22.0, "r": 0.35, "twin": 0.12, "echo_after": 0.3}
+const N := {"dmg": [1.0, 2.0, 3.0, 5.0], "hits": [1, 1, 3, 0], "speed": 22.0, "r": 0.35, "twin": 0.12, "echo_after": 0.3,
+	"every": 0.125, "barrage": 0.6, "fan": 0.13}
 ## (his stalk in aimed-ranger: the four ways at his cheek (0 to 3), at full (4 to 7); how far a turn of it takes him (ranger_power_draw.ts DRAW_WALK_STRIDE); how
 ## long his draw to the cheek takes, and the deepening of his Snipe's held pictures (art/swap_moves_art.ts, 1.5 s) played over the rest of the charge)
 const WALK_CHEEK := 0
@@ -28,6 +30,29 @@ const DEEPEN := 1.5
 
 var _way := 0
 var last_shots: Array = []
+
+
+## BARRAGE (bigbarrage): no draw: eight arrows a second for as long as he is held, 2.5 s at most, in a narrow fan the thumb sweeps.
+var _next := 0.0
+var _shot := 0
+
+
+func turned() -> void:
+	if h.has("bigbarrage"):
+		D.merge({"name": "BARRAGE", "kind": "channel", "longest": 2.5, "turn": 5.0, "pics": {"big_in": {"list": 42, "own": true, "fps": 40.0}, "big_1": {"list": 41, "own": true}, "big_end": {"list": 43, "own": true}}}, true)
+	_next = 0.2
+	_shot = 0
+
+
+func pour(dt: float) -> void:
+	_next -= dt
+	while _next <= 0.0:
+		_next += float(N["every"])
+		_shot += 1
+		var a: float = float(N["fan"]) * [0.0, 0.7, -0.4, 1.0, -0.8, 0.35, -1.0][_shot % 7]
+		var p := _arrow(h.world, h.face.rotated(a), float(N["barrage"]) * float(h.loadout.r(2)["count_dmg"]) * Aimed.of_tap(h), 0, 0.6)
+		p["hits_left"] = int(h.loadout.r(2)["count"])
+		h.sfx.play("shot", -6.0)
 
 
 func holding(_dt: float) -> void:
@@ -70,6 +95,15 @@ func _arrow(from: Vector2, u: Vector2, frac: float, n: int, look: float) -> Dict
 
 
 func picture(side: int) -> Array:
+	if str(D["kind"]) == "channel":
+		if st == "hold":
+			# (from his draw to the loose and back, over and over)
+			var l := list_of("big_end")
+			var k := clampf(1.0 - _next / float(N["every"]), 0.0, 0.99)
+			if not l.is_empty() and t > 0.2:
+				return [l["list"], int(k * mini(5, int(l["n"]))), l["art"]]
+			return pic("big_in", t, "once")
+		return super(side)
 	if st == "hold" and h.art.named("big_1") < 0:
 		var ra := group_art()
 		if walking() and ra != null:

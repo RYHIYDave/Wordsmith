@@ -15,6 +15,7 @@ const BigKit := preload("res://scripts/big_kit.gd")
 ## Every entry, and what it is when MOVE says nothing. [a, b, c, d]: before the first step, and at the first, the second, the third; a number: all the same.
 const DEF := {
 	"name": "", "verb": "", "icon": "",
+	"text": "", "hit": 1.0,  # its card, and its hardest hit as a share of his tap (what the bag says a hit of it does: aimed.gd install)
 	"kind": "charge",  # or "channel"
 	"steps": Aimed.STEPS, "longest": Aimed.LONGEST,
 	"mark": "line",  # the ONE thing on the floor: "line" (from his feet as far as it reaches), "ring" (where it comes down), "" none
@@ -73,9 +74,13 @@ var paid := 0.0
 
 func _init(hero) -> void:
 	h = hero
+	_fresh()
+	setup()
+
+
+func _fresh() -> void:
 	D = DEF.duplicate()
 	D.merge(Aimed.table(get_script()), true)
-	setup()
 
 
 # =====================================================================================================================
@@ -126,7 +131,7 @@ func ended(_broken: bool) -> void:
 	pass
 
 
-## A talent that changes D (asked each time it begins).
+## A talent that changes D (asked each time it begins, D being the table's own again).
 func turned() -> void:
 	pass
 
@@ -318,6 +323,7 @@ func _begin(hold) -> void:
 		h._end_act()
 		h._combo_next = false
 		h._landing = false
+	_fresh()
 	turned()
 	st = "hold"
 	t = 0.0

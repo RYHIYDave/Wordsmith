@@ -1560,7 +1560,10 @@ func killed(m) -> void:
 	if kit != null and kit.has_method("on_kill"):
 		kit.on_kill(m)
 	# (THE SKILL TREES REMADE: Footwork, every kill makes the Lunge ready again at once: game.ts talentKill, readyAgain('leap'))
-	if has("footwork") and cls == "warrior":
+	# (with SWIPE AND HOLD on, a second nearer: big_talents.gd)
+	if Aimed.ON:
+		Roll.BigTalents.killed(self)
+	elif has("footwork") and cls == "warrior":
 		_lunge_cd = 0.0
 	# (THE RANGER'S TREE: Venom, a poisoned enemy that dies bursts in a cloud that poisons those near it: game.ts venomCloud)
 	if has("venom") and m.poison_t > 0.0 and m.poison_dps > 0.0 and wakes != null:

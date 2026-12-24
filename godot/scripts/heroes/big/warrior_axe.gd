@@ -5,7 +5,8 @@
 extends "res://scripts/aimed_move.gd"
 
 const MOVE := {
-	"name": "LEAPING CHOP", "verb": "LEAP AND CHOP", "icon": "leap",
+	"name": "LEAPING CHOP", "verb": "LEAP AND CHOP", "icon": "leap", "hit": 4.2,
+	"text": "Swipe and hold: crouch and aim. Let go: leap 2, 4 or 6 tiles, the longer you held, and split the floor, hitting every enemy within 1.6 tiles for 160%, 260% or 420% of your TAP's damage. A full charge also knocks back and applies Stagger. You cannot be hurt while you leap.",
 	"kind": "charge", "mark": "ring", "reach": [1.2, 2.0, 4.0, 6.0], "r": 1.6, "braced": true,
 	"go": [0.24, 0.28, 0.34, 0.4], "still": 0.3, "safe": true, "mana": 14.0, "cast": "leap",
 	"pics": {"big_in": {"list": 123}, "big_1": {"list": 123, "from": 5, "to": 5}, "big_go": {"list": 39}, "big_end": {"list": 45}},

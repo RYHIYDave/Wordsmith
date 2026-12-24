@@ -6,7 +6,8 @@
 extends "res://scripts/aimed_move.gd"
 
 const MOVE := {
-	"name": "BULL RUSH", "verb": "CHARGE", "icon": "leap",
+	"name": "BULL RUSH", "verb": "CHARGE", "icon": "leap", "hit": 1.5,
+	"text": "Swipe and hold: run head down for up to 5 seconds. Every enemy in your way takes 60% of your TAP's damage and is carried along, up to 7. You turn only in a wide circle. Let go: they are thrown ahead for 150%. Run into a wall: they are crushed for 250% and stunned for 1.2 seconds. Does not carry or stun Bosses.",
 	"kind": "channel", "longest": 5.0, "mark": "line", "reach": 3.5, "turn": 1.7, "still": 0.35, "braced": true, "mana": 14.0, "cast": "leap",
 	"pics": {"big_in": {"list": 124}, "big_on": {"list": 39, "from": 3, "to": 10}, "big_end": {"list": 45}},
 	"sound_in": ["lunge_charge", -6.0],
@@ -89,6 +90,9 @@ func ended(broken: bool) -> void:
 		else:
 			m.throw_from(m.world - on, float(N["throw"]))
 			m.stagger_from(h.world)
+			# (Bulldozer: stunned wherever he stops)
+			if h.has("bulldozer"):
+				m.stun_for(float(h.kit.W["bulldozer"]["stun"]), "", true)
 	if not with.is_empty() or _crashed:
 		h.sfx.play("slam", -3.0)
 		h.kick(5.0 if _crashed else 3.0)

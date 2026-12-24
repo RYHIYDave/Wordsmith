@@ -8,22 +8,27 @@
 extends "res://scripts/aimed_move.gd"
 
 const MOVE := {
-	"name": "LUNGE", "icon": "leap",
+	"name": "LUNGE", "icon": "leap", "hit": 4.0,
+	"text": "Swipe and hold: plant your feet and aim. Let go: drive forward 3, 5 or 7 tiles, the longer you held, through every enemy in your way, for 150%, 250% or 400% of your TAP's damage. A full charge also throws them aside and applies Stagger. You cannot be hurt while you drive.",
 	"kind": "charge", "mark": "line", "reach": [2.0, 3.0, 5.0, 7.0], "braced": true,
 	"go": [0.15, 0.25, 0.25, 0.25], "still": 0.3, "safe": true, "mana": 14.0, "cast": "leap",
 	"group": "aimed-warrior",
 	"pics": {"big_in": {"list": 0}, "big_1": {"list": 1}, "big_go": {"list": 2}, "big_end": {"list": 3}},
 	"sound_in": ["swing", -12.0], "sound_go": ["lunge", -4.0],
 }
-const N := {"dmg": [1.0, 1.5, 2.5, 4.0], "wide": 0.75, "twin": 0.5, "twin_after": 0.12, "echo_after": 0.35, "throw": 1.2}
+const N := {"dmg": [1.0, 1.5, 2.5, 4.0], "wide": 0.75, "twin": 0.5, "twin_after": 0.12, "echo_after": 0.35, "throw": 1.2, "drill": 0.15, "drill_most": 0.6,
+	"slam": 1.5, "slam_r": 1.5}
 
 var hit: Array = []
+## (SKEWER, bigskewer: whom he carries on the blade)
+var skewered = null
 var last_from := Vector2.ZERO
 var last_to := Vector2.ZERO
 
 
 func go(n: int, at: Vector2) -> void:
 	hit = []
+	skewered = null
 	last_from = h.world
 	last_to = at
 	h.sfx.play("dodge", -4.0)
@@ -36,20 +41,37 @@ func going(_dt: float, k: float) -> void:
 	h.world = last_from.lerp(last_to, 1.0 - pow(1.0 - k, 3.0))
 	ghost()
 	for m in along(was, h.world, float(N["wide"]), hit):
-		strike(m, float(N["dmg"][last_step]), hit.size() > 1)
+		# (Drilled Lunge: each it hits makes it hit the next the harder)
+		var drill: float = 1.0 + minf(float(N["drill_most"]), float(N["drill"]) * (hit.size() - 1)) if h.has("drilledleap") else 1.0
+		strike(m, float(N["dmg"][last_step]) * drill, hit.size() > 1)
 		if hit.size() == 1:
 			h._landed_on(2)
 		h.sfx.play("hit", -4.0)
+		if h.has("bigskewer") and skewered == null and not m.dead and not m.boss:
+			skewered = m
+			continue
 		if last_step == 3 and not m.dead and not m.boss:
 			var side := Vector2(-dir.y, dir.x)
 			if (m.world - h.world).dot(side) < 0.0:
 				side = -side
 			m.throw_from(m.world - side, float(N["throw"]))
 			m.stagger_from(h.world)
+	if skewered != null and hittable(skewered):
+		var at: Vector2 = h.world + dir * 0.9
+		skewered.world = at if h.map.open_at(floori(at.x), floori(at.y)) else h.world
 
 
 func landed(n: int) -> void:
 	h.sfx.play("slam", -8.0)
+	if skewered != null and hittable(skewered):
+		var at: Vector2 = skewered.world
+		var m = skewered
+		strike(m, float(N["slam"]))
+		blast(at, float(N["slam_r"]), float(N["slam"]), dir, 2)
+		if not m.dead:
+			m.stagger_from(h.world)
+		h.kick(3.0)
+	skewered = null
 	var a := last_from
 	var b := last_to
 	var r2: Dictionary = h.loadout.r(2)

@@ -1472,6 +1472,8 @@ func _ready() -> void:
 		preload("res://scripts/talents.gd")._b2_tree = {}
 	# (the big moves with the TRY row kept: `--aimed=1`)
 	AimedAll.ON = AimedAll.SWIPE_HOLD_ALL if _arg("aimed") == "" else _arg("aimed") == "1"
+	if AimedAll.SWIPE_HOLD_ALL:
+		AimedAll.install()
 	# (DEFENCE IN EVERY TREE, off till his yes: `--deftal=1` on: talents.gd DEFENCE_TALENTS; the trees read again with it)
 	if _arg("deftal") != "":
 		preload("res://scripts/talents.gd").DEFENCE_TALENTS = _arg("deftal") == "1"
@@ -2513,6 +2515,8 @@ func set_class(c: String, fresh: bool) -> void:
 	# (THE DEMON, a hero of his own: heroes/demon.gd DEMON_HERO, off)
 	if DemonHero.on():
 		DemonHero.install(loot)
+		if preload("res://scripts/aimed.gd").SWIPE_HOLD_ALL:
+			preload("res://scripts/aimed.gd").install()
 	if not Words.data()["classes"].has(c):
 		c = "warrior"
 	if fresh:
@@ -5608,6 +5612,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "bigmoves":
 		await preload("res://scripts/check_big_moves.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "bigtalents":
+		await preload("res://scripts/check_big_talents.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "aimedfilm":
