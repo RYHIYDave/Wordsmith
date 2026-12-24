@@ -55,7 +55,17 @@ Six heroes, floor 20. Today's fight: one fight each hand. The new one: two each 
 
 He never walks, today or anew: in the saddle he turns where he stands and charges (11 tiles a second at its height; the hero runs 4.6), on foot he stands and melds.
 
+## Measured again after "larger and lit" (Wildfire's places all tied together; the rest of his rules as above)
+
+One fight each hand, six heroes: careless, 5 of 6 fell, 13 falls; good, none of 6; his moves hit the good hand 4.6 times a minute (today 4.2); heaviest single blow 29%.
+
+A Ranger and a Mage who keep six tiles off and never dodge, ninety seconds each in the saddle and on foot, used and hit: charge 7 of 11, tusks 0 of 4 (out of reach), stomp 4 of 4, Power 5 of 5, Flame 6 of 6,
+Frost 4 of 4, Lightning 4 of 4, Poison 5 of 5, Eruption 4 of 4, Hailstorm 2 of 2, Thunder 2 of 2, Avalanche 1 of 1, Contagion 2 of 2, Scald 2 of 2, Blight 2 of 2, Fumes 1 of 1, Wildfire 3 of 3, Frostbite 2 of 3.
+The good hand and Wildfire: 0 of 2 (0 of 8 with the rounds before); Blight 0 of 1 (0 of 8).
+
 ## What he weighs
 
-18.8 MB on disk (30 allowed). In memory, the most held in the films' runs, his and his shade's together: 24 to 38 MB (45 allowed); run faster than the clock, without a screen, up to 63 MB, because old
+19.6 MB on disk with his shade painted larger and the heroes' materials he uses (30 allowed). Most of his and his shade's pictures held in the last three films' runs: 34 to 38 MB (45 allowed). The materials'
+own (up to 7.8 MB, all five together) and what his words make (2.7 MB) are not in that figure: with them it can pass 45.
+Before the shade was larger: 18.8 MB on disk (30 allowed). In memory, the most held in the films' runs, his and his shade's together: 24 to 38 MB (45 allowed); run faster than the clock, without a screen, up to 63 MB, because old
 sheets are let go by the real clock. `--what=sides`: 21.7 MB, eight sides in the saddle and on foot, none wrong.
