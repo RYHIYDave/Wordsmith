@@ -285,6 +285,7 @@ export function keyed(rest: Pose, keys: readonly (readonly [number, Pose, Ease?]
   };
 }
 /** A list of the game's: how many pictures, how fast, how long each is held. `one`: the same from every side (a wind). */
-export interface Clip { frames: number; fps: number; hold?: (f: number) => number; draw: (f: number, v: number) => Body; one?: boolean }
+/** (`pic`: a picture painted whole by its own painter, from side `s` of its own, in its own list of colours: eyespawn_picked_art.ts) */
+export interface Clip { frames: number; fps: number; hold?: (f: number) => number; draw: (f: number, v: number) => Body; one?: boolean; pic?: (f: number, s: number) => Shown }
 export { add, clamp, cross, dot, hash, mix3, mul, norm, sub };
 export type { Fr, M, V3 };
