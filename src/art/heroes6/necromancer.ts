@@ -83,9 +83,9 @@ const sq = (v: V3, w: V3, f: V3 = [1, 0, 0]): V3 => norm(sub(v, mul(w, dot(v, w)
 /** A number that is always the same for the same two. */
 export const rnd = (a: number, b = 0): number => { const s = Math.sin(a * 127.1 + b * 311.7 + 74.7) * 43758.5453; return s - Math.floor(s); };
 
-type Frame = [V3, V3, V3];
+export type Frame = [V3, V3, V3];
 /** A frame turned to her left, bowed forward, leaned to her left. */
-function framed(yaw: number, pitch: number, side: number): Frame {
+export function framed(yaw: number, pitch: number, side: number): Frame {
   const f: V3 = [cos(pitch) * cos(yaw), cos(pitch) * sin(yaw), -sin(pitch)];
   const l0: V3 = [-sin(yaw), cos(yaw), 0], u0 = cross(f, l0);
   return [f, add(mul(l0, cos(side)), mul(u0, -sin(side))), add(mul(u0, cos(side)), mul(l0, sin(side)))];
@@ -229,7 +229,7 @@ export function scytheOf(b: Solid7, m: Stuffs, h: { butt: V3; top: V3; way: V3; 
   b.glows.push({ a: mids[0], b: mids[1], r: 5 + 3 * grow, k: 0.42 + 0.1 * grow }, { a: mids[1], b: mids[2], r: 5 + 3 * grow, k: 0.42 + 0.1 * grow });
 }
 
-const ballAt = (pelvis: V3, hips: Frame): V3 => at3(pelvis, hips[0], 3, hips[2], 3);
+export const ballAt = (pelvis: V3, hips: Frame): V3 => at3(pelvis, hips[0], 3, hips[2], 3);
 /** THE SCYTHE AS SHE ROLLS: it goes over with her: the haft bent along her spine, the blade curled on round before her, a hoop with her inside it, and
  * her two hands on it over her shoulders. */
 function hoopOf(b: Solid7, m: Stuffs, c: V3, f: Frame, look: ScytheLook = 'plain'): void {

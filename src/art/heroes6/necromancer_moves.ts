@@ -167,6 +167,8 @@ export const MOVES: Record<string, Move> = {
 
 const FIELDS = Object.keys(REST) as (keyof Pose)[];
 type Curve = { t: number[]; v: number[]; d: number[] };
+/** A BOOK OF MOVES: the keys and the pose they stand on, and how they are read. */
+export function book(MOVES: Record<string, Move>, REST: Pose): { keyed: (name: string, f: number) => Pose; poseOf: (name: string, f: number) => Pose } {
 const curves = new Map<string, Record<string, Curve>>();
 /** (a line through the keys that never goes past them: monotone cubic) */
 function curve(t: number[], v: number[], loop: boolean): Curve {
@@ -177,7 +179,7 @@ function curve(t: number[], v: number[], loop: boolean): Curve {
   return { t, v, d };
 }
 /** Her keyed pose at a picture (any fraction of one). */
-export function keyed(name: string, f: number): Pose {
+function keyed(name: string, f: number): Pose {
   const m = MOVES[name];
   let c = curves.get(name);
   if (!c) {
@@ -217,12 +219,15 @@ function cloth(name: string): Pick<Pose, 'sx' | 'sy' | 'sz' | 'wind' | 'flare'>[
   return c;
 }
 /** HER WHOLE POSE in a picture of a move. */
-export function poseOf(name: string, f: number): Pose {
+function poseOf(name: string, f: number): Pose {
   const p = keyed(name, f), m = MOVES[name];
   if (m.hung) return p;
   const c = cloth(name), i = Math.max(0, Math.min(c.length - 1, f)), a = c[Math.floor(i)], b = c[Math.min(c.length - 1, Math.floor(i) + 1)], k = i - Math.floor(i);
   return { ...p, sx: a.sx + (b.sx - a.sx) * k, sy: a.sy + (b.sy - a.sy) * k, sz: a.sz + (b.sz - a.sz) * k, wind: a.wind + (b.wind - a.wind) * k, flare: a.flare + (b.flare - a.flare) * k };
 }
+return { keyed, poseOf };
+}
+export const { keyed, poseOf } = book(MOVES, REST);
 /** The clock of what drifts under her: once round in a loop, half a turn a second else. */
 export const clock = (name: string, f: number): number => (MOVES[name].loop ? ((f / MOVES[name].n) * (MOVES[name].n > 40 ? 1 : 1)) % 1 : (f / 60) % 1);
 /** HER, in picture `t` seconds into a move. A loop she stands in takes its light from its first picture. */

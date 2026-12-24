@@ -5963,6 +5963,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/film_pages.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "queenfilm":
+		await load("res://scripts/film_queen.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "twelvefilm":
 		await load("res://scripts/film_twelve.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -7077,6 +7081,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE CITY'S FIVE WORDS: check_citywords.gd)
 	if _arg("only") == "citywords":
 		await preload("res://scripts/check_citywords.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE FLOORS HER PAGE STANDS ON, the Necromancer as the queen: --only=queenplate, check_queen_plate.gd)
+	if _arg("only") == "queenplate":
+		await load("res://scripts/check_queen_plate.gd").new().run(self, hero, dir, int(_arg("floor")))
 		get_tree().quit()
 		return
 	# (THE MAGE PAINTED ANEW, today and new on one moment: --only=mageanew, check_mage_anew.gd)
