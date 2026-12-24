@@ -490,7 +490,7 @@ export function paneAt(p: Pose): { at: (u: number, v: number, x?: number) => V3;
   // (square to where her palm pushes, never lying: a shield stands)
   const n = norm([fd[0] * 0.75 + cf[0] * 0.6 + 0.5, fd[1] * 0.55 + cf[1] * 0.4 - 0.12, 0], [1, 0, 0]), lean = clamp(fd[2] * 0.35, -0.22, 0.3) * (1 - g);
   const l = norm(cross([0, 0, 1], n)), up = norm(add([0, 0, 1], mul(n, -lean)));
-  const half = (11.5 + 15.5 * g) * p.pane.s, tall = (34 + 72 * g) * p.pane.s, hold = 0.6, c = add(add(s.handL, mul(n, 4.2 + 9 * Math.min(1, g * 1.8))), mul(l, 6 * Math.min(1, g * 1.8)));
+  const half = (11.5 + 15.5 * g) * p.pane.s, tall = (34 + 72 * g) * p.pane.s, hold = 0.6, c = add(add(s.handL, mul(n, 4.2 + 9 * Math.min(1, g * 3))), mul(l, 6 * Math.min(1, g * 3)));
   const low = Math.max(c[2] - tall * hold, 1.2), foot: V3 = add([c[0], c[1], low], mul(n, 0));
   const deep = 3.2 + 4 * g;
   return { half, tall, n, m: add(foot, mul(up, tall * 0.6)), at: (u, v, x = 0) => add(add(foot, mul(up, v * tall)), add(mul(l, u * half), mul(n, x + deep * p.pane.s * (0.45 - u * u - 0.5 * (v - 0.6) ** 2)))) };

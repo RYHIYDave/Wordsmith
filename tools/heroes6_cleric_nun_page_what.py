@@ -2,7 +2,7 @@
 MAGE, MAGE2, GLAD = 'heroes_anew/mage', 'heroes/mage_moves', 'heroes/gladiator_anew'
 S, R = 'skeleton', 'archer'
 FLOORS = json.load(open(FL + '/floors.json'))   # {"2": [picture, [x, y]], ...}: the place chosen on each floor, the point she stands on
-F2, F4, F18 = FLOORS['2'], FLOORS['4'], FLOORS['18']
+F2, F4, F18 = FLOORS['2'], FLOORS['4'], FLOORS['18']; F2B = [F2[0], [F2[1][0] + 44, F2[1][1] - 14]]
 M, G = 40, 12
 W = 2400
 im = Image.new('RGB', (W, 6000), PAPER); d = ImageDraw.Draw(im)
@@ -36,8 +36,8 @@ y += 94 * 3 + 28
 y = head(y, 'AS BIG AS ON YOUR PHONE', 'floors 2, 4 and 18, between the Mage and the Gladiator')
 w = (W - 2 * M - 2 * G) // 3
 for i, (fl, hit, mg, gl) in enumerate(((F2, 'hit2', (MAGE2, 0, 0, 6), (GLAD, 0, 6, 7)), (F4, 'hit4', (MAGE2, 7, 0, 6), (GLAD, 7, 6, 7)), (F18, 'hit18', (MAGE2, 0, 1, 6), (GLAD, 0, 6, 7)))):
-    who = [((MAGE, 0, 0, 0), -300, 0), ('s_front', -200, 0), ((GLAD, 0, 0, 0), -108, 0), (mg, 20, 0), (hit, 150 if hit != 'hit18' else 165, 0), (gl, 312, 0)]
-    put(scene(fl, (-w // 2, -150, w - w // 2, 90), who, glow=[(205, 10, 40)]), M + i * (w + G), y)
+    who = [((MAGE, 0, 0, 0), -300, 0), ('s_front', -205, 0), ((GLAD, 0, 0, 0), -118, 0), (mg, -10, 0), (hit, 120 if hit != 'hit18' else 135, 0), (gl, 272, 0)]
+    put(scene(fl, (-w // 2, -150, w - w // 2, 90), who, glow=[(175, 10, 40)]), M + i * (w + G), y)
 y += 240 + 30
 
 # (e) what she does
@@ -47,7 +47,7 @@ def three(y, fl, h, up, cells):
         put(times(scene(fl, (-dx, -up, bw - dx, h - up), [(n, 0, 0)], foes, glow), K), M + i * (w3 + G), y); text(M + i * (w3 + G), y + h * K + 6, t, 27)
     return y + h * K + 58
 y = head(y, 'TAP', 'flail, shield, flail')
-y = three(y, F2, 150, 112, [
+y = three(y, F2B, 150, 112, [
     ('t1', 108, 'One: round and across, her whole back in it.', [(100, -26, (S, 2, 3, 8, .3, 20, 24)), (122, 16, (R, 2, 3, 6, .2, 8, 10))], [(70, -10, 46)]),
     ('t2', 100, 'Two: the shield, flat into them.', [(104, 20, (S, 2, 1, 3, .4, 4, 26)), (128, 50 - 24, (S, 2, 3, 6, 0, 0, 20))], [(74, 20, 40)]),
     ('t3', 100, 'Three: over her head, and out straight.', [(112, 34, (R, 2, 3, 7, .4, 10, 30)), (136, -20, (S, 2, 1, 2))], [(90, 28, 46)])])
@@ -66,6 +66,6 @@ put(times(scene(F18, (-170, -118, bw4 - 170, 132), [('g', 0, 0)], gone, [(130, 6
 text(M, y, 'Let go: her whole weight comes down, and what it lit walks on down the hall.', 30, True); y += 60
 y = head(y, 'SWIPE: THE ROLL', 'the shield folds into her hand and snaps open as she rises')
 rw = (W - 2 * M) // 3
-c = scene(F2, (-rw // 2, -72, rw - rw // 2, 34), [('r0', -300, 0), ('r1', -120, 0), ('r2', 70, 0), ('r3', 280, 0)])
+c = scene(F2, (-rw // 2, -72, rw - rw // 2, 34), [('r0', -300, 0), ('r1', -160, 0), ('r2', 40, 0), ('r3', 184, 0)])
 put(times(c, 3), M, y); y += c.height * 3 + 30
 im.crop((0, 0, W, y)).save(OUT, quality=88, subsampling=0); print(OUT, W, y, os.path.getsize(OUT))

@@ -17,7 +17,7 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 6 (the fra
   PASS                  0  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
   PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
   PASS                  0  <= 1     going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames) [standard]
-  PASS               3.75  >= 0.74  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
+  PASS               3.88  >= 0.74  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
   PASS               0.38  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
   PASS                 14  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
   told, not judged: at TOP the weapon is 0.74 of its height behind his chest (away from the target); it is held at TOP 0 frames; in the strike the chest goes 0.65 toward the target; the wind-up is 6 frames

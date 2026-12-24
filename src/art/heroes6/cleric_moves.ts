@@ -221,7 +221,7 @@ const ONE: Key[] = [
   { f: 11, p: { ...L(28, 6, 0, 0, 30, 24), ...Rf(-15, -3, 0, 50, 0, 0), px: 14, py: 0, pz: -9.4, yaw: 72, twist: 42, pitch: 6, bend: 8, side: 4, faceTurn: -10, ...rh(-1, 18, 0), ...lh(-14, 5, -9) }, c: O(100, 74, 30) },
   { f: 13, p: { ...L(28, 6, 0, 0, 32, 26), ...Rf(-14, -2, 0, 48, 4, 4), px: 11, py: -3, pz: -8.6, yaw: 76, twist: 42, pitch: 4, bend: 8, side: 6, faceTurn: -6, ...rh(-5, 15, 2), ...lh(-13, 5, -9) }, c: O(142, 56, 34) },
   // (nothing follows: the ball swings on low behind her and she comes up over her feet)
-  { f: 17, p: { ...L(18, 5, 1.6, 0, 22, 18), ...Rf(-11, -3, 0, 24, -14, -10), px: 4, py: 0, pz: -6, yaw: 24, twist: 12, pitch: 3, bend: 6, faceTurn: 2, ...rh(8, 4, 0), ...lh(8, 6, -9) }, c: O(178, 34, 44), heat: 1.4 },
+  { f: 17, p: { ...L(18, 5, 1.6, 0, 22, 18), ...Rf(-11, -3, 0, 24, -14, -10), px: 4, py: 0, pz: -6, yaw: 24, twist: 12, pitch: 3, bend: 6, faceTurn: 2, ...rh(3, 0, 10), ...lh(8, 6, -9) }, c: O(190, 44, 62), heat: 1.4 },
   { f: 19.5, p: { ...L(9, 3.4), ...Rf(-6, -3, 1, 0), px: 1, pz: -3, yaw: -6, twist: 4, bend: 4, ...rh(5, -8, -3) }, c: O(252, 28, 24), hw: 0.7, heat: 1.4 },
   { ...REST0, f: 22, c: hang(5, -5, LONG, 300) },
 ];
@@ -266,7 +266,7 @@ const WARD: P = { ...L(17, 4, 0, 0, 6, 10), ...Rf(-17, -5, 0, 0, -58, -42), px: 
 const SIDE: V3 = [-0.45, -0.6, 0.66];
 const ward = keyed('hold', 'the back foot planted, the palm thrown forward: the shield she carries grows to twice her height', [
   REST0,
-  { f: 2, p: { ...L(9, 3.5, 3, 0, 8, 10), px: -5, pz: -5, yaw: 24, twist: 14, bend: -3, faceTurn: -20, ...lh(6, 4, 0), ...rh(2, -13, -9) }, c: hang(-20, -14, LONG, -80), flare: 0.3 },
+  { f: 2, p: { ...L(9, 3.5, 3, 0, 8, 10), ...Rf(-13, -4.4, 1.5, 0, -50, -38), px: -5, pz: -5, yaw: 24, twist: 14, bend: -3, faceTurn: -20, ...lh(11, 8, -2), ...rh(2, -13, -9) }, c: hang(-20, -14, LONG, -80), flare: 0.3 },
   { f: 4, p: WARD, c: hang(-48, -8, LONG, -140), h: SIDE, grown: 0.9, flare: 0.8, heat: 1.8 },
   { f: 5, p: { ...WARD, px: -1, pz: -9, pitch: 12 }, c: hang(-40, -8, LONG, -140), h: SIDE, grown: 1.06, flare: 0.4, heat: 1.8 },
   { f: 8, p: WARD, c: hang(-6, -6, LONG, -140), h: SIDE, grown: 1, heat: 1.8 },
