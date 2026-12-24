@@ -1,11 +1,11 @@
 # WHAT THE CANNONEER'S POWDER DOES, painted in the game's dots, one byte a dot, as the attacks' own fire is painted (tools/fire_paint.py on art/attacks-anew-2: torn tongues,
-# no two alike; white only at once; then soot whose edge still glows). To it: black brown smoke that rolls over the fire, the floor's slabs thrown up, and one thin low ring of dust.
+# no two alike; white only at once; then soot whose edge still glows). To it: soot that is torn up out of the fire, the floor's slabs thrown up, and one thin low ring of dust.
 # Every blast is TWO lists: `over` (fire, smoke, slabs), laid where it stands among the figures; `under` (dust, the slabs' shadows), laid on the floor under everybody.
 import math
 import numpy as np
 from PIL import Image, ImageDraw
 HEX = ['#fffbe6', '#ffe98a', '#ffc23a', '#ff8a1e', '#e84a14', '#96221a', '#2c1a26', '#d8481a',    # 1-8 the attacks' fire (blaze): 7 soot, 8 its glowing rim
-       '#140e14', '#241a1e', '#382a2a', '#524040', '#705a50',                                     # 9-13 smoke, black brown, from dark to lit
+       '#0e0b13', '#1a1621', '#2a2533', '#423c4e', '#5e2a22',                                     # 9-13 soot: black to dark violet grey; 13 where the fire lights it from below
        '#c4bcc4', '#8c8494', '#5a5468', '#322c44',                                                # 14-17 a slab: its lit top, its top turned away, its side, its edge
        '#0c0a1a', '#b8a894', '#8a7a70']                                                            # 18 its shadow on the floor, 19-20 dust: the floor is seen through all three
 ALPHA = {18: 110, 19: 105, 20: 88}
@@ -35,10 +35,26 @@ def tongue(X, Y, ox, oy, way, long, wide, bend, warp):
     dx, dy = X - ox, Y - oy; v = (dx * np.cos(way) + dy * np.sin(way)) / max(long, 1); c = -dx * np.sin(way) + dy * np.cos(way)
     k = np.clip(v, 0, 1); half = wide * (1 - k) ** 0.8 * (0.55 + 0.75 * np.exp(-((k - 0.24) / 0.22) ** 2)); f = 1 - np.abs(c - bend * k ** 1.7 + warp * (0.25 + k)) / np.maximum(half, 0.5)
     return np.where((v > 1) | (v < -0.12), -1, f - np.where(v < 0, -v * 6, 0)), k
-def smoke(p, d, cool, X, Y, o):
-    """Smoke `d` deep laid over a picture: five flat tones, lit from the upper left; where it is torn the fire under it is seen."""
-    sh = np.zeros_like(d); sh[o:, o:] = np.clip(d[o:, o:], 0, 2) - np.clip(d[:-o, :-o], -0.2, 2); on = d > 0
-    g = np.clip(np.round(10.8 + sh * 4.2 - cool), 9, 13).astype(np.uint8); e = on.copy(); e[:-1] &= on[1:]; e[:, :-1] &= on[:, 1:]; g[on & ~e] = 9; q = p.copy(); q[on] = g[on]; return q
+def soot(p, X, Y, plumes, lean, cell, run, seed, tear, glow):
+    """Soot laid over a picture, torn as the flames are: `plumes` [(x, y, long, wide, bend, gone)] go up leaning, each to a point; streaks along their way, slits and holes
+    through them, more of them the higher they are. Flat tones, no roundness; warm only on the side that looks down at fire near it."""
+    from scipy import ndimage
+    al, ac = X * math.sin(lean) + Y * math.cos(lean), X * math.cos(lean) - Y * math.sin(lean); w = two(ac / (cell * 2.2) + 40, al / (cell * 2.6) + 40 - run * .5, seed + 9) - .5; ac = ac + w * cell * 2.4
+    a, b, c = two(ac / (cell * .8) + 60, al / (cell * 2.1) + 60 - run, seed + 1), two(ac / (cell * .36) + 60, al / (cell * .95) + 60 - run * 1.3, seed + 2), two(ac / (cell * 1.25) + 60, al / (cell * 2.4) + 60 - run * .8, seed + 3)
+    d = np.full(X.shape, -1.0)
+    for x, y, long, wide, bend, gone in plumes:
+        f, k = tongue(X, Y, x, y, math.pi / 2 - lean, long, wide, bend, (a - .5) * wide * 1.7 + (b - .5) * wide * 1.1 + w * wide); d = np.maximum(d, f - k * (b * .75 + a * .35) - np.clip(1 - k / .34, 0, 1) * (.1 + b * 1.1 + a * .5) - gone * (.35 + a * .9 + b * .5))
+    slit = np.abs(c - .5) < tear * (.55 + b * .8); d = np.where(slit, -1, d); on = crumbs((d > 0).astype(np.uint8), int(cell * 1.6)) > 0
+    # (no round scrap)
+    lab, n = ndimage.label(on)
+    for m, s in enumerate(ndimage.find_objects(lab)):
+        h, wd = s[0].stop - s[0].start, s[1].stop - s[1].start; k = (lab[s] == m + 1).sum()
+        if k > .6 * h * wd and max(h, wd) < 1.7 * min(h, wd) and k < (cell * 4) ** 2: on[s] &= lab[s] != m + 1
+    g = np.full(X.shape, 10, np.uint8); g[(a < .34) & (d > .12)] = 9; g[a + b * .4 > .7] = 11; g[(a + b * .4 > .92) & (d < .6)] = 12
+    fire = crumbs(((p > 0) & (p < 5)).astype(np.uint8), int(cell * cell * .8)) > 0
+    if fire.any() and glow > 0:
+        far, (iy, ix) = ndimage.distance_transform_edt(~fire, return_indices=True); up = Y - Y[iy, ix]; low = (far < glow * (.1 + b * .95)) & (up > -far * .35); g[low & (b > .42)] = 13; g[low & (far < 2.3) & (b > .3)] = 6
+    q = p.copy(); q[on] = g[on]; return q
 def slab(a, under, org, at, size, thick, turn, tip, spin):
     """A flat slab of the floor in the air: its broad face, two sides, an edge; and its shadow on the ground."""
     x, y, z = at; W, H = a.shape[1], a.shape[0]; c, s = math.cos(turn), math.sin(turn); ct, st = math.cos(tip), math.sin(tip); cs, ss = math.cos(spin), math.sin(spin)
@@ -60,7 +76,7 @@ def burst(R, seed=5, last=22, slabs=9, big=6, reach=1.5, high=1.0):
     T = []
     for q in np.linspace(-0.1, np.pi + .1, 9):
         q2 = q + rnd.uniform(-.17, .17); T.append((q2, F * rnd.uniform(.66, 1.14) * (.74 + .4 * np.sin(np.clip(q2, 0, np.pi))), F * rnd.uniform(.15, .27), rnd.uniform(0, .06), rnd.uniform(-.3, .3) * F))
-    P = [(x0 * F + rnd.uniform(-.12, .12) * F, rnd.uniform(.12, .8) * F, F * rnd.uniform(.3, .5), rnd.uniform(.0, .16)) for x0 in np.linspace(-.6, .6, 8)]
+    P = [(x0 * F + rnd.uniform(-.1, .1) * F, rnd.uniform(.05, .5) * F, F * rnd.uniform(.8, 1.45), F * rnd.uniform(.17, .32), rnd.uniform(-.28, .28) * F, rnd.uniform(.0, .16)) for x0 in np.linspace(-.62, .55, 9)]
     L = [(a0 + rnd.uniform(-.25, .25), far * rnd.uniform(.5, 1), (R * .42 + 16) * high * rnd.uniform(.55, 1.15), big * rnd.uniform(.5, 1.05), rnd.uniform(.16, .28), rnd.uniform(0, 6), rnd.uniform(-.6, .6), rnd.uniform(-.5, .5), rnd.uniform(.72, 1)) for a0 in np.linspace(0, 2 * np.pi, slabs, endpoint=False)]
     for i in range(last):
         t = i / 21.0; A = lambda cx, cy, up, s: two(X / cx + 50, (Yd + up) / cy + 50, seed * 13 + s)
@@ -72,15 +88,10 @@ def burst(R, seed=5, last=22, slabs=9, big=6, reach=1.5, high=1.0):
         heat = f * .75 + (.92 if i < 2 else .6) - 1.05 * max(0, t - .07) - R0 / (F * 2.6) + (b - .5) * .25; p = toned(f, heat)
         if i > 1: p[p == 1] = 2
         cold = (p > 0) & (heat < .07); p[cold] = 7; p[cold & (f < .12)] = 8
-        # (the smoke: it comes out of the tips, rolls in over the fire, goes up, and is torn away from its foot)
+        # (the soot: torn up out of the fire, leaning, thinner the higher it is and the longer it lasts)
         if i > 2:
-            d = np.full(X.shape, -1.0); u = t - .12
-            for x0, y0, r, at in P:
-                if u < at: continue
-                v = u - at; rr = r * (.55 + 1.5 * min(v, .38)); d = np.maximum(d, 1 - np.hypot(X - x0 * (1 + .7 * v), (Y - y0 - F * 1.05 * v) * 1.08) / rr)
-            roll = A(cell * 1.15, cell * 1.0, i * F * .05, 5); d = d + (roll - .5) * .9 + (b - .5) * .3 - 1.5 * max(0, t - .4) * (.45 + a) - np.clip((F * 1.5 * max(0, t - .26) - Y) / (F * .8), 0, 1.4)
-            # (its cracks, through which the fire still shows)
-            crack = np.abs(A(cell * 1.5, cell * 1.2, i * F * .06, 6) - .5); d = np.where((crack < .1 * np.clip(1.25 - t * 1.9, 0, 1)) & (p > 0) & (p < 7), -1, d); p = smoke(p, d, max(0, t - .5) * 1.6, X, Y, max(2, int(cell / 3.2)))
+            u = t - .12; pl = [(x0 * (1 + .5 * v) + F * .3 * v, y0 + F * .95 * v, long * (.62 + .6 * min(1, v / .42)), wide * (.42 + .95 * min(1, v / .3)), bend, 1.5 * max(0, t - .4 - at * .6)) for x0, y0, long, wide, bend, at in P for v in [u - at] if v > 0]
+            p = soot(p, X, Y, pl, .26 + .2 * t, cell, i * F * .05 / cell, seed * 7, .085 + .15 * t, F * .15)
         p = crumbs(p, int(10 + F * .35 * (1 + 2 * t))); q = np.zeros_like(p)
         # (one thin ring of dust, low, running out over the floor)
         w = i / 13.0
@@ -107,9 +118,9 @@ def muzzle(dx, dy, k=1.0, seed=2, last=11):
         if i > 1: p[p == 1] = 2
         cold = (p > 0) & (heat < .08); p[cold] = 7; p[cold & (f < .12)] = 8
         if i > 2:
-            d = np.full(X.shape, -1.0)
-            for q, o, rr in ((0, .42, .15), (.15, .62, .13), (1.45, .3, .13), (-1.45, .28, .12)): w = a0 + q; oo = S * o * (.7 + .5 * t) * (f0 if abs(q) < 1 else 1); d = np.maximum(d, 1 - np.hypot(X - math.cos(w) * oo, Y - math.sin(w) * oo - S * .22 * t) / (S * rr * (.7 + .9 * t)))
-            d = d + (a - .5) * 1.0 + (b - .5) * .5 - 1.35 * max(0, t - .3); p = smoke(p, np.where((p > 0) & (p < 5), -1, d), 0, X, Y, 3)
+            pl = []
+            for q, o, k2 in ((0, .5, 1), (.2, .74, .8), (-.2, .3, .8), (1.45, .3, .8), (-1.45, .26, .7)): w = a0 + q; oo = S * o * (.7 + .5 * t) * (f0 if abs(q) < 1 else 1); pl.append((math.cos(w) * oo, math.sin(w) * oo + S * .2 * t, S * .5 * k2 * (.5 + .7 * t), S * .1 * k2, S * .08 * (1 if q > 0 else -1), 1.5 * max(0, t - .4)))
+            p = soot(p, X, Y, pl, .35, cell * .8, i * .5, seed, .05 + .12 * t, S * .1)
         out.append(crumbs(p, 12))
     return out, org
 def near(img, at, rx, ry):
