@@ -76,6 +76,10 @@ func run(main, hero, d: String) -> void:
 		if o != null and is_instance_valid(o) and "visible" in o and o.visible:
 			_shown.append(o)
 	M.get_tree().process_frame.connect(_still)
+	if M._arg("more") == "1":
+		black.visible = false
+		await _more()
+		return
 	var f0 := Engine.get_process_frames()
 	var told := func(s: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, s])
 	h.sfx.told = []
@@ -139,3 +143,61 @@ func run(main, hero, d: String) -> void:
 	print("SOUNDS %s" % JSON.stringify(heard_))
 	black.visible = true
 	M.get_tree().process_frame.disconnect(_still)
+
+
+## `--more=1`: no film but pictures round her, as the game shows them: each of her four scythes standing, gliding and reaping; the roll; the hold; the fall. <dir>/more_<what>.png
+func _near_pic(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img: Image = M.get_viewport().get_texture().get_image()
+	var at: Vector2 = M.get_viewport().get_canvas_transform() * h.position
+	img.get_region(Rect2i(clampi(int(at.x) - 130, 0, img.get_width() - 260), clampi(int(at.y) - 140, 0, img.get_height() - 200), 260, 200)).save_png("%s/more_%s.png" % [dir, name])
+
+
+## (the pictures of a move told by its list: as each place asked for is shown)
+func _as_shown(list_: String, places: Array, name: String, secs := 1.6) -> void:
+	var left := places.duplicate()
+	var t := 0.0
+	while t < secs and not left.is_empty():
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		if str(h.kit._shown[0]) == list_ and int(h.kit._shown[1]) >= int(left[0]):
+			await _near_pic("%s_%02d" % [name, left.pop_front()])
+	print("MORE %s: %d of %d pictures seen" % [name, places.size() - left.size(), places.size()])
+
+
+func _more() -> void:
+	var it: Dictionary = M.loot.gear["mainhand"].duplicate(true)
+	h.world -= Vector2(4.0, -5.0)
+	h._place()
+	for q in [["plain", "Field Scythe", 0], ["spine", "Bone Scythe", 0], ["moon", "Grave Scythe", 0], ["thorn", "Field Scythe", 3]]:
+		var one: Dictionary = it.duplicate(true)
+		one["base"] = q[1]
+		one["rarity"] = q[2]
+		M.loot.gear["mainhand"] = one
+		await _play(1.2)
+		print("MORE %s: worn %s" % [q[0], "plain" if h.art.over == null else h.art.over._group_of])
+		h._turn(side)
+		await _near_pic(q[0] + "_stand")
+		h.auto_dir = Vector2(1, 0)
+		await _play(0.4)
+		await _near_pic(q[0] + "_run")
+		h.auto_dir = Vector2.ZERO
+		await _play(0.5)
+		h._turn(side)
+		h.auto_attack = true
+		await _as_shown("tap1", [9], q[0] + "_tap1")
+		h.auto_attack = false
+		await _play(1.2)
+	M.loot.gear["mainhand"] = it
+	h._turn(side)
+	h.auto_roll = h.world + side * 3.0
+	for i in 8:
+		await M.get_tree().process_frame
+		await M.get_tree().process_frame
+		await _near_pic("roll_%02d" % i)
+	await _play(1.0)
+	h.unhurt = false
+	M.get_tree().process_frame.disconnect(_still)
+	h.life = 1.0
+	h.hurt(1.0e6, true)
+	await _as_shown("fall", [4, 14, 26, 40, 50], "fall", 4.0)
