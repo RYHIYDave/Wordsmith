@@ -16,6 +16,9 @@ var lie := 1.5
 var wide := 1.0
 var _t := 0.0
 var _p: Array = []
+## (where many die at once: past so many heaps at a time each leaves two splinters, gone sooner: never a carpet)
+const MANY := 6
+static var _live := 0
 
 
 func _ready() -> void:
@@ -24,6 +27,11 @@ func _ready() -> void:
 	for i in many:
 		var a := TAU * (i + randf_range(0.15, 0.85)) / many
 		_p.append({"to": Vector2.from_angle(a) * randf_range(0.35, 0.95) * wide, "high": randf_range(12.0, 30.0) * wide, "kind": (i + randi() % 2) % 4 if i > 0 else randi() % 4, "turn": randi_range(2, 6), "from": randi() % 4})
+	_live += 1
+	tree_exiting.connect(func() -> void: _live -= 1)
+	if _live > MANY:
+		_p = _p.slice(0, 2)
+		lie = minf(lie, 0.4)
 
 
 func _process(dt: float) -> void:

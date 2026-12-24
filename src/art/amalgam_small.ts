@@ -208,10 +208,12 @@ const ropesAt = (mv: MobMove, t: number): Ropes | undefined => {
   const L = mv.motion.keys[mv.motion.keys.length - 1].at;
   return mv.ropes?.(mv.motion.loop !== undefined ? ((t % L) + L) % L : t);
 };
-/** THE PICTURES each list is made of (seconds), and how fast the game plays it (lists.json's own paces: `n` pictures of the list, each showing the last painted one). */
-export const SMALL_LISTS: Record<'mite' | 'beast', Record<string, { fps: number; n: number; every: number }>> = {
-  mite: { idle: { fps: 10, n: 12, every: 2 }, walk: { fps: 30, n: 6, every: 1 }, attack: { fps: 30, n: 32, every: 2 }, die: { fps: 20, n: 10, every: 1 }, reel: { fps: 30, n: 10, every: 3 }, form: { fps: 30, n: 16, every: 2 } },
-  beast: { idle: { fps: 10, n: 16, every: 2 }, walk: { fps: 20, n: 8, every: 1 }, attack: { fps: 30, n: 35, every: 2 }, die: { fps: 20, n: 27, every: 2 }, reel: { fps: 30, n: 10, every: 3 }, setOff: { fps: 30, n: 10, every: 3 }, halt: { fps: 30, n: 10, every: 3 }, emerge: { fps: 30, n: 31, every: 2 }, dragged: { fps: 20, n: 8, every: 1 } },
+/** THE PICTURES each list is made of (`at`, each shown till the next), and how fast the game plays it (lists.json's own paces, `n` to a list). */
+const every = (n: number, k: number): number[] => Array.from({ length: Math.ceil(n / k) }, (_, i) => i * k);
+export const SMALL_LISTS: Record<'mite' | 'beast', Record<string, { fps: number; n: number; at: number[] }>> = {
+  // (few where it waits, each one where it strikes)
+  mite: { idle: { fps: 10, n: 12, at: every(12, 3) }, walk: { fps: 30, n: 6, at: every(6, 1) }, attack: { fps: 30, n: 32, at: [0, 3, 12, 13, 14, 17, 21, 25] }, die: { fps: 20, n: 10, at: [0, 1, 2, 3, 4, 5] }, reel: { fps: 30, n: 10, at: [0, 2, 6] }, form: { fps: 30, n: 16, at: [0, 4, 7, 10, 12, 14] } },
+  beast: { idle: { fps: 10, n: 16, at: every(16, 4) }, walk: { fps: 20, n: 8, at: every(8, 1) }, attack: { fps: 30, n: 35, at: [0, 4, 8, 15, 16, 17, 18, 19, 23, 29] }, die: { fps: 20, n: 27, at: [0, 2, 5, 8, 10, 13, 17, 21] }, reel: { fps: 30, n: 10, at: [0, 2] }, setOff: { fps: 30, n: 10, at: [0, 5] }, halt: { fps: 30, n: 10, at: [0, 5] }, emerge: { fps: 30, n: 31, at: [0, 2, 4, 6, 8, 12, 19] }, dragged: { fps: 20, n: 8, at: every(8, 2) } },
 };
 
 /** A BONE MITE: a skull of its maker's on six long finger bones, its tail a finger with a claw. */
