@@ -51,9 +51,9 @@ Where the iron is in the picture the blow lands in (game pixels from her foot, x
 | `cleric_anew-star` | 2558 | 3 | 4.74 MB | big 7.20 MB, fall 1.53 MB, habit 0.65 MB, town 0.50 MB, card 0.07 MB | 1.57 MB | 0.37 MB |
 | `cleric_anew-flanges` | 2558 | 3 | 4.75 MB | big 7.20 MB, fall 1.53 MB, habit 0.66 MB, town 0.50 MB, card 0.07 MB | 1.55 MB | 0.37 MB |
 | `cleric_anew-bones` | 2558 | 3 | 4.72 MB | big 7.15 MB, fall 1.51 MB, habit 0.66 MB, town 0.50 MB, card 0.07 MB | 1.59 MB | 0.37 MB |
-| `cleric_anew_fx` | | 1 | 2.38 MB | | 0.20 MB (json and all) | |
+| `cleric_anew_fx`, `_frost`, `_storm` | | 1 each | 2.38 MB, 1.33 MB, 0.52 MB | | 0.31 MB (all three, json and all) | |
 
-All of it on disk: 8.17 MB.
+All of it on disk: 8.29 MB.
 
 ## In the json, beside what every hero has
 
@@ -98,6 +98,16 @@ with its alpha, not as six_art.gd takes in hers (all or nothing).
 | `crater_floor`, `crater` | 19 | on the floor under the iron in picture 9 of `big_go` (its `tip`, 3.5 game pixels lower), the first under everybody, the second among them. Each picture is shown at its second in `times`, not evenly. |
 | `wall_in`, `wall`, `wall_out` | 2, 6 round, 3 a side | the wall of fire, on the middle of its foot. It stands up 0.1 s after the blow and in the films walks 4.85 tiles in 0.8 s, a third of a tile in front of the crater to begin with. The rules' own way and pace are to be used; the pictures do not care. |
 | `ember` | 12, 15/s | three small fires of four pictures each (large, middle, going out) for the floor the wall has crossed. |
+
+FROST AND STORM have walls of their own; nothing of the fire's is shown for them but `crater_floor`. Two more files of the same kind, each taken in only
+for that element: `cleric_anew_fx_frost.json`, `cleric_anew_fx_storm.json` (inks: that element's only). Their `crater` and their
+`smoke` take the place of the fire's: `smoke` is there a thin line of rime that breaks to splinters, or a white forked thread, laid just as the fire's strip is (none of it is
+older than 0.25 s).
+
+| list | pictures | how |
+|---|---|---|
+| frost: `row0`, `row1` | 8 a side | a row of slabs of ice right across her way, on the middle of its foot. Lay one, then the other, every 0.87 tiles as the blow passes under (six of them in the films, the first 0.9 tiles beyond the crater's middle). Each picture is shown at its second in `times` from then: 0 to 2 it breaks out of the floor, picture 2 stands, from 0.34 s it is splinters. They stay where they came up; what walks is the coming up. |
+| storm: `leg` | 4 legs of 3 | a great leg of lightning, its foot on the point: white (0.05 s), thin (0.03 s), broken (0.02 s), then the next leg further on. Three walk side by side, a third of a step apart, 1.2 to 2 tiles from one another across her way, each a step of 0.6 tiles on every 0.1 s. |
 
 The few coals flung off the iron at a blow are not baked: they are eight to twelve dots flying the way the iron flew (`coalsFlung` in
 `src/art/heroes6/cleric_fx.ts`), and the game has particles of its own.

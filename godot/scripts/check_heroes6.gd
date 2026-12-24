@@ -978,6 +978,11 @@ func _stills() -> void:
 	var c := str(M._arg("cls"))
 	await _at(c)
 	await _fresh()
+	# (--word=frost: with that word before each of his moves)
+	if M._arg("word") != "":
+		for i in 3:
+			h.loadout.front[i][0] = M._arg("word")
+		h.loadout.refresh()
 	h.unhurt = true
 	var out: Array = []
 	var crowd := func(life: float) -> void:
@@ -1562,7 +1567,7 @@ func _tal_cleric() -> void:
 	a = _foe(Vector2(1.8, 0), 1.0)
 	a.set_alight(0.01, 3.0)
 	h.life = h.max_life * 0.5
-	await _tap(a.world, 0.2)
+	await _tap(a.world, 0.6)
 	_t("clwarm", h.life >= h.max_life * 0.519, "%.1f%% of her life" % ((h.life / h.max_life - 0.5) * 100))
 	await _with("clmartyr")
 	h.life = h.max_life * 0.3

@@ -6,6 +6,9 @@ extends "res://scripts/heroes/six_look.gd"
 ## small fires it leaves; each in the colour of her word.
 var D := {}
 var _sheets := {}
+## (frost and storm have pieces of their own, in files of their own: cleric_anew_fx_frost, _storm; the rest is the fire's in their colours)
+var _files := {}
+var _rows: Array = []
 var _embers: Array = []
 var _iron: Array = []
 var _splinters := -1.0
@@ -15,36 +18,48 @@ var _walls := {}
 
 func _ready() -> void:
 	super()
-	var p := "res://assets/heroes/cleric_anew_fx.json"
-	if FileAccess.file_exists(p):
-		D = JSON.parse_string(FileAccess.get_file_as_string(p))
+	for q in ["", "frost", "storm"]:
+		var p := "res://assets/heroes/cleric_anew_fx%s.json" % ("_" + q if q != "" else "")
+		if FileAccess.file_exists(p):
+			_files[q] = JSON.parse_string(FileAccess.get_file_as_string(p))
+	D = _files.get("", {})
 
 
 func mine() -> bool:
 	return kit.own() and not D.is_empty()
 
 
-## The sheet in the colours of `el`, once made kept.
-func sheet(el: String) -> Texture2D:
-	if not _sheets.has(el):
-		var img: Image = (load("res://assets/heroes/" + str(D["sheet"])) as Texture2D).get_image()
+## Whose file list `n_` is taken from now.
+func src(n_: String) -> String:
+	var el: String = kit.fire_of()
+	return el if _files.has(el) and _files[el]["lists"].has(n_) else ""
+
+
+## That file's sheet in the colours of her element, once made kept.
+func sheet(from_file := "") -> Texture2D:
+	var el: String = kit.fire_of()
+	var key := from_file + " " + el
+	if not _sheets.has(key):
+		var F: Dictionary = _files[from_file]
+		var img: Image = (load("res://assets/heroes/" + str(F["sheet"])) as Texture2D).get_image()
 		if img.is_compressed():
 			img.decompress()
 		img.convert(Image.FORMAT_L8)
 		var cols_ := PackedInt32Array()
-		for q in D["inks"][el]:
+		for q in F["inks"][el]:
 			cols_.append(Color.html(str(q)).to_abgr32())
 		var from := img.get_data()
 		var to := PackedInt32Array()
 		to.resize(from.size())
 		for i in from.size():
 			to[i] = cols_[from[i]]
-		_sheets[el] = ImageTexture.create_from_image(Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, to.to_byte_array()))
-	return _sheets[el]
+		_sheets[key] = ImageTexture.create_from_image(Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, to.to_byte_array()))
+	return _sheets[key]
 
 
+## The picture of list `n_` at `t` seconds: [x, y, w, h, ax, ay, whose file]; [] past its end.
 func fx_pic(n_: String, t: float, side := 0) -> Array:
-	var L: Dictionary = D["lists"][n_]
+	var L: Dictionary = _files[src(n_)]["lists"][n_]
 	var i := 0
 	if L.has("times"):
 		i = -1
@@ -60,19 +75,24 @@ func fx_pic(n_: String, t: float, side := 0) -> Array:
 			if not L.has("loop"):
 				return []
 			i = i % int(L["n"])
-	return L["frames"][mini(side, int(L["sides"]) - 1)][i]
+	return nth(n_, side, mini(i, int(L["n"]) - 1))
+
+
+func nth(n_: String, side: int, i: int) -> Array:
+	var L: Dictionary = _files[src(n_)]["lists"][n_]
+	return (L["frames"][mini(side, int(L["sides"]) - 1)][i] as Array) + [src(n_)]
 
 
 func put(c: CanvasItem, f: Array, o: Vector2, big := 1.0, tint := Color.WHITE) -> void:
 	if not f.is_empty():
-		c.draw_texture_rect_region(sheet(kit.fire_of()), Rect2(o - Vector2(f[4], f[5]) * big, Vector2(f[2], f[3]) * big), Rect2(f[0], f[1], f[2], f[3]), tint)
+		c.draw_texture_rect_region(sheet(f[6]), Rect2(o - Vector2(f[4], f[5]) * big, Vector2(f[2], f[3]) * big), Rect2(f[0], f[1], f[2], f[3]), tint)
 
 
 func put_stand(key: String, f: Array, p: Vector2, big := 1.0) -> void:
 	if f.is_empty():
 		return
 	var t := AtlasTexture.new()
-	t.atlas = sheet(kit.fire_of())
+	t.atlas = sheet(f[6])
 	t.region = Rect2(f[0], f[1], f[2], f[3])
 	stand(key, {"tex": t, "offset": -Vector2(f[4], f[5]), "scale": 1.0}, p, 0.0, Color.WHITE, big)
 
@@ -104,6 +124,22 @@ func stands_now(dt: float) -> void:
 		var p := Vector2(w["x"], w["y"])
 		var side := side_of(w["dir"])
 		var t: float = w["seen"]
+		# (frost: a row of ice breaks up out of the floor every 0.87 tiles of its way and stays; storm: three legs of lightning walk side by side)
+		if kit.fire_of() == "frost" and _files.has("frost"):
+			w["row"] = float(w.get("row", 0.87)) + float(kit.N["wave"][2]) * dt
+			if float(w["row"]) >= 0.87:
+				w["row"] = float(w["row"]) - 0.87
+				w["odd"] = 1 - int(w.get("odd", 0))
+				_rows.append({"at": p, "t": 0.0, "side": side, "n": "row%d" % w["odd"], "id": randi()})
+			continue
+		if kit.fire_of() == "storm" and _files.has("storm"):
+			for leg in 3:
+				var tt := t + leg * 0.033
+				var in_: float = fmod(tt, 0.1)
+				var way: Vector2 = w["dir"]
+				var o := p - way * float(kit.N["wave"][2]) * in_ + way.orthogonal() * (leg - 1) * 1.4
+				put_stand("leg%d_%d" % [i, leg], nth("leg", 0, ((int(tt / 0.1) + leg) % 4) * 3 + (0 if in_ < 0.05 else (1 if in_ < 0.08 else 2))), o)
+			continue
 		var f := fx_pic("wall_in", t, side)
 		if f.is_empty():
 			f = fx_pic("wall", t, side)
@@ -112,6 +148,10 @@ func stands_now(dt: float) -> void:
 		put_stand("wall%d" % i, f, p)
 		if int(t / 0.09) != int((t - dt) / 0.09):
 			_embers.append({"at": p + Vector2(randf_range(-0.5, 0.5), randf_range(-0.5, 0.5)), "t": 0.0, "off": randf()})
+	for q in _rows:
+		q["t"] = float(q["t"]) + dt
+		put_stand("row%d" % q["id"], fx_pic(q["n"], q["t"], q["side"]), q["at"])
+	_rows = _rows.filter(func(q): return float(q["t"]) < 1.5)
 	for q in _embers:
 		q["t"] = float(q["t"]) + dt
 	_embers = _embers.filter(func(q): return float(q["t"]) < 1.3)
@@ -143,7 +183,7 @@ func told(e: Dictionary, fx) -> void:
 				# (from where her iron came down the fire runs along the floor to where the ground breaks)
 				var from: Vector2 = kit.h.world + (kit.h.face as Vector2) * 1.9
 				var to := Vector2(e["x"], e["y"])
-				for i in int(from.distance_to(to) / 0.45):
+				for i in (int(from.distance_to(to) / 0.45) if kit.fire_of() in ["ember", "light"] else 0):
 					_embers.append({"at": from.move_toward(to, i * 0.45), "t": 0.1 * randf(), "off": randf()})
 				_crater = {"at": Vector2(e["x"], e["y"]), "t": 0.0, "big": maxf(1.0, float(e["r"]) / 1.8)}
 		return
@@ -178,8 +218,8 @@ func _ribbon(c: CanvasItem) -> void:
 	# (the fire's own ribbon, laid along where the iron has been: its newest end at the iron)
 	if _iron.size() < 2:
 		return
-	var L: Array = D["lists"]["smoke"]["frames"][0][0]
-	var tex := sheet(kit.fire_of())
+	var L: Array = nth("smoke", 0, 0)
+	var tex := sheet(L[6])
 	var size := Vector2(tex.get_width(), tex.get_height())
 	# (rounded between two pictures, six pieces to a step: at thirty a second the iron goes far in one)
 	var way: Array = []
@@ -226,7 +266,7 @@ func _ward_on(c: CanvasItem) -> void:
 	if kit.warding():
 		var t: float = kit.channel["t"]
 		var i := mini(2, int(t * 30.0)) if _crack <= 0.0 else clampi(3 + int(_crack * 5.0), 3, 7)
-		put(c, D["lists"]["ward"]["frames"][h._side][i], o, 1.0, Color(1.0 + _hit, 1.0 + _hit, 1.0 + _hit))
+		put(c, nth("ward", h._side, i), o, 1.0, Color(1.0 + _hit, 1.0 + _hit, 1.0 + _hit))
 	elif _splinters >= 0.0:
 		put(c, fx_pic("splinters", _splinters, h._side), o)
 
@@ -240,10 +280,9 @@ func floor_things() -> void:
 	if mine():
 		if not _crater.is_empty():
 			put(self, fx_pic("crater_floor", _crater["t"]), at(_crater["at"]), float(_crater["big"]))
-		var E: Dictionary = D["lists"]["ember"]
 		for q in _embers:
 			var third := clampi(int(float(q["t"]) / 0.45), 0, 2)
-			put(self, E["frames"][0][third * 4 + int((_t + float(q["off"])) * 15.0) % 4], at(q["at"]))
+			put(self, nth("ember", 0, third * 4 + int((_t + float(q["off"])) * 15.0) % 4), at(q["at"]))
 		if _far_side():
 			_ward_on(self)
 	for g in kit.ashes:
