@@ -5,6 +5,7 @@ import * as A from './solid/world';
 import type { RGB, Stuff } from './solid/world';
 import { box, capsule, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
+import { leanDark } from './lean';
 import { CLOTH, EARTH, FIR, GLOW, ICE as SLATE, IRON, O, PAVE, SNOW as PALE, STONE, STUFFS as YARD, WOOD, alive, at, dim, glow, lamp } from './yard_kit';
 
 export const PLASTER = 10, TILE = 11, SLATE_ROOF = 7;
@@ -21,6 +22,8 @@ CITY[EARTH] = { warm: true, tones: all([[18, 16, 42], [26, 24, 58], [37, 34, 76]
 export type House = { roof?: number; seed?: number; lit?: number; chimney?: number; dormers?: number; shut?: boolean };
 /** Windows that a story opens and shuts, by house (its seed), side, storey and bay (`seed * 1000 + (toward +x ? 500 : 0) + storey * 50 + bay`): 0 shuttered, 1 the leaves half back, 2 open, dark, 3 a lamp behind it. */
 export const SHUTTERS = new Map<number, number>();
+/** Bays of a ground floor that have neither window nor door (the same keys, storey 0); and who leans on a front that looks toward +x: [the front's x, his y]. */
+export const BARE = new Set<number>(), LEANS: [number, number][] = [];
 const FIRST = 1.5, NEXT = 1.3, JETTY = 0.12, PITCH = 0.92;
 /** A house of the city: from (x0, y0) to (x1, y1), its foot at `g`, so many storeys, its ridge along 'x' or 'y'. The eye sees its sides toward +x and +y. */
 export function timber(x0: number, y0: number, x1: number, y1: number, g: number, storeys: number, ridge: 'x' | 'y', o: House = {}): void {
@@ -33,7 +36,7 @@ export function timber(x0: number, y0: number, x1: number, y1: number, g: number
     const n = level(z), k = n * JETTY, da = a - rx - k, db = b - ry - k; ON.x = da > db; ON.n = n;
     const u = ON.x ? b : a, L = (ON.x ? ry : rx) + k, c = mx(1, Math.round((2 * L) / 0.92)); ON.w = (2 * L) / c; ON.i = mn(c - 1, mx(0, Math.floor((u + L) / ON.w))); ON.q = u + L - (ON.i + 0.5) * ON.w; ON.zz = z - foot(n); ON.H = n ? NEXT : FIRST; ON.e = mn(u + L, L - u); return ON;
   };
-  const kindOf = (p: On): number => { const r = h2(seed + p.i * 7 + (p.x ? 50 : 0), p.n * 13, 121); return p.n === 0 ? (r > 0.72 ? 2 : r > 0.25 ? 1 : 0) : r > 0.3 ? 1 : 0; }; // (0 bare, 1 a window, 2 a door)
+  const kindOf = (p: On): number => { if (!p.n && BARE.has(seed * 1000 + (p.x ? 500 : 0) + p.i)) return 0; const r = h2(seed + p.i * 7 + (p.x ? 50 : 0), p.n * 13, 121); return p.n === 0 ? (r > 0.72 ? 2 : r > 0.25 ? 1 : 0) : r > 0.3 ? 1 : 0; }; // (0 bare, 1 a window, 2 a door)
   const isLit = (p: On): boolean => !o.shut && h2(seed + p.i * 11 + (p.x ? 70 : 0), p.n * 5 + 2, 122) < (o.lit ?? 0.42);
   const gable = (a: number, b: number): number => half - ab(ridge === 'x' ? b : a);
   put((a, b, z) => {
@@ -41,6 +44,10 @@ export function timber(x0: number, y0: number, x1: number, y1: number, g: number
     for (let n = 0; n < storeys; n++) { const k = n * JETTY, top = n === storeys - 1 ? eaves + mx(0, gable(a, b)) * PITCH - 0.05 : foot(n + 1); d = mn(d, mx(ab(a) - rx - k, ab(b) - ry - k, (z - top) * (n === storeys - 1 && z > eaves ? 0.73 : 1), foot(n) - (n ? 0.02 : 0.8) - z)); }
     return d;
   }, (a, b, z) => (level(z) ? PLASTER : z < 0.32 ? PALE : STONE), R + 0.1, peak, { z0: -0.7, ry: R + 0.1, v: (a, b, z) => {
+    let dark = 0; if (LEANS.length && z < 2 && a > rx - 0.05) for (const [lx, ly] of LEANS) if (ab(x1 - lx) < 0.1) { const u = b + Y - ly; dark += leanDark(u, z) - 1.3 * mn(1, mx(0, (1.75 - ab(u)) / 0.35)); }
+    return front(a, b, z) + dark;
+  } });
+  function front(a: number, b: number, z: number): number {
     const p = on(a, b, z), T = z > eaves; let v = 0;
     if (T) {
       // (the gable: one post up its middle, two slanting, a little window that burns or not)
@@ -65,7 +72,7 @@ export function timber(x0: number, y0: number, x1: number, y1: number, g: number
     if (post || rail || brace) return (S.m = WOOD), p.zz > p.H - 0.09 ? -0.9 : 0.1;
     v = (noise(a * 2.6 + b * 2.6, z * 2.6, 6) - 0.5) * 1.0 - (p.zz > p.H - 0.24 ? 0.6 : 0);
     return v + (h2(p.i + p.n * 9, seed, 126) - 0.5) * 0.4;
-  } });
+  }
   function pane(p: On, z0: number, z1: number, w: number, lit: boolean): number {
     const aq = ab(p.q), e = mn(w - aq, p.zz - z0, z1 - p.zz);
     if (e < 0.04) return (S.m = WOOD), p.zz - z0 < 0.04 ? 1.2 : 0.2;

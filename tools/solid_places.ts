@@ -57,6 +57,7 @@ import { CITY_DEEP } from '../src/art/garden_deep';
 import { MIST as TOWN_MIST, layTown } from '../src/art/town_anew';
 import { TOWN_DEEP } from '../src/art/town_deep';
 import { layCamp } from '../src/art/camp_anew';
+import { layRim } from '../src/art/rim_anew';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | UnderMover | FaceMover | GALLERY.Mover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number; /** (every colour as it is where a light of its own shape falls on what is baked in the shade: solid_place.gd `beam`) */ beam?: () => RGB[]; sea?: Sea;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
@@ -231,6 +232,11 @@ export const PLACES: Record<string, Place> = {
   camp: {
     out: 'godot/assets/camp_anew', layings: ['campclear'], deep: TOWN_DEEP, mist: TOWN_MIST, widest: 2048,
     lay: (_name, step = 0) => layCamp(read('godot/assets/campclear/layout.json') as Layout, step),
+  },
+  // (the Shaft's Rim: a round floor in a hole; what lies round it and under it is its grounds')
+  rim: {
+    out: 'godot/assets/rim_anew', layings: ['rim'], deep: TOWN_DEEP, mist: TOWN_MIST, widest: 2048,
+    lay: (_name, step = 0) => layRim(read('godot/assets/rim/layout.json') as Layout, step),
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */

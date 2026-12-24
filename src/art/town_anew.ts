@@ -7,6 +7,7 @@
 import * as A from './solid/world';
 import type { Layout, Opening, RGB, Skin, Stuff } from './solid/world';
 import { box, h2, noise, oct } from './solid/shapes';
+import { leanDark, leanFloor } from './lean';
 import { WARM, yardAt } from './town_grounds';
 import { closeWalls } from './solid/corners';
 import type { Tiles } from './solid/corners';
@@ -113,6 +114,7 @@ function floorSkin(px: number, py: number): void {
   // (snow blown in under the gate and through the window, melting)
   const sn = Math.hypot((px - 14.5) / 1.7, (py - 6) / 0.42) + (noise(px * 3, py * 5, 41) - 0.5) * 0.7;
   if (sn < 0.8) (S.m = SNOW), (S.v = 1.7);
+  S.v += leanFloor(px - 6, py - 7.5); // (the stranger's feet, at the wall's: lean.ts)
 }
 /** DRESSED STONE: courses eleven dots high, blocks of half a tile to a tile. */
 export function course(u: number, z: number, left: boolean): number {
@@ -131,6 +133,7 @@ export function stoneSkin(px: number, py: number, pz: number, u: number, _nx: nu
   if (Number.isNaN(u)) { S.v = (noise(px * 3 + pz * 2, py * 3 - pz * 2, 19) - 0.5) * 0.5; return; }
   S.v = course(what === 3 ? px + py : u, pz, ny > 0.5);
   if (what !== 2) return;
+  if (px < 6.1 && py < 9) S.v += leanDark(py - 7.5, pz);
   // (soot over the braziers and the forge; damp in the corner)
   const damp = noise(u * 2.6, 3.3, 16) * 0.75 + noise(u * 8, pz * 0.4, 17) * 0.25;
   if (damp > 0.68) S.v -= 0.5;
