@@ -249,11 +249,11 @@ static func dress(node: CanvasItem, tex: Texture2D) -> void:
 
 
 ## `node` laid over the figure `sp` shows. A figure whose sheet is a byte a dot and whose colours stand in its own material
-## (dunefolk/ink.gd "figure", the list's first colour clear: the salt flat's, the cult anew) is read through that list: without it
+## (dunefolk/ink.gd "figure", act1/dead2.gd "dead2"; the list's first colour clear: the salt flat's, the cult and the prison's dead anew) is read through that list: without it
 ## the whole box of the picture takes the colour.
 static func wear_like(node: Sprite2D, sp: Sprite2D) -> void:
 	var M: ShaderMaterial = sp.material as ShaderMaterial
-	if M == null or sp.texture == null or not M.has_meta("figure"):
+	if M == null or sp.texture == null or not (M.has_meta("figure") or M.has_meta("dead2")):
 		wear(node, sp.texture)
 		return
 	var l: Texture2D = M.get_shader_parameter("pal")
