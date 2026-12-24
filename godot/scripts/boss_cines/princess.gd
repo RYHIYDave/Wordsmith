@@ -20,6 +20,8 @@ const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const T := preload("res://scripts/princess_entrance_times.gd")
 const DIR := "res://assets/monsters"
+## (SHE PAINTED ANEW, off: the same scene with the new figure in it: princess_anew.gd)
+const PrincessAnew := preload("res://scripts/princess_anew.gd")
 const OVER := T.LONG
 
 const ENTRANCE := {
@@ -72,6 +74,11 @@ const ENTRANCE := {
 		{"t": T.COVER + 1.2, "do": "own", "fn": "low", "name": "swan_aggro", "db": -12.0, "pitch": 0.7},
 	],
 }
+
+
+## (HER FIGHT ANEW on: another entrance altogether, princess_swan_cine.gd: boss_cine.gd file_of)
+static func instead() -> String:
+	return "res://scripts/princess_swan_cine.gd" if PRINCESS_INTRO and PrincessAnew.PRINCESS_ANEW and PrincessAnew.PRINCESS_FIGHT else ""
 
 
 static func scene_of(m):
@@ -129,6 +136,16 @@ static func _e(a: float, b: float, t: float) -> float:
 
 ## THE CAMERA: the lawn, the white heaps all round; in on her as she bites the thread, as near as holds her whole and him whole; back for the wings.
 static func cam(c, V: Vector2) -> Dictionary:
+	var out := _cam(c, V)
+	# (SHE PAINTED ANEW is a quarter taller, and hangs higher in the air: the eye a little higher and further off)
+	if PrincessAnew.PRINCESS_ANEW and scene_of(c.m) != null:
+		var up := _e(T.RISE, T.SHAKE + 0.1, c.t)
+		out["at"] = Vector2(out["at"]) + Vector2(0, lerpf(-4.0, -12.0, up))
+		out["zoom"] = float(out["zoom"]) * lerpf(1.0, 0.77, up * (1.0 - _e(T.FALL, T.COVER, c.t)) + 0.35 * _e(T.FALL, T.COVER, c.t))
+	return out
+
+
+static func _cam(c, V: Vector2) -> Dictionary:
 	var sc = scene_of(c.m)
 	var t: float = c.t
 	if sc == null:
@@ -196,13 +213,17 @@ class Scene extends Node:
 	var _near := false
 
 	static func file(key: String) -> String:
-		return "%s/princess_entrance_%s.json" % [DIR, key]
+		return "%s/%s.json" % [DIR, fig_name(key)]
+
+	## (she herself, what she sits on and the nettles are the new figure's own; the swans, the wings and the feathers the scene's)
+	static func fig_name(key: String) -> String:
+		return ("princess_anew_entrance_" if PrincessAnew.PRINCESS_ANEW and (key == "far" or key == "near") else "princess_entrance_") + key
 
 	## One of the four figures, read when first wanted (its sheets asked for ahead: _ask).
 	func fig(key: String):
 		if not figs.has(key):
 			data[key] = JSON.parse_string(FileAccess.get_file_as_string(file(key)))
-			figs[key] = BakedFigure.new(DIR, "princess_entrance_" + key, data[key]["info"])
+			figs[key] = BakedFigure.new(DIR, fig_name(key), data[key]["info"])
 		return figs[key]
 
 	## Its sheets read off the game's thread; true once they are in hand.
@@ -300,11 +321,21 @@ class Scene extends Node:
 		if s.get_meta("tag", "") != tag:
 			var f := pic(key, name, i)
 			s.set_meta("tag", tag)
+			if PrincessAnew.PRINCESS_ANEW and (key == "far" or key == "near"):
+				s.material = ink_of(key)
 			s.set_meta("base", f["offset"])
 			s.set_meta("size", f["scale"])
 			Ink.wear(s, f["tex"])
 			s.scale = Vector2.ONE * float(f["scale"])
 		s.offset = Vector2(s.get_meta("base")) - Vector2(0, lift / float(s.get_meta("size")))
+
+	var _inks := {}
+
+	## (the new figure's pictures are places in a list of colours: one look-up for all that is still)
+	func ink_of(key: String) -> ShaderMaterial:
+		if not _inks.has(key):
+			_inks[key] = PrincessAnew.ink(fig_name(key))
+		return _inks[key]
 
 	func _e(a: float, b: float, t: float) -> float:
 		var v := clampf((t - a) / (b - a), 0.0, 1.0)
@@ -336,7 +367,8 @@ class Scene extends Node:
 			_still_now()
 		_her_own(t)
 		_ticks(t, far_off)
-		m._sprite.self_modulate = Color(1.3, 1.3, 1.34) if t < T.NEAR_FROM else Color(1.14, 1.12, 1.14).lerp(Color.WHITE, _e(T.COVER, OVER, t))
+		# (the new figure is painted for this light already)
+		m._sprite.self_modulate = Color(0.94, 0.96, 1.04).lerp(Color.WHITE, _e(T.COVER, OVER, t)) if PrincessAnew.PRINCESS_ANEW else Color(1.3, 1.3, 1.34) if t < T.NEAR_FROM else Color(1.14, 1.12, 1.14).lerp(Color.WHITE, _e(T.COVER, OVER, t))
 		var moon := _e(T.SHAKE + 0.3, T.HOLD, t) * (1.0 - 0.5 * _e(T.LOWER, T.LOWER + 0.3, t)) * (1.0 - _e(T.HUSH, T.HUSH + 0.5, t))
 		_halo.modulate = Color(moon, moon, moon)
 		_swans_step(t)

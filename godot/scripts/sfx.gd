@@ -244,7 +244,41 @@ func _of_crowd(name: String) -> float:
 var told = null
 
 
+## A FIGHT'S OWN MIX, one table for whichever new fight is on: laid by its boss as he begins and taken away after him (headsman_fight.gd MIX, act2/crier_fight.gd
+## UNDER, act2/ph_hall.gd OTHERS): a sound's name -> [another's in its place, or "" its own; decibels more; heard once only; nothing of it above so many Hz; at just these decibels, whatever was asked; not again within so many seconds], or null: not heard. A name that
+## ends in "_" is all whose names begin so. Empty, everything as ever. (The hero's steps under the Stag and the Chained One: fight_mix.gd.)
+var mix := {}:
+	set(v):
+		mix = v
+		mix_till = INF
+## (till when by `_clock` it holds, for a fight that says it again as it goes: flesh_fight_rules.gd soften)
+var mix_till := INF
+var _mix_last := {}
+
+
 func play(name: String, volume_db := 0.0) -> void:
+	var dull := 0
+	if not mix.is_empty() and _clock < mix_till:
+		var key := name if mix.has(name) else name.get_slice("_", 0) + "_"
+		if mix.has(key):
+			var q = mix[key]
+			if q == null:
+				return
+			if q.size() > 2 and q[2]:
+				mix[key] = null
+			volume_db = float(q[1]) if q.size() > 4 and q[4] else volume_db + float(q[1])
+			dull = int(q[3]) if q.size() > 3 else 0
+			if q.size() > 5:
+				if _clock - float(_mix_last.get(key, -1e9)) < float(q[5]):
+					return
+				_mix_last[key] = _clock
+			if q[0] != "" and not _takes_of(q[0]).is_empty():
+				name = q[0]
+		# ("*": all but the one named so much softer, for a moment: princess_flock_fx.gd ends)
+		if mix.has("*") and not name.begins_with(mix["*"][0]):
+			volume_db += float(mix["*"][1])
+			if mix["*"].size() > 2:
+				dull = int(mix["*"][2]) if dull == 0 else mini(dull, int(mix["*"][2]))
 	asked += 1
 	var takes: Array = _takes_of(name)
 	if takes.is_empty():
@@ -265,6 +299,8 @@ func play(name: String, volume_db := 0.0) -> void:
 	last_pitch = 1.0 + randf_range(-PITCH_SPREAD, PITCH_SPREAD) if spread_on() else 1.0
 	p.pitch_scale = last_pitch
 	p.bus = _dull_bus() if CROWD_BLOWS and name in DULL else &"Effects"
+	if dull > 0:
+		p.bus = _dull(dull)
 	p.play()
 	heard.append([name, p.stream.resource_path.get_file()])
 	if told != null:
@@ -272,6 +308,22 @@ func play(name: String, volume_db := 0.0) -> void:
 	if heard.size() > 80:
 		heard.pop_front()
 	played[name] = int(played.get(name, 0)) + 1
+
+
+## (a bus that lets nothing above `hz` through, on to the Effects; made when first asked for)
+static func _dull(hz: int) -> StringName:
+	if hz <= 0:
+		return &"Effects"
+	var name := StringName("Dull%d" % hz)
+	if AudioServer.get_bus_index(name) < 0:
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, name)
+		AudioServer.set_bus_send(i, &"Effects")
+		var f := AudioEffectLowPassFilter.new()
+		f.cutoff_hz = float(hz)
+		AudioServer.add_bus_effect(i, f)
+	return name
 
 
 ## One of its takes; where it has three or more, not the one `key` played last (engine/audio.ts playTake).
@@ -301,6 +353,12 @@ var last_cry: Array = []
 var passed_over := 0
 var heard: Array = []
 ## (for the checks: how many times each sound has played)
+## (for a check: WS_HEARD=1 writes what was heard, and how often, as the run ends)
+func _exit_tree() -> void:
+	if OS.has_environment("WS_HEARD"):
+		print("HEARD " + JSON.stringify(played))
+
+
 var played := {}
 
 

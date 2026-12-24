@@ -40,7 +40,8 @@ const MOVES: ReadonlyArray<readonly [string, number]> = [['idle', S.WAIT_LONG], 
 const none = (faults: string[]): void => assert.equal(faults.length, 0, `${faults.length}: ${faults.slice(0, 10).join('; ')}`);
 
 test('1. nothing of the game imports it', () => {
-  const users = fs.readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.ts') && !/chained_(scene|pillars)\.ts$/.test(f) && /from ['"][^'"]*chained_(scene|pillars)['"]/.test(fs.readFileSync(`src/${f}`, 'utf8')));
+  // (the Chained One painted anew plays this scene, art/chained_anew_entrance.ts: baked by tools/chained_anew_entrance_bake.ts, and itself used by nothing of the game: action_f3_chained.test.ts)
+  const users = fs.readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.ts') && !/chained_(scene|pillars|anew_entrance)\.ts$/.test(f) && /from ['"][^'"]*chained_(scene|pillars)['"]/.test(fs.readFileSync(`src/${f}`, 'utf8')));
   assert.equal(users.join(' '), '');
 });
 

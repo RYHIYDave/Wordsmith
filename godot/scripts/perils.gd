@@ -10,11 +10,12 @@
 ##         of a row is struck, a cell is safe; then the bars stand 1.5 s as a cage the hero cannot walk through.
 extends Node2D
 
+const Anew := preload("res://scripts/anew.gd")
 const Ink := preload("res://scripts/ink.gd")
-
 const CultAnew := preload("res://scripts/cult_anew.gd")
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Iso := preload("res://scripts/iso.gd")
+const TurnkeyLock := preload("res://scripts/turnkey_lock.gd")
 const Facings := preload("res://scripts/facings.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const MM := preload("res://scripts/monster_moves.gd")
@@ -76,6 +77,9 @@ func _by(src) -> Dictionary:
 ## game gives it in place of its monster's (the high priest's smoke and the Stoker's fire are Flame).
 ## `tick`: ground that hurts again and again while he stays in it (BOSSES HIT HARDER, hero.gd: as today, even of a boss's laying).
 func _hurt(p: Dictionary, dmg: float, at := Vector2.INF, el := "", tick := false) -> void:
+	# (a fallen boss hurts nobody, nor what he left behind: those painted again: anew.gd)
+	if Anew.fallen(p.get("src")):
+		return
 	var by: Dictionary = p.get("by", {})
 	var from := at if at != Vector2.INF else Vector2(float(p.get("x", hero.world.x)), float(p.get("y", hero.world.y)))
 	hero.blow_by = p.get("src")
@@ -89,7 +93,7 @@ func _hurt(p: Dictionary, dmg: float, at := Vector2.INF, el := "", tick := false
 	if fm != null and is_instance_valid(fm):
 		fm.fear_move = str(p["fear_move"])
 	if p.has("of"):
-		hero.peril_by = {"of": p["of"], "roll_k": float(p.get("roll_k", 1.0))}
+		hero.peril_by = {"of": p["of"], "roll_k": float(p.get("roll_k", 1.0)), "mark": str(p["kind"])}
 	hero.hurt_by(dmg, e, by.get("words", []), by.get("half", {}), null, from)
 	hero.peril_by = {}
 	if fm != null and is_instance_valid(fm):
@@ -292,6 +296,11 @@ func clear() -> void:
 ## A blow of the hero's that reaches `rad` round `at` (game.ts breakProps, bosses.floorBlow): what a kind of its own has lying on the
 ## floor there takes it too (the Princess's snare: act3/pr_marks.gd).
 func floor_blow(at: Vector2, rad: float) -> void:
+	# (the Turnkey's cage: turnkey_lock.gd)
+	TurnkeyLock.struck(at, rad)
+	# (THE CHAINED ONE'S NEW FIGHT, off: a dead fire basket struck burns again: chained_fight.gd)
+	if co_fight != null and is_instance_valid(co_fight) and is_instance_valid(co_fight.m):
+		co_fight.h.floor_blow(co_fight.m, at, rad)
 	for p in list:
 		if p["kind"] == "a1" and str(p.get("a1", "")).begins_with("princess:"):
 			PRM.floor_blow(self, p, at, rad)
@@ -690,9 +699,15 @@ func _film_of(p: Dictionary) -> Array:
 			return ["am_ring_%s" % str(p["r"]), p["t"], Vector2(p["x"], p["y"])]
 		"am_drop":
 			# (a skull of its rain, by its seed: its burst and its scuff stand among the figures from when it lands)
+			if (p["n"] as Dictionary).has("own"):
+				# (the giant Amalgamation's: its skulls, its marks and its splinters drawn by itself: amalgam_giant.gd)
+				return []
 			return ["am_drop_%d" % posmod(int(p["which"]), 8), p["t"], Vector2(p["x"], p["y"])]
 		"am_arm":
 			# (the arms of the dead up out of their hole, from when they burst: render/bossfx.ts)
+			if (p["n"] as Dictionary).has("own"):
+				# (the giant Amalgamation's, hands it has lost, drawn by itself: amalgam_giant.gd)
+				return []
 			return ["am_arm", float(p["t"]) - float(p["hit"]), Vector2(p["x"], p["y"])]
 		"fm_pit":
 			# (the pit under the Fleshmancer as he is yanked down: render/act1_fx/fm.ts)
@@ -893,14 +908,14 @@ func _draw_air(c: CanvasItem) -> void:
 				Ink.among(c, _sheet(int(q[0])))
 				c.draw_texture_rect_region(_sheet(int(q[0])), Rect2(mid + Vector2(q[5], q[6]) * sc, Vector2(q[3], q[4]) * sc), Rect2(q[1], q[2], q[3], q[4]), Color(1, 1, 1, left))
 			continue
-		if p["kind"] == "co_flung" and has_film("co_hook_front"):
+		if p["kind"] == "co_flung" and not CoFx.mine(p) and has_film("co_hook_front"):
 			# (the chain out from his hand to his hook or his ball, over what stands: render/bossfx.ts air, drawChainOut)
 			var h: Vector2 = p["hand"]
 			var e: Vector2 = p["at"]
 			var ball: bool = p["what"] == "ball"
 			var sag := (8.0 if ball else 6.0) if p["flying"] else (2.0 if ball else 1.0)
 			_chain_out(c, Iso.to_screen(h.x, h.y) / 2.0 - Vector2(0, float(p["hand_high"])), Iso.to_screen(e.x, e.y) / 2.0 - Vector2(0, float(p["high"])), sag)
-		if p["kind"] == "am_drop" and has_film("am_skull"):
+		if p["kind"] == "am_drop" and has_film("am_skull") and not (p["n"] as Dictionary).has("own"):
 			# (the skull in flight, out of its niche and down onto its shadow, tumbling: art/amalgam_action_fx.ts dropAt)
 			var n: Dictionary = p["n"]
 			var t: float = p["t"]
@@ -1001,7 +1016,7 @@ func _chain_out(c: CanvasItem, a: Vector2, b: Vector2, sag: float) -> void:
 func _flung_step() -> void:
 	var live := {}
 	for p in list:
-		if p["kind"] != "co_flung" or stands == null:
+		if p["kind"] != "co_flung" or stands == null or CoFx.mine(p):
 			continue
 		var src = p["src"]
 		if not is_instance_valid(src):
@@ -1171,13 +1186,16 @@ func _process(dt: float) -> void:
 						_hurt(p, p["dmg"])
 				if p["t"] >= MM.LOCKDOWN["stand"] + MM.LOCKDOWN["rise"]:
 					stays = false
-			"am_lines", "am_ring", "am_drop", "am_arm":
+			"am_lines", "am_ring", "am_drop", "am_arm", "am_grasp", "am_rubble":
 				# (the Ossuary Amalgamation's, floor 4's boss: at the foot of this file)
 				stays = _am_step(p)
 			"st_coals", "st_rake", "st_ring", "st_blast":
 				# (THE STOKER'S, floor 3's furnace keeper: at the foot of this file)
 				stays = _st_stays(p)
-			"co_crack", "co_ring", "co_left", "co_aim", "co_reach", "co_flung":
+			"sa":
+				# (THE STOKER PAINTED ANEW, his fight done over: stoker_anew_fx.gd)
+				stays = STAnew.Fx.step(self, p, dt)
+			"co_crack", "co_ring", "co_left", "co_aim", "co_reach", "co_flung", "co_snap", "co_puff", "co_furrow":
 				# (THE CHAINED ONE'S, at the foot of this file)
 				stays = _co_stays(p)
 			"kb_knife", "kb_ball", "kb_sigil", "kb_ring", "kb_reach":
@@ -1193,6 +1211,10 @@ func _process(dt: float) -> void:
 		if stays:
 			keep.append(p)
 			_spots_of(p)
+			if CoFx.mine(p):
+				if _co_fx == null:
+					_co_fx = CoFx.new(self)
+				_co_fx.step(p)
 			if FleshFx.mine(p):
 				if _flesh_fx == null:
 					_flesh_fx = FleshFx.new(self)
@@ -1222,6 +1244,9 @@ func _process(dt: float) -> void:
 	list = keep
 	if not _mine.is_empty():
 		_fade_out()
+	if _co_fx != null:
+		_co_fx.floor_node.queue_redraw()
+		_co_fx.light_node.queue_redraw()
 	if _flesh_fx != null:
 		_flesh_fx.floor_node.queue_redraw()
 		_flesh_fx.light_node.queue_redraw()
@@ -1503,6 +1528,8 @@ func _fm_claim(all: bool) -> void:
 
 
 func _exit_tree() -> void:
+	if _co_fx != null:
+		CoFx.drop()
 	if _flesh_fx != null:
 		FleshFx.drop()
 	for p in list:
@@ -1648,6 +1675,8 @@ func _draw() -> void:
 
 
 func _draw_floor() -> void:
+	if STAnew.STOKER_ANEW:
+		STAnew.Fx.draw_sa(self)
 	_ink_clear(self)
 	for p in list:
 		match p["kind"]:
@@ -1745,14 +1774,18 @@ func _draw_floor() -> void:
 				# (THE GAME'S OWN, rimePainted: spreading, lying, melting in)
 				if not _floor_of(p):
 					_draw_rime(p)
-			"am_lines", "am_ring", "am_drop", "am_arm":
+			"am_lines", "am_ring", "am_drop", "am_arm", "am_grasp", "am_rubble":
 				# (the Ossuary Amalgamation's, floor 4's boss: at the foot of this file)
 				_am_draw(p)
 			"st_coals", "st_rake", "st_ring", "st_blast":
 				# (THE STOKER'S, floor 3's furnace keeper: at the foot of this file)
 				_draw_st(p)
 			"co_crack", "co_ring", "co_left", "co_aim", "co_reach", "co_flung":
-				_draw_co(p)
+				# (he painted anew, off: chained_anew_fx.gd lays them; the lane's warning, and the ball's shadow where it will come down, as today's)
+				if not CoFx.mine(p) or (p["kind"] == "co_crack" and float(p["t"]) < 0.0):
+					_draw_co(p)
+				elif p["kind"] == "co_flung" and p["what"] == "ball" and p["flying"]:
+					draw_colored_polygon(_ring(p["far"].x, p["far"].y, 0.16 + 0.34 * float(p["k"]), 20), Color(0.02, 0.01, 0.06, 0.2 + 0.55 * float(p["k"])))
 			"kb_knife", "kb_ball", "kb_sigil", "kb_ring", "kb_reach":
 				_draw_kb(p)
 			"a1":
@@ -2007,6 +2040,7 @@ const AM_BONE_DEEP := Color(0.69, 0.64, 0.88)
 const AM_RAG := [0.12, 0.83, 0.41, 0.66, 0.27, 0.95]
 
 var _am_heard := 0.0
+var _am_struck := -9.0
 
 
 ## Lines marked on the floor before monster `src`, each [from, to] as (tiles before it, tiles to the left it is drawn with,
@@ -2050,19 +2084,61 @@ func _am_step(p: Dictionary) -> bool:
 				# (it bursts where it lands)
 				p["done"] = 1
 				if hero.alive and hero.world.distance_to(at) <= n["r"]:
-					_hurt(p, p["dmg"])
+					if not n.has("rubble"):
+						_hurt(p, p["dmg"])
+					elif _clock - _am_struck >= 0.7:
+						# (a band closes on one spot: struck by one of them, the next is not a blow more)
+						_am_struck = _clock
+						_hurt(p, p["dmg"])
 				hero.kick(0.6)
 				# (heard, but not every skull of a wave at once: they would take every voice there is)
 				var now := Time.get_ticks_msec() / 1000.0
-				if now - _am_heard >= 0.04:
+				if now - _am_heard >= (0.4 if n.has("own") else 0.04):
 					_am_heard = now
-					sfx.play("hit", -12.0)
+					if n.has("own"):
+						sfx.play("amg_burst")
+					else:
+						sfx.play("hit", -12.0)
 			if p["done"] == 1 and p["t"] >= n["mite_at"]:
 				p["done"] = 2
 				var form: Callable = p["form"]
 				if form.is_valid():
 					form.call(at)
+				if n.has("rubble"):
+					# (what has fallen lies there a while, and is waded through)
+					list.append({"kind": "am_rubble", "x": p["x"], "y": p["y"], "t": 0.0, "n": n["rubble"], "own": true, "which": p["which"]})
 			return p["t"] < n["scuff"]
+		"am_rubble":
+			if hero.alive and hero.world.distance_to(at) <= float(p["n"]["r"]):
+				hero.chill(0.12, float(p["n"]["slow"]))
+			return p["t"] < p["n"]["lies"]
+		"am_grasp":
+			# (amalgam.gd GRASP: a ring of arms that closes like a hand: one blow in all)
+			var n: Dictionary = p["n"]
+			var u: float = p["t"] - float(n["warn"])
+			if not is_instance_valid(p["of"]) or p["of"].dead:
+				# (it has fallen: its hands strike nobody any more)
+				p["done"] = 2
+			if u >= 0.0 and not p.has("up"):
+				p["up"] = true
+				hero.kick(3.0)
+				sfx.play("amg_arms")
+			if p["done"] < 2 and u >= float(n["up"]) and u < float(n["shut"]) and hero.alive:
+				for q in p["spots"]:
+					if hero.world.distance_to(q) <= float(n["arm"]):
+						p["done"] = 2
+						_hurt(p, p["dmg"])
+						break
+			if p["done"] < 2 and u >= float(n["shut"]):
+				p["done"] = 2
+				hero.kick(2.0)
+				sfx.play("amg_shut")
+				if hero.alive and hero.world.distance_to(at) <= float(n["r"]) - 0.2:
+					var before = hero.last_blow
+					_hurt(p, p["dmg"])
+					if hero.alive and not is_same(before, hero.last_blow) and not hero.last_blow.get("dodged", false) and not hero.last_blow.get("blocked", false):
+						hero.held = maxf(hero.held, float(n["held"]))
+			return u < float(n["time"]) + float(n["after"])
 		"am_arm":
 			var n: Dictionary = p["n"]
 			if p["done"] == 0 and p["t"] >= p["hit"] + n["up"]:
@@ -2095,6 +2171,9 @@ func _am_oval(c: Vector2, rx: float, ry: float, n := 20) -> PackedVector2Array:
 
 
 func _am_draw(p: Dictionary) -> void:
+	# (the giant Amalgamation's are drawn by itself, of its own stuff: amalgam_giant.gd)
+	if p.has("own") or (p.get("n", {}) as Dictionary).has("own"):
+		return
 	var t: float = p["t"]
 	match p["kind"]:
 		"am_lines":
@@ -2233,6 +2312,12 @@ func _am_draw(p: Dictionary) -> void:
 
 const Chained := preload("res://scripts/chained.gd")
 const CO_IRON := Color(0.5, 0.48, 0.6)
+## (HE PAINTED ANEW, off: what he sends out laid by a file of its own: chained_anew_fx.gd; with it `co_snap`, a chain of his gone, `co_puff`, dust from under
+## his foot, and `co_furrow`, the way his hook or his ball was dragged home)
+const CoFx := preload("res://scripts/chained_anew_fx.gd")
+var _co_fx: RefCounted = null
+## (his new fight, off: its pit, chained_fight_fx.gd)
+var co_fight = null
 const CO_INK := Color(0.05, 0.05, 0.09)
 const CO_DUST := Color(0.78, 0.76, 0.86)
 
@@ -2296,6 +2381,12 @@ func _co_stays(p: Dictionary) -> bool:
 			return p["t"] < Chained.RING["long"]
 		"co_left":
 			return true
+		"co_snap":
+			return p["t"] < 1.6
+		"co_puff":
+			return p["t"] < 0.7
+		"co_furrow":
+			return p["t"] < 2.4
 		"co_aim", "co_reach":
 			return p["t"] < p["dur"] and not fell
 	return not fell
@@ -2794,6 +2885,8 @@ func _kb_oval(c: Vector2, rx: float, n := 16) -> PackedVector2Array:
 # (His gear, left lying when he falls, is a thing of its own, not swept away with these when the hero falls: stoker.gd Gear.)
 
 const ST := preload("res://scripts/stoker.gd")
+## (THE STOKER PAINTED ANEW, off: what he sends out, stoker_anew_fx.gd)
+const STAnew := preload("res://scripts/stoker_anew.gd")
 ## (art/stoker_fx.ts FX_PINK's deeper pink, for a mark's beat; FIRE, the embers' own colours; soot and smoke)
 const ST_PINK := Color("#c0206a")
 const ST_EMBER := Color("#d0501a")
@@ -2994,6 +3087,9 @@ func _st_scorch(w: Vector2, r: float, left: float) -> void:
 
 
 func _draw_st(p: Dictionary) -> void:
+	if STAnew.STOKER_ANEW:
+		STAnew.Fx.draw(self, p)
+		return
 	var t: float = p["t"]
 	var k: int = p["frame"]
 	var o := Vector2(p["x"], p["y"])
@@ -3060,6 +3156,8 @@ func _draw_st_coals(t: float, k: int, o: Vector2, aim: Vector2) -> void:
 ## HIS COALS IN THE AIR (render/act1_fx/stoker.ts air; art/stoker_fx.ts coalInAir): each a burning lump among the figures
 ## at its own depth, over where it is on the floor (its trail of sparks: _draw_air).
 func _st_stands(p: Dictionary) -> void:
+	if STAnew.STOKER_ANEW:
+		return
 	if stands == null or not has_film("st_lump_0"):
 		return
 	var since := float(p["t"]) - ST.COALS_HIT

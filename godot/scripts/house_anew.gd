@@ -10,6 +10,7 @@
 extends "res://scripts/solid_place.gd"
 
 const PlacesAnew := preload("res://scripts/places_anew.gd")
+const Fight := preload("res://scripts/physician_fight.gd")
 const HERE := "res://assets/house_anew/"
 const AX := 1.2
 const AY := -0.36
@@ -67,7 +68,19 @@ int wet_dot(int n, vec2 f, float z) {
 	}
 	return n;
 }
-vec3 dusked(vec3 c, vec2 w) {
+// (HIS FIGHT, the ward gone dark: what is lit by itself, the panes behind his jars, the glass, the lamps, goes on burning; what the street lamp's light lies
+// on goes down by half; round his own lamp it is as it was, and a little warmer)
+uniform float low = 0.0;
+uniform vec3 pool = vec3(0.0, 0.0, 1.0);
+vec3 dusked(int n, vec3 c, vec2 w) {
+	if (low > 0.0 && n < rows.y) {
+		float q = length((w - pool.xy) * vec2(1.0, 1.9)) / pool.z;
+		// (no rim: it goes down in steps that lie raggedly over each other)
+		vec2 g = floor(w / 4.0);
+		float in_ = floor(smoothstep(0.42, 1.08, q + (fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.2) * 7.0 + 0.5) / 7.0;
+		bool lit = n < rows.x && ((n - 1) / 9) % 3 == 2;
+		c = mix(c, c * mix(vec3(1.0, 0.96, 0.86), lit ? vec3(0.62, 0.58, 0.72) : vec3(0.46, 0.48, 0.74), in_), low);
+	}
 	if (dusk <= 0.0) return c;
 	float r = length((w - lamp.xy) * vec2(1.0, 2.0)) / lamp.z;
 	float k = r < 0.62 ? 0.0 : (r < 0.8 ? 0.35 : (r < 1.0 ? 0.65 : 0.9));
@@ -120,7 +133,7 @@ void fragment() {
 		n = wet_dot(n, vec2(g.x / 32.0 + g.y / 16.0, g.y / 16.0 - g.x / 32.0) * 0.5, z);
 	}
 	n = waved(n, w);
-	COLOR = n == 0 ? vec4(0.0) : vec4(dusked(texelFetch(tones, ivec2(n, 0), 0).rgb, w), 1.0);
+	COLOR = n == 0 ? vec4(0.0) : vec4(dusked(n, texelFetch(tones, ivec2(n, 0), 0).rgb, w), 1.0);
 }
 """
 	elif code == STANDS:
@@ -130,7 +143,7 @@ void fragment() {
 		n = wet_dot(n, vec2(deep / 16.0 + at.x / 32.0, deep / 16.0 - at.x / 32.0) * 0.5, z);
 		n = waved(n, at);
 	}
-	float a = 1.0;""").replace("COLOR = vec4(texelFetch(tones, ivec2(n, ROWS), 0).rgb, a);", "COLOR = vec4(dusked(texelFetch(tones, ivec2(n, ROWS), 0).rgb, at), a);")
+	float a = 1.0;""").replace("COLOR = vec4(texelFetch(tones, ivec2(n, ROWS), 0).rgb, a);", "COLOR = vec4(dusked(live > 0 ? 9999 : n, texelFetch(tones, ivec2(n, ROWS), 0).rgb, at), a);")
 	elif code == DEEP:
 		# (it rains out there, hard and slanting: two depths of it, few strokes, the near ones longer and faster)
 		c = c.replace("varying vec2 at;", "uniform float now = 0.0;\nuniform float dusk = 0.0;\nfloat h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvarying vec2 at;")
@@ -258,6 +271,9 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		_tell(m)
 	var more: Dictionary = head["more"]
 	_sheets = int(more["sheets"])
+	# (his theatre's benches and cabinets stand on these: physician_theatre.ts)
+	for q in more.get("shut", []):
+		main.map.walk[int(q[1]) * main.map.w + int(q[0])] = 0
 	_lay_veins(more)
 	for w in [main.map.waypoint, main.map.ways.get("onward")]:
 		if w is Dictionary:
@@ -341,7 +357,8 @@ func _lay_veins(more: Dictionary) -> void:
 	_bulb = Iso.to_screen(b[0], b[1]) - Vector2(0, float(b[2]) * ZPX)
 	# (the great one, from the corner of the Theatre out over the table)
 	var c: Vector2 = P[0][P[0].size() - 1]
-	for i in 8:
+	# (his new fight hangs his oil lamp there, which swings: the glass then ends in the corner)
+	for i in 0 if Fight.on() else 8:
 		var u := (i + 1) / 8.0
 		P[0].append(c.lerp(_bulb - Vector2(0, 24), u) - Vector2(0, sin(u * PI) * 26.0))
 	for i in P.size():
@@ -433,6 +450,9 @@ func _bead(v: Dictionary, s: float, big: float, see: Rect2, way: float) -> void:
 ## THE BULB: a drop of old glass, brass at its neck, the light of all of them turning slowly in it. It thins as soon as somebody is behind it, and is
 ## not there while his entrance plays.
 func _draw_bulb() -> void:
+	# (HIS NEW FIGHT hangs his oil lamp there: act2/ph_hall.gd Lamp)
+	if Fight.on():
+		return
 	var a := _bulb_a
 	var n := _bulb_node
 	var since := _t - _burst_at
@@ -483,6 +503,13 @@ func _draw_bulb() -> void:
 			n.draw_rect(Rect2(o + Vector2(-w + 4, y), Vector2(3, 2)), Color(0.93, 0.97, 1.0, a))
 
 
+## HIS FIGHT (act2/ph_hall.gd): the ward so dark (0 to 1), his lamp's light round `at`, so wide.
+func ward_dark(k: float, at: Vector2, wide: float) -> void:
+	for m in _mats:
+		m.set_shader_parameter("low", k)
+		m.set_shader_parameter("pool", Vector3(at.x, at.y, wide))
+
+
 # --- the dark of his entrance (boss_cines/physician.gd): everything but round his lamp ---
 
 var _dusk := 0.0
@@ -523,11 +550,11 @@ func _process(dt: float) -> void:
 		if not is_instance_valid(_boss) or _boss.dead:
 			# (only once his death has been seen)
 			_lit_up += dt
-			if _lit_up > 2.6:
+			if _lit_up > (4.6 if Fight.on() else 2.6):
 				_burst_at = _t
 				if there:
 					hero.kick(5.0)
-					if main.sfx != null:
+					if main.sfx != null and not Fight.on():
 						main.sfx.play("mirror_break", -4.0)
 	if (_burst_at >= 0.0 and _t - _burst_at < 5.0) or _waves:
 		_waves = _t - _burst_at < 4.0

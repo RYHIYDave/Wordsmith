@@ -1,0 +1,105 @@
+## THE PHYSICIAN'S NEW FIGHT (floor 14; the owner's yes to its drawing, docs/audit/2026-12-23/physician-fight/fight_drawn.png: "Yes, the new moves"): the
+## switch and his pictures. OFF; `--physicianfight=1` turns it on for a run (main.gd), and with it the figure painted anew (physician_anew.gd
+## PHYSICIAN_ANEW), which it stands on. His rules: act2/ph_fight.gd; what stands and lies in his hall (beds, lamp, broken boards, leeches): act2/ph_hall.gd;
+## his painter: src/art/physician_fight.ts, baked by tools/physician_fight_bake.ts.
+extends RefCounted
+
+static var PHYSICIAN_FIGHT := false
+
+const DRAWN := "physician_fight"
+const LISTS := "res://assets/monsters/physician_fight_lists.json"
+const KEYS := "res://assets/monsters/physician_fight_keys.json"
+const RULES := "res://scripts/act2/ph_fight.gd"
+## The crown of his hat over the floor, game pixels, standing; in a list, that much more (or less).
+const TOP := 57.0
+## He stands a tenth taller than he is painted (monster.gd `look`): the owner's phone is small.
+const BIG := 1.1
+const HIGH := {"rap": 14.0, "clubhit": 12.0, "clubidle": 8.0, "clubwalk": 8.0, "die": 10.0, "ratrun": -26.0, "ratidle": -26.0, "op": -4.0, "push": 2.0}
+static var _lists = null
+static var _keys = null
+
+
+static func on() -> bool:
+	return PHYSICIAN_FIGHT and load("res://scripts/physician_anew.gd").PHYSICIAN_ANEW
+
+
+static func flags(arg: Callable) -> void:
+	if arg.call("physicianfight") != "":
+		PHYSICIAN_FIGHT = arg.call("physicianfight") == "1"
+		if PHYSICIAN_FIGHT:
+			load("res://scripts/physician_anew.gd").PHYSICIAN_ANEW = true
+
+
+static func lists_of() -> Variant:
+	if _lists == null:
+		_lists = JSON.parse_string(FileAccess.get_file_as_string(LISTS))[DRAWN]
+	return _lists
+
+
+## Where the middle of his glass, the needle's point and his lens are in a picture of his: [mid, tip, lens], dots from his floor point; [] if he has none.
+static func keys_of(list: String, side: int, i: int) -> Array:
+	if _keys == null:
+		_keys = JSON.parse_string(FileAccess.get_file_as_string(KEYS))
+	var L = _keys.get(list)
+	if L == null or side >= L.size() or L[side] == null or i >= L[side].size() or L[side][i] == null:
+		return []
+	var q: Array = L[side][i]
+	return [Vector2(q[0], q[1]) * BIG, Vector2(q[2], q[3]) * BIG, Vector2(q[4], q[5]) * BIG]
+
+
+## The list of colours he is looked up in: what is in the glass `juice` ("", "red", "green", "blue").
+static func ink(juice: String) -> String:
+	return "res://assets/monsters/%s_ink%s.png" % [DRAWN, "" if juice == "" else "_" + juice]
+
+
+## HIS COLOURS LOOKED UP, AND THE LAMP ON HIM: one warm edge on his hat, his beak and his shoulders, on the side the lamp hangs (`way`, from him to it),
+## `lamp` strong; under `foot` less `high` (screen up from his floor point) none.
+const LIT := """
+uniform sampler2D ink : filter_nearest, repeat_disable;
+uniform vec2 way = vec2(0.7, -0.7);
+uniform float lamp = 0.0;
+uniform float foot = 0.0;
+uniform float high = 44.0;
+uniform float cold = 0.85;
+bool none(sampler2D t, vec2 at) { return texelFetch(ink, ivec2(int(texture(t, at).r * 255.0 + 0.5), 0), 0).a < 0.5; }
+void fragment() {
+	if (cut_off(world)) {
+		discard;
+	}
+	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0);
+	c.rgb = min(c.rgb * 1.16 + 0.015, vec3(1.0));
+	if (lamp > 0.0 && c.a > 0.5 && world.y < foot - high) {
+		vec2 d = way * TEXTURE_PIXEL_SIZE;
+		float k = none(TEXTURE, UV + d * 1.2) ? 0.95 : (none(TEXTURE, UV + d * 2.4) ? 0.85 : (none(TEXTURE, UV + d * 3.6) ? 0.45 : 0.0));
+		c.rgb = mix(c.rgb, k > 0.9 ? vec3(1.0, 0.72, 0.34) : vec3(1.0, 0.86, 0.55), k * lamp);
+	}
+	// (and one cold edge of his own on the other side, wherever he stands: the light of the glass)
+	if (cold > 0.0 && c.a > 0.5) {
+		vec2 e = vec2(-sign(way.x + 0.001) * 0.92, -0.38) * TEXTURE_PIXEL_SIZE;
+		float k = none(TEXTURE, UV + e * 1.2) ? 1.0 : (none(TEXTURE, UV + e * 2.4) ? 0.6 : 0.0);
+		c.rgb = mix(c.rgb, vec3(0.56, 0.78, 0.94), k * cold);
+	}
+	c.rgb *= mix(vec3(1.0), 1.0 / max(tint.rgb, vec3(0.3)), 0.6);
+	c *= tint;
+	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
+}
+"""
+
+
+static func hold(m) -> void:
+	m.art.keep_ms = 3000
+	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
+	for l in ["idle", "rap", "needle", "lens"]:
+		m.art.want(l, here)
+	var h = m.h2
+	if h != null and h.get("dose") != null:
+		if h.dose == "red" or h.act != null:
+			m.art.want("clubidle", here)
+			m.art.want("clubhit", here)
+			m.art.want("ratrun", here)
+		if h.half:
+			for l in ["fling", "push", "op"]:
+				m.art.want(l, here)
+	if m.life < m.max_life * 0.25:
+		for s in [4, 7]:
+			m.art.want("die", s)

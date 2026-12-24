@@ -12,6 +12,7 @@ import { about } from './solid/deep';
 import { h2 } from './solid/shapes';
 import * as K from './quiet_house_kit';
 import type { Region, Things, Zone } from './quiet_house_kit';
+import { layTheatre } from './physician_theatre';
 
 const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot;
 type Room = { id: number; x: number; y: number; w: number; h: number; kind: string };
@@ -79,6 +80,8 @@ export function layHouse(L0: Layout, t: Told, beds: { tx: number; ty: number }[]
   let stirs = 0;
   const taps: [string, number, number][] = []; // (the thin pipes over the beds: the windows keep clear of them)
   for (const [what, x, y, solid, v] of t.things) {
+    // (the great room's far walls are physician_theatre.ts's)
+    if (x > 36 && x < 57 && y > 164 && y < 184 && (what === 'a cabinet of last words' || what === "the theatre's gallery" || what === "the Physician's ledger")) { if (what === "the Physician's ledger") { K.vialStand(x, y); shut.add(key(x, y)); } continue; }
     const s = Math.round(x * 13 + y * 7);
     if (solid) shut.add(key(x, y));
     if (what === 'an iron ward bed') {
@@ -148,6 +151,8 @@ export function layHouse(L0: Layout, t: Told, beds: { tx: number; ty: number }[]
   // THE WINDOWS, in the wall the room has its light from: one to each second bed or so, never two alike apart; and one light higher than the picture where a room is deep
   const panes: number[][] = [];
   const throwsOne = (q: K.Window): void => { K.throws(q); panes.push([q.face === 'y' ? 1 : 0, q.p, q.c, q.z, q.w, q.h]); };
+  const theatre = layTheatre();
+  for (const q of K.windows) if (q.p === 164 && q.face === 'y') { panes.push([1, q.p, q.c, q.z, q.w, q.h]); K.throws(q); take('y', 164, q.c - q.w / 2 - 0.2, q.c + q.w / 2 + 0.2); }
   for (const r of R) {
     const face = r.turned ? 'y' : 'x', p = r.turned ? r.y : r.x, a = r.turned ? r.x : r.y, b = a + (r.turned ? r.w : r.h), gap = r.zone === 'ward' ? 4 : r.zone === 'theatre' ? 3 : 2.4, w = r.id === 1 ? 1.45 : r.id === 11 ? 1.2 : 1.08;
     let c = a + (b - a < 5 ? (b - a) / 2 : 1.5 + (r.zone === 'ward' ? 0 : h2(r.id, 2) * 0.8));
@@ -156,7 +161,7 @@ export function layHouse(L0: Layout, t: Told, beds: { tx: number; ty: number }[]
     for (; c < b - 0.65; c += gap) {
       if (over.some((q) => ab(q - c) < 0.62)) { c -= gap - 0.25; continue; }
       const top = heads(face, p, c), whole = [-0.7, 0, 0.7].every((e) => heads(face, p, c + e) >= top && A.kindAt(face === 'x' ? p - 1 : Math.floor(c + e), face === 'x' ? Math.floor(c + e) : p - 1) === 2);
-      if (!whole || top < 2.3 || !free(face, p, c - w / 2 - 0.15, c + w / 2 + 0.15) || (r.id === 11 && c < 45)) { c -= gap - 0.5; continue; }
+      if (!whole || top < 2.3 || !free(face, p, c - w / 2 - 0.15, c + w / 2 + 0.15) || r.id === 11) { c -= gap - 0.5; continue; }
       const z = 1.12, q: K.Window = { face, p, c, z, w, h: top - 0.32 - z }, ox = face === 'x' ? p - 1.75 : c, oy = face === 'x' ? c : p - 1.75;
       const out = [-1, 0, 1].every((e) => A.kindAt(Math.floor(ox + e * 0.4), Math.floor(oy)) === 0 && A.kindAt(Math.floor(ox), Math.floor(oy + e * 0.4)) === 0);
       K.window(q, out && h2(Math.round(c * 3), p, 5) < 0.3);
@@ -173,7 +178,7 @@ export function layHouse(L0: Layout, t: Told, beds: { tx: number; ty: number }[]
   for (const [what, x, y, , v] of t.things) {
     if (what !== 'a lamp of green glass') continue;
     const f = v & 1 ? 'x' : 'y', p = v & 1 ? Math.floor(x) : Math.floor(y), c = v & 1 ? y : x;
-    if (!free(f, p, c - 0.3, c + 0.3) || !(heads(f, p, c) > 1)) continue;
+    if ((f === 'x' && p === 36 && y > 164 && y < 173) || !free(f, p, c - 0.3, c + 0.3) || !(heads(f, p, c) > 1)) continue;
     take(f, p, c - 0.3, c + 0.3);
     K.wallLamp(f, p, c, v < 2 || on++ % 2 === 0);
   }
@@ -192,7 +197,7 @@ export function layHouse(L0: Layout, t: Told, beds: { tx: number; ty: number }[]
     veins: ways.map((w) => ({ p: w.p.map(on2), into: w.into })), bulb: bulb.map(r3), table: [table[1], table[2]],
     turned: R.filter((r) => r.turned).map((r) => [r.x, r.y, r.w, r.h]), rooms: R.map((r) => [r.x, r.y, r.w, r.h, r.turned ? 1 : 0]),
     windows: K.windows.map((q) => [q.face === 'y' ? 1 : 0, q.p, r3(q.c), q.z, q.w, r3(q.h)]), nests: nests.map((q) => [r3(q[0]), r3(q[1]), q[2]]),
-    rows: { pane: A.rowOf(K.PANE), lamp: A.rowOf(K.LAMP), glass: A.rowOf(K.GLASS), lit: 7 * 27 }, sheets: stirs,
+    shut: theatre.shut, rows: { pane: A.rowOf(K.PANE), lamp: A.rowOf(K.LAMP), glass: A.rowOf(K.GLASS), lit: 7 * 27 }, sheets: stirs,
   } };
 }
 layHouse.told = '';

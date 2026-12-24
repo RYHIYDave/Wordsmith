@@ -7,10 +7,12 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { HA_CANVAS } from '../src/art/headsman_anew';
+import { withNewBlade } from '../src/art/headsman_anew_fight';
 import { HA_LISTS, HA_MOVES, SCENE_LISTS, SCENE_MOVES, paintHaAt } from '../src/art/headsman_anew_moves';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
 
+withNewBlade();
 const FA_LISTS = [...HA_LISTS, ...SCENE_LISTS], SCENE_SIDE = 'side';
 const FA_MOVES = { ...HA_MOVES, ...Object.fromEntries(SCENE_LISTS.map((l) => [l, { n: SCENE_MOVES[l].n, fps: 30 }])) } as Readonly<Record<string, { n: number; fps: number }>>;
 const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;

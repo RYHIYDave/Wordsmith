@@ -233,6 +233,88 @@ function deadWhite(X: number, Y: number, s: number): void {
   put((x, y, z) => { let e = 9; Q.forEach((q, i) => { e = mn(e, capsule(x, y, z, q[0], q[1], r[i], r[i] * 0.72)); }); for (let i = 0; i < 6; i++) { const z0 = 0.95 + i * 0.26, l = 0.75 - i * 0.05, a = [X + (i & 1 ? 0.02 : -0.06), Y + 0.03, z0], b = [X + l * (i & 1 ? 0.75 : 0.45), Y - l * (i & 1 ? 0.5 : 0.8), z0 + 0.42], c = [b[0] + 0.24, b[1] - 0.2, b[2] + 0.05 + 0.2 * h2(i, s)]; e = mn(e, capsule(x, y, z, a, b, 0.045, 0.026), capsule(x, y, z, b, c, 0.024, 0.01)); } return mn(e, mx(hy(x - X, y - Y) - 0.16 - mx(0, 0.2 - z) * 0.8, z - 0.3)); }, PALE, [X - 0.6, Y - 1.2, 0, X + 1.1, Y + 0.6, 2.85], true, X + Y, (x, y, z) => (fr((x - y) * 7 + z * 0.8) < 0.25 ? -1 : -0.2));
 }
 
+// --- the wolf's den: what says whose glade it is (its fight: godot/scripts/act1/wolf_fight.gd) ---
+/** Where it lives: the rock it cries from, the hollow it sleeps in; both at the glade's far edge. */
+const den = { rock: [0, 0, 0], hole: [0, 0] };
+/** THE ROCK: a great slab thrust up out of the ground aslant, its nose out over the glade, its back in the wood; lesser ones broken off round its foot. */
+function cryRock(X: number, Y: number): void {
+  const V = turned(X, Y, Math.PI / 4), T0 = (u: number): number => 0.8 + 0.26 * u;   // (u: toward us, w: across; its top rises toward us)
+  const slab = (u: number, w: number, z: number): number => mx(z - T0(u) - 0.05 * noise(u * 1.6 + 3, w * 1.6, 5), T0(u) - 0.46 - 0.12 * (1 - u) - z, u * 0.93 + ab(w + 0.12) * 0.42 - 1.12, ab(w - 0.05 * u) - 0.98 + 0.16 * u, -u - 1.5);
+  const foot = (u: number, w: number, z: number): number => mx(ab(w - 0.12) - 0.72 + 0.2 * z, u - 0.52 + 0.1 * z, -u - 1.3, z - 0.75, (ab(w - 0.12) + u) * 0.7071 - 0.74);
+  const chip = (u: number, w: number, z: number, a: number, b: number, r: number, h: number, t: number): number => { const p = (u - a) * Math.cos(t) + (w - b) * Math.sin(t), q = (w - b) * Math.cos(t) - (u - a) * Math.sin(t); return mx(ab(p) - r, ab(q) - r * 0.7, (ab(p) + ab(q)) * 0.7071 - r * 0.92, z - h - p * 0.35); };
+  put(V((u, w, z) => mn(slab(u, w, z), foot(u, w, z), chip(u, w, z, 0.75, 0.75, 0.3, 0.26, 0.5), chip(u, w, z, 0.55, -0.95, 0.36, 0.36, 2.2), chip(u, w, z, 1.1, -0.35, 0.17, 0.14, 1.1)) * 0.8),
+    V((u, w, z) => (z > 0.2 && z < T0(u) - 0.1 && noise(u * 2 + 7, w * 2, 3) > 0.7 ? MOSS : STONE)), round(X, Y, 1.95, 1.3), true, X + Y + 0.3,
+    V((u, w, z) => (z > T0(u) - 0.06 ? (u > 0.15 && ab(w) < 0.42 && ab(fr((w + u * 0.12) / 0.16) - 0.5) > 0.41 ? -1.6 : 0.5 + (noise(u * 2.4, w * 2.4, 9) > 0.6 ? 0.5 : 0)) : slab(u, w, z) < 0.03 ? (fr(z * 5 + w * 0.6) < 0.18 ? -1.2 : -0.1) : -0.9)));
+}
+/** THE HOLLOW: a dead pine whose roots stand arched over a dark hole, big enough for it to go in; the earth before it trodden bare. */
+function hollowUnder(X: number, Y: number, up: number): void {
+  const V = turned(X, Y, Math.PI / 4), h = mn(3.6, up);
+  const R: V3[][] = [-1.25, -0.8, -0.42, 0.46, 0.86, 1.3].map((w, i) => [[-0.25, w * 0.22, 1.35], [0.36 + 0.1 * h2(i, 3, 5), w * 0.86, 0.98 + 0.12 * h2(i, 4, 5)], [0.78 - 0.25 * ab(w), w * 1.12, -0.05]]);
+  put(V((u, w, z) => { let e = mx(hy(u + 0.35, w) - 0.44 + 0.1 * mn(2, z - 1), 1.05 - z, z - h + 0.3 * ab(fr(w * 4) - 0.5)); for (const q of R) e = mn(e, capsule(u, w, z, q[0], q[1], 0.17, 0.12), capsule(u, w, z, q[1], q[2], 0.12, 0.07)); return mn(e, mx(hy((u + 0.6) * 0.8, w * 0.72) - 1.0, z - 0.72 + 0.25 * hy(u + 0.6, w * 0.6), -(u + 0.05) * 1 - 2)) * 0.88; }),
+    V((u, w, z) => (z > 1.0 || R.some((q) => mn(capsule(u, w, z, q[0], q[1], 0.17, 0.12), capsule(u, w, z, q[1], q[2], 0.12, 0.07)) < 0.03) ? BARKD : EARTH)), round(X, Y, 1.9, h), true, X + Y - 0.3,
+    V((u, w, z) => (fr(Math.atan2(w, u + 0.35) * 1.7 + z * 0.4) < 0.2 ? -0.9 : 0.25)));
+  put(V((u, w, z) => mx(hy(w * 0.82, (z - 0.3) * 1.0) - 0.62, ab(u - 0.3) - 0.14) * 0.8), HEART, round(X, Y, 1.4, 1.1), true, X + Y - 0.25, V((_u, w, z) => (hy(w * 0.82, z - 0.3) < 0.52 ? -3 : -1)));
+  put(V((u, w, z) => mx(hy((u - 1.15) * 0.8, w * 0.7) - 0.75 - 0.12 * Math.sin(Math.atan2(w, u - 1.15) * 5), z - 0.03)), EARTH, round(X + 0.8, Y + 0.8, 1.7, 0.05), false, X + Y, (x, y) => (noise(x * 4, y * 4, 3) - 0.5) * 1.6 - 0.5);
+}
+/** One of its feet in the wet ground: a pad, four toes, the claws before them; as big as a man's two hands. */
+function track(X: number, Y: number, t: number, k = 1): void {
+  const V = turned(X, Y, t);
+  put(V((u, w, z) => { let e = hy((u + 0.05) * 0.9, w) - 0.085; for (const [a, b] of [[0.085, -0.095], [0.13, -0.034], [0.13, 0.034], [0.085, 0.095]]) e = mn(e, hy((u - a) * 0.8, w - b) - 0.034, hy((u - a - 0.06) * 0.5, w - b * 1.12) - 0.012); return mx(e * k, z - 0.012); }), HEART, round(X, Y, 0.26, 0.03), false, X + Y, () => -0.6);
+}
+/** Hair of its, grey, torn off on the bark: long wisps, hanging. */
+function hairOn(X: number, Y: number, r: number, s: number, z0 = 0.62): void {
+  const Q: V3[][] = Array.from({ length: 7 }, (_, i) => { const a = Math.PI / 4 + (h2(i, s, 1) - 0.5) * 2.0, z = z0 + 0.42 * h2(i, s, 2), c = Math.cos(a), q = Math.sin(a), l = 0.16 + 0.16 * h2(i, s, 3); return [[X + c * r, Y + q * r, z], [X + c * (r + 0.06), Y + q * (r + 0.03) - 0.02, z - l * 0.6], [X + c * (r + 0.05) + 0.03, Y + q * (r + 0.06), z - l]]; });
+  put((x, y, z) => { let e = 9; for (const q of Q) e = mn(e, capsule(x, y, z, q[0], q[1], 0.03, 0.024), capsule(x, y, z, q[1], q[2], 0.024, 0.006)); return e * 0.9; }, BERRY, round(X, Y, r + 0.3, z0 + 0.5), true, X + Y + 0.03, (_x, _y, z) => (fr(z * 9) < 0.3 ? 0.4 : 1.6));
+}
+/** A gnawed thigh or shoulder bone, whole, two knuckles at each end: as long as an arm. */
+function gnawed(X: number, Y: number, t: number, l: number): void {
+  const V = turned(X, Y, t);
+  put(V((u, w, z) => mn(capsule(u, w, z, [-l, 0, 0.07], [l, 0.03, 0.08], 0.036, 0.032), hy(u + l, w - 0.05, z - 0.08) - 0.066, hy(u + l, w + 0.05, z - 0.08) - 0.06, hy(u - l, w - 0.04, z - 0.09) - 0.058, hy(u - l, w + 0.07, z - 0.08) - 0.05)), BONE, round(X, Y, l + 0.15, 0.2), false, X + Y, V((u) => (ab(fr(u * 11) - 0.5) > 0.4 ? -1.2 : 0.2)));
+}
+/** A great cage of ribs, higher than a man's knee: something larger than a deer lay down here. */
+function greatRibs(X: number, Y: number, t: number): void {
+  const V = turned(X, Y, t);
+  put(V((u, w, z) => { let e = capsule(u, w, z, [-0.95, 0, 0.13], [0.9, 0.05, 0.16], 0.07, 0.055); for (let i = 0; i < 7; i++) for (const q of [-1, 1]) { const a = -0.72 + i * 0.24, k = 1 - ab(i - 2.5) * 0.09, hi = i === 4 && q > 0 ? 0.35 : 1; e = mn(e, capsule(u, w, z, [a, 0, 0.14], [a + 0.05, q * 0.4 * k, 0.42 * k], 0.042, 0.036)); if (hi === 1) e = mn(e, capsule(u, w, z, [a + 0.05, q * 0.4 * k, 0.42 * k], [a + 0.1, q * 0.24 * k, 0.82 * k], 0.036, 0.016)); } return e * 0.9; }),
+    BONE, round(X, Y, 1.15, 0.95), true, X + Y, (_x, _y, z) => (z < 0.2 ? -0.9 : 0.2));
+}
+function theDen(taken: number[][], T: P.Thing9List): void {
+  const [gx, gy] = [GLADE[0], GLADE[1]], F0 = Math.SQRT1_2;
+  // (the first place behind the open ground, going up the screen; `o` tiles off to one side)
+  const edge = (o: number, back: number, r: number): number[] | null => {
+    for (let k = 2; k < 14; k += 0.25) { const x = gx - F0 * k + F0 * o, y = gy - F0 * k - F0 * o; if (!A.kindAt(Math.floor(x), Math.floor(y))) return null; if (far(x, y) > back && P.riverNear(x, y)[0] > RIVER + 1.4 && taken.every((q) => hy(q[0] - x, q[1] - y) > r)) return [x, y]; }
+    return null;
+  };
+  // (nothing that stands before it, toward us)
+  const open = (x: number, y: number): boolean => T.every((t) => !/standing stone|white dead tree/.test(t[0]) || ab(t[1] - t[2] - x + y) > 2.6 || t[1] + t[2] < x + y || t[1] + t[2] > x + y + 7);
+  const first = (os: number[], back: number, r: number): number[] | null => { for (const need of [true, false]) for (const o of os) { const q = edge(o, back, r); if (q && P.wayNear(q[0], q[1]) > 2 && (!need || open(q[0], q[1]))) return q; } return null; };
+  const rk = first([0, 1, -1, 2, -2, 3, -3], 0.7, 1.2) ?? [gx - 5, gy - 5];
+  cryRock(rk[0], rk[1]); den.rock = [rk[0], rk[1], 1.02];
+  taken.push([rk[0], rk[1], 1.9], [rk[0] + 1, rk[1] + 1, 1.3], [rk[0] - 0.8, rk[1] - 0.8, 0.9]);
+  const hl = first([-5, 5, -6, 6, -4, 4, -7, 7], 0.8, 1.5);
+  if (hl) {
+    hollowUnder(hl[0], hl[1], mn(allowed(hl[0], hl[1], 0.8), 3.6)); den.hole = hl; taken.push([hl[0], hl[1], 1.9], [hl[0] + 1.1, hl[1] + 1.1, 1.1]);
+    hairOn(hl[0] + 0.25, hl[1] + 0.25, 0.55, 5, 0.5);
+    for (let i = 0; i < 5; i++) gnawed(hl[0] + 1.0 + 1.1 * h2(i, 2, 9), hl[1] + 1.0 + 1.3 * (h2(i, 3, 9) - 0.3), h2(i, 4, 9) * 3, 0.2 + 0.08 * h2(i, 5, 9));
+    // (its way out into the glade, and back)
+    for (const [ex, ey, sw] of [[gx, gy, 0.9], [rk[0] + 1.7, rk[1] + 1.7, -0.7]]) {
+      const n = Math.floor(hy(ex - hl[0] - 1, ey - hl[1] - 1) / 0.55), a = Math.atan2(ey - hl[1] - 1, ex - hl[0] - 1);
+      for (let i = 1; i < n; i++) { const u = i / n, b = sw * Math.sin(u * 3.1), side = (i & 1 ? 0.15 : -0.15), x = hl[0] + 1 + (ex - hl[0] - 1) * u - Math.sin(a) * (b + side), y = hl[1] + 1 + (ey - hl[1] - 1) * u + Math.cos(a) * (b + side); if (isFloor(Math.floor(x), Math.floor(y))) track(x, y, a + sw * Math.cos(u * 3.1) * 3.1 / mx(3, n * 0.55)); }
+    }
+  }
+  // (what it has eaten, all round the open ground's edge, where nobody fights)
+  let n = 0;
+  for (let k = 0; k < 40 && n < 9; k++) {
+    const a = k * 2.399 + 0.6, dx = Math.cos(a), dy = Math.sin(a); let r = 2;
+    while (r < 14 && isFloor(Math.floor(gx + dx * r), Math.floor(gy + dy * r))) r += 0.25;
+    const x = gx + dx * (r - 0.9), y = gy + dy * (r - 0.9);
+    if (r < 4 || r > 13 || P.wayNear(x, y) < 1.3 || P.riverNear(x, y)[0] < 1.6 || !taken.every((q) => hy(q[0] - x, q[1] - y) > 1.1 + q[2] * 0.5)) continue;
+    if (n === 1 && dx + dy < 0.2) greatRibs(x, y, h2(k, 7) * 3); else if (n % 3 === 0) bones(x, y, k * 5 + 1); else gnawed(x, y, h2(k, 8) * 3, 0.2 + 0.1 * h2(k, 9));
+    if (n % 2) gnawed(x + 0.5, y - 0.35, h2(k, 6) * 3, 0.17);
+    taken.push([x, y, 0.7]); n++;
+  }
+  for (const t of T) if (t[0].includes('white dead tree')) hairOn(t[1] + 0.04, t[2] - 0.02, 0.13, Math.round(t[1] * 7));
+}
+
 // --- the bridges: split logs across two trunks, low rails of poles ---
 function bridge(b: Land9['bridges'][number]): void {
   // (it lies the way the stream is crossed; whole planks, each a hand wide, none quite straight)
@@ -285,6 +367,7 @@ function wood(L: Layout, T: P.Thing9List): { herd: Put[][]; herdAt: number[]; ca
   const clear = (x: number, y: number, r: number): boolean => taken.every((q) => hy(q[0] - x, q[1] - y) > r + q[2]);
   taken.push([land.exit.x, land.exit.y, 2.0], [land.holds[0].gx, land.holds[0].gy - 1, 3.2], [land.holds[0].gx - 2.6, land.holds[0].gy, 1.4], [land.holds[0].gx + 2.6, land.holds[0].gy, 1.4]);
   for (const b of land.bridges) taken.push([b.x, b.y, 2]);
+  theDen(taken, T);
   const wet = (x: number, y: number, r: number): boolean => P.riverNear(x, y)[0] < RIVER + r;
   // THE THREE SMALLER, each where the wood behind the open ground has room for it and nothing hides it: on the far side, high on the screen
   const best = (score: (x: number, y: number) => number): number[] => { let b = -1e9, at = [0, 0]; for (let j = 4; j < H - 14; j++) for (let i = 4; i < W - 14; i++) { if (!A.kindAt(i, j) || isFloor(i, j)) continue; const v = score(i + 0.5, j + 0.5); if (v > b) (b = v), (at = [i + 0.5, j + 0.5]); } return b > -1e8 ? at : [0, 0]; };
@@ -376,5 +459,5 @@ export function layPinewood(layout: Layout, T: { things: P.Thing9List; land: Lan
   if (w.herd.length) M('herd', 0, w.herdAt[0], w.herdAt[1], w.herd);
   A.seal();
   const at = (n: string): number[] => { const t = mine.find((q) => q[0].includes(n)); return t ? [t[1], t[2]] : [0, 0]; };
-  return { movers, more: { hours: P.hours(), region: P.regions(), rw: A.W, rh: A.H, flows: [A.rowOf(P.RUN), A.rowOf(P.RUND)], eyes, beam: at('moonbeam'), glade: GLADE, camp: CAMP, hall: HALL, fire: at("trolls' fire"), camps: camp.map((c) => [c.n, ...c.at]), pulls: pulls.map((c) => c.at), herd: w.herdAt, cabin: w.cabinAt, giant: w.giantAt, pick: [DEAD, GRASS, SERE].map((m) => A.rowOf(m)) } } as unknown as Laid;
+  return { movers, more: { hours: P.hours(), region: P.regions(), rw: A.W, rh: A.H, flows: [A.rowOf(P.RUN), A.rowOf(P.RUND)], eyes, beam: at('moonbeam'), glade: GLADE, den: { rock: den.rock, hole: den.hole, stands: mine.filter((q) => /standing stone|white dead tree/.test(q[0]) && hy(q[1] - GLADE[0], q[2] - GLADE[1]) < GLADE[2] + 2).map((q) => [q[1], q[2], q[0].includes('stone') ? 1 : 0]) }, camp: CAMP, hall: HALL, fire: at("trolls' fire"), camps: camp.map((c) => [c.n, ...c.at]), pulls: pulls.map((c) => c.at), herd: w.herdAt, cabin: w.cabinAt, giant: w.giantAt, pick: [DEAD, GRASS, SERE].map((m) => A.rowOf(m)) } } as unknown as Laid;
 }

@@ -103,6 +103,9 @@ static func shot_out(b: Dictionary, t: float) -> float:
 
 ## (its picture through a blow: its first frame held through the warning, then the hero's own clip played: render/act1_fx/reflection.ts)
 func shown(m) -> Dictionary:
+	# (one of the Queen's, gone to glass with her: gqueen_anew_fall.gd draws it)
+	if a1.has("glass"):
+		return {"hide": true}
 	if act == null or act_form(_id()) < 0:
 		return {}
 	var hold := is_hold(_id())

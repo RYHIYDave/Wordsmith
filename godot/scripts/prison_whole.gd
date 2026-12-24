@@ -46,10 +46,21 @@ static func turn_on(main) -> void:
 			load(a[1]).set(a[2], true)
 
 
+## (the floors whose place is on for the sake of the new fight in it alone, PRISON_ANEW off: anew.gd FIGHTS)
+static var _fights := {}
+
+
+static func for_fight(where: String, to: bool) -> void:
+	if to:
+		_fights[where] = true
+	else:
+		_fights.erase(where)
+
+
 ## The solid place that stands in for laying `name` of floor `where`, or null: today's look.
 static func place(where: String, name: String):
 	if not PLACES.has(where):
 		return Places.place(where, name)
-	if not Places.ON.has(Places.number(where)) or _kept.has(where) or not PLACES[where].made(PLACES[where].HERE, name):
+	if not (Places.ON.has(Places.number(where)) or _fights.has(where)) or _kept.has(where) or not PLACES[where].made(PLACES[where].HERE, name):
 		return null
 	return PLACES[where].new()

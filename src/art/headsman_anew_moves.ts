@@ -1,6 +1,7 @@
 // THE HEADSMAN PAINTED ANEW: HIS LISTS, his pictures one by one (art/headsman_anew.ts paints them; tools/headsman_anew_bake.ts bakes them). The
 // moves are art/headsman2_moves.ts's: every time, reach and foot as it was.
 import type { Px } from '../engine/px';
+import type { Drawn7 } from './anew_solid';
 import { H2_BODY, H2_FLURRY_HITS, axe2Of, axeWay, fromHisSide } from './headsman2';
 import { HEADSMAN_2, H2_READY, H2_SHIFT, H2_VAULT } from './headsman2_moves';
 import { biteAt, strikeThrough } from './headsman_anew_fx';
@@ -199,6 +200,11 @@ function seenThrough(list: string, t: number): [number, number] | null {
 }
 /** WHERE AND WHEN HIS BLADE BITES THE FLOOR: seconds into the move, and how big. */
 const BITES: Readonly<Record<string, readonly [number, number]>> = { flurry: [H2_FLURRY_HITS[2], 1.15], vault: [H2_VAULT.hit, 1.5] };
+/** ANOTHER BLADE IN HIS HANDS (art/headsman_anew_fight.ts gives his fight's, for the bake): what is built of him fitted with it, and what it sweeps painted. */
+export type BladeWay = { butt: V3; pt: V3; out: V3 };
+export const BLADE: { fit: ((g: Built) => Built) | null; sweep: ((px: Px, dr: Drawn7, st: Stage, way: (b: number) => BladeWay, span: number, seed: number) => void) | null } = { fit: null, sweep: null };
+const buildHaFitted = (...a: Parameters<typeof buildHa>): Built => fitted(buildHa(...a));
+const fitted = (g: Built): Built => (BLADE.fit ? BLADE.fit(g) : g);
 /** Him built and not painted (tools/headsman_anew_peak.ts). */
 export function builtAt(list: string, i: number, st: Stage): { g: Built; m: Moment } {
   const m = momentAt(list, i);
@@ -208,16 +214,17 @@ export interface HaLight { x: number; y: number; r: number; color: string; a: nu
 export function paintHaAt(list: string, i: number, side: WuSide): { px: Px; g: Built; m: Moment; lights: HaLight[] } {
   if (SCENE_MOVES[list]) return paintScene(list, i, side);
   const { w, h, ax, ay } = HA_CANVAS, st = stage(EIGHT_VIEW[side], ax, ay, { w, h }), m = momentAt(list, i), H = hungOf(list);
-  const x = extraOf(list, i, m, st), g = buildHa(m, H[i], x, st.eye);
+  const x = extraOf(list, i, m, st), g = fitted(buildHa(m, H[i], x, st.eye));
   // (standing, his light is that of the round's first picture: no plate flickers as he breathes)
-  const still = list === 'idle' && i ? buildHa(momentAt(list, 0), H[0], x, st.eye) : null;
+  const still = list === 'idle' && i ? fitted(buildHa(momentAt(list, 0), H[0], x, st.eye)) : null;
   const { px, dr } = paintHa(g, st, still);
   const t = i / HA_MOVES[list].fps, thr = seenThrough(list, t), lights = lightsOf(g, st, x.eyes ?? 1);
   const axeAt = (b: number): AxeAt => { const o = poseOf(list, t - b), a = axe2Of(o.s, o.q, leadOf(list, t, st)); return { butt: a.butt, pt: o.s.point, out: a.out, hand: o.s.handR }; };
   // (the dark a little less where his body IS: his moves carry him off the spot of floor his light stands on. Black: it adds no colour)
   { const [X, Y] = st.at(lerp3(m.s.ribs, m.s.pelvis, 0.4)); lights.push({ x: Math.round(X / 2), y: Math.round(Y / 2), r: list === 'die' ? 32 : 25, color: '#000000', a: list === 'die' ? 0.9 : 0.62 }); }
   if (thr) {
-    strikeThrough(px, dr, st, axeAt, thr[0], thr[1], list === 'wheel' ? 3 + (i % 5) : 3);
+    if (BLADE.sweep) BLADE.sweep(px, dr, st, (b) => { const q = axeAt(b); return { butt: q.butt, pt: q.pt, out: q.out }; }, Math.min(thr[0], 0.16), 3);
+    else strikeThrough(px, dr, st, axeAt, thr[0], thr[1], list === 'wheel' ? 3 + (i % 5) : 3);
     if (g.axe) { const [X, Y] = st.at(g.axe.edge); lights.push({ x: X / 2, y: Y / 2, r: 9, color: '#ff9ab0', a: 0.3 }); }
   }
   const bite = BITES[list];
@@ -233,6 +240,10 @@ function lightsOf(g: Built, st: Stage, lamp: number): HaLight[] {
   if (lamp < 0.1) return [];
   return g.eyes.filter((e) => st.near(e) > st.near(g.b.glows[0].a) - 30).map((e) => { const [X, Y] = st.at(e); return { x: Math.round(X * 50) / 100, y: Math.round(Y * 50) / 100, r: 2.2 + 1.2 * Math.max(0, lamp - 1), color: '#ff4f8a', a: Math.min(0.5, 0.26 * lamp) }; });
 }
+
+// (how the scene poses a stand's bones, for his fight's painter: art/headsman_anew_fight.ts)
+export { bonesOf } from './headsman2_scene';
+export type { Stand } from './headsman2_scene';
 
 // --- HIS ENTRANCE (art/headsman2_scene.ts): the same scene, poses and times; he is painted anew in it, his stone and his sparks are the scene's own ----------
 const E = HEADSMAN_ENTRANCE, EM = E.more as Readonly<Record<string, MobMove>>;
@@ -272,7 +283,7 @@ function paintScene(list: string, i: number, side: WuSide): { px: Px; g: Built; 
   const rods = own.flatMap((b) => (b.shape.k === 'rod' ? [b.shape] : []));
   if (rods.length) held = Math.min(1, Math.max(0, 1 - (Math.hypot(...sub(lerp3(rods[0].a, rods[0].b, 0.5), m.s.handL)) - 7) / 5));
   if (list === 'turn') held = 0;
-  const g = buildHa(m, H[i], { eyes: 1 + 0.7 * Math.min(1, m.glint), lead: list === 'turn' ? 1 : 0, curl: 0.12 + 0.6 * held, axe: { butt: [A.butt[0], A.butt[1], A.butt[2] + up], way: raw.s.point, out: A.out }, more: (b, k) => { for (const [n, r] of rods.entries()) { const d = norm(sub(r.b, r.a)); b.loft(`stone${n}`, k.stone, along([{ p: r.a, x: r.ra, y: r.ra * 0.7 }, { p: r.b, x: r.rb, y: r.rb * 0.7 }], cross(d, [0, 0, 1]), 4, 45), { cap: [true, true], dk: () => 0.05 }); } } }, st.eye);
+  const g = buildHaFitted(m, H[i], { eyes: 1 + 0.7 * Math.min(1, m.glint), lead: list === 'turn' ? 1 : 0, curl: 0.12 + 0.6 * held, axe: { butt: [A.butt[0], A.butt[1], A.butt[2] + up], way: raw.s.point, out: A.out }, more: (b, k) => { for (const [n, r] of rods.entries()) { const d = norm(sub(r.b, r.a)); b.loft(`stone${n}`, k.stone, along([{ p: r.a, x: r.ra, y: r.ra * 0.7 }, { p: r.b, x: r.rb, y: r.rb * 0.7 }], cross(d, [0, 0, 1]), 4, 45), { cap: [true, true], dk: () => 0.05 }); } } }, st.eye);
   const { px, dr } = paintHa(g, st), lights = lightsOf(g, st, 1);
   for (const { shape: q } of own) {
     if (q.k === 'mote') {

@@ -55,6 +55,7 @@
 extends Node2D
 
 const PF := preload("res://scripts/pixel_font.gd")
+const WolfGround := preload("res://scripts/act1/wolf_ground.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const Wild := preload("res://scripts/fx_wild.gd")
 const Swipe := preload("res://scripts/swipe_true.gd")
@@ -359,6 +360,9 @@ func event(e: Dictionary) -> void:
 	var t: String = e.get("t", "")
 	seen[t] = int(seen.get(t, 0)) + 1
 	last[t] = e
+	# (the Mist Wolf's fog, off: what goes through it cuts it: act1/wolf_ground.gd)
+	if WolfGround.live != null:
+		WolfGround.live.told(e)
 	# (THE WORDS THE PAID HEROES UNLOCK: their own tellings, their looks' alone: fx_class_words.gd)
 	if t.begins_with("cw"):
 		cwfx.on_event(e)

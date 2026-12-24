@@ -454,7 +454,11 @@ func _gate_bars(r: int) -> void:
 func raise_gate() -> void:
 	gate["t"] = 0.0
 	if on_floor and M != null and M.sfx != null:
-		M.sfx.play("gate_rise", linear_to_db(0.8))
+		# (painted anew, his gate goes up deep and slow behind his fall)
+		if TurnkeyNew.TURNKEY_ANEW:
+			get_tree().create_timer(0.7).timeout.connect(func() -> void: TurnkeyNew.say(M.sfx, "portcullis", -9.0, 0.55, 2))
+		else:
+			M.sfx.play("gate_rise", linear_to_db(0.8))
 
 
 func _step_gate(dt: float) -> void:
@@ -848,6 +852,11 @@ func _turnkey_times() -> Dictionary:
 
 
 func _step_irons(dt: float) -> void:
+	if not thuds.is_empty():
+		for q in thuds:
+			q["t"] = float(q["t"]) + dt
+		thuds = thuds.filter(func(q): return float(q["t"]) < 0.55)
+		air.queue_redraw()
 	if irons.is_empty():
 		return
 	irons["t"] = float(irons["t"]) + dt
@@ -1198,6 +1207,11 @@ func _eye_col(burn: float) -> Color:
 	return FLAME2.lerp(FLAME3, 0.5 + 0.5 * sin(burn))
 
 
+## (THE TURNKEY PAINTED ANEW, behind its switch: turnkey_anew.gd; where his cosh came down, and how long since)
+const TurnkeyNew := preload("res://scripts/turnkey_anew.gd")
+var thuds: Array = []
+
+
 func _draw_air() -> void:
 	# THE EYES in the grilles: pairs of points, pink burning to gold, each pair blinking out of step
 	for dd in doors:
@@ -1223,7 +1237,12 @@ func _draw_air() -> void:
 				air.draw_rect(Rect2(roundf(q.x) - 0.5, roundf(q.y) - 1.0, 1.0, 1.0), Color(1.0, 0.92, 0.8))
 	# HIS LINE OF THROW (perils.gd _aim_line's way: the bone marksman's great shot)
 	if not mark.is_empty() and float(mark["k"]) > 0.01:
-		_aim_line(mark["from"], mark["to"], float(mark["k"]))
+		if TurnkeyNew.TURNKEY_ANEW:
+			TurnkeyNew.line(air, mark["from"], mark["to"], float(mark["k"]))
+		else:
+			_aim_line(mark["from"], mark["to"], float(mark["k"]))
+	for q in thuds:
+		TurnkeyNew.thud(air, q["at"], float(q["t"]))
 	# THE IRONS: in flight, on his ankles, lying where they fell. (Painted to the figures' measure, where a shackle is a few pixels;
 	# shown twice that, IRONS_SHOW, so that on a phone the pair can be followed through the air and seen on his feet)
 	if not irons.is_empty():

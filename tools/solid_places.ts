@@ -119,7 +119,7 @@ export const PLACES: Record<string, Place> = {
   yard: {
     // (`<laying>_row`: the inside of its cell row, a file of its own)
     out: 'godot/assets/yard_anew', layings: ['', '_n1', '_n2', '_n3'].flatMap((n) => [`floor2v3${n}`, `floor2v3${n}_row`]), mist: YARD_MIST,
-    lay: (name) => name.endsWith('_row') ? layRow(read(`godot/assets/${name.slice(0, -4)}/layout.json`) as Layout) : layYard({ layout: read(`godot/assets/${name}/layout.json`) as Layout, things: once(read(`godot/assets/looks/${name}.json`).items) }),
+    lay: (name, n) => name.endsWith('_row') ? layRow(read(`godot/assets/${name.slice(0, -4)}/layout.json`) as Layout) : layYard({ layout: read(`godot/assets/${name}/layout.json`) as Layout, things: once(read(`godot/assets/looks/${name}.json`).items) }, n),
     sky: {
       pictures: [['far', YD.PW, YD.PH, (x, y) => { YD.ready(); return YD.dot(x, y); }], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]],
       tones: YD.tones, more: { moon: [YD.MOON.x, YD.MOON.y], skies: YD.SKY, bridge: [YD.BRIDGE.x0, YD.BRIDGE.x1, YD.BRIDGE.y] },

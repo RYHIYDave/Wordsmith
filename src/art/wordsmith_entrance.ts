@@ -267,13 +267,18 @@ export interface Lit { px: Px; lights: Painted['lights']; glow: Px; near: Px; at
 /** WHAT THE WORD'S LIGHT FALLS ON: white, dot for dot, as strong as it falls there. `L`: where the word is; `reach`: how far off its light is half. */
 function glowOf(st: Stage, px: Px, ids: Int16Array, sheets: Sheet[], K: number, can: Canvas, L: V3, reach: number): Px {
   const W = px.w, H = px.h;
-  const out = new Px(W, H);
   const z = new Float32Array(W * H).fill(NaN);
   for (let k = 0; k < W * H; k++) {
     if (ids[k] < 0) continue;
     const s = sheets[ids[k]];
     z[k] = Number.isNaN(s.z[k]) ? s.near : s.z[k];
   }
+  return glowFrom(st, px, ids, z, K, can, L, reach);
+}
+/** The same, from how near each dot is (`z`, not a number: nothing there) and whose it is (`ids`). */
+export function glowFrom(st: Stage, px: Px, ids: ArrayLike<number>, z: Float32Array, K: number, can: Canvas, L: V3, reach: number): Px {
+  const W = px.w, H = px.h;
+  const out = new Px(W, H);
   const [bx, by, bz] = [st.back[0], st.back[1], st.back[2]];
   const pt = (x: number, y: number, n: number): V3 => {
     const p = x + 0.5 - can.ax, q = y + 0.5 - can.ay;

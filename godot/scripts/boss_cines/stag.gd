@@ -19,6 +19,9 @@ const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const T := preload("res://scripts/stag_entrance_times.gd")
 const Marks := preload("res://scripts/act1/stag_marks.gd")
+## (THE HOLLOW STAG PAINTED ANEW, behind his own switch, off: the painted scene, he himself in it: stag_rear/anew.json, tools/stag_anew_scene_bake.ts)
+const StagAnew := preload("res://scripts/stag_anew.gd")
+const OwnMarks := preload("res://scripts/act1/stag_anew_marks.gd")
 const DIR := "res://assets/monsters"
 
 const ENTRANCE := {
@@ -40,26 +43,26 @@ const ENTRANCE := {
 		{"t": 0.0, "do": "own", "fn": "bird"},
 		{"t": T.HUSH, "do": "own", "fn": "hush"},
 		## (the branches: a creak, and boughs breaking off them one by one)
-		{"t": T.MOVE, "do": "own", "fn": "creak", "db": -5.0, "pitch": 0.6},
-		{"t": T.MOVE + 0.42, "do": "sound", "name": "break_wood", "db": -15.0},
-		{"t": T.MOVE + 0.72, "do": "sound", "name": "break_wood", "db": -12.0},
+		{"t": T.MOVE, "do": "own", "fn": "creak", "db": -5.0, "pitch": 0.6, "anew": ["creak_a", 2.3]},
+		{"t": T.MOVE + 0.42, "do": "own", "fn": "sounds", "name": "break_wood", "db": -15.0, "anew": ["tear", 0.0]},
+		{"t": T.MOVE + 0.72, "do": "own", "fn": "sounds", "name": "break_wood", "db": -12.0, "anew": []},
 		## (the tree forced apart)
-		{"t": T.OPEN, "do": "own", "fn": "creak", "db": 0.0, "pitch": 0.42},
-		{"t": T.OPEN + 0.12, "do": "sound", "name": "ledge_crumble", "db": -13.0},
-		{"t": T.OPEN + 0.62, "do": "sound", "name": "break_wood", "db": 0.0},
+		{"t": T.OPEN, "do": "own", "fn": "creak", "db": 0.0, "pitch": 0.42, "anew": ["creak_b", 2.3]},
+		{"t": T.OPEN + 0.12, "do": "own", "fn": "sounds", "name": "ledge_crumble", "db": -13.0, "softer": -3.0},
+		{"t": T.OPEN + 0.62, "do": "own", "fn": "sounds", "name": "break_wood", "db": 0.0, "anew": ["crash", -2.5]},
 		{"t": T.OPEN + 0.62, "do": "kick", "n": 2.4},
 		## (three steps, each heavier)
 		{"t": T.FALLS_1, "do": "own", "fn": "step", "db": -13.0, "n": 1.8},
 		{"t": T.FALLS_2, "do": "own", "fn": "step", "db": -11.0, "n": 2.2},
 		{"t": T.FALLS_3, "do": "own", "fn": "step", "db": -9.0, "n": 2.8},
 		## (the wood closing behind the hero)
-		{"t": T.FALLS_2 + 0.2, "do": "sound", "name": "ledge_crumble", "db": -9.0},
-		{"t": T.FALLS_2 + 0.35, "do": "sound", "name": "break_wood", "db": -8.0},
+		{"t": T.FALLS_2 + 0.2, "do": "own", "fn": "sounds", "name": "ledge_crumble", "db": -9.0, "softer": -3.0},
+		{"t": T.FALLS_2 + 0.35, "do": "own", "fn": "sounds", "name": "break_wood", "db": -8.0, "anew": []},
 		{"t": T.OUT, "do": "own", "fn": "stand_here"},
-		{"t": T.OUT + 0.2, "do": "own", "fn": "creak", "db": -9.0, "pitch": 0.5},
+		{"t": T.OUT + 0.2, "do": "own", "fn": "creak", "db": -9.0, "pitch": 0.5, "anew": ["creak_b", 2.3]},
 		## (his bellow on the way down)
 		{"t": T.DOWN - 0.04, "do": "own", "fn": "bellow", "secs": 1.35, "says": true},
-		{"t": T.HIT, "do": "sound", "name": "slam", "db": 3.0},
+		{"t": T.HIT, "do": "own", "fn": "sounds", "name": "slam", "db": 3.0, "anew": []},
 		{"t": T.HIT, "do": "sound", "name": "explode", "db": -2.0},
 		{"t": T.HIT, "do": "kick", "n": 8.0},
 		{"t": T.HIT, "do": "hold", "secs": 0.1},
@@ -88,7 +91,7 @@ static func work_at(m) -> Dictionary:
 		if AT.has(str(v)):
 			lay = str(v)
 	var look = m.mgr.main.look if m.mgr.main != null else null
-	if REAR and look != null and look.stands != null and FileAccess.file_exists(Painted.FILE + ".json"):
+	if (REAR or StagAnew.STAG_ANEW) and look != null and look.stands != null and FileAccess.file_exists(Painted.FILE + ".json"):
 		return _painted(m, look, AT[lay])
 	var name := "stag_entrance_" + str(AT[lay][1])
 	if look == null or look.stands == null or not FileAccess.file_exists("%s/%s.json" % [DIR, name]):
@@ -145,8 +148,21 @@ static func hush(c, _b) -> void:
 		w.song = null
 
 
+## (a sound of the scene; drawn anew, `anew` in its place, a piece of his and its dB, or nothing; or the same, `softer`)
+static func sounds(c, b) -> void:
+	if not StagAnew.STAG_ANEW:
+		c.m.mgr.sfx.play(str(b["name"]), float(b["db"]))
+	elif not b.has("anew"):
+		c.m.mgr.sfx.play(str(b["name"]), float(b["db"]) + float(b["softer"]))
+	elif not b["anew"].is_empty():
+		StagAnew.piece(c.m.mgr, b["anew"][0], b["anew"][1])
+
+
 ## (the wood's groan: the gibbet's own creak, slowed)
 static func creak(c, b) -> void:
+	if StagAnew.STAG_ANEW:
+		StagAnew.piece(c.m.mgr, b["anew"][0], b["anew"][1])
+		return
 	var sfx = c.m.mgr.sfx
 	sfx.play("f2_gibbet", float(b["db"]))
 	if sfx.last_player != null:
@@ -154,9 +170,12 @@ static func creak(c, b) -> void:
 
 
 static func step(c, b) -> void:
-	c.m.mgr.sfx.play("slam", float(b["db"]))
-	if c.m.mgr.sfx.last_player != null:
-		c.m.mgr.sfx.last_player.pitch_scale = 0.8
+	if StagAnew.STAG_ANEW:
+		StagAnew.piece(c.m.mgr, "thud", -3.1)
+	else:
+		c.m.mgr.sfx.play("slam", float(b["db"]))
+		if c.m.mgr.sfx.last_player != null:
+			c.m.mgr.sfx.last_player.pitch_scale = 0.8
 	c.hero.kick(float(b["n"]))
 	var at: Vector2 = c._beside(float(c.spec["follow"]["fwd"]) * 0.7, float(c.spec["follow"]["left"]) * 0.7)
 	if c.m.mgr.fx != null:
@@ -180,7 +199,11 @@ static func stand_here(c, _b) -> void:
 
 
 static func bellow(c, b) -> void:
-	c.m.mgr.sfx.play("stag_roar", 2.0)
+	if StagAnew.STAG_ANEW:
+		c.m.set_meta("came", true)
+		StagAnew.bellow(c.m.mgr)
+	else:
+		c.m.mgr.sfx.play("stag_roar", 2.0)
 	c.m.call_line(LINE, float(b["secs"]))
 
 
@@ -232,18 +255,23 @@ const EYE := [[0.0, 0.0, 66.0, 2.0], [T.MOVE, 0.0, 66.0, 2.1], [T.OPEN, 0.0, 68.
 	[T.OUT + 0.4, 84.0, 94.0, 2.2], [T.HIT, 84.0, 94.0, 2.2], [T.LOW, 90.0, 76.0, 1.8], [T.END - 0.1, 100.0, 52.0, 1.25], [T.END + 0.1, 100.0, 50.0, 1.2]]
 ## (the painted rear's: he whole between the bars, hoof to antler)
 const EYE_REAR := [5.96, 7.3, 92.0, 98.0, 2.0]
+## (drawn anew he is half as high again: the picture stands back from him, his crown whole under the bar)
+const EYE_ANEW := [[0.0, 0.0, 84.0, 1.8], [T.MOVE, 0.0, 84.0, 1.85], [T.OPEN, 0.0, 86.0, 1.85], [T.FALLS_1, 10.0, 90.0, 1.8], [T.FALLS_3, 44.0, 96.0, 1.75],
+	[T.OUT + 0.4, 60.0, 106.0, 1.6], [T.HIT, 60.0, 106.0, 1.6], [T.LOW, 74.0, 80.0, 1.5], [T.END - 0.1, 100.0, 52.0, 1.25], [T.END + 0.1, 100.0, 50.0, 1.2]]
+const EYE_REAR_ANEW := [5.96, 7.3, 62.0, 116.0, 1.6]
 static func eye(c, _v: Vector2) -> Dictionary:
 	var w = _wood(c)
 	var side: float = 1.0 if w == null or w.right else -1.0
+	var W: Array = EYE_ANEW if StagAnew.STAG_ANEW else EYE
 	var k := 1
-	while k < EYE.size() - 1 and c.t >= float(EYE[k][0]):
+	while k < W.size() - 1 and c.t >= float(W[k][0]):
 		k += 1
-	var a: Array = EYE[k - 1]
-	var b: Array = EYE[k]
+	var a: Array = W[k - 1]
+	var b: Array = W[k]
 	var e := smoothstep(float(a[0]), float(b[0]), c.t)
 	var v := Vector3(lerpf(a[1], b[1], e), lerpf(a[2], b[2], e), lerpf(a[3], b[3], e))
-	if REAR:
-		var R := EYE_REAR
+	if REAR or StagAnew.STAG_ANEW:
+		var R := EYE_REAR_ANEW if StagAnew.STAG_ANEW else EYE_REAR
 		v = v.lerp(Vector3(R[2], R[3], R[4]), smoothstep(T.FALLS_3 + 0.1, float(R[0]) - 0.04, c.t) * (1.0 - smoothstep(float(R[1]), T.LOW, c.t)))
 		if w is Painted and c._moved:
 			# (his place gone on to where his forefeet come down: the picture does not jump with it)
@@ -402,6 +430,9 @@ class Wood extends Node:
 		for q in clumps:
 			if not is_instance_valid(q["s"]):
 				continue
+			if StagAnew.STAG_ANEW:
+				OwnMarks.clump(q["s"], q["kind"], q["at"], 99.0 if done else t - float(q["up"]), after if done else -1.0)
+				continue
 			var k: int = Marks._frame(99.0, after) if done else Marks._frame(t - float(q["up"]))
 			var L: Array = P._fx["films"]["sg_clump_%d" % q["kind"]]["layers"]["stand"]
 			P._film_set(q["s"], int(L[clampi(k, 0, L.size() - 1)]) if k >= 0 else -1, q["at"], q["at"].x + q["at"].y)
@@ -482,6 +513,8 @@ void fragment() {
 }"
 	var D: Dictionary
 	var bytes: PackedByteArray
+	## (him alone from a file of his own: STAG_ANEW)
+	var own_bytes := PackedByteArray()
 	var S := {}
 	var shown := {}
 	var ends: Vector2
@@ -494,6 +527,10 @@ void fragment() {
 	func build() -> void:
 		D = JSON.parse_string(FileAccess.get_file_as_string(FILE + ".json"))
 		bytes = FileAccess.get_file_as_bytes(FILE + ".bin")
+		if StagAnew.STAG_ANEW:
+			var A: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/stag_rear/anew.json"))
+			own_bytes = FileAccess.get_file_as_bytes("res://assets/monsters/stag_rear/anew.bin")
+			D["films"]["him"] = A["him"]
 		var way := 1.0 if right else -1.0
 		lands = float(D["lands"])
 		to = base + Iso.to_world(Vector2(float(D["stands"][0]) * way, float(D["stands"][1])))
@@ -521,7 +558,7 @@ void fragment() {
 			shown[n] = int(p[0])
 			var w := int(p[2])
 			var h := int(p[3])
-			var img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, bytes.slice(int(p[0]), int(p[0]) + int(p[1])).decompress(w * h * 4, FileAccess.COMPRESSION_DEFLATE))
+			var img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, (own_bytes if n == "him" and not own_bytes.is_empty() else bytes).slice(int(p[0]), int(p[0]) + int(p[1])).decompress(w * h * 4, FileAccess.COMPRESSION_DEFLATE))
 			var was := s.texture as ImageTexture
 			if was != null and was.get_width() == w and was.get_height() == h:
 				was.update(img)
@@ -558,7 +595,9 @@ void fragment() {
 		if done:
 			after += dt
 			S["mist"].modulate.a = move_toward(S["mist"].modulate.a, 0.0, dt / 0.5)
-			_play("veil", T.END + after, ends)
+			# (one animal, one painter, one stand: painted anew he needs no bank of mist to change behind)
+			if own_bytes.is_empty():
+				_play("veil", T.END + after, ends)
 			_wall(-1.0)
 			if after > 0.8:
 				_clear()
@@ -578,7 +617,8 @@ void fragment() {
 		_play("light", t, to)
 		_play("spring", t, to)
 		_play("burst", t, ends + Iso.to_world(Vector2((22.0 if right else -22.0), 0.0)))
-		_play("veil", t, ends)
+		if own_bytes.is_empty():
+			_play("veil", t, ends)
 		var i := clampi(int(floorf(t * 30.0 + 0.001)), 0, (D["push"] as Array).size() - 1)
 		# (the mist comes up behind him before he rears, and goes as he puts his antlers down)
 		var a := smoothstep(T.FALLS_3 - 0.35, T.OUT + 0.2, t) * (1.0 - smoothstep(T.HIT + 0.3, T.STAND, t))

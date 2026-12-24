@@ -193,7 +193,7 @@ func _process(dt: float) -> void:
 			# into one whose first sound is its own: `no_roar`)
 			var other = _partner(boss)
 			var asks: Dictionary = BossCine.spec_of(str(boss.kind)) if BossCine.takes(boss) else {}
-			var quiet: bool = bool(asks.get("no_roar", false)) if other == null else bool(asks.get("pair", false))
+			var quiet: bool = bool(asks.get("no_roar", false)) if other == null else (bool(asks.get("pair", false)) or preload("res://scripts/pair_anew.gd").PAIR_ANEW)
 			for o in [boss, other]:
 				if o != null and o.state == "sleep":
 					if quiet:

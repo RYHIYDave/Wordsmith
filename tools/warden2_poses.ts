@@ -5,6 +5,7 @@ import { deflateSync } from 'node:zlib';
 import { Px } from '../src/engine/px';
 import { KEY_POSES, LOCK } from '../src/art/warden2_key';
 import { WD_CANVAS, sculptWarden } from '../src/art/warden2_sculpt';
+import { paintWarden } from '../src/art/warden_anew';
 
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown { return this; };
 const dir = process.argv[2];
@@ -27,7 +28,9 @@ for (const [name, K] of Object.entries(KEY_POSES)) {
   const off = ([1, -1] as const).map((s) => Math.hypot(...d.joints.arm[s].fist.map((v, i) => v - d.joints.arm[s].want[i])).toFixed(1));
   const p = (v: readonly number[]): number[] => d.at(v as [number, number, number]).map((n) => Math.round(n));
   told[name] = { w: WD_CANVAS.w, h: WD_CANVAS.h, ax: WD_CANVAS.ax, ay: WD_CANVAS.ay, lock: p(LOCK), eyes: d.eyes.map((e) => p(e)), rune: p(d.rune), head: p(d.joints.head.at([10, 0, 104])), chest: p(d.joints.chest.at([10, 0, 74])), great: p(d.great) };
-  if (!only.length || only.includes(name)) writeFileSync(`${dir}/${name}.png`, png(d.px.w, d.px.h, d.px.d));
+  // (WD_ANEW=1: painted anew, art/warden_anew.ts)
+  const px = process.env.WD_ANEW === '1' ? paintWarden(K.pose, YAW ?? K.yaw).px : d.px;
+  if (!only.length || only.includes(name)) writeFileSync(`${dir}/${name}.png`, png(px.w, px.h, px.d));
   console.log(name, 'his fists off what they hold by', off.join(' and '));
 }
 writeFileSync(`${dir}/poses.json`, JSON.stringify(told));

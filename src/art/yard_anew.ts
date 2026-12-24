@@ -39,6 +39,7 @@ const HM = 4;
 let roof: Float32Array; // the roofs' height, HM to a tile; 0 where there is none
 let roofed: Uint8Array;
 let free: Uint8Array; // how many tiles behind a wall there is no floor (to 14)
+let board: number[] | null = null; // the middle of his scaffold
 let lanes: number[][] = [];
 let lcell: number[][][] = [];
 let rooms: Layout['rooms'] = [];
@@ -502,7 +503,7 @@ function tumbril(X: number, Y: number, d: number): void {
   put((x, y, z) => skeleton(x - X - 0.55, y - Y - 0.02, z - 0.74, 0), BONE, [X + 0.25, Y - 0.35, 0.72, X + 0.85, Y + 0.45, 1.45], true, d + 0.05);
 }
 /** THE GREAT GALLOWS on the yard's west wall: nobody hangs in it; it hangs over everything. Its shadow lies across his ground. */
-export function greatGallows(r: { x: number; y: number; w: number; h: number }): void {
+export function greatGallows(r: { x: number; y: number; w: number; h: number }, stands = true): void {
   const X = r.x - 1.6, Y = r.y + 8.8;
   // (its posts stand on two piers of their own outside the wall; the wall before it is an arcade with bars, so that the moon comes in)
   for (const e of [-1, 1]) put((x, y, z) => mn(mx(oct(x - X - 0.1, y - Y - e * 3.4, 0.5 - z * 0.05), z - 1.7), mx(oct(x - X - 0.1, y - Y - e * 3.4, 0.6), ab(z - 1.62) - 0.12)), STONE, [X - 0.9, Y + e * 3.4 - 1, -6.8, X + 1.1, Y + e * 3.4 + 1, 1.98], true, X + Y + e * 3.4 + 0.1);
@@ -512,7 +513,7 @@ export function greatGallows(r: { x: number; y: number; w: number; h: number }):
     A.carve((x, y, z) => mx(a - y, y - b, ab(x - X0) - 0.8, 0.22 - z), [X0 - 0.7, a, 0.22, X0 + 0.7, b, 3]);
     put((x, y, z) => mn(mx(oct((((y - c) / 0.336 + 40.5) % 1) * 0.336 - 0.168, x - X0, 0.026 - mx(0, z - 1.95) * 0.2), a - y, y - b), mx(oct(x - X0, z - 1.8, 0.025), a - y, y - b), mx(oct(x - X0, z - 0.45, 0.026), a - y, y - b)), IRON, [X0 - 0.05, a, 0.1, X0 + 0.05, b, 2.1], !A.isTall(Math.floor(X0), Math.floor(c)), Math.floor(X0) + Math.floor(c) + 1.02);
   }
-  gallows(X + 0.1, Y, 'y', 3.4, 1.7, 6.2, 0, 1.7, X + Y - 2);
+  if (stands) gallows(X + 0.1, Y, 'y', 3.4, 1.7, 6.2, 0, 1.7, X + Y - 2);
   hung = [-1, 0, 1].map((k) => [X + 0.1, Y + k * 2.15, 6.1, 0.95 + 0.12 * ab(k)]);
 }
 /** An opening through a wall along y, one tile thick, its middle at X: an arch, with bars in it. */
@@ -584,14 +585,6 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
     const wet = noise(px * 0.27 + 9, py * 0.27, 12) + (rut < 0.3 ? 0.18 : 0);
     if (wet > 0.56 && gap >= 0.1) { S.gloss = 0.85; v -= 0.35; if (s > 0.72) v += 0.6; }
     if (rut < 0.17) { v -= 1.15; if (noise(px * 1.3, py * 1.3, 15) > 0.55) (S.gloss = 1), (v += 0.4); } else if (rut < 0.25) v += 0.35;
-    // straw, blown together
-    const heap = noise(px * 0.42, py * 0.42, 31);
-    if (heap > 0.75 && !sunk[tile]) for (let k = 0; k < 3; k++) {
-      const g = 0.3, i = Math.floor(px / g + k * 0.37), j = Math.floor(py / g + k * 0.61), a = h2(i, j, 32 + k) * 3.14, r = h2(i, j, 36 + k);
-      if (r > (heap - 0.73) * 5) continue;
-      const u = px / g + k * 0.37 - i - 0.5, w = py / g + k * 0.61 - j - 0.5;
-      if (ab(u * Math.sin(a) - w * Math.cos(a)) < 0.075 && ab(u * Math.cos(a) + w * Math.sin(a)) < 0.46) { S.m = STRAW; v = -0.6 + r; S.gloss = 0; }
-    }
     // (the moon lies strongest on the Headsman's own ground)
     if (bossAt && px > bossAt[0] && px < bossAt[2] && py > bossAt[1] && py < bossAt[3]) v += 0.75;
     S.v = v;
@@ -652,7 +645,8 @@ export function stoneSkin(px: number, py: number, pz: number, flat: number, nx: 
 }
 export function otherSkin(m: number, px: number, py: number, pz: number): void {
   const q = S;
-  if (q.m === WOOD) { q.v = (noise((px - py) * 13 + noise(pz * 2, px, 27) * 3, pz * 2.2 + (px + py) * 1.6, 23) - 0.5) * 1.9 + 0.1; return; }
+  // (his scaffold's boards, trodden grey: a step and a half darker than other wood, so that he who fights before it is the light of the yard)
+  if (q.m === WOOD) { q.v = (noise((px - py) * 13 + noise(pz * 2, px, 27) * 3, pz * 2.2 + (px + py) * 1.6, 23) - 0.5) * 1.9 + 0.1 - (board && ab(px - board[0]) < 1.9 && py > board[1] - 1.9 && py < board[1] + 3 && pz < 1.34 ? 1.5 : 0); return; }
   if (q.m === CLOTH) { q.v = (noise(px * 4 + py * 4, pz * 2.2, 25) - 0.5) * 1.1; return; }
   if (q.m === FIRE) { q.v = 4.6; return; }
   if (q.m === BONE) { q.v = DULL + 1; return; }
@@ -747,11 +741,13 @@ function rowHouse(c: number, Y: number): void {
 
 // --- a laying ---
 /** One laying of floor 2, whole: stood and sealed; what moves in it, and what Godot must know besides. */
-export function layYard(q: { layout: Layout; things: Thing[] }): Laid {
+/** `fallen` 1: his great gallows is down and carried nowhere yet: neither it nor its shadow stands on the yard (headsman_fight_fx.gd lays its timbers). */
+export function layYard(q: { layout: Layout; things: Thing[] }, fallen = 0): Laid {
   A.setLight(1.9, -0.9, 7.6, -7);
   A.colours(stuffs(), TORCH, day);
   const L = { ...q.layout, tiles: q.layout.tiles.slice() }, cr = (L as any).cellRow;
-  row = null; pools = []; marks = []; hung = [];
+  row = null; pools = []; marks = []; hung = []; board = null;
+  { const b = q.things.find((t) => /scaffold/.test(t.what)); if (b) board = [b.x, b.y]; }
   const out: number[][] = [];
   if (cr) {
     // (the cell row from outside: one house over its whole block; only its ways out are open, in its front)
@@ -780,7 +776,7 @@ export function layYard(q: { layout: Layout; things: Thing[] }): Laid {
   if (cr?.gate) rowHouse(cr.gate.x + 1.5, cr.gate.y + 1);
   const b = L.rooms.find((r) => r.kind === 'boss'), g = L.doors.find((d) => d.kind === 'bossgate'), st = L.rooms.find((r) => r.kind === 'start');
   bossAt = b ? [b.x, b.y, b.x + b.w, b.y + b.h] : null;
-  if (b) greatGallows(b);
+  if (b) greatGallows(b, !fallen);
   if (g) gate(g);
   if (st) arch(st.x + 3.2, st.y, 'y');
   // (a dart wall's mouth: a stone face with its jaw down)
@@ -799,6 +795,8 @@ export function layYard(q: { layout: Layout; things: Thing[] }): Laid {
   if (cr?.gate) movers.push({ kind: 'gate', i: 0, x: cr.gate.x + 1.5, y: cr.gate.y + 1, steps: Array.from({ length: 9 }, (_, k) => rowGate(cr.gate.x + 1.5, cr.gate.y + 1, (k / 8) * 2.6)) });
   for (const p of L.props) movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: p.kind === 'chest' ? [box1(p.x, p.y, false), box1(p.x, p.y, true)] : [cask(p.x, p.y, p.kind === 'barrel', false), cask(p.x, p.y, false, true)] });
   L.stairs.forEach((s, i) => { const x = s.way === 'x'; movers.push({ kind: 'stair', i, x: s.x + (x ? 1.2 : 0.62), y: s.y + (x ? 0.62 : 1.2), steps: [null], well: { x0: s.x, y0: s.y, x1: s.x + (x ? 2.4 : 1.25), y1: s.y + (x ? 1.25 : 2.4), down: s.way, deep: 0.27 } }); });
+  // (what changes as his great gallows falls: the ground without its shadow, and what stands there without it)
+  if (b) for (const tall of [false, true]) movers.push({ kind: 'fallen', i: tall ? 1 : 0, x: b.x + b.w / 2, y: b.y + b.h / 2, steps: [null, null], again: [b.x - 3, b.y - 1, 0, b.x + b.w + 1, b.y + b.h + 1, tall ? 4 : 0], tall });
   A.seal();
   // (his nooses swing, and their shadows with them: Godot must know where, and which of the scaffold's boards the moon lies on)
   const sc = q.things.find((t) => /scaffold/.test(t.what));

@@ -88,7 +88,7 @@ func _draw() -> void:
 				continue
 			# (BOSS INTROS: an entrance that says so (`no_ring`, boss_cine.gd) is played with no ring under him, his wait before it too)
 			var asks: Dictionary = m.cine.spec if m.cine != null and is_instance_valid(m.cine) else {}
-			var bare: bool = bool(asks.get("no_ring", false)) or m.has_meta("ws_scene") \
+			var bare: bool = bool(asks.get("no_ring", false)) or m.has_meta("ws_scene") or m.has_meta("own_ring") \
 					or (not asks.is_empty() and m.kind == "headsman" and preload("res://scripts/headsman_anew.gd").HEADSMAN_ANEW)
 			if (m.named() or m.boss) and not bare:
 				Looks.ready_up()
@@ -96,6 +96,9 @@ func _draw() -> void:
 				_ring_dots(tex, p, m.r * (1.5 + 0.12 * sin(_t * 5.0)), col)
 			# (`no_shadow`, the same: a scene that lays its own under what it shows)
 			if bare and bool(asks.get("no_shadow", false)):
+				continue
+			# (THE PRINCESS'S FIGHT on her floor anew: the place throws hers and her swans' by its own light: garden_anew.gd)
+			if m.h2 != null and m.h2.has_method("lit_by_place") and m.h2.lit_by_place():
 				continue
 			# (a boss's entrance whose pictures carry him over the floor says where he is in them: `drawn_on`, a point of the floor)
 			_shadow(tex, _floor_at(m.get_meta("drawn_on")) if m.has_meta("drawn_on") else p, m.r * 0.75, SHADOW)

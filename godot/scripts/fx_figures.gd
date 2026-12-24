@@ -18,6 +18,7 @@
 ## Left out: the drained grey of the cursed and the slowed (Hexing, Stilling), Twin's and an echo's phantoms.
 extends RefCounted
 
+const Anew := preload("res://scripts/anew.gd")
 const Ink := preload("res://scripts/ink.gd")
 
 const Iso := preload("res://scripts/iso.gd")
@@ -324,18 +325,23 @@ func follow() -> void:
 			over.material = _flat_material()
 			m.add_child(over)
 			_tints[id] = over
-		# (one whose pictures are numbers has no clear dots of its own: looked up, or the colour lies on it as a box)
-		var colours := Numbered.list(sp.material)
-		over.visible = true
-		var inked: bool = sp.texture != null and sp.texture.has_meta("inked")
-		if inked:
-			# (the giant Rat King: gone while he is a swarm, and nothing of him left lying; so big that half of it says it)
-			over.visible = sp.visible
+		# (one whose dots are places in a list of colours by its own look-up: only where there is something of it, or a coloured box lies there; and not
+		# while it is hidden: anew.gd; and the prison's and the desert's, whose material holds the list: numbered.gd)
+		var listed: bool = Anew.listed(sp)
+		var colours: Texture2D = null if listed else Numbered.list(sp.material)
+		over.visible = sp.visible if listed else true
+		if listed and m.kind == "ratking":
+			# (the giant Rat King, so big that half of it says it)
 			tint.a *= 0.5
-			over.material = _flat_material(true)
-			over.texture = sp.texture
-		elif colours != null:
-			over.material = Numbered.flat(colours)
+		elif listed and m.kind == "censor":
+			# (he is black and white, and stays it)
+			tint.a *= 0.3
+		# (the giant Amalgamation, bigger still, and all of it fine bones: amalgam.gd tint_k; gone while it is not to be seen)
+		if colours != null and sp.texture != null and sp.texture.has_meta("inked"):
+			over.visible = sp.visible
+			tint.a *= 0.5 * (m.h2.tint_k() if m.h2 != null and m.h2.has_method("tint_k") else 1.0)
+		if listed or colours != null:
+			over.material = Anew.flat(sp) if listed else Numbered.flat(colours)
 			over.texture = sp.texture
 		else:
 			if Ink.base(over.material) != _flat_material():

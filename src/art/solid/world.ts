@@ -134,6 +134,8 @@ export type Skin = {
   mirrorFrom?: number;
   /** ONE FAR LAMP: what its light falls on lies in a stuff's third row (as `below` colours it), a torch's warmth in its second alone: the colours by themselves can put it out. */
   gold?: boolean;
+  /** Where the floor is so polished that whoever walks there is seen in it (godot). */
+  mirrors?: (x: number, y: number) => boolean;
   /** Rings on the water. */
   ripple: (x: number, y: number) => number;
   /** An open place: the light falls everywhere nothing stands in its way (no openings, no shafts in the air); the sky's tone in its water. */

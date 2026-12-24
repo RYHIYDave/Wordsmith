@@ -29,6 +29,7 @@
 ## below, at the foot (`Pictures`).
 extends RefCounted
 
+const Anew := preload("res://scripts/anew.gd")
 const Ink := preload("res://scripts/ink.gd")
 const Dead2 := preload("res://scripts/act1/dead2.gd")
 const Numbered := preload("res://scripts/numbered.gd")
@@ -3704,9 +3705,10 @@ func _stands() -> Variant:
 
 ## A picture's pixels: its sheet's image, cut to its region (kept by sheet).
 func _image_of(tex: Texture2D) -> Image:
-	# (the giant Rat King's, whose dots are places in his colours)
+	# (the giant Rat King's, whose dots are places in his colours; whose they are, its mark says: the giant Amalgamation's, amalgam_ink.gd)
 	if tex.has_meta("inked"):
-		return load("res://scripts/act2/ratking_ink.gd").colours_of(tex)
+		var by = tex.get_meta("inked")
+		return load(by if by is String else "res://scripts/act2/ratking_ink.gd").colours_of(tex)
 	if Ink.listed(tex):
 		return Ink.image(tex)
 	if tex is AtlasTexture:
@@ -4025,8 +4027,11 @@ func look_on(m, sprite: Sprite2D) -> void:
 			if a["word"] == "mirroring" and a["side"] == "monster" and not ids.is_empty() and int(ids[0]) == m.id and float(a["t"]) < 0.15:
 				tint = [Color("#ffd8e8"), 0.4 * (1.0 - float(a["t"]) / 0.15)]
 				break
+	# (one whose dots are places in a list of colours is tinted by its own look-up: anew.gd)
+	if Anew.listed(sprite):
+		Anew.strike(sprite, tint)
 	# (the prison's dead anew, whose pictures are numbers: tinted by their own shader, act1/dead2.gd)
-	if Dead2.inked(sprite):
+	elif Dead2.inked(sprite):
 		if tint != null:
 			Dead2.tinted(sprite, Color(tint[0], tint[1]))
 		else:
@@ -4081,9 +4086,9 @@ func _cut_show(c: Dictionary, sprite: Sprite2D) -> void:
 		return
 	if since < 0.0 or c["src"] == null:
 		if sprite.texture != null:
-			var img := _image_of(sprite.texture)
-			# (one byte a dot and its list beside it, ink.gd: in its colours already)
-			if Ink.listed(sprite.texture):
+			var img: Image = Anew.picture(sprite) if Anew.listed(sprite) else _image_of(sprite.texture)
+			if Anew.listed(sprite) or sprite.texture.has_meta("inked") or Ink.listed(sprite.texture):
+				# (in its colours already)
 				pass
 			elif Dead2.inked(sprite):
 				img = Dead2.in_colour(img)

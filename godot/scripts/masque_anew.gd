@@ -21,17 +21,44 @@ const BACK := 2.1
 const SHALLOW := 0.42
 
 const FIRE := """
+float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 uniform float now = 0.0;
 uniform float sunk = 0.0;
 uniform int upto = 0;
 // (the black room's light on its floor given up to the Prince's own: x that of the window he waltzes by, y all of it)
 uniform vec2 his = vec2(0.0);
-float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+// (the black room's windows dark for good, each 0 lit to 1 out: the Prince's new fight, prince_fight_hall.gd)
+uniform float dark_w[7];
+uniform bool any_dark = false;
+// (while the Prince fights by his new rules: the light on the black room's floor a third darker and redder, so that his cloak stands out before it)
+uniform float fought = 0.0;
+float dark_at(vec2 f) {
+	float a = 0.0;
+	if (f.x > 109.6 && f.y > 19.6 && f.x < 135.2 && f.y < 42.2) {
+		if (f.y < 24.05 && f.x - f.y > 89.9) {
+			a = (f.x - f.y + 24.0 - 114.0) / 4.2;
+			return a < 0.0 || a >= 5.0 ? 0.0 : dark_w[2 + int(a)];
+		}
+		if (f.x < 114.05) {
+			float y = f.y - f.x + 114.0;
+			return y < 33.0 ? dark_w[0] : dark_w[1];
+		}
+		float x = f.x - 1.175 * (f.y - 24.0) + 0.5 * (h1(floor(f * 5.0)) - 0.5);
+		if (x > 114.0) return dark_w[clamp(2 + int((x - 114.0) / 4.2), 2, 6)];
+		float y = f.y - (f.x - 114.0) / 1.175;
+		return y < 33.0 ? dark_w[0] : dark_w[1];
+	}
+	return a;
+}
 float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + 1.0), f.x), f.y); }
 // (tongues of shade that run up through what is lit, along the way the light falls)
 int leap(int n, vec2 f) {
 	if (n == 0 || n > upto) return n;
 	int t = (n - 1) % 9;
+	if (any_dark && t > 2) {
+		float o = dark_at(f);
+		if (o > 0.0 && h1(floor(f * 7.0) + 3.0) < o) return n - t + (t > 5 ? 2 : 1);
+	}
 	if (t < 5) return n;
 	if ((his.x > 0.0 || his.y > 0.0) && f.x > 114.05 && f.y > 24.05 && f.x < 135.0 && f.y < 42.0) {
 		float k = abs(f.x - 116.1 - 1.175 * (f.y - 24.0)) < 1.15 ? max(his.x, his.y) : his.y;
@@ -100,7 +127,7 @@ func _mat(code: String) -> ShaderMaterial:
 	var c := code
 	if code == NUMBERS:
 		c = c.replace("void fragment() {", "varying vec2 at;\n" + FIRE + "void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }\nvoid fragment() {")
-		c = c.replace("	COLOR = n == 0", "	vec2 w = floor(at) + 0.5;\n	n = leap(n, vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5);\n	COLOR = n == 0")
+		c = c.replace("	COLOR = n == 0", "	vec2 w = floor(at) + 0.5;\n	n = leap(n, vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5);\n	COLOR = n == 0").replace(", 0), 0).rgb, 1.0);", ", 0), 0).rgb, 1.0);\n	{ vec2 f = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5; if (fought > 0.0 && n > 0 && n <= upto && (n - 1) % 9 > 4 && f.x > 114.05 && f.y > 24.05 && f.x < 135.0 && f.y < 42.0) COLOR.rgb *= mix(vec3(1.0), vec3(0.70, 0.50, 0.52), fought); }")
 	elif code == STANDS:
 		# (the rim of the window he is seen through breaks up in the picture's own dots)
 		c = c.replace("	COLOR = vec4(texelFetch(tones", "	if (a < 0.999) { ivec2 g = ivec2(mod(floor(at), 4.0)); int b = ((g.x ^ g.y) & 1) * 8 + (g.y & 1) * 4 + (((g.x ^ g.y) >> 1) & 1) * 2 + ((g.y >> 1) & 1); a = (1.0 - a) / 0.83 > (float(b) + 0.5) / 16.0 ? 0.17 : 1.0; }\n	COLOR = vec4(texelFetch(tones")
@@ -198,6 +225,7 @@ func _process(dt: float) -> void:
 	if hero == null or not is_instance_valid(hero) or _whole == null:
 		return
 	_burn()
+	_darken(dt)
 	_dance(dt)
 	var still := _t - _struck < LEAP
 	if not still:
@@ -243,6 +271,33 @@ func _give_way(dt: float) -> void:
 		_his = _his.move_toward(_wants, dt / 0.5)
 		for m in _fires:
 			m.set_shader_parameter("his", _his)
+
+
+## The windows of the black room that are dark for good (their numbers: the clock's wall's two, then the long wall's five): prince_fight_hall.gd.
+var _dark := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+var _fought := 0.0
+var _fought_to := 0.0
+func fought(k: float) -> void:
+	_fought_to = k
+
+
+var _dark_to: Array = []
+func windows_out(which: Array) -> void:
+	_dark_to = which.duplicate()
+
+
+func _darken(dt: float) -> void:
+	var was := _dark.duplicate()
+	for i in 7:
+		_dark[i] = move_toward(_dark[i], 1.0 if _dark_to.has(i) else 0.0, dt / 0.6)
+	if _fought != _fought_to:
+		_fought = move_toward(_fought, _fought_to, dt / 0.8)
+		for m in _fires:
+			m.set_shader_parameter("fought", _fought)
+	if was != _dark:
+		for m in _fires:
+			m.set_shader_parameter("dark_w", _dark)
+			m.set_shader_parameter("any_dark", _dark != PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]))
 
 
 # --- the fires, and the clock ---

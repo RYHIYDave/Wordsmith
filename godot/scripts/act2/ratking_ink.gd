@@ -11,6 +11,7 @@ const SHEETS := ["side0", "side1", "side2", "side3", "side4", "side5", "side6", 
 
 static var _data := {}
 static var _paint: ShaderMaterial
+static var _own_ink: ShaderMaterial
 
 ## (his ball's pictures, by how far round he is; his burst's and the small one's, the same from every side)
 var _d := {}
@@ -34,30 +35,23 @@ func _init() -> void:
 		sheets.append(null)
 
 
-## The way he is painted: each dot looked up in his colours; what tints him (a blow's flash, a word's) on top.
+## (his own sprite's: cut off by raised ground and tinted by words by itself: anew.gd)
+static func own() -> ShaderMaterial:
+	if _own_ink == null:
+		_own_ink = paint().duplicate()
+		_own_ink.set_meta("clips", true)
+		_own_ink.set_meta("listed", true)
+	return _own_ink
+
+
+## The way he is painted: each dot looked up in his colours (anew.gd ink); one for his rats and his riders.
 static func paint() -> ShaderMaterial:
 	if _paint == null:
-		var sh := Shader.new()
-		sh.code = "shader_type canvas_item;\nuniform sampler2D inks : filter_nearest;\nvarying vec4 tint;\nvoid vertex() { tint = COLOR; }\nvoid fragment() {\n\tint i = int(textureLod(TEXTURE, UV, 0.0).r * 255.0 + 0.5);\n\tif (i == 0) discard;\n\tCOLOR = vec4(texelFetch(inks, ivec2(i, 0), 0).rgb, 1.0) * tint;\n}\n"
-		_paint = ShaderMaterial.new()
-		_paint.shader = sh
 		var img := Image.create_empty(256, 1, false, Image.FORMAT_RGBA8)
 		for i in _data["inks"].size():
 			img.set_pixel(i + 1, 0, Color("#" + str(_data["inks"][i])))
-		_paint.set_shader_parameter("inks", ImageTexture.create_from_image(img))
+		_paint = load("res://scripts/anew.gd").ink(ImageTexture.create_from_image(img))
 	return _paint
-
-
-## A picture of his in its own colours, for whoever copies it dot by dot.
-static func colours_of(tex: AtlasTexture) -> Image:
-	var from := tex.atlas.get_image().get_region(Rect2i(tex.region))
-	var inks: Array = _data["inks"].map(func(c): return Color("#" + str(c)))
-	var out := Image.create_empty(from.get_width(), from.get_height(), false, Image.FORMAT_RGBA8)
-	var d := from.get_data()
-	for i in d.size():
-		if d[i] > 0:
-			out.set_pixel(i % from.get_width(), i / from.get_width(), inks[d[i] - 1])
-	return out
 
 
 func has(list: String) -> bool:

@@ -49,7 +49,7 @@ const BOLT := {"white": Color("#fff6ff"), "pale": Color("#e6c8ff"), "violet": Co
 ## (THE BOSSES OF FLOORS 6 TO 9: their marks are stepped and drawn by scripts of their own, by the first word of the mark's
 ## name: act1/unfinished_marks.gd, queen_marks.gd, cantor_marks.gd, stag_marks.gd)
 const OWN := {"unfinished": preload("res://scripts/act1/unfinished_marks.gd"), "queen": preload("res://scripts/act1/queen_marks.gd"),
-	"cantor": preload("res://scripts/act1/cantor_marks.gd"), "stag": preload("res://scripts/act1/stag_marks.gd"),
+	"cantor": preload("res://scripts/act1/cantor_marks.gd"), "cantorf": preload("res://scripts/act1/cantor_fight_fx.gd"), "stag": preload("res://scripts/act1/stag_marks.gd"),
 	# (the Quarry's Foreman's, the carvers' floor's champion: act1/foreman_marks.gd)
 	"foreman": preload("res://scripts/act1/foreman_marks.gd"),
 	# (THE CITY'S, floors 11 to 15: act2/marks11.gd and on)
@@ -61,6 +61,8 @@ const OWN := {"unfinished": preload("res://scripts/act1/unfinished_marks.gd"), "
 	"orderly": preload("res://scripts/act2/marks14.gd"), "physician": preload("res://scripts/act2/ph_marks.gd"),
 	"inkling": preload("res://scripts/act2/marks15.gd"), "bookwarden": preload("res://scripts/act2/marks15.gd"),
 	"censor": preload("res://scripts/act2/censor_marks.gd"),
+	# (his own fight, painted anew, off: act2/censor_fight.gd)
+	"cens": preload("res://scripts/act2/censor_fight_marks.gd"),
 	# (THE HIGH CITY'S, floors 16 to 20: act3/marks16.gd and on)
 	"swan": preload("res://scripts/act3/marks16.gd"), "gardener": preload("res://scripts/act3/marks16.gd"),
 	"groom": preload("res://scripts/act3/marks16.gd"), "pguard": preload("res://scripts/act3/marks16.gd"),

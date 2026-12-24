@@ -2,6 +2,7 @@
 // (his bed, its curtains, him and the thing, the bird, the dust), read as his hall is come into and let go of as his fight begins; nothing of
 // his fight's files is opened.
 //   npx tsx tools/bake_king_entrance.ts          (about a minute; run again, the same bytes)
+//   KING_ANEW=1 npx tsx tools/bake_king_entrance.ts     the same scene with him painted anew (src/art/gking_anew_scene.ts): king_entrance_anew
 // Makes godot/assets/monsters/king_entrance-<n>.png and king_entrance.json, and godot/scripts/king_entrance_times.gd. Then:
 //   godot --headless --path godot --import
 import { spawn } from 'node:child_process';
@@ -12,12 +13,14 @@ import { Px } from '../src/engine/px';
 import { toSprite } from '../src/art/kit';
 import { KE_CANVAS, NIGHT_CANVAS, birdPainted } from '../src/art/king_entrance';
 import * as S from '../src/art/king_scene';
+import { bodyPicture as anew } from '../src/art/gking_anew_scene';
 import { encodePng } from './png.mjs';
 
-declare const process: { argv: string[]; execPath: string; execArgv: string[]; exit: (n: number) => void };
+declare const process: { env: Record<string, string | undefined>; argv: string[]; execPath: string; execArgv: string[]; exit: (n: number) => void };
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown {
   return this;
 };
+const ANEW = !!process.env.KING_ANEW, NAME = ANEW ? 'king_entrance_anew' : 'king_entrance';
 const DIR = 'godot/assets/monsters';
 const SHEET = 2048;
 type Pic = { px: Px; part: Record<string, unknown> };
@@ -95,7 +98,7 @@ const track = (ts: number[], f: (t: number) => number): [number, number][] => ts
 const O = T.CRUSH + 0.1;
 const tracks: Record<string, [number, number][]> = {
   curtains: track([0, ...times(T.CURTAINS, T.OPEN + 0.25, 24), T.OPEN + 0.3], (t) => put(() => S.curtains(t))),
-  body: track([...times(T.CURTAINS, T.LOOK, 6), ...times(T.LOOK, T.BIRD, 12), ...times(T.BACK, T.HEAVE, 20), ...times(T.HEAVE, O, 30), ...times(O, T.STAND + 0.1, 30), ...times(T.STAND + 0.1, T.HANDS, 12), ...times(T.HANDS, T.STEP, 20), ...times(T.STEP, T.FIGHT, 30), T.FIGHT], (t) => put(() => S.bodyPicture(t))),
+  body: track([...times(T.CURTAINS, T.LOOK, 6), ...times(T.LOOK, T.BIRD, 12), ...times(T.BACK, T.HEAVE, 20), ...times(T.HEAVE, O, 30), ...times(O, T.STAND + 0.1, 30), ...times(T.STAND + 0.1, T.HANDS, 12), ...times(T.HANDS, T.STEP, 20), ...times(T.STEP, T.FIGHT, 30), T.FIGHT], (t) => put(() => (ANEW ? anew(t) : S.bodyPicture(t)))),
   bird: track([0, ...times(T.BIRD, T.BACK, 20)], (t) => {
     const lift = S.sm(T.BIRD + 0.03, T.BIRD + 0.24, t) - 0.8 * S.sm(T.SPRING + 0.08, T.SPRING + 0.3, t);
     const key = (Math.PI / 2) * (S.sm(T.TK1, T.TK1 + 0.09, t) + S.sm(T.TK2, T.TK2 + 0.09, t)) + 0.5;
@@ -130,14 +133,14 @@ const laid = jobs.map((j, i) => {
 rmSync(dir, { recursive: true });
 for (const v of Object.values(tracks)) for (const q of v) q[1] = laid[q[1]];
 for (const v of Object.values(pics)) v.forEach((i, n) => (v[n] = laid[i]));
-const { sheets, raw } = all.write('king_entrance');
-writeFileSync(`${DIR}/king_entrance.json`, JSON.stringify({ sheets, frames: all.frames, parts: all.parts, tracks, pics }));
+const { sheets, raw } = all.write(NAME);
+writeFileSync(`${DIR}/${NAME}.json`, JSON.stringify({ sheets, frames: all.frames, parts: all.parts, tracks, pics }));
 for (const [k, v] of Object.entries(tracks)) {
   const seen = new Set(v.map((q) => q[1]));
   console.log(`${k}: ${v.length} moments, ${seen.size} pictures, ${([...seen].reduce((n, i) => n + all.frames[i][3] * all.frames[i][4] * 4, 0) / 1e6).toFixed(1)} MB`);
 }
-console.log(`king_entrance: ${all.frames.length} pictures on ${sheets.length} sheets, ${(raw / 1e6).toFixed(1)} MB raw`);
-writeFileSync('godot/scripts/king_entrance_times.gd', `## WRITTEN BY tools/bake_king_entrance.ts, never by hand: the times of the King's entrance as drawn, seconds from its start (src/art/king_scene.ts T).
+console.log(`${NAME}: ${all.frames.length} pictures on ${sheets.length} sheets, ${(raw / 1e6).toFixed(1)} MB raw`);
+if (!ANEW) writeFileSync('godot/scripts/king_entrance_times.gd', `## WRITTEN BY tools/bake_king_entrance.ts, never by hand: the times of the King's entrance as drawn, seconds from its start (src/art/king_scene.ts T).
 extends RefCounted
 
 ${Object.entries(T).map(([n, v]) => `const ${n} := ${v.toFixed(4)}`).join('\n')}

@@ -39,6 +39,7 @@ extends Node2D
 const Ink := preload("res://scripts/ink.gd")
 
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
+const WolfFight := preload("res://scripts/act1/wolf_fight.gd")
 const _Warden2F := preload("res://scripts/act1/warden2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
@@ -46,9 +47,15 @@ const Glow := preload("res://scripts/figure_glow.gd")
 const CultAnew := preload("res://scripts/cult_anew.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
+## (THE BOSSES PAINTED AGAIN, and every picture whose dots are places in a list of colours: one table: anew.gd)
+const Anew := preload("res://scripts/anew.gd")
+const Voices := preload("res://scripts/boss_voices.gd")
+const Stags := preload("res://scripts/stag_anew.gd")
+const CantorAnew := preload("res://scripts/act1/cantor_anew.gd")
+const PrincessAnew := preload("res://scripts/princess_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 ## (floor 2's cell row's two figures, painted truly from all eight sides: scripts/cell_row.gd, behind CELL_ROW_LOOK, off)
-const CELL_ROW_FIGURES := ["irons8", "turnkey8"]
+const CELL_ROW_FIGURES := ["irons8", "turnkey8", "turnkey_anew"]
 ## (FLOOR 2'S WALL CLIMBERS, painted truly from all eight sides: their lists their own (assets/climber/lists.json); climber.gd, behind
 ## main.gd WALL_CLIMBERS, off)
 const CLIMBER_FIGURES := ["climber8"]
@@ -67,21 +74,29 @@ const ReapRules := preload("res://scripts/meldsreap_rules.gd")
 const PrizeCarry := preload("res://scripts/prize_carry.gd")
 const Headsman := preload("res://scripts/headsman.gd")
 const HeadsmanAnew := preload("res://scripts/headsman_anew.gd")
+const HeadsmanFight := preload("res://scripts/headsman_fight.gd")
 const Amalgam := preload("res://scripts/amalgam.gd")
 const Chained := preload("res://scripts/chained.gd")
 const ChainedRare := preload("res://scripts/chained_rare.gd")
+const ChainAnew := preload("res://scripts/chained_anew.gd")
 ## (THE CHAINED FOE MADE PLAIN: his slip's lettering, and the iron line under it)
 const CHAIN_TEXT := Color("#f2eee6")
 const CHAIN_EDGE := Color("#9a98a8")
 const Stoker := preload("res://scripts/stoker.gd")
+const StokerAnew := preload("res://scripts/stoker_anew.gd")
 const Fleshmancer := preload("res://scripts/fleshmancer.gd")
 const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
+## (THE WARDEN WEARS THE PRISON, off: act1/warden_anew.gd WARDEN_ANEW)
+const WardenAnew := preload("res://scripts/act1/warden_anew.gd")
+const FleshFight := preload("res://scripts/flesh_fight.gd")
 const MiniFm := preload("res://scripts/minifm.gd")
 const Keybearers := preload("res://scripts/keybearers.gd")
 ## (FLOOR 2 LONGER, THE CELL ROW: the turnkey, by his own rules: turnkey.gd; cell_row.gd)
 const Turnkey := preload("res://scripts/turnkey.gd")
+const TurnkeyNew := preload("res://scripts/turnkey_anew.gd")
 ## THE BOSSES THAT FIGHT BY THEIR OWN RULES (game/bosses.ts BossRules), each a script of its own with `step(m, dt, hero)`, handed
 ## the monster every frame it is awake in place of the common rules below (and `died(m)`, if it has one, as it falls): by kind.
+const CensorAnew := preload("res://scripts/censor_anew.gd")
 const BOSS_AI := {
 	"headsman": Headsman,
 	"amalgam": Amalgam, "mite": Amalgam.Mite, "beast": Amalgam.Beast,
@@ -132,7 +147,7 @@ const BOSS_AI := {
 	"swan": preload("res://scripts/act3/swan.gd"), "gardener": preload("res://scripts/act3/gardener.gd"),
 	"groom": preload("res://scripts/act3/groom.gd"), "pguard": preload("res://scripts/act3/pguard.gd"),
 	# (and its boss, the Princess)
-	"princess": preload("res://scripts/act3/princess.gd"),
+	"princess": preload("res://scripts/act3/princess.gd"), "pswan": preload("res://scripts/act3/pswan.gd"),
 	# (floor 17's: the masked dancers, the footmen, the Silent Order (floors 19 and 20 theirs too), and the Prince)
 	"dancer": preload("res://scripts/act3/dancer.gd"), "footman": preload("res://scripts/act3/footman.gd"),
 	"order": preload("res://scripts/act3/order.gd"), "prince": preload("res://scripts/act3/prince.gd"),
@@ -161,6 +176,7 @@ const BOSS_AI := {
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
+const CrierFight := preload("res://scripts/act2/crier_fight.gd")
 
 const AGGRO := 9.0
 const WAKE_PACK := 14.0
@@ -507,6 +523,10 @@ var cw_lost_t := 0.0
 ## (FLOOR 2 LONGER, THE CELL ROW: shut in his cell till its door bangs open and his turn comes to come out of it, asleep and out
 ## of everything's reach; coming out, he is walked through the doorway by the row: cell_row.gd)
 var held_in := false
+## (gone from sight by his own doing, the Censor painted anew: nothing of the hero's aims at him or reaches him: monsters.gd shut_in; he goes on)
+var unseen := false
+## (one no blow nor shot meets for now, though it stands or flies there: what is struck or shot goes by it: the Princess's swans, act3/pswan.gd; monsters.gd shut_in)
+var passed := false
 ## (FLOOR 4 LONGER, THE DIGGERS' BREACH: what it shows asleep, if not its idle: the lesser fleshmancer at work at his heap, "atHeap")
 var sleep_list := ""
 ## (BOSS INTROS, boss_cine.gd `wait`: a list of his that goes round as his stand does while he waits at his work for his entrance;
@@ -588,14 +608,67 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			max_life = maxf(1.0, roundf(max_life * lk))
 			life = maxf(1.0, roundf(life * lk))
 	if BOSS_AI.has(kind):
-		h2 = BOSS_AI[kind].new()
+		if kind == "headsman" and HeadsmanFight.on():
+			h2 = HeadsmanFight.new()
+		elif kind == "chained" and ChainAnew.CHAINED_FIGHT:
+			# (THE CHAINED ONE'S NEW FIGHT, off: chained_fight.gd)
+			h2 = load("res://scripts/chained_fight.gd").new()
+		elif (kind == "scraper" or kind == "quill") and Anew.on(kind):
+			h2 = Anew.script_of(kind).rules(kind)
+		elif kind == "moth" and Anew.on("moth"):
+			h2 = load("res://scripts/act3/moth_fight.gd").new()
+		elif kind == "stoker" and StokerAnew.STOKER_ANEW:
+			# (THE STOKER PAINTED ANEW: his fight done over, by rules of its own beside these: stoker_anew_rules.gd)
+			h2 = StokerAnew.rules()
+		elif kind == "censor" and CensorAnew.CENSOR_ANEW:
+			# (THE CENSOR PAINTED ANEW, off: a fight of his own, act2/censor_fight.gd)
+			h2 = load("res://scripts/act2/censor_fight.gd").new()
+		elif kind == "prince" and Anew.on("prince") and Anew.script_of("prince").PRINCE_FIGHT:
+			# (THE PRINCE'S NEW FIGHT, off: prince_anew.gd PRINCE_FIGHT)
+			h2 = load("res://scripts/act3/prince_fight.gd").new()
+		elif kind == "crier" and CrierFight.on():
+			# (THE CRIER'S NEW FIGHT, off: act2/crier_fight.gd)
+			h2 = CrierFight.new()
+		elif kind == "physician" and preload("res://scripts/physician_fight.gd").on():
+			# (THE PHYSICIAN'S NEW FIGHT, off: physician_fight.gd)
+			h2 = load("res://scripts/act2/ph_fight.gd").new()
+		elif kind == "cantor" and CantorAnew.fights():
+			# (THE CANTOR'S FIGHT DONE OVER, off: act1/cantor_fight.gd)
+			h2 = CantorAnew.rules()
+		elif kind == "fleshmancer" and FleshFight.on():
+			# (THE FLESHMANCER'S NEW FIGHT, off: rules of its own beside today's: flesh_fight.gd)
+			h2 = FleshFight.rules()
+		elif kind == "princess" and PrincessAnew.PRINCESS_FIGHT and PrincessAnew.PRINCESS_ANEW:
+			# (THE PRINCESS'S FIGHT ANEW, off: she fights with her swans: act3/princess_fight.gd)
+			h2 = load("res://scripts/act3/princess_fight.gd").new()
+		elif kind == "mistwolf" and WolfFight.WOLF_FIGHT and WolfFight.WolfAnew.WOLF_ANEW:
+			# (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: act1/wolf_fight.gd)
+			h2 = WolfFight.new()
+			max_life = maxf(1.0, roundf(max_life * WolfFight.LIFE))
+			life = max_life
+		else:
+			h2 = BOSS_AI[kind].new()
 		# (what one with rules of its own has about it from the first, before it wakes: the Fleshmancer's circle)
 		if h2.has_method("begun"):
 			h2.begun(self)
+	# (THE WARDEN WEARS THE PRISON, off: his own rules: act1/warden_anew.gd)
+	if WardenAnew.WARDEN_ANEW and kind == "warden":
+		h2 = WardenAnew.new()
+		h2.begun(self)
 	# (FLOOR 2 LONGER, THE CELL ROW: the turnkey fights by his own rules, the champion's kind under them: turnkey.gd)
 	if str(m.get("row", "")) == "turnkey":
-		h2 = Turnkey.new()
+		h2 = TurnkeyNew.rules() if TurnkeyNew.TURNKEY_ANEW else Turnkey.new()
 		h2.begun(self)
+	# (THE NEW FIGHTS: his life by which hero comes, one table for all: who_comes.gd)
+	if Anew.new_fight(self, str(m.get("row", "")) == "turnkey"):
+		preload("res://scripts/who_comes.gd").lay_on(self, Anew.fight_name(self, str(m.get("row", "")) == "turnkey"))
+	# (the Physician's patients painted anew with his new fight: physician_fight.gd)
+	if CitySmall.CITY_SMALL_ANEW or (kind == "patient" and preload("res://scripts/physician_fight.gd").on()):
+		CitySmall.dress(self)
+	if PalaceSmall.PALACE_SMALL_ANEW:
+		PalaceSmall.dress(self)
+	if SmallAnew.MOUNTAIN_SMALL_ANEW:
+		SmallAnew.dress(self)
 	if Dead2.DEAD_ANEW:
 		Dead2.dress(self)
 
@@ -1221,8 +1294,12 @@ func _twice(hero, reaches: Callable, share: float) -> void:
 
 
 func _blow(hero, dist: float, reach: float, share: float) -> bool:
-	mgr.sfx.play(ATK.get(kind, "atkBones"), -4.0)
-	mgr.sfx.play("swing", -10.0)
+	if has_meta("raised_by") and is_instance_valid(get_meta("raised_by")):
+		# (one the Fleshmancer's new fight raised: one dull knock, no rattle: flesh_fight_rules.gd)
+		get_meta("raised_by").h2.snd("dead_blow")
+	else:
+		mgr.sfx.play(ATK.get(kind, "atkBones"), -4.0)
+		mgr.sfx.play("swing", -10.0)
 	var struck: bool = hero.alive and dist <= reach + 0.45 + HERO_R
 	if struck:
 		harm_hero(hero, _roll() * share)
@@ -1733,15 +1810,31 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 	# nor one with another wrapped round it, which takes the blow instead: the King's Hush, struck off by enough of them. game.ts
 	# damageMonster, invulnerable, absorbs)
 	if h2 != null and h2.has_method("invulnerable") and h2.invulnerable(self):
-		_told_word("Invulnerable", 0.7)
+		if not (h2.has_method("unwritten") and h2.unwritten()):
+			_told_word("Invulnerable", 0.7)
 		return
+	# (dazed, he takes more from everybody: THE CHAINED ONE'S NEW FIGHT, off: chained_fight.gd more)
+	if h2 != null and h2.has_method("more"):
+		dmg *= h2.more(self)
 	if h2 != null and h2.has_method("absorbs") and h2.absorbs(self):
+		# (one who shows it otherwise, and says it only now and then: the Princess)
+		if h2.has_method("tells_shield") and not h2.tells_shield(self):
+			return
 		# (the Drowned Eye's ward while an obelisk burns: in the siege's pink, game.ts damageMonster)
 		if kind == "eye":
 			_told_word("Shielded", 0.7, "#ff5fa8")
 		else:
 			_told_word("Shielded", 0.4)
 		return
+	# (one with rules of its own may take more: the Censor blind, act2/censor_fight.gd)
+	if h2 != null and h2.has_method("hurt_k"):
+		dmg *= h2.hurt_k(self)
+	# (THE PRINCE'S NEW FIGHT, act3/prince_fight.gd: a fencer; on his guard his blade turns most of a blow)
+	if h2 != null and h2.has_method("guarded"):
+		dmg = h2.guarded(self, dmg, dot or poison)
+	# (one whose own rules weigh each blow by where it lands: the Crier's great bell, act2/crier_fight.gd)
+	if h2 != null and h2.has_method("weighs"):
+		dmg = h2.weighs(self, dmg, skill, dot or poison)
 	# (WORDMELDING, SUNDER: stunned since a Sunder hit, it takes more from everything while the stun lasts; a blow on it while its
 	# crack shows is its look's "hit", not what burns or poisons it: melds.gd)
 	# (SUNDER_STAGGER, words.gd: “Sunder should work on staggered enemies too”: held still, stunned or staggered)
@@ -1769,6 +1862,9 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		dmg = maxf(1.0, roundf(dmg * (1.0 + 0.03 * cracks)))
 	# (one of the cult near a chanter that lives and is awake takes less: its ward, act1.gd warded)
 	dmg = Act1.warded(mgr, self, dmg)
+	# (one whose own rules leave it open for a while takes more from everybody: headsman_fight.gd)
+	if h2 != null and h2.has_method("open_k"):
+		dmg = maxf(1.0, roundf(dmg * float(h2.open_k())))
 	# (WORDMELDING, BLIGHT behind: a poisoned enemy it has touched takes more from everything)
 	if blight_t > 0.0 and poison_t > 0.0:
 		dmg = maxf(1.0, roundf(dmg * (1.0 + float(Words.data()["melds"]["tune"]["blight"]["more"]))))
@@ -1787,6 +1883,12 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 			# ton of lightning damage, it should come back at me as lightning damage”)
 			var back_el: String = {"fire": "fire", "frost": "frost", "lightning": "light", "poison": "poison"}.get(el, "phys")
 			mgr.hero.hurt_by(back, back_el, [], {}, null, world)
+	# (THE FLESHMANCER'S NEW FIGHT, off: how much of a blow reaches him through the flesh he has borrowed, and what it does to his things)
+	if h2 != null and h2.has_method("takes"):
+		dmg = h2.takes(self, dmg, skill, dot or poison)
+		if dmg <= 0.0:
+			_flash = 0.12 if not poison and not dot else _flash
+			return
 	# (the trace: the harm as it lands, and how much of it came of what made it more)
 	if tracing:
 		trace[key0] = float(trace.get(key0, 0.0)) + dmg
@@ -1840,23 +1942,53 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		_die()
 	elif poison or dot:
 		pass
+	elif h2 != null and h2.has_method("struck_voice") and h2.own_voice(self):
+		# (the Mist Wolf painted anew: act1/mistwolf_anew.gd struck)
+		h2.struck_voice(self)
+	elif boss and kind == "gking" and Voices.on(self):
+		Voices.quarter(self)
 	elif boss and h2 != null and h2.has_method("hurt_voice"):
 		# (a boss with a hurt of his own: the Swamp Colossus's eye struck)
 		h2.hurt_voice(self, dmg, crit)
+	elif kind == "queen" and Anew.on(kind):
+		# (THE CARRION QUEEN PAINTED ANEW, her switch: struck she does not cry, but as each quarter of her life goes, three times in a fight)
+		var gone := clampi(int((1.0 - life / maxf(1.0, max_life)) * 4.0), 0, 3)
+		if gone > int(h2.a1.get("pains", 0)):
+			h2.a1["pains"] = gone
+			mgr.voice("cq_pain", 2.5, 0.0)
+	elif boss and (kind == "scraper" or kind == "quill") and Anew.on(kind):
+		# (floor 13's pair painted anew: struck, it rings; it seldom cries: pair_anew.gd)
+		Anew.script_of(kind).struck(self)
 	elif boss and BOSS_VOICE.has(kind):
 		# (ITS VOICE AS IT IS HURT, game.ts damageMonster: a boss who roars, on a critical hit or a blow of a twenty-fifth of his
 		# life or more, no oftener than every 2.5 s; another, on a big blow only, a critical hit, a quarter of its life or more,
 		# or every sixth blow, no oftener than every 0.7 s: sound_families.ts ENEMY_GAPS, HURT_BIG.)
 		if crit or dmg >= max_life * 0.04:
-			mgr.voice(BOSS_VOICE[kind] + "_hurt", 2.5, -1.0)
+			# (THE HOLLOW STAG DRAWN ANEW: struck he does not cry out, the blow rings on wood: stag_anew.gd)
+			if kind == "stag" and Stags.STAG_ANEW:
+				Stags.struck(self)
+			elif h2 != null and h2.get("giant") != null:
+				# (the giant Amalgamation cries out seldom)
+				mgr.voice(BOSS_VOICE[kind] + "_hurt", 11.0, -3.0)
+			else:
+				mgr.voice(BOSS_VOICE[kind] + "_hurt", 2.5, -1.0)
+	elif h2 != null and h2.has_method("rings"):
+		# (THE STOKER PAINTED ANEW: no moan: a blow on him rings on iron)
+		h2.rings(self, dmg, crit)
 	elif kind == "stoker" and mgr.sfx.new_on():
 		# (THE STOKER's own voice, made and never heard till the new sound batch: sfx.gd NEW_SOUNDS; as a roaring boss's)
 		if crit or dmg >= max_life * 0.04:
 			mgr.voice("stoker_hurt", 2.5, -1.0)
+	elif h2 != null and h2.has_method("own_voice"):
+		# (the Turnkey of the great key: three cries and no more, turnkey_key.gd)
+		h2.own_voice(self, "hurt")
 	elif not boss and VOICE.has(kind):
 		mgr.hurt_tick = (mgr.hurt_tick + 1) % 6
 		if crit or dmg >= max_life * 0.25 or mgr.hurt_tick == 0:
-			mgr.voice(VOICE[kind] + "_hurt", 0.7, -4.4, 1 if champion else mgr.ENEMY_KEEP["hurt"])
+			if art != null and art.get("who") != null:
+				mgr.voice("amg_tap", 0.7, -8.4, mgr.ENEMY_KEEP["hurt"])
+			else:
+				mgr.voice(VOICE[kind] + "_hurt", 0.7, -4.4, 1 if champion else mgr.ENEMY_KEEP["hurt"])
 
 
 ## STILLING (game.ts timeOf): how fast its time runs now: slowed by a Stilling hit, and in a bubble (a boss half as much).
@@ -2499,6 +2631,18 @@ func _badges_hidden() -> bool:
 	# (BOSS INTROS, every boss's entrance (boss_cine.gd): not drawn while its black bars are on, till they are gone)
 	if boss and _in_entrance():
 		return true
+	# (no badge over a line of his, one way for every boss of the new fights: anew.gd FIGHTS)
+	if boss and _said_t > 0.0 and Anew.new_fight(self):
+		return true
+	# (the Moth painted anew: her words go with her, as the last of her is ash: moth_fight.gd _last)
+	if boss and kind == "moth" and h2 != null and "bare" in h2 and (dead or h2.bare > 0.9):
+		return true
+	# (THE PRINCE'S NEW FIGHT, act3/prince_fight.gd: nor over a line of his, which stands in their place, nor while he has the hero in his arms)
+	if boss and h2 != null and h2.get("badges_off") != null and (_said_t > 0.0 or h2.badges_off()):
+		return true
+	# (THE CHAINED ONE PAINTED ANEW, off: where his call and his signs have not room for both)
+	if boss and art != null and ChainAnew.is_his(art.name) and ChainAnew.crowded(self):
+		return true
 	if kind != "unfinished" or not boss:
 		return false
 	if not load("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS:
@@ -2698,6 +2842,9 @@ func _say_over_node() -> void:
 		_say_node.draw.connect(func() -> void:
 			if _said_t <= 0.0 or dead:
 				return
+			# (THE CHAINED ONE PAINTED ANEW, off: out of his entrance his line is his own to draw, above his signs: _say_slip)
+			if not say_over and art != null and ChainAnew.is_his(art.name):
+				return
 			var t := _said_secs - _said_t
 			var at := _say_place()
 			var big := say_big()
@@ -2711,7 +2858,9 @@ func _say_over_node() -> void:
 ## His line on a dark slip over his head, a little tail pointing down at him (render/fx.ts, bossSay), in game pixels.
 func _say_slip() -> void:
 	var t := _said_secs - _said_t
-	_say_slip_at(self, say_off.x, say_off.y - _said_lift - roundf(minf(1.0, t / 0.12) * 4.0))
+	# (THE CHAINED ONE PAINTED ANEW, off: above the signs of his words)
+	var up: float = ChainAnew.call_up(self, _said_lift) if art != null and ChainAnew.is_his(art.name) else _said_lift
+	_say_slip_at(self, say_off.x, say_off.y - up - roundf(minf(1.0, t / 0.12) * 4.0))
 
 
 ## (the slip drawn on `c`, its middle at `x`, its letters' top at `y`, game pixels)
@@ -2771,6 +2920,9 @@ func say(text: String, secs: float, lift := SAY_LIFT, fallen := false) -> void:
 	# (BOSS INTROS: every line a boss says in his entrance (boss_cine.gd) stands as the Unfinished's does: over his head in his badges'
 	# place, else beside his head, else under his feet (_say_place), drawn over the scenery; a line of his after it, as before)
 	var in_cine := boss and kind != "unfinished" and _in_entrance()
+	# (one whose rules know how high he stands says it over the runes he carries: flesh_fight_rules.gd)
+	if lift == SAY_LIFT and h2 != null and h2.has_method("line_lift"):
+		lift = h2.line_lift(self)
 	if in_cine:
 		_say_clear = true
 	if _say_clear:
@@ -2784,13 +2936,15 @@ func say(text: String, secs: float, lift := SAY_LIFT, fallen := false) -> void:
 	_said = text
 	_said_t = secs
 	_said_secs = secs
-	_said_lift = lift
+	_said_lift = Anew.said(self, lift)
 	_said_fallen = fallen
 	queue_redraw()
 
 
 func _die() -> void:
 	dead = true
+	if boss or (art != null and str(art.name).begins_with("turnkey")):
+		preload("res://scripts/fight_mix.gd").lift(self)
 	state = "dead"
 	_bar = 0.0
 	# (a body is not flashed: the game draws the fallen apart from the living, and its flash runs down only while it lives; here
@@ -2808,6 +2962,7 @@ func _die() -> void:
 	if h2 != null and h2.has_method("died"):
 		h2.died(self)
 	if boss:
+		Anew.fell(self)
 		mgr.boss_fell = true
 		mgr.boss_at = world
 	# (FLOORS 6 TO 10'S WORDS, game.ts kill: what the words of the move that killed it add, the hero's; and VOLATILE, on it, it
@@ -2816,10 +2971,16 @@ func _die() -> void:
 		mgr.hero.killed(self)
 		# (and his word on a big kill: game.ts quip, speech.gd)
 		if mgr.main != null and mgr.main._speech != null:
-			if art != null and art.name == FleshAnew.DRAWN:
-				# (the hero holds his tongue till the pit has closed: his line stood over the whole of that death)
+			# (one painted again whose fall is long: the hero holds his tongue till it is over, or his line stands over the whole of it)
+			var hush := Anew.quiet(self)
+			if art != null and art.name == WardenAnew.DRAWN:
+				hush = h2.death_secs() + 0.7
+			elif art != null and art.name in [FleshAnew.DRAWN, FleshFight.DRAWN]:
+				# (till the pit has closed)
+				hush = FleshAnew.QUIET
+			if hush > 0.0:
 				var talk = mgr.main._speech
-				get_tree().create_timer(FleshAnew.QUIET).timeout.connect(func() -> void:
+				get_tree().create_timer(hush).timeout.connect(func() -> void:
 					if is_instance_valid(self) and is_instance_valid(mgr):
 						talk.killed(self))
 			else:
@@ -2864,8 +3025,14 @@ func _die() -> void:
 		var drops0: int = mgr.loot._drops.size()
 		mgr.loot.on_kill(self)
 		# (BOSS_DEATHS: what a boss drops held back till his death has played, or laid clear of his body)
-		if boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
-			mgr.loot.boss_drops(drops0, world, art.length("die") if art != null and art.has("die") else 0.0, BOSS_DEATHS)
+		if h2 != null and h2.has_method("holds_loot"):
+			h2.holds_loot(self, drops0)
+		elif boss and BOSS_DEATHS > 0 and not kind in BOSS_DEATHS_NOT:
+			# (floor 13's pair painted anew: all of it, its gold too, waits until the body has fallen: 1. `death_secs`: whose end is longer than his fall)
+			mgr.loot.boss_drops(drops0, world, h2.death_secs() if h2 != null and h2.has_method("death_secs") else h2.end_secs() if h2 != null and h2.has_method("end_secs") else h2.fall_secs() if h2 != null and h2.has_method("fall_secs") else (art.length("die") if art != null and art.has("die") else 0.0), 1 if ((kind == "scraper" or kind == "quill") and Anew.on(kind)) or (h2 != null and h2.has_method("fall_secs")) else BOSS_DEATHS)
+			# (THE CARRION QUEEN PAINTED ANEW, her switch: all of it, her gold too, waits till she is gone over the edge)
+			if kind == "queen" and Anew.on(kind):
+				mgr.loot.wait_all(drops0, Anew.script_of(kind).DROPS_WAIT)
 		# (GREED in front of the move that killed it: its drops made with the better magic find; done. PLUNDER_PULL: its gold flying)
 		mgr.loot.kill_mf = 0.0
 		mgr.loot.kill_fly = false
@@ -2875,21 +3042,43 @@ func _die() -> void:
 
 ## Its cry as it falls (one of the rabble has none of its own: rabble.gd).
 func _death_sound() -> void:
-	if boss and h2 != null and h2.has_method("hurt_voice"):
+	if boss and Voices.on(self):
+		# (his own voice, at the moment his end has it: boss_voices.gd)
+		pass
+	elif boss and h2 != null and (h2.has_method("hurt_voice") or (kind == "cantor" and h2.has_method("own") and h2.own("end"))):
 		# (a boss whose death is his fight's own sound, begun as he is killed: the Swamp Colossus's, colossus.gd died)
+		pass
+	elif boss and kind == "moth" and Anew.on("moth"):
+		# (the Moth painted anew: her end has its own sound, moth_fight.gd _last)
 		pass
 	elif boss and BOSS_VOICE.has(kind):
 		# (a boss who roars: his own death)
-		mgr.sfx.play(BOSS_VOICE[kind] + "_death")
+		if kind == "stag" and Stags.STAG_ANEW:
+			Stags.dies(self)
+		elif kind == "queen" and Anew.on(kind):
+			mgr.sfx.play("cq_death", 0.0)
+		else:
+			mgr.sfx.play(BOSS_VOICE[kind] + "_death")
+	elif h2 != null and h2.has_method("dies_aloud"):
+		h2.dies_aloud(self)
 	elif kind == "stoker" and mgr.sfx.new_on():
 		mgr.sfx.play("stoker_death")
+	elif h2 != null and h2.has_method("own_voice"):
+		h2.own_voice(self, "death")
 	elif VOICE.has(kind) and (champion or mgr.kept_cry(VOICE[kind] + "_death", mgr.ENEMY_KEEP["death"])):
-		mgr.sfx.play(VOICE[kind] + "_death", -1.0 if champion else -4.0)
+		if art != null and art.get("who") != null:
+			mgr.sfx.play("amg_chip", -8.0)
+		else:
+			mgr.sfx.play(VOICE[kind] + "_death", -1.0 if champion else -4.0)
 	elif VOICE.has(kind):
 		# (THE FOURTEENTH BATCH: the others of a family die with the plain sound of one with no voice, ENEMY_KEEP)
-		mgr.sfx.play("monster_die", -3.1)
+		if art == null or art.get("who") == null:
+			# (the giant Amalgamation's small ones only by their bones)
+			mgr.sfx.play("monster_die", -3.1)
 	elif boss:
-		mgr.sfx.play("boss_roar")
+		# (one whose end has been heard already does not roar once he is gone: act3/wsboss.gd anew)
+		if not (h2 != null and h2.has_method("unwritten") and h2.unwritten()):
+			mgr.sfx.play("boss_roar")
 	else:
 		mgr.sfx.play("explode" if champion else "monster_die", -3.1)
 
@@ -3017,6 +3206,12 @@ func _show() -> void:
 	# (THE WARDEN DRAWN ANEW: hurt and staggered, his standing changed for them: act1/warden2.gd)
 	if art.name == _Warden2F.DRAWN:
 		own = _Warden2F.shown(self)
+	if not city.is_empty():
+		own = CitySmall.shown(self, own)
+	if not palace.is_empty():
+		own = PalaceSmall.shown(self, own)
+	if SmallAnew.MOUNTAIN_SMALL_ANEW:
+		own = SmallAnew.shown(self, own)
 	_sprite.visible = not own.has("hide")
 	if own.has("list") and art.has(own["list"]):
 		list = own["list"]
@@ -3024,7 +3219,7 @@ func _show() -> void:
 	# (one painted truly from all eight sides, never mirrored: the endless boss; the Troll Chieftain redrawn, act1/warchief.gd)
 	# (THE CULT ANEW, behind cult_anew.gd CULT_ANEW: another picture of the same moment, the old figure's never asked for)
 	var anew: bool = CultAnew.CULT_ANEW and CultAnew.on(self)
-	if dead and art.name == FleshAnew.DRAWN:
+	if dead and art.name in [FleshAnew.DRAWN, FleshFight.DRAWN]:
 		FleshAnew.fallen(self, _dead_for)
 	var f: Dictionary = CultAnew.frame_of(self, "idle" if held else _list) if anew else art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished" or kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
 	if anew and f.is_empty():
@@ -3037,17 +3232,31 @@ func _show() -> void:
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
 		_lights.queue_redraw()
+	if kind == "chained":
+		ChainAnew.dress(_sprite, art)
 	if kind == "fleshmancer" or FleshAnew.anew(art):
 		FleshAnew.dress(_sprite, art, _list)
 	if kind == "headsman":
-		HeadsmanAnew.dress(_sprite, art)
+		if art.name == HeadsmanFight.DRAWN:
+			h2.dress(self, _sprite)
+		else:
+			HeadsmanAnew.dress(_sprite, art)
 	Ink.wear(_sprite, f["tex"])
 	_sprite.offset = f["offset"]
 	if FleshAnew.anew(art):
 		FleshAnew.part(self, mgr.hero if mgr != null else null)
+	if art.name == WardenAnew.DRAWN:
+		WardenAnew.dress(self)
 	if dead and kind == "fleshmancer":
 		_sprite.offset.y -= FleshAnew.still_up(self, _dead_for)
 	_sprite.flip_h = f["flip"]
+	# (one of the six, act3/prince_fight.gd: drawn as he is)
+	if has_meta("prince_double"):
+		Anew.script_of("prince").Fight.dress(self, _sprite)
+	if Anew.ROWS.has(kind):
+		Anew.shows(self, list, i)
+		# (his own look-up taken off as he shows another figure: that one's)
+		Ink.dress(_sprite, _sprite.texture)
 	_sprite.scale = Vector2.ONE * float(f["scale"]) * look
 	# (a body as big as the Moth's flashes fainter: render.ts, its kind's own Act1Fx.flash)
 	var fk: float = h2.flash_k(self) if h2 != null and h2.has_method("flash_k") else 1.0
@@ -3184,6 +3393,14 @@ const BLUE_NAME := Color("#6f8cff")
 const YELLOW_NAME := Color("#ffe070")
 ## (the game's looks: art/bestiary.ts FIGURE_SIZE, art/icons.ts WORD_COLOR: fx_looks.gd)
 const Looks := preload("res://scripts/fx_looks.gd")
+## (THE CITY'S SMALL ONES ANEW, behind their switch, off: city_small.gd; what one of them keeps of its own; {} for every other)
+const CitySmall := preload("res://scripts/city_small.gd")
+var city := {}
+## (THE PALACE'S, the same way: palace_small.gd)
+const PalaceSmall := preload("res://scripts/palace_small.gd")
+var palace := {}
+## (THE MOUNTAIN'S: act1/small_anew.gd)
+const SmallAnew := preload("res://scripts/act1/small_anew.gd")
 const BarsByFigure := preload("res://scripts/bars_by_figure.gd")
 const BossFear := preload("res://scripts/boss_fear.gd")
 var _over: _Over
@@ -3200,14 +3417,21 @@ func _head() -> float:
 		if now >= 0.0:
 			return now
 	Looks.ready_up()
+	if Anew.ROWS.has(kind):
+		var his := Anew.top(self)
+		if his >= 0.0:
+			return his
 	# (THE BARS BY THE FIGURE, behind its switch, off: a redrawn figure's own top: bars_by_figure.gd)
 	# (THE RIFT's figures: as high as the picture it is in, rift_play.gd)
 	if has_meta("ink_top"):
 		return float(get_meta("ink_top"))
+	# (THE CHAINED ONE PAINTED ANEW, off: over his cage, bowed or upright)
+	if art != null and ChainAnew.is_his(art.name):
+		return ChainAnew.top(art.name, _sprite)
 	# (THE FLESHMANCER PAINTED ANEW, off: over the skull on his staff)
 	if FleshAnew.anew(art):
 		return FleshAnew.top(_sprite)
-	var own: float = BarsByFigure.top_of(art.name) if art != null else -1.0
+	var own: float = h2.top(self) if h2 != null and h2.has_method("top") else (BarsByFigure.top_of(art.name) if art != null else -1.0)
 	if own >= 0.0:
 		return own
 	var size = Looks.FIGURE_SIZE.get(art.name if art != null else kind, Looks.FIGURE_SIZE.get(kind))

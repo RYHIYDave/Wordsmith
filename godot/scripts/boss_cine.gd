@@ -84,6 +84,7 @@ const TOWARD := 0.9
 ##   `line_one_size` true: LINE_ONE_SIZE for this scene alone, whatever the switch: one whose line was given its place at that size
 ##   `hero_seen` the file's function (this entrance) -> 0 to 1: how much of the hero is drawn: for a shot whose edge they stand on, or that they would
 ##             cover (the Warlock as the demon)
+##   `near`    (a side boss's, arrival.gd) his arrival begins as the hero comes within so many tiles of him and sees him; doors.gd knows nothing of him
 ##   `alone`   true: the Warlock's Bound Demon, as big as a boss, out of the picture: it fades as the framing comes in and is back as it goes.
 ##             Only its picture: where it is and what it does are as they were
 ##   `looks`   the file's function (this entrance): where the hero, held, looks, instead of at him
@@ -132,12 +133,20 @@ static func short_now(boss) -> bool:
 	return not BOSS_INTROS_ON_RETRY and boss != null and again.has(str(boss.kind))
 
 
-## His entrance, from his own file; {} for a kind with none.
-static func spec_of(kind: String) -> Dictionary:
+## His own file; or the one it names to be played in its place (`instead`, a static function of his file: a path, "" for none). Null for a kind with none.
+static func file_of(kind: String):
 	var path := "%s/%s.gd" % [DIR, kind]
 	if not ResourceLoader.exists(path):
-		return {}
+		return null
 	var sc = load(path)
+	if sc != null and sc.has_method("instead") and str(sc.instead()) != "":
+		return load(str(sc.instead()))
+	return sc
+
+
+## His entrance, from his own file; {} for a kind with none.
+static func spec_of(kind: String) -> Dictionary:
+	var sc = file_of(kind)
 	if sc == null:
 		return {}
 	var e = sc.get("ENTRANCE")
@@ -300,6 +309,9 @@ static var frame_on := -1
 static var frame_off := -1
 
 static var _on: Node = null
+## (A SIDE BOSS'S ARRIVAL, arrival.gd, on a floor whose own boss waits at his work (`wait`): that one's entrance, put aside while it plays and
+## given back as its framing is gone)
+static var _aside: Node = null
 
 var m
 ## (`pair`: the other of the two, null for one alone)
@@ -397,8 +409,8 @@ static func wait(boss, h, mn) -> void:
 	if not spec.has("wait"):
 		return
 	var W: Dictionary = spec["wait"]
-	var sc = load("%s/%s.gd" % [DIR, str(boss.kind)])
-	if sc == null or not sc.has_method(str(W["at"])) or boss.art == null or not boss.art.has(str(W["clip"])):
+	var sc = file_of(str(boss.kind))
+	if sc == null or not sc.has_method(str(W["at"])) or boss.art == null or not (boss.art.has(str(W["clip"])) or sc.has_method("own_figure")):
 		return
 	var at: Dictionary = sc.call(str(W["at"]), boss)
 	if at.is_empty():
@@ -438,6 +450,12 @@ static func gate_now(boss) -> bool:
 
 ## His entrance begun as his fight begins (doors.gd _intro); how long till the fight begins, for his wait (doors.gd intro_t).
 static func begin(boss, h, mn) -> float:
+	# (put aside for a side boss's arrival whose framing is not gone yet: his own again)
+	if _aside != null and is_instance_valid(_aside) and _aside.m == boss:
+		if _on != null and is_instance_valid(_on):
+			_on.queue_free()
+		_on = _aside
+		_aside = null
 	# (at his work already (wait): the same entrance goes on, from when his work comes round to its start, or to its `out`)
 	if _on != null and is_instance_valid(_on) and _on.m == boss and _on.waiting:
 		var w = _on
@@ -466,13 +484,16 @@ static func begin(boss, h, mn) -> float:
 		return w.long + w.lead
 	last_lead = 0.0
 	if _on != null and is_instance_valid(_on):
-		_on.queue_free()
+		if _on.waiting and _on.m != boss:
+			_aside = _on
+		else:
+			_on.queue_free()
 	var c = load("res://scripts/boss_cine.gd").new()
 	c.m = boss
 	c.hero = h
 	c.main = mn
 	c.spec = spec_of(str(boss.kind))
-	c.own = load("%s/%s.gd" % [DIR, str(boss.kind)])
+	c.own = file_of(str(boss.kind))
 	c.long = float(c.spec["long"])
 	frame_on = Engine.get_frames_drawn()
 	frame_off = -1
@@ -523,7 +544,11 @@ func _beat(b: Dictionary) -> void:
 		"idle":
 			m._set_list("idle", true)
 		"sound":
-			m.mgr.sfx.play(str(b["name"]), float(b.get("db", 0.0)))
+			# (`own`: the sound made for him with his new fight, as loud as it is: anew.gd FIGHTS)
+			if b.has("own") and preload("res://scripts/anew.gd").new_fight(m):
+				m.mgr.sfx.play(str(b["own"]), 0.0)
+			else:
+				m.mgr.sfx.play(str(b["name"]), float(b.get("db", 0.0)))
 		"kick":
 			hero.kick(float(b["n"]))
 			# (`down`: true: it throws the picture down only, the ground toward us, never up: hero.gd kick_down)
@@ -823,7 +848,8 @@ func _process(dt: float) -> void:
 		frame_off = Engine.get_frames_drawn()
 		band = Rect2()
 		if _on == self:
-			_on = null
+			_on = _aside if _aside != null and is_instance_valid(_aside) else null
+			_aside = null
 		queue_free()
 
 

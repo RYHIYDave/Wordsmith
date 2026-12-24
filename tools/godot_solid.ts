@@ -152,11 +152,17 @@ if (args[1] === 'hand') {
   }
   // (what lays the place itself anew at each of its steps: last, as the place is then no longer whole)
   if (k === 1 && !['film', 'deep'].includes(name)) for (const m of place.lay(name).movers) if (m.again) {
-    const [x0, y0, x1, y1] = onScreen(m.again), w = x1 - x0 + 1, at = (): Uint8Array => { const a = new Uint8Array(w * (y1 - y0 + 1)); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) a[(y - y0) * w + x - x0] = A.look(x, y, true).c; return a; };
+    // (`tall`: what stands there, each thing at its own depth; else the ground)
+    const [x0, y0, x1, y1] = onScreen(m.again), w = x1 - x0 + 1;
+    const at = (): { a: Uint8Array; id: Int32Array; d: Float64Array } => {
+      const n = w * (y1 - y0 + 1), a = new Uint8Array(n), id = new Int32Array(n), d = new Float64Array(n);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = A.look(x, y, !m.tall), k = (y - y0) * w + x - x0; if (m.tall && !o.stand) continue; a[k] = o.c; id[k] = o.id; d[k] = o.d; }
+      return { a, id, d };
+    };
     const whole = at(), steps = m.steps.map((_, n) => {
       const c = new Cut();
-      if (n) { place.lay(name, n); at().forEach((v, i) => { if (v && v !== whole[i]) c.put(1, 0, x0 + (i % w), y0 + Math.floor(i / w), v); }); }
-      return { stand: false, pics: told(c.out()) };
+      if (n) { place.lay(name, n); const q = at(); q.a.forEach((v, i) => { if (v && v !== whole.a[i]) c.put(m.tall ? q.id[i] : 1, m.tall ? q.d[i] + 0.02 : 0, x0 + (i % w), y0 + Math.floor(i / w), v); }); place.lay(name); }
+      return { stand: !!m.tall, pics: told(c.out()) };
     });
     out.movers.push({ kind: m.kind, i: m.i, x: m.x, y: m.y, steps });
   }

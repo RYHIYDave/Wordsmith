@@ -17,10 +17,11 @@ const HOUR := [0.0, 1.0, 1.7, 2.35, 3.0]
 const HUE := """
 uniform vec4 walls = vec4(100.0, 81.0, 65.0, 45.0);
 uniform float up = 0.0;
+uniform float dusk = 0.0;
 float hour_at(vec2 w) {
 	float y = (w.y / 16.0 - w.x / 32.0) * 0.5;
 	vec4 k = smoothstep(vec4(-2.4), vec4(2.4), walls + 0.5 - y);
-	return max(k.x * 1.0 + k.y * 0.7 + k.z * 0.65 + k.w * 0.65, up * 3.0);
+	return max(mix(k.x * 1.0 + k.y * 0.7 + k.z * 0.65 + k.w * 0.65, 0.12, dusk), up * 3.0);
 }
 vec3 hue(int n, vec2 w) {
 	float h = hour_at(w);
@@ -99,6 +100,8 @@ void fragment() {
 """
 
 var sun_up := 0.0
+## (THE PRINCESS'S HUSH: her finger on her lips, and the morning goes back to the blue before it, till she falls: princess_flock_fx.gd night)
+var dusk := 0.0
 var _hued: Array = []
 var _walls := Vector4(100, 81, 65, 45)
 var _cloth_tex: Texture2D
@@ -215,6 +218,57 @@ func _breadth_at(_w: Vector2, _f: Vector2) -> Vector2:
 	return Vector2(0.66, 0.2)
 
 
+## THE SHADOW OF A SWAN IN THE AIR (hers, act3/pswan.gd `wings`): a flat swan with spread wings in the shadow's own blue, thrown the light's way, the further the
+## higher it flies; four shapes by the beat of its wings. (Sat on the lawn it throws its own picture, as everyone does.)
+func _light_one(m, dt: float, seen: Dictionary) -> void:
+	super._light_one(m, dt, seen)
+	var h2 = m.get("h2")
+	if m == hero or h2 == null or not h2.has_method("wings"):
+		return
+	var id: int = m.get_instance_id()
+	if not _shades.has(id):
+		return
+	var two: Array = _shades[id]
+	if two.size() < 3:
+		var s := Polygon2D.new()
+		s.material = _cast_of(0, null, false)
+		_cast.add_child(s)
+		two.append(s)
+	var flat: Polygon2D = two[2]
+	var k: float = m._sprite.modulate.a * m.modulate.a * (1.0 - smoothstep(110.0, 175.0, h2.high))
+	var beat: int = h2.wings(m)
+	flat.visible = beat >= 0 and k > 0.05
+	if not flat.visible:
+		return
+	flat.polygon = FLAT_SWAN.of(beat)
+	flat.color = Color(0.5, k, 1.0)
+	# (its body rides some way over its own floor point)
+	var f := _fall_at(m.world)
+	var up: float = (h2.high + 15.0) / ZPX
+	var x := Iso.to_screen(m.face.x, m.face.y)
+	var y := Iso.to_screen(-m.face.y, m.face.x)
+	flat.transform = Transform2D(x, y, Iso.to_screen(m.world.x, m.world.y) + Vector2((f.x - f.y) * 32.0, (f.x + f.y) * 16.0) * up)
+
+
+class FLAT_SWAN:
+	## (tiles: x its way, y its side; one side, from the bill round to the tail: how wide the wings, how far drawn back)
+	const BEATS := [[0.66, 0.02], [1.0, 0.0], [0.86, 0.1], [0.95, 0.06]]
+	static var _made := {}
+
+	static func of(i: int) -> PackedVector2Array:
+		if not _made.has(i):
+			var w: float = BEATS[i][0]
+			var b: float = BEATS[i][1]
+			var half := [Vector2(0.98, 0.0), Vector2(0.9, 0.05), Vector2(0.78, 0.045), Vector2(0.4, 0.05), Vector2(0.27, 0.13), Vector2(0.33 - b, 0.42 * w), Vector2(0.24 - b * 1.6, 0.74 * w),
+				Vector2(0.02 - b * 2.2, 1.06 * w), Vector2(-0.1 - b * 2.2, 1.03 * w), Vector2(-0.02 - b * 1.8, 0.86 * w), Vector2(-0.14 - b * 1.6, 0.8 * w), Vector2(-0.05 - b, 0.6 * w), Vector2(-0.12, 0.38 * w), Vector2(-0.13, 0.17),
+				Vector2(-0.34, 0.11), Vector2(-0.5, 0.13)]
+			var all := PackedVector2Array(half)
+			for n in range(half.size() - 1, 0, -1):
+				all.append(Vector2(half[n].x, -half[n].y))
+			_made[i] = all
+		return _made[i]
+
+
 func _materials() -> void:
 	var more: Dictionary = head["more"]
 	var w: Array = more["walls"]
@@ -262,7 +316,7 @@ func hour_at(y: float) -> float:
 	var h: float = HOUR[0]
 	for i in 4:
 		h += (float(HOUR[i + 1]) - float(HOUR[i])) * smoothstep(-2.4, 2.4, float(_walls[i]) + 0.5 - y)
-	return maxf(h, sun_up * 3.0)
+	return maxf(lerpf(h, 0.12, dusk), sun_up * 3.0)
 
 
 static func _of(h: float, L: Array) -> Color:
@@ -300,6 +354,11 @@ func _process(dt: float) -> void:
 		sun_up = minf(1.0, sun_up + dt / 9.0)
 		for m in _hued:
 			m.set_shader_parameter("up", sun_up)
+	var n: float = b.h2.night() if b != null and b.h2 != null and b.h2.has_method("night") else 0.0
+	if absf(n - dusk) > 0.004 or (n == 0.0 and dusk != 0.0):
+		dusk = n
+		for m in _hued:
+			m.set_shader_parameter("dusk", dusk)
 	_glitter()
 	for i in _mists.size():
 		var p: Polygon2D = _mists[i]
@@ -427,10 +486,7 @@ func _go_up() -> void:
 			b["b"] = b["at"] + Vector2(0, -11.0) + off[2] * 0.3
 			b["to"] = b["at"] + Vector2(0, -24.0) + off[2]
 	if main != null and main.sfx != null:
-		main.sfx.play("f11_pigeons", -3.0)
-		if main.sfx.last_player != null:
-			main.sfx.last_player.pitch_scale = 0.72
-		main.sfx.play("gust", -6.0)
+		main.sfx.play("pswan_allup", -4.0)
 
 
 const FLIGHT := 3.7

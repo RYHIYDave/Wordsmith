@@ -14,12 +14,17 @@
 ## scene's pictures of him, which is his fight's own first one.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 static var GKING_INTRO := false
 
 const Iso := preload("res://scripts/iso.gd")
 const T := preload("res://scripts/king_entrance_times.gd")
 const LINE := "Music! Music!"
 const FILE := "res://assets/monsters/king_entrance.json"
+## (with HIM PAINTED ANEW, off: the same scene, his new figure in it: gking_anew.gd)
+const FILE_ANEW := "res://assets/monsters/king_entrance_anew.json"
+const Anew := preload("res://scripts/gking_anew.gd")
 const DIR := "res://assets/monsters"
 ## (keep.ts: the throne's place from his own, where he waits today, straight down the hall from it; the foot of its steps, where this leaves
 ## him; the songbird's broken body and the little table, from the throne)
@@ -52,7 +57,7 @@ const ENTRANCE := {
 		{"t": T.TK2, "do": "own", "fn": "low", "name": "ward_tick", "db": 6.0, "pitch": 0.94},
 		{"t": T.SPRING, "do": "own", "fn": "low", "name": "chain_snap", "db": 1.0, "pitch": 1.7},
 		{"t": T.GRIP - 0.02, "do": "own", "fn": "low", "name": "hook", "db": -3.0, "pitch": 0.7},
-		{"t": T.HEAVE, "do": "sound", "name": "boss_roar", "db": 2.0},
+		{"t": T.HEAVE, "do": "own", "fn": "heave", "name": "boss_roar", "db": 2.0},
 		{"t": T.HEAVE + 0.05, "do": "own", "fn": "low", "name": "gust", "db": 1.0, "pitch": 0.8},
 		{"t": T.HIGH - 0.02, "do": "sound", "name": "slam", "db": 2.0},
 		{"t": T.HIGH, "do": "sound", "name": "break_wood", "db": -1.0},
@@ -69,6 +74,19 @@ const ENTRANCE := {
 		{"t": T.FLOOR + 0.58, "do": "own", "fn": "low", "name": "step_stone", "db": 5.0, "pitch": 0.6},
 	],
 }
+
+
+static func file() -> String:
+	return FILE_ANEW if Anew.GKING_ANEW else FILE
+
+
+## (in his new fight his own voice)
+static func heave(c, b: Dictionary) -> void:
+	var V := preload("res://scripts/boss_voices.gd")
+	if V.on(c.m):
+		V.say(c.m.mgr.sfx, "gking_roar_1")
+	else:
+		c.m.mgr.sfx.play(str(b["name"]), float(b["db"]))
 
 
 static func low(c, b: Dictionary) -> void:
@@ -110,7 +128,7 @@ static func throne_of(m) -> Vector2:
 
 ## (boss_cine.gd `wait`) His bed set on the throne's dais, and he at the foot of its steps, not to be seen.
 static func abed(m) -> Dictionary:
-	if not GKING_INTRO or m.mgr == null or m.mgr.map == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null or not FileAccess.file_exists(FILE):
+	if not GKING_INTRO or m.mgr == null or m.mgr.map == null or m.mgr.main == null or m.mgr.main.look == null or scene_of(m) != null or not FileAccess.file_exists(file()):
 		return {}
 	var at := throne_of(m)
 	if at == Vector2.INF:
@@ -210,9 +228,9 @@ void fragment() {
 		process_priority = 50
 
 	func lay() -> void:
-		J = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+		J = JSON.parse_string(FileAccess.get_file_as_string(FILE_ANEW if Anew.GKING_ANEW else FILE))
 		for n in J["sheets"]:
-			tex.append(load(DIR + "/" + str(n)))
+			tex.append(load(Ink.path(DIR + "/" + str(n))))
 		var sh := Shader.new()
 		sh.code = SINK
 		for row in [["bed", 12.0], ["posts", 13.0], ["body", 14.0], ["curtains", 15.0], ["heap", 16.0]]:
@@ -251,7 +269,7 @@ void fragment() {
 	func _dress(s: Sprite2D, i: int) -> void:
 		var f: Array = J["frames"][i]
 		var p: Dictionary = J["parts"][int(f[5])]
-		s.texture = tex[int(f[0])]
+		Ink.wear(s, tex[int(f[0])])
 		s.region_rect = Rect2(f[1], f[2], f[3], f[4])
 		s.offset = -Vector2(p["ax"], p["ay"]) * float(p.get("density", 1)) - Vector2(0, float(s.get_meta("sort")))
 
@@ -357,7 +375,7 @@ void fragment() {
 	## (the same pose, but his face and the Hush's a little further round in the one than in the other).
 	func _veil() -> void:
 		_veiled = true
-		var head: Vector2 = m.position + Vector2(-4, -84)
+		var head: Vector2 = m.position + Vector2(-4, -100 if Anew.GKING_ANEW else -84)
 		for q in [[Vector2(26, -20), 0, 0.0], [Vector2(12, 6), 1, -0.03], [Vector2(38, 8), 2, 0.02], [Vector2(20, -6), 1, 0.0]]:
 			var s := _put(head + q[0], 190.0)
 			_puffs.append({"s": s, "k": q[1], "t": q[2], "long": 0.78, "v": Vector2(-100.0, -5.0)})

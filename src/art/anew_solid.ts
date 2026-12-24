@@ -19,6 +19,7 @@
 //   5. Plates stand 0.6 or more over each other, or no edge shows. Cloth: two or three great folds a side.
 //   6. A form that must stay to the dot (a helm), or is sculpted already (an axe): art/anew_marched.ts.
 //   7. What glows goes in `glows` too, and lights the planes that face it.
+//   (`glow`, paint7's last: the light of another than the friend's on a stuff, seven tones: the Cantor's pink, art/cantor_anew.ts.)
 //   8. Look at it at one time, on a dark floor and a pale one, FIRST. Lit side as bright as today's or brighter, dark side clearly darker.
 import { Px, rgba } from '../engine/px';
 import { edge } from './kit';
@@ -42,12 +43,17 @@ export interface Stuff {
   shine?: number;
   /** Its lit upper edge, worn or caught by the light, a tone lighter. */
   edge?: boolean;
+  /** THE PRINCE ADDED: velvet: its faces drink the light, and its outer edge (the lit side) is a thin line of this tone, two less in a shadow. */
+  hem?: number;
   /** Dots mixed where two tones meet (big soft cloth only): how wide. */
   soft?: number;
   /** It lets light through its shadows (skin): the least tone it goes to. */
   least?: number;
   /** What the glow of others does to it (1 as cloth; 0 nothing). */
   takes?: number;
+  /** THE CARRION QUEEN ADDED: its seven tones where the lamp from below (`Solid7.below`) is what lights it; how much of that lamp it takes (1). */
+  low?: readonly RGB[];
+  lows?: number;
   /** Seen in more of a dot's 16 places than it is (thin things that must not break up). */
   bold?: number;
   /** For each of the seven tones the one it is painted in (a plate's lit, middle and dark plane and nothing between). */
@@ -63,6 +69,9 @@ export interface Stuff {
   /** Something of its own at a point (u, v as the piece was laid): a change of tone, or another stuff's number and a tone. */
   paint?: (u: number, v: number, tone: number, p: V3) => number | readonly [number, number];
 }
+/** THE WARPED WORDSMITH ADDED: ONE FIRE THAT LIGHTS THE WHOLE FIGURE: where it is, how far it carries, how strong; five colours, the furthest first; `skip`: the
+ * parts that throw no shadow from it (what holds it). What stands between it and a plane keeps that plane dark. */
+export interface Lamp { at: V3; r: number; k: number; ramp: readonly RGB[]; skip?: RegExp }
 /** What glows and lights what is near it: a line from `a` to `b`. */
 export interface Glow { a: V3; b: V3; r: number; k: number }
 
@@ -90,6 +99,13 @@ export class Solid7 {
   readonly glows: Glow[] = [];
   /** THE FLESHMANCER ADDED: the glow is fire, not the friend's cyan: these seven tones by a plane's own, and it lights a plane two tones up near, one further off. */
   fire: readonly RGB[] | null = null;
+  /** THE STOKER ADDED: a lamp of his own: the colour of a dot at `p`, facing `n`, of stuff `m` in tone `t`, as it lights it; null: it does not. */
+  lamp: ((p: V3, n: V3, m: number, t: number) => RGB | null) | null = null;
+  /** THE CARRION QUEEN ADDED: a second light, from under her: where it comes from (by the picture: right, toward the eye, up), how strong; it throws
+   * shadows as the first does, and what it lights more than the first is painted in its stuff's `low` tones. None: one light, as ever. */
+  below: { from: V3; k: number } | null = null;
+  /** THE WARPED WORDSMITH ADDED: a light at one place of the picture itself, seen six ways round it, its own five tones; null: none. */
+  bulb: Lamp | null = null;
   readonly skins: SkinDot[] = [];
   /** Solids only the light sees. */
   readonly ghosts: (readonly [V3, V3, V3])[] = [];
@@ -200,7 +216,7 @@ export interface Drawn7 { px: Px; z: Float32Array; stuff: Int32Array; st: Stage;
 
 /** The figure painted, seen on a stage already turned to his side (`st`), with whatever was drawn on the stage's own parts. `still`: the same figure
  * piece for piece in a pose he has hardly left: his light is taken from it, so that a plate's tone does not jump from picture to picture while he stands. */
-export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number, H: number, rim: string | null, still0?: Solid7 | null): Drawn7 {
+export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number, H: number, rim: string | null, still0?: Solid7 | null, glow: readonly RGB[] = GLOW): Drawn7 {
   const still = still0 && still0.tris.length === b.tris.length ? still0 : b;
   // (the picture's own ways, in his space: to the right, toward the eye along the ground, up)
   const [x0, y0] = st.at([0, 0, 0]);
@@ -248,11 +264,52 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   const lw = Math.ceil((u1 - u0) * LS) + 4, lh = Math.ceil((v1 - v0) * LS) + 4;
   const LZ = new Float32Array(lw * lh).fill(-Infinity);
   for (const t of casts) fill(t.map((p) => [(dot(p, lx) - u0) * LS + 2, (dot(p, ly) - v0) * LS + 2, dot(p, L)] as V3), lw, lh, (i, z) => { if (z > LZ[i]) LZ[i] = z; });
+  // (and what the lamp from below sees, if there is one: how much of it falls on a point)
+  let lamp: ((P: V3, n: V3) => number) | null = null;
+  if (b.below && casts.length) {
+    const F = b.below.from, B = norm(add(mul(rx, F[0]), add(mul(tw, F[1]), [0, 0, F[2]]))), bx = norm(cross([0, 0, 1], B)), by = cross(B, bx), k = b.below.k, Q = 2;
+    let a0 = 1e9, c0 = 1e9, a1 = -1e9, c1 = -1e9;
+    for (const t of casts) for (const p of t) { const u = dot(p, bx), v = dot(p, by); a0 = Math.min(a0, u); a1 = Math.max(a1, u); c0 = Math.min(c0, v); c1 = Math.max(c1, v); }
+    const w0 = Math.ceil((a1 - a0) * Q) + 4, h0 = Math.ceil((c1 - c0) * Q) + 4, BZ = new Float32Array(w0 * h0).fill(-Infinity);
+    for (const t of casts) fill(t.map((p) => [(dot(p, bx) - a0) * Q + 2, (dot(p, by) - c0) * Q + 2, dot(p, B)] as V3), w0, h0, (i, z) => { if (z > BZ[i]) BZ[i] = z; });
+    lamp = (P, n) => {
+      const nl = dot(n, B);
+      if (nl < 0.03) return 0;
+      const i = Math.floor((dot(P, by) - c0) * Q + 2) * w0 + Math.floor((dot(P, bx) - a0) * Q + 2);
+      return BZ[i] > dot(P, B) + 1.1 + (1 - nl) ? 0.12 * k * nl : k * nl;
+    };
+  }
+  // ---- what the lamp sees: six ways round it, each plane as near as it is (one over its distance) ----
+  const lp = b.bulb, CUBE = 192, seen6: Float32Array[] = [], lampStep = new Uint8Array(W * H);
+  const AX: readonly (readonly [V3, V3, V3])[] = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 1, 0], [1, 0, 0], [0, 0, 1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [1, 0, 0], [0, 1, 0]]];
+  if (lp) {
+    const nm = b.partNames(), cast = b.tris.filter((t) => !b.stuffs[t.m].glows && !(lp.skip?.test(nm[t.g]) ?? false));
+    for (const [n, x, y] of AX) {
+      const m = new Float32Array(CUBE * CUBE);
+      for (const t of cast) {
+        const q = t.p.map((p) => { const d = sub(p, lp.at); return [dot(d, x), dot(d, y), dot(d, n)] as V3; });
+        if (q.some((v) => v[2] < 0.6) || q.every((v) => v[0] > v[2]) || q.every((v) => v[0] < -v[2]) || q.every((v) => v[1] > v[2]) || q.every((v) => v[1] < -v[2])) continue;
+        fill(q.map((v) => [(v[0] / v[2] + 1) * 0.5 * CUBE, (v[1] / v[2] + 1) * 0.5 * CUBE, 1 / v[2]] as V3), CUBE, CUBE, (i, z) => { if (z > m[i]) m[i] = z; });
+      }
+      seen6.push(m);
+    }
+  }
+  /** How much of the lamp a plane has (0 to 5). */
+  const lampOn = (P: V3, n: V3, takes: number): number => {
+    if (!lp) return 0;
+    const to = sub(lp.at, P), d = len(to) || 1, nl = (dot(n, to) / d + 0.18) / 1.18;
+    if (nl <= 0.05) return 0;
+    const v = mul(to, -1), a = v.map(Math.abs), f = a[0] >= a[1] && a[0] >= a[2] ? (v[0] > 0 ? 0 : 1) : a[1] >= a[2] ? (v[1] > 0 ? 2 : 3) : v[2] > 0 ? 4 : 5, [, x, y] = AX[f], z = Math.max(a[0], a[1], a[2]);
+    const X = Math.min(CUBE - 1, Math.floor((dot(v, x) / z + 1) * 0.5 * CUBE)), Y = Math.min(CUBE - 1, Math.floor((dot(v, y) / z + 1) * 0.5 * CUBE));
+    if (1 / Math.max(1e-6, seen6[f][Y * CUBE + X]) < z - 1.6 - 0.02 * z) return 0;
+    const e = (lp.k * takes * (0.22 + 0.78 * nl)) / (1 + (d / lp.r) ** 2);
+    return e > 0.74 ? 5 : e > 0.54 ? 4 : e > 0.37 ? 3 : e > 0.23 ? 2 : e > 0.12 ? 1 : 0;
+  };
   // ---- each dot: whose it is, and how much light the middle one of its places has ----
   const N = W * H;
   const zb = new Float32Array(N).fill(-Infinity), stuff = new Int32Array(N).fill(-1), piece = new Int32Array(N).fill(-1);
   const K = new Float32Array(N), tone = new Int8Array(N), who = new Int32Array(N).fill(-1);
-  const lit = new Uint8Array(N), glint = new Uint8Array(N);
+  const lit = new Uint8Array(N), glint = new Uint8Array(N), low = new Uint8Array(N);
   const at3 = (t: Tri, u: number, v: number): V3 => add(add(mul(t.p[0], 1 - u - v), mul(t.p[1], u)), mul(t.p[2], v));
   const facing = (t: Tri): V3 => (dot(t.n, eye) < 0 ? mul(t.n, -1) : t.n);
   const mat = (t: Tri): number => (t.back >= 0 && dot(t.n, eye) < 0 ? t.back : t.m);
@@ -298,6 +355,12 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     const s = b.stuffs[mat(t)];
     zb[k] = Z[q]; stuff[k] = mat(t); piece[k] = t.g; K[k] = 0.42 + (ks[ks.length >> 1][0] - 0.42) * (s.gain ?? 1) + (s.lift ?? 0); who[k] = q; lit[k] = sun ? 1 : 0;
     if (sun && s.gloss !== undefined && dot(n, half) > s.gloss) glint[k] = 1;
+    if (lamp && s.low) {
+      const e = lamp(at3(l, U[q], V[q]), n) * (s.lows ?? 1);
+      K[k] += e;
+      if (e > 0.1 && (!sun || e > 0.5 * dot(n, L))) low[k] = 1;
+      if (e > 0.1) lit[k] = 1;
+    }
   }
   // (a skin found another way, nearer than the pieces at its dot, wins it)
   const skin = new Map<number, SkinDot>();
@@ -323,6 +386,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   // ---- its tone: the dark of a fold, the edge of what stands before it, the light on its own edge ----
   const colour = new Uint32Array(N);
   const step = new Uint8Array(N), line = new Uint8Array(N);
+  const lamped = new Map<number, RGB>();
   // (to the canvas's own edge: a thrown axe or a sweep may be cut by it)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = y * W + x;
@@ -359,6 +423,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     if (line[k]) t = 0;
     else if (under) t = Math.min(t - under, lit[k] ? 3 : 1);
     else if (s.edge && top && lit[k] && t >= 3) t++;
+    else if (s.hem !== undefined && top) t = Math.max(t, s.hem - (lit[k] ? 0 : 2));
     t = Math.max(s.least ?? 0, Math.min(6, t));
     const q = who[k], tr = sk ? null : b.tris[T[q]];
     let m = stuff[k];
@@ -378,6 +443,8 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     }
     tone[k] = t;
     who[k] = m;
+    if (b.lamp && tr) { const c = b.lamp(at3(tr, U[q], V[q]), facing(tr), m, t); if (c) lamped.set(k, c); }
+    if (lp && (s.takes ?? 1) > 0) lampStep[k] = lampOn(tr ? at3(tr, U[q], V[q]) : (sk as SkinDot).p, tr ? facing(tr) : (sk as SkinDot).n, s.takes ?? 1);
     // (the glow of what he carries on the planes that face it)
     if ((s.takes ?? 1) > 0 && b.glows.length) {
       const P = tr ? at3(tr, U[q], V[q]) : (sk as SkinDot).p, n = tr ? facing(tr) : (sk as SkinDot).n;
@@ -462,15 +529,23 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     tone[k] = d.tone;
     step[k] = 0;
     put.push(k);
+    lamped.delete(k);
   }
   if (b.dotsOwn) for (const k of put) piece[k] = -3;
   for (let k = 0; k < N; k++) {
     if (stuff[k] < 0) continue;
     if (stuff[k] >= 1000) { colour[k] = other[k]; continue; }
+    const lc = lamped.get(k);
+    if (lc) { colour[k] = ((Math.round(lc[0]) << 16) | (Math.round(lc[1]) << 8) | Math.round(lc[2])) >>> 0; continue; }
     const up = b.fire ? Math.min(6, tone[k] + step[k]) : tone[k];
-    const c = b.stuffs[who[k]].ramp[up];
+    const c = ((low[k] ? b.stuffs[who[k]].low : null) ?? b.stuffs[who[k]].ramp)[up];
     const f = b.fire ? (step[k] === 2 ? 0.62 : step[k] === 1 ? 0.36 : 0) : step[k] === 2 ? 0.78 : step[k] === 1 ? 0.5 : 0;
-    const e = b.fire ? b.fire[up] : GLOW[Math.min(5, tone[k])];
+    const e = b.fire ? b.fire[up] : glow[Math.min(5, tone[k])];
+    if (lampStep[k] && lp) {
+      const n = lampStep[k], q = b.stuffs[who[k]].ramp[Math.min(6, tone[k] + [0, 0, 1, 1, 2, 3][n])], l = lp.ramp[n - 1], g = [0, 0.5, 0.58, 0.64, 0.7, 0.76][n];
+      colour[k] = ((Math.round(q[0] + (l[0] - q[0]) * g) << 16) | (Math.round(q[1] + (l[1] - q[1]) * g) << 8) | Math.round(q[2] + (l[2] - q[2]) * g)) >>> 0;
+      continue;
+    }
     colour[k] = ((Math.round(c[0] + (e[0] - c[0]) * f) << 16) | (Math.round(c[1] + (e[1] - c[1]) * f) << 8) | Math.round(c[2] + (e[2] - c[2]) * f)) >>> 0;
   }
   // ---- the picture: him, a dark line outside him where he ends, then the friend's edge ----

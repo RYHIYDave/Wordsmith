@@ -125,7 +125,7 @@ const flies = [
   ...([[46, 9], [36, -7], [28, 5], [40, 12]] as [number, number][]).map(([l, b], i) => small(2, (c) => c.add(G.flying(`f${i}`, [0, 0, 0], [0.7, i % 2 ? 0.7 : -0.5, 0.2], l, b)))),
   ...[8, 6, 4.5, 3.5].map((r, i) => small(2, (c) => c.add(G.stoneBit(`s${i}`, [0, 0, 0], r, i + 2)))),
 ];
-const paper = [0, 1, 2, 3].map((i) => small(3.6, (c) => { const P = H.READING.paper!; const a = i * 0.8; c.add(placedBits(H.paperBits({ c: [0, 0, 0], u: mul(P.u, 1), v: [3.6 * Math.cos(a), 0.4, 3.6 * Math.sin(a) + 0.6], curl: 1.4 - 0.4 * i }), [0, 0, 0], 20 * i, Q.S)); }));
+const strip = [0, 1, 2, 3].map((i) => small(3.6, (c) => { const P = H.READING.strip!; const a = i * 0.8; c.add(placedBits(H.stripBits({ c: [0, 0, 0], u: mul(P.u, 1), v: [3.6 * Math.cos(a), 0.4, 3.6 * Math.sin(a) + 0.6], curl: 1.4 - 0.4 * i }), [0, 0, 0], 20 * i, Q.S)); }));
 /** One rat running, four ways (toward the screen's right-down, right-up, left-up, left-down), six pictures of its round. */
 const WAYS: V3[] = [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]];
 const runs = WAYS.map((w) => Array.from({ length: 6 }, (_, k) => small(1.5, (c) => c.add(B.runner(w, k / 6)))));
@@ -162,7 +162,7 @@ const lens = Array.from({ length: 8 }, (_, s) => (s === 0 ? lists.map((l) => l[2
 const where: number[] = [];
 lists.forEach(([, , fr], li) => fr.forEach((f, i) => where.push(0, li, i, f)));
 const info = { [NAME]: { sides: 8, lists: lists.map(([n, fps]) => ({ name: n, fps })) } };
-writeFileSync(`${DIR}/${NAME}.json`, JSON.stringify({ figure: NAME, sheets: names, frames, parts: pics.map((p) => p.part), lens, at: where, info, over, gate, pics: { arch: [arch], bars: [bars], hole: [hole], flies, paper, ...Object.fromEntries(runs.map((r, i) => [`run${i}`, r])) }, stand: [Q.STAND[0] / 39.19, Q.STAND[1] / 39.19] }));
+writeFileSync(`${DIR}/${NAME}.json`, JSON.stringify({ figure: NAME, sheets: names, frames, parts: pics.map((p) => p.part), lens, at: where, info, over, gate, pics: { arch: [arch], bars: [bars], hole: [hole], flies, strip, ...Object.fromEntries(runs.map((r, i) => [`run${i}`, r])) }, stand: [Q.STAND[0] / 39.19, Q.STAND[1] / 39.19] }));
 const sizeOf = (l: number[]): string => { const u = [...new Set(l)]; return `${u.length} pictures ${(u.reduce((a, i) => a + pics[i].px.d.length, 0) / 1e6).toFixed(1)} MB`; };
 console.log(`${NAME}: ${pics.length} pictures on ${names.length} sheets, ${(raw / 1e6).toFixed(1)} MB raw; before the burst ${sizeOf(scene.slice(0, Math.round(T.BURST * 30)))}, tail ${sizeOf(over.slice(0, Math.round(T.BURST * 30)).flat())}; the King ${sizeOf(scene.slice(Math.round(T.BURST * 30)))}, on him ${sizeOf(over.slice(Math.round(T.BURST * 30)).flat())}; gate ${sizeOf(gate.map((g) => g[1]))}`);
 writeFileSync('godot/scripts/ratking_entrance_times.gd', `## WRITTEN BY tools/bake_ratking_entrance.ts, never by hand: the times of the Rat King's entrance as drawn, seconds (src/art/ratking_scene.ts).\nextends RefCounted\n\n${Object.entries(T).map(([n, v]) => `const ${n} := ${(v as number).toFixed(4)}\n`).join('')}`);

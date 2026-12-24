@@ -612,7 +612,7 @@ class Puppet extends Node2D:
 			spr.texture = f["tex"]
 		else:
 			f = art.frame(face.x, face.y, list, i)
-			Ink.wear(spr, f["tex"])
+		Ink.wear(spr, f["tex"])
 		spr.offset = f["offset"]
 		spr.flip_h = f["flip"]
 		spr.scale = Vector2.ONE * float(f["scale"])

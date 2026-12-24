@@ -57,7 +57,7 @@ export const T = {
 export const WRIST: V3 = [1, 3, 45];
 export const LEANS: { knob: V3; foot: V3 } = { knob: [-31.6, 6, 32], foot: [-38, 9, 0.4] };
 
-interface Key {
+export interface Key {
   readonly t: number;
   readonly spin: number;
   readonly p: Partial<Bones>;
@@ -83,7 +83,7 @@ const WL: V3 = [0, 0.75, -0.65];
 const WR: V3 = [-0.2, -0.6, -0.8];
 const caneWay = (() => { const w = norm(sub(at(LEANS.foot), at(LEANS.knob))); return { az: Math.atan2(w[1], w[0]) / D, el: Math.asin(w[2]) / D }; })();
 const GRIP = add(at(LEANS.knob), mul(norm(sub(at(LEANS.foot), at(LEANS.knob))), 2.6));
-const KEYS: readonly Key[] = [
+export const KEYS: readonly Key[] = [
   { t: 0, spin: SL, p: BENT, l: at(WRIST), r: WATCH },
   { t: T.LID + 0.12, spin: SL, p: BENT, l: at(WRIST), r: WATCH },
   // (he has his answer: a breath, the wrist opened out of his fingers)

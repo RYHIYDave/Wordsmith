@@ -1,6 +1,6 @@
 // THE RAT KING'S ENTRANCE, MOVING (docs/audit/2026-12-23/ratking): every moment of it by the clock, seconds from its start. Nothing of the
 // game imports this file: tools/bake_ratking_entrance.ts paints it, godot/scripts/boss_cines/ratking.gd plays it.
-//   He squeezes out between the bars, chest out, and marches; unrolls his paper: "Hear ye! Hear ye!"; one grand step more, and the tail
+//   He squeezes out between the bars, chest out, and marches; shakes out his strip of cloth: "Hear ye! Hear ye!"; one grand step more, and the tail
 //   snaps taut and he is down on his face exactly on "...Squeak!". Silence. Up, his crown over one eye; he looks at the tail; at you; takes
 //   it over his shoulder and hauls; the eyes open; the iron goes; the knot comes out over him and he goes up with it; it rears into the
 //   King; he sets his crown straight; the King comes down on all fours, and the rats too many run off.
@@ -50,18 +50,18 @@ const LOUD = [0, 36, 53, 55, 61, 56, 44, 18, 19, 45, 33, 27, 23, 21, 16, 9, 3, 0
 const said = (t: number): number => { const i = (t - T.LINE) * 20; const a = Math.floor(i); return a < 0 || a >= LOUD.length - 1 ? 0 : Math.min(1, lerp(LOUD[a], LOUD[a + 1], i - a) / 58); };
 
 const READ: HeraldPose = { ...H.READING, tail: [] };
-/** Marching, chest out: his arms at his sides swinging, no paper yet. */
-const MARCH: HeraldPose = { ...READ, paper: undefined, lean: -10, hunch: -8, hp: 18, hr: 0, hy: -4, gape: 0, lids: 0.55, brow: -0.6, hands: [[1.6, 5.2, 6.2], [1.6, -5.2, 6.2]], elbows: [[-0.8, 1, -0.4], [-0.8, -1, -0.4]], fists: [true, true], feet: [[0, 2.5, 0], [0, -2.5, 0]] };
+/** Marching, chest out: his arms at his sides swinging, no strip yet. */
+const MARCH: HeraldPose = { ...READ, strip: undefined, lean: -10, hunch: -8, hp: 18, hr: 0, hy: -4, gape: 0, lids: 0.55, brow: -0.6, hands: [[1.6, 5.2, 6.2], [1.6, -5.2, 6.2]], elbows: [[-0.8, 1, -0.4], [-0.8, -1, -0.4]], fists: [true, true], feet: [[0, 2.5, 0], [0, -2.5, 0]] };
 /** The great step: a leg flung up before him, thrown back over his heels. */
 const STRIDE: HeraldPose = { ...READ, hips: [-1.4, 0, 4.1], lean: -22, hunch: -6, hp: 24, gape: 0, lids: 0.75, brow: -1, feet: [[5.6, 2.6, 4.4], [-1.4, -2.7, 0]], heels: [-38, 0], hands: [[6.2, 4.6, 14.4], [-3.4, -9.4, 13.6]] };
 const PLANT: HeraldPose = { ...STRIDE, hips: [2.2, 0, 3.9], lean: 8, hp: 14, feet: [[6.6, 2.6, 0], [-3.4, -2.7, 0]], heels: [-8, 24] };
 /** Jerked: his seat goes back, the rest of him goes on. */
-const JERK: HeraldPose = { ...READ, paper: undefined, hips: [-3.6, 0, 7.4], lean: 66, hunch: 8, hy: 0, hp: 18, hr: 0, gape: 1, lids: 0, brow: -1, feet: [[-7.2, 2.6, 5.2], [-8.0, -2.4, 3.4]], heels: [70, 76], hands: [[12.5, 5.4, 12.4], [11.5, -5.4, 12.0]], elbows: [[0, 1, 0.3], [0, -1, 0.3]], fists: [false, false], crown: { tilt: 14, up: 2.2 } };
+const JERK: HeraldPose = { ...READ, strip: undefined, hips: [-3.6, 0, 7.4], lean: 66, hunch: 8, hy: 0, hp: 18, hr: 0, gape: 1, lids: 0, brow: -1, feet: [[-7.2, 2.6, 5.2], [-8.0, -2.4, 3.4]], heels: [70, 76], hands: [[12.5, 5.4, 12.4], [11.5, -5.4, 12.0]], elbows: [[0, 1, 0.3], [0, -1, 0.3]], fists: [false, false], crown: { tilt: 14, up: 2.2 } };
 /** Flat on his face. */
 const FLAT: HeraldPose = { ...JERK, hips: [-3.0, 0, 3.6], lean: 88, hunch: 2, hp: -26, gape: 0.1, lids: 1, brow: 0, feet: [[-9.6, 3.2, 0.2], [-9.6, -3.2, 0.2]], heels: [88, 88], hands: [[8.6, 8.0, 0.9], [8.8, -8.0, 0.9]], elbows: [[0.4, 1, 0.3], [0.4, -1, 0.3]], crown: { tilt: 30, up: -0.2 } };
 const PUSH: HeraldPose = { ...FLAT, hips: [-1.6, 0, 5.4], lean: 60, hunch: 6, hp: -6, lids: 0.6, feet: [[-4.6, 2.6, 0], [-1.0, -2.7, 0]], heels: [50, 10], hands: [[6.4, 5.4, 1.0], [6.8, -5.2, 1.0]], crown: { tilt: 34, up: -0.5 } };
 /** Up, his crown down over one eye. */
-const CROSS: HeraldPose = { ...READ, paper: undefined, lean: 4, hunch: 6, hy: 0, hp: 2, hr: -4, gape: 0, lids: 0.5, brow: 0.9, hands: [[2.2, 4.8, 5.6], [2.2, -4.8, 5.6]], elbows: [[-0.6, 1, -0.2], [-0.6, -1, -0.2]], fists: [true, true], feet: [[0.2, 2.6, 0], [-0.4, -2.8, 0]], crown: { tilt: -34, up: -0.5 } };
+const CROSS: HeraldPose = { ...READ, strip: undefined, lean: 4, hunch: 6, hy: 0, hp: 2, hr: -4, gape: 0, lids: 0.5, brow: 0.9, hands: [[2.2, 4.8, 5.6], [2.2, -4.8, 5.6]], elbows: [[-0.6, 1, -0.2], [-0.6, -1, -0.2]], fists: [true, true], feet: [[0.2, 2.6, 0], [-0.4, -2.8, 0]], crown: { tilt: -34, up: -0.5 } };
 const AT_TAIL: HeraldPose = { ...CROSS, hy: -58, hp: -12, hunch: 10, look: [-0.35, -0.2], lids: 0.35 };
 const AT_YOU: HeraldPose = { ...CROSS, hy: 30, hp: 6, hunch: 2, look: [0.1, 0.05], lids: 0.62, brow: 0.35, hr: 5 };
 
@@ -97,8 +97,8 @@ export function small(t: number): { P: HeraldPose; at: V3; yaw: number; tail: V3
     if (t < T.OUT) P = { ...P, hands: [[2.6, 1.9, 8.4], [2.6, -1.9, 8.4]], lids: 0.9, gape: 0 };
     // (the scrap whipped out from behind him and shaken open)
     const open = e01(T.LINE - 0.06, T.LINE + 0.16, t);
-    if (t >= T.LINE - 0.06 && READ.paper) P = { ...P, fists: READ.fists, paper: { ...READ.paper, c: add(READ.paper.c, [-3 * (1 - open), 1.4 * (1 - open), 2.4 * (1 - open)]), v: mul(READ.paper.v, 0.15 + 0.85 * open), curl: 0.8 * open } };
-    else P = { ...P, paper: undefined };
+    if (t >= T.LINE - 0.06 && READ.strip) P = { ...P, fists: READ.fists, strip: { ...READ.strip, c: add(READ.strip.c, [-3 * (1 - open), 1.4 * (1 - open), 2.4 * (1 - open)]), v: mul(READ.strip.v, 0.15 + 0.85 * open), curl: 0.8 * open } };
+    else P = { ...P, strip: undefined };
     P = { ...P, gape: Math.max(P.gape * 0, said(t)) };
   } else if (t < T.STEP + 0.05) {
     // READING: his free arm goes up and out on each "Hear ye", and he turns to the other half of an empty room for the second

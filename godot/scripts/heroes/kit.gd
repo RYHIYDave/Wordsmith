@@ -150,7 +150,7 @@ func _act(dt: float, way: Vector2, hooked: bool) -> bool:
 	# (SWIPE+HOLD, swipe_hold.gd, on: Space is told apart by how long it is held, hero.gd; never the move as it goes down)
 	if Input.is_action_just_pressed("lunge") and not SwipeHold.on:
 		dodge = h._pointer(way, float(_def(2)["range"]))
-	if dodge != Vector2.INF and not hooked and h.move_open(2):
+	if dodge != Vector2.INF and not hooked and h.answers(2):
 		_use_evasive(dodge, way)
 		if not move.is_empty():
 			return true
@@ -175,7 +175,7 @@ func _act(dt: float, way: Vector2, hooked: bool) -> bool:
 			var q := queued
 			queued = {}
 			_use_skill(1, Vector2(q["tx"], q["ty"]))
-	var fire: bool = Input.is_action_pressed("attack") or h.auto_attack
+	var fire: bool = (Input.is_action_pressed("attack") or h.auto_attack) and h.shut_i != 0
 	h.auto_attack = false
 	if fire:
 		# (not in another attack's wind-up, nor on top of a slow attack only just landed: its follow-through seen out, all but the
@@ -285,7 +285,7 @@ func _use_basic(at: Vector2) -> void:
 
 func _use_skill(i: int, at: Vector2) -> void:
 	# (THE FIRST LEVELS: not before its level)
-	if not h.move_open(i):
+	if not h.answers(i):
 		return
 	# (one that is being held is already being made: the button held down does not ask for another)
 	if not channel.is_empty() or charges[i] < 1:
@@ -660,9 +660,20 @@ func _reach_point(to: Vector2, reach: float, origin := Vector2.INF) -> Vector2:
 # =====================================================================================================================
 # WHAT HE SENDS FLYING (game.ts updateProjectiles, projectileHit, endProjectile): an arrow, a wave of force
 
+## (THE CRIER'S SILENCE, act2/crier_fight_fx.gd: what of his is in the air there hangs, and falls as it ends; none otherwise)
+static var hang := Callable()
 func _step_shots(dt: float) -> void:
 	for i in range(shots.size() - 1, -1, -1):
 		var p: Dictionary = shots[i]
+		if hang.is_valid():
+			var hs: int = hang.call(Vector2(p["x"], p["y"]), p.has("hung"))
+			if hs == 1:
+				p["hung"] = true
+				continue
+			if hs == 2:
+				h._tell({"t": "spark", "x": p["x"], "y": p["y"], "el": p["element"], "n": 4})
+				shots.remove_at(i)
+				continue
 		p["age"] = float(p["age"]) + dt
 		var v := Vector2(p["vx"], p["vy"])
 		var sp := v.length() if v.length() > 0.0 else 1.0
@@ -710,7 +721,7 @@ func _step_shots(dt: float) -> void:
 			h._break_props(int(p["skill"]), n, float(p["r"]))
 			if h.monsters != null:
 				for m in h.monsters.list:
-					if not is_instance_valid(m) or m.dead or (p["hit"] as Array).has(m) or m.state == "rise":
+					if not is_instance_valid(m) or m.dead or (p["hit"] as Array).has(m) or m.state == "rise" or m.passed:
 						continue
 					if m.world.distance_to(n) > float(p["r"]) + m.r:
 						continue

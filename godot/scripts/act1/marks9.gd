@@ -38,6 +38,9 @@ const F9_AY := 450.0
 ## (art/mkit.ts FLAME)
 const FLAME := [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0")]
 ## (render/act1_fx/f9_bosses.ts: the flash of each one's heavy blows; the screen darkened; the rage's red)
+## (THE MIST WOLF PAINTED ANEW, off: what it does to the floor and the air: mistwolf_fog.gd)
+const WolfAnew := preload("res://scripts/act1/mistwolf_anew.gd")
+static var _fog = null
 const FLASH := {"warchief": Color("#fff6e8"), "mistwolf": Color("#f2f0ff")}
 const DARK := Color(14.0 / 255.0, 10.0 / 255.0, 30.0 / 255.0)
 const RAGE_RED := Color(200.0 / 255.0, 24.0 / 255.0, 70.0 / 255.0)
@@ -108,6 +111,9 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 # --- among the figures ---
 
 static func stands(P, p: Dictionary) -> void:
+	if _anew(p):
+		_fog.lay(P, p, _move(p))
+		return
 	var t: float = p["t"]
 	var f := Vector2(p["fx"], p["fy"])
 	match str(p["a1"]):
@@ -189,7 +195,7 @@ static func draw(P, p: Dictionary) -> void:
 		# film's place while they show)
 		if _boss(p) == "warchief" and chief_warn(P, p):
 			return
-		if _live9(p) and P.has_film(name):
+		if _live9(p) and P.has_film(name) and not _anew(p):
 			var as_he: Array = P.seen_as(name.get_slice("_", 0) + "_" + _move(p), name.get_slice("_", 2), int(p["a"]) % 2 == 1, "floor")
 			P._film_floor(as_he[0], t, at + _aside9(p, as_he[1]), as_he[1])
 
@@ -279,6 +285,15 @@ static func _warn_lane(P, p: Dictionary, f0: float, f1: float, l: float, half: f
 	P.draw_line(_wpt(p, f1, l - half), _wpt(p, f1, l + half), FLAME[2], 3.0)
 
 
+## (the Mist Wolf's mark, its switch on)
+static func _anew(p: Dictionary) -> bool:
+	if not WolfAnew.WOLF_ANEW or _boss(p) != "mistwolf":
+		return false
+	if _fog == null:
+		_fog = load("res://scripts/act1/mistwolf_fog.gd")
+	return true
+
+
 ## Whether a side boss's move is still to be seen (render/act1_fx/f9_bosses.ts layerOf).
 static func _live9(p: Dictionary) -> bool:
 	return float(p["t"]) < float(p["dur"]) - 0.02
@@ -292,6 +307,9 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 		_rage_on(P, c, p)
 		return
 	if _boss(p) == "" or not _live9(p):
+		return
+	if _anew(p):
+		_fog.air(P, c, p, _move(p))
 		return
 	var name := _film9(p)
 	var flip := int(p["a"]) % 2 == 1
@@ -342,6 +360,9 @@ static func glow(P, c: CanvasItem, p: Dictionary) -> void:
 		return
 	var g := _glow_of(P, p)
 	if g.is_empty():
+		return
+	if _anew(p):
+		_fog.glow(c, float(g[4]), float(g[5]))
 		return
 	# (the wolf's howl and its cloud: the screen darkened, the mist rolling in; a heavy blow: the screen flashed)
 	var dark: float = g[5]

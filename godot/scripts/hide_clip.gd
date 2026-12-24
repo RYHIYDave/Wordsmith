@@ -7,6 +7,7 @@
 ## corners each, and a shader on what stands that leaves out what falls inside them.
 extends RefCounted
 
+const Anew := preload("res://scripts/anew.gd")
 const Ink := preload("res://scripts/ink.gd")
 
 const FloorMap := preload("res://scripts/floor_map.gd")
@@ -135,7 +136,10 @@ static func outline(map: FloorMap, i: int, floor_at: float) -> PackedVector2Arra
 
 ## What of `node` falls inside the blocks `pts` is not drawn (none: drawn whole). Its material made once and kept.
 static func apply(node: CanvasItem, pts: PackedVector2Array) -> void:
-	# (one whose own shader leaves it out itself, by the same numbers: fleshmancer_anew.gd ink, headsman_anew.gd ink)
+	# (a picture whose dots are places in a list of colours leaves it out itself: anew.gd)
+	if Anew.clipped(node, pts):
+		return
+	# (one whose own shader leaves it out itself, by the same numbers: fleshmancer_anew.gd ink)
 	if node.material is ShaderMaterial and node.material.has_meta("clips"):
 		var most := pts.duplicate()
 		most.resize(48)

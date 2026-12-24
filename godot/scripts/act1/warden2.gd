@@ -4,6 +4,7 @@
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const Holds := preload("res://scripts/act1/warden2_holds.gd")
 
 static var WARDEN_REDRAW := false
 ## (for a check only: drawn so though he has not every list yet)
@@ -179,9 +180,17 @@ static func _falls(m) -> void:
 
 
 static func shown(m) -> Dictionary:
+	var H = Holds.of(m)
 	if m.dead:
 		_falls(m)
-		return {}
+		return H.step(m) if H != null else {}
+	# (which picture his hold of his maul asks for: warden2_holds.gd; hurt, below, only while he stands with it planted)
+	if H != null and m.frozen_t <= 0.0:
+		var own: Dictionary = H.step(m)
+		if own["list"] != "idle" or m._list != "idle":
+			m.set_meta("flinch", m.get_meta("flinch", 9.0) + m.get_process_delta_time())
+			m.remove_meta("reel")
+			return own
 	if m.frozen_t > 0.0 or m._list != "idle":
 		m.remove_meta("reel")
 		return {}
@@ -219,16 +228,27 @@ static func tidy(m) -> void:
 	var a = m.art
 	if not a.lazy or not m._list in ["swing", "lockdown", "summon", "attack", "die"]:
 		return
-	var now := "%d:%d" % [a.side_of(m.face.x, m.face.y, true)[0], a._names[m._list]]
+	var side: int = a.side_of(m.face.x, m.face.y, true)[0]
+	var now := "%d:%s" % [side, m._list]
 	if m.get_meta("held", "") == now:
 		return
 	m.set_meta("held", now)
+	# (what stays: what he stands and walks in, and this move, begun either way)
+	var any: Array = KEPT.map(func(l): return int(a._names.get(l, -1)))
+	var his: Array = ([m._list] + BEGUN.get(m._list, [])).map(func(l): return int(a._names.get(l, -1)))
 	for g in a._groups:
-		if g == now or str(g).ends_with(":%d" % a._names["idle"]) or str(g).ends_with(":%d" % a._names["walk"]):
+		var w: PackedStringArray = str(g).split(":")
+		if int(w[1]) in any or (int(w[0]) == side and int(w[1]) in his):
 			continue
 		for i in a._groups[g]:
 			a._used[int(i)] = 0
 	a._trimmed = 0
+	# (begun out of the drag: the rest of the blow asked for off the game's thread meanwhile)
+	a.want(m._list, side)
+
+
+const KEPT := ["idle", "walk", "take", "set", "hold"]
+const BEGUN := {"swing": ["swingD"], "lockdown": ["lockD"], "attack": ["attackD"], "summon": ["summonD"], "die": ["dieD", "dieR", "dieF", "dieL"]}
 
 
 ## HE DRAGS HIS MAUL as he walks: a scratch left along the flags under its head (warden2_scratch.gd), made for him the first time.

@@ -18,6 +18,9 @@ const Iso := preload("res://scripts/iso.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const T := preload("res://scripts/crier_entrance_times.gd")
+## (HE PAINTED ANEW, off: the same scene, his new figure: crier_anew.gd)
+const Anew := preload("res://scripts/crier_anew.gd")
+const AnewAt := preload("res://scripts/crier_anew_entrance_at.gd")
 const DIR := "res://assets/monsters"
 const LINE := "..."
 ## (his own lengths to a tile)
@@ -140,7 +143,7 @@ static func far_off(m) -> Dictionary:
 	sc.halt = mk + WAY * FAR
 	sc.own_art = m.art
 	var own = load("res://scripts/boss_cines/crier.gd")
-	sc.art = own.figure("crier_entrance")
+	sc.art = own.figure(Anew.NEXT if Anew.CRIER_ANEW else "crier_entrance")
 	sc.props = own.figure("crier_entrance_props")
 	sc.pics = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/crier_entrance_props.json"))["pics"]
 	m.art = sc.art
@@ -167,8 +170,9 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var at: Vector2 = ((him + sc.his_at(t)) / 2.0 + Vector2(0, -40)).lerp(h + Vector2(-118, -52), _e(0.7, T.CRACK, t))
 	var z := lerpf(1.1, 1.8, _e(0.2, T.CRACK, t))
 	var b := _e(T.LIFTS, T.FULL, t)
-	at = at.lerp(h + Vector2(-112, -54), b)
-	z = lerpf(z, 2.2, b)
+	# (HE PAINTED ANEW: his trumpet is as long as he is, and its bell stays in the picture as he holds it up)
+	at = at.lerp(h + (Vector2(-125, -76) if Anew.CRIER_ANEW else Vector2(-112, -54)), b)
+	z = lerpf(z, 1.82 if Anew.CRIER_ANEW else 2.2, b)
 	b = _e(T.SHOUT - 0.02, T.SHOUT + 0.1, t)
 	at = at.lerp(h + Vector2(-150, -52), b)
 	z = lerpf(z, 1.9, b)
@@ -186,7 +190,7 @@ class Scene extends Node:
 	const DUST := ["#efe4d2", "#cdbfae", "#a39488", "#756a72"]
 	## (what the air carries: the dust of the stones, and the stones' own greys)
 	const GRIT := ["#cdbfae", "#a39488", "#b9aca4", "#8f8490"]
-	const THINGS := ["paper", "dead", "paper", "dead", "apple", "dead", "paper", "hat"]
+	const THINGS := ["rag", "dead", "rag", "dead", "apple", "dead", "rag", "hat"]
 	## (along the west front, x of its wall: [what, how far along it from where he halts])
 	const FRONTS := [["b", -5.0], ["l", -2.9], ["b", 2.0], ["l", 3.8], ["b", 9.6], ["l", 11.4], ["b", 13.2], ["b", 16.0]]
 	const SHUTTERS := [["shutLo", -4.1], ["shutHi", 3.34], ["shutLo", 10.3], ["shutHi", 13.0]]
@@ -216,6 +220,10 @@ class Scene extends Node:
 	var _back: Node2D
 	var _ground: Node2D
 	var _tex := {}
+	## (his trumpet's mouth at his fullest and as he shouts, and where the button goes from: his figure's own)
+	var bell_full: Vector3 = AnewAt.BELL_FULL if Anew.CRIER_ANEW else T.BELL_FULL
+	var bell: Vector3 = AnewAt.BELL if Anew.CRIER_ANEW else T.BELL
+	var button: Vector3 = AnewAt.BUTTON if Anew.CRIER_ANEW else T.BUTTON
 
 	func _ready() -> void:
 		process_priority = 50
@@ -233,7 +241,7 @@ class Scene extends Node:
 
 	## The floor under the trumpet's mouth as he shouts: where the storm comes from.
 	func _mouth() -> Vector2:
-		return halt - WAY * (T.BELL.x / TILE)
+		return halt - WAY * (bell.x / TILE)
 
 	func _h(i: int, n: int) -> float:
 		return fposmod(sin(float(i) * 12.9898 + float(n) * 78.233) * 43758.5453, 1.0)
@@ -328,13 +336,13 @@ class Scene extends Node:
 		# (and what lies between the two of them, that the breath rolls to his feet)
 		for i in 20:
 			var p2: Vector2 = mouth + f * (0.4 + 3.6 * _h(i, 91)) + l * (_h(i, 92) - 0.5) * 6.4
-			_go(["paper", "dead", "dead", "paper", "apple"][i % 5], p2, 0.0, maxf(0.2, p2.distance_to(mouth)), 0.0, true, 500 + i)
+			_go(["rag", "dead", "dead", "rag", "apple"][i % 5], p2, 0.0, maxf(0.2, p2.distance_to(mouth)), 0.0, true, 500 + i)
 		_go("hat", mouth + f * 2.0 + l * 1.5, 0.0, 2.5, 0.0, true, 540)
 		# (and more of the same torn up from under it all the while it lasts, to go past the hero on both sides)
 		for i in 46:
 			var d2 := 0.8 + 3.2 * _h(i, 13)
 			var side := (0.5 + 1.5 * _h(i, 14)) * (1.0 if i % 2 else -1.0)
-			_go(["slate", "paper", "dead", "slate", "apple", "paper", "dead"][i % 7], mouth + f * d2 + l * side * minf(1.0, d2 / 3.0), 4.0, d2, 0.12 + 1.15 * float(i) / 46.0, false, 400 + i)
+			_go(["slate", "rag", "dead", "slate", "apple", "rag", "dead"][i % 7], mouth + f * d2 + l * side * minf(1.0, d2 / 3.0), 4.0, d2, 0.12 + 1.15 * float(i) / 46.0, false, 400 + i)
 		# (the slates, row by row up the roof, each row a little after the one under it)
 		for r in 4:
 			for j in 16:
@@ -391,7 +399,10 @@ class Scene extends Node:
 		m.face = -WAY
 		m._place()
 		m._show()
-		m._sprite.self_modulate = Color(1.4, 1.36, 1.32)
+		# (thrown into the shout he is a third lower than he stands: his line goes down with him)
+		if Anew.CRIER_ANEW and t >= T.SHOUT - 0.05 and t < T.SHOUT_END + 0.2:
+			m._sprite.set_meta("top", 42.0)
+		m._sprite.self_modulate = Color(1.12, 1.1, 1.08) if Anew.CRIER_ANEW else Color(1.4, 1.36, 1.32)
 		_sway(t)
 		_fronts_step()
 		_hero_step(c)
@@ -500,7 +511,7 @@ class Scene extends Node:
 			if e["rest"] and t < T.LIPS + 0.2:
 				var p: Vector2 = e["from"]
 				var f := pic(e["k"], int(e["i"]))
-				Ink.among(_ground, f["tex"], &"crier")
+				Ink.among(_ground, f["tex"], &"crier_scene")
 				_ground.draw_texture(f["tex"], (Iso.to_screen(p.x, p.y) - Vector2(0, 4.0)).round() + f["offset"], Color(0.82, 0.8, 0.84))
 		if t < REACHES or not is_instance_valid(m) or m.cine == null:
 			return
@@ -540,7 +551,7 @@ class Scene extends Node:
 			on = _air
 		var f := pic(key, i)
 		on.draw_set_transform((p - on.position).round(), turn, Vector2.ONE)
-		Ink.among(on, f["tex"], &"crier")
+		Ink.among(on, f["tex"], &"crier_scene")
 		on.draw_texture(f["tex"], f["offset"], Color(1, 1, 1, a))
 		on.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -596,7 +607,7 @@ class Scene extends Node:
 	## A few dots, and no line: each curls round in toward the bell, and quickens as it nears it.
 	func _draw_breath() -> void:
 		var k := _ease(T.LIPS, T.FULL, t)
-		var to := _his(T.BELL_FULL)
+		var to := _his(bell_full)
 		for i in 44:
 			if _h(i, 21) > 0.3 + k:
 				continue
@@ -632,7 +643,7 @@ class Scene extends Node:
 	func _draw_button() -> void:
 		var u := t - T.POP
 		var long: float = T.TINK - T.POP
-		var from := _his(T.BUTTON)
+		var from := _his(button)
 		var land := _his(Vector3(62.0, 26.0, 0.0))
 		var p: Vector2
 		var fr := int(u * 40.0)
@@ -674,7 +685,7 @@ class Scene extends Node:
 				var d := d1 - long * j / 3.0
 				var aa := a + 0.07 * sin(d * 1.3 + id)
 				var w := mouth + (f * cos(aa) + l * sin(aa)) * d
-				var p := Iso.to_screen(w.x, w.y) - Vector2(0, maxf(2.0, T.BELL.z + up * d * TILE - 1.1 * d * d))
+				var p := Iso.to_screen(w.x, w.y) - Vector2(0, maxf(2.0, bell.z + up * d * TILE - 1.1 * d * d))
 				if was != Vector2.INF:
 					_grain(was, p, Color(GRIT[id % 4], 0.9 * minf(1.0, (life - age) * 8.0) * (1.0 - j * 0.2)), 4.0 if id % 3 == 0 and j < 3 else 2.0)
 				was = p
@@ -744,7 +755,7 @@ class Scene extends Node:
 			if (p.y > h.position.y) != near:
 				continue
 			var pc := pic("puff", int(e[3]) * 2 + int(e[4]) % 2)
-			Ink.among(on, pc["tex"], &"crier")
+			Ink.among(on, pc["tex"], &"crier_scene")
 			on.draw_texture(pc["tex"], (p - Vector2(0, float(e[2])) - on.position).round() + pc["offset"], Color(1, 1, 1, float(e[5]) * 0.92 * fx))
 
 	## THE LAST SLATE, off the eaves by itself, after all of it; and what is left of it on the stones.
