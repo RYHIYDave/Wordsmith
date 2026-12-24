@@ -115,13 +115,13 @@ func wholly(dir: String) -> void:
 						if f["tex"].region.size.x < 4.0 or f["tex"].atlas == null:
 							bad += 1
 			var path: String = now.sheets[0].resource_path
-			say(bad == 0 and path.begins_with(Anew.DIR) and was.sheets[0].resource_path.begins_with("res://assets/heroes/"), "%s %s: %d lists, %d pictures, %d not as long or not there; %s" % [g, place, lists, pics, bad, path])
+			say(bad == 0 and _png(path).begins_with(Anew.DIR) and _png(was.sheets[0].resource_path).begins_with("res://assets/heroes/"), "%s %s: %d lists, %d pictures, %d not as long or not there; %s" % [g, place, lists, pics, bad, path])
 	Anew.ON = on
 	# (where she wears it: on the floor, with a unique wrench, and on the GEAR page)
 	await M.go_to("floor1", "start")
 	await M._wait(0.6)
 	var want := Anew.DIR if on else "res://assets/heroes/"
-	say(h.art.sheets[0].resource_path.begins_with(want), "in the dungeon: " + h.art.sheets[0].resource_path)
+	say(_png(h.art.sheets[0].resource_path).begins_with(want), "in the dungeon: " + h.art.sheets[0].resource_path)
 	# (her Golem is today's, switch on or off: tinkerer_anew.gd GOLEM)
 	say(Anew.file("golem_wheel.json") == "res://assets/heroes/golem_wheel.json", "her Golem is today's")
 	for f in ["tinkerer_fx.json"]:
@@ -133,7 +133,7 @@ func wholly(dir: String) -> void:
 		M.loot.gear["mainhand"] = M.loot.unique_piece(u)
 		M.loot.derive()
 		await M._wait(0.3)
-		say(h.art.sheets[0].resource_path.begins_with(want) and str(h.skin) != "", "in her hands %s: %s" % [u, h.art.sheets[0].resource_path])
+		say(_png(h.art.sheets[0].resource_path).begins_with(want) and str(h.skin) != "", "in her hands %s: %s" % [u, h.art.sheets[0].resource_path])
 	M.loot.gear["mainhand"] = null
 	M.loot.derive()
 	M._inv.toggle()
@@ -275,3 +275,8 @@ func _fight(secs: float, boss: bool) -> void:
 		await M.get_tree().process_frame
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
+
+
+## (a packed sheet, ink.gd, by the name of the PNG it was made from)
+static func _png(p: String) -> String:
+	return p.replace("res://assets/ink/", "res://assets/")

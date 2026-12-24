@@ -140,7 +140,9 @@ func _tinkerer() -> void:
 	var small: int = h.big.rockets.filter(func(q): return q["small"]).size()
 	await _run(0.8)
 	_t(small == 3 and lost()[0] > 1.9, "Cluster Rockets: %d small ones out of it; Bombs Away: a second bomb (%s)" % [small, str(lost())])
-	var g0: int = h.wakes.list.size()
+	# (with her turrets on, On the March stands in its place: tinkerer_turrets.gd)
+	if h.kit.TK.TINK_TURRETS:
+		return
 	await roll_with("tinkerer", ["bombsaway", "smokescreen"])
 	_t(h.wakes.patch_at("smoke", h.world) != null, "Smoke Screen: the roll leaves smoke")
 
