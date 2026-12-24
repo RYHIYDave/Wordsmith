@@ -88,7 +88,7 @@ def page1():
     d = ImageDraw.Draw(s.img)
     for x0, x1, tx in ((568, 643, 'PUNCH'), (700, 805, 'KICK')): d.rectangle([x0, 536, x1, 571], fill=s.img.getpixel((x0 + 3, 538))); w = words(tx); s.img.paste(w, (x0 + 5, 545), w)
     a = Scene((560, 280, 738, 376)).he('armf', 618, 356, sh=30).big(6)
-    P.row([s.img, a], ['The ram: his second punch, all of him behind the great arm.', 'A bare fist, strips of old sailcloth, old scars.'])
+    P.row([s.img, a], ['The ram: his second punch, all of him behind the great arm.', 'Bare shoulder, bare fist; bound between in old sailcloth.'])
     P.head('BESIDE THE OTHERS')
     r, o = lineup(); P.row([r.resize((2070, 540), 0)], ['Warrior, Mage, Ranger, Tinkerer, Brawler, Demon.']); P.save('page_1')
     L = Image.new('RGB', (2070, 900), GROUND); L.paste(r.resize((2070, 540), 0), (0, 0)); L.paste(r, (0, 560)); L.save(f'{OUT}/line_up.png')

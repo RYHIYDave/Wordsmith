@@ -33,7 +33,7 @@ const HAIR = ramp7('#1a1632', '#322e50', '#54526e', '#807e8e', '#aeacb0', '#d8d5
 const BAND = ramp7('#2a0726', '#5a0f30', '#941d2e', '#c6332a', '#e6563a', '#fb8856', '#ffbc8c');
 const VEST = ramp7('#130a20', '#281430', '#442432', '#643b34', '#8a5a40', '#b58454', '#e2ba86');
 const STRAP = ramp7('#0f0818', '#1c0e22', '#301826', '#46262a', '#5c362c', '#784a34', '#a87850');
-const LINEN = ramp7('#221a30', '#43374a', '#5f5653', '#83786a', '#a0947e', '#bcaf94', '#d8ccb0');
+const LINEN = ramp7('#1e182c', '#3a3142', '#544c4c', '#746a5e', '#918570', '#ab9e84', '#c8bb9e');
 /** The rope round his middle. */
 const ROPE = ramp7('#1c1024', '#3a2230', '#62402e', '#8e6638', '#b88e50', '#d8b474', '#f4e0ac');
 const CLOTH = ramp7('#120e2a', '#1e1c44', '#2c2f60', '#3c4478', '#505d8e', '#6b7aa4', '#a4b0c8');
@@ -378,16 +378,19 @@ function sculptNew(p: Hung, wrap: WrapSkin, m: Stuffs): Built {
     // (a dark line between each two fingers)
     // (and across the back of the great fist where the knuckles end; its fingers told from every side)
     const far = dot(v, w.d) / F, big = plain && w.side === 'R';
-    if (big && h.prim.tag !== 'thumb' && h.prim.tag !== 'wrist' && Math.abs(far - 2.15) < 0.16) LINED.add(d.p);
-    if (h.prim.tag !== 'thumb' && far > (big ? 2.15 : 2.3) && [1.25, -0.05, -1.35].some((c) => Math.abs(k - c) < 0.33)) LINED.add(d.p);
+    if (big && h.prim.tag !== 'thumb' && h.prim.tag !== 'wrist' && Math.abs(far - 2.45) < 0.17) LINED.add(d.p);
+    if (h.prim.tag !== 'thumb' && far > (big ? 2.0 : 2.3) && [1.25, -0.05, -1.35].some((c) => Math.abs(k - c) < (big ? 0.2 : 0.33))) LINED.add(d.p);
+    if (big && h.prim.tag === 'thumb') d.lift = 1;
   });
   /** HIS GREAT ARM, skin and sailcloth: two strips wound round it crosswise, each the other way, over muscle they follow; skin between them, old scars on it; the elbow bare. */
+  const fr0 = (x: number): number => x - Math.floor(x);
   const great = mat((h, d) => {
     d.m = m.skin;
     const up = h.prim.piece === 'armR', a = up ? s.shoulderR : s.elbowR, b2 = up ? s.elbowR : s.handR, L = len(sub(b2, a)) || 1, ab = norm(sub(b2, a)), v = sub(h.p, a), t = dot(v, ab) / L;
     const X = sq(f, ab), Y = cross(ab, X), g = Math.atan2(dot(v, Y), dot(v, X)) / (2 * Math.PI);
-    if (h.prim.tag === 'knob' || (up ? t > 0.9 : t < 0.1)) return;
-    const turns = up ? 1.7 : 2.3, fr = (x: number): number => x - Math.floor(x), A = fr(t * turns + g + 10.1), C = fr(t * turns - g + 10.55);
+    // (the shoulder is bare; he is bound from above the elbow to the wrist, the elbow's point free)
+    if (up ? t < 0.52 || t > 0.93 : t < 0.07 || (h.prim.tag === 'knob' && t < 0.12)) { if (up && t > 0.12 && t < 0.3 && Math.abs(fr0(g * 2.2 + t * 1.5) - 0.5) < 0.045) d.lift = 2; return; }
+    const turns = up ? 1.9 : 2.3, fr = (x: number): number => x - Math.floor(x), A = fr(t * turns + g + 10.1), C = fr(t * turns - g + 10.55);
     const on = A < 0.4 ? A / 0.4 : C < 0.36 ? C / 0.36 : -1;
     if (on >= 0) { d.m = m.linen; if (on < 0.2) d.lift = -2; else if (on > 0.72) d.lift = 1; d.tilt = mul(ab, on < 0.5 ? -0.3 : 0.25); return; }
     const e = Math.min(A - 0.4, C - 0.36);
@@ -420,10 +423,10 @@ function sculptNew(p: Hung, wrap: WrapSkin, m: Stuffs): Built {
     }
     const bare = plain && w.side === 'R', bound = plain && !bare ? linen : hand, lin = `${plain ? 'wrap' : 'fist'}${w.side}`, g = plain && !bare ? 0.2 : 0;
     sc.cone(bound, lin, lerp3(el, ha, bare ? 0.9 : 0.8), add(ha, mul(d, (bare ? 0.35 : 0.6) * F)), bare ? 2.7 : 1.95 + g, bare ? 1.45 * F : 2.2 * F, 0.8, { tag: 'wrist' });
-    sc.box(bound, lin, add(ha, mul(d, 1.45 * F)), [mul(d, 1.95 * F), mul(top, 2.65 * F + g), mul(inw, 2.05 * F + g)], 1.2 * F, 0.8, { tag: 'fist' });
+    sc.box(bound, lin, add(ha, mul(d, (bare ? 1.35 : 1.45) * F)), [mul(d, (bare ? 1.7 : 1.95) * F), mul(top, (bare ? 2.45 : 2.65) * F + g), mul(inw, (bare ? 1.8 : 2.05) * F + g)], 1.2 * F, 0.8, { tag: 'fist' });
     const A = sum(ha, mul(d, 2.7 * F), mul(inw, 0.75 * F), mul(top, 1.9 * F)), C = sum(ha, mul(d, 2.7 * F), mul(inw, 0.75 * F), mul(top, -2.0 * F));
     sc.cone(hand, piece, A, C, 1.25 * F, 1.15 * F, 0.4, { tag: 'fingers' });
-    for (let i = 0; i < 4; i++) sc.ell(hand, piece, sum(ha, mul(d, 3.3 * F), mul(inw, -0.55 * F), mul(top, (1.9 - i * 1.3) * F)), [mul(d, 0.7 * F), mul(top, 0.72 * F), mul(inw, 0.85 * F)], 0.3, { tag: 'knuckle' });
+    for (let i = 0; i < 4; i++) sc.ell(hand, piece, sum(ha, mul(d, 3.3 * F), mul(inw, -0.55 * F), mul(top, (1.9 - i * 1.3) * F)), [mul(d, (bare ? 0.95 : 0.7) * F), mul(top, (bare ? 0.68 : 0.72) * F), mul(inw, (bare ? 1.3 : 0.85) * F)], bare ? 0.15 : 0.3, { tag: 'knuckle' });
     sc.cone(hand, `thumb${w.side}`, sum(ha, mul(d, 0.9 * F), mul(top, 2.4 * F), mul(inw, 0.6 * F)), sum(ha, mul(d, 2.9 * F), mul(top, 1.5 * F), mul(inw, 1.75 * F)), 0.95 * F, 0.85 * F, 0.3, { tag: 'thumb' });
     // (his great fist is bare: knuckles, fingers and the thumb over them)
     if (!bare) {
@@ -639,7 +642,7 @@ export type { Box };
 const LOWER: { L: V3; R: V3 } = { L: [0.8, 3.4, -3.4], R: [8.5, -8.6, -7.6] };
 const FREE = 10;
 /** Where the great fist is held, ready to go: at his ribs, the elbow out behind him (from his neck, along his chest). */
-const RIBS: V3 = [4.0, -14.6, -7.6];
+const RIBS: V3 = [7.0, -15.6, -5.2];
 /** How much further out his shoulders are than his bones have them. */
 const BROAD = 2.6;
 /** Where each fist is held in his guard, from his neck, along his chest. */
