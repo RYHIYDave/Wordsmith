@@ -33,6 +33,9 @@ var _dark_tex: ImageTexture
 var _mask_tex: ImageTexture
 var _him: ShaderMaterial
 var _stones: Array = []
+var _great: Array = []
+## (the fight begun: so many seconds ago; the great pieces lie on through its first seconds)
+var _since := -1.0
 var _b := -9.0
 var _r := -9.0
 var _burst := false
@@ -237,11 +240,14 @@ uniform sampler2D ink : filter_nearest;
 uniform sampler2D mask : filter_nearest;
 uniform vec4 box;
 uniform bool walled = true;
+uniform vec3 only = vec3(0.0);
 varying vec2 w;
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 	COLOR = n == 0 ? vec4(0.0) : vec4(texelFetch(ink, ivec2(n, 0), 0).rgb, 1.0);
+	// (his hammer's stone by itself, out before the wall)
+	if (only.z > 0.0 && length((w - only.xy) * vec2(1.0, 0.92)) > only.z) COLOR.a = 0.0;
 	if (walled) {
 		vec2 u = (w - box.xy) / box.zw;
 		if (u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0 || texture(mask, u).r < 0.5) COLOR.a = 0.0;
@@ -253,14 +259,21 @@ void fragment() {
 	return _him
 
 
+## THE GREAT PIECES: where in the wall each is broken out (along it, up it), and where it goes: out into the hall, along the wall (dots from where it was),
+## and how it comes to lie (quarter turns over its foot). All to the far side of him from his hammer, clear of his feet.
+## (the last number: when it goes, seconds after the first: the one before his hammer first of all, then the rest, and he)
+const GREAT := [[Vector2(16, 30), 34.0, 62.0, 1.0, 0.13], [Vector2(12, 92), 74.0, 104.0, 1.0, 0.16], [Vector2(-34, 104), 20.0, -34.0, 0.9, 0.12], [Vector2(-52, 40), 14.0, -40.0, 1.0, 0.0]]
+
 func _lay_stones() -> void:
+	for g in GREAT:
+		_great.append({"m": 0.0, "h0": 1e9, "n": 0, "at": g[0], "out": g[1], "along": g[2], "turns": g[3], "wait": g[4]})
 	var j := 0
 	while 9 + j * COURSE < top:
 		var h0 := 9.0 + j * COURSE
 		var x := MID - WIDE - 26.0 + 14.0 * _h(j, 1.0)
 		var i := 0
 		while x < MID + WIDE + 20.0:
-			var w := 19.0 + 20.0 * _h(j * 7.0 + i, 2.0)
+			var w := 17.0 + 17.0 * _h(j * 7.0 + i, 2.0)
 			var a := x
 			var b := x + w
 			while a < b and not _in_hole(a, h0 + 6.0):
@@ -268,25 +281,30 @@ func _lay_stones() -> void:
 			while b > a and not _in_hole(b, h0 + 6.0):
 				b -= 1.0
 			if b - a > 4.0:
-				var s := j * 13.0 + i
+				var k := j * 13.0 + i
 				var m := (a + b) / 2.0
 				var far := Vector2((m - MID) / WIDE, (h0 - 60.0) / 70.0).length()
-				_stones.append({"m0": a, "m1": b, "h0": h0, "h1": minf(top, h0 + COURSE), "far": far, "wait": 0.05 * far + 0.04 * _h(s, 3.0),
-					# (out into the hall, along the wall, up: dots a second)
-					"out": 70.0 + 250.0 * pow(_h(s, 4.0), 1.2) * (1.2 - 0.4 * far), "along": (m - MID) * (1.6 + 2.6 * _h(s, 5.0)), "up": 20.0 + 170.0 * _h(s, 6.0) - 60.0 * far,
-					"spin": (_h(s, 7.0) - 0.5) * 9.0, "seed": s})
+				var s := {"m0": a, "m1": b, "h0": h0, "h1": minf(top, h0 + COURSE), "far": far, "seed": k, "great": -1, "wait": (0.0 if m < -34.0 and h0 < 90.0 else 0.12) + 0.05 * _h(k, 3.0),
+					"out": 60.0 + 230.0 * pow(_h(k, 4.0), 1.2) * (1.2 - 0.4 * far), "along": (m - MID) * (1.4 + 2.4 * _h(k, 5.0)), "up": 20.0 + 170.0 * _h(k, 6.0) - 60.0 * far,
+					"turns": floorf(1.0 + 3.0 * _h(k, 7.0)), "yaw": (_h(k, 8.0) - 0.5) * 4.0}
+				# (part of a great piece, if it lies near the middle of one and not where the stone of his hammer comes through)
+				var near := 44.0
+				for g in GREAT.size():
+					var d: float = (Vector2(m, h0 + 6.0) - (GREAT[g][0] as Vector2)).length()
+					if d < near - 14.0 * _h(k, 9.0):
+						near = d
+						s["great"] = g
+				if s["great"] >= 0:
+					var G: Dictionary = _great[s["great"]]
+					G["m"] += m
+					G["n"] += 1
+					G["h0"] = minf(G["h0"], h0)
+				_stones.append(s)
 			x += w
 			i += 1
 		j += 1
-	# (the few that stay: at the hole's two sides, by the wall)
-	var kept := 0
-	for s in _stones:
-		if s["far"] > 0.55 and s["h0"] < 90.0 and s["m1"] - s["m0"] > 10.0 and kept < 9 and _h(s["seed"], 8.0) < 0.55:
-			kept += 1
-			s["stays"] = true
-			s["out"] = 26.0 + 24.0 * _h(s["seed"], 9.0)
-			s["along"] = signf(s["m0"] - MID) * (26.0 + 30.0 * _h(s["seed"], 4.5))
-			s["up"] = 24.0
+	for g in _great:
+		g["m"] /= maxf(1.0, g["n"])
 
 
 ## `b`: seconds since the wall came down; `r`: since he began to rise.
@@ -312,11 +330,14 @@ func over() -> void:
 			if n != null and is_instance_valid(n):
 				n.queue_free()
 		return
+	# (the great pieces lie on, through the fight's first seconds: this keeps its own time then)
 	_b = 99.0
-	_front.queue_redraw()
+	var tw := _front.create_tween()
+	tw.tween_method(func(v: float) -> void:
+		_since = v
+		_front.queue_redraw(), 0.0, 4.2, 4.2)
 
 
-const D3 := Vector2(-10.0, -5.0)
 
 func _draw() -> void:
 	var o := Vector2(0, -21.0)
@@ -350,62 +371,125 @@ func _draw() -> void:
 				_front.draw_rect(Rect2((p - z / 2.0).snapped(Vector2(2, 2)), z), Color(c, 0.3 * (1.0 - u)))
 	if not _burst:
 		return
-	var L := _stones.duplicate()
-	if _b > 0.0:
-		L = L.filter(func(s): return _b < 1.7 or s.has("stays"))
-	for s in L:
-		_stone(s, o)
-
-
-func _stone(s: Dictionary, o: Vector2) -> void:
-	var t: float = _b - float(s["wait"])
-	var m := (float(s["m0"]) + float(s["m1"])) / 2.0
-	var h := (float(s["h0"]) + float(s["h1"])) / 2.0
-	var rot := 0.0
-	var at := Vector2(m, -m / 2.0 - h)
-	var a := 1.0
-	if t < 0.0:
-		# (THE WALL BULGES: pushed out from within, the middle most)
-		var k := clampf((_b + 0.5) / 0.42, 0.0, 1.0)
-		k = k * k * (1.3 - float(s["far"]) * 0.7)
-		at += Vector2(8.0, 4.0) * k * (0.7 + 0.6 * _h(s["seed"], 10.0)) + Vector2(0, -1.0) * roundf(sin(_b * 70.0 + s["seed"]) * k)
-	else:
-		# (thrown out, down onto the floor, one short bounce, still)
-		var up: float = s["up"]
-		var land := (up + sqrt(up * up + 2.0 * FALLS * (h - 4.0))) / FALLS
-		var hop := 0.17
-		var u := minf(t, land + hop)
-		var z := h + up * t - FALLS * t * t / 2.0 if t < land else 4.0 + 7.0 * sin(PI * clampf((t - land) / hop, 0.0, 1.0))
-		var out: float = float(s["out"]) * (minf(u, land) + 0.35 * maxf(0.0, u - land))
-		var al: float = m + float(s["along"]) * (minf(u, land) + 0.3 * maxf(0.0, u - land))
-		at = Vector2(al, -al / 2.0) + Vector2(0.894, 0.447) * (8.0 + out) - Vector2(0, z)
-		# (so many half turns, and it lies flat)
-		rot = snappedf(PI * roundf(float(s["spin"]) * 0.45) * minf(1.0, u / land), PI / 8.0)
-		if not s.has("stays"):
-			a = 1.0 - clampf((_b - 1.15 - 0.4 * _h(s["seed"], 14.0)) / 0.3, 0.0, 1.0)
-		if t < land and a > 0.0:
-			# (its shadow on the floor)
-			var f := o + Vector2(al, -al / 2.0) + Vector2(0.894, 0.447) * (8.0 + out)
-			_front.draw_rect(Rect2((f - Vector2(8, 3)).snapped(Vector2(2, 2)), Vector2(16, 6)), Color(0.03, 0.03, 0.1, 0.35))
-	if a <= 0.02:
+	if _b < 0.0:
+		for s in _stones:
+			_bulged(s, o)
 		return
+	# (the far ones first)
+	var all: Array = []
+	for g in _great.size():
+		if _great[g]["n"] > 0:
+			all.append([_great[g], _stones.filter(func(s): return s["great"] == g)])
+	if _b < 1.8:
+		for s in _stones:
+			if s["great"] < 0:
+				all.append([s, [s]])
+	for e in all:
+		_piece(e[0], e[1], o)
+
+
+## (a side seen on its edge is none)
+func _quad(q: Array, c: Color) -> void:
+	if absf((q[2] - q[0]).cross(q[3] - q[1])) > 6.0:
+		_front.draw_primitive(PackedVector2Array(q), PackedColorArray([c, c, c, c]), PackedVector2Array())
+
+
+## THE WALL BULGES: pushed out from within, the middle most.
+func _bulged(s: Dictionary, o: Vector2) -> void:
+	var k := clampf((_b + 0.5) / 0.42, 0.0, 1.0)
+	k = k * k * (1.3 - float(s["far"]) * 0.7)
+	var at := Vector2(8.0, 4.0) * k * (0.7 + 0.6 * _h(s["seed"], 10.0)) + Vector2(0, -1.0) * roundf(sin(_b * 70.0 + s["seed"]) * k)
 	var pts := PackedVector2Array()
 	var uv := PackedVector2Array()
 	for q in [[s["m0"], s["h1"]], [s["m1"], s["h1"]], [s["m1"], s["h0"]], [s["m0"], s["h0"]]]:
 		var p := Vector2(q[0], -float(q[0]) / 2.0 - float(q[1]))
 		uv.append((p - Vector2(BOX.position)) / Vector2(BOX.size))
-		pts.append((o + at + (p - Vector2(m, -m / 2.0 - h)).rotated(rot)).round())
-	var d := D3
-	# (his lamp behind them, as they fly)
-	var hot := 0.32 * (1.0 - clampf(_b / 0.5, 0.0, 1.0)) if _b > 0.0 else 0.0
-	if _b > 0.0:
-		# (its thickness, on whichever of its edges are turned that way: fresh broken stone, light above, dark beside and below)
-		for i in 4:
-			var p: Vector2 = pts[i]
-			var q: Vector2 = pts[(i + 1) % 4]
-			var n := Vector2(q.y - p.y, p.x - q.x).normalized()
-			if n.dot(d) <= 0.0:
-				continue
-			var c := Color(0.17, 0.15, 0.27).lerp(Color(0.52, 0.5, 0.64), clampf(0.35 - n.y, 0.0, 1.0)).lerp(Color(1.0, 0.66, 0.34), hot)
-			_front.draw_colored_polygon(PackedVector2Array([p, q, q + d, p + d]), Color(c, a))
-	_front.draw_polygon(pts, PackedColorArray([Color(1.25, 1.2, 1.2, a)]) if _b > 0.0 else PackedColorArray([Color.WHITE]), uv, _skin_tex)
+		pts.append((o + at + p).round())
+	_front.draw_primitive(pts, PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE]), uv, _skin_tex)
+
+
+## (a place in the hall, dots of his lengths: out from the wall, along it to its upper right, up; and how it is seen)
+static func _flat(p: Vector3) -> Vector2:
+	return Vector2((p.x + p.y) * 0.8165, (p.x - p.y) * 0.408 - p.z)
+
+const EYE := Vector3(0.612, -0.612, 0.5)
+const DEEP := 13.0
+
+## ONE PIECE OF THE WALL, great or small, in the air or lying: a true block (or many, laid as they were in the wall), turned over its foot and round, its
+## broken sides lit from above, its two faces the wall's own.
+func _piece(g: Dictionary, bricks: Array, o: Vector2) -> void:
+	var great := g.has("at")
+	if _b < float(g["wait"]):
+		for s in bricks:
+			_bulged(s, o)
+		return
+	var t: float = _b - float(g["wait"])
+	var m: float = g["m"] if great else (g["m0"] + g["m1"]) / 2.0
+	var h0: float = g["h0"]
+	var at := Vector3(0.0, 0.0, h0)
+	var turn := 0.0
+	var yaw := 0.0
+	var a := 1.0
+	if great:
+		# (it goes first, all of a piece: its foot slides out, it falls over forward, strikes, and lies)
+		var falls := 0.34 + 0.0022 * h0
+		var u := minf(1.0, t / falls)
+		at = Vector3(float(g["out"]) * (1.0 - pow(1.0 - u, 1.6)), float(g["along"]) * u, h0 * (1.0 - u * u))
+		turn = u * u * float(g["turns"]) * PI / 2.0
+		if u >= 1.0:
+			at.z = 3.0 * maxf(0.0, sin(PI * clampf((t - falls) / 0.12, 0.0, 1.0)))
+		yaw = 0.16 * signf(g["along"]) * u
+		if _since > 3.5:
+			# (and crumbles into the floor)
+			a = 1.0 - clampf((_since - 3.5) / 0.5, 0.0, 1.0)
+	else:
+		var up: float = g["up"]
+		var land := (up + sqrt(up * up + 2.0 * FALLS * h0)) / FALLS
+		var u := minf(t, land)
+		at = Vector3(float(g["out"]) * u, float(g["along"]) * u, maxf(0.0, h0 + up * u - FALLS * u * u / 2.0))
+		if t > land:
+			var k := clampf((t - land) / 0.16, 0.0, 1.0)
+			at += Vector3(float(g["out"]) * 0.05 * k, 0.0, 6.0 * sin(PI * k))
+		turn = float(g["turns"]) * PI / 2.0 * u / land
+		yaw = float(g["yaw"]) * u / land
+		a = 1.0 - clampf((_b - 1.2 - 0.4 * _h(g["seed"], 14.0)) / 0.25, 0.0, 1.0)
+	if a <= 0.02:
+		return
+	# (its own three ways: along, up, and into the wall)
+	var A := Vector3(0, 1, 0).rotated(Vector3(0, 0, 1), yaw)
+	var H := Vector3(sin(turn), 0, cos(turn)).rotated(Vector3(0, 0, 1), yaw)
+	var D := Vector3(-cos(turn), 0, sin(turn)).rotated(Vector3(0, 0, 1), yaw)
+	# (what of it would be under the floor lifts it)
+	var tall: float = float(bricks.map(func(s): return s["h1"]).max()) - h0
+	var low := minf(0.0, minf(H.z * tall, 0.0) + minf(D.z * DEEP, 0.0))
+	at.z = maxf(at.z, -low)
+	var foot_at := Vector3(8.0, m / 0.8165, 0.0) + at
+	var hot := 0.32 * (1.0 - clampf(_b / 0.5, 0.0, 1.0))
+	var pt := func(mm: float, hh: float, dd: float) -> Vector2:
+		return (o + _flat(foot_at + A * ((mm - m) / 0.8165) + H * (hh - h0) + D * dd)).round()
+	var shade := func(n: Vector3) -> Color:
+		var l := clampf(0.3 + 0.6 * n.z - 0.2 * n.y, 0.0, 1.0)
+		return Color(Color(0.15, 0.135, 0.25).lerp(Color(0.5, 0.49, 0.63), l).lerp(Color(1.0, 0.66, 0.34), hot), a)
+	# (its shadow)
+	if at.z > 6.0:
+		var f := o + _flat(Vector3(foot_at.x, foot_at.y, 0.0))
+		_front.draw_rect(Rect2((f - Vector2(9, 3)).snapped(Vector2(2, 2)), Vector2(18, 6)), Color(0.03, 0.03, 0.1, 0.35))
+	var ends := A if A.dot(EYE) > 0.0 else -A
+	var lids := H if H.dot(EYE) > 0.0 else -H
+	for s in bricks:
+		var me: float = s["m1"] if ends == A else s["m0"]
+		var he: float = s["h1"] if lids == H else s["h0"]
+		_quad([pt.call(me, s["h0"], 0.0), pt.call(me, s["h1"], 0.0), pt.call(me, s["h1"], DEEP), pt.call(me, s["h0"], DEEP)], shade.call(ends))
+		_quad([pt.call(s["m0"], he, 0.0), pt.call(s["m1"], he, 0.0), pt.call(s["m1"], he, DEEP), pt.call(s["m0"], he, DEEP)], shade.call(lids))
+	var back := D.dot(EYE) > 0.0
+	var face := D if back else -D
+	var bright := 0.9 + 0.55 * clampf(face.z, 0.0, 1.0)
+	for s in bricks:
+		var pts := PackedVector2Array()
+		var uv := PackedVector2Array()
+		for q in [[s["m0"], s["h1"]], [s["m1"], s["h1"]], [s["m1"], s["h0"]], [s["m0"], s["h0"]]]:
+			uv.append((Vector2(q[0], -float(q[0]) / 2.0 - float(q[1])) - Vector2(BOX.position)) / Vector2(BOX.size))
+			pts.append(pt.call(q[0], q[1], DEEP if back else 0.0))
+		if absf((pts[2] - pts[0]).cross(pts[3] - pts[1])) > 6.0:
+			var c := Color(bright, bright, bright, a)
+			_front.draw_primitive(pts, PackedColorArray([c, c, c, c]), uv, _skin_tex)

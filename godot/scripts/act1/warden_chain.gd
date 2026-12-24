@@ -87,7 +87,7 @@ func _process(dt: float) -> void:
 				phase = "bound"
 				t = 0.0
 				h.kick(3.0)
-				mgr.sfx.play("atkStone", -3.0)
+				mgr.sfx.play("warden_stoneB", 0.8)
 				gate.dust(block, 7, 0.8)
 		"bound":
 			at = h.world
@@ -121,7 +121,7 @@ func _shut(h) -> void:
 	phase = "lands"
 	t = 0.0
 	rules.caught(self)
-	mgr.sfx.play("chain_snap", -2.0)
+	mgr.sfx.play("warden_shackle")
 	at = h.world
 	block = h.world
 	for k in 16:
@@ -170,7 +170,7 @@ func broken(how: String) -> void:
 	phase = "off"
 	t = 0.0
 	rules._tell("the block broken " + how)
-	mgr.sfx.play("atkStone", 0.0)
+	mgr.sfx.play("warden_stoneB", 0.8)
 	gate.dust(block, 9, 1.0)
 	gate.lie(block, "rubble")
 	if _stone != null:

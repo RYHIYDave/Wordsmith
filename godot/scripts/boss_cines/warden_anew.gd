@@ -56,20 +56,24 @@ const ENTRANCE := {
 	"open": [[0.0, OVER]], "flips": 4, "walks": true, "line_gap": 140.0,
 	"beats": [
 		{"t": RISES - 0.05, "do": "own", "fn": "low", "name": "colossus_slide", "db": -8.0, "pitch": 0.7},
-		{"t": BURST - 0.12, "do": "sound", "name": "warden_roar", "db": 0.0},
+		{"t": BURST + 0.05, "do": "sound", "name": "warden_roar", "db": 0.0},
 		{"t": BURST, "do": "sound", "name": "warden_stoneB", "db": 0.0},
 		{"t": BURST, "do": "kick", "n": 7.0},
+		{"t": BURST + 0.13, "do": "kick", "n": 8.0},
 		{"t": STEPS[0], "do": "kick", "n": 4.0},
-		{"t": STEPS[1], "do": "kick", "n": 3.0},
-		{"t": STEPS[1], "do": "sound", "name": "warden_stoneA", "db": -2.0},
-		{"t": STEPS[2], "do": "kick", "n": 3.0},
+		{"t": STEPS[1], "do": "kick", "n": 2.0},
+		# (the stone set down beside him)
+		{"t": STEPS[2], "do": "kick", "n": 6.0},
+		{"t": STEPS[2], "do": "sound", "name": "warden_stoneA", "db": 0.0},
 		{"t": GIVES - 1.0, "do": "sound", "name": "warden_key", "db": 0.0},
 		{"t": GIVES, "do": "kick", "n": 6.0},
 		{"t": GATE, "do": "sound", "name": "warden_gate", "db": 0.0},
 		{"t": GATE, "do": "kick", "n": 9.0},
 		{"t": LINE, "do": "own", "fn": "his_line", "says": true},
 		{"t": LINE - 0.1, "do": "name", "secs": 2.6, "at": 0.8},
-		{"t": LIFTS + 0.72, "do": "own", "fn": "low", "name": "colossus_slide", "db": -12.0, "pitch": 0.9},
+		{"t": LIFTS + 0.84, "do": "sound", "name": "warden_sweep", "db": -5.0},
+		{"t": LIFTS + 1.13, "do": "own", "fn": "low", "name": "slam", "db": -13.0, "pitch": 0.75},
+		{"t": LIFTS + 1.13, "do": "kick", "n": 2.0},
 	],
 }
 
@@ -157,7 +161,7 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var mk: Vector2 = Iso.to_screen(sc.mark.x, sc.mark.y)
 	var st: Vector2 = Iso.to_screen(sc.stand.x, sc.stand.y)
 	var gt: Vector2 = Iso.to_screen(sc.gate.x, sc.gate.y)
-	var him := Rect2(st + Vector2(-110, -168), Vector2(220, 190))
+	var him := Rect2(st + Vector2(-120, -168), Vector2(235, 200))
 	var hero := Rect2(mk + Vector2(-40, -75), Vector2(80, 100))
 	var cell := Rect2(sc.foot + Vector2(-70, -sc.high - 70.0), Vector2(150, sc.high + 110.0))
 	# (where the hero is as they walk in: from the first in the picture with it)
@@ -167,8 +171,9 @@ static func cam(c, V: Vector2) -> Dictionary:
 		[RISES - 0.1, fit.call(cell.merge(comes), 1.65)],
 		[BURST + 0.1, fit.call(him.merge(cell).merge(hero.grow(-14)), 1.8)],
 		[STEPS[2], fit.call(him.merge(hero.grow(-14)), 1.9)],
-		[LOCKS + 0.95, [st + Vector2(8, -74), 2.3]],
-		[GIVES + 0.08, [st + Vector2(12, -74), 2.4]],
+		[LOCKS + 0.5, [st + Vector2(-4, -88), 2.12]],
+		[LOCKS + 0.9, [st + Vector2(-4, -88), 2.12]],
+		[GIVES + 0.08, [st + Vector2(10, -76), 2.35]],
 		[GATE - 0.12, fit.call(him.merge(hero).merge(Rect2(gt + Vector2(-60, -90), Vector2(120, 110))), 1.6)],
 		[GATE + 0.16, fit.call(him.merge(hero).merge(Rect2(gt + Vector2(-60, -90), Vector2(120, 110))), 1.6)],
 		[LINE + 0.15, fit.call(him.merge(hero), 1.7)],
@@ -197,6 +202,8 @@ class Scene extends Node:
 	var gate: Vector2
 	var gate_x := false
 	var him: Sprite2D
+	## (the stone of his hammer alone, before the wall that still stands)
+	var fore: Sprite2D
 	var wall
 	var shade
 	var _tex := {}
@@ -207,6 +214,7 @@ class Scene extends Node:
 	var _strikes: Array = []
 	var _heard := {}
 	var _stepped := 0
+	var _dressed := false
 	var _burst := false
 	var _gone := false
 	var _lean := Vector2.INF
@@ -232,6 +240,13 @@ class Scene extends Node:
 		him.visible = false
 		him.material = wall.clip(load("res://assets/monsters/warden_anew_ink.png"))
 		look.stands.add_child(him)
+		fore = Sprite2D.new()
+		fore.centered = false
+		fore.region_enabled = true
+		fore.visible = false
+		fore.material = him.material.duplicate()
+		fore.material.set_shader_parameter("walled", false)
+		look.stands.add_child(fore)
 		shade = Shade.new()
 		look.stands.add_child(shade)
 		shade.lay(look.flat_layer, foot, high)
@@ -312,14 +327,22 @@ class Scene extends Node:
 			var f := int((t - RISES) * 30.0)
 			# (held up where his window is till he gathers himself under the wall)
 			var u := roundf(up * (1.0 - _e(RISES + 0.55, BURST - 0.06, t)))
-			show_him("rises", f, hole - Vector2(0, u), in_wall if t < BURST + 0.2 else gone.y)
+			show_him("rises", f, hole - Vector2(0, u), in_wall if t < BURST + 0.13 else gone.y)
 		elif t < LIFTS:
 			show_him("locks", int((t - LOCKS) * 30.0), gone, gone.y)
 		else:
 			show_him("lifts", int((t - LIFTS) * 30.0), gone, gone.y)
 		var at := him.position + him.offset - Vector2(now()["o"][0], now()["o"][1])
 		wall.step(t - BURST, t - RISES)
-		him.material.set_shader_parameter("walled", t < BURST + 0.17)
+		him.material.set_shader_parameter("walled", t < BURST + 0.13)
+		fore.visible = t >= BURST and t < BURST + 0.13
+		if fore.visible:
+			fore.texture = him.texture
+			fore.region_rect = him.region_rect
+			fore.position = Vector2(him.position.x, gone.y)
+			fore.offset = him.position + him.offset - fore.position
+			var hm := on_him("ham", at)
+			fore.material.set_shader_parameter("only", Vector3(hm.x, hm.y, 37.0))
 		if t >= BURST and not _burst:
 			_burst = true
 			var g0 = m.h2._gate(m) if m.h2 != null else null
@@ -327,6 +350,11 @@ class Scene extends Node:
 				for q in [[0.9, 0.3, 7, 1.0]]:
 					var w := Iso.to_world(foot)
 					g0.dust(w + Vector2(q[0], q[1]), q[2], q[3])
+		if t >= 0.0 and not _dressed:
+			_dressed = true
+			Anew.dress_sounds(m, true)
+			# (his gate has a sound of its own here)
+			m.mgr.sfx.dressed = Anew.DRESS.merged({"gate_fall": ["", 0.0]}, true)
 		_steps(t, gone)
 		_doors(t)
 		_fall.again(t - GATE)
@@ -334,10 +362,10 @@ class Scene extends Node:
 		var lamp := on_him("win" if t < BURST else "lamp", at)
 		var breath := 0.5 - 0.5 * cos(TAU * fposmod(ms * 12.0, 24.0) / 24.0)
 		shade.t = t
-		shade.dark = (0.44 if not c.waiting else 0.3) * (1.0 - _e(LIFTS + 0.4, OVER - 0.05, t))
+		shade.dark = (0.62 if not c.waiting else 0.4) * (1.0 - _e(LIFTS + 0.4, OVER - 0.05, t))
 		var flash := maxf(0.0, 1.0 - absf(t - GIVES) / 0.5) if t >= GIVES else 0.0
 		shade.lights = [
-			Vector4(lamp.x, lamp.y + 10.0, (118.0 + 16.0 * breath) if t < BURST else 190.0 + 40.0 * flash, 0.8 + 0.2 * breath if t < BURST else 1.0),
+			Vector4(lamp.x if t >= BURST else foot.x, (lamp.y if t >= BURST else foot.y - high) + 10.0, (118.0 + 16.0 * breath) if t < BURST else 215.0 + 40.0 * flash, 0.8 + 0.2 * breath if t < BURST else 1.0),
 			Vector4(h.position.x, h.position.y - 24.0, 92.0, 0.85),
 			Vector4(_fall.position.x, _fall.position.y - 20.0, 150.0, clampf(1.0 - absf(t - GATE) / 0.9, 0.0, 1.0)),
 		]
@@ -346,7 +374,7 @@ class Scene extends Node:
 			if s > -0.05 and s < 0.6 and shade.lights.size() < 8:
 				var p: Vector2 = hall["doors"][i].position
 				shade.lights.append(Vector4(p.x, p.y - 28.0, 70.0, 1.0 - maxf(0.0, s) / 0.6))
-		shade.pool = lamp
+		shade.pool = foot - Vector2(0, high) if t < BURST else lamp
 		shade.under = at
 		shade.breath = breath
 		shade.sparks = on_him("lock", at) if t >= GIVES and t < GIVES + 0.6 else Vector2.INF
@@ -367,12 +395,12 @@ class Scene extends Node:
 	## His steps, and the hammer set down with the second.
 	func _steps(t: float, at: Vector2) -> void:
 		while _stepped < 3 and t >= float(STEPS[_stepped]):
-			var p: Vector2 = Iso.to_world(at + [Vector2(4, -10), Vector2(-26, 0), Vector2(20, 8)][_stepped])
+			var p: Vector2 = Iso.to_world(at + [Vector2(4, -10), Vector2(-26, 0), Vector2(-46, 14)][_stepped])
 			var g = m.h2._gate(m) if m.h2 != null else null
 			if g != null:
 				g.dust(p, 8, 1.1)
-			if _stepped != 1:
-				m.mgr.sfx.play("slam", -13.0)
+			if _stepped < 2:
+				m.mgr.sfx.play("slam", -13.0 - 3.0 * _stepped)
 				if m.mgr.sfx.last_player != null:
 					m.mgr.sfx.last_player.pitch_scale = 0.6
 			_stepped += 1
@@ -389,11 +417,11 @@ class Scene extends Node:
 				var n := _heard.size()
 				var k := n / float(hall["doors"].size())
 				m.mgr.hero.kick(1.0 + 1.6 * k)
-				# (one sound a pair, nearer and nearer)
+				# (one sound a pair, nearer and nearer, deeper and deeper)
 				if n % 2 == 1:
-					m.mgr.sfx.play("portcullis", lerpf(-11.0, -5.0, k))
+					m.mgr.sfx.play("warden_cells", lerpf(-12.0, -5.0, k))
 					if m.mgr.sfx.last_player != null:
-						m.mgr.sfx.last_player.pitch_scale = lerpf(0.72, 0.92, k)
+						m.mgr.sfx.last_player.pitch_scale = lerpf(1.0, 0.68, k)
 
 	## The scene over, or cut short: his fight's own picture given back, the hall shut, everything that was only the scene's gone; the hole stays.
 	func _give_back() -> void:
@@ -401,6 +429,7 @@ class Scene extends Node:
 			return
 		_gone = true
 		if is_instance_valid(m):
+			Anew.dress_sounds(m, not m.dead)
 			m._lights.modulate.a = 1.0
 			if m.h2 != null:
 				m.h2.look = Vector2(1, 1).normalized()
@@ -426,7 +455,7 @@ class Scene extends Node:
 				d.again()
 		if shade != null and is_instance_valid(shade):
 			shade.off()
-		for n in [him, shade, _fall]:
+		for n in [him, fore, shade, _fall]:
 			if n != null and is_instance_valid(n):
 				n.queue_free()
 		_tex = {}
@@ -436,7 +465,7 @@ class Scene extends Node:
 ## floor, what comes through his bars: a slab of lamplight with the bars' shadows in it, and when he is out, the pool he stands in.
 class Shade extends Node2D:
 	const DARK := """shader_type canvas_item;
-render_mode unshaded;
+render_mode unshaded, blend_mul;
 uniform vec4 lights[8];
 uniform int n = 0;
 uniform float dark = 0.6;
@@ -451,7 +480,8 @@ void fragment() {
 	}
 	float grain = fract(sin(dot(floor(w / 2.0), vec2(12.9898, 78.233))) * 43758.5453);
 	l = clamp(floor(l * 7.0 + grain * 0.9) / 7.0, 0.0, 1.0);
-	COLOR = vec4(0.012, 0.01, 0.045, dark * (1.0 - l));
+	// (dimmer, and as cold as it was: the red goes first, the blue last)
+	COLOR = vec4(1.0 - vec3(1.12, 0.92, 0.66) * dark * (1.0 - l), 1.0);
 }"""
 	const FLOOR := """shader_type canvas_item;
 render_mode unshaded, blend_add;

@@ -64,7 +64,7 @@ func _note(name: String, p: AudioStreamPlayer, db: float) -> void:
 	_open.append([e, p])
 
 
-func play(name: String, volume_db := 0.0) -> void:
+func _play(name: String, volume_db: float) -> void:
 	var n: int = played.get(name, 0)
 	var next: AudioStreamPlayer = _voices[_next]
 	var left := next.stream.get_length() - next.get_playback_position() if next.playing and next.stream != null else 0.0

@@ -33,7 +33,7 @@ if (arg('worker')) {
     const on = (q: V3): number[] => { const [x, y] = p.at(q); return [Math.round(x) - C.ax, Math.round(y) - C.ay]; }, Q = m.at[f], marks: Record<string, number[]> = { lamp: on(p.lamp), lock: on(p.lock), win: on(add(p.door, [0, 0, 18])) };
     const haft = norm(Q.haft), stone = add(Q.grip, mul(haft, 64 - Q.gripR));
     marks.stone = on([stone[0], stone[1], 0]);
-    marks.lift = [Math.round(stone[2])];
+    marks.ham = on(stone);
     if (Q.keyR) { const g = p.J.arm[-1].fist, k = norm(Q.keyR); marks.bow = on(add(g, mul(k, 8))); marks.tip = on(add(g, mul(k, GREAT_KEY - (Q.keyIn ?? 0)))); }
     pics.push({ f, r: [0, 0, w, h], o: [x0 - C.ax, y0 - C.ay], at, marks });
     bufs.push(b);

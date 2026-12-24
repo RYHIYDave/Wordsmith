@@ -2,6 +2,8 @@
 ## --phone=1266x585 --touch=1`, `WS_LAYING` for another laying of the floor. `WS_WC`:
 ##   scene   (as it is) the whole of it, the hero walking in through his gate the game's own way: a picture every WS_WC_EVERY frames, or at the seconds
 ##           WS_WC_SECS of the scene; `WS_WC_ON` seconds of the fight after it.
+##   film    for `--write-movie`: the hero's last steps to his gate, the scene, WS_WC_ON seconds of the fight, played as by one who knows him; the first and
+##           last picture of it told ("WARDENCOMES FILM a b"), every sound in <dir>/sounds.json.
 ##   halls   his hall as it is, from over its left wall: where each cell of that wall stands and what stands before it.
 extends RefCounted
 
@@ -30,6 +32,8 @@ func run(main, hero, dir: String) -> void:
 	M.visit_roll = false
 	if _env("WS_WC", "scene") == "halls":
 		await _halls(dir)
+	elif _env("WS_WC", "scene") == "film":
+		await _film(dir)
 	else:
 		await _scene(dir)
 
@@ -144,3 +148,105 @@ func _scene(dir: String) -> void:
 			await RenderingServer.frame_post_draw
 			M.get_viewport().get_texture().get_image().save_png("%s/t%05.2f.png" % [dir, t])
 	print("WARDENCOMES over at %.2f, he at %s, awake %s" % [last, b.world, b.state])
+
+
+class Late extends Node:
+	var M
+
+	func _ready() -> void:
+		process_priority = 10000
+
+	func _process(_dt: float) -> void:
+		if M._touch != null:
+			M._touch.on = true
+
+
+func _film(dir: String) -> void:
+	seed(int(_env("WS_WC_SEED", "5")))
+	await P._trial("warrior", 1)
+	var b = M._d_boss()
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and m != b:
+			M._monsters.list.erase(m)
+			m.queue_free()
+	P._plain()
+	# (the player here is no thumb on the glass: check_warden_fight.gd _film)
+	var late := Late.new()
+	late.M = M
+	M.add_child(late)
+	M._hud.process_priority = 10001
+	var hands := func() -> void: if M._touch != null: M._touch.on = false
+	M.get_tree().process_frame.connect(hands)
+	M.get_tree().physics_frame.connect(hands)
+	M._hud.floor_card = {}
+	# (the quests' own lines on the glass away)
+	M.practice = true
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	var plan := Hall.plan()
+	var gate := Vector2(plan["gate"][0], plan["gate"][1])
+	var into: Vector2 = (Vector2(0, 1) if plan["gate"][2] else Vector2(1, 0)) * -float(plan["gate"][3])
+	h.world = gate - into * 5.5
+	h.face = into
+	for i in 20:
+		await M.get_tree().process_frame
+	var n := [0]
+	var log = preload("res://scripts/sfx_log.gd").put_on(M, func(): return n[0])
+	log.boss = b
+	var first := Engine.get_frames_drawn()
+	var on := float(_env("WS_WC_ON", "8"))
+	var after := 0.0
+	var begun := false
+	var rolled := -9.0
+	var t := 0.0
+	while after < on and t < 40.0:
+		await M.get_tree().process_frame
+		n[0] = Engine.get_frames_drawn() - first
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		var c = b.cine
+		var on_scene: bool = c != null and is_instance_valid(c) and not c.waiting
+		h.auto_attack = false
+		if on_scene:
+			if not begun:
+				print("WARDENCOMES scene from picture %d" % n[0])
+			begun = true
+			continue
+		if not begun:
+			h.auto_dir = Iso.to_screen(into.x, into.y).normalized()
+			continue
+		if after == 0.0:
+			print("WARDENCOMES fight from picture %d, he at %s facing %s" % [n[0], b.world, b.face])
+		after += dt
+		h.auto_dir = _play(b, t, after)
+	print("WARDENCOMES FILM %d %d" % [first, Engine.get_frames_drawn()])
+	log.write(dir + "/sounds.json")
+
+
+## One who knows him: beside him on the screen, out from under the stone, in again while it lies.
+func _play(b, _t: float, _after: float) -> Vector2:
+	var R = b.h2
+	var id := str(R.act["id"]) if R.act != null else ""
+	var at: float = R.act["t"] if R.act != null else 0.0
+	var to: Vector2 = b.world - h.world
+	var d := to.length()
+	var look: Vector2 = R.seen()
+	var way := Vector2.ZERO
+	if id == "slam" and at > 0.3 and at < 0.8 and d < 4.3:
+		way = Vector2(-look.y, look.x) * (1.0 if look.cross(-to) >= 0.0 else -1.0)
+		if not M._monsters.clear(h.world.x + way.x * 1.2, h.world.y + way.y * 1.2, 0.3):
+			way = -way
+	elif id == "side" and at > 0.22 and at < 0.95 and d < 3.9:
+		way = -to / maxf(d, 0.01)
+	elif id == "fling" and at < 0.9:
+		way = Vector2(-to.y, to.x) / maxf(d, 0.01)
+	else:
+		var by: Vector2 = b.world + Vector2(1.15, -1.15) * (1.0 if to.y - to.x > 0.0 else -1.0)
+		if d >= 3.2:
+			way = M._monsters.flow_dir(h.world, M._monsters.flow_to(b.world))
+		elif d > 2.1:
+			way = (by - h.world).normalized()
+		else:
+			h._turn(to / maxf(d, 0.01))
+			h.auto_attack = true
+	return Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.01 else Vector2.ZERO

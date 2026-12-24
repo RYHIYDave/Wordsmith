@@ -199,7 +199,21 @@ var _same_last := {}
 var asked := 0
 
 
+## A FIGHT'S OWN DRESS OF THE GAME'S SOUNDS: name -> [the name played for it ("": none), so many dB more]. Empty but while a boss's fight has one
+## (act1/warden_anew.gd DRESS), and emptied as it ends.
+var dressed := {}
+
+
 func play(name: String, volume_db := 0.0) -> void:
+	if dressed.has(name):
+		volume_db += float(dressed[name][1])
+		name = dressed[name][0]
+		if name == "":
+			return
+	_play(name, volume_db)
+
+
+func _play(name: String, volume_db: float) -> void:
 	asked += 1
 	var takes: Array = _takes_of(name)
 	if takes.is_empty():
