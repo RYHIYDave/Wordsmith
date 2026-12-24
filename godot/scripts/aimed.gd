@@ -119,12 +119,24 @@ static func of_tap(h) -> float:
 	return tap / maxf(0.0001, swipe)
 
 
+## A move's table: its file's MOVE, and, where a file is made from another hero's (big/warlock.gd from big/demon.gd), its own MOVE_OWN over that.
+static func table(script: Script) -> Dictionary:
+	var out := {}
+	while script != null:
+		var c := script.get_script_constant_map()
+		for name in ["MOVE_OWN", "MOVE"]:
+			if c.has(name):
+				out.merge(c[name])
+		script = script.get_base_script()
+	return out
+
+
 ## What a hero's move says of itself (aimed_move.gd DEF): its name, its word in the guide's lesson ("SWIPE + HOLD to LUNGE"), its picture on its button;
 ## "" for a hero with none.
 static func says(h, what: String) -> String:
 	if not has_move(h):
 		return ""
-	return str((script_of(key_of(h)).get_script_constant_map()["MOVE"] as Dictionary).get(what, ""))
+	return str(table(script_of(key_of(h))).get(what, ""))
 
 
 static func verb(h) -> String:

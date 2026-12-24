@@ -5606,6 +5606,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_big.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "bigmoves":
+		await preload("res://scripts/check_big_moves.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "aimedfilm":
 		await preload("res://scripts/check_aimed.gd").new().film(self, hero, dir)
 		get_tree().quit()

@@ -1,0 +1,144 @@
+## THE TINKERER'S BIG MOVE: SALVO, a charge (aimed_move.gd). She shoulders a rocket pod, and a laser runs out 10 tiles; the thumb sweeps it, and an enemy it stays on for 0.25 s is
+## marked, a ring round it and a beep: four marks at most, two on one enemy at most, each mark a step. Let go, a rocket curls out to each mark in 0.6 s and bursts, 1.2 tiles
+## round, 150% of her tap. No marks: one rocket straight down the laser. Her Golem fires one at each mark too, at half. She walks at 40%. By itself after 4 s.
+##   TWIN: two rockets to a mark, each at its share; OF ECHOES the salvo again a moment later, weaker.
+extends "res://scripts/aimed_move.gd"
+
+const MOVE := {
+	"name": "SALVO", "verb": "MARK AND FIRE", "icon": "blastjump",
+	"kind": "charge", "steps": [99.0], "mark": "line", "reach": 10.0, "walk": 0.4, "end_walks": true, "mana": 14.0, "cast": "melee",
+	"pics": {"big_in": {"list": 14, "from": 0, "to": 11}, "big_1": {"list": 14, "from": 11, "to": 11}, "big_end": {"list": 14, "from": 14, "to": 30}},
+	"sound_in": ["golem", -12.0], "sound_go": ["cannon", -5.0],
+}
+const N := {"stay": 0.25, "most": 4, "each": 2, "wide": 0.3, "flight": 0.6, "r": 1.2, "dmg": 1.5, "golem": 0.5, "gap": 0.07, "echo_after": 0.5}
+
+## (the marks, an enemy each; whom the laser is on, and for how long; the rockets in the air: {from, to, m, t, side, k, up})
+var marks: Array = []
+var _on = null
+var _on_t := 0.0
+var rockets: Array = []
+
+
+func began() -> void:
+	marks = []
+	_on = null
+	_on_t = 0.0
+
+
+func forget() -> void:
+	marks = []
+	rockets = []
+
+
+func holding(dt: float) -> void:
+	marks = marks.filter(func(m): return hittable(m))
+	var end := end_of(h.world, h.face, by("reach"))
+	var best = null
+	var bd := INF
+	for m in foes():
+		var q: Vector2 = Geometry2D.get_closest_point_to_segment(m.world, h.world, end)
+		if m.world.distance_to(q) <= m.r + float(N["wide"]) and h.world.distance_to(m.world) < bd and marks.count(m) < int(N["each"]):
+			bd = h.world.distance_to(m.world)
+			best = m
+	if best != _on:
+		_on = best
+		_on_t = 0.0
+	if _on == null or marks.size() >= int(N["most"]):
+		return
+	_on_t += dt
+	if _on_t >= float(N["stay"]):
+		_on_t = 0.0
+		marks.append(_on)
+		steps = mini(3, marks.size())
+		_flash = 0.0
+		h.sfx.play("click", -2.0 + marks.size())
+		h.sfx.play("notch", -6.0)
+		h._tell({"t": "aimed", "what": "step", "n": marks.size()})
+
+
+func go(_n: int, at: Vector2) -> void:
+	last_step = marks.size()
+	_salvo(marks.duplicate(), at, 1.0)
+	if float(h.loadout.r(2)["echo"]) > 0.0:
+		var again := marks.duplicate()
+		h.kit._after(float(N["echo_after"]), func() -> void: _salvo(again, at, float(h.loadout.r(2)["echo"])))
+	marks = []
+
+
+func _salvo(to: Array, at: Vector2, k: float) -> void:
+	var from: Vector2 = h.world
+	if to.is_empty():
+		to = [null]
+	for i in to.size():
+		for c in int(h.loadout.r(2)["count"]):
+			_rocket(from, to[i], at, k, i * float(N["gap"]) + c * 0.05, i * 2 + c)
+		if to[i] != null and h.cls == "tinkerer":
+			for g in h.kit._up():
+				_rocket(Vector2(g["x"], g["y"]), to[i], at, k * float(N["golem"]), 0.1 + i * float(N["gap"]), i * 2 + 1)
+
+
+func _rocket(from: Vector2, m, at: Vector2, k: float, wait: float, i: int) -> void:
+	rockets.append({"from": from, "to": m.world if m != null else at, "m": m, "t": -wait, "side": (1.0 if i % 2 == 0 else -1.0) * (0.8 + 0.5 * float(i / 2)), "k": k, "id": randi() % 97,
+		"was": Vector2.INF, "small": false})
+
+
+func age(dt: float) -> void:
+	for q in rockets:
+		q["t"] = float(q["t"]) + dt
+		if q["m"] != null and hittable(q["m"]):
+			q["to"] = q["m"].world
+		if float(q["t"]) >= float(N["flight"]) * (0.6 if q["small"] else 1.0):
+			q["gone"] = true
+			_bursts(q)
+		elif float(q["t"]) >= 0.0:
+			_fly(q)
+	rockets = rockets.filter(func(q): return not q.has("gone"))
+
+
+## (out to its side first, up over the heads, then in)
+func _fly(q: Dictionary) -> void:
+	var k: float = float(q["t"]) / (float(N["flight"]) * (0.6 if q["small"] else 1.0))
+	var a: Vector2 = q["from"]
+	var b: Vector2 = q["to"]
+	var on := (b - a).normalized()
+	var p := a.lerp(b, k * k * 0.6 + k * 0.4) + on.orthogonal() * float(q["side"]) * sin(k * PI) * (0.5 if q["small"] else 1.0)
+	var up := 30.0 + 46.0 * sin(k * PI) * (1.0 - 0.3 * k) - 22.0 * k
+	var at := Iso.to_screen(p.x, p.y) - Vector2(0.0, up)
+	if q["was"] != Vector2.INF and at.distance_to(q["was"]) > 0.5:
+		flying("fire", at, (at - (q["was"] as Vector2)).normalized(), 0.45 if q["small"] else 0.8, p.distance_to(a) + 0.5, up, int(q["id"]))
+		q["on"] = (at - (q["was"] as Vector2)).normalized()
+	q["was"] = at
+
+
+func _bursts(q: Dictionary) -> void:
+	var r: float = float(N["r"]) * float(h.loadout.r(2)["size"]) * (0.7 if q["small"] else 1.0)
+	blast(q["to"], r, float(N["dmg"]) * float(q["k"]), dir, 1, "fire")
+	h.sfx.play("explode", -8.0 if not q["small"] else -14.0)
+	h.kick(1.6)
+
+
+## (the rockets themselves, before their flame: a steel body, its fins, a cyan nose)
+func draw_over(c: CanvasItem, here: Vector2) -> void:
+	for q in rockets:
+		if not q.has("on"):
+			continue
+		var u: Vector2 = q["on"]
+		var s: Vector2 = u.orthogonal()
+		var k := 0.6 if q["small"] else 1.0
+		var p: Vector2 = (q["was"] as Vector2) - here + u * 6.0 * k
+		c.draw_colored_polygon(PackedVector2Array([p - u * 13 * k - s * 7 * k, p - u * 6 * k, p - u * 13 * k + s * 7 * k]), Color("#4a4460"))
+		c.draw_colored_polygon(PackedVector2Array([p - u * 12 * k - s * 4 * k, p + u * 7 * k - s * 4 * k, p + u * 7 * k + s * 4 * k, p - u * 12 * k + s * 4 * k]), Color("#8d93b4"))
+		c.draw_colored_polygon(PackedVector2Array([p - u * 12 * k + s * 1 * k, p + u * 7 * k + s * 1 * k, p + u * 7 * k + s * 4 * k, p - u * 12 * k + s * 4 * k]), Color("#5a5c80"))
+		c.draw_colored_polygon(PackedVector2Array([p + u * 7 * k - s * 4 * k, p + u * 14 * k, p + u * 7 * k + s * 4 * k]), Aimed.CYAN)
+
+
+## (a thin ring round whoever is marked; a second, wider, for the second mark)
+func draw_more(c: CanvasItem, here: Vector2) -> void:
+	if st != "hold":
+		return
+	var seen := {}
+	for m in marks:
+		if not is_instance_valid(m):
+			continue
+		seen[m] = int(seen.get(m, 0)) + 1
+		c.draw_polyline(ring_points(m.world, m.r + 0.18 * int(seen[m]), here), Aimed.CYAN, 2.0)

@@ -3754,6 +3754,16 @@ func _show_big() -> bool:
 		return false
 	_flip = p[2].sides() == 2 and face.x - face.y < 0.0
 	var g: Dictionary = p[2].frame(side, p[0], clampi(p[1], 0, p[2].count(side, p[0]) - 1))
+	# (gone down into the floor so far: his picture let down, and cut off where he stands)
+	var down: float = big.sunk()
+	if down > 0.0:
+		var whole: AtlasTexture = g["tex"]
+		var part := AtlasTexture.new()
+		part.atlas = whole.atlas
+		var tall: float = -float(g["offset"].y)
+		var left := maxf(1.0, roundf(tall * (1.0 - down)))
+		part.region = Rect2(whole.region.position, Vector2(whole.region.size.x, minf(left, whole.region.size.y)))
+		g = {"tex": part, "offset": Vector2(g["offset"].x, -left), "scale": g["scale"], "part": g["part"]}
 	_wear(g["tex"])
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
