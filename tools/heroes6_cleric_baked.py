@@ -18,7 +18,7 @@ print('| list | ' + ' | '.join('%d %s' % (i, s) for i, s in enumerate(SIDES)) + 
 for n, l in L.items():
     if 'hit_picture' in l:
         print('| `%s` | ' % n + ' | '.join('%g, %g' % tuple(l['tip'][s][l['hit_picture']]) for s in range(8)) + ' |')
-print('\n| file | pictures | sheets held | dots held | biggest pack sheets at once | files | json |\n|---|---|---|---|---|---|---|')
+print('\n| file | pictures | sheets held | dots held | packs, all eight sides together (one side is an eighth) | files | json |\n|---|---|---|---|---|---|---|')
 import struct
 def dots(f):
     with open(f, 'rb') as h: b = h.read(24)
