@@ -68,7 +68,7 @@ def flat(p): a = np.asarray(p).copy(); a[..., :3] = (30, 28, 44); a[..., 3] = np
 def lineup():
     """The heroes painted anew, he in the place he has among them; and all as flat outlines."""
     r = Image.open(f'{S}/fl/row.png').convert('RGB'); o = Image.open(f'{S}/ol.png').convert('RGB'); o = o.crop((0, 560, 784, 740)) if o.height > 700 else o; me = solid(him('front'))
-    r = heal(r, (410, 100, 456, 176), look=((-40, 60), (-90, 4)), avoid=[(326, 90, 374, 180), (498, 0, 670, 180)], step=1, b=2)
+    r = heal(r, (408, 100, 462, 176), look=((-40, 60), (-90, 4)), avoid=[(326, 90, 374, 180), (498, 0, 670, 180)], step=1, b=2)
     for im, p in ((r, me), (o, flat(me))):
         if im is o: d = ImageDraw.Draw(o); d.rectangle([700, 60, 783, 179], fill=(226, 222, 214)); d.rectangle([402, 60, 462, 179], fill=(226, 222, 214))
         else: r2 = shade(im, (436, 168), 20, 7); im.paste(r2)
@@ -88,7 +88,7 @@ def page1():
     d = ImageDraw.Draw(s.img)
     for x0, x1, tx in ((568, 643, 'PUNCH'), (700, 805, 'KICK')): d.rectangle([x0, 536, x1, 571], fill=s.img.getpixel((x0 + 3, 538))); w = words(tx); s.img.paste(w, (x0 + 5, 545), w)
     a = Scene((560, 280, 738, 376)).he('armf', 618, 356, sh=30).big(6)
-    P.row([s.img, a], ['The ram: his second punch, all of him behind the great arm.', 'Bare shoulder, bare fist; bound between in old sailcloth.'])
+    P.row([s.img, a], ['The ram: his second punch, all of him behind the great arm.', 'Studded leather over the knuckles, old sailcloth to the wrist.'])
     P.head('BESIDE THE OTHERS')
     r, o = lineup(); P.row([r.resize((2070, 540), 0)], ['Warrior, Mage, Ranger, Tinkerer, Brawler, Demon.']); P.save('page_1')
     L = Image.new('RGB', (2070, 900), GROUND); L.paste(r.resize((2070, 540), 0), (0, 0)); L.paste(r, (0, 560)); L.save(f'{OUT}/line_up.png')
