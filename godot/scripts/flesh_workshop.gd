@@ -56,6 +56,10 @@ func _build(m, hall: Dictionary) -> void:
 		for y in range(y0 - 1, y0 + h + 1):
 			if (x < x0 or y < y0 or x >= x0 + w or y >= y0 + h) and map.walkable(x, y):
 				doors.append(Vector2(x + 0.5, y + 0.5))
+	# (and his own gate, which has fallen by now and is wall: nothing stands before it, or who falls and comes again cannot get in)
+	for d in map.doors:
+		for t in d.get("tiles", []):
+			doors.append(Vector2(int(t) % map.w + 0.5, int(t) / map.w + 0.5))
 	var ok := func(c: Vector2i, far: float) -> bool:
 		var p := Vector2(c) + Vector2(0.5, 0.5)
 		return map.walkable(c.x, c.y) and p.distance_to(m.world) > far and not doors.any(func(d): return d.distance_to(p) < 3.4)
