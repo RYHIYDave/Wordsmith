@@ -109,7 +109,7 @@ const of = (g: (f: number) => Pose) => (f: number): Body => build(g(f));
 /** A clump of the hedge its charge leaves: `k` 0 to 1 how far it has burst up, `w` its writhing, `gone` 0 to 1 how far it has withered, `s` which. */
 export function clump(o: Body, s: number, k: number, w: number, gone: number): void {
   for (let i = 0; i < 7; i++) {
-    const a = i * 0.9 + s * 1.7, r = 5 + 7 * hash(i, s), hi = (20 + 15 * hash(i, s, 2)) * k * (1 - 0.75 * gone), out = r + 9 * (0.5 + hash(i, s, 3)), sw = 2 * Math.sin(w + i * 1.3) * k;
+    const a = i * 0.9 + s * 1.7, r = 5 + 7 * hash(i, s), hi = (16 + 12 * hash(i, s, 2)) * k * (1 - 0.75 * gone), out = r + 9 * (0.5 + hash(i, s, 3)), sw = 2 * Math.sin(w + i * 1.3) * k;
     const p0: V3 = [Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, 0], p1: V3 = [Math.cos(a) * r + sw, Math.sin(a) * r, hi * 0.75], p2: V3 = [Math.cos(a + 0.5) * out * 0.9 + sw, Math.sin(a + 0.5) * out * 0.9, hi], p3: V3 = [Math.cos(a + 0.8) * out * 1.25, Math.sin(a + 0.8) * out * 1.25, hi * 0.5], Q = curved([p0, [p1[0], p1[1], p1[2] * 1.5], [p2[0], p2[1], p2[2] * 1.3], p3], 7);
     o.next(i % 2 ? -0.06 : 0.05); o.rod(Q, Q.map((_, j) => (2.4 * (1 - j / 7.4) + 0.2) * (1 - 0.5 * gone)), X.thorn, 4);
     for (let j = 1; j < 7; j++) { const c = Q[j], g = j * 2.4 + i; o.next(0.14); o.blade(c, add(c, [4.2 * Math.cos(g) * (1 - gone), 4.2 * Math.sin(g) * (1 - gone), 1.8]), [0, 0, 1], 2.2, j % 3 ? X.thorn : X.bone); }

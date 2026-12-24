@@ -49,7 +49,7 @@ function wet(o: Body, n: number, edge: (i: number) => V3, mid: V3, rim: M, m: M,
 const POOL = 1.4 * TILE;
 function pool(f: number): Body {
   const o = new Body(), k = f < 3 ? [0.45, 0.78, 1][f] : f < 6 ? 1 : [0.86, 0.66, 0.42, 0.2][f - 6], n = 17;
-  wet(o, n, (i) => { const a = (i / n) * 6.283, r = POOL * k * (0.9 + 0.12 * hash(i, 7)); return [Math.cos(a) * r, Math.sin(a) * r, 0.3]; }, [0, 0, 0.3], X.weed, X.acid, -0.24, 21, f);
+  wet(o, n, (i) => { const a = (i / n) * 6.283, r = POOL * k * (0.9 + 0.12 * hash(i, 7)); return [Math.cos(a) * r, Math.sin(a) * r, 0.3]; }, [0, 0, 0.3], X.weed, X.acid, -0.12, 21, f);
   if (f < 6) for (let i = 0; i < 6; i++) { const a = hash(i, f) * 6.283, r = POOL * k * 0.75 * hash(i, f, 2), s = 1.4 + 2 * hash(i, f, 3); o.next(0.2); o.ball(WORLD, [Math.cos(a) * r, Math.sin(a) * r, 0.5], [s, s, s], X.acid, 5, 4); }
   return o;
 }
@@ -70,8 +70,10 @@ function hedge(f: number): Body {
 const FROM = 0.3 * TILE, LONG = 3.2 * TILE, ANG = 32 * RAD;
 function slick(f: number): Body {
   const o = new Body(), k = f < 3 ? [0.5, 0.85, 1][f] : f < 5 ? 1 : [0.84, 0.62, 0.4, 0.22][f - 5], L = FROM + (LONG - FROM) * k, n = 18;
-  const edge = (i: number): V3 => { const u = i / n; if (u < 0.5) { const a = lerp(-ANG, ANG, u * 2), r = L * (0.94 + 0.08 * hash(i, 3)); return [Math.cos(a) * r, Math.sin(a) * r, 0.3]; } const v = u * 2 - 1, s = v < 0.5 ? 1 : -1, w = v < 0.5 ? 1 - v * 2 : v * 2 - 1, r = lerp(FROM, L, w), a = s * ANG * (0.92 + 0.12 * hash(i, 4)); return [Math.cos(a) * r, Math.sin(a) * r, 0.3]; };
-  wet(o, n, edge, [FROM + (L - FROM) * 0.55, 0, 0.3], X.weed, X.bile, -0.14, 33, f);
+  const edge = (i: number): V3 => { const u = i / n; if (u < 0.5) { const a = lerp(-ANG, ANG, u * 2), r = L * (0.86 + 0.18 * hash(i, 3)); return [Math.cos(a) * r, Math.sin(a) * r, 0.3]; } const v = u * 2 - 1, s = v < 0.5 ? 1 : -1, w = v < 0.5 ? 1 - v * 2 : v * 2 - 1, r = lerp(FROM, L, w), a = s * ANG * (0.78 + 0.3 * hash(i, 4)); return [Math.cos(a) * r, Math.sin(a) * r, 0.3]; };
+  wet(o, n, edge, [FROM + (L - FROM) * 0.55, 0, 0.3], X.weed, X.bile, 0.06, 33, f);
+  // (gouts of it that fell wide of the rest)
+  for (let i = 0; i < 8; i++) { const a = (hash(i, 41) - 0.5) * 2.3 * ANG, r = L * (0.55 + 0.5 * hash(i, 42)), s = (2 + 4 * hash(i, 43)) * k; if (Math.abs(a) < ANG * 0.8 && r < L * 0.92) continue; o.next(0.1 * hash(i, 44)); o.ball(WORLD, [Math.cos(a) * r, Math.sin(a) * r, 0.4], [s * 1.4, s, 0.8], X.bile, 7, 4); }
   for (let i = 0; i < 7; i++) { const a = (hash(i, 6) - 0.5) * 1.6 * ANG, r = FROM + (L - FROM) * (0.25 + 0.65 * hash(i, 8)), c: V3 = [Math.cos(a) * r, Math.sin(a) * r, 0.8]; o.next(0.05); o.blade(c, add(c, [7 + 6 * hash(i, 1), 9 * (hash(i, 2) - 0.5), 0.5]), [0, 1, 0], 3, i % 3 ? X.weed : X.root, true); }
   return o;
 }

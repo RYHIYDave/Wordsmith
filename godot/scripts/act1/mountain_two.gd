@@ -18,7 +18,7 @@ const WHO := {
 }
 const LOOKS := 3
 const LAIN := [0.2, 0.7]
-const COLDER := [Color(0.72, 0.72, 0.84), Color(0.5, 0.5, 0.66)]
+const COLDER := [Color(0.8, 0.8, 0.9), Color(0.6, 0.6, 0.74)]
 const WAKES := 13.0 / 30.0
 static var _info = null
 

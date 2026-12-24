@@ -24,7 +24,7 @@ const S: Record<string, Stuff> = {
   leg: { r: ['#1a0f26', '#341b30', '#532e3a', '#744646', '#966654', '#ba8e70', '#e2c8a0'], soak: -0.03 },
   horn: { r: ['#241834', '#4a3240', '#7a5a48', '#ac8856', '#d4b478', '#f0dca8', '#fffae0'], wet: 0.25 },
   // THE SCORPION: plates of the canyon's red rock, sanded pale where the wind took them; what glows in its sting; its acid
-  plate: { r: ['#1a0e26', '#321a34', '#512d40', '#73454a', '#966656', '#ba8e70', '#e4c8a0'], wet: 0.12, soak: -0.12 },
+  plate: { r: ['#160d24', '#2a1a34', '#442c42', '#62444c', '#826258', '#a88a74', '#dac6a4'], wet: 0.12, soak: -0.15 },
   joint: { r: ['#170c22', '#2c162c', '#472436', '#663a3e', '#885648', '#ac7c5e', '#d6b088'], soak: -0.08 },
   sting: { r: ['#4a1038', '#861c50', '#c83464', '#f0607a', '#ff9a94', '#ffd0b8', '#fff6e8'], soak: 0.06 },
   acid: { r: ['#2a3228', '#495232', '#6e763e', '#989c50', '#c4c272', '#ecea9e', '#fcfce0'], own: 0.55, bare: true },

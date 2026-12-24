@@ -159,17 +159,31 @@ func _look(who: String, dir: String) -> void:
 	print("  %s: looked at" % who)
 
 
+## Its great move wanted now.
+func _great(m) -> void:
+	if m.h2 != null and m.h2.cds.size() > 1:
+		m.h2.cds[1] = 0.0
+
+
 ## What they throw and leave, by the game's own moves at a hero who cannot be hurt.
 func _marks(who: String, dir: String) -> void:
 	await _place(who)
 	Two.MOUNTAIN_TWO_ANEW = true
 	C.clear()
-	var far: float = {"qgolem": 4.5, "crawler": 1.4, "scorpion": 3.5, "deer": 4.5, "spawn": 2.0, "drowned": 1.8}[who]
+	var far: float = {"qgolem": 7.5, "crawler": 1.4, "scorpion": 3.5, "deer": 6.5, "spawn": 2.0, "drowned": 1.8}[who]
 	var m = one(who, h.world - Vector2(far, 0))
 	m.max_life = 1e5
 	m.life = 1e5
+	var from: Vector2 = m.world
+	var went := false
 	var had := {}
 	for k in 420:
+		# (the great one of its two moves first, from where it was put)
+		went = went or m.state == "act"
+		if not went and k > 3:
+			_great(m)
+			if far > 5.0:
+				m.world = from + (h.world - from).normalized() * 2.0
 		await M.get_tree().process_frame
 		for p in M._monsters.perils.list:
 			for key in p:
@@ -327,7 +341,7 @@ func _keep() -> void:
 
 
 ## [how many, asleep so long, they come till, he fights till, how far off the first of them is, and the rest]
-const ACTS := {"qgolem": [4, 1.2, 5.6, 9.6, 3.4, 5.6], "crawler": [6, 1.2, 4.6, 8.0, 3.2, 5.0], "scorpion": [8, 1.2, 4.8, 8.4, 3.2, 4.8], "deer": [6, 1.2, 5.6, 9.2, 4.4, 5.8], "spawn": [6, 1.2, 5.4, 9.2, 2.8, 4.8], "drowned": [8, 1.0, 6.0, 10.0, 2.6, 4.4]}
+const ACTS := {"qgolem": [5, 1.2, 5.8, 10.0, 4.4, 6.0], "crawler": [7, 1.2, 5.4, 9.2, 2.8, 5.0], "scorpion": [8, 1.2, 4.8, 8.4, 3.2, 4.8], "deer": [6, 1.2, 5.6, 9.2, 4.4, 5.8], "spawn": [6, 1.2, 5.4, 9.2, 2.8, 4.8], "drowned": [8, 1.0, 6.0, 10.0, 2.6, 4.4]}
 
 
 ## (asleep where it was laid, whatever its rules made of it this frame, and drawn so)
@@ -355,7 +369,11 @@ func _film(who: Array) -> void:
 		var all := []
 		for i in int(A[0]):
 			# (in an arc before him: the first of them alone and near, the rest behind it)
-			var at := c + Vector2.from_angle(0.8 + PI + (0.0 if i == 0 else (float(i) / float(A[0]) - 0.5) * 3.6)) * (float(A[4]) if i == 0 else float(A[5]) + 0.7 * (i % 3))
+			# (the first at his left hand on the screen, the rest behind and round)
+			var at := c + Vector2.from_angle(TAU * 0.375 if i == 0 else 0.8 + PI + (float(i) / float(A[0]) - 0.5) * 3.9) * (float(A[4]) if i == 0 else float(A[5]) + 0.7 * (i % 3))
+			# (the Eyespawn's gaze goes along one of the floor's four ways only)
+			if k == "spawn" and i == 0:
+				at = c - Vector2(2.3, 0)
 			if not M.map.fits(at.x, at.y, 0.35):
 				at = M._free_near(at)
 			var m = one(k, at, "sleep")
@@ -378,6 +396,8 @@ func _film(who: Array) -> void:
 			for m in all:
 				_sleeps(m, m.get_meta("at"), i / 30.0)
 			await M.get_tree().process_frame
+		# (nothing dropped over the fallen: the film's only)
+		M._monsters.loot = null
 		var from := Engine.get_frames_drawn()
 		RenderingServer.frame_post_draw.connect(_keep)
 		var t := 0.0
@@ -393,6 +413,11 @@ func _film(who: Array) -> void:
 					_sleeps(m, m.get_meta("at"), 2.5 + t + 0.37 * i)
 				elif m.state == "sleep":
 					m.state = "chase"
+				# (its great move first, for the one that wakes first and every third)
+				if m.state == "act":
+					m.set_meta("great", true)
+				elif i % 3 == 0 and not m.has_meta("great"):
+					_great(m)
 			if t > float(A[2]):
 				_fight()
 			# (one great blow of his, that throws three of them and is the end of two)
