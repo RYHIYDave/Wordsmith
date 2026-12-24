@@ -300,7 +300,7 @@ func start_act(m, A: Array, i: int, hero) -> void:
 	elif Stags0.his_wolf(m):
 		Stags0.bite(m)
 	# (one with a voice of its own for each moment of its moves: mistwolf.gd HEARD, painted anew)
-	elif has_method("own_voice") and call("own_voice", m):
+	elif has_method("struck_voice") and call("own_voice", m):
 		pass
 	elif ATK.has(m.kind) and not (m.kind == "stag" and Stags0.STAG_ANEW) and not (m.kind == "moth" and preload("res://scripts/anew.gd").on("moth")):
 		# (the Moth anew is silent but for her wings: the wind of each blow is its own sound, act3/moth.gd)

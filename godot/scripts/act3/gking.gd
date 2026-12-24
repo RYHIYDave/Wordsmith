@@ -353,6 +353,7 @@ func _sparks_running(m) -> Dictionary:
 
 func died(m) -> void:
 	var hero = m.mgr.hero
+	preload("res://scripts/boss_voices.gd").cry(m, "death")
 	# (the Hush unwinds into nothing; nothing of it holds him now)
 	var h := mark_of(m, "gking:hush")
 	if not h.is_empty():
@@ -439,6 +440,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		if not crossed(t0, t1, a["hit"]):
 			return
 		sound(m, "slam", 0.9)
+		preload("res://scripts/boss_voices.gd").cry(m, "roar")
 		hero.kick(4.0)
 		# (laid to the hall: they rise at the wall behind him and fade at the wall before him)
 		var from := -maxf(2.0, open_for(m, m.world, -m.face, -float(DECREE_FX["from"])) - 0.5)
@@ -453,6 +455,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	if id == "gking:weight":
 		if not crossed(t0, t1, a["hit"]):
 			return
+		preload("res://scripts/boss_voices.gd").cry(m, "effort")
 		# (his crown goes up, and hangs over the hero: from his head, where he stood, out over him)
 		sound(m, "echo", 0.6)
 		# (BY HIS PROFILE, his switch on: its ring as wide as his entry's "weight.r", `wr`, drawn at that size; following him as fast as

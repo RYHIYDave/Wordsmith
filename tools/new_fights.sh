@@ -14,7 +14,7 @@ one() {
   X="timeout ${SECS:-1500} xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 -- $F"
   export XDG_DATA_HOME="$OUT/data_${PH}_$k"
   case $PH in
-    intro) case $k in warden|turnkey|wordsmith) return;; stoker|wolf) $X --only=arrivals --side=$K;; *) $X --only=bossintro --bosskind=$K;; esac;;
+    intro) case $k in warden|turnkey|wordsmith) return;; stoker|wolf) $X --only=arrivals --side=$k;; *) $X --only=bossintro --bosskind=$K;; esac;;
     deadly) case $k in
       warden) WS_WF_CLS="$CLS" WS_WF_SEEDS=1 WS_WF_PLAYERS=$([ "$HANDS" = middling ] && echo good || echo "good careless") $H --only=wardenfight;;
       headsman) $H --only=headsmanfight --what=fights --heroes=$C --players=$([ "$HANDS" = middling ] && echo good || echo good,careless) --n=1;;

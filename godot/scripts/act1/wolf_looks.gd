@@ -198,7 +198,7 @@ class Ending extends Node:
 	func _ready() -> void:
 		wind = Wind.new()
 		m.mgr.stands.add_child(wind)
-		m.mgr.voice("gust", 0.0, 1.0)
+		m.mgr.sfx.play("wolfn_wind", 0.0)
 
 	func _process(dt: float) -> void:
 		if not is_instance_valid(ground) or not is_instance_valid(hero):
@@ -213,7 +213,6 @@ class Ending extends Node:
 		wind.much = smoothstep(0.0, 0.5, t) * (1.0 - 0.72 * smoothstep(1.4, 2.4, t)) * (1.0 - smoothstep(GONE - 0.5, GONE + 0.8, t))
 		wind.position = hero.position
 		if was < 0.55 and t >= 0.55:
-			m.mgr.voice("gust", 0.0, -2.0)
 			view = View.new()
 			var top: float = ground.mid.y - 175.0
 			if ground.rock != Vector2.INF:
@@ -245,7 +244,7 @@ class Ending extends Node:
 				e.k = 1.6
 				m.mgr.stands.add_child(e)
 				e.create_tween().tween_property(e, "want", 0.0, 0.0).set_delay(0.75)
-				m.mgr.voice("smoke_puff", 0.0, -8.0)
+				m.mgr.sfx.play("wolfn_shred", 0.0)
 		if t > 12.0:
 			wind.queue_free()
 			queue_free()

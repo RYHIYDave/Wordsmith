@@ -230,8 +230,10 @@ func play(name: String, volume_db := 0.0) -> void:
 			if q[0] != "" and not _takes_of(q[0]).is_empty():
 				name = q[0]
 		# ("*": all but the one named so much softer, for a moment: princess_flock_fx.gd ends)
-		if mix.has("*") and name != mix["*"][0]:
+		if mix.has("*") and not name.begins_with(mix["*"][0]):
 			volume_db += float(mix["*"][1])
+			if mix["*"].size() > 2:
+				dull = int(mix["*"][2]) if dull == 0 else mini(dull, int(mix["*"][2]))
 	asked += 1
 	var takes: Array = _takes_of(name)
 	if takes.is_empty():

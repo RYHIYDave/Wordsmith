@@ -201,7 +201,7 @@ func hurt_voice(m, dmg: float, _crit: bool) -> void:
 		set_meta("q", 4)
 	if q < int(get_meta("q")) and dmg > 0.0:
 		set_meta("q", q)
-		snd("hurt")
+		preload("res://scripts/boss_voices.gd").cry(m, "hurt")
 
 
 # --- his sounds: each a name of its own, borrowed till it has a file of its own (assets/sound/flesh3_<name>_1.mp3) ----------------------------------------
@@ -727,6 +727,8 @@ func _run(m, dt: float, hero) -> void:
 			var L := 3.35 * (0.62 + 0.38 * clampf(fat, 0.36, 1.0))
 			if at.call(0.52):
 				fx.shade(m.world + way(m) * 0.7, m.world + way(m) * (L - 0.5), 0.8, 0.28, 0.36)
+			if at.call(ARM_HIT - 0.2):
+				preload("res://scripts/boss_voices.gd").cry(m, "effort")
 			if at.call(ARM_HIT):
 				snd("arm_blow")
 				fx.hole(m.world + f * (L - 0.75), 0.85)
@@ -850,6 +852,9 @@ func _run(m, dt: float, hero) -> void:
 		"calls":
 			if at.call(0.6):
 				snd("ring")
+				if _clock - _last_call <= CALL_GAP:
+					# (not over his line)
+					preload("res://scripts/boss_voices.gd").cry(m, "effort")
 				_call_ring(m, hero)
 				if _clock - _last_call > CALL_GAP:
 					_last_call = _clock
@@ -1224,6 +1229,8 @@ func _gives(m, A: Dictionary, t0: float, t1: float, hero) -> void:
 	# (it stretches for 0.98 s and gives way as the heart comes free)
 	if t0 < HEART_GOES - 0.98 and t1 >= HEART_GOES - 0.98 or t0 <= 0.0001 and HEART_GOES < 0.98:
 		snd("heart")
+	if t0 < HEART_GOES + 0.15 and t1 >= HEART_GOES + 0.15:
+		preload("res://scripts/boss_voices.gd").cry(m, "roar")
 	if t0 < HEART_GOES and t1 >= HEART_GOES:
 		phase = 3
 		in_act = 0.0
@@ -1533,7 +1540,7 @@ func died(m) -> void:
 	snd("stops")
 	m.get_tree().create_timer(0.35).timeout.connect(func() -> void:
 		if is_instance_valid(m):
-			snd("dies"))
+			preload("res://scripts/boss_voices.gd").cry(m, "death"))
 	if m.mgr.loot != null:
 		m.mgr.loot.meldstone_rises(m.world)
 	if fx == null:

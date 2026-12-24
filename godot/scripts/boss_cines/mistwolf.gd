@@ -287,15 +287,28 @@ void fragment() {
 			g.material.set_shader_parameter("trail", Vector4(from.x, from.y, p.x, p.y))
 			g.material.set_shader_parameter("lift", gone)
 			g.material.set_shader_parameter("burst", Vector3(at.x, at.y, (t - RISE) if t >= RISE else -1.0))
-		if due("comes", 0.05):
-			sound("gust", -4.0, 0.7)
-			sound("surge_wave", -10.0, 1.3)
-		if due("growl", 0.62):
-			sound("wolf_hurt", -9.0, 0.55)
-		if due("sinks", SINKS):
-			sound("smoke_puff", -2.0, 0.6)
+		var its: bool = m.h2 != null and m.h2.has_method("hear")
+		if its:
+			# (its own sounds: docs/audit/2026-12-24/sounds/wolf/HOW.md)
+			if due("comes", 0.02):
+				m.h2.hear(m, "wave", -5.0)
+			if due("growl", 0.62):
+				m.h2.hear(m, "near")
+			if due("nears", UP - 1.15):
+				m.h2.hear(m, "come")
+			if due("stands", UP - 0.07):
+				m.h2.hear(m, "arrive")
+		else:
+			if due("comes", 0.05):
+				sound("gust", -4.0, 0.7)
+				sound("surge_wave", -10.0, 1.3)
+			if due("growl", 0.62):
+				sound("wolf_hurt", -9.0, 0.55)
+			if due("sinks", SINKS):
+				sound("smoke_puff", -2.0, 0.6)
 		if due("up", RISE):
-			sound("surge_wave", 1.0, 0.95)
+			if not its:
+				sound("surge_wave", 1.0, 0.95)
 			# (painted anew it makes no roar of it: only the mist coming off it)
 			if not WolfAnew.mine(m.art):
 				sound("wolf_aggro", 5.0, 0.6)
@@ -304,8 +317,9 @@ void fragment() {
 				var g := randf() * TAU
 				bits().throw(at + Vector2(cos(g) * 56, sin(g) * 20 - 2), 18.0, Vector2(cos(g) * randf_range(20, 150), sin(g) * randf_range(8, 50)), randf_range(50, 250) if sin(g) < 0.2 else randf_range(20, 90), [Color("#eeecf8"), Color("#c6c2da"), Color("#9692b2")][i % 3], 2.0)
 		if due("lands", UP):
-			sound("slam", 0.0, 0.85)
-			sound("atkBite", 1.0, 0.6)
+			if not its:
+				sound("slam", 0.0, 0.85)
+				sound("atkBite", 1.0, 0.6)
 			hero.kick(7.0)
 			hero.kick_down = true
 			m.mgr.fx.hold_for(0.05)

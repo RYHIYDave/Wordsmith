@@ -648,6 +648,7 @@ func midnight(him) -> void:
 	masque.strike(false)
 	masque._next = masque._t + 1e6
 	r.sound(m, "prince_crack", 0.9)
+	preload("res://scripts/boss_voices.gd").cry(him, "death")
 	_beats.clear()
 	if _guests.is_empty():
 		for i in GUESTS:

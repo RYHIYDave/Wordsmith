@@ -115,6 +115,8 @@ func _strike(m, hero, id: String, mult: float) -> void:
 	m.fear_move = ""
 	if hero.life + hero.barrier < was - 0.5:
 		_count(id, true)
+		if id == "rap":
+			preload("res://scripts/boss_voices.gd").cry(m, "laugh")
 
 
 # --- every step of his ---
@@ -363,6 +365,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				hall.glowing(juice, clamp01((t1 - float(NEEDLE["from"])) / 1.2))
 			if crossed(t0, t1, float(NEEDLE["in"])):
 				Hall.snd(m, "push")
+				if juice == "green":
+					preload("res://scripts/boss_voices.gd").cry(m, "effort")
 		"physician:lens":
 			_look(m, t0, t1, dt, hero)
 		"physician:leeches":
@@ -538,6 +542,7 @@ func _bed(m, dt: float, hero) -> void:
 				act["cut"] = true
 				hero.kick(6.0)
 				Hall.snd(m, "cut")
+				preload("res://scripts/boss_voices.gd").cry(m, "roar")
 				hall.stuck(c3)
 				if hall.carried:
 					hall.carry(hero, false)
@@ -683,6 +688,7 @@ func life_floor(m) -> float:
 		juice = "blue"
 		_count("needle", true)
 		Hall.snd(m, "wrong")
+		preload("res://scripts/boss_voices.gd").cry(m, "hurt")
 		h.kick(3.0)
 		if hall != null:
 			hall.struck_hand()
@@ -777,3 +783,4 @@ func hurt_voice(m, _dmg: float, _crit: bool) -> void:
 	if q < _quarter:
 		_quarter = q
 		Hall.snd(m, "hiss")
+		preload("res://scripts/boss_voices.gd").cry(m, "hurt")

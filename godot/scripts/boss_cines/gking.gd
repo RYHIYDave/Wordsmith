@@ -57,7 +57,7 @@ const ENTRANCE := {
 		{"t": T.TK2, "do": "own", "fn": "low", "name": "ward_tick", "db": 6.0, "pitch": 0.94},
 		{"t": T.SPRING, "do": "own", "fn": "low", "name": "chain_snap", "db": 1.0, "pitch": 1.7},
 		{"t": T.GRIP - 0.02, "do": "own", "fn": "low", "name": "hook", "db": -3.0, "pitch": 0.7},
-		{"t": T.HEAVE, "do": "sound", "name": "boss_roar", "db": 2.0},
+		{"t": T.HEAVE, "do": "own", "fn": "heave", "name": "boss_roar", "db": 2.0},
 		{"t": T.HEAVE + 0.05, "do": "own", "fn": "low", "name": "gust", "db": 1.0, "pitch": 0.8},
 		{"t": T.HIGH - 0.02, "do": "sound", "name": "slam", "db": 2.0},
 		{"t": T.HIGH, "do": "sound", "name": "break_wood", "db": -1.0},
@@ -78,6 +78,15 @@ const ENTRANCE := {
 
 static func file() -> String:
 	return FILE_ANEW if Anew.GKING_ANEW else FILE
+
+
+## (in his new fight his own voice)
+static func heave(c, b: Dictionary) -> void:
+	var V := preload("res://scripts/boss_voices.gd")
+	if V.on(c.m):
+		V.say(c.m.mgr.sfx, "gking_roar_1")
+	else:
+		c.m.mgr.sfx.play(str(b["name"]), float(b["db"]))
 
 
 static func low(c, b: Dictionary) -> void:

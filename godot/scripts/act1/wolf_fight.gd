@@ -95,8 +95,35 @@ func flash_k(_m) -> float:
 	return 0.0
 
 
-func own_voice(_m) -> bool:
+func own_voice(m, what := "") -> bool:
+	if what == "death":
+		m.get_tree().create_timer(0.15).timeout.connect(func() -> void: if is_instance_valid(m): m.mgr.sfx.play("wolfn_death", 0.0))
 	return true
+
+
+## HIS SOUNDS (docs/audit/2026-12-24/sounds/wolf/HOW.md), each made for its moment, at 0 dB: assets/sound/wolfn_*. `left`: begun so late that only the last `left` seconds of its `long` are heard.
+func hear(m, name: String, db := 0.0, long := 0.0, left := 0.0) -> void:
+	m.mgr.sfx.play("wolfn_" + name, db)
+	var p = m.mgr.sfx.last_player
+	if left > 0.0 and long > left and p != null and p.playing:
+		p.seek(long - left)
+
+
+## (while its wall stands all else is far off: sfx.gd mix "*")
+func _far_off(m, on: bool) -> void:
+	_it = m
+	var its: Dictionary = preload("res://scripts/fight_mix.gd").MIX["mistwolf"]
+	if on:
+		var all: Dictionary = its.duplicate()
+		all["*"] = ["wolfn_", -6.0, 1700]
+		m.mgr.sfx.mix = all
+	elif m.mgr.sfx.mix.has("*"):
+		m.mgr.sfx.mix = its
+
+
+var _dragging = null
+var _it = null
+var _cried := -99.0
 
 
 func struck_voice(m) -> void:
@@ -105,11 +132,10 @@ func struck_voice(m) -> void:
 	var left := ceili(4.0 * m.life / m.max_life)
 	if left < quarter:
 		quarter = left
-		m.mgr.voice("wolf_hurt", 0.0, -5.0)
+		if m.mgr.sfx._clock - _cried > 6.0:
+			_cried = m.mgr.sfx._clock
+			hear(m, "hurt")
 		quiet = 1.0
-	elif quiet <= 0.0:
-		quiet = 1.4
-		m.mgr.voice("smoke_puff", 0.0, -14.0)
 
 
 func reachable(m) -> bool:
@@ -370,8 +396,7 @@ func step(m, dt: float, hero) -> void:
 		# (from half its life the fog comes up)
 		if m.life < m.max_life * 0.5 and ground.deep < float(HIGH["deep"]):
 			if ground.deep <= 1.0:
-				m.mgr.voice("surge_wave", 0.0, -2.0)
-				m.mgr.voice("gust", 0.0, 0.0)
+				hear(m, "wall", 1.0)
 				hero.kick(4.0)
 			ground.deep = minf(float(HIGH["deep"]), ground.deep + dt * 0.5)
 		ground.dusk = move_toward(ground.dusk, 1.0 if ph == "ring" else 0.0, dt * (1.4 if ph == "ring" else 2.2))
@@ -433,7 +458,7 @@ func _prowl(m, dt: float, hero, d: Vector2) -> void:
 	# (and not at the point of his blade; hunted long enough, wherever it is)
 	var enough: bool = life_at - m.life > m.max_life * float(ENOUGH["prowl"]) and here > 0.4
 	if hero.alive and (enough or (pt >= lasts and here > 0.7 and far > 2.0) or pt > lasts + 3.0):
-		m.mgr.voice("smoke_puff", 0.0, -9.0)
+		hear(m, "slip")
 		to("sink")
 
 
@@ -527,13 +552,11 @@ func _under(m, dt: float, hero) -> void:
 			trail.clear()
 			_count("leg" if now == "leg" else "snap", 0)
 			m.mgr.used["mistwolf_snap"] = m.mgr.used.get("mistwolf_snap", 0) + 1
-			m.mgr.voice("gust", 0.0, -3.0)
 		return
 	# (a trench, in the deep fog: it must cross it, and is seen, slower, all of it)
 	var bare: bool = high() > 0.5 and pt > 0.15 and fog_at(m.world) < BARE
 	if bare and not crossing:
 		_count("cross", 0)
-		m.mgr.voice("smoke_puff", 0.0, -6.0)
 	crossing = bare
 	if crossing:
 		pt -= dt * (1.0 - float(HIGH["cross"]) / float(UNDER["pace"]))
@@ -560,6 +583,8 @@ func _under(m, dt: float, hero) -> void:
 			return
 		m.face = d.normalized()
 		hump_t = UNDER["hump"]
+		# (it ends where the teeth shut)
+		hear(m, "come", 0.0, 1.5, float(UNDER["hump"]) + float(SNAP["shut"]))
 
 
 var hump_t := 0.0
@@ -615,7 +640,8 @@ func _snap(m, was: float, dt: float, hero) -> void:
 	ground.part(m.world + m.face * 0.9, 1.0, 0.8 * k)
 	ground.hump(m.world - m.face * 0.5, 1.0, 0.75, 26.0 * k, m.face)
 	if crossed(was, pt, SNAP["shut"]):
-		m.mgr.voice("atkBite", 0.0, -1.0)
+		if now != "leg":
+			hear(m, "snap")
 		var d: Vector2 = hero.world - m.world
 		var f := d.dot(m.face)
 		var l: float = absf(d.dot(m.face.orthogonal()))
@@ -624,6 +650,8 @@ func _snap(m, was: float, dt: float, hero) -> void:
 			_count("leg" if now == "leg" else "snap", 1)
 			if now == "leg" and hero.alive and _grab(m, hero):
 				return
+		if now == "leg":
+			hear(m, "snap")
 	# (struck while its head is out: over it goes)
 	if _struck_now(m) and pt > float(SNAP["from"]) and pt < float(SNAP["to"]) + 0.1:
 		_over(m, hero)
@@ -650,7 +678,7 @@ func _over(m, hero) -> void:
 	thrown = (m.world - hero.world).normalized()
 	to("tumble", float(TUMBLE["up"]) + float(TUMBLE["lies"]))
 	_count("tumble", 0)
-	m.mgr.voice("wolf_hurt", 0.0, 0.0)
+	hear(m, "tumble")
 	m.mgr.used["mistwolf_tumble"] = m.mgr.used.get("mistwolf_tumble", 0) + 1
 	hero.kick(5.0)
 	if m.mgr.fx != null:
@@ -722,7 +750,8 @@ func _ring_begins(m, hero) -> bool:
 	_count("ring", 0)
 	m.mgr.used["mistwolf_ring"] = m.mgr.used.get("mistwolf_ring", 0) + 1
 	m.world = eyes[it_is]["at"]
-	m.mgr.voice("surge_wave", 0.0, -7.0)
+	_far_off(m, true)
+	hear(m, "wall")
 	return true
 
 
@@ -770,7 +799,7 @@ func _ring(m, was: float, dt: float, hero) -> void:
 			m.mgr.stands.add_child(e)
 			q["node"] = e
 			if i == 0 or i == it_is:
-				m.mgr.voice("smoke_puff", 0.0, -14.0)
+				hear(m, "eye")
 		if q["node"] == null or q["out"]:
 			continue
 		if pt > when + 0.25 and ground.cut_now(q["at"], float(RING["near"])):
@@ -783,7 +812,7 @@ func _ring(m, was: float, dt: float, hero) -> void:
 	if node != null and is_instance_valid(node):
 		node.flare = clampf((pt - float(RING["spring"]) + float(RING["flare"])) / float(RING["flare"]), 0.0, 1.0)
 	if crossed(was, pt, float(RING["spring"]) - float(RING["flare"])):
-		m.mgr.voice("wolf_hurt", 0.0, -8.0)
+		hear(m, "breath")
 	if pt >= float(RING["spring"]):
 		# (it springs, out of its own eye)
 		m.world = mid + (m.world - mid).normalized() * (float(RING["r"]) - 0.5)
@@ -794,7 +823,7 @@ func _ring(m, was: float, dt: float, hero) -> void:
 		m.face = d.normalized()
 		_shut()
 		to("leap")
-		m.mgr.voice("gust", 0.0, 0.0)
+		hear(m, "come", 0.0, 1.5, float(LEAP["down"]))
 
 
 var from := Vector2.ZERO
@@ -802,6 +831,8 @@ var at_him := Vector2.ZERO
 
 
 func _shut() -> void:
+	if _it != null and is_instance_valid(_it):
+		_far_off(_it, false)
 	for q in eyes:
 		if q["node"] != null and is_instance_valid(q["node"]):
 			q["node"].want = 0.0
@@ -826,8 +857,7 @@ func _leap(m, was: float, _dt: float, hero) -> void:
 	var u := smoothstep(0.0, 1.0, clampf((pt - float(LEAP["off"])) / (float(LEAP["down"]) - float(LEAP["off"])), 0.0, 1.0))
 	m.world = from.lerp(at_him, u)
 	if crossed(was, pt, LEAP["down"]):
-		m.mgr.voice("slam", 0.0, -3.0)
-		m.mgr.voice("atkBite", 0.0, -1.0)
+		hear(m, "snap")
 		hero.kick(6.0)
 		var d: Vector2 = hero.world - m.world
 		if d.length() < float(LEAP["near"]) + HERO_R or absf(d.dot(m.face.orthogonal())) < 0.6 and d.dot(m.face) > 0.0 and d.dot(m.face) < 1.7:
@@ -898,14 +928,11 @@ func _cry(m, was: float, _dt: float, hero) -> void:
 	for i in 7:
 		ground.hump(m.world + Vector2(i - 3, 3 - i) * 0.62 + Vector2(0.5, 0.5), 0.8, 0.6, 44.0 * k * (0.8 + 0.3 * sin(i * 2.6 + pt * 6.0)), Vector2(1, -1).normalized())
 	if crossed(was, pt, 0.35):
-		m.mgr.voice("gust", 0.0, -9.0)
+		hear(m, "leap")
 	if crossed(was, pt, CRY["from"]):
 		# (it calls its fog: all that was cut open closes; only what is cut from now on is bare as the wave comes)
 		ground.heal()
-		# (no howl of a wolf is in the game yet: its growl, slowed till it sings)
-		m.mgr.voice("wolf_aggro", 0.0, 4.0)
-		if m.mgr.sfx.last_player != null:
-			m.mgr.sfx.last_player.pitch_scale = 0.55
+		hear(m, "howl")
 	if crossed(was, pt, CRY["wave"]):
 		_wave_begins(m)
 	if pt >= float(CRY["long"]):
@@ -929,7 +956,7 @@ func _wave_begins(m) -> void:
 		m.mgr.stands.add_child(s)
 		wave["wolves"].append([s, l + randf_range(-0.4, 0.4), randi() % 10, randf_range(-0.25, 0.35)])
 		ground.runners.append(s)
-	m.mgr.voice("surge_wave", 0.0, 1.0)
+	hear(m, "wave")
 
 
 func _wave_over() -> Dictionary:
@@ -1007,7 +1034,6 @@ func _wave(m, dt: float, hero) -> void:
 			hero.knock(way, CRY["shove"])
 			_count("howl", 1)
 		hero.kick(4.0)
-		m.mgr.voice("gust", 0.0, -2.0)
 	if s > hs + 1.5 and was <= hs + 1.5:
 		ground.heal()
 	if s >= float(CRY["far"]):
@@ -1069,7 +1095,12 @@ func _grab(m, hero) -> bool:
 	gt = 0.0
 	hero.held = maxf(hero.held, 0.2)
 	m.mgr.used["mistwolf_leg"] = m.mgr.used.get("mistwolf_leg", 0) + 1
-	m.mgr.voice("wolf_hurt", 0.0, -3.0)
+	hear(m, "grip")
+	m.get_tree().create_timer(0.12, false).timeout.connect(func() -> void:
+		if is_instance_valid(m) and not m.dead and ph == "haul":
+			m.mgr.sfx.last_player = null
+			hear(m, "drag")
+			_dragging = m.mgr.sfx.last_player)
 	# (and in the dark there, others)
 	var end: Vector2 = m.world + drag * (far_off + 1.6)
 	for q in [[-1.3, 0.0, 22.0], [0.2, 0.8, 40.0], [1.4, 0.3, 26.0]]:
@@ -1125,8 +1156,8 @@ func _haul(m, dt: float, hero) -> void:
 		m.hard_until = -1.0
 		_blow(m, hero, LEG["blow"], "claw")
 		_count("dark", 1)
-		m.mgr.voice("atkBite", 0.0, 0.0)
-		m.mgr.voice("slam", 0.0, -2.0)
+		_quiet_drag()
+		hear(m, "dark")
 		hero.kick(9.0)
 		_shut()
 		from = hero.world
@@ -1147,7 +1178,14 @@ func _toss(m, dt: float, hero) -> void:
 		_up(m)
 
 
+func _quiet_drag() -> void:
+	if _dragging != null and is_instance_valid(_dragging) and _dragging.stream != null and "wolfn_drag" in _dragging.stream.resource_path:
+		_dragging.stop()
+	_dragging = null
+
+
 func _let_go(_m, hero) -> void:
+	_quiet_drag()
 	if hero != null and is_instance_valid(hero) and not hero.dragged.is_empty():
 		hero.dragged = {}
 		hero.held = 0.0

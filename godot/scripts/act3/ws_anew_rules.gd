@@ -126,6 +126,7 @@ static func broken(w, m, hero) -> void:
 	w.peril(m, "wsboss:burst", m.world, {"dur": 0.9, "fx": m.face.x, "fy": m.face.y, "meld": w.meld_of()})
 	_lose(m, float(BROKEN["life"]))
 	w.sound(m, "wsn_break", 1.0)
+	preload("res://scripts/boss_voices.gd").cry(m, "hurt")
 	hero.kick(8.0)
 	w.start_act(m, w.acts(), w.ix("spent"), hero)
 	w.act["until"] = float(BROKEN["secs"])
@@ -151,6 +152,7 @@ static func turned(w, m, hero, word: String) -> bool:
 	A["fx"] = m.face.x
 	A["fy"] = m.face.y
 	w.sound(m, "wsn_turned", 1.0)
+	preload("res://scripts/boss_voices.gd").cry(m, "hurt")
 	hero.kick(6.0)
 	_lose(m, float(TURNED["life"]))
 	if m.dead:

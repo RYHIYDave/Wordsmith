@@ -49,6 +49,7 @@ const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 ## (THE BOSSES PAINTED AGAIN, and every picture whose dots are places in a list of colours: one table: anew.gd)
 const Anew := preload("res://scripts/anew.gd")
+const Voices := preload("res://scripts/boss_voices.gd")
 const Stags := preload("res://scripts/stag_anew.gd")
 const CantorAnew := preload("res://scripts/act1/cantor_anew.gd")
 const PrincessAnew := preload("res://scripts/princess_anew.gd")
@@ -1887,9 +1888,11 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 		_die()
 	elif poison or dot:
 		pass
-	elif h2 != null and h2.has_method("own_voice") and h2.own_voice(self):
+	elif h2 != null and h2.has_method("struck_voice") and h2.own_voice(self):
 		# (the Mist Wolf painted anew: act1/mistwolf_anew.gd struck)
 		h2.struck_voice(self)
+	elif boss and kind == "gking" and Voices.on(self):
+		Voices.quarter(self)
 	elif boss and h2 != null and h2.has_method("hurt_voice"):
 		# (a boss with a hurt of his own: the Swamp Colossus's eye struck)
 		h2.hurt_voice(self, dmg, crit)
@@ -2973,7 +2976,10 @@ func _die() -> void:
 		# (GREED in front of the move that killed it: its drops made with the better magic find; done. PLUNDER_PULL: its gold flying)
 		mgr.loot.kill_mf = 0.0
 		mgr.loot.kill_fly = false
-	if boss and h2 != null and (h2.has_method("hurt_voice") or (kind == "cantor" and h2.has_method("own") and h2.own("end"))):
+	if boss and Voices.on(self):
+		# (his own voice, at the moment his end has it: boss_voices.gd)
+		pass
+	elif boss and h2 != null and (h2.has_method("hurt_voice") or (kind == "cantor" and h2.has_method("own") and h2.own("end"))):
 		# (a boss whose death is his fight's own sound, begun as he is killed: the Swamp Colossus's, colossus.gd died)
 		pass
 	elif boss and kind == "moth" and Anew.on("moth"):

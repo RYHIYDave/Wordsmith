@@ -128,6 +128,7 @@ static func own(what: String) -> bool:
 
 ## THE CHORD IS ALL WHO STILL SING: a voice to each singer not struck down, together (what is borrowed has the burst under it).
 func chord_heard(m) -> void:
+	preload("res://scripts/boss_voices.gd").cry(m, "roar")
 	var his := own("chord_1")
 	for i in 4:
 		if not (gone_voices() >> i) & 1:
@@ -349,6 +350,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			if crossed(t0, t1, 1.0):
 				hero.kick(6.0)
 				heard(m, "shout")
+				preload("res://scripts/boss_voices.gd").cry(m, "effort")
 				F.shout(m, m.world + m.face * 0.7, m.face, dmg, n)
 		POINT:
 			_point(m, F, n, dmg, t0, t1, hero)
@@ -485,6 +487,7 @@ func thrown_down(m, hero, from: Vector2) -> void:
 	start_act(m, ACTS, DOWN, hero)
 	m.life = maxf(1.0, m.life - m.max_life * 0.02)
 	heard(m, "face")
+	preload("res://scripts/boss_voices.gd").cry(m, "hurt")
 	count("own_face", false)
 	hero.kick(4.0)
 
@@ -495,6 +498,7 @@ func died(m) -> void:
 	peril(m, "cantor:end", m.world, {"dur": 3.2})
 	if own("end"):
 		heard(m, "end", 1.0, HELD - BREAKS)
+	m.get_tree().create_timer(BREAKS).timeout.connect(func() -> void: if is_instance_valid(m): preload("res://scripts/boss_voices.gd").cry(m, "death"))
 	for o in singers:
 		if is_instance_valid(o) and not o.dead:
 			o.life = 1.0

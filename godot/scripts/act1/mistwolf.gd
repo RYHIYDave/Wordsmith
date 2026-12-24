@@ -89,7 +89,11 @@ func flash_k(m) -> float:
 	return 0.0 if WolfAnew.mine(m.art) else 1.0
 
 
-func own_voice(m) -> bool:
+func own_voice(m, what := "") -> bool:
+	if what == "wake":
+		m.mgr.sfx.play("wolf_aggro", -4.0)
+	elif what == "death":
+		m.mgr.sfx.play("wolf_death", -1.0 if m.champion else -4.0)
 	return WolfAnew.mine(m.art)
 
 

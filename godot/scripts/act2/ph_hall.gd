@@ -683,6 +683,7 @@ func _step_end(dt: float) -> void:
 		_end_bed["pic"] = "bed_beak"
 		_bed_shown(_end_bed)
 		snd(m, "bedded")
+		preload("res://scripts/boss_voices.gd").cry(m, "death")
 		if is_instance_valid(_hero):
 			_hero.kick(3.0)
 		for i in _mourners.size():

@@ -504,7 +504,10 @@ func end(m, a: Dictionary, _hero) -> void:
 ## (HE ANEW: a sound of his own name, ws_anew_sounds.gd; else today's)
 static func sound(m, name: String, vol: float) -> void:
 	if AR.on():
-		Snd.play(m.mgr.sfx, Snd.of(m.h2, name, vol))
+		var his: String = Snd.of(m.h2, name, vol)
+		Snd.play(m.mgr.sfx, his)
+		if his in ["wsn_meld_down", "wsn_lands"]:
+			preload("res://scripts/boss_voices.gd").cry(m, "effort" if his == "wsn_meld_down" else "lands")
 	else:
 		m.mgr.sfx.play(name, linear_to_db(vol))
 
@@ -598,7 +601,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if AR.on():
 					m.get_tree().create_timer(maxf(0.0, float(a1.get("quietAt", 0.0)) + 0.05 - float(F["slam"])) + 0.5).timeout.connect(func() -> void:
 						if is_instance_valid(m) and not m.dead:
-							sound(m, "wsn_shade", 1.0))
+							sound(m, "wsn_shade", 1.0)
+							preload("res://scripts/boss_voices.gd").cry(m, "laugh"))
 				var L := fall_landing(m.world.x, m.world.y, fx, fy)
 				peril(m, "wsboss:fallring", L, {"dur": float(F["ring"]["long"]) * 1.2})
 				peril(m, "wsboss:scorch", m.world, {"dur": 40.0, "b": L.x, "c": L.y})
@@ -638,7 +642,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				Snd.falls_in(m.mgr.sfx, (float(DE["burst"]) - t1) / maxf(0.1, (t1 - t0) / maxf(_dt, 0.0001)))
 			if at.call(float(DE["struck"])):
 				# (a scream, cut short as he implodes: his pick, “A scream cut short”; his roar where he has no voice)
-				if float(m.mgr.speak("wsboss", "~death")) <= 0.0:
+				var voiced: bool = float(m.mgr.speak("wsboss", "~death")) > 0.0
+				if AR.on():
+					m.get_tree().create_timer(0.8 if voiced else 0.0).timeout.connect(func() -> void: if is_instance_valid(m): preload("res://scripts/boss_voices.gd").cry(m, "death_under" if voiced else "death"))
+				elif not voiced:
 					sound(m, "boss_roar", 1.0)
 				hero.kick(5.0)
 			if at.call(float(DE["implode"][1])):

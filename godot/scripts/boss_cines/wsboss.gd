@@ -81,7 +81,9 @@ static func low(c, b) -> void:
 	var sfx = c.m.mgr.sfx
 	# (painted anew the boar has a cry of its own)
 	if str(b["name"]) == "boss_roar" and AN.WSBOSS_ANEW and ResourceLoader.exists("res://assets/sound/wsn_boar_rush_1.mp3"):
-		sfx.play("wsn_boar_rush", -0.9)
+		# (and his own voice over it)
+		sfx.play("wsn_boar_rush", -4.0)
+		preload("res://scripts/boss_voices.gd").say(sfx, "wsboss_roar_1")
 		return
 	sfx.last_player = null
 	sfx.play(str(b["name"]), float(b["db"]))

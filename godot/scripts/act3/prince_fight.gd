@@ -179,6 +179,7 @@ func guarded(m, dmg: float, dot: bool) -> float:
 			sound(m, "prince_parry", 0.6)
 		if doing() == "":
 			_parry = t
+			preload("res://scripts/boss_voices.gd").cry(m, "laugh")
 			carry(m, (m.world - m.mgr.hero.world).normalized() * float(GUARD["step"]))
 	return maxf(1.0, dmg * float(GUARD["front"]))
 
@@ -505,6 +506,7 @@ func _three(m, t0: float, t1: float, hero) -> void:
 				hall.beat(3, _spot, BLAZE)
 	if crossed(t0, t1, float(T3["off"]) - 0.02):
 		sound(m, "prince_lunge", 1.0)
+		preload("res://scripts/boss_voices.gd").cry(m, "effort")
 		_from = m.world
 	if t1 > float(T3["off"]) and t0 < float(T3["land"]):
 		var go: float = maxf(0.0, _from.distance_to(_spot) - float(REACH["short"]))
@@ -620,6 +622,7 @@ func _hold(m, t0: float, t1: float, dt: float, hero) -> void:
 			hall.struck(m, 1.0, true)
 			hero.kick(7.0)
 			sound(m, "prince_stuck", 0.9)
+			preload("res://scripts/boss_voices.gd").cry(m, "hurt")
 			_lose(m, float(DANCE["his"]))
 			rents = mini(6, rents + 1)
 		else:
@@ -796,6 +799,7 @@ func _right(m) -> void:
 	if _told != "":
 		return
 	_told = "right"
+	preload("res://scripts/boss_voices.gd").cry(m, "hurt")
 	made["right"] = int(made.get("right", 0)) + 1
 	_undouble(true)
 	act = null
@@ -833,6 +837,7 @@ func _all(m, t0: float, t1: float, hero) -> void:
 		hall.beat(3, _round, 0.41)
 	if crossed(t0, t1, 0.55):
 		sound(m, "prince_lunge", 1.0)
+		preload("res://scripts/boss_voices.gd").cry(m, "roar")
 	_stand(m)
 	if crossed(t0, t1, 0.65):
 		hero.kick(7.0)
@@ -976,6 +981,7 @@ func _mask_off(m, hero) -> void:
 	hall.unwear(hero)
 	if not m.dead:
 		sound(m, "prince_mask_back", 0.6)
+		preload("res://scripts/boss_voices.gd").cry(m, "hurt")
 
 
 # --- his pictures (monster.gd _show) ---
