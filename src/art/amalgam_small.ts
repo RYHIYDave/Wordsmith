@@ -199,6 +199,35 @@ export function chipPainted(kind: number, i: number): Drawn {
   return finish(b, 'toward', 34, 34, 17, 17, null, 1);
 }
 
+// --- ITS ARMS ROUND HIM, AND WHAT ITS RAIN LEAVES ---
+/** Seconds since they burst up: the pictures of one arm of the ring that closes like a hand (amalgam.gd GRASP: shut at 0.5, up till 1.0). */
+export const GRASP_AT = [0, 0.04, 0.1, 0.2, 0.32, 0.4, 0.46, 0.5, 0.98, 1.1, 1.22, 1.34] as const;
+/** ONE ARM OF THE RING, seen as it leans in along `view`: straight up with its hand wide open, then over at the wrist and the elbow, its fingers in over whoever stands in the middle; and dragged down again. */
+export function graspArm(t: number, view: View): Drawn {
+  const q = begin(), { b, ivory, honey, old, black } = q, up = t < 0.1 ? mixn(0.32, 1, (t / 0.1) ** 0.6) : t < 1 ? 1 : Math.max(0.04, 1 - ((t - 1) / 0.36) ** 1.3), shut = clamp((t - 0.2) / 0.3) ** 1.6, k = 9.4, lift = 82 * up;
+  const foot: V3 = [-7 - 5 * shut, 0, -60], el: V3 = [-9 + 5 * shut, 0, lift * mixn(0.42, 0.5, shut) - 6], wr: V3 = [mixn(-8, 25, shut), 0, lift - mixn(18, 14, shut)], d = norm([mixn(-0.12, 0.92, shut), 0, mixn(1, -0.28, shut)]), sd: V3 = [0, 1, 0];
+  longBone(b, 'e', honey, foot, el, k * 0.7, [1, 0, 0], 2.5, 1.45);
+  longBone(b, 'u', ivory, at3(el, sd, k * 0.5), at3(wr, sd, k * 0.55), k * 0.56, sd, 2, 1.45);
+  longBone(b, 'v', honey, at3(el, sd, -k * 0.5), at3(wr, sd, -k * 0.55, d, -2), k * 0.48, mul(sd, -1), 2, 1.45);
+  deadHand(b, 'h', ivory, wr, d, sq([-1, 0, 0.5 * shut], d), 1, mixn(0.02, 0.42, shut), 6.1, 1.25);
+  for (let i = 0; i < 9; i++) { const e = (j: number): V3 => { const a = (j / 9) * 2 * Math.PI, w = 20 * (0.8 + 0.4 * hash(j % 9, 7, 3)); return [Math.cos(a) * w - 6, Math.sin(a) * w, 0.5]; }; b.tri('o', black, [-6, 0, 0.5], e(i), e(i + 1), 0, 0); }
+  for (let i = 0; i < 6; i++) {
+    const h = (z: number): number => hash(i, z, 917), a = (i + 0.5 * h(1)) * 1.05, r = 20 + 8 * h(2) + 5 * clamp(t / 0.1), o: V3 = [Math.cos(a), Math.sin(a), 0], s = norm(cross(UP, o)), n = norm(at3(UP, o, -0.7 - 0.5 * h(3)));
+    b.block(`p${i}`, old, [o[0] * r - 6, o[1] * r, 3.5], mul(s, 7 + 4 * h(4)), mul(cross(n, s), 5 + 3 * h(5)), mul(n, 1.8), -0.1);
+  }
+  floored(b);
+  return finish(b, view, 200, 190, 100, 140, ENEMY_RIM);
+}
+/** WHAT A SKULL OF ITS RAIN LEAVES LYING: broken paving and bones on it, knee-high, in the way. */
+export const RUBBLES = 3;
+export function rubble(i: number): Drawn {
+  const q = begin(), { b, old } = q, h = (j: number, z: number): number => hash(j + i * 20, z, 1801);
+  for (let j = 0; j < 7; j++) { const a = (j + 0.6 * h(j, 1)) * 0.9, r = 9 + 15 * h(j, 2), n = norm([0.7 * (h(j, 3) - 0.5), 0.7 * (h(j, 4) - 0.5), 1]), x = sq([Math.cos(a * 2), Math.sin(a * 2), 0], n); b.block(`p${j}`, old, [Math.cos(a) * r, Math.sin(a) * r, 3 + 5 * h(j, 5) * (1 - r / 26)], mul(x, 7 + 4 * h(j, 6)), mul(cross(n, x), 5 + 3 * h(j, 7)), mul(n, 2.2), -0.1); }
+  for (let j = 0; j < 6; j++) { const a = h(j, 8) * 6.28, r = 4 + 17 * h(j, 9), w = h(j, 10) * 6.28; one(q, `b${j}`, (['long', 'rib', 'shin', 'blade', 'jaw', 'thigh'] as const)[(j + i) % 6], [Math.cos(a) * r, Math.sin(a) * r, 9 - 0.2 * r], norm([Math.cos(w), Math.sin(w), 0.35 * (h(j, 11) - 0.4)]), UP, 0.8, j % 3); }
+  floored(b);
+  return finish(b, 'front', 120, 90, 60, 55, null);
+}
+
 // --- ITS TWO SMALL KINDS ---
 export const SMALL_VIEWS = ['front', 'back', 'frontL', 'backL'] as const;
 const SMALL_C = { w: 150, h: 130, ax: 75, ay: 85 };

@@ -2810,7 +2810,9 @@ func _die() -> void:
 		mgr.sfx.play(VOICE[kind] + "_death", -1.0 if champion else -4.0)
 	elif VOICE.has(kind):
 		# (THE FOURTEENTH BATCH: the others of a family die with the plain sound of one with no voice, ENEMY_KEEP)
-		mgr.sfx.play("monster_die", -3.1)
+		if art == null or art.get("who") == null:
+			# (the giant Amalgamation's small ones only by their bones)
+			mgr.sfx.play("monster_die", -3.1)
 	elif boss:
 		mgr.sfx.play("boss_roar")
 	else:

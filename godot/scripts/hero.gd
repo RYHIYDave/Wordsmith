@@ -2665,6 +2665,7 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 				# (a boss's mark: his blow, and its roll as it was rolled when it was laid)
 				lb["bo"] = true
 				lb["roll_k"] = float(peril_by.get("roll_k", 1.0))
+				lb["mark"] = str(peril_by.get("mark", ""))
 			blow_log.append(lb)
 
 

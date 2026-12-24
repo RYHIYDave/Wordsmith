@@ -8,6 +8,8 @@ python3 - "$OUT" <<'P'
 import glob,json,sys
 R=[json.loads(l[9:]) for f in glob.glob(sys.argv[1]+'/deadly_*.log') for l in open(f,errors='replace') if l.startswith('AMDEADLY {')]
 for e in [l for f in glob.glob(sys.argv[1]+'/deadly_*.log') for l in open(f,errors='replace') if 'SCRIPT ERROR' in l][:3]: print(e.strip())
+# (how many times he used it and struck with it: blows of one move within 3.5 s of each other are one use)
+uses=lambda T: sum(1 for i,t in enumerate(T) if i==0 or t-T[i-1]>3.5)
 for h in ('middling','never','far'):
     r=[x for x in R if x['hand']==h]; b=[y for x in r for y in x['blows']]
     if not r: continue
@@ -16,7 +18,7 @@ for h in ('middling','never','far'):
     u={}
     for x in r:
         for m,n in x.get('used',{}).items(): u[m]=u.get(m,0)+n
-    for m in sorted(set(u)|{y[0] for y in b}): q=[y[1] for y in b if y[0]==m]; print(f"   {m}: used {u.get(m,0)}, hit {len(q)}"+(f", average {100*sum(q)/len(q):.0f}%, biggest {100*max(q):.0f}%" if q else ''))
+    for m in sorted(set(u)|{y[0] for y in b}): q=[y[1] for y in b if y[0]==m]; k=sum(uses([c[3] for c in x["blows"] if c[0]==m]) for x in r); print(f"   {m}: used {u.get(m,0)}, of them {k} struck, {len(q)} blows"+(f", average {100*sum(q)/len(q):.0f}%, biggest {100*max(q):.0f}%" if q else ''))
 for k in ('warned','stood'):
     d={}
     for x in R:

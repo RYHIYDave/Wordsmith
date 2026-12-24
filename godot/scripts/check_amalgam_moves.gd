@@ -239,7 +239,7 @@ func run(main, hero, d: String) -> void:
 	_line(im.get_pixel(0, 0).a == 0.0 and im.get_used_rect().size.x > 100, "a copy of its picture has its colours, and nothing round it")
 	boss.burn_t = 0.0
 	_line(crown >= 40.0, "its hands at their highest %.0f dots down the screen (its name and its life take 40)" % crown)
-	_line(most > 0 and most < 110000000, "its pictures hold %.1f MB" % (most / 1e6))
+	_line(most > 0 and most < 90000000, "its pictures hold %.1f MB" % (most / 1e6))
 	if does.call("die"):
 		_stand(HOME, HOME + Vector2(1, 0) * 3.6)
 		await _for(0.5)
