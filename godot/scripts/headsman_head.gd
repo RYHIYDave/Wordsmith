@@ -119,7 +119,7 @@ func step(m, dt: float, hero) -> void:
 				to = boss.h2._floor_near(boss, hero.world + _off.normalized() * 2.4)
 				secs = 0.34
 				_be("flung")
-				snap = 1.9
+				snap = 3.0
 		"flies":
 			m.world += to * 13.0 * dt
 			up = maxf(4.0, up)

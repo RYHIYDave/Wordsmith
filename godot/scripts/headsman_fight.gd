@@ -30,7 +30,7 @@ const STROKE := {"long": 1.2, "lock": 0.44, "blow": 0.76, "done": 0.97, "reach":
 const STROKE_D := {"long": 1.0, "lock": 0.5, "blow": 0.74, "done": 0.86, "reach": 2.35, "half": 0.6, "through": 0.7, "dmg": 0.26, "edge": 1.9}
 const KICK := {"long": 0.8, "at": 0.4, "off": 1.5, "every": 20.0, "run": 7.4, "most": 1.7}
 const HEADS := {"n": 4, "live": 8.0}
-const LEAP := {"up": 0.6, "run": 0.95, "pace": 7.6, "lock": 0.42, "slam": 0.66, "long": 1.45, "fwd": 3.05, "reach": 1.45, "half": 1.85, "wide": 2.1, "dmg": 0.45, "lead": 0.5, "stuck": 2.0, "every": 15.0}
+const LEAP := {"up": 0.6, "run": 0.95, "pace": 7.6, "lock": 0.46, "slam": 0.66, "long": 1.45, "fwd": 3.05, "reach": 1.45, "half": 1.85, "wide": 2.1, "dmg": 0.45, "lead": 0.5, "stuck": 2.0, "every": 15.0}
 const HONE := {"full": 5.0, "most": 8.0, "back": 0.6}
 const AXE := {"cast": 0.53, "round": 2.4, "reach": 0.55, "r": 0.95, "dmg": 0.5, "every": 17.0, "chase": 5.0, "claw": 0.24, "clawAt": 0.44, "clawReach": 1.9, "clawEvery": 0.95, "fetch": 6.5}
 const NECK := {"long": 1.55, "lock": 0.78, "from": 1.0, "to": 1.24, "dmg": 0.52, "far": 10.0, "every": 15.0}
@@ -44,8 +44,8 @@ const DASH_EVERY := 13.0
 const WALL_UP := 45.0     # how high the battlements before the yard are, game pixels
 const DECK_UP := 20.0     # his scaffold's boards
 ## (borrowed sounds, each behind a name of its own: [file, decibels])
-const SOUNDS := {"stroke": ["atkSteel", -4.0], "break": ["shatter", -7.0], "wood": ["break_wood", -2.0], "kick": ["break_wood", -9.0], "bite": ["atkBite", -10.0],
-	"bitten": ["break_bone", -8.0], "up": ["lunge", -8.0], "leap": ["gust", -7.0], "land": ["explode", -5.0], "hone": ["headsman_hone", -7.0], "white": ["notch", -6.0], "cast": ["whirl", -5.0], 
+const SOUNDS := {"stroke": ["atkSteel", -7.5], "break": ["shatter", -7.0], "wood": ["break_wood", -2.0], "kick": ["break_wood", -9.0], "bite": ["atkBite", -10.0],
+	"bitten": ["break_bone", -8.0], "up": ["lunge", -10.0], "leap": ["gust", -7.0], "land": ["explode", -5.0], "hone": ["headsman_hone", -9.5], "white": ["notch", -6.0], "cast": ["whirl", -5.0], 
 	"catch": ["atkShield", -8.0], "miss": ["punchWhoosh", -6.0], "stuck": ["atkShield", -4.0], "claw": ["punchWhoosh", -8.0], "neck": ["gust", -3.0], "gallows": ["slab_quake", 0.0], "end": ["monster_die", -4.0]}
 
 var fx = null
@@ -689,8 +689,8 @@ func _on_leap(m, _dt: float, t: float, at: Callable, hero) -> void:
 	# (the line goes with the hero for the first of it, then lies still)
 	if t < LEAP["lock"]:
 		s = _spot(m, hero)
-		if (s[0] as Vector2).distance_to(act["spot"][0]) < 0.9:
-			act["spot"] = [(act["spot"][0] as Vector2).lerp(s[0], 0.25), ((act["spot"][1] as Vector2).lerp(s[1], 0.25)).normalized()]
+		if (s[0] as Vector2).distance_to(act["spot"][0]) < 2.0:
+			act["spot"] = [(act["spot"][0] as Vector2).lerp(s[0], 0.34), ((act["spot"][1] as Vector2).lerp(s[1], 0.25)).normalized()]
 		fx.line_move(act["spot"][0], act["spot"][1])
 		s = act["spot"]
 	var land: Vector2 = s[0] - (s[1] as Vector2) * float(LEAP["fwd"])
@@ -767,6 +767,9 @@ func _axe_hits(m, hero) -> void:
 		fx.axe["cut"] = _clock
 		_strike(m, hero, "axe", AXE["dmg"], "axe")
 	fx.axe["home"] = m.world + m.face * 0.6
+	# (it goes with him till a quarter of a second before it is there)
+	if float(fx.axe["t"]) < float(AXE["round"]) * 0.8 or not fx.axe.has("by"):
+		fx.axe["by"] = hero.world
 
 
 func _on_chase(m, dt: float, t: float, _at: Callable, hero) -> void:

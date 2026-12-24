@@ -282,7 +282,10 @@ func _round(t: float) -> Vector2:
 	d /= pow(pow(absf(d.x), 3.4) + pow(absf(d.y), 3.4), 1.0 / 3.4)
 	var p: Vector2 = axe["c"] + Vector2(d.x * float(axe["rx"]), d.y * float(axe["ry"]))
 	p = (axe["from"] as Vector2).lerp(p, smoothstep(0.0, 0.16, u))
-	return p.lerp(axe["home"], smoothstep(0.78, 1.0, u))
+	# (and home by way of the hero: headsman_fight.gd `by`)
+	var k := smoothstep(0.74, 1.0, u)
+	p = p.lerp(axe["home"], k)
+	return p.lerp(axe["by"], minf(1.0, 4.4 * k * (1.0 - k))) if axe.has("by") else p
 
 
 func axe_past() -> void:
