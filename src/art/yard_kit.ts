@@ -12,9 +12,10 @@ export const SNOW = 0, STONE = 1, WOOD = 2, IRON = 3, EARTH = 4, CLOTH = 5, FIR 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 /** How far the grounds are moved: tile (0, 0) of the town is tile (O, O) here. */
-export const O = 26, REACH = 78;
+export const O = 26;
+export let REACH = 78;
 /** A step darker and cooler: what is far from the fires. */
-const dim = (c: RGB, k = 0.78): RGB => [c[0] * k * 0.92 + 3, c[1] * k * 0.98 + 4, c[2] * k * 1.04 + 7].map((v) => Math.round(mn(255, v))) as RGB;
+export const dim = (c: RGB, k = 0.78): RGB => [c[0] * k * 0.92 + 3, c[1] * k * 0.98 + 4, c[2] * k * 1.04 + 7].map((v) => Math.round(mn(255, v))) as RGB;
 const all = (t: RGB[], k?: number): RGB[] => t.map((c) => dim(c, k));
 export const STUFFS: Stuff[] = [];
 STUFFS[SNOW] = { warm: true, tones: all([[20, 22, 54], [26, 31, 70], [34, 42, 88], [44, 56, 108], [57, 72, 128], [74, 93, 150], [95, 118, 172], [126, 150, 194], [172, 192, 220]]) };
@@ -42,20 +43,22 @@ export function day(c: RGB, i: number, m: number): RGB {
 export type Path = { p: [number, number][]; wide: number; ruts?: boolean; steps?: number };
 export type Bank = { x0: number; y0: number; x1: number; y1: number; r?: number; h?: number };
 /** `h`: how high the ground is at a place, before any snow is heaped; `paths`: trodden; `banks`: walls that snow is heaped against; `gone`: beyond the outer wall. */
-export type Land = { h: (x: number, y: number) => number; paths: Path[]; banks: Bank[]; paved: (x: number, y: number) => number };
+export type Land = { h: (x: number, y: number) => number; paths: Path[]; banks: Bank[]; paved: (x: number, y: number) => number;
+  /** A town that is not in the snow: its own stuffs in these places, what lies on its ground, how far the picture reaches (tiles), how high it goes. */
+  stuffs?: Stuff[]; lie?: (x: number, y: number) => number; reach?: number; top?: number; deep?: number; day?: typeof day };
 let land: Land;
 const eased = new Map<Land, Land>();
 /** (its paths go round corners as feet and wheels do: every corner cut, twice) */
 export const useLand = (l: Land): void => {
   if (!eased.has(l)) eased.set(l, { ...l, paths: l.paths.map((p) => { let q = p.p; for (let n = 0; n < 2; n++) q = [q[0], ...q.slice(0, -1).flatMap(([ax, ay], i): [number, number][] => { const [bx, by] = q[i + 1]; return [[ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25], [ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]]; }), q[q.length - 1]]; return { ...p, p: q }; }) });
-  land = eased.get(l)!;
+  land = eased.get(l)!; REACH = l.reach ?? 78;
 };
 const outOf = (x: number, y: number, b: Bank): number => Math.hypot(mx(0, b.x0 - x, x - b.x1), mx(0, b.y0 - y, y - b.y1));
 /** How near a path is and how far along it: [from its middle, along, to its left]. */
 const NP = [9, 0, 0];
 const boxes = new Map<Path, number[]>();
 const boxOf = (p: Path): number[] => { let b = boxes.get(p); if (!b) boxes.set(p, (b = [mn(...p.p.map((q) => q[0])), mn(...p.p.map((q) => q[1])), mx(...p.p.map((q) => q[0])), mx(...p.p.map((q) => q[1]))])); return b; };
-function onPath(p: Path, x0: number, y0: number): number[] {
+export function onPath(p: Path, x0: number, y0: number): number[] {
   // (nobody walks a straight line)
   const x = x0 + (noise(x0 * 0.55, y0 * 0.55, 105) - 0.5) * 1.1, y = y0 + (noise(x0 * 0.55 + 7, y0 * 0.55, 106) - 0.5) * 1.1;
   let l = 0; NP[0] = 99;
@@ -70,11 +73,12 @@ function onPath(p: Path, x0: number, y0: number): number[] {
 }
 /** Snow heaped against walls and blown about, in broad low waves with an edge; less on a path. */
 /** (reckoned once for each twelfth of a tile, and even between: it is asked for at every step of every line) */
-const FINE = 12, SPAN = REACH * FINE;
+const FINE = 12;
+let SPAN = 0;
 let sheet: Float32Array | null = null, sheetOf: Land | null = null;
 const knot = (i: number, j: number): number => { const k = j * SPAN + i; let v = sheet![k]; if (v !== v) sheet![k] = v = heaped(i / FINE - O, j / FINE - O); return v; };
 export function groundAt(x: number, y: number): number {
-  if (sheetOf !== land) (sheet = new Float32Array(SPAN * SPAN).fill(NaN)), (sheetOf = land);
+  if (sheetOf !== land) (SPAN = REACH * FINE), (sheet = new Float32Array(SPAN * SPAN).fill(NaN)), (sheetOf = land);
   const u = mn(SPAN - 2, mx(0, (x + O) * FINE)), v = mn(SPAN - 2, mx(0, (y + O) * FINE)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
   return (knot(i, j) * (1 - a) + knot(i + 1, j) * a) * (1 - b) + (knot(i, j + 1) * (1 - a) + knot(i + 1, j + 1) * a) * b;
 }
@@ -88,6 +92,7 @@ function heaped(x: number, y: number): number {
 const paving = (x: number, y: number): number => { const j = Math.floor(y * 1.4), o = (h2(j, 3, 5) * 2) % 1, i = Math.floor(x * 1.1 + o), u = x * 1.1 + o - i, v = y * 1.4 - j; return mn(u / 1.1, (1 - u) / 1.1, v / 1.4, (1 - v) / 1.4) < 0.03 ? -1.1 : (h2(i, j, 8) - 0.5) * 0.7; };
 /** What lies on it at a place: sets the stuff, gives how much lighter or darker. */
 function lie(x: number, y: number): number {
+  if (land.lie) return land.lie(x, y);
   let v = 0.15 + (noise(x * 0.42 + y * 0.12, y * 0.5, 73) > 0.6 ? 0.55 : 0) - (noise(x * 0.5, y * 0.42 - x * 0.1, 74) > 0.7 ? 0.7 : 0);
   // (long low ripples the wind has cut, a line of light at each)
   const w = (x * 0.55 + y * 0.9 + noise(x * 0.7, y * 0.7, 75) * 1.6) * 0.8, f = w - Math.floor(w);
@@ -132,7 +137,7 @@ export const at = (X: number, Y: number, z?: number) => { const g = z ?? land.h(
   const T = (q: F3): F3 => (x, y, c) => q(x - X - O, y - Y - O, c - g), ry = o.ry ?? r;
   A.add({ f: T(f), m: typeof m === 'number' ? m : T(m), v: o.v && T(o.v), clear: o.clear, ghost: o.ghost, lampSafe: o.safe, box: [X + O - r, Y + O - ry, g + (o.z0 ?? -0.6), X + O + r, Y + O + ry, g + z1] });
 }; };
-const glow = (tone: number): number => { S.m = GLOW; S.glow = tone; return 0; };
+export const glow = (tone: number): number => { S.m = GLOW; S.glow = tone; return 0; };
 export const lamp = (x: number, y: number, z: number, r: number, k: number, fall = 1.6): void => A.lamp(x + O, y + O, z, r, k, { fall, dark: true });
 /** Told to Godot: what moves out there. */
 export type Alive = { smoke: number[][]; lanterns: number[][]; fires: number[][] };
@@ -194,7 +199,7 @@ export function well(X: number, Y: number): void {
   put((a, b, z) => mx(Math.hypot(a - 0.08, b - 0.1 + 0.02 * Math.sin(z * 22)) - 0.035, z - 1.3, 0.3 - z), ICE, 0.3, 1.35, { v: () => 0.8 });
   put((a, b, z) => mx(ab(Math.hypot(a - 0.42, b - 0.5) - 0.11 - (z - 0.62) * 0.12) - 0.03, 0.62 - z, z - 0.9), WOOD, 0.8, 0.95);
 }
-const wheelF = (u: number, w: number, z: number, r: number): number => { const q = Math.hypot(u, z), a = Math.atan2(z, u); return mx(mn(ab(q - r + 0.05) - 0.05, q - 0.09, mx(ab(Math.sin(a * 4)) * q * 0.36 - 0.03, q - r)), ab(w) - 0.05); };
+export const wheelF = (u: number, w: number, z: number, r: number): number => { const q = Math.hypot(u, z), a = Math.atan2(z, u); return mx(mn(ab(q - r + 0.05) - 0.05, q - 0.09, mx(ab(Math.sin(a * 4)) * q * 0.36 - 0.03, q - r)), ab(w) - 0.05); };
 /** A cart left standing, tipped back on its tail, its two shafts up in the air, snow in its box. */
 export function cart(X: number, Y: number): void {
   const t = -0.42, c = Math.cos(t), s = Math.sin(t), put = at(X, Y), T = (f: F3): F3 => (a, b, z) => f(a * c + (z - 0.5) * s, b, -a * s + (z - 0.5) * c);
@@ -285,14 +290,15 @@ const SKIN: Skin = {
     else if (m === ICE) S.gloss = 1.2;
   },
   // (beyond the outer wall the rock goes down into the dark, in flat bands; below that is the valley's own picture)
-  foot: (_k, x, y, z) => { const e = z + 3.9 + 1.1 * noise((x - y) * 0.5, 3, 6); return e > 1.6 ? 9 : e > 0.8 ? 2 : e > 0 ? 1 : -1; },
+  foot: (_k, x, y, z) => { const e = z + (land.deep ?? 3.9) + 1.1 * noise((x - y) * 0.5, 3, 6); return e > 1.6 ? 9 : e > 0.8 ? 2 : e > 0 ? 1 : -1; },
   ripple: () => 0, sky: () => 3,
 };
 /** Laid: the ground first, then what `stand` puts on it. `hall`: the town itself, seen by the moon only: [x0, y0, z0, x1, y1, z1]. */
 export function layGrounds(L: Land, hall: number[][], stand: () => void, moon: [number, number] = [-0.62, 1.15]): Alive {
   useLand(L); alive = { smoke: [], lanterns: [], fires: [] };
-  A.setLight(moon[0], moon[1], 9.5, -30, 9);
-  A.colours(STUFFS, TORCH, day);
+  const TOP = L.top ?? 9.5;
+  A.setLight(moon[0], moon[1], TOP, -30, TOP - 0.5);
+  A.colours(L.stuffs ?? STUFFS, TORCH, L.day ?? day);
   const n = REACH - 12, z = new Array(n * n).fill(0);
   A.begin({ w: n, h: n, tiles: z, cut: z, height: z, stair: z } as unknown as Layout, SKIN, 2);
   A.add({ f: (x, y, c) => (c > 1.4 ? c - 1.2 : (c - groundAt(x - O, y - O)) * 0.72), m: SNOW, v: (x, y) => lie(x - O, y - O), box: [1, 1, -9, REACH - 1, REACH - 1, 1.2] });
