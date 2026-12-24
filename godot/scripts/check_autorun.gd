@@ -117,7 +117,8 @@ func _reach_of(was: float) -> float:
 
 
 func _holds() -> bool:
-	return true
+	# (the six new heroes' holds want something first, favour or six shots: a hand that never lets go of the hold never taps)
+	return not h.cls in ["necromancer", "assassin", "gladiator", "cleric", "spellslinger", "cannoneer"] or Engine.get_process_frames() % 120 < 24
 
 
 ## (WS_AUTORUN_REAL=1: his life goes down as it does in play, he drinks a flask below two fifths of it, and if he falls the floor is over)
