@@ -2691,7 +2691,7 @@ static func _ws_wild(q: Vector2, p: Dictionary) -> bool:
 		var v := Vector2(b["x"], b["y"]) - A
 		var L := maxf(0.0001, v.length())
 		var u := (q - A).dot(v) / (L * L)
-		if u >= 0.0 and u <= 1.0 and absf((-(q.x - A.x) * v.y + (q.y - A.y) * v.x) / L) <= float(W["arc"]["half"]) + PAD:
+		if u >= 0.0 and u <= 1.0 and absf((-(q.x - A.x) * v.y + (q.y - A.y) * v.x) / L) <= (float(WSB.AR.WILD["way"]) if WSB.AR.on() else float(W["arc"]["half"])) + PAD:
 			return true
 	return false
 

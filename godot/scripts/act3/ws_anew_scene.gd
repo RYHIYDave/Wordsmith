@@ -14,8 +14,8 @@ uniform vec2 lamp = vec2(0.0);
 uniform vec4 key = vec4(1.0, 0.56, 0.22, 0.0);
 uniform vec2 lamp2 = vec2(0.0);
 uniform vec4 key2 = vec4(0.0);
-uniform vec4 cold = vec4(0.42, 0.52, 0.86, 0.55);
-uniform float far = 120.0;
+uniform vec4 cold = vec4(0.44, 0.55, 0.95, 0.66);
+uniform float far = 165.0;
 void fragment() {
 	if (cut_off(world)) {
 		discard;
@@ -26,13 +26,13 @@ void fragment() {
 		float lum = dot(c.rgb, vec3(0.3, 0.5, 0.2));
 		float side = lamp.x >= world.x ? -px.x : px.x;
 		if (texture(TEXTURE, UV + vec2(side, 0.0)).r < 0.002 || texture(TEXTURE, UV - vec2(0.0, px.y)).r < 0.002) c.rgb = mix(c.rgb, cold.rgb, cold.a);
-		c.rgb = c.rgb * 1.16 + vec3(0.012, 0.012, 0.03);
+		c.rgb = c.rgb * 1.38 + vec3(0.025, 0.022, 0.05) * step(0.04, lum + 0.03);
 		for (int i = 0; i < 2; i++) {
 			vec4 k = i == 0 ? key : key2;
 			vec2 d = (i == 0 ? lamp : lamp2) - world;
 			float l = floor(clamp(1.2 - length(d) / far, 0.0, 1.0) * 5.0 + 0.5) / 5.0 * k.a;
 			if (l < 0.01) continue;
-			c.rgb += k.rgb * l * (0.05 + 0.85 * lum);
+			c.rgb += k.rgb * l * (0.09 + 1.0 * lum);
 			bool e = abs(d.x) > abs(d.y) * 0.6 && texture(TEXTURE, UV + vec2(sign(d.x) * px.x, 0.0)).r < 0.002 || abs(d.y) > abs(d.x) * 0.6 && texture(TEXTURE, UV + vec2(0.0, sign(d.y) * px.y)).r < 0.002;
 			if (e) c.rgb = mix(c.rgb, k.rgb * 1.05 + 0.1, min(0.92, l * 1.7));
 		}

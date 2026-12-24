@@ -963,7 +963,7 @@ static func _wild_way(L: Array, way: PackedVector2Array, from: float, i: int) ->
 	var up := PackedFloat32Array()
 	for k in way.size():
 		up.append(0.22 * _h(i, 6.0) + 0.012 * k)
-	L.append([way, Sail.lit(way, from, 420.0), from, 0.55 + 0.75 * _h(i, 2.0) * _h(i, 9.0) + 0.1, 0.9 if _h(i, 4.0) > 0.5 else -0.9, i * 1.7, up])
+	L.append([way, Sail.lit(way, from, 420.0), from, 0.62 + 0.6 * _h(i, 2.0), 0.9 if _h(i, 4.0) > 0.5 else -0.9, i * 1.7, up])
 
 
 static func void_(_x) -> void:

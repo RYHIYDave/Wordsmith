@@ -24,8 +24,8 @@ const STONES := {"aimed": 6, "lead": 0.68, "near": 1.9}
 ## The storm's ball: pushed off from his hand, harmless so long; how fast; each strike shown so long before it falls, as far round; how often; how near him it takes him for the nearer.
 const BALL := {"from": 1.7, "calm": 0.9, "pace": 2.15, "mark": 0.42, "zap": 0.95, "every": 0.85, "near": 2.0}
 const THORN := 1.05
-## Wildfire: how near a spot catches him as it lights, and how near the whole web as it goes up.
-const WILD := {"spot": 0.85, "whole": 1.3}
+## Wildfire: how near a spot catches him as it lights, how near the whole of it as it goes up, and how near the ways between its places then.
+const WILD := {"spot": 0.85, "whole": 1.3, "way": 0.75}
 ## So much harder than today everything of his strikes (his heaviest single blow about a third of a hero).
 const HARM := 1.15
 ## So long his ice lies: long enough for the boar to come over it.

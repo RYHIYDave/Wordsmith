@@ -509,6 +509,8 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 				hero.kick(7.0)
 				_snd(P, "wsn_wildfire_whole", "explode", 1.0)
 				var near := spots.any(func(s): return h.distance_to(Vector2(s["x"], s["y"])) <= (float(AR.WILD["whole"]) if AR.on() else float(W["boom"]["reach"])))
+				if AR.on() and not near:
+					near = lay.get("links", []).any(func(l): return Geometry2D.get_closest_point_to_segment(h, Vector2(spots[int(l[0])]["x"], spots[int(l[0])]["y"]), Vector2(spots[int(l[1])]["x"], spots[int(l[1])]["y"])).distance_to(h) <= float(AR.WILD["way"]))
 				if near:
 					_hurt(P, p, float(W["boom"]["dmg"]), h)
 		"frostbite":

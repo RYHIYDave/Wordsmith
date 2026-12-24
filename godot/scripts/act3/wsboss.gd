@@ -881,6 +881,15 @@ func meld_begins(m, id: String, fx: float, fy: float, hero) -> void:
 				for b in range(a + 1, sp.size()):
 					if Vector2(sp[a]["x"], sp[a]["y"]).distance_to(Vector2(sp[b]["x"], sp[b]["y"])) <= float(TU2("wildfire")["link"]):
 						links.append([a, b])
+			if AR.on():
+				# (one fire: every place it breaks out is tied to the nearest that burns already)
+				links = []
+				for b in range(1, sp.size()):
+					var near := 0
+					for a in b:
+						if Vector2(sp[a]["x"], sp[a]["y"]).distance_to(Vector2(sp[b]["x"], sp[b]["y"])) < Vector2(sp[near]["x"], sp[near]["y"]).distance_to(Vector2(sp[b]["x"], sp[b]["y"])):
+							near = a
+					links.append([near, b])
 			lay["links"] = links
 	var mq := _named(m, id, {"fx": fx, "fy": fy, "dur": float(M["end"]), "dmg": roll, "el": el, "lay": lay})
 	if id == "thunder":
