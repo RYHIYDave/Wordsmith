@@ -28,8 +28,10 @@ import { CITY, layHouse } from '../src/art/quiet_house';
 import * as MASQUE from '../src/art/masque_anew';
 import { MIST as MASQUE_MIST } from '../src/art/masque_kit';
 import * as LAST from '../src/art/last_hall';
+import * as GALLERY from '../src/art/gallery_anew';
+import { MIST as GALLERY_MIST } from '../src/art/gallery_kit';
 
-export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
+export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | GALLERY.Mover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
   deep2?: Deep; mist2?: number;
   /** The widest the sheet of what stands may be (4096 if not told). */
@@ -143,6 +145,11 @@ export const PLACES: Record<string, Place> = {
     lay: (name) => layMillrace(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor13_things.json'), read('godot/assets/floor13/monsters.json').monsters.map((m: any) => [m.x, m.y])),
     // (no sky is ever seen; only the clouds, whose shade runs over the fields)
     sky: { pictures: [['far', 8, 8, () => 1], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]], tones: () => ({ night: [[0, 0, 0], [60, 56, 90]], day: [[0, 0, 0], [60, 56, 90]] }), more: { moon: [0, 0], skies: 0 } },
+  },
+  // (floor 18, the Glass Gallery, by snow light: godot/scripts/gallery_anew.gd; what stands on it by name, tools/floor18_things.ts)
+  gallery: {
+    out: 'godot/assets/gallery_anew', layings: ['floor18'], deep: GALLERY.ROOFS, mist: GALLERY_MIST,
+    lay: () => GALLERY.layGallery(read('godot/assets/floor18/layout.json') as Layout, read('tools/floor18_things.json'), read('godot/assets/floor18/land.json').gallery),
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */

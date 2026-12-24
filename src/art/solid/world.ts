@@ -121,6 +121,8 @@ export type Skin = {
   rough?: (i: number, j: number, x: number, y: number, z: number, top: boolean) => number;
   /** Where the floor is so polished that whoever walks there is seen in it (godot). */
   mirrors?: (x: number, y: number) => boolean;
+  /** Polished stone gives back only what is at least this bright (a tone; all of it if not told): no loose lines of dim things on the floor. */
+  mirrorFrom?: number;
   /** Rings on the water. */
   ripple: (x: number, y: number) => number;
   /** An open place: the light falls everywhere nothing stands in its way (no openings, no shafts in the air); the sky's tone in its water. */
@@ -778,7 +780,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   if (seen) {
     // (what is seen in the stone keeps its colour, a little darker, where it is brighter than the stone is by itself)
     const t0 = (seen - 1) % 9, t = t0 * mir - 0.2;
-    if (t > v - 0.6) return pack2(seen - t0, t, sx, sy);
+    if (t > v - 0.6 && t0 >= (skin.mirrorFrom ?? 0)) return pack2(seen - t0, t, sx, sy);
   }
   return pack(S.m, w, mx(0, v), sx, sy);
 }

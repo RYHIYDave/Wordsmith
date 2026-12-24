@@ -189,3 +189,19 @@ a thing's own `v`; `heights`, `film` and a mover's `again` (tools/solid_places.t
 - **Clouds without a sky:** an entry's `sky` with a small blank `far`; hide `_deep[0]` in `lay`.
 - **Large ground needs no wall:** `high` gives 0 (`tall`) where nothing stands and corn or a bank elsewhere; every tile no screen ever shows is taken out of the map first.
 - **A figure's shadow on a standing thing:** the thing's own pieces drawn once more with a material that keeps only the dots inside an outline, some tones down (`SHADE`).
+
+## Added with floor 18 (the Glass Gallery: src/art/gallery_kit.ts the pieces, gallery_anew.ts the floor, godot/scripts/gallery_anew.gd)
+
+- **A window in a wall that throws its own picture:** `add({ clear: true })` is glass, the light goes through it; `carve(f, box, true)` a way for the light alone; `dayFrom` in the
+  kit lays the window's picture on the floor. `setWall(i, j, h, tall)`: a wall tile as high as you like. (From floor 15, on the joined tool.)
+- **Light from behind, toward the eye** (`setLight(1.02, 0.76, ...)`; `FALL` in Godot the same numbers): every window lies whole on the floor before its wall. No wall face is lit then:
+  what stands needs a light top edge (`edge`) and a paler stuff than the wall behind it. A cold `lamp` with no flame before each window keeps the wall round it soft.
+- **Everything built keeps today's size against the hero** (docs/audit/2026-12-23/scale/THE_SCALE.md): panes 0.29 wide, two or three narrow windows side by side for one wide one. The LIGHT
+  they throw may have wider bars than the panes (`comes(..., pane)`): bars as fine as the panes turn its patch into a brick wall.
+- **`mirrorFrom`** (Skin): polished stone gives back only what is at least so bright; else the thin edges of things lie on the floor as loose lines.
+- **Snow, its shadows, light that goes out: all in the ground's shader**, by the place of a dot on the floor; no draw call, nothing baked twice. The rows of `rows` in the head say which dots are panes.
+- **In a fragment shader COLOR already holds the picture's colour:** multiply by it and a sheet of numbers goes black. Give a tint as a uniform.
+- **A figure in a mirror** is one sprite cut to the glass by its own shader (IN_GLASS). As the eye stands, one who is `d` from the glass is seen `d` further along the wall and 32 dots higher for each tile.
+- **`kerb: true` and `setWall(i, j, 0.42, false)`**: a low parapet where something on the far side of a near wall must be seen (the skylights).
+- **What lies beyond by day must stay blue:** white roofs take the light from the windows; dark ones make it night. Look at the deep alone first.
+- **Do not bake while the game runs:** it reads the file half written, and a floor is missing.
