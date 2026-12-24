@@ -223,10 +223,32 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
   S.m = LAWN;
   const big = n1 + (n2 - 0.5) * 0.22;
   S.v = -0.55 + (big > 0.6 ? 0.5 : big > 0.4 ? 0 : -0.5);
-  if (hall < 1.25) S.v = -0.42 + (big > 0.58 ? 0.42 : big > 0.42 ? 0 : -0.42);
+  // (her lawn: short and pale where she walks, long, dark and wild toward its rim, with seed heads and nettles in it)
+  const rim = hall < 1.9 && open && py < 45 ? smooth(0.86, 1.02, hall + (n2 - 0.5) * 0.3 + (n1 - 0.5) * 0.3) * smooth(1.9, 1.5, hall) : 0;
+  if (hall < 1.25) S.v = -0.38 + (big > 0.58 ? 0.42 : big > 0.42 ? 0 : -0.42);
+  if (rim > 0.5) {
+    S.v = -1.2;
+    // (great tufts, each of eight blades that part from one root, their tips over; dark at the root, pale at the tip; one in nine is nettle, one in twelve in seed)
+    for (let row = 1; row >= 0; row--) {
+      const gy = Math.floor(Y / 13) + row, gx = Math.floor((X + (gy & 1) * 14) / 28), q = h2(gx, gy, 62);
+      // (they stand in drifts, with short dark grass between)
+      const cx = gx * 28 - (gy & 1) * 14 + 14, cy = gy * 13, drift = noise((cx / 32 + cy / 16) * 0.3, (cy / 16 - cx / 32) * 0.3, 67);
+      if (q < (drift > 0.6 ? 0.25 : drift > 0.47 ? 0.72 : 0.95)) continue;
+      const u = X + (gy & 1) * 14 - gx * 28 - 9 - 10 * h2(gx, gy, 63), v = gy * 13 + 8 * h2(gx, gy, 64) - Y, tall = 9 + 13 * Math.pow(h2(gx, gy, 65), 1.4) + (drift > 0.6 ? 2 : -2);
+      if (v < 0 || v > tall) continue;
+      for (let k = 0; k < 8; k++) {
+        const t = (k - 3.5) / 3.5, high = tall * (1 - 0.45 * t * t) * (0.75 + 0.25 * h2(gx * 8 + k, gy, 66)), e = u - t * 2.5 - t * 9 * Math.pow(v / tall, 1.7);
+        if (v < high && ab(e) < (v < high * 0.6 ? 1.25 : 0.8)) {
+          if (q > 0.965 && v > high - 3) { S.m = WHITE; S.v = -1.2; } else { if (q > 0.86 && q < 0.93) S.m = NETTLE; S.v = v < 3 ? -1.7 : v > high * 0.62 ? (q > 0.86 ? -0.1 : 0.4) : (k & 1) ? -0.4 : -0.85; }
+          return;
+        }
+      }
+    }
+    return;
+  }
   if (open && g < 0.14) S.v -= 0.4;
-  const cx = Math.floor(X / 20), cy = Math.floor(Y / 13), q = h2(cx, cy, 21), rim = ab(big - 0.6) < 0.05 || ab(big - 0.4) < 0.05;
-  if (q > 1 - (hall < 0.95 ? 0.03 : 0.05 + 0.3 * wild * (rim ? 1.6 : 0.6))) {
+  const cx = Math.floor(X / 20), cy = Math.floor(Y / 13), q = h2(cx, cy, 21), meet = ab(big - 0.6) < 0.05 || ab(big - 0.4) < 0.05;
+  if (q > 1 - (hall < 0.95 ? 0.03 : 0.05 + 0.3 * wild * (meet ? 1.6 : 0.6))) {
     const a = X - cx * 20 - 1 - 12 * h2(cx, cy, 22), b = Y - cy * 13 - 7 - 5 * h2(cx, cy, 24);
     for (let k = 0; k < 4; k++) { const e = a - (k - 1.5) * 2 - (k - 1.5) * -b * 0.36, tall = 5 + 3 * h2(cx + k, cy, 23); if (b <= 0 && b > -tall && ab(e) < 1) { S.v += k < 2 ? 1.0 : 0.45; return; } }
     if (b > -2 && b < 2 && a > 0 && a < 8) S.v -= 0.9;

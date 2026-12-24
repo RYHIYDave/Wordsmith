@@ -409,19 +409,23 @@ func _go_up() -> void:
 	var h: Vector2 = hero.world
 	# (which way round: to the side the hill has room on)
 	var side := Vector2(6.5, -3.0) if h.x < 46.0 else Vector2(-6.5, -3.0)
+	# (they go as wild swans go: one before, the others behind it in two long lines)
+	var legs := [(h - c).normalized(), side.normalized(), Vector2(0, -1)]
 	for i in 11:
 		var b: Dictionary = _birds[i]
-		var off: Vector2 = (b["at"] - c) * 0.55 + Vector2(cos(i * 2.4), sin(i * 2.4)) * 0.5
+		var rank := float((i + 1) / 2)
+		var hand := 1.0 if i % 2 == 0 else -1.0
+		var off: Array = legs.map(func(d: Vector2) -> Vector2: return -d * rank * 0.95 + d.orthogonal() * hand * rank * 0.85)
 		b["from"] = b["at"]
-		b["wait"] = 0.05 * i + 0.08 * _rand(i, 3)
+		b["wait"] = 0.045 * i
 		if over:
-			b["a"] = h + off * 0.9 + Vector2(1.0, 1.5)
-			b["b"] = h + side + off
-			b["to"] = h + side + Vector2(0, -21.0) + off * 1.6
+			b["a"] = h + off[0] * 0.9 + Vector2(1.0, 1.2)
+			b["b"] = h + side + off[1]
+			b["to"] = h + side + Vector2(0, -21.0) + off[2] * 1.2
 		else:
 			b["a"] = b["at"] + Vector2(0, -5.0)
-			b["b"] = b["at"] + Vector2(0, -11.0) + off * 0.3
-			b["to"] = b["at"] + Vector2(0, -24.0) + off
+			b["b"] = b["at"] + Vector2(0, -11.0) + off[2] * 0.3
+			b["to"] = b["at"] + Vector2(0, -24.0) + off[2]
 	if main != null and main.sfx != null:
 		main.sfx.play("f11_pigeons", -3.0)
 		if main.sfx.last_player != null:
@@ -470,7 +474,7 @@ func _eleven(dt: float, mid: Vector2, boss) -> void:
 			else:
 				_fly = 999.0
 	var h := hour_at(hero.world.y)
-	var light := _of(h, [Color(0.66, 0.78, 1.04), Color(0.92, 0.92, 1.02), Color(1.04, 0.94, 0.94), Color(1.06, 1.0, 0.92)])
+	var light := _of(h, [Color(0.80, 0.89, 1.06), Color(0.94, 0.94, 1.02), Color(1.04, 0.94, 0.94), Color(1.06, 1.0, 0.92)])
 	for b in _birds:
 		_one(b, mid, light)
 

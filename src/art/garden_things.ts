@@ -166,7 +166,7 @@ function swanShape(X: number, Y: number, Z: number, k: number, bow: number): F3 
     for (const s of [-1, 1]) {
       // (a wing half raised: broad at the shoulder, its quills going up and back to a point)
       const a = (u - 0.12) * 0.86 - (e - 0.3) * 0.5, b = (u - 0.12) * 0.5 + (e - 0.3) * 0.86, t = mn(1, mx(0, -a / 0.72));
-      d = mn(d, mx(ab(b - 0.04) - 0.2 * (1 - t) - 0.05 * mx(0, Math.sin(-a * 26)) * t, -a - 0.72, a - 0.14, ab(w - s * (0.17 + 0.1 * t)) - 0.045) * 0.8);
+      d = mn(d, mx(ab(b - 0.04) - 0.2 * (1 - t) - 0.03 * mx(0, Math.sin(-a * 17)) * t, -a - 0.72, a - 0.14, ab(w - s * (0.17 + 0.1 * t)) - 0.045) * 0.8);
     }
     for (let i = 0; i < N.length - 1; i++) d = mn(d, capsule(u, w, e, N[i], N[i + 1], 0.1 - i * 0.012, 0.09 - i * 0.012));
     return mn(d, capsule(u, w, e, H, beak, 0.07, 0.022)) * k * 0.8;
@@ -295,7 +295,7 @@ function coach(X: number, Y: number): void {
   const wheel = (u: number, z: number, r: number): number => { const q = hy(u, z - r), an = Math.atan2(z - r, u) * 8 / 6.2832; return mn(ab(q - r + 0.04) - 0.045, mx(ab(fr(an) - 0.5) * q * 0.785 - 0.024, q - r), q - 0.09); };
   // (along x)
   put((x, y, z) => { const u = x - X, w = y - Y; let e = 9; for (const [c, r] of [[-1.05, 0.42], [1.0, 0.5]]) e = mn(e, mx(wheel(u - c, z, r), ab(ab(w) - 0.55) - 0.045)); return mn(e, mx(ab(u) - 1.35, ab(ab(w) - 0.3) - 0.05, ab(z - 0.5 - 0.06 * u * u) - 0.05), mx(ab(ab(u) - 1.0) - 0.05, ab(w) - 0.55, ab(z - 0.46) - 0.05)); }, (_x, y) => (ab(ab(y - Y) - 0.55) < 0.06 ? GILT : WOOD), [X - 1.6, Y - 0.65, 0, X + 1.6, Y + 0.65, 1.05], true, X + Y + 0.1);
-  put((x, y, z) => { const u = x - X, w = y - Y, t = (z - 0.62) / 0.95, half = 0.62 + 0.18 * Math.sin(mn(1, mx(0, t)) * 1.9); return mn(mx(ab(u) - half, ab(w) - 0.42 - 0.06 * t, ab(z - 1.1) - 0.48, -mx(ab(ab(u) - 0.02) - 0.26, ab(z - 1.24) - 0.2, 0.4 - ab(w)), -mx(ab(w) - 0.24, ab(z - 1.24) - 0.2, 0.5 - ab(u))), mx(ab(u) - 0.9 + mx(0, z - 1.6) * 1.2, ab(w) - 0.56 + mx(0, z - 1.6) * 1.1, ab(z - 1.68) - 0.11), mx(oct(u, w, 0.1 - mx(0, z - 1.86) * 0.3), ab(z - 1.92) - 0.12)) * 0.85; }, (x, y, z) => (z > 1.55 || ab(z - 0.92) < 0.035 || z < 0.68 || ab(ab(x - X) - 0.33) < 0.03 ? GILT : ab(y - Y) < 0.36 && ab(x - X) < 0.55 ? CLOTH : WHITE), [X - 0.95, Y - 0.6, 0.6, X + 0.95, Y + 0.6, 2.06], true, X + Y + 0.12);
+  put((x, y, z) => { const u = x - X, w = y - Y, t = (z - 0.62) / 0.95, half = 0.62 + 0.18 * Math.sin(mn(1, mx(0, t)) * 1.9); return mn(mx(ab(u) - half, ab(w) - 0.42 - 0.06 * t, ab(z - 1.1) - 0.48, -mx(ab(ab(u) - 0.02) - 0.26, ab(z - 1.24) - 0.2, 0.4 - ab(w)), -mx(ab(w) - 0.24, ab(z - 1.24) - 0.2, 0.5 - ab(u))), mx(ab(u) - 0.9 + mx(0, z - 1.6) * 1.2, ab(w) - 0.56 + mx(0, z - 1.6) * 1.1, ab(z - 1.68) - 0.11), mx(oct(u, w, 0.1 - mx(0, z - 1.86) * 0.3), ab(z - 1.92) - 0.12)) * 0.85; }, (x, y, z) => (z > 1.55 || ab(z - 0.92) < 0.035 || z < 0.68 || ab(ab(x - X) - 0.33) < 0.03 ? GILT : ab(y - Y) < 0.36 && ab(x - X) < 0.55 ? IRON : CLOTH), [X - 0.95, Y - 0.6, 0.6, X + 0.95, Y + 0.6, 2.06], true, X + Y + 0.12);
 }
 function sentry(X: number, Y: number): void {
   put((x, y, z) => { const a = x - X, b = y - Y; return mx(ab(a) - 0.4, ab(b) - 0.4, z - 1.72 - mx(0, 0.45 - mx(ab(a), ab(b))) * 1.05, -mx(ab(b) - 0.24, 0.1 - a, z > 1.3 ? hy(b, z - 1.3) - 0.24 : -1)) * 0.85; }, (x, y, z) => (z > 1.7 ? LEAD : ab(y - Y) < 0.25 && x > X + 0.05 && x < X + 0.38 ? IRON : fr((z + ab(x - X - y + Y) * 0.6) / 0.46) < 0.5 ? WHITE : LEAD), [X - 0.45, Y - 0.45, 0, X + 0.45, Y + 0.45, 2.25], true, X + Y, () => -0.9);
@@ -458,5 +458,5 @@ export function layGarden(layout: Layout, T: { things: Thing16[]; land: { garden
   if (perches.some((p) => p.length !== 11)) throw new Error('not eleven');
   void props; void noise; void taper; void LAKE;
   A.seal();
-  return { movers, more: { hours: hours(), walls: WALLS.map((w) => w.y), pond: POND, lake: G.lake, pavilion: [G.pavilion.x, G.pavilion.y], fountains: G.fountains.map((f) => [f.x, f.y]), arena: ARENA, glint: A.rowOf(18), mist: A.rowOf(17), perches, nests: nestsAt.map((n) => ({ x: n[0], y: n[1], sort: ['hedge', 'water', 'cloth'][n[2]] })) } };
+  return { movers, more: { hours: hours(), walls: WALLS.map((w) => w.y), pond: POND, lake: G.lake, pavilion: [G.pavilion.x, G.pavilion.y], fountains: G.fountains.map((f) => [f.x, f.y]), arena: ARENA, glint: A.rowOf(18), mist: A.rowOf(17), perches, nests: nestsAt.map((n) => [n[0], n[1], ['hedge', 'water', 'cloth'][n[2]]]) } };
 }
