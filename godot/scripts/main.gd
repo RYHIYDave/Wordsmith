@@ -25,8 +25,6 @@ const Music := preload("res://scripts/music.gd")
 const AudioOpts := preload("res://scripts/audio_opts.gd")
 const FloorLayer := preload("res://scripts/floor_layer.gd")
 const LastHall := preload("res://scripts/last_hall.gd")
-## (the place made solid that stands in for a look: solid_place.gd; null on every other)
-var prison_anew = null
 const Stands := preload("res://scripts/stands.gd")
 const Hero := preload("res://scripts/hero.gd")
 const Iso := preload("res://scripts/iso.gd")
