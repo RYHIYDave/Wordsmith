@@ -4,6 +4,7 @@
 ##   `--what=ails`   burning, poisoned, chilled, tinted by a word: each pictured, and laid only where there is something of him
 ##   `--what=fight`  a real fight, both lives real, the hero played: `--secs=70`, `--life=0.6` his life as it begins; with `--chiefarrives=1` his entrance
 ##     first; `--frail=0.6`: his whole life that much of what it is, so that a hero without a word on his moves can be filmed felling him; `--first=hill`: which great move is the first; `--words=1`: Power on both his moves, as a player that far on has a word on each (none that burns: it would tint him). `--frames=<dir>` keeps every picture as the phone shows it. CHIEFFIGHT lines, by the frame drawn.
+##     `--pine=1` (for a film): the last blow falls where a pine stands under his hand (chief_anew_end.gd): the hero leads him to one, and holds it back till then
 ##     `--keep=6` (a Ranger, a Mage): he stays that far off; `--plain=1`: no name of the place in the corner (for a film).
 ##     `--soundlog=<json>`: every sound of it written down (sfx_log.gd), its own music and the place's air recorded besides.
 ##   `--what=end`    his end pictured (`--way=0..7`, the eighth he faces; `--spot=pine`, `mid`, `edge`: where he falls; `--times=0.15,0.9`), and what stands in the camp
@@ -502,6 +503,10 @@ func _play(n: int) -> void:
 			return
 	var to: Vector2 = boss.world - p
 	h._turn(to.normalized())
+	if M._arg("pine") != "" and boss.life < boss.max_life * 0.08 and boss.h2.fight != null and _led < 1200:
+		_led += 1
+		if _lead(to):
+			return
 	# (`--keep=6`: one who shoots, and stays that far off, round him if there is no more room behind)
 	if M._arg("keep") != "":
 		h.auto_attack = to.length() < 9.0
@@ -533,6 +538,47 @@ func _play(n: int) -> void:
 	elif to.length() < 1.2:
 		_go(-to)
 	h.auto_attack = to.length() < 2.4
+
+
+var _led := 0
+
+
+## Leads him to a pine, to where he would go for it as he falls; true: not yet, no blow.
+func _lead(to: Vector2) -> bool:
+	var F = boss.h2.fight
+	var e = preload("res://scripts/act1/chief_anew_end.gd").new()
+	e.m = boss
+	e.F = F
+	e.hero = h
+	e.from = boss.world
+	var was: Vector2 = boss.face
+	e._where()
+	boss.face = was
+	# (seen: from before, and nothing of his camp between him and the eye)
+	var seen := func(st: Vector2, f: Vector2) -> bool: return f.x + f.y > 0.5 and F._hidden(st) == 0 and F.pieces.all(func(q): return not q["wide"] or q["at"].distance_to(st) > 2.6 or q["at"].x + q["at"].y < st.x + st.y)
+	if not e.pine.is_empty() and seen.call(e.to, e.turned):
+		return false
+	h.auto_attack = false
+	var best := INF
+	var go := Vector2.ZERO
+	for q in F.edge:
+		if q.get("gone", false) or not is_instance_valid(q["node"]) or not q["node"].visible:
+			continue
+		for k in 8:
+			var f := Vector2.from_angle(k * PI / 4.0)
+			var st: Vector2 = q["at"] - f * e.PINE.x - Vector2(f.y, -f.x) * e.PINE.y
+			var me: Vector2 = st + f * 3.7
+			if not seen.call(st, f) or not e._room(st, f) or not M._monsters.clear(me.x, me.y, 0.4) or not M._monsters.clear(st.x + f.x * 1.8, st.y + f.y * 1.8, 0.42):
+				continue
+			# (one seen from before, for choice)
+			var c: float = me.distance_to(h.world) - (f.x + f.y) * 1.5 + F._hidden(st) * 2.0
+			if c < best:
+				best = c
+				go = me
+	if best == INF:
+		return false
+	_go(go - h.world if go.distance_to(h.world) > 0.3 else Vector2.ZERO)
+	return true
 
 
 ## (as a player that far on: no talent waiting to be taken)

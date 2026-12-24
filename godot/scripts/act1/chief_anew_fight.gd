@@ -57,7 +57,7 @@ const SOUNDS := {
 	"chief_meat_gone": ["chief_meat_gone", 0.0], "chief_roars": ["chief_roars", 0.0], "chief_furrow": ["chief_furrow", 0.0],
 	"chief_haunch_1": ["chief_meat_gone", -6.0], "chief_haunch_2": ["chief_meat_gone", -12.0], "chief_turf": ["chief_turf", 0.0],
 	"chief_bare": ["chief_bare", 0.0], "chief_gives": ["chief_gives", 0.0], "chief_tree_rolls": ["chief_tree_rolls", 0.0],
-	"chief_end_step_1": ["chief_end_step_1", 0.0], "chief_end_step_2": ["chief_end_step_2", 0.0], "chief_end_pine": ["chief_end_pine", 0.0], "chief_end_sits": ["chief_end_sits", 0.0],
+	"chief_end_first": ["chief_end_first", 0.0], "chief_end_second": ["chief_end_second", 0.0], "chief_end_pine": ["chief_end_pine", 0.0], "chief_end_sits": ["chief_end_sits", 0.0],
 	"chief_end_breath": ["chief_end_breath", 0.0], "chief_end_settles": ["chief_end_settles", 0.0],
 }
 ## (in the piece of the uprooting the earth lets go this long after it begins)

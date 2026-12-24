@@ -21,9 +21,14 @@ His twenty-one pieces (`godot/assets/sound/chief_*.mp3`) play at the level they 
 
 `troll_hurt` at most once in nine seconds, 3 dB lower, only for a blow that lands whole.
 
-## Without a piece of their own
+## The four that had none, and his end (24 December; docs/audit/2026-12-24/chieftain-end/)
 
-- `chief_turf`: a blow lost in his turf, a sheaf of it cut off: soft, dull, short, no metal in it. About three in four of all blows on him, so it must bear being heard often. Now `chief_plants` at -9 dB, at most every 0.3 s.
-- `chief_bare`: a blow that lands whole on his bare hide: a wet, heavy slap, larger than any other blow on him. Now the game's own blow alone.
-- `chief_gives`: the ground gives round the roots before the tree comes, 0.6 s. Now it goes under in the beginning of `chief_uproots`.
-- `chief_tree_rolls`: the thrown tree rolls on through the grass, half a second. Now nothing after `chief_tree_lands`.
+| piece | when |
+|---|---|
+| chief_turf | a blow lost in his turf; three takes by turns, at most every 0.3 s |
+| chief_bare | a blow that lands whole on his bare hide, UNDER the game's own; three takes by turns |
+| chief_gives | 0.6 s before the tree is out |
+| chief_tree_rolls | 0.45 s after chief_tree_lands |
+| chief_end_first, chief_end_second | his two steps back, 0.15 and 0.65 s after the last blow (made as chief_end_step_1 and _2: renamed, so that they are heard in that order and not dealt by turns) |
+| chief_end_pine | 0.9 s: his hand on the pine, or he on his own tree; it gives at 1.52 |
+| chief_end_sits, chief_end_breath, chief_end_settles | 2.3, 3.1 and 4.1 s. troll_death is not heard with his new end |

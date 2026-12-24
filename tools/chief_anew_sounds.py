@@ -11,7 +11,9 @@ began = int(re.search(r'CHIEFFIGHT FROM (\d+)', open(run + '/log.txt', errors='r
 src = open('godot/scripts/act1/chief_anew_fight.gd').read()
 OWN = {}
 for k, g, db in re.findall(r'"(chief_\w+)": \["(\w+)", (-?[\d.]+)\]', src): OWN[(g, round(float(db), 1), k)] = 1.0
-WHO = {'chief_turf': 'a blow lost in his turf', 'chief_furrow': 'the ground torn open under him', 'chief_haunch_1': 'the meal: the haunch strikes the grass', 'chief_haunch_2': 'the meal: it bounces, softer', 'chief_swipe': 'his swipe: the tree goes round', 'chief_slam': 'his somersault: he comes down', 'chief_rush': 'his rush: he sets off', 'chief_curls': 'the hill: he draws himself in', 'chief_rolls': 'the hill: he rolls',
+WHO = {'chief_turf': 'a blow lost in his turf', 'chief_bare': 'a blow that lands whole on his bare hide', 'chief_gives': 'the uprooting: the ground gives round the roots', 'chief_tree_rolls': 'the uprooting: the tree rolls on',
+    'chief_end_first': 'his end: the first step back', 'chief_end_second': 'his end: the second', 'chief_end_pine': 'his end: what he holds himself by groans, gives and falls', 'chief_end_sits': 'his end: he sits',
+    'chief_end_breath': 'his end: his last breath', 'chief_end_settles': 'his end: his turf settles', 'chief_furrow': 'the ground torn open under him', 'chief_haunch_1': 'the meal: the haunch strikes the grass', 'chief_haunch_2': 'the meal: it bounces, softer', 'chief_swipe': 'his swipe: the tree goes round', 'chief_slam': 'his somersault: he comes down', 'chief_rush': 'his rush: he sets off', 'chief_curls': 'the hill: he draws himself in', 'chief_rolls': 'the hill: he rolls',
     'chief_crash': 'he strikes what does not give', 'chief_wood_breaks': 'his palisade or a hide goes down', 'chief_plants': 'the uprooting: his own tree driven in', 'chief_uproots': 'the uprooting: the roots give',
     'chief_throws': 'the uprooting: he throws', 'chief_tree_lands': 'the uprooting: the tree comes down', 'chief_bites': 'the meal: a bite', 'chief_meat_gone': 'the meal: it is struck out of his hand', 'chief_roars': 'the fury: his roar'}
 def own(e):

@@ -14,7 +14,7 @@ const Fight := preload("res://scripts/act1/chief_anew_fight.gd")
 const Anew := preload("res://scripts/chief_anew.gd")
 
 ## (the painter's: END, END_BACK, END_PINE; a tile is 26.13 of his own lengths)
-const AT := {"step1": 0.15, "turns": 0.3, "step2": 0.65, "pine": 0.9, "gives": 1.52, "lies": 2.2, "sits": 2.3, "breath": 3.1, "settles": 4.1, "still": 6.0}
+const AT := {"step1": 0.15, "turns": 0.1, "turns2": 0.4, "step2": 0.65, "pine": 0.9, "gives": 1.52, "lies": 2.2, "sits": 2.3, "breath": 3.1, "settles": 4.1, "still": 6.0}
 const BACK := 48.0 / 26.13
 const PINE := Vector2(-4.0, 72.0) / 26.13
 const LOOT := 6.1
@@ -45,6 +45,11 @@ static var _sheet: Texture2D = null
 
 
 ## (null: for check_chief_anew.gd, which asks only where he would go)
+## An eighth of a turn nearer to `b`.
+static func _toward(a: Vector2, b: Vector2) -> Vector2:
+	return eighth(a.rotated(clampf(a.angle_to(b), -PI / 4.0, PI / 4.0)))
+
+
 func _init(boss = null, fight = null) -> void:
 	if boss == null:
 		return
@@ -67,6 +72,8 @@ func _init(boss = null, fight = null) -> void:
 	which = "own" if pine.is_empty() else ""
 	m._set_list("end" + which, true)
 	m.art.want("end" + which, m.art.side_of(m.face.x, m.face.y, true)[0])
+	var mid := _toward(m.face, turned)
+	m.art.want("end" + which, m.art.side_of(mid.x, mid.y, true)[0])
 	m.art.want("end" + which, m.art.side_of(turned.x, turned.y, true)[0])
 	m.art.want("lain" + which, m.art.side_of(turned.x, turned.y, true)[0])
 	if look != null and look.stands != null:
@@ -81,14 +88,14 @@ static func eighth(f: Vector2) -> Vector2:
 
 
 ## WHERE HE GOES: to a pine of the wood's edge that his hand comes to, a stride or two behind him; none there, straight back; no room there, where there is. He turns by an
-## eighth at most, and only as his foot is off the ground.
+## eighth with each of his two steps, no more, as the foot is off the ground.
 func _where() -> void:
 	var f0 := eighth(m.face)
 	var best := INF
 	turned = f0
 	to = from
 	m.face = f0
-	for k in [0, 1, -1]:
+	for k in [0, 1, -1, 2, -2]:
 		var f := f0.rotated(k * PI / 4.0)
 		var left := Vector2(f.y, -f.x)
 		# (only those that can be taken out: behind any other of the wood's trees the picture has nothing)
@@ -99,9 +106,9 @@ func _where() -> void:
 			for off in [Vector2.ZERO, Vector2(0.25, 0), Vector2(-0.25, 0), Vector2(0, 0.2)]:
 				var st: Vector2 = q["at"] - f * (PINE.x + off.x) - left * (PINE.y - off.y)
 				var go := st - from
-				if go.length() < 0.7 or go.length() > 3.3 or go.normalized().dot(-f0) < 0.1 or not _room(st, f) or not F._straight(from, st):
+				if go.length() < 0.7 or go.length() > 3.4 or go.normalized().dot(-f) < 0.0 or not _room(st, f) or not F._straight(from, st):
 					continue
-				var c: float = absf(go.length() - BACK) + go.normalized().angle_to(-f0) ** 2.0 + absf(k) * 0.5 + F._hidden(st) * 0.9 + off.length()
+				var c: float = absf(go.length() - BACK) + go.normalized().angle_to(-f) ** 2.0 * 0.6 + absf(k) * 0.5 + F._hidden(st) * 0.9 + off.length()
 				if c < best:
 					best = c
 					turned = f
@@ -194,16 +201,16 @@ func tick(dt: float) -> void:
 	if t0 < 0.7:
 		m.world = from.lerp(to, 0.42 * smoothstep(0.0, 1.0, clampf(t / 0.2, 0.0, 1.0)) + 0.58 * smoothstep(0.0, 1.0, clampf((t - 0.28) / 0.4, 0.0, 1.0)))
 		m._place()
-	if _past(AT["turns"], t0):
-		m.face = turned
+	if _past(AT["turns"], t0) or _past(AT["turns2"], t0):
+		m.face = _toward(m.face, turned)
 	var left := Vector2(turned.y, -turned.x)
 	if _past(AT["step1"], t0):
-		_say("chief_end_step_1")
+		_say("chief_end_first")
 		_kick(5.0)
 		F.burst("dust", m.world - m.face * 0.6 - left * 0.6)
 		F.burst("trail", m.world)
 	if _past(AT["step2"], t0):
-		_say("chief_end_step_2")
+		_say("chief_end_second")
 		_kick(7.0)
 		F.burst("dust", m.world - m.face * 0.2 + left * 0.7)
 		F.burst("trail", m.world)
@@ -241,6 +248,18 @@ func _say(name: String) -> void:
 
 func _pine(t0: float) -> void:
 	if pine.is_empty():
+		# (his own tree: it groans under him, breaks, and its lower half goes over at his right hand)
+		var at: Vector2 = m.world + turned * 1.26 + Vector2(-turned.y, turned.x) * 1.45
+		if _past(AT["pine"], t0):
+			_say("chief_end_pine")
+			_kick(3.0)
+			F.burst("dust", at)
+		if _past(AT["gives"], t0):
+			_kick(4.0)
+			F.burst("sticks", at)
+		if _past(float(AT["gives"]) + 0.5, t0):
+			_kick(4.0)
+			F.burst("dust", at + Vector2(-turned.y, turned.x) * 1.2)
 		return
 	var n: Sprite2D = pine["node"]
 	if _past(AT["pine"], t0):
@@ -322,7 +341,9 @@ func _sits() -> void:
 			var n := Fight.thing("skull%d" % i)
 			look.stands.add_child(n)
 			n.visible = false
-			skulls.append({"node": n, "at": at + Vector2(randf() - 0.5, randf() - 0.5) * 0.4, "v": home.normalized().rotated(randf_range(-0.9, 0.9)) * randf_range(1.3, 2.6), "up": randf_range(15.0, 34.0), "vz": randf_range(40.0, 90.0), "wait": 0.05 + 0.09 * i, "gone": randf() * 6.0})
+			# (bone in the evening's light)
+			n.self_modulate = Color(0.93, 0.8, 0.68)
+			skulls.append({"node": n, "home": at, "at": at + Vector2(randf() - 0.5, randf() - 0.5) * 0.4, "v": home.normalized().rotated(randf_range(-0.9, 0.9)) * randf_range(1.3, 2.6), "up": randf_range(15.0, 34.0), "vz": randf_range(40.0, 90.0), "wait": 0.05 + 0.09 * i, "gone": randf() * 6.0})
 
 
 func _swing() -> void:
@@ -360,10 +381,13 @@ func _roll(dt: float) -> void:
 		s["v"] = s["v"] * (1.0 - 1.1 * dt)
 		var v: Vector2 = s["v"]
 		var p: Vector2 = s["at"] + v * dt
-		if m.mgr.map.walkable(floori(p.x), floori(p.y)) or v.dot(m.world - s["at"]) > 0.0:
+		# (off the heap at the wood's edge, over open ground; never in among the trees)
+		if m.mgr.map.walkable(floori(p.x), floori(p.y)) or p.distance_to(s["home"]) < 0.9:
 			s["at"] = p
 			s["gone"] = float(s["gone"]) + v.length() * dt * 5.0
-		if v.length() < 0.12:
+		else:
+			s["v"] = v * -0.2
+		if v.length() < 0.12 and float(s["up"]) <= 0.0 and float(s["vz"]) == 0.0:
 			s["still"] = true
 		Fight.turn_to(n, "skull%d" % (int(s["gone"]) % 6))
 		n.position = Iso.to_screen(s["at"].x, s["at"].y)
@@ -413,11 +437,13 @@ func keeps(first: int) -> void:
 		var left := Vector2(turned.y, -turned.x)
 		var side: float = -1.0 if i % 2 == 0 else 1.0
 		var put := Vector2.INF
-		for r in [2.0, 2.4, 1.7, 2.9]:
-			for a in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, 1.5, PI, 2.4]:
-				var p: Vector2 = to + (left * side * 0.75 + turned * 0.66).normalized().rotated(a + 0.22 * (i / 2)) * r
-				if put == Vector2.INF and L._on_floor(p) and m.mgr.clear(p.x, p.y, 0.2):
-					put = p
+		# (on our side of him first: behind him nobody sees it)
+		for seen in [0.3, -9.0]:
+			for r in [2.0, 2.4, 1.7, 2.9]:
+				for a in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, PI, 2.4]:
+					var p: Vector2 = to + (left * side * 0.75 + turned * 0.66).normalized().rotated(a + 0.22 * (i / 2)) * r
+					if put == Vector2.INF and p.x + p.y - to.x - to.y > seen and L._on_floor(p) and m.mgr.clear(p.x, p.y, 0.2) and kept.all(func(k): return k["to"].distance_to(p) > 0.6):
+						put = p
 		if put == Vector2.INF:
 			put = L.floor_near(to)
 		# (the light and the taking of it are where it will lie from the first: whoever leaves early finds it there)

@@ -19,7 +19,11 @@ with open(run + '/list.txt', 'w') as f:
         if i in have: prev = i
         if prev is not None: f.write(f"file '{run}/frames/f_{prev:05d}.jpg'\nduration 0.0333333\n")
 n = cuts[0][1] - cuts[0][0]
+# (MB=11.4: in two passes, to that size)
+kbit = float(os.environ['MB']) * 8000 / (n / 30) - 104 if 'MB' in os.environ else 0
+if kbit:
+    subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', run + '/list.txt', '-t', f'{n / 30:.4f}', '-an', '-vf', 'fps=30,crop=1266:584:0:0', '-c:v', 'libx264', '-b:v', f'{kbit:.0f}k', '-preset', os.environ.get('PRESET', 'fast'), '-pix_fmt', 'yuv420p', '-pass', '1', '-passlogfile', run + '/pass', '-f', 'null', '-'])
 subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', run + '/list.txt', '-ss', f'{cuts[0][0] / 30:.4f}', '-t', f'{n / 30:.4f}', '-i', run + '/run.avi', '-map', '0:v', '-map', '1:a',
-    '-vf', 'fps=30,crop=1266:584:0:0', '-c:v', 'libx264', '-crf', os.environ.get('CRF', '23'), '-preset', os.environ.get('PRESET', 'fast'), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', out])
+    '-vf', 'fps=30,crop=1266:584:0:0', '-c:v', 'libx264', *(['-b:v', f'{kbit:.0f}k', '-pass', '2', '-passlogfile', run + '/pass'] if kbit else ['-crf', os.environ.get('CRF', '23')]), '-preset', os.environ.get('PRESET', 'fast'), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k' if kbit else '128k', '-shortest', '-movflags', '+faststart', out])
 open(out + '.from', 'w').write('%d %d' % (cuts[0][0], n))
 print(out, n / 30, 's', os.path.getsize(out) / 1e6, 'MB')

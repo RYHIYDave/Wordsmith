@@ -2,7 +2,7 @@
 // art/chief_anew_moves.ts; the bake, tools/chief_anew_bake.ts. In the game behind CHIEF_ANEW (godot/scripts/chief_anew.gd), off.
 // WHO HE IS stays, the owner's picks (docs/mockups/f9_side_bosses, art/f9_bosses_sculpt.ts): “A new troll chieftain”; “Huge, crowned in bones” (half again the
 // prison trolls' size, war paint, a crown of antlers and skulls, a tree-trunk club bound with iron); his blows, their times and where they land; “his club
-// switches hands”: it is in his RIGHT hand from every side; “Keep his size”; his death: down on one knee on his club, a last roar, and TURNED TO STONE.
+// switches hands”: it is in his RIGHT hand from every side; “Keep his size”. His death in stone is kept behind `--chiefend=0`; his new end: moves.ts END.
 // WHAT IS NEW: A HILL THAT GOT UP. The hump of his shoulders is his highest point, his head hangs low and heavy before it. A hide like wet slate, thick,
 // folding at neck, elbow and knee as an elephant's does; moss and old arrow stumps in his back; a belly with a scar across it sewn with rope; dull red
 // paint smeared on with a hand. A whole elk's antlers lashed on with sinew, three skulls before them. A bear's hide over his left shoulder, its own head on

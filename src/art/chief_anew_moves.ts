@@ -6,7 +6,7 @@
 //   THE RUSH: on his knuckles, antlers first, at a gallop, the tree along his back; and rears, tossing his head.
 //   THE HILL: drawn in under his mantle, he rolls; dazed, if he strikes what does not give.
 //   THE UPROOTING: a tree of the wood's edge torn out and thrown. THE MEAL by his fire; and the blind fury after it.
-//   HIS DEATH as passed: down on one knee on his club, a last roar, turned to stone.
+//   HIS END: he lies down again and is a hill (`end`, by a pine; `endown`, by his own tree; `lain`, as he stays: END). His death in stone is kept (`die`), shown with --chiefend=0.
 // Poses are in the world of the move (his own lengths from where it began); each picture is over the floor point the rules have carried him to (`chiefCarry`).
 import { chiefCarry, turnToward } from './f9_bosses_kit';
 import { STAND, STILL, at3, clamp, clubAt, flipped, mixn, rigOf, sm, turned } from './chief_anew';
