@@ -6,9 +6,10 @@ import { DEER } from './mountain2_deer';
 import { DROWNED_CLIPS as DROWNED, DROWNED_LOOKS } from './drowned_picked_art';
 import { SPAWN, SPAWN_LOOKS } from './eyespawn_picked_art';
 import { MARKS } from './mountain2_marks';
+import { DROWNED_MARKS, DROWNED_MARK_LOOKS } from './drowned_marks_picked';
 import { look } from './mountain2_solid';
 import type { Clip, Entry } from './mountain2_solid';
-export const ALL: Record<string, Record<string, Clip>> = { golem: GOLEM, crawler: CRAWLER, scorpion: SCORPION, deer: DEER, spawn: SPAWN, drowned: DROWNED, ...MARKS };
+export const ALL: Record<string, Record<string, Clip>> = { golem: GOLEM, crawler: CRAWLER, scorpion: SCORPION, deer: DEER, spawn: SPAWN, drowned: DROWNED, ...MARKS, m_drowned: DROWNED_MARKS };
 /** (the order of a figure of four sides among the eight: front, back, front to the left, back to the left) */
 export const FOUR = [0, 1, 3, 5] as const;
 export const SIDED: Record<string, 4 | 8> = { golem: 8, crawler: 4, scorpion: 8, deer: 4, spawn: 4, drowned: 4, m_golem: 4, m_scorpion: 4, m_deer: 4, m_drowned: 4 };
@@ -21,5 +22,5 @@ export const LOOKS: Record<string, Entry[][]> = {
   deer: [look({}), look({ hide: r7('14101f 28202e 403642 5a4e54 786a64 9c8e7e ccc0a6'), hidedark: r7('0e0b1a 1c1728 2c2636 403844 584e54 766c68 a49a8a') }, ['moss']), look({ hide: r7('0c0e1c 181c2a 282e36 3a4242 525a4c 747a5e a8a886'), hidedark: r7('090a16 121522 1e232c 2d3336 40473f 5c624e 8a8c70'), moss: r7('170d22 2c1a30 482c3a 694642 8c664e b08c68 dcc49a') })],
   spawn: SPAWN_LOOKS,
   drowned: DROWNED_LOOKS,
-  m_golem: [look({})], m_scorpion: [look({})], m_deer: [look({}).map((e, i): Entry => (i === 1 || i === 2 ? [26, 15, 34, 235] : e))], m_drowned: [look({})],
+  m_golem: [look({})], m_scorpion: [look({})], m_deer: [look({}).map((e, i): Entry => (i === 1 || i === 2 ? [26, 15, 34, 235] : e))], m_drowned: DROWNED_MARK_LOOKS,
 };

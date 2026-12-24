@@ -27,7 +27,7 @@ export const fbm = (x: number, y: number, z: number): number => noise(x, y, z) +
 /** Where a ray met it: the point, the way its skin faces (toward the eye), its own two places on its surface, whether its inside is seen. */
 export interface Dot { p: V3; n: V3; u: number; v: number; inside: boolean; x: number; y: number }
 /** What lies there: its stuff, how much lighter or darker its own drawing makes it (tones), its own light (1: the light does not matter), wet. Null: nothing (a hole). */
-export type Look = { s: string; o: number; own?: number; wet?: number } | null;
+export type Look = { s: string; o: number; own?: number; wet?: number; /** Laid in few hard steps, as heavy cloth is. */ hard?: boolean; /** Along a ridge: a thin wet light where the light falls on it. */ streak?: boolean } | null;
 interface Surface { name: string; piece: string; P: V3[]; N: V3[]; U: [number, number][]; T: [number, number, number][]; look: (d: Dot) => Look; hides: boolean }
 
 export class Figure {
@@ -122,11 +122,13 @@ export function paintFigure(F: Figure, st: Stage, size: { w: number; h: number; 
     const l = looks[k] as NonNullable<Look>, me = F.parts[who[k]];
     let a = 0, b = 0;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X1 = x + i, Y1 = y + j, q = Y1 * w + X1; if (X1 < 0 || Y1 < 0 || X1 >= w || Y1 >= h || who[q] < 0 || F.parts[who[q]].piece !== me.piece || Math.abs(zb[q] - zb[k]) > 3) continue; const e = g3[i + 1] * g3[j + 1]; a += e * t[q]; b += e; }
-    const T = a / b;
+    let T = a / b;
+    if (l.hard) T = T < 1.5 ? 0.8 : T < 2.6 ? 1.9 : T < 3.9 ? 3.05 : T < 5.4 ? 4.05 : 4.9;
     // THE SEAM: where another piece stands before it
     let seam = false;
     for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) { const X1 = x + i, Y1 = y + j, q = Y1 * w + X1; if (X1 < 0 || Y1 < 0 || X1 >= w || Y1 >= h || who[q] < 0) continue; const dz = zb[q] - zb[k]; if (F.parts[who[q]].piece !== me.piece ? dz > 0.9 : dz > 5) seam = true; }
     out[k] = seam && !l.own ? seamOf : l.own ? ink(l.s, l.o) : ink(l.s, Math.max(0, T + l.o * (0.35 + 0.11 * T)));
+    if (!seam && l.streak && T > 2.9) out[k] = ink('wet', T > 4 ? 1.5 : 0.5);
     // (wet: small broken lights, never one smooth patch)
     if (!seam && l.wet && shine[k] > 1 - 0.05 * l.wet && fbm(pos[k][0] * 0.9, pos[k][1] * 0.9, pos[k][2] * 0.9) > 0.2) out[k] = ink('wet', 1.5 + 2 * l.wet);
   }

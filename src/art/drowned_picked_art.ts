@@ -27,7 +27,7 @@ export const LISTS: Record<string, List> = {
 export const drownedMoment = (list: string, f: number): Moment => LISTS[list].at(f / LISTS[list].fps);
 
 const HOLD: Record<string, (f: number) => number> = {
-  idle: steps([0, 2]), attack: steps([0, 3], [12, 5], [20, 1], [25, 3], [34, 4]), die: steps([0, 2], [10, 2], [30, 11]), reel: steps([0, 1], [3, 3]), rise: steps([0, 3], [36, 4]), retch: steps([0, 4], [23, 1], [27, 3], [45, 5]), wake: steps([0, 3]), fly: steps([0, 2], [9, 3]),
+  idle: steps([0, 2]), attack: steps([0, 2], [12, 4], [20, 1], [25, 2], [34, 3]), die: steps([0, 2], [10, 2], [30, 11]), reel: steps([0, 1], [3, 3]), rise: steps([0, 3], [36, 4]), retch: steps([0, 3], [23, 1], [27, 2], [45, 4]), wake: steps([0, 2]), fly: steps([0, 2], [9, 3]),
 };
 export const DROWNED_CLIPS: Record<string, Clip> = Object.fromEntries(Object.entries(LISTS).map(([l, c]) => [l, {
   frames: c.frames, fps: c.fps, hold: HOLD[l], draw: () => new Body(),

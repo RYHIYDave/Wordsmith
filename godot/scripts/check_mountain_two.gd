@@ -373,7 +373,7 @@ func _keep() -> void:
 ## [how many, asleep so long, they come till, he fights till, how far off the first of them is, and the rest]
 # (how far off those wait their turn: the two long ones further, or their bodies hide him)
 const FAR := {"crawler": 4.4, "scorpion": 3.8}
-const ACTS := {"qgolem": [5, 1.2, 6.0, 10.4, 4.4, 5.8], "crawler": [5, 1.2, 5.4, 9.4, 2.8, 5.6], "scorpion": [5, 1.2, 5.0, 9.0, 3.4, 5.6], "deer": [5, 1.2, 5.8, 9.6, 4.6, 6.2], "spawn": [5, 1.2, 6.4, 10.2, 2.8, 5.2], "drowned": [7, 1.0, 6.0, 10.2, 2.6, 4.6]}
+const ACTS := {"qgolem": [5, 1.2, 6.0, 10.4, 4.4, 5.8], "crawler": [5, 1.2, 5.4, 9.4, 2.8, 5.6], "scorpion": [5, 1.2, 5.0, 9.0, 3.4, 5.6], "deer": [5, 1.2, 5.8, 9.6, 4.6, 6.2], "spawn": [5, 1.2, 6.4, 10.2, 2.8, 5.2], "drowned": [5, 1.2, 6.2, 10.2, 2.6, 5.0]}
 
 
 ## (asleep where it was laid, whatever its rules made of it this frame, and drawn so)
@@ -431,6 +431,11 @@ func _film(who: Array) -> void:
 	Two.MOUNTAIN_TWO_ANEW = true
 	_dir = "%s/film_%s" % [_to, "_".join(who)]
 	DirAccess.make_dir_recursive_absolute(_dir)
+	# (`--bare=1`: the picture alone, without the buttons, the quest and the place's name)
+	if M._arg("bare") == "1":
+		for c in [M._hud, M._mini]:
+			if c != null:
+				c.visible = false
 	for k in who:
 		var A: Array = ACTS[k]
 		# (broad ground, for all of them to stand apart on)
