@@ -75,7 +75,7 @@ def figures():
     for k in ["golem", "golem_wheel", "tinkerer_fx"]:
         out["heroes/" + k] = sorted("heroes/" + os.path.basename(p) for p in glob.glob(os.path.join(ASSETS, "heroes", k + "-[0-9]*.png")))
     # (her machines painted anew: heroes/tinkerer_anew.gd)
-    for k in ["golem_wheel", "tinkerer_fx"]:
+    for k in ["golem_wheel", "tinkerer_fx", "tinkerer_roller", "tinkerer_roller_turrets"]:
         out["heroes_anew/" + k] = sorted("heroes_anew/" + os.path.basename(p) for p in glob.glob(os.path.join(ASSETS, "heroes_anew", k + "-[0-9]*.png")))
     # (the Swamp Colossus, act1/colossus_art.gd: whole)
     out["colossus/colossus"] = sorted("colossus/" + os.path.basename(p) for p in glob.glob(os.path.join(ASSETS, "colossus", "colossus-*.png")))

@@ -44,7 +44,7 @@ static var _want := {}
 
 
 static func stands_in(figure: String) -> bool:
-	return CULT_ANEW and figure in KINDS and FileAccess.file_exists("%s/lists.json" % DIR)
+	return CULT_ANEW and figure in KINDS and not preload("res://scripts/hold_list.gd").held(figure) and FileAccess.file_exists("%s/lists.json" % DIR)
 
 
 ## Whether `m` is drawn so.

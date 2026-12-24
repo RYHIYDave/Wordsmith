@@ -245,7 +245,7 @@ static func stands(P, p: Dictionary) -> void:
 					_fig(P, p, "fx_stand", fig, "rolling", floori(t / QG.ROLL_ROUND * n) % n, at + f * down, QG.hop(down - float(QG.BOULDER["from"])), f)
 		"firepot:pot":
 			# (THE TROLLS AND THE CULT'S TWO ANEW, off: his pot and its shards painted with him: small_trolls.gd)
-			var anew: bool = SmallTrolls.SMALL_TROLLS_ANEW
+			var anew: bool = preload("res://scripts/hold_list.gd").anew(SmallTrolls.SMALL_TROLLS_ANEW, "firepot")
 			if anew and t < float(p["hit"]):
 				SmallTrolls.pot_flies(P, p, FP.pot_at(p), FP.SPIN)
 			elif anew:
@@ -336,17 +336,17 @@ static func draw(P, p: Dictionary) -> void:
 			if t < float(p["hit"]):
 				# (the reach of its burst marked where it will come down, filling as it comes; its shadow under it)
 				var k := A1.clamp01(t / float(p["hit"]))
-				if SmallTrolls.SMALL_TROLLS_ANEW:
+				if preload("res://scripts/hold_list.gd").anew(SmallTrolls.SMALL_TROLLS_ANEW, "firepot"):
 					SmallTrolls.field(P, at.x, at.y, float(FP.BURST["r"]), k)
 					SmallTrolls.pot_shadow(P, FP.pot_at(p))
 				elif P.has_film("fp_mark"):
 					P._film_pic(P, "fp_mark", "floor", floori(k * 24.0), Iso.to_screen(at.x, at.y))
 					var w := FP.pot_at(p)
 					P._film_pic(P, "fp_shadow", "floor", roundi(k * 24.0), Iso.to_screen(w.x, w.y))
-			elif P.has_film("fp_blaze") and not SmallTrolls.SMALL_TROLLS_ANEW:
+			elif P.has_film("fp_blaze") and not preload("res://scripts/hold_list.gd").anew(SmallTrolls.SMALL_TROLLS_ANEW, "firepot"):
 				P._film_floor("fp_blaze", t - float(p["hit"]), at)
 		"chanter:chain":
-			if SmallTrolls.SMALL_TROLLS_ANEW:
+			if preload("res://scripts/hold_list.gd").anew(SmallTrolls.SMALL_TROLLS_ANEW, "chanter"):
 				if t < 0.0:
 					SmallTrolls.field(P, at.x, at.y, float(CH.CHAIN["r"]), A1.clamp01(1.0 + t / 0.567))
 				elif int(p["done"]) == 1:
@@ -360,7 +360,7 @@ static func draw(P, p: Dictionary) -> void:
 			var i := floori(P._clock * 8.0) % 4
 			for o in src.mgr.list:
 				if is_instance_valid(o) and o.seen and _ward_on(src, o) and _first_ward(src, o):
-					if SmallTrolls.SMALL_TROLLS_ANEW:
+					if preload("res://scripts/hold_list.gd").anew(SmallTrolls.SMALL_TROLLS_ANEW, "chanter"):
 						SmallTrolls.ward(P, o.world, P._clock)
 						continue
 					P._film_pic(P, "ch_ward", "floor", i, Iso.to_screen(o.world.x, o.world.y))
@@ -420,7 +420,7 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 		return
 	var t: float = p["t"]
 	# (THE TROLLS AND THE CULT'S TWO ANEW, off: his lightning with a body: small_trolls.gd)
-	if SmallTrolls.SMALL_TROLLS_ANEW:
+	if preload("res://scripts/hold_list.gd").anew(SmallTrolls.SMALL_TROLLS_ANEW, "chanter"):
 		SmallTrolls.chant_bolt(c, (Iso.to_screen(p["a"], p["b"]) - Vector2(0, float(p["c"]) * 2.0)).round(), Iso.to_screen(p["x"], p["y"]).round(), t, floori(float(p["a"]) * 7.0 + float(p["b"]) * 13.0))
 		if int(p["d"]) == 1 and t < float(CH.CHAIN["crackle"]):
 			SmallTrolls.static_on(c, Iso.to_screen(P.hero.world.x, P.hero.world.y).round(), t, float(CH.CHAIN["crackle"]))

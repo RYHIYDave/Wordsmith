@@ -716,7 +716,7 @@ func _fight_one(cls: String, f: int, cap: float) -> void:
 	h.world = M._free_near(boss.world + boss.face * 6.0)
 	h._place()
 	await M.scene_over()
-	var melee: bool = cls in ["warrior", "brawler"]
+	var melee: bool = cls in ["warrior", "brawler", "necromancer", "assassin", "gladiator", "cleric"]
 	var reach := 1.5 if melee else 4.5
 	var t := 0.0
 	var last = h.last_blow

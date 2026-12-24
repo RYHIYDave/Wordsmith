@@ -52,7 +52,7 @@ static func who(of: String) -> Array:
 
 ## One just made (monster.gd setup): its pictures the new ones.
 static func dress(m) -> void:
-	if m.art == null or m.mgr == null or m.art.has_meta("dance") or not str(m.kind) in KINDS:
+	if m.art == null or m.mgr == null or m.art.has_meta("dance") or not str(m.kind) in KINDS or preload("res://scripts/hold_list.gd").held(str(m.kind)):
 		return
 	var w := who(str(m.art.name))
 	var key: String = w[0]
@@ -161,4 +161,4 @@ const TOPS := {"dance_hare": 43.0, "dance_heron": 41.0, "dance_moon": 40.0, "dan
 
 
 static func top_of(of: String) -> float:
-	return float(TOPS.get(who(of)[0], -1.0))
+	return -1.0 if preload("res://scripts/hold_list.gd").held(of) else float(TOPS.get(who(of)[0], -1.0))

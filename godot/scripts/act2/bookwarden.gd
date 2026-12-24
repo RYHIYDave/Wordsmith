@@ -31,7 +31,7 @@ const ACTS := [
 
 ## (painted anew he has no book: marble hauled up, marble on stone: city_two.gd)
 func own_sound(m, _id: String) -> bool:
-	if not CityTwo.CITY_TWO_ANEW:
+	if not preload("res://scripts/hold_list.gd").anew(CityTwo.CITY_TWO_ANEW, "bookwarden"):
 		return false
 	m.mgr.voice("marble_heave", 0.25, linear_to_db(0.6))
 	return true
@@ -108,7 +108,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			aims.resize(int(BARRAGE["n"]))
 			peril(m, "bookwarden:barrage", m.world, {"t": 0.12, "dur": BARRAGE_DONE, "dmg": m._roll() * float(a["dmg"]), "a": m.id, "aims": aims})
 		if crossed(t0, t1, BARRAGE["up"]):
-			if not CityTwo.CITY_TWO_ANEW:
+			if not preload("res://scripts/hold_list.gd").anew(CityTwo.CITY_TWO_ANEW, "bookwarden"):
 				sound(m, "gust", 0.4)
 		if crossed(t0, t1, a["hit"]):
 			sound(m, "swing", 0.7)
@@ -127,4 +127,4 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			knock(hero, b, SLAM9["knock"])
 	peril(m, "bookwarden:mark", b, {"dur": SLAM9["mark"], "done": 1})
 	hero.kick(3.0)
-	sound(m, "marble_slam" if CityTwo.CITY_TWO_ANEW else "slam", 0.6)
+	sound(m, "marble_slam" if preload("res://scripts/hold_list.gd").anew(CityTwo.CITY_TWO_ANEW, "bookwarden") else "slam", 0.6)

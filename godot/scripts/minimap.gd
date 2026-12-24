@@ -63,6 +63,25 @@ const ICON_NAMES := {"chest": "chest", "way": "waypoint", "down": "way down", "h
 ## (hud.ts minimap: how far round him the small map looks, in tiles; its height)
 const R := 36
 const MH := 46.0
+const Slate := preload("res://scripts/slate.gd")
+const Pages := preload("res://scripts/pages_anew.gd")
+
+
+## Where the small map and the pause button stand (THE MENUS PAINTED ANEW, slate.gd ON: side by side, the button a thumb's size, both clear of the
+## screen's round corner).
+func _pause_r(W: float) -> Rect2:
+	if not Slate.ON:
+		return Rect2(W - 14 - 4, MH + 7, 14, 12)
+	return Rect2(W - maxf(4.0, 20.0 - (get_viewport_rect().size.x - position.x - size.x) / 2.0) - Slate.THUMB / 2.0, 6, Slate.THUMB / 2.0, Slate.THUMB / 2.0)
+
+
+func _map_r(W: float) -> Rect2:
+	var mw := minf(66.0, floorf(W * 0.2))
+	if not Slate.ON:
+		return Rect2(W - mw - 4, 4, mw, MH)
+	mw = minf(60.0, mw)
+	return Rect2(_pause_r(W).position.x - 7.0 - mw, 9, mw, 40)
+
 ## (what the port's keys do: panels.ts drawPause's table, for the keys this version has)
 const HELP := [["MOVE", "WASD"], ["ATTACK", "left button"], ["SLOW ATTACK", "right button"], ["EVADE", "Space"], ["FLASK", "Q"], ["INTERACT", "E"], ["INVENTORY", "Tab"], ["MAP", "M"]]
 ## (with a finger: ui/panels.ts drawPause, its table for a phone)
@@ -199,10 +218,9 @@ func claims(p: Vector2) -> bool:
 	# (in its own game pixels: it stands within the phone's safe area, main.gd place_safe)
 	p -= position / 2.0
 	var W := floorf(size.x / 2.0)
-	var mw := minf(66.0, floorf(W * 0.2))
-	if main != null and not main.is_home(main.place) and Rect2(W - mw - 4, 4, mw, MH).has_point(p):
+	if main != null and not main.is_home(main.place) and _map_r(W).has_point(p):
 		return true
-	return Rect2(W - 14 - 4, MH + 7, 14, 12).has_point(p)
+	return _pause_r(W).has_point(p)
 
 
 func _input(e: InputEvent) -> void:
@@ -227,6 +245,9 @@ func _input(e: InputEvent) -> void:
 	if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
 		return
 	if main == null or main.hero == null or (inv != null and inv.visible):
+		return
+	# (MENUS_ANEW: the start screen's own buttons stand where the small map and the pause button lie under it)
+	if Slate.ON and main.get("_title") != null:
 		return
 	if main.get("_revive") != null and main._revive.up():
 		return
@@ -257,11 +278,10 @@ func _input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	var W := floorf(size.x / 2.0)
-	var mw := minf(66.0, floorf(W * 0.2))
-	if not main.is_home(main.place) and Rect2(W - mw - 4, 4, mw, MH).has_point(p):
+	if not main.is_home(main.place) and _map_r(W).has_point(p):
 		show_panel("map")
 		get_viewport().set_input_as_handled()
-	elif Rect2(W - 14 - 4, MH + 7, 14, 12).has_point(p):
+	elif _pause_r(W).has_point(p):
 		show_panel("pause")
 		get_viewport().set_input_as_handled()
 
@@ -429,11 +449,25 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := floorf(size.x / 2.0)
 	var H := floorf(size.y / 2.0)
-	var mw := minf(66.0, floorf(W * 0.2))
-	_small(W - mw - 4, 4, mw, MH)
+	var mr := _map_r(W)
+	if Slate.ON:
+		draw_set_transform(Vector2.ZERO)
+		Slate.cut(self, Rect2(mr.position * 2.0, mr.size * 2.0).grow(6.0), Slate.EDGE, 8.0)
+		Slate.cut(self, Rect2(mr.position * 2.0, mr.size * 2.0).grow(4.0), Slate.INK, 7.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+	_small(mr.position.x, mr.position.y, mr.size.x, mr.size.y)
 	if not main.is_home(main.place) and not (preload("res://scripts/phone_words.gd").on() and main._touch != null and main._touch.on):
-		_text("M", W - mw - 2, 6, T["dim"], {"font": "small", "shadow": P["ink"]})
-	_button(W - 14 - 4, MH + 7, 14, 12, "II", true)
+		_text("M", mr.position.x + 2, mr.position.y + 2, T["dim"], {"font": "small", "shadow": P["ink"]})
+	var pr := _pause_r(W)
+	if Slate.ON:
+		draw_set_transform(Vector2.ZERO)
+		var pd := Rect2(pr.position * 2.0, pr.size * 2.0)
+		Slate.slab(self, pd)
+		for k in 2:
+			draw_rect(Rect2(pd.get_center() + Vector2(-12 + k * 16, -17), Vector2(8, 28)), Slate.TEXT)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+	else:
+		_button(pr.position.x, pr.position.y, pr.size.x, pr.size.y, "II", true)
 	_keys()
 	if open == "map":
 		_large(W, H)
@@ -647,6 +681,8 @@ func _small(x: float, y: float, w: float, h: float) -> void:
 			continue
 		_rect(px, py, s, s, m[2])
 	var edge: Color = T["edge"]
+	if Slate.ON:
+		return
 	_rect(x, y, w, 1, edge)
 	_rect(x, y + h - 1, w, 1, edge)
 	_rect(x, y, 1, h, edge)
@@ -739,7 +775,7 @@ func _large(W: float, H: float) -> void:
 	# screen, the map is centred on him instead)
 	var top := 6
 	var avail_w := int(W) - 12
-	var avail_h := int(H) - top - 30
+	var avail_h := int(H) - top - (26 if Slate.ON else 30)
 	var bw := _x1 - _x0 + 1
 	var bh := _y1 - _y0 + 1
 	var k := maxi(1, mini(3, mini(avail_w / bw, avail_h / bh)))
@@ -771,7 +807,8 @@ func _large(W: float, H: float) -> void:
 		var s: int = int(m[4]) + k - 1
 		_rect(ox + (m[0] - m[1] + map.h - 1) * k - (s >> 1), oy + ((m[0] + m[1]) >> 1) * k - (s >> 1), s, s, m[2])
 	# (the legend, on its own dark strip so that the dimmed screen under it does not show through)
-	_rect(0, H - 25, W, 25, P["black"])
+	if not Slate.ON:
+		_rect(0, H - 25, W, 25, P["black"])
 	var ly := H - 10
 	var items: Array = [[P["white"], "you"], [P["gd4"], "chest"], [P["fr5"], "guardian"], [P["bl4"], "boss"], [P["tl4"], "way home"]]
 	if down:
@@ -784,6 +821,14 @@ func _large(W: float, H: float) -> void:
 			if _has_icon(m) and not had.has(str(m[6])):
 				had[str(m[6])] = true
 				items.append([m[2], ICON_NAMES[str(m[6])], str(m[6])])
+	if Slate.ON:
+		Pages.legend(self, items, func(it, at):
+			if it.size() > 2:
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+				_icon(it[2], floorf(at.x / 2.0), floorf(at.y / 2.0), 1, it[0])
+			else:
+				draw_rect(Rect2(at - Vector2(6, 6), Vector2(12, 12)), it[0]))
+		return
 	var width := 0.0
 	for it in items:
 		width += (7 if it.size() > 2 else 5) + PF.width(it[1], "small") + 7
@@ -818,6 +863,9 @@ func _swipehold_help(help: Array) -> Array:
 func _pause(W: float, H: float) -> void:
 	if audio:
 		_pause_audio(W, H)
+		return
+	if Slate.ON:
+		_hits = Pages.pause(self)
 		return
 	# (on a phone, how the attacks are aimed, over the cooldowns' switch, and over that PLAY UPRIGHT or PLAY SIDEWAYS: ui/panels.ts
 	# drawPause, `opt.aim` and `turn` with a finger only; its buttons taller and its table a phone's)
@@ -927,6 +975,8 @@ func _pause(W: float, H: float) -> void:
 ## THE AUDIO OPTIONS IN THE PAUSE PANEL (audio_opts.gd): the panel as the pause panel's (its shadow, box and hair of light), "Audio"
 ## over the four sliders, their rows taller with a finger, and Back under them, where the pause panel's middle button stands.
 func _audio_layout(W: float, H: float) -> Dictionary:
+	if Slate.ON:
+		return Pages.audio_lay(size)
 	var touch: bool = main._touch != null and main._touch.on
 	var bh := 18.0 if touch else 13.0
 	var rh := 22.0 if touch else 18.0
@@ -945,6 +995,11 @@ func _audio_layout(W: float, H: float) -> Dictionary:
 
 func _pause_audio(W: float, H: float) -> void:
 	var L := _audio_layout(W, H)
+	if Slate.ON:
+		var at := (get_viewport().get_mouse_position() - position) / 2.0
+		Pages.audio(self, size, L, func(i): return aud_drag == i or (aud_drag < 0 and _aud_keys and aud_sel == i), at)
+		_hits = [[L["back"], "audio_back"]]
+		return
 	var px: float = L["px"]
 	var py: float = L["py"]
 	var pw: float = L["pw"]
@@ -1028,6 +1083,9 @@ func _click() -> void:
 ## in the bad red, twice the size; who he was and where he fell (and, lost, what he did); a Normal hero's "You wake in town." and
 ## what it cost, or what the Lexicon and the stash keep; and its one button.
 func _death(W: float, H: float) -> void:
+	if Slate.ON:
+		_hits = Pages.death(self)
+		return
 	var d: Dictionary = main.death_info()
 	var rows: Array = d["rows"]
 	var pw := minf(W - 8, 220.0)
@@ -1071,6 +1129,9 @@ func _waiting_button(x: float, y: float, w: float, h: float, label: String) -> v
 
 ## ONE LIFE (one_life.gd): the panel a hero saved before it is told by, once.
 func _one_life(W: float, H: float) -> void:
+	if Slate.ON:
+		_hits = Pages.onelife(self)
+		return
 	var pw := minf(W - 8, 236.0)
 	var paras: Array = OneLife.told(main.hero_mode).map(func(s): return PF.wrap(s, pw - 20.0))
 	var n := 0

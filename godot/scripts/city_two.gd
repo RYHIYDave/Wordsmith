@@ -36,7 +36,7 @@ static func info() -> Dictionary:
 
 ## One just made (monster.gd setup): its pictures the new ones.
 static func dress(m) -> void:
-	if m.art == null or m.mgr == null or m.art.has_meta("two") or not str(m.kind) in KINDS or not WHO.has(str(m.art.name)):
+	if m.art == null or m.mgr == null or m.art.has_meta("two") or not str(m.kind) in KINDS or preload("res://scripts/hold_list.gd").held(str(m.kind)) or not WHO.has(str(m.art.name)):
 		return
 	var of: Array = WHO[str(m.art.name)]
 	var who: String = of[lot(m, of.size(), 5)]
@@ -268,4 +268,4 @@ static func lash_warn(c: CanvasItem, spots: Array, k: float, since: float, crack
 # ---------------------------------------------------------------------------------------------------------------- HOW THE BOOKWARDEN SOUNDS
 ## The family of cries of `kind` (`was`: today's): with the switch on his is marble, no book.
 static func voice(kind: String, was: String) -> String:
-	return "marble" if CITY_TWO_ANEW and kind == "bookwarden" else was
+	return "marble" if kind == "bookwarden" and preload("res://scripts/hold_list.gd").anew(CITY_TWO_ANEW, kind) else was

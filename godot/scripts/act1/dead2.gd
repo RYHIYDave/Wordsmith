@@ -93,7 +93,7 @@ static func dress(m) -> void:
 		return
 	# (the bat's figure is bat4 since it was redrawn: act1/bat2.gd)
 	var who := "bat" if str(m.art.name) == "bat4" else str(m.art.name)
-	if not who in KINDS or not str(m.kind) in KINDS:
+	if not who in KINDS or not str(m.kind) in KINDS or preload("res://scripts/hold_list.gd").held(str(m.kind)):
 		return
 	m.art = figure(m.mgr, m.art.get_script(), m.art.name, absi(hash(m.id)) % int(LOOKS.get(who, 1)), who)
 	m.dead2 = {"n": absi(hash(m.id * 7 + 3)), "die": "die" if absi(hash(m.id * 13 + 5)) % 5 < 3 or m.kind in BIG else "die2", "was": -1.0, "blow": 0, "held": 0.0, "left": 0.0, "down": "", "slept": true, "run": 0.0, "at": 0.0}

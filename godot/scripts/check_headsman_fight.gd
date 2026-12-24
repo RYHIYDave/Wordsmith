@@ -247,7 +247,7 @@ func _play_as(who: String) -> void:
 	var H = boss.h2
 	var p: Vector2 = h.world
 	var to: Vector2 = boss.world - p
-	var ranged: bool = h.cls in ["ranger", "mage", "warlock", "tinkerer"] if h.get("cls") != null else false
+	var ranged: bool = h.cls in ["ranger", "mage", "warlock", "tinkerer", "cannoneer", "spellslinger"] if h.get("cls") != null else false
 	# (his thumb gives the aim, as on a phone: at him, unless a head is what he strikes at)
 	h.touch_aim[0] = boss.world
 	var a: String = H.act["id"] if H.act != null else ""

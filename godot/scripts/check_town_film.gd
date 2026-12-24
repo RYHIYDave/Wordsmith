@@ -58,6 +58,53 @@ func film(M, hero, dir: String) -> void:
 	print("TOWN FILM DONE")
 
 
+## THE CAMP IN THE CITY, ITS FILM (`--town=camp`): in from the fen, the gate drops behind him; past the stranger and the fire to the mystic and the smith; the carts
+## hauled off the street, and the way on wakes.
+func camp(M, hero, dir: String) -> void:
+	_m = M
+	_h = hero
+	_dir = dir
+	_h.unhurt = true
+	_h.walked = 5.0
+	var loot = M.loot
+	for k in ["ring_lit", "taught", "quest_given", "meld_ask"]:
+		loot.set(k, true)
+	loot.quest = ""
+	loot.furnace = "done"
+	loot.meld = "open"
+	loot.cleared = 9
+	M.way_depth = 11
+	loot.gate_dropped = false
+	for k in ["city_water", "city_oven", "city_shutters"]:
+		loot.set(k, "on")
+	loot.city_carts = false
+	M.go_to("camp", "in_gate")
+	while M.place != "camp" or M.town == null or M.town.city_gate == null or M.town.city_gate.film == "":
+		await M.get_tree().process_frame
+	for w in M.town.folk._who.values():
+		w["rounds"] = 99
+	while M.town.city_gate._wait > 0.05:
+		await M.get_tree().process_frame
+	_mark("camp")
+	while M.town.city_gate.film != "":
+		await _frame()
+	await _for(0.5)
+	var F = M.town.folk
+	await _to(Vector2(18.6, 20.6), false, 3.0)
+	await _to(Vector2(23.4, 21.2), false, 3.0)
+	F._go(F._who["mystic"], "act")
+	await _to(Vector2(26.6, 20.9), false, 2.0)
+	F._go(F._who["armourer"], "act", 90.0)
+	await _to(Vector2(30.2, 18.6), false, 3.0)
+	await _for(2.6)
+	await _to(Vector2(32.0, 22.6), false, 3.0)
+	while M.town.city_more.film != "":
+		await _frame()
+	await _for(2.6)
+	_mark("end")
+	print("TOWN FILM DONE")
+
+
 func _until(who: String, part: float) -> void:
 	var w: Dictionary = _m.town.folk._who[who]
 	while w["list"] == "act" and w["f"] < part * w["lists"]["act"].size():

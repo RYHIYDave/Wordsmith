@@ -1,51 +1,38 @@
-// WHAT LIES ROUND THE TOWN AND BELOW IT: the old prison's other roofs going down the mountain, empty, under snow and moon: long gables, a square tower or two,
-// broken yards between, black firs. Flat shapes, paler and bluer the deeper; nobody's window is lit but the town's own.
+// THE VALLEY FAR BELOW THE TOWN: past the outer wall and the rock (town_grounds.ts) the mountain goes down into the dark: black woods in patches, a frozen stream,
+// a white field or two, and three hamlets, a few lights in each, so small that one knows how high one stands. Flat shapes in the snow's darkest tones, closing on themselves.
 import type { Deep } from './solid/deep';
-import { about } from './solid/deep';
-import { LX, LY, LZ } from './solid/world';
+import { PH, PW, wrap } from './solid/deep';
+import { rowOf } from './solid/world';
 import { h2, noise } from './solid/shapes';
+import { EMBER, SNOW } from './town_things';
 
-const mx = Math.max, mn = Math.min, ab = Math.abs;
-type Block = [number, number, number, number, number, 'tower' | 'x' | 'y'];
-const NEAR: Block[] = [[7, 16, 1.25, 1.25, 3.2, 'tower'], [18, 4, 1, 1, 2.2, 'tower'], [11.5, 5.5, 3.2, 1.1, 1.2, 'x'], [17.5, 13.5, 1.1, 3.6, 1.35, 'y'], [3, 7, 1.1, 2.6, 1.05, 'y'], [12, 19.6, 2.6, 0.9, 0.9, 'x']];
-const FAR: Block[] = [[6, 6, 4, 2, 2.6, 'x'], [17, 5, 2.2, 2.2, 4.6, 'tower'], [18, 17, 2, 4, 2.4, 'y']];
-/** The one lit window (somebody forgot a lamp, or somebody is there): on the great tower, in the deep's own dots. */
-export const LIT_WINDOW = { x: 7 + 1.25, y: 16.1, z: 2.2 };
-/** Where the near one lies when the camera is where a new hero first sees his hall: its dot = the hall's own + this. */
 export const DEEP_AT = [643, 483];
-/** The curtain wall from tower to tower, its walk behind a row of merlons. */
-const walk = (x: number, y: number, z: number): number => {
-  const one = (q: number, o: number): number => mn(mx(q - 0.5, z - 1.5), mx(ab(q - 0.42) - 0.1, z - 1.68 - (ab((((o / 0.62 + 40) % 1) - 0.5)) < 0.28 ? 0.24 : 0)));
-  return mn(one(ab(about(x, 7)), y), mx(one(ab(about(y, 4)), x), ab(about(x, 21)) - 3));
-};
-const FIRS = [[10.4, 9.4], [11.2, 10.2], [13.6, 9], [21.6, 9.4], [22.4, 10.4], [1, 13], [2, 14.2], [3.4, 20.6], [21.4, 20], [20.6, 21.2], [15, 22], [9.6, 1.4]];
-function one(b: Block, x: number, y: number, z: number): number {
-  const u = ab(about(x, b[0])), w = ab(about(y, b[1]));
-  if (b[5] === 'tower') {
-    // (flat-headed, a row of merlons on a ledge that stands out)
-    const q = mx(u - b[2], w - b[3]), c = ab(((((u > w ? about(y, b[1]) : about(x, b[0])) / 0.6 + 40.5) % 1) - 0.5)) < 0.29;
-    return mn(mx(q, z - b[4]), mx(ab(q - 0.02) - 0.13, b[4] - 0.2 - z, z - b[4] - (c ? 0.42 : 0.14)));
+const mx = Math.max, mn = Math.min, ab = Math.abs, P2 = Math.PI * 2;
+/** Broad noise that closes on itself after one picture. */
+const broad = (x: number, y: number, n: number, m: number, s: number): number => { const u = (wrap(x, PW) / PW) * n, v = (wrap(y, PH) / PH) * m, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g), q = (p: number, r: number): number => h2(p % n, r % m, s); return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
+const near = (v: number, a: number, n: number): number => wrap(v - a + n / 2, n) - n / 2;
+/** (two of them where the hall's left and right edges look past the rock) */
+const HAMLETS = [[1322, 348], [36, 384], [700, 120]];
+function dot(sx: number, sy: number, far: boolean): number {
+  const x = far ? sx + 700 : sx, y = far ? sy + 300 : sy, stream = near(y + 46 * Math.sin((x / PW) * P2) + 20 * Math.sin((x / PW) * P2 * 3 + 1), 400, PH);
+  const field = broad(x, y, 9, 7, 5), wood = broad(x, y, 14, 11, 6) + 0.35 * broad(x, y, 40, 30, 7);
+  let t = field > 0.62 ? 2 : 1;
+  if (ab(stream) < 5) t = ab(stream) < 3 ? 3 : 0;
+  // (the woods: tops of firs in rows, each a small dark tooth, the row behind showing between)
+  if (wood > 0.68 && ab(stream) > 9) {
+    const j = Math.floor(y / 6), q = x / 8 + (j & 1) * 0.5, i = Math.floor(q), g = h2(i % (PW / 8), j % (PH / 6), 8), u = ab((q - i - 0.5) * 8 + (g - 0.5) * 4), v = y - j * 6 + (g > 0.6 ? 1 : 0);
+    t = u < 0.6 + v * 0.55 ? 0 : 1;
+    if (g > 0.88 && u < 1 && v < 3) t = 2;
   }
-  const over = b[5] === 'x' ? w : u, half = b[5] === 'x' ? b[3] : b[2];
-  return mn(mx(u - b[2], w - b[3], z - b[4]), mx(u - b[2] - 0.1, w - b[3] - 0.1, b[4] - 0.06 - z, (z - b[4] + (over - half) * 0.8) * 0.76));
+  if (!far) for (const [a, b] of HAMLETS) {
+    const u = near(x, a, PW), v = near(y, b, PH);
+    if (ab(u) > 70 || ab(v) > 40) continue;
+    if (Math.hypot(u, v * 1.8) < 56 && t < 2) t = 1;
+    for (let i = 0; i < 7; i++) {
+      const p = u - (h2(i, a, 9) - 0.5) * 96, q = v - (h2(i, b, 10) - 0.5) * 48;
+      if (ab(p) < 6 && q > -5 && q < 5) { t = q < -5 + ab(p) * 0.6 ? t : q < 0 ? 3 : 0; if (i % 3 !== 2 && p > -2 && p < 1 && q > 1 && q < 4) return rowOf(EMBER) - rowOf(SNOW) + 1 + 5; }
+    }
+  }
+  return 1 + mx(0, mn(8, t));
 }
-const ground = (x: number, y: number): number => 0.12 + 0.26 * noise(about(x, 0) / 3 + 9, about(y, 0) / 3 + 9, 3) * (1 - mx(ab(about(x, 12)), ab(about(y, 12))) / 12.01);
-export const TOWN_DEEP: Deep = {
-  top: 4, moon: null, shafts: [],
-  near: (x0, y0, z0, far) => {
-    const x = x0, y = y0, z = z0;
-    let d = z - ground(x, y);
-    for (const b of far ? FAR : NEAR) d = mn(d, one(b, x, y, z));
-    if (!far) d = mn(d, walk(x, y, z));
-    if (!far) for (const [a, b] of FIRS) { const q = Math.hypot(about(x, a), about(y, b)), t = z - 0.2, s = t - Math.floor(t / 0.28) * 0.28; if (q < 0.8) d = mn(d, mx(q - mx(0, 0.31 - t * 0.27) - (0.28 - s) * 0.22, z - 1.35) * 0.6); }
-    return d;
-  },
-  own: (x0, y0, z0, nx, ny, nz, _v, far) => {
-    const x = x0, y = y0, z = z0;
-    const face = nx * LX + ny * LY + nz * LZ, fir = !far && FIRS.some(([a, b]) => Math.hypot(about(x, a), about(y, b)) < 0.45);
-    let v = nz > 0.35 ? (face > 0.75 ? 4.6 : face > 0.45 ? 3.8 : 2.8) : face > 0.3 ? 2 : 1;
-    if (fir) v = nz > 0.3 && h2(Math.floor(z * 9), Math.floor((x - y) * 8), 3) > 0.62 ? 3 : 0.6;
-    const k = mn(1, mx(0, 1 - z / 1.4));
-    return far ? v * 0.35 + 1.1 : v * (1 - k * 0.4) + 1.6 * k * 0.4;
-  },
-};
+export const TOWN_DEEP: Deep = { dot, near: () => 9, top: 4, moon: null, shafts: [] };

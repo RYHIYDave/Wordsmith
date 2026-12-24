@@ -83,6 +83,8 @@ const CYAN := Color("#7ff6ff")
 static var laid := false
 
 var main
+## (THE CAMP PAINTED ANEW, camp_anew.gd: the spout, the oven, the carts, the windows and the way on are its own, told here what to show; or null)
+var anew = null
 var hero
 var loot
 var look
@@ -181,8 +183,11 @@ func _ready() -> void:
 	process_priority = 10
 	J = JSON.parse_string(FileAccess.get_file_as_string(DIR + "pics.json"))
 	W = JSON.parse_string(FileAccess.get_file_as_string(DIR + "shutters.json"))
-	_tex = load(DIR + "pics.png")
-	_stex = load(DIR + "shutters.png")
+	if anew != null:
+		anew.city_places(J, W)
+	else:
+		_tex = load(DIR + "pics.png")
+		_stex = load(DIR + "shutters.png")
 	for p in J["pics"]:
 		_pics[p["name"]] = p
 	water = "running" if loot.city_water == "on" else "dry"
@@ -207,13 +212,15 @@ func _ready() -> void:
 		_block(c["tilesTo"] if carts == "open" else c["tilesFrom"], true)
 	# THE WINDOWS, over the look's ground
 	for w in W["windows"]:
-		var s := Sprite2D.new()
-		s.texture = _stex
-		s.region_enabled = true
-		s.centered = false
-		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		s.position = Vector2(float(w["at"][0]), float(w["at"][1]))
-		look.floor_layer.add_child(s)
+		var s: Sprite2D = null
+		if anew == null:
+			s = Sprite2D.new()
+			s.texture = _stex
+			s.region_enabled = true
+			s.centered = false
+			s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			s.position = Vector2(float(w["at"][0]), float(w["at"][1]))
+			look.floor_layer.add_child(s)
 		_windows.append({"s": s, "w": w, "f": -1, "lamp": 1.0 if shutters == "open" else 0.0})
 	# (the glows over the dusk: firelight, lamplight, the knife's glint, the way on's waking; the smoke and steam; the ropes)
 	_glows = Node2D.new()
@@ -239,6 +246,8 @@ func _at(which: String) -> Vector2:
 
 
 func _sprite(at: Vector2, d: float) -> Sprite2D:
+	if anew != null:
+		return null
 	var s := Sprite2D.new()
 	s.texture = _tex
 	s.region_enabled = true
@@ -250,12 +259,17 @@ func _sprite(at: Vector2, d: float) -> Sprite2D:
 
 
 func _place(s: Sprite2D, at: Vector2, d: float) -> void:
+	if s == null:
+		return
 	var top := Iso.to_screen(at.x, at.y)
 	s.position = Vector2(top.x, d * Iso.HH)
 	s.set_meta("dy", top.y - d * Iso.HH)
 
 
 func _show(s: Sprite2D, name: String) -> void:
+	if anew != null:
+		anew.city_shows(name, _cart_at, film_t if film == "water" else -1.0)
+		return
 	var p: Dictionary = _pics.get(name, {})
 	s.visible = not p.is_empty()
 	if p.is_empty():
@@ -273,6 +287,9 @@ func _block(tiles: Array, shut: bool) -> void:
 
 ## The way on's dais, its motes and its light, as the look has them (found by where they are: the onward's tile, (33.5, 23)).
 func _find_way_on() -> void:
+	if anew != null:
+		_way_on(1.0 if carts == "open" else 0.0)
+		return
 	var o := Vector2((33.5 - 23.0) * 16.0, (33.5 + 23.0) * 8.0)
 	var gi := 0
 	for run in look.data["ground"]:
@@ -297,6 +314,9 @@ func _find_way_on() -> void:
 ## The way on asleep (0) or lit (1), or waking between.
 func _way_on(k: float) -> void:
 	_wake = k
+	if anew != null:
+		anew.show_onward(k)
+		return
 	if _dais != null and is_instance_valid(_dais):
 		_dais.modulate = ASLEEP.lerp(Color.WHITE, k)
 	if _motes != null and is_instance_valid(_motes):
@@ -337,6 +357,9 @@ func _window(w: Dictionary, f: int) -> void:
 	if int(w["f"]) == f:
 		return
 	w["f"] = f
+	if anew != null:
+		anew.show_window(_windows.find(w), 0 if f == int(W["shut"]) else 3 if f == int(W["lit"]) else 2 if f == int(W["open"]) else 1)
+		return
 	var r: Array = w["w"]["frames"][f]
 	(w["s"] as Sprite2D).region_rect = Rect2(r[0], r[1], r[2], r[3])
 
@@ -588,6 +611,9 @@ func _smoke_on(dt: float) -> void:
 func _draw_smoke() -> void:
 	for p in _puffs:
 		var u: float = float(p["t"]) / float(p["life"])
+		if anew != null:
+			anew.puff(_smoke, p, u)
+			continue
 		var c: Vector2 = p["at"] + Vector2(float(p["drift"]) * u, -float(p["rise"]) * u)
 		var r: float = float(p["r"]) + float(p["grow"]) * u
 		var col: Color = p["c"]
@@ -693,7 +719,7 @@ func _draw_ropes() -> void:
 func _frame(dt: float) -> void:
 	var on := film
 	if on != "":
-		_fr = FRAME[on]
+		_fr = FRAME[on] if anew == null else anew.FRAME.get(on, FRAME[on])
 	var want := 1.0 if on != "" else 0.0
 	_k = lerpf(_k, want, 1.0 - exp(-dt * FRAME_EASE))
 	if want == 0.0 and _k < 0.01:

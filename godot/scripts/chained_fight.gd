@@ -13,7 +13,7 @@
 ##       round, as far as the walls. Swiped over at the right moment, or a column stood behind: it holds HIM. Whom it catches is dragged in, and gets one plain blow.
 ##   THE CAGE BREAKS (at CAGE_AT of his life: form 1): it bursts, he roars, every fire goes out. THE DARK, DARK_FOR seconds at most, or till a blow lights a fire basket.
 ##     BY HIS NOSE: he goes along the way the hero WALKED, and leaps where it ends (`maul`). A swipe leaves none; the way cold, he casts about. Struck, he knows where the hero is.
-##   LOOSE (at LOOSE_AT: form 2): he tears the post out and it is his: THE SLAM and THE TOW, which drags him after it. Each column it strikes breaks stone off it, four
+##   LOOSE (at LOOSE_AT, three quarters of his life, the owner's word: form 2; the cage goes shortly before): he tears the post out and it is his: THE SLAM and THE TOW, which drags him after it. Each column it strikes breaks stone off it, four
 ##     sizes; of the bare ring he has nothing: he sits and looks at it.
 ##   HIS END: he goes to the gate, and his chains drag him down.
 ## What is seen of the chain, the post, the columns, the fires and the dark is chained_fight_fx.gd's; his pictures' own numbers chained_fight_marks.gd's.
@@ -41,8 +41,8 @@ const ACTS := [
 	{"id": "sat", "clip": "sat", "near": 0.0, "far": 0.0, "first": 0.0},
 ]
 const OPEN := ["caught", "yank", "bound", "sat"]
-const CAGE_AT := 0.66
-const LOOSE_AT := 0.33
+const CAGE_AT := 0.9
+const LOOSE_AT := 0.75
 const DARK_FOR := 20.0
 ## (tiles: how far his neck may go from the post, how much further his claws reach; the post's give, and how often)
 const CHAIN := [3.3, 4.2]
@@ -181,6 +181,11 @@ func inside(p: Vector2) -> bool:
 	return p.distance_to(post) <= reach()
 
 
+## (at three quarters he tears the post out, and that is not skipped, however hard he is struck: he is not brought under it till the post is out)
+func life_floor(m) -> float:
+	return m.max_life * LOOSE_AT if form < 2 and fell < 0.0 else 0.0
+
+
 ## A column struck by his chain, or by the stone (`by` 2: gone at once).
 func _hit_column(m, c: Dictionary, by: int) -> void:
 	c["hp"] = maxi(0, int(c["hp"]) - by)
@@ -240,6 +245,10 @@ func step(m, dt: float, hero) -> void:
 	_watch(m, dt, hero)
 	if act != null and m.state != "act":
 		_break_off(m, hero)
+	# (the post is torn out AT three quarters of his life, not when he has done with what he is at)
+	if act != null and form == 1 and m.life <= m.max_life * LOOSE_AT and act["id"] != "tear":
+		_break_off(m, hero)
+		_end(m, 0.0)
 	if act != null:
 		_step_act(m, dt, hero)
 		_tether(m)
@@ -301,7 +310,7 @@ func _watch(m, dt: float, hero) -> void:
 func _choose(m, hero) -> String:
 	if form == 0 and m.life < m.max_life * CAGE_AT:
 		return "cage"
-	if form == 1 and m.life < m.max_life * LOOSE_AT:
+	if form == 1 and m.life <= m.max_life * LOOSE_AT:
 		return "tear"
 	if form < 2 and absf(wound) > PI * 0.7 and leash() <= 1.25:
 		return "bound"
@@ -1118,7 +1127,7 @@ func hold(m) -> void:
 			art.want(ACTS[index(id)]["clip"], there)
 	if form == 0 and m.life < m.max_life * (CAGE_AT + 0.1):
 		art.want("cage", there)
-	if form == 1 and m.life < m.max_life * (LOOSE_AT + 0.08):
+	if form == 1 and m.life < m.max_life * (LOOSE_AT + 0.12):
 		art.want("tear", side.call(m.world - post))
 
 

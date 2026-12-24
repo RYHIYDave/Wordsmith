@@ -99,8 +99,29 @@ func _butt(from: Vector2, way: Vector2, frac: float, n: int, first: bool) -> boo
 func _hold(from: Vector2, way: Vector2, to: Vector2, frac: float, n: int, _first: bool) -> void:
 	var near = near_to(to, 1.5, [], false)
 	var at := _reach_point(to, float(_def(1)["range"])) if near != null or to.distance_to(from) > 0.3 and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) else from
+	# (THE BARREL, his own pictures: it stands where his arms set it down; aimed further off, his slap sends it skidding there over the floor: cannoneer_look.gd)
+	var hand := set_down()
+	if at == from and hand != Vector2.INF:
+		# (a wall or a pillar before him: as far towards it as there is room for a barrel)
+		for k in [1.0, 0.85, 0.7, 0.55]:
+			var p := from.lerp(hand, k)
+			if h.map.fits(p.x, p.y, 0.22):
+				at = p
+				break
+	var there := at
 	at += Vector2(-way.y, way.x) * 0.8 * n
-	lay(at if h._clear(at.x, at.y) else from, frac)
+	lay(at if h._clear(at.x, at.y) or n == 0 and at == there and hand != Vector2.INF else from, frac)
+	if hand != Vector2.INF and not kegs.is_empty():
+		kegs[-1]["hand"] = hand
+		kegs[-1]["held"] = _first and n == 0
+
+
+## Where on the floor the barrel leaves his arms, as he is turned now (tiles); INF without his own pictures.
+func set_down() -> Vector2:
+	var at = h.art.lists.get("hold", {}).get("stands") if own() else null
+	if not at is Array:
+		return Vector2.INF
+	return h.world + Iso.to_world(Vector2(at[h._side][0], at[h._side][1]))
 
 
 func lay(at: Vector2, frac: float) -> void:
@@ -231,6 +252,13 @@ func colours() -> void:
 	if h.art.more.has("looks"):
 		var n: String = ["dockside", "drowned", "stormbell", "redmaw"][weapon_look(Bodies)]
 		h.art.relit(n, h.art.more["looks"][n])
+
+
+## (the barrel down, he takes his gun up again: seen out to its end where he stands)
+func own_picture(_moving: bool) -> Array:
+	if not attack.is_empty() and int(attack["skill"]) == 1:
+		_tail = {"n": "hold", "at": _clock - float(attack["age"]) + float(attack["wind"])}
+	return []
 
 
 ## How many kegs are on his back in the picture he is in: one less from the picture he has it in his hand.

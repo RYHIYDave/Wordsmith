@@ -4,6 +4,7 @@
 ##                    rising, up; the stairs fallen in; the hatch, the cage coming up, landed; the waypoint asleep and awake; the morning
 ##   --part=lives     sixteen moments, a second apart, of what lives in it, cut out and laid side by side: lives.png
 ##   --part=folk      each of the four, ten pictures a row: his business; the hero comes, goes round him, goes; he has bought: folk_<who>.png
+##   --part=edges     the grounds, as the phone shows them from the hall's edges
 ##   --part=film      the film's walk (check_town_film.gd, tools/town_film.sh)
 ##   --part=cost      draw calls, picture memory, the time a frame takes, standing at five places
 extends RefCounted
@@ -21,8 +22,14 @@ func run(M, hero, dir: String) -> void:
 	M.loot.taught = true
 	M.loot.quest_given = true
 	M.loot.ring_lit = true
+	if M._arg("town") != "" and M._arg("part") != "film":
+		await load("res://scripts/check_towns_look.gd").new().run(M, hero, dir)
+		return
 	if M._arg("part") == "film":
-		await load("res://scripts/check_town_film.gd").new().film(M, hero, dir)
+		if M._arg("town") == "camp":
+			await load("res://scripts/check_town_film.gd").new().camp(M, hero, dir)
+		else:
+			await load("res://scripts/check_town_film.gd").new().film(M, hero, dir)
 		return
 	await M.go_to("town", "gate")
 	_tag = "new" if M.town.anew != null else "today"
@@ -36,6 +43,15 @@ func run(M, hero, dir: String) -> void:
 			await _cost()
 		"folk":
 			await _folk()
+		"edges":
+			# (the hall with its grounds from the four edges one can walk to, and from the page's own place; `--morning=1` by day)
+			if M._arg("morning") == "1":
+				M.loot.morning = true
+				M.way_depth = 3
+				await _again()
+			for q in {"back": Vector2(7.5, 6.6), "right": Vector2(21.4, 7.6), "left": Vector2(7.5, 19.4), "front": Vector2(21.0, 19.3), "middle": Vector2(12.9, 11.8), "gate": Vector2(14.5, 7.0)}.values():
+				await _put(q, 1.2)
+				await _shot("edge_%d_%d" % [int(q.x), int(q.y)])
 		"morning":
 			M.loot.morning = true
 			M.way_depth = 3

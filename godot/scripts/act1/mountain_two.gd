@@ -80,7 +80,7 @@ static func figure(mgr, baked: Script, name: String, who: String):
 
 ## One just made (monster.gd setup).
 static func dress(m) -> void:
-	if m.art == null or m.mgr == null or m.art.has_meta("two") or not WHO.has(str(m.kind)) or not str(m.art.name) in WHO[str(m.kind)][0]:
+	if m.art == null or m.mgr == null or m.art.has_meta("two") or not WHO.has(str(m.kind)) or preload("res://scripts/hold_list.gd").held(str(m.kind)) or not str(m.art.name) in WHO[str(m.kind)][0]:
 		return
 	if _floor_of != m.mgr.get_instance_id():
 		_floor_of = m.mgr.get_instance_id()
@@ -185,6 +185,8 @@ const FLAT := -5.0
 
 ## What of a mark stands or lies: true where all of it is drawn here.
 static func stands(P, p: Dictionary) -> bool:
+	if preload("res://scripts/hold_list.gd").held(str(p["a1"]).get_slice(":", 0)):
+		return false
 	var t: float = p["t"]
 	var at := Vector2(p["x"], p["y"])
 	match str(p["a1"]):
@@ -259,6 +261,8 @@ static func lying(since: float, left: float, g: float, s: float, grow: int, lie:
 
 ## Whether the old film of a mark on the floor is left undrawn now.
 static func instead(p: Dictionary) -> bool:
+	if preload("res://scripts/hold_list.gd").held(str(p["a1"]).get_slice(":", 0)):
+		return false
 	match str(p["a1"]):
 		"qgolem:quake", "drowned:rime":
 			return true

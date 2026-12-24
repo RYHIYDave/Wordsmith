@@ -26,6 +26,7 @@ import * as LD from '../src/art/ledge_deep';
 import { MIST as CANYON_MIST, layCanyon } from '../src/art/canyon_anew';
 import * as CD from '../src/art/canyon_deep';
 import { layPinewood } from '../src/art/pinewood_things';
+import { roomy } from '../src/art/room_to_fight';
 import { CH as PCH, CW as PCW, coins } from '../src/art/pinewood_anew';
 import { PANE_H, PANE_W, layWard, paneDot } from '../src/art/ward_anew';
 import { layMillrace } from '../src/art/millrace_anew';
@@ -54,6 +55,7 @@ import { layGarden } from '../src/art/garden_things';
 import { CITY_DEEP } from '../src/art/garden_deep';
 import { MIST as TOWN_MIST, layTown } from '../src/art/town_anew';
 import { TOWN_DEEP } from '../src/art/town_deep';
+import { layCamp } from '../src/art/camp_anew';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | UnderMover | FaceMover | GALLERY.Mover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number; /** (every colour as it is where a light of its own shape falls on what is baked in the shade: solid_place.gd `beam`) */ beam?: () => RGB[]; sea?: Sea;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
@@ -149,7 +151,7 @@ export const PLACES: Record<string, Place> = {
   // (floor 9, the pinewood and its two lairs: ground on every side; what stands there by name, tools/floor9_things.ts)
   pinewood: {
     out: 'godot/assets/pinewood_anew', layings: ['floor9', 'floor9_n1', 'floor9_n2', 'floor9_n3'], mist: 0, widest: 2048,
-    lay: (name) => layPinewood(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor9_things.json')[name]),
+    lay: (name) => layPinewood(...roomy(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor9_things.json')[name], name)),
     // (no sky is ever seen: its cloud picture is the coins of light the roof of needles lets through)
     sky: { pictures: [['far', 8, 8, () => 1], ['clouds', PCW, PCH, coins]], tones: () => ({ night: [[0, 0, 0], [40, 60, 60]], day: [[0, 0, 0], [40, 60, 60]] }), more: { moon: [0, 0], skies: 0 } },
   },
@@ -193,7 +195,7 @@ export const PLACES: Record<string, Place> = {
   // (floor 13, the bleaching fields: ground on every side, so nothing lies under it; what stands there by name, tools/floor13_things.ts)
   millrace: {
     out: 'godot/assets/millrace_anew', layings: ['floor13'], mist: 0, widest: 2048,
-    lay: (name) => layMillrace(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor13_things.json'), read('godot/assets/floor13/monsters.json').monsters.map((m: any) => [m.x, m.y])),
+    lay: (name) => layMillrace(...roomy(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor13_things.json'), name), read('godot/assets/floor13/monsters.json').monsters.map((m: any) => [m.x, m.y])),
     // (no sky is ever seen; only the clouds, whose shade runs over the fields)
     sky: { pictures: [['far', 8, 8, () => 1], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]], tones: () => ({ night: [[0, 0, 0], [60, 56, 90]], day: [[0, 0, 0], [60, 56, 90]] }), more: { moon: [0, 0], skies: 0 } },
   },
@@ -215,12 +217,17 @@ export const PLACES: Record<string, Place> = {
   // (floor 16, the Swan Gardens: open to the morning, and below its edge the city in the mist; what stands there by name, tools/floor16_things.ts)
   garden: {
     out: 'godot/assets/garden_anew', layings: ['floor16'], deep: CITY_DEEP, mist: GARDEN_MIST, widest: 2048,
-    lay: (name) => layGarden(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor16_things.json')) as Laid,
+    lay: (name) => layGarden(...roomy(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor16_things.json'), name)) as Laid,
   },
   // (the prison town, where a new hero begins; NOT BAKED INTO THE GAME YET: one picture for the owner first, tools/town_look.ts)
   town: {
     out: 'godot/assets/town_anew', layings: ['town'], deep: TOWN_DEEP, mist: TOWN_MIST, widest: 2048,
     lay: (_name, step = 0) => layTown(read('godot/assets/town/layout.json') as Layout, step),
+  },
+  // (the camp in the city; its deep is hardly seen: its grounds fill the picture)
+  camp: {
+    out: 'godot/assets/camp_anew', layings: ['campclear'], deep: TOWN_DEEP, mist: TOWN_MIST, widest: 2048,
+    lay: (_name, step = 0) => layCamp(read('godot/assets/campclear/layout.json') as Layout, step),
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */

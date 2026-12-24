@@ -70,7 +70,7 @@ func _begin(cls: String, intro := false) -> void:
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	F = boss.h2
-	reach = 1.9 if cls in ["warrior", "brawler"] else 4.6
+	reach = 1.9 if cls in ["warrior", "brawler", "necromancer", "assassin", "gladiator", "cleric"] else 4.6
 	if intro:
 		# (at the edge of his square: he walks in from there)
 		for r in M.map.rooms:
@@ -508,7 +508,7 @@ func _play(dt: float) -> void:
 			_go(-to)
 		h._turn(to.normalized())
 		h.auto_attack = d < reach + 1.6
-		h.auto_whirl = h.auto_attack and not _filmed()
+		h.auto_whirl = h.auto_attack and not _filmed() and (not h.cls in ["necromancer", "assassin", "gladiator", "cleric", "spellslinger", "cannoneer"] or Engine.get_process_frames() % 120 < 24)
 		return
 	# (near: beside him, in a film never between him and the camera)
 	if hand == "good" and _filmed() and F.move in ["", "ears", "tossed", "onback", "beat", "still"]:
@@ -520,7 +520,7 @@ func _play(dt: float) -> void:
 	else:
 		h._turn(to.normalized())
 	h.auto_attack = d < 2.3
-	h.auto_whirl = d < 2.0 and not _filmed()
+	h.auto_whirl = d < 2.0 and not _filmed() and (not h.cls in ["necromancer", "assassin", "gladiator", "cleric", "spellslinger", "cannoneer"] or Engine.get_process_frames() % 120 < 24)
 
 
 ## To the side `way` of him, `far` off, round him and not through him; and there he strikes.

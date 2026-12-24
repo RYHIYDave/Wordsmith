@@ -55,7 +55,7 @@ func _flags_on() -> Array:
 		preload("res://scripts/talents_true.gd").TALENTS_TRUE, preload("res://scripts/warrior_anew.gd").ON, M.Hero.RANGER_ANEW, M.BakedHero.MAGE_ANEW, M.Hero.HERO_GLOW_BEHIND, M.Horde.HORDES,
 		preload("res://scripts/warrior_moves.gd").ON, preload("res://scripts/painted_moves.gd").ON, M.BakedHero.BRAWLER_ANEW, preload("res://scripts/heroes/tinkerer_anew.gd").ON, preload("res://scripts/swipe_true.gd").ON,
 		preload("res://scripts/attack_kit.gd").ON, preload("res://scripts/aimed.gd").SWIPE_HOLD_ALL, preload("res://scripts/hero_edge.gd").ON, preload("res://scripts/sfx.gd").CROWD_BLOWS, preload("res://scripts/heroes/six.gd").HEROES6,
-		preload("res://scripts/places_anew.gd").ON.size() == 21, preload("res://scripts/town_anew.gd").TOWN_ANEW, preload("res://scripts/things_anew.gd").THINGS_ANEW, preload("res://scripts/anew.gd").NEW_FIGHTS, preload("res://scripts/who_comes.gd").LIFE_FOR_LENGTH, preload("res://scripts/city_small.gd").CITY_SMALL_ANEW]
+		preload("res://scripts/places_anew.gd").ON.size() == 21, preload("res://scripts/town_anew.gd").TOWN_ANEW, preload("res://scripts/things_anew.gd").THINGS_ANEW, preload("res://scripts/anew.gd").NEW_FIGHTS, preload("res://scripts/city_small.gd").CITY_SMALL_ANEW, preload("res://scripts/items_anew.gd").ON, preload("res://scripts/slate.gd").ON]
 
 
 func _all(v: bool) -> bool:
@@ -134,6 +134,10 @@ func _s_find() -> void:
 	await _press(p, "row", "crowds")
 	_line(p.rows == ["run", "paint"], "the crowds off by their own row, the new way to play still on: %s" % [p.rows])
 	await _shot("page_two_on")
+	await _press(p, "row", "menus")
+	_line(p.rows == ["run", "paint", "menus", "items"] and p.say != "", "the new menus bring the item pictures with them: %s, \"%s\"" % [p.rows, p.say])
+	await _press(p, "row", "items")
+	_line(p.rows == ["run", "paint"], "and go with them: %s, \"%s\"" % [p.rows, p.say])
 	await _press(p, "row", "fights")
 	_line(p.rows == ["run", "paint", "fights"], "the new boss fights by their row, as long as he asked: %s, \"%s\"" % [p.rows, p.say])
 	await _press(p, "row", "fights")

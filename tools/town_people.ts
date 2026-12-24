@@ -10,9 +10,9 @@ type Fig = { x: number; y: number; w: number; h: number; ax: number; ay: number;
 export const FOLK_AT: [Folk, number, number][] = [['stranger', 6.5, 7.5], ['armourer', 19.5, 7.5], ['mystic', 19.5, 12.5], ['wordsmith', 9.5, 14.5]];
 /** (the hero: one frame of the new Warrior in town, cut out by hand of tools/town_page.py: raw dots, w, h, the floor under him) */
 const HERO = `${process.env.WS_TMP ?? 'node_modules/.cache/solid'}/hero.json`;
-export function people(rgba: Uint8Array, depth: Float32Array, w: number, h: number, X0: number, Y0: number): void {
-  const F: Fig[] = FOLK_AT.map(([who, x, y]) => { const p = paintFolk(who); return { x, y, w: p.px.w, h: p.px.h, ax: p.ax, ay: p.ay, d: p.px.d }; });
-  if (fs.existsSync(HERO)) { const q = JSON.parse(fs.readFileSync(HERO, 'utf8')); F.push({ ...q, d: new Uint8Array(Buffer.from(q.d, 'base64')) }); }
+export function people(rgba: Uint8Array, depth: Float32Array, w: number, h: number, X0: number, Y0: number, folk: [Folk, number, number][] = FOLK_AT, heroAt?: [number, number]): void {
+  const F: Fig[] = folk.map(([who, x, y]) => { const p = paintFolk(who); return { x, y, w: p.px.w, h: p.px.h, ax: p.ax, ay: p.ay, d: p.px.d }; });
+  if (fs.existsSync(HERO)) { const q = JSON.parse(fs.readFileSync(HERO, 'utf8')); F.push({ ...q, ...(heroAt ? { x: heroAt[0], y: heroAt[1] } : {}), d: new Uint8Array(Buffer.from(q.d, 'base64')) }); }
   F.sort((a, b) => a.x + a.y - b.x - b.y);
   for (const f of F) {
     const gx = Math.round((f.x - f.y) * 32) - X0, gy = Math.round((f.x + f.y) * 16) - Y0;
@@ -25,6 +25,7 @@ export function people(rgba: Uint8Array, depth: Float32Array, w: number, h: numb
       for (let c = 0; c < 3; c++) rgba[n + c] = Math.round(rgba[n + c] * (1 - a) + f.d[k + c] * a);
     }
   }
+  if (folk !== FOLK_AT) return;
   // (snow: outside everywhere, and a few flakes in the moon's own shaft)
   let s = 7; const rnd = (): number => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
   for (let n = 0; n < 420; n++) {

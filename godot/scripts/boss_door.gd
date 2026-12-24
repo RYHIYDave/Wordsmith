@@ -105,7 +105,7 @@ static func heroes() -> Array:
 	var out := ["warrior", "ranger", "mage", "brawler", "tinkerer", "demon" if preload("res://scripts/heroes/demon.gd").on() else "warlock"]
 	var Six = preload("res://scripts/heroes/six.gd")
 	if Six.on():
-		out.append_array(Six.IDS)
+		out.append_array(Six.seats())
 	return out
 
 
