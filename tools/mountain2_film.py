@@ -1,9 +1,9 @@
-# THE MOUNTAIN'S SECOND HALF, their film: python3 tools/mountain2_film.py <scratch> <out.mp4> [crf]. Out of the frames and the sound of check_mountain_two.gd
+# THE MOUNTAIN'S SECOND HALF, their film: python3 tools/mountain2_film.py <scratch> <out.mp4> [crf] [the kinds]. Out of the frames and the sound of check_mountain_two.gd
 # --part=film --shots=<scratch>/shots, one run a kind (<scratch>/film_<kind>.log, <scratch>/shots/<kind>.avi; the logs' CUT lines say which frames).
 import re, subprocess, sys
 S, OUT, CRF = sys.argv[1], sys.argv[2], (sys.argv[3:] or ['23'])[0]
 cuts = []
-for k in ('qgolem', 'crawler', 'scorpion', 'deer', 'spawn', 'drowned'):
+for k in (sys.argv[4:] or ['qgolem', 'crawler', 'scorpion', 'deer', 'spawn', 'drowned']):
     a, b = re.findall(r'CUT \w+ (\d+) (\d+)', open(f'{S}/film_{k}.log').read())[-1]
     cuts.append((k, int(a) + 1, int(b) - 3))
 inp, flt = [], []

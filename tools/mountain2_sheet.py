@@ -117,7 +117,7 @@ if WHAT == 'crowd':
     im = Image.new('RGB', (1266 * 2 + 10, 595 * 3), (20, 17, 28))
     for i, (k, *_r) in enumerate(ALL):
         im.paste(Image.open(f'{S}/shots/{k}_15_new.png').convert('RGB'), ((i % 2) * 1276, (i // 2) * 595))
-    im.quantize(256, dither=0).save(f'{OUT}/mountain_two_crowd.png', optimize=True)
+    im.save(f'{OUT}/mountain_two_crowd.png', optimize=True)  # (one list of 256 colours for all six floors made the crawler blue)
 
 if WHAT == 'lineup':
     # (the Stoker and the Warden with the owner's yes; four of the painted small ones; these six: one size, one ground)

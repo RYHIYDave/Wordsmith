@@ -245,7 +245,7 @@ static func stands(P, p: Dictionary) -> bool:
 ## Which of the hedge's four clumps stands `j`th of `n`: never one twice running, the last third the low ones and at its very end the sprouts.
 static func clump_of(j: int, n: int) -> int:
 	var left := n - 1 - j
-	return 3 if left < 2 else ([1, 3][left % 2] if left < n / 3 else [0, 1, 2, 0, 2, 1][j % 6])
+	return 3 if left < 2 else ([1, 3][left % 2] if left < n / 3 else [0, 1, 2, 3, 0, 3, 2, 1][j % 8])
 
 
 ## Which picture of what lies there: `grow` pictures as it spreads (over `g` seconds), `lie` going round, `go` as it shrinks over its last `s` seconds.

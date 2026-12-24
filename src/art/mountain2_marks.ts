@@ -62,7 +62,7 @@ function splash(f: number): Body {
 /** The hedge, clump by clump: four of them, each nine pictures: bursting up (3), standing (3), withering (3). */
 function hedge(f: number): Body {
   const o = new Body(), s = Math.floor(f / 9), q = f % 9;
-  for (let i = 0; i < 6; i++) { const a = i * 1.05 + s, r = 7 + 6 * hash(i, s, 9); o.next(-0.06 * (i % 2)); plate(o, turned(turned(WORLD, [Math.cos(a) * r, Math.sin(a) * r, 0.2], 0, 0, a / RAD), [0, 0, 0], q < 6 ? -22 : -8, 0, 0), [[-2, -4], [6, -3.4], [8, 2], [-1, 4]], 1.4, X.thorn, 0.6); }
+  for (let i = 0; i < [5, 3, 4, 2][s]; i++) { const a = i * 1.05 + s, r = 5 + 5 * hash(i, s, 9); o.next(-0.06 * (i % 2)); plate(o, turned(turned(WORLD, [Math.cos(a) * r, Math.sin(a) * r, 0.2], 0, 0, a / RAD), [0, 0, 0], q < 6 ? -22 : -8, 0, 0), [[-2, -4], [6, -3.4], [8, 2], [-1, 4]], 1.4, X.thorn, 0.6); }
   clump(o, s + 1, q < 3 ? [0.35, 0.8, 1.12][q] : 1, ((q - 3) / 3) * 6.283, q < 6 ? 0 : [0.3, 0.6, 0.88][q - 6]);
   if (q < 2) { puff(o, [0, 0, 0], 20, 0.2 + q * 0.35, 8, s, X.dust, 0.4); chips(o, [0, 0, 2], 0.04 + q * 0.06, 7, s + 3, [X.thorn, X.peat], 90, 2); }
   return o;

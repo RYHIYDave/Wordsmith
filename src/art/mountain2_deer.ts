@@ -108,7 +108,7 @@ const wake = keyed(SLEEP, [[0, {}], [3, { eyes: 1.5, neck: 10, turn: 0 }], [8, {
 const of = (g: (f: number) => Pose) => (f: number): Body => build(g(f));
 /** A clump of the hedge its charge leaves: `k` 0 to 1 how far it has burst up, `w` its writhing, `gone` 0 to 1 how far it has withered, `s` which of four:
  *  1 a briar arching high, 2 a low broad tangle, 3 canes that stand up in a fan, 4 a few sprouts for the end of the row. */
-const CLUMPS = [{ n: 7, hi: 15, more: 6, out: 1, arch: 1, thick: 2.4 }, { n: 8, hi: 6, more: 4, out: 1.35, arch: 1, thick: 2 }, { n: 6, hi: 13, more: 8, out: 0.55, arch: 0, thick: 1.9 }, { n: 4, hi: 5, more: 5, out: 0.6, arch: 0.4, thick: 1.5 }];
+const CLUMPS = [{ n: 6, hi: 17, more: 6, out: 0.8, arch: 1, thick: 2.8 }, { n: 5, hi: 4, more: 3, out: 0.9, arch: 1, thick: 2 }, { n: 5, hi: 14, more: 9, out: 0.4, arch: 0, thick: 2.2 }, { n: 3, hi: 3, more: 4, out: 0.45, arch: 0.4, thick: 1.5 }];
 export function clump(o: Body, s: number, k: number, w: number, gone: number): void {
   const C = CLUMPS[(s - 1) % 4];
   for (let i = 0; i < C.n; i++) {
