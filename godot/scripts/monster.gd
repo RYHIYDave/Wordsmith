@@ -41,6 +41,7 @@ const _Warden2F := preload("res://scripts/act1/warden2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
+const CultAnew := preload("res://scripts/cult_anew.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
 ## (THE BOSSES PAINTED AGAIN, and every picture whose dots are places in a list of colours: one table: anew.gd)
@@ -581,6 +582,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		PalaceSmall.dress(self)
 	if SmallAnew.MOUNTAIN_SMALL_ANEW:
 		SmallAnew.dress(self)
+	if Dead2.DEAD_ANEW:
+		Dead2.dress(self)
 
 
 ## Called up out of the ground (the Warden's dead): `secs` till it is out, its pictures `list` (the breach's: its golem's "heapRise",
@@ -589,6 +592,8 @@ func rise(secs: float, list := "crawl") -> void:
 	state = "rise"
 	_t = secs
 	_set_list(list, true)
+	if not dead2.is_empty():
+		Dead2.rising(self, list)
 
 
 ## ARRIVALS (game/arrivals.ts; game.ts arriveFrom, updateRisers; render/arrivals.ts): coming in up out of a rift in the floor, its
@@ -629,6 +634,8 @@ func _ready() -> void:
 	add_child(_over)
 	_place()
 	_show()
+	if not dead2.is_empty():
+		Dead2.lay(self)
 
 
 func step(dt: float, hero) -> void:
@@ -2868,7 +2875,7 @@ func _place() -> void:
 		# (the dagger cultist's frenzy: his pictures carry him along the way they face, and the rules the way he truly faces, so
 		# his picture is drawn back by what it carries him: action_f4.ts frenzyShift)
 		var shift := Vector2.ZERO
-		if _move >= 0 and _move < _moves.size() and (state == "windup" or state == "recover") and _moves[_move]["id"] == "frenzy":
+		if _move >= 0 and _move < _moves.size() and (state == "windup" or state == "recover") and _moves[_move]["id"] == "frenzy" and not CultAnew.on(self):
 			var c := MM.frenzy_at(MM.move_age(state, _t, _moves[_move]["windup"], _moves[_move]["recover"]))
 			var ahead := MM.picture_ahead(face)
 			shift = Vector2(-roundf((ahead.x - ahead.y) * 16.0 * c), -roundf((ahead.x + ahead.y) * 8.0 * c)) * 2.0
@@ -2915,7 +2922,7 @@ func _show() -> void:
 	if held:
 		i = 0
 	# (one with rules of its own may be shown otherwise: a rubbling still a pile, a crawler under the lip, a vulture frozen aloft)
-	var own: Dictionary = h2.shown(self) if h2 != null and h2.has_method("shown") else {}
+	var own: Dictionary = h2.shown(self) if h2 != null and h2.has_method("shown") else ({} if dead2.is_empty() else Dead2.shown(self))
 	# (THE WARDEN DRAWN ANEW: hurt and staggered, his standing changed for them: act1/warden2.gd)
 	if art.name == _Warden2F.DRAWN:
 		own = _Warden2F.shown(self)
@@ -2930,7 +2937,15 @@ func _show() -> void:
 		list = own["list"]
 		i = clampi(int(own["i"]), 0, art.count(0, list) - 1)
 	# (one painted truly from all eight sides, never mirrored: the endless boss; the Troll Chieftain redrawn, act1/warchief.gd)
-	var f := art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished" or kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
+	# (THE CULT ANEW, behind cult_anew.gd CULT_ANEW: another picture of the same moment, the old figure's never asked for)
+	var anew: bool = CultAnew.CULT_ANEW and CultAnew.on(self)
+	var f: Dictionary = CultAnew.frame_of(self, "idle" if held else _list) if anew else art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished" or kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
+	if anew and f.is_empty():
+		if _sprite.texture != null:
+			_sprite.texture = null
+			_lit_f = {}
+			_lights.queue_redraw()
+		return
 	var had: bool = not (_lit_f.get("lights", []) as Array).is_empty()
 	_lit_f = f
 	if had or not (f.get("lights", []) as Array).is_empty():
@@ -3083,6 +3098,9 @@ const SmallAnew := preload("res://scripts/act1/small_anew.gd")
 const BarsByFigure := preload("res://scripts/bars_by_figure.gd")
 const BossFear := preload("res://scripts/boss_fear.gd")
 var _over: _Over
+## (THE PRISON'S DEAD ANEW, behind its switch, off: act1/dead2.gd; what one of them keeps of its own; {} for every other)
+const Dead2 := preload("res://scripts/act1/dead2.gd")
+var dead2 := {}
 
 
 ## How far up its head is from the floor point under it, game pixels (FIGURE_SIZE[figureOf(m)].top).

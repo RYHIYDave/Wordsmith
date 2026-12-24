@@ -51,6 +51,7 @@ extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
+const CultAnew := preload("res://scripts/cult_anew.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 
 ## THE SWITCH: on at his yes to the pictures (4 Dec 2026: “Yes, put it in (Recommended)”), with floor 4's own (main.gd LONGER 4): floor 4
@@ -586,7 +587,16 @@ class Puppet extends Node2D:
 			return
 		var i := int(at * art.fps(list))
 		i = i % n if not once else mini(i, n - 1)
-		var f: Dictionary = art.frame(face.x, face.y, list, i)
+		var f: Dictionary = {}
+		# (THE CULT ANEW, behind cult_anew.gd CULT_ANEW: the tide's knife men its own)
+		if CultAnew.stands_in(art.name):
+			var got := CultAnew.picture(art, int(get_instance_id() % 9973), face, list, at)
+			if got.is_empty():
+				return
+			f = got["f"]
+			spr.material = got["mat"]
+		else:
+			f = art.frame(face.x, face.y, list, i)
 		spr.texture = f["tex"]
 		spr.offset = f["offset"]
 		spr.flip_h = f["flip"]

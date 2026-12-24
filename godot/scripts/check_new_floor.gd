@@ -780,7 +780,9 @@ func _fen(L: Dictionary, nm: String, got: PackedInt32Array, got_stone: PackedInt
 		for c in M.look.flat_layer.get_children():
 			if c is F10Walk:
 				dressed = c
-	if Wy == null or (Wy.walks as Array).size() != (WW["walks"] as Array).size() or dressed == null or dressed.sprites.size() != (WW["walks"] as Array).size():
+	# (floor 10 painted anew draws them itself: fen_anew.gd)
+	var own: bool = M.prison_anew != null
+	if Wy == null or (Wy.walks as Array).size() != (WW["walks"] as Array).size() or (not own and (dressed == null or dressed.sprites.size() != (WW["walks"] as Array).size())):
 		problems.append("its walkways not laid (%s)" % ("none" if Wy == null else "%d of %d, %d pictures" % [(Wy.walks as Array).size(), (WW["walks"] as Array).size(), dressed.sprites.size() if dressed != null else 0]))
 	else:
 		fixed.append("its own %d walkways, %.0f tiles wide, their pictures laid" % [(Wy.walks as Array).size(), float(WW["width"])])

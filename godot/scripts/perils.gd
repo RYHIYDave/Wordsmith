@@ -11,6 +11,7 @@
 extends Node2D
 
 const Anew := preload("res://scripts/anew.gd")
+const CultAnew := preload("res://scripts/cult_anew.gd")
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Iso := preload("res://scripts/iso.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
@@ -570,6 +571,10 @@ func _kb_stands(p: Dictionary) -> void:
 	if stands == null or not has_film("kb_knife"):
 		return
 	var t: float = p["t"]
+	# (THE CULT ANEW, cult_anew.gd: the great key on its chain in the knife's place)
+	if p["kind"] == "kb_knife" and CultAnew.CULT_ANEW and p.get("thrower") != null:
+		CultAnew.key_flies(self, p)
+		return
 	if p["kind"] != "kb_ring":
 		var knife: bool = p["kind"] == "kb_knife"
 		var at := Vector2(p["x"], p["y"])
@@ -2269,7 +2274,7 @@ const KB_LINE := Color("#1a0c10")
 ## the way `way` (a unit on the floor).
 ## (`src`, here and below: he who sent it, whose words it carries: game/bosses.ts peril)
 func kb_fly(kind: String, at: Vector2, way: Vector2, dmg: float, high: float, src: Object = null) -> void:
-	list.append({"kind": kind, "x": at.x, "y": at.y, "way": way, "t": 0.0, "dmg": dmg, "high": high, "went": 0.0, "done": false, "hit": 0.0, "dur": 1e9, "by": _by(src)})
+	list.append({"kind": kind, "x": at.x, "y": at.y, "way": way, "t": 0.0, "dmg": dmg, "high": high, "went": 0.0, "done": false, "hit": 0.0, "dur": 1e9, "by": _by(src), "thrower": src})
 
 
 ## The Flame's great sigil under `at`, its clock at `t` (less than 0: so long before its eruption), cast by `src`.
