@@ -38,6 +38,8 @@ export function noise(x: number, y: number, s: number): number {
 export const fbm = (x: number, y: number, s: number): number => noise(x, y, s) * 0.55 + noise(x * 2.1, y * 2.1, s + 3) * 0.3 + noise(x * 4.3, y * 4.3, s + 7) * 0.15;
 
 export const enum Mat { Raw, Hewn, Polish, Floor, Break, Eye, Dark, Wood, Iron }
+/** How much bigger he stands than his numbers here: raw, as tall as today's boss to a dot (260). */
+export const TALL = 1.2;
 const HARD: RGB[] = [[20, 20, 44], [32, 33, 62], [48, 51, 84], [66, 69, 104], [96, 92, 124], [128, 120, 140], [160, 150, 160], [196, 186, 184], [236, 226, 212]];
 /** The same stone polished: darker in its dark, white where it is struck. */
 const POL: RGB[] = [[14, 14, 36], [24, 25, 54], [40, 42, 78], [62, 65, 104], [98, 95, 130], [136, 129, 150], [176, 167, 174], [220, 212, 206], [255, 251, 240]];
@@ -60,6 +62,11 @@ export class Solid {
   cuts: Cut[] = [];
   private n = 0;
   frame(f: Frame): number { this.frames.push(f); return this.frames.length - 1; }
+  /** All of it `k` times as big about the middle of the ground (his marks and lines go with it). */
+  scale(k: number): void {
+    for (const f of this.faces) f.p = f.p.map((q) => mul(q, k));
+    this.frames = this.frames.map((f) => ({ o: mul(f.o, k), m: f.m.map((a) => mul(a, 1 / k)) as M3 }));
+  }
   /** The piece whose corners these are (in the frame's own measure). */
   hull(pts: V[], mat: Mat, frame = 0, seed = 0): void {
     const f = this.frames[frame], id = ++this.n, seen = new Set<string>(), c = mul(pts.reduce((a, b) => add(a, b), [0, 0, 0] as V), 1 / pts.length);
@@ -104,7 +111,7 @@ export class Solid {
   /** A broken stone. */
   stone(c: V, r: number, mat: Mat, seed: number, flat = 1, frame = 0): void {
     const p: V[] = [];
-    for (let i = 0; i < 13; i++) { const y = 1 - (2 * (i + 0.5)) / 13, a = i * 2.4 + hash(seed, 1) * 6, q = Math.sqrt(1 - y * y), k = r * (0.78 + 0.3 * hash(seed, i, 2)); p.push(add(c, [Math.cos(a) * q * k, y * k * flat, Math.sin(a) * q * k])); }
+    const N = r > 14 ? 26 : 13; for (let i = 0; i < N; i++) { const y = 1 - (2 * (i + 0.5)) / N, a = i * 2.4 + hash(seed, 1) * 6, q = Math.sqrt(1 - y * y), k = r * (N > 13 ? 0.76 + 0.3 * hash(seed, i, 2) : 0.78 + 0.3 * hash(seed, i, 2)); p.push(add(c, [Math.cos(a) * q * k * (N > 13 ? 0.9 + 0.3 * hash(seed, 9) : 1), y * k * flat, Math.sin(a) * q * k])); }
     this.hull(p, mat, frame, seed);
   }
 }
@@ -116,7 +123,7 @@ export interface Dust { p: V; r: number; seed: number; tall?: number; k?: number
 export interface Sweep { a: V[]; b: V[]; seed: number; k?: number }
 export interface Sprite { w: number; h: number; ax: number; ay: number; d: Uint8Array }
 export interface Ground { tone(x: number, z: number, lit: boolean, sx: number, sy: number): RGB | null }
-export interface View { w: number; h: number; mid: V; sun?: V; ground?: Ground | null; lit?: (p: V) => boolean; dust?: Dust[]; sweeps?: Sweep[]; sprites?: { s: Sprite; p: V }[]; back?: (sx: number, sy: number) => RGB; black?: boolean; lines?: number; clear?: boolean; glow?: { p: V; r: number }[] }
+export interface View { w: number; h: number; mid: V; sun?: V; ground?: Ground | null; lit?: (p: V) => boolean; dust?: Dust[]; sweeps?: Sweep[]; sprites?: { s: Sprite; p: V }[]; back?: (sx: number, sy: number) => RGB; black?: boolean; lines?: number; clear?: boolean; amb?: number; glow?: { p: V; r: number }[] }
 export const SUN: V = norm([-0.84, 0.5, 0.2]);
 
 export function paint(s: Solid, v: View): Uint8Array {
@@ -168,17 +175,17 @@ export function paint(s: Solid, v: View): Uint8Array {
     pos[i] = p;
     if (f.mat === Mat.Eye) { set(i, EYE[f.jit > 0.1 ? 2 : 1]); hot[i] = 2; continue; }
     const nl = dot(f.n, L), lit = nl > 0.03 && isLit(p) && !dark(p, f.n, f.piece), F = s.frames[f.frame], r = sub(p, F.o), q: V = [dot(r, F.m[0]), dot(r, F.m[1]), dot(r, F.m[2])];
-    let t = lit ? 4.35 + (f.mat === Mat.Polish ? 4.15 : 3.75) * nl : 0.9 + 1.5 * Math.max(0, f.n[1]) + 1.05 * Math.max(0, f.n[2]) + 0.75 * Math.max(0, f.n[0]) + 0.4 * Math.max(0, -f.n[0]);
+    let t = lit ? 4.35 + (f.mat === Mat.Polish ? 4.15 : 3.75) * nl : 0.9 + 1.5 * Math.max(0, f.n[1]) + 1.05 * Math.max(0, f.n[2]) + 0.75 * Math.max(0, f.n[0]) + 0.4 * Math.max(0, -f.n[0]) + (v.amb ?? 0);
     t += f.jit * (f.mat === Mat.Polish ? 0.35 : f.mat === Mat.Raw ? 1.0 : 0.75);
     if (f.mat === Mat.Dark) t = lit ? 2.2 : 0.4;
     // the surface: which way across the face
-    const an = f.n, U = Math.abs(dot(an, F.m[1])) > 0.7 ? q[0] : q[1], W2 = Math.abs(dot(an, F.m[0])) > 0.7 ? q[2] : Math.abs(dot(an, F.m[1])) > 0.7 ? q[2] : q[0];
+    const an = f.n, U = Math.abs(dot(an, F.m[1])) > 0.58 ? q[0] : q[1], W2 = Math.abs(dot(an, F.m[0])) > 0.58 ? q[2] : Math.abs(dot(an, F.m[1])) > 0.58 ? q[2] : q[0];
     if (f.mat === Mat.Raw || f.mat === Mat.Break || f.mat === Mat.Floor) {
       const g = fbm(W2 / 15 + f.piece * 3.1, U / 6, 4);
       if (g > 0.66) t -= 0.85; else if (g < 0.27) t += 0.7;
-      if (f.mat === Mat.Raw && Math.abs(dot(an, F.m[1])) < 0.6) {
+      if (f.mat === Mat.Raw && Math.abs(dot(an, F.m[1])) < 0.5) {
         // (the wall's own courses go on through him)
-        const cy2 = Math.floor(q[1] / 10.5), jy = q[1] / 10.5 - cy2, jx = W2 / 23 + hash(cy2, 3) * 0.9;
+        const cy2 = Math.floor(q[1] / 8.6), jy = q[1] / 8.6 - cy2, jx = W2 / 23 + hash(cy2, 3) * 0.9;
         if (jy < 0.1 || jx - Math.floor(jx) < 0.05) t -= 1.1; else t += (hash(cy2, Math.floor(jx), 9) - 0.5) * 0.8;
       }
     } else if (f.mat === Mat.Hewn) {
@@ -188,7 +195,7 @@ export function paint(s: Solid, v: View): Uint8Array {
     }
     const RR = RAMP[f.mat];
     let k = Math.floor(t);
-    k = lit ? Math.max(4, Math.min(8, k)) : Math.max(0, Math.min(3, k));
+    k = lit ? Math.max(4, Math.min(8, k)) : Math.max(0, Math.min(3 + Math.ceil(v.amb ?? 0), k));
     let c = RR[k];
     if ((f.mat === Mat.Raw || f.mat === Mat.Break) && (v.lines ?? 1) > 0) for (const u of s.cuts) if (u.frame === f.frame && Math.abs(dot(u.n, q) - u.d) < (u.w ?? 0.85) * Math.sqrt(Math.max(0.08, 1 - dot(app(F.m, u.n), f.n) ** 2)) && (!u.in || dot(u.in[0], q) < u.in[1])) { c = lit ? [255, 116, 62] : [255, 146, 74]; hot[i] = 1; }
     set(i, c);
@@ -302,7 +309,7 @@ export function him(s: Solid, P: Pose): Bones {
   const pelvis: Frame = { o: W([P.hipX ?? 0, P.hip, P.hipZ ?? 0]), m: mm(mm(Y, rotY(P.hipTwist ?? tw * 0.3)), mm(rotX(P.lean * 0.42), rotZ(-sd * 0.4))) };
   const chestM = mm(mm(Y, rotY(tw)), mm(rotX(P.lean), rotZ(-sd))), mid = add(pelvis.o, add(mul(pelvis.m[1], 18), mul(chestM[1], 16)));
   const chest: Frame = { o: add(mid, chestM[1], 18), m: chestM };
-  const HK = 1.24, headM = mm(mm(Y, rotY(P.look ?? tw * 0.4)), mm(rotX(P.nod ?? 0.1), rotZ(-(P.tip ?? 0))));
+  const HK = 1.24, headM = mm(mm(Y, rotY(P.look ?? tw * 0.4)), mm(rotX((P.nod ?? 0.1) - (S === 'raw' ? 0.16 : 0)), rotZ(-(P.tip ?? 0))));
   const neck = at(chest, [0, 25, 7]), head: Frame = { o: add(add(neck, headM[1], 9), headM[2], 5), m: headM };
   Object.assign(B, { pelvis, chest, head });
   const gone = new Set(P.gone ?? []), keep = P.keep ? new Set(P.keep) : null;
@@ -347,7 +354,7 @@ export function him(s: Solid, P: Pose): Bones {
   for (const q of [-1, 1]) {
     s.hull([[q * 5, 9, 14], [q * 14, 11, 9], [q * 15, 4, 8], [q * 6, 1, 14.5], [q * 9, 8, 16.5], [q * 12, 3, 13]], mat, fh, 68 + q);
     s.block([q * 7.8, 12, 13.2], [5, 2.8, 1], Mat.Dark, fh, 70, { chip: 0, jit: 0 });
-    if ((P.eyes ?? true) && !(q > 0 && rock('face', 'A'))) s.hull([[q * 3.8, 10.6, 15.6], [q * 11.8, 14.2, 14.6], [q * 11.6, 10.8, 15], [q * 4.6, 9, 15.6], [q * 8, 12, 12]], Mat.Eye, fh, 5);
+    if ((P.eyes ?? true) && !(q < 0 && rock('face', 'A'))) s.hull([[q * 3.8, 10.6, 15.6], [q * 11.8, 14.2, 14.6], [q * 11.6, 10.8, 15], [q * 4.6, 9, 15.6], [q * 8, 12, 12]], Mat.Eye, fh, 5);
   }
   // (the mouth's dark, the lip, the beard in five cut strands stepping down)
   for (let i = -2; i <= 2; i++) {
@@ -361,7 +368,7 @@ export function him(s: Solid, P: Pose): Bones {
   const pts = 7;
   for (let i = 0; i < pts; i++) {
     const a = (i / pts) * Math.PI * 2 + Math.PI / 2, x = Math.cos(a), zz = Math.sin(a), l = [33, 22, 27, 21, 21, 27, 22][i];
-    if (rock('face', 'A') && x > 0.25) continue;
+    if (rock('face', 'A') && x < -0.25) continue;
     const t: V = [-zz, 0, x], c: V = [x * 16.5, 26, zz * 16.5 - 1], o: V = [x, 0, zz], pt = (u: number, y: number, r: number): V => add(add(add(c, t, u), o, r), [0, 1, 0], y);
     s.hull([pt(-7.4, 0, -1.8), pt(7.4, 0, -1.8), pt(0, 0, 2), pt(-6.6, l * 0.42, 0.4), pt(6.6, l * 0.42, 0.4), pt(0, l * 0.36, 3.4), pt(1, l, 3.4), pt(-1, l * 0.9, 2)], mat, fh, 86 + i);
   }
@@ -456,9 +463,9 @@ export function him(s: Solid, P: Pose): Bones {
   }
   // THE CLIFF ON HIS BACK: courses stepping up over his left shoulder, a ledge of it over his head: the highest thing on him
   if (rock('hump', 'A')) {
-    s.block([20, 24, -12], [35.4, 16.5, 28.3], Mat.Raw, fc, 231 + sd0); s.block([26, 48, -16], [29.5, 14.2, 26.0], Mat.Raw, fc, 232 + sd0); s.block([-6, 40, -24], [17.7, 13.0, 18.9], Mat.Raw, fc, 233 + sd0);
-    s.block([18, 69, -20], [22.4, 13.0, 21.2], Mat.Raw, fc, 234 + sd0, { r: rotY(0.12) }); s.block([42, 63, -14], [10.6, 9.4, 14.2], Mat.Raw, fc, 235 + sd0); s.block([30, 85, -22], [10.6, 8.3, 11.8], Mat.Raw, fc, 236 + sd0);
-    cut(fc, [1, 0.16, 0.05], 24, [[0, -1, 0], -14]); cut(fc, [-0.1, 1, 0.1], 36);
+    s.block([27, 23, -15], [35.4, 16.5, 28.3], Mat.Raw, fc, 231 + sd0); s.block([36, 47, -20], [29.5, 14.2, 26.0], Mat.Raw, fc, 232 + sd0); s.block([0, 38, -33], [17.7, 13.0, 18.9], Mat.Raw, fc, 233 + sd0);
+    s.block([31, 69, -25], [22.4, 13.0, 21.2], Mat.Raw, fc, 234 + sd0, { r: rotY(0.12) }); s.block([55, 62, -18], [10.6, 9.4, 14.2], Mat.Raw, fc, 235 + sd0); s.block([42, 86, -27], [10.6, 8.3, 11.8], Mat.Raw, fc, 236 + sd0);
+    cut(fc, [1, 0.16, 0.05], 34, [[0, -1, 0], -14]); cut(fc, [-0.1, 1, 0.1], 36);
   }
   if (rock('back', 'B')) {
     s.block([-2, 14, -29], [31, 14, 14], Mat.Raw, fc, 241 + sd0); s.block([4, -12, -27], [27, 13, 13], Mat.Raw, fc, 242 + sd0);
@@ -474,8 +481,8 @@ export function him(s: Solid, P: Pose): Bones {
     cut(fp, [0.12, 1, 0.1], -6);
   }
   if (rock('face', 'A')) {
-    s.block([11, 17, -1], [11.5, 13, 18], Mat.Raw, fh, 271 + sd0); s.block([12, -5, 1], [10, 10, 14], Mat.Raw, fh, 272 + sd0); s.block([10, 37, -3], [10, 9, 14], Mat.Raw, fh, 273 + sd0, { r: rotZ(-0.1) });
-    cut(fh, [1, 0.12, 0], 9.5);
+    s.block([-12, 17, -2], [11, 13, 18.5], Mat.Raw, fh, 271 + sd0); s.block([-13, -4, 0], [9, 9, 14], Mat.Raw, fh, 272 + sd0); s.block([-11, 32, -5], [10, 7, 13], Mat.Raw, fh, 273 + sd0, { r: rotZ(0.1) });
+    cut(fh, [1, -0.12, 0], -10);
   }
   return B;
 }
