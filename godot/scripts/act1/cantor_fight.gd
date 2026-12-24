@@ -27,15 +27,15 @@ const DOWN := 6
 const SAND2 := 7
 const GAIT := {"pace": 1.5, "cycle": 1.5, "setOff": 0.0, "halt": 0.0, "stopAt": 3.0, "slack": 0.8, "trueBack": true}
 const ACTS := [
-	{"id": "cantor:toll", "clip": "toll", "long": 2.1, "hit": 0.9, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.25, "near": 0.0, "far": 7.2},
+	{"id": "cantor:toll", "clip": "toll", "long": 2.1, "hit": 0.9, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.5, "near": 0.0, "far": 7.2},
 	{"id": "cantor:point", "clip": "point", "long": 1.7, "hit": 1.04, "dmg": 0.9, "cooldown": 14.0, "first": 0.0, "after": 0.3, "near": 0.0, "far": 15.0},
 	{"id": "cantor:bellow", "clip": "shout", "long": 2.2, "hit": 1.0, "dmg": 1.0, "cooldown": 14.0, "first": 6.0, "after": 0.3, "near": 0.0, "far": 9.5},
-	{"id": "cantor:sand", "clip": "sand", "long": 3.35, "hit": 2.4, "dmg": 1.1, "cooldown": 15.0, "first": 2.4, "after": 0.3, "near": 0.0, "far": 15.0},
+	{"id": "cantor:sand", "clip": "sand", "long": 3.35, "hit": 2.4, "dmg": 1.1, "cooldown": 14.0, "first": 2.4, "after": 0.3, "near": 0.0, "far": 15.0},
 	{"id": "cantor:chord", "clip": "chord", "long": 3.05, "hit": 2.0, "dmg": 1.3, "cooldown": 28.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 16.0},
 	{"id": "cantor:empty", "clip": "empty", "long": 3.0, "hit": 0.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 0.0, "forced": true},
 	{"id": "cantor:down", "clip": "down", "long": 2.9, "hit": 0.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 0.0, "forced": true},
 	# (the song in two verses, from half his life: as the first pattern bursts the sand runs on into a second)
-	{"id": "cantor:sand", "clip": "sand", "long": 4.75, "hit": 2.4, "dmg": 1.1, "cooldown": 15.0, "first": 0.0, "after": 0.3, "near": 0.0, "far": 0.0, "forced": true, "loop": {"at": 0.8, "span": 1.8, "extra": 1.4}},
+	{"id": "cantor:sand", "clip": "sand", "long": 4.75, "hit": 2.4, "dmg": 1.1, "cooldown": 14.0, "first": 0.0, "after": 0.3, "near": 0.0, "far": 0.0, "forced": true, "loop": {"at": 0.8, "span": 1.8, "extra": 1.4}},
 ]
 ## (the bell on the rock, so far before him, tiles: src/art/cantor_fight.ts placesAt; up in the air from `up`; so far at the most, and back)
 const LEAP := {"up": 0.42, "hit": 0.9, "echo": 1.7, "bell": 4.32, "aside": 0.196, "most": 3.1, "back": -3.3, "high": 11.0, "r": 1.35, "echo_dmg": 0.6, "lead": 0.42}
@@ -52,7 +52,6 @@ const LIFE := 3.3
 const HARD := 0.76
 const THIRD := 1.0 / 3.0
 const VOICE_LIFE := 0.045
-const BETWEEN := 14.0
 ## (his sounds, each by a name of its own: what is borrowed till they are made)
 const SOUNDS := {"bell_lands": ["bell_ring", -5.0, 0.46], "bell_echo": ["bell_muffled", -7.0, 0.5], "song": ["singing_stones", 0.0, 0.8], "bursts": ["explode", -3.0, 0.8], "breath": ["gust", -4.0, 0.7],
 	"shout": ["crier_shout", -4.0, 0.66], "wall": ["ledge_crumble", 0.0, 0.75], "face": ["slam", -1.0, 0.75], "voice": ["choir_copy", -3.0, 1.0], "voice_gone": ["choir_silent", -4.0, 1.0],
@@ -68,7 +67,8 @@ var stones: Array = []
 var _was := Vector2.INF
 var _vel := Vector2.ZERO
 var _next := -1
-var _last_great := -100.0
+## (when each great move was last begun: from then its wait is counted, and one broken off waits as long)
+var _begun := {}
 var _last := -1
 var _clock := 0.0
 var _keep := Vector2.ZERO
@@ -227,8 +227,10 @@ func start(m, a: Dictionary, hero) -> void:
 	var i: int = act["i"]
 	if i <= CHORD or i == SAND2:
 		_last = SAND if i == SAND2 else i
-		if i == SAND2:
-			cds[SAND] = float(ACTS[SAND]["cooldown"])
+		if i != TOLL:
+			_begun[_last] = _clock
+			if _last < cds.size():
+				cds[_last] = float(ACTS[_last]["cooldown"])
 		count(fear_id(a), false)
 	if i == DOWN:
 		m.face = _keep
@@ -407,8 +409,10 @@ func end(m, a: Dictionary, _hero) -> void:
 	if i == CHORD:
 		_next = EMPTY
 		_keep = m.face
-	if i in [POINT, SHOUT, SAND, CHORD, SAND2]:
-		_last_great = _clock
+	if i == SAND2:
+		i = SAND
+	if _begun.has(i) and i < cds.size():
+		cds[i] = float(ACTS[i]["cooldown"]) - (_clock - float(_begun[i]))
 
 
 func broken(_m, _a: Dictionary, _hero) -> void:
@@ -436,7 +440,8 @@ func died(m) -> void:
 	peril(m, "cantor:end", m.world, {"dur": 3.2})
 	for o in singers:
 		if is_instance_valid(o) and not o.dead:
-			o.hurt(1e9)
+			o.life = 1.0
+			o.hurt(2.0)
 
 
 func lift(_m) -> float:
@@ -483,6 +488,10 @@ class Singer extends "res://scripts/act1/act1.gd":
 
 	func shown(m) -> Dictionary:
 		return {"list": "sing", "i": int(clock * 10.0) % 6} if sings > 0.0 and not m.dead and _struck > 0.3 else {}
+
+	## (the blow turns him side on: he falls across the picture. Fallen toward or away from it he looked to be standing still)
+	func died(m) -> void:
+		m.face = Vector2(1, -1).normalized() * (1.0 if m.face.x - m.face.y >= 0.0 else -1.0)
 
 	func lift(m) -> float:
 		return 0.0 if m.dead else 9.0
