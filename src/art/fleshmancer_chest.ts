@@ -146,6 +146,6 @@ export function burst(b: Solid7, n: number, far: boolean): void {
     if (i % 2) b.block(`c${i}`, m.stone, [o[0] * (d + 12), o[1] * (d + 12), 1.4], mul(o, 2.6), [-o[1] * 2, o[0] * 2, 0], [0, 0, 1.6]);
   }
   // (dried flesh about its foot, on the near side: strings of it from bone to stone)
-  if (!far) for (let i = 0; i < 5; i++) { const a = -1.1 + i * 0.52 + 0.2 * hash(i, n, 66), o: V3 = [Math.cos(a), Math.sin(a), 0], h = 13 + 9 * hash(i, n, 67); b.loft(`fl${i}`, i % 2 ? m.dried : m.deep, along([{ p: at3([0, 0, h], o, 9), x: 1.3, y: 2.2 }, { p: at3([0, 0, h * 0.5], o, 11), x: 1.2, y: 1.5 }, { p: at3([0, 0, 1], o, 17 + 4 * hash(i, n, 68)), x: 1.0, y: 2.4 }], [0, 0, 1], 5), { cap: [true, true] }); }
+  if (!far) for (let i = 0; i < 4; i++) { const a = -1.15 + i * 0.7 + 0.55 * hash(i, n, 66), o: V3 = [Math.cos(a), Math.sin(a), 0], h = 8 + 17 * hash(i, n, 67) ** 1.5; b.loft(`fl${i}`, i % 2 ? m.dried : m.deep, along([{ p: at3([0, 0, h], o, 9), x: 1.3, y: 1 + 2.6 * hash(i, n, 69) }, { p: at3([0, 0, h * 0.5], o, 10.5), x: 1.2, y: 1 + 1.4 * hash(i, n, 70) }, { p: at3([0, 0, 1], o, 15 + 9 * hash(i, n, 68)), x: 1.0, y: 1.6 + 1.6 * hash(i, n, 71) }], [0, 0, 1], 5), { cap: [true, true] }); }
 }
 void add;

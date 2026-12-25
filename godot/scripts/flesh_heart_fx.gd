@@ -13,7 +13,7 @@ const THICK := 11.5
 const N := 36
 ## (the middle of the heart, dots over its place; which ribs it hangs from, and by which vessel's head: to the right of its place, over it, how thick)
 const MID := 36.0
-const HANGS := [[0, -17.0, 80.0, 3.0], [1, 12.0, 81.0, 2.8], [2, -5.0, 80.0, 3.8], [3, 13.0, 80.0, 3.6]]
+const HANGS := [[0, -17.0, 80.0, 4.0], [1, 12.0, 81.0, 3.6], [2, -5.0, 80.0, 4.6], [3, 13.0, 80.0, 4.4]]
 
 
 ## So many dots to the picture's right, as a place on the floor.
@@ -124,12 +124,12 @@ void fragment() {
 		float a = v < 0.2 ? 1.0 : (v < 0.55 ? 0.38 : (v < 0.82 ? -0.3 : -1.0));
 		vec3 f = normalize(vec3(n * a, abs(a) > 0.9 ? 0.45 : 0.9));
 		float l = dot(f, normalize(vec3(-0.62, -0.66, 0.42)));
-		float tone = 2.35 + 3.1 * l + (t.r * 255.0 - 128.0) / 24.0 + 0.55 * (h(vec2(floor(UV.x * 17.0), a + row)) - 0.5) - (v > 0.82 ? 0.5 : 0.0);
+		float tone = 2.85 + 3.1 * l + (t.r * 255.0 - 128.0) / 24.0 + 0.55 * (h(vec2(floor(UV.x * 17.0), a + row)) - 0.5) - (v > 0.82 ? 0.5 : 0.0);
 		// (the heart's own light on what faces it)
 		vec2 d = heart - px;
 		float e = hk * clamp(dot(f.xy, normalize(d)) * 0.95 + 0.22, 0.0, 1.0) / (1.0 + pow(length(d) / 150.0, 2.0));
 		int q = int(clamp(floor(tone), 0.0, 6.0));
-		col = t.g > 0.55 ? vec3(0.075, 0.04, 0.15) : (t.g > 0.2 ? meat[q] : ramp[q]);
+		col = t.g > 0.55 ? ramp[0] * 1.35 : (t.g > 0.2 ? meat[q] : ramp[q]);
 		int r = int(clamp(floor(tone + (e > 0.42 ? 1.6 : 0.8)), 0.0, 6.0));
 		col = mix(col, ROSE[r], e > 0.5 ? 0.66 : (e > 0.32 ? 0.48 : (e > 0.17 ? 0.28 : (e > 0.09 ? 0.12 : 0.0))));
 		if (t.b > 0.5) { col = mix(col, vec3(1.0, 0.86, 0.84), 0.8); }
@@ -154,8 +154,9 @@ static func _rgb(L: Array) -> PackedVector3Array:
 
 
 ## A strip among what stands: `P` its line (x, y on the floor, z up in dots), `W` half its breadth at each, `row` which picture of fleshrib.png, `outer` the
-## way its outer edge looks (on the screen) at each. `u0`, `u1`: the piece of it that is there. What is under the floor is not drawn (`cut`).
-func strip(key, at: Vector2, deeper: float, P: PackedVector3Array, W: PackedFloat32Array, row: int, outer: PackedVector2Array, grey := 0.0, u0 := 0.0, u1 := 1.0, cut := true) -> void:
+## way its outer edge looks (on the screen) at each. `u0`, `u1`: the piece of it that is there. What is under the floor is not drawn (`cut`). `much`: how much of its picture's length it
+## takes.
+func strip(key, at: Vector2, deeper: float, P: PackedVector3Array, W: PackedFloat32Array, row: int, outer: PackedVector2Array, grey := 0.0, u0 := 0.0, u1 := 1.0, cut := true, much := 1.0) -> void:
 	var s = _all.get(key)
 	if s == null or not is_instance_valid(s):
 		s = MeshInstance2D.new()
@@ -212,7 +213,7 @@ func strip(key, at: Vector2, deeper: float, P: PackedVector3Array, W: PackedFloa
 		ua = lerpf(float(i) / n, float(i + 1) / n, ka)
 		ub = lerpf(float(i) / n, float(i + 1) / n, kb)
 		var q := [A + na * (ra + 1.1), A - na * (ra + 1.1), B + nb * (rb + 1.1), B - nb * (rb + 1.1)]
-		var w := [Vector2(ua, -va), Vector2(ua, 1.0 + va), Vector2(ub, -vb), Vector2(ub, 1.0 + vb)]
+		var w := [Vector2(ua * much, -va), Vector2(ua * much, 1.0 + va), Vector2(ub * much, -vb), Vector2(ub * much, 1.0 + vb)]
 		for k in [0, 1, 2, 1, 3, 2]:
 			V.append(q[k])
 			T.append(w[k])
@@ -314,10 +315,11 @@ func sinew(key: String, a: Vector3, b: Vector3, thick: float, jump := 0.0, grey 
 		var q := float(j) / n
 		var p := a.lerp(b, q)
 		p.z -= sin(PI * q) * L * 0.07 * (1.0 - jump)
+		p += aside((sin(q * 5.0 + a.x * 3.0) * 3.0 + sin(q * 11.0 + a.y) * 1.2) * sin(PI * q) * minf(1.0, L / 60.0))
 		P.append(p)
 		W.append(thick * (0.72 + 0.9 * exp(-q * 7.0) + 0.45 * exp(-(1.0 - q) * 6.0) + 0.1 * sin(q * 17.0 + a.x)) * (1.0 + 0.45 * jump * exp(-pow((q - 0.8) / 0.25, 2.0))))
 		O.append(Vector2(-1.0, -0.4))
-	strip(key, Vector2(b.x, b.y), 0.06, P, W, 3, O, grey, 0.0, 1.0, false)
+	strip(key, Vector2(b.x, b.y), 0.06, P, W, 3, O, grey, 0.0, 1.0, false, clampf(L / 200.0, 0.1, 1.0))
 
 
 # --- the floor ------------------------------------------------------------------------------------------------------------------------------------------
@@ -331,7 +333,10 @@ uniform float beat = -1.0;
 uniform float alive = 2.0;
 uniform float lump = -1.0;
 uniform float chain[8];
+uniform float hk = 0.0;
+varying vec4 tint;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void vertex() { tint = COLOR; }
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
 	if (t.a < 0.01) { discard; }
@@ -352,7 +357,10 @@ void fragment() {
 	if (e > 0.0 && e <= 0.38) { c.rgb *= 1.0 + 0.5 * e; }
 	float l = dot(c.rgb, vec3(0.34, 0.48, 0.18));
 	c.rgb = mix(c.rgb, vec3(0.86, 0.84, 1.0) * l * 0.72, floor(d * 4.0 + 0.5 * z) / 4.0);
-	COLOR = c * COLOR;
+	// (the heart's light on it: nearer, brighter, a little rose)
+	float o = hk / (1.0 + k * k * 4.5);
+	c.rgb = mix(c.rgb * (0.72 + 0.42 * o), vec3(1.0, 0.45, 0.5) * l * 1.5, clamp(0.34 * o, 0.0, 0.45) * (1.0 - d));
+	COLOR = c * tint;
 }
 """
 
@@ -407,6 +415,7 @@ func end(dt: float) -> void:
 	_chest_ink.set_shader_parameter("grown", grown)
 	_chest_ink.set_shader_parameter("beat", beat)
 	_chest_ink.set_shader_parameter("alive", alive)
+	_chest_ink.set_shader_parameter("hk", glows)
 	_chest_ink.set_shader_parameter("lump", lump.y if lump.x >= 0.0 else -1.0)
 	if lump.x >= 0.0:
 		# (his lump comes along the trunk and the branch it is on)
@@ -456,8 +465,9 @@ void fragment() {
 		float off = abs(dot(w - at, normalize(vec2(-f.y, f.x))));
 		if (along > 0.15 && off < 0.26 + 0.10 * along + 0.05 * h(floor(w * 6.0))) { e *= 1.0 - 0.6 * stand / (1.0 + along * 0.25); }
 	}
-	e = floor(e * 13.0 + 0.55 * h(g)) / 13.0;
-	vec3 col = mix(vec3(0.36, 0.20, 0.62), vec3(1.0, 0.30, 0.44), clamp(e * 2.1, 0.0, 1.0)) * e;
+	e = e / (1.0 + 0.75 * e);
+	e = floor(e * 15.0 + 0.55 * h(g)) / 15.0;
+	vec3 col = mix(vec3(0.55, 0.24, 0.60), vec3(1.0, 0.27, 0.38), clamp(e * 2.6, 0.0, 1.0)) * e;
 	for (int i = 0; i < 4; i++) {
 		float q = clamp(1.0 - length((g - lamp[i].xy) / vec2(lamp[i].z, lamp[i].z * 0.5)), 0.0, 1.0);
 		col += lamp_col[i].rgb * floor(q * q * lamp[i].w * 9.0 * (0.8 + 0.4 * own) + 0.6 * h(g)) / 9.0 * 0.42;
@@ -486,6 +496,8 @@ func _light_up() -> void:
 			var c := Iso.to_screen(centre.x, centre.y)
 			rose.draw_rect(Rect2(c - Vector2(860, 600), Vector2(1720, 1200)), Color.WHITE))
 		add_child(rose)
+		# (under the vessels and the spine: they take the light for themselves)
+		move_child(rose, 0)
 		var f := PackedVector2Array()
 		for i in FEET.size():
 			f.append(root(i))
@@ -541,6 +553,10 @@ func shut_out(spots: Array) -> void:
 			var c := Iso.to_screen(centre.x, centre.y)
 			veil.draw_rect(Rect2(c - Vector2(1400, 1000), Vector2(2800, 2000)), Color.WHITE))
 		add_child(veil)
+	# (as far as its light goes the hall is not dusk: broad, and coming and going with it; and itself always whole)
+	spots = spots.duplicate()
+	spots.append([light_at, 30.0, 560.0, clampf(0.35 + 0.6 * glows, 0.0, 0.96) if glows > 0.02 else 0.0])
+	spots.append([light_at, heart_scr.y * -1.0 + Iso.to_screen(light_at.x, light_at.y).y, 105.0, clampf(0.3 + glows, 0.0, 1.0)])
 	super(spots)
 
 

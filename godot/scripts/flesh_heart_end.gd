@@ -10,6 +10,8 @@ const HeartFx := preload("res://scripts/flesh_heart_fx.gd")
 const GIVES := [1.2, 1.46, 1.98, 1.72, 2.4, 2.2]
 const FALLS := 0.46
 const SHUDDER := 0.14
+## (no two of them fall the same way round)
+const YAW := [0.34, 0.12, -0.42, 0.3, 0.5, -0.36]
 
 var ai
 var fx
@@ -158,15 +160,15 @@ func _rib(r: int, u: float, gone: float, hero) -> void:
 		fx.puff(foot, 0.5, 5)
 	var inward: Vector2 = fx.RIGHT * (-signf(HeartFx.FEET[r].x))
 	var near: Vector2 = -fx.UP
-	var s: float = -_way[r]
+	var s: float = _way[r]
 	var f := clampf((u - SHUDDER) / FALLS, 0.0, 1.0)
 	var an := PI / 2.0 * (f * f * (0.55 + 0.45 * f)) + (0.05 * sin(u * 90.0) if u < SHUDDER else 0.0)
 	if f >= 1.0 and _once("down%d" % r, 0.0):
 		ai.snd("rib_lands" if r % 2 == 0 else "bite")
 		if hero != null:
 			hero.kick(5.0)
-		fx.puff(foot + inward * 1.0 - near * _way[r] * 3.3, 1.0, 9)
-		fx.puff(foot - near * _way[r] * 1.6, 0.7, 6)
+		fx.puff(foot + inward * 1.0 + near * _way[r] * 3.3, 1.0, 9)
+		fx.puff(foot + near * _way[r] * 1.6, 0.7, 6)
 	var since := u - SHUDDER - FALLS
 	var P: Array = []
 	for q in fx._stands(r):
@@ -187,9 +189,16 @@ func _rib(r: int, u: float, gone: float, hero) -> void:
 				var a := (Vector2(x, y) - Vector2(mid.x, mid.y)).rotated(turn) + Vector2(mid.x, mid.y) + Vector2(9.0, 7.0 * s) * clampf(since / 0.2, 0.0, 1.0)
 				x = a.x
 				y = a.y
-			var w: Vector2 = foot + inward * x / fx.T3 + near * y / fx.T3
+			var o := Vector2(x, y).rotated(YAW[r] * f)
+			var w: Vector2 = foot + (inward * o.x + near * o.y) / fx.T3
 			C.append(Vector3(w.x, w.y, maxf(q.z, 7.0 * f) + hop))
 		var line: Array = fx.curve(C, HeartFx.N)
 		var key := "rib%d" % r if half < 2 else "ribb%d" % r
-		fx._lay_rib(key, r, foot, line, grey, 0.0 if half < 2 else 0.5, 0.485 if half == 1 else 1.0, false)
+		# (lying, it is behind whatever stands: laid by its furthest place)
+		var back := foot
+		if f > 0.7:
+			for q in line:
+				if q.x + q.y < back.x + back.y:
+					back = Vector2(q.x, q.y)
+		fx._lay_rib(key, r, back, line, grey, 0.0 if half < 2 else 0.5, 0.485 if half == 1 else 1.0, false)
 		fx._all[key].modulate = col
