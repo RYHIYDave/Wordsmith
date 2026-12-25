@@ -292,7 +292,8 @@ func weight(m) -> float:
 
 ## After every second blow each is somewhere else: he a third of the way round the hero, she over to the other side.
 func change_places() -> void:
-	if not ready(sa) or not hero.alive or at != "":
+	# (not while she has his shadow fast, or is sewing: she stands, and it is seen)
+	if not ready(sa) or not hero.alive or at != "" or not pin.is_empty() or _to_pin != Vector2.INF or _to_hem != Vector2.INF or not hem.is_empty() and hem["state"] != "gone":
 		return
 	var a0: float = (sa.world - hero.world).angle()
 	# (and rather toward the middle of the hall: the fight does not creep into its corners)
@@ -879,6 +880,8 @@ func begin_hem(m) -> bool:
 			if not mgr.clear(p.x, p.y, 0.4) or not mgr.sees(p, hero.world) or clear_run(p, u, 7.0) < 6.3:
 				continue
 			# (out over the open middle of the yard, not off its edge)
+			if (p + u * 3.6).distance_to(_mid) > 3.4:
+				continue
 			var cost: float = p.distance_to(m.world) + absf(d - 3.2) + 1.2 * (p + u * 3.6).distance_to(_mid)
 			if cost < least:
 				least = cost
@@ -909,6 +912,25 @@ func _at_the_hem(m) -> void:
 	var s: float = signf(to.dot(left(u)))
 	hem = {"holes": [], "u": u, "side": s if s != 0.0 else 1.0, "t": 0.0, "state": "sews"}
 	m.h2.begin(m, "quill:hem", hero, u)
+	# (he goes out of the way of it, that her row is seen; and comes back for the hero as she pulls)
+	if up(sa) and ready(sa):
+		var a: Vector2 = m.world + u * 1.5
+		var b: Vector2 = m.world + u * 7.6
+		var best := Vector2.INF
+		var least := INF
+		for i in 16:
+			for d in [3.0, 4.0]:
+				var p: Vector2 = hero.world + Vector2.from_angle(i * TAU / 16.0) * d
+				if Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < 2.5 or not mgr.clear(p.x, p.y, 0.42):
+					continue
+				# (behind it as we see it, not before it)
+				var cost: float = p.distance_to(sa.world) + 3.0 * maxf(0.0, (p.x + p.y) - (a.x + a.y))
+				if cost < least:
+					least = cost
+					best = p
+		if best != Vector2.INF:
+			sa.h2.go(sa, best, RUN)
+		sa._cd = maxf(sa._cd, 2.4)
 
 
 func stitch(p: Vector2) -> void:
@@ -1023,11 +1045,12 @@ func begin_pin(m) -> bool:
 		if not mgr.clear(p.x, p.y, 0.4) or p.distance_to(hero.world) < 2.3 or not mgr.sees(p, hero.world):
 			continue
 		# (from the side, that one sees whose needle it is and what it goes for)
-		var cost: float = p.distance_to(m.world) + (1.2 if absf(v.x - v.y) < 0.6 else 0.0)
+		# (and clear of the other one)
+		var cost: float = p.distance_to(m.world) + (1.2 if absf(v.x - v.y) < 0.6 else 0.0) + (2.0 if up(sa) and p.distance_to(sa.world) < 2.4 else 0.0)
 		if cost < least:
 			least = cost
 			best = p
-	if best == Vector2.INF or least > 6.0:
+	if best == Vector2.INF or best.distance_to(m.world) > 6.0:
 		return false
 	again["pin"] = AGAIN
 	_to_pin = best
@@ -1374,7 +1397,9 @@ func darning(m, t1: float) -> void:
 
 
 ## Whoever stands in it is out of it again, to the side he is nearer.
-func _put_out(p: Vector2, most: float) -> Vector2:
+func _put_out(p: Vector2, most: float, free: Callable = Callable()) -> Vector2:
+	if not free.is_valid():
+		free = func(x: float, y: float) -> bool: return mgr.map.fits(x, y, 0.3)
 	var g := gap()
 	if g.is_empty():
 		return p
@@ -1383,6 +1408,15 @@ func _put_out(p: Vector2, most: float) -> Vector2:
 	if d.length() >= most:
 		return p
 	var to := q + (d.normalized() if d.length() > 0.02 else left((g[1] - g[0]).normalized())) * most
+	if free.call(to.x, to.y):
+		return to
+	# (no ground there: out along its edge, or on its other side; never left standing in it)
+	var u := (g[1] - g[0] as Vector2).normalized()
+	for k in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.0, -2.0, 3.0, -3.0]:
+		for s in [1.0, -1.0]:
+			var at_: Vector2 = q + u * k + (to - q) * s
+			if free.call(at_.x, at_.y):
+				return at_
 	return to if mgr.map.walkable(floori(to.x), floori(to.y)) else p
 
 
@@ -1407,7 +1441,7 @@ func _step_seam(dt: float) -> void:
 			var to := _put_out(m.world, seam_half() + 0.24)
 			m.world = m.world.move_toward(to, 7.0 * dt)
 	if hero.alive and hero._act != "lunge":
-		hero.world = _put_out(hero.world, seam_half() + 0.16)
+		hero.world = _put_out(hero.world, seam_half() + 0.16, hero._clear)
 
 
 # --- SHE SEWS UP HIS WOUNDS ---
@@ -1639,6 +1673,12 @@ func danger(m, id: String, rate: float, pad: float) -> Dictionary:
 class _Marks extends Node2D:
 	const Iso2 := preload("res://scripts/iso.gd")
 	var duet
+
+	## (when both of them are stunned nothing of theirs is stepped: whoever has landed in the cut is put out of it all the same)
+	func _process(_dt: float) -> void:
+		var h = duet.hero
+		if h != null and is_instance_valid(h) and h.alive and duet.seam.has("cut") and h._act != "lunge" and h.scene_pace <= 0.0:
+			h.world = duet._put_out(h.world, duet.seam_half() + 0.16, h._clear)
 
 	func _draw() -> void:
 		if duet.at == "falls":

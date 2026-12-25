@@ -75,6 +75,8 @@ func run(main, hero, d: String) -> void:
 				print("BARE %d hero at screen %s zoom %s" % [i, M.get_viewport().get_canvas_transform() * h.global_position, M.get_viewport().get_canvas_transform().get_scale()])
 		"sides":
 			await _sides()
+		"cuts":
+			await _cuts()
 		"fight":
 			await _fight()
 		_:
@@ -300,6 +302,173 @@ func _go(way: Vector2) -> void:
 	h.auto_dir = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.01 else Vector2.ZERO
 
 
+## THE CUT PROVED (`--what=cuts`): from 400 places he may stand: what is left on either side of it, whether the yard hangs together; a roll begun at its edge, from both sides, to and along it;
+## the Scraper after a hero on the other side of it; what is dropped into it.
+func _cuts() -> void:
+	await _still()
+	var D = boss.h2.duet
+	if D == null:
+		print("CUTS WRONG: no duet")
+		return
+	h.unhurt = true
+	var R := RandomNumberGenerator.new()
+	R.seed = 5
+	var tried := 0
+	var made := 0
+	var narrow := INF
+	var apart := 0
+	var longs: Array = []
+	var some: Array = []
+	while tried < 400:
+		var spot: Vector2 = home + Vector2(R.randf_range(-8.0, 8.0), R.randf_range(-8.0, 8.0))
+		if not D.mgr.clear(spot.x, spot.y, 0.4) or not D.mgr.sees(spot, home):
+			continue
+		tried += 1
+		h.world = spot
+		if D._begin_rip():
+			made += 1
+			var N: Dictionary = D._net.duplicate()
+			var u: Vector2 = N["u"]
+			var a: Vector2 = N["a"] + u * 0.3
+			var b: Vector2 = N["a"] + u * (float(N["far"]) + 2.4)
+			longs.append(a.distance_to(b))
+			if some.size() < 12:
+				some.append([a, b])
+			for k in [0.3, 0.4, 0.5, 0.6, 0.7]:
+				for s in [1.0, -1.0]:
+					narrow = minf(narrow, D.clear_run(a.lerp(b, k), D.left(u) * s, 9.0) - D.SEAM_HALF)
+			if not _hangs_together(D, a, b):
+				apart += 1
+		sa_still(D)
+	longs.sort()
+	print("CUTS from %d places he may stand it is made from %d; %.1f to %.1f tiles long; the narrowest strip beside its middle %.1f tiles; the yard in two pieces %d times" % [tried, made, longs[0], longs[-1], narrow, apart])
+	# A ROLL
+	var rolls := 0
+	var ends_in := 0
+	var over := 0
+	var least := INF
+	for c in some.slice(0, 4):
+		_open(D, c)
+		var u: Vector2 = (c[1] - c[0]).normalized()
+		for k in [0.25, 0.5, 0.75]:
+			for s in [1.0, -1.0]:
+				for way in [-1.0, -0.8, -0.5, 0.0]:
+					_open(D, c)
+					h.world = (c[0] as Vector2).lerp(c[1], k) + D.left(u) * s * (D.SEAM_HALF + 0.2)
+					h._place()
+					for i in 3:
+						await _still_frame(D)
+					var from: float = s
+					h._lunge_cd = 0.0
+					h.mana = 999.0
+					h.auto_lunge = h.world + (D.left(u) * s * way + u * (1.0 + way)).normalized() * (3.4 if way < -0.9 else 2.0)
+					var n := 0
+					while n < 50 and (n < 6 or h._act == "lunge"):
+						await _still_frame(D)
+						n += 1
+					for i in 4:
+						await _still_frame(D)
+					rolls += 1
+					var d := _from_cut(D, h.world)
+					least = minf(least, d)
+					if d < D.SEAM_HALF - 0.02:
+						ends_in += 1
+						print("CUTS in it: from %.2f along, side %d, way %.1f; he is at %s, %.2f from its line, does %s; ground there: %s" % [k, s, way, h.world, d, h._act, M.map.fits(h.world.x, h.world.y, 0.3)])
+						for i in 30:
+							await _still_frame(D)
+						var c0: float = D.clock
+						for i in 30:
+							await _still_frame(D)
+						print("CUTS   a second on: %.2f; put out to %.2f; their clock went on %.2f" % [_from_cut(D, h.world), _from_cut(D, D._put_out(h.world, D.SEAM_HALF + 0.16, h._clear)), D.clock - c0])
+					if (h.world - c[0]).dot(D.left(u)) * from < 0.0:
+						over += 1
+	print("CUTS rolls %d: %d end across it, %d in it; the nearest to its middle line %.2f (it is open to %.2f)" % [rolls, over, ends_in, least, D.SEAM_HALF])
+	# THE SCRAPER, and what is dropped
+	var frames := 0
+	var in_it := 0
+	var round_ := 0
+	for c in some.slice(0, 8):
+		var u: Vector2 = (c[1] - c[0]).normalized()
+		_open(D, c)
+		boss.world = (c[0] as Vector2).lerp(c[1], 0.5) + D.left(u) * (D.SEAM_HALF + 1.4)
+		h.world = (c[0] as Vector2).lerp(c[1], 0.5) - D.left(u) * (D.SEAM_HALF + 1.0)
+		h._place()
+		for i in 150:
+			await _still_frame(D)
+			frames += 1
+			if _from_cut(D, boss.world) < D.SEAM_HALF - 0.02:
+				in_it += 1
+		if (boss.world - c[0]).dot(D.left(u)) < 0.0:
+			round_ += 1
+	print("CUTS the Scraper after him from the other side, %d times, %d pictures: %d in it; he came round it %d times, else he waits" % [some.slice(0, 8).size(), frames, in_it, round_])
+	var bad := 0
+	var n2 := 0
+	for c in some:
+		_open(D, c)
+		for i in 60:
+			var u: Vector2 = (c[1] - c[0]).normalized()
+			var at: Vector2 = (c[0] as Vector2).lerp(c[1], R.randf()) + D.left(u) * R.randf_range(-D.SEAM_HALF, D.SEAM_HALF)
+			var q: Vector2 = M.loot._off_cut(at)
+			n2 += 1
+			if _from_cut(D, q) < D.SEAM_HALF or not M.map.walkable(floori(q.x), floori(q.y)):
+				bad += 1
+	print("CUTS dropped into it %d: %d lie in it" % [n2, bad])
+
+
+func sa_still(D) -> void:
+	D._over(9.0)
+	D._stop_going()
+	D._net = {}
+
+
+func _still_frame(D) -> void:
+	D.quiet = 99.0
+	D._darn_due = D.clock + 99.0
+	if D.seam.is_empty() or D.seam.get("late", false) or float(D.seam["shut"]) > 0.0 or D.at != "":
+		D._over(9.0)
+		_open(D, _cut)
+	for m in [boss, quill]:
+		m._cd = 99.0
+		m.life = m.max_life
+	await M.get_tree().process_frame
+
+
+var _cut: Array = []
+
+func _open(D, c: Array) -> void:
+	_cut = c
+	D.seam = {"a": c[0], "b": c[1], "t": 9.0, "shut": 0.0, "side": 0.0, "cut": true}
+	D.mgr.map.keep_off = D._off_it
+
+
+func _from_cut(D, p: Vector2) -> float:
+	var g: Array = D.gap()
+	return INF if g.is_empty() else Geometry2D.get_closest_point_to_segment(p, g[0], g[1]).distance_to(p)
+
+
+## Whether one can still walk from one side of it to the other, round an end.
+func _hangs_together(D, a: Vector2, b: Vector2) -> bool:
+	var u := (b - a).normalized()
+	var from: Vector2 = a.lerp(b, 0.5) + D.left(u) * (D.SEAM_HALF + 0.6)
+	var to: Vector2 = a.lerp(b, 0.5) - D.left(u) * (D.SEAM_HALF + 0.6)
+	var seen := {}
+	var queue := [Vector2i.ZERO]
+	seen[Vector2i.ZERO] = true
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_back()
+		var p := from + Vector2(c) * 0.4
+		if p.distance_to(to) < 0.5:
+			return true
+		for s in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + s
+			var q := from + Vector2(n) * 0.4
+			if seen.has(n) or q.distance_to(from) > 14.0 or not M.map.fits(q.x, q.y, 0.3) or Geometry2D.get_closest_point_to_segment(q, a, b).distance_to(q) < D.SEAM_HALF + 0.16:
+				continue
+			seen[n] = true
+			queue.append(n)
+	return false
+
+
 func _fight() -> void:
 	h.unhurt = true
 	h.world = M._spot_near(boss.world, 8.2, boss.world)
@@ -505,9 +674,12 @@ func _play_new(_t: float) -> void:
 	var dt: float = M.get_process_delta_time()
 	if _plan.is_empty() and M._arg("plan") != "":
 		_plan = Array(M._arg("plan").split(","))
+	var q0 = quill if is_instance_valid(quill) and not quill.dead else null
 	if D.at != _was_at:
 		if D.at == "net" and D._net.has("u"):
 			print("PAIRNET over the line of the middle by %.1f (less than 0: farther up the picture), aside %.1f" % [((h.world - D._mid).x + (h.world - D._mid).y) / 1.4143, ((h.world - D._mid).x - (h.world - D._mid).y) / 1.4143])
+		if D.at in ["cut", "falls"] and q0 != null:
+			print("PAIRSHEET %s %s: she is %.1f from him, he %.1f from the middle" % [D.at, _now, h.world.distance_to(q0.world), h.world.distance_to(_middle(D))])
 		if D.at in ["to_line", "to_net"]:
 			_now = _plan.pop_front() if not _plan.is_empty() else ("her" if D.at == "to_line" else "through")
 		_was_at = D.at
@@ -541,9 +713,9 @@ func _play_new(_t: float) -> void:
 			var in_: Vector2 = first + u * clampf((h.world - first).dot(u), 2.2, 3.8) + D.left(u) * float(D.hem["side"]) * 1.0
 			if h.world.distance_to(in_) > 0.35:
 				_go(in_ - h.world)
-			elif b != null and h.world.distance_to(b.world) < 2.4:
-				h._turn((b.world - h.world).normalized())
-				h.auto_attack = true
+			else:
+				h._turn((q.world - h.world).normalized() if q != null else u)
+			_stepping = true
 			return
 		elif D.hem["state"] == "slack":
 			var mid: Vector2 = (first + D.hem["holes"].back()) / 2.0 + D.left(u) * float(D.hem["side"]) * 0.8
@@ -625,8 +797,17 @@ func _play_new(_t: float) -> void:
 				return
 			if _now == "on" and q != null:
 				# (clear of her, that it comes down on him alone; and there he waits for it)
-				if p.distance_to(q.world) < 3.2:
-					_go((p - q.world).normalized() + (_middle(D) - p).limit_length(1.0) * 0.8)
+				if p.distance_to(q.world) < 5.5 and (D.at != "falls" or D.t < 0.33):
+					var best := Vector2.ZERO
+					var least := -INF
+					for i in 16:
+						var w := Vector2.from_angle(i * TAU / 16.0)
+						if M.map.fits(p.x + w.x * 1.2, p.y + w.y * 1.2, 0.4) and (p + w).distance_to(b.world) > 1.9:
+							var good: float = (p + w * 1.5).distance_to(q.world) - 0.25 * (p + w * 1.5).distance_to(_middle(D))
+							if good > least:
+								least = good
+								best = w
+					_go(best)
 				_stepping = true
 				return
 			if D.at == "falls":
