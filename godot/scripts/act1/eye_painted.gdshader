@@ -19,6 +19,7 @@ uniform float hurt = 0.0;
 uniform float alpha = 1.0;
 uniform vec2 hole = vec2(0.0); // he comes up through the stone: only in it is he seen under the stone's face
 uniform float bare = 0.0;      // 1: no water, no stone before him
+uniform vec4 sunk_in = vec4(0.125, 0.112, 0.225, 0.54); // what it is mirrored in, and how much of that is seen
 uniform float flip = 0.0;      // 1: himself upside down in the water
 uniform float inside = 0.0;    // 1: in his stomach: his own red is all the light there is
 uniform vec4 pool = vec4(0.0); // (where he shines up through it: nothing is mirrored there)
@@ -48,12 +49,13 @@ bool behind(vec3 p) {
 	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], q) < 0.0) return false;
 	return !(isle.z > 0.0 && out_of(isle, q) > 0.0);
 }
-/** WATER RUNS OFF HIM as off a ship's deck: from a dot of his hide it is asked back up the way it came, over his folds as they lie (`lay`: which way a dot looks),
-	to where it left the top of him, his gums or his teeth: that is which stream it is. 0: none here; else its ink. `s` how far it has come. */
+/** WATER RUNS OFF HIM: from a dot of his hide it is asked back up the way it came, over his folds as they lie (`lay`: which way a dot looks), to where it left the top of him,
+	his gums or his teeth: that is which stream it is. Dark as the water itself, a dot or two wide, three at most; every fold it crosses breaks it. 0: none; 1 its body, 2 its light. */
 int stream(sampler2D pic, vec2 q, out float s) {
 	vec2 p = q;
 	s = 0.0;
 	bool lip = false;
+	float first = 0.0, fold = 0.0;
 	for (int i = 0; i < 24; i++) {
 		// (from ledge to ledge, the same for all of a stream's dots)
 		float down_ = i == 0 ? mod(q.y, 11.0) + 0.5 : 11.0;
@@ -62,26 +64,25 @@ int stream(sampler2D pic, vec2 q, out float s) {
 		int n = int(texelFetch(pic, ivec2(part.xy + up), 0).r * 255.0 + 0.5);
 		if (n == 0 || n == 255) break;
 		int r = n <= 2 * many ? ((n - 1) % many) / 9 : 0;
-		// (his gum, his mouth, his teeth: from there it comes over the lip)
+		if (r == 9 || r == 10) { if (s < 40.0) return 0; break; }
 		if (r >= 2 && r <= 7) { lip = s > 0.0; if (s <= 0.0) return 0; break; }
-		// (his folds as they lie in the large: two places of them)
 		float a = texelFetch(lay, ivec2(part.xy + up) / 2, 0).r * 255.0 + 0.5, a2 = texelFetch(lay, ivec2(part.xy + up + vec2(5.0, -4.0)) / 2, 0).r * 255.0 + 0.5;
 		float lean_ = (a < 1.0 ? 0.0 : floor(a / 16.0) / 11.0 * 2.0 - 1.0) + (a2 < 1.0 ? 0.0 : floor(a2 / 16.0) / 11.0 * 2.0 - 1.0);
-		p = vec2(up.x - clamp(lean_ * 3.4, -4.6, 4.6) * down_ / 11.0, up.y);
+		if (i == 0) first = lean_; else if (i == 1) fold = abs(lean_ - first);
+		p = vec2(up.x - clamp(lean_ * 5.0, -6.6, 6.6) * down_ / 11.0, up.y);
 		s += down_;
 	}
-	float wide = lip ? 30.0 : 46.0, x = (p.x + corner.x + 600.0) / wide, id = floor(x), a = h(vec2(id, lip ? 3.0 : 7.0)), way = s;
-	if (a > (lip ? 0.78 : 0.92) * (0.35 + 0.65 * smoothstep(0.0, 0.5, run))) return 0;
-	float w = (3.5 + 12.0 * pow(h(vec2(id, 9.0)), 1.6)) * (0.40 + 0.80 * run);
-	// (it swells and thins as it runs, and dries from above)
-	float y = way * 0.028 - t * (6.5 + 2.0 * a);
-	w *= 0.80 + 0.34 * sin(y + id * 2.0) + 0.16 * sin(y * 2.7);
-	if (way < (1.0 - smoothstep(0.0, 0.62, run)) * (190.0 + 330.0 * h(vec2(id, 14.0)))) return 0;
-	float d = (fract(x) - 0.30 - 0.40 * h(vec2(id, 13.0))) * wide + w * 0.5;
-	if (d < 0.0 || d > w) return 0;
-	if (d < 1.2 + 0.13 * w) return 4;
-	float in_ = sin(way * 0.050 - t * 15.0 + d * 0.5 + id);
-	return d > w - 1.2 ? 1 : in_ > 0.72 ? 3 : 2;
+	float wide = lip ? 9.0 : 14.0, x = (p.x + corner.x + 600.0) / wide, id = floor(x), a = h(vec2(id, lip ? 3.0 : 7.0));
+	if (a > (lip ? 0.80 : 0.62) * (0.25 + 0.75 * smoothstep(0.0, 0.5, run))) return 0;
+	if (s < (1.0 - smoothstep(0.0, 0.62, run)) * (190.0 + 330.0 * h(vec2(id, 14.0)))) return 0;
+	// (over a fold it falls free and is not seen; between, it comes in lengths, that run)
+	if (fold > 0.42 + 0.6 * h(vec2(id, 21.0))) return 0;
+	float y = s - t * (260.0 + 120.0 * a), one = 60.0 + 90.0 * h(vec2(id, 15.0)), f = fract(y / one + h(vec2(id, 16.0)));
+	if (f > 0.62 + 0.28 * run) return 0;
+	float w = h(vec2(id, 9.0)) > 0.70 ? 3.0 : h(vec2(id, 9.0)) > 0.12 ? 2.0 : 1.0;
+	float d = floor((fract(x) - 0.25 - 0.5 * h(vec2(id, 13.0))) * wide);
+	if (d < 0.0 || d >= w) return 0;
+	return d < 1.0 && (w > 1.0 || f > 0.30) && h(vec2(floor(s / 7.0), id)) > 0.22 ? 2 : 1;
 }
 vec3 tone_of(int row, int light, int tone) { return texelFetch(inks, ivec2(light * 9 + tone, row), 0).rgb; }
 void vertex() { dot_ = UV; world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
@@ -143,21 +144,22 @@ void fragment() {
 	if (lined) c = c * 0.28 + vec3(0.055, 0.031, 0.110) * 0.72;
 	if (n == 253) c = vec3(0.039, 0.024, 0.078);
 	if (n == 254) c = g > 0.79 ? vec3(1.0, 0.94, 0.78) : vec3(0.667, 0.667, 0.745);
-	// (green, seen through, one edge of it light; the gold of his eye in it)
+	// (dark, seen through, one thin edge of it light; gold where his eye reaches)
 	if (run > 0.0 && flip < 0.5 && n <= 2 * many && bare < 0.5 && row < 2) {
 		float s;
 		int k = stream(TEXTURE, q, s);
 		if (k > 0) {
-			vec3 S = k == 4 ? vec3(0.667, 0.773, 0.667) : k == 3 ? vec3(0.475, 0.655, 0.545) : k == 2 ? vec3(0.220, 0.451, 0.427) : vec3(0.086, 0.180, 0.263);
-			S = mix(S, S * vec3(1.42, 1.18, 0.66) + vec3(0.12, 0.08, 0.0), smoothstep(0.15, 1.4, g));
-			c = mix(c, S, k == 4 ? 0.95 : k == 1 ? 0.78 : 0.78);
+			vec3 S = k == 2 ? vec3(0.482, 0.588, 0.588) : vec3(0.078, 0.114, 0.204);
+			float lit = smoothstep(0.10, 1.2, g);
+			S = mix(S, k == 2 ? vec3(0.980, 0.820, 0.480) : vec3(0.290, 0.235, 0.180), lit);
+			c = mix(c, S, k == 2 ? 0.88 : 0.70);
 		}
 	}
 	float a = alpha;
 	c = mix(c, c * vec3(1.16, 0.74, 0.80), inside);
 	if (flip > 0.5) {
 		if (n == 255) discard;
-		c = c * 0.46 + vec3(0.125, 0.112, 0.225) * 0.54;
+		c = mix(c, sunk_in.rgb, sunk_in.a);
 	} else if (n == 255) { c = vec3(1.0, 0.31, 0.541); a *= 0.47; }
 	else {
 		if (bare < 0.5 && over < 7.0) c *= 0.72;

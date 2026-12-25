@@ -8,6 +8,7 @@ uniform float row;
 uniform float deep = 150.0;
 uniform float t = 0.0;
 uniform float line = 0.0;
+uniform vec4 sunk_in = vec4(0.125, 0.112, 0.225, 0.54); // what it is mirrored in, and how much of that is seen
 varying vec2 at;
 float hh(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
@@ -21,5 +22,5 @@ void fragment() {
 	if (n == 0) discard;
 	vec3 c = texelFetch(ink, ivec2(n, int(row)), 0).rgb;
 	// (sunk in the dusk of the water)
-	COLOR = vec4(c * 0.46 + vec3(0.125, 0.112, 0.225) * 0.54, 1.0);
+	COLOR = vec4(mix(c, sunk_in.rgb, sunk_in.a), 1.0);
 }

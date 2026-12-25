@@ -19,6 +19,7 @@ uniform vec4 slap;
 uniform vec4 hides[3];
 uniform float beat = 0.0;
 uniform vec4 clench;   // where its ring is (across), how hard, from which side it came, how near it is (before it runs)
+uniform float fall = 0.0;   // how hard the gush still strikes it
 uniform vec4 spilt;    // what was in his eye: where it falls (across, toward us), how far it has run, how high it stands
 varying vec2 at;
 const vec2 SIZE = vec2(1880.0, 1160.0);
@@ -93,7 +94,20 @@ void fragment() {
 			// THE AMBER: level, at the height it stands; what of him rises before it hides it, what lies under it is under it
 			vec2 p = vec2(x, 2.0 * (spilt.w * C30 - S));
 			float e = flood(p, spilt, t);
-			if (e > 0.0 && !(p.y > 150.0 && y > spilt.w + 3.0)) c = amber(p, e, t);
+			if (e > 0.0 && !(p.y > 150.0 && y > spilt.w + 3.0)) {
+				float o;
+				vec3 a = amber(p, e, t, vec3(spilt.xy, fall), o);
+				// (his far wall, upside down in it, torn by its lines, less and less toward us)
+				float X = x / (338.0 + 1.1 * spilt.w), back = -(236.0 + 1.1 * spilt.w) * sqrt(max(0.0, 1.0 - X * X));
+				float under = (p.y - back) * 1.0;
+				if (under > 0.0 && under < 190.0 && p.y < 40.0) {
+					vec2 from = vec2(q.x + floor(3.0 * o + 2.0 * sin(under * 0.21 + t * 1.7) + 0.5), q.y - floor(2.0 * under * 0.92 + 2.0 * o));
+					int m = from.y < 0.0 ? 0 : int(texelFetch(TEXTURE, ivec2(clamp(from, vec2(0.0), SIZE - 1.0)), 0).r * 255.0 + 0.5);
+					if (m > 0) a = mix(a, texelFetch(ink, ivec2(m, int(row)), 0).rgb * vec3(0.60, 0.40, 0.34) + a * 0.18, (o > 0.62 ? 0.12 : 0.58) * (1.0 - under / 190.0));
+				}
+				// (its rim is thin: one sees through it)
+				c = e < 1.0 ? mix(c, AMBER[7], 0.55) : e < 4.0 ? mix(c, a, 0.62) : a;
+			}
 			else if (e > -7.0 && y > spilt.w) c *= vec3(0.70, 0.52, 0.50);
 		}
 	}

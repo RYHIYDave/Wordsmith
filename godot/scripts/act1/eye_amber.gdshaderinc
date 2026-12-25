@@ -1,21 +1,35 @@
-// WHAT WAS IN HIS EYE, wherever it is seen (eye_feast_room.gdshader the flood, eye_feast_shin.gdshader what stands in it, eye_feast_gush.gdshader the gush): deep and
-// smooth, thick as honey; long slow lights on it. `p` a place on it, across and toward us; `e` how far in from its edge, in the same lengths.
+// WHAT WAS IN HIS EYE, wherever it is seen (eye_feast_room.gdshader the flood, eye_feast_shin.gdshader what stands in it, eye_feast_gush.gdshader the gush): painted as the
+// water is that he lifts (fen_water.gd): it has a height, fine lines follow its flow and bend with it, light on the crests, deep brown in the hollows. Goo, slow.
+// `p` a place on it, across and toward us; `e` how far in from its edge; `fall` where the gush strikes it, and how hard: rings run out from there.
 uniform sampler2D grain : filter_linear, repeat_enable;
-const vec3 AMBER[9] = vec3[](vec3(0.231, 0.071, 0.094), vec3(0.337, 0.110, 0.082), vec3(0.455, 0.165, 0.071), vec3(0.573, 0.243, 0.067), vec3(0.694, 0.337, 0.075), vec3(0.808, 0.451, 0.106), vec3(0.902, 0.580, 0.176), vec3(0.980, 0.745, 0.333), vec3(1.0, 0.910, 0.647));
+uniform sampler2D strokes : filter_nearest, repeat_enable;
+const vec3 AMBER[9] = vec3[](vec3(0.125, 0.047, 0.063), vec3(0.204, 0.078, 0.063), vec3(0.306, 0.125, 0.063), vec3(0.420, 0.192, 0.067), vec3(0.537, 0.275, 0.082), vec3(0.655, 0.380, 0.114), vec3(0.776, 0.510, 0.180), vec3(0.890, 0.671, 0.310), vec3(0.975, 0.855, 0.565));
 float gn(vec2 p) { return texture(grain, (floor(p) + smoothstep(0.0, 1.0, fract(p)) + 0.5) / 64.0).r; }
 float slow(vec2 p) { return 0.62 * gn(p) + 0.38 * gn(p * 2.03 + 11.0); }
-vec3 amber(vec2 p, float e, float t) {
-	vec2 w = p + vec2(16.0 * (slow(p * vec2(0.010, 0.022) + t * 0.05) - 0.5), 20.0 * (slow(p * vec2(0.008, 0.017) + 7.0 - t * 0.04) - 0.5));
-	float body = slow(vec2(w.x * 0.0060 + t * 0.03, w.y * 0.026));
-	// (at its edge it is thin, and the light comes through)
-	float k = 3.1 + 2.2 * smoothstep(0.30, 0.74, body) + 1.6 * (1.0 - smoothstep(4.0, 46.0, e));
-	// (long lights that lie across it and go slowly)
-	float a = abs(slow(vec2(w.x * 0.0085 - t * 0.045, w.y * 0.050 + 3.0)) - 0.50), on = smoothstep(0.42, 0.66, slow(vec2(w.x * 0.011 + 5.0, w.y * 0.02 - t * 0.05)));
-	k += on * (a < 0.012 ? 2.6 : a < 0.030 ? 1.2 : 0.0);
-	if (e < 1.1) k = 1.0;
-	else if (e < 3.4) k = 7.6;
-	else if (e < 5.0) k = 6.0;
-	return AMBER[clamp(int(k), 0, 8)];
+/** Its height at a place, and which way it leans to the light. */
+vec2 swells(vec2 p, vec3 fall, float t) {
+	vec2 v = p * vec2(0.021, 0.040) + vec2(t * 0.10, -t * 0.07);
+	float h = slow(v), hx = slow(v + vec2(0.22, 0.0)), hy = slow(v + vec2(0.0, 0.22));
+	float d = length(p - fall.xy), wave = fall.z * exp(-d * 0.0085);
+	float a = d * 0.17 - t * 8.0 + 2.0 * h;
+	return vec2(h + 0.10 * wave * sin(a), 2.3 * (hx - h) + 1.5 * (hy - h) + 0.42 * wave * cos(a));
+}
+vec3 amber(vec2 p, float e, float t, vec3 fall, out float o) {
+	vec2 w = swells(p, fall, t);
+	vec3 T = texture(strokes, (floor(vec2(p.x * 2.0 + t * 9.0 + 40.0 * w.x, p.y + 64.0 * w.x)) + 0.5) / vec2(1024.0, 512.0)).rgb;
+	o = T.r * 2.0 - 1.0 + 1.35 * w.y;
+	float k = 0.43 + 0.29 * o + 0.10 * (T.b - 0.5) - 0.13 * smoothstep(40.0, -230.0, p.y) + 0.12 * (1.0 - smoothstep(3.0, 26.0, e));
+	vec3 c = AMBER[clamp(int(k * 9.0), 0, 8)];
+	// (bits of the white and of skin drift in it)
+	vec2 q = p + vec2(-t * 5.0, 3.0 * sin(t + p.x * 0.02)), cell = floor(q / vec2(34.0, 30.0));
+	float id = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453), id2 = fract(id * 57.3);
+	if (id > 0.80 && e > 9.0) {
+		vec2 b = q - (cell + 0.3 + 0.4 * vec2(id2, fract(id2 * 31.7))) * vec2(34.0, 30.0);
+		b = vec2(b.x * cos(id * 40.0 + t * 0.3) + b.y * 0.5 * sin(id * 40.0 + t * 0.3), b.y * 0.5 * cos(id * 40.0) - b.x * sin(id * 40.0) * 0.6);
+		float r = length(b * vec2(1.0, 1.9)) + 1.6 * (gn(b * 0.9 + id * 60.0) - 0.5);
+		if (r < 1.5 + 2.3 * id2) c = id2 > 0.45 ? (b.y < -0.2 ? vec3(0.890, 0.812, 0.667) : vec3(0.690, 0.561, 0.424)) : (b.y < -0.2 ? vec3(0.557, 0.255, 0.267) : vec3(0.337, 0.133, 0.196));
+	}
+	return c;
 }
 /** How far a place lies within the flood: it runs out from where it fell, and stands within his walls, level: one line round it. */
 float flood(vec2 p, vec4 spilt, float t) {

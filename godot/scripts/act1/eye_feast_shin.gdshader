@@ -8,6 +8,7 @@ uniform vec4 foot;      // the thing's foot: its middle, half how wide, half how
 uniform float deep;     // how deep it stands in it, dots
 uniform float square = 2.0;
 uniform vec4 spilt;
+uniform float fall = 0.0;
 uniform float t;
 varying vec2 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
@@ -22,5 +23,8 @@ void fragment() {
 	float in_ = d.y - line;
 	// (no lower than its own foot goes: beside it is the flood itself)
 	if (in_ < 0.0 || in_ > deep + 4.0) discard;
-	COLOR = vec4(in_ < 1.6 ? AMBER[8] : in_ < 3.4 ? AMBER[6] : in_ < 8.0 ? AMBER[2] : amber(p, e, t), 1.0);
+	float o;
+	vec3 c = amber(p, e, t, vec3(spilt.xy, fall), o);
+	// (a thin light line, broken; under it the thing's own dark)
+	COLOR = vec4(in_ < 1.2 ? (o > -0.35 ? AMBER[7] : AMBER[5]) : in_ < 6.0 ? mix(c, AMBER[1], 0.45) : c, in_ > deep ? 0.6 : 1.0);
 }

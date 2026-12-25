@@ -137,19 +137,18 @@ void fragment() {
 	float v = 0.10 + 0.62 * k * (0.45 + 0.55 * ao) + 0.13 * ao + 0.44 * off * (0.5 + 0.5 * min(1.0, k + g)) + 0.16 * inside * (0.6 + 0.4 * N.y);
 	int zone = g > 0.70 ? 3 : g > 0.48 ? 2 : g > 0.16 ? 1 : 0;
 	int tone = clamp(int(v * 9.0) + zone, 0, 8);
+	// (a sucker is a ring, whatever light is on it: its rim light all the way round, its dish dim, its pit dark)
+	if (what > 0.25) tone = what > 0.88 ? 0 : what > 0.62 ? clamp(tone, 1, 3) : clamp(tone, 6, 8);
 	vec3 c = texelFetch(inks, ivec2(zone * 9 + tone, ink + row), 0).rgb;
 	// (wet light: a few single dots of the skin's own lightest tone; the tongue is dull)
 	bool few = h(floor(vec2(along * 700.0, atan(round_.y, round_.x) * 38.0))) > 0.80;
 	if (few && what < 0.25 && wet > 0.5 && (shine > 0.42 || (inside < 0.5 && zone < 2 && k > 0.25 && dot(N, SUNCAM) > 0.9915))) c = texelFetch(inks, ivec2(zone * 9 + 8, ink + row), 0).rgb;
 	// WATER RUNS OFF IT as it comes up: along it, down from its end, in narrow torn threads
 	if (run > 0.0 && flip < 0.5 && inside < 0.5) {
-		// (a few, broad and narrow, green, seen through, one light edge)
-		float lane = (atan(round_.y, round_.x) / 6.2831853 + 0.5) * 6.0 + 0.40 * sin(along * 19.0) + 0.20 * sin(along * 47.0 + 1.0), id = floor(lane), a = h(vec2(id, 5.0));
-		float y = along * 46.0 + clock * (9.0 + 3.0 * a), w = (0.10 + 0.30 * h(vec2(id, 6.0))) * (0.3 + 0.7 * run) * (0.8 + 0.35 * sin(y + id)), d = fract(lane) - 0.25;
-		if (a < 0.72 && d > 0.0 && d < w && along < 0.15 + 1.1 * run) {
-			vec3 S = d < 0.045 ? vec3(0.667, 0.773, 0.667) : d > w - 0.04 ? vec3(0.094, 0.161, 0.251) : sin(y * 1.7) > 0.7 ? vec3(0.353, 0.541, 0.463) : vec3(0.196, 0.373, 0.373);
-			c = mix(c, S, 0.7);
-		}
+		// (dark, a dot or two wide, in lengths; one thin edge of light)
+		float lane = (atan(round_.y, round_.x) / 6.2831853 + 0.5) * 16.0 + 0.55 * sin(along * 23.0) + 0.30 * sin(along * 61.0 + 1.0), id = floor(lane), a = h(vec2(id, 5.0));
+		float d = fract(lane) - 0.3, y = fract(along * (9.0 + 5.0 * a) + clock * (2.2 + a) + h(vec2(id, 6.0)));
+		if (a < 0.62 && d > 0.0 && d < 0.17 && y < 0.55 && along < 0.15 + 1.1 * run) c = mix(c, d < 0.07 ? mix(vec3(0.376, 0.459, 0.478), vec3(0.980, 0.820, 0.480), smoothstep(0.16, 0.5, g)) : vec3(0.098, 0.133, 0.224), d < 0.07 ? 0.8 : 0.6);
 	}
 	// (a line of ink where a sucker ends on his skin)
 	if (what > 0.25 && face < 0.16) c = c * 0.45 + vec3(0.055, 0.031, 0.110) * 0.55;

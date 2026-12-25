@@ -24,7 +24,7 @@ const N := 33
 const FRONT_V := -4.5
 const SIDE_U := 5.0
 ## Held all through; the rest as the fight wants it.
-const ALWAYS := ["eye", "rim", "fly", "froth", "drift"]
+const ALWAYS := ["eye", "rim", "fly", "drift"]
 
 static var man = null
 static var held := {}
@@ -242,6 +242,7 @@ static func water_told(P, touch: Array, mid: Vector2, drinks := Vector4.ZERO) ->
 		m.set_shader_parameter("drinks", drinks)
 		var hl: Vector4 = G.get("hill", Vector4.ZERO)
 		var hr: float = G.get("hill_r", 1.0)
+		m.set_shader_parameter("rings", _rings_now(mid))
 		m.set_shader_parameter("hill", Vector4(mid.x + hl.x * DOT, mid.y + (hl.y * 0.5 - SEA * C30) * DOT, hl.z, hl.w))
 		m.set_shader_parameter("hill_r", Vector2(212.0, 88.0) * DOT * hr)
 		m.set_shader_parameter("whole", 0.0 if not G.is_empty() and not G["f"].isle.is_empty() and float(G["f"].isle["k"]) > 0.3 and float(G["f"].isle.get("up", 0.0)) < 0.9 else 1.0)
@@ -249,6 +250,19 @@ static func water_told(P, touch: Array, mid: Vector2, drinks := Vector4.ZERO) ->
 		m.set_shader_parameter("cut", int(G.get("cut_n", 0)))
 		m.set_shader_parameter("cuts", G.get("cuts", PackedVector4Array([Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.ONE])))
 		m.set_shader_parameter("solid", 1.0 if not G.is_empty() and int(G.get("cut_n", 0)) == 0 and (G.get("cut_isle", Vector4.ZERO) as Vector4).z <= 0.0 and G["f"].mode == "fight" else 0.0)
+
+
+## Its rings as they are now: how far each has run, and what is left of it.
+static func _rings_now(mid: Vector2) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	for q in G.get("rings", []):
+		var t: float = q["t"]
+		if t < 0.0 or out.size() >= RINGS:
+			continue
+		var at: Vector3 = q["at"]
+		out.append(Vector4(mid.x + at.x * DOT, mid.y + (at.z * 0.5 - SEA * C30) * DOT, (float(q["r"]) + 250.0 * (1.0 - exp(-1.15 * t))) * DOT, float(q["k"]) * sm(0.0, 0.08, t) * exp(-1.25 * t) * (1.0 - sm(2.0, 2.6, t))))
+	out.resize(RINGS)
+	return out
 
 
 ## A run of a limb.
@@ -354,7 +368,7 @@ static func open(m, S: Vector2, f) -> void:
 	ask()
 	_meshes()
 	var mid := Iso.to_screen(S.x, S.y)
-	G = {"f": f, "boss": m, "S": S, "mid": mid, "stands": m.mgr.stands, "t": 0.0, "pics": {}, "limbs": {}, "fly": [], "splash": [], "froth": [], "drops": [], "heave": {}, "drips": [], "eye": Vector3(0, 60, -300), "eye_v": Vector3.ZERO, "tip": 0.0, "tip_v": 0.0,
+	G = {"f": f, "boss": m, "S": S, "mid": mid, "stands": m.mgr.stands, "t": 0.0, "pics": {}, "limbs": {}, "fly": [], "splash": [], "rings": [], "drops": [], "heave": {}, "drips": [], "eye": Vector3(0, 60, -300), "eye_v": Vector3.ZERO, "tip": 0.0, "tip_v": 0.0,
 		"place": m.mgr.main.prison_anew, "shown": {}, "end": -1.0, "sett": 0.0, "bed": null, "frame": 0}
 	var low := Sheet.new()
 	low.paint = _low
@@ -695,7 +709,8 @@ static func _body(f, dt: float) -> void:
 		var here_ := W(M["u"], FRONT_V) if M.has("u") else W(-SIDE_U if f.side < 0 else 17.0 + SIDE_U, 5.4)
 		if t > from_ + 0.10 and not M.has("closes"):
 			M["closes"] = true
-			froth(here_, 182.0, 136.0, -1.0, 12, 0.0, 0.1)
+			for i in 3:
+				ring(here_, 170.0, 0.9 - 0.2 * i, 0.12 * i)
 		if t > from_ + Feast.DIVE * 0.62:
 			M["dived"] = true
 			heave(here_ + Vector3(-30.0, 0, 20.0), "down")
@@ -1152,6 +1167,8 @@ static func _the_arm(f, M: Dictionary, t: float) -> void:
 	var U := PackedVector3Array()
 	R.resize(N)
 	U.resize(N)
+	# (fallen, it does not turn about itself on the way from the water to the stone)
+	var fallen_ := sm(float(Feast.ARM["up"]), float(Feast.ARM["hit"]), t) * (1.0 - sm(float(M["end"]), float(M["end"]) + 0.3, t))
 	for i in N:
 		var s := i / 32.0
 		R[i] = lerpf(THICK[mini(6, int(s * 7.0))], THICK[mini(7, int(s * 7.0) + 1)], fposmod(s * 7.0, 1.0))
@@ -1159,9 +1176,9 @@ static func _the_arm(f, M: Dictionary, t: float) -> void:
 		var flat := Vector2(w.x, w.z).dot(way)
 		# (standing, he shows his suckers half to us; lying, they are under him)
 		# (fallen, it does not turn about itself on the way from the water to the stone: its under side stays under it)
-		# (in its bow, lying, it shows a little of it: its suckers there)
-		var bow := 0.95 * (1.0 - sm(0.20, 0.46, s)) * sm(float(Feast.ARM["up"]), float(Feast.ARM["hit"]), t)
-		U[i] = Vector3(way.x * w.y, -flat, way.y * w.y + bow + 1.9 * clampf(w.y, 0.0, 1.0) * (1.0 - sm(float(Feast.ARM["up"]), float(Feast.ARM["hit"]), t) * (1.0 - sm(float(M["end"]), float(M["end"]) + 0.3, t))))
+		U[i] = Vector3(way.x * w.y, -flat, way.y * w.y + 1.9 * clampf(w.y, 0.0, 1.0) * (1.0 - fallen_))
+		# (in its bow it turns its inner side to us: the row of its suckers from the water up; on the stone they lie under it. It turns slowly, over half its length)
+		U[i] = U[i].lerp(Vector3(way.x * 0.30, -0.10, 1.0), fallen_ * (1.0 - sm(0.20, 0.50, s)))
 	lay(L, P, R, U)
 	G["arm"] = P
 	var age := t - float(Feast.ARM["hit"])
@@ -1301,17 +1318,24 @@ static func _rolls(f, mid: Vector2) -> void:
 				k = 9 + clampi(int((v - from) / (14.6 - from) * 5.0), 0, 4)
 			# (over the stone it lies on the stone)
 			var y := 24.0 * sm(-1.2, 0.4, v)
-			put("wave%d" % n, "surge", k, W(8.5, v, y), W(8.5, v).z + 30.0)
+			# (while its mass is torn up there is no other front)
+			if n == 0 or float(G.get("strikes", -1.0)) < 0.0 or float(G["strikes"]) > 0.27:
+				put("wave%d" % n, "surge", k, W(8.5, v, y), W(8.5, v).z + 30.0)
+		# (it strikes: its own dark mass is torn upward in sheets, and falls behind the front that runs on)
+		if n == 1 and G.get("strikes", -1.0) >= 0.0:
+			G["strikes"] += float(G.get("dt", 0.016))
+			var q_: float = G["strikes"]
+			if q_ < 0.40:
+				put("strike", "surge", 14 + int(q_ / 0.134), W(8.5, FALLS_AT + 0.3 + 6.0 * q_, 24.0 - 26.0 * sm(0.27, 0.40, q_)), W(8.5, FALLS_AT + 0.3 + 6.0 * q_).z + (30.0 if q_ < 0.27 else -10.0))
+			else:
+				G["strikes"] = -1.0
 		if n == 0 and float(was[n]) < -0.7 and v >= -0.7:
 			for i in 4:
 				splash(W(1.6 + 4.6 * i + randf_range(-0.7, 0.7), -0.7), false, 0.03 * i)
 			G["tip_v"] = float(G["tip_v"]) + 60.0
 		if n == 1 and float(was[n]) < FALLS_AT and v >= FALLS_AT:
 			# (its lip strikes the stone)
-			for i in 4:
-				heap(W(1.6 + 4.6 * i + randf_range(-0.6, 0.6), 1.6 + randf_range(0.0, 1.0), 24.0), [0.0, 0.05, 0.02, 0.07][i])
-			for i in 3:
-				froth(W(3.0 + 5.5 * i, 2.8, 24.0), 90.0, 40.0, 0.0, 6, 0.06)
+			G["strikes"] = 0.0
 			drops(W(8.5, 2.0, 30.0), 40, 300.0, 260.0)
 			G["tip_v"] = float(G["tip_v"]) + 210.0
 		was[n] = v
@@ -1331,27 +1355,14 @@ static func burst(at: Vector3, n: int, fast: float, kinds: Array, up := 1.0) -> 
 		G["fly"].append({"p": at + v * 0.03, "v": v, "k": kinds[randi() % kinds.size()], "t": 0.0, "s": randf(), "b": 0})
 
 
-## WATER STIRRED at a place, `rx` across and `rz` toward us round what stirs it (his foot, an arm's): patches of foam, never a ring: nothing here, half a tile there, more on
-## the side he leans to; the swell carries them outward; they thin to streaks and are gone. And what is flung off, in drops.
-const FROTH_LONG := 1.25
-static func froth(at: Vector3, rx: float, rz: float, lean := 0.0, many := 11, late := 0.0, from := 0.0) -> void:
-	# (where there is any: a few heaps of it, each two or three patches that run together; between them the bare water)
-	var heaps := maxi(2, many / 3)
-	for n in heaps:
-		var a := (n + randf_range(0.12, 0.88)) / heaps * TAU
-		# (more of them before him and on the side he leans to)
-		if sin(a) < 0.0 and randf() < 0.55 or randf() < -0.45 * cos(a) * signf(lean) * absf(lean):
-			continue
-		var thick := 1.0 + 0.9 * cos(a) * lean + randf_range(-0.35, 0.35)
-		for i in clampi(roundi(thick * 2.0), 1, 4):
-			var a2 := a + randf_range(-0.30, 0.30) * (1.0 if rx > 90.0 else 1.6)
-			var c := cos(a2)
-			var s := sin(a2)
-			var k := randf_range(0.94, 1.16) + 0.05 * i
-			var shape := 3 if absf(c) > 0.88 else (2 if absf(c) > 0.55 else (0 if thick > 1.1 and i == 0 else 1))
-			if rx < 90.0 or (i > 0 and randf() < 0.4):
-				shape = [1, 4, 3][randi() % 3]
-			G["froth"].append({"at": at + Vector3(c * rx * k, 0.0, s * rz * k), "v": Vector3(c, 0.0, s) * randf_range(18.0, 84.0), "s": shape, "t": -late - randf() * 0.12, "from": maxf(from, randf_range(0.10, 0.42)), "long": FROTH_LONG * randf_range(0.7, 1.15), "id": randi() % 100000, "way": (c < 0.0) if shape in [2, 3] else randf() < 0.5})
+## WATER STIRRED at a place, `r` round what stirs it: RINGS OF LIGHT run out from it over the dark water (fen_water.gd `rings`): strong and close at first, then wide and thin.
+const RINGS := 12
+static func ring(at: Vector3, r: float, strong := 1.0, late := 0.0) -> void:
+	G["rings"].append({"at": at, "r": r, "k": strong, "t": -late})
+	if G["rings"].size() > 26:
+		G["rings"].pop_front()
+
+
 static func drops(at: Vector3, n: int, wide: float, fast: float, tint := 0) -> void:
 	for i in n:
 		if G["drops"].size() > 110:
@@ -1362,34 +1373,25 @@ static func drops(at: Vector3, n: int, wide: float, fast: float, tint := 0) -> v
 
 
 static func splash(at: Vector3, big := true, late := 0.0) -> void:
-	if big:
-		froth(at, 176.0, 130.0, randf_range(-0.6, 0.6), 12, late)
-		drops(at + Vector3(0, 6, 0), 16, 160.0, 210.0)
-	else:
-		froth(at, 58.0, 46.0, 0.0, 7, late)
-		drops(at + Vector3(0, 4, 0), 6, 44.0, 150.0)
-
-
-## The wave's lip on the stone: thrown up in heaps, that fall together into foam.
-static func heap(at: Vector3, late := 0.0) -> void:
-	G["froth"].append({"at": at, "v": Vector3(0, 0, 120.0), "s": 5, "t": -late, "from": 0.0, "long": 0.62, "id": randi() % 100000, "way": randf() < 0.5})
+	for i in 5 if big else 4:
+		ring(at, 150.0 if big else 44.0, 1.0 - 0.14 * i, late + 0.13 * i)
+	drops(at + Vector3(0, 6, 0), 14 if big else 6, 150.0 if big else 44.0, 210.0 if big else 150.0)
 
 
 static func _splashes(dt: float) -> void:
-	for q in G["froth"]:
+	for q in G["rings"]:
 		q["t"] += dt
-		if q["t"] < 0.0:
-			continue
-		q["at"] += q["v"] * dt
-		q["v"] *= exp(-dt * 1.9)
-		# (it lies against the stone, not on it)
-		if q["at"].y < 1.0 and absf(q["at"].x) < 330.0 and q["at"].z < -100.0:
-			q["at"].z = minf(q["at"].z, -240.0)
-		var k: float = float(q["from"]) + (1.0 - float(q["from"])) * float(q["t"]) / float(q["long"])
-		if k < 1.0:
-			# (the last of it goes as it thins; on the hill of water it lies on the hill)
-			put("fr%d" % q["id"], "froth", int(q["s"]) * 5 + int(k * 5.0), q["at"] + Vector3(0, _swell_at(q["at"]), 0), q["at"].z, false, 1.0 if k < 0.86 else 0.6, q["way"])
-	G["froth"] = G["froth"].filter(func(q): return q["t"] < q["long"] * (1.0 - float(q["from"])))
+	G["rings"] = G["rings"].filter(func(q): return q["t"] < 2.6)
+	# (while he stands in the water, and an arm of his, it does not come to rest)
+	G["stirs"] = float(G.get("stirs", 0.0)) - dt
+	if G["stirs"] <= 0.0:
+		G["stirs"] = 0.62
+		var him: Pic = G["pics"].get("him")
+		if him != null and him.visible and him.own != null and WIDE.has(G.get("him_g", "")):
+			var at: Vector3 = him.own.get_shader_parameter("at")
+			ring(Vector3(at.x, 0.0, at.z), float(WIDE[G["him_g"]]) * 0.96, 0.62)
+		if G["f"].mv.get("k", "") == "arm":
+			ring(W(G["f"].mv["root"].x, G["f"].mv["root"].y), 44.0, 0.62)
 	for q in G["drops"]:
 		q["t"] += dt
 		q["v"].y -= 620.0 * dt
@@ -1424,10 +1426,10 @@ static func _heaves(dt: float) -> void:
 		lit = sm(0.05, 0.9, x) * (1.0 - sm(1.2, 1.9, x))
 		if x > 1.08 and not H.has("broke"):
 			H["broke"] = true
-			# (he is through: it breaks along him, most on the side he leans to)
+			# (he is through)
+			for i in 6:
+				ring(at, 176.0 * w, 1.15 - 0.10 * i, 0.11 * i + 0.012 * i * i)
 			if w > 0.8:
-				froth(at, 188.0, 140.0, H["lean"], 13)
-				froth(at, 176.0, 132.0, H["lean"], 6, 0.16, 0.2)
 				drops(at + Vector3(0, 40, 0), 22, 150.0, 230.0)
 		if w > 0.8:
 			for i in 7:
@@ -1435,9 +1437,9 @@ static func _heaves(dt: float) -> void:
 				var a: float = [0.35, 0.95, 2.5, 2.9, 3.7, 5.2, 5.9][i]
 				var k := lerpf(0.15 + 0.42 * h(i, 3.0), 0.98 + 0.16 * h(i, 5.0), pow(clampf((x - 0.25) / 2.2, 0.0, 1.0), 1.3))
 				var p := at + Vector3(cos(a) * 300.0 * k, 0.0, sin(a) * 190.0 * k)
-				if x > 0.1 and x < 3.2:
-					put("slides%d" % i, "drift", [0, 1, 4, 2, 0, 1, 5][i], p + Vector3(0, SEA + _hill_h(at, r * w, high, p), 0), p.z - 60.0, false, 1.0 - sm(2.5, 3.2, x), i % 2 == 0)
-		if x > 3.3:
+				if x > 0.1 and x < 7.5:
+					put("slides%d" % i, "drift", [0, 1, 4, 2, 0, 1, 5][i], p + Vector3(2.5 * sin(t * 4.1 + i * 2.0), SEA + _hill_h(at, r * w, high, p) + 3.2 * sin(t * 6.3 - k * 5.0 + i), 0), p.z - 60.0, false, 1.0 - sm(6.0, 7.5, x), i % 2 == 0)
+		if x > 7.6:
 			G["heave"] = {}
 	else:
 		# (a hollow where he was, then one swell)
@@ -1447,8 +1449,8 @@ static func _heaves(dt: float) -> void:
 		lit = 0.55 * (1.0 - sm(0.0, 0.42, t))
 		if t > 0.30 and not H.has("broke"):
 			H["broke"] = true
-			for i in 6 if w > 0.8 else 2:
-				froth(at + Vector3((randf() - 0.5) * 190.0 * w, 0.0, (randf() - 0.5) * 90.0 * w), 46.0, 30.0, 0.0, 2, 0.0, 0.42)
+			for i in 5:
+				ring(at, 30.0 * w, 1.05 - 0.12 * i, 0.15 * i)
 		if t > 1.1:
 			G["heave"] = {}
 	G["hill"] = Vector4(at.x, at.z, high, lit)
@@ -1889,7 +1891,7 @@ static func _air(c: CanvasItem) -> void:
 	for q in G["drops"]:
 		var p_ := on(q["p"]).round()
 		var r_: float = q["r"]
-		var C_: Array = [Color("#c9d6c0"), Color("#5e8a7c"), Color("#22384e")] if q["c"] == 0 else [Color("#ffe39c"), Color("#d26b1c"), Color("#5e1c17")]
+		var C_: Array = [Color("#c9d6c0"), Color("#5e8a7c"), Color("#22384e")] if q["c"] == 0 else [Color("#d9a34d"), Color("#76401a"), Color("#2f1312")]
 		var n_ := 1.0 if r_ < 1.6 else (2.0 if r_ < 2.4 else 3.0)
 		if n_ < 2.0:
 			c.draw_rect(Rect2(p_, Vector2(1.0, 2.0)), C_[0])
@@ -2102,6 +2104,8 @@ static func _tells(m: ShaderMaterial, b) -> void:
 	if won:
 		# (across, toward us: where it falls; how far it has run; how high it stands)
 		m.set_shader_parameter("spilt", _spilt())
+		m.set_shader_parameter("strokes", FenWater.strokes())
+		m.set_shader_parameter("fall", _strikes())
 		m.set_shader_parameter("t", G["t"])
 	else:
 		m.set_shader_parameter("spilt", Vector4.ZERO)
@@ -2305,7 +2309,7 @@ static func _bursts(_f) -> void:
 		n.position = G["mid"] + Vector2(0, G["tip"]) + on(at) + Vector2(2.0, 6.0 + 20.0 * sm(0.55, 1.0, e))
 		n.position = Vector2(n.position.x, n.position.y).round()
 		n.z_index = 1
-		for q in [["t", e], ["wide", (24.0 + 9.0 * sm(TEARS, 0.6, e)) * (1.0 - 0.45 * sm(0.8, 1.5, e))], ["fall", fall], ["press", sm(TEARS, TEARS + 0.14, e) * (1.0 - 0.9 * sm(BURSTS + 0.05, 1.6, e))], ["head", 1.1 * pow(clampf((e - TEARS) / 0.20, 0.0, 1.0), 1.5)], ["tail", 1.05 * sm(1.25, 1.7, e)]]:
+		for q in [["t", e], ["mid", Inside.middle(G["S"]) * 2.0 + Vector2(0, G["tip"]) - n.position], ["wide", (24.0 + 9.0 * sm(TEARS, 0.6, e)) * (1.0 - 0.45 * sm(0.8, 1.5, e))], ["fall", fall], ["press", sm(TEARS, TEARS + 0.14, e) * (1.0 - 0.9 * sm(BURSTS + 0.05, 1.6, e))], ["head", 1.1 * pow(clampf((e - TEARS) / 0.20, 0.0, 1.0), 1.5)], ["tail", 1.05 * sm(1.25, 1.7, e)]]:
 			n.material.set_shader_parameter(q[0], q[1])
 		if e < 1.2 and randf() < 0.7:
 			drops(at + Vector3(0, 6.0 - (fall - 20.0) / (C30 * DOT) * float(e > TEARS + 0.2), 30.0), 2, 60.0, 190.0, 1)
@@ -2332,6 +2336,7 @@ static func _flat(name: String, shader: String) -> Flat:
 		n.material = ShaderMaterial.new()
 		n.material.shader = load("res://scripts/act1/%s.gdshader" % shader)
 		n.material.set_shader_parameter("grain", Anew.material().get_shader_parameter("grain"))
+		n.material.set_shader_parameter("strokes", FenWater.strokes())
 		n.set_meta("mon", true)
 		G["stands"].add_child(n)
 		G["pics"][name] = n
@@ -2375,14 +2380,37 @@ static func _shins(K: float) -> void:
 		all.append([k, foot - Vector2(0, wide * 0.30), Vector2(wide, wide * 0.30), deep + (7.0 if k.begins_with("ate") else 2.0), n.position.y + 1.0, 3.0])
 	var h_: Vector2 = G["mid"] + Vector2(0, G["tip"]) + on(W(G["hero"].x, G["hero"].y))
 	all.append(["hero", h_ - Vector2(0, 1), Vector2(26.0, 8.0), deep + 3.0, h_.y + 2.0, 2.0])
+	# (and mirrored in it: dark, brown, torn by its lines)
+	if G.get("amir") == null or not is_instance_valid(G["amir"]):
+		G["amir"] = Node2D.new()
+		G["bl"].add_child(G["amir"])
+	for i in G["fed"]["pieces"].size():
+		var q: Array = G["fed"]["pieces"][i]
+		put("under%d" % i, "piece", i, Vector3((mid.x + Inside.on(q[0], float(q[2])).x * 2.0 - G["mid"].x) / DOT, 0.0, (mid.y - G["tip"] + Inside.on(q[0], float(q[2])).y * 2.0 - G["mid"].y) / DOT * 2.0), -900.0)
+	for k in G["pics"].keys():
+		var n = G["pics"][k]
+		if not n is Pic or not n.visible or not (k.begins_with("ate") or k.begins_with("man") or k.begins_with("under")):
+			continue
+		var of_: String = {"a": "wreck", "m": "drowned", "u": "piece"}[k[0]]
+		twin(n, n.position.y + n.at.y + n.src.size.y - deep - (10.0 if k[0] == "u" else 5.0), float(held[of_].get("row", 0.0)), 34.0 if k[0] == "u" else 130.0, G["t"], G["amir"])
+		if n.has_meta("twin"):
+			var w_: Pic = n.get_meta("twin")
+			w_.material.set_shader_parameter("sunk_in", Vector4(0.30, 0.140, 0.070, 0.58))
+			if w_.own != null:
+				w_.own.set_shader_parameter("bare", 1.0)
 	for q in all:
 		var n: Flat = _flat("shin_" + str(q[0]), "eye_feast_shin")
 		var c: Vector2 = (q[1] as Vector2).round()
 		var r: Vector2 = q[2]
 		n.position = Vector2(c.x, roundf(q[4]))
 		n.box = Rect2(-r.x, c.y - n.position.y - r.y - deep - 8.0, 2.0 * r.x, 2.0 * r.y + deep + 16.0)
-		for x in [["mid", mid], ["foot", Vector4(c.x, c.y, r.x, r.y)], ["deep", float(q[3])], ["square", q[5]], ["spilt", _spilt()], ["t", G["t"]]]:
+		for x in [["mid", mid], ["foot", Vector4(c.x, c.y, r.x, r.y)], ["deep", float(q[3])], ["square", q[5]], ["spilt", _spilt()], ["fall", _strikes()], ["t", G["t"]]]:
 			n.material.set_shader_parameter(x[0], x[1])
+
+
+## How hard the gush still strikes what it made.
+static func _strikes() -> float:
+	return 0.15 + 1.1 * sm(TEARS + 0.1, 0.7, float(G["end"])) * (1.0 - sm(1.1, 2.0, float(G["end"])))
 
 
 static func _spilt() -> Vector4:
@@ -2413,6 +2441,6 @@ static func _melts(f, dt: float) -> void:
 			p.y -= 330.0 * sm(0.45, 1.0, slides) if i < 2 else 120.0 * sm(0.55, 1.0, slides - 0.06 * (6 - i))
 			way[i] = p
 		_tongue(way[6], root, 0.0, 0.0, 0.0, 26.0, "tongue", false, way, 0.70, 1.0)
-		var eye_: Vector3 = way[6] + Vector3(16.0, 24.0, 12.0)
+		var eye_: Vector3 = way[6] + Vector3(4.0, 30.0, 12.0)
 		if eye_.y > SEA - 40.0:
 			put("great", "peel", 11, eye_, eye_.z + 60.0)

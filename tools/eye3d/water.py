@@ -1,6 +1,5 @@
-# WATER AS A BODY, modelled and painted like him: python water.py <raw dir> froth|wave|roll [part of]
-#   froth: what is torn off where something heavy meets the water: patches in five shapes, and one thrown up where the wave's lip strikes; five moments each, from a heap
-#     of lumps of three sizes to a few streaks. The game strews them, broken, along his foot: never one closed band.
+# WATER AS A BODY, modelled and painted like him: python water.py <raw dir> strike|wave|roll [part of]
+#   strike: where the wave's lip hits the stone its own dark mass is torn upward in sheets with holes in them, light at the torn edges alone.
 #   wave: one long bow that leads in the middle; its hollow face, its lip thrown forward, foam at the lip and along the foot, and what it carries.
 #   roll: what is left of it on the stone: a low churning front.
 from bake import *; import things as T, belongs as BE
@@ -21,25 +20,6 @@ def blobs(P,R,h,lo,hi,iso=.5,tear=0.):
         if m.any(): A=np.zeros(dim,F); np.add.at(A,tuple(q[m].T),1.); s=rr/h*.62; D+=ni.gaussian_filter(A,s)*(2*np.pi)**1.5*s**3*1.05
     if tear: g=grid(np.array(lo,F),np.array(lo)+(np.array(D.shape)-1.5)*h,h)[:D.shape[0],:D.shape[1],:D.shape[2]]; w=fbm(g*np.array([1.9,2.6,2.6],F),2)+.55*noise(g*6.); D[:g.shape[0],:g.shape[1],:g.shape[2]]=np.minimum(D[:g.shape[0],:g.shape[1],:g.shape[2]],1.4)*np.clip(1.+tear*w,0,1.6)
     D=np.pad(D,1); D[D>1.6]=1.6; v,t,_,_=marching_cubes(D,iso,spacing=(h,)*3); return v+np.array(lo)-h,t
-# --- froth: what is torn off where he meets the water ---
-#   patches, never a ring: heaps of lumps of three sizes, then holes, then streaks. (half as long, half as deep, how high, how they lie: turned that far round)
-FROTHS=[(1.55,.46,.42,0.),(.90,.34,.26,.10),(1.15,.38,.36,.62),(.95,.36,.32,1.25),(.50,.26,.20,.2),(2.5,.80,1.9,0.)]; AGES=5
-def froth(s,k):
-    a,b,H,yaw=FROTHS[s]; q=k/(AGES-1); r=np.random.default_rng(300+s); n=int(7000*a*b/.5+3000); big=s==5; ag=q**.8; a2,b2=a*(1+.28*ag),b*(1+.75*ag); x=r.uniform(-1.35,1.35,n); y=r.uniform(-1.5,1.5,n); f3=lambda fx,fy,o: fbm(np.stack([x*a*fx+o,y*b*fy+o,0*x+s*7.1],-1).astype(F),3)
-    body=1-x**2-y**2+2.3*f3(1.7,2.9,1.)-.22; web=np.minimum(np.abs(noise(np.stack([x*a*2.3+.5*y,y*b*4.6,0*x+s*3.3],-1).astype(F))),np.abs(noise(np.stack([x*a*3.9,y*b*6.5+.6*x,0*x+s*3.3+9],-1).astype(F)))); hole=np.clip(q*1.5+(0 if big else .34),0,1); ok=((body>0)|((body>-.7)&(r.random(n)<.02)))&((web<.30*(1-ag)+.045)|(r.random(n)>hole)); lump=np.clip(.25+2.4*f3(1.6,2.3,4.),0,1.5); up=[.62,1.,.72,.34,.08][k] if big else [1.,.80,.46,.20,.05][k]
-    z=H*up*np.sqrt(np.clip(body,0,1))*lump*r.random(n)**.6; w=r.random(n); R=(np.where(w>.955,.21,np.where(w>.70,.115,.058))*1.25 if big else np.where((w>.975)&(lump>.55),.17,np.where((w>.80)&(lump>.3),.085,.046)))*(1-.45*ag)*(.6+.5*np.clip(lump,0,1)); P=np.stack([x*a2+.03*r.normal(size=n),y*b2+.03*r.normal(size=n),z*1.],-1)
-    if big:              # (thrown up: some of it leaves the heap)
-        m=r.random(n)<.10; P[m,2]+=H*up*r.random(m.sum())*.9*lump[m]; P[m,1]-=.5*q; R[m]*=.6
-    c,s_=np.cos(yaw),np.sin(yaw); P[:,:2]=P[:,:2]@np.array([[c,s_],[-s_,c]]); P,R=P[ok],R[ok]; h=.045 if not big else .06; v,t=blobs(P,R,h,P.min(0)-.35,P.max(0)+.35,tear=1.1); p_,u=pointy(v,t); m_=v[t].mean(1); f=fbm((m_*np.array([2.4,2.4,3.])+s).astype(F),3); hz=H*up; dark=(m_[:,2]<hz*(.30+.8*f))&(q<.7); Q=Things()
-    for kd,q_ in (('glass',dark),('foam',~dark)):
-        if q_.any(): us,iv=np.unique(t[q_],return_inverse=True); Q.put([(kd,v[us],iv.reshape(-1,3),dict(pt=p_[us],up=u[us],tone=-.62+1.0*v[us][:,2]/max(hz,.1)+.7*fbm((v[us]*np.array([3.,1.5,1.])).astype(F),2)))])
-    return Q
-def froths(out):
-    for s_ in range(len(FROTHS)):
-        for k in range(AGES):
-            n=f'froth{s_}{k}'
-            if have(out,n): continue
-            Q=froth(s_,k); save(out,n,Q,None,-.02); Q.away()
 # --- the wave ---
 XW=18.6; WAVES=9; ROLLS=5
 #   (its section, from the foot of its back over the crest to the tip of the lip, and back under it down the hollow face to its foot: how far toward us, how high)
@@ -70,7 +50,7 @@ def wave(i):
     # THE LIP'S BROKEN EDGE, falling forward
     n1=int(11000*np.interp(q,[0,.3,1],[.10,.7,1.])); ix=r.integers(0,nx,n1); torn=fbm(np.stack([x*.62+3,0*x,0*x+q],-1).astype(F),4); d=np.clip(.34+2.6*torn[ix]+.30*np.clip(c[ix]-1,0,1),0,1.2); keep=r.random(n1)<d; ix=ix[keep]; d=d[keep]; g=r.random(len(ix))**1.5; long=(.05+.34*d*np.clip(c[ix],0,1.4))*np.clip(H[ix]/6,.3,1.1); P.append(tip[ix]+np.stack([.05*r.normal(size=len(ix)),-.04-.30*g*long+.04*r.normal(size=len(ix)),.03-1.0*g*long+.03*r.normal(size=len(ix))],-1)); R.append((.045*(1-g)+.040+.05*(r.random(len(ix))>.95))*(.55+.55*d))
     # THE ROLL ALONG ITS FOOT
-    foot=X[:,int(nu*11.75/12)]; n2=13000; ix=r.integers(0,nx,n2); hgt=.03+.95*np.clip(.16+2.5*fbm(np.stack([x*.42+q*2,0*x+7,0*x],-1).astype(F),3),0,1.3)[ix]; an=r.uniform(-.2,np.pi+.2,n2); rr=hgt*np.sqrt(r.random(n2)); P.append(foot[ix]+np.stack([.14*r.normal(size=n2),-np.cos(an)*rr*1.5-.15,np.sin(an)*rr],-1)); w3=r.random(n2); cl=np.clip(.5+2.4*fbm(np.stack([x*1.1+3,0*x,0*x+i],-1).astype(F),3),0,1)[ix]; R.append(np.where((w3>.985)&(cl>.6),.40,np.where((w3>.90)&(cl>.35),.15,.048))*(.65+.5*hgt)); n4=9000; jx=r.integers(0,nx,n4); g4=r.random(n4)**1.7; wb=np.minimum(np.abs(noise(np.stack([x[jx]*1.3,g4*2.6,0*g4+i],-1).astype(F))),np.abs(noise(np.stack([x[jx]*2.9+g4,g4*4.4,0*g4+i+5],-1).astype(F)))); ok4=wb<.16*(1-.7*g4); P.append((foot[jx]+np.stack([0*g4,-.35-1.5*g4,.02+0*g4],-1))[ok4]); R.append(np.full(ok4.sum(),.05))
+    foot=X[:,int(nu*11.75/12)]; n2=15000; ix=r.integers(0,nx,n2); ix=ix[fbm(np.stack([x[ix]*1.7,0*ix+i*.9,r.random(n2)*1.4],-1).astype(F),3)>-.06]; n2=len(ix); hgt=.02+.48*np.clip(.16+2.5*fbm(np.stack([x*.42+q*2,0*x+7,0*x],-1).astype(F),3),0,1.3)[ix]; an=r.uniform(-.2,np.pi+.2,n2); rr=hgt*np.sqrt(r.random(n2)); P.append(foot[ix]+np.stack([.14*r.normal(size=n2),-np.cos(an)*rr*1.5-.15,np.sin(an)*rr],-1)); w3=r.random(n2); cl=np.clip(.5+2.4*fbm(np.stack([x*1.1+3,0*x,0*x+i],-1).astype(F),3),0,1)[ix]; R.append(np.where((w3>.985)&(cl>.6),.40,np.where((w3>.90)&(cl>.35),.15,.048))*(.65+.5*hgt)); n4=9000; jx=r.integers(0,nx,n4); g4=r.random(n4)**1.7; wb=np.minimum(np.abs(noise(np.stack([x[jx]*1.3,g4*2.6,0*g4+i],-1).astype(F))),np.abs(noise(np.stack([x[jx]*2.9+g4,g4*4.4,0*g4+i+5],-1).astype(F)))); ok4=wb<.16*(1-.7*g4); P.append((foot[jx]+np.stack([0*g4,-.35-1.5*g4,.02+0*g4],-1))[ok4]); R.append(np.full(ok4.sum(),.05))
     P,R=np.vstack(P),np.concatenate(R)
     for x0 in np.arange(-XW,XW,6.2):          # (piece by piece: it is long)
         m=(P[:,0]>x0-.5)&(P[:,0]<x0+6.7); lo=np.array([x0-.02,P[m,1].min()-.5,-.3]); hi=np.array([x0+6.22,P[m,1].max()+.5,P[m,2].max()+.6]); v,t=blobs(P[m],R[m],.07,lo,hi,tear=1.5); p_,u=pointy(v,t); Q.put([('foam',v,t,dict(pt=p_,up=u))])
@@ -92,6 +72,24 @@ def waves(out):
         n=f'wave{i}'
         if i%of!=part or have(out,n): continue
         Q=wave(i); save(out,n,Q,(-972,-470,972,236),-.02); Q.away()
+STRIKES=3
+def strike(i):
+    up=[.90,1.12,.80][i]; tear=[.55,.95,1.45][i]; Q=Things(); r=np.random.default_rng(90)
+    for j,(y0,sd,sc,lean) in enumerate(((1.0,3.,1.,.3),(.66,17.,.92,.7),(.32,31.,.74,1.1),(-.02,47.,.50,1.4))):
+        x,u=np.meshgrid(np.linspace(-XW,XW,2100),np.linspace(0,1,120),indexing='ij'); f=lambda a,b,o: fbm(np.stack([x*a+sd,u*b+i*.35,0*x+o],-1).astype(F),3); line=lambda a,o: fbm(np.stack([x*a+sd,0*x,0*x+o],-1).astype(F),3)
+        H=5.0*sc*up*(1-.62*np.clip((np.abs(x)-7.5)/4.,0,1))*np.clip(.86+.95*line(.24,1.)+.22*line(.8,2.),.35,1.35); z=H*u**.92; y=3.1*bow(x-.8)+y0+.6*line(.3,4.)-lean*(.7+.8*i)*u**2.2+.55*f(.8,1.0,5.)*u; X=np.stack([x+.35*f(.7,.9,6.)*u*2,y,z],-1)
+        n=f(.75,1.25,7.)+.42*f(2.3,2.6,8.)+.10*f(7.,6.,9.); lim=-.36+.56*tear*u**1.5+.22*tear*u**4; d=n-lim; k,v,t,a=surf(X,'glass',False); a['tone']=(-.80+1.05*u**1.1+.85*fbm(np.stack([x*4.2+sd,u*1.1,0*x],-1).astype(F),3)+1.15*np.clip(1-d/.17,0,1)*np.clip(u*4,0,1)).reshape(-1); dt=d.reshape(-1)[t].min(1); ut=u.reshape(-1)[t].max(1); hn=noise(np.stack([x*4.5,u*6.,0*x+sd],-1).astype(F)).reshape(-1)[t].mean(1); edge=(dt<.030+.045*hn)&(ut>.18); ok=(dt>0)&(H.reshape(-1)[t].max(1)>.12)
+        for kd,m in (('glass',ok&~edge),('foam',ok&edge)):
+            if m.any(): Q.put([(kd,v+0.,t[m],a if kd=='glass' else dict(pt=np.full(len(v),.5),up=np.full(len(v),.6)))])
+    D=[]
+    for q in range(150):
+        x0=r.uniform(-9.5,9.5); b=np.array([x0,3.1*bow(x0-.8)-.6*i*r.random()+.6,(1.2+4.2*r.random()**1.5)*up]); s_=r.uniform(.015,.045); D.append(('glass' if s_>.033 else 'foam',)+T.wood([b,b+(s_*.8*r.normal(),0,s_*3.4)],[s_,s_*.4],1.,q,7,split=0.)[1:])
+    for kd in ('glass','foam'):
+        L=[d for d in D if d[0]==kd]; o=np.cumsum([0]+[len(d[1]) for d in L]); Q.put([(kd,np.vstack([d[1] for d in L]),np.vstack([d[2]+o[k] for k,d in enumerate(L)]),dict(pt=np.full(o[-1],.5),tone=np.full(o[-1],.3)))])
+    return Q
+def strikes(out):
+    for i in range(STRIKES):
+        if not have(out,f'strike{i}'): Q=strike(i); save(out,f'strike{i}',Q,(-972,-420,972,130),-.02); Q.away()
 def roll(i):
     """what runs on over the stone and beside it: a churning front, lower and lower, water drawn thin behind it"""
     q=i/(ROLLS-1); r=np.random.default_rng(70+i); nx=1150; x=np.linspace(-XW,XW,nx); e=bow(x-.8); L=lambda f,sd: fbm(np.stack([x*f+sd,0*x+i*3.1,0*x],-1).astype(F),3); H=(1.45-1.0*q)*(1-.35*e)*np.clip(.62+1.5*L(.33,2)+.5*L(1.1,5),.16,1.6); lag=3.1*e+1.1*L(.2,9)+.35*L(.9,7); Q=Things(); m=int(30000*(1-.35*q)); ix=r.integers(0,nx,m); an=r.uniform(-.15,np.pi+.1,m); rr=np.sqrt(r.random(m)); y=lag[ix]-np.cos(an)*rr*H[ix]*1.25; back=r.random(m)<.30; y=np.where(back,lag[ix]+.5+2.4*r.random(m)**1.5,y); z=np.where(back,.10*r.random(m)*H[ix],np.sin(an)*rr*H[ix]); hole=fbm(np.stack([x[ix]*.8,y*1.4,0*y+i],-1).astype(F),3); ok=~back|(hole>.02); P=np.stack([x[ix]+.1*r.normal(size=m),y,z],-1)[ok]; R=(np.where(r.random(m)>.85,.25,.12)*(.55+.45*H[ix])*np.where(back,.55,1))[ok]

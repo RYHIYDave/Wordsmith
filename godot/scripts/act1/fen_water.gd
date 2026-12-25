@@ -34,6 +34,7 @@ uniform float solid = 0.0;                       // 1: nothing is bitten out of 
 uniform int cut = 0;                             // what is bitten out of it (eye_feast_draw.gd: tiles of the stone)
 uniform vec4 cuts[4];
 uniform float sunk = 0.0;                        // how far the water has gone down along the wall, in dots
+uniform vec4 rings[12];                          // RINGS OF LIGHT that run out from him and his arm: where, how far, how strong (0: none)
 uniform vec4 hill = vec4(0.0);                   // the water lifted over him: where, how high (dots; under 0: a hollow), how much of his light is in it
 uniform vec2 hill_r = vec2(1.0);                 // how far it goes across and toward us
 uniform vec4 drinks = vec4(0.0);                 // his mouth, how hard he draws (0 to 1), how far it has run
@@ -134,11 +135,21 @@ vec3 sheet(vec2 q0) {
 			d += 2.0 * sin(a * 5.0 + float(i));
 			if (d > -3.0 && d < 1.5 && hh(vec2(floor(a * 14.0 + 50.0), float(i))) > 0.12) line = 1.0;
 		}
-		// (round him himself no even rings: a swell that comes and goes, broken)
-		float torn = c.w < 1.5 ? 1.0 : 0.75 * smoothstep(0.35, 0.8, texture(net, vec2(atan(e.y, e.x) * 0.9 + float(i), d * 0.004 - t * 0.05)).r);
-		if (d > 0.0) ripple += 0.42 * min(c.w, 1.0) * torn * sin(d * 0.165 - t * 2.6 + (c.w < 1.5 ? 0.0 : 2.0 * sin(e.x * 0.02))) * exp(-d * 0.0125);
+		if (d > 0.0 && c.w < 1.5) ripple += 0.42 * c.w * sin(d * 0.165 - t * 2.6) * exp(-d * 0.0125);
 	}
-	float o = T.r * 2.0 - 1.0 + ripple + slope;
+	// (each ring one crest with a hollow behind it, torn by the strokes, broken here and there; wider and thinner the further it has run)
+	float ring = 0.0;
+	for (int i = 0; i < 12; i++) {
+		vec4 c = rings[i];
+		if (c.w <= 0.02) continue;
+		vec2 e = (q0 - c.xy) * vec2(1.0, 2.15);
+		if (abs(e.x) > c.z + 30.0 || abs(e.y) > c.z + 30.0) continue;
+		float wide = 7.0 + c.z * 0.020, a = atan(e.y, e.x), d = length(e) - c.z - 5.0 * sin(a * 3.0 + float(i)) - 3.0 * sin(a * 7.0 - float(i) * 2.0) - (T.r - 0.5) * 16.0;
+		if (abs(d) > wide * 2.4) continue;
+		float here = smoothstep(0.20, 0.52, texture(net, vec2(a * 0.42 + float(i) * 0.37, c.z * 0.0011 + float(i) * 0.21)).r);
+		ring += c.w * here * (exp(-d * d / (wide * wide)) - 0.55 * exp(-(d + wide * 1.7) * (d + wide * 1.7) / (wide * wide)));
+	}
+	float o = T.r * 2.0 - 1.0 + ripple + slope + 1.15 * ring;
 	float tear = (T.b - 0.5) * 6.0;
 	int k = clamp(int((0.41 + 0.48 * o) * 9.0), 1, 8);
 	vec3 c = DUSK[k];
@@ -153,6 +164,8 @@ vec3 sheet(vec2 q0) {
 	if (glow.w > 0.03 && drinks.z < 0.3) g = max(g, glow.w * (0.98 - 0.82 * r));
 	// (his light comes through the lifted water from under it, most where it is thinnest over him)
 	g = max(g, hill.w * smoothstep(0.12, 1.0, within) * 0.78);
+	// (gold on them where his light falls, further out than on the still water)
+	if (g > 0.02) g += 0.30 * max(0.0, ring) * smoothstep(0.02, 0.16, g);
 	float gg = g + 0.22 * o + 0.085 * tear;
 	int band = gg > 0.72 ? 2 : gg > 0.52 ? 1 : gg > 0.31 ? 0 : -1;
 	if (band >= 0 && g > 0.05) {
