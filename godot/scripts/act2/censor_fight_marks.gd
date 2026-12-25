@@ -383,66 +383,73 @@ static func _cell(P, a: Vector2, b: Vector2, c: Vector2, d: Vector2, u0: float, 
 	P.draw_primitive(PackedVector2Array([A, C, D]), PackedColorArray([col, col, col]), PackedVector2Array([Vector2(u0, y0), Vector2(u1, y1), Vector2(u0, y1)]), New.ink())
 
 
-## WHERE IT WILL FALL, IN THE LIGHT (the owner, 25 Dec: no red shapes, so the sign must be unmissable): ink wells up out of the stones in blots, over all of the place
-## that will be struck and nothing beside it; small and apart, then larger, then one black shape, torn; its rim one line all round, dull, then the enemy's pink, burning
-## gold in the last quarter. It is as wide as a hero's middle may be struck in it (_stroke_step): who stands outside it is safe.
-## Whether the sign of `p` covers the place `r` (along it, across it), tiles: the outline of the blots when all of them are there.
+## WHERE IT WILL FALL, IN THE LIGHT, AS HIS PAGE HAS IT: INK BEADS OUT OF THE STONE, single drops of all sizes in the shape of the stroke that comes, broad where the brush will be
+## set down, split and dry where it will leave the floor. They swell and run into each other here and there, and stay drops to the end: no closed shape, no line round it. Some have the
+## enemy's pink for a rim, more and more of them, at the last nearly all, in gold. Together they lie over all that is struck (_stroke_step) and hardly beside it: `told_at`.
+const RIM_COLD := Color("#a01c58")
+const SKIN := Color("#1c2a44")
+static func _wells_up(P, p: Dictionary, o: Vector2, f: Vector2, _long: float, _half: float, k: float) -> void:
+	var side := Vector2(f.y, -f.x)
+	var hot := New._e(0.74, 0.84, k)
+	var rim := RIM_COLD.lerp(New.PINK, New._e(0.1, 0.4, k)).lerp(New.GOLD, hot)
+	if str(p["word"]) != "":
+		rim = rim.lerp(Word.colour(p["word"]), 0.25)
+	if hot > 0.0 and fmod(k * 15.0, 1.0) > 0.6:
+		rim = rim.lerp(Color.WHITE, 0.3)
+	# (how many of them are rimmed: few, a third, at the last more than half. They lie as they came, one over the other: of most rims an arc is seen, of some all of it)
+	var share := lerpf(0.14, 0.34, New._e(0.1, 0.65, k)) + 0.16 * hot
+	for d in _drops(p, k):
+		var lined: bool = float(d[3]) < share
+		var q := New._at(o + f * float(d[0]) + side * float(d[1])).round()
+		# (a drop on the floor, as we see it: twice as wide as high)
+		var r: float = float(d[2]) * 45.25
+		var line := (1.4 + 0.3 * hot) if lined else 0.0
+		if lined:
+			P.draw_set_transform(q, 0.0, Vector2(1.0, (r * 0.5 + line) / (r + line)))
+			P.draw_circle(Vector2.ZERO, r + line, rim)
+		P.draw_set_transform(q, 0.0, Vector2(1.0, 0.5))
+		P.draw_circle(Vector2.ZERO, r, New.DEEP)
+		if r > 6.0 and float(d[3]) > 0.3:
+			P.draw_set_transform(q, 0.0, Vector2.ONE)
+			P.draw_line(Vector2(-r * 0.5, -r * 0.2), Vector2(-r * 0.5 + r * (0.2 + 0.4 * float(d[3])), -r * 0.24), New.LIT if float(d[3]) > 0.6 else Color("#40587a"), 1.0 if r < 13.0 else 2.0)
+	P.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Whether the sign of `p` covers the place `r` (along it, across it), tiles, as he strikes.
 static func told_at(p: Dictionary, r: Vector2) -> bool:
-	for b in _blots(p, 0.95):
+	for b in _drops(p, 0.97):
 		if (r - Vector2(b[0], b[1])).length() < float(b[2]):
 			return true
 	return false
 
 
-const RIM_COLD := Color("#a01c58")
-static func _wells_up(P, p: Dictionary, o: Vector2, f: Vector2, long: float, half: float, k: float) -> void:
-	var side := Vector2(f.y, -f.x)
-	var hot := New._e(0.72, 0.8, k)
-	var rim := RIM_COLD.lerp(New.PINK, New._e(0.12, 0.45, k)).lerp(New.GOLD, hot)
-	if str(p["word"]) != "":
-		rim = rim.lerp(Word.colour(p["word"]), 0.25)
-	if hot > 0.0 and fmod(k * 15.0, 1.0) > 0.6:
-		rim = rim.lerp(Color.WHITE, 0.55)
-	var line := lerpf(2.0, 3.6, New._e(0.1, 0.8, k))
-	var blots: Array = []
-	for b in _blots(p, k):
-		blots.append([New._at(o + f * float(b[0]) + side * float(b[1])).round(), b[2], b[3]])
-	for pass_no in 2:
-		for b in blots:
-			# (a round on the floor, as we see it: twice as wide as high)
-			var r: float = float(b[1]) * 45.25
-			# (its rim is ink's, here thick, there thin: no drawn frame)
-			var more := line * (0.55 + 0.85 * float(b[2])) if pass_no == 0 else 0.0
-			P.draw_set_transform(b[0], 0.0, Vector2(1.0, (r * 0.5 + more) / (r + more)))
-			P.draw_circle(Vector2.ZERO, r + more, rim if pass_no == 0 else New.DEEP)
-	P.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# (wet: a short light on the upper lip of every third)
-	for i in range(0, blots.size(), 3):
-		var r: float = float(blots[i][1]) * 45.25
-		if r > 8.0:
-			P.draw_line(blots[i][0] + Vector2(-r * 0.45, -r * 0.26), blots[i][0] + Vector2(r * 0.1, -r * 0.32), New.LIT if i % 2 == 0 else Color("#40587a"), 2.0)
-
-
-## The blots of its sign, `k` of its time gone: [along, across, how big], tiles; three rows across, as far out as they may, all of them there by three quarters of it.
-static func _blots(p: Dictionary, k: float) -> Array:
+## The drops of its sign, `k` of its time gone: [along, across, how big (tiles), its own number 0 to 1]. Great ones in uneven rows, each in its own time; between and beside them small
+## ones; toward its end they are drawn out along four hairs of the brush.
+static func _drops(p: Dictionary, k: float) -> Array:
 	var s := int(p["no"]) % 211
 	# (what _stroke_step strikes: from half a tile behind its beginning to a fifth past its end; so far to either side)
 	var a0 := -0.5
 	var a1: float = float(p["a"]) + 0.2
 	var wide: float = float(p["w"]) + A1.HERO_R * 0.5
-	var n := ceili((a1 - a0) / 0.42)
+	var big := wide / 0.77
+	var n := ceili((a1 - a0) / 0.5)
 	var out: Array = []
 	for i in n:
-		for j in 4:
-			var h := _h(i * 4 + j, s)
-			var g := New._e(0.3 * h, 0.3 * h + 0.5, k)
-			if g <= 0.0:
+		# (the rimmed great ones come first, the next lie half over them)
+		for j: int in [0, 3, 1, 2, 4, 5, 6]:
+			var id: int = i * 7 + j
+			var h := _h(id, s)
+			var small: bool = j > 3
+			var u := a0 + (a1 - a0) * (i + 0.08 + 0.84 * _h(id, s + 3)) / n
+			# (`dry`: how far into the end where the brush leaves the floor)
+			var dry := smoothstep(0.76, 0.96, (u - a0) / (a1 - a0))
+			# (each comes, and swells, in its own time; the last of them only as he strikes)
+			var g := New._e(0.5 * h, 0.5 * h + 0.42, k)
+			if g <= 0.0 or (small and dry > 0.5 and h > 0.6):
 				continue
-			# (the outer rows' blots are of all sizes and stand in and out: a torn edge; two rows between them fill it)
-			var outer: bool = j == 0 or j == 3
-			var full := (0.24 + 0.26 * _h(i * 4 + j, s + 1) if outer else 0.4) * wide / 0.77
-			var v := (wide - full * (0.92 + 0.12 * _h(i * 4 + j, s + 7))) * (-1.0 if j == 0 else 1.0) if outer else (j - 1.5) * 0.5 * wide
-			out.append([clampf(a0 + (a1 - a0) * (i + 0.15 + 0.7 * _h(i * 4 + j, s + 3)) / n, a0 + full * (0.7 + 0.4 * _h(i + j, s + 9)), a1 - full * (0.8 + 0.3 * _h(i + j, s + 11))), v, full * (0.22 + 0.78 * g), _h(i * 4 + j, s + 13)])
+			var full := ((0.3 + 0.13 * _h(id, s + 1)) * lerpf(1.0, 0.72, dry) if not small else 0.06 + 0.13 * _h(id, s + 1) * _h(id, s + 2)) * big
+			var v := ((j - 1.5) / 1.5 * (wide - full * 0.86) + 0.1 * (_h(id, s + 5) - 0.5)) if not small else (_h(id, s + 5) * 2.0 - 1.0) * (wide - full * 0.4)
+			out.append([clampf(u, a0 + full * 0.9, a1 - full * (0.95 - 0.35 * dry)), clampf(v, -(wide - full * 0.93), wide - full * 0.93), full * (0.16 + 0.84 * g), _h(id, s + 13)])
 	return out
 
 
@@ -784,6 +791,9 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 		"cens:burst":
 			_burst(c, New._at(Vector2(p["x"], p["y"])), t)
 		"cens:hush":
+			if Anew.IN_LIGHT:
+				_hush_band(P, c, p, HUSH_RUNS * t, 1.0 - clampf((HUSH_RUNS * t - float(p["a"])) / 3.0, 0.0, 1.0))
+				return
 			_crest(P, c, p, minf(float(p["a"]), HUSH_RUNS * t), 24.0, 1.0 - clampf((HUSH_RUNS * t - float(p["a"])) / 3.0, 0.0, 1.0), true)
 		"cens:flood":
 			if Anew.IN_LIGHT:
@@ -958,6 +968,57 @@ static func _stand_up(P, p: Dictionary, t: float) -> void:
 		p["src"].add_child(w)
 	var R := 0.6 + FLOOD_RUNS * t
 	w.tell(m, R, t, 1.0 - clampf((R - float(p["a"]) - 2.0) / 2.0, 0.0, 1.0), func(f: Vector2) -> float: return _in_hall(m, f, 40.0))
+
+
+## THE HUSH ROLLS OUT, AS HIS PAGE HAS IT: one thick band of ink round him, laid with one turn of the great brush: as broad as the hero is tall where it was set down (up the picture, at
+## our left), thinner the way round, and it does not quite close; its outer edge a torn crest of teeth, thrown forward. Where a bust stands before it it is broken: behind it, nothing.
+const BAND_FROM := 3.35
+static func _hush_band(P, c: CanvasItem, p: Dictionary, R: float, k: float) -> void:
+	if k <= 0.0 or R < 0.25:
+		return
+	var m := Vector2(p["x"], p["y"])
+	var t: float = p["t"]
+	var see: Rect2 = Rect2(P.get_viewport().get_canvas_transform().affine_inverse() * Vector2.ZERO, P.get_viewport_rect().size).grow(120.0)
+	var n := clampi(int(R * 26.0), 60, 330)
+	var was: Array = []
+	for i in n + 1:
+		var u := float(i) / n
+		var a := BAND_FROM - TAU * 0.965 * u
+		var f := Vector2.from_angle(a)
+		# (fat, then ever thinner, at its end run out to a hair; the hand leans on it twice)
+		var fat := (1.62 - 0.92 * pow(u, 0.85) + 0.12 * sin(u * 17.0)) * minf(1.0, u * 26.0 + 0.35) * minf(1.0, (1.0 - u) * 14.0) * minf(1.0, R * 0.6) * (0.35 + 0.65 * k)
+		var out := R + 0.14 * (_h(i / 3, 5) - 0.5)
+		var inn := maxf(0.0, out - fat)
+		var foot := m + f * out
+		var here: bool = _in_hall(m, f, out) >= out - 0.05 and not Light.lee(m, foot) and see.has_point(New._at(foot))
+		if not here:
+			was = []
+			continue
+		var c0 := [New._at(foot), New._at(m + f * inn)]
+		if not was.is_empty():
+			New._tri(c, was[0], c0[0], c0[1], New.DEEP)
+			New._tri(c, was[0], c0[1], was[1], New.DEEP)
+			# (its teeth: close, no two alike, all thrown the way it goes and a little round with the turn; on every third the light)
+			var d: Vector2 = c0[0] - was[0]
+			var tooth := (0.2 + 0.62 * pow(_h(i, 23), 1.6)) * (0.45 + 0.6 * minf(1.0, fat)) * (0.85 + 0.15 * sin(t * 15.0 + i))
+			var tip := New._at(m + Vector2.from_angle(a - 0.1 / maxf(1.0, R)) * (out + tooth)) - Vector2(0, 7.0 * fat)
+			New._tri(c, was[0] - d * 0.35, c0[0] + d * 0.35, tip, New.DEEP)
+			if i % 3 == 0:
+				c.draw_line(was[0].lerp(tip, 0.25), tip, New.LIT if _h(i, 24) > 0.5 else Color("#40587a"), 1.0)
+			# (and on the band itself, long and broken, the light of a wet stroke)
+			if fat > 0.4 and _h(i / 9, 29) > 0.55:
+				var q := 0.72 + 0.12 * sin(u * 23.0)
+				c.draw_line(was[1].lerp(was[0], q), c0[1].lerp(c0[0], q), Color("#40587a") if _h(i / 9, 30) > 0.4 else New.LIT, 1.0)
+		was = c0
+	# (what flies off it)
+	for i in 34:
+		var a := BAND_FROM - TAU * 0.6 * _h(i, 33)
+		var life := fposmod(t * 1.7 + _h(i, 34), 1.0)
+		var w := m + Vector2.from_angle(a) * (R + 0.4 + 0.9 * life)
+		if not HALL.has_point(w) or Light.lee(m, w):
+			continue
+		var s := 2.0 + floorf(3.0 * _h(i, 35) * (1.0 - life))
+		c.draw_rect(Rect2((New._at(w) - Vector2(0, 26.0 * sin(PI * life) + 4.0)).round(), Vector2(s + 1.0, s)), Color(New.DEEP, k))
 
 
 ## THE FRONT OF A WAVE, `R` out: one stroke of the brush all the way round; and out of it torn tongues, in clumps, no two alike, thrown forward. `thin`: the

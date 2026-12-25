@@ -91,14 +91,31 @@ float c_lit(vec2 f) {
 	if (cwet > 0.0 && o < 0.5 && c_pool(f) > 0.5) o = 1.0;
 	return o;
 }
-float c_lee(vec2 f) {
-	// (torn, as his ink is: no ruler's line)
+// (THE LEE OF A BUST before the Hush out of `at`: 1 in it. Torn, as his ink is: no ruler's line)
+float c_lee(vec2 f, vec2 o_) {
 	f += 0.42 * vec2(c_n(f * 2.1) - 0.5, c_n(f * 2.1 + 9.0) - 0.5) + 0.2 * vec2(c_n(f * 6.0 + 4.0) - 0.5, c_n(f * 6.0) - 0.5);
-	vec2 d = f - cwarn.xy;
+	vec2 d = f - o_;
 	float r = length(d);
-	for (int i = 0; i < 4; i++) if (clee[i].z > 0.0 && r > clee[i].y && r < clee[i].y + 3.6 && abs(sin((atan(d.y, d.x) - clee[i].x) * 0.5)) < clee[i].z * 0.5) return 1.0;
+	for (int i = 0; i < 4; i++) if (clee[i].z > 0.0 && r > clee[i].y && r < clee[i].y + 3.8 && abs(sin((atan(d.y, d.x) - clee[i].x) * 0.5)) < clee[i].z * 0.5) return 1.0;
 	return 0.0;
 }
+// (the grey stops there IN DROPS of ink, of all sizes, no line: 0 none, 1 a drop, 2 the light on it; `k` how far on, each in its own time)
+float c_drops(vec2 f, vec2 o_, float k) {
+	float all_ = c_lee(f + vec2(0.55, 0.0), o_) + c_lee(f - vec2(0.55, 0.0), o_) + c_lee(f + vec2(0.0, 0.55), o_) + c_lee(f - vec2(0.0, 0.55), o_);
+	if (all_ < 0.5 || all_ > 3.5) return 0.0;
+	vec2 cell = floor(f / 0.3);
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+		vec2 c = cell + vec2(float(x), float(y));
+		float h = c_h(c + 3.0), g = c_h(c + 17.0);
+		if (h > 0.72 || k < 0.15 + 0.6 * g) continue;
+		vec2 o = (c + 0.2 + 0.6 * vec2(c_h(c + 5.0), c_h(c + 9.0))) * 0.3;
+		if (c_lee(o, o_) > 0.5 || c_lee(o + vec2(0.34, 0.0), o_) + c_lee(o - vec2(0.34, 0.0), o_) + c_lee(o + vec2(0.0, 0.34), o_) + c_lee(o - vec2(0.0, 0.34), o_) < 0.5) continue;
+		float big = 0.05 + 0.17 * g * g, d = distance(f, o);
+		if (d < big) return big > 0.11 && d > big * 0.45 && (f.x - o.x) + (f.y - o.y) < -big * 0.75 ? 2.0 : 1.0;
+	}
+	return 0.0;
+}
+vec3 c_lee_lit(vec3 c, float k) { return min(mix(c, c * vec3(1.14, 1.22, 1.34) + vec3(0.0, 0.008, 0.016), k), max(c, vec3(0.86, 0.88, 0.9))); }
 bool c_in(vec2 f) { return f.x > 20.0 && f.x < 46.0 && f.y > 19.0 && f.y < 44.0; }
 vec3 c_look(vec3 c, vec2 f, float day, float beam, float floor_) {
 	bool under_ = false;
@@ -122,21 +139,28 @@ vec3 c_look(vec3 c, vec2 f, float day, float beam, float floor_) {
 	}
 	if (under_) return c;
 	if (cwarn.z > 0.0 && floor_ > 0.5 && c_in(f) && (cwarn.w < 1.5 || cgrey.w <= 0.0 || distance(f, cgrey.xy) > cgrey.z)) {
-		// (the ground it will take darkens stone by stone, ink standing in the joints; round what stays dry, or in the lee, burns a rim: dull, pink, gold at the last)
-		float safe_ = cwarn.w > 1.5 ? c_lee(f) : max(beam, day), k = cwarn.z, out_ = 0.0;
-		for (int i = 0; i < 4 && safe_ > 0.5; i++) {
-			vec2 g = f + 0.17 * vec2(i < 2 ? (i == 0 ? 1.0 : -1.0) : 0.0, i > 1 ? (i == 2 ? 1.0 : -1.0) : 0.0);
-			if ((cwarn.w > 1.5 ? c_lee(g) : max(c_lit(g), sunny(g) ? 1.0 : 0.0)) < 0.5) out_ = 1.0;
-		}
+		// (the ground it will take darkens stone by stone, ink standing in the joints)
+		float k = cwarn.z, out_ = 0.0;
 		vec2 m = f - vec2(33.0, 32.0);
 		float ring_ = floor(length(m) / 0.58), cell = floor(atan(m.y, m.x) * max(ring_, 1.0) * 0.62 + 0.5 * mod(ring_, 2.0)), r_ = c_h(vec2(ring_, cell));
-		if (safe_ < 0.5 && r_ < k * 1.5) {
-			float g_ = dot(c, vec3(0.3, 0.55, 0.15));
-			c = cwarn.w > 1.5 ? vec3(g_ * 0.62) : mix(c, vec3(0.05, 0.045, 0.1) + 0.32 * c, min(1.0, (k * 1.5 - r_) * 4.0));
-		}
-		if (out_ > 0.5 && k > 0.12 + 0.3 * c_n(f * 2.6)) {
-			vec3 b = mix(vec3(0.75, 0.13, 0.42), vec3(1.0, 0.31, 0.54), smoothstep(0.2, 0.5, k));
-			return mix(b, vec3(1.0, 0.82, 0.44), smoothstep(0.74, 0.8, k));
+		if (cwarn.w > 1.5) {
+			// (THE HUSH: the colour goes out of them; behind a bust it stays, and lies there a little lighter)
+			if (c_lee(f, cwarn.xy) > 0.5) c = c_lee_lit(c, smoothstep(0.05, 0.6, k));
+			else if (r_ < k * 1.5) c = vec3(dot(c, vec3(0.3, 0.55, 0.15)) * 0.62);
+			float q_ = c_drops(f, cwarn.xy, k);
+			if (q_ > 0.5) return q_ > 1.5 ? vec3(0.4, 0.5, 0.62) : vec3(0.02, 0.024, 0.05);
+		} else {
+			// (THE FLOOD: round what stays dry burns a rim: dull, pink, gold at the last)
+			float safe_ = max(beam, day);
+			for (int i = 0; i < 4 && safe_ > 0.5; i++) {
+				vec2 g = f + 0.17 * vec2(i < 2 ? (i == 0 ? 1.0 : -1.0) : 0.0, i > 1 ? (i == 2 ? 1.0 : -1.0) : 0.0);
+				if (max(c_lit(g), sunny(g) ? 1.0 : 0.0) < 0.5) out_ = 1.0;
+			}
+			if (safe_ < 0.5 && r_ < k * 1.5) c = mix(c, vec3(0.05, 0.045, 0.1) + 0.32 * c, min(1.0, (k * 1.5 - r_) * 4.0));
+			if (out_ > 0.5 && k > 0.12 + 0.3 * c_n(f * 2.6)) {
+				vec3 b = mix(vec3(0.75, 0.13, 0.42), vec3(1.0, 0.31, 0.54), smoothstep(0.2, 0.5, k));
+				return mix(b, vec3(1.0, 0.82, 0.44), smoothstep(0.74, 0.8, k));
+			}
 		}
 	}
 	if (cgal > 0.0) {
@@ -183,6 +207,12 @@ vec3 c_look(vec3 c, vec2 f, float day, float beam, float floor_) {
 			float keep = 0.0;
 			for (int i = 0; i < 4; i++) {
 				if (clee[i].z > 0.0 && r > clee[i].y && r < clee[i].y + 4.5 && abs(sin((atan(d.y, d.x) - clee[i].x) * 0.5)) < clee[i].z * 0.5) keep = 1.0;
+			}
+			if (cwet > 0.0 && floor_ > 0.5 && c_in(f)) {
+				keep = c_lee(f, cgrey.xy);
+				float q_ = c_drops(f, cgrey.xy, 1.0);
+				if (keep > 0.5) c = c_lee_lit(c, cgrey.w);
+				if (q_ > 0.5) return mix(c, q_ > 1.5 ? vec3(0.4, 0.5, 0.62) : vec3(0.02, 0.024, 0.05), cgrey.w);
 			}
 			c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.86, 0.86, 0.87), cgrey.w * (1.0 - keep));
 		}
@@ -649,7 +679,7 @@ func _process(dt: float) -> void:
 		return
 	_teach(P)
 	if _whole == null:
-		_whole = _window(P._sun_img)
+		_whole = _torn(P._sun_img) if Anew.IN_LIGHT else _window(P._sun_img)
 		_draw_strips(P)
 	_gal = move_toward(_gal, 1.0 if not m.waits and not m.dead and m.cine == null else 0.0, dt / (1.0 if not m.dead else 2.0))
 	# (shadows on his lit floor are pale: what is black there is ink)
@@ -691,9 +721,15 @@ func _strips(P, L, dt: float) -> void:
 	var was: Array = _gone.duplicate()
 	for i in Light.SHAFTS:
 		_gone[i] = move_toward(_gone[i], 1.0 - float(L.shafts[i]), dt / 0.4)
-	if was == _gone:
+	if was == _gone and not _moved(P):
 		return
 	_draw_strips(P)
+
+
+## Whether the day has gone on so far over the floor that the busts' shades in it are laid anew (a few times a minute).
+var _sun_at := Vector2.INF
+func _moved(P) -> bool:
+	return Anew.IN_LIGHT and P._sun_now.w > 0.0 and _gone.any(func(g): return g < 1.0) and _sun_at.distance_to(Vector2(P._sun_now.x, P._sun_now.y)) > 0.12
 
 
 ## HIS WINDOW ON THE FLOOR: five panes side by side, a pointed arch over all of them, broad bars between and one across. Nothing else.
@@ -717,6 +753,54 @@ static func _window(was: Image) -> Image:
 	return img
 
 
+## THE DAY AS HIS PAGE HAS IT (IN THE LIGHT): the hall's own, his great window with its bars, his brush's strokes lying over the glass and their shade over the floor; its rim torn.
+static func _torn(was: Image) -> Image:
+	var W: int = was.get_width()
+	var H: int = was.get_height()
+	var img: Image = was.duplicate()
+	for y in H:
+		# (from either side of it as far as its glass goes, a hair of the brush at a time, some long)
+		var v := (y + 0.5) / H
+		var half := W * (0.5 if v < 0.7 else 0.5 * sqrt(maxf(0.0, 1.0 - pow((v - 0.7) / 0.3, 2.0))))
+		for sd in 2:
+			var h := _h1(y / 2, 31 + sd)
+			var bite := int(2.0 + 5.0 * _h1(y / 9, 41 + sd) + (15.0 * h if _h1(y / 2, 51 + sd) > 0.72 else 4.0 * h))
+			img.fill_rect(Rect2i(maxi(0, int(W * 0.5 - half)) if sd == 0 else mini(W, int(W * 0.5 + half)) - bite, y, bite, 1), Color(0, 0, 0))
+	for x in W:
+		var h := _h1(x / 2, 61)
+		img.fill_rect(Rect2i(x, 0, 1, int(3.0 + 9.0 * _h1(x / 11, 62) + (22.0 * h if _h1(x / 2, 63) > 0.7 else 5.0 * h))), Color(0, 0, 0))
+	return img
+
+
+static func _h1(i: int, j: int) -> float:
+	return fposmod(sin(float(i) * 127.1 + float(j) * 311.7 + 74.7) * 43758.5453, 1.0)
+
+
+## THE BUSTS' OWN SHADES IN IT: each bust that stands in the light throws its post, its shoulders and its head, away from the window, longer than it is high.
+const LONGER := 1.7
+func _bust_shades(P, img: Image) -> void:
+	var S: Vector4 = P._sun_now
+	if S.w <= 0.0:
+		return
+	var W: int = img.get_width()
+	var H: int = img.get_height()
+	var w: float = W / float(P._sun["w"])
+	var h: float = H / float(P._sun["h"])
+	for g in Light.GROUPS:
+		for f in g[1]:
+			var zz := (float(f[0]) - S.x) / 1.25
+			var x := (float(f[1]) + 0.52 * zz - S.y) * w + W * 0.5
+			var y := (zz - S.z) * h
+			var tall := float(f[2]) * LONGER * h
+			if x < -20.0 or x > W + 20.0 or y > H or y + tall < 0.0:
+				continue
+			# (row by row from its foot out: a post, the breast on it, a neck, a head)
+			for n in int(tall):
+				var u := n / tall
+				var b := 0.13 if u < 0.42 else (0.17 + 0.17 * sin(PI * minf(1.0, (u - 0.42) / 0.36)) if u < 0.72 else (0.1 if u < 0.77 else 0.17 * sqrt(maxf(0.0, 1.0 - pow((u - 0.88) / 0.12, 2.0)))))
+				img.fill_rect(Rect2i(int(x - b * w), int(y + n), maxi(1, int(2.0 * b * w)), 1), Color(0, 0, 0))
+
+
 func _draw_strips(P) -> void:
 	var W: int = _whole.get_width()
 	var H: int = _whole.get_height()
@@ -726,11 +810,22 @@ func _draw_strips(P) -> void:
 			continue
 		var x0 := int(W * float(i) / Light.SHAFTS)
 		var x1 := int(W * float(i + 1) / Light.SHAFTS)
-		for y in range(0, H, 3):
+		for y in range(0, H, 3 if not Anew.IN_LIGHT else 2):
 			var hair := fposmod(sin(y * 12.9898 + i) * 43758.5453, 1.0)
+			if Anew.IN_LIGHT:
+				# (it takes a real piece of the day: what is left beside it has the edge of a dry brush)
+				var e0 := x0 + (int(9.0 * (_h1(y / 2, 71 + i) - 0.5) + 8.0 * (_h1(y / 16, 81 + i) - 0.5)) if i > 0 else 0)
+				var e1 := x1 + (int(9.0 * (_h1(y / 2, 72 + i) - 0.5) + 8.0 * (_h1(y / 16, 82 + i) - 0.5)) if i < Light.SHAFTS - 1 else 0)
+				var n := int((e1 - e0) * clampf(_gone[i] * 1.5 - 0.5 * hair, 0.0, 1.0)) if _gone[i] < 1.0 else e1 - e0
+				if n > 0:
+					img.fill_rect(Rect2i(e0, y, n, mini(2, H - y)), Color(0, 0, 0))
+				continue
 			var run := int((x1 - x0) * clampf(_gone[i] * 1.5 - 0.5 * hair, 0.0, 1.0)) if _gone[i] < 1.0 else x1 - x0
 			if run > 0:
 				img.fill_rect(Rect2i(x0, y, run, mini(3, H - y)), Color(0, 0, 0))
+	if Anew.IN_LIGHT:
+		_bust_shades(P, img)
+		_sun_at = Vector2(P._sun_now.x, P._sun_now.y)
 	P._sun_img = img
 	(P._sun_pic as ImageTexture).update(img)
 

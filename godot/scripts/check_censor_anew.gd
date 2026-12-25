@@ -9,6 +9,7 @@
 ##   `--what=ink`    five strokes of his crossing, close: marked, struck, lying, a sixth struck and the oldest soaking in
 ##   `--what=signs`  every move that strikes a place on the floor, at a quarter, half and nine tenths of its warning and as it strikes, in the light and in the dark
 ##                 (docs/audit/2026-12-23/HELPERS.md 41); and THE SIGN MEASURED: the places struck against the dots of the sign. A line each, WRONG where not
+##   `--what=day`    the day on his floor: nobody in it, he and the hero in it, two shafts struck out, dark and day again; the picture of it by itself
 ##   `--what=room`   his strokes: never begun in another's wet, never more than three within four tiles of him, in a minute of him alone
 ##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`. Prints CENSFIGHT lines. For a film:
 ##     `--barefilm=1` nothing of ours in the picture: no bars, numbers, buttons, map, badges; nothing said over his end, nothing dropped on it
@@ -77,6 +78,8 @@ func run(main, hero, d: String) -> void:
 			await _beams()
 		"ink":
 			await _ink()
+		"day":
+			await _day_look()
 		"signs":
 			await _signs()
 		"room":
@@ -617,6 +620,30 @@ func _poses() -> void:
 			t += M.get_process_delta_time()
 		await _snap("die_%d" % roundi(T * 100))
 	print("CENSANEW POSES done")
+
+
+# --- the day on his floor ---
+
+func _day_look() -> void:
+	M.get_tree().process_frame.connect(_bare)
+	h.unhurt = true
+	var P = M.get("prison_anew")
+	print("CENSDAY the hall's own: %d by %d, %s" % [P._sun_img.get_width(), P._sun_img.get_height(), {"w": P._sun["w"], "h": P._sun["h"], "p": P._sun["p"], "y": P._sun["y"], "z": P._sun["z"]}])
+	P._sun_img.save_png(dir + "/sun_own.png")
+	h.world = Vector2(33, 35)
+	h._place()
+	await _wait_calm(2.0)
+	var L = boss.h2.light
+	boss.world = Vector2(31, 31)
+	P._sun_img.save_png(dir + "/sun_now.png")
+	print("CENSDAY the day is at %s" % [P._sun_now])
+	await _snap("day_whole")
+	for k in [0, 1, 3]:
+		L.shafts[k] = 0.0
+	await _wait_calm(0.9)
+	boss.world = Vector2(31, 31)
+	await _snap("day_three_gone")
+	print("CENSDAY done")
 
 
 # --- the signs ---

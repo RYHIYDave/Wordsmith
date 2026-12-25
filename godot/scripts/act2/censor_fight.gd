@@ -656,7 +656,7 @@ func lift(_m) -> float:
 ## HE IS SEEN ALL THE WHILE HE FIGHTS (IN THE LIGHT; sight.gd asks): who hides from the Hush behind a bust no longer sees his tile, and he was gone from the picture, his pool and
 ## the word in his brush alone in the hall. Else as everybody: the tile he stands on in sight, or he dead where the hero has been.
 func seen_by(m) -> bool:
-	if Anew.IN_LIGHT and not m.waits:
+	if Anew.IN_LIGHT and (not m.waits or act != null):
 		return true
 	var S = m.mgr.main.get("sight") if m.mgr.main != null else null
 	var i: int = floori(m.world.y) * m.mgr.map.w + floori(m.world.x)
@@ -845,9 +845,19 @@ func _striking_light(m, a: Dictionary, dt: float, hero) -> void:
 			if was < 0.05 and s >= 0.05:
 				# (and its strip on the floor with it)
 				var f := Light.FALL.normalized()
-				act["bar"] = bar(m, Vector2(20.7, Light.shaft_y(i, 20.7, S)), f, 9.0, float(ROWS["cut"]) - 0.05, float(a["dmg"]), true)
-				# (as broad as the shaft was)
-				act["bar"]["w"] = Light.BROAD / 2.0
+				var wall := Vector2(20.7, Light.shaft_y(i, 20.7, S))
+				var away: float = wall.distance_to(hero.world)
+				if Anew.IN_LIGHT and int(act["n"]) % 2 == 1 and hero.alive and away > 2.5:
+					# (FROM ALTERNATING ENDS: every second one is drawn from the far end home to the wall's foot, and through where the hero will be: he has to move while he is up there)
+					var goes := _ahead(m)
+					if goes == Vector2.INF:
+						goes = hero.world
+					f = (wall - goes).normalized()
+					act["bar"] = bar(m, goes - f * 1.8, f, minf(16.0, wall.distance_to(goes) + 1.8), float(ROWS["cut"]) - 0.05, float(a["dmg"]), true)
+				else:
+					act["bar"] = bar(m, wall, f, 9.0, float(ROWS["cut"]) - 0.05, float(a["dmg"]), true)
+					# (as broad as the shaft was)
+					act["bar"]["w"] = Light.BROAD / 2.0
 			if was < float(ROWS["cut"]) - 0.06 and s >= float(ROWS["cut"]) - 0.06:
 				say(m, "censor_brush_up", 0.7, true)
 			if was < float(ROWS["cut"]) and s >= float(ROWS["cut"]):
@@ -917,10 +927,14 @@ func _going_out(m, a: Dictionary, dt: float, hero) -> void:
 				var at := _ahead(m)
 				m.face = ((at if at != Vector2.INF and at.distance_to(m.world) > 0.6 else hero.world) - m.world).normalized()
 				# (out of the dark the stroke comes split in two, one to either hand of him: a step to the side is not enough)
+				# (AGAINST ONE WHO KEEPS OFF they come from two sides, one after the other: this one, and once it is down, he on the hero's other side, the second)
+				if off >= 4.2:
+					act["one"] = bar(m, m.world + m.face * float(STROKE["from"]), m.face, off + 1.2, float(act["warn"]), float(a["dmg"]))
+					return
 				var two: Array = []
 				for turn in [-OUT["split"], OUT["split"]]:
 					var f: Vector2 = m.face.rotated(deg_to_rad(float(turn)))
-					two.append(bar(m, m.world + f * float(STROKE["from"]), f, float(STROKE["long"]) if off < 4.2 else off + 1.2, float(act["warn"]), float(a["dmg"])))
+					two.append(bar(m, m.world + f * float(STROKE["from"]), f, float(STROKE["long"]), float(act["warn"]), float(a["dmg"])))
 				two[0]["twin"] = two[1]
 				two[1]["twin"] = two[0]
 			elif s > 5.0:
@@ -936,8 +950,50 @@ func _going_out(m, a: Dictionary, dt: float, hero) -> void:
 				say(m, "censor_brush", 0.9, true)
 			if was < blow and s >= blow:
 				_cut(m, hero, 3.5)
+			if act.has("one") and not act.has("two") and s >= blow + float(SIDES["stays"]):
+				# (gone again, over the floor unseen, his wet hem alone, to the hero's other side)
+				hid = true
+				m.unseen = true
+				act["ph"] = 3
+				act["s"] = 0.0
+				act["to"] = _other_side(m, hero)
+				peril(m, "cens:burst", m.world, {"dur": 0.6})
+				return
 			if s >= blow + 0.7:
 				act["t"] = a["long"]
+		3:
+			_pic(m, "walk", gt)
+			gt += dt * 2.0
+			if _dash(m, act["to"], SIDES["fast"], dt) or s > 1.0:
+				act["ph"] = 2
+				act["s"] = 0.0
+				act["warn"] = SIDES["warn"]
+				# (where he runs to)
+				var at := _ahead(m)
+				m.face = ((at if at != Vector2.INF and at.distance_to(m.world) > 0.6 else hero.world) - m.world).normalized()
+				act["two"] = bar(m, m.world + m.face * float(STROKE["from"]), m.face, m.world.distance_to(hero.world) + 1.6, float(act["warn"]), float(a["dmg"]))
+				# (one stroke in two halves strikes once: his harm as it is)
+				act["two"]["twin"] = act["one"]
+				act["one"]["twin"] = act["two"]
+
+
+## The place he comes back at: round the hero from where he struck first, a good way off, on open floor and in his sight; rather on the side that he runs to.
+const SIDES := {"stays": 0.24, "fast": 17.0, "warn": 0.6, "off": 4.4}
+func _other_side(m, hero) -> Vector2:
+	var from: Vector2 = (m.world - hero.world).normalized()
+	var v := Vector2(float(a1.get("vx", 0.0)), float(a1.get("vy", 0.0)))
+	var best: Vector2 = m.world
+	var cost := INF
+	for deg in [100.0, -100.0, 130.0, -130.0, 75.0, -75.0, 160.0]:
+		for far in [float(SIDES["off"]), 3.4, 5.4]:
+			var q: Vector2 = hero.world + from.rotated(deg_to_rad(deg)) * far
+			if not on_ground(m, q.x, q.y) or not m.mgr.clear(q.x, q.y, 0.42, false) or not m.sees_hero(hero, q):
+				continue
+			var c := absf(far - float(SIDES["off"])) * 0.4 + absf(absf(deg) - 105.0) / 60.0 - 0.12 * v.dot((q - hero.world).normalized()) + 0.05 * q.distance_to(FLOOD_AT)
+			if c < cost:
+				cost = c
+				best = q
+	return best
 
 
 ## HE HURRIES TO PAINT IT SHUT: to the side of the bust, out of its beam, his back to the hero.
