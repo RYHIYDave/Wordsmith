@@ -559,7 +559,7 @@ function reloadPlan(): Plan {
   };
 }
 /** The bolt in the right hand, from its case to the groove. */
-function boltInHand(t: number, s: Skeleton, cb: Crossbow): { nock: V3; head: V3 } | null {
+export function boltInHand(t: number, s: Skeleton, cb: Crossbow): { nock: V3; head: V3 } | null {
   const L = CB_RELOAD;
   if (t < L.take || t >= L.laid) return null;
   const k = smooth(L.take + 0.04, L.laid - 0.02, t);
@@ -803,7 +803,7 @@ function dyingBow(t: number, s: Skeleton): Crossbow {
 const HELM_OFF_Z = 9.5;
 /** How far his helm is painted tipped from the eye on his head (art/keep_crossbowmen.ts: wornOn's eight degrees). */
 const HELM_TIPPED = 8;
-const HELM = ((): { off: number; still: number; at: (t: number) => LooseHelm | null } => {
+export const HELM = ((): { off: number; still: number; at: (t: number) => LooseHelm | null } => {
   let off: number = DT.land;
   for (let t = 0.25; t <= DT.land; t += 1 / 240) {
     if (solve(B, { ...R0, ...deathPose(t) } as Posed).head[2] < HELM_OFF_Z) {
@@ -932,7 +932,7 @@ function paviseFallen(deg: number, fold: number): { pv: Pavise; prop: V3 } {
   return { pv, prop };
 }
 const propFold = (t: number): number => smooth(DT.prop, DT.prop + 0.16, t);
-function paviseDying(t: number): { pv: Pavise; prop: V3 | null } {
+export function paviseDying(t: number): { pv: Pavise; prop: V3 | null } {
   if (t < DT.prop) return { pv: planted(), prop: null };
   return paviseFallen(paviseTip(t), propFold(t));
 }

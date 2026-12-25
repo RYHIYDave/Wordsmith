@@ -7,9 +7,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import zlib from 'node:zlib';
-import { SOLDIERS, drawList, listsOf } from '../src/art/palace_soldiers_all';
+import { SOLDIERS, drawList, isPickedSoldier, listsOf } from '../src/art/palace_soldiers_all';
 import { GT, SOL_COLOURS, THINGS, THING_CANVAS, isKnight, paintThing, sidesOfSoldier, thingAnchor } from '../src/art/palace_soldiers';
 import type { Soldier, Thing } from '../src/art/palace_soldiers';
+import { CITY_RAMPS } from '../src/art/city_picked';
 import { rgb, word3 } from '../src/art/cult_light';
 import type { RGB } from '../src/art/cult_light';
 import { encodePng } from './png.mjs';
@@ -17,7 +18,7 @@ import { encodePng } from './png.mjs';
 const who = process.argv[2];
 const dir = path.resolve('godot/assets/palace_guards');
 fs.mkdirSync(dir, { recursive: true });
-const swapsOf = (w: string): readonly Record<string, string>[] => (SOL_COLOURS[w as Soldier] ?? [{}]) as readonly Record<string, string>[];
+const swapsOf = (w: string): readonly Record<string, string>[] => (isPickedSoldier(w) ? [{}] : SOL_COLOURS[w as Soldier] ?? [{}]) as readonly Record<string, string>[];
 if (who === 'lists') {
   const o: Record<string, object> = {};
   for (const w of SOLDIERS) o[`guard_${w}`] = { sides: sidesOfSoldier(w).length, colours: swapsOf(w).length, lists: Object.entries(listsOf(w)).map(([name, c]) => ({ name, fps: c.fps })) };
@@ -35,7 +36,13 @@ const CORES = Math.max(1, Math.min(4, os.cpus().length));
 const part = Number(process.argv.find((a) => a.startsWith('--part='))?.slice(7) ?? -1);
 const tmp = path.join(os.tmpdir(), `guards_${who}_${part < 0 ? process.pid : process.argv.find((a) => a.startsWith('--of='))?.slice(5)}`);
 interface Raw { w: number; h: number; d: Uint8Array | Uint8ClampedArray; eyes: readonly (readonly [number, number])[]; fires: readonly (readonly [number, number])[]; dead: boolean; r: { x: number; y: number; w: number; h: number } }
-const wanted = (c: L1, f: number): number => (c.sharp?.some(([a, b]) => f >= a && f <= b) || (!c.loop && f === c.frames - 1) ? f : f - (f % c.step));
+const wanted = (c: L1, f: number): number => {
+  if (c.sharp?.some(([a, b]) => f >= a && f <= b) || (!c.loop && f === c.frames - 1)) return f;
+  // (a picture held is never one from before the quick ones it comes after: as tools/godot_bake_city.ts has it)
+  let q = f - (f % c.step);
+  for (const [, b] of c.sharp ?? []) if (f > b && q < b) q = b;
+  return q;
+};
 const jobs: [string, number, number][] = [];
 if (!things) for (let v = 0; v < sides; v++) for (const [list, c] of LISTS) for (const q of new Set(Array.from({ length: c.frames }, (_, f) => wanted(c, f)))) jobs.push([list, q, v]);
 const fileOf = (l: string, q: number, v: number): string => path.join(tmp, `${l}_${q}_${v}`);
@@ -109,7 +116,7 @@ const file = `guard_${who}`;
 for (const f of fs.readdirSync(dir)) if (new RegExp(`^${file}-.*\\.png$`).test(f)) fs.rmSync(path.join(dir, f));
 // (what stuff each colour is a tone of, so that it can be another stuff's, or a tone darker and colder as one lies dead)
 const from = new Map<number, readonly [string, number]>();
-const RAMPS: Record<string, readonly string[]> = GT;
+const RAMPS: Record<string, readonly string[]> = isPickedSoldier(who) ? CITY_RAMPS : GT;
 const swaps = swapsOf(who);
 const first = [...new Set([...swaps.flatMap((s) => Object.keys(s)), ...Object.keys(RAMPS)])];
 for (const n of first) RAMPS[n].forEach((c, i) => { const w = word3(rgb(c)); if (!from.has(w)) from.set(w, [n, i]); });
