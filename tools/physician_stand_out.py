@@ -5,7 +5,8 @@ import glob, os, re, sys
 import numpy as np
 from PIL import Image, ImageFilter
 L = lambda f: np.asarray(Image.open(f).convert('RGB')).astype(np.float32)
-blur = lambda a, r: np.asarray(Image.fromarray(a.astype(np.float32), 'F').filter(ImageFilter.BoxBlur(r)))
+def blur(a, r):
+    c = np.pad(np.cumsum(np.cumsum(np.pad(a.astype(np.float64), r, mode='edge'), 0), 1), ((1, 0), (1, 0))); k = 2 * r + 1; return (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) / (k * k)
 def where(d):
     o = {}
     for f in glob.glob(f'{d}/log_*.txt'):

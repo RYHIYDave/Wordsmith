@@ -579,6 +579,10 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	super(m, dt, seen)
 	if not _fight.is_empty() and m._sprite != null and m._sprite.visible and _lit.has(m.get_instance_id()):
 		var k := light_on(m.position, m != _boss)
+		# (the hero has a light of his own about him, so that one finds him on these boards: measured, tools/physician_stand_out.py)
+		if m == hero:
+			var own: float = 1.0 + 0.26 * float(_fight.get("on", 0.0))
+			k = Color(k.r * own, k.g * own, k.b * own)
 		var c: Color = _lit[m.get_instance_id()]
 		m._sprite.modulate = Color(c.r * k.r, c.g * k.g, c.b * k.b, m._sprite.modulate.a)
 		# (and each throws his shadow wherever he stands: by day as the street lamp's light falls; under his lamp, away from it, longer the further off)

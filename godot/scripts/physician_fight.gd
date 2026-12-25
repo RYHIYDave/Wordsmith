@@ -70,7 +70,7 @@ void fragment() {
 		discard;
 	}
 	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0);
-	c.rgb = min(c.rgb * 1.08 + 0.01, vec3(1.0));
+	c.rgb = min(c.rgb * 1.2 + 0.012, vec3(1.0));
 	// WHAT IS IN THE GLASS ON HIM: his near side, his beak, the brim: strongest close by, and along every edge that is turned to it; none on what is far or
 	// turned away; in five hard steps
 	if (glass_k > 0.0 && c.a > 0.5) {
