@@ -10,7 +10,8 @@ const AR := preload("res://scripts/act3/ws_anew_rules.gd")
 const SfxLog := preload("res://scripts/sfx_log.gd")
 ## WHICH FILM (`--film=words|melds|fight`): his moves in the saddle in their order, `!`: the hero leads what it makes onto him; his melds, `!`: the hero strikes it out of his hands.
 const FILMS := {
-	"fight": [["charge", "power", "gore", "frost", "stomp", "flame", "lightning", "poison"], ["eruption", "hailstorm", "avalanche", "scald", "frostbite"], 0.94],
+	"fight": [["charge", "power", "gore", "frost", "stomp", "flame", "lightning", "poison"], ["eruption", "hailstorm", "scald", "thunder", "avalanche", "contagion", "fumes", "frostbite"], 0.94],
+	"rest": [[], ["blight", "wildfire"], 0.53],
 	"words": [["power!", "flame!", "frost", "charge!", "lightning!", "poison", "charge!"], [], 0.96],
 	"melds": [[], ["eruption", "contagion", "scald!", "avalanche", "wildfire"], 0.53],
 }
@@ -58,13 +59,12 @@ func _trial(cls: String, f: int) -> void:
 				break
 		if not took:
 			break
-	# (`--bare=1`: his weapon plain but for one word: what burns or rots in him would lie over how he is painted)
+	# (`--bare=1`: his weapon plain, no word on it: what burns or rots in him would lie over how he is painted)
 	if M._arg("bare") != "":
 		for i in 2:
 			for side in ["front", "behind"]:
 				while not h.loadout.slots(i, side).filter(func(w): return w != null and str(w) != "").is_empty() and h.loadout.take(i, side, 0) != "":
 					pass
-		h.loadout.put(0, "front", "power")
 	h.talents_changed()
 	M.open_endless(20)
 	M.final_open = true
@@ -158,6 +158,10 @@ func _hands() -> void:
 		h.auto_attack = false
 		if M._arg("bare") != "" and _lead != "meld":
 			_b.h2.act["lost"] = -9.0
+	# (on foot the film is played about the middle of the floor: he stands beside what is to be seen, not before it, no further than three tiles off; only the snow's spared strip draws him out)
+	if M._arg("bare") != "" and not _b.h2.in_saddle():
+		if _middle():
+			return
 	if not h.auto_attack:
 		return
 	var off: Vector2 = h.world - _b.world
@@ -166,6 +170,42 @@ func _hands() -> void:
 		var way: Vector2 = off.normalized().slerp(want, 0.45) * maxf(off.length(), 2.0) + _b.world - h.world
 		if WX.on_arena(h.world.x + way.x, h.world.y + way.y, 0.9):
 			_walk(way, 0.0)
+
+
+func _middle() -> bool:
+	var mid := Vector2(12, 12)
+	var id: String = _b.h2._id()
+	var t: float = _b.h2.act["t"] if _b.h2.act != null else 0.0
+	for p in M._monsters.perils.list:
+		if str(p.get("a1", "")) == "wsboss:avalanche" and float(p["t"]) < float(p["dur"]) - 2.0:
+			return false
+		if str(p.get("a1", "")) == "wsboss:frostbite" and float(p["t"]) < 4.9:
+			# (in to him, where the gale does not reach, beside him)
+			var by: Vector2 = Vector2(1.0, -0.35).normalized()
+			_walk(_b.world + by * 1.25 - h.world, 0.15)
+			h.auto_attack = false
+			return true
+	# (while the two words hang, and between his moves: beside him, to the right of the picture, the middle within three tiles)
+	if id == "wsboss:meld" and t < 1.9 or _b.h2.act == null:
+		var best: Vector2 = h.world
+		var least := INF
+		for i in 24:
+			var q := mid + Vector2.from_angle(TAU * i / 24.0) * (2.6 if i % 2 else 1.6)
+			var d: Vector2 = q - _b.world
+			var on := Iso.to_screen(d.x, d.y)
+			# (three tiles from him, at his side on the picture; the nearest such place)
+			var cost: float = absf(d.length() - 2.9) * 2.0 + maxf(0.0, on.y) * 0.02 + q.distance_to(h.world) * 0.4
+			if cost < least:
+				least = cost
+				best = q
+		h.auto_attack = false
+		_walk(best - h.world, 0.25)
+		return true
+	# (what comes of a word he walks out of by himself; but not off to the rim)
+	if h.world.distance_to(mid) > 3.4 and h.auto_attack:
+		_walk(mid - h.world, 0.5)
+		return true
+	return false
 
 
 ## HE LEADS IT ONTO HIM: `_lead`, the word whose work is to strike him. True: his way is chosen here.

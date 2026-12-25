@@ -21,7 +21,8 @@ float h(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758
 float n(vec2 p) { vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(p), h(p + vec2(1.0, 0.0)), f.x), mix(h(p + vec2(0.0, 1.0)), h(p + vec2(1.0, 1.0)), f.x), f.y); }
 varying vec2 at;
 varying float sd;
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; sd = h(MODEL_MATRIX[3].xy) * 37.0; }
+varying float base_y;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; sd = h(MODEL_MATRIX[3].xy) * 37.0; base_y = MODEL_MATRIX[3].y; }
 // (the last hall's floor is round and ends over a drop: a place of it in tiles from its middle; what lies on it goes no further than its curb)
 uniform float rim = 99.0;
 vec2 floor_at() { return vec2(at.x / 32.0 + (at.y - 384.0) / 16.0, (at.y - 384.0) / 16.0 - at.x / 32.0) * 0.5; }
@@ -59,7 +60,7 @@ void fragment() { if (off()) discard; vec2 f = floor_at(); float u = dot(f, way)
 	float rag = 0.9 * (n(vec2(v * 1.6, 3.0)) - 0.5) + 0.5 * (n(vec2(v * 5.0, 9.0)) - 0.5); if (u > ends.x + rag * 0.4) discard; float gone = (u - ends.y - rag * 1.6) / 2.4; if (gone < 0.0) discard;
 	vec2 e = f - him; float a = dot(e, way), b = dot(e, side) , w = 1.15 * (1.0 - clamp(a / 4.2, 0.0, 1.0)); float near = a < 0.0 ? length(vec2(a, b)) / 1.15 : abs(b) / max(w, 0.01); if (near < 1.0) discard;
 	float s = TIME * 9.0; float bend = v + 0.22 * (n(vec2(u * 0.55 - s * 0.2, v * 0.6)) - 0.5) * 2.0; float d = 0.5 * n(vec2(u * 0.55 - s * 0.55, bend * 2.4)) + 0.32 * n(vec2(u * 1.1 - s, bend * 6.0)) + 0.18 * n(vec2(u * 2.4 - s * 2.0, bend * 15.0)); d = d * min(1.0, gone * 1.2) + 0.12 * step(near, 1.3) + (v > ends.z - 0.4 ? 0.12 : 0.0);
-	d += 0.17 * (smoothstep(0.55, 0.95, sin(u * 1.35 - s * 1.1 + 1.8 * n(vec2(v * 0.8, s * 0.1)) + v * 0.35)) - 0.45 * smoothstep(0.5, 1.0, sin(u * 1.35 - s * 1.1 + 1.8 * n(vec2(v * 0.8, s * 0.1)) + v * 0.35 + 1.1))); float k = floor(d * 14.0 + 0.2); COLOR = vec4(k < 4.0 ? vec3(0.42, 0.58, 0.77) : k < 5.0 ? vec3(0.60, 0.75, 0.88) : k < 6.0 ? vec3(0.78, 0.88, 0.95) : k < 7.0 ? vec3(0.90, 0.95, 0.98) : vec3(1.0), 1.0); }""",
+	d += 0.17 * (smoothstep(0.55, 0.95, sin(u * 1.35 - s * 1.1 + 1.8 * n(vec2(v * 0.8, s * 0.1)) + v * 0.35)) - 0.45 * smoothstep(0.5, 1.0, sin(u * 1.35 - s * 1.1 + 1.8 * n(vec2(v * 0.8, s * 0.1)) + v * 0.35 + 1.1))); float k = floor((d - 0.5) * 26.0 + 5.6); COLOR = vec4(k < 4.0 ? vec3(0.42, 0.58, 0.77) : k < 5.0 ? vec3(0.60, 0.75, 0.88) : k < 6.0 ? vec3(0.78, 0.88, 0.95) : k < 7.0 ? vec3(0.90, 0.95, 0.98) : vec3(1.0), 1.0); }""",
 	# A GALE OUT OF ONE PLACE (`him`) over the whole floor: long torn streaks of driven snow running outward, a little slanted, thick at the curb; nothing inside the calm (`eye`)
 	"driven": """uniform vec2 him = vec2(0.0); uniform float eye = 1.8;""" + NOISE + """
 float ringed(float a, float N, float y) { float z = fract(a) * N; vec2 g = vec2(z, y), q = fract(g); q = q * q * (3.0 - 2.0 * q); float x0 = floor(z), x1 = mod(x0 + 1.0, N), y0 = floor(y); return mix(mix(h(vec2(x0, y0)), h(vec2(x1, y0)), q.x), mix(h(vec2(x0, y0 + 1.0)), h(vec2(x1, y0 + 1.0)), q.x), q.y); }
@@ -89,7 +90,9 @@ void fragment() { if (off()) discard; vec2 f = floor_at() - him; float r = lengt
 uniform sampler2D ink : filter_nearest, repeat_disable; uniform vec3 lo : source_color = vec3(0.2); uniform vec3 mid : source_color = vec3(0.5); uniform vec3 hi : source_color = vec3(1.0); uniform float own = 0.0; uniform vec2 hero = vec2(-9999.0);
 void fragment() { float g = texture(TEXTURE, UV).r; if (g < 0.002) discard; vec4 c = texelFetch(ink, ivec2(int(g * 255.0 + 0.5), 0), 0); vec3 m = COLOR.rgb / g; float a = c.a * COLOR.a;
 	if (m.r > 0.5) { float d = length((at - hero) / vec2(27.0, 41.0)) + 0.42 * (n(at / vec2(9.0, 7.0) + vec2(0.0, TIME)) - 0.5); if (d < 1.0) discard; if (d < 1.22) a *= 0.55; }
-	float l = clamp(floor((dot(c.rgb, vec3(0.3, 0.5, 0.2)) - 0.36) / 0.60 * 6.0 + 0.5) / 6.0 * m.g, 0.0, 1.0); COLOR = vec4(own > 0.5 ? c.rgb : l < 0.5 ? mix(lo, mid, l * 2.0) : mix(mid, hi, l * 2.0 - 1.0), a); }""",
+	// (each billow by itself: bright where the light meets its edge, deep in the fold under it; the whole of it darker toward the floor)
+	vec2 px = TEXTURE_PIXEL_SIZE; float under = step(texture(TEXTURE, UV + px * vec2(3.0, 5.0)).r, 0.002) + step(texture(TEXTURE, UV + px * vec2(6.0, 11.0)).r, 0.002), over = step(texture(TEXTURE, UV - px * vec2(3.0, 4.0)).r, 0.002);
+	float l = (dot(c.rgb, vec3(0.3, 0.5, 0.2)) - 0.46) / 0.52 - (1.0 - m.g) - 0.24 * under + 0.16 * over - 0.34 * (1.0 - clamp((base_y - at.y) / 74.0, 0.0, 1.0)); l = clamp(floor(l * 6.0 + 0.5) / 6.0, 0.0, 1.0); COLOR = vec4(own > 0.5 ? c.rgb : l < 0.5 ? mix(lo, mid, l * 2.0) : mix(mid, hi, l * 2.0 - 1.0), a); }""",
 	# a streak of snow torn along its own way (UV.x), solid, thin at both ends
 	"streak": NOISE + """
 void fragment() { vec2 p = UV * vec2(120.0, 22.0) + vec2(sd * 30.0, sd * 7.0); float v = 0.6 * n(vec2(p.x / 21.0 - TIME * 8.0, p.y / 3.2)) + 0.4 * n(vec2(p.x / 8.0 - TIME * 14.0, p.y / 1.7)); float f = smoothstep(0.0, 0.3, UV.x) * smoothstep(1.0, 0.5, UV.x) * (1.0 - abs(UV.y - 0.5) * 2.0) * COLOR.a + (v - 0.5) * 1.25; if (f < 0.42) discard; COLOR = vec4(f < 0.56 ? vec3(0.70, 0.83, 0.93) : f < 0.76 ? vec3(0.88, 0.94, 0.98) : vec3(1.0), 1.0); }""",
@@ -131,7 +134,7 @@ static func mat(name: String) -> ShaderMaterial:
 			m.set_shader_parameter("rim", 8.12)
 		if name == "cloud_own":
 			m.set_shader_parameter("own", 1.0)
-		for q in [["cloud_fumes", "#5a5418", "#b9ac3c", "#fbf3a0"], ["cloud_fire", "#8c1e14", "#f07a1e", "#fff2b0"]]:
+		for q in [["cloud_fumes", "#4c4614", "#b3a338", "#f7eea0"], ["cloud_fire", "#a02414", "#f5781a", "#fff0a0"]]:
 			if name == q[0]:
 				m.set_shader_parameter("lo", Color(q[1]))
 				m.set_shader_parameter("mid", Color(q[2]))

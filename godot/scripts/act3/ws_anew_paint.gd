@@ -1277,10 +1277,10 @@ static func _fume(P, S, o: Vector2, r: float, seed: float, of: String, a: float)
 			if AF.inside(q, 7.9):
 				S.smoke(q + Vector2(0, -3), Vector2(r * (0.5 + 0.3 * u), 7.0 + 3.0 * _h(i, seed)), Color("#b0a648"), 0.85 * (1.0 - u) * a, q.y - 2.0)
 	# [across, down, up (shares of r), size, how lit]
-	var L := [[-0.12, -0.16, 0.34, 0.98, 1.08], [0.50, -0.04, 0.10, 0.74, 0.96], [-0.56, 0.06, 0.04, 0.62, 0.86], [0.10, 0.24, 0.02, 0.80, 0.98]]
+	var L := [[-0.10, -0.16, 0.24, 0.80, 1.06], [0.46, -0.04, 0.05, 0.60, 0.86], [-0.52, 0.06, 0.0, 0.48, 0.72], [0.12, 0.22, 0.0, 0.56, 0.94]]
 	for i in 7:
 		var g := TAU * (i + 0.7 * _h(i, seed + 4.0)) / 7.0
-		L.append([cos(g) * (0.86 + 0.16 * _h(i, seed + 5.0)), sin(g) * 0.42, 0.0, 0.2 + 0.16 * _h(i, seed + 6.0), 0.8 + 0.2 * _h(i, seed + 7.0)])
+		L.append([cos(g) * (0.86 + 0.16 * _h(i, seed + 5.0)), sin(g) * 0.42, 0.0, 0.17 + 0.13 * _h(i, seed + 6.0), 0.66 + 0.3 * _h(i, seed + 7.0)])
 	for i in L.size():
 		var b: Array = L[i]
 		var z: float = b[3] * (0.88 + 0.24 * _h(i, seed + 8.0))
@@ -1373,9 +1373,11 @@ static func _gale(P, S, o: Vector2, w: Vector2, mid: Vector2, R: float, E: float
 			continue
 		var g := TAU * (i + 0.6 * _h(i, 62.0)) / 26.0
 		var q := K.at(Vector2(12, 12) + Vector2.from_angle(g) * 7.6)
-		if tall > 0.62:
-			S.thing("crest%d" % (i % 2), 0, q + Vector2(0, 3), q.y, on, 0.5 * on, 0.34 + 0.5 * (tall - 0.62))
-		S.thing("bank", i % 3, q + Vector2(0, 2), q.y + 0.5, on, 1.0, 0.5 + 0.5 * tall)
+		# (heaped high in the few, low in the others; along the sides, where the curb runs up and down the picture, narrow)
+		var flat := absf(sin(g + PI * 0.25))
+		S.thing("crest%d" % (i % 2), i % 6, q + Vector2(0, 5), q.y, on, (0.42 + 0.2 * tall) * on, (0.2 + 0.42 * (tall - 0.3)) * (0.7 + 0.3 * flat))
+		if flat > 0.86:
+			S.thing("bank", i % 3, q + Vector2(0, 3), q.y + 0.5, on, 1.0, 0.55 + 0.4 * tall)
 	# (torn snow driven off it, along the floor)
 	for i in 26:
 		var g := TAU * _h(i, 1.0) + 0.3
@@ -1427,7 +1429,8 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 				S.thing("crest%d" % (i % 2), floori(ck * 9.0 + i) % 6, o + Vector2(0, 40.0 * (1.0 - up)), o.y - 4.0, up, 1.0, 0.8)
 		return
 	var fade := c01((float(p["dur"]) - t) / 1.0)
-	S.light(K.at(C), R * 44.0, "frost", 0.5 * fade)
+	if tail >= R:
+		S.light(K.at(C), R * 44.0, "frost", 0.4 * fade)
 	if tail < R:
 		var s = S.patch("river", K.at(C), Vector2(R * 46.0, R * 23.0), Color.WHITE)
 		if s != null:
@@ -1436,7 +1439,8 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 			s.material.set_shader_parameter("ends", Vector4(front, tail, edge, 0.0))
 			s.material.set_shader_parameter("him", hw - C)
 	# (what is left when it has gone by: rags of it, melting)
-	S.soak(K.at(C - side * safe * 0.5), (R - safe * 0.5) * 44.0, RIME, 0.75 * fade * c01((t - out) / 0.3))
+	if front >= R:
+		S.soak(K.at(C - side * safe * 0.5), (R - safe * 0.5) * 44.0, RIME, 0.75 * fade)
 	if tail < R:
 		# THE HEAD
 		if front < R - 0.1:
