@@ -116,7 +116,7 @@ static func _material() -> ShaderMaterial:
 		var f := FileAccess.open((str(own["dir"]) if not own.is_empty() else Giant.DIR) + str(man["file"]), FileAccess.READ)
 		var w := int(man["room"]["w"])
 		var h := int(man["room"]["h"])
-		_data = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RG8, f.get_buffer(int(man["data"][1])).decompress(w * h * 2, FileAccess.COMPRESSION_ZSTD)))
+		_data = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RG8, f.get_buffer(int(man["data"][1])).decompress(w * h * 2, FileAccess.COMPRESSION_BROTLI if man.has("br") else FileAccess.COMPRESSION_ZSTD)))
 		_land = ImageTexture.create_from_image(B._land)
 	var m := ShaderMaterial.new()
 	m.shader = load("res://scripts/act1/eye_belly_room.gdshader" if own.is_empty() else "res://scripts/act1/eye_feast_room.gdshader")

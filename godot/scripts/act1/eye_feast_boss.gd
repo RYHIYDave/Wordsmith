@@ -424,7 +424,7 @@ func died(m) -> void:
 
 ## How long his end takes, from the killing blow till the stone is up again: what he drops is held back till then (monster.gd).
 func dies_for() -> float:
-	return 7.1
+	return 7.8
 
 
 ## (the checks strike him dead: his fight brought to where he can be)

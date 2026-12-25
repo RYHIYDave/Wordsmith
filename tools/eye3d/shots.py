@@ -10,7 +10,9 @@ SW=lambda o: .32*(1-np.clip((o-5)/24,0,1))
 def front(o,ln=0.,x=0.,**k): n=f'f{int(round(o*10)):03d}'+(f'_{int(round(ln*100))}' if ln else '')+(f'x{int(round(x*100))}' if x else ''); return shot(n,pose=dict(al=AL(o),swell=SW(o),lean=(x,ln),eye=(0,-3.4,8.4) if o>22 else None),split=o>12,**k)
 s8=lambda i,n=8,p=0: float(S3(i/n*TAU+p))
 RISE=[-500,-410,-318,-230,-152,-90,-36,0]
-GROUPS['rise']=(14,[(front(5),y,.010*i) for i,y in enumerate(RISE)])
+TILT=[(.20,2,13),(.40,2,24),(.60,2,33),(.78,2,38),(.94,2,41),(1.08,2,43)]      # (he goes under one half first, the other high above it, its teeth over the seam)
+def dive(i,y): l,a,b=TILT[i]; return shot(f'd{i}',pose=dict(al=(AL(a),AL(b)),swell=.26,lean=(-l,-.03),at=(1.6*l,0,0)),tilt=1,low=.2)
+GROUPS['rise']=(14,[(dive(5,-430),-430,0),(dive(5,-265),-265,0),(dive(4,-215),-215,0),(dive(3,-165),-165,0),(dive(2,-115),-115,0),(dive(1,-66),-66,0),(dive(0,-26),-26,0),(front(5),0,0)])
 GROUPS['shut']=(8,[(front(5),4*s8(i),.02*s8(i,8,1)) for i in range(8)])
 GROUPS['chew']=(10,[(front(5+[0,5,9,5][i%4],x=[0,.03,0,-.03][i%4]),3*s8(i),.03*s8(i,8,.6)) for i in range(8)])
 GROUPS['split']=(15,[(front(o),0,0) for o in (7,14,24,38,52,66,66,60)])
@@ -25,8 +27,8 @@ def bite(w):
         n=shot(f'b{"" if same else w}{k}',pose=dict(al=AL(OP[k]),swell=SW(OP[k])*.8,neck=1.,lean=(float(np.arctan(dx*v)) if not same else 0.,float(np.arctan(dz*v*.8)) if not same else 0.),at=(0,0,0) if same else (float(np.sign(dx)*34*v+dx*90*g)/LEN,-dz*60*v/LEN,0),eye=None),low=-2.6,bit=k,rows='stone'); out.append((n,y-47,.02*(1 if j&2 else -1) if 10<j<24 else 0.))
     return out
 for w in DOWN: GROUPS['bite_'+w]=(28,bite(w))
-J=[42,44,34]; JO=lambda k: 37+2.4*s8(k)
-GROUPS['jam']=(12,[(shot('j_come',pose=dict(al=AL(42),wide=1.12,neck=.5),low=-1,mast=1),y-29,0) for y in (-250,-130,-92)]+[(shot(f'j{[0,1,2,1][k%4]}',pose=dict(al=AL(37+[0,2.4,-2.4][[0,1,2,1][k%4]]),wide=1.12,neck=.5,lean=(0,.02)),low=-1,mast=1),-133+5*s8(k,8,2),.03*s8(k,8,1)) for k in range(8)]+[(shot(f'jb{i}',pose=dict(al=AL(o),swell=SW(o),wide=1.12,neck=.5,eye=None),low=-1,mast=2+i),-133-26*max(0,i-0),0) for i,o in enumerate((30,17,7))])
+JP=lambda o,**k: dict(dict(al=AL(o),wide=1.06,neck=.35,eye=None),**k)      # (his jaws cannot shut: a slab of the paving stands upright between his teeth)
+GROUPS['jam']=(12,[(shot('j_come',pose=JP(50),low=-1.6,slab=1),y,0) for y in (-190,-110,-70)]+[(shot(f'j{[0,1,2,1][k%4]}',pose=JP(50+[0,3,-3][[0,1,2,1][k%4]],lean=(0,.02)),low=-1.6,slab=1),-52+5*s8(k,8,2),.03*s8(k,8,1)) for k in range(8)]+[(shot(f'jb{i}',pose=JP(o,swell=SW(o)),low=-1.6,slab=2+i),-52-26*max(0,i),0) for i,o in enumerate((30,17,7))])
 def side(s):
     yaw=1.02*s; out=[]; q=lambda o,fw=0.,x=0.: shot(f'{"l" if s>0 else "r"}{int(o)}_{int(round(fw*100))}',pose=dict(al=AL(o),swell=SW(o),yaw=yaw,lean=(s*fw,.03),at=(s*x/LEN,0,0),eye=(s*2.4,-2.6,7.2) if o>22 else None),split=o>12)
     for o,y in ((6,-306),(8,-180),(22,-74),(44,-20),(60,0),(58,-4)): out.append((q(o),y,0))

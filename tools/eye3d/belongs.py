@@ -67,6 +67,8 @@ def rag(kind,l,w,sd):
 def lily(R,sd):
     """a leaf of the swamp's lilies: its notch, its rim turned up"""
     q=np.random.default_rng(sd); a,r=np.meshgrid(np.linspace(.16,2*np.pi-.16,60),np.linspace(0,1,12),indexing='ij'); e=1+.05*np.sin(a*7+sd); X=np.stack([np.cos(a)*r*R*e,np.sin(a)*r*R*e,.10*R*r**6+.03*R*np.sin(a*5+sd)*r],-1); k=np.arange(720).reshape(60,12); T_=[f for i in range(59) for j in range(11) for f in ((k[i,j],k[i+1,j],k[i+1,j+1]),(k[i,j],k[i+1,j+1],k[i,j+1]))]; return 'leaf',X.reshape(-1,3),np.array(T_),dict(vein=(np.abs(np.sin(a*4.5))<.10).astype(F).ravel(),r=r.ravel().astype(F))
+def shield():
+    g=np.linspace(0,2*np.pi,26,endpoint=False); v=np.vstack([(0,0,.10),np.stack([np.cos(g)*.25,np.sin(g)*.25,0*g+.06],1),np.stack([np.cos(g)*.5,np.sin(g)*.5,0*g],1)]); t=[(0,1+a,1+(a+1)%26) for a in range(26)]+[f for a in range(26) for f in ((1+a,27+a,27+(a+1)%26),(1+a,27+(a+1)%26,1+(a+1)%26))]; return [('wood',v,np.array(t),{}),ring((0,0,0),(0,0,1),.5,.045,'iron'),('iron',)+wood([(0,0,.04),(0,0,.19)],[.13,.07],1.,3,10,split=0.)[1:]]
 def drift(out):
     """what floats in his swamp, that he drinks and the wave throws back: lilies 0 to 3, planks 4 to 6, a chest 7, 8, a soldier's shield 9, 10, reeds 11, 12, a spear 13"""
     KIND['leaf']=mats.leafm

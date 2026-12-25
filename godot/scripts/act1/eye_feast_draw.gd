@@ -386,7 +386,7 @@ static func close() -> void:
 	if G.is_empty():
 		return
 	_clear(false)
-	for k in ["low", "air", "bed", "bl", "ba", "black", "swell", "swell2", "sheet"]:
+	for k in ["low", "air", "bed", "bl", "ba", "black", "sheet"]:
 		if G.get(k) != null and is_instance_valid(G[k]):
 			G[k].queue_free()
 	for k in G["pics"]:
@@ -632,15 +632,15 @@ static func _wants(f) -> Array:
 	if f.mode == "comes":
 		return f.mv["scene"].wants()
 	if f.mode == "belly":
-		return ["room", "piece", "wreck", "melt", "drowned", "gullet", "jelly", "peel"]
+		return ["room", "piece", "wreck", "melt", "drowned", "gullet", "peel"]
 	if f.mode == "swallow":
 		return ["swallow", "room", "piece", "wreck", "drowned", "gullet"]
 	if f.mode == "won":
-		return ["melt", "gape", "wreck", "bits"] + (["room", "piece", "peel", "jelly", "gullet", "drowned"] if not Inside.now.is_empty() else [])
+		return ["melt", "gape", "wreck", "bits", "peel"] + (["room", "piece", "gullet", "drowned"] if not Inside.now.is_empty() else [])
 	if k == "close":
 		return ["wreck", "bits", "swallow"]
 	if k == "drink":
-		return ["wreck", "bits", "bed", "rise", "split", "gape"]
+		return ["wreck", "bits", "bed", "rise", "split", "gape", "surge"]
 	var out := ["wreck", "bits", "rise", "split", "gape"]
 	if k in ["", "arm", "spit"]:
 		out += ["chew", "spit"]
@@ -714,7 +714,7 @@ static func _body(f, dt: float) -> void:
 
 
 ## The tongue from his mouth to where the eye is, S-bent; `root` where it comes out of his throat.
-static func _tongue(e: Vector3, root: Vector3, slack: float, t: float, arch := 1.0, over := 26.0, name := "tongue", torn := false, way: Array = []) -> void:
+static func _tongue(e: Vector3, root: Vector3, slack: float, t: float, arch := 1.0, over := 26.0, name := "tongue", torn := false, way: Array = [], thick := 1.0) -> void:
 	var L := limb(name, "tongue")
 	var d := e - root
 	var side := signf(d.x) if absf(d.x) > 20.0 else 1.0
@@ -739,7 +739,7 @@ static func _tongue(e: Vector3, root: Vector3, slack: float, t: float, arch := 1
 		var c: Vector3 = Q[k + 1]
 		var z: Vector3 = Q[mini(last, k + 2)]
 		P[i] = b.cubic_interpolate(c, a, z, x)
-		R[i] = lerpf(46.0, 25.0, pow(i / 32.0, 0.7))
+		R[i] = lerpf(46.0, 25.0, pow(i / 32.0, 0.7)) * thick
 		if torn:
 			# (headless: it runs out in a torn end)
 			R[i] *= 1.0 - 0.72 * pow(maxf(0.0, i / 32.0 - 0.80) / 0.20, 1.6) + 0.10 * sin(i * 2.3) * sm(0.8, 0.95, i / 32.0)
@@ -918,14 +918,28 @@ static func _jammed(f, M: Dictionary, t: float, dt: float) -> void:
 	put("him", "jam", k, at, at.z - 330.0)
 	if t > a and t < over:
 		_drip(at, true, dt)
-		# (the eye bare, thrashing, hanging out of him to where one can stand)
+		# (his eye in reach: the tongue comes out over his lip in one bow and lies on the stone, the eye at its end, its lids twitching)
 		var j: Vector2 = f.jam_eye()
-		var e := W(j.x, j.y, 62.0) + Vector3(sin(G["t"] * 5.3) * 17.0 + sin(G["t"] * 8.7) * 8.0, 11.0 * sin(G["t"] * 6.1), 7.0 * sin(G["t"] * 4.2))
+		var tw := sin(G["t"] * 9.0) * exp(-3.0 * fposmod(float(G["t"]), 0.9))
+		var e := W(j.x, j.y, 40.0) + Vector3(9.0 * tw, 5.0 * absf(tw), 0.0)
+		var d := e - at
+		var s := signf(d.x) if absf(d.x) > 30.0 else 1.0
+		var way: Array
+		if M["site"] < 3:
+			way = [at + Vector3(0, 30.0, -20.0), at + Vector3(0, 142.0, 54.0), at + Vector3(d.x * 0.2 - 26.0 * s, 112.0, 118.0), at + Vector3(d.x * 0.45 - 60.0 * s, 22.0, lerpf(150.0, d.z, 0.45)), at + Vector3(d.x * 0.8 - 40.0 * s, 17.0, lerpf(150.0, d.z, 0.85)), e]
+		else:
+			# (from the near corners it goes round the side of him)
+			way = [at + Vector3(0, 30.0, -20.0), at + Vector3(26.0 * s, 146.0, 50.0), at + Vector3(112.0 * s, 118.0, 92.0), at + Vector3(204.0 * s, 32.0, 74.0), at + Vector3(270.0 * s, 16.0, lerpf(60.0, d.z, 0.55)), e]
 		if t < a + 0.35:
-			e = at.lerp(e, sm(0.0, 1.0, (t - a) / 0.35)) + Vector3(0, 90.0 * sin(PI * clampf((t - a) / 0.35, 0.0, 1.0)), 0)
+			# (it is flung out)
+			var out := sm(0.0, 1.0, (t - a) / 0.35)
+			for i in range(1, 6):
+				way[i] = (way[0] as Vector3).lerp(way[i], out) + Vector3(0, 60.0 * sin(PI * out) * i / 5.0, 0)
+			e = way[5]
 		G["eye"] = e
-		_tongue(e, at + Vector3(0, -20.0, -20.0), 0.7 + 0.2 * sin(G["t"] * 7.0), G["t"] * 2.4, 0.3, -44.0)
-		_great(e, e + Vector3((G["hero"].x - e.x / UNIT - 8.5) * 26.0, 0.0, 60.0), "hurt" if f.struck > 0.3 else "", "great", e.z + 8.0)
+		_tongue(e, way[0], 0.0, 0.0, 0.0, -44.0, "tongue", false, way, 0.82)
+		var lids := "half" if fposmod(float(G["t"]), 0.9) < 0.12 else ""
+		_great(e, e + Vector3((G["hero"].x - e.x / UNIT - 8.5) * 26.0, 0.0, 60.0), "hurt" if f.struck > 0.3 else lids, "great", e.z + 8.0)
 
 
 static func _rakes(f, M: Dictionary, t: float, dt: float) -> void:
@@ -1225,41 +1239,41 @@ static func _floats(t: float, a: float, b: float) -> void:
 		put("float%d" % i, "drift", kind, W(p.x, p.y, y), W(p.x, p.y).z if up <= 0.0 else W(8.5, FRONT_V).z + 60.0, false, 1.0, from.x > 8.5)
 
 
-## THE TWO WAVES where the fight has them (the first low, the second as high as a house): each piles up against the stone's far wall, breaks over it and round it, and is
-## gone off its near edge, with what he drank of the swamp in it; what it wetted stays dark two seconds.
+## THE TWO WAVES where the fight has them (tools/eye3d/water.py, group `surge`: 0 to 8 the great one, from a swell to its lip on the ground; 9 to 13 a churning front, lower
+## and lower). The first is such a front and no more. The second comes as one long bow, throws its lip, and breaks on the stone's far part; what is left runs over the paving.
+const FALLS_AT := 1.3
 static func _rolls(f, mid: Vector2) -> void:
-	if G.get("swell") == null or not is_instance_valid(G["swell"]):
-		for n in ["swell", "swell2"]:
-			var W_ = FenWave.Wave.new()
-			G["stands"].add_child(W_)
-			W_.set_meta("mon", true)
-			G[n] = W_
+	if G.get("sheet") == null or not is_instance_valid(G["sheet"]):
 		G["sheet"] = FenWave.Sheet.new()
 		G["low"].get_parent().add_child(G["sheet"])
 		G["sheet"].show_behind_parent = true
 	var was: Array = G.get("wave_was", [-9.0, -9.0])
 	for n in 2:
 		var v: float = f.wave_v(n)
-		var high := (150.0 if n == 0 else 285.0) * sm(-7.0, -4.0, v) * (1.0 - 0.9 * sm(4.5 if n == 0 else 6.5, 15.0, v))
-		G["swell" if n == 0 else "swell2"].tell(mid, v, high, sm(-5.0, -1.0, v), 2.0 + 5.3 * n, G["t"])
-		if float(was[n]) < -0.7 and v >= -0.7:
-			# (it strikes the wall)
-			for i in 5 if n == 1 else 3:
-				splash(W((i + 0.5) * 17.0 / (5 if n == 1 else 3) + randf_range(-0.8, 0.8), -0.6), n == 1)
-			G["tip_v"] = float(G["tip_v"]) + (60.0 if n == 0 else 170.0)
+		if v > -6.9 and v < 14.6:
+			var k := 0
+			if n == 1 and v < FALLS_AT:
+				k = clampi(int((v + 6.6) / (FALLS_AT + 6.6) * 9.0), 0, 8)
+			else:
+				var from := -1.0 if n == 0 else FALLS_AT
+				k = 9 + clampi(int((v - from) / (14.6 - from) * 5.0), 0, 4)
+			# (over the stone it lies on the stone)
+			var y := 24.0 * sm(-1.2, 0.4, v)
+			put("wave%d" % n, "surge", k, W(8.5, v, y), W(8.5, v).z + 30.0)
+		if n == 0 and float(was[n]) < -0.7 and v >= -0.7:
+			for i in 4:
+				splash(W(1.6 + 4.6 * i + randf_range(-0.7, 0.7), -0.7), false, 0.03 * i)
+			G["tip_v"] = float(G["tip_v"]) + 60.0
+		if n == 1 and float(was[n]) < FALLS_AT and v >= FALLS_AT:
+			# (its lip strikes the stone)
+			for i in 4:
+				splash(W(1.4 + 4.7 * i + randf_range(-0.6, 0.6), 1.4 + randf_range(0.0, 0.8), 24.0), true, [0.0, 0.05, 0.02, 0.07][i])
+			for i in 5:
+				splash(W(randf_range(0.5, 16.5), randf_range(1.2, 3.4), 24.0), false, randf() * 0.12)
+			G["tip_v"] = float(G["tip_v"]) + 210.0
 		was[n] = v
-		# WHAT IT CARRIES: planks, spears, a drowned man's shield: they ride in its face and tumble
-		for i in 5 if n == 0 else 9:
-			var x := lerpf(0.5, 16.5, (i + 0.2 + 0.6 * h(i, 41.0 + n)) / (5.0 if n == 0 else 9.0))
-			var ride := 0.42 + 0.34 * sin(float(G["t"]) * (2.0 + h(i, 42.0)) + i * 2.0)
-			if high < 26.0 or v > 13.5:
-				continue
-			var beat := int(float(G["t"]) * (3.0 + 2.0 * h(i, 43.0)) + i) % 2
-			var kind: int = [4, 13, 9, 5, 11, 6, 7, 13, 5][i] + (beat if i in [2, 6] else 0)
-			var z := v - 0.35 - 1.1 * ride
-			put("ride%d_%d" % [n, i], "drift", kind, W(x, z, maxf(4.0, high * lerpf(0.85, 0.42, sm(-0.7, 1.6, v)) * ride)), W(x, v).z + 2.0, false, 1.0, h(i, 44.0) > 0.5)
 	G["wave_was"] = was
-	var v0: float = maxf(f.wave_v(0), f.wave_v(1))
+	var v0: float = f.wave_v(0) if f.wave_v(1) < FALLS_AT else maxf(f.wave_v(0), f.wave_v(1))
 	G["sheet"].tell(mid, v0, 1.0 - sm(15.0, 26.0, v0), 1.0 - sm(26.0, 42.0, v0), 2.0, G["t"], G.get("cuts", PackedVector4Array([Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.ONE])), int(G.get("cut_n", 0)))
 
 
@@ -1274,19 +1288,23 @@ static func burst(at: Vector3, n: int, fast: float, kinds: Array, up := 1.0) -> 
 		G["fly"].append({"p": at + v * 0.03, "v": v, "k": kinds[randi() % kinds.size()], "t": 0.0, "s": randf(), "b": 0})
 
 
-static func splash(at: Vector3, big := true) -> void:
-	G["splash"].append({"at": at, "t": 0.0, "g": "splash" if big else "spray", "id": randi()})
+static func splash(at: Vector3, big := true, late := 0.0) -> void:
+	G["splash"].append({"at": at, "t": -late, "g": "splash" if big else "spray", "id": randi()})
 
 
 static func _splashes(dt: float) -> void:
 	for s in G["splash"]:
 		s["t"] += dt
-		var k := int(s["t"] * (17.0 if s["g"] == "splash" else 19.0))
-		if k < (12 if s["g"] == "splash" else 8):
+		var big: bool = s["g"] == "splash"
+		# (ten moments in seven tenths of a second; of the great ones there are three, and each also the other way round)
+		var k := int(float(s["t"]) / 0.07)
+		if k < 10 and float(s["t"]) >= 0.0:
+			var which := k + (10 * (int(s["id"]) / 2 % 3) if big else 0)
+			var way: bool = int(s["id"]) % 2 == 0
 			# (half of it goes up behind him, half before him)
-			put("sp%d" % s["id"], s["g"], k, s["at"], s["at"].z - (90.0 if s["g"] == "splash" else 34.0), false, 1.0, int(s["id"]) % 2 == 0)
-			put("so%d" % s["id"], s["g"], k, s["at"], s["at"].z + (100.0 if s["g"] == "splash" else 34.0), true, 1.0, int(s["id"]) % 2 == 0)
-	G["splash"] = G["splash"].filter(func(s): return s["t"] < 0.72)
+			put("sp%d" % s["id"], s["g"], which, s["at"], s["at"].z - (90.0 if big else 34.0), false, 1.0, way)
+			put("so%d" % s["id"], s["g"], which, s["at"], s["at"].z + (100.0 if big else 34.0), true, 1.0, way)
+	G["splash"] = G["splash"].filter(func(s): return s["t"] < 0.70)
 
 
 static func _flying(dt: float, f) -> void:
@@ -1415,9 +1433,7 @@ static func _place(f, dt: float, inside: bool) -> void:
 			G[q] = 0.0
 		G["draws"] = Vector4.ZERO
 		G["flood"] = -1e6
-		if is_instance_valid(G.get("swell")):
-			G["swell"].visible = false
-			G["swell2"].visible = false
+		if is_instance_valid(G.get("sheet")):
 			G["wave_was"] = [-9.0, -9.0]
 			G["sheet"].visible = false
 	if dry > 0.0:
@@ -1565,7 +1581,8 @@ static func _arm_shade(c: CanvasItem, M: Dictionary, t: float) -> void:
 	c.draw_colored_polygon(L, Color(SHADE, (0.3 + 0.26 * k + 0.16 * near) * (1.0 - gone)))
 
 
-## The stone under it: slabs that gave way, sunk or tipped to it; and its roots, that spread from it over the paving and grip the joints.
+## THE STONE UNDER IT, once it has landed: three slabs beside it gave way along their own joints: one sunk, one tipped, one stands up; their edges catch the light, and from
+## each a joint or two has opened.
 static func _sinks(c: CanvasItem, f, M: Dictionary, t: float) -> void:
 	var A: Dictionary = Feast.ARM
 	var age := t - float(A["hit"])
@@ -1574,52 +1591,44 @@ static func _sinks(c: CanvasItem, f, M: Dictionary, t: float) -> void:
 		return
 	var way := Vector2.from_angle(float(M["way"]))
 	var a := way.orthogonal()
-	var k0 := sm(0.0, 0.12, age) * (1.0 - gone)
-	for i in 26:
-		var s := (i + 0.5) / 26.0
-		for e in [-1.0, 0.0, 1.0]:
-			var r1 := h(i * 3.7 + e, float(M["way"]) * 9.0)
-			if e != 0.0 and r1 > 0.72:
-				continue
-			var p: Vector2 = (M["root"] as Vector2) + way * float(A["long"]) * s - a * (Feast.bend(M, s) + e * lerpf(1.62, 0.6, s) * (0.86 + 0.3 * r1))
-			p = Vector2(roundf((p.x + p.y) / 0.88) , roundf((p.y - p.x) / 0.88)) * 0.44
-			p = Vector2(p.x - p.y, p.x + p.y)
-			if p.x < 0.4 or p.x > 16.6 or p.y < 0.4 or p.y > 10.6 or not f.holds_stone(p, 0.1):
-				continue
-			var o := uv(p.x, p.y)
-			var x := Vector2(18.4, 0.0)
-			var y := Vector2(0.0, 9.2)
-			var low := Vector2(0, (6.0 + 6.0 * r1) * k0)
-			var tip := Vector2(0, (r1 - 0.5) * 19.0 * k0)
-			c.draw_colored_polygon(PackedVector2Array([o - x, o - y, o + x, o + y]), Color("#100e20"))
-			var tone := (0.62 + 0.26 * r1) * (1.0 - 0.25 * k0)
-			c.draw_colored_polygon(PackedVector2Array([o - x * 0.93 + low - tip, o - y * 0.9 + low, o + x * 0.93 + low + tip, o + y * 0.93 + low * 0.6]), SETT * Color(tone, tone, tone, 1.0))
-			c.draw_line(o - x * 0.93 + low - tip, o - y * 0.9 + low, Color("#8d8b97") * Color(tone, tone, tone, 1.0), 1.0)
-	if M.has("turn"):
-		return
-	var g := sm(0.1, 0.75, age) * (1.0 - sm(0.0, 0.5, gone))
-	for i in 22:
-		var s := 0.1 + 0.78 * (i + h(i, 4.0)) / 22.0
-		var e := 1.0 if i & 1 else -1.0
-		var p: Vector2 = (M["root"] as Vector2) + way * float(A["long"]) * s - a * (Feast.bend(M, s) + e * lerpf(1.05, 0.2, s))
-		var d := -a * e + way * (h(i, 5.0) - 0.5) * 1.3
-		var n := 5
-		var long := (1.1 + 1.6 * h(i, 6.0)) * g * lerpf(1.0, 0.6, s)
-		var w := lerpf(8.0, 4.0, s)
-		var was := p
-		for q in n:
-			# (along the joints: now one way, now the other)
-			var turn := Vector2(1, 1) if (q + i) & 1 else Vector2(1, -1)
-			var to := was + (d.normalized() * 0.62 + turn * signf(turn.dot(d) + 0.01) * 0.52) * long / n
-			if to.x < 0.05 or to.x > 16.95 or to.y < 0.05 or to.y > 10.95 or not f.holds_stone(to, 0.0):
-				break
-			var u := uv(was.x, was.y)
-			var v := uv(to.x, to.y)
-			var wide := w * (1.0 - (q + 0.4) / float(n))
-			c.draw_line(u + Vector2(0, 2), v + Vector2(0, 2), Color("#0d0b1b"), wide + 1.0)
-			c.draw_line(u, v, Color("#443638") if h(i, 7.0) > 0.4 else Color("#323036"), wide)
-			c.draw_line(u - Vector2(0, wide * 0.4), v - Vector2(0, wide * 0.3), Color("#7d7455"), 1.0)
-			was = to
+	var k := sm(0.0, 0.10, age) * (1.0 - gone)
+	var seed_ := float(M["way"]) * 9.0 + (M["root"] as Vector2).x
+	for i in 3:
+		var s: float = [0.36, 0.55, 0.74][i] + 0.05 * (h(i, seed_) - 0.5)
+		var e := (1.0 if i != 1 else -1.0) * (1.0 if h(5.0, seed_) > 0.5 else -1.0)
+		var p: Vector2 = (M["root"] as Vector2) + way * float(A["long"]) * s - a * (Feast.bend(M, s) + e * lerpf(1.55, 1.0, s))
+		# (on the paving's own joints)
+		p = Vector2(roundf((p.x + p.y) / 0.88), roundf((p.y - p.x) / 0.88)) * 0.44
+		p = Vector2(p.x - p.y, p.x + p.y)
+		if p.x < 1.1 or p.x > 15.9 or p.y < 1.1 or p.y > 9.9 or not f.holds_stone(p, 0.8):
+			continue
+		var o := uv(p.x, p.y)
+		var x := Vector2(37.0, 0.0)
+		var y := Vector2(0.0, 18.4)
+		# (its joints open first: thin, along the joints, one side lit)
+		for q in 2:
+			var from := o + (x if q == 0 else -x) + Vector2(0, 1)
+			var to := from
+			for z in 1 + int(h(i, 9.0 + q) * 2.0):
+				var step := Vector2(18.4 * (1.0 if q == 0 else -1.0), 9.2 * (1.0 if (z + i + q) % 2 == 0 else -1.0))
+				to = from + step * k
+				c.draw_line(from, to, Color("#17142a"), 2.0)
+				c.draw_line(from + Vector2(0, 1.6), to + Vector2(0, 1.6), Color("#7c7a90"), 1.0)
+				from = to
+		c.draw_colored_polygon(PackedVector2Array([o - x, o - y, o + x, o + y]), Color("#14112a"))
+		var low := Vector2(0, [11.0, 3.0, -2.0][i] * k)
+		var tip := Vector2(0, [0.0, 9.0, -10.0][i] * k)
+		var top := PackedVector2Array([o - x * 0.97 + low - tip, o - y * 0.95 + low - tip * 0.3, o + x * 0.97 + low + tip, o + y * 0.95 + low + tip * 0.3])
+		var th := Vector2(0, 8.0)
+		c.draw_colored_polygon(PackedVector2Array([top[0], top[3], top[3] + th, top[0] + th]), Color("#33325a"))
+		c.draw_colored_polygon(PackedVector2Array([top[3], top[2], top[2] + th, top[3] + th]), Color("#25233f"))
+		var tone: float = [0.80, 0.94, 1.06][i]
+		c.draw_colored_polygon(top, SETT * Color(tone, tone, tone, 1.0))
+		# (four setts to a slab)
+		c.draw_line((top[0] + top[1]) * 0.5, (top[2] + top[3]) * 0.5, Color("#33325a"), 1.0)
+		c.draw_line((top[1] + top[2]) * 0.5, (top[3] + top[0]) * 0.5, Color("#33325a"), 1.0)
+		c.draw_line(top[0], top[1], Color("#a09eac"), 2.0)
+		c.draw_line(top[1], top[2], Color("#7c7a90"), 1.0)
 
 
 ## The paving over him: setts that hop, his light up through the joints, blocks of it tilting; more and higher as he comes.
@@ -1916,10 +1925,10 @@ static func _tells(m: ShaderMaterial, b) -> void:
 	var x: float = b.clench_x()
 	var warn: float = clampf(b.clench / float(B.CLENCH["warn"]), 0.0, 1.0) if b.clench >= 0.0 and x == INF else 0.0
 	m.set_shader_parameter("clench", Vector4(x if x != INF else 0.0, 1.0 if x != INF else 0.0, b.clench_side, warn * (0.7 + 0.3 * sin(b.clench * 40.0))))
-	if won and G.has("burst"):
-		var s: float = maxf(0.0, float(G["end"]) - BURSTS)
-		var at: Vector3 = (G["burst"] as Vector3) / (UNIT / B.TILE)
-		m.set_shader_parameter("spilt", Vector4(at.x, at.z, 330.0 * (1.0 - pow(1.0 - minf(1.0, s / 0.85), 2.4)), 1.0 - 0.3 * s))
+	if won:
+		# (across, toward us: where it falls; how far it has run; how high it stands)
+		var at: Vector3 = _last_at() / (UNIT / B.TILE)
+		m.set_shader_parameter("spilt", Vector4(at.x, at.z, 760.0 * sm(TEARS + 0.16, 1.7, float(G["end"])), tide()))
 	else:
 		m.set_shader_parameter("spilt", Vector4.ZERO)
 
@@ -1957,18 +1966,6 @@ static func _belly_air(c: CanvasItem) -> void:
 		return
 	c.material = Anew.material()
 	Inside.air({"c": c}, G["S"], G["f"])
-	var e: float = G["end"]
-	if e >= 0.06 and e < BURSTS + 0.1:
-		# (shafts of it, thin, out of the tear)
-		var o := near_at()
-		var k := sm(0.06, 0.24, e) * (1.0 - sm(BURSTS - 0.05, BURSTS + 0.1, e))
-		for i in 9:
-			var a := (i - 4) * 0.32 + (0.12 if i & 1 else -0.06)
-			for q in [1.0, -1.0]:
-				var d := Vector2(sin(a) * 0.9, q * cos(a))
-				var l := (120.0 + 130.0 * h(i, q)) * k
-				var n := d.orthogonal() * (3.0 + 7.0 * h(i, q + 4.0))
-				c.draw_colored_polygon(PackedVector2Array([o + d * 34.0 - n * 0.3, o + d * (34.0 + l) - n, o + d * (34.0 + l * 0.93) + n, o + d * 34.0 + n * 0.3]), Color(1.0, 0.88, 0.5, 0.2 * k))
 
 
 static func _black(f) -> float:
@@ -1978,12 +1975,12 @@ static func _black(f) -> float:
 	if f.mode == "belly":
 		return 1.0 - sm(0.25, 0.9, f.ph_t)
 	if f.mode == "won":
-		return sm(OUT - 0.4, OUT - 0.1, float(G["end"])) * (1.0 - sm(OUT, OUT + 0.5, float(G["end"])))
+		return sm(OUT - 0.55, OUT - 0.1, float(G["end"])) * (1.0 - sm(OUT + 0.05, OUT + 0.4, float(G["end"])))
 	return 0.0
 
 
 static func _dark(c: CanvasItem) -> void:
-	c.draw_rect(Rect2(G["mid"] - Vector2(3000, 2200), Vector2(6000, 4400)), Color(Color("#ffe9a8") if G["f"].mode == "won" else Color(0.02, 0.01, 0.03), float(c.get_meta("k", 0.0))))
+	c.draw_rect(Rect2(G["mid"] - Vector2(3000, 2200), Vector2(6000, 4400)), Color(0.02, 0.01, 0.03, float(c.get_meta("k", 0.0))))
 
 
 static func end(_m, _S: Vector2, _f, _was: String, _hero) -> void:
@@ -1996,9 +1993,10 @@ static func end(_m, _S: Vector2, _f, _was: String, _hero) -> void:
 
 ## HIS END. Within: the eye swells and bursts, the light of it over everything. Without: he hangs open before the island, what is left of his tongue falls, and
 ## he runs down into the water like wax; the light under it goes out; and the stone he held under comes up again, but for what he bit off.
-const TEARS := 0.3
-const BURSTS := 0.76
-const OUT := 1.85
+## (the wound from end to end; what is in it falls; it floods his stomach; it is dark)
+const TEARS := 0.36
+const BURSTS := 0.80
+const OUT := 2.5
 static func ending(dt: float, hero) -> void:
 	var f = G["f"]
 	if f == null:
@@ -2009,7 +2007,7 @@ static func ending(dt: float, hero) -> void:
 	for q in G.get("says", []):
 		if was < float(q[0]) and e >= float(q[0]) and is_instance_valid(G["sfx"]):
 			G["sfx"].play(q[1], 0.0)
-	if e < OUT + 0.4:
+	if e < OUT + 0.9:
 		hero._invuln = maxf(hero._invuln, 0.3)
 	# (nothing stands before it: what flew is gone, and what the hero says of it is seen after)
 	var said = G["boss"].mgr.main.get("_speech") if is_instance_valid(G["boss"]) else null
@@ -2018,16 +2016,23 @@ static func ending(dt: float, hero) -> void:
 	if e < TEARS:
 		G["fly"] = []
 	_clear(e < BURSTS and not Inside.now.is_empty())
-	if was < BURSTS and e >= BURSTS and not Inside.now.is_empty():
-		var at := _last_at()
-		burst(at, 26, 420.0, [1, 1, 3, 1], 0.9)
-		hero.kick(20.0)
-		G["burst"] = at
+	if was < TEARS and e >= TEARS and not Inside.now.is_empty():
+		hero.kick(9.0)
+	if not Inside.now.is_empty():
+		# (it takes the hero off their feet)
+		hero.ride_lift = maxf(0.0, tide() - 8.0) * 0.8
 	if e >= OUT and not Inside.now.is_empty():
 		_out_of_him()
 		hero.ride_lift = 0.0
-		hero.world = F.stone_to_world(G["S"], f.isle["u"], f.isle["v"])
 		hero.kick(12.0)
+	if e >= OUT and e < OUT + 0.62 and not f.isle.is_empty():
+		# (his mouth throws the hero out onto what is left of the stone)
+		var x := clampf((e - OUT) / 0.6, 0.0, 1.0)
+		var there := Vector2(f.isle["u"], FRONT_V + 1.0).lerp(Vector2(f.isle["u"], f.isle["v"]), x)
+		hero.world = F.stone_to_world(G["S"], there.x, there.y)
+		hero.ride_lift = (70.0 * (1.0 - x) + 4.0 * 60.0 * x * (1.0 - x)) if x < 1.0 else 0.0
+	elif was < OUT + 0.62 and e >= OUT + 0.62:
+		hero.ride_lift = 0.0
 	G["hero"] = F.world_to_stone(G["S"], hero.world.x, hero.world.y)
 	if e > OUT + 4.1 and not f.isle.is_empty():
 		f.isle["up"] = sm(OUT + 4.1, OUT + 5.6, e)
@@ -2079,23 +2084,22 @@ static func near_at() -> Vector2:
 	return G["mid"] + on(_last_at())
 
 
+## How high what was in his eye stands in him now, his own measure.
+static func tide() -> float:
+	return 74.0 * sm(1.0, OUT, float(G["end"]))
+
+
 static func _bursts(_f) -> void:
 	var e: float = G["end"]
 	var K := UNIT / B.TILE
 	var root := (Inside.GULLET + Vector3(0, 0, -16)) * K
 	var at := _last_at()
-	if e < BURSTS:
-		# (its slit tears open from end to end; light stands in it, and nothing moves; then the skin of it peels back in broad flaps)
-		_tongue(at + Vector3(0, 6, -30), root, 0.5, 0.0, 1.0, -300.0)
-		put("great", "peel", mini(2, int(e / 0.06)) if e < TEARS else 3 + mini(5, int((e - TEARS) / (BURSTS - TEARS) * 6.0)), at, 2000.0)
-	else:
-		# (it is jelly and water: one great torn skin of it, strings, and it runs out over all of his floor; what is left of the tongue whips about, headless)
-		var s := e - BURSTS
-		var o: Vector3 = G.get("burst", at)
-		if s < 0.85:
-			put("jelly", "jelly", int(s * 12.5), Vector3(o.x, B.ground(Vector2(o.x, o.z) / K) * K + 26.0, o.z), 1990.0, false, 0.93)
-		var tip: Vector3 = (G.get("burst", at) as Vector3).lerp(root + Vector3(90.0, 60.0, 120.0), sm(0.0, 0.5, s)) + Vector3(sin(s * 26.0) * 90.0, 60.0 * cos(s * 21.0), 0.0) * exp(-s * 1.2)
-		_tongue(tip, root, 1.1, G["t"])
+	# (ONE WOUND: the slit tears on down through the white; then one heavy fall out of it; the ball sinks in, the lids come down over it; it hangs there, empty)
+	var k := int(e / TEARS * 3.0) if e < TEARS else (3 + int((e - TEARS) / (BURSTS - TEARS) * 4.0) if e < BURSTS else 7 + int((e - BURSTS) / 0.16))
+	var low := 34.0 * sm(BURSTS, BURSTS + 0.6, e)
+	at.y = maxf(at.y - low, tide() * K + 20.0)
+	_tongue(at + Vector3(0, 6, -30), root, 0.5 - 0.3 * sm(BURSTS, BURSTS + 0.5, e), 0.0, 1.0, -300.0)
+	put("great", "peel", mini(11, k), at, 2000.0)
 
 
 static func _melts(f, dt: float) -> void:
@@ -2108,30 +2112,19 @@ static func _melts(f, dt: float) -> void:
 	else:
 		put("him", "melt", int((e - 0.9) / 3.1 * 16.0), at)
 	_drip(at, e < 2.6, dt * 2.0)
-	if e < 4.0:
-		# HIS TONGUE FALLS: it rears once, headless, comes over and down across the edge of what is left of the stone, lies there with all its weight, and slides off
-		var root := at + Vector3(0, -40.0, 4.0)
+	if e < 3.9:
+		# HIS TONGUE IS DEAD: it hangs out over his lip and lies in a loose bend on the water and over the island's edge, flat, the empty eye at its end; as he melts it slides off
+		var root := at + Vector3(0, 20.0, 4.0)
 		var edge := W(f.isle["u"], float(f.isle["v"]) - float(f.isle["rv"]))
-		var k := pow(sm(0.45, 1.0, e), 2.0)
-		var age := maxf(0.0, e - 1.0)
-		var slides := sm(1.5, 2.9, age)
-		# (rearing: up over him; lying: over his lip, down, across the edge, along the stone, and its end off to the side)
-		var sway := sin(e * 9.0) * 40.0
-		var U_ := [root, root + Vector3(-34.0, 110.0, 24.0), root + Vector3(-40.0 + sway * 0.5, 205.0, 42.0), root + Vector3(sway, 290.0, 60.0), root + Vector3(sway * 1.6 + 30.0, 356.0, 84.0), root + Vector3(sway * 2.0 + 74.0, 372.0, 116.0)]
-		var L_ := [root, at + Vector3(-6.0, 118.0, 74.0), at + Vector3(6.0, 78.0, 150.0), edge + Vector3(16.0, 34.0, -16.0), edge + Vector3(38.0, 16.0, 62.0), edge + Vector3(104.0, 11.0, 112.0)]
-		var way: Array = []
-		for i in 6:
-			var kk := clampf(k * 1.5 - 0.5 * i / 5.0, 0.0, 1.0)
-			var p: Vector3 = (U_[i] as Vector3).lerp(L_[i], kk)
-			p.y += 40.0 * sin(PI * kk) * i / 5.0
-			if i > 1:
-				p.y += 12.0 * absf(sin(age * 13.0)) * exp(-age * 6.0) * float(e > 1.0)
-				p += Vector3(0.0, -230.0 * lerpf(0.5, 1.0, i / 5.0), -330.0 * pow(i / 5.0, 1.5)) * slides
-			# (and with all of him it goes down)
-			p.y -= 330.0 * sm(0.55, 1.0, slides) if i < 2 else 160.0 * sm(0.7, 1.0, slides)
-			way.append(p)
-		if G.get("fell", 0.0) < 1.0 and e >= 1.0:
-			G["fell"] = 1.0
-			G["tip_v"] = float(G["tip_v"]) + 130.0
-			burst(L_[4] + Vector3(0, 6, 0), 12, 190.0, [0, 1, 3])
-		_tongue(way[5], root, 0.0, 0.0, 0.0, 26.0, "tongue", true, way)
+		var slides := sm(1.5, 3.4, e)
+		var limp := 3.0 * sin(e * 7.0) * exp(-e * 2.0)
+		var way: Array = [root, at + Vector3(-4.0, 128.0, 66.0), at + Vector3(-52.0, 34.0, 142.0), at + Vector3(-92.0, -14.0, 200.0), Vector3(at.x + 74.0, -12.0, edge.z - 48.0), edge + Vector3(22.0, 13.0 + limp, 22.0), edge + Vector3(122.0, 11.0, 70.0)]
+		for i in 7:
+			var p: Vector3 = way[i]
+			p += Vector3(-70.0 * pow(i / 6.0, 1.5), 0.0, -250.0 * pow(i / 6.0, 1.3)) * slides
+			p.y -= 330.0 * sm(0.45, 1.0, slides) if i < 2 else 120.0 * sm(0.55, 1.0, slides - 0.06 * (6 - i))
+			way[i] = p
+		_tongue(way[6], root, 0.0, 0.0, 0.0, 26.0, "tongue", false, way, 0.80)
+		var eye_: Vector3 = way[6] + Vector3(34.0, 16.0, 10.0)
+		if eye_.y > SEA - 40.0:
+			put("great", "peel", 11, eye_, eye_.z + 60.0)

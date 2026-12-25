@@ -19,13 +19,13 @@ uniform vec4 slap;
 uniform vec4 hides[3];
 uniform float beat = 0.0;
 uniform vec4 clench;   // where its ring is (across), how hard, from which side it came, how near it is (before it runs)
-uniform vec4 spilt;    // what his eye spills: where (across, toward us), how far it has run, how thick still
+uniform vec4 spilt;    // what was in his eye: where it falls (across, toward us), how far it has run, how high it stands
 varying vec2 at;
-const vec2 SIZE = vec2(1720.0, 1000.0);
-const vec2 MID = vec2(860.0, 524.0);
+const vec2 SIZE = vec2(1880.0, 1160.0);
+const vec2 MID = vec2(940.0, 600.0);
 const float C30 = 0.8660254;
 const vec3 BILE[7] = vec3[](vec3(0.047, 0.040, 0.078), vec3(0.094, 0.082, 0.118), vec3(0.150, 0.140, 0.157), vec3(0.231, 0.243, 0.208), vec3(0.337, 0.376, 0.275), vec3(0.478, 0.505, 0.353), vec3(0.72, 0.72, 0.52));
-const vec3 JELLY[7] = vec3[](vec3(0.102, 0.075, 0.188), vec3(0.220, 0.157, 0.271), vec3(0.380, 0.286, 0.373), vec3(0.592, 0.447, 0.400), vec3(0.796, 0.631, 0.424), vec3(0.941, 0.831, 0.604), vec3(1.0, 0.973, 0.878));
+const vec3 AMBER[7] = vec3[](vec3(0.243, 0.071, 0.102), vec3(0.384, 0.110, 0.094), vec3(0.549, 0.180, 0.086), vec3(0.706, 0.282, 0.086), vec3(0.831, 0.408, 0.102), vec3(0.980, 0.706, 0.306), vec3(1.0, 0.922, 0.690));
 
 float gn(vec2 p) { return texture(grain, (floor(p) + smoothstep(0.0, 1.0, fract(p)) + 0.5) / 64.0).r; }
 float high(vec2 p) { return texture(land, ((p + vec2(380.0, 268.0)) / 4.0 + 0.5) / vec2(190.0, 134.0)).r * 63.75 - 20.0; }
@@ -89,10 +89,17 @@ void fragment() {
 		// (the wall it starts from goes dark and swells before it runs; the ring's own edge is lit)
 		if (clench.w > 0.0) { float near = clamp(1.0 - abs(x - clench.z * 372.0) / (90.0 + 130.0 * clench.w), 0.0, 1.0); c = mix(c, c * vec3(1.7, 0.62, 0.72) + vec3(0.10, 0.0, 0.02), floor(near * clench.w * 4.0 + 0.5) / 4.0); }
 		if (ring > 0.2) { float e = (x0 - clench.x) * clench.z; float d = e < 0.0 ? 1.0 + 0.55 * floor(ring * 4.0) / 4.0 : 1.0 - 0.62 * floor(ring * 4.0 + 0.5) / 4.0; c *= d; if (e < -4.0 && e > -13.0 && gn(q * 0.05) > 0.42) c = c * 1.35 + vec3(0.10, 0.03, 0.045); }
-		if (spilt.z > 0.0 && y < 40.0) {
+		if (spilt.z > 0.0) {
+			// THE AMBER: one tide, that runs out from where it falls and rises: thick, slow long lights on it, its edge one heavy lit roll
 			vec2 d = vec2(x, z) - spilt.xy; float a = atan(d.y, d.x);
-			float r = spilt.z * (0.72 + 0.5 * gn(vec2(a * 3.2 + 9.0, 3.0)) + 0.2 * gn(vec2(a * 9.0, 7.0))) - length(d) - max(0.0, y - 4.0) * 2.4;
-			if (r > 0.0) { float s = gn(vec2(x * 0.09, z * 0.2) - d * spilt.w * 0.02); int k = r < 2.5 ? 6 : r < 7.0 ? 5 : s > 0.68 ? 5 : s > 0.45 ? 4 : s > 0.28 ? 3 : 2; c = mix(c, JELLY[max(1, k - (r < 7.0 ? 0 : 1))], (r < 2.5 ? 0.85 : r < 7.0 ? 0.55 : k > 4 ? 0.5 : 0.34) * clamp(spilt.w * 1.6, 0.0, 1.0)); }
+			float r = spilt.z * (0.86 + 0.20 * gn(vec2(a * 1.6 + 9.0, 3.0)) + 0.06 * gn(vec2(a * 5.0, 7.0))) - length(d);
+			float A = spilt.w - 6.0 + 9.0 * smoothstep(0.0, 26.0, r) + 1.2 * sin(x * 0.045 + t * 1.1) * cos(z * 0.06 - t * 0.7);
+			float dep = min(A - y, r * 0.35);
+			if (dep > 0.0) {
+				float s = gn(vec2(x * 0.022 + t * 0.10, z * 0.075)) + 0.30 * gn(vec2(x * 0.07 - t * 0.16, z * 0.20 + 7.0));
+				int k = dep < 0.9 ? 1 : dep < 3.0 ? 5 : dep < 4.2 ? 6 : dep < 6.5 ? 4 : s > 0.92 ? 5 : s > 0.74 ? 4 : s > 0.50 ? 3 : 2;
+				c = mix(c, AMBER[k], dep < 0.9 ? 0.7 : 0.93);
+			}
 		}
 	}
 	COLOR = vec4(c, 1.0);

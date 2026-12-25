@@ -59,11 +59,11 @@ static func fetch(group: String, G: Dictionary) -> Dictionary:
 	# (a painted group, act1/eye_painted.gdshader: beside each sheet what its light needs, half as wide and high)
 	if G.has("lays"):
 		h["lays"] = []
-	h["job"] = WorkerThreadPool.add_task(_read.bind(h, str(G.get("dir", DIR)) + str(G["file"]), G["sheets"], G.get("lays", [])))
+	h["job"] = WorkerThreadPool.add_task(_read.bind(h, str(G.get("dir", DIR)) + str(G["file"]), G["sheets"], G.get("lays", []), FileAccess.COMPRESSION_BROTLI if G.has("br") else FileAccess.COMPRESSION_ZSTD))
 	return h
 
 
-static func _read(h: Dictionary, path: String, sheets: Array, lays: Array) -> void:
+static func _read(h: Dictionary, path: String, sheets: Array, lays: Array, how := FileAccess.COMPRESSION_ZSTD) -> void:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		push_error("no pictures of his: " + path)
@@ -73,12 +73,12 @@ static func _read(h: Dictionary, path: String, sheets: Array, lays: Array) -> vo
 	for s in sheets:
 		f.seek(int(s[0]))
 		raw.append(Image.create_from_data(int(s[2]), int(s[3]), false, Image.FORMAT_R8,
-			f.get_buffer(int(s[1])).decompress(int(s[2]) * int(s[3]), FileAccess.COMPRESSION_ZSTD)))
+			f.get_buffer(int(s[1])).decompress(int(s[2]) * int(s[3]), how)))
 	var beside: Array = []
 	for s in lays:
 		f.seek(int(s[0]))
 		beside.append(Image.create_from_data(int(s[2]), int(s[3]), false, Image.FORMAT_R8,
-			f.get_buffer(int(s[1])).decompress(int(s[2]) * int(s[3]), FileAccess.COMPRESSION_ZSTD)))
+			f.get_buffer(int(s[1])).decompress(int(s[2]) * int(s[3]), how)))
 	h["beside"] = beside
 	h["inks"] = inks
 	h["raw"] = raw

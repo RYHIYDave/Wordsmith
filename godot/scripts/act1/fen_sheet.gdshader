@@ -30,11 +30,11 @@ void fragment() {
 	// (the streams it runs off in)
 	float lane = vn(x * 0.055 + z * 0.012 + seed, 22.0) * 0.7 + vn(x * 0.16 + z * 0.02, 23.0) * 0.3;
 	bool here = lane < thick * 1.25 - 0.12;
+	// (a film of water one sees the joints through, and foam on it: a torn thick edge, then lace that thins out and goes)
+	float q1 = vn(x * 0.030 + 2.0 * vn(z * 0.05, 31.0) + seed, 30.0 + floor(z / 12.0)), q2 = vn(x * 0.075 + 1.6 * vn(z * 0.09 + 4.0, 33.0), 40.0 + floor(z / 7.0));
+	float web = min(abs(q1 - 0.5), abs(q2 - 0.5) * 1.3), age = smoothstep(10.0, 300.0, back);
 	if (!here) { if (wet <= 0.0) discard; COLOR = vec4(0.094, 0.082, 0.184, 0.50 * wet); }
-	else if (back < 34.0 && hh(vec2(floor(x / 4.0), floor(z / 5.0) + floor(t * 8.0))) > 0.40 + 0.017 * back) COLOR = vec4(hh(vec2(floor(x / 4.0), floor(z / 5.0) + 3.0)) > 0.6 ? vec3(0.871, 0.878, 0.769) : vec3(0.533, 0.604, 0.557), 1.0);
-	else {
-		float s = vn(x * 0.011 + 0.7 * vn(z * 0.02, 24.0) + seed, 25.0 + floor((z - front) / 16.0));
-		bool streak = s > 0.70 && fract((z - front) / 16.0) < 0.22;
-		COLOR = streak ? vec4(0.533, 0.604, 0.557, 0.9) : vec4(0.165, 0.165, 0.298, 0.80);
-	}
+	else if (back < 26.0 && q2 > 0.16 + back * 0.018) COLOR = vec4(q1 > 0.55 ? vec3(0.816, 0.839, 0.753) : vec3(0.588, 0.651, 0.612), 1.0);
+	else if (web < 0.085 * (1.0 - age) * thick) COLOR = vec4(web < 0.035 * (1.0 - age) ? vec3(0.698, 0.745, 0.675) : vec3(0.486, 0.557, 0.557), 0.95);
+	else COLOR = vec4(0.150, 0.235, 0.290, 0.52);
 }

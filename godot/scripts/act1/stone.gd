@@ -148,13 +148,14 @@ func _feast(dt: float) -> void:
 	var to := Vector2.ZERO
 	var fast := 2.6
 	if not Inside.now.is_empty():
-		zoom = SCREEN.y / 424.0
-		lean = mid + Vector2(0, -48.0) - o
+		# (inside him there is no outside: his flesh goes on to every edge of the picture)
+		zoom = SCREEN.y / 366.0
+		lean = mid + Vector2(0, -44.0) - o
 		# (his eye's end: near enough to be seen)
 		var near := FeastShow.near()
 		if near > 0.0:
-			zoom = lerpf(zoom, 1.75, near)
-			lean = (mid + Vector2(0, -48.0)).lerp(FeastShow.near_at() + Vector2(0, -8.0), near) - o
+			zoom = lerpf(zoom, 1.45, near)
+			lean = (mid + Vector2(0, -44.0)).lerp(FeastShow.near_at() + Vector2(0, -8.0), near) - o
 		cam.zoom = Vector2(zoom, zoom)
 		RenderingServer.set_default_clear_color(Color("#0b0610"))
 		cam.offset += lean + Vector2(0, roundf(Giant.tip) * 2.0)
@@ -173,8 +174,10 @@ func _feast(dt: float) -> void:
 				pull = 0.12
 				fast = 5.0
 			elif k == "drink":
-				at = Vector2(0, -232.0)
-				want = 0.63
+				# (when he is gone and the waves come, a little nearer)
+				var comes: bool = float(f2.mv.get("t", 0.0)) > float(Feast.DRINK["back"]) - 0.4
+				at = Vector2(0, -232.0 if not comes else -196.0)
+				want = 0.63 if not comes else 0.70
 				pull = 0.1
 			elif k == "rake":
 				at = Vector2(110.0 * f2.side, -84.0)

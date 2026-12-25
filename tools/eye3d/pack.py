@@ -2,17 +2,23 @@
 # A PAINTED group (his body: its light comes from his eye, in the game): `sheets` of one byte a dot (ink.py's numbers), `lays` half as wide and high, three under each other: which
 # way it looks, how far off, how open to his eye; `ink` the first of its rows in inks.bin, `n` how many inks. A picture: [sheet, x, y, w, h, its corner
 # from its place, lift, sway]. A PLAIN group: 255 colours of its own and a byte a dot, as tools/bake_eye_feast.ts makes them.
-import sys,os,json,numpy as np,zstandard; from ink import *; import ink, shots
+import sys,os,json,numpy as np,zstandard,brotli; from ink import *; import ink, shots
 STONE=[1,2,4,5,6,7,20,12,13,21,22,23,26,27]; LIMB=[16,1,17,18,19,9,5,2]; WATER=[28]; TABLES=[('head',HEAD),('stone',STONE),('limb',LIMB)]
 SEAPX=24*C30*1.202
 Z=zstandard.ZstdCompressor(level=19,compression_params=zstandard.ZstdCompressionParameters.from_level(19,window_log=23)); z_=lambda a: Z.compress(np.ascontiguousarray(a).tobytes())
-def rowsof(S,n): return STONE if S.get('rows') or S.get('mast') or 'part' in S else HEAD
+br=lambda a: brotli.compress(np.ascontiguousarray(a).tobytes(),quality=11,lgwin=24)          # (a tenth smaller; `br` in the manifest)
+def calm(l):
+    """(which way it looks and how open it lies, without single dots of their own)"""
+    q=l.copy(); q[0]=np.where(l[0]>0,ni.median_filter(l[0]//16,3)*16+ni.median_filter(l[0]%16,3),0); q[2]=ni.median_filter(l[2],3); q[1]=np.where(ni.minimum_filter(l[1],3)>0,ni.median_filter(l[1],3),l[1]); return q
+def rowsof(S,n): return STONE if S.get('rows') or S.get('mast') or S.get('slab') or 'part' in S else HEAD
 def cut(z,low): yy=np.arange(z['id'].shape[0])[:,None]; U=-(z['box'][1]+yy+.5)/DPU; z['al']=z['al']&(U*C30-.5*z['dep']>low); return z
 def one(raw,n,S):
     z=cut(dict(np.load(f'{raw}/{n}.npz')),S.get('low',-.25)); r=rowsof(S,n)
     for k in (15,8): ink.MERGE.pop(k,0)
     if r is STONE: ink.MERGE.update({15:5,8:7})
     if 'melts' in S: goo(z,n)
+    if 'tilt' in S:                 # (moss on the half that is under last; the other bare)
+        H,W=z['id'].shape; g=ni.gaussian_filter(np.random.default_rng(9).normal(size=(H,W)),(7,5)); g/=g.std(); xx=np.arange(W)[None]+z['box'][0]; up=xx<-10+.0*g; i=z['id']; z['id']=np.where((i==2)&~up,1,np.where((i==1)&up&(g>.45),2,i))
     k,q=paint(z,r)
     yy=np.arange(k.shape[0])[:,None]; U=-(z['box'][1]+yy+.5)/DPU; y=.5*U+C30*np.where(z['al'],z['dep'],np.nan); part=S.get('part',-1.1 if S.get('split') else None)
     if part is None: L=[k,np.zeros_like(k)]
@@ -42,10 +48,10 @@ def painted(man,out,raw,g):
     for s in S:
         k=np.zeros((s['h'],s['w']),np.uint8); l=np.zeros((3,s['h']//2,s['w']//2),np.uint8)
         for i,x,y in s['it']: a=pics[i]; h,w=a['k'].shape; k[y:y+h,x:x+w]=a['k']; l[:,y//2:y//2+h//2,x//2:x//2+w//2]=a['lay']
-        for a,L in ((k,sh),(l.reshape(-1,l.shape[2]),ly)): b=z_(a); parts.append(b); L.append([at,len(b),a.shape[1],a.shape[0]]); at+=len(b); held+=a.nbytes
+        for a,L in ((k,sh),(calm(l).reshape(-1,l.shape[2]),ly)): b=br(a); parts.append(b); L.append([at,len(b),a.shape[1],a.shape[0]]); at+=len(b); held+=a.nbytes
     open(f'{out}/{g}.bin','wb').write(b''.join(parts)); e=lambda c,l,s: [0,0,0,1,1,0,0,0,0] if c is None else c['at']+[c['ox'],int(round(c['oy']+SEAPX)),round(float(l),1),round(float(s),4)]; r=rowsof(shots.SHOTS[names[0]],names[0]); 
     for g1 in gs:
-        fps,Q=shots.GROUPS[g1]; m=dict(file=f'{g}.bin',sheets=sh,lays=ly,pics=[e(P[n][0],l,s) for n,l,s in Q],fps=fps,ink=0 if r is HEAD else 14,n=len(r)*9)
+        fps,Q=shots.GROUPS[g1]; m=dict(file=f'{g}.bin',br=1,sheets=sh,lays=ly,pics=[e(P[n][0],l,s) for n,l,s in Q],fps=fps,ink=0 if r is HEAD else 14,n=len(r)*9)
         if any(P[n][1] for n,_,_ in Q): m['over']=[e(P[n][1],l,s) for n,l,s in Q]
         man['groups'][g1]=m
     print(f'  {g}: {len(names)} pictures, {held/1048576:.1f} MB held, {at/1048576:.2f} MB on disk',flush=True); return at
@@ -67,8 +73,8 @@ def plain(man,out,g,pics,fps=0,over=None):
     for s in S:
         k=np.zeros((max(4,s['h']),max(4,s['w'])),np.uint8)
         for i,x,y in s['it']: h,w=q[i]['k'].shape; k[y:y+h,x:x+w]=q[i]['k']
-        b=z_(k); parts.append(b); sh.append([at,len(b),k.shape[1],k.shape[0]]); at+=len(b)
-    open(f'{out}/{g}.bin','wb').write(b''.join(parts)); e=[c['at']+[c['ox'],c['oy']] for c in q]; man['groups'][g]=dict(file=f'{g}.bin',sheets=sh,pics=e[:n],fps=fps,**({'over':e[n:]} if over else {})); print(f'  {g}: {n} pictures, plain, {len(C)} colours, {at/1048576:.2f} MB',flush=True)
+        b=br(k); parts.append(b); sh.append([at,len(b),k.shape[1],k.shape[0]]); at+=len(b)
+    open(f'{out}/{g}.bin','wb').write(b''.join(parts)); e=[c['at']+[c['ox'],c['oy']] for c in q]; man['groups'][g]=dict(file=f'{g}.bin',br=1,sheets=sh,pics=e[:n],fps=fps,**({'over':e[n:]} if over else {})); print(f'  {g}: {n} pictures, plain, {len(C)} colours, {at/1048576:.2f} MB',flush=True)
 def lit_rgba(z,rows,lit=1.,E='own',bgpink=True):
     """a picture with its light laid on for good"""
     k,q=paint(z,rows); E=z['eye'] if isinstance(E,str) else E; E=E if E is not None and np.isfinite(E).all() else None; a=np.zeros((*k.shape,4),np.uint8); a[...,:3]=show(k,q,z['box'],E,table(rows),lit,rows=rows); a[...,3]=np.where(k>0,255,0); return a

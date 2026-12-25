@@ -94,6 +94,10 @@ def in_jaws(P,Q,S):
         if k<6: ps=[T.chunk()]; Q.put(T.turned(ps,M@tilt,c),[p[1] for p in ps])
         else:
             for r,x,z,a,sd in ((1.45,-.72-s,-(k-6)*.09,.34,5),(1.20,.86+s*.6,.42-(k-6)*.11,-.50,7)): ps=[T.chunk(r,.85,sd,.5)]; Q.put(T.turned(ps,M@tilt@T.turn((0,1,0),a),c+M@np.array([x,0,z])),[p[1] for p in ps])
+    m=S.get('slab')
+    if m==1: c,M=at(3.45,-.05,-1.35); ps=[T.chunk(2.15,.80,3,0.)]; Q.put(T.turned(ps,M@T.turn((0,1,0),.16)@T.turn((1,0,0),1.08),c),[p[1] for p in ps])
+    elif m:
+        for r_,sg,sd in ((1.25,-1,5),(1.05,1,7)): c,M=at(3.1-(m-2)*.8,sg*(.75+.35*(m-2)),-1.3); ps=[T.chunk(r_,.7,sd,.4)]; Q.put(T.turned(ps,M@T.turn((0,1,0),sg*(.5+.4*(m-2)))@T.turn((1,0,0),1.2),c),[p[1] for p in ps])
     m=S.get('mast')
     if m==1: c,M=at(3.75,0,-1.5); ps=T.mast(); Q.put(T.turned(ps,M@T.turn((0,1,0),.07)@T.turn((0,0,1),.10),c),[p[1] for p in ps])
     elif m:

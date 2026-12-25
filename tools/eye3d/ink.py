@@ -4,7 +4,11 @@
 import numpy as np, re, os
 from scipy import ndimage as ni
 _s=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'paint.py')).read(); _e={}; exec("import numpy as np\n"+_s[_s.index('A=lambda'):_s.index("idr=z['id']")].replace("H,W=585,1266;",""),_e)
-RAMPS,GLOW,LIT,SEA=_e['RAMP'],_e['GLOW'],_e['LIT'],_e['SEA']; RAMPS[29]=np.array([[33,30,62],[42,42,76],[54,60,90],[72,86,104],[98,118,120],[136,154,142],[182,194,166],[222,224,196],[250,246,226]],float); DPU=52.888; C30=.8660254; SUN=np.array([-.62,-.42,.70]); SUN/=np.linalg.norm(SUN); V_=np.array([0,.8660254,-.5])
+RAMPS,GLOW,LIT,SEA=_e['RAMP'],_e['GLOW'],_e['LIT'],_e['SEA']; RAMPS[29]=np.array([[33,30,62],[42,42,76],[54,60,90],[72,86,104],[98,118,120],[136,154,142],[182,194,166],[222,224,196],[250,246,226]],float); 
+RAMPS[30]=np.array([[44,44,80],[60,66,100],[78,90,116],[100,116,130],[124,142,142],[150,166,156],[178,190,172],[208,214,192],[238,238,218]],float)          # foam in the dusk
+RAMPS[32]=np.array([[62,18,26],[98,28,24],[140,46,22],[180,72,22],[212,104,26],[236,140,40],[250,180,78],[255,216,134],[255,246,212]],float)            # what is in his eye: amber one sees into, thick as honey
+RAMPS[31]=np.array([[20,17,40],[30,27,62],[38,40,82],[36,58,86],[36,78,84],[50,104,88],[90,138,92],[146,174,104],[206,210,142]],float)            # water one sees into: violet, bottle green, the evening through its thin edge
+DPU=52.888; C30=.8660254; SUN=np.array([-.62,-.42,.70]); SUN/=np.linalg.norm(SUN); V_=np.array([0,.8660254,-.5])
 nine=lambda r: r if len(r)==9 else np.array([r[min(len(r)-1,int(j*len(r)/9))] for j in range(9)],float)
 def table(rows):
     """the inks: 3 numbers of nine tones for each stuff in `rows`, then the same as a line of ink; each in four lights (none, green, gold near, gold nearest)"""
@@ -14,7 +18,7 @@ def table(rows):
     return np.array(out)          # stuff, light, tone, rgb
 HEAD=[1,2,4,5,15,6,7,8,20,12,13,21,22,23]          # what the head is made of: 14 x 9 inks, and those lined: 1 to 126, 127 to 252; 253 his slit, 254 a cold wet light, 255 the pink edge
 MERGE={3:1}
-SMOOTHS={26:1.25,27:1.1,24:.9,21:.8,22:.8,23:.9,25:.6,8:.4,7:.4,6:.4,1:.9,16:.9,2:.85,17:.7,5:.8,9:.75,10:.75,4:.8,3:.85,18:.7,19:.7,11:.7}
+SMOOTHS={29:1.0,32:1.0,30:1.9,31:1.0,26:1.25,27:1.1,24:.9,21:.8,22:.8,23:.9,25:.6,8:.4,7:.4,6:.4,1:.9,16:.9,2:.85,17:.7,5:.8,9:.75,10:.75,4:.8,3:.85,18:.7,19:.7,11:.7}
 sm=lambda a,s: ni.gaussian_filter(a,s)
 def paint(z,rows=HEAD,dpu=DPU,edge=True):
     ID=z['id'].astype(int).copy(); al=z['al']; ID[~al]=0; OFF=z['off'].astype(float).copy(); D=z['dep'].astype(float); H,W=ID.shape; f=lambda k: np.nan_to_num(z[k].astype(float)); K=np.clip(f('key'),0,1.4); AO=f('ao'); AO=np.where(al,AO,1); AO=sm(np.where(AO<=0,1,AO),.9); N=f('n'); N/=np.maximum(np.linalg.norm(N,axis=2,keepdims=True),1e-6); N[~al]=-V_
@@ -26,7 +30,7 @@ def paint(z,rows=HEAD,dpu=DPU,edge=True):
         m=ID==i; w=m.astype(float); s=SMOOTHS.get(int(i),0)
         if i and s and m.sum()>30: ts[m]=(sm(t*w,s)/np.maximum(sm(w,s),1e-6))[m]
     t=ts+(ts-sm(ts,2.2))*.55; Ns=sm(N,(.9,.9,0)); Ns/=np.maximum(np.linalg.norm(Ns,axis=2,keepdims=True),1e-6); Ns=np.where(np.isin(ID,(12,13,14))[...,None],N,Ns)
-    h=SUN-V_; h/=np.linalg.norm(h); spd=np.clip((Ns*h).sum(-1),0,1); out=np.zeros((H,W),np.int32); wet=~np.isin(ID,(0,21,22,23,26,27)); at={s:k for k,s in enumerate(rows)}; n=len(rows)*9; tone=np.zeros((H,W),int); row=np.zeros((H,W),int)
+    h=SUN-V_; h/=np.linalg.norm(h); spd=np.clip((Ns*h).sum(-1),0,1); out=np.zeros((H,W),np.int32); wet=~np.isin(ID,(0,21,22,23,26,27,29,30,31,32)); at={s:k for k,s in enumerate(rows)}; n=len(rows)*9; tone=np.zeros((H,W),int); row=np.zeros((H,W),int)
     for i in np.unique(ID):
         m=ID==i; j=MERGE.get(int(i),int(i))
         if not i or j not in at: continue
@@ -35,6 +39,9 @@ def paint(z,rows=HEAD,dpu=DPU,edge=True):
         if i==12: tt=.46+.42*OFF[m]+.22*K[m]
         if i in (6,7,8): tt=tt+.05
         if i==29: tt=tt*.8+.20
+        if i==32: tt=(-.04+.50*np.clip(-(Ns@V_),0,1)**1.5*(.35+.65*AO)+.14*K+.55*np.clip(spd-.93,0,.07)/.07)[m]
+        if i==31: tt=.5+.5*OFF[m]+.16*(K[m]-.45)*AO[m]
+        if i==30: tt=.10+.60*K[m]*(.35+.65*AO[m])+.16*AO[m]+.14*OFF[m]
         if i==20: tt=.30+.55*spd[m]**6
         tone[m]=np.clip((tt*9).astype(int),0,8); row[m]=at[j]
     out[al]=(1+row*9+tone)[al]; hi=(spd**60*(K>.25)>.55)&wet&al&(vis<.75); d=np.where(al,D,99.); ro=lambda a,dy,dx: np.roll(np.roll(a,dy,0),dx,1); far=np.zeros((H,W),bool); same=np.ones((H,W),bool); chg=np.zeros((H,W),bool); step=.42
@@ -61,8 +68,8 @@ def show(ink,q,box,E,T,lit=1.,dpu=DPU,bg=(37,33,66),rows=HEAD,smooth=False):
     """as the game's shader lays the gold on (eye_painted.gdshader): to look at here"""
     H,W=ink.shape; yy,xx=np.mgrid[:H,:W]; n=len(rows)*9; h=half(q); up=lambda a: np.repeat(np.repeat(a,2,0),2,1)[:H,:W].astype(float); na=np.floor(up(h[0])/16)/NL*2-1; nb=up(h[0])%16/NL*2-1; nc=np.sqrt(np.clip(1-na**2-nb**2,0,1)); D=(up(h[1])-1)/DL*D1+D0; X=(box[0]+xx+.5)/dpu; U=-(box[1]+yy+.5)/dpu; k=ink.astype(int); base=np.where((k>0)&(k<=2*n),(k-1)%n,0); r=base//9; tone=base%9; zone=np.zeros((H,W),int); wet=np.zeros((H,W),bool)
     if E is not None:
-        E=np.asarray(E,float); eU=E@np.array([0,.5,C30]); eD=E@V_; L=np.stack([E[0]-X,eU-U,-(eD-D)],-1); d2=(L**2).sum(2); L/=np.sqrt(d2)[...,None]; c=np.clip(na*L[...,0]+nb*L[...,1]+nc*L[...,2],0,1); G=65.86*c/d2*up(h[2])/VL*lit; g=np.clip(np.log2(1+9*G)/6.3,0,1); zone=np.select([g>.70,g>.48,g>.30,g>.16],[4,3,2,1],0); zone=ni.median_filter(zone,5) if smooth else zone; hv=L+np.array([0,0,1.]); hv/=np.linalg.norm(hv,axis=2,keepdims=True); s=np.clip(na*hv[...,0]+nb*hv[...,1]+nc*hv[...,2],0,1); wet=(s**60*g>.45)&~np.isin(np.array(rows)[r],(12,13,21,22,23))
-    lift=np.array([0,1,1,2,3])[zone]; z3=np.array([0,1,1,2,3])[zone]; own=np.isin(np.array(rows)[r],(12,13)); kk=np.where(own,tone,np.minimum(tone+lift,8)); c=T[r,np.where(own,0,z3),kk]; c=np.where(wet[...,None],np.array([255,232,178]),c); ln=(k>n)&(k<=2*n); c=np.where(ln[...,None],c*.28+np.array([14,8,28])*.72,c); c=np.where((k==2*n+1)[...,None],np.array([10,6,20]),c); c=np.where((k==2*n+2)[...,None],np.where((zone>2)[...,None],np.array([255,240,200]),np.array([170,170,190])),c); bgc=np.array(bg,float); c=np.where((k==2*n+3)[...,None],bgc*(1-.47)+np.array([255,79,138])*.47,c); return np.where((k==0)[...,None],bgc,c).clip(0,255).astype(np.uint8)
+        E=np.asarray(E,float); eU=E@np.array([0,.5,C30]); eD=E@V_; L=np.stack([E[0]-X,eU-U,-(eD-D)],-1); d2=(L**2).sum(2); L/=np.sqrt(d2)[...,None]; c=np.clip(na*L[...,0]+nb*L[...,1]+nc*L[...,2],0,1); G=65.86*c/d2*up(h[2])/VL*lit; g=np.clip(np.log2(1+9*G)/6.3,0,1); zone=np.select([g>.70,g>.48,g>.30,g>.16],[4,3,2,1],0); zone=ni.median_filter(zone,5) if smooth else zone; hv=L+np.array([0,0,1.]); hv/=np.linalg.norm(hv,axis=2,keepdims=True); s=np.clip(na*hv[...,0]+nb*hv[...,1]+nc*hv[...,2],0,1); wet=(s**60*g>.45)&~np.isin(np.array(rows)[r],(12,13,21,22,23,32))
+    lift=np.array([0,1,1,2,3])[zone]; z3=np.array([0,1,1,2,3])[zone]; own=np.isin(np.array(rows)[r],(12,13,32)); kk=np.where(own,tone,np.minimum(tone+lift,8)); c=T[r,np.where(own,0,z3),kk]; c=np.where(wet[...,None],np.array([255,232,178]),c); ln=(k>n)&(k<=2*n); c=np.where(ln[...,None],c*.28+np.array([14,8,28])*.72,c); c=np.where((k==2*n+1)[...,None],np.array([10,6,20]),c); c=np.where((k==2*n+2)[...,None],np.where((zone>2)[...,None],np.array([255,240,200]),np.array([170,170,190])),c); bgc=np.array(bg,float); c=np.where((k==2*n+3)[...,None],bgc*(1-.47)+np.array([255,79,138])*.47,c); return np.where((k==0)[...,None],bgc,c).clip(0,255).astype(np.uint8)
 if __name__=='__main__':
     import sys; from PIL import Image
     T=table(HEAD); ims=[]
