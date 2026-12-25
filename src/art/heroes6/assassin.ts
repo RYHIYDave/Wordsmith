@@ -246,12 +246,34 @@ export function paintAssassin(s: Skeleton, q: Bones, side: AsSide, around: Aroun
     const [x, y] = f.st.at(p), k = Math.floor(y) * AS_CANVAS.w + Math.floor(x);
     if (k >= 0 && k < drawn.piece.length && drawn.piece[k] >= 0 && f.st.near(p) > drawn.z[k] - 2.2) drawn.px.d.set([0xfd, 0x16, 1, 255], k * 4);
   }
+  if (!around.mask) brow(drawn, f, s);
   around.swept?.forEach((ends, i) => strokes(f.st, (x, y, c, z) => {
     const k = y * AS_CANVAS.w + x;
     if (x < 1 || y < 1 || x >= AS_CANVAS.w - 1 || y >= AS_CANVAS.h - 1 || drawn.z[k] > z + 1) return;
     drawn.px.d.set([...c, 255], k * 4);
   }, ends, i));
   return { px: drawn.px, drawn, point: f.point, s };
+}
+
+/**
+ * THE HOOD'S RIM LIES ON THE MASK: where the dark inside of the hood showed over his brow it was read as a hole, or as black hair. Those dots, and no others, are the hood's own dark
+ * blue, with one line of shade where it lies on the plate. (From a dot of that dark down his face: comes the mask next, it is his brow.)
+ */
+function brow(drawn: Drawn7, f: ReturnType<typeof assemble>, s: Skeleton): void {
+  const W = AS_CANVAS.w, H = AS_CANVAS.h, parts = f.b.parts(), dark = parts.indexOf('dark'), mask = parts.indexOf('mask'), [x0, y0] = f.st.at(s.head), [x1, y1] = f.st.at(at3(s.head, s.face[2], -10)), far = Math.hypot(x1 - x0, y1 - y0);
+  if (far < 2 || dark < 0) return;
+  const dx = (x1 - x0) / far, dy = (y1 - y0) / far, big = Math.max(Math.abs(dx), Math.abs(dy)), todo: [number, RGB][] = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = y * W + x;
+    if (drawn.piece[k] < 0 || drawn.piece[k] !== dark) continue;
+    for (let n = 1; n < 9; n++) {
+      const X = Math.round(x + (dx / big) * n), Y = Math.round(y + (dy / big) * n), q = Y * W + X, g = X < 0 || Y < 0 || X >= W || Y >= H || drawn.piece[q] < 0 ? -1 : drawn.piece[q];
+      if (g === dark) continue;
+      if (g === mask) todo.push([k, CLOAK[n === 1 ? 2 : 3]]);
+      break;
+    }
+  }
+  for (const [k, c] of todo) drawn.px.d.set([...c, 255], k * 4);
 }
 
 /**

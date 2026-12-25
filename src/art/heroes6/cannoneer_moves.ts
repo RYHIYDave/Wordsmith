@@ -14,16 +14,23 @@ const GF = (gx: number, gy: number, gz: number, gaz: number, gel: number, grl = 
 const GL = (gx: number, gy: number, gz: number, gaz: number, gel: number, grl = 0): Pose => ({ gx, gy, gz, gaz, gel, grl, gf: 0, gl: 1 });
 /** His right foot turning on its ball where the first shot's kick set it down. */
 const BR = (up: number, turn: number): Pose => { const c = Math.cos((up * Math.PI) / 180) * 7.4, a = (turn * Math.PI) / 180; return R(-13.3 - Math.cos(a) * c, -10.4 - Math.sin(a) * c, 0, up, turn, turn); };
-const at = (f: number, ...p: Pose[]): K => ({ f, p: Object.assign({}, ...p) as Pose });
+/** What a key of the shots and of the great ones does not say for itself: his numbers as those were drawn on (they are the same to the dot, whatever his stand is). */
+const DRAWN: Pose = { pz: -1.6, px: -1, py: 0, yaw: -10, roll: 0, twist: -2, pitch: -6, bend: -3, side: 0, hunch: 0, shrug: 0, faceTurn: 4, faceUp: 0, faceTilt: 0, lfx: 8, lfy: 2, lfz: 0, lfp: 0, lft: 16, lk: 14, rfx: -8, rfy: -2, rfz: 0, rfp: 0, rft: -34, rk: -26, ...G(18, -15, -13, 82, 7, 175), l: 'under', r: 'gun', le: 0, re: 0, em: 0.35 };
+const at = (f: number, ...p: Pose[]): K => ({ f, p: Object.assign({}, DRAWN, ...p) as Pose });
+/** A key told from HOW HE STANDS (the gun at his hip): what it does not say is his stand's. */
+const ah = (f: number, ...p: Pose[]): K => ({ f, p: Object.assign({}, ...p) as Pose });
 /** A free hand, from the middle of his chest; open, its palm this way, or a fist. */
 const lh = (lx: number, ly: number, lz: number, lp: Pose['lp'] = null): Pose => ({ l: 'free', lx, ly, lz, lp });
 const rh = (rx: number, ry: number, rz: number, rp: Pose['rp'] = null): Pose => ({ r: 'free', rx, ry, rz, rp });
 const cos = (a: number): number => Math.cos((a * Math.PI) / 180), sin = (a: number): number => Math.sin((a * Math.PI) / 180);
 
-/** HOW HE STANDS: planted wide, belly out, leaning back against what he carries; the gun lies across him in both hands like a cask of ale. */
-const HOLD_G = G(18, -15, -13, 82, 7, 175);
+/** HOW HE STANDS: planted wide, leaning back against what he carries: THE BREECH AT HIS RIGHT HIP, his right fist round the tiller behind it, the mouth forward and a little
+ * down beside his right thigh; his left arm across before him, the hand laid over the barrel behind the mouth. His shoulder goes to it, and his chest with the shoulder. */
+const HOLD_G = G(2.6, -16.4, -13.9, 10, -16, 18);
+/** The gun at his hip, moved from there: forward, to his left, up; its mouth to his left and up. */
+const HIP = (x = 0, y = 0, z = 0, az = 0, el = 0): Pose => G(2.6 + x, -16.4 + y, -13.9 + z, 10 + az, -16 + el, 18);
 export const CN_REST: Pose = {
-  ...L(8, 2), ...R(-8, -2), pz: -1.6, px: -1, yaw: -10, twist: -2, pitch: -6, bend: -3, faceTurn: 4, faceUp: 0, ...HOLD_G, l: 'under', r: 'gun', le: 0, re: 0, em: 0.35,
+  ...L(8, 2), ...R(-8, -2), pz: -1.3, px: -2.3, py: 2, yaw: -32, twist: -22, pitch: 0, bend: 4, side: 0.5, shrug: 0.6, faceTurn: 4, faceUp: 0, ...HOLD_G, l: 'over', ou: 24, oa: 39, r: 'gun', le: 0, re: -6, em: 0.35,
 };
 /** He, once round to his right (the same pose, its turns said a whole turn on). */
 const round = (p: Pose, d = -360): Pose => ({ ...p, yaw: (p.yaw ?? 0) + d, faceTurn: (p.faceTurn ?? 0) + d, gaz: (p.gaz ?? 0) + d, lft: (p.lft ?? 0) + d, lk: (p.lk ?? 0) + d, rft: (p.rft ?? 0) + d, rk: (p.rk ?? 0) + d });
@@ -37,8 +44,8 @@ const ON_SHOULDER = G(12.5, -15.5, 3, 6, 144, 180);
 const C1: Pose = { ...L(6, 3, 0, 0, 10, 10), ...R(-17, -4, 0, 0, -60, -44), px: -10, pz: -8, yaw: -46, twist: -14, pitch: -4, bend: 2, ...G(0, -21, 1, -12, 27, 0), em: 0.5 };
 const TAP1: CnMove = {
   name: 'tap1', n: 22, hit: 7, chain: 16, keys: [
-    at(0),
-    at(1.5, { ...L(8, 2, 2), ...R(-10, -2.5, 2.4, 0, -48, -36), px: -5, pz: -5, yaw: -34, twist: -10, pitch: -7, ...G(6, -19, -5, 40, 6, 28), em: 0.6 }),
+    ah(0),
+    at(1.5, { ...L(8, 2, 2), ...R(-10, -2.5, 2.4, 0, -48, -36), px: -5, pz: -5, yaw: -34, twist: -10, pitch: -7, ...G(-3, -18.5, -5, 8, -9, 10), l: 'over', ou: 21, oa: 45, shrug: 0.4, em: 0.6 }),
     at(4.6, { ...L(9, 2, 5, -10, 6, 8), ...R(-13, -3, 0, 0, -64, -48), px: -11, pz: -8, yaw: -60, twist: -24, pitch: -10, bend: -4, side: 6, ...G(-10, -20, 3, 3, -3, 0), em: 0.85 }),
     at(6, { ...L(11, 2, 5, -10, 5, 8), ...R(-13, -3, 0, 8, -60, -44), px: -10, pz: -8.4, yaw: -58, twist: -26, pitch: -8, bend: -4, side: 6, ...G(-11, -20, 3.4, 3, -2, 0), em: 1 }),
     at(7, { ...L(22, 2, 0, 0, 4, 6), ...R(-12, -3, 0, 34, -34, -22), px: 14, pz: -6, yaw: -20, twist: -4, pitch: 9, bend: 6, ...G(3, -19, 7, 0, 3, 0), em: 1 }),
@@ -48,8 +55,8 @@ const TAP1: CnMove = {
     at(13, { ...L(6, 3, 0, 0, 10, 10), ...R(-25, -4, 0, 0, -62, -46), px: -15, pz: -10.5, yaw: -54, twist: -18, pitch: -6, bend: 2, ...G(-2, -22, 1, -8, 27, 0) }),
     at(14.4, C1, { ...R(-21, -4, 3, 6, -60, -44), px: -13, pz: -9.4 }),
     at(16, C1),
-    at(19.2, { ...L(8, 2.5, 0, 0, 14, 12), ...R(-12, -3, 2, 6, -46, -34), px: -4, pz: -4, yaw: -26, twist: -6, pitch: -5, ...G(13, -19, -11, 46, 8, 90) }),
-    at(22),
+    at(19.2, { ...L(8, 2.5, 0, 0, 14, 12), ...R(-12, -3, 2, 6, -46, -34), px: -4, pz: -4, yaw: -36, twist: -18, shrug: 0.35, py: 1, pitch: -3, ...G(1.5, -18.6, -7, 0, 2, 10), l: 'over', ou: 23, oa: 39 }),
+    ah(22),
   ],
 };
 /** TWO, FROM THE LEFT: the kick has his right shoulder; he goes with it, right round on his heel, the gun flung out before him, and it speaks as it comes round. */
@@ -72,8 +79,8 @@ const TAP2: CnMove = {
     at(13, round({ ...L(8, 2, 0, 0, 8, 10), ...R(-22, -3, 0, 0, -52, -38), px: -13, pz: -10.5, yaw: -30, twist: -18, pitch: -5, bend: 3, faceTurn: 0, ...G(8, -18, -1, 4, 18, 24), em: 0.5 })),
     at(14.6, C2, { rfx: -19, rfz: 3, rfp: 4, px: -11, pz: -9 }),
     at(16, C2),
-    at(19, round({ ...L(8, 2, 0, 0, 14, 12), ...R(-11, -2, 2, 6, -44, -32), px: -4, pz: -4, yaw: -14, pitch: -4, ...G(17, -16, -11.5, 62, 9, 130) })),
-    at(22, round(CN_REST)),
+    at(19, round({ ...L(8, 2, 0, 0, 14, 12), ...R(-11, -2, 2, 6, -44, -32), px: -4, pz: -4, yaw: -24, twist: -15, shrug: 0.35, py: 1, pitch: -2, ...G(8, -16.4, -9, 12, -4, 24), l: 'over', ou: 23, oa: 39 })),
+    ah(22, round(CN_REST)),
   ],
 };
 /** THREE, FROM THE CHEST: he drops behind it, and leaps: both feet off the floor, both arms out, the gun before his breast; and it throws him back whole. */
@@ -88,10 +95,10 @@ const TAP3: CnMove = {
     at(11, { ...L(14, 2, 13, -26, 8, 12), ...R(2, -2, 9, -14, -20, -14), px: -8, pz: 4, yaw: -26, twist: -12, pitch: -22, bend: -12, faceUp: -8, ...G(8, -17, 4, 4, 30, 14) }),
     at(13, { ...L(6, 2, 3, -20, 12, 14), ...R(-16, -3, 0, 0, -40, -30), px: -15, pz: -5, yaw: -24, twist: -8, pitch: -13, bend: -4, ...G(10, -17, 0, 12, 22, 20) }),
     at(14.4, { ...L(3, 2, 0, 0, 14, 16), ...R(-18, -3, 0, 0, -44, -34), px: -14, pz: -13, yaw: -20, twist: -4, pitch: 2, bend: 10, faceUp: -4, ...G(13, -15, -4, 26, 12, 30) }),
-    at(17, { ...L(4, 2, 0, 0, 14, 16), ...R(-15, -3, 0, 0, -42, -32), px: -7, pz: -7, yaw: -16, pitch: -3, bend: 2, ...G(17, -15, -11, 60, 9, 120), em: 0.4 }),
-    at(19, { ...L(5, 2, 0, 0, 14, 15), ...R(-12.6, -2.5, 2.4, 4, -39, -30), px: -5, pz: -5, yaw: -13, ...G(17.6, -15, -12, 72, 8, 155) }),
-    at(20.4, { ...L(6, 2, 1.6, 0, 15, 15), ...R(-9, -2, 0, 0, -36, -28), px: -3, pz: -3.4 }),
-    at(22),
+    at(17, { ...L(4, 2, 0, 0, 14, 16), ...R(-15, -3, 0, 0, -42, -32), px: -7, pz: -7, yaw: -24, twist: -12, shrug: 0.3, py: 0.8, pitch: -2, bend: 5, ...G(8, -16, -9, 14, 0, 24), em: 0.4 }),
+    at(19, { ...L(5, 2, 0, 0, 14, 15), ...R(-12.6, -2.5, 2.4, 4, -39, -30), px: -5, pz: -5, yaw: -29, twist: -18, shrug: 0.5, py: 1.5, pitch: -1, bend: 4, ...G(4.4, -16.2, -12.4, 12, -11, 20), l: 'over', ou: 24, oa: 39 }),
+    ah(20.4, { ...L(6, 2, 1.6, 0, 15, 15), ...R(-9, -2, 0, 0, -36, -28), px: -3, pz: -3.4 }),
+    ah(22),
   ],
 };
 
@@ -99,13 +106,14 @@ const TAP3: CnMove = {
 // THE HOLD: the gun stamped on its butt at his right side; a barrel as high as his belt fetched round from behind him in both arms, he leaning back under it, and down it goes with a
 // thump; one slap on its lid. (`kf`: all of it on the floor's measure; from picture 13 the game draws the barrel, at BARREL_AT, as it was in his arms)
 export const BARREL_AT = [29, 9] as const;
-const BY_HIM = GF(-9, -24, 6.2, 0, 84, 0);
+const BY_HIM: Pose = { ...GF(-9, -24, 6.2, 0, 84, 0), gs: 1 };
 const K = (kx: number, ky: number, kz: number, kaz = 0, kel = 90): Pose => ({ k: 1, kf: 1, kx, ky, kz, kaz, kel });
 const ARMS = (cl: number, cr: number, cz: number, crz = cz): Pose => ({ l: 'cask', r: 'cask', cl, cr, cz, crz });
 const DOWN: Pose = { ...BY_HIM, ...L(9, 7, 0, 0, 40, 40), ...R(-9, -3, 0, 14, -34, -30), px: 3, pz: -12, yaw: 6, twist: 8, pitch: 12, bend: 20, faceTurn: 6, faceUp: -10, less: 1 };
 const HOLD: CnMove = {
   name: 'hold', n: 25, hit: 10, keys: [
-    at(0),
+    ah(0),
+    ah(1.2, { px: -2, pz: -2.6, yaw: -20, twist: -12, bend: 5, ...HIP(-4, -5, 1, -4, 48), ...lh(12, 6, -6, [0, -0.7, -0.7]) }),
     at(2.5, { ...BY_HIM, ...L(8, 3), ...R(-9, -3), px: -1, pz: -4, yaw: 4, twist: 6, pitch: 0, bend: 6, faceTurn: 10, r: 'gun', ru: 26, rv: 6, rw: 0, ...lh(2, 20, -8, [0, 0, -1]) }),
     at(4, { ...BY_HIM, ...L(6, 6, 0, 0, 50, 46), ...R(-9, -4, 0, 10, 0, 0), px: -2, pz: -10, yaw: 52, twist: 38, pitch: 12, bend: 17, faceTurn: 20, less: 1, ...K(-6, 22.8, 20, 90, 87), ...ARMS(82, 82, 4) }),
     at(6.5, { ...BY_HIM, ...L(9, 7, 0, 0, 50, 46), ...R(-9, -4, 0, 8, -10, -8), px: -3, pz: -7, yaw: 42, twist: 22, pitch: -9, bend: -7, faceTurn: 6, less: 1, ...K(9.4, 20.6, 27.5, 240, 84), ...ARMS(78, 78, 4) }),
@@ -116,42 +124,44 @@ const HOLD: CnMove = {
     at(13, { ...DOWN, pz: -11, pitch: 14, bend: 16, l: 'cask', cl: 84, cz: 7, ...K(BARREL_AT[0], BARREL_AT[1], 14), k: 0, r: 'floor', rx: 27, ry: 7, rz: 30, rp: [0, 0, -1] }),
     at(15, { ...DOWN, pz: -7, pitch: 0, bend: 6, less: 1, ...lh(16, 14, -8, [0.6, 0, -0.8]), ...rh(17, -9, 0, [0, 0, -1]) }),
     at(18, { ...BY_HIM, ...L(8, 3), ...R(-9, -3), px: -1, pz: -4, yaw: -6, twist: -2, pitch: 0, bend: 6, less: 1, r: 'gun', ru: 24, rv: 6, rw: 0, ...lh(13, 8, -6) }),
-    at(21.5, { px: -1, pz: -3, pitch: -4, bend: 0, less: 1, ...G(17, -15, -8, 60, 50, 178), ...lh(17, 6, -4) }),
-    at(25, { less: 1 }),
+    ah(21.5, { px: -1.6, pz: -3, yaw: -22, twist: -16, pitch: -3, bend: 2, less: 1, ...G(-1, -18.6, -9, 5, 14, 12), ...lh(17, -1, -3, [0, -0.7, -0.7]) }),
+    ah(25, { less: 1 }),
   ],
 };
 
 // ---------------------------------------------------------------------------------------------
 // THE ROLL: over his left shoulder, the gun hugged to his chest: a cask going down a ramp. Nine pictures over, four up out of it.
-const HUG = GL(18, -14.5, 1, 86, 6, 175);
+// (along his right side as he folds up round it, so that its mouth is beside his knees and never between them)
+const HUG: Pose = { ...GL(12, -11, -12, 60, -20, 10), l: 'over', ou: 23, oa: 39 };
 function over(f: number, a: number, high: number, tuck: number, x = 0): K {
   // (`a`: how far over he has gone; `high`: how high the middle of him is; `tuck`: how far his legs are drawn in)
   const t = a + 24, c: V2 = [sin(t) * 10, cos(t) * 10], px = x - c[0], pz = high - c[1] - 27.2;
   const foot = (fw: number, dn: number): V2 => [px + fw * cos(a + 20) - dn * sin(a + 20), pz + 27.2 - fw * sin(a + 20) - dn * cos(a + 20)];
   const [lx, lz] = foot(8 + tuck * 7, 20 - tuck * 9), [rx, rz] = foot(5 + tuck * 7, 21 - tuck * 8);
-  return at(f, { px, pz, pitch: a, bend: 24 + tuck * 22, yaw: -14, roll: -14 * sin(Math.min(180, a)), faceUp: -(a + 40 + tuck * 10), faceTurn: 0, ...HUG,
+  return at(f, { px, pz, pitch: a, bend: 24 + tuck * 22, yaw: -16, twist: -36, shrug: 0.6, roll: -14 * sin(Math.min(180, a)), faceUp: -(a + 40 + tuck * 10), faceTurn: 0, ...HUG,
     lfx: lx, lfy: -1, lfz: Math.max(0, lz - 2.8), lfp: a * 0.9, lft: 10, lk: 12, lkUp: -a - 10, rfx: rx, rfy: 1, rfz: Math.max(0, rz - 2.8), rfp: a * 0.9, rft: -10, rk: -12, rkUp: -a - 10 });
 }
 type V2 = [number, number];
 const ROLL: CnMove = {
   name: 'roll', n: 13, local: true, ground: 'on', keys: [
-    at(0),
+    ah(0),
     over(1, 40, 25, 0.3, 4), over(2, 88, 20, 0.8, 4), over(3, 132, 18.5, 1, 2), over(4, 178, 19, 1, 0), over(5, 224, 19, 1, 0), over(6, 268, 18.5, 1, 0), over(7, 306, 20, 0.8, 0),
-    at(9, { ...L(10, 2, 0, 0, 16, 16), ...R(-10, -2, 0, 24, -26, -20), px: -2, pz: -14, yaw: -14, pitch: 368, bend: 18, faceUp: -360, lkUp: -360, rkUp: -360, lfp: 360, rfp: 384, ...HUG }),
-    at(13, { pitch: 354, faceUp: -360, lkUp: -360, rkUp: -360, lfp: 360, rfp: 360 }),
+    at(9, { ...L(10, 2, 0, 0, 16, 16), ...R(-10, -2, 0, 24, -26, -20), px: -2, pz: -14, yaw: -24, twist: -30, shrug: 0.6, pitch: 368, bend: 18, faceUp: -360, lkUp: -360, rkUp: -360, lfp: 360, rfp: 384, ...HUG }),
+    ah(13, { pitch: 360, faceUp: -360, lkUp: -360, rkUp: -360, lfp: 360, rfp: 360 }),
   ],
 };
 
 // ---------------------------------------------------------------------------------------------
 // THE BIG ONE. The butt stamped down, a ball in, and all of him on the rammer: once, twice, three times. Then he crouches behind it and holds on.
-const POST = GF(21.5, -1, 6.2, 0, 86, 0);
+const POST: Pose = { ...GF(21.5, -1, 6.2, 0, 86, 0), gs: 1 };
 const OVER_GUN: Pose = { ...POST, l: 'gun', lu: 30, lv: 6.4, ...L(9, 3, 0, 0, 24, 24), ...R(-7, -3, 0, 0, -30, -28), yaw: 0, twist: 0, faceTurn: 0 };
 /** On the rammer: how deep its head is, and he with it. */
 const down = (dd: number, pz: number, more: Pose = {}): Pose => ({ ...OVER_GUN, px: -0.6, pz, pitch: 13, bend: 20, faceUp: -20, d: 1, dd, l: 'rod', r: 'rod', rh: 29.6, ...more });
 const upOn = (dd: number, more: Pose = {}): Pose => ({ ...OVER_GUN, ...L(9, 3, 0, 26, 20, 22), ...R(-7, -3, 0, 30, -24, -24), px: 5, pz: 2, pitch: -5, bend: -8, faceUp: 14, d: 1, dd, l: 'rod', r: 'rod', rh: 12, ...more });
 const BIG_IN: CnMove = {
   name: 'big_in', n: 24, hit: 6, keys: [
-    at(0),
+    ah(0),
+    ah(1.7, { px: -1.4, pz: -1.6, yaw: -20, twist: -13, pitch: -4, bend: -1, shrug: 0.4, py: 1, ...HIP(3, 0.4, 4, 4, 34), ...lh(18, 3, -5, [0, -0.7, -0.7]) }),
     at(3.5, { ...L(9, 3, 0, 14, 20, 20), ...R(-7, -3, 0, 16, -30, -28), px: 0, pz: 0, yaw: -4, pitch: -10, bend: -10, faceUp: 10, ...G(17, -6, 2, 30, 78, 40), em: 0.4 }),
     at(6, { ...OVER_GUN, px: 1, pz: -9, pitch: 10, bend: 16, faceUp: 0, em: 0.4 }, { r: 'gun', l: 'gun', ru: 26, rv: -7, rw: 0 }),
     at(8, { ...OVER_GUN, px: 2, pz: -7.6, pitch: 9, bend: 12, faceUp: -8 }, { r: 'gun', l: 'gun', ru: 26, rv: -7, rw: 0 }),
@@ -178,7 +188,7 @@ const ram = (name: string, wild: number, em: number): CnMove => ({
 });
 const BIG_1 = ram('big_1', 0, 0.5), BIG_2 = ram('big_2', 1, 0.7);
 /** Behind it, down on his haunches, his cheek turned away, both hands holding it to the floor. */
-const LAID: Pose = { ...GF(5.5, -17, 5.6, 0, 56, 0), ...L(5, 5, 0, 0, 34, 40), ...R(-19, -3, 0, 44, -24, -22), px: -11, pz: -13, yaw: -16, twist: -6, pitch: 6, bend: 14, side: -6, faceTurn: 24, faceUp: -10, faceTilt: -10, ...lh(3, 10, 12, [0, -1, 0]), r: 'gun', ru: 11, rv: 4, rw: 5, em: 1, shut: 1 };
+const LAID: Pose = { ...GF(5.5, -17, 5.6, 0, 56, 0), gs: 1, ...L(5, 5, 0, 0, 34, 40), ...R(-19, -3, 0, 44, -24, -22), px: -11, pz: -13, yaw: -16, twist: -6, pitch: 6, bend: 14, side: -6, faceTurn: 24, faceUp: -10, faceTilt: -10, ...lh(3, 10, 12, [0, -1, 0]), r: 'gun', ru: 11, rv: 4, rw: 5, em: 1, shut: 1 };
 const BIG_3: CnMove = {
   name: 'big_3', n: 16, loop: true, keys: [
     at(0, LAID), at(2, LAID, { px: -11.6, pz: -13.6, bend: 15 }), at(4, LAID, { px: -10.8, pz: -13 }), at(6, LAID, { px: -11.8, pz: -14, bend: 16, faceTurn: 30 }), at(8, LAID, { px: -11, pz: -13.2 }), at(10, LAID, { px: -11.7, pz: -14, bend: 16 }), at(12, LAID, { px: -10.9, pz: -13.1, faceTurn: 27 }), at(14, LAID, { px: -11.6, pz: -13.7 }), at(16, LAID),
@@ -202,8 +212,8 @@ const BIG_END: CnMove = {
   name: 'big_end', n: 20, keys: [
     at(0, heels, { px: -8, pz: -15 }),
     at(5, heels, { px: -8, pz: -14.4, bend: 18, faceTurn: 28, faceUp: -8, shut: 1 }), at(8, heels, { px: -8, pz: -14, bend: 17, faceTurn: -24, faceUp: -8, shut: 1 }),
-    at(12, { ...L(12, 3, 2.4, 0, 20, 22), ...R(0, -4, 0, 0, -30, -30), px: 0, pz: -9, yaw: 0, twist: 2, pitch: 6, bend: 12, faceTurn: 0, l: 'free', lx: 6, ly: 22, lz: -14, ...G(16.5, -16, -8, 50, 14, 110) }),
-    at(16, { ...L(9, 2.4, 0, 0, 18, 16), ...R(-6, -3, 2, 0, -32, -28), px: 0, pz: -5, pitch: 0, bend: 5, ...G(18.6, -15, -13.6, 80, 3, 172) }), at(20),
+    at(12, { ...L(12, 3, 2.4, 0, 20, 22), ...R(0, -4, 0, 0, -30, -30), px: 0, pz: -9, yaw: -12, twist: -8, pitch: 6, bend: 12, faceTurn: 0, l: 'free', lx: 12, ly: 12, lz: -10, ...G(6, -18, -8, 14, 4, 20) }),
+    ah(16, { ...L(9, 2.4, 0, 0, 18, 16), ...R(-6, -3, 2, 0, -32, -28), px: -1, pz: -5, yaw: -27, twist: -20, bend: 9, ...HIP(1, -0.4, -0.6, 1, -2) }), ah(20),
   ],
 };
 
@@ -211,18 +221,18 @@ const BIG_END: CnMove = {
 // STRUCK: it is like hitting a barrel: he rocks, takes one step, and comes back with his jaw out.
 const STRUCK_F: CnMove = {
   name: 'struck_f', n: 12, keys: [
-    at(0), at(1, { px: -4, pz: -3, pitch: -9, bend: -10, faceUp: -12, ...G(19, -15, -11, 82, 12, 175) }),
-    at(3, { ...L(10, 2, 3, -14), ...R(-17, -3, 2, 0, -44, -34), px: -11, pz: -5, yaw: -20, pitch: -14, bend: -14, side: 6, faceUp: 20, faceTilt: 10, ...G(18, -15, -8, 80, 20, 175), shut: 1 }),
-    at(5, { ...L(8, 2), ...R(-20, -3, 0, 0, -46, -36), px: -12, pz: -9, yaw: -18, pitch: -4, bend: 0, faceUp: 4, ...G(18.4, -15, -12, 82, 7, 175) }),
-    at(8, { ...R(-15, -3, 2, 10, -40, -32), px: -3, pz: -6, pitch: 6, bend: 12, faceUp: -12, ...G(19, -15, -13, 82, 4, 175) }), at(12),
+    ah(0), ah(1, { px: -5, pz: -2.8, pitch: -4, bend: -4, faceUp: -12, ...HIP(0.4, -0.6, 1.6, 0, 3) }),
+    ah(3, { ...L(10, 2, 3, -14), ...R(-17, -3, 2, 0, -44, -34), px: -11, pz: -5, yaw: -38, pitch: -10, bend: -8, side: 4, faceUp: 20, faceTilt: 10, ...HIP(0.6, -1.4, 3.4, -4, 11), shut: 1 }),
+    ah(5, { ...L(8, 2), ...R(-20, -3, 0, 0, -46, -36), px: -12, pz: -9, yaw: -36, pitch: 0, bend: 4, faceUp: 4, ...HIP(0.6, -1, 1, -2, 2) }),
+    ah(8, { ...R(-15, -3, 2, 10, -40, -32), px: -4, pz: -6, pitch: 8, bend: 12, faceUp: -12, ...HIP(1, -0.6, -0.6, 0, -3) }), ah(12),
   ],
 };
 const STRUCK_B: CnMove = {
   name: 'struck_b', n: 12, keys: [
-    at(0), at(1, { px: 4, pz: -3, pitch: 0, bend: -12, faceUp: 14 }),
-    at(3, { ...L(20, 2, 2, -6), ...R(-8, -2, 0, 34, -30, -22), px: 11, pz: -7, pitch: 12, bend: 18, faceUp: -18, ...G(20, -14.5, -11, 82, 0, 175), shut: 1 }),
-    at(5, { ...L(22, 2), ...R(-7, -2, 0, 40, -28, -20), px: 13, pz: -10, pitch: 10, bend: 20, faceUp: -10, ...G(20.5, -14.5, -12, 82, 3, 175) }),
-    at(8, { ...L(15, 2, 2, 0), px: 4, pz: -5, yaw: -26, twist: -10, pitch: -4, bend: 0, faceTurn: -50, ...G(16.5, -17, -11.5, 74, 9, 175) }), at(12, {}),
+    ah(0), ah(1, { px: 3, pz: -2.6, pitch: 4, bend: -6, faceUp: 14, ...HIP(0, -0.6, 0.6, 0, 2) }),
+    ah(3, { ...L(20, 2, 2, -6), ...R(-8, -2, 0, 34, -30, -22), px: 11, pz: -7, pitch: 14, bend: 18, faceUp: -18, ...HIP(2, -1, 0.6, 0, -2), shut: 1 }),
+    ah(5, { ...L(22, 2), ...R(-7, -2, 0, 40, -28, -20), px: 13, pz: -10, pitch: 12, bend: 20, faceUp: -10, ...HIP(2, -1, 0.4, 0, 2) }),
+    ah(8, { ...L(15, 2, 2, 0), px: 4, pz: -5, yaw: -36, twist: -24, pitch: 0, bend: 2, faceTurn: -50, ...HIP(0, -1, 0.6, 0, 2) }), ah(12, {}),
   ],
 };
 /** HIS FALL: he sits down like a wall coming down; looks at the gun; pats it twice; and tips over sideways. */
@@ -230,9 +240,9 @@ const SAT: Pose = { ...L(20, 5, 1.4, -30, 24, 26), ...R(16, -6, 1, -26, -26, -28
 const pat = (dz: number): Pose => ({ ...lh(20, 7, 3 + dz, [0, 0, -1]) });
 const FALL: CnMove = {
   name: 'fall', n: 76, local: true, ground: 'up', keys: [
-    at(0),
-    at(2, { px: -5, pz: -4, pitch: -10, bend: -12, faceUp: 20, shut: 1, ...G(19.5, -15, -10, 82, 12, 175) }),
-    at(7, { ...L(12, 3, 0, -12, 18, 18), ...R(-4, -3, 0, 0, -30, -26), px: -9, pz: -8, pitch: -2, bend: 2, faceUp: 6 }),
+    ah(0),
+    ah(2, { px: -5, pz: -3.6, pitch: -5, bend: -5, faceUp: 20, shut: 1, ...HIP(0.4, -0.6, 2, 0, 8) }),
+    at(7, { ...L(12, 3, 0, -12, 18, 18), ...R(-4, -3, 0, 0, -30, -26), px: -9, pz: -8, yaw: -18, twist: -10, pitch: -2, bend: 2, faceUp: 6, ...G(13, -16.5, -11, 50, 6, 100) }),
     at(11, { ...L(16, 4, 0, -18, 22, 22), ...R(4, -4, 0, -6, -28, -28), px: -11, pz: -13, pitch: 0, bend: 6, faceUp: 0, ...G(19, -15, -11, 82, 8, 175) }),
     at(15, SAT, { pz: -21, pitch: -4, bend: 20, faceUp: -14 }),
     at(16.5, SAT, { ...L(20, 5, 6, -44, 24, 26), ...R(16, -6, 5, -40, -26, -28), pz: -20.2, pitch: -14, bend: 10, faceUp: -4 }),
@@ -250,26 +260,27 @@ const FALL: CnMove = {
 // ---------------------------------------------------------------------------------------------
 // STANDING AND GOING
 const STAND: CnMove = { name: 'stand', loop: true, n: 60, keys: [
-  at(0), at(14, { pz: -3, bend: 0, gz: -13.9, gel: 5 }), at(30, { px: 1, py: 1.4, pz: -2, yaw: -8, roll: -1.6, side: 2, bend: -4 }), at(44, { px: 0.4, py: 0.8, pz: -3.2, bend: 0, gz: -13.9, gel: 5, faceTurn: -6 }), at(60),
+  ah(0), ah(14, { pz: -2.6, bend: 6.4, ...HIP(0, 0, -0.5, 0, -1.2) }), ah(30, { px: -1.7, py: 2.8, pz: -1.7, yaw: -30.6, roll: -1.4, side: 2, bend: 3.4, ...HIP(0, -0.2, 0, 0, 0) }), ah(44, { px: -2, py: 2.4, pz: -2.8, bend: 6.4, ...HIP(0, 0, -0.5, 0, -1.2), faceTurn: -6 }), ah(60),
 ] };
-/** (a habit: it slips, and he hitches it up with his belly) */
+/** (a habit: it slips, and he heaves it up again off his thigh) */
 const STAND_HITCH: CnMove = { name: 'stand_hitch', n: 36, keys: [
-  at(0), at(8, { pz: -4.5, bend: 6, pitch: -4, faceUp: -10, gz: -15, gel: 2 }), at(12, { pz: -6, bend: 8, pitch: -4, faceUp: -14, gz: -15.4, gel: 1 }), at(15, { ...L(8, 2, 0, 14), ...R(-8, -2, 0, 16), pz: 1.4, bend: -10, pitch: -8, faceUp: 2, gx: 18, gz: -8, gel: 17 }),
-  at(19, { pz: -4.6, bend: 2, gz: -13.8, gel: 5 }), at(25, { pz: -1.8, side: 3, faceTilt: 8 }), at(36),
+  ah(0), ah(8, { pz: -4.2, bend: 9, faceUp: -10, ...HIP(0.4, -0.2, -1.6, 0, -4) }), ah(12, { pz: -5.6, bend: 11, faceUp: -14, ...HIP(0.4, -0.4, -2, 0, -5) }), ah(15, { ...L(8, 2, 0, 14), ...R(-8, -2, 0, 16), pz: 1.2, bend: -4, pitch: -3, faceUp: 2, ...HIP(-0.6, -1, 4.4, -2, 11) }),
+  ah(19, { pz: -4.2, bend: 7, ...HIP(0, -0.2, -0.8, 0, -2) }), ah(25, { pz: -1.6, side: 2.5, faceTilt: 8 }), ah(36),
 ] };
 /** (another: the gun up on his shoulder, and he wipes his brow with the back of his arm) */
 const STAND_WIPE: CnMove = { name: 'stand_wipe', n: 56, keys: [
-  at(0), at(5, { ...G(16, -16, -3, 44, 72, 178), pz: -3, bend: 0, ...lh(16, 8, -2) }), at(10, ON_SHOULDER, { pz: -2.6, yaw: -6, bend: -2, ...lh(15, 12, -6) }), at(18, ON_SHOULDER, { pz: -1.4, bend: -6, faceUp: 8, faceTurn: 8, ...lh(11, 8, 13), le: -34 }), at(24, ON_SHOULDER, { pz: -1.6, bend: -6, faceUp: 8, faceTurn: -4, ...lh(12, -1, 14), le: -34 }),
-  at(30, ON_SHOULDER, { pz: -1.8, bend: -5, faceUp: 6, faceTurn: 10, ...lh(11, 9, 13), le: -34 }), at(38, ON_SHOULDER, { pz: -3, bend: 0, faceUp: 0, ...lh(12, 18, -10) }), at(46, { ...G(16.5, -15, -4, 60, 66, 178), pz: -2.4, ...lh(18, 6, -2) }), at(56),
+  ah(0), ah(2, { pz: -2.6, bend: 2, ...HIP(0, -1, 3, -1, 16) }), at(5, { ...G(7, -18, -5, 10, 62, 70), yaw: -22, twist: -10, pz: -3, bend: 1, ...lh(17, 6, 1) }), at(10, ON_SHOULDER, { pz: -2.6, yaw: -6, bend: -2, ...lh(15, 12, -6) }), at(18, ON_SHOULDER, { pz: -1.4, bend: -6, faceUp: 8, faceTurn: 8, ...lh(11, 8, 13), le: -34 }), at(24, ON_SHOULDER, { pz: -1.6, bend: -6, faceUp: 8, faceTurn: -4, ...lh(12, -1, 14), le: -34 }),
+  at(30, ON_SHOULDER, { pz: -1.8, bend: -5, faceUp: 6, faceTurn: 10, ...lh(11, 9, 13), le: -34 }), at(38, ON_SHOULDER, { pz: -3, bend: 0, faceUp: 0, ...lh(12, 18, -10) }), at(47, { ...G(7, -18, -5, 10, 62, 70), yaw: -22, twist: -10, pz: -2.4, ...lh(16, 2, -2) }), ah(56),
 ] };
-const TOWN: Pose = { ...ON_SHOULDER, ...L(4, 1, 0, 0, 20, 16), ...R(-3, -1, 0, 0, -26, -20), px: -1, pz: -0.6, yaw: -4, twist: -2, pitch: -4, bend: -2, side: 2, faceTurn: 6, ...lh(9.5, 13, -1) };
+/** IN TOWN the same hold, his feet nearer one another: nobody is about to be shot at. */
+const TOWN: Pose = { ...L(5, 1, 0, 0, 18, 16), ...R(-4, -1, 0, 0, -30, -22), pz: -0.7, px: -2, yaw: -30, bend: 3, ...HIP(0, 0, -0.4, 0, -2), faceTurn: 6 };
 const TOWN_STAND: CnMove = { name: 'town_stand', loop: true, n: 60, keys: [
-  at(0, TOWN), at(15, TOWN, { pz: -1.8, bend: 1, gz: 2.4 }), at(30, TOWN, { py: 1.2, roll: -1.4, side: 3, bend: -3, faceTurn: 16 }), at(46, TOWN, { py: 0.4, pz: -1.8, bend: 1, gz: 2.4, faceTurn: -8 }), at(60, TOWN),
+  ah(0, TOWN), ah(15, TOWN, { pz: -1.8, bend: 5.4, ...HIP(0, 0, -0.9, 0, -3) }), ah(30, TOWN, { py: 2.9, roll: -1.2, side: 2.2, bend: 2.4, faceTurn: 16 }), ah(46, TOWN, { py: 2.3, pz: -1.8, bend: 5.4, ...HIP(0, 0, -0.9, 0, -3), faceTurn: -8 }), ah(60, TOWN),
 ] };
 /** What the game carries him in one picture (4.6 tiles a second, 27.7 of his lengths a tile). */
 export const GOES = (4.6 * 32) / (2 / Math.sqrt(3)) / 30;
 /** HIS RUN: short for his weight and quick, rolling from side to side like a man with a cask on each arm; knees low, heels low. */
-function going(name: string, n: number, base: Pose, o: { lean: number; hunch: number; sink: number; sway: number }, more: (step: number, roll: number) => Pose): CnMove {
+function going(name: string, n: number, base: Pose, o: { lean: number; hunch: number; sink: number; sway: number; yaw: number; twist: number; swing: number }, more: (step: number, roll: number) => Pose): CnMove {
   const keys: K[] = [], bears = 0.42, reach = (GOES * n * bears) / 2;
   const foot = (u: number, left: boolean): Pose => {
     u = ((u % 1) + 1) % 1;
@@ -278,19 +289,44 @@ function going(name: string, n: number, base: Pose, o: { lean: number; hunch: nu
     return left ? { lfx: x, lfy: -3, lfz: z, lfp: p, lft: 6, lk: 8 } : { rfx: x, rfy: 3, rfz: z, rfp: p, rft: -8, rk: -8 };
   };
   for (let f = 0; f <= n; f++) {
-    const u = f / n, step = Math.cos((u - 0.21) * 4 * Math.PI), roll = Math.sin((u + 0.04) * 2 * Math.PI);
-    keys.push(at(f, base, foot(u, true), foot(u + 0.5, false), { px: 0, py: roll * o.sway * 0.4, pz: -o.sink - step * 2, pitch: o.lean, bend: o.hunch + step * 1.5, roll: -roll * o.sway * 0.55, side: roll * o.sway * 0.9, yaw: -8 + Math.cos((u + 0.04) * 2 * Math.PI) * 7, twist: -Math.cos((u + 0.04) * 2 * Math.PI) * 9, faceTurn: 0, faceUp: 2 }, more(step, roll)));
+    const u = f / n, step = Math.cos((u - 0.21) * 4 * Math.PI), roll = Math.sin((u + 0.04) * 2 * Math.PI), late = Math.cos((u - 0.29) * 4 * Math.PI);
+    keys.push(ah(f, base, foot(u, true), foot(u + 0.5, false), { px: 0, py: 1.6 + roll * o.sway * 0.4, pz: -o.sink - step * 2, pitch: o.lean, bend: o.hunch + step * 1.5, roll: -roll * o.sway * 0.55, side: roll * o.sway * 0.9, yaw: o.yaw + Math.cos((u + 0.04) * 2 * Math.PI) * o.swing, twist: o.twist - Math.cos((u + 0.04) * 2 * Math.PI) * (o.swing + 1), faceTurn: 0, faceUp: 2 }, more(late, roll)));
   }
   return { name, n, loop: true, keys };
 }
-const RUN = going('run', 16, CN_REST, { lean: 9, hunch: 5, sink: 4.2, sway: 7 }, (st, ro) => G(18.8, -15, -11.4 - st * 1.0, 81 + ro * 2, 9 - st * 2, 175));
-const TOWN_WALK = going('town_walk', 16, TOWN, { lean: 3, hunch: 1, sink: 3, sway: 6 }, (st, ro) => ({ ...ON_SHOULDER, gz: 3 - st * 0.8, ...lh(3 + ro * 9, 19, -14 + Math.abs(ro) * 2) }));
+// (`st`: a beat behind his own step, so the gun is still sinking as he rises, and is caught)
+const RUN = going('run', 16, CN_REST, { lean: 9, hunch: 5, sink: 4.2, sway: 7, yaw: -25, twist: -27, swing: 4 }, (st, ro) => HIP(1, -0.8 - ro * 0.4, 0.4 - st * 1.5, ro * 1.5, 1 - st * 3));
+const TOWN_WALK = going('town_walk', 16, TOWN, { lean: 5, hunch: 4, sink: 3, sway: 5, yaw: -26, twist: -26, swing: 3 }, (st, ro) => HIP(0.6, -0.8 - ro * 0.3, 0 - st * 1.1, ro, 0 - st * 2.4));
 
-/** PICKED, on his card: the gun tipped up off his shoulder, dropped into both arms, and his boot stamped behind it. */
+/** PICKED, on his card: the gun tossed up on end from his hip, dropped into both arms, and his boot stamped behind it. */
 const READY: CnMove = { name: 'ready', n: 34, keys: [
-  at(0, TOWN), at(5, TOWN, { pz: -3.4, bend: 5, faceTurn: 0, faceUp: -4 }), at(11, { ...G(16, -15.5, -1, 34, 88, 178), ...L(7, 2, 0, 0), ...R(-6, -2, 3, 8, -30, -24), pz: 0.6, bend: -8, ...lh(18, 5, 3) }),
-  at(15, { ...R(-9, -3, 5, 0), pz: -0.4, yaw: -14, bend: -6, faceUp: 4, gz: -3, gel: 40 }), at(18, { pz: -6.5, bend: 7, gz: -14.4, gel: 2, faceUp: -4 }), at(21, { pz: -5, bend: 4, gz: -14, gel: 4 }), at(27, { pz: -0.6, bend: -6, gz: -12, gel: 10, faceUp: 4 }), at(34),
+  ah(0, TOWN), ah(5, TOWN, { pz: -3.6, bend: 9, faceTurn: 0, faceUp: -4, ...HIP(0.4, -0.2, -1.4, 0, -4) }), ah(11, { ...G(6, -18, -2, 10, 66, 40), yaw: -20, twist: -10, shrug: 0.2, ...L(7, 2, 0, 0), ...R(-6, -2, 3, 8, -30, -24), pz: 0.6, bend: -8, ...lh(18, 5, 3) }),
+  ah(15, { ...R(-9, -3, 5, 0), pz: -0.4, bend: -2, faceUp: 4, ...HIP(0.6, -1, 5, 0, 24) }), ah(18, { pz: -6, bend: 10, ...HIP(0.4, -0.4, -2, 0, -5), faceUp: -4 }), ah(21, { pz: -4.6, bend: 8, ...HIP(0, -0.2, -1, 0, -2) }), ah(27, { pz: -0.6, bend: 1, ...HIP(0, -0.4, 1, 0, 3), faceUp: 4 }), ah(34),
 ] };
 // (in the shots his left fist is on the peg at the gun's side; it goes there from under the barrel as he winds up, and back as he comes home)
-for (const [m, a, b] of [[TAP1, 1, 17], [TAP2, 0, 17], [TAP3, 0, 18]] as const) for (const k of m.keys) if (k.f >= a && k.f <= b && !k.p.l) k.p.l = 'gun';
+for (const [m, a, b] of [[TAP1, 1, 17], [TAP2, 0, 17], [TAP3, 0, 18]] as const) for (const k of m.keys) if (k.f >= a && k.f <= b && k.p.l === 'under') k.p.l = 'gun';
+/** FITTED: what each key is moved by so that nothing of the gun is in him and both hands reach it (measured from the solid: tools/heroes6_cannoneer_hold.ts). */
+const FIT: Record<string, [number[], Partial<Record<keyof Pose, number>>][]> = {
+  struck_b: [[[1], { gx: 0.8, gy: -0.7, gz: 0.2, gaz: 0.2, gel: 0.6, grl: -6.1, yaw: -0.7, twist: -0.4, shrug: 0.1, bend: 0.4, side: 0.2, py: 0.3, ou: -0.5, oa: 4.7, le: 3.4, re: -0.6 }], [[2], { gz: -0.3, gaz: 0.5, gel: 0.4, grl: -16.7, bend: -0.2, oa: 8.4, le: -7.8, re: 6.8 }], [[3], { gx: -0.4, gaz: 0.9, gel: -0.9, grl: -17, yaw: -0.5, shrug: -0.03, side: 0.3, py: -0.3, oa: 8.3, le: -5.4, re: -16.3 }], [[4], { gz: -0.3, gaz: -0.2, gel: 0.2, grl: -5.5, yaw: 0.7, twist: 0.7, shrug: 0.09, bend: 0.2, side: -0.3, py: 0.3, oa: 2, le: -3.7, re: -6.2 }]],
+  struck_f: [[[1], { gx: 3.2, gz: 1.5, gaz: -0.8, gel: 0.5, grl: -13, yaw: -1, twist: -5.3, shrug: 0.29, bend: 3.5, side: 1.2, py: -0.5, ou: -0.3, oa: 0.7, le: 4.6, re: 28.1 }], [[2], { gx: 2.2, gz: 1, gaz: -1.3, gel: 0.9, grl: -19.3, yaw: -3.5, twist: -2.5, shrug: 0.15, bend: 1.2, side: 0.2, py: -0.3, ou: -0.3, oa: -6.4, le: -2.9, re: -3.9 }], [[3], { gx: 0.5, gy: -0.5, gz: 0.9, gaz: -3.5, gel: 3.3, grl: -13.6, yaw: -1.1, twist: -0.4, shrug: 0.06, bend: 1.5, side: 0.9, py: 0.4, ou: 0.3, oa: 7.4, le: 5.5, re: -9.8 }], [[4], { gx: 1, gy: -0.7, gz: -0.2, gaz: -2.3, gel: 0.8, grl: -7.2, yaw: -1.8, twist: -5.4, shrug: 0.04, bend: -0.6, side: -1.4, py: -0.4, ou: -0.4, le: 15.3, re: 17.4 }]],
+  stand_hitch: [[[1], { gx: 0.5, gy: 0.2, gz: 2.2, gel: 0.9, grl: -3.7, twist: -0.6, bend: 0.4, side: -0.6, py: -0.2, oa: 3.8, le: -9.8, re: 0.7 }], [[2], { gx: 1.4, gz: 2.3, gaz: -0.4, gel: 2.9, grl: -4, yaw: -1.2, twist: -0.6, shrug: 0.06, bend: 0.2, side: 0.2, py: 0.3, oa: 1.4, le: -24.3, re: 2.5 }], [[3], { gx: 2.7, gy: -1.3, gz: -0.3, gaz: -1.6, gel: 0.2, grl: -10.1, twist: -0.6, shrug: 0.03, bend: 0.6, side: -0.6, py: 0.5, ou: -0.3, oa: 3.6, le: 5.2, re: -3.3 }], [[4], { gx: 1, gy: 0.3, gz: 0.8, gel: -0.3, grl: -3.4, yaw: -0.2, twist: -0.3, shrug: 0.07, bend: 1.7, side: -0.5, oa: 3.7, le: -1.8, re: -1.2 }], [[5], { gx: 0.2, gy: -0.6, gz: 0.2, gaz: -0.6, gel: 0.8, grl: -3.6, yaw: 0.4, twist: -0.6, shrug: 0.06, side: -0.3, py: 0.3, oa: 7.6, le: -3, re: 14.3 }]],
+  roll: [[[1, 2, 3, 4, 5, 6, 7, 8], { gx: -2.1, gy: 1.5, gz: 16, gaz: 5.8, gel: 32.6, grl: 3.3, yaw: -2.3, twist: -12.2, shrug: 0.12, bend: 1.9, side: 2.8, ou: -2, oa: -19.3, le: -23.6, re: -1 }], [[8], { gx: 13.7, gy: 3.7, gz: -7.1, gaz: 2.2, gel: -13.7, grl: -16.1, side: 0.8, ou: 0.6, oa: 26, le: -30.9 }], [[8], { gx: -3.3, gy: 5.7, gz: 1.5, gaz: -11.9, gel: 9.2, grl: -17.8, yaw: -0.4, twist: 0.5, bend: -1.7, side: -1.3, py: 0.8, ou: -0.3, oa: 11.3, le: -7.9, re: 0.4 }], [[1], { gx: 6.3, gy: 5.6, gz: 4.7, gaz: 4.8, gel: -6.2, grl: -23.2, yaw: -1, twist: 2, shrug: -0.11, bend: -0.3, py: -0.2, oa: 25.2, le: -19.8, re: -5 }], [[2], { gx: 1.3, gy: -1.1, gz: 3.3, gaz: 3.8, gel: -4, grl: -3.6, yaw: -0.6, twist: 2.4, bend: 0.7, side: 0.4, oa: 3, le: 11.3, re: -1.3 }], [[3], { gx: -0.5, gy: -1.9, gz: -0.5, gaz: -4.4, gel: 6, yaw: 0.3, twist: 1.3, shrug: 0.03, bend: 0.7, side: 0.6, py: -0.5, ou: -0.4, oa: -11.1, le: -0.2, re: 5.9 }], [[4], { gx: 0.8, gy: -1.4, gz: 2.4, gaz: -3.5, gel: 5.8, grl: 0.3, twist: -2.4, shrug: 0.12, bend: -0.8, side: -0.3, py: 0.2, ou: -0.2, oa: -8.2, le: 5.1, re: 4 }], [[5], { gx: 0.3, gy: -1.8, gaz: -6.8, gel: 3.4, grl: -2.2, yaw: -0.4, twist: -1, shrug: 0.22, side: 1.1, py: 0.5, ou: 0.3, oa: -10.6, le: -3.7, re: -10.2 }], [[6], { gx: -0.4, gy: -1.2, gz: 0.3, gaz: -4.4, gel: -1, grl: -3.7, yaw: -0.4, twist: -1.1, shrug: -0.13, bend: -0.6, side: 1.2, oa: 9.2, le: -5.6, re: 11.2 }]],
+  tap1: [[[11], { gx: 2, gy: 0.8, gz: -6, gaz: -6.6, gel: 7.1, grl: -60, yaw: 4.3, twist: 1.9, shrug: 0.06, bend: 4.1, side: -1.8, ou: -3, oa: 11.9, le: -45, re: -1.4 }], [[1], { gx: 5, gy: -1.1, gz: -2.1, gaz: -12, gel: 3.7, grl: -60, yaw: -1.8, twist: -2.2, shrug: 0.19, bend: 6.7, side: -5.4, ou: -1, oa: 6.3, le: -43.3, re: 1.5 }]],
+  tap2: [[[11], { gx: 0.9, gy: 1.8, gz: -4.9, gaz: -12, gel: 14, grl: -60, yaw: -2.9, twist: -3.6, shrug: 0.05, bend: 2.2, side: 1.2, ou: -3, oa: -3.1, le: 45, re: -1.9 }]],
+  town_walk: [[[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], { gx: 5, gy: -0.9, gz: 6, gaz: -1.1, gel: 3.9, grl: -21.3, yaw: -3.2, twist: -1.6, shrug: 0.1, bend: 1.5, side: 0.5, ou: -0.9, oa: 10.1, le: -23.5, re: -1.2 }]],
+  run: [[[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], { gx: 4.7, gy: -0.9, gz: 5.8, gaz: -0.8, gel: 3.3, grl: -24.6, yaw: -2.7, twist: -0.9, shrug: 0.09, bend: 1.2, side: 0.4, ou: -0.8, oa: 14.5, le: -22, re: 0.3 }]],
+  hold: [[[12], { gx: 5, gy: 0.4, gz: -4.7, gaz: -3.5, gel: -2.7, grl: -26.1, yaw: -1.1, twist: -0.7, shrug: -0.08, bend: 0.6, side: 0.6, le: -41.6, re: 0.4 }], [[1], { gx: 2.9, gy: 2, gz: 1, gaz: -12, gel: -14, grl: 9, yaw: 3.1, twist: -3.1, shrug: -0.5, bend: 2.6, side: -1.2, py: -1.3, oa: -2.1, le: -45, re: 3.2 }]],
+  tap3: [[[9], { gx: 1.7, gy: -0.6, gz: -3, gaz: -3.4, gel: 0.5, grl: -21.5, yaw: 5, twist: -0.3, shrug: -0.24, bend: 2.3, side: 0.5, py: -0.2, oa: 7, le: -3, re: 9.7 }], [[10], { gx: 1.6, gy: 1.1, gz: -2.1, gaz: 1.1, gel: 5.7, grl: -58.8, yaw: -1, twist: -3.9, shrug: -0.17, bend: 0.6, side: 0.2, py: -0.5, ou: -2, oa: 0.7, le: -5, re: 5 }], [[11], { gx: 0.9, gy: -0.5, gz: 0.5, gaz: -1.6, gel: 1.6, grl: -18.3, yaw: -2.1, twist: -0.8, shrug: -0.06, bend: 1.5, side: -0.3, ou: 0.2, oa: 3, le: -0.5, re: 10.6 }]],
+  ready: [[[0, 1], { gy: -0.3, gz: 0.7, gaz: 1.1, gel: 1.5, yaw: -0.6, twist: -0.8, bend: 0.4, ou: -0.3, oa: 1.2 }], [[3], { gx: 2.8, gy: -0.6, gaz: -0.5, gel: -0.5, grl: -1, yaw: -0.2, twist: -1.3, shrug: -0.11, bend: 1.6, side: 1, py: 0.4, ou: 0.7, oa: 9.8, le: -10, re: 0.6 }], [[4], { gx: 1.3, gy: -0.7, gz: 3.2, gaz: 1.8, gel: 1.9, grl: -16, yaw: -0.8, twist: -1, shrug: 0.04, bend: 1.2, side: 0.2, ou: 0.4, oa: -1.2, le: -8.8, re: -2.7 }], [[5], { gx: 1.2, gy: -0.4, gz: 1.5, gaz: 0.7, gel: 0.7, grl: -7.7, yaw: -1.3, twist: -1.2, shrug: -0.04, bend: -0.5, side: -0.9, ou: 0.2, oa: 9.3, le: 9.1, re: -11 }], [[6], { gx: -0.3, gy: -0.7, gz: -1.3, gel: 0.4, grl: -7.7, yaw: 0.6, twist: 0.3, bend: 1.1, side: -0.6, py: 0.2, ou: -0.3, oa: 6, le: 1.8, re: -9.1 }], [[1], { gx: 1.9, gy: -1, gz: 2.2, gaz: 0.9, gel: 4.6, grl: -13.1, yaw: -0.9, twist: -1, shrug: 0.04, bend: 2.1, side: 1, ou: 0.8, oa: -6, le: -24.2, re: -1.4 }], [[2], { gx: -0.4, gy: 0.2, gz: 0.7, gaz: -0.2, grl: -3.3, bend: 0.2, oa: 1.5, le: -4.7, re: -1.1 }]],
+  town_stand: [[[0, 1, 2, 3, 4], { gz: 0.7, gaz: 1.1, gel: 1.5, yaw: -0.6, twist: -0.8, bend: 0.4, ou: -0.3, oa: 1.2 }], [[0, 1, 2, 3, 4], { gy: -0.3, grl: -0.3 }]],
+  stand: [[[2], { gx: -0.4, gy: 0.3, gz: 0.4, gaz: 0.5, gel: 0.5, grl: -2.1, yaw: -0.2, twist: -0.3, bend: 0.2, oa: 0.4, le: -0.2 }]],
+  stand_wipe: [[[9], { gx: 5, gz: 3.8, gaz: 3.5, gel: 2.9, grl: -3.9, yaw: -5.2, twist: -3.5, shrug: 0.04, bend: 2.5, side: 0.4, ou: 2.2, oa: 14.1, le: -44.9, re: -0.2 }], [[1], { gx: 2.7, gy: -0.8, gz: -0.6, gaz: -0.2, grl: -20.1, yaw: -0.6, twist: -0.5, bend: 0.4, side: 0.2, ou: 0.5, oa: -0.2, le: -17.1, re: -0.2 }]],
+  big_in: [[[1], { gx: 0.8, gy: -2.5, gz: -1.8, gaz: -12, gel: -2.4, grl: -48.8, yaw: -0.5, twist: -0.3, bend: 0.3, le: -32.9, re: 0.3 }]],
+  big_end: [[[3], { gx: -0.3, gaz: -1.5, gel: -0.3, grl: -6.6, twist: -0.2, side: -0.2, py: -0.2, oa: -0.7, le: -4.1, re: 0.5 }], [[4], { gx: 1.8, gy: -0.5, gz: 2, gaz: 1.6, gel: 3.6, grl: -14.3, yaw: -0.7, twist: -1.1, shrug: 0.06, bend: 1.1, side: 0.3, oa: 1.1, le: -17.4 }]],
+  fall: [[[1], { gx: -1.4, gy: 0.4, gz: -1.2, gaz: -10.6, gel: -2.6, grl: -37, yaw: -8.2, twist: -7.8, shrug: 0.03, bend: 5.1, side: 7, py: -0.6, ou: -0.8, oa: 32.8, le: -41, re: -2.2 }], [[2], { gx: 1.5, gy: 0.8, gz: 6, gaz: -12, gel: 14, grl: 14.1, yaw: -9.7, twist: 7.4, shrug: 0.5, bend: 7, side: -7, py: 0.3, ou: -2, oa: 18.8, le: -39.2, re: -26.4 }]],
+};
+for (const m of [STAND, STAND_HITCH, STAND_WIPE, RUN, TOWN_STAND, TOWN_WALK, TAP1, TAP2, TAP3, HOLD, ROLL, BIG_IN, BIG_END, STRUCK_F, STRUCK_B, FALL, READY]) for (const [keys, by] of FIT[m.name] ?? []) for (const i of keys) {
+  const p = (m.keys[i].p = { ...m.keys[i].p }) as Record<string, number>, was = CN_REST as unknown as Record<string, number>;
+  for (const [k, v] of Object.entries(by)) p[k] = Math.round(((p[k] ?? was[k] ?? 0) + (v as number)) * 100) / 100;
+}
 export const CN_MOVES: Record<string, CnMove> = Object.fromEntries([STAND, STAND_HITCH, STAND_WIPE, RUN, TOWN_STAND, TOWN_WALK, TAP1, TAP2, TAP3, HOLD, ROLL, BIG_IN, BIG_1, BIG_2, BIG_3, BIG_GO, BIG_END, STRUCK_F, STRUCK_B, FALL, READY].map((m) => [m.name, m]));
