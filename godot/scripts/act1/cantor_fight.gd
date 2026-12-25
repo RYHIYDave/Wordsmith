@@ -1,13 +1,14 @@
 ## THE CANTOR'S FIGHT DONE OVER (floor 8's boss; CANTOR_FIGHT, act1/cantor_anew.gd, off: `--cantorfight=1`, and only with CANTOR_ANEW: else he is cantor.gd's, to the dot):
 ## his rules beside those of before. The drawn plan: docs/audit/2026-12-23/cantor-fight/. His pictures: src/art/cantor_fight.ts; what his voice does to the sand, and what of it
 ## strikes the hero where: cantor_fight_fx.gd.
-##   ONE RULE CARRIES IT: WHERE THE SAND HOPS, IT WILL STRIKE; WHERE IT LIES STILL, ONE IS SAFE. No other warning anywhere.
+##   ONE RULE CARRIES IT: WHERE THE SAND HOPS, IT WILL STRIKE; WHERE IT LIES STILL, ONE IS SAFE. Under it that ground is dark, with a rim that glows (cantor_fight_fx.gd SIGN).
 ##   THE TOLL (toll; within 7.2 tiles), his everyday blow, half of all he does: he throws the great bell over his head and flies after it: at 0.9 s it lies on the rock where the
 ##     hero was going at 0.42 s; at 1.7 s the canyon tolls it back on the same spot. He hauls at it meanwhile: an opening.
 ##   THE SAND SINGS (sand): both arms up; from 1.0 s the sand runs together into one of three patterns, never the same twice running; at 2.4 s all the bare ground bursts. Whoever
 ##     stands on a ridge is not touched. The ridges lie till his next note. From half his life he sings it in two verses: the sand runs on into a second pattern, burst at 3.75 s.
 ##   THE SHOUT (bellow): a breath of a second; a wall of sand out of his mouth to the canyon's wall; it takes stones out of it (they lie there for the fight: STONES at the most) and
-##     comes back. From a wall near by (NEAR) it is still so strong that it throws him down: 2.5 s, his own doing.
+##     comes back. From a wall near by (NEAR) it is still so strong that it throws him down: 2.5 s, his own doing. So it is, however far off the wall, if it stood close behind the hero as he
+##     took his aim (BEHIND): one who keeps his distance has the same answer as one beside him, and what is drawn is "stand with the wall close behind you".
 ##   THE CHOIR: at half his life the sun goes in the dust he has sung up, and four singers climb onto the stones under the wall, low voice to high. HE LEADS THEM (point): his hand
 ##     goes out at one of them, and 0.7 s after a ridge of sand rolls from there at the hero. One struck down is two of his pipes dark for good.
 ##   THE CHORD (chord): once below a third of his life, then no sooner than after 28 s: 2.0 s he fills himself, and draws the hero in, slower than one runs; then all that still sings,
@@ -44,6 +45,7 @@ const LEAP := {"up": 0.42, "hit": 0.9, "echo": 1.7, "bell": 4.32, "aside": 0.196
 const SONG := {"runs": 1.0, "bursts": 2.2, "again": 3.55, "seen": 0.5, "first": 1.18, "wide": 1.38}
 const VOICE := {"aim": 0.7, "speed": 10.0, "half": 0.6, "back_half": 0.5, "back_dmg": 0.5, "far": 9.5}
 const NEAR := 4.3
+const BEHIND := 2.0
 const STONES := 6
 const LEADS := {"out": 0.34, "aim": 0.78, "rolls": 1.04, "speed": 11.5, "half": 1.9, "long": 16.0}
 const ALL := {"from": 0.25, "to": 1.95, "pull": 2.9, "speed": 9.5, "r": 13.0, "gap": 0.34, "hops": 1.05}
@@ -343,18 +345,21 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 		SHOUT:
 			if t1 < float(VOICE["aim"]):
 				_turn(m, ahead(hero, 0.25) - m.world)
-				F.breath(m.world, m.face, float(VOICE["half"]), clampf(t1 / 0.7, 0.0, 1.0))
+				F.breath(m.world, m.face, float(VOICE["half"]), clampf(t1 / 0.7, 0.0, 1.0), t1)
 			if crossed(t0, t1, float(VOICE["aim"])):
 				var at: Vector2 = m.world
 				var f: Vector2 = m.face
+				# (the wall close behind the hero as he aims: lured)
+				var gives: float = F.wall_from(at + f * 0.7, f, float(VOICE["far"]))
+				act["lured"] = gives < INF and gives + 0.7 - at.distance_to(hero.world) < BEHIND
 				tell(F.in_cone.bind(at, f, float(VOICE["half"]), float(VOICE["far"])), 1.0 - t1, 1.0 - t1 + 0.9, "bellow")
-			if t1 < 1.0:
-				F.breath(m.world, m.face, float(VOICE["half"]), 1.0)
+			if t1 < 1.0 and t1 >= float(VOICE["aim"]):
+				F.breath(m.world, m.face, float(VOICE["half"]), 1.0, t1)
 			if crossed(t0, t1, 1.0):
 				hero.kick(6.0)
 				heard(m, "shout")
 				preload("res://scripts/boss_voices.gd").cry(m, "effort")
-				F.shout(m, m.world + m.face * 0.7, m.face, dmg, n)
+				F.shout(m, m.world + m.face * 0.7, m.face, dmg, n, bool(act.get("lured", false)))
 		POINT:
 			_point(m, F, n, dmg, t0, t1, hero)
 		CHORD:
@@ -363,6 +368,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				var d: Vector2 = m.world - hero.world
 				if hero.alive and hero._act != "lunge" and d.length() > 1.3 and not hero.has("resolute"):
 					hero.world = m.mgr.map.slide(hero.world, 0.3, d.normalized() * float(ALL["pull"]) * clampf((t1 - 0.25) / 0.5, 0.0, 1.0) * dt)
+			if t1 >= float(ALL["from"]) and t1 < float(a["hit"]):
+				F.all_sign(m.world, gone_voices(), 0.0, (t1 - 0.2) / 1.8)
 			# (the sand hops wherever it will strike: not toward a voice that is gone, not behind a stone)
 			if t1 >= float(ALL["hops"]) and t1 < float(a["hit"]):
 				F.all_hops(m.world, gone_voices(), clampf((t1 - float(ALL["hops"])) / 0.35, 0.0, 1.0))
@@ -387,7 +394,7 @@ func _toll(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> v
 	if t1 < float(L["up"]):
 		_turn(m, (ahead(hero, 0.2) - m.world).rotated(-float(L["aside"])))
 		if t1 > 0.15:
-			F.hops(spot.call(), float(L["r"]), clampf((t1 - 0.15) / 0.3, 0.0, 1.0) * 0.6)
+			F.hops(spot.call(), float(L["r"]), clampf((t1 - 0.15) / 0.3, 0.0, 1.0) * 0.6, t1 / float(L["hit"]))
 	if crossed(t0, t1, float(L["up"])):
 		var s: Vector2 = spot.call()
 		# (the bell comes down a little to his right)
@@ -404,7 +411,7 @@ func _toll(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> v
 		var k1 := clampf((t1 - float(L["up"])) / (float(L["hit"]) - float(L["up"])), 0.0, 1.0)
 		slide(m, act["dir"] * float(act["go"]) * (k1 - k0))
 		_up = float(L["high"]) * (0.6 + 0.35 * absf(float(act["go"]))) * 4.0 * k1 * (1.0 - k1)
-		F.hops(at, float(L["r"]), 1.0)
+		F.hops(at, float(L["r"]), 1.0, t1 / float(L["hit"]))
 	if crossed(t0, t1, float(L["hit"])):
 		_up = 0.0
 		hero.kick(5.0)
@@ -415,7 +422,7 @@ func _toll(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> v
 				knock(hero, at, 0.7)
 		F.answer(at, float(L["echo"]) - float(L["hit"]))
 	if t1 > float(L["hit"]) and t1 < float(L["echo"]):
-		F.hops(at, float(L["r"]), 0.45 + 0.55 * (t1 - 0.9) / 0.8)
+		F.hops(at, float(L["r"]), 0.45 + 0.55 * (t1 - 0.9) / 0.8, 0.2 + 0.8 * (t1 - 0.9) / 0.8)
 	if own("bell_echo") and crossed(t0, t1, float(L["echo"]) - SWELL):
 		heard(m, "bell_echo")
 	if crossed(t0, t1, float(L["echo"])):
@@ -454,7 +461,7 @@ func _point(m, F, n: int, dmg: float, t0: float, t1: float, hero) -> void:
 	if not act.has("way"):
 		return
 	if t1 >= float(L["out"]) and t1 < float(L["rolls"]):
-		F.lane(o.world, act["way"], float(L["half"]), clampf((t1 - 0.34) / 0.3, 0.0, 1.0))
+		F.lane(o.world, act["way"], float(L["half"]), clampf((t1 - 0.34) / 0.3, 0.0, 1.0), 0.05 + 0.95 * (t1 - 0.34) / 0.7)
 	if crossed(t0, t1, float(L["aim"])):
 		tell(F.in_lane.bind(o.world, act["way"], float(L["half"])), float(L["rolls"]) - t1 + o.world.distance_to(hero.world) / float(L["speed"]), 1.9, "point")
 	if crossed(t0, t1, float(L["rolls"])):

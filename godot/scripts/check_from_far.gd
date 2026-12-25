@@ -365,6 +365,10 @@ func _away(lead) -> Vector2:
 	var sees: bool = lead.mgr.sees(p, who.world)
 	RUNS = false
 	var must := _falls_on(p)
+	# (he has spent himself: a player turns and shoots now, near as he is, and does not run)
+	if not must and near > 1.8 and sees and them.any(func(m): return _open(m)):
+		_go_until = 0.0
+		return Vector2.INF
 	if _lets(D):
 		if not D.hem.is_empty() and D.hem["state"] in ["sews", "slack"] and not D.hem["holes"].is_empty():
 			# (off the row she sews, on the side her thread lies: from there it drags him all the way to her)
@@ -396,6 +400,19 @@ func _away(lead) -> Vector2:
 		else:
 			h.auto_lunge = p + _way_now * 4.0
 	return _way_now
+
+
+## Whether one of them stands open just now: he hauls at what he threw, hangs there empty, lies, is stuck or tied up.
+const OPEN := {"cantor:toll": 0.95, "cantor:empty": 0.0, "cantor:down": 0.2, "scraper:tied": 0.2, "quill:tied": 0.2, "scraper:stuck": 0.0, "scraper:rip": 9.0, "quill:blind": 0.2, "quill:sew": 0.0, "quill:darn": 0.3, "quill:dizzy": 0.0, "quill:stuck": 0.0,
+	"scraper:fetch": 0.0}
+
+func _open(m) -> bool:
+	if m.h2 == null:
+		return false
+	if m.h2.has_method("stands_open"):
+		return m.h2.stands_open()
+	var a = _act(m)
+	return a != null and OPEN.has(_id_of(m, a)) and float(a["t"]) >= float(OPEN[_id_of(m, a)])
 
 
 var _to := Vector2.INF

@@ -26,6 +26,9 @@ const ROWS := 6
 const ALL := 7
 const WALL := 8
 const WITHIN := 9
+## THE GROUND THAT WILL BE STRUCK (`_sign`): under the hopping sand it goes dark, just that place, and glows along its edge as his pipes do: pink from the first moment, brighter, gold in the last
+## quarter. Its shape is the blow's own, to the numbers it is reckoned with: whoever stands outside is safe. Behind a fallen stone, toward a voice that is gone, on a ridge: open ground.
+const SIGN := 10
 const DARK := 0.86
 
 const GROUND := """
@@ -43,6 +46,9 @@ uniform vec4 gaps = vec4(-9.0);
 uniform float gap = 0.0;
 uniform vec4 lee[6];         // behind a stone: which way, from how far, how far to either side
 uniform vec3 sand[7] : source_color;
+uniform int shape = 0;       // the sign's: 0 round, 1 a lane, 2 a wedge, 3 a pattern's bare ground, 4 all round him
+uniform float heat = 0.0;
+uniform float dusk = 0.0;
 varying vec2 px;
 float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
@@ -91,6 +97,28 @@ float high(vec2 p) {
 	}
 	return 0.0;
 }
+float drawn(vec2 d) {
+	vec2 u = a.w < 0.5 ? d : (a.w < 1.5 ? vec2(d.y, -d.x) : (a.w < 2.5 ? -d : vec2(-d.y, d.x)));
+	vec3 q = texture(plates, u / a.x + 0.5).rgb;
+	return a.z < 0.5 ? q.r : (a.z < 1.5 ? q.g : q.b);
+}
+// how far within the ground that will be struck, tiles (less than 0: outside)
+float within(vec2 w) {
+	vec2 d = w - c;
+	float r = length(d);
+	if (shape == 0) { return a.x - r; }
+	if (shape == 1) { float s = dot(d, way); return min(a.x - abs(dot(d, vec2(-way.y, way.x))), min(s - a.z, a.y - s)); }
+	float g = atan(d.y, d.x);
+	if (shape == 2) { return min((a.x - off(g, atan(way.y, way.x))) * r + 0.2, min(r - a.z, a.y - r)); }
+	if (shape == 3) {
+		float h = drawn(d), hx = drawn(d + vec2(0.12, 0.0)) - h, hy = drawn(d + vec2(0.0, 0.12)) - h;
+		return min((0.2 - h) / max(0.25, length(vec2(hx, hy)) / 0.12), 0.5 * a.x - max(abs(d.x), abs(d.y)));
+	}
+	float e = min(r - max(0.9, a.z), a.y - r);
+	for (int q = 0; q < 4; q++) { if (gaps[q] > -8.0) { e = min(e, (off(g, gaps[q]) - gap) * r); } }
+	for (int q = 0; q < 6; q++) { if (lee[q].w > 0.5) { float o = off(g, lee[q].x); if (o < 1.5) { e = min(e, -min(lee[q].z - sin(o) * r, min(r * cos(o) - lee[q].y, lee[q].y + 2.6 - r))); } } }
+	return e;
+}
 void vertex() { px = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	vec2 p = floor(px) + 0.5;
@@ -111,6 +139,17 @@ void fragment() {
 		if (deep < 0.02) { discard; }
 		COLOR = vec4(0.13, 0.04, 0.16, deep * 0.4);
 	} else if (on < 0.05 || k <= 0.0) { discard; }
+	else if (mode == 10) {
+		vec2 b = floor(p / 2.0) * 2.0 + 1.0;
+		float e = within(tile(b)) + 0.07 * (n2(b / vec2(7.0, 4.0)) - 0.5);
+		if (e < 0.0) { discard; }
+		// (a rim as thick as it is hot, then a glow that sinks into the dark in two steps)
+		float w = 0.09 + 0.07 * smoothstep(0.2, 0.75, heat), show = 0.4 + 0.6 * smoothstep(0.05, 0.55, heat), last = clamp((heat - 0.75) * 4.0, 0.0, 1.0);
+		vec3 pink = mix(vec3(1.0, 0.31, 0.54), vec3(1.0, 0.52, 0.68), dusk), gold = vec3(1.0, 0.85, 0.52);
+		if (e < w) { COLOR = vec4(mix(pink, gold, last), show * on * k); }
+		else if (e < w * 2.2) { COLOR = vec4(mix(vec3(0.70, 0.13, 0.34), pink, last * 0.6), 0.75 * show * on * k); }
+		else { COLOR = vec4(0.17, 0.04, 0.15, (0.16 + 0.32 * smoothstep(0.0, 0.7, heat)) * on * k); }
+	}
 	else if (mode == 5) {
 		vec2 s = vec2(p.x - (c.x - c.y) * 32.0, (p.y - (c.x + c.y) * 16.0) / 0.5);
 		float r = length(s) + 1.0, u = (r - 40.0) / a.x;
@@ -181,6 +220,7 @@ var things: Array = []
 var plate := -1
 var plate_t := 0.0
 var plate_for := 1.4
+var plate_wait := 0.0
 var plate_k := 1.0
 var sun := 0.0
 var sunk := false
@@ -379,20 +419,51 @@ func wall_from(o: Vector2, f: Vector2, far: float) -> float:
 # --- what the rules ask for ---
 
 ## The sand hops at `at`, now: told every frame it does.
-func hops(at: Vector2, r: float, k: float) -> void:
+func hops(at: Vector2, r: float, k: float, hot := 0.0) -> void:
+	_sign("hop", 0, at, r + 0.15, Vector4(r + 0.15, 0, 0, 0), hot)
 	_ask("hop", HOPS, at, r + 0.2, {"a": Vector4(r + 0.1, 0, 0, 0), "k": k})
 	_jump(k, 26, func(i): return at + Vector2.from_angle(TAU * _h(i, 1.0)) * r * sqrt(_h(i, 2.0)))
 
 
-func lane(o: Vector2, way: Vector2, half: float, k: float) -> void:
+func lane(o: Vector2, way: Vector2, half: float, k: float, hot := 0.0) -> void:
 	var far := _runs(o, way, 16.0)
+	_sign("lane", 1, o, far + half, Vector4(half + 0.1, far + 0.3, 0.2, 0), hot, {"way": way})
 	_ask("lane", LANE, o, far + half, {"way": way, "a": Vector4(half, far, 0, 0), "k": k})
 	_jump(k, 60, func(i): return o + way * (0.6 + (far - 0.6) * _h(i, 1.0)) + way.orthogonal() * half * (2.0 * _h(i, 2.0) - 1.0))
 
 
-func breath(at: Vector2, f: Vector2, half: float, k: float) -> void:
+func breath(at: Vector2, f: Vector2, half: float, k: float, hot := 0.0) -> void:
+	_sign("cone", 2, at, 10.7, Vector4(half, _reach(at, f), 0.3, 0), hot, {"way": f})
 	_ask("cone", CONE, at, 8.4, {"way": f, "a": Vector4(half, 8.0, 0, 0), "k": k})
 	_jump(k, 54, func(i): return at + f.rotated(half * (2.0 * _h(i, 1.0) - 1.0)) * (0.8 + 7.0 * sqrt(_h(i, 2.0))))
+
+
+## (how far his shout strikes, from where he stands)
+func _reach(at: Vector2, f: Vector2) -> float:
+	return minf(wall_from(at + f * 0.7, f, 9.5), 9.5) + 1.05
+
+
+func _sign(key: String, shape: int, at: Vector2, r: float, a: Vector4, hot: float, more := {}) -> void:
+	if hot <= 0.0:
+		return
+	var u := {"shape": shape, "a": a, "heat": clampf(hot, 0.0, 1.0), "k": 1.0, "dusk": sun}
+	u.merge(more)
+	_ask("sign_" + key, SIGN, at, r + 0.3, u)
+
+
+## The chord's: all round him, from `r` outward, but toward a voice that is gone and behind a stone.
+func all_sign(o: Vector2, gone: int, r: float, hot: float) -> void:
+	var gaps := Vector4(-9, -9, -9, -9)
+	for i in places.size():
+		if (gone >> i) & 1:
+			gaps[i] = (places[i] - o).angle()
+	var lee := PackedVector4Array()
+	for s in rules.stones:
+		var d: Vector2 = s["at"] - o
+		lee.append(Vector4(d.angle(), d.length(), 0.75, 1.0))
+	while lee.size() < 6:
+		lee.append(Vector4.ZERO)
+	_sign("all", 4, o, 13.0, Vector4(0, float(rules.ALL["r"]), r, 0), hot, {"gaps": gaps, "gap": float(rules.ALL["gap"]) + 0.1, "lee": lee})
 
 
 ## (grains in the air over it, each going up and down by itself)
@@ -480,6 +551,7 @@ func song(k: int, wait: float, secs: float) -> void:
 	wide = _wide
 	plate_t = -wait
 	plate_for = secs - wait
+	plate_wait = wait
 	plate_k = 1.0
 	# (each bare field, as the ridges run together: it hops, and it bursts)
 	for q in _data["cells"][k % 3]:
@@ -488,8 +560,9 @@ func song(k: int, wait: float, secs: float) -> void:
 			things.append({"kind": "field", "at": at, "r": float(q[2]) * wide, "t": 0.0, "wait": wait, "dur": secs, "seed": randf()})
 
 
-func shout(who, from: Vector2, f: Vector2, dmg: float, n: int) -> void:
-	things.append({"kind": "voice", "at": from, "f": f, "t": 0.0, "dur": 3.4, "wall": wall_from(from, f, 9.5), "dmg": dmg, "n": n, "ends": {}, "struck": 0, "r": 0.4, "back": -1.0})
+func shout(who, from: Vector2, f: Vector2, dmg: float, n: int, lured := false) -> void:
+	var gives := wall_from(from, f, 9.5)
+	things.append({"kind": "voice", "at": from, "f": f, "t": 0.0, "dur": 3.4, "wall": gives, "strong": gives < INF and (lured or gives <= float(rules.NEAR)), "dmg": dmg, "n": n, "ends": {}, "struck": 0, "r": 0.4, "back": -1.0})
 	var _w = who
 
 
@@ -621,6 +694,8 @@ func _run(dt: float) -> bool:
 			plate = -1
 		else:
 			_ask("plate", PLATE, heart, 10.6, {"a": Vector4(float(_data["span"]) * wide, clampf(plate_t / plate_for, 0.0, 1.0), plate % 3, plate / 3), "k": minf(1.0, plate_k)})
+			if plate_t < plate_for and not over:
+				_sign("sand", 3, heart, 14.0, Vector4(float(_data["span"]) * wide, 0, plate % 3, plate / 3), maxf(0.02, (plate_t + plate_wait) / (plate_for + plate_wait)))
 	var keep: Array = []
 	for q in things.duplicate():
 		q["t"] += dt
@@ -734,6 +809,7 @@ func _voice(q: Dictionary, dt: float, h: Vector2) -> void:
 		q["r"] = was + float(V["speed"]) * dt
 		var r: float = q["r"]
 		var half: float = V["half"]
+		_sign("voice", 2, at - f * 0.7, 10.7, Vector4(half, minf(wall, 9.5) + 1.05, r + 0.7, 0), 1.0, {"way": f})
 		var n := maxi(3, ceili(r * half * 2.0 / 0.4))
 		for i in n + 1:
 			var g := half * (2.0 * i / n - 1.0)
@@ -756,7 +832,7 @@ func _voice(q: Dictionary, dt: float, h: Vector2) -> void:
 		if wall < INF and r >= out - 1.0 and not q.has("rises") and rules.own("shout_back"):
 			q["rises"] = true
 			var till := (out - r + wall + 0.4) / float(V["speed"]) + 0.08
-			rules.heard(m, "shout_back", 1.0, clampf(float(rules.RISES) - till, 0.0, 0.6) if wall <= float(rules.NEAR) else 0.0)
+			rules.heard(m, "shout_back", 1.0, clampf(float(rules.RISES) - till, 0.0, 0.6) if q["strong"] else 0.0)
 		if r >= out:
 			q["back"] = 0.0
 			q["left"] = r
@@ -777,7 +853,7 @@ func _voice(q: Dictionary, dt: float, h: Vector2) -> void:
 	var o := at + f * wall
 	var r2: float = (u - 0.08) * float(V["speed"])
 	var r1 := maxf(0.0, r2 - float(V["speed"]) * dt)
-	var strong: bool = wall <= float(rules.NEAR)
+	var strong: bool = q["strong"]
 	var most := wall + 1.6 if strong else 4.6
 	var k := clampf((most - r2) / 0.8, 0.0, 1.0)
 	if q.get("spent", false) or r2 > most:
@@ -831,6 +907,8 @@ func _chord(q: Dictionary, dt: float, h: Vector2) -> void:
 	var r: float = was + float(A["speed"]) * dt
 	q["r"] = r
 	var gone: int = q["gone"]
+	if r < float(A["r"]):
+		all_sign(at, gone, r, 1.0)
 	var gaps := Vector4(-9, -9, -9, -9)
 	for i in places.size():
 		if (gone >> i) & 1:
@@ -895,6 +973,7 @@ func _roll(q: Dictionary, dt: float, h: Vector2) -> void:
 	_ask("roll", ROWS, o + f * r * 0.5, r * 0.5 + half + 0.4, {"c": o, "way": f, "a": Vector4(r - 0.3, 0.7, 7.0, half), "k": k})
 	if done:
 		return
+	_sign("roll", 1, o, far + half, Vector4(half + 0.1, far + 0.3, r, 0), 1.0, {"way": f})
 	for i in 9:
 		var s := (i - 4) / 4.0
 		var p := o + f * (r - 0.12 * s * s * half * half) + f.orthogonal() * s * half
