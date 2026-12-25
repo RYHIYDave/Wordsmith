@@ -1,0 +1,116 @@
+// THE FLESHMANCER WITH ONE GREAT ARM, BAKED FOR GODOT (src/art/fleshmancer_onearm_moves.ts; godot/scripts/flesh_onearm.gd ONE_ARM, off):
+//   npx tsx tools/flesh_onearm_bake.ts      all of it; `lists=walk,swing` or `sides=front` only for a look (the rest as it stands is lost)
+// Makes in godot/assets/monsters: flesh_onearm.json and its sheets, one byte a dot: a move and a side at a time, HE and HIS GREAT ARM apart (`walk`, `walk+`: each its own list of colours,
+// flesh_onearm_ink.png and flesh_onearm_arm.png), so that who stands between them is before the one and behind the other; HIS SHADE on the floor as it truly falls, eight pictures to a byte;
+// flesh_onearm_moves.json: when each picture is, how far his place has gone, where the great hand is, where the fire.
+import { spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import type { Solid7 } from '../src/art/anew_solid';
+import { paintFa, staffOfAnew } from '../src/art/fleshmancer_anew';
+import { BIG } from '../src/art/fleshmancer_fight_moves';
+import { EIGHT_VIEW } from '../src/art/facings_turn';
+import { HALTS, ONE_MOVES, SETS_OFF, SWING, THROW, TILE, TURNS, WALKS, momentOf, pictureOf } from '../src/art/fleshmancer_onearm_moves';
+import { staffClear } from '../src/art/fleshmancer_onearm_staff';
+import { stage } from '../src/art/skin';
+import { shade } from './flesh_shade';
+import { encodePng } from './png.mjs';
+import { encodeGrey } from './png_grey';
+
+const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const, NAME = 'flesh_onearm', C = { w: 1240, h: 800, ax: 620, ay: 480 };
+const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
+const lists = arg('lists')?.split(',') ?? Object.keys(ONE_MOVES), sides = arg('sides')?.split(',') ?? [...ORDER];
+const ARM = /^(great|ghand|stitch)/;
+interface Meta { list: string; i: number; what: 0 | 1 | 2; w: number; h: number; ax: number; ay: number; at: number; lights: unknown[]; skull?: number[] }
+if (arg('worker')) {
+  // --- one side's lists painted, their pictures cut to size, into one file: `what` 0 he, 1 his great arm, 2 his shade (a byte a dot here)
+  const [side, out] = (arg('worker') as string).split('|'), metas: Meta[] = [], bufs: Buffer[] = [], view = EIGHT_VIEW[side as 'front'], at3 = stage(view, 0, 0).at;
+  let at = 0;
+  const keep = (list: string, i: number, what: 0 | 1 | 2, has: (k: number) => boolean, px: Uint8Array | Uint8ClampedArray, root: readonly number[], lights: (x0: number, y0: number) => unknown[], skull?: number[]): void => {
+    let x0 = C.w, x1 = -1, y0 = C.h, y1 = -1;
+    for (let y = 0; y < C.h; y++) for (let x = 0; x < C.w; x++) if (has(y * C.w + x)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (x1 < 0) { x0 = x1 = C.ax; y0 = y1 = C.ay; }
+    if (x0 === 0 || y0 === 0 || x1 === C.w - 1 || y1 === C.h - 1) console.log(`CUT by its canvas: ${side} ${list} ${i}`);
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, b = Buffer.alloc(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y0 + y) * C.w + x0 + x; if (has(k)) for (let c = 0; c < 4; c++) b[(y * w + x) * 4 + c] = what < 2 ? px[k * 4 + c] : 255; }
+    // (its floor point goes with his place, to the last fraction, so that what stands stands still on the screen: flesh_onearm_rules.gd)
+    const [rx, ry] = at3([root[0] * BIG, root[1] * BIG, 0]);
+    metas.push({ list, i, what, w, h, ax: C.ax - x0 + rx, ay: C.ay - y0 + ry, at, lights: lights(x0, y0), skull }); bufs.push(b); at += b.length;
+  };
+  for (const list of lists) {
+    const m = ONE_MOVES[list], fix = staffClear(m, side);
+    for (let i = 0; i < m.times.length; i++) {
+      const { fr, o } = pictureOf(m, i, side, fix); let b: Solid7 | null = null, mine: Uint8Array | null = null; const add = o.add;
+      const p = paintFa(fr, view, { ...o, canvas: C, add: (q, k, s) => { b = q; add?.(q, k, s); }, tell: (names, piece, stuff) => {
+        mine = new Uint8Array(C.w * C.h); const arm = names.map((n) => ARM.test(n));
+        for (let k = 0; k < mine.length; k++) mine[k] = stuff[k] >= 0 && stuff[k] < 1000 && piece[k] >= 0 ? (arm[piece[k]] ? 2 : 1) : 0;
+      } }), d = p.px.d, M = mine as unknown as Uint8Array, W = C.w;
+      // (the line round them belongs to whom it runs along)
+      for (let r = 0; r < 3; r++) { const was = M.slice(); for (let k = W; k < M.length - W; k++) if (!was[k] && d[k * 4 + 3]) M[k] = Math.max(was[k - 1], was[k + 1], was[k - W], was[k + W]); }
+      const root = m.root(m.times[i]), t = staffOfAnew(fr.s, fr.x), heat = p.heat;
+      keep(list, i, 0, (k) => d[k * 4 + 3] > 0 && M[k] !== 2, d, root, () => [], [...t.skull.map((v) => +(v / TILE).toFixed(3)), +heat.toFixed(2)]);
+      keep(list, i, 1, (k) => d[k * 4 + 3] > 0 && M[k] === 2, d, root, () => []);
+      const sh = shade(b!, stage(view, C.ax, C.ay, C).at as never, C, BIG); keep(list, i, 2, (k) => sh[k * 4 + 3] > 0, sh, root, () => []);
+    }
+  }
+  writeFileSync(`${out}.bin`, Buffer.concat(bufs)); writeFileSync(`${out}.json`, JSON.stringify(metas)); process.exit(0);
+}
+
+const t0 = performance.now(), tmp = mkdtempSync(path.join(tmpdir(), 'fo-')), queue = [...sides];
+await Promise.all(Array.from({ length: 4 }, async () => {
+  for (let s = queue.shift(); s; s = queue.shift()) {
+    const side = s; await new Promise<void>((ok, no) => { const c = spawn(process.execPath, ['--import', 'tsx', process.argv[1], `worker=${side}|${path.join(tmp, side)}`, `lists=${lists.join(',')}`], { stdio: 'inherit' }); c.on('exit', (code) => (code ? no(new Error(`${side}: ${code}`)) : ok())); });
+    console.log(`${side} painted, ${Math.round((performance.now() - t0) / 1000)} s`);
+  }
+}));
+const got = sides.map((s) => { const b = readFileSync(path.join(tmp, `${s}.bin`)); return { s, m: JSON.parse(readFileSync(path.join(tmp, `${s}.json`), 'utf8')) as Meta[], v: new Uint32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }; });
+// --- the two lists of colours: the 255 most seen, what is left goes to the nearest
+const dist = (a: number, b: number): number => ((a & 255) - (b & 255)) ** 2 + (((a >> 8) & 255) - ((b >> 8) & 255)) ** 2 * 1.4 + (((a >> 16) & 255) - ((b >> 16) & 255)) ** 2 + ((a >>> 24) - (b >>> 24)) ** 2 * 4;
+const inks = ([0, 1] as const).map((what) => {
+  const n = new Map<number, number>(); for (const g of got) for (const m of g.m) if (m.what === what) for (let k = m.at / 4, e = k + m.w * m.h; k < e; k++) { const c = g.v[k]; if (c >>> 24) n.set(c, (n.get(c) ?? 0) + 1); }
+  const cols = [...n].sort((a, b) => b[1] - a[1]).map(([c]) => c), INK = cols.slice(0, 255), near = new Map<number, number>(); INK.forEach((c, i) => near.set(c, i + 1)); for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);
+  return { cols: cols.length, INK, near };
+});
+// --- the sheets
+const dir = 'godot/assets/monsters'; for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png$`).test(f)) rmSync(path.join(dir, f));
+const LISTS = lists.flatMap((l) => [l, `${l}+`]), frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {}, lens = ORDER.map(() => LISTS.map(() => 0)), partOf = new Map<string, number>(), SHADE: Record<string, unknown> = {};
+let mem = 0, disk = 0;
+/** Boxes of these sizes laid in rows, as tight as rows go. */
+const pack = (q: readonly { w: number; h: number }[]): { w: number; h: number; pos: number[][] } => {
+  const order = q.map((_, i) => i).sort((a, b) => q[b].h - q[a].h), area = q.reduce((n, m) => n + (m.w + 1) * (m.h + 1), 0); let best: { w: number; h: number; pos: number[][] } | null = null;
+  for (let w = Math.max(...q.map((m) => m.w)) + 1; w <= Math.min(2048, Math.sqrt(area) * 1.7 + 400); w += 16) { let x = 0, y = 0, row = 0; const pos: number[][] = []; for (const i of order) { if (x + q[i].w > w) { x = 0; y += row + 1; row = 0; } pos[i] = [x, y]; x += q[i].w + 1; row = Math.max(row, q[i].h); } const h = y + row; if (h <= 2048 && (!best || w * h < best.w * best.h)) best = { w, h, pos }; }
+  if (!best) throw new Error('no room'); return best;
+};
+const put = (d: Uint8Array, w: number, h: number): number => { const n = sheets.length, png = encodeGrey(w, h, d); sheets.push(`${NAME}-${n}.png`); writeFileSync(path.join(dir, `${NAME}-${n}.png`), png); mem += w * h; disk += png.length; return n; };
+for (const g of got) for (const list of lists) {
+  const si = ORDER.indexOf(g.s as 'front'), key = (l: string): string => `${si}:${LISTS.indexOf(l)}`, mine: number[] = [];
+  for (const what of [0, 1] as const) {
+    const ms = g.m.filter((m) => m.list === list && m.what === what), box = pack(ms), d = new Uint8Array(box.w * box.h), li = LISTS.indexOf(what ? `${list}+` : list), n = sheets.length;
+    lens[si][li] = ms.length;
+    ms.forEach((m, j) => {
+      const [X, Y] = box.pos[j]; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const c = g.v[m.at / 4 + y * m.w + x]; if (c >>> 24) d[(Y + y) * box.w + X + x] = inks[what].near.get(c)!; }
+      const part = { w: m.w / 2, h: m.h / 2, ax: m.ax / 2, ay: m.ay / 2, density: 2, lights: m.lights }, k = JSON.stringify(part); if (!partOf.has(k)) { partOf.set(k, parts.length); parts.push(part); }
+      at.push(si, li, m.i, frames.length); frames.push([n, X, Y, m.w, m.h, partOf.get(k)!]);
+    });
+    mine.push(put(d, box.w, box.h));
+  }
+  // (his shade: eight pictures one over the other, a bit each)
+  const sh = g.m.filter((m) => m.list === list && m.what === 2), eights = Array.from({ length: Math.ceil(sh.length / 8) }, (_, k) => sh.slice(k * 8, k * 8 + 8)), box = eights.map((q) => ({ w: Math.max(...q.map((m) => m.w)), h: Math.max(...q.map((m) => m.h)) })), all = pack(box), d = new Uint8Array(all.w * all.h);
+  const rows = sh.map((m, j) => { const e = Math.floor(j / 8), bit = j % 8, [X, Y] = all.pos[e]; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (g.v[m.at / 4 + y * m.w + x] >>> 24) d[(Y + y) * all.w + X + x] |= 1 << bit; return [X, Y, m.w, m.h, +m.ax.toFixed(3), +m.ay.toFixed(3), bit]; });
+  mine.push(put(d, all.w, all.h)); SHADE[`${si}:${list}`] = { sheet: mine[2], at: rows };
+  groups[key(list)] = groups[key(`${list}+`)] = mine;
+}
+const r3 = (v: number): number => +v.toFixed(4);
+writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens, at, groups }));
+inks.forEach((q, i) => { const ink = new Uint8Array(256 * 4); q.INK.forEach((c, k) => { ink.set([c & 255, (c >> 8) & 255, (c >> 16) & 255, c >>> 24], (k + 1) * 4); }); writeFileSync(path.join(dir, `${NAME}_${i ? 'arm' : 'ink'}.png`), encodePng(256, 1, Buffer.from(ink))); });
+writeFileSync(path.join(dir, `${NAME}_lists.json`), JSON.stringify({ [NAME]: { sides: 8, lists: LISTS.map((l) => ({ name: l, fps: l.startsWith('idle') ? 10 : 1 })) } }));
+writeFileSync(path.join(dir, `${NAME}_moves.json`), JSON.stringify({
+  moments: { WALKS, SETS_OFF, HALTS, TURNS, SWING, THROW }, shade: SHADE,
+  moves: Object.fromEntries(lists.map((l) => { const m = ONE_MOVES[l]; return [l, { long: r3(m.long), loop: !!m.loop, on: r3((m.on ?? 0) / TILE), times: m.times.map(r3), root: [...m.times, m.long].map((t) => { const [x, y, a] = m.root(t); return [r3(x / TILE), r3(y / TILE), a]; }),
+    // (the great hand's knuckles over the floor, how high; and how much it stands)
+    hand: m.times.map((t) => { const a = momentOf(m, t).arm; return [r3((a.w[0] + 26 * a.d[0]) / TILE), r3((a.w[1] + 26 * a.d[1]) / TILE), r3((a.w[2] + 26 * a.d[2]) / TILE), +(a.stands ?? 1).toFixed(2)]; }),
+    skull: Object.fromEntries(got.map((g) => [ORDER.indexOf(g.s as 'front'), g.m.filter((q) => q.list === l && q.what === 0).map((q) => q.skull)])) }]; })),
+}));
+rmSync(tmp, { recursive: true });
+console.log(`${frames.length / 2} pictures of him and his arm, ${sheets.length} sheets, colours ${inks.map((q) => q.cols).join(' and ')}; ${(mem / 1e6).toFixed(1)} MB in memory if all were held (a side: ${(mem / 1e6 / got.length).toFixed(1)}), ${(disk / 1e6).toFixed(1)} MB on disk; ${Math.round((performance.now() - t0) / 1000)} s`);

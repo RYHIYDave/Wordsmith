@@ -373,6 +373,8 @@ export interface FaMore {
   again?: boolean;
   /** (asked for by the stills only: art/fleshmancer_onearm.ts) His hood quite black, as on his drawn page: nothing in it but two embers, and they always burn. */
   embers?: boolean;
+  /** (asked for by tools/flesh_onearm_bake.ts) Whose each dot of the picture is: the parts' names, and for each dot which of them (under 0: nobody's). */
+  tell?: (names: readonly string[], piece: Int32Array, stuff: Int32Array) => void;
   add?: (b: Solid7, m: Record<'wool' | 'hide' | 'hood' | 'lining' | 'bone' | 'hand' | 'trim' | 'black' | 'fire' | 'old' | 'stone', number>, s: Skeleton) => void;
 }
 /** HIM, one moment, from one side. */
@@ -717,7 +719,7 @@ export function paintFa(fr: FaFrame, view: PaintView, o: FaMore = {}): { px: Px;
     for (const [k, c] of rim) { out.d[k * 4] = c[0]; out.d[k * 4 + 1] = c[1]; out.d[k * 4 + 2] = c[2]; }
   }
   edge(out, ENEMY_RIM);
-  void rgba;
+  void rgba; o.tell?.(names, dr.piece, dr.stuff);
   return { px: out, ax, ay, marks: { skull: P(sf.skull), mouth: P(sk.mouth), hand: P(heart ?? s.handL) }, heat, palm: heart ? palmOn : 0 };
 }
 

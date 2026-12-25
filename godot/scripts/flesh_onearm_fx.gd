@@ -1,0 +1,687 @@
+## WHAT THE ONE GREAT ARM DOES TO THE FLOOR, AND HIS LIGHT ON IT (flesh_onearm.gd ONE_ARM, off): as the stills the owner passed have it (tools/flesh_onearm_page.py). It decides
+## nothing: flesh_onearm_rules.gd says what lands where, this draws it.
+##   THE FLOOR THAT BREAKS IS THIS FLOOR: its flags (half a tile each) are cut out of the hall's own ground along its joints, each with its thickness, lifted, tipped, thrown; what lay under is dark.
+##   HIS SHADE is painted with him, as it truly falls. HIS LIGHT lies on the paving flag by flag, each stone with its own step; it is what is there made lighter, no paint.
+##   THE SIGN of a blow: its shade races ahead over the very stones it will strike, they lift, and light comes up in their joints: pink, and gold at the last.
+extends "res://scripts/flesh_heart_fx.gd"
+
+const DUST := "res://assets/fx/flesharm"
+static var _dust = null
+static var _dust_tex: Texture2D = null
+
+var place = null
+## (under the flags what is dark; then what glows there; then the flags)
+var low0: Node2D
+var bed: Node2D
+var low: Node2D
+var shade_: Sprite2D
+## (the shade of a blow to come, that races ahead of it)
+var ahead: Sprite2D
+var copy_: BackBufferCopy
+var light_: Node2D
+## (his fire and what else gives light: [where on the screen, how far, how strong, colour])
+var lamps: Array = []
+## (how much lighter the whole of the hall is while he is fought)
+var day := 0.0
+var events: Array = []
+## (the stones a blow will strike: [corner i, j, how far along its way 0 to 1, how near its rim 0 to 1]; how far its shade has raced, how hot they are, 0 to 1)
+var sign_: Array = []
+var sign_run := 0.0
+var sign_hot := 0.0
+var _n := 0
+
+## The hall's own dots, by the place's own colours, lighter or darker (a quarter of it is as it is: a stone in the light is more than itself).
+const FLAG := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest;
+varying vec4 tint;
+void vertex() { tint = COLOR; }
+void fragment() {
+	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	if (n == 0) discard;
+	COLOR = vec4(min(texelFetch(tones, ivec2(n, 0), 0).rgb * tint.rgb * 4.0, vec3(1.0)), tint.a);
+}
+"""
+const SHADE := """
+shader_type canvas_item;
+render_mode blend_mul, unshaded;
+uniform float bit = 0.0;
+uniform vec3 to = vec3(0.46, 0.46, 0.50);
+uniform float k = 1.0;
+// (a sign: only so far as it has raced: its way on the screen, from where, how far)
+uniform vec4 race = vec4(0.0);
+uniform float ran = 9999.0;
+varying vec2 px;
+void vertex() { px = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	if (((n >> int(bit + 0.5)) & 1) == 0) discard;
+	if (dot(px - race.xy, race.zw) > ran) discard;
+	COLOR = vec4(mix(vec3(1.0), to, k), 1.0);
+}
+"""
+## The light: what is drawn of the floor so far is read once and made lighter, flag by flag (tools/flesh_onearm_page.py `light`, `done`).
+const LIGHT := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D floor_seen : hint_screen_texture, filter_nearest, repeat_disable;
+uniform vec4 at[8];
+uniform vec4 col[8];
+uniform int n = 0;
+uniform vec3 day = vec3(0.0);
+varying vec2 px;
+float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void vertex() { px = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec2 p = floor(px);
+	vec2 f = floor(vec2(p.x / 32.0 + p.y / 16.0, p.y / 16.0 - p.x / 32.0));
+	vec2 mid = vec2((f.x - f.y) * 16.0, (f.x + f.y + 1.0) * 8.0);
+	float own = 0.1 * (h(f + 5.0) - 0.5) + 0.04 * (h(floor(p / vec2(2.0, 1.0))) - 0.5);
+	float grid = 0.3 * (mod(p.x + p.y, 2.0) - 0.5);
+	vec3 g = day;
+	for (int i = 0; i < n; i++) {
+		vec2 r = vec2(at[i].z, at[i].z * 0.5);
+		float d = 0.45 * length((p - at[i].xy) / r) + 0.55 * length((mid - at[i].xy) / r) + own;
+		if (d < 1.04) g += col[i].rgb * at[i].w * clamp(ceil(pow(1.04 - d, 1.35) * 7.0 - 0.3 + grid), 0.0, 7.0) / 7.0;
+	}
+	vec3 c = texture(floor_seen, SCREEN_UV).rgb;
+	c = c * (1.0 + g) + g * 0.055;
+	COLOR = vec4(mix(c, 0.588 + 0.353 * (1.0 - exp(-(c - 0.588) / 0.431)), step(vec3(0.588), c)), 1.0);
+}
+"""
+
+
+func _init(p) -> void:
+	super(p)
+	if _dust == null:
+		_dust = JSON.parse_string(FileAccess.get_file_as_string(DUST + ".json"))
+		_dust_tex = load(DUST + ".png")
+	low0 = Node2D.new()
+	bed = Node2D.new()
+	bed.draw.connect(_draw_bed)
+	low = Node2D.new()
+	for n in [low0, bed, low]:
+		if n != bed:
+			n.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			n.material = _mat(FLAG)
+		add_child(n)
+	shade_ = Sprite2D.new()
+	ahead = Sprite2D.new()
+	for s in [ahead, shade_]:
+		s.centered = false
+		s.region_enabled = true
+		s.visible = false
+		s.material = _mat(SHADE)
+		add_child(s)
+	copy_ = BackBufferCopy.new()
+	copy_.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(copy_)
+	light_ = Node2D.new()
+	light_.material = _mat(LIGHT)
+	light_.draw.connect(func() -> void:
+		var c: Vector2 = (get_viewport().get_canvas_transform().affine_inverse() * (get_viewport_rect().size * 0.5)).round()
+		light_.draw_rect(Rect2(c - Vector2(760, 420), Vector2(1520, 840)), Color.WHITE))
+	add_child(light_)
+
+
+static func _mat(code: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = code
+	return m
+
+
+func begin(dt: float) -> void:
+	super(dt)
+	lamps.clear()
+	_n = 0
+
+
+func end(dt: float) -> void:
+	for e in events:
+		e["t"] += dt
+		if e["t"] >= 0.0:
+			call("_show_" + str(e["k"]), e)
+	events = events.filter(func(e): return e["t"] < e["dur"])
+	_lay_low()
+	bed.queue_redraw()
+	super(dt)
+
+
+## (his light in the first two acts; the heart's in the last is flesh_heart_fx.gd's)
+func _light_up() -> void:
+	if net != null:
+		super()
+		return
+	if glow != null:
+		glow.visible = false
+	var A: Array = []
+	var C: Array = []
+	for l in lamps.slice(0, 8):
+		A.append(Vector4(l[0].x, l[0].y, l[1], l[2]))
+		C.append(Vector4(l[3].r, l[3].g, l[3].b, 1.0))
+	var n := A.size()
+	while A.size() < 8:
+		A.append(Vector4(0, 0, 1, 0))
+		C.append(Vector4.ZERO)
+	light_.material.set_shader_parameter("at", A)
+	light_.material.set_shader_parameter("col", C)
+	light_.material.set_shader_parameter("n", n)
+	light_.material.set_shader_parameter("day", Vector3(1.0, 0.97, 1.0) * day)
+	light_.queue_redraw()
+
+
+## A light on the floor: where on the screen, how far, how strong, what colour.
+func lamp(at: Vector2, r: float, k: float, col: Color) -> void:
+	if k > 0.01:
+		lamps.append([at, r, k, col])
+
+
+## HIS OWN FIRE, from the skull on his staff: ember near it, rose and violet farther out.
+func skull_light(at: Vector2, k: float, r := 1.0) -> void:
+	lamp(at, 290.0 * r, 0.8 * k, Color8(186, 88, 156))
+	lamp(at, 185.0 * r, 0.95 * k, Color8(244, 92, 104))
+	lamp(at, 104.0 * r, k, Color8(255, 128, 74))
+
+
+## How much lighter what is at `p` on the screen is for it.
+func gain(p: Vector2) -> Color:
+	var g := Color(day, day, day)
+	for l in lamps:
+		var d: float = ((p - l[0]) / Vector2(l[1], l[1] * 0.5)).length()
+		if d < 1.0:
+			var q: float = pow(1.0 - d, 1.35) * l[2]
+			g += Color(l[3].r * q, l[3].g * q, l[3].b * q)
+	return g
+
+
+## HIS SHADE: `row` of its table: [x, y, w, h, ax, ay, bit]; `at` his floor point on the screen.
+func shade_of(tex: Texture2D, row: Array, at: Vector2, k := 1.0, s: Sprite2D = shade_) -> void:
+	s.visible = tex != null and k > 0.01
+	if not s.visible:
+		return
+	s.texture = tex
+	s.region_rect = Rect2(row[0], row[1], row[2], row[3])
+	s.position = at
+	s.offset = -Vector2(row[4], row[5])
+	s.material.set_shader_parameter("bit", float(row[6]))
+	s.material.set_shader_parameter("k", k)
+
+
+# --- THE FLAGS OF THIS FLOOR ----------------------------------------------------------------------------------------------------------------------------------------
+
+## The corner (i, j) of the paving, on the screen: half a tile to a flag.
+static func corner(i: float, j: float) -> Vector2:
+	return Vector2((i - j) * 16.0, (i + j) * 8.0)
+
+
+static func flag_at(w: Vector2) -> Vector2i:
+	return Vector2i(floori(w.x * 2.0), floori(w.y * 2.0))
+
+
+## (gathered by the block of ground they are cut from: each block a picture of its own)
+var _heap := {}
+
+func _quad(P: Array, S: Array, tint: Color) -> void:
+	if place == null:
+		return
+	var mid: Vector2 = (S[0] + S[2]) / 2.0
+	var k := Vector2i((mid / 512.0).floor())
+	if not _heap.has(k):
+		var b = place._blocks.get(k)
+		var tex: Texture2D = b["node"].texture if b != null and b["node"] != null and is_instance_valid(b["node"]) else null
+		_heap[k] = {"tex": tex, "p": PackedVector2Array(), "c": PackedColorArray(), "u": PackedVector2Array(), "i": PackedInt32Array(), "s": tex.get_size() if tex != null else Vector2.ONE}
+	var h: Dictionary = _heap[k]
+	if h["tex"] == null:
+		return
+	var n: int = h["p"].size()
+	var col := Color(tint.r / 4.0, tint.g / 4.0, tint.b / 4.0, tint.a)
+	for q in 4:
+		h["p"].append((P[q] as Vector2).round())
+		h["u"].append(((S[q] as Vector2) - Vector2(k) * 512.0).clamp(Vector2(0.5, 0.5), Vector2(511.5, 511.5)) / h["s"])
+		h["c"].append(col)
+	h["i"].append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+
+
+## ONE FLAG (or `size` of them) lifted by `up` dots and tipped (`tilt`: how much its right end, its near end is higher), its thickness under it. `lit`: the light on it, where it is not under
+## the floor's own (what flies, what stands before him).
+func lift(c: Vector2i, size: Vector2i, up: float, tilt := Vector2.ZERO, shift := Vector2.ZERO, tone := 1.0, lit := Color.BLACK, off := Vector2.ZERO, th := 6.0, big := 1.0) -> void:
+	var S: Array = [corner(c.x, c.y), corner(c.x + size.x, c.y), corner(c.x + size.x, c.y + size.y), corner(c.x, c.y + size.y)]
+	var mid: Vector2 = (S[0] + S[2]) / 2.0
+	var wide: float = (S[1].x - S[3].x) / 2.0
+	var high: float = (S[2].y - S[0].y) / 2.0
+	var P: Array = []
+	for s in S:
+		P.append(mid + (s - mid) * big + off + shift - Vector2(0.0, up + tilt.x * (s.x - mid.x) / wide + tilt.y * (s.y - mid.y) / high))
+	var g := Color((1.0 + lit.r) * tone, (1.0 + lit.g) * tone, (1.0 + lit.b) * tone)
+	var d := Vector2(0, th)
+	# (its two near sides, the face, and a thin line of light along its far edges)
+	_quad([P[3], P[2], P[2] + d, P[3] + d], [S[3], S[2], S[2] - Vector2(0, 3), S[3] + Vector2(0, -3)], Color(g.r * 0.62, g.g * 0.6, g.b * 0.7))
+	_quad([P[2], P[1], P[1] + d, P[2] + d], [S[2], S[1], S[1] - Vector2(0, 3), S[2] - Vector2(0, 3)], Color(g.r * 0.36, g.g * 0.35, g.b * 0.44))
+	var bright := clampf(1.04 + 0.014 * (tilt.y - tilt.x), 0.75, 1.5)
+	_quad(P, S, Color(g.r * bright, g.g * bright, g.b * bright))
+	var e := 1.75 * bright
+	_quad([P[3], P[0], P[0] + Vector2(0, 1.4), P[3] + Vector2(0, 1.4)], [S[3], S[0], S[0] + Vector2(0, 2), S[3] + Vector2(1, 1)], Color(g.r * e, g.g * e, g.b * e))
+	_quad([P[0], P[1], P[1] + Vector2(0, 1.4), P[0] + Vector2(0, 1.4)], [S[0], S[1], S[1] + Vector2(-1, 1), S[0] + Vector2(0, 2)], Color(g.r * e, g.g * e, g.b * e))
+
+
+## Where a flag was: what is under it.
+func hollow(c: Vector2i, size := Vector2i.ONE, k := 0.5) -> void:
+	var S: Array = [corner(c.x, c.y), corner(c.x + size.x, c.y), corner(c.x + size.x, c.y + size.y), corner(c.x, c.y + size.y)]
+	_quad(S, S, Color(k, k * 0.92, k * 1.05))
+
+
+func _lay(ci: RID) -> void:
+	for h in _heap.values():
+		if h["tex"] != null and not h["i"].is_empty():
+			RenderingServer.canvas_item_add_triangle_array(ci, h["i"], h["p"], h["c"], h["u"], PackedInt32Array(), PackedFloat32Array(), h["tex"].get_rid())
+	_heap.clear()
+
+
+var _lows: Array = []
+
+## What lies on the floor, under everybody: first what is dark, then what glows in there, then what stands up out of it, from the far wall to the near.
+func _lay_low() -> void:
+	for n in [low0, low]:
+		RenderingServer.canvas_item_clear(n.get_canvas_item())
+		if place != null:
+			n.material.set_shader_parameter("tones", place._tones)
+	for q in _lows:
+		if q[0] == 0:
+			hollow(q[1], q[2], q[3])
+	_lay(low0.get_canvas_item())
+	var up := _lows.filter(func(q): return q[0] == 2)
+	up.sort_custom(func(a, b): return a[1].x + a[1].y < b[1].x + b[1].y)
+	for q in up:
+		lift(q[1], q[2], q[3], q[4], q[5], q[6], Color.BLACK, Vector2.ZERO, 6.0, q[7] if q.size() > 7 else 1.0)
+	_lay(low.get_canvas_item())
+	_glow_in = _lows.filter(func(q): return q[0] == 3)
+	_lines_in = _lows.filter(func(q): return q[0] == 1)
+	_lows.clear()
+
+
+var _glow_in: Array = []
+var _lines_in: Array = []
+
+func _draw_bed() -> void:
+	for q in _lines_in:
+		bed.draw_polyline(q[1], q[2], q[3])
+	for q in _glow_in:
+		var c: Vector2i = q[1]
+		bed.draw_colored_polygon(PackedVector2Array([corner(c.x, c.y), corner(c.x + 1, c.y), corner(c.x + 1, c.y + 1), corner(c.x, c.y + 1)]), q[2])
+
+
+## Flags standing or flying among the figures: `L`: [cell, size, up, tilt, shift, tone]; `at`: where on the floor, how much `deeper` they are laid.
+func among(key, at: Vector2, deeper: float, L: Array) -> void:
+	solid(key, at, deeper, func(ci: RID, off: Vector2) -> void:
+		for q in L:
+			var mid := corner(q[0].x + q[1].x / 2.0, q[0].y + q[1].y / 2.0) + (q[4] as Vector2)
+			lift(q[0], q[1], q[2], q[3], q[4], q[5], gain(mid), off)
+		_lay(ci))
+	var n: Node2D = _all[key]
+	if n.material == null:
+		n.material = _mat(FLAG)
+		n.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	n.material.set_shader_parameter("tones", place._tones if place != null else null)
+
+
+# --- THE SIGN --------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+const PINK := Color8(255, 79, 138)
+const GOLD := Color8(255, 196, 104)
+
+## THE STONES THE BLOW WILL STRIKE come loose as its shade runs over them: each lifts by itself, tips, draws in from its neighbours, and light comes up out of the joints between them: rose,
+## and gold at the last. At the rim of it they stand highest, their outer edges up. Never a line drawn round it.
+func _sign_low() -> void:
+	var hot := clampf((sign_hot - 0.72) / 0.28, 0.0, 1.0)
+	var c := PINK.lerp(GOLD, hot * 0.9)
+	var S := {}
+	for q in sign_:
+		S[Vector2i(q[0], q[1])] = true
+	for q in sign_:
+		var run: float = clampf((sign_run - float(q[2])) / 0.1, 0.0, 1.0)
+		if run <= 0.0:
+			continue
+		var cell := Vector2i(q[0], q[1])
+		var own := h1(q[0] * 7.3, q[1] * 2.9)
+		var two := h1(q[0] * 1.9 + 4.0, q[1] * 5.1)
+		var out := Vector2.ZERO
+		for e in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if not S.has(cell + e):
+				out += Vector2(e.x - e.y, e.x + e.y)
+		# (it starts as the shade reaches it, falls back half way, then shakes harder and harder)
+		var hop := sin(PI * clampf((sign_run - float(q[2])) / 0.26, 0.0, 1.0))
+		var k := run * (0.35 + 0.65 * sign_hot)
+		var up: float = 3.0 * hop * (0.4 + 0.6 * own) + k * (0.6 + 3.0 * own + (2.0 if out != Vector2.ZERO else 0.0)) + (0.6 + 1.4 * sign_hot) * sign_hot * sin(t * 52.0 + own * 40.0)
+		var tilt := Vector2(two - 0.5, own - 0.5) * 5.0 * k + out.normalized() * 3.4 * k
+		var a := clampf(run * (0.3 + 0.55 * sign_hot + 0.3 * hot + 0.35 * hop) * (0.55 + 0.45 * two + (0.25 if out != Vector2.ZERO else 0.0)), 0.0, 1.0)
+		_lows.append([0, cell, Vector2i.ONE, 0.3])
+		_lows.append([3, cell, Color(c.r * a, c.g * a, c.b * a, clampf(a * 1.4, 0.0, 1.0))])
+		_lows.append([2, cell, Vector2i.ONE, maxf(0.0, up), tilt, Vector2.ZERO, lerpf(1.0, 0.66, run), 1.0 - k * (0.1 + 0.13 * own)])
+
+
+# --- WHAT IS THROWN UP ----------------------------------------------------------------------------------------------------------------------------------------------------------
+
+func _dust_quad(P: PackedVector2Array, C: PackedColorArray, U: PackedVector2Array, I: PackedInt32Array, at: Vector2, s: float, sd: int, col: Color) -> void:
+	var k := 0
+	for q in _dust["sizes"].size():
+		if absf(float(_dust["sizes"][q]) - s) < absf(float(_dust["sizes"][k]) - s):
+			k = q
+	var r: Array = _dust["at"][k][posmod(sd, 8)]
+	var o := (at - Vector2(r[2], r[3]) / 2.0).round()
+	var n := P.size()
+	var w := Vector2(_dust_tex.get_size())
+	for e in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+		P.append(o + e * Vector2(r[2], r[3]))
+		U.append((Vector2(r[0], r[1]) + e * Vector2(r[2], r[3])) / w)
+		C.append(col)
+	I.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+
+
+## DUST THROWN OUT ALONG THE FLOOR from where something heavy came down (or only `way`, radians on the screen, `arc` to either side): in tongues, no two of a length, bare floor between them;
+## each a row of lumps, small where it starts, biggest near its end. `rx`, `ry`: how far, dots.
+func burst(at: Vector2, rx: float, ry: float, k := 1.0, deeper := 0.0, way := INF, arc := PI, dur := 0.62) -> void:
+	var L: Array = []
+	var n := maxi(3, roundi(7.0 * k * (1.0 if way == INF else minf(1.0, arc / 2.0))))
+	for c in n:
+		var a0 := ((c + 0.75 * randf()) / n * 2.0 - 1.0) * (PI if way == INF else arc) + (0.0 if way == INF else way)
+		var far := randf_range(0.62, 1.12)
+		var m: int = [3, 4, 4, 5][randi() % 4]
+		for q in m:
+			var v := float(q) / (m - 1)
+			var s := rx * (0.055 + 0.085 * sin(PI * (0.16 + 0.66 * v))) * randf_range(0.75, 1.3)
+			var a := a0 + randf_range(-0.16, 0.16)
+			L.append([a, 0.34 + (far - 0.34) * v, clampf(s, 4.0, 24.0), 0.2 + 0.5 * v, 0.2 + 0.75 * pow(v, 1.6), randi() % 97])
+			if randf() < 0.55:
+				L.append([a + 0.2, 0.34 + (far - 0.34) * v, clampf(s * 0.55, 4.0, 24.0), 0.1, 0.5, randi() % 97])
+	events.append({"k": "dust", "at": at, "rx": rx, "ry": ry, "L": L, "t": 0.0, "dur": dur, "deeper": deeper, "id": randi()})
+
+
+func _show_dust(e: Dictionary) -> void:
+	var u: float = e["t"] / e["dur"]
+	var out := 1.0 - pow(1.0 - clampf(u * 1.5, 0.0, 1.0), 2.4)
+	var c := Iso.to_screen(e["at"].x, e["at"].y)
+	solid("dust%d" % e["id"], e["at"], e["deeper"], func(ci: RID, off: Vector2) -> void:
+		var P := PackedVector2Array()
+		var C := PackedColorArray()
+		var U := PackedVector2Array()
+		var I := PackedInt32Array()
+		var g := gain(c)
+		var lit := Color(0.64 + 0.5 * minf(g.r, 1.1), 0.55 + 0.45 * minf(g.g, 1.1), 0.66 + 0.45 * minf(g.b, 1.1))
+		var L: Array = e["L"].duplicate()
+		L.sort_custom(func(a, b): return sin(a[0]) * a[1] < sin(b[0]) * b[1])
+		for q in L:
+			var r: float = lerpf(0.16, q[1], out)
+			var s: float = q[2] * (0.55 + 0.6 * out) * (1.0 - 0.5 * clampf((u - 0.6) / 0.4, 0.0, 1.0))
+			var p := c + off + Vector2(cos(q[0]) * r * e["rx"], sin(q[0]) * r * e["ry"] - q[2] * (0.2 + float(q[3])) - 9.0 * u)
+			var a: float = clampf((0.9 - 0.4 * float(q[4])) * (1.0 - pow(u, 1.7) * (0.75 + 0.5 * float(q[4]))), 0.0, 1.0)
+			if a > 0.03:
+				_dust_quad(P, C, U, I, p, s, q[5], Color(lit.r, lit.g, lit.b, a))
+		if not I.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(ci, I, P, C, U, PackedInt32Array(), PackedFloat32Array(), _dust_tex.get_rid()))
+	_all["dust%d" % e["id"]].texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+## SPLINTERS OF THE PAVING in the air, each with corners: up, over, and down again.
+func bits(at: Vector2, n: int, r: float, high: float, deeper := 0.0, way := INF, arc := 0.7, big := 4.0) -> void:
+	var L: Array = []
+	for q in n:
+		var a := randf() * TAU if way == INF else way + randf_range(-arc, arc)
+		L.append([a, r * randf_range(0.45, 1.25), high * pow(randf(), 0.8), randf_range(1.3, big), randi() % 3, randf_range(0.7, 1.0)])
+	events.append({"k": "bits", "at": at, "L": L, "t": 0.0, "dur": 0.75, "deeper": deeper, "id": randi()})
+
+
+func _show_bits(e: Dictionary) -> void:
+	var c := Iso.to_screen(e["at"].x, e["at"].y)
+	var g := gain(c)
+	solid("bits%d" % e["id"], e["at"], e["deeper"], func(ci: RID, off: Vector2) -> void:
+		for q in e["L"]:
+			var u: float = e["t"] / (float(q[5]) * 0.62)
+			if u >= 1.15:
+				continue
+			var v := minf(u, 1.0)
+			var p := (c + off + Vector2(cos(q[0]) * q[1] * v, sin(q[0]) * q[1] * 0.45 * v - q[2] * 4.0 * v * (1.0 - v))).round()
+			var s: float = q[3]
+			var tone := Color(STONE[2 if q[4] < 2 else 3])
+			tone = Color(minf(1.0, tone.r * (1.1 + g.r)), minf(1.0, tone.g * (1.05 + g.g)), minf(1.0, tone.b * (1.1 + g.b)))
+			var P := PackedVector2Array([p + Vector2(-s, 0), p + Vector2(-s * 0.2, -s * 0.8), p + Vector2(s, -s * 0.1), p + Vector2(s * 0.3, s * 0.7)])
+			RenderingServer.canvas_item_add_triangle_array(ci, PackedInt32Array([0, 1, 2, 0, 2, 3]), P, PackedColorArray([tone]))
+			RenderingServer.canvas_item_add_line(ci, P[0], P[1], tone.lightened(0.3), 1.0))
+
+
+## WHAT A HEAVY THING STANDS ON GIVES: a few flags tip up under the weight of the great hand, none over its fingers; and lie again as it is gone.
+func press(at: Vector2, r: float, dur: float, k := 1.0) -> void:
+	_heave(at, r, dur, 0.8, 1.5, 0.5, func(d: float, a: float) -> Array: return [(2.0 + 4.0 * randf()) * k, Vector2(-5.0 * cos(a) * randf(), -4.0 * sin(a) * randf()) * k], 0.12, 0.7)
+
+
+func _heave(at: Vector2, r: float, dur: float, d0: float, d1: float, skip: float, how: Callable, big: float, dark_: float) -> void:
+	var c := Iso.to_screen(at.x, at.y)
+	var L: Array = []
+	var used := {}
+	var m := flag_at(at)
+	var n := int(r / 11.0) + 3
+	for i in range(m.x - n, m.x + n + 1):
+		for j in range(m.y - n, m.y + n + 1):
+			var cell := Vector2i(i, j)
+			var o := (corner(i + 0.5, j + 0.5) - c) / Vector2(r, r * 0.46)
+			var d := o.length()
+			if used.has(cell) or d < d0 or d > d1 or randf() < skip:
+				continue
+			var s := Vector2i.ONE
+			if randf() < big:
+				s = [Vector2i(2, 1), Vector2i(1, 2)][randi() % 2]
+				if used.has(cell + s - Vector2i.ONE):
+					s = Vector2i.ONE
+			for a in s.x:
+				for b in s.y:
+					used[cell + Vector2i(a, b)] = true
+			var h: Array = how.call(d, atan2(o.y, o.x))
+			L.append([cell, s, h[0], h[1], randf() * 0.05])
+	events.append({"k": "flags", "L": L, "t": 0.0, "dur": dur, "dark": dark_})
+
+
+func _show_flags(e: Dictionary) -> void:
+	for q in e["L"]:
+		var u: float = e["t"] - float(q[4])
+		var k := clampf(u / 0.05, 0.0, 1.0) * (1.0 + 1.3 * maxf(0.0, 1.0 - u / 0.2)) * smoothstep(0.0, 0.3, e["dur"] - e["t"])
+		if k > 0.02:
+			_lows.append([0, q[0], q[1], lerpf(1.0, e["dark"], minf(1.0, k))])
+			_lows.append([2, q[0], q[1], float(q[2]) * k, (q[3] as Vector2) * k, Vector2.ZERO, 1.0])
+
+
+## WHERE SOMETHING VERY HEAVY CAME DOWN: the flags in the middle gone into the ground, broken; round them the next ones tipped, their outer edge up; cracks out into the floor. `r`: dots.
+func crater(at: Vector2, r: float, dur: float, deep := 8.0) -> void:
+	var c := Iso.to_screen(at.x, at.y)
+	var L: Array = []
+	var H: Array = []
+	var m := flag_at(at)
+	var n := int(r / 11.0) + 3
+	for i in range(m.x - n, m.x + n + 1):
+		for j in range(m.y - n, m.y + n + 1):
+			var o := (corner(i + 0.5, j + 0.5) - c) / Vector2(r, r * 0.5)
+			var d := o.length()
+			var a := atan2(o.y, o.x)
+			if d < 0.78:
+				H.append([Vector2i(i, j), randf_range(0.3, 0.52), randf()])
+			elif d < 1.42 and randf() > 0.1:
+				var T: float = deep * (1.5 - d) * (0.8 + 0.8 * randf())
+				if sin(a) > 0.35:
+					T = minf(T, 5.5)
+				L.append([Vector2i(i, j), Vector2i.ONE, T + 1.0, Vector2(T * cos(a) + 3.0 * (randf() - 0.5), T * sin(a) + 3.0 * (randf() - 0.5)), 0.03 * d])
+	events.append({"k": "flags", "L": L, "t": 0.0, "dur": dur, "dark": 0.42})
+	events.append({"k": "gone", "L": H, "t": 0.0, "dur": dur})
+	cracks(at, r * 1.05, r * 2.0, 8, dur)
+
+
+func _show_gone(e: Dictionary) -> void:
+	var k := smoothstep(0.0, 0.35, e["dur"] - e["t"])
+	for q in e["L"]:
+		_lows.append([0, q[0], Vector2i.ONE, lerpf(1.0, q[1], k)])
+		# (broken across, one half deeper than the other)
+		var A := corner(q[0].x + float(q[2]) * 0.6 + 0.2, q[0].y)
+		var B := corner(q[0].x + 0.8 - float(q[2]) * 0.6, q[0].y + 1)
+		_lows.append([1, PackedVector2Array([A, B]), Color(0, 0, 0, 0.5 * k), 2.0])
+
+
+## CRACKS that run out: jagged, each of its own length, forked once, thinner outward; a lit lower lip.
+func cracks(at: Vector2, r0: float, r1: float, n: int, dur: float) -> void:
+	var c := Iso.to_screen(at.x, at.y)
+	var L: Array = []
+	var a0 := randf() * TAU
+	for i in n:
+		var a := a0 + (i + 0.7 * randf()) * TAU / n
+		var q := randf_range(0.6, 1.0) * r0
+		var e := randf_range(0.55, 1.0) * r1
+		var P := PackedVector2Array()
+		while q < e:
+			P.append((c + Vector2(cos(a), sin(a) * 0.5) * q).round())
+			q += randf_range(8.0, 17.0)
+			a += randf_range(-0.3, 0.3)
+		if P.size() > 1:
+			L.append(P)
+		if P.size() > 3:
+			var u := P[P.size() / 2]
+			var b := a + (0.7 if randf() < 0.5 else -0.7)
+			L.append(PackedVector2Array([u, (u + Vector2(cos(b) * 17.0, sin(b) * 9.0)).round()]))
+	events.append({"k": "cracks", "L": L, "t": 0.0, "dur": dur})
+
+
+func _show_cracks(e: Dictionary) -> void:
+	var k := smoothstep(0.0, 0.5, e["dur"] - e["t"])
+	var ran := clampf(e["t"] / 0.09, 0.0, 1.0)
+	for P in e["L"]:
+		var n := maxi(2, ceili(P.size() * ran))
+		for j in range(1, mini(n, P.size())):
+			var w := 3.0 if j < 2 else (2.0 if j < P.size() / 2 else 1.0)
+			_lines.append([P[j - 1], P[j], Color(0.02, 0.0, 0.06, 0.62 * k), w])
+			_lines.append([P[j - 1] + Vector2(0, w * 0.5 + 0.5), P[j] + Vector2(0, w * 0.5 + 0.5), Color(0.8, 0.7, 0.9, 0.16 * k), 1.0])
+
+
+var _lines: Array = []
+
+func _draw() -> void:
+	super()
+	for q in _lines:
+		draw_line(q[0], q[1], q[2], q[3])
+	_lines.clear()
+
+
+## FLAGS IN THE AIR, each thrown out of the floor by itself, turning over; down again, they lie a moment where they fell.
+func fly(at: Vector2, n: int, r: float, high: float, deeper := 0.0) -> void:
+	var L: Array = []
+	var m := flag_at(at)
+	for q in n:
+		var a := (q + 0.8 * randf()) * TAU / n
+		var o := Vector2(cos(a), sin(a)) * randf_range(0.9, 1.9)
+		L.append({"c": m + Vector2i(o.round()), "s": [Vector2i.ONE, Vector2i.ONE, Vector2i(2, 1), Vector2i(1, 2)][randi() % 4], "to": Vector2(cos(a), sin(a) * 0.5) * r * randf_range(0.6, 1.2), "h": high * randf_range(0.55, 1.1), "v": Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized() * randf_range(8.0, 13.0), "d": randf_range(0.42, 0.62)})
+	events.append({"k": "fly", "at": at, "L": L, "t": 0.0, "dur": 1.5, "deeper": deeper, "id": randi()})
+
+
+func _show_fly(e: Dictionary) -> void:
+	var air: Array = []
+	for q in e["L"]:
+		var u: float = e["t"] / float(q["d"])
+		_lows.append([0, q["c"], q["s"], lerpf(1.0, 0.45, smoothstep(0.0, 0.3, e["dur"] - e["t"]))])
+		var to: Vector2 = q["to"] * (1.0 - pow(1.0 - minf(u, 1.0), 1.4))
+		if u < 1.0:
+			air.append([q["c"], q["s"], q["h"] * 4.0 * u * (1.0 - u), (q["v"] as Vector2) * sin(u * 9.0), to, 1.0])
+		else:
+			var k := smoothstep(0.0, 0.35, e["dur"] - e["t"])
+			air.append([q["c"], q["s"], 1.5 * k + maxf(0.0, 5.0 * sin((u - 1.0) * 9.0)) * maxf(0.0, 1.0 - (u - 1.0) * 3.0), (q["v"] as Vector2) * 0.3 * k, to, lerpf(0.55, 1.0, k)])
+	if e["t"] < e["dur"] - 0.02:
+		air.sort_custom(func(a, b): return a[0].x + a[0].y + (a[4] as Vector2).y / 8.0 < b[0].x + b[0].y + (b[4] as Vector2).y / 8.0)
+		among("fly%d" % e["id"], e["at"], e["deeper"], air)
+
+
+## WHERE THE GREAT ARM WAS A MOMENT AGO: torn into streaks along its way round, the older the thinner (tools/flesh_onearm_page.py `ghosts`).
+const GHOST := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D ink : filter_nearest, repeat_disable;
+uniform vec2 mid = vec2(0.0);
+uniform float f = 0.78;
+uniform float a = 0.65;
+varying vec2 px;
+float nz(vec2 p, float s) { p = floor(p); return fract(sin(p.x * 12.9898 + p.y * 78.233 + s * 37.7) * 43758.5453); }
+void vertex() { px = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	vec2 d = (floor(px) - mid) * vec2(1.0, 2.0);
+	float r = length(d), w = atan(d.y, d.x);
+	if (n == 0 || 0.7 * nz(vec2(r / 4.5, w * 5.0 + 3.0 * nz(vec2(r / 4.5, 0.0), 4.0)), 3.0) + 0.3 * nz(vec2(r / 2.0, w * 14.0), 5.0) > f) discard;
+	COLOR = vec4(texelFetch(ink, ivec2(n, 0), 0).rgb * 0.78 + vec3(0.172, 0.063, 0.133), a);
+}
+"""
+
+
+## WHAT THE GREAT HAND TEARS OFF THE FLOOR AS IT GOES ROUND: one torn sheet from where it has been to where it is: broad and thick at the hand, in rags behind it, gone before it is half way
+## round. `a0`, `a1`: the picture's way round `at` (radians); `r0`, `r1`: dots.
+const SWEEP := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform vec4 way = vec4(0.0);
+uniform vec2 mid = vec2(0.0);
+uniform float k = 1.0;
+uniform float sd = 3.0;
+uniform vec3 lit = vec3(1.0);
+varying vec2 px;
+float nz(vec2 p, float s) { p = floor(p); return fract(sin(p.x * 12.9898 + p.y * 78.233 + s * 37.7) * 43758.5453); }
+float sm(vec2 p, float s) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(nz(i, s), nz(i + vec2(1, 0), s), f.x), mix(nz(i + vec2(0, 1), s), nz(i + vec2(1, 1), s), f.x), f.y); }
+float cover(vec2 d, out float n) {
+	float r = length(d), a = atan(d.y, d.x), s = way.y > way.x ? 1.0 : -1.0;
+	float u = mod((a - way.x) * s, 6.2831853) / abs(way.y - way.x);
+	float half_ = way.w - 0.36 * (way.w - way.z), w = (way.w - way.z) * (0.1 + 0.42 * pow(clamp(u, 0.0, 1.0), 1.6));
+	float n1 = sm(vec2(r / 13.0, a * 6.5 + 2.2 * sm(vec2(r / 13.0, 0.0), 9.0)), sd), n2 = sm(vec2(r / 5.0, a * 15.0), sd + 1.0);
+	float v = abs(r - half_ - 5.0 * (n1 - 0.5)) / w;
+	n = 0.62 * n1 + 0.38 * n2;
+	return u < 1.0 && v < 1.15 ? pow(clamp((u - 0.3) / 0.7, 0.0, 1.0), 1.1) * pow(clamp(1.2 - v, 0.0, 1.0), 0.6) : 0.0;
+}
+void vertex() { px = VERTEX - mid; }
+void fragment() {
+	vec2 d = floor(px) * vec2(1.0, 2.0);
+	float n, m, f = cover(d, n) * k, g = cover(d - vec2(0.0, 4.0), m) * k;
+	if (n > 0.86 * f || f <= 0.0) discard;
+	bool thick = n < 0.42 * f, over = m < 0.42 * g && g > 0.0;
+	COLOR = vec4(min(vec3(0.5, 0.44, 0.51) * lit * (thick ? (over ? 1.0 : 1.34) : 0.96), vec3(0.93)), thick ? 0.82 : 0.4);
+}
+"""
+func sweep(key: String, at: Vector2, a0: float, a1: float, r0: float, r1: float, k: float, deeper := -1.2) -> void:
+	if k <= 0.02 or absf(a1 - a0) < 0.1:
+		return
+	var g := gain(Iso.to_screen(at.x, at.y))
+	solid(key, at, deeper, func(ci: RID, off: Vector2) -> void:
+		var c := Iso.to_screen(at.x, at.y) + off
+		RenderingServer.canvas_item_add_rect(ci, Rect2(c - Vector2(r1 + 30.0, r1 * 0.5 + 20.0), Vector2(r1 * 2.0 + 60.0, r1 + 40.0)), Color.WHITE))
+	var n: Node2D = _all[key]
+	if n.material == null:
+		n.material = _mat(SWEEP)
+	n.material.set_shader_parameter("mid", Iso.to_screen(at.x, at.y) - n.position)
+	n.material.set_shader_parameter("way", Vector4(a0, a1, r0, r1))
+	n.material.set_shader_parameter("k", k)
+	n.material.set_shader_parameter("lit", Vector3(0.75 + 0.5 * minf(g.r, 1.1), 0.72 + 0.45 * minf(g.g, 1.1), 0.78 + 0.45 * minf(g.b, 1.1)))
+
+
+## THE FINGERS' FURROWS where he drags the great hand over the stones: four pale scratches with a dark lip, gone within two seconds.
+func scratch(P: Array) -> void:
+	if P.size() < 2:
+		return
+	events.append({"k": "scratch", "P": P, "t": 0.0, "dur": 1.6})
+
+
+func _show_scratch(e: Dictionary) -> void:
+	var k := smoothstep(0.0, 0.9, e["dur"] - e["t"])
+	for j in range(1, e["P"].size()):
+		var A: Array = e["P"][j - 1]
+		var B: Array = e["P"][j]
+		for f in A.size():
+			if h1(j * 1.3 + f, 4.0) < 0.12:
+				continue
+			_lines.append([A[f], B[f], Color(0.02, 0.0, 0.06, 0.4 * k), 2.0])
+			_lines.append([A[f] + Vector2(0, 1.5), B[f] + Vector2(0, 1.5), Color(0.78, 0.7, 0.86, 0.3 * k), 1.0])
+
+
+func over() -> void:
+	if not is_queued_for_deletion():
+		events.clear()
+	super()
