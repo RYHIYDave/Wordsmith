@@ -541,8 +541,8 @@ func _necromancer() -> void:
 # =====================================================================================================================
 ## THE TINKERER: two turrets thrown, they unfold and shoot; two fingers in her mouth, and the Roller goes in; the roll; struck; SALVO, the rack climbing out of her pack, a rocket for every mark.
 func _first_tinkerer() -> void:
-	_send([[11.4, -5.0, 0.0], [12.0, 5.0, 0.0], [13.0, -1.0, 0.0], [13.4, 8.0, 0.0]], 3.4, 1e6)
-	_stand([[4.7, -13.0], [4.9, 13.0], [5.6, 0.0], [6.3, 13.0]])
+	_send([[11.4, 3.0, 0.0], [12.0, -6.0, 0.0], [13.0, -3.0, 0.0], [13.4, -9.0, 0.0]], 3.6, 1e6)
+	_stand([[4.7, 11.0], [4.6, -13.0], [6.0, -9.0], [5.7, -23.0]])
 
 
 ## What her Golem does now: {} with none out.
@@ -563,6 +563,7 @@ func _throw_at(far: float, deg: float, secs: float) -> void:
 
 func _tinkerer() -> void:
 	preload("res://scripts/heroes/tinkerer_look.gd").bare = true
+	preload("res://scripts/roll.gd").bare = true
 	# (as he comes home he keeps well behind her: she is seen whole)
 	_keeps = func() -> void:
 		for g in h.kit._up():
@@ -579,7 +580,7 @@ func _tinkerer() -> void:
 	await _play(0.9)
 	_told("hold")
 	lean_ = Vector2(140.0, 0.0)
-	var to: Vector2 = h.world + way * 5.6
+	var to: Vector2 = h.world + way.rotated(deg_to_rad(11.0)) * 4.7
 	var u: int = h.uses[1]
 	var six := {"on": false}
 	await _play(3.1, func(_t: float) -> void:
@@ -633,9 +634,11 @@ func _tinkerer() -> void:
 		return (m[0] if not m.is_empty() and h.big.marks.size() < 4 else on[0]).world)
 	print("NOTE %d marked of %d" % [marked["n"], _living().size()])
 	_told("let go")
-	for m in _living():
-		m.life = 1.0
-	await _play(2.2)
+	# (till the first rocket is there they stand)
+	await _play(2.2, func(t: float) -> void:
+		if t > 0.55:
+			for m in _living():
+				m.life = minf(m.life, 1.0))
 	zoom = 2.0
 	lean_ = Vector2(50.0, 14.0)
 	await _play(1.5)

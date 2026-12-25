@@ -82,8 +82,11 @@ func active() -> bool:
 
 
 ## (THE SIX NEW HEROES, in their own pictures: no hoop under them; the roll's button by the big move's shows the same wait: hud.gd _roll_mark)
+## (a film with nothing laid over it: film_hero.gd)
+static var bare := false
+
 func no_rings() -> bool:
-	return h.kit != null and h.kit.has_method("quiet") and h.kit.own()
+	return bare or h.kit != null and h.kit.has_method("quiet") and h.kit.own()
 
 
 ## The talent that turns his roll, or "" for the plain one (only a stone of his own class's tree: talents.gd ROLL_TWIGS).
