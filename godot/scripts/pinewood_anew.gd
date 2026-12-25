@@ -3,7 +3,7 @@
 ##   THE ROOF OF NEEDLES (`ROOF`): the place is baked in full sun; a picture of coins of light (shared.solid `clouds`), held against how thick the roof is
 ##     there (`region`, red), says which dots the sun reaches. Two layers of it sway against each other: the coins swim, over the grass and over him.
 ##     Now and then a wind: they all run one way (`_wind`). Toward the Stag (`region`, green) they grow large and stand still.
-##   THREE HOURS (`region`, blue and alpha): over the wolf's glade it is night, over the trolls' camp a gold evening: the same dots by other lists of
+##   THREE HOURS (`region`, blue and alpha): over the wolf's glade it is night, over the trolls' camp a light, quiet afternoon: the same dots by other lists of
 ##     colours (`hours`), mixed along the lane. The light's way there is its own (`WAYS`: figures' shadows; the bake has the same).
 ##   THE WOOD LOOKS BACK (`_eyes`): in a hollow trunk an eye opens, gold, follows him and shuts. In the dead wood they all blink at once.
 ##   A HERD far off between the trunks: grazing; as he comes near all heads are up. THE MOONBEAM, the mist and the camp's smoke; the river runs.
@@ -12,7 +12,7 @@ extends "res://scripts/solid_place.gd"
 
 const HERE := "res://assets/pinewood_anew/"
 ## (the light's way over the floor: by day, in the glade, in the camp: pinewood_anew.ts SUN, MOONWAY, LOW)
-const WAYS := [Vector2(0.62, -0.46), Vector2(1.0, 0.2), Vector2(1.45, -0.85)]
+const WAYS := [Vector2(0.62, -0.46), Vector2(1.0, 0.2), Vector2(0.42, -0.3)]
 const COINS := Vector2(640, 320)
 ## (how far a coin's half light reaches past it; where its edge is)
 const ROOF := """
@@ -258,8 +258,8 @@ func _coin(p: Vector2) -> float:
 ## Figures are tinted by the hour he is in.
 func _hour() -> void:
 	var q := region_at(hero.world)
-	in_shade = Color(0.72, 0.86, 0.90).lerp(Color(0.66, 0.72, 1.0), q.b).lerp(Color(0.86, 0.72, 0.86), q.a)
-	in_light = Color(1.12, 1.11, 0.98).lerp(Color(0.84, 0.92, 1.18), q.b).lerp(Color(1.26, 1.04, 0.80), q.a).lerp(Color(1.0, 0.98, 1.02), q.g * 0.7)
+	in_shade = Color(0.72, 0.86, 0.90).lerp(Color(0.66, 0.72, 1.0), q.b).lerp(Color(0.80, 0.88, 0.90), q.a)
+	in_light = Color(1.12, 1.11, 0.98).lerp(Color(0.84, 0.92, 1.18), q.b).lerp(Color(1.04, 1.03, 0.98), q.a).lerp(Color(1.0, 0.98, 1.02), q.g * 0.7)
 	day_shade = in_shade
 	day_light = in_light
 

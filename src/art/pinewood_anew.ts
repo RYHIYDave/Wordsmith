@@ -4,7 +4,7 @@
 //   THE LIGHT: a high sun. It is laid here whole, as if there were no roof of needles; the roof is Godot's (`COINS`, `region`): a picture of coins of
 //     light that swims over ground and figures. So nothing that moves is baked, and no shade lies in the open: the roof is thick by the trees and
 //     thins out over the meadows.
-//   THREE HOURS IN ONE MAP (`region`): the day; the wolf's glade, where it is night; the trolls' camp, where it is a gold evening. Each has its own way of
+//   THREE HOURS IN ONE MAP (`region`): the day; the wolf's glade, where it is night; the trolls' camp, where it is a light, quiet afternoon. Each has its own way of
 //     the light here (`aim`), and its own list of colours (`HOURS`), which Godot mixes along the lane.
 //   THE WAY: green, then yellow, then grey and violet, by how near the Stag's clearing is (`death`).
 //   THE WOOD: what hides no ground lies in the ground's picture, however tall; only a tree that he can be behind stands (`allowed`). Hence few draw calls.
@@ -72,12 +72,19 @@ const nightly = (m: number, t: number): RGB => {
   const l = Math.pow(light(c), 0.9) * 1.02, N: RGB[] = [[13, 16, 42], [30, 38, 76], [56, 70, 112], [92, 110, 150], [146, 164, 194], [214, 224, 232]], u = mn(4.99, l * 5.2), i = Math.floor(u);
   return mixed(mixed(N[i], N[i + 1], u - i), c, 0.16);
 };
-/** A gold evening: what is lit goes to gold and orange, what is not to wine and plum. */
+/** THE TROLLS' CAMP, as the page of its chieftain's fight has it (docs/audit/2026-12-23/chieftain-anew/his_fight_drawn.png): a quiet, light green meadow in a broad calm
+ *  light, so that he alone burns on it; bare wood and stone in brown and grey; round it the pines stand dark. */
+const MEADOW: RGB[] = [[26, 40, 48], [38, 56, 54], [58, 78, 56], [80, 98, 60], [92, 110, 63], [103, 122, 67], [124, 142, 78], [148, 164, 92], [186, 196, 124]];
+const DARKPINE: RGB[] = [[12, 24, 40], [15, 33, 46], [19, 44, 52], [26, 57, 58], [34, 72, 61], [44, 87, 64], [60, 104, 68], [82, 124, 76], [122, 152, 92]];
+const TRODDEN: RGB[] = [[40, 32, 44], [54, 42, 50], [72, 56, 54], [92, 72, 58], [110, 88, 62], [128, 104, 70], [146, 122, 80], [164, 142, 94], [196, 178, 124]];
 const evening = (m: number, t: number): RGB => {
   const c = RAMPS[m][t];
-  if (m === FIRE) return c;
-  if (m === RUN || m === RUND) return t === 7 ? [255, 214, 128] : t === 6 ? [150, 92, 88] : [c[0] * 0.9 + 26, c[1] * 0.62, c[2] * 0.86] as RGB;
-  return t >= 4 ? mixed([mn(255, c[0] * 1.12 + 26), c[1] * 0.97 + 8, c[2] * 0.7], [255, 196, 96], 0.07 * (t - 4)) : mixed([c[0] * 1.05 + 14, c[1] * 0.74, c[2] * 1.0 + 12], c, 0.15);
+  if (m === GRASS || m === SERE) return m === GRASS ? MEADOW[t] : mixed(MEADOW[t], c, 0.3);
+  if (m === PINE || m === PINEY || m === PINED) return m === PINE ? DARKPINE[t] : mixed(DARKPINE[t], c, 0.3);
+  if (m === FERN || m === MOSS) return mixed(DARKPINE[t], MEADOW[t], 0.45);
+  if (m === EARTH) return TRODDEN[t];
+  if (m === LITTER) return mixed(TRODDEN[t], DARKPINE[t], 0.4);
+  return c;
 };
 
 // --- the map, and what it means ---
@@ -88,6 +95,8 @@ export type Land9 = { river: number[][]; trails: number[][][]; bridges: { tiles:
 export const CLEARING = [0, 0];
 let L0: Layout, land: Land9, FAR = new Float32Array(0), things: Thing9[] = [];
 export let HALL = [0, 0], CAMP = [0, 0, 8, 9, 14], GLADE = [0, 0, 10, 11, 16], YARD = [0, 0];
+/** Where the chieftain's fire burns, in the middle of his meadow. */
+export let HEARTH = [0, 0];
 let riverAt: (x: number, y: number) => number[], trailAt: (x: number, y: number) => number, laneAt: (x: number, y: number) => number;
 export const RIVER = 0.62;
 function bent(P: number[][]): (x: number, y: number) => number[] {
@@ -262,28 +271,38 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
   }
   // the way: earth, trodden, broad and frayed, gone here and there
   const t = mn(trailAt(px, py), laneAt(px, py)) + (noise(px * 1.1, py * 1.1, 31) - 0.5) * 0.7;
-  if (t < 0.55 && noise(px * 0.33, py * 0.33, 32) > 0.24) {
-    const eve = duskAt(px, py) > 0.3; S.m = g > 0.62 ? DEAD : eve ? GRASS : EARTH; S.v = (g > 0.62 ? -1.1 : eve ? -2.1 : -0.55) + (n2 - 0.5) * 0.6 + (S.m !== EARTH ? 0 : (t > 0.42 ? -0.5 : 0) + (h2(Math.floor(px * 5), Math.floor(py * 5), 33) > 0.95 ? 0.8 : 0));
+  const camp = duskAt(px, py) > 0.5;
+  // (over the camp's meadow it is gone but for a stretch here and there)
+  if (t < (camp ? 0.3 : 0.55) && noise(px * 0.33, py * 0.33, 32) > (camp ? 0.5 : 0.24)) {
+    const eve = duskAt(px, py) > 0.3; S.m = g > 0.62 ? DEAD : EARTH; S.v = (g > 0.62 ? -1.1 : eve ? -0.3 : -0.55) + (n2 - 0.5) * 0.6 + (S.m !== EARTH ? 0 : (t > 0.42 ? -0.5 : 0) + (h2(Math.floor(px * 5), Math.floor(py * 5), 33) > 0.95 ? 0.8 : 0));
     if (g > 0.6) S.v -= 0.3;
     return;
   }
   // THE GRASS: broad soft shapes, a tone apart; here and there a tuft, three dots wide
   // (one kind of grass goes over into the next in tongues and islands)
   const mix = (n2 - 0.5) * 0.2 + (noise(px * 1.9, py * 1.9, 38) - 0.5) * 0.1;
-  S.m = g + mix > 0.72 ? DEAD : g + mix > 0.34 ? SERE : GRASS;
+  S.m = g + mix > 0.72 ? DEAD : g + mix > 0.34 && !camp ? SERE : GRASS;
   const big = n1 + (noise(px * 0.95, py * 0.95, 34) - 0.5) * 0.18;
   S.v = -0.75 + (big > 0.66 ? 0.85 : big > 0.44 ? 0 : -0.85);
+  if (camp) {
+    // (THE CAMP'S MEADOW: quiet. Broad light, two tones that lie near each other; round his fire the ground is trodden to bare warm earth, in rags; a few flecks of a flower)
+    const d = hy(px - HEARTH[0], py - HEARTH[1]) + (noise(px * 0.9, py * 0.9, 41) - 0.5) * 1.1 + (noise(px * 3.1, py * 3.1, 44) - 0.5) * 0.35, rag = noise(px * 1.1 + 7, py * 0.8, 42) + (noise(px * 3.4, py * 3.4, 45) - 0.5) * 0.12;
+    if (d < 0.95 || rag > 0.9) { S.m = EARTH; S.v = d < 0.95 ? 0.1 : -0.3; return; }
+    // (lightest in the middle; toward the wood it falls off by a tone, in broad rags)
+    S.v = -0.45 + (big > 0.6 ? 0.7 : 0) - (hy(px - HEARTH[0], py - HEARTH[1]) + (n2 - 0.5) * 3 > 6.4 ? 0.9 : 0);
+    if (h2(Math.floor((px - py) * 16), Math.floor((px + py) * 16), 43) > 0.9965) { S.m = PALE; S.v = -0.6; return; }
+  }
   // (a tuft: four blades that lean from one root, lit on their left, a little shade on their right; more of them where two shapes meet)
-  const X = (px - py) * 32, Y = (px + py) * 16, cx = Math.floor(X / 18), cy = Math.floor(Y / 12), q = h2(cx, cy, 35), hall = hy(px - HALL[0], py - HALL[1]) < 9;
+  const X = (px - py) * 32, Y = (px + py) * 16, cx = Math.floor(X / 18), cy = Math.floor(Y / 12), q = h2(cx, cy, 35), hall = camp || hy(px - HALL[0], py - HALL[1]) < 9;
   if (q > (hall ? 0.985 : ab(big - 0.55) < 0.13 ? 0.78 : 0.93)) {
     const u = X - cx * 18 - 5 - 7 * h2(cx, cy, 36), v = Y - cy * 12 - 9;
-    for (let b = 0; b < 4; b++) { const e = u - (b - 1.5) * 2 - (b - 1.5) * -v * 0.34, tall = 5 + 3 * h2(cx + b, cy, 37); if (v <= 0 && v > -tall && ab(e) < 1.0) { S.v += b < 2 ? 1.25 : 0.55; return; } }
-    if (v > -2 && v < 2 && u > 0 && u < 8) S.v -= 1.0;
+    for (let b = 0; b < 4; b++) { const e = u - (b - 1.5) * 2 - (b - 1.5) * -v * 0.34, tall = 5 + 3 * h2(cx + b, cy, 37); if (v <= 0 && v > -tall && ab(e) < 1.0) { S.v += camp ? 0.7 : b < 2 ? 1.25 : 0.55; return; } }
+    if (v > -2 && v < 2 && u > 0 && u < 8 && !camp) S.v -= 1.0;
   }
 }
 function stoneSkin(): void { /* (no walls here) */ }
-/** The way of the light: a high sun; the moon over the glade; the last sun, low, over the camp. */
-const SUN: [number, number] = [0.62, -0.46], MOONWAY: [number, number] = [1.0, 0.2], LOW: [number, number] = [1.45, -0.85]; // (pinewood_anew.gd has the same three)
+/** The way of the light: a high sun; the moon over the glade; over the camp a sun as high as it goes: short shades, none that lies across the fight. */
+const SUN: [number, number] = [0.62, -0.46], MOONWAY: [number, number] = [1.0, 0.2], LOW: [number, number] = [0.42, -0.3]; // (pinewood_anew.gd has the same three)
 const aim = (x: number, y: number): [number, number] | null => (nightAt(x, y) > 0.5 ? MOONWAY : duskAt(x, y) > 0.5 ? LOW : null);
 const SKIN: Skin = { water: RUN, mist: RUND, floor: floorSkin, stone: stoneSkin, worked: [EARTH, EARTH], other: () => {}, ripple: () => 0, sky: () => 4, crisp: true, fine: true, aim };
 export const stuffs = (): Stuff[] => RAMPS.map((tones, m) => ({ tones, warm: false, steady: STEADY.includes(m) }));
@@ -319,6 +338,7 @@ export function ground(layout: Layout, T: { things: Thing9[]; land: Land9 }): vo
   const of = (role: string): { x: number; y: number; rx: number; ry: number } => land.areas.find((a) => a.role === role)!.blob;
   const h = of('boss'), c = of('lair'), g = of('side'), y = of('yard');
   HALL = [h.x, h.y]; CAMP = [c.x, c.y, mx(c.rx, c.ry)]; GLADE = [g.x, g.y, mx(g.rx, g.ry)]; YARD = [y.x, y.y];
+  { const f = things.find((t) => t[0] === "the trolls' fire"); HEARTH = f ? [f[1], f[2]] : [c.x, c.y]; }
   riverAt = bent(land.river);
   const tr = land.trails.map(bent), la = land.lanes.map((l) => ({ f: bent(l.pts), w: l.w }));
   trailAt = (x, y0) => mn(...tr.map((f) => f(x, y0)[0]));
