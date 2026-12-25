@@ -21,11 +21,11 @@ func run(main, hero, d: String) -> void:
 		var n := int(spec.get_slice(":", 0))
 		var f := int(spec.get_slice(":", 1))
 		for cls in M._arg("cls").split(",", false):
-			await _one(cls, n, f)
+			await _fair(cls, n, f)
 	print("PORTALFAIR done")
 
 
-func _one(cls: String, n: int, f: int) -> void:
+func _fair(cls: String, n: int, f: int) -> void:
 	seed(9000 + 100 * n + f + 1000 * int(M._arg("turn")))
 	M.set_class(cls, true)
 	var r: Dictionary = M.trial_run(cls, n)

@@ -19,12 +19,15 @@ def read(path):
             b = [(x[1], x[0]) for x in d.get("blows", []) + d.get("mate", [])]
             if "shares" in d: b = [(v / 100.0, k) for k, l in d["shares"].items() for v in l]
             top = max(b, default=(0, ""))
-            put(d["falls"], top[0], top[1], d["t"], "won" if d["won"] else "NOT WON")
+            put(d["falls"], top[0], top[1], d["t"], "won" if d["won"] else "NOT WON"); r["left"] = d.get("left", 0); r["life"] = d.get("life")
         return r
     m = re.search(r"^[HU]FIGHT \w+ \w+: (\d+) s, (THE HERO FELL|won|time).*?the biggest (\d+)% \((.*?)\)", t, re.M)
-    if m: put(1 if "FELL" in m[2] else 0, int(m[3]) / 100, m[4], int(m[1]), m[2])
-    m = re.search(r"^CHAINEDFIGHT DONE \w+ \w+: ([\d.]+) s, (HE IS DEAD|FELL|time).*?worst blow (\d+)%", t, re.M)
-    if m: put(1 if m[2] == "FELL" else 0, int(m[3]) / 100, "", float(m[1]), "won" if "DEAD" in m[2] else m[2])
+    if m:
+        put(1 if "FELL" in m[2] else 0, int(m[3]) / 100, m[4], int(m[1]), m[2])
+        q = re.search(r"his life (\d+)(?: in all\) his life|, left) (\d+)%", m[0])
+        if q: r["life"] = int(q[1]); r["left"] = int(q[2]) / 100
+    m = re.search(r"^CHAINEDFIGHT DONE \w+ \w+: ([\d.]+) s, (HE IS DEAD|FELL|time); his life (-?\d+) of (\d+).*?worst blow (\d+)%", t, re.M)
+    if m: put(1 if m[2] == "FELL" else 0, int(m[5]) / 100, "", float(m[1]), "won" if "DEAD" in m[2] else m[2]); r["life"] = int(m[4]); r["left"] = max(0, int(m[3])) / int(m[4])
     m = re.search(r"^WARDENFIGHT \w+ \w+ \w+: (won|NOT WON) in (\d+) s, fell (\d+).*?hardest (\d+)%", t, re.M)
     if m: put(int(m[3]), int(m[4]) / 100, "", int(m[2]), m[1])
     return r
@@ -36,8 +39,8 @@ for d in [a for a in sys.argv[1:] if not a.startswith("--")]:
 R = list(rows.values())
 if "--rows" in sys.argv:
     for r in sorted(R, key=lambda r: (r["ph"], r["f"], r["n"], r["hand"], r["cls"])):
-        print(r["ph"], r["f"], "as", r["n"], r["cls"], r["hand"], ("falls %d top %.0f%% (%s) %d s %s%s" % (r["falls"], r["top"] * 100, r["by"], r["t"], r["end"], " low %.0f%%" % (r["low"] * 100) if "low" in r else "")) if r["ok"] else "NO RESULT", "ERR %d" % r["err"] if r["err"] else "")
-print("%-20s | %-42s | %s" % ("place", "ON THE WAY  middling; careless; top blow", "AT ITS BOSS  middling; careless; top blow; seconds middling at 2/3/4"))
+        print(r["ph"], r["f"], "as", r["n"], r["cls"], r["hand"], ("falls %d top %.0f%% (%s) %d s %s%s" % (r["falls"], r["top"] * 100, r["by"], r["t"], r["end"], (" low %.0f%%" % (r["low"] * 100) if "low" in r else "") + (" life %s left %.0f%%" % (r.get("life"), r["left"] * 100) if "left" in r else ""))) if r["ok"] else "NO RESULT", "ERR %d" % r["err"] if r["err"] else "")
+print("%-20s | %-42s | %s" % ("place", "ON THE WAY  middling; careless; top blow", "AT ITS BOSS  middling; careless; top blow; a fight's seconds, middling, by level (one not ended reckoned on)"))
 for f in sorted({r["f"] for r in R}):
     cell = {}
     for ph in ("way", "boss"):
@@ -51,7 +54,7 @@ for f in sorted({r["f"] for r in R}):
         top = max(g, key=lambda r: r["top"], default=None)
         o.append("%.0f%% %s" % (top["top"] * 100, top["by"]) if top else "-")
         if ph == "boss":
-            secs = lambda n: [r["t"] for r in g if r["n"] == n and r["hand"] == "middling"]
+            secs = lambda n: [r["t"] / max(0.02, 1 - r.get("left", 0)) for r in g if r["n"] == n and r["hand"] == "middling"]
             o.append("/".join("%.0f" % (sum(secs(n)) / len(secs(n))) if secs(n) else "-" for n in sorted({r["n"] for r in g})))
         cell[ph] = "; ".join(o)
     print("%2d %-17s | %-42s | %s" % (f, NAMES.get(f, ""), cell["way"], cell["boss"]))
