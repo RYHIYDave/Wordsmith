@@ -9,6 +9,13 @@ ones are clearer, every one of them. (On pair1 the new Mini Fleshmancer stands w
 The owner chose each of these creatures himself in October, point by point: what it is, what one knows it by, how it moves, how it dies. All of it
 stands in the pages named below, in his own answers. THOSE ANSWERS ARE THE DESIGN. YOU DO NOT DESIGN. YOU PAINT.
 
+## CORRECTIONS (24 December, 19:35; they go before what stands below)
+- HIS NEWEST YES COUNTS (HELPERS.md 34.1). RUBBLING, CLIFF CRAWLER (the giant centipede), CAVE BAT, BRUTE, DUST DEVIL, BOG LEECH, INKLING stay as the live game shows them:
+  not to be painted now. FOG WOLF: December's wolf (`wolf4`, src/art/wolf2_*.ts) is the body; this week's fog paint goes onto it.
+- OSSUARY GOLEM: NO HEAD, no skull above the ribs ("They don't need a face at all", of golems); done.
+- THE HEAD IS THE PICK'S (HELPERS.md 34.3), of every creature below.
+- "October's" below means: the picture the live game shows today.
+
 ## Read first
 HELPERS.md sections 0, 26, 27, 28, 29, 31, 32, 33 (newer than your copy); docs/art/RULEBOOK.md whole; the README of your creature; its October
 painter; then look long at its pictures in godot/assets/monsters/<kind>*: that is the creature as the game shows it.
