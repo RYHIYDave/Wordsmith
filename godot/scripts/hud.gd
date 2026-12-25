@@ -1574,14 +1574,19 @@ func _lesson_card(top: float, W: float) -> float:
 		lines = ["Press SPACE to roll.", "Hold SPACE for %s. The mouse aims." % name]
 	elif main._touch.mode == "one":
 		lines[1] = "Swipe, then tap at once, for %s." % name
+	# (what else his own is to be told of: the Cannoneer's)
+	var more := Aimed.says(hero, "lesson")
+	var tall := 42.0 + (13.0 if more != "" else 0.0)
 	var fade := clampf(minf(lesson_t / 0.18, (LESSON_FOR - lesson_t) / 0.4), 0.0, 1.0)
-	var bw := minf(W - 8.0, maxf(_width(lines[0]), _width(lines[1])) + 44.0)
+	var bw := minf(W - 8.0, maxf(maxf(_width(lines[0]), _width(lines[1])), _width(more) if more != "" else 0.0) + 44.0)
 	var bx := floorf((W - bw) / 2.0)
-	_box(bx, top, bw, 42.0, Color(T["bg"], 0.92 * fade), Color(T["accent"], 0.92 * fade))
+	_box(bx, top, bw, tall, Color(T["bg"], 0.92 * fade), Color(T["accent"], 0.92 * fade))
 	_text("HOW TO PLAY", floorf(W / 2.0), top + 4, Color(T["accent"], fade), {"align": "center", "font": "small"})
 	_text(lines[0], floorf(W / 2.0), top + 13, Color(T["text"], fade), {"align": "center", "shadow": Color(P["ink"], fade)})
 	_text(lines[1], floorf(W / 2.0), top + 26, Color(T["text"], fade), {"align": "center", "shadow": Color(P["ink"], fade)})
-	return top + 42.0
+	if more != "":
+		_text(more, floorf(W / 2.0), top + 39, Color(T["text"], fade), {"align": "center", "shadow": Color(P["ink"], fade)})
+	return top + tall
 
 
 ## THE LUNGE'S BUTTON (hud.ts): its picture, its words' pips, its wait, SPACE over it, its name with its words, the prompt's arrow.

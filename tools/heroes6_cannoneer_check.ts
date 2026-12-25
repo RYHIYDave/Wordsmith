@@ -3,7 +3,7 @@
 import { CN_BUILD, GUN, buildCannoneer, gunAt, trunkSecs } from '../src/art/heroes6/cannoneer';
 import { poseCannoneer } from '../src/art/heroes6/cannoneer_rig';
 import type { CnPosed } from '../src/art/heroes6/cannoneer_rig';
-import { CN_MOVES, CN_REST, GOES } from '../src/art/heroes6/cannoneer_moves';
+import { CN_MOVES, CN_REST, GOES, WALKS } from '../src/art/heroes6/cannoneer_moves';
 import { add, dot, len, lerp3, mul, sub } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
 declare const process: { argv: string[] };
@@ -37,7 +37,7 @@ for (const nm of names) {
     if (low < -1.2) bad(`under the floor (${what})`, f, -low);
     if (was && !['roll', 'big_go', 'fall'].includes(nm)) {
       if (['L', 'R'].some((k) => (p.q as unknown as Record<string, number>)[k === 'L' ? 'lfx' : 'rfx'] === undefined)) continue;
-      const go = nm === 'run' || nm === 'town_walk' ? GOES : 0;
+      const go = nm === 'run' || nm === 'town_walk' ? GOES : /^big_(walk|lift|take)/.test(nm) ? GOES * WALKS : 0;
       for (const [k, now, old] of [['L', s.toeL, was.s.toeL], ['R', s.toeR, was.s.toeR]] as const) if (now[2] < 0.4 && old[2] < 0.4) { const d = Math.hypot(now[0] - old[0] + go, now[1] - old[1]); if (d > 1.6) bad(`foot ${k} slides`, f, d); }
       if (nm.startsWith('stand') || nm.startsWith('town') || nm === 'run') { const d = len(sub(gunAt(gun, GUN.mouth), gunAt(was.gun, GUN.mouth))); if (d > 7) bad('mouth jumps', f, d); }
     }

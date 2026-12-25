@@ -3,7 +3,7 @@
 ##   HOLD, POWDER KEG     put down where he aims, 3 tiles at most (nobody about: at his feet); it goes up after 3 s or as a ball meets it, 100%, 1.6
 ##                        tiles. Three charges: the kegs on his back.
 ##   BIG, THE BIG ONE     a charge. A ring up to 9 tiles off, 2, 3, 4 tiles round: 200, 330, 520%, and every keg in it with it; the shot throws him
-##                        back 1, 2, 3 tiles, and nothing touches him while he flies.
+##                        back 1, 2, 3 tiles, and nothing touches him while he flies. He loads while he walks, and stops to fire (heroes/big/cannoneer.gd).
 ##   THE ROLL TURNED      (cnkick) a shot into the floor throws him four tiles, and burns who stood there.
 extends "res://scripts/heroes/six_kit.gd"
 

@@ -62,7 +62,7 @@ const OF := {
 			{"id": "cnkeg", "name": "Powder Barrel", "kind": "sixspot", "icon": "keg", "dmg": 1, "even": 1.75, "cooldown": 4, "mana": 16, "range": 3, "radius": 1.6, "verb": "SET DOWN A BARREL", "windup": 0.24, "follow": 0.36,
 				"desc": "Set down a barrel of powder, up to 3 tiles away. It explodes after 3 seconds, or when your cannonball hits it, for 100% damage within 1.6 tiles. Holds 3 charges."},
 			{"id": "cnbig", "name": "The Big One", "kind": "sixbig", "icon": "cbig", "dmg": 1, "even": 1.75, "cooldown": 15, "mana": 14, "range": 9, "radius": 4, "verb": "FIRE THE BIG ONE",
-				"desc": "Hold to charge, 3 steps, and aim a ring up to 9 tiles away. Let go: 200%, 330% or 520% damage within 2, 3 or 4 tiles. Barrels in the ring explode too. The shot throws you back."}]},
+				"desc": "Hold to load, 3 steps, and aim a ring up to 9 tiles away. You load while you walk, and stop to fire. Let go: 200%, 330% or 520% damage within 2, 3 or 4 tiles. Barrels in the ring explode too. The shot throws you back."}]},
 	"gladiator": {
 		"class": {"name": "Gladiator", "blurb": "Fight in style. The crowd pays you back.", "primary": "str", "two": ["str", "dex"], "attrs": {"str": 11, "dex": 11, "int": 6}, "starts": "greatsword"},
 		"body": ["warrior", "dungeon", "town", "warrior", "warrior"], "word": {"word": "power", "skill": 0},

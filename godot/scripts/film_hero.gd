@@ -168,6 +168,14 @@ func run(main, hero, d: String) -> void:
 	f0 = Engine.get_process_frames()
 	print("FILM FROM %d" % f0)
 	_black.visible = false
+	if M._arg("scene") != "":
+		await call("_" + who + "_" + M._arg("scene"))
+		_told("ends")
+		print("FILM TO %d" % Engine.get_process_frames())
+		_black.visible = true
+		ears.write(d + "/heard.json")
+		M.get_tree().process_frame.disconnect(_still)
+		return
 	_told("stands")
 	await _play(2.1)
 	_told("run")
@@ -352,6 +360,70 @@ func _cannoneer() -> void:
 	zoom = 2.0
 	lean_ = Vector2(60.0, 10.0)
 	await _play(1.6)
+
+
+## `--scene=walks`: THE BIG ONE LOADED AS HE WALKS. A crowd comes; he turns his back on it and walks off in a curve, loading through all three steps, the ring left on them; lets go, swings round,
+## plants himself, and it goes through them. Then once more, short, walking at those who come after.
+func _crowd_at(back := 0.0) -> Vector2:
+	var on := _living()
+	if on.is_empty():
+		return h.world + way * 6.0
+	var c := Vector2.ZERO
+	for m in on:
+		c += m.world
+	return c / on.size() + way * back
+
+
+func _cannoneer_walks() -> void:
+	zoom = 1.8
+	lean_ = Vector2(90.0, 0.0)
+	_lean = lean_
+	h._turn(way)
+	_told("stands")
+	_send([[9.6, -3.0, 0.6], [10.0, 9.0, 0.6], [10.4, -13.0, 0.6], [11.0, 3.0, 0.6], [11.4, -8.0, 0.6], [11.8, 12.0, 0.6], [12.4, -1.0, 0.6]], 2.75, 1e6)
+	await _play(1.3)
+	_told("walks off")
+	var at := {"t": 0.0}
+	# (the way he goes, on the screen: away from them, a wide curve down and round)
+	var go := func(t: float) -> void:
+		h.auto_dir = Vector2.LEFT.rotated(lerpf(-0.75, 0.95, clampf(t / 2.5, 0.0, 1.0)))
+		if h.big.held():
+			var to: Vector2 = _crowd_at() - h.world
+			h.aim_hold.aim(to, -1.0, to.length())
+	h.aim_hold.start(way, "test")
+	lean_ = Vector2(120.0, 0.0)
+	await _play(2.45, go)
+	h.aim_hold.let_go()
+	_told("let go")
+	for m in _living():
+		m.life = 1.0
+		_stops[m] = [99.0, 0.0]
+	await _play(0.35, func(_t: float) -> void: h.auto_dir = Vector2.LEFT)
+	h.auto_dir = Vector2.ZERO
+	await _play(2.0)
+	print("NOTE %d still live" % _living().size())
+	_clear_waits()
+	_no_habit()
+	_told("again")
+	lean_ = Vector2(110.0, 0.0)
+	h._turn(way)
+	_send([[10.6, -6.0, 0.6], [11.0, 6.0, 0.6], [11.8, 0.0, 0.6], [12.2, -11.0, 0.6]], 2.4, 1e6)
+	await _play(0.7)
+	h.aim_hold.start(way, "test")
+	await _play(1.45, func(t: float) -> void:
+		h.auto_dir = Vector2.RIGHT.rotated(lerpf(-0.35, 0.3, t / 1.45))
+		if h.big.held():
+			var to: Vector2 = _crowd_at() - h.world
+			h.aim_hold.aim(to, -1.0, to.length()))
+	h.aim_hold.let_go()
+	_told("let go again")
+	for m in _living():
+		m.life = 1.0
+		_stops[m] = [99.0, 0.0]
+	h.auto_dir = Vector2.ZERO
+	await _play(2.6)
+	h._turn(US)
+	await _play(0.9)
 
 
 # =====================================================================================================================
