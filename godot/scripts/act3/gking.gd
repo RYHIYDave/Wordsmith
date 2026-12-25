@@ -281,15 +281,123 @@ func forced(m) -> int:
 	# (his last phase: the Hush climbs off him)
 	if int(m.form) == 0 and m.life <= m.max_life * CLIMB_AT:
 		return CLIMB_I
+	# (ONE WHO STANDS OFF THREE SECONDS is charged, whatever else he would do: from_far.gd, off)
+	if FromFar.ON and _off > 3.0 and m._cd <= 0.0 and m.mgr.hero.alive and m.sees_hero(m.mgr.hero) and _off_by <= float(CHARGE["most"]) + 1.0:
+		_off = 0.0
+		return 0
 	return -1
 
 
+const FromFar := preload("res://scripts/from_far.gd")
+var _off := 0.0
+var _off_by := 0.0
 func tick(m, dt: float, _dist: float, hero) -> bool:
+	_off_by = hero.world.distance_to(m.world)
+	_off = _off + dt if _off_by > 4.0 and hero.alive else 0.0
+	if Signs.ON and not m.dead:
+		_signs(m, hero)
 	# (the Hush at his side: where it stands, and its moves)
 	var p := mark_of(m, "gking:hush")
 	if not p.is_empty() and float(p["c"]) == 0.0:
 		_hush_step(m, p, dt, hero)
 	return false
+
+
+## WHERE IT WILL LAND, SAID BY HIS HALL (room_signs.gd, off).
+const Signs := preload("res://scripts/room_signs.gd")
+const Fx := preload("res://scripts/act3/gk_anew_fx.gd")
+var Marks = load("res://scripts/act3/gk_anew_marks.gd")
+func _signs(m, hero) -> void:
+	var S = Signs.of(m.mgr.perils, "keep")
+	if S == null:
+		return
+	var id: String = str(acts()[int(act["i"])]["id"]) if act != null and act.has("i") else ""
+	var t: float = float(act["t"]) if act != null else 0.0
+	# THE CURTAINS: before the faces comes their wind: along each of the three streams the runner ripples and the dust of the hall runs
+	var faces := mark_of(m, "gking:faces")
+	var hit: float = acts()[3]["hit"]
+	if id == "gking:curtains" and t > 0.12 and t < hit:
+		_streams(S, m, m.world, m.face, from_figure(m.world, m.face, act["hand"], hero.world), (t - 0.12) / (hit - 0.12 + 0.75))
+	elif not faces.is_empty() and float(faces["t"]) < float(CURTAINS_FX["long"]):
+		_streams(S, m, Vector2(faces["x"], faces["y"]), Vector2(faces["fx"], faces["fy"]), Vector2(faces["a"], faces["b"]), clampf((hit - 0.12 + float(faces["t"])) / (hit - 0.12 + 0.75), 0.0, 1.0))
+	# THE DECREE: the long shades of his knights fall along the lanes they will march, and the floor rattles in their step
+	var march := mark_of(m, "gking:decree")
+	var blow: float = acts()[1]["hit"]
+	if id == "gking:decree" and t > 0.12 and t < blow:
+		_lanes(S, m.world, m.face, int(act["hand"]), -maxf(2.0, open_for(m, m.world, -m.face, -float(DECREE_FX["from"])) - 0.5), maxf(3.0, open_for(m, m.world, m.face, DECREE_FX["to"]) - 0.5), t - blow, m)
+	elif not march.is_empty() and not march.has("fell"):
+		var since: float = march["t"]
+		if since < 0.95:
+			# (his sword goes into the stones: the flags round the blade jump, and settle)
+			var blade := Vector2(march["x"], march["y"]) + Vector2(march["fx"], march["fy"]) * float(Marks.DRIVEN)
+			S.stones("blade", {"kind": Signs.DISC, "at": blade, "size": [1.9 * smoothstep(-0.05, 0.12, since) + 0.3], "from": blade, "run": [0.0, 3.4]}, 1.0 - since / 0.95, {"sink": -2.0, "hop": 13.0, "tilt": 12.0, "open": 0.05, "beat": 17.0, "warm": 0.6, "dust": 240.0})
+		_lanes(S, Vector2(march["x"], march["y"]), Vector2(march["fx"], march["fy"]), int(march["hand"]), march["a"], march["b"], march["t"], m)
+
+
+func _streams(S, m, o: Vector2, f: Vector2, at: Vector2, on_: float) -> void:
+	var k := minf(1.0, on_ * 1.3)
+	var to := beside(o, f, 1, at.x, at.y)
+	# (as near as a face strikes, and how far it weaves)
+	var half := size_of(m, "curtains", "r", float(FACES["hit"])) + 0.15
+	var i := 0
+	for fr in CURTAINS_FX["from"]:
+		var a := beside(o, f, 1, float(fr[0]), float(fr[1]))
+		var way := (to - a).normalized()
+		# (as far as the hall's floor goes, either way)
+		var back := 0.0
+		while back < a.distance_to(to) and m.mgr.map.fits(to.x - way.x * (back + 0.4), to.y - way.y * (back + 0.4), 0.1):
+			back += 0.4
+		var on := 0.0
+		while on < float(CURTAINS_FX["reach"]) - 4.0 and m.mgr.map.fits(to.x + way.x * (on + 0.4), to.y + way.y * (on + 0.4), 0.1):
+			on += 0.4
+		var box := {"kind": Signs.BOX, "at": to - way * back, "way": way, "size": [0.0, back + on, half, half], "from": to - way * back, "run": [0.0, back + on]}
+		S.stones("curtain floor %d" % i, box, k, {"sink": 0.0, "hop": 8.0, "tilt": 11.0, "open": 0.03, "wave": 1.7, "warm": 0.8, "dust": 90.0})
+		S.wind("curtain %d" % i, box, k, {"dust": 170.0})
+		i += 1
+
+
+func _lanes(S, o: Vector2, f: Vector2, hand: int, from: float, to: float, t: float, m) -> void:
+	var L: Array = Fx.KNIGHT[_quarter(f)]
+	var tex: Texture2D = preload("res://scripts/act3/gk_anew_marks.gd")._pics()
+	var every: float = DECREE_FX["every"]
+	var pace: float = DECREE_FX["pace"]
+	for l in int(DECREE_FX["lines"]):
+		var tt := t - l * (float(DECREE_FX["apart"]) / pace)
+		if tt < -1.25 or tt > (to - from) / pace:
+			continue
+		var x := from + pace * maxf(0.0, tt - float(DECREE_FX["rise"]) * 0.5)
+		var k := clampf((tt + 1.25) / 1.25, 0.0, 1.0)
+		var long := minf(5.4 * smoothstep(0.0, 0.72, k), to - x + 0.6)
+		if long < 0.3:
+			continue
+		var y := -float(DECREE_FX["half"])
+		var run: Array = []
+		var n := 0
+		while y <= float(DECREE_FX["half"]) + every + 1e-6:
+			var there := y <= float(DECREE_FX["half"]) + 1e-6
+			for g in DECREE_GAPS[l % DECREE_GAPS.size()]:
+				if absf(y - float(g)) < every * 0.9:
+					there = false
+			var w := beside(o, f, hand, x, y)
+			if there and not m.mgr.map.fits(w.x + f.x * 0.4, w.y + f.y * 0.4, 0.1):
+				there = false
+			if there:
+				run.append(y)
+				var pic: Array = L[posmod(floori(maxf(0.0, tt) * float(DECREE_FX["fps"]) * 0.75) + roundi(y * 2.0), L.size())]
+				S.shade_of("knight %d %d" % [l, n], tex, Rect2(pic[0], pic[1], pic[2], pic[3]), Vector2(pic[4], pic[5]), w, f, long, 1.35, 0.62 + 0.33 * k)
+			elif not run.is_empty():
+				var mid: Vector2 = beside(o, f, hand, x, (float(run[0]) + float(run[-1])) * 0.5)
+				var half := (float(run[-1]) - float(run[0])) * 0.5 + float(DECREE["side"])
+				S.stones("march %d %d" % [l, n], {"kind": Signs.BOX, "at": mid, "way": f, "size": [-float(DECREE["fwd"]), long, half, half], "from": mid - f * 6.0, "run": [6.0, 6.0 + maxf(1.0, long)]}, minf(0.74, k * 1.25),
+					{"sink": 0.0, "hop": 8.0, "tilt": 7.0, "open": 0.045, "beat": 15.7, "warm": 0.75, "dust": 130.0})
+				run = []
+			y += every
+			n += 1
+
+
+## (the four square ways of his knights' pictures: gk_anew_marks.gd _side)
+static func _quarter(f: Vector2) -> int:
+	return 0 if f.x > 0.5 else 1 if f.y < -0.5 else 2 if f.y > 0.5 else 3
 
 
 func start(m, a: Dictionary, _hero) -> void:

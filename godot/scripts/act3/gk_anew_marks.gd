@@ -516,9 +516,12 @@ static func _driven(P, p: Dictionary) -> void:
 	var m: Vector2 = Vector2(p["x"], p["y"]) + Vector2(p["fx"], p["fy"]) * DRIVEN
 	var fade := 1.0 - _e(1.5, 2.2, s)
 	var run := _e(-0.05, 0.08, s)
-	for i in 8:
+	# (the floor's own flags jump and settle round the blade: gking.gd _signs; no star of cracks)
+	var own: bool = KG.Signs.ON
+	for i in 0 if own else 8:
 		_crack(P, m, i * TAU / 8.0 + 0.5 * _h(i, 1, 51), (1.7 + 1.5 * _h(i, 2, 51)) * run, 0.1 + 0.05 * _h(i, 3, 51), 60 + i, 1.0 - s / 0.5, fade)
-	_slabs(P, m, s, 13, 2.3, 74.0, 4, 0.6)
+	if not own:
+		_slabs(P, m, s, 13, 2.3, 74.0, 4, 0.6)
 	if s < 0.5:
 		_ridge(P, m, 0.7 + 2.6 * _e(0.0, 0.42, s), 26.0 * (1.0 - s / 0.5) + 2.0, 0.42, 7 + int(s * 30.0), 0.9 - s * 1.6, DUST)
 

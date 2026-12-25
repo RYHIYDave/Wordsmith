@@ -114,13 +114,39 @@ func forced(m) -> int:
 	if int(a1["stareNow"]) != 0:
 		a1["stareNow"] = 0
 		return 1
+	# (ONE WHO STANDS OUTSIDE HIS CLEARING: his wolves, then his charge as far as its edge: from_far.gd, off)
+	if FromFar.ON and Stags.STAG_ANEW and _outside > 1.5 and m._cd <= 0.0:
+		_outside = 0.0
+		if called(m) < 2 and float(a1["quiet"]) > 7.0:
+			return 3
+		m.face = (m.mgr.hero.world - m.world).normalized()
+		if _run_in(m) > 1.2:
+			return 2
 	return -1
 
 
+## How far he runs before his own clearing ends.
+func _run_in(m) -> float:
+	var d := 0.0
+	while d < CHARGE9_CARRIED and inside_clearing(m.world.x + m.face.x * (d + 0.2), m.world.y + m.face.y * (d + 0.2), a1["cx"], a1["cy"], a1["k"], 0.42, 0.1):
+		d += 0.2
+	return d
+
+
+## Whether the hero is in his fight and not in his clearing.
+func _hero_out(m) -> bool:
+	var h: Vector2 = m.mgr.hero.world
+	return m.mgr.hero.alive and h.distance_to(m.world) < IN_FIGHT and out_of(h.x - float(a1["cx"]), h.y - float(a1["cy"]), a1["k"]) > 1.0
+
+
+const FromFar := preload("res://scripts/from_far.gd")
+var _outside := 0.0
 func tick(m, dt: float, dist: float, hero) -> bool:
 	if m.state == "act":
 		return false
 	own(m)
+	if FromFar.ON:
+		_outside = _outside + dt if _hero_out(m) else 0.0
 	_wall_kept(m)
 	if mode != "walk":
 		# (stood, with nothing to do yet: off again, round the clearing)
@@ -146,7 +172,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		# HE LANDS: he may stop here (a close due, a stare, his blow), else his way for the next bound
 		a1["bounds"] = int(a1["bounds"]) + 1
 		var sees: bool = m.sees_hero(hero)
-		if _close_due(m) >= 0:
+		if _close_due(m) >= 0 or _outside > 1.5:
 			return _stop(m)
 		if int(a1["bounds"]) >= int(a1["stareAt"]):
 			a1["bounds"] = 0
@@ -233,6 +259,8 @@ func start(m, a: Dictionary, hero) -> void:
 			act["x"] = m.world.x
 			act["y"] = m.world.y
 			var body := _run_of(m, CHARGE9_CARRIED)
+			if FromFar.ON and _hero_out(m):
+				body = minf(body, _run_in(m))
 			a1["run"] = CHARGE9_CARRIED if body >= CHARGE9_CARRIED - 0.05 else maxf(0.3, minf(CHARGE9_CARRIED, body + 0.42 - ANTLERS))
 			a1["ranDown"] = 0
 			a1["lane"] = peril(m, "stag:lane", m.world, {"t": 0.0, "dur": float(CHARGE9["crash"]) + 0.2, "d": a1["run"]})
@@ -259,6 +287,13 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		_heard(m, str(a["id"]), t0, t1)
 	match str(a["id"]):
 		"stag:gore":
+			if Signs.ON and t1 > 0.06 and t1 < float(GORE9["hit"]):
+				# THE TURF TEARS UP in the width of his antlers, from him outward, clods hopping (room_signs.gd, off)
+				var S = Signs.of(m.mgr.perils, "turf")
+				if S != null:
+					S.grit = EARTH
+					S.stones("stag gore", {"kind": Signs.FAN, "at": m.world, "way": m.face, "size": [GORE9["near"], float(GORE9["reach"]) + HERO_R * 0.5, deg_to_rad(float(GORE9["arc"]) / 2.0)], "from": m.world, "run": [0.4, 3.2]},
+						(t1 - 0.06) / (float(GORE9["hit"]) - 0.06), {"sink": -6.0, "hop": 12.0, "tilt": 13.0, "open": 0.14, "beat": 13.0, "warm": 0.9, "dust": 190.0})
 			if crossed(t0, t1, GORE9["paw"][2]):
 				_else(m, "slam", 0.3)
 			if crossed(t0, t1, GORE9["held"]):
@@ -532,6 +567,10 @@ static func thrown_in(x: float, y: float, k: float):
 	return e * (maxf(0.0, r - float(CLOSE["throwIn"]) - float(WALL["band"])) / r)
 
 
+const Signs := preload("res://scripts/room_signs.gd")
+const EARTH: Array[Color] = [Color("#1e1418"), Color("#3e2a26"), Color("#5e4234")]
+
+
 ## How near the Stag (tiles) a hero is in his fight, when the wood closes.
 const IN_FIGHT := 30.0
 
@@ -649,7 +688,7 @@ func _call_wolves(m, hero) -> int:
 		var a := randf_range(0.0, TAU)
 		var d := randf_range(minf(float(BELLOW["near"]), 3.0), BELLOW["far"])
 		var p := h + Vector2(cos(a), sin(a)) * d
-		if not inside_clearing(p.x, p.y, a1["cx"], a1["cy"], a1["k"], 0.36, 0.3) or not mgr.map.fits(p.x, p.y, 0.36):
+		if not (FromFar.ON and _hero_out(m)) and not inside_clearing(p.x, p.y, a1["cx"], a1["cy"], a1["k"], 0.36, 0.3) or not mgr.map.fits(p.x, p.y, 0.36):
 			continue
 		var apart := true
 		for q in spots:
