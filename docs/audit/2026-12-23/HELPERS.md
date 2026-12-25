@@ -615,3 +615,15 @@ THREE FILMS HOLD UP WHOLE AND ARE THE MEASURE FOR THE FOUR GREAT BOSSES: the swa
 12. THE FIGHT STANDS IN THE MIDDLE of its hall and the hero leads it back there: near rock, near corn, near wall never fill more than a fifth of the picture. The film is bare (`--barefilm=1`): no name, no life bar, no number, no button, no map, nothing laid over an end.
 13. ONE PICTURE A SECOND HIDES THE FAULTS. Look at whole frames at full size and at five pictures of every stretch: that is where water ends in a ruler's line, a block stands in an eye, a sheet is cut.
 14. LOUDNESS OF A FILM: about -17 LUFS (`ebur128`), its highest peak under -1 dB.
+
+## 39. The morning of 25 December (what the films of the Rat King, the Crier, the Cantor and the pair taught)
+
+THE RAT KING WHOLE IS A MEASURE TOO: `docs/audit/2026-12-25/ratking/he_fights_3.mp4` on 809d3c7d5d2460ebde23336d7988710b206dae06 (art/ratking-anew): two real rivers that carry a third of him away, and the best last picture so far. The best fog so far is the column at the Crier's end (tools/crier_hush.py on art/clean-films).
+
+1. A LAST PICTURE IS BUILT, NOT LEFT OVER: read the last row of his drawn page. The Rat King: the hall's lamps sink one after the other in hard steps from the far wall to the near one, only what is his still shines with its own round of light on the stones, one thing moves, it goes, two seconds still; then the lamps come back so that a player finds what was dropped. No empty floor for four seconds, no old light of the floor's quest over it: what the quest does waits till after.
+2. LIGHTS THAT RISE OR FLY are small painted flames (a gold edge, a light heart, two or three dots behind), never stacks of pale squares with square tails (= cubes of cheese).
+3. A MOVE IS AS LARGE AS ON THE PAGE, ALSO WHEN AN EARLIER FILM OF IT WAS PRAISED: a cut goes from one edge of the floor to the other, a hem has as many stitches as drawn, a sewn shadow lies whole under its stitches, a wall of sand is a quarter higher than the hero and stands in thick lobed plumes with clear gaps, not a low torn rim (= a paper crown).
+4. WHAT HANGS IN THE HALL HANGS ON SOMETHING, and nothing of the place is candy pink: pink light is the enemy's. Look at all four edges of every picture, not only at the fight.
+5. A HERO IN A DARK MOVE IS NOT 60 DOTS IN A BLACK SCREEN: the camera comes nearer by a third while he is in it.
+6. A NET, A SHEET, A CLOTH is never shown before another cloth of the same colour; a dark river is never shown on dark stones without its light edge.
+7. THE BLACK SCUFF of a hero's landing reads as a spider: film with the plain roll (`--swipehold=1`) or with the new attacks on.
