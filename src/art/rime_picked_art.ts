@@ -26,7 +26,7 @@ const of = (m: Moment, asleep = false): RimeMoment => ({ m, asleep, dead: !!m.dy
 export const rimePickedLists: Record<string, CityClip<RimeMoment>> = {
   idle: clip(24, 10, 3, (f) => of(momentOf(M, M.stand, f / 10)), { loop: true }),
   walk: clip(12, 10, 1, (f) => of(momentOf(M, M.walk, f / 10)), { loop: true }),
-  attack: clip(76, 30, 4, (f) => of(momentOf(M, M.attack, f / 30, M.hit)), { hit: 25, sharp: [[23, 27]] }),
+  attack: clip(76, 30, 4, (f) => of(momentOf(M, M.attack, f / 30, M.hit)), { hit: 25, sharp: [[24, 26]] }),
   die: clip(45, 20, 4, (f) => of(dyingMoment(M, f / 20)), { sharp: [[0, 2]] }),
   reel: clip(13, 30, 3, (f) => of(momentOf(M, M.reel, f / 30)), { sharp: [[0, 2]] }),
   doze: clip(30, 10, 10, (f) => of(momentOf(M, doze, f / 10), true), { loop: true }),
