@@ -700,6 +700,8 @@ func _signs() -> void:
 			boss.world = {0: Vector2(31.2, 31.0), 1: Vector2(31.2, 31.0), 2: Vector2(31.0, 31.6), 3: Vector2(33.0, 30.5), 4: Vector2(27.0, 31.6), 5: Vector2(30.5, 30.5), 8: Vector2(33.0, 32.0)}[int(q[1])]
 			var home: Vector2 = boss.world
 			h.world = {0: Vector2(34.0, 32.2), 1: Vector2(34.0, 32.2), 2: Vector2(35.6, 33.0), 4: Vector2(26.4, 34.2), 3: L.GROUPS[7][0] + (L.GROUPS[7][0] - boss.world).normalized() * 1.35, 5: Vector2(33.4, 32.6), 8: Vector2(37.0, 33.6)}[int(q[1])]
+			if M._arg("far") == "1":
+				h.world = boss.world + Vector2(4.8, 3.6)
 			h._place()
 			if q[0] == "flood":
 				L.wake(5, boss.world)
@@ -725,6 +727,8 @@ func _signs() -> void:
 			var shot := 0
 			var was := -1.0
 			var t := 0.0
+			var every := int(M._arg("every"))
+			var frame := 0
 			var AT := [0.25, 0.5, 0.92]
 			while t < 9.0 and shot < 4:
 				await M.get_tree().process_frame
@@ -744,6 +748,12 @@ func _signs() -> void:
 							k = 1.0 + float(p["t"]) / float(p.get("told", 0.65))
 					if k < 0.0 and was >= 0.0:
 						k = 1.0
+				# (`--every=<n>`: every so many pictures of it, to its end; `--far=1`: the hero six tiles off)
+				if every > 0:
+					frame += 1
+					if frame % every == 0:
+						await _snap("%s_e%03d_%s" % [q[0], frame, "k%02d" % roundi(k * 100.0) if k >= 0.0 else "at"])
+					continue
 				# (of the cross: its second)
 				if q[0] == "cross" and float(boss.h2.act["t"]) < 0.85:
 					continue
@@ -784,7 +794,6 @@ func _forty() -> void:
 	var mid := Vector2.ZERO
 	for no in 40:
 		var p := {"no": no * 5 + 1, "a": 4.6 + 1.35 * (no % 9), "w": 0.62 if no % 4 != 3 else boss.h2.Light.BROAD / 2.0}
-		var ds: Array = MK._drops(p, 0.97)
 		var wide: float = float(p["w"]) + MK.A1.HERO_R * 0.5
 		var both := 0
 		var bare := 0
@@ -793,7 +802,7 @@ func _forty() -> void:
 			for j in 60:
 				var r := Vector2(lerpf(-1.5, float(p["a"]) + 1.2, i / 119.0), lerpf(-1.5, 1.5, j / 59.0))
 				var hit: bool = r.x > -0.5 and r.x < float(p["a"]) + 0.2 and absf(r.y) < wide
-				var told: bool = ds.any(func(b): return (r - Vector2(b[0], b[1])).length() < float(b[2]))
+				var told: bool = MK.told_at(p, r)
 				both += int(hit and told)
 				bare += int(hit and not told)
 				more += int(told and not hit)

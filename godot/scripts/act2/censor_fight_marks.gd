@@ -110,6 +110,8 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			return _here(p) and (not p["src"].dead or (Anew.IN_LIGHT and p["src"].h2 != null and float(p["src"].h2.light.over) < 9.5))
 		"cens:hem":
 			return _here(p) and not p["src"].dead
+		"cens:way":
+			return t < float(p["pts"][-1][1]) + WAY_DRIES
 		"cens:hush":
 			return _hush_step(P, p, t)
 		"cens:flood":
@@ -291,6 +293,9 @@ static func draw(P, p: Dictionary) -> void:
 			if _here(p) and not p["src"].dead:
 				_hem_pool(P, p["src"])
 			return
+		"cens:way":
+			_way(P, p, p["t"])
+			return
 		"cens:drawn":
 			if Anew.IN_LIGHT:
 				_run_home(P, p)
@@ -419,44 +424,229 @@ static func _cell(P, a: Vector2, b: Vector2, c: Vector2, d: Vector2, u0: float, 
 	P.draw_primitive(PackedVector2Array([A, C, D]), PackedColorArray([col, col, col]), PackedVector2Array([Vector2(u0, y0), Vector2(u1, y1), Vector2(u0, y1)]), New.ink())
 
 
-## WHERE IT WILL FALL, IN THE LIGHT, AS HIS PAGE HAS IT: INK BEADS OUT OF THE STONE, single drops of all sizes in the shape of the stroke that comes, broad where the brush will be
-## set down, split and dry where it will leave the floor. They swell and run into each other here and there, and stay drops to the end: no closed shape, no line round it. Some have the
-## enemy's pink for a rim, more and more of them, at the last nearly all, in gold. Together they lie over all that is struck (_stroke_step) and hardly beside it: `told_at`.
+## WHERE IT WILL FALL, IN THE LIGHT, AS HIS PAGE HAS IT: INK BEADS OUT OF THE STONE, single drops of all sizes in the shape of the stroke that comes. They swell and run into each other
+## here and there; more and more of them have the enemy's pink for a rim, a crescent on the one side, never a whole ring. In the last quarter they have run together into the stroke's own
+## shape (_sheet), wet and black, torn at its rim; and the gold is in the ink, as street lamps lie in a wet street: a few long broken gleams from him toward its far end, each quicker.
 const RIM_COLD := Color("#a01c58")
 const SKIN := Color("#1c2a44")
+const GLEAMS := [[0.63, 0.83, -0.3, 0.0], [0.745, 0.89, 0.28, 0.05], [0.85, 0.985, -0.02, 0.3]]
+const HAIRS := 13
 static func _wells_up(P, p: Dictionary, o: Vector2, f: Vector2, _long: float, _half: float, k: float) -> void:
 	var side := Vector2(f.y, -f.x)
-	var hot := New._e(0.74, 0.84, k)
-	var rim := RIM_COLD.lerp(New.PINK, New._e(0.1, 0.4, k)).lerp(New.GOLD, hot)
+	var rim := RIM_COLD.lerp(New.PINK, New._e(0.1, 0.4, k))
+	var gold := New.GOLD
 	if str(p["word"]) != "":
 		rim = rim.lerp(Word.colour(p["word"]), 0.25)
-	if hot > 0.0 and fmod(k * 15.0, 1.0) > 0.6:
-		rim = rim.lerp(Color.WHITE, 0.3)
-	# (how many of them are rimmed: few, a third, at the last more than half. They lie as they came, one over the other: of most rims an arc is seen, of some all of it)
-	var share := lerpf(0.14, 0.34, New._e(0.1, 0.65, k)) + 0.16 * hot
-	for d in _drops(p, k):
-		var lined: bool = float(d[3]) < share
-		var q := New._at(o + f * float(d[0]) + side * float(d[1])).round()
-		# (a drop on the floor, as we see it: twice as wide as high)
-		var r: float = float(d[2]) * 45.25
-		var line := (1.4 + 0.3 * hot) if lined else 0.0
-		if lined:
-			P.draw_set_transform(q, 0.0, Vector2(1.0, (r * 0.5 + line) / (r + line)))
-			P.draw_circle(Vector2.ZERO, r + line, rim)
-		P.draw_set_transform(q, 0.0, Vector2(1.0, 0.5))
-		P.draw_circle(Vector2.ZERO, r, New.DEEP)
-		if r > 6.0 and float(d[3]) > 0.3:
-			P.draw_set_transform(q, 0.0, Vector2.ONE)
-			P.draw_line(Vector2(-r * 0.5, -r * 0.2), Vector2(-r * 0.5 + r * (0.2 + 0.4 * float(d[3])), -r * 0.24), New.LIT if float(d[3]) > 0.6 else Color("#40587a"), 1.0 if r < 13.0 else 2.0)
-	P.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		gold = gold.lerp(Word.colour(p["word"]), 0.25)
+	var g := New._e(0.55, 0.72, k)
+	if g < 1.0:
+		var share := lerpf(0.16, 0.5, New._e(0.1, 0.55, k)) * (1.0 - New._e(0.56, 0.68, k))
+		for d in _drops(p, k):
+			var q := New._at(o + f * float(d[0]) + side * float(d[1])).round()
+			# (a drop on the floor, as we see it: twice as wide as high)
+			var r: float = float(d[2]) * 45.25
+			if float(d[3]) < share:
+				var off := Vector2(-2.4, -1.5) * clampf(r / 13.0, 0.55, 1.25)
+				P.draw_set_transform(q + off, 0.0, Vector2(1.0, 0.5))
+				P.draw_circle(Vector2.ZERO, r, rim)
+			P.draw_set_transform(q, 0.0, Vector2(1.0, 0.5))
+			P.draw_circle(Vector2.ZERO, r, New.DEEP)
+			if r > 6.0 and float(d[3]) > 0.55:
+				P.draw_set_transform(q, 0.0, Vector2.ONE)
+				P.draw_line(Vector2(-r * 0.5, -r * 0.2), Vector2(-r * 0.5 + r * (0.2 + 0.4 * float(d[3])), -r * 0.24), New.LIT if float(d[3]) > 0.72 else Color("#40587a"), 1.0 if r < 13.0 else 2.0)
+		P.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if g <= 0.0:
+		return
+	var S := _sheet(p)
+	var a0 := -0.5
+	var a1: float = float(p["a"]) + 0.2
+	var wide: float = float(p["w"]) + A1.HERO_R * 0.5
+	var s := int(p["no"]) % 211
+	var T := [PackedVector2Array(), PackedColorArray()]
+	for n in S.size():
+		var b: Array = S[n]
+		if g >= 1.0:
+			_slab(T, o, f, side, b[0], b[1], b[2], b[3], New.DEEP)
+			continue
+		# (they run together: from many places in each hair at once)
+		var m := ceili((float(b[1]) - float(b[0])) / 0.5)
+		var part := (float(b[1]) - float(b[0])) / m
+		for i in m:
+			var h := _h(n * 17 + i, s + 21)
+			var w := part * 0.51 * New._e(0.5 * h, 0.5 * h + 0.5, g)
+			var c := float(b[0]) + (i + 0.5) * part
+			if w > 0.02:
+				_slab(T, o, f, side, c - w, c + w, b[2], b[3], New.DEEP)
+	# (it is wet: a dull light in it here and there, along the hairs)
+	if g > 0.6:
+		for i in int((a1 - a0) * 1.6):
+			var u := lerpf(a0 + 0.2, a1 - 0.9, _h(i, s + 31))
+			var v := (_h(i, s + 32) * 1.7 - 0.85) * wide
+			_slab(T, o, f, side, u, u + 0.2 + 0.5 * _h(i, s + 33), v, v + 0.035, SKIN if i % 3 > 0 else Color("#40587a"))
+	var heads: Array = []
+	for n in GLEAMS.size():
+		var G: Array = GLEAMS[n]
+		var at := (k - float(G[0])) / (float(G[1]) - float(G[0]))
+		if at <= 0.0 or at >= 1.0:
+			continue
+		var head := lerpf(a0 + (a1 - a0) * float(G[3]), a1 + 0.9, at)
+		heads.append(head)
+		for i in 15:
+			# (its head white hot, then gold, then the last of it brown; broken, none beside the other)
+			var back := i * 0.17 + 0.2 * _h(i, s + 41 + n)
+			var on := 0.16 + 0.5 * _h(i, s + 44 + n)
+			var v := (float(G[2]) + 0.42 * (_h(i, s + 47 + n) - 0.5) * (1.0 + 0.06 * i)) * wide
+			var th := 0.085 if i < 3 else (0.06 if i < 9 else 0.04)
+			var u1 := minf(head - back, a1 - 0.12)
+			var u0 := maxf(head - back - on, a0 + 0.12)
+			if u1 > u0:
+				_slab(T, o, f, side, u0, u1, v, v + th, Color("#fff4cc").lerp(gold, 0.15) if i < 3 else (gold if i < 9 else gold.lerp(Color("#5a3014"), 0.55)))
+	# (single hairs of it stand out at its torn edge; where the gold goes by, they catch it)
+	for i in 20:
+		var u0 := lerpf(a0 + 0.3, a1 - 0.7, _h(i, s + 51))
+		var u1 := u0 + 0.22 + 0.42 * _h(i, s + 52)
+		var out := 0.05 + 0.1 * _h(i, s + 58)
+		var v := (wide - 0.03) * (1.0 if i % 2 == 0 else -1.0)
+		if i % 2 == 1:
+			out = -out
+		if i > 13:
+			# (at the far end, long)
+			v = (_h(i, s + 54) * 1.8 - 0.9) * wide
+			u0 = a1 - 0.5
+			out = 0.0
+			u1 = a1 + 0.05 + 0.35 * _h(i, s + 55)
+		var lit: bool = _h(i, s + 56) > 0.62 and heads.any(func(q): return q > u0 - 0.1 and q < u1 + 0.9)
+		if g > 0.35 + 0.6 * _h(i, s + 57):
+			# (it leaves the edge aslant, and ends in a point)
+			_piece4(T, o + f * u0 + side * (v - 0.024), o + f * u0 + side * (v + 0.024), o + f * u1 + side * (v + out + 0.006), o + f * u1 + side * (v + out - 0.006), gold if lit else New.DEEP)
+	RenderingServer.canvas_item_add_triangle_array(P.get_canvas_item(), PackedInt32Array(), T[0], T[1])
+
+
+static func _slab(T: Array, o: Vector2, f: Vector2, side: Vector2, u0: float, u1: float, v0: float, v1: float, col: Color) -> void:
+	var a := New._at(o + f * u0 + side * v0)
+	var b := New._at(o + f * u1 + side * v0)
+	var c := New._at(o + f * u1 + side * v1)
+	var d := New._at(o + f * u0 + side * v1)
+	T[0].append_array(PackedVector2Array([a, b, c, a, c, d]))
+	T[1].append_array(PackedColorArray([col, col, col, col, col, col]))
+
+
+## THE SHAPE OF THE STROKE THAT COMES, hair by hair of the brush, over all that is struck (_stroke_step): [from, to, one edge, the other], tiles; round and full where the brush is set down,
+## its long edges uneven, torn into ends of every length and split where it will leave the floor. Kept in `p`.
+static func _sheet(p: Dictionary) -> Array:
+	if p.has("sheet"):
+		return p["sheet"]
+	var s := int(p["no"]) % 211
+	var a0 := -0.5
+	var a1: float = float(p["a"]) + 0.2
+	var wide: float = float(p["w"]) + A1.HERO_R * 0.5
+	var one := 2.0 * wide / HAIRS
+	var out: Array = []
+	for i in HAIRS:
+		var v0 := -wide + one * i
+		var m := (i + 0.5) / HAIRS * 2.0 - 1.0
+		var u0 := a0 + 0.2 * m * m * m * m - 0.05 * _h(i, s + 61)
+		var u1 := a1 + 0.14 - 0.42 * pow(_h(i, s + 62), 2.5)
+		var split := a1 - 0.35 - 0.7 * _h(i, s + 63)
+		var gap := one * 0.23 * _h(i, s + 64)
+		if i == 0 or i == HAIRS - 1:
+			# (its long edge: now further out, now less)
+			var u := u0
+			var n := 0
+			while u < u1:
+				var to := minf(u1, u + 0.07 + 0.13 * _h(n, s + 65 + i))
+				# (it swells and shrinks slowly, and is torn in between)
+				var swell := 0.07 * sin(u * 2.3 + s + i) + 0.035 * sin(u * 5.9 + s * 2.0)
+				var bite := (0.09 * _h(n, s + 66 + i) if _h(n / 2, s + 67 + i) > 0.62 else 0.03 * _h(n, s + 68 + i)) - swell * 0.6 - 0.025
+				out.append([u, to, v0 + (bite if i == 0 else -0.01), v0 + one - (bite if i > 0 else -0.01)])
+				u = to
+				n += 1
+			continue
+		out.append([u0, minf(split, u1), v0 - 0.01, v0 + one + 0.01])
+		if u1 > split:
+			out.append([split, u1, v0 + gap * 0.5, v0 + one - gap * 0.5])
+	p["sheet"] = out
+	return out
 
 
 ## Whether the sign of `p` covers the place `r` (along it, across it), tiles, as he strikes.
 static func told_at(p: Dictionary, r: Vector2) -> bool:
-	for b in _drops(p, 0.97):
-		if (r - Vector2(b[0], b[1])).length() < float(b[2]):
+	for b in _sheet(p):
+		if r.x >= float(b[0]) and r.x <= float(b[1]) and r.y >= float(b[2]) and r.y <= float(b[3]):
 			return true
 	return false
+
+
+## HIS WAY WHILE HE IS NOT TO BE SEEN: a wet brush pulled over the floor in one go. `p.pts`: [where, when], a step apart (censor_fight.gd _trail). Full and shining where it begins, its
+## breadth swells and shrinks, on the bends it splits into its strands, and the further he goes the fewer of them still have ink; it dries from the old end toward the new.
+const WAY_DRIES := 2.4
+const WAY_STEP := 0.17
+const STRANDS := 11
+static func _way(P, p: Dictionary, t: float) -> void:
+	var pts: Array = p["pts"]
+	var n := pts.size()
+	if n < 3:
+		return
+	var s := int(p["no"]) % 211
+	var q := PackedVector2Array()
+	for i in n:
+		# (his steps smoothed: the brush drags after him)
+		var sum := Vector2.ZERO
+		var all := 0
+		for d in range(-2, 3):
+			if i + absi(d) < n and i - absi(d) >= 0:
+				sum += pts[i + d][0]
+				all += 1
+		q.append(sum / all)
+	var T := [PackedVector2Array(), PackedColorArray()]
+	var Lt := [PackedVector2Array(), PackedColorArray()]
+	# (for each step: each strand's middle, half its breadth, and what it has of ink)
+	var was: Array = []
+	for i in n:
+		var f := (q[mini(n - 1, i + 1)] - q[maxi(0, i - 1)]).normalized()
+		var f0 := (q[maxi(1, i)] - q[maxi(0, i - 1)]).normalized() if i > 0 else f
+		var bend := 0.0
+		if i > 1 and i < n - 2:
+			bend = clampf(absf((q[i] - q[i - 2]).angle_to(q[i + 2] - q[i])) / 0.7, 0.0, 1.0)
+		var side := (f + f0).normalized().orthogonal()
+		var far := i * WAY_STEP
+		var w := 0.37 * (1.0 + 0.24 * sin(far * 1.7 + s) + 0.13 * sin(far * 4.3 + s * 2.0)) * (0.45 + 0.55 * New._e(-0.1, 0.45, far)) * (1.0 + 0.4 * bend)
+		w *= 0.5 + 0.5 * New._e(0.0, 0.7, (n - 1 - i) * WAY_STEP)
+		var old := (t - float(pts[i][1])) / WAY_DRIES
+		var ink := lerpf(1.4, 0.62, clampf(far / 7.0, 0.0, 1.0)) - 0.24 * bend - 1.2 * New._e(0.12, 1.0, old)
+		var now: Array = []
+		for j in STRANDS:
+			var m := (j + 0.5) / STRANDS * 2.0 - 1.0
+			# (what it needs to leave a mark here: changes slowly along it, so that what is left are long hairs)
+			var x := far * 0.62 + j * 5.37
+			var e := x - floorf(x)
+			var need := lerpf(_h(int(floorf(x)), s + 71), _h(int(floorf(x)) + 1, s + 71), e * e * (3.0 - 2.0 * e)) * 0.86 + 0.14 * absf(m)
+			var has := clampf((ink - need) * 4.0, 0.0, 1.0)
+			var at := q[i] + side * (m * w + 0.02 * sin(far * 3.1 + j * 1.9))
+			now.append([at, side * (w / STRANDS) * lerpf(1.45, 1.1, New._e(0.3, 3.0, far)) * (0.25 + 0.75 * has) * (1.0 - 0.35 * bend), has])
+		if i > 0:
+			var col := New.DEEP.lerp(Color("#1b2238"), New._e(0.35, 0.95, old))
+			for j in STRANDS:
+				var a: Array = was[j]
+				var b: Array = now[j]
+				if float(a[2]) <= 0.0 and float(b[2]) <= 0.0:
+					continue
+				_piece4(T, a[0] - a[1] * minf(1.0, float(a[2]) * 9.0), a[0] + a[1] * minf(1.0, float(a[2]) * 9.0), b[0] + b[1] * minf(1.0, float(b[2]) * 9.0), b[0] - b[1] * minf(1.0, float(b[2]) * 9.0), col)
+				# (wet: long lights in it, many where it is full, and dull ones as it dries)
+				var x2 := far * 0.9 + j * 3.1
+				if float(b[2]) > 0.5 and old < 0.5 and _h(int(floorf(x2)), s + 73 + j) > 0.55 + 0.3 * clampf(far / 5.0, 0.0, 1.0) and x2 - floorf(x2) < 0.72:
+					_piece4(Lt, a[0] - a[1] * 0.42, a[0] + a[1] * 0.42, b[0] + b[1] * 0.42, b[0] - b[1] * 0.42, New.LIT if old < 0.2 and j < STRANDS / 2 else Color("#40587a"))
+		was = now
+	for L in [T, Lt]:
+		if L[0].size() > 0:
+			RenderingServer.canvas_item_add_triangle_array(P.get_canvas_item(), PackedInt32Array(), L[0], L[1])
+
+
+static func _piece4(T: Array, a: Vector2, b: Vector2, c: Vector2, d: Vector2, col: Color) -> void:
+	var A := New._at(a)
+	var C := New._at(c)
+	T[0].append_array(PackedVector2Array([A, New._at(b), C, A, C, New._at(d)]))
+	T[1].append_array(PackedColorArray([col, col, col, col, col, col]))
 
 
 ## The drops of its sign, `k` of its time gone: [along, across, how big (tiles), its own number 0 to 1]. Great ones in uneven rows, each in its own time; between and beside them small

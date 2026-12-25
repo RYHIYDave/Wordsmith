@@ -250,6 +250,30 @@ func _middle(m) -> Vector2:
 	return _mid
 
 
+## IN THE LIGHT, while he is gone, his way is one stroke of a wet brush (censor_fight_marks.gd _way): its points, a step apart (PULLS: WAY_STEP there). Else as it was (censor.gd).
+const PULLS := 0.17
+var _pulled = null
+func _trail(m) -> void:
+	if not Anew.IN_LIGHT or not hid:
+		_pulled = null
+		super(m)
+		return
+	a1["tx"] = m.world.x
+	a1["ty"] = m.world.y
+	if _pulled == null:
+		_pulled = peril(m, "cens:way", m.world, {"dur": 1e18, "done": 1, "no": randi(), "pts": [[m.world, 0.0]]})
+	var pts: Array = _pulled["pts"]
+	var to: Vector2 = m.world - pts[-1][0]
+	var n := int(to.length() / PULLS)
+	if to.length() > 4.0:
+		# (he is somewhere else altogether: a check has put him there)
+		_pulled = null
+		return
+	var from: Vector2 = pts[-1][0]
+	for i in n:
+		pts.append([from + to.normalized() * PULLS * (i + 1), _pulled["t"]])
+
+
 ## What he does next: his plain stroke, and after each of them, one of the others if it is ready.
 func _choose(m, hero) -> void:
 	next = 0
