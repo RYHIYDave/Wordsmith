@@ -150,6 +150,10 @@ func holds(p: Vector2, r: float) -> bool:
 
 
 func holds_stone(p: Vector2, r: float) -> bool:
+	if mv.get("k", "") == "jam":
+		var j := bite_at(mv["site"])
+		if out_of(j, p.x, p.y) * minf(float(j["ru"]), float(j["rv"])) < r * 0.5:
+			return false
 	for i in bites:
 		var b := bite_at(i)
 		if out_of(b, p.x, p.y) * minf(float(b["ru"]), float(b["rv"])) < r * 0.5:
@@ -339,7 +343,8 @@ func _choose(p: Vector2, ev: Array) -> void:
 
 func _picks(p: Vector2) -> String:
 	var k := ""
-	if not plan.is_empty():
+	var told := not plan.is_empty()
+	if told:
 		k = plan.pop_front()
 	else:
 		var deck: Array = DECK[ph]
@@ -352,7 +357,7 @@ func _picks(p: Vector2) -> String:
 	if k == "" or (k == "bite" and _site(p) < 0):
 		k = "arm"
 	# (he bites where one stands: while one stands at none of the places left, an arm first, four at most)
-	if k == "bite" and plan.is_empty() and waits < 4 and not under(_site(p), p):
+	if k == "bite" and not told and waits < 4 and not under(_site(p), p):
 		waits += 1
 		at_deck -= 1
 		k = "arm"
@@ -626,10 +631,13 @@ func _bite(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		var w: Dictionary = wrecks[mv["jam"]]
 		wrecks.remove_at(mv["jam"])
 		var s: int = mv["site"]
-		mv = {"k": "jam", "t": t - T, "site": s, "w": w["k"]}
-		ev.append({"t": "jams"})
+		mv = {"k": "jam", "t": t - T, "site": s, "w": w["k"], "was": w["at"], "id": w["id"]}
+		ev.append({"t": "jams", "u": c.x, "v": c.y})
 		if not dodging and out_of(b, p.x, p.y) < -0.35:
-			_hurt(ev, "beam", (p - c).normalized() * 1.5, 0.25)
+			_hurt(ev, "beam")
+		# (his jaws stand where the floor was: nobody stands in them)
+		if not holds(p, HERO_R):
+			_throw(p, ev, 0.36, 46.0)
 		return
 	if t >= T + float(BITE["hit"]) and not mv.get("hit", false):
 		mv["hit"] = true
@@ -682,6 +690,9 @@ func _jam(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 	var b := bite_at(mv["site"])
 	light = light.lerp(Vector2(float(b["u"]), float(b["v"])), minf(1.0, dt * 5.0))
 	var over: float = float(JAM["come"]) + float(JAM["stay"])
+	if t >= 0.133 and not mv.get("clamps", false):
+		mv["clamps"] = true
+		ev.append({"t": "clamps"})
 	if t > over - float(JAM["cracks"]) and not mv.get("cracks", false):
 		mv["cracks"] = true
 		ev.append({"t": "cracks"})

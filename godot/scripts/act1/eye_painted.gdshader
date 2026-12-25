@@ -19,6 +19,7 @@ uniform float hurt = 0.0;
 uniform float alpha = 1.0;
 uniform vec2 hole = vec2(0.0); // he comes up through the stone: only in it is he seen under the stone's face
 uniform float bare = 0.0;      // 1: no water, no stone before him
+uniform int paler = 0;         // so many tones lighter: what he holds in his jaws, for it stands before the dark of them
 uniform vec4 sunk_in = vec4(0.125, 0.112, 0.225, 0.54); // what it is mirrored in, and how much of that is seen
 uniform float flip = 0.0;      // 1: itself upside down in the water, a flat picture; 2: himself, as the water sees him, from the very dot where he leaves it
 uniform vec4 hill = vec4(0.0); // the water lifted (or hollowed) over him, as fen_water.gd draws it: where, how high (lengths), how far it goes (1: 212 by 176)
@@ -207,7 +208,7 @@ void fragment() {
 	if (row == white || row == white + 1) { zone = 0; lift = 0; wet = 0.0; }
 	// (in his stomach no green of the evening's edge: wet wood is wet wood, gold on the side it turns to him)
 	if (inside > 0.5 && zone == 1) zone = 0;
-	vec3 c = tone_of(ink + row, zone, min(8, tone + lift));
+	vec3 c = tone_of(ink + row, zone, min(8, tone + lift + (tone > 0 ? paler : 0)));
 	// (wet light: a few single dots of the stuff's own lightest tone, no patch of another colour)
 	if (wet > 0.45 && !lined && h(q + 3.0) > 0.72) c = tone_of(ink + row, zone, 8);
 	if (lined) c = c * 0.28 + vec3(0.055, 0.031, 0.110) * 0.72;

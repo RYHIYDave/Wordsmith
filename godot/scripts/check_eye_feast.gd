@@ -403,6 +403,10 @@ func _film() -> void:
 		t += M.get_process_delta_time()
 		f = fight()
 	print("FILM FIGHT %d" % Engine.get_frames_drawn())
+	# (`--lies=wagon@3@2.2,ram@14@9`: what he spat before the film begins, and where it lies)
+	for w in M._arg("lies").split(",", false):
+		var q: PackedStringArray = w.split("@")
+		f.wrecks.append({"k": q[0], "at": Vector2(float(q[1]), float(q[2])), "t": 5.0, "id": 90 + f.wrecks.size(), "from": 8.5, "skids": 0.0, "hit": true})
 	var dangers: Array = []
 	var warned: Array = []
 	var last := -9.0
@@ -451,6 +455,12 @@ func _film() -> void:
 		_eye_dangers(b, t, dangers, warned)
 		dangers = dangers.filter(func(x): return t < float(x["until"]))
 		var tg: Dictionary = _target(b)
+		if f.mode == "fight" and f.mv.get("k", "") == "jam" and bool(tg.get("real", false)):
+			# (he stands before his eye, not behind it, where one sees him strike)
+			var e_: Vector2 = f.jam_eye()
+			tg["face"] = F.stone_to_world(S, e_.x, e_.y)
+			tg["at"] = F.stone_to_world(S, e_.x + (0.5 if at().x >= e_.x else -0.5), e_.y + 1.15)
+			tg["r"] = -1.45
 		var to: Vector2 = Vector2(tg["at"]) - h.world
 		var esc: Dictionary = _escape(b, dangers, t)
 		if not esc.is_empty():
@@ -464,7 +474,9 @@ func _film() -> void:
 			continue
 		var near: bool = to.length() <= 1.7 + float(tg["r"])
 		_go(Vector2.ZERO if near else to)
-		if to.length() > 0.01:
+		if near and tg.has("face"):
+			h._turn((Vector2(tg["face"]) - h.world).normalized())
+		elif to.length() > 0.01:
 			h._turn(to.normalized())
 		h.auto_attack = near and bool(tg.get("real", true))
 	h.auto_attack = false

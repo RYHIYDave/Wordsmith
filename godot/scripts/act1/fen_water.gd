@@ -21,6 +21,7 @@ uniform sampler2D strokes : filter_nearest, repeat_enable;
 uniform vec4 glow = vec4(0.0);
 uniform vec4 eye = vec4(0.0);
 uniform vec4 lamp = vec4(0.0);                   // his eye over the water: lengths from the stone's middle; w how bright
+uniform float falls = 1.0;                       // how much of that comes to the water (0: his eye lies on the stone, the stone has it all)
 uniform float t = 0.0;
 uniform vec2 way = vec2(1.0, 0.0);
 uniform ivec4 rows = ivec4(0);
@@ -177,7 +178,7 @@ vec3 sheet(vec2 q0) {
 	int k = clamp(pull > 0.05 ? int((0.41 + 0.48 * o) * 9.0) : calm + int(floor(moved * 3.4 + 0.5)), 1, 8);
 	vec3 c = DUSK[k];
 	// HIS GOLD on it: green at its rim, gold at its heart, torn by the strokes and the rings
-	float g = lamp.w < 0.01 ? 0.0 : log2(1.0 + 12.0 * shone(q0, -24.0 - sunk * 0.9)) / 4.6;
+	float g = lamp.w * falls < 0.01 ? 0.0 : log2(1.0 + 12.0 * falls * shone(q0, -24.0 - sunk * 0.9)) / 4.6;
 	// (never so near that it is one flat pale sheet: the strokes stay)
 	g = min(g, 0.74);
 	vec2 e = q0 - glow.xy;
