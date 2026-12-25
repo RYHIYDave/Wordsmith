@@ -57,6 +57,8 @@ uniform float cshow = 0.0;
 uniform vec4 cstop[3];
 // (HIS END: where he stands, z how strong the light of all the looks on him)
 uniform vec4 cend = vec4(0.0);
+// (A GREAT WAVE IS COMING: where he stands, z how far on its warning is (0 to 1), w which: 1 the flood, 2 the Hush)
+uniform vec4 cwarn = vec4(0.0);
 float c_h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float c_n(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
@@ -89,6 +91,12 @@ float c_lit(vec2 f) {
 	if (cwet > 0.0 && o < 0.5 && c_pool(f) > 0.5) o = 1.0;
 	return o;
 }
+float c_lee(vec2 f) {
+	vec2 d = f - cwarn.xy;
+	float r = length(d);
+	for (int i = 0; i < 4; i++) if (clee[i].z > 0.0 && r > clee[i].y && r < clee[i].y + 3.6 && abs(sin((atan(d.y, d.x) - clee[i].x) * 0.5)) < clee[i].z * 0.5) return 1.0;
+	return 0.0;
+}
 bool c_in(vec2 f) { return f.x > 20.0 && f.x < 46.0 && f.y > 19.0 && f.y < 44.0; }
 vec3 c_look(vec3 c, vec2 f, float day, float beam, float floor_) {
 	bool under_ = false;
@@ -111,6 +119,24 @@ vec3 c_look(vec3 c, vec2 f, float day, float beam, float floor_) {
 		}
 	}
 	if (under_) return c;
+	if (cwarn.z > 0.0 && floor_ > 0.5 && c_in(f)) {
+		// (the ground it will take darkens stone by stone, ink standing in the joints; round what stays dry, or in the lee, burns a rim: dull, pink, gold at the last)
+		float safe_ = cwarn.w > 1.5 ? c_lee(f) : max(beam, day), k = cwarn.z, out_ = 0.0;
+		for (int i = 0; i < 4 && safe_ > 0.5; i++) {
+			vec2 g = f + 0.17 * vec2(i < 2 ? (i == 0 ? 1.0 : -1.0) : 0.0, i > 1 ? (i == 2 ? 1.0 : -1.0) : 0.0);
+			if ((cwarn.w > 1.5 ? c_lee(g) : max(c_lit(g), sunny(g) ? 1.0 : 0.0)) < 0.5) out_ = 1.0;
+		}
+		vec2 m = f - vec2(33.0, 32.0);
+		float ring_ = floor(length(m) / 0.58), cell = floor(atan(m.y, m.x) * max(ring_, 1.0) * 0.62 + 0.5 * mod(ring_, 2.0)), r_ = c_h(vec2(ring_, cell));
+		if (safe_ < 0.5 && r_ < k * 1.5) {
+			float g_ = dot(c, vec3(0.3, 0.55, 0.15));
+			c = cwarn.w > 1.5 ? vec3(g_ * 0.62) : mix(c, vec3(0.05, 0.045, 0.1) + 0.32 * c, min(1.0, (k * 1.5 - r_) * 4.0));
+		}
+		if (out_ > 0.5 && k > 0.12 + 0.3 * c_n(f * 2.6)) {
+			vec3 b = mix(vec3(0.75, 0.13, 0.42), vec3(1.0, 0.31, 0.54), smoothstep(0.2, 0.5, k));
+			return mix(b, vec3(1.0, 0.82, 0.44), smoothstep(0.74, 0.8, k));
+		}
+	}
 	if (cgal > 0.0) {
 		float near_ = 0.0;
 		for (int i = 0; i < 3; i++) if (cwide[i].z > 0.0 && distance(f, cbeam[i].xy) < 1.7) near_ = cwide[i].z;
@@ -249,6 +275,7 @@ uniform float rim = 0.0;
 // side of him on the screen (x: -1 its left, 1 its right), where his middle is (y), his foot (z))
 uniform float own = 0.0;
 uniform vec4 look = vec4(0.0);
+float edge_h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 uniform sampler2D lights : filter_nearest, repeat_disable;
 #define AIR(o) (texture(TEXTURE, UV + e * (o)).r < 0.002)
 void fragment() {
@@ -268,6 +295,21 @@ void fragment() {
 		bool one = (AIR(vec2(-2.0, -2.0)) && !AIR(vec2(9.0, 5.0)) && !AIR(vec2(16.0, 6.0))) || (AIR(vec2(2.0, -2.0)) && !AIR(vec2(-9.0, 5.0)) && !AIR(vec2(-16.0, 6.0)));
 				c.rgb = mix(c.rgb, vec3(0.7, 0.84, 1.0), one ? 0.8 * rim : 0.0);
 		c.rgb += vec3(0.015, 0.022, 0.045) * rim;
+	}
+	if (own > 0.0 && c.a > 0.5) {
+		// (IN THE LIGHT: a broken white edge all round him, so that he stands off his own ink, black on black. Not on what is thin, nor on the ink he throws)
+		vec2 e = TEXTURE_PIXEL_SIZE;
+		bool edge_ = false;
+		for (int i = 0; i < 8 && !edge_; i++) {
+			vec2 d = i < 4 ? vec2(i < 2 ? (i == 0 ? 1.0 : -1.0) : 0.0, i > 1 ? (i == 2 ? 1.0 : -1.0) : 0.0) : vec2(i % 2 == 0 ? 0.8 : -0.8, i < 6 ? 0.8 : -0.8);
+			if (AIR(d * 2.0)) edge_ = !AIR(-d * 7.0) && !AIR(-d * 13.0) && !AIR(-d * 18.0);
+		}
+		if (edge_) {
+			// (it breaks where a fold turns away: long pieces, no two alike, fast to him and not to the picture)
+			vec2 q = floor((world - look.yz) / vec2(9.0, 11.0) + vec2(0.0, 0.5 * sin((world.x - look.y) * 0.11)));
+			float r_ = edge_h(q);
+			c.rgb = mix(c.rgb, r_ > 0.34 ? vec3(0.9, 0.95, 1.0) : vec3(0.36, 0.47, 0.64), own * (r_ > 0.34 ? 0.92 : (r_ > 0.14 ? 0.7 : 0.0)));
+		}
 	}
 	c.rgb = mix(c.rgb, struck.rgb, struck.a);
 	vec2 at = floor(world / 2.0) * 2.0;
@@ -360,14 +402,17 @@ func _tell(L) -> void:
 			bw.append(Vector3.ZERO)
 	var gr := Vector4.ZERO
 	var lees := PackedVector3Array()
-	if not L.grey.is_empty():
-		gr = Vector4(L.grey["at"].x, L.grey["at"].y, L.grey["r"], L.grey["k"])
+	var warn := _warns()
+	if not L.grey.is_empty() or warn.w > 1.5:
+		var c_at := Vector2(warn.x, warn.y) if L.grey.is_empty() else L.grey["at"] as Vector2
+		if not L.grey.is_empty():
+			gr = Vector4(L.grey["at"].x, L.grey["at"].y, L.grey["r"], L.grey["k"])
 		# (of the four groups nearest the hero)
 		var near := range(Light.GROUPS.size())
 		var h: Vector2 = m.mgr.hero.world
 		near.sort_custom(func(a, b): return h.distance_squared_to(Light.GROUPS[a][0]) < h.distance_squared_to(Light.GROUPS[b][0]))
 		for i in 4:
-			var d: Vector2 = Light.GROUPS[near[i]][0] - L.grey["at"]
+			var d: Vector2 = Light.GROUPS[near[i]][0] - c_at
 			lees.append(Vector3(d.angle(), d.length(), minf(0.9, 2.1 / maxf(1.0, d.length()))))
 	while lees.size() < 4:
 		lees.append(Vector3.ZERO)
@@ -384,11 +429,70 @@ func _tell(L) -> void:
 		M.set_shader_parameter("cflood", fl)
 		if Anew.IN_LIGHT:
 			M.set_shader_parameter("cwet", 1.0)
+			M.set_shader_parameter("cwarn", warn)
 			M.set_shader_parameter("cshow", _show)
 			M.set_shader_parameter("cstop", _stops(L))
 			M.set_shader_parameter("cend", _end_at(L))
 			M.set_shader_parameter("cday", smoothstep(1.7, 2.8, float(L.over)))
 			M.set_shader_parameter("cnight", Vector3(SLATE.r, SLATE.g, SLATE.b))
+
+
+## Which of his great waves is coming, how far on its warning is.
+func _warns() -> Vector4:
+	var A = m.h2.act
+	if not Anew.IN_LIGHT or m.dead or A == null or m.state != "act":
+		return Vector4.ZERO
+	var a: Dictionary = m.h2.acts()[A["i"]]
+	var which: float = {"cens:flood": 1.0, "cens:hush": 2.0}.get(str(a["id"]), 0.0)
+	var k := float(A["t"]) / float(a["hit"])
+	return Vector4(m.world.x, m.world.y, k, which) if which > 0.0 and k < 1.0 else Vector4.ZERO
+
+
+## BOTH IN THE PICTURE, always (IN THE LIGHT; hero.gd look_want): the hero and he, whole, the brush over his head too; the picture goes to one side as little as it must, and further off
+## only where they are too far apart for one picture. As he calls the flood it takes in all of his hall. Clear of the bars above, of the buttons below.
+const SEE := {"left": 96.0, "right": 96.0, "top": 74.0, "low": 74.0, "least": 0.6, "flood": 0.7}
+var _eye_at := Vector2.INF
+func _eye(L, dt: float) -> void:
+	var h = m.mgr.hero
+	if h == null or not is_instance_valid(h) or h.scene_on or m.waits or m.cine != null or m.state == "sleep" or not h.alive or (m.dead and float(L.over) > 8.5) or h.world.distance_to(m.world) > 26.0:
+		_eye_at = Vector2.INF
+		return
+	var V: Vector2 = m.get_viewport_rect().size
+	var c: Vector2 = h.position + Vector2(0, -24)
+	var A = m.h2.act
+	var flood: bool = not m.dead and (not L.flood.is_empty() and float(L.flood["k"]) > 0.5 or (A != null and int(A["i"]) == m.h2.I_FLOOD))
+	var box := Rect2(h.position + Vector2(-26, -66), Vector2(52, 74))
+	if not m.h2.hid:
+		box = box.merge(Rect2(m.position + Vector2(-62, -164.0 - float(m.h2.high) * 2.0), Vector2(124, 176)))
+	var z := 1.0
+	var at := c
+	if flood:
+		z = SEE["flood"]
+		at = Iso.to_screen(33.0, 31.5) + Vector2(0, -34)
+	else:
+		z = clampf(minf((V.x - SEE["left"] - SEE["right"]) / box.size.x, (V.y - SEE["top"] - SEE["low"]) / box.size.y), SEE["least"], 1.0)
+		z = 1.0 if z > 0.97 else z
+	var lo := Vector2(box.end.x - (V.x * 0.5 - SEE["right"]) / z, box.end.y - (V.y * 0.5 - SEE["low"]) / z)
+	var hi := Vector2(box.position.x + (V.x * 0.5 - SEE["left"]) / z, box.position.y + (V.y * 0.5 - SEE["top"]) / z)
+	for ax in 2:
+		at[ax] = clampf(at[ax], lo[ax], hi[ax]) if lo[ax] <= hi[ax] else (lo[ax] + hi[ax]) / 2.0
+	# (eased before the hero's own camera eases it once more: never a jerk)
+	var want := at - c
+	_eye_at = want if _eye_at == Vector2.INF else _eye_at.lerp(want, 1.0 - exp(-dt * 4.5))
+	if _eye_at.length() > 0.6:
+		h.look_want = _eye_at
+	h.look_zoom_want = z
+
+
+## WHAT IS HEARD OF HIS END (docs/audit/2026-12-25/sounds/censor/HOW.md): the brush on the floor, he comes off in flakes, the last of him falls, six words go home, each higher.
+## [seconds after the last blow, what, how loud, dB]
+const HEARD := [[0.4, "censor_brush_falls", -6.0], [1.85, "censor_dry", -4.5], [3.75, "censor_heap", -7.5], [4.0, "censor_word_home_a", -9.5], [4.36, "censor_word_home_b", -9.5],
+	[4.72, "censor_word_home_c", -9.5], [5.08, "censor_word_home_d", -9.5], [5.44, "censor_word_home_e", -9.5], [5.8, "censor_word_home_f", -9.5]]
+var _heard_to := 0
+func _sounds(L) -> void:
+	while _heard_to < HEARD.size() and float(L.over) >= float(HEARD[_heard_to][0]):
+		m.mgr.sfx.play(HEARD[_heard_to][1], HEARD[_heard_to][2])
+		_heard_to += 1
 
 
 ## Whoever stands in his dark hall stands in its wet floor once more, and deeper in the flood; a face's look lights whom it falls on.
@@ -520,7 +624,11 @@ func _process(dt: float) -> void:
 		L.step(dt, m.world, false)
 		if float(L.over) > 1.6:
 			L.beams = []
+		if Anew.IN_LIGHT:
+			_sounds(L)
 	_self(L)
+	if Anew.IN_LIGHT:
+		_eye(L, dt)
 	var P = _place()
 	if P == null:
 		return

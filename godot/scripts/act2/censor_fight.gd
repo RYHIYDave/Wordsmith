@@ -55,6 +55,8 @@ const CROSS := {"second": 1.5, "go": [0.66, 1.18], "side": 2.7, "long": 5.4, "wa
 ## (measured, not felt: check_ratking_deadly.gd --boss=censor; his life so many times his kind's, his blows so much of theirs)
 static var LIFE := 5.2
 static var HARM := 0.46
+const FLOOD_AT := Vector2(33.0, 32.0)
+const FLOOD_GOES := 5.6
 const GLOWS := 2.4
 const KNOCKS := 3
 const HELD_FOR := 12.0
@@ -154,6 +156,16 @@ func step(m, dt: float, hero) -> void:
 	# (WHO KEEPS HIS DISTANCE is not left alone for it: after a moment of that his stroke runs out over the floor as far as he is, ten tiles at the most)
 	_off = _off + dt if dist > float(acts()[0]["far"]) else 0.0
 	var reach := float(acts()[next]["far"])
+	# (IN THE LIGHT the flood is made in the middle of his hall, all of it to be seen: he goes there first, fast, over whatever lies)
+	if Anew.IN_LIGHT and next == I_FLOOD and hero.alive and rest <= 0.0:
+		gt += dt * 1.6
+		mode = "walk"
+		if _dash(m, FLOOD_AT, FLOOD_GOES, dt):
+			m.face = to.normalized() if to.length() > 0.1 else m.face
+			start_act(m, acts(), next, hero)
+			return
+		_show(m)
+		return
 	if _off > 1.0 and hero.alive and dist <= 10.0:
 		if next == 1:
 			next = 0
@@ -299,7 +311,53 @@ func bar(m, o: Vector2, f: Vector2, long: float, warn: float, mult: float, over 
 		"fx": f.x, "fy": f.y, "by": by, "mv": str(acts()[act["i"]]["id"]) if act != null else "cens:stroke", "word": held["w"] if held != null else "", "el": held["el"] if held != null else "", "no": randi()})
 	if act != null:
 		act["laid"].append(p)
+	if Anew.IN_LIGHT:
+		_room(m, p)
 	return p
+
+
+# --- he and his ink are two (IN_LIGHT) ---
+
+## No more than so many strokes within so many tiles of him; as one more is told there, the oldest runs home to him.
+const NEAR := {"most": 3, "tiles": 4.0}
+
+static func _to_stroke(p: Dictionary, w: Vector2) -> float:
+	var o := Vector2(p["x"], p["y"])
+	var f := Vector2(p["fx"], p["fy"])
+	return w.distance_to(o + f * clampf((w - o).dot(f), 0.0, float(p["a"])))
+
+
+## His strokes that lie, or are told, and are not on their way home: the oldest first.
+func _laid(m) -> Array:
+	var all: Array = m.mgr.perils.list.filter(func(q): return q.get("a1") == "cens:stroke" and q.get("src") == m and float(q["dur"]) > 0.0 and not q.has("soak"))
+	all.sort_custom(func(a, b): return float(a["t"]) > float(b["t"]))
+	return all
+
+
+## It runs home: harmless from now on, its far end first, in under his hem (censor_fight_marks.gd _runs_home).
+static func _home(q: Dictionary) -> void:
+	q["soak"] = q["t"]
+	q["home"] = q["t"]
+
+
+## A STROKE NEVER BEGINS IN THE WET OF ANOTHER: what lies where `p` will begin is gone before it falls; and `p` is one of three about him, no more.
+func _room(m, p: Dictionary) -> void:
+	var o := Vector2(p["x"], p["y"])
+	for q in _laid(m):
+		if not is_same(q, p) and float(q["t"]) >= 0.0 and _to_stroke(q, o) < float(q["w"]) + float(p["w"]) * 0.8:
+			_home(q)
+	_three(m)
+
+
+func _three(m) -> void:
+	var about: Array = _laid(m).filter(func(q): return _to_stroke(q, m.world) < float(NEAR["tiles"]))
+	var over: int = about.size() - int(NEAR["most"])
+	for q in about:
+		if over <= 0:
+			return
+		if float(q["t"]) >= 0.0:
+			_home(q)
+			over -= 1
 
 
 func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
@@ -341,6 +399,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				for p in m.mgr.perils.list:
 					if p.get("a1") == "cens:stroke" and p.get("src") == m and float(p["t"]) >= 0.0 and not p.has("soak"):
 						p["soak"] = float(p["t"]) + 0.5
+						p["home"] = float(p["t"]) + 0.5
 			if crossed(t0, t1, a["hit"]):
 				peril(m, "cens:flood", m.world, {"dur": 5.2, "dmg": m._roll() * HARM * float(a["dmg"]), "tick": m._roll() * HARM * float(STROKE["tickDmg"]), "a": hush_reach(m, m.world) + 1.5})
 				say(m, "censor_flood", 1.0)
@@ -374,8 +433,12 @@ func _crossing(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 		if at == Vector2.INF:
 			at = hero.world
 		var best := Vector2.INF
-		for s in [1.0, -1.0]:
+		# (and where the first does not lie)
+		var wet: Array = _laid(m) if Anew.IN_LIGHT else []
+		for s in ([1.0, -1.0, 1.25, -1.25] if Anew.IN_LIGHT else [1.0, -1.0]):
 			var q: Vector2 = at + m.face.orthogonal() * s * float(CROSS["side"])
+			if wet.any(func(b): return _to_stroke(b, q) < 1.3):
+				continue
 			if on_ground(m, q.x, q.y) and m.mgr.clear(q.x, q.y, 0.42, false) and (best == Vector2.INF or q.distance_to(m.world) < best.distance_to(m.world)):
 				best = q
 		act["to"] = best if best != Vector2.INF else m.world
@@ -499,6 +562,8 @@ func hurt_voice(m, _dmg: float, _crit: bool) -> void:
 # --- five at the most ---
 
 func _five(m) -> void:
+	if Anew.IN_LIGHT:
+		_three(m)
 	var lie: Array = m.mgr.perils.list.filter(func(p): return p.get("a1") == "cens:stroke" and p.get("src") == m and float(p["t"]) >= 0.0 and not p.has("soak"))
 	lie.sort_custom(func(a, b): return float(a["t"]) > float(b["t"]))
 	while lie.size() > FIVE:
@@ -660,7 +725,10 @@ func _hem(m, dt: float) -> void:
 			hem[i] = m.world + ((hem[i] as Vector2) - m.world).normalized() * 2.5
 
 
+var _drips: Array = []
 func _lights(m, dt: float, hero) -> void:
+	while not _drips.is_empty() and clock >= float(_drips[0][0]):
+		m.mgr.sfx.play("censor_drip", _drips.pop_front()[1])
 	_hem(m, dt)
 	_life_was = m.life
 	_blind_cd -= dt
@@ -670,6 +738,12 @@ func _lights(m, dt: float, hero) -> void:
 	light.step(dt, m.world, not hid)
 	if not m.mgr.perils.list.any(func(p): return p.get("a1") == "cens:hall" and p.get("src") == m):
 		peril(m, "cens:hall", m.world, {"dur": 1e18, "done": 1})
+	elif Anew.IN_LIGHT:
+		# (drawn after his strokes: the pool he stands in, its edge in the light, lies on them)
+		var all: Array = m.mgr.perils.list
+		var i: int = all.find_custom(func(p): return p.get("a1") == "cens:hall" and p.get("src") == m)
+		if i >= 0 and i < all.size() - 1 and all.slice(i + 1).any(func(p): return p.get("a1") == "cens:stroke"):
+			all.append(all.pop_at(i))
 	if phase < 3 or not hero.alive or _blind_cd > 0.0 or (act != null and int(act["i"]) in [I_BLIND, I_LIGHT, I_FLOOD]) or not light.lit(m.world):
 		return
 	# (IT LOOKS AT HIM: whatever he was at is over)
@@ -771,6 +845,10 @@ func _striking_light(m, a: Dictionary, dt: float, hero) -> void:
 					light.shafts[i] = 0.0
 					peril(m, "cens:shaft", m.world, {"dur": 1.6, "a": i, "z": high * 2.0, "sx": S.x, "sy": S.y})
 					say(m, "censor_dark", 0.9)
+					if Anew.IN_LIGHT:
+						# (and drops fall off the stroke that stands there)
+						_drips.append([clock + 0.56, -5.5])
+						_drips.append([clock + 1.16, -9.0])
 					hero.kick(2.5)
 			if s >= float(ROWS["each"]):
 				act["n"] += 1

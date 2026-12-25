@@ -279,8 +279,13 @@ static func draw(P, p: Dictionary) -> void:
 	var long: float = p["a"]
 	var half: float = p["w"]
 	if t < 0.0:
-		var k := clampf(1.0 + t / 0.65, 0.0, 1.0)
-		_beads(P, p, o, f, long, half, k)
+		if Anew.IN_LIGHT:
+			if not p.has("told"):
+				p["told"] = maxf(0.1, -t)
+			_wells_up(P, p, o, f, long, half, clampf(1.0 + t / float(p["told"]), 0.0, 1.0))
+		else:
+			var k := clampf(1.0 + t / 0.65, 0.0, 1.0)
+			_beads(P, p, o, f, long, half, k)
 		if t > -RUN:
 			New._stroke(P, p, 0, o, f, long, half, minf(0.99, 1.0 + t / RUN))
 		return
@@ -288,6 +293,9 @@ static func draw(P, p: Dictionary) -> void:
 	if fade <= 0.0:
 		return
 	var day: Array = p.get("day", [])
+	if Anew.IN_LIGHT and p.has("home") and t >= float(p["home"]) and not (day.has(true) and t > 0.05):
+		_runs_home(P, p, o, f, long, half, clampf((t - float(p["home"])) / New.SOAK, 0.0, 1.0))
+		return
 	if day.has(true) and t > 0.05:
 		_dried(P, p, o, f, long, half, t, day, fade)
 	else:
@@ -360,6 +368,95 @@ static func _cell(P, a: Vector2, b: Vector2, c: Vector2, d: Vector2, u0: float, 
 	var D := New._at(d)
 	P.draw_primitive(PackedVector2Array([A, B, C]), PackedColorArray([col, col, col]), PackedVector2Array([Vector2(u0, y0), Vector2(u1, y0), Vector2(u1, y1)]), New.ink())
 	P.draw_primitive(PackedVector2Array([A, C, D]), PackedColorArray([col, col, col]), PackedVector2Array([Vector2(u0, y0), Vector2(u1, y1), Vector2(u0, y1)]), New.ink())
+
+
+## WHERE IT WILL FALL, IN THE LIGHT (the owner, 25 Dec: no red shapes, so the sign must be unmissable): ink wells up out of the stones in blots, over all of the place
+## that will be struck and nothing beside it; small and apart, then larger, then one black shape, torn; its rim one line all round, dull, then the enemy's pink, burning
+## gold in the last quarter. It is as wide as a hero's middle may be struck in it (_stroke_step): who stands outside it is safe.
+## Whether the sign of `p` covers the place `r` (along it, across it), tiles: the outline of the blots when all of them are there.
+static func told_at(p: Dictionary, r: Vector2) -> bool:
+	for b in _blots(p, 0.95):
+		if (r - Vector2(b[0], b[1])).length() < float(b[2]):
+			return true
+	return false
+
+
+const RIM_COLD := Color("#a01c58")
+static func _wells_up(P, p: Dictionary, o: Vector2, f: Vector2, long: float, half: float, k: float) -> void:
+	var side := Vector2(f.y, -f.x)
+	var hot := New._e(0.72, 0.8, k)
+	var rim := RIM_COLD.lerp(New.PINK, New._e(0.12, 0.45, k)).lerp(New.GOLD, hot)
+	if str(p["word"]) != "":
+		rim = rim.lerp(Word.colour(p["word"]), 0.25)
+	if hot > 0.0 and fmod(k * 15.0, 1.0) > 0.6:
+		rim = rim.lerp(Color.WHITE, 0.55)
+	var line := lerpf(2.0, 3.6, New._e(0.1, 0.8, k))
+	var blots: Array = []
+	for b in _blots(p, k):
+		blots.append([New._at(o + f * float(b[0]) + side * float(b[1])).round(), b[2]])
+	for pass_no in 2:
+		for b in blots:
+			# (a round on the floor, as we see it: twice as wide as high)
+			var r: float = float(b[1]) * 45.25
+			var more := line if pass_no == 0 else 0.0
+			P.draw_set_transform(b[0], 0.0, Vector2(1.0, (r * 0.5 + more) / (r + more)))
+			P.draw_circle(Vector2.ZERO, r + more, rim if pass_no == 0 else New.DEEP)
+	P.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# (wet: a short light on the upper lip of every third)
+	for i in range(0, blots.size(), 3):
+		var r: float = float(blots[i][1]) * 45.25
+		if r > 8.0:
+			P.draw_line(blots[i][0] + Vector2(-r * 0.45, -r * 0.26), blots[i][0] + Vector2(r * 0.1, -r * 0.32), New.LIT if i % 2 == 0 else Color("#40587a"), 2.0)
+
+
+## The blots of its sign, `k` of its time gone: [along, across, how big], tiles; three rows across, as far out as they may, all of them there by three quarters of it.
+static func _blots(p: Dictionary, k: float) -> Array:
+	var s := int(p["no"]) % 211
+	# (what _stroke_step strikes: from half a tile behind its beginning to a fifth past its end; so far to either side)
+	var a0 := -0.5
+	var a1: float = float(p["a"]) + 0.2
+	var wide: float = float(p["w"]) + A1.HERO_R * 0.5
+	var n := ceili((a1 - a0) / 0.36)
+	var out: Array = []
+	for i in n:
+		for j in 3:
+			var g := New._e(0.3 * _h(i * 3 + j, s), 0.3 * _h(i * 3 + j, s) + 0.45, k)
+			if g <= 0.0:
+				continue
+			var full := (0.33 + 0.1 * _h(i * 3 + j, s + 1)) * wide / 0.77
+			out.append([clampf(a0 + (a1 - a0) * (i + 0.25 + 0.5 * _h(i * 3 + j, s + 3)) / n, a0 + full * 0.8, a1 - full * 0.8), (j - 1) * (wide - full * 0.96), full * (0.25 + 0.75 * g)])
+	return out
+
+
+## IT RUNS HOME, IN THE LIGHT: its far end first, drawn in along itself; and from where it began, a thin run of it on over the stones and under his hem.
+static func _runs_home(P, p: Dictionary, o: Vector2, f: Vector2, long: float, half: float, k: float) -> void:
+	var row := int(absf(o.x * 3.0 + o.y * 5.0)) % 4
+	var far := 1.0 - New._e(0.0, 0.8, k)
+	if far > 0.02:
+		New._straight(P, o, f, long, half * (1.0 - 0.45 * k), 0.0, far, New.WET + row, Color.WHITE)
+		New._straight(P, o, f, long, half * (1.0 - 0.45 * k), 0.0, far, New.LIGHT + row, Color.WHITE)
+	if not _here(p) or p["src"].dead or p["src"].h2.get("hid") == true or float(p["src"].h2.high) > 4.0:
+		return
+	var to: Vector2 = p["src"].world - o
+	if to.length() < 0.7:
+		return
+	# (it leaves along the stroke and bends to him)
+	var head := New._e(0.05, 0.5, k)
+	var tail := New._e(0.72, 1.0, k)
+	var n := 12
+	var was: Array = []
+	for j in n + 1:
+		var u := lerpf(tail, head, float(j) / n)
+		var q := o + to * u + to.orthogonal() * 0.2 * sin(PI * u) + to.normalized().orthogonal() * 0.08 * sin(u * 13.0)
+		var w := 0.2 * (0.45 + 0.55 * sin(PI * clampf(0.12 + 0.8 * j / n, 0.0, 1.0)))
+		var d := to.normalized().orthogonal() * w
+		var c := [New._at(q + d), New._at(q - d)]
+		if not was.is_empty():
+			New._tri(P, was[0], was[1], c[1], New.DEEP)
+			New._tri(P, was[0], c[1], c[0], New.DEEP)
+			if j % 4 > 1:
+				P.draw_line(was[0] if was[0].y < was[1].y else was[1], c[0] if c[0].y < c[1].y else c[1], New.LIT, 1.0)
+		was = c
 
 
 ## Ink out of the stone: beads, few and small, then more, then running together; those at the edge burn.
@@ -475,13 +572,14 @@ static func _hem_pool(P, m) -> void:
 		New._tri(P, foot, pts[i], pts[(i + 1) % pts.size()], New.DEEP)
 	for i in pts.size():
 		var w: Vector2 = ways[i][0]
-		# (its far side only, where the light lies)
-		if w.x + w.y > 0.25 or _h(i / 3, 79) < 0.42:
+		# (all round, broken, so that he stands off his own ink: strongest on its far side, where the light lies)
+		var near: bool = w.x + w.y > 0.25
+		if _h(i / 3, 79) < (0.3 if not near else 0.36):
 			continue
 		var c0 := New._at(m.world + w * (float(ways[i][1]) - 0.1), z)
 		var j := (i + 1) % pts.size()
 		var c1 := New._at(m.world + (ways[j][0] as Vector2) * (float(ways[j][1]) - 0.1), z)
-		P.draw_line(c0.round(), c1.round(), New.LIT if _h(i / 3, 80) > 0.45 else Color("#40587a"), 2.0)
+		P.draw_line(c0.round(), c1.round(), New.LIT if _h(i / 3, 80) > (0.45 if not near else 0.7) else Color("#40587a"), 2.0)
 	# (as he strikes it is thrown up off his hem, torn)
 	if h2.flung > 0.05:
 		for i in n:
