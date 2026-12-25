@@ -477,6 +477,14 @@ func _hands() -> void:
 
 func _fight(hands: String) -> Dictionary:
 	h.unhurt = true
+	if M._arg("clean") == "1":
+		# (a film with nothing written over it: no buttons, flask, title bar, quest line, map, no bar over the hero, no numbers)
+		h.bar_off = true
+		RenderingServer.frame_pre_draw.connect(func() -> void:
+			if is_instance_valid(M):
+				for n in M.get_children():
+					if n is CanvasLayer:
+						n.visible = false)
 	if M._arg("soundlog") != "":
 		_heard_all = load("res://scripts/sfx_log.gd").put_on(M, func(): return _shot)
 		_heard_all.boss = boss
@@ -568,6 +576,7 @@ func _fight(hands: String) -> Dictionary:
 		if not h.alive:
 			break
 		_play(hands)
+	print("FLESHFIGHT ENDS %d" % Engine.get_process_frames())
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	if is_instance_valid(boss) and boss.dead:
@@ -585,6 +594,7 @@ func _fight(hands: String) -> Dictionary:
 				h._turn((fell - h.world).normalized())
 			await _frame()
 			u += M.get_process_delta_time()
+	print("FLESHFIGHT OVER %d" % Engine.get_process_frames())
 	if _heard_all != null:
 		_heard_all.write(M._arg("soundlog"))
 		print("FLESHFIGHT SOUNDS %d written, %s asked for and not heard" % [_heard_all.log.size(), _heard_all.unheard])

@@ -78,11 +78,13 @@ const STONE = ramp7('#0d0a20', '#1a1634', '#2a2548', '#3d375e', '#544c76', '#6f6
 const HOLE = ramp7('#07040f', '#07040f', '#0a0616', '#0e081e', '#0e081e', '#0e081e', '#0e081e');
 const IVORY = ramp7('#1e1636', '#3a2c48', '#645058', '#947c6c', '#c0a686', '#e0cba2', '#f6ebcc');
 export const HOTFLESH = ramp7('#5a1450', '#8c2058', '#b83062', '#dc4a6e', '#f86c80', '#ff9c8c', '#ffd2a4');
-export interface ChestStuffs { tube: number; deep: number; hole: number; stone: number; bone: number; fire: number; dried: number }
+export interface ChestStuffs { tube: number; deep: number; hole: number; stone: number; bone: number; sunk: number; fire: number; dried: number }
 export const chestStuffs = (b: Solid7, hot: boolean): ChestStuffs => ({
   tube: b.stuff({ ramp: hot ? HOTFLESH : TUBE, gain: 1.5, lift: 0.0, edge: true, whole: 4, takes: 0 }), deep: b.stuff({ ramp: hot ? HOTFLESH : DEEP, gain: 1.5, lift: hot ? -0.08 : 0.03, edge: true, whole: 3, takes: 0 }),
   hole: b.stuff({ ramp: hot ? ramp7('#2a0a30', '#2a0a30', '#3a0e3a', '#4c1244', '#4c1244', '#4c1244', '#4c1244') : HOLE, takes: 0, gain: 0.5 }), stone: b.stuff({ ramp: STONE, gain: 1.5, lift: hot ? 0.04 : 0, edge: true, whole: 3, takes: 0 }),
   bone: b.stuff({ ramp: IVORY, gain: 1.5, lift: 0, edge: true, whole: 3, takes: 0 }), fire: b.stuff({ ramp: FIRE7, takes: 0, glows: true, bold: 1.4, paint: (u, _v, tn) => Math.round(u) - tn }),
+  // (the ribs where they lie in the floor: earth-brown, in the shade of the break: they are walked over, nothing on them may be mistaken)
+  sunk: b.stuff({ ramp: ramp7('#18122e', '#2a2040', '#43344c', '#5f4b55', '#7c6660', '#988070', '#b49c84'), gain: 1.35, lift: -0.05, whole: 4, takes: 0 }),
   dried: b.stuff({ ramp: DEEP, gain: 1.2, lift: -0.04, whole: 2, takes: 0 }),
 });
 /** A SLAB of the paving on its edge, at `c`, leaning away the way `o`: a broken piece of it, thick, no two alike. */
@@ -138,7 +140,7 @@ function spine(b: Solid7, m: ChestStuffs): void {
     const S = Math.sign(r), i = U.reduce((p, v, k) => (Math.abs(v - u - 0.35) < Math.abs(U[p] - u - 0.35) ? k : p), 0), c = ru(mid(U[i]), U[i], 0), e = ru(r, u, 0), w = (q < 6 ? 8.4 : q < 8 ? 7 : q < 10 ? 5.6 : 7.4);
     const P = Array.from({ length: 15 }, (_, k) => { const v = k / 14, far = 0.08 + v * 0.86; return [mixn(c[0], e[0], far) - 9 * Math.sin(Math.PI * far), mixn(c[1], e[1], far), 6.5 * Math.sin(Math.PI * Math.min(1, v * 1.25)) + 1.2 * Math.sin(v * 9 + q) - (v > 0.8 ? 26 * (v - 0.8) : 0)] as V3; });
     b.loft(`ngash${q}`, m.hole, P.map((p, k) => { const x = w * (1.3 + 0.6 * hash(k, q, 80)), y = w * (1.3 + 0.6 * hash(k, q, 81)), t = k === 14 ? 0.3 : 1; return [[p[0] - x * t, p[1], 0.08], [p[0] + y * t, p[1], 0.08]] as V3[]; }), { open: true });
-    b.loft(`nk${q}`, m.bone, along(P.map((p, k) => ({ p, x: 2.6, y: w * (1 - 0.12 * Math.sin(k * 0.6)) * (k === 0 ? 0.7 : 1) })), [0, 0, 1], 8, 22), { cap: [true, false], dk: (k, j) => (j % 4 === 0 ? -0.12 : -0.04) + 0.05 * (hash(k, q, 82) - 0.5) });
+    b.loft(`nk${q}`, m.sunk, along(P.map((p, k) => ({ p, x: 2.6, y: w * (1 - 0.12 * Math.sin(k * 0.6)) * (k === 0 ? 0.7 : 1) })), [0, 0, 1], 8, 22), { cap: [true, false], dk: (k, j) => (j % 4 === 0 ? -0.12 : -0.04) + 0.05 * (hash(k, q, 82) - 0.5) });
     for (let k = 1; k < 14; k++) if (hash(k, q, 83) < 0.42) { const d = hash(k, q, 84) < 0.5 ? 1 : -1; slab(b, m.stone, `ns${q}_${k}`, [P[k][0] + d * (w + 5), P[k][1], 0], [d, 0.3 * (hash(k, q, 85) - 0.5), 0], 5 + 6 * hash(k, q, 86), 4 + 6 * hash(k, q, 87), 0.7 + 0.5 * hash(k, q, 88), k * 5 + q); }
   });
 }
