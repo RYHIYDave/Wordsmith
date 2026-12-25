@@ -192,7 +192,9 @@ vec3 c_look(vec3 c, vec2 f, float day, float beam, float floor_) {
 	c *= mix(vec3(1.0), cnight, cdark * (1.0 - max(beam, day * 0.8)));
 	if (beam > 0.5 && cwet <= 0.0) c *= vec3(1.12, 1.04, 0.86);
 	// (HE IS DEAD, AND IT IS DAY IN THE HALL: all of it lighter, and warm; on the floor widest where the window's day lies)
-	if (cday > 0.0) c = mix(c, min(c * (floor_ > 0.5 ? vec3(1.62, 1.55, 1.36) : vec3(1.3, 1.26, 1.16)), max(c, vec3(0.8, 0.8, 0.76))), cday * (1.0 - 0.8 * day));
+	// (as his page ends: the shade stays blue and deep, and the light goes on over the floor. Beside his great window the day falls through the next one too: the same bars, the same strokes, to where he fell)
+	if (cday > 0.0 && floor_ > 0.5 && day < 0.5 && c_in(f) && sunny(f - vec2(0.0, 9.7)) && cday * 1.25 > 0.2 + c_n(f * 1.4)) c = min(c * vec3(3.1, 2.8, 2.2), max(c, vec3(0.72, 0.73, 0.69)));
+	else if (cday > 0.0) c = mix(c, min(c * (floor_ > 0.5 ? vec3(1.2, 1.16, 1.06) : vec3(1.3, 1.26, 1.16)), max(c, vec3(0.8, 0.8, 0.76))), cday * (1.0 - 0.8 * day));
 	if (cend.z > 0.0 && floor_ > 0.5) {
 		// (three hard steps of light on the stones about him, as wide as he is high)
 		float q = c_stone(f, cend.xy, 0.5);

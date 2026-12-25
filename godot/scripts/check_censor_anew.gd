@@ -645,6 +645,19 @@ func _day_look() -> void:
 	await _wait_calm(0.9)
 	boss.world = Vector2(31, 31)
 	await _snap("day_three_gone")
+	# (and as it comes back, he dead: seconds after his fall)
+	L.shafts = [0.0, 0.0, 0.0, 0.0, 0.0]
+	L.night = true
+	boss.world = Vector2(32, 32)
+	await _wait_calm(1.5)
+	boss.life = 5.0
+	boss.damage(1e7)
+	var t := 0.0
+	for T in [1.6, 2.0, 2.4, 3.0, 4.6, 6.0]:
+		while t < T:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		await _snap("day_back_%d" % roundi(T * 10))
 	print("CENSDAY done")
 
 
@@ -770,7 +783,7 @@ func _forty() -> void:
 	var worst := 0.0
 	var mid := Vector2.ZERO
 	for no in 40:
-		var p := {"no": no * 5 + 1, "a": 4.6 + 1.35 * (no % 9), "w": 0.62}
+		var p := {"no": no * 5 + 1, "a": 4.6 + 1.35 * (no % 9), "w": 0.62 if no % 4 != 3 else boss.h2.Light.BROAD / 2.0}
 		var ds: Array = MK._drops(p, 0.97)
 		var wide: float = float(p["w"]) + MK.A1.HERO_R * 0.5
 		var both := 0
@@ -803,9 +816,9 @@ func _measured(name: String) -> void:
 		var both := 0
 		var bare := 0
 		var more := 0
-		for i in 80:
-			for j in 60:
-				var r := Vector2(lerpf(-2.0, long + 2.0, i / 79.0), lerpf(-2.0, 2.0, j / 59.0))
+		for i in 180:
+			for j in 100:
+				var r := Vector2(lerpf(-1.5, long + 1.2, i / 179.0), lerpf(-1.6, 1.6, j / 99.0))
 				var hit: bool = r.x > -0.5 and r.x < long + 0.2 and absf(r.y) < w + MK.A1.HERO_R * 0.5
 				var told: bool = MK.told_at(p, r)
 				both += int(hit and told)
