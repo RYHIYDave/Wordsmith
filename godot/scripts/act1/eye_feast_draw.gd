@@ -858,9 +858,15 @@ static func _light(dt: float) -> void:
 
 
 ## How much of the swamp still runs off him: all of it as he comes out, most of it gone half a second later.
+## (when he rises in his entrance: boss_cines/eye_anew.gd LOOM)
+const LOOM := 7.05
 static func _streams(f) -> float:
 	if f.mode == "swallow":
 		return 1.0 - 0.85 * sm(0.4, 1.0, f.ph_t) - 0.15 * sm(1.0, 1.9, f.ph_t)
+	if f.mode == "comes":
+		# (his entrance: all the while he rises, and a little longer)
+		var s_: float = f.mv["scene"].t
+		return sm(LOOM, LOOM + 0.2, s_) * (1.0 - 0.8 * sm(LOOM + 1.7, LOOM + 2.4, s_) - 0.2 * sm(LOOM + 2.4, LOOM + 3.4, s_))
 	if f.mode != "fight" or f.mv.is_empty():
 		return 0.0
 	var out: float = {"bite": float(Feast.BITE["warn"]) + 0.12, "jam": 0.2, "arm": 0.45, "close": 9.0}.get(f.mv["k"], 0.42)
@@ -1153,7 +1159,9 @@ static func _the_arm(f, M: Dictionary, t: float) -> void:
 		var flat := Vector2(w.x, w.z).dot(way)
 		# (standing, he shows his suckers half to us; lying, they are under him)
 		# (fallen, it does not turn about itself on the way from the water to the stone: its under side stays under it)
-		U[i] = Vector3(way.x * w.y, -flat, way.y * w.y + 1.9 * clampf(w.y, 0.0, 1.0) * (1.0 - sm(float(Feast.ARM["up"]), float(Feast.ARM["hit"]), t) * (1.0 - sm(float(M["end"]), float(M["end"]) + 0.3, t))))
+		# (in its bow, lying, it shows a little of it: its suckers there)
+		var bow := 0.95 * (1.0 - sm(0.20, 0.46, s)) * sm(float(Feast.ARM["up"]), float(Feast.ARM["hit"]), t)
+		U[i] = Vector3(way.x * w.y, -flat, way.y * w.y + bow + 1.9 * clampf(w.y, 0.0, 1.0) * (1.0 - sm(float(Feast.ARM["up"]), float(Feast.ARM["hit"]), t) * (1.0 - sm(float(M["end"]), float(M["end"]) + 0.3, t))))
 	lay(L, P, R, U)
 	G["arm"] = P
 	var age := t - float(Feast.ARM["hit"])
@@ -2268,7 +2276,8 @@ static func near() -> float:
 
 
 static func near_at() -> Vector2:
-	return G["mid"] + on(_last_at())
+	# (so that where it lands is seen too)
+	return G["mid"] + on(_last_at()) + Vector2(0, 92.0 * sm(0.0, 0.3, float(G["end"])))
 
 
 ## How high what was in his eye stands in him now, his own measure.

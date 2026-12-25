@@ -285,7 +285,7 @@ func step(dt: float, p: Vector2, dodging: bool) -> Array:
 		rest -= dt
 		lit = move_toward(lit, 1.0, dt * 2.2)
 		if next_ == "" and rest <= HILL:
-			next_ = _choose(p)
+			next_ = _picks(p)
 		if next_ != "" and (rest <= 0.0 or next_ in SWELLS):
 			var k_ := next_
 			next_ = ""
@@ -326,7 +326,12 @@ func _great(k: String) -> bool:
 
 
 var next_ := ""
-func _choose(p: Vector2) -> String:
+## What he does next, begun at once.
+func _choose(p: Vector2, ev: Array) -> void:
+	start(_picks(p), p, ev)
+
+
+func _picks(p: Vector2) -> String:
 	var k := ""
 	if not plan.is_empty():
 		k = plan.pop_front()

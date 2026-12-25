@@ -14,6 +14,8 @@ void vertex() { at = VERTEX; }
 void fragment() {
 	vec2 q = floor(at) + 0.5;
 	float s = q.y / fall, k = -1.0, a = 1.0;
+	// (landed, its thin edges run into what lies there)
+	float land_ = smoothstep(0.96, 1.0, head);
 	// (over the wound's lip it stands out a little: it is pressed)
 	float arch = 9.0 * press * (1.0 - pow(min(1.0, abs(q.x) / wide), 2.0));
 	if (s < 1.3 && q.y > -arch && s < head * 1.4 && s > tail) {
@@ -27,8 +29,8 @@ void fragment() {
 			float ray = slow(vec2((x + bend_) * 2.6 + 20.0, u * 2.4 - t * 5.0)), fine = slow(vec2((x + bend_) * 6.5 + 3.0, u * 2.3 - t * 6.5));
 			float core = exp(-pow((x + 0.12 + 0.10 * sin(t * 7.0)) / 0.42, 2.0));
 			float T = (0.30 + 0.75 * core) * mix(1.12, 0.74, min(1.0, u)) + 1.35 * (ray - 0.5) * (0.35 + u) + 0.80 * (fine - 0.5) * (0.25 + u) - 0.42 * pow(abs(x), 4.0);
-			if (s > head * (0.62 + 0.75 * ray)) T = 0.0;
-			if (T < 0.17 + 0.12 * u || u > 0.95 + 0.5 * (ray - 0.4)) k = -1.0;
+			if (s > head * (0.86 + 0.30 * ray)) T = 0.0;
+			if (T < 0.17 + 0.12 * u + 0.40 * smoothstep(0.80, 1.05, u) * land_ || u > 0.95 + 0.5 * (ray - 0.4)) k = -1.0;
 			else {
 				k = T < 0.27 ? 8.0 : T < 0.37 ? 7.0 : T < 0.49 ? 6.0 : T < 0.64 ? 5.0 : T < 0.84 ? 4.0 : T < 1.05 ? 3.0 : 2.2;
 				if (abs(ray - 0.50) < 0.030 && T > 0.42 && fine > 0.42) k += 2.2;
@@ -42,7 +44,7 @@ void fragment() {
 		vec2 d = vec2(q.x, (q.y - fall) * 2.3);
 		float r = length(d);
 		vec2 g = d / max(1.0, r);
-		float R = (wide + 78.0 * press + 22.0) * (0.66 + 0.46 * slow(g * 1.7 + 30.0) + 0.24 * slow(g * 4.0 + 11.0 + t * 0.6)) * land;
+		float R = (wide + 96.0 * press + 26.0) * (0.72 + 0.34 * slow(g * 1.9 + 30.0) + 0.42 * slow(g * 5.0 + 11.0 + t * 0.6)) * land;
 		float up = 26.0 * gn(g * 6.0 + floor(t * 9.0) * 0.7) * press * land;
 		if (r < R) {
 			// (thin where it runs out: the light through it; thick under the fall)

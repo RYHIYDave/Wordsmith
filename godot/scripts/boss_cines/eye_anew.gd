@@ -440,8 +440,8 @@ void fragment() {
 		elif t >= DIVE:
 			Show.put("him", "rise", 7 - int((t - DIVE) / Feast.DIVE * 8.0), at)
 		Show._drip(at, t > LOOM + 0.5 and t < SHUT, dt)
-		_splash("hill", t >= LOOM + 0.25, at + Vector3(0, Show.SEA, 40), true)
-		_splash("dive", t >= DIVE + 0.2, at + Vector3(0, Show.SEA, 40), true)
+		_heave("hill", t >= LIFT, at, "up")
+		_heave("dive", t >= DIVE + 0.26, at + Vector3(-30.0, 0, 20.0), "down")
 		# --- the eye, on its tongue ---
 		var root := at + Vector3(0, -40.0, 4.0)
 		var hero := Show.W(Show.G["hero"].x, Show.G["hero"].y, 34.0)
@@ -491,6 +491,13 @@ void fragment() {
 		Show.lay(L, P, R, U, over)
 		Show.G["tongue"] = P
 
+	## (the water swells over what comes, and closes over what goes: eye_feast_draw.gd `heave`)
+	func _heave(k: String, now: bool, at: Vector3, how: String) -> void:
+		if now and not _wet.has(k):
+			_wet[k] = true
+			Show.heave(at, how, 1.0, -0.8)
+			_shake = maxf(_shake, 3.0)
+
 	func _splash(k: String, now: bool, at: Vector3, big: bool) -> void:
 		if now and not _wet.has(k):
 			_wet[k] = true
@@ -512,8 +519,8 @@ void fragment() {
 			Show.W(foot - s * lerpf(1.2, 3.1, hook), 1.6, lerpf(420.0, 350.0, hook) + drop), Show.W(foot - s * lerpf(1.0, 4.7 + 0.2 * sway, hook), 2.2, lerpf(500.0, 262.0, hook) + drop + 9.0 * sway),
 			Show.W(foot - s * lerpf(0.6, 4.2 + 0.3 * sway, hook), 2.5, lerpf(560.0, 196.0, hook) + drop + 12.0 * sway)]
 		Show._strung("come%d" % n, Q, [47.0, 45.0, 40.0, 33.0, 25.0, 15.0, 4.0])
-		_splash("arm%d" % n, t >= ARMS + late + 0.12, Show.W(foot, 1.2, Show.SEA), true)
-		_splash("armd%d" % n, down > 0.8, Show.W(foot, 1.2, Show.SEA), false)
+		_splash("arm%d" % n, t >= ARMS + late + 0.12, Show.W(foot, 1.2), false)
+		_splash("armd%d" % n, down > 0.8, Show.W(foot, 1.2), false)
 		if k > 0.25 and Show.G["drips"].size() < 90:
 			var J: PackedVector4Array = Show.G["limbs"]["come%d" % n].J
 			for q in (3 if up < 1.0 else 1):
