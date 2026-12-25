@@ -144,6 +144,9 @@ func run(main, hero, d: String) -> void:
 		M._touch.set_process(false)
 		h.unhurt = true
 		h._turn(side)
+		if M._arg("part") == "hold":
+			await _hold_film(way, told, black, name_)
+			continue
 		h.kit.favour = 0.0
 		one_by_one = true
 		_spread(FIRST, 2.2, 1.3)
@@ -208,3 +211,57 @@ func _finish(told: Callable, way: String) -> void:
 			_to_near()
 		h.auto_whirl = t < 0.1)
 	h.auto_whirl = false
+
+
+var _near := false
+
+
+## HOW HE HOLDS HIS SWORD (`--part=hold`; tools/gladiator_hold_film.sh), twice enlarged: he rests facing us, straight and from the front corner; runs toward us and away; the three taps at whoever stands there.
+func _hold_film(way: String, told: Callable, black: ColorRect, name_) -> void:
+	const US := Vector2(0.7071, 0.7071)
+	const CORNER := Vector2(1.0, 0.0)
+	var room: Vector2 = h.world
+	h.kit.favour = 0.0
+	one_by_one = false
+	if not _near:
+		_near = true
+		M.get_tree().process_frame.connect(func() -> void:
+			h.look_zoom_want = 2.0
+			h.lean = Vector2(0.0, 26.0))
+	# (they stand about, apart from one another, and look on)
+	_pace = 0.0
+	for q in [[4.4, 20.0], [4.9, -35.0], [5.6, 75.0], [5.2, 150.0], [6.2, -100.0], [6.4, 120.0]]:
+		_call(room + CORNER.rotated(deg_to_rad(float(q[1]))) * float(q[0]), 0.0)
+	h._turn(US)
+	await M._wait(1.6)
+	_wide(way)
+	name_.visible = true
+	name_.queue_redraw()
+	black.visible = false
+	told.call(way + " taps")
+	await _play(1.4)
+	h._turn(CORNER)
+	await _play(1.6)
+	told.call(way + " run")
+	for leg in [[CORNER, 0.75], [US, 0.65], [-US, 0.7], [-CORNER, 0.75]]:
+		await _play(float(leg[1]), func(_t: float) -> void: h.auto_dir = leg[0])
+	h.auto_dir = Vector2.ZERO
+	# the three taps, at one who stands there and does not fall
+	for m in foes_:
+		if is_instance_valid(m) and m.world.distance_to(h.world + CORNER * 1.7) < 2.4:
+			m.queue_free()
+			M._monsters.list.erase(m)
+	foes_ = foes_.filter(func(m): return is_instance_valid(m) and M._monsters.list.has(m))
+	_call(h.world + CORNER.rotated(0.12) * 1.75, 0.0)
+	var one = foes_[-1]
+	one.max_life = 1.0e6
+	one.life = one.max_life
+	var at_: Vector2 = one.world
+	h._turn(CORNER)
+	told.call(way + " strikes")
+	await _play(2.5 if way == "shield" else 2.0, func(t: float) -> void:
+		one.world = at_
+		h.auto_attack = t > 0.15 and h.kit._shown[0] != "tap3")
+	h.auto_attack = false
+	await _play(0.5)
+	told.call(way + " ends")

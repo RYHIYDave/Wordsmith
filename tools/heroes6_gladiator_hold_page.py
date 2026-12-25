@@ -24,5 +24,5 @@ for k, way in enumerate(('shield', 'two')):
     for i in (1, 2, 4, 6):
         for (n, f, _) in ROWS:
             p = pic(now, way, n, f, i); im.paste(on(p, 1), (x, y + k * 262)); 
-            a = Image.new('RGBA', p.size, (30, 24, 48, 255)); a.putalpha(p.getchannel('A').point(lambda v: 255 if v > 40 else 0)); q = Image.new('RGBA', p.size, BG + (255,)); q.alpha_composite(a); im.paste(q.convert('RGB').resize((CW * 3 // 2, CH * 3 // 2), 0), (x, y + k * 262 + CH + 6)); x += CW * 3 // 2 + 4
+            a = Image.new('RGBA', p.size, (30, 24, 48, 255)); a.putalpha(p.getchannel('A').point(lambda v: 255 if v > 40 else 0)); q = Image.new('RGBA', p.size, BG + (255,)); q.alpha_composite(a); im.paste(q.convert('RGB').resize((CW * 7 // 5, CH * 3 // 2), 0), (x, y + k * 262 + CH + 6)); x += CW * 7 // 5 + 4
 im = im.crop((0, 0, im.width, y + 262 + CH + 6 + CH * 3 // 2 + 14)); im.quantize(200, dither=0).save(out, optimize=True); print(im.size)

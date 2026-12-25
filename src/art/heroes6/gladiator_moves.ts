@@ -12,7 +12,7 @@ export interface GMove { keys: readonly GKey[]; rest: GBones; loop?: boolean; /*
 /** `sway`: how far the fists go forward and back with his stride, the right as it says, the left against it. `back`, 0 to 1: a blow being wound up inside
  * the guard: the fists drawn back along his hips, the points opening; -1 to 0: the other way, the points dipping and turned in toward each
  * other. */
-export interface Guard { r: number; l?: number; sway?: number; back?: number; /** with `back`: the points stay straight ahead (a stab) */ stab?: boolean }
+export interface Guard { r: number; l?: number; sway?: number; back?: number; /** with `back`: the points stay straight ahead (a stab) */ stab?: boolean; /** one place for the whole list (a stand, a run): the fist goes with his hip, the blade does not stir in it */ steady?: boolean }
 
 const EXTRA = { spin: 0, tumble: 0, tz: 26, ox: 0, oy: 0, oz: 0, sAz: 20, sEl: 6, hold: 0, shield: 1, helm: 1, fire: 0, pin: 0, finger: 0, laidSword: 0, laidShield: 0 };
 const BASE: GBones = { ...standing(G_BUILD), ...EXTRA };
@@ -116,7 +116,7 @@ const legs = (s: ReturnType<typeof solve>, hand: V3, g: V3): number => {
   return sum;
 };
 /** THE HAND FINDS ITS PLACE: as low at the hip and as near GUARD as a straight wrist and an elbow kept in behind it allow: how high the fist, how the blade lies, how the elbow hangs. */
-function settle(q: GBones, left: boolean, go: number, back: number, stab = false): { h: V3; az: number; el: number; e: number } {
+function settle(q: GBones, left: boolean, go: number, back: number, stab = false, all: number[] | null = null): { h: V3; az: number; el: number; e: number; x: number[] } {
   const sg = left ? 1 : -1, s0 = solve(G_BUILD, q as Posed), hip = left ? s0.hipL : s0.hipR;
   // (up, aside, rise, elbow, fore)
   const fore = GUARD.fore - (stab ? 6.6 : back > 0 ? 4.4 : 2.4) * back, open = GUARD.aside + (stab ? 6 : back > 0 ? 23 : 9) * back, rise = GUARD.rise + (stab ? -12 : back > 0 ? 4 : 15) * back;
@@ -129,6 +129,7 @@ function settle(q: GBones, left: boolean, go: number, back: number, stab = false
     return over(slant, 83) + over(45, slant) + over(aside, 19) + 3 * over((el[1] - sh[1]) * sg, 4.5) + 30 * over((el[1] - hand[1]) * sg, 0.9) + 14 * legs(s, hand, g) + 4 * over(el[0] - hand[0], -2.2) + 6 * over(v[0], 4.4) + over(Math.abs(v[1]), 16) * 4 + over(v[2], 37) * 4 + over(17, v[2]) * 4 + 6 * over(v[4], 5.5) + 9 * over(-2.3, v[4]) + 10 * over(hip[2] - hand[2], 3) + 10 * over(hand[0] - hip[0], 6) + 4 * over(7.4, (hand[1] - s.pelvis[1]) * sg)
       + 0.5 * (v[0] - GUARD.up) ** 2 + 0.03 * (v[1] - open) ** 2 + 0.06 * (v[2] - rise) ** 2 + 0.002 * v[3] ** 2 + 0.6 * (v[4] - fore) ** 2;
   };
+  if (all) return { h: place(all), az: sg * all[1], el: all[2], e: all[3], x: all };
   const down = (from: number[]): [number, number[]] => {
     let y0 = from, c = cost(y0);
     for (const step of [2, 1, 0.5, 0.25, 0.12]) for (let again = 0; again < 8; again++) {
@@ -142,7 +143,18 @@ function settle(q: GBones, left: boolean, go: number, back: number, stab = false
   // (coiled far round, the elbow may have to go the other way about: looked for only where the plain way leaves the wrist bent)
   if (best[0] > 45) for (const e of [-70, -35, 35, 70]) { const other = down([0, 8, 30, e, fore]); if (other[0] < best[0] - 8) best = other; }
   x = best[1];
-  return { h: place(x), az: sg * x[1], el: x[2] + go * 0.8, e: x[3] };
+  return { h: place(x), az: sg * x[1], el: x[2], e: x[3], x };
+}
+/** The one place of a hand in a list that goes round: the middle of what every picture of it would have. */
+const ONE = new WeakMap<GMove, Map<boolean, number[]>>();
+function onePlace(m: GMove, left: boolean): number[] {
+  let have = ONE.get(m);
+  if (!have) ONE.set(m, (have = new Map()));
+  const known = have.get(left);
+  if (known) return known;
+  const all = Array.from({ length: m.n }, (_, f) => settle(rawAt(m, f), left, 0, 0).x), out = all[0].map((_, i) => all.reduce((t, x) => t + x[i], 0) / all.length);
+  have.set(left, out);
+  return out;
 }
 const SETTLED = new WeakMap<GMove, Map<number, GBones>>();
 function guarded(m: GMove, q: GBones, f: number): GBones {
@@ -156,7 +168,7 @@ function guarded(m: GMove, q: GBones, f: number): GBones {
   for (const left of [false, true]) {
     const k = left ? (w.l ?? 0) : w.r;
     if (k <= 0) continue;
-    const was = left ? s.handL : s.handR, t = settle(q, left, (w.sway ?? 0) * (left ? -1 : 1), w.back ?? 0, w.stab), h = [0, 1, 2].map((i) => was[i] + (t.h[i] - was[i]) * k);
+    const was = left ? s.handL : s.handR, t = settle(q, left, (w.sway ?? 0) * (left ? -1 : 1), w.back ?? 0, w.stab, w.steady ? onePlace(m, left) : null), h = [0, 1, 2].map((i) => was[i] + (t.h[i] - was[i]) * k);
     const d = between(aimOf(left ? (q.lAz ?? 0) : q.wAz, left ? (q.lEl ?? 0) : q.wEl), aimOf(t.az, t.el), k), az = Math.atan2(d[1], d[0]) / RAD, el = Math.asin(Math.max(-1, Math.min(1, d[2]))) / RAD;
     if (left) Object.assign(out, { lhIn: 2, lhx: h[0], lhy: h[1], lhz: h[2], le: q.le + (t.e - q.le) * k, lAz: az, lEl: el });
     else Object.assign(out, { rhIn: 2, rhx: h[0], rhy: h[1], rhz: h[2], re: q.re + (t.e - q.re) * k, wAz: az, wEl: el, wRoll: q.wRoll * (1 - k) });

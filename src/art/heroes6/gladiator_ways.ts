@@ -257,13 +257,13 @@ const off = (two2: number, three: number, four: number, five: number, c: number,
 const inR = (g: (f: number) => number) => (f: number): Guard => ({ r: g(f) }), inBoth = (g: (f: number) => number, l = g) => (f: number): Guard => ({ r: g(f), l: l(f) });
 /** (a blow of two swords, wound up from its first picture: the fists go back along his hips while they are still in the guard) */
 const coiled = (g: (f: number) => number, till = 3, way = 1) => (f: number): Guard => ({ r: g(f), l: g(f), back: f <= till + 1 ? way * Math.min(1, f / till) : 0 });
-const stride = (n: number, two = false) => (f: number): Guard => ({ r: 1, ...(two ? { l: 1 } : {}), sway: 1.5 * Math.cos((f / n) * 2 * Math.PI) });
+const stride = (n: number, two = false) => (f: number): Guard => ({ r: 1, steady: true, ...(two ? { l: 1 } : {}), sway: 1.2 * Math.cos((f / n) * 2 * Math.PI) });
 export const SHIELD: Record<string, GMove> = held(SHIELD0, {
-  rest: inR(always), stand: inR(always), cheer: inR(span(3, 9, 42, 50)), beat: inR(span(3, 7, 25, 32)), run: stride(16), run_bare: stride(16), big_wait: inR(always), struck_f: inR(always), struck_b: inR(always),
+  rest: inR(always), stand: () => ({ r: 1, steady: true }), cheer: inR(span(3, 9, 42, 50)), beat: inR(span(3, 7, 25, 32)), run: stride(16), run_bare: stride(16), big_wait: () => ({ r: 1, steady: true }), struck_f: inR(always), struck_b: inR(always),
   tap1: (f) => ({ r: span(3, 4, 7, 12)(f), back: f < 5 ? Math.min(1, f / 3) : 0, stab: true }), tap2: inR(span(3, 5, 7, 12)), tap3: (f) => ({ r: span(3, 6, 13, 19)(f), back: f < 6 ? 0.95 * Math.min(1, f / 2) : 0 }), tap1_home: inR(always), tap2_home: inR(always), hold: inR(span(3, 7)), hold_end: inR(span(-2, -1, 0, 7)), roll: inR(always),
   big_in: inR(span(3, 8)), big_go: inR(span(-2, -1, 9, 17)), big_end: inR(always), fall: inR(span(0, 7)),
 });
 export const TWO: Record<string, GMove> = held(TWO0, {
-  rest: inBoth(always), stand: inBoth(always), stand2: inBoth(span(3, 5, 29, 36), span(3, 19, 29, 36)), run: stride(16, true), struck_f: inBoth(always), struck_b: inBoth(always),
+  rest: inBoth(always), stand: () => ({ r: 1, l: 1, steady: true }), stand2: inBoth(span(3, 5, 29, 36), span(3, 19, 29, 36)), run: stride(16, true), struck_f: inBoth(always), struck_b: inBoth(always),
   tap1: coiled(off(0.94, 0.33, 0, 0, 7, 11), 2), tap2: coiled(off(0.96, 0.2, 0, 0, 8, 13), 2, -1), tap3: coiled(span(3, 6, 14, 19)), tap1_home: inBoth(always), hold: inBoth(span(3, 7, 45, 51)), roll: inBoth(always), big_in: inBoth(span(3, 8)), home: inBoth(span(-2, -1, 6, 9)), fall: inBoth(span(0, 7)),
 });
