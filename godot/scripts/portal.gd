@@ -484,6 +484,8 @@ func come_out() -> void:
 	warped = false
 	swing = INF
 	hop = Vector2.ZERO
+	for k in STONES:
+		fire[k] = 0.0
 	state = "throwing"
 	t = 0.0
 	_thrown = 0.0
