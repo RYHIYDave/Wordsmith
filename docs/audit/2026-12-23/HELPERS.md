@@ -641,3 +641,13 @@ From now on each boss fight is checked, measured and filmed twice: with a hero w
    - shots are stopped only by what one sees standing there; no spot in the hall where nothing ever reaches him;
    - the fight's length (about a minute, the four great ones up to two), falls and worst blow by how_deadly.md, for both runs side by side.
 4. THE REPORT says for each move: reaches him (how often of how many), brings the boss nearer, makes him move, or does nothing.
+
+## 41. NO RED SHAPES IN THE NEW BOSS FIGHTS, SO THE SIGN MUST BE UNMISSABLE (the owner, 25 December)
+
+He asked: "Are the red hitboxes and stuff coming after the fights are done?" and then "Or are you building them so we don't need the hitboxes?" The answer he got: yes, that is how they are built; each boss shows where he will hit with something of his own (section 13, point 3). But he had not noticed those signs in the films: they are too quiet. From now on, for every move that strikes a place on the floor:
+1. The sign covers the place that will be struck, all of it and nothing more. Who stands outside it is safe. Measured: the strike's own numbers against the sign's dots.
+2. It is there for the whole wind-up, and it GROWS: faint, then clear, then burning in the last quarter.
+3. It is seen at one time on a phone, by somebody who does not know the boss: larger than the hero's head, two tones lighter or darker than its ground, its rim the enemy's pink, gold at the very last. In light and in shade.
+4. The report shows, for each such move, one still at half its warning at the phone's size: anybody can put a finger on the place that will be hit.
+What strikes with the body alone (a claw, a sword's round) needs no sign on the floor if the wind-up shows how far it will go; the shadow of the limb falls there first.
+Ordinary monsters keep the game's red field.
