@@ -28,7 +28,7 @@ void fragment() {
 		float lum = dot(c.rgb, vec3(0.3, 0.5, 0.2));
 		float side = lamp.x >= world.x ? -px.x : px.x;
 		if (texture(TEXTURE, UV + vec2(side, 0.0)).r < 0.002 || texture(TEXTURE, UV - vec2(0.0, px.y)).r < 0.002) c.rgb = mix(c.rgb, cold.rgb, cold.a);
-		c.rgb = c.rgb * 1.16 + vec3(0.025, 0.022, 0.05) * step(0.04, lum + 0.03);
+		c.rgb = c.rgb * 1.04 + vec3(0.02, 0.018, 0.035) * step(0.04, lum + 0.03);
 		for (int i = 0; i < 2; i++) {
 			vec4 k = i == 0 ? key : key2;
 			vec2 d = (i == 0 ? lamp : lamp2) - world;
@@ -52,10 +52,10 @@ static func lamps(m, at: Vector2) -> Array:
 	if m.h2 != null and m.h2.act != null:
 		id = m.h2._id().trim_prefix("wsboss:")
 		t = float(m.h2.act["t"])
-	var one := [at, Color(EMBER, 0.4)]
+	var one := [at, Color(EMBER, 0.14)]
 	if ACT.has(id):
 		var k := smoothstep(0.15, 0.55, t) * (1.0 - smoothstep(1.9 if id != "power" else 2.9, 2.6 if id != "power" else 3.4, t))
-		one[1] = Color(EMBER.lerp(B.LIGHT[ACT[id]], k), 0.4 + 0.9 * k)
+		one[1] = Color(EMBER.lerp(B.LIGHT[ACT[id]], k), 0.14 + 0.8 * k)
 	elif id == "meld":
 		var P = preload("res://scripts/act3/ws_anew_paint.gd")
 		var M: Dictionary = P.AR.MELD
