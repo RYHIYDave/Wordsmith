@@ -276,40 +276,56 @@ static func _lies_down(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: fl
 	var n := int(ceil((f1 - f0) / d))
 	var m := maxi(3, int(round(half * 2.0 / d)))
 	var hot := _hot(k)
-	var front := lerpf(f0, f1 + 30.0, minf(1.0, k * 1.5))
-	# (the ground under it, dark, in rags: one to a tuft)
-	for pass_ in 2:
-		for i in n + 1:
-			for j in m + 1:
-				var id := i * 31.0 + j * 7.0 + seed_
-				var f := f0 + (i + 0.7 * (h(id, 1.0) - 0.5)) * (f1 - f0) / n
-				var a := clampf((front - f) / 34.0, 0.0, 1.0)
-				if a <= 0.0:
+	var front := lerpf(f0, f1 + 46.0, minf(1.0, k * 1.5))
+	# (each tuft: where, how far it has gone down. Past the lane's side and its end there are fewer and fewer, and they only bow: no side of it is straight)
+	var tufts: Array = []
+	for i in range(-1, n + 4):
+		for j in range(-3, m + 4):
+			var id := i * 31.0 + j * 7.0 + seed_
+			var f := f0 + (i + 0.8 * (h(id, 1.0) - 0.5)) * (f1 - f0) / n
+			var side := -half + (j + 0.8 * (h(id, 2.0) - 0.5)) * half * 2.0 / m
+			# (how far it is out of the lane, his lengths; its edge comes and goes by a tuft)
+			var wave := 5.0 * sin(f * 0.11 + seed_) + 4.0 * sin(f * 0.23 + signf(side) * 2.0)
+			var out := maxf(maxf(absf(side) - half - wave, f - f1 - 6.0 * sin(side * 0.2 + seed_)), f0 - f)
+			var most := 1.0
+			if out > 0.0:
+				if h(id, 11.0) < out / 34.0 + 0.25:
 					continue
-				var side := l - half + (j + 0.7 * (h(id, 2.0) - 0.5)) * half * 2.0 / m
-				if pass_ == 0:
-					var r := d * (0.86 + 0.4 * h(id, 3.0)) * a
-					var v := PackedVector2Array()
-					for q in 6:
-						var b := TAU * (q + 0.6 * h(id, q, 4.0)) / 6.0
-						var z := r * (0.7 + 0.6 * h(q, id, 5.0))
-						v.append(_pt(p, f + cos(b) * z * 1.25, side + sin(b) * z))
-					_poly(c, v, Color(TURF[0] if h(id, 6.0) > 0.3 else SOIL[1], 0.78))
-					continue
-				# (two broad blades of it from one root: up, and over, and flat)
-				for z in 2:
-					var turn := (h(id, z, 7.0) - 0.5) * 0.9 + 0.22 * (side - l) / half
-					var long := d * (1.25 + 0.7 * h(id, z, 8.0))
-					var up := (1.0 - a) * 15.0
-					var root := Vector2(f - long * 0.45, side + (z - 0.5) * d * 0.55)
-					var tip := root + Vector2(cos(turn), sin(turn)) * long * (0.35 + 0.65 * a)
-					var o := Vector2(-sin(turn), cos(turn)) * d * 0.2
-					var half_way := (root + tip) * 0.5
-					var col: Color = PRESSED[int(h(id, z, 9.0) * 2.99)]
-					_poly(c, PackedVector2Array([_pt(p, root.x, root.y), _pt(p, half_way.x + o.x, half_way.y + o.y, up * 0.7), _pt(p, tip.x, tip.y, up), _pt(p, half_way.x - o.x, half_way.y - o.y, up * 0.7)]), col.lerp(TURF[1], 0.25 if z == 0 else 0.0))
-					# (the tips of a few of them burn)
-					if hot.a > 0.02 and h(id, z, 10.0) > 0.6:
-						_poly(c, PackedVector2Array([_pt(p, tip.x, tip.y, up), _pt(p, lerpf(half_way.x, tip.x, 0.35) + o.x, lerpf(half_way.y, tip.y, 0.35) + o.y, up), _pt(p, lerpf(half_way.x, tip.x, 0.35) - o.x, lerpf(half_way.y, tip.y, 0.35) - o.y, up)]), hot)
+				most = 0.55 - 0.35 * clampf(out / 30.0, 0.0, 1.0)
+			elif absf(side) > half * 0.84 and h(id, 11.0) < 0.35:
+				most = 0.62
+			var a := minf(most, clampf((front - f) / 34.0, 0.0, 1.0))
+			if a > 0.0:
+				tufts.append([f, l + side, a, id, out])
+	# (the ground under it, dark, in rags: only where it is down)
+	for q in tufts:
+		if float(q[4]) > 5.0:
+			continue
+		var id: float = q[3]
+		var r: float = d * (0.86 + 0.4 * h(id, 3.0)) * minf(1.0, float(q[2]) * 1.4)
+		var v := PackedVector2Array()
+		for z in 6:
+			var b := TAU * (z + 0.6 * h(id, z, 4.0)) / 6.0
+			var w := r * (0.7 + 0.6 * h(z, id, 5.0))
+			v.append(_pt(p, q[0] + cos(b) * w * 1.25, q[1] + sin(b) * w))
+		_poly(c, v, Color(TURF[0] if h(id, 6.0) > 0.3 else SOIL[1], 0.78))
+	for q in tufts:
+		var id: float = q[3]
+		var a: float = q[2]
+		# (two broad blades of it from one root: up, and over, and flat)
+		for z in 2:
+			var turn: float = (h(id, z, 7.0) - 0.5) * 0.9 + 0.22 * (float(q[1]) - l) / half + (0.5 * signf(float(q[1]) - l) if float(q[4]) > 0.0 else 0.0)
+			var long := d * (1.25 + 0.7 * h(id, z, 8.0))
+			var up := (1.0 - a) * 17.0
+			var root := Vector2(float(q[0]) - long * 0.45, float(q[1]) + (z - 0.5) * d * 0.55)
+			var tip := root + Vector2(cos(turn), sin(turn)) * long * (0.35 + 0.65 * a)
+			var o := Vector2(-sin(turn), cos(turn)) * d * 0.2
+			var half_way := (root + tip) * 0.5
+			var col: Color = PRESSED[int(h(id, z, 9.0) * 2.99)]
+			_poly(c, PackedVector2Array([_pt(p, root.x, root.y), _pt(p, half_way.x + o.x, half_way.y + o.y, up * 0.7), _pt(p, tip.x, tip.y, up), _pt(p, half_way.x - o.x, half_way.y - o.y, up * 0.7)]), col.lerp(TURF[1], 0.25 if z == 0 else 0.0))
+			# (the tips of a few of them burn)
+			if hot.a > 0.02 and h(id, z, 10.0) > 0.6 and float(q[4]) <= 0.0:
+				_poly(c, PackedVector2Array([_pt(p, tip.x, tip.y, up), _pt(p, lerpf(half_way.x, tip.x, 0.35) + o.x, lerpf(half_way.y, tip.y, 0.35) + o.y, up), _pt(p, lerpf(half_way.x, tip.x, 0.35) - o.x, lerpf(half_way.y, tip.y, 0.35) - o.y, up)]), hot)
 	# (and it tears: more of it the nearer he is to coming)
 	for i in int((f1 - f0) * half / 260.0):
 		var f := lerpf(f0, f1, h(i, seed_, 12.0))
@@ -317,60 +333,189 @@ static func _lies_down(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: fl
 		_slab(c, p, f, l + half * (h(i, seed_, 13.0) - 0.5) * 1.8, 5.0 + 5.0 * h(i, seed_, 14.0), (6.0 + 15.0 * h(i, seed_, 15.0)) * rise * (1.0 + 0.12 * sin(k * 60.0 + i * 2.1)), PI + (h(i, seed_, 17.0) - 0.5) * 2.0, i + seed_ + 60.0, hot)
 
 
-## THE TURF HEAVES where he will come down on it: from under his fall outward, slab after slab, torn from its neighbour, tipping, working up and down; dark earth between; the
-## roots that hold it drawn tight across, and one after the other they part. The pink and the gold are in the slabs' torn edges and down in the cracks. `at`: where he lands along it.
+## THE TURF TEARS where he will come down on it, into a few great plates, no two of a size: from under his fall outward, one after the other, as his shade grows, they part, tilt
+## and gape; between them dark earth, and the roots that still hold them, drawn tight, till they snap; clods hop. Its edge is the last plates' own, torn. The pink and the gold are
+## down in the gaps and in the torn sides that are highest. `at`: where he lands along it.
 static func _heaves(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float, half: float, at: float, k: float, seed_: float) -> void:
-	var d := 15.0
-	var n := int(ceil((f1 - f0) / d))
-	var m := maxi(3, int(round(half * 2.0 / d)))
 	var hot := _hot(k)
-	var reach := (maxf(f1 - at, at - f0) + 24.0) * minf(1.0, k * 1.5)
-	var cells: Array = []
-	for i in n + 1:
-		for j in m + 1:
-			var id := i * 29.0 + j * 11.0 + seed_
-			var f := f0 + (i + 0.6 * (h(id, 1.0) - 0.5)) * (f1 - f0) / n
-			var a := clampf((reach - absf(f - at)) / 30.0, 0.0, 1.0)
-			if a > 0.0:
-				cells.append([f, l - half + (j + 0.6 * (h(id, 2.0) - 0.5)) * half * 2.0 / m, a, id])
-	for q in cells:
+	var all := _plates(f0, f1, half, seed_)
+	var far := maxf(f1 - at, at - f0)
+	var reach := (far + 60.0) * minf(1.0, k * 1.35)
+	var up_: Array = []
+	for q in all:
+		var a := clampf((reach - Vector2(q["c"].x - at, q["c"].y).length()) / 46.0, 0.0, 1.0)
+		if a > 0.0:
+			up_.append([q, a])
+	# (the gaps: the ground that is laid bare under each of them)
+	for e in up_:
+		var q: Dictionary = e[0]
+		var a: float = e[1]
 		var v := PackedVector2Array()
-		for z in 7:
-			var b := TAU * (z + 0.6 * h(q[3], z, 4.0)) / 7.0
-			var r: float = d * (0.74 + 0.42 * h(z, q[3], 5.0)) * q[2]
-			v.append(_pt(p, q[0] + cos(b) * r, q[1] + sin(b) * r))
-		_poly(c, v, SOIL[0] if h(q[3], 6.0) > 0.45 else SOIL[1])
-	# (cracks out of the place he falls on, light down in them)
-	for i in 7:
-		var way := TAU * (i + 0.6 * h(i, seed_, 2.0)) / 7.0
-		var ps: Array = []
-		for j in 7:
-			var u := reach * 0.9 * j / 6.0
-			ps.append(Vector2(clampf(at + cos(way) * u, f0, f1), clampf(l + sin(way) * u * 0.6 + (h(i, j, seed_) - 0.5) * 12.0, l - half, l + half)))
-		_crack(c, p, ps, 3.0 + 3.0 * k, 0.0)
+		for w in q["v"]:
+			var o: Vector2 = q["c"].lerp(w, minf(1.0, 0.5 + a * 0.56))
+			v.append(_pt(p, o.x, l + o.y))
+		_poly(c, v, SOIL[0])
+	for e in up_:
+		var q: Dictionary = e[0]
+		var a: float = e[1]
+		var v := PackedVector2Array()
+		for w in q["v"]:
+			var o: Vector2 = q["c"].lerp(w, minf(0.97, 0.4 + a * 0.54))
+			v.append(_pt(p, o.x, l + o.y, -2.0))
+		_poly(c, v, DEEP)
+		# (light down in some of them)
 		if hot.a > 0.02:
-			for j in 5:
-				if h(i, j, 33.0) > 0.4:
-					c.draw_line(_pt(p, ps[j].x, ps[j].y), _pt(p, ps[j + 1].x, ps[j + 1].y), hot, 1.0 + 1.5 * k)
-	cells.sort_custom(func(x, y): return _pt(p, x[0], x[1]).y < _pt(p, y[0], y[1]).y)
-	for q in cells:
-		var id: float = q[3]
-		if h(id, 7.0) < 0.14:
+			var n: int = q["v"].size()
+			for i in n:
+				if h(i, q["id"], 31.0) > 0.55:
+					var w0: Vector2 = q["c"].lerp(q["v"][i], 0.95)
+					var w1: Vector2 = q["c"].lerp(q["v"][(i + 1) % n], 0.95)
+					c.draw_line(_pt(p, w0.x, l + w0.y), _pt(p, lerpf(w0.x, w1.x, 0.6), l + lerpf(w0.y, w1.y, 0.6)), hot, 2.0 + 1.5 * k)
+	up_.sort_custom(func(x, y): return _pt(p, x[0]["c"].x, l + x[0]["c"].y).y < _pt(p, y[0]["c"].x, l + y[0]["c"].y).y)
+	for e in up_:
+		_plate(c, p, l, e[0], e[1], k, hot)
+	# (the roots between one plate and the next)
+	for i in 9:
+		if up_.size() < 3:
+			break
+		var q: Dictionary = up_[int(h(i, seed_, 40.0) * (up_.size() - 0.01))][0]
+		var z: Dictionary = {}
+		var best := INF
+		for e in up_:
+			var dd: float = e[0]["c"].distance_to(q["c"]) + 20.0 * h(e[0]["id"], i, 41.0)
+			if e[0]["id"] != q["id"] and dd < best:
+				best = dd
+				z = e[0]
+		var snaps := 0.5 + 0.045 * i
+		var a0 := _pt(p, lerpf(q["c"].x, z["c"].x, 0.24), l + lerpf(q["c"].y, z["c"].y, 0.24), 9.0)
+		var a1 := _pt(p, lerpf(q["c"].x, z["c"].x, 0.76), l + lerpf(q["c"].y, z["c"].y, 0.76), 7.0)
+		var tight := (a0 + a1) * 0.5 + Vector2(0.0, lerpf(7.0, -1.0, clampf(k / snaps, 0.0, 1.0)) + 1.5 * sin(k * 90.0 + i))
+		if k > snaps:
+			# (snapped: both ends spring back and hang)
+			var u := clampf((k - snaps) / 0.12, 0.0, 1.0)
+			for g in [[a0, a1], [a1, a0]]:
+				var tip: Vector2 = g[0].lerp(g[1], lerpf(0.5, 0.2, u)) + Vector2(0.0, 12.0 * u - 9.0 * sin(u * PI))
+				c.draw_line(g[0], tip, SOIL[0], 4.0)
+				c.draw_line(g[0], tip, SOIL[3], 2.0)
 			continue
-		var up: float = (4.0 + 15.0 * h(id, 8.0)) * float(q[2]) * (0.3 + 0.9 * k) * (1.0 + 0.22 * sin(k * 34.0 + id))
-		_slab(c, p, q[0], q[1], d * (0.4 + 0.16 * h(id, 9.0)), up, TAU * h(id, 10.0), id, hot if h(id, 11.0) > 0.3 else Color(0, 0, 0, 0))
-	# (roots drawn tight over it)
-	for i in 6:
-		if k < 0.25 + 0.05 * i or k > 0.62 + 0.06 * i:
+		for g in [[SOIL[0], 5.0], [SOIL[3], 2.5]]:
+			c.draw_line(a0, tight, g[0], g[1])
+			c.draw_line(tight, a1, g[0], g[1])
+	# (clods, hopping)
+	for i in 12:
+		var q := Vector2(lerpf(f0, f1, h(i, seed_, 44.0)), half * (h(i, seed_, 45.0) - 0.5) * 1.8)
+		if Vector2(q.x - at, q.y).length() > reach:
 			continue
-		var a0 := Vector2(at + 26.0 * (h(i, seed_, 40.0) - 0.5), l + half * 0.5 * (h(i, seed_, 41.0) - 0.5))
-		var a1 := Vector2(lerpf(f0, f1, h(i, seed_, 42.0)), l + half * (0.95 if i % 2 == 0 else -0.95))
-		var u := _pt(p, a0.x, a0.y, 5.0)
-		var w := _pt(p, (a0.x + a1.x) * 0.5, (a0.y + a1.y) * 0.5, 9.0 + 2.0 * sin(k * 90.0 + i))
-		c.draw_line(u, w, SOIL[0], 4.0)
-		c.draw_line(w, _pt(p, a1.x, a1.y), SOIL[0], 3.0)
-		c.draw_line(u, w, SOIL[3], 2.0)
-		c.draw_line(w, _pt(p, a1.x, a1.y), SOIL[3], 1.0)
+		var hop := absf(sin(k * (13.0 + 8.0 * h(i, seed_, 46.0)) + i)) * (5.0 + 15.0 * h(i, seed_, 47.0)) * (0.4 + k)
+		var r := 2.5 + 4.5 * h(i, seed_, 48.0) ** 2.0
+		var o := _pt(p, q.x, l + q.y, 6.0 + hop)
+		var v := PackedVector2Array()
+		for z in 5:
+			var b := TAU * z / 5.0 + i + k * 5.0
+			v.append(o + Vector2(cos(b), sin(b) * 0.8) * r * (0.75 + 0.45 * h(z, i, seed_)))
+		_poly(c, v, SOIL[1])
+		_poly(c, PackedVector2Array([v[2], v[3], o]), SOIL[3])
+
+
+## The plates a stretch of ground tears into: {v its outline, c its middle, id, way, up} each, in his lengths, `y` to his left of its middle line. Made once for each stretch.
+static var _torn := {}
+static func _plates(f0: float, f1: float, half: float, seed_: float) -> Array:
+	var key := "%d %d %d %d" % [int(f0), int(f1), int(half), int(seed_)]
+	if _torn.has(key):
+		return _torn[key]
+	# (all of it: a rag, never a side of it straight, more often over its edge than short of it)
+	var rag := PackedVector2Array()
+	var way := [Vector2(f0, -half), Vector2(f1, -half), Vector2(f1, half), Vector2(f0, half)]
+	for s in 4:
+		var a: Vector2 = way[s]
+		var b: Vector2 = way[(s + 1) % 4]
+		var o := (b - a).orthogonal().normalized()
+		var n := maxi(3, int(a.distance_to(b) / 17.0))
+		for i in n:
+			rag.append(a.lerp(b, (i + 0.5 * (h(i, s, seed_) - 0.5)) / n) + o * lerpf(-5.0, 21.0, h(i, s + 4.0, seed_)) * (0.4 if i == 0 else 1.0))
+	# (their middles: far apart here, near there, so that some are three times as large as others)
+	var mids: Array = []
+	for i in 400:
+		var q := Vector2(lerpf(f0, f1, h(i, seed_, 81.0)), half * 2.0 * (h(i, seed_, 82.0) - 0.5))
+		var apart := lerpf(24.0, 56.0, h(int(q.x / 40.0), int(q.y / 40.0), 83.0))
+		if mids.all(func(w): return w.distance_to(q) > apart):
+			mids.append(q)
+	var out: Array = []
+	for i in mids.size():
+		# (all that is nearer to it than to any other)
+		var cell := PackedVector2Array([Vector2(f0 - 60, -half - 60), Vector2(f1 + 60, -half - 60), Vector2(f1 + 60, half + 60), Vector2(f0 - 60, half + 60)])
+		for j in mids.size():
+			if j == i:
+				continue
+			var mid: Vector2 = (mids[i] + mids[j]) / 2.0
+			var to: Vector2 = (mids[j] - mids[i]).normalized()
+			var next := PackedVector2Array()
+			for z in cell.size():
+				var a := cell[z]
+				var b := cell[(z + 1) % cell.size()]
+				var da := (a - mid).dot(to)
+				var db := (b - mid).dot(to)
+				if da <= 0.0:
+					next.append(a)
+				if da * db < 0.0:
+					next.append(a.lerp(b, da / (da - db)))
+			cell = next
+		for part in Geometry2D.intersect_polygons(cell, rag):
+			if part.size() < 3:
+				continue
+			# (its sides torn: each broken once or twice on its way)
+			var v := PackedVector2Array()
+			var c := Vector2.ZERO
+			for z in part.size():
+				var a: Vector2 = part[z]
+				var b: Vector2 = part[(z + 1) % part.size()]
+				v.append(a)
+				if a.distance_to(b) > 16.0:
+					v.append(a.lerp(b, 0.3 + 0.35 * h(a.x + b.x, a.y + b.y, 84.0)) + (b - a).orthogonal().normalized() * (h(a.x + b.x, a.y + b.y, 85.0) - 0.5) * 8.0 * signf(a.x - b.x + 0.01))
+			for w in v:
+				c += w / v.size()
+			out.append({"v": v, "c": c, "id": float(i), "way": TAU * h(i, seed_, 86.0), "up": 15.0 + 26.0 * h(i, seed_, 87.0)})
+	_torn[key] = out
+	return out
+
+
+## One of them: the meadow's own turf on top, lit by how it lies, blades over its edge; its torn side of earth under it, on the sides turned to the eye. `a` how far it has come up.
+const MEADOW := [Color("#7c8e4e"), Color("#94a45c"), Color("#a4b468")]
+static func _plate(c: CanvasItem, p: Dictionary, l: float, q: Dictionary, a: float, k: float, hot: Color) -> void:
+	var up: float = float(q["up"]) * a * (0.45 + 0.65 * k) * (1.0 + 0.1 * sin(k * 40.0 + float(q["id"])))
+	var way := Vector2(cos(q["way"]), sin(q["way"]))
+	var n: int = q["v"].size()
+	var big := 1.0
+	for w in q["v"]:
+		big = maxf(big, absf((w - q["c"]).dot(way)))
+	var top := PackedVector2Array()
+	var foot := PackedVector2Array()
+	for w in q["v"]:
+		var o: Vector2 = q["c"].lerp(w, 1.0 - 0.13 * a)
+		var t: float = 0.5 + 0.5 * (w - q["c"]).dot(way) / big
+		top.append(_pt(p, o.x, l + o.y, up * (0.15 + 0.85 * t)))
+		foot.append(_pt(p, lerpf(o.x, q["c"].x, 0.05), l + lerpf(o.y, q["c"].y, 0.05), -4.0))
+	# (all its torn sides; its top lies over those turned away)
+	for i in n:
+		var j := (i + 1) % n
+		var mid := (top[i] + top[j]) * 0.5
+		if (foot[i].y + foot[j].y) * 0.5 > mid.y + 1.0:
+			_poly(c, PackedVector2Array([top[i], top[j], foot[j], foot[i]]), SOIL[2 if top[i].y > top[j].y else 1])
+			c.draw_line(foot[i].lerp(top[i], 0.45), foot[j].lerp(top[j], 0.5), SOIL[1 if top[i].y > top[j].y else 0], 1.0)
+	# (which way it lies to the light, from the upper left)
+	var lies := Iso.to_screen(way.x, way.y).normalized().dot(Vector2(0.7, 0.7))
+	_poly(c, top, MEADOW[2] if lies > 0.45 else MEADOW[1] if lies > -0.35 else MEADOW[0])
+	var m := _pt(p, q["c"].x, l + q["c"].y, up * 0.6)
+	for i in n:
+		var j := (i + 1) % n
+		if h(i, q["id"], 88.0) > 0.62:
+			_poly(c, PackedVector2Array([top[i], top[j], m]), MEADOW[1] if lies > 0.45 else MEADOW[0])
+		# (blades over its edge, and where it is highest a splinter of the enemy's colour in the tear)
+		for z in 3:
+			var o := top[i].lerp(top[j], (z + h(i, z, 89.0)) / 3.0)
+			_poly(c, PackedVector2Array([o + Vector2(-2.5, 0), o + Vector2(2.5, 0), o + Vector2((h(z, i, 90.0) - 0.5) * 7.0, 5.0 if o.y > m.y else -6.0)]), TURF[1] if z else MEADOW[2])
+		if hot.a > 0.02 and h(i, q["id"], 91.0) > 0.5:
+			c.draw_line(top[i], top[i].lerp(top[j], 0.3 + 0.3 * h(i, 92.0)), hot, 2.0 + k)
 
 
 ## WHAT LIVED THERE GOES: small brown birds up out of the grass as it lies down, and leaves lifted off it, whirling. Over what stands. `t` the seconds since it began.

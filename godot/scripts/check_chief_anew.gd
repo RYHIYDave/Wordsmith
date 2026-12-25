@@ -227,7 +227,8 @@ func _ways(mid: Vector2) -> void:
 		var d := 0.0
 		while d < 10.0:
 			boss.world = mid + f * d
-			if F._hard(boss.world + f * 1.05) or F._hard(boss.world + f * 0.5):
+			var wood: bool = d > F.STOPS and F.pieces.any(func(q): return q["kind"] == "wood" and (q["at"].distance_to(boss.world) < float(F.HILL["body"]) + (0.45 if q["wide"] else 0.2) or q["at"].distance_to(boss.world + f * 0.7) < float(F.HILL["body"]) * 0.7 + (0.45 if q["wide"] else 0.2)))
+			if wood or F._hard(boss.world + f * 1.05) or F._hard(boss.world + f * 0.5):
 				hit += 1
 				# (one across the picture, to the left)
 				var c: float = d - 6.0 * (f.y - f.x)
@@ -240,11 +241,25 @@ func _ways(mid: Vector2) -> void:
 			d += 0.12
 	boss.world = was[0]
 	boss.face = was[1]
-	print("CHIEFWAYS he rolls from the middle of his meadow: of 32 ways %d end at what does not give, %d short of it" % [hit, 32 - hit])
+	print("CHIEFWAYS he rolls from the middle of his meadow: of 32 ways %d end at what stops him, %d short of it" % [hit, 32 - hit])
 	var trees := 0
 	for q in F.edge:
 		trees += 1 if F.fire != null and q["at"].distance_to(F.fire["at"]) < 9.5 else 0
-	print("CHIEFWAYS pines he can tear out: %d, near enough to his fire %d; the one he would take from here %s" % [F.edge.size(), trees, F._find_tree().get("tree", "none")])
+	# (one after the other taken away, till he finds none: how many he can come to from the middle)
+	boss.world = mid
+	var can := 0
+	var took := []
+	while true:
+		var q: Dictionary = F._find_tree()
+		if q.is_empty():
+			break
+		can += 1
+		took.append(q["of"])
+		q["of"]["gone"] = true
+	for q in took:
+		q["gone"] = false
+	boss.world = was[0]
+	print("CHIEFWAYS pines he can tear out: %d, near enough to his fire %d; he can come to %d of them from the middle" % [F.edge.size(), trees, can])
 
 
 ## The four corners, on the picture, of what the blow now coming will strike, by its own rule: how much of it his sign covers is counted there (tools/chief_page_sheet.py).

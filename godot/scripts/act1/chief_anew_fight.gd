@@ -37,6 +37,9 @@ const GREAT_RATE := 1.25
 const SWIPE := {"from": 0.42, "to": 0.66, "r": 4.0, "mult": 0.42, "knock": 1.2}
 const HILL := {"in": 0.72, "out": 0.6, "v0": 4.5, "acc": 12.0, "v": 10.0, "far": 10.0, "body": 1.35, "front": 1.05, "turn": 9.85, "room": 4.2, "mult": 0.62, "knock": 3.0}
 const HILL_BEND := 0.9
+## (so far he has rolled before a thing of wood stops him; and so far from his fire he comes, and no further: out of his clearing he does not go)
+const STOPS := 0.8
+const CLEARING := 9.4
 const DAZED := {"long": 2.6}
 const UP := {"plant": 0.4, "out": 1.3, "thrown": 2.16, "takes": 2.92, "long": 3.3, "flies": 0.42, "half": 2.3, "wide": 1.0, "rolls": 0.5, "most": 3, "mult": 0.6}
 const MEAL := {"sits": 0.5, "bite": 1.2, "bites": 3, "flung": 1.5, "share": 0.04, "great": 0.03}
@@ -507,6 +510,9 @@ func acting(a: Dictionary, t0: float, t1: float, dt: float, hero) -> bool:
 			if str(a["id"]) == "warchief:rush" and t1 > 1.05 and t1 < float(a["hit"]) + 0.2:
 				_breaks(m.world + m.face * 0.9, 0.8)
 			# (his great blows come about a second after their first sign, and he is up again soon after)
+			if t0 < float(a["hit"]) and t1 >= float(a["hit"]) and ground != null:
+				scars.append({"kind": "fell", "a": m.world, "b": m.world, "w": 1.0})
+				ground.queue_redraw()
 			W.act["rate"] = (GREAT_RATE if str(a["id"]) == "warchief:slam" else 1.4) if t1 < float(a["hit"]) else (1.35 if t1 > float(a["hit"]) + 0.45 else 1.0)
 			return false
 	return true
@@ -646,8 +652,13 @@ func _runs(dt: float, body: float, hero, K: Dictionary) -> bool:
 	while left > 0.0:
 		var d := minf(0.12, left)
 		left -= d
-		_breaks(m.world, body)
-		_breaks(m.world + m.face * 0.7, body * 0.7)
+		# (THE HILL ROLLS ON until something stops him, at most as far as `far`: what does not give; or a barricade, a palisade, a table: it goes down under him, and he sits dazed among
+		# its splinters. What stood beside him as he set off only goes down.)
+		var broke := _breaks(m.world, body)
+		broke = _breaks(m.world + m.face * 0.7, body * 0.7) or broke
+		if broke and K == HILL and float(s["gone"]) > STOPS:
+			_crash(hero)
+			return true
 		if _hard(m.world + m.face * 1.05) or _hard(m.world + m.face * 0.5):
 			_crash(hero)
 			return true
@@ -678,12 +689,12 @@ func _runs(dt: float, body: float, hero, K: Dictionary) -> bool:
 	return false
 
 
-## (he keeps to his clearing: past its edge, and still going, he stops)
+## (he keeps to his clearing: well past its edge, on a way out of it, and still going, he stops)
 func _leaves() -> bool:
 	if fire == null:
 		return false
 	var off: Vector2 = m.world - fire["at"]
-	return off.length() > 5.2 and off.dot(m.face) > 0.0
+	return off.length() > CLEARING and off.dot(m.face) > 0.0
 
 
 func _crash(hero) -> void:
@@ -985,8 +996,14 @@ func sign_of_way() -> Array:
 		return []
 	var long: float = float(HILL["in"]) if ph == "in" else float(FURY["up"])
 	var far := 0.0
+	var rolls: bool = ph == "in"
 	while far < float(HILL["far"]) and not _hard(m.world + m.face * (far + 0.5)):
 		far += 0.25
+		var at: Vector2 = m.world + m.face * far
+		if fire != null and at.distance_to(fire["at"]) > CLEARING and (at - fire["at"]).dot(m.face) > 0.0:
+			break
+		if rolls and far > STOPS and pieces.any(func(q): return q["kind"] == "wood" and q["at"].distance_to(at) < float(HILL["body"]) + (0.45 if q["wide"] else 0.2)):
+			break
 	return [far, (float(HILL["body"]) if ph == "in" else 1.0) + HERO_R, clampf(float(s["t"]) / long, 0.0, 1.0)]
 
 
@@ -1343,6 +1360,13 @@ class Painted extends Node2D:
 					_lump(c + Vector2(0, 1), 5.0, Marks.TURF, n)
 					for k in 5:
 						draw_line(c + Vector2(k * 2.0 - 4.0, 0), c + Vector2(k * 2.8 - 5.6, -5.0 - 5.0 * Marks.h(k, n, 25.0)), Marks.TURF[2 if k % 2 == 0 else 1], 1.0)
+				# (and leaves of his, where he has been)
+				for k in 3:
+					_leaf(mid.call(Marks.h(k, n, 90.0), (wide + 0.9) * 2.0 * (Marks.h(k, n, 91.0) - 0.5)), k + n * 3.0)
+			"fell":
+				for k in 22:
+					var a := TAU * Marks.h(k, n, 92.0)
+					_leaf(q["a"] + Vector2(cos(a), sin(a)) * (0.5 + 2.1 * sqrt(Marks.h(k, n, 93.0))), k + n * 5.0)
 			"hole":
 				var v := PackedVector2Array()
 				var u := PackedVector2Array()
@@ -1362,6 +1386,17 @@ class Painted extends Node2D:
 					var c := _p(q["a"] + Vector2(cos(a), sin(a)) * 1.25 * Marks.h(k, n, 10.0) ** 0.7)
 					var b := PI * Marks.h(k, n, 11.0)
 					_plank(c, Vector2(cos(b), sin(b) * 0.55) * (8.0 + 18.0 * Marks.h(k, n, 12.0)), Marks.PLANK[k % 4])
+
+	## One leaf of his, lying: a pointed one, its rib, its bit of a shade.
+	func _leaf(w: Vector2, id: float) -> void:
+		var c := _p(w)
+		var b := TAU * Marks.h(id, 94.0)
+		var u := Vector2(cos(b), sin(b) * 0.55) * (4.0 + 3.0 * Marks.h(id, 95.0))
+		var o := Vector2(-sin(b), cos(b) * 0.55) * 2.4
+		var col: Color = Marks.LEAVES[int(Marks.h(id, 96.0) * 5.99)]
+		Marks._poly(self, PackedVector2Array([c - u + Vector2(1, 2), c + o + Vector2(1, 2), c + u + Vector2(1, 2), c - o + Vector2(1, 2)]), Color(Marks.TURF[0], 0.8))
+		Marks._poly(self, PackedVector2Array([c - u, c + o, c + u, c - o]), col)
+		Marks._poly(self, PackedVector2Array([c - u, c + u, c - o]), col.darkened(0.16))
 
 	func _plank(c: Vector2, u: Vector2, col: Color) -> void:
 		var o := u.orthogonal().normalized() * 3.0
@@ -1396,19 +1431,20 @@ class Painted extends Node2D:
 			Marks._poly(self, PackedVector2Array([_p(at + u * far * 0.36, up), _p(at + v * far * 0.36, up), _p(at + v * far * 0.86), _p(at + (u + v) * 0.5 * far), _p(at + u * far * 0.86)]), Marks.TURF[1 + i % 2])
 			Marks._poly(self, PackedVector2Array([_p(at + u * 0.2 - side), _p(at + bend - side * 1.5), _p(at + u * far * 1.25), _p(at + bend + side * 1.5), _p(at + u * 0.2 + side)]), Marks.DEEP)
 
-	## THE SHADOW OF A TREE COMING DOWN, in its own shape: its root ball, its trunk, its boughs to the tip; darker and smaller as it nears, twigs of it falling first.
+	## THE SHADOW OF A TREE COMING DOWN, in its own shape: its root ball, its trunk, its boughs to the tip; darker and larger, faster and faster, as it nears; twigs of it falling first.
 	## (its roots, its trunk, four skirts of boughs, its tip: along it, to its side, tiles; one side, and the other not quite like it)
 	const OUT := [[-2.3, 0.12], [-2.75, 0.3], [-2.35, 0.42], [-2.5, 0.78], [-1.95, 0.5], [-1.6, 0.14], [-1.05, 0.15], [-1.2, 1.05], [-0.45, 0.5], [-0.5, 0.92], [0.25, 0.4], [0.2, 0.74], [0.9, 0.28], [0.9, 0.54], [1.6, 0.16], [1.65, 0.3], [2.5, 0.0]]
 	const BACK := [[1.75, 0.26], [1.5, 0.18], [1.0, 0.5], [0.8, 0.3], [0.3, 0.8], [0.1, 0.42], [-0.4, 0.86], [-0.6, 0.52], [-1.1, 1.0], [-1.0, 0.16], [-1.6, 0.14], [-1.9, 0.6], [-2.4, 0.72], [-2.3, 0.36], [-2.8, 0.34]]
 	func _shade(at: Vector2, d: Vector2, k: float) -> void:
-		var col := Color(Marks.DEEP, 0.4 + 0.35 * k)
+		var col := Color(Marks.DEEP, 0.5 + 0.34 * k)
 		var o := Vector2(-d.y, d.x)
-		var z := 1.5 - 0.5 * k
+		# (small while he holds it up; as it comes it grows, faster and faster, to all of it)
+		var z := lerpf(0.78, 1.08, k * k)
 		var v := PackedVector2Array()
 		for q in OUT:
-			v.append(_p(at + d * q[0] * (0.8 + 0.2 * z) + o * q[1] * z))
+			v.append(_p(at + d * q[0] * z + o * q[1] * z))
 		for q in BACK:
-			v.append(_p(at + d * q[0] * (0.8 + 0.2 * z) - o * q[1] * z))
+			v.append(_p(at + d * q[0] * z - o * q[1] * z))
 		Marks._poly(self, v, col)
 		# (what comes down before it: twigs and needles, each with its bit of a shade, the enemy's pink on them, gold at the last; the grass under it jumps)
 		var hot := Marks._hot(k)
