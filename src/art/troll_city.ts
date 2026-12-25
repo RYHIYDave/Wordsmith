@@ -60,6 +60,8 @@ let stood: Stood | null = null;
 const stands = (L: Put[]): Put[] => L.map((p) => ({ ...p, stand: true }));
 /** Where he lies when nobody is there, at the foot of the great head. */
 export const LIES = at(104, -146);
+/** What he has eaten, on one heap (tools/chief_anew_camp.ts: skulls roll off it as he sits down for the last time). */
+export const HEAP = at(-384, 56);
 function standing(): Stood {
   if (stood) return stood;
   const still: Put[] = [], hard: Hard[] = [], camps: Stood['camps'] = [], pulls: Stood['pulls'] = [];
@@ -80,7 +82,7 @@ function standing(): Stood {
   P(-416, -84, (x, y) => { still.push(...T.lair(x, y, 0.42, 5, 1.3, 3.3, 2.9, true)); hold(x - 1.0, y - 0.5, 1.7); });
   P(-500, 62, (x, y) => { still.push(...T.lair(x, y, 0.2, 9, 1.25, 2.05, 2.3, false)); hold(x - 0.8, y - 0.2, 1.5); });
   P(-330, -128, (x, y) => still.push(...T.hideRack(x, y, -Math.PI / 4 + 0.2, 62)));
-  P(-384, 56, (x, y) => still.push(...T.boneHeap(x, y, 61)));
+  still.push(...T.boneHeap(...HEAP, 61));
   for (const [sx, sy, s] of [[-128, 40, 71], [196, -52, 72], [262, 104, 73], [-70, -118, 74]] as const) P(sx, sy, (x, y) => still.push(T.bones(x, y, s)));
   still.push(...T.hearth(MID, MID));
   // what goes down under him
