@@ -67,7 +67,7 @@ func stands_now(dt: float) -> void:
 		var u: Vector2 = w["dir"] if not w["back"] else kit.h.world - Vector2(w["x"], w["y"])
 		var n2 := "wheel_from_%d" % s if float(w["t"]) < 0.1 else "wheel_%d" % s
 		stand("wheel%d" % i, W.pic(n2, w["t"], side_of(u)), Vector2(w["x"], w["y"]))
-	trail(not kit.attack.is_empty() and int(kit.attack["skill"]) == 0 and absf(float(kit.attack["age"]) - float(kit.attack["wind"])) < 0.12)
+	_sweep_goes(not kit.attack.is_empty() and int(kit.attack["skill"]) == 0 and float(kit.attack["age"]) > float(kit.attack["wind"]) - 0.075 and float(kit.attack["age"]) < float(kit.attack["wind"]) + 0.1)
 
 
 func told(e: Dictionary, fx) -> void:
@@ -98,7 +98,7 @@ func told(e: Dictionary, fx) -> void:
 
 func air_things(c: CanvasItem) -> void:
 	if kit.own() and _dead_set() != null:
-		draw_trail(c, CYAN)
+		_sweep_laid(c, false)
 		return
 	for d in kit.dead:
 		var al: float = clampf(float(d["t"]), 0.3, 1.0)
@@ -136,3 +136,79 @@ func worn_on(c: CanvasItem, f: Vector2) -> void:
 	for i in of:
 		var lit := i < n
 		piece(c, f + Vector2(0, -66), [[-2, -16], [2, -16], [3, -44], [0, -50], [-3, -44]], CYAN[1] if lit else Color(BONE[2], 0.8), (i - (of - 1) / 2.0) * 0.42)
+
+
+# --- WHAT HER BLADE LEAVES IN THE AIR: the sheet its own edge sweeps, from the numbers baked with her pictures (the lists' `sweep`: every quarter of a picture, four places of the edge from
+# its root to its point), torn into bands like a feather's vane, white where the blade is, then cyan, then dark, gone in a sixth of a second. What lies beyond her is laid under her. ---
+const SWEEP_T := 0.17
+const SWEEP := [Color("e8ffff"), Color("8af4f4"), Color("2cb4cc"), Color("14627e")]
+const BANDS := 9
+var _swept: Array = []
+## (which reap, and how far of its path is laid)
+var _sweep_of := ["", 0.0]
+
+
+func _sweep_goes(on: bool) -> void:
+	for q in _swept:
+		q["t"] = float(q["t"]) + _dt
+	_swept = _swept.filter(func(q): return float(q["t"]) < SWEEP_T)
+	if not on or not kit.own():
+		_sweep_of = ["", 0.0]
+		return
+	var n: String = str(kit._shown[0])
+	var path = kit.h.art.lists.get(n, {}).get("sweep")
+	if not path is Dictionary:
+		return
+	var from: float = path["from"]
+	var step: float = path["step"]
+	if _sweep_of[0] != n:
+		_sweep_of = [n, from]
+	var rows: Array = path["at"][kit.h._side]
+	var now: float = minf(float(kit._shown[1]), from + step * (rows.size() - 1))
+	var was: float = _sweep_of[1]
+	var foot := at(kit.h.world, kit.h._lift)
+	while float(_sweep_of[1]) <= now + 0.001:
+		var k: int = roundi((float(_sweep_of[1]) - from) / step)
+		if k >= rows.size():
+			break
+		var r: Array = rows[k]
+		var pts: Array = []
+		for i in 4:
+			pts.append(foot + Vector2(r[i * 2], r[i * 2 + 1]) * 2.0)
+		# (what was swept since the last picture was swept a moment ago)
+		var ago: float = _dt * (now - float(_sweep_of[1])) / maxf(0.01, now - was + step)
+		_swept.append({"p": pts, "t": ago, "k": k, "n": n, "far": (float(r[3]) + float(r[5])) + 38.0 < 0.0})
+		_sweep_of[1] = float(_sweep_of[1]) + step
+
+
+func floor_things() -> void:
+	if kit.own():
+		_sweep_laid(self, true)
+
+
+## A place along the edge (0 its root, 1 its point).
+static func _on_edge(p: Array, f: float) -> Vector2:
+	var u := clampf(f * 3.0, 0.0, 2.999)
+	return (p[int(u)] as Vector2).lerp(p[int(u) + 1], u - int(u))
+
+
+func _sweep_laid(c: CanvasItem, far: bool) -> void:
+	for i in range(1, _swept.size()):
+		var p: Dictionary = _swept[i - 1]
+		var q: Dictionary = _swept[i]
+		if bool(q["far"]) != far or q["n"] != p["n"] or int(q["k"]) != int(p["k"]) + 1:
+			continue
+		var age: float = float(q["t"]) / SWEEP_T
+		for b in BANDS:
+			# (each band lets go in its own time, those at its two ends first)
+			var torn: float = float((b * 11 + 5) % 16) / 16.0 * 0.4 + 0.45 * absf((b + 0.5) / BANDS - 0.55)
+			if age > 1.0 - torn:
+				continue
+			var col: Color = SWEEP[0 if age < 0.16 else 1 if age < 0.5 else 2 if age < 0.78 else 3]
+			var x0 := _on_edge(p["p"], float(b) / BANDS)
+			var x1 := _on_edge(p["p"], float(b + 1) / BANDS)
+			var y0 := _on_edge(q["p"], float(b) / BANDS)
+			var y1 := _on_edge(q["p"], float(b + 1) / BANDS)
+			for tri in [[x0, x1, y1], [x0, y1, y0]]:
+				if absf((tri[1] - tri[0]).cross(tri[2] - tri[0])) > 0.2:
+					c.draw_primitive(PackedVector2Array(tri), PackedColorArray([col, col, col]), PackedVector2Array())

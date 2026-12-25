@@ -66,6 +66,9 @@ const CINE := preload("res://scripts/act1/unfinished_cine.gd")
 
 ## The figure he is drawn from, the switch as it is (monsters.gd load_floor).
 static func figure_of(figure: String) -> String:
+	# (HIS NEW FIGHT, off: unfinished_fight.gd)
+	if figure == "unfinished" and load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT:
+		return "unfinished_fight"
 	return REDRAWN if UF2 and figure == "unfinished" else figure
 
 

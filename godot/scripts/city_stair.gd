@@ -49,6 +49,8 @@ const EMBER := Color("#ffb070")
 static var laid := false
 
 var main
+## (THE CAMP PAINTED ANEW, camp_anew.gd: the arch is its own and it shows the chains, told here which; or null)
+var anew = null
 var hero
 var loot
 var stands: Node2D
@@ -92,13 +94,17 @@ static func lay(look) -> int:
 
 func _ready() -> void:
 	_J = JSON.parse_string(FileAccess.get_file_as_string(DIR + "pics.json"))
-	_tex = load(DIR + "pics.png")
+	if anew == null:
+		_tex = load(DIR + "pics.png")
+	else:
+		_J["seal"] = anew.SEAL
 	for p in _J["pics"]:
 		_pics[p["name"]] = p
 	at = Vector2(float(_J["at"][0]), float(_J["at"][1]))
-	_arch = _sprite(ARCH_D)
-	_chains = _sprite(CHAINS_D)
-	_show(_arch, "arch")
+	if anew == null:
+		_arch = _sprite(ARCH_D)
+		_chains = _sprite(CHAINS_D)
+		_show(_arch, "arch")
 	# (the glows over the place's dark: the seal's pink, the lantern's orange, the words' light as the seal fails)
 	_glows = Node2D.new()
 	_glows.material = Glow.added()
@@ -126,6 +132,9 @@ func _sprite(d: float) -> Sprite2D:
 
 
 func _show(s: Sprite2D, name: String) -> void:
+	if anew != null:
+		anew.show_chains(float(name.get_slice(" ", 1)) / float(frames() - 1), _J["film"])
+		return
 	var p: Dictionary = _pics.get(name, {})
 	s.visible = not p.is_empty()
 	if p.is_empty():
@@ -206,7 +215,8 @@ func _draw_glows() -> void:
 	var base := Iso.to_screen(at.x, at.y)
 	var seal: Vector2 = base + Vector2(float(_J["seal"][0]), float(_J["seal"][1]))
 	var lamp: Vector2 = base + Vector2(float(_J["lantern"][0]), float(_J["lantern"][1]))
-	_glow(lamp, 26.0, EMBER, 0.16 + 0.03 * sin(_t * 7.0))
+	if anew == null:
+		_glow(lamp, 26.0, EMBER, 0.16 + 0.03 * sin(_t * 7.0))
 	if state == "chained":
 		_glow(seal, 34.0, PINK, 0.34 + 0.08 * sin(_t * 2.2))
 	elif state == "breaking":

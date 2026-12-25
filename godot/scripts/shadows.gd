@@ -44,6 +44,10 @@ const BLOT := Rect2(0, 0, 64, 64)
 const WHITE := Rect2(80, 16, 2, 2)
 
 
+## (for a film alone: no ring of dots under one named)
+static var NO_RING := false
+
+
 static func sheet() -> Texture2D:
 	if _sheet == null:
 		var img := Image.create(128, 64, false, Image.FORMAT_RGBA8)
@@ -90,7 +94,7 @@ func _draw() -> void:
 			var asks: Dictionary = m.cine.spec if m.cine != null and is_instance_valid(m.cine) else {}
 			var bare: bool = bool(asks.get("no_ring", false)) or m.has_meta("ws_scene") or m.has_meta("own_ring") \
 					or (not asks.is_empty() and m.kind == "headsman" and preload("res://scripts/headsman_anew.gd").HEADSMAN_ANEW)
-			if (m.named() or m.boss) and not bare:
+			if (m.named() or m.boss) and not bare and not NO_RING:
 				Looks.ready_up()
 				var col: Color = Looks.WORD.get(str(m.words[0]), FR4) if not m.words.is_empty() else FR4
 				_ring_dots(tex, p, m.r * (1.5 + 0.12 * sin(_t * 5.0)), col)

@@ -12,6 +12,8 @@ var main
 var T := {}
 var P := {}
 ## the rows chosen, by their ids; how far the list is scrolled; whether the heroes' list is up; the line at the foot; saved, and to be begun anew
+## (THE MENUS PAINTED ANEW, slate.gd ON: pages_anew.gd)
+const Pages := preload("res://scripts/pages_anew.gd")
 var rows: Array = []
 var scroll := 0.0
 var heroes := false
@@ -163,6 +165,8 @@ func close() -> void:
 
 ## Where things are, game pixels: the panel, the lines, the buttons {do, id, r, ...}.
 func layout() -> Dictionary:
+	if Pages.sideways(self):
+		return Pages.test_lay(self)
 	var W := floorf(size.x / 2.0)
 	var Hh := floorf(size.y / 2.0)
 	var S: Dictionary = main.safe_insets()
@@ -218,6 +222,9 @@ func _box(r: Rect2, fill: Color, edge: Color, on: CanvasItem = self) -> void:
 
 
 func _draw() -> void:
+	if Pages.sideways(self):
+		Pages.test_back(self)
+		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var L := layout()
 	_rect(0, 0, floorf(size.x / 2.0) + 1.0, floorf(size.y / 2.0) + 1.0, Color(T["ink"], 0.78))
@@ -243,6 +250,9 @@ func _draw() -> void:
 
 ## The list, scrolled, on its own glass.
 func _draw_list() -> void:
+	if Pages.sideways(self):
+		Pages.test_list(self)
+		return
 	var L := layout()
 	var v: Rect2 = L["list"]
 	_list.position = v.position * 2.0

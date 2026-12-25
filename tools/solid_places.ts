@@ -8,6 +8,7 @@ import type { Laid, Thing } from '../src/art/king_tomb';
 import { TOMB_DEEP } from '../src/art/king_tomb_deep';
 import * as HOLD from '../src/art/cult_hold';
 import { MIST as YARD_MIST, layYard } from '../src/art/yard_anew';
+import { widened } from '../src/art/headsman_yard';
 import { layRow } from '../src/art/row_anew';
 import * as YD from '../src/art/yard_deep';
 import { DEEP, HOT, layIron } from '../src/art/iron_prison';
@@ -26,6 +27,7 @@ import * as LD from '../src/art/ledge_deep';
 import { MIST as CANYON_MIST, layCanyon } from '../src/art/canyon_anew';
 import * as CD from '../src/art/canyon_deep';
 import { layPinewood } from '../src/art/pinewood_things';
+import { roomy } from '../src/art/room_to_fight';
 import { CH as PCH, CW as PCW, coins } from '../src/art/pinewood_anew';
 import { PANE_H, PANE_W, layWard, paneDot } from '../src/art/ward_anew';
 import { layMillrace } from '../src/art/millrace_anew';
@@ -54,6 +56,8 @@ import { layGarden } from '../src/art/garden_things';
 import { CITY_DEEP } from '../src/art/garden_deep';
 import { MIST as TOWN_MIST, layTown } from '../src/art/town_anew';
 import { TOWN_DEEP } from '../src/art/town_deep';
+import { layCamp } from '../src/art/camp_anew';
+import { layRim } from '../src/art/rim_anew';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | UnderMover | FaceMover | GALLERY.Mover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number; /** (every colour as it is where a light of its own shape falls on what is baked in the shade: solid_place.gd `beam`) */ beam?: () => RGB[]; sea?: Sea;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
@@ -105,7 +109,7 @@ import { layRow } from '../src/art/row_anew';
 import * as YD from '../src/art/yard_deep';
 import * as FN from '../src/art/fen_anew';
 import * as FD from '../src/art/fen_deep';
-import { rowOf } from '../src/art/solid/world';
+import { NIGHT, rowOf } from '../src/art/solid/world';
 export const PLACES: Record<string, Place> = {
   fen: {
     out: 'godot/assets/fen_anew', layings: ['floor10v3', 'floor10v3_n1', 'floor10v3_n3', 'floor10v3_n4'], mist: FN.SEA,
@@ -122,7 +126,9 @@ export const PLACES: Record<string, Place> = {
   yard: {
     // (`<laying>_row`: the inside of its cell row, a file of its own)
     out: 'godot/assets/yard_anew', layings: ['', '_n1', '_n2', '_n3'].flatMap((n) => [`floor2v3${n}`, `floor2v3${n}_row`]), mist: YARD_MIST,
-    lay: (name, n) => name.endsWith('_row') ? layRow(read(`godot/assets/${name.slice(0, -4)}/layout.json`) as Layout) : layYard({ layout: read(`godot/assets/${name}/layout.json`) as Layout, things: once(read(`godot/assets/looks/${name}.json`).items) }, n),
+    // (the moon through a rent in the clouds, on the two of them: every tone a step brighter)
+    beam: () => NIGHT.map((c, i) => { const m = (i - 1) % 9, k = m < 8 ? 0.85 : 0, d = NIGHT[Math.min(NIGHT.length - 1, i + 1)]; return i === 0 ? c : (c.map((v, q) => Math.round(v + (d[q] - v) * k)) as typeof c); }),
+    lay: (name, n) => name.endsWith('_row') ? layRow(read(`godot/assets/${name.slice(0, -4)}/layout.json`) as Layout) : layYard({ layout: widened(read(`godot/assets/${name}/layout.json`) as Layout, name), things: once(read(`godot/assets/looks/${name}.json`).items) }, n),
     sky: {
       pictures: [['far', YD.PW, YD.PH, (x, y) => { YD.ready(); return YD.dot(x, y); }], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]],
       tones: YD.tones, more: { moon: [YD.MOON.x, YD.MOON.y], skies: YD.SKY, bridge: [YD.BRIDGE.x0, YD.BRIDGE.x1, YD.BRIDGE.y] },
@@ -149,7 +155,7 @@ export const PLACES: Record<string, Place> = {
   // (floor 9, the pinewood and its two lairs: ground on every side; what stands there by name, tools/floor9_things.ts)
   pinewood: {
     out: 'godot/assets/pinewood_anew', layings: ['floor9', 'floor9_n1', 'floor9_n2', 'floor9_n3'], mist: 0, widest: 2048,
-    lay: (name) => layPinewood(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor9_things.json')[name]),
+    lay: (name) => layPinewood(...roomy(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor9_things.json')[name], name)),
     // (no sky is ever seen: its cloud picture is the coins of light the roof of needles lets through)
     sky: { pictures: [['far', 8, 8, () => 1], ['clouds', PCW, PCH, coins]], tones: () => ({ night: [[0, 0, 0], [40, 60, 60]], day: [[0, 0, 0], [40, 60, 60]] }), more: { moon: [0, 0], skies: 0 } },
   },
@@ -193,7 +199,7 @@ export const PLACES: Record<string, Place> = {
   // (floor 13, the bleaching fields: ground on every side, so nothing lies under it; what stands there by name, tools/floor13_things.ts)
   millrace: {
     out: 'godot/assets/millrace_anew', layings: ['floor13'], mist: 0, widest: 2048,
-    lay: (name) => layMillrace(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor13_things.json'), read('godot/assets/floor13/monsters.json').monsters.map((m: any) => [m.x, m.y])),
+    lay: (name) => layMillrace(...roomy(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor13_things.json'), name), read('godot/assets/floor13/monsters.json').monsters.map((m: any) => [m.x, m.y])),
     // (no sky is ever seen; only the clouds, whose shade runs over the fields)
     sky: { pictures: [['far', 8, 8, () => 1], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]], tones: () => ({ night: [[0, 0, 0], [60, 56, 90]], day: [[0, 0, 0], [60, 56, 90]] }), more: { moon: [0, 0], skies: 0 } },
   },
@@ -215,12 +221,22 @@ export const PLACES: Record<string, Place> = {
   // (floor 16, the Swan Gardens: open to the morning, and below its edge the city in the mist; what stands there by name, tools/floor16_things.ts)
   garden: {
     out: 'godot/assets/garden_anew', layings: ['floor16'], deep: CITY_DEEP, mist: GARDEN_MIST, widest: 2048,
-    lay: (name) => layGarden(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor16_things.json')) as Laid,
+    lay: (name) => layGarden(...roomy(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor16_things.json'), name)) as Laid,
   },
   // (the prison town, where a new hero begins; NOT BAKED INTO THE GAME YET: one picture for the owner first, tools/town_look.ts)
   town: {
     out: 'godot/assets/town_anew', layings: ['town'], deep: TOWN_DEEP, mist: TOWN_MIST, widest: 2048,
     lay: (_name, step = 0) => layTown(read('godot/assets/town/layout.json') as Layout, step),
+  },
+  // (the camp in the city; its deep is hardly seen: its grounds fill the picture)
+  camp: {
+    out: 'godot/assets/camp_anew', layings: ['campclear'], deep: TOWN_DEEP, mist: TOWN_MIST, widest: 2048,
+    lay: (_name, step = 0) => layCamp(read('godot/assets/campclear/layout.json') as Layout, step),
+  },
+  // (the Shaft's Rim: a round floor in a hole; what lies round it and under it is its grounds')
+  rim: {
+    out: 'godot/assets/rim_anew', layings: ['rim'], deep: TOWN_DEEP, mist: TOWN_MIST, widest: 2048,
+    lay: (_name, step = 0) => layRim(read('godot/assets/rim/layout.json') as Layout, step),
   },
 };
 /** Each thing of a look once (a thing sorted slice by slice is told many times). */

@@ -211,6 +211,72 @@ export function tinkerRun(): Motion {
   return { keys, loop: 0 };
 }
 
+// ---- THE FORWARD RULE (the owner, 24 Dec 2026: "Follow the plane on the body so they're facing and interaction forward"; docs/audit/2026-12-23/HELPERS.md
+// 27), HER STAND AND HER RUN PAINTED ANEW ONLY (art/tinkerer_anew.ts): her wrench is carried before her right hip, its head up and FORWARD, her left fist at her
+// belt with its elbow behind it. She is as gleeful as before: she SLAPS the wrench into her left palm, twice, before her; shakes a vial before her
+// face; hops and giggles. Measured: tools/tinkerer_fore_check.ts.
+/** Her right fist, before her hip, on her chest's own measure from her shoulder; how high her wrench's head is held (degrees), and how far across to her left. */
+export const FORE = { rh: [7.2, 0.6, -10.6] as V3, re: 12, el: 40, az: 3 };
+const foreWay = (el: number, az = FORE.az): V3 => { const e = (el * Math.PI) / 180, a = (az * Math.PI) / 180; return [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)]; };
+/** Her left fist at her belt, its elbow behind it. */
+const beltHand = (q: Partial<Bones>): Partial<Bones> => { const s = solve(TINK_B, { ...TSTANCE, ...q } as Posed), [f, l] = [norm3([s.chest[0][0], s.chest[0][1], 0]), norm3([s.chest[1][0], s.chest[1][1], 0])]; return leftTo(q, plus(s.pelvis, plus(times(f, 8.4), plus(times(l, 4.6), [0, 0, 4.4]))), [-10, 1, -3]); };
+const norm3 = (v: V3): V3 => times(v, 1 / Math.max(1e-6, Math.hypot(v[0], v[1], v[2])));
+/** Her stance with her wrench before her. */
+export function foreStance(q: Partial<Bones> = {}): Partial<Bones> {
+  const p = { ...q, rhIn: 0 as const, rhx: FORE.rh[0], rhy: FORE.rh[1], rhz: FORE.rh[2], re: FORE.re };
+  return { ...p, ...beltHand(p) };
+}
+/** The wrench's way through her stand: seconds, up, across. Down into her palm at 1.30 and at 1.72. */
+const FORE_EL: [number, number][] = [[0, FORE.el], [0.85, FORE.el], [1.12, 74], [1.3, 24], [1.36, 25], [1.54, 70], [1.72, 22], [1.84, 24], [2.25, FORE.el], [TSTAND_LONG, FORE.el]];
+const FORE_AZ: [number, number][] = [[0, FORE.az], [0.85, FORE.az], [1.12, 14], [1.84, 14], [2.25, FORE.az], [TSTAND_LONG, FORE.az]];
+export function foreStand(): Motion {
+  const keys: Key3[] = [], k = (at: number, pose: Partial<Bones>, e: Key3['ease'] = 'io'): void => { keys.push({ at, ease: e, pose }); };
+  // COCKY, BOUNCING
+  k(0, foreStance({ ...bob(0), ...cocky(1) }));
+  k(0.3, foreStance({ ...bob(-1), ...cocky(1) }));
+  k(0.6, foreStance({ ...bob(1), ...cocky(1), faceTurn: S0.faceTurn - 4 }));
+  k(0.85, foreStance({ ...bob(-0.6), ...cocky(0.8), faceTurn: S0.faceTurn - 2 }));
+  // THE SLAP: her palm out before her, the wrench's head brought down into it, up, and down again
+  const slap = (down: number, b: number): Partial<Bones> => {
+    const q = { ...bob(b), ...cocky(0.6), faceUp: S0.faceUp - 3 * down, rhIn: 0 as const, rhx: 5.6, rhy: 0.4, rhz: -9.6 + 1.2 * (1 - down), re: 14 }, s = solve(TINK_B, { ...TSTANCE, ...q } as Posed);
+    const w = foreWay(23, 14), c = plus(s.handR, times(w, 19));
+    return { ...q, ...leftTo(q, plus(c, [-2.2, 1.2, -4.2 - 0.8 * down]), [-8, 3, -6]) };
+  };
+  k(1.12, slap(0, 0.6)); k(1.3, slap(1, -0.8), 'in'); k(1.54, slap(0, 0.4)); k(1.72, slap(1, -1), 'in'); k(1.86, slap(0.8, -0.6));
+  k(2.25, foreStance({ ...bob(-0.4), ...cocky(0.8), faceTurn: S0.faceTurn + 4 }), 'out');
+  // THE VIAL: off her belt, up before her face, shaken, her head cocked to it; tucked away again
+  const vq = (sh: number, look: number): Partial<Bones> => {
+    const q = { ...foreStance({ ...bob(0.2 * sh), ...cocky(0.4) }), faceTurn: S0.faceTurn + 6 * look, faceTilt: S0.faceTilt + 9 * look, faceUp: S0.faceUp + 1 }, s = solve(TINK_B, { ...TSTANCE, ...q } as Posed);
+    return { ...q, ...leftTo(q, plus(s.head, [12.5, 4.2, -5.5 + sh]), [-4, 2, -10]) };
+  };
+  const bq = (): Partial<Bones> => foreStance({ ...bob(-0.4), ...cocky(0.6), faceTurn: S0.faceTurn + 4, faceUp: S0.faceUp - 6 });
+  k(2.45, foreStance({ ...bob(0), ...cocky(0.8) })); k(2.62, bq()); k(2.9, vq(0, 0.6));
+  k(3.0, vq(1, 1), 'lin'); k(3.1, vq(-1, 1), 'lin'); k(3.2, vq(1, 1), 'lin'); k(3.3, vq(-1, 1), 'lin'); k(3.42, vq(0, 0.8)); k(3.66, bq());
+  k(3.9, foreStance({ ...bob(0.2), ...cocky(0.6) }));
+  // THE HOP AND THE GIGGLE
+  const air = (z: number): Partial<Bones> => ({ lfz: (S0.lfz ?? 0) + z * T, rfz: (S0.rfz ?? 0) + z * T });
+  k(4.08, foreStance({ ...bob(-1.6), ...cocky(0.2), ...air(0) }), 'in');
+  k(4.2, foreStance({ ...bob(0.4), ...cocky(0), faceUp: S0.faceUp + 8, ...air(0) }), 'out');
+  k(4.31, foreStance({ ...bob(1.2), pz: S0.pz + 3.2 * T, ...cocky(0), faceUp: S0.faceUp + 12, ...air(2.4) }), 'io');
+  k(4.42, foreStance({ ...bob(0.4), ...cocky(0), faceUp: S0.faceUp + 10, ...air(0) }), 'in');
+  const giggle = (sh: number, up: number): Partial<Bones> => foreStance({ ...bob(up), ...cocky(0.3), shrug: (S0.shrug ?? 0) + 0.28 * sh, faceUp: S0.faceUp + 12 + 3 * sh, faceTilt: S0.faceTilt + 8, hunch: (S0.hunch ?? 0) + 5 * sh, ...air(0) });
+  k(4.52, giggle(0.3, -1.2), 'out'); k(4.63, giggle(1, -0.6)); k(4.74, giggle(-0.3, -0.2)); k(4.85, giggle(1, -0.4)); k(4.96, giggle(-0.3, 0)); k(5.08, giggle(0.8, -0.2));
+  // COCKY AGAIN, LOOKING ROUND
+  k(5.4, foreStance({ ...bob(0.4), ...cocky(0.9), faceTurn: S0.faceTurn - 3 }));
+  k(5.7, foreStance({ ...bob(-0.6), ...cocky(1), faceTurn: S0.faceTurn - 1 }));
+  k(TSTAND_LONG, foreStance({ ...bob(0), ...cocky(1) }));
+  return { keys, loop: 0 };
+}
+/** Her sprint, the same legs: her wrench before her hip, pointing where she goes; her free fist pumps from beside her hip to before her chest. */
+function foreRun(): Motion {
+  const m = tinkerRun(), n = m.keys.length - 1;
+  m.keys.forEach((key, i) => {
+    const k = (1 - Math.cos((i / n + 0.5 - RUN_ON / 2 - 0.25) * Math.PI * 2)) / 2;
+    Object.assign(key.pose, { rhIn: 0, rhx: (6.6 + 1.4 * (1 - k)) * T, rhy: 0.6 * T, rhz: (-10.4 + 1.2 * (1 - k)) * T, re: 12, lhIn: 0, lhx: (1.5 + 8.5 * k) * T, lhy: (0.6 - 1.4 * k) * T, lhz: (-12.5 + 7 * k) * T, le: 4 });
+  });
+  return m;
+}
+
 // ---- HER TAP: A CONTRAPTION THROWN DOWN (his brief, 23 Oct: “I think she’ll set turrets on the ground that fire something.
 // Not an arrow or a bolt.  That’s the tap.  We’ll call those “Contraption”.”). A gleeful bomber's way of setting a turret:
 // she plucks it off her belt, shut (a squat brass bell, its legs drawn up in it), coils back with it up behind her shoulder,
@@ -393,12 +459,17 @@ export function heldBomb(): Sculpt {
 }
 
 export function tinkerMoves(): TinkMove[] {
+  const fore = TINKERER_ANEW.on;
   return [
-    {
+    fore ? {
+      name: 'Standing: cocky and gleeful', motion: foreStand(), long: TSTAND_LONG, loops: true, air: [HOP],
+      hold: (t) => ({ wrench: 0, twirl: false, spin: 0, lay: 1, layWay: foreWay(track(FORE_EL, t), track(FORE_AZ, t)), vial: track(STAND_VIAL, t) > 0.5 ? 1 : 0 }),
+    } : {
       name: 'Standing: cocky and gleeful', motion: tinkerStand(), long: TSTAND_LONG, loops: true, air: [HOP],
       hold: (t) => ({ wrench: track(STAND_WRENCH, t), twirl: true, spin: track(STAND_SPIN, t) % (Math.PI * 2), vial: track(STAND_VIAL, t) > 0.5 ? 1 : 0 }),
     },
-    { name: 'Running: a quick light sprint', motion: tinkerRun(), long: TRUN_ROUND, loops: true, travel: GRIP_SPEED, carry: TRUN_CARRY },
+    fore ? { name: 'Running: a quick light sprint', motion: foreRun(), long: TRUN_ROUND, loops: true, travel: GRIP_SPEED, carry: TRUN_CARRY, hold: () => ({ wrench: 0, twirl: false, spin: 0, vial: 0, lay: 1, layWay: foreWay(34) }) }
+      : { name: 'Running: a quick light sprint', motion: tinkerRun(), long: TRUN_ROUND, loops: true, travel: GRIP_SPEED, carry: TRUN_CARRY },
     {
       name: 'Swipe: a blast jump', motion: blastJump(), long: BJ.end * FR, loops: false, tall: 80,
       along: (t) => blastAlong(t / FR),

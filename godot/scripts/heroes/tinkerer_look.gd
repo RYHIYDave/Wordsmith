@@ -187,7 +187,16 @@ class _Stand extends Node2D:
 			look.gpiece(self, key, 0.0, -dy - lift, flip)
 
 
+## (THE ROLLER and her new turrets: heroes/tinkerer_roller_look.gd; null while they are not on, and then nothing here knows of them)
+const Roller := preload("res://scripts/heroes/tinkerer_roller.gd")
+var ro = null
+var GT_DOWN := 0.0
+
+
 func _ready() -> void:
+	if Roller.now():
+		ro = load("res://scripts/heroes/tinkerer_roller_look.gd").new(self)
+		GT_DOWN = 1.6
 	var look_name := "golem_wheel" if WHEEL_LOOK or wheel_look_now else "golem"
 	var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(Anew.file(look_name + ".json")))
 	GRUN_ROUND = int(d.get("runN", 16))
@@ -265,6 +274,8 @@ func _went(b: Dictionary) -> bool:
 
 
 func on_event(e: Dictionary, _fx) -> void:
+	if ro != null and ro.on_event(e):
+		return
 	match str(e.get("t", "")):
 		"vial":
 			var lob := {"x0": e["x0"], "y0": e["y0"], "x1": e["x1"], "y1": e["y1"], "t": 0.0, "flight": e["flight"], "hand": int(e.get("id", -1)) < 0,
@@ -434,6 +445,8 @@ func on_event(e: Dictionary, _fx) -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	if ro != null:
+		ro.step(dt)
 	if kit != null and lively():
 		_swing_golems(dt)
 	for i in range(tars.size() - 1, -1, -1):
@@ -711,6 +724,8 @@ func _place() -> void:
 ## How far over the floor it is drawn (game pixels): dropping in as it is whistled out; up its rocket jump's arc.
 func _drop(g: Dictionary) -> float:
 	if g["act"] == "arrive":
+		if ro != null:
+			return ro.drop(g) * 0.5
 		if TK.TINK_TURRETS:
 			var fk := minf(1.0, float(g["act_t"]) / float(TK.PLANT["fall"]))
 			return (1.0 - fk * fk) * float(TK.PLANT["high"])
@@ -722,6 +737,9 @@ func _drop(g: Dictionary) -> float:
 
 ## (render.ts drawTinkerers) The Golem's picture for what it is doing, with what is at it in its rocket jump.
 func draw_golem(c: CanvasItem, g: Dictionary) -> void:
+	if ro != null:
+		ro.draw_golem(c, g)
+		return
 	var view := "back" if float(g["fx"]) + float(g["fy"]) < -0.2 else "front"
 	var flip: bool = float(g["fx"]) - float(g["fy"]) < 0.0
 	var act: String = g["act"]
@@ -825,6 +843,8 @@ func _draw() -> void:
 			var a := j / 48.0 * TAU
 			pts.append(Vector2(cx + cos(a) * maxf(1.0, float(p["r"]) * 22.6 * u) * 2.0, cy + sin(a) * maxf(1.0, float(p["r"]) * 11.3 * u) * 2.0))
 		draw_polyline(pts, col, 4.0)
+	if ro != null:
+		ro.draw_floor(self)
 	for s in scorches:
 		var a := maxf(0.0, minf(1.0, 1.5 - (float(s["t"]) / LIFE["scorch"]) * 1.5))
 		_piece(self, "scorch:%d" % _at(8, minf(0.99, float(s["t"]) / (SCORCH_N / 30.0))), _gx(s["x"], s["y"]), _gy(s["x"], s["y"]), a)
@@ -967,6 +987,19 @@ func _draw_lamps(c: CanvasItem) -> void:
 		var x := roundf(_gx(q["x"], q["y"])) * 2.0
 		# (its barrel over the enemies who stand before it; never over her or her Golem)
 		var S: float = TK.SEEN
+		if ro != null:
+			# (their own heights; a turret behind a crowd is told by its lamp alone)
+			if q.has("tw") and q != goes_next and int(q["lvl"]) < kit.rigs.on_top(q):
+				continue
+			var ry: float = roundf(_gy(q["x"], q["y"])) * 2.0 - ro.lamp_high(q)
+			x += roundf(ro.off(q).x)
+			if q == goes_next:
+				_draw_fuse(c, x, ry + 4.0)
+			else:
+				for w in [[7.0, Color("#0a2a38")], [4.0, Color("#22d0e0")], [1.0, Color.WHITE]]:
+					var d: float = w[0]
+					c.draw_colored_polygon(PackedVector2Array([Vector2(x, ry - d), Vector2(x + d, ry), Vector2(x, ry + d), Vector2(x - d, ry)]), w[1])
+			continue
 		if q.has("top") and _foe_before(q):
 			var T: Array = q["top"]
 			_part(c, T[0], x + (float(T[4]) * S if T.size() > 4 else 0.0), roundf(_gy(q["x"], q["y"])) * 2.0 + float(T[1]) * S, S, T[2], T[3], false)
@@ -1035,7 +1068,10 @@ func draw_air(c: CanvasItem) -> void:
 	_draw_coins(c)
 	if TK.TINK_TURRETS and kit != null:
 		_draw_lamps(c)
-		rl.draw_air(c)
+		if ro != null:
+			ro.draw_air(c)
+		else:
+			rl.draw_air(c)
 	# (its rocket trail, its puffs born out of its stacks' fire where it passed, hanging there)
 	for l in launches:
 		var k := floori(float(l["t"]) * 30.0)
@@ -1323,7 +1359,7 @@ func _place_cons(holder) -> void:
 		var at := _con_at(c)
 		# (a hair nearer than a figure on its spot: render.ts, its depth x + y + 0.01)
 		n.position = Iso.to_screen(at.x, at.y) + Vector2(0, 0.16 + 0.02 * int(c.get("lvl", 0)) + (0.2 if c.has("ride") else 0.0))
-		n.scale = Vector2.ONE * (float(TK.SEEN) if TK.TINK_TURRETS else 1.0)
+		n.scale = Vector2.ONE * (float(TK.SEEN) if TK.TINK_TURRETS and ro == null else 1.0)
 		n.queue_redraw()
 	for id in _con_nodes.keys():
 		if not seen.has(id):
@@ -1344,6 +1380,9 @@ func _con_at(c: Dictionary) -> Vector2:
 ## (render.ts drawTinkerers) A Contraption's picture for what it is doing: broken, falling apart; thrown, tumbling high and coming
 ## down, a bounce; shut; springing open; its mortar kicked by a shot; set up.
 func draw_con(node: CanvasItem, c: Dictionary) -> void:
+	if ro != null:
+		ro.draw_con(node, c)
+		return
 	var view := "back" if float(c["fx"]) + float(c["fy"]) < -0.2 else "front"
 	# (Flames: out of the bombs' wide mouth; painted anew, a machine of its own)
 	var pre := "con:%s:%s:" % ["bombs" if kit.ammo() == "flames" and not Anew.ON else kit.ammo(), view]

@@ -168,7 +168,7 @@ static func paint_mark(d: PackedByteArray, b: Rect2i, t: float, back: bool, turn
 	var up_to := FROM + LONG * _smooth(since / MARK_IN)
 	var front := line_front(after)
 	var hot := t > WARN_END - 0.2 and t < HIT and floori(t * 15.0) % 2 == 0
-	if DancersAnew.DANCERS_ANEW:
+	if preload("res://scripts/hold_list.gd").anew(DancersAnew.DANCERS_ANEW, "rshade"):
 		_paint_cracks(d, b, up_to, front, hot, back, turn)
 		return
 	var a := FROM
@@ -272,7 +272,7 @@ static func paint_floor(d: PackedByteArray, b: Rect2i, t: float, back: bool, tur
 				if hh <= 0.5 + 0.5 * left:
 					var p := fx_at(back, a, s, 0.0, turn)
 					var mid := 1.0 - absf(s) / maxf(0.05, edge)
-					if DancersAnew.DANCERS_ANEW:
+					if preload("res://scripts/hold_list.gd").anew(DancersAnew.DANCERS_ANEW, "rshade"):
 						# (THE SHADE ANEW: plates of frost, each of one tone, their joints lit on one side)
 						var row := floori(k / 7.0)
 						var c0 := floori((j + (row % 3) * 2) / 6.0)
@@ -291,12 +291,12 @@ static func paint_floor(d: PackedByteArray, b: Rect2i, t: float, back: bool, tur
 					_pen(d, b, p.x, p.y + 1, FROST[2] if mid > 0.5 else FROST[1], true)
 				s += 0.05
 			# (its edge flecked with the enemy's pink while it lies whole)
-			if left > 0.6 and k % 3 == 0 and not (DancersAnew.DANCERS_ANEW and age > 0.9):
+			if left > 0.6 and k % 3 == 0 and not (preload("res://scripts/hold_list.gd").anew(DancersAnew.DANCERS_ANEW, "rshade") and age > 0.9):
 				for sd in [1.0, -1.0]:
 					var p := fx_at(back, a, sd * edge * 1.02, 0.0, turn)
 					_pen(d, b, p.x, p.y, PINK[0] if k % 6 == 0 else PINK[2])
 			# (feathers: branching lines of frost out across it, every so often)
-			if k % 9 == 0 and left > 0.3 and not DancersAnew.DANCERS_ANEW:
+			if k % 9 == 0 and left > 0.3 and not preload("res://scripts/hold_list.gd").anew(DancersAnew.DANCERS_ANEW, "rshade"):
 				for sd in [1.0, -1.0]:
 					for q in 10:
 						var u := q / 10.0
@@ -311,7 +311,7 @@ static func paint_floor(d: PackedByteArray, b: Rect2i, t: float, back: bool, tur
 			var dd := 0.0
 			while dd < 0.12:
 				var p := fx_at(back, front + wob - dd, s, 0.0, turn)
-				_pen(d, b, p.x, p.y, ("#ffffff" if dd < 0.03 else FROST[4]) if not DancersAnew.DANCERS_ANEW else (FROST[4] if dd < 0.03 else RIMED[3]))
+				_pen(d, b, p.x, p.y, ("#ffffff" if dd < 0.03 else FROST[4]) if not preload("res://scripts/hold_list.gd").anew(DancersAnew.DANCERS_ANEW, "rshade") else (FROST[4] if dd < 0.03 else RIMED[3]))
 				dd += 0.03
 			s += 0.03
 		# (frost-smoke rising off the front)
@@ -325,7 +325,7 @@ static func paint_floor(d: PackedByteArray, b: Rect2i, t: float, back: bool, tur
 
 ## The crystals of the line: where each stands (tiles along, to the side), how tall at its tallest, how wide, how it leans.
 static func crystals() -> Array:
-	if DancersAnew.DANCERS_ANEW:
+	if preload("res://scripts/hold_list.gd").anew(DancersAnew.DANCERS_ANEW, "rshade"):
 		return _shards()
 	if not _crystals.is_empty():
 		return _crystals
@@ -412,7 +412,7 @@ static func paint_air(d: PackedByteArray, b: Rect2i, t: float, back: bool, turn:
 		var tall := maxi(2, GP.rnd(float(c["tall"]) * up))
 		var lean: float = float(c["lean"]) * (-1.0 if back else 1.0)
 		var big := up > 0.55
-		if DancersAnew.DANCERS_ANEW:
+		if preload("res://scripts/hold_list.gd").anew(DancersAnew.DANCERS_ANEW, "rshade"):
 			# (broadest a third of the way up, its foot under the crust, its end broken off)
 			for h in tall:
 				var u := float(h) / tall

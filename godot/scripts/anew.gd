@@ -69,6 +69,8 @@ static func flags(arg: Callable) -> void:
 		_script("princess_anew").PRINCESS_FIGHT = arg.call("princessfight") == "1"
 	for w in WITH:
 		_flag(arg, w[0], w[1], w[2])
+	# (the quarry golem done right, by his own flag alone: it waits for a yes of its own)
+	_flag(arg, "golemright", "act1/mountain_two", "GOLEM_RIGHT", true)
 	# (the Cantor's fight done over, off till his yes to it: never by BOSSES_ANEW)
 	if arg.call("cantorfight") != "":
 		_script("act1/cantor_anew").set("CANTOR_FIGHT", arg.call("cantorfight") == "1")
@@ -90,6 +92,7 @@ const FIGHTS := {
 	"stoker": {"on": [["stokeranew", "stoker_anew", "STOKER_ANEW"], ["stokerarrives", "boss_cines/stoker", "STOKER_ARRIVES"]]},
 	"amalgam": {"on": [["amalgamgiant", "amalgam", "AMALGAM_GIANT"], ["amalgamintro", "boss_cines/amalgam", "AMALGAM_INTRO"]], "hall": 4},
 	"fleshmancer": {"on": [["fleshanew", "fleshmancer_anew", "FLESH_ANEW"], ["fleshfight", "flesh_fight", "FLESH_FIGHT"], ["fleshintro", "boss_cines/fleshmancer", "FLESH_INTRO"]], "hall": 5},
+	"unfinished": {"on": [["unfinishedfight", "act1/unfinished_fight", "UNFINISHED_FIGHT"]], "hall": 6},
 	"queen": {"on": [["queenanew", "act1/queen_anew", "QUEEN_ANEW"], ["queenintro", "boss_cines/queen", "QUEEN_INTRO"]]},
 	"stag": {"on": [["staganew", "stag_anew", "STAG_ANEW"], ["stagintro", "boss_cines/stag", "ON"]]},
 	"pair": {"on": [["pairanew", "pair_anew", "PAIR_ANEW"], ["pairintro", "boss_cines/scraper", "PAIR_INTRO"]]},

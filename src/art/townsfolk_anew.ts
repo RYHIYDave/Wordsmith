@@ -113,6 +113,14 @@ const HOW: Record<Folk, Sitting> = {
   wordsmith: { spin: -90, from: [-0.55, 0.62, 0.3] },
   stranger: { spin: 0, from: [0.72, 0.12, 0.68] },
 };
+/** The light each stands in where he is not in the first town (picture: right, toward the eye, up): in the camp the smith has his field forge behind his right shoulder, the mystic the
+ *  lamps of his wagon, the stranger the street lamp before him; the ring lies round the wordsmith as it does everywhere. */
+const LIT_AT: Record<string, Partial<Record<Folk, V3>>> = {
+  camp: { armourer: [0.64, 0.45, 0.42], mystic: [0.62, 0.52, 0.4], stranger: [0.62, 0.2, 0.74] },
+  rim: { stranger: [0.62, 0.2, 0.74] },
+};
+let litAt: Partial<Record<Folk, V3>> = {};
+export const standIn = (place: string): void => { litAt = LIT_AT[place] ?? {}; };
 function armourer(M: Man, p: Pose): void {
   const b = M.b, skin = b.stuff(cloth(HIDE, { least: 1, seam: 1 })), shirt = b.stuff(cloth(TEALS)), leather = b.stuff(cloth(APRON, { edge: true })), hose = b.stuff(cloth(HOSE)), boot = b.stuff(cloth(BOOT)), beard = b.stuff(cloth(PALE, { seam: 0.6, lift: 0.07, whole: 3 })), steel = b.stuff(cloth(STEEL, { spark: 10, takes: 0 })), wood = b.stuff(cloth(BOOT, { takes: 0 })), hot = b.stuff({ ramp: HOT, glows: true, takes: 0, paint: (u) => [hotN, u > 0.75 ? 2 : u > 0.55 ? 3 : 5] }), ink = b.stuff({ ramp: INK });
   const hotN = hot;
@@ -251,22 +259,23 @@ function wordsmith(M: Man, p: Pose, cold: boolean): void {
   M.limb('peak', cowl, [[P(-7.4, 0, 1), 4.2], [P(-11, 0, -5), 3.2], [P(-12, 0, -12), 1.6]], Y, 6);
 }
 function stranger(M: Man, p: Pose): void {
-  const b = M.b, coat = b.stuff(cloth(COAT)), cape = b.stuff(cloth(CLOAK, { seam: 1 })), skin = b.stuff(cloth(ramp7('#1c1440', '#2a2154', '#40346a', '#5c4c80', '#80709c', '#a89cbc', '#d8d4e0'), { least: 1 })), shade = b.stuff({ ramp: ramp7('#120e2c', '#181336', '#1f1942', '#282050', '#322a5e', '#443c74', '#5c568c'), gain: 0.7, lift: -0.16, takes: 0 }), leather = b.stuff(cloth(CLOAK, { lift: 0.01 })), scarf = b.stuff(cloth(ramp7('#100e2c', '#171539', '#201e4a', '#2b2a5e', '#383a72', '#4a4e88', '#6a72a8'), { edge: true, lift: 0.14 })), face = b.stuff(cloth(ramp7('#4a4068', '#6a5c80', '#94849c', '#bca8b0', '#dcc8c4', '#f0e0d8', '#fff6ee'), { least: 3, lift: 0.3 })), gold = b.stuff(cloth(GOLD, { lift: 0.05 })), hose = b.stuff(cloth(CLOAK, { lift: -0.07, edge: true })), ink = b.stuff({ ramp: INK }), hide = ramp7('#120a22', '#20122e', '#301b3a', '#412846', '#563854', '#7c5c74', '#c4b8cc'), boot = b.stuff(cloth(hide, { lift: -0.22, edge: true, paint: (_u, _v, k, q) => (q[0] > 18.6 && q[2] > 3 && q[2] < 6 ? 6 - k : 0) })), cuff = b.stuff(cloth(hide, { lift: -0.03, edge: true }));
-  // HE LEANS: his shoulders on the wall behind him, his weight on the back leg under him, the other a step out, its knee softly bent, both feet flat on the floor
-  const br = p.br ?? 0, at = (z: number): number => 7 - (z / 56) * 21; // (how far forward his middle line is)
-  M.boot('R', boot, [0.5, -5.4, 0], -26, 11.5, 8, 3.9); M.boot('L', boot, [11, 4.2, 0], 10, 12, 8, 3.9);
-  M.limb('legR', hose, [[[0, -5.2, 17], 4.5], [[-1.4, -5, 24], 5], [[at(35), -4.4, 35], 6.3]]);
-  M.limb('legL', hose, [[[8.2, 4.4, 17], 4.5], [[7, 4.4, 23.5], 5.1], [[at(35) + 1, 4.2, 35], 6.3]]);
+  const b = M.b, dim = -0.13, coat = b.stuff(cloth(COAT, { lift: dim })), cape = b.stuff(cloth(CLOAK, { seam: 1, lift: dim })), skin = b.stuff(cloth(ramp7('#1c1440', '#2a2154', '#40346a', '#5c4c80', '#80709c', '#a89cbc', '#d8d4e0'), { least: 1 })), shade = b.stuff({ ramp: ramp7('#120e2c', '#181336', '#1f1942', '#282050', '#322a5e', '#443c74', '#5c568c'), gain: 0.7, lift: -0.16, takes: 0 }), leather = b.stuff(cloth(CLOAK, { lift: dim })), scarf = b.stuff(cloth(ramp7('#100e2c', '#171539', '#201e4a', '#2b2a5e', '#383a72', '#4a4e88', '#6a72a8'), { edge: true, lift: 0.02 })), face = b.stuff(cloth(ramp7('#2a2250', '#3a3064', '#4e437a', '#63578c', '#786b9a', '#9488ae', '#b4a8c4'), { least: 1, lift: 0.02 })), gold = b.stuff(cloth(GOLD, { lift: -0.12 })), hose = b.stuff(cloth(CLOAK, { lift: -0.16, edge: true })), ink = b.stuff({ ramp: INK }), glint = b.stuff({ ramp: ramp7(...Array.from({ length: 7 }, () => '#e6ecf4')) }), hide = ramp7('#120a22', '#20122e', '#301b3a', '#412846', '#563854', '#7c5c74', '#c4b8cc'), boot = b.stuff(cloth(hide, { lift: -0.22, edge: true, paint: (_u, _v, k, q) => (q[0] > 18.6 && q[2] > 3 && q[2] < 6 ? 6 - k : 0) })), cuff = b.stuff(cloth(hide, { lift: -0.03, edge: true }));
+  // HE LEANS (lean.ts: what is behind him stands half a tile back): his back and shoulders on it, the heel of his right foot at its foot, the other foot a step out, its knee softly bent, both flat on
+  // the floor. Nothing of him goes through it.
+  const WALL = -25.6, br = p.br ?? 0, at = (z: number): number => -4.6 - z * 0.232, by = (x: number): number => Math.max(WALL, x);
+  M.boot('R', boot, [-22.4, -5.6, 0], -22, 11.5, 8, 3.9); M.boot('L', boot, [-2.6, 3.6, 0], 12, 12, 8, 3.9);
+  M.limb('legR', hose, [[[-12.6, -5.4, 17], 4.5], [[-10.6, -5.2, 24], 5], [[at(35), -4.4, 35], 6.3]]);
+  M.limb('legL', hose, [[[-5.6, 4, 17], 4.5], [[-6.2, 4.2, 23.5], 5.1], [[at(35) + 1, 4.2, 35], 6.3]]);
   // (each boot as broad down to its ankle as a leg is: ankle, calf, the shaft's top folded over)
   const shaft = (n: string, foot: V3, knee: V3): void => { const q = (z: number): V3 => lerp3(foot, knee, z / 20); M.limb(`shaft${n}`, boot, [[q(3), 4.1], [q(7), 4.2], [q(13), 5.2], [q(18), 5]], X, 8); M.limb(`fold${n}`, cuff, [[q(15.2), 5.5], [q(19.2), 5.8]], X, 8); };
-  shaft('R', [0.6, -5.4, 0], [-0.2, -5.2, 20]); shaft('L', [11.4, 4.2, 0], [7.8, 4.4, 20]);
+  shaft('R', [-21.2, -5.6, 0], [-11.8, -5.3, 20]); shaft('L', [-2.2, 3.7, 0], [-6, 4.1, 20]);
   // a long coat, belted; its skirts hang straight down from him, open over his knees
-  const S = (z: number, x: number, r: number, h: number, open: number): V3[] => Array.from({ length: 9 }, (_, j) => { const a = open + ((Math.PI * 2 - open * 2) * j) / 8; return [Math.cos(a) * r + x, Math.sin(a) * h, z + (z < 14 ? (j % 2) * 2 : 0)] as V3; });
-  b.loft('skirt', coat, [S(38, at(38), 7, 9, 0.12), S(27, at(29) - 1, 8.6, 11, 0.5), S(10, at(20) - 4, 9.4, 13.6, 0.85)], { open: true, back: shade, dk: (_i, j) => (j % 2 ? -0.1 : 0.04) });
+  const S = (z: number, x: number, r: number, h: number, open: number): V3[] => Array.from({ length: 9 }, (_, j) => { const a = open + ((Math.PI * 2 - open * 2) * j) / 8; return [by(Math.cos(a) * r + x), Math.sin(a) * h, z + (z < 14 ? (j % 2) * 2 : 0)] as V3; });
+  b.loft('skirt', coat, [S(38, at(38), 7, 9, 0.12), S(27, at(29) + 1, 8.6, 11, 0.5), S(10, at(20) + 0.5, 9.4, 13.6, 0.85)], { open: true, back: shade, dk: (_i, j) => (j % 2 ? -0.1 : 0.04) });
   M.tube('trunk', coat, [[[at(35), 0, 35], 7, 9], [[at(45) + br * 0.3, 0, 45 + br * 0.3], 7.8 + br * 0.4, 10.2], [[at(52), 0, 52 + br * 0.6], 6.6, 10.6], [[at(56), 0, 55.6], 4.4, 6.4]], 10, { turn: 18 });
   M.tube('belt', leather, [[[at(36), 0, 36], 7.8, 9.8], [[at(38.4), 0, 38.4], 7.8, 9.8]], 10, { cap: [false, false], turn: 18 }); b.block('buckle', gold, [at(37) + 8, 0, 37.2], [0.5, 0, 0], [0, 1.8, 0], [0, 0, 1.6]);
   // the cloak off his shoulders, down behind him to the floor
-  const K = (z: number, x: number, r: number, h: number): V3[] => Array.from({ length: 8 }, (_, j) => { const a = 1.15 + ((Math.PI * 2 - 2.3) * j) / 7; return [Math.cos(a) * r + x, Math.sin(a) * h, z] as V3; });
+  const K = (z: number, x: number, r: number, h: number): V3[] => Array.from({ length: 8 }, (_, j) => { const a = 1.15 + ((Math.PI * 2 - 2.3) * j) / 7; return [by(Math.cos(a) * r + x), Math.sin(a) * h, z] as V3; });
   b.loft('cloak', cape, [K(56, at(56), 6.4, 9), K(50, at(50) - 0.5, 9, 12.8), K(34, at(38), 9.6, 13.4), K(14, at(26), 10.4, 14), K(2, at(20) - 1, 11, 14.4)], { open: true, back: shade, dk: (_i, j) => (j % 2 ? -0.1 : 0.05) });
   // his arms folded, one hand tucked away, the other on his sleeve
   const c = at(46) + br * 0.5, arm = (n: string, s: V3, e: V3, h: V3, r: number): void => { M.limb(`up${n}`, coat, [[s, r], [lerp3(s, e, 0.6), r], [e, r - 0.2]]); M.limb(`fore${n}`, coat, [[e, r - 0.2], [lerp3(e, h, 0.5), r - 0.4], [h, r - 1.2]], [0, 0, 1]); M.limb(`brace${n}`, leather, [[lerp3(e, h, 0.42), r + 0.1], [lerp3(e, h, 0.86), r - 0.5]], [0, 0, 1]); };
@@ -274,7 +283,7 @@ function stranger(M: Man, p: Pose): void {
   M.hand('L', skin, [c + 11.6, -6.8, 45], [0, -1, 0.05], [1, 0, 0.35], 0.55, 1, 1.05);
   // the hood over his eyes; under it a strip of skin in the moon: his brow, the bridge of his nose, a cheekbone
   M.limb('neck', shade, [[[at(55), 0, 54], 3.8], [[at(59) + 1.6, 0, 59], 3.6]]);
-  const P = M.head(shade, [at(63) + 4 + (p.nod ?? 0) * 0.05, 0, 62 + br * 0.5 - (p.nod ?? 0) * 0.05], (p.yaw ?? -14), 0.96, -0.2 - (p.nod ?? 0) / 57);
+  const P = M.head(shade, [at(63) + 5 + (p.nod ?? 0) * 0.05, 0, 62 + br * 0.5 - (p.nod ?? 0) * 0.05], (p.yaw ?? -14), 0.96, -0.2 - (p.nod ?? 0) / 57);
   // (the hood is cloth: a crease over his brow, a heavy fold down its side, its end on his back)
   M.limb('crease', cape, [[P(3.4, -7.4, -8), 1.1], [P(6.2, -6.8, 0), 1.2], [P(8, -3, 5), 1.2], [P(8.4, 0, 6), 1.2], [P(8, 3, 5), 1.2], [P(6.2, 6.8, 0), 1.2], [P(3.4, 7.6, -8), 1.3]], [0, 0, 1], 4);
   M.limb('hang', cape, [[P(-6, 2, 1), 4], [P(-10, 2.6, -6), 3.4], [P(-11, 3, -13), 1.8]], Y, 6);
@@ -286,7 +295,8 @@ function stranger(M: Man, p: Pose): void {
   b.loft('scarf', scarf, [W(-2.9, 7.2, 6.3, -0.2), W(-4, 8, 6.9, -0.6), W(-6.4, 7.4, 6.9, -1), W(-9.6, 8.6, 8.2, -1.8), W(-12.6, 7.6, 7.6, -1.4)], { cap: [false, false] });
   for (const [n, z, r, q] of [['A', -5.2, 0.9, 1.5], ['B', -8.2, 1.2, -1.2], ['C', -11.2, 1.4, 0.8]] as const) M.limb(`wind${n}`, scarf, [-108, -66, -24, 18, 60, 104].map((d) => { const t = (d * Math.PI) / 180; return [P(Math.cos(t) * 8.3 + 0.4, Math.sin(t) * 7.5, z - Math.cos(t) * 1 + (d / 104) * q), r, r * 0.8]; }), [0, 0, 1], 5);
   M.limb('scarfend', scarf, [[P(6.6, -4.6, -7), 2.6, 1.8], [P(9.6, -5.6, -11), 3, 1.8], [[at(48) + 11, -7, 48.5], 3.1, 1.5], [[at(46) + 10.6, -7.6, 45], 2.8, 1.1]], Y, 6);
-  if (!p.shut) for (const s of [-1, 1]) for (const e of [0, 1.1]) { const y = s * (1.9 + e) + (p.eyes ?? 0) * 0.9; b.dot(P(6.5 - (y / 5.4) ** 2 * 1.8, y, s < 0 ? -1.2 : -0.5), ink, 1, 'cheeks', 0, 0, 20); }
+  // (in that shade only his eyes catch any light: a dark hollow each, one bright dot in it)
+  if (!p.shut) for (const s of [-1, 1]) for (const e of [1.1, 0]) { const y = s * (1.9 + e) + (p.eyes ?? 0) * 0.9; b.dot(P(6.5 - (y / 5.4) ** 2 * 1.8, y, s < 0 ? -1.2 : -0.5), e ? ink : glint, 1, 'cheeks', 0, 0, 20); }
   const H = (x: number, z: number, y: number, hi: number, lo: number): V3[] => [-148, -108, -70, -34, 0, 34, 70, 108, 148].map((d) => { const a = (d * Math.PI) / 180, k = Math.cos(a); return P(x + Math.max(0, k) * 1.8 - Math.max(0, -k) * 2.4, Math.sin(a) * y, z + (k > 0 ? k * hi : k * lo)); });
   b.loft('hood', shade, [H(4.6, -1.4, 5.8, 5.2, 9), H(6, -1.2, 7.6, 7, 11.4), H(0.8, -0.4, 8.6, 9, 11.4), H(-4.6, -1, 7.8, 7.8, 10), H(-8, -3.6, 4, 4, 5)], { open: true, back: cape });
 }
@@ -294,7 +304,7 @@ type Maker = (M: Man, p: Pose, cold: boolean) => void;
 const MADE: Record<Folk, Maker> = { armourer, mystic, wordsmith, stranger };
 /** One of them in a pose, drawn; `cold`: the wordsmith while his ring is dark. `still`: a pose he has hardly left, whose light he keeps. */
 export function drawFolk(who: Folk, p: Pose = {}, cold = false, still?: Pose): Drawn7 {
-  const { w, h, ax, ay } = FOLK_CANVAS, M = new Man(), { spin, from } = HOW[who];
+  const { w, h, ax, ay } = FOLK_CANVAS, M = new Man(), { spin } = HOW[who], from = litAt[who] ?? HOW[who].from;
   MADE[who](M, p, cold);
   let S: Man | undefined;
   if (still) MADE[who]((S = new Man()), { ...still, spin: p.spin }, cold);

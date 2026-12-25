@@ -37,7 +37,7 @@ static func info() -> Dictionary:
 
 ## One just made (monster.gd setup), or one whose look has changed (the guard's weapon thrown, the knight's banner planted): the new pictures.
 static func dress(m) -> void:
-	if m.art == null or m.mgr == null or m.art.has_meta("guards") or not str(m.kind) in KINDS or not WHO.has(str(m.art.name)):
+	if m.art == null or m.mgr == null or m.art.has_meta("guards") or not str(m.kind) in KINDS or preload("res://scripts/hold_list.gd").held(str(m.kind)) or not WHO.has(str(m.art.name)):
 		return
 	var key: String = "guard_" + str(WHO[str(m.art.name)])
 	if not m.mgr._figures.has(key):
@@ -164,6 +164,8 @@ static func _eight(f: Vector2) -> int:
 
 ## Among the figures. True: this was one of theirs, and is drawn.
 static func stands(P, p: Dictionary) -> bool:
+	if preload("res://scripts/hold_list.gd").held(str(p["a1"]).get_slice(":", 0)):
+		return false
 	var t: float = p["t"]
 	var at := Vector2(p["x"], p["y"])
 	match str(p["a1"]):
@@ -259,6 +261,8 @@ static func stands(P, p: Dictionary) -> bool:
 
 ## On the floor, under the figures.
 static func draw(P, p: Dictionary) -> bool:
+	if preload("res://scripts/hold_list.gd").held(str(p["a1"]).get_slice(":", 0)):
+		return false
 	var t: float = p["t"]
 	var at := Vector2(p["x"], p["y"])
 	match str(p["a1"]):
@@ -404,6 +408,8 @@ static func _blot(P, at: Vector2, r: float, c: Color, salt: int) -> void:
 
 ## Over what stands.
 static func air(_P, c: CanvasItem, p: Dictionary) -> bool:
+	if preload("res://scripts/hold_list.gd").held(str(p["a1"]).get_slice(":", 0)):
+		return false
 	match str(p["a1"]):
 		"qguard:x", "qguard:fan":
 			# (the blades' own sheets are in the figure's pictures; the splinters stand among the figures)

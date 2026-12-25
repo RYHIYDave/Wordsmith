@@ -24,7 +24,7 @@ func begin() -> void:
 
 
 ## `tips` its places on the screen, the oldest first; `mid` what it goes round: the sheet lies `into` dots inside each place and `out` dots outside it; `ages` 0 the weapon itself, 1 gone.
-func lay(tips: PackedVector2Array, ages: PackedFloat32Array, mid: Vector2, into: float, out: float, colours := "cyan") -> void:
+func lay(tips: PackedVector2Array, ages: PackedFloat32Array, mid: Vector2, into: float, out: float, colours := "cyan", thin := 0.35) -> void:
 	if tips.size() < 2:
 		return
 	var row := (Swipe.row_named(colours) + 0.5) / Swipe.ROWS
@@ -44,8 +44,8 @@ func lay(tips: PackedVector2Array, ages: PackedFloat32Array, mid: Vector2, into:
 		last = n
 		var age := clampf(ages[i], 0.0, 1.0)
 		# (thin where it began, broad behind the iron, and rounded off at it: no square end)
-		var front := clampf((full - went) / minf(NOSE, full * 0.4), 0.0, 1.0)
-		var broad := lerpf(1.0, 0.35, age) * lerpf(0.12, 1.0, sqrt(front * (2.0 - front)))
+		var front := clampf((full - went) / minf(NOSE if thin > 0.0 else 12.0, full * 0.4), 0.0, 1.0)
+		var broad := lerpf(1.0, thin, age) * lerpf(0.12, 1.0, sqrt(front * (2.0 - front)))
 		var x := went / Swipe.LONG
 		_p.append_array([tips[i] - n * into * broad, tips[i] + n * out * broad])
 		_u.append_array([Vector2(x, 0.0), Vector2(x, 1.0)])

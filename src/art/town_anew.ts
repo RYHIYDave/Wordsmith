@@ -7,6 +7,10 @@
 import * as A from './solid/world';
 import type { Layout, Opening, RGB, Skin, Stuff } from './solid/world';
 import { box, h2, noise, oct } from './solid/shapes';
+import { leanDark, leanFloor } from './lean';
+import { WARM, yardAt } from './town_grounds';
+import { closeWalls } from './solid/corners';
+import type { Tiles } from './solid/corners';
 import type { F3 } from './solid/shapes';
 import { gate } from './solid/openings';
 import { CANVAS, EMBER, FIRES, FLAG, HIDDEN, IRON, KERB as UP, LEAF, PURPLE, SLEEPERS, SNOW, STONE, TEAL, WOOD, bedroll, cage, caravan, fallen, flame, gateBar, gateLeaves, hatch, horse, hotIron, setSmith, take, thing, washing } from './town_things';
@@ -26,11 +30,11 @@ STUFFS[PURPLE] = { warm: true, tones: [[24, 12, 44], [38, 19, 66], [55, 28, 88],
 STUFFS[SNOW] = { tones: [[20, 21, 52], [26, 29, 66], [34, 40, 84], [46, 56, 106], [64, 80, 134], [94, 116, 168], [136, 162, 202], [188, 210, 230], [238, 248, 252]] };
 STUFFS[EMBER] = { tones: [[52, 16, 36], [92, 28, 38], [142, 44, 38], [194, 70, 38], [232, 108, 44], [250, 154, 60], [255, 198, 96], [255, 230, 150], [255, 250, 222]] };
 STUFFS[LEAF] = { tones: [[14, 24, 44], [18, 38, 54], [26, 56, 60], [38, 76, 62], [58, 100, 66], [90, 130, 76], [130, 160, 100], [178, 196, 140], [222, 230, 192]] };
-const TORCH: RGB[] = [[40, 18, 40], [68, 28, 44], [102, 42, 44], [140, 62, 46], [178, 90, 52], [212, 124, 64], [236, 164, 88], [250, 204, 128], [255, 238, 184]];
-const CYAN: RGB[] = [[10, 24, 56], [12, 42, 80], [14, 64, 104], [18, 92, 130], [24, 126, 158], [40, 168, 190], [90, 212, 222], [168, 242, 240], [234, 255, 252]];
+export const TORCH: RGB[] = [[40, 18, 40], [68, 28, 44], [102, 42, 44], [140, 62, 46], [178, 90, 52], [212, 124, 64], [236, 164, 88], [250, 204, 128], [255, 238, 184]];
+export const CYAN: RGB[] = [[10, 24, 56], [12, 42, 80], [14, 64, 104], [18, 92, 130], [24, 126, 158], [40, 168, 190], [90, 212, 222], [168, 242, 240], [234, 255, 252]];
 
 /** The morning, after the ride up from floor 5: the dark lifts and warms, what was moonlight is a low sun on the snow. */
-function day(c: RGB, i: number, m: number): RGB {
+export function day(c: RGB, i: number, m: number): RGB {
   if (m === EMBER || m === TEAL && i > 5) return c;
   const g = c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2, sun = mn(1, mx(0, (i - 4) / 2)), k = m === STONE || m === FLAG || m === SNOW ? 1 : 0.55;
   // (snow: blue in the shade, hardly gold in the sun)
@@ -52,6 +56,17 @@ const BAYS = [
   { i0: 16, i1: 18, j0: 3, j1: 6, cell: false }, // the smith's own wagon, its tail to him
 ];
 const bay = (i: number, j: number): boolean => BAYS.some((b) => i >= b.i0 && i < b.i1 && j >= b.j0 && j < b.j1);
+/** The gate's way out: no wall may close it. */
+const outWay = (i: number, j: number): boolean => i >= 13 && i < 15 && j < 5;
+/** The walls round the bays, whole (solid/corners.ts). */
+export function hallWalls(L: Tiles): void {
+  const as = L.tiles.slice();
+  for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) if (bay(i, j)) L.tiles[j * L.w + i] = 1;
+  closeWalls(L, 3, outWay);
+  for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) if (bay(i, j) && as[j * L.w + i] !== 1) L.tiles[j * L.w + i] = 2;
+}
+/** How high a wall stands: what is behind the hall's far sides whole, with a pier where it comes down to the near ones. */
+const highAt = (i: number, j: number): number => (i <= 2 || j <= 2 || (i < HALL.x1 && j < HALL.y1) || (i === HALL.x1 && j < 6) || (j === HALL.y1 && i < 3) ? TALL : LOW);
 /** The ring: its middle, its two circles cut in the floor. */
 const RING = { x: 9.5, y: 14.5, r0: 1.92, r1: 2.62 };
 const WINDOW = { p: 6, c: 8.6, r: 0.9, z0: 1.06, z1: 2.55 };
@@ -68,7 +83,7 @@ export function sign(n: number, u: number, v: number, w = 0.09): boolean {
 }
 const tone = (s: number): number => (s < 0.0625 ? -0.6 : s > 0.9375 ? 0.6 : (s - 0.5) * 0.3);
 /** THE PAVING: rows a tile deep, one in three of them two rows of half; stones of a tile and of half a tile, every joint a T. */
-function paving(x: number, y: number): [number, number] {
+export function paving(x: number, y: number): [number, number] {
   const j = Math.floor(y), two = h2(j, 7, 3) < 0.36, half = two && y - j >= 0.5 ? 1 : 0, y0 = j + half * 0.5, h = two ? 0.5 : 1, o = h2(j, half, 5) < 0.5 ? 0.25 : 0.75;
   const c = Math.floor(x + o), cut = h2(c, j * 2 + half, 6) < 0.42 ? 0.5 : 0, fx0 = x + o - c, part = cut && fx0 >= 0.5 ? 1 : 0, w = cut ? 0.5 : 1, fx = fx0 - part * 0.5, fy = y - y0;
   S.cx = c - o + part * 0.5 + w / 2; S.cy = y0 + h / 2; // (a lamp's pool goes stone by stone)
@@ -77,7 +92,7 @@ function paving(x: number, y: number): [number, number] {
   return [tone(s) + (noise(x * 0.4, y * 0.4, 2) - 0.5) * 0.5 + (fy > h - chip - 0.03 || fx < chip + 0.03 ? 0.3 : 0) + (fy < chip + 0.03 || w - fx < chip + 0.03 ? 0.35 : 0), 0];
 }
 /** Straw: short stalks, some along, some across. */
-const straw = (x: number, y: number): number => (h2(Math.floor(x * 2), Math.floor(y * 2), 32) < 0.5 ? h2(Math.floor(x * 5.5), Math.floor(y * 22), 31) : h2(Math.floor(x * 22), Math.floor(y * 5.5), 33));
+export const straw = (x: number, y: number): number => (h2(Math.floor(x * 2), Math.floor(y * 2), 32) < 0.5 ? h2(Math.floor(x * 5.5), Math.floor(y * 22), 31) : h2(Math.floor(x * 22), Math.floor(y * 5.5), 33));
 function floorSkin(px: number, py: number): void {
   const [v, joint] = paving(px, py), dx = px - RING.x, dy = py - RING.y, q = Math.hypot(dx, dy);
   S.m = FLAG; S.v = v;
@@ -99,6 +114,7 @@ function floorSkin(px: number, py: number): void {
   // (snow blown in under the gate and through the window, melting)
   const sn = Math.hypot((px - 14.5) / 1.7, (py - 6) / 0.42) + (noise(px * 3, py * 5, 41) - 0.5) * 0.7;
   if (sn < 0.8) (S.m = SNOW), (S.v = 1.7);
+  S.v += leanFloor(px - 6, py - 7.5); // (the stranger's feet, at the wall's: lean.ts)
 }
 /** DRESSED STONE: courses eleven dots high, blocks of half a tile to a tile. */
 export function course(u: number, z: number, left: boolean): number {
@@ -106,7 +122,7 @@ export function course(u: number, z: number, left: boolean): number {
   const fu = (q - b) * len, fv = z - c * ch, j = 0.02 + 0.04 * mx(0, noise(u * 3, z * 3, 14) - 0.66) * 3, v = tone(h2(b, c, 13));
   return v + (mn(fu, len - fu, fv, ch - fv) < j ? -1.0 : ch - fv < j + 0.03 ? 0.55 : fv < j + 0.02 ? -0.3 : (left ? fu : len - fu) < j + 0.03 ? 0.35 : 0);
 }
-function stoneSkin(px: number, py: number, pz: number, u: number, _nx: number, ny: number, nz: number, what: number): void {
+export function stoneSkin(px: number, py: number, pz: number, u: number, _nx: number, ny: number, nz: number, what: number): void {
   if (nz > 0.6) {
     // (heads of walls: under snow where they are out in the night; the bays' own floor: worn boards of stone, straw)
     if (what === 2 && (pz > 2.9 || px > HALL.x1 || py > HALL.y1)) { S.m = SNOW; const n = noise(px * 1.4, py * 1.4, 22); S.v = -1.15 + (n > 0.72 ? 1.1 : n < 0.24 ? -0.9 : 0); return; }
@@ -117,12 +133,13 @@ function stoneSkin(px: number, py: number, pz: number, u: number, _nx: number, n
   if (Number.isNaN(u)) { S.v = (noise(px * 3 + pz * 2, py * 3 - pz * 2, 19) - 0.5) * 0.5; return; }
   S.v = course(what === 3 ? px + py : u, pz, ny > 0.5);
   if (what !== 2) return;
+  if (px < 6.1 && py < 9) S.v += leanDark(py - 7.5, pz);
   // (soot over the braziers and the forge; damp in the corner)
   const damp = noise(u * 2.6, 3.3, 16) * 0.75 + noise(u * 8, pz * 0.4, 17) * 0.25;
   if (damp > 0.68) S.v -= 0.5;
   if (pz < 0) { const k = noise(px * 1.3 + py * 1.3, pz * 2, 23); if (k > 0.8) (S.m = SNOW), (S.v = 0.5); }
 }
-const SKIN: Skin = {
+export const SKIN: Skin = {
   water: SNOW, mist: MIST, worked: [STONE, FLAG], crisp: true, fineRim: true, oneGlow: true, pool: [[2.7, 3.4], [1.9, 2.5], [1.1, 1.6], [0.42, 0.6]], floor: (x, y) => floorSkin(x, y), stone: stoneSkin, kerb: true, footLies: true,
   other: (m, x, y, z, nz) => {
     if (m === WOOD) S.v = (noise((x - y) * 13 + noise(z * 2, x, 27) * 2, z * 2.4 + (x + y) * 2, 23) - 0.5) * 1.1;
@@ -130,8 +147,8 @@ const SKIN: Skin = {
     else if (m === LEAF) S.v = nz > 0.5 ? 0.8 : (h2(Math.floor(x * 22), Math.floor(y * 22 + z * 22), 5) - 0.4) * 1.6;
     else if (m === SNOW) S.v = 0.5;
   },
-  // (out there it is lost in the snow's own dark, in flat bands)
-  foot: (_k, x, y, z, nx) => { const e = z + 2.1 + 0.55 * noise((x - y) * 0.7, 3, 6); return e > 0 ? 9 : e > -0.35 ? (nx > 0.5 ? 5 : 3) : e > -1.1 ? 3 : -1; },
+  // (its walls stand in the yard's snow: town_grounds.ts knows how high it lies)
+  foot: (_k, x, y, z) => (z < yardAt(x, y) ? -1 : 9),
   air: (_x, y) => y > 6,
   ripple: () => 0,
 };
@@ -143,7 +160,7 @@ const lancets: (u: number, z: number) => boolean = (u, z) => {
 /** THE MOON: outside everywhere; within by the one window. */
 function moon(): Opening {
   const g = gate('y', WINDOW.p, WINDOW.c - WINDOW.r, WINDOW.c + WINDOW.r, WINDOW.z0, WINDOW.z1, lancets);
-  const out = (x: number, y: number, z: number): boolean => y < 4.98 || x > HALL.x1 + 0.02 || y > HALL.y1 + 0.02 || z > 2.95 || ((x > HALL.x1 - 0.02 || y > HALL.y1 - 0.02) && z < 0);
+  const out = (x: number, y: number, z: number): boolean => (y < 4.98 && !(z < 2.95 && bay(Math.floor(x), Math.floor(y)))) || x > HALL.x1 + 0.02 || y > HALL.y1 + 0.02 || z > 2.95 || ((x > HALL.x1 - 0.02 || y > HALL.y1 - 0.02) && z < 0);
   return { x0: 0, y0: 0, x1: A.W, y1: A.H, f: () => true, hull: () => false, to: (x, y, z) => (out(x, y, z) ? 30 : g.f(x + A.AX * z, y + A.AY * z) ? g.to!(x, y, z) : -1) };
 }
 
@@ -161,8 +178,9 @@ function mouths(): void {
     put((u, w, z) => mx(g(u, z), ab(w - 0.13) - 0.025, ab(u - s - (d * W) / 2) - W / 2 - 0.02, ab(z - 1.0) - 0.88), IRON, mn(s, s + d * W) - 0.03, 0.08, 0.1, mx(s, s + d * W) + 0.03, 0.18, 1.9);
   }
 }
+/** (`from`: its steps are the place laid with this and one more, and so on) */
 /** (`shadows`: what differs from step to step is the shadow of something that stands) */
-export type Mover = { again?: number[]; shadows?: boolean; kind: string; i: number; x: number; y: number; steps: (Step[] | null)[]; well?: Parameters<typeof A.withWell>[0] };
+export type Mover = { again?: number[]; shadows?: boolean; from?: number; kind: string; i: number; x: number; y: number; steps: (Step[] | null)[]; well?: Parameters<typeof A.withWell>[0] };
 export type Laid = { movers: Mover[]; more: Record<string, unknown>; stair: NonNullable<Parameters<typeof A.withWell>[0]> };
 /** The town whole: stood, lit and sealed. */
 /** (`step`: the smith's shadow, `smithShade`: the wall behind him is laid anew for each) */
@@ -177,9 +195,9 @@ export function layTown(layout: Layout, step = 0): Laid {
     const c = j * L.w + i;
     if (j === 5 && i >= 13 && i < 16) L.tiles[c] = 2;
     if (bay(i, j)) L.tiles[c] = 2;
-    else if (!L.tiles[c] && (bay(i + 1, j) || bay(i, j + 1) || bay(i + 1, j + 1) || bay(i - 1, j) || bay(i, j - 1))) L.tiles[c] = 2;
   }
-  A.begin(L, SKIN, LOW, undefined, (_k, i, j) => (i >= HALL.x1 || j >= HALL.y1 ? [LOW, true] : bay(i, j) ? [KERB, true] : [TALL, true]));
+  hallWalls(L);
+  A.begin(L, SKIN, LOW, undefined, (_k, i, j) => (bay(i, j) ? [KERB, true] : [highAt(i, j), true]));
   mouths();
   // THE WINDOW: two lancets, their frame of stone
   A.carve((x, y, z) => mx(ab(ab(x - WINDOW.c) - 0.47) - 0.36 + (z > WINDOW.z1 - 0.5 ? (z - WINDOW.z1 + 0.5) * 0.7 : 0), WINDOW.z0 - z, z - WINDOW.z1, ab(y - 5.5) - 0.8), [WINDOW.c - 0.95, 4.6, 0, WINDOW.c + 0.95, 6.3, 3]);
@@ -192,6 +210,8 @@ export function layTown(layout: Layout, step = 0): Laid {
   A.open({ ...g, f: () => false, hull: g.f, to: undefined });
   for (const p of layout.props) thing(p.kind, p.x, p.y);
   caravan();
+  // (the fire out in the lower ward, at its brazier: town_grounds.ts)
+  FIRES.push({ x: WARM.x, y: WARM.y, z: WARM.z, r: 0.17, h: 0.5, d: 0, lies: false });
   // THE RING'S LIGHT, round it, and out of the slab
   const M = 28;
   for (let q = 0; q < M; q++) { const a = (q / M) * 6.2832, b = ((q + 1) / M) * 6.2832; A.vein({ ax: RING.x + Math.cos(a) * 2.3, ay: RING.y + Math.sin(a) * 2.3, bx: RING.x + Math.cos(b) * 2.3, by: RING.y + Math.sin(b) * 2.3, wa: 0.05, wb: 0.05, r: 1.5, k: 0.62, z: 0.05 }); }
@@ -217,7 +237,7 @@ export function layTown(layout: Layout, step = 0): Laid {
   // (what moves throws its shadow from here, once: the horse; the cage does not)
   for (const q of take(() => horse(5.42, 17.3, UP))) A.add({ ...q, ghost: true });
   A.seal();
-  return { movers, more: { rows: A.rowsNow(), lift: LIFT, hidden: HIDDEN }, stair };
+  return { movers, more: { rows: A.rowsNow(), lift: LIFT, hidden: HIDDEN, outWays: [[13, 0, 16, 6]], lowWall: KERB, cuts: [[WINDOW.c - 1, 5.9, 0, WINDOW.c + 1, 6.1, 3], [13, 5.9, 0, 16, 6.1, 3]] }, stair };
 }
 const box3 = (cx: number, cy: number, cz: number, rx: number, ry: number, rz: number): F3 => (x, y, z) => box(x, y, z, cx, cy, cz, rx, ry, rz);
 void oct;

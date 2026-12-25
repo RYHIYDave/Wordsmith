@@ -70,6 +70,7 @@ const BakedFigure := preload("res://scripts/baked_figure.gd")
 ## NEAR_FETCH asks for them well before)
 const NEAR_SHOW := 30.0
 const MM := preload("res://scripts/monster_moves.gd")
+const GolemHurl := preload("res://scripts/act1/golem_hurl.gd")
 const Words := preload("res://scripts/words.gd")
 const ClassWords := preload("res://scripts/class_words.gd")
 const ReapRules := preload("res://scripts/meldsreap_rules.gd")
@@ -615,6 +616,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	if BOSS_AI.has(kind):
 		if kind == "headsman" and HeadsmanFight.on():
 			h2 = HeadsmanFight.new()
+		elif kind == "unfinished" and load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT:
+			# (THE UNFINISHED'S NEW FIGHT, off: act1/unfinished_fight.gd)
+			h2 = load("res://scripts/act1/unfinished_fight.gd").new()
 		elif kind == "chained" and ChainAnew.CHAINED_FIGHT:
 			# (THE CHAINED ONE'S NEW FIGHT, off: chained_fight.gd)
 			h2 = load("res://scripts/chained_fight.gd").new()
@@ -692,6 +696,7 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		MountainTwo.dress(self)
 	if Dead2.DEAD_ANEW:
 		Dead2.dress(self)
+		GolemHurl.given(self)
 
 
 ## Called up out of the ground (the Warden's dead): `secs` till it is out, its pictures `list` (the breach's: its golem's "heapRise",
@@ -815,6 +820,7 @@ func step(dt: float, hero) -> void:
 		mgr.main._foe.tick(self, real, world.distance_to(hero.world))
 	_anim_t += dt
 	_flash = maxf(0.0, _flash - real)
+	trod = maxf(0.0, trod - real)
 	_bar = maxf(0.0, _bar - dt)
 	_said_t = maxf(0.0, _said_t - dt)
 	_not_yet = maxf(0.0, _not_yet - dt)
@@ -972,10 +978,12 @@ func step(dt: float, hero) -> void:
 				_turn_to(to, dist)
 		"windup":
 			var doing: String = _moves[_move]["id"] if _move >= 0 else ""
-			if doing != "pierce" and not doing in ["charge", "lockdown", "rampage", "frenzy", "throw", "censer", "bash"]:
+			if doing != "pierce" and not doing in ["charge", "lockdown", "rampage", "frenzy", "throw", "hurl", "censer", "bash"]:
 				_turn_to(to, dist)
 			# (chilled, it winds up slower, by two fifths of the chill: game.ts updateMonsters; CHILL_FEET_ONLY, not at all)
 			_t -= dt * wind_chill()
+			if doing == "hurl":
+				GolemHurl.winding(self, hero, float(_moves[_move]["windup"]) - _t - dt * wind_chill(), float(_moves[_move]["windup"]) - _t)
 			# (the line a charge will run along fills as his wind-up runs out; the marksman's line of aim runs out as he draws)
 			if doing == "charge":
 				for p in mgr.perils.list:
@@ -1197,6 +1205,9 @@ func _land_move(mv: Dictionary, hero, dist: float) -> void:
 			if _blow(hero, dist, _far(), mv["dmg"]):
 				hero.knock((hero.world - world).normalized() if dist > 0.01 else face, MM.SPEAR["knock"])
 			_twice(hero, func() -> bool: return hero.world.distance_to(world) <= _far() + 0.45 + HERO_R, mv["dmg"])
+		"hurl":
+			# (the Ossuary Golem's skeleton, let go at its mark: act1/golem_hurl.gd)
+			GolemHurl.loose(self)
 		"throw":
 			# (its spear, from its hand, at where the hero stands; its hand is empty till it picks the spear up again)
 			var hand := world + face * MM.SPEAR["hand"]
@@ -3163,6 +3174,16 @@ var _cut_mat: Material = null
 
 ## THE FALLEN THROWN, AS THE PAGES SHOW IT (hero.gd hit_monster, painted_moves.gd ON): its picture alone flies `far` tiles along `way`, `high` dots up, turns over and comes down there. Where it lies by
 ## the rules is where it fell.
+## (somebody has just come down on its shoulders, seconds left of it: pressed down under his foot, seen only: heroes/gladiator.gd)
+const TROD := 0.16
+var trod := 0.0
+
+
+## How far it is pressed down, 0 to about a quarter of its height.
+func pressed() -> float:
+	return 0.26 * trod / TROD * (0.4 if boss else 1.0)
+
+
 var _flung := {}
 var _flung_off := Vector2.ZERO
 
@@ -3332,6 +3353,8 @@ func _show() -> void:
 		ChainAnew.dress(_sprite, art)
 	if kind == "fleshmancer" or FleshAnew.anew(art):
 		FleshAnew.dress(_sprite, art, _list)
+	if kind == "unfinished" and art.name == "unfinished_fight":
+		h2.dress(self, _sprite)
 	if kind == "headsman":
 		if art.name == HeadsmanFight.DRAWN:
 			h2.dress(self, _sprite)
@@ -3354,6 +3377,8 @@ func _show() -> void:
 		# (his own look-up taken off as he shows another figure: that one's)
 		Ink.dress(_sprite, _sprite.texture)
 	_sprite.scale = Vector2.ONE * float(f["scale"]) * look
+	if trod > 0.0:
+		_sprite.scale *= Vector2(1.0 + 0.5 * pressed(), 1.0 - pressed())
 	# (a body as big as the Moth's flashes fainter: render.ts, its kind's own Act1Fx.flash)
 	var fk: float = h2.flash_k(self) if h2 != null and h2.has_method("flash_k") else 1.0
 	var sided: bool = mgr != null and mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.fx != null and mgr.hero.fx.Kit.ON

@@ -591,8 +591,9 @@ func _ready() -> void:
 	stash = []
 	stash.resize(int(_tune["stashSize"]))
 	_attr = data["attr"]
-	sheet = load(DIR + "/icons.png")
-	for p in JSON.parse_string(FileAccess.get_file_as_string(DIR + "/icons.json")):
+	# (THE THINGS PAINTED ANEW, items_anew.gd, their switch on: their own sheet and its table)
+	sheet = load(preload("res://scripts/items_anew.gd").file(DIR + "/icons.png"))
+	for p in JSON.parse_string(FileAccess.get_file_as_string(preload("res://scripts/items_anew.gd").file(DIR + "/icons.json"))):
 		pics[p["key"]] = {"rect": Rect2(p["x"], p["y"], p["w"], p["h"]), "anchor": Vector2(p["ax"], p["ay"])}
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES, melds52.gd: their stones under the sheet's own, and their colours)
 	var anchor52: Vector2 = pics["word:power"]["anchor"]

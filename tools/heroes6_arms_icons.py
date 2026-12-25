@@ -91,8 +91,6 @@ def draw(k, t):
         p.d.polygon([(16, 13), (23, 14), (26, 18), (23, 24), (17, 26), (13, 21), (13, 16)], fill=RED[2])
         p.d.polygon([(16, 13), (22, 14), (17, 20), (13, 19), (13, 16)], fill=RED[3])
         p.poly([(18, 17), (22, 18), (22, 22), (18, 22)], M[4])
-    elif k == 4:
-        sword(p, (5, 29), (28, 3), t, 3.6)
     elif k == 5:
         sword(p, (4, 24), (22, 3), t, 2.4)
         sword(p, (11, 30), (29, 9), t, 2.4)
@@ -123,6 +121,9 @@ def draw(k, t):
 
 out = Image.new("RGBA", (24 * 33, 32))
 for k in range(8):
+    # (4: empty since the Gladiator's Arena Sword went; the others keep their places, a saved piece knows its picture by its number)
+    if k == 4:
+        continue
     for t in range(3):
         out.paste(draw(k, t), ((k * 3 + t) * 33, 0))
 out.save(OUT)

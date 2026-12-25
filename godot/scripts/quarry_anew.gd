@@ -103,12 +103,17 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var sh: Array = _open(dir + "shared.solid")
 	var L: Dictionary = sh[0]["light"]
 	beam = _numbers(dir + "shared.solid", sh[1], L["at"])
+	if load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT:
+		beam = _hall_sun()
+		beam_rows = _sun_rows(sh[0]["day" if by_day else "night"])
 	sways = Vector2i(int(sh[0]["sky_more"]["sways"][0]), int(sh[0]["sky_more"]["sways"][1]))
 	super(place, back, floor_layer)
 	var more: Dictionary = head["more"]
 	sky_at = Vector2(more["sight"][0], more["sight"][1])
 	sky_slides = Vector2(more["sight"][2], more["sight"][3])
 	_perch = Vector2(more["perch"][0], more["perch"][1])
+	if load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT:
+		_plain_field()
 	_seen = more["seen"]
 	# (he, in the far wall: over it, under everything else)
 	var own := _mat(NUMBERS_PLAIN)
@@ -290,6 +295,82 @@ func _draw_chips() -> void:
 
 
 ## HE HIMSELF, IN HIS HALL: out of the wall, his hole is there and the sun falls through it;
+## HIS NEW FIGHT'S SUN (act1/unfinished_fight.gd): it fills his hall, there from the first and the same to the last. The shade lies along the foot of the walls, and its edge is
+## the quarry's rim that throws it: its steps, two or three pines, a crane's arm. A picture a laying (tools/unfinished_sun.ts), laid by tiles from his perch.
+const HALL := Rect2i(-16, -14, 34, 41)
+## (what each of the hall's nine tones, baked in the shade, is in the sun: which of the same stone's own nine; and how far each number of the picture is from that)
+const TO_SUN := [4.0, 4.7, 5.55, 6.15, 6.8, 6.6, 7.0, 7.5, 8.0]
+const BEDS := [0.0, -0.55, 0.6, -1.5, -1.9]
+var _plain := false
+
+
+func _hall_sun() -> Image:
+	var img: Image = (load(HERE + "sun_" + laying + ".png") as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_R8)
+	return img
+
+
+static func _sun_rows(night: Array) -> Array:
+	var out: Array = []
+	for b in BEDS.size():
+		var row: Array = [night[0]]
+		for i in range(1, night.size()):
+			var n := (i - 1) - (i - 1) % 9
+			# (fire and skulls burn as they burn)
+			if n + 9 >= night.size() or n == 11 * 9 or n == 14 * 9:
+				row.append(night[i])
+				continue
+			var u := clampf(TO_SUN[(i - 1) % 9] + BEDS[b], 3.4, 8.0)
+			var k := mini(int(u), 7)
+			var c := Color8(night[1 + n + k][0], night[1 + n + k][1], night[1 + n + k][2]).lerp(Color8(night[2 + n + k][0], night[2 + n + k][1], night[2 + n + k][2]), u - k)
+			# (his own hard stone, grey rose, takes some of the honey of the rest; the shade's edge is warm)
+			if n == 18:
+				var d := Color8(night[1 + k][0], night[1 + k][1], night[1 + k][2]).lerp(Color8(night[2 + k][0], night[2 + k][1], night[2 + k][2]), u - k)
+				c = c.lerp(d, 0.7)
+			elif n == 16 * 9:
+				# (and the yellowest of it a little less so)
+				c = c.lerp(Color(c.r, c.g * 0.98, c.b * 1.1), 0.7)
+			if b == 4:
+				c = c.lerp(Color(0.72, 0.42, 0.42), 0.4)
+			row.append([c.r8, c.g8, c.b8])
+		out.append(row)
+	# (the stone at the end of his hole: day on it, and its courses)
+	for c in [[246, 222, 180], [222, 188, 148], [176, 138, 124]]:
+		var row: Array = night.duplicate()
+		row[1 + 18 + 8] = c
+		out.append(row)
+	return out
+
+
+func _plain_field() -> void:
+	_plain = true
+	beam_at = Vector4(floorf(_perch.x) + HALL.position.x, floorf(_perch.y) + HALL.position.y, HALL.size.x, HALL.size.y)
+	beam_in = 1.0
+
+
+## (his new fight, act1/unfinished_fight.gd: a giant is not in the sun or out of it by where one foot stands)
+## (he stands higher than the wall whose shade lies at his feet: the sun is on him from the breast up, as it is on the floor so far on along its way)
+const RISE := Vector2(2.9, 0.9)
+var _on_him := false
+func _light_at(w: Vector2) -> float:
+	if _boss == null or not is_instance_valid(_boss) or w != _boss.world or _boss.art == null or _boss.art.name != "unfinished_fight":
+		return super(w)
+	# (asleep in the wall he is in its shade, and home in his hole again)
+	if _boss.h2 != null and (_boss.h2.in_wall() or _boss.h2.home()):
+		return 0.0
+	var feet := 0.0
+	var high := 0.0
+	for q in [Vector2.ZERO, Vector2(1.3, 0), Vector2(-1.3, 0), Vector2(0, 1.3), Vector2(0, -1.3)]:
+		feet += super(w + q) / 5.0
+		high += super(w + q + RISE) / 5.0
+	var k := maxf(feet, high)
+	# (one or the other, as his own colours are: half of both is mud)
+	_on_him = k > (0.4 if _on_him else 0.6)
+	return 1.0 if _on_him else 0.0
+
+
 func _step_boss(dt: float) -> void:
 	if _boss == null or not is_instance_valid(_boss):
 		_boss = null
@@ -300,10 +381,10 @@ func _step_boss(dt: float) -> void:
 					break
 	if _boss == null:
 		return
-	var free: bool = _boss.h2 != null and int(_boss.h2.a1.get("form", 0)) == 1
+	var free: bool = _boss.h2 != null and (int(_boss.h2.a1.get("form", 0)) == 1 or _boss.h2.a1.get("hole", false))
 	if _out:
 		_since += dt
-		if _since >= AFTER and beam_at.z <= 0.0:
+		if _since >= AFTER and beam_at.z <= 0.0 and not _plain:
 			beam_at = Vector4(_perch.x - GIANT.x / 2.0, _perch.y + 0.4, GIANT.x, GIANT.y)
 			beam_in = 0.0
 		# (it falls in from the cliff's foot outward, in a third of a second)
@@ -320,7 +401,8 @@ func _step_boss(dt: float) -> void:
 		# (laid again for another try: whole again)
 		_out = false
 		_show("wall0", 0)
-		beam_at = Vector4.ZERO
+		if not _plain:
+			beam_at = Vector4.ZERO
 
 
 ## The waypoint's light let into its stone, cyan: two rings and eight marks; asleep a thread of it, awake breathing; a column of it as he warps.

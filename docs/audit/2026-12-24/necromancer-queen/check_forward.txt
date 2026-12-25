@@ -1,0 +1,16 @@
+tap1: the scythe in her gown (-0.7): pictures 3
+tap1: the scythe in her (-0.7): pictures 3
+tap2: the scythe in her gown (0.0): pictures 24 25
+tap1 lands: the point 72 before her, -9 degrees off her way, 26 up; she looks 0 off
+tap2 lands: the point 82 before her, -5 degrees off her way, 27 up; she looks 0 off
+tap3 lands: the point 85 before her, -1 degrees off her way, 21 up; she looks 0 off
+front: blade 25 across, 156 dots in all, 3.0 from her head and crown; gown to crown 91, gown to the top of her hair 74
+toward: blade 3 across, 78 dots in all, 1.0 from her head and crown; gown to crown 92, gown to the top of her hair 74
+frontL: blade 26 across, 161 dots in all, 15.5 from her head and crown; gown to crown 91, gown to the top of her hair 74
+sideL: blade 35 across, 213 dots in all, 27.5 from her head and crown; gown to crown 88, gown to the top of her hair 74
+backL: blade 24 across, 135 dots in all, 21.1 from her head and crown; gown to crown 85, gown to the top of her hair 73
+away: blade 3 across, 23 dots in all, 26.9 from her head and crown; gown to crown 84, gown to the top of her hair 73
+back: blade 24 across, 143 dots in all, 25.9 from her head and crown; gown to crown 85, gown to the top of her hair 73
+side: blade 35 across, 212 dots in all, 24.1 from her head and crown; gown to crown 88, gown to the top of her hair 74
+FORWARD RULE: 193 poses, 0 off
+QUEEN CHECK: 680 pictures, 4 faults

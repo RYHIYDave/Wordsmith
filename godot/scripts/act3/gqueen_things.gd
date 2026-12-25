@@ -110,7 +110,8 @@ class Pane extends Node2D:
 		him.visible = not truly and hero._sprite != null and hero._sprite.texture != null
 		if him.visible:
 			var S: Sprite2D = hero._sprite
-			him.texture = S.texture
+			# (a packed picture is places in a list: ink.gd)
+			preload("res://scripts/ink.gd").wear(him, S.texture)
 			him.region_enabled = S.region_enabled
 			him.region_rect = S.region_rect
 			him.offset = S.offset

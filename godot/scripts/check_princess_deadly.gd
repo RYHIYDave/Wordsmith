@@ -40,7 +40,7 @@ func _target(boss) -> Dictionary:
 	if _far > 0.0:
 		# (he keeps `_far` off: his reach made to end there)
 		return {"at": boss.world, "r": _far - 4.5, "real": true}
-	if str(h.cls) in ["warrior", "brawler"]:
+	if str(h.cls) in ["warrior", "brawler", "necromancer", "assassin", "gladiator", "cleric"]:
 		var best = null
 		var bd := INF
 		for s in boss.h2.birds():

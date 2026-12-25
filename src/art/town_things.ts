@@ -12,7 +12,7 @@ const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 type More = { tag?: number; d?: number; ry?: number; z0?: number; safe?: boolean; v?: F3; clear?: boolean; ghost?: boolean; lies?: boolean };
 /** A thing round (X, Y): its shape told from there (a to the lower right, b to the lower left, z up), its stuff, how far it reaches, how high. */
-const at = (X: number, Y: number) => (f: F3, m: number | F3, r: number, z1: number, o: More = {}): void => {
+export const at = (X: number, Y: number) => (f: F3, m: number | F3, r: number, z1: number, o: More = {}): void => {
   const ry = o.ry ?? r, T = (g: F3): F3 => (x, y, z) => g(x - X, y - Y, z);
   add({ f: T(f), m: typeof m === 'number' ? m : T(m), stand: !o.lies, d: X + Y + (o.d ?? 0), lampSafe: o.safe, clear: o.clear, ghost: o.ghost, tag: o.tag, v: o.v && T(o.v), box: [X - r, Y - ry, o.z0 ?? 0, X + r, Y + ry, z1] });
 };
@@ -23,11 +23,11 @@ const add = (o: Step): void => { if (into) into.push(o); else A.add(o); };
 export function take(f: () => void): Step[] { const was = into, mine: Step[] = (into = []); f(); into = was; return mine; }
 /** The ring's own fire: rows nobody else uses, so that Godot can put it out, and let it run round. */
 const rune = (tone: number): number => { S.m = STONE; S.row = 4; S.glow = tone; return 0; };
-const light = (m: number, tone: number): number => { S.m = m; S.glow = tone; return 0; };
+export const light = (m: number, tone: number): number => { S.m = m; S.glow = tone; return 0; };
 const seg = (u: number, v: number, a: number, b: number, c: number, d: number): number => { const x = c - a, y = d - b, t = mn(1, mx(0, ((u - a) * x + (v - b) * y) / (x * x + y * y))); return Math.hypot(u - a - x * t, v - b - y * t); };
 /** Every fire of the place: where its flame stands, how thick and high. Each burns through eight pictures (`flame`), at a pace of its own (godot). */
 export const FIRES: { x: number; y: number; z: number; r: number; h: number; d: number; lies: boolean }[] = [];
-const flames = (x: number, y: number, z: number, r: number, h: number, d = 0, lies = false): void => { FIRES.push({ x, y, z, r, h, d, lies }); };
+export const flames = (x: number, y: number, z: number, r: number, h: number, d = 0, lies = false): void => { FIRES.push({ x, y, z, r, h, d, lies }); };
 /** Fire, one picture of eight: torn tongues, white at the root, copper at the tips; now and then a rag of it goes up by itself. */
 export function flame(q0: (typeof FIRES)[number], n: number): void {
   const { x: X, y: Y, z, r, h, d } = q0, s = Math.round(X * 7 + Y * 13), a0 = (n / 8) * 6.2832;
@@ -42,7 +42,7 @@ export function flame(q0: (typeof FIRES)[number], n: number): void {
   }, EMBER, r * 1.9, z + h * 1.5, { z0: z, d, safe: true, clear: true, lies: q0.lies, v: (a, b, c) => { const t = (c - z) / h, e = Math.hypot(a, b) / r; return light(EMBER, mx(3, mn(8, 8.7 - t * 5 - e * 2.3))); } });
 }
 /** What burns: coals in a heap, some white. */
-const coals: F3 = (a, b) => light(EMBER, [2, 3, 5, 6, 4, 7][Math.floor(h2(Math.floor(a * 14), Math.floor(b * 14), 9) * 6)]);
+export const coals: F3 = (a, b) => light(EMBER, [2, 3, 5, 6, 4, 7][Math.floor(h2(Math.floor(a * 14), Math.floor(b * 14), 9) * 6)]);
 /** The pots nobody sees but through the tent as it lets him be seen behind it: they are of the floor's picture (a piece hidden by another is cut away). */
 export const HIDDEN: number[][] = [];
 function pot(X: number, Y: number, kind: number): void {
@@ -59,7 +59,7 @@ function pot(X: number, Y: number, kind: number): void {
     return q * 0.8;
   }, LEAF, 0.45, 0.85, { lies, d: 0.01, z0: h, v: (a, b, z) => (kind === 2 && z > h + 0.2 && h2(Math.floor(a * 16), Math.floor(b * 16), Math.floor(z * 16)) > 0.8 ? ((S.m = CANVAS), 1) : 0) });
 }
-function barrel(X: number, Y: number, k = 1, d = 0, z0 = 0): void {
+export function barrel(X: number, Y: number, k = 1, d = 0, z0 = 0): void {
   at(X, Y)((a, b, z) => mx(oct(a, b, (0.255 - ((z - z0) / k - 0.36) ** 2 * 0.36) * k), z - z0 - 0.72 * k, z0 - z) * 0.9, (_a, _b, z) => (ab(ab((z - z0) / k - 0.36) - 0.22) < 0.04 ? IRON : WOOD), 0.3 * k, z0 + 0.74 * k, { d, z0 });
 }
 /** Who stands there, for his shadow alone. */
@@ -92,18 +92,20 @@ function tent(X: number, Y: number): void {
   A.lamp(X - 0.95, Y + 0.12, 1.5, 4.4, 1.15, { fall: 2.6, dark: true });
 }
 /** His table: purple to the floor, a gold hem; what he sells on it. */
-function table(X: number, Y: number): void {
-  const put = at(X, Y), H = 0.66;
-  put((a, b, z) => mn(mx(ab(a) - 1.26, ab(b) - 0.34 + 0.012 * Math.sin(a * 21), z - H), mx(ab(a) - 1.3, ab(b) - 0.38, ab(z - H) - 0.025)), PURPLE, 1.34, H + 0.04, { ry: 0.42, v: (a, b, z) => (z < 0.1 && z > 0.05 ? ((S.m = EMBER), -0.2) : z > H - 0.03 ? 0.5 : ab(z - H + 0.09) < 0.02 ? ((S.m = EMBER), 0) : (ab(b) > 0.3 ? Math.sin(a * 21) : Math.sin(b * 21)) * 0.45) });
+/** (`half`: how far it reaches to each side) */
+export function table(X: number, Y: number, half = 1.26): void {
+  // (as high as the mystic's hand that rests on it, and as near)
+  const put = at(X, Y - 0.18), H = 0.755, k = half / 1.26, short = k < 0.8;
+  put((a, b, z) => mn(mx(ab(a) - half, ab(b) - 0.34 + 0.012 * Math.sin(a * 21), z - H), mx(ab(a) - half - 0.04, ab(b) - 0.38, ab(z - H) - 0.025)), PURPLE, 1.34, H + 0.04, { ry: 0.42, v: (a, b, z) => (z < 0.1 && z > 0.05 ? ((S.m = EMBER), -0.2) : z > H - 0.03 ? 0.5 : ab(z - H + 0.09) < 0.02 ? ((S.m = EMBER), 0) : (ab(b) > 0.3 ? Math.sin(a * 21) : Math.sin(b * 21)) * 0.45) });
   const ware = (f: F3, m: number | F3, z1: number, v?: F3): void => put(f, m, 1.3, z1, { ry: 0.42, d: 0.05, z0: H, v });
   const flask = (a: number, b: number, z: number, c: number, e: number, r: number): number => mn(mx(Math.hypot(a - c, b - e, z - H - r) - r, H - z), mx(oct(a - c, b - e, r * 0.36), z - H - r * 3.1, H - z));
   const FL: [number, number, number, number, number][] = [[-1.08, 0.06, 0.105, PURPLE, 6], [-0.82, -0.1, 0.085, TEAL, 7], [-0.62, 0.12, 0.075, EMBER, 5], [-0.42, -0.08, 0.1, TEAL, 5]];
-  for (const [c, e, r, m, t] of FL) ware((a, b, z) => flask(a, b, z, c, e, r), CANVAS, H + 0.4, (_a, _b, z) => (z < H + r * 1.6 ? light(m, z > H + r * 1.35 ? t + 1 : t) : 0));
+  for (const [c, e, r, m, t] of short ? [FL[0], FL[2]] : FL) ware((a, b, z) => flask(a, b, z, c * k, e, r), CANVAS, H + 0.4, (_a, _b, z) => (z < H + r * 1.6 ? light(m, z > H + r * 1.35 ? t + 1 : t) : 0));
   // (rings on a cushion; a chain on a stand; a crystal on its foot; a scale)
   ware((a, b, z) => mx(ab(a + 0.05) - 0.17, ab(b - 0.08) - 0.13, z - H - 0.09 + ab(a + 0.05) * 0.2), TEAL, H + 0.14, (a, b) => (h2(Math.floor(a * 14), Math.floor(b * 14), 3) > 0.66 ? light(EMBER, 6) : 0));
-  ware((a, b, z) => mn(mx(ab(a - 0.38) - 0.12 + (z - H) * 0.12, ab(b + 0.06) - 0.05, z - H - 0.38), 9), WOOD, H + 0.4, (a, _b, z) => (ab(Math.hypot((a - 0.38) * 1.3, z - H - 0.34) - 0.13) < 0.022 && z < H + 0.34 ? light(EMBER, 7) : 0));
-  ware((a, b, z) => mn(mx(oct(a - 0.78, b, 0.1 - (z - H) * 0.5), z - H - 0.12), mx(oct(a - 0.78, b, 0.105 - ab(z - H - 0.25) * 0.45), ab(z - H - 0.27) - 0.19)), (_a, _b, z) => (z > H + 0.12 ? TEAL : EMBER), H + 0.48, (a, b, z) => (z > H + 0.12 ? light(TEAL, a - 0.78 + b > 0.02 ? 6 : 8) : 0));
-  ware((a, b, z) => mn(mx(oct(a - 1.1, b, 0.018), z - H - 0.34), mx(ab(a - 1.1) - 0.16, ab(b) - 0.015, ab(z - H - 0.33) - 0.014), mx(oct(ab(a - 1.1) - 0.14, b, 0.06), ab(z - H - 0.13) - 0.015), mx(oct(a - 1.1, b, 0.07), z - H - 0.03)), EMBER, H + 0.38);
+  ware((a, b, z) => mn(mx(ab(a - 0.38 * k) - 0.12 + (z - H) * 0.12, ab(b + 0.06) - 0.05, z - H - 0.38), 9), WOOD, H + 0.4, (a, _b, z) => (ab(Math.hypot((a - 0.38 * k) * 1.3, z - H - 0.34) - 0.13) < 0.022 && z < H + 0.34 ? light(EMBER, 7) : 0));
+  ware((a, b, z) => mn(mx(oct(a - 0.78 * k, b, 0.1 - (z - H) * 0.5), z - H - 0.12), mx(oct(a - 0.78 * k, b, 0.105 - ab(z - H - 0.25) * 0.45), ab(z - H - 0.27) - 0.19)), (_a, _b, z) => (z > H + 0.12 ? TEAL : EMBER), H + 0.48, (a, b, z) => (z > H + 0.12 ? light(TEAL, a - 0.78 * k + b > 0.02 ? 6 : 8) : 0));
+  ware((a, b, z) => mn(mx(oct(a - 1.1 * k, b, 0.018), z - H - 0.34), mx(ab(a - 1.1 * k) - 0.16, ab(b) - 0.015, ab(z - H - 0.33) - 0.014), mx(oct(ab(a - 1.1 * k) - 0.14, b, 0.06), ab(z - H - 0.13) - 0.015), mx(oct(a - 1.1 * k, b, 0.07), z - H - 0.03)), EMBER, H + 0.38);
 }
 function forge(X: number, Y: number): void {
   const put = at(X, Y);
@@ -115,7 +117,7 @@ function forge(X: number, Y: number): void {
   A.lamp(X - 0.1, Y + 0.12, 0.98, 6.2, 1.35, { fall: 3.2, dark: true });
 }
 const A_course = (u: number, z: number): number => (ab(((z / 0.24 + 20) % 1) - 0.5) > 0.44 || ab(((u / 0.3 + (Math.floor(z / 0.24) & 1) * 0.5 + 20) % 1) - 0.5) > 0.45 ? -0.9 : 0.1);
-function anvil(X: number, Y: number): void {
+export function anvil(X: number, Y: number): void {
   const put = at(X, Y);
   put((a, b, z) => mx(oct(a, b, 0.21), z - 0.4), WOOD, 0.24, 0.42, { safe: true, v: () => -2.6 });
   put((a, b, z) => mn(mx(ab(a) - 0.13, ab(b) - 0.09, ab(z - 0.47) - 0.1), mx(ab(a - 0.05) - 0.26 - mx(0, -a) * 0.2, ab(b) - 0.11 + mx(0, -a - 0.1) * 0.42, ab(z - 0.6) - 0.06)), IRON, 0.42, 0.68, { d: 0.01, safe: true, v: (_a, _b, z) => (z > 0.64 ? -1.6 : -3) });
@@ -125,7 +127,7 @@ function anvil(X: number, Y: number): void {
   A.lamp(X + 0.1, Y - 0.1, 0.95, 2.2, 0.8, { fall: 1, dark: true });
 }
 /** The hot iron as it lies on the anvil (while he has it in his tongs it does not). */
-export const hotIron = (): void => at(19.5, 8.5)((a, b, z) => mx(ab(a + 0.02) - 0.24, ab(b - 0.01) - 0.035, ab(z - 0.685) - 0.03), EMBER, 0.3, 0.74, { d: 0.02, z0: 0.62, safe: true, v: (a) => light(EMBER, a < 0.08 ? 8 : a < 0.16 ? 6 : 4) });
+export const hotIron = (X = 19.5, Y = 8.5): void => at(X, Y)((a, b, z) => mx(ab(a + 0.02) - 0.24, ab(b - 0.01) - 0.035, ab(z - 0.685) - 0.03), EMBER, 0.3, 0.74, { d: 0.02, z0: 0.62, safe: true, v: (a) => light(EMBER, a < 0.08 ? 8 : a < 0.16 ? 6 : 4) });
 function rack(X: number, Y: number): void {
   const put = at(X, Y);
   put((u, w, z) => mn(mx(ab(ab(u) - 0.46) - 0.04, ab(w + 0.2) - 0.05, z - 1.02), mx(ab(u) - 0.5, ab(w + 0.2) - 0.035, mn(ab(z - 0.92), ab(z - 0.28)) - 0.035), mx(ab(ab(u) - 0.46) - 0.05, ab(w + 0.1) - 0.24, z - 0.06)), WOOD, 0.55, 1.05, { ry: 0.45 });
@@ -180,7 +182,10 @@ export function gateBar(k: number): void {
 }
 /** Which of the ring's six it is, in the layout's own order (its `ring.stones`). */
 const STONES = [[-2, -1], [-1, -2], [1, -2], [-2, 1], [2, -1], [-1, 2]];
-const stoneNo = (X: number, Y: number): number => STONES.findIndex(([a, b]) => ab(X - 9.5 - a) < 0.1 && ab(Y - 14.5 - b) < 0.1);
+/** (where the ring is: another town has it elsewhere) */
+let ringAt = [9.5, 14.5];
+export const setRing = (x: number, y: number): void => { ringAt = [x, y]; };
+const stoneNo = (X: number, Y: number): number => STONES.findIndex(([a, b]) => ab(X - ringAt[0] - a) < 0.1 && ab(Y - ringAt[1] - b) < 0.1);
 export let smithShade = 0;
 export const setSmith = (n: number): void => { smithShade = n; };
 export function thing(kind: string, X: number, Y: number): void {
@@ -235,7 +240,7 @@ export function thing(kind: string, X: number, Y: number): void {
       for (let i = 0; i < 3; i++) if (sign(s + i * 2, u / 0.11, (z - 0.62 - i * 0.42) / 0.13, 0.2)) return rune(7);
       return (noise(u * 5, z * 3, s) - 0.5) * 0.9 + (h2(Math.floor(z * 2.3 + u), s, 4) - 0.5) * 0.5;
     } });
-  } else if (kind === 'stranger') shade(X - 0.1, Y, 1.5, true, []);
+  } else if (kind === 'stranger') shade(X - 0.27, Y, 1.5, true, []);
   else if (kind === 'piece') pot(X, Y, [0, 1, 2][Math.floor(h2(Math.round(X * 10), Math.round(Y * 10), 4) * 3)]);
 }
 /** What hangs flat on a wall's face (x = p), from u0 to u1 along y: a quilt of patches, or harness on its pegs. */
@@ -247,14 +252,14 @@ function hung(p: number, u0: number, u1: number, z0: number, z1: number, quilt: 
   const bow = (y: number, z: number, deep: number): number => { const u = (y - c + 0.28) / 0.3; return mx(ab(z - z1 + 0.04 + deep * (1 - u * u)) * 0.55 - 0.022, ab(u) * 0.3 - 0.3); }, cloth = (y: number, z: number): number => mx(ab(y - c - 0.33) - 0.24, z - z1 - 0.06, z1 - 0.62 - 0.1 * (y - c) - z);
   add({ f: (x, y, z) => mn(mx(mn(bow(y, z, 0.62), bow(y, z, 0.3)), ab(x - p - 0.05) - 0.03), mx(cloth(y, z), ab(x - p - 0.08) - 0.06), mx(ab(y - c) - 0.62, ab(z - z1) - 0.035, ab(x - p - 0.06) - 0.05)) * 0.9, m: (_x, y, z) => (cloth(y, z) < 0.02 ? TEAL : WOOD), box: [p - 0.02, c - 0.66, z1 - 0.8, p + 0.16, c + 0.66, z1 + 0.08], v: (_x, y, z) => (cloth(y, z) < 0.02 && z < z1 - 0.44 && z > z1 - 0.52 ? 1.4 : 0.4) });
 }
-function lantern(X: number, Y: number, z0: number, d: number): void {
+export function lantern(X: number, Y: number, z0: number, d: number): void {
   at(X, Y)((a, b, z) => mn(mx(oct(a, b, 0.08), mn(ab(z - z0 - 0.02), ab(z - z0 - 0.22)) - 0.022), mx(oct(a, b, 0.055), ab(z - z0 - 0.12) - 0.1), mx(ab(Math.hypot(a, z - z0 - 0.25) - 0.06) - 0.012, ab(b) - 0.012, z0 + 0.24 - z)), (_a, _b, z) => (ab(z - z0 - 0.12) < 0.08 ? EMBER : IRON), 0.1, z0 + 0.34, { z0, d, safe: true, v: (_a, _b, z) => (ab(z - z0 - 0.12) < 0.08 ? light(EMBER, 8) : 0) });
 }
 
 // --- the caravan ---
 type Face = (f: F3) => F3;
 /** A covered wagon: u along it (its pole toward +u), w across, z up; `alongY`: it stands along y. `store`: open behind, shelves in it. */
-function wagon(X: number, Y: number, alongY: boolean, g: number, long: number, store: boolean): void {
+export function wagon(X: number, Y: number, alongY: boolean, g: number, long: number, store: boolean, cloth = CANVAS): void {
   const T: Face = (f) => (alongY ? (a, b, z) => f(b, a, z - g) : (a, b, z) => f(a, b, z - g)), rx = alongY ? 0.8 : long + 0.35, ry = alongY ? long + 0.35 : 0.8;
   const put = (f: F3, m: number | F3, z1: number, d = 0, v?: F3): void => at(X, Y)(T(f), typeof m === 'number' ? m : T(m), rx, z1 + g, { ry, d, v: v && T(v), lies: true });
   const wheel = (u: number, w: number, z: number, c: number, r: number): number => { const q = Math.hypot(u - c, z - r), a = Math.atan2(z - r, u - c); return mx(mn(ab(q - r + 0.045) - 0.045, q - 0.075, mx(ab(Math.sin(a * 5)) * q * 0.32 - 0.022, q - r)), ab(ab(w) - 0.63) - 0.035); };
@@ -262,7 +267,7 @@ function wagon(X: number, Y: number, alongY: boolean, g: number, long: number, s
   // (its box of boards, flaring; its hoops and its cloth)
   put((u, w, z) => mx(ab(u) - long, ab(w) - 0.5 - (z - 0.5) * 0.18, ab(z - 0.72) - 0.24, -mx(ab(u) - long + (store ? -0.2 : 0.06), ab(w) - 0.44, 0.56 - z)), WOOD, 1, 0.01, (u, w, z) => (ab(((z / 0.16 + 20) % 1) - 0.5) > 0.42 ? -1.1 : ab(ab(u) - long * 0.5) < 0.04 ? 0.9 : ab(w) > 0.4 ? 0.3 : 0));
   const arch = (u: number, w: number, z: number): number => { const sag = 0.05 * ab(Math.sin((u / (long * 0.5)) * Math.PI)), W = 0.62 - sag * 0.5, H = 1.06 - sag, q = (ab(w) / W) ** 2.6 + (mx(0, z - 0.92) / H) ** 2.6; return (Math.pow(q, 1 / 2.6) - 1) * 0.6; };
-  put((u, w, z) => mx(ab(arch(u, w, z)) - 0.024, ab(u) - long - 0.12, 0.88 - z) * 0.8, CANVAS, 2.05, 0.03, (u, w, z) => {
+  put((u, w, z) => mx(ab(arch(u, w, z)) - 0.024, ab(u) - long - 0.12, 0.88 - z) * 0.8, cloth, 2.05, 0.03, (u, w, z) => {
     if (u > -0.3 && u < 0.12 && z > 1.05 && z < 1.4 && !store) return (S.m = TEAL), ab(u + 0.09) > 0.17 || ab(z - 1.225) > 0.14 ? -0.6 : 0.2;
     return (ab(ab(u / (long * 0.5) - Math.round(u / (long * 0.5)))) < 0.045 ? 0.7 : 0) + (noise(u * 2, z * 3 + w, 6) - 0.5) * 0.7 - (z < 0.98 ? 0.7 : 0);
   });
@@ -272,7 +277,7 @@ function wagon(X: number, Y: number, alongY: boolean, g: number, long: number, s
     for (const [w0, z0, k] of [[-0.3, 1.16, 0], [0.02, 1.16, 1], [0.32, 1.15, 0], [-0.18, 1.55, 1], [0.18, 1.55, 0]]) put((u, w, z) => mx(k ? Math.hypot(w - w0, z - z0) - 0.13 : mx(oct(w - w0, u - long * 0.75, 0.11 - mx(0, z - z0) * 0.4), ab(z - z0) - 0.12), ab(u - long * 0.75) - (k ? 0.03 : 0.12)), k ? TEAL : IRON, 1.75, 0.01, (_u, w, z) => (k ? (ab(Math.hypot(w - w0, z - z0) - 0.1) < 0.03 ? 1.2 : 0.3) : z < z0 - 0.02 && ab(w - w0) < 0.05 ? -2 : 1));
   } else {
     // (its two ends drawn in round a dark mouth; its pole down; a bucket, a coil of rope)
-    put((u, w, z) => mx(arch(u, w, z), ab(ab(u) - long + 0.03) - 0.03, 0.9 - z, -mx(oct(w, z - 1.3, 0.24), 0)), CANVAS, 2, 0.02, () => -0.9);
+    put((u, w, z) => mx(arch(u, w, z), ab(ab(u) - long + 0.03) - 0.03, 0.9 - z, -mx(oct(w, z - 1.3, 0.24), 0)), cloth, 2, 0.02, () => -0.9);
     put((u, w, z) => mn(mx(oct(u + 0.15, ab(w) - 0.68, 0.1), ab(z - 0.44) - 0.12), mx(ab(Math.hypot(u - 0.35, z - 0.72) - 0.1) - 0.035, ab(ab(w) - 0.62) - 0.05)), (u) => (u < 0.1 ? WOOD : CANVAS), 0.95, 0.04, () => 0.5);
   }
 }
@@ -303,8 +308,8 @@ export function bedroll(X: number, Y: number, g: number, alongY: boolean, m: num
   put((u, w, z) => mx(ab(u - 0.18) - 0.6, ab(w - roll) - 0.31, z - 0.3 - up + ab(w - roll) * 0.55 + mx(0, u - 0.1) * 0.12 - 0.05 * mx(0, 1 - ab(u - 0.3) * 5) + ab(u - 0.15) * 0.05) * 0.8, m, 0.02, (u, w) => (Math.sin(u * (14 - 3 * turn) + w * (6 - 11 * turn)) > 0.72 ? -0.8 : 0.2));
   put((u, w, z) => mx(oct(u + 0.56, w - roll, 0.125), z - 0.33) * 0.8, WOOD, 0.03, (u) => (u > -0.52 + 0.3 * turn ? 2 : -0.8));
 }
-const crate = (X: number, Y: number, g: number, s: number, d = 0): void => at(X, Y)((a, b, z) => mx(ab(a) - s, ab(b) - s, ab(z - g - s) - s), WOOD, s + 0.02, g + 2 * s + 0.02, { z0: g, d, lies: true, v: (a, b, z) => { const u = b > a ? a : b, e = mx(ab(u), ab(z - g - s)); return e > s - 0.05 ? 0.7 : e > s - 0.075 ? -1.2 : ab(((u / 0.14 + 20.5) % 1) - 0.5) > 0.42 ? -0.8 : 0; } });
-const sack = (X: number, Y: number, g: number, k: number): void => at(X, Y)((a, b, z0) => { const z = (z0 - g) / k; return mx(oct(a / k, b / k, 0.24 - mx(0, z - 0.3) * 0.5 - mx(0, 0.1 - z) * 0.4), z - 0.52) * k * 0.8; }, CANVAS, 0.3 * k, g + 0.55 * k, { z0: g, lies: true, v: (a, b, z) => (ab((z - g) / k - 0.42) < 0.03 ? -1.6 : Math.sin((a - b) * 17) * 0.4 - 0.5) });
+export const crate = (X: number, Y: number, g: number, s: number, d = 0): void => at(X, Y)((a, b, z) => mx(ab(a) - s, ab(b) - s, ab(z - g - s) - s), WOOD, s + 0.02, g + 2 * s + 0.02, { z0: g, d, lies: true, v: (a, b, z) => { const u = b > a ? a : b, e = mx(ab(u), ab(z - g - s)); return e > s - 0.05 ? 0.7 : e > s - 0.075 ? -1.2 : ab(((u / 0.14 + 20.5) % 1) - 0.5) > 0.42 ? -0.8 : 0; } });
+export const sack = (X: number, Y: number, g: number, k: number): void => at(X, Y)((a, b, z0) => { const z = (z0 - g) / k; return mx(oct(a / k, b / k, 0.24 - mx(0, z - 0.3) * 0.5 - mx(0, 0.1 - z) * 0.4), z - 0.52) * k * 0.8; }, CANVAS, 0.3 * k, g + 0.55 * k, { z0: g, lies: true, v: (a, b, z) => (ab((z - g) / k - 0.42) < 0.03 ? -1.6 : Math.sin((a - b) * 17) * 0.4 - 0.5) });
 /** Washing on a rope from (y0) to (y1) before the wall x = 6. */
 export function washing(x: number, y0: number, y1: number, z: number, sway = 0): void {
   const mid = (y0 + y1) / 2, half = (y1 - y0) / 2, sagAt = (y: number): number => z - 0.2 * (1 - ((y - mid) / half) ** 2);
@@ -321,11 +326,14 @@ export function washing(x: number, y0: number, y1: number, z: number, sway = 0):
     }, m, c - w - 0.14, c + w + 0.14, (_a, b, q) => (Math.sin((b - c) * 14 + i * 2 + (sagAt(b) - q) * 3) > 0.4 ? 0.5 : -0.35));
   });
 }
+/** A waypoint's disc of stone; its lines burn in the floor's own row of the ring's light. */
+export function waypoint(X: number, Y: number, asleep = false): void {
+  at(X, Y)((a, b, z) => mn(mx(oct(a, b, 0.78), z - 0.05), mx(oct(a, b, 0.62), z - 0.1)), STONE, 0.82, 0.12, { lies: true, v: (a, b, z) => { const q = Math.hypot(a, b); if (z > 0.08 && (ab(q - 0.5) < 0.026 || (q < 0.44 && ab(Math.sin(Math.atan2(b, a) * 3)) * q < 0.03) || q < 0.08)) { if (asleep) return -1.6; S.m = FLAG; S.row = 4; S.glow = 7; return 0; } return 0.3; } });
+}
 export function caravan(): void {
   const K = 0.14;
   gate();
-  // THE WAYPOINT, where it is today
-  at(9.5, 7.5)((a, b, z) => mn(mx(oct(a, b, 0.78), z - 0.05), mx(oct(a, b, 0.62), z - 0.1)), STONE, 0.82, 0.12, { lies: true, v: (a, b, z) => { const q = Math.hypot(a, b); if (z > 0.08 && (ab(q - 0.5) < 0.026 || (q < 0.44 && ab(Math.sin(Math.atan2(b, a) * 3)) * q < 0.03) || q < 0.08)) { S.m = FLAG; S.row = 4; S.glow = 7; return 0; } return 0.3; } });
+  waypoint(9.5, 7.5);
   // THE STAIRS' KERB; THE CAGE
   add({ f: (x, y, z) => mx(ab(x - 15.55) - 1.57, ab(y - 18) - 1.14, z - 0.13, -mx(13 - x, x - 17, ab(y - 18) - 1)), m: STONE, box: [13.96, 16.84, 0, 17.14, 19.16, 0.14], v: (x, y) => (ab((((ab(y - 18) > 1 ? x : y) / 0.55 + 20) % 1) - 0.5) > 0.46 ? -1 : 0.4) });
   // (the shaft's kerb; what stands in it: `hatch`, `cage`)

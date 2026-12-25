@@ -175,6 +175,9 @@ func _rules(dir: String) -> void:
 					var f = looks[k]
 					for l in f._names:
 						for v in 4:
+							# (what the golem hurls and what it bursts into: seen the same from every side)
+							if l in ["flung", "pieces"]:
+								continue
 							if f.count(v, l) != f.count(0, l) or f.count(v, l) == 0:
 								short.append("%s %s %d" % [k, l, v])
 				_line(short.is_empty(), "every list on each of the four sides, as long%s" % ("" if short.is_empty() else ": " + str(short)))

@@ -1360,7 +1360,8 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 			var by := face.cross(goes)
 			goes = (goes + face.orthogonal() * -(signf(by) if absf(by) > 0.08 else (1.0 if m.id % 2 == 0 else -1.0)) * 0.7).normalized()
 		# (whoever his rain comes down on is struck down where he stands, not thrown)
-		if str(cls) == "ranger" and i == 1:
+		# (nor whoever he stands on: heroes/gladiator.gd, over their heads)
+		if (str(cls) == "ranger" and i == 1) or (i == 2 and kit != null and kit.has_method("treads") and kit.treads()):
 			m.flung_by(goes, 0.25, 5.0)
 		m.flung_by(goes, 1.9 if i == 2 else 0.9, 62.0 if i == 2 else 24.0)
 	# (THE NEW SOUND BATCH, sfx.gd NEW_SOUNDS: a critical hit heard as one, its own recorded sound over the blow's)
@@ -4536,9 +4537,14 @@ func arm() -> void:
 const Skins := preload("res://scripts/skins.gd")
 var skin := ""
 var _held = null
+var _six_way := ""
 func dress(item) -> void:
 	_held = item
 	var s: Dictionary = Skins.worn(cls, item, arms())
+	# (THE GLADIATOR: sword and shield, or two swords: each its own pictures, only the one he holds taken in; his moves' names and cards with them: heroes/six.gd)
+	if Six.is_six(cls) and Six.way(cls, item) != _six_way:
+		_lay_arts(s)
+		return
 	if str(s.get("group", "")) == skin:
 		return
 	_lay_arts(s)
@@ -4566,7 +4572,9 @@ func _lay_arts(s: Dictionary) -> void:
 	skin = str(s.get("group", ""))
 	# (THE SIX NEW HEROES: heroes/six.gd)
 	if Six.is_six(cls):
-		arts = Six.arts(cls)
+		_six_way = Six.way(cls, _held)
+		Six.named_for(cls, _six_way)
+		arts = Six.arts(cls, _six_way)
 		art = arts["town" if in_town else "dungeon"]
 		return
 	# (THE DEMON is drawn the same whatever he holds: heroes/demon.gd)

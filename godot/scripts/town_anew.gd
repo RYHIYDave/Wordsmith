@@ -9,6 +9,11 @@
 extends "res://scripts/solid_place.gd"
 
 const HERE := "res://assets/town_anew/"
+## (where this one's files are: camp_anew.gd and the Rim's have their own)
+var home := HERE
+## (the iron on its anvil, where the sparks fly; the pot, or none)
+var iron_at := IRON
+var pot_at = POT
 static var TOWN_ANEW := false
 const CYAN_LIT := Color(0.94, 1.2, 1.32)
 ## (the pot over the fire, where steam goes up; the iron on the anvil)
@@ -41,6 +46,8 @@ float round_it(vec2 p) {
 }
 """
 
+const Grounds := preload("res://scripts/grounds.gd")
+var grounds: Grounds = null  # the castle round the hall, its smoke and its lanterns
 var _today: Dictionary = {}
 var _tagged := {}          # what the ring's stones and its slab are drawn with, by their mark
 var _snow: Node2D
@@ -66,7 +73,7 @@ func look_data() -> Dictionary:
 
 
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
-	dir = HERE
+	dir = home
 	FALL = Vector2(-0.62, 1.15)
 	in_shade = Color(0.92, 0.94, 1.1)
 	in_light = in_shade
@@ -80,15 +87,21 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	super(place, back, floor_layer)
 	# (no long shadows: the ring's light comes from all round him; the game's own small one is under him)
 	_cast.visible = false
-	_lift = head["more"]["lift"]
-	_snow = Node2D.new()
-	_snow.draw.connect(_draw_snow)
-	floor_layer.add_child(_snow)
-	floor_layer.move_child(_snow, _under.get_index())
+	_lift = head["more"].get("lift", [])
+	grounds = Grounds.laid(self, place, home)
 	_live_node = Node2D.new()
 	_live_node.z_index = 2
 	_live_node.draw.connect(_draw_live)
 	place.add_child(_live_node)
+	_lay_own(floor_layer)
+
+
+## What only this one has.
+func _lay_own(floor_layer: Node2D) -> void:
+	_snow = Node2D.new()
+	_snow.draw.connect(_draw_snow)
+	floor_layer.add_child(_snow)
+	floor_layer.move_child(_snow, _under.get_index())
 	for i in 5:
 		_sleep.append({"next": 9.0 + 23.0 * _rand(i, 4), "turned": false, "t": -1.0, "pace": 3.6 + 1.1 * _rand(i, 6), "from": 9.0 * _rand(i, 7)})
 	_lay_dais(Vector2(9.5, 7.5))
@@ -239,7 +252,7 @@ func way_woken() -> void:
 
 ## The hammer has come down on the iron: what flies off it.
 func spark(hard := 1.0) -> void:
-	var at := Iso.to_screen(IRON.x, IRON.y) - Vector2(0, IRON.z * ZPX)
+	var at := Iso.to_screen(iron_at.x, iron_at.y) - Vector2(0, iron_at.z * ZPX)
 	for i in int(9.0 * hard):
 		var a := -PI * (0.12 + 0.76 * _rand(i, int(_t * 60.0)))
 		_sparks.append([at, Vector2(cos(a), sin(a) * 0.8) * (60.0 + 110.0 * _rand(int(_t * 60.0), i)), _t, 0.25 + 0.4 * _rand(i, 3 + int(_t * 60.0))])
@@ -252,12 +265,15 @@ func _process(dt: float) -> void:
 	if hero == null or not is_instance_valid(hero) or _under == null or rests:
 		return
 	_lives(dt)
-	_snow.queue_redraw()
+	if _snow != null:
+		_snow.queue_redraw()
+	if grounds != null:
+		grounds.step(_t, _mid())
 	_live_node.queue_redraw()
 
 
 func _lives(dt: float) -> void:
-	for i in 5:
+	for i in 6:
 		# (none in step with another: each its own pace, and that one uneven)
 		_show("fire%d" % i, int(_t * (8.2 + 0.7 * i) + 1.3 * sin(_t * (0.7 + 0.13 * i) + i) + i * 3) % 8)
 	# THE WASHING: hangs almost still; the draught of the gate takes it, and it swings itself out
@@ -332,13 +348,6 @@ func _draw_snow() -> void:
 		var p := Vector2(_rand(i, 2) * 1400.0, _rand(i, 3) * 700.0) + v * _t + Vector2(sin(_t * (0.6 + near) + i) * 9.0, 0) - mid * (0.4 + 0.5 * near)
 		p = Vector2(fposmod(p.x, 1400.0) - 700.0, fposmod(p.y, 700.0) - 350.0) + mid
 		_snow.draw_rect(Rect2(p.round(), Vector2(2, 2) if near > 0.72 else Vector2(1, 1)), Color(0.84, 0.9, 0.97, 0.55 + 0.4 * near) if not by_day else Color(1, 1, 1, 0.7))
-	# (the one window lit out there)
-	var w := Iso.to_screen(8.25, 16.1) - Vector2(0, 2.2 * ZPX) - Vector2(652, 580) + mid * 0.26
-	for k in [Vector2.ZERO, Vector2(1536, 0), Vector2(0, 768), Vector2(1536, 768), Vector2(-1536, 0), Vector2(0, -768)]:
-		var at: Vector2 = (w + k).round()
-		if not by_day and absf(at.x - mid.x) < 700.0 and absf(at.y - mid.y) < 360.0:
-			for x in 4:
-				_snow.draw_rect(Rect2(at + Vector2(x - 2, -4 - x / 2), Vector2(1, 8)), Color(1.0, 0.8 + 0.03 * sin(_t * 5.0), 0.44))
 
 
 func _draw_live() -> void:
@@ -356,7 +365,9 @@ func _draw_live() -> void:
 		_live_node.draw_rect(Rect2(((p + q) * 0.5).round(), Vector2(1, 1)), c)
 	_sparks = left
 	# (steam over the pot: heaps that swell, thin from below and are gone; two flat tones, lighter on top)
-	var o := Iso.to_screen(POT.x, POT.y) - Vector2(0, POT.z * ZPX)
+	if pot_at == null:
+		return
+	var o := Iso.to_screen(pot_at.x, pot_at.y) - Vector2(0, pot_at.z * ZPX)
 	for i in 6:
 		var u := fposmod(_t * 0.21 + i / 6.0 + 0.05 * sin(i * 4.0), 1.0)
 		var at := o + Vector2(sin(u * 4.0 + i * 1.7) * 5.0 + u * 6.0, -46.0 * u)

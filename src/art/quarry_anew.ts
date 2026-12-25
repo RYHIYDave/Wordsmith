@@ -21,7 +21,8 @@ const { S } = A;
 type Put = Parameters<typeof A.add>[0];
 export const DUST = 0, LIME = 1, HARD = 2, GRASS = 3, PINE = 4, WOOD = 5, IRON = 6, ROPE = 7, CLOTH = 8, BONE = 9, MILK = 10, FIRE = 11, MIST = 12, GOLD = 13, SKULL = 14, OCHRE = 15, WARM = 16;
 /** Nine tones a stuff, blue in the shade, turning over rose to the sun's cream. */
-const RAMPS: RGB[][] = [
+/** (taken by the quarry's golem too: golem_right_stone.ts) */
+export const RAMPS: RGB[][] = [
   /* dust  */ [[28, 34, 66], [38, 47, 80], [44, 58, 94], [58, 76, 109], [76, 92, 122], [158, 142, 134], [200, 178, 145], [218, 197, 158], [229, 210, 172]],
   /* lime  */ [[32, 38, 70], [42, 54, 88], [59, 75, 109], [80, 96, 128], [122, 118, 138], [174, 152, 138], [208, 183, 150], [236, 214, 176], [252, 240, 212]],
   /* hard  */ [[28, 30, 56], [42, 46, 76], [60, 66, 100], [78, 83, 116], [100, 98, 128], [128, 121, 141], [156, 147, 160], [186, 177, 181], [218, 208, 202]],
@@ -89,7 +90,7 @@ function hardAt(x: number, y: number, z: number): boolean {
  *  halves, those of the next between them, so that every joint ends in a T and none runs on through a slab. */
 type Bed = { x0: number; x1: number; y0: number; y1: number; r: number };
 const beds = new Map<number, Bed>(), DEEP = 1, RUN = 12;
-function bedAt(x: number, y: number): Bed {
+export function bedAt(x: number, y: number): Bed {
   const j = Math.floor(y / DEEP), o = (j & 1) * 0.25 + Math.floor(h2(j, 3, 41) * RUN) / 2, u = (x + o) * 2, c = Math.floor(u / RUN), s = Math.floor(u - c * RUN), key = (j * 512 + c) * RUN + s, was = beds.get(key);
   if (was) return was;
   let a = 0, n = 0;
@@ -236,7 +237,7 @@ function stripOf(i: number): number[][] {
 }
 /** His hall and the way's last bend before it: all in the shade of his cliff, to a cut edge. */
 const inHall = (x: number, y: number): boolean => Math.hypot((x - hallAt[0]) * 0.94, y - hallAt[1]) < 16.2 + h2(Math.floor(across(x, y) / 2.2), 7, 144) * 2.4 || near2(x, y, perch) < 11;
-function sunny(x0: number, y0: number, z: number): boolean {
+export function sunny(x0: number, y0: number, z: number): boolean {
   const x = x0 + A.AX * z, y = y0 + A.AY * z, h = Math.hypot((x - hallAt[0]) * 0.94, y - hallAt[1]);
   // (his hall and the way's last bend before it: all in the shade of his cliff, to a cut edge)
   if (h < 16.2 + h2(Math.floor((across(x, y)) / 2.2), 7, 144) * 2.4 || near2(x0, y0, perch) < 11) return false;

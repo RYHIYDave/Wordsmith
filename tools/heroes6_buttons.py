@@ -186,12 +186,14 @@ def cshot(p):
     return p.oval(24, 8, 5, 5, K3).oval(23.4, 7.4, 3.9, 3.9, K2).oval(22.4, 6.2, 1.7, 1.5, S2)
 
 def keg(p):
-    p.poly([(6, 12), (4, 20), (6, 29), (22, 29), (24, 20), (22, 12)], O2).poly([(6, 12), (4, 20), (6, 29), (11, 29), (10, 20), (11, 12)], O1).poly([(18.4, 12), (19.4, 20), (18.4, 29), (22, 29), (24, 20), (22, 12)], O3)
-    for y in (14.6, 24): p.poly([(4.9, y), (23.1, y), (23.6, y + 2.6), (4.4, y + 2.6)], S4).poly([(4.9, y), (12, y), (12, y + 2.6), (4.4, y + 2.6)], S2)
-    p.oval(14, 12, 8, 2.8, O3).oval(14, 11.8, 6.4, 1.9, O1)
-    p.oval(14, 20.6, 2.6, 2.3, B1).poly([(12.8, 21), (15.2, 21), (15.2, 24), (12.8, 24)], B1).poly([(12.6, 20), (13.6, 20), (13.6, 21), (12.6, 21)], K3).poly([(14.6, 20), (15.6, 20), (15.6, 21), (14.6, 21)], K3)
-    p.sweep(22, 13, 8, 188, 285, 1.9, B2, .5)
-    return p.burst(24.6, 6, [6.6, 5, 6, 5.4, 6.4, 5], F3, 10).spark(24.6, 6, 5.6, F1)
+    # (a whole barrel, as high as the button: staves that swell, three iron hoops, the fuse in its lid burning in his own light)
+    B = [(5.4, 9), (3.6, 14), (3, 19), (3.6, 25), (5.4, 31), (21.6, 31), (23.4, 25), (24, 19), (23.4, 14), (21.6, 9)]
+    p.poly(B, O2).poly([(5.4, 9), (3.6, 14), (3, 19), (3.6, 25), (5.4, 31), (9.4, 31), (8.4, 25), (8, 19), (8.4, 14), (9.4, 9)], O1).poly([(18, 9), (19, 14), (19.4, 19), (19, 25), (18, 31), (21.6, 31), (23.4, 25), (24, 19), (23.4, 14), (21.6, 9)], O3)
+    for x in (13.2,): p.poly([(x, 9), (x + .9, 9), (x + 1.1, 31), (x + .2, 31)], O3)
+    for y, w in ((10.6, 9.4), (18, 11), (26, 10)): p.poly([(13.5 - w, y), (13.5 + w, y), (13.5 + w, y + 2.6), (13.5 - w, y + 2.6)], S4).poly([(13.5 - w, y), (11, y), (11, y + 2.6), (13.5 - w, y + 2.6)], S2)
+    p.oval(13.5, 9, 8.2, 2.7, O3).oval(13.5, 8.8, 6.5, 1.8, O1)
+    p.sweep(20.6, 8.4, 7, 188, 280, 1.9, B2, .5)
+    return p.burst(23.6, 3.8, [5.6, 4, 5, 4.4, 5.4, 4], C3, 10).spark(23.6, 3.8, 5, C1)
 
 def cbig(p):
     flames(p, 16, 31, 15.5, 21, (F4, F3, F2), 7)
@@ -219,6 +221,28 @@ def discus(p):
     p.oval(18.6, 13.6, 13, 9.2, G3, -32).oval(18.2, 13, 12.2, 8.4, G1, -32).oval(18.4, 13.4, 9.9, 6.6, R3, -32).oval(17.8, 12.7, 9, 5.6, R2, -32)
     p.streak((10, 13), (25.4, 7.8), 2.6, R1, .4)
     return p.oval(18.8, 13.6, 4.1, 3.1, G3, -32).oval(18.4, 13, 3.3, 2.4, G1, -32).oval(17.6, 12.4, 1.3, .9, W)
+
+
+# (with two swords)
+def twincut(p):
+    p.sweep(16, 17, 15, 200, 300, 3.4, C3).sweep(16, 17, 14.6, 212, 292, 1.4, C1)
+    gladius(p, 14.4, 17.6, -45, 1.05); gladius(p, 17.6, 17.6, -135, 1.05)
+    return p.spark(16, 14.6, 4.6, W)
+
+def twinfinish(p):
+    p.sweep(16, 23, 14.6, -20, 200, 3.8, C3).sweep(16, 23, 14.4, 0, 180, 1.7, C1)
+    p.streak((13, 27), (15, 14), 2.6, C2).streak((19.6, 26), (17.6, 13), 1.8, C3)
+    gladius(p, 16.4, 9.6, -58, 1.0)
+    return p.spark(24.4, 4.4, 4.4, W)
+
+def heads(p):
+    # (two hoods, and the leap over them, sword first)
+    for x in (8.5, 23.5):
+        p.poly([(x - 6.4, 31), (x - 5.6, 24.4), (x, 18.6), (x + 5.6, 24.4), (x + 6.4, 31)], K2).poly([(x - 5, 31), (x - 4.4, 25), (x - .4, 20.6), (x - 1, 31)], K1)
+        p.poly([(x - 2.8, 27.4), (x, 24.6), (x + 2.8, 27.4), (x + 2, 31), (x - 2, 31)], RIM)
+    p.sweep(15, 19, 13.4, 180, 318, 4.2, C3).sweep(15, 19, 13, 192, 314, 2, C1)
+    gladius(p, 22.6, 12.4, 50, 1.0)
+    return p.spark(5, 14.6, 3.6, W)
 
 
 # ---- the cleric
@@ -267,11 +291,11 @@ def dance(p):
 
 
 ALL = [["reap", reap], ["boneburst", boneburst], ["harvest", harvest], ["stab", stab], ["lastone", lastone], ["juggle", juggle], ["cshot", cshot], ["keg", keg], ["cbig", cbig],
-       ["thrust", thrust], ["finish", finish], ["discus", discus], ["flail", flail], ["ward", ward], ["judge", judge], ["wandshot", shot], ["wandfan", fan], ["dance", dance]]
+       ["thrust", thrust], ["finish", finish], ["discus", discus], ["flail", flail], ["ward", ward], ["judge", judge], ["wandshot", shot], ["wandfan", fan], ["dance", dance], ["twincut", twincut], ["twinfinish", twinfinish], ["heads", heads]]
 
 if __name__ == '__main__':
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    sheet = Image.new('RGBA', (3 * (N + 1), 6 * (N + 1)), (0, 0, 0, 0))
+    sheet = Image.new('RGBA', (3 * (N + 1), 7 * (N + 1)), (0, 0, 0, 0))
     for i, (n, f) in enumerate(ALL):
         sheet.paste(f(P()).done(), ((i % 3) * (N + 1), (i // 3) * (N + 1)))
     sheet.save(os.path.join(here, 'godot/assets/hud/six.png'))

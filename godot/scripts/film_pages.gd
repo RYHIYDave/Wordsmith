@@ -43,6 +43,9 @@ func run(main, hero, d: String) -> void:
 	M.loot.words = {}
 	stands = true
 	side = Vector2(1, -1).normalized()
+	# (`--way=x,y`: turned another way than his page's, on the floor's own measure)
+	if M._arg("way") != "":
+		side = Vector2(float(M._arg("way").get_slice(",", 0)), float(M._arg("way").get_slice(",", 1))).normalized()
 	_kinds = Array(M._arg("kinds").split(",")) if M._arg("kinds") != "" else ["cultist"]
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m):

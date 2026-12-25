@@ -101,7 +101,7 @@ func run(main, hero, d: String) -> void:
 	await _into_camp(13, true)
 	var cs = M.town.city_stair
 	var lantern_out := _lantern_items() == 0
-	_line(cs != null and cs.state == "chained" and cs._chains.visible and cs._arch.visible and M.town.words_home == null and not M.map.walkable(28, 13) and not M.map.walkable(29, 13) and lantern_out,
+	_line(cs != null and cs.state == "chained" and (cs.anew.grounds.piece("stair") == 0 if cs.anew != null else cs._chains.visible and cs._arch.visible) and M.town.words_home == null and not M.map.walkable(28, 13) and not M.map.walkable(29, 13) and lantern_out,
 		"ON, floor 13 his: the archway and the Order's chains laid in the back row (%s), its tiles shut, the front's wall lantern not drawn (%s), no words flying home" % [cs.state if cs != null else "none", lantern_out])
 	_lanes_line("before")
 	if dir != "":

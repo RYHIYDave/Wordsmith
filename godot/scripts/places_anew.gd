@@ -48,7 +48,7 @@ const CHECKS := {
 	"ratkingmoves": "res://scripts/check_ratking_moves.gd",
 	"fenanew": "res://scripts/check_fen_anew.gd",
 	"faces": "res://scripts/check_faces.gd",
-	"allplaces": "res://scripts/check_all_places.gd",
+	"allplaces": "res://scripts/check_all_places.gd", "picked": "res://scripts/check_picked.gd",
 	"lastthings": "res://scripts/check_last_things.gd",
 }
 

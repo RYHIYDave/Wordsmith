@@ -88,7 +88,7 @@ func one(kind: String, at: Vector2, state := "chase"):
 
 
 ## Its floor, and there the most open of the places where the game itself lays one of its kind.
-func _place(who: String) -> void:
+func _place(who: String, apart := 0.8) -> void:
 	await M.go_to("town", "down")
 	await M._wait(0.3)
 	await M.go_to(WHERE[who], "down")
@@ -101,13 +101,17 @@ func _place(who: String) -> void:
 	C.clear()
 	if at.is_empty():
 		at.append(C._wide())
+	# (--away=x,y: not near there: a quest's place, its banner over the film)
+	if M._arg("away") != "":
+		var off := Vector2(float(M._arg("away").get_slice(",", 0)), float(M._arg("away").get_slice(",", 1)))
+		at = at.filter(func(p): return p.distance_to(off) > 16.0)
 	var best: Vector2 = h.world
 	var most := -1
-	for p in at.slice(0, 60):
+	for p in at.slice(0, 60 if apart < 1.0 else 400):
 		var open := 0
 		for j in range(-6, 7):
 			for i in range(-6, 7):
-				if M._monsters.clear(p.x + i * 0.8, p.y + j * 0.8, 0.3):
+				if M._monsters.clear(p.x + i * apart, p.y + j * apart, 0.3):
 					open += 1
 		if open > most:
 			most = open
@@ -323,7 +327,7 @@ func _rules(who: String) -> void:
 			for t in M._monsters._figures[key].sheets:
 				held += float(t.get_width() * t.get_height()) / 1048576.0 if t != null else 0.0
 	# (the crawler is as large as the one of before, and holds more for it)
-	_line(held > 0.1 and held < (3.9 if who == "crawler" else 3.0), "%s: %.2f MB of it held" % [who, held])
+	_line(held > 0.1 and held < (3.9 if who == "crawler" else (6.0 if who == "qgolem" and Two.GOLEM_RIGHT else 3.0)), "%s: %.2f MB of it held" % [who, held])
 	_line(got[true] == got[false], "%s, off: %s; on: %s" % [who, got[false], got[true]])
 
 
@@ -369,7 +373,7 @@ func _keep() -> void:
 ## [how many, asleep so long, they come till, he fights till, how far off the first of them is, and the rest]
 # (how far off those wait their turn: the two long ones further, or their bodies hide him)
 const FAR := {"crawler": 4.4, "scorpion": 3.8}
-const ACTS := {"qgolem": [5, 1.2, 6.0, 10.4, 4.4, 5.8], "crawler": [5, 1.2, 5.4, 9.4, 2.8, 5.6], "scorpion": [5, 1.2, 5.0, 9.0, 3.4, 5.6], "deer": [5, 1.2, 5.8, 9.6, 4.6, 6.2], "spawn": [6, 1.2, 5.4, 9.4, 2.8, 4.8], "drowned": [7, 1.0, 6.0, 10.2, 2.6, 4.6]}
+const ACTS := {"qgolem": [5, 1.2, 6.0, 10.4, 4.4, 5.8], "crawler": [5, 1.2, 5.4, 9.4, 2.8, 5.6], "scorpion": [5, 1.2, 5.0, 9.0, 3.4, 5.6], "deer": [5, 1.2, 5.8, 9.6, 4.6, 6.2], "spawn": [5, 1.2, 6.4, 10.2, 2.8, 5.2], "drowned": [7, 1.0, 6.0, 10.2, 2.6, 4.6]}
 
 
 ## (asleep where it was laid, whatever its rules made of it this frame, and drawn so)
@@ -387,25 +391,65 @@ func _sleeps(m, at: Vector2, t: float) -> void:
 	m._show()
 
 
+## THE LIGHT THAT SWIMS under floor 10, held by him for the first half of the film and then let go, so that they are seen in light and in shade. (The floor is
+## cleared of its own for a film, its boss too: the fen takes him for dead and would put it out.)
+var _held := false
+
+
+func _lit(k: String) -> void:
+	if not k in ["spawn", "drowned"] or M.prison_anew == null or not "hold_at" in M.prison_anew:
+		return
+	_held = true
+	M.prison_anew._dead = 0.0
+	M.prison_anew.hold_at = h.world + Vector2(3.0, 3.0) + Vector2(1, -1) * 0.8 * sin(Engine.get_frames_drawn() / 40.0)
+
+
+## `count` places round him, ground under all of each and not only its middle, as far from one another (and from `first`) as the ground allows.
+func _apart(c: Vector2, count: int, first: Vector2) -> Array:
+	var may: Array = []
+	for r in [3.4, 4.2, 5.0, 5.8]:
+		for i in 28:
+			var p: Vector2 = c + Vector2.from_angle(i * TAU / 28.0) * r
+			if range(8).all(func(q): return M.map.fits(p.x + 0.9 * cos(q * PI / 4.0), p.y + 0.9 * sin(q * PI / 4.0), 0.3)):
+				may.append(p)
+	var out: Array = [first, c]
+	while out.size() < count + 2 and not may.is_empty():
+		var best: Vector2 = may[0]
+		var most := -1.0
+		for p in may:
+			var near := 99.0
+			for o in out:
+				near = minf(near, p.distance_to(o))
+			if near > most:
+				most = near
+				best = p
+		out.append(best)
+	return out.slice(2)
+
+
 func _film(who: Array) -> void:
 	Two.MOUNTAIN_TWO_ANEW = true
 	_dir = "%s/film_%s" % [_to, "_".join(who)]
 	DirAccess.make_dir_recursive_absolute(_dir)
 	for k in who:
 		var A: Array = ACTS[k]
-		await _place(k)
+		# (broad ground, for all of them to stand apart on)
+		await _place(k, 1.15)
 		var c: Vector2 = h.world
 		h.max_life = 9000.0
 		h.life = h.max_life
+		var spots := _apart(c, int(A[0]) - 1, c - Vector2(2.3, 0)) if k in ["spawn", "drowned"] else []
 		var all := []
 		for i in int(A[0]):
 			# (all from one side, his left hand and behind it on the screen: the first alone and near, the rest a wave after it; the right of the picture is his)
-			var at := c + Vector2.from_angle(TAU * 0.375 if i == 0 else TAU * 0.44 + (float(i) / float(int(A[0]) - 1) - 0.55) * 1.7) * (float(A[4]) if i == 0 else float(A[5]) + 0.8 * (i % 3))
+			var at := c + Vector2.from_angle(TAU * 0.375 if i == 0 else TAU * 0.44 + (float(i) / float(int(A[0]) - 1) - 0.55) * (3.6 if k == "spawn" else 1.7)) * (float(A[4]) if i == 0 else float(A[5]) + 0.8 * (i % 3))
 			# (the Eyespawn's gaze goes along one of the floor's four ways only)
 			if k == "spawn" and i == 0:
 				at = c - Vector2(2.3, 0)
 			if not M.map.fits(at.x, at.y, 0.35):
 				at = M._free_near(at)
+			if k in ["spawn", "drowned"] and i > 0 and i <= spots.size():
+				at = spots[i - 1]
 			var m = one(k, at, "sleep")
 			m.face = ((c - at) if i % 3 else Vector2.from_angle(i * 1.7)).normalized()
 			# (every other of these two as the game lays them, where the water or the drop is near: under it till they wake)
@@ -426,6 +470,7 @@ func _film(who: Array) -> void:
 		for i in 480:
 			for m in all:
 				_sleeps(m, m.get_meta("at"), i / 30.0)
+			_lit(k)
 			await M.get_tree().process_frame
 		# (nothing dropped over the fallen: the film's only)
 		M._monsters.loot = null
@@ -436,6 +481,11 @@ func _film(who: Array) -> void:
 		while t < float(A[3]):
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
+			if t < 6.0:
+				_lit(k)
+			elif _held:
+				_held = false
+				M.prison_anew.hold_at = null
 			for i in all.size():
 				var m = all[i]
 				if not is_instance_valid(m) or m.dead:

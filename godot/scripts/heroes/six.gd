@@ -16,6 +16,14 @@ static var HEROES6 := false
 static var OPEN := false
 
 const IDS := ["necromancer", "assassin", "cannoneer", "gladiator", "cleric", "spellslinger"]
+## (whose seat is SHUT: he is on no card and in no list till his right figure is in (24 Dec 2026: the Gunslinger, from art/gunslinger-cylinder); `--sixshut=0`: nobody's)
+static var SHUT := []
+
+
+## Those of them who can be picked.
+static func seats() -> Array:
+	return IDS.filter(func(c): return not c in SHUT)
+
 
 ## body: whose pictures and clips stand in for his till his own are baked: [group, dungeon key, town key, clips.json name, card's hero]
 const OF := {
@@ -35,7 +43,7 @@ const OF := {
 		"class": {"name": "Assassin", "blurb": "Mark them with quick cuts. Then cash in.", "primary": "dex", "two": null, "attrs": {"str": 8, "dex": 14, "int": 6}, "starts": "wraps"},
 		"body": ["brawler", "dungeon", "town", "brawler", "brawler"], "word": {"word": "poison", "skill": 0},
 		"lines": {"arrival": ["Shh. They have not seen me.", "Who wants to go first?", "I count better than they do."],
-			"quips": ["Behind you.", "Eight.", "Smile.", "Too slow."]},
+			"quips": ["Behind you.", "Eight.", "Hold still.", "Too slow."]},
 		"skills": [
 			{"id": "asstab", "name": "Stab", "kind": "melee", "icon": "stab", "dmg": 1, "even": 1.2, "range": 2.5, "verb": "STAB", "windup": 0.1, "follow": 0.24,
 				"desc": "Stab one enemy in front of you for 100% damage. Each hit leaves a mark for 4 seconds, up to 8 marks."},
@@ -51,8 +59,8 @@ const OF := {
 		"skills": [
 			{"id": "cnshot", "name": "Cannon Shot", "kind": "projectile", "icon": "cshot", "dmg": 0.9, "even": 1.75, "range": 8, "radius": 0.35, "speed": 12, "verb": "FIRE", "windup": 0.33, "follow": 0.4,
 				"desc": "Fire a cannonball for 90% damage. It bursts where it hits, for 54% damage to enemies within 1.6 tiles."},
-			{"id": "cnkeg", "name": "Powder Keg", "kind": "sixspot", "icon": "keg", "dmg": 1, "even": 1.75, "cooldown": 4, "mana": 16, "range": 3, "radius": 1.6, "verb": "PUT DOWN A KEG", "windup": 0.24, "follow": 0.36,
-				"desc": "Put a powder keg down, up to 3 tiles away. It explodes after 3 seconds, or when your cannonball hits it, for 100% damage within 1.6 tiles. Holds 3 charges."},
+			{"id": "cnkeg", "name": "Powder Keg", "kind": "sixspot", "icon": "keg", "dmg": 1, "even": 1.75, "cooldown": 4, "mana": 16, "range": 3, "radius": 1.6, "verb": "SET DOWN A BARREL", "windup": 0.24, "follow": 0.36,
+				"desc": "Set down a full barrel of powder, up to 3 tiles away. It explodes after 3 seconds, or when your cannonball hits it, for 100% damage within 1.6 tiles. Holds 3 charges."},
 			{"id": "cnbig", "name": "The Big One", "kind": "sixbig", "icon": "cbig", "dmg": 1, "even": 1.75, "cooldown": 15, "mana": 14, "range": 9, "radius": 4, "verb": "FIRE THE BIG ONE",
 				"desc": "Hold to charge, 3 steps, and aim a ring up to 9 tiles away. Let go: 200%, 330% or 520% damage within 2, 3 or 4 tiles. Kegs in the ring explode too. The shot throws you back."}]},
 	"gladiator": {
@@ -170,14 +178,42 @@ const SPAN := {"asjuggle": [0.6, 0.6], "ncharvest": [1.5, 4.0], "cnbig": [2.0, 5
 
 
 ## His pictures, in a dungeon and in town: his own where they are baked, else his stand-in's (hero.gd arts).
-static func arts(c: String) -> Dictionary:
+static func arts(c: String, way_ := "") -> Dictionary:
 	var A = load("res://scripts/heroes/six_art.gd")
+	if way_ != "" and A.is_here(c + "_" + way_):
+		c += "_" + way_
 	if A.is_here(c):
 		return {"dungeon": A.of(c, "dungeon"), "town": A.of(c, "town")}
 	var B = load("res://scripts/baked_hero.gd")
 	var b: Array = OF[c]["body"]
 	var g: String = load("res://scripts/hero.gd").group_of(b[0])
 	return {"dungeon": B.new("res://assets/heroes", g, b[1]), "town": B.new("res://assets/heroes", g, b[2])}
+
+
+## A HERO WITH TWO WAYS (the Gladiator, by the weapon he holds): "" the first, "two" two swords.
+static func way(c: String, item) -> String:
+	return "two" if c == "gladiator" and load("res://scripts/heroes/six_arms.gd").way_of(item) == "two" else ""
+
+
+## What his moves are called, say and look like in his other way, and the few numbers of it that the frame reads.
+const WAYS := {"gladiator": {"two": {
+	"glthrust": {"name": "Twin Cut", "icon": "twincut", "verb": "CUT",
+		"desc": "Cut every enemy straight in front of you for 70% damage, twice as fast as with sword and shield. Each hit wins favour. Stylish hits win three times as much: right after a roll, on an enemy about to strike, on two or more at once, or a kill."},
+	"glfinish": {"icon": "twinfinish", "follow": 1.05,
+		"desc": "Use your favour: throw one sword up and turn under it three times, then catch it and throw every enemy near you into the air. In all 90% damage from a third of your favour, 150% from two thirds, 240% when full. With less, you salute, and your next hit is stylish."},
+	"gldiscus": {"name": "Over Their Heads", "icon": "heads", "verb": "LEAP OVER THEIR HEADS",
+		"desc": "Hold to charge, 3 steps. Let go: you leap from enemy to enemy, 3, 5 or 8 hits for 120%, 170% or 240% damage each, and land with 5 favour. Nothing can hurt you in the air."}}}}
+
+
+static func named_for(c: String, way_: String) -> void:
+	if not WAYS.has(c) or not Words.data()["skills"].has(moves(c)[0]):
+		return
+	for s in OF[c]["skills"]:
+		var d: Dictionary = Words.data()["skills"][s["id"]]
+		for o in WAYS[c].values():
+			for k in o.get(s["id"], {}):
+				d[k] = s.get(k, PLAIN.get(k))
+		d.merge(WAYS[c].get(way_, {}).get(s["id"], {}), true)
 
 
 ## THE SHOP: three heroes are free, every other is bought once (shop.gd): with the switch on these six are for sale as the others are.

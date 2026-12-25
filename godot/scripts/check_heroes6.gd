@@ -565,7 +565,7 @@ func _rules_gladiator() -> void:
 			if _hit(m) > 0.0:
 				hit += 1
 		_line(hit == [3, 5, 8][s] and _near(_share(all.filter(func(m): return _hit(m) > 0.0)[0], 2), [1.2, 1.7, 2.4][s]) and K.discs.is_empty() and _near(K.favour, 5.0), "BIG, step %d: %d struck, %.0f%% each, favour %d" % [s + 1, hit, _share(all.filter(func(m): return _hit(m) > 0.0)[0], 2) * 100, K.favour])
-	for q in [["Arena Sword", 1.2], ["Twin Swords", 0.6]]:
+	for q in [["Twin Swords", 0.7]]:
 		await _fresh()
 		Arms._as(M.loot.gear["mainhand"], q[0])
 		a = _foe(Vector2(1.6, 0))
@@ -580,7 +580,8 @@ func _rules_gladiator() -> void:
 		h.auto_attack = false
 		var many: int = h.uses[0] - u0
 		_line(_near(_hit(a) / _one(0) / many, q[1]), "%s: %d blows in 4 s, %.0f%% each" % [q[0], many, _hit(a) / _one(0) / many * 100])
-	Arms._as(M.loot.gear["mainhand"], "Sword and Shield")
+	await _rules_two_swords()
+	_arm("Sword and Shield")
 	await _fresh()
 	h.talents = ["glside"]
 	a = _foe(Vector2(2.0, 0))
@@ -589,6 +590,97 @@ func _rules_gladiator() -> void:
 	var faced: float = h.face.dot((a.world - h.world).normalized())
 	await _go(0.3)
 	_line(faced > 0.6 and _near(K.owed, 9.0), "THE ROLL TURNED: he faces it all the way, the next hit wins %d" % K.owed)
+
+
+## The weapon put in his hand as the bag would put it: his pictures, his moves' names and his big move with it.
+func _arm(k: String) -> void:
+	Arms._as(M.loot.gear["mainhand"], k)
+	M.loot.derive()
+	h.dress(M.loot.gear["mainhand"])
+
+
+## THE GLADIATOR WITH TWO SWORDS: nothing caught, the Finish in turns, Over Their Heads; and an Arena Sword of old.
+func _rules_two_swords() -> void:
+	_arm("Twin Swords")
+	await _fresh()
+	await _go(0.1)
+	_line(K.arms() == "two" and h.big.key == "gladiator_two" and Words.data()["skills"]["gldiscus"]["name"] == "Over Their Heads" and str(h.art._group_of) == "gladiator_two_anew", "TWO SWORDS: his own pictures (%s), his big move %s" % [h.art._group_of, h.big.key])
+	var c0: int = K.caught
+	for i in 200:
+		h._invuln = 0.0
+		h.life = h.max_life
+		h.face = Vector2(1, 0)
+		h.hurt_by(1.0, "phys", [], {}, null, home + Vector2(3, 0))
+	_line(K.caught == c0, "nothing caught of 200 blows")
+	for q in [[10.0, 0.9, 1.4], [20.0, 1.5, 1.8], [30.0, 2.4, 2.2]]:
+		await _fresh()
+		var a = _foe(Vector2(1.2, 0))
+		var out = _foe(Vector2(0, q[2] + 1.0))
+		K.favour = q[0]
+		await _press(1, a.world)
+		h.auto_whirl = false
+		var ta := 0.0
+		while _hit(a) == 0.0 and ta < 1.0:
+			await M.get_tree().process_frame
+			ta += M.get_process_delta_time()
+		var one := _share(a, 1)
+		await _go(1.5)
+		_line(_near(one, q[1] * 0.2) and _near(_share(a, 1), q[1]) and _hit(out) == 0.0 and K.favour < 0.01, "HOLD with %d favour: the first turn %.0f%%, in all %.0f%% within %.1f tiles" % [q[0], one * 100, _share(a, 1) * 100, q[2]])
+	await _fresh()
+	var b = _foe(Vector2(1.2, 0))
+	K.favour = 30.0
+	await _press(1, b.world)
+	h.auto_whirl = false
+	var tb := 0.0
+	while _hit(b) == 0.0 and tb < 1.0:
+		await M.get_tree().process_frame
+		tb += M.get_process_delta_time()
+	h.auto_roll = home + Vector2(0, 3)
+	await _go(1.4)
+	_line(_near(_share(b, 1), 0.48), "a roll breaks it off: %.0f%% done, no more" % (_share(b, 1) * 100))
+	for s in 3:
+		await _fresh()
+		var all: Array = []
+		for i in 9:
+			all.append(_foe(Vector2(3.0 + (i % 3) * 1.3, -1.4 + 1.4 * (i / 3))))
+		K.hold_for = [0.85, 1.65, 2.45][s]
+		await _press(2, home + Vector2(5, 0))
+		var up := 0.0
+		var hurt := false
+		var tt := 0.0
+		var b0: int = K.bigs
+		while K.bigs == b0 or not K.heads.is_empty():
+			await M.get_tree().process_frame
+			tt += M.get_process_delta_time()
+			if tt > 9.0:
+				break
+			if not K.heads.is_empty():
+				up = maxf(up, h.fling_lift)
+				var l0: float = h.life
+				h.hurt_by(5.0, "phys", [], {}, null, home)
+				hurt = hurt or h.life < l0
+		await _go(0.5)
+		var got: Array = all.filter(func(m): return _hit(m) > 0.0)
+		_line(got.size() == [3, 5, 8][s] and _near(_share(got[0], 2), [1.2, 1.7, 2.4][s]) and _near(K.favour, 5.0) and up > 50.0 and not hurt and h.fling_lift == 0.0 and h._clear(h.world.x, h.world.y) and h.world.distance_to(home) < 0.3,
+			"BIG, step %d: %d struck, %.0f%% each, favour %d; %d dots up, hurt there %s; %.1f s in all, down %.1f tiles from where he began" % [s + 1, got.size(), _share(got[0], 2) * 100 if not got.is_empty() else 0.0, K.favour, up, hurt, tt - K.hold_for, h.world.distance_to(home)])
+	await _fresh()
+	var lone = _foe(Vector2(3.0, 0))
+	await _big(lone.world, 3, 4.5)
+	_line(_near(_share(lone, 2), 2.4 + 7 * 1.2) and K.heads.is_empty(), "one alone: %.0f%% (once whole, seven times half)" % (_share(lone, 2) * 100))
+	await _fresh()
+	await _big(home + Vector2(3, 0), 1, 1.0)
+	_line(K.heads.is_empty() and h._clear(h.world.x, h.world.y) and h.fling_lift == 0.0, "nobody there: a leap of %.1f tiles, and he stands" % h.world.distance_to(home))
+	# (one of old: a saved Arena Sword is a sword and shield, with all its own numbers)
+	var old: Dictionary = M.loot._starters["gladiator"].duplicate(true)
+	old.merge({"kind": "Arena Sword", "base": "Steel Arena Sword", "name": "Steel Arena Sword", "icon": "six:13"}, true)
+	var run := {"gear": {"mainhand": old}, "bag": [old.duplicate(true)]}
+	Arms.mended(run)
+	var g: Dictionary = run["gear"]["mainhand"]
+	_line(g["kind"] == "Sword and Shield" and "Shield" in str(g["name"]) and str(g["icon"]) != "six:13" and g.get("mods") == old.get("mods") and run["bag"][0]["kind"] == "Sword and Shield" and Arms.way_of(g) == "shield", "an Arena Sword of old: %s, %s" % [g["name"], g["icon"]])
+	var found := {}
+	for i in 400:
+		found[Arms.own("gladiator")] = true
+	_line(found.size() == 2 and not found.has("Arena Sword"), "what he finds: %s" % str(found.keys()))
 
 
 func _rules_cleric() -> void:
@@ -690,7 +782,7 @@ func _rules_spellslinger() -> void:
 	for m in ring:
 		sum += _share(m, 2)
 		least = minf(least, _share(m, 2))
-	_line(_near(sum, K.last_big["shots"] * 0.45, 0.1) and K.last_big["shots"] >= 24 and least > 0.0 and K.loaded == 6 and h.world.distance_to(home) < 0.6 and K.big.is_empty(), "BIG: 3 s, %d shots (8 a second and his attack speed), %.0f%% in all over six of them, none left out; not pushed, not held; six again" % [K.last_big["shots"], sum * 100])
+	_line(_near(sum, 24.0 * 0.45 * K.h_pace(), 0.1) and K.last_big["shots"] >= 36 and least > 0.0 and K.loaded == 6 and h.world.distance_to(home) < 0.6 and K.big.is_empty(), "BIG: 3 s, %d shots, worth eight of 45%% a second and his attack speed: %.0f%% in all over six of them, none left out; not pushed, not held; six again" % [K.last_big["shots"], sum * 100])
 	await _fresh()
 	h.talents = ["ssload"]
 	K.loaded = 2
@@ -1150,7 +1242,7 @@ func _talents() -> void:
 	await _at(c)
 	await call("_tal_" + c)
 	var all: Array = Talents.tree(c)["talents"].map(func(t): return t["id"])
-	_line(all.size() == 20 and all.all(func(x): return _told.has(x)), "%d talents, every one of them measured%s" % [all.size(), "" if all.all(func(x): return _told.has(x)) else ": not " + str(all.filter(func(x): return not _told.has(x)))])
+	_line(all.size() == (19 if h.cls == "gladiator" else 20) and all.all(func(x): return _told.has(x)), "%d talents, every one of them measured%s" % [all.size(), "" if all.all(func(x): return _told.has(x)) else ": not " + str(all.filter(func(x): return not _told.has(x)))])
 	_line(all.all(func(x): return Talents.ported(c, x)), "every one of them can be taken")
 	# (the tree taken to the end: no two of them fall over each other)
 	h.talents = all.duplicate()
@@ -1497,7 +1589,7 @@ func _tal_cannoneer() -> void:
 
 
 func _tal_gladiator() -> void:
-	var arm := func(k: String) -> void: Arms._as(M.loot.gear["mainhand"], k)
+	var arm := func(k: String) -> void: _arm(k)
 	await _with("glside")
 	h.auto_roll = home + Vector2(0, 3)
 	await _go(0.5)
@@ -1537,23 +1629,18 @@ func _tal_gladiator() -> void:
 	a = _foe(Vector2(1.9, 0))
 	await _big(home + Vector2(3, 0), 1, 2.8)
 	_t("glring", _hit(a) / _one(0) >= 1.7 and _hit(a) / _one(0) <= 2.6 and K.discs.is_empty(), "2 s round him: %.0f%% to one" % (_hit(a) / _one(0) * 100))
-	arm.call("Arena Sword")
-	await _with("gllong")
-	a = _foe(Vector2(3.6, 0))
-	await _tap(a.world)
-	_t("gllong", _hit(a) > 0.0, "one 3.6 off is struck")
 	await _with("glduel")
 	a = _foe(Vector2(1.6, 0))
 	await _tap(a.world)
 	one = _hit(a) / _one(0)
 	_foe(Vector2(-2.6, 0))
 	await _tap(a.world)
-	_t("glduel", _near(one, 1.56) and _near(_hit(a) / _one(0) - one, 1.2), "alone %.0f%%, with another near %.0f%%" % [one * 100, (_hit(a) / _one(0) - one) * 100])
+	_t("glduel", _near(one, 1.3) and _near(_hit(a) / _one(0) - one, 1.0), "alone %.0f%%, with another near %.0f%%" % [one * 100, (_hit(a) / _one(0) - one) * 100])
 	await _with("glthird")
 	a = _foe(Vector2(1.6, 0))
 	for i in 3:
 		await _tap(a.world, 0.3)
-	_t("glthird", _near(_hit(a) / _one(0), 1.2 * 3.8), "three: %.0f%%" % (_hit(a) / _one(0) * 100))
+	_t("glthird", _near(_hit(a) / _one(0), 3.8), "three: %.0f%%" % (_hit(a) / _one(0) * 100))
 	await _with("glthumb")
 	a = _foe(Vector2(1.3, 0))
 	a.life = a.max_life * 0.19
@@ -1564,7 +1651,7 @@ func _tal_gladiator() -> void:
 	a = _foe(Vector2(1.6, 0))
 	K.owed = 3.0
 	await _tap(a.world)
-	_t("glshow", _near(_hit(a) / _one(0), 1.5), "%.0f%%" % (_hit(a) / _one(0) * 100))
+	_t("glshow", _near(_hit(a) / _one(0), 1.25), "%.0f%%" % (_hit(a) / _one(0) * 100))
 	await _with("glencore")
 	K.favour = 30.0
 	await _hold(home + Vector2(1, 0), 0.6)
@@ -1584,7 +1671,7 @@ func _tal_gladiator() -> void:
 	a = _foe(Vector2(-1.7, 0))
 	for i in 3:
 		await _tap(home + Vector2(2, 0), 0.25)
-	_t("glboth", _near(_hit(a) / _one(0), 0.6), "one behind him: %.0f%%" % (_hit(a) / _one(0) * 100))
+	_t("glboth", _near(_hit(a) / _one(0), float(K.N["two"][1])), "one behind him: %.0f%%" % (_hit(a) / _one(0) * 100))
 	await _with("glfeet")
 	_t("glfeet", _near(K.walk_slow(), 1.12, 0.001), "%.0f%% faster" % ((K.walk_slow() - 1) * 100))
 	await _with("glblood")
@@ -2159,3 +2246,28 @@ func _hold_now(c: String) -> void:
 		await _go(0.8 if c != "cleric" else 1.4)
 		K.hold_auto = false
 	await _go(0.4)
+
+
+## `--part=whirl`: what the whirl does to one, five and ten round him in its three seconds, how many shots, and whether each left where a wand pointed.
+func _whirl() -> void:
+	await _at("spellslinger")
+	for many in ([1, 5, 10] if str(M._arg("round")) == "" else Array(str(M._arg("round")).split(",")).map(func(x): return int(x))):
+		await _fresh()
+		K.hold_for = 9.0
+		var ring: Array = []
+		for i in many:
+			ring.append(_foe(Vector2.from_angle(i * TAU / many + 0.3) * (2.6 if i % 2 == 0 else 3.8)))
+		var paces: Array = []
+		var worth := _one(2)
+		await _press(2, home + Vector2(5, 0))
+		await _go(3.8, func() -> void: paces.append([snappedf(K.h_pace(), 0.01), K._round_him().size(), snappedf(_one(2) / worth, 0.01)]))
+		print("HEROES6    pace, whom he can reach, what 100% is: ", paces[12], paces[40], paces[80])
+		var sum := 0.0
+		var least := INF
+		var most := 0.0
+		for m in ring:
+			var s := _share(m, 2)
+			sum += s
+			least = minf(least, s)
+			most = maxf(most, s)
+		_line(_near(sum, 24.0 * 0.45 * K.h_pace(), 0.1), "WHIRL at %d: %.0f%% in all (was %.0f%%), %d shots, the least struck %.0f%%, the most %.0f%%; loaded %d" % [many, sum * 100, 24.0 * 45.0 * K.h_pace(), K.last_big["shots"], least * 100, most * 100, K.loaded])

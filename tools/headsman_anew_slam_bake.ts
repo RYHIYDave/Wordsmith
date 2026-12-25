@@ -3,6 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { Px } from '../src/engine/px';
 import { FLOOR_N, MARK_N, OVER_N, SLAM_CANVAS, SLAM_FPS, paintFire, paintFloor, paintMark, paintOver } from '../src/art/headsman_anew_slam';
+import { broken, flying, gouge, leapAt, loose } from '../src/art/headsman_cobbles';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
 const films: Record<string, [number, number]> = {}, all: Px[] = [];
@@ -11,6 +12,10 @@ film('mark', MARK_N, (i) => paintMark(i / (MARK_N - 1)));
 film('floor', FLOOR_N, (i) => paintFloor((i + 0.4) / SLAM_FPS));
 film('over', OVER_N, (i) => paintOver((i + 0.4) / SLAM_FPS));
 film('fire', 6, (i) => paintFire((i + 0.4) / SLAM_FPS));
+// (his fight's, by the way the edge lies, eight of them half a turn round: a stroke's cut; a leap's trench as it opens, and lying; its stones in the air. Loose cobbles, turning)
+const { w: Cw, h: Ch, ax: Cx, ay: Cy } = SLAM_CANVAS, LEAP_T = [0.02, 0.06, 0.11, 0.2, 0.5, 0.9];
+for (let d = 0; d < 8; d++) { const a = (d / 8) * Math.PI; film(`cut${d}`, 1, () => gouge(a, 0.58, Cw, Ch, Cx, Cy)); film(`leap${d}`, LEAP_T.length, (i) => broken(leapAt(a), LEAP_T[i], Cw, Ch, Cx, Cy)); film(`up${d}`, 10, (i) => flying(leapAt(a), (i + 0.4) / SLAM_FPS, Cw, Ch, Cx, Cy)); }
+film('loose', 8, (i) => loose(i, 0.1, Cw, Ch, Cx, Cy));
 const cut = all.map((p) => { let x0 = p.w, x1 = -1, y0 = p.h, y1 = -1; for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.d[(y * p.w + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return x1 < 0 ? { p, x0: 0, y0: 0, w: 1, h: 1 } : { p, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }; });
 const order = cut.map((_, i) => i).sort((a, b) => cut[b].h - cut[a].h), W = 1500, pos: number[][] = [];
 let x = 0, y = 0, row = 0;
