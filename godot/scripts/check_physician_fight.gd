@@ -79,6 +79,17 @@ func run(main, hero, d: String) -> void:
 func _snap(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
+	# (`--masks=1`: the same moment without him, and without the hero: tools/physician_stand_out.py asks how each stands out from what is round him)
+	if M._arg("masks") == "1":
+		for q in [[boss, "him"], [h, "hero"]]:
+			if not is_instance_valid(q[0]):
+				continue
+			var was: Color = q[0]._sprite.self_modulate
+			q[0]._sprite.self_modulate.a = 0.0
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			M.get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [dir, name, q[1]])
+			q[0]._sprite.self_modulate = was
 
 
 func _quiet() -> void:
