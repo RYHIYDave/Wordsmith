@@ -31,7 +31,7 @@ const HOLD: Record<string, (f: number) => number> = {
 };
 export const DROWNED_CLIPS: Record<string, Clip> = Object.fromEntries(Object.entries(LISTS).map(([l, c]) => [l, {
   frames: c.frames, fps: c.fps, hold: HOLD[l], draw: () => new Body(),
-  pic: (f: number, s: number) => { const p = paintDrowned(drownedMoment(l, f), s), a = Math.min(0.2, 0.1 * (p.eyes[0]?.k ?? 0)); return { w: p.w, h: p.h, x: -CANVAS.ax, y: -CANVAS.ay, d: p.d, shines: p.eyes.map((e) => ({ x: Math.round(e.p[0] - CANVAS.ax), y: Math.round(e.p[1] - CANVAS.ay), r: 1.5, color: '#ffb84c', a })) }; },
+  pic: (f: number, s: number) => { const p = paintDrowned(drownedMoment(l, f), s); return { w: p.w, h: p.h, x: -CANVAS.ax, y: -CANVAS.ay, d: p.d, shines: p.eyes.map((e) => ({ x: Math.round(e.p[0] - CANVAS.ax), y: Math.round(e.p[1] - CANVAS.ay), r: 2, color: '#ffb84c', a: Math.min(0.35, 0.22 * e.k) })) }; },
 }]));
 /** THREE OF THEM, for nothing: as he is; a redder, older robe; one greener, longer under. */
 const turned = (to: readonly [number, number, number], how: Record<string, number>): Entry[] => LIST.pal.map((c, i) => { const k = i < 3 ? 0 : how[LIST.names[Math.floor((i - 3) / 7)]] ?? 0, l = (c[0] * 0.35 + c[1] * 0.45 + c[2] * 0.2) / 100; return [0, 1, 2].map((q) => Math.round(Math.min(255, c[q] * (1 - k) + to[q] * l * k))).concat(c[3]) as unknown as Entry; });

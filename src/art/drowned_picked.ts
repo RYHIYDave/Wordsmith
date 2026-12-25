@@ -27,6 +27,8 @@ const INKS = {
   wet: [[92, 84, 124], [112, 104, 142], [134, 128, 160], [158, 152, 178], [184, 180, 198], [210, 208, 216], [238, 236, 234]],
   bog: [[12, 9, 20], [22, 17, 28], [36, 29, 36], [54, 45, 42], [78, 66, 50], [110, 96, 66], [150, 136, 92]],
   flame: [[96, 14, 58], [166, 26, 84], [234, 62, 120], [255, 130, 92], [255, 188, 84], [255, 228, 146], [255, 250, 224]],
+  hand: [[42, 52, 58], [72, 86, 88], [104, 120, 114], [136, 152, 140], [164, 176, 162], [192, 202, 186], [222, 228, 212]],
+  moss: [[18, 22, 26], [30, 37, 26], [48, 58, 28], [70, 82, 36], [96, 110, 46], [128, 142, 66], [166, 176, 102]],
 } as const;
 export const LIST = listOf(INKS);
 export const inkOf = LIST.ink;
@@ -76,7 +78,7 @@ export function paintDrowned(m: Moment, side: number, mob: Mob = FROST_DROWNED):
   const under = mob.under?.(m) ?? false;
   // THE ROBE
   const torn = (deep: number) => (d: Dot): boolean => d.v > 1 - rag(d.u) * deep;
-  let strand = 0;
+  let strand = 0, clump = 0;
   type Rod = { a: V3; b: V3; ra: number; rb: number };
   const groups = new Map<string, Rod[]>();
   let last: { of: string; g: Rod[] } | null = null;
@@ -113,6 +115,12 @@ export function paintDrowned(m: Moment, side: number, mob: Mob = FROST_DROWNED):
         const k = b.piece === 'sleeveL' ? 0 : 0.4, at = clothOf(sh.rings, (u, v) => 0.32 * v * Math.sin(u * TAU * 5 + k * 9));
         F.grid(b.piece, b.piece, 40, 12, at, (d) => (d.v > 1 - 1.5 * rag(d.u + k) ? null : d.inside ? { s: 'dark', o: -0.4 } : d.v > 0.7 + 0.2 * noise(d.u * 12, k * 9, 2) ? { s: 'mud', o: -0.6, hard: true } : arm(d.v * 0.7 + 0.2, d.u * TAU, k)), true, true, true);
       }
+    } else if (sh.k === 'ball' && b.piece === 'slime') {
+      // THE WREATH OF WEED round his skirts, as full and as green as October's: a clump at each of its places, and strands that hang out of it
+      const n = ++clump, c = sh.c, X = sh.ax, big = 1.28;
+      F.ball('robe', 'wreath', c, [mul(X[0], big), mul(X[1], big), mul(X[2], 1.5)], (d) => { const f = Math.sin(d.p[2] * 2.6 + 2.2 * Math.sin((d.p[0] - d.p[1]) * 0.9 + n)); return d.v > 0.72 + 0.22 * noise(d.u * 14, n, 1) ? null : { s: 'moss', o: 0.9 + 1.2 * f + 0.8 * noise(d.p[0], d.p[1], d.p[2]), hard: true }; }, (q0) => 1 + 0.22 * noise(q0[0] * 3 + n, q0[1] * 3, q0[2] * 3));
+      const out = norm([c[0] - s.pelvis[0] * 0.6, c[1] - s.pelvis[1] * 0.6, 0], [1, 0, 0]);
+      for (const e of [-1, 1]) if (h3(n, e, 4) > 0.3) { const p0 = add(c, [-out[1] * e * 1.1 + out[0] * 0.9, out[0] * e * 1.1 + out[1] * 0.9, -0.4]), L = 2.2 + 2.6 * h3(n, e, 5); if (p0[2] > L) F.limb('robe', 'wreath', [p0, add(p0, [out[0] * 0.5, out[1] * 0.5, -L * 0.5]), add(p0, [out[0] * 0.3 + 0.4 * Math.sin(ph + n), out[1] * 0.3, -L])], [0.75, 0.6, 0.25], () => ({ s: 'moss', o: 0.6 }), [0, 0, 1], 6); }
     } else if (sh.k === 'rod') {
       // (rods end to end are one limb)
       const same = last && last.of === `${b.part}:${b.piece}` && last.g[last.g.length - 1].b === sh.a;
@@ -120,7 +128,7 @@ export function paintDrowned(m: Moment, side: number, mob: Mob = FROST_DROWNED):
       last!.g.push(sh);
     } else if (sh.k === 'ball' && b.piece.startsWith('hand')) {
       // (his palm: swollen, broad at the knuckles, a tendon to each finger)
-      F.ball(b.part, b.part, sh.c, [mul(sh.ax[0], 1.12), mul(sh.ax[1], 1.1), mul(sh.ax[2], 1.35)], (d) => ({ s: 'skin', o: 0.9 * Math.sin(d.v * 22) + 1.2 * fbm(d.p[0], d.p[1], d.p[2]), wet: 0.6 }));
+      F.ball(b.part, b.part, sh.c, [mul(sh.ax[0], 1.12), mul(sh.ax[1], 1.1), mul(sh.ax[2], 1.35)], (d) => ({ s: 'hand', o: 0.7 + 0.9 * Math.sin(d.v * 22) + 1.2 * fbm(d.p[0], d.p[1], d.p[2]), wet: 0.6 }));
     }
   }
   // (limbs that were many rods, now each one: weed, stole, fingers, feet, forearms)
@@ -132,12 +140,12 @@ export function paintDrowned(m: Moment, side: number, mob: Mob = FROST_DROWNED):
       // (his fingers: long, swollen at the knuckle, spread from one another, each lit apart from the next)
       const palm = bits.find((b) => b.part === part && b.shape.k === 'ball')!.shape as { c: V3; ax: readonly [V3, V3, V3] }, side = norm(palm.ax[2]), away = dot(sub(pts[0], palm.c), side), nth = Math.round(away / 0.5), wide = (x: V3, k: number): V3 => add(x, mul(side, dot(sub(x, palm.c), side) * k));
       const P3 = [wide(pts[0], 0.35), wide(pts[1], 0.75), wide(add(pts[2], mul(sub(pts[2], pts[1]), 0.5)), 1.0)];
-      F.limb(part, part, P3, [r[0] * 1.05, r[1] * 1.15, r[2]], (d) => ({ s: 'skin', o: (d.v > 0.8 ? -1.2 : 0.4) + (nth % 2 ? 0.9 : -0.7), wet: 0.4 }), [0, 0, 1], 7);
+      F.limb(part, part, P3, [r[0] * 1.05, r[1] * 1.15, r[2]], (d) => ({ s: 'hand', o: (d.v > 0.8 ? -0.6 : 0.8) + (nth % 2 ? 0.9 : -0.5), wet: 0.4 }), [0, 0, 1], 7);
       continue;
     }
     if (piece === 'stole') { F.limb('stole', 'stole', pts, r, (d) => (d.v > 0.9 + 0.09 * Math.sin(d.u * 30) ? null : { s: 'stole', o: 1.8 * noise(d.v * 9, d.u * 3, strand) + 0.7 * Math.sin(d.v * 24) * 0.6 - 0.8 * step(0.6, 1, d.v) + 0.3, wet: 0.5 }), [0, 0, 1], 9); continue; }
     if (piece === 'weed') { F.limb(part === 'weed' ? 'weed' : part, 'weed', pts, r.map((x, i) => x * (0.95 + 0.45 * Math.sin(i * 2.1 + strand)) + 0.12), weedLook, [0, 0, 1], 7); continue; }
-    F.limb(part, part, pts, r, skinLook(part.length + (part.endsWith('L') ? 1 : 4)), [0, 0, 1], 10);
+    F.limb(part, part, pts, r, part.startsWith('arm') ? (d) => ({ s: 'hand', o: 0.4 + 1.6 * fbm(d.p[0] * 0.5, d.p[1] * 0.5, d.p[2] * 0.5), wet: 0.6 }) : skinLook(part.length + (part.endsWith('L') ? 1 : 4)), [0, 0, 1], 10);
   }
 
   // WHAT IS LEFT OF HIM: his robe fallen empty, flat, in folds that run every way, over the water that ran out of him; his stole across it, weed, the cowl lying open
@@ -167,8 +175,8 @@ export function paintDrowned(m: Moment, side: number, mob: Mob = FROST_DROWNED):
       const n = norm(sub(d.p, hc)), o = open(n);
       if (o < 0.93) return null;
       if (d.inside) return { s: 'dark', o: -0.5 };
-      // (its rim, wet, turned over; its folds running back from it round the crown; the seam over the top; mud and moss where it lies on him)
-      if (o < 1.12) return { s: 'cowl', o: 1.0 + 0.5 * noise(n[0] * 6, n[1] * 6, n[2] * 6), wet: 1 };
+      // (its rim: the cloth turned over, thick, standing off him; its folds running back from it round the crown; the seam over the top; mud and moss below)
+      if (o < 1.1) return { s: 'cowl', o: 0.5 + 0.5 * noise(n[0] * 6, n[1] * 6, n[2] * 6), hard: true };
       const big = fbm(dot(n, ff) * 1.4, dot(n, fl) * 1.4 + 4, dot(n, fu) * 1.4), up = dot(n, fu), f = Math.sin(o * 5.2 + 2.4 * big + 0.8 * up), low = -up + 0.5 * big;
       if (low > 0.62) return { s: 'mud', o: f };
       // (round the face its folds run with the opening; behind they fall from the crown into the neck)
@@ -178,32 +186,23 @@ export function paintDrowned(m: Moment, side: number, mob: Mob = FROST_DROWNED):
     F.ball('cowl', 'cowl', add(add(hc, mul(ff, -2.6)), mul(fu, -3.4)), [mul(ff, 4.0), mul(fl, 4.8), mul(fu, 3.6)], (d) => ({ s: 'cowl', o: 1.3 * Math.sin(d.p[2] * 1.7 + d.u * 6) * 0.7 + fbm(d.p[0] * 0.4, d.p[1] * 0.4, d.p[2] * 0.4), wet: 0.8 }));
     const tip = [...groups].filter(([k]) => k.startsWith('cowl:cowl')).flatMap(([, g]) => g);
     if (tip.length) F.limb('cowl', 'cowl', [tip[0].a, ...tip.map((r) => r.b)], [tip[0].ra, ...tip.map((r) => r.rb)], (d) => ({ s: 'cowl', o: 0.8 * Math.sin(d.v * 16) }), [0, 0, 1], 9);
-    // (his face, sunk back into it: a long skull with the water in it: brow, nose, slack cheeks, a chin)
-    const fc = add(add(hc, mul(od, 0.9)), mul(fu, -0.9));
-    F.ball('face', 'face', fc, [mul(od, 4.1), mul(ol, 4.1), mul(fu, 4.9)], (d) => {
-      const w = sub(d.p, fc), y = dot(w, ol), z = dot(w, fu);
-      if (z > 0.9 + 0.1 * Math.abs(y)) return { s: 'dark', o: 0.3 };                                                                    // under the cowl's edge
-      const cheek = step(1.7, 3.0, Math.abs(y)) * step(1.0, -1.2, z) * step(-3.6, -1.4, z);
-      return { s: 'skin', o: 0.9 - 1.5 * cheek + (Math.abs(y) < 0.75 && z < 0.9 && z > -1.2 ? 1.0 : 0) + 1.2 * fbm(y * 0.7, z * 0.7, 4) };
-    }, (n) => 1 + 0.16 * Math.exp(-((n[1] / 0.2) ** 2)) * step(0.35, 0.0, n[2]) * step(-0.4, -0.2, n[2]) + 0.1 * step(0.2, 0.32, n[2]) * step(0.62, 0.45, n[2]) - 0.1 * Math.exp(-(((Math.abs(n[1]) - 0.42) / 0.2) ** 2) - ((n[2] - 0.12) / 0.16) ** 2), 1.6);
+    // (in it nothing but the dark)
+    F.ball('face', 'face', add(add(hc, mul(od, 0.6)), mul(fu, -0.7)), [mul(od, 4.0), mul(ol, 4.3), mul(fu, 5.0)], () => ({ s: 'dark', o: 0, own: 1 }));
   }
-  const seen = dot(od, st.eye) > 0.1 && living, fires = seen && glare > 0.2 ? [{ p: add(hc, add(mul(od, 6.5), mul(fu, -0.6))), r: 3.4, k: 1.2 * glare }] : [];
+  const seen = dot(od, st.eye) > 0.15 && living, fires = seen && glare > 0.2 ? [{ p: add(hc, add(mul(od, 6.5), mul(fu, -0.6))), r: 3.4, k: 1.2 * glare }] : [];
   const P = paintFigure(F, st, CANVAS, inkOf, SEAM, { fires, rim: !m.dying, ...(under ? { floor: 0 } : {}) }), eyes: { p: readonly [number, number]; k: number }[] = [];
-  // HIS EYES AND HIS MOUTH, drawn: far back under the brow two eyes apart from one another, half shut, their lids heavy and
-  // falling to the outside, the gold dull and deep, one bright dot in each, an ember on the lower lid; swollen cheeks; weed over one brow; the ridge
-  // of a nose; a slack mouth, a line whose corners hang
+  // HIS HEAD AS OCTOBER HAS IT, dot for dot: the hollow of the hood black, no face in it, and in that dark two round lamps well apart, the Eye's gold, as big and
+  // as bright and in the same places. The paint is only in how they burn: a white heart to the upper left, the gold round it, an ember where the ring turns away.
   if (seen) {
-    const e = P.at(add(add(hc, mul(od, 4.7)), mul(fu, -0.3))), X = Math.round(e[0]) - 4, Y = Math.round(e[1]) - 1, hot = glare > 1.3 ? 1 : 0, lit = glare > 0.05, right = P.at(add(hc, ff))[0] >= P.at(hc)[0];
-    // (`c` a swollen cheek and brow, `s` the hollow side of the nose, `n` its ridge, `m` his mouth, `w` weed)
-    const FACE = ['.dddddddw', 'dddscsddw', 'dgGscsGgw', 'osadnsaso', '.ccsnscc.', '.ccsssc..', '...mmmm..', '.....sm..'], left = P.at(add(hc, ol))[0] >= P.at(hc)[0];
-    FACE.forEach((row, y) => [...row].forEach((ch, x0) => {
-      // (the strand of weed hangs over his left brow from every side)
-      const x = left ? x0 : 8 - x0, k = (Y + y - 1) * P.w + X + x, over = 'dogGaw'.includes(ch);
-      if (ch === '.' || (P.name[k] !== 'face' && !(P.name[k] === 'cowl' && over))) return;
-      const fire = 'ogGa'.includes(ch), sunny = right ? x < 4 : x < 5;
-      P.d[k] = fire && lit ? inkOf('gold', ({ o: 0.5, g: 2, G: 3.6, a: 0 } as Record<string, number>)[ch] + hot * (ch === 'G' ? 1.4 : 1)) : ch === 'w' ? inkOf('weed', y % 3 === 1 ? 4 : 3) : ch === 'n' ? inkOf('skin', 4.5) : ch === 'c' ? inkOf('skin', sunny ? 3.6 : 2.4) : ch === 's' ? inkOf('skin', sunny ? 2 : 1.2) : ch === 'm' ? inkOf('skin', 0) : inkOf('dark', 0);
-      if (ch === 'G' && lit) eyes.push({ p: [X + x + 0.5, Y + y - 0.5], k: glare });
+    const level = norm([od[0], od[1], od[2] * 0.4]), e = P.at(add(add(hc, mul(level, hr[0] * 0.9)), [0, 0, -0.6])), X = Math.floor(e[0]) - 6, Y = Math.floor(e[1]) - 4, hot = glare > 1.2 ? 1 : 0, lit = glare > 0.05;
+    const HOLLOW = ['..kkkkkkkk..', '.kkkkkkkkkk.', 'kkggkkkkggkk', 'kgWhgkkgWhgk', 'kghhekkghhek', 'kkgekkkkgekk', 'kkkkkkkkkkkk', '.kkkkkkkkkk.', '..kkkkkkk...'];
+    HOLLOW.forEach((row, y) => [...row].forEach((ch, x) => {
+      const k = (Y + y) * P.w + X + x;
+      if (ch === '.' || !['cowl', 'face'].includes(P.name[k] ?? '')) return;
+      P.d[k] = ch === 'k' || !lit ? inkOf('dark', 0) : inkOf('gold', ch === 'W' ? 6 : ch === 'h' ? 5 + hot : ch === 'g' ? (glare > 0.5 ? 3 : 2) + hot : 2 + hot);
     }));
+    // (each lamp its own small light: the hollow round them stays black)
+    if (lit) for (const x of [3, 9]) eyes.push({ p: [X + x, Y + 4], k: glare });
   }
   // THE BOG OUT OF HIM: a thick rope of it, black, its upper side catching the light, tearing into gouts as it falls; weed in it
   if (m.move === FROST_DROWNED.more!.retch.name) {

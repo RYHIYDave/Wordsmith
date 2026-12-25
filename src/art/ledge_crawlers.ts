@@ -93,7 +93,7 @@ const CLAW: Ramp = ['#4a4150', '#4a4150', '#8f8398', '#c4b9d0', '#efe8f5'];
 /** Its middle's height above the floor, at rest. Its top then is about 30 (its spines a little more): waist-high to the knight. */
 const BODY_Z = 19;
 /** Its legs: where each comes out of its body (relative to its middle, at rest), front pair first, then middle, then rear. */
-export const HIP_OFF: V3[] = [
+const HIP_OFF: V3[] = [
   [10, 16, -2],
   [10, -16, -2],
   [0, 18, -2],
@@ -102,7 +102,7 @@ export const HIP_OFF: V3[] = [
   [-10, -16, -2],
 ];
 /** Its feet at rest, on the floor: splayed low on the rock, each straight out from its hip. */
-export const REST: V3[] = [
+const REST: V3[] = [
   [10, 50, 0],
   [10, -50, 0],
   [0, 52, 0],
@@ -146,7 +146,7 @@ const CR_AURA = { x: CR_CANVAS.ax, y: CR_CANVAS.ay - 6, r: 34, color: '#ff3a78',
 // ITS POSES.
 
 /** One moment of it: where its middle is, how it is tipped and crouched, where each foot is, its jaws and eyes. */
-export interface CrPose {
+interface CrPose {
   /** Its middle, forward (x) and up (z) from its floor point; and its yaw and pitch (nose down, radians). */
   x: number;
   z: number;
@@ -179,8 +179,8 @@ export interface CrPose {
 const HALF = (CR_PACE * TILE3 * CR_WALK.period) / 2;
 const LIFT = 5.5;
 /** The tripods: legs 0, 3 and 4 together, then 1, 2 and 5, half a cycle behind. */
-export const OFF = [0, 0.5, 0.5, 0, 0, 0.5];
-export function stepFoot(i: number, u: number): V3 {
+const OFF = [0, 0.5, 0.5, 0, 0, 0.5];
+function stepFoot(i: number, u: number): V3 {
   const r = REST[i];
   if (u < 0.5) return [r[0] + HALF * (0.5 - 2 * u), r[1], 0];
   const v = (u - 0.5) * 2;
@@ -473,7 +473,7 @@ function basePose(which: string, t: number): CrPose {
 /** Its head follows its body this long after (two frames at thirty a second): the head is the follow-through of each move. */
 const HEAD_LAG = 0.07;
 
-export function poseOf(which: string, t: number): CrPose {
+function poseOf(which: string, t: number): CrPose {
   const P = basePose(which, t);
   // (its stand has no lag, so that every move comes back to exactly its stand; its walk wraps round its loop; a leap's head
   // is held through the landing's freeze, as the rest of it is)
@@ -515,7 +515,7 @@ function carapaceSkin(crack: number, seed: number): Skin {
 }
 
 /** THE CRAWLER AS SOLIDS: its body and spines, its head and jaws, its six legs, its eyes. */
-export function crawlerBits(P: CrPose, put: Put): void {
+function crawlerBits(P: CrPose, put: Put): void {
   const bx = P.x;
   const bz = P.z;
   const sq = P.squash;
