@@ -8,7 +8,7 @@ import zlib from 'node:zlib';
 import { TWO_ALL, YAWS, drawTwo, listsOfTwo } from '../src/art/city_two_small';
 import { CT, TWO_COLOURS } from '../src/art/city_two';
 import type { Two } from '../src/art/city_two';
-import { HOUND_COLOURS, HT } from '../src/art/city_hound';
+import { HOUND_COLOURS, HT } from '../src/art/hound_picked';
 import { CITY_RAMPS } from '../src/art/city_picked';
 import { LOOSE } from '../src/art/city_two_loose';
 import { FLOOR, OIL, OIL_ROW, paintOil } from '../src/art/city_two_floor';
@@ -78,7 +78,7 @@ for (let v = 0; v < 4; v++) LISTS.forEach(([list, c], l) => {
       i = same.get(key);
       if (i === undefined) {
         i = pics.length; same.set(key, i);
-        const lights = p.dead ? [] : p.eyes.map(([a, b]) => ({ x: R((a - r.x) / 2), y: R((b - r.y) / 2), r: 1.7, color: '#ff4f8a', a: 0.3 })) as object[];
+        const lights = p.dead ? [] : p.eyes.map(([a, b]) => ({ x: R((a - r.x) / 2), y: R((b - r.y) / 2), ...(who === 'hound' ? { r: 2.6, color: '#ff3a80', a: 0.24 } : { r: 1.7, color: '#ff4f8a', a: 0.3 }) })) as object[];
         if (p.lamp) lights.push({ x: R((p.lamp[0] - r.x) / 2), y: R((p.lamp[1] - r.y) / 2), r: 7, color: '#ffa040', a: 0.24 });
         pics.push({ d, ...r, ax: C.ax, ay: C.ay, lights, sheet: 0, sx: 0, sy: 0 });
       }

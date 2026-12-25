@@ -6,15 +6,10 @@
 extends RefCounted
 
 const HELD := [
-	# (faces: art/hushed-faces)
-	
-	# (a lost mark each: the same branch)
-	
-	# (painted again as they were picked)
-	"rubbling", "crawler", "wolf", "hound", "bookwarden", "xbow", "rshade", "hshape",
-	# (24 Dec 2026: the owner picked new drawings of these in December, live today, bat4, brute4, devil4, leech4, inkling4: this week's are other creatures. The fog wolf,
-	# the crawler and the rubbling above: the same. The red troll, a brute by kind, is held with him)
-	"bat", "brute", "devil", "leech", "inkling",
+	# (painted again as they were picked: not come yet)
+	"bookwarden", "xbow", "rshade", "hshape",
+	# (they keep what the owner picked in December, live today: bat4, brute4 (and the red troll, a brute by kind), devil4, leech4, inkling4, rubbling4, and the giant centipede)
+	"bat", "brute", "devil", "leech", "inkling", "rubbling", "crawler",
 ]
 static var ON := true
 

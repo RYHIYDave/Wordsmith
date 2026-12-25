@@ -197,10 +197,10 @@ func _rules(who: String) -> void:
 			for l in was._names:
 				if was.count(0, l) != a.art.count(0, l) or not is_equal_approx(was.fps(l), a.art.fps(l)):
 					short.append("%s %d at %s, was %d at %s" % [l, a.art.count(0, l), a.art.fps(l), was.count(0, l), was.fps(l)])
-				for v in 8:
+				for v in a.art.sides:
 					if a.art.count(v, l) != a.art.count(0, l):
 						short.append("%s from side %d" % [l, v])
-			_line(short.is_empty(), "%s: each of its %d lists as long and as fast as today's, from eight sides%s" % [who, was._names.size(), "" if short.is_empty() else ": " + str(short)])
+			_line(short.is_empty(), "%s: each of its %d lists as long and as fast as today's, from %d sides%s" % [who, was._names.size(), a.art.sides, "" if short.is_empty() else ": " + str(short)])
 			var pals := {}
 			for i in 30:
 				pals[one(who, h.world + Vector2(4, 1), "sleep").get_meta("small")["look"]] = 1
@@ -295,9 +295,16 @@ func _film(who: String) -> void:
 	h.life = 4000.0
 	h.unhurt = false
 	home = h.world
+	# (`--bare=1`: the picture alone, without the buttons, the quest and the place's name)
+	if M._arg("bare") == "1":
+		for c in [M._hud, M._mini]:
+			if c != null:
+				c.visible = false
 	# (the place's own words gone first)
 	await _for(16.0)
 	_mark("near")
+	# (a short one: --bare=1)
+	var k := 0.82 if M._arg("bare") == "1" else 1.0
 	# ASLEEP, then they wake and come
 	var count := {"rubbling": 9, "vulture": 5, "devil": 4, "wolf": 6, "leech": 8}[who] as int
 	var at := _round(count, 3.2, 1.0)
@@ -306,27 +313,27 @@ func _film(who: String) -> void:
 		m.held_in = true
 		m.max_life = 400.0
 		m.life = 400.0
-	await _for(1.7)
+	await _for(1.7 * k)
 	for m in M._monsters.list:
 		m.held_in = false
 		m.state = "chase"
-	await _for({"devil": 5.6, "vulture": 5.6, "wolf": 4.6, "leech": 4.4}.get(who, 3.6))
+	await _for({"devil": 5.6, "vulture": 5.6, "wolf": 4.6, "leech": 4.4}.get(who, 3.6) * k)
 	# STRUCK, THROWN
 	for m in M._monsters.list:
 		if not m.dead and m.world.distance_to(h.world) < 3.4 and m._lift < 9.0:
 			m.throw_from(h.world, 1.6, 0.28)
 			m.stun_for(1.5, "", true)
-	await _for(2.1)
+	await _for(2.1 * k)
 	# HE FIGHTS THEM, they die
 	_mark("fight")
 	for m in M._monsters.list:
 		m.life = minf(m.life, 30.0)
-	await _for(2.4, _fight)
+	await _for(2.4 * k, _fight)
 	_stop()
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m) and not m.dead:
 			m.life = 1.0
 			m.hurt(9.0)
 			await _for(0.16)
-	await _for(1.6)
+	await _for(1.6 * k)
 	_mark("end")
