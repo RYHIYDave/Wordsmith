@@ -2,10 +2,10 @@
 // (the lists by their names). ONE BYTE A DOT: each dot the place of its colour in gladiator_anew-inks.png (256 by 1, its edge half seen through).
 //   What changes its colour in the game is places too, no pictures: `worn` (the favour's fire, nine steps up the crest) and `looks` (four weapons: the blade, its
 //   hollow, the shield's face): each says which places change, and to what.
-//   npx tsx tools/heroes6_gladiator_bake.ts paint <sides, as 0,1> <dir>    four of these at once;   then ... join <dir>          all of it: tools/heroes6_gladiator_bake.sh
+//   npx tsx tools/heroes6_gladiator_bake.ts paint <sides, as 0,1> <dir>    four of these at once;   then ... join <dir>; ... scraps: the hold's rule 4 read from the files          all of it: tools/heroes6_gladiator_bake.sh
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { deflateSync } from 'node:zlib';
+import { deflateSync, inflateSync } from 'node:zlib';
 import { deserialize, serialize } from 'node:v8';
 import { steady } from '../src/art/anew_solid';
 import { BANDS, BLADE_STEEL, BURNS, CREST_RED, G_CANVAS, G_SIDES, HOLLOW, MARKS, SHIELD_RAYS, paintGladiator, shieldAlone } from '../src/art/heroes6/gladiator';
@@ -101,7 +101,14 @@ function paint(name: string, side: number): Painted {
   const drawn = L.f.map((f) => {
     const p = of(f), round = { prev: m.loop || f >= 1 ? of(f - 1) : p, past: m.loop || f >= 3 ? of(f - 3) : of(0), wind: m.loop ? f / m.n : 0, still: ROUND.includes(name) || name.startsWith('run') || name === 'town_walk' ? null : lightOf(f) }, d = paintGladiator(p, S, round), g = m.guard?.(f);
     // (in the guard: no scrap of a blade beside his face, a shoulder or the crest)
-    if (g && g.r >= 1 && (g.l ?? 1) >= 1) looked(p, S, d.px as never, paintGladiator(p, S, { ...round, no: 'blades' }).px as never, true);
+    if (g && g.r >= 1 && (g.l ?? 1) >= 1) {
+      // (found on the picture as one sees it, taken from the one in marks)
+      const bare = { ...round, no: 'blades' as const }, none = paintGladiator(p, S, bare).px;
+      MARKS.on = false;
+      const seen = paintGladiator(p, S, round).px, seenNone = paintGladiator(p, S, bare).px;
+      MARKS.on = true;
+      looked(p, S, seen as never, seenNone as never, true, [d.px as never, none as never]);
+    }
     return d;
   });
   L.f.forEach((f, i0) => {
@@ -134,6 +141,39 @@ if (what === 'paint') {
     writeFileSync(`${b}/${v}`, serialize(all));
     console.log(`side ${SIDES[v]}: ${all.reduce((s, p) => s + p.pics.length, 0)} pictures, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   }
+} else if (what === 'scraps') {
+  // RULE 4 OF THE HOLD, READ FROM THE FILES THE GAME LOADS: in the guard, is a scrap of blade beside his face, a shoulder or the crest?
+  const J = JSON.parse(readFileSync(`${DIR}${G}.json`, 'utf8')), C = G_CANVAS, sheets = new Map<string, { w: number; d: Buffer }>();
+  const sheet = (n: string): { w: number; d: Buffer } => {
+    let q = sheets.get(n); if (q) return q;
+    const f = readFileSync(DIR + n), w = f.readUInt32BE(16), h = f.readUInt32BE(20), parts: Buffer[] = [];
+    for (let i = 8; i < f.length; i += f.readUInt32BE(i) + 12) if (f.toString('latin1', i + 4, i + 8) === 'IDAT') parts.push(f.subarray(i + 8, i + 8 + f.readUInt32BE(i)));
+    const raw = inflateSync(Buffer.concat(parts)), d = Buffer.alloc(w * h);
+    for (let y = 0; y < h; y++) { if (raw[y * (w + 1)]) throw new Error(`${n}: not as it was written`); raw.copy(d, y * w, y * (w + 1) + 1, (y + 1) * (w + 1)); }
+    sheets.set(n, (q = { w, d })); return q;
+  };
+  const steel = new Set([...BLADE_STEEL, ...HOLLOW].map((c) => c.slice(0, 3).join())), blade = new Set(Object.entries(J.looks.plain.inks as Record<string, string>).filter(([, h]) => steel.has([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join())).map(([k]) => Number(k)));
+  const at = new Map<string, readonly [string, number[]]>(), K = J.keys[0].at as number[];
+  for (let i = 0; i < K.length; i += 4) at.set(`${K[i]} ${K[i + 1]} ${K[i + 2]}`, [J.sheets[J.frames[K[i + 3]][0]], J.frames[K[i + 3]].slice(1)]);
+  for (const p of J.packs) for (let i = 0; i < p.at.length; i += 5) if (p.at[i] === 0) at.set(p.at.slice(i + 1, i + 4).join(' '), [p.sheet, p.frames[p.at[i + 4]]]);
+  let n = 0; const wrong: string[] = [];
+  SIDES.forEach((S, v) => {
+    const st = turnedStage(stage('front', C.ax, C.ay, C), G_SIDES[S]);
+    for (const name of NAMES) LISTS[name].f.forEach((f, i) => {
+      const m = MOVES[LISTS[name].mv], g = m.guard?.(f); if (!g || g.r < 1 || (g.l ?? 1) < 1) return;
+      const p = poseAt(m, f), [file, [x0, y0, w, h, part]] = at.get(`${v} ${J.lists[name].at} ${i}`) as readonly [string, number[]], sh = sheet(file), P = J.parts[part], on = new Set<number>();
+      n++;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (blade.has(sh.d[(y0 + y) * sh.w + x0 + x])) on.add((y + C.ay - P.ay * 2) * C.w + x + C.ax - P.ax * 2);
+      const from = (c: number, q: readonly number[]): number => Math.hypot((c % C.w) - q[0], Math.floor(c / C.w) - q[1]), fists = p.blades.map((q) => st.at(q.hilt));
+      for (const first of on) {
+        const q = [first], cells: number[] = []; on.delete(first);
+        while (q.length) { const c = q.pop() as number; cells.push(c); for (const o of [-1, 1, -C.w, C.w, -C.w - 1, -C.w + 1, C.w - 1, C.w + 1]) if (on.delete(c + o)) q.push(c + o); }
+        const near = cells.map((c) => [Math.min(...fists.map((q2) => from(c, q2))), c]).sort((q1, q2) => q1[0] - q2[0])[0];
+        if (near[0] >= 9 && (from(near[1], st.at(p.s.head)) < 9 || [p.s.shoulderL, p.s.shoulderR].some((q2) => from(near[1], st.at(q2)) < 5) || from(near[1], st.at([0, 1, 2].map((k) => p.s.head[k] + p.s.face[2][k] * 14) as unknown as V3)) < 8)) wrong.push(`${S}:${name}:${i} ${cells.length}`);
+      }
+    });
+  });
+  console.log(`${G}: SCRAPS IN THE FILES: ${n} pictures in the guard, ${wrong.length} scraps of blade at his face, a shoulder or the crest${wrong.length ? ': ' + wrong.slice(0, 12).join(', ') : ''}`);
 } else {
   const sides = SIDES.map((_, v) => deserialize(readFileSync(`${a}/${v}`)) as Painted[]);
   // --- THE COLOURS, most used first; place 0 is empty

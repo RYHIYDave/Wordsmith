@@ -7,12 +7,14 @@ import type { V3 } from '../src/art/skeleton';
 import { add, mul } from '../src/art/skeleton';
 type Pic = { w: number; h: number; d: Uint8ClampedArray | Uint8Array | number[] };
 export interface Seen { dots: number; atFist: number; /** pieces that first show over his face or helm, a shoulder, or the crest: how many dots */ wrong: number; where: string; length: number }
-/** `a`: him with his swords, `b`: the same without. With `tidy` a scrap of blade that comes out at his face, a shoulder or the crest is taken away in `a`: what is behind his head stays behind it. */
-export function looked(p: GPosed, side: GSide, a: Pic, b: Pic, tidy = false): Seen {
+/** `a`: him with his swords, `b`: the same without. With `tidy` a scrap of blade that comes out at his face, a shoulder or the crest is taken away in `a`: what is behind his head stays behind it;
+ * `also`: the same two in the bake's own marks (the blade is known by its marks there), tidied at the same dots. */
+export function looked(p: GPosed, side: GSide, a: Pic, b: Pic, tidy = false, also?: readonly [Pic, Pic]): Seen {
   const W = a.w, on = new Uint8Array(W * a.h), other = (j: number): number => Math.abs(a.d[j] - b.d[j]) + Math.abs(a.d[j + 1] - b.d[j + 1]) + Math.abs(a.d[j + 2] - b.d[j + 2]) + Math.abs(a.d[j + 3] - b.d[j + 3]);
   // (the rim round him is drawn round the sword as well: only what is neither rim nor ink counts)
   const st = turnedStage(stage('front', G_CANVAS.ax, G_CANVAS.ay, G_CANVAS), G_SIDES[side]);
-  for (let i = 0; i < W * a.h; i++) { const j = i * 4, rim = a.d[j] === 0x22 && a.d[j + 1] === 0xd0; if (!rim && a.d[j + 3] && other(j) > 40 && a.d[j] + a.d[j + 1] + a.d[j + 2] > 150) on[i] = 1; }
+  if (also) for (let i = 0; i < W * a.h; i++) { const d = also[0].d, j = i * 4; if (d[j + 3] === 255 && (d[j] === 2 || d[j] === 3) && d[j + 1] === 0 && d[j + 2] < 7) on[i] = 1; }
+  else for (let i = 0; i < W * a.h; i++) { const j = i * 4, rim = a.d[j] === 0x22 && a.d[j + 1] === 0xd0; if (!rim && a.d[j + 3] && other(j) > 40 && a.d[j] + a.d[j + 1] + a.d[j + 2] > 150) on[i] = 1; }
   const at = (v: V3): [number, number] => { const [x, y] = st.at(v); return [x, y]; }, fists = p.blades.map((w) => at(w.hilt)), out: Seen = { dots: 0, atFist: 0, wrong: 0, where: '', length: 0 };
   const spots: [string, [number, number], number][] = [['face', at(p.s.head), 9], ['shoulderL', at(p.s.shoulderL), 5], ['shoulderR', at(p.s.shoulderR), 5], ['crest', at(add(p.s.head, mul(p.s.face[2], 14))), 8]];
   const done = new Uint8Array(W * a.h);
@@ -27,7 +29,7 @@ export function looked(p: GPosed, side: GSide, a: Pic, b: Pic, tidy = false): Se
     if (near < 9) { out.atFist += cells.length; out.length = Math.max(out.length, far); continue; }
     for (const [nm, [x, y], r] of spots) if (Math.hypot(n[0] - x, n[1] - y) < r) {
       out.wrong += cells.length; out.where += `${nm} ${cells.length} `;
-      if (tidy) for (const c of cells) for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const k = c + u + v * W; if (k >= 0 && k < W * a.h && (!on[k] || cells.includes(k)) && other(k * 4)) for (let z = 0; z < 4; z++) a.d[k * 4 + z] = b.d[k * 4 + z]; }
+      if (tidy) for (const c of cells) for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const k = c + u + v * W; if (k >= 0 && k < W * a.h && (!on[k] || cells.includes(k)) && other(k * 4)) for (const [to, of] of also ? [[a, b], also] : [[a, b]]) for (let z = 0; z < 4; z++) to.d[k * 4 + z] = of.d[k * 4 + z]; }
       break;
     }
   }

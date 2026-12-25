@@ -1,5 +1,5 @@
 ## THE GLADIATOR'S TWO WAYS, FILMED (`--only=gladfilm --shots=<dir>`, with --write-movie; tools/gladiator_two_film.sh), both the same: six come at him one after another, taps; seven round him,
-## the Finish; eight who stand apart, the big move held to its last step. FILM <second> <what> on the log; `--every=<n>`: pictures as well; `--way=two`: only that.
+## the Finish; eight who stand apart, the big move held to its last step. FILM <second> <what> on the log; `--every=<n>`: pictures as well; `--way=two`: only that; `--spots=<n>`: places to choose from.
 extends "res://scripts/film_twelve.gd"
 
 const Arms := preload("res://scripts/heroes/six_arms.gd")
@@ -89,6 +89,9 @@ func run(main, hero, d: String) -> void:
 	print("FILM who lives here ", M._monsters.file_plain.keys() if M._monsters.file_plain is Dictionary else "any")
 	if M._arg("side") != "":
 		side = Vector2.from_angle(deg_to_rad(float(M._arg("side"))))
+	if M._arg("spots") != "":
+		await _look_round(int(M._arg("spots")))
+		return
 	var layer := CanvasLayer.new()
 	layer.layer = 120
 	M.add_child(layer)
@@ -228,12 +231,14 @@ func _hold_film(way: String, told: Callable, black: ColorRect, name_) -> void:
 		M.get_tree().process_frame.connect(func() -> void:
 			h.look_zoom_want = 2.0
 			h.lean = Vector2(0.0, 26.0))
-	# (they stand about, apart from one another, and look on)
+	# (they stand about, apart from one another and out of his way, and look on)
 	_pace = 0.0
-	for q in [[4.4, 20.0], [4.9, -35.0], [5.6, 75.0], [5.2, 150.0], [6.2, -100.0], [6.4, 120.0]]:
+	for q in [[3.6, -100.0], [7.6, -28.0], [3.9, 122.0], [6.4, 78.0], [4.6, -150.0], [7.0, 6.0]]:
 		_call(room + CORNER.rotated(deg_to_rad(float(q[1]))) * float(q[0]), 0.0)
 	h._turn(US)
 	await M._wait(1.6)
+	# (he rests: no salute now)
+	h.kit._habit = {"t": h.kit._anim_t, "wait": 99.0, "n": ""}
 	_wide(way)
 	name_.visible = true
 	name_.queue_redraw()
@@ -243,7 +248,8 @@ func _hold_film(way: String, told: Callable, black: ColorRect, name_) -> void:
 	h._turn(CORNER)
 	await _play(1.6)
 	told.call(way + " run")
-	for leg in [[CORNER, 0.75], [US, 0.65], [-US, 0.7], [-CORNER, 0.75]]:
+	# (the way he runs is the screen's: down to the right, down, up, up to the left)
+	for leg in [[US, 0.75], [Vector2.DOWN, 0.75], [Vector2.UP, 0.75], [-US, 0.75]]:
 		await _play(float(leg[1]), func(_t: float) -> void: h.auto_dir = leg[0])
 	h.auto_dir = Vector2.ZERO
 	# the three taps, at one who stands there and does not fall
@@ -252,12 +258,15 @@ func _hold_film(way: String, told: Callable, black: ColorRect, name_) -> void:
 			m.queue_free()
 			M._monsters.list.erase(m)
 	foes_ = foes_.filter(func(m): return is_instance_valid(m) and M._monsters.list.has(m))
-	_call(h.world + CORNER.rotated(0.12) * 1.75, 0.0)
+	# (one of his own size, the last kind named)
+	_n += _kinds.size() - 1 - _n % _kinds.size()
+	_call(h.world + CORNER.rotated(-0.36) * 2.3, 0.0)
 	var one = foes_[-1]
 	one.max_life = 1.0e6
 	one.life = one.max_life
 	var at_: Vector2 = one.world
 	h._turn(CORNER)
+	await _play(0.35)
 	told.call(way + " strikes")
 	await _play(2.5 if way == "shield" else 2.0, func(t: float) -> void:
 		one.world = at_
