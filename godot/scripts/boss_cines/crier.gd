@@ -721,22 +721,30 @@ class Scene extends Node:
 	func _sheet(on: Node2D, p: Vector2, f: Vector2, l: Vector2, d: float, side: float, size: float, id: int, fresh: float) -> void:
 		var way: Vector2 = (f * maxf(d, 0.4) + l * side).normalized()
 		var run := Iso.to_screen(way.x, way.y).normalized()
-		var long := (34.0 + 26.0 * size) * (0.75 + 0.5 * _h(id, 90))
+		var long := (44.0 + 32.0 * size) * (0.75 + 0.5 * _h(id, 90))
 		# (highest near the brass, lower and rarer the further it has run)
-		var high := (5.0 + 3.6 * size) * (0.7 + 0.5 * _h(id, 91)) * clampf(1.25 - d / 16.0, 0.35, 1.0) * (0.35 + 0.65 * fresh)
-		var torn := 0.12 + 0.3 * clampf(d / 13.0, 0.0, 1.0) + 0.55 * (1.0 - fresh)
+		var high := (7.0 + 5.0 * size) * (0.7 + 0.5 * _h(id, 91)) * clampf(1.25 - d / 16.0, 0.35, 1.0) * (0.35 + 0.65 * fresh)
+		var torn := 0.05 + 0.22 * clampf(d / 13.0, 0.0, 1.0) + 0.6 * (1.0 - fresh)
 		var n := int(long / 4.0)
 		var off := on.position
 		for i in n:
 			var u := float(i) / n
-			if _h(id * 7 + i / 2, 92) < torn * (1.35 - 0.6 * u):
+			# (torn in rags of four or five, the tail before the head)
+			if _h(id * 7 + i / 5, 92) < torn * (1.5 - 0.8 * u):
 				continue
-			var up := high * (pow(u / 0.86, 0.8) if u < 0.86 else (1.0 - u) / 0.14) * (0.45 + 0.75 * _h(id * 5 + i, 93))
-			var q := ((p - run * long * (1.0 - u) + Vector2(0, 5.0 * (_h(id * 3 + i / 3, 94) - 0.5)) - off) / 2.0).floor() * 2.0
+			# (it swells and sinks along its length, as cloth drawn over stones)
+			var q0 := i / 5
+			var w := lerpf(_h(id * 5 + q0, 93), _h(id * 5 + q0 + 1, 93), float(i % 5) / 5.0)
+			var up := high * (pow(u / 0.8, 0.7) if u < 0.8 else sqrt((1.0 - u) / 0.2)) * (0.55 + 0.6 * w)
+			var q := ((p - run * long * (1.0 - u) - off) / 2.0).floor() * 2.0
 			up = maxf(2.0, floorf(up / 2.0) * 2.0)
-			on.draw_rect(Rect2(q - Vector2(0, up), Vector2(4.0, up)), Color(PAVING[(id + i / 5) % 3]))
-			if up > 4.0 and _h(id + i, 95) > 0.3:
-				on.draw_rect(Rect2(q - Vector2(0, up), Vector2(4.0, 2.0)), Color(PAVING[3 if u > 0.4 else 2]))
+			var foot := 2.0 * floorf(3.0 * w)
+			var tone := (id + q0) % 2
+			on.draw_rect(Rect2(q - Vector2(0, up - foot), Vector2(4.0, up)), Color(PAVING[tone]))
+			if up > 6.0:
+				on.draw_rect(Rect2(q - Vector2(0, up - foot), Vector2(4.0, floorf(up / 5.0) * 2.0)), Color(PAVING[tone + 1]))
+			if up > 4.0:
+				on.draw_rect(Rect2(q - Vector2(0, up - foot), Vector2(4.0, 2.0)), Color(PAVING[3 if u > 0.35 and fresh > 0.3 else 2]))
 
 	## (`near`: those before the hero, else those behind)
 	func _billows(on: Node2D, near: bool) -> void:

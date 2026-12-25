@@ -838,6 +838,8 @@ func died(m) -> void:
 	diary.append([snappedf(clock, 0.01), "end"])
 	if fx != null:
 		fx.end(bell == null)
+	# (his end is looked at: near enough to see him, far enough to see the windows light)
+	preload("res://scripts/end_look.gd").on(m, m.mgr.hero, 1.3, 6.2, 62.0)
 
 
 # --- for the hand that plays (check_crier_fight.gd): whether `p` will be struck within `soon` seconds ---

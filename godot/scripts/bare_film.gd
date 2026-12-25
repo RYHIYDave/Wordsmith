@@ -13,7 +13,7 @@ static func wordless(main) -> void:
 		if is_instance_valid(b) and b.boss and not (b.words.is_empty() and b.carries.is_empty()):
 			b.words = []
 			b.carries = []
-			b.title = str(b.def.get("name", b.title))
+			b.title = str(b.def.get("name", b.title)).trim_prefix("The ")
 
 
 ## What of the glass stays: the bosses' names and lives (hud.gd _draw).
@@ -35,12 +35,26 @@ static func bars(hud, W: float) -> void:
 		hud._rect(x, 15.0, roundf(bw * maxf(0.0, m.life) / m.max_life), 4, hud.T["life"])
 
 
-## The film's hero: a plain weapon, no word in it or on what he does (nothing burns, nothing freezes over the boss); every talent point spent, no lesson and no level waiting.
-static func plain(h) -> void:
+## The film's hero: a plain weapon, no word in it or on what he does (nothing burns, nothing freezes over the boss); no talent (most of them burn or call), no lesson, no level waiting.
+## `strong`: against one who has the life of five, his talents stay, and where his run had a word that burns, freezes or poisons he has Power, which shows only in the blow.
+const PLAINLY := ["power", "swift", "precise", "heavy"]
+
+static func plain(h, strong := false) -> void:
 	for i in 3:
 		for side in ["front", "behind"]:
 			for j in h.loadout.slots(i, side).size():
+				var w = h.loadout.slots(i, side)[j]
+				if w == null:
+					continue
+				print("BAREFILM move %d %s %s" % [i, side, w])
+				if strong and str(w) in PLAINLY:
+					continue
 				h.loadout.take(i, side, j)
+				if strong and side == "front":
+					print("BAREFILM   power for it: %s" % h.loadout.put(i, side, "power"))
+	if not strong:
+		h.talents = []
+	print("BAREFILM talents %s" % [h.talents])
 	h.talents_changed()
 	h.arm()
 

@@ -493,7 +493,7 @@ func _play(dt: float) -> void:
 				return
 			_go(spot - p)
 			if p.distance_to(spot) > 3.0 and h._lunge_cd <= 0.0:
-				h.auto_lunge = spot
+				_leap(spot)
 			return
 	if sees and F.danger(boss, p, 0.75 if hand == "good" else 0.6):
 		var best := Vector2.ZERO
@@ -513,7 +513,7 @@ func _play(dt: float) -> void:
 		if best != Vector2.ZERO:
 			_go(best)
 			if best_d > 1.6 and h._lunge_cd <= 0.0:
-				h.auto_lunge = p + best * 3.0
+				_leap(p + best * 3.0)
 			return
 	if hand == "far" or reach > 3.0:
 		if d > reach + 0.7:
@@ -535,6 +535,14 @@ func _play(dt: float) -> void:
 		h._turn(to.normalized())
 	h.auto_attack = d < 2.3
 	h.auto_whirl = d < 2.0 and not _filmed() and (not h.cls in ["necromancer", "assassin", "gladiator", "cleric", "spellslinger", "cannoneer"] or Engine.get_process_frames() % 120 < 24)
+
+
+## Out of it at a leap: her swipe as it is today; in a film a plain roll.
+func _leap(to: Vector2) -> void:
+	if Bare.ON and h.roll != null:
+		h.auto_roll = to
+	else:
+		h.auto_lunge = to
 
 
 ## To the side `way` of him, `far` off, round him and not through him; and there he strikes.

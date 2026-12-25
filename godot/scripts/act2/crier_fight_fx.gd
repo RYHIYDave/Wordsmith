@@ -750,7 +750,7 @@ func _stone(c: CanvasItem, at: Vector2, w: float, tilt: float, e: float, k: int)
 const ROW := 0.42
 const LONG := 1.1
 ## (what lies under the flags and what they are, dark to light: the deep; the earth; a flag's side in the shade and in the light; its face; its broken edge)
-const PAVE: Array[Color] = [Color("#0c0c1a"), Color("#1d1c30"), Color("#2c3048"), Color("#454c68"), Color("#5a6380"), Color("#a9b2c8")]
+const PAVE: Array[Color] = [Color("#0c0c1a"), Color("#1d1c30"), Color("#2c3048"), Color("#454c68"), Color("#5a6380"), Color("#8e98b2")]
 
 
 static func _h2(i: int, j: int, s: int) -> float:

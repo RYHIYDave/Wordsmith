@@ -3492,7 +3492,7 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# (a boss's life over him for a while after he is struck; any other's is drawn over the dark as the game draws it: _Over)
 	_bar_drawn = false
-	if _bar <= 0.0 or dead or not boss:
+	if _bar <= 0.0 or dead or not boss or preload("res://scripts/bare_film.gd").ON:
 		return
 	var w := 80.0
 	draw_rect(Rect2(-w / 2 - 1, top - 1, w + 2, 6), Color(0.04, 0.04, 0.1, 0.85))

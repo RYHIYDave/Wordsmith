@@ -138,7 +138,7 @@ func _film_it() -> void:
 				var off: Vector2 = h.world - b.world
 				var beside: Vector2 = b.world + (Vector2(-1, 1) if off.x < off.y else Vector2(1, -1)).normalized() * 3.6
 				if w < 1.6 and h.world.distance_to(beside) > 0.3:
-					var way := beside - h.world
+					var way: Vector2 = beside - h.world
 					h.auto_dir = Iso.to_screen(way.x, way.y).normalized()
 				else:
 					h._turn(-off.normalized())
