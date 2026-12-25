@@ -153,9 +153,10 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 
 
 ## Where one of them stands by her: round her sides and her back as the picture shows her, never before her (the picture is looked at from the floor's lower corner, 45 degrees), so that she
-## is always free.
+## is always free. Nobody straight behind her either (225 degrees): his skull would grow out of her crown.
 static func by_her(slot: int, of: int) -> Vector2:
-	return Vector2.from_angle(deg_to_rad(45.0 + 88.0 + 184.0 * slot / maxf(1.0, of - 1.0))) * (1.5 if slot % 2 == 0 else 1.25)
+	var a := 45.0 + 88.0 + 128.0 * slot / maxf(1.0, of - 1.0)
+	return Vector2.from_angle(deg_to_rad(a if a < 198.0 else a + 56.0)) * (1.5 if slot % 2 == 0 else 1.3)
 
 
 ## (whom this Reap has struck)

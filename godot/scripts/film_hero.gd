@@ -202,18 +202,18 @@ func _living_off() -> void:
 
 
 ## ONE BLOW TAKEN: one of `kind` runs up from `from` (tiles, degrees) and really strikes him; it throws him back a step, and his own picture of it is played out. He stands there to be answered.
-func _one_blow(kind := "", from := [3.8, -30.0]) -> void:
+func _one_blow(kind := "", from := [3.8, -30.0], pace := 4.2) -> void:
 	var kinds := _kinds
 	if kind != "":
 		_kinds = [kind]
-	_send([[from[0], from[1], 1.05]], 4.2, 1e6)
+	_send([[from[0], from[1], 1.05]], pace, 1e6)
 	_kinds = kinds
 	if not foes_.is_empty():
 		await _blow_of(foes_[-1])
 
 
 func _blow_of(m) -> void:
-	_stops[m] = [1.05, 4.2]
+	_stops[m] = [1.05, maxf(4.2, float(_stops[m][1]) if _stops.has(m) else 0.0)]
 	_goals.erase(m)
 	m.def["ranged"] = false
 	_striker = m
@@ -450,56 +450,90 @@ func _assassin() -> void:
 ## THE NECROMANCER: three reaps into those who come two and two: whoever falls gets up as hers; her hand flung forward, they run and burst; the roll; struck; and THE HARVEST, her five round
 ## her, bone after bone up the blade, the scythe thrown through seven and back into her hand.
 func _first_necromancer() -> void:
-	_send([[9.6, -4.0, 1.7], [10.0, 7.0, 1.8], [12.0, -7.0, 1.8], [12.4, 6.0, 1.8], [14.2, 0.0, 1.8]], 5.4, 0.4)
+	_send([[9.6, -4.0, 1.7], [10.2, 9.0, 1.8], [12.2, -10.0, 1.9]], 5.4, 0.4)
 
 
 func _necromancer() -> void:
-	lean_ = Vector2(60.0, 0.0)
+	lean_ = Vector2(60.0, 6.0)
 	h._turn(way)
-	await _play(0.55)
+	await _play(0.3)
 	_told("taps")
 	var n := {"taps": 0, "was": ""}
-	await _play(2.6, func(t: float) -> void:
+	await _play(3.4, func(t: float) -> void:
 		var on := str(h.kit._shown[0])
 		if on != n["was"] and on.begins_with("tap"):
 			n["taps"] += 1
+			if n["taps"] == 1:
+				_send([[10.2, 7.0, 1.8], [10.8, -9.0, 1.9]], 6.6, 4.4)
+			elif n["taps"] == 3:
+				for m in _living():
+					m.life = 1.0
 		n["was"] = on
+		# (each reap drives them back; none stands closer to her than the blade is long)
+		for m in _living():
+			var off: Vector2 = m.world - h.world
+			if off.length() < 1.95:
+				m.world += off.normalized() * minf(1.95 - off.length(), 3.0 * M.get_process_delta_time())
 		if h.kit.attack.is_empty() and h.kit.windup.is_empty():
 			_to_near()
-		h.auto_attack = n["taps"] < 3 and t < 2.4)
+		h.auto_attack = n["taps"] < 3 and t < 3.2 and _nearest() != null and _nearest().world.distance_to(h.world) < 2.3)
 	h.auto_attack = false
 	_no_habit()
-	print("NOTE %d of hers stand" % h.kit.dead.size())
 	for m in _living():
 		m.life = 1.0
+	print("NOTE %d taps, %d of hers stand, %d live" % [n["taps"], h.kit.dead.size(), _living().size()])
 	_told("hold")
-	_send([[10.4, 0.0, 5.0], [10.8, 9.0, 5.4], [10.8, -9.0, 5.4]], 5.4, 0.4)
+	for m in _living():
+		m.life = 1.0
+	_send([[10.0, -10.0, 0.0], [10.4, 8.0, 0.0], [11.0, 0.0, 0.0]], 5.6, 0.4)
+	_stand([[4.4, -12.0], [4.6, 12.0], [5.4, 0.0]])
 	h._turn(way)
-	await _play(0.7)
-	await _play(1.7, func(t: float) -> void:
-		h.touch_aim = {0: _middle(), 1: _middle()}
+	await _play(1.0)
+	await _play(1.5, func(t: float) -> void:
+		h.touch_aim = {0: h.world + way * 4.7, 1: h.world + way * 4.7}
 		h.auto_whirl = t < 0.25)
 	h.auto_whirl = false
+	print("NOTE after the hold %d of hers stand, %d live" % [h.kit.dead.size(), _living().size()])
 	_told("roll")
-	h.auto_roll = h.world - way.rotated(0.3) * 2.4
+	h.auto_roll = h.world - way.rotated(0.15) * 2.4
 	await _play(0.75)
-	_off()
-	await _one_blow("dagger")
-	_off()
+	h._turn(way)
+	_living_off()
+	await _one_blow("dagger", [8.8, 14.0], 6.4)
+	var one = _nearest()
+	if one != null:
+		one.life = 1.0
+		_stops[one] = [1.4, 5.0]
+	await _play(0.9, func(t: float) -> void:
+		_to_near()
+		h.auto_attack = t < 0.2)
+	h.auto_attack = false
 	_clear_waits()
+	_no_habit()
 	_told("the harvest")
 	zoom = 1.6
-	lean_ = Vector2(190.0, -30.0)
+	lean_ = Vector2(190.0, -10.0)
 	h._turn(way)
-	for k in 5:
-		h.kit.raise_at(h.world + h.kit.by_her(k, 5))
-	_send([[13.4, 0.0, 4.8], [13.8, 5.0, 5.6], [14.0, -5.0, 5.8], [14.8, 2.0, 6.7], [15.2, -4.0, 7.2], [15.8, 4.0, 7.7], [16.4, 0.0, 8.4]], 4.6, 0.4)
-	await _play(1.0)
-	await _great(2.55, func() -> Vector2: return h.world + way * 6.0)
+	_send([[12.8, -10.0, 0.0], [13.0, 0.0, 0.0], [13.0, 10.0, 0.0]], 5.6, 0.4)
+	_stand([[4.1, -19.0], [5.1, -3.0], [4.2, 17.0]])
+	var up := {"n": 0}
+	await _play(1.1, func(t: float) -> void:
+		# (whoever is missing of her five climbs out of the ground beside her)
+		if t > 0.16 * up["n"] and h.kit.dead.size() < 5:
+			up["n"] += 1
+			h.kit.raise_at(h.world + h.kit.by_her(h.kit.dead.size(), 5)))
+	print("NOTE %d of hers round her" % h.kit.dead.size())
+	var late := {"on": false}
+	await _great(2.55, func() -> Vector2:
+		if h.big.t > 0.5 and not late["on"]:
+			late["on"] = true
+			_send([[13.4, -6.0, 0.0], [13.6, 5.0, 0.0]], 5.6, 0.4)
+			_stand([[6.6, -13.0], [7.0, 5.0]])
+		return h.world + way * 6.0)
 	_told("let go")
-	await _play(2.2)
+	await _play(2.3)
 	zoom = 2.0
-	lean_ = Vector2(60.0, 10.0)
+	lean_ = Vector2(50.0, 20.0)
 	await _play(1.5)
 
 
