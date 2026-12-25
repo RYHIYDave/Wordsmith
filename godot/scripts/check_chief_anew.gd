@@ -1,5 +1,7 @@
 ## THE TROLL CHIEFTAIN PAINTED ANEW, IN THE RUNNING GAME (`--only=chiefanew --chiefanew=1 --shots=<ABS dir> --phone=1266x585 --touch=1`): floor 9, his camp.
 ##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, the hero before him; then his death (`--pose=<name>`: only it)
+##   `--what=page`   the moments of his drawn page (docs/audit/2026-12-23/chieftain-anew/his_fight_drawn.png), each pictured as the running game comes to it, and every move's
+##     sign at half its warning (`sign_*`); with each picture where he and the hero are on it, and he alone, cut out (`*_him.png`): tools/chief_page_sheet.py. `--pose=hill,meal`
 ##   `--what=look`   him and the hero side by side, standing (with `--chiefanew=0` for today's)
 ##   `--what=ails`   burning, poisoned, chilled, tinted by a word: each pictured, and laid only where there is something of him
 ##   `--what=fight`  a real fight, both lives real, the hero played: `--secs=70`, `--life=0.6` his life as it begins; with `--chiefarrives=1` his entrance
@@ -62,6 +64,7 @@ func run(main, hero, d: String) -> void:
 		M._touch.set_process(false)
 	match what:
 		"look": await _look()
+		"page": await _page()
 		"plates": await _plates()
 		"ails": await _ails()
 		"fight": await _fight()
@@ -114,6 +117,77 @@ func _look() -> void:
 		h._place()
 		await _calm(0.8)
 		await _snap("look%d" % k)
+
+
+## [the picture's name, the act, where the hero stands (tiles before him, to his side), when: (the fight's own state, his act's seconds) -> bool, does he come to it for sure]
+func _page() -> void:
+	await _still()
+	var mid: Vector2 = boss.h2.fight.fire["at"] if boss.h2.fight != null and boss.h2.fight.fire != null else boss.world
+	var home: Vector2 = M._spot_near(mid + Vector2(1.4, 1.4), 0.6, boss.world)
+	print("CHIEFPAGE laying %s, his fire %s, he %s" % [load("res://scripts/new_floor.gd").pick, mid, boss.world])
+	var at := func(ph: String, t: float) -> Callable: return func(F, _t): return F.s.get("ph", "") == ph and float(F.s.get("t", 0.0)) >= t
+	var act := func(t: float) -> Callable: return func(_F, T): return T >= t
+	var all := [
+		["swipe", 0, Vector2(2.6, 0.6), [["sign_swipe", act.call(0.21)], ["1_swipe", act.call(0.55)]]],
+		["hill", 3, Vector2(4.6, 0.5), [["sign_hill", at.call("in", 0.36)], ["2_hill", at.call("in", 0.66)], ["3_hill_rolls", func(F, _t): return F.s.get("ph", "") == "roll" and float(F.s.get("gone", 0.0)) > 2.6], ["4_dazed", at.call("dazed", 0.8)]]],
+		["uproot", 4, Vector2(4.0, 1.4), [["5_uproot", at.call("up", 1.62)], ["sign_uproot", at.call("up", 2.0)]]],
+		["meal", 5, Vector2(3.0, 1.0), [["6_meal", at.call("eats", 0.9)]]],
+		["slam", 1, Vector2(4.4, 0.2), [["sign_slam", act.call(0.68)], ["7_slam", act.call(0.76)]]],
+		["rush", 2, Vector2(5.4, 0.8), [["sign_rush", act.call(0.72)], ["8_rush", act.call(1.36)]]],
+		["fury", 6, Vector2(4.6, 0.6), [["sign_fury", at.call("up", 0.28)], ["fury_runs", at.call("run", 0.2)]]],
+	]
+	for q in all:
+		if M._arg("pose") != "" and not (q[0] in M._arg("pose").split(",")):
+			continue
+		if boss.h2.act != null:
+			boss.h2.fight._done()
+		boss.world = home
+		boss.life = boss.max_life
+		boss.h2.a1["rage"] = 0.0
+		var f := _open(float(q[2].x) + 2.0, int(M._arg("way")) if M._arg("way") != "" else 0)
+		h.world = M._spot_near(home + f * q[2].x + f.orthogonal() * q[2].y, 0.4, home)
+		h._place()
+		h.life = h.max_life
+		await _calm(1.4)
+		boss.world = home
+		boss.face = f
+		h._turn((boss.world - h.world).normalized())
+		boss.h2.start_act(boss, boss.h2.acts(), int(q[1]), h)
+		var i := 0
+		var t := 0.0
+		while i < q[3].size() and t < 14.0:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			if boss.h2.act == null:
+				if t > 0.5:
+					break
+				continue
+			if q[3][i][1].call(boss.h2.fight, float(boss.h2.act["t"])):
+				await _snap(q[3][i][0])
+				_where(q[3][i][0])
+				i += 1
+		print("CHIEFPAGE %s: %d of %d pictures, drawn from %s" % [q[0], i, q[3].size(), boss.art.name])
+		await _calm(2.4)
+	# (his meadow with nobody in it)
+	if M._arg("pose") == "":
+		boss.visible = false
+		boss._sprite.visible = false
+		h.world = mid + Vector2(1.0, 1.0)
+		h._place()
+		await _calm(1.5)
+		await _snap("camp")
+		_where("camp")
+	print("CHIEFPAGE done")
+
+
+## Where he and the hero are on the picture just taken; and he alone, as he is drawn, on nothing (his own colours; `at`: its upper left corner on the picture).
+func _where(name: String) -> void:
+	var to := func(n: CanvasItem, p := Vector2.ZERO) -> Vector2: return n.get_global_transform_with_canvas() * p
+	var pic: Image = Anew.picture(boss._sprite)
+	var s: Sprite2D = boss._sprite
+	var corner: Vector2 = (s.offset - (Vector2(pic.get_size()) / 2.0 if s.centered else Vector2.ZERO))
+	pic.save_png("%s/%s_him.png" % [dir, name])
+	print("CHIEFAT %s he %s his picture %s scale %s hero %s" % [name, to.call(boss), to.call(s, corner), s.get_global_transform_with_canvas().get_scale(), to.call(h)])
 
 
 ## His clearing with nobody in it and nothing over it: what his fight is drawn on (tools/chief_anew_fight_drawn.py).
