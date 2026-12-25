@@ -61,3 +61,6 @@ In this chat:
   Read as: HIS YES TO SEQUENCE 6, his eye strikes on its tongue, as filmed: it looks for the hero; his jaws draw together and rear back, the eye high over his crown; up and over to the side it strikes
   at and down into the paving to its lids; stuck, he pulls three times, one strikes the eye; it comes out, stones with it, his jaws shut over it; what it struck lies in pieces. Next: sequence 7,
   the big pink laser out of his eye that follows the hero ("A big laser that follows you.  Keep running to stay safe"; "Last a few seconds").
+- A little after 16:25, as sequence 7 was begun: "If I don't give an immediate yes, keep rolling on the next one."
+  Read as: a film is sent and the next sequence is begun at once, without waiting for his answer; no pop-up that holds the work up. What he says of an earlier one is mended when it comes. It is not
+  a yes to anything: each sequence still has his own word written here before it counts as his.
