@@ -394,6 +394,8 @@ func _acting(m, dt: float, hero, g) -> void:
 
 ## WHERE IT WILL LAND, SAID BY HIS HALL (room_signs.gd, off).
 const Signs := preload("res://scripts/room_signs.gd")
+## (a bolt reaches so much further than its own half breadth: monsters.gd, the hero's)
+const HERO_WIDE := 0.3
 func _signs(m, hero, t: float) -> void:
 	var id: String = act["id"]
 	if not id in ["slam", "fling", "irons"] or t >= {"slam": SLAM, "fling": FLING, "irons": IRONS}[id]["hit"]:
@@ -408,24 +410,24 @@ func _signs(m, hero, t: float) -> void:
 			var k := clampf((t - 0.06) / (float(SLAM["hit"]) - 0.06), 0.0, 1.0)
 			var f := seen()
 			S.stones("warden slam", {"kind": Signs.BOX, "at": o, "way": f, "size": [SLAM["from"], SLAM["to"], SLAM["half"], SLAM["half"]], "from": o, "run": [0.4, 3.75]}, k,
-				{"sink": 6.0, "hop": 3.0, "tilt": 5.0, "open": 0.045, "beat": 16.0, "warm": 0.8, "dust": 170.0})
+				{"sink": 6.0, "hop": 6.0, "tilt": 12.0, "open": 0.085, "beat": 16.0, "warm": 1.15, "dust": 170.0})
 			var u := smoothstep(0.0, 1.0, k)
-			S.shade("warden hammer", _hammer(o, f, lerpf(1.1, 2.95, u), lerpf(0.55, 1.0, u)), 0.55 + 0.4 * k)
+			S.shade("warden hammer", _hammer(o, f, lerpf(1.3, 2.75, u), lerpf(0.75, 1.12, u)), 0.55 + 0.4 * k)
 		"fling":
 			# THE SHACKLE'S SHADE lies down where it will bite; one after another the flags between him and it rattle
 			var k := clampf((t - 0.06) / (float(FLING["hit"]) - 0.06), 0.0, 1.0)
 			var to: Vector2 = _ahead(m, hero, Chain.SPEED) - (o + look * 1.2)
 			var f := look.rotated(clampf(look.angle_to(to), -0.3, 0.3))
 			var far := minf(to.length(), Chain.REACH)
-			S.stones("warden chain", {"kind": Signs.BOX, "at": o + look * 1.2, "way": f, "size": [-0.4, far + 0.75, 0.62, 0.75], "from": o, "run": [0.8, far + 1.9]}, k,
-				{"sink": 1.0, "hop": 9.0, "tilt": 7.0, "open": 0.05, "wave": 2.6, "warm": 0.8, "dust": 150.0})
+			S.stones("warden chain", {"kind": Signs.BOX, "at": o + look * 1.2, "way": f, "size": [-0.4, far + 0.75, 0.62, 0.75], "from": o, "run": [0.8, far + 1.9]}, minf(1.0, k * 1.25),
+				{"sink": 1.0, "hop": 10.0, "tilt": 11.0, "open": 0.075, "wave": 2.6, "warm": 1.15, "dust": 230.0})
 			S.shade("warden shackle", _shackle(o + look * 1.2 + f * far, f, lerpf(0.75, 1.15, k)), 0.55 + 0.4 * k)
 		"irons":
 			# THE LONG SHADES OF HIS FIVE BARS lie down over the floor from his feet outward, thin light between them
 			var k := clampf((t - 0.06) / (float(IRONS["hit"]) - 0.06), 0.0, 1.0)
 			var to: Vector2 = _ahead(m, hero, IRONS["speed"]) - o
 			var f := look.rotated(clampf(look.angle_to(to), -0.3, 0.3))
-			var far := 0.9 + 8.6 * smoothstep(0.0, 0.8, k)
+			var far := 0.9 + 8.6 * smoothstep(0.0, 0.72, k)
 			var bars: Array = []
 			var light: Array = []
 			var n := int(IRONS["count"])
@@ -434,8 +436,8 @@ func _signs(m, hero, t: float) -> void:
 				var long := _clear_for(m, o, w, far)
 				bars.append(_bar(o, w, long))
 				if long > 2.4:
-					S.stones("warden bar %d" % i, {"kind": Signs.BOX, "at": o, "way": w, "size": [2.0, long, 0.3, 0.46], "from": o, "run": [1.0, 9.5]}, k,
-						{"sink": 3.0, "hop": 2.0, "tilt": 2.5, "open": 0.03, "beat": 18.0, "warm": 0.7, "dust": 40.0})
+					S.stones("warden bar %d" % i, {"kind": Signs.BOX, "at": o, "way": w, "size": [2.0, long, 0.38, float(0.28 + HERO_WIDE)], "from": o, "run": [1.0, 9.5]}, k,
+						{"sink": 3.0, "hop": 2.0, "tilt": 3.0, "open": 0.045, "beat": 18.0, "warm": 0.7, "dust": 45.0})
 				if i < n - 1:
 					var g := f.rotated((i - (n - 2) / 2.0) * float(IRONS["apart"]))
 					light.append(_gap(o, g, minf(long, _clear_for(m, o, g, far))))

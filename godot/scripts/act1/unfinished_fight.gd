@@ -1144,9 +1144,9 @@ func _on_take(m, dt: float, t0: float, t: float, hero) -> void:
 		_turn(m, (aim - m.world).rotated(off), dt, 1.3)
 		var want := clampf((aim - m.world).length() - float(T["at"][0]) * U, -1.2, 1.6)
 		slide(m, m.face * clampf(want, -1.0, 1.0) * 2.4 * dt)
-		fx.warn_square(_p(m, T["at"][0], T["at"][1]), clampf((t - float(T["up"]) + 0.2) / 0.6, 0.0, 1.0))
+		fx.warn_square(_p(m, T["at"][0], T["at"][1]), clampf((t - float(T["up"]) + 0.2) / (float(T["down"]) - float(T["up"]) + 0.2 if Fx.Signs.ON else 0.6), 0.0, 1.0))
 	elif t >= float(T["lock"]) and t < float(T["down"]):
-		fx.warn_square(_p(m, T["at"][0], T["at"][1]), 1.0)
+		fx.warn_square(_p(m, T["at"][0], T["at"][1]), clampf((t - float(T["up"]) + 0.2) / (float(T["down"]) - float(T["up"]) + 0.2), 0.0, 1.0) if Fx.Signs.ON else 1.0)
 	if crossed(t0, t, T["down"]):
 		var at := _p(m, T["at"][0], T["at"][1])
 		b["held"] = false

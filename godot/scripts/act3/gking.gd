@@ -319,8 +319,11 @@ func _signs(m, hero) -> void:
 		_lanes(S, Vector2(march["x"], march["y"]), Vector2(march["fx"], march["fy"]), int(march["hand"]), march["a"], march["b"], march["t"], m)
 
 
-func _streams(S, m, o: Vector2, f: Vector2, at: Vector2, k: float) -> void:
+func _streams(S, m, o: Vector2, f: Vector2, at: Vector2, on_: float) -> void:
+	var k := minf(1.0, on_ * 1.3)
 	var to := beside(o, f, 1, at.x, at.y)
+	# (as near as a face strikes, and how far it weaves)
+	var half := size_of(m, "curtains", "r", float(FACES["hit"])) + 0.15
 	var i := 0
 	for fr in CURTAINS_FX["from"]:
 		var a := beside(o, f, 1, float(fr[0]), float(fr[1]))
@@ -332,9 +335,9 @@ func _streams(S, m, o: Vector2, f: Vector2, at: Vector2, k: float) -> void:
 		var on := 0.0
 		while on < float(CURTAINS_FX["reach"]) - 4.0 and m.mgr.map.fits(to.x + way.x * (on + 0.4), to.y + way.y * (on + 0.4), 0.1):
 			on += 0.4
-		var box := {"kind": Signs.BOX, "at": to - way * back, "way": way, "size": [0.0, back + on, 0.75, 0.75], "from": to - way * back, "run": [0.0, back + on]}
-		S.stones("curtain floor %d" % i, box, k, {"sink": 0.0, "hop": 5.0, "tilt": 3.5, "open": 0.03, "wave": 2.4, "warm": 0.7, "dust": 60.0})
-		S.wind("curtain %d" % i, box, k, {"dust": 90.0})
+		var box := {"kind": Signs.BOX, "at": to - way * back, "way": way, "size": [0.0, back + on, half, half], "from": to - way * back, "run": [0.0, back + on]}
+		S.stones("curtain floor %d" % i, box, k, {"sink": 0.0, "hop": 8.0, "tilt": 11.0, "open": 0.03, "wave": 1.7, "warm": 0.8, "dust": 90.0})
+		S.wind("curtain %d" % i, box, k, {"dust": 170.0})
 		i += 1
 
 
@@ -349,7 +352,7 @@ func _lanes(S, o: Vector2, f: Vector2, hand: int, from: float, to: float, t: flo
 			continue
 		var x := from + pace * maxf(0.0, tt - float(DECREE_FX["rise"]) * 0.5)
 		var k := clampf((tt + 1.25) / 1.25, 0.0, 1.0)
-		var long := minf(4.6 * smoothstep(0.0, 1.0, k), to - x + 0.6)
+		var long := minf(5.4 * smoothstep(0.0, 0.72, k), to - x + 0.6)
 		if long < 0.3:
 			continue
 		var y := -float(DECREE_FX["half"])
@@ -366,12 +369,12 @@ func _lanes(S, o: Vector2, f: Vector2, hand: int, from: float, to: float, t: flo
 			if there:
 				run.append(y)
 				var pic: Array = L[posmod(floori(maxf(0.0, tt) * float(DECREE_FX["fps"]) * 0.75) + roundi(y * 2.0), L.size())]
-				S.shade_of("knight %d %d" % [l, n], tex, Rect2(pic[0], pic[1], pic[2], pic[3]), Vector2(pic[4], pic[5]), w, f, long, 1.35, 0.4 + 0.5 * k)
+				S.shade_of("knight %d %d" % [l, n], tex, Rect2(pic[0], pic[1], pic[2], pic[3]), Vector2(pic[4], pic[5]), w, f, long, 1.35, 0.62 + 0.33 * k)
 			elif not run.is_empty():
 				var mid: Vector2 = beside(o, f, hand, x, (float(run[0]) + float(run[-1])) * 0.5)
-				var half := (float(run[-1]) - float(run[0])) * 0.5 + 0.7
-				S.stones("march %d %d" % [l, n], {"kind": Signs.BOX, "at": mid, "way": f, "size": [-0.3, long, half, half], "from": mid - f * 6.0, "run": [6.0, 6.0 + maxf(1.0, long)]}, k,
-					{"sink": 0.0, "hop": 6.0, "tilt": 3.0, "open": 0.03, "beat": 15.7, "warm": 0.7, "dust": 60.0})
+				var half := (float(run[-1]) - float(run[0])) * 0.5 + float(DECREE["side"])
+				S.stones("march %d %d" % [l, n], {"kind": Signs.BOX, "at": mid, "way": f, "size": [-float(DECREE["fwd"]), long, half, half], "from": mid - f * 6.0, "run": [6.0, 6.0 + maxf(1.0, long)]}, minf(0.74, k * 1.25),
+					{"sink": 0.0, "hop": 8.0, "tilt": 7.0, "open": 0.045, "beat": 15.7, "warm": 0.75, "dust": 130.0})
 				run = []
 			y += every
 			n += 1

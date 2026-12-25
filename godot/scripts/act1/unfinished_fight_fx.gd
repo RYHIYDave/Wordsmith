@@ -844,7 +844,7 @@ func heaves(key: String, shape: Dictionary, k: float, more := {}) -> void:
 	var S = signs()
 	if S == null:
 		return
-	var how := {"sink": -1.5, "hop": 4.0, "tilt": 7.0, "open": 0.05, "beat": 15.0, "splits": 1.0, "warm": 0.85, "dust": 110.0}
+	var how := {"sink": -1.5, "hop": 4.0, "tilt": 9.0, "open": 0.075, "beat": 15.0, "splits": 1.0, "warm": 0.9, "dust": 170.0}
 	how.merge(more, true)
 	S.stones(key, shape, k, how)
 
@@ -873,7 +873,7 @@ func _say_signs() -> void:
 func _touch(n: int, at: Vector2, k: float) -> void:
 	if not h2._walk_at(boss, at):
 		return
-	heaves("touch%d" % n, {"kind": Signs.DISC, "at": at, "size": [h2.SKIM_["r"]], "from": at, "run": [0.0, 1.9]}, k, {"sink": 6.0, "hop": 7.0, "tilt": 4.0, "beat": 24.0, "splits": 0.6, "dust": 130.0})
+	heaves("touch%d" % n, {"kind": Signs.DISC, "at": at, "size": [h2.SKIM_["r"]], "from": at, "run": [0.0, 1.9]}, k, {"sink": 6.0, "hop": 7.0, "tilt": 4.0, "beat": 24.0, "splits": 0.6, "open": 0.07, "dust": 170.0})
 
 
 ## A block's own shade where it will come down: its corners knocked off, larger and darker as it falls; the stones under it give.
@@ -883,12 +883,12 @@ func block_shade(key: String, at: Vector2, k: float, r := 1.3, big := 1.0) -> vo
 		return
 	var from: Vector2 = boss.world
 	var d := at.distance_to(from)
-	S.stones(key, {"kind": Signs.DISC, "at": at, "size": [r], "from": from, "run": [maxf(0.0, d - r), d + r]}, k, {"sink": 5.0, "hop": 4.0, "tilt": 5.0, "open": 0.045, "beat": 17.0, "warm": 0.85, "dust": 90.0})
+	S.stones(key, {"kind": Signs.DISC, "at": at, "size": [r], "from": from, "run": [maxf(0.0, d - r), d + r]}, k, {"sink": 6.0, "hop": 4.0, "tilt": 6.0, "open": 0.06, "beat": 17.0, "warm": 0.85, "dust": 120.0})
 	var u := lerpf(0.45, 1.0, k) * big
 	var P: Array = []
 	for q in [Vector2(-0.98, -0.72), Vector2(-0.7, -1.0), Vector2(0.1, -0.94), Vector2(0.74, -1.02), Vector2(1.0, -0.6), Vector2(0.93, 0.2), Vector2(1.02, 0.7), Vector2(0.66, 1.0), Vector2(-0.2, 0.95), Vector2(-0.8, 1.02), Vector2(-1.0, 0.6), Vector2(-0.92, 0.0)]:
 		P.append(at + q * u)
-	S.shade(key, [P], 0.4 + 0.5 * k)
+	S.shade(key, [P], 0.5 + 0.45 * k)
 
 
 func warn_round(at: Vector2, r: float, k: float) -> void:
@@ -924,7 +924,7 @@ func warn_way(at: Vector2, f: Vector2, k: float) -> void:
 		var long := 0.6
 		while long < 7.5 and h2._walk_at(boss, at + f * (long + 0.3)):
 			long += 0.3
-		heaves("shove", {"kind": Signs.BOX, "at": at, "way": f, "size": [0.3, long, 1.1, 1.1], "from": at, "run": [0.5, 7.0]}, k, {"tilt": 8.0, "wave": 2.2, "hop": 6.0})
+		heaves("shove", {"kind": Signs.BOX, "at": at, "way": f, "size": [0.3, long, h2.SHOVE_["r"]], "from": at, "run": [0.5, 7.0]}, k, {"tilt": 8.0, "wave": 2.2, "hop": 6.0})
 		return
 	hot = []
 	var s := Vector2(-f.y, f.x)

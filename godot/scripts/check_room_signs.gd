@@ -74,7 +74,9 @@ func _all() -> void:
 	var mid: Vector2 = room.get_center() if room.has_area() else boss.world
 	if M._arg("mid") != "":
 		mid = Vector2(float(M._arg("mid").get_slice(":", 0)), float(M._arg("mid").get_slice(":", 1)))
+	var i_n := -1
 	for w in want:
+		i_n += 1
 		var P: PackedStringArray = w.split(":")
 		var id := P[0]
 		var T: Array = MOVES[str(boss.kind)][id]
@@ -85,6 +87,10 @@ func _all() -> void:
 		var way := Vector2.from_angle(deg_to_rad(float(P[3]))) if P.size() > 3 else Vector2(0.3, 1.0).normalized()
 		# (he stands behind the middle, the hero before it)
 		await _quiet()
+		_swept()
+		if str(boss.kind) == "unfinished":
+			# (the body he has this move in)
+			R.body = {"wedge": "h", "stomp": "h", "skim": "h", "take": "d"}.get(id, "r")
 		var b: Vector2 = M._free_near(mid - way * off * 0.5)
 		boss.world = b
 		h.world = M._free_near(b + way * off)
@@ -92,15 +98,24 @@ func _all() -> void:
 		boss.face = (h.world - b).normalized()
 		if str(boss.kind) == "warden":
 			R.look = boss.face
-		for i in 24:
+		# (the first time longer: what was shot before he was told to stand has gone)
+		for i in 60 if i_n > 0 else 200:
 			_hold()
 			boss._cd = 9.0
 			if R.act != null:
 				R.act = null
+			if str(boss.kind) in ["gking", "stag"] and i % 20 == 19:
+				M._perils.list = M._perils.list.filter(func(p): return not str(p.get("a1", "")) in ["gking:weight", "gking:decree", "gking:faces", "gking:sparks", "stag:lane", "stag:gore", "stag:pine", "stag:edge"])
 			boss.world = b
 			await get_tree().process_frame
 		h.world = M._free_near(b + way * off)
 		h._place()
+		boss.face = (h.world - b).normalized()
+		if str(boss.kind) == "warden":
+			R.look = boss.face
+		if h.kit != null:
+			h.kit.clear()
+		boss.burn_t = 0.0
 		if not _begin(id):
 			print("SIGNS WRONG: %s could not begin" % id)
 			continue
@@ -114,6 +129,19 @@ func _all() -> void:
 			await _pictures("%s_%s_%02d" % [boss.kind, id, roundi(s * 100.0)], id)
 	print("SIGNS DONE %s" % boss.kind)
 	get_tree().quit()
+
+
+## (nothing left lying from the move before)
+func _swept() -> void:
+	if str(boss.kind) == "warden" and R.chain != null and is_instance_valid(R.chain):
+		R.chain.broken("let go")
+	if str(boss.kind) == "unfinished":
+		for b in R.fx.blocks:
+			R.fx.crumble(b)
+		for q in R.fx.marks:
+			R.fx._forget(q)
+		R.fx.marks.clear()
+		R.fx.rocks.clear()
 
 
 func _quiet() -> void:
@@ -181,6 +209,8 @@ func _pictures(name_: String, _id: String) -> void:
 	for n in M._place.get_children():
 		if n.get_script() != null and str(n.get_script().resource_path).ends_with("shadows.gd") and n.visible:
 			hid.append(n)
+	if M.prison_anew != null and M.prison_anew.get("_cast") != null:
+		hid.append(M.prison_anew._cast)
 	for n in M.find_children("*", "Control", true, false):
 		if n.visible and n.get_script() != null and str(n.get_script().resource_path).ends_with("hud.gd"):
 			hid.append(n)
@@ -191,6 +221,12 @@ func _pictures(name_: String, _id: String) -> void:
 	M.get_viewport().get_texture().get_image().save_png("%s/%s_bare.png" % [dir, name_])
 	for n in hid:
 		n.visible = true
+	var S = M._perils.get_meta("room_signs") if M._perils.has_meta("room_signs") else null
+	if S != null:
+		for key in S._zones:
+			var c: Array = S.covers(key)
+			if not c.is_empty():
+				print("SIGNCOVER %s %s: %d%% of what is struck, %d%% beside it" % [name_, key, roundi(c[0] * 100.0), roundi(c[1] * 100.0)])
 	print("SIGN %s: act %.2f, the hero %.1f off" % [name_, float(R.act["t"]) if R.act != null else -1.0, h.world.distance_to(boss.world)])
 	get_tree().paused = false
 	await get_tree().process_frame

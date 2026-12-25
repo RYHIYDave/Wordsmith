@@ -58,15 +58,18 @@ float high(vec2 w, out float gap, out float slope, out float g) {
 	float n, edge;
 	if (turf) {
 		// (a clod: its middle by how far it is from here)
-		mid = w + c.xy; size = vec2(0.34); n = c.z; edge = c.w;
+		mid = w + c.xy; size = vec2(0.5); n = c.z; edge = c.w;
 	} else {
 		if (c.z <= 0.0) return 0.0;
 		vec2 a = c.xy + laid_at.xy, b = c.xy + c.zw + laid_at.xy;
-		mid = (a + b) * 0.5; size = c.zw; n = h1(floor(a * 4.0 + 0.5));
+		// (a slab longer than a tile breaks in two where it is moved)
+		if (c.z > 1.01) { float half_ = c.z * 0.5; if (w.x < a.x + half_) b.x = a.x + half_; else a.x += half_; }
+		mid = (a + b) * 0.5; size = b - a; n = h1(floor(a * 4.0 + 0.5));
 		edge = min(min(w.x - a.x, b.x - w.x), min(w.y - a.y, b.y - w.y));
 	}
 	// (near its middle or not: a stone most of which is struck goes with the rest)
-	if (off(mid) > 0.27 * min(size.x, size.y) + 0.06) return 0.0;
+	// (its rim is as broken as the floor is laid: here a stone more, there none)
+	if (off(mid) > (0.36 + 0.5 * n * n) * min(size.x, size.y)) return 0.0;
 	float u = clamp((distance(mid, run.xy) - run.z) / max(0.05, run.w - run.z), 0.0, 1.0);
 	g = clamp(k * 1.75 - u * 0.62 - n * 0.16, 0.0, 1.0) * left;
 	if (g <= 0.0) return 0.0;
@@ -80,13 +83,13 @@ float high(vec2 w, out float gap, out float slope, out float g) {
 		n = fract(n * 7.3 + side * 0.31);
 		mid += (lng ? vec2(1.0, 0.0) : vec2(0.0, 1.0)) * side * 0.25 * size;
 	}
-	float open = how.w * g * (0.7 + 0.9 * h1(vec2(floor((w.x + w.y) * 14.0), n * 31.0)));
-	if (edge < open) { gap = 1.0; return LO_DOT; }
+	float open = how.w * g * (0.7 + 0.9 * h1(vec2(floor((w.x + w.y) * 5.0), n * 31.0)));
+	if (open > 0.03 && edge < open) { gap = 1.0; return LO_DOT; }
 	vec2 way = normalize(vec2(h1(vec2(n, 1.0)) - 0.5, h1(vec2(n, 2.0)) - 0.5) + 0.001);
 	float lean = dot(w - mid, way) * how.z * 2.0 * g;
 	float hop = pow(max(0.0, sin(clock * beat * (0.85 + 0.3 * n) + n * 40.0)), 3.0);
-	if (wave > 0.0) { float x = fract(clock * wave - u * 1.15 + 0.06 * n); hop = x < 0.34 ? sin(x / 0.34 * 3.14159) : 0.0; lean *= 0.35 + hop; }
-	slope = dot(way, vec2(-0.7, 0.5)) * how.z * g * 0.045;
+	if (wave > 0.0) { float x = fract(clock * wave - u * 1.15 + 0.06 * n); hop = x < 0.34 ? sin(x / 0.34 * 3.14159) : 0.0; lean *= 0.6 + 0.8 * hop; }
+	slope = dot(way, vec2(-0.7, 0.5)) * how.z * g * 0.06;
 	return -how.x * g * (0.7 + 0.5 * n) + hop * how.y * g * (0.5 + 0.8 * h1(vec2(n, 5.0))) + lean + (turf ? how.y * 0.7 * g * n : 0.0);
 }
 void fragment() {
@@ -103,22 +106,28 @@ void fragment() {
 		if (gap < 0.5 && h < float(j) - 0.5) continue;
 		if (gap < 0.5 && g <= 0.0 && j == 0 && !low) discard;
 		vec2 up = SCREEN_UV + (q - at) * px;
+		// (its side is seen only where it ends before the eye; a stone that leans is all top)
+		bool side = false;
+		if (gap < 0.5 && h - float(j) >= 1.0) { float gf, sf, gg; float f = high(world(q + vec2(0.0, 1.0)), gf, sf, gg); side = gf > 0.5 || f < h - 2.5 || gg <= 0.0; }
 		vec3 c = texture(seen, up).rgb;
 		if (gap > 0.5 || low) {
 			// (where it lay, and what is under it: dark, and in it the enemy's light as the blow comes near)
 			float n = h1(floor(dot_ / 2.0));
 			vec3 lit = mix(vec3(0.98, 0.26, 0.58), vec3(1.0, 0.82, 0.42), smoothstep(0.76, 0.96, k));
-			c = c * vec3(0.24, 0.2, 0.26);
-			float hot = warm * warmest * smoothstep(0.12, 0.85, k);
-			c = mix(c, lit, hot * (n > 0.72 ? 0.95 : n > 0.3 ? 0.62 : 0.22));
-		} else if (h - float(j) >= 1.0) {
+			c = c * vec3(0.33, 0.28, 0.36);
+			// (not in every joint: it wells up in patches, broken)
+			vec2 wq = world(dot_) * 1.6;
+			float well = h1(floor(wq)) * 0.6 + h1(floor(wq * 2.7) + 9.0) * 0.4;
+			float hot = warm * warmest * smoothstep(0.04, 0.6, k) * smoothstep(0.62 - 0.5 * k, 0.86 - 0.5 * k, well);
+			c = mix(c, lit, hot * (n > 0.7 ? 1.0 : n > 0.3 ? 0.74 : 0.3));
+		} else if (side) {
 			// (its side: as thick as it stands out)
 			float d = h - float(j);
 			c = c * (d < 2.0 ? 1.18 : d < 5.0 ? 0.56 : 0.4);
 			if (warm > 0.0 && d > 3.0) c = mix(c, vec3(0.98, 0.3, 0.6), 0.3 * warm * g * smoothstep(0.3, 0.9, k));
 		} else {
-			c = clamp(c * (1.0 + clamp(slope, -0.24, 0.3)) + max(0.0, slope) * 0.05, 0.0, 1.0);
-			if (h < -0.8) c *= 1.0 + h * 0.022;
+			c = clamp(c * (1.0 + clamp(slope, -0.32, 0.36)) + max(0.0, slope) * vec3(0.16, 0.17, 0.22), 0.0, 1.0);
+			if (h < -0.8) c *= max(0.5, 1.0 + h * 0.05); else c *= 1.0 + min(h, 8.0) * 0.012;
 		}
 		COLOR = vec4(c, 1.0);
 		break;
@@ -138,7 +147,7 @@ uniform float clock = 0.0;
 varying vec2 at;
 void vertex() { at = VERTEX; }
 float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-bool cloth(vec3 c) { return c.b > c.r * 1.42 && c.b > c.g * 1.18 && c.b - c.r > 0.13; }
+bool cloth(vec3 c) { return c.b > c.r ? (c.b > c.g * 2.86 && c.b > 0.28) : c.g < c.r * 0.45; }
 void fragment() {
 	vec2 px = SCREEN_PIXEL_SIZE / max(vec2(0.001), vec2(abs(dFdx(at.x)), abs(dFdy(at.y))));
 	vec2 p = floor(at) + 0.5;
@@ -159,7 +168,10 @@ void fragment() {
 const DARK := """
 shader_type canvas_item;
 render_mode unshaded, blend_mul;
-void fragment() { COLOR = vec4(mix(vec3(1.0), vec3(0.16, 0.17, 0.36), texture(TEXTURE, UV).a * COLOR.a), 1.0); }
+uniform vec3 shade = vec3(0.22, 0.25, 0.42);
+varying float deep;
+void vertex() { deep = COLOR.r; }
+void fragment() { COLOR = vec4(mix(vec3(1.0), shade, texture(TEXTURE, UV).a * deep), 1.0); }
 """
 ## What settles is gone in so long, seconds.
 const SETTLES := 0.28
@@ -167,6 +179,7 @@ const SETTLES := 0.28
 static var _shaders := {}
 
 var paving := ""
+var map = null
 var clock := 0.0
 var _laid: ImageTexture = null
 var _laid_at := Vector4(0, 0, 1, 1)
@@ -191,6 +204,7 @@ static func of(perils, paving_: String):
 	var n = load("res://scripts/room_signs.gd").new()
 	n.name = "RoomSigns"
 	n.paving = paving_
+	n.map = perils.map
 	perils.get_parent().add_child(n)
 	perils.get_parent().move_child(n, perils.get_index())
 	perils.set_meta("room_signs", n)
@@ -203,9 +217,14 @@ func _ready() -> void:
 	_copy.copy_mode = BackBufferCopy.COPY_MODE_DISABLED
 	add_child(_copy)
 	_dark = Node2D.new()
-	_dark.material = ShaderMaterial.new()
-	_dark.material.shader = Shader.new()
-	_dark.material.shader.code = DARK
+	# (its words first: a shader handed over empty stays empty)
+	var sh := Shader.new()
+	sh.code = DARK
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	# (how each place's own shade changes what it falls on)
+	mat.set_shader_parameter("shade", {"quarry": Vector3(0.33, 0.42, 0.66), "tomb": Vector3(0.22, 0.25, 0.43), "keep": Vector3(0.13, 0.13, 0.26)}.get(paving, Vector3(0.3, 0.33, 0.45)))
+	_dark.material = mat
 	_dark.draw.connect(func() -> void: _draw_shades(_dark, true))
 	add_child(_dark)
 	_over = Node2D.new()
@@ -294,14 +313,14 @@ func _round(shape: Dictionary) -> PackedVector2Array:
 	match int(shape.get("kind", BOX)):
 		DISC:
 			for i in 16:
-				pts.append(o + Vector2.from_angle(TAU * i / 16.0) * (float(S[0]) + 0.75))
+				pts.append(o + Vector2.from_angle(TAU * i / 16.0) * (float(S[0]) + 1.35))
 		FAN:
 			for i in 13:
-				pts.append(o + f.rotated(float(S[2]) * 1.25 * (i / 6.0 - 1.0)) * (float(S[1]) + 0.6))
-			pts.append(o - f * 0.6)
+				pts.append(o + f.rotated(float(S[2]) * 1.25 * (i / 6.0 - 1.0)) * (float(S[1]) + 0.9))
+			pts.append(o - f * 0.9)
 		_:
-			var w: float = maxf(float(S[2]), float(S[3] if S.size() > 3 else S[2])) + 0.6
-			for q in [Vector2(float(S[0]) - 0.6, -w), Vector2(float(S[1]) + 0.6, -w), Vector2(float(S[1]) + 0.6, w), Vector2(float(S[0]) - 0.6, w)]:
+			var w: float = maxf(float(S[2]), float(S[3] if S.size() > 3 else S[2])) + 1.15
+			for q in [Vector2(float(S[0]) - 1.15, -w), Vector2(float(S[1]) + 1.15, -w), Vector2(float(S[1]) + 1.15, w), Vector2(float(S[0]) - 1.15, w)]:
 				pts.append(o + f * q.x + n * q.y)
 	var out := PackedVector2Array()
 	for p in pts:
@@ -342,13 +361,18 @@ func _process(dt: float) -> void:
 			b[1] = 0.0
 			b[2] = -float(b[2]) * 0.3 if float(b[2]) < -40.0 else 0.0
 			b[3] = (b[3] as Vector2) * 0.4
-	_bits = _bits.filter(func(b): return float(b[5]) < float(b[6]))
+	# (nothing leaves the floor it is of)
+	_bits = _bits.filter(func(b): return float(b[5]) < float(b[6]) and _on_floor(b[0]))
 	for b in _streaks:
 		b[4] += dt
 		b[0] += (b[1] as Vector2) * dt
-	_streaks = _streaks.filter(func(b): return float(b[4]) < float(b[5]))
+	_streaks = _streaks.filter(func(b): return float(b[4]) < float(b[5]) and _on_floor(b[0]))
 	_dark.queue_redraw()
 	_over.queue_redraw()
+
+
+func _on_floor(p: Vector2) -> bool:
+	return map == null or map.walkable(floori(p.x), floori(p.y))
 
 
 ## Somewhere in a shape, and how far on it is there (0 to 1).
@@ -381,9 +405,9 @@ func _throws(z: Dictionary, dt: float) -> void:
 			var x := lerpf(float(S[0]), to, u)
 			var w := lerpf(float(S[2]), float(S[3] if S.size() > 3 else S[2]), (x - float(S[0])) / maxf(0.1, float(S[1]) - float(S[0])))
 			var y := randf_range(-1.0, 1.0) * w
-			_streaks.append([(shape["at"] as Vector2) + f * x + Vector2(-f.y, f.x) * y, f * randf_range(5.0, 9.0), randf_range(0.35, 1.15), randf(), 0.0, randf_range(0.16, 0.34), randf_range(2.0, 13.0)])
+			_streaks.append([(shape["at"] as Vector2) + f * x + Vector2(-f.y, f.x) * y, f * randf_range(5.0, 9.0), randf_range(0.7, 2.1), randf(), 0.0, randf_range(0.2, 0.42), randf_range(1.0, 15.0)])
 		return
-	z["due"] = float(z.get("due", 0.0)) + dt * float(how.get("dust", 26.0)) * k * (0.5 + k)
+	z["due"] = float(z.get("due", 0.0)) + dt * float(how.get("dust", 26.0)) * (0.25 + k * 1.2)
 	while float(z["due"]) > 1.0:
 		z["due"] = float(z["due"]) - 1.0
 		var p := _somewhere(shape)
@@ -393,7 +417,7 @@ func _throws(z: Dictionary, dt: float) -> void:
 		if k * 1.75 - u * 0.62 < 0.12:
 			continue
 		var big := 1.0 if randf() < 0.5 else 1.5 if randf() < 0.6 else 2.0
-		_bits.append([p, 0.0, randf_range(60.0, 150.0) * (0.6 + 0.6 * k), Vector2.from_angle(randf() * TAU) * randf_range(0.0, 0.35), grit[mini(grit.size() - 1, int(randf() * grit.size()))], 0.0, randf_range(0.4, 0.75), big])
+		_bits.append([p, 0.0, randf_range(60.0, 150.0) * (0.6 + 0.6 * k), Vector2.from_angle(randf() * TAU) * randf_range(0.0, 0.35), grit[mini(grit.size() - 1, int(randf() * grit.size()))], 0.0, randf_range(0.45, 0.8), big])
 
 
 func _draw_shades(on: Node2D, dark: bool) -> void:
@@ -402,7 +426,11 @@ func _draw_shades(on: Node2D, dark: bool) -> void:
 		var col: Color = q["col"]
 		if (col == Color.BLACK) != dark:
 			continue
-		col.a = clampf(float(q["dark"]) * float(q["left"]), 0.0, 1.0)
+		var deep := clampf(float(q["dark"]) * float(q["left"]), 0.0, 1.0)
+		if dark:
+			col = Color(deep, deep, deep, 1.0)
+		else:
+			col.a = deep
 		if q.has("tex"):
 			# (the picture stood on its foot, laid over: its up runs along the floor)
 			var r: Rect2 = q["region"]
@@ -430,19 +458,23 @@ func _draw_over() -> void:
 		var life := float(b[4]) / float(b[5])
 		var a := Iso.to_screen(b[0].x, b[0].y) - Vector2(0, float(b[6]))
 		var d: Vector2 = (b[1] as Vector2).normalized() * float(b[2])
-		var e := a + Iso.to_screen(d.x, d.y)
+		var e := a - Iso.to_screen(d.x, d.y)
 		var c: Color = grit[grit.size() - 1] if float(b[3]) > 0.4 else grit[maxi(0, grit.size() - 2)]
-		c.a = 0.75 * sin(PI * clampf(life, 0.0, 1.0))
-		# (torn: gone here and there along its way)
-		var n := 7
-		for i in n:
-			if fposmod(float(b[3]) * 91.0 + i * 0.37, 1.0) > 0.3:
-				_over.draw_line(a.lerp(e, float(i) / n), a.lerp(e, (i + 1.0) / n), c, 2.0 if i > 1 and i < 5 else 1.0)
+		c.a = 0.9 * sin(PI * clampf(life, 0.0, 1.0))
+		# (dust: thick at its head, and thinner and farther apart behind)
+		var s: float = b[3]
+		for i in 20:
+			var u := pow(i / 19.0, 1.5)
+			if fposmod(s * 71.0 + i * 0.618, 1.0) < 0.2 + 0.4 * u:
+				continue
+			var p := a.lerp(e, u) + Vector2(0, (fposmod(s * 37.0 + i * 0.371, 1.0) - 0.5) * (4.0 + 9.0 * u) + sin(u * 5.0 + s * 20.0) * 3.0)
+			var g := 3.0 if i < 5 else 2.0 if i < 13 else 1.0
+			_over.draw_rect(Rect2(p.round(), Vector2(g * (1.6 if i < 9 else 1.0), g)), c)
 	for b in _bits:
 		var p := (Iso.to_screen(b[0].x, b[0].y) - Vector2(0, float(b[1]))).round()
 		var c: Color = b[4]
 		c.a = clampf((float(b[6]) - float(b[5])) * 6.0, 0.0, 1.0)
-		var g: float = 2.0 * float(b[7])
+		var g: float = roundf(2.6 * float(b[7]))
 		_over.draw_rect(Rect2(p.x, p.y, g, g), c)
 
 
@@ -475,7 +507,7 @@ func _lay() -> void:
 ## Turf has no joints: clods, four tiles of them, again and again.
 func _lay_turf() -> void:
 	const N := 64
-	const C := 13
+	const C := 8
 	var mids: Array = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
@@ -511,13 +543,63 @@ func _lay_turf() -> void:
 
 
 func _hall() -> Rect2:
-	var perils = get_parent().get_children().filter(func(q): return q.has_meta("room_signs"))
-	var map = perils[0].map if not perils.is_empty() else null
 	if map != null:
 		for q in map.rooms:
 			if str(q["kind"]) == "boss":
 				return Rect2(q["x"], q["y"], q["w"], q["h"]).grow(4.0)
 	return Rect2(0, 0, 8, 8)
+
+
+## (for its check) How much of what a sign's shape says is struck lies on something that moves, and how much of what moves lies outside it.
+func covers(key: String) -> Array:
+	var z = _zones.get(key)
+	if z == null or z["what"] != "stones":
+		return []
+	var shape: Dictionary = z["shape"]
+	var box := Rect2(shape["at"], Vector2.ZERO)
+	for p in _round(shape):
+		box = box.expand(Iso.to_world(p))
+	var inside := 0
+	var moved := 0
+	var beside := 0
+	var p := box.position
+	while p.y < box.end.y:
+		p.x = box.position.x
+		while p.x < box.end.x:
+			var mid := p
+			var least := 0.5
+			if paving != "turf":
+				var r := Paving.stone(paving, p)
+				if r.size.x > 1.01:
+					r.size.x *= 0.5
+					if p.x >= r.end.x:
+						r.position.x += r.size.x
+				mid = r.get_center()
+				least = minf(r.size.x, r.size.y)
+			var goes := off(shape, mid) <= 0.36 * least
+			if off(shape, p) <= 0.0:
+				inside += 1
+				moved += 1 if goes else 0
+			elif goes:
+				beside += 1
+			p.x += 0.07
+		p.y += 0.07
+	return [float(moved) / maxf(1.0, inside), float(beside) / maxf(1.0, inside)]
+
+
+## (as the shader has it)
+static func off(shape: Dictionary, w: Vector2) -> float:
+	var d: Vector2 = w - shape["at"]
+	var f: Vector2 = shape.get("way", Vector2.RIGHT)
+	var S: Array = shape["size"]
+	match int(shape.get("kind", BOX)):
+		DISC:
+			return d.length() - float(S[0])
+		FAN:
+			return maxf(maxf(float(S[0]) - d.length(), d.length() - float(S[1])), (absf(f.angle_to(d)) - float(S[2])) * d.length())
+	var x := d.dot(f)
+	var u := clampf((x - float(S[0])) / maxf(0.01, float(S[1]) - float(S[0])), 0.0, 1.0)
+	return maxf(maxf(float(S[0]) - x, x - float(S[1])), absf(d.cross(f)) - lerpf(float(S[2]), float(S[3] if S.size() > 3 else S[2]), u))
 
 
 class Paving:
